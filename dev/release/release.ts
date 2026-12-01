@@ -84,15 +84,17 @@ export function publish(d: Deps): void {
     mkdirSync(tree);
     const x = d.sh("tar", ["-xzf", tarball, "-C", tree]);
     if (x.code !== 0) fail(`tar.gz を展開できない：${x.err.trim()}`);
-    // 固めた中身の中で、入れ役（setup.ts）と同じ引数で依存を入れ、build する。入れ忘れたファイル・利用者の PC で落ちる依存は、ここで止まる
-    const inTree = { cwd: join(tree, "hisho") };
+    // 固めた中身の中で、入れ役（setup.ts）と同じ引数で依存を入れ、build する。入れ忘れたファイル・利用者の PC で落ちる依存は、ここで止まる。
+    // ただし build は木の外を cwd にして動かす：依存を入れた木の node_modules/.bin/bun は、--ignore-scripts で入れた postinstall の済んでいない stub である。
+    // 木を cwd にすると npx がその stub を拾い、build が「Bun's postinstall script was not run」で落ちる（利用者の PC は入れ役が置いた bin/bun で動くので、この stub は使わない）。
+    const app = join(tree, "hisho");
     const steps = [
-      ["install", "--production", "--frozen-lockfile", "--omit=optional", "--ignore-scripts"],
-      ["build", "engine/main.ts", "--target=bun", `--outfile=${join(work, "check.js")}`],
+      { args: ["install", "--production", "--frozen-lockfile", "--omit=optional", "--ignore-scripts"], cwd: app },
+      { args: ["build", join(app, "engine/main.ts"), "--target=bun", `--outfile=${join(work, "check.js")}`], cwd: work },
     ];
     for (const s of steps) {
-      const r = d.sh("npx", ["-y", `bun@${bun}`, ...s], inTree);
-      if (r.code !== 0) fail(`bun ${s[0]} が通らない：${(r.err || r.out).trim().slice(-600)}`);
+      const r = d.sh("npx", ["-y", `bun@${bun}`, ...s.args], { cwd: s.cwd });
+      if (r.code !== 0) fail(`bun ${s.args[0]} が通らない：${(r.err || r.out).trim().slice(-600)}`);
     }
     const c = d.sh("gh", ["release", "create", t, tarball, "install/install.ps1", "install/install.sh", "--verify-tag", "--title", t, "--generate-notes"], { cwd: d.root });
     if (c.code !== 0) fail(`Release を作れない：${(c.err || c.out).trim()}`);
