@@ -1,0 +1,46 @@
+// ユーザーがチャットに書いたものを秘書に届けるときの文面（届けるのは呼ぶ側。ここは文を組むだけ）
+//   （本文）
+//
+//   ID:m156
+//   Quote: m111                        引用したときだけ
+//   To-dos: t12                        付け先があるときだけ（TODO の詳細の欄から送った TODO を含む）
+//   t12: 題名（あなたの番・期限 11/26）  本文に出てくる t・s の番号を 1 行ずつ（あるときだけ）
+//   Reply via `chat_post`, and specify related to-dos using `chat_tag`.
+import type { Desk } from "./desk.ts";
+import { scanRefs } from "../../public/js/ref-scan.js";
+import { turnLabel, type Message } from "./desk-types.ts";
+
+// 期限 2026-11-26 → 11/26（読めない形はそのまま）
+const dueText = (d: string) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(d); return m ? `${Number(m[1])}/${Number(m[2])}` : d; };
+const note = (state: string, due?: string) => `（${state}${due ? `・期限 ${dueText(due)}` : ""}）`;
+
+// 本文に出てくる t・s の番号（t24・s3 など。大文字の T24 は拾わない）が、どの TODO・作業か。秘書が todo_list を引かなくても取り違えないように、届ける文に添える。
+// 古い t の番号が作業に移っていれば、移った先の作業 s を添える
+export function todoRefs(desk: Pick<Desk, "resolveRef" | "getWork">, body: string) {
+  // 拾い方は画面（refs.js）と同じ（public/js/ref-scan.js）：URL・リンク先・コードの中や、?id=s2・#s3・s01・t① などは拾わない
+  const ids = [...new Set(scanRefs(body, "ts").map((m) => `${m.kind}${Number(m.n)}`))];
+  return ids.map((id) => {
+    if (id.startsWith("s")) {
+      const w = desk.getWork(id);
+      return w ? `${id}: ${w.title}${note(w.doneAt ? "済んだ" : "開いている", w.due)}` : `${id}: その ID の作業はない（消したか、別の意味かもしれない）`;
+    }
+    const r = desk.resolveRef(id);
+    if (!r) return `${id}: その ID の TODO はない（消したか、別の意味かもしれない）`;
+    if (r.kind === "work") return `${id}: ${r.work.title}${note(`作業 ${r.work.id}・${r.work.doneAt ? "済んだ" : "開いている"}`, r.work.due)}`;
+    const t = r.todo;
+    return `${id}: ${t.title}${note(t.doneAt ? "済んだ" : turnLabel(t.turn), t.due)}`;
+  });
+}
+
+export function chatNotice(desk: Pick<Desk, "resolveRef" | "getWork">, msg: Message) {
+  const to = [...new Set([...(msg.quoteTodo ? [msg.quoteTodo] : []), ...msg.todos])];
+  return [
+    msg.text,
+    "",
+    `ID:${msg.id}`,
+    ...(msg.replyTo ? [`Quote: ${msg.replyTo}`] : []),
+    ...(to.length ? [`To-dos: ${to.join(", ")}`] : []),
+    ...todoRefs(desk, msg.text),
+    "Reply via `chat_post`, and specify related to-dos using `chat_tag`.",
+  ].join("\n");
+}

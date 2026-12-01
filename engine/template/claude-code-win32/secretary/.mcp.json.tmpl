@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "browser": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@0.0.85", "--browser", "msedge"]
+    },
+    "desktop": {
+      "command": "uvx",
+      "args": ["windows-mcp@0.8.8", "serve"],
+      "env": { "ANONYMIZED_TELEMETRY": "false" }
+    }
+  }
+}

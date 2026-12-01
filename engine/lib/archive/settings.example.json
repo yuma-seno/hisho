@@ -1,0 +1,11 @@
+{
+  "userName": "山田",
+  "nameRe": "山田|やまだ|yamada",
+  "urgentChats": [],
+  "sources": {
+    "github": {
+      "label": "GitHub",
+      "adapter": "github"
+    }
+  }
+}

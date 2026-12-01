@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="light dark">
+  <title>ワークスペース</title>
+  <!-- manifest もクッキー付きで取る（付けないと、ログインを挟む経路ではログイン画面へ飛ばされ、インストールできない） -->
+  <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#ffffff"> <!-- theme-boot.js が、選んだ明るさの地の色に直す -->
+  <meta name="apple-mobile-web-app-title" content="ワークスペース">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/theme-boot.js"></script>
+  <script src="/boot.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <div id="app">
+    <!-- 左の列（PC） -->
+    <nav id="rail" aria-label="画面">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>ワークスペース</div>
+      <div id="railTabs" class="rail-tabs"></div>
+      <!-- エージェントの段（見出しの行で開け閉め、右のアイコンでその画面へ） -->
+      <div id="railSecs" class="rail-secs"></div>
+      <div id="railUsage" class="rail-usage"></div>
+      <!-- 業務中・業務外（行のどこを押しても切り替わる。見出しの札と同じ状態） -->
+      <div id="railWork" class="rail-work" hidden><span id="railWorkLab" class="wk-lab"></span><button id="railWorkSw" type="button" class="wk-sw" role="switch" aria-label="業務中（通知）"><i></i></button></div>
+      <div class="rail-foot">
+        <span id="conn" class="conn"><span class="conn-dot"></span><span id="connText">つないでいます…</span></span>
+        <a id="railSettings" href="#/settings" class="rail-settings">設定</a>
+      </div>
+      <!-- 幅を変える境目（ドラッグ・左右の矢印キー。ダブルクリックで既定に戻す） -->
+      <div id="railResize" class="rail-resize" role="separator" aria-orientation="vertical" aria-label="左の列の幅（ダブルクリックで元に戻す）" title="ドラッグで幅を変える（ダブルクリックで元に戻す）" tabindex="0" aria-valuemin="240" aria-valuemax="480"></div>
+    </nav>
+
+    <main id="main">
+      <header id="head">
+        <button id="backBtn" type="button" class="icon-btn" aria-label="戻る" title="戻る" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <div class="head-text">
+          <h1 id="title"></h1>
+          <div id="sub" hidden></div>
+        </div>
+        <a id="cardsPill" class="cards-pill" hidden></a>
+        <div id="headActions"></div>
+        <!-- スマホは、どの画面も右端に［業務中・業務外の札］［設定］の組（PC では札は左の列の下の行） -->
+        <button id="workPill" type="button" class="work-pill only-mobile" hidden></button>
+        <a id="headSettings" href="#/settings" class="icon-btn only-mobile" aria-label="設定" title="設定"></a>
+      </header>
+      <div id="offline" hidden>サーバーにつながっていません。つなぎ直しています…</div>
+      <div id="view"></div>
+      <!-- 下のタブ（スマホ） -->
+      <nav id="tabbar" aria-label="画面"></nav>
+    </main>
+  </div>
+
+  <dialog id="search">
+    <div class="dlg-head">
+      <strong>会話を検索</strong>
+      <button id="searchClose" type="button" class="btn sm">閉じる</button>
+    </div>
+    <form id="searchForm" class="search-form"><input id="searchInput" type="search" placeholder="言葉で探す（全部のエージェントの会話）" autocomplete="off"></form>
+    <div id="searchList" class="hits"></div>
+  </dialog>
+
+  <dialog id="file">
+    <div class="dlg-head">
+      <strong id="fileTitle" class="file-title"></strong>
+      <span class="dlg-actions">
+        <button id="fileCopy" type="button" class="btn sm">パスをコピー</button>
+        <button id="fileClose" type="button" class="btn sm">閉じる</button>
+      </span>
+    </div>
+    <div id="fileBody"></div>
+  </dialog>
+
+  <dialog id="jump">
+    <div class="dlg-head">
+      <strong>日時へ移動</strong>
+      <button id="jumpClose" type="button" class="btn sm">閉じる</button>
+    </div>
+    <div class="jump-quick">
+      <button type="button" class="btn sm" data-q="latest">最新</button>
+      <button type="button" class="btn sm" data-q="today">今日</button>
+      <button type="button" class="btn sm" data-q="yesterday">昨日</button>
+      <button type="button" class="btn sm" data-q="first">最初</button>
+    </div>
+    <div class="jump-at">
+      <input id="jumpAt" type="datetime-local">
+      <button id="jumpGo" type="button" class="btn primary sm">この日時へ</button>
+    </div>
+    <div id="jumpDays" class="days"></div>
+  </dialog>
+
+  <dialog id="usage" class="usage-dlg">
+    <div class="dlg-head">
+      <strong>使用量</strong>
+      <span id="usageAt" class="lim-at"></span>
+      <button id="usageClose" type="button" class="icon-btn dlg-close" title="閉じる" aria-label="閉じる"></button>
+    </div>
+    <div id="usageBody"></div>
+  </dialog>
+
+  <div id="todoDlg" class="todo-dlg" hidden></div>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,123 @@
+// 画面に見せるもの（読み取り側）：エージェントの一覧・履歴の窓・日ごとの索引・検索（web.ts の分割）
+import { agents, labelOf } from "../app/agents.ts";
+import { activityOf } from "../app/status.ts";
+import { desk } from "../app/desk-instance.ts";
+import { rec, saveError } from "../app/record.ts";
+import { cardsOf, driverOf, pending, sessionFor, sessions, usage } from "../app/session.ts";
+import { work } from "../app/work.ts";
+import type { Item } from "../core/item.ts";
+import pkg from "../../../package.json"; // 読み込みの型の指定（with の中）は付けない。protocol.test.ts が電文の種類と取り違える（Bun は指定なしで読める）
+import { onSnapshot } from "./hub.ts";
+import { effortLabelOf, modelLabelOf, taskWire } from "./model-label.ts";
+import { publicKey, subCount } from "./push.ts";
+import { moreReply } from "./more.ts";
+import { isRetired, retired, retiredMoreOf } from "./retired.ts";
+import { hitText } from "./search-hit.ts";
+import { cardWire } from "./bridge.ts";
+
+// ---------------- 一覧 ----------------
+
+export function snapshot() {
+  return [...agents.values()].map((a) => {
+    const r = rec(a.name);
+    const s = sessions.get(a.name);
+    const cards = s ? cardsOf(s) : 0;
+    const phase = s?.phase ?? "closed";
+    const model = (phase === "running" && s!.model) || a.model || "";
+    return {
+      name: a.name,
+      label: a.label,
+      purpose: a.purpose,
+      model,
+      modelLabel: modelLabelOf(driverOf(a.runtime), model),
+      effort: a.effort ?? "",
+      effortLabel: effortLabelOf(driverOf(a.runtime), a.effort ?? ""),
+      sessionId: r.lastTs ? (r.id ?? "") : "",
+      phase,
+      activity: activityOf({ phase, busy: !!s?.busy, bg: s?.bg ?? 0, cards }),
+      pending: cards,
+      lastTs: r.lastTs ?? "",
+      last: r.last ?? null,
+      tasks: phase === "running" ? s!.tasks.map((t) => taskWire(driverOf(a.runtime), t)) : [], // サブエージェントには内訳（種類・モデル・始まった時刻など）も付く
+      defError: a.defError ?? "",
+    };
+  });
+}
+
+export const sessionsMsg = () => ({
+  type: "sessions",
+  ver: pkg.version, // 動いているエンジンの版。画面は、つなぎ直したとき覚えていた版と違えば読み込み直す（public/js/version.js）
+  agents: snapshot(),
+  retired: retired(),
+  saveError: saveError(),
+  push: { key: publicKey(), devices: subCount() },
+  usage,
+  work: { on: work().on, since: work().since }, // 見出しの札。lastSeen は 1 分ごとに変わるので配らない
+});
+onSnapshot(sessionsMsg);
+
+// ---------------- 画面に渡す範囲 ----------------
+
+export function listOf(agent: string) {
+  if (!agents.has(agent)) return isRetired(agent) ? retiredItemsOf(agent) : undefined;
+  const s = sessionFor(agent);
+  s.viewedAt = Date.now();
+  return s.ensureItems();
+}
+
+export function lowerBound(list: Item[], ts: string) {
+  let lo = 0;
+  let hi = list.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (list[mid].ts < ts) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+export function daysOf(list: Item[]) {
+  const out: { day: string; index: number; count: number }[] = [];
+  for (let i = 0; i < list.length; i++) {
+    const d = new Date(list[i].ts);
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (out.at(-1)?.day === day) out.at(-1)!.count++;
+    else out.push({ day, index: i, count: 1 });
+  }
+  return out;
+}
+
+export function windowMsg(agent: string, start: number, end: number, focus?: number) {
+  const list = listOf(agent) ?? [];
+  start = Math.max(0, Math.min(start, list.length));
+  end = Math.max(start, Math.min(end, list.length));
+  return { type: "history", agent, start, items: list.slice(start, end), total: list.length, focus, queued: (sessions.get(agent)?.queuedUser ?? []).map((q) => q.text) };
+}
+
+// 全部のエージェントの会話から、言葉で探す。新しい順に 60 件まで（画面からの search の中身）
+export function searchMsg(rawQ: string) {
+  const q = rawQ.trim().toLowerCase();
+  if (!q) return null;
+  const hits: { agent: string; label: string; id: string; ts: string; kind: string; text: string }[] = [];
+  for (const a of agents.values()) {
+    if (!rec(a.name).lastTs) continue;
+    for (const it of sessionFor(a.name).ensureItems()) {
+      if (!["user", "assistant", "peer-in", "peer-out"].includes(it.kind)) continue;
+      const text = hitText(it.text, q);
+      if (text === null) continue;
+      hits.push({ agent: a.name, label: a.label, id: it.id, ts: it.ts, kind: it.kind, text });
+    }
+  }
+  hits.sort((x, y) => y.ts.localeCompare(x.ts));
+  return { type: "search", q: rawQ, items: hits.slice(0, 60), more: Math.max(0, hits.length - 60) };
+}
+
+// 押された項目の全文（画面からの more の中身。読むだけ）。読めなければ missing を添えて返す
+export function moreMsg(agent: string, id: string) {
+  if (agents.has(agent)) sessionFor(agent).viewedAt = Date.now(); // 押した = 見ている（listOf と同じ）
+  const m = agents.has(agent) ? sessionFor(agent).moreOf(id) : retiredMoreOf(agent, id);
+  return { type: "more", agent, id, ...moreReply(m) };
+}
+
+// 許可の待ちのカード（画面を開いたときに、待っているものを全部送る）
+export const cardMsg = (p: NonNullable<ReturnType<typeof pending.get>>) => cardWire(p.card);

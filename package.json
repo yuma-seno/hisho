@@ -1,0 +1,30 @@
+{
+  "name": "hisho",
+  "version": "0.1.0",
+  "description": "hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り）",
+  "author": "yuma-seno",
+  "license": "MIT",
+  "homepage": "https://github.com/yuma-seno/hisho#readme",
+  "bugs": { "url": "https://github.com/yuma-seno/hisho/issues" },
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.319",
+    "bun": "1.4.2",
+    "playwright-core": "1.65.1",
+    "systray2": "2.1.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+  },
+  "hisho": {
+    "tools": {
+      "github-watch": { "default": true }
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuma-seno/hisho.git"
+  }
+}

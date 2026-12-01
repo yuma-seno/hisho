@@ -1,0 +1,224 @@
+// ひな形の文面の試験（逆向き）：道具に依らない層（AGENTS.md・秘書の定義・スキル）に Claude Code の語が出ない。Claude Code の語は入口の CLAUDE.md の対応表にだけある。
+// 文面の言い換えそのものは差分で見る。ここは「語が漏れない」「入口の形が崩れない」「文字どおり突き合わせる文を変えない」だけを守る
+import "./preload.ts";
+import { describe, expect, test } from "bun:test";
+import { existsSync, readdirSync } from "node:fs";
+import { baseText, templateFiles } from "../lib/boot/assets.ts";
+import { normText } from "../lib/remind/ops.ts";
+import { parseRule, ruleText, type Rule } from "../lib/remind/rule.ts";
+
+const all = templateFiles();
+// base/ の中身は "base/common/AGENTS.md" の形、ひな形は template/ からの相対
+const text = async (rel: string) => {
+  if (rel.startsWith("base/")) return baseText(rel.slice(5));
+  const f = all.find((x) => x.rel === rel);
+  expect(f, rel).toBeDefined();
+  return Buffer.from(await f!.bytes()).toString("utf8");
+};
+
+// Claude Code の語（道具に依らない層には出さない）
+const FORBIDDEN: [string, RegExp][] = [
+  ["run_in_background", /run_in_background/],
+  ["Monitor", /\bMonitor\b/],
+  ["AskUserQuestion", /AskUserQuestion/],
+  ["SendMessage", /SendMessage/],
+  ["Agent ツール", /Agent ツール/],
+  ["Bash", /\bBash\b/],
+  ["Read", /\bRead\b/],
+  ["ToolSearch", /ToolSearch/],
+  [".claude/", /\.claude\//],
+  ["CLAUDE.md", /CLAUDE\.md/],
+  ["Claude（Claude Code・claude_ai など）", /claude/i],
+  ["自動メモリ", /自動メモリ/],
+  ["mcp__", /mcp__/],
+  [".mcp.json", /\.mcp\.json/],
+  ["timeout（待ち受けの上限の付け方）", /\btimeout\b/],
+  ["description（画面の一覧に出る説明の付け方。スキルの先頭の description: は別）", /description[「（(]|`description`/],
+  ["cat（出力を読む操作）", /\bcat\b/],
+  ["hisho:・hisho-secretary:・secretary:（スキルの呼び方。名前の対応は入口のファイルの表だけ）", /\b(hisho|hisho-secretary|secretary):[a-z]/],
+  ["secretary/skills/（スキルの場所）", /secretary\/skills\//],
+];
+
+// エンジンのスキル（base/claude-code/plugins/<プラグイン>/skills/<スキル>/SKILL.md）も、道具に依らない文面の対象
+const pluginSkills = (readdirSync(new URL("../../base/claude-code/plugins", import.meta.url), { recursive: true }) as string[])
+  .map((f) => f.replaceAll("\\", "/"))
+  .filter((f) => /^[^/]+\/skills\/[^/]+\/SKILL\.md$/.test(f))
+  .map((f) => `base/claude-code/plugins/${f}`);
+const neutral = [...pluginSkills, "base/common/AGENTS.md", "base/common/secretary.md"];
+
+describe("道具に依らない層の文面", () => {
+  test("対象のファイルが見つかっている（本文・秘書の定義・スキルの全部）", () => {
+    expect([...neutral].sort()).toEqual([
+      "base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md",
+      "base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md",
+      "base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md",
+      "base/claude-code/plugins/hisho-secretary/skills/scheduling/SKILL.md",
+      "base/claude-code/plugins/hisho/skills/deck-making/SKILL.md",
+      "base/claude-code/plugins/hisho/skills/receivers/SKILL.md",
+      "base/claude-code/plugins/hisho/skills/review-and-test/SKILL.md",
+      "base/claude-code/plugins/hisho/skills/sources/SKILL.md",
+      "base/claude-code/plugins/hisho/skills/writing/SKILL.md",
+      "base/common/AGENTS.md",
+      "base/common/secretary.md",
+    ]);
+  });
+
+  test("AGENTS.md・秘書の定義（agent.md）・スキルのひな形に、Claude Code の語が出ない", async () => {
+    for (const f of neutral) {
+      const t = await text(f);
+      for (const [name, re] of FORBIDDEN) expect(re.test(t), `${f} に「${name}」が出ている`).toBe(false);
+    }
+  });
+
+  test("Claude Code の語は、入口の CLAUDE.md の対応表にある（本文から消した語が、どこにも無くならない）", async () => {
+    const t = await text("base/claude-code/claude-code.md");
+    for (const w of ["run_in_background", "Monitor", "AskUserQuestion", "SendMessage", "Agent ツール", "Bash", "Read", "ToolSearch", ".claude/", "CLAUDE.md", "自動メモリ", "mcp__claude_ai_Microsoft_365__", ".mcp.json", "timeout", "description", "hisho-secretary:onboarding", "hisho:receivers", "hisho:writing", "hisho:review-and-test", "hisho:sources", "hisho:deck-making", "hisho-secretary:checkups", "hisho-secretary:agents"]) expect(t, w).toContain(w);
+  });
+
+  test("入口の CLAUDE.md（ひな形）は、1 行目が @.hisho/AGENTS.md・2 行目が @.hisho/claude-code.md の取り込みで、その下は書き足しの所だけ（本文も表も持たない）。本文・表は base/ にある", async () => {
+    const t = await text("claude-code/CLAUDE.md.tmpl");
+    expect(t.split(/\r?\n/).slice(0, 2)).toEqual(["@.hisho/AGENTS.md", "@.hisho/claude-code.md"]);
+    expect(t).toContain("書き足しはここに");
+    expect(t.length).toBeLessThan(600);
+    const agents = await text("base/common/AGENTS.md"); // 長さでなく、主な見出しと核の 1 文があるかで守る（決まりをスキルへ移しても、本文の骨が残る）
+    for (const h of ["## 登場するもの", "## ユーザーに伝える・聞く", "## フォルダ", "## 仕事の進め方", "## ほかのエージェントとのやりとり", "## 承認と外向きの操作", "## スクリプト", "## メモリ"]) expect(agents, h).toContain(h);
+    expect(agents).toContain("書く前に目的（何をなぜ伝え、相手をどう動かしたいか）を決め、要る文だけを簡潔に書く");
+    expect(await text("base/claude-code/claude-code.md")).toContain("| 決まりの言葉 | Claude Code での姿 |");
+  });
+
+  test("AGENTS.md と秘書の定義は、自分のフォルダに置かないものに、決まりの本文 AGENTS.md を数える（入口のファイルの一種とは書かない）", async () => {
+    for (const rel of ["base/common/AGENTS.md", "base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md"]) {
+      const t = await text(rel);
+      expect(t, rel).toContain("入口のファイル・決まりの本文（`AGENTS.md`）は置かない");
+      expect(t, rel).not.toContain("入口のファイル（`AGENTS.md` を含む）");
+    }
+    expect(await text("base/common/AGENTS.md")).toContain("全員共通のもの（この決まりの本文 `AGENTS.md`");
+  });
+
+  // ---- 見直しのリマインドの表（見直しのスキル。登録する文の正本）と、秘書の定義の突き合わせ・指す先 ----
+  const checkups = () => text("base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md");
+  const tableRows = (t: string) => {
+    const rows = new Map<string, { rule: string; text: string }>();
+    for (const line of t.split(/\r?\n/)) {
+      const m = /^\| ([A-F]) \| (.+?) \| (.+) \|$/.exec(line);
+      if (m) rows.set(m[1]!, { rule: m[2]!, text: m[3]! });
+    }
+    return rows;
+  };
+  const RULES: Record<string, string> = {
+    A: "`平日 08:00-20:00 30 分ごと`",
+    F: "`平日 20:00-08:00 120 分ごと` と `休日 120 分ごと`（2 件）",
+    C: "`平日 12:00` と `平日 18:00`（2 件）",
+    D: "`平日 07:00`",
+    E: "`平日 09:00`",
+    B: "`平日 08:00-20:00 60 分ごと`",
+  };
+  const TEXT_HEADS: Record<string, string> = { A: "見直しの時間：", C: "昼と夕方の点検：", D: "仕組みとエージェントの動きの見直し：", E: "朝の見直し：", B: "取りこぼしの確認：" };
+  // 表の文（F は A と同じ文なので除く）。バッククォートで囲んだ中身が、登録する文
+  const tableTexts = (rows: ReturnType<typeof tableRows>) =>
+    Object.keys(TEXT_HEADS).map((k) => {
+      const m = /^`([^`]+)`$/.exec(rows.get(k)!.text);
+      expect(m, `表の ${k} の文がバッククォート 1 組で囲まれている`).not.toBeNull();
+      return { k, text: m![1]! };
+    });
+
+  test("見直しのスキルの表に、6 行（8 件分）の規則と文がある。文は、手順を載せる見直しの名前で始まる", async () => {
+    const rows = tableRows(await checkups());
+    expect([...rows.keys()].sort()).toEqual(["A", "B", "C", "D", "E", "F"]);
+    for (const [k, rule] of Object.entries(RULES)) expect(rows.get(k)!.rule, `表の ${k} の規則`).toBe(rule);
+    for (const k of Object.keys(RULES)) for (const [, r] of rows.get(k)!.rule.matchAll(/`([^`]+)`/g)) {
+      const p = parseRule(r!);
+      expect(typeof p, `表の ${k} の規則「${r}」が読める`).not.toBe("string");
+      expect(ruleText(p as Rule), `表の ${k} の規則「${r}」が保存される形`).toBe(r);
+    }
+    for (const { k, text: t } of tableTexts(rows)) expect(t.startsWith(TEXT_HEADS[k]!), `表の ${k} の文の頭`).toBe(true);
+    expect(rows.get("F")!.text).toBe("A と同じ文");
+  });
+
+  test("秘書の定義に、古いリマインドの文と、各見直しの手順が残っていない（文は見直しのスキルだけにある）", async () => {
+    const t = await text("base/common/secretary.md");
+    for (const s of ["hisho audit", "昼と夕方の点検", "朝の見直し", "仕組みとエージェントの動きの見直し", "取りこぼしの確認", "（定義の「"]) expect(t, s).not.toContain(s);
+  });
+
+  test("秘書の定義に、会話の始めに見直しのスキルの表と突き合わせる決まりと、止める・変えるときの 1 行がある", async () => {
+    const t = await text("base/common/secretary.md");
+    for (const s of [
+      "見直しのスキルの表のリマインドがそろっているかを見る（規則と文の**両方**が表と同じものを「ある」とみなす",
+      "`secretary/agent.md` に「表の X は足さない」「X は〈規則〉にした」と書く。突き合わせは、表より先にそれを見る",
+    ])
+      expect(t, s).toContain(s);
+  });
+
+  test("表の文は、remindAdd が保存する形（空白を詰めた形）のまま。バッククォートと縦線も含まない（ずれると突き合わせが毎回外れ、会話のたびに足し直す）", async () => {
+    for (const { k, text: t } of tableTexts(tableRows(await checkups()))) {
+      expect(normText(t), `表の ${k} の文`).toBe(t);
+      expect(t, `表の ${k} の文`).not.toMatch(/[`|]/);
+    }
+  });
+
+  test("表の文が指す「見直しのスキルの『X』の節」は、スキルの見出しにある。文 A の観点の名前は、見直しの時間の観点の見出しにそろっている", async () => {
+    const skill = await checkups();
+    const heads = new Set(skill.split(/\r?\n/).filter((l) => /^#{2,3} /.test(l)).map((l) => l.replace(/^#+ /, "")));
+    const texts = tableTexts(tableRows(skill));
+    const refs = texts.flatMap(({ text: t }) => [...t.matchAll(/「([^」]+)」の節/g)].map((m) => m[1]!));
+    expect(refs).toContain("見直しの時間");
+    for (const x of refs) expect(heads.has(x), `見出し「${x}」`).toBe(true);
+    const lines = skill.split(/\r?\n/);
+    const from = lines.indexOf("## 見直しの時間");
+    expect(from, "「## 見直しの時間」の節").toBeGreaterThanOrEqual(0);
+    const end = lines.findIndex((l, i) => i > from && /^## /.test(l));
+    const views = new Set(lines.slice(from + 1, end < 0 ? undefined : end).filter((l) => /^### /.test(l)).map((l) => l.replace(/^### /, "")));
+    const a = texts.find((x) => x.k === "A")!.text;
+    for (const v of ["あなたの番", "作業", "区分と待たせている話", "先回り", "次の一手", "新着", "業務の札"]) {
+      expect(a, `文 A に観点「${v}」`).toContain(v);
+      expect(views.has(v), `「見直しの時間」の節の見出し「${v}」`).toBe(true);
+    }
+  });
+
+  test("本文・スキルに出る「〇〇のスキル」は、入口の対応表に行がある。対応表の hisho:・hisho-secretary: の名前は、実在するスキルのフォルダ", async () => {
+    const cc = await text("base/claude-code/claude-code.md");
+    const ccRows = cc.split(/\r?\n/).filter((l) => l.startsWith("| "));
+    // 表の「〇〇のスキル」の行（1 列目）。本文の「…のスキル」は、その行の名前で終わっていること（「このスキル」は指示語なので除く）
+    const keys = ccRows.map((r) => r.split(" | ")[0]!.slice(2)).filter((k) => k.endsWith("のスキル"));
+    const used = new Set<string>();
+    for (const f of neutral)
+      for (const m of (await text(f)).matchAll(/([ぁ-んァ-ヶ一-龠ー]*)のスキル/g)) {
+        const phrase = m[1] + "のスキル";
+        if (m[1] === "" || m[1] === "こ") continue;
+        const k = keys.find((x) => phrase.endsWith(x));
+        expect(k, `${f} の「${phrase}」が対応表の行にある`).toBeDefined();
+        used.add(k!);
+      }
+    for (const w of ["書き方", "レビューとテスト", "情報源", "資料づくり", "見直し", "エージェント", "受信の部品"]) expect([...used], w).toContain(w + "のスキル");
+    const pairs = [...cc.matchAll(/`(hisho|hisho-secretary):([a-z-]+)`/g)];
+    expect(pairs.length).toBeGreaterThanOrEqual(8);
+    for (const m of pairs) expect(existsSync(new URL(`../../base/claude-code/plugins/${m[1]}/skills/${m[2]}/SKILL.md`, import.meta.url)), `${m[1]}:${m[2]}`).toBe(true);
+  });
+
+  test("スキルと本文に出る「定義の『X』」は、秘書の定義の見出しか太字の語にある（見出しは「情報源（…）」のように続きがあってよい）", async () => {
+    const sec = await text("base/common/secretary.md");
+    const heads = sec.split(/\r?\n/).filter((l) => /^#{2,3} /.test(l)).map((l) => l.replace(/^#+ /, ""));
+    const bolds = [...sec.matchAll(/\*\*([^*]+)\*\*/g)].map((m) => m[1]!);
+    const known = (x: string) => [...heads, ...bolds].some((h) => h === x || h === x + "。" || h.startsWith(x + "（"));
+    let n = 0;
+    for (const f of neutral)
+      for (const m of (await text(f)).matchAll(/定義の「([^」]+)」/g)) {
+        n++;
+        expect(known(m[1]!), `${f} の「定義の「${m[1]}」」`).toBe(true);
+      }
+    expect(n).toBeGreaterThan(0);
+  });
+
+  test("保存庫の検索は archive_search。clock・chat-archive の見張りの手順（コマンド）は残っていない", async () => {
+    const t = await text("base/common/secretary.md");
+    expect(t).toContain("archive_search");
+    for (const rel of ["base/common/AGENTS.md", "base/common/secretary.md", "base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md"]) expect(await text(rel), rel).not.toMatch(/clock (wait|tick|remind|race|offdays)|chat-archive (notify|search)/);
+  });
+
+  test("定義の先頭の設定（エンジンが読む欄）は残っている", async () => {
+    const t = await text("common/secretary/agent.md.tmpl");
+    expect(t.split(/\r?\n/).slice(0, 7)).toEqual(["---", "label: 秘書", "purpose: あなたの窓口（チャットと TODO）", "model: opus", "effort: high", "tools: [github-watch]", "---"]);
+    expect(t).toContain("書き足し"); // 本文は base/common/secretary.md（エンジンが前につなぐ）。ここは設定と書き足しの所だけ
+    expect(t.length).toBeLessThan(500);
+  });
+});

@@ -1,0 +1,408 @@
+// hisho init の試験：今あるワークスペースを 1 つも書き換えない・ひな形を足す・場所を覚える・場所の決め方の順。一時フォルダの中だけで動かす
+// （LOCALAPPDATA と CLAUDE_CONFIG_DIR は env で差し替える。自動起動は登録しない）
+import { afterAll, describe, expect, test } from "bun:test";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { templateFiles } from "../lib/boot/assets.ts";
+import { flagValue, homeConfigFile, isWorkspace, readHomeConfig, resolveWorkspace } from "../lib/boot/home.ts";
+import { entryProblem, reportEntry } from "../lib/adapters/claude-code/entry-check.ts";
+import { init, InitStop, layersFor, placements } from "../lib/boot/init.ts";
+
+const root = mkdtempSync(join(tmpdir(), "aw-init-test-"));
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+let n = 0;
+const fresh = () => {
+  const dir = join(root, `c${++n}`);
+  const env = { ...process.env, LOCALAPPDATA: join(dir, "local"), XDG_DATA_HOME: join(dir, "local"), CLAUDE_CONFIG_DIR: join(dir, "claude") };
+  delete env.HISHO_WORKSPACE;
+  return { ws: join(dir, "ws"), env };
+};
+const put = (ws: string, rel: string, text: string) => {
+  mkdirSync(dirname(join(ws, rel)), { recursive: true });
+  writeFileSync(join(ws, rel), text);
+};
+// フォルダの中の全ファイルの中身（相対パス → 中身）
+const snapshot = (dir: string) => {
+  const out: Record<string, string> = {};
+  for (const f of readdirSync(dir, { recursive: true }) as string[]) if (statSync(join(dir, f)).isFile()) out[f.replaceAll("\\", "/")] = readFileSync(join(dir, f), "utf8");
+  return out;
+};
+const placedName = (rel: string) => (rel.endsWith(".tmpl") ? rel.slice(0, -5) : rel);
+const layerOf = (rel: string) => rel.slice(0, rel.indexOf("/"));
+const srcOf = (rel: string) => rel.slice(rel.indexOf("/") + 1);
+// その版の写しの置き場所（data/template-base/<版>-<ハッシュ>/）。ひとつだけのはず
+const baseDir = (ws: string, version: string) => {
+  const d = readdirSync(join(ws, "data", "template-base")).filter((n) => n.startsWith(version + "-"));
+  expect(d.length, "写しのフォルダは 1 つ").toBe(1);
+  expect(d[0]).toMatch(new RegExp("^" + version.replaceAll(".", "\.") + "-[0-9a-f]{8}$"));
+  return join(ws, "data", "template-base", d[0]);
+};
+
+describe("init", () => {
+  test("今あるファイルの中身を変えない（ひな形・設定）。ないものだけ足し、違うものは知らせる。.claude/settings.local.json には、ほかのキーを残して自動メモリの場所だけ入る", async () => {
+    const { ws, env } = fresh();
+    put(ws, "CLAUDE.md", "自分用に直した決まり");
+    put(ws, "secretary/agent.md", "自分の秘書の定義");
+    put(ws, "agents/bob/agent.md", "別のエージェント");
+    put(ws, "memory/a.md", "好み");
+    const config = JSON.stringify({ port: 8800, allowHosts: ["x.example"], extra: 1 });
+    put(ws, "data/config.json", config);
+    put(ws, ".claude/settings.local.json", JSON.stringify({ permissions: { allow: ["Bash(ls)"] }, env: { A: "1" } }, null, 4));
+    const before = snapshot(ws);
+    const r = await init({ platform: "win32", ws, autostart: false, env });
+    const after = snapshot(ws);
+    for (const [f, text] of Object.entries(before)) if (f !== ".claude/settings.local.json") expect(after[f], f).toBe(text); // 前からあるものは同じ（settings.local.json だけは下で）
+    expect(after["data/config.json"]).toBe(config); // 設定は書き換えない
+    // settings.local.json（設計どおり、ここにだけ書く）：ほかのキーと字下げは残り、自動メモリの場所が入る
+    const sl = JSON.parse(after[".claude/settings.local.json"]);
+    expect(sl.permissions).toEqual({ allow: ["Bash(ls)"] });
+    expect(sl.env).toEqual({ A: "1" });
+    expect(sl.autoMemoryDirectory).toBe(join(ws, "memory"));
+    expect(Object.keys(sl).sort()).toEqual(["autoMemoryDirectory", "env", "permissions"]);
+    expect(after[".claude/settings.local.json"]).toContain('    "permissions"'); // 字下げ 4 のまま
+    expect(r.differs.sort()).toEqual(["CLAUDE.md", "secretary/agent.md"]);
+    expect(existsSync(join(ws, "AGENTS.md"))).toBe(false);
+    expect(r.placed).toContain("secretary/settings.json"); // ないものは置いた
+    expect(r.placed).not.toContain("CLAUDE.md");
+    expect(r.lines.join("\n")).toContain("上書きしていない");
+  });
+
+  test("data/config.json が新しい版（version 2）なら、--port を付けても書き換えない（警告だけ出す）。今の版なら、今までどおり書く", async () => {
+    const { ws, env } = fresh();
+    const config = JSON.stringify({ version: 2, port: 8800, future: { a: 1 } });
+    put(ws, "data/config.json", config);
+    const r = await init({ platform: "win32", ws, autostart: false, env, port: 8811 });
+    expect(readFileSync(join(ws, "data", "config.json"), "utf8")).toBe(config);
+    expect(r.lines.join("\n")).toContain("新しい版");
+    expect(r.lines.join("\n")).toContain("--port 8811");
+    const ok = fresh();
+    put(ok.ws, "data/config.json", JSON.stringify({ version: 1, port: 8800 }));
+    await init({ platform: "win32", ws: ok.ws, autostart: false, env: ok.env, port: 8811 });
+    expect(JSON.parse(readFileSync(join(ok.ws, "data", "config.json"), "utf8"))).toMatchObject({ version: 1, port: 8811 });
+  });
+
+  test("data/config.json が JSON として読めない・オブジェクトでない・フォルダのときは、何も書かずに止まる（中身を {} として上書きしない）", async () => {
+    for (const bad of ["{ port: 8800,", "[1, 2]", "null"]) {
+      const { ws, env } = fresh();
+      put(ws, "data/config.json", bad);
+      put(ws, "CLAUDE.md", "自分の決まり");
+      const before = snapshot(ws);
+      await expect(init({ platform: "win32", ws, autostart: false, env })).rejects.toThrow(/config.json.*何も書かずに止めた/);
+      expect(snapshot(ws)).toEqual(before); // ひな形も置かれていない
+      expect(existsSync(homeConfigFile(env))).toBe(false); // 場所も覚えていない
+    }
+    const { ws, env } = fresh();
+    mkdirSync(join(ws, "data", "config.json"), { recursive: true });
+    await expect(init({ platform: "win32", ws, autostart: false, env })).rejects.toThrow(/ファイルではない/);
+    expect(existsSync(join(ws, "secretary"))).toBe(false);
+  });
+
+  test("覚えていた場所と違う所に init したら、前と後を出す。同じ場所なら出さない", async () => {
+    const a = fresh();
+    const b = join(root, "other-ws");
+    const r1 = await init({ platform: "win32", ws: a.ws, autostart: false, env: a.env });
+    expect(r1.lines.join("\n")).not.toContain("切り替えた");
+    const r2 = await init({ platform: "win32", ws: a.ws, autostart: false, env: a.env });
+    expect(r2.lines.join("\n")).not.toContain("切り替えた");
+    const r3 = await init({ platform: "win32", ws: b, autostart: false, env: a.env });
+    expect(r3.lines.join("\n")).toContain(`切り替えた: ${a.ws} → ${b}`);
+    expect(readHomeConfig(a.env).workspace).toBe(b);
+  });
+
+  test("2 回目も何も変えない。置いたあとにユーザーが直したものも残る", async () => {
+    const { ws, env } = fresh();
+    await init({ platform: "win32", ws, autostart: false, env });
+    put(ws, "secretary/settings.json", "{}");
+    const before = snapshot(ws);
+    const r = await init({ platform: "win32", ws, autostart: false, env });
+    expect(snapshot(ws)).toEqual(before);
+    expect(r.placed).toEqual([]);
+    expect(r.differs).toContain("secretary/settings.json");
+  });
+
+  test(".tmpl は外した名前で置く。ひな形の写しは data/template-base/<版>/ に、置いたままの形で残る", async () => {
+    const { ws, env } = fresh();
+    await init({ platform: "win32", ws, autostart: false, env, version: "9.9.9" });
+    const all = templateFiles().filter((f) => ["common", "claude-code", "claude-code-win32"].includes(layerOf(f.rel)));
+    expect(all.map((f) => f.rel).sort()).toEqual(["claude-code-win32/secretary/.mcp.json.tmpl", "claude-code-win32/secretary/settings.json.tmpl", "claude-code/CLAUDE.md.tmpl", "common/.gitignore.tmpl", "common/secretary/agent.md.tmpl"]);
+    const base = baseDir(ws, "9.9.9");
+    for (const f of all) {
+      const bytes = Buffer.from(await f.bytes());
+      expect(readFileSync(join(ws, placedName(srcOf(f.rel)))).equals(bytes), f.rel).toBe(true);
+      expect(readFileSync(join(base, srcOf(f.rel))).equals(bytes), f.rel).toBe(true); // 写しは層の名前を外し、.tmpl の名前のまま
+    }
+    expect(existsSync(join(ws, "secretary", "skills", "onboarding", "SKILL.md.tmpl"))).toBe(false);
+    expect(existsSync(join(ws, "secretary", "skills"))).toBe(false); // スキルはエンジンが持つ（base/claude-code/plugins/）。init は置かない
+    expect(existsSync(join(ws, ".claude", "skills"))).toBe(false);
+    expect(existsSync(join(ws, "common"))).toBe(false); // 層のフォルダはワークスペースに出ない
+    expect(isWorkspace(ws)).toBe(true);
+  });
+
+  test("写しは版ごと。同じ版の写しは作り直さない（置いたときの形を残す）", async () => {
+    const { ws, env } = fresh();
+    await init({ platform: "win32", ws, autostart: false, env, version: "1.0.0" });
+    const copy = join(baseDir(ws, "1.0.0"), "CLAUDE.md.tmpl");
+    writeFileSync(copy, "写しの印");
+    await init({ platform: "win32", ws, autostart: false, env, version: "1.0.0" });
+    expect(readFileSync(copy, "utf8")).toBe("写しの印");
+    await init({ platform: "win32", ws, autostart: false, env, version: "1.1.0" });
+    expect(existsSync(join(baseDir(ws, "1.1.0"), "CLAUDE.md.tmpl"))).toBe(true);
+  });
+
+  test("場所を覚える・ポートの設定は、指定したときとまだ無いときだけ書く（ほかの設定は残す）", async () => {
+    const { ws, env } = fresh();
+    await init({ platform: "win32", ws, autostart: false, env });
+    expect(readHomeConfig(env).workspace).toBe(ws);
+    expect(JSON.parse(readFileSync(join(ws, "data", "config.json"), "utf8"))).toEqual({ port: 8790, allowHosts: [] });
+    writeFileSync(join(ws, "data", "config.json"), JSON.stringify({ port: 8800, allowHosts: ["x.example"] }));
+    await init({ platform: "win32", ws, autostart: false, env });
+    expect(JSON.parse(readFileSync(join(ws, "data", "config.json"), "utf8"))).toEqual({ port: 8800, allowHosts: ["x.example"] });
+    await init({ platform: "win32", ws, autostart: false, env, port: 8801 });
+    expect(JSON.parse(readFileSync(join(ws, "data", "config.json"), "utf8"))).toEqual({ port: 8801, allowHosts: ["x.example"] });
+  });
+});
+
+const file = (rel: string, text: string) => ({ rel, bytes: async () => new TextEncoder().encode(text) });
+const OSES = ["win32", "darwin", "linux"] as const;
+const readWs = (ws: string, rel: string) => readFileSync(join(ws, rel), "utf8");
+const lastName = (p: string) => p.split(/[\\/]/).pop();
+
+describe("ひな形の層", () => {
+  test("層は common・claude-code・claude-code-<OS> の順に選ぶ。実物のひな形は、どの OS でも置き先が重ならず、全部 .tmpl で、層の外にファイルがない", () => {
+    expect(layersFor("win32")).toEqual(["common", "claude-code", "claude-code-win32"]);
+    const all = templateFiles();
+    for (const f of all) expect(f.rel, f.rel).toMatch(/^(common|claude-code|claude-code-(win32|darwin|linux))\/.+\.tmpl$/);
+    for (const os of OSES) {
+      const to = placements(all, os).map((p) => p.to);
+      expect(new Set(to).size, os).toBe(to.length);
+      expect(to, os).not.toContain("AGENTS.md"); // 決まりの本文はひな形ではない（base/ から .hisho/ へ）
+      expect(to, os).toContain("CLAUDE.md");
+      expect(to, os).toContain("secretary/agent.md");
+    }
+  });
+
+  test(".gitignore のひな形：空のワークスペースに置かれ、秘密・控え（data/・session.json など）を除ける。memory/ は除けない", async () => {
+    const { ws, env } = fresh();
+    mkdirSync(ws, { recursive: true });
+    const r = await init({ platform: "win32", ws, autostart: false, env });
+    expect(r.placed).toContain(".gitignore");
+    const lines = readFileSync(join(ws, ".gitignore"), "utf8").split("\n");
+    for (const l of ["data/", "**/session.json", "**/uploads/", "secretary/desk/", "receivers/.core", ".playwright-mcp/", ".claude/settings.local.json", ".hisho/"]) expect(lines, l).toContain(l);
+    expect(lines.some((l) => l.startsWith("memory"))).toBe(false);
+  });
+
+  test("ひな形の下に .gitignore という名前のファイルは無い（npm の入れ方で落ちるので、.gitignore.tmpl だけ）", () => {
+    const bad = (readdirSync(join(import.meta.dir, "..", "template"), { recursive: true }) as string[]).map((f) => f.replaceAll("\\", "/")).filter((f) => f.split("/").pop() === ".gitignore");
+    expect(bad).toEqual([]);
+    expect(templateFiles().map((f) => f.rel)).toContain("common/.gitignore.tmpl");
+  });
+
+  test("すでにある .gitignore は上書きしない（違いとして知らせるだけ）", async () => {
+    const { ws, env } = fresh();
+    put(ws, ".gitignore", "node_modules/\n");
+    const r = await init({ platform: "win32", ws, autostart: false, env });
+    expect(readFileSync(join(ws, ".gitignore"), "utf8")).toBe("node_modules/\n");
+    expect(r.placed).not.toContain(".gitignore");
+    expect(r.differs).toContain(".gitignore");
+  });
+
+  test("同じ置き先が 2 つの層にあれば、何も置かずに止まる（.tmpl の有る無しで名前が違っても、置き先で比べる）。重なりが選ばれない層どうしなら止まらない", async () => {
+    const { ws, env } = fresh();
+    const dup = [file("common/a.md.tmpl", "共通"), file("claude-code/b.md.tmpl", "b"), file("claude-code-win32/a.md.tmpl", "OS")];
+    await expect(init({ platform: "win32", ws, autostart: false, env, files: dup })).rejects.toThrow(/層が重なっている: a\.md（common と claude-code-win32）/);
+    await expect(init({ platform: "win32", ws, autostart: false, env, files: dup })).rejects.toBeInstanceOf(InitStop);
+    await expect(init({ platform: "win32", ws, autostart: false, env, files: [file("common/a.md", "x"), file("claude-code/a.md.tmpl", "y")] })).rejects.toThrow(/層が重なっている: a\.md/);
+    expect(existsSync(ws) ? readdirSync(ws) : []).toEqual([]); // 何も置いていない（data/ も作らない）
+    expect(existsSync(homeConfigFile(env))).toBe(false); // 場所も覚えていない
+    // darwin では claude-code-win32 は選ばれないので、重ならない
+    expect(placements(dup, "darwin").map((p) => p.to)).toEqual(["a.md", "b.md"]);
+    // 層のフォルダの外にあるファイルは受け付けない
+    expect(() => placements([file("lonely.md.tmpl", "x")], "win32")).toThrow(/層のフォルダの中にない/);
+  });
+
+  test("OS の層は、合う OS でだけ置く：win32 では windows-mcp と settings.json が置かれ、darwin・linux には置かれない（そのほかは同じ）", async () => {
+    const placedBy: Record<string, string[]> = {};
+    for (const os of OSES) {
+      const { ws, env } = fresh();
+      const r = await init({ platform: os, ws, autostart: false, env });
+      placedBy[os] = r.placed;
+      const has = (rel: string) => existsSync(join(ws, rel));
+      if (os === "win32") {
+        expect(readWs(ws, "secretary/.mcp.json")).toContain("windows-mcp");
+        expect(readWs(ws, "secretary/settings.json")).not.toContain("enabledPlugins"); // 道具は agent.md の tools 欄で選ぶ（プラグインの有効化は要らない）
+        expect(readWs(ws, "secretary/settings.json")).toContain("hisho/chat-archive/images");
+      } else {
+        expect(has("secretary/.mcp.json"), os).toBe(false);
+        expect(has("secretary/settings.json"), os).toBe(false);
+        for (const f of readdirSync(ws, { recursive: true }) as string[]) if (statSync(join(ws, f)).isFile() && !f.startsWith("data")) expect(readFileSync(join(ws, f), "utf8"), f).not.toContain("windows-mcp");
+      }
+      for (const rel of [".hisho/AGENTS.md", ".hisho/claude-code.md", "CLAUDE.md", "secretary/agent.md"]) expect(has(rel), `${os} ${rel}`).toBe(true);
+      for (const rel of ["secretary/skills/onboarding/SKILL.md", "secretary/skills/scheduling/SKILL.md", ".claude/skills/deck-making/SKILL.md", ".claude/skills/writing/SKILL.md", ".claude/skills/review-and-test/SKILL.md", ".claude/skills/sources/SKILL.md", "secretary/skills/checkups/SKILL.md", "secretary/skills/agents/SKILL.md"]) expect(has(rel), `${os} ${rel}（エンジンが持つスキルは置かない）`).toBe(false);
+    }
+    expect(placedBy.win32.filter((r) => !placedBy.darwin.includes(r)).sort()).toEqual(["secretary/.mcp.json", "secretary/settings.json"]);
+    expect(placedBy.darwin).toEqual(placedBy.linux);
+  });
+
+  test("置いた先の CLAUDE.md は、1 行目が @.hisho/AGENTS.md・2 行目が @.hisho/claude-code.md。ルートの AGENTS.md は置かず、.hisho/ に決まりの本文と表が書かれ、入口と本文の組は壊れていない", async () => {
+    const { ws, env } = fresh();
+    const r = await init({ platform: "win32", ws, autostart: false, env });
+    expect(readWs(ws, "CLAUDE.md").split(/\r?\n/).slice(0, 2)).toEqual(["@.hisho/AGENTS.md", "@.hisho/claude-code.md"]);
+    expect(r.placed).not.toContain("AGENTS.md");
+    expect(existsSync(join(ws, "AGENTS.md"))).toBe(false); // ルートの AGENTS.md は置かない
+    expect(readWs(ws, ".hisho/AGENTS.md")).toContain("ワークスペース共通の決まり");
+    expect(readWs(ws, ".hisho/claude-code.md")).toContain("Claude Code での姿");
+    expect(r.lines.join("\n")).toContain("決まりの本文を書いた: .hisho/AGENTS.md・.hisho/claude-code.md");
+    expect(entryProblem(ws)).toBeNull();
+    expect(r.lines.join("\n")).not.toContain("[警告]");
+  });
+});
+
+describe("決まりの本文（.hisho/）と今ある CLAUDE.md", () => {
+  test("今ある CLAUDE.md は書き換えない（取り込みが無い古い全文のものは、違いとして知らせ、[警告] で取り込みを足すよう知らせる）。.hisho/ は書かれる。何度打っても同じ", async () => {
+    const { ws, env } = fresh();
+    put(ws, "CLAUDE.md", "# 古い決まり\n\n本文を丸ごと持っている\n");
+    for (let i = 0; i < 2; i++) {
+      const r = await init({ platform: "win32", ws, autostart: false, env, version: "0.0.1" });
+      expect(r.differs).toContain("CLAUDE.md");
+      expect(existsSync(join(ws, "AGENTS.md"))).toBe(false);
+      expect(existsSync(join(ws, ".hisho", "AGENTS.md"))).toBe(true);
+      expect(readWs(ws, "CLAUDE.md")).toBe("# 古い決まり\n\n本文を丸ごと持っている\n");
+      expect(r.lines.join("\n")).toContain("[警告] CLAUDE.md に @.hisho/AGENTS.md の行が無い");
+    }
+    // 新しい入口の写しは、本当にある
+    expect(readFileSync(join(baseDir(ws, "0.0.1"), "CLAUDE.md.tmpl"), "utf8")).toContain("@.hisho/AGENTS.md");
+  });
+
+  test("取り込みは、行ぜんたいが @.hisho/AGENTS.md のときだけ（行の途中・別の文字が続く行・字下げは取り込みと見なさない）", async () => {
+    const cases: [string, boolean][] = [
+      ["@.hisho/AGENTS.md\n\n自分の追記\n", true],
+      ["# 見出し\n@.hisho/AGENTS.md\r\n", true],
+      ["上は`@.hisho/AGENTS.md`で読む\n", false],
+      ["@.hisho/AGENTS.mdx\n", false],
+      ["  @.hisho/AGENTS.md\n", false],
+      ["@AGENTS.md\n", false], // 前の形（ルートの AGENTS.md）
+    ];
+    for (const [text, imports] of cases) {
+      const { ws, env } = fresh();
+      put(ws, "CLAUDE.md", text);
+      const r = await init({ platform: "win32", ws, autostart: false, env });
+      expect(r.lines.join("\n").includes("[警告]"), text).toBe(!imports);
+      expect(entryProblem(ws) === null, text).toBe(imports);
+    }
+  });
+
+  test(".hisho/ の本文はエンジンのもの：直されていても init が書き直す（ルートに自分の AGENTS.md があっても触らない）", async () => {
+    const { ws, env } = fresh();
+    put(ws, "AGENTS.md", "自分の本文");
+    put(ws, ".hisho/AGENTS.md", "直してしまった");
+    await init({ platform: "win32", ws, autostart: false, env });
+    expect(readWs(ws, "AGENTS.md")).toBe("自分の本文");
+    expect(readWs(ws, ".hisho/AGENTS.md")).toContain("ワークスペース共通の決まり");
+  });
+});
+
+describe("置いたときのひな形の写し（template-base）", () => {
+  test("フォルダ名は <版>-<中身の短いハッシュ>。版が同じでも、ひな形の中身が変われば別のフォルダになり、同じなら同じ名前。層の名前は外し、.tmpl の名前のまま残る", async () => {
+    const files1 = [file("common/a.md.tmpl", "one"), file("claude-code/sub/b.md.tmpl", "b")];
+    const files2 = [file("common/a.md.tmpl", "two"), file("claude-code/sub/b.md.tmpl", "b")];
+    const run = async (files: typeof files1) => {
+      const { ws, env } = fresh();
+      await init({ platform: "win32", ws, autostart: false, env, version: "2.0.0", files });
+      return { ws, base: baseDir(ws, "2.0.0") };
+    };
+    const a = await run(files1);
+    const a2 = await run(files1);
+    const b = await run(files2);
+    expect(lastName(a.base)).toBe(lastName(a2.base));
+    expect(lastName(a.base)).not.toBe(lastName(b.base));
+    expect(snapshot(a.base)).toEqual({ "a.md.tmpl": "one", "sub/b.md.tmpl": "b" });
+    expect(readWs(a.ws, "a.md")).toBe("one"); // 置いたほうは .tmpl を外した名前
+  });
+
+  test("OS が違うと置くものが違うので、写しの置き場所も別になる（置いたものと比べられる写しになる）", async () => {
+    const files = [file("common/a.md.tmpl", "x"), file("claude-code-win32/w.json.tmpl", "{}")];
+    const names: string[] = [];
+    for (const os of ["win32", "linux"] as const) {
+      const { ws, env } = fresh();
+      await init({ platform: os, ws, autostart: false, env, version: "2.0.0", files });
+      names.push(lastName(baseDir(ws, "2.0.0"))!);
+    }
+    expect(names[0]).not.toBe(names[1]);
+  });
+
+  test("中身が同じでも、置き先の名前が変われば別のフォルダになる（名前の付け替えだけのひな形の更新でも、置いたときの写しが取り違えられない）", async () => {
+    const run = async (files: ReturnType<typeof file>[]) => {
+      const { ws, env } = fresh();
+      await init({ platform: "win32", ws, autostart: false, env, version: "2.0.0", files });
+      return lastName(baseDir(ws, "2.0.0"));
+    };
+    const before = await run([file("common/a.md.tmpl", "same")]);
+    const renamed = await run([file("common/c.md.tmpl", "same")]);
+    expect(before).not.toBe(renamed);
+  });
+});
+
+describe("入口と本文の組の確かめ（init・サーバーの起動）", () => {
+  test("CLAUDE.md に @.hisho/AGENTS.md があるのに .hisho/AGENTS.md が無いとき知らせる。log と秘書への知らせの両方に出る。本文があれば何も出ない", () => {
+    const { ws } = fresh();
+    expect(entryProblem(ws)).toBeNull(); // CLAUDE.md が無い
+    put(ws, "CLAUDE.md", "@.hisho/AGENTS.md\n@.hisho/claude-code.md\n\n表\n");
+    const p = entryProblem(ws);
+    expect(p).toContain("@.hisho/AGENTS.md があるのに .hisho/AGENTS.md が無い");
+    const logs: string[] = [];
+    const told: string[] = [];
+    reportEntry(ws, (m) => logs.push(m), (m) => told.push(m));
+    expect(logs.length).toBe(1);
+    expect(logs[0]).toContain("[警告]");
+    expect(logs[0]).toContain(p!);
+    expect(told).toEqual([p!]);
+    put(ws, ".hisho/AGENTS.md", "本文");
+    expect(entryProblem(ws)).toBeNull();
+    const logs2: string[] = [];
+    const told2: string[] = [];
+    reportEntry(ws, (m) => logs2.push(m), (m) => told2.push(m));
+    expect([logs2, told2]).toEqual([[], []]);
+  });
+
+  test("取り込みの行が無い CLAUDE.md（古い全文の入口）は、本文があっても知らせる（2 行を足すよう案内）。読めない（フォルダ）ときは投げない", () => {
+    const { ws } = fresh();
+    put(ws, "CLAUDE.md", "# 古い決まり\n本文\n");
+    put(ws, ".hisho/AGENTS.md", "本文");
+    const p = entryProblem(ws);
+    expect(p).toContain("CLAUDE.md に @.hisho/AGENTS.md の行が無い");
+    expect(p).toContain("@.hisho/claude-code.md");
+    const told: string[] = [];
+    reportEntry(ws, () => {}, (m) => told.push(m));
+    expect(told).toEqual([p!]);
+    const { ws: ws2 } = fresh();
+    mkdirSync(join(ws2, "CLAUDE.md"), { recursive: true });
+    expect(entryProblem(ws2)).toBeNull();
+  });
+
+  test("init は、古い全文の CLAUDE.md を [警告] で出す（ひな形に入口が無いときでも、今ある CLAUDE.md を見る）", async () => {
+    const { ws, env } = fresh();
+    put(ws, "CLAUDE.md", "# 全文\n");
+    const r = await init({ platform: "win32", ws, autostart: false, env, files: [file("common/a.md.tmpl", "x")] });
+    expect(r.lines.join("\n")).toContain("[警告] CLAUDE.md に @.hisho/AGENTS.md の行が無い");
+  });
+});
+
+describe("ワークスペースの場所の決め方", () => {
+  test("--workspace → 環境変数 HISHO_WORKSPACE → 覚えた場所 の順。どれも無ければ null", () => {
+    const { env } = fresh();
+    expect(resolveWorkspace([], env)).toBeNull();
+    mkdirSync(dirname(homeConfigFile(env)), { recursive: true });
+    writeFileSync(homeConfigFile(env), JSON.stringify({ workspace: join(root, "remembered") }));
+    expect(resolveWorkspace([], env)).toBe(join(root, "remembered"));
+    expect(resolveWorkspace([], { ...env, HISHO_WORKSPACE: join(root, "fromenv") })).toBe(join(root, "fromenv"));
+    expect(resolveWorkspace(["start", "--workspace", join(root, "flag")], { ...env, HISHO_WORKSPACE: join(root, "fromenv") })).toBe(join(root, "flag"));
+    expect(resolveWorkspace([`--workspace=${join(root, "eq")}`], env)).toBe(join(root, "eq"));
+  });
+  test("flagValue は --名前 値 と --名前=値 の両方", () => {
+    expect(flagValue(["a", "--port", "1"], "port")).toBe("1");
+    expect(flagValue(["--port=2"], "port")).toBe("2");
+    expect(flagValue(["--portx", "3"], "port")).toBeUndefined();
+  });
+});

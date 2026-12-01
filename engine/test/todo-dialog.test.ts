@@ -1,0 +1,225 @@
+// TODO の詳細（ダイアログ）の決まり：履歴の印と閉じ方（dlg-nav）・畳む開くの控え（fold）・優先度の判断（turns）。DOM を立てず、関数を直接呼ぶ
+import { describe, expect, test } from "bun:test";
+import { closePlan, escTarget, isBackdropTap, nextMark, shouldRender } from "../public/js/dlg-nav.js";
+import { makeFold, migrateFold } from "../public/js/fold.js";
+import { priorityBad } from "../public/js/views/turns.js";
+
+// 履歴の動きを写す小さな模型：entries が履歴、i が今の位置。push は「進めて新しい件を積む」、go(n) は動く、replace は今の件を置き換える
+// events：履歴が動いたとき届く知らせ（実際のブラウザーは popstate と、# が変われば hashchange）。app.js と同じく shouldRender で描き直すか決める
+function nav(events: ("popstate" | "hashchange")[] = ["popstate", "hashchange"]) {
+  const entries: { hash: string; mark: unknown }[] = [{ hash: "#/chat", mark: null }];
+  let i = 0;
+  let prev: { dialog: boolean; mark: unknown } | null = null;
+  let rendered = ""; // 最後に描いた # 
+  let pending: string | null = null; // 閉じたあと、戻った先を置き換える行き先（app.js の pendingReplace）
+  const isDlg = (h: string) => /^#\/todo\/.+/.test(h);
+  const arrive = () => {
+    const e = entries[i];
+    if (isDlg(e.hash)) {
+      const m = nextMark({ cur: e.mark as any, prev: prev as any });
+      if (m) e.mark = { dlg: m };
+    }
+    prev = { dialog: isDlg(e.hash), mark: (e.mark as any)?.dlg ?? null };
+    rendered = e.hash;
+  };
+  const render = () => {
+    if (pending) (entries[i] = { hash: pending, mark: null }), (pending = null);
+    arrive();
+  };
+  return {
+    entries,
+    get at() {
+      return entries[i].hash;
+    },
+    get i() {
+      return i;
+    },
+    start(hash: string) {
+      entries[0] = { hash, mark: null };
+      arrive();
+    },
+    push(hash: string) {
+      entries.splice(i + 1);
+      entries.push({ hash, mark: null });
+      i++;
+      arrive();
+    },
+    go(n: number) {
+      const before = entries[i].hash;
+      i += n;
+      const now = entries[i].hash;
+      const fired: ("popstate" | "hashchange")[] = events.filter((t) => t === "popstate" || now !== before); // 戻った先が今と同じ # なら hashchange は来ない
+      for (const t of fired) if (shouldRender(t, rendered, now)) render();
+    },
+    replace(hash: string) {
+      entries[i] = { hash, mark: null };
+      arrive();
+    },
+    // × を押す
+    close() {
+      const plan = closePlan((entries[i].mark as any)?.dlg);
+      if ("replace" in plan && plan.replace) return this.replace(plan.replace);
+      if ((plan as any).thenReplace) pending = (plan as any).thenReplace;
+      this.go(plan.go as number);
+    },
+  };
+}
+
+describe("詳細の履歴の印（nextMark）", () => {
+  test("最初の表示（直接開いた）は、列の始まりが入口（root）。すでに印があれば付け直さない", () => {
+    expect(nextMark({ cur: null, prev: null })).toEqual({ n: 1, root: true });
+    expect(nextMark({ cur: { n: 2, root: false }, prev: null })).toBeNull();
+  });
+  test("ほかの画面から開けば root でなく 1 件目。詳細の中で移れば、列が 1 つ伸びて root は引き継ぐ", () => {
+    expect(nextMark({ cur: undefined, prev: { dialog: false, mark: null } })).toEqual({ n: 1, root: false });
+    expect(nextMark({ cur: undefined, prev: { dialog: true, mark: { n: 1, root: false } } })).toEqual({ n: 2, root: false });
+    expect(nextMark({ cur: undefined, prev: { dialog: true, mark: { n: 2, root: true } } })).toEqual({ n: 3, root: true });
+  });
+});
+
+describe("詳細を閉じる（closePlan）：積んだ履歴の分だけ戻り、アプリの外へは出ない", () => {
+  test("チャットのタグから開いて × ：1 件戻る（チャットの位置はそのまま）", () => {
+    const x = nav();
+    x.start("#/chat");
+    x.push("#/todo/t5");
+    x.close();
+    expect(x.at).toBe("#/chat");
+    expect(x.i).toBe(0);
+  });
+  test("通知の直接リンクで開き、詳細の中で t5 → t7 と移って × を 2 回：アプリの外へ出ず、1 回目で一覧（#/todo）に閉じる", () => {
+    const x = nav();
+    x.start("#/todo/t5"); // 直接開いた（前の件がない）
+    x.push("#/todo/t7");
+    expect(x.i).toBe(1);
+    x.close(); // t5 に戻って #/todo に置き換え
+    expect(x.at).toBe("#/todo");
+    expect(x.i).toBe(0); // 先頭より前へは戻っていない
+    x.close(); // 詳細でないときの × は呼ばれない。念のため、直接開いた 1 件だけなら置き換え
+    expect(x.at).toBe("#/todo");
+  });
+  test("直接開いて t5 → t7 → t5 と移り（同じ詳細に戻る）、× ：2 件戻った先が今と同じ # でも閉じる（popstate で描き直す）", () => {
+    const x = nav();
+    x.start("#/todo/t5");
+    x.push("#/todo/t7");
+    x.push("#/todo/t5");
+    x.close();
+    expect(x.at).toBe("#/todo");
+    expect(x.i).toBe(0);
+  });
+  test("同じ A → B → A でも、hashchange だけを聞いていると閉じない（popstate を聞く理由）", () => {
+    const x = nav(["hashchange"]);
+    x.start("#/todo/t5");
+    x.push("#/todo/t7");
+    x.push("#/todo/t5");
+    x.close();
+    expect(x.at).toBe("#/todo/t5"); // 戻った先が同じ # で、描き直しが来ない
+  });
+  test("描き直すかの判断（shouldRender）：popstate は必ず。hashchange は、描いた # と違うときだけ（二重に描かない）", () => {
+    expect(shouldRender("popstate", "#/todo/t5", "#/todo/t5")).toBe(true);
+    expect(shouldRender("hashchange", "#/todo/t5", "#/todo/t5")).toBe(false);
+    expect(shouldRender("hashchange", "#/todo/t5", "#/todo")).toBe(true);
+  });
+  test("直接開いて、詳細の中で移らず × ：その件を #/todo に置き換える（戻らない）", () => {
+    const x = nav();
+    x.start("#/todo/t5");
+    x.close();
+    expect(x.at).toBe("#/todo");
+    expect(x.i).toBe(0);
+  });
+  test("一覧から開き、詳細の中で 2 回移っても、× 1 回で一覧に戻る（積んだ 3 件を戻る）", () => {
+    const x = nav();
+    x.start("#/todo");
+    x.push("#/todo/t1");
+    x.push("#/todo/t2");
+    x.push("#/todo/t3");
+    x.close();
+    expect(x.at).toBe("#/todo");
+    expect(x.i).toBe(0);
+  });
+  test("印がない（読み込み直しなど）ときは、直接の入口とみなして置き換える", () => {
+    expect(closePlan(undefined)).toEqual({ replace: "#/todo" });
+    expect(closePlan({ n: 1, root: true })).toEqual({ replace: "#/todo" });
+    expect(closePlan({ n: 3, root: true })).toEqual({ go: -2, thenReplace: "#/todo" });
+    expect(closePlan({ n: 3, root: false })).toEqual({ go: -3 });
+  });
+  test("作業の詳細は、作業の一覧（#/tasks）へ置き換える", () => {
+    expect(closePlan(undefined, "#/tasks")).toEqual({ replace: "#/tasks" });
+    expect(closePlan({ n: 2, root: true }, "#/tasks")).toEqual({ go: -1, thenReplace: "#/tasks" });
+  });
+});
+
+describe("外側の押下・Esc（isBackdropTap・escTarget）", () => {
+  const back = {};
+  const box = {};
+  test("押した所も離した所も背景のときだけ閉じる。中で押して外で離す（文字を選ぶドラッグ）では閉じない", () => {
+    expect(isBackdropTap(back, back, back)).toBe(true);
+    expect(isBackdropTap(box, back, back)).toBe(false);
+    expect(isBackdropTap(back, box, back)).toBe(false);
+    expect(isBackdropTap(null, back, back)).toBe(false);
+    expect(isBackdropTap(back, back, null)).toBe(false);
+  });
+  test("Esc は、いちばん上のものだけ：画像・図の拡大（native の dialog）→ メニュー → 詳細。重なっていても 1 つ", () => {
+    expect(escTarget({ modal: true, menu: true, dlg: true })).toBe("modal");
+    expect(escTarget({ modal: false, menu: true, dlg: true })).toBe("menu");
+    expect(escTarget({ modal: false, menu: false, dlg: true })).toBe("dlg");
+    expect(escTarget({ modal: false, menu: false, dlg: false })).toBeNull();
+  });
+});
+
+describe("畳む・開くの控え（fold）", () => {
+  const mem = () => {
+    const mp = new Map<string, unknown>();
+    return { get: (k: string, d?: unknown) => (mp.has(k) ? mp.get(k) : d), set: (k: string, v: unknown) => void mp.set(k, v), del: (k: string) => void mp.delete(k), mp };
+  };
+  test("控えがなければ既定。既定と違う開け閉めだけ控え、既定に戻せば控えが消える（何も残らない）", () => {
+    const st = mem();
+    const f = makeFold(st);
+    expect(f.get("todo:you", true)).toBe(true);
+    expect(f.get("todo:done", false)).toBe(false);
+    f.set("todo:you", false, true);
+    f.set("todo:done", true, false);
+    expect(f.get("todo:you", true)).toBe(false);
+    expect(f.get("todo:done", false)).toBe(true);
+    expect(st.mp.get("fold")).toEqual({ "todo:you": false, "todo:done": true });
+    f.set("todo:you", true, true);
+    f.set("todo:done", false, false);
+    expect(st.mp.has("fold")).toBe(false);
+  });
+  test("壊れた控え（配列・文字・真偽でない値）は既定として読む", () => {
+    const st = mem();
+    st.set("fold", ["x"]);
+    expect(makeFold(st).get("a", true)).toBe(true);
+    st.set("fold", { a: "yes" });
+    expect(makeFold(st).get("a", false)).toBe(false);
+  });
+  test("前の版の「済んだ」を開いていた控え（todo.doneOpen）を引き継ぐ。閉じていた・なかったときは何も足さず、前のものは消す", () => {
+    const a = mem();
+    a.set("todo.doneOpen", true);
+    migrateFold(a, makeFold(a));
+    expect(makeFold(a).get("todo:done", false)).toBe(true);
+    expect(a.mp.has("todo.doneOpen")).toBe(false);
+    const b = mem();
+    b.set("todo.doneOpen", false);
+    migrateFold(b, makeFold(b));
+    expect(b.mp.has("fold")).toBe(false);
+    expect(b.mp.has("todo.doneOpen")).toBe(false);
+    const c = mem();
+    migrateFold(c, makeFold(c));
+    expect(c.mp.size).toBe(0);
+  });
+});
+
+describe("優先度の判断（priorityBad）：サーバーの判断（ok.priority）があればそれに、なければ同じ規則で", () => {
+  test("0〜100 の整数が正しい。範囲外・小数・文字はおかしい", () => {
+    for (const p of [0, 1, 50, 100]) expect(priorityBad({ priority: p })).toBe(false);
+    for (const p of [-1, 101, 1.5, "5", NaN, null]) expect(priorityBad({ priority: p })).toBe(true);
+  });
+  test("値が無いのは、おかしくない（サーバーの ok.priority と同じ規則）", () => {
+    expect(priorityBad({})).toBe(false);
+    expect(priorityBad({ ok: { priority: true } })).toBe(false);
+  });
+  test("サーバーの判断があればそれに従う", () => {
+    expect(priorityBad({ priority: 5, ok: { priority: false } })).toBe(true);
+    expect(priorityBad({ priority: 500, ok: { priority: true } })).toBe(false);
+  });
+});

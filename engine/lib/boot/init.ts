@@ -1,0 +1,163 @@
+// hisho init [dir] ：ワークスペースを作る（ひな形を置く・記録の置き場を作る・場所を覚える・自動メモリ・自動起動）
+//   hisho init [dir] [--port 8790] [--no-autostart]
+// - ひな形は engine/template/ の層（common・claude-code・claude-code-<OS>）に分かれている。互いに重ならない（同じ置き先を 2 つの層に置かない。重なれば何も置かずに止める）。
+//   init は、選んだ層（common・実行体・実行体の OS 版）のファイルを「置き先の名前（.tmpl を外したもの）→ 中身」の 1 つの表にまとめてから置く。OS は init を動かしたときに選ぶ（引数 platform で差し替えられる）。
+//   OS だけで道具に依らない層（common-<OS>）は、要るときに足す（今は無い）
+// - ひな形は、ワークスペースにないファイルだけを置く（今あるものは 1 つも上書きしない。ひな形と違えば知らせる）。ひな形の名前は全部 .tmpl で終わり、それを外した名前で置く
+// - 決まりの本文（.hisho/AGENTS.md・.hisho/claude-code.md）はひな形ではなく、エンジンが起動のたびに上書きする（base.ts）。init も 1 回書く。CLAUDE.md（ひな形）は、それを @ で取り込む 2 行と書き足しの所だけ。既にある CLAUDE.md に取り込みの行が無ければ（古い全文のもの）、[警告] で知らせる
+// - 置いたときのひな形の写しを data/template-base/<版>-<中身のハッシュ>/ に、.tmpl の名前のまま残す（あとで新しいひな形との違いを見る元。層の名前は外す）
+// - 場所は %LOCALAPPDATA%\hisho\config.json の workspace に覚える（hisho start が --workspace なしで見つける）
+// paths.ts を読まない（ワークスペースが決まる前でも動く）。副作用は init() の中だけ
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import pkg from "../../../package.json" with { type: "json" };
+import { templateFiles, type TemplateFile } from "./assets.ts";
+import { autostartOn } from "../os/autostart.ts";
+import { currentCommand } from "./self-cmd.ts";
+import { setupRuntimeMemory } from "./runtime-setup.ts";
+import { same } from "../core/memory-dir.ts";
+import { writeBase } from "./base.ts";
+import { entryProblem } from "../adapters/claude-code/entry-check.ts";
+import { flagValue, rememberWorkspace, resolveWorkspace } from "./home.ts";
+import { readJson } from "../core/read-text.ts";
+import { CONFIG_VERSION, configIsNewer } from "../app/config-form.ts";
+import { die } from "../core/util.ts";
+
+export const VERSION: string = pkg.version;
+
+export type InitOptions = {
+  ws: string;
+  port?: number;
+  autostart: boolean;
+  env?: NodeJS.ProcessEnv; // LOCALAPPDATA・CLAUDE_CONFIG_DIR など（試験で差し替える）
+  version?: string;
+  platform?: NodeJS.Platform; // OS の層を選ぶ（試験で差し替える。既定は動いている OS）
+  files?: TemplateFile[]; // ひな形の一覧（試験で差し替える。既定は engine/template/）
+};
+export type InitResult = { placed: string[]; differs: string[]; lines: string[] };
+
+const writeNew = (file: string, bytes: Uint8Array) => {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, bytes, { flag: "wx" }); // あれば失敗する（上書きしない）
+};
+
+export const RUNTIME = "claude-code"; // 今の実行体。設定で選ぶ口は作らない（別の実行体は、層を足せば差し込める）
+export const layersFor = (platform: string) => ["common", RUNTIME, `${RUNTIME}-${platform}`];
+const stripTmpl = (rel: string) => (rel.endsWith(".tmpl") ? rel.slice(0, -".tmpl".length) : rel);
+
+export type Placement = { to: string; src: string; layer: string; bytes: () => Promise<Uint8Array> };
+// 層のファイルを、置き先の名前 → 中身の 1 つの表にまとめる（置き先の順）。選んだ層の中で同じ置き先が重なれば止める
+export function placements(files: TemplateFile[], platform: string): Placement[] {
+  const layers = layersFor(platform);
+  const table = new Map<string, Placement>();
+  for (const f of files) {
+    const i = f.rel.indexOf("/");
+    if (i < 0) throw new InitStop(`ひな形 ${f.rel} が層のフォルダの中にない`);
+    const layer = f.rel.slice(0, i);
+    if (!layers.includes(layer)) continue; // 別の OS・別の実行体の層
+    const src = f.rel.slice(i + 1);
+    const to = stripTmpl(src);
+    const prev = table.get(to);
+    if (prev) throw new InitStop(`ひな形の層が重なっている: ${to}（${prev.layer} と ${layer}）。同じ置き先を 2 つの層に置かない。何も置かずに止めた`);
+    table.set(to, { to, src, layer, bytes: f.bytes });
+  }
+  return [...table.values()].sort((a, b) => (a.to < b.to ? -1 : 1));
+}
+
+// 置く内容の短い印（置き先の名前と中身から。版を上げなくても、ひな形が変われば別の写しの置き場所になる）
+async function contentHash(pl: Placement[]) {
+  const h = createHash("sha256");
+  for (const p of pl) h.update(`${p.to}|`).update(await p.bytes()).update("|");
+  return h.digest("hex").slice(0, 8);
+}
+
+// 既存の設定（data/config.json）。無ければ {}。フォルダ・JSON として読めない・オブジェクトでないときは、何も書かずに止める（読めないものを {} として上書きすると、中身を失う）
+export class InitStop extends Error {}
+export function readInitConfig(file: string): Record<string, unknown> {
+  if (!existsSync(file)) return {};
+  if (!statSync(file).isFile()) throw new InitStop(`${file} がファイルではない（フォルダなど）ので、何も書かずに止めた。動かすか消してから、もう一度 hisho init を打つ`);
+  let j: unknown;
+  try {
+    j = readJson(file);
+  } catch (e) {
+    throw new InitStop(`${file} が JSON として読めない（${e instanceof Error ? e.message : String(e)}）ので、何も書かずに止めた。直すか、別の名前に移してから、もう一度 hisho init を打つ`);
+  }
+  if (!j || typeof j !== "object" || Array.isArray(j)) throw new InitStop(`${file} の中身が JSON のオブジェクトではないので、何も書かずに止めた。直すか、別の名前に移してから、もう一度 hisho init を打つ`);
+  return j as Record<string, unknown>;
+}
+
+export async function init(o: InitOptions): Promise<InitResult> {
+  const env = o.env ?? process.env;
+  const ws = resolve(o.ws);
+  const version = o.version ?? VERSION;
+  const lines: string[] = [];
+  const placed: string[] = [];
+  const differs: string[] = [];
+  const cfgFile = join(ws, "data", "config.json");
+  const cfg = readInitConfig(cfgFile); // 読めなければ、何も置く前に止まる
+  mkdirSync(ws, { recursive: true });
+
+  // ひな形（ないものだけ）と、その写し。先に表にまとめる（重なれば、何も置く前に止まる）
+  const table = placements(o.files ?? templateFiles(), o.platform ?? process.platform);
+  const base = join(ws, "data", "template-base", `${version}-${await contentHash(table)}`);
+  const keepBase = !existsSync(base);
+  for (const p of table) {
+    const bytes = await p.bytes();
+    const to = join(ws, p.to);
+    if (existsSync(to)) {
+      if (!Buffer.from(bytes).equals(readFileSync(to))) differs.push(p.to);
+    } else {
+      writeNew(to, bytes);
+      placed.push(p.to);
+    }
+    if (keepBase) writeNew(join(base, p.src), bytes);
+  }
+  if (placed.length) lines.push(`ひな形を置いた: ${placed.join("・")}`);
+  if (differs.length) lines.push(`ひな形と違うもの（上書きしていない。置いたときのひな形は ${base}）: ${differs.join("・")}`);
+  const wrote = writeBase(ws); // 決まりの本文（.hisho/）。エンジンのものなので、あれば中身を入れ替える
+  if (wrote.length) lines.push(`決まりの本文を書いた: ${wrote.join("・")}（起動のたびに上書きされる。書き足しは CLAUDE.md へ）`);
+  const broken = entryProblem(ws);
+  if (broken) lines.push(`[警告] ${broken}`);
+
+  // 設定（ポート。ポートを指定したときと、まだ無いときだけ書く。ほかの設定は残す）。新しい版が書いた config.json（version が今より大きい）には書かない
+  const newerCfg = configIsNewer(cfg);
+  if (newerCfg !== undefined) {
+    lines.push(`[警告] data/config.json が新しい版の形（version ${newerCfg}）。この版は version ${CONFIG_VERSION} までしか読めないので、書き換えていない${o.port !== undefined ? `（--port ${o.port} は書いていない）` : ""}。エンジンを新しい版へ上げてから、もう一度 hisho init を打つ`);
+  } else if (o.port !== undefined || cfg.port === undefined) {
+    cfg.port = o.port ?? 8790;
+    cfg.allowHosts ??= [];
+    mkdirSync(dirname(cfgFile), { recursive: true });
+    writeFileSync(cfgFile, JSON.stringify(cfg, null, 1) + "\n");
+  }
+
+  const prev = rememberWorkspace(ws, env);
+  lines.push(`ワークスペース: ${ws}`);
+  if (prev && !same(prev, ws)) lines.push(`覚えていた場所を切り替えた: ${prev} → ${ws}（hisho start が --workspace なしで使うのは、これからは新しい方。前のワークスペースは消していない）`);
+  lines.push(...setupRuntimeMemory(ws, env));
+
+  if (o.autostart) lines.push(`自動起動を登録した: ${autostartOn(ws, currentCommand)}`);
+  else lines.push("自動起動は登録していない");
+  return { placed, differs, lines };
+}
+
+// hisho init の入口
+export async function initCommand(argv: string[]) {
+  const flags = new Set(argv.filter((a) => a.startsWith("--") && !a.includes("=")).map((a) => a.slice(2)));
+  const valueOf = new Set(["--port", "--workspace"]);
+  const rest = argv.filter((a, i) => !a.startsWith("--") && !valueOf.has(argv[i - 1]));
+  const dir = rest[0] || flagValue(argv, "workspace") || resolveWorkspace(argv);
+  if (!dir) die("使い方: hisho init <ワークスペースにするフォルダ> [--port 8790] [--no-autostart]");
+  const portText = flagValue(argv, "port");
+  const port = portText === undefined ? undefined : Number(portText);
+  if (port !== undefined && !(Number.isInteger(port) && port > 0 && port < 65536)) die(`ポートの番号が正しくない: ${portText}`);
+  let r: InitResult;
+  try {
+    r = await init({ ws: dir, port, autostart: !flags.has("no-autostart") });
+  } catch (e) {
+    if (e instanceof InitStop) die(e.message);
+    throw e;
+  }
+  for (const l of r.lines) console.log(l);
+  console.log("次は hisho start で起こす");
+}

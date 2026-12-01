@@ -1,0 +1,17 @@
+// つなぎ合わせ（boot）：使う実行体（Claude Code）のドライバーと定義の読み方を登録し、核の出来事を画面（WebSocket）につなぐ。
+// 置き場所（ROOT・Claude Code の置き場所）を知るのは boot だけなので、ここで決めて渡す。サーバーの入口（server.ts）が最初に読み込む
+import { claudeDefReader } from "../adapters/claude-code/definition.ts";
+import { claudeDriver } from "../adapters/claude-code/driver.ts";
+import { claudeDir, transcriptPathOf } from "../adapters/claude-code/claude-home.ts";
+import { broadcast, changed } from "../web/hub.ts";
+import { setSecretaryBase } from "../app/agents.ts";
+import { ROOT } from "../app/paths.ts";
+import { coreEvents, registerDriver } from "../app/session.ts";
+import { bridge } from "../web/bridge.ts";
+import { processHost } from "./os-host.ts";
+import { baseOpenPath, baseText } from "./assets.ts";
+
+const claude = claudeDir();
+registerDriver(claudeDriver({ transcriptPath: transcriptPathOf(claude, ROOT), claudeDir: claude, os: processHost }), claudeDefReader);
+bridge(coreEvents, { broadcast, changed });
+setSecretaryBase(() => baseText("common/secretary.md"), baseOpenPath("common/secretary.md")); // 秘書の定義の前につなぐ共通の部分（base/）

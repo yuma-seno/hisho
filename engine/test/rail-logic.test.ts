@@ -1,0 +1,46 @@
+// 左の列の TODO の段の決まり（rail-logic.js）。DOM を立てず、関数を直接呼ぶ
+import { describe, expect, test } from "bun:test";
+import { railTodos, shortDue } from "../public/js/rail-logic.js";
+import { setBadDue } from "../public/js/util.js";
+
+const t = (id: string, turn = "you", o: Record<string, unknown> = {}) => ({ id, turn, title: `題${id}`, priority: 50, ...o });
+const many = (n: number) => Array.from({ length: n }, (_, i) => t(`t${i + 1}`));
+
+describe("左の列の TODO（railTodos）", () => {
+  test("あなたの番だけを、渡された並び（TODO の画面と同じ優先度の順）のまま出す", () => {
+    const r = railTodos([t("t1", "waiting"), t("t2", "you", { priority: 99 }), t("t3", "working"), t("t4", "you", { priority: 10 }), t("t5", "you", { priority: 50 })]);
+    expect(r.rows.map((x) => x.id)).toEqual(["t2", "t4", "t5"]); // 並べ替えない（優先度が上下していても、渡された順のまま）
+  });
+  test("済んだものは出さない", () => {
+    expect(railTodos([t("t1", "you", { doneAt: "2026-11-25T00:00:00Z" }), t("t2")]).rows.map((x) => x.id)).toEqual(["t2"]);
+  });
+  test("5 件で切り、残りは more の件数", () => {
+    const r = railTodos(many(8));
+    expect(r.rows.map((x) => x.id)).toEqual(["t1", "t2", "t3", "t4", "t5"]);
+    expect(r.more).toBe(3);
+  });
+  test("ちょうど 5 件・6 件の境目", () => {
+    expect(railTodos(many(5))).toMatchObject({ more: 0 });
+    expect(railTodos(many(5)).rows).toHaveLength(5);
+    expect(railTodos(many(6))).toMatchObject({ more: 1 });
+    expect(railTodos(many(6)).rows).toHaveLength(5);
+  });
+  test("0 件（TODO がない・あなたの番がない・まだ読み込んでいない）は行も more も出ない", () => {
+    for (const x of [[], [t("t1", "waiting")], undefined, null]) expect(railTodos(x as never)).toEqual({ total: 0, rows: [], more: 0 });
+  });
+});
+
+describe("期限の短い書き方（shortDue）", () => {
+  const now = new Date(2026, 10, 25);
+  test("今年は月/日、ほかの年は年も付ける", () => {
+    expect(shortDue("2026-11-26", now)).toBe("11/26");
+    expect(shortDue("2027-01-04", now)).toBe("2027/1/4");
+  });
+  test("読めない値は出さない", () => {
+    setBadDue(["あした"]);
+    expect(shortDue("あした", now)).toBe("");
+    setBadDue([]);
+    expect(shortDue(undefined, now)).toBe("");
+    expect(shortDue(null, now)).toBe("");
+  });
+});

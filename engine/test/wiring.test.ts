@@ -1,0 +1,175 @@
+// サーバーの組み立て（boot）：本物の口を偽物に替えて、組み立てが守る点（--wait・決着まで待つ配送・volatile・位置の写し・起動の最後に始めるもの）を確かめる
+import "./preload.ts";
+import { describe, expect, test } from "bun:test";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import * as stage from "../../install/stage.cjs";
+import { inboxDeps, receiverDeps, type ArchiveIo } from "../lib/boot/archive-patrol.ts";
+import { remindDeps, type RemindIo } from "../lib/boot/remind-patrol.ts";
+import { onAgentRemoved, wireAfterReady, type WireIo } from "../lib/boot/wiring.ts";
+import { coreTarget } from "../lib/archive/lib/core-link.ts";
+import { setAcked } from "../lib/archive/lib/state.ts";
+import { SECRETARY } from "../lib/remind/store.ts";
+
+const stream = (s: string) => new Response(s).body!;
+
+function archiveIo() {
+  const notes: { to: string; text: string; o: unknown }[] = [];
+  const settle: ((ok: boolean) => void)[] = [];
+  const spawned: { cmd: string[]; o: { cwd: string; env: Record<string, string> } }[] = [];
+  const freed: { exe: string; args: string[] }[] = [];
+  const io: ArchiveIo = {
+    notify: (to, text, o) => {
+      notes.push({ to, text, o });
+      if (o?.onSettled) settle.push(o.onSettled);
+    },
+    spawn: (cmd, o) => (spawned.push({ cmd, o }), { pid: 321, stdout: stream("out"), stderr: stream("err"), exited: Promise.resolve(0) }),
+    spawnFree: (exe, args) => (freed.push({ exe, args }), { pid: 77, breakaway: true }),
+    alerts: { raise: () => true, resolve: () => true },
+  };
+  return { io, notes, settle, spawned, freed };
+}
+
+describe("保存庫の組み立て", () => {
+  test("新着の子は --wait で起こす（待たずに終わる子だと、新着を取りこぼす）。出力は読めて、子の pid が取れる", async () => {
+    const a = archiveIo();
+    const run = inboxDeps(a.io).spawn(["--from", "5"]);
+    expect(a.spawned[0].cmd).toContain("--wait");
+    expect(a.spawned[0].cmd.slice(-2)).toEqual(["--from", "5"]);
+    expect(a.spawned[0].cmd.some((c) => c.endsWith("notify.ts"))).toBe(true);
+    expect(run.pid).toBe(321);
+    expect(await run.done).toEqual({ code: 0, stdout: "out", stderr: "err" });
+  });
+
+  test("秘書への配送は、取り込み（onSettled）の決着まで終わらない。届けば true・届かなければ false。控えに入れない（volatile）", async () => {
+    const a = archiveIo();
+    const deliver = inboxDeps(a.io).deliver;
+    let got: boolean | undefined;
+    const p = deliver("新着").then((v) => (got = v));
+    await Promise.resolve();
+    expect(got, "決着前に進まない").toBeUndefined();
+    expect(a.notes[0]).toMatchObject({ to: SECRETARY, text: "新着" });
+    expect((a.notes[0].o as { volatile?: boolean }).volatile).toBe(true);
+    a.settle[0](true);
+    await p;
+    expect(got).toBe(true);
+    const q = deliver("新着 2");
+    a.settle[1](false);
+    expect(await q).toBe(false);
+  });
+
+  test("events の位置は、保存庫の控え（setAcked）にそのまま写す", () => {
+    expect(inboxDeps(archiveIo().io).ackEvents).toBe(setAcked);
+  });
+
+  test("受信機の親は切り離して起こす（spawnFree。ジョブに入れると、サーバーと一緒に止まる）", () => {
+    const a = archiveIo();
+    const d = receiverDeps(a.io);
+    const r = d.start();
+    expect(d.myVersion, "比べる先は .core の解いた先").toBe(coreTarget);
+    expect(r.pid).toBe(77);
+    expect(a.freed.length).toBe(1);
+    expect(a.freed[0].args.some((x) => x.endsWith("supervise.ts") || x.includes("supervis"))).toBe(true);
+  });
+
+  test("受信の部品の .core は、hisho の家の記録のワークスペースの receivers/ にだけ、今の版の道具の根へ張る（見回りの口 parts）", () => {
+    const ws = mkdtempSync(join(tmpdir(), "wiring-ws-"));
+    const cfg = join(stage.hishoHome(), "config.json");
+    const link = join(ws, "receivers", ".core");
+    try {
+      const d = receiverDeps(archiveIo().io);
+      d.parts(); // 記録がない
+      mkdirSync(join(ws, "receivers"));
+      mkdirSync(join(ws, "empty"));
+      mkdirSync(stage.hishoHome(), { recursive: true });
+      writeFileSync(cfg, JSON.stringify({ workspace: join(ws, "empty") }));
+      d.parts(); // 記録の先に receivers/ がない
+      expect(existsSync(link)).toBe(false);
+      writeFileSync(cfg, JSON.stringify({ workspace: ws }));
+      d.parts();
+      expect(lstatSync(link).isSymbolicLink()).toBe(true);
+      expect(realpathSync(link).toLowerCase()).toBe(realpathSync(coreTarget()).toLowerCase());
+      expect(existsSync(join(ws, "empty", "receivers"))).toBe(false);
+    } finally {
+      try { rmdirSync(link); } catch {}
+      rmSync(cfg, { force: true });
+      rmSync(ws, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("リマインドの組み立て", () => {
+  function io() {
+    const notes: { to: string; text: string; o: { volatile?: boolean; onSettled?: (ok: boolean) => void } }[] = [];
+    const raised: [string, string][] = [];
+    const resolved: [string, string | undefined][] = [];
+    const r: RemindIo = {
+      notify: (to, text, o) => void notes.push({ to, text, o: o as never }),
+      has: (a) => a === "dev",
+      alerts: { raise: (k, m) => (raised.push([k, m]), true), resolve: (k, m) => (resolved.push([k, m]), true) },
+    };
+    return { r, notes, raised, resolved };
+  }
+  test("渡しは取り込み（onSettled）の決着まで終わらない（ng なら false で、表に「鳴った」を書かない）。控えに入れない（volatile）", async () => {
+    const x = io();
+    const d = remindDeps(x.r);
+    let got: boolean | undefined;
+    const p = d.deliver("dev", "時間です").then((v) => (got = v));
+    await Promise.resolve();
+    expect(got, "決着前に進まない").toBeUndefined();
+    expect(x.notes[0]).toMatchObject({ to: "dev", text: "時間です" });
+    expect(x.notes[0].o.volatile).toBe(true);
+    x.notes[0].o.onSettled!(false);
+    await p;
+    expect(got).toBe(false);
+  });
+  test("[異常]・[直った] は remind: の鍵で上げ下げ。宛先の有無は agents に聞く", () => {
+    const x = io();
+    const d = remindDeps(x.r);
+    d.alert("deliver", true, "止まった");
+    d.alert("deliver", false, "直った");
+    expect(x.raised).toEqual([["remind:deliver", "止まった"]]);
+    expect(x.resolved).toEqual([["remind:deliver", "直った"]]);
+    expect(d.has("dev")).toBe(true);
+    expect(d.has("gone")).toBe(false);
+  });
+});
+
+describe("起動の最後の組み立て", () => {
+  function wire() {
+    const calls: string[] = [];
+    const every: [string, number][] = [];
+    const patrol = { stop: () => void calls.push("stop") };
+    const fn = (name: string) => () => void calls.push(name);
+    const io: WireIo = {
+      startArchivePatrol: () => (calls.push("archive"), patrol),
+      startRemindPatrol: () => void calls.push("remind"),
+      every: (f, ms) => {
+        f();
+        every.push([calls[calls.length - 1], ms]);
+      },
+      poll: fn("poll"),
+      updateTick: fn("update"),
+      releaseTick: fn("release"),
+      refreshUsage: fn("usage"),
+      claudeTick: fn("claude"),
+      updateMs: 4000,
+    };
+    return { io, calls, every, patrol };
+  }
+  test("保存庫の見回り・リマインドの見回りを始め、止める口（保存庫の見回り）を返す。poll は 1.5 秒ごと、更新・Release の確かめは更新の間隔、使用量・Claude Code の有無は 1 分", () => {
+    const w = wire();
+    const got = wireAfterReady(w.io);
+    expect(w.calls).toEqual(["archive", "poll", "remind", "update", "release", "usage", "claude"]);
+    expect(w.every).toEqual([["poll", 1500], ["update", 4000], ["release", 4000], ["usage", 60_000], ["claude", 60_000]]);
+    expect(got).toBe(w.patrol);
+  });
+  test("エージェントをしまったら、宛てのリマインドを消す口を、しまった名前で呼ぶ（知らせは tell へ）", () => {
+    const seen: string[] = [];
+    const told: string[] = [];
+    onAgentRemoved("dev", { dropForRetired: (n, tell) => (seen.push(n), tell("消した")), tell: (t) => void told.push(t) });
+    expect(seen).toEqual(["dev"]);
+    expect(told).toEqual(["消した"]);
+  });
+});

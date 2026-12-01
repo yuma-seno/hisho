@@ -1,0 +1,5 @@
+node_modules/
+*.exe
+*.old
+desktop.ini
+.DS_Store
