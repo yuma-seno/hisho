@@ -24,8 +24,9 @@ export default {
     m("この版の確かめが「release not found」以外の失敗でも、無いものとして進む", "else if (!notFound(rel)) fail", "else if (false) fail"),
     m("タグの指す先とのずれを見ない", "tagSha.out.trim() !== head.out.trim()", "false"),
     // 固めたものの確かめ
-    m("固めた中で bun install を通さない", '["install", "--production", "--frozen-lockfile", "--omit=optional", "--ignore-scripts"],', ""),
-    m("固めた中で bun build を通さない", '["build", "engine/main.ts", "--target=bun", `--outfile=${join(work, "check.js")}`],', ""),
+    m("固めた中で bun install を通さない", '{ args: ["install", "--production", "--frozen-lockfile", "--omit=optional", "--ignore-scripts"], cwd: app },', ""),
+    m("固めた中で bun build を通さない", '{ args: ["build", join(app, "engine/main.ts"), "--target=bun", `--outfile=${join(work, "check.js")}`], cwd: work },', ""),
+    m("build を、依存を入れた木の中（--ignore-scripts の node_modules/.bin/bun の stub）から動かす", "cwd: work }", "cwd: app }"),
     // Release の中身
     m("--generate-notes を抜く", ', "--generate-notes"', ""),
     m("資産を 1 つ抜く（install.sh）", ' "install/install.sh",', ""),

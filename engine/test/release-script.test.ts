@@ -19,6 +19,7 @@ const ng = (err: string): Run => ({ code: 1, out: "", err });
 
 function setup(s: Scenario) {
   const calls: string[] = [];
+  const dirs: (string | undefined)[] = []; // 各呼びの cwd
   const logs: string[] = [];
   let packedTo = "";
   const d: Deps = {
@@ -26,9 +27,10 @@ function setup(s: Scenario) {
     pkg: { version: s.version ?? "0.2.0", dependencies: s.bun === null ? {} : { bun: s.bun ?? "1.4.2" } },
     log: (l) => logs.push(l),
     pack: (out) => void (packedTo = out),
-    sh: (cmd, args) => {
+    sh: (cmd, args, o) => {
       const line = [cmd, ...args].join(" ");
       calls.push(line);
+      dirs.push(o?.cwd);
       if (s.fail && line.startsWith(s.fail)) return ng("boom-" + s.fail);
       if (cmd === "git" && args[0] === "ls-remote") return ok(s.tagExists ? "abc\trefs/tags/v" : "");
       if (cmd === "git" && args[0] === "rev-parse") return ok(args.includes("HEAD^{commit}") ? "aaa" : (s.tagAt ?? "aaa"));
@@ -46,7 +48,7 @@ function setup(s: Scenario) {
       return ok();
     },
   };
-  return { d, calls, logs, packed: () => packedTo };
+  return { d, calls, dirs, logs, packed: () => packedTo };
 }
 const stops = (f: () => void) => {
   try {
@@ -139,11 +141,20 @@ describe("publish（そのタグ）", () => {
     const heads = calls.map((c) => c.split(" ").slice(0, 2).join(" "));
     expect(heads).toEqual(["git rev-parse", "git rev-parse", "gh release", "tar -xzf", "npx -y", "npx -y", "gh release"]);
     expect(calls[4]).toBe("npx -y bun@1.4.2 install --production --frozen-lockfile --omit=optional --ignore-scripts");
-    expect(calls[5]).toMatch(/^npx -y bun@1\.4\.2 build engine\/main\.ts --target=bun --outfile=.*check\.js$/);
+    expect(calls[5]).toMatch(/^npx -y bun@1\.4\.2 build .*engine\/main\.ts --target=bun --outfile=.*check\.js$/);
     const c = created(calls);
     expect(c.length).toBe(1);
     expect(c[0]).toBe(`gh release create v0.2.0 ${packed()} install/install.ps1 install/install.sh --verify-tag --title v0.2.0 --generate-notes`);
     expect(existsSync(packed())).toBe(false); // 作業用のフォルダは消す
+  });
+
+  // 依存を入れた木の中の node_modules/.bin/bun は、--ignore-scripts で入れた postinstall の済んでいない stub で、
+  // 「Bun's postinstall script was not run」で落ちる。npx は cwd の node_modules/.bin を先に拾うので、build は木の外から動かす
+  test("build は、install した木の外から動かす（入口はその木の中の engine/main.ts）", () => {
+    const { d, calls, dirs } = setup({ version: "0.2.0" });
+    expect(stops(() => publish(d))).toBeNull();
+    expect(calls[5]).toContain(`${dirs[4]}/engine/main.ts`); // 確かめるのは、install したその木
+    expect(dirs[5]!.startsWith(dirs[4]!)).toBe(false); // 動かす場所は、その木の外
   });
 
   test("bun の版は package.json の dependencies.bun（無ければ止める）", () => {
