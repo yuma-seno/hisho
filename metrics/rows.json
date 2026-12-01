@@ -157,5 +157,65 @@
         "started": "2026-12-01T11:41:54Z"
       }
     ]
+  },
+  {
+    "path": "sessions/pr-3/atomaton.json",
+    "agent": "atomaton",
+    "messages": 72,
+    "calls": 44,
+    "failed": 4,
+    "refused": 0,
+    "skills": [
+      "japanese"
+    ],
+    "reported": true,
+    "tools": {
+      "bash": 10,
+      "list": 1,
+      "grep": 5,
+      "get_pr": 1,
+      "list_prs": 1,
+      "read": 13,
+      "get_check_runs": 3,
+      "load_skill": 1,
+      "write": 7,
+      "edit": 1,
+      "open_base_edit_pr": 1
+    },
+    "acts": {
+      "other": 6,
+      "edit": 2,
+      "search": 2
+    },
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-01T12:49:43Z",
+        "ended_because": "completed",
+        "iterations": 21,
+        "loop_recoveries": 0,
+        "messages": 72,
+        "seconds": 1111,
+        "server_calls": {
+          "files": {
+            "edit": 1,
+            "grep": 5,
+            "list": 1,
+            "read": 13,
+            "write": 7
+          },
+          "github": {
+            "get_check_runs": 3,
+            "get_pr": 1,
+            "list_prs": 1,
+            "open_base_edit_pr": 1
+          },
+          "shell": {
+            "bash": 10
+          }
+        },
+        "started": "2026-12-01T12:31:12Z"
+      }
+    ]
   }
 ]
