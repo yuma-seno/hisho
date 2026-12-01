@@ -26,7 +26,7 @@ Mac・Linux：
 curl -fsSL https://github.com/yuma-seno/hisho/releases/latest/download/install.sh | sh
 ```
 
-hisho は npm に出していないので、node・npm・git は要りません（入れ役が bun を取ります）。実行ファイル（exe）はありません。ネットワークで bun と依存を取るので、数分かかります。
+hisho の導入には node・npm・git は要りません（入れ役が bun を取ります）。ただし上の Claude Code を npm で入れるには node が要ります。実行ファイル（exe）はありません。ネットワークで bun と依存を取るので、数分かかります。
 
 新しい端末で：
 
