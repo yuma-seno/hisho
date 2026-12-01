@@ -2,19 +2,19 @@
 
 秘書 1 人と、秘書が増やすエージェントが、それぞれ 1 本の会話を持って動くワークスペースです。
 
+Claude Code を前提にしたアプリです。会話は Agent SDK から Claude Code を 1 エージェント 1 プロセスで動かすので、hisho は Claude Code を同梱せず、この PC の `claude`（PATH にあるもの）を使います。
+
 ## 入れる
 
-Windows 10 / 11、Mac、Linux で動きます。Windows で確認済み、Linux は入れて動くところまで容器で確認、Mac は未確認です。保存庫は Windows 専用です。実行ファイル（exe）はありません。
-
-hisho は Claude Code を同梱しません。先に Claude Code を入れます。
+先に Claude Code を入れ、`claude` を 1 回動かしてログインしておきます。
 
 ```
 npm i -g @anthropic-ai/claude-code
 ```
 
-`claude` を 1 回動かしてログインしておきます。動かすときの Claude Code は、この PC の `claude`（PATH にあるもの）を使います。
+次に hisho を入れます。Windows 10 / 11・Mac・Linux で動きます（確認済みは Windows。Linux は入れて動くところまで容器で、Mac は未確認です。保存庫は Windows 専用）。
 
-次に hisho を入れます。Windows（PowerShell）：
+Windows（PowerShell）：
 
 ```
 irm https://github.com/yuma-seno/hisho/releases/latest/download/install.ps1 | iex
@@ -26,9 +26,7 @@ Mac・Linux：
 curl -fsSL https://github.com/yuma-seno/hisho/releases/latest/download/install.sh | sh
 ```
 
-hisho を入れるのに node・npm・git は要りません（入れ役が bun を取ります）。入れるときはネットワークで bun と依存を取るので、数分かかります。
-
-### ワークスペースを作って起こす
+hisho は npm に出していないので、node・npm・git は要りません（入れ役が bun を取ります）。実行ファイル（exe）はありません。ネットワークで bun と依存を取るので、数分かかります。
 
 新しい端末で：
 
@@ -37,144 +35,66 @@ hisho init <ワークスペースにするフォルダ>
 hisho start
 ```
 
-`hisho status` が「動いている」を返すのを確かめて、ブラウザで http://127.0.0.1:8790/ を開くと画面が出ます。
+`hisho status` が「動いている」を返したら、ブラウザで http://127.0.0.1:8790/ を開きます。Claude Code でこのワークスペースを一度「信頼」しておいてください（しないと `.claude` の許可が効きません）。
 
 画面は、この PC の中だけで使う前提です。画面を通じて PC のファイルが読めるため、外に公開するのはセキュリティのリスクが非常に大きいです。
 
-### 入れるときの注意
+入れるときの注意：
 
 - `irm | iex` を禁じる会社では、Release から `install.ps1` を落とし、中を見てから `powershell -ExecutionPolicy Bypass -File install.ps1` で動かします。
-- 入れ役は `~/.local/bin` に入口（`hisho`）を置きます。Windows は PATH に足します（新しい端末から引けます）。Mac・Linux は、PATH に無いときに足す 1 行を出すので、自分のシェルの設定に書いてください。
-- プロキシの下では、Windows の入れ役（`install.ps1`）は OS のプロキシ設定をそのまま使います。Mac・Linux の入れ役と、bun が依存を取るところ・`hisho update` は、環境変数 `HTTPS_PROXY` を設定してから動かします（見るのはこれだけ。認証付きプロキシ・PAC は未確認）。
-- ディスクは、版の写しが 1 つ約 175MB（bun を含む）です。動いている版と 1 つ前の 2 つまで残し、古いものは消すので、合計で 350MB ほどです（動いている古い版があると、そのぶん一時的に増えます）。
-- 最初の `hisho init` は、ログオン時の自動起動を登録します（要らなければ `--no-autostart`）。あわせて、ひな形（`CLAUDE.md`・秘書の定義など。Windows でだけ置くものもあります）のうち、まだ無いものだけを置き、自動メモリの置き場所を決めます（ポートは `--port` で変えられます）。今あるファイルは上書きしません（違いは知らせます）。
-- ワークスペースの場所は、`--workspace <dir>` → 環境変数 `HISHO_WORKSPACE` → `hisho init` が覚えた場所、の順で決まります。エンジンの記録は `<ワークスペース>/data/` にあります。
-- `claude` が見つからないときは、画面の通知と `hisho status` に [異常] を出します。届いたものは持っていて、見つかったら（毎分確かめます）届けます。PATH にない場所のものを使うときは、環境変数 `HISHO_CLAUDE` に `claude.exe` か `cli.js` の場所を渡します。Claude Code が Agent SDK の組より古いときも、起動のときに知らせます（動きは止めません）。
+- 入口は `~/.local/bin/hisho` です。Windows は PATH に足します。Mac・Linux は、PATH に無いときに足す 1 行が出るので、自分のシェルの設定に書いてください。
+- プロキシの下では、Windows の入れ役は OS のプロキシ設定を使います。Mac・Linux の入れ役と、bun が依存を取るところ・`hisho update` は、環境変数 `HTTPS_PROXY` を設定してから動かします。
+- ディスクは、版の写し 1 つが約 175MB（bun を含む）で、動いている版と 1 つ前の 2 つまで残すので合計 350MB ほどです（動いている古い版があると、そのぶん一時的に増えます）。
 - Claude Code・Agent SDK は、Anthropic の規約（https://code.claude.com/docs/en/legal-and-compliance）に従って、各自の責任で使います。
+
+## 入ると何が入るか
+
+`hisho init` が、ワークスペースにひな形を置きます（まだ無いものだけ。今あるファイルは上書きしません）。あわせて、ログオン時の自動起動を登録し（要らなければ `--no-autostart`）、自動メモリの置き場所を決めます（ポートは `--port`）。
+
+```
+<ワークスペース>\
+├─ CLAUDE.md      Claude Code の入口。書き足しはここ
+├─ .hisho\        共通の決まり（起動のたびに書き直される）
+├─ .claude\       全員共通の設定とスキル
+├─ .mcp.json      全員共通の MCP（任意）
+├─ secretary\     秘書（agent.md・settings.json・desk\・work\）
+├─ agents\        秘書が増やしたエージェント（1 フォルダ 1 人）
+├─ memory\        自動メモリ
+├─ receivers\     保存庫の受信の部品（自分で足す）
+└─ data\          エンジンの記録（設定・ログ・控え）
+```
+
+`secretary\desk\` に、チャット・TODO・作業が入ります。ワークスペースの場所は、`--workspace <dir>` → 環境変数 `HISHO_WORKSPACE` → `hisho init` が覚えた場所、の順で決まります。エンジンの記録は `<ワークスペース>/data/` にあります。
+
+エンジンの本体はワークスペースに入らず、外の家（`%LOCALAPPDATA%\hisho`。Mac・Linux は `~/.local/share/hisho`）に版として入ります。家には、版の写し（`versions\`）・リマインドの表（`clock\`）・保存庫（`chat-archive\`）も置きます。
+
+更新で入れ替わるのは版と `.hisho\` だけです。書き足し（`CLAUDE.md`・`secretary\agent.md`）と記録（`secretary\desk\`・`memory\`）はあなたのもので、更新でも外しても消しません。
 
 ## できること
 
-hisho は、エンジンと道具の 2 つでできています。
+- 秘書と話す。画面のチャットがあなたとの接点で、返事・報告・相談はそこに来ます。秘書は TODO（あなたのボール）と作業（秘書の手元）を常に最新に保ち、TODO の変化は画面の一覧で確かめられます。
+- 仕事を配る。秘書は自分では手を動かさず、仕事のエージェントか使い捨てのサブエージェントに渡します。エージェントは `agents\<名前>\` に 1 人 1 フォルダで、それぞれ 1 本の会話を持ちます。足りなければ秘書が自分で立てます。
+- いろいろなアプリを見張らせる。チャットの保存庫が、読む先（チャット・メール・予定表・GitHub の通知など）の新着をあなたの PC の DB に貯め、サーバーが 1 分ごとに見て秘書に知らせます。あなたの名前が出た新着・あなたが送った新着・指定した場所・レビュー依頼はすぐ、ほかは平日の昼 15 分ごと・夜と休み 60 分ごとにまとめて届きます。読むだけで、送信・リアクション・既読は付けません。
+- 読む先を足す。同梱は GitHub（`gh` の通知）と WebSocket の見本だけです。Teams・Slack などは `receivers\adapters\<名前>\index.ts` に部品を置いて足します。貯めた本文は外のサービスに送らず、検索（`archive_search`）も PC の中で済みます。
+- GitHub の Issue・PR を見張らせる。道具 `github-watch` の `gh-watch` が、あなたのコメント・承認・マージを裏で待ち、変化を拾ってエージェントに返します。「やったら知らせて」と頼まなくて済みます。
+- 思い出させる。リマインド（`remind_*`）と休みの日（`offday_*`）は、サーバーが 1 分ごとに見て会話へ届けます。「30 分後に」「平日 9 時に」のような待つ・間隔の合図も、ここで受けます。
+- 通知を止める。業務外の間は、画面の札か秘書の `work_set` でチャットの通知を止めます（書き込みは止めません。`urgent` は通ります）。
+- 決まりを書き換える。共通の決まり（`.hisho\`）は更新で入れ替わり、書き足し（`CLAUDE.md`・`secretary\agent.md`）は残ります。道具は `agent.md` の `tools:` でエージェントごとに選びます。
+- 組み込みのスキルに任せる。導入の聞き取り（onboarding）、予定の調整（scheduling）、秘書の見直し（checkups）、エージェントを立てる・しまう（agents）、資料づくり（deck-making）、受信の部品（receivers）、人に送る文を書く（writing）、レビューと試験（review-and-test）、メール・チャット・文字起こしを読む（sources）の 9 つです。
 
-- 話す：エンジン `hisho` が、会話を動かすサーバーと、使う画面（チャット・TODO・各エージェントの会話）を持ちます。Claude Code を 1 エージェント 1 プロセスで動かします。
-- 見張る：GitHub の見張り（`github-watch`）は、道具（`tools/`）として Release に同梱され、エージェントごとに選んで渡します。
-- 思い出させる：リマインドと休みの日の登録（`remind_*`・`offday_*`）、チャットの保存庫は、エンジンが持ちます。
+## 考え方
 
-エンジンは GitHub の Release（`hisho.tar.gz`）を、1 行の入れ役で入れます（npm には出していません）。設計は [docs/design.md](docs/design.md) にあります。
+- 秘書の目的は、あなたの仕事を減らすこと。渡す情報は具体的に、読む負担がいちばん小さい形にします。だから秘書は手を動かさず、配る・決める・聞くだけをします。
+- 元の言葉を落とさない。依頼が要約や言い換えで消えるのを、注意ではなく仕組みで防ぎます（人に頼むときは、元の言葉と元の場所が必須です）。
+- 0 から決めさせない。できるところまで進めておすすめを付け、あなたには判断と承認だけを残します。
+- 本体は触れず、版で入れ替わる。写したもの・設定はあなたのものです。保存庫は読むだけで、貯めた本文を外に送りません。
 
-## コマンド
+## 詳しく
 
-| コマンド | 働き |
-|---|---|
-| `hisho init [dir]` | ワークスペースを作る（`--port`・`--no-autostart`）。打ち直すと、新しいひな形との違いを知らせる |
-| `hisho start` | サーバーを起こす（見守り役が起き、サーバーを子として動かす。タスクトレイにアイコンが出る） |
-| `hisho stop` | 止める |
-| `hisho restart` | 起こし直す。作業の途中だった会話には「続きをやる」が届く |
-| `hisho status` | 動いているか・一時停止中か・落ちて止まっているかを出す（動いていれば終了コード 0） |
-| `hisho run` | サーバーを前面で動かす（見守りなし。内部用） |
-| `hisho audit` | あなたの番のまま動かない TODO・付け先のないメッセージなどの点検 |
-| `hisho update [--to 版]` | 更新・戻し（[更新と戻し](#更新と戻し)） |
-| `hisho uninstall` | 外す（[外す](#外す)） |
-
-`gh-watch` は、エージェントの会話の Bash の PATH にだけ入ります（自分のシェルの PATH には入りません）。
-
-## Microsoft 365 をつなぐ
-
-メール・Teams・予定表・会議・共有ファイルを秘書に読ませるには、Claude の設定のコネクタで Microsoft 365 をつなぎます。使っていなければ要りません。
-
-- つなぎ方は公式のヘルプを見てください：https://support.claude.com/en/articles/15183774-connect-to-microsoft-365
-- Team・Enterprise の契約では、先に管理者（組織のオーナーと Microsoft Entra の全体管理者）が許す必要があります。つなげないときは、管理者に頼んでください。管理者向けの手順は https://support.claude.com/en/articles/12542951-set-up-the-microsoft-365-connector です。
-- つないだら `hisho restart` します（動いている会話には、つないだ道具がまだ出ないことがあります）。
-- つながったかは、秘書に確かめさせます（`mcp__claude_ai_Microsoft_365__` で始まる道具が使えるかを見ます）。
-
-## 更新と戻し
-
-エンジンが 1 日 1 回 Release を確かめます。新しい版があれば、変わったこと（Release の本文）を秘書に渡し、秘書が言い換えて、版を上げる（更新する）かを聞きます。「はい」なら秘書が `hisho update --to <版>` を打ちます（聞かずには更新しません）。自分で打つなら 1 行です。
-
-```
-hisho update
-```
-
-- 最新の Release を落とし、今の版より新しければ版の写しを作って `current` を向け直します。新しくなければ「最新」で終わります。繋がらないときは、理由を出して止まります。
-- 動いているものには触りません。そのあと、動いているエンジンが新しい版に自分で気づきます（30 秒ごとに見ます）。全員の会話が手すき（作業中・許可の確認待ちなし）のまま 1 分続くと、起こし直して新しい版に移ります。手すきにならなくても、気づいてから 30 分たてば移ります。作業中の会話はこのとき一度切れ、起動後に「続きをやる」が届きます。裏で張っていた待ち受け（時計・見張りなど）は消えるので、各エージェントが張り直します。画面の操作は要りません。
-- この自動の切り替えは、`hisho start`（見守り役つき）で動かしているときだけです。`hisho run` で動かしているときは、自分で `hisho restart` か止めて起こし直します。
-- 保存庫の収集役も、新しい版に気づいて終わり、サーバー（新しい版）が親を起こし直します（1 分おきの見回り）。
-- 新しい版が起きなかったとき（落ちた・約 60 秒たっても動き出さない）は、古い版でそのまま動き続け、秘書に知らせます。その版は「悪い版」として `%LOCALAPPDATA%\hisho\bad-versions.json` に控え、自動では移りません。理由は `<ワークスペース>/data/server.log` の引き継ぎの行。直したものに移したいときは、`hisho update --to <版>` で明示すると、控えが外れて移ります。
-- 定義の本文・書き足し・メモリに書いた `clock wait`・`chat-archive search` などの呼び方は、更新のあと動かなくなります（`remind_*`・`archive_search` に書き換えてください。エンジンは本文を直しません）。
-- ひな形のファイルは更新で上書きしません。違いは `hisho init <フォルダ>` を打ち直すと知らせます（置いたときのひな形の写しは `<ワークスペース>/data/template-base/<版>-<ハッシュ>/`）。`.hisho/` は更新のたびに自動で新しくなります。
-
-### 古い版に戻す
-
-```
-hisho update --to <版>
-```
-
-- 版は `数字.数字.数字` で指します（例：`0.1.17`）。写しが手元に残っていれば、落とさずにすぐ切り替わります。無ければ、その版の Release から落とします。切り替わりは更新と同じ（手すきを待って、最長 30 分）。
-- 新しい版でデータの形が変わっていると、前の版では読めないことがあります（TODO・チャット・作業の形など）。戻す前に、ワークスペースの `secretary/desk/` を控えておくと安全です。
-- 入口ごと動かないときは、入れ役を前の版の Release で動かし直します。環境変数 `HISHO_SOURCE` に `https://github.com/yuma-seno/hisho/releases/download/v<前の版>/hisho.tar.gz` を入れて、入れ役（[入れる](#入れる)の 1 行）を動かします。
-
-## カスタマイズ
-
-決まりは 2 層です。
-
-- `.hisho/`（`AGENTS.md`・`claude-code.md`）は、hisho が起動のたびに書く共通の決まりです。直しても戻ります。
-- 自分の書き足しは、`init` が置く `CLAUDE.md`（先頭の 2 行の取り込みの下）と、`secretary/agent.md`（先頭の設定の下）に書きます。秘書の本文は、hisho の共通の本文のあとに、`secretary/agent.md` の本文がつながります。
-- 秘書の共通の本文が新しい版で変わると、定義の変更として秘書に知らせます。
-
-版のフォルダ（`%LOCALAPPDATA%\hisho\versions`）の中は、更新のたびに入れ替わるので、エージェントが書き換えても残りません。動きを変えたいときは、ワークスペースの `CLAUDE.md`・`secretary/agent.md` への書き足しか、別の名前のスキルで足してください。
-
-組み込みのスキル（onboarding・scheduling・checkups・agents・deck-making・receivers・writing・review-and-test・sources）を変えたいときは、別の名前のスキルとして作ってください（組み込みのものは、更新のたびに hisho のものに置き換わります）。
-
-## 道具の選び方
-
-道具（`tools/<名前>/` の「コマンド＋SKILL.md」）は、hisho と一緒に入ります（Release の中身）。別に入れる手順はありません。エージェントごとに、`agent.md` の先頭の `tools:` で選びます。
-
-```
----
-label: 秘書
-tools: [github-watch]
----
-```
-
-- 書かなければ、既定の `github-watch` が使えます（一覧は `package.json` の `hisho.tools`。`default: true` が既定）。`tools: []` なら道具なしです。
-- 知らない名前は定義の誤りです（読めない定義として知らせ、前の定義のまま動かします）。エンジンに組み込まれて無くなった `clock`・`chat-archive` は、古い定義に書いてあっても黙って外れます。
-- 選んだ道具は、動いている版の `tools/<名前>/` が、その会話にだけ渡ります。コマンドはその会話の Bash の PATH に入り、スキルは `<名前>:<スキル>` で見えます。`tools:` を書き換えると、手すきのときに起こし直します。
-- ひな形の秘書は `tools: [github-watch]` です。
-
-## データの置き場所
-
-ワークスペースの外の `%LOCALAPPDATA%\hisho`（Windows 以外は `$XDG_DATA_HOME/hisho` か `~/.local/share/hisho`）にまとめます。
-
-- `config.json`：`hisho init` が覚えたワークスペースの場所。
-- `versions\<版>\`：版の写し（Release の中身と依存）と、動かす bun。`current` は、使う版への junction（Windows 以外は symlink）。
-- `update.lock`：更新が動いている間だけある（動いていないのに残ったら消してよい）。
-- `bad-versions.json`：移れなかった版の控え。
-- `clock\`：リマインドと休みの日の表（環境変数 `CLOCK_HOME` で変えられます。書くのはサーバーだけ）。
-- `chat-archive\`：保存庫（Windows 専用）の DB・設定・記録・自分の部品（環境変数 `CHAT_ARCHIVE_HOME` で変えられます）。
-- 以前の置き場所（`%LOCALAPPDATA%\clock`・`%LOCALAPPDATA%\chat-archive`）のデータは、自動では移しません。
-- 家の外：`~/.local/bin/hisho`（Windows は `hisho.cmd` も）が入口です。更新の確かめの控えは、ワークスペースの `data/release.json` にあります。
-
-保存庫の場所を変えたときは、ひな形の `engine/template/claude-code-win32/secretary/settings.json.tmpl` の `Read(~/AppData/Local/hisho/chat-archive/images/**)` が既定の家に固定なので、新しい場所に直してください。
-
-### 保存庫
-
-- 読む先ごとの部品は、ワークスペースの `receivers/adapters/<名前>/index.ts` に自分で置けます（置き場所は `hisho init` で覚えたワークスペースだけ）。同じ名前の同梱の部品があれば、ワークスペースの部品が勝ちます。`receivers/.core`（今の版へのつなぎ）はサーバーが張ります。作り方は、スキル `hisho:receivers`。
-- 見本は 2 つ：`engine/lib/archive/adapters/github/`（GitHub の通知）と `engine/lib/archive/adapters/websocket/`（WebSocket。詳しくは見本の README）。見るサイトの利用規約は、使う人が確かめてください。
-- 使い方・最初にやること（暗号化・サインイン・常駐）・異常の手順は、[engine/lib/archive/README.md](engine/lib/archive/README.md)。使うときは `hisho archive <名前>`（検索は道具 `archive_search`）。
-
-## 外す
-
-```
-hisho uninstall
-```
-
-- サーバーと保存庫の収集役を止め、ログオン時の自動起動を外し、版の写し（`%LOCALAPPDATA%\hisho\versions`・`current`）と入口（`~/.local/bin/hisho`）を消します。外せなかったもの（使用中など）は名前を出して、終了コード 1 で終わります。Windows では、動いている版のフォルダは自分では消せないので、hisho が止まった後に手で消してください。
-- 消さずに残すもの：ワークスペース（中の `memory\` も）・`%LOCALAPPDATA%\hisho` の `config.json`・リマインドと休みの日の表（`clock\`）・保存庫の家と DB（`chat-archive\`）・PATH の `~/.local/bin`（ほかの道具も使うため）・ワークスペースの `receivers\.core`（先が無くなるだけ）。終わりに、実際のパスを一覧で出します。消したいときは手で消してください。
-- 以前のワークスペースで登録した自動起動は、一覧にできないので、最後に覚えていた 1 つだけを外します。タスク スケジューラの `\hisho\` フォルダを見て、残りがあれば手で消します。
-
-## 作り手
-
-版の上げ方、deploy の 2 段、試験の流し方、依存は [docs/development.md](docs/development.md) にあります。
+- コマンド、更新と戻し、データの置き場所、外す、カスタマイズ、道具の選び方、Microsoft 365：[docs/usage.md](docs/usage.md)
+- 設計：[docs/design.md](docs/design.md)
+- 保存庫の最初にやること・異常の手順・リスク：[engine/lib/archive/README.md](engine/lib/archive/README.md)
+- 作り手（版の上げ方・deploy・試験）：[docs/development.md](docs/development.md)
 
 ## ライセンス
 
