@@ -20,8 +20,28 @@ environment:
   # The repository's own tests come from this manifest's dependencies (zod and
   # more); without this every run starts without node_modules and `bun test` or
   # the mutation harness (dev/mutate) cannot load them.
+  #
+  # The second command repairs the gh config tree inside the shared tool cache
+  # every run (#28). The machinery points the agent lineage's XDG_CONFIG_HOME
+  # into the tool cache, and gh creates `config/gh/config.yml` there lazily in
+  # whatever process first touches it, with a mode whose group-class bits zero
+  # out the inherited ACL mask -- so a config.yml one tool user wrote cannot be
+  # opened by the other on a later run, and every gh-backed tool fails while the
+  # REST-backed ones keep working (#20). The runner workflow grants all three
+  # identities rwX over the whole cache at the start of a run, but only over
+  # what already exists; the tree this creates is here from the first gh call.
+  # Creating it as atomaton-tools with `m::` masks that are ours to set keeps
+  # the creation-mode trap from repeating. The same three identities as
+  # the workflow's own grant, so the two compose instead of fight.
   setup_commands:
     - bun install --frozen-lockfile
+    - |
+      cache="${RUNNER_TEMP:-/home/runner/work/_temp}/atomaton-tool-cache"
+      sudo install -d -o atomaton-tools -g atomaton-tools -m 0775 "$cache/config" "$cache/config/gh"
+      [ -e "$cache/config/gh/config.yml" ] || sudo install -m 0664 -o atomaton-tools -g atomaton-tools /dev/null "$cache/config/gh/config.yml"
+      sudo setfacl -m "u:$(id -un):rwX,u:atomaton-tools:rwX,u:atomaton-untrusted:rwX,m::rwx" "$cache/config" "$cache/config/gh"
+      sudo setfacl -d -m "u:$(id -un):rwX,u:atomaton-tools:rwX,u:atomaton-untrusted:rwX,m::rwx" "$cache/config/gh"
+      sudo setfacl -m "u:$(id -un):rw,u:atomaton-tools:rw,u:atomaton-untrusted:rw,m::rw" "$cache/config/gh/config.yml"
   # Rebuilds of the environment one piece of work may ask for. The refusal goes
   # to the agent, which carries on -- unlike the counters under `chain`.
   max_reloads: 3
