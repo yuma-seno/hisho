@@ -21675,11 +21675,15 @@ function pushBranch(branch) {
         else
           report("warning", "could not post the push comment, so the dispatched run would have no ask to claim; validation was NOT dispatched");
       }
-      if (pr && pushAsk !== undefined)
-        dispatchPrValidation(REPO, pr.number, branch, { ask: pushAsk });
+      if (pr && pushAsk !== undefined) {
+        if (!dispatchPrValidation(REPO, pr.number, branch, { ask: pushAsk }))
+          report("warning", `CI validation for PR #${pr.number} was NOT dispatched after this push: the push is out on ${branch}, but nothing validates it and no agent is scheduled. Retry commit_and_push, or start the validation dispatch by hand.`);
+      }
     } catch {
       report("warning", "could not read the open pull request list, so CI validation was NOT dispatched for this push");
     }
+  } else {
+    report("warning", `gh pr list failed after the push (${(open.stderr || open.stdout || "").trim().slice(0, 300)}), so whether a pull request is open on ${branch} is unknown: the push comment was not posted and CI validation was NOT dispatched for this push. Retry commit_and_push once the failure is gone, or start the validation dispatch by hand.`);
   }
   return true;
 }
