@@ -17,7 +17,11 @@ base_branch: ""
 
 # Run before checks, before deployments, and before an agent starts.
 environment:
-  setup_commands: []
+  # The repository's own tests come from this manifest's dependencies (zod and
+  # more); without this every run starts without node_modules and `bun test` or
+  # the mutation harness (dev/mutate) cannot load them.
+  setup_commands:
+    - bun install --frozen-lockfile
   # Rebuilds of the environment one piece of work may ask for. The refusal goes
   # to the agent, which carries on -- unlike the counters under `chain`.
   max_reloads: 3
