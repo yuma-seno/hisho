@@ -615,20 +615,6 @@ jobs:
           # Somewhere real for the caches, since $HOME is not writable by either tool user.
           sudo install -d -o "atomaton-tools" -m 0700 "${RUNNER_TEMP}/atomaton-tool-cache"
 
-          # gh keeps its own settings in ${XDG_CONFIG_HOME}/gh -- the config directory
-          # above -- and creates that path 0700 whenever it is missing. A mode-restricted
-          # creation under a default-ACL parent keeps the inherited entries but zeroes
-          # their mask: whichever tool user ran gh first was then the owner of gh alone,
-          # and every GitHub tool the other uid touched answered
-          #   failed to read configuration: open .../config/gh/config.yml: permission denied
-          # (#22 records the run where that ate a push whole). Pre-creating the path here
-          # ends it: gh's creation attempt now finds the directory present and moves on,
-          # and whatever either user writes inside -- config.yml, hosts.yml -- is a FILE,
-          # whose creation mode meets the default ACLs set below and stays readable by
-          # the other user. A run that leaves a poisoned directory behind is re-granted
-          # by the recursive pass below, so no gh between runs is lost either.
-          sudo install -d -o "atomaton-tools" -m 0700 "${RUNNER_TEMP}/atomaton-tool-cache/config/gh"
-
           # And both ways round, recursively, for the same reason the run directory below
           # needs it.
           #

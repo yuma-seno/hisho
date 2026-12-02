@@ -6617,6 +6617,28 @@ function ghCommand() {
   const fake = (process.env.ATOMATON_FAKE_GH ?? "").trim();
   return fake ? [process.execPath, fake] : ["gh"];
 }
+import { mkdirSync } from "fs";
+{
+  const config = (process.env.XDG_CONFIG_HOME ?? "").trim();
+  // The gh config directory is the one path in the tool cache neither the setup's ACLs
+  // nor the users' umasks protect: gh creates ${XDG_CONFIG_HOME}/gh 0700 whenever it is
+  // missing, and a mode-restricted creation under a default-ACL parent keeps the
+  // inherited entries but zeroes their mask (measured on the runner: `mkdir -m 0700`
+  // under a default ACL leaves every named user with `mask::---` and no effective
+  // rights). Whichever uid ran gh first then owned gh alone, and the other uid's every
+  // GitHub call answered `failed to read configuration: open .../config/gh/config.yml:
+  // permission denied` (#22 records the run where that ate a push whole). Create it
+  // here, before the first call, so no gh ever is its creator: an existing directory
+  // gh leaves untouched, and files made inside meet the parent's default ACLs
+  // (measured: a 0644 file comes out effective r-- for the other users, which is what
+  // the failure needed). Silent on failure on purpose: the runner workflow pre-creates
+  // and re-grants this path every run, and a separate error here would only add noise
+  // to the calls this same failure is about to end.
+  if (config)
+    try {
+      mkdirSync(`${config}/gh`, { recursive: true, mode: 0o770 });
+    } catch {}
+}
 function gh(...args) {
   return run([...ghCommand(), ...args]);
 }
