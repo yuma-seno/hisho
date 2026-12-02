@@ -35,8 +35,9 @@ mcp_servers:
   # The READ-ONLY delegate, and not `delegate`. This agent holds `files_readonly`
   # and nothing that writes; a sub-run holding `files` would put a writing server
   # one tool call away, which is the promise this agent's whole tool set makes.
-  # A sub-run's servers must be a subset of its caller's, and the pair of entries
-  # in `tools/defaults.yaml` is how that is kept visible.
+  # A sub-run's servers must be a subset of its caller's: `mcp/delegate.ts` checks
+  # that when the tool is called, against this very list, and refuses the call
+  # rather than starting a sub-run with more reach than this agent has.
   #
   # This is the agent most likely to be told the free tier could not carry the task:
   # what it delegates is a diff or a stretch of source, which is the shape the tier
@@ -167,6 +168,7 @@ your report as it arrived and treat it as the last row.
 | --- | --- | --- |
 | `checks-missing`, `checks-pending` | a required check has not run or has not finished | report which one and end — you cannot wait for it |
 | `checks-failing` | a real defect | return to the agent the body's `Opened by` line names, with the failing check and its location; never retry the merge hoping it passes |
+| `checks-stale` | the mirror the ruleset reads holds an older verdict than CI's own run of the same name — CI has moved on and the check run the merge is judged by has not | it arrives beside `checks-failing` or `checks-pending`, and those rows say return the work; this one says do not, on its own account. `validation_dispatched` says whether the run that rewrites the mirror was started: if it was, report that and end, and do not retry the merge until a later turn sees it land |
 | `conflicting`, `behind` | the branch is not current with its base | return to the agent `Opened by` names, to call `merge_base_into_branch` (which brings the base in; `sync_branch` only fast-forwards this branch from its own remote branch) |
 | `blocked` | protection refuses for a reason no required check explains | report it and end; do not loop the engineer |
 | `not-open`, `mergeability-unknown` | nothing to fix | report and end |
