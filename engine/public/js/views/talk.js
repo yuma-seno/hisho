@@ -245,7 +245,7 @@ const pendingChat = () => inflightRetry(inflightStore, inflightImages).filter((f
 
 function sigOf() {
   const tg = T.items.map((m) => [...(m.todos ?? []), ...[fromTodoOf(m)].filter(Boolean)].map(tagTodo).map((t) => `${t.id}${t.turn}${t.title}${t.doneAt ?? ""}`).join(","));
-  return [T.items.length, T.items.at(-1)?.id, T.loaded, S.connected, !!S.desk?.readOnly, tags.getTagStyle(), T.line, pendingChat().map((f) => f.nonce), tg.join("|"), refSig(S.desk)].join("\u0001");
+  return [T.items.length, T.items.at(-1)?.id, T.loaded, S.connected, !!S.desk?.readOnly, T.line, pendingChat().map((f) => f.nonce), tg.join("|"), refSig(S.desk)].join("\u0001");
 }
 
 // 上の欄（読み取り専用の札・古いメッセージを読む）。メッセージの描画とは別（読み足しの印が変わっても、メッセージを作り直さない）
@@ -473,21 +473,21 @@ function openUnread() {
 }
 
 // 吹き出し 1 件（チャットも TODO の詳細の関連メッセージも同じ形）。あなたは右、ほかは左。情報（番号・時刻・札）は吹き出しの下に小さく置く。
-// av：左の丸い印（あなたの側は出さない）。reply：引用した元の頭（あなたのメッセージの上）。from：吹き出しの中の上の枠（TODO の詳細の欄から送った、送り元の TODO）。meta：情報の行の中身。foot：その下に開くもの（札の一覧）
-export function msgRow({ mine, av = null, reply = null, from = null, body, meta, foot = null, cls = "", attrs = {} }) {
-  return h("div", { class: `msg ${mine ? "me" : "sec"} ${cls}`.trim(), ...attrs }, mine ? null : av, h("div", { class: "msg-main" }, reply, h("div", { class: "msg-card" }, from, body), h("div", { class: "msg-meta" }, ...meta), foot));
+// av：左の丸い印（あなたの側は出さない）。reply：引用した元の頭（あなたのメッセージの上）。from：吹き出しの中の上の枠（TODO の詳細の欄から送った、送り元の TODO。出す・省くは todo-tags.js の fromBoxOf）。meta：情報の行の中身
+export function msgRow({ mine, av = null, reply = null, from = null, body, meta, cls = "", attrs = {} }) {
+  return h("div", { class: `msg ${mine ? "me" : "sec"} ${cls}`.trim(), ...attrs }, mine ? null : av, h("div", { class: "msg-main" }, reply, h("div", { class: "msg-card" }, from, body), h("div", { class: "msg-meta" }, ...meta)));
 }
 
 function msgEl(m, layout, plan, at, body) {
   const mine = m.by === "user";
-  const src = fromTodoOf(m); // 送り元の枠は quoteTodo で決める（付け先が変わっても動かさない。省くのは帯の見出しと重なるときだけ）
+  const src = fromTodoOf(m); // 送り元の枠は quoteTodo で決める（付け先が変わっても動かさない）
   const tg = tags.bandOf(m, { todos: (m.todos ?? []).map(tagTodo), cols: layout.cols[at], lead: plan.lead[at], ends: plan.ends[at] });
   return msgRow({
     mine,
     av: h("span", { class: "msg-av", html: avatar(SECRETARY, "秘書", "sm") }),
     body,
     reply: m.replyTo ? quoteRef(m.replyTo) : null,
-    from: src && !tags.startsBand(plan, at, src) ? tags.fromBox(tagTodo(src)) : null, // その TODO の帯が始まるメッセージは、見出しが同じ札なので、枠から省く
+    from: tags.fromBoxOf(plan, at, src, tagTodo(src)), // 送り元の帯が始まるメッセージは、見出しが同じ札なので、送り元の枠を省く（判断は fromBoxOf）
     meta: [
       h("b", { class: "msg-name", text: mine ? "あなた" : "秘書" }),
       h("a", { class: "msg-id", href: `#/chat/${m.id}`, title: "このメッセージへのリンク", text: m.id }),
