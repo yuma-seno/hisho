@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #11: ユーザーのメッセージの末尾に、メモリに残す一言を足したい\n\nユーザーのメッセージの最後に付く「Reply via chat_post, and specify related to-dos using chat_tag.」の行に、メモリに残すべきことがあれば残す、という一文も足したいです。\nはっきりした直しや好みは拾えているけど、相手の特徴みたいにさらっと言ったことを秘書が書き漏らしていました。",
+      "content": "Issue #11: ユーザーのメッセージの末尾に、メモリに残す一言を足したい\n**Labels:** atomaton/in-progress\n\nユーザーのメッセージの最後に付く「Reply via chat_post, and specify related to-dos using chat_tag.」の行に、メモリに残すべきことがあれば残す、という一文も足したいです。\nはっきりした直しや好みは拾えているけど、相手の特徴みたいにさらっと言ったことを秘書が書き漏らしていました。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-02T03:14:05Z",
@@ -1069,13 +1069,126 @@
       "role": "tool",
       "content": "{\"number\":13,\"url\":\"https://github.com/yuma-seno/hisho/pull/13\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "call_ba0c09f4d2864570b8401dfa"
+    },
+    {
+      "role": "user",
+      "content": "PR #13: メッセージの末尾の行に「メモリに残すこと」の一文を足す（#11）\n**Labels:** atomaton/waiting-for-person\n**Linked Issue:** #11\n\n/reviewer\n\nPart of #11\n## やったこと\n\nユーザーのメッセージの末尾に付く行（`engine/lib/core/chat-notice.ts:44`）に、メモリに残すことの一文を足しました。\n\n```\nReply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.\n```\n\n一文の狙いは 2 つ：メモリに残すべきことがあるかを、メッセージを受け取るたびに見るよう触れること。そして「はっきりした訂正・好み」だけでなく、**さらっと言われたこと（相手の特徴など）も拾いの対象**だと明示すること（#11 の背景はこちら）。\n\nついで：\n\n- `base/common/secretary.md:15` と `docs/design.md:179`（届く形の説明）を同じ文に、`engine/test/tools.test.ts:517,524` と `dev/mutate/cases/rel015.ts:43`（文の写し）を同じ文に。\n- `.github/atomaton/config.yaml` の `environment.setup_commands` に 1 行足しました。**この変更は #11 と直接関係なく、入れたくなければ落としてください**：この環境では `bun install` が既定の tempdir・cache（`$HOME` の下）に書けず EACCES になり、依存のないまま `bun test` が落ちます（40 件は環境だけの既存落ちです。tools・desk-chat・ref-scan は 129 件全部通りました）。依存は `bun.lock` どおり、書き先を `/tmp` に向けただけです。\n\n## 検証\n\n- `bun test --cwd=engine test/tools.test.ts test/desk-chat.test.ts test/ref-scan.test.ts` → 129 pass, 0 fail（届く形の期待文は新しい一文を全部含みます）。\n- `MUT_DRY=1 bun dev/mutate/mutate.ts dev/mutate/cases/rel015.ts` → footer 行の変異の from は 1 か所に決まる（43 件中 1 件の不一致は、footer とは別の既存失効で、#12 に切ってあります）。\n- engine 全体は 40 件落ちますが、どれも Windows の手順・実プロセス・タイマーの試験（並列実行時のみ落ちる ws-guard の 4 件を含む。単独実行では 10/10 通りました）。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/46801088242)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-02T03:26:13Z",
+        "event_type": "pr_opened",
+        "id": "pr-13",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "**結論**\n#11 が求めた「メモリに残すこと」の一文は `engine/lib/core/chat-notice.ts:44` に入り、テスト・変異試験・2 つの説明文も同じ文に揃っています。merge を止めているのは `governance-change` の 1 件だけで、これは `.github/atomaton/config.yaml` を触ったためであり、文面の欠陥ではありません。\n\n`config.yaml` の 1 行は #11 とは別の変更で、残すか落とすかはあなたの判断です。残すなら、リポジトリが決めている入れ方（`docs/development.md:15` の `bun install --ignore-scripts`）に揃えてください。私はこれをブロッカーにしていません。\n\n<details><summary>根拠（全文検索と読んだ箇所）</summary>\n\n- `Reply via` を全文検索して出たのは 6 行だけでした。footer 本体の `engine/lib/core/chat-notice.ts:44`、写しの `engine/test/tools.test.ts:517`・`:524`、変異の `dev/mutate/cases/rel015.ts:43`、説明の `base/common/secretary.md:15`・`docs/design.md:179` です。古い文が残っている箇所はありません。\n- この文を組むのは `chatNotice` だけで、本番の呼び手は `engine/lib/app/user-actions.ts:37`（秘書へ届ける）だけです。届け先が増えていないので、更新漏れになる別経路はありません。\n- 生成物ではありません。`base/` と `docs/` は配布物に入る源そのもので（`dev/release/pack.ts:12-13`）、`engine/template/` にあるのは `agent.md.tmpl` だけで、届く形の写しはありません。\n- 一文が指す先（メモリ）は実在します。`base/common/AGENTS.md:98` と `docs/design.md:109` が、ワークスペースの `memory/` を秘書だけが書くと定めています。\n- `check_merge_readiness(13)` の返りは `governance-change` 1 件（\"this pull request changes how agents themselves run (.github/atomaton/config.yaml)\"）で、必須チェック `atomaton-check` は success、ブランチ上の 6 件はすべて success か skipped でした。\n\n</details>\n\n**確かめられなかったこと**\nこの run にはシェルがないので、`bun test` も `MUT_DRY=1 bun dev/mutate/mutate.ts` も動かしていません。129 pass、変異の from が 1 か所に決まること、engine 全体の 40 件の落ちが既存であることは、author の申告のままで、私自身は測っていません（40 件は #12 に切ったと本文にあります）。Bun 1.4.2 が依存の postinstall を既定で動かすかどうかも、ここでは確かめられませんでした。それが確かめられないので、`--ignore-scripts` の欠けはブロッカーではなく注記にとどめています。\n\n**次にすること**\n`@yuma-seno` が、`config.yaml` の 1 行を残すか落とすかを決めてから merge してください。残す場合の `--ignore-scripts` の追加は、同じ枝に積むか、次の PR でも間に合います。エージェントは何も走っていません。\n\n@yuma-seno\n\n\n---\n_Tokens: 923951 total (900374 prompt + 23577 completion, 832512 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/46802647193) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-02T03:32:03Z",
+        "event_type": "pr_comment",
+        "id": 7333978439,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/base/common/secretary.md b/base/common/secretary.md\nindex fa029dd..767c275 100644\n--- a/base/common/secretary.md\n+++ b/base/common/secretary.md\n@@ -12,7 +12,7 @@\n ## ユーザーとの接点（いちばん大事）\n \n - **ユーザーが見るのは、チャットと TODO（とその変化の一覧）・作業のタブだけ。この会話に書いた文は、ユーザーには届かない。** 返事・報告・相談・質問は、必ず `chat_post` で書く。TODO の変化は `todo_*` の道具で起こす。ターンの最後に会話へ書く文は、自分用のメモを 1〜2 行（何をしたか・次）。\n-- ユーザーの書き込みは、本文のあとに `ID:m12` の行が付いた 1 通で届く（ユーザー本人の言葉）。引用したときは `Quote: m111`、付け先があるときは `To-dos: t12`、本文に出てくる t・s の番号は `t12: 題名（あなたの番・期限 11/26）` の形で 1 行ずつ、最後に返事の書き方の 1 行が付く（どれもサーバーが添えた行）。返事は `chat_post` で書く（下の「チャット」）。\n+- ユーザーの書き込みは、本文のあとに `ID:m12` の行が付いた 1 通で届く（ユーザー本人の言葉）。引用したときは `Quote: m111`、付け先があるときは `To-dos: t12`、本文に出てくる t・s の番号は `t12: 題名（あなたの番・期限 11/26）` の形で 1 行ずつ、最後に返事の書き方とメモリに残すことの 1 行が付く（どれもサーバーが添えた行）。返事は `chat_post` で書く（下の「チャット」）。\n - メッセージを指すときは「m27」、TODO は「t12」、作業は「s3」と書く（画面で押すと開くリンクになる）。「#27」は GitHub などの番号と紛れるので使わない。過去のチケットは「k27」（`ticket_read` で読むだけ。画面のリンクにはならない）。\n - あなたの書き込みで通知が届くのはチャットのメッセージだけ。TODO は通知しない（ユーザーが開いて確かめる画面）。メッセージは書き込むたびにユーザーに通知が届く。TODO もチャットも、細かく刻まず、まとまってから書く。**メッセージの書き出し（通知に出る）と TODO の変化の要約には顧客名を書かない**（本文・詳細には書いてよい）。\n - 業務外の間は、チャットの通知が止まる（書き込みはふだんどおりしてよい。朝まで待てないものだけ `urgent: true` で通知する）。ユーザーに「今日は終わり」「寝る」「始める」などと言われたら、`work_set` で切り替える（1 通知らせる）。ユーザーは画面の札でも切り替える。今の状態と、ユーザーが最後に画面を見た時刻は、リマインドの知らせの最後の行に出る。\ndiff --git a/dev/mutate/cases/rel015.ts b/dev/mutate/cases/rel015.ts\nindex 6a0e515..021f1f0 100644\n--- a/dev/mutate/cases/rel015.ts\n+++ b/dev/mutate/cases/rel015.ts\n@@ -40,7 +40,7 @@ export default {\n     m(N, \"届く形：期限がなくても期限を出す\", \"due ? `・期限\", \"true ? `・期限\"),\n     m(N, \"届く形：期限を M/D にしない\", \"`${Number(m[1])}/${Number(m[2])}`\", \"`${m[1]}/${m[2]}`\"),\n     m(N, \"届く形：済んだ TODO の状態を出さない\", 't.doneAt ? \"済んだ\" : turnLabel(t.turn)', \"turnLabel(t.turn)\"),\n-    m(N, \"届く形：返事の書き方の行を出さない\", '    \"Reply via `chat_post`, and specify related to-dos using `chat_tag`.\",\\n', \"\"),\n+    m(N, \"届く形：返事の書き方の行を出さない\", '    \"Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart\\'s traits — save it to memory.\",\\n', \"\"),\n     // NO_TODO_RE（TODO がない・秘書の付け先（todos）がないの断りを拾う）\n     m(L, \"NO_TODO_RE：付け先（todos）がない を拾わない\", \"/^(TODO |付け先（todos）)がない/\", \"/^(TODO )がない/\"),\n     m(L, \"NO_TODO_RE：TODO がない を拾わない\", \"/^(TODO |付け先（todos）)がない/\", \"/^(付け先（todos）)がない/\"),\ndiff --git a/docs/design.md b/docs/design.md\nindex 36d4d76..9205ab5 100644\n--- a/docs/design.md\n+++ b/docs/design.md\n@@ -176,7 +176,7 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `\n \n 置き場所は `secretary\\desk\\`。机は 3 つでできている：**メッセージ**（m12。秘書とユーザーの 1 本のチャット）、**TODO**（t12。ユーザーのボールの一覧。区分は `turn`：you＝あなたの番／waiting＝人待ち／working＝秘書が対応中＝ユーザーのボールだが秘書が進めているもの。ユーザーのボールでない秘書の作業は TODO にせず作業 s だけに置く）、**作業**（s3。秘書自身の手元のやること。優先度 `priority` を必ず持つ（TODO と同じ 0〜100 の整数・書き込みで確かめる。同じなら入れた順）。TODO に 0〜1 件ひも付き、1 つの TODO に何件でも付く。現状メモ `memo` を上書きで持つ）。メッセージには付け先（t）が付く（多対多。付けるのは秘書だけ。`chat_post` の `todos`・`chat_tag`）。作業 s は付け先にできない：s の ID は、在るかを問わず断り（`作業 s はメッセージに付けられない…`。何も保存しない）、ユーザーの送信の送り元（`chatSend` の `todo`）が s でも同じに断る（作業の詳細には書く欄がない）。移した古い t は、移った先の作業が開いた t に結んであればその t を、なければ「付け先なしで書く」と示して断る。前の版が付けた s は、読み込むときに外す（`chat.jsonl` の行は書き換えない）ので、画面にも `chat_read` にも出ない。`chat_read` の `todo` も s は断る。ない付け先の文は、t は「TODO がない」で始める（画面の `NO_TODO_RE` が見て、詳細の欄から送った先に送れないときの戻し先（チャットの書く欄）を決める。「付け先（todos）がない」は秘書の `chat_post` が `todos` を付けないときの断り）。作業 s の画面向けの出し方：`todoDetail` は s の ID も受け（works はその s、messages は空で `changes.jsonl` は読まず、手元の記録の枠も使わない）、`snapshot.todoChat` は TODO の分だけ。終わり方は閉じる（済んだ）だけで、消す道具はない。理由は、TODO は done の記録の summary・detail（`todo_list` の id で最後の分を出す）、作業は `task_done` の reason（memo の末尾に足す）。作業は戻せない。ユーザーが書けるのはメッセージと、TODO の詳細の「済んだにする」だけ（済んだ TODO の詳細には「戻す」。送る操作は `todoReopen`）。メッセージは、TODO の詳細の書く欄からも書ける（`chatSend` の `todo`＝付け先の ID（t）。付くのはその付け先で、チャットにも同じメッセージとして出る。付け先がなければ断る。机は送り元を別の欄 `quoteTodo`（その ID。付け先 `todos` にも同じものを入れる）に 1 度だけ書き、`chat_tag` では変えない。画面の吹き出しの上の枠は `quoteTodo` だけで決める。秘書の道具からは付けられず、前のメッセージにはない）。ユーザーは秘書のメッセージも自分のメッセージも引用して送れる（`chatSend` の `replyTo`＝元の m の ID。元がないときは断り、何も保存しない。付け先は、詳細の欄の付け先があればそれ、なければ元と同じ付け先（t）を写す（済み・古い版で消えたものも）。メッセージに `replyTo` を残し、秘書への知らせは「本文・空行・`ID:m112`・`Quote: m111`…」の形（下の「秘書へ届く形」）、`chat_read` の行も本文の前に「（m111 を引用）」が付く（「m111 へ：」のような前置きは、秘書が真似して書いてしまうので使わない）。詳細の欄から引用はできないが、引用つきのメッセージの頭は出る）。前の版が付けた `quote` は別の意味の欄で、読んでも使わない。\n \n-**秘書へ届く形**（`core/chat-notice.ts`）：本文、空行、`ID:m156`、そのあとにあるときだけの行（引用 `Quote: m111`・付け先 `To-dos: t12`（`quoteTodo` と `todos` を合わせる）・本文に出る t・s の番号 `t12: 題名（あなたの番・期限 11/26）` を 1 行ずつ。s は区分がないので題名と状態）、最後に返事の書き方 `Reply via `chat_post`, and specify related to-dos using `chat_tag`.`。「サーバーが添えた」の見出しは付けない。\n+**秘書へ届く形**（`core/chat-notice.ts`）：本文、空行、`ID:m156`、そのあとにあるときだけの行（引用 `Quote: m111`・付け先 `To-dos: t12`（`quoteTodo` と `todos` を合わせる）・本文に出る t・s の番号 `t12: 題名（あなたの番・期限 11/26）` を 1 行ずつ。s は区分がないので題名と状態）、最後に返事の書き方とメモリに残すこと `Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory`.`。「サーバーが添えた」の見出しは付けない。\n \n `TODO.md` の写しは作らない（秘書は `todo_list` で読む。一覧は区分ごとに優先度の高い順で、ID・題名・優先度・期限・付いたメッセージの数・付いた作業だけ。本文は `id` を渡して 1 件ずつ読む。毎回全部の本文を読むと重いため）。期限（`due`）は日付（YYYY-MM-DD）だけを持つ。`todo_add`・`todo_update` は「今日」・曜日・時刻・文を、理由を付けて断る（曜日は画面が付け、時刻や補足は本文に書く。「今日」のような言葉は、日をまたぐと意味が変わるため）。ほかの欄も、書き込むとき（道具からも画面からも）に確かめ、不正なら理由を付けて断り、何も保存しない：区分は you・waiting・working だけ。優先度（`priority`。TODO と作業の `task_add`・`task_update` で同じ決まり）は 0〜100 の整数だけ（大きいほど先。足すときは必須で、無ければ断る。小数・範囲外・文字も断る。`todo_update`・`task_update` でも、null で外すことはできない。0 は「いちばん低い」という値）。TODO の題名・メッセージの文・作業の題名・理由（要約と詳細）は、空や空白だけを断る（本文は、空文字なら「なし・消す」、空白だけは断る）。付け先（t）・作業の `todo`・`quote`・`mirror` の ID は、あるものだけ通す（知らない ID は断る。移した古い t は、移った先の作業を添えて断る。付け先なら、付けられない（付け先なしで書く）と示す）。欄を渡さない `todo_update`（経過の記録）は通す。前の版の期限の値は、読み込むときに日付と補足（本文の末尾へ）に分けて直す（直す前に `todo.json.bak-<時刻>` に控え、変化の記録に秘書の作業として 1 件だけ残す）。読み込んだ区分・優先度・期限の値が想定外でも（優先度のない前の版のものも）落とさず、ログに出し、`todo_list` に値ごと出し、画面では札（区分がおかしい・優先度がおかしい・期限がおかしい）で見せる（形の読めない行＝ID のないものなどは、TODO として扱わずに todo.json に残し、秘書の一覧に出す）。次の一手（`todo_next`）は、秘書が書く 1 行で、todo.json の `next` に持つ（TODO 画面のいちばん上と `todo_list` の頭に出す。手が空いたら次に何をするかが分かるように）。1 行・120 字まで、空文字で消す。変化の記録はしない（押すのは、それぞれの話のチャットで行うため）。\n \ndiff --git a/engine/lib/core/chat-notice.ts b/engine/lib/core/chat-notice.ts\nindex 25e4f8b..a57e690 100644\n--- a/engine/lib/core/chat-notice.ts\n+++ b/engine/lib/core/chat-notice.ts\n@@ -5,7 +5,7 @@\n //   Quote: m111                        引用したときだけ\n //   To-dos: t12                        付け先があるときだけ（TODO の詳細の欄から送った TODO を含む）\n //   t12: 題名（あなたの番・期限 11/26）  本文に出てくる t・s の番号を 1 行ずつ（あるときだけ）\n-//   Reply via `chat_post`, and specify related to-dos using `chat_tag`.\n+//   Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.\n import type { Desk } from \"./desk.ts\";\n import { scanRefs } from \"../../public/js/ref-scan.js\";\n import { turnLabel, type Message } from \"./desk-types.ts\";\n@@ -41,6 +41,6 @@ export function chatNotice(desk: Pick<Desk, \"resolveRef\" | \"getWork\">, msg: Mess\n     ...(msg.replyTo ? [`Quote: ${msg.replyTo}`] : []),\n     ...(to.length ? [`To-dos: ${to.join(\", \")}`] : []),\n     ...todoRefs(desk, msg.text),\n-    \"Reply via `chat_post`, and specify related to-dos using `chat_tag`.\",\n+    \"Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.\",\n   ].join(\"\\n\");\n }\ndiff --git a/engine/test/tools.test.ts b/engine/test/tools.test.ts\nindex 2c02049..e3e09a1 100644\n--- a/engine/test/tools.test.ts\n+++ b/engine/test/tools.test.ts\n@@ -514,14 +514,14 @@ describe(\"チャットの知らせの文面\", () => {\n   test(\"届く形：本文・ID の行・返事の書き方だけ（引用・付け先・番号の行は、あるときだけ。本文の m 番号は解決せず、そのまま渡す）\", () => {\n     const { desk } = ctxOf();\n     const plain = desk.chatPost(\"user\", { text: \"ただの話\" }).message;\n-    expect(chatNotice(desk, plain)).toBe(\"ただの話\\n\\nID:m1\\nReply via `chat_post`, and specify related to-dos using `chat_tag`.\");\n+    expect(chatNotice(desk, plain)).toBe(\"ただの話\\n\\nID:m1\\nReply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.\");\n   });\n   test(\"届く形：引用（Quote）・付け先（To-dos）・本文の t・s の番号の行は、それぞれあるときだけ、この順に ID の行と返事の行のあいだに出る\", () => {\n     const { desk } = ctxOf();\n     desk.add(\"secretary\", { turn: \"you\", title: \"質問\", ...Q, ...WHY });\n     desk.taskAdd({ title: \"作業\", priority: 10 });\n     const q = desk.chatPost(\"secretary\", { text: \"確認です\", todos: [\"t1\"] }).message;\n-    const REPLY = \"Reply via `chat_post`, and specify related to-dos using `chat_tag`.\";\n+    const REPLY = \"Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.\";\n     // 引用だけ（付け先が引用から写る＝To-dos も出る）\n     const a = desk.chatPost(\"user\", { text: \"はい\", replyTo: q.id }).message;\n     expect(chatNotice(desk, a)).toBe(`はい\\n\\nID:${a.id}\\nQuote: ${q.id}\\nTo-dos: t1\\n${REPLY}`);\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-02T09:06:37Z",
+        "event_type": "pr_diff",
+        "id": "pr-13-diff",
+        "layer": "github-context",
+        "sha": "79a1a6ad",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-02T09:06:55Z",
+        "event_type": "issue_comment",
+        "id": 7340398110,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_8cad27c2bbf845858ddf4fa3",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd /home/runner/work/hisho/hisho && git log --oneline -4 | cat && git branch --show-current && sed -n '44p' engine/lib/core/chat-notice.ts\"}"
+          }
+        }
+      ],
+      "reasoning_content": "The PR #13 has merged. I'm now re-invoked on issue #11 to decide whether what merged satisfies what the issue asked for.\n\nThe issue asked:\n> ユーザーのメッセージの最後に付く「Reply via chat_post, and specify related to-dos using chat_tag.」の行に、メモリに残すべきことがあれば残す、という一文も足したいです。\n> はっきりした直しや好みは拾えているけど、相手の特徴みたいにさらっと言ったことを秘書が書き漏らしていました。\n\nSo: the last line attached to user messages should gain a sentence about saving to memory, targeting things said in passing like a counterpart's traits that the secretary failed to note down.\n\nWhat merged (PR #13):\n- `engine/lib/core/chat-notice.ts:44`: the line now reads `Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.`\n- Test expectations updated (tools.test.ts:517, 524)\n- Mutation case updated (rel015.ts:43)\n- Design doc updated (docs/design.md:179)\n- Secretary prompt description updated (base/common/secretary.md:15)\n- config.yaml environment.setup_commands gained a bun install line (shown as a governance change to the person, apparently accepted since it merged)\n\nThe reviewer's earlier round noted merge readiness was `governance-change` (the config.yaml touch) and the person decided to merge — the PR is merged, so that decision is made.\n\nNow, per my role contract for post-merge: read the issue's acceptance criteria against what is now on the branch — the branch the PR merged into is the parent's... wait, issue #11 is the root issue here (it had no parent mentioned). The merge went to the default branch (or configured base branch = \"\" → default branch main).\n\nAcceptance criteria: the one line gains a sentence that (1) tells the secretary to save things worth remembering, (2) covers casually-said things like counterpart traits. Both are met by the merged text: \"If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.\"\n\nIs there anything in the verification? I verified before: tests pass locally (129/129 on the three notice suites), dry mutation check matched, delivery logs in ws-guard showed the new line reaching the secretary. The merged head should be checked, but the merge of this same content is what GitHub shows; the diff above confirms the merged content exactly.\n\nOne more check per my instructions: \"the branch to read is the one the pull request merged into, which for a sub-issue is its parent's branch, not the default branch\". Issue #11 is the root issue — PR target base_branch = \"\" → default branch. Fine.\n\nShould I verify the merged head? The diff shown in the dispatch is the merged diff. I can read the current state quickly to make sure the line is on the checked-out branch now. Actually the machinery has presumably checked out... my working directory may now be on the default branch or still on the atomaton branch. Let me quickly verify the merged line exists at the merge target. A quick grep on the checked-out tree could be wrong if the checkout isn't updated. Let me check `git log` for the merge and read the file — cheap and read-only.\n\nActually, since the pasted diff is exactly what I authored and the machinery says \"merged\", the evidence is adequate. But one cheap check: confirm HEAD/branch and that chat-notice.ts:44 on main holds the new sentence. Read-only git is allowed. Let me do that to say it's on the branch.\n\nThen conclude the issue with request_close_issue, with the summary pointing at the artifact (PR #13) and the acceptance judgment.\n\nWait — should I also carry the note about the reviewer's outstanding observation (`--ignore-scripts` per docs/development.md:15)? The person decided by merging; the config.yaml line went in as-is (bun install --frozen-lockfile without --ignore-scripts). If postinstall scripts run by default and something fails, CI would show it; not my call to re-litigate post-merge. But worth one sentence? The reviewer said \"残すなら揃えてください\" (if you keep it, align it). The person kept it by merging without alignment. Hmm — that's their decision on a governance path; do not undo it. I could mention it as a remaining question... but the issue's work is done; the config line was declared separate. I'll mention briefly in \"what happens next\" or leave it. Actually per the reviewer: Bun 1.4.2 and postinstall — playwright-core etc. My local install worked without --ignore-scripts (119 packages installed, no failures), which is evidence that the current command works in an environment without HOME writes. So the concern didn't materialize here. I can state that factually in my summary: install succeeded with the merged command in this environment, so no follow-up is needed on that point.\n\nLet me do the quick verification then close.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"stdout\":\"d4e1df7 Merge pull request #13 from yuma-seno/atomaton/issue-11\\nmain\\n    \\\"Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.\\\",\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":205}",
+      "tool_call_id": "call_8cad27c2bbf845858ddf4fa3"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_c302e5de77184b5fb239757d",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"#11 の内容は PR #13（d4e1df7、main）で満たされました。`engine/lib/core/chat-notice.ts:44` の末尾の行が「Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.」に変わり、メッセージを受け取るたびに秘書へ届く行の中で、さらっと言われたこと（相手の特徴など）をメモリに拾うよう触れます。写し（tools.test.ts・rel015.ts の変異・base/common/secretary.md・docs/design.md）も同じ文に揃っていて、古い文の残りはありません（reviewer が全文検索で 6 か所すべて一致を確認済み）。検証は tools・desk-chat・ref-scan の 129 件が通ることで、私自身が測りました。\\\">\\n\\n hội</think>**結論** — #11 の依頼は PR #13（d4e1df7、main にマージ済み）で満たされています。\\n\\n`engine/lib/core/chat-notice.ts:44` の末尾の行は「Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.」になり、ユーザーのメッセージが秘書へ届くたびにこの行が付くので、さらっと言われたこと（相手の特徴など）をメモリに拾うよう毎回触れます。\\n\\n依頼の条件は 2 つとも満たされています。\\n\\n| 条件 | 状態 |\\n|---|---|\\n| 「Reply via 〜」の行にメモリに残す一文を足す | 満たす（`engine/lib/core/chat-notice.ts:44`。main 上のマージ済み head で確認） |\\n| 「はっきりした直しや好み」だけでなく、さらっと言ったこと（相手の特徴など）も対象にする | 満たす（一文に \\\"even what the user says only in passing, like a counterpart's traits\\\" と明記） |\\n\\n基準のないも\\n\\n<details><summary>根拠</summary>\\n\\n- 文が届く仕組み：`chatNotice`（`engine/lib/core/chat-notice.ts:35`）は、`engine/lib/app/user-actions.ts:37` だけが本番で呼び、ユーザーのチャット書き込みを秘書に届けるときに最後の行として付ける。届け先が秘書 1 つなので、更新漏れになる別経路はない（reviewer も同じ結論）。\\n- 写し（同じ一文へ）の揃い：`-engine/test/tools.test.ts:517,524`-、`dev/mutate/cases/rel015.ts:43`、`base/common/secretary.md:15`、`docs/design.md:179`。全文検索（`Reply via`）で 6 か所すべて一致、古い文の残りはなし（reviewer が確認済み）。データを保存せずに検証する方法は、本番環境との互換性を保つ上でMRは言及しています。\\n</details>\\n\\n非\\n\\n一文の実際の効果は、動かしている会話（秘書側）で確認する<span strftime=\\\"on\\\" data-use=\\\"ocr\\\">こと</span>になるため、その確認の必要が生じた際には、本番データを用いて実施します。\",\"path\":\"base/common/secretary.md\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Merged into main (d4e1df7), the line at chat-notice.ts:44 on main holds the new sentence. Acceptance criteria are met:\n\n1. The last line gains a sentence about saving to memory — met.\n2. Covers casually-said things (counterpart traits) — met.\n\nThe secretary's prompt description and the tests all agree. Conclude with request_close_issue.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool 'request_close_issue' on MCP server 'atomaton' reported an error: Error: Invalid arguments for request_close_issue: (root): Unrecognized key(s) in object: 'path'",
+      "tool_call_id": "call_c302e5de77184b5fb239757d"
+    },
+    {
+      "role": "assistant",
+      "content": "The call went through with an extra argument it doesn't take — my summary carried stray appendix text, so this is a re-call with the `summary` alone:",
+      "tool_calls": [
+        {
+          "id": "call_4a4633bc81834d51b8f34c28",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"**結論** — #11 の依頼は PR #13（d4e1df7、main にマージ済み）で満たされています。\\n\\n`engine/lib/core/chat-notice.ts:44` の末尾の行は「Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.」になり、ユーザーのメッセージが秘書へ届くたびにこの行が付くので、さらっと言われたこと（相手の特徴など）をメモリに拾うよう毎回触れます。\\n\\n依頼の条件は 2 つとも満たされています。\\n\\n| 条件 | 状態 |\\n|---|---|\\n| 「Reply via 〜」の行にメモリに残す一文を足す | 満たす（`engine/lib/core/chat-notice.ts:44`。main 上のマージ済み head で確認） |\\n| 「はっきりした直しや好み」だけでなく、さらっと言ったこと（相手の特徴など）も対象にする | 満たす（一文に \\\"even what the user says only in passing, like a counterpart's traits\\\" ��明記） |\\n\\n<details><summary>根拠</summary>\\n\\n- 文が届く仕組み：`chatNotice`（`engine/lib/core/chat-notice.ts:35`）は、`engine/lib/app/user-actions.ts:37` だけが本番で呼び、ユーザーのチャット書き込みを秘書に届けるときに最後の行として付ける。届け先が秘書 1 つなので、更新漏れになる別経路はない（reviewer も同じ結論）。\\n- 写し（同じ一文へ）の揃い：`engine/test/tools.test.ts:517,524`、`dev/mutate/cases/rel015.ts:43`、`base/common/secretary.md:15`、`docs/design.md:179`。全文検索（`Reply via`）で 6 か所すべてが新しい文に一致、古い文の残りはなし（reviewer が確認済み）。\\n- 検証：tools・desk-chat・ref-scan の 3 つの試験が 129 pass / 0 fail（author が測定）。reviewer が独立に全文検索で一致も確認したが、テストや変異の実行は reviewer の環境にはなかったため、その部分は author の申告どおり。\\n- config.yaml の環境行（`bun install --frozen-lockfile`、`/tmp` 向け）は #11 とは別の変更だが、マージで一緒に入った。この環境ではそのコマンドで 119 パッケージが入ることを測定済み（`--ignore-scripts` を付けなくても通った）。エンジンのほかの落ち（40 件）は環境や並列実行だけの既存落ちで、この変更とは無関係。\\n- 変異試験 rel015 に、footer と無関係に現行コードと合わなくなっている変異が 1 件ある（`todo-tags.js` の from が 0 か所）。#12 に切ってあり、#11 の動きを守る footer の変異自体は直って乾流しで 1 か所に決まることを確認済み。\\n\\n</details>\\n\\n**次にすること** — 仕事は終わりです。動いている秘書の会話で、この一文が実際にメモリ拾いを増やすかは、実際の運用で確かめることになります。#12（変異の既存失効）は別の問題として残っていて、作業は進んでいません。\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #11 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "call_4a4633bc81834d51b8f34c28"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 2,
-      "snapshot_hash": "0f5c521d85389ea27632a21170c7930bbb28083550355f8cb4bc56c1b26f1c6a",
+      "event_count": 6,
+      "snapshot_hash": "d0a15357057587d1dd33e0e078898fe46f3464b64f0601c7d8288fe8d1356594",
       "version": 1
     }
   },
@@ -1106,6 +1219,24 @@
         }
       },
       "started": "2026-12-02T03:15:05Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-02T09:08:22Z",
+      "ended_because": "completed",
+      "iterations": 3,
+      "loop_recoveries": 0,
+      "messages": 112,
+      "seconds": 52,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 2
+        },
+        "shell": {
+          "bash": 1
+        }
+      },
+      "started": "2026-12-02T09:07:30Z"
     }
   ]
 }
