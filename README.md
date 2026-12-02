@@ -12,15 +12,15 @@ Claude Code を前提にしたアプリです。会話は Agent SDK から Claud
 
 ## 画面
 
-この PC の中だけで開く、仕事場の画面です。中央が秘書とのチャットで、左の列に TODO・エージェント・使用量・業務中の札が出ます。
+この PC の中だけで開く、仕事場の画面です。中央が秘書とのチャットで、左の列に TODO・エージェント・使用量・業務中の札が出ます。下の画像は、見本のワークスペース（経費精算・採用・契約更新）で写したものです。
 
 <p align="center">
-  <img src="docs/images/screen-chat.png" alt="チャットの画面" width="760">
+  <img src="docs/images/screen-chat.png" alt="秘書とのチャット" width="760">
 </p>
 
 <p align="center">
+  <img src="docs/images/screen-todo.png" alt="TODO の一覧" width="49%">
   <img src="docs/images/screen-agents.png" alt="エージェントの一覧" width="49%">
-  <img src="docs/images/screen-settings.png" alt="設定の画面" width="49%">
 </p>
 
 ## 入れる
