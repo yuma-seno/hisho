@@ -4,7 +4,7 @@
 import { on, send } from "../conn.js";
 import { ACTIVITY, S, activityOf, agentsInOrder, cardsFor, dotOf, isOldAgent, isPinned, previewOf, retiredDay } from "../state.js";
 import { usageBox } from "../usage.js";
-import { $, ago, avatar, div, esc, h, iconBtn, oldFold, SECRETARY } from "../util.js";
+import { $, ago, avatar, div, esc, h, icon, iconBtn, oldFold, SECRETARY } from "../util.js";
 
 let uiRef = null;
 const openOld = new Set(); // 「古いもの」「しまったもの」を開いているか
@@ -79,6 +79,7 @@ function openSearch() {
   $("searchInput").focus();
   $("searchInput").select();
 }
+$("searchClose").innerHTML = icon("close");
 $("searchClose").onclick = () => $("search").close();
 $("searchForm").onsubmit = (e) => {
   e.preventDefault();

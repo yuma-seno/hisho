@@ -1,6 +1,6 @@
 // Markdown の表示・図（mermaid）・文中のファイルのパスを押して開く・あなたの書き込みの吹き出し
 import { marked } from "/vendor/marked.js";
-import { $, div, esc, h, copyText } from "./util.js";
+import { $, copyText, div, esc, h, icon } from "./util.js";
 import { copyForm, joinPath } from "./path.js";
 
 // モデルの出力に混ざった HTML はそのまま文字として出す（実行させない）
@@ -106,6 +106,7 @@ function fitSvg(el, scale = 1) {
 function openSvg(svg) {
   $("fileTitle").textContent = "図";
   $("file").dataset.path = "";
+  $("fileCopy").hidden = true; // パスのない中身に「パスをコピー」は意味がない（ファイルを開き直したら戻す）
   const box = div("mermaid-big");
   box.innerHTML = svg;
   fitSvg(box.querySelector("svg"), 1.5);
@@ -163,6 +164,7 @@ document.addEventListener(
 export async function openFile(path) {
   $("fileTitle").textContent = path;
   $("file").dataset.path = path;
+  $("fileCopy").hidden = false; // 図（openSvg）で隠したのを戻す
   $("fileBody").replaceChildren(div("empty", "読み込み中…"));
   if (!$("file").open) $("file").showModal();
   try {
@@ -183,6 +185,7 @@ export async function openFile(path) {
     $("fileBody").replaceChildren(div("empty", `開けませんでした：${err?.message ?? err}`));
   }
 }
+$("fileClose").innerHTML = icon("close");
 $("fileClose").onclick = () => $("file").close();
 $("fileCopy").onclick = () => copyText(copyForm($("file").dataset.path || $("fileTitle").textContent), "パスをコピーしました");
 

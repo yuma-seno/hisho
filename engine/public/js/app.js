@@ -2,7 +2,7 @@
 // 行き先：#/chat・#/chat/<m の ID>（飛んだら #/chat に戻す）・#/todo・#/todo/<t の ID>・#/tasks・#/tasks/<s の ID>・#/changes・#/changes/<t の ID>（その TODO の変化だけ）・#/agents・#/agents/<名前>・#/retired/<名前>（しまったもの）・#/settings
 // 「戻る」はブラウザーの履歴のまま（画面を移るたびに # が変わるので、戻るで前の画面に戻る）
 import { connect, on, resumeEvents, revive, send } from "./conn.js";
-import { basePlan, closePlan, escTarget, isBackdropTap, nextMark, shouldRender } from "./dlg-nav.js";
+import { backdropCloses, basePlan, closePlan, escTarget, isBackdropTap, nextMark, shouldRender } from "./dlg-nav.js";
 import { syncPush } from "./push.js";
 import { railTodos, shortDue } from "./rail-logic.js";
 import { canonical, canonicalFix, chatJumpId, parse } from "./route.js";
@@ -407,6 +407,8 @@ document.addEventListener("keydown", (e) => {
   if (t === "menu") for (const m of document.querySelectorAll(".menu:not([hidden])")) m.hidden = true;
   else if (t === "dlg") ui.closeDlg();
 });
+// native の dialog（会話の検索・チャットの検索・日時・使用量・ファイル）も、外側（背景）の押下で閉じる（詳細と同じ決まり）
+for (const d of document.querySelectorAll("dialog")) backdropCloses(d);
 // 詳細の外側（背景）を押したら閉じる。押した所と離した所の両方が背景のときだけ
 let dlgDown = null;
 $("todoDlg").addEventListener("pointerdown", (e) => (dlgDown = e.target));
