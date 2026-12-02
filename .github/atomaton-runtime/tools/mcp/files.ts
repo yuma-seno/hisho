@@ -17982,7 +17982,7 @@ var GREP_SCHEMA = objectType({
   glob: stringType().optional().describe("Only search files whose name matches this shell glob, such as `*.ts` -- matched against the file name. A glob with a `/` in it, e.g. `src/**/*.ts`, matches whole file paths below the search instead, like the `glob` tool: the files are resolved first, so an empty answer names the glob, never an untested pattern. Hidden directories participate the same way there, under the same skips."),
   exclude: arrayType(stringType()).optional().describe("Skip files and directories whose name matches any of these globs, such as `node_modules` or `*.min.js`. A list passed here replaces the defaults, so `exclude: []` skips nothing: it is how a search without path reaches node_modules and .git."),
   context: numberType().int().min(0).max(20).optional().describe("Lines of surrounding context to include with each match. Default 0."),
-  max_matches: numberType().int().min(1).optional().describe(`How many lines to return. Default ${DEFAULT_MAX_MATCHES}. With context set, the surrounding lines count towards it. The result says when it stopped early.`),
+  max_matches: numberType().int().min(1).optional().describe(`How many lines to show. Default ${DEFAULT_MAX_MATCHES}. With context set, the surrounding lines count towards it. The count line reports how many lines matched in total; the result says when showing stopped early, and why.`),
   case_sensitive: booleanType().optional().default(true).describe("Match case. Default true.")
 });
 var DEFAULT_SKIPS = ["node_modules", ".git"];
@@ -18076,11 +18076,23 @@ function grepFiles(a) {
       text: `No match for ${a.pattern}${a.glob ? ` in ${a.glob} files` : ""} under ${targets.join(", ")}${skipNote}.`
     };
   }
+  const firstLineCut = 2000; // a cut of a too-long first line, so the rest of the budget still shows smaller lines
   const kept = [];
   let used = 0;
   for (const line of found.slice(0, limit)) {
-    if (used + line.length + 1 > TOOL_OUTPUT_BUDGET)
+    if (used + line.length + 1 > TOOL_OUTPUT_BUDGET) {
+      if (kept.length === 0) {
+        // First matching line is wider than the whole output budget. Show a cut of it
+        // rather than an empty body: an empty body makes the count line report
+        // "0 matching line(s)" while the note counts dropped matches. An agent
+        // reads that 0-match line as "no match", which stops the search there.
+        const head = `${line.slice(0, firstLineCut)} ... [line truncated for display: showing first ${firstLineCut} of ${line.length} chars]`;
+        kept.push(head);
+        used += head.length + 1;
+        continue;
+      }
       break;
+    }
     kept.push(line);
     used += line.length + 1;
   }
@@ -18089,8 +18101,8 @@ function grepFiles(a) {
 
 [${dropped} or more further lines. Narrow the pattern, set glob, or raise max_matches.]` : "";
   const what = a.context ? "line(s), match and context," : "matching line(s)";
-  log(`grep ${a.pattern} -> ${kept.length} line(s)${dropped > 0 ? `, ${dropped} dropped` : ""}`);
-  return { text: `${kept.length} ${what} under ${targets.join(", ")}${skipNote}:
+  log(`grep ${a.pattern} -> ${found.length} matched, ${kept.length} shown${dropped > 0 ? `, ${dropped} dropped` : ""}`);
+  return { text: `${found.length} ${what} under ${targets.join(", ")}${skipNote}:
 
 ${kept.join(`
 `)}${note}` };
