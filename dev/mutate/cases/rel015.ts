@@ -28,7 +28,7 @@ export default {
     // quoteTodo（画面）
     m(L, "枠：quoteTodo でなく付け先の先頭で決める", String.raw`(typeof m?.quoteTodo === "string" && /^t\d+$/.test(m.quoteTodo) ? m.quoteTodo : null)`, "(m?.todos?.[0] ?? null)"),
     m(L, "枠：quoteTodo の形を確かめない", String.raw` && /^t\d+$/.test(m.quoteTodo)`, ""),
-    m(G, "枠：同じ TODO の札も上に重ねる", "const shown = todos.filter((t) => t.id !== from);", "const shown = todos;"),
+    m(G, "枠：同じ TODO の札も上に重ねる", "!!id && plan.runs.some((r) => r.id === id && r.s === at)", "false"), // startsBand（todo-tags.js）。帯が始まるメッセージでは送り元の札を省く。壊すと、見出しと同じ TODO が枠にも重なって出る
     // NO_TODO_RE
     // 届く形
     m(N, "届く形：Quote を引用がなくても出す", "...(msg.replyTo ? [`Quote: ${msg.replyTo}`] : []),", "`Quote: ${msg.replyTo}`,"),
