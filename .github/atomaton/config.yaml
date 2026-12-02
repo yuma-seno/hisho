@@ -21,27 +21,30 @@ environment:
   # more); without this every run starts without node_modules and `bun test` or
   # the mutation harness (dev/mutate) cannot load them.
   #
-  # The second command repairs the gh config tree inside the shared tool cache
-  # every run (#28). The machinery points the agent lineage's XDG_CONFIG_HOME
-  # into the tool cache, and gh creates `config/gh/config.yml` there lazily in
-  # whatever process first touches it, with a mode whose group-class bits zero
-  # out the inherited ACL mask -- so a config.yml one tool user wrote cannot be
-  # opened by the other on a later run, and every gh-backed tool fails while the
-  # REST-backed ones keep working (#20). The runner workflow grants all three
-  # identities rwX over the whole cache at the start of a run, but only over
-  # what already exists; the tree this creates is here from the first gh call.
-  # Creating it as atomaton-tools with `m::` masks that are ours to set keeps
-  # the creation-mode trap from repeating. The same three identities as
-  # the workflow's own grant, so the two compose instead of fight.
+  # The second command pre-creates gh's config tree inside the shared tool
+  # cache, every run (#28). The agent lineage's XDG_CONFIG_HOME points into the
+  # tool cache, and gh creates `config/gh/config.yml` there lazily in whichever
+  # process first touches it; a creation mode with the group class zeroed out
+  # collapses the inherited ACL access mask to `---`, so a config.yml one tool
+  # user wrote cannot be opened by the other, and every gh-backed tool dies
+  # while it loads its config while the REST-backed ones keep working. The
+  # runner workflow's own recursive ACL pass (atomaton-runner.yml:632-637)
+  # repairs that mask over everything already under the cache and runs before
+  # any agent starts, but nothing repairs a file gh is mid-run about to create
+  # with a zeroed class: handing gh a config.yml that already exists means it
+  # only ever opens the pre-made one. No named identities here: the setup step
+  # runs before the tool users are created in the runner job (useradd is at
+  # :561, after setup at :475) and the check and deploy jobs never create them
+  # at all -- everything in it runs as the step's own user, and the pass grants
+  # the identities their access afterwards. Best-effort on purpose: creating
+  # the paths must never fail the setup step on a runner whose cache cannot be
+  # written, because a blocked setup stops every run, check and deploy.
   setup_commands:
     - bun install --frozen-lockfile
     - |
       cache="${RUNNER_TEMP:-/home/runner/work/_temp}/atomaton-tool-cache"
-      sudo install -d -o atomaton-tools -g atomaton-tools -m 0775 "$cache/config" "$cache/config/gh"
-      [ -e "$cache/config/gh/config.yml" ] || sudo install -m 0664 -o atomaton-tools -g atomaton-tools /dev/null "$cache/config/gh/config.yml"
-      sudo setfacl -m "u:$(id -un):rwX,u:atomaton-tools:rwX,u:atomaton-untrusted:rwX,m::rwx" "$cache/config" "$cache/config/gh"
-      sudo setfacl -d -m "u:$(id -un):rwX,u:atomaton-tools:rwX,u:atomaton-untrusted:rwX,m::rwx" "$cache/config/gh"
-      sudo setfacl -m "u:$(id -un):rw,u:atomaton-tools:rw,u:atomaton-untrusted:rw,m::rw" "$cache/config/gh/config.yml"
+      mkdir -p "$cache/config/gh" || true
+      [ -e "$cache/config/gh/config.yml" ] || touch "$cache/config/gh/config.yml" || true
   # Rebuilds of the environment one piece of work may ask for. The refusal goes
   # to the agent, which carries on -- unlike the counters under `chain`.
   max_reloads: 3
