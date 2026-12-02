@@ -1,22 +1,7 @@
-// メッセージに付いた TODO の見せ方（部品）。talk.js はこの render だけを呼ぶ。見せ方は setTagStyle で 1 か所から替えられる。
-//   render(msg, ctx) → { head, foot, cls }
-//     head：メッセージの見出しの行の右端に置くもの（なければ null）
-//     foot：本文の下に置くもの（なければ null）
-//     cls ：メッセージの枠に付ける class
-//   ctx：{ todos: Todo[]（付いた TODO。机にないものは { id } だけ）, prev?: Message, next?: Message }
-// 案 B（既定）：1 件は札、2 件以上は区分の色の点と件数に畳み、押すと foot に開く。案 A：本文の下に札を並べる。案 C：左の色の帯。
+// メッセージに付いた TODO の見せ方（部品）。組み立てるのは talk.js（チャットの帯と見出し・送り元の枠）と todo-dialog.js（詳細の欄の札）。
+// 出す・省くの判断もこのファイルの関数に置き（fromBoxOf など）、呼び出し側は引数を渡すだけにする（呼び出し側の使い方は試験が守る）。
 import { TURN_LABELS } from "./turns.js";
-import { dayKey, store, h } from "../util.js";
-
-let style = store.get("tagStyle", "B");
-export const setTagStyle = (s) => {
-  style = ["A", "B", "C"].includes(s) ? s : "B";
-  store.set("tagStyle", style);
-};
-export const getTagStyle = () => style;
-
-// 畳んだ点を開いているメッセージ（描き直しても開いたままにする）
-const opened = new Set();
+import { dayKey, h } from "../util.js";
 
 const turnOf = (t) => (TURN_LABELS[t.turn] ? t.turn : "odd");
 const hrefOf = (t) => `#/todo/${encodeURIComponent(t.id)}`;
@@ -34,7 +19,7 @@ export function tag(t) {
     known && label(t) ? h("span", { class: "tag-turn", text: t.doneAt ? "済み" : label(t) }) : null,
   );
 }
-// 吹き出しの上の枠：TODO の詳細の欄から送ったメッセージの、送り元の TODO（チェックの印・題名・ID。区分の色。机にない TODO は区分が分からないので、赤にせず中立の色。押すと TODO の画面へ）。付け先の札とは別で、付け先が変わっても変わらない
+// 吹き出しの中の上の枠：TODO の詳細の欄から送ったメッセージの、送り元の TODO（チェックの印・題名・ID。区分の色。机にない TODO は区分が分からないので、赤にせず中立の色。押すと TODO の画面へ）。付け先の札とは別で、付け先が変わっても変わらない。出す・省くは下の fromBoxOf
 const FROM_ICON = '<svg class="ft-ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>';
 export function fromBox(t) {
   const known = !!t.title;
@@ -46,50 +31,6 @@ export function fromBox(t) {
     h("span", { class: "tag-id", text: t.id }),
   );
 }
-// 開いたときの 1 行
-function row(t) {
-  return h(
-    "a",
-    { class: `tag-row t-${turnOf(t)}${t.doneAt ? " done" : ""}`, href: hrefOf(t) },
-    h("span", { class: "tag-dot" }),
-    h("span", { class: "tag-title", text: t.title ?? "（机にない TODO）" }),
-    h("span", { class: "tag-id", text: t.id }),
-    t.title && label(t) ? h("span", { class: "tag-turn", text: t.doneAt ? "済み" : label(t) }) : null,
-  );
-}
-
-function styleB(msg, { todos }) {
-  if (!todos.length) return { head: null, foot: null, cls: "" };
-  if (todos.length === 1) return { head: tag(todos[0]), foot: null, cls: "" };
-  const foot = h("div", { class: "tag-foot", hidden: !opened.has(msg.id) }, ...todos.map(row));
-  const pill = h(
-    "button",
-    { type: "button", class: "tag-dots", "aria-expanded": String(opened.has(msg.id)), title: `付いた TODO ${todos.length} 件（押すと開く）` },
-    ...todos.slice(0, 4).map((t) => h("span", { class: `tag-dot t-${turnOf(t)}` })),
-    h("span", { class: "tag-n", text: String(todos.length) }),
-    h("span", { class: "tag-caret", text: "▾" }),
-  );
-  pill.onclick = () => {
-    const open = foot.hidden;
-    foot.hidden = !open;
-    open ? opened.add(msg.id) : opened.delete(msg.id);
-    pill.setAttribute("aria-expanded", String(open));
-  };
-  return { head: pill, foot, cls: "" };
-}
-// 案 A：本文の下に札を全部並べる
-function styleA(msg, { todos }) {
-  if (!todos.length) return { head: null, foot: null, cls: "" };
-  return { head: null, foot: h("div", { class: "tag-line" }, ...todos.map(tag)), cls: "" };
-}
-// 案 C：左の色の帯（先頭の TODO の区分の色。2 件以上は件数だけ右に）
-function styleC(msg, { todos }) {
-  if (!todos.length) return { head: null, foot: null, cls: "" };
-  const head = todos.length > 1 ? h("span", { class: "tag-n only", text: `${todos.length} 件` }) : null;
-  return { head, foot: null, cls: `band t-${turnOf(todos[0])}` };
-}
-
-export const render = (msg, ctx) => ({ A: styleA, B: styleB, C: styleC })[style](msg, ctx);
 
 // 左の帯と見出し（案 B2）：付け先の TODO ごとに色（番号で決まる）の帯が 1 本。帯の先頭から、同じ色の見出し（題名・ID・区分）が横へ伸びて L 字になる。
 // 付け先が同じで続くメッセージの間、帯は 1 本のまま続く。ただし日（その土地の暦の日）が変わるところでは切れて、次の日の最初のメッセージで見出しが付き直る（日は帯より 1 段強いまとまり。日の見出しは talk.js の .day-head）。見出しは上端に留まり、帯の終わりで押し上げられる。
@@ -164,6 +105,8 @@ export function railBox(run, boxes, row, { lead, ends }) {
 }
 // メッセージ at で、TODO id の帯が始まるか（始まるなら、そのメッセージに見出しが出る）。送り元の枠に同じ TODO の札を重ねて出さないための判断
 export const startsBand = (plan, at, id) => !!id && plan.runs.some((r) => r.id === id && r.s === at);
+// 送り元の枠を出す・省く（talk.js の from が呼ぶ）：送り元の TODO（src。なければ null）の帯が、そのメッセージで始まるなら省く（そのメッセージには見出しに同じ TODO の札が出るので、重ねない）。始まらないなら、札の材料（t。talk.js の tagTodo）で fromBox を作って返す
+export const fromBoxOf = (plan, at, src, t) => (!src || startsBand(plan, at, src) ? null : fromBox(t));
 // メッセージの左の余白と、上下の見出しの段（lead・ends は bandRuns）。帯そのものは railEl が、別に引く
 export function bandOf(msg, { todos, cols, lead = 0, ends = 0 }) {
   if (!todos.length) return { cls: "", style: "" };
