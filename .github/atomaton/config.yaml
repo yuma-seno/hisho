@@ -17,9 +17,7 @@ base_branch: ""
 
 # Run before checks, before deployments, and before an agent starts.
 environment:
-  # bun install は、既定で $HOME の下の tempdir・cache に書く。書けない環境なので /tmp を渡す（書ける環境では無害）。依存は bun.lock どおり
-  setup_commands:
-    - mkdir -p /tmp/bun-tmp /tmp/bun-cache && TMPDIR=/tmp/bun-tmp TMP=/tmp/bun-tmp BUN_INSTALL_CACHE_DIR=/tmp/bun-cache bun install --frozen-lockfile
+  setup_commands: []
   # Rebuilds of the environment one piece of work may ask for. The refusal goes
   # to the agent, which carries on -- unlike the counters under `chain`.
   max_reloads: 3
