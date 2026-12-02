@@ -619,6 +619,7 @@ $("jumpDays").addEventListener("click", (e) => {
   jumpTo(new Date(y, m - 1, d).toISOString());
 });
 $("jumpGo").onclick = () => $("jumpAt").value && jumpTo(new Date($("jumpAt").value).toISOString());
+$("jumpClose").innerHTML = icon("close");
 $("jumpClose").onclick = () => $("jump").close();
 document.querySelector(".jump-quick").addEventListener("click", (e) => {
   const q = e.target.closest("[data-q]")?.dataset.q;

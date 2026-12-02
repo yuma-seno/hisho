@@ -28,6 +28,17 @@ export const shouldRender = (type, renderedHash, nowHash) => type === "popstate"
 // 外側の押下：押した所と離した所の両方が、背景そのもののときだけ（文字を選ぶドラッグが外へはみ出して閉じないように）
 export const isBackdropTap = (downTarget, clickTarget, backdrop) => !!backdrop && downTarget === backdrop && clickTarget === backdrop;
 
+// native の dialog（会話の検索・チャットの検索・日時・使用量・ファイル）を、外側（背景）の押下で閉じるようにする。
+// 背景の押下は dialog 要素そのものに届く。押した所と離した所の両方が背景のときだけ（isBackdropTap）
+export function backdropCloses(d) {
+  let down = null;
+  d.addEventListener("pointerdown", (e) => (down = e.target));
+  d.addEventListener("click", (e) => {
+    if (isBackdropTap(down, e.target, d)) d.close();
+    down = null;
+  });
+}
+
 // Esc で閉じるもの：いちばん上にあるものだけ。native の dialog（画像・図の拡大・検索）が開いていればそれ、次にメニュー、最後に詳細
 export function escTarget({ modal, menu, dlg }) {
   if (modal) return "modal";
