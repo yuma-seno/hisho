@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/style.css">
+<style>body{margin:0}</style>
+</head><body>
+<dialog id="file" data-path="a.txt" open="">
+  <div class="dlg-head">
+    <strong id="fileTitle" class="file-title">a.txt</strong>
+    <div id="imgZoom" class="img-zoom" hidden="">
+      <button id="imgZoomOut" type="button" class="icon-btn" title="縮小" aria-label="縮小"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+      <button id="imgZoomVal" type="button" class="img-zoom-val" title="元の大きさ">100%</button>
+      <button id="imgZoomIn" type="button" class="icon-btn" title="拡大" aria-label="拡大"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </div>
+    <span class="dlg-actions">
+      <button id="fileCopy" type="button" class="btn sm">パスをコピー</button>
+      <button id="fileClose" type="button" class="icon-btn dlg-close" title="閉じる" aria-label="閉じる"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+    </span>
+  </div>
+  <div id="fileBody"><pre class="file-pre">hello from a text file
+</pre></div>
+</dialog>
+<pre id="out">during-load bodyClientWidth = 726
+during-load bodyScrollHeight = 26
+during-load bodyClientHeight = 26
+during-load imgRenderedWidth = 0
+during-load dialogWidth = 760
+during-load docClientWidth = 1185
+big 100% renderedWidth = 726
+big 100% naturalWidth = 4000
+big 100% bodyClientWidth = 726
+big 100% bodyScrollWidth = 726
+big 100% imgInlineWidth = 726px
+big 100% imgComputedMaxWidth = 100%
+big 100% label = 100%
+settled bodyClientHeight = 372
+probe docClientWidth = 1185
+probe dialogWidth(bar shown) = 760
+probe dialogWidth(bar hidden) = 760
+probe bodyClientWidth(bar hidden) = 726
+probe bodyClientWidth(bar shown) = 726
+big 125% renderedWidth = 908
+big 125% naturalWidth = 4000
+big 125% bodyClientWidth = 726
+big 125% bodyScrollWidth = 908
+big 125% imgInlineWidth = 908px
+big 125% imgComputedMaxWidth = none
+big 125% label = 125%
+big ~195% renderedWidth = 1418
+big ~195% naturalWidth = 4000
+big ~195% bodyClientWidth = 711
+big ~195% bodyScrollWidth = 1418
+big ~195% imgInlineWidth = 1418px
+big ~195% imgComputedMaxWidth = none
+big ~195% label = 195%
+big ~195% with CSS max-width (old) renderedWidth = 726
+big ~195% with CSS max-width (old) naturalWidth = 4000
+big ~195% with CSS max-width (old) bodyClientWidth = 726
+big ~195% with CSS max-width (old) bodyScrollWidth = 726
+big ~195% with CSS max-width (old) imgInlineWidth = 1418px
+big ~195% with CSS max-width (old) imgComputedMaxWidth = 100%
+big ~195% with CSS max-width (old) label = 195%
+big back to 100% renderedWidth = 726
+big back to 100% naturalWidth = 4000
+big back to 100% bodyClientWidth = 726
+big back to 100% bodyScrollWidth = 726
+big back to 100% imgInlineWidth = 726px
+big back to 100% imgComputedMaxWidth = 100%
+big back to 100% label = 100%
+small 100% renderedWidth = 400
+small 100% naturalWidth = 400
+small 100% bodyClientWidth = 726
+small 100% bodyScrollWidth = 726
+small 100% imgInlineWidth = 400px
+small 100% imgComputedMaxWidth = 100%
+small 100% label = 100%
+small ~156% renderedWidth = 625
+small ~156% naturalWidth = 400
+small ~156% bodyClientWidth = 726
+small ~156% bodyScrollWidth = 726
+small ~156% imgInlineWidth = 625px
+small ~156% imgComputedMaxWidth = none
+small ~156% label = 156%
+small dblclick 250% renderedWidth = 400
+small dblclick 250% naturalWidth = 400
+small dblclick 250% bodyClientWidth = 726
+small dblclick 250% bodyScrollWidth = 726
+small dblclick 250% imgInlineWidth = 400px
+small dblclick 250% imgComputedMaxWidth = 100%
+small dblclick 250% label = 100%
+small dblclick 250% label = 100%
+small dblclick 250% renderedWidth = 400
+small dblclick 250% bodyScrollWidth = 726
+small dblclick 250% bodyClientWidth = 726
+wheel label = 110%
+wheel renderedWidth = 440
+wheel scrollLeft = 0
+key+ label = 138%
+key0 label = 100%
+barHiddenWhileImage = false
+barHiddenOnText = true</pre>
+<script type="module">
+import { openFile } from "/js/md.js";
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const rec = (lines, k, v) => lines.push(`${k} = ${v}`);
+const out = [];
+const body = () => document.getElementById("fileBody");
+const img = () => body().querySelector("img");
+const measure = (lines, label) => {
+  const b = body(), i = img();
+  rec(lines, `${label} renderedWidth`, i.getBoundingClientRect().width);
+  rec(lines, `${label} naturalWidth`, i.naturalWidth);
+  rec(lines, `${label} bodyClientWidth`, b.clientWidth);
+  rec(lines, `${label} bodyScrollWidth`, b.scrollWidth);
+  rec(lines, `${label} imgInlineWidth`, i.style.width);
+  rec(lines, `${label} imgComputedMaxWidth`, getComputedStyle(i).maxWidth);
+  rec(lines, `${label} label`, document.getElementById("imgZoomVal").textContent);
+};
+
+try {
+  // 大きい画像（実寸 4000px）: 入れ物より広い
+  const pend = openFile("big.png"); // 同期で img が入る（読み込み前）
+  await wait(0);
+  rec(out, "during-load bodyClientWidth", body().clientWidth);
+  rec(out, "during-load bodyScrollHeight", body().scrollHeight);
+  rec(out, "during-load bodyClientHeight", body().clientHeight);
+  rec(out, "during-load imgRenderedWidth", img() ? img().getBoundingClientRect().width : "none");
+  rec(out, "during-load dialogWidth", document.getElementById("file").getBoundingClientRect().width);
+  rec(out, "during-load docClientWidth", document.documentElement.clientWidth);
+  await pend;
+  await wait(400);
+  measure(out, "big 100%");
+  rec(out, "settled bodyClientHeight", body().clientHeight);
+  {
+    const dlg = document.getElementById("file");
+    const bar = document.getElementById("imgZoom");
+    rec(out, "probe docClientWidth", document.documentElement.clientWidth);
+    rec(out, "probe dialogWidth(bar shown)", dlg.getBoundingClientRect().width);
+    bar.hidden = true;
+    await wait(30);
+    rec(out, "probe dialogWidth(bar hidden)", dlg.getBoundingClientRect().width);
+    rec(out, "probe bodyClientWidth(bar hidden)", body().clientWidth);
+    bar.hidden = false;
+    await wait(30);
+    rec(out, "probe bodyClientWidth(bar shown)", body().clientWidth);
+  }
+  // 125%
+  document.getElementById("imgZoomIn").click();
+  await wait(50);
+  measure(out, "big 125%");
+  // 2 回目のクリックで 156%、3 回目で 195% → 「200% のとき fit の 2 倍」の代わりに 195% で測る
+  document.getElementById("imgZoomIn").click(); document.getElementById("imgZoomIn").click();
+  await wait(50);
+  measure(out, "big ~195%");
+  // 元の不具合（max-width: 100% に戻す）を再現して測る
+  img().style.maxWidth = "";
+  await wait(50);
+  measure(out, "big ~195% with CSS max-width (old)");
+  document.getElementById("imgZoomVal").click();
+  await wait(50);
+  measure(out, "big back to 100%");
+  // 小さい画像（実寸 400px）
+  await openFile("small.png");
+  await wait(400);
+  measure(out, "small 100%");
+  document.getElementById("imgZoomIn").click(); document.getElementById("imgZoomIn").click();
+  await wait(50);
+  measure(out, "small ~156%");
+  // ダブルクリック（2.5 倍）
+  img().dispatchEvent(new MouseEvent("dblclick", { clientX: 100, clientY: 100, bubbles: true }));
+  await wait(50);
+  measure(out, "small dblclick 250%");
+  // 小さい画像を 100% から 2 回ダブルクリック → 250%
+  img().dispatchEvent(new MouseEvent("dblclick", { clientX: 100, clientY: 100, bubbles: true }));
+  await wait(30);
+  img().dispatchEvent(new MouseEvent("dblclick", { clientX: 100, clientY: 100, bubbles: true }));
+  await wait(30);
+  rec(out, "small dblclick 250% label", document.getElementById("imgZoomVal").textContent);
+  rec(out, "small dblclick 250% renderedWidth", img().getBoundingClientRect().width);
+  rec(out, "small dblclick 250% bodyScrollWidth", body().scrollWidth);
+  rec(out, "small dblclick 250% bodyClientWidth", body().clientWidth);
+  // Ctrl＋ホイール
+  document.getElementById("imgZoomVal").click();
+  await wait(30);
+  const r = img().getBoundingClientRect();
+  body().scrollLeft = 0;
+  body().dispatchEvent(new WheelEvent("wheel", { ctrlKey: true, deltaY: -100, clientX: r.left + 200, clientY: r.top + 100, bubbles: true, cancelable: true }));
+  await wait(30);
+  rec(out, "wheel label", document.getElementById("imgZoomVal").textContent);
+  rec(out, "wheel renderedWidth", img().getBoundingClientRect().width);
+  rec(out, "wheel scrollLeft", body().scrollLeft);
+  // キー + と 0
+  document.getElementById("file").dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true }));
+  await wait(30);
+  rec(out, "key+ label", document.getElementById("imgZoomVal").textContent);
+  document.getElementById("file").dispatchEvent(new KeyboardEvent("keydown", { key: "0", bubbles: true }));
+  await wait(30);
+  rec(out, "key0 label", document.getElementById("imgZoomVal").textContent);
+  rec(out, "barHiddenWhileImage", document.getElementById("imgZoom").hidden);
+  // 文を開くとバーが隠れる
+  await openFile("a.txt");
+  await wait(300);
+  rec(out, "barHiddenOnText", document.getElementById("imgZoom").hidden);
+} catch (e) {
+  rec(out, "ERROR", e && (e.stack || e.message || e));
+}
+document.getElementById("out").textContent = out.join("\n");
+</script>
+
+</body></html>

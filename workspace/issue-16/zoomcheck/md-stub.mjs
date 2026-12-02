@@ -174,8 +174,13 @@ export async function openFile(path) {
     if (/\.(png|jpe?g|webp|gif)$/i.test(path)) {
       // 開くたびに別の URL にする（同じ URL だと、ブラウザがこのページで前に読んだ画像を使い回し、上書きされても前の画像が出る）
       const im = h("img", { class: "file-img", src: `/api/file?p=${encodeURIComponent(path)}&t=${Date.now()}`, alt: path });
-      im.onload = () => zoomStart(im); // 読み終わってから大きさが分かる。開くたびに 100%（画面に収まる幅）から
+      im.onload = () => {
+        // 読み終わってから大きさが分かる。開くたびに 100%（画面に収まる幅）から。
+        // 遅れて届いても、いま出しているのがこの画像のときだけ（× で閉じて別のファイルを開いた後なら何もしない）
+        if (im.parentNode === $("fileBody")) zoomStart(im);
+      };
       im.onerror = () => {
+        if (im.parentNode !== $("fileBody")) return; // 遅れて届いた失敗で、いま出している文を消さない
         zoomStop();
         $("fileBody").replaceChildren(div("empty", "画像を開けませんでした（ない、または開けないファイル）"));
       };
@@ -206,6 +211,9 @@ const zoom = { im: null, base: 1, value: 1, stored: 2.5, on: false };
 
 // いまの倍率を絵と見出しに写す。− ／ ＋ は、もう動けない端（MIN・MAX）で disabled にする
 function zoomApply() {
+  // 1 倍より大きいときは CSS の max-width: 100% を外す（外さないと、書いた px が入れ物の幅で切り詰められて拡がらない。
+  // 同じ md.js の図（fitSvg）が 1 倍超で max-width を外しているのと同じ扱い）
+  zoom.im.style.maxWidth = zoom.value > 1 ? "none" : "";
   zoom.im.style.width = `${widthFor(zoom.base, zoom.value)}px`;
   $("imgZoomVal").textContent = zoomLabel(zoom.value);
   $("imgZoomOut").disabled = stepZoom(zoom.value, false) === zoom.value;
