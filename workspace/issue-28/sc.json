@@ -1,0 +1,4 @@
+[
+  "bun install --frozen-lockfile",
+  "cache=\"${RUNNER_TEMP:-/home/runner/work/_temp}/atomaton-tool-cache\"\nmkdir -p \"$cache/config/gh\" || true\n[ -e \"$cache/config/gh/config.yml\" ] || touch \"$cache/config/gh/config.yml\" || true\n"
+]
