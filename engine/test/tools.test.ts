@@ -514,14 +514,14 @@ describe("チャットの知らせの文面", () => {
   test("届く形：本文・ID の行・返事の書き方だけ（引用・付け先・番号の行は、あるときだけ。本文の m 番号は解決せず、そのまま渡す）", () => {
     const { desk } = ctxOf();
     const plain = desk.chatPost("user", { text: "ただの話" }).message;
-    expect(chatNotice(desk, plain)).toBe("ただの話\n\nID:m1\nReply via `chat_post`, and specify related to-dos using `chat_tag`.");
+    expect(chatNotice(desk, plain)).toBe("ただの話\n\nID:m1\nReply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.");
   });
   test("届く形：引用（Quote）・付け先（To-dos）・本文の t・s の番号の行は、それぞれあるときだけ、この順に ID の行と返事の行のあいだに出る", () => {
     const { desk } = ctxOf();
     desk.add("secretary", { turn: "you", title: "質問", ...Q, ...WHY });
     desk.taskAdd({ title: "作業", priority: 10 });
     const q = desk.chatPost("secretary", { text: "確認です", todos: ["t1"] }).message;
-    const REPLY = "Reply via `chat_post`, and specify related to-dos using `chat_tag`.";
+    const REPLY = "Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.";
     // 引用だけ（付け先が引用から写る＝To-dos も出る）
     const a = desk.chatPost("user", { text: "はい", replyTo: q.id }).message;
     expect(chatNotice(desk, a)).toBe(`はい\n\nID:${a.id}\nQuote: ${q.id}\nTo-dos: t1\n${REPLY}`);

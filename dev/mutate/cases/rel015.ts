@@ -40,7 +40,7 @@ export default {
     m(N, "届く形：期限がなくても期限を出す", "due ? `・期限", "true ? `・期限"),
     m(N, "届く形：期限を M/D にしない", "`${Number(m[1])}/${Number(m[2])}`", "`${m[1]}/${m[2]}`"),
     m(N, "届く形：済んだ TODO の状態を出さない", 't.doneAt ? "済んだ" : turnLabel(t.turn)', "turnLabel(t.turn)"),
-    m(N, "届く形：返事の書き方の行を出さない", '    "Reply via `chat_post`, and specify related to-dos using `chat_tag`.",\n', ""),
+    m(N, "届く形：返事の書き方の行を出さない", '    "Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart\'s traits — save it to memory.",\n', ""),
     // NO_TODO_RE（TODO がない・秘書の付け先（todos）がないの断りを拾う）
     m(L, "NO_TODO_RE：付け先（todos）がない を拾わない", "/^(TODO |付け先（todos）)がない/", "/^(TODO )がない/"),
     m(L, "NO_TODO_RE：TODO がない を拾わない", "/^(TODO |付け先（todos）)がない/", "/^(付け先（todos）)がない/"),
