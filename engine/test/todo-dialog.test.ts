@@ -168,40 +168,61 @@ describe("外側の押下・Esc（isBackdropTap・escTarget）", () => {
   });
 });
 
-// 本物の dialog は立てず、addEventListener と close だけを持つ偽物を配線して、押した所・離した所を届ける
-const fakeDlg = () => {
-  type F = (e: { target: unknown }) => void;
+// 本物の dialog は立てず、addEventListener と close と枠（getBoundingClientRect）だけを持つ偽物を配線して、
+// 行き先と座標を届ける。枠は left・top 100 〜 right・bottom 300
+const fakeDlg = (rect = { left: 100, top: 100, right: 300, bottom: 300 }) => {
+  type F = (e: { target: unknown; clientX: number; clientY: number }) => void;
   const ls = new Map<string, F[]>();
   const d = {
     closed: 0,
+    getBoundingClientRect: () => rect,
     addEventListener: (k: string, f: F) => void ls.set(k, [...(ls.get(k) ?? []), f]),
     close: () => void d.closed++,
-    fire: (k: string, target: unknown) => ls.get(k)?.forEach((f) => f({ target })),
+    fire: (k: string, target: unknown, clientX = 0, clientY = 0) => ls.get(k)?.forEach((f) => f({ target, clientX, clientY })),
   };
   return d;
 };
 
 describe("native のダイアログも、外側（背景）の押下で閉じる（backdropCloses）", () => {
   const box = {};
-  test("押した所も離した所も背景（dialog そのもの）のときだけ閉じる。中で押して外で離す（文字を選ぶドラッグ）では閉じない", () => {
+  const BG = [50, 50] as const; // 枠の外（背景。座標）
+  test("押した所も離した所も背景（dialog そのもの・枠の外）のときだけ閉じる。中で押して外で離す（文字を選ぶドラッグ）では閉じない", () => {
     const d = fakeDlg();
     backdropCloses(d);
-    d.fire("pointerdown", d);
-    d.fire("click", d);
+    d.fire("pointerdown", d, BG[0], BG[1]);
+    d.fire("click", d, BG[0], BG[1]);
     expect(d.closed).toBe(1);
-    d.fire("pointerdown", box);
-    d.fire("click", d);
+    d.fire("pointerdown", box, BG[0], BG[1]);
+    d.fire("click", d, BG[0], BG[1]);
     expect(d.closed).toBe(1);
-    d.fire("pointerdown", d);
-    d.fire("click", box);
+    d.fire("pointerdown", d, BG[0], BG[1]);
+    d.fire("click", box, BG[0], BG[1]);
     expect(d.closed).toBe(1);
+  });
+  test("枠の内側では閉じない。余白（padding・見出しの下の余白）は dialog 要素そのものが受けるので、座標で背景と区別する", () => {
+    const d = fakeDlg();
+    backdropCloses(d);
+    // 左の余白（padding 16px）の内側
+    d.fire("pointerdown", d, 110, 200);
+    d.fire("click", d, 110, 200);
+    // 見出しの下の余白（中身と中身の間）の内側
+    d.fire("pointerdown", d, 200, 105);
+    d.fire("click", d, 200, 105);
+    expect(d.closed).toBe(0);
   });
   test("押した所は、離した所を見たら忘れる（背景を押したあと、押し直さずに中を押しても閉じない）", () => {
     const d = fakeDlg();
     backdropCloses(d);
-    d.fire("pointerdown", d);
-    d.fire("click", box);
-    d.fire("click", d);
+    d.fire("pointerdown", d, BG[0], BG[1]);
+    d.fire("click", box, 150, 150);
+    d.fire("click", d, BG[0], BG[1]);
+    expect(d.closed).toBe(0);
+  });
+  test("押した所が枠の内側なら、外で離しても閉じない（ドラッグで枠の外にはみ出す）", () => {
+    const d = fakeDlg();
+    backdropCloses(d);
+    d.fire("pointerdown", d, 150, 150);
+    d.fire("click", d, BG[0], BG[1]);
     expect(d.closed).toBe(0);
   });
 });

@@ -70,9 +70,12 @@ describe("ポインタの下の絵を動かさない（anchorScroll）", () => {
 });
 
 describe("ダブルクリック", () => {
-  test("100% なら前に見ていた倍率へ。まだ無ければ 2.5 倍", () => {
+  test("100% なら前に見ていた倍率へ。100% 未満に縮めていたときも、その倍率に戻る", () => {
     expect(toggleZoom(1, 3)).toBe(3);
-    expect(toggleZoom(1, 0)).toBe(2.5);
+    expect(toggleZoom(1, 0.8)).toBe(0.8); // 80% に縮めてから 100% に戻った直後、もう一度の戻り先は 80%
+  });
+  test("まだ見ていなければ 2.5 倍（stored は null で「まだ無い」を表す。0 などの値で代用しない）", () => {
+    expect(toggleZoom(1, null)).toBe(2.5);
   });
   test("100% でなければ 100% へ", () => {
     expect(toggleZoom(2.5, 3)).toBe(1);

@@ -23,7 +23,8 @@ export const wheelZoom = (z, deltaY) => clampZoom(z * (deltaY < 0 ? 1.1 : 1 / 1.
 // その点を point の位置に留めるので、新しいスクロールは (point + scroll) * factor - point（先頭より前へは戻さない）
 export const anchorScroll = ({ factor, point, scroll }) => Math.max(0, (point + scroll) * factor - point);
 
-// ダブルクリック：100% でなければ 100% へ、100% なら前に見ていた倍率へ（まだ無ければ 2.5 倍）
-export const toggleZoom = (current, stored) => (current !== 1 ? 1 : stored > 1 ? stored : 2.5);
+// ダブルクリック：100% でなければ 100% へ、100% なら前に見ていた倍率へ（100% 未満に縮めていたときも、その倍率に戻る）。
+// まだ見ていないことは null で表す（値で代用しない：2.5 を入れると「戻る先が無い」と「2.5 に見ていた」が区別できない）
+export const toggleZoom = (current, stored) => (current !== 1 ? 1 : stored ?? 2.5);
 
 export const zoomLabel = (z) => `${Math.round(z * 100)}%`;

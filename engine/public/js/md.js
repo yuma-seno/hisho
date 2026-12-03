@@ -206,8 +206,9 @@ $("fileCopy").onclick = () => copyText(copyForm($("file").dataset.path || $("fil
 // ---------------- 画像の拡大縮小（画像を出している間だけ） ----------------
 
 // 倍率は「画面に収まる幅（fit）」に対する割合。幅は px で img に書く（fit は実寸か入れ物の幅なので、小さい画像は引き伸ばさない）。
-// im が null の間（文・図）は、バーを隠し、ホイールもキーも効かせない
-const zoom = { im: null, base: 1, value: 1, stored: 2.5, on: false };
+// im が null の間（文・図）は、バーを隠し、ホイールもキーも効かせない。
+// stored：ダブルクリックで戻る先の倍率。100% でない倍率を見たときだけ覚える（まだ見ていないなら null。toggleZoom が 2.5 を当てる）
+const zoom = { im: null, base: 1, value: 1, stored: null, on: false };
 
 // いまの倍率を絵と見出しに写す。− ／ ＋ は、もう動けない端（MIN・MAX）で disabled にする
 function zoomApply() {
