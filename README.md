@@ -1,8 +1,27 @@
 # hisho
 
+[![最新版](https://img.shields.io/github/v/release/yuma-seno/hisho?sort=semver&label=%E6%9C%80%E6%96%B0%E7%89%88)](https://github.com/yuma-seno/hisho/releases)
+[![ライセンス](https://img.shields.io/github/license/yuma-seno/hisho?label=%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9)](LICENSE)
+[![前提](https://img.shields.io/badge/%E5%89%8D%E6%8F%90-Claude_Code-D97757?logo=anthropic&logoColor=white)](https://claude.com/product/claude-code)
+[![実行体](https://img.shields.io/badge/%E5%AE%9F%E8%A1%8C%E4%BD%93-bun-8A5B00?logo=bun&logoColor=white)](https://github.com/oven-sh/bun)
+[![OS](https://img.shields.io/badge/OS-Windows%E3%83%BBmacOS%E3%83%BBLinux-555555)](#入れる)
+
 秘書 1 人と、秘書が増やすエージェントが、それぞれ 1 本の会話を持って動くワークスペースです。
 
 Claude Code を前提にしたアプリです。会話は Agent SDK から Claude Code を 1 エージェント 1 プロセスで動かすので、hisho は Claude Code を同梱せず、この PC の `claude`（PATH にあるもの）を使います。
+
+## 画面
+
+この PC の中だけで開く、仕事場の画面です。中央が秘書とのチャットで、左の列に TODO・エージェント・使用量・業務中の札が出ます。下の画像は、見本のワークスペース（経費精算・採用・契約更新）で写したものです。
+
+<p align="center">
+  <img src="docs/images/screen-chat.png" alt="秘書とのチャット" width="760">
+</p>
+
+<p align="center">
+  <img src="docs/images/screen-todo.png" alt="TODO の一覧" width="49%">
+  <img src="docs/images/screen-agents.png" alt="エージェントの一覧" width="49%">
+</p>
 
 ## 入れる
 
