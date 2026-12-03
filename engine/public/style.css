@@ -681,6 +681,10 @@ dialog .dlg-head > strong { flex: 1 1 auto; min-width: 0; } /* 題名が余り�
 #fileBody { max-height: 72vh; overflow: auto; }
 .file-pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 12.5px; background: var(--code); padding: 10px 12px; border-radius: 9px; }
 .file-img { max-width: 100%; }
+.img-zoom { display: flex; align-items: center; gap: 2px; flex: none; } /* 画像の窓の拡大縮小（− 倍率 ＋）。画像を出している間だけ */
+.img-zoom .icon-btn { width: 30px; height: 30px; }
+.img-zoom-val { min-width: 3.6em; height: 30px; padding: 0 4px; border: 0; background: none; font: 600 12px/1 var(--mono); color: var(--text-2); border-radius: 7px; cursor: pointer; }
+.img-zoom-val:hover { background: var(--hover); }
 .search-form input, .jump-at input { width: 100%; font-size: 16px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
 .jump-quick { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 .jump-at { display: flex; gap: 8px; margin-bottom: 10px; }
