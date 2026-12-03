@@ -108,4 +108,13 @@ describe("quoteTodo の画面（talk-logic.js・todo-tags.js）", () => {
     const p = bandRuns(items, bandLayout(items).cols);
     expect([startsBand(p, 0, "t1"), startsBand(p, 1, "t1")]).toEqual([true, false]);
   });
+  test("枠の出し分け（fromBoxOf）：送り元の帯が始まるメッセージでは省き、続くメッセージでは出す。送り元がなければ出さない", async () => {
+    const { bandLayout, bandRuns, fromBoxOf } = (await import("../public/js/views/todo-tags.js")) as any;
+    const items = [{ id: "m1", todos: ["t1"], quoteTodo: "t1" }, { id: "m2", todos: ["t1"], quoteTodo: "t1" }];
+    const plan = bandRuns(items, bandLayout(items).cols);
+    expect(fromBoxOf(plan, 0, "t1", { id: "t1" })).toBeNull(); // 始まるメッセージ：帯の見出しが同じ TODO の札なので、枠は出さない（talk.js の from が従う判断）
+    expect(fromBoxOf(plan, 1, "t1", { id: "t1" }).attrs.href).toBe("#/todo/t1"); // 続くメッセージ：枠を出す
+    expect(fromBoxOf(plan, 0, null, { id: "t1" })).toBeNull(); // 送り元がなければ出さない（src は fromTodoOf の返り値）
+    expect(fromBoxOf(plan, 0, "t9", { id: "t9" }).attrs.href).toBe("#/todo/t9"); // 送り元の帯が付いていない（付け先と別扱いの送り元）：始まらないので、出す
+  });
 });
