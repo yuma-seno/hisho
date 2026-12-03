@@ -1,0 +1,7 @@
+Windows のタスクの値 > 動かす命令は conhost の --headless に 1 本にまとめ、各語を引用する。作業場所・名前・説明を渡す
+config.json の読み取り > 引数なしは、ワークスペースの data/config.json（BOM 付きでも読む）
+flipCurrent：current の向け直し > Windows の向け直し：新しい current を置けずに失敗したら、退けた current を戻す。current は元の版を指したまま、一時のものは残らない
+flipCurrent：current の向け直し > Windows の向け直し：置けず、戻すのも失敗したら、退けたもの（current.old-*）は消さずに残す（手で戻せる）
+flipCurrent：current の向け直し > Windows の向け直し：退けた current は、新しい current を置けてから消す（置く前に消すと、置きに失敗したとき current が無いまま残る）
+プロセスの印の範囲（boot/os-host.ts） > 会話に付ける印（tagEnv）の範囲は、killWorkspace が止める範囲（SCOPE）と同じ
+部品の .core の見回り > 別の版を指していれば張り直す。先の古い版の中身は消さない
