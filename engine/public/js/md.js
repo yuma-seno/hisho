@@ -1,7 +1,8 @@
 // Markdown の表示・図（mermaid）・文中のファイルのパスを押して開く・あなたの書き込みの吹き出し
 import { marked } from "/vendor/marked.js";
-import { $, div, esc, h, copyText } from "./util.js";
+import { $, copyText, div, esc, h, icon } from "./util.js";
 import { copyForm, joinPath } from "./path.js";
+import { anchorScroll, clampZoom, fitWidth, stepZoom, toggleZoom, wheelZoom, widthFor, zoomLabel } from "./img-zoom-logic.js";
 
 // モデルの出力に混ざった HTML はそのまま文字として出す（実行させない）
 marked.use({ gfm: true, breaks: true, renderer: { html: (t) => esc(t.text ?? t.raw ?? "") } });
@@ -106,6 +107,8 @@ function fitSvg(el, scale = 1) {
 function openSvg(svg) {
   $("fileTitle").textContent = "図";
   $("file").dataset.path = "";
+  $("fileCopy").hidden = true; // パスのない中身に「パスをコピー」は意味がない（ファイルを開き直したら戻す）
+  zoomStop(); // 図は拡大縮小しない（画像のバーは隠す）
   const box = div("mermaid-big");
   box.innerHTML = svg;
   fitSvg(box.querySelector("svg"), 1.5);
@@ -163,14 +166,27 @@ document.addEventListener(
 export async function openFile(path) {
   $("fileTitle").textContent = path;
   $("file").dataset.path = path;
+  $("fileCopy").hidden = false; // 図（openSvg）で隠したのを戻す
+  zoomStop(); // 前の画像のバーを隠す（画像なら、読み終わってから 100% で出し直す）
   $("fileBody").replaceChildren(div("empty", "読み込み中…"));
   if (!$("file").open) $("file").showModal();
   try {
     if (/\.(png|jpe?g|webp|gif)$/i.test(path)) {
       // 開くたびに別の URL にする（同じ URL だと、ブラウザがこのページで前に読んだ画像を使い回し、上書きされても前の画像が出る）
       const im = h("img", { class: "file-img", src: `/api/file?p=${encodeURIComponent(path)}&t=${Date.now()}`, alt: path });
-      im.onerror = () => $("fileBody").replaceChildren(div("empty", "画像を開けませんでした（ない、または開けないファイル）"));
-      return $("fileBody").replaceChildren(im);
+      im.onload = () => {
+        // 読み終わってから大きさが分かる。開くたびに 100%（画面に収まる幅）から。
+        // 遅れて届いても、いま出しているのがこの画像のときだけ（× で閉じて別のファイルを開いた後なら何もしない）
+        if (im.parentNode === $("fileBody")) zoomStart(im);
+      };
+      im.onerror = () => {
+        if (im.parentNode !== $("fileBody")) return; // 遅れて届いた失敗で、いま出している文を消さない
+        zoomStop();
+        $("fileBody").replaceChildren(div("empty", "画像を開けませんでした（ない、または開けないファイル）"));
+      };
+      im.ondblclick = (e) => zoomToggle(pointOf(e)); // 100% ↔ 前に見ていた倍率
+      $("fileBody").replaceChildren(im);
+      return;
     }
     const r = await fetch(`/api/file?p=${encodeURIComponent(path)}`);
     const text = await r.text();
@@ -183,8 +199,108 @@ export async function openFile(path) {
     $("fileBody").replaceChildren(div("empty", `開けませんでした：${err?.message ?? err}`));
   }
 }
+$("fileClose").innerHTML = icon("close");
 $("fileClose").onclick = () => $("file").close();
 $("fileCopy").onclick = () => copyText(copyForm($("file").dataset.path || $("fileTitle").textContent), "パスをコピーしました");
+
+// ---------------- 画像の拡大縮小（画像を出している間だけ） ----------------
+
+// 倍率は「画面に収まる幅（fit）」に対する割合。幅は px で img に書く（fit は実寸か入れ物の幅なので、小さい画像は引き伸ばさない）。
+// im が null の間（文・図）は、バーを隠し、ホイールもキーも効かせない。
+// stored：ダブルクリックで戻る先の倍率。100% でない倍率を見たときだけ覚える（まだ見ていないなら null。toggleZoom が 2.5 を当てる）
+const zoom = { im: null, base: 1, value: 1, stored: null, on: false };
+
+// いまの倍率を絵と見出しに写す。− ／ ＋ は、もう動けない端（MIN・MAX）で disabled にする
+function zoomApply() {
+  // 1 倍より大きいときは CSS の max-width: 100% を外す（外さないと、書いた px が入れ物の幅で切り詰められて拡がらない。
+  // 同じ md.js の図（fitSvg）が 1 倍超で max-width を外しているのと同じ扱い）
+  zoom.im.style.maxWidth = zoom.value > 1 ? "none" : "";
+  zoom.im.style.width = `${widthFor(zoom.base, zoom.value)}px`;
+  $("imgZoomVal").textContent = zoomLabel(zoom.value);
+  $("imgZoomOut").disabled = stepZoom(zoom.value, false) === zoom.value;
+  $("imgZoomIn").disabled = stepZoom(zoom.value, true) === zoom.value;
+}
+
+// 倍率を変える。point（入れ物の左上からの px）を渡すと、その下の絵を動かさない（ホイール・ダブルクリック）
+function zoomTo(next, point) {
+  if (!zoom.on) return;
+  const value = clampZoom(next);
+  const factor = value / zoom.value;
+  zoom.value = value;
+  zoomApply();
+  if (!point) return;
+  const body = $("fileBody");
+  body.scrollLeft = anchorScroll({ factor, point: point.x, scroll: body.scrollLeft });
+  body.scrollTop = anchorScroll({ factor, point: point.y, scroll: body.scrollTop });
+}
+
+// 画像を出し始めるとき：100%（画面に収まる幅）から。img の左上は入れ物の左上（#fileBody は padding なし）
+function zoomStart(im) {
+  zoom.on = true;
+  zoom.im = im;
+  zoom.value = 1;
+  zoom.base = fitWidth(im.naturalWidth, $("fileBody").clientWidth);
+  $("imgZoom").hidden = false;
+  zoomApply();
+}
+
+// 画像を出していない間（文・図）はバーを隠す
+function zoomStop() {
+  zoom.on = false;
+  zoom.im = null;
+  $("imgZoom").hidden = true;
+}
+
+// ダブルクリック：100% ↔ 前に見ていた倍率（まだ無ければ 2.5 倍）
+function zoomToggle(point) {
+  if (!zoom.on) return;
+  const from = zoom.value;
+  const to = toggleZoom(from, zoom.stored);
+  if (from !== 1) zoom.stored = from; // 次に戻る先は、いま見ていた倍率
+  zoomTo(to, point);
+}
+
+// ポインタの、入れ物の左上からの位置
+const pointOf = (e) => {
+  const box = $("fileBody").getBoundingClientRect();
+  return { x: e.clientX - box.left, y: e.clientY - box.top };
+};
+
+// 見出しのバー：− ／ 倍率（押すと 100%）／ ＋
+$("imgZoomOut").innerHTML = icon("minus");
+$("imgZoomIn").innerHTML = icon("plus");
+$("imgZoomOut").onclick = () => zoomTo(stepZoom(zoom.value, false));
+$("imgZoomIn").onclick = () => zoomTo(stepZoom(zoom.value, true));
+$("imgZoomVal").onclick = () => zoomTo(1);
+
+// Ctrl＋ホイール（Chrome・Safari はトラックパッドのピンチをこれで出す）。Ctrl なしはスクロールのまま
+$("fileBody").addEventListener(
+  "wheel",
+  (e) => {
+    if (!zoom.on || !e.ctrlKey) return;
+    e.preventDefault();
+    zoomTo(wheelZoom(zoom.value, e.deltaY), pointOf(e));
+  },
+  { passive: false },
+);
+
+// ダイアログにフォーカスがある間のキー：＋（と＝）・−・0
+$("file").addEventListener("keydown", (e) => {
+  if (!zoom.on || e.ctrlKey || e.metaKey || e.altKey) return;
+  const key = e.key;
+  if (key !== "+" && key !== "=" && key !== "-" && key !== "0") return;
+  e.preventDefault();
+  if (key === "0") zoomTo(1);
+  else zoomTo(stepZoom(zoom.value, key !== "-"));
+});
+
+// 窓の大きさが変わったら fit を測り直す（倍率はそのまま。100% は CSS の max-width に任せる）
+addEventListener("resize", () => {
+  if (!zoom.on) return;
+  zoom.base = fitWidth(zoom.im.naturalWidth, $("fileBody").clientWidth);
+  if (zoom.value === 1) zoom.im.style.width = "";
+  else zoomApply();
+});
 
 // あなたの書き込み。「[画像] パス」の行は小さな画像にする（押すと大きく開く）。markdown なら本文を整形する（チケット）
 export function userBubble(text, markdown = false) {

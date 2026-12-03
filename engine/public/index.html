@@ -59,7 +59,7 @@
   <dialog id="search">
     <div class="dlg-head">
       <strong>会話を検索</strong>
-      <button id="searchClose" type="button" class="btn sm">閉じる</button>
+      <button id="searchClose" type="button" class="icon-btn dlg-close" title="閉じる" aria-label="閉じる"></button>
     </div>
     <form id="searchForm" class="search-form"><input id="searchInput" type="search" placeholder="言葉で探す（全部のエージェントの会話）" autocomplete="off"></form>
     <div id="searchList" class="hits"></div>
@@ -68,9 +68,14 @@
   <dialog id="file">
     <div class="dlg-head">
       <strong id="fileTitle" class="file-title"></strong>
+      <div id="imgZoom" class="img-zoom" hidden>
+        <button id="imgZoomOut" type="button" class="icon-btn" title="縮小" aria-label="縮小"></button>
+        <button id="imgZoomVal" type="button" class="img-zoom-val" title="元の大きさ">100%</button>
+        <button id="imgZoomIn" type="button" class="icon-btn" title="拡大" aria-label="拡大"></button>
+      </div>
       <span class="dlg-actions">
         <button id="fileCopy" type="button" class="btn sm">パスをコピー</button>
-        <button id="fileClose" type="button" class="btn sm">閉じる</button>
+        <button id="fileClose" type="button" class="icon-btn dlg-close" title="閉じる" aria-label="閉じる"></button>
       </span>
     </div>
     <div id="fileBody"></div>
@@ -79,7 +84,7 @@
   <dialog id="jump">
     <div class="dlg-head">
       <strong>日時へ移動</strong>
-      <button id="jumpClose" type="button" class="btn sm">閉じる</button>
+      <button id="jumpClose" type="button" class="icon-btn dlg-close" title="閉じる" aria-label="閉じる"></button>
     </div>
     <div class="jump-quick">
       <button type="button" class="btn sm" data-q="latest">最新</button>

@@ -614,9 +614,6 @@ details.day-sec[open] > summary::before { transform: rotate(90deg); }
 /* 使用量のダイアログ：見出しとタブは止めて、中身だけがスクロールする */
 .usage-dlg { width: min(600px, 94vw); }
 .usage-dlg[open] { display: flex; flex-direction: column; }
-.usage-dlg .dlg-head { display: flex; align-items: center; gap: 10px; margin: -6px -8px 4px 0; }
-.usage-dlg .dlg-head strong { font-size: 16px; }
-.usage-dlg .lim-at { margin-left: auto; }
 #usageBody { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .u-body { overflow-y: auto; scrollbar-gutter: stable; min-height: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; padding: 10px 0 4px; }
 .u-body .lim-row { grid-template-columns: 8em 1fr 3.6em 4.2em; }
@@ -677,11 +674,17 @@ details.old > summary.lane-h { color: var(--muted); font-weight: 600; font-size:
 dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); padding: 14px 16px; width: min(760px, 94vw); max-height: 86vh; box-shadow: var(--shadow); }
 dialog::backdrop { background: rgba(0, 0, 0, .35); }
 .dlg-head { margin-bottom: 10px; } /* 題名は横いっぱい、札（区分・優先度・期限）はその下の行 */
+dialog .dlg-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } /* native の dialog だけ横に並べる（TODO の詳細は .dlg-top に × を持ち、題名と札を縦に積む自前の形） */
+dialog .dlg-head > strong { flex: 1 1 auto; min-width: 0; } /* 題名が余りを取り、× は必ず右端 */
 .dlg-actions { display: flex; gap: 6px; } /* ファイルの窓の操作 */
 .file-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 #fileBody { max-height: 72vh; overflow: auto; }
 .file-pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 12.5px; background: var(--code); padding: 10px 12px; border-radius: 9px; }
 .file-img { max-width: 100%; }
+.img-zoom { display: flex; align-items: center; gap: 2px; flex: none; } /* 画像の窓の拡大縮小（− 倍率 ＋）。画像を出している間だけ */
+.img-zoom .icon-btn { width: 30px; height: 30px; }
+.img-zoom-val { min-width: 3.6em; height: 30px; padding: 0 4px; border: 0; background: none; font: 600 12px/1 var(--mono); color: var(--text-2); border-radius: 7px; cursor: pointer; }
+.img-zoom-val:hover { background: var(--hover); }
 .search-form input, .jump-at input { width: 100%; font-size: 16px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
 .jump-quick { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 .jump-at { display: flex; gap: 8px; margin-bottom: 10px; }
