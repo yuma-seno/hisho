@@ -21732,13 +21732,13 @@ function pushBranch(branch, undo) {
       }
       if (pr && pushAsk !== undefined) {
         if (!dispatchPrValidation(REPO, pr.number, branch, { ask: pushAsk }))
-          report("warning", `CI validation for PR #${pr.number} was NOT dispatched after this push: the push is out on ${branch}, but nothing validates it and no agent is scheduled. Retry commit_and_push, or start the validation dispatch by hand.`);
+          report("warning", `CI validation for PR #${pr.number} was NOT dispatched after this push: the push is out on ${branch}, but nothing validates it and no agent is scheduled. No tool in this run can start that dispatch; it runs once a later commit is actually pushed to ${branch}, and otherwise ask the person this work belongs to to run gh workflow run atomaton-validate-pr.yml -f number=${pr.number} -f branch=${branch}.`);
       }
     } catch {
       report("warning", "could not read the open pull request list, so CI validation was NOT dispatched for this push");
     }
   } else {
-    report("warning", `gh pr list failed after the push (${(open.stderr || open.stdout || "").trim().slice(0, 300)}), so whether a pull request is open on ${branch} is unknown: the push comment was not posted and CI validation was NOT dispatched for this push. Retry commit_and_push once the failure is gone, or start the validation dispatch by hand.`);
+    report("warning", `gh pr list failed after the push (${(open.stderr || open.stdout || "").trim().slice(0, 300)}), so whether a pull request is open on ${branch} is unknown: the push comment was not posted and CI validation was NOT dispatched for this push. No tool in this run can start that dispatch, and it is not reached again while this branch is already up to date; it runs once a later commit is actually pushed to ${branch}, and otherwise ask the person this work belongs to to run gh workflow run atomaton-validate-pr.yml -f number=<the PR number on ${branch}> -f branch=${branch}.`);
   }
   return true;
 }
