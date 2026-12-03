@@ -1,4 +1,0 @@
-壊す前：通った（0 秒）。2 件を 3 並列で流す
-[1/2] 落ちた 枠：同じ TODO の札も上に重ねる 節[] | error: expect(received).toEqual(expected) (0.3s)
-[2/2] 落ちた 枠：帯が始まるメッセージでも送り元の札を重ねる（fromBoxOf） 節[] | error: expect(received).toBeNull() (0.3s)
-2 件：落ちた 2・時間切れ 0・生き残り 0｜0.0 分
