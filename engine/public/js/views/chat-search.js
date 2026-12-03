@@ -66,13 +66,7 @@ export function chatSearch({ jump }) {
     h("div", { class: "cs-head" }, q, iconBtn("close", "閉じる", () => dlg.close())),
     h("div", { class: "cs-when" }, fromDate, fromTime, h("span", { class: "cs-to", text: "〜" }), toDate, toTime),
   );
-  const dlg = h(
-    "dialog",
-    { class: "chat-search", "aria-label": "チャットを検索", onclick: (e) => e.target === dlg && dlg.close() },
-    form,
-    status,
-    list,
-  );
+  const dlg = h("dialog", { class: "chat-search", "aria-label": "チャットを検索" }, form, status, list);
   document.body.append(dlg);
 
   function open() {

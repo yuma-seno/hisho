@@ -28,6 +28,23 @@ export const shouldRender = (type, renderedHash, nowHash) => type === "popstate"
 // 外側の押下：押した所と離した所の両方が、背景そのもののときだけ（文字を選ぶドラッグが外へはみ出して閉じないように）
 export const isBackdropTap = (downTarget, clickTarget, backdrop) => !!backdrop && downTarget === backdrop && clickTarget === backdrop;
 
+// native の dialog（会話の検索・チャットの検索・日時・使用量・ファイル）を、外側（背景）の押下で閉じるようにする。
+// 背景の押下は行き先が dialog 要素そのものになる（::backdrop は要素でない）が、枠の内側の余白（dialog 自身の padding・
+// 見出しの下の余白）も同じ行き先になる。行き先だけでは区別できないので、座標が枠（getBoundingClientRect）の外かも見る。
+// 押した所・離した所の両方で、行き先が dialog そのもので座標が枠の外（背景）のときだけ閉じる
+export function backdropCloses(d) {
+  const outside = (e) => {
+    const r = d.getBoundingClientRect();
+    return e.clientX < r.left || r.right < e.clientX || e.clientY < r.top || r.bottom < e.clientY;
+  };
+  let down = false; // 押した所が背景だったか（離した所を見たら忘れる）
+  d.addEventListener("pointerdown", (e) => (down = e.target === d && outside(e)));
+  d.addEventListener("click", (e) => {
+    if (down && e.target === d && outside(e)) d.close();
+    down = false;
+  });
+}
+
 // Esc で閉じるもの：いちばん上にあるものだけ。native の dialog（画像・図の拡大・検索）が開いていればそれ、次にメニュー、最後に詳細
 export function escTarget({ modal, menu, dlg }) {
   if (modal) return "modal";

@@ -1,6 +1,8 @@
-// TODO の詳細（ダイアログ）の決まり：履歴の印と閉じ方（dlg-nav）・畳む開くの控え（fold）・優先度の判断（turns）。DOM を立てず、関数を直接呼ぶ
+// TODO の詳細（ダイアログ）の決まり：履歴の印と閉じ方（dlg-nav）・畳む開くの控え（fold）・優先度の判断（turns）。
+// ほかの native のダイアログ（会話の検索・ファイル・日時・使用量）も、× を右上に置き、外側の押下で閉じる（同じ dlg-nav の決まり。DOM を立てず、関数を直接呼ぶ）
 import { describe, expect, test } from "bun:test";
-import { closePlan, escTarget, isBackdropTap, nextMark, shouldRender } from "../public/js/dlg-nav.js";
+import { readFileSync } from "node:fs";
+import { backdropCloses, closePlan, escTarget, isBackdropTap, nextMark, shouldRender } from "../public/js/dlg-nav.js";
 import { makeFold, migrateFold } from "../public/js/fold.js";
 import { priorityBad } from "../public/js/views/turns.js";
 
@@ -163,6 +165,100 @@ describe("外側の押下・Esc（isBackdropTap・escTarget）", () => {
     expect(escTarget({ modal: false, menu: true, dlg: true })).toBe("menu");
     expect(escTarget({ modal: false, menu: false, dlg: true })).toBe("dlg");
     expect(escTarget({ modal: false, menu: false, dlg: false })).toBeNull();
+  });
+});
+
+// 本物の dialog は立てず、addEventListener と close と枠（getBoundingClientRect）だけを持つ偽物を配線して、
+// 行き先と座標を届ける。枠は left・top 100 〜 right・bottom 300
+const fakeDlg = (rect = { left: 100, top: 100, right: 300, bottom: 300 }) => {
+  type F = (e: { target: unknown; clientX: number; clientY: number }) => void;
+  const ls = new Map<string, F[]>();
+  const d = {
+    closed: 0,
+    getBoundingClientRect: () => rect,
+    addEventListener: (k: string, f: F) => void ls.set(k, [...(ls.get(k) ?? []), f]),
+    close: () => void d.closed++,
+    fire: (k: string, target: unknown, clientX = 0, clientY = 0) => ls.get(k)?.forEach((f) => f({ target, clientX, clientY })),
+  };
+  return d;
+};
+
+describe("native のダイアログも、外側（背景）の押下で閉じる（backdropCloses）", () => {
+  const box = {};
+  const BG = [50, 50] as const; // 枠の外（背景。座標）
+  test("押した所も離した所も背景（dialog そのもの・枠の外）のときだけ閉じる。中で押して外で離す（文字を選ぶドラッグ）では閉じない", () => {
+    const d = fakeDlg();
+    backdropCloses(d);
+    d.fire("pointerdown", d, BG[0], BG[1]);
+    d.fire("click", d, BG[0], BG[1]);
+    expect(d.closed).toBe(1);
+    d.fire("pointerdown", box, BG[0], BG[1]);
+    d.fire("click", d, BG[0], BG[1]);
+    expect(d.closed).toBe(1);
+    d.fire("pointerdown", d, BG[0], BG[1]);
+    d.fire("click", box, BG[0], BG[1]);
+    expect(d.closed).toBe(1);
+  });
+  test("枠の内側では閉じない。余白（padding・見出しの下の余白）は dialog 要素そのものが受けるので、座標で背景と区別する", () => {
+    const d = fakeDlg();
+    backdropCloses(d);
+    // 左の余白（padding 16px）の内側
+    d.fire("pointerdown", d, 110, 200);
+    d.fire("click", d, 110, 200);
+    // 見出しの下の余白（中身と中身の間）の内側
+    d.fire("pointerdown", d, 200, 105);
+    d.fire("click", d, 200, 105);
+    expect(d.closed).toBe(0);
+  });
+  test("押した所は、離した所を見たら忘れる（背景を押したあと、押し直さずに中を押しても閉じない）", () => {
+    const d = fakeDlg();
+    backdropCloses(d);
+    d.fire("pointerdown", d, BG[0], BG[1]);
+    d.fire("click", box, 150, 150);
+    d.fire("click", d, BG[0], BG[1]);
+    expect(d.closed).toBe(0);
+  });
+  test("押した所が枠の内側なら、外で離しても閉じない（ドラッグで枠の外にはみ出す）", () => {
+    const d = fakeDlg();
+    backdropCloses(d);
+    d.fire("pointerdown", d, 150, 150);
+    d.fire("click", d, BG[0], BG[1]);
+    expect(d.closed).toBe(0);
+  });
+});
+
+// 見た目と配線は、DOM を立てずに読める字で見る（md.js は /vendor の marked を読むので import できない）
+describe("native のダイアログの閉じ方は、右上の ×・外タップでそろっている", () => {
+  const src = (p: string) => readFileSync(new URL(`../public/${p}`, import.meta.url), "utf8");
+  const buttonsOf = (html: string) => [...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)];
+  test("index.html の閉じるは ×（icon-btn dlg-close、中身は空）。文字の「閉じる」ボタンは残っていない", () => {
+    const html = src("index.html");
+    const buttons = buttonsOf(html);
+    expect(buttons.filter(([, attrs, inner]) => !/icon-btn/.test(attrs) && inner.trim() === "閉じる")).toEqual([]);
+    for (const id of ["searchClose", "fileClose", "jumpClose", "usageClose"]) {
+      const b = buttons.find(([, attrs]) => attrs.includes(`id="${id}"`));
+      expect(b, id).toBeDefined();
+      expect(b![1], id).toContain("icon-btn dlg-close");
+      expect(b![1], id).toContain('aria-label="閉じる"');
+      expect(b![2].trim(), `${id} の中身は空（アイコンはモジュールが入れる）`).toBe("");
+    }
+    expect(html, "「パスをコピー」は文字のボタンのまま").toContain('<button id="fileCopy" type="button" class="btn sm">パスをコピー</button>');
+  });
+  test("× のアイコンは、そのダイアログを受け持つモジュールが起動のときに入れる（usage.js と同じ形）", () => {
+    expect(src("js/views/agents.js")).toContain('$("searchClose").innerHTML = icon("close");');
+    expect(src("js/views/chat.js")).toContain('$("jumpClose").innerHTML = icon("close");');
+    expect(src("js/md.js")).toContain('$("fileClose").innerHTML = icon("close");');
+    expect(src("js/usage.js")).toContain('$("usageClose").innerHTML = icon("close");');
+  });
+  test("外側の押下は app.js の一括で配線する。チャットの検索は、自分だけの onclick を持たない", () => {
+    expect(src("js/app.js")).toContain('for (const d of document.querySelectorAll("dialog")) backdropCloses(d);');
+    expect(src("js/views/chat-search.js")).not.toContain("e.target === dlg");
+  });
+  test("図（mermaid）を開いている間は「パスをコピー」を隠し、パスのあるファイルを開いたら戻す", () => {
+    const js = src("js/md.js");
+    const openSvg = js.slice(js.indexOf("function openSvg"), js.indexOf("export async function openFile"));
+    expect(openSvg).toContain('$("fileCopy").hidden = true;');
+    expect(js.slice(js.indexOf("export async function openFile"))).toContain('$("fileCopy").hidden = false;');
   });
 });
 
