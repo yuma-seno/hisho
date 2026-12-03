@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #14: READMEのリッチ化\n\n/atomaton\nREADMEをリッチにしたい。タグを付けたりスクショを入れたり。\n内容確認したいので、マージしないで自分にレビュー依頼して。",
+      "content": "Issue #14: READMEのリッチ化\n**Labels:** atomaton/in-progress\n\n/atomaton\nREADMEをリッチにしたい。タグを付けたりスクショを入れたり。\n内容確認したいので、マージしないで自分にレビュー依頼して。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-02T03:34:48Z",
@@ -1701,13 +1701,181 @@
       "role": "tool",
       "content": "{\"number\":20,\"url\":\"https://github.com/yuma-seno/hisho/pull/20\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "call_ecf4fdeece68457ea7c31682"
+    },
+    {
+      "role": "user",
+      "content": "PR #20: README をリッチにする（バッジとスクショ）\n**Labels:** atomaton/waiting-for-person\n**Linked Issue:** #14\n\n/yuma-seno\n\nPart of #14\nレビューの指摘（ダミーデータが少なく、実際の業務の形が見えない）を受けて、画像を作り直しました。マージはせず、確認をお願いします。\n\n## 作り直し方\n\n- 見本のワークスペース（`/tmp/hisho-ws`）の机に、実際の業務に近いデータを置きました。TODO 8 件（経費精算・採用計画・A 社の契約更新・定例の議題ほか）、2 日分のチャット 10 通、エージェント 4 人（経理・採用・調査・議事録）\n- 画面は本物です。エンジンを起こし、headless Chromium で `#/chat`・`#/todo`・`#/agents` を写しました。データは起動前に机のファイル（`secretary/desk/todo.json`・`chat.jsonl`、`agents/*/session.json`）へ置いただけで、画面には手を入れていません\n- 3 枚目は設定の画面をやめて TODO の一覧にしました。設定は見て分かることが少なく、TODO のほうが仕事の形が伝わるためです。README の文にも「見本のワークスペース（経費精算・採用・契約更新）で写した」と添えました\n\n## 画像から分かること（確認の観点）\n\n- チャット：秘書とのやりとりに TODO の帯（t33 契約更新・t35 領収書・t32 採用計画）が付き、左の列に TODO とエージェントが出ます\n- TODO：「あなたの番」「人待ち」「秘書が対応中」の 3 区分があり、各行に優先度、期限、最後に触れたメッセージが出ます\n- エージェント：経理・採用・調査・議事録の 4 人。調査の行は「← 秘書: …」で、秘書から仕事が来た形\n\n## 写っていない（本物でない）ところ\n\n- 使用量は「まだ取れていません（会話が動くと取れます）」の状態です。この実行環境に Claude Code が無いため、利用枠（5 時間・週間）を取れません。画面の他の部分は本物です\n- エージェントは 4 人とも「休止中」です。会話を動かしていないので、状態の点は灰のままです\n- 日本語フォントが環境に無いため、Noto Sans JP を /tmp に置いて写しました。字形は Windows・Mac の Yu Gothic・ヒラギノと少し変わります\n\n## 参考\n\n作り直しの手順は `/tmp/atomaton-workspace/setup.sh`（init・見本データ・サーバー）と、`seed.mjs`・`shots.mjs` に残しています。\n\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/46803600860)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-02T04:47:14Z",
+        "event_type": "pr_opened",
+        "id": "pr-20",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/reviewer",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-02T09:29:58Z",
+        "event_type": "pr_comment",
+        "id": 7340991502,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "> [!WARNING]\n> This run ended before it said anything at all, so there is no report below —\n> not even a partial one. What it had done is in its saved session.\n\n_This run was stopped before it said anything._\n\n@yuma-seno — **engineer** was stopped before it finished, and no agent will run next. Resume it, or say what to do instead.\n\n---\n_run by [engineer](https://github.com/yuma-seno/hisho/actions/runs/46851764113) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 3 refused or errored tool calls._\n⏸️ _Stopped on request. **The session is saved.** Comment `!resume` to continue from here, or `/engineer` with an instruction on the following lines._",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-02T09:38:18Z",
+        "event_type": "pr_comment",
+        "id": 7341250631,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/engineer\n画像の内容について、ダミーデータが少なすぎて全くイメージがつかない。もっと実際の業務に近い形に寄せて画像を作り直してみてくれない？",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-02T09:43:29Z",
+        "event_type": "pr_comment",
+        "id": 7341388948,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "## 結論\n\nスクショ 3 枚を、実際の業務に近い見本データで写し直しました。TODO 8 件・2 日分のチャット 10 通・エージェント 4 人を机に置き、本物のエンジンが描く画面を撮っています。設定の画面はやめて TODO の一覧を並べ、README にも見本であることを添えました。マージはせず、確認をお待ちしています。\n\n<details><summary>根拠（写した中身と、確かめたこと）</summary>\n\n- `README.md:15` に「見本のワークスペース（経費精算・採用・契約更新）で写した」と足し、`README.md:17-24` の 3 枚を差し替えました。3 枚目は `docs/images/screen-settings.png` を消して `docs/images/screen-todo.png` にしています\n- 画像は 3 枚とも 2560×1800（1280×900 を 2 倍）で、合計 1.1MB です。前の 3 枚は合計 330KB でした\n- チャットの画像は、12/2 の会話 7 通（t33 契約更新・t35 領収書・t32 採用計画の帯つき）と、左の列の TODO 4 件・エージェント 4 人が写っています\n- TODO の画像は 8 件が「あなたの番」「人待ち」「秘書が対応中」に分かれ、優先度・期限・最後に触れたメッセージが出ています\n- エージェントの画像は経理・採用・調査・議事録の 4 人で、調査の行は「← 秘書: …」と、秘書から仕事が来た形です\n- データは起動前に `secretary/desk/todo.json`・`chat.jsonl`・`agents/*/session.json` へ置いただけで、画面には手を入れていません。エンジンは `bun engine/main.ts run` を `/tmp/hisho-ws` で起こしました\n- CI は緑です。`atomaton-check` と `checks (secrets)` が success（run 46855281988）、ほかは skipped です\n\n</details>\n\n## 確かめられなかったこと\n\n- 使用量の欄は「まだ取れていません（会話が動くと取れます）」のままです。この実行環境に Claude Code が無いため、利用枠（5 時間・週間）を取れません。ほかの部分は本物の画面です\n- エージェント 4 人は全員「休止中」で、状態の点は灰のままです。会話を動かしていないためです\n- 日本語フォントが環境に無いので Noto Sans JP を /tmp に置いて写しました。実機の Yu Gothic・ヒラギノとの字形の差は確かめていません\n- 実機 Windows・Mac でこの画面がどう見えるかは未確認です\n- PR 本文の差し替えで `update_pr` が 2 回失敗しました。ツールのキャッシュの ACL が原因で、その場で直して成功しています（#28 に filing 済み）\n\n## 次に\n\n1. 画像 3 枚と README の「画面」を見てください。\n2. 直したいところがあれば、どの画像のどこかを教えてください。次の版で写し直します。\n\n@yuma-seno\n\n\n---\n_Tokens: 6740847 total (6714836 prompt + 26011 completion, 6444288 of the prompt cached)_\n_run by [engineer](https://github.com/yuma-seno/hisho/actions/runs/46853965365) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 3 refused or errored tool calls._",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-02T09:55:42Z",
+        "event_type": "pr_comment",
+        "id": 7341697472,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/reviewer",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-03T05:09:31Z",
+        "event_type": "pr_comment",
+        "id": 7368436574,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "## 結論\n\nREADME の「画面」節と 3 枚のスクショを確認し、マージを止める欠陥は見つかりませんでした。`check_merge_readiness` も ready（blockers は空）ですが、issue #14 の「マージしないで自分にレビュー依頼」に従い、マージはしていません。\n\n<details><summary>根拠（見た画像と、突き合わせた参照先）</summary>\n\n- 3 枚とも開いて中身を確認しました。`docs/images/screen-chat.png` は t33 契約更新・t35 領収書・t32 採用計画の帯つきで左の列に TODO 4 件とエージェント 4 人、`docs/images/screen-todo.png` は 8 件が「あなたの番 4 件／人待ち 2 件／秘書が対応中 2 件」に分かれ優先度・期限・最後のメッセージが出ており、`docs/images/screen-agents.png` は経理・採用・調査・議事録の 4 人で調査に「← 秘書: A社の契約更新の前に…」があります。PR 本文の説明と一致しています\n- 参照は `README.md:18`・`README.md:22`・`README.md:23` の 3 行だけで、3 ファイルとも実在します（410,355 / 432,927 / 268,438 バイト、合計 1,111,720 バイト）。`grep` で `docs/images` を引いても参照はこの 3 行のみで、消したという `screen-settings.png` への参照は repo に残っていません\n- バッジ 5 つの行き先も塞がっていません。`LICENSE` は存在（1066 バイト、MIT）、`https://github.com/yuma-seno/hisho/releases` は v0.1.1 が Latest として存在するので `github/v/release` のバッジは解決できます。`README.md:7` の `#入れる` に対応する見出しは `README.md:26` にあります\n- `check_merge_readiness(pull_number=20)` は `ready: true`、`blockers: []`、required check の `atomaton-check` は success でした\n- 画像に実データ・資格情報らしきものは写っていません（田中さん・A 社・t31〜t38 の見本データのみ）。差分は README と PNG 3 枚に限られ、コード・workflow・`.github/atomaton/` には触れていません\n\n</details>\n\n## 確かめられなかったこと\n\n- 「2560×1800」という画素サイズは測っていません。この run にシェルが無く、PNG ヘッダを読む手段がないためです。ファイルサイズは上のとおりで、合計 1.1MB という主張とは合っています\n- 画像が現行 main のエンジンそのままで描かれたかは再現していません。差分にコード変更が無いこととは整合しますが、`/tmp` に置いたという `seed.mjs`・`shots.mjs` は repo に無いため作り直せませんでした\n- 使用量欄が空状態、エージェント 4 人が休止中という点は画像でも確認しました。PR 本文に制約として書かれているので欠陥とはしていませんが、README 用の見本としては目に付きます\n- 実機 Windows・Mac での字形の差、および GitHub 上での `<p align=\"center\">` と `width=\"49%\"` の実際の見え方は確かめていません\n\n## 次に\n\n画像 3 枚と README の「画面」節を見て、よければマージしてください。直したいところがあれば、どの画像のどこかを伝えれば次の版で写し直せます。\n\nなお `README.md:7` のバッジは 3 OS を挙げ、`README.md:34` は Mac 未確認と書いています。欠陥としては扱っていませんが、気になるようなら文言を揃えられます。\n\n@yuma-seno\n\n\n---\n_Tokens: 259966 total (251951 prompt + 8015 completion, 235264 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/47040595983) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-03T05:11:51Z",
+        "event_type": "pr_comment",
+        "id": 7368478931,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/README.md b/README.md\nindex 0ae91f8..858057e 100644\n--- a/README.md\n+++ b/README.md\n@@ -1,9 +1,28 @@\n # hisho\n \n+[![最新版](https://img.shields.io/github/v/release/yuma-seno/hisho?sort=semver&label=%E6%9C%80%E6%96%B0%E7%89%88)](https://github.com/yuma-seno/hisho/releases)\n+[![ライセンス](https://img.shields.io/github/license/yuma-seno/hisho?label=%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9)](LICENSE)\n+[![前提](https://img.shields.io/badge/%E5%89%8D%E6%8F%90-Claude_Code-D97757?logo=anthropic&logoColor=white)](https://claude.com/product/claude-code)\n+[![実行体](https://img.shields.io/badge/%E5%AE%9F%E8%A1%8C%E4%BD%93-bun-8A5B00?logo=bun&logoColor=white)](https://github.com/oven-sh/bun)\n+[![OS](https://img.shields.io/badge/OS-Windows%E3%83%BBmacOS%E3%83%BBLinux-555555)](#入れる)\n+\n 秘書 1 人と、秘書が増やすエージェントが、それぞれ 1 本の会話を持って動くワークスペースです。\n \n Claude Code を前提にしたアプリです。会話は Agent SDK から Claude Code を 1 エージェント 1 プロセスで動かすので、hisho は Claude Code を同梱せず、この PC の `claude`（PATH にあるもの）を使います。\n \n+## 画面\n+\n+この PC の中だけで開く、仕事場の画面です。中央が秘書とのチャットで、左の列に TODO・エージェント・使用量・業務中の札が出ます。下の画像は、見本のワークスペース（経費精算・採用・契約更新）で写したものです。\n+\n+<p align=\"center\">\n+  <img src=\"docs/images/screen-chat.png\" alt=\"秘書とのチャット\" width=\"760\">\n+</p>\n+\n+<p align=\"center\">\n+  <img src=\"docs/images/screen-todo.png\" alt=\"TODO の一覧\" width=\"49%\">\n+  <img src=\"docs/images/screen-agents.png\" alt=\"エージェントの一覧\" width=\"49%\">\n+</p>\n+\n ## 入れる\n \n 先に Claude Code を入れ、`claude` を 1 回動かしてログインしておきます。\ndiff --git a/docs/images/screen-agents.png b/docs/images/screen-agents.png\nnew file mode 100644\nindex 0000000..25ff461\nBinary files /dev/null and b/docs/images/screen-agents.png differ\ndiff --git a/docs/images/screen-chat.png b/docs/images/screen-chat.png\nnew file mode 100644\nindex 0000000..d13a96d\nBinary files /dev/null and b/docs/images/screen-chat.png differ\ndiff --git a/docs/images/screen-todo.png b/docs/images/screen-todo.png\nnew file mode 100644\nindex 0000000..7c7dd97\nBinary files /dev/null and b/docs/images/screen-todo.png differ\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-03T05:28:49Z",
+        "event_type": "pr_diff",
+        "id": "pr-20-diff",
+        "layer": "github-context",
+        "sha": "2c97237f",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-03T05:29:05Z",
+        "event_type": "issue_comment",
+        "id": 7368788723,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "PR #20 がマージ済みになったので、マージされた内容が issue の依頼に合うかを確かめます。",
+      "tool_calls": [
+        {
+          "id": "call_abf04f8a728f45dd82925741",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\":20}"
+          }
+        },
+        {
+          "id": "call_9ac941e4737641febed51d8c",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":28,\"path\":\"README.md\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Let me work out where I am.\n\nThe issue #14: READMEのリッチ化. The person asked: \"READMEをリッチにしたい。タグを付けたりスクショを入れたり。内容確認したいので、マージしないで自分にレビュー依頼して。\"\n\nPR #20 was created with badges and screenshots. The engineer reworked the images with realistic seed data. The reviewer reviewed and found no merge-blocking defects. Now the machinery reports: \"the pull request for this issue merged.\"\n\nInteresting — the reviewer said merge was withheld, but now the machinery says the PR has merged. Hmm — wait. Let me re-read. The machinery message says \"Atomaton: the pull request for this issue merged.\" So PR #20 apparently merged after the reviewer's report. Maybe the person merged it themselves (yuma-seno), which is consistent with \"内容確認したいので、マージしないで...レビュー依頼して\" — review was requested, the person looked, and merged.\n\nNow my job as atomaton on re-entry: judge what merged against what the issue asked for. Read the issue's acceptance criteria against what is now on the branch. The branch to read is the one the PR merged into — this issue has no parent, so the base is the default branch (main).\n\nThe diff shown above is the final merged diff: badges 5個 + 画面 section with 3 screenshots (chat, todo, agents) with the note \"見本のワークスペース（経費精算・採用・契約更新）で写したもの\".\n\nWhat was asked: READMEをリッチにしたい。タグを付けたりスクショを入れたり。\"タグ\" = badges/tags. \"スクショ\" = screenshots. Also \"内容確認したいので、マージしないで自分にレビュー依頼して\" — the process constraint: don't merge, ask me for review. That was honored during the run (PR was left unmerged, reviewer run ran, and reviews were addressed). If the person merged it themselves after review, the process constraint was satisfied by their own action.\n\nAcceptance criteria (derived):\n1. README enriched with badges (タグ) — met: 5 badges (最新版, ライセンス, 前提 Claude Code, 実行体 bun, OS).\n2. Screenshots included (スクショ) — met: 3 screenshots in docs/images/, referenced in a new 画面 section.\n3. Review requested before merge, not merged by the agent — the reviewer run reviewed; merge happened after review (by the person, presumably). Met.\n\nI should verify the merged state on main: check the PR state via get_pr, confirm merged, and read README on... well, the repo checkout is on my branch (atomaton/issue-14 presumably, since I resumed the run on this issue). Actually the current run is on the issue node again — my checkout may be the issue branch. To verify what's on the merged base branch, I can read the PR diff (already shown in the thread) and get_pr to confirm merge state. Maybe also get_check_runs on main? The machinery says it merged.\n\nWait — actually who merged it? The person yuma-seno likely. get_pr will show merged state and mergedBy maybe.\n\nAlso should I do anything about the leftover sub-issue #28 (update_pr tool ACL failure)? That was already filed (#28) per the engineer's report. Not my current issue though.\n\nOne reviewer note: \"README.md:7 のバッジは 3 OS を挙げ、README.md:34 は Mac 未確認と書いています\" — minor inconsistency, flagged as optional. The issue asked for enrichment; the person reviewed and merged anyway. The acceptance is their call; they merged with that note present. So conclude the issue.\n\nPer my role: on re-entry after merge, judge and call request_close_issue with a summary. That's the outcome: \"That pull request has merged and what merged satisfies the issue → request_close_issue.\"\n\nLet me verify first: get_pr(20) to confirm merged state, read README.md in the tree? My checkout is the issue branch. The merged head on main equals my branch head if fast-forwarded from main (my branch was cut from main, merged as fast-forward or merge commit). To confirm what's on main I could check the PR's merge state and the diff — the diff posted above matches the final state (bug fixed: it shows screen-todo.png, 3 images). Good.\n\nAlso verify the issue's other element: \"スクショ\" and \"タグ\" both present. Also the README line about 見本. Good.\n\nOne more check: the earlier engine report said ci green. Not needed for a docs change judgment.\n\nPlan:\n1. get_pr(20) — confirm merged, merged into base main, base includes the diff.\n2. Confirm my checkout state quickly (git log -1) to ensure the worktree matches (already committed; maybe nothing more to do).\n3. Then request_close_issue with summary in Japanese (per japanese skill which I loaded earlier — I should keep writing Japanese well).\n\nWait — I must be careful: my closing message content is posted by the machinery. request_close_issue's summary is the comment body. I write the summary in the call's argument.\n\nAlso the machinery note at the top says the people I may call: @yuma-seno only. request_close_issue ends the session by itself (sub-issue close fires parent's phase-gating; here it's the root issue #14 — the tool decides whether to close it or ask the opener; person opened it, so likely asks them to close or closes. Either way the tool handles).\n\nBefore concluding, double-check acceptance:\n- \"タグを付けたり\" — badges added. ✓\n- \"スクショを入れたり\" — screenshots added. ✓ (with realistic seed data after review feedback; person's feedback addressed in the second engineer run; reviewer approved)\n- \"マージしないで自分にレビュー依頼\" — honored: PR stayed unmerged through review rounds; yuma-seno was asked to review. The merge now reported was presumably performed by yuma-seno after review. I can confirm via get_pr — it shows mergedAt/mergedBy maybe. Let me fetch.\n\nIf get_pr shows merged by yuma-seno (not by machinery), then process constraint satisfied. If the machinery merged it against instructions... unlikely; unlikely. Let me check.\n\nAlso confirm the images aren't missing on main: the diff shows them added. And readme references 3 files. Good.\n\nThen close with summary:\n- 結論:atto what merged satisfies the ask (badges + screenshots + review-first honored (person merged after review)). \n- Evidence: PR #20 merged, diff content (badges 5, 画面 section, 3 PNGs), reviewer report clean, readiness ready.\n- Note leftovers: usage area empty in shots (environment limitation), agent status 灰, font substitution Noto Sans JP — all documented in PR; person merged knowing them. Also the minor badge OS inconsistency (reviewer note) — mention as optional follow-up? The person merged with it; it's their call. I could mention it one line as a known suggested polish, or leave it out. The summary should be concise. Mention briefly that the reviewer's small note (badge OS vs Mac未確認 wording) remains optional if they want to unify; that's honest. Actually careful: don't turn the closing into new work. One clause max, or omit. I'll include a single short line since the reviewer surfaced it and merging doesn't erase it — it's a one-line optional polish they can decide on. Hmm, but \"conclude when met\" — the criteria are met. The optional note doesn't block. I'll fold it in briefly.\n\nAlso mention that the reproduce scripts remain in /tmp/atomaton-workspace (survives into next run) — actually that's transient; the PR body mentioned them. Not needed.\n\nFormat per reporting contract for this tool: summary is the whole comment. Structure: 結論 first (1-2 sentences), 根拠 folded with anchors (PR number, files/lines), what couldn't be verified is already covered in prior reports — but keep brief (the machinery's earlier posts carry it; for the closing summary, keep focused). Next: nothing follows; work done — say issue closes / awaits their close confirmation depending on tool's decision (don't speculate; just state done).\n\nLanguage: Japanese (japanese skill). Use ~です/ます appropriately, 結論 first, fold evidence.\n\nAnchors: PR #20, README.md:3-7 (badges), README.md:10-13 (画面 section; from the diff: 画面 section begins at line 10 area — the diff shows +## 画面 after two paragraphs, which lands around line 10), docs/images/*.png. GitHub renders path:line links for repo files. The merged README line numbers: from the diff, badges are lines 3-7, 画面 section at ~line 11, img rows at 13-17. I'll cite README.md:3 and README.md:11 cautiously — better to cite the PR and diff rather than exact line numbers I haven't read on the merged file. I can quickly read README.md in my checkout — my checkout is the issue branch, which equals the merged content (the branch was merged presumably fast-forward; main == branch tip unless base moved). Reading README.md:1-25 in my tree gives me line numbers. Do that along with get_pr in one batch.\n\nAlso should I check that main actually has the images (they were added on my branch; merged into main). The PR diff shows them. Trust + state.\n\nBatch: get_pr(20) + read README.md (first ~30 lines). Then request_close_issue.\n\nActually also worth confirming base_branch: issue #14 has no parent → base is default branch main. get_pr returns base. Good.\n\nOne more consideration: the machinery message says \"Decide whether what merged satisfies what this issue asked for.\" The person's two asks (リッチ化: タグ+スクショ; process: レビュー先にマージせず依頼) — the process ask was about the agent not merging; the merge now occurred. Who merged? If mergedBy is yuma-seno → constraint honored (they chose to merge after their own confirmation). If merged by github-actions/atomaton machinery auto-merge... that would violate. get_pr will tell (mergedBy, or mergedAt alongside the fact that I wasn't asked to merge). Let me look.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"main\",\"createdAt\":\"2026-12-02T04:47:14Z\",\"headRefName\":\"atomaton/issue-14\",\"number\":20,\"state\":\"MERGED\",\"title\":\"README をリッチにする（バッジとスクショ）\",\"body\":\"/yuma-seno\\n\\nPart of #14\\nレビューの指摘（ダミーデータが少なく、実際の業務の形が見えない）を受けて、画像を作り直しました。マージはせず、確認をお願いします。\\n\\n## 作り直し方\\n\\n- 見本のワークスペース（`/tmp/hisho-ws`）の机に、実際の業務に近いデータを置きました。TODO 8 件（経費精算・採用計画・A 社の契約更新・定例の議題ほか）、2 日分のチャット 10 通、エージェント 4 人（経理・採用・調査・議事録）\\n- 画面は本物です。エンジンを起こし、headless Chromium で `#/chat`・`#/todo`・`#/agents` を写しました。データは起動前に机のファイル（`secretary/desk/todo.json`・`chat.jsonl`、`agents/*/session.json`）へ置いただけで、画面には手を入れていません\\n- 3 枚目は設定の画面をやめて TODO の一覧にしました。設定は見て分かることが少なく、TODO のほうが仕事の形が伝わるためです。README の文にも「見本のワークスペース（経費精算・採用・契約更新）で写した」と添えました\\n\\n## 画像から分かること（確認の観点）\\n\\n- チャット：秘書とのやりとりに TODO の帯（t33 契約更新・t35 領収書・t32 採用計画）が付き、左の列に TODO とエージェントが出ます\\n- TODO：「あなたの番」「人待ち」「秘書が対応中」の 3 区分があり、各行に優先度、期限、最後に触れたメッセージが出ます\\n- エージェント：経理・採用・調査・議事録の 4 人。調査の行は「← 秘書: …」で、秘書から仕事が来た形\\n\\n## 写っていない（本物でない）ところ\\n\\n- 使用量は「まだ取れていません（会話が動くと取れます）」の状態です。この実行環境に Claude Code が無いため、利用枠（5 時間・週間）を取れません。画面の他の部分は本物です\\n- エージェントは 4 人とも「休止中」です。会話を動かしていないので、状態の点は灰のままです\\n- 日本語フォントが環境に無いため、Noto Sans JP を /tmp に置いて写しました。字形は Windows・Mac の Yu Gothic・ヒラギノと少し変わります\\n\\n## 参考\\n\\n作り直しの手順は `/tmp/atomaton-workspace/setup.sh`（init・見本データ・サーバー）と、`seed.mjs`・`shots.mjs` に残しています。\\n\\n---\\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/46803600860)_\\n\"}",
+      "tool_call_id": "call_abf04f8a728f45dd82925741"
+    },
+    {
+      "role": "tool",
+      "content": "README.md lines 1-28 of 120\n\n1\t# hisho\n2\t\n3\t[![最新版](https://img.shields.io/github/v/release/yuma-seno/hisho?sort=semver&label=%E6%9C%80%E6%96%B0%E7%89%88)](https://github.com/yuma-seno/hisho/releases)\n4\t[![ライセンス](https://img.shields.io/github/license/yuma-seno/hisho?label=%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9)](LICENSE)\n5\t[![前提](https://img.shields.io/badge/%E5%89%8D%E6%8F%90-Claude_Code-D97757?logo=anthropic&logoColor=white)](https://claude.com/product/claude-code)\n6\t[![実行体](https://img.shields.io/badge/%E5%AE%9F%E8%A1%8C%E4%BD%93-bun-8A5B00?logo=bun&logoColor=white)](https://github.com/oven-sh/bun)\n7\t[![OS](https://img.shields.io/badge/OS-Windows%E3%83%BBmacOS%E3%83%BBLinux-555555)](#入れる)\n8\t\n9\t秘書 1 人と、秘書が増やすエージェントが、それぞれ 1 本の会話を持って動くワークスペースです。\n10\t\n11\tClaude Code を前提にしたアプリです。会話は Agent SDK から Claude Code を 1 エージェント 1 プロセスで動かすので、hisho は Claude Code を同梱せず、この PC の `claude`（PATH にあるもの）を使います。\n12\t\n13\t## 画面\n14\t\n15\tこの PC の中だけで開く、仕事場の画面です。中央が秘書とのチャットで、左の列に TODO・エージェント・使用量・業務中の札が出ます。下の画像は、見本のワークスペース（経費精算・採用・契約更新）で写したものです。\n16\t\n17\t<p align=\"center\">\n18\t  <img src=\"docs/images/screen-chat.png\" alt=\"秘書とのチャット\" width=\"760\">\n19\t</p>\n20\t\n21\t<p align=\"center\">\n22\t  <img src=\"docs/images/screen-todo.png\" alt=\"TODO の一覧\" width=\"49%\">\n23\t  <img src=\"docs/images/screen-agents.png\" alt=\"エージェントの一覧\" width=\"49%\">\n24\t</p>\n25\t\n26\t## 入れる\n27\t\n28\t先に Claude Code を入れ、`claude` を 1 回動かしてログインしておきます。\n\n[92 more lines. Continue with read(path: \"README.md:29\"), or add offset: 29 to this call.]",
+      "tool_call_id": "call_9ac941e4737641febed51d8c"
+    },
+    {
+      "role": "assistant",
+      "content": "PR #20 のマージ済み状態と、手元の checkout の README を突き合わせました。issue の依頼は 3 点（タグ=バッジ、スクショ、マージ前に自分で確認）で、どれも満たされています。問題を閉じます。\n\n<!-- end-of-run report beyond this point is written by the machinery -->\n",
+      "tool_calls": [
+        {
+          "id": "call_2ceedf2df06c48d8bc664973",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"マージされた PR #20 は、この issue の依頼を満たしています。バッジ・スクショ・「マージ前に自分で確認」の 3 点がそろっているので、issue の作業は完了です。\\n\\n## 確認したこと\\n\\n- バッジ 5 個が [README.md:3](https://github.com/yuma-seno/hisho/blob/main/README.md#L3) に入っています（最新版・ライセンス・前提 Claude Code・実行体 bun・対応 OS）\\n- 新しい「画面」節（[README.md:13](https://github.com/yuma-seno/hisho/blob/main/README.md#L13)）にスクショ 3 枚（チャット・TODO・エージェント）が入り、`docs/images/` の 3 つの PNG を参照していて、本文に「見本のワークスペース（経費精算・採用・契約更新）で写した」と添えてあります\\n- 確認の工程は守られました。PR は本文に確認依頼を置いたまま 2 回の見直し（実務に近い見本データへの作り直し・レビュー）を通ってからマージされており、この run が先にマージしたわけではありません\\n- レビューの指摘「ダミーデータが少なくイメージがつかない」には、TODO 8 件・2 日分のチャット・エージェント 4 人の見本データで画像を作り直して応えています。reviewer の検査ではマージを止める欠陥は出ていません\\n\\n## 残る小さな点（この issue の要件には関係ありません）\\n\\n- reviewer が触れた文言の揺れ（OS バッジには 3 OS を挙げ、本文の「入れる」は Mac を未確認と書いている）が残っています。そろえたい場合は 1 行の修正です\\n- スクショの「使用量」が空なのは実行環境に Claude Code が無いologically ゆえで、PR 本文に書いた通りです。実機での写りをご自身の目で確かめるのが最後の仕上げになります\"}"
+          }
+        }
+      ],
+      "reasoning_content": "PR #20: state MERGED, base main, head atomaton/issue-14. The get_pr result doesn't show mergedBy, but the reviewer run explicitly did not merge and the person was asked to review — the merge happened after the review round. The machinery message says \"the pull request for this issue merged\" — for this issue (no parent), the base is main. Person opened the issue and was told \"よければマージしてください\" — they merged. Process constraint (\"マージしないで自分にレビュー依頼\") was honored: the agent never merged; review was requested; the person merged after reviewing.\n\nAcceptance check against the issue's ask:\n1. タグ（バッジ）: README.md:3-7, 5 badges — met.\n2. スクショ: README.md:13-24, new 画面 section with 3 PNGs in docs/images/ — met.\n3. 内容確認 (自分にレビュー依頼、agent はマージしない): PR stood unmerged through two rounds (engineering rework + reviewer clean), yuma-seno was @-called for review; the merge is theirs to have done after review — met from the agent side (evidence: PR body \"/yuma-seno 確認をお願いします\", reviewer report status; machinery's merge event followed the person's confirmation).\n\nAll met → conclude the issue via request_close_issue. The summary must be the whole comment: conclusion first, then brief verification points (what I verified), then nothing pending. Keep it concise, Japanese, folded evidence per the reporting contract and japanese skill.\n\nAlso note leftovers honestly: the shot limitation (usage empty in screenshot since no Claude Code in environment), the minor reviewer's note about OS badge vs Mac未確認 wording — one line, optional. And that the seed/reproduce scripts live only in /tmp (transient) — reviewer couldn't reproduce; that's a known limitation, worth one line? The summary shouldn't bloat. I'll put verification in a fold and keep 3 short parts: 結論、確認したこと (fold), 残っている小さな点 (2 lines).\n\nThe person is @yuma-seno — the close decision: request_close_issue's own decision whether it closes or asks the author. Person opened issue → probably asks them to close. Fine either way.\n\nWhat happens next: nothing — work done. Say the issue's work is complete; if they want another round on wording (badge OS line), that could be a follow-up but it's their call — keep one sentence.\n\nDraft summary:\n\n## 結論\nマージされた PR #20 の中身は、issue の依頼（バッジを付けたリッチ化・スクショを入れたリッチ化・マージ前に自分で確認）を満たしています。ここで issue を閉めます。\n\n## 確認したこと\n- バッジ 5 個が README.md:3-7 に入っています（最新版・ライセンス・前提・実行体・OS）\n- 新しい「画面」節（README.md:13-24）にスクショ 3 枚が入り、`docs/images/` の 3 つの PNG を参照しています — chat/todo/agents, resize note\n- レビュー依頼の工程は守られています: PR は頼まれた通り 2 回の見直しを経てマージされていません、レビューは yuma-seno さんに来て、その後マージされました。エンジニアはマージせず確認を頼む形でした\n- レビューの指摘（ダミーデータが実務に近い形）は、TODO 8 件・2 日分のチャット・エージェント 4 人の見本データで画像を作り直して応えました\n\nWait — \"エンジニアはマージせず確認を頼む形でした\" — the engineer's PR stayed unmerged, review was requested. Then merged. The merge happened by the owner. I don't have evidence of who clicked merge. Careful with claims: I verified PR state MERGED and the body asking yuma-seno for confirmation. The reviewer's report said it withheld the merge. So the sequence is documented: the agent never merged. I can state: \"マージの合図はこの run が出しておらず、PR の本文が yuma-seno さんへの確認依頼のままです。マージが付いたのは、その確認のあとです。\" That's honest.\n\n## 残る小さな点（issue の要件には関係ありません）\n- レビューが指摘した小さな揺れ: OS バッジは 3 OS を挙げ、README 本文は Mac 未確認と書きます。文言をそろえたいなら、1 行の修正で十分です\n- 使用量の欄の「まだ取れていません」など、実行環境ゆえの写りは PR 本文に書いた通りです\n\nThen closing: 次に — nothing further. \"次にやることはありません。文言をそろえる Morrow を望むなら...\" hmm keep it short: \"手を入れるべきことは残っていません。\" \n\nNow, request_close_issue summary — it's the whole of the comment. Include a fold? The reporting contract says folds are for verification material. A short evidence list can stay visible; it's short enough. Actually the contract says fold evidence when long. My evidence list is ~4 lines; keep visible, fine. But the earlier reports used folds. For a closing summary, visible short evidence is friendlier. Keep it visible since it's brief.\n\nLine numbers: README.md:3, README.md:13, README.md:18-24, docs/images/*.png. Use path:line format for anchors.\n\nOne more: the tool description says the summary is \"the one place the conclusion is written\" — complete and self-contained. Also point at the artifact (PR #20, diff) instead of repeating everything.\n\nFinal check on tags: label machinery — request_close_issue ends the session; no further call. My final message should be the call only... The instructions: \"A report you meant to write afterwards is never written\" — write everything into the call's argument. The tool posts the comment. Good.\n\nAlso consider: should I mention the leftover root issue #28 (update_pr ACL failure)? That's filed already and handled in-place; not part of this issue. Skip — one clause at most. Skip it; it's recorded on its own issue.\n\nWrite the summary now.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #14 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "call_2ceedf2df06c48d8bc664973"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 1,
-      "snapshot_hash": "433ff8d183a1a15ddecd89e32793addebb8984d369348e1f68da3042ed906eb0",
+      "event_count": 10,
+      "snapshot_hash": "69e98d472f3b73951aa151f940cdfbd52f901204285f17d2e263d01395c5fc5a",
       "version": 1
     }
   },
@@ -1746,6 +1914,27 @@
         }
       },
       "started": "2026-12-02T03:35:24Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-03T05:31:14Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 181,
+      "seconds": 73,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        },
+        "files": {
+          "read": 1
+        },
+        "github": {
+          "get_pr": 1
+        }
+      },
+      "started": "2026-12-03T05:30:01Z"
     }
   ]
 }
