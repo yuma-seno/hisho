@@ -274,7 +274,10 @@ export async function runCommand(cmd: string) {
                 ? `見守り役だけ動いている（${sup}。サーバーを起こし直している途中か、起こせずにいる。ログ: ${LOG}）`
                 : "動いていない",
       );
-      for (const a of readAlerts(ALERTS_FILE)) console.log(`[異常] ${a.msg}（${a.since.slice(0, 16).replace("T", " ")} UTC から）`); // 上げたままの [異常]（直ったら消える）
+      for (const a of readAlerts(ALERTS_FILE)) {
+        const quiet = a.quietUntil && Date.parse(a.quietUntil) > Date.now() ? `（通知は ${a.quietUntil.slice(0, 16).replace("T", " ")} UTC まで止めています）` : "";
+        console.log(`[異常] ${a.msg}（${a.since.slice(0, 16).replace("T", " ")} UTC から）${quiet}`); // 上げたままの [異常]（直ったら消える）
+      }
       console.log(pushStatusLine()); // 通知を受ける端末の台数（push.json を読むだけ）
       for (const l of archiveStatusLines({ settings: existsSync(ARCHIVE_SETTINGS), file: ARCHIVE_STATUS_FILE, home: ARCHIVE_HOME, now: Date.now(), alive, holder, serverUp: !!srv })) console.log(l); // 保存庫の見回り（設定のある PC だけ）
       process.exitCode = srv ? 0 : sup ? 4 : 3; // 4：見守り役だけ（一時停止中・落ちて止まっている・起こし直し中）

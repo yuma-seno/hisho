@@ -472,8 +472,9 @@ describe("ターンの原因の知らせ", () => {
   const limit = (scope: string): Pick<Ev, "cause"> => ({ cause: { kind: "limit", scope, text: "上限です" } });
   function world() {
     const pushes: string[] = [];
-    const alerts = createAlerts({ file: join(mkdtempSync(join(tmpdir(), "aw-deliv-alert-")), "alerts.json"), notify: () => {}, push: (n) => void pushes.push(n.title), now: Date.now, log: () => {} });
-    return { pushes, alerts, handle: turnCauseHandler(alerts) };
+    const state = { now: Date.now() }; // quiet の期限を跨ぐために、時計は手で進める
+    const alerts = createAlerts({ file: join(mkdtempSync(join(tmpdir(), "aw-deliv-alert-")), "alerts.json"), notify: () => {}, push: (n) => void pushes.push(n.title), now: () => state.now, log: () => {} });
+    return { pushes, alerts, state, handle: turnCauseHandler(alerts) };
   }
   // 1 本の会話を起こし、1 ターンを流して手すきにする
   async function runTurn(name: string, handle: DeliveryEnv["onTurnCause"], end: Omit<Ev, "t">) {
@@ -494,6 +495,7 @@ describe("ターンの原因の知らせ", () => {
     for (const n of ["x1", "x2", "x3"]) await runTurn(n, w.handle, { ok: false, message: "API エラー", ...limit("seven_day_opus") });
     expect(w.pushes).toEqual(["[異常]"]);
     expect(w.alerts.list().map((x) => x.key)).toEqual(["fake:limit:seven_day_opus"]); // 実行体の名前が頭に付く
+    w.state.now += 5 * 60 * 60 * 1000; // quiet が過ぎた（本当に解けたことを知らせる）
     await runTurn("x4", w.handle, { ok: true, clears: ["five_hour", "seven_day_opus"] });
     expect(w.pushes).toEqual(["[異常]", "[直った]"]);
   });

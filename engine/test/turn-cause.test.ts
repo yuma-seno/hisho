@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TurnCauseReader } from "../lib/adapters/claude-code/turn-cause.ts";
 import { AUTH_TEXT, BACK_TEXT, limitText, resetAt } from "../lib/adapters/claude-code/turn-text.ts";
-import { createAlerts } from "../lib/app/alerts.ts";
+import { createAlerts, readAlerts } from "../lib/app/alerts.ts";
 import { authKey, limitKey, turnCauseHandler } from "../lib/app/turn-alert.ts";
 import type { RuntimeEvent } from "../lib/core/ports.ts";
 
@@ -33,7 +33,7 @@ describe("原因の読み取り（TurnCauseReader）", () => {
   test("assistant.error: rate_limit と rate_limit_event（rejected）→ 失敗のターンに、上限・範囲・文（モデル名・戻る時刻つき）が付く", () => {
     const r = reader();
     expect(turn(r, [init(), asst({ error: "rate_limit" }), rl("rejected", "seven_day_opus", epoch(1, 15, 12))], false)).toEqual({
-      cause: { kind: "limit", scope: "seven_day_opus", text: "Claude の使用量の上限です（Opus）。12:00 ごろ戻ります" },
+      cause: { kind: "limit", scope: "seven_day_opus", resetsAt: epoch(1, 15, 12), text: "Claude の使用量の上限です（Opus）。12:00 ごろ戻ります" }, // resetsAt は quiet の期限に使う（エポック秒のまま渡す）
     });
   });
 
@@ -88,7 +88,7 @@ describe("原因の読み取り（TurnCauseReader）", () => {
 
   test("上限の間、2 ターン目以降は rate_limit_event が来ない：rejected は会話の状態として残り、同じ範囲・戻る時刻になる。allowed の event で消える", () => {
     const r = reader();
-    const want = { cause: { kind: "limit", scope: "seven_day_opus", text: "Claude の使用量の上限です（Opus）。12:00 ごろ戻ります" } };
+    const want = { cause: { kind: "limit", scope: "seven_day_opus", resetsAt: epoch(1, 15, 12), text: "Claude の使用量の上限です（Opus）。12:00 ごろ戻ります" } };
     expect(turn(r, [asst({ model: "claude-opus-5-5" }), asst({ error: "rate_limit" }), rl("rejected", "seven_day_opus", epoch(1, 15, 12))], false)).toEqual(want);
     expect(turn(r, [asst({ error: "rate_limit" })], false)).toEqual(want); // event なし
     expect(turn(r, [asst({ error: "rate_limit" })], false)).toEqual(want);
@@ -136,14 +136,18 @@ describe("通知の文と戻る時刻（turn-text.ts）", () => {
 });
 
 // ---------------- つなぎ ----------------
+const FIVE_HOURS = 5 * 60 * 60 * 1000;
 function setup() {
   const pushes: { title: string; body: string; tag: string }[] = [];
+  const told: string[] = [];
+  const logs: string[] = [];
   const dir = mkdtempSync(join(tmpdir(), "aw-turn-alert-"));
-  const state = { working: true };
-  const alerts = createAlerts({ file: join(dir, "alerts.json"), notify: () => {}, push: (n) => void pushes.push(n), now: Date.now, working: () => state.working, log: () => {} });
+  const state = { working: true, now: NOW }; // 時計は手で進める（quiet の期限を跨ぐ）
+  const file = join(dir, "alerts.json");
+  const alerts = createAlerts({ file, notify: (b) => void told.push(b), push: (n) => void pushes.push(n), now: () => state.now, working: () => state.working, log: (s) => void logs.push(s) });
   const handle = turnCauseHandler(alerts);
   const heads = () => pushes.map((p) => p.title);
-  return { alerts, handle, pushes, heads, state };
+  return { alerts, handle, pushes, heads, told, logs, state, file };
 }
 type End = Extract<RuntimeEvent, { t: "turnEnd" }>;
 const fail = (cause?: End["cause"], o: Partial<End> = {}): End => ({ t: "turnEnd", ok: false, message: "API エラー", ...(cause ? { cause } : {}), ...o });
@@ -152,25 +156,64 @@ const OPUS: End["cause"] = { kind: "limit", scope: "seven_day_opus", text: "Clau
 const AUTH: End["cause"] = { kind: "auth", text: AUTH_TEXT };
 
 describe("[異常]・[直った] へのつなぎ", () => {
-  test("上限：同じ範囲の失敗は、何度流しても [異常] が 1 回。範囲が違えば別（key は <実行体>:limit:<範囲>）。文は実行体が渡したもの", () => {
+  test("上限：同じ範囲の失敗は、何度流しても [異常] が 1 回。控えの key は範囲ごと（<実行体>:limit:<範囲>）で、範囲が違えば別に載る。文は実行体が渡したもの", () => {
     const t = setup();
     for (let i = 0; i < 3; i++) t.handle("claude-code", fail(OPUS));
     expect(t.heads()).toEqual(["[異常]"]);
     expect(t.alerts.list().map((a) => a.key)).toEqual([limitKey("claude-code", "seven_day_opus")]);
     expect(t.alerts.list()[0].msg).toBe(OPUS!.text);
     t.handle("claude-code", fail({ kind: "limit", scope: "five_hour", text: "x" }));
-    t.handle("other", fail(OPUS)); // 別の実行体も別
+    t.handle("other", fail(OPUS)); // 別の実行体は、quiet も別
     expect(t.alerts.list().map((a) => a.key)).toEqual(["claude-code:limit:seven_day_opus", "claude-code:limit:five_hour", "other:limit:seven_day_opus"]);
+    expect(t.heads()).toEqual(["[異常]", "[異常]"]); // 同じ実行体の範囲違いは同じ上限（quiet）なので鳴らない。別の実行体は鳴る
   });
 
   test("上限：同じ範囲の成功で [直った] が 1 回（2 回目の成功は何も出さない）。文は実行体が渡したもの", () => {
     const t = setup();
     t.handle("claude-code", fail(OPUS));
+    t.state.now += FIVE_HOURS; // quiet が過ぎた（本当に解けたことを知らせる）
     t.handle("claude-code", okEnd(["five_hour", "seven_day_opus"]));
     t.handle("claude-code", okEnd(["five_hour", "seven_day_opus"]));
     expect(t.heads()).toEqual(["[異常]", "[直った]"]);
     expect(t.pushes[1].body).toBe("Claude の使用量の上限が解けました");
     expect(t.alerts.list()).toEqual([]);
+  });
+
+  test("quiet：同じ上限の間は、成功で解けて次の失敗で上げ直しても、画面の通知も秘書への知らせも 1 回だけ。控え・ログは今どおり", () => {
+    const t = setup();
+    for (let i = 0; i < 3; i++) {
+      t.handle("claude-code", fail(OPUS));
+      if (i < 2) t.handle("claude-code", okEnd(["seven_day_opus"])); // 別のエージェントの成功で解ける（上限は続いている）
+    }
+    expect(t.heads()).toEqual(["[異常]"]); // 上げ直しても鳴らない
+    expect(t.told).toEqual([`[異常] ${OPUS!.text}`]); // 秘書への知らせも 1 回だけ
+    expect(t.logs.filter((l) => l.startsWith("[異常]")).length).toBe(3); // ログと控えは今どおり（上げた 3 回とも残る）
+    expect(t.logs.filter((l) => l.startsWith("[直った]")).length).toBe(2);
+    expect(t.alerts.list().map((a) => a.key)).toEqual([limitKey("claude-code", "seven_day_opus")]);
+  });
+
+  test("quiet：期限が過ぎたあとの失敗は、今どおり 1 通鳴る（そのあとまた静かになる）", () => {
+    const t = setup();
+    t.handle("claude-code", fail(OPUS));
+    t.handle("claude-code", okEnd(["seven_day_opus"])); // 解ける（鳴らない）
+    t.state.now += FIVE_HOURS; // quiet の期限が過ぎた
+    t.handle("claude-code", fail(OPUS));
+    t.handle("claude-code", okEnd(["seven_day_opus"]));
+    t.handle("claude-code", fail(OPUS));
+    expect(t.heads()).toEqual(["[異常]", "[異常]"]); // 新しい事象として 1 通だけ
+  });
+
+  test("quiet の期限：戻る時刻（resetsAt）が分かればそこまで、分からなければ 5 時間、もう過ぎていれば 5 時間", () => {
+    const at = (t: ReturnType<typeof setup>) => t.alerts.list()[0].quietUntil;
+    const unknown = setup(); // 戻る時刻なし
+    unknown.handle("claude-code", fail(OPUS));
+    expect(at(unknown)).toBe(new Date(NOW + FIVE_HOURS).toISOString());
+    const known = setup(); // 3 時間後に戻る
+    known.handle("claude-code", fail({ ...OPUS, resetsAt: (NOW + 3 * 60 * 60 * 1000) / 1000 }));
+    expect(at(known)).toBe(new Date(NOW + 3 * 60 * 60 * 1000).toISOString());
+    const past = setup(); // 会話の状態に残っていた、もう過ぎた時刻は今の窓のものではない
+    past.handle("claude-code", fail({ ...OPUS, resetsAt: (NOW - 60 * 60 * 1000) / 1000 }));
+    expect(at(past)).toBe(new Date(NOW + FIVE_HOURS).toISOString());
   });
 
   test("上限：clears に入っていない範囲の成功では閉じない（opus が失敗・sonnet が成功、を 3 回繰り返しても [異常] 1 回だけで [直った] は出ない）", () => {
@@ -185,6 +228,7 @@ describe("[異常]・[直った] へのつなぎ", () => {
     }
     expect(t.heads()).toEqual(["[異常]"]);
     expect(t.alerts.list().map((a) => a.key)).toEqual(["claude-code:limit:seven_day_opus"]); // 2 ターン目以降も、範囲は同じ（別の key が増えない）
+    t.state.now += FIVE_HOURS; // quiet が過ぎた
     const good = turn(r, [asst({ model: "claude-opus-5-5" })], true); // opus が使えれば閉じる
     t.handle("claude-code", { ...okEnd(good.clears), backText: good.backText });
     expect(t.heads()).toEqual(["[異常]", "[直った]"]);
@@ -205,6 +249,7 @@ describe("[異常]・[直った] へのつなぎ", () => {
     const t = setup();
     t.handle("claude-code", fail(turn(r, [init("opus"), asst({ error: "rate_limit" })], false).cause));
     expect(t.alerts.list().map((a) => a.key)).toEqual(["claude-code:limit:unknown"]);
+    t.state.now += FIVE_HOURS; // quiet が過ぎた
     const good = turn(r, [init("opus"), asst({ model: "claude-opus-5-5" })], true);
     t.handle("claude-code", { ...okEnd(good.clears), backText: good.backText });
     expect(t.heads()).toEqual(["[異常]", "[直った]"]);
@@ -258,7 +303,10 @@ describe("[異常]・[直った] へのつなぎ", () => {
     t.handle("claude-code", fail(OPUS));
     expect(t.pushes).toEqual([]); // 同じ key は上げ直さない（出し直しの仕組みは無い）
     t.handle("claude-code", fail({ kind: "limit", scope: "five_hour", text: "Claude の使用量の上限です" }));
-    expect(t.heads()).toEqual(["[異常]"]);
+    expect(t.heads()).toEqual([]); // 同じ上限の間（quiet）なので、範囲が変わっても鳴らさない
+    t.state.now += FIVE_HOURS; // quiet が過ぎて、まだ上限が続いている
+    t.handle("claude-code", fail({ kind: "limit", scope: "seven_day", text: "Claude の使用量の上限です" }));
+    expect(t.heads()).toEqual(["[異常]"]); // 新しい事象として鳴る
   });
 });
 
@@ -276,5 +324,30 @@ describe("alerts の quietOffHours", () => {
     working = true;
     a.resolve("q", "戻った", { quietOffHours: true });
     expect(pushes).toEqual(["[異常]alert-l", "[直った]alert-q"]);
+  });
+});
+
+// quiet（group ごとの「いつまで黙るか」）は、alerts の側の約束：上げた 1 回目だけ鳴る・解けても鳴らない・期限が過ぎたら次の上げ下げは鳴る
+describe("alerts の quiet", () => {
+  test("group の quiet の間は、上げ下げとも秘書への知らせと画面の通知を出さない（控え・ログは今どおり）。期限が過ぎたら鳴る", () => {
+    const pushes: string[] = [];
+    const told: string[] = [];
+    const logs: string[] = [];
+    let now = NOW;
+    const file = join(mkdtempSync(join(tmpdir(), "aw-alert-silent-")), "alerts.json");
+    const a = createAlerts({ file, notify: (b) => void told.push(b), push: (n) => void pushes.push(n.title + n.tag), now: () => now, log: (s) => void logs.push(s) });
+    const q = { group: "g", until: NOW + 60_000 };
+    a.raise("k", "上限", { quiet: q }); // 事象の最初の 1 回
+    a.resolve("k", "解けた", { quiet: { group: "g" } });
+    a.raise("k", "上限", { quiet: q }); // 同じ事象の上げ直し
+    expect(pushes).toEqual(["[異常]alert-k"]);
+    expect(told).toEqual(["[異常] 上限"]);
+    expect(logs).toEqual(["[異常] 上限", "[直った] 解けた", "[異常] 上限"]); // ログは今どおり
+    expect(readAlerts(file).map((x) => x.key)).toEqual(["k"]); // quiet の控えは status には出ない
+    expect(readAlerts(file)[0].quietUntil).toBe(new Date(NOW + 60_000).toISOString()); // 期限は控えに残る（status が読む）
+    now += 60_000; // 期限が過ぎた
+    a.resolve("k", "解けた", { quiet: { group: "g" } });
+    a.raise("k", "上限", { quiet: q });
+    expect(pushes).toEqual(["[異常]alert-k", "[直った]alert-k", "[異常]alert-k"]);
   });
 });
