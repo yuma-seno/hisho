@@ -45,6 +45,21 @@ checks:
     - name: secrets
       commands:
         - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
+    # bun test（#50 で足した）。分離実行（--isolate）にしないと、bun test 既定の
+    # 「全ファイル同一プロセス」のせいで engine/test/archive/ の全ファイルが
+    # preload 段の DATA_DIR の不一致で落ち、archive の試験がそもそも流れない
+    # （DATA_DIR は engine/lib/archive/lib/paths.ts:8 でモジュール読み込み時に
+    # 一度だけ env から計算される）。除外しているのは、この Linux 環境で落ちる
+    # 既存の失敗のあるファイル（測定の詳細は Issue #50 と PR #49 の本文）と
+    # dev/e2e/installer.test.ts（docker 前提の通し試験。1 本ずつ数十秒かかるので
+    # 普段の bun test には入れない。同ファイル先頭に流し方の記載あり。
+    # **/installer.test.ts と書くと数秒で終わる engine/test/installer.test.ts の
+    # 部品の試験まで外れるので、e2e の方だけを指す）。
+    # Windows 向けの試験（stage・autostart）と Edge が必要な archive の試験を
+    # 含む。これらを skip や修正で減らせば、除外は外してよい。
+    - name: test
+      commands:
+        - bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/stage.test.ts' --path-ignore-patterns='**/guard.test.ts' --path-ignore-patterns='**/core-link.test.ts' --path-ignore-patterns='**/structure.test.ts' --path-ignore-patterns='**/hisho-current.test.ts' --path-ignore-patterns='**/parts-patrol.test.ts' --path-ignore-patterns='**/autostart.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'
     # - name: test-macos
     #   runs_on: macos-latest
     #   commands: ["bun test"]
