@@ -1,8 +1,11 @@
-// 版が上がったとき画面を 1 度だけ読み込み直す決まり（public/js/version.js）と、サーバーが sessions に版を載せること。関数を直接呼ぶ
-import { beforeEach, describe, expect, test } from "bun:test";
+// エンジンの版を画面に出す決まり：サーバーが sessions に載せること（web/view.ts）・読み込み直しの判断（public/js/version.js）・覚えた版を設定の画面に出すこと（public/js/state.js・views/settings.js）。関数を直接呼ぶ
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import pkg from "../../package.json" with { type: "json" };
 import { sessionsMsg } from "../lib/web/view.ts";
-import { checkVersion, resetLoadedVersion, shouldReload } from "../public/js/version.js";
+import { S } from "../public/js/state.js";
+import { checkVersion, keepVer, resetLoadedVersion, shouldReload } from "../public/js/version.js";
+import { serverSection } from "../public/js/views/settings.js";
 
 const store = (init: Record<string, string> = {}) => {
   const mp = new Map(Object.entries(init));
@@ -63,5 +66,58 @@ describe("checkVersion（つなぎ直しの流れ）", () => {
     checkVersion("1.0.0", st, () => void n++);
     expect(checkVersion("1.1.0", st, () => void n++)).toBe(false);
     expect(n).toBe(0);
+  });
+});
+
+describe("画面が覚える版（keepVer）", () => {
+  test("届いた版を覚える", () => {
+    expect(keepVer("", "0.1.2")).toBe("0.1.2");
+    expect(keepVer("0.1.2", "0.1.3")).toBe("0.1.3");
+  });
+  test("版が載っていない sessions（古いサーバー・つなぎ直しの途中）でも、前に分かった版のまま", () => {
+    expect(keepVer("0.1.2", undefined)).toBe("0.1.2");
+    expect(keepVer("0.1.2", "")).toBe("0.1.2");
+    expect(keepVer("", undefined)).toBe("");
+  });
+  test("版でない値（数・オブジェクト）は覚えない", () => {
+    expect(keepVer("0.1.2", 5 as unknown as string)).toBe("0.1.2");
+    expect(keepVer("", {} as unknown as string)).toBe("");
+  });
+});
+
+describe("設定の画面に版を出す（views/settings.js）。ブラウザーの部品は差し替えて、サーバーの節をそのまま組む", () => {
+  type El = { tag: string; className: string; textContent: string; attrs: Record<string, string>; kids: El[]; dataset: Record<string, string>; setAttribute(k: string, v: string): void; append(...c: El[]): void; addEventListener(): void };
+  const mk = (tag: string): El => ({ tag, className: "", textContent: "", attrs: {}, kids: [], dataset: {}, setAttribute(k, v) { this.attrs[k] = v; }, append(...c) { this.kids.push(...c); }, addEventListener() {} });
+  const texts = (e: El): string[] => [e.textContent, ...e.kids.flatMap(texts)].filter(Boolean);
+  const g = globalThis as { document?: unknown; location?: unknown };
+  const had: { document?: unknown; location?: unknown } = {};
+  beforeAll(() => {
+    had.document = g.document;
+    had.location = g.location;
+    g.document = { createElement: mk };
+    g.location = { host: "127.0.0.1:8790" };
+  });
+  afterAll(() => {
+    g.document = had.document;
+    g.location = had.location;
+    S.ver = "";
+  });
+
+  test("版が分かっていれば、サーバーの節に「版 0.1.2」と出す", () => {
+    S.ver = "0.1.2";
+    const t = texts(serverSection());
+    expect(t).toContain("サーバー");
+    expect(t).toContain("版 0.1.2");
+  });
+  test("版がまだ分からない（つながる前）ときは、版の行を出さない（つながりの行はそのまま）", () => {
+    S.ver = "";
+    const t = texts(serverSection());
+    expect(t.filter((s) => s.includes("版"))).toEqual([]);
+    expect(t).toContain("サーバー");
+    expect(t.some((s) => s.includes("つながって"))).toBe(true);
+  });
+  test("sessions の版は、画面の状態（S.ver）に写す（つながりが切れても残る）", () => {
+    const src = readFileSync(new URL("../public/js/state.js", import.meta.url), "utf8");
+    expect(src).toContain("S.ver = keepVer(S.ver, m.ver)");
   });
 });

@@ -1,7 +1,7 @@
 // 画面全体で使う状態（サーバーから届くもの）と、エージェントの状態の見せ方
 import { on, send } from "./conn.js";
 import { isStale, plain, setBadDue } from "./util.js";
-import { checkVersion, tabStore } from "./version.js";
+import { checkVersion, keepVer, tabStore } from "./version.js";
 
 export const S = {
   connected: false,
@@ -11,6 +11,7 @@ export const S = {
   pushKey: "",
   pushDevices: 0,
   saveError: "",
+  ver: "", // 動いているエンジンの版（設定の画面。つながりが切れても消さない）
   work: null, // 業務中・業務外 { on, since }（見出しの札）
   pause: null, // 全エージェント停止中 { on, since }（見出しの札・設定の画面）
   cards: new Map(), // 許可のカード（ID → 中身）
@@ -59,6 +60,7 @@ on("@close", () => {
 });
 on("sessions", (m) => {
   checkVersion(m.ver, tabStore, () => location.reload());
+  S.ver = keepVer(S.ver, m.ver);
   const before = S.agents;
   S.agents = m.agents ?? [];
   S.retired = m.retired ?? [];
