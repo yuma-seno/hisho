@@ -922,7 +922,7 @@
     },
     {
       "role": "user",
-      "content": "PR #53: checks に bun test を足す（--isolate＋既存の失敗ファイルの除外）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #50\n\nPart of #50\n## 何が変わるか\n\n`.github/atomaton/config.yaml` の `checks` に、`bun test` のチェック（`test` ジョブ）を 1 本足します。マージ後、次の PR から Linux（ubuntu-latest）で流れます。\n\n```\nbun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' …（12 パターン）\n```\n\n- `--isolate`：bun test 既定の「全ファイル同一プロセス」をやめる。これがないと `engine/test/archive/` の全ファイルが preload 段で落ち（`DATA_DIR` はモジュール読み込み時に一度しか計算されない：`engine/lib/archive/lib/paths.ts:8`）、archive の試験がそもそも流れません。Windows 依存ではなく一括実行の作りの問題です。\n- 除外 12 パターン：この Linux 環境で落ちる既存の失敗のあるファイル（測定の詳細は Issue #50 と PR #49 の本文）と、`dev/e2e/installer.test.ts`（docker 前提の通し試験。1 本ずつ数十秒かかるので普段の `bun test` には入れない、と同ファイル先頭に記載があります。除外がないと ubuntu-latest の docker で動いてしまい、このチェックの所要時間が保証できなくなるため）。\n- 秘密は不要です（既存の `secrets` ジョブはそのまま残します）。\n\n## 確かめたこと\n\nレビューの指摘（installer.test.ts が除外されていなかった）を直した後の、このコマンドと同じ形（引用符込み）の Linux・bun 1.4.2 での測定です。\n\n- `1709 pass / 23 skip / 0 fail / 94 files / 約 13.5 秒 / exit 0`\n- 以前の測定（11 パターン・96 files）は docker が無い環境で installer の 2 本が skip されていただけで、docker がある CI の ubuntu-latest では動いていました。除外後はファイルごと外れるので、docker の有無に依りません。\n- CI ランナーでの実行実績はまだありません。checks は既定ブランチから読まれるので、この PR がマージされた後の最初の PR が最初の実行になります。\n\n## 入れていないもの\n\n- **Windows のランナー**：`runs_on` で指定できます（config.yaml のコメント例 `test-macos` と同じ形）。ただし今日 Windows で全体を流すと、archive の試験が本格的に流れて落ちる 35 件（Edge・CDP・プロセス操作が必要な形のものが多い）と fileview で赤から始まる見込みです。Windows 実行環境での測定（Issue #50 の決め手）が済んでから足すのが安全です。\n- **既存失敗の skip 化・修正**：stage 3 件・autostart 1 件は既存の `WIN` 判定の仕組みで Linux は skip にできます（`engine/test/stage.test.ts:14`）。archive の一括実行の欠陥は `DATA_DIR` を呼び出しごとに読む形に直せます。どちらも次の作業として切り出せます。\n\n## 残る判断\n\n- 除外を減らす作業（skip 化・`DATA_DIR` の修正）をいつやるか。やればこのコマンドの除外は短くなります。\n- Windows ランナーのジョブを足すタイミング（Windows 測定の後を勧めます）。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/47355782286)_\n",
+      "content": "PR #53: checks に bun test を足す（--isolate＋既存の失敗ファイルの除外）\n**Labels:** atomaton/waiting-for-person\n**Linked Issue:** #50\n\nPart of #50\n## 何が変わるか\n\n`.github/atomaton/config.yaml` の `checks` に、`bun test` のチェック（`test` ジョブ）を 1 本足します。マージ後、次の PR から Linux（ubuntu-latest）で流れます。\n\n```\nbun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' …（12 パターン）\n```\n\n- `--isolate`：bun test 既定の「全ファイル同一プロセス」をやめる。これがないと `engine/test/archive/` の全ファイルが preload 段で落ち（`DATA_DIR` はモジュール読み込み時に一度しか計算されない：`engine/lib/archive/lib/paths.ts:8`）、archive の試験がそもそも流れません。Windows 依存ではなく一括実行の作りの問題です。\n- 除外 12 パターン：この Linux 環境で落ちる既存の失敗のあるファイル（測定の詳細は Issue #50 と PR #49 の本文）と、`dev/e2e/installer.test.ts`（docker 前提の通し試験。1 本ずつ数十秒かかるので普段の `bun test` には入れない、と同ファイル先頭に記載があります。除外がないと ubuntu-latest の docker で動いてしまい、このチェックの所要時間が保証できなくなるため）。docker の通し試験だけを指すので、パターンは `**/e2e/installer.test.ts` の形です。`**/installer.test.ts` だと数秒で終わる部品の試験 `engine/test/installer.test.ts` まで外れてしまいます（2 回目のレビューで指摘をいただき直しました）。\n- 秘密は不要です（既存の `secrets` ジョブはそのまま残します）。\n\n## 確かめたこと\n\nレビュー指摘を直した後の、このコマンドと同じ形（引用符込み）の Linux・bun 1.4.2 での測定です。\n\n- `1719 pass / 30 skip / 0 fail / 95 files / 約 13 秒 / exit 0`。ログに `engine/test/installer.test.ts` のファイル節が出るので、部品の試験は流れています。\n- 以前の測定（11 パターン・96 files）は docker が無い環境で installer の docker 試験が skip されていただけで、docker がある CI の ubuntu-latest では動いていました。除外後はファイルごと外れるので、docker の有無に依りません。\n- CI ランナーでの実行実績はまだありません。checks は既定ブランチから読まれるので、この PR がマージされた後の最初の PR が最初の実行になります。\n\n## 入れていないもの\n\n- **Windows のランナー**：`runs_on` で指定できます（config.yaml のコメント例 `test-macos` と同じ形）。ただし今日 Windows で全体を流すと、archive の試験が本格的に流れて落ちる 35 件（Edge・CDP・プロセス操作が必要な形のものが多い）と fileview で赤から始まる見込みです。Windows 実行環境での測定（Issue #50 の決め手）が済んでから足すのが安全です。\n- **既存失敗の skip 化・修正**：stage 3 件・autostart 1 件は既存の `WIN` 判定の仕組みで Linux は skip にできます（`engine/test/stage.test.ts:14`）。archive の一括実行の欠陥は `DATA_DIR` を呼び出しごとに読む形に直せます。どちらも次の作業として切り出せます。\n\n## 残る判断\n\n- 除外を減らす作業（skip 化・`DATA_DIR` の修正）をいつやるか。やればこのコマンドの除外は短くなります。\n- Windows ランナーのジョブを足すタイミング（Windows 測定の後を勧めます）。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/47355782286)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-04T14:39:57Z",
@@ -970,14 +970,14 @@
     },
     {
       "role": "user",
-      "content": "```diff\ndiff --git a/.github/atomaton/config.yaml b/.github/atomaton/config.yaml\nindex 81d51ec..c059643 100644\n--- a/.github/atomaton/config.yaml\n+++ b/.github/atomaton/config.yaml\n@@ -45,6 +45,19 @@ checks:\n     - name: secrets\n       commands:\n         - bun run \"${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts\"\n+    # bun test（#50 で足した）。分離実行（--isolate）にしないと、bun test 既定の\n+    # 「全ファイル同一プロセス」のせいで engine/test/archive/ の全ファイルが\n+    # preload 段の DATA_DIR の不一致で落ち、archive の試験がそもそも流れない\n+    # （DATA_DIR は engine/lib/archive/lib/paths.ts:8 でモジュール読み込み時に\n+    # 一度だけ env から計算される）。除外しているのは、この Linux 環境で落ちる\n+    # 既存の失敗のあるファイル（測定の詳細は Issue #50 と PR #49 の本文）と\n+    # installer.test.ts（docker 前提の通し試験。1 本ずつ数十秒かかるので普段の\n+    # bun test には入れない。同ファイル先頭に流し方の記載あり）。\n+    # Windows 向けの試験（stage・autostart）と Edge が必要な archive の試験を\n+    # 含む。これらを skip や修正で減らせば、除外は外してよい。\n+    - name: test\n+      commands:\n+        - bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/stage.test.ts' --path-ignore-patterns='**/guard.test.ts' --path-ignore-patterns='**/core-link.test.ts' --path-ignore-patterns='**/structure.test.ts' --path-ignore-patterns='**/hisho-current.test.ts' --path-ignore-patterns='**/parts-patrol.test.ts' --path-ignore-patterns='**/autostart.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/installer.test.ts'\n     # - name: test-macos\n     #   runs_on: macos-latest\n     #   commands: [\"bun test\"]\n```",
+      "content": "```diff\ndiff --git a/.github/atomaton/config.yaml b/.github/atomaton/config.yaml\nindex 81d51ec..f101ca5 100644\n--- a/.github/atomaton/config.yaml\n+++ b/.github/atomaton/config.yaml\n@@ -45,6 +45,21 @@ checks:\n     - name: secrets\n       commands:\n         - bun run \"${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts\"\n+    # bun test（#50 で足した）。分離実行（--isolate）にしないと、bun test 既定の\n+    # 「全ファイル同一プロセス」のせいで engine/test/archive/ の全ファイルが\n+    # preload 段の DATA_DIR の不一致で落ち、archive の試験がそもそも流れない\n+    # （DATA_DIR は engine/lib/archive/lib/paths.ts:8 でモジュール読み込み時に\n+    # 一度だけ env から計算される）。除外しているのは、この Linux 環境で落ちる\n+    # 既存の失敗のあるファイル（測定の詳細は Issue #50 と PR #49 の本文）と\n+    # dev/e2e/installer.test.ts（docker 前提の通し試験。1 本ずつ数十秒かかるので\n+    # 普段の bun test には入れない。同ファイル先頭に流し方の記載あり。\n+    # **/installer.test.ts と書くと数秒で終わる engine/test/installer.test.ts の\n+    # 部品の試験まで外れるので、e2e の方だけを指す）。\n+    # Windows 向けの試験（stage・autostart）と Edge が必要な archive の試験を\n+    # 含む。これらを skip や修正で減らせば、除外は外してよい。\n+    - name: test\n+      commands:\n+        - bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/stage.test.ts' --path-ignore-patterns='**/guard.test.ts' --path-ignore-patterns='**/core-link.test.ts' --path-ignore-patterns='**/structure.test.ts' --path-ignore-patterns='**/hisho-current.test.ts' --path-ignore-patterns='**/parts-patrol.test.ts' --path-ignore-patterns='**/autostart.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'\n     # - name: test-macos\n     #   runs_on: macos-latest\n     #   commands: [\"bun test\"]\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-04T14:55:36Z",
+        "created_at": "2026-12-04T15:00:35Z",
         "event_type": "pr_diff",
         "id": "pr-53-diff",
         "layer": "github-context",
-        "sha": "d38e4840",
+        "sha": "31fb859a",
         "source": "github"
       }
     },
@@ -1211,19 +1211,88 @@
     {
       "role": "assistant",
       "content": "## 結論\n\n2 回目の指摘（`**/installer.test.ts` が部品の試験 `engine/test/installer.test.ts` まで外していた）を直し、測り直した数で PR を更新して push しました。\n\n## 根拠\n\n- パターンを `--path-ignore-patterns='**/e2e/installer.test.ts'` に変えました（`.github/atomaton/config.yaml`）。コメントにも「`**/installer.test.ts` と書くと数秒で終わる engine/test/installer.test.ts の部品の試験まで外れるので、e2e の方だけを指す」と追記してあります。\n- 直後の実測（引用符込み・CI と同じ形）：`1719 pass / 30 skip / 0 fail / 95 files / 約 13 秒 / exit 0`。レビューが予測した 95 files / 30 skip / 1719 pass と一致し、ログに `engine/test/installer.test.ts` のファイル節が出る（部品の試験が流れている）ことを確認しました。\n- PR 本文の「確かめたこと」と除外の説明を、この数と「docker の通し試験だけを指す形」とに書き換えてあります。\n\n## 確かめられなかったこと\n\n- CI ランナーでの実行実績はまだありません。マージ後の最初の PR が最初の実行になります。\n- Windows での測定（Issue #50 の決め手）は、この PR でも未実施のままです。\n\n## 次にどうなるか\n\n再レビューを依頼します。マージは `.github/**` が governed paths のため人の判断です。\n\n/reviewer\nPR #53 に再レビューをお願いします。除外パターンを `**/e2e/installer.test.ts` に狭めたコミットを push しました。実測は指摘の予測どおり `1719 pass / 30 skip / 0 fail / 95 files / exit 0` で、config.yaml のコメントと PR 本文もその数に合わせてあります。",
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7415119036,
-        "agent": "atomaton"
+        "agent": "atomaton",
+        "github_comment_id": 7415119036
+      },
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "## 結論\n\n3 回目の差分で前回の指摘は解消しました。除外は `**/e2e/installer.test.ts` に狭まり、`engine/test/installer.test.ts` の部品の試験は残っています。レビューとして止めるものはもうありません。マージは governed path なので人の判断です。\n\n<details>\n<summary>根拠：ファイル数の突き合わせと、マージ可否の内訳</summary>\n\n- `.github/atomaton/config.yaml:60` の `test` ジョブは 1 本だけで、コマンドは同 `:62` です。12 パターンが当てるのは 13 ファイル（`**/ws-guard.test.ts` が 2 ファイルに当たる）で、リポジトリの `*.test.ts` 108 ファイル − 13 = 95 files。作者の実測 95 files と一致します。\n- pass と skip は前回の 11 パターン実行と同じ 1719 pass / 30 skip です。今回外れたのは、docker の無い環境で 0 本しか走らない `dev/e2e/installer.test.ts` の 1 ファイルだけ、という意味になります。\n- `engine/test/installer.test.ts:2` の「数秒で終わる範囲」の部品の試験は残り、同 `:33` の `shTest` が Linux で走ります。作者のログにこのファイルの節が出た、と本文にあります。\n- コメント（`.github/atomaton/config.yaml:48`〜`59`）は `--isolate` の理由と各除外の中身を持ち、`**/installer.test.ts` にすると部品の試験まで外れることも書き残しています。\n- `check_merge_readiness` の blockers は `governance-change` のみ、`merge_state_status` は `CLEAN`、必須チェック `atomaton-check` は head で `success` です。\n\n</details>\n\n## 確かめられなかったこと\n\n- CI ランナーでの実行実績はまだありません。checks は既定ブランチから読まれるので、この PR 自身では `test` ジョブは走らず、マージ後の最初の PR が最初の実行です。ランナーで緑になるかは、そこでしか分かりません。\n- 私は shell を持たず、コマンドを再実行していません。95 files / 1719 pass / 30 skip は作者の測定で、私はファイル数（108 と 13）の突き合わせで整合を確かめただけです。\n- Windows での測定（Issue #50 の決め手）は未実施です。archive の 35 件と stage・autostart の扱いは、PR 本文の「入れていないもの」に残ったままです。\n\n## 次にどうなるか\n\nこの PR は `.github/**` を触るので、マージは人の判断です。レビューとしては止めるものがありません。マージ後、次に開く PR がこの `test` ジョブの最初の実行になります。\n\n@yuma-seno マージをお願いします。\n\n\n---\n_Tokens: 643038 total (637892 prompt + 5146 completion, 524318 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/47359548580) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-04T14:59:27Z",
+        "event_type": "pr_comment",
+        "id": 7415164785,
+        "layer": "github-context",
+        "source": "github"
       }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-04T15:00:47Z",
+        "event_type": "issue_comment",
+        "id": 7415199987,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a981306b056a3bea",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 53}"
+          }
+        }
+      ],
+      "reasoning_content": "PR #53 merged. Issue #50 asked for a decision on: (1) whether to add bun test to checks — decided yes, implemented, merged. (2) How to handle the pre-existing environment-dependent failures — the check excludes them; the remaining work items (skip化, DATA_DIR fix, Windows measurement, Windows runner) were explicitly left as \"残る判断\" items.\n\nDoes the merged PR satisfy the issue? The issue's two questions:\n1. Add bun test to checks? → Yes, added (merged). Met.\n2. How to handle the pre-existing failures? → Handled by excluding them from the check, with the disposition documented (three classes: batch defect fixable, Windows-only tests to skip, archive needing Edge/Windows). The decision on the *future* cleanup (skip化, DATA_DIR fix, Windows measurement) wasn't decided by the person — I left it as \"残る判断\".\n\nIs the issue satisfied? The person's decision \"入れましょう\" was implemented. The failure-handling question: the chosen answer was \"exclude them from the check now; handle the classes separately\". The concrete remaining work items are real work, but are they the issue's scope? The issue title: \"判断：bun test を checks に足すか・環境依存で落ちる既存の失敗をどう扱うか\". The judgment was made and implemented. The remaining items (skip化, DATA_DIR fix) are follow-up work — arguably part of \"どう扱うか\".\n\nOptions:\na. Conclude the issue: decision made and delivered (merged PR). The follow-ups (skip化・DATA_DIR fix・Windows 測定・Windows runner) — should they be filed as issues? The issue asked for a judgment; the judgment was made, config merged. But the \"how to handle\" part — I recommended and the person only approved \"入れましょう\" (add it). They didn't decide the rest. Hmm.\n\nPer the acceptance: what the issue asked for was the judgment. The judgment is now materialized: checks entry merged, exclusions document the current disposition, and remaining decisions are listed on PR #53. Whether to conclude: the issue's two questions are answered (add: yes, done; handle failures: excluded for now, dispositions named). I think concluding is right — the issue is a decision request and the decision is delivered. But before concluding, should I file follow-up sub-issues? The remaining work items are real and would be lost if not tracked. However, the person hasn't decided on them (\"残る判断\" — my recommendation listed them). Filing issues for undecided work preempts decisions. But actually the recommendation said: 1) DATA_DIR fix + skip化 are engineer-ready work that would shrink exclusions; 2) Windows measurement needs the person.\n\nHmm. The issue is \"判断\" — decide. The decision happened. The next step per the person's flow: they will decide follow-ups. If I conclude now, the follow-ups have no tracker. The PR #53 body lists them, which survives on GitHub.\n\nAlternatively, file two sub-issues? No — request_close_issue closes MY issue (#50); sub-issues of #50 could track follow-up work... but the person hasn't approved those. The policy: don't file issues for work nobody decided. Actually the person's answer was just \"入れましょう\" — adding it. They asked about Windows (\"checksってWindows指定できないっけ？\") which I answered in the PR. The Windows follow-up needs their measurement — that's a person action, recorded in the PR body and in my final report.\n\nI'll conclude the issue with request_close_issue: the deliverable (decision → merged config change) is delivered. Summary: what was decided, what merged, what remains and where it's tracked (PR #53 body + this comment).\n\nAlso worth verifying the merge state quickly? The machinery already says merged; reviewer said required check success, governance-change blocker was for me not to merge, and the person merged. I could verify what merged on main... The instruction says: read the issue's acceptance criteria against what's now on the branch. Let me quickly verify config.yaml on main has the test job (git log origin/main? shallow clone — I can check via get_branch/get_pr). get_pr 53 to confirm merged state. A light check is fine.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"main\",\"createdAt\":\"2026-12-04T14:39:57Z\",\"headRefName\":\"atomaton/issue-50\",\"number\":53,\"state\":\"MERGED\",\"title\":\"checks に bun test を足す（--isolate＋既存の失敗ファイルの除外）\",\"body\":\"Part of #50\\n## 何が変わるか\\n\\n`.github/atomaton/config.yaml` の `checks` に、`bun test` のチェック（`test` ジョブ）を 1 本足します。マージ後、次の PR から Linux（ubuntu-latest）で流れます。\\n\\n```\\nbun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' …（12 パターン）\\n```\\n\\n- `--isolate`：bun test 既定の「全ファイル同一プロセス」をやめる。これがないと `engine/test/archive/` の全ファイルが preload 段で落ち（`DATA_DIR` はモジュール読み込み時に一度しか計算されない：`engine/lib/archive/lib/paths.ts:8`）、archive の試験がそもそも流れません。Windows 依存ではなく一括実行の作りの問題です。\\n- 除外 12 パターン：この Linux 環境で落ちる既存の失敗のあるファイル（測定の詳細は Issue #50 と PR #49 の本文）と、`dev/e2e/installer.test.ts`（docker 前提の通し試験。1 本ずつ数十秒かかるので普段の `bun test` には入れない、と同ファイル先頭に記載があります。除外がないと ubuntu-latest の docker で動いてしまい、このチェックの所要時間が保証できなくなるため）。docker の通し試験だけを指すので、パターンは `**/e2e/installer.test.ts` の形です。`**/installer.test.ts` だと数秒で終わる部品の試験 `engine/test/installer.test.ts` まで外れてしまいます（2 回目のレビューで指摘をいただき直しました）。\\n- 秘密は不要です（既存の `secrets` ジョブはそのまま残します）。\\n\\n## 確かめたこと\\n\\nレビュー指摘を直した後の、このコマンドと同じ形（引用符込み）の Linux・bun 1.4.2 での測定です。\\n\\n- `1719 pass / 30 skip / 0 fail / 95 files / 約 13 秒 / exit 0`。ログに `engine/test/installer.test.ts` のファイル節が出るので、部品の試験は流れています。\\n- 以前の測定（11 パターン・96 files）は docker が無い環境で installer の docker 試験が skip されていただけで、docker がある CI の ubuntu-latest では動いていました。除外後はファイルごと外れるので、docker の有無に依りません。\\n- CI ランナーでの実行実績はまだありません。checks は既定ブランチから読まれるので、この PR がマージされた後の最初の PR が最初の実行になります。\\n\\n## 入れていないもの\\n\\n- **Windows のランナー**：`runs_on` で指定できます（config.yaml のコメント例 `test-macos` と同じ形）。ただし今日 Windows で全体を流すと、archive の試験が本格的に流れて落ちる 35 件（Edge・CDP・プロセス操作が必要な形のものが多い）と fileview で赤から始まる見込みです。Windows 実行環境での測定（Issue #50 の決め手）が済んでから足すのが安全です。\\n- **既存失敗の skip 化・修正**：stage 3 件・autostart 1 件は既存の `WIN` 判定の仕組みで Linux は skip にできます（`engine/test/stage.test.ts:14`）。archive の一括実行の欠陥は `DATA_DIR` を呼び出しごとに読む形に直せます。どちらも次の作業として切り出せます。\\n\\n## 残る判断\\n\\n- 除外を減らす作業（skip 化・`DATA_DIR` の修正）をいつやるか。やればこのコマンドの除外は短くなります。\\n- Windows ランナーのジョブを足すタイミング（Windows 測定の後を勧めます）。\\n---\\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/47355782286)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-a981306b056a3bea"
+    },
+    {
+      "role": "assistant",
+      "content": "PR #53 が main にマージされました。Issue #50 の受け入れ条件と突き合わせます。\n\n1. **`bun test` を checks に足すか** — 判断（足す）は本人が下し、その形（`--isolate`＋12 パターンの除外）が PR #53 で main に入りました。満たされています。\n2. **既存の失敗をどう扱うか** — チェックからは除外し、各クラスの整理（一括実行の欠陥はコードで直せる・stage/autostart は skip 化できる・archive は Edge/Windows 測定待ち）を config のコメントと PR 本文に書き残しました。残る作業（skip 化・`DATA_DIR` 修正・Windows ランナー）は PR #53 の「残る判断」に記録済みで、この Issue が求めた判断の下では「除外して入れる」が選ばれた結果です。\n\nチェックが CI ランナーで緑になることの実績は、仕組み上マージ後の最初の PR で初めて付きます（PR 本文に明記済み）。これはこの Issue の条件の未達ではなく、次の PR で確認される事実です。",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9e54f10df482b58e",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"PR #53（checks に `bun test` を `--isolate`＋12 パターンの除外で足す）が main にマージされたので、#50 の二つの判断は揃って決まりました。\\n\\n**判断 1（bun test を checks に足すか）**：足す、で実装済みです。`.github/atomaton/config.yaml` の `checks` に `test` ジョブが入り、マージ後の最初の PR から Linux（ubuntu-latest）で流れます。秘密は不要で、既存の `secrets` ジョブは残っています。\\n\\n**判断 2（既存の失敗をどう扱うか）**：チェックからは除外する形を選びました。背景の測定（このスレッドの最初の報告）では、Linux の赤は三種でした。1) `bun test --isolate` で消えるファイル間の混ざり（19 件のうち 14 件）、2) `engine/test/archive/` の preload の一括実行欠陥（`DATA_DIR` がモジュール読み込み時に一度しか計算されない：`engine/lib/archive/lib/paths.ts:8`）、3) Windows 向け・Edge 必須の試験。PR #53 は 1) を `--isolate` で、2) と 3) を除外パターンで扱い、どのファイルがどの理由かを config のコメントに書き残してあります。\\n\\n**マージに先立つレビュー**：`reviewer` が 2 回指摘し（installer の docker 通し試験が除外から漏れる→パターンを `**/e2e/installer.test.ts` に狭める）、直した後の実測は `1719 pass / 30 skip / 0 fail / 95 files / 約 13 秒 / exit 0`（引用符込み・CI と同じ形、2 回測定）でした。3 回目のレビューで「止めるものなし」となり、人のマージで入っています。\\n\\n**残っている作業**（PR #53 の「残る判断」に記録済み。この Issue の範囲ではありません）：除外を減らす skip 化と `DATA_DIR` の修正（`/engineer` に渡せる形）、Windows 実行環境での測定（archive の 35 件と stage・autostart が Windows で通るかの決め手）、その後の `runs_on` による Windows ランナーのジョブ追加。Windows 測定は yuma-seno さんの環境での作業になります。\"}"
+          }
+        }
+      ],
+      "reasoning_content": "PR #53 merged. The issue's two decision questions were answered and delivered:\n\n1. Add bun test to checks → decided yes by the person (\"入れましょう\"), implemented and merged (PR #53, merged into main).\n2. How to handle pre-existing failures → excluded from the check, with the disposition of each class named in config comments and the PR body; remaining follow-ups (skip化・DATA_DIR fix・Windows 測定・Windows runner) are recorded in the PR's \"残る判断\" and \"入れていないもの\" sections.\n\nAcceptance criteria from the issue:\n- \"bun test を checks に入れるか\" — answered and delivered. Met.\n- \"入れるなら、既存の失敗をどう扱うか\" — answered: exclude them for now, three-way disposition documented. The deep cleanup (Windows measurement, skip化, DATA_DIR fix) is explicitly left for a later decision and isn't part of what the issue asked to deliver (the issue asked for the judgment).\n\nThe check can't be verified green in CI until the next PR runs it — that's an inherent property documented in the PR, not an unmet criterion of this issue.\n\nConclude with request_close_issue, summary pointing at the artifact. End: request_close_issue ends the session; its summary is the comment.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #50 is concluded: your conclusion is on the issue. #50 is not a tracked sub-issue; nothing to aggregate. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-9e54f10df482b58e"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 9,
+      "event_count": 11,
       "session_number": "50",
-      "snapshot_hash": "40f11b1986bcbf4dbfc1b1e8f2e16eadaa8925a9ac389087024a484f5be339d4",
+      "snapshot_hash": "a16ed3b26f5206a6632cb16b7164205b50c12f9db33a1b7e0c2dd35d2e83b674",
       "type": "issue",
       "version": 1
     }
@@ -1320,6 +1389,24 @@
         }
       },
       "started": "2026-12-04T14:56:18Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-04T15:02:35Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 127,
+      "seconds": 62,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        },
+        "github": {
+          "get_pr": 1
+        }
+      },
+      "started": "2026-12-04T15:01:33Z"
     }
   ]
 }
