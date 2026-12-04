@@ -4,7 +4,7 @@
 import "./preload.ts";
 import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { EXCLUDE, INCLUDE, PREFIX, pack, pathspecs } from "../../dev/release/pack.ts";
@@ -35,8 +35,29 @@ describe("config.yaml：2 段の配線", () => {
     expect(cfg.deploy.on_demand ?? []).toEqual([]);
   });
 
-  test("古い release.yml は無い（2 段目が二重に動かない）", () => {
-    expect(existsSync(join(ROOT, ".github", "workflows", "release.yml"))).toBe(false);
+  test("タグ付けと publish は config の 2 段だけで、workflow からは二重に動かない", () => {
+    // release.yml は宣言（package.json の版上げ PR の作成とマージ）だけをする。
+    // タグと Release を作るのは config.yaml の deploy（on_merge の tag、on_tag の
+    // publish）だけ、が不変条件。ファイルの有無ではなく、workflow の実行コマンドが
+    // 段を呼ばないことで確かめる。コメント行と、文の中で名前に触れるだけの行は
+    // 対象にしない（呼ぶときは必ず dev/release/release.ts の形で現れる）。
+    const wfDir = join(ROOT, ".github", "workflows");
+    for (const f of readdirSync(wfDir)) {
+      if (!f.endsWith(".yml") && !f.endsWith(".yaml")) continue;
+      const wf = Bun.YAML.parse(readFileSync(join(wfDir, f), "utf8")) as any;
+      for (const job of Object.values(wf.jobs ?? {}) as any[]) {
+        for (const step of job.steps ?? []) {
+          const commands = String(step.run ?? "")
+            .split("\n")
+            .filter((line) => !line.trimStart().startsWith("#"))
+            .join("\n");
+          expect(commands).not.toContain("dev/release/release.ts tag");
+          expect(commands).not.toContain("dev/release/release.ts publish");
+          expect(commands).not.toContain("gh release create");
+          expect(commands).not.toContain("git tag");
+        }
+      }
+    }
   });
 });
 
