@@ -1,0 +1,22 @@
+diff --git a/engine/test/transcript-more.test.ts b/engine/test/transcript-more.test.ts
+index e2baa92..856b6f1 100644
+--- a/engine/test/transcript-more.test.ts
++++ b/engine/test/transcript-more.test.ts
+@@ -267,4 +267,5 @@ const L121 = "い".repeat(121);
+ 
+ rmSync(dir, { recursive: true, force: true });
+ console.log(`\n${n - bad}/${n} ok`);
+-if (bad) process.exit(1);
++// 全部の試験を 1 回で流す（bun test）とき、process.exit は試験の流れごと終わらせる（ここより後の試験が出ない）。落ちたものがあれば例外で知らせる
++if (bad) throw new Error(`transcript-more：NG ${bad} 件`);
+diff --git a/tools/github-watch/test/watch.test.ts b/tools/github-watch/test/watch.test.ts
+index 328222f..0c0803c 100644
+--- a/tools/github-watch/test/watch.test.ts
++++ b/tools/github-watch/test/watch.test.ts
+@@ -284,4 +284,5 @@ const T2: [string, string][] = [["o/r", "5"], ["o/r", "6"]];
+   check("1 つだけ（PR・--by me）：従来の呼び方のまま動き、見出しに種類が付く", code === 0 && log.join("|") === "見張り開始：o/r#8（PR）（me の書き込みと状態の変化。2 分ごと）|o/r#8（PR）に変化：|レビュー（APPROVED）｜me｜https://x/r7｜良い", { code, log });
+ }
+ console.log(bad ? `NG ${bad} 件 / ${n}` : `全部 ok（${n} 件）`);
+-process.exit(bad ? 1 : 0);
++// 全部の試験を 1 回で流す（bun test）とき、process.exit は試験の流れごと終わらせる（失敗があっても終了コード 0 になる）。落ちたものがあれば例外で知らせる
++if (bad) throw new Error(`github-watch：NG ${bad} 件`);
