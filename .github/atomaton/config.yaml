@@ -44,7 +44,7 @@ checks:
   jobs:
     - name: secrets
       commands:
-        - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan_secrets.ts"
+        - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
     # - name: test-macos
     #   runs_on: macos-latest
     #   commands: ["bun test"]
