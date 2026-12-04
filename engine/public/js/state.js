@@ -12,6 +12,7 @@ export const S = {
   pushDevices: 0,
   saveError: "",
   work: null, // 業務中・業務外 { on, since }（見出しの札）
+  pause: null, // 全エージェント停止中 { on, since }（見出しの札・設定の画面）
   cards: new Map(), // 許可のカード（ID → 中身）
   retired: [], // しまったエージェント（agents/_retired/。画面で読むだけ）。しまった新しい順
   labels: {}, // エージェント名 → 画面の名前（しまわれたあとも使う）
@@ -67,6 +68,7 @@ on("sessions", (m) => {
   S.pushDevices = m.push?.devices ?? 0;
   S.saveError = m.saveError ?? "";
   S.work = m.work ?? null;
+  S.pause = m.pause ?? null;
   changed({ sessions: true, gone: before.filter((a) => !agentOf(a.name)) });
 });
 on("desk", (m) => {

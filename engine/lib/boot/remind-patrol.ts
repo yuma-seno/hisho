@@ -2,6 +2,7 @@
 // 始めるのは起動の最後（古いサーバーが止まったあと。サーバーは同時に 1 つだけで、先に動いている間は runServer が先へ進まない）
 import { agents } from "../app/agents.ts";
 import { notify, type DeliverOpts } from "../app/session.ts";
+import { paused } from "../app/pause.ts";
 import { workLine } from "../app/work.ts";
 import { log } from "../core/util.ts";
 import { createPatrol, type PatrolDeps } from "../remind/patrol.ts";
@@ -13,8 +14,9 @@ export type RemindIo = {
   notify(to: string, text: string, o?: DeliverOpts): unknown;
   has(agent: string): boolean;
   alerts: { raise(key: string, msg: string): boolean; resolve(key: string, msg?: string): boolean };
+  paused?(): boolean; // 全エージェント停止中（Web 画面から）。見回りは届けの試行ごと飛ばす
 };
-export const realRemindIo: RemindIo = { notify, has: (a) => agents.has(a), alerts };
+export const realRemindIo: RemindIo = { notify, has: (a) => agents.has(a), alerts, paused };
 
 // 見回りの組み立て。守る点（試験で確かめる）：渡しは取り込み（onSettled）まで決着しない（ng のときは表に「鳴った」を書かない）・控えに入れない配送（volatile）・異常は remind: の鍵で上げ下げ
 export function remindDeps(io: RemindIo): PatrolDeps {
@@ -26,6 +28,7 @@ export function remindDeps(io: RemindIo): PatrolDeps {
     deliver: (to, text) => new Promise<boolean>((res) => io.notify(to, text, { volatile: true, onSettled: res })),
     alert: (key, on, text) => void (on ? io.alerts.raise(`remind:${key}`, text) : io.alerts.resolve(`remind:${key}`, text)),
     status: (to) => (to === SECRETARY ? workLine() : undefined),
+    paused: io.paused,
   };
 }
 

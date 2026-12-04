@@ -80,6 +80,7 @@ function setup(o: { settleMs?: number; preflight?: { ok: true } | { ok: false; m
     save: () => {},
     saveSoon: () => {},
     lowMemory: () => false,
+    paused: () => false,
     launchSpec: () => ({ cwd: "/x", instructions: "I", tools: [], toolInstructions: "", toolKits: [], memoryDir: "/m", agentHome: "/h" }),
     notifyAgent: () => {},
     recordUsage: () => {},

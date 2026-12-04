@@ -13,7 +13,8 @@ import { changed } from "../web/hub.ts";
 import { appHome } from "../os/app-home.ts";
 import { lowMemory } from "../os/proc.ts";
 import { agentDir, agentRel, ROOT, SECRETARY } from "./paths.ts";
-import { isNewer, rec, save, saveSoon } from "./record.ts";
+import { paused, setPaused } from "./pause.ts";
+import { flush, isNewer, rec, save, saveSoon } from "./record.ts";
 import { recordLimits, recordUsage } from "./spend.ts";
 import { toolDefsFor, toolInstructions } from "./tool-context.ts";
 import { engineSkillKits, toolRoot } from "./tool-kits.ts";
@@ -96,6 +97,7 @@ const env: DeliveryEnv = {
   save,
   saveSoon,
   lowMemory: () => lowMemory(MIN_FREE),
+  paused,
   launchSpec: (s) => {
     const def = agents.get(s.agent)!; // open() で、定義があることを確かめてある
     return {
@@ -190,6 +192,31 @@ export function retireSession(agent: string) {
 export const relay = (fromLabel: string, fromAgent: string, to: string, body: string, o: DeliverOpts = {}) => sessionFor(to).deliver(wrap(fromLabel, fromAgent, body), { from: fromAgent, ...o });
 // サーバーからの知らせを届ける
 export const notify = (to: string, body: string, o: DeliverOpts = {}) => sessionFor(to).deliver(serverNote(body), { kind: "notice", ...o });
+
+// ---------------- 全エージェントの停止・再開（Web 画面から） ----------------
+
+// 止める：控えを先に置き（新しい届けは配達の門で待ちに入る）、動いている会話のプロセスを閉じる（shutdown と同じ s.rt?.close()）。
+// 閉じたあとの後始末（届け途中の控え・「続きをやる」）は落ちたあとと同じ道（core/delivery.ts）が行う（異常としては数えない）
+export function pauseAgents(): boolean {
+  if (!setPaused(true)) return false;
+  for (const s of sessions.values()) s.closeForPause();
+  flush(); // 控え（pending）をすぐ書く。停止中にサーバーが落ちても、再開したときに届け直せるように
+  changed();
+  log("[停止] 全エージェントを止めた");
+  return true;
+}
+
+// 再開：控えを消し、待っているもののある会話を起こす（届け直し・「続きをやる」は既存の決まりが運ぶ）。
+// 見張りを張って待っていたエージェントの会話は閉じているので、秘書に確かめて張り直させる（起動時の知らせと同じ趣旨）
+export function resumeAgents(): boolean {
+  if (!setPaused(false)) return false;
+  for (const s of sessions.values()) if (s.waiting.length) s.open();
+  if (agents.has(SECRETARY))
+    notify(SECRETARY, "全エージェントを再開した（Web 画面から）。止めていた間に届いたものは、これから届く。見張りを張って待っていたエージェントは、会話が閉じて見張りも消えていることがある。list_agents で閉じているものを確かめ、見張りが要るものには send で「見張りを張り直して」と頼む。");
+  changed();
+  log("[停止] 全エージェントを再開した");
+  return true;
+}
 
 // ---------------- 利用枠 ----------------
 

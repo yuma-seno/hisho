@@ -1,4 +1,5 @@
 // 設定：この端末の明るさ・通知・サーバーとのつながり（使用量は、PC は左の列の下、スマホはエージェントの画面の下）
+import { send } from "../conn.js";
 import { pushOn, pushSupported, togglePush } from "../push.js";
 import { S } from "../state.js";
 import { btn, div, h } from "../util.js";
@@ -19,6 +20,23 @@ function themeSection() {
   return h("section", { class: "set-sec" }, h("h2", { class: "lane-h", text: "画面の明るさ" }), h("div", { class: "set-actions" }, h("div", { class: "u-seg", role: "group", "aria-label": "画面の明るさ" }, ...buttons.values())));
 }
 
+// 全エージェントの停止・再開。サーバーは止めない（止めると、この画面が届かず、ブラウザから再開できなくなる）。
+// 止めている間は、どの会話も届けを待ちに置いてプロセスを起こさない（再開すると、待っていたものから届く）
+function pauseSection() {
+  const p = S.pause;
+  const on = !!p?.on;
+  const since = p?.since ? new Date(p.since) : null;
+  const at = on && since && !isNaN(since.getTime()) ? `${since.getMonth() + 1}/${since.getDate()} ${String(since.getHours()).padStart(2, "0")}:${String(since.getMinutes()).padStart(2, "0")} から` : "";
+  const toggle = () => void send({ type: "pauseSet", on: !on }); // 見た目は、サーバーの一覧（S.pause）が届いてから変わる
+  return h(
+    "section",
+    { class: "set-sec" },
+    h("h2", { class: "lane-h", text: "全エージェント" }),
+    div("set-row", on ? `停止中${at ? `（${at}）` : ""}。届いたものは待ちになり、再開すると届く` : "動いている会話のプロセスを止める（サーバーは止まらないので、この画面から再開できる）"),
+    h("div", { class: "set-actions" }, on ? btn("全エージェントを再開する", toggle, "primary sm", "check") : btn("全エージェントを止める", toggle, "danger sm", "stop")),
+  );
+}
+
 export function show(route, ui) {
   uiRef = ui;
   ui.setHead({ title: "設定", back: "#/todo" });
@@ -32,6 +50,7 @@ async function render(ui) {
   const box = ui.scroll("settings");
   const page = div("page settings");
   if (window.wsTheme) page.append(themeSection());
+  page.append(pauseSection());
   // 通知
   const push = h("section", { class: "set-sec" }, h("h2", { class: "lane-h", text: "この端末の通知" }));
   if (!pushSupported()) {

@@ -5,7 +5,8 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { desk } from "../lib/app/desk-instance.ts";
-import { agentDir, SECRETARY } from "../lib/app/paths.ts";
+import { AGENTS_PAUSED, agentDir, SECRETARY } from "../lib/app/paths.ts";
+import { paused, setPaused } from "../lib/app/pause.ts";
 import { REF_LOOKUP_MAX } from "../public/js/protocol.js";
 import { onClientMessage } from "../lib/web/ws.ts";
 
@@ -167,5 +168,19 @@ describe("チャットの送信は、秘書チャットの nonce の形だけ書
     expect(ok[0].error).toBeUndefined();
     expect(desk.messages).toHaveLength(n + 1);
     expect(desk.getMessage(ok[0].id)).toMatchObject({ by: "user", nonce: "nformok1" });
+  });
+});
+
+describe("全エージェントの停止（pauseSet）", () => {
+  test("止めると、サーバーは止めずに控え（data/agents.paused）を置く", () => {
+    try {
+      expect(go({ type: "pauseSet", on: true })).toEqual([]);
+      expect(paused()).toBe(true);
+      expect(existsSync(AGENTS_PAUSED)).toBe(true);
+    } finally {
+      setPaused(false); // 再開の口（resumeAgents）は会話を起こすので、ここでは控えだけ直に外す
+    }
+    expect(paused()).toBe(false);
+    expect(existsSync(AGENTS_PAUSED)).toBe(false);
   });
 });

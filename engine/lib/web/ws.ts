@@ -3,7 +3,7 @@ import type { ServerWebSocket } from "bun";
 import { agents, labelOf } from "../app/agents.ts";
 import { desk } from "../app/desk-instance.ts";
 import { SECRETARY } from "../app/paths.ts";
-import { notify, pending, rebuildSession, sessionFor, sessions } from "../app/session.ts";
+import { notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions } from "../app/session.ts";
 import { spendDetail } from "../app/spend.ts";
 import { seenNow, setWork, work, workTime } from "../app/work.ts";
 import { userActions } from "../app/user-actions.ts";
@@ -166,6 +166,12 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string) {
       if (!setWork(msg.on)) break;
       changed();
       actions.workNotice(msg.on, workTime(work().since));
+      break;
+    }
+    case "pauseSet": {
+      // 全エージェントの停止（on）・再開。会話のプロセスを閉じるだけで、サーバーは止めない（止めると、この画面から再開できなくなる）
+      if (msg.on) pauseAgents();
+      else resumeAgents();
       break;
     }
     case "seen":

@@ -187,6 +187,7 @@ function renderTabs() {
   setHtml("railTabs", links.slice(0, -1).map((l, i) => (TABS[i][0] === "todo" ? railTodo(l, tab === "todo") : l)).join("")); // 左の列のタブは、エージェント以外（エージェントは下の段）。TODO は、あなたの番の行を下に出す
   renderCardsPill();
   renderWork();
+  renderPause();
   renderRailSecs(tab);
   renderRailUsage();
   $("railSettings").classList.toggle("on", shown.view === "settings");
@@ -356,6 +357,25 @@ function toggleWork() {
 $("headSettings").innerHTML = icon("settings"); // 見出しの設定（スマホ）。印は左の列などと同じ
 $("workPill").onclick = toggleWork;
 $("railWork").onclick = toggleWork; // スイッチを押しても、ここに上がってくる
+
+// 全エージェント停止中（Web 画面から止めたとき）。どの画面でも見出しの札に出し、押すと再開する（止めるのは設定の画面から）。
+// 止まっている間は、どの会話も届けを待ちに置いてプロセスを起こさない（S.pause はサーバーの一覧から来る）
+function renderPause() {
+  const p = S.pause;
+  const b = $("pausePill");
+  b.hidden = !p?.on;
+  if (!p?.on) return;
+  const since = p.since ? new Date(p.since) : null;
+  const at = since && !isNaN(since.getTime()) ? `（${String(since.getHours()).padStart(2, "0")}:${String(since.getMinutes()).padStart(2, "0")} から）` : "";
+  b.textContent = `全エージェント停止中${at}`;
+  b.title = "全エージェント停止中（押すと再開する）";
+  b.setAttribute("aria-label", "全エージェント停止中。押すと再開する");
+}
+$("pausePill").onclick = () => {
+  if (!S.pause?.on) return;
+  if (!send({ type: "pauseSet", on: false })) return toast("サーバーにつながっていないので、再開できません");
+  toast("全エージェントを再開しました");
+};
 
 // 画面が前に出ている間、1 分ごとにサーバーに知らせる（「最後に画面を見た時刻」。時計の家の work.json の lastSeen に控える）
 const seenPing = () => document.visibilityState === "visible" && S.connected && send({ type: "seen" });

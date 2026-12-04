@@ -65,6 +65,8 @@ describe("画面→サーバーのメッセージ表", () => {
     expect(checkToServer({ type: "range", agent: "a", start: 0.5, end: 5 })).toBe(false);
     expect(checkToServer({ type: "workSet", on: "yes" })).toBe(false);
     expect(checkToServer({ type: "workSet", on: true })).toBe(true);
+    expect(checkToServer({ type: "pauseSet", on: true })).toBe(true);
+    expect(checkToServer({ type: "pauseSet", on: "yes" })).toBe(false);
     expect(checkToServer({ type: "todoDone" })).toBe(false);
     expect(checkToServer({ type: "desk" })).toBe(true);
   });
@@ -101,6 +103,7 @@ describe("画面から届いたメッセージの受け入れ（web/gate.ts の 
   });
   test("項目の型が合わないものは受けない（workSet の on が文字列・todoDone の id がオブジェクト・send の text が数）", () => {
     expect(go({ type: "workSet", on: "yes" }).ok).toBe(false);
+    expect(go({ type: "pauseSet", on: false })).toMatchObject({ ok: true, msg: { type: "pauseSet", on: false }, key: "" });
     expect(go({ type: "todoDone", id: { x: 1 } }).ok).toBe(false);
     expect(go({ type: "send", agent: "bob", text: 5 }).ok).toBe(false);
     expect(go({ type: "range", agent: "bob", start: 1.5, end: 2 }).ok).toBe(false);
@@ -123,6 +126,12 @@ describe("画面から届いたメッセージの受け入れ（web/gate.ts の 
   test("相手がいないときは gone を返す（送った text は添える）。型の確かめより前", () => {
     expect(go({ type: "send", agent: "x", text: "hi" }, false)).toEqual({ ok: false, reply: { type: "gone", agent: "x", text: "hi" } });
     expect(go({ type: "view", agent: "x" }, false, true).ok).toBe(true); // しまったものは読むだけ通す
+  });
+  test("全エージェントの停止・再開（pauseSet）は、web/ws.ts が受けて、止める・再開するに振り分ける", () => {
+    const src = read(join(root, "lib/web/ws.ts"));
+    expect(src).toContain('case "pauseSet"');
+    expect(src).toContain("pauseAgents()");
+    expect(src).toContain("resumeAgents()");
   });
   test("web/ws.ts の受け口は admit を通してから処理する", () => {
     const src = read(join(root, "lib/web/ws.ts"));

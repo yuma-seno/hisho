@@ -31,6 +31,7 @@ export type InboxDeps = {
   backoffMs?: { first: number; max: number };
   failLimit?: number;
   childTimeoutMs?: number;
+  paused?: () => boolean; // 全エージェント停止中（Web 画面から）。子も起こさず、届けもしない
 };
 
 export const CHILD_ALERT = "child:notify";
@@ -143,6 +144,9 @@ export function createInbox(d: InboxDeps) {
     // 一定の間隔で呼ぶ。起こす時機でなければ何もしない。走らせたものを返す（試験が待つ）
     tick(): Promise<void> | undefined {
       if (stopped) return;
+      // 全エージェント停止中は、子も起こさず届けもしない（起こさない会話へ渡して、決着の上限で ng にしない。位置も進めない）。
+      // 再開した次の見回りから、止めていた間の新着を出す
+      if (d.paused?.()) return;
       if (running) {
         // 子がアダプタ・DB の読みで固まると done が返らず、新着が黙って止まる。時間切れなら止める（止まれば done が返り、失敗として数える）
         if (state === "child" && current && current !== killed && d.now() - startedAt > childTimeout) {

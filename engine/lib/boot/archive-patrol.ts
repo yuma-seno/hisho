@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { notify, type DeliverOpts } from "../app/session.ts";
+import { paused } from "../app/pause.ts";
 import { ARCHIVE_STATUS_FILE, INBOX_FILE, SECRETARY } from "../app/paths.ts";
 import { writeArchiveStatus } from "../app/archive-status.ts";
 import { createInbox, type ChildRun, type InboxDeps } from "../app/inbox.ts";
@@ -31,12 +32,14 @@ export type ArchiveIo = {
   spawn(cmd: string[], o: { cwd: string; env: Record<string, string> }): { pid: number; stdout: ReadableStream<Uint8Array>; stderr: ReadableStream<Uint8Array>; exited: Promise<number> };
   spawnFree: typeof spawnFree;
   alerts: InboxDeps["alerts"];
+  paused?: () => boolean; // 全エージェント停止中（Web 画面から）
 };
 export const realArchiveIo: ArchiveIo = {
   notify,
   spawn: (cmd, o) => Bun.spawn(cmd, { cwd: o.cwd, env: o.env, stdout: "pipe", stderr: "pipe", windowsHide: true }),
   spawnFree,
   alerts,
+  paused,
 };
 
 // 新着の子と配送の組み立て。守る点（試験で確かめる）：子は --wait で起こす・配送は決着（onSettled）まで待つ・volatile で出す・events の位置は setAcked に写す
@@ -55,6 +58,7 @@ export function inboxDeps(io: ArchiveIo): InboxDeps {
     deliver: (text) => new Promise<boolean>((done) => io.notify(SECRETARY, text, { volatile: true, onSettled: done })),
     ackEvents: setAcked,
     alerts: io.alerts,
+    paused: io.paused,
     now: Date.now,
     log,
   };
