@@ -69,7 +69,7 @@ export default {
     m(A, "原因なし：失敗なら何でも上げる（原因が無ければログイン切れ扱い）", `if (e.interrupted || !e.cause) return;`, `if (e.interrupted) return;\n    if (!e.cause) return void alerts.raise(authKey(runtime), "x");`),
     // 業務外は上限で鳴らさない（ログイン切れは鳴らす）
     m(A, "業務外：上限の [異常] に静かにする指定を付けない", `e.cause.text, { quietOffHours: true, quiet:`, `e.cause.text, { quiet:`),
-    m(A, "業務外：上限の [直った] に静かにする指定を付けない", `e.backText?.limit, { quietOffHours: true, quiet }`, `e.backText?.limit)`),
+    m(A, "業務外：上限の [直った] に静かにする指定を付けない", `e.backText?.limit, { quietOffHours: true, quiet }`, `e.backText?.limit`),
     // quiet：同じ上限の間は、解けて上げ直しても・範囲が変わっても、鳴るのは最初の 1 回だけ
     m(A, "quiet：範囲が変わるたびに別の事象として鳴らす", `quiet: { ...quiet, until:`, `quiet: { group: limitKey(runtime, e.cause.scope), until:`),
     m(A, "quiet：戻る時刻を期限に渡さない（既定の 5 時間にする）", `until: quietUntil(e.cause.resetsAt, alerts.now())`, `until: quietUntil(undefined, alerts.now())`),
@@ -78,7 +78,7 @@ export default {
     m(AL, "quiet：quiet の間も [直った] を鳴らす", `tell("[直った]", key, msg ?? was.msg, "normal", o, silenced);`, `tell("[直った]", key, msg ?? was.msg, "normal", o, false);`),
     m(AL, "quiet：期限の過ぎた控えを捨てない（二度と鳴らない）", `Date.parse(r.until) > d.now()`, `Date.parse(r.until) > 0`),
     m(AL, "quiet：解けたあとに quiet の期限を残さない", `const note: Quiet[] = o?.quiet && iso ? [{ quiet: o.quiet.group, until: iso }] : [];`, `const note: Quiet[] = [];`),
-    m(A, "業務外：ログイン切れも静かにする", `else alerts.raise(authKey(runtime), e.cause.text);`, `else alerts.raise(authKey(runtime), e.cause.text, QUIET);`),
+    m(A, "業務外：ログイン切れも静かにする", `else alerts.raise(authKey(runtime), e.cause.text);`, `else alerts.raise(authKey(runtime), e.cause.text, { quietOffHours: true });`),
     m(AL, "業務外：静かにする指定を見ない", `    if (o?.quietOffHours && d.working && !d.working()) return;\n`, ``),
     m(AL, "業務外：業務中のときに止める（向きが逆）", `if (o?.quietOffHours && d.working && !d.working()) return;`, `if (o?.quietOffHours && d.working && d.working()) return;`),
     m(AL, "業務外：秘書への知らせまで止める", `    d.notify(text);\n    if (o?.quietOffHours && d.working && !d.working()) return;`, `    if (o?.quietOffHours && d.working && !d.working()) return;\n    d.notify(text);`),

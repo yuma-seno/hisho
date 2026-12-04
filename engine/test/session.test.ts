@@ -741,7 +741,8 @@ describe("ターンの失敗", () => {
       await turn(3, [asstErr("rate_limit"), rejected("seven_day"), fail()]);
       await settle();
       expect(pushed.length).toBe(1); // 同じ上限の間（quiet）なので、業務中でも範囲が変わっただけでは鳴らさない
-      // 後片付け：成功したターンで上げた [異常] を閉じる（このあとの試験が同じ控えを読む）
+      // 後片付け：成功したターンで上げた [異常] を閉じる（このあとの試験が同じ控えを読む）。
+      // quiet の控え（期限はここから 5 時間）は残るので、このあとの試験は「上限の push が鳴る」ことを当てにしない
       await turn(4, [{ type: "assistant", parent_tool_use_id: null, message: { model: "claude-opus-5-5", content: [] } }, result(s)]);
       expect(keys()).toEqual([]);
     } finally {
