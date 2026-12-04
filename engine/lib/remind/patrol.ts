@@ -75,6 +75,7 @@ export type PatrolDeps = {
   alert: (key: string, on: boolean, text: string) => void; // [異常]（on）・[直った]（off）。状態が変わったときだけ呼ぶ
   makeIsOff?: () => (ymd: string) => boolean; // 見回りごとに作る（足した休みが効くように）
   status?: (to: string) => string | undefined; // 宛先ごとに文の最後へ添える 1 行（秘書には業務の状態）
+  paused?: () => boolean; // 全エージェント停止中（Web 画面から）。届けの試行ごと飛ばす（鳴った印も書かない）
   clock?: Clock;
 };
 const RETRY_FIRST = 5 * 60_000, RETRY_MAX = 60 * 60_000, RETRY_ALERT = 3;
@@ -169,6 +170,9 @@ export function createPatrol(d: PatrolDeps) {
   }
 
   async function tick(): Promise<void> {
+    // 全エージェント停止中は、届けの試行ごと飛ばす（会話は起こさないので、決着の上限で ng になるまで待たせない）。
+    // 鳴った印も書かないので、再開した次の見回りで出る
+    if (d.paused?.()) return;
     const now = d.now();
     const loaded = loadChecked(d.file, undefined, clock);
     if (loaded.error) {

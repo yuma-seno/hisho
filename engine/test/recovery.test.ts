@@ -43,6 +43,29 @@ describe("落ちたあと（afterCrash）", () => {
     const u = newDelivery("u");
     expect([...seenOf([t, u], new Set(["z"]))].sort()).toEqual(["z", t.id].sort());
   });
+
+  test("全エージェント停止で閉じたときは「異常終了」と言わず、届け直しの回数も数えない（3 回で諦めない）", () => {
+    const a = newDelivery("A", { from: "w1" });
+    a.attempts = 2;
+    const seen = newDelivery("B", { user: true });
+    const r = afterCrash([a, seen], new Set([seen.id]), [], "pause");
+    expect(r.gaveUp).toEqual([]);
+    expect(r.again.map((d) => d.kind)).toEqual(["resume", "peer"]);
+    expect(r.again[0].text).toContain("全エージェント停止で作業が止まった");
+    expect(r.again[0].text).not.toContain("異常終了");
+    expect(a.attempts).toBe(2); // 数えない
+    // 裏の処理だけが止まったときも、停止に合う文にする
+    const n = afterCrash([newDelivery("C", { from: "w1" })], new Set(), ["watch"], "pause");
+    expect(n.again[0].kind).toBe("notice");
+    expect(n.again[0].text).toContain("全エージェント停止で会話のプロセスが止まった");
+    expect(n.again[0].text).toContain("watch");
+    // 落ちたときは今までどおり（3 回目で諦め、文面は異常終了）
+    const c = newDelivery("D", { from: "w1" });
+    c.attempts = 2;
+    expect(afterCrash([c], new Set(["x"]), []).gaveUp).toEqual([c]);
+    const e = newDelivery("E");
+    expect(afterCrash([e], new Set([e.id]), []).again[0].text).toContain("異常終了で作業が止まった");
+  });
 });
 
 describe("起動時の計画（planBoot）", () => {

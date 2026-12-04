@@ -10,7 +10,7 @@ const MIN = 60_000;
 const pos = (rowid: number, events = 0, extra: Partial<Pos> = {}): Pos => ({ rowid, marker: "m", events, downSince: 0, collectorDown: false, ...extra });
 const line = (text: string, next: Pos) => JSON.stringify({ text, next }) + "\n";
 
-function setup(o: { saved?: Pos; enabled?: boolean; childTimeoutMs?: number } = {}) {
+function setup(o: { saved?: Pos; enabled?: boolean; childTimeoutMs?: number; paused?: () => boolean } = {}) {
   const en = { on: o.enabled ?? true };
   const file = join(mkdtempSync(join(tmpdir(), "inbox-")), "inbox.json");
   if (o.saved) writeFileSync(file, JSON.stringify(o.saved));
@@ -37,12 +37,24 @@ function setup(o: { saved?: Pos; enabled?: boolean; childTimeoutMs?: number } = 
     alerts: { raise: (k) => (raised.push(k), true), resolve: (k) => (resolved.push(k), true) },
     now: () => t.now,
     log: (s) => logs.push(s),
+    paused: o.paused,
   });
   const flush = () => new Promise<void>((r) => setTimeout(r, 0));
   return { file, t, inbox, spawned, delivered, acked, raised, resolved, logs, flush, en };
 }
 
 describe("新着の見回り：位置を進める条件", () => {
+  test("全エージェント停止中は、子も起こさず、位置も進めない（再開した次の見回りから出す）", () => {
+    let on = true;
+    const s = setup({ saved: pos(5, 1), paused: () => on });
+    expect(s.inbox.tick()).toBeUndefined();
+    expect(s.spawned.length).toBe(0); // 子を起こさない（起こさない会話へ渡して ng にしない）
+    expect(readPos(s.file)).toEqual(pos(5, 1));
+    on = false;
+    s.inbox.tick();
+    expect(s.spawned.length).toBe(1);
+  });
+
   test("届いた（ok）：次の位置を控え、events を alert-cursor へ写し、すぐ次の子を起こす", async () => {
     const s = setup({ saved: pos(5, 1) });
     const p = s.inbox.tick()!;

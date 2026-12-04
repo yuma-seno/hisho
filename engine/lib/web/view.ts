@@ -2,6 +2,7 @@
 import { agents, labelOf } from "../app/agents.ts";
 import { activityOf } from "../app/status.ts";
 import { desk } from "../app/desk-instance.ts";
+import { pause } from "../app/pause.ts";
 import { rec, saveError } from "../app/record.ts";
 import { cardsOf, driverOf, pending, sessionFor, sessions, usage } from "../app/session.ts";
 import { work } from "../app/work.ts";
@@ -53,6 +54,7 @@ export const sessionsMsg = () => ({
   push: { key: publicKey(), devices: subCount() },
   usage,
   work: { on: work().on, since: work().since }, // 見出しの札。lastSeen は 1 分ごとに変わるので配らない
+  pause: { ...pause() }, // 全エージェント停止中（見出しの札・設定の画面）
 });
 onSnapshot(sessionsMsg);
 

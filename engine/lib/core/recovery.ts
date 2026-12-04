@@ -19,20 +19,26 @@ export const carryOver = (list: Delivery[], seen: Set<string>): Cover[] => cover
 
 // ---------------- 落ちたあと ----------------
 
+// 会話のプロセスを閉じた理由。pause は全エージェント停止（Web 画面から。サーバーは止まっていない）で、落ちたのではない
+export type CloseReason = "crash" | "pause";
+
 // 手すきになる前に落ちた。会話に出ていないものは本文を届け直す（3 回で諦める）。
-// 出ているもの（途中まで処理したかもしれない）は本文を送り直さず、「続きをやる」を 1 通だけ送る（同じ依頼を二重にやらせないため）
-export function afterCrash(lost: Delivery[], seen: Set<string>, lostTasks: string[]): { again: Delivery[]; gaveUp: Delivery[] } {
+// 出ているもの（途中まで処理したかもしれない）は本文を送り直さず、「続きをやる」を 1 通だけ送る（同じ依頼を二重にやらせないため）。
+// 停止（reason が pause）は異常ではない：届け直しの回数を数えず、文面も「異常終了」と言わない
+export function afterCrash(lost: Delivery[], seen: Set<string>, lostTasks: string[], reason: CloseReason = "crash"): { again: Delivery[]; gaveUp: Delivery[] } {
+  const stop = reason === "pause";
   const resume = lost.some((d) => seen.has(d.id));
   const again: Delivery[] = [];
   const gaveUp: Delivery[] = [];
   for (const d of lost) {
     if (seen.has(d.id) || (resume && d.kind === "resume")) continue; // 「続きをやる」は 1 通にまとめる
-    if (++d.attempts >= 3) gaveUp.push(d);
+    if (!stop && ++d.attempts >= 3) gaveUp.push(d);
     else again.push(d);
   }
   const tasksNote = lostTasks.length ? `裏で動かしていた処理（${lostTasks.join("・")}）も止まった。要るなら張り直す。` : "";
-  if (resume) again.unshift(newDelivery(serverNote(`中断 · 異常終了で作業が止まった。${tasksNote}続きをやる。`), { kind: "resume", covers: carryOver(lost, seen) }));
-  else if (tasksNote) again.unshift(newDelivery(serverNote(`会話のプロセスが終わったので、${tasksNote}`), { kind: "notice" }));
+  const why = stop ? "中断 · 全エージェント停止で作業が止まった" : "中断 · 異常終了で作業が止まった";
+  if (resume) again.unshift(newDelivery(serverNote(`${why}。${tasksNote}続きをやる。`), { kind: "resume", covers: carryOver(lost, seen) }));
+  else if (tasksNote) again.unshift(newDelivery(serverNote(`${stop ? "全エージェント停止で会話のプロセスが止まったので" : "会話のプロセスが終わったので"}、${tasksNote}`), { kind: "notice" }));
   return { again, gaveUp };
 }
 

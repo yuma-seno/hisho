@@ -13,6 +13,7 @@ export const LOG = join(DATA, "server.log");
 export const STOP_REQ = join(DATA, "stop.request"); // 止めてほしい（サーバーが見つけたら、控えを書いてから止まる）
 export const RESTART_REQ = join(DATA, "restart.request"); // 起こし直してほしい（同じく止まり、見守り役が起こし直す）
 export const PAUSE_REQ = join(DATA, "pause.request"); // 一時停止してほしい（同じく止まり、見守り役は消されるまで起こさない）。中身が crashed なら、落ち続けて見守り役が起こすのをやめた印
+export const AGENTS_PAUSED = join(DATA, "agents.paused"); // 全エージェント停止中（Web 画面から。中身は止めた時刻）。サーバーは止めず、届けを待ちに置く。あれば起動時も止まったまま
 export const SECRETARY_NOTICE = join(DATA, "secretary-notice.txt"); // 見守り役（サーバーの外）から秘書への知らせ。サーバーが見つけて秘書に知らせ、消す
 export const ALERTS_FILE = join(DATA, "alerts.json"); // 上げている [異常] の控え（サーバーが書き、hisho status が読む）
 export const INBOX_FILE = join(DATA, "inbox.json"); // 保存庫の新着を、ここまで秘書へ届けたという位置（サーバーの見回り app/inbox.ts が書く）
