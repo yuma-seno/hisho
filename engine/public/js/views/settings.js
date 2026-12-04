@@ -37,6 +37,19 @@ function pauseSection() {
   );
 }
 
+// サーバー：つながりと、動いているエンジンの版（版がまだ分からないときは出さない）
+export function serverSection() {
+  return h(
+    "section",
+    { class: "set-sec" },
+    h("h2", { class: "lane-h", text: "サーバー" }),
+    div("set-row", S.connected ? "つながっています" : "つながっていません（つなぎ直しています）"),
+    S.saveError ? div("set-row warn", S.saveError) : null,
+    S.ver ? div("muted small", `版 ${S.ver}`) : null,
+    div("muted small", `${location.host} · サーバーは PC の上で動いています（止まっていたら、PC で hisho start）`),
+  );
+}
+
 export function show(route, ui) {
   uiRef = ui;
   ui.setHead({ title: "設定", back: "#/todo" });
@@ -64,16 +77,6 @@ async function render(ui) {
   }
   push.append(div("muted small", `通知を受ける端末：${S.pushDevices} 台`));
   page.append(push);
-  // つながり
-  page.append(
-    h(
-      "section",
-      { class: "set-sec" },
-      h("h2", { class: "lane-h", text: "サーバー" }),
-      div("set-row", S.connected ? "つながっています" : "つながっていません（つなぎ直しています）"),
-      S.saveError ? div("set-row warn", S.saveError) : null,
-      div("muted small", `${location.host} · サーバーは PC の上で動いています（止まっていたら、PC で hisho start）`),
-    ),
-  );
+  page.append(serverSection());
   if (box.isConnected) box.replaceChildren(page); // 通知の状態を待つ間に、ほかの画面へ移っていたら描かない
 }

@@ -5,6 +5,9 @@
 // 読み込み直すか。loaded＝この画面が覚えている版、server＝今つながっているサーバーの版、tried＝すでに読み込み直した先の版（なければ空）
 export const shouldReload = (loaded, server, tried) => !!loaded && !!server && loaded !== server && tried !== server;
 
+// 設定の画面に出す版（sessions の ver）。版が載っていない sessions（古いサーバー）でも、前に分かった版のまま
+export const keepVer = (prev, ver) => (typeof ver === "string" && ver ? ver : prev);
+
 const KEY = "ws.reloadedFor";
 let loaded = "";
 
