@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #44: Web UI から全エージェントを一時停止・再開できるようにする（Issue #42）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #42\n\n## 目的（Issue #42 より）\n\nトレイからの一時停止はサーバーごと止めるもので、止める・戻すのに PC を開く必要がある。Web UI から全エージェントを一時停止し、同じく Web UI から再開できるようにする。サーバーごと停止のときとエージェントの挙動は同じにする（復帰時にエージェントへの通知が届く、など）。\n\n## 決めてあること（ここから先は実装の自由。方針を変えるなら、理由を PR に書くこと）\n\n1. **サーバーは止めない。** トレイの一時停止（`pause.request` を置いてサーバーごと止める）を Web から置く案は棄てた。サーバーが止まると Web 画面自体が届かなくなり、再開をブラウザからできなくなるため。新しい状態「エージェント停止中」を設ける。\n2. **状態は `data/` のファイルに控える**（`app/paths.ts` の仲間。`pause.request` と同じ考え）。停止中にサーバーが落ちて見守り役が起こし直しても、エージェントは止まったままにする。起動時（`boot/server.ts` の `recoverAtBoot` のあと）にファイルがあれば止まった状態で始める。\n3. **止め方は `shutdown` と同じ `s.rt?.close()`**（`boot/server.ts:92`）。会話のプロセスが止まり、作業の途中・届け途中が控えに残る（`Sess.setBusy`・`persist`）。ただし crash 経路（`core/delivery.ts:400-423`・`core/recovery.ts:24-37`）がそのまま走るので:\n   - 「異常終了」の文（`delivery.ts:402`）と「中断 · 異常終了で作業が止まった」の文（`recovery.ts:34`）を、停止に合う文にすること。閉じる理由を経路に渡す（例: 閉じ方の印を Sess に持たせて文を選ぶ）。\n   - 停止を異常として数えないこと（`failures` を上げない。「3 回続けて異常終了」に汚染されないように）。\n4. **門は配達の層の 1 か所に置く: `Sess.deliver` と `Sess.open`**（`core/delivery.ts:175`・`283`）。停止中は届くものを `waiting` に置いて起こさない。`persist()` は通常どおりなので控え（`session.json` の `pending`）に残る。次の入り口も同じ門で止まる:\n   - 落ちたあとの起こし直しのタイマー（`delivery.ts:415`）と `reopenBlocked`（`app/session.ts:175`）。\n   - 見回りの `poll` で queued を起こすところ（`boot/server.ts:115`）。\n   - リマインド・新着の見回りの届けの試行。volatile の届け物は決着の上限（`SETTLE_MS` 3 時間、`delivery.ts:203`）で ng になるので、停止中は届けの試行自体を飛ばす（止まったままでも試し続けない）。\n5. **再開はファイルを消して、待っているもののある会話を起こす。** 届け直し・「続きをやる」は既存の決まりが運ぶ。あわせて秘書に、起動時の 4 と同じ趣旨の知らせを届ける（見張りを張って待っていたエージェントの会話が閉じているから、`list_agents` で確かめて張り直させる。`core/recovery.ts:113-119` 参照）。\n6. **秘書も含めて全員** 止める（トレイの一時停止と同じ。停止中にユーザーが秘書に書いたものは待ちになり、再開で届く）。\n7. **UI は `workSet`（業務中・業務外）と同じ形にする。** `public/js/protocol.js` の電文の表 → `web/gate.ts` → `web/ws.ts` の case → `public/js/app.js` のような切り替え口（`app.js:316-358` が見本）→ `web/view.ts:55` のスナップショットに状態を載せる。停止中はどの画面でも分かるようにすること（見出しの札など）。エージェント一覧（`views/agents.js`）からも押せるとなお良い（必須ではない）。\n8. 文書も直すこと: `docs/design.md`（一時停止の節の近く、161-170 行あたり）と `docs/usage.md`。\n9. 範囲外: トレイ・コマンド（`hisho status` など）は触らない。トレイは今のままサーバーの状態を出す。\n\n## 受け入れ基準（すべて観測できること）\n\n- Web UI から押すと、秘書を含む動いている会話のプロセスが全部止まり、画面で「全エージェント停止中」の状態が分かる。開き直しても同じ状態が見える。\n- 停止中は、チャット・リマインド・新着・エージェント間の送信が届かず、会話のプロセスが起こらない（待ちに入る）。\n- 再開すると、作業の途中だった会話に「続きをやる」の文が届く（サーバー再起動と同じ決まり。文面は停止に合うもの）。届け途中だったものは届け直され、停止中に届いたもの（リマインド・新着を含む）が届く。秘書には見張りを張り直す知らせが届く。\n- 停止中にサーバーが落ちて見守り役が起こし直しても、エージェントは止まったまま（起動時の立て直しは届け物を待ちに入れるだけで、起こさない）。\n- 既存の挙動を壊さない: トレイの一時停止・再開、通常の会話の流れ、業務中・業務外の切替。\n\n## 検証\n\n- `bun test` を通す（環境は `bun install --frozen-lockfile` 済み）。新規の試験は既存の作り方に合わせる: 配達の門は `test/delivery.test.ts`・`test/session.test.ts`、立て直しは `test/recovery.test.ts`、電文は `test/protocol.test.ts`・`test/ws-guard.test.ts`、起動時は `test/boot.test.ts`。\n- fake の実行体で「停止 → 待ち → 再開 → 届く」の一連を確かめる試験を書く。\n\n## 閉じる条件\n\nこの sub-issue の担当（engineer）自身が閉じる。根拠は、この親のブランチに向けて出した PR の先で、受け入れ基準を満たす試験（新規を含む）が全部 pass していることと、PR の説明が挙動の変化（停止中の見え方・届き方）を書いていること。\n\n## 手がかり\n\n- トレイの一時停止と頼みのファイル: `lib/boot/service.ts:12`、`lib/app/paths.ts:15`、`docs/design.md:163-164`\n- サーバーの見回りと shutdown: `lib/boot/server.ts:90-123`\n- 会話の配達と起こすところ: `lib/core/delivery.ts:175-188`（deliver）・`283-295`（open）・`592-606`（close）\n- 立て直しの決まり: `lib/core/recovery.ts`（`afterCrash`・`recoverAtBoot`）\n- 画面の電文の作り方の見本（workSet）: `public/js/protocol.js:33`、`lib/web/gate.ts`、`lib/web/ws.ts:164-170`、`public/js/app.js:316-358`、`lib/web/view.ts:47-57`\n- 会話の控え（pending・busy・tasks）: `lib/app/record.ts`、`lib/core/agent-state.ts`",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-44",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-04T13:47:21Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "f7463721ff9bcd6ddf886b9c8a8f74c96073edd62244555e6075684afcb7530c",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
