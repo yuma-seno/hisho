@@ -705,6 +705,52 @@ describe("ターンの失敗", () => {
     expect(s.notes.filter((n) => n.tone === "warn" || n.tone === "err")).toEqual([]);
   });
 
+  test("業務外は、上限の [異常] の画面の通知を出さない（控えには残る）。ログイン切れは業務外も出す。同じ上限の間は、範囲が変わっても鳴らし直さない（本物の alerts-instance が work() をつなぐ）", async () => {
+    const { addSub } = await import("../lib/web/push.ts");
+    const W = await import("../lib/app/work.ts");
+    const { createECDH, randomBytes } = await import("node:crypto");
+    const endpoint = "https://push.example.invalid/tc2";
+    expect(addSub({ endpoint, keys: { p256dh: createECDH("prime256v1").generateKeys().toString("base64url"), auth: randomBytes(16).toString("base64url") } })).toBe(true);
+    const realFetch = globalThis.fetch;
+    const pushed: string[] = [];
+    globalThis.fetch = (async (url: any, init?: any) => (String(url) === endpoint ? (pushed.push(String(url)), new Response(null, { status: 201 })) : realFetch(url, init))) as typeof fetch;
+    const wasOn = W.work().on;
+    try {
+      mk("tc2");
+      const { s, q } = await start("tc2");
+      const keys = () => readAlerts(P.ALERTS_FILE).map((x) => x.key);
+      const limitKeys = () => keys().filter((k) => k.startsWith("claude-code:limit:"));
+      const turn = async (n: number, events: unknown[]) => {
+        s.deliver(`V${n}`, { user: true });
+        await until(() => q.received.length === n + 1, `入力 ${n}`);
+        for (const e of events) q.emit(e);
+        q.emit(state("idle"));
+        await until(() => !s.busy, `${n} ターン目`);
+        await settle();
+      };
+      const asstErr = (error: string) => ({ type: "assistant", parent_tool_use_id: null, error, message: { model: "<synthetic>", content: [] } });
+      const rejected = (scope: string) => ({ type: "rate_limit_event", rate_limit_info: { status: "rejected", rateLimitType: scope } });
+      const fail = () => result(s, { subtype: "success", is_error: true, result: "x" });
+      W.setWork(false);
+      await turn(1, [asstErr("rate_limit"), rejected("five_hour"), fail()]);
+      expect(limitKeys()).toEqual(["claude-code:limit:five_hour"]); // 控えには残る
+      expect(pushed.length).toBe(0); // 夜の上限は鳴らさない（work() を見ている）
+      await turn(2, [asstErr("authentication_failed"), fail()]);
+      await until(() => pushed.length === 1, "ログイン切れの通知"); // ログイン切れは業務外も鳴らす
+      W.setWork(true);
+      await turn(3, [asstErr("rate_limit"), rejected("seven_day"), fail()]);
+      await settle();
+      expect(pushed.length).toBe(1); // 同じ上限の間（quiet）なので、業務中でも範囲が変わっただけでは鳴らさない
+      // 後片付け：成功したターンで上げた [異常] を閉じる（このあとの試験が同じ控えを読む）。
+      // quiet の控え（期限はここから 5 時間）は残るので、このあとの試験は「上限の push が鳴る」ことを当てにしない
+      await turn(4, [{ type: "assistant", parent_tool_use_id: null, message: { model: "claude-opus-5-5", content: [] } }, result(s)]);
+      expect(keys()).toEqual([]);
+    } finally {
+      W.setWork(wasOn);
+      globalThis.fetch = realFetch;
+    }
+  });
+
   test("ターンの原因が [異常]・[直った] につながる（runServer が差し込む）：上限の失敗で控えに載り、サブエージェントの error・中断では載らず、別のモデルの成功では閉じず、同じモデルの成功で閉じる", async () => {
     mk("tc1");
     const { s, q } = await start("tc1");
@@ -753,44 +799,6 @@ describe("ターンの失敗", () => {
     expect(logged.some((l) => l.includes("[直った] Claude の使用量の上限が解けました"))).toBe(true); // 実行体が渡した [直った] の文
   });
 
-  test("業務外は、上限の [異常] の画面の通知を出さない（控えには残る）。ログイン切れは業務外も出す。業務中は上限も出す（本物の alerts-instance が work() をつなぐ）", async () => {
-    const { addSub } = await import("../lib/web/push.ts");
-    const W = await import("../lib/app/work.ts");
-    const { createECDH, randomBytes } = await import("node:crypto");
-    const endpoint = "https://push.example.invalid/tc2";
-    expect(addSub({ endpoint, keys: { p256dh: createECDH("prime256v1").generateKeys().toString("base64url"), auth: randomBytes(16).toString("base64url") } })).toBe(true);
-    const realFetch = globalThis.fetch;
-    const pushed: string[] = [];
-    globalThis.fetch = (async (url: any, init?: any) => (String(url) === endpoint ? (pushed.push(String(url)), new Response(null, { status: 201 })) : realFetch(url, init))) as typeof fetch;
-    const wasOn = W.work().on;
-    try {
-      mk("tc2");
-      const { s, q } = await start("tc2");
-      const keys = () => readAlerts(P.ALERTS_FILE).map((x) => x.key);
-      const turn = async (n: number, events: unknown[]) => {
-        s.deliver(`V${n}`, { user: true });
-        await until(() => q.received.length === n + 1, `入力 ${n}`);
-        for (const e of events) q.emit(e);
-        q.emit(state("idle"));
-        await until(() => !s.busy, `${n} ターン目`);
-        await settle();
-      };
-      const asstErr = (error: string) => ({ type: "assistant", parent_tool_use_id: null, error, message: { model: "<synthetic>", content: [] } });
-      const fail = () => result(s, { subtype: "success", is_error: true, result: "x" });
-      W.setWork(false);
-      await turn(1, [asstErr("rate_limit"), { type: "rate_limit_event", rate_limit_info: { status: "rejected", rateLimitType: "five_hour" } }, fail()]);
-      expect(keys()).toContain("claude-code:limit:five_hour"); // 控えには残る
-      expect(pushed.length).toBe(0); // 夜の上限は鳴らさない
-      await turn(2, [asstErr("authentication_failed"), fail()]);
-      await until(() => pushed.length === 1, "ログイン切れの通知"); // ログイン切れは業務外も鳴らす
-      W.setWork(true);
-      await turn(3, [asstErr("rate_limit"), { type: "rate_limit_event", rate_limit_info: { status: "rejected", rateLimitType: "seven_day" } }, fail()]);
-      await until(() => pushed.length === 2, "業務中の上限の通知");
-    } finally {
-      W.setWork(wasOn);
-      globalThis.fetch = realFetch;
-    }
-  });
 });
 
 // ---------------- 落ちた ----------------

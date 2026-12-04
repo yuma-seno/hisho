@@ -56,7 +56,7 @@ export class TurnCauseReader {
     if (ok) return { clears: [...ACCOUNT_SCOPES, ...(model ? scopesOfModel(model) : [])], backText: BACK_TEXT };
     if (LIMIT_ERRORS.has(error)) {
       const scope = rejected?.scope ?? (model ? modelScope(model) : undefined);
-      return { cause: { kind: "limit", ...(scope ? { scope } : {}), text: limitText(scope, rejected?.resetsAt, this.now()) } };
+      return { cause: { kind: "limit", ...(scope ? { scope } : {}), ...(rejected?.resetsAt === undefined ? {} : { resetsAt: rejected.resetsAt }), text: limitText(scope, rejected?.resetsAt, this.now()) } };
     }
     if (AUTH_ERRORS.has(error)) return { cause: { kind: "auth", text: AUTH_TEXT } };
     return {};
