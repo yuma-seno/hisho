@@ -267,4 +267,5 @@ const L121 = "い".repeat(121);
 
 rmSync(dir, { recursive: true, force: true });
 console.log(`\n${n - bad}/${n} ok`);
-if (bad) process.exit(1);
+// 全部の試験を 1 回で流す（bun test）とき、process.exit は試験の流れごと終わらせる（ここより後の試験が出ない）。落ちたものがあれば例外で知らせる
+if (bad) throw new Error(`transcript-more：NG ${bad} 件`);
