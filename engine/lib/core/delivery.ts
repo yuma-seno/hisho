@@ -35,6 +35,7 @@ export interface DeliveryEnv {
   save(agent: string): void; // すぐ書く
   saveSoon(agent: string): void;
   lowMemory(): boolean;
+  paused(): boolean; // 全エージェント停止中（Web 画面から）。届けは待ちに置き、起こさない（app/pause.ts）
   launchSpec(s: Sess): Omit<LaunchSpec, "agent" | "sessionId" | "resume" | "title">; // 定義・道具・指示から作る起動の指定
   notifyAgent(to: string, body: string): void; // ほかの会話にサーバーの知らせを届ける
   recordUsage(agent: string, sessionId: string, usage: NonNullable<Extract<RuntimeEvent, { t: "turnEnd" }>["usage"]>, fresh: boolean): void;
@@ -64,6 +65,7 @@ export class Sess {
   defNoticePending = false; // 起動中に定義が変わった（つながってから比べ直す）
   retryTimer: ReturnType<typeof setTimeout> | null = null; // 落ちたあとに起こし直すタイマー
   startTimer: ReturnType<typeof setTimeout> | null = null; // 起こしてからつながるまでの見張り
+  pauseClosed = false; // 全エージェント停止で閉じている最中（落ちたのではない：異常として数えず、文面を停止に合わせる）
   private refused = new Map<string, number>(); // 秘書が書く前に断った、読まれていないチャットの書き込み（配送 ID）→ 断った時点のツール結果の数（results）。メモリだけ
   queuedUser: { id: string; text: string }[] = []; // あなたが送って、まだ届いたと分からないもの（画面に「送信中」で出す）
   turnError: "" | "error" | "interrupted" = ""; // どの配送か分からないターンの失敗。手すきで、この区間の全部をそう扱う
@@ -172,6 +174,7 @@ export class Sess {
   }
 
   // 届ける。閉じていれば起こす。user は画面からあなたが送ったもの、from は送り主のエージェント（届けられなかったら知らせる）
+  // 全エージェント停止中（env.paused）は、どれも待ちに置いて起こさない。控え（session.json の pending）には通常どおり残る
   deliver(text: string, o: DeliverOpts = {}) {
     const d = newDelivery(text, o);
     if (d.user) {
@@ -179,11 +182,11 @@ export class Sess {
       this.emit({ t: "item", agent: this.agent, item: { id: localId("q"), ts: new Date().toISOString(), kind: "user", text, pending: true } });
     }
     if (d.onSettled) this.watchSettle(d);
-    if (this.rt && (this.phase === "starting" || this.phase === "running")) this.push(d);
+    if (!this.env.paused() && this.rt && (this.phase === "starting" || this.phase === "running")) this.push(d);
     else {
       this.waiting.push(d);
       this.persist();
-      this.open();
+      if (!this.env.paused()) this.open();
     }
   }
 
@@ -281,6 +284,7 @@ export class Sess {
   }
 
   open() {
+    if (this.env.paused()) return; // 全エージェント停止中は起こさない（待ちはそのまま。再開したら app/session.ts の resumeAgents が起こす）
     if (this.phase === "starting" || this.phase === "running") return;
     if (!this.env.agents.has(this.agent)) return this.giveUp("定義がしまわれている");
     if (this.env.lowMemory()) {
@@ -334,6 +338,7 @@ export class Sess {
     const r = this.rec;
     const gen = ++this.gen;
     this.phase = "starting";
+    this.pauseClosed = false; // 前の閉じ方の印を、今の起こしに持ち越さない
     this.inflight = [];
     this.refused.clear(); // 落ちたあとの届け直しは、断った控えから外さない
     this.turnError = "";
@@ -395,21 +400,23 @@ export class Sess {
       const wasStarting = this.phase === "starting";
       const lost = this.inflight.splice(0);
       const lostTasks = this.rec.tasks ?? [];
+      const stop = this.pauseClosed; // 全エージェント停止で閉じた（落ちたのではない）
       this.teardown("会話が終わった");
       this.phase = "closed";
-      if (err || wasStarting || lost.length) {
+      if (stop) this.notice("全エージェントを止めたので、会話のプロセスを閉じた（再開すると続きを届ける）");
+      else if (err || wasStarting || lost.length) {
         this.failures++; // 作業の途中・つながる前に終わったら、例外がなくても失敗として数える（起こし続けないように）
         this.notice(`異常終了 · ${(err || (wasStarting ? "つながる前に終わった" : "作業の途中で終わった")).slice(0, 200)}`, "err");
       }
-      // 手すきになる前に落ちた。届け直すもの・諦めるもの・「続きをやる」は recovery.ts の決まりで分ける
-      const { again, gaveUp } = afterCrash(lost, seenOf(lost, this.driver.confirmDelivered(this.id, lost.map((d) => d.id))), lostTasks);
+      // 手すきになる前に落ちた。届け直すもの・諦めるもの・「続きをやる」は recovery.ts の決まりで分ける（停止なら、その決まりのまま文面だけ停止に合わせ、回数も数えない）
+      const { again, gaveUp } = afterCrash(lost, seenOf(lost, this.driver.confirmDelivered(this.id, lost.map((d) => d.id))), lostTasks, stop ? "pause" : "crash");
       for (const d of gaveUp) this.dropDelivery(d, "続けて異常終了した");
       const kept = new Set<Delivery>([...again, ...gaveUp]);
       for (const d of lost) if (!kept.has(d)) this.settle(d, false); // 届いて途中だったもの（「続きをやる」にまとめた）は、決着を待たせない
       this.waiting.unshift(...again);
       this.persist();
       this.changed();
-      if (this.waiting.length) {
+      if (this.waiting.length && !this.env.paused()) {
         // 続けての失敗は、手すきまで済んだときにだけ数え直す（つながっただけでは戻さない。つながったあとで落ち続けると、止まらなくなるため）
         if (this.failures < 3)
           this.retryTimer = setTimeout(() => {
@@ -626,9 +633,18 @@ export class Sess {
     this.deliver(this.env.agents.defNotice(this.agent), { kind: "def", defHash: h });
   }
 
+  // 全エージェント停止（Web 画面）でプロセスを閉じる。shutdown と同じ s.rt?.close() なので、作業の途中・届け途中は控えに残り、
+  // 下の「落ちたあとの道」がそのまま走る（pauseClosed で、文面と数え方を停止に合わせる）
+  closeForPause() {
+    if (!this.rt) return;
+    this.pauseClosed = true;
+    this.rt.close();
+  }
+
   // プロセスを止める。実行体と、それが起こしたもの（裏の処理・時計・MCP など）をまとめて止める
   private teardown(reason: string) {
     this.touch();
+    this.pauseClosed = false; // 閉じ方の印は、閉じるたびに消す（次に落ちたときは異常として数える）
     if (this.startTimer) clearTimeout(this.startTimer), (this.startTimer = null);
     this.env.cards.denyAll(this, reason);
     const rt = this.rt;

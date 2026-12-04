@@ -1032,6 +1032,71 @@ describe("落ちたあと", () => {
   });
 });
 
+// ---------------- 全エージェント停止（Web 画面から） ----------------
+
+describe("全エージェント停止中（Web 画面から）", () => {
+  afterEach(async () => {
+    const PZ = await import("../lib/app/pause.ts");
+    PZ.setPaused(false); // 止めたままにしない（同じプロセスのほかの試験を止めない）
+  });
+
+  test("止めるとプロセスが閉じ、届けは待ちになる。再開すると「続きをやる」と、止めている間に届いたものが届く", async () => {
+    mk("pz1", "pz1-s");
+    const { s, q } = await start("pz1");
+    s.deliver("PAUSE-WORK", { user: true }); // 処理している途中で止める
+    q.emit(state("running"));
+    await until(() => s.busy, "作業中になる");
+    await until(() => q.received.length === 2, "作業中の依頼が渡る");
+    writeTranscript(s.id, [ids(q)[1]]); // 会話ファイルに出た（途中まで処理したかもしれない）
+    expect(S.pauseAgents()).toBe(true);
+    await closed(s);
+    expect(q.closed).toBe(true);
+    expect(s.failures).toBe(0); // 停止は異常として数えない
+    expect(s.retryTimer).toBeNull(); // 停止中は起こし直さない
+    expect(s.waiting.map((d) => d.kind)).toEqual(["resume"]);
+    expect(s.waiting[0].text).toContain("全エージェント停止で作業が止まった");
+    expect(s.notes.some((n) => n.text.includes("異常終了"))).toBe(false);
+    expect(disk("pz1").pending.map((p: any) => p.kind)).toEqual(["resume"]); // 控えにも残る
+    expect(existsSync(join(ws, "data", "agents.paused"))).toBe(true);
+
+    // 止めている間：あなたの書き込み・ほかのエージェントから・サーバーの知らせ、どれも待ちに入り、会話は起きない
+    s.deliver("PAUSED-CHAT", { user: true });
+    S.relay("L-pz1-s", "pz1-s", "pz1", "PAUSED-PEER");
+    S.notify("pz1", "PAUSED-NOTICE");
+    await settle();
+    expect(qs("pz1").length).toBe(1); // 起こさない
+    expect(s.phase).toBe("closed");
+    expect(s.waiting.map((d) => d.kind)).toEqual(["resume", "user", "peer", "notice"]);
+
+    // 再開：待っていたものが、resume → あなたの書き込み → ほかのエージェント → 知らせ の順に届く
+    expect(S.resumeAgents()).toBe(true);
+    const q2 = await qOf("pz1", 2);
+    await until(() => q2.received.length === 4, "再開の届け");
+    await settle();
+    expect(texts(q2)[0]).toContain("全エージェント停止で作業が止まった");
+    expect(texts(q2)[1]).toBe("PAUSED-CHAT");
+    expect(texts(q2)[2]).toContain("PAUSED-PEER");
+    expect(texts(q2)[3]).toContain("PAUSED-NOTICE");
+    expect(q2.options.resume).toBe(s.id); // 同じ会話の続き
+    expect(existsSync(join(ws, "data", "agents.paused"))).toBe(false);
+  });
+
+  test("停止中に起動し直したら（控えが在るままの起動）、立て直しは届けを待ちに置くだけで、会話を起こさない", async () => {
+    const PZ = await import("../lib/app/pause.ts");
+    mk("pz2");
+    PZ.setPaused(true);
+    S.sessionFor("pz2").deliver("BOOT-PAUSED", { user: true });
+    await settle();
+    expect(qs("pz2").length).toBe(0);
+    expect(S.sessions.get("pz2")!.waiting.map((d) => d.text)).toEqual(["BOOT-PAUSED"]);
+    PZ.setPaused(false);
+    S.sessions.get("pz2")!.open();
+    const q = await qOf("pz2");
+    await until(() => q.received.length === 1, "停止中の届け");
+    expect(texts(q)).toEqual(["BOOT-PAUSED"]); // 停止中の届けが、そのまま最初に届く
+  });
+});
+
 // ---------------- 閉じる判定 ----------------
 
 describe("手すきが続いたら閉じる", () => {

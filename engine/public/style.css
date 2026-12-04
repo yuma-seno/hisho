@@ -293,6 +293,14 @@ button, input, textarea, select { font: inherit; color: inherit; }
   font-size: 13px; font-weight: 650; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .cards-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); flex: none; animation: pulse .7s infinite alternate; }
+/* 全エージェント停止中（見出し）。押すと再開する */
+.pause-pill {
+  display: inline-flex; align-items: center; flex: none; max-width: 46vw;
+  padding: 5px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line));
+  background: var(--warn-soft); color: var(--warn);
+  font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+}
+.pause-pill:hover { filter: brightness(.97); }
 .work-pill {
   display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0;
   border-radius: 999px; border: 1px solid var(--line); background: none; cursor: pointer;

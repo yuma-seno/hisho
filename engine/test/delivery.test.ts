@@ -64,7 +64,7 @@ async function until(cond: () => unknown, what: string, ms = 3000) {
 // 偽の実行体は 2 つ（fake が既定、alt）。どちらも、呼ばれた口を calls に残す。conv はその実行体に会話ファイルがあるか、seen は会話ファイルに出ている入力の ID
 type Fake = RuntimeDriver & { calls: string[]; conv: boolean; seen: Set<string>; marks: Set<string> | Error; results: number; answered: number };
 
-function setup(o: { has?: boolean; conversation?: boolean; preflight?: { ok: true } | { ok: false; message: string }; idleCloseMs?: number; runtime?: string; name?: string; onTurnCause?: DeliveryEnv["onTurnCause"] } = {}) {
+function setup(o: { has?: boolean; conversation?: boolean; preflight?: { ok: true } | { ok: false; message: string }; idleCloseMs?: number; runtime?: string; name?: string; onTurnCause?: DeliveryEnv["onTurnCause"]; paused?: () => boolean } = {}) {
   const sessions: FakeSession[] = [];
   const events: CoreEvent[] = [];
   const told: [string, string][] = [];
@@ -118,6 +118,7 @@ function setup(o: { has?: boolean; conversation?: boolean; preflight?: { ok: tru
     save: () => void saves++,
     saveSoon: () => void saves++,
     lowMemory: () => false,
+    paused: () => o.paused?.() ?? false,
     launchSpec: () => ({ cwd: "/x", instructions: "I", tools: [], toolInstructions: "", toolKits: [], memoryDir: "/m", agentHome: "/h" }),
     notifyAgent: (to, body) => void told.push([to, body]),
     recordUsage: () => {},
@@ -545,5 +546,66 @@ describe("ターンの原因の知らせ", () => {
     expect(a.s.phase).toBe("running"); // 例外で会話の受信が終わると、closed になる
     expect(a.s.notes.some((n) => "text" in n && String(n.text).includes("異常終了"))).toBe(false);
     a.s.close();
+  });
+});
+
+describe("全エージェント停止中（Web 画面から）", () => {
+  test("届けは待ちに置いて起こさない（控えにも残る）。再開して open すると、まとめて届く", () => {
+    let on = true;
+    const a = setup({ paused: () => on });
+    a.s.deliver("U", { user: true });
+    a.s.deliver("P", { from: "peer" });
+    expect(a.sessions.length).toBe(0); // 起こさない
+    expect(a.s.phase).toBe("closed");
+    expect(a.s.waiting.map((d) => d.text)).toEqual(["U", "P"]);
+    expect(a.recs.a1.pending?.map((p) => p.text)).toEqual(["U", "P"]); // 停止中にサーバーが落ちても失わない
+    a.s.open(); // 停止中の open は何もしない
+    expect(a.sessions.length).toBe(0);
+    on = false;
+    a.s.open();
+    expect(a.sessions.length).toBe(1);
+    expect(a.sessions[0].sent.map((m) => m.text)).toEqual(["U", "P"]);
+  });
+
+  test("止めると、動いている会話のプロセスを閉じ、作業の途中だったものに「続きをやる」（停止の文面）を待ちに置く。異常としては数えない", async () => {
+    let on = false;
+    const a = setup({ paused: () => on });
+    a.s.deliver("U", { user: true });
+    const rt = a.sessions[0];
+    rt.emit({ t: "connected", sessionId: "id-1" });
+    rt.emit({ t: "state", busy: true });
+    await until(() => a.s.phase === "running", "つながる");
+    a.driver.seen.add(a.s.inflight[0].id); // 渡したものは会話ファイルに出ている（途中まで処理したかもしれない）
+    on = true; // 止めた（控えを置いてから閉じる）
+    a.s.closeForPause();
+    await until(() => a.s.phase === "closed", "閉じる");
+    expect(rt.closed).toBeGreaterThanOrEqual(1); // 止めたときに 1 回（後始末でもう 1 回呼ぶが、実行体は同じ会話を 2 度閉じても構わない）
+    expect(a.s.failures).toBe(0); // 停止は異常ではない
+    expect(a.s.retryTimer).toBeNull(); // 停止中は起こし直すタイマーを張らない
+    const resume = a.s.waiting[0];
+    expect(resume.kind).toBe("resume");
+    expect(resume.text).toContain("全エージェント停止で作業が止まった");
+    expect(resume.text).not.toContain("異常終了");
+    expect(a.s.notes.some((n) => "text" in n && String(n.text).includes("異常終了"))).toBe(false);
+    const pending = a.recs.a1.pending ?? [];
+    expect(pending.map((p) => p.kind)).toEqual(["resume"]);
+  });
+
+  test("止めたときの「続きをやる」は、届け直しの回数（3 回で諦める）を数えない。解除して落ちたら、また数え始める", async () => {
+    let on = false;
+    const a = setup({ paused: () => on });
+    a.s.deliver("P", { from: "peer" });
+    const rt = a.sessions[0];
+    rt.end(); // つながる前に落ちた（1 回目）
+    await until(() => a.s.phase === "closed", "終わる");
+    expect(a.s.waiting.map((d) => d.text)).toEqual(["P"]);
+    on = true;
+    a.s.closeForPause(); // 閉じているので何もしない（待ちはそのまま）
+    expect(a.s.waiting[0].attempts).toBe(1);
+    on = false;
+    a.s.open();
+    a.sessions[1].end();
+    await until(() => a.s.waiting.length === 1 && a.sessions.length === 2 && a.s.phase === "closed", "2 回目");
+    expect(a.s.waiting[0].attempts).toBe(2);
   });
 });

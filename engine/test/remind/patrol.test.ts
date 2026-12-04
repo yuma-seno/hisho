@@ -6,7 +6,7 @@ import { fakeClock, fileN, mk, ms, none, rec, wr } from "./harness.ts";
 
 type Call = { to: string; text: string; settle: (ok: boolean | Error) => void };
 // 偽の届け先。auto が true なら、すぐ ok（false なら ng）で返す。"pending" なら calls[i].settle で返す
-function rig(o: { items?: object[]; at?: string; has?: (a: string) => boolean; auto?: boolean | "pending"; next?: number; status?: (to: string) => string | undefined } = {}) {
+function rig(o: { items?: object[]; at?: string; has?: (a: string) => boolean; auto?: boolean | "pending"; next?: number; status?: (to: string) => string | undefined; paused?: () => boolean } = {}) {
   const file = fileN();
   wr(file, o.items ?? [], o.next ?? 99);
   const t = { now: ms(o.at ?? "2026-11-17 09:00") };
@@ -33,6 +33,7 @@ function rig(o: { items?: object[]; at?: string; has?: (a: string) => boolean; a
     },
     makeIsOff: () => none,
     status: o.status,
+    paused: o.paused,
     clock: fakeClock(t.now),
   });
   const table = () => JSON.parse(readFileSync(file, "utf8"));
@@ -41,6 +42,18 @@ function rig(o: { items?: object[]; at?: string; has?: (a: string) => boolean; a
 }
 
 describe("鳴らすもの", () => {
+  test("全エージェント停止中は、届けの試行ごと飛ばす（鳴った印も書かない）。再開した次の見回りで出る", async () => {
+    let on = true;
+    const r = rig({ items: [mk("r1", "2026-11-17 09:00")], paused: () => on });
+    await r.p.tick();
+    expect(r.calls).toEqual([]); // 会話へ渡さない（決着の上限で ng にしない）
+    expect(r.item("r1").firedAt).toBeUndefined();
+    on = false;
+    await r.p.tick();
+    expect(r.calls.length).toBe(1);
+    expect(r.item("r1").firedAt).toBeTruthy();
+  });
+
   test("時刻の来たものだけ、その分の見回りで 1 通にして出す。未来・鳴った印のあるものは出さない", async () => {
     const r = rig({ items: [mk("r1", "2026-11-17 09:00"), mk("r2", "2026-11-17 08:30"), mk("r3", "2026-11-17 09:01"), mk("r4", "2026-11-17 08:00", { firedAt: "2026-11-17T00:00:00.000Z" })] });
     await r.p.tick();

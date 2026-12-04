@@ -31,6 +31,7 @@ export const TO_SERVER = {
   todoReopen: { fields: { id: "string" } },
   chatRead: { fields: { id: "string" } },
   workSet: { fields: { on: "boolean" } },
+  pauseSet: { fields: { on: "boolean" } }, // 全エージェントの停止（on=true）・再開。サーバーは止めない（見出しの札・設定の画面）
   seen: { fields: {} },
   pushSubscribe: { fields: { sub: "any", ua: "any", test: "any" } },
   pushUnsubscribe: { fields: { endpoint: "string" } },

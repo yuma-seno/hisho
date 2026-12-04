@@ -5,6 +5,7 @@ import { agents, defRel, loadAgents, type DefEvents } from "../app/agents.ts";
 import "./wire.ts"; // 実行体の登録と画面への出来事のつなぎ（agents・session を使う前に）
 import { killWorkspace } from "./os-host.ts";
 import { recoverAtBoot } from "../core/recovery.ts";
+import { paused } from "../app/pause.ts";
 import { desk } from "../app/desk-instance.ts";
 import { reportEntry } from "../adapters/claude-code/entry-check.ts";
 import { reportClaude, watchClaude } from "../adapters/claude-code/startup-check.ts";
@@ -221,6 +222,8 @@ export function runServer(port: number, exitRestart: number) {
     startupNotes: () => [...desk.startupNotes, ...newerFormNotes()],
     log,
   });
+  // 全エージェント停止中（Web 画面から止めたまま、サーバーだけが落ちて起こし直された）。立て直しは済んでいるが、届けは待ちに入ったまま
+  if (paused()) log("全エージェント停止中（Web 画面から止めたまま）で起動した。届け物は待ちに置いたまま。画面の「再開」で届ける");
   setTurnCause(turnCauseHandler(alerts)); // 使用量の上限・ログイン切れ：画面の通知を 1 回出し、直ったら閉じる
   const tellSec = (m: string) => agents.has(SECRETARY) && notify(SECRETARY, m);
   void reportClaude({ log, tell: tellSec, alerts, reopen: reopenBlocked, held: heldNewerCount }); // Claude Code（claude）が無いとき：[異常]（届いたものは持っていて、見つかったら届ける）。SDK の組より古いとき：server.log と秘書に知らせる（exe は Claude Code を抱えない。版の確かめは 1 回だけ。待たない）
