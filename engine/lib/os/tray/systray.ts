@@ -44,7 +44,6 @@ export async function startSystray(icons: IconFiles, run: (id: string) => void, 
   // copyDir：補助プロセスを systray2 の版ごとの決まった場所（~/.cache/node-systray/<systray2 の版>/）に複製してから起こす。
   // 版の入った node_modules から直接起こすと、hisho をアップデートするたびに実行ファイルのパスが変わる。Windows はトレイの
   // 「タスクバーのコーナーに表示」の設定を実行ファイルのパスで覚えるので、パスが変わると別のアプリとして扱われ、設定が消える。
-  // 複製先を固定の文字列にしないのは、systray2 を上げたときに古い補助プロセスを使い続けないようにするため（版が変われば場所も変わる）。
   const tray = new SysTray({ menu, debug: false, copyDir: true });
   await tray.ready();
   // 補助プロセスが落ちたあとに書くと、受け手のない EPIPE で見守り役ごと落ちるので受けておく
