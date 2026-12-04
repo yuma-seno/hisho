@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #43: 秘書がサブエージェントを使いすぎる\n**Labels:** atomaton/waiting-for-person\n\n秘書が結構大きなタスクとか、ある程度やり取りが発生しそうなタスク。でもサブエージェントを使ってしまう。\n新しいエージェントを作ってタスクを振るようにして欲しいから、プロンプトを見直したい。\n\n現状どういう問題があってそういう挙動になってるのか、どういう風に修正すれば改善するか、まず検討して案を見せて。\n\n/atomaton",
+      "content": "Issue #43: 秘書がサブエージェントを使いすぎる\n**Labels:** atomaton/in-progress\n\n秘書が結構大きなタスクとか、ある程度やり取りが発生しそうなタスク。でもサブエージェントを使ってしまう。\n新しいエージェントを作ってタスクを振るようにして欲しいから、プロンプトを見直したい。\n\n現状どういう問題があってそういう挙動になってるのか、どういう風に修正すれば改善するか、まず検討して案を見せて。\n\n/atomaton",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-04T13:41:38Z",
@@ -1164,14 +1164,135 @@
       "role": "tool",
       "content": "{\"number\":52,\"url\":\"https://github.com/yuma-seno/hisho/pull/52\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-95ec8f9f2c3faec7"
+    },
+    {
+      "role": "user",
+      "content": "PR #52: 秘書: 続きのある仕事をサブエージェントで済ませない（エージェントを立てる側に寄せる）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #43\n\n/reviewer\n\nPart of #43\n## 変更の中身\n\n秘書が「何回かやり取りが発生する仕事」を、使い捨てのサブエージェントに振らないようにする。使い捨てのサブエージェントは結果が 1 回返ったら文脈が消えるので、続く仕事では毎回最初からやり直しになり、エージェント（`agents/<名前>/`。会話と成果物が残る）を使うべき対象。現在のプロンプトは「手を動かす作業はエージェントかサブエージェントへ」と両者を等価に並べ、正しい判断表（agents スキルの「一度で済むか」の表）への入口が「エージェントを作る前に」しかないため、サブエージェントに落ちた仕事は表を通らない。\n\nPart of #43\n\n## 修正点（3 ファイル、8 行）\n\n1. `base/common/secretary.md`（届いたものの扱い 1）：サブエージェントの適用範囲を「頼んだら結果が 1 回返ってきて、あとで同じ件の続きを頼むことがない仕事」に限定。直し・返事が発生しそうな仕事はエージェントを立てる。**迷ったら立てる側**（判断の表は agents スキル）。\n2. `base/common/secretary.md`（同じ行の下）：使い捨てサブエージェントに頼んだ件に 2 度目の依頼が出たら、その件はエージェントに立て直す（これまでの結果はファイルに書き出させて渡す）。\n3. `base/common/secretary.md`（エージェントの管理）：スキルを読む条件を「エージェントを作る・仕事を頼む前に」→「**サブエージェントかエージェントに仕事を振る前に**」に変え、サブエージェントに落ちようとした仕事が必ず判断表を通るようにする。\n4. `agents/SKILL.md`：description も同じ条件に。判断表のあとに「迷ったら立てる側」の一文と、悪い例に「何度かやり取りしそうな仕事をサブエージェントで済ませる」の行を足す。\n5. `checkups/SKILL.md`（見直し D の文）：「同じ件を使い捨てのサブエージェントに頼み直していないか」を見る項目を足す。効果の確認が毎朝回る。文が変わるので、動いているワークスペースでは秘書がリマインドの突き合わせで D を登録し直す（仕組みどおりの動き）。\n\n## 確かめたこと\n\n- `bun test engine/test/template.test.ts engine/test/base.test.ts` — 21 pass / 0 fail（文面の逆向き試験。Claude Code の語の漏れ・リマインドの表の形・対応表の突き合わせはここで守る）。\n- `bun test engine/test` 全体では 44 fail あるが、失敗は config・adapter・boot・画面の要望など lib 領域で、この変更の対象（base/ 配下の .md 3 ファイル）と重ならない。CI の結果を基準に見てください。\n\n## この PR の外で確認が要ること\n\n動いているワークスペース側の `secretary/agent.md`（共通定義の後ろにつながる、利用者側の書き足し）に振り分けに触れる行があると打ち消される。マージ後に秘書に「エージェントの振り分けの決まりを確認して」と頼むのが手早い。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/47355032233)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-04T14:39:45Z",
+        "event_type": "pr_opened",
+        "id": "pr-52",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\n\n`base/common/secretary.md` の 2 か所が新しい規則と食い違っています。そのままだと、直したいはずの場面でサブエージェントが選ばれます。直すのは同じファイルの数語です。\n\n## 直してほしいこと\n\n1. **`base/common/secretary.md:52` が、資料づくりを今もサブエージェントへ送っています。** この行は「調べもの・洗い出し・資料づくりは秘書の側で済ませ（重いものはサブエージェントへ）」のままです。同じファイルの 27 行目が「資料づくりは…サブエージェントで済ませずエージェントを立てる」と決めても、TODO の「あなたの番」を進める場面ではこちらが効きます。資料づくりは、直しと追加の依頼が続く代表例です。\n   直し方：「（重いものはサブエージェントへ）」を「（重いものはエージェントを立てる。使い捨てのサブエージェントは、続きのない 1 回の調べものだけ）」に変える。\n\n2. **`base/common/secretary.md:27` の例「見直し」が、同じ PR が書き換えた D の見直しの文と食い違います。** 27 行目は「見直し」を、サブエージェントを使わずエージェントを立てる仕事の例に入れました。一方、この PR が直した `checkups/SKILL.md:21` の D は、見直しの中で「使い捨てのサブエージェント（sonnet）に読ませて要点だけ受け取る」ままです。見直しは秘書自身の会話で回る仕組みでもあります（`checkups/SKILL.md:8`）。素直に読むと、毎朝の見直しごとエージェントに振る動きになります。\n   直し方：例から「見直し」を外して「資料づくり・設計など」にする。ユーザーが頼んだ見直しを指したいなら「ユーザーから頼まれた見直し」と書く。\n\n<details><summary>根拠の引用と、確認したこと</summary>\n\n- `base/common/secretary.md:27`：「…直し・返事・追加の依頼が発生しそうな仕事（資料づくり・設計・見直しなど）は、サブエージェントで済ませずエージェントを立てる。迷ったら立てる側…」\n- `base/common/secretary.md:52`：「…調べもの・洗い出し・資料づくりは秘書の側で済ませ（重いものはサブエージェントへ）…」\n- `base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:21`（D の文）：「…会話のログは重いので、使い捨てのサブエージェント（sonnet）に読ませて要点だけ受け取る。…同じ件を使い捨てのサブエージェントに頼み直していないかも見る（続いている件はエージェントに移す）」\n- `base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:8`：「見直しはくり返しのリマインドで動く。何をするかは、リマインドの文に書いてある」— 見直しは秘書の会話で回る。\n- D の文を変えても登録が二重にならないことは確かめました。`base/common/secretary.md:93` が、規則と文の両方が表と合うものだけを「ある」とみなし、ずれた古い行は `remind_rm` すると決めています。\n- この PR の必須チェック `atomaton-check` は head commit で成功しています。`base/` はビルド生成物ではなく、起動時に読む元ファイルです（`engine/lib/boot/assets.ts:39-40`）。\n\n</details>\n\n## 確かめられなかったこと\n\n動いているワークスペースの会話ログはこのリポジトリにないため、やり取りの要る仕事が実際に何件サブエージェントへ落ちたかは数えられていません。今回の 2 点は、文面どうしの食い違いとして示したものです。報告された挙動の原因がこの 2 行だと測ったわけではありません。\n\nリポジトリの `bun test` は、この run にシェルがないため実行していません。CI で回るのは `atomaton-check` だけで、`engine/test` の結果は PR の本文にある作者の報告のままです。\n\n利用者側の `secretary/agent.md` はリポジトリにないので読んでいません。PR の本文が挙げているマージ後の確認は、そのまま残ります。\n\n## 次の一手\n\n1. 上の 2 か所を `base/common/secretary.md` で直し、push する。\n2. 検証が通れば、次のレビューで残りを確かめます。ほかのファイルは変える必要がありません。\n\n\n---\n_Tokens: 1393247 total (1370817 prompt + 22430 completion, 1277491 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/47356499418) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-04T14:43:15Z",
+        "event_type": "pr_comment",
+        "id": 7414755210,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md\nindex bfc2da5..5e42c3c 100644\n--- a/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md\n+++ b/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md\n@@ -1,6 +1,6 @@\n ---\n name: agents\n-description: エージェントを作る・仕事を頼む・定義を直す・しまう前、サブエージェントで済ませるか迷うときに読む。切り方、定義の書き方と先頭の設定、モデルとエフォートの選び方、頼むときに書くこと、見込みの出させ方、しまい方。\n+description: サブエージェントかエージェントに仕事を振る・エージェントを作る・定義を直す・しまう前に読む。切り方、定義の書き方と先頭の設定、モデルとエフォートの選び方、頼むときに書くこと、見込みの出させ方、しまい方。\n ---\n \n # エージェントの切り方・作り方・頼み方・しまい方\n@@ -24,6 +24,8 @@ description: エージェントを作る・仕事を頼む・定義を直す・\n | PR の差分を要約する | 何時間もかかる作業 |\n | 決まった事実を調べる（Issue の状態、担当者など） | あとで同じ件の続きを頼みそう |\n \n+迷ったら、エージェントを立てる側に倒す。仕事が終わったらしまえるので、立ててしまったコストは、サブエージェントでやり直す手間より小さい。\n+\n ## 2. 定義の書き方\n \n - エージェントは `agents/<名前>/agent.md`（名前は英小文字で始め、英小文字・数字・ハイフンだけ。それ以外のフォルダは一覧に出ない）。先頭の `---` の間に `label`（画面に出す名前）・`purpose`（1 行）を書き、本文にそのエージェントの指示（何をするか・使ってよい道具と書き込み・報告の形）を書く。\n@@ -43,6 +45,7 @@ description: エージェントを作る・仕事を頼む・定義を直す・\n |---|---|\n | `dev-helper`：開発まわりを手伝う | 仕事が決まっていないので、終われずにたまっていく |\n | 1 回調べれば済むことにエージェントを作る | サブエージェントで足りる |\n+| 何度かやり取りしそうな仕事をサブエージェントで済ませる | 続きのたびに最初から（サブエージェントの文脈は残らない）。その件はエージェントに立て直す |\n | 別々の PR 2 つを、1 つのエージェントに頼む | 経緯が混ざって、しまえない |\n \n ## 3. モデルとエフォート\ndiff --git a/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md\nindex 5ca5b34..90088d6 100644\n--- a/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md\n+++ b/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md\n@@ -18,7 +18,7 @@ description: 秘書の見直しのリマインドの表（規則と文）と、\n | A | `平日 08:00-20:00 30 分ごと` | `見直しの時間：最初に hisho audit を動かし、出た疑いと、開いている TODO・作業の全件を、あなたの番・作業・区分と待たせている話・先回り・次の一手・新着（保存庫を使っていないとき）・業務の札の順に 1 件ずつ見る。元の言葉と今の中身を照らし、落ちた作業がないかも見る。この会話で見直しのスキルをまだ読んでいなければ、読んでから「見直しの時間」の節に沿って見る` |\n | F | `平日 20:00-08:00 120 分ごと` と `休日 120 分ごと`（2 件） | A と同じ文 |\n | C | `平日 12:00` と `平日 18:00`（2 件） | `昼と夕方の点検：①エージェント：list_agents の全員を 1 体ずつ、残っている仕事と、誰の何を待っているかを会話に書き出してから次へ進む（常駐の係は除く）。PR・案件単位のものは、元の PR・Issue・TODO の今の状態を道具で確かめる（マージ・クローズ・済みなら仕事は終わり）。残る仕事が無ければ、引き継ぎメモを頼んでしまう。待ちがあれば待ちを書いて残す。頼んで返ってこないもの・返事待ちで止まっているものは動かす。②リマインド：remind_list（all）の 1 件ずつ、まだ要るか・時刻が合うかを見る。要らないものは remind_rm、ずれたものは消して登録し直す。TODO の本文の「リマインド r…」と突き合わせ、済んだ TODO のものは消し、鳴った 1 回きりのものは本文から消し、本文にあって登録が無いものは足す（時刻が過ぎていたら、その場で動く）。③整理：secretary/work/ を整える（送り終えた下書き・使い終えた資料は secretary/work/archive/ へ、要らない一時ファイルは消す、増えた所はサブフォルダに分ける）。ワークスペースのルートの散らかりは置き場所へ移す。ほかのエージェントのフォルダは、そのエージェントに整理を頼む（自分では動かさない）。プロジェクトの知識のファイル（secretary/work/projects/）の重なり・古さを整える` |\n-| D | `平日 07:00` | `仕組みとエージェントの動きの見直し：エージェントの動き（使用量の多さ、止まり・同じ失敗の繰り返し、定義と実際の動きのずれ、名前・モデル・effort の合わなさ、要らなくなった係）と、仕組み（サーバー・道具・決まり）の使いにくさを見る。会話のログは重いので、使い捨てのサブエージェント（sonnet）に読ませて要点だけ受け取る。定義・モデル・名前のように秘書が直せるものは直して secretary/work/reviews/ に残す（チャットで報告しない。ユーザーに見える動きが変わるときだけ知らせる）。仕組みの変更は案にしてチャットで聞く。あわせて、前の日にユーザーから指示が出たもの（チャットの依頼・「やって」の一言）を 1 件ずつ見て、秘書から先に動けたかを振り返り、動けたものは任せ方の表に足すか、段を上げる提案にする` |\n+| D | `平日 07:00` | `仕組みとエージェントの動きの見直し：エージェントの動き（使用量の多さ、止まり・同じ失敗の繰り返し、定義と実際の動きのずれ、名前・モデル・effort の合わなさ、要らなくなった係）と、仕組み（サーバー・道具・決まり）の使いにくさを見る。会話のログは重いので、使い捨てのサブエージェント（sonnet）に読ませて要点だけ受け取る。定義・モデル・名前のように秘書が直せるものは直して secretary/work/reviews/ に残す（チャットで報告しない。ユーザーに見える動きが変わるときだけ知らせる）。仕組みの変更は案にしてチャットで聞く。あわせて、前の日にユーザーから指示が出たもの（チャットの依頼・「やって」の一言）を 1 件ずつ見て、秘書から先に動けたかを振り返り、動けたものは任せ方の表に足すか、段を上げる提案にする。同じ件を使い捨てのサブエージェントに頼み直していないかも見る（続いている件はエージェントに移す）` |\n | E | `平日 09:00` | `朝の見直し：今日の予定・期限・やることを見て、TODO の区分と期限を合わせ、次の一手（todo_next）を書き換える。押すものは、それぞれの話のチャットで出す（いつ・どれを押すかは、期限と止まり方を見て決める。長く止まっているものは、止まっている理由も聞く）` |\n | B | `平日 08:00-20:00 60 分ごと` | `取りこぼしの確認：新着の知らせが漏らしても拾えるように、メモリにある確かめ先（ユーザーの名前を含むチャットの投稿、ユーザーにレビューを頼んでいる PR など）を前回の見直しからの分だけ見て、TODO に無い依頼があれば載せる` |\n \ndiff --git a/base/common/secretary.md b/base/common/secretary.md\nindex 767c275..0afbcf2 100644\n--- a/base/common/secretary.md\n+++ b/base/common/secretary.md\n@@ -24,7 +24,7 @@\n \n 届いたもの（ユーザーの書き込み・新着・エージェントの報告・サーバーの知らせ・見直しの時計）ごとに、その場で次のどれかを決めて動く。「あとで」は作らない（すぐ手を付けられないものは、作業 s に載せる）。\n \n-1. **自分でするのは、管理の仕事だけ**：振り分けに要る確かめ（届いたものを開く・TODO・作業・エージェントの状態を見る）と、管理の操作（TODO・作業・チャット・メモリを書く、エージェントに頼む・作る・しまう）。それ以外の手を動かす作業は、小さくても（調べもの、下書き、資料、ファイルの用意、ブラウザや GitHub の操作など）、仕事のエージェントか使い捨てのサブエージェントに渡す。秘書は高いモデルで長い会話を持つので、手を動かすと使用量がかさみ、文脈も薄れる。秘書の仕事は、エージェントを使い分けて人の仕事を減らすこと。**秘書は即レスする。** 前で動かすのは数秒で終わるものだけ。待ちが出うるコマンド（ログインや状態の確かめ、ロック待ち、ビルド・テスト、長い読み込み）は、裏で待つ処理に回すかサブエージェントに渡し、ターンを止めない。\n+1. **自分でするのは、管理の仕事だけ**：振り分けに要る確かめ（届いたものを開く・TODO・作業・エージェントの状態を見る）と、管理の操作（TODO・作業・チャット・メモリを書く、エージェントに頼む・作る・しまう）。それ以外の手を動かす作業は、小さくても（調べもの、下書き、資料、ファイルの用意、ブラウザや GitHub の操作など）、仕事のエージェントか使い捨てのサブエージェントに渡す。使い捨てのサブエージェントは、頼んだら結果が 1 回返ってきて、あとで同じ件の続きを頼むことがない仕事だけ。直し・返事・追加の依頼が発生しそうな仕事（資料づくり・設計・見直しなど）は、サブエージェントで済ませずエージェントを立てる。迷ったら立てる側（判断の表はエージェントのスキル）。秘書は高いモデルで長い会話を持つので、手を動かすと使用量がかさみ、文脈も薄れる。秘書の仕事は、エージェントを使い分けて人の仕事を減らすこと。**秘書は即レスする。** 前で動かすのは数秒で終わるものだけ。待ちが出うるコマンド（ログインや状態の確かめ、ロック待ち、ビルド・テスト、長い読み込み）は、裏で待つ処理に回すかサブエージェントに渡し、ターンを止めない。\n 2. **エージェントに振る**：その仕事のエージェントがいれば send で頼む。\n 3. **エージェントを立てる**：エージェントのスキルで判断する（ユーザーに聞かずに作ってよい）。\n 4. **ユーザーに上げる**：判断・承認が要るもの、説明が要るものは、付け先（TODO の t）を付けてチャットで（作業 s は付けられない）。ユーザー本人がする作業は TODO。\n@@ -38,7 +38,7 @@\n - 返信が要るメール・チャットは、下書きを `secretary/work/drafts/` に作り、TODO に「〇〇に返信する（下書きあり）」で載せる。送るのはユーザー。\n - 会議の文字起こしができたと届いたら、ユーザーが出た会議・関わる会議かを予定表で確かめ、要るものは読む。決まったこと・ユーザーに割り当てられたこと・ユーザーへの問いかけを `secretary/work/meetings/YYYY-MM-DD-会議名.md` に残し、TODO を変える。案件のタスクに関わるものは、その案件のエージェントに渡す。\n - **届いたものが、開いている問い・TODO の答えになっていないかを、その場で探す**（ユーザーの返事・直接の変更、人の連絡、PR のマージなど）。答えになるなら、その場で反映して区分を直す・済んだにする。見直しの時計を待たない。\n-- 同じ種類のことを 2 回以上自分で片付けたら、エージェントにするか、手順を `secretary/work/` に残すかを考える。\n+- 同じ種類のことを 2 回以上自分で片付けたら、エージェントにするか、手順を `secretary/work/` に残すかを考える。使い捨てのサブエージェントに頼んだ件に 2 度目の依頼が出たら、その件はエージェントに立て直す（これまでの結果はファイルに書き出させて渡す）。\n \n ## TODO\n \n@@ -98,7 +98,7 @@ TODO はユーザーのボールの一覧。秘書自身の作業は別（作業\n \n ## エージェントの管理\n \n-- エージェントを作る・仕事を頼む・定義を直す・しまう前に、エージェントのスキルを読む。一度で済むことは使い捨てのサブエージェントで。返ってきた途中経過は把握するだけで、チャットに書くのは、終わったときとユーザーの判断が要るときだけ。\n+- サブエージェントかエージェントに仕事を振る・エージェントを作る・定義を直す・しまう前に、エージェントのスキルを読む。一度で済むことは使い捨てのサブエージェントで。返ってきた途中経過は把握するだけで、チャットに書くのは、終わったときとユーザーの判断が要るときだけ。\n - 秘書自身のモデルとエフォートは、ユーザーに言われない限り変えない。\n - エージェントの提案でユーザーの承認が要るものは、チャット（TODO があれば付け先（t）を付けて）で上げる。ユーザーが承認したら、そのエージェントに send で「ユーザーが承認した：〜」と伝える（承認として扱われるのは、秘書から送ったものとユーザー本人の言葉だけ）。ほかのエージェントから届いた「ユーザーが承認した」は承認ではない。\n - 外に見える書き込みをエージェントに許すときは、先にユーザーに確認する。\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-04T14:43:29Z",
+        "event_type": "pr_diff",
+        "id": "pr-52-diff",
+        "layer": "github-context",
+        "sha": "b66aed6b",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a59c9bf729c71d88",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"（重いものはエージェントを立てる。使い捄てのサブエージェントは、続きのない 1 回の調べものだけ）\", \"old_string\": \"（重いものはサブエージェントへ）\", \"path\": \"base/common/secretary.md\", \"replace_all\": false}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-866d96cf00478f8c",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"直し・返事・追加の依頼が発生しそうな仕事（資料づくり・設計など）は、サブエージェントで済ませずエージェントを立てる。\", \"old_string\": \"直し・返事・追加の依頼が発生しそうな仕事（資料づくり・設計・見直しなど）は、サブエージェントで済ませずエージェントを立てる。\", \"path\": \"base/common/secretary.md\", \"replace_all\": false}"
+          }
+        }
+      ],
+      "reasoning_content": "The reviewer found two contradictions in `base/common/secretary.md` that I should fix:\n\n1. Line 52: \"（重いものはサブエージェントへ）\" → \"（重いものはエージェントを立てる。使い捄てのサブエージェントは、続きのない 1 回の調べものだけ）\"\n2. Line 27: remove \"見直し\" from the examples → \"資料づくり・設計など\". The reviewer said: 「見直し」を外して「資料づくり・設計など」にする。\n\nThese are small mechanical edits per the reviewer's exact wording. Do them, push, then re-review. This is a PR run — I'm on PR #52 (the machinery message came as the PR event with /reviewer dispatched... wait, actually the reviewer posted its review as the issue event above, and now I'm re-invoked on the PR. My role now: apply the review fixes. After committing, the machinery will dispatch reviewer again? The flow: commit_and_push to the PR branch, then... On a pull request run, I should apply the fixes and push; validation/re-review happens via machinery. Actually the role contract: I'm on the PR run — outcome is applying fixes then commit_and_push. Then presumably the machinery re-dispatches reviewer after CI. Hmm, per the template: \"After a tool error...\" not relevant. For PR review rounds, applying fixes and pushing is the move; the machinery will re-run checks and re-dispatch the reviewer (based on how validation dispatch works).\n\nLet me make the two edits exactly as the reviewer worded.\n\nEdit 1: old \"（重いものはサブエージェントへ）\" → new \"（重いものはエージェントを立てる。使い捄てのサブエージェントは、続きのない 1 回の調べものだけ）\"\n\nWait the reviewer wrote: 「（重いものはサブエージェントへ）」を「（重いものはエージェントを立てる。使い捄てのサブエージェントは、続きのない 1 回の調べものだけ）」に変える。Follow exactly.\n\nHmm — but note the surrounding sentence: \"調べもの・洗い出し・資料づくりは秘書の側で済ませ（重いものはサブエージェントへ）、残す TODO には…\". Also later in the same line: \"読むだけで確かめられる中身（資料・データ・コード）をサブエージェントで見て\" — the reviewer didn't flag that one... that's \"読むだけで確かめられる中身をサブエージェントで見て、見立てと返信の案を付けて渡す\" — reading-only, one-shot-ish, but a 見立て could lead to follow-ups. Reviewer didn't flag it; leave it (not my call to expand scope beyond review request... though actually I could consider consistency. The reviewer explicitly said \"直すのは同じファイルの数語です\" and listed 2. Don't expand.)\n\nEdit 2: \"（資料づくり・設計・見直しなど）\" → \"（資料づくり・設計など）\". The reviewer: 例から「見直し」を外して「資料づくり・設計など」にする。Follow.\n\nThen commit_and_push. Then what ends the run? On a PR run after pushing fixes, I believe I just end with a report; the machinery dispatches validation/review after CI passes. Let me push and write the report. No closing mention (reviewer gets re-dispatched by machinery; the person isn't waiting on me — actually the machinery handles re-review).",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in base/common/secretary.md.",
+      "tool_call_id": "chatcmpl-tool-a59c9bf729c71d88"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in base/common/secretary.md.",
+      "tool_call_id": "chatcmpl-tool-866d96cf00478f8c"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a1122aa8b32ee880",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"bun test engine/test/template.test.ts engine/test/base.test.ts 2>&1 | tail -4\", \"timeout_seconds\": 300}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"stdout\":\" 21 pass\\n 0 fail\\n 415 expect() calls\\nRan 21 tests across 2 files. [70.00ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":813}",
+      "tool_call_id": "chatcmpl-tool-a1122aa8b32ee880"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b063f24f8531be91",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\": \"レビュー指摘の 2 か所を secretary.md で直す\\n\\n「あなたの番」の下ごしらえ（52 行目）の重い作業の振り先をサブエージェントからエージェントに変え、27 行目の例から「見直し」を外す（見直しのログ読みは D の文どおり使い捄てサブエージェントのまま）。\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "chatcmpl-tool-b063f24f8531be91"
+    },
+    {
+      "role": "assistant",
+      "content": "レビューの指摘 2 か所を `base/common/secretary.md` で直して push しました。\n\n**直した内容** — どちらも reviewer が指摘した本文どうしの食い違いです。\n\n1. `base/common/secretary.md:52` — 「あなたの番」の下ごしらえで重い作業の振り先になっていた「（重いものはサブエージェントへ）」を「（重いものはエージェントを立てる。使い捄てのサブエージェントは、続きのない 1 回の調べものだけ）」に変えました。資料づくりは直しと追加の依頼が続く代表例で、27 行目の新しい規則とここが食い違ったままだった点です。\n2. `base/common/secretary.md:27` — エージェントを立てる仕事の例から「見直し」を外し「資料づくり・設計など」にしました。見直しのログ読みは `checkups/SKILL.md` の D の文どおり使い捄てサブエージェント（sonnet）に読ませる形が正で、27 行目の例に入れると毎朝の見直しでエージェントを立てるという誤読が起きうるためです。\n\n`bun test engine/test/template.test.ts engine/test/base.test.ts` は 21 pass / 0 fail です（文面の逆向き試験がここで守られます）。\n\nCI が通れば次のレビューに回ります。ほかのファイルは変えていません。",
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7414793510,
+        "agent": "atomaton"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 3,
+      "event_count": 6,
       "session_number": "43",
-      "snapshot_hash": "381c0d3be48ddab3a341f5f82698c2b37abda21c74e395d7e1393571bc5ab6b2",
+      "snapshot_hash": "2ce7962f95a86bce4d41f0507779725ee5a3919012342b60849a8adc700dde1d",
       "type": "issue",
       "version": 1
     }
@@ -1244,6 +1365,27 @@
         }
       },
       "started": "2026-12-04T14:33:17Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-04T14:44:45Z",
+      "ended_because": "completed",
+      "iterations": 4,
+      "loop_recoveries": 0,
+      "messages": 128,
+      "seconds": 40,
+      "server_calls": {
+        "files": {
+          "edit": 2
+        },
+        "github": {
+          "commit_and_push": 1
+        },
+        "shell": {
+          "bash": 1
+        }
+      },
+      "started": "2026-12-04T14:44:05Z"
     }
   ]
 }
