@@ -1,7 +1,8 @@
 // Markdown の表示・図（mermaid）・文中のファイルのパスを押して開く・あなたの書き込みの吹き出し
 import { marked } from "/vendor/marked.js";
-import { $, copyText, div, esc, h, icon } from "./util.js";
+import { $, copyText, div, esc, h, icon, iconBtn } from "./util.js";
 import { copyForm, joinPath } from "./path.js";
+import { codeText, quoteText } from "./md-copy-logic.js";
 import { anchorScroll, clampZoom, fitWidth, stepZoom, toggleZoom, wheelZoom, widthFor, zoomLabel } from "./img-zoom-logic.js";
 
 // モデルの出力に混ざった HTML はそのまま文字として出す（実行させない）
@@ -29,6 +30,7 @@ export function md(el, text, base = "", fresh = false, quiet = false) {
     if (path) Object.assign(a, { className: "file-link", title: "画面で開く" }).dataset.path = path;
   }
   linkFiles(el);
+  addCopyButtons(el);
   renderMermaid(el);
   return el;
 }
@@ -52,6 +54,22 @@ function localImages(root, base, fresh) {
     if (!path) continue;
     im.src = `/api/file?p=${encodeURIComponent(path)}${fresh ? `&t=${Date.now()}` : ""}`; // t：上書きされたら新しい中身を出す（openFile と同じ）
     im.loading = "lazy";
+  }
+}
+
+// ---------------- 引用・コードブロックのコピー（右上のボタン） ----------------
+
+// pre と blockquote の右上に「コピー」を付ける。mermaid の図になる pre には付けない（描画で図に置き換わり、文字ではなくなる）。
+// ボタンは枠の外（wrapper）に置く：コードが横に流れてもボタンは流れない
+function addCopyButtons(root) {
+  for (const el of root.querySelectorAll("pre, blockquote")) {
+    if (el.closest(".md-copy") || (el.tagName === "PRE" && el.querySelector("code.language-mermaid"))) continue;
+    const text = () => (el.tagName === "PRE" ? codeText(el) : quoteText(el));
+    // 押した所で、外の畳み（チャットの長い書き込み）が開かないよう伝えない
+    const btn = iconBtn("copy", "コピー", (e) => (e.stopPropagation(), copyText(text(), "コピーしました")), "md-copy-btn");
+    const box = div("md-copy");
+    el.replaceWith(box);
+    box.append(el, btn);
   }
 }
 
