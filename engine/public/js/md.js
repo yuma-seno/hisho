@@ -2,6 +2,7 @@
 import { marked } from "/vendor/marked.js";
 import { $, copyText, div, esc, h, icon, iconBtn } from "./util.js";
 import { copyForm, joinPath } from "./path.js";
+import { codeText, quoteText } from "./md-copy-logic.js";
 import { anchorScroll, clampZoom, fitWidth, stepZoom, toggleZoom, wheelZoom, widthFor, zoomLabel } from "./img-zoom-logic.js";
 
 // モデルの出力に混ざった HTML はそのまま文字として出す（実行させない）
@@ -58,22 +59,6 @@ function localImages(root, base, fresh) {
 
 // ---------------- 引用・コードブロックのコピー（右上のボタン） ----------------
 
-// <br> を行の区切りとして残す（textContent は <br> を落とす）
-function keepBreaks(n) {
-  const c = n.cloneNode(true);
-  for (const br of c.querySelectorAll("br")) br.replaceWith("\n");
-  return c.textContent;
-}
-// コードブロックの本文（marked が末尾に付ける改行は落とす。``` の行はもとからない）
-const codeText = (pre) => pre.textContent.replace(/\n$/, "");
-// 引用の中身：段落・見出し・リストの項目を 1 行ずつにして、区切りの改行を残す。
-// 中のコードブロックは字下げが中身なので、前後の余白を落とさない。
-// 描かれた図（.mermaid-box）は文字ではないので入れない（SVG の字を混ぜない）
-function quoteText(bq) {
-  const rows = [];
-  for (const c of bq.children) for (const n of c.matches("ul, ol") ? c.children : [c]) if (!n.matches(".mermaid-box")) rows.push(n.tagName === "PRE" ? codeText(n) : keepBreaks(n).trim());
-  return rows.filter((r) => r.trim()).join("\n");
-}
 // pre と blockquote の右上に「コピー」を付ける。mermaid の図になる pre には付けない（描画で図に置き換わり、文字ではなくなる）。
 // ボタンは枠の外（wrapper）に置く：コードが横に流れてもボタンは流れない
 function addCopyButtons(root) {

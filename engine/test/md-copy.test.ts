@@ -1,56 +1,131 @@
-// Markdown の引用・コードブロックのコピー（public/js/md.js・public/js/util.js・public/style.css）：
-// 何を文字にするか（コードは本文だけ・引用は区切りの改行ごと）と、右上のボタンの付け方。
-// md.js は /vendor の marked を読むので import できない（todo-dialog.test.ts と同じく、字で見る）
+// Markdown の引用・コードブロックのコピー（public/js/md-copy-logic.js・public/js/md.js・public/js/util.js・public/style.css）：
+// 何を文字にするか（コードは本文だけ・引用は区切りの改行ごと・図は入れない）と、右上のボタンの付け方。
+// 文字を組む md-copy-logic.js は marked に依らないので、偽の DOM を渡して直接呼ぶ。
+// md.js は /vendor の marked を読むので import できず、配線と見た目は字で見る（todo-dialog.test.ts と同じ）
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { codeText, quoteText } from "../public/js/md-copy-logic.js";
 
 const src = (p: string) => readFileSync(new URL(`../public/${p}`, import.meta.url), "utf8");
 const md = src("js/md.js");
 const css = src("style.css");
 const util = src("js/util.js");
-// md() の本体（marked で組んだあと、図を描く前）と、コピーの節
 const mdBody = md.slice(md.indexOf("export function md("), md.indexOf("export const mdDiv"));
-const copy = md.slice(md.indexOf("引用・コードブロックのコピー"), md.indexOf("// ---------------- 図"));
+const addButtons = md.slice(md.indexOf("引用・コードブロックのコピー"), md.indexOf("// ---------------- 図"));
 
-describe("コードブロックのコピー", () => {
-  test("中身は pre の文字。``` の行（書式）は入らない", () => {
-    expect(copy).toContain('el.tagName === "PRE" ? codeText(el)');
-    expect(copy).not.toContain("innerHTML");
-  });
-  test("字下げはそのまま、末尾の改行だけ落とす（貼り先に空行を増やさない）", () => {
-    expect(copy).toContain('const codeText = (pre) => pre.textContent.replace(/\\n$/, "");');
-  });
-  test("mermaid の図になる pre には付けない（描画で図に置き換わる）", () => {
-    expect(copy).toContain('el.querySelector("code.language-mermaid")');
+// 偽の DOM：組む側が使う分（textContent・children・matches・cloneNode・querySelectorAll・remove・replaceWith）だけ。
+// querySelectorAll は自分自身を含めない（本物と同じ）
+type El = {
+  nodeType: number;
+  nodeName: string;
+  tagName: string;
+  cls: string;
+  nodeValue?: string;
+  kids: El[];
+  parent?: El;
+  readonly textContent: string;
+  readonly children: El[];
+  matches(sel: string): boolean;
+  cloneNode(deep?: boolean): El;
+  querySelectorAll(sel: string): El[];
+  remove(): void;
+  replaceWith(v: string): void;
+};
+const SEL: Record<string, (n: El) => boolean> = {
+  br: (n) => n.nodeName === "BR",
+  "ul, ol": (n) => n.nodeName === "UL" || n.nodeName === "OL",
+  ".mermaid-box": (n) => n.cls === "mermaid-box",
+};
+const textNode = (v: string): El => ({
+  nodeType: 3,
+  nodeName: "#text",
+  tagName: "",
+  cls: "",
+  nodeValue: v,
+  kids: [],
+  get textContent() {
+    return v;
+  },
+  get children() {
+    return [];
+  },
+  matches: () => false,
+  cloneNode: () => textNode(v),
+  querySelectorAll: () => [],
+  remove() {},
+  replaceWith() {},
+});
+const collect = (n: El, sel: string): El[] => n.kids.flatMap((k) => (k.nodeType !== 1 ? [] : [...(SEL[sel]?.(k) ? [k] : []), ...collect(k, sel)]));
+function el(tag: string, cls = "", ...kids: (El | string)[]): El {
+  const n: El = {
+    nodeType: 1,
+    nodeName: tag.toUpperCase(),
+    tagName: tag.toUpperCase(),
+    cls,
+    kids: [],
+    get textContent() {
+      return n.kids.map((k) => (k.nodeType === 3 ? k.nodeValue : k.textContent)).join("");
+    },
+    get children() {
+      return n.kids.filter((k) => k.nodeType === 1);
+    },
+    matches: (sel) => SEL[sel]?.(n) ?? false,
+    cloneNode: () => el(tag, cls, ...n.kids.map((k) => (k.nodeType === 3 ? k.nodeValue! : k))),
+    querySelectorAll: (sel) => collect(n, sel),
+    remove: () => {
+      const p = n.parent;
+      if (p) p.kids.splice(p.kids.indexOf(n), 1);
+    },
+    replaceWith: (v: string) => {
+      const p = n.parent;
+      if (p) p.kids.splice(p.kids.indexOf(n), 1, textNode(v));
+    },
+  };
+  n.kids = kids.map((k) => (typeof k === "string" ? textNode(k) : k));
+  for (const k of n.kids) if (k.nodeType === 1) k.parent = n;
+  return n;
+}
+
+describe("コードブロックの本文", () => {
+  test("``` の行はもとから入らず、字下げ・改行は本文のまま。末尾の改行だけ落とす", () => {
+    expect(codeText(el("pre", "", el("code", "", "function f() {\n  if (x) {\n    y();\n  }\n}\n")))).toBe("function f() {\n  if (x) {\n    y();\n  }\n}");
   });
 });
 
-describe("引用のコピー", () => {
-  test("段落・見出し・リストの項目は 1 行ずつ。区切りは改行で残す（textContent の連結では落ちる）", () => {
-    expect(copy).toContain('for (const n of c.matches("ul, ol") ? c.children : [c])');
-    expect(copy).toContain('rows.filter((r) => r.trim()).join("\\n")');
+describe("引用の中身", () => {
+  test("段落・見出しは改行で区切る（textContent の連結では落ちる）", () => {
+    expect(quoteText(el("blockquote", "", el("p", "", "1 行目"), el("h4", "", "見出し"), el("p", "", "次の段落")))).toBe("1 行目\n見出し\n次の段落");
   });
   test("<br> は改行にする（textContent は落とす）", () => {
-    expect(copy).toContain('for (const br of c.querySelectorAll("br")) br.replaceWith("\\n")');
+    expect(quoteText(el("blockquote", "", el("p", "", "1 行目", el("br"), "2 行目")))).toBe("1 行目\n2 行目");
   });
-  test("引用の中のコードブロックは、字下げが中身なので前後の余白を落とさない", () => {
-    expect(copy).toContain('n.tagName === "PRE" ? codeText(n) : keepBreaks(n).trim()');
+  test("リストの項目は 1 行ずつ", () => {
+    expect(quoteText(el("blockquote", "", el("ul", "", el("li", "", "項目 a"), el("li", "", "項目", el("br"), "b"))))).toBe("項目 a\n項目\nb");
   });
-  test("引用の中に描かれた図（mermaid の .mermaid-box）は、SVG の字を混ぜずに入れない", () => {
-    expect(copy).toContain('if (!n.matches(".mermaid-box"))');
+  test("中のコードブロックは、字下げが中身なので前後の余白を落とさない", () => {
+    expect(quoteText(el("blockquote", "", el("pre", "", el("code", "", "  x();\n"))))).toBe("  x();");
+  });
+  test("描かれた図（mermaid の SVG）は、引用の直下でも・リストの項目の中でも、字を入れない", () => {
+    const fig = (label: string) => el("div", "mermaid-box", el("svg", "", el("text", "", label)));
+    expect(quoteText(el("blockquote", "", el("p", "", "前"), fig("A"), el("p", "", "後")))).toBe("前\n後");
+    expect(quoteText(el("blockquote", "", el("ul", "", el("li", "", "項目", fig("B")))))).toBe("項目");
   });
 });
 
 describe("ボタン", () => {
   test("pre と blockquote の両方に、組み立てた DOM の上で付ける（marked の renderer は触らない）", () => {
-    expect(copy).toContain('root.querySelectorAll("pre, blockquote")');
+    expect(addButtons).toContain('root.querySelectorAll("pre, blockquote")');
     expect(mdBody).toContain("addCopyButtons(el)");
+    expect(md).toContain('import { codeText, quoteText } from "./md-copy-logic.js";');
     expect(md).toContain("marked.use({ gfm: true, breaks: true, renderer: { html:");
   });
+  test("mermaid の図になる pre には付けない（描画で図に置き換わる）", () => {
+    expect(addButtons).toContain('el.querySelector("code.language-mermaid")');
+  });
   test("既存の icon-btn に md-copy-btn を足した形。押すと copyText、知らせは「コピーしました」", () => {
+    expect(addButtons).toContain('iconBtn("copy", "コピー"');
+    expect(addButtons).toContain('copyText(text(), "コピーしました")');
     expect(md).toContain('import { $, copyText, div, esc, h, icon, iconBtn } from "./util.js";');
-    expect(copy).toContain('iconBtn("copy", "コピー"');
-    expect(copy).toContain('copyText(text(), "コピーしました")');
   });
   test("アイコンは util.js の ICONS に足す（stroke のパスだけの形）", () => {
     expect(util).toContain('  copy: \'<rect x="9" y="9"');
