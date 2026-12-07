@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>copy の確かめ</title>
+    <link rel="stylesheet" href="/style.css" />
+    <style>
+      body { background: var(--bg); color: var(--text); font-family: sans-serif; padding: 20px; max-width: 640px; }
+      #toast { position: fixed; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--surface); padding: 6px 12px; border-radius: 8px; }
+    </style>
+  </head>
+  <body>
+    <div id="toast" hidden></div>
+    <dialog id="file"><div id="fileTitle"></div><button id="fileCopy" type="button" class="btn sm">パスをコピー</button><button id="fileClose" type="button" class="icon-btn dlg-close"></button><div id="fileBody"></div>
+      <div id="imgZoom" hidden><button id="imgZoomOut" type="button" class="icon-btn"></button><button id="imgZoomVal" type="button"></button><button id="imgZoomIn" type="button" class="icon-btn"></button></div>
+    </dialog>
+    <div id="host"></div>
+    <script type="module">
+      import { mdDiv } from "/js/md.js";
+      window.mdDiv = mdDiv;
+      window.__ready = true;
+    </script>
+  </body>
+</html>
