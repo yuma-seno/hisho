@@ -67,13 +67,14 @@ function keepBreaks(n) {
 // コードブロックの本文（marked が末尾に付ける改行は落とす。``` の行はもとからない）
 const codeText = (pre) => pre.textContent.replace(/\n$/, "");
 // 引用の中身：段落・見出し・リストの項目を 1 行ずつにして、区切りの改行を残す。
-// 中のコードブロックは字下げが中身なので、前後の余白を落とさない
+// 中のコードブロックは字下げが中身なので、前後の余白を落とさない。
+// 描かれた図（.mermaid-box）は文字ではないので入れない（SVG の字を混ぜない）
 function quoteText(bq) {
   const rows = [];
-  for (const c of bq.children) for (const n of c.matches("ul, ol") ? c.children : [c]) rows.push(n.tagName === "PRE" ? codeText(n) : keepBreaks(n).trim());
+  for (const c of bq.children) for (const n of c.matches("ul, ol") ? c.children : [c]) if (!n.matches(".mermaid-box")) rows.push(n.tagName === "PRE" ? codeText(n) : keepBreaks(n).trim());
   return rows.filter((r) => r.trim()).join("\n");
 }
-// pre と blockquote の右上に「コピー」を付ける。mermaid の図になる pre は、描画で図に置き換わるので付けない。
+// pre と blockquote の右上に「コピー」を付ける。mermaid の図になる pre には付けない（描画で図に置き換わり、文字ではなくなる）。
 // ボタンは枠の外（wrapper）に置く：コードが横に流れてもボタンは流れない
 function addCopyButtons(root) {
   for (const el of root.querySelectorAll("pre, blockquote")) {

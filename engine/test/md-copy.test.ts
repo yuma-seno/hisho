@@ -36,6 +36,9 @@ describe("引用のコピー", () => {
   test("引用の中のコードブロックは、字下げが中身なので前後の余白を落とさない", () => {
     expect(copy).toContain('n.tagName === "PRE" ? codeText(n) : keepBreaks(n).trim()');
   });
+  test("引用の中に描かれた図（mermaid の .mermaid-box）は、SVG の字を混ぜずに入れない", () => {
+    expect(copy).toContain('if (!n.matches(".mermaid-box"))');
+  });
 });
 
 describe("ボタン", () => {
