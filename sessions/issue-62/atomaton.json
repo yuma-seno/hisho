@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #62: 試験の例の人名を作り例に替える\n\nengine/test/tools.test.ts（679〜685 行）と engine/lib/core/tools.ts（61 行のコメント）で、例の名前に「江原 太郎」を使っている。実在の人の名字と重なるので、「山田 太郎」のような作り例に替えたい。過去の履歴は書き換えない。\n\n/atomaton",
+      "content": "Issue #62: 試験の例の人名を作り例に替える\n**Labels:** atomaton/in-progress\n\nengine/test/tools.test.ts（679〜685 行）と engine/lib/core/tools.ts（61 行のコメント）で、例の名前に「江原 太郎」を使っている。実在の人の名字と重なるので、「山田 太郎」のような作り例に替えたい。過去の履歴は書き換えない。\n\n/atomaton",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-07T08:37:59Z",
@@ -289,13 +289,149 @@
       "role": "tool",
       "content": "{\"number\":64,\"url\":\"https://github.com/yuma-seno/hisho/pull/64\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "call_9da075c0bd174f5dafd3fcb3"
+    },
+    {
+      "role": "user",
+      "content": "PR #64: 例の人名を「江原 太郎」から「山田 太郎」へ替える\n**Linked Issue:** #62\n\nPart of #62\n\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/47782166167)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-07T08:40:57Z",
+        "event_type": "pr_opened",
+        "id": "pr-64",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "@yuma-seno This pull request was opened by `atomaton` with no reviewer named and nobody mentioned, so nothing is scheduled to look at it. CI still runs and its result stands. Comment `/reviewer` to have it reviewed, or take it from here.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-07T08:41:02Z",
+        "event_type": "pr_comment",
+        "id": 7476553419,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/reviewer",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-07T08:58:41Z",
+        "event_type": "pr_comment",
+        "id": 7476941916,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-07T09:00:36Z",
+        "event_type": "issue_comment",
+        "id": 7476983902,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "**結論：** 「江原」の残存はなく、置き換えはこのリポジトリの既存の作り例（`settings.example.json` の「山田」）と揃っているため、`atomaton-check` 成功・ブロッカーなしを確認して `main` へマージしました。#62 の作業はこれで完了です。\n\n<details><summary>根拠（4点）</summary>\n\n- 作業ツリー全体を `江原` で検索して一致 0 件。この差分が触ったのは `engine/test/tools.test.ts` と `engine/lib/core/tools.ts` の 2 ファイルだけなので、他ファイルに残りはありません。\n- `engine/test/tools.test.ts:679-685` は 6 行すべてが差し替わり、`run(\"[山田 太郎\")` → `[\"[山田\", \"太郎\"]` のように「閉じていない `[` は配列として読まず空白で分ける」という検査内容はそのまま保たれています（語の長さ・区切りも同じ）。\n- `engine/lib/core/tools.ts:61` のコメントも `「[\"山田\"]」` に揃い、周辺の 62 行目の説明と矛盾しません。\n- `engine/lib/archive/settings.example.json:2-3` が既に `\"userName\": \"山田\"` / `\"nameRe\": \"山田|やまだ|yamada\"` を使っており、今回の作り例はリポジトリの既存の慣習と一致します。\n- マージ判定は `check_merge_readiness(pull_number=64)` が `ready: true, blockers: [], merge_state_status: \"CLEAN\"`、required check `atomaton-check` は `completed / success`。\n\n</details>\n\n**確認できなかったこと：** 手元にシェルがないため `bun test` は実行しておらず、テストの通過は CI の `atomaton-check` の結果に依拠しています。また「実在の人と重なる例の名前」が他に残っていないかの全数調査は #62 の範囲外として行っていません（今回の依頼は「江原」の 2 箇所のみ）。\n\n**次に起きること：** マージ済みで、この PR が #62 の作業を届けました。残る作業はありません。\n\n\n---\n_Tokens: 152535 total (148906 prompt + 3629 completion, 142218 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/47785444754) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-07T09:00:46Z",
+        "event_type": "pr_comment",
+        "id": 7476987413,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts\nindex 9cb9ca7..02926b2 100644\n--- a/engine/lib/core/tools.ts\n+++ b/engine/lib/core/tools.ts\n@@ -58,7 +58,7 @@ export function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {\n   return withDesk ? [...base, ...deskTools(ctx)] : base;\n }\n \n-// terms を語の配列にする。文字列は空白で分ける。「[\"江原\"]」のように配列を文字列にして渡された場合は、その配列として読む（読めなければ空白で分ける）。\n+// terms を語の配列にする。文字列は空白で分ける。「[\"山田\"]」のように配列を文字列にして渡された場合は、その配列として読む（読めなければ空白で分ける）。\n // 配列の要素も空白で分ける（検索側が語を空白で分けるので、語に空白は入れられない）。空の語は捨てる\n function searchWords(terms: string | string[] | undefined): string[] {\n   let list: string[];\ndiff --git a/engine/test/tools.test.ts b/engine/test/tools.test.ts\nindex e3e09a1..387d39b 100644\n--- a/engine/test/tools.test.ts\n+++ b/engine/test/tools.test.ts\n@@ -676,13 +676,13 @@ describe(\"リマインドと休みの日の道具（誰が呼べるか）\", () =\n       const r = await call(tools, \"archive_search\", { terms });\n       return { r, argv: searched[0] };\n     };\n-    expect((await run(\"江原 太郎\")).argv).toEqual([\"江原\", \"太郎\"]);\n-    expect((await run([\"江原\", \"太郎  次郎\", \"\"])).argv).toEqual([\"江原\", \"太郎\", \"次郎\"]);\n-    expect((await run('[\"江原\"]')).argv).toEqual([\"江原\"]);\n-    expect((await run(' [\"江原\", \"太郎 次郎\"] ')).argv).toEqual([\"江原\", \"太郎\", \"次郎\"]);\n-    expect((await run(\"[江原 太郎\")).argv).toEqual([\"[江原\", \"太郎\"]);\n+    expect((await run(\"山田 太郎\")).argv).toEqual([\"山田\", \"太郎\"]);\n+    expect((await run([\"山田\", \"太郎  次郎\", \"\"])).argv).toEqual([\"山田\", \"太郎\", \"次郎\"]);\n+    expect((await run('[\"山田\"]')).argv).toEqual([\"山田\"]);\n+    expect((await run(' [\"山田\", \"太郎 次郎\"] ')).argv).toEqual([\"山田\", \"太郎\", \"次郎\"]);\n+    expect((await run(\"[山田 太郎\")).argv).toEqual([\"[山田\", \"太郎\"]);\n     expect((await run(\"[1, 2]\")).argv).toEqual([\"[1,\", \"2]\"]);\n-    for (const bad of [[\"江原\", \"--json\"], '[\"--json\"]', \"--json\", '[\"江原\", \" --re x\"]']) {\n+    for (const bad of [[\"山田\", \"--json\"], '[\"--json\"]', \"--json\", '[\"山田\", \" --re x\"]']) {\n       const { r, argv } = await run(bad);\n       expect(r.isError).toBe(true);\n       expect(argv).toBeUndefined();\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-07T09:01:01Z",
+        "event_type": "pr_diff",
+        "id": "pr-64-diff",
+        "layer": "github-context",
+        "sha": "abfbdb46",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "PR #64 はマージ済みで、レビュワーも残存チェックを確認済みです。依頼内容との整合を確認して結論します。",
+      "tool_calls": [
+        {
+          "id": "call_bc1a8aaaa6534c269c758a4b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"grep -rn '江原' --exclude-dir=node_modules --exclude-dir=.git . ; echo \\\"exit=$?\\\"\",\"working_directory\":\"/home/runner/work/hisho/hisho\"}"
+          }
+        }
+      ],
+      "reasoning_content": "The PR #64 merged. Reviewer confirmed. Now judge against issue #62: replace 江原 太郎 with 山田 太郎 in tools.test.ts (679-685) and tools.ts comment (61), don't rewrite history. That's met: all 7 occurrences replaced, history untouched (normal commit). Conclude with request_close_issue.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"stdout\":\"exit=1\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":246}",
+      "tool_call_id": "call_bc1a8aaaa6534c269c758a4b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_5937adeafc324580ba540343",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\":64}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"main\",\"createdAt\":\"2026-12-07T08:40:57Z\",\"headRefName\":\"atomaton/issue-62\",\"number\":64,\"state\":\"MERGED\",\"title\":\"例の人名を「江原 太郎」から「山田 太郎」へ替える\",\"body\":\"Part of #62\\n\\n---\\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/47782166167)_\\n\"}",
+      "tool_call_id": "call_5937adeafc324580ba540343"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_9c7f6ce5b87e4c1dadb3be6d",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"例の人名を「江原 太郎」から「山田 太郎」へ替える作業は完了しました。\\n\\n**依頼との整合：**\\n- engine/test/tools.test.ts（679〜685 行）の 6 箇所と engine/lib/core/tools.ts:61 のコメント 1 箇所の「江原」をすべて「山田」に置き換え。語の長さ・区切り・テストの検査内容（パースできない `[` の扱い、`--` 始まりの語の拒否など）はそのまま保たれています。\\n- 「過去の履歴は書き換えない」に従い、git の履歴には触れず、現行コードの置換のみ。\\n- マージ後のツリー全体を `江原` で検索して一致 0 件を確認済み。既存の作り例（engine/lib/archive/settings.example.json の「山田」）とも揃っています。\\n- テストは engine/test/tools.test.ts を bun test で 54/54 パス、PR では CI の atomaton-check が成功し、レビューでブロッカーなしとしてマージ済み（PR #64、main 宛て）。\\n\\nこれ以上の作業はないため、本 issue を閉じます。\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #62 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "call_9c7f6ce5b87e4c1dadb3be6d"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 1,
-      "snapshot_hash": "558477bfe0ce998fbc1a6876cd6c27b96e98a93f2cc4592d1cbb5ed5a83f976c",
+      "event_count": 7,
+      "snapshot_hash": "f719247ec0663eff3863e9788f25eabf30b9af1fa29522151711fc5c339b55c6",
       "version": 1
     }
   },
@@ -322,6 +458,27 @@
         }
       },
       "started": "2026-12-07T08:38:39Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-07T09:01:36Z",
+      "ended_because": "completed",
+      "iterations": 3,
+      "loop_recoveries": 0,
+      "messages": 43,
+      "seconds": 21,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        },
+        "github": {
+          "get_pr": 1
+        },
+        "shell": {
+          "bash": 1
+        }
+      },
+      "started": "2026-12-07T09:01:15Z"
     }
   ]
 }
