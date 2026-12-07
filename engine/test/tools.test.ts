@@ -676,13 +676,13 @@ describe("リマインドと休みの日の道具（誰が呼べるか）", () =
       const r = await call(tools, "archive_search", { terms });
       return { r, argv: searched[0] };
     };
-    expect((await run("江原 太郎")).argv).toEqual(["江原", "太郎"]);
-    expect((await run(["江原", "太郎  次郎", ""])).argv).toEqual(["江原", "太郎", "次郎"]);
-    expect((await run('["江原"]')).argv).toEqual(["江原"]);
-    expect((await run(' ["江原", "太郎 次郎"] ')).argv).toEqual(["江原", "太郎", "次郎"]);
-    expect((await run("[江原 太郎")).argv).toEqual(["[江原", "太郎"]);
+    expect((await run("山田 太郎")).argv).toEqual(["山田", "太郎"]);
+    expect((await run(["山田", "太郎  次郎", ""])).argv).toEqual(["山田", "太郎", "次郎"]);
+    expect((await run('["山田"]')).argv).toEqual(["山田"]);
+    expect((await run(' ["山田", "太郎 次郎"] ')).argv).toEqual(["山田", "太郎", "次郎"]);
+    expect((await run("[山田 太郎")).argv).toEqual(["[山田", "太郎"]);
     expect((await run("[1, 2]")).argv).toEqual(["[1,", "2]"]);
-    for (const bad of [["江原", "--json"], '["--json"]', "--json", '["江原", " --re x"]']) {
+    for (const bad of [["山田", "--json"], '["--json"]', "--json", '["山田", " --re x"]']) {
       const { r, argv } = await run(bad);
       expect(r.isError).toBe(true);
       expect(argv).toBeUndefined();
