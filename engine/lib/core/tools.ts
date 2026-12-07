@@ -58,7 +58,7 @@ export function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {
   return withDesk ? [...base, ...deskTools(ctx)] : base;
 }
 
-// terms を語の配列にする。文字列は空白で分ける。「["江原"]」のように配列を文字列にして渡された場合は、その配列として読む（読めなければ空白で分ける）。
+// terms を語の配列にする。文字列は空白で分ける。「["山田"]」のように配列を文字列にして渡された場合は、その配列として読む（読めなければ空白で分ける）。
 // 配列の要素も空白で分ける（検索側が語を空白で分けるので、語に空白は入れられない）。空の語は捨てる
 function searchWords(terms: string | string[] | undefined): string[] {
   let list: string[];
