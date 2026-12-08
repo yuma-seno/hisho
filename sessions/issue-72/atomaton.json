@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #72: 顧客向けの資料は、ビジネス文書の語で書くようにしたい\n\n/atomaton\n\n顧客向けの資料で、和語にひらいたやさしい言い方が稚拙に読まれることがあった。チャットや TODO はやさしい言葉のままでいいけど、顧客向けの資料は、その業務で通じる名詞と書き言葉で書くようにしたい（分かりやすく、でも緩すぎない）。\n例：「確かめる」→「確認する」、「送る」→「送信する」、「やり方」→「方式」「手順」、「速さ」→「処理速度」、「決まり」→「規定」\ndeck-making の作るときの決まりにこれを足して、観点の確かめ表に「語の格（幼く読める言い方がないか）」を足す。顧客向けの資料の本文には、和語にひらく推敲（yomiyasu など）をかけないとも書く。",
+      "content": "Issue #72: 顧客向けの資料は、ビジネス文書の語で書くようにしたい\n**Labels:** atomaton/in-progress\n\n/atomaton\n\n顧客向けの資料で、和語にひらいたやさしい言い方が稚拙に読まれることがあった。チャットや TODO はやさしい言葉のままでいいけど、顧客向けの資料は、その業務で通じる名詞と書き言葉で書くようにしたい（分かりやすく、でも緩すぎない）。\n例：「確かめる」→「確認する」、「送る」→「送信する」、「やり方」→「方式」「手順」、「速さ」→「処理速度」、「決まり」→「規定」\ndeck-making の作るときの決まりにこれを足して、観点の確かめ表に「語の格（幼く読める言い方がないか）」を足す。顧客向けの資料の本文には、和語にひらく推敲（yomiyasu など）をかけないとも書く。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-08T01:37:45Z",
@@ -617,13 +617,87 @@
       "role": "tool",
       "content": "{\"number\":73,\"url\":\"https://github.com/yuma-seno/hisho/pull/73\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "call_fafa76aebc1d4400b311ec3c"
+    },
+    {
+      "role": "user",
+      "content": "PR #73: 資料づくりの決まりに顧客向けの語の格を足し、確かめ表に「語の格」を追加する\n**Labels:** atomaton/in-progress\n**Linked Issue:** #72\n\n/reviewer\n\nPart of #72\n## 何を変えたか\n\n顧客向けの資料で和語にひらいたやさしい言い方が稚拙に読める問題に、三つの面から効かせる。\n\n1. **deck-making の「作る」に 12 を追加** — 顧客向けの資料はその業務で通じる名詞と書き言葉で書く。issue が挙げた置き換え例 5 組（「確かめる」→「確認する」、「送る」→「送信する」、「やり方」→「方式」「手順」、「速さ」→「処理速度」、「決まり」→「規定」）をそのまま載せる。分かりやすくする手段は文の構成と初出の言葉の定義であって、語を緩めることではない、と書いた。チャットや TODO はこの決まりの外。\n2. **観点の確かめ表に「語の格」を追加** — 幼く読める言い方が残っていないかを測る観点。観点名は表の約束（測るものの名前）に沿う。9 観点が 10 観点になるので、§3 本文と §4 のレビュー項目 3 の個数も 10 に揃えた。\n3. **writing の「推敲との順番」に追記** — 顧客向けの資料・文書の本文には、和語にひらく方向に効く推敲（yomiyasu など）をかけない。かけるときは読みやすくする部分だけを拾い、語の置き換えは外す。\n\n## 検証\n\n- 文書のみの変更。`git diff --stat` で 2 ファイル 6 行追加 2 行削除を確認。\n- 確かめ表の行数と本文・レビュー項目の個数の一致を grep で確認（「9 観点」「9 つ」の残りなし）。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/47964157983)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-08T01:42:05Z",
+        "event_type": "pr_opened",
+        "id": "pr-73",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-08T01:45:29Z",
+        "event_type": "issue_comment",
+        "id": 7502338581,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/base/claude-code/plugins/hisho/skills/deck-making/SKILL.md b/base/claude-code/plugins/hisho/skills/deck-making/SKILL.md\nindex 87e2c0c..b28cf64 100644\n--- a/base/claude-code/plugins/hisho/skills/deck-making/SKILL.md\n+++ b/base/claude-code/plugins/hisho/skills/deck-making/SKILL.md\n@@ -39,10 +39,11 @@ description: 顧客や社内の相手に見せる資料（パワポなど）を\n 9 「ほとんど」「ほぼ」「直近」のような曖昧な語は、数か事実に置き換える。置き換えられないなら、根拠がないことを控えておく。\n 10 前回までに伝えたこと（推奨案、数字、言った・言っていないこと）と食い違わないか確かめる。変えたなら、理由を資料に書く。\n 11 顧客向けは、読み手の判断に要る結論と根拠だけにする。こちらの作業の段取りの言葉（スプリント・ステージングなど）は載せない。語調はビジネス文書（です・ます）。調べた過程は社内用に分ける。\n+12 顧客向けの資料では、その業務で通じる名詞と書き言葉で書く。和語にひらいたやさしい言い方は、稚拙に読まれることがある。例：「確かめる」→「確認する」、「送る」→「送信する」、「やり方」→「方式」「手順」、「速さ」→「処理速度」、「決まり」→「規定」。分かりやすくするのは文の構成と、初出の言葉の定義（2 の 2）であって、語を緩めることではない。チャットや TODO はこの決まりの外で、やさしい言葉のままでよい。\n \n ## 3. 観点の確かめ表\n \n-作り終えたら、次の 9 つで自分でも確かめ、レビューにも同じ表を渡す。観点の名前は、測るもの（言い切りの強さ・具体さなど）にして、行動（確認・保全など）の名前にしない。見出しと中身を合わせる。\n+作り終えたら、次の 10 つで自分でも確かめ、レビューにも同じ表を渡す。観点の名前は、測るもの（言い切りの強さ・具体さなど）にして、行動（確認・保全など）の名前にしない。見出しと中身を合わせる。\n \n | 観点 | 確かめること |\n |---|---|\n@@ -51,6 +52,7 @@ description: 顧客や社内の相手に見せる資料（パワポなど）を\n | 言い切りの強さ | 結論が提案として言い切れているか。保証に読める言い方がないか。限界が範囲と条件で書かれ、結論になっていないか |\n | 見た目 | 10 秒で伝わる図があるか。文字が多すぎないか。細かい数字がノートなどへ回っているか |\n | 自然さ | 売り込みや押しつけに読める見出し・言い回しがないか（「〇〇様にとって」のような見出し）。片側に詰めて片側が空くなど、目が迷う配置がないか |\n+| 語の格 | 幼く読める言い方（「確かめる」「送る」「やり方」「速さ」「決まり」など）が残っていないか。顧客向けの行は、業務で通じる名詞と書き言葉に置き換わっているか |\n | 具体さ | 曖昧な語が数や事実に置き換わっているか |\n | 比較の網羅 | 読み手が選ぶのに足りる観点がそろっているか。抜けた観点は抜けたと分かっているか |\n | 過去の説明との整合 | 前回までの説明と食い違わないか。変えたなら理由があるか |\n@@ -66,7 +68,7 @@ description: 顧客や社内の相手に見せる資料（パワポなど）を\n 頼む内容：\n 1 読み手になったつもりで各ページを初見で読み、10 秒で何が伝わったかを書く。伝えたいこととずれていれば、その箇所を示す。\n 2 読み手を誤解させるおそれのある書き方、身構える言葉、条件の抜けた数字、前回までの説明との食い違いを探す。誤りを探すのが仕事で、褒めない。\n-3 観点の確かめ表の 9 観点ごとに、問題の有無と該当箇所を書く。\n+3 観点の確かめ表の 10 観点ごとに、問題の有無と該当箇所を書く。\n 4 認知負荷を下げられる箇所（減らせる文字、不要な図形、視線の流れの乱れ）を挙げる。\n 5 この 1 枚で読み手が決められるか、顧客にそのまま出せる質かを、率直に判定する。\n \ndiff --git a/base/claude-code/plugins/hisho/skills/writing/SKILL.md b/base/claude-code/plugins/hisho/skills/writing/SKILL.md\nindex 5bf59e7..204b3da 100644\n--- a/base/claude-code/plugins/hisho/skills/writing/SKILL.md\n+++ b/base/claude-code/plugins/hisho/skills/writing/SKILL.md\n@@ -40,3 +40,5 @@ description: 人に送る文（メッセージ・返信・メールの下書き\n ## 5. 推敲との順番\n \n 先に、このスキルで中身（目的・結論・根拠・長さ）を決める。そのあと、出す前に推敲の道具（プラグイン yomiyasu。入っているか・入れ方は入口のファイルの対応表）をかける。推敲は意味と条件を変えずに読みやすくするもので、足りない中身は補えない。いつかけるかをユーザーが決めてメモリにあれば、それに従う。\n+\n+顧客向けの資料・文書の本文には、和語にひらく方向に効く推敲（yomiyasu など）をかけない。ビジネス文書の語をやさしい言葉へ置き換えて、稚拙に読める文にするおそれがあるため（資料づくりの 2 の 12、語の格の観点）。かけるときは、読みやすくする部分（長い文を割る・主語と述語をそろえる）だけを拾い、語の置き換えは外す。\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-08T01:45:51Z",
+        "event_type": "pr_diff",
+        "id": "pr-73-diff",
+        "layer": "github-context",
+        "sha": "065fa946",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "**結論** — PR #73 は issue #72 が求めた三点（顧客向けの語の決まり、確かめ表の「語の格」、和語にひらく推敲をかけない指示）を満たしており、merge を止める欠陥は見つかりませんでした。merge しました。\n\n**確かめたこと**\n\n1. `base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:42` の決まり 12 に、issue の置き換え例 5 組がそのまま入り、チャット・TODO を外す一文もある。\n2. 表は 10 行（`base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:50-59`）で、本文 `:46` の「10 つ」と §4 の `:71` の「10 観点」が一致する。`grep` で「9 観点」「9 つ」の取り残しは無く、当たった `README.md:102` の「9 つ」は組み込みスキル 9 本の数だった。\n3. `base/claude-code/plugins/hisho/skills/writing/SKILL.md:44` に、顧客向けの本文へ和語にひらく推敲をかけない指示と、資料づくりの 12 への参照がある。\n4. `base/` は生成物ではなく配布元です。`docs/design.md:57` が版のフォルダのスキルと書き、`dev/release/pack.ts:17` が `base` を同梱対象に挙げ、`engine/test/template.test.ts:43-47` は `base` の SKILL.md を直接読んで検査します。\n5. `check_merge_readiness` は `ready: true`、required check `atomaton-check` は success でした。\n\n**確かめられなかったこと**\n\nテスト一式は自分で走らせていません。必須チェック `atomaton-check` の成功だけを見ています。前のレビュー回は 0 で、コメント 2 件は CI 開始とターン取得の機械コメント、提出レビューは 0 件でした。\n\n判断で欠陥にしなかった点が一つあります。和語にひらく推敲をかけない指示は `writing/SKILL.md:44` に置かれ、`deck-making` の側にはありません。`deck-making` だけを読む作り手にこの例外が届くかはスキルの読み込み順しだいで、そこは確かめていません。issue の「とも書く」は置き場所を指定しておらず、推敲を扱うスキルに置いたのは筋が通るので、差し戻しませんでした。\n\n**次** — merge 済みで、issue #72 は開いたまま、親 issue の `atomaton` が再開されています。こちらからの追加の指示はありません。\n\n\n---\n_Tokens: 529170 total (517354 prompt + 11816 completion, 480239 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/47964947443) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-08T01:45:51Z",
+        "event_type": "pr_comment",
+        "id": 7502346252,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "PR #73 のマージ内容を issue #72 の求めと照らしました。三つの要望はすべて満たされているので、issue を concluding します。",
+      "tool_calls": [
+        {
+          "id": "call_904adf4927254a8080a4b052",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"PR #73 のマージで、issue #72 の要望三点はすべて満たされています。\\n\\n1. **deck-making の作る時の決まり**：`base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:42` の決まり 12 に、顧客向けの資料は業務で通じる名詞と書き言葉で書く旨と、issue が挙げた置き換え例 5 組（「確かめる」→「確認する」など）がそのまま入っています。分かりやすくする手段は文の構成と初出の定義であって語を緩めることではない、チャットや TODO は対象外、という条件も書かれています。\\n2. **観点の確かめ表に「語の格」**：同ファイル `:55` に「幼く読める言い方がないか」を測る観点が追加され、表は 10 観点になりました。本文（`:46` の「10 つ」）とレビューへの引き渡し（`:71` の「10 観点ごとに」）の個数も揃っています。\\n3. **和語にひらく推敲をかけない**：`base/claude-code/plugins/hisho/skills/writing/SKILL.md:44` に、顧客向けの資料・文書の本文には和語にひらく方向に効く推敲（yomiyasu など）をかけない旨が書かれ、理由と資料づくりの決まり 12 への参照も付いています。\\n\\n確かめは reviewer が行いました。必須チェック `atomaton-check` は success、`check_merge_readiness` は ready で、確かめ表の行数と個数の記述の一致も grep で確認済みです。issue に残る作業はありません。\"}"
+          }
+        }
+      ],
+      "reasoning_content": "The PR merged. I'm re-invoked on issue #72 to judge whether what merged satisfies the issue. The reviewer verified all three parts. The issue asked:\n\n1. deck-making の作るときの決まりにこれを足す — done (rule 12)\n2. 観点の確かめ表に「語の格」を足す — done\n3. 顧客向けの資料の本文には、和語にひらく推敲（yomiyasu など）をかけないとも書く — done (writing/SKILL.md:44)\n\nAll met. Conclude with request_close_issue.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #72 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "call_904adf4927254a8080a4b052"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 1,
-      "snapshot_hash": "bbf2d2de8e3861454fa2e1388fca145eae74ba488d63b2d253622b16c0c0a9c5",
+      "event_count": 5,
+      "snapshot_hash": "b09e39692d4b04e46ade910a786fcf7ab415aeca70c762c6575bf51351c226fb",
       "version": 1
     }
   },
@@ -655,6 +729,21 @@
         }
       },
       "started": "2026-12-08T01:38:24Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-08T01:46:25Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 70,
+      "seconds": 16,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        }
+      },
+      "started": "2026-12-08T01:46:09Z"
     }
   ]
 }
