@@ -1,7 +1,7 @@
 // 画面でファイルを開くときの解き方と断り（lib/web/fileview.ts）と、画面のパスの畳み方（public/js/path.js）の試験。リリースの exe には入らない
 // 流し方：bun test engine/test/fileview.test.ts（engine/ の lib・public を直接読む）
 // サーバーは立てない。ROOT・realpath・stat・readFile・moved は差し替えた偽物で、関数を直接呼ぶ（数秒で終わる）。
-// 最後の「実物の fs」の節だけは、Windows で、一時フォルダに本物のジャンクションを張り、web/http.ts の viewDeps の式（realpath・stat・readFile）をそのまま使って通す
+// 最後の「実物の fs」の節だけは、Windows で、一時フォルダに本物のジャンクションを張り、web/viewdeps.ts の viewDeps の式（realpath・stat・readFile）をそのまま使って通す
 // 変異テスト用：T_BAIL=1 なら最初の失敗で止める。Windows のパスで書いてある（試験は Windows で流す）
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
@@ -85,6 +85,9 @@ const NET = "ネットワーク上のファイルは画面では開けない", B
   await t("引用符を外したあとの前後の空白も削る", `" C:\\ws\\a.txt  "`, "a.txt", "ア");
   await t("引用符の外の空白も削る", ` '  a.txt '  `, "a.txt", "ア");
   await t("「..foo」という名前のフォルダは中", "..foo\\x.md", "..foo/x.md", "点点");
+  const absIn: any = await V.viewFile("a.txt", f.d);
+  const absOut: any = await V.viewFile(`${HOME}\\Documents\\n.md`, f.d);
+  check("文字のファイルは実体の絶対パス（abs）も返す（画面の「パスをコピー」「アプリで開く」が使う）", absIn.abs === "C:\\ws\\a.txt" && absOut.abs === `${HOME}\\Documents\\n.md`, [absIn, absOut]);
   const r: any = await V.viewFile("nothing.md", f.d);
   check("ないものは見つからない", r.why === "not-found" && /nothing\.md/.test(r.err), r);
   const l = V.locate("C:\\claude-workspace-archive\\x", "C:\\claude-workspace") as any;
@@ -257,10 +260,11 @@ const NET = "ネットワーク上のファイルは画面では開けない", B
   check("ワークスペース自体がジャンクションのとき、その外を指すものは外", rootLinkOut && rootLinkOut.inside === false, rootLinkOut);
   // ヘッダー
   const base = { "X-Base": "1" };
-  const hIn = V.imageHeaders({ type: "image/png", etag: '"1-2"', inside: true }, base);
-  const hOut = V.imageHeaders({ type: "image/png", etag: '"1-2"', inside: false }, base);
+  const hIn = V.imageHeaders({ abs: "C:\\ws\\a b.PNG", type: "image/png", etag: '"1-2"', inside: true }, base);
+  const hOut = V.imageHeaders({ abs: `${HOME}\\Pictures\\p.jpg`, type: "image/png", etag: '"1-2"', inside: false }, base);
   check("中の画像のヘッダー：private, no-cache・ETag・共通のヘッダー", hIn["Cache-Control"] === "private, no-cache" && hIn.ETag === '"1-2"' && hIn["Content-Type"] === "image/png" && hIn["X-Base"] === "1", hIn);
   check("外の画像のヘッダー：no-store（ETag・共通のヘッダーは同じ）", hOut["Cache-Control"] === "no-store" && hOut.ETag === '"1-2"' && hOut["X-Base"] === "1", hOut);
+  check("画像のヘッダーは実体の絶対パス（X-Abs）も返す（画面は img で読むので、ヘッダーでしか渡せない）", hIn["X-Abs"] === encodeURIComponent("C:\\ws\\a b.PNG") && hOut["X-Abs"] === encodeURIComponent(`${HOME}\\Pictures\\p.jpg`), [hIn, hOut]);
 }
 
 // ---------------- 秘密の一覧 ----------------
@@ -335,8 +339,8 @@ const NET = "ネットワーク上のファイルは画面では開けない", B
 }
 
 // ---------------- 実物の fs（Windows のときだけ） ----------------
-// 一時フォルダに「.ssh」という名のフォルダとダミーのファイルを作り、本物のジャンクション（mklink /J）越しのパスを、web/http.ts の viewDeps の式（本物の realpath・stat・readFile）で viewFile に通す。
-// 偽物の realpath では見えない「本当に実体へ解けるか」を確かめる（web/http.ts の viewDeps の realpath を何もしない関数にすると、ここが落ちる）
+// 一時フォルダに「.ssh」という名のフォルダとダミーのファイルを作り、本物のジャンクション（mklink /J）越しのパスを、web/viewdeps.ts の viewDeps の式（本物の realpath・stat・readFile）で viewFile に通す。
+// 偽物の realpath では見えない「本当に実体へ解けるか」を確かめる（web/viewdeps.ts の viewDeps の realpath を何もしない関数にすると、ここが落ちる）
 if (process.platform !== "win32") {
   console.log("skip 実物の fs の節（Windows のときだけ）");
 } else {
@@ -357,11 +361,12 @@ if (process.platform !== "win32") {
     mklinkJ(join(tmp, "outlink"), outer);
 
     const webSrc = readFileSync(join(sys, "lib", "web", "http.ts"), "utf8");
-    const m = webSrc.match(/^const viewDeps = (\{.*\});$/m);
-    check("web/http.ts に viewDeps の式が 1 行である", !!m);
+    const depsSrc = readFileSync(join(sys, "lib", "web", "viewdeps.ts"), "utf8");
+    const m = depsSrc.match(/^export const viewDeps: Deps = (\{.*\});$/m);
+    check("web/viewdeps.ts に viewDeps の式が 1 行である", !!m);
     check("web/http.ts は画像のヘッダーを imageHeaders で決める（外の画像は no-store。web/http.ts は立てられないので、書き方で確かめる）", webSrc.includes("imageHeaders(img, SECURITY_HEADERS)") && !webSrc.includes("private, no-cache"));
     if (m) {
-      const real = new Function("ROOT", "realpath", "fsStat", "fsReadFile", "moved", `return ${m[1]};`)(tmp, fsRealpath, fsStat, fsReadFile, (f: V.Located) => f) as V.Deps;
+      const real = new Function("ROOT", "realpath", "stat", "readFile", "moved", `return ${m[1]};`)(tmp, fsRealpath, fsStat, fsReadFile, (f: V.Located) => f) as V.Deps;
       const leaked = (r: any) => JSON.stringify(r).includes("DUMMY-SECRET");
       const ok: any = await V.viewFile("ok\\a.txt", real);
       check("実物：ふつうのファイルは読める", okText(ok) && ok.text === "公開" && ok.rel === "ok/a.txt", ok);

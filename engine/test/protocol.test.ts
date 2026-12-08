@@ -75,6 +75,7 @@ describe("画面→サーバーのメッセージ表", () => {
     expect(agentNeed("send")).toBe("live");
     expect(agentNeed("view")).toBe("readable");
     expect(agentNeed("desk")).toBeUndefined();
+    expect(agentNeed("fileOpen")).toBeUndefined(); // 既定のアプリで開くのは、どの会話の話でもない
     expect(agentNeed("constructor")).toBeUndefined();
   });
 });

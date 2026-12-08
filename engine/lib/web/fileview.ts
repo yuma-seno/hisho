@@ -16,8 +16,8 @@ export type Deps = {
 export const MAX_TEXT = 2 * 1024 * 1024;
 export const MAX_IMAGE = 10 * 1024 * 1024;
 export const SECRET_MSG = "秘密のファイルなので、画面では開けない";
-const BAD_MSG = "このパスは画面では開けない";
-const NET_MSG = "ネットワーク上のファイルは画面では開けない";
+export const BAD_MSG = "このパスは画面では開けない";
+export const NET_MSG = "ネットワーク上のファイルは画面では開けない";
 const fail = (why: Why, err: string): Fail => ({ why, err });
 
 // ---------------- 秘密の置き場所 ----------------
@@ -116,8 +116,8 @@ export async function resolveReal(raw: string, d: Deps): Promise<(Located & { in
 
 // ---------------- 読む ----------------
 
-// 文字のファイル（2MB まで・NUL を含まない）
-export async function viewFile(raw: string, d: Deps): Promise<{ rel: string; text: string } | Fail> {
+// 文字のファイル（2MB まで・NUL を含まない）。abs は実体の絶対パス（画面の「パスをコピー」が使う）
+export async function viewFile(raw: string, d: Deps): Promise<{ abs: string; rel: string; text: string } | Fail> {
   const r = await resolveReal(raw, d);
   if ("err" in r) return r;
   try {
@@ -127,7 +127,7 @@ export async function viewFile(raw: string, d: Deps): Promise<{ rel: string; tex
     const buf = await d.readFile(r.abs);
     if (buf.length > MAX_TEXT) return fail("too-big", `大きすぎて画面では開けない（${Math.round(buf.length / 1024)} KB）`);
     if (buf.includes(0)) return fail("binary", "文字のファイルではないので、画面では開けない");
-    return { rel: r.rel, text: new TextDecoder().decode(buf) };
+    return { abs: r.abs, rel: r.rel, text: new TextDecoder().decode(buf) };
   } catch {
     return fail("not-found", `見つからない: ${r.rel}`);
   }
@@ -149,7 +149,8 @@ export async function viewImage(raw: string, d: Deps): Promise<{ abs: string; ty
   }
 }
 
-// 画像の返事のヘッダー。中の画像は端末に控えてよい（同じ URL で読み直すときは版を確かめる）。外の画像は控えさせない
-export function imageHeaders(img: { type: string; etag: string; inside: boolean }, base: Record<string, string>): Record<string, string> {
-  return { "Content-Type": img.type, ...base, "Cache-Control": img.inside ? "private, no-cache" : "no-store", ETag: img.etag };
+// 画像の返事のヘッダー。中の画像は端末に控えてよい（同じ URL で読み直すときは版を確かめる）。外の画像は控えさせない。
+// X-Abs は実体の絶対パス（画面は img 要素で読むので、ヘッダーで渡す。「パスをコピー」と「アプリで開く」が使う）
+export function imageHeaders(img: { abs: string; type: string; etag: string; inside: boolean }, base: Record<string, string>): Record<string, string> {
+  return { "Content-Type": img.type, ...base, "Cache-Control": img.inside ? "private, no-cache" : "no-store", ETag: img.etag, "X-Abs": encodeURIComponent(img.abs) };
 }

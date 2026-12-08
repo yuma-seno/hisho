@@ -1,29 +1,14 @@
 // 画面（PWA）の待ち受け。127.0.0.1 だけ。Host・Origin・Sec-Fetch-Site で絞り、静的ファイルとファイルの API を返し、WebSocket は ws.ts に渡す（web.ts の分割）
 // 合言葉は使わない。要求がこの画面自身のページから来たか（Host・Origin・Sec-Fetch-Site）で絞る
-import { existsSync } from "node:fs";
-import { readFile as fsReadFile, realpath, stat as fsStat } from "node:fs/promises";
-import { join } from "node:path";
-import { agents } from "../app/agents.ts";
 import { readConfig } from "../app/config.ts";
-import { ROOT } from "../app/paths.ts";
 import { pending } from "../app/session.ts";
 import { imageHeaders, viewFile, viewImage } from "./fileview.ts";
 import { clients } from "./hub.ts";
+import { type Cmd } from "./openfile.ts";
 import { staticFile } from "./static.ts";
 import { cardMsg, sessionsMsg } from "./view.ts";
+import { viewDeps } from "./viewdeps.ts";
 import { onClientMessage } from "./ws.ts";
-
-// しまう前のパス（agents/<名前>/…）がなく、しまった先（agents/_retired/<名前>/…）にあれば、そちらにする（引き継ぎメモの中のパスを開けるように。同じ名前のエージェントが動いていれば、そちらが本物なので移さない）。ワークスペースの中のパスにだけ使う
-function moved(f: { abs: string; rel: string }) {
-  const m = f.rel.match(/^agents\/([^/]+)\/(.+)$/);
-  if (!m || m[1] === "_retired" || agents.has(m[1]) || existsSync(f.abs)) return f;
-  const rel = `agents/_retired/${m[1]}/${m[2]}`;
-  const abs = join(ROOT, rel);
-  return existsSync(abs) ? { abs, rel } : f;
-}
-
-// 画面でファイルを開く（PC のどこでも。秘密の置き場所・UNC・デバイスのパスなどは断る。解き方と断りは fileview.ts。画面は同じ PC の中で使う前提。design.md の 7 節）
-const viewDeps = { root: ROOT, realpath, stat: fsStat, readFile: fsReadFile, moved };
 
 const SECURITY_HEADERS = {
   "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -34,7 +19,8 @@ const SECURITY_HEADERS = {
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...SECURITY_HEADERS } });
 
 // publicFile は画面のファイルの読み出し（boot/assets.ts。web は boot を読まないので、組み立てる側が渡す）
-export function startWeb(port: number, publicFile: (rel: string) => Blob | null) {
+// cmd は「アプリで開く」の命令の組み立て（os/desktop.ts の openArgs。同じく組み立てる側が渡す）
+export function startWeb(port: number, publicFile: (rel: string) => Blob | null, cmd: Cmd) {
   // この PC からのものと、設定（config.json の allowHosts）に書いた許可するホスト名だけを受ける
   const ALLOWED = new Set([`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`, ...readConfig().allowHosts]);
   const hostOf = (req: Request) => (req.headers.get("host") ?? "").toLowerCase();
@@ -73,7 +59,7 @@ export function startWeb(port: number, publicFile: (rel: string) => Blob | null)
         }
         const f = await viewFile(u.searchParams.get("p") ?? "", viewDeps);
         const head = { "Content-Type": "text/plain; charset=utf-8", ...SECURITY_HEADERS };
-        return "err" in f ? new Response(f.err, { status: 404, headers: head }) : new Response(f.text, { headers: { ...head, "X-Path": encodeURIComponent(f.rel) } });
+        return "err" in f ? new Response(f.err, { status: 404, headers: head }) : new Response(f.text, { headers: { ...head, "X-Path": encodeURIComponent(f.rel), "X-Abs": encodeURIComponent(f.abs) } });
       }
       return new Response("not found", { status: 404 });
     },
@@ -85,7 +71,7 @@ export function startWeb(port: number, publicFile: (rel: string) => Blob | null)
         for (const p of pending.values()) ws.send(JSON.stringify(cardMsg(p)));
       },
       message(ws, data) {
-        onClientMessage(ws, String(data));
+        onClientMessage(ws, String(data), cmd);
       },
       close(ws) {
         clients.delete(ws);
