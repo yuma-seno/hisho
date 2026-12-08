@@ -185,12 +185,13 @@ export function submitChat({ st, mem, readOnly, text, todo, replyTo, images, sen
   return { ok: r === "sent", why: r === "sent" ? "" : r, nonce };
 }
 
-// 返信の案を押したとき：本文は案の文面そのまま、引用（replyTo）は元のメッセージ。送れたら、そのメッセージの案を全部消す（同じメッセージに二度返事をさせない）。
-// 送れなかったら消さない。send(text, replyTo) は、送れたら true（画面は doSend）。押した行は、画面がその場で外す（描き直すと位置が動くため）
-export function useSuggestion(m, text, send) {
-  if (!send(text, m.id)) return false;
-  delete m.suggestions;
-  return true;
+// 返信の案を押せないメッセージ：そのメッセージを引用（replyTo）したユーザーの書き込みがあるもの。届いたものに加えて、まだ返事の来ていない送信中のもの（pending の replyTo）も数える。
+// 「案を押した」という記録は持たず、引用だけから決める（案は消さずに出したまま、非活性にする）
+export function answeredIds(items, pending = []) {
+  const out = new Set();
+  for (const x of items) if (x?.by === "user" && x.replyTo) out.add(x.replyTo);
+  for (const replyTo of pending) if (replyTo) out.add(replyTo);
+  return out;
 }
 
 // ---------------- 位置 ----------------

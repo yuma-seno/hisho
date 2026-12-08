@@ -801,10 +801,12 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
 .msg-card img, .msg-card svg { max-width: 100%; height: auto; }
 .msg-card table, .msg-card pre { max-width: 100%; }
 .msg-card pre { overflow-x: auto; }
-/* 返信の案：秘書のメッセージの本文の下に、文面をそのままラベルにしたボタンを並べる。押すと、その文面でそのメッセージを引用して送る */
-.sugg-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+/* 返信の案：秘書のメッセージの本文の下に、文面をそのままラベルにしたボタンを縦に並べる。押すと、その文面でそのメッセージを引用して送る。
+   そのメッセージを引用した返事がもうあれば、案は消さずに非活性にする */
+.sugg-row { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
 .sugg { max-width: 100%; padding: 3px 12px; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--accent) 8%, var(--bg)); color: var(--text); font: inherit; font-size: 13px; line-height: 1.7; text-align: left; cursor: pointer; }
-.sugg:hover { background: color-mix(in srgb, var(--accent) 16%, var(--bg)); }
+.sugg:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 16%, var(--bg)); }
+.sugg:disabled { opacity: .5; cursor: default; }
 @media (pointer: coarse) { .sugg { padding: 6px 14px; } } /* 指で押せる大きさ（行の高さは変えない） */
 
 /* TODO の札（TODO の詳細の欄など） */
