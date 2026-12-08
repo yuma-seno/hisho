@@ -1,6 +1,6 @@
 {
   "name": "hisho",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り）",
   "author": "yuma-seno",
   "license": "MIT",
