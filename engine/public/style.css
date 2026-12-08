@@ -692,9 +692,9 @@ details.old > summary.lane-h { color: var(--muted); font-weight: 600; font-size:
 dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); padding: 14px 16px; width: min(760px, 94vw); max-height: 86vh; box-shadow: var(--shadow); }
 dialog::backdrop { background: rgba(0, 0, 0, .35); }
 .dlg-head { margin-bottom: 10px; } /* 題名は横いっぱい、札（区分・優先度・期限）はその下の行 */
-dialog .dlg-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } /* native の dialog だけ横に並べる（TODO の詳細は .dlg-top に × を持ち、題名と札を縦に積む自前の形） */
-dialog .dlg-head > strong { flex: 1 1 auto; min-width: 0; } /* 題名が余りを取り、× は必ず右端 */
-.dlg-actions { display: flex; gap: 6px; } /* ファイルの窓の操作 */
+dialog .dlg-head { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; } /* native の dialog だけ横に並べる（TODO の詳細は .dlg-top に × を持ち、題名と札を縦に積む自前の形）。折り返さない: 折り返すかは縮める前の幅で決まるので、長い題名があると × が次の行へ落ちる */
+dialog .dlg-head > strong { flex: 1 1 0; min-width: 0; } /* 仮の幅を 0 にして、長い題名は縮んで省略。× は必ず同じ行の右端 */
+.dlg-actions { display: flex; gap: 6px; flex: none; } /* ファイルの窓の操作。縮めない（縮むのは題名のほう） */
 .file-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 #fileBody { max-height: 72vh; overflow: auto; }
 .file-pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 12.5px; background: var(--code); padding: 10px 12px; border-radius: 9px; }
@@ -703,6 +703,16 @@ dialog .dlg-head > strong { flex: 1 1 auto; min-width: 0; } /* 題名が余り�
 .img-zoom .icon-btn { width: 30px; height: 30px; }
 .img-zoom-val { min-width: 3.6em; height: 30px; padding: 0 4px; border: 0; background: none; font: 600 12px/1 var(--mono); color: var(--text-2); border-radius: 7px; cursor: pointer; }
 .img-zoom-val:hover { background: var(--hover); }
+/* スマホの幅では、題名と操作（拡大縮小・パスをコピー・アプリで開く・×）を 1 段に収められない
+   （375px の見出しは 306px しかなく、操作だけで 317px 要る。日本語の字が無い環境での実測なので、実際はもっと広い）。
+   題名は 1 段目いっぱい（縮んで省略）、操作は決めた 2 段目にまとめる。題名の長さで操作の段は動かない */
+@media (max-width: 480px) {
+  #file .dlg-head { flex-wrap: wrap; row-gap: 6px; }
+  #file .dlg-head > strong { flex: 1 1 100%; }
+  #file .dlg-actions { margin-left: auto; flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; } /* 2 段目にも収まらない幅では、操作の中で折り返す（右にそろえたまま、はみ出さない） */
+  .img-zoom .icon-btn { width: 26px; }
+  .img-zoom-val { min-width: 3em; }
+}
 .search-form input, .jump-at input { width: 100%; font-size: 16px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
 .jump-quick { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 .jump-at { display: flex; gap: 8px; margin-bottom: 10px; }
