@@ -1,6 +1,6 @@
 // チャット・詳細の決まり（talk-logic.js）。画面（DOM）を立てず、関数を直接呼ぶ。時計・控えの置き場は差し替える
 import { describe, expect, test } from "bun:test";
-import { canMark, chatSendMsg, draftEmpty, failPlan, groupByTurn, inflightAck, inflightAdd, inflightRetry, makeNonce, mergeDraft, dayGroups, firstUnread, mergeItems, newestSeen, numOf, quoteHead, readAdvance, resumeUnread, unreadPlan, sendWithBackup, threadOf, whyText } from "../public/js/views/talk-logic.js";
+import { canMark, chatSendMsg, draftEmpty, failPlan, groupByTurn, inflightAck, inflightAdd, inflightRetry, makeNonce, mergeDraft, dayGroups, firstUnread, mergeItems, newestSeen, numOf, quoteHead, readAdvance, resumeUnread, unreadPlan, sendWithBackup, threadOf, useSuggestion, whyText } from "../public/js/views/talk-logic.js";
 import { refExists } from "../public/js/refs-logic.js";
 
 const m = (n: number, by = "secretary", o: Record<string, unknown> = {}) => ({ id: `m${n}`, by, ts: "2026-11-20T10:00:00Z", text: `x${n}`, ...o });
@@ -317,5 +317,16 @@ describe("既読（firstUnread・newestSeen・readAdvance・unreadPlan）", () =
     expect(unreadPlan({ items: near, hasMore: true, readId: "", seek: 0, max: 3 })).toEqual({ kind: "older" });
     expect(unreadPlan({ items: [m(12, "user")], hasMore: false, readId: "m5", seek: 0, max: 3 })).toEqual({ kind: "none" }); // 未読があなたの書き込みだけ
     expect(unreadPlan({ items: [], hasMore: false, readId: "", seek: 0, max: 3 })).toEqual({ kind: "none" });
+  });
+});
+
+describe("返信の案（useSuggestion）", () => {
+  test("案を押すと、その文面そのままで元のメッセージを引用して送り、そのメッセージの案を全部消す（二度返事をさせない）。送れなければ送らず、案も消さない", () => {
+    const sent: { text: string; replyTo: string }[] = [];
+    const m = { id: "m7", by: "secretary", suggestions: ["はい", "いいえ"] };
+    expect(useSuggestion(m, "はい", () => false)).toBe(false); // 送れなかった（読み取り専用・つながっていない）
+    expect(useSuggestion(m, "はい", (text: string, replyTo: string) => (sent.push({ text, replyTo }), true))).toBe(true);
+    expect(sent).toEqual([{ text: "はい", replyTo: "m7" }]);
+    expect(m).not.toHaveProperty("suggestions"); // 押したら、残りの案も出さない
   });
 });

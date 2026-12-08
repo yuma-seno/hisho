@@ -185,6 +185,14 @@ export function submitChat({ st, mem, readOnly, text, todo, replyTo, images, sen
   return { ok: r === "sent", why: r === "sent" ? "" : r, nonce };
 }
 
+// 返信の案を押したとき：本文は案の文面そのまま、引用（replyTo）は元のメッセージ。送れたら、そのメッセージの案を全部消す（同じメッセージに二度返事をさせない）。
+// 送れなかったら消さない。send(text, replyTo) は、送れたら true（画面は doSend）。押した行は、画面がその場で外す（描き直すと位置が動くため）
+export function useSuggestion(m, text, send) {
+  if (!send(text, m.id)) return false;
+  delete m.suggestions;
+  return true;
+}
+
 // ---------------- 位置 ----------------
 // 位置の持ち主は intent の 1 つだけ：BOTTOM（いちばん下）・{ msg: ID }（そのメッセージ）・FREE（ユーザーが決めた位置。動かさない）。
 // 置くのは画面の apply() の 1 か所だけ。大きさの変化・描き直し・新着・読み足しでは、intent を変えない（変えるのは、下の nextIntent の出来事だけ）。

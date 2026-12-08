@@ -196,12 +196,15 @@ export class Desk {
     const byId = new Map<string, Message>();
     // 作業 s は付け先にできない。前に付いた s は読むときに外す（保存した行は書き換えない。画面・道具へはここから渡るので、s は出ない）
     const tagsOf = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !/^s\d+$/.test(x)) : []);
+    // 返信の案は、文だけを 3 件までにそろえる（手で書き換えた行・前の版の行が混ざっても、画面が落ちないように）
+    const suggestionsOf = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x.trim()).slice(0, 3) : []);
     for (const l of lines) {
       if (l.k === "msg") {
         const { k: _k, ...m } = l;
         if (typeof m.id !== "string" || byId.has(m.id)) continue;
-        const { quoteTodo, ...rest } = m;
-        byId.set(m.id, { ...rest, ...(typeof quoteTodo === "string" && quoteTodo ? { quoteTodo } : {}), todos: tagsOf(m.todos) });
+        const { quoteTodo, suggestions, ...rest } = m;
+        const sugg = suggestionsOf(suggestions);
+        byId.set(m.id, { ...rest, ...(typeof quoteTodo === "string" && quoteTodo ? { quoteTodo } : {}), ...(sugg.length ? { suggestions: sugg } : {}), todos: tagsOf(m.todos) });
       }
     }
     for (const l of lines) if (l.k === "tag") {
@@ -577,6 +580,14 @@ export class Desk {
     return out;
   }
 
+  // 返信の案（suggestions）の検証：秘書のメッセージだけ、0〜3 件の空でない文。未指定・空配列は付けない（欄自体を作らない）
+  checkSuggestions(suggestions: unknown, by: By): string[] {
+    if (suggestions === undefined) return [];
+    if (by !== "secretary") throw new Error("返信の案（suggestions）を付けられるのは、秘書のメッセージだけ");
+    if (!Array.isArray(suggestions) || suggestions.length > 3 || suggestions.some((x) => typeof x !== "string" || !x.trim())) throw new Error("返信の案（suggestions）は 0〜3 件で、各項目は空でない文にする");
+    return suggestions as string[];
+  }
+
   // 引用の検証と付け先。replyTo（引用の元のメッセージの ID）は、秘書・ユーザーどちらのメッセージでもよい（なければ断る）。
   // 付け先は、tags（詳細の欄の TODO など）があればそれ（今の TODO にあるものだけ）、なければ引用の元と同じ TODO（元に付いていたものをそのまま写す。済み・古い版で消えたものも）。どちらもなければ undefined
   checkReply(replyTo: unknown, tags?: unknown): { replyTo?: string; todos?: string[] } {
@@ -589,7 +600,8 @@ export class Desk {
   // メッセージを足す。順は「検証 → 追記 → 手元に反映」（追記に失敗したら手元は変えない）。付け先は todos があればそれ（[] なら付けない）。
   // 秘書は todos を必ず渡す（1 メッセージ 1 議題。付けない問答は []）。ユーザーは省けば付け先なし（TODO の詳細の欄から送るときだけ付く）。同じ nonce がすでにあれば足さずに、そのメッセージを返す（dup）
   // quoteTodo：TODO の詳細の欄から送ったユーザーのメッセージの送り元（t）。付け先（todos）にも同じものを入れる（付け先は、あとで chat_tag で変わっても、quoteTodo は変わらない）
-  chatPost(by: By, a: { text: string; todos?: string[]; urgent?: boolean; nonce?: string; replyTo?: string; quoteTodo?: string }): { message: Message; dup: boolean } {
+  // suggestions：秘書のメッセージに付く返信の案（0〜3 件）。空なら欄を作らない
+  chatPost(by: By, a: { text: string; todos?: string[]; urgent?: boolean; nonce?: string; replyTo?: string; quoteTodo?: string; suggestions?: string[] }): { message: Message; dup: boolean } {
     this.writable();
     filled(a.text, "メッセージの文（text）");
     if (a.nonce !== undefined && (typeof a.nonce !== "string" || !a.nonce)) throw new Error("nonce は文字で渡す");
@@ -598,11 +610,12 @@ export class Desk {
     if (a.todos === undefined && by === "secretary") throw new Error("付け先（todos）がない（その話の TODO（t）を付ける。付け先の無い話・作業の話・その場で済む問答は todos: []）");
     if (a.replyTo !== undefined && by !== "user") throw new Error("引用（replyTo）できるのは、ユーザーのメッセージだけ");
     if (a.quoteTodo !== undefined && by !== "user") throw new Error("quoteTodo を付けられるのは、ユーザーのメッセージだけ");
+    const suggestions = this.checkSuggestions(a.suggestions, by);
     const tags = a.quoteTodo === undefined ? a.todos : [...new Set([a.quoteTodo, ...(a.todos ?? [])])]; // 送り元の TODO は、付け先にも入れる
     const r = this.checkReply(a.replyTo, tags);
     const todos = r.todos ?? [];
     // 番号は追記の前に進める：追記が途中で失敗しても（切れた行が残ることがある）、次のメッセージが同じ番号にならないように
-    const m: Message = { id: `m${++this.msgSeq}`, ts: now(), by, text: a.text, todos, ...(a.quoteTodo !== undefined ? { quoteTodo: a.quoteTodo } : {}), ...(a.urgent ? { urgent: true } : {}), ...(a.nonce ? { nonce: a.nonce } : {}), ...(r.replyTo ? { replyTo: r.replyTo } : {}) };
+    const m: Message = { id: `m${++this.msgSeq}`, ts: now(), by, text: a.text, todos, ...(suggestions.length ? { suggestions } : {}), ...(a.quoteTodo !== undefined ? { quoteTodo: a.quoteTodo } : {}), ...(a.urgent ? { urgent: true } : {}), ...(a.nonce ? { nonce: a.nonce } : {}), ...(r.replyTo ? { replyTo: r.replyTo } : {}) };
     this.store.appendChat({ k: "msg", ...m } satisfies ChatLine);
     this.messages.push(m);
     if (m.nonce) this.nonces.add(m.nonce);

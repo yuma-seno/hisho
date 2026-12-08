@@ -759,6 +759,16 @@ describe("読み込みの失敗・形の読めない行", () => {
     expect(x.calls).toEqual([]); // 机が自分で知らせを送ることはしない（送るのは立て直しの 4 段目）
     expect(x.desk.add("secretary", A).todo.id).toBe("t1"); // そのまま使える
   });
+  test("chat.jsonl の返信の案は、読むときに文だけを 3 件までにそろえる（手で書き換えた行があっても落ちない）", () => {
+    const dir = fresh();
+    const line = (id: string, suggestions: unknown) => JSON.stringify({ k: "msg", id, ts: "2026-11-01T00:00:00.000Z", by: "secretary", text: "t", todos: [], suggestions });
+    writeFileSync(join(dir, "chat.jsonl"), [line("m1", "文字列"), line("m2", ["a", 5, "", " ", "b", "c", "d"]), line("m3", []), line("m4", ["ok"])].join("\n") + "\n");
+    const x = mk(dir);
+    expect(x.desk.getMessage("m1")).not.toHaveProperty("suggestions");
+    expect(x.desk.getMessage("m2")!.suggestions).toEqual(["a", "b", "c"]);
+    expect(x.desk.getMessage("m3")).not.toHaveProperty("suggestions");
+    expect(x.desk.getMessage("m4")!.suggestions).toEqual(["ok"]);
+  });
   test("todo.json がオブジェクトでない（配列など）ときも、壊れたものとして退けて空で始める。控え（backup）は todo.json があるときだけ作る", () => {
     const dir = fresh();
     putJson(dir, "todo.json", [1, 2]);
@@ -1049,6 +1059,27 @@ describe("保存がファイルに残り、作り直した Desk が同じ状態�
     expect(y.msgSeq).toBe(2);
     expect(y.add("secretary", A).todo.id).toBe("t4");
     expect(y.chatPost("user", { text: "再送", nonce: "n1" })).toMatchObject({ dup: true });
+  });
+  test("返信の案（suggestions）：秘書のメッセージに 0〜3 件だけ付き、保存されて読み直しても残る。空なら欄ごと無い。4 件・空文字・ユーザーのメッセージは断り、何も書かず番号も進めない", () => {
+    const x = mk();
+    const s = x.desk.chatPost("secretary", { text: "どちらにしますか", todos: [], suggestions: ["A で進める", "B で進める"] }).message;
+    expect(s.suggestions).toEqual(["A で進める", "B で進める"]);
+    expect(x.desk.chatPost("user", { text: "はい" }).message).not.toHaveProperty("suggestions");
+    const z = x.desk.chatPost("secretary", { text: "報告", todos: [], suggestions: [] }).message;
+    expect(z).not.toHaveProperty("suggestions");
+    const rows = rd(x.dir, "chat.jsonl")!.trim().split("\n").map((l) => JSON.parse(l));
+    expect(rows.map((r) => r.suggestions)).toEqual([["A で進める", "B で進める"], undefined, undefined]);
+    const y = x.reopen();
+    expect(y.getMessage(s.id)!.suggestions).toEqual(["A で進める", "B で進める"]);
+    expect(y.getMessage(z.id)).not.toHaveProperty("suggestions");
+    const before = state(x);
+    const chatBefore = rd(x.dir, "chat.jsonl");
+    for (const bad of [["1", "2", "3", "4"], [""], [" "], "はい", [5], null])
+      expect(() => x.desk.chatPost("secretary", { text: "x", todos: [], suggestions: bad as any })).toThrow(/返信の案/);
+    expect(() => x.desk.chatPost("user", { text: "x", suggestions: ["はい"] })).toThrow(/秘書のメッセージだけ/);
+    expect(state(x)).toBe(before);
+    expect(rd(x.dir, "chat.jsonl")).toBe(chatBefore);
+    expect(x.desk.chatPost("secretary", { text: "次", todos: [] }).message.id).toBe("m4"); // 断っても番号は進めない
   });
   test("変化の記録（changes.jsonl）は 1 行 1 件で追記される。前の行は書き換わらない", () => {
     const x = mk();
