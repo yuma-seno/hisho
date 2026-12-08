@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #80: エージェントをしまった時の通知を消す\n\n/atomaton\nエージェントをしまった時の「〇〇をしまいました」というバナー通知を消してほしい。\nエージェントがしまわれたことを知りたい。タイミングってないから。",
+      "content": "Issue #80: エージェントをしまった時の通知を消す\n**Labels:** atomaton/in-progress\n\n/atomaton\nエージェントをしまった時の「〇〇をしまいました」というバナー通知を消してほしい。\nエージェントがしまわれたことを知りたい。タイミングってないから。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-08T08:45:19Z",
@@ -1114,13 +1114,111 @@
       "role": "tool",
       "content": "{\"number\":83,\"url\":\"https://github.com/yuma-seno/hisho/pull/83\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "call_88f6cc7e956841bfb204be5b"
+    },
+    {
+      "role": "user",
+      "content": "PR #83: エージェントをしまったときの「しまわれました」バナー通知を消す\n**Linked Issue:** #80\n\nPart of #80\n## やること\n\nエージェントをしまったときの「〇〇 はしまわれました」というバナー通知（toast）を消す。\n\n## 背景\n\nIssue #80 より：エージェントがしまわれたときに、画面の下に「〇〇 はしまわれました」というバナー通知が数秒出る。しまわれたこと自体は知りたいが、この出かた（タイミングが取れないバナー）は要らない。\n\n## 変更の中身\n\n- `engine/public/js/app.js`：`onState` で sessions を受けたとき、`gone`（前回まで動いていたのに一覧から消えたもの）の差分ごとに `toast()` を出していた 1 行を消した。\n- `engine/public/js/state.js`：その `gone` の差分を作っていた `changed({ sessions: true, gone: ... })` を `changed({ sessions: true })` にし、前回の一覧を覚えておくための `before` も消した（使う人がいなくなったため）。\n\nしまわれたことを知れるようにする仕組みは残す：\n\n- 左の列・エージェントの画面の「しまったもの」に、しまった新しい順で名前・しまった日・目的が出る（`engine/public/js/views/agents.js:35`、`app.js:219`）。\n- しまったものの詳細画面（`#/retired/<名前>`）に目的・しまった日・フォルダ・引き継ぎメモが出る。\n\n## 関係するが変えないもの\n\n- `engine/lib/core/delivery.ts:280` の toast（「〇〇 はしまわれたので、頼んだことは途中で止めた…」）：しまわれた瞬間ではなく、しまわれたエージェントに届けられていた自分の書き込みが諦めたときに出るもので、目的が違う。残す。\n- Web Push 通知にはしまわれたことの文は流れていない（`pushAll` の呼び出しは試しの 1 通だけ）ので、スマホの通知には元々出ていない。\n\n## 試験\n\n- `engine/test/version-reload.test.ts`・`engine/test/conn-resume.test.ts`（state.js・app.js を読むもの）は 29 pass・0 fail。\n- 全体は 1602 pass / 44 fail。44 の fail は変更前の HEAD と同じで、この変更に関係しない既存の失敗（起動の時間切れ・Windows の current の向け直しなど）。\n\nPart of #80\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/48022605168)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-08T08:56:08Z",
+        "event_type": "pr_opened",
+        "id": "pr-83",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "@yuma-seno This pull request was opened by `atomaton` with no reviewer named and nobody mentioned, so nothing is scheduled to look at it. CI still runs and its result stands. Comment `/reviewer` to have it reviewed, or take it from here.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-08T08:56:15Z",
+        "event_type": "pr_comment",
+        "id": 7511583506,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/reviewer",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-08T09:00:13Z",
+        "event_type": "pr_comment",
+        "id": 7511674566,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-08T09:02:28Z",
+        "event_type": "issue_comment",
+        "id": 7511728838,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "レビューでマージを止める欠陥は見つからず、PR #83 をマージしました。エージェントをしまったときのバナーは消え、しまわれたことは左の列とエージェント画面の「しまったもの」、および詳細画面で分かります。\n\n<details><summary>根拠: 消した差分の利用者、残した導線、CI の結果</summary>\n\n- `gone` の差分を読む画面側のコードは他にありません。`engine/public/js` を `gone` で検索して残ったのは `engine/public/js/views/chat.js:574` の `on(\"gone\", ...)` だけで、これは会話の相手がいないときの電文であり、消した状態差分とは別物です。\n- `engine/public/js/state.js:73` は `changed({ sessions: true })` になっており、`before` を消しても同じハンドラ内で使う人はいません。`engine/public/js/app.js:11` の `toast` の import は他の 6 箇所（`app.js:344`、`351`、`355`、`376`、`377`、`416`）で使われているので、未使用の import は残っていません。\n- 画面を組み立てる工程はありません。`package.json` に scripts がなく、`engine/public/js/*.js` はそのまま配られるので、生成物を直接書き換える形の変更ではありません。\n- しまわれたことを知る導線は実際に残っています。`engine/public/js/app.js:219` が「しまったもの」の折りたたみを出し、`engine/public/js/views/agents.js:35` と `agents.js:69` が名前と「しまった <日>」を出します。並びは `engine/lib/web/retired.ts:46` の `b.retiredAt.localeCompare(a.retiredAt)` で新しい順です。\n- `engine/lib/core/delivery.ts:280` の toast は残しました。条件が `if (!this.env.agents.has(this.agent))` で、しまわれたエージェント宛に自分が書いたものが届かなかったときだけ出るもので、今回消した「一覧から消えた」バナーとは別です。`check_merge_readiness` は `ready: true`、必須チェック `atomaton-check` は `completed` / `success` でした。\n\n</details>\n\n確かめられなかったことが二つあります。ブラウザーで実際にバナーが出ないことは見ていません（この run では画面を動かしていないので、判断はコードの読みと CI の結果にもとづきます）。もう一つ、PR 本文にある「全体 1602 pass / 44 fail、44 は変更前の HEAD と同じ」という比較は私が測ったものではなく、必須チェックが通っていることだけを確かめました。なお、消したバナーを確かめるテストは元からありません（`しまわれました` で検索しても一致なし）。\n\n次の手です。マージの結果、親 Issue #80 の `atomaton` が呼び直されており、#80 を閉じてよいかの判断はそこで行われます。人が確かめるなら、エージェントを 1 つしまってバナーが出ないことと、「しまったもの」に名前と日付が出ることを画面で見るところです。\n\n\n---\n_Tokens: 509839 total (502531 prompt + 7308 completion, 472170 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48025059255) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-08T09:02:41Z",
+        "event_type": "pr_comment",
+        "id": 7511734558,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/engine/public/js/app.js b/engine/public/js/app.js\nindex 15f3974..a2949f2 100644\n--- a/engine/public/js/app.js\n+++ b/engine/public/js/app.js\n@@ -399,7 +399,6 @@ onState((what) => {\n   if (what === \"conn\") renderConn();\n   if (what?.sessions) {\n     renderConn();\n-    for (const a of what.gone ?? []) toast(`${a.label} はしまわれました`);\n   }\n   renderTabs();\n   active?.refresh?.(what, shown, ui);\ndiff --git a/engine/public/js/state.js b/engine/public/js/state.js\nindex 28675fb..aae9d0b 100644\n--- a/engine/public/js/state.js\n+++ b/engine/public/js/state.js\n@@ -61,7 +61,6 @@ on(\"@close\", () => {\n on(\"sessions\", (m) => {\n   checkVersion(m.ver, tabStore, () => location.reload());\n   S.ver = keepVer(S.ver, m.ver);\n-  const before = S.agents;\n   S.agents = m.agents ?? [];\n   S.retired = m.retired ?? [];\n   for (const a of [...S.retired, ...S.agents]) S.labels[a.name] = a.label;\n@@ -71,7 +70,7 @@ on(\"sessions\", (m) => {\n   S.saveError = m.saveError ?? \"\";\n   S.work = m.work ?? null;\n   S.pause = m.pause ?? null;\n-  changed({ sessions: true, gone: before.filter((a) => !agentOf(a.name)) });\n+  changed({ sessions: true });\n });\n on(\"desk\", (m) => {\n   S.desk = m;\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-08T09:02:57Z",
+        "event_type": "pr_diff",
+        "id": "pr-83-diff",
+        "layer": "github-context",
+        "sha": "ecad24a0",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "マージされた PR #83 の変更は、この issue の要望を満たしています。\n\n**満たされている点:**\n- 「〇〇 はしまわれました」のバナー通知（toast）は消えています。差分のとおり、`app.js:402` の toast 出力と、そのための `state.js` の `gone` 差分の組み立てが削除され、同じ差分を読む利用者は画面側に他にありませんでした（`chat.js:574` の `on(\"gone\", …)` は会話の相手がいないときの別の電文で、無関係です）。\n- 「しまわれたことは知りたい」は残っています。バナーが消えても、左の列とエージェント画面の「しまったもの」に名前と「しまった <日>」が新しい順で出て（`app.js:219`、`views/agents.js:35,69`）、詳細画面（`#/retired/<名前>`）で目的・しまった日・引き継ぎメモが見られます。バナーは一瞬で消えるので、自分で見るタイミングで分かる形のほうがむしろこの要望に合います。\n- 「しまわれたエージェント宛の書き込みが届かなかった」ときの別の通知（`delivery.ts:280`）は目的が違うので残してあり、自分の送信が止まったことだけは引き続き通知されます。\n\n**確かめられなかったこと:** ブラウザーで実際にバナーが出ないことの目視はこの run では行っていません（判断はコードの読みと、必須チェック `atomaton-check` の success にもとづきます）。\n\n**次の手:** 画面で確かめたい場合は、エージェントを 1 つしまって、バナーが出ないことと「しまったもの」に名前と日付が出ることを見てください。問題があればこの issue を開き直してください。",
+      "tool_calls": [
+        {
+          "id": "call_93d06e29d22a476dacafec83",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"PR #83 のマージで、エージェントをしまったときの「〇〇 はしまわれました」バナー通知を消しました。state.js が組み立てていた gone の差分も、それを読む画面側のコードはこの toast だけであったため一緒に削除済み（chat.js:574 の on(\\\"gone\\\") は相手の会話がないときの別の電文で無関係）。しまわれたことを知る導線は残してあります：左の列とエージェント画面の「しまったもの」に名前と「しまった <日>」が新しい順で出て、#/retired/<名前> で目的・しまった日・引き継ぎメモが見られます。しまわれたエージェント宛の書き込みが届かなかったときの通知（delivery.ts:280）は目的が違うため残しています。CI（atomaton-check）は success。ブラウザーでの目視確認はこの run では行っていません。\"}"
+          }
+        }
+      ],
+      "reasoning_content": "PR #83 merged into the parent issue branch. Judge against the issue: remove the banner \"〇〇をしまいました\" — done (app.js toast line removed, state.js delta removed). \"しまわれたことは知りたい\" — the しまったもの list (rail fold, agents view with しまった date, retired detail page) remains, satisfying knowledge without a timed banner. Acceptance met → request_close_issue.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #80 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "call_93d06e29d22a476dacafec83"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 1,
-      "snapshot_hash": "154443dd5e58e3155f9dafc8889a0332cb5c6652ee637bfda0197cd562e74b07",
+      "event_count": 7,
+      "snapshot_hash": "4cb28349aa2fd447eec12a0f35f07b113a9ebf1e80854fc6ff64b0734f5c109c",
       "version": 1
     }
   },
@@ -1154,6 +1252,21 @@
         }
       },
       "started": "2026-12-08T08:46:09Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-08T09:03:44Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 120,
+      "seconds": 35,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        }
+      },
+      "started": "2026-12-08T09:03:09Z"
     }
   ]
 }
