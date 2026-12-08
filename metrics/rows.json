@@ -5179,6 +5179,62 @@
     ]
   },
   {
+    "path": "sessions/issue-78/reviewer.json",
+    "agent": "reviewer",
+    "messages": 45,
+    "calls": 26,
+    "failed": 0,
+    "refused": 0,
+    "skills": [
+      "japanese"
+    ],
+    "reported": true,
+    "tools": {
+      "get_pr": 1,
+      "get_pr_reviews": 1,
+      "list_pr_review_comments": 1,
+      "get_issue_comments": 1,
+      "grep": 7,
+      "read": 8,
+      "glob": 1,
+      "get_branch": 1,
+      "check_merge_readiness": 2,
+      "get_check_runs": 1,
+      "load_skill": 1,
+      "merge_pr": 1
+    },
+    "acts": {},
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-08T08:54:33Z",
+        "ended_because": "completed",
+        "iterations": 14,
+        "loop_recoveries": 0,
+        "messages": 45,
+        "seconds": 196,
+        "server_calls": {
+          "files_readonly": {
+            "glob": 1,
+            "grep": 7,
+            "read": 8
+          },
+          "github": {
+            "check_merge_readiness": 2,
+            "get_branch": 1,
+            "get_check_runs": 1,
+            "get_issue_comments": 1,
+            "get_pr": 1,
+            "get_pr_reviews": 1,
+            "list_pr_review_comments": 1,
+            "merge_pr": 1
+          }
+        },
+        "started": "2026-12-08T08:51:17Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-9/atomaton.json",
     "agent": "atomaton",
     "messages": 96,
@@ -5736,6 +5792,62 @@
         "seconds": 13,
         "server_calls": {},
         "started": "2026-12-01T13:09:57Z"
+      }
+    ]
+  },
+  {
+    "path": "sessions/pr-79/archive/engineer-1.json",
+    "agent": "engineer",
+    "messages": 235,
+    "calls": 121,
+    "failed": 5,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {
+      "bash": 79,
+      "read": 16,
+      "edit": 21,
+      "attach_file": 1,
+      "publish_draft": 1,
+      "fetch": 1,
+      "commit_and_push": 1,
+      "create_pr": 1
+    },
+    "acts": {
+      "other": 75,
+      "edit": 4
+    },
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-08T08:42:33Z",
+        "ended_because": "completed",
+        "iterations": 103,
+        "loop_recoveries": 0,
+        "messages": 230,
+        "seconds": 644,
+        "server_calls": {
+          "attachments": {
+            "attach_file": 1,
+            "publish_draft": 1
+          },
+          "files": {
+            "edit": 21,
+            "read": 16
+          },
+          "github": {
+            "commit_and_push": 1,
+            "create_pr": 1
+          },
+          "shell": {
+            "bash": 79
+          },
+          "web": {
+            "fetch": 1
+          }
+        },
+        "started": "2026-12-08T08:31:49Z"
       }
     ]
   }
