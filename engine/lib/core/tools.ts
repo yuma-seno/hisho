@@ -153,6 +153,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
   const urgent = z.boolean().optional().describe("true で、業務外でも通知する（朝まで待てないものだけ）");
   const mirror = z.string().optional().describe("ユーザー本人がチャットで言ったことをそのまま写す変更のとき、元のユーザーのメッセージの ID（m12）。変化の一覧に出さない（ユーザーが知っていることのため）");
   const todoIds = z.array(z.string()).describe("付け先の TODO の ID（t12 の形）の配列。作業 s は付けられない");
+  const suggestions = z.array(z.string()).optional().describe("返信の案（0〜3 件、各項目は空でない文）");
 
   const report = (r: { sent: number; note?: string }) => {
     if (!r.sent && r.note !== DROPPED) ctx.log(`[通知] 机の通知が届いていない: ${r.note}`);
@@ -216,13 +217,13 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     ),
     def(
       "chat_post",
-      "ユーザーへのメッセージを書く（返事・連絡・相談・報告。会話に書いた文はユーザーに見えない）。1 メッセージ 1 議題。todos には、その話の付け先（TODO の t）を付ける。付けるのは、その TODO の中身に触れたメッセージだけで、付け先の無い話を手近な TODO に寄せない。作業 s は付けられない（作業の話・その場で済む問答は todos: []）。どの話かは todos で示し、本文に ID や題を書かない。前のメッセージを指す必要があるときだけ、本文に m12 のように ID を書く（画面で押せるリンクになる）。ユーザーに通知される（業務外は urgent のときだけ）。",
-      { text: z.string().describe("本文。結論を先に。顧客名は書かない"), todos: todoIds.optional().describe("付け先（t）の ID の配列。渡さないと断られる。付け先の無い話なら []"), urgent },
+      "ユーザーへのメッセージを書く（返事・連絡・相談・報告。会話に書いた文はユーザーに見えない）。1 メッセージ 1 議題。todos には、その話の付け先（TODO の t）を付ける。付けるのは、その TODO の中身に触れたメッセージだけで、付け先の無い話を手近な TODO に寄せない。作業 s は付けられない（作業の話・その場で済む問答は todos: []）。どの話かは todos で示し、本文に ID や題を書かない。前のメッセージを指す必要があるときだけ、本文に m12 のように ID を書く（画面で押せるリンクになる）。選択肢を出すときは suggestions に返信の案を 0〜3 件付ける（画面でその文面のボタンになり、押されるとユーザーがその文をそのまま、このメッセージへの返事として送る。報告だけ・選択肢ではないときは付けない）。ユーザーに通知される（業務外は urgent のときだけ）。",
+      { text: z.string().describe("本文。結論を先に。顧客名は書かない"), todos: todoIds.optional().describe("付け先（t）の ID の配列。渡さないと断られる。付け先の無い話なら []"), urgent, suggestions },
       (a) => {
         // 書く前に、届いているのにまだ読んでいないユーザーの書き込みがあれば、何も保存せず断って、その全文を返す（書いている間に届いたものを見ないまま書かない）。1 件につき 1 回まで
         const unseen = ctx.takeUnseenChat();
         if (unseen.length) throw new Error(`書かなかった（何も保存していない）。あなたがまだ読んでいないユーザーの書き込みが届いている（${unseen.map((u) => u.m).join("・")}）。読んで、書く内容を見直してから、もう一度 chat_post する（そのまま書くなら、この結果を受け取ったあとにもう一度呼べば書ける）。\n\n${unseen.map((u) => u.text).join("\n\n")}`);
-        const r = desk.chatPost(SECRETARY, { text: a.text, todos: a.todos, urgent: a.urgent });
+        const r = desk.chatPost(SECRETARY, { text: a.text, todos: a.todos, urgent: a.urgent, suggestions: a.suggestions });
         return `書いた: ${r.message.id}${quiet(pushDesk(a.text, r.message.id, !!a.urgent))}`;
       },
     ),

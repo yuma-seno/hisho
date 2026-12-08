@@ -1,6 +1,6 @@
 // チャット・詳細の決まり（talk-logic.js）。画面（DOM）を立てず、関数を直接呼ぶ。時計・控えの置き場は差し替える
 import { describe, expect, test } from "bun:test";
-import { canMark, chatSendMsg, draftEmpty, failPlan, groupByTurn, inflightAck, inflightAdd, inflightRetry, makeNonce, mergeDraft, dayGroups, firstUnread, mergeItems, newestSeen, numOf, quoteHead, readAdvance, resumeUnread, unreadPlan, sendWithBackup, threadOf, whyText } from "../public/js/views/talk-logic.js";
+import { answeredIds, canMark, chatSendMsg, draftEmpty, failPlan, groupByTurn, inflightAck, inflightAdd, inflightRetry, makeNonce, mergeDraft, dayGroups, firstUnread, mergeItems, newestSeen, numOf, quoteHead, readAdvance, resumeUnread, unreadPlan, sendWithBackup, threadOf, whyText } from "../public/js/views/talk-logic.js";
 import { refExists } from "../public/js/refs-logic.js";
 
 const m = (n: number, by = "secretary", o: Record<string, unknown> = {}) => ({ id: `m${n}`, by, ts: "2026-11-20T10:00:00Z", text: `x${n}`, ...o });
@@ -317,5 +317,22 @@ describe("既読（firstUnread・newestSeen・readAdvance・unreadPlan）", () =
     expect(unreadPlan({ items: near, hasMore: true, readId: "", seek: 0, max: 3 })).toEqual({ kind: "older" });
     expect(unreadPlan({ items: [m(12, "user")], hasMore: false, readId: "m5", seek: 0, max: 3 })).toEqual({ kind: "none" }); // 未読があなたの書き込みだけ
     expect(unreadPlan({ items: [], hasMore: false, readId: "", seek: 0, max: 3 })).toEqual({ kind: "none" });
+  });
+});
+
+describe("返信の案を押せるか（answeredIds）", () => {
+  test("そのメッセージを引用したユーザーの書き込みがあれば押せない。送信中のもの（pending の replyTo）も数える。引用のない書き込み・別のメッセージへの引用・秘書の引用は数えない", () => {
+    const items = [
+      { id: "m1", by: "user" },
+      { id: "m2", by: "secretary", suggestions: ["はい"] },
+      { id: "m3", by: "user", replyTo: "m2" },
+      { id: "m4", by: "secretary", suggestions: ["はい"] },
+      { id: "m5", by: "secretary", replyTo: "m4" }, // 秘書は引用しない（データにあっても数えない）
+      { id: "m6", by: "user" },
+      { id: "m7", by: "user", replyTo: "m6" },
+    ];
+    expect([...answeredIds(items)]).toEqual(["m2", "m6"]);
+    expect([...answeredIds(items, ["m4", null, ""])]).toEqual(["m2", "m6", "m4"]); // まだ返事の来ていない送信も、押した直後から数える
+    expect([...answeredIds([])]).toEqual([]);
   });
 });

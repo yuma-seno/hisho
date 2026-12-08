@@ -185,6 +185,15 @@ export function submitChat({ st, mem, readOnly, text, todo, replyTo, images, sen
   return { ok: r === "sent", why: r === "sent" ? "" : r, nonce };
 }
 
+// 返信の案を押せないメッセージ：そのメッセージを引用（replyTo）したユーザーの書き込みがあるもの。届いたものに加えて、まだ返事の来ていない送信中のもの（pending の replyTo）も数える。
+// 「案を押した」という記録は持たず、引用だけから決める（案は消さずに出したまま、非活性にする）
+export function answeredIds(items, pending = []) {
+  const out = new Set();
+  for (const x of items) if (x?.by === "user" && x.replyTo) out.add(x.replyTo);
+  for (const replyTo of pending) if (replyTo) out.add(replyTo);
+  return out;
+}
+
 // ---------------- 位置 ----------------
 // 位置の持ち主は intent の 1 つだけ：BOTTOM（いちばん下）・{ msg: ID }（そのメッセージ）・FREE（ユーザーが決めた位置。動かさない）。
 // 置くのは画面の apply() の 1 か所だけ。大きさの変化・描き直し・新着・読み足しでは、intent を変えない（変えるのは、下の nextIntent の出来事だけ）。

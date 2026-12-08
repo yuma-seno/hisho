@@ -11,7 +11,7 @@ import { listedTodo, pullTodo } from "../refs-logic.js";
 import { S } from "../state.js";
 import { chatSearch } from "./chat-search.js";
 import { avatar, btn, dayKey, div, dueText, h, hhmm, icon, SECRETARY, toast } from "../util.js";
-import { acceptItem, anchorDelta, applyReply, BOTTOM, BUBBLE_IMG_MAX_H, bodyKey, canMark, chatSendMsg, dayGroups, failPlan, FREE, fromTodoOf, gestureEvents, haveLatestWindow, imgFail, imgRemember, imgReserve, imgSizes, inflightAck, inflightAdopt, inflightDrop, inflightHas, inflightResend, inflightRetry, inflightSettle, isUserScroll, mergeItems, newestSeen, nextIntent, numOf, pickAnchor, planPlace, readAdvance, quoteHead, refSig, resumeUnread, seekPlan, seekStep, shiftAnchor, stickyTop, submitChat, unreadPlan, userGate, webStore, whyText } from "./talk-logic.js";
+import { acceptItem, anchorDelta, answeredIds, applyReply, BOTTOM, BUBBLE_IMG_MAX_H, bodyKey, canMark, chatSendMsg, dayGroups, failPlan, FREE, fromTodoOf, gestureEvents, haveLatestWindow, imgFail, imgRemember, imgReserve, imgSizes, inflightAck, inflightAdopt, inflightDrop, inflightHas, inflightResend, inflightRetry, inflightSettle, isUserScroll, mergeItems, newestSeen, nextIntent, numOf, pickAnchor, planPlace, readAdvance, quoteHead, refSig, resumeUnread, seekPlan, seekStep, shiftAnchor, stickyTop, submitChat, unreadPlan, userGate, webStore, whyText } from "./talk-logic.js";
 import * as tags from "./todo-tags.js";
 
 const PAGE = 50; // 1 回に読む件数
@@ -288,7 +288,8 @@ function render(force, anchor = null) {
   else if (!T.items.length) out.push(div("empty", "まだメッセージはありません。下から秘書に書けます。"));
   const layout = tags.bandLayout(T.items);
   const plan = tags.bandRuns(T.items, layout.cols);
-  const msgEls = T.items.map((m, i) => msgEl(m, layout, plan, i, bodyOf(m, m.by === "user", used)));
+  const answered = answeredIds(T.items, pendingChat().map((f) => f.replyTo)); // 返事（引用）が届いている・送信中のメッセージの案は押せない
+  const msgEls = T.items.map((m, i) => msgEl(m, layout, plan, i, bodyOf(m, m.by === "user", used), answered));
   // 日ごとの入れ物。日の見出しは上端に留まり（その日が終わると押し上げられる）、その下に TODO の見出しが留まる
   // 未読の線（文字なし）は、未読の最初のメッセージの上
   const withLine = (el, i) => (T.items[i].id === T.line ? [h("div", { class: "unread-line", role: "separator", "aria-label": "ここから未読" }), el] : [el]);
@@ -478,14 +479,34 @@ export function msgRow({ mine, av = null, reply = null, from = null, body, meta,
   return h("div", { class: `msg ${mine ? "me" : "sec"} ${cls}`.trim(), ...attrs }, mine ? null : av, h("div", { class: "msg-main" }, reply, h("div", { class: "msg-card" }, from, body), h("div", { class: "msg-meta" }, ...meta)));
 }
 
-function msgEl(m, layout, plan, at, body) {
+// 返信の案：秘書のメッセージの本文の下に、文面をそのままラベルにしたボタンを縦に並べる。
+// 押すと、その文面をそのまま、そのメッセージを引用して送る（既存の送信経路）。そのメッセージを引用した返事がもうあれば押せない（案は消さずに残す）
+function suggestionsEl(m, list, off) {
+  return h(
+    "div",
+    { class: "sugg-row" },
+    ...list.map((s) =>
+      h("button", {
+        type: "button",
+        class: "sugg",
+        text: s,
+        disabled: off,
+        title: off ? "このメッセージには返事を送っています" : "この文面で返信（このメッセージを引用）",
+        onclick: () => doSend(s, [], m.id),
+      }),
+    ),
+  );
+}
+
+function msgEl(m, layout, plan, at, body, answered) {
   const mine = m.by === "user";
   const src = fromTodoOf(m); // 送り元の枠は quoteTodo で決める（付け先が変わっても動かさない）
   const tg = tags.bandOf(m, { todos: (m.todos ?? []).map(tagTodo), cols: layout.cols[at], lead: plan.lead[at], ends: plan.ends[at] });
+  const sugg = !mine && Array.isArray(m.suggestions) ? m.suggestions : []; // 案は秘書のメッセージだけ
   return msgRow({
     mine,
     av: h("span", { class: "msg-av", html: avatar(SECRETARY, "秘書", "sm") }),
-    body,
+    body: sugg.length ? [body, suggestionsEl(m, sugg, answered.has(m.id))] : body,
     reply: m.replyTo ? quoteRef(m.replyTo) : null,
     from: tags.fromBoxOf(plan, at, src, tagTodo(src)), // 送り元の帯が始まるメッセージは、見出しが同じ札なので、送り元の枠を省く（判断は fromBoxOf）
     meta: [

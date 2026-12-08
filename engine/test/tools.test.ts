@@ -325,6 +325,23 @@ describe("チャットの道具と通知", () => {
     expect(sent[0].n).toEqual({ title: "秘書からメッセージ", body: "確認です よろしく 改行", tag: "desk-m1", urgency: "high", target: { kind: "chat", id: "m1" } });
     expect(sent[0].when).toBeUndefined();
   });
+  test("chat_post の suggestions：0〜3 件の空でない文だけ受け、そのままメッセージに保存する。4 件・空文字・文でないものは isError で断り、何も保存しない", async () => {
+    const { tools, desk } = ctxOf();
+    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
+    expect(tools.chat_post.description).toContain("返信の案");
+    const r = await tools.chat_post.handle({ text: "どちらにしますか", todos: ["t1"], suggestions: ["はい", "いいえ"] });
+    expect(r.text).toBe("書いた: m1");
+    expect(desk.getMessage("m1")!.suggestions).toEqual(["はい", "いいえ"]);
+    expect((await tools.chat_post.handle({ text: "報告", todos: [] })).text).toBe("書いた: m2");
+    expect(desk.getMessage("m2")).not.toHaveProperty("suggestions");
+    for (const suggestions of [["1", "2", "3", "4"], [""], [" "]]) {
+      const no = await tools.chat_post.handle({ text: "x", todos: [], suggestions });
+      expect(no.isError).toBe(true);
+      expect(no.text).toContain("返信の案（suggestions）");
+    }
+    for (const suggestions of ["はい", [5], [null], null]) expect((await tools.chat_post.handle({ text: "x", todos: [], suggestions })).isError).toBe(true);
+    expect(desk.messages).toHaveLength(2);
+  });
   test("chat_post：読んでいないユーザーの書き込みがあれば、保存せず断り、その全文（m の番号と本文）を返す。番号も進めず、通知も出さない", async () => {
     const pending = [{ m: "m1", text: "ユーザーから m1：本文その一（返事は chat_post で書く）" }, { m: "m2", text: "ユーザーから m2：本文その二" }];
     let unseen = pending;
