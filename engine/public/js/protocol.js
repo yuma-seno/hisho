@@ -11,6 +11,7 @@ export const TO_SERVER = {
   view: { agent: "readable", fields: {} },
   range: { agent: "readable", fields: { start: "int", end: "int", dir: "any" } },
   more: { agent: "readable", fields: { id: "string" } }, // 押すと開く項目の全文（項目の more の印がある行）。答えは id を添えて返る
+  fileOpen: { fields: { p: "string" } }, // 既定のアプリで開く（パスはサーバーが解く。開けないときは toast）
   jump: { agent: "readable", fields: { ts: "string" } },
   jumpId: { agent: "readable", fields: { id: "string" } },
   days: { agent: "readable", fields: {} },

@@ -608,7 +608,7 @@ describe("チャットの書き込みから秘書の確かめまでのつなぎ"
     s.close();
     const n0 = qs("secretary").length;
     const sent: any[] = [];
-    onClientMessage({ send: (x: string) => void sent.push(JSON.parse(x)) } as any, JSON.stringify({ type: "chatSend", nonce: "nwire1", text: "つなぎの試験の本文" }));
+    onClientMessage({ send: (x: string) => void sent.push(JSON.parse(x)) } as any, JSON.stringify({ type: "chatSend", nonce: "nwire1", text: "つなぎの試験の本文" }), () => ["true", []]);
     expect(sent[0]).toMatchObject({ type: "chatAck", nonce: "nwire1" });
     const m = sent[0].id as string;
     const q = await qOf("secretary", n0 + 1);

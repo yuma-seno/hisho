@@ -1,6 +1,7 @@
 // Markdown の表示・図（mermaid）・文中のファイルのパスを押して開く・あなたの書き込みの吹き出し
 import { marked } from "/vendor/marked.js";
-import { $, copyText, div, esc, h, icon, iconBtn } from "./util.js";
+import { $, copyText, div, esc, h, icon, iconBtn, toast } from "./util.js";
+import { send } from "./conn.js";
 import { copyForm, joinPath } from "./path.js";
 import { codeText, quoteText } from "./md-copy-logic.js";
 import { anchorScroll, clampZoom, fitWidth, stepZoom, toggleZoom, wheelZoom, widthFor, zoomLabel } from "./img-zoom-logic.js";
@@ -125,7 +126,9 @@ function fitSvg(el, scale = 1) {
 function openSvg(svg) {
   $("fileTitle").textContent = "図";
   $("file").dataset.path = "";
+  $("file").dataset.abs = "";
   $("fileCopy").hidden = true; // パスのない中身に「パスをコピー」は意味がない（ファイルを開き直したら戻す）
+  $("fileOpen").hidden = true; // 「アプリで開く」も同じ（開くパスがない）
   zoomStop(); // 図は拡大縮小しない（画像のバーは隠す）
   const box = div("mermaid-big");
   box.innerHTML = svg;
@@ -184,14 +187,18 @@ document.addEventListener(
 export async function openFile(path) {
   $("fileTitle").textContent = path;
   $("file").dataset.path = path;
+  $("file").dataset.abs = ""; // 実体の絶対パスは、読めたときに届く（X-Abs）。前のファイルのものを持ち越さない
   $("fileCopy").hidden = false; // 図（openSvg）で隠したのを戻す
+  $("fileOpen").hidden = false;
   zoomStop(); // 前の画像のバーを隠す（画像なら、読み終わってから 100% で出し直す）
   $("fileBody").replaceChildren(div("empty", "読み込み中…"));
   if (!$("file").open) $("file").showModal();
   try {
     if (/\.(png|jpe?g|webp|gif)$/i.test(path)) {
       // 開くたびに別の URL にする（同じ URL だと、ブラウザがこのページで前に読んだ画像を使い回し、上書きされても前の画像が出る）
-      const im = h("img", { class: "file-img", src: `/api/file?p=${encodeURIComponent(path)}&t=${Date.now()}`, alt: path });
+      const src = `/api/file?p=${encodeURIComponent(path)}&t=${Date.now()}`;
+      const im = h("img", { class: "file-img", src, alt: path });
+      readAbs(src, im);
       im.onload = () => {
         // 読み終わってから大きさが分かる。開くたびに 100%（画面に収まる幅）から。
         // 遅れて届いても、いま出しているのがこの画像のときだけ（× で閉じて別のファイルを開いた後なら何もしない）
@@ -210,16 +217,31 @@ export async function openFile(path) {
     const text = await r.text();
     if (!r.ok) return $("fileBody").replaceChildren(div("empty", text));
     const rel = decodeURIComponent(r.headers.get("X-Path") ?? "") || path;
+    const abs = decodeURIComponent(r.headers.get("X-Abs") ?? ""); // 実体の絶対パス（ワークスペースの中でも、これで「パスをコピー」が通る）
     $("fileTitle").textContent = rel;
     $("file").dataset.path = rel;
+    if (abs) $("file").dataset.abs = abs;
     $("fileBody").replaceChildren(/\.(md|markdown)$/i.test(rel) ? mdDiv(text, "", rel.replace(/[^/]*$/, ""), true) : h("pre", { class: "file-pre", text }));
   } catch (err) {
     $("fileBody").replaceChildren(div("empty", `開けませんでした：${err?.message ?? err}`));
   }
 }
+// 画像は img 要素で読むので、応答のヘッダー（X-Abs＝実体の絶対パス）を読めない。中身は要らないので、ヘッダーだけ別に頼む（HEAD）
+function readAbs(src, im) {
+  fetch(src, { method: "HEAD" })
+    .then((r) => (r.ok ? decodeURIComponent(r.headers.get("X-Abs") ?? "") : ""))
+    .then((abs) => {
+      if (abs && im.parentNode === $("fileBody")) $("file").dataset.abs = abs; // 遅れて届いても、いま出しているのがこの画像のときだけ
+    })
+    .catch(() => {});
+}
 $("fileClose").innerHTML = icon("close");
 $("fileClose").onclick = () => $("file").close();
-$("fileCopy").onclick = () => copyText(copyForm($("file").dataset.path || $("fileTitle").textContent), "パスをコピーしました");
+$("fileCopy").onclick = () => copyText(copyForm($("file").dataset.abs || $("file").dataset.path || $("fileTitle").textContent), "パスをコピーしました");
+$("fileOpen").onclick = () => {
+  const p = $("file").dataset.path;
+  if (!p || !send({ type: "fileOpen", p })) return toast("サーバーにつながっていないので、開けません");
+};
 
 // ---------------- 画像の拡大縮小（画像を出している間だけ） ----------------
 

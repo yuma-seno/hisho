@@ -16,6 +16,7 @@ import { flush, forget, isNewer, rec, retireFile, save, scrubFile, type Saved } 
 import { newerFormNotes } from "./startup-notes.ts";
 import { cardsOf, driverOf, heldNewerCount, holdsNewer, killLeftover, MIN_FREE, notify, refreshUsage, reopenBlocked, retireSession, sessionFor, sessions, setTurnCause } from "../app/session.ts";
 import { log } from "../core/util.ts";
+import { openArgs } from "../os/desktop.ts";
 import { startWeb } from "../web/http.ts";
 import { publicFile } from "./assets.ts";
 import { writeBase } from "./base.ts";
@@ -155,7 +156,7 @@ export function runServer(port: number, exitRestart: number) {
   });
 
   try {
-    const server = startWeb(port, publicFile);
+    const server = startWeb(port, publicFile, openArgs);
     log(`Web 画面: http://127.0.0.1:${port}/（${server.url}）`);
     log(`エンジンの場所: ${SELF_ROOT}`); // 更新で版が変わったか（server.log で見分ける）
   } catch (e) {
