@@ -1,0 +1,42 @@
+{"width":1280,"setup":{"cs":true,"csOpen":true}}
+{"width":1280,"name":"#file（画像）","dlgOpen":true,"kids":"file-title[277,445 369x26] | img-zoom[656,445 112x30] | dlg-actions[779,445 224x36]","titleW":369,"elided":true,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[276,1004]}
+{"width":1280,"name":"#search","dlgOpen":true,"kids":"STRONG[277,421 680x26] | icon-btn dlg-close[967,421 36x36]","titleW":680,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[276,1004]}
+{"width":1280,"name":"#jump","dlgOpen":true,"kids":"STRONG[277,396 680x26] | icon-btn dlg-close[967,396 36x36]","titleW":680,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[276,1004]}
+{"width":1280,"name":"#usage","dlgOpen":true,"kids":"STRONG[357,445 435x26] | lim-at[802,445 75x26] | icon-btn dlg-close[887,445 36x36]","titleW":435,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[356,924]}
+{"width":1280,"name":"chat-search","dlgOpen":true,"kids":"cs-in cs-q[337,164 570x45] | icon-btn [913,164 36x36]","titleW":570,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[320,960]}
+{"width":1280,"name":"#todoDlg","topRowMid":[403,403,403],"actInside":true,"topOneRow":true,"titleOwnRow":true,"metaOneRow":true,"overflowX":false}
+{"width":900,"setup":{"cs":true,"csOpen":true}}
+{"width":900,"name":"#file（画像）","dlgOpen":true,"kids":"file-title[87,445 369x26] | img-zoom[466,445 112x30] | dlg-actions[589,445 224x36]","titleW":369,"elided":true,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[86,814]}
+{"width":900,"name":"#search","dlgOpen":true,"kids":"STRONG[87,421 680x26] | icon-btn dlg-close[777,421 36x36]","titleW":680,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[86,814]}
+{"width":900,"name":"#jump","dlgOpen":true,"kids":"STRONG[87,396 680x26] | icon-btn dlg-close[777,396 36x36]","titleW":680,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[86,814]}
+{"width":900,"name":"#usage","dlgOpen":true,"kids":"STRONG[167,445 435x26] | lim-at[612,445 75x26] | icon-btn dlg-close[697,445 36x36]","titleW":435,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[166,734]}
+{"width":900,"name":"chat-search","dlgOpen":true,"kids":"cs-in cs-q[147,164 570x45] | icon-btn [723,164 36x36]","titleW":570,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[130,770]}
+{"width":900,"name":"#todoDlg","topRowMid":[403,403,403],"actInside":true,"topOneRow":true,"titleOwnRow":true,"metaOneRow":true,"overflowX":false}
+{"width":640,"setup":{"cs":true,"csOpen":true}}
+{"width":640,"name":"#file（画像）","dlgOpen":true,"kids":"file-title[36,445 211x26] | img-zoom[257,445 112x30] | dlg-actions[379,445 224x36]","titleW":211,"elided":true,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[35,605]}
+{"width":640,"name":"#search","dlgOpen":true,"kids":"STRONG[36,421 522x26] | icon-btn dlg-close[568,421 36x36]","titleW":522,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[35,605]}
+{"width":640,"name":"#jump","dlgOpen":true,"kids":"STRONG[36,396 522x26] | icon-btn dlg-close[568,396 36x36]","titleW":522,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[35,605]}
+{"width":640,"name":"#usage","dlgOpen":true,"kids":"STRONG[37,445 435x26] | lim-at[482,445 75x26] | icon-btn dlg-close[567,445 36x36]","titleW":435,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[36,604]}
+{"width":640,"name":"chat-search","dlgOpen":true,"kids":"cs-in cs-q[16,33 572x45] | icon-btn [594,33 36x36]","titleW":572,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[0,640]}
+{"width":640,"name":"#todoDlg","topRowMid":[404,404,404],"actInside":true,"topOneRow":true,"titleOwnRow":true,"metaOneRow":true,"overflowX":false}
+{"width":480,"setup":{"cs":true,"csOpen":true}}
+{"width":480,"name":"#file（画像）","dlgOpen":true,"kids":"file-title[35,424 410x26] | img-zoom[35,461 104x30] | dlg-actions[221,461 224x36]","titleW":410,"elided":true,"sameRow":false,"past":[],"headOverflow":false,"dlgInner":[34,446]}
+{"width":480,"name":"#search","dlgOpen":true,"kids":"STRONG[35,421 364x51] | icon-btn dlg-close[409,421 36x36]","titleW":364,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[34,446]}
+{"width":480,"name":"#jump","dlgOpen":true,"kids":"STRONG[35,396 364x51] | icon-btn dlg-close[409,396 36x36]","titleW":364,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[34,446]}
+{"width":480,"name":"#usage","dlgOpen":true,"kids":"STRONG[35,445 279x26] | lim-at[324,445 75x26] | icon-btn dlg-close[409,445 36x36]","titleW":279,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[34,446]}
+{"width":480,"name":"chat-search","dlgOpen":true,"kids":"cs-in cs-q[16,33 412x45] | icon-btn [434,33 36x36]","titleW":412,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[0,480]}
+{"width":480,"name":"#todoDlg","topRowMid":[391,391,391],"actInside":true,"topOneRow":true,"titleOwnRow":true,"metaOneRow":true,"overflowX":false}
+{"width":375,"setup":{"cs":true,"csOpen":true}}
+{"width":375,"name":"#file（画像）","dlgOpen":true,"kids":"file-title[35,406 305x26] | img-zoom[35,440 104x30] | dlg-actions[116,479 224x36]","titleW":305,"elided":true,"sameRow":false,"past":[],"headOverflow":false,"dlgInner":[34,341]}
+{"width":375,"name":"#search","dlgOpen":true,"kids":"STRONG[35,421 259x51] | icon-btn dlg-close[304,421 36x36]","titleW":259,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[34,341]}
+{"width":375,"name":"#jump","dlgOpen":true,"kids":"STRONG[35,396 259x51] | icon-btn dlg-close[304,396 36x36]","titleW":259,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[34,341]}
+{"width":375,"name":"#usage","dlgOpen":true,"kids":"STRONG[35,445 174x26] | lim-at[219,445 75x26] | icon-btn dlg-close[304,445 36x36]","titleW":174,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[34,341]}
+{"width":375,"name":"chat-search","dlgOpen":true,"kids":"cs-in cs-q[16,33 307x45] | icon-btn [329,33 36x36]","titleW":307,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[0,375]}
+{"width":375,"name":"#todoDlg","topRowMid":[391,391,391],"actInside":true,"topOneRow":true,"titleOwnRow":true,"metaOneRow":true,"overflowX":false}
+{"width":320,"setup":{"cs":true,"csOpen":true}}
+{"width":320,"name":"#file（画像）","dlgOpen":true,"kids":"file-title[35,406 250x26] | img-zoom[35,440 104x30] | dlg-actions[61,479 224x36]","titleW":250,"elided":true,"sameRow":false,"past":[],"headOverflow":false,"dlgInner":[34,286]}
+{"width":320,"name":"#search","dlgOpen":true,"kids":"STRONG[35,421 204x77] | icon-btn dlg-close[249,421 36x36]","titleW":204,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[34,286]}
+{"width":320,"name":"#jump","dlgOpen":true,"kids":"STRONG[35,396 204x77] | icon-btn dlg-close[249,396 36x36]","titleW":204,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[34,286]}
+{"width":320,"name":"#usage","dlgOpen":true,"kids":"STRONG[35,445 119x26] | lim-at[164,445 75x26] | icon-btn dlg-close[249,445 36x36]","titleW":119,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[34,286]}
+{"width":320,"name":"chat-search","dlgOpen":true,"kids":"cs-in cs-q[16,33 252x45] | icon-btn [274,33 36x36]","titleW":252,"elided":false,"sameRow":true,"past":[],"headOverflow":false,"dlgInner":[0,320]}
+{"width":320,"name":"#todoDlg","topRowMid":[391,391,391],"actInside":true,"topOneRow":true,"titleOwnRow":true,"metaOneRow":true,"overflowX":false}
