@@ -1,0 +1,723 @@
+diff --git a/engine/lib/boot/server.ts b/engine/lib/boot/server.ts
+index 2c427f7..eeb3a6f 100644
+--- a/engine/lib/boot/server.ts
++++ b/engine/lib/boot/server.ts
+@@ -16,6 +16,7 @@ import { flush, forget, isNewer, rec, retireFile, save, scrubFile, type Saved }
+ import { newerFormNotes } from "./startup-notes.ts";
+ import { cardsOf, driverOf, heldNewerCount, holdsNewer, killLeftover, MIN_FREE, notify, refreshUsage, reopenBlocked, retireSession, sessionFor, sessions, setTurnCause } from "../app/session.ts";
+ import { log } from "../core/util.ts";
++import { openArgs } from "../os/desktop.ts";
+ import { startWeb } from "../web/http.ts";
+ import { publicFile } from "./assets.ts";
+ import { writeBase } from "./base.ts";
+@@ -155,7 +156,7 @@ export function runServer(port: number, exitRestart: number) {
+   });
+ 
+   try {
+-    const server = startWeb(port, publicFile);
++    const server = startWeb(port, publicFile, openArgs);
+     log(`Web 画面: http://127.0.0.1:${port}/（${server.url}）`);
+     log(`エンジンの場所: ${SELF_ROOT}`); // 更新で版が変わったか（server.log で見分ける）
+   } catch (e) {
+diff --git a/engine/lib/web/fileview.ts b/engine/lib/web/fileview.ts
+index 85a3bad..a9da3b0 100644
+--- a/engine/lib/web/fileview.ts
++++ b/engine/lib/web/fileview.ts
+@@ -16,8 +16,8 @@ export type Deps = {
+ export const MAX_TEXT = 2 * 1024 * 1024;
+ export const MAX_IMAGE = 10 * 1024 * 1024;
+ export const SECRET_MSG = "秘密のファイルなので、画面では開けない";
+-const BAD_MSG = "このパスは画面では開けない";
+-const NET_MSG = "ネットワーク上のファイルは画面では開けない";
++export const BAD_MSG = "このパスは画面では開けない";
++export const NET_MSG = "ネットワーク上のファイルは画面では開けない";
+ const fail = (why: Why, err: string): Fail => ({ why, err });
+ 
+ // ---------------- 秘密の置き場所 ----------------
+@@ -116,8 +116,8 @@ export async function resolveReal(raw: string, d: Deps): Promise<(Located & { in
+ 
+ // ---------------- 読む ----------------
+ 
+-// 文字のファイル（2MB まで・NUL を含まない）
+-export async function viewFile(raw: string, d: Deps): Promise<{ rel: string; text: string } | Fail> {
++// 文字のファイル（2MB まで・NUL を含まない）。abs は実体の絶対パス（画面の「パスをコピー」が使う）
++export async function viewFile(raw: string, d: Deps): Promise<{ abs: string; rel: string; text: string } | Fail> {
+   const r = await resolveReal(raw, d);
+   if ("err" in r) return r;
+   try {
+@@ -127,7 +127,7 @@ export async function viewFile(raw: string, d: Deps): Promise<{ rel: string; tex
+     const buf = await d.readFile(r.abs);
+     if (buf.length > MAX_TEXT) return fail("too-big", `大きすぎて画面では開けない（${Math.round(buf.length / 1024)} KB）`);
+     if (buf.includes(0)) return fail("binary", "文字のファイルではないので、画面では開けない");
+-    return { rel: r.rel, text: new TextDecoder().decode(buf) };
++    return { abs: r.abs, rel: r.rel, text: new TextDecoder().decode(buf) };
+   } catch {
+     return fail("not-found", `見つからない: ${r.rel}`);
+   }
+@@ -149,7 +149,8 @@ export async function viewImage(raw: string, d: Deps): Promise<{ abs: string; ty
+   }
+ }
+ 
+-// 画像の返事のヘッダー。中の画像は端末に控えてよい（同じ URL で読み直すときは版を確かめる）。外の画像は控えさせない
+-export function imageHeaders(img: { type: string; etag: string; inside: boolean }, base: Record<string, string>): Record<string, string> {
+-  return { "Content-Type": img.type, ...base, "Cache-Control": img.inside ? "private, no-cache" : "no-store", ETag: img.etag };
++// 画像の返事のヘッダー。中の画像は端末に控えてよい（同じ URL で読み直すときは版を確かめる）。外の画像は控えさせない。
++// X-Abs は実体の絶対パス（画面は img 要素で読むので、ヘッダーで渡す。「パスをコピー」と「アプリで開く」が使う）
++export function imageHeaders(img: { abs: string; type: string; etag: string; inside: boolean }, base: Record<string, string>): Record<string, string> {
++  return { "Content-Type": img.type, ...base, "Cache-Control": img.inside ? "private, no-cache" : "no-store", ETag: img.etag, "X-Abs": encodeURIComponent(img.abs) };
+ }
+diff --git a/engine/lib/web/http.ts b/engine/lib/web/http.ts
+index 77b6748..23d7ed3 100644
+--- a/engine/lib/web/http.ts
++++ b/engine/lib/web/http.ts
+@@ -1,30 +1,15 @@
+ // 画面（PWA）の待ち受け。127.0.0.1 だけ。Host・Origin・Sec-Fetch-Site で絞り、静的ファイルとファイルの API を返し、WebSocket は ws.ts に渡す（web.ts の分割）
+ // 合言葉は使わない。要求がこの画面自身のページから来たか（Host・Origin・Sec-Fetch-Site）で絞る
+-import { existsSync } from "node:fs";
+-import { readFile as fsReadFile, realpath, stat as fsStat } from "node:fs/promises";
+-import { join } from "node:path";
+-import { agents } from "../app/agents.ts";
+ import { readConfig } from "../app/config.ts";
+-import { ROOT } from "../app/paths.ts";
+ import { pending } from "../app/session.ts";
+ import { imageHeaders, viewFile, viewImage } from "./fileview.ts";
+ import { clients } from "./hub.ts";
++import { type Cmd } from "./openfile.ts";
+ import { staticFile } from "./static.ts";
+ import { cardMsg, sessionsMsg } from "./view.ts";
++import { viewDeps } from "./viewdeps.ts";
+ import { onClientMessage } from "./ws.ts";
+ 
+-// しまう前のパス（agents/<名前>/…）がなく、しまった先（agents/_retired/<名前>/…）にあれば、そちらにする（引き継ぎメモの中のパスを開けるように。同じ名前のエージェントが動いていれば、そちらが本物なので移さない）。ワークスペースの中のパスにだけ使う
+-function moved(f: { abs: string; rel: string }) {
+-  const m = f.rel.match(/^agents\/([^/]+)\/(.+)$/);
+-  if (!m || m[1] === "_retired" || agents.has(m[1]) || existsSync(f.abs)) return f;
+-  const rel = `agents/_retired/${m[1]}/${m[2]}`;
+-  const abs = join(ROOT, rel);
+-  return existsSync(abs) ? { abs, rel } : f;
+-}
+-
+-// 画面でファイルを開く（PC のどこでも。秘密の置き場所・UNC・デバイスのパスなどは断る。解き方と断りは fileview.ts。画面は同じ PC の中で使う前提。design.md の 7 節）
+-const viewDeps = { root: ROOT, realpath, stat: fsStat, readFile: fsReadFile, moved };
+-
+ const SECURITY_HEADERS = {
+   "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+   "X-Content-Type-Options": "nosniff",
+@@ -34,7 +19,8 @@ const SECURITY_HEADERS = {
+ const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...SECURITY_HEADERS } });
+ 
+ // publicFile は画面のファイルの読み出し（boot/assets.ts。web は boot を読まないので、組み立てる側が渡す）
+-export function startWeb(port: number, publicFile: (rel: string) => Blob | null) {
++// cmd は「アプリで開く」の命令の組み立て（os/desktop.ts の openArgs。同じく組み立てる側が渡す）
++export function startWeb(port: number, publicFile: (rel: string) => Blob | null, cmd: Cmd) {
+   // この PC からのものと、設定（config.json の allowHosts）に書いた許可するホスト名だけを受ける
+   const ALLOWED = new Set([`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`, ...readConfig().allowHosts]);
+   const hostOf = (req: Request) => (req.headers.get("host") ?? "").toLowerCase();
+@@ -73,7 +59,7 @@ export function startWeb(port: number, publicFile: (rel: string) => Blob | null)
+         }
+         const f = await viewFile(u.searchParams.get("p") ?? "", viewDeps);
+         const head = { "Content-Type": "text/plain; charset=utf-8", ...SECURITY_HEADERS };
+-        return "err" in f ? new Response(f.err, { status: 404, headers: head }) : new Response(f.text, { headers: { ...head, "X-Path": encodeURIComponent(f.rel) } });
++        return "err" in f ? new Response(f.err, { status: 404, headers: head }) : new Response(f.text, { headers: { ...head, "X-Path": encodeURIComponent(f.rel), "X-Abs": encodeURIComponent(f.abs) } });
+       }
+       return new Response("not found", { status: 404 });
+     },
+@@ -85,7 +71,7 @@ export function startWeb(port: number, publicFile: (rel: string) => Blob | null)
+         for (const p of pending.values()) ws.send(JSON.stringify(cardMsg(p)));
+       },
+       message(ws, data) {
+-        onClientMessage(ws, String(data));
++        onClientMessage(ws, String(data), cmd);
+       },
+       close(ws) {
+         clients.delete(ws);
+diff --git a/engine/lib/web/openfile.ts b/engine/lib/web/openfile.ts
+new file mode 100644
+index 0000000..7a05382
+--- /dev/null
++++ b/engine/lib/web/openfile.ts
+@@ -0,0 +1,27 @@
++// 画面の「アプリで開く」。パスを解くのも断るのも、ファイルを開く画面とまったく同じ（fileview.ts の resolveReal）で、
++// 通ったものだけを実体の絶対パスで既定のアプリに渡す。開く道具は入力も結果も画面に渡さない（返すのは、開かなかったときの咎めだけ）。
++// トレイの openWith（os/tray/tray.ts）は見守り役の側なので共有しない（web は web で同じ形を小さく持つ）。
++// 命令の組み立て（openArgs・os/desktop.ts）は os の側のもの。web は os を読まないので、組み立てる側（boot）が渡す。
++import { spawn } from "node:child_process";
++import { log } from "../core/util.ts";
++import { type Deps, resolveReal } from "./fileview.ts";
++
++// 既定のアプリで開く命令（openArgs と同じ形）
++export type Cmd = (target: string) => [string, string[]];
++type Run = typeof spawn;
++
++// 既定のアプリで開く。画面は待たない（detached・出力は捨てる）。Windows は cmd の窓を出さない
++export function openWith(abs: string, cmd: Cmd, run: Run = spawn) {
++  const [exe, args] = cmd(abs);
++  const p = run(exe, args, { detached: true, stdio: "ignore", windowsHide: true });
++  p.on("error", (e) => log(`開けなかった（${exe}）：${e}`));
++  p.unref();
++}
++
++// 開いたら null、開かなかったら画面に出す咎め（秘密の置き場所・UNC・デバイスのパス・見つからない、など）
++export async function openInApp(raw: string, d: Deps, cmd: Cmd, run: Run = spawn): Promise<string | null> {
++  const r = await resolveReal(raw, d);
++  if ("err" in r) return r.err;
++  openWith(r.abs, cmd, run);
++  return null;
++}
+diff --git a/engine/lib/web/viewdeps.ts b/engine/lib/web/viewdeps.ts
+new file mode 100644
+index 0000000..5cdab3f
+--- /dev/null
++++ b/engine/lib/web/viewdeps.ts
+@@ -0,0 +1,19 @@
++// 画面からファイルを開くときの fs（fileview.ts の Deps を組み立てる）。ファイルを開く画面（http.ts）と「アプリで開く」（ws.ts）が同じものを使う
++import { existsSync } from "node:fs";
++import { readFile, realpath, stat } from "node:fs/promises";
++import { join } from "node:path";
++import { agents } from "../app/agents.ts";
++import { ROOT } from "../app/paths.ts";
++import type { Deps } from "./fileview.ts";
++
++// しまう前のパス（agents/<名前>/…）がなく、しまった先（agents/_retired/<名前>/…）にあれば、そちらにする（引き継ぎメモの中のパスを開けるように。同じ名前のエージェントが動いていれば、そちらが本物なので移さない）。ワークスペースの中のパスにだけ使う
++function moved(f: { abs: string; rel: string }) {
++  const m = f.rel.match(/^agents\/([^/]+)\/(.+)$/);
++  if (!m || m[1] === "_retired" || agents.has(m[1]) || existsSync(f.abs)) return f;
++  const rel = `agents/_retired/${m[1]}/${m[2]}`;
++  const abs = join(ROOT, rel);
++  return existsSync(abs) ? { abs, rel } : f;
++}
++
++// 画面でファイルを開く（PC のどこでも。秘密の置き場所・UNC・デバイスのパスなどは断る。解き方と断りは fileview.ts。画面は同じ PC の中で使う前提。design.md の 7 節）
++export const viewDeps: Deps = { root: ROOT, realpath, stat, readFile, moved };
+diff --git a/engine/lib/web/ws.ts b/engine/lib/web/ws.ts
+index 24e78a8..ed15892 100644
+--- a/engine/lib/web/ws.ts
++++ b/engine/lib/web/ws.ts
+@@ -11,9 +11,11 @@ import { log } from "../core/util.ts";
+ import { REF_LOOKUP_MAX } from "../../public/js/protocol.js";
+ import { admit } from "./gate.ts";
+ import { changed } from "./hub.ts";
++import { type Cmd, openInApp } from "./openfile.ts";
+ import { addSub, pushAll, removeSub } from "./push.ts";
+ import { isRetired } from "./retired.ts";
+ import { saveUploads, withImages } from "./uploads.ts";
++import { viewDeps } from "./viewdeps.ts";
+ import { daysOf, listOf, lowerBound, moreMsg, searchMsg, windowMsg } from "./view.ts";
+ 
+ // ユーザーが画面でした操作の決まりは app/user-actions.ts（届け先・知らせは、ここで会話につなぐ）
+@@ -24,9 +26,10 @@ const PAGE = 120;
+ export const CHAT_NONCE = /^n[0-9a-z]{1,40}$/;
+ 
+ // 1 通の処理で何が起きても、プロセスを落とさない。投げたものは、画面に toast で返す（読み取り専用の間の保存の断りなど。画面は「できなかった」と知る）
+-export function onClientMessage(ws: ServerWebSocket<unknown>, raw: string) {
++// cmd は「既定のアプリで開く」命令の組み立て（os のもの。web は os を読まないので、http.ts が組み立てる側から受け取って渡す）
++export function onClientMessage(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
+   try {
+-    dispatch(ws, raw);
++    dispatch(ws, raw, cmd);
+   } catch (e) {
+     const why = e instanceof Error ? e.message : String(e);
+     log(`[画面] 頼みの処理に失敗した: ${why}`);
+@@ -36,7 +39,7 @@ export function onClientMessage(ws: ServerWebSocket<unknown>, raw: string) {
+   }
+ }
+ 
+-function dispatch(ws: ServerWebSocket<unknown>, raw: string) {
++function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
+   const reply = (v: unknown) => ws.send(JSON.stringify(v));
+   const a = admit(raw, (n) => agents.has(n), isRetired); // 受けるかの判断（型・gone）は web/gate.ts
+   if (!a.ok) {
+@@ -62,6 +65,13 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string) {
+     case "more":
+       reply(moreMsg(key, msg.id)); // 押された項目の全文（会話ファイルの該当の行だけ読む。読むだけ）
+       break;
++    case "fileOpen":
++      // 既定のアプリで開く（パスを解くのも断るのもファイルを開く画面と同じ。開かなかったときだけ、咎めを toast で返す）
++      openInApp(msg.p, viewDeps, cmd).then(
++        (note) => note && reply({ type: "toast", text: note }),
++        (e) => reply({ type: "toast", text: `できなかった：${e instanceof Error ? e.message : e}` }),
++      );
++      break;
+     case "jump": {
+       const list = listOf(key);
+       if (list) {
+diff --git a/engine/public/index.html b/engine/public/index.html
+index 18b06ab..99c9dc2 100644
+--- a/engine/public/index.html
++++ b/engine/public/index.html
+@@ -77,6 +77,7 @@ <h1 id="title"></h1>
+       </div>
+       <span class="dlg-actions">
+         <button id="fileCopy" type="button" class="btn sm">パスをコピー</button>
++        <button id="fileOpen" type="button" class="btn sm">アプリで開く</button>
+         <button id="fileClose" type="button" class="icon-btn dlg-close" title="閉じる" aria-label="閉じる"></button>
+       </span>
+     </div>
+diff --git a/engine/public/js/md.js b/engine/public/js/md.js
+index e5bae82..d96e84b 100644
+--- a/engine/public/js/md.js
++++ b/engine/public/js/md.js
+@@ -1,6 +1,7 @@
+ // Markdown の表示・図（mermaid）・文中のファイルのパスを押して開く・あなたの書き込みの吹き出し
+ import { marked } from "/vendor/marked.js";
+-import { $, copyText, div, esc, h, icon, iconBtn } from "./util.js";
++import { $, copyText, div, esc, h, icon, iconBtn, toast } from "./util.js";
++import { send } from "./conn.js";
+ import { copyForm, joinPath } from "./path.js";
+ import { codeText, quoteText } from "./md-copy-logic.js";
+ import { anchorScroll, clampZoom, fitWidth, stepZoom, toggleZoom, wheelZoom, widthFor, zoomLabel } from "./img-zoom-logic.js";
+@@ -125,7 +126,9 @@ function fitSvg(el, scale = 1) {
+ function openSvg(svg) {
+   $("fileTitle").textContent = "図";
+   $("file").dataset.path = "";
++  $("file").dataset.abs = "";
+   $("fileCopy").hidden = true; // パスのない中身に「パスをコピー」は意味がない（ファイルを開き直したら戻す）
++  $("fileOpen").hidden = true; // 「アプリで開く」も同じ（開くパスがない）
+   zoomStop(); // 図は拡大縮小しない（画像のバーは隠す）
+   const box = div("mermaid-big");
+   box.innerHTML = svg;
+@@ -184,14 +187,18 @@ document.addEventListener(
+ export async function openFile(path) {
+   $("fileTitle").textContent = path;
+   $("file").dataset.path = path;
++  $("file").dataset.abs = ""; // 実体の絶対パスは、読めたときに届く（X-Abs）。前のファイルのものを持ち越さない
+   $("fileCopy").hidden = false; // 図（openSvg）で隠したのを戻す
++  $("fileOpen").hidden = false;
+   zoomStop(); // 前の画像のバーを隠す（画像なら、読み終わってから 100% で出し直す）
+   $("fileBody").replaceChildren(div("empty", "読み込み中…"));
+   if (!$("file").open) $("file").showModal();
+   try {
+     if (/\.(png|jpe?g|webp|gif)$/i.test(path)) {
+       // 開くたびに別の URL にする（同じ URL だと、ブラウザがこのページで前に読んだ画像を使い回し、上書きされても前の画像が出る）
+-      const im = h("img", { class: "file-img", src: `/api/file?p=${encodeURIComponent(path)}&t=${Date.now()}`, alt: path });
++      const src = `/api/file?p=${encodeURIComponent(path)}&t=${Date.now()}`;
++      const im = h("img", { class: "file-img", src, alt: path });
++      readAbs(src, im);
+       im.onload = () => {
+         // 読み終わってから大きさが分かる。開くたびに 100%（画面に収まる幅）から。
+         // 遅れて届いても、いま出しているのがこの画像のときだけ（× で閉じて別のファイルを開いた後なら何もしない）
+@@ -210,16 +217,31 @@ export async function openFile(path) {
+     const text = await r.text();
+     if (!r.ok) return $("fileBody").replaceChildren(div("empty", text));
+     const rel = decodeURIComponent(r.headers.get("X-Path") ?? "") || path;
++    const abs = decodeURIComponent(r.headers.get("X-Abs") ?? ""); // 実体の絶対パス（ワークスペースの中でも、これで「パスをコピー」が通る）
+     $("fileTitle").textContent = rel;
+     $("file").dataset.path = rel;
++    if (abs) $("file").dataset.abs = abs;
+     $("fileBody").replaceChildren(/\.(md|markdown)$/i.test(rel) ? mdDiv(text, "", rel.replace(/[^/]*$/, ""), true) : h("pre", { class: "file-pre", text }));
+   } catch (err) {
+     $("fileBody").replaceChildren(div("empty", `開けませんでした：${err?.message ?? err}`));
+   }
+ }
++// 画像は img 要素で読むので、応答のヘッダー（X-Abs＝実体の絶対パス）を読めない。中身は要らないので、ヘッダーだけ別に頼む（HEAD）
++function readAbs(src, im) {
++  fetch(src, { method: "HEAD" })
++    .then((r) => (r.ok ? decodeURIComponent(r.headers.get("X-Abs") ?? "") : ""))
++    .then((abs) => {
++      if (abs && im.parentNode === $("fileBody")) $("file").dataset.abs = abs; // 遅れて届いても、いま出しているのがこの画像のときだけ
++    })
++    .catch(() => {});
++}
+ $("fileClose").innerHTML = icon("close");
+ $("fileClose").onclick = () => $("file").close();
+-$("fileCopy").onclick = () => copyText(copyForm($("file").dataset.path || $("fileTitle").textContent), "パスをコピーしました");
++$("fileCopy").onclick = () => copyText(copyForm($("file").dataset.abs || $("file").dataset.path || $("fileTitle").textContent), "パスをコピーしました");
++$("fileOpen").onclick = () => {
++  const p = $("file").dataset.path;
++  if (!p || !send({ type: "fileOpen", p })) return toast("サーバーにつながっていないので、開けません");
++};
+ 
+ // ---------------- 画像の拡大縮小（画像を出している間だけ） ----------------
+ 
+diff --git a/engine/public/js/protocol.js b/engine/public/js/protocol.js
+index 13dc42c..1b5b582 100644
+--- a/engine/public/js/protocol.js
++++ b/engine/public/js/protocol.js
+@@ -11,6 +11,7 @@ export const TO_SERVER = {
+   view: { agent: "readable", fields: {} },
+   range: { agent: "readable", fields: { start: "int", end: "int", dir: "any" } },
+   more: { agent: "readable", fields: { id: "string" } }, // 押すと開く項目の全文（項目の more の印がある行）。答えは id を添えて返る
++  fileOpen: { fields: { p: "string" } }, // 既定のアプリで開く（パスはサーバーが解く。開けないときは toast）
+   jump: { agent: "readable", fields: { ts: "string" } },
+   jumpId: { agent: "readable", fields: { id: "string" } },
+   days: { agent: "readable", fields: {} },
+diff --git a/engine/public/style.css b/engine/public/style.css
+index 15f4650..afb0814 100644
+--- a/engine/public/style.css
++++ b/engine/public/style.css
+@@ -692,9 +692,9 @@ details.old > summary.lane-h { color: var(--muted); font-weight: 600; font-size:
+ dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); padding: 14px 16px; width: min(760px, 94vw); max-height: 86vh; box-shadow: var(--shadow); }
+ dialog::backdrop { background: rgba(0, 0, 0, .35); }
+ .dlg-head { margin-bottom: 10px; } /* 題名は横いっぱい、札（区分・優先度・期限）はその下の行 */
+-dialog .dlg-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } /* native の dialog だけ横に並べる（TODO の詳細は .dlg-top に × を持ち、題名と札を縦に積む自前の形） */
+-dialog .dlg-head > strong { flex: 1 1 auto; min-width: 0; } /* 題名が余りを取り、× は必ず右端 */
+-.dlg-actions { display: flex; gap: 6px; } /* ファイルの窓の操作 */
++dialog .dlg-head { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; } /* native の dialog だけ横に並べる（TODO の詳細は .dlg-top に × を持ち、題名と札を縦に積む自前の形）。折り返さない: 折り返すかは縮める前の幅で決まるので、長い題名があると × が次の行へ落ちる */
++dialog .dlg-head > strong { flex: 1 1 0; min-width: 0; } /* 仮の幅を 0 にして、長い題名は縮んで省略。× は必ず同じ行の右端 */
++.dlg-actions { display: flex; gap: 6px; flex: none; } /* ファイルの窓の操作。縮めない（縮むのは題名のほう） */
+ .file-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+ #fileBody { max-height: 72vh; overflow: auto; }
+ .file-pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 12.5px; background: var(--code); padding: 10px 12px; border-radius: 9px; }
+@@ -703,6 +703,16 @@ dialog .dlg-head > strong { flex: 1 1 auto; min-width: 0; } /* 題名が余り
+ .img-zoom .icon-btn { width: 30px; height: 30px; }
+ .img-zoom-val { min-width: 3.6em; height: 30px; padding: 0 4px; border: 0; background: none; font: 600 12px/1 var(--mono); color: var(--text-2); border-radius: 7px; cursor: pointer; }
+ .img-zoom-val:hover { background: var(--hover); }
++/* スマホの幅では、題名と操作（拡大縮小・パスをコピー・アプリで開く・×）を 1 段に収められない
++   （375px の見出しは 306px しかなく、操作だけで 317px 要る。日本語の字が無い環境での実測なので、実際はもっと広い）。
++   題名は 1 段目いっぱい（縮んで省略）、操作は決めた 2 段目にまとめる。題名の長さで操作の段は動かない */
++@media (max-width: 480px) {
++  #file .dlg-head { flex-wrap: wrap; row-gap: 6px; }
++  #file .dlg-head > strong { flex: 1 1 100%; }
++  #file .dlg-actions { margin-left: auto; flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; } /* 2 段目にも収まらない幅では、操作の中で折り返す（右にそろえたまま、はみ出さない） */
++  .img-zoom .icon-btn { width: 26px; }
++  .img-zoom-val { min-width: 3em; }
++}
+ .search-form input, .jump-at input { width: 100%; font-size: 16px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+ .jump-quick { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+ .jump-at { display: flex; gap: 8px; margin-bottom: 10px; }
+diff --git a/engine/test/fileopen.test.ts b/engine/test/fileopen.test.ts
+new file mode 100644
+index 0000000..da30e52
+--- /dev/null
++++ b/engine/test/fileopen.test.ts
+@@ -0,0 +1,115 @@
++// 画面の「アプリで開く」（lib/web/openfile.ts）。パスを解くのも断るのもファイルを開く画面と同じで、通ったものだけを既定のアプリに渡す。
++// サーバーは立てず、spawn は偽物（何を、どの形で起こそうとしたかだけを控える）にして、関数を直接呼ぶ。
++// パスはその PC の区切りで組む（openArgs は process.platform で命令を変えるので、期待も同じ枝で書く）
++import { describe, expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
++import { openArgs } from "../lib/os/desktop.ts";
++import { BAD_MSG, NET_MSG, SECRET_MSG, type Deps } from "../lib/web/fileview.ts";
++import { openInApp } from "../lib/web/openfile.ts";
++
++const WIN = process.platform === "win32";
++const ROOT = WIN ? "C:\\ws" : "/ws";
++const HOME = WIN ? "C:\\Users\\u" : "/home/u";
++const at = (...segs: string[]) => segs.join(WIN ? "\\" : "/");
++
++// 偽の PC。files にあるものだけが実在し、realpath は素通し（実体＝渡されたパス）。links は開くパス → 実体
++function deps(files: string[], links: Record<string, string> = {}): Deps {
++  return {
++    root: ROOT,
++    realpath: async (p) => {
++      const r = links[p.toLowerCase()] ?? p;
++      if (!files.some((f) => f.toLowerCase() === r.toLowerCase())) throw new Error("ENOENT");
++      return r;
++    },
++    stat: async () => ({ isFile: () => true, size: 1, mtimeMs: 1 }),
++    readFile: async () => new Uint8Array(),
++  };
++}
++
++// spawn の偽物。起こそうとした命令と、その渡し方を控える（起こさないときは空のまま）
++function spy() {
++  const runs: { cmd: string; args: string[]; opts: Record<string, unknown> }[] = [];
++  const run = ((cmd: string, args: string[], opts: Record<string, unknown>) => {
++    runs.push({ cmd, args, opts });
++    return { on: () => {}, unref: () => {} };
++  }) as never;
++  return { runs, run };
++}
++
++describe("アプリで開く（通す）", () => {
++  test("ワークスペースの中のファイルも、実体の絶対パスで既定のアプリに渡す（相対のまま渡さない）", async () => {
++    const abs = at(ROOT, "agents", "a", "work", "x.md");
++    const s = spy();
++    expect(await openInApp(at("agents", "a", "work", "x.md"), deps([abs]), openArgs, s.run)).toBeNull();
++    expect(s.runs).toHaveLength(1);
++    // 実行までの形（OS ごとの命令の組み立ては desktop.ts の openArgs が決める）
++    if (WIN) expect([s.runs[0].cmd, s.runs[0].args]).toEqual(["cmd", ["/c", "start", "", abs]]);
++    else if (process.platform === "darwin") expect([s.runs[0].cmd, s.runs[0].args]).toEqual(["open", [abs]]);
++    else expect([s.runs[0].cmd, s.runs[0].args]).toEqual(["xdg-open", [abs]]);
++    // 画面を待たせない（出力は捨て、Windows は cmd の窓を出さない）
++    expect(s.runs[0].opts).toMatchObject({ detached: true, stdio: "ignore", windowsHide: true });
++  });
++
++  test("外のファイルも開ける。realpath で実体に変わったパスを渡す（別の綴りで指された同じファイル）", async () => {
++    const link = at(ROOT, "link", "a.md");
++    const real = at(HOME, "Documents", "real.md");
++    const s = spy();
++    expect(await openInApp(link, deps([real], { [link.toLowerCase()]: real }), openArgs, s.run)).toBeNull();
++    expect(s.runs[0]?.args.at(-1)).toBe(real);
++  });
++
++  test("実行できる拡張子（.exe・.bat など）も断らない（利用者自身の操作。127.0.0.1 の画面からだけ届く）", async () => {
++    const exe = at(ROOT, "tool", "build.bat");
++    const s = spy();
++    expect(await openInApp(at("tool", "build.bat"), deps([exe]), openArgs, s.run)).toBeNull();
++    expect(s.runs[0]?.args.at(-1)).toBe(exe);
++  });
++
++  test("命令の組み立ては、渡されたものを使う（web は os を読まない。組み立てる側が openArgs を渡している）", async () => {
++    const abs = at(ROOT, "a.txt");
++    const s = spy();
++    const cmd = (target: string): [string, string[]] => ["myapp", ["--open", target]];
++    expect(await openInApp(abs, deps([abs]), cmd, s.run)).toBeNull();
++    expect([s.runs[0].cmd, s.runs[0].args]).toEqual(["myapp", ["--open", abs]]);
++  });
++
++  test("組み立てる側（boot）が openArgs を渡し、web は受け取ったものを順に渡す（web から os を読まない）", () => {
++    const src = (p: string) => readFileSync(join(import.meta.dir, "..", p), "utf8");
++    expect(src("lib/boot/server.ts")).toContain("startWeb(port, publicFile, openArgs)");
++    expect(src("lib/web/http.ts")).toContain("onClientMessage(ws, String(data), cmd)");
++    expect(src("lib/web/ws.ts")).toContain("openInApp(msg.p, viewDeps, cmd)");
++  });
++});
++
++describe("アプリで開く（断る）", () => {
++  const present = [at(ROOT, "a.txt"), at(ROOT, ".env"), at(HOME, ".ssh", "id_rsa")];
++  const refused = async (label: string, raw: string, note: string) => {
++    const s = spy();
++    expect([label, await openInApp(raw, deps(present), openArgs, s.run)]).toEqual([label, note]);
++    expect([label, s.runs.length]).toEqual([label, 0]); // 開かない（何も起こさない）
++  };
++
++  test("秘密の置き場所は開かない（.env・id_rsa・鍵の拡張子）", async () => {
++    await refused(".env", at(ROOT, ".env"), SECRET_MSG);
++    await refused("id_rsa", at(HOME, ".ssh", "id_rsa"), SECRET_MSG);
++    await refused("x.pem", at(ROOT, "x.pem"), SECRET_MSG);
++  });
++
++  test("UNC・デバイスのパス・ドライブからの相対は開かない", async () => {
++    await refused("UNC", "\\\\h\\s\\x.txt", NET_MSG);
++    await refused("デバイス", "\\\\?\\C:\\ws\\a.txt", BAD_MSG);
++    await refused("C:foo", "C:foo.txt", BAD_MSG);
++  });
++
++  test("見つからないものは開かない（咎めにパスを添える）", async () => {
++    const s = spy();
++    expect(await openInApp("nothing.txt", deps([]), openArgs, s.run)).toBe("見つからない: nothing.txt");
++    expect(s.runs).toHaveLength(0);
++  });
++
++  test("Linux の仮想の場所（/proc）は開かない", async () => {
++    if (WIN) return; // Windows の C:/proc/x はただのフォルダ（断りの表は fileview.ts）
++    await refused("/proc", "/proc/self/environ", BAD_MSG);
++  });
++});
+diff --git a/engine/test/fileview.test.ts b/engine/test/fileview.test.ts
+index 4d778b6..0520eda 100644
+--- a/engine/test/fileview.test.ts
++++ b/engine/test/fileview.test.ts
+@@ -1,7 +1,7 @@
+ // 画面でファイルを開くときの解き方と断り（lib/web/fileview.ts）と、画面のパスの畳み方（public/js/path.js）の試験。リリースの exe には入らない
+ // 流し方：bun test engine/test/fileview.test.ts（engine/ の lib・public を直接読む）
+ // サーバーは立てない。ROOT・realpath・stat・readFile・moved は差し替えた偽物で、関数を直接呼ぶ（数秒で終わる）。
+-// 最後の「実物の fs」の節だけは、Windows で、一時フォルダに本物のジャンクションを張り、web/http.ts の viewDeps の式（realpath・stat・readFile）をそのまま使って通す
++// 最後の「実物の fs」の節だけは、Windows で、一時フォルダに本物のジャンクションを張り、web/viewdeps.ts の viewDeps の式（realpath・stat・readFile）をそのまま使って通す
+ // 変異テスト用：T_BAIL=1 なら最初の失敗で止める。Windows のパスで書いてある（試験は Windows で流す）
+ import { execFileSync } from "node:child_process";
+ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
+@@ -85,6 +85,9 @@ const NET = "ネットワーク上のファイルは画面では開けない", B
+   await t("引用符を外したあとの前後の空白も削る", `" C:\\ws\\a.txt  "`, "a.txt", "ア");
+   await t("引用符の外の空白も削る", ` '  a.txt '  `, "a.txt", "ア");
+   await t("「..foo」という名前のフォルダは中", "..foo\\x.md", "..foo/x.md", "点点");
++  const absIn: any = await V.viewFile("a.txt", f.d);
++  const absOut: any = await V.viewFile(`${HOME}\\Documents\\n.md`, f.d);
++  check("文字のファイルは実体の絶対パス（abs）も返す（画面の「パスをコピー」「アプリで開く」が使う）", absIn.abs === "C:\\ws\\a.txt" && absOut.abs === `${HOME}\\Documents\\n.md`, [absIn, absOut]);
+   const r: any = await V.viewFile("nothing.md", f.d);
+   check("ないものは見つからない", r.why === "not-found" && /nothing\.md/.test(r.err), r);
+   const l = V.locate("C:\\claude-workspace-archive\\x", "C:\\claude-workspace") as any;
+@@ -257,10 +260,11 @@ const NET = "ネットワーク上のファイルは画面では開けない", B
+   check("ワークスペース自体がジャンクションのとき、その外を指すものは外", rootLinkOut && rootLinkOut.inside === false, rootLinkOut);
+   // ヘッダー
+   const base = { "X-Base": "1" };
+-  const hIn = V.imageHeaders({ type: "image/png", etag: '"1-2"', inside: true }, base);
+-  const hOut = V.imageHeaders({ type: "image/png", etag: '"1-2"', inside: false }, base);
++  const hIn = V.imageHeaders({ abs: "C:\\ws\\a b.PNG", type: "image/png", etag: '"1-2"', inside: true }, base);
++  const hOut = V.imageHeaders({ abs: `${HOME}\\Pictures\\p.jpg`, type: "image/png", etag: '"1-2"', inside: false }, base);
+   check("中の画像のヘッダー：private, no-cache・ETag・共通のヘッダー", hIn["Cache-Control"] === "private, no-cache" && hIn.ETag === '"1-2"' && hIn["Content-Type"] === "image/png" && hIn["X-Base"] === "1", hIn);
+   check("外の画像のヘッダー：no-store（ETag・共通のヘッダーは同じ）", hOut["Cache-Control"] === "no-store" && hOut.ETag === '"1-2"' && hOut["X-Base"] === "1", hOut);
++  check("画像のヘッダーは実体の絶対パス（X-Abs）も返す（画面は img で読むので、ヘッダーでしか渡せない）", hIn["X-Abs"] === encodeURIComponent("C:\\ws\\a b.PNG") && hOut["X-Abs"] === encodeURIComponent(`${HOME}\\Pictures\\p.jpg`), [hIn, hOut]);
+ }
+ 
+ // ---------------- 秘密の一覧 ----------------
+@@ -335,8 +339,8 @@ const NET = "ネットワーク上のファイルは画面では開けない", B
+ }
+ 
+ // ---------------- 実物の fs（Windows のときだけ） ----------------
+-// 一時フォルダに「.ssh」という名のフォルダとダミーのファイルを作り、本物のジャンクション（mklink /J）越しのパスを、web/http.ts の viewDeps の式（本物の realpath・stat・readFile）で viewFile に通す。
+-// 偽物の realpath では見えない「本当に実体へ解けるか」を確かめる（web/http.ts の viewDeps の realpath を何もしない関数にすると、ここが落ちる）
++// 一時フォルダに「.ssh」という名のフォルダとダミーのファイルを作り、本物のジャンクション（mklink /J）越しのパスを、web/viewdeps.ts の viewDeps の式（本物の realpath・stat・readFile）で viewFile に通す。
++// 偽物の realpath では見えない「本当に実体へ解けるか」を確かめる（web/viewdeps.ts の viewDeps の realpath を何もしない関数にすると、ここが落ちる）
+ if (process.platform !== "win32") {
+   console.log("skip 実物の fs の節（Windows のときだけ）");
+ } else {
+@@ -357,11 +361,12 @@ if (process.platform !== "win32") {
+     mklinkJ(join(tmp, "outlink"), outer);
+ 
+     const webSrc = readFileSync(join(sys, "lib", "web", "http.ts"), "utf8");
+-    const m = webSrc.match(/^const viewDeps = (\{.*\});$/m);
+-    check("web/http.ts に viewDeps の式が 1 行である", !!m);
++    const depsSrc = readFileSync(join(sys, "lib", "web", "viewdeps.ts"), "utf8");
++    const m = depsSrc.match(/^export const viewDeps: Deps = (\{.*\});$/m);
++    check("web/viewdeps.ts に viewDeps の式が 1 行である", !!m);
+     check("web/http.ts は画像のヘッダーを imageHeaders で決める（外の画像は no-store。web/http.ts は立てられないので、書き方で確かめる）", webSrc.includes("imageHeaders(img, SECURITY_HEADERS)") && !webSrc.includes("private, no-cache"));
+     if (m) {
+-      const real = new Function("ROOT", "realpath", "fsStat", "fsReadFile", "moved", `return ${m[1]};`)(tmp, fsRealpath, fsStat, fsReadFile, (f: V.Located) => f) as V.Deps;
++      const real = new Function("ROOT", "realpath", "stat", "readFile", "moved", `return ${m[1]};`)(tmp, fsRealpath, fsStat, fsReadFile, (f: V.Located) => f) as V.Deps;
+       const leaked = (r: any) => JSON.stringify(r).includes("DUMMY-SECRET");
+       const ok: any = await V.viewFile("ok\\a.txt", real);
+       check("実物：ふつうのファイルは読める", okText(ok) && ok.text === "公開" && ok.rel === "ok/a.txt", ok);
+diff --git a/engine/test/md-copy.test.ts b/engine/test/md-copy.test.ts
+index 1d2751a..a683d15 100644
+--- a/engine/test/md-copy.test.ts
++++ b/engine/test/md-copy.test.ts
+@@ -125,7 +125,7 @@ describe("ボタン", () => {
+   test("既存の icon-btn に md-copy-btn を足した形。押すと copyText、知らせは「コピーしました」", () => {
+     expect(addButtons).toContain('iconBtn("copy", "コピー"');
+     expect(addButtons).toContain('copyText(text(), "コピーしました")');
+-    expect(md).toContain('import { $, copyText, div, esc, h, icon, iconBtn } from "./util.js";');
++    expect(md).toContain('import { $, copyText, div, esc, h, icon, iconBtn, toast } from "./util.js";');
+   });
+   test("アイコンは util.js の ICONS に足す（stroke のパスだけの形）", () => {
+     expect(util).toContain('  copy: \'<rect x="9" y="9"');
+diff --git a/engine/test/protocol.test.ts b/engine/test/protocol.test.ts
+index b6c8465..6e31c86 100644
+--- a/engine/test/protocol.test.ts
++++ b/engine/test/protocol.test.ts
+@@ -75,6 +75,7 @@ describe("画面→サーバーのメッセージ表", () => {
+     expect(agentNeed("send")).toBe("live");
+     expect(agentNeed("view")).toBe("readable");
+     expect(agentNeed("desk")).toBeUndefined();
++    expect(agentNeed("fileOpen")).toBeUndefined(); // 既定のアプリで開くのは、どの会話の話でもない
+     expect(agentNeed("constructor")).toBeUndefined();
+   });
+ });
+diff --git a/engine/test/session.test.ts b/engine/test/session.test.ts
+index 760ba8d..450c0fd 100644
+--- a/engine/test/session.test.ts
++++ b/engine/test/session.test.ts
+@@ -608,7 +608,7 @@ describe("チャットの書き込みから秘書の確かめまでのつなぎ"
+     s.close();
+     const n0 = qs("secretary").length;
+     const sent: any[] = [];
+-    onClientMessage({ send: (x: string) => void sent.push(JSON.parse(x)) } as any, JSON.stringify({ type: "chatSend", nonce: "nwire1", text: "つなぎの試験の本文" }));
++    onClientMessage({ send: (x: string) => void sent.push(JSON.parse(x)) } as any, JSON.stringify({ type: "chatSend", nonce: "nwire1", text: "つなぎの試験の本文" }), () => ["true", []]);
+     expect(sent[0]).toMatchObject({ type: "chatAck", nonce: "nwire1" });
+     const m = sent[0].id as string;
+     const q = await qOf("secretary", n0 + 1);
+diff --git a/engine/test/todo-dialog.test.ts b/engine/test/todo-dialog.test.ts
+index 4895727..03cc0fb 100644
+--- a/engine/test/todo-dialog.test.ts
++++ b/engine/test/todo-dialog.test.ts
+@@ -243,6 +243,7 @@ describe("native のダイアログの閉じ方は、右上の ×・外タップ
+       expect(b![2].trim(), `${id} の中身は空（アイコンはモジュールが入れる）`).toBe("");
+     }
+     expect(html, "「パスをコピー」は文字のボタンのまま").toContain('<button id="fileCopy" type="button" class="btn sm">パスをコピー</button>');
++    expect(html, "「アプリで開く」は「パスをコピー」の隣の文字のボタン").toMatch(/<button id="fileCopy" type="button" class="btn sm">パスをコピー<\/button>\s*<button id="fileOpen" type="button" class="btn sm">アプリで開く<\/button>/);
+   });
+   test("× のアイコンは、そのダイアログを受け持つモジュールが起動のときに入れる（usage.js と同じ形）", () => {
+     expect(src("js/views/agents.js")).toContain('$("searchClose").innerHTML = icon("close");');
+@@ -254,11 +255,60 @@ describe("native のダイアログの閉じ方は、右上の ×・外タップ
+     expect(src("js/app.js")).toContain('for (const d of document.querySelectorAll("dialog")) backdropCloses(d);');
+     expect(src("js/views/chat-search.js")).not.toContain("e.target === dlg");
+   });
+-  test("図（mermaid）を開いている間は「パスをコピー」を隠し、パスのあるファイルを開いたら戻す", () => {
++  test("図（mermaid）を開いている間は「パスをコピー」も「アプリで開く」も隠し、パスのあるファイルを開いたら戻す", () => {
+     const js = src("js/md.js");
+     const openSvg = js.slice(js.indexOf("function openSvg"), js.indexOf("export async function openFile"));
+-    expect(openSvg).toContain('$("fileCopy").hidden = true;');
+-    expect(js.slice(js.indexOf("export async function openFile"))).toContain('$("fileCopy").hidden = false;');
++    const openFile = js.slice(js.indexOf("export async function openFile"));
++    for (const id of ["fileCopy", "fileOpen"]) {
++      expect(openSvg, `${id}（図にはパスがない）`).toContain(`$("${id}").hidden = true;`);
++      expect(openFile, `${id}（ファイルなら戻す）`).toContain(`$("${id}").hidden = false;`);
++    }
++  });
++  test("「パスをコピー」は実体の絶対パス（サーバーの X-Abs）を先に使う。届いていなければ、いま出しているパス", () => {
++    const js = src("js/md.js");
++    expect(js, "文字のファイルは X-Abs を dataset.abs に覚える").toContain('r.headers.get("X-Abs")');
++    expect(js, "画像は img 要素で読むので、ヘッダーだけ別に頼む").toContain('fetch(src, { method: "HEAD" })');
++    expect(js).toContain('copyForm($("file").dataset.abs || $("file").dataset.path');
++    expect(js, "「アプリで開く」は、表示中のパスをサーバーに解かせる").toContain('send({ type: "fileOpen", p })');
++  });
++});
++
++describe("native のダイアログの見出しは 1 段。題名が長くても、操作は右端の同じ段に残る", () => {
++  const css = readFileSync(new URL("../public/style.css", import.meta.url), "utf8");
++  const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
++  // 規則をセレクターで引く（media の中も、1 行 1 規則なので ^ で拾える）
++  const rule = (sel: string) => {
++    const esc = sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
++    const m = css.match(new RegExp(`^${esc} \\{([^}]*)\\}`, "m"));
++    expect(m, `${sel} の規則`).not.toBeNull();
++    return m![1];
++  };
++  test("見出しは折り返さない。折り返すかは縮める前の幅で決まるので、長い題名があると × が次の段へ落ちる", () => {
++    expect(rule("dialog .dlg-head")).toContain("flex-wrap: nowrap");
++  });
++  test("題名の仮の幅は 0。題名の長さが、ほかのものの位置を決めない", () => {
++    expect(rule("dialog .dlg-head > strong")).toContain("flex: 1 1 0");
++    expect(rule("dialog .dlg-head > strong")).toContain("min-width: 0");
++  });
++  test("操作（.dlg-actions）は縮まない。狭いとき縮むのは題名のほう", () => {
++    expect(rule(".dlg-actions")).toContain("flex: none");
++  });
++  test("native のダイアログは、題名（strong）を .dlg-head の先頭に置く（この規則が当たる形）", () => {
++    for (const id of ["search", "file", "jump", "usage"]) {
++      const from = html.indexOf(`<dialog id="${id}"`);
++      const dlg = html.slice(from, html.indexOf("</dialog>", from));
++      expect(dlg, id).toMatch(/class="dlg-head">\s*<strong[\s>]/);
++    }
++  });
++  test("スマホの幅では、ファイルの窓は題名が 1 段目いっぱい・操作は決めた 2 段目（題名の長さで段が動かない）", () => {
++    const narrow = [...css.matchAll(/@media \(max-width: 480px\) \{([\s\S]*?)\n\}/g)].map(([, block]) => block);
++    expect(narrow.some((b) => b.includes("#file .dlg-head { flex-wrap: wrap") && b.includes("#file .dlg-head > strong { flex: 1 1 100%; }")), "狭い幅の #file の見出し").toBe(true);
++  });
++  test("TODO の詳細の見出しは dialog の中ではないので、縦積み（題名の下に札）のまま。横に並べるのは native の dialog だけ", () => {
++    const flexHeads = [...css.matchAll(/^([^{}\n]*\.dlg-head[^{}\n]*) \{([^}]*)\}/gm)]
++      .filter(([, , body]) => /display:\s*flex/.test(body))
++      .map(([, sel]) => sel.trim());
++    expect(flexHeads).toEqual(["dialog .dlg-head"]);
+   });
+ });
+ 
+diff --git a/engine/test/ws-guard.test.ts b/engine/test/ws-guard.test.ts
+index 9e223a3..f52553d 100644
+--- a/engine/test/ws-guard.test.ts
++++ b/engine/test/ws-guard.test.ts
+@@ -8,15 +8,18 @@ import { desk } from "../lib/app/desk-instance.ts";
+ import { AGENTS_PAUSED, agentDir, SECRETARY } from "../lib/app/paths.ts";
+ import { paused, setPaused } from "../lib/app/pause.ts";
+ import { REF_LOOKUP_MAX } from "../public/js/protocol.js";
++import { SECRET_MSG } from "../lib/web/fileview.ts";
+ import { onClientMessage } from "../lib/web/ws.ts";
+ 
+ const fakeWs = () => {
+   const sent: any[] = [];
+   return { sent, ws: { send: (s: string) => void sent.push(JSON.parse(s)) } as any };
+ };
++// 命令の組み立ては起こさない偽物（試験でアプリを開かない）
++const cmd = (target: string): [string, string[]] => ["true", [target]];
+ const go = (m: unknown) => {
+   const f = fakeWs();
+-  onClientMessage(f.ws, JSON.stringify(m));
++  onClientMessage(f.ws, JSON.stringify(m), cmd);
+   return f.sent;
+ };
+ const W = { summary: "要約", detail: "詳細" };
+@@ -40,6 +43,13 @@ describe("チャットの検索の返事", () => {
+ });
+ 
+ describe("画面からの頼みが投げても落ちない", () => {
++  test("「アプリで開く」（fileOpen）は、開かないパスなら toast で断る（アプリは起こさない）", async () => {
++    const f = fakeWs();
++    onClientMessage(f.ws, JSON.stringify({ type: "fileOpen", p: ".env" }), cmd);
++    await new Promise((r) => setTimeout(r, 50)); // 解くのが非同期（realpath）
++    expect(f.sent).toEqual([{ type: "toast", text: SECRET_MSG }]);
++  });
++
+   test("読み取り専用の間の ✓（todoDone）は toast で断る。TODO は済まない", () => {
+     const t = todo();
+     desk.readOnly = "試験";
+@@ -146,7 +156,7 @@ describe("画面からの頼みが投げても落ちない", () => {
+       throw new Error("壊れた");
+     };
+     try {
+-      expect(() => onClientMessage({ send: () => { throw new Error("closed"); } } as any, JSON.stringify({ type: "todoOpen", id: "t1" }))).not.toThrow();
++      expect(() => onClientMessage({ send: () => { throw new Error("closed"); } } as any, JSON.stringify({ type: "todoOpen", id: "t1" }), cmd)).not.toThrow();
+     } finally {
+       desk.todoDetailMsg = orig;
+     }
