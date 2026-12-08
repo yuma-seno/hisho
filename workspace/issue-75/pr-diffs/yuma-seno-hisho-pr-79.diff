@@ -1,0 +1,310 @@
+diff --git a/engine/lib/core/desk-types.ts b/engine/lib/core/desk-types.ts
+index bbbcc19..3ac9385 100644
+--- a/engine/lib/core/desk-types.ts
++++ b/engine/lib/core/desk-types.ts
+@@ -51,6 +51,7 @@ export type Message = {
+   nonce?: string; // ユーザーの送信の重複よけ
+   quoteTodo?: string; // TODO の詳細の欄から送ったユーザーのメッセージの、送り元の TODO の ID。付け先（todos）とは別の欄で、chat_tag では変わらない（画面の吹き出しの上の枠が、これだけで出る）。秘書の道具では付けられない。前の版のメッセージにはない
+   replyTo?: string; // ユーザーが引用した、元のメッセージ（秘書・ユーザーどちらも）の ID（m111）。答えがどの問いへのものかを示す（前の版の quote は別の意味で、読んでも使わない）
++  suggestions?: string[]; // 秘書のメッセージに付く返信の案（0〜3 件。空なら欄ごと無い）。画面が本文の下にボタンで出し、押されるとその文をこのメッセージの引用として送る
+ };
+ 
+ // 作業（秘書がやること。TODO とは別の入れ物）。1 つの TODO に作業が 0〜複数付く
+diff --git a/engine/lib/core/desk.ts b/engine/lib/core/desk.ts
+index da15347..dad6df7 100644
+--- a/engine/lib/core/desk.ts
++++ b/engine/lib/core/desk.ts
+@@ -196,12 +196,15 @@ export class Desk {
+     const byId = new Map<string, Message>();
+     // 作業 s は付け先にできない。前に付いた s は読むときに外す（保存した行は書き換えない。画面・道具へはここから渡るので、s は出ない）
+     const tagsOf = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !/^s\d+$/.test(x)) : []);
++    // 返信の案は、文だけを 3 件までにそろえる（手で書き換えた行・前の版の行が混ざっても、画面が落ちないように）
++    const suggestionsOf = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x.trim()).slice(0, 3) : []);
+     for (const l of lines) {
+       if (l.k === "msg") {
+         const { k: _k, ...m } = l;
+         if (typeof m.id !== "string" || byId.has(m.id)) continue;
+-        const { quoteTodo, ...rest } = m;
+-        byId.set(m.id, { ...rest, ...(typeof quoteTodo === "string" && quoteTodo ? { quoteTodo } : {}), todos: tagsOf(m.todos) });
++        const { quoteTodo, suggestions, ...rest } = m;
++        const sugg = suggestionsOf(suggestions);
++        byId.set(m.id, { ...rest, ...(typeof quoteTodo === "string" && quoteTodo ? { quoteTodo } : {}), ...(sugg.length ? { suggestions: sugg } : {}), todos: tagsOf(m.todos) });
+       }
+     }
+     for (const l of lines) if (l.k === "tag") {
+@@ -577,6 +580,14 @@ export class Desk {
+     return out;
+   }
+ 
++  // 返信の案（suggestions）の検証：秘書のメッセージだけ、0〜3 件の空でない文。未指定・空配列は付けない（欄自体を作らない）
++  checkSuggestions(suggestions: unknown, by: By): string[] {
++    if (suggestions === undefined) return [];
++    if (by !== "secretary") throw new Error("返信の案（suggestions）を付けられるのは、秘書のメッセージだけ");
++    if (!Array.isArray(suggestions) || suggestions.length > 3 || suggestions.some((x) => typeof x !== "string" || !x.trim())) throw new Error("返信の案（suggestions）は 0〜3 件で、各項目は空でない文にする");
++    return suggestions as string[];
++  }
++
+   // 引用の検証と付け先。replyTo（引用の元のメッセージの ID）は、秘書・ユーザーどちらのメッセージでもよい（なければ断る）。
+   // 付け先は、tags（詳細の欄の TODO など）があればそれ（今の TODO にあるものだけ）、なければ引用の元と同じ TODO（元に付いていたものをそのまま写す。済み・古い版で消えたものも）。どちらもなければ undefined
+   checkReply(replyTo: unknown, tags?: unknown): { replyTo?: string; todos?: string[] } {
+@@ -589,7 +600,8 @@ export class Desk {
+   // メッセージを足す。順は「検証 → 追記 → 手元に反映」（追記に失敗したら手元は変えない）。付け先は todos があればそれ（[] なら付けない）。
+   // 秘書は todos を必ず渡す（1 メッセージ 1 議題。付けない問答は []）。ユーザーは省けば付け先なし（TODO の詳細の欄から送るときだけ付く）。同じ nonce がすでにあれば足さずに、そのメッセージを返す（dup）
+   // quoteTodo：TODO の詳細の欄から送ったユーザーのメッセージの送り元（t）。付け先（todos）にも同じものを入れる（付け先は、あとで chat_tag で変わっても、quoteTodo は変わらない）
+-  chatPost(by: By, a: { text: string; todos?: string[]; urgent?: boolean; nonce?: string; replyTo?: string; quoteTodo?: string }): { message: Message; dup: boolean } {
++  // suggestions：秘書のメッセージに付く返信の案（0〜3 件）。空なら欄を作らない
++  chatPost(by: By, a: { text: string; todos?: string[]; urgent?: boolean; nonce?: string; replyTo?: string; quoteTodo?: string; suggestions?: string[] }): { message: Message; dup: boolean } {
+     this.writable();
+     filled(a.text, "メッセージの文（text）");
+     if (a.nonce !== undefined && (typeof a.nonce !== "string" || !a.nonce)) throw new Error("nonce は文字で渡す");
+@@ -598,11 +610,12 @@ export class Desk {
+     if (a.todos === undefined && by === "secretary") throw new Error("付け先（todos）がない（その話の TODO（t）を付ける。付け先の無い話・作業の話・その場で済む問答は todos: []）");
+     if (a.replyTo !== undefined && by !== "user") throw new Error("引用（replyTo）できるのは、ユーザーのメッセージだけ");
+     if (a.quoteTodo !== undefined && by !== "user") throw new Error("quoteTodo を付けられるのは、ユーザーのメッセージだけ");
++    const suggestions = this.checkSuggestions(a.suggestions, by);
+     const tags = a.quoteTodo === undefined ? a.todos : [...new Set([a.quoteTodo, ...(a.todos ?? [])])]; // 送り元の TODO は、付け先にも入れる
+     const r = this.checkReply(a.replyTo, tags);
+     const todos = r.todos ?? [];
+     // 番号は追記の前に進める：追記が途中で失敗しても（切れた行が残ることがある）、次のメッセージが同じ番号にならないように
+-    const m: Message = { id: `m${++this.msgSeq}`, ts: now(), by, text: a.text, todos, ...(a.quoteTodo !== undefined ? { quoteTodo: a.quoteTodo } : {}), ...(a.urgent ? { urgent: true } : {}), ...(a.nonce ? { nonce: a.nonce } : {}), ...(r.replyTo ? { replyTo: r.replyTo } : {}) };
++    const m: Message = { id: `m${++this.msgSeq}`, ts: now(), by, text: a.text, todos, ...(suggestions.length ? { suggestions } : {}), ...(a.quoteTodo !== undefined ? { quoteTodo: a.quoteTodo } : {}), ...(a.urgent ? { urgent: true } : {}), ...(a.nonce ? { nonce: a.nonce } : {}), ...(r.replyTo ? { replyTo: r.replyTo } : {}) };
+     this.store.appendChat({ k: "msg", ...m } satisfies ChatLine);
+     this.messages.push(m);
+     if (m.nonce) this.nonces.add(m.nonce);
+diff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts
+index 02926b2..06c3aa0 100644
+--- a/engine/lib/core/tools.ts
++++ b/engine/lib/core/tools.ts
+@@ -153,6 +153,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
+   const urgent = z.boolean().optional().describe("true で、業務外でも通知する（朝まで待てないものだけ）");
+   const mirror = z.string().optional().describe("ユーザー本人がチャットで言ったことをそのまま写す変更のとき、元のユーザーのメッセージの ID（m12）。変化の一覧に出さない（ユーザーが知っていることのため）");
+   const todoIds = z.array(z.string()).describe("付け先の TODO の ID（t12 の形）の配列。作業 s は付けられない");
++  const suggestions = z.array(z.string()).optional().describe("返信の案（0〜3 件、各項目は空でない文）");
+ 
+   const report = (r: { sent: number; note?: string }) => {
+     if (!r.sent && r.note !== DROPPED) ctx.log(`[通知] 机の通知が届いていない: ${r.note}`);
+@@ -216,13 +217,13 @@ function deskTools(ctx: ToolContext): ToolDef[] {
+     ),
+     def(
+       "chat_post",
+-      "ユーザーへのメッセージを書く（返事・連絡・相談・報告。会話に書いた文はユーザーに見えない）。1 メッセージ 1 議題。todos には、その話の付け先（TODO の t）を付ける。付けるのは、その TODO の中身に触れたメッセージだけで、付け先の無い話を手近な TODO に寄せない。作業 s は付けられない（作業の話・その場で済む問答は todos: []）。どの話かは todos で示し、本文に ID や題を書かない。前のメッセージを指す必要があるときだけ、本文に m12 のように ID を書く（画面で押せるリンクになる）。ユーザーに通知される（業務外は urgent のときだけ）。",
+-      { text: z.string().describe("本文。結論を先に。顧客名は書かない"), todos: todoIds.optional().describe("付け先（t）の ID の配列。渡さないと断られる。付け先の無い話なら []"), urgent },
++      "ユーザーへのメッセージを書く（返事・連絡・相談・報告。会話に書いた文はユーザーに見えない）。1 メッセージ 1 議題。todos には、その話の付け先（TODO の t）を付ける。付けるのは、その TODO の中身に触れたメッセージだけで、付け先の無い話を手近な TODO に寄せない。作業 s は付けられない（作業の話・その場で済む問答は todos: []）。どの話かは todos で示し、本文に ID や題を書かない。前のメッセージを指す必要があるときだけ、本文に m12 のように ID を書く（画面で押せるリンクになる）。選択肢を出すときは suggestions に返信の案を 0〜3 件付ける（画面でその文面のボタンになり、押されるとユーザーがその文をそのまま、このメッセージへの返事として送る。報告だけ・選択肢ではないときは付けない）。ユーザーに通知される（業務外は urgent のときだけ）。",
++      { text: z.string().describe("本文。結論を先に。顧客名は書かない"), todos: todoIds.optional().describe("付け先（t）の ID の配列。渡さないと断られる。付け先の無い話なら []"), urgent, suggestions },
+       (a) => {
+         // 書く前に、届いているのにまだ読んでいないユーザーの書き込みがあれば、何も保存せず断って、その全文を返す（書いている間に届いたものを見ないまま書かない）。1 件につき 1 回まで
+         const unseen = ctx.takeUnseenChat();
+         if (unseen.length) throw new Error(`書かなかった（何も保存していない）。あなたがまだ読んでいないユーザーの書き込みが届いている（${unseen.map((u) => u.m).join("・")}）。読んで、書く内容を見直してから、もう一度 chat_post する（そのまま書くなら、この結果を受け取ったあとにもう一度呼べば書ける）。\n\n${unseen.map((u) => u.text).join("\n\n")}`);
+-        const r = desk.chatPost(SECRETARY, { text: a.text, todos: a.todos, urgent: a.urgent });
++        const r = desk.chatPost(SECRETARY, { text: a.text, todos: a.todos, urgent: a.urgent, suggestions: a.suggestions });
+         return `書いた: ${r.message.id}${quiet(pushDesk(a.text, r.message.id, !!a.urgent))}`;
+       },
+     ),
+diff --git a/engine/public/js/views/talk-logic.js b/engine/public/js/views/talk-logic.js
+index 3364c2a..c866c79 100644
+--- a/engine/public/js/views/talk-logic.js
++++ b/engine/public/js/views/talk-logic.js
+@@ -185,6 +185,15 @@ export function submitChat({ st, mem, readOnly, text, todo, replyTo, images, sen
+   return { ok: r === "sent", why: r === "sent" ? "" : r, nonce };
+ }
+ 
++// 返信の案を押せないメッセージ：そのメッセージを引用（replyTo）したユーザーの書き込みがあるもの。届いたものに加えて、まだ返事の来ていない送信中のもの（pending の replyTo）も数える。
++// 「案を押した」という記録は持たず、引用だけから決める（案は消さずに出したまま、非活性にする）
++export function answeredIds(items, pending = []) {
++  const out = new Set();
++  for (const x of items) if (x?.by === "user" && x.replyTo) out.add(x.replyTo);
++  for (const replyTo of pending) if (replyTo) out.add(replyTo);
++  return out;
++}
++
+ // ---------------- 位置 ----------------
+ // 位置の持ち主は intent の 1 つだけ：BOTTOM（いちばん下）・{ msg: ID }（そのメッセージ）・FREE（ユーザーが決めた位置。動かさない）。
+ // 置くのは画面の apply() の 1 か所だけ。大きさの変化・描き直し・新着・読み足しでは、intent を変えない（変えるのは、下の nextIntent の出来事だけ）。
+diff --git a/engine/public/js/views/talk.js b/engine/public/js/views/talk.js
+index bc286be..e994a92 100644
+--- a/engine/public/js/views/talk.js
++++ b/engine/public/js/views/talk.js
+@@ -11,7 +11,7 @@ import { listedTodo, pullTodo } from "../refs-logic.js";
+ import { S } from "../state.js";
+ import { chatSearch } from "./chat-search.js";
+ import { avatar, btn, dayKey, div, dueText, h, hhmm, icon, SECRETARY, toast } from "../util.js";
+-import { acceptItem, anchorDelta, applyReply, BOTTOM, BUBBLE_IMG_MAX_H, bodyKey, canMark, chatSendMsg, dayGroups, failPlan, FREE, fromTodoOf, gestureEvents, haveLatestWindow, imgFail, imgRemember, imgReserve, imgSizes, inflightAck, inflightAdopt, inflightDrop, inflightHas, inflightResend, inflightRetry, inflightSettle, isUserScroll, mergeItems, newestSeen, nextIntent, numOf, pickAnchor, planPlace, readAdvance, quoteHead, refSig, resumeUnread, seekPlan, seekStep, shiftAnchor, stickyTop, submitChat, unreadPlan, userGate, webStore, whyText } from "./talk-logic.js";
++import { acceptItem, anchorDelta, answeredIds, applyReply, BOTTOM, BUBBLE_IMG_MAX_H, bodyKey, canMark, chatSendMsg, dayGroups, failPlan, FREE, fromTodoOf, gestureEvents, haveLatestWindow, imgFail, imgRemember, imgReserve, imgSizes, inflightAck, inflightAdopt, inflightDrop, inflightHas, inflightResend, inflightRetry, inflightSettle, isUserScroll, mergeItems, newestSeen, nextIntent, numOf, pickAnchor, planPlace, readAdvance, quoteHead, refSig, resumeUnread, seekPlan, seekStep, shiftAnchor, stickyTop, submitChat, unreadPlan, userGate, webStore, whyText } from "./talk-logic.js";
+ import * as tags from "./todo-tags.js";
+ 
+ const PAGE = 50; // 1 回に読む件数
+@@ -288,7 +288,8 @@ function render(force, anchor = null) {
+   else if (!T.items.length) out.push(div("empty", "まだメッセージはありません。下から秘書に書けます。"));
+   const layout = tags.bandLayout(T.items);
+   const plan = tags.bandRuns(T.items, layout.cols);
+-  const msgEls = T.items.map((m, i) => msgEl(m, layout, plan, i, bodyOf(m, m.by === "user", used)));
++  const answered = answeredIds(T.items, pendingChat().map((f) => f.replyTo)); // 返事（引用）が届いている・送信中のメッセージの案は押せない
++  const msgEls = T.items.map((m, i) => msgEl(m, layout, plan, i, bodyOf(m, m.by === "user", used), answered));
+   // 日ごとの入れ物。日の見出しは上端に留まり（その日が終わると押し上げられる）、その下に TODO の見出しが留まる
+   // 未読の線（文字なし）は、未読の最初のメッセージの上
+   const withLine = (el, i) => (T.items[i].id === T.line ? [h("div", { class: "unread-line", role: "separator", "aria-label": "ここから未読" }), el] : [el]);
+@@ -478,14 +479,34 @@ export function msgRow({ mine, av = null, reply = null, from = null, body, meta,
+   return h("div", { class: `msg ${mine ? "me" : "sec"} ${cls}`.trim(), ...attrs }, mine ? null : av, h("div", { class: "msg-main" }, reply, h("div", { class: "msg-card" }, from, body), h("div", { class: "msg-meta" }, ...meta)));
+ }
+ 
+-function msgEl(m, layout, plan, at, body) {
++// 返信の案：秘書のメッセージの本文の下に、文面をそのままラベルにしたボタンを縦に並べる。
++// 押すと、その文面をそのまま、そのメッセージを引用して送る（既存の送信経路）。そのメッセージを引用した返事がもうあれば押せない（案は消さずに残す）
++function suggestionsEl(m, list, off) {
++  return h(
++    "div",
++    { class: "sugg-row" },
++    ...list.map((s) =>
++      h("button", {
++        type: "button",
++        class: "sugg",
++        text: s,
++        disabled: off,
++        title: off ? "このメッセージには返事を送っています" : "この文面で返信（このメッセージを引用）",
++        onclick: () => doSend(s, [], m.id),
++      }),
++    ),
++  );
++}
++
++function msgEl(m, layout, plan, at, body, answered) {
+   const mine = m.by === "user";
+   const src = fromTodoOf(m); // 送り元の枠は quoteTodo で決める（付け先が変わっても動かさない）
+   const tg = tags.bandOf(m, { todos: (m.todos ?? []).map(tagTodo), cols: layout.cols[at], lead: plan.lead[at], ends: plan.ends[at] });
++  const sugg = !mine && Array.isArray(m.suggestions) ? m.suggestions : []; // 案は秘書のメッセージだけ
+   return msgRow({
+     mine,
+     av: h("span", { class: "msg-av", html: avatar(SECRETARY, "秘書", "sm") }),
+-    body,
++    body: sugg.length ? [body, suggestionsEl(m, sugg, answered.has(m.id))] : body,
+     reply: m.replyTo ? quoteRef(m.replyTo) : null,
+     from: tags.fromBoxOf(plan, at, src, tagTodo(src)), // 送り元の帯が始まるメッセージは、見出しが同じ札なので、送り元の枠を省く（判断は fromBoxOf）
+     meta: [
+diff --git a/engine/public/style.css b/engine/public/style.css
+index 15f4650..88467a1 100644
+--- a/engine/public/style.css
++++ b/engine/public/style.css
+@@ -801,6 +801,13 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
+ .msg-card img, .msg-card svg { max-width: 100%; height: auto; }
+ .msg-card table, .msg-card pre { max-width: 100%; }
+ .msg-card pre { overflow-x: auto; }
++/* 返信の案：秘書のメッセージの本文の下に、文面をそのままラベルにしたボタンを縦に並べる。押すと、その文面でそのメッセージを引用して送る。
++   そのメッセージを引用した返事がもうあれば、案は消さずに非活性にする */
++.sugg-row { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
++.sugg { max-width: 100%; padding: 3px 12px; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--accent) 8%, var(--bg)); color: var(--text); font: inherit; font-size: 13px; line-height: 1.7; text-align: left; cursor: pointer; }
++.sugg:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 16%, var(--bg)); }
++.sugg:disabled { opacity: .5; cursor: default; }
++@media (pointer: coarse) { .sugg { padding: 6px 14px; } } /* 指で押せる大きさ（行の高さは変えない） */
+ 
+ /* TODO の札（TODO の詳細の欄など） */
+ .tag-todo { display: inline-flex; align-items: center; gap: 6px; max-width: min(100%, 320px); padding: 1px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent); background: color-mix(in srgb, var(--tc) 9%, transparent); color: var(--text); text-decoration: none; font-size: 12px; line-height: 1.6; }
+diff --git a/engine/test/desk.test.ts b/engine/test/desk.test.ts
+index 5baf833..ca58c0b 100644
+--- a/engine/test/desk.test.ts
++++ b/engine/test/desk.test.ts
+@@ -759,6 +759,16 @@ describe("読み込みの失敗・形の読めない行", () => {
+     expect(x.calls).toEqual([]); // 机が自分で知らせを送ることはしない（送るのは立て直しの 4 段目）
+     expect(x.desk.add("secretary", A).todo.id).toBe("t1"); // そのまま使える
+   });
++  test("chat.jsonl の返信の案は、読むときに文だけを 3 件までにそろえる（手で書き換えた行があっても落ちない）", () => {
++    const dir = fresh();
++    const line = (id: string, suggestions: unknown) => JSON.stringify({ k: "msg", id, ts: "2026-11-01T00:00:00.000Z", by: "secretary", text: "t", todos: [], suggestions });
++    writeFileSync(join(dir, "chat.jsonl"), [line("m1", "文字列"), line("m2", ["a", 5, "", " ", "b", "c", "d"]), line("m3", []), line("m4", ["ok"])].join("\n") + "\n");
++    const x = mk(dir);
++    expect(x.desk.getMessage("m1")).not.toHaveProperty("suggestions");
++    expect(x.desk.getMessage("m2")!.suggestions).toEqual(["a", "b", "c"]);
++    expect(x.desk.getMessage("m3")).not.toHaveProperty("suggestions");
++    expect(x.desk.getMessage("m4")!.suggestions).toEqual(["ok"]);
++  });
+   test("todo.json がオブジェクトでない（配列など）ときも、壊れたものとして退けて空で始める。控え（backup）は todo.json があるときだけ作る", () => {
+     const dir = fresh();
+     putJson(dir, "todo.json", [1, 2]);
+@@ -1050,6 +1060,27 @@ describe("保存がファイルに残り、作り直した Desk が同じ状態
+     expect(y.add("secretary", A).todo.id).toBe("t4");
+     expect(y.chatPost("user", { text: "再送", nonce: "n1" })).toMatchObject({ dup: true });
+   });
++  test("返信の案（suggestions）：秘書のメッセージに 0〜3 件だけ付き、保存されて読み直しても残る。空なら欄ごと無い。4 件・空文字・ユーザーのメッセージは断り、何も書かず番号も進めない", () => {
++    const x = mk();
++    const s = x.desk.chatPost("secretary", { text: "どちらにしますか", todos: [], suggestions: ["A で進める", "B で進める"] }).message;
++    expect(s.suggestions).toEqual(["A で進める", "B で進める"]);
++    expect(x.desk.chatPost("user", { text: "はい" }).message).not.toHaveProperty("suggestions");
++    const z = x.desk.chatPost("secretary", { text: "報告", todos: [], suggestions: [] }).message;
++    expect(z).not.toHaveProperty("suggestions");
++    const rows = rd(x.dir, "chat.jsonl")!.trim().split("\n").map((l) => JSON.parse(l));
++    expect(rows.map((r) => r.suggestions)).toEqual([["A で進める", "B で進める"], undefined, undefined]);
++    const y = x.reopen();
++    expect(y.getMessage(s.id)!.suggestions).toEqual(["A で進める", "B で進める"]);
++    expect(y.getMessage(z.id)).not.toHaveProperty("suggestions");
++    const before = state(x);
++    const chatBefore = rd(x.dir, "chat.jsonl");
++    for (const bad of [["1", "2", "3", "4"], [""], [" "], "はい", [5], null])
++      expect(() => x.desk.chatPost("secretary", { text: "x", todos: [], suggestions: bad as any })).toThrow(/返信の案/);
++    expect(() => x.desk.chatPost("user", { text: "x", suggestions: ["はい"] })).toThrow(/秘書のメッセージだけ/);
++    expect(state(x)).toBe(before);
++    expect(rd(x.dir, "chat.jsonl")).toBe(chatBefore);
++    expect(x.desk.chatPost("secretary", { text: "次", todos: [] }).message.id).toBe("m4"); // 断っても番号は進めない
++  });
+   test("変化の記録（changes.jsonl）は 1 行 1 件で追記される。前の行は書き換わらない", () => {
+     const x = mk();
+     x.desk.add("secretary", A);
+diff --git a/engine/test/talk-logic.test.ts b/engine/test/talk-logic.test.ts
+index 53abd12..586f7a2 100644
+--- a/engine/test/talk-logic.test.ts
++++ b/engine/test/talk-logic.test.ts
+@@ -1,6 +1,6 @@
+ // チャット・詳細の決まり（talk-logic.js）。画面（DOM）を立てず、関数を直接呼ぶ。時計・控えの置き場は差し替える
+ import { describe, expect, test } from "bun:test";
+-import { canMark, chatSendMsg, draftEmpty, failPlan, groupByTurn, inflightAck, inflightAdd, inflightRetry, makeNonce, mergeDraft, dayGroups, firstUnread, mergeItems, newestSeen, numOf, quoteHead, readAdvance, resumeUnread, unreadPlan, sendWithBackup, threadOf, whyText } from "../public/js/views/talk-logic.js";
++import { answeredIds, canMark, chatSendMsg, draftEmpty, failPlan, groupByTurn, inflightAck, inflightAdd, inflightRetry, makeNonce, mergeDraft, dayGroups, firstUnread, mergeItems, newestSeen, numOf, quoteHead, readAdvance, resumeUnread, unreadPlan, sendWithBackup, threadOf, whyText } from "../public/js/views/talk-logic.js";
+ import { refExists } from "../public/js/refs-logic.js";
+ 
+ const m = (n: number, by = "secretary", o: Record<string, unknown> = {}) => ({ id: `m${n}`, by, ts: "2026-11-20T10:00:00Z", text: `x${n}`, ...o });
+@@ -319,3 +319,20 @@ describe("既読（firstUnread・newestSeen・readAdvance・unreadPlan）", () =
+     expect(unreadPlan({ items: [], hasMore: false, readId: "", seek: 0, max: 3 })).toEqual({ kind: "none" });
+   });
+ });
++
++describe("返信の案を押せるか（answeredIds）", () => {
++  test("そのメッセージを引用したユーザーの書き込みがあれば押せない。送信中のもの（pending の replyTo）も数える。引用のない書き込み・別のメッセージへの引用・秘書の引用は数えない", () => {
++    const items = [
++      { id: "m1", by: "user" },
++      { id: "m2", by: "secretary", suggestions: ["はい"] },
++      { id: "m3", by: "user", replyTo: "m2" },
++      { id: "m4", by: "secretary", suggestions: ["はい"] },
++      { id: "m5", by: "secretary", replyTo: "m4" }, // 秘書は引用しない（データにあっても数えない）
++      { id: "m6", by: "user" },
++      { id: "m7", by: "user", replyTo: "m6" },
++    ];
++    expect([...answeredIds(items)]).toEqual(["m2", "m6"]);
++    expect([...answeredIds(items, ["m4", null, ""])]).toEqual(["m2", "m6", "m4"]); // まだ返事の来ていない送信も、押した直後から数える
++    expect([...answeredIds([])]).toEqual([]);
++  });
++});
+diff --git a/engine/test/tools.test.ts b/engine/test/tools.test.ts
+index 387d39b..a1b4e46 100644
+--- a/engine/test/tools.test.ts
++++ b/engine/test/tools.test.ts
+@@ -325,6 +325,23 @@ describe("チャットの道具と通知", () => {
+     expect(sent[0].n).toEqual({ title: "秘書からメッセージ", body: "確認です よろしく 改行", tag: "desk-m1", urgency: "high", target: { kind: "chat", id: "m1" } });
+     expect(sent[0].when).toBeUndefined();
+   });
++  test("chat_post の suggestions：0〜3 件の空でない文だけ受け、そのままメッセージに保存する。4 件・空文字・文でないものは isError で断り、何も保存しない", async () => {
++    const { tools, desk } = ctxOf();
++    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
++    expect(tools.chat_post.description).toContain("返信の案");
++    const r = await tools.chat_post.handle({ text: "どちらにしますか", todos: ["t1"], suggestions: ["はい", "いいえ"] });
++    expect(r.text).toBe("書いた: m1");
++    expect(desk.getMessage("m1")!.suggestions).toEqual(["はい", "いいえ"]);
++    expect((await tools.chat_post.handle({ text: "報告", todos: [] })).text).toBe("書いた: m2");
++    expect(desk.getMessage("m2")).not.toHaveProperty("suggestions");
++    for (const suggestions of [["1", "2", "3", "4"], [""], [" "]]) {
++      const no = await tools.chat_post.handle({ text: "x", todos: [], suggestions });
++      expect(no.isError).toBe(true);
++      expect(no.text).toContain("返信の案（suggestions）");
++    }
++    for (const suggestions of ["はい", [5], [null], null]) expect((await tools.chat_post.handle({ text: "x", todos: [], suggestions })).isError).toBe(true);
++    expect(desk.messages).toHaveLength(2);
++  });
+   test("chat_post：読んでいないユーザーの書き込みがあれば、保存せず断り、その全文（m の番号と本文）を返す。番号も進めず、通知も出さない", async () => {
+     const pending = [{ m: "m1", text: "ユーザーから m1：本文その一（返事は chat_post で書く）" }, { m: "m2", text: "ユーザーから m2：本文その二" }];
+     let unseen = pending;
