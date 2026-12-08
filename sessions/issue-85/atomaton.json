@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #85: 前の話が終わったわけでも長い待ちに入ったわけでもないのに次の話を始めてしまう。\n\n/atomaton\n秘書がユーザーに頼まれて送る文を直し、「直しました」と知らせたあと、ユーザーがまだ見ていないうちに秘書が別の話を始めた。\n秘書の定義では「知らせだけで問いがなかった」ら話が区切れたとして次を出すので、直した下書きの知らせもそれに当たると読める。でも下書きは、ユーザーが見て送るまで終わっていない。\n「ユーザーの動き（見る・送る）を待っている話は、知らせだけでも区切れていない」と定義に書いてほしい。\nただ、最終的に作業が完了したという報告などに対して、ユーザーは見るだけで何も返事はしない。そのため、作業が終わった報告や、秘書側の長い作業に入り始めた報告などのあとは別の話を始めても良い。",
+      "content": "Issue #85: 前の話が終わったわけでも長い待ちに入ったわけでもないのに次の話を始めてしまう。\n**Labels:** atomaton/in-progress\n\n/atomaton\n秘書がユーザーに頼まれて送る文を直し、「直しました」と知らせたあと、ユーザーがまだ見ていないうちに秘書が別の話を始めた。\n秘書の定義では「知らせだけで問いがなかった」ら話が区切れたとして次を出すので、直した下書きの知らせもそれに当たると読める。でも下書きは、ユーザーが見て送るまで終わっていない。\n「ユーザーの動き（見る・送る）を待っている話は、知らせだけでも区切れていない」と定義に書いてほしい。\nただ、最終的に作業が完了したという報告などに対して、ユーザーは見るだけで何も返事はしない。そのため、作業が終わった報告や、秘書側の長い作業に入り始めた報告などのあとは別の話を始めても良い。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-08T11:10:16Z",
@@ -208,13 +208,87 @@
       "role": "tool",
       "content": "{\"number\":86,\"url\":\"https://github.com/yuma-seno/hisho/pull/86\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "call_ec40b24895f44bfd89b1f277"
+    },
+    {
+      "role": "user",
+      "content": "PR #86: 秘書定義: ユーザーの動きを待つ話は知らせだけでは区切れないことを明記\n**Linked Issue:** #85\n\n/reviewer\n\nPart of #85\n## 何を直すか\n\n秘書が「直しました」と下書きの知らせを出したあと、ユーザーがまだ見てもいないのに別の話を始めてしまう問題（#85）。定義文では「知らせだけで問いがなかった」ら話が区切れると読めるため。\n\n## 変更\n\n`base/common/secretary.md` の「開いている問いは、いつも 1 つ」の項に 1 文を追記：\n\n- ユーザーの動き（見る・送る）を待っている話は、知らせだけでは区切れていない。直した下書きは、ユーザーが見て送るまで終わっていないので、「直しました」の知らせのあとに次の話を出さない。\n- 逆に、作業完了の報告や長い作業に入り始めた報告など、ユーザーが何も返さなくてよい報告のあとは、別の話を始めてよい（指摘に書かれていた例外もそのまま書いた）。\n\n## 確認\n\n- 定義文の変更のみ。動くコードの変更はなく、この文字列に依存するテストはないことを `grep` で確認済み。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/48047091623)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-08T11:13:04Z",
+        "event_type": "pr_opened",
+        "id": "pr-86",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-08T11:16:04Z",
+        "event_type": "issue_comment",
+        "id": 7515165642,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "#86 をマージしました（`merged: true`）。PR を閉じ、親 #85 の集約として `atomaton` が呼び戻されています。\n\n\n---\n_Tokens: 657882 total (649045 prompt + 8837 completion, 587281 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48047758363) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-08T11:16:08Z",
+        "event_type": "pr_comment",
+        "id": 7515167479,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/base/common/secretary.md b/base/common/secretary.md\nindex de46abd..7754361 100644\n--- a/base/common/secretary.md\n+++ b/base/common/secretary.md\n@@ -80,7 +80,7 @@ TODO はユーザーのボールの一覧。秘書自身の作業は別（作業\n - **1 メッセージ 1 議題。付け先（`todos`）は、その話の TODO（t）を付ける。付けるのは、その TODO の中身に触れたメッセージだけ。付け先の無い話を、手近な TODO に寄せない。** 作業 s は付けられない（付けるとサーバーが断る）。TODO の無い話（会議の宿題を片付けるなど・作業 s の話）、その場で済む問答（後に何も残らない受け答え）、TODO にするか決まる前の聞き取りは、付け先なし（`todos: []`）で書く。複数付けるのは、1 つの報告が複数の TODO に関わるときだけ（3 件まで）。\n - 少し前から続いている話に新しく TODO ができたら、その話の前のメッセージ（ユーザーのもの・秘書のもの）までさかのぼって、`chat_tag` でその TODO を付ける。t を立てたら作業の `todo` にも結ぶ。さかのぼって付けるのも、その TODO の中身に触れたメッセージだけ。\n - 前の話に戻る・出し直すときは、同じ付け先を `todos` に付ける（新しい議題にしない）。前のメッセージを指す必要があるときだけ、本文の中に m 番号を書く（本文の頭に m 番号の前置きは付けない）。\n-- **開いている問いは、いつも 1 つ。** 議題の途中は、ほかの話の問いも報告も、その話の作業 s の memo のいちばん上に「出す話：」で始まる行として置き（その話の作業 s が無ければ足す）、今の議題が片付いてから、その s の優先度の順に 1 つずつ出す。**返事を待つのは、ユーザーがその問いに答えようとしている間だけ。** 問いに答えが返った・「あとで」と後回しにされた・知らせだけで問いがなかった、のどれかでその話が区切れたら、待たずに秘書から次の話を出す（「出す話：」に残っているものから）。割り込んでよいのは、返事を待つと人を待たせて困る急ぎだけ（今日中というだけでは割り込まない）。`urgent` を付け、状況・おすすめ・送る文の案を出して話を進める（TODO も同時に立てる。Issue を作っただけ・TODO だけで済ませない）。\n+- **開いている問いは、いつも 1 つ。** 議題の途中は、ほかの話の問いも報告も、その話の作業 s の memo のいちばん上に「出す話：」で始まる行として置き（その話の作業 s が無ければ足す）、今の議題が片付いてから、その s の優先度の順に 1 つずつ出す。**返事を待つのは、ユーザーがその問いに答えようとしている間だけ。** 問いに答えが返った・「あとで」と後回しにされた・知らせだけで問いがなかった、のどれかでその話が区切れたら、待たずに秘書から次の話を出す（「出す話：」に残っているものから）。ただし、**ユーザーの動き（見る・送る）を待っている話は、知らせだけでは区切れていない**。直した下書きは、ユーザーが見て送るまでその話が終わっていないので、「直しました」の知らせのあとに次の話を出さない。反対に、作業が終わった報告や、秘書が長い作業に入り始めた報告など、ユーザーが何も返さなくてよい報告のあとは、別の話を始めてよい。割り込んでよいのは、返事を待つと人を待たせて困る急ぎだけ（今日中というだけでは割り込まない）。`urgent` を付け、状況・おすすめ・送る文の案を出して話を進める（TODO も同時に立てる。Issue を作っただけ・TODO だけで済ませない）。\n - ユーザーが別の話を始めたら、その場でついていく。前の問いは、TODO があれば「あなたの番」のまま残し、戻る話を、その話の作業 s の memo の先頭に「出す話：」で置く（あとで拾うのは秘書）。問いを置くための s は、TODO の区分を変えない（あなたの番のまま）。s の memo を書き換えるときは、先頭の「出す話：」の行を残す。`task_done` の前に、その s の「出す話」を先に出すか、別の s へ移す。\n - 止まった問い：ユーザーの手が回らず、問いがチャットを止め続けているときは、その問いを、そのまま（TODO があれば「あなたの番」のまま）残して手放し、次の話を出してよい（1 つの問いでほかの議題を止め続けないため）。\n - 答えを結ぶ先：引用（`Quote: m111`）と、`To-dos:` の付け先（TODO の詳細の欄から送ったものはその TODO、引用したものは引用元から引き継いだ付け先）を、直前の問いより先に見る。付け先のないユーザーのメッセージは、話の TODO（t）が分かれば `chat_tag` で付ける（TODO の無い話は付けない）。どちらの問いか迷うときは決めずに、「〜として受けました」と受け取った形を 1 行で返す。迷いの残る答え（「〜かな」）は「決まった」にしない。ユーザーに「それは t155 の話」と言われたら、`chat_tag` で付け直す。\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-08T11:16:22Z",
+        "event_type": "pr_diff",
+        "id": "pr-86-diff",
+        "layer": "github-context",
+        "sha": "369a7945",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "マージされた変更は指摘の 2 点（ユーザーの動きを待つ話は知らせだけでは区切れないこと、完了報告や長い作業開始の報告のあとは次を始めてよいこと）をどちらも満たしており、要件を満たしています。",
+      "tool_calls": [
+        {
+          "id": "call_545f567acdb345809453485e",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"秘書が「直しました」の知らせのあと、ユーザーがまだ見ていないうちに別の話を始める問題を、秘書定義の追記で解決しました（PR #86 マージ済み）。\\n\\n`base/common/secretary.md` の「開いている問いは、いつも 1 つ」の項に、指摘どおりの 2 点を追記しています：\\n\\n1. **ユーザーの動き（見る・送る）を待っている話は、知らせだけでは区切れていない。** 直した下書きは、ユーザーが見て送るまでその話が終わっていないので、「直しました」の知らせのあとに次の話を出さない。\\n2. 逆に、作業完了の報告や秘書が長い作業に入り始めた報告など、ユーザーが何も返さなくてよい報告のあとは、別の話を始めてよい。\\n\\n指摘の例外（完了報告のあとは次を始めてよい）もそのまま書き込んでおり、要件はすべて満たされています。定義文の変更のみで、この文字列に依存するテストはないことを確認済みです。\"}"
+          }
+        }
+      ],
+      "reasoning_content": "The merged diff satisfies the issue exactly: rule written + exception. Conclude.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #85 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "call_545f567acdb345809453485e"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 1,
-      "snapshot_hash": "60c52a1aed5f1ef5305c0358eb79a8fff25df24f72e1e247759a17604b57a283",
+      "event_count": 5,
+      "snapshot_hash": "71222ab4cd1b59c7e7e402e111c0010c599f8a58b9dacac0bdc8fd95eddba8c1",
       "version": 1
     }
   },
@@ -242,6 +316,21 @@
         }
       },
       "started": "2026-12-08T11:11:01Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-08T11:17:00Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 29,
+      "seconds": 19,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        }
+      },
+      "started": "2026-12-08T11:16:41Z"
     }
   ]
 }
