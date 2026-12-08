@@ -125,7 +125,7 @@ describe("ボタン", () => {
   test("既存の icon-btn に md-copy-btn を足した形。押すと copyText、知らせは「コピーしました」", () => {
     expect(addButtons).toContain('iconBtn("copy", "コピー"');
     expect(addButtons).toContain('copyText(text(), "コピーしました")');
-    expect(md).toContain('import { $, copyText, div, esc, h, icon, iconBtn } from "./util.js";');
+    expect(md).toContain('import { $, copyText, div, esc, h, icon, iconBtn, toast } from "./util.js";');
   });
   test("アイコンは util.js の ICONS に足す（stroke のパスだけの形）", () => {
     expect(util).toContain('  copy: \'<rect x="9" y="9"');

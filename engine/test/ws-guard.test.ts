@@ -8,15 +8,18 @@ import { desk } from "../lib/app/desk-instance.ts";
 import { AGENTS_PAUSED, agentDir, SECRETARY } from "../lib/app/paths.ts";
 import { paused, setPaused } from "../lib/app/pause.ts";
 import { REF_LOOKUP_MAX } from "../public/js/protocol.js";
+import { SECRET_MSG } from "../lib/web/fileview.ts";
 import { onClientMessage } from "../lib/web/ws.ts";
 
 const fakeWs = () => {
   const sent: any[] = [];
   return { sent, ws: { send: (s: string) => void sent.push(JSON.parse(s)) } as any };
 };
+// 命令の組み立ては起こさない偽物（試験でアプリを開かない）
+const cmd = (target: string): [string, string[]] => ["true", [target]];
 const go = (m: unknown) => {
   const f = fakeWs();
-  onClientMessage(f.ws, JSON.stringify(m));
+  onClientMessage(f.ws, JSON.stringify(m), cmd);
   return f.sent;
 };
 const W = { summary: "要約", detail: "詳細" };
@@ -40,6 +43,13 @@ describe("チャットの検索の返事", () => {
 });
 
 describe("画面からの頼みが投げても落ちない", () => {
+  test("「アプリで開く」（fileOpen）は、開かないパスなら toast で断る（アプリは起こさない）", async () => {
+    const f = fakeWs();
+    onClientMessage(f.ws, JSON.stringify({ type: "fileOpen", p: ".env" }), cmd);
+    await new Promise((r) => setTimeout(r, 50)); // 解くのが非同期（realpath）
+    expect(f.sent).toEqual([{ type: "toast", text: SECRET_MSG }]);
+  });
+
   test("読み取り専用の間の ✓（todoDone）は toast で断る。TODO は済まない", () => {
     const t = todo();
     desk.readOnly = "試験";
@@ -146,7 +156,7 @@ describe("画面からの頼みが投げても落ちない", () => {
       throw new Error("壊れた");
     };
     try {
-      expect(() => onClientMessage({ send: () => { throw new Error("closed"); } } as any, JSON.stringify({ type: "todoOpen", id: "t1" }))).not.toThrow();
+      expect(() => onClientMessage({ send: () => { throw new Error("closed"); } } as any, JSON.stringify({ type: "todoOpen", id: "t1" }), cmd)).not.toThrow();
     } finally {
       desk.todoDetailMsg = orig;
     }

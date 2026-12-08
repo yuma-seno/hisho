@@ -11,9 +11,11 @@ import { log } from "../core/util.ts";
 import { REF_LOOKUP_MAX } from "../../public/js/protocol.js";
 import { admit } from "./gate.ts";
 import { changed } from "./hub.ts";
+import { type Cmd, openInApp } from "./openfile.ts";
 import { addSub, pushAll, removeSub } from "./push.ts";
 import { isRetired } from "./retired.ts";
 import { saveUploads, withImages } from "./uploads.ts";
+import { viewDeps } from "./viewdeps.ts";
 import { daysOf, listOf, lowerBound, moreMsg, searchMsg, windowMsg } from "./view.ts";
 
 // ユーザーが画面でした操作の決まりは app/user-actions.ts（届け先・知らせは、ここで会話につなぐ）
@@ -24,9 +26,10 @@ const PAGE = 120;
 export const CHAT_NONCE = /^n[0-9a-z]{1,40}$/;
 
 // 1 通の処理で何が起きても、プロセスを落とさない。投げたものは、画面に toast で返す（読み取り専用の間の保存の断りなど。画面は「できなかった」と知る）
-export function onClientMessage(ws: ServerWebSocket<unknown>, raw: string) {
+// cmd は「既定のアプリで開く」命令の組み立て（os のもの。web は os を読まないので、http.ts が組み立てる側から受け取って渡す）
+export function onClientMessage(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
   try {
-    dispatch(ws, raw);
+    dispatch(ws, raw, cmd);
   } catch (e) {
     const why = e instanceof Error ? e.message : String(e);
     log(`[画面] 頼みの処理に失敗した: ${why}`);
@@ -36,7 +39,7 @@ export function onClientMessage(ws: ServerWebSocket<unknown>, raw: string) {
   }
 }
 
-function dispatch(ws: ServerWebSocket<unknown>, raw: string) {
+function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
   const reply = (v: unknown) => ws.send(JSON.stringify(v));
   const a = admit(raw, (n) => agents.has(n), isRetired); // 受けるかの判断（型・gone）は web/gate.ts
   if (!a.ok) {
@@ -61,6 +64,13 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string) {
     }
     case "more":
       reply(moreMsg(key, msg.id)); // 押された項目の全文（会話ファイルの該当の行だけ読む。読むだけ）
+      break;
+    case "fileOpen":
+      // 既定のアプリで開く（パスを解くのも断るのもファイルを開く画面と同じ。開かなかったときだけ、咎めを toast で返す）
+      openInApp(msg.p, viewDeps, cmd).then(
+        (note) => note && reply({ type: "toast", text: note }),
+        (e) => reply({ type: "toast", text: `できなかった：${e instanceof Error ? e.message : e}` }),
+      );
       break;
     case "jump": {
       const list = listOf(key);

@@ -243,6 +243,7 @@ describe("native のダイアログの閉じ方は、右上の ×・外タップ
       expect(b![2].trim(), `${id} の中身は空（アイコンはモジュールが入れる）`).toBe("");
     }
     expect(html, "「パスをコピー」は文字のボタンのまま").toContain('<button id="fileCopy" type="button" class="btn sm">パスをコピー</button>');
+    expect(html, "「アプリで開く」は「パスをコピー」の隣の文字のボタン").toMatch(/<button id="fileCopy" type="button" class="btn sm">パスをコピー<\/button>\s*<button id="fileOpen" type="button" class="btn sm">アプリで開く<\/button>/);
   });
   test("× のアイコンは、そのダイアログを受け持つモジュールが起動のときに入れる（usage.js と同じ形）", () => {
     expect(src("js/views/agents.js")).toContain('$("searchClose").innerHTML = icon("close");');
@@ -254,11 +255,60 @@ describe("native のダイアログの閉じ方は、右上の ×・外タップ
     expect(src("js/app.js")).toContain('for (const d of document.querySelectorAll("dialog")) backdropCloses(d);');
     expect(src("js/views/chat-search.js")).not.toContain("e.target === dlg");
   });
-  test("図（mermaid）を開いている間は「パスをコピー」を隠し、パスのあるファイルを開いたら戻す", () => {
+  test("図（mermaid）を開いている間は「パスをコピー」も「アプリで開く」も隠し、パスのあるファイルを開いたら戻す", () => {
     const js = src("js/md.js");
     const openSvg = js.slice(js.indexOf("function openSvg"), js.indexOf("export async function openFile"));
-    expect(openSvg).toContain('$("fileCopy").hidden = true;');
-    expect(js.slice(js.indexOf("export async function openFile"))).toContain('$("fileCopy").hidden = false;');
+    const openFile = js.slice(js.indexOf("export async function openFile"));
+    for (const id of ["fileCopy", "fileOpen"]) {
+      expect(openSvg, `${id}（図にはパスがない）`).toContain(`$("${id}").hidden = true;`);
+      expect(openFile, `${id}（ファイルなら戻す）`).toContain(`$("${id}").hidden = false;`);
+    }
+  });
+  test("「パスをコピー」は実体の絶対パス（サーバーの X-Abs）を先に使う。届いていなければ、いま出しているパス", () => {
+    const js = src("js/md.js");
+    expect(js, "文字のファイルは X-Abs を dataset.abs に覚える").toContain('r.headers.get("X-Abs")');
+    expect(js, "画像は img 要素で読むので、ヘッダーだけ別に頼む").toContain('fetch(src, { method: "HEAD" })');
+    expect(js).toContain('copyForm($("file").dataset.abs || $("file").dataset.path');
+    expect(js, "「アプリで開く」は、表示中のパスをサーバーに解かせる").toContain('send({ type: "fileOpen", p })');
+  });
+});
+
+describe("native のダイアログの見出しは 1 段。題名が長くても、操作は右端の同じ段に残る", () => {
+  const css = readFileSync(new URL("../public/style.css", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  // 規則をセレクターで引く（media の中も、1 行 1 規則なので ^ で拾える）
+  const rule = (sel: string) => {
+    const esc = sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const m = css.match(new RegExp(`^${esc} \\{([^}]*)\\}`, "m"));
+    expect(m, `${sel} の規則`).not.toBeNull();
+    return m![1];
+  };
+  test("見出しは折り返さない。折り返すかは縮める前の幅で決まるので、長い題名があると × が次の段へ落ちる", () => {
+    expect(rule("dialog .dlg-head")).toContain("flex-wrap: nowrap");
+  });
+  test("題名の仮の幅は 0。題名の長さが、ほかのものの位置を決めない", () => {
+    expect(rule("dialog .dlg-head > strong")).toContain("flex: 1 1 0");
+    expect(rule("dialog .dlg-head > strong")).toContain("min-width: 0");
+  });
+  test("操作（.dlg-actions）は縮まない。狭いとき縮むのは題名のほう", () => {
+    expect(rule(".dlg-actions")).toContain("flex: none");
+  });
+  test("native のダイアログは、題名（strong）を .dlg-head の先頭に置く（この規則が当たる形）", () => {
+    for (const id of ["search", "file", "jump", "usage"]) {
+      const from = html.indexOf(`<dialog id="${id}"`);
+      const dlg = html.slice(from, html.indexOf("</dialog>", from));
+      expect(dlg, id).toMatch(/class="dlg-head">\s*<strong[\s>]/);
+    }
+  });
+  test("スマホの幅では、ファイルの窓は題名が 1 段目いっぱい・操作は決めた 2 段目（題名の長さで段が動かない）", () => {
+    const narrow = [...css.matchAll(/@media \(max-width: 480px\) \{([\s\S]*?)\n\}/g)].map(([, block]) => block);
+    expect(narrow.some((b) => b.includes("#file .dlg-head { flex-wrap: wrap") && b.includes("#file .dlg-head > strong { flex: 1 1 100%; }")), "狭い幅の #file の見出し").toBe(true);
+  });
+  test("TODO の詳細の見出しは dialog の中ではないので、縦積み（題名の下に札）のまま。横に並べるのは native の dialog だけ", () => {
+    const flexHeads = [...css.matchAll(/^([^{}\n]*\.dlg-head[^{}\n]*) \{([^}]*)\}/gm)]
+      .filter(([, , body]) => /display:\s*flex/.test(body))
+      .map(([, sel]) => sel.trim());
+    expect(flexHeads).toEqual(["dialog .dlg-head"]);
   });
 });
 
