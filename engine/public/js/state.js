@@ -61,7 +61,6 @@ on("@close", () => {
 on("sessions", (m) => {
   checkVersion(m.ver, tabStore, () => location.reload());
   S.ver = keepVer(S.ver, m.ver);
-  const before = S.agents;
   S.agents = m.agents ?? [];
   S.retired = m.retired ?? [];
   for (const a of [...S.retired, ...S.agents]) S.labels[a.name] = a.label;
@@ -71,7 +70,7 @@ on("sessions", (m) => {
   S.saveError = m.saveError ?? "";
   S.work = m.work ?? null;
   S.pause = m.pause ?? null;
-  changed({ sessions: true, gone: before.filter((a) => !agentOf(a.name)) });
+  changed({ sessions: true });
 });
 on("desk", (m) => {
   S.desk = m;

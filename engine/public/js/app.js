@@ -399,7 +399,6 @@ onState((what) => {
   if (what === "conn") renderConn();
   if (what?.sessions) {
     renderConn();
-    for (const a of what.gone ?? []) toast(`${a.label} はしまわれました`);
   }
   renderTabs();
   active?.refresh?.(what, shown, ui);
