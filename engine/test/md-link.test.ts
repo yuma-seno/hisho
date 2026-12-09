@@ -1,0 +1,98 @@
+// 文中のファイルのリンク（public/js/md-link-logic.js・public/js/md.js・public/js/views/todo-dialog.js・public/style.css）：
+// 押したときに画面のダイアログで開くのは画像と文字のファイルだけで、Office・PDF・zip などは OS のアプリで開く。
+// 本文に書かれた画像のパスは、その場に絵として出す（チャットも TODO の説明も、本文はすべて mdDiv を通る）。
+// 行き先を決める md-link-logic.js は marked に依らないので、偽の DOM を立てずにそのまま呼べる。
+// md.js は /vendor の marked を読むので import できず、配線は字で見る（md-copy.test.ts と同じ）
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { IMAGE_EXT, linkTitle, shownInDialog } from "../public/js/md-link-logic.js";
+
+const src = (p: string) => readFileSync(new URL(`../public/${p}`, import.meta.url), "utf8");
+const md = src("js/md.js");
+const css = src("style.css");
+const todo = src("js/views/todo-dialog.js");
+const talkSrc = src("js/views/talk.js");
+const between = (s: string, from: string, to: string) => s.slice(s.indexOf(from), s.indexOf(to));
+const mdBody = between(md, "export function md(", "export const mdDiv");
+const fileLink = between(md, "const fileLink =", "function openLink");
+const openLink = between(md, "function openLink", "function inlineImages");
+const inline = between(md, "function inlineImages", 'document.addEventListener(\n  "click"');
+const click = between(md, 'document.addEventListener(\n  "click"', "export async function openFile");
+
+describe("押したときの行き先", () => {
+  test("Office・PDF・zip と、知らない拡張子はアプリで開く", () => {
+    for (const p of ["secretary/報告.xlsx", "a.docx", "b.pptx", "c.pdf", "d.zip", "e.7z", "C:/tmp/f.bin", "g.unknown"]) expect(shownInDialog(p), p).toBe(false);
+  });
+  test("画像と文字のファイルは画面のダイアログで開く", () => {
+    for (const p of ["a.png", "b.JPG", "c.jpeg", "d.webp", "e.gif", "f.md", "g.markdown", "h.txt", "i.csv", "j.json", "k.yaml", "l.toml", "m.log", "n.html", "o.css", "p.ts", "q.py", "r.sh", "s.sql", "t.xml", "u.svg"]) expect(shownInDialog(p), p).toBe(true);
+  });
+  test("拡張子の大小は同じに扱う", () => {
+    expect(shownInDialog("A.XLSX")).toBe(false);
+    expect(shownInDialog("A.MD")).toBe(true);
+    expect(shownInDialog("A.PNG")).toBe(true);
+  });
+  test("title は押したときの行き先を言葉にする", () => {
+    expect(linkTitle("secretary/報告.xlsx")).toBe("アプリで開く");
+    expect(linkTitle("secretary/報告.pdf")).toBe("アプリで開く");
+    expect(linkTitle("secretary/報告.md")).toBe("画面で開く");
+    expect(linkTitle("secretary/図.png")).toBe("画面で開く");
+  });
+  test("墨で書いたもの（スキーマ・画像の種類）はサーバーの受けとそろえる", () => {
+    const viewImage = src("../lib/web/fileview.ts");
+    expect(viewImage).toContain("(png|jpe?g|webp|gif)");
+    expect(IMAGE_EXT.source).toBe("\\.(png|jpe?g|webp|gif)$");
+  });
+});
+
+describe("クリックの配線", () => {
+  test("ファイルのリンクは 1 つのハンドラーが受け、行き先は openLink が決める", () => {
+    expect(click).toContain('e.target.closest?.(".file-link")');
+    expect(click).toContain("openLink(a.dataset.path)");
+    expect(click, "ダイアログを開くかどうかは openLink が決める").not.toContain("openFile(a.dataset.path)");
+  });
+  test("ダイアログで開くものだけ openFile、ほかはサーバーにアプリで開くよう頼む", () => {
+    expect(openLink).toContain("if (shownInDialog(path)) return openFile(path);");
+    expect(openLink).toContain('send({ type: "fileOpen", p: path })');
+    expect(openLink, "つながっていないときは知らせる（開けなかったときの咎めはサーバーが返す）").toContain("toast(");
+  });
+  test("リンクの title は行き先に合わせる（地の文・markdown のリンク・TODO の元のメッセージ）", () => {
+    expect(fileLink).toContain("title: linkTitle(path)");
+    expect(md).toContain("Object.assign(a, { className: \"file-link\", title: linkTitle(path) })");
+    expect(md, "title を字で書かない（行き先は拡張子で変わる）").not.toContain('title: "画面で開く"');
+    expect(todo).toContain("title: linkTitle(path)");
+    expect(todo).toContain('import { linkTitle } from "../md-link-logic.js";');
+  });
+  test("ダイアログの「アプリで開く」ボタンは、種類に関わらずアプリで開く（そのまま）", () => {
+    expect(md).toContain('$("fileOpen").onclick = () => {');
+    expect(md).toContain('send({ type: "fileOpen", p })');
+  });
+});
+
+describe("本文の画像のパス", () => {
+  test("md() はファイルのリンクを付けた後に、画像のパスを絵にする", () => {
+    expect(mdBody).toContain("linkFiles(el);");
+    expect(mdBody).toContain("inlineImages(el);");
+    expect(mdBody.indexOf("linkFiles(el)")).toBeLessThan(mdBody.indexOf("inlineImages(el)"));
+  });
+  test("画像の拡張子のリンクだけを img にする（サーバーから読み、押すとダイアログで大きく開く）", () => {
+    expect(inline).toContain("a.file-link");
+    expect(inline).toContain("if (!IMAGE_EXT.test(path)) continue;");
+    expect(inline).toContain("/api/file?p=${encodeURIComponent(path)}");
+    expect(inline).toContain('loading: "lazy"');
+    expect(inline).toContain("openFile(path)");
+    expect(inline, "押した所で外の畳が開かないよう伝えない").toContain("e.stopPropagation()");
+  });
+  test("チャットも TODO の説明も本文は mdDiv を通るので、どの画面でも同じように絵になる", () => {
+    expect(talkSrc, "チャットの本文").toContain('mdDiv(text, "post-body bubble-sec")');
+    expect(todo, "TODO の本文").toContain('mdDiv(t.body, "dlg-body")');
+    expect(todo, "作業のメモ").toContain("mdDiv(w.memo");
+    expect(todo, "関連メッセージ").toContain('mdDiv(m.text ?? "", "post-body bubble-sec")');
+  });
+  test("絵の大きさは会話の「[画像] パス」の行と同じくらい。.md img の max-width: 100% に負けない形で書く", () => {
+    expect(css).toContain(".md img.md-img {");
+    const rule = css.match(/^\.md img\.md-img \{[^}]*\}$/m)?.[0] ?? "";
+    expect(rule).toContain("max-width: 180px");
+    expect(rule).toContain("max-height: 160px");
+    expect(rule).toContain("cursor: zoom-in");
+  });
+});
