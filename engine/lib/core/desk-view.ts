@@ -1,5 +1,5 @@
 // 机の見せ方：秘書が読む文（todo_list・task_list・chat_read・ticket_*）と、画面に渡す形（snapshot ほか）。状態は持たず、机（desk.ts）の状態を受け取って文や形にするだけ
-import { byPriority, byWorkPriority, isDue, isPriority, keepDone, OLD_LANE_LABEL, TURN_LABEL, TURNS, turnLabel, type By, type Change, type Diff, type Message, type Todo, type Ticket, type Work } from "./desk-types.ts";
+import { byPriority, byWorkPriority, isDue, isPj, isPriority, keepDone, OLD_LANE_LABEL, TURN_LABEL, TURNS, turnLabel, type By, type Change, type Diff, type Message, type Todo, type Ticket, type Work } from "./desk-types.ts";
 import { changeRows, stepRecords, type Row } from "./desk-changes.ts";
 
 export type DeskState = {
@@ -17,7 +17,7 @@ export type DeskState = {
 // snapshot の返り値（画面の desk メッセージ。3.3）。changes は変化の 1 行（desk-changes.ts の changeRows）
 export type DeskSnapshot = ReturnType<typeof deskRules> & {
   badDue: string[];
-  todos: (Todo & { ok: { turn: boolean; priority: boolean } })[]; // 並べて渡す（byPriority。画面が区分ごとに分ける）。済んだものは後ろ
+  todos: (Todo & { ok: { turn: boolean; priority: boolean; pj: boolean } })[]; // 並べて渡す（byPriority。画面が区分ごとに分ける）。済んだものは後ろ
   next: { text: string; at: string } | null;
   changes: Row[];
   steps: Record<string, Change>; // 変化の 1 行の steps（途中の記録の ID）の中身
@@ -40,6 +40,8 @@ export const requestText = (message: string, quote: string, link: string) =>
 
 // 優先度（無ければ出さない。おかしい値は、秘書が直せるように値ごと出す）
 const priorityText = (t: { priority?: unknown }) => (t.priority === undefined ? "" : isPriority(t.priority) ? `優先度 ${t.priority}` : `優先度がおかしい（${JSON.stringify(t.priority)}）`);
+// PJ（案件）の札（無ければ出さない。おかしい値は、秘書が直せるように値ごと出す）
+const pjText = (t: { pj?: unknown }) => (t.pj === undefined ? "" : isPj(t.pj) ? `PJ：${t.pj}` : `PJ がおかしい（${JSON.stringify(t.pj)}）`);
 
 // チャット：m の番号（m12 → 12）
 const mNum = (id: string) => Number(/^m(\d+)$/.exec(id)?.[1] ?? 0);
@@ -54,7 +56,7 @@ function todoLine(d: DeskState, t: Todo) {
   // 本文は出さず、あるかだけ（読むときは id を渡す）
   const c = chatOf(d, t.id);
   const ws = worksOf(d, t.id).map((w) => w.id);
-  const meta = [priorityText(t), t.due ? `期限：${t.due}` : "", c.count ? `メッセージ ${c.count}` : "", ws.length ? `作業 ${ws.join("・")}` : "", t.body?.trim() ? "本文あり" : ""].filter(Boolean).join("・");
+  const meta = [priorityText(t), t.due ? `期限：${t.due}` : "", pjText(t), c.count ? `メッセージ ${c.count}` : "", ws.length ? `作業 ${ws.join("・")}` : "", t.body?.trim() ? "本文あり" : ""].filter(Boolean).join("・");
   return `- [${t.id}] **${t.title}**${meta ? `（${meta}）` : ""}`;
 }
 
@@ -89,7 +91,7 @@ export function todoDetail(d: DeskState, id: string, closed?: Change) {
   const state = t.doneAt ? `済んだ（${fmt(t.doneAt)}・${t.doneBy === "user" ? "あなた" : "秘書"}）` : turnLabel(t.turn);
   const c = chatOf(d, t.id);
   const ws = d.works.filter((w) => w.todo === t.id);
-  const meta = [state, priorityText(t), t.due ? `期限：${t.due}` : "", t.ticket ? `元のチケット k${t.ticket}` : "", c.count ? `メッセージ ${c.count}` : "", ws.length ? `作業 ${ws.map((w) => w.id + (w.doneAt ? "（済）" : "")).join("・")}` : "", `更新 ${fmt(t.updatedAt)}`].filter(Boolean).join("・");
+  const meta = [state, priorityText(t), t.due ? `期限：${t.due}` : "", pjText(t), t.ticket ? `元のチケット k${t.ticket}` : "", c.count ? `メッセージ ${c.count}` : "", ws.length ? `作業 ${ws.map((w) => w.id + (w.doneAt ? "（済）" : "")).join("・")}` : "", `更新 ${fmt(t.updatedAt)}`].filter(Boolean).join("・");
   const quote = t.quote ? `\n\n元の言葉（${t.link || "場所なし"}）：\n${t.quote.replace(/\r/g, "").trim().replace(/^/gm, "> ")}` : "";
   const why = t.doneAt && closed ? `\n\n閉じた理由（${fmt(closed.ts)}）：${closed.summary}\n${closed.detail}` : "";
   return `- [${t.id}] **${t.title}**（${meta}）${why}${quote}\n\n${t.body?.replace(/\r/g, "").trim() || "（本文なし）"}`;
@@ -203,13 +205,13 @@ export function ticketText(t: Ticket) {
 
 // 画面が TODO を読むときの規則。画面に同じ式を持たせず、規則（desk-types.ts）の答えをここで渡す：
 // turns＝区分の並びと名前、turnNames＝記録に残る前の段の名前も含めた名前、turnNow＝前の段が今のどの区分にあたるか（今すぐ・近いうちに → あなたの番）。
-// TODO ごとの ok＝区分・優先度・チケットが読めるか（読めなければ画面が「おかしい」と出す）。badDue＝期限として読めない値（TODO と変化の記録に出てくる分。画面は、ここにないものを日付として読む）
+// TODO ごとの ok＝区分・優先度・PJ が読めるか（読めなければ画面が「おかしい」と出す）。badDue＝期限として読めない値（TODO と変化の記録に出てくる分。画面は、ここにないものを日付として読む）
 export const deskRules = () => ({
   turns: TURNS.map((id) => [id, TURN_LABEL[id]]),
   turnNames: { ...TURN_LABEL, ...OLD_LANE_LABEL },
   turnNow: Object.fromEntries(Object.keys(OLD_LANE_LABEL).map((k) => [k, "you"])),
 });
-const okOf = (t: Todo) => ({ turn: (TURNS as string[]).includes(t.turn), priority: t.priority === undefined || isPriority(t.priority) }); // 値があって読めなければ false（無いのは読める。作業の withWorkOk と同じ）
+const okOf = (t: Todo) => ({ turn: (TURNS as string[]).includes(t.turn), priority: t.priority === undefined || isPriority(t.priority), pj: t.pj === undefined || isPj(t.pj) }); // 値があって読めなければ false（無いのは読める。作業の withWorkOk と同じ）
 const withWorkOk = (w: Work) => ({ ...w, ok: { priority: w.priority === undefined || isPriority(w.priority) } }); // 作業の優先度が読めるか（無いのは読める）
 
 // 画面に渡すもの

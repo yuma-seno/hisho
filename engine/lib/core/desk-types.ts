@@ -9,6 +9,11 @@ export const keepDone = (doneAt: string | undefined, cut: number) => !doneAt || 
 // 優先度：0〜100 の整数（大きいほど先）。無くてもよい。読み込んだ値がおかしければ、並べるときは無いものと同じに扱う
 export const isPriority = (p: unknown): p is number => Number.isInteger(p) && (p as number) >= 0 && (p as number) <= 100;
 
+// PJ（案件）の札：自由文の短い文字列（例「経費精算」「採用」）。中央の登録簿は作らず、値でそのまままとめる（表記は書く人がそろえる）。
+// 見出しに出るので短く保つ。空（空白だけも）は「PJ なし」。読み込んだ値がおかしければ、まとめでは「PJ なし」に寄せ、札で「おかしい」と出す
+export const PJ_MAX = 20;
+export const isPj = (v: unknown): v is string => typeof v === "string" && v.trim() !== "" && v.trim().length <= PJ_MAX;
+
 // 期限は日付（YYYY-MM-DD）だけを持つ。曜日は持たず、画面が付ける（public/js/util.js の dueText。読めるかの判断は snapshot が badDue で渡す）。時刻や補足は本文に書く
 const pad2 = (n: number) => String(n).padStart(2, "0");
 export const ymd = (y: number, m: number, d: number) => {
@@ -30,6 +35,7 @@ export type Todo = {
   title: string;
   priority?: number; // 0〜100。byPriority は今のまま
   due?: string;
+  pj?: string; // PJ（案件）の札（例「経費精算」）。短い自由文。付けるのは秘書だけ（画面からは直せない）
   body?: string; // 説明（なぜ・やること・リンク）。現状メモは書かない（作業 s の memo に書く）
   ticket?: number; // 昔の欄。読むだけ。新しくは付けない
   quote?: string;
@@ -70,7 +76,7 @@ export type Work = {
 };
 
 // 変わった欄（前と後）。足したときは後だけ。画面で「何がどう変わったか」を見せるのに使う
-export type Field = "turn" | "title" | "priority" | "due" | "body" | "quote" | "link";
+export type Field = "turn" | "title" | "priority" | "due" | "pj" | "body" | "quote" | "link";
 export type Diff = { field: Field; before?: string; after?: string };
 // 変化の記録。新しい記録は turn・from（前の区分）を持つ。前の版の記録（lane・from が前の段）は、読むときに normalizeChange が直す（changes.jsonl は書き換えない）
 export type Change = {

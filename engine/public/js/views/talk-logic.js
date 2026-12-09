@@ -52,6 +52,22 @@ export function groupByTurn(todos, turns) {
   return groups.filter((g) => g.items.length);
 }
 
+// PJ なしのまとめの名前（空・未設定・読めない値）
+export const PJ_NONE = "PJ なし";
+// PJ ごとに分ける（値の名前の順、PJ なしは最後）。todos は机の順（優先度）のまま、中の並びは崩さない。
+// 読めない値（文字でない・空白だけ）は PJ なし に寄せる（行と詳細の札が「PJ がおかしい」と値ごと出すので、ここでは分けない）
+export function groupByPj(todos) {
+  const by = new Map();
+  for (const t of todos) {
+    const k = typeof t.pj === "string" && t.pj.trim() ? t.pj.trim() : "";
+    if (!by.has(k)) by.set(k, []);
+    by.get(k).push(t);
+  }
+  const names = [...by.keys()].filter(Boolean).sort((a, b) => a.localeCompare(b, "ja"));
+  if (by.has("")) names.push("");
+  return names.map((pj) => ({ pj: pj || PJ_NONE, items: by.get(pj) }));
+}
+
 // ---------------- 送信の控え（3.2） ----------------
 // 控えの置き場 st は { get(key), set(key, v) → 入れられたか, del(key), keys() }（sessionStorage を webStore で包んだもの。試験では Map で差し替える）。
 // タブごとに分かれる（localStorage だと、ほかのタブが画像のない控えを見つけて消してしまう）。同じタブの読み込み直しでは残り、タブを閉じると消える。

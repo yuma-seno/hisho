@@ -12,7 +12,7 @@
  */
 import { randomBytes } from "node:crypto";
 import type { ChatLine, DeskStore } from "./ports.ts";
-import { audienceOf, DESK_VERSION, isDue, isPriority, keepDone, TURNS, TURN_LABEL, type By, type Change, type Diff, type Field, type Message, type Todo, type Turn, type Ticket, type Work } from "./desk-types.ts";
+import { audienceOf, DESK_VERSION, isDue, isPriority, keepDone, PJ_MAX, TURNS, TURN_LABEL, type By, type Change, type Diff, type Field, type Message, type Todo, type Turn, type Ticket, type Work } from "./desk-types.ts";
 import { fixDues, migrateToChat, normalizeChange, normalizeTodos, normalizeWorks, oddTodoNotes } from "./desk-migrate.ts";
 import { backupSuffix, classify } from "./form.ts";
 import * as view from "./desk-view.ts";
@@ -36,6 +36,14 @@ const checkBody = (b: unknown) => {
   if (b !== undefined && typeof b !== "string") throw new Error("本文（body）は文字で渡す");
   if (typeof b === "string" && b && !b.trim()) throw new Error("本文（body）が空白だけ（本文がなければ省く。消すときは空文字）");
 };
+// PJ（案件）の札。自由文の短い 1 行（前後の空白は落とし、中の空白は 1 つにまとめる）。空（空白だけも）は「なし」（足すときは付けない・変えるときは消す）。
+// 見出しに出るので長すぎる値は断る（切ると、書いた人と見出しの値が静かに食い違う）
+const pjOf = (p: string) => p.replace(/\s+/g, " ").trim();
+export const checkPj = (p: unknown) => {
+  if (p === undefined) return;
+  if (typeof p !== "string") throw new Error(`PJ は文字で渡す（消すときは空文字）。渡した値：${JSON.stringify(p)}`);
+  if (pjOf(p).length > PJ_MAX) throw new Error(`PJ が長すぎる（${PJ_MAX} 字まで。値ごとに見出しでまとめるので短く書く）。渡した値：「${p}」`);
+};
 
 // 元の言葉（quote）と元の場所（link）の検証。場所が k27（過去のチケット）・m12（チャットのメッセージ）の形なら、そのユーザーの書き込みに言葉がそのまま入っていること（空白・改行の違いは見ない）
 const noSpace = (s: string) => s.replace(/\s+/g, "");
@@ -58,7 +66,7 @@ export function checkDue(s: string) {
   if (!isDue(s)) throw new Error(`期限は日付だけで書く（YYYY-MM-DD。例 2026-11-12）。「今日」・曜日・時刻・文は入れられない（曜日は画面が付ける。時刻や補足は本文に書く）。渡した値：「${s}」`);
 }
 
-const FIELDS: Field[] = ["turn", "title", "priority", "due", "body", "quote", "link"];
+const FIELDS: Field[] = ["turn", "title", "priority", "due", "pj", "body", "quote", "link"];
 const fieldOf = (t: Todo, f: Field) => (t[f] === undefined || t[f] === "" ? undefined : String(t[f]));
 
 const CHANGES_KEEP = 500; // 手元に持つ変化の数（ファイルには全部残る）
@@ -377,18 +385,20 @@ export class Desk {
       throw new Error(`元の言葉が ${[...ts.map((t) => `k${t.id}`), ...um.map((m) => m.id)].join("・")} のユーザーの書き込みに見つからない（言い換えず、書き込みの文をそのまま引く。空白・改行の違いは見ない。空白を除いて ${MIN_QUOTE} 字に満たない言葉は、書き込み 1 件の全文のときだけ通る）`);
   }
 
-  add(by: By, a: { turn: Turn; title: string; priority: number; due?: string; body?: string; quote: string; link: string; summary: string; detail: string; mirror?: string }) {
+  add(by: By, a: { turn: Turn; title: string; priority: number; due?: string; pj?: string; body?: string; quote: string; link: string; summary: string; detail: string; mirror?: string }) {
     this.writable();
     checkTurn(a.turn);
     filled(a.title, "題名（title）");
     this.checkQuote(a.quote, a.link);
     checkPriority(a.priority); // null も断る
     if (a.due) checkDue(a.due);
+    checkPj(a.pj);
     checkBody(a.body);
     this.checkMirror(a.mirror);
     this.checkWhy(a);
+    const pj = a.pj === undefined ? "" : pjOf(a.pj);
     const res = this.tx(() => {
-      const t: Todo = { id: `t${++this.seq}`, turn: a.turn, title: a.title.trim(), priority: a.priority, ...(a.due ? { due: a.due } : {}), ...(a.body ? { body: a.body } : {}), quote: a.quote.trim(), link: a.link.trim(), createdAt: now(), updatedAt: now() };
+      const t: Todo = { id: `t${++this.seq}`, turn: a.turn, title: a.title.trim(), priority: a.priority, ...(a.due ? { due: a.due } : {}), ...(pj ? { pj } : {}), ...(a.body ? { body: a.body } : {}), quote: a.quote.trim(), link: a.link.trim(), createdAt: now(), updatedAt: now() };
       this.todos.push(t);
       const diff: Diff[] = FIELDS.map((field) => ({ field, after: fieldOf(t, field) })).filter((d) => d.after !== undefined);
       const ch = this.record({ by, action: "add", todo: t.id, title: t.title, turn: t.turn, summary: a.summary, detail: a.detail, diff, ...(a.mirror ? { mirror: a.mirror } : {}) });
@@ -399,7 +409,7 @@ export class Desk {
     return res;
   }
 
-  update(by: By, a: { id: string; turn?: Turn; title?: string; priority?: number; due?: string; body?: string; quote?: string; link?: string; summary: string; detail: string; mirror?: string }) {
+  update(by: By, a: { id: string; turn?: Turn; title?: string; priority?: number; due?: string; pj?: string; body?: string; quote?: string; link?: string; summary: string; detail: string; mirror?: string }) {
     this.writable();
     const t0 = this.requireTodo(a.id, "変える");
     if (t0.doneAt) throw new Error(`済んだ TODO は変えられない: ${a.id}（要るなら新しく足す）`);
@@ -409,6 +419,7 @@ export class Desk {
     if (a.title !== undefined) filled(a.title, "題名（title。消せない）");
     if (a.priority !== undefined) checkPriority(a.priority);
     if (a.due) checkDue(a.due);
+    checkPj(a.pj);
     checkBody(a.body);
     this.checkMirror(a.mirror);
     this.checkWhy(a);
@@ -420,6 +431,7 @@ export class Desk {
       if (a.title !== undefined) t.title = a.title.trim();
       if (a.priority !== undefined) t.priority = a.priority;
       if (a.due !== undefined) a.due ? (t.due = a.due) : delete t.due;
+      if (a.pj !== undefined) pjOf(a.pj) ? (t.pj = pjOf(a.pj)) : delete t.pj;
       if (a.body !== undefined) a.body ? (t.body = a.body) : delete t.body;
       if (a.quote !== undefined) t.quote = a.quote.trim();
       if (a.link !== undefined) t.link = a.link.trim();
