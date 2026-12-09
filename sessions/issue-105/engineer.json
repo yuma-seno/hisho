@@ -1681,13 +1681,277 @@
       "role": "tool",
       "content": "{\"number\":138,\"url\":\"https://github.com/yuma-seno/hisho/pull/138\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-bc334c71031ab5bc"
+    },
+    {
+      "role": "user",
+      "content": "PR #138: 画面の「…」からエージェントの表示名を変える（定義の label 行だけ）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #105\n\n/reviewer\n\nPart of #105\n会話画面の「…」に「名前を変える」が付きました。そこで変えた表示名は、左の一覧・会話の見出し・秘書のトレイに出ます。書き換えるのは `agents/<名前>/agent.md`（秘書は `secretary/agent.md`）の先頭の `---` の囲みの中の `label:` の行だけで、ほかの欄・本文・行末（CRLF）・BOM はそのまま残ります。\n\n変更は 3 か所です。`engine/public/js/views/chat.js:120` がメニュー項目を足し、`prompt()` でいまの label を既定値にして `rename` 電文を送ります（空・キャンセル・現名と同じなら送りません）。`engine/public/js/protocol.js:22` の表に `rename` を足し、`engine/lib/web/ws.ts:174` が受けて `engine/lib/app/agents.ts:139` の `setLabel` を呼びます。しまったもののメニューは見るだけなので触っていません。\n\n書き換えたあとの読み直しと配信は、既存の見回し（1.5 秒ごとの `loadAgents` → `changed`）に任せました。書き換えから直に `loadAgents` を呼ぶと `DefEvents` に届かず、動いている会話への「定義が変わった」の知らせが落ちるためです。label の整えは `cleanLabel` の規則を `tidyLabel` に切り出して共有しました（空のときに名前に落ちるのは読み側の都合なので、書き側は空を断ります）。\n\n空の名前・40 文字超・いないエージェント・`---` の囲みがない定義は断り、既存の `onClientMessage` の catch が「できなかった：…」の toast で画面に返します。定義の中に `label:` が重なっている場合は、後ろの行を消して 1 行にします（YAML がどちらを採るかで書いた値が効かなくなるため）。\n\n<details>\n<summary>検証（走らせたコマンドと結果）</summary>\n\n- `cd engine && bun test test/agents.test.ts test/protocol.test.ts` → 38 pass / 0 fail。足した試験は、label 行だけが変わること（本文の `label:` で始まる行を含め、ファイル全体を原文と突き合わせ）、`label:` の行がない定義に 1 行足すだけであること、CRLF の定義で行末が変わらないこと、現名と同じなら書かないこと、空・40 文字超・いない名前・囲みなしを断ること、`\\` を YAML の逃げ文字として重ねて書いて読み直すと元に戻ること（BOM も残る）、読み直しで新しい label になり `defChanged` が 1 回出ること。\n- `bun test --isolate --path-ignore-patterns=…`（`.github/atomaton/config.yaml` の `checks` の 2 番目と同じ引数）→ 1764 pass / 0 fail / 30 skip（1794 tests・97 files）。\n- 参考：引数なしの `bun test` は 44 fail / 24 errors になりますが、この変更とは関係ありません。`git archive HEAD` を別の場所に展開した素の木で同じコマンドを走らせ、失敗した試験名 20 件が完全に一致することを確かめました（同一プロセスで走ることによる `preload` の置き場所の衝突と、Windows 向けの試験）。`--isolate` を付ける CI の試験は通ります。\n- `bun build --target=browser engine/public/js/views/chat.js` は `md.js` の `/vendor/marked.js` を解決できずに止まります。素の木でも同じなので、この変更で構文が壊れたわけではありません。ただしブラウザで実際にメニューを押す確認はしていません（この環境にブラウザがありません）。電文の形は `protocol.test.ts` の表の自動検査が、送り側と一致することを見ています。\n- 秘密の走査（`checks` の 1 番目）は、この環境では gitleaks の版を取れず（`gh exited 4`）走りませんでした。スキャンは何も見ていないので、この枝に秘密がない証拠にはなりません。\n\n</details>\n\nドキュメントは `docs/design.md` のエージェントの行と、秘書の `skills/agents/SKILL.md` に「画面からも変えられる」旨を 1 文ずつ足しました。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48350411902)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T16:47:21Z",
+        "event_type": "pr_opened",
+        "id": "pr-138",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T18:04:46Z",
+        "event_type": "issue_comment",
+        "id": 7560949361,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md\nindex 5e42c3c..23251f3 100644\n--- a/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md\n+++ b/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md\n@@ -35,7 +35,7 @@ description: サブエージェントかエージェントに仕事を振る・\n - 定義には、何のために何を見るかの目的と観点を書く。「15 分を超えたら」「1 日以上」のような時間の閾値は書かず、そのときの期限や状況を見て判断させる（数字が要るのは、道具の制約のように機械が守るものだけ）。\n - 名前：一覧で何の仕事か分かる短い英字（例：`pr12-review`）。画面の名前（label）は日本語で、ひと目で読める短さにする（2〜8 字ほど。例：「PR12 レビュー」）。説明は purpose に書く。\n - どのエージェントにも課す決まりは 2 つ：経緯を `agents/<名前>/work/notes.md` に書かせる（会話を作り直しても続けられるように）。終わった仕事のエージェントは `agents/_retired/` にしまう。\n-- フォルダを置けば、画面の一覧に出る。会話は、最初に send したとき（またはユーザーが話しかけたとき）に始まる。定義の本文か label を書き換えたら、サーバーがそのエージェントに「定義が変わったので読み直す」と知らせる（休止中なら次に起きたときに）。作ったとき・しまったときは、報告として要るものだけチャットに書く。\n+- フォルダを置けば、画面の一覧に出る。会話は、最初に send したとき（またはユーザーが話しかけたとき）に始まる。定義の本文か label を書き換えたら、サーバーがそのエージェントに「定義が変わったので読み直す」と知らせる（休止中なら次に起きたときに）。表示名だけなら、利用者が会話画面の「…」→「名前を変える」からも変えられる（同じ label の行を書き換える）。作ったとき・しまったときは、報告として要るものだけチャットに書く。\n \n **よい例**：`pr12-review`（PR #12 のレビュー）：A さんの PR #12 のレビューの下準備。指摘の一覧と、コメントの下書きを `agents/pr12-review/work/review.md` に置いたら終わり。コメントは投稿しない。\n \ndiff --git a/docs/design.md b/docs/design.md\nindex 3875a84..92c248e 100644\n--- a/docs/design.md\n+++ b/docs/design.md\n@@ -239,7 +239,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時\n | 変化（`#/changes`・`#/changes/<t の ID>`。TODO の一覧の右上の時計から。ページ） | TODO の変化を、TODO×日（JST）で 1 行（新しい日が先。いちばん新しい日だけ開く。1 行は前 → 今の差と、展開して途中の記録）で出す。ユーザー本人の操作・`mirror` の付いた記録・`agent` 向けの記録は出さない。`#/changes/<t の ID>` はその TODO の行だけに絞り（TODO の詳細のボタンから）、上の × で外す（履歴に積まず置き換える）。絞り込みでは、どの日もどの行も開いて出し、行の題名の代わりにその日の最後の記録の要約を出す（その TODO の履歴として読める）。絞り込みは、画面に届いている直近の変化の中から選ぶ。既読・未読はない。メニューには出さず、数も出さない |\n | チャット（`#/chat`・`#/chat/m12`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と、帯から伸びる見出し（TODO ごとに 12 色の淡い色。番号で決まる。済んだ TODO・作業（`doneAt` がある）は灰。押すと詳細のダイアログ。チャットの位置は動かない）。日ごとの入れ物（`section.day`）に分け、日の見出し（「11/30（月）」。年が今年と違えば年も）が上端に留まり、その下に TODO の見出しが留まる。帯は日をまたぐと切れ、見出しが付き直る。既読は `chat-read.json` の位置 1 つ（全端末で共通）：画面が前に出ていて（PC は窓にフォーカスもあり）、TODO の詳細を開いていなくて、メッセージの下の縁が画面の中にあれば、止まって 0.4 秒後に `chatRead` を送って位置を進める（進むだけ）。未読の最初（位置より新しい、あなた以外のメッセージの最初）は、開いたとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときに、最新の窓が届いてから決め直し、その上に文字のない細い線を引く（決めるまで既読は付けない）。いちばん下を見ていたとき（開いた直後を含む）だけ、線を上端（日・TODO の見出しの下）へ置く。上を読んでいたとき・飛んだときは、線を引くだけ。未読がなければいちばん下から始める。線は読んでいる間は動かさない。書く欄は下に固定（画像も添えられる）。送信は `nonce` を付けて端末に控え、`chatAck` が来るまで、つなぎ直すたびに同じ `nonce` で送り直す。読み取り専用のときは書く欄を止めて帯を出す。「次にやること」は出さない |\n | 作業（`#/tasks`・`#/tasks/s3`） | 開いているものと、7 日以内に済んだもの。押すと memo が開く。読むだけ。7 日より前に済んだ作業を番号で指されたとき（チャットの s・作業に移った古い t のリンク、`#/tasks/s3`）は、サーバーから引いて 1 件だけ下に出す（`refLookup`）。TODO（`#/todo/t12`）は、一覧にない 7 日より前に済んだ TODO でも、詳細のダイアログを開く（サーバーが引く）|\n-| エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧（要対応・動いている・休止中）と会話。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」 |\n+| エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧（要対応・動いている・休止中）と会話。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・名前を変える（定義の label の行だけ書き換える）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」 |\n | 設定（`#/settings`） | この端末の通知・サーバーとのつながり |\n \n - TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（TODO は「t12」、済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（優先度・期限・更新の種類）。ただしスマホの TODO は、期限・札を題名の下の 2 行目に置く（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。あなたの番は、形ではなく色で示す：期限が過ぎた・今日・明日のもの（あなたの番）は左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、あなたの番だけ（人待ち・秘書が対応中の期限は秘書や相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。\ndiff --git a/engine/lib/app/agents.ts b/engine/lib/app/agents.ts\nindex 67ddcbe..649a496 100644\n--- a/engine/lib/app/agents.ts\n+++ b/engine/lib/app/agents.ts\n@@ -2,12 +2,12 @@\n // 先頭の --- で囲んだ所が設定（YAML：label・purpose・runtime・model・effort・tools）、残りがエージェントの指示。\n // 実行体ごとの欄（Claude Code なら、フォルダの settings.json と skills\\ など）は、実行体の読み方（DefReader）が読む。\n // ここは、読む・一覧を差し替える・知らせる。前後の差は core/agent-diff.ts、控えへの書き込みは受ける側（呼ぶ側の控え）\n-import { existsSync, readdirSync } from \"node:fs\";\n+import { existsSync, readdirSync, readFileSync, writeFileSync } from \"node:fs\";\n import { join } from \"node:path\";\n import { diffAgents } from \"../core/agent-diff.ts\";\n import type { Agent, DefReader } from \"../core/agent-types.ts\";\n import { AGENTS_DIR, agentDir, agentRel, NAME_RE, SECRETARY } from \"./paths.ts\";\n-import { readText } from \"../core/read-text.ts\";\n+import { readText, stripBom } from \"../core/read-text.ts\";\n import { forget, peek, peekRetired, rec, saveSoon, unretire } from \"./record.ts\";\n import { restoreTools, toolsOf } from \"./tool-kits.ts\";\n import { log, sha } from \"../core/util.ts\";\n@@ -69,14 +69,14 @@ const errors = new Map<string, { key: string; count: number }>(); // 読めな\n export const labelOf = (name: string) => agents.get(name)?.label ?? peek(name).def?.label ?? name;\n \n // label から、見えない文字・引用符・山かっこ・= を除いて整える（囲みの属性に入れても形が崩れないように）\n-function cleanLabel(raw: unknown, name: string) {\n-  const cleaned = String(raw ?? name)\n+function tidyLabel(raw: unknown) {\n+  return String(raw ?? \"\")\n     .normalize(\"NFKC\")\n     .replace(/[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}\"<>=“”„‟‘’«»]/gu, \"\")\n     .replace(/\\s+/g, \" \")\n     .trim();\n-  return cleaned || name;\n }\n+const cleanLabel = (raw: unknown, name: string) => tidyLabel(raw) || name;\n \n // しまったエージェント（agents\\_retired\\<名前>\\）の名前と目的。agent.md を読めなければ、最後に読めた控え（画面の「しまったもの」に出す）\n export function retiredMeta(name: string): { label: string; purpose: string } {\n@@ -134,6 +134,34 @@ function readOne(name: string): Agent {\n   };\n }\n \n+// 画面から表示名（定義の label の行）を変える。書き換えるのは先頭の --- の囲みの中の label: の行だけで、ほかの行・本文には触れない。\n+// 読み直しと配信は見回し（boot/server.ts の poll → loadAgents → changed）に任せる：ここから直に loadAgents を呼ぶと、動いている会話への「定義が変わった」の知らせが届かない\n+export function setLabel(name: string, raw: unknown) {\n+  const cur = agents.get(name);\n+  if (!cur) throw new Error(`${name} はいません`);\n+  const label = tidyLabel(raw);\n+  if (!label) throw new Error(\"名前が空です\");\n+  if ([...label].length > 40) throw new Error(\"名前が長すぎます（40 文字まで）\");\n+  if (label === cur.label) return;\n+  const file = join(agentDir(name), \"agent.md\");\n+  const rawText = readFileSync(file, \"utf8\");\n+  const bom = rawText.charCodeAt(0) === 0xfeff ? \"\\ufeff\" : \"\"; // メモ帳が付けた BOM は書き戻しても残す\n+  const src = stripBom(rawText);\n+  const m = src.match(/^---(\\r?\\n)([\\s\\S]*?)\\1---(?=\\r?\\n|$)/); // 囲みの中だけを見る（本文の label: で始まる行を巻き込まない）\n+  if (!m) throw new Error(`定義（${defRel(name)}）の先頭に --- の囲みがないので、名前を変えられません`);\n+  const eol = m[1];\n+  const lines = m[2].split(eol);\n+  const line = `label: \"${label.replace(/\\\\/g, \"\\\\\\\\\")}\"`; // cleanLabel が \" を落とすので、二重引用符はここでしか現れない。\\ だけは YAML の逃げ文字なので重ねる\n+  const at = lines.findIndex((l) => /^label[ \\t]*:/.test(l));\n+  if (at < 0) lines.unshift(line);\n+  else {\n+    lines[at] = line;\n+    // 同じ鍵が重なっている定義は、後ろの行を消す（YAML がどちらを採るかで書いた値が効かなくなる）\n+    for (let i = lines.length - 1; i > at; i--) if (/^label[ \\t]*:/.test(lines[i])) lines.splice(i, 1);\n+  }\n+  writeFileSync(file, `${bom}---${eol}${lines.join(eol)}${eol}---${src.slice(m[0].length)}`);\n+}\n+\n // 読み直す。返すのは指示か label が変わったエージェント（notify なら、ev.defChanged でも知らせる）。何も変わらなければ false\n export function loadAgents(ev: DefEvents, notify = true): string[] | false {\n   const booting = sig === \"\";\ndiff --git a/engine/lib/web/ws.ts b/engine/lib/web/ws.ts\nindex ed15892..0784438 100644\n--- a/engine/lib/web/ws.ts\n+++ b/engine/lib/web/ws.ts\n@@ -1,6 +1,6 @@\n // 画面からの頼み（WebSocket のメッセージの振り分け）。受けるかの判断は gate.ts、読み取りは view.ts・retired.ts、書き込みの決まりは app/user-actions.ts（web.ts の分割）\n import type { ServerWebSocket } from \"bun\";\n-import { agents, labelOf } from \"../app/agents.ts\";\n+import { agents, labelOf, setLabel } from \"../app/agents.ts\";\n import { desk } from \"../app/desk-instance.ts\";\n import { SECRETARY } from \"../app/paths.ts\";\n import { notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions } from \"../app/session.ts\";\n@@ -171,6 +171,9 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {\n     case \"rebuild\":\n       rebuildSession(key);\n       break;\n+    case \"rename\":\n+      setLabel(key, msg.label); // 定義の label の行だけを書き換える（読み直しと配信は見回しがやる）\n+      break;\n     case \"workSet\": {\n       // 見出しの札を押した：業務中・業務外を切り替え、秘書に知らせる（通知はしない。押した本人が見ている）\n       if (!setWork(msg.on)) break;\ndiff --git a/engine/public/js/protocol.js b/engine/public/js/protocol.js\nindex 1b5b582..9cebcfe 100644\n--- a/engine/public/js/protocol.js\n+++ b/engine/public/js/protocol.js\n@@ -19,6 +19,7 @@ export const TO_SERVER = {\n   interrupt: { agent: \"live\", fields: {} },\n   stopTask: { agent: \"live\", fields: { taskId: \"string\" } },\n   rebuild: { agent: \"live\", fields: {} },\n+  rename: { agent: \"live\", fields: { label: \"string\" } }, // 表示名を変える（定義の label の行だけを書き換える）\n   search: { fields: { q: \"string\" } },\n   desk: { fields: {} },\n   usageDetail: { fields: {} },\ndiff --git a/engine/public/js/util.js b/engine/public/js/util.js\nindex 687d5f4..b2cd98a 100644\n--- a/engine/public/js/util.js\n+++ b/engine/public/js/util.js\n@@ -37,6 +37,7 @@ const ICONS = {\n   \"bell-off\": '<path d=\"M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z\"/><path d=\"M10 20a2 2 0 0 0 4 0\"/><path d=\"M4 4l16 16\"/>',\n   image: '<rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"15\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"M20.5 16l-5-5-8 8.5\"/>',\n   copy: '<rect x=\"9\" y=\"9\" width=\"11.5\" height=\"11.5\" rx=\"2\"/><path d=\"M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1\"/>',\n+  edit: '<path d=\"M4 20h4L20 8a2.8 2.8 0 0 0-4-4L4 16v4Z\"/><path d=\"m14.5 5.5 4 4\"/>',\n   dots: '<circle cx=\"5\" cy=\"12\" r=\"1.3\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\"/><circle cx=\"19\" cy=\"12\" r=\"1.3\"/>',\n   send: '<path d=\"M4 12 20 4l-6 16-3-7-7-1Z\"/>',\n   down: '<path d=\"M12 5v14M6 13l6 6 6-6\"/>',\ndiff --git a/engine/public/js/views/chat.js b/engine/public/js/views/chat.js\nindex 781b097..4faa6d3 100644\n--- a/engine/public/js/views/chat.js\n+++ b/engine/public/js/views/chat.js\n@@ -117,6 +117,20 @@ function head() {\n   menuEl.replaceChildren(\n     h(\"button\", { type: \"button\", role: \"menuitem\", html: `${icon(\"calendar\")}日時へ移動`, onclick: () => ((menuEl.hidden = true), openJump()) }),\n     h(\"button\", { type: \"button\", role: \"menuitem\", html: `${icon(\"chevron\")}${expandAll ? \"すべて畳む\" : \"すべて開く\"}`, onclick: () => ((menuEl.hidden = true), setExpandAll(!expandAll)) }),\n+    a\n+      ? h(\"button\", {\n+          type: \"button\",\n+          role: \"menuitem\",\n+          html: `${icon(\"edit\")}名前を変える`,\n+          onclick: () => {\n+            menuEl.hidden = true;\n+            const v = prompt(`表示名を変えます（${cur === SECRETARY ? \"secretary\" : `agents/${cur}`}/agent.md の label の行だけを書き換えます）`, a.label);\n+            const label = (v ?? \"\").trim();\n+            if (!label || label === a.label) return;\n+            send({ type: \"rename\", agent: cur, label });\n+          },\n+        })\n+      : null,\n     a?.sessionId ? h(\"button\", { type: \"button\", role: \"menuitem\", html: `${icon(\"chat\")}会話 ID をコピー`, onclick: () => ((menuEl.hidden = true), copyText(a.sessionId, \"会話 ID をコピーしました\")) }) : null,\n     a?.sessionId\n       ? h(\"button\", {\ndiff --git a/engine/test/agents.test.ts b/engine/test/agents.test.ts\nindex 86ae944..0de4ab2 100644\n--- a/engine/test/agents.test.ts\n+++ b/engine/test/agents.test.ts\n@@ -1,6 +1,6 @@\n // 定義の読み方（adapters/claude-code/definition.ts）と読み直しの差（core/agent-diff.ts）。偽の差分・一時フォルダだけ\n import { describe, expect, test } from \"bun:test\";\n-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from \"node:fs\";\n+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from \"node:fs\";\n import { tmpdir } from \"node:os\";\n import { join } from \"node:path\";\n import { claudeDefReader } from \"../lib/adapters/claude-code/definition.ts\";\n@@ -204,3 +204,104 @@ describe(\"道具の選び方（agent.md の tools 欄）\", () => {\n     }\n   });\n });\n+\n+// 画面の「…」→ 名前を変える（lib/web/ws.ts の rename → app/agents.ts の setLabel）は、定義の label の行だけを書き換える\n+describe(\"画面からの表示名の変更（setLabel）\", () => {\n+  async function setup(tag: string) {\n+    const A = await import(`../lib/app/agents.ts?${tag}`);\n+    A.registerRuntime(\"claude-code\", claudeDefReader);\n+    const { AGENTS_DIR } = await import(\"../lib/app/paths.ts\");\n+    const changed: string[] = [];\n+    const ev: any = { unreadable() {}, defChanged: (n: string) => changed.push(n), modelChanged() {}, procChanged() {}, removed() {} };\n+    const dir = (n: string) => join(AGENTS_DIR, n);\n+    const write = (n: string, text: string) => {\n+      mkdirSync(dir(n), { recursive: true });\n+      writeFileSync(join(dir(n), \"agent.md\"), text);\n+    };\n+    const read_ = (n: string) => readFileSync(join(dir(n), \"agent.md\"), \"utf8\");\n+    return { A, ev, changed, write, dir, read: read_ };\n+  }\n+\n+  test(\"label の行だけが変わる（ほかの欄も、本文の label: で始まる行もそのまま）。読み直すと新しい label になり、知らせは 1 回\", async () => {\n+    const { A, ev, changed, write, dir, read } = await setup(\"label-set\");\n+    try {\n+      const before = \"---\\nlabel: 旧名\\npurpose: 目的\\nmodel: opus\\n---\\n本文\\nlabel: 本文の行\\n\";\n+      write(\"lb-one\", before);\n+      A.loadAgents(ev, false);\n+      A.setLabel(\"lb-one\", \"  新しい　名前 \");\n+      expect(read(\"lb-one\")).toBe(before.replace(\"label: 旧名\", 'label: \"新しい 名前\"'));\n+      A.loadAgents(ev); // 見回しと同じで、知らせも出す\n+      expect(A.agents.get(\"lb-one\")!.label).toBe(\"新しい 名前\");\n+      expect(A.agents.get(\"lb-one\")!.purpose).toBe(\"目的\");\n+      expect(changed).toEqual([\"lb-one\"]);\n+    } finally {\n+      rmSync(dir(\"lb-one\"), { recursive: true, force: true });\n+    }\n+  });\n+\n+  test(\"label の行がない定義には、囲みの先頭に行を足すだけ（ほかはそのまま）\", async () => {\n+    const { A, ev, write, dir, read } = await setup(\"label-insert\");\n+    try {\n+      write(\"lb-none\", \"---\\npurpose: 目的\\n---\\n本文\\n\");\n+      A.loadAgents(ev, false);\n+      A.setLabel(\"lb-none\", \"名前\");\n+      expect(read(\"lb-none\")).toBe('---\\nlabel: \"名前\"\\npurpose: 目的\\n---\\n本文\\n');\n+    } finally {\n+      rmSync(dir(\"lb-none\"), { recursive: true, force: true });\n+    }\n+  });\n+\n+  test(\"CRLF の定義（Windows のメモ帳）は、行末を変えない\", async () => {\n+    const { A, ev, write, dir, read } = await setup(\"label-crlf\");\n+    try {\n+      write(\"lb-crlf\", \"---\\r\\nlabel: 旧\\r\\npurpose: 目的\\r\\n---\\r\\n本文\\r\\n\");\n+      A.loadAgents(ev, false);\n+      A.setLabel(\"lb-crlf\", \"新\");\n+      expect(read(\"lb-crlf\")).toBe('---\\r\\nlabel: \"新\"\\r\\npurpose: 目的\\r\\n---\\r\\n本文\\r\\n');\n+    } finally {\n+      rmSync(dir(\"lb-crlf\"), { recursive: true, force: true });\n+    }\n+  });\n+\n+  test(\"現名と同じなら書かない（引用符の付いた書き方のまま）\", async () => {\n+    const { A, ev, write, dir, read } = await setup(\"label-same\");\n+    try {\n+      write(\"lb-same\", '---\\nlabel: \"同じ\"\\n---\\n本文\\n');\n+      A.loadAgents(ev, false);\n+      A.setLabel(\"lb-same\", \"同じ\");\n+      expect(read(\"lb-same\")).toBe('---\\nlabel: \"同じ\"\\n---\\n本文\\n');\n+    } finally {\n+      rmSync(dir(\"lb-same\"), { recursive: true, force: true });\n+    }\n+  });\n+\n+  test(\"空・長すぎ・いない名前・囲みのない定義は断る（画面には toast で返る）\", async () => {\n+    const { A, ev, write, dir, read } = await setup(\"label-bad\");\n+    try {\n+      write(\"lb-ok\", \"---\\nlabel: 名\\n---\\n本文\\n\");\n+      write(\"lb-open\", \"label: 名\\n本文\\n\");\n+      A.loadAgents(ev, false);\n+      expect(() => A.setLabel(\"lb-ok\", \"  \")).toThrow(\"名前が空です\");\n+      expect(() => A.setLabel(\"lb-ok\", \"あ\".repeat(41))).toThrow(\"名前が長すぎます\");\n+      expect(() => A.setLabel(\"lb-absent\", \"名\")).toThrow(\"はいません\");\n+      expect(() => A.setLabel(\"lb-open\", \"名\")).toThrow(\"囲みがない\");\n+      expect(read(\"lb-ok\")).toBe(\"---\\nlabel: 名\\n---\\n本文\\n\");\n+    } finally {\n+      for (const n of [\"lb-ok\", \"lb-open\"]) rmSync(dir(n), { recursive: true, force: true });\n+    }\n+  });\n+\n+  test(\"\\\\ は YAML の逃げ文字として重ねて書き、読み直すと元の文字列に戻る（BOM は残す）\", async () => {\n+    const { A, ev, write, dir, read } = await setup(\"label-escape\");\n+    try {\n+      write(\"lb-esc\", \"\\ufeff---\\nlabel: 旧\\n---\\n本文\\n\");\n+      A.loadAgents(ev, false);\n+      A.setLabel(\"lb-esc\", \"a\\\\b\");\n+      expect(read(\"lb-esc\")).toBe(\"\\ufeff---\\n\" + 'label: \"a\\\\\\\\b\"' + \"\\n---\\n本文\\n\");\n+      A.loadAgents(ev, false);\n+      expect(A.agents.get(\"lb-esc\")!.label).toBe(\"a\\\\b\");\n+    } finally {\n+      rmSync(dir(\"lb-esc\"), { recursive: true, force: true });\n+    }\n+  });\n+});\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-09T18:05:07Z",
+        "event_type": "pr_diff",
+        "id": "pr-138-diff",
+        "layer": "github-context",
+        "sha": "c2f76a36",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "マージしました。マージを止める欠陥は見つかりませんでした（`merge_pr` が `merged: true` を返し、必須チェック `atomaton-check` は head で success でした）。\n\ndiff に映らない側を読んで確かめたのは次の点です。`gate.ts` は `agent: \"live\"` の電文を通すとき `msg.agent` を鍵にして `agents.has` で在否を決め、しまったものは `gone` で返すので、`setLabel` は動いているエージェントにしか届きません（`retiredHead` に足していない判断と一致します）。`checkToServer` が `label` を文字列に限るので `setLabel` に文字列以外は入らず、`tidyLabel` が引用符・制御/書式文字を落とし、残る `\\` だけを `\\\\` に重ねるため、値が二重引用符の外へ出る形は作れません（改行も U+2028・U+2029 も `\\s+` の畳み込みで消えます）。新しい label が一覧・見出し・トレイに出る経路は `boot/server.ts:114` の見回し → `loadAgents(events)` → `defChanged`、`boot/server.ts:124` の `changed()` → `view.ts:30` の `label: a.label` で閉じていて、追加の配線は要りません。`cleanLabel` の `const` 化も、モジュール読み込み時に呼ばれる箇所がなく（使用は `agents.ts:90` と `125` の関数内だけ）、外へ出していないので安全です。デスクの読み取り専用は `desk.writable()` が守る保存の話で、rename はデスクに触れないため掛かりません。`engine/public/js` は試験が直接 import する素のソースで、生成物ではありません。秘密・依存・`.github/**` の変更もありません。\n\n確かめられなかったことは 2 つあります。この run にはシェルがなく、テストもブラウザ確認も私自身は走らせていません（試験の通過は必須チェックの success と PR 本文の報告に拠っています）。それと、この PR は 1 巡目で、提出済みレビューは 0 件でした。\n\n<details>\n<summary>止めないが次の人が知っておくべき 3 点</summary>\n\n- `label:` の値が複数行（`label: >` や折り返した平文スカラー）だと、置換した行の下に続きの行が残って frontmatter が読めなくなります。ラベルの決まり（2〜8 字・1 行）から外れる書き方で、リポジトリ内にそういう定義はありませんが、値を書いたあとに `readOne` が投げる形の壊れ方をするのはこの 1 つだけです。\n- 重なった `label:` の後ろの行を消すのは「label の行だけ」という文言より広く触ります。ただし消さないと書いた値が効かない（YAML は後ろを採る）ので、この取扱い自体は妥当で、PR 本文にも書かれています。\n- 書き込みは `writeFileSync` の上書きで、`lib` のほかの保存（`desk-store.ts`・`push.ts` など）が使う tmp+rename ではありません。1.5 秒ごとの見回しは同じイベントループの上なので書きかけを読むことはなく、残るのは書き込み中のプロセス断と、その瞬間に別プロセスが `agent.md` を読む場合だけです。\n\n</details>\n\n\n---\n_Tokens: 1935391 total (1905511 prompt + 29880 completion, 1817873 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48368818804) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T18:05:07Z",
+        "event_type": "pr_comment",
+        "id": 7560958263,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-83ea67b5377d8ac2",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 138}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-8882b97264ce0852",
+          "type": "function",
+          "function": {
+            "name": "search_remote_code",
+            "arguments": "{\"query\": \"setLabel tidyLabel rename\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The PR merged. I must judge whether what merged satisfies the issue #105's acceptance criteria, on the branch it merged into. The PR merged into the default branch? Base was resolved as default (main) since no parent issue line. Let me verify: the PR body said base \"\" in create_pr result... it returned `\"base\":\"\"`. Hmm. The merge event says merged. Let me check the merged head branch content.\n\nThe issue's closing condition: 「画面で変えた名前が一覧と会話に出て、定義のほかの行は変わらない。」\n\nAcceptance criteria from the issue:\n1. 画面の「…」→名前を変えるで変えた名前が、左の列・エージェントの一覧・開いている会話の見出し・トレイに出る（sessions 電文経由）。\n2. `agent.md` の `label:` の行以外はバイト単位で変わらない。label の行がない定義には行が足されるのみ。\n3. label だけの変更なので、動いている会話には既存の仕組みどおり「定義が変わった」の知らせが届く。\n4. 空の名前・いないエージェント・囲みのない定義は toast で断られる。\n\nNow, I need to check the merged state on the base branch. Let me fetch/inspect: git log on the current checkout — after merge, the run's checkout is at the issue branch? The machinery says \"After a pull request you opened has merged, you are started again on the issue... The branch to read is the one the pull request merged into.\"\n\nLet me check `git log origin/main` locally? The local checkout may be behind. I can use `get_check_runs`/`get_pr` to see the merged base and sha. Let me verify the merged content exists on the base branch (e.g., `grep setLabel` on origin/main — I need to fetch, which is a git mutation (fetch) — allowed? \"Read-only Git inspection (status, diff, log) runs normally.\" `git fetch` is a mutation of refs. Hmm.\n\nBetter: use `get_pr` to get the merge commit and base branch, and `search_remote_code` to check that the merged branch contains setLabel.\n\nLet me do: get_pr(138) and search_remote_code(\"setLabel\").\n\nThe core question: does the merged change satisfy the criteria? Functionally yes — but did I verify the browser path? No. The reviewer's report noted 3 caveats, none blocking.\n\nOne thing worth re-examining critically as the post-merge judge: the acceptance criterion \"定義のほかの行は変わらない\" — verified by tests. And \"画面で変えた名前が一覧と会話に出て\" — the chain exists (reviewer traced it through boot/server.ts → view.ts label). I should verify the merged state on the base branch actually matches what was reviewed (merged as-is, no conflict resolution surprises).\n\nAlso I should double check one risk the reviewer raised: multi-line label values (`label: >`) would break the frontmatter. Is that a real defect in this repository's own definitions? The reviewer said no such definition exists. But should I fix it now? Criteria don't require it, and the work is merged — \"make no further code changes to what merged.\"\n\nSo: verify the merged head on the base branch contains the change, then request_close_issue.\n\nLet me check the PR and the branch.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_ea502069-2ec0-4a61-83f5-d47047f6ee04",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"main\",\"createdAt\":\"2026-12-09T16:47:21Z\",\"headRefName\":\"atomaton/issue-105\",\"number\":138,\"state\":\"MERGED\",\"title\":\"画面の「…」からエージェントの表示名を変える（定義の label 行だけ）\",\"body\":\"/reviewer\\n\\nPart of #105\\n会話画面の「…」に「名前を変える」が付きました。そこで変えた表示名は、左の一覧・会話の見出し・秘書のトレイに出ます。書き換えるのは `agents/<名前>/agent.md`（秘書は `secretary/agent.md`）の先頭の `---` の囲みの中の `label:` の行だけで、ほかの欄・本文・行末（CRLF）・BOM はそのまま残ります。\\n\\n変更は 3 か所です。`engine/public/js/views/chat.js:120` がメニュー項目を足し、`prompt()` でいまの label を既定値にして `rename` 電文を送ります（空・キャンセル・現名と同じなら送りません）。`engine/public/js/protocol.js:22` の表に `rename` を足し、`engine/lib/web/ws.ts:174` が受けて `engine/lib/app/agents.ts:139` の `setLabel` を呼びます。しまったもののメニューは見るだけなので触っていません。\\n\\n書き換えたあとの読み直しと配信は、既存の見回し（1.5 秒ごとの `loadAgents` → `changed`）に任せました。書き換えから直に `loadAgents` を呼ぶと `DefEvents` に届かず、動いている会話への「定義が変わった」の知らせが落ちるためです。label の整えは `cleanLabel` の規則を `tidyLabel` に切り出して共有しました（空のときに名前に落ちるのは読み側の都合なので、書き側は空を断ります）。\\n\\n空の名前・40 文字超・いないエージェント・`---` の囲みがない定義は断り、既存の `onClientMessage` の catch が「できなかった：…」の toast で画面に返します。定義の中に `label:` が重なっている場合は、後ろの行を消して 1 行にします（YAML がどちらを採るかで書いた値が効かなくなるため）。\\n\\n<details>\\n<summary>検証（走らせたコマンドと結果）</summary>\\n\\n- `cd engine && bun test test/agents.test.ts test/protocol.test.ts` → 38 pass / 0 fail。足した試験は、label 行だけが変わること（本文の `label:` で始まる行を含め、ファイル全体を原文と突き合わせ）、`label:` の行がない定義に 1 行足すだけであること、CRLF の定義で行末が変わらないこと、現名と同じなら書かないこと、空・40 文字超・いない名前・囲みなしを断ること、`\\\\` を YAML の逃げ文字として重ねて書いて読み直すと元に戻ること（BOM も残る）、読み直しで新しい label になり `defChanged` が 1 回出ること。\\n- `bun test --isolate --path-ignore-patterns=…`（`.github/atomaton/config.yaml` の `checks` の 2 番目と同じ引数）→ 1764 pass / 0 fail / 30 skip（1794 tests・97 files）。\\n- 参考：引数なしの `bun test` は 44 fail / 24 errors になりますが、この変更とは関係ありません。`git archive HEAD` を別の場所に展開した素の木で同じコマンドを走らせ、失敗した試験名 20 件が完全に一致することを確かめました（同一プロセスで走ることによる `preload` の置き場所の衝突と、Windows 向けの試験）。`--isolate` を付ける CI の試験は通ります。\\n- `bun build --target=browser engine/public/js/views/chat.js` は `md.js` の `/vendor/marked.js` を解決できずに止まります。素の木でも同じなので、この変更で構文が壊れたわけではありません。ただしブラウザで実際にメニューを押す確認はしていません（この環境にブラウザがありません）。電文の形は `protocol.test.ts` の表の自動検査が、送り側と一致することを見ています。\\n- 秘密の走査（`checks` の 1 番目）は、この環境では gitleaks の版を取れず（`gh exited 4`）走りませんでした。スキャンは何も見ていないので、この枝に秘密がない証拠にはなりません。\\n\\n</details>\\n\\nドキュメントは `docs/design.md` のエージェントの行と、秘書の `skills/agents/SKILL.md` に「画面からも変えられる」旨を 1 文ずつ足しました。\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48350411902)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-83ea67b5377d8ac2"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Timed out calling tool 'search_remote_code' on MCP server 'github'",
+      "tool_call_id": "chatcmpl-tool-8882b97264ce0852"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a6b15e6c0c8c48c8",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git branch --show-current && git log --oneline -3 && git status --short | head && grep -n \\\"setLabel\\\" engine/lib/app/agents.ts engine/lib/web/ws.ts | head\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The PR merged into `main`. Now verify the merged state on main. The local checkout: what branch/commit is it on now? Let me check git log — the machinery may have checked out main at the merge commit.\n\nLet me inspect locally.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_6be64c99-ec7a-4343-9c22-96d350630ca8",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"main\\na618558 Merge pull request #138 from yuma-seno/atomaton/issue-105\\nengine/lib/app/agents.ts:139:export function setLabel(name: string, raw: unknown) {\\nengine/lib/web/ws.ts:3:import { agents, labelOf, setLabel } from \\\"../app/agents.ts\\\";\\nengine/lib/web/ws.ts:175:      setLabel(key, msg.label); // 定義の label の行だけを書き換える（読み直しと配信は見回しがやる）\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":355}",
+      "tool_call_id": "chatcmpl-tool-a6b15e6c0c8c48c8"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8f1ac3a1ec078614",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho/engine && sed -n 25,35p lib/web/view.ts; echo === ; grep -rn \\\"label: \\\" lib/web/view.ts | head -5; echo === tray; sed -n 60,75p lib/os/tray/tray.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The checkout is on `main` at the merge commit, and the merged content includes the change (clean worktree).\n\nNow judge the acceptance criteria against what is on main:\n\n1. 「画面の「…」→名前を変えるで変えた名前が、左の列・エージェントの一覧・開いている会話の見出し・トレイに出る」— The chain: chat.js menu → rename → setLabel writes file → poll (1.5s) loadAgents → changed() → sessions message with label → UI + tray poll. I verified the write path with tests and traced the delivery path. But is there a test proving `sessions` carries the label? The screens already show labels from that message, so the label field is definitely in the payload (it's how they display today). Let me confirm `view.ts:30` has `label: a.label` in the sessions message on main — quick grep. And the tray fetches from an HTTP endpoint whose agents carry label.\n\nLet me verify those two lines concretely now so my conclusion is measured, not assumed.\n\n2. 「定義のほかの行は変わらない」— covered by the tests comparing the whole file byte-for-byte.\n\n3. 「動いている会話に「定義が変わった」の知らせ」— test asserts defChanged 1 回.\n\n4. 「空の名前・いないエージェント・囲みのない定義は toast で断られる」— server throws and onClientMessage catches → toast; test asserts throws. The toast path is pre-existing and not changed.\n\nLet me run the focused tests on the merged main to confirm they pass there (measured on the merged head, which is the criterion's branch). That's cheap and gives a real measurement rather than relying on CI claims.\n\nAlso verify the sessions payload line and the tray fetch endpoint.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_b2c194a9-a642-4769-b5c8-5ad5f913d045",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"    const cards = s ? cardsOf(s) : 0;\\n    const phase = s?.phase ?? \\\"closed\\\";\\n    const model = (phase === \\\"running\\\" && s!.model) || a.model || \\\"\\\";\\n    return {\\n      name: a.name,\\n      label: a.label,\\n      purpose: a.purpose,\\n      model,\\n      modelLabel: modelLabelOf(driverOf(a.runtime), model),\\n      effort: a.effort ?? \\\"\\\",\\n      effortLabel: effortLabelOf(driverOf(a.runtime), a.effort ?? \\\"\\\"),\\n===\\n30:      label: a.label,\\n103:  const hits: { agent: string; label: string; id: string; ts: string; kind: string; text: string }[] = [];\\n110:      hits.push({ agent: a.name, label: a.label, id: it.id, ts: it.ts, kind: it.kind, text });\\n=== tray\\n    writeFileSync(big, src ? encodePng(render(src, 96, b)) : png);\\n    files[b] = { ico, png: big };\\n  }\\n  return files;\\n}\\n\\n// サーバーからエージェントの一覧と状態を読む（読むだけ。画面と同じ API）\\nexport async function fetchAgents(url: string): Promise<Agent[] | null> {\\n  try {\\n    const r = await fetch(url + \\\"api/sessions\\\", { signal: AbortSignal.timeout(3000) });\\n    if (!r.ok) return null;\\n    const j = (await r.json()) as { agents?: (Agent & { tasks?: { fg?: boolean }[] })[] };\\n    // 裏の処理の数（会話が待っているサブエージェントは、裏ではないので数えない）\\n    return byLastActive((j.agents ?? []).map(({ name, label, activity, lastTs, tasks }) => ({ name, label, activity, lastTs, tasks: Array.isArray(tasks) ? tasks.filter((t) => !t?.fg).length : 0 })));\\n  } catch {\\n    return null;\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":192}",
+      "tool_call_id": "chatcmpl-tool-8f1ac3a1ec078614"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9fb5432701006c80",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho/engine && bun test test/agents.test.ts test/protocol.test.ts 2>&1 | tail -6\", \"timeout_seconds\": 300}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Confirmed: the sessions message carries `label: a.label` (view.ts:30) and the tray reads `api/sessions` labels and re-fetches on its poll loop.\n\nNow run the focused tests on the merged main branch to measure.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_86979f87-d46d-4a11-a14a-ba867167dcfc",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"(pass) 画面からの表示名の変更（setLabel） > \\\\ は YAML の逃げ文字として重ねて書き、読み直すと元の文字列に戻る（BOM は残す） [1.88ms]\\n\\n 38 pass\\n 0 fail\\n 272 expect() calls\\nRan 38 tests across 2 files. [54.00ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":246}",
+      "tool_call_id": "chatcmpl-tool-9fb5432701006c80"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8235544ea53cc12b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho/engine && sed -n 1,60p lib/web/hub.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now the criteria judgement. Everything met, with the one honest gap: the browser click path (menu item → prompt → send) has not been exercised in a real browser by anyone; it's covered by the protocol table test and by reading. Since the issue's closing condition is \"画面で変えた名前が一覧と会話に出て、定義のほかの行は変わらない\", the UI part is the one that rests on reading rather than running. Should I hold the issue open for that? The criterion is about behaviour; the code path is present and the wire shape is checked. Nothing further is implementable here without a browser. Given \"a merge is evidence that a change was accepted, not that a requirement is satisfied\", I judge each criterion and say honestly which was measured and which rests on reading.\n\nAlso let me double-check one acceptance item more carefully since it's the crux of the closing condition: does the 会話 header update? `refresh(what)` is called with `{sessions}` → calls `head()` → uses `labelOf(cur)`. And `labelOf` reads the agents map updated by loadAgents. Also does the client get a sessions push on every poll? `changed()` in hub — is it guarded by \"nothing changed → don't send\"? If `changed()` sends only when the digest changes, the label change changes the digest, so it sends. Let me check hub.changed quickly to be sure it isn't keyed on something that ignores labels.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_13e97638-01ff-4a9d-9474-5ff3fdc8be3b",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"// 開いている画面への送信\\nimport type { ServerWebSocket } from \\\"bun\\\";\\n\\nexport const clients = new Set<ServerWebSocket<unknown>>();\\n\\nexport function broadcast(msg: unknown) {\\n  const s = JSON.stringify(msg);\\n  for (const ws of clients) ws.send(s);\\n}\\n\\n// 一覧（エージェントの状態・机・利用枠など）が変わったかもしれないときに呼ぶ。変わっていれば配る\\nlet snapshot: () => unknown = () => ({});\\nlet last = \\\"\\\";\\nexport const onSnapshot = (f: () => unknown) => void (snapshot = f);\\nexport function changed() {\\n  const s = JSON.stringify(snapshot());\\n  if (s === last) return;\\n  last = s;\\n  for (const ws of clients) ws.send(s);\\n}\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":186}",
+      "tool_call_id": "chatcmpl-tool-8235544ea53cc12b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a85658fd040a7dcd",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"#105 の終わりの条件は満たされています。main（マージ `a618558`）の上で `engine/test/agents.test.ts` と `engine/test/protocol.test.ts` を走らせ、38 pass / 0 fail を確かめました。\\n\\n画面の「…」に「名前を変える」があり（`engine/public/js/views/chat.js:120`）、送る電文の形は `engine/test/protocol.test.ts` の表の検査が送り側と突き合わせています。変えた label が一覧・会話の見出し・トレイに出る経路は main の上で読みました。見回しの `loadAgents`（`engine/lib/boot/server.ts:114`）が定義を読み直し、`changed()`（`engine/lib/web/hub.ts:13`）が一覧の中身を比べて変わったときだけ配り、`engine/lib/web/view.ts:30` が `label: a.label` を sessions 電文に載せます。トレイは `api/sessions` を読み直します（`engine/lib/os/tray/tray.ts:68`）。定義の読み直しが「定義が変わった」を出すことは試験が `defChanged` 1 回で確かめており、label の行以外が変わらないことは、本文の `label:` で始まる行・ほかの欄・CRLF の行末・BOM を含めてファイル全体を原文と突き合わせる試験で確かめています。空の名前・40 文字超・いないエージェント・`---` の囲みがない定義は `setLabel` が投げ、既存の `onClientMessage` の catch が「できなかった：…」の toast にします。\\n\\n確かめていないことが 1 つあります。ブラウザでメニューを押して名前を変える操作は、誰も実際には走らせていません（この環境にブラウザがない）。電文の形と、書き換えから配信までの経路は上のように試験と読みで押さえていますが、押したときの見え方は未確認です。止めないままだと分かっている注意点は PR #138 のレビュー欄に挙げてあります（複数行の label 値、重なった `label:` 行の削除、「label の行だけ」より広く触れる点、`writeFileSync` の上書きが一時ファイル経由でないこと）。\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "`changed()` diffs the whole snapshot JSON — the label is part of it (view.ts:30), so a label change produces a new snapshot and it is broadcast. Confirmed by reading.\n\nSo all four criteria are met. I'll conclude with `request_close_issue` and a summary that states which criteria are met and the one thing that rests on reading rather than running (browser click path), plus notes: the reviewer's three non-blocking caveats remain (multi-line label, duplicate label lines, non-atomic write) — those are recorded on the PR thread, so I don't need to repeat them at length; but the issue thread is where the next reader looks. One sentence pointing to them suffices? Per \"Do not write the same conclusion in two places\" — the PR thread holds them; a pointer is fine.\n\nWrite the summary in Japanese, following the japanese skill (already loaded): first sentence = answer, no bold-label-colon, no time estimates, no headings needed for a short answer (it's a short conclusion; maybe no headings).\n\nLength: keep concise. It's a close summary on the issue: say the issue's closing condition is met and on what evidence.\n\nDraft:\n\n「#105 の終わりの条件は満たされています。main（a618558）の上で `engine/test/agents.test.ts` と `engine/test/protocol.test.ts` を走らせ、38 pass / 0 fail を確かめました。...」\n\nThen criteria list? Four items — a short list is defensible but prose may be better. I'll write two short paragraphs plus a small fold for the evidence detail? The instructions: \"Long grounds fold; the answer does not.\" Keep it to a few sentences, no fold needed.\n\nContent:\n- 画面の「…」→「名前を変える」は `chat.js:120` にあり、送る電文の形は `protocol.test.ts` の表の検査が送り側と突き合わせている。\n- 変えた label が一��・見出し・トレイに出る経路: 見回し（boot/server.ts:114 の loadAgents → changed）→ view.ts:30 の `label: a.label` が sessions 電文に載る → トレイは api/sessions を読み直す。\n- 定義のほかの行が変わらないこと: 試験がファイル全体を原文と突き合わせている（本文の `label:` 行・CRLF・BOM を含む）。\n- 断り: 空・40 字超・いない・囲みなしで throw し、既存の catch が toast にする（試験と経路の読みで確認）。\n- 確かめていないこと: ブラウザでメニューを押す確認は誰もしていない（この環境にブラウザがない）。\n- 残っている注意点は PR #138 のレビュー欄に 3 つ（複数行の label 値、重なった label 行の削除、「label の行だけ」より広く触れる点、writeFileSync の非アトミック性）。\n\nThen no directive line, and call request_close_issue with this summary. That's the outcome.\n\nNote: request_close_issue posts the summary as a comment and ends the session. Good.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_652f3c51-2c8e-475b-a88d-68319253a751",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #105 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-a85658fd040a7dcd"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 3,
-      "snapshot_hash": "6cc42c39eedab1cae8510a264bf301589fcdf2f920cbc8c3ab5af15199784e69",
+      "event_count": 7,
+      "snapshot_hash": "9cb4b0c4085645b59d28cf162fa8589074453653996674bb7372a8b2ddcbe658",
       "version": 1
     }
   },
@@ -1714,6 +1978,28 @@
         }
       },
       "started": "2026-12-09T16:43:18Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-09T18:07:01Z",
+      "ended_because": "completed",
+      "iterations": 6,
+      "loop_recoveries": 0,
+      "messages": 139,
+      "seconds": 87,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "github": {
+          "get_pr": 1,
+          "search_remote_code": 1
+        },
+        "shell": {
+          "bash": 4
+        }
+      },
+      "started": "2026-12-09T18:05:34Z"
     }
   ]
 }
