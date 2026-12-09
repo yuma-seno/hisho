@@ -1,0 +1,52 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #96: TODO の区分を 2 つにして、TODO の印とチャットの未読を書き込みから出す\n**Labels:** atomaton/in-progress\n\n目的：TODO の印を、既読にするだけで消せるフラグや秘書が付け外しするフラグでなく、実際に起きたこと（誰が最後に書いたか）から出したいです。印が「開いたら消える」だと、中身を見ずに既読だけ付けたくなります。\n\nやること：\n区分は「無印」と「waiting（外の人待ち。秘書が付ける）」の 2 つにする。「あなたの番」「秘書が対応中」はなくす。\n一覧の印は、TODO に付いたチャットから自動で出す。ユーザーの書き込みが 0 件なら新規、ユーザーが書いたあとに秘書が書いていれば返信あり、最後がユーザーなら秘書の番。開いただけで消える既読は使わない。\n受けるだけの返事（「進めます」など）は TODO に付けない、と決まりに書く。\nチャットの未読の印（左の列と下のタブ）は、TODO に付いていない書き込みだけを数え、既読の位置で消す。TODO に付いた書き込みは TODO の印で見えるので数えない。チャットには知らせも流れるので、ここだけは既読を使う。\n今の TODO を新しい区分へ移す。\n\n終わりの条件：区分が 2 つになり、印がチャットの書き込みだけで付いたり消えたりする。TODO を開いただけでは印が変わらない。チャットの未読は、TODO に付いていない書き込みだけを数え、読めば消える。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-96",
+        "author": "yuma-seno",
+        "created_at": "2026-12-09T13:56:31Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/atomaton",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7557466655,
+        "author": "yuma-seno",
+        "created_at": "2026-12-09T16:07:05Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "要点を確かめました。区分（`turn`）は `engine/lib/core/desk-types.ts:21` で 3 値、画面側は `engine/public/js/views/turns.js:4` が同じ 3 値を持ち、既読の位置は `chat-read.json` の 1 か所（`desk.ts:90`）です。TODO に付いたチャットは `Message.todos`（付け先）で分かるので、印の導出と未読の数え分けに必要な材料はそろっています。前例として、v1→v2 の移し（`desk-migrate.ts`・控え付き・読み替えは記録を読む側だけ）があり、今回の v2→v3 も同じ流儀で書けます。設計の判断は要らない規模なので、そのまま engineer に渡します。\n\n/engineer\n\nTODO の区分を「無印」と「waiting」の 2 つにし、TODO の印とチャットの未読を書き込みから出す（Issue #96）。\n\n<details>\n<summary>作業の内容（区分・印・未読・移し・決まりの文・画面）</summary>\n\n**区分の縮小（データと検証）**\n- `engine/lib/core/desk-types.ts` の `Turn` を 2 値にする（無印と `waiting`。値の名づけは既存の流儀に合わせて engineer が決める）。`DESK_VERSION` を 3 に上げる。\n- v2 の todo.json は、起動時に 1 回だけ控え（`todo.json.bak-v2-to-v3-<時刻>`）を付けて移す：`you`・`working` → 無印、`waiting` → waiting。`desk-migrate.ts` の v1→v2 の流儀に倣う。`changes.jsonl` は書き換えず、読むときに旧名（「あなたの番」「秘書が対応中」）を出す（`OLD_LANE_LABEL` の前例どおり）。\n- `desk.ts`・`tools.ts` の区分の検証と説明文を 2 値に直す（todo_add・todo_update）。waiting は秘書が付ける区分（ユーザーが区分を直す口はない。既存どおり）。\n\n**印の導出（既読にしない）**\n- `desk-view.ts` の snapshot で、開いている TODO ごとに付けたチャット（`Message.todos`）から印を計算して渡す：ユーザーの書き込み 0 件 → 新規／ユーザーの書き込みのあとに秘書が書いている → 返信あり／最後がユーザー → 秘書の番。既読の位置は関与させない。\n- TODO を開く（`todoOpen`）では何も変わらない（既存どおり、既読の仕組みを TODO に結ばない）。\n\n**チャットの未読（左の列と下のタブ）**\n- `chatRead` より新しいメッセージのうち、付け先（`todos`）が空のものだけを数え、PC の左の列のチャット行とスマホの下のタブに出す。既読の位置で消える（既存の chatRead の仕組みをそのまま使う）。\n- TODO に付いた書き込みは数えない（TODO の印で見えるため）。チャット画面の中の未読線は、既存どおり全件を chatRead で扱う（知らせも流れるので、ここだけ既読を使う）。\n\n**決まりの文と画面**\n- `base/common/secretary.md` の区分の説明（47・51・61・71 行など）を 2 区分に書き直し、「受けるだけの返事（「進めます」など）は TODO に付けない（付けると印が秘書の番に戻る）」を書き加える。`base/claude-code/plugins/hisho-secretary/skills/`（checkups・onboarding）の「あなたの番」の記述も見直す。\n- `docs/design.md` の TODO・チャット・監査の記述（178・186・237・240・245・246 行あたり）を直す。左の列の「チャット・TODO・変化に未読の数はない」の記述も変わる。\n- `engine/public/js/views/` の `turns.js`・`todo.js`（区分見出し）・`todo-tags.js`（区分札）・左の列と下のタブの実装（`app.js` 周り）を直す。期限に色を付けるのは無印だけにする（waiting の期限は相手の都合。既存の「あなたの番だけ」の規則の読み替え）。\n- `engine/tools/review/audit-rules.ts` の `askPendingFlag`（「秘書が対応中」前提）は、区分に基づく判断を見直す（なくすか、書き込み由来の判断に替える）。`hisho audit` の呼び出し側も直す。\n\n**試験**\n- `engine/test/desk.test.ts`・`desk-rules.test.ts`・`tools.test.ts`・`desk-migrate.test.ts`・`desk-rules` 系の区分 3 値の前提を直し、印の導出（3 状態）と v2→v3 の移し・未読の数え分けの試験を足す。フロント側は `talk-logic.test.ts`・`todo-dialog.test.ts` 系の該当分を直す。\n- `dev/mutate/cases/t235-tag-s.ts` が区分名を固定しているので、合わせて直す（動かせるところまで）。\n</details>\n\n<details>\n<summary>受けの条件（終わりの条件）</summary>\n\n- 区分が 2 つになり、todo_add・todo_update は 2 値だけ受け、v2 の机から起動時に控え付きで移る。\n- 一覧の印が付けたチャットの書き込みだけから付き、既読や開く操作では変わらない。\n- チャットの未読が左の列と下のタブに出て、付け先のある書き込みを数えず、既読の位置で消える。\n- 決まりの文に「受けるだけの返事は TODO に付けない」がある。\n- 根で `bun test`（`engine/test` の `archive` 以外＋保存庫）が通る。ログに取り `grep \"(fail)\"` で確かめる。\n</details>\n\n制約：済んだ TODO・旧記録の表示は壊さない（旧名は記録を読むところだけに残す）。秘書の道具の説明文（`tools.ts`）は秘書が読む文なので、2 区分の意味（無印＝ボールの所在を書き込みで見せる、waiting＝外の人待ちで秘書が付ける）が分かる形に直す。\n\n\n---\n_Tokens: 3134780 total (3095589 prompt + 39191 completion, 2960128 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/48344934902) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 2 refused or errored tool calls._",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7557998884,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T16:22:43Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "ab532c6487536538f312769e506ae9b90078edab77cf7dcd36fafac7e4af184a",
+      "event_count": 3,
+      "agent": "engineer"
+    }
+  }
+}
