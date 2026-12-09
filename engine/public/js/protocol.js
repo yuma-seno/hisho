@@ -19,6 +19,7 @@ export const TO_SERVER = {
   interrupt: { agent: "live", fields: {} },
   stopTask: { agent: "live", fields: { taskId: "string" } },
   rebuild: { agent: "live", fields: {} },
+  pjSet: { agent: "live", fields: { pj: "string" } }, // PJ ラベルの付け替え（agent.md の先頭の YAML の pj 行。空文字で外す）
   search: { fields: { q: "string" } },
   desk: { fields: {} },
   usageDetail: { fields: {} },

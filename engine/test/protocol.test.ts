@@ -67,12 +67,16 @@ describe("画面→サーバーのメッセージ表", () => {
     expect(checkToServer({ type: "workSet", on: true })).toBe(true);
     expect(checkToServer({ type: "pauseSet", on: true })).toBe(true);
     expect(checkToServer({ type: "pauseSet", on: "yes" })).toBe(false);
+    expect(checkToServer({ type: "pjSet", agent: "a", pj: "経費精算" })).toBe(true);
+    expect(checkToServer({ type: "pjSet", agent: "a", pj: "" })).toBe(true); // 空文字は「外す」
+    expect(checkToServer({ type: "pjSet", agent: "a", pj: 5 })).toBe(false);
     expect(checkToServer({ type: "todoDone" })).toBe(false);
     expect(checkToServer({ type: "desk" })).toBe(true);
   });
 
   test("相手の会話の要否", () => {
     expect(agentNeed("send")).toBe("live");
+    expect(agentNeed("pjSet")).toBe("live"); // PJ は動いているエージェントの定義にだけ書く
     expect(agentNeed("view")).toBe("readable");
     expect(agentNeed("desk")).toBeUndefined();
     expect(agentNeed("fileOpen")).toBeUndefined(); // 既定のアプリで開くのは、どの会話の話でもない
@@ -90,6 +94,7 @@ describe("相手の会話がないときの断り（gone）", () => {
   test("しまったものは、読むだけ（readable）なら通し、送る（live）は gone", () => {
     expect(gone("view", false, true)).toBe(false);
     expect(gone("send", false, true)).toBe(true);
+    expect(gone("pjSet", false, true)).toBe(true); // しまったものの PJ は付け替えられない
   });
   test("相手が要らない種類は gone にしない", () => {
     expect(gone("desk", false, false)).toBe(false);

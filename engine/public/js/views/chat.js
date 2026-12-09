@@ -43,7 +43,25 @@ const comp = composer({
 const secNote = h("div", { class: "sec-note" }, h("span", { text: "秘書とのやりとりはチャットで" }), btn("チャットを開く", () => uiRef?.go("#/chat"), "primary sm"));
 const retNote = h("div", { class: "sec-note" }, h("span", { text: "しまったエージェントです。会話は見るだけで、話しかけられません。" }), btn("引き継ぎメモ", () => uiRef?.go(`#/retired/${encodeURIComponent(cur)}`), "primary sm"));
 retNote.hidden = true;
-const root = h("div", { class: "chat" }, subsEl, tasksEl, bannerEl, h("div", { class: "log-wrap" }, logEl, dayPill, latestBtn), cardsEl, comp.el, secNote, retNote);
+// PJ の付け替え：見出しの「その他」から開く小さい入力。送ると agent.md の pj が変わり、一覧のまとめが動く（空にすると「PJ なし」）
+const pjInput = h("input", { class: "pj-input", type: "text", maxlength: "60", "aria-label": "PJ", placeholder: "例：経費精算（空にすると PJ なし）" });
+const pjForm = h("div", { class: "pj-form", hidden: true }, h("span", { class: "pj-cap", text: "PJ" }), pjInput, btn("付け替える", sendPj, "primary sm"), btn("やめる", () => (pjForm.hidden = true), "sm"));
+const root = h("div", { class: "chat" }, subsEl, tasksEl, bannerEl, pjForm, h("div", { class: "log-wrap" }, logEl, dayPill, latestBtn), cardsEl, comp.el, secNote, retNote);
+function openPj() {
+  pjInput.value = agentOf(cur)?.pj ?? "";
+  pjForm.hidden = false;
+  pjInput.focus();
+  pjInput.select();
+}
+function sendPj() {
+  const pj = pjInput.value.trim();
+  pjForm.hidden = true;
+  if (!send({ type: "pjSet", agent: cur, pj })) toast("サーバーにつながっていません");
+}
+pjInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") e.preventDefault(), sendPj();
+  else if (e.key === "Escape") pjForm.hidden = true;
+});
 // 画像を落とすと入力欄に添える（入力欄を出していない会話では受けない）
 root.addEventListener("dragover", (e) => !comp.el.hidden && e.dataTransfer?.types?.includes("Files") && e.preventDefault());
 root.addEventListener("drop", (e) => {
@@ -66,6 +84,7 @@ export function show(route, ui) {
   // 開くたびに取り直す（付け直すとスクロールが先頭に戻るため。前の版も、会話に戻るたびに取り直していた）
   if (cur !== name) itemsEl.replaceChildren(div("empty", "読み込み中…")), pendingEl.replaceChildren();
   cur = name;
+  pjForm.hidden = true;
   view.ready = false;
   latestBtn.hidden = dayPill.hidden = true;
   comp.setKey(`chat:${name}`);
@@ -113,10 +132,11 @@ function head() {
   const ret = a ? null : retiredOf(cur);
   if (ret) return retiredHead(ret);
   const act = a ? ACTIVITY[activityOf(a)] : "";
-  const sub = [act, modelText(a), a?.purpose].filter(Boolean).join(" · ");
+  const sub = [act, modelText(a), a?.pj ? `PJ：${a.pj}` : "", a?.purpose].filter(Boolean).join(" · ");
   menuEl.replaceChildren(
     h("button", { type: "button", role: "menuitem", html: `${icon("calendar")}日時へ移動`, onclick: () => ((menuEl.hidden = true), openJump()) }),
     h("button", { type: "button", role: "menuitem", html: `${icon("chevron")}${expandAll ? "すべて畳む" : "すべて開く"}`, onclick: () => ((menuEl.hidden = true), setExpandAll(!expandAll)) }),
+    h("button", { type: "button", role: "menuitem", text: "PJ を付け替える", onclick: () => ((menuEl.hidden = true), openPj()) }),
     a?.sessionId ? h("button", { type: "button", role: "menuitem", html: `${icon("chat")}会話 ID をコピー`, onclick: () => ((menuEl.hidden = true), copyText(a.sessionId, "会話 ID をコピーしました")) }) : null,
     a?.sessionId
       ? h("button", {
@@ -157,7 +177,7 @@ function retiredHead(ret) {
     h("button", { type: "button", role: "menuitem", html: `${icon("calendar")}日時へ移動`, onclick: () => ((menuEl.hidden = true), openJump()) }),
     h("button", { type: "button", role: "menuitem", html: `${icon("chevron")}${expandAll ? "すべて畳む" : "すべて開く"}`, onclick: () => ((menuEl.hidden = true), setExpandAll(!expandAll)) }),
   );
-  uiRef.setHead({ title: ret.label, sub: `しまった ${retiredDay(ret.retiredAt)} · 見るだけ`, back: `#/retired/${encodeURIComponent(cur)}`, actions: [moreWrap] });
+  uiRef.setHead({ title: ret.label, sub: [ret.pj, `しまった ${retiredDay(ret.retiredAt)}`, "見るだけ"].filter(Boolean).join(" · "), back: `#/retired/${encodeURIComponent(cur)}`, actions: [moreWrap] });
   bannerEl.hidden = true;
   comp.el.hidden = secNote.hidden = true;
   retNote.hidden = false;

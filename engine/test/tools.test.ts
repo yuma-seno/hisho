@@ -35,7 +35,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
     has: (a) => ["secretary", "dev", "pm"].includes(a),
     names: () => ["secretary", "dev", "pm"],
     labelOf: (a) => `L-${a}`,
-    listAgents: () => [{ name: "dev", label: "開発", purpose: "直す", phase: "open", busy: true }, { name: "pm", label: "PM", purpose: "見る", phase: "closed", busy: false }],
+    listAgents: () => [{ name: "dev", label: "開発", purpose: "直す", pj: "経費精算", phase: "open", busy: true }, { name: "pm", label: "PM", purpose: "見る", pj: "", phase: "closed", busy: false }],
     desk,
     remind: {
       add: (a) => (reminds.push(["add", a]), "足した"),
@@ -98,9 +98,9 @@ describe("send・list_agents・request", () => {
     expect(b).toEqual({ text: "自分には送れない", isError: true });
     expect(relayed).toEqual([]);
   });
-  test("list_agents は 1 行ずつ（作業中の印つき）", async () => {
+  test("list_agents は 1 行ずつ（PJ と、作業中の印つき）", async () => {
     const { tools } = ctxOf();
-    expect((await tools.list_agents.handle({})).text).toBe("dev | 開発 | 直す | open（作業中）\npm | PM | 見る | closed");
+    expect((await tools.list_agents.handle({})).text).toBe("dev | 開発 | 直す | 経費精算 | open（作業中）\npm | PM | 見る | PJ なし | closed");
   });
   test("request は元の言葉・場所を確かめ、おかしければ何も配らない", async () => {
     const { tools, relayed } = ctxOf();

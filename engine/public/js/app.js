@@ -203,7 +203,7 @@ const RAIL_SECS = [
   ["agents", "エージェント", "agents", "#/agents"],
 ];
 const railOpen = { agents: true, todo: true, ...store.get("rail.open", {}) };
-// エージェント：全部。並びはエージェントの画面と同じ（秘書を上に固定、あなたの返事を待っているもの、最近動いた順）。
+// エージェント：全部。秘書を上に固定し、あなたの返事を待っているもの、最近動いた順（狭い列なので、エージェントの画面と違って PJ では分けない）。
 // 48 時間動いていないものは「古いもの」に、しまったものは「しまったもの」に畳む
 function railAgents() {
   const cur = shown.view === "chat" || shown.view === "retired" ? shown.name : "";
