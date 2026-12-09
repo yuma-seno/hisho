@@ -1,0 +1,40 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #115: TODO の説明の部品と色を決め、画面で HTML（SVG）として描く\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #95\n\n**Sub-issue of:** #95\n\n# TODO の説明の部品と色を決め、画面で HTML（SVG）として描く\n\n親 issue #95（TODO の説明を、テーマの色と部品で書ける HTML にする）の画面側の実装。親の目的は、TODO の説明を読む量そのものを減らすこと。説明は HTML で書き、図は SVG にする（mermaid は表現力が足りないので使わない）。説明の HTML は、テーマで決めた色の変数と部品（class）だけで書き、色を直には書かない。\n\n## 現状（読む場所）\n\n- TODO の本文 `body` は `todo_add`・`todo_update` の引数で受け取り、`engine/lib/core/desk-types.ts` の `Todo.body` に保存される（engine/lib/core/desk-types.ts:33）。画面は `engine/public/js/views/todo-dialog.js:232` で `mdDiv`（Markdown）として描く。\n- 画面のテーマは `engine/public/style.css` の `:root` と `[data-theme=\"dark\"]` の CSS 変数（engine/public/style.css:6、engine/public/style.css:62）。明るさの切り替えは `engine/public/theme-boot.js`。\n- 変化の一覧は `engine/public/js/views/changes.js` の `bodyDiff`（engine/public/js/views/changes.js:134）が本文の前→後を赤ペンで出す。\n- サーバーが画面に渡すのは `engine/lib/core/desk-view.ts` の `snapshot`（engine/lib/core/desk-view.ts:216）と `todoDetailMsg`（engine/lib/core/desk-view.ts:158）。\n\n## やること\n\n1. **色の変数を 5〜6 個決める**（強調・注意・済み・薄字など、意味ごとに 1 つ）。light と dark の両方に定義し、説明の HTML はこの変数（`var(--…)`・`currentColor`）でしか色を取れないようにする。既存の画面の変数（`--accent`・`--warn`・`--ok`・`--muted` など）で足りるなら新しく作らず、説明的な別名を重ねて作らない。色を直に書かないのは決まりとして秘書に伝えるものだが、サニタイザー側でも `style` 属性・`fill`/`stroke` の直書きは通さないことで強制する。\n2. **部品を決める**：流れの矢印・時系列・人の発言のカード・状態の札（親 issue が挙げた 4 つ）。HTML の構造と class 名を決め、style.css に載せる。図は説明の HTML に直接書かれた inline の `<svg>` で描く（部品の CSS で svg の色も変数から取る）。部品の一覧は、コードのコメントか docs/design.md の画面の章に、クラス名・用途・構造を残す（後続の子 issue が秘書の決まりに載せる元になる）。\n3. **TODO の詳細の本文を HTML として描く**：`body` を Markdown でなくサニタイズ済み HTML として `todo-dialog.js` が置くだけにする（画面ではスクリプトを動かさない）。サニタイズは**サーバー側**（`desk-view.ts` の `snapshot`・`todoDetailMsg` で画面に渡す前に）行うのが望ましい。許可リストは小さく：`div`・`span`・`p`・`ul`・`ol`・`li`・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表系、`svg` とその図形系の子（`g`・`path`・`rect`・`circle`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker` など）。属性は `class` と svg の幾何属性（`d`・`points`・`x`・`y`・`width`・`height`・`viewBox`・`transform`・`marker-*`・`ref*` など）だけ。`script`・イベント属性（`on*`）・`style`・外への参照（`href`・`src`）は落とす。保存された写し（`todo.json` の body）は壊さない。\n   - 既存の TODO には Markdown の本文が残っている。HTML のタグを含むときだけ HTML として描く、といった**小さな**移行の扱いでよい。後方互換のための仕組みを大きくしない（秘書は本文を書き直す運用が決まりにある）。\n   - mermaid は説明の仕組みに使わない。`md.js` の既存の mermaid の経路（チャットなど）は触らない。\n4. **変化の一覧の本文は前→後を出さない**：`changes.js` の `bodyDiff` を外し、本文の欄は出さない（要約 `summary` と詳細 `detail` は今までどおり出る）。`diff.js` の `penBody` が使われなくなるなら、使う所ごと整理する。\n\n## 受け入れの基準（確認できる形）\n\n- TODO の詳細の説明が、部品の class と色の変数だけで書かれた HTML を、図（svg）入りで出す。\n- 画面の明るさ（light／dark／auto）を切り替えると、説明の中の色が変わる。\n- 説明の HTML に `<script>`・`onclick=`・`style=` を入れても、実行されず、画面にも出ない（保存された `todo.json` の body は壊れない）。\n- 変化の一覧に本文の前→後が出ず、要約と詳細だけ出る。\n- `bun test` が通る（サニタイズと変化の一覧の試験を足す）。\n\n## 依頼と制約\n\n- 実装は `engineer` に任せる。色の変数の名前と部品の class 名の決定もこの issue の仕事（親 issue が意味の範囲＝強調・注意・済み・薄字・4 部品は決めている。具体的な名前は実装の判断）。\n- チャット・メッセージ側の描画（`md.js` の Markdown と mermaid）は変えない。TODO の本文だけを対象にする。\n- docs/design.md の画面の章（TODO の詳細・変化の行）も、変わった見せ方に合わせて直す。\n\n## 終わりの条件（close condition）\n\nこの issue（#95）の枝にこの子の PR がマージされ、**マージ先の枝**で次が確認できること：色の変数と部品の定義が style.css にあり、TODO の詳細の説明がサニタイズ付きの HTML として描かれ、明るさの切り替えで色が変わること。変化の一覧に本文の前→後が出ないこと。`bun test` が通ること。閉めるのはこの枝の PR がマージされたときの親（#95）の run。\n\n## 後続\n\nこの issue で決めた部品の一覧と色の変数は、後続の子 issue（todos/ のファイルと道具・監査）が秘書の決まりに載せるのに使う。子 issue 同士の枝は親の枝から分かれるので、この PR が親の枝にマージされてから後続を始める。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-115",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T16:16:58Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "issue #115 の内容を確認しました。該当箇所は本物です（`todo-dialog.js:232` が `mdDiv(t.body, \"dlg-body\")` で本文を Markdown として描くこと、`changes.js:134` の `bodyDiff` が `penBody` で前→後を出すこと、`style.css` の `:root`/`[data-theme=\"dark\"]` の変数群）。この issue は実装可能なリーフとして境界が明確なので、エンジニアに委譲します。\n\n/engineer\n\nTODO の説明の部品と色を決め、TODO の詳細の本文をサニタイズ済み HTML（inline SVG 図入り）として画面に描き、変化の一覧から本文の前→後を外す。issue #115 をこのまま仕事の範囲として実装する。\n\n<details>\n<summary>範囲・受け入れ基準・制約・検証</summary>\n\n**範囲（4 つの変更）**\n1. `engine/public/style.css` の `:root` と `[data-theme=\"dark\"]` に、説明の HTML 用の色の変数を 5〜6 個（強調・注意・済み・薄字など意味ごとに 1 つ）定義する。既存の変数（`--accent`・`--warn`・`--ok`・`--muted`・`--danger` など）で足りるなら新規変数を作らず、説明的な別名も重ねない。\n2. 4 部品（流れの矢印・時系列・人の発言のカード・状態の札）の HTML 構造と class 名を決め、style.css に載せる。svg の色も変数から取る。部品の一覧（クラス名・用途・構造）を docs/design.md の画面の章（またはコードのコメント）に残す。\n3. TODO の本文を HTML として描く：`desk-view.ts` の `snapshot` と `todoDetailMsg` が画面に渡す `body` をサーバー側でサニタイズする（保存された `todo.json` の body は壊さない）。`todo-dialog.js:232` は Markdown（`mdDiv`）でなく HTML をそのまま置く。許可リストは issue の指定どおり小さく：`div`/`span`/`p`/`ul`/`ol`/`li`/`b`/`strong`/`em`/`i`/`code`/`pre`/`br`/`hr`/表系、`svg` と図形系の子（`g`/`path`/`rect`/`circle`/`line`/`polyline`/`polygon`/`text`/`tspan`/`defs`/`marker` 等）。属性は `class` と svg の幾何属性（`d`/`points`/`x`/`y`/`width`/`height`/`viewBox`/`transform`/`marker-*`/`ref*` 等）のみ。`script`・`on*`・`style`・`href`/`src` は落とし、`fill`/`stroke` の直書きも通さない。既存の Markdown 本文への移行は「HTML タグを含むときだけ HTML として描く」程度の小さい扱いでよい。\n4. `changes.js:131-139` の `bodyDiff` を外し、変化の一覧の本文欄を出さない（`summary`/`detail` はそのまま）。`redpen.js` の `penBody` が使われなくなるなら、使う所ごと整理する。\n\n**受け入れ基準**\n- 説明が、部品の class と色の変数だけで書かれた HTML を svg 図入りで出す。\n- light／dark／auto の切り替えで説明内の色が変わる。\n- `<script>`・`onclick=`・`style=` を入れても実行・描画されず、保存された `todo.json` の body は壊れない。\n- 変化の一覧に本文の前→後が出ず、要約と詳細だけ出る。\n- `bun test` が通る（サニタイズの試験と変化の一覧の試験を追加する）。\n\n**制約**\n- `md.js` の Markdown と mermaid の経路（チャット・メッセージ描画）は触らない。TODO の本文だけが対象。\n- docs/design.md の画面の章（TODO の詳細・変化の行）を新しい見せ方に合わせて直す。\n- 色の変数名と class 名は実装の判断（親 issue #95 が意味の範囲は決めている）。\n\n**検証**\n- `bun test` をクリーンな木で通す。サニタイズの試験（script/on*/style/href が落ち、svg 幾何属性が残る）と、変化の一覧に本文欄が出ない試験を含める。\n\n</details>\n\n\n---\n_Tokens: 309141 total (306042 prompt + 3099 completion, 201664 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/48347159143) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 1 refused or errored tool call._",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7558305709,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T16:32:06Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "2640ad9332417765c662eeb05ad6eeaef36feed544828e702f47f71e05210004",
+      "event_count": 2,
+      "agent": "engineer"
+    }
+  }
+}
