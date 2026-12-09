@@ -1988,6 +1988,58 @@
     ]
   },
   {
+    "path": "sessions/issue-121/reviewer.json",
+    "agent": "reviewer",
+    "messages": 80,
+    "calls": 45,
+    "failed": 0,
+    "refused": 0,
+    "skills": [
+      "japanese"
+    ],
+    "reported": true,
+    "tools": {
+      "get_pr": 1,
+      "get_pr_reviews": 1,
+      "get_pr_diff": 1,
+      "grep": 14,
+      "read": 23,
+      "get_check_runs": 1,
+      "get_issue_comments": 1,
+      "list_pr_review_comments": 1,
+      "check_merge_readiness": 1,
+      "load_skill": 1
+    },
+    "acts": {},
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-09T18:05:25Z",
+        "ended_because": "completed",
+        "iterations": 26,
+        "loop_recoveries": 0,
+        "messages": 80,
+        "seconds": 190,
+        "server_calls": {
+          "files_readonly": {
+            "grep": 14,
+            "read": 23
+          },
+          "github": {
+            "check_merge_readiness": 1,
+            "get_check_runs": 1,
+            "get_issue_comments": 1,
+            "get_pr": 1,
+            "get_pr_diff": 1,
+            "get_pr_reviews": 1,
+            "list_pr_review_comments": 1
+          }
+        },
+        "started": "2026-12-09T18:02:15Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-130/engineer.json",
     "agent": "engineer",
     "messages": 62,
@@ -8353,6 +8405,19 @@
         "started": "2026-12-09T16:19:29Z"
       }
     ]
+  },
+  {
+    "path": "sessions/pr-139/archive/reviewer-1.json",
+    "agent": "reviewer",
+    "messages": 6,
+    "calls": 0,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {},
+    "acts": {},
+    "runs": []
   },
   {
     "path": "sessions/pr-24/reviewer.json",
