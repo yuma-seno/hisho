@@ -53,7 +53,8 @@ function chatOf(d: DeskState, tid: string) {
   return { count: ms.length, last: ms.at(-1)?.id ?? "" };
 }
 // TODO の状態の言葉（道具の文と画面で同じにする）：済んだ／人待ち／無印なら印
-const stateText = (t: Todo, mark: Mark) => (t.doneAt ? "済んだ" : t.turn ? TURN_LABEL.waiting : `印：${MARK_LABEL[mark]}`);
+// 区分の値が読めない（"now" など）ものは、人待ちと言わずに「区分がおかしい」と出す（turnLabel）
+const stateText = (t: Todo, mark: Mark) => (t.doneAt ? "済んだ" : t.turn ? turnLabel(t.turn) : `印：${MARK_LABEL[mark]}`);
 const worksOf = (d: DeskState, tid: string) => d.works.filter((w) => w.todo === tid && !w.doneAt);
 
 function todoLine(d: DeskState, t: Todo) {

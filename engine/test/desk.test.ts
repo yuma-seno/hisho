@@ -488,6 +488,15 @@ describe("todo_list の文（todoText・todoDetail）", () => {
     expect(s).toContain("引いた言葉");
     expect(() => x.desk.todoDetail("t9")).toThrow(/TODO がない/);
   });
+  test("区分の値が読めないときは、人待ちと言わずに「区分がおかしい」と出す（一覧・詳細）", () => {
+    const x = mk();
+    x.desk.add("secretary", { ...A, title: "おかしな区分" });
+    (x.desk.todos[0] as any).turn = "bogus"; // 手で直した todo.json のような、読めない値
+    const line = x.desk.todoText().split("\n").find((l) => l.includes("[t1]"))!;
+    expect(line).toContain("区分がおかしい（bogus）");
+    expect(line).not.toContain("人待ち");
+    expect(x.desk.todoDetail("t1")).toContain("区分がおかしい（bogus）");
+  });
 });
 
 // ---- 次の一手 ----

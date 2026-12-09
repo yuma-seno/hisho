@@ -563,6 +563,13 @@ describe("チャットの知らせの文面", () => {
     // 古い見出し・括弧書きの形は出さない
     expect(chatNotice(desk, e)).not.toMatch(/ユーザーから|サーバーが添えた|付け先：|本文に出てくる/);
   });
+  test("届く文の状態：区分の値が読めないときは、人待ちと言わずに「区分がおかしい」と出す", () => {
+    const { desk } = ctxOf();
+    desk.add("secretary", { title: "おかしな区分", ...Q, ...WHY });
+    (desk.todos[0] as any).turn = "bogus"; // 手で直した todo.json のような、読めない値
+    const m = desk.chatPost("user", { text: "t1 の件" }).message;
+    expect(chatNotice(desk, m)).toContain("t1: おかしな区分（区分がおかしい（bogus））");
+  });
 });
 
 describe("通知の実装（pushNotifier）", () => {

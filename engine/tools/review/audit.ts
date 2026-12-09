@@ -4,7 +4,7 @@
 // 先頭に次の一手とその時刻を出す。最後に印ごとの数を出し、「秘書の番」（ユーザーが最後に書いた＝返事が要る TODO）を優先度の高い順で並べる。多いかどうかは秘書が決める（閾値は置かない）
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { byPriority as byPriorityOf, isPriority, MARK_LABEL, markOf, TURN_LABEL, type Mark } from "../../lib/core/desk-types.ts";
+import { byPriority as byPriorityOf, isPriority, MARK_LABEL, markOf, turnLabel, type Mark } from "../../lib/core/desk-types.ts";
 import { priorityFlag, waitingFlag, workFlags } from "./audit-rules.ts";
 import { migrateToChat, migrateTurns } from "../../lib/core/desk-migrate.ts";
 import { resolveWorkspace } from "../../lib/boot/home.ts";
@@ -54,7 +54,7 @@ if (existsSync(chatFile))
 // その TODO に付いたメッセージ（古い順）と、印（書き込みだけから決まる）
 const tagged = (id: string) => [...msgs.values()].filter((m) => m.todos.includes(id)).sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts) || a.id.localeCompare(b.id));
 const markOfTodo = (id: string): Mark => markOf(tagged(id));
-const stateOf = (t: Todo) => (t.turn ? TURN_LABEL.waiting : `無印・印：${MARK_LABEL[markOfTodo(t.id)]}`);
+const stateOf = (t: Todo) => (t.turn ? turnLabel(t.turn) : `無印・印：${MARK_LABEL[markOfTodo(t.id)]}`);
 
 const out: string[] = [];
 
@@ -90,6 +90,6 @@ const owed = ofMark("owed");
 const line = (t: Todo) => `  - ${t.id} ${t.title}（${[isPriority(t.priority) ? `優先度 ${t.priority}` : "優先度なし", t.due ? `期限 ${t.due}${t.due <= tomorrow ? "（今日・明日か、過ぎた）" : ""}` : ""].filter(Boolean).join("・")}）`;
 console.log(`\n## 印：秘書の番（ユーザーが最後に書いた。返事が要る）${owed.length} 件`);
 console.log([`秘書の番（優先度の高い順。${owed.length}）`, ...owed.map(line)].join("\n"));
-const counts = `返信あり（秘書が最後に書いた）${ofMark("answered").length} 件・新規（まだチャットがない）${ofMark("new").length} 件・人待ち ${todos.filter((t) => t.turn).length} 件`;
+const counts = `返信あり（秘書が最後に書いた）${ofMark("answered").length} 件・新規（まだチャットがない）${ofMark("new").length} 件・人待ち ${todos.filter((t) => t.turn === "waiting").length} 件`;
 console.log(`\n印の数：${counts}。返信ありと新規は、TODO の画面と todo_list で見る（人待ちの TODO には印を出さない）。`);
 console.log(`\n未完了の TODO ${todos.length} 件・開いている作業 ${works.length} 件。疑いが出なかったものも、ここの一覧と突き合わせて 1 件ずつ答える。`);
