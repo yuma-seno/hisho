@@ -26,6 +26,7 @@
 | 資料づくりのスキル | スキル `hisho:deck-making` |
 | 見直しのスキル | スキル `hisho-secretary:checkups` |
 | エージェントのスキル | スキル `hisho-secretary:agents` |
+| 知識のスキル | スキル `hisho-secretary:knowledge` |
 | 推敲のプラグイン yomiyasu（入っているか・入れ方） | 入っているかは `~/.claude/settings.json` の `enabledPlugins` に `yomiyasu@yomiyasu` があるか。入れるのは Claude Code で `/plugin marketplace add nanaism/yomiyasu` と `/plugin install yomiyasu@yomiyasu` |
 | 道具を探して読み込む道具 | ToolSearch |
 | Microsoft 365 の道具 | `mcp__claude_ai_Microsoft_365__*`（ToolSearch で読み込む） |

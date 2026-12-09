@@ -51,6 +51,7 @@ describe("道具に依らない層の文面", () => {
     expect([...neutral].sort()).toEqual([
       "base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md",
       "base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md",
+      "base/claude-code/plugins/hisho-secretary/skills/knowledge/SKILL.md",
       "base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md",
       "base/claude-code/plugins/hisho-secretary/skills/scheduling/SKILL.md",
       "base/claude-code/plugins/hisho/skills/deck-making/SKILL.md",
@@ -72,7 +73,7 @@ describe("道具に依らない層の文面", () => {
 
   test("Claude Code の語は、入口の CLAUDE.md の対応表にある（本文から消した語が、どこにも無くならない）", async () => {
     const t = await text("base/claude-code/claude-code.md");
-    for (const w of ["run_in_background", "Monitor", "AskUserQuestion", "SendMessage", "Agent ツール", "Bash", "Read", "ToolSearch", ".claude/", "CLAUDE.md", "自動メモリ", "mcp__claude_ai_Microsoft_365__", ".mcp.json", "timeout", "description", "hisho-secretary:onboarding", "hisho:receivers", "hisho:writing", "hisho:review-and-test", "hisho:sources", "hisho:deck-making", "hisho-secretary:checkups", "hisho-secretary:agents"]) expect(t, w).toContain(w);
+    for (const w of ["run_in_background", "Monitor", "AskUserQuestion", "SendMessage", "Agent ツール", "Bash", "Read", "ToolSearch", ".claude/", "CLAUDE.md", "自動メモリ", "mcp__claude_ai_Microsoft_365__", ".mcp.json", "timeout", "description", "hisho-secretary:onboarding", "hisho:receivers", "hisho:writing", "hisho:review-and-test", "hisho:sources", "hisho:deck-making", "hisho-secretary:checkups", "hisho-secretary:agents", "hisho-secretary:knowledge"]) expect(t, w).toContain(w);
   });
 
   test("入口の CLAUDE.md（ひな形）は、1 行目が @.hisho/AGENTS.md・2 行目が @.hisho/claude-code.md の取り込みで、その下は書き足しの所だけ（本文も表も持たない）。本文・表は base/ にある", async () => {
