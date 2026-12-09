@@ -1808,6 +1808,19 @@
     ]
   },
   {
+    "path": "sessions/issue-121/automaton.json",
+    "agent": "automaton",
+    "messages": 3,
+    "calls": 0,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {},
+    "acts": {},
+    "runs": []
+  },
+  {
     "path": "sessions/issue-130/engineer.json",
     "agent": "engineer",
     "messages": 62,
