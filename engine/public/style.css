@@ -363,6 +363,8 @@ details.pend-item[open] > summary .pend-sum::after { content: " ▾ 理由"; }
 /* 赤ペン（redpen.js）：古い方は赤の取り消し線、新しい方は緑の下線。色だけに頼らないよう、線の形でも分ける */
 del.x { color: var(--text-2); background: color-mix(in srgb, var(--danger) 14%, transparent); text-decoration: line-through 2px var(--danger); border-radius: 3px; padding: 0 2px; }
 ins.x { color: inherit; background: color-mix(in srgb, var(--ok) 20%, transparent); text-decoration: underline 2px var(--ok); text-underline-offset: 3px; border-radius: 3px; padding: 0 2px; }
+/* 本文の ==語==（md-mark-logic.js が mark.pen にする）：赤ペンの新しい方と同じ形で、緑。色だけに頼らないよう下線でも分ける */
+.md mark.pen { color: inherit; background: color-mix(in srgb, var(--ok) 20%, transparent); text-decoration: underline 2px var(--ok); text-underline-offset: 3px; border-radius: 3px; padding: 0 2px; }
 /* 段の移動は題名の下の 1 行。題名を 2 行で切ると移動の行が隠れるので、そのときは切らない */
 .todo-title:has(.k-move) { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; }
 .k-move { display: block; font-size: 12.5px; font-weight: 400; color: var(--text-2); margin-top: 3px; }
