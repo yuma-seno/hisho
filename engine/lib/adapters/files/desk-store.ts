@@ -27,6 +27,13 @@ export function fileDeskStore(dir: string, log: (s: string) => void = () => {}):
   const markUnread = (name: string, e: unknown) => {
     const msg = `${name} を読めなかった（OneDrive などの未ダウンロードのファイルかもしれない。読めるようになるまで、机は読み取り専用で、空から始める）: ${e instanceof Error ? e.message : e}`;
     log(`机：${msg}`);
+    // 同じファイルを何度読もうとしても（TODO ごとの記録の読み直しなど）、知らせは 1 つにする。
+    // 増やすと、読めるようになったあとに古い知らせが残る（forgetUnread が消せるのは名前ごとに 1 つ）
+    const prev = unreadNotes.get(name);
+    if (prev !== undefined) {
+      const i = notes.indexOf(prev);
+      if (i >= 0) notes.splice(i, 1);
+    }
     notes.push(msg);
     unreadNotes.set(name, msg);
     if (!unread.includes(name)) unread.push(name);

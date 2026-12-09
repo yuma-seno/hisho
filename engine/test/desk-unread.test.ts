@@ -124,6 +124,34 @@ describe("読めないファイルがある机", () => {
     expect(() => desk.chatPost("user", { text: "書けない" })).toThrow(/読み取り専用/);
   });
 
+  test.skipIf(asRoot)("読み直したら、TODO ごとの記録の控え（閉じた理由）も読み直す（読めないあいだに空を控えないまま）", () => {
+    const d = fresh();
+    const change = { ts: at, by: "secretary", action: "done", todo: "t1", title: "題名", turn: "done", summary: "済んだ理由", detail: "詳細" };
+    writeFileSync(join(d, "todo.json"), JSON.stringify({ ...TODO, items: [{ ...T1, doneAt: at }] }));
+    lock(join(d, "changes.jsonl"), jsonl(change));
+    const desk = new Desk(fileDeskStore(d), () => {});
+    expect(desk.readOnly).toBeTruthy();
+    expect(desk.todoDetailMsg("t1").closed).toBeUndefined(); // 読めないので理由は出ない（ここで空を控えてしまう）
+    unlock(join(d, "changes.jsonl"), jsonl(change));
+    expect(desk.retryUnread()).toBe(true);
+    expect(desk.todoDetailMsg("t1").closed?.summary).toBe("済んだ理由"); // 読み直しで、控えではなくファイルから読む
+  });
+
+  test.skipIf(asRoot)("同じファイルを何度読もうとしても、知らせは 1 つ（読めるようになったあとに古い知らせが残らない）", () => {
+    const d = fresh();
+    writeFileSync(join(d, "todo.json"), JSON.stringify({ ...TODO, items: [{ ...T1, doneAt: at }, { ...T1, id: "t2", doneAt: at }] }));
+    lock(join(d, "changes.jsonl"), "");
+    const desk = new Desk(fileDeskStore(d), () => {});
+    const count = () => desk.startupNotes.filter((s) => s.startsWith("changes.jsonl を読めなかった")).length;
+    expect(count()).toBe(1);
+    for (const id of ["t1", "t2"]) desk.todoDetailMsg(id); // TODO ごとに、読めない changes.jsonl を読みにいく
+    expect(count()).toBe(1); // 増えない
+    unlock(join(d, "changes.jsonl"), "");
+    expect(desk.retryUnread()).toBe(true);
+    expect(count()).toBe(0); // 回復後に古い知らせが残らない
+    expect(desk.readOnly).toBeUndefined();
+  });
+
   test("無いファイルは、読めないファイルではない（読み取り専用にしない）", () => {
     const d = fresh();
     const store = fileDeskStore(d);

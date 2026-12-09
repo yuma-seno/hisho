@@ -147,6 +147,8 @@ export class Desk {
 
   private load() {
     this.store.forgetUnread(); // 読み直しのとき、前の「読めなかった」を持ち越さない
+    this.history.clear(); // 読めなかったあいだに控えた記録（空）を持ち越さない（読めるようになったら読み直す）
+    this.tickets.clear();
     const t = this.store.loadTodos();
     let works: Work[] = [];
     let migrated = false;
