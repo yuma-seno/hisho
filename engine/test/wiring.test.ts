@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as stage from "../../install/stage.cjs";
 import { inboxDeps, receiverDeps, type ArchiveIo } from "../lib/boot/archive-patrol.ts";
-import { remindDeps, type RemindIo } from "../lib/boot/remind-patrol.ts";
+import { dueToday, pendingOf, quietOf, remindDeps, type RemindIo } from "../lib/boot/remind-patrol.ts";
 import { onAgentRemoved, wireAfterReady, type WireIo } from "../lib/boot/wiring.ts";
 import { coreTarget } from "../lib/archive/lib/core-link.ts";
 import { setAcked } from "../lib/archive/lib/state.ts";
@@ -133,6 +133,34 @@ describe("リマインドの組み立て", () => {
     expect(x.resolved).toEqual([["remind:deliver", "直った"]]);
     expect(d.has("dev")).toBe(true);
     expect(d.has("gone")).toBe(false);
+  });
+  test("pendingOf：位置と DB の最大 rowid の差。位置が無い・印が違う（作り直された）は分からない（null）", () => {
+    expect(pendingOf({ pos: null, max: 10, marker: "a" })).toBeNull();
+    expect(pendingOf({ pos: { rowid: 4, marker: "a" }, max: 10, marker: "b" })).toBeNull();
+    expect(pendingOf({ pos: { rowid: 4, marker: "a" }, max: 10, marker: null })).toBe(6); // 印の無い古い DB は比べない
+    expect(pendingOf({ pos: { rowid: 4, marker: "" }, max: 10, marker: "b" })).toBe(6);
+    expect(pendingOf({ pos: { rowid: 10, marker: "a" }, max: 10, marker: "a" })).toBe(0);
+    expect(pendingOf({ pos: { rowid: 12, marker: "a" }, max: 10, marker: "a" })).toBe(0); // 位置が先でも負にしない
+  });
+  test("quietOf：2 つとも「変化なし」のときだけ true。新着が分からない（保存庫を使っていない等）ときは飛ばさない", () => {
+    const q = (pending: number | null, due: boolean) => quietOf({ pending: () => pending, due: () => due })();
+    expect([q(0, false), q(0, true), q(3, false), q(null, false)]).toEqual([true, false, false, false]);
+  });
+  test("dueToday：済んでいない TODO・作業の、日本時間で今日までの期限を見る（明日・期限なし・読めない値・済んだものは見ない）", () => {
+    const now = Date.parse("2026-11-17T00:00:00Z"); // 日本時間 11/17 09:00
+    const d = (x: { due?: string; doneAt?: string }[]) => dueToday(x, now);
+    expect([d([]), d([{ due: "2026-11-17" }]), d([{ due: "2026-11-16" }]), d([{ due: "2026-11-18" }]), d([{}])]).toEqual([false, true, true, false, false]);
+    expect(d([{ due: "2026-11-17", doneAt: "2026-11-17T00:00:00.000Z" }])).toBe(false);
+    expect(d([{ due: "2026-02-30" }])).toBe(false);
+    // 日本時間の今日で見る（UTC ではまだ 11/16。日本時間は 11/17 0:30）
+    expect(dueToday([{ due: "2026-11-17" }, { due: "2026-11-18" }], Date.parse("2026-11-16T15:30:00Z"))).toBe(true);
+    expect(dueToday([{ due: "2026-11-18" }], Date.parse("2026-11-16T15:30:00Z"))).toBe(false);
+  });
+  test("remindDeps の quiet は、材料のとおり（分からないときは飛ばさない）。材料を渡さなければ本物（保存庫を使っていない PC では pending が null）", () => {
+    const x = io();
+    const q = (pending: number | null, due: boolean) => remindDeps(x.r, { pending: () => pending, due: () => due }).quiet?.();
+    expect([q(0, false), q(0, true), q(null, false)]).toEqual([true, false, false]);
+    expect(typeof remindDeps(x.r).quiet).toBe("function");
   });
 });
 
