@@ -1,5 +1,5 @@
 // 前の版の記録・書き間違いを、読み込むときに今の形に直す（机の規則 desk.ts から分けたもの）。記録（changes.jsonl）は書き換えない
-import { audienceOf, isDue, isPriority, TURNS, ymd, type Change, type Todo, type Work } from "./desk-types.ts";
+import { audienceOf, isDue, isPriority, isWeight, TURNS, ymd, type Change, type Todo, type Work } from "./desk-types.ts";
 
 // 前の版の段「待っているもの」（wait）は、秘書が見張って知らせるものなので sec にまとめた。前の版の TODO と記録は、読み出すときに sec に直す
 // 前の版の段（移す前の todo.json・古い変化の記録を読むところだけで使う）
@@ -157,6 +157,7 @@ export function oddTodoNotes(todos: Todo[], works: Work[] = []): string[] {
     if (!TURNS.includes(x.turn)) out.push(`TODO ${x.id}：区分がおかしい（${JSON.stringify(x.turn)}）`);
     if (x.ticket !== undefined && !(Number.isInteger(x.ticket) && x.ticket > 0)) out.push(`TODO ${x.id}：チケットの番号がおかしい（${JSON.stringify(x.ticket)}）`);
     if (x.priority !== undefined && !isPriority(x.priority)) out.push(`TODO ${x.id}：優先度がおかしい（${JSON.stringify(x.priority)}）`);
+    if (x.weight !== undefined && !isWeight(x.weight)) out.push(`TODO ${x.id}：重さがおかしい（${JSON.stringify(x.weight)}）`);
   }
   for (const w of works) if (w.priority !== undefined && !isPriority(w.priority)) out.push(`作業 ${w.id}：優先度がおかしい（${JSON.stringify(w.priority)}）`);
   return out;

@@ -12,3 +12,28 @@ export function priorityTag(x) {
   if (x?.priority === undefined || x?.priority === null) return null;
   return priorityBad(x) ? h("span", { class: "tag bad", text: "優先度がおかしい", title: `読んだ値：${JSON.stringify(x.priority)}` }) : h("span", { class: "tag pri", text: `優先度 ${x.priority}` });
 }
+
+// 優先度の選択肢（0〜100 を 10 刻み）。画面からは、この 11 個から選ぶだけ（数字は打たない）
+export const PRIORITY_STEPS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+// 画面から変えてよいか。済んだ TODO は変えられず（サーバーの update が断る）、値のない・読めないものは札のまま出す（どれも同じ理由：選び直せないので、押せない札にする）
+export const priorityEditable = (x) => !x?.doneAt && Number.isInteger(x?.priority) && x.priority >= 0 && x.priority <= 100;
+// 優先度の札の代わりに置く選択。押すと選択肢が開き、値を選ぶと onPick(値) を呼ぶ（押す → 選ぶ の 2 手）
+export function prioritySelect(x, onPick) {
+  const sel = h("select", { class: "sel-pri", "aria-label": "優先度", title: "優先度（0〜100。大きいほど先）" }, ...PRIORITY_STEPS.map((p) => h("option", { value: String(p), text: String(p) })));
+  sel.value = String(x.priority);
+  sel.addEventListener("change", () => onPick(Number(sel.value)));
+  return sel;
+}
+
+// 重さ（軽・中・重。秘書が付ける。優先度とは別の欄で、並びには使わない）。札の字は 1 字だけ。付けていない TODO には出さない。
+// 優先度と同じく、「値があって、読めない」ものは赤い札にする（無いのは読める。サーバーの ok.weight と同じ）
+export const WEIGHTS = ["light", "mid", "heavy"];
+export const WEIGHT_LABELS = { light: "軽", mid: "中", heavy: "重" };
+export const weightBad = (x) => (x?.ok ? x.ok.weight === false : x?.weight !== undefined && !WEIGHTS.includes(x.weight));
+export function weightTag(x) {
+  if (x?.weight === undefined || x?.weight === null) return null;
+  const label = WEIGHT_LABELS[x.weight];
+  return weightBad(x)
+    ? h("span", { class: "tag bad", text: "重さがおかしい", title: `読んだ値：${JSON.stringify(x.weight)}` })
+    : h("span", { class: `tag weight w-${x.weight}`, text: label, title: `重さ：${label}（秘書が付ける）` });
+}

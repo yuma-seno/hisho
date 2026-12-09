@@ -1,7 +1,7 @@
 // エージェントに渡す道具の定義（ワークスペースの道具。SDK の形にするのは adapters/claude-code/mcp.ts）。
 // 外のこと（相手へ送る・通知・業務状態）は ToolContext 越しに頼む。ここは node 標準と zod だけを使う
 import { z } from "zod";
-import { TURN_LABEL, TURNS } from "./desk-types.ts";
+import { TURN_LABEL, TURNS, WEIGHT_LABEL, WEIGHTS } from "./desk-types.ts";
 import { requestText } from "./desk-view.ts";
 import type { ToolContext, ToolDef } from "./ports.ts";
 
@@ -142,6 +142,8 @@ function deskTools(ctx: ToolContext): ToolDef[] {
   const priorityErr = { error: (i: { input?: unknown }) => (i.input === undefined ? "優先度（priority）は必須（0〜100 の整数。大きいほど先）" : undefined) };
   const reasonErr = { error: (i: { input?: unknown }) => (i.input === undefined ? "閉じる理由（reason）は必須（閉じるわけ。移した先があればその ID）" : undefined) };
   const priority = z.number(priorityErr).int().min(0).max(100).describe("優先度（足すときは必須）。0〜100 の整数で、大きいほど先に並ぶ（同じなら期限の近い順、期限なしは後ろ）");
+  // 重さ（軽・中・重）。付けるのは秘書だけで、優先度とは別（並びは変えない）。付けなくてよい
+  const weight = z.enum(WEIGHTS, { error: (i) => `重さ（weight）は ${WEIGHTS.map((w) => `${w}（${WEIGHT_LABEL[w]}）`).join("・")}のどれか。渡した値：「${String(i.input)}」` }).describe("重さ（軽・中・重）。どれから手を付けるかを一覧で決めるための目印で、優先度（並びを決める 0〜100）とは別の欄。付けなくてよい");
   // 作業 s の優先度（TODO と同じ 0〜100。並びは優先度の順で、同じなら足した順。期限では並べない）
   const workPriority = z.number(priorityErr).int().min(0).max(100).describe("優先度（足すときは必須）。0〜100 の整数で、大きいほど先に並ぶ（同じなら足した順）");
   const why = {
@@ -251,13 +253,13 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     def(
       "todo_add",
       "TODO を 1 件足す。1 件は、ユーザーのボールの、一度に済ませられる 1 つの行動か 1 つの判断。相手（顧客・チームの人）から見てユーザーのボールでない秘書の作業は、TODO にせず task_add だけで足す。title は動きで書く（例「A さんの PR #12 をレビューしてマージする」）。body は Markdown で、なぜ・やり方・リンク・出どころを書く。quote・link（元の言葉と場所）は必須で、空だと足せない（TODO を開くと本文の上に出る）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
-      { turn, title: z.string(), priority, due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD。例 2026-11-12）。「今日」・曜日・時刻・文は断られる（曜日は画面が付ける。時刻や補足は本文に）"), body: z.string().optional(), quote, link, mirror, ...why },
+      { turn, title: z.string(), priority, weight: weight.optional(), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD。例 2026-11-12）。「今日」・曜日・時刻・文は断られる（曜日は画面が付ける。時刻や補足は本文に）"), body: z.string().optional(), quote, link, mirror, ...why },
       (a) => `足した: ${desk.add(SECRETARY, a as any).todo.id}`,
     ),
     def(
       "todo_update",
-      "TODO を変える（区分の移動・題名・優先度・期限・本文・元の言葉と場所）。渡した欄だけ変わる（期限・本文は空文字で消す。題名・元の言葉・元の場所は消せない）。body は全部を置き換えるので、前に todo_list（id）で今の本文を読んでから書く。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
-      { id: z.string(), turn: turn.optional(), title: z.string().optional(), priority: priority.optional().describe("優先度（0〜100 の整数・大きいほど先）。外せない"), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD）。空文字で消す"), body: z.string().optional(), quote: quote.optional(), link: link.optional(), mirror, ...why },
+      "TODO を変える（区分の移動・題名・優先度・重さ・期限・本文・元の言葉と場所）。渡した欄だけ変わる（期限・本文は空文字で消す。題名・元の言葉・元の場所は消せない）。body は全部を置き換えるので、前に todo_list（id）で今の本文を読んでから書く。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
+      { id: z.string(), turn: turn.optional(), title: z.string().optional(), priority: priority.optional().describe("優先度（0〜100 の整数・大きいほど先）。外せない"), weight: weight.optional(), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD）。空文字で消す"), body: z.string().optional(), quote: quote.optional(), link: link.optional(), mirror, ...why },
       (a) => `変えた: ${desk.update(SECRETARY, a as any).todo.id}`,
     ),
     def(

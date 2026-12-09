@@ -30,6 +30,7 @@ export const TO_SERVER = {
   refLookup: { fields: { ids: "any" } }, // 画面が持たない古い作業（t・s の番号）を引く
   todoDone: { fields: { id: "string" } },
   todoReopen: { fields: { id: "string" } },
+  todoPriority: { fields: { id: "string", priority: "int" } }, // 優先度を選び直した（0〜100 の範囲はサーバーの机が確かめる）
   chatRead: { fields: { id: "string" } },
   workSet: { fields: { on: "boolean" } },
   pauseSet: { fields: { on: "boolean" } }, // 全エージェントの停止（on=true）・再開。サーバーは止めない（見出しの札・設定の画面）

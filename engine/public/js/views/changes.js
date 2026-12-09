@@ -9,11 +9,11 @@ import { linkRefs } from "../refs.js";
 import { S } from "../state.js";
 import { btn, dayLabel, div, dueText, h, hhmm, iconBtn, listBox } from "../util.js";
 import { groupByDay } from "./changes-logic.js";
-import { turnName } from "./turns.js";
+import { WEIGHT_LABELS, turnName } from "./turns.js";
 
 // 種類の札（TODO の行の札と同じ形・言葉・色）
 const ACT = { add: ["新しい", "k-new"], update: ["変更", "k-upd"], done: ["済んだ", "k-done"], remove: ["消した", "k-del"] };
-const FIELD = { turn: "区分", title: "題名", priority: "優先度", due: "期限", body: "本文", quote: "元の言葉", link: "元の場所" };
+const FIELD = { turn: "区分", title: "題名", priority: "優先度", weight: "重さ", due: "期限", body: "本文", quote: "元の言葉", link: "元の場所" };
 const opened = new Map(); // 開け閉めしたもの（キー → 開閉。既定と同じに戻したら消す）
 let box = null;
 let active = false;
@@ -110,12 +110,13 @@ function steps(r, key) {
   );
 }
 
-// 値を赤ペンで（前 → 今）。区分は名前で、期限は曜日つきで比べる
-const shown = (field, v) => (v === undefined || v === null || v === "" ? undefined : field === "turn" ? String(turnName(S.desk, v)) : field === "due" ? dueText(v) : String(v));
+// 値を赤ペンで（前 → 今）。区分・重さは名前で、期限は曜日つきで比べる
+const shown = (field, v) =>
+  v === undefined || v === null || v === "" ? undefined : field === "turn" ? String(turnName(S.desk, v)) : field === "weight" ? (WEIGHT_LABELS[v] ?? String(v)) : field === "due" ? dueText(v) : String(v);
 function val(field, before, after) {
   const [b, a] = [shown(field, before), shown(field, after)];
-  // 区分は言葉の一部が同じでも別のもの、優先度は数（5 → 50 の「5」だけ残すと読み違える）なので、丸ごと消して足す
-  if (field === "turn" || field === "priority") return [b ? del(b) : h("span", { class: "none", text: "なし" }), h("span", { class: "arrow", text: "→" }), a ? ins(a) : h("span", { class: "none", text: "なし" })];
+  // 区分は言葉の一部が同じでも別のもの、優先度は数（5 → 50 の「5」だけ残すと読み違える）、重さも 1 字（軽と重）なので、丸ごと消して足す
+  if (field === "turn" || field === "priority" || field === "weight") return [b ? del(b) : h("span", { class: "none", text: "なし" }), h("span", { class: "arrow", text: "→" }), a ? ins(a) : h("span", { class: "none", text: "なし" })];
   if (!a && b) return [del(b), h("span", { class: "none", text: "（なしに）" })];
   return pen(b, a);
 }

@@ -25,12 +25,12 @@ describe("snapshot が画面に渡す規則", () => {
     expect(s.todos.map((t) => t.id)).toEqual(["t3", "t2", "t5", "t4", "t6", "t1", "t7"]);
   });
 
-  test("TODO ごとに、区分・優先度が読めるかを付ける", () => {
-    const [good, bad] = snapshot(desk([todo("t1", { priority: 0 }), todo("t2", { turn: "now", priority: 101 })])).todos;
-    expect(good.ok).toEqual({ turn: true, priority: true });
-    expect(bad.ok).toEqual({ turn: false, priority: false });
+  test("TODO ごとに、区分・優先度・重さが読めるかを付ける", () => {
+    const [good, bad] = snapshot(desk([todo("t1", { priority: 0, weight: "heavy" }), todo("t2", { turn: "now", priority: 101, weight: "huge" })])).todos;
+    expect(good.ok).toEqual({ turn: true, priority: true, weight: true });
+    expect(bad.ok).toEqual({ turn: false, priority: false, weight: false });
     expect(snapshot(desk([todo("t1", { priority: 1.5 })])).todos[0].ok).toMatchObject({ priority: false });
-    expect(snapshot(desk([todo("t1")])).todos[0].ok).toMatchObject({ priority: true }); // 無いのは読める（作業と同じ）
+    expect(snapshot(desk([todo("t1")])).todos[0].ok).toMatchObject({ priority: true, weight: true }); // 無いのは読める（作業と同じ）
   });
 
   test("区分の並び・名前（前の段も）・前の段が今のどの区分か", () => {
@@ -71,6 +71,14 @@ describe("画面（util.js）は badDue だけで期限を読む", () => {
   });
 });
 
+// 画面の部品（util.js の h）が要素を作れるように、document の代わりを置く
+const fakeEl = (tag: string) => ({
+  tag, className: "", textContent: "", attrs: {} as Record<string, string>, kids: [] as unknown[], dataset: {},
+  setAttribute(k: string, v: string) { this.attrs[k] = v; },
+  append(...c: unknown[]) { this.kids.push(...c); },
+  addEventListener() {},
+});
+
 describe("区分の名前は画面と同じ", () => {
   test("TURNS・TURN_LABEL（サーバー）と turns.js の並び・名前が一致する", async () => {
     const { TURNS, TURN_LABEL } = await import("../lib/core/desk-types.ts");
@@ -78,5 +86,36 @@ describe("区分の名前は画面と同じ", () => {
     expect(js.TURN_LABELS).toEqual(TURN_LABEL);
     expect(TURN_LABEL.working).toBe("秘書が対応中");
     expect(Object.keys(js.TURN_LABELS)).toEqual(TURNS);
+  });
+  test("WEIGHTS・WEIGHT_LABEL（サーバー）と turns.js の値・札の字が一致する（札は軽・中・重の 1 字だけ）", async () => {
+    const { WEIGHTS, WEIGHT_LABEL } = await import("../lib/core/desk-types.ts");
+    const js = await import("../public/js/views/turns.js");
+    expect(js.WEIGHTS).toEqual(WEIGHTS);
+    expect(js.WEIGHT_LABELS).toEqual(WEIGHT_LABEL);
+    expect(Object.values(WEIGHT_LABEL)).toEqual(["軽", "中", "重"]);
+  });
+  test("重さの札：付いていない TODO には出さない。読めない値は「おかしい」の札（おかしいかの判断はサーバーの ok.weight と同じ）", async () => {
+    const { weightTag } = (await import("../public/js/views/turns.js")) as any;
+    const had = (globalThis as any).document;
+    (globalThis as any).document = { createElement: fakeEl }; // 部品（h）が要素を作れるように（quote-todo.test.ts と同じ形の代わり）
+    try {
+      expect(weightTag({})).toBeNull();
+      expect(weightTag({ weight: null })).toBeNull();
+      expect(weightTag({ weight: "heavy", ok: { weight: true } }).textContent).toBe("重");
+      expect(weightTag({ weight: "mid" }).textContent).toBe("中"); // ok が無ければ同じ規則で見る
+      expect(weightTag({ weight: "huge" }).textContent).toBe("重さがおかしい");
+      expect(weightTag({ weight: "heavy", ok: { weight: false } }).textContent).toBe("重さがおかしい"); // サーバーの判断があればそれに従う
+    } finally {
+      (globalThis as any).document = had;
+    }
+  });
+  test("画面から変えてよい優先度か：済んだ TODO・値の無いもの・読めないものは札のまま（サーバーが断るものは押させない）", async () => {
+    const { priorityEditable } = (await import("../public/js/views/turns.js")) as any;
+    expect(priorityEditable({ priority: 0 })).toBe(true);
+    expect(priorityEditable({ priority: 100 })).toBe(true);
+    expect(priorityEditable({ priority: 0, doneAt: "2026-11-01T00:00:00Z" })).toBe(false);
+    expect(priorityEditable({})).toBe(false);
+    expect(priorityEditable({ priority: 101 })).toBe(false);
+    expect(priorityEditable({ priority: 1.5 })).toBe(false);
   });
 });

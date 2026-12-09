@@ -144,6 +144,20 @@ describe("机の道具（TODO・作業）", () => {
     expect(desk.get("t1")?.doneAt).toBeUndefined();
     expect(sent).toEqual([]);
   });
+  test("重さ：todo_add・todo_update で付けられ、3 種の外は直し方つきの文で断る（噛み合う値の綴りは値そのもの）", async () => {
+    const { tools, desk } = ctxOf();
+    await tools.todo_add.handle({ turn: "you", title: "題", weight: "heavy", ...Q, ...WHY });
+    expect(desk.get("t1")?.weight).toBe("heavy");
+    await tools.todo_update.handle({ id: "t1", weight: "light", ...WHY });
+    expect(desk.get("t1")?.weight).toBe("light");
+    const r = await tools.todo_add.handle({ turn: "you", title: "題", weight: "重" as any, ...Q, ...WHY });
+    expect(r.isError).toBe(true);
+    for (const w of ["light（軽）", "mid（中）", "heavy（重）"]) expect(r.text).toContain(w);
+    expect((await tools.todo_update.handle({ id: "t1", weight: "huge" as any, ...WHY })).isError).toBe(true);
+    expect(desk.get("t1")?.weight).toBe("light"); // 断った書き込みは何も変えない
+    expect((await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY })).isError).toBeUndefined(); // 重さは省ける
+    expect("weight" in desk.get("t2")!).toBe(false);
+  });
   test("turn の誤りは、直し方つきの文で断る。旧 lane は入力の形に合わず断る", async () => {
     const { tools, desk } = ctxOf();
     const r = await tools.todo_add.handle({ turn: "now", title: "題", ...Q, ...WHY });
