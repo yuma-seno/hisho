@@ -135,6 +135,20 @@ describe("道具に依らない層の文面", () => {
     expect(rows.get("F")!.text).toBe("A と同じ文");
   });
 
+  test("見直しの時間の文 A は、確かめるより先に、秘書側で進められるものを進める（状態を確かめただけで終わらせない）", async () => {
+    const a = tableTexts(tableRows(await checkups())).find((x) => x.k === "A")!.text;
+    const body = a.slice(TEXT_HEADS.A!.length); // 「見直しの時間：」のあと
+    expect(body.startsWith("開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める"), "文 A の先頭").toBe(true);
+    expect(body.indexOf("進める"), "進めるのは hisho audit より先").toBeLessThan(body.indexOf("hisho audit"));
+  });
+
+  test("見直しの時間の節に、進められなかった回の理由を作業の memo に残す指示がある（何も進めない回も、理由は残る）", async () => {
+    const lines = (await checkups()).split(/\r?\n/);
+    const from = lines.indexOf("## 見直しの時間");
+    const end = lines.findIndex((l, i) => i > from && /^## /.test(l));
+    expect(lines.slice(from, end < 0 ? undefined : end).join("\n")).toContain("進められなかったら、その理由を作業の memo に残す");
+  });
+
   test("秘書の定義に、古いリマインドの文と、各見直しの手順が残っていない（文は見直しのスキルだけにある）", async () => {
     const t = await text("base/common/secretary.md");
     for (const s of ["hisho audit", "昼と夕方の点検", "朝の見直し", "仕組みとエージェントの動きの見直し", "取りこぼしの確認", "（定義の「"]) expect(t, s).not.toContain(s);
