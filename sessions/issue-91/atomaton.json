@@ -620,7 +620,7 @@
     },
     {
       "role": "user",
-      "content": "Atomaton: All sub-tasks completed (last: #92). Re-invoking the parent's agent for aggregation.",
+      "content": "Atomaton: All sub-tasks completed (last: #92). Re-invoking the parent's agent for aggregation.\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-09T04:52:28Z",
@@ -960,13 +960,86 @@
       "role": "tool",
       "content": "{\"number\":94,\"url\":\"https://github.com/yuma-seno/hisho/pull/94\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "call_8e774069a3ea437ba2589f9d"
+    },
+    {
+      "role": "user",
+      "content": "PR #94: 見直しの文 A の先頭に「秘書側で進められるものを 1 つ以上進める」を置く\n**Linked Issue:** #91\n\n/reviewer\n\nPart of #91\n## 変えたこと\n\n見直しのリマインド（A・F）で、秘書が新着や状態を確かめただけで終わらないように、文 A の先頭を進める行動にしました。何も進められなかった回は、その理由を作業の memo に残させます。\n\n- **文 A**（`base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:18`）：「見直しの時間：」の直後に「開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める。」を置き、`hisho audit` と全件の見直しはその後ろに続けました。文は 1 行のまま（`remindAdd` が保存する `normText` の形）、バッククォートと縦線なし、観点名は 7 つとも残っています。\n- **「見直しの時間」の節の導入**（同 `:27`）：先頭に「まず、開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める。進められなかったら、その理由を作業の memo に残す。」を加えました。\n- **`docs/design.md:219`**：表 A の要点に同じ内容を反映しました。\n\n## 判断したこと\n\n- 節の「**最初に `hisho audit` を動かす**」は「**そのあと `hisho audit` を動かす**」に直しました。進める行動を先頭に置いたまま「最初に」を残すと、文 A とスキルで順番が食い違うためです。監査の手順そのもの（読むだけ、何が出るか）は変えていません。\n- 節の「手早く見直す（何もなければ何もしない）」の括弧を外しました。この Issue が無くしたい「確かめただけで終わる」動きを、そのまま許す文だったためです。「手早く見直す」は残しています。\n\n## 試験\n\n`engine/test/template.test.ts` に 2 本足しました。文 A の「見直しの時間：」のあとが進める行動で始まり、「進める」が `hisho audit` より先に出ること、そして見直しの時間の節に memo に残す指示があることです。既存の `normText` の形の試験と観点名の試験も、文を変えたうえで通っています。\n\n実装時の run で `bun test --isolate …` が 1758 pass / 30 skip / 0 fail。マージ後の `atomaton/issue-91` のヘッド（`e3d940a`）を `bun test --isolate test/template.test.ts` で確かめ、16 pass / 0 fail でした。\n\n## 既存の利用者の追従\n\nエンジンは文を書き換えないので、既に登録済みの秘書は、次の会話の始めに「規則と文の両方が表と同じ」突き合わせ（秘書の定義の「見直しの時計」）で、文がずれた古い行を `remind_rm` して新しい文を `remind_add` し直します。追加の移行作業はありません。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/48231741039)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T04:54:32Z",
+        "event_type": "pr_opened",
+        "id": "pr-94",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T04:57:33Z",
+        "event_type": "issue_comment",
+        "id": 7540854620,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "マージしました。ブロックする欠陥は見つかりませんでした（この PR のレビューは 1 回目、提出済みレビューとレビューコメントは 0 件）。\n\n**確かめたこと**\n\n- 文 A（`base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:18`）は「見直しの時間：」の直後が「開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める。」で、`hisho audit` はその後ろ。1 行のまま、`normText`（`engine/lib/remind/ops.ts:42`）で変わる空白は無く（連続空白・全角空白なし）、追加文にバッククォート・縦線もない。観点 7 つは残り、`engine/test/template.test.ts:173` の見出し突き合わせも満たす。\n- 節の導入（同 `:27`）に「進められなかったら、その理由を作業の memo に残す」がある。`作業 s の memo` は実在する欄（`engine/lib/core/desk-types.ts:61`、書き換えは `task_update` の `memo`。`engine/lib/core/tools.ts:284`）なので、指示は実行できる形になっています。追加した試験（`engine/test/template.test.ts:145`）の探し方（`## 見直しの時間` から次の `## ` まで）はファイル構造と一致し、`from` が見つからない場合を先に落とす既存試験（同 `:182`）もあります。\n- 消えた 2 つの文（「最初に `hisho audit` を動かす」「（何もなければ何もしない）」）をリポジトリ全体で検索し、他の参照が無いことを確認しました。文 A の写しは SKILL.md と `docs/design.md:219` だけで、`docs/` はどの試験も読んでおらず、生成物でもありません（生成の設定は `package.json` に無し）。\n- 既存の利用者の追従は、秘書の定義の突き合わせが規則と文の**両方**を比べ、ずれた古い行を `remind_rm` して足し直す作り（`base/common/secretary.md:93`）なので、追加の移行は要りません。\n\n**確かめられなかったこと**\n\nこの実行にはシェルが無いため `bun test` は自分では走らせていません。head（`e3d940a`）の `atomaton-check` が success で、`check_merge_readiness` は blockers 無し・`merge_state_status: CLEAN` を返しました。テストの主張は実文との突き合わせで確かめています。\n\n<details><summary>範囲外に見える 2 つの編集（「最初に」→「そのあと」、「（何もなければ何もしない）」の削除）を採った理由</summary>\n\nどちらも、進める行動を先頭に置いたことと節の中の指示が食い違わないようにするためのものです。前者を残すと文 A とスキルで順序が矛盾し、後者はこの Issue が無くしたい「確かめただけで終わる」動きをそのまま許します。監査の中身（読むだけ）と「手早く見直す」は変わっていません。\n\n</details>\n\nなお「1 つ以上進める」を 30 分ごとに求める形になったので、進めるものが無い回に理由を書く手間が毎回発生します。これは Issue の指定どおりなので今回は通しましたが、動かしてみて負担が大きければ文の調整は別の Issue になります。\n\n\n---\n_Tokens: 545793 total (534702 prompt + 11091 completion, 493730 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48232128557) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T04:57:41Z",
+        "event_type": "pr_comment",
+        "id": 7540856823,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md\nindex 90088d6..5a3bccb 100644\n--- a/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md\n+++ b/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md\n@@ -15,7 +15,7 @@ description: 秘書の見直しのリマインドの表（規則と文）と、\n \n | | 規則 | 文 |\n |---|---|---|\n-| A | `平日 08:00-20:00 30 分ごと` | `見直しの時間：最初に hisho audit を動かし、出た疑いと、開いている TODO・作業の全件を、あなたの番・作業・区分と待たせている話・先回り・次の一手・新着（保存庫を使っていないとき）・業務の札の順に 1 件ずつ見る。元の言葉と今の中身を照らし、落ちた作業がないかも見る。この会話で見直しのスキルをまだ読んでいなければ、読んでから「見直しの時間」の節に沿って見る` |\n+| A | `平日 08:00-20:00 30 分ごと` | `見直しの時間：開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める。そのあと hisho audit を動かし、出た疑いと、開いている TODO・作業の全件を、あなたの番・作業・区分と待たせている話・先回り・次の一手・新着（保存庫を使っていないとき）・業務の札の順に 1 件ずつ見る。元の言葉と今の中身を照らし、落ちた作業がないかも見る。この会話で見直しのスキルをまだ読んでいなければ、読んでから「見直しの時間」の節に沿って見る` |\n | F | `平日 20:00-08:00 120 分ごと` と `休日 120 分ごと`（2 件） | A と同じ文 |\n | C | `平日 12:00` と `平日 18:00`（2 件） | `昼と夕方の点検：①エージェント：list_agents の全員を 1 体ずつ、残っている仕事と、誰の何を待っているかを会話に書き出してから次へ進む（常駐の係は除く）。PR・案件単位のものは、元の PR・Issue・TODO の今の状態を道具で確かめる（マージ・クローズ・済みなら仕事は終わり）。残る仕事が無ければ、引き継ぎメモを頼んでしまう。待ちがあれば待ちを書いて残す。頼んで返ってこないもの・返事待ちで止まっているものは動かす。②リマインド：remind_list（all）の 1 件ずつ、まだ要るか・時刻が合うかを見る。要らないものは remind_rm、ずれたものは消して登録し直す。TODO の本文の「リマインド r…」と突き合わせ、済んだ TODO のものは消し、鳴った 1 回きりのものは本文から消し、本文にあって登録が無いものは足す（時刻が過ぎていたら、その場で動く）。③整理：secretary/work/ を整える（送り終えた下書き・使い終えた資料は secretary/work/archive/ へ、要らない一時ファイルは消す、増えた所はサブフォルダに分ける）。ワークスペースのルートの散らかりは置き場所へ移す。ほかのエージェントのフォルダは、そのエージェントに整理を頼む（自分では動かさない）。プロジェクトの知識のファイル（secretary/work/projects/）の重なり・古さを整える` |\n | D | `平日 07:00` | `仕組みとエージェントの動きの見直し：エージェントの動き（使用量の多さ、止まり・同じ失敗の繰り返し、定義と実際の動きのずれ、名前・モデル・effort の合わなさ、要らなくなった係）と、仕組み（サーバー・道具・決まり）の使いにくさを見る。会話のログは重いので、使い捨てのサブエージェント（sonnet）に読ませて要点だけ受け取る。定義・モデル・名前のように秘書が直せるものは直して secretary/work/reviews/ に残す（チャットで報告しない。ユーザーに見える動きが変わるときだけ知らせる）。仕組みの変更は案にしてチャットで聞く。あわせて、前の日にユーザーから指示が出たもの（チャットの依頼・「やって」の一言）を 1 件ずつ見て、秘書から先に動けたかを振り返り、動けたものは任せ方の表に足すか、段を上げる提案にする。同じ件を使い捨てのサブエージェントに頼み直していないかも見る（続いている件はエージェントに移す）` |\n@@ -24,7 +24,7 @@ description: 秘書の見直しのリマインドの表（規則と文）と、\n \n ## 見直しの時間\n \n-表の A・F（平日の 8〜20 時は 30 分ごと、夜と休日は 120 分ごと）が鳴ったときの見方。手早く見直す（何もなければ何もしない）。**最初に `hisho audit` を動かす**（あなたの番のまま動かない TODO・秘書が対応中なのに作業が付いていない TODO・付け先のないユーザーのメッセージの疑いが出る。読むだけ）。出た疑いと、出なかったものも含めた全件を、次の観点で 1 件ずつ答える。\n+表の A・F（平日の 8〜20 時は 30 分ごと、夜と休日は 120 分ごと）が鳴ったときの見方。手早く見直す。**まず、開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める。進められなかったら、その理由を作業の memo に残す。** そのあと **`hisho audit` を動かす**（あなたの番のまま動かない TODO・秘書が対応中なのに作業が付いていない TODO・付け先のないユーザーのメッセージの疑いが出る。読むだけ）。出た疑いと、出なかったものも含めた全件を、次の観点で 1 件ずつ答える。\n \n ### あなたの番\n \ndiff --git a/docs/design.md b/docs/design.md\nindex 760eae3..3875a84 100644\n--- a/docs/design.md\n+++ b/docs/design.md\n@@ -216,7 +216,7 @@ TODO の変化の記録（`changes.jsonl`）には、誰向けかの欄（`audie\n \n | | 規則 | 文（見直しのスキルの表。中身の要点） |\n |---|---|---|\n-| A | `平日 08:00-20:00 30 分ごと` | 見直しの時間：`hisho audit` を動かし、TODO・作業の全件を観点の順に 1 件ずつ見る。元の言葉と今の中身を照らす。この会話で見直しのスキルをまだ読んでいなければ、読んでから「見直しの時間」の節に沿って見る（観点の中身はスキル。業務の札は、時計の家の `work.json` の状態を、最後に画面を見た時刻・今の時刻・曜日・祝日と照らし、合わなければ `work_set` で切り替える） |\n+| A | `平日 08:00-20:00 30 分ごと` | 見直しの時間：開いている TODO・作業から、秘書側で進められるものを 1 つ以上進めてから、`hisho audit` を動かし、TODO・作業の全件を観点の順に 1 件ずつ見る（進められなかった回は、その理由を作業の memo に残す）。元の言葉と今の中身を照らす。この会話で見直しのスキルをまだ読んでいなければ、読んでから「見直しの時間」の節に沿って見る（観点の中身はスキル。業務の札は、時計の家の `work.json` の状態を、最後に画面を見た時刻・今の時刻・曜日・祝日と照らし、合わなければ `work_set` で切り替える） |\n | F | `平日 20:00-08:00 120 分ごと` と `休日 120 分ごと`（2 件） | A と同じ文（夜と休日は間をあける） |\n | C | `平日 12:00` と `平日 18:00`（2 件） | 昼と夕方の点検：エージェント・リマインドを 1 件ずつ点検し、作業フォルダを整理する（手順は文に全文） |\n | D | `平日 07:00` | 仕組みとエージェントの動きの見直し（手順は文に全文） |\ndiff --git a/engine/test/template.test.ts b/engine/test/template.test.ts\nindex 6c12522..8ba99ea 100644\n--- a/engine/test/template.test.ts\n+++ b/engine/test/template.test.ts\n@@ -135,6 +135,20 @@ describe(\"道具に依らない層の文面\", () => {\n     expect(rows.get(\"F\")!.text).toBe(\"A と同じ文\");\n   });\n \n+  test(\"見直しの時間の文 A は、確かめるより先に、秘書側で進められるものを進める（状態を確かめただけで終わらせない）\", async () => {\n+    const a = tableTexts(tableRows(await checkups())).find((x) => x.k === \"A\")!.text;\n+    const body = a.slice(TEXT_HEADS.A!.length); // 「見直しの時間：」のあと\n+    expect(body.startsWith(\"開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める\"), \"文 A の先頭\").toBe(true);\n+    expect(body.indexOf(\"進める\"), \"進めるのは hisho audit より先\").toBeLessThan(body.indexOf(\"hisho audit\"));\n+  });\n+\n+  test(\"見直しの時間の節に、進められなかった回の理由を作業の memo に残す指示がある（何も進めない回も、理由は残る）\", async () => {\n+    const lines = (await checkups()).split(/\\r?\\n/);\n+    const from = lines.indexOf(\"## 見直しの時間\");\n+    const end = lines.findIndex((l, i) => i > from && /^## /.test(l));\n+    expect(lines.slice(from, end < 0 ? undefined : end).join(\"\\n\")).toContain(\"進められなかったら、その理由を作業の memo に残す\");\n+  });\n+\n   test(\"秘書の定義に、古いリマインドの文と、各見直しの手順が残っていない（文は見直しのスキルだけにある）\", async () => {\n     const t = await text(\"base/common/secretary.md\");\n     for (const s of [\"hisho audit\", \"昼と夕方の点検\", \"朝の見直し\", \"仕組みとエージェントの動きの見直し\", \"取りこぼしの確認\", \"（定義の「\"]) expect(t, s).not.toContain(s);\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-09T04:57:54Z",
+        "event_type": "pr_diff",
+        "id": "pr-94-diff",
+        "layer": "github-context",
+        "sha": "e3d940a7",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_65f9dd043c1d47409033a408",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"PR #94 がマージされ、Issue の 2 つの要望はどちらも満たされています。\\n\\n- **文 A の先頭を進める行動にする**：`base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:18` の文 A が「見直しの時間：開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める。」で始まり、`hisho audit` と全件の見直しはその後ろに続きます。「先回り」は観点の 1 つとして残り、観点名 7 つはすべて保たれています。\\n- **進めなかった回は理由を memo に残す**：同じファイルの「見直しの時間」の節（`:27`）に「進められなかったら、その理由を作業の memo に残す」があり、作業 s の memo は `task_update` で書ける実在の欄なので実行できる形です。\\n\\n確かめたこと：マージされた head（`e3d940a`）を `bun test --isolate test/template.test.ts` で走らせ 16 pass / 0 fail。文の形（1 行・`normText` のまま・バッククォートと縦線なし）を守る既存試験と、今回足した 2 本の試験（先頭が進める行動であること、memo に残す指示があること）が通ります。reviewer の指摘どおり head の CI（atomaton-check）は success で、ブロックする欠陥はありませんでした。\\n\\nあわせて直った 2 点：節の「最初に hisho audit を動かす」は文 A との順序の食い違いを避けるため「そのあと」に、そして「（何もなければ何もしない）」はこの Issue が無くしたい「確かめただけで終わる」動きを許す文だったため削除しました。\\n\\n既に登録済みの利用者の秘書は、次の会話の始めに「規則と文の両方が表と同じ」突き合わせで、文がずれた古い行を `remind_rm` して新しい文を `remind_add` し直すので、追加の移行作業は要りません。\\n\\nreviewer が挙げた注意点を 1 つ残します：進めるものが無い回にも毎回理由を memo に書くことになるので、運用して負担が大きいと感じたら文の調整は別の Issue で検討する形です。\"}"
+          }
+        }
+      ],
+      "reasoning_content": "PR #94 merged into atomaton/issue-91. I need to judge whether what merged satisfies issue #91's ask. The issue asked: 見直しの文の先頭を「開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める」にしたい。何も進めなかった回は、理由を作業のメモに残すようにしたい。\n\nThe merged diff shows exactly that: 文 A now begins with that sentence, and the 節導入 has the memo instruction. Reviewer verified with no blocking defects, CI atomaton-check success, and I verified tests pass (16 pass / 0 fail) on the merged head earlier.\n\nAcceptance criteria from issue #91 (as requested by the person): both sentences are in place. Met. Conclude with request_close_issue.\n\nNote the reviewer's caveat: the \"進めるものが無い回に理由を書く手間が毎回発生\" — that's per spec, flagged as potential follow-up. I should mention it in the summary so the person knows, but it doesn't block.\n\nAlso note: this merged into the parent branch atomaton/issue-91... wait, no — the tree: issue #91 is the root? Issue #91 has no parent mentioned (it was started directly by the person with /atomaton comment). The PR #94 targeted... let me check. create_pr resolved the base; issue #91 is a top-level issue, so base would be the configured base branch (main). Actually earlier the sub-issue #92's PR #93 targeted atomaton/issue-91. PR #94 was opened from atomaton/issue-91 branch. The base would be main. The merge message says \"the pull request for this issue merged\" — so #94 merged into main. Good, the work reaches the default branch.\n\nVerify: the diff shown is the merged diff. Acceptance criteria met. Conclude with request_close_issue.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #91 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "call_65f9dd043c1d47409033a408"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 4,
-      "snapshot_hash": "1590d5481c636d884dc0621e0158ecf0080c34fb92d916107e4afef1b641aac6",
+      "event_count": 8,
+      "snapshot_hash": "c57b4a480011bffb10aac6923f4188672c4f76f7669648829db3299666182e39",
       "version": 1
     }
   },
@@ -1028,6 +1101,21 @@
         }
       },
       "started": "2026-12-09T04:53:10Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-09T04:58:31Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 106,
+      "seconds": 23,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        }
+      },
+      "started": "2026-12-09T04:58:08Z"
     }
   ]
 }
