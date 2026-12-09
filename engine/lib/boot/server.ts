@@ -32,6 +32,7 @@ import { dropForRetired } from "../remind/ops.ts";
 import { startRemindPatrol } from "./remind-patrol.ts";
 import { alerts } from "./alerts-instance.ts";
 import { turnCauseHandler } from "../app/turn-alert.ts";
+import { drain } from "../app/send-queue.ts";
 import { onAgentRemoved, wireAfterReady } from "./wiring.ts";
 
 const rm = (f: string) => {
@@ -113,6 +114,7 @@ export function runServer(port: number, exitRestart: number) {
     }
     loadAgents(events);
     tellSecretary();
+    drainSend();
     for (const s of sessions.values()) {
       if (s.phase === "queued" && !lowMemory(MIN_FREE)) s.open();
       // 動いているもの・最近画面で見たものだけ、会話ファイルの続きを読む
@@ -134,6 +136,10 @@ export function runServer(port: number, exitRestart: number) {
     rm(SECRETARY_NOTICE);
     if (text) notify(SECRETARY, text);
   };
+
+  // 外（ほかの道具・端末のスクリプト）が data/send/ に置いた依頼（hisho send）を、名前順に届ける。宛先の定義がなければ秘書に知らせて消す（app/send-queue.ts）
+  const drainSend = () =>
+    drain({ has: (n) => agents.has(n), deliver: (to, text) => sessionFor(to).deliver(text), tell: (m) => notify(SECRETARY, m) });
 
   // 新しい版が入ったら、手すきを待って起こし直す（既に動いている版の写しの外＝リポジトリから動かしているときは何もしない。見守り役が、起こし直しのときに新しい版へ引き継ぐ）
   const update = createUpdateWatch({
