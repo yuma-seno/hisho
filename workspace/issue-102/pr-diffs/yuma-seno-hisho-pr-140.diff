@@ -1,5 +1,5 @@
 diff --git a/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md
-index 5a3bccb..931fcb9 100644
+index 5a3bccb..11b741c 100644
 --- a/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md
 +++ b/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md
 @@ -22,6 +22,10 @@ description: 秘書の見直しのリマインドの表（規則と文）と、
@@ -8,7 +8,7 @@ index 5a3bccb..931fcb9 100644
  
 +**A・F・B は `skipQuiet: true` を付けて足す**（新着も期限もない回は届かず、秘書は起きない。届かなかった回も「鳴った」になり、くり返しは次の回へ進む）。C・D・E は時刻の決まった点検なので付けない（その時刻に必ず動く）。付けられるのはくり返し（`every`）だけで、1 回きりは `remind_add` が断る。
 +
-+**すでに足してある A・F・B も、`remind_rm` して `skipQuiet: true` を付けて足し直す。** 会話を始めたときの突き合わせは規則と文の**両方**だけを見る（秘書の定義の「見直しの時計」）ので、欄が増えても「ある」とみなされ、そのままでは飛ばすようにならない。
++**すでに足してある A・F・B のうち、`remind_list` の行に「（変化がなければ飛ばす）」が出ないものは、`remind_rm` して `skipQuiet: true` を付けて足し直す。出ているもの（欄が付いているもの）は触らない。** 会話を始めたときの突き合わせは規則と文の**両方**だけを見る（秘書の定義の「見直しの時計」）ので、欄が増えても「ある」とみなされ、欄だけを足す道はない。
 +
  ## 見直しの時間
  
@@ -432,17 +432,30 @@ index 024fbb9..82716dc 100644
      const f = join(tmp, "newdir", "sub", "x.json");
      R.save({ next: 4, items: [mk("r3", "2026-11-17 09:00")] }, f);
 diff --git a/engine/test/template.test.ts b/engine/test/template.test.ts
-index 8ba99ea..ed8792e 100644
+index 8ba99ea..96f4771 100644
 --- a/engine/test/template.test.ts
 +++ b/engine/test/template.test.ts
-@@ -170,6 +170,12 @@ describe("道具に依らない層の文面", () => {
+@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
+ import { existsSync, readdirSync } from "node:fs";
+ import { baseText, templateFiles } from "../lib/boot/assets.ts";
+ import { normText } from "../lib/remind/ops.ts";
+-import { parseRule, ruleText, type Rule } from "../lib/remind/rule.ts";
++import { listLine, parseRule, ruleText, type Rule } from "../lib/remind/rule.ts";
+ 
+ const all = templateFiles();
+ // base/ の中身は "base/common/AGENTS.md" の形、ひな形は template/ からの相対
+@@ -170,6 +170,16 @@ describe("道具に依らない層の文面", () => {
      }
    });
  
-+  test("見直しのスキルに、A・F・B へ skipQuiet を付ける指示と、すでに足してある分を足し直す道がある（突き合わせは規則と文だけを見るので、欄を足しても「ある」とみなされる）", async () => {
++  test("見直しのスキルに、A・F・B へ skipQuiet を付ける指示と、まだ付いていない分だけを足し直す道（止まる条件）がある", async () => {
 +    const t = await checkups();
 +    expect(t).toContain("A・F・B は `skipQuiet: true` を付けて足す");
-+    expect(t).toContain("すでに足してある A・F・B も、`remind_rm` して `skipQuiet: true` を付けて足し直す");
++    expect(t).toContain("`remind_list` の行に「（変化がなければ飛ばす）」が出ないものは、`remind_rm` して `skipQuiet: true` を付けて足し直す。出ているもの（欄が付いているもの）は触らない");
++    // スキルが探す印は、remind_list が実際に出すもの（ずれると、付いている項目まで足し直し続ける）
++    const shown = listLine({ id: "r1", at: "2026-11-18 09:00", text: "x", createdAt: "2026-11-17T00:00:00.000Z", every: "平日 09:00", skipQuiet: true }, () => false, Date.parse("2026-11-17T00:00:00Z"));
++    expect(shown).toContain("（変化がなければ飛ばす）");
++    expect(listLine({ id: "r2", at: "2026-11-18 09:00", text: "x", createdAt: "2026-11-17T00:00:00.000Z", every: "平日 09:00" }, () => false, Date.parse("2026-11-17T00:00:00Z"))).not.toContain("変化がなければ飛ばす");
 +  });
 +
    test("表の文が指す「見直しのスキルの『X』の節」は、スキルの見出しにある。文 A の観点の名前は、見直しの時間の観点の見出しにそろっている", async () => {
