@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #111: TODO に PJ 札を足し、一覧を区分ごと・PJ ごとで切り替えられるようにする\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #97\n\n**Sub-issue of:** #97\n\nTODO に PJ（案件）札の欄を足し、秘書が付けられるようにする。TODO の一覧は、今の区分（turn）ごとのまとめに加えて、PJ ごとのまとめに切り替えられるようにする。\n\n## 共通の決めごと（兄弟サブ Issue #98 とそろえる）\n\n- PJ は自由文の短い文字列（例「経費精算」「採用」）。TODO とエージェントで同じ語彙を使う。中央の登録簿は作らない（値でそのまままとめる）。\n- 空・未設定のものは「PJ なし」のまとめに出す。\n\n## スコープ\n\n- 型と机（`engine/lib/core/desk-types.ts`・`engine/lib/core/desk.ts`）：`Todo` に `pj?: string` を足す。`Field`・`Diff`・`FIELDS`・`fieldOf` に `pj` を加え、`add`・`update` で受け付ける（空文字で消す。題名と同じく前後の空白は落とす。長い値は切るか断る。desk.ts:61 の `FIELDS`、desk.ts:402 の `update`、desk.ts:380 付近の `add`）。todo.json の `version` は上げない（任意欄の追加で、旧版のエンジンも未知の欄を保持するため。`desk-migrate.ts` の `normalizeTodos` は未知の欄を落とさない）。\n- 変化の記録：`pj` の付け替えは `diff` に `field:\"pj\"` で残る。\n- 秘書の道具（`engine/lib/core/tools.ts`）：`todo_add`（252 行目付近）と `todo_update`（258 行目付近）に `pj` の入力を足し、説明文を書く。`todo_list` の 1 行（`desk-view.ts` の `todoLine`）に PJ を出す。\n- 画面へ渡す形（`engine/lib/core/desk-view.ts` の `snapshot`）：`pj` は `Todo` の展開で一緒に渡る。読めない値（空文字以外の変な型）は `ok` に判定を足すか、優先度と同じく札で「おかしい」と出す（`okOf`・画面の `priorityTag` のならい）。\n- TODO の一覧（`engine/public/js/views/todo.js`）：区分ごと（現状）と PJ ごとの 2 通りを切り替える。切り替えは見出しの帯に置き、どちらで見ているかはこの端末に覚える（`fold.js`・`store` のならい）。PJ ごとのときは PJ の値ごとに畳める見出し（`section()` を使う。既定は開く）、「PJ なし」を最後に。行の中身・並び（優先度の順）は変えない。\n- TODO の詳細（`engine/public/js/views/todo-dialog.js`）：区分・優先度・期限のならいで PJ を出す。ユーザーは直せない（付けるのは秘書。編集の口は作らない）。\n- 変化の一覧（`engine/public/js/views/changes.js:16` の `FIELD`）：`pj: \"PJ\"` を足す。\n- 試験：机の `add`・`update`（付け替え・空文字で消す・diff の記録）、道具の入力の確かめ、`todo_list` の出力。既存の `engine/test/` のならいに合わせる。\n\n## 制約\n\n- ユーザーが画面から PJ を直す口は作らない（区分と同じ。秘書に頼むのが今の作り）。\n- README・docs/design.md の当該の行（TODO の一覧・TODO の詳細・道具の説明）を、形が変わったら直す。\n\n## 受け入れ条件（観測できる形）\n\n1. 秘書が `todo_add`・`todo_update` で PJ を付けられる。付け替えと消す（空文字）が効く。\n2. 変化の一覧に「PJ」の前後が出る。\n3. TODO の一覧に区分ごと・PJ ごとの切り替えがあり、PJ ごとでは値ごとに畳まる。切り替えは端末に覚える。\n4. TODO の詳細に PJ が出る（読み取り専用）。\n5. `bun test` が通る（机上の追加の分を含む）。\n\n## 終わりの条件\n\nこの Issue（#97）の枝に、上の受け入れ条件を満たすプルリクエストがマージされたとき。プルリクエストの head で 1〜5 が確かめられること（試験の出力を添える）。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-111",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T16:15:37Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "7e71036cf4194fcfc6e95f5c6fed314593703822e5cd052057de95dcdeb3921f",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
