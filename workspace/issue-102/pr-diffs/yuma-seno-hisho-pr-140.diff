@@ -1,28 +1,34 @@
 diff --git a/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md
-index 5a3bccb..d2c5b49 100644
+index 5a3bccb..931fcb9 100644
 --- a/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md
 +++ b/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md
-@@ -22,6 +22,8 @@ description: 秘書の見直しのリマインドの表（規則と文）と、
+@@ -22,6 +22,10 @@ description: 秘書の見直しのリマインドの表（規則と文）と、
  | E | `平日 09:00` | `朝の見直し：今日の予定・期限・やることを見て、TODO の区分と期限を合わせ、次の一手（todo_next）を書き換える。押すものは、それぞれの話のチャットで出す（いつ・どれを押すかは、期限と止まり方を見て決める。長く止まっているものは、止まっている理由も聞く）` |
  | B | `平日 08:00-20:00 60 分ごと` | `取りこぼしの確認：新着の知らせが漏らしても拾えるように、メモリにある確かめ先（ユーザーの名前を含むチャットの投稿、ユーザーにレビューを頼んでいる PR など）を前回の見直しからの分だけ見て、TODO に無い依頼があれば載せる` |
  
 +**A・F・B は `skipQuiet: true` を付けて足す**（新着も期限もない回は届かず、秘書は起きない。届かなかった回も「鳴った」になり、くり返しは次の回へ進む）。C・D・E は時刻の決まった点検なので付けない（その時刻に必ず動く）。付けられるのはくり返し（`every`）だけで、1 回きりは `remind_add` が断る。
 +
++**すでに足してある A・F・B も、`remind_rm` して `skipQuiet: true` を付けて足し直す。** 会話を始めたときの突き合わせは規則と文の**両方**だけを見る（秘書の定義の「見直しの時計」）ので、欄が増えても「ある」とみなされ、そのままでは飛ばすようにならない。
++
  ## 見直しの時間
  
  表の A・F（平日の 8〜20 時は 30 分ごと、夜と休日は 120 分ごと）が鳴ったときの見方。手早く見直す。**まず、開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める。進められなかったら、その理由を作業の memo に残す。** そのあと **`hisho audit` を動かす**（あなたの番のまま動かない TODO・秘書が対応中なのに作業が付いていない TODO・付け先のないユーザーのメッセージの疑いが出る。読むだけ）。出た疑いと、出なかったものも含めた全件を、次の観点で 1 件ずつ答える。
 diff --git a/docs/design.md b/docs/design.md
-index 3875a84..069ee4f 100644
+index 3875a84..be21031 100644
 --- a/docs/design.md
 +++ b/docs/design.md
-@@ -210,6 +210,7 @@ TODO の変化の記録（`changes.jsonl`）には、誰向けかの欄（`audie
+@@ -210,9 +210,10 @@ TODO の変化の記録（`changes.jsonl`）には、誰向けかの欄（`audie
  - **くり返し**（`every`。日本時間・24 時間表記）：`平日 09:00`・`休日 10:00`・`毎日 09:00`・`毎週 月水金 09:30`・`毎月 末 17:00`・`毎月 15 09:00`・時間帯の間隔 `平日 08:00-20:00 30 分ごと`・`休日 120 分ごと`。書き方から外れたものは理由を返して断る。休日は、土日・年末年始・祝日・ユーザーの休み。平日・休日は、鳴る時刻の日（日本時間）で決める。このため `平日 08:00-20:00 30 分ごと` と `平日 20:00-08:00 120 分ごと`・`休日 120 分ごと` の和は、祝日・休みを含む 3 週間で、1 分刻みに抜けも重なりもない（試験で全分を照らす）。
    - 次の回は、規則から今の休みで数え直す（休みを足した・取り消したにも追いつく）。鳴ったら ID はそのままで `at` を次の回へ進める。止まっていた間の回は 1 回だけ「（遅れて：…から 3 回分）」を添えて鳴らす。`remind_rm` で次の回からすべて止まる。
  - **宛先がいない**：宛先のエージェントがいないリマインドは、秘書に知らせて消す。エージェントをしまうときも、その宛先の分を消す。
 +- **変化がなければ飛ばす**（`skipQuiet`。任意の欄で、あるときは `true` だけ＝既存欄の流儀と同じ）：新着（保存庫の、まだ秘書へ届けていない分＝`data/inbox.json` の位置の rowid と DB の最大 rowid の差）も、期限（机の開いている TODO・作業の、日本時間で今日までの期限）もない回は、その項目を届けずに「鳴った」にする（くり返しは次の回へ進む。書けなかったときは控えに置いて出直す）。同じ宛先に `skipQuiet` でない項目が混ざっていれば、そちらは届ける。1 回きりの項目には付けられない（`remind_add` が理由とともに断る。飛ばすと届かないまま消えるため）。保存庫を使っていない PC・DB が読めない・DB の印が違う（作り直された）ときは「分からない」ので飛ばさない（従来どおり鳴る）。秘書の見直しの表は A・F・B に付ける（C・D・E は時刻の決まった点検なので付けない）。
  - **表が読めない**：知らない欄・形の違う項目が 1 件でもあれば、表全体を読めないものとして、何も鳴らさず・書かず、[異常]（`remind:table`。1 回だけ）を秘書へ届け、読めたら [直った]。道具は理由を返して何も書かない（黙って飛ばさない）。
  
- 秘書の見直しのリマインド（正本は見直しのスキル `hisho-secretary:checkups` の「リマインドの表」。秘書の定義の「見直しの時計」に従い、会話の始めに `remind_list` で規則と文の両方を表と照らし、無いものを `remind_add` の `every` で足す）。エンジンは既定のリマインドを置かず、文も書き換えない（新しく入れた人の秘書が、最初の会話で表から足す）。文は、鳴ったその場で効くよう 1 件ごとに手順を書く。ただし 30〜120 分ごとの A・F は鳴る回数が多く会話に積まれるので短く保ち、観点の中身は見直しのスキルに置く（スキルは 1 つの会話で 1 回読めばよい）。文は `remindAdd` が保存する形（空白を詰めた形。`normText`）のまま表に書き、試験で守る（ずれると突き合わせが毎回外れ、会話のたびに足し直す）。時刻・間隔は使用量に関わるので、利用者が `remind_rm` して足し直せる。止める・変えるときは `secretary/agent.md` に「表の X は足さない」「X は〈規則〉にした」と書き、突き合わせは表より先にそれを見る：
+-秘書の見直しのリマインド（正本は見直しのスキル `hisho-secretary:checkups` の「リマインドの表」。秘書の定義の「見直しの時計」に従い、会話の始めに `remind_list` で規則と文の両方を表と照らし、無いものを `remind_add` の `every` で足す）。エンジンは既定のリマインドを置かず、文も書き換えない（新しく入れた人の秘書が、最初の会話で表から足す）。文は、鳴ったその場で効くよう 1 件ごとに手順を書く。ただし 30〜120 分ごとの A・F は鳴る回数が多く会話に積まれるので短く保ち、観点の中身は見直しのスキルに置く（スキルは 1 つの会話で 1 回読めばよい）。文は `remindAdd` が保存する形（空白を詰めた形。`normText`）のまま表に書き、試験で守る（ずれると突き合わせが毎回外れ、会話のたびに足し直す）。時刻・間隔は使用量に関わるので、利用者が `remind_rm` して足し直せる。止める・変えるときは `secretary/agent.md` に「表の X は足さない」「X は〈規則〉にした」と書き、突き合わせは表より先にそれを見る：
++秘書の見直しのリマインド（正本は見直しのスキル `hisho-secretary:checkups` の「リマインドの表」。秘書の定義の「見直しの時計」に従い、会話の始めに `remind_list` で規則と文の両方を表と照らし、無いものを `remind_add` の `every` で足す。突き合わせは規則と文だけを見るので、すでにある A・F・B に `skipQuiet` を付けるには、`remind_rm` して足し直す）。エンジンは既定のリマインドを置かず、文も書き換えない（新しく入れた人の秘書が、最初の会話で表から足す）。文は、鳴ったその場で効くよう 1 件ごとに手順を書く。ただし 30〜120 分ごとの A・F は鳴る回数が多く会話に積まれるので短く保ち、観点の中身は見直しのスキルに置く（スキルは 1 つの会話で 1 回読めばよい）。文は `remindAdd` が保存する形（空白を詰めた形。`normText`）のまま表に書き、試験で守る（ずれると突き合わせが毎回外れ、会話のたびに足し直す）。時刻・間隔は使用量に関わるので、利用者が `remind_rm` して足し直せる。止める・変えるときは `secretary/agent.md` に「表の X は足さない」「X は〈規則〉にした」と書き、突き合わせは表より先にそれを見る：
+ 
+ | | 規則 | 文（見直しのスキルの表。中身の要点） |
+ |---|---|---|
 diff --git a/engine/lib/boot/remind-patrol.ts b/engine/lib/boot/remind-patrol.ts
 index 570e0cc..f4ca002 100644
 --- a/engine/lib/boot/remind-patrol.ts
@@ -425,6 +431,23 @@ index 024fbb9..82716dc 100644
    test("save：置き換え・一時ファイルを残さない・無いフォルダも作る", () => {
      const f = join(tmp, "newdir", "sub", "x.json");
      R.save({ next: 4, items: [mk("r3", "2026-11-17 09:00")] }, f);
+diff --git a/engine/test/template.test.ts b/engine/test/template.test.ts
+index 8ba99ea..ed8792e 100644
+--- a/engine/test/template.test.ts
++++ b/engine/test/template.test.ts
+@@ -170,6 +170,12 @@ describe("道具に依らない層の文面", () => {
+     }
+   });
+ 
++  test("見直しのスキルに、A・F・B へ skipQuiet を付ける指示と、すでに足してある分を足し直す道がある（突き合わせは規則と文だけを見るので、欄を足しても「ある」とみなされる）", async () => {
++    const t = await checkups();
++    expect(t).toContain("A・F・B は `skipQuiet: true` を付けて足す");
++    expect(t).toContain("すでに足してある A・F・B も、`remind_rm` して `skipQuiet: true` を付けて足し直す");
++  });
++
+   test("表の文が指す「見直しのスキルの『X』の節」は、スキルの見出しにある。文 A の観点の名前は、見直しの時間の観点の見出しにそろっている", async () => {
+     const skill = await checkups();
+     const heads = new Set(skill.split(/\r?\n/).filter((l) => /^#{2,3} /.test(l)).map((l) => l.replace(/^#+ /, "")));
 diff --git a/engine/test/tools.test.ts b/engine/test/tools.test.ts
 index a1b4e46..92f9622 100644
 --- a/engine/test/tools.test.ts
@@ -456,19 +479,32 @@ index a1b4e46..92f9622 100644
    test("一覧は、秘書以外は自分宛てだけ（to を渡しても自分に直す）。秘書は全部か、渡した宛先だけ", async () => {
      const dev = ctxOf("dev");
 diff --git a/engine/test/wiring.test.ts b/engine/test/wiring.test.ts
-index dfc20ef..f5c02d3 100644
+index dfc20ef..65b316f 100644
 --- a/engine/test/wiring.test.ts
 +++ b/engine/test/wiring.test.ts
-@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
- import { join } from "node:path";
+@@ -1,15 +1,18 @@
+ // サーバーの組み立て（boot）：本物の口を偽物に替えて、組み立てが守る点（--wait・決着まで待つ配送・volatile・位置の写し・起動の最後に始めるもの）を確かめる
+ import "./preload.ts";
+ import { describe, expect, test } from "bun:test";
+-import { existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
++import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+-import { join } from "node:path";
++import { dirname, join } from "node:path";
  import * as stage from "../../install/stage.cjs";
  import { inboxDeps, receiverDeps, type ArchiveIo } from "../lib/boot/archive-patrol.ts";
 -import { remindDeps, type RemindIo } from "../lib/boot/remind-patrol.ts";
-+import { dueToday, pendingOf, quietOf, remindDeps, type RemindIo } from "../lib/boot/remind-patrol.ts";
++import { dueToday, pendingOf, quietOf, realQuietSources, remindDeps, type RemindIo } from "../lib/boot/remind-patrol.ts";
  import { onAgentRemoved, wireAfterReady, type WireIo } from "../lib/boot/wiring.ts";
  import { coreTarget } from "../lib/archive/lib/core-link.ts";
++import { DB_MARKER_KEY, Db } from "../lib/archive/lib/db.ts";
++import { DB_PATH, SETTINGS_PATH } from "../lib/archive/lib/paths.ts";
  import { setAcked } from "../lib/archive/lib/state.ts";
-@@ -134,6 +134,34 @@ describe("リマインドの組み立て", () => {
++import { INBOX_FILE } from "../lib/app/paths.ts";
+ import { SECRETARY } from "../lib/remind/store.ts";
+ 
+ const stream = (s: string) => new Response(s).body!;
+@@ -134,6 +137,55 @@ describe("リマインドの組み立て", () => {
      expect(d.has("dev")).toBe(true);
      expect(d.has("gone")).toBe(false);
    });
@@ -493,6 +529,27 @@ index dfc20ef..f5c02d3 100644
 +    // 日本時間の今日で見る（UTC ではまだ 11/16。日本時間は 11/17 0:30）
 +    expect(dueToday([{ due: "2026-11-17" }, { due: "2026-11-18" }], Date.parse("2026-11-16T15:30:00Z"))).toBe(true);
 +    expect(dueToday([{ due: "2026-11-18" }], Date.parse("2026-11-16T15:30:00Z"))).toBe(false);
++  });
++  test("保存庫を使っていない PC（settings.json が無い）では、材料は「分からない」（null）で、飛ばさない。設定があれば位置と DB から数え、印が違えば分からない", () => {
++    // 試験の sandbox は preload が LOCALAPPDATA・ワークスペースを一時フォルダへ向ける。DB と位置を置いても、設定が無ければ「分からない」＝飛ばさない
++    const db = new Db(DB_PATH);
++    for (const id of ["x1", "x2"]) db.put("src", "p", { id, version: 1, type: "msg", sender: null, senderName: null, composeMs: null, arrivalMs: null, editedMs: null, deleted: false, text: id, raw: {} }, Date.now());
++    const marker = db.getMeta("", DB_MARKER_KEY)!;
++    db.close();
++    mkdirSync(dirname(INBOX_FILE), { recursive: true });
++    const putPos = (rowid: number, m = marker) => writeFileSync(INBOX_FILE, JSON.stringify({ rowid, marker: m, events: 0, downSince: 0, collectorDown: false }));
++    putPos(0);
++    rmSync(SETTINGS_PATH, { force: true });
++    expect(existsSync(SETTINGS_PATH)).toBe(false);
++    expect(realQuietSources().pending(), "設定が無い＝分からない").toBeNull();
++    mkdirSync(dirname(SETTINGS_PATH), { recursive: true });
++    writeFileSync(SETTINGS_PATH, "{}");
++    expect(realQuietSources().pending(), "位置 0 より後が 2 件").toBe(2);
++    putPos(2);
++    expect(realQuietSources().pending(), "追いついた").toBe(0);
++    putPos(1, "別の印");
++    expect(realQuietSources().pending(), "DB が作り直された").toBeNull();
++    expect(readFileSync(INBOX_FILE, "utf8")).toContain("別の印"); // 位置は書き換えていない（読むだけ）
 +  });
 +  test("remindDeps の quiet は、材料のとおり（分からないときは飛ばさない）。材料を渡さなければ本物（保存庫を使っていない PC では pending が null）", () => {
 +    const x = io();
