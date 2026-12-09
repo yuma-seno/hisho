@@ -1,8 +1,8 @@
 diff --git a/engine/lib/adapters/files/desk-store.ts b/engine/lib/adapters/files/desk-store.ts
-index ac8ca6a..1ce9e8d 100644
+index ac8ca6a..b680db0 100644
 --- a/engine/lib/adapters/files/desk-store.ts
 +++ b/engine/lib/adapters/files/desk-store.ts
-@@ -18,8 +18,31 @@ export function fileDeskStore(dir: string, log: (s: string) => void = () => {}):
+@@ -18,8 +18,38 @@ export function fileDeskStore(dir: string, log: (s: string) => void = () => {}):
    const ticketsDir = join(dir, "tickets");
    mkdirSync(dir, { recursive: true });
    const notes: string[] = [];
@@ -15,6 +15,13 @@ index ac8ca6a..1ce9e8d 100644
 +  const markUnread = (name: string, e: unknown) => {
 +    const msg = `${name} を読めなかった（OneDrive などの未ダウンロードのファイルかもしれない。読めるようになるまで、机は読み取り専用で、空から始める）: ${e instanceof Error ? e.message : e}`;
 +    log(`机：${msg}`);
++    // 同じファイルを何度読もうとしても（TODO ごとの記録の読み直しなど）、知らせは 1 つにする。
++    // 増やすと、読めるようになったあとに古い知らせが残る（forgetUnread が消せるのは名前ごとに 1 つ）
++    const prev = unreadNotes.get(name);
++    if (prev !== undefined) {
++      const i = notes.indexOf(prev);
++      if (i >= 0) notes.splice(i, 1);
++    }
 +    notes.push(msg);
 +    unreadNotes.set(name, msg);
 +    if (!unread.includes(name)) unread.push(name);
@@ -34,7 +41,7 @@ index ac8ca6a..1ce9e8d 100644
    // 1 行追記する。ファイルが空でなく、最後の 1 バイトが改行でなければ、先に改行を書く（途中で切れた行のあとに追記しても、次の行がその行に繋がって失われない）
    const appendLine = (path: string, line: unknown) => {
      let lead = "";
-@@ -57,10 +80,21 @@ export function fileDeskStore(dir: string, log: (s: string) => void = () => {}):
+@@ -57,10 +87,21 @@ export function fileDeskStore(dir: string, log: (s: string) => void = () => {}):
  
    return {
      notes,
@@ -58,7 +65,7 @@ index ac8ca6a..1ce9e8d 100644
          if (!isObj(t)) throw new Error("オブジェクトでない");
          if (classify(t.version, DESK_VERSION) === "newer") return t as TodoFile; // 新しい版の形は、形を確かめずに机へ渡す（退けると、読み取り専用にならず、次の保存で書き換えてしまう）
          if (t.items !== undefined && !Array.isArray(t.items)) throw new Error("items が配列でない"); // 空として読むと、次の保存で中身を控えなしに上書きする
-@@ -79,8 +113,9 @@ export function fileDeskStore(dir: string, log: (s: string) => void = () => {}):
+@@ -79,8 +120,9 @@ export function fileDeskStore(dir: string, log: (s: string) => void = () => {}):
      loadChat() {
        const lines: ChatLine[] = [];
        const broken: string[] = [];
@@ -70,7 +77,7 @@ index ac8ca6a..1ce9e8d 100644
            if (!l.trim()) continue;
            try {
              const v = JSON.parse(l);
-@@ -96,8 +131,9 @@ export function fileDeskStore(dir: string, log: (s: string) => void = () => {}):
+@@ -96,8 +138,9 @@ export function fileDeskStore(dir: string, log: (s: string) => void = () => {}):
        const out: Change[] = [];
        let unreadable = 0; // 全件を読むときだけ数える（絞るときは、行を解かないので数えられない）
        const key = todo === undefined ? "" : JSON.stringify(todo); // 絞るときは、行に TODO の ID が入るものだけ解く（全行を解かない）
@@ -82,7 +89,7 @@ index ac8ca6a..1ce9e8d 100644
            if (l.trim() && (!key || l.includes(key)))
              try {
                const c = JSON.parse(l) as Change;
-@@ -113,9 +149,10 @@ export function fileDeskStore(dir: string, log: (s: string) => void = () => {}):
+@@ -113,9 +156,10 @@ export function fileDeskStore(dir: string, log: (s: string) => void = () => {}):
        return out;
      },
      loadChatRead(aside = true) {
@@ -95,7 +102,7 @@ index ac8ca6a..1ce9e8d 100644
          if (!isObj(r)) throw new Error("オブジェクトでない");
          if (classify(r.version, CHAT_READ_VERSION) === "newer") {
            // 新しい版が書いたもの：形が分からないので、退けも書き換えもしない。id が読めれば、それを今の位置として使う
-@@ -137,13 +174,21 @@ export function fileDeskStore(dir: string, log: (s: string) => void = () => {}):
+@@ -137,13 +181,21 @@ export function fileDeskStore(dir: string, log: (s: string) => void = () => {}):
      },
      loadTickets(aside = true) {
        const tickets: Ticket[] = [];
@@ -311,7 +318,7 @@ index eeb3a6f..16ba425 100644
    });
    // 全エージェント停止中（Web 画面から止めたまま、サーバーだけが落ちて起こし直された）。立て直しは済んでいるが、届けは待ちに入ったまま
 diff --git a/engine/lib/core/desk.ts b/engine/lib/core/desk.ts
-index dad6df7..5127a83 100644
+index dad6df7..c21a881 100644
 --- a/engine/lib/core/desk.ts
 +++ b/engine/lib/core/desk.ts
 @@ -90,6 +90,7 @@ export class Desk {
@@ -322,7 +329,7 @@ index dad6df7..5127a83 100644
    private nonces = new Set<string>();
    private history = new Map<string, Change[]>(); // TODO ごとの記録の全部（changes.jsonl の読み直しを、その TODO に記録が足されたときだけにする。HISTORY_KEEP 件まで）
  
-@@ -111,7 +112,41 @@ export class Desk {
+@@ -111,7 +112,43 @@ export class Desk {
      this.store.notes.push(msg);
    }
  
@@ -361,10 +368,12 @@ index dad6df7..5127a83 100644
 +
    private load() {
 +    this.store.forgetUnread(); // 読み直しのとき、前の「読めなかった」を持ち越さない
++    this.history.clear(); // 読めなかったあいだに控えた記録（空）を持ち越さない（読めるようになったら読み直す）
++    this.tickets.clear();
      const t = this.store.loadTodos();
      let works: Work[] = [];
      let migrated = false;
-@@ -155,7 +190,7 @@ export class Desk {
+@@ -155,7 +192,7 @@ export class Desk {
      // 作業の番号は使い回さない：控えた値と、作業の最大の番号の大きいほうから続ける
      this.workSeq = Math.max(this.workSeq, Number.isInteger(t?.workSeq) ? t!.workSeq! : 0, ...this.works.map((w) => numOf(w.id, "s")));
      for (const w of this.works) this.seq = Math.max(this.seq, numOf(w.oldTodo));
@@ -373,7 +382,7 @@ index dad6df7..5127a83 100644
        try {
          this.saveTodos();
          this.note(`todo.json を、チャットの形（version 2）に移した。作業 ${this.works.length} 件・TODO ${this.todos.length} 件。控えは todo.json.bak-v*-to-v2-*。移したあとの手順を、1 回だけする。(1) 全 TODO の区分を見直す（移した直後は全部「あなたの番」。ユーザーのボールでないものは TODO にせず作業 s にする）。(2) 開いていたチケットを、TODO があれば付け先（t）を付けて、チャットで 1 件ずつ出し直す（まだ出していない話は、その話の作業 s の memo の先頭に「出す話：」で置き、優先度の順に 1 つずつ出す。元のチケットの k 番号を添える。チケットの書き込みは移さない）。(3) 作業 s の memo を見て、今の状況に合わないものを直す`);
-@@ -170,11 +205,11 @@ export class Desk {
+@@ -170,11 +207,11 @@ export class Desk {
      this.changes = all.map(normalizeChange).slice(-CHANGES_KEEP);
      this.loadChat();
      this.loadChatRead();
@@ -387,7 +396,7 @@ index dad6df7..5127a83 100644
        const st = stamp();
        const dues = fixDues(this.todos, st);
        // 期限を直したときは、書き戻せてから記録を 1 件足す（書き戻しに失敗して次に読み直したとき、記録が 2 件にならないように）。書き戻す前に todo.json を控える
-@@ -188,6 +223,7 @@ export class Desk {
+@@ -188,6 +225,7 @@ export class Desk {
      // 開いている TODO と、直近に済んだものだけ点検する（済んだ古いものは消さずに残るので、毎回の起動で同じ指摘が増え続けないように）
      const cut = Date.now() - view.DONE_SHOW_DAYS * 86400_000;
      for (const s of oddTodoNotes(this.todos.filter((t) => keepDone(t.doneAt, cut)), this.works.filter((w) => keepDone(w.doneAt, cut)))) this.log(s);
@@ -395,7 +404,7 @@ index dad6df7..5127a83 100644
    }
  
    // chat.jsonl を読む：msg を並べ、tag を順に当てる（付け先の全件なので、2 回当てても同じ）。番号は、読めない行にある番号も数える
-@@ -220,13 +256,13 @@ export class Desk {
+@@ -220,13 +258,13 @@ export class Desk {
  
    // 既読の位置を読む。ファイルが無い（この仕組みの前から使っている・初めて）・壊れた・今のメッセージにない ID のときは、最後のメッセージまで読んだことにして書く（それまでの全部を未読にしない）
    private loadChatRead() {
@@ -505,10 +514,10 @@ index 23d7ed3..ab032b5 100644
        return new Response("not found", { status: 404 });
 diff --git a/engine/test/desk-unread.test.ts b/engine/test/desk-unread.test.ts
 new file mode 100644
-index 0000000..392eaa5
+index 0000000..20c72e4
 --- /dev/null
 +++ b/engine/test/desk-unread.test.ts
-@@ -0,0 +1,136 @@
+@@ -0,0 +1,164 @@
 +// 机のファイルが読めないとき（OneDrive などの未ダウンロードのプレースホルダー）の試験：起動が落ちない・退けない（*.broken-* を作らない）・
 +// 空のまま保存しない（読み取り専用）・読めるようになったら読み直す。読めないファイルは chmod 000 で作る（root では読めてしまうので、そのときは飛ばす）
 +import { afterAll, describe, expect, test } from "bun:test";
@@ -633,6 +642,34 @@ index 0000000..392eaa5
 +    expect(desk.retryUnread()).toBe(false);
 +    expect(desk.readOnly).toContain("OneDrive"); // 読み取り専用の理由は消えない
 +    expect(() => desk.chatPost("user", { text: "書けない" })).toThrow(/読み取り専用/);
++  });
++
++  test.skipIf(asRoot)("読み直したら、TODO ごとの記録の控え（閉じた理由）も読み直す（読めないあいだに空を控えないまま）", () => {
++    const d = fresh();
++    const change = { ts: at, by: "secretary", action: "done", todo: "t1", title: "題名", turn: "done", summary: "済んだ理由", detail: "詳細" };
++    writeFileSync(join(d, "todo.json"), JSON.stringify({ ...TODO, items: [{ ...T1, doneAt: at }] }));
++    lock(join(d, "changes.jsonl"), jsonl(change));
++    const desk = new Desk(fileDeskStore(d), () => {});
++    expect(desk.readOnly).toBeTruthy();
++    expect(desk.todoDetailMsg("t1").closed).toBeUndefined(); // 読めないので理由は出ない（ここで空を控えてしまう）
++    unlock(join(d, "changes.jsonl"), jsonl(change));
++    expect(desk.retryUnread()).toBe(true);
++    expect(desk.todoDetailMsg("t1").closed?.summary).toBe("済んだ理由"); // 読み直しで、控えではなくファイルから読む
++  });
++
++  test.skipIf(asRoot)("同じファイルを何度読もうとしても、知らせは 1 つ（読めるようになったあとに古い知らせが残らない）", () => {
++    const d = fresh();
++    writeFileSync(join(d, "todo.json"), JSON.stringify({ ...TODO, items: [{ ...T1, doneAt: at }, { ...T1, id: "t2", doneAt: at }] }));
++    lock(join(d, "changes.jsonl"), "");
++    const desk = new Desk(fileDeskStore(d), () => {});
++    const count = () => desk.startupNotes.filter((s) => s.startsWith("changes.jsonl を読めなかった")).length;
++    expect(count()).toBe(1);
++    for (const id of ["t1", "t2"]) desk.todoDetailMsg(id); // TODO ごとに、読めない changes.jsonl を読みにいく
++    expect(count()).toBe(1); // 増えない
++    unlock(join(d, "changes.jsonl"), "");
++    expect(desk.retryUnread()).toBe(true);
++    expect(count()).toBe(0); // 回復後に古い知らせが残らない
++    expect(desk.readOnly).toBeUndefined();
 +  });
 +
 +  test("無いファイルは、読めないファイルではない（読み取り専用にしない）", () => {
