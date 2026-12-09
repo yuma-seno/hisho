@@ -69,7 +69,7 @@ const roBanner = div("banner", "いまは読み取り専用です（書き込め
 roBanner.hidden = true;
 let shownReply = ""; // 書く欄の上に出している引用の印（showReply が比べる）。comp の作成中に onReply が呼ばれるので、先に置く
 const comp = composer({
-  placeholder: "メッセージ（Ctrl+Enter で送る）",
+  placeholder: "メッセージ",
   onSend: (text, images, replyTo) => doSend(text, images, replyTo),
   onReply: (id) => showReply(id),
 });

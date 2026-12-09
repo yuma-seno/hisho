@@ -148,7 +148,7 @@ function head() {
   comp.el.hidden = sec;
   secNote.hidden = !sec;
   retNote.hidden = true;
-  comp.setPlaceholder(a && a.activity === "closed" && a.sessionId ? `${labelOf(cur)}へのメッセージ（休止中。書くと起きます。Ctrl+Enter で送る）` : `${labelOf(cur)}へのメッセージ（Ctrl+Enter で送る）`);
+  comp.setPlaceholder(a && a.activity === "closed" && a.sessionId ? `${labelOf(cur)}へのメッセージ（休止中。書くと起きます）` : `${labelOf(cur)}へのメッセージ`);
 }
 
 // しまったエージェント：見るだけ（メニューは日時へ移動・すべて開くだけ。戻る先は引き継ぎメモの画面）
