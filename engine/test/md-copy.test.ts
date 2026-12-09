@@ -4,7 +4,7 @@
 // md.js は /vendor の marked を読むので import できず、配線と見た目は字で見る（todo-dialog.test.ts と同じ）
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { codeText, quoteText } from "../public/js/md-copy-logic.js";
+import { codeText, quoteText, selectedQuote } from "../public/js/md-copy-logic.js";
 
 const src = (p: string) => readFileSync(new URL(`../public/${p}`, import.meta.url), "utf8");
 const md = src("js/md.js");
@@ -13,7 +13,7 @@ const util = src("js/util.js");
 const mdBody = md.slice(md.indexOf("export function md("), md.indexOf("export const mdDiv"));
 const addButtons = md.slice(md.indexOf("引用・コードブロックのコピー"), md.indexOf("// ---------------- 図"));
 
-// 偽の DOM：組む側が使う分（textContent・children・matches・cloneNode・querySelectorAll・remove・replaceWith）だけ。
+// 偽の DOM：組む側が使う分（textContent・children・matches・closest・cloneNode・querySelectorAll・remove・replaceWith）だけ。
 // querySelectorAll は自分自身を含めない（本物と同じ）
 type El = {
   nodeType: number;
@@ -23,9 +23,11 @@ type El = {
   nodeValue?: string;
   kids: El[];
   parent?: El;
+  readonly parentElement?: El | null;
   readonly textContent: string;
   readonly children: El[];
   matches(sel: string): boolean;
+  closest(sel: string): El | null;
   cloneNode(deep?: boolean): El;
   querySelectorAll(sel: string): El[];
   remove(): void;
@@ -36,25 +38,38 @@ const SEL: Record<string, (n: El) => boolean> = {
   "ul, ol": (n) => n.nodeName === "UL" || n.nodeName === "OL",
   ".mermaid-box": (n) => n.cls === "mermaid-box",
 };
-const textNode = (v: string): El => ({
-  nodeType: 3,
-  nodeName: "#text",
-  tagName: "",
-  cls: "",
-  nodeValue: v,
-  kids: [],
-  get textContent() {
-    return v;
-  },
-  get children() {
-    return [];
-  },
-  matches: () => false,
-  cloneNode: () => textNode(v),
-  querySelectorAll: () => [],
-  remove() {},
-  replaceWith() {},
-});
+// closest の選択子（タグ名と .class だけ。複数は , 区切り）
+const hit = (n: El, sel: string) =>
+  sel.split(",").some((s) => {
+    const t = s.trim();
+    return t.startsWith(".") ? n.cls.split(/\s+/).includes(t.slice(1)) : n.nodeName === t.toUpperCase();
+  });
+const textNode = (v: string): El => {
+  const n: El = {
+    nodeType: 3,
+    nodeName: "#text",
+    tagName: "",
+    cls: "",
+    nodeValue: v,
+    kids: [],
+    get parentElement() {
+      return n.parent?.nodeType === 1 ? n.parent : null;
+    },
+    get textContent() {
+      return v;
+    },
+    get children() {
+      return [];
+    },
+    matches: () => false,
+    closest: (sel) => n.parent?.closest(sel) ?? null,
+    cloneNode: () => textNode(v),
+    querySelectorAll: () => [],
+    remove() {},
+    replaceWith() {},
+  };
+  return n;
+};
 const collect = (n: El, sel: string): El[] => n.kids.flatMap((k) => (k.nodeType !== 1 ? [] : [...(SEL[sel]?.(k) ? [k] : []), ...collect(k, sel)]));
 function el(tag: string, cls = "", ...kids: (El | string)[]): El {
   const n: El = {
@@ -69,8 +84,19 @@ function el(tag: string, cls = "", ...kids: (El | string)[]): El {
     get children() {
       return n.kids.filter((k) => k.nodeType === 1);
     },
+    get parentElement() {
+      return n.parent ?? null;
+    },
     matches: (sel) => SEL[sel]?.(n) ?? false,
-    cloneNode: () => el(tag, cls, ...n.kids.map((k) => (k.nodeType === 3 ? k.nodeValue! : k))),
+    closest: (sel) => {
+      let p: El | undefined = n;
+      while (p) {
+        if (hit(p, sel)) return p;
+        p = p.parent;
+      }
+      return null;
+    },
+    cloneNode: () => el(tag, cls, ...n.kids.map((k) => k.cloneNode(true))),
     querySelectorAll: (sel) => collect(n, sel),
     remove: () => {
       const p = n.parent;
@@ -82,7 +108,7 @@ function el(tag: string, cls = "", ...kids: (El | string)[]): El {
     },
   };
   n.kids = kids.map((k) => (typeof k === "string" ? textNode(k) : k));
-  for (const k of n.kids) if (k.nodeType === 1) k.parent = n;
+  for (const k of n.kids) k.parent = n;
   return n;
 }
 
@@ -116,7 +142,7 @@ describe("ボタン", () => {
   test("pre と blockquote の両方に、組み立てた DOM の上で付ける（marked の renderer は触らない）", () => {
     expect(addButtons).toContain('root.querySelectorAll("pre, blockquote")');
     expect(mdBody).toContain("addCopyButtons(el)");
-    expect(md).toContain('import { codeText, quoteText } from "./md-copy-logic.js";');
+    expect(md).toContain('import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";');
     expect(md).toContain("marked.use({ gfm: true, breaks: true, renderer: { html:");
   });
   test("mermaid の図になる pre には付けない（描画で図に置き換わる）", () => {
@@ -137,5 +163,48 @@ describe("ボタン", () => {
     expect(css).toContain(".md-copy:first-child > :first-child { margin-top: 0; }");
     expect(css).toContain(".md-copy:last-child > :last-child { margin-bottom: 0; }");
     expect(css).toContain(".md-copy > blockquote { padding-right:");
+  });
+});
+
+describe("引用を範囲で選んでコピーしたとき", () => {
+  // 引用は .md の中にある（mdDiv が class="md …" の箱に描く）
+  const inMd = (...kids: (El | string)[]) => {
+    const bq = el("blockquote", "", ...kids);
+    el("div", "md post-body", bq);
+    return bq;
+  };
+  test("引用の中の文字を選ぶと、本文だけを載せる（text/plain も text/html も、引用の書式は乗らない）", () => {
+    const bq = inMd(el("p", "", "お世話になっております。", el("br"), "明日の件、承知しました。"));
+    const p = bq.children[0]!;
+    // 選択の端は、たいてい文字のノード（同じ段落の中を選ぶと共通の親は文字になる）
+    expect(selectedQuote(p.children[0]!)).toEqual({
+      text: "お世話になっております。\n明日の件、承知しました。",
+      html: "お世話になっております。<br>明日の件、承知しました。",
+    });
+    expect(selectedQuote(p)).toEqual({ text: "お世話になっております。\n明日の件、承知しました。", html: "お世話になっております。<br>明日の件、承知しました。" });
+    expect(selectedQuote(bq)).not.toBeNull();
+  });
+  test("文の HTML の記号は地の文にする（貼り先でタグ・実体参照にならない）", () => {
+    const bq = inMd(el("p", "", "<b>強調</b> と a & b"));
+    expect(selectedQuote(bq)?.html).toBe("&lt;b&gt;強調&lt;/b&gt; と a &amp; b");
+  });
+  test("引用の外・コードブロック・.md の外の引用は、ブラウザの既定のまま（null）", () => {
+    const para = el("p", "", "地の文");
+    el("div", "md", para);
+    expect(selectedQuote(para)).toBeNull();
+    const pre = el("pre", "", el("code", "", "x();"));
+    el("div", "md", pre);
+    expect(selectedQuote(pre)).toBeNull();
+    const loose = el("blockquote", "", el("p", "", "引用"));
+    el("div", "other", loose);
+    expect(selectedQuote(loose)).toBeNull();
+  });
+  test("md.js は document に copy を 1 つ配線し、選択範囲の引用を本文だけに差し替える", () => {
+    expect(md).toContain('document.addEventListener("copy"');
+    expect(md).toContain("selectedQuote(sel.getRangeAt(0).commonAncestorContainer)");
+    expect(md).toContain("if (!q || !e.clipboardData) return;");
+    expect(md).toContain("e.preventDefault()");
+    expect(md).toContain('e.clipboardData.setData("text/plain", q.text)');
+    expect(md).toContain('e.clipboardData.setData("text/html", q.html)');
   });
 });

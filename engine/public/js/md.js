@@ -3,7 +3,7 @@ import { marked } from "/vendor/marked.js";
 import { $, copyText, div, esc, h, icon, iconBtn, toast } from "./util.js";
 import { send } from "./conn.js";
 import { copyForm, joinPath } from "./path.js";
-import { codeText, quoteText } from "./md-copy-logic.js";
+import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";
 import { anchorScroll, clampZoom, fitWidth, stepZoom, toggleZoom, wheelZoom, widthFor, zoomLabel } from "./img-zoom-logic.js";
 
 // モデルの出力に混ざった HTML はそのまま文字として出す（実行させない）
@@ -73,6 +73,21 @@ function addCopyButtons(root) {
     box.append(el, btn);
   }
 }
+
+// ---------------- 引用を範囲で選んでコピーしたとき（ボタンではなく、範囲を選んでのコピー） ----------------
+
+// ブラウザは選択範囲に text/html も乗せ、そこには選んだ所の見た目（span の style など）が入るので、
+// 貼り先によっては書式ごと貼られる。引用の中を選んだときだけ、載せる中身を本文だけにする
+// （引用の外・コードブロックはブラウザの既定のまま）。
+// 既定のコピーは止める：止めないと、ブラウザが元の選択範囲（書式付き）をそのまま入れる
+document.addEventListener("copy", (e) => {
+  const sel = window.getSelection?.();
+  const q = sel?.rangeCount ? selectedQuote(sel.getRangeAt(0).commonAncestorContainer) : null;
+  if (!q || !e.clipboardData) return;
+  e.preventDefault();
+  e.clipboardData.setData("text/plain", q.text);
+  e.clipboardData.setData("text/html", q.html);
+});
 
 // ---------------- 図（```mermaid）。図があるときだけ、ライブラリ（固定の版）を読む ----------------
 
