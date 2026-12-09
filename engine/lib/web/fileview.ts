@@ -2,7 +2,7 @@
 // 純粋な関数だけ（ROOT・realpath・stat・readFile・moved は引数で受ける。web.ts にも hub にも依存しない）。試験は test/fileview.test.ts が直接呼ぶ
 import { isAbsolute, relative, resolve } from "node:path";
 
-export type Why = "bad-path" | "secret" | "not-found" | "not-file" | "too-big" | "binary";
+export type Why = "bad-path" | "secret" | "not-found" | "not-file" | "too-big" | "binary" | "unread"; // unread：あって stat もできたが、読めなかった（OneDrive などクラウドの未ダウンロードの可能性）
 export type Fail = { err: string; why: Why };
 export type Located = { abs: string; rel: string };
 export type Deps = {
@@ -120,16 +120,23 @@ export async function resolveReal(raw: string, d: Deps): Promise<(Located & { in
 export async function viewFile(raw: string, d: Deps): Promise<{ abs: string; rel: string; text: string } | Fail> {
   const r = await resolveReal(raw, d);
   if ("err" in r) return r;
+  const unread = () => fail("unread", `読めなかった: ${r.rel}（OneDrive などクラウドの未ダウンロードのファイルかもしれない。しばらくしてから、もう一度開く）`);
+  let st: { isFile(): boolean; size: number; mtimeMs: number };
   try {
-    const st = await d.stat(r.abs);
+    st = await d.stat(r.abs);
+  } catch (e) {
+    // 無い（ENOENT）と、あって読めない（未ダウンロードなど）を分ける。realpath は通っているので、ふつうは無いほうにはならない
+    return (e as NodeJS.ErrnoException)?.code === "ENOENT" ? fail("not-found", `見つからない: ${r.rel}`) : unread();
+  }
+  try {
     if (!st.isFile()) return fail("not-file", "ファイルではない（フォルダかもしれない）");
     if (st.size > MAX_TEXT) return fail("too-big", `大きすぎて画面では開けない（${Math.round(st.size / 1024)} KB）`);
-    const buf = await d.readFile(r.abs);
+    const buf = await d.readFile(r.abs); // ここで失敗するのは、あって stat もできるが読めないとき（未ダウンロードなど）
     if (buf.length > MAX_TEXT) return fail("too-big", `大きすぎて画面では開けない（${Math.round(buf.length / 1024)} KB）`);
     if (buf.includes(0)) return fail("binary", "文字のファイルではないので、画面では開けない");
     return { abs: r.abs, rel: r.rel, text: new TextDecoder().decode(buf) };
   } catch {
-    return fail("not-found", `見つからない: ${r.rel}`);
+    return unread();
   }
 }
 

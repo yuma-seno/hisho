@@ -90,6 +90,7 @@ export class Desk {
   chatRead = ""; // チャットの既読の位置（そこまで読んだメッセージの ID。全端末で 1 つ。進むだけ）
   msgSeq = 0;
   readOnly?: string; // 立っている間はすべての保存を断る
+  private unreadBlocked = false; // 読めなかったファイルが理由で読み取り専用になっている（retryUnread の対象）
   private nonces = new Set<string>();
   private history = new Map<string, Change[]>(); // TODO ごとの記録の全部（changes.jsonl の読み直しを、その TODO に記録が足されたときだけにする。HISTORY_KEEP 件まで）
 
@@ -111,7 +112,43 @@ export class Desk {
     this.store.notes.push(msg);
   }
 
+  // 読み取り専用か、読めなかったファイルがある。読み込みの途中で、読めなかったものを空のまま保存しないための見張り
+  private noWrites() {
+    return !!this.readOnly || this.store.unread.length > 0;
+  }
+
+  // 読めなかったファイルがある間は、読み取り専用で起きる（読めなかったものを空のまま保存すると、中身を失う）
+  private readOnlyIfUnread() {
+    if (!this.store.unread.length) return;
+    this.unreadBlocked = true;
+    this.readOnly ??= `OneDrive などクラウドの未ダウンロードのファイルがあって読めなかった（${this.store.unread.join("・")}）。読めるようになるまで保存しない`;
+  }
+
+  // 読めなかったファイルを読み直す（OneDrive などの未ダウンロードが終わったかもしれない）。
+  // 読めるようになっていれば、起きたときと同じ状態に戻す（restart しない）。戻したら true
+  retryUnread(): boolean {
+    if (!this.unreadBlocked) return false;
+    const before = this.readOnly;
+    this.unreadBlocked = false;
+    this.readOnly = undefined; // 読み込みで、いまのファイルから理由を付け直す
+    try {
+      this.load();
+    } catch (e) {
+      // 読み直しに失敗した：中途半端に読めた状態で書かせない（読めなかったものを空のまま保存しない）
+      this.readOnly = before;
+      this.log(`机：読めなかったファイルを読み直せなかった（読み取り専用のまま）: ${e instanceof Error ? e.message : e}`);
+      return false;
+    }
+    if (this.noWrites()) return false; // まだ読めない（ほかの理由の読み取り専用も、そのまま残る）
+    this.log("机：読めなかったファイルが読めるようになったので、読み直した（読み取り専用を外した）");
+    this.onChange({});
+    return true;
+  }
+
   private load() {
+    this.store.forgetUnread(); // 読み直しのとき、前の「読めなかった」を持ち越さない
+    this.history.clear(); // 読めなかったあいだに控えた記録（空）を持ち越さない（読めるようになったら読み直す）
+    this.tickets.clear();
     const t = this.store.loadTodos();
     let works: Work[] = [];
     let migrated = false;
@@ -155,7 +192,7 @@ export class Desk {
     // 作業の番号は使い回さない：控えた値と、作業の最大の番号の大きいほうから続ける
     this.workSeq = Math.max(this.workSeq, Number.isInteger(t?.workSeq) ? t!.workSeq! : 0, ...this.works.map((w) => numOf(w.id, "s")));
     for (const w of this.works) this.seq = Math.max(this.seq, numOf(w.oldTodo));
-    if (migrated && !this.readOnly) {
+    if (migrated && !this.noWrites()) {
       try {
         this.saveTodos();
         this.note(`todo.json を、チャットの形（version 2）に移した。作業 ${this.works.length} 件・TODO ${this.todos.length} 件。控えは todo.json.bak-v*-to-v2-*。移したあとの手順を、1 回だけする。(1) 全 TODO の区分を見直す（移した直後は全部「あなたの番」。ユーザーのボールでないものは TODO にせず作業 s にする）。(2) 開いていたチケットを、TODO があれば付け先（t）を付けて、チャットで 1 件ずつ出し直す（まだ出していない話は、その話の作業 s の memo の先頭に「出す話：」で置き、優先度の順に 1 つずつ出す。元のチケットの k 番号を添える。チケットの書き込みは移さない）。(3) 作業 s の memo を見て、今の状況に合わないものを直す`);
@@ -170,11 +207,11 @@ export class Desk {
     this.changes = all.map(normalizeChange).slice(-CHANGES_KEEP);
     this.loadChat();
     this.loadChatRead();
-    for (const tk of this.store.loadTickets(!this.readOnly)) {
+    for (const tk of this.store.loadTickets(!this.noWrites())) {
       this.tickets.set(tk.id, tk);
       this.seq = Math.max(this.seq, numOf(tk.todo)); // チケットの todo 欄に残る番号も、記録元の 1 つ
     }
-    if (!this.readOnly) {
+    if (!this.noWrites()) {
       const st = stamp();
       const dues = fixDues(this.todos, st);
       // 期限を直したときは、書き戻せてから記録を 1 件足す（書き戻しに失敗して次に読み直したとき、記録が 2 件にならないように）。書き戻す前に todo.json を控える
@@ -188,6 +225,7 @@ export class Desk {
     // 開いている TODO と、直近に済んだものだけ点検する（済んだ古いものは消さずに残るので、毎回の起動で同じ指摘が増え続けないように）
     const cut = Date.now() - view.DONE_SHOW_DAYS * 86400_000;
     for (const s of oddTodoNotes(this.todos.filter((t) => keepDone(t.doneAt, cut)), this.works.filter((w) => keepDone(w.doneAt, cut)))) this.log(s);
+    this.readOnlyIfUnread();
   }
 
   // chat.jsonl を読む：msg を並べ、tag を順に当てる（付け先の全件なので、2 回当てても同じ）。番号は、読めない行にある番号も数える
@@ -220,13 +258,13 @@ export class Desk {
 
   // 既読の位置を読む。ファイルが無い（この仕組みの前から使っている・初めて）・壊れた・今のメッセージにない ID のときは、最後のメッセージまで読んだことにして書く（それまでの全部を未読にしない）
   private loadChatRead() {
-    const id = this.store.loadChatRead(!this.readOnly); // 読み取り専用のあいだは、壊れていても退けない（何も書き換えない）
+    const id = this.store.loadChatRead(!this.noWrites()); // 読み取り専用・読めなかったファイルがあるあいだは、壊れていても退けない（何も書き換えない）
     if (id !== null && (id === "" || this.getMessage(id))) {
       this.chatRead = id;
       return;
     }
     this.chatRead = this.messages.at(-1)?.id ?? "";
-    if (this.readOnly) return;
+    if (this.noWrites()) return;
     try {
       this.store.saveChatRead(this.chatRead);
     } catch (e) {
