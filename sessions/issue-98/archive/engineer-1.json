@@ -1,0 +1,52 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #98: TODO の重さ札を足し、優先度を画面で選べるようにする\n**Labels:** atomaton/in-progress\n\n目的：どれから手を付けるかを、一覧で決めやすくしたいです。数字を打つのは面倒なので、ぱっと選べるようにします。\n\nやること：\nTODO に重さ（軽・中・重）の欄を足す。付けるのは秘書で、札は「軽・中・重」の字だけにする。\nTODO の優先度を画面から変えられるようにする。0〜100 を 10 刻みで、打たずに選ぶ形にする。\n\n終わりの条件：一覧に重さ札が出る。優先度を 2 手ほどで変えられ、並びにすぐ反映される。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-98",
+        "author": "yuma-seno",
+        "created_at": "2026-12-09T13:56:34Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/atomaton",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7557468240,
+        "author": "yuma-seno",
+        "created_at": "2026-12-09T16:07:08Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "リポジトリの構造（机の型 `engine/lib/core/desk-types.ts`、書き込み検証 `engine/lib/core/desk.ts`、秘書の道具 `engine/lib/core/tools.ts`、画面からの操作 `engine/lib/app/user-actions.ts` + `engine/lib/web/ws.ts`、一覧 `engine/public/js/views/todo.js`・詳細 `todo-dialog.js`・札 `turns.js`、秘書の指示 `base/common/secretary.md`、仕様 `docs/design.md`）を確認しました。この件は 1 つの機能としてまとまっていて、重さ欄と優先度の選択は同じファイル（TODO の型・一覧行・詳細ダイアログ）に触れるので、分割せず 1 本の PR として `engineer` に渡します。判断に残っているものはありません（重さの値の持ち方や選択肢の出し方は実装の詳細で、目的から導けます）。\n\n/engineer\n\nTODO に重さ（軽・中・重）の欄を足し、TODO の優先度を画面から打たずに選んで変えられるようにする（Issue #98）。\n\n<details>\n<summary>スコープ・受け入れ条件・制約・検証</summary>\n\n**スコープ（1 本の PR）**\n\n1. 重さ（weight）の欄\n   - `Todo` 型に `weight` を足す（`engine/lib/core/desk-types.ts`）。値は 3 種の列挙（例：`light` / `mid` / `heavy`）で持ち、画面では「軽」「中」「重」の 1 字の札として出す。検査関数（`checkPriority` にならう形）を `desk.ts` に置き、不正な値は理由を付けて断る。\n   - 秘書だけが付ける：`todo_add`・`todo_update`（`engine/lib/core/tools.ts`）に省略可能な `weight` を足す。画面（ユーザー）からは変えられない。付けなくてもよい（既存 TODO はそのまま読める）。変化の記録（`FIELDS`・diff）にも載せる。\n   - 一覧の行（`engine/public/js/views/todo.js` の `listRow`）と詳細（`todo-dialog.js`）に重さ札を出す。札の字は「軽・中・重」だけ（補足は title 属性などに）。札の見た目は既存の `tag` 系に寄せる。\n   - 秘書への指示（`base/common/secretary.md`）に重さの付け方を追記する（軽・中・重の目安。優先度と別の欄であること）。\n\n2. 優先度を画面から選んで変える\n   - 新しいユーザー操作を足す：`engine/lib/app/user-actions.ts` に優先度を変える操作（`doneTodo` と同じ形。`desk.update` を `by: \"user\"` で呼び、変化の記録を残し、秘書に知らせだけを通知する）を置き、`engine/lib/web/ws.ts` にメッセージ型の受け口を足す。\n   - 画面は「打たずに選ぶ」形：優先度の札（一覧の行、または詳細ダイアログの `dlg-meta`）を押すと 0〜100 を 10 刻みの選択肢（0,10,…,100 の 11 個）が出て、押した値で変わる。数字の入力欄は置かない。2 手ほど（押す → 値を選ぶ）で変えられること。済んだ TODO は変えられない（サーバーが断るのを画面でも出さない）。\n   - 変えたら並びにすぐ反映される（`onChange({ todo: true })` で既存の再配信に乗る。画面側は既存の refresh の仕組みで描き直す）。\n\n**受け入れ条件（終わりの条件）**\n\n- 一覧に重さ札が出る（軽・中・重の字だけ。付いていない TODO には出ない）。\n- 優先度を 2 手ほどで変えられ、変えると一覧の並びにすぐ反映される。\n- ユーザーからの重さ変更は断られる。秘書の `todo_add`・`todo_update` では付けられる。\n- 値の検査：重さは 3 種以外は断る。優先度は既存の 0〜100 整数の検査を通る。\n\n**制約**\n\n- 既存 TODO（重さのないもの・古い版）はそのまま読めること。`todo.json` の読み込みで壊さない。\n- 画面の語彙・書き方（コメント・仕様書）は既存の文体（「札」「区分」などの語）に合わせる。`docs/design.md` の該当箇所（TODO の一覧・詳細・秘書の道具）を更新する。\n- 前の版の段（lane）や既存の優先度の挙動は変えない。並びの規則（区分 → 優先度 → 期限）はそのまま。\n\n**検証**\n\n- `bun test --isolate` を config.yaml の `checks` の test ジョブと同じ除外付きで流し、既存試験が落ちないこと。`desk.test.ts`・`desk-rules.test.ts`・`tools.test.ts`・`todo-dialog.test.ts` あたりに、重さの検査・ユーザーからの優先度変更の試験を足す。\n- 画面は `bun run` 相当で起動して一覧・詳細の見え目を確かめられるなら確かめる（できなければ、試験と `docs/design.md` の更新で代替し、その旨を PR に書く）。\n\n</details>\n\n\n---\n_Tokens: 1008374 total (1003113 prompt + 5261 completion, 949568 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/48344945356) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7557629078,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T16:11:37Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "dd2cf0a000639cdbd88c9a40e71bc12179d25b427061a5b58e491de34d354a4a",
+      "event_count": 3,
+      "agent": "engineer"
+    }
+  }
+}
