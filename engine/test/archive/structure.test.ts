@@ -4,7 +4,8 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
+import { appHome } from "../../lib/os/app-home.ts";
 import * as api from "../../lib/archive/adapters/api.ts";
 import { checkBrowserAdapter, socketHostsOf, wsHoldPort } from "../../lib/archive/shared/browser/contract.ts";
 import { clearHold, markHeld } from "../../lib/archive/shared/browser/ws-hold.ts";
@@ -126,7 +127,9 @@ describe("常駐の入口（親・収集役）", () => {
   test("保存庫の家：環境変数 CHAT_ARCHIVE_HOME があればそれ、なければ OS の置き場所の下の hisho/chat-archive", () => {
     expect(dataDirOf({ CHAT_ARCHIVE_HOME: "X" })).toBe("X");
     expect(dataDirOf({})).toBe(join(os.dataRoot(), "hisho", "chat-archive"));
-    expect(os.dataRoot()).toBe(process.env.LOCALAPPDATA ?? "");
+    expect(os.dataRoot(), "posix は appHome（engine/lib/os/app-home.ts）と同じ解き方（posix.ts に写して持ち合わせた）。Windows は LOCALAPPDATA").toBe(
+      dirname(appHome("hisho")),
+    );
   });
   test("錠の持ち主の確かめ（isOurs）：コマンドラインの印で決める。確かめられなければ null", () => {
     const spy = spyOn(os, "commandLine");

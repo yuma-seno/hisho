@@ -31,7 +31,7 @@ Claude Code を前提にしたアプリです。会話は Agent SDK から Claud
 npm i -g @anthropic-ai/claude-code
 ```
 
-次に hisho を入れます。Windows 10 / 11・Mac・Linux で動きます（確認済みは Windows。Linux は入れて動くところまで容器で、Mac は未確認です。保存庫は Windows 専用）。
+次に hisho を入れます。Windows 10 / 11・Mac・Linux で動きます（確認済みは Windows。Linux は入れて動くところまで容器で、Mac は未確認です。保存庫も Mac・Linux 向けの実装がありましたが、実機では未確認です）。
 
 Windows（PowerShell）：
 

@@ -62,7 +62,7 @@ describe("固定の .core（ensureCoreLink の fixed）：current 越しの固�
     // 2 段のジャンクション（.core → current → versions\<版>）を越えても、親は版のずれに気づける
     expect(coreDrifted({ link, root: rootOf(home, "2.0.0") })).toBe(false);
     expect(coreDrifted({ link, root: rootOf(home, "1.0.0") })).toBe(true);
-    rmdirSync(join(home, "current"));
+    rmSync(join(home, "current"), { recursive: true, force: true }); // リンクだけが消える（OS に寄らない外し方。point と同じ）
   });
   test("版の写しからの既定（links を渡す）：固定の先を張り、current が向き直っても張り直さない（固定を既定にしている）", () => {
     const home = fakeHome("1.0.0", "2.0.0");
