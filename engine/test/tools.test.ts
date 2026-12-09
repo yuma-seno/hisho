@@ -630,8 +630,14 @@ describe("リマインドと休みの日の道具（誰が呼べるか）", () =
       const { tools, reminds } = ctxOf(who);
       const r = await call(tools, "remind_add", { at: "2026-11-24 10:00", text: "待つ" });
       expect(r.isError).toBeUndefined();
-      expect(reminds).toEqual([["add", { to: who, at: "2026-11-24 10:00", every: undefined, text: "待つ" }]]);
+      expect(reminds).toEqual([["add", { to: who, at: "2026-11-24 10:00", every: undefined, text: "待つ", skipQuiet: undefined }]]);
     }
+  });
+  test("skipQuiet はそのまま口へ渡す（飛ばすかどうかはサーバーが決める）", async () => {
+    const { tools, reminds } = ctxOf("secretary");
+    const r = await call(tools, "remind_add", { every: "平日 09:00", text: "見直し", skipQuiet: true });
+    expect(r.isError).toBeUndefined();
+    expect(reminds).toEqual([["add", { to: "secretary", at: undefined, every: "平日 09:00", text: "見直し", skipQuiet: true }]]);
   });
   test("秘書以外は、ほかのエージェント宛てに足せない（何も渡らない）。自分の名前を書くのはよい", async () => {
     const { tools, reminds } = ctxOf("dev");
@@ -653,7 +659,7 @@ describe("リマインドと休みの日の道具（誰が呼べるか）", () =
   test("秘書は、ほかのエージェント宛てに足せる", async () => {
     const { tools, reminds } = ctxOf("secretary");
     await call(tools, "remind_add", { at: "2026-11-24 10:00", text: "x", to: "pm" });
-    expect(reminds).toEqual([["add", { to: "pm", at: "2026-11-24 10:00", every: undefined, text: "x" }]]);
+    expect(reminds).toEqual([["add", { to: "pm", at: "2026-11-24 10:00", every: undefined, text: "x", skipQuiet: undefined }]]);
   });
   test("一覧は、秘書以外は自分宛てだけ（to を渡しても自分に直す）。秘書は全部か、渡した宛先だけ", async () => {
     const dev = ctxOf("dev");

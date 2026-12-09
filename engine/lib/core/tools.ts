@@ -113,11 +113,11 @@ function remindTools(ctx: ToolContext, withDesk: boolean): ToolDef[] {
     def(
       "remind_add",
       addDoc + (withDesk ? "to を省くと自分宛て。ほかのエージェントにも足せる（to はエージェント名）。" : "宛先は自分だけ（to は要らない）。"),
-      { at: z.string().optional(), every: z.string().optional(), text: z.string(), to },
+      { at: z.string().optional(), every: z.string().optional(), text: z.string(), to, skipQuiet: z.boolean().optional().describe("true で、新着も期限もない回は届けない（変化がなければ飛ばす。届けずに「鳴った」にし、くり返しは次の回へ進む）。every のくり返しにだけ付けられる（1 回きりは断る）") },
       (a) => {
         if (!withDesk && a.to !== undefined && a.to !== self) throw new Error("自分宛てのリマインドだけ足せる（to は要らない）");
         if (a.to !== undefined && a.to !== self && !ctx.has(a.to)) throw new Error(`エージェントがない: ${a.to}（いるもの: ${ctx.names().join(", ")}）`);
-        return ctx.remind.add({ to: a.to ?? self, at: a.at, every: a.every, text: a.text });
+        return ctx.remind.add({ to: a.to ?? self, at: a.at, every: a.every, text: a.text, skipQuiet: a.skipQuiet });
       },
     ),
     def(

@@ -55,6 +55,20 @@ describe("表の読み書き", () => {
     }
     check("to が無い項目の宛先は秘書", R.destOf(mk("r1", "2026-11-17 09:00")) === "secretary" && R.destOf(mk("r1", "2026-11-17 09:00", { to: "dev" })) === "dev");
   });
+  test("skipQuiet の欄：あるときは true だけ。書き戻しても残る（無い項目には付けない）", () => {
+    const f = fileN();
+    const at = "2026-11-17 09:00";
+    writeFileSync(f, JSON.stringify({ next: 9, items: [rec("r1", at, "平日 09:00", { skipQuiet: true }), rec("r2", at, "平日 09:00")] }));
+    const d = R.loadChecked(f);
+    check("skipQuiet が true の表は読め、無い項目には欄が付かない", !d.error && d.data.items[0].skipQuiet === true && !("skipQuiet" in d.data.items[1]), d);
+    R.save(d.data, f);
+    check("書き戻しても残り、無い項目には付けない", readF(f).items[0].skipQuiet === true && !("skipQuiet" in readF(f).items[1]));
+    for (const v of [false, "true", 1, null, {}]) {
+      writeFileSync(f, JSON.stringify({ next: 9, items: [rec("r1", at, "平日 09:00", { skipQuiet: v })] }));
+      const bad = R.loadChecked(f);
+      check(`skipQuiet が ${JSON.stringify(v)} の表は断る`, !!bad.error && bad.error.includes("r1.skipQuiet：") && bad.data.items.length === 0, bad);
+    }
+  });
   test("save：置き換え・一時ファイルを残さない・無いフォルダも作る", () => {
     const f = join(tmp, "newdir", "sub", "x.json");
     R.save({ next: 4, items: [mk("r3", "2026-11-17 09:00")] }, f);

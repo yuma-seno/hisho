@@ -7,6 +7,8 @@
 //   - ng のものは、ID ごとに 5 分あけて出し直す（続けて ng のたびに倍、最長 60 分）。3 回続けて ng なら [異常]、ok になるか控えが空になれば [直った]（毎分渡し直して誰も気づかない、を防ぐ。決着のたびと毎分の見回りで見直す）。
 //   - 宛先のエージェントがいなければ、そのリマインドを消して秘書に知らせる。
 //   - 表が読めないときは、何も出さず・何も書かず [異常]。読めたら [直った]。
+//   - quiet（true＝新着も期限もない）のときは、skipQuiet の項目を届けずに「鳴った」にする（くり返しは次の回へ進む。書けなかったら控えに置いて出直す）。
+//     同じ宛先に skipQuiet でない項目が混ざっていれば、そちらは届ける。quiet を渡されていなければ、今までどおり全部届ける
 import { fmtNow, type Fired, fireLine, label, lazyOff, missedCount, nextAt, occurrence, parseAt, parseRule } from "./rule.ts";
 import { isWeekend, isYearEnd } from "./offdays.ts";
 import { type Clock, destOf, loadChecked, type Reminder, type Reminders, realClock, save, SECRETARY, why } from "./store.ts";
@@ -76,6 +78,8 @@ export type PatrolDeps = {
   makeIsOff?: () => (ymd: string) => boolean; // 見回りごとに作る（足した休みが効くように）
   status?: (to: string) => string | undefined; // 宛先ごとに文の最後へ添える 1 行（秘書には業務の状態）
   paused?: () => boolean; // 全エージェント停止中（Web 画面から）。届けの試行ごと飛ばす（鳴った印も書かない）
+  quiet?: () => boolean; // true＝新着も期限もない（変化なし）。skipQuiet の項目を届けずに「鳴った」にする
+  log?: (s: string) => void; // 飛ばしたことを 1 行残す
   clock?: Clock;
 };
 const RETRY_FIRST = 5 * 60_000, RETRY_MAX = 60 * 60_000, RETRY_ALERT = 3;
@@ -190,8 +194,16 @@ export function createPatrol(d: PatrolDeps) {
     const data = loadChecked(d.file, undefined, clock).data; // flushOwed が書いたあとの表
     const jobs = dropGone(data);
     const list = selectDue(data, now, isOff, (r) => inflight.has(r.id) || waiting(r.id) || owed.some((o) => o.entries.some((e) => e.id === r.id && e.at === r.at)));
+    // 変化のない回は、skipQuiet の項目を届けずに「鳴った」にする（くり返しは次の回へ進む。書けなかったときは控えに置いて出直す）。
+    // 同じ宛先に skipQuiet でない項目が混ざっていれば、そちらは届ける。quiet を見るのは、飛ばす項目があるときだけ
+    const skipped = list.some((r) => r.skipQuiet) && d.quiet?.() === true ? list.filter((r) => r.skipQuiet) : [];
+    if (skipped.length) {
+      d.log?.(`変化がなかったので飛ばした: ${skipped.map((r) => label(r)).join("・")}`);
+      settle(skipped.map((r) => ({ id: r.id, at: r.at })), d.now());
+    }
+    const send = skipped.length ? list.filter((r) => !r.skipQuiet) : list;
     const by = new Map<string, Fired[]>();
-    for (const r of list) by.set(destOf(r), [...(by.get(destOf(r)) ?? []), r]);
+    for (const r of send) by.set(destOf(r), [...(by.get(destOf(r)) ?? []), r]);
     for (const [to, rs] of by) {
       rs.forEach((r) => inflight.set(r.id, r.at));
       const status = d.status?.(to);
