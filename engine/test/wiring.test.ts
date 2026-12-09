@@ -1,15 +1,18 @@
 // サーバーの組み立て（boot）：本物の口を偽物に替えて、組み立てが守る点（--wait・決着まで待つ配送・volatile・位置の写し・起動の最後に始めるもの）を確かめる
 import "./preload.ts";
 import { describe, expect, test } from "bun:test";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import * as stage from "../../install/stage.cjs";
 import { inboxDeps, receiverDeps, type ArchiveIo } from "../lib/boot/archive-patrol.ts";
-import { dueToday, pendingOf, quietOf, remindDeps, type RemindIo } from "../lib/boot/remind-patrol.ts";
+import { dueToday, pendingOf, quietOf, realQuietSources, remindDeps, type RemindIo } from "../lib/boot/remind-patrol.ts";
 import { onAgentRemoved, wireAfterReady, type WireIo } from "../lib/boot/wiring.ts";
 import { coreTarget } from "../lib/archive/lib/core-link.ts";
+import { DB_MARKER_KEY, Db } from "../lib/archive/lib/db.ts";
+import { DB_PATH, SETTINGS_PATH } from "../lib/archive/lib/paths.ts";
 import { setAcked } from "../lib/archive/lib/state.ts";
+import { INBOX_FILE } from "../lib/app/paths.ts";
 import { SECRETARY } from "../lib/remind/store.ts";
 
 const stream = (s: string) => new Response(s).body!;
@@ -155,6 +158,27 @@ describe("リマインドの組み立て", () => {
     // 日本時間の今日で見る（UTC ではまだ 11/16。日本時間は 11/17 0:30）
     expect(dueToday([{ due: "2026-11-17" }, { due: "2026-11-18" }], Date.parse("2026-11-16T15:30:00Z"))).toBe(true);
     expect(dueToday([{ due: "2026-11-18" }], Date.parse("2026-11-16T15:30:00Z"))).toBe(false);
+  });
+  test("保存庫を使っていない PC（settings.json が無い）では、材料は「分からない」（null）で、飛ばさない。設定があれば位置と DB から数え、印が違えば分からない", () => {
+    // 試験の sandbox は preload が LOCALAPPDATA・ワークスペースを一時フォルダへ向ける。DB と位置を置いても、設定が無ければ「分からない」＝飛ばさない
+    const db = new Db(DB_PATH);
+    for (const id of ["x1", "x2"]) db.put("src", "p", { id, version: 1, type: "msg", sender: null, senderName: null, composeMs: null, arrivalMs: null, editedMs: null, deleted: false, text: id, raw: {} }, Date.now());
+    const marker = db.getMeta("", DB_MARKER_KEY)!;
+    db.close();
+    mkdirSync(dirname(INBOX_FILE), { recursive: true });
+    const putPos = (rowid: number, m = marker) => writeFileSync(INBOX_FILE, JSON.stringify({ rowid, marker: m, events: 0, downSince: 0, collectorDown: false }));
+    putPos(0);
+    rmSync(SETTINGS_PATH, { force: true });
+    expect(existsSync(SETTINGS_PATH)).toBe(false);
+    expect(realQuietSources().pending(), "設定が無い＝分からない").toBeNull();
+    mkdirSync(dirname(SETTINGS_PATH), { recursive: true });
+    writeFileSync(SETTINGS_PATH, "{}");
+    expect(realQuietSources().pending(), "位置 0 より後が 2 件").toBe(2);
+    putPos(2);
+    expect(realQuietSources().pending(), "追いついた").toBe(0);
+    putPos(1, "別の印");
+    expect(realQuietSources().pending(), "DB が作り直された").toBeNull();
+    expect(readFileSync(INBOX_FILE, "utf8")).toContain("別の印"); // 位置は書き換えていない（読むだけ）
   });
   test("remindDeps の quiet は、材料のとおり（分からないときは飛ばさない）。材料を渡さなければ本物（保存庫を使っていない PC では pending が null）", () => {
     const x = io();

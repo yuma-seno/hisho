@@ -170,6 +170,12 @@ describe("道具に依らない層の文面", () => {
     }
   });
 
+  test("見直しのスキルに、A・F・B へ skipQuiet を付ける指示と、すでに足してある分を足し直す道がある（突き合わせは規則と文だけを見るので、欄を足しても「ある」とみなされる）", async () => {
+    const t = await checkups();
+    expect(t).toContain("A・F・B は `skipQuiet: true` を付けて足す");
+    expect(t).toContain("すでに足してある A・F・B も、`remind_rm` して `skipQuiet: true` を付けて足し直す");
+  });
+
   test("表の文が指す「見直しのスキルの『X』の節」は、スキルの見出しにある。文 A の観点の名前は、見直しの時間の観点の見出しにそろっている", async () => {
     const skill = await checkups();
     const heads = new Set(skill.split(/\r?\n/).filter((l) => /^#{2,3} /.test(l)).map((l) => l.replace(/^#+ /, "")));
