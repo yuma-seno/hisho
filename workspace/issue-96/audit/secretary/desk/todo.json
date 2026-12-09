@@ -1,0 +1,6 @@
+{"version":3,"seq":6,"workSeq":1,"items":[
+{"id":"t1","title":"無印・書き込みなし","priority":50,"createdAt":"2026-11-01T00:00:00.000Z","updatedAt":"2026-11-01T00:00:00.000Z"},
+{"id":"t2","title":"ユーザーが最後","priority":70,"createdAt":"2026-11-01T00:00:00.000Z","updatedAt":"2026-11-01T00:00:00.000Z"},
+{"id":"t4","title":"人待ち・返事済み","turn":"waiting","priority":20,"createdAt":"2026-11-01T00:00:00.000Z","updatedAt":"2026-11-01T00:00:00.000Z"},
+{"id":"t6","title":"おかしな区分","turn":"bogus","priority":30,"createdAt":"2026-11-01T00:00:00.000Z","updatedAt":"2026-11-01T00:00:00.000Z"}
+],"works":[{"id":"s1","title":"待ちを追う","todo":"t4","priority":10,"createdAt":"2026-11-01T00:00:00.000Z","updatedAt":"2026-11-01T00:00:00.000Z"}]}
