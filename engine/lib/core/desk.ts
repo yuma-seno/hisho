@@ -623,16 +623,48 @@ export class Desk {
     return { message: m, dup: false };
   }
 
+  // 付け先の追記（tag の行 1 件）。読み直すと、その行の todos がそのまま付く
+  private appendTag(by: By, m: Message, todos: string[]) {
+    this.store.appendChat({ k: "tag", ts: now(), msg: m.id, todos, by });
+  }
+
   // 付け先を全件で置き換える。新しく足す ID だけ確かめる（すでに付いていた ID は、済み・古い版で消えたものでもそのまま残せる）。ユーザーのメッセージにも付けられる
   chatTag(by: By, id: string, todos: string[]) {
     this.writable();
     const m = typeof id === "string" ? this.getMessage(id) : undefined;
     if (!m) throw new Error(`メッセージがない: ${JSON.stringify(id)}（m12 の形。chat_read で確かめる）`);
     const next = this.checkTags(todos, m.todos);
-    this.store.appendChat({ k: "tag", ts: now(), msg: m.id, todos: next, by });
+    this.appendTag(by, m, next);
     m.todos = next;
     this.onChange({ chat: m.id });
     return m;
+  }
+
+  // from から to までの範囲（両端を含み、ユーザー・秘書のどちらのメッセージにも）の付け先に、渡した ID を足す（今付いている付け先は消さない）。
+  // 範囲の中にないメッセージ・ない TODO があれば、1 通も書かずに断る。足す ID は、書く前に全部確かめる
+  chatTagRange(by: By, from: string, to: string, todos: string[]): { messages: Message[]; added: string[] } {
+    this.writable();
+    const a = numOf(from, "m"), b = numOf(to, "m");
+    if (!a || !b || a > b) throw new Error(`範囲がおかしい: ${JSON.stringify(from)}〜${JSON.stringify(to)}（m12〜m20 の形で、始まりを終わりより前にする）`);
+    const messages: Message[] = [];
+    for (let n = a; n <= b; n++) {
+      const m = this.getMessage(`m${n}`);
+      if (!m) throw new Error(`範囲の中にメッセージがない: m${n}（${from}〜${to} の間。chat_read で確かめる）`);
+      messages.push(m);
+    }
+    // 範囲のどれかに付いている ID は、済み・古い版で消えたものでも残せる（付け先は消さないので、そのまま残る）
+    const added = this.checkTags(todos, messages.flatMap((m) => m.todos));
+    let last = "";
+    for (const m of messages) {
+      const add = added.filter((x) => !m.todos.includes(x));
+      if (!add.length) continue; // 足すものがなければ、そのメッセージには書かない
+      const next = [...m.todos, ...add];
+      this.appendTag(by, m, next);
+      m.todos = next;
+      last = m.id;
+    }
+    if (last) this.onChange({ chat: last }); // 画面へは 1 回（全部を配る）
+    return { messages, added };
   }
 
   // チャットの既読の位置を進める（全端末で 1 つ）。ないメッセージは断る。今の位置と同じか古いときは何もしない（進むだけ。戻さない）。書けてから手元に反映し、進んだときだけ画面に配る。進んだかを返す

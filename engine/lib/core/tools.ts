@@ -229,11 +229,15 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     ),
     def(
       "chat_tag",
-      "メッセージの付け先（t）を、渡した全件に置き換える（ユーザーのメッセージにも付けられる。付け忘れ・付け直しに使う）。付けないなら []。",
-      { id: z.string().describe("メッセージの ID（m12）"), todos: todoIds },
+      "メッセージの付け先（t）を変える（ユーザーのメッセージにも付けられる。付け忘れ・付け直しに使う）。id だけなら、その 1 通の付け先を渡した全件に置き換える（付けないなら []）。to も渡すと、id から to までの間のメッセージ全部（両端を含み、ユーザー・秘書のどちらも）に、今付いている付け先を消さずに足す。範囲に別の話が混ざったら、そのメッセージだけ id で置き換え直す。範囲の中にないメッセージがあれば、1 通も付けずに断る。",
+      { id: z.string().describe("メッセージの ID（m12）。to を渡すときは範囲の始まり"), to: z.string().optional().describe("範囲の終わり（m20 の形。id からこの 1 通まで）"), todos: todoIds },
       (a) => {
-        const m = desk.chatTag(SECRETARY, a.id, a.todos);
-        return `付けた: ${m.id} → ${m.todos.length ? m.todos.join(",") : "（なし）"}`;
+        if (a.to === undefined) {
+          const m = desk.chatTag(SECRETARY, a.id, a.todos);
+          return `付けた: ${m.id} → ${m.todos.length ? m.todos.join(",") : "（なし）"}`;
+        }
+        const { messages, added } = desk.chatTagRange(SECRETARY, a.id, a.to, a.todos);
+        return `付けた: ${messages[0].id}〜${messages.at(-1)!.id}（${messages.length} 通）→ ${added.length ? added.join(",") : "（足すものなし）"}`;
       },
     ),
     def(
