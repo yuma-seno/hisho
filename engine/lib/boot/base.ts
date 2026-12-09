@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { baseText } from "./assets.ts";
+import type { SectionContext } from "../core/sections.ts";
 
 export const BASE_NOTE = "<!-- このファイルは hisho が起動のたびに上書きする。直さない。書き足しはワークスペースの入口のファイル（CLAUDE.md）へ -->";
 export type BaseFile = { to: string; text: string }; // to はワークスペースからの相対
@@ -15,7 +16,7 @@ export const BASE_WRITES: { to: string; src: string }[] = [
   { to: ".hisho/AGENTS.md", src: "common/AGENTS.md" },
   { to: ".hisho/claude-code.md", src: "claude-code/claude-code.md" },
 ];
-export const baseFiles = (): BaseFile[] => BASE_WRITES.map((w) => ({ to: w.to, text: baseText(w.src) }));
+export const baseFiles = (ctx?: SectionContext): BaseFile[] => BASE_WRITES.map((w) => ({ to: w.to, text: baseText(w.src, ctx) }));
 
 // 書いたものの相対パスを返す（同じ中身で書かなかったものは入らない）
 export function writeBase(ws: string, files: BaseFile[] = baseFiles()): string[] {
