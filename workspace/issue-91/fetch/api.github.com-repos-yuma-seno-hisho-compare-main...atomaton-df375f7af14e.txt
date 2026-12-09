@@ -1,0 +1,365 @@
+{
+  "url": "https://api.github.com/repos/yuma-seno/hisho/compare/main...atomaton/issue-91",
+  "html_url": "https://github.com/yuma-seno/hisho/compare/main...atomaton/issue-91",
+  "permalink_url": "https://github.com/yuma-seno/hisho/compare/yuma-seno:6b4ad3b...yuma-seno:e3d940a",
+  "diff_url": "https://github.com/yuma-seno/hisho/compare/main...atomaton/issue-91.diff",
+  "patch_url": "https://github.com/yuma-seno/hisho/compare/main...atomaton/issue-91.patch",
+  "base_commit": {
+    "sha": "6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48",
+    "node_id": "C_kwDOWCo1o9oAKDZiNGFkM2IyY2I4MzdmMmIzMzZhYzQxZDdkMzU4MWU0ZDU4NWViNDg",
+    "commit": {
+      "author": {
+        "name": "Yuma Seno",
+        "email": "yuma.seno.se@gmail.com",
+        "date": "2026-12-08T17:13:59Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-12-08T17:13:59Z"
+      },
+      "message": "Merge pull request #90 from yuma-seno/atomaton/update-v0.37.0\n\nTake Atomaton v0.37.0 onto this tree",
+      "tree": {
+        "sha": "d22cd8ceb58beff863bf0b302bf7cfcddf5bc520",
+        "url": "https://api.github.com/repos/yuma-seno/hisho/git/trees/d22cd8ceb58beff863bf0b302bf7cfcddf5bc520"
+      },
+      "url": "https://api.github.com/repos/yuma-seno/hisho/git/commits/6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrGDrXCRC1aQ7uu5UhlAAAkUMQAIf/McizVW+w7oymDWZdNSCR\nmbtYHEfuWZ6d3NqP6ZUlU/QYO7V1+raxBMqZSiryELrXTykqCExY6jLIHRwUYk7w\ntpC2Ejw271kRI4qKZYYFr+IcotrcFh2gOysLG33HsWHozAnx/b+fj72Akv0qZ3GR\nShHaAtTk6qi1DP+6hiPB2k0/hPQWyy5Ljb9YYsoP0lVaUYty9n5CdYLfNmO13foD\nm7Bl5GAaWNuQ3azqPoFJgYK0dWC/0q4qzWC72scpNpExR3dz1/9q6g+0VnlI1NFj\nAay8Pzv8uBxTEBGT/BQCMaoGv/Omn6wFQvzl18jKqhj8P5EzlT1CVFENiLVaOkI5\nB/0GeXg5BvKK0xKp4TNl/EcONcXuN22GAWYU0J6q81VexwLK5
+BTKSRJL1MYGmAhl\nJm60VNlNxQThLz3CYH1dP2DebeIeJAU6lRiF3oQoCh5crv6aNaX5prvxnY4780a2\nnKRbfpmlVh5V1Tr2QwqaMbSAbhQnb3JAjYcRv7LM8Ew1XAjddLn9C9DZgmdE3Yys\nWrYiTQyzEys4TFiTLuPbVfZme+QMnpHzo1nCvsCKl1Jssk4L/77ecQFe38DDbZnv\nF6G1g8YuDjQZ8kQ/+s6soILb04MvRpQ58kxJdU2wMUwYdpastwXHlc2nHUEq0cWK\n6X0UISt7tCY+8nhdX0wS\n=IZ73\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree d22cd8ceb58beff863bf0b302bf7cfcddf5bc520\nparent 82e9a486d6fea2a155aeb978b9242a19e97c6c71\nparent c0fa7d260cfb6a1a4d90efb537225ba4341a442a\nauthor Yuma Seno <yuma.seno.se@gmail.com> 1796750039 +0900\ncommitter GitHub <noreply@github.com> 1796750039 +0900\n\nMerge pull request #90 from yuma-seno/atomaton/update-v0.37.0\n\nTake Atomaton v0.37.0 onto this tree",
+        "verified_at": "2026-12-08T17:13:59Z"
+      }
+    },
+    "url": "https://api.github.com/repos/yuma-seno/hisho/commits/6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48",
+    "html_url": "https://github.com/yuma-seno/hisho/commit/6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48",
+    "comments_url": "https://api.github.com/repos/yuma-seno/hisho/commits/6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48/comments",
+    "author": {
+      "login": "yuma-seno",
+      "id": 118330057,
+      "node_id": "U_kgDOBw2SyQ",
+      "avatar_url": "https://avatars.githubusercontent.com/u/118330057?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/yuma-seno",
+      "html_url": "https://github.com/yuma-seno",
+      "followers_url": "https://api.github.com/users/yuma-seno/followers",
+      "following_url": "https://api.github.com/users/yuma-seno/following{/other_user}",
+      "gists_url": "https://api.github.com/users/yuma-seno/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/yuma-seno/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/yuma-seno/subscriptions",
+      "organizations_url": "https://api.github.com/users/yuma-seno/orgs",
+      "repos_url": "https://api.github.com/users/yuma-seno/repos",
+      "events_url": "https://api.github.com/users/yuma-seno/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/yuma-seno/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "82e9a486d6fea2a155aeb978b9242a19e97c6c71",
+        "url": "https://api.github.com/repos/yuma-seno/hisho/commits/82e9a486d6fea2a155aeb978b9242a19e97c6c71",
+        "html_url": "https://github.com/yuma-seno/hisho/commit/82e9a486d6fea2a155aeb978b9242a19e97c6c71"
+      },
+      {
+        "sha": "c0fa7d260cfb6a1a4d90efb537225ba4341a442a",
+        "url": "https://api.github.com/repos/yuma-seno/hisho/commits/c0fa7d260cfb6a1a4d90efb537225ba4341a442a",
+        "html_url": "https://github.com/yuma-seno/hisho/commit/c0fa7d260cfb6a1a4d90efb537225ba4341a442a"
+      }
+    ]
+  },
+  "merge_base_commit": {
+    "sha": "6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48",
+    "node_id": "C_kwDOWCo1o9oAKDZiNGFkM2IyY2I4MzdmMmIzMzZhYzQxZDdkMzU4MWU0ZDU4NWViNDg",
+    "commit": {
+      "author": {
+        "name": "Yuma Seno",
+        "email": "yuma.seno.se@gmail.com",
+        "date": "2026-12-08T17:13:59Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-12-08T17:13:59Z"
+      },
+      "message": "Merge pull request #90 from yuma-seno/atomaton/update-v0.37.0\n\nTake Atomaton v0.37.0 onto this tree",
+      "tree": {
+        "sha": "d22cd8ceb58beff863bf0b302bf7cfcddf5bc520",
+        "url": "https://api.github.com/repos/yuma-seno/hisho/git/trees/d22cd8ceb58beff863bf0b302bf7cfcddf5bc520"
+      },
+      "url": "https://api.github.com/repos/yuma-seno/hisho/git/commits/6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrGDrXCRC1aQ7uu5UhlAAAkUMQAIf/McizVW+w7oymDWZdNSCR\nmbtYHEfuWZ6d3NqP6ZUlU/QYO7V1+raxBMqZSiryELrXTykqCExY6jLIHRwUYk7w\ntpC2Ejw271kRI4qKZYYFr+IcotrcFh2gOysLG33HsWHozAnx/b+fj72Akv0qZ3GR\nShHaAtTk6qi1DP+6hiPB2k0/hPQWyy5Ljb9YYsoP0lVaUYty9n5CdYLfNmO13foD\nm7Bl5GAaWNuQ3azqPoFJgYK0dWC/0q4qzWC72scpNpExR3dz1/9q6g+0VnlI1NFj\nAay8Pzv8uBxTEBGT/BQCMaoGv/Omn6wFQvzl18jKqhj8P5EzlT1CVFENiLVaOkI5\nB/0GeXg5BvKK0xKp4TNl/EcONcXuN22GAWYU0J6q81VexwLK5
+BTKSRJL1MYGmAhl\nJm60VNlNxQThLz3CYH1dP2DebeIeJAU6lRiF3oQoCh5crv6aNaX5prvxnY4780a2\nnKRbfpmlVh5V1Tr2QwqaMbSAbhQnb3JAjYcRv7LM8Ew1XAjddLn9C9DZgmdE3Yys\nWrYiTQyzEys4TFiTLuPbVfZme+QMnpHzo1nCvsCKl1Jssk4L/77ecQFe38DDbZnv\nF6G1g8YuDjQZ8kQ/+s6soILb04MvRpQ58kxJdU2wMUwYdpastwXHlc2nHUEq0cWK\n6X0UISt7tCY+8nhdX0wS\n=IZ73\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree d22cd8ceb58beff863bf0b302bf7cfcddf5bc520\nparent 82e9a486d6fea2a155aeb978b9242a19e97c6c71\nparent c0fa7d260cfb6a1a4d90efb537225ba4341a442a\nauthor Yuma Seno <yuma.seno.se@gmail.com> 1796750039 +0900\ncommitter GitHub <noreply@github.com> 1796750039 +0900\n\nMerge pull request #90 from yuma-seno/atomaton/update-v0.37.0\n\nTake Atomaton v0.37.0 onto this tree",
+        "verified_at": "2026-12-08T17:13:59Z"
+      }
+    },
+    "url": "https://api.github.com/repos/yuma-seno/hisho/commits/6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48",
+    "html_url": "https://github.com/yuma-seno/hisho/commit/6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48",
+    "comments_url": "https://api.github.com/repos/yuma-seno/hisho/commits/6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48/comments",
+    "author": {
+      "login": "yuma-seno",
+      "id": 118330057,
+      "node_id": "U_kgDOBw2SyQ",
+      "avatar_url": "https://avatars.githubusercontent.com/u/118330057?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/yuma-seno",
+      "html_url": "https://github.com/yuma-seno",
+      "followers_url": "https://api.github.com/users/yuma-seno/followers",
+      "following_url": "https://api.github.com/users/yuma-seno/following{/other_user}",
+      "gists_url": "https://api.github.com/users/yuma-seno/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/yuma-seno/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/yuma-seno/subscriptions",
+      "organizations_url": "https://api.github.com/users/yuma-seno/orgs",
+      "repos_url": "https://api.github.com/users/yuma-seno/repos",
+      "events_url": "https://api.github.com/users/yuma-seno/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/yuma-seno/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "82e9a486d6fea2a155aeb978b9242a19e97c6c71",
+        "url": "https://api.github.com/repos/yuma-seno/hisho/commits/82e9a486d6fea2a155aeb978b9242a19e97c6c71",
+        "html_url": "https://github.com/yuma-seno/hisho/commit/82e9a486d6fea2a155aeb978b9242a19e97c6c71"
+      },
+      {
+        "sha": "c0fa7d260cfb6a1a4d90efb537225ba4341a442a",
+        "url": "https://api.github.com/repos/yuma-seno/hisho/commits/c0fa7d260cfb6a1a4d90efb537225ba4341a442a",
+        "html_url": "https://github.com/yuma-seno/hisho/commit/c0fa7d260cfb6a1a4d90efb537225ba4341a442a"
+      }
+    ]
+  },
+  "status": "ahead",
+  "ahead_by": 2,
+  "behind_by": 0,
+  "total_commits": 2,
+  "commits": [
+    {
+      "sha": "9f23909293d5e011f5ed80595ff9e6f75c5d671b",
+      "node_id": "C_kwDOWCo1o9oAKDlmMjM5MDkyOTNkNWUwMTFmNWVkODA1OTVmZjllNmY3NWM1ZDY3MWI",
+      "commit": {
+        "author": {
+          "name": "atomaton-engineer",
+          "email": "atomaton-engineer@users.noreply.github.com",
+          "date": "2026-12-09T04:47:24Z"
+        },
+        "committer": {
+          "name": "atomaton-engineer",
+          "email": "atomaton-engineer@users.noreply.github.com",
+          "date": "2026-12-09T04:47:24Z"
+        },
+        "message": "見直しの文 A の先頭に、進められるものを 1 つ以上進める行動を置く\n\n見直しのリマインドが鳴っても、秘書が新着や状態を確かめただけで「何もしていません」と返す回がある。先回りは 7 つの観点の 1 つとして並んでいるだけなので、確かめるほうが先に立つ。\n\nそこで、確かめる手順より先に進める行動を置く。文 A の「見直しの時間：」の直後と、スキルの「見直しの時間」の節の先頭の両方に置き、hisho audit と全件の見直しはそのあとに続けた（節の「最初に hisho audit を動かす」は順番が入れ替わるので「そのあと」に直した）。節の「手早く見直す（何もなければ何もしない）」は、この Issue が無くしたい動きをそのまま許すので外した。\n\n何も進められなかった回は、その理由を作業の memo に残す。観点の「作業」の節にも同じ決まりがあり、そちらと揃う。\n\n文 A の先頭が進める行動であることと、memo に残す指示が見直しの時間の節にあることを、engine/test/template.test.ts の試験で守る。"
+,
+        "tree": {
+          "sha": "318a6e5b670be2ad4b3e39a8c1d4fc6814283c8f",
+          "url": "https://api.github.com/repos/yuma-seno/hisho/git/trees/318a6e5b670be2ad4b3e39a8c1d4fc6814283c8f"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/hisho/git/commits/9f23909293d5e011f5ed80595ff9e6f75c5d671b",
+        "comment_count": 0,
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/hisho/commits/9f23909293d5e011f5ed80595ff9e6f75c5d671b",
+      "html_url": "https://github.com/yuma-seno/hisho/commit/9f23909293d5e011f5ed80595ff9e6f75c5d671b",
+      "comments_url": "https://api.github.com/repos/yuma-seno/hisho/commits/9f23909293d5e011f5ed80595ff9e6f75c5d671b/comments",
+      "author": null,
+      "committer": null,
+      "parents": [
+        {
+          "sha": "6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48",
+          "url": "https://api.github.com/repos/yuma-seno/hisho/commits/6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48",
+          "html_url": "https://github.com/yuma-seno/hisho/commit/6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48"
+        }
+      ]
+    },
+    {
+      "sha": "e3d940a71371c09735375f08429228e617857a59",
+      "node_id": "C_kwDOWCo1o9oAKGUzZDk0MGE3MTM3MWMwOTczNTM3NWYwODQyOTIyOGU2MTc4NTdhNTk",
+      "commit": {
+        "author": {
+          "name": "github-actions[bot]",
+          "email": "41898282+github-actions[bot]@users.noreply.github.com",
+          "date": "2026-12-09T04:50:32Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "date": "2026-12-09T04:50:32Z"
+        },
+        "message": "Merge pull request #93 from yuma-seno/atomaton/issue-92\n\n見直しの文 A の先頭に「秘書側で進められるものを 1 つ以上進める」を置く",
+        "tree": {
+          "sha": "318a6e5b670be2ad4b3e39a8c1d4fc6814283c8f",
+          "url": "https://api.github.com/repos/yuma-seno/hisho/git/trees/318a6e5b670be2ad4b3e39a8c1d4fc6814283c8f"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/hisho/git/commits/e3d940a71371c09735375f08429228e617857a59",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrGN4YCRC1aQ7uu5UhlAAARlQQAD4F7t8BoNC0qTZxn0zsnXi+\nqMQBqUS7RQw+mGyDwfq+xn/Hn2AvuKcjkIfbpWGWJaoxNMl2Lc5l0az3xPe8H9Mr\nEKmQMTCvzNiORLvs0SxaPNTBUmVgNkMiVQefooNGN5efBB547ScfEAy7H92/5ofW\nB/UxmWdcwbKXosL36QuTf1FM9Zj848tz5JzahKWsXZLx79rszOuCxHfpXQqgABvy\nqdBGNtaBqRXmEwVyCj1bXf/GB1z4xBdRx7KmiU2ee75LcF7VeYZDeqDEf4Y9AFxI\n+IJDjYX+OUEOLV/ykkVw3EWWe4nWUonM1eh5FUrQNXlrTDR8i3XioSO/PeO1MT1R\nYtMywd0kL4BTPr0Q8cEyHDeN2ZjPnkwa7QRPUYmTunUMMCU
+wk+aXDyM7xXNbL1yc\n2/o0UZRgfsbUvw8ola2gGoE2vXzhmIGt9FbxHep5+STnZT9x/WTlteFWHDlmG42/\nDMczkOhmeg0NSgVd7WT7RlPcpnr/OsnMJaezRwIXzVuX5Ym/2guoLmmIfAfCkA4C\nizSkXMEALXZ5WznEeqQsUy+/moNXY/tE1+iGmsq16DGOOJhEfun/TcIGBtLjC0SN\naz2ZzzR0PRsMwm+9j+3k9j7DTsIkGCrruIZj2gduJtTc5dfvjMQA9LwlmO95hGz/\nz4CJ6j/ZujCUP4HhYoSA\n=btpI\n-----END PGP SIGNATURE-----\n",
+          "payload": "tree 318a6e5b670be2ad4b3e39a8c1d4fc6814283c8f\nparent 6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48\nparent 9f23909293d5e011f5ed80595ff9e6f75c5d671b\nauthor github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> 1796791832 +0000\ncommitter GitHub <noreply@github.com> 1796791832 +0000\n\nMerge pull request #93 from yuma-seno/atomaton/issue-92\n\n見直しの文 A の先頭に「秘書側で進められるものを 1 つ以上進める」を置く",
+          "verified_at": "2026-12-09T04:50:32Z"
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/hisho/commits/e3d940a71371c09735375f08429228e617857a59",
+      "html_url": "https://github.com/yuma-seno/hisho/commit/e3d940a71371c09735375f08429228e617857a59",
+      "comments_url": "https://api.github.com/repos/yuma-seno/hisho/commits/e3d940a71371c09735375f08429228e617857a59/comments",
+      "author": {
+        "login": "github-actions[bot]",
+        "id": 41898282,
+        "node_id": "MDM6Qm90NDE4OTgyODI=",
+        "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+        "html_url": "https://github.com/apps/github-actions",
+        "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+        "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+        "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+        "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+        "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+        "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+        "type": "Bot",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "web-flow",
+        "id": 19864447,
+        "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+        "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/web-flow",
+        "html_url": "https://github.com/web-flow",
+        "followers_url": "https://api.github.com/users/web-flow/followers",
+        "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+        "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+        "organizations_url": "https://api.github.com/users/web-flow/orgs",
+        "repos_url": "https://api.github.com/users/web-flow/repos",
+        "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/web-flow/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48",
+          "url": "https://api.github.com/repos/yuma-seno/hisho/commits/6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48",
+          "html_url": "https://github.com/yuma-seno/hisho/commit/6b4ad3b2cb837f2b336ac41d7d3581e4d585eb48"
+        },
+        {
+          "sha": "9f23909293d5e011f5ed80595ff9e6f75c5d671b",
+          "url": "https://api.github.com/repos/yuma-seno/hisho/commits/9f23909293d5e011f5ed80595ff9e6f75c5d671b",
+          "html_url": "https://github.com/yuma-seno/hisho/commit/9f23909293d5e011f5ed80595ff9e6f75c5d671b"
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "sha": "5a3bccb73035ea2d695e8890c05bb6003a14917d",
+      "filename": "base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "blob_url": "https://github.com/yuma-seno/hisho/blob/e3d940a71371c09735375f08429228e617857a59/base%2Fclaude-code%2Fplugins%2Fhisho-secretary%2Fskills%2Fcheckups%2FSKILL.md",
+      "raw_url": "https://github.com/yuma-seno/hisho/raw/e3d940a71371c09735375f08429228e617857a59/base%2Fclaude-code%2Fplugins%2Fhisho-secretary%2Fskills%2Fcheckups%2FSKILL.md",
+      "contents_url": "https://api.github.com/repos/yuma-seno/hisho/contents/base%2Fclaude-code%2Fplugins%2Fhisho-secretary%2Fskills%2Fcheckups%2FSKILL.md?ref=e3d940a71371c09735375f08429228e617857a59",
+      "patch": "@@ -15,7 +15,7 @@ description: 秘書の見直しのリマインドの表（規則と文）と、\n \n | | 規則 | 文 |\n |---|---|---|\n-| A | `平日 08:00-20:00 30 分ごと` | `見直しの時間：最初に hisho audit を動かし、出た疑いと、開いている TODO・作業の全件を、あなたの番・作業・区分と待たせている話・先回り・次の一手・新着（保存庫を使っていないとき）・業務の札の順に 1 件ずつ見る。元の言葉と今の中身を照らし、落ちた作業がないかも見る。この会話で見直しのスキルをまだ読んでいなければ、読んでから「見直しの時間」の節に沿って見る` |\n+| A | `平日 08:00-20:00 30 分ごと` | `見直しの時間：開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める。そのあと hisho audit を動かし、出た疑いと、開いている TODO・作業の全件を、あなたの番・作業・区分と待たせている話・先回り・次の一手・新着（保存庫を使っていないとき）
+・業務の札の順に 1 件ずつ見る。元の言葉と今の中身を照らし、落ちた作業がないかも見る。この会話で見直しのスキルをまだ読んでいなければ、読んでから「見直しの時間」の節に沿って見る` |\n | F | `平日 20:00-08:00 120 分ごと` と `休日 120 分ごと`（2 件） | A と同じ文 |\n | C | `平日 12:00` と `平日 18:00`（2 件） | `昼と夕方の点検：①エージェント：list_agents の全員を 1 体ずつ、残っている仕事と、誰の何を待っているかを会話に書き出してから次へ進む（常駐の係は除く）。PR・案件単位のものは、元の PR・Issue・TODO の今の状態を道具で確かめる（マージ・クローズ・済みなら仕事は終わり）。残る仕事が無ければ、引き継ぎメモを頼んでしまう。待ちがあれば待ちを書いて残す。頼んで返ってこないもの・返事待ちで止まっているものは動かす。②リマインド：remind_list（all）の 1 件ずつ、まだ要るか・時刻が合うかを見る。要らないものは remind_rm、ずれたものは消して登録し直す。TODO の本
+文の「リマインド r…」と突き合わせ、済んだ TODO のものは消し、鳴った 1 回きりのものは本文から消し、本文にあって登録が無いものは足す（時刻が過ぎていたら、その場で動く）。③整理：secretary/work/ を整える（送り終えた下書き・使い終えた資料は secretary/work/archive/ へ、要らない一時ファイルは消す、増えた所はサブフォルダに分ける）。ワークスペースのルートの散らかりは置き場所へ移す。ほかのエージェントのフォルダは、そのエージェントに整理を頼む（自分では動かさない）。プロジェクトの知識のファイル（secretary/work/projects/）の重なり・古さを整える` |\n | D | `平日 07:00` | `仕組みとエージェントの動きの見直し：エージェントの動き（使用量の多さ、止まり・同じ失敗の繰り返し、定義と実際の動きのずれ、名前・モデル・effort の合わなさ、要らなくなった係）と、仕組み（サーバー・道具・決まり）の使いにくさを見る。会話のログは重いので、使い捨てのサブエージェント（sonnet）に読ませて要点だけ受け取る。定義
+・モデル・名前のように秘書が直せるものは直して secretary/work/reviews/ に残す（チャットで報告しない。ユーザーに見える動きが変わるときだけ知らせる）。仕組みの変更は案にしてチャットで聞く。あわせて、前の日にユーザーから指示が出たもの（チャットの依頼・「やって」の一言）を 1 件ずつ見て、秘書から先に動けたかを振り返り、動けたものは任せ方の表に足すか、段を上げる提案にする。同じ件を使い捨てのサブエージェントに頼み直していないかも見る（続いている件はエージェントに移す）` |\n@@ -24,7 +24,7 @@ description: 秘書の見直しのリマインドの表（規則と文）と、\n \n ## 見直しの時間\n \n-表の A・F（平日の 8〜20 時は 30 分ごと、夜と休日は 120 分ごと）が鳴ったときの見方。手早く見直す（何もなければ何もしない）。**最初に `hisho audit` を動かす**（あなたの番のまま動かない TODO・秘書が対応中なのに作業が付いていない TODO・付け先のないユーザーのメッセージの疑いが出る。読むだけ）。出た疑いと、
+出なかったものも含めた全件を、次の観点で 1 件ずつ答える。\n+表の A・F（平日の 8〜20 時は 30 分ごと、夜と休日は 120 分ごと）が鳴ったときの見方。手早く見直す。**まず、開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める。進められなかったら、その理由を作業の memo に残す。** そのあと **`hisho audit` を動かす**（あなたの番のまま動かない TODO・秘書が対応中なのに作業が付いていない TODO・付け先のないユーザーのメッセージの疑いが出る。読むだけ）。出た疑いと、出なかったものも含めた全件を、次の観点で 1 件ずつ答える。\n \n ### あなたの番\n "
+    },
+    {
+      "sha": "3875a845c9b10ad9924dcfea4ecb239d3b24746a",
+      "filename": "docs/design.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "changes": 2,
+      "blob_url": "https://github.com/yuma-seno/hisho/blob/e3d940a71371c09735375f08429228e617857a59/docs%2Fdesign.md",
+      "raw_url": "https://github.com/yuma-seno/hisho/raw/e3d940a71371c09735375f08429228e617857a59/docs%2Fdesign.md",
+      "contents_url": "https://api.github.com/repos/yuma-seno/hisho/contents/docs%2Fdesign.md?ref=e3d940a71371c09735375f08429228e617857a59",
+      "patch": "@@ -216,7 +216,7 @@ TODO の変化の記録（`changes.jsonl`）には、誰向けかの欄（`audie\n \n | | 規則 | 文（見直しのスキルの表。中身の要点） |\n |---|---|---|\n-| A | `平日 08:00-20:00 30 分ごと` | 見直しの時間：`hisho audit` を動かし、TODO・作業の全件を観点の順に 1 件ずつ見る。元の言葉と今の中身を照らす。この会話で見直しのスキルをまだ読んでいなければ、読んでから「見直しの時間」の節に沿って見る（観点の中身はスキル。業務の札は、時計の家の `work.json` の状態を、最後に画面を見た時刻・今の時刻・曜日・祝日と照らし、合わなければ `work_set` で切り替える） |\n+| A | `平日 08:00-20:00 30 分ごと` | 見直しの時間：開いている TODO・作業から、秘書側で進められるものを 1 つ以上進めてから、`hisho audit` を動かし、TODO・作業の全件を観点の順に 1 件ずつ見る（進められな
+かった回は、その理由を作業の memo に残す）。元の言葉と今の中身を照らす。この会話で見直しのスキルをまだ読んでいなければ、読んでから「見直しの時間」の節に沿って見る（観点の中身はスキル。業務の札は、時計の家の `work.json` の状態を、最後に画面を見た時刻・今の時刻・曜日・祝日と照らし、合わなければ `work_set` で切り替える） |\n | F | `平日 20:00-08:00 120 分ごと` と `休日 120 分ごと`（2 件） | A と同じ文（夜と休日は間をあける） |\n | C | `平日 12:00` と `平日 18:00`（2 件） | 昼と夕方の点検：エージェント・リマインドを 1 件ずつ点検し、作業フォルダを整理する（手順は文に全文） |\n | D | `平日 07:00` | 仕組みとエージェントの動きの見直し（手順は文に全文） |"
+    },
+    {
+      "sha": "8ba99ea27afb9db85d69fbb2b8da603f1ab26a5e",
+      "filename": "engine/test/template.test.ts",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 0,
+      "changes": 14,
+      "blob_url": "https://github.com/yuma-seno/hisho/blob/e3d940a71371c09735375f08429228e617857a59/engine%2Ftest%2Ftemplate.test.ts",
+      "raw_url": "https://github.com/yuma-seno/hisho/raw/e3d940a71371c09735375f08429228e617857a59/engine%2Ftest%2Ftemplate.test.ts",
+      "contents_url": "https://api.github.com/repos/yuma-seno/hisho/contents/engine%2Ftest%2Ftemplate.test.ts?ref=e3d940a71371c09735375f08429228e617857a59",
+      "patch": "@@ -135,6 +135,20 @@ describe(\"道具に依らない層の文面\", () => {\n     expect(rows.get(\"F\")!.text).toBe(\"A と同じ文\");\n   });\n \n+  test(\"見直しの時間の文 A は、確かめるより先に、秘書側で進められるものを進める（状態を確かめただけで終わらせない）\", async () => {\n+    const a = tableTexts(tableRows(await checkups())).find((x) => x.k === \"A\")!.text;\n+    const body = a.slice(TEXT_HEADS.A!.length); // 「見直しの時間：」のあと\n+    expect(body.startsWith(\"開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める\"), \"文 A の先頭\").toBe(true);\n+    expect(body.indexOf(
+\"進める\"), \"進めるのは hisho audit より先\").toBeLessThan(body.indexOf(\"hisho audit\"));\n+  });\n+\n+  test(\"見直しの時間の節に、進められなかった回の理由を作業の memo に残す指示がある（何も進めない回も、理由は残る）\", async () => {\n+    const lines = (await checkups()).split(/\\r?\\n/);\n+    const from = lines.indexOf(\"## 見直しの時間\");\n+    const end = lines.findIndex((l, i) => i > from && /^## /.test(l));\n+    expect(lines.slice(from, end < 0 ? undefined : end).join(\"\\n\")).toContain(\"進められなかったら、その理由を作業の memo に残す\");\n+  });\n+\n   test(\"秘書の定
+義に、古いリマインドの文と、各見直しの手順が残っていない（文は見直しのスキルだけにある）\", async () => {\n     const t = await text(\"base/common/secretary.md\");\n     for (const s of [\"hisho audit\", \"昼と夕方の点検\", \"朝の見直し\", \"仕組みとエージェントの動きの見直し\", \"取りこぼしの確認\", \"（定義の「\"]) expect(t, s).not.toContain(s);"
+    }
+  ]
+}
