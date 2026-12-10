@@ -57,20 +57,20 @@ describe("TODO の一覧の行（listRow）", () => {
     expect(last.textContent).toBe("秘書の番");
     expect(kids(r).find((k) => k.className.includes("todo-row-title"))!.textContent).toBe("返事が要る");
   });
-  test("人待ちの行は「人待ち」を出し、済んだ行には印を出さない（呼ぶ側が渡す last が空）", async () => {
+  test("待ちの行は「待ち」を出し、済んだ行には印を出さない（呼ぶ側が渡す last が空）", async () => {
     const { listRow } = (await import("../public/js/views/todo.js")) as any;
-    const w: El = listRow({ id: "t2", title: "外の人待ち" }, { href: "#/todo/t2", last: "人待ち", lastCls: "mark waiting", cls: "t-waiting" });
+    const w: El = listRow({ id: "t2", title: "外の人の待ち" }, { href: "#/todo/t2", last: "待ち", lastCls: "mark waiting", cls: "t-waiting" });
     expect(w.className).toContain("t-waiting");
-    expect(kids(w).find((k) => k.className.includes("todo-last"))!.textContent).toBe("人待ち");
+    expect(kids(w).find((k) => k.className.includes("todo-last"))!.textContent).toBe("待ち");
     const d: El = listRow({ id: "t3", title: "済んだ", doneAt: "2026-11-25T00:00:00Z" }, { href: "#/todo/t3" });
     expect(d.className).toContain("done");
     expect(kids(d).find((k) => k.className.includes("todo-last"))!.textContent).toBe("");
   });
-  test("style.css に、行の印の色（秘書の番・返信あり・人待ち）とあなたのTODO・人待ちの色がある", () => {
+  test("style.css に、行の印の色（秘書の番・返信あり・待ち）とあなたのTODO・待ちの色がある", () => {
     const css = readFileSync("engine/public/style.css", "utf8");
     for (const sel of [".t-none", ".t-waiting", ".todo-row > .c-last.mark.owed", ".todo-row > .c-last.mark.answered", ".todo-row > .c-last.mark.waiting", ".tag-turn.mark.m-owed"]) expect(css).toContain(sel);
   });
-  test("あなたのTODO の色は灰でなく、人待ちの色は赤（ライト・ダークとも）", () => {
+  test("あなたのTODO の色は灰でなく、待ちの色は赤（ライト・ダークとも）", () => {
     const t = palette();
     for (const mode of ["light", "dark"] as const) {
       const none = t[mode]("turn-none");
@@ -78,7 +78,7 @@ describe("TODO の一覧の行（listRow）", () => {
       expect(none).toMatch(/^#[0-9a-f]{6}$/);
       expect(waiting).toMatch(/^#[0-9a-f]{6}$/);
       expect([mode, grey(none)]).toEqual([mode, false]); // 灰だと、優先でないように見える
-      expect([mode, red(waiting)]).toEqual([mode, true]); // 人待ちは今は進められないので、赤で目立たせる
+      expect([mode, red(waiting)]).toEqual([mode, true]); // 待ちは今は進められないので、赤で目立たせる
     }
   });
 });
