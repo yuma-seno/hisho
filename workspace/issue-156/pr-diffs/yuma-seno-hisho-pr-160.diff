@@ -1,0 +1,470 @@
+diff --git a/docs/design.md b/docs/design.md
+index daa7203..33f9088 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -240,7 +240,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+ | TODO（`#/todo`。アプリを開いたとき・行き先を書かない URL・知らない行き先の最初の画面） | 上にタブ［TODO］［秘書の作業］（右上に変化の一覧への時計の印）。タブの右に一覧の見方の切り替え［区分ごと］［PJ ごと］を置き、どちらで見るかはこの端末に覚える。PJ ごとでは、PJ の値ごとに畳める見出しにまとめ（既定は開く）、「PJ なし」を最後に置く（値の名前の順）。いちばん上に、秘書が書いた次の一手を 1 行（空なら出さない。t12・m12・s3 は押せる）。区分ごと（無印・人待ちの順。色は `--turn-none`（灰）・`--turn-waiting`（橙））。行の右端は印（無印は `new`・`answered`・`owed`＝新規・返信あり・秘書の番。チャットの書き込みだけで決まる。人待ちは「人待ち」）と済んだは、どれも畳める見出し（既定：区分は開く・済んだは閉じる。この端末に覚える）。行は、左に題と本文の 1 行目（題は長ければ折り返す）、右に番号・重さ・優先度（おかしい値は札）・期限・印を決まった幅の列で（題の長さで位置が動かない。狭い画面では題・本文の下に同じ列を並べる）。行に ✓ は置かない。押すと詳細のダイアログ（下）。ユーザーが直せるのは優先度だけで、区分を直す口はない。重さは秘書が付ける札（軽・中・重の 1 字だけ。付けていない TODO には出さない）。優先度の札は選択になっていて、押すと 0〜100 を 10 刻みにした 11 個（今の値が 10 刻みでなければ、その値も足した 12 個）が出て、選ぶと変わる（数字は打たない。押す → 選ぶ の 2 手。済んだ TODO と、値の無い・おかしいものは札のままで、押せない）。変えると `todoPriority` を送り、サーバーが机に書き換えて一覧を配り直すので、並びはその場で入れ替わる。行に重ねたリンクは、優先度の列の下に敷かない（選択を押せるように）。期限は保存した日付に曜日を付けて出す（11/12（木）。今年でなければ年も：2027/1/4（月））。並びは、区分 → 優先度の高い順（優先度のないもの・おかしいものは後ろ）→ 期限の近い順（期限のないもの・日付として読めないものは後ろ）→ 最後に変わったもの（`updatedAt`）が上（`todo_list` も同じ）。済んだは済んだ時刻が上。7 日より前に済んだ TODO は一覧に出ず、番号で指されたときだけ詳細に開く（`refLookup`）。秘書の作業のタブは、作業を優先度の高い順（同じなら入れた順）に出し、行に優先度を出す |
+ | TODO の詳細（`#/todo/t12`。ダイアログ） | PC は中央（幅は標準 640px・設定でワイド 860px。幅は CSS の変数 1 本 `--dlg-w` にまとめ、設定がその値を替える。ほかの native のダイアログは替えない）、スマホは余白と角丸のある枠（上下に余白。中だけが動く）で、外（背景）を押すか、右上の ×、Esc、戻るの操作で閉じる（変換中の Esc では閉じない。Esc は、重なった画像・図の拡大やメニューがあれば、そちらだけを閉じる）。上の帯に ID・「変化」・「済んだにする」（済んだ TODO では「戻す」。確かめを出す）・×。続けて題名、状態（印〔新規・返信あり・秘書の番〕か人待ち）・重さ・優先度・期限・PJ（TODO の優先度はここでも選び直せる。済んだ TODO と作業 s は札のまま。PJ は読むだけ。付けるのは秘書）。済んだ TODO は、閉じた理由（最後の done の要約。詳しい説明があれば押すと開く）を題名の下に出す。続いて元の箱（`quote` の引用と `link` の札を 1 つの箱に。`link` が m の ID なら押すとチャットのその位置へ、最初の URL なら別タブで（札の名前は GitHub の Issue・PR が「リポジトリ #番号」・Teams が「Teams」・ほかはホスト名だけ）、ファイルのパスなら、画像と文字のファイルは画面のファイル表示で、ほか（Office・PDF など）はアプリで開く。それ以外（k の ID など）は札だけで、押せない）、本文の GitHub の Issue・PR の札（4 枚まで。元の箱と同じものは出さない）、本文（説明。下の「説明の HTML（TODO の本文。部品と色）」）。付いた作業（`memo`・`memoAt`）と関連メッセージは畳める（既定はどちらも閉じる。件数だけ見せ、押すと開く。関連メッセージは 0 件なら欄を出さず、送ったばかりの「送信中…」は畳みの外の、書く欄のすぐ上に出る）。「変化」は、その TODO の変化の行があるときだけ出て、変化の一覧をその TODO で絞って開く（`#/changes/t12`。絞り込みは経路に持ち、一覧の上の帯の × で外す）。関連メッセージは時刻順で、間に別の話があれば「間にほかの話 n 件」。その下に書く欄：送るとその TODO が付いたメッセージとしてチャットにも出る（画像も添えられる。書きかけは TODO ごとに控える。送れなかったら書いた文を欄へ戻して知らせる。その TODO がなくなっていたときは、チャットの書く欄へ戻す）。7 日より前に済んだ TODO も開ける。開いたときは先頭（題名）から見せる。詳細は、下の画面を描き直さず重ねるだけで、開いても閉じても下の画面の位置は動かない |
+ | 変化（`#/changes`・`#/changes/<t の ID>`。TODO の一覧の右上の時計から。ページ） | TODO の変化を、TODO×日（JST）で 1 行（新しい日が先。いちばん新しい日だけ開く。1 行は前 → 今の差と、展開して途中の記録）で出す。ユーザー本人の操作・`mirror` の付いた記録・`agent` 向けの記録は出さない。`#/changes/<t の ID>` はその TODO の行だけに絞り（TODO の詳細のボタンから）、上の × で外す（履歴に積まず置き換える）。絞り込みでは、どの日もどの行も開いて出し、行の題名の代わりにその日の最後の記録の要約を出す（その TODO の履歴として読める）。絞り込みは、画面に届いている直近の変化の中から選ぶ。既読・未読はない。メニューには出さず、数も出さない |
+-| チャット（`#/chat`・`#/chat/m12`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と、帯から伸びる見出し（TODO ごとに 12 色の淡い色。番号で決まる。済んだ TODO・作業（`doneAt` がある）は灰。押すと詳細のダイアログ。チャットの位置は動かない）。日ごとの入れ物（`section.day`）に分け、日の見出し（「11/30（月）」。年が今年と違えば年も）が上端に留まり、その下に TODO の見出しが留まる。帯は日をまたぐと切れ、見出しが付き直る。見出しの右端の矢印（`.f-fold`）で帯を 1 本ずつ畳め、畳んだ帯は見出しを出さず、帯の上端に ID だけの札（`.flag.mini`。押すと開く）を残す（見出しの段 `--lead`・`--ends` も畳んだ分は空けない）。⌥B（この端末の `store` の `band.key`。設定で変えられる）でまとめて開け閉めする（開いている帯が 1 本でもあれば全部畳み、なければ全部開く。字を打っている間は効かせない）。新着のメッセージの帯と、リンク・通知で飛んだ先（`flashAt`）のメッセージの帯は自動で開く。畳みは端末ごとに `fold` の `band:<t の ID>`（既定は開く。同じ TODO が別の日の帯として現れても同じ控え）。既読は `chat-read.json` の位置 1 つ（全端末で共通）：画面が前に出ていて（PC は窓にフォーカスもあり）、TODO の詳細を開いていなくて、メッセージの下の縁が画面の中にあれば、止まって 0.4 秒後に `chatRead` を送って位置を進める（進むだけ）。未読の最初（位置より新しい、あなた以外のメッセージの最初）は、開いたとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときに、最新の窓が届いてから決め直し、その上に文字のない細い線を引く（決めるまで既読は付けない）。いちばん下を見ていたとき（開いた直後を含む）だけ、線を上端（日・TODO の見出しの下）へ置く。上を読んでいたとき・飛んだときは、線を引くだけ。未読がなければいちばん下から始める。線は読んでいる間は動かさない。書く欄は下に固定（画像も添えられる）。送信は `nonce` を付けて端末に控え、`chatAck` が来るまで、つなぎ直すたびに同じ `nonce` で送り直す。読み取り専用のときは書く欄を止めて帯を出す。「次にやること」は出さない |
++| チャット（`#/chat`・`#/chat/m12`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と、帯から伸びる見出し（TODO ごとに 12 色の淡い色。番号で決まる。済んだ TODO・作業（`doneAt` がある）は灰。押すと詳細のダイアログ。チャットの位置は動かない）。日ごとの入れ物（`section.day`）に分け、日の見出し（「11/30（月）」。年が今年と違えば年も）が上端に留まり、その下に TODO の見出しが留まる。帯は日をまたぐと切れ、見出しが付き直る。見出しの右端の矢印（`.f-fold`）で帯を 1 本ずつ畳め、畳んだ帯は、その範囲のメッセージを画面から隠し（DOM にも出さない）、隠した所に ID だけの札（`.flag.mini`。押すと開く。隠した件数は title に出る）を残す。隠した範囲に帯の線は引かない。隠れた範囲にまたがる別の帯は、見えているメッセージだけで立て直すので、そこで切れる（同じ TODO が 2 本に分かれることもある）。その日に見えるメッセージが 1 件もなければ、日の見出しも出さない。未読の線は、そのメッセージが隠れている間は出さず（帯を開くと出る）、既読は隠れたメッセージを飛び越えて進めない（見えていないものを読んだことにしない）。畳み・開けの前後で、見えていたメッセージは同じ画面位置に留まる（いちばん下を追っていたときは、いちばん下のまま）。隠れているメッセージも検索には当たり、押すと帯が開いてそこへ飛ぶ。⌥B（この端末の `store` の `band.key`。設定で変えられる）でまとめて開け閉めする（開いている帯が 1 本でもあれば全部畳み、なければ全部開く。字を打っている間は効かせない）。新着のメッセージの帯と、リンク・通知で飛んだ先（`flashAt`）のメッセージの帯は自動で開く（隠れているメッセージに新着が付いたときも同じ）。畳みは端末ごとに `fold` の `band:<t の ID>`（既定は開く。同じ TODO が別の日の帯として現れても同じ控え）。既読は `chat-read.json` の位置 1 つ（全端末で共通）：画面が前に出ていて（PC は窓にフォーカスもあり）、TODO の詳細を開いていなくて、メッセージの下の縁が画面の中にあれば、止まって 0.4 秒後に `chatRead` を送って位置を進める（進むだけ）。未読の最初（位置より新しい、あなた以外のメッセージの最初）は、開いたとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときに、最新の窓が届いてから決め直し、その上に文字のない細い線を引く（決めるまで既読は付けない）。いちばん下を見ていたとき（開いた直後を含む）だけ、線を上端（日・TODO の見出しの下）へ置く。上を読んでいたとき・飛んだときは、線を引くだけ。未読がなければいちばん下から始める。線は読んでいる間は動かさない。書く欄は下に固定（画像も添えられる）。送信は `nonce` を付けて端末に控え、`chatAck` が来るまで、つなぎ直すたびに同じ `nonce` で送り直す。読み取り専用のときは書く欄を止めて帯を出す。「次にやること」は出さない |
+ | 作業（`#/tasks`・`#/tasks/s3`） | 開いているものと、7 日以内に済んだもの。押すと memo が開く。読むだけ。7 日より前に済んだ作業を番号で指されたとき（チャットの s・作業に移った古い t のリンク、`#/tasks/s3`）は、サーバーから引いて 1 件だけ下に出す（`refLookup`）。TODO（`#/todo/t12`）は、一覧にない 7 日より前に済んだ TODO でも、詳細のダイアログを開く（サーバーが引く）|
+ | 設定（`#/settings`。⌘+,（Ctrl+,）でも開く。入力欄に字を打っている間は効かせない） | 画面の明るさ・Enter で送るか（オンにすると Enter で送り Shift+Enter で改行。書く欄の案内の文も替える。既定はオフ）・TODO の詳細の幅（標準 640px・ワイド 860px）・帯をまとめて開け閉めするキー（既定 ⌥B。押したい組合せを 1 つ受け付け、`e.code` と修飾キーで控える。Esc と修飾キーだけの押下は取らない）。端末ごとの項目は localStorage（`ws.*`）にだけ控え、サーバーには送らない（ほかの端末・PC の本体には広がらない）。続けて、この端末の通知・サーバーとのつながり |
+ | エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧は PJ ラベル（`agent.md` の `pj`。未設定は「PJ なし」で最後）ごとに畳む（既定は開く。開け閉めはこの端末に覚える）。秘書は上に固定。まとめの中は要対応が先、あとは最後に動いた順。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・名前を変える（定義の label の行だけ書き換える）・PJ の付け替え（「その他」から。押すと小さい入力が出て、送ると `agent.md` の YAML の `pj` の行だけが書き変わる。空にすると外す。指示ではないので「定義が変わった」の知らせは出さず、会話も起こし直さない）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」（PJ も出す） |
+diff --git a/engine/public/js/views/talk-logic.js b/engine/public/js/views/talk-logic.js
+index 707652b..e99f4df 100644
+--- a/engine/public/js/views/talk-logic.js
++++ b/engine/public/js/views/talk-logic.js
+@@ -566,6 +566,16 @@ export function newestSeen(rows, top, bottom, slack = 1) {
+ // 位置を進める先：いま見えた seenId が、手元で最も進んだ位置（server の位置・もう送った位置）より新しければそれ。進まなければ ""（送らない。位置は戻さない）
+ export const readAdvance = (seenId, ...known) => (seenId && numOf(seenId) > Math.max(0, ...known.map(numOf)) ? seenId : "");
+ 
++// 既読を進めてよい上限：いまの位置（readId）より新しく、隠れている（畳んだ帯の中の）メッセージのうち、いちばん古いものの番号。隠れがなければ Infinity。
++// 隠れたメッセージを飛び越えて既読を進めない（見えていないものを読んだことにしない。帯を開けば、そこから進む）
++export function readLimit(readId, hiddenIds) {
++  const r = numOf(readId);
++  return hiddenIds.reduce((lim, id) => {
++    const n = numOf(id);
++    return n > r && n < lim ? n : lim;
++  }, Infinity);
++}
++
+ // 読んだことにしてよいか。決め直し中（deciding）・最初の窓や机がまだ（loaded・desk）・前に出ていない（visible）・フォーカスがない（focused。PC の窓を出したまま別の窓を使っている間）・詳細のダイアログが開いている（dialog）・log に高さがない（height）間は付けない
+ export const canMark = ({ shown, deciding, loaded, desk, visible, focused, dialog, height }) => !!(shown && !deciding && loaded && desk && visible && focused && !dialog && height > 0);
+ 
+diff --git a/engine/public/js/views/talk.js b/engine/public/js/views/talk.js
+index 5872127..353a9db 100644
+--- a/engine/public/js/views/talk.js
++++ b/engine/public/js/views/talk.js
+@@ -12,7 +12,7 @@ import { listedTodo, pullTodo } from "../refs-logic.js";
+ import { S } from "../state.js";
+ import { chatSearch } from "./chat-search.js";
+ import { avatar, btn, dayKey, div, dueText, h, hhmm, icon, SECRETARY, store, toast } from "../util.js";
+-import { acceptItem, anchorDelta, answeredIds, applyReply, BOTTOM, BUBBLE_IMG_MAX_H, bodyKey, canMark, chatSendMsg, dayGroups, failPlan, FREE, fromTodoOf, gestureEvents, haveLatestWindow, imgFail, imgRemember, imgReserve, imgSizes, inflightAck, inflightAdopt, inflightDrop, inflightHas, inflightResend, inflightRetry, inflightSettle, isUserScroll, mergeItems, newestSeen, nextIntent, numOf, pickAnchor, planPlace, readAdvance, quoteHead, refSig, resumeUnread, seekPlan, seekStep, shiftAnchor, stickyTop, submitChat, unreadPlan, userGate, webStore, whyText } from "./talk-logic.js";
++import { acceptItem, anchorDelta, answeredIds, applyReply, BOTTOM, BUBBLE_IMG_MAX_H, bodyKey, canMark, chatSendMsg, failPlan, FREE, fromTodoOf, gestureEvents, haveLatestWindow, imgFail, imgRemember, imgReserve, imgSizes, inflightAck, inflightAdopt, inflightDrop, inflightHas, inflightResend, inflightRetry, inflightSettle, isUserScroll, mergeItems, newestSeen, nextIntent, numOf, pickAnchor, planPlace, readAdvance, readLimit, quoteHead, refSig, resumeUnread, seekPlan, seekStep, shiftAnchor, stickyTop, submitChat, unreadPlan, userGate, webStore, whyText } from "./talk-logic.js";
+ import * as tags from "./todo-tags.js";
+ 
+ const PAGE = 50; // 1 回に読む件数
+@@ -248,28 +248,43 @@ const pendingChat = () => inflightRetry(inflightStore, inflightImages).filter((f
+ // ---------------- 帯の畳み ----------------
+ // この端末の控え（fold.js。キーは band:<TODO の ID>、既定は開く）。同じ TODO が別の日の帯として現れても同じ控え
+ const bandFolded = (id) => !fold.get(tags.bandFoldKey(id), true);
+-// メッセージの並びから帯の計画を立てる（列は bandLayout、段と畳みは bandRuns）
++// メッセージの並びから帯の計画を立てる。full は畳みを織り込んだ元の並び（番号は T.items と同じ）の帯で、そこから隠す範囲（hidden）を出す。
++// 描くのは、隠れていないメッセージだけで立て直した layout・plan（隠れた範囲にまたがる帯はそこで切れる）。vis は見えているメッセージの元の番号
+ function bandsOf(items) {
+-  const layout = tags.bandLayout(items);
+-  return { layout, plan: tags.bandRuns(items, layout.cols, dayKey, bandFolded) };
+-}
+-// 1 本を開け閉めする（見出しの矢印・畳んだ帯の札）。見出しの段（lead・ends）が変わるので、描き直す
+-function foldBand(id, folded) {
+-  fold.set(tags.bandFoldKey(id), !folded, true);
+-  render(true);
++  const all = tags.bandLayout(items);
++  const full = tags.bandRuns(items, all.cols, dayKey, bandFolded);
++  const hidden = tags.hiddenBy(full);
++  const { vis, shown, layout, plan } = tags.visibleBands(items, hidden);
++  return { full, hidden, vis, shown, layout, plan };
++}
++// 隠れている（畳んだ帯の中の）メッセージか。rail は最後に描いたときの隠れ
++const hiddenMsg = (id) => !!id && !!rail?.hiddenIds?.includes(id);
++// 1 本を開け閉めする（見出しの矢印・畳んだ帯の札。open＝開くなら true）。隠れる範囲と見出しの段（lead・ends）が変わるので、描き直す
++function foldBand(id, open) {
++  fold.set(tags.bandFoldKey(id), open, true);
++  renderKeeping();
+ }
+ // まとめて：開いている帯が 1 本でもあれば全部畳み、なければ全部開く
+ function foldAllBands() {
+-  if (!rail?.plan.runs.length) return;
+-  const open = tags.anyOpen(rail.plan);
+-  for (const r of rail.plan.runs) fold.set(tags.bandFoldKey(r.id), !open, true);
+-  render(true);
++  if (!rail?.full.runs.length) return;
++  const open = tags.anyOpen(rail.full);
++  for (const r of rail.full.runs) fold.set(tags.bandFoldKey(r.id), !open, true);
++  renderKeeping();
++}
++// 畳み・開けのあと、見えていたメッセージを同じ画面位置に保つ（いちばん下を追っていたときは、いちばん下のまま）。
++// 隠すメッセージの分だけ中身が縮むので、描き直す前に目印（pickAnchor）を取り、描いたあとに同じ所へ戻す。
++// 隠れるメッセージは目印にしない（隠れたものは戻せないので、その次に見えているメッセージを目印にする）。
++// ボタン・キーで押した操作なので、操作の窓は閉じてすぐ置く（指を離したあとの scroll の窓に、置き直しを飲まれないように）
++function renderKeeping() {
++  gate.placed();
++  const keep = T.intent === BOTTOM ? null : anchorNow(new Set([...bandsOf(T.items).hidden].map((i) => T.items[i].id)));
++  render(true, null, keep);
+ }
+-// そのメッセージに付いている帯を開く（新着・飛び先）。開いたら true
++// そのメッセージに付いている帯を開く（新着・飛び先）。畳んだ帯の中のメッセージでも、ここで開けば見えるようになる。開いたら true
+ function openBandsAt(at) {
+   if (at < 0) return false;
+   let changed = false;
+-  for (const id of tags.bandsAt(bandsOf(T.items).plan, at)) {
++  for (const id of tags.bandsAt(bandsOf(T.items).full, at)) {
+     if (!bandFolded(id)) continue;
+     fold.set(tags.bandFoldKey(id), true, true);
+     changed = true;
+@@ -318,7 +333,8 @@ function bodyOf(m, mine, used) {
+ }
+ 
+ // anchor：読み足したとき、下からの距離（足した分だけずらさない）。最初に開いたときは 0（いちばん下）
+-function render(force, anchor = null) {
++// keep：描く前に取った目印（pickAnchor）。畳み・開けで中身が縮んでも、見えていたメッセージを同じ画面位置に保つ
++function render(force, anchor = null, keep = null) {
+   showReply(comp.reply); // 引用の頭は、窓が届くと分かる
+   renderTop();
+   const sig = sigOf();
+@@ -328,26 +344,30 @@ function render(force, anchor = null) {
+   const out = [];
+   if (!T.loaded) out.push(div("empty", S.connected ? "読み込み中…" : "つながるのを待っています…"));
+   else if (!T.items.length) out.push(div("empty", "まだメッセージはありません。下から秘書に書けます。"));
+-  const { layout, plan } = bandsOf(T.items);
++  const { full, hidden, vis, shown, layout, plan } = bandsOf(T.items);
+   const answered = answeredIds(T.items, pendingChat().map((f) => f.replyTo)); // 返事（引用）が届いている・送信中のメッセージの案は押せない
+-  const msgEls = T.items.map((m, i) => msgEl(m, layout, plan, i, bodyOf(m, m.by === "user", used), answered));
+-  // 日ごとの入れ物。日の見出しは上端に留まり（その日が終わると押し上げられる）、その下に TODO の見出しが留まる
+-  // 未読の線（文字なし）は、未読の最初のメッセージの上
++  const msgEls = shown.map((m, k) => msgEl(m, layout, plan, k, bodyOf(m, m.by === "user", used), answered));
++  // 日ごとの入れ物：見えているメッセージと、畳んだ帯の札（隠した範囲のあった所）。日の見出しは上端に留まり（その日が終わると押し上げられる）、
++  // その下に TODO の見出しが留まる。メッセージが全部隠れた日は、日の見出しも出さない（札だけ残す）
++  // 未読の線（文字なし）は、未読の最初のメッセージの上（そのメッセージが隠れている間は出さない：帯を開くと出る）
+   const withLine = (el, i) => (T.items[i].id === T.line ? [h("div", { class: "unread-line", role: "separator", "aria-label": "ここから未読" }), el] : [el]);
+-  for (const g of dayGroups(T.items, dayKey)) out.push(h("section", { class: "day" }, h("div", { class: "day-head", text: dueText(g.key) }), ...msgEls.slice(g.from, g.to).flatMap((el, k) => withLine(el, g.from + k))));
++  for (const g of tags.dayRows(T.items, vis, full.runs.filter((r) => r.folded))) {
++    const kids = g.parts.map((p) => (p.mini ? tags.miniEl(p.mini, tagTodo(p.mini.id), { onToggle: foldBand }) : withLine(msgEls[p.at], vis[p.at]))).flat();
++    out.push(h("section", { class: "day" }, ...(g.head ? [h("div", { class: "day-head", text: dueText(g.key) })] : []), ...kids));
++  }
+   // まだ ack の来ていない送信（控えから）。薄く出す
+   for (const f of pendingChat()) out.push(pendingEl(f));
+   bodies = used;
+   const rails = plan.runs.map((r) => tags.railEl(r, tagTodo(r.id), { onToggle: foldBand }));
+-  rail = { plan, msgEls, rails };
++  rail = { plan, full, msgEls, rails, ids: shown.map((m) => m.id), hiddenIds: [...hidden].map((i) => T.items[i].id) };
+   itemsEl.replaceChildren(...out, ...rails);
+   layRails();
+-  apply({ anchor });
++  apply({ anchor, keep });
+ }
+ 
+ // 帯：付け先ごとに 1 本、メッセージの並びの外（itemsEl の中の絶対位置）に引く。メッセージの高さが変わるたび（画像の読み込み・画面の幅）に引き直す（sizeWatch）。
+-// 見出しの段の高さ（--row）は style.css が持つ。置き場所の計算は railBox（todo-tags.js）
+-let rail = null; // { plan: bandRuns, msgEls: メッセージの要素（items と同じ番号）, rails: 帯の要素（plan.runs と同じ番号） }
++// 見出しの段の高さ（--row）は style.css が持つ。置き場所の計算は railBox（todo-tags.js）。plan・msgEls は見えている並び（隠した範囲は詰めてある）
++let rail = null; // { plan: bandRuns（見えている並び）, full: 畳みを織り込んだ元の並び, msgEls: メッセージの要素（plan と同じ番号）, rails: 帯の要素（plan.runs と同じ番号）, ids, hiddenIds }
+ function layRails() {
+   if (!rail) return;
+   const row = parseFloat(getComputedStyle(itemsEl).getPropertyValue("--row")) || 24;
+@@ -367,9 +387,10 @@ const intend = (ev) => (T.intent = nextIntent(T.intent, ev));
+ let expectTop = null; // 自分で置いた scrollTop。これと違う scroll は、操作の窓の外でも、ユーザーの動き（スクロールバー・支援技術・戻る操作など）として扱う
+ let hold = null; // 自由に読んでいる間（FREE）、画面の上端にかかっているメッセージの目印 { id, off, top }（talk-logic.js の pickAnchor）
+ const logTop = () => logEl.getBoundingClientRect().top;
+-function pickHold() {
+-  const els = itemsEl.querySelectorAll(".msg[data-id]");
+-  hold = pickAnchor(
++// いま見えている位置の目印：画面の上端にかかっている最初のメッセージ。skip（これから隠すメッセージの ID）は目印にしない
++function anchorNow(skip = null) {
++  const els = [...itemsEl.querySelectorAll(".msg[data-id]")].filter((el) => !skip?.has(el.dataset.id));
++  return pickAnchor(
+     els.length,
+     (i) => {
+       const r = els[i].getBoundingClientRect();
+@@ -379,6 +400,9 @@ function pickHold() {
+     logEl.scrollTop,
+   );
+ }
++function pickHold() {
++  hold = anchorNow();
++}
+ // ブラウザーのスクロール固定（overflow-anchor。iOS にはない）が使えない端末（OWN_HOLD）だけ、FREE のときの位置の保ちを、この目印でする。
+ // ユーザーが動かした分は、高さを読まずに進める（同じ描画の中の画像の伸びを、目印に取り込まない）
+ function holdScroll(top) {
+@@ -388,7 +412,7 @@ function holdScroll(top) {
+   if (s.repick) pickHold();
+   else hold = s.anchor;
+ }
+-function apply({ anchor = null } = {}) {
++function apply({ anchor = null, keep = null } = {}) {
+   const el = T.intent && typeof T.intent === "object" ? document.getElementById(`msg-${T.intent.msg}`) : null;
+   const active = gate.active();
+   const act = planPlace(T.intent, { userActive: active, hasTarget: !!el, anchored: anchor !== null });
+@@ -403,11 +427,17 @@ function apply({ anchor = null } = {}) {
+     const prev = el.previousElementSibling;
+     const ref = prev?.classList.contains("unread-line") ? prev : el;
+     const cs = getComputedStyle(itemsEl);
+-    const stuck = stickyTop(rail?.plan.runs ?? [], T.items.findIndex((m) => m.id === T.intent.msg), parseFloat(cs.getPropertyValue("--day-h")) || 26, parseFloat(cs.getPropertyValue("--row")) || 24);
++    const at = rail ? rail.ids.indexOf(T.intent.msg) : -1; // 帯の段は、見えている並び（rail.plan）の番号で数える
++    const stuck = stickyTop(rail?.plan.runs ?? [], at, parseFloat(cs.getPropertyValue("--day-h")) || 26, parseFloat(cs.getPropertyValue("--row")) || 24);
+     logEl.scrollTop += ref.getBoundingClientRect().top - (logEl.getBoundingClientRect().top + stuck + 4);
+   } else if (act === "keep") {
+     if (anchor !== null) logEl.scrollTop = logEl.scrollHeight - anchor;
+-    else if (OWN_HOLD && T.intent === FREE && hold) {
++    else if (keep) {
++      // 畳み・開けの前後で、見えていたメッセージを同じ所に保つ
++      const m = document.getElementById(`msg-${keep.id}`);
++      const d = m ? anchorDelta(m.getBoundingClientRect().top, logTop(), keep.off) : 0;
++      if (Math.abs(d) >= 0.5) logEl.scrollTop += d;
++    } else if (OWN_HOLD && T.intent === FREE && hold) {
+       // 高さが変わっても（画像の読み込み・描き直し）、見ていたメッセージを同じ所に保つ
+       const m = document.getElementById(`msg-${hold.id}`);
+       const d = m ? anchorDelta(m.getBoundingClientRect().top, logTop(), hold.off) : 0;
+@@ -485,7 +515,9 @@ function markNow() {
+   // 未読の最初を決めるまでは付けない（いちばん下が見えていても、まだ読んでいない）
+   if (!canMark({ shown: T.shown, deciding: !!T.unread, loaded: T.loaded, desk: !!S.desk, visible: document.visibilityState === "visible", focused: document.hasFocus() || COARSE, dialog: document.body.classList.contains("dlg-open"), height: logEl.clientHeight })) return;
+   const l = logEl.getBoundingClientRect();
+-  const rows = [...itemsEl.querySelectorAll(".msg[data-id]")].map((el) => ({ id: el.dataset.id, bottom: el.getBoundingClientRect().bottom }));
++  // 隠れている（畳んだ帯の中の）メッセージは見えていないので、それを飛び越えて既読を進めない（readLimit）
++  const lim = readLimit(readPos(), rail?.hiddenIds ?? []);
++  const rows = [...itemsEl.querySelectorAll(".msg[data-id]")].map((el) => ({ id: el.dataset.id, bottom: el.getBoundingClientRect().bottom })).filter((r) => numOf(r.id) < lim);
+   const id = readAdvance(newestSeen(rows, l.top, l.bottom), S.desk.chatRead, T.sent);
+   if (id && send({ type: "chatRead", id })) T.sent = id;
+ }
+@@ -509,7 +541,9 @@ function openUnread() {
+   if (p.kind === "older") return void (more() && u.seek++);
+   T.unread = null;
+   T.line = p.id ?? "";
+-  if (p.id && u.move && T.intent === BOTTOM && !T.focus) intend({ type: "seek", id: p.id, top: true }); // 読み足している間にユーザーが動かした（FREE）・飛んだ（{msg}）・飛び先を探している（検索から飛んだ）ときは、線を引くだけ
++  // 読み足している間にユーザーが動かした（FREE）・飛んだ（{msg}）・飛び先を探している（検索から飛んだ）ときは、線を引くだけ。
++  // 未読の最初が畳んだ帯の中（隠れている）ときも置かない（線は帯を開いたときに出る）
++  if (p.id && u.move && T.intent === BOTTOM && !T.focus && !hiddenMsg(p.id)) intend({ type: "seek", id: p.id, top: true });
+   render(false);
+   apply();
+ }
+diff --git a/engine/public/js/views/todo-tags.js b/engine/public/js/views/todo-tags.js
+index 10f86a4..1d60164 100644
+--- a/engine/public/js/views/todo-tags.js
++++ b/engine/public/js/views/todo-tags.js
+@@ -1,6 +1,7 @@
+ // メッセージに付いた TODO の見せ方（部品）。組み立てるのは talk.js（チャットの帯と見出し・送り元の枠）と todo-dialog.js（詳細の欄の札）。
+ // 出す・省くの判断もこのファイルの関数に置き（fromBoxOf など）、呼び出し側は引数を渡すだけにする（呼び出し側の使い方は試験が守る）。
+ import { TURN_LABELS } from "./turns.js";
++import { dayGroups } from "./talk-logic.js";
+ import { dayKey, h, icon } from "../util.js";
+ 
+ const turnOf = (t) => (t.turn ? (TURN_LABELS[t.turn] ? t.turn : "odd") : "none"); // 無印（turn なし）は中立の色
+@@ -118,16 +119,12 @@ export function bandOf(msg, { todos, cols, lead = 0, ends = 0 }) {
+   return { cls: `band${ends ? " end" : ""}`, style: `--band-w:${n * W + (n - 1) * G}px;--lead:${lead};--ends:${ends}` };
+ }
+ // 帯 1 本：見出し（題名・ID・区分。押すと TODO の画面へ）が帯の先頭に付く。置き場所（top・height）は talk.js が railBox で決める。済み・机にないものは見出しの文字で分かる
+-// 見出しの右端の矢印（f-fold）は帯を畳むだけで、TODO の詳細は開かない（詳細は見出し本体の f-open の押下）。畳んだ帯は見出しを出さず、帯の上端に ID だけの札（押すと開く）を残す
+-// onToggle(id, folded) は開け閉めを控える側（talk.js）
++// 見出しの右端の矢印（f-fold）は帯を畳むだけで、TODO の詳細は開かない（詳細は見出し本体の f-open の押下）。畳んだ帯はここへ来ない（範囲のメッセージごと隠れ、miniEl の札になる）
++// onToggle(id, open) は開け閉めを控える側（talk.js）
+ const FOLD_ICON = icon("chevron");
+ export function railEl(run, t, { onToggle = () => {} } = {}) {
+   const known = !!t.title;
+   const style = `--c:${colorOf(t.id, !!t.doneAt)};--col:${run.col}`;
+-  if (run.folded) {
+-    const open = h("button", { type: "button", class: "flag mini", title: `${t.id} の帯を開く`, "aria-label": `${t.id} の帯を開く`, "aria-expanded": "false", onclick: () => onToggle(run.id, false) }, h("span", { class: "f-id", text: t.id }));
+-    return h("div", { class: "rail folded", style }, open);
+-  }
+   const flag = h(
+     "div",
+     { class: `flag${t.doneAt ? " done" : ""}${known ? "" : " gone"}` },
+@@ -138,14 +135,77 @@ export function railEl(run, t, { onToggle = () => {} } = {}) {
+       h("span", { class: "f-id", text: t.id }),
+       known && label(t) ? h("span", { class: "f-turn", text: t.doneAt ? "済み" : label(t) }) : null,
+     ),
+-    h("button", { type: "button", class: "f-fold", title: "この帯を畳む", "aria-label": "この帯を畳む", "aria-expanded": "true", html: FOLD_ICON, onclick: () => onToggle(run.id, true) }),
++    h("button", { type: "button", class: "f-fold", title: "この帯を畳む（この間のメッセージを隠す）", "aria-label": "この帯を畳む", "aria-expanded": "true", html: FOLD_ICON, onclick: () => onToggle(run.id, false) }),
+   );
+   return h("div", { class: "rail", style }, flag);
+ }
++// 畳んだ帯の札：隠した範囲のあった所（メッセージの流れの中。talk.js が置く）に、ID だけを残す。押すと開く（隠れていたメッセージが戻る）
++// 隠した件数と題名は title に添える（札は ID だけなので、何を隠したかはそこから分かる）
++export function miniEl(run, t, { onToggle = () => {} } = {}) {
++  const n = run.e - run.s + 1;
++  const what = `${n} 件を隠しています${t.title ? `：${t.title}` : ""}`;
++  return h(
++    "div",
++    { class: "band-mini" },
++    h(
++      "button",
++      { type: "button", class: "flag mini", style: `--c:${colorOf(t.id, !!t.doneAt)};--col:${run.col}`, title: `${t.id} の帯を開く（${what}）`, "aria-label": `${t.id} の帯を開く`, "aria-expanded": "false", onclick: () => onToggle(run.id, true) },
++      h("span", { class: "f-id", text: t.id }),
++    ),
++  );
++}
+ 
+ // ---------------- 帯の畳み ----------------
+ // 畳みの控えのキー（fold.js。既定は開く）。同じ TODO が別の日の帯として現れても同じ控えを見る
+ export const bandFoldKey = (id) => `band:${id}`;
++// 畳んだ帯が隠すメッセージの番号（Set。items の番号）。plan は bandRuns の帯で、folded の立っているものの範囲（s〜e）を全部隠す。
++// 同じ TODO の帯が 2 本あれば、どちらも隠す（畳みは TODO の ID ごと）。畳んだ帯は描かない：範囲のメッセージを隠し、見えている並びだけで帯を立て直す（talk.js）。
++// bandRuns の folded は、この隠す範囲と、まとめて開け閉めの判断（anyOpen）に使う
++export function hiddenBy(plan) {
++  const out = new Set();
++  for (const r of plan.runs) if (r.folded) for (let i = r.s; i <= r.e; i++) out.add(i);
++  return out;
++}
++// 見えているメッセージだけで帯を立て直す（隠した範囲にまたがる帯は、そのメッセージの所で切れる：同じ TODO でも 2 本に分かれることがある）。
++// vis＝見えているメッセージの items での番号、shown＝その並び、layout・plan＝その並びを基準にした列と段（bandRuns の s〜e は vis の番号）
++export function visibleBands(items, hidden, day = dayKey) {
++  const vis = [];
++  const shown = [];
++  items.forEach((m, i) => {
++    if (hidden.has(i)) return;
++    vis.push(i);
++    shown.push(m);
++  });
++  const layout = bandLayout(shown, day);
++  return { vis, shown, layout, plan: bandRuns(shown, layout.cols, day) };
++}
++// 畳んだ帯の札を置く所：隠した範囲のすぐ後ろに見えているメッセージの、vis での番号。同じ日に後ろがなければ null（その日の終わりに置く）
++export function miniSpot(items, vis, run, day = dayKey) {
++  const d = day(items[run.s].ts);
++  for (let k = 0; k < vis.length; k++) {
++    if (vis[k] < run.s) continue;
++    return day(items[vis[k]].ts) === d ? k : null;
++  }
++  return null;
++}
++// 画面の並び：見えているメッセージ（vis。items の番号）と、畳んだ帯の札（folds。bandRuns の run）を、日ごとにまとめる。
++// 返すのは [{ key, head, parts }]：head は日の見出しを出すか（その日に見えるメッセージがあるか）、parts は上から順に
++// { at }（見えている並びの番号。msgEls と同じ）と { mini }（その前に置く札）。メッセージが全部隠れた日も札だけ残す（head は false）
++export function dayRows(items, vis, folds, day = dayKey) {
++  const spots = folds.map((r) => ({ r, k: miniSpot(items, vis, r, day) }));
++  const out = [];
++  let k = 0;
++  for (const g of dayGroups(items, day)) {
++    const parts = [];
++    for (; k < vis.length && vis[k] < g.to; k++) {
++      for (const s of spots) if (s.k === k) parts.push({ mini: s.r });
++      parts.push({ at: k });
++    }
++    for (const s of spots) if (s.k === null && day(items[s.r.s].ts) === g.key) parts.push({ mini: s.r });
++    if (parts.length) out.push({ key: g.key, head: parts.some((p) => p.at !== undefined), parts });
++  }
++  return out;
++}
+ // まとめて開け閉めするキーの控え（store の band.key）の形と既定。{ code, alt, ctrl, meta, shift } は設定（兄弟の Issue）と共有するので、この形から替えない
+ export const DEFAULT_BAND_KEY = { code: "KeyB", alt: true, ctrl: false, meta: false, shift: false };
+ // 控えを既定の形にそろえる（控えがない・code がない・形が違うものは既定）
+diff --git a/engine/public/style.css b/engine/public/style.css
+index 9383b31..c2ccd85 100644
+--- a/engine/public/style.css
++++ b/engine/public/style.css
+@@ -993,13 +993,16 @@ a.dlg-quote:hover { background: var(--active); }
+ .flag:hover { background: color-mix(in srgb, var(--c) 32%, var(--surface)); }
+ .flag.gone .f-title { font-style: italic; }
+ /* 見出しの開け閉め：見出し本体（.f-open）は TODO へのリンクのまま、右端の矢印（.f-fold）は帯を畳むだけ（詳細は開かない）。
+-   畳んだ帯は見出しを出さず、帯の上端に ID だけの札（.flag.mini。押すと開く）を残す。畳んだ分は見出しの段（--lead・--ends）を取らない（bandRuns・railBox・stickyTop） */
++   畳んだ帯は、その帯のメッセージごと隠れ（talk.js が隠した範囲を描かない）、隠した所に ID だけの札（.flag.mini。押すと開く）が流れの中に残る */
+ .f-open { display: flex; align-items: center; gap: 6px; align-self: stretch; min-width: 0; color: inherit; text-decoration: none; }
+ .f-open:hover .f-title { text-decoration: underline; }
+ .f-fold { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-right: -4px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text-2); font: inherit; cursor: pointer; }
+ .f-fold:hover { background: color-mix(in srgb, var(--c) 30%, transparent); color: var(--text); }
+ .f-fold .ic { width: 12px; height: 12px; transform: rotate(90deg); }
+-.flag.mini { height: auto; padding: 2px 5px; border: 0; border-radius: 2px 6px 6px 2px; color: var(--text-2); font: 600 10px/1.2 var(--mono); cursor: pointer; }
++/* 畳んだ帯の札：隠した範囲のあった所（メッセージの流れの中）に、帯の列に合わせて置く。.rail と違って流れの中なので、sticky は外す */
++.band-mini { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 2px 0; }
++.flag.mini { position: static; height: auto; padding: 2px 5px; border: 0; border-radius: 2px 6px 6px 2px; color: var(--text-2); font: 600 10px/1.2 var(--mono); cursor: pointer; }
++.band-mini .flag.mini { margin-left: calc(var(--col) * 7px); }
+ .flag.mini:hover { background: color-mix(in srgb, var(--c) 32%, var(--surface)); color: var(--text); }
+ .f-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+ .f-id { flex: none; font: 10.5px/1 var(--mono); color: var(--muted); }
+diff --git a/engine/test/band-rails.test.ts b/engine/test/band-rails.test.ts
+index e665cd1..f557c74 100644
+--- a/engine/test/band-rails.test.ts
++++ b/engine/test/band-rails.test.ts
+@@ -2,8 +2,8 @@
+ import { describe, expect, test } from "bun:test";
+ import { readFileSync } from "node:fs";
+ import { join } from "node:path";
+-import { anyOpen, bandFoldKey, bandKey, bandKeyMatches, bandLayout, bandOf, bandRuns, bandsAt, colorOf, DEFAULT_BAND_KEY, railBox, startsBand, TAG_ORDER } from "../public/js/views/todo-tags.js";
+-import { stickyTop } from "../public/js/views/talk-logic.js";
++import { anyOpen, bandFoldKey, bandKey, bandKeyMatches, bandLayout, bandOf, bandRuns, bandsAt, colorOf, DEFAULT_BAND_KEY, dayRows, hiddenBy, miniSpot, railBox, startsBand, TAG_ORDER, visibleBands } from "../public/js/views/todo-tags.js";
++import { readLimit, stickyTop } from "../public/js/views/talk-logic.js";
+ 
+ const m = (n: number, todos: string[] = []) => ({ id: `m${n}`, by: "secretary", text: `x${n}`, todos });
+ const plan = (todos: string[][]) => {
+@@ -210,6 +210,91 @@ describe("畳んだ帯（bandRuns・railBox・stickyTop・startsBand）", () =>
+   });
+ });
+ 
++// 畳んだ帯は、その範囲のメッセージごと隠れる。描く帯は、見えているメッセージだけで立て直す（hiddenBy・visibleBands）ので、
++// 隠れた範囲にまたがる別の帯はそこで切れ、同じ TODO が 2 本に分かれることもある。札は隠した所（miniSpot）に残す
++describe("畳んだ帯が隠すメッセージ（hiddenBy・visibleBands・miniSpot）", () => {
++  const its = (todos: string[][]) => todos.map((t, i) => m(i + 1, t));
++  const folded = (ids: string[]) => (id: string) => ids.includes(id);
++  const mk = (items: any[], ids: string[]) => {
++    const { cols } = bandLayout(items);
++    const full = bandRuns(items, cols, undefined, folded(ids));
++    const hidden = hiddenBy(full);
++    return { full, hidden, ...visibleBands(items, hidden) };
++  };
++  test("畳んだ帯の範囲（s〜e）が隠れる。見えている並びは元の番号を持ち、隠れた帯の線は引かない（plan に残らない）", () => {
++    const v = mk(its([["t1"], ["t1"], []]), ["t1"]);
++    expect([...v.hidden].sort()).toEqual([0, 1]);
++    expect(v.vis).toEqual([2]);
++    expect(v.plan.runs).toHaveLength(0);
++  });
++  test("畳みは TODO の ID ごと：同じ TODO の帯が 2 本あれば、どちらも隠れる", () => {
++    const v = mk(its([["t1"], [], ["t1"]]), ["t1"]);
++    expect([...v.hidden].sort()).toEqual([0, 2]);
++    expect(v.vis).toEqual([1]);
++  });
++  test("隠れた範囲にまたがる別の帯は、見えているメッセージだけで立て直す（隠れた分は詰まり、1 本のままつながる）", () => {
++    // m2 が t1・t2。t1 を畳むと m2 が隠れ、t2 は見えている m1・m3 で 1 本
++    const v = mk(its([["t2"], ["t1", "t2"], ["t2"]]), ["t1"]);
++    expect(v.vis).toEqual([0, 2]);
++    expect(v.plan.runs.map((r: any) => [r.id, r.s, r.e])).toEqual([["t2", 0, 1]]);
++  });
++  test("隠れた範囲が 2 つに分かれると、その間の帯は 2 本に分かれる（同じ TODO でも 2 本）", () => {
++    // m1・m5 が t2。m2（t3）と m4（t4）を隠すので、見えている m3（帯なし）で t2 が切れる
++    const v = mk(its([["t2"], ["t3"], [], ["t4"], ["t2"]]), ["t3", "t4"]);
++    expect(v.vis).toEqual([0, 2, 4]);
++    expect(v.plan.runs.map((r: any) => [r.id, r.s, r.e])).toEqual([["t2", 0, 0], ["t2", 2, 2]]);
++  });
++  test("隠れているメッセージでも、飛び先・新着の自動開き（bandsAt）は元の並びの帯で拾える", () => {
++    const { full } = mk(its([["t1"], ["t1"], []]), ["t1"]);
++    expect(bandsAt(full, 1)).toEqual(["t1"]);
++    expect(anyOpen(full)).toBe(false);
++  });
++  test("札を置く所：隠した範囲のすぐ後ろに見えているメッセージの前。同じ日に後ろがなければ null（その日の終わり）", () => {
++    const at = (d: number, hh: number) => new Date(2026, 10, d, hh).getTime();
++    const items = [
++      { id: "m1", by: "secretary", text: "x", ts: at(29, 10), todos: ["t1"] },
++      { id: "m2", by: "secretary", text: "x", ts: at(29, 11), todos: ["t1"] },
++      { id: "m3", by: "secretary", text: "x", ts: at(29, 12) },
++      { id: "m4", by: "secretary", text: "x", ts: at(30, 9), todos: ["t2"] },
++      { id: "m5", by: "secretary", text: "x", ts: at(30, 10), todos: ["t2"] },
++    ];
++    const { cols } = bandLayout(items);
++    const full = bandRuns(items, cols, undefined, folded(["t1", "t2"]));
++    const { vis } = visibleBands(items, hiddenBy(full));
++    expect(vis).toEqual([2]); // 29 日は m3 だけ、30 日は全部隠れる
++    expect(miniSpot(items, vis, full.runs.find((r: any) => r.id === "t1"))).toBe(0); // m3 の前（vis の 0 番目）
++    expect(miniSpot(items, vis, full.runs.find((r: any) => r.id === "t2"))).toBe(null); // 30 日には見えているものが残らない → その日の終わり
++  });
++  test("画面の並び（dayRows）：その日に見えるメッセージがなければ日の見出しを出さず、札だけ残す。ある日は札を次のメッセージの前に置く", () => {
++    const at = (d: number, hh: number) => new Date(2026, 10, d, hh).getTime();
++    const items = [
++      { id: "m1", by: "secretary", text: "x", ts: at(29, 10), todos: ["t1"] },
++      { id: "m2", by: "secretary", text: "x", ts: at(29, 11), todos: ["t1"] },
++      { id: "m3", by: "secretary", text: "x", ts: at(29, 12) },
++      { id: "m4", by: "secretary", text: "x", ts: at(30, 9), todos: ["t2"] },
++      { id: "m5", by: "secretary", text: "x", ts: at(30, 10), todos: ["t2"] },
++    ];
++    const { cols } = bandLayout(items);
++    const full = bandRuns(items, cols, undefined, folded(["t1", "t2"]));
++    const { vis } = visibleBands(items, hiddenBy(full));
++    const rows = dayRows(items, vis, full.runs.filter((r: any) => r.folded));
++    expect(rows.map((d: any) => [d.key, d.head, d.parts.map((p: any) => (p.mini ? `mini:${p.mini.id}` : `at:${p.at}`))])).toEqual([
++      ["2026-11-29", true, ["mini:t1", "at:0"]], // 29 日：m3 の前に t1 の札。日の見出しは出す
++      ["2026-11-30", false, ["mini:t2"]], // 30 日：全部隠れたので札だけ。日の見出しは出さない
++    ]);
++  });
++});
++
++// 既読は、隠れている（畳んだ帯の中の）メッセージを飛び越えない：見ていないものを読んだことにしない
++describe("既読を隠れたメッセージで止める（readLimit）", () => {
++  test("いまの位置より新しく隠れているもののうち、いちばん古い番号。隠れが古い・隠れがないときは上限なし（Infinity）", () => {
++    expect(readLimit("m3", ["m7", "m5"])).toBe(5);
++    expect(readLimit("m3", ["m2"])).toBe(Infinity);
++    expect(readLimit("", ["m4"])).toBe(4);
++    expect(readLimit("m3", [])).toBe(Infinity);
++  });
++});
++
+ // まとめて開け閉めするキー：store の band.key（{ code, alt, ctrl, meta, shift }）。控えがなければ既定 ⌥B
+ describe("まとめて開け閉めのキー（bandKey・bandKeyMatches）", () => {
+   const ev = (code: string, mods: Record<string, unknown> = {}) => ({ code, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, ...mods });
