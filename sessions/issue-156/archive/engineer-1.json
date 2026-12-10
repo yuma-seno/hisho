@@ -1,0 +1,40 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #156: チャットのTodoごとの帯の折り畳みがうまくできていない\n**Labels:** atomaton/in-progress\n\n/atomaton\n折りたたまれず、ラベルの位置が左にずれる。（幅が狭くなる？）\n紐づくメッセージが折りたたまれて見えなくなるのを想像してた。\nそれと、折りたたんだり開いたりしたときのスクロールの位置の挙動に違和感がある。その位置のままにできない？（これ以外でも同じような現象が発生している気がする。）",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-156",
+        "author": "yuma-seno",
+        "created_at": "2026-12-10T17:39:58Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "診断が固まりました。現在の畳み（`todo-tags.js` の `railEl`・`talk.js` の `foldBand`）は、見出しを ID だけの札（`.flag.mini`）に差し替えるだけで、帯の線も紐づくメッセージも出たままです。「折りたたまれず、ラベルが左にずれる（幅が狭くなる？）」はこの差し替えの見え方そのもので、バグというより挙動が説明と違う形になっています。また、畳みで見出しの段（`--lead`・`--ends`）の余白が増減するため、`render(true)` が位置を保たずに描き直すのでスクロールがずれます（位置の保ちは `apply` の keep が担いますが、畳みでは何も渡していません）。\n\nご要望どおり「畳んだら紐づくメッセージが隠れる」形に直し、開け閉めで見ている位置を動かさないようにします。重なり合う別の帯は隠れた範囲で切れる形にする（`openBandsAt` による飛び先の自動開きはすでにあるので流用できます）のを、視覚だけ縮める案の代わりに採ります。1 枚の PR に収まる範囲なので、直接 `engineer` に渡します。\n\n`/engineer`\nIssue #156（チャットの TODO の帯の畳み）を直してください。2 点です：\n\n1. 帯を畳むと、その帯に紐づくメッセージが見えなくなるようにする（いまはメッセージも帯も出たまま、見出しが ID だけの札に変わるだけ）。\n2. 畳み・開けの前後で、見ているスクロールの位置を動かさない。\n\n<details>\n<summary>範囲・受け入れ基準・制約・検証（クリックで開く）</summary>\n\n**現状の診断**\n- `engine/public/js/views/todo-tags.js` の `railEl`：畳んだ帯は `.flag.mini`（ID 札）を残すだけで、`railBox` は帯を s〜e いっぱいに引き続ける。メッセージは出たまま。\n- `engine/public/js/views/talk.js` の `foldBand`（257 行め）・`foldAllBands`（262 行め）：`render(true)` で描き直すが位置の保ちを何も渡さない。見出しの段（`--lead`・`--ends`）の増減で上下にずれる。\n- 設計の記述は `docs/design.md:243` あたり（「畳んだ帯は見出しを出さず…札を残す」）。今回はメッセージも隠れる形に直すので、この節も直す。\n\n**受け入れ基準**\n- 見出しの矢印（`.f-fold`）を押すと、その帯の範囲（run の `s`〜`e`）のメッセージが DOM から消える。隠れた範囲には帯の線を引かない。\n- 畳んだ帯は始まりの位置に ID だけの札（`.flag.mini`）を残し、押すと開く（隠れていたメッセージが戻る）。\n- 隠れた範囲にほかの開いた帯がまたがるときは、そのメッセージのところで切る（見えているメッセージだけで `bandRuns` を立て直す）。同じ TODO が 2 本に分かれることがあり得ることも含め、試験で決まりを固定する。\n- 隠れているメッセージが飛び先・新着になったときは、先にその帯を開いてから飛ぶ・出す（`openBandsAt` を使う既存の `flashAt`（talk.js:591）と `chatItem`（talk.js:174）の流れを壊さない）。\n- メッセージが全部隠れた日は、日の見出しも出さない。\n- 畳み・開けの前後で、見えていたメッセージが同じ画面位置に留まる（開けたときに隠れていた分が上下に出ても、見ていた位置は動かさない）。`pickAnchor`・`shiftAnchor`・`apply` の keep にある位置の保ちの仕組みを流用してよい。\n- ⌥B（まとめて開け閉め）が新しい畳みでも正しく働く。\n- 畳みの控えは現状どおり端末ごと（`fold.js` の `band:<ID>`）。開き直し（再描画・再接続）しても同じになる。\n\n**制約**\n- `bandRuns`・`railBox`・`bandOf`・`stickyTop` は `todo-tags.js` と `talk-logic.js` にあり、試験（`engine/test/band-rails.test.ts`）は関数を直接呼ぶ形。「どのメッセージを出すか」の判断は呼び出し側（talk.js）で決められるよう、関数の形はあまり崩さない（出すメッセージを絞った `items` を渡して計算し直す方向が素直）。\n- 隠れが未読の線・既読（`chatRead`）・検索・画像の高さの控え・`stickyTop` に波及しないようにする（未読の線が隠れたメッセージを指すときの見え方など、決めたことを `docs/design.md` に書く）。\n- 畳んだ帯に新着が付いたら自動で開く、は現状どおり。\n- `docs/design.md` の帯の畳みの節を新しい挙動に合わせて直す。\n\n**検証**\n- `docs/development.md:19` の進め方どおり：`bun test` に `engine/test` の `archive` 以外を渡して通し、ログを取って `(fail)` がないこと。`band-rails.test.ts` に新しい畳みの決まりの試験を足す。\n- 試験の通った PR をこの Issue に出す。PR の説明に、畳んだとき・開けたときの見え方（札の位置・隠れる範囲・スクロールの保ち）を書く。\n\n**この Issue が閉じる条件**\n- 上の受け入れ基準を満たす PR がこの Issue に純づいて出て、試験が通ること。挙動の見え方は PR の説明で確認できること。\n</details>\n\n\n---\n_Tokens: 718047 total (708644 prompt + 9403 completion, 645184 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/48606936341) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7595015274,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T17:44:20Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "aacd60b053e97c479c359e54d9a978dc4b43d65a8df71c89046b2ac5d1393106",
+      "event_count": 2,
+      "agent": "engineer"
+    }
+  }
+}
