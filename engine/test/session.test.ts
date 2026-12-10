@@ -388,12 +388,16 @@ describe("届ける", () => {
 
   test("会話の最初の指示：役目・この会話・フォルダは核が書き、Claude Code の語（届いたものの見え方）は実行体の側が足す。秘書とそれ以外で、メモリの扱いが違う", async () => {
     mk("ins1");
-    const { q } = await start("ins1");
+    const { s, q } = await start("ins1");
     const ap: string = q.options.systemPrompt.append;
     expect(ap).toContain("# あなたの役目: L-ins1（エージェント名 ins1）");
     expect(ap).toContain("あなたは秘書ではない。メモリには書かない。");
     expect(ap).toContain("The user sent a new message while you were working");
     expect(ap.indexOf("# この会話")).toBeLessThan(ap.indexOf("The user sent a new message"));
+    // 会話 ID は指示に入れない（作り直す・要約するたびに変わって、プロンプトの控えが効かなくなる）。再開は spec の sessionId/resume で渡す
+    expect(ap).not.toContain("会話 ID");
+    expect(ap).not.toContain(s.id);
+    expect(ap).toContain("- あなたのフォルダ: agents/ins1/");
   });
   test("閉じた会話に、また届ければ起こし直す（新しい query に、新しいものだけが渡る）", async () => {
     mk("d5");
