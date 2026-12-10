@@ -1,4 +1,4 @@
-// t235：チャットの付け先（作業 s は付けられない）と、区分の名前（秘書が対応中）の変異試験。守る動きを 1 か所ずつ壊し、関わる試験が落ちるかを確かめる。
+// t235：チャットの付け先（作業 s は付けられない）と、区分の名前（人待ち）の変異試験。守る動きを 1 か所ずつ壊し、関わる試験が落ちるかを確かめる。
 //   bun dev/mutate/mutate.ts dev/mutate/cases/t235-tag-s.ts
 import { join, resolve } from "node:path";
 
@@ -26,7 +26,7 @@ export default {
     m(V, "todoDetailMsg：s の分かれ道を使わない", String.raw`const own = /^s\d+$/.test(id) ?`, "const own = false ?"),
     m(V, "todoDetailMsg：s のとき付いた作業を s 付きの全部にする（t のものを返す）", "r?.kind === \"work\" ? [r.work] : own ? [own] :", "r?.kind === \"work\" ? [r.work] : own ? d.works :"),
     // 区分の名前
-    m(Y, "TURN_LABEL：working を前の名前に戻す", 'working: "秘書が対応中"', 'working: "作業中"'),
-    m(J, "turns.js：working を前の名前に戻す", 'working: "秘書が対応中"', 'working: "作業中"'),
+    m(Y, "TURN_LABEL：waiting を前の名前に戻す", 'waiting: "人待ち"', 'waiting: "待ち"'),
+    m(J, "turns.js：waiting を前の名前に戻す", 'waiting: "人待ち"', 'waiting: "待ち"'),
   ],
 };

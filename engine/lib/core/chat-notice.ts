@@ -4,11 +4,11 @@
 //   ID:m156
 //   Quote: m111                        引用したときだけ
 //   To-dos: t12                        付け先があるときだけ（TODO の詳細の欄から送った TODO を含む）
-//   t12: 題名（あなたの番・期限 11/26）  本文に出てくる t・s の番号を 1 行ずつ（あるときだけ）
+//   t12: 題名（印：秘書の番・期限 11/26）  本文に出てくる t・s の番号を 1 行ずつ（あるときだけ）
 //   Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.
 import type { Desk } from "./desk.ts";
 import { scanRefs } from "../../public/js/ref-scan.js";
-import { turnLabel, type Message } from "./desk-types.ts";
+import { MARK_LABEL, markOf, turnLabel, type Message } from "./desk-types.ts";
 
 // 期限 2026-11-26 → 11/26（読めない形はそのまま）
 const dueText = (d: string) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(d); return m ? `${Number(m[1])}/${Number(m[2])}` : d; };
@@ -16,7 +16,11 @@ const note = (state: string, due?: string) => `（${state}${due ? `・期限 ${d
 
 // 本文に出てくる t・s の番号（t24・s3 など。大文字の T24 は拾わない）が、どの TODO・作業か。秘書が todo_list を引かなくても取り違えないように、届ける文に添える。
 // 古い t の番号が作業に移っていれば、移った先の作業 s を添える
-export function todoRefs(desk: Pick<Desk, "resolveRef" | "getWork">, body: string) {
+// 状態の言葉：済んだ／人待ち／無印なら印（TODO に付いたチャットの書き込みから出る）
+// 区分の値が読めないものは、人待ちと言わずに「区分がおかしい」と出す（turnLabel）
+const stateOf = (desk: Pick<Desk, "messages">, t: { id: string; turn?: string; doneAt?: string }) =>
+  t.doneAt ? "済んだ" : t.turn ? turnLabel(t.turn) : `印：${MARK_LABEL[markOf(desk.messages.filter((m) => m.todos.includes(t.id)))]}`;
+export function todoRefs(desk: Pick<Desk, "resolveRef" | "getWork" | "messages">, body: string) {
   // 拾い方は画面（refs.js）と同じ（public/js/ref-scan.js）：URL・リンク先・コードの中や、?id=s2・#s3・s01・t① などは拾わない
   const ids = [...new Set(scanRefs(body, "ts").map((m) => `${m.kind}${Number(m.n)}`))];
   return ids.map((id) => {
@@ -28,11 +32,11 @@ export function todoRefs(desk: Pick<Desk, "resolveRef" | "getWork">, body: strin
     if (!r) return `${id}: その ID の TODO はない（消したか、別の意味かもしれない）`;
     if (r.kind === "work") return `${id}: ${r.work.title}${note(`作業 ${r.work.id}・${r.work.doneAt ? "済んだ" : "開いている"}`, r.work.due)}`;
     const t = r.todo;
-    return `${id}: ${t.title}${note(t.doneAt ? "済んだ" : turnLabel(t.turn), t.due)}`;
+    return `${id}: ${t.title}${note(stateOf(desk, t), t.due)}`;
   });
 }
 
-export function chatNotice(desk: Pick<Desk, "resolveRef" | "getWork">, msg: Message) {
+export function chatNotice(desk: Pick<Desk, "resolveRef" | "getWork" | "messages">, msg: Message) {
   const to = [...new Set([...(msg.quoteTodo ? [msg.quoteTodo] : []), ...msg.todos])];
   return [
     msg.text,

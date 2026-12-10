@@ -43,11 +43,13 @@ export function threadOf(messages) {
 
 // ---------------- 一覧 ----------------
 
-// 区分ごとに分ける（あなたの番が上）。todos は机の順（区分 → 優先度。済みは最後）のまま、区分の中の並びは崩さない
+// 区分ごとに分ける（無印が上）。todos は机の順（区分 → 優先度。済みは最後）のまま、区分の中の並びは崩さない。
+// 無印は turn を持たないので、並びの "" に寄せてから分ける（サーバーの turn の持ち方に合わせる）
 export function groupByTurn(todos, turns) {
   const known = new Set(turns);
-  const groups = turns.map((turn) => ({ turn, items: todos.filter((t) => t.turn === turn) }));
-  const odd = todos.filter((t) => !known.has(t.turn)); // 区分がおかしいもの（隠さず末尾に出す）
+  const turnOf = (t) => t.turn ?? "";
+  const groups = turns.map((turn) => ({ turn, items: todos.filter((t) => turnOf(t) === turn) }));
+  const odd = todos.filter((t) => !known.has(turnOf(t))); // 区分がおかしいもの（隠さず末尾に出す）
   if (odd.length) groups.push({ turn: "odd", items: odd });
   return groups.filter((g) => g.items.length);
 }

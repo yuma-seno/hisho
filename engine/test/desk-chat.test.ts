@@ -13,7 +13,7 @@ const root = mkdtempSync(join(tmpdir(), "aw-deskchat-test-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 let n = 0;
 const WHY = { summary: "要約", detail: "詳細" };
-const A = { turn: "you" as const, priority: 50, title: "題名", quote: "元の言葉", link: "https://example.com/x", ...WHY };
+const A = { priority: 50, title: "題名", quote: "元の言葉", link: "https://example.com/x", ...WHY };
 
 function mk(dir?: string) {
   const d = dir ?? join(root, `d${n++}`);
@@ -251,6 +251,41 @@ describe("付け先の付け直し（chat_tag）", () => {
     x.desk.chatTag("secretary", "m1", [t2]);
     expect(x.desk.changes).toHaveLength(n0);
   });
+
+  test("範囲（from〜to）：間のメッセージ全部（ユーザー・秘書とも）に足し、もとの付け先は残る。1 通 1 行の tag で残り、作り直しても同じ", () => {
+    const x = mk();
+    const [t1, t2, t3] = withTodos(x, 3);
+    x.desk.chatPost("secretary", { text: "1", todos: [t1] }); // m1
+    x.desk.chatPost("user", { text: "2" }); // m2
+    x.desk.chatPost("secretary", { text: "3", todos: [t2] }); // m3
+    x.desk.chatPost("secretary", { text: "4", todos: [] }); // m4
+    expect(x.desk.chatTagRange("secretary", "m2", "m3", [t3]).added).toEqual([t3]);
+    expect(x.desk.messages.map((m) => m.todos)).toEqual([[t1], [t3], [t2, t3], []]);
+    const calls = x.calls.length;
+    x.desk.chatTagRange("secretary", "m2", "m3", [t3]); // 足すものがなければ、書かない・配らない
+    expect(x.calls).toHaveLength(calls);
+    expect(x.calls.at(-1)).toEqual({ chat: "m3" }); // 範囲でも画面へは 1 回
+    const tags = lines(x.dir, "chat.jsonl").map((l) => JSON.parse(l)).filter((l) => l.k === "tag");
+    expect(tags.map((l) => [l.msg, l.todos])).toEqual([["m2", [t3]], ["m3", [t2, t3]]]);
+    expect(x.reopen().messages.map((m) => m.todos)).toEqual([[t1], [t3], [t2, t3], []]);
+  });
+
+  test("範囲：中にないメッセージ（切れた行の番号は数える）・逆の番号・ない TODO は断り、1 通も書かない。範囲のどれかに付いている古い ID は残せる", () => {
+    const x = mk();
+    const [t1, t2] = withTodos(x);
+    x.desk.chatPost("secretary", { text: "1", todos: [t1] }); // m1
+    x.desk.chatPost("secretary", { text: "2", todos: [] }); // m2
+    appendFileSync(join(x.dir, "chat.jsonl"), '{"k":"msg","id":"m4","ts":"2026');
+    const d = x.reopen();
+    const before = rd(x.dir, "chat.jsonl");
+    expect(() => d.chatTagRange("secretary", "m1", "m4", [t2])).toThrow(/m3/); // m3 は切れた行の番号だけ
+    expect(() => d.chatTagRange("secretary", "m2", "m1", [t2])).toThrow(/範囲がおかしい/);
+    expect(() => d.chatTagRange("secretary", "m1", "m2", [t2, "t99"])).toThrow();
+    expect(rd(x.dir, "chat.jsonl")).toBe(before);
+    const old = dropOld(x, t1);
+    expect(old.chatTagRange("secretary", "m1", "m2", [t1, t2]).added).toEqual([t1, t2]);
+    expect(old.messages.map((m) => m.todos)).toEqual([[t1, t2], [t1, t2]]);
+  });
 });
 
 describe("最後のメッセージの ID（chatLast）", () => {
@@ -361,7 +396,7 @@ describe("作業（task）", () => {
     expect(x.desk.taskAdd({ priority: 50, title: "三つ目" }).id).toBe("s3");
     expect(a.id).toBe("s1");
     const j = todoJson(x.dir);
-    expect(j.version).toBe(2);
+    expect(j.version).toBe(3);
     expect(j.workSeq).toBe(3);
     expect(j.works.map((w: any) => w.id)).toEqual(["s1", "s2", "s3"]);
     expect(x.reopen().taskAdd({ priority: 50, title: "四つ目" }).id).toBe("s4");
@@ -837,18 +872,18 @@ describe("読み取り専用（移し・保存の失敗）", () => {
     const x = readOnlyDesk();
     const d = x.reopen();
     expect(d.readOnly).toBeUndefined();
-    expect(todoJson(x.dir).version).toBe(2);
+    expect(todoJson(x.dir).version).toBe(3);
     expect(d.resolveRef("t1")).toMatchObject({ kind: "todo" });
   });
 });
 
 describe("保存の形", () => {
-  test("todo.json は version・seq・workSeq・items・works を持つ。新しい環境は最初から version 2", () => {
+  test("todo.json は version・seq・workSeq・items・works を持つ。新しい環境は最初から version 3", () => {
     const x = mk();
     expect(existsSync(join(x.dir, "todo.json"))).toBe(false);
     x.desk.add("secretary", A);
     expect(Object.keys(todoJson(x.dir)).sort()).toEqual(["items", "seq", "version", "workSeq", "works"]);
-    expect(todoJson(x.dir)).toMatchObject({ version: 2, seq: 1, workSeq: 0, works: [] });
+    expect(todoJson(x.dir)).toMatchObject({ version: 3, seq: 1, workSeq: 0, works: [] });
     expect(readdirNames(x.dir).filter((f) => f.startsWith("todo.json.bak"))).toEqual([]);
   });
   test("version 2 の todo.json は、works があっても読み込みで何も書き換えず、控えも作らない（2 回目は何もしない）", () => {

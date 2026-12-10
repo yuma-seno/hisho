@@ -7,8 +7,6 @@ import { rec, saveError } from "../app/record.ts";
 import { cardsOf, driverOf, pending, sessionFor, sessions, usage } from "../app/session.ts";
 import { work } from "../app/work.ts";
 import type { Item } from "../core/item.ts";
-import pkg from "../../../package.json"; // 読み込みの型の指定（with の中）は付けない。protocol.test.ts が電文の種類と取り違える（Bun は指定なしで読める）
-import { onSnapshot } from "./hub.ts";
 import { effortLabelOf, modelLabelOf, taskWire } from "./model-label.ts";
 import { publicKey, subCount } from "./push.ts";
 import { moreReply } from "./more.ts";
@@ -45,9 +43,11 @@ export function snapshot() {
   });
 }
 
-export const sessionsMsg = () => ({
+export const sessionsMsg = (ver: string) => ({
   type: "sessions",
-  ver: pkg.version, // 動いているエンジンの版。画面は、つなぎ直したとき覚えていた版と違えば読み込み直す（public/js/version.js）
+  // 動いている版の名前（0.4.0、中身だけ入れ直した改修版は 0.4.0-abcd1234）。画面は、つなぎ直したとき覚えていた名前と違えば読み込み直す（public/js/version.js）。
+  // 決めるのは boot（self-cmd.ts の selfVersion）で、web は boot を読まないので組み立てる側（web/http.ts）が渡す
+  ver,
   agents: snapshot(),
   retired: retired(),
   saveError: saveError(),
@@ -56,7 +56,7 @@ export const sessionsMsg = () => ({
   work: { on: work().on, since: work().since }, // 見出しの札。lastSeen は 1 分ごとに変わるので配らない
   pause: { ...pause() }, // 全エージェント停止中（見出しの札・設定の画面）
 });
-onSnapshot(sessionsMsg);
+// この電文を一覧の配り役（hub.ts の onSnapshot）へ渡すのは、版を受け取る組み立て側（web/http.ts の startWeb）
 
 // ---------------- 画面に渡す範囲 ----------------
 
