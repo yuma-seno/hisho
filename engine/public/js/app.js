@@ -164,8 +164,10 @@ document.addEventListener("click", (e) => {
 
 // ---------------- 左の列（PC）・下のタブ（スマホ） ----------------
 
+// 数えるのは、エージェントの許可の確認の待ちと、チャットの未読（サーバーが数える：既読の位置より新しい、TODO に付いていない秘書の書き込み。TODO に付いたものは TODO の印で見えるので数えない）
 const badgeOf = (tab) => {
   if (tab === "agents") return [S.agents.reduce((n, a) => n + (a.pending ?? 0), 0), "alert"];
+  if (tab === "talk") return [S.desk?.chatUnread ?? 0, ""];
   return [0, ""];
 };
 const badge = (n, cls = "") => (n ? `<span class="badge ${cls}">${n > 99 ? "99+" : n}</span>` : "");
@@ -185,7 +187,7 @@ function renderTabs() {
     return `<a href="${href}" class="tab ${tab === k ? "on" : ""}" data-tab="${k}">${icon(ic)}<span class="tab-label">${label}</span>${badge(n, cls)}</a>`;
   });
   setHtml("tabbar", links.join(""));
-  setHtml("railTabs", links.slice(0, -1).map((l, i) => (TABS[i][0] === "todo" ? railTodo(l, tab === "todo") : l)).join("")); // 左の列のタブは、エージェント以外（エージェントは下の段）。TODO は、あなたの番の行を下に出す
+  setHtml("railTabs", links.slice(0, -1).map((l, i) => (TABS[i][0] === "todo" ? railTodo(l, tab === "todo") : l)).join("")); // 左の列のタブは、エージェント以外（エージェントは下の段）。TODO は、無印の行を下に出す
   renderCardsPill();
   renderWork();
   renderPause();
@@ -219,7 +221,7 @@ function railAgents() {
     `<a href="#/retired/${encodeURIComponent(a.name)}" class="rail-agent ret ${a.name === cur ? "on" : ""}" title="${esc(a.purpose || "")}">${avatar(a.name, a.label, "sm")}<span class="rail-agent-name">${esc(a.label)}</span></a>`;
   return live.map(row).join("") + fold("old", "古いもの", old.map(row)) + fold("retired", "しまったもの", S.retired.map(retRow));
 }
-// TODO：タブそのものを見出しにし（右に開け閉めの矢印）、下にあなたの番の行（上から 5 件、残りは「ほか N 件」で TODO の画面へ）。0 件なら、ふつうのタブだけ。
+// TODO：タブそのものを見出しにし（右に開け閉めの矢印）、下に無印の行（上から 5 件、残りは「ほか N 件」で TODO の画面へ）。0 件なら、ふつうのタブだけ。
 // 並びは TODO の画面と同じ。期限の色も同じ。詳細が開いている TODO の行には色を付ける
 function railTodo(link, onTab) {
   const { rows, more } = railTodos(S.desk?.todos);

@@ -117,6 +117,20 @@ function head() {
   menuEl.replaceChildren(
     h("button", { type: "button", role: "menuitem", html: `${icon("calendar")}日時へ移動`, onclick: () => ((menuEl.hidden = true), openJump()) }),
     h("button", { type: "button", role: "menuitem", html: `${icon("chevron")}${expandAll ? "すべて畳む" : "すべて開く"}`, onclick: () => ((menuEl.hidden = true), setExpandAll(!expandAll)) }),
+    a
+      ? h("button", {
+          type: "button",
+          role: "menuitem",
+          html: `${icon("edit")}名前を変える`,
+          onclick: () => {
+            menuEl.hidden = true;
+            const v = prompt(`表示名を変えます（${cur === SECRETARY ? "secretary" : `agents/${cur}`}/agent.md の label の行だけを書き換えます）`, a.label);
+            const label = (v ?? "").trim();
+            if (!label || label === a.label) return;
+            send({ type: "rename", agent: cur, label });
+          },
+        })
+      : null,
     a?.sessionId ? h("button", { type: "button", role: "menuitem", html: `${icon("chat")}会話 ID をコピー`, onclick: () => ((menuEl.hidden = true), copyText(a.sessionId, "会話 ID をコピーしました")) }) : null,
     a?.sessionId
       ? h("button", {

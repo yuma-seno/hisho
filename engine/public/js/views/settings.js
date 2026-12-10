@@ -155,6 +155,7 @@ export function refresh(what, route, ui) {
 }
 
 async function render(ui) {
+  endCapture?.(); // 受け付け中に描き直したら、一度やめる（節を作り直すと古い受け付けが画面からはがれ、生き続ける）
   const box = ui.scroll("settings");
   const page = div("page settings");
   if (window.wsTheme) page.append(themeSection());

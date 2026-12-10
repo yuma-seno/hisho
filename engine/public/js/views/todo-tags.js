@@ -3,9 +3,9 @@
 import { TURN_LABELS } from "./turns.js";
 import { dayKey, h, icon } from "../util.js";
 
-const turnOf = (t) => (TURN_LABELS[t.turn] ? t.turn : "odd");
+const turnOf = (t) => (t.turn ? (TURN_LABELS[t.turn] ? t.turn : "odd") : "none"); // 無印（turn なし）は中立の色
 const hrefOf = (t) => `#/todo/${encodeURIComponent(t.id)}`;
-const label = (t) => TURN_LABELS[t.turn] ?? (t.turn ? `区分がおかしい（${t.turn}）` : "");
+const label = (t) => (t.turn ? (TURN_LABELS[t.turn] ?? `区分がおかしい（${t.turn}）`) : ""); // 印は一覧と詳細だけ（帯の見出しには区分だけ）
 
 // 札 1 枚：題名・ID・区分。済み・机にないものは薄くする
 export function tag(t) {
