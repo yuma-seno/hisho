@@ -63,8 +63,10 @@ describe("定義として読む・付け替える（app/agents.ts）", () => {
     const A = await import(`../lib/app/agents.ts?${tag}`);
     A.registerRuntime("claude-code", claudeDefReader);
     const { AGENTS_DIR } = await import("../lib/app/paths.ts");
+    // この試験が見るのは自分の作ったエージェント（pj- で始まる名前）だけ。秘書は、読み込みのたびに base を書くなどで印が動くことがある（ここでは対象外）
+    const mine = (n?: string): boolean => !!n?.startsWith("pj-");
     const events = { defChanged: [] as string[], modelChanged: [] as string[], procChanged: [] as string[] };
-    const ev: any = { unreadable: () => {}, defChanged: (n: string) => events.defChanged.push(n), modelChanged: (a: any) => events.modelChanged.push(a.name), procChanged: (n: string) => events.procChanged.push(n), removed: () => {} };
+    const ev: any = { unreadable: () => {}, defChanged: (n: string) => mine(n) && events.defChanged.push(n), modelChanged: (a: any) => mine(a.name) && events.modelChanged.push(a.name), procChanged: (n: string) => mine(n) && events.procChanged.push(n), removed: () => {} };
     const write = (n: string, text: string) => {
       mkdirSync(join(AGENTS_DIR, n), { recursive: true });
       writeFileSync(join(AGENTS_DIR, n, "agent.md"), text);
