@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { byPriority as byPriorityOf, isPriority } from "../../lib/core/desk-types.ts";
-import { askPendingFlag, priorityFlag, workFlags } from "./audit-rules.ts";
+import { askPendingFlag, descFlags, priorityFlag, workFlags } from "./audit-rules.ts";
 import { migrateToChat } from "../../lib/core/desk-migrate.ts";
 import { resolveWorkspace } from "../../lib/boot/home.ts";
 
@@ -25,7 +25,7 @@ const tomorrow = new Date(now + 33 * 3600000).toISOString().slice(0, 10);
 const STALE_HOURS = 48; // 「あなたの番」で動かない時間の目安（2 日）
 const RECENT_HOURS = 24; // 付け先のないユーザーのメッセージを見る範囲（直近 1 日）
 
-type Todo = { id: string; turn: string; title: string; priority?: unknown; due?: string; doneAt?: string; updatedAt: string };
+type Todo = { id: string; turn: string; title: string; priority?: unknown; due?: string; doneAt?: string; updatedAt: string; body?: unknown; bodyFile?: unknown };
 type Work = { id: string; title: string; todo?: string; priority?: unknown; doneAt?: string };
 type Msg = { id: string; ts: string; by: string; todos: string[] };
 
@@ -49,6 +49,17 @@ if (existsSync(chatFile))
     } catch {}
   }
 
+// 説明の元のファイル（todos/<ID>.html。ワークスペースからの相対）を読む。読めない・無いときは null。
+// ワークスペースが決まっていない（机のフォルダを引数で渡した）ときは、確かめない
+const bodySrc = (file: string) => {
+  if (!ws) return null;
+  try {
+    return readFileSync(join(ws, file), "utf8");
+  } catch {
+    return null;
+  }
+};
+
 const out: string[] = [];
 
 for (const t of todos) {
@@ -60,6 +71,9 @@ for (const t of todos) {
   if (t.turn === "working" && !works.some((w) => w.todo === t.id)) flags.push("「秘書が対応中」なのに、開いている作業（s）が 1 件も付いていない（作業を付けるか、区分を直す）");
   const ask = askPendingFlag(t.turn, [...msgs.values()].filter((m) => m.todos.includes(t.id)));
   if (ask) flags.push(ask);
+  // 説明は写し（body）だけが画面に出る。元のファイル（bodyFile）とのずれを疑う
+  const bf = typeof t.bodyFile === "string" ? t.bodyFile : "";
+  for (const f of descFlags(t.body, bf && ws ? { file: bf, text: bodySrc(bf) } : null)) flags.push(f);
   if (flags.length) out.push(`${t.id}（${t.turn}）${t.title}\n  ${flags.join("\n  ")}`);
 }
 
