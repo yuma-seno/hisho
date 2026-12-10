@@ -4,10 +4,15 @@ import { $, copyText, div, esc, h, icon, iconBtn, toast } from "./util.js";
 import { send } from "./conn.js";
 import { copyForm, joinPath } from "./path.js";
 import { codeText, quoteText } from "./md-copy-logic.js";
+// 本文に書かれた画像のパスを絵にするかどうかと、押したときの行き先（画像・文字のファイルは画面、ほかはアプリ）は md-link-logic.js
+import { IMAGE_EXT, linkTitle, shownInDialog } from "./md-link-logic.js";
+import { applyMarkRules } from "./md-mark-logic.js";
 import { anchorScroll, clampZoom, fitWidth, stepZoom, toggleZoom, wheelZoom, widthFor, zoomLabel } from "./img-zoom-logic.js";
 
 // モデルの出力に混ざった HTML はそのまま文字として出す（実行させない）
 marked.use({ gfm: true, breaks: true, renderer: { html: (t) => esc(t.text ?? t.raw ?? "") } });
+// 印の規則：1 つの「~」は取り消し線にしない（「10~20件」「~/a ~/b」が線になっていた）。「==語==」は緑の印（mark.pen）にする
+applyMarkRules(marked);
 
 // base は相対パスの起点（ワークスペースからの相対のフォルダ。ファイルを開いたときはそのファイルのフォルダ（外のファイルなら C:/… の形）、ほかはワークスペースの直下）。
 // fresh は画像をいつも取り直すか（ファイルを開いたとき。会話などは描き直すたびに取り直さないよう、同じ URL にする）
@@ -25,12 +30,13 @@ export function md(el, text, base = "", fresh = false, quiet = false) {
       a.rel = "noopener noreferrer";
       continue;
     }
-    // ほかは開かない。ファイルへのリンク（[案](a.png) など）だけ、文中のパスと同じく押すと画面で開く
+    // ほかは開かない。ファイルへのリンク（[案](a.png) など）だけ、文中のパスと同じく押せるようにする（行き先は、画像・文字なら画面、ほかはアプリ）
     a.removeAttribute("href");
     const path = localPath(href, base);
-    if (path) Object.assign(a, { className: "file-link", title: "画面で開く" }).dataset.path = path;
+    if (path) Object.assign(a, { className: "file-link", title: linkTitle(path) }).dataset.path = path;
   }
   linkFiles(el);
+  inlineImages(el);
   addCopyButtons(el);
   renderMermaid(el);
   return el;
@@ -137,7 +143,7 @@ function openSvg(svg) {
   if (!$("file").open) $("file").showModal();
 }
 
-// ---------------- 文中のファイルのパス（押すと中身を画面で開く） ----------------
+// ---------------- 文中のファイルのパス（押すと、画像と文字のファイルは画面で、ほかはアプリで開く） ----------------
 
 const FILE_RE = /(?:[A-Za-z]:[\\/][^\s`'"<>|*?、。，「」（）()]+|(?:secretary|agents|system|\.claude)\/[^\s`'"<>|*?、。，「」（）()]+|\b(?:CLAUDE|README)\.md)\.?[A-Za-z0-9]*/g;
 const looksFile = (s) => /\.[A-Za-z0-9]{1,8}$/.test(s);
@@ -171,7 +177,28 @@ export function linkFiles(root) {
   }
   return root;
 }
-const fileLink = (path, inner) => h("a", { class: "file-link", data: { path }, title: "画面で開く" }, inner);
+const fileLink = (path, inner) => h("a", { class: "file-link", data: { path }, title: linkTitle(path) }, inner);
+
+// 押したときの行き先。画像と文字のファイルは画面のダイアログで開き、Office・PDF・zip などは OS のアプリで開く
+// （アプリで開けなかったときの咎めは、サーバーが toast で返す）
+function openLink(path) {
+  if (shownInDialog(path)) return openFile(path);
+  if (!send({ type: "fileOpen", p: path })) toast("サーバーにつながっていないので、開けません");
+}
+
+// 地の文に書かれた画像のパスは、その場に絵として出す（押すと画面のダイアログで大きく開く）。
+// ![alt](パス) の形は localImages が先に img にしているので、ここで見るのは .file-link だけ
+function inlineImages(root) {
+  for (const a of root.querySelectorAll("a.file-link")) {
+    const path = a.dataset.path;
+    if (!IMAGE_EXT.test(path)) continue;
+    // 押した所で、外の畳（チャットの長い書き込み）が開かないよう伝えない（図の mermaid-box と同じ）
+    const im = h("img", { class: "md-img", src: `/api/file?p=${encodeURIComponent(path)}`, alt: path, loading: "lazy", title: "押すと大きく開く" });
+    im.onclick = (e) => (e.stopPropagation(), openFile(path));
+    a.replaceWith(im);
+  }
+}
+
 document.addEventListener(
   "click",
   (e) => {
@@ -179,7 +206,7 @@ document.addEventListener(
     if (!a) return;
     e.preventDefault();
     e.stopPropagation();
-    openFile(a.dataset.path);
+    openLink(a.dataset.path);
   },
   true,
 );
@@ -194,7 +221,7 @@ export async function openFile(path) {
   $("fileBody").replaceChildren(div("empty", "読み込み中…"));
   if (!$("file").open) $("file").showModal();
   try {
-    if (/\.(png|jpe?g|webp|gif)$/i.test(path)) {
+    if (IMAGE_EXT.test(path)) {
       // 開くたびに別の URL にする（同じ URL だと、ブラウザがこのページで前に読んだ画像を使い回し、上書きされても前の画像が出る）
       const src = `/api/file?p=${encodeURIComponent(path)}&t=${Date.now()}`;
       const im = h("img", { class: "file-img", src, alt: path });
