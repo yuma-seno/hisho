@@ -1,7 +1,8 @@
 // リマインドの表（reminders.json）の読み書き：中身の検査・一時ファイル → 置き換え。書くのはサーバーだけ（ロックは無い）。
 // 表は %LOCALAPPDATA%\hisho\clock\reminders.json（CLOCK_HOME があればそこ）。利用者が手で直してもよい。決まりのある欄は厳しく読む：
 //   一番上の欄は next・items（と、任意の version）。各項目は id（r＋0 で始まらない数字。重ならない）・at（日本時間の「YYYY-MM-DD HH:MM」）・text（空でない文）・createdAt（ISO）と、
-//   任意の to（宛先のエージェント名。無ければ secretary）・firedAt（ISO。くり返しには付かない）・every（規則。決まった書き方と同じ文字）・lastFiredAt（ISO。くり返しだけ）。
+//   任意の to（宛先のエージェント名。無ければ secretary）・firedAt（ISO。くり返しには付かない）・every（規則。決まった書き方と同じ文字）・lastFiredAt（ISO。くり返しだけ）・
+//   skipQuiet（true だけ。あるときは「新着も期限もない回は届けない」＝変化がなければ飛ばす。無ければ書かない）。
 //   next は ID の最大より大きい整数。これらが 1 つでも外れていたら、表全体を読めないものとして扱う（何も鳴らさず、何も書かない）。先頭の BOM は外して読む。ファイルが無いのは空。
 //   形の番号 version：無い＝1（今のコードが読み書きできる最大）。これより新しい番号（整数でないものも）は、新しい版が書いたものなので、何も鳴らさず・何も書かず・書き換えない（一覧は読める）。
 //   今は表に version を書き足さない（0.1.11 以前は知らない欄が 1 つで表全体を断るため）。上に無い知らない欄（一番上・各項目）は、断らずに読み、書き直しても残す
@@ -14,7 +15,7 @@ import { parseAt, parseRule, ruleText } from "./rule.ts";
 
 export const SECRETARY = "secretary";
 export const AGENT_NAME = /^[a-z][a-z0-9-]*$/; // エージェント名（app/paths.ts の NAME_RE と同じ）
-export type Reminder = { id: string; at: string; text: string; createdAt: string; to?: string; firedAt?: string; every?: string; lastFiredAt?: string };
+export type Reminder = { id: string; at: string; text: string; createdAt: string; to?: string; firedAt?: string; every?: string; lastFiredAt?: string; skipQuiet?: boolean };
 export const REMIND_VERSION = 1; // reminders.json の形の番号（今のコードが読み書きできる最大。無い＝1）
 // version と extra（一番上の知らない欄）は、ファイルにあったときだけ持つ（書き直しても、そのまま残す）。各項目の知らない欄も、項目の中に残す
 export type Reminders = { next: number; items: Reminder[]; version?: number; extra?: Record<string, unknown> };
@@ -33,7 +34,7 @@ export const why = (e: any): string => String(e?.message ?? e);
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const isIso = (v: unknown): v is string => typeof v === "string" && ISO.test(v) && !isNaN(Date.parse(v)) && new Date(v).toISOString() === v; // 往復して同じ文字になるものだけ
 const TOP_KEYS = ["next", "items", "version"];
-const ITEM_KEYS = ["id", "at", "text", "createdAt", "to", "firedAt", "every", "lastFiredAt"];
+const ITEM_KEYS = ["id", "at", "text", "createdAt", "to", "firedAt", "every", "lastFiredAt", "skipQuiet"];
 // 中身を確かめる。外れたものは全件（ID・欄・値）を理由にして返す（1 件でもあれば、全体を読めないものとして扱う）
 function validate(o: unknown): { data: Reminders } | { errors: string[] } {
   if (o === null || typeof o !== "object" || Array.isArray(o)) return { errors: ["中身が { … } の形ではない"] };
@@ -59,6 +60,7 @@ function validate(o: unknown): { data: Reminders } | { errors: string[] } {
       if (!isIso(r.createdAt)) bad("createdAt", `ISO の日時（2026-11-17T00:00:00.000Z の形）ではない（${show(r.createdAt)}）`);
       if (r.firedAt !== undefined && !isIso(r.firedAt)) bad("firedAt", `ISO の日時ではない（${show(r.firedAt)}）`);
       if (r.lastFiredAt !== undefined && !isIso(r.lastFiredAt)) bad("lastFiredAt", `ISO の日時ではない（${show(r.lastFiredAt)}）`);
+      if (r.skipQuiet !== undefined && r.skipQuiet !== true) bad("skipQuiet", `あるときは true だけ（false は書かない）（${show(r.skipQuiet)}）`);
       if (r.every !== undefined) {
         const rule = parseRule(r.every);
         if (typeof rule === "string") bad("every", `規則として読めない（${show(r.every)}）`);
@@ -72,7 +74,7 @@ function validate(o: unknown): { data: Reminders } | { errors: string[] } {
   if (!Number.isInteger(top.next) || (top.next as number) <= top0) errors.push(`next：ID の最大（r${top0}）より大きい整数ではない（${show(top.next)}）`);
   if (errors.length) return { errors };
   const unknownOf = (r: Reminder) => Object.fromEntries(Object.entries(r).filter(([k]) => !ITEM_KEYS.includes(k))); // 知らない欄は、そのまま残す
-  const keep = (r: Reminder): Reminder => ({ id: r.id, at: r.at, text: r.text, createdAt: r.createdAt, ...(r.to !== undefined ? { to: r.to } : {}), ...(r.firedAt !== undefined ? { firedAt: r.firedAt } : {}), ...(r.every !== undefined ? { every: r.every } : {}), ...(r.lastFiredAt !== undefined ? { lastFiredAt: r.lastFiredAt } : {}), ...unknownOf(r) });
+  const keep = (r: Reminder): Reminder => ({ id: r.id, at: r.at, text: r.text, createdAt: r.createdAt, ...(r.to !== undefined ? { to: r.to } : {}), ...(r.firedAt !== undefined ? { firedAt: r.firedAt } : {}), ...(r.every !== undefined ? { every: r.every } : {}), ...(r.lastFiredAt !== undefined ? { lastFiredAt: r.lastFiredAt } : {}), ...(r.skipQuiet !== undefined ? { skipQuiet: r.skipQuiet } : {}), ...unknownOf(r) });
   return { data: { ...(top.version !== undefined ? { version: top.version as number } : {}), ...(Object.keys(extra).length ? { extra } : {}), next: top.next as number, items: items.map(keep) } };
 }
 
@@ -137,8 +139,8 @@ export function save(data: Reminders, file: string, now = Date.now(), clock: Clo
   return out;
 }
 
-// 足す。ID を含む 1 件を返す。to は秘書宛てなら付けない（宛先の無いものは秘書宛て）
-export function add(data: Reminders, at: string, text: string, now = Date.now(), every?: string, to?: string): { data: Reminders; item: Reminder } {
-  const item: Reminder = { id: `r${data.next}`, at, text, createdAt: new Date(now).toISOString(), ...(to && to !== SECRETARY ? { to } : {}), ...(every ? { every } : {}) };
+// 足す。ID を含む 1 件を返す。to は秘書宛てなら付けない（宛先の無いものは秘書宛て）。skipQuiet は、あるときだけ true で付ける（1 回きりに付けられないことは ops.ts が断る）
+export function add(data: Reminders, at: string, text: string, now = Date.now(), every?: string, to?: string, skipQuiet?: boolean): { data: Reminders; item: Reminder } {
+  const item: Reminder = { id: `r${data.next}`, at, text, createdAt: new Date(now).toISOString(), ...(to && to !== SECRETARY ? { to } : {}), ...(every ? { every } : {}), ...(skipQuiet ? { skipQuiet: true } : {}) };
   return { data: { ...data, next: data.next + 1, items: [...data.items, item] }, item };
 }

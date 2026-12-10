@@ -1,8 +1,9 @@
-// 画面（public/）とひな形（template/）の読み出し。ディスクから読む
-import { readdirSync, readFileSync, statSync } from "node:fs";
+// 画面（public/）とひな形（template/）、決まりの本文（base/）の読み出し。ディスクから読む
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import * as stage from "../../../install/stage.cjs";
-import { appHome } from "../os/app-home.ts";
+import { appHome, chatArchiveHome } from "../os/app-home.ts";
+import { applySections, type SectionContext } from "../core/sections.ts";
 
 const ENGINE = resolve(import.meta.dir, "..", "..");
 const PUBLIC_DIR = join(ENGINE, "public");
@@ -37,7 +38,30 @@ export function templateFiles(): TemplateFile[] {
 
 // エンジンが持つ共通の決まり（<パッケージ>/base/。engine/ の隣）。rel は base/ からの相対（"common/AGENTS.md"）。書き込みは base.ts
 const BASE_DIR = resolve(ENGINE, "..", "base");
-export const baseText = (rel: string): string => readFileSync(join(BASE_DIR, rel), "utf8").replace(/\r\n/g, "\n");
+
+// 決まりの本文を出すときの文脈：OS と、使っている機能（保存庫の設定がある・受信の部品がある）。試験は引数で差し替える。
+// 機能の有無は読むたびに確かめる（保存庫の設定は後から置けるので、一度決めたら変わらないものとして扱わない）
+export function baseContext(platform: string = process.platform, ws: string = process.env.HISHO_WORKSPACE ?? ""): SectionContext {
+  return { platform, archive: existsSync(archiveSettingsPath()), receivers: hasReceivers(ws) };
+}
+
+// 保存庫の設定の置き場所（archive/lib/paths.ts の SETTINGS_PATH と同じ。あちらの家の解き方は os/app-home.ts の chatArchiveHome と同じ約束）
+const archiveSettingsPath = () => process.env.CHAT_ARCHIVE_SETTINGS || join(chatArchiveHome(), "settings.json");
+
+// 受信の部品がワークスペースに置かれているか（receivers/adapters/<名前>/。保存庫の部品の置き場所）
+function hasReceivers(ws: string): boolean {
+  if (!ws) return false;
+  try {
+    return readdirSync(join(ws, "receivers", "adapters"), { withFileTypes: true }).some((d) => d.isDirectory());
+  } catch {
+    return false;
+  }
+}
+
+// 決まりの本文。`<!-- if:条件 -->` の段は、今の OS と使っている機能で要らないものを外して返す（core/sections.ts）
+export const baseText = (rel: string, ctx: SectionContext = baseContext()): string =>
+  applySections(readFileSync(join(BASE_DIR, rel), "utf8").replace(/\r\n/g, "\n"), ctx, rel);
+
 // base/ の中のファイルを、会話の中から開けるパスで。版の写しから動いているときは、版で変わらない <家>/current/base/…（更新で版が入れ替わっても同じ。版のフォルダのパスは古くなる）。リポジトリから動かしているときは base/ そのもの
 export function baseOpenPath(rel: string, home: string = appHome("hisho"), baseDir: string = BASE_DIR): string {
   return stage.isVersionCopy(home, resolve(baseDir, "..")) ? join(home, "current", "base", rel) : join(baseDir, rel);

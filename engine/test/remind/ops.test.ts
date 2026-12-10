@@ -39,6 +39,18 @@ describe("remind_add", () => {
     refuses(() => remindAdd(env(e.file, { makeIsOff: () => () => true }), { to: "dev", every: "平日 09:00", text: "x" }), /次の回/);
     expect(existsSync(e.file)).toBe(false);
   });
+  test("skipQuiet：くり返しに付けて足せる（一覧に「変化がなければ飛ばす」）。1 回きりには付けられない（何も保存しない）。付けなければ欄ごと無い", () => {
+    const e = env();
+    expect(remindAdd(e, { to: "secretary", every: "平日 09:00", text: "見直し", skipQuiet: true })).toContain("変化がなければ飛ばす");
+    expect(items(e)[0]).toMatchObject({ every: "平日 09:00", skipQuiet: true });
+    expect(remindList(e, {})).toContain("変化がなければ飛ばす");
+    remindAdd(e, { to: "secretary", every: "平日 10:00", text: "ふつう" });
+    expect("skipQuiet" in items(e)[1]).toBe(false);
+    expect(remindList(e, {}).split("\n")[0]).not.toContain("変化がなければ飛ばす");
+    const one = env();
+    refuses(() => remindAdd(one, { to: "secretary", at: "2026-11-18 10:00", text: "x", skipQuiet: true }), /1 回きり/);
+    expect(existsSync(one.file)).toBe(false);
+  });
   test("表が読めないときは書かない（理由を出し、中身は変わらない）", () => {
     const f = fileN(); writeFileSync(f, "{ぼろぼろ");
     refuses(() => remindAdd(env(f), { to: "dev", at: "2026-11-18 10:00", text: "x" }), /読めない/);

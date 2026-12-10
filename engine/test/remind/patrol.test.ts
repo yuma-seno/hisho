@@ -6,7 +6,7 @@ import { fakeClock, fileN, mk, ms, none, rec, wr } from "./harness.ts";
 
 type Call = { to: string; text: string; settle: (ok: boolean | Error) => void };
 // 偽の届け先。auto が true なら、すぐ ok（false なら ng）で返す。"pending" なら calls[i].settle で返す
-function rig(o: { items?: object[]; at?: string; has?: (a: string) => boolean; auto?: boolean | "pending"; next?: number; status?: (to: string) => string | undefined; paused?: () => boolean } = {}) {
+function rig(o: { items?: object[]; at?: string; has?: (a: string) => boolean; auto?: boolean | "pending"; next?: number; status?: (to: string) => string | undefined; paused?: () => boolean; quiet?: () => boolean } = {}) {
   const file = fileN();
   wr(file, o.items ?? [], o.next ?? 99);
   const t = { now: ms(o.at ?? "2026-11-17 09:00") };
@@ -14,6 +14,7 @@ function rig(o: { items?: object[]; at?: string; has?: (a: string) => boolean; a
   const mode = { auto: o.auto ?? true }; // 途中で変えられる（ng が続いたあと ok に戻す、など）
   const alerts: { key: string; on: boolean; text: string }[] = []; // 上げた・下げたものだけ（上げていないものへの最初の「異常なし」は raw にだけ入る）
   const raw: { key: string; on: boolean }[] = [];
+  const logs: string[] = [];
   const up = new Set<string>();
   const p = createPatrol({
     file,
@@ -34,11 +35,13 @@ function rig(o: { items?: object[]; at?: string; has?: (a: string) => boolean; a
     makeIsOff: () => none,
     status: o.status,
     paused: o.paused,
+    quiet: o.quiet,
+    log: (s) => logs.push(s),
     clock: fakeClock(t.now),
   });
   const table = () => JSON.parse(readFileSync(file, "utf8"));
   const item = (id: string) => table().items.find((r: any) => r.id === id);
-  return { file, t, calls, alerts, raw, p, table, item, mode };
+  return { file, t, calls, alerts, raw, logs, p, table, item, mode };
 }
 
 describe("鳴らすもの", () => {
@@ -97,6 +100,42 @@ describe("鳴らすもの", () => {
     r.t.now += 60_000;
     await r.p.tick();
     expect(r.calls.length).toBe(1);
+  });
+  test("変化なしの回は、skipQuiet の項目を届けずに「鳴った」にする（くり返しは次の回へ進む）。ログに 1 行残し、次の見回りで出直さない", async () => {
+    const r = rig({ items: [rec("r1", "2026-11-17 09:00", "平日 09:00", { skipQuiet: true })], quiet: () => true });
+    await r.p.tick();
+    expect(r.calls).toEqual([]); // 会話を起こさない
+    expect(r.item("r1")).toMatchObject({ at: "2026-11-18 09:00", lastFiredAt: new Date(r.t.now).toISOString() });
+    expect(r.item("r1").firedAt).toBeUndefined();
+    expect(r.logs).toEqual(["変化がなかったので飛ばした: r1（11/17 09:00）"]);
+    r.t.now += 60_000;
+    await r.p.tick();
+    expect(r.calls).toEqual([]);
+    expect(r.logs.length).toBe(1);
+  });
+  test("変化があるときは、skipQuiet の項目も従来どおり届ける", async () => {
+    const r = rig({ items: [rec("r1", "2026-11-17 09:00", "平日 09:00", { skipQuiet: true })], quiet: () => false });
+    await r.p.tick();
+    expect(r.calls.length).toBe(1);
+    expect(r.calls[0].text).toContain("r1（11/17 09:00）：文r1");
+    expect(r.item("r1").lastFiredAt).toBeTruthy();
+    expect(r.logs).toEqual([]);
+  });
+  test("同じ宛先に混ざるときは、skipQuiet でない項目だけを 1 通で届け、skipQuiet の項目は「鳴った」にする", async () => {
+    const r = rig({ items: [rec("r1", "2026-11-17 09:00", "平日 09:00", { skipQuiet: true }), mk("r2", "2026-11-17 09:00")], quiet: () => true });
+    await r.p.tick();
+    expect(r.calls.length).toBe(1);
+    expect(r.calls[0].to).toBe("secretary");
+    expect(r.calls[0].text).toContain("r2（11/17 9:00）");
+    expect(r.calls[0].text).not.toContain("r1");
+    expect(r.item("r1").lastFiredAt).toBeTruthy();
+    expect(r.item("r2").firedAt).toBeTruthy();
+  });
+  test("quiet を渡されていなければ、skipQuiet の項目も従来どおり届ける", async () => {
+    const r = rig({ items: [rec("r1", "2026-11-17 09:00", "平日 09:00", { skipQuiet: true })] });
+    await r.p.tick();
+    expect(r.calls.length).toBe(1);
+    expect(r.item("r1").lastFiredAt).toBeTruthy();
   });
 });
 

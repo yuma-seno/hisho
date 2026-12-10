@@ -1,6 +1,8 @@
 // 入力欄（チャット・エージェントへのメッセージで共通）。
-// Enter は改行、Ctrl+Enter（Mac は ⌘+Enter）か送るボタンで送る。画像はボタン・貼り付け・ドラッグで添える（大きいものは縮める）。
+// Enter は改行、Ctrl+Enter（Mac は ⌘+Enter）か送るボタンで送る。設定の「Enter で送る」をオンにすると、Enter で送り Shift+Enter で改行する
+// （案内の文も、その設定に従って替わる）。画像はボタン・貼り付け・ドラッグで添える（大きいものは縮める）。
 // 書きかけは、行き先（key）ごとにこの画面の中で控える（ほかの画面へ移っても消えない）
+import { enterSends, onPrefs, sendHint, sendsOnKey } from "./prefs.js";
 import { div, h, icon, store, toast } from "./util.js";
 import { draftEmpty, mergeDraft } from "./views/talk-logic.js";
 
@@ -47,16 +49,21 @@ async function shrinkImage(f) {
 // 1 回に送れる画像の合計（base64）。サーバーとのつなぎは 1 通 32MB までなので、余裕を持たせる
 const MAX_TOTAL = 20 * 1024 * 1024;
 
-// 指で触る端末（スマホ）には、Ctrl+Enter の案内を出さない
+// 指で触る端末（スマホ）には、送るキーの案内を出さない
 const touch = matchMedia("(pointer: coarse)").matches;
-const hint = (p) => (touch ? p.replace(/（Ctrl\+Enter で送る）|。Ctrl\+Enter で送る/g, "") : p);
+// 呼び出し側の案内の後ろに、送り方の案内を付ける（設定の「Enter で送る」で替わる）
+const hint = (p) => (p && !touch ? p + sendHint(enterSends()) : p);
 
 export function composer({ placeholder = "", onSend, onReply, images: allowImages = true, sendTip = "送る（Ctrl+Enter）" }) {
   let key = "";
   let images = [];
   let reply = null; // 引用の元のメッセージの ID（書きかけと一緒に控える。変わったら onReply）
   const setReply = (id) => ((reply = id || null), onReply?.(reply));
-  const input = h("textarea", { rows: 1, placeholder: hint(placeholder), autocomplete: "off", enterkeyhint: "enter" });
+  let base = placeholder; // 呼び出し側の案内（送り方の案内は hint が付ける）
+  const input = h("textarea", { rows: 1, autocomplete: "off", enterkeyhint: "enter" });
+  const paintHint = () => (input.placeholder = hint(base));
+  paintHint();
+  onPrefs((what) => what === "enterSend" && paintHint()); // 設定を変えたら、出ている案内もその場で替える
   const attachRow = div("attach-row");
   attachRow.hidden = true;
   const file = h("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
@@ -102,7 +109,9 @@ export function composer({ placeholder = "", onSend, onReply, images: allowImage
 
   input.addEventListener("input", () => (grow(), save()));
   input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing) (e.preventDefault(), form.requestSubmit());
+    if (e.key !== "Enter" || !sendsOnKey(e, enterSends())) return; // Enter のときだけ、端末の控え（Enter で送るか）を読む
+    e.preventDefault();
+    form.requestSubmit();
   });
   input.addEventListener("paste", (e) => {
     const files = [...(e.clipboardData?.files ?? [])].filter((f) => /^image\//.test(f.type));
@@ -150,7 +159,7 @@ export function composer({ placeholder = "", onSend, onReply, images: allowImage
       renderAttach();
       requestAnimationFrame(grow);
     },
-    setPlaceholder: (p) => (input.placeholder = hint(p)),
+    setPlaceholder: (p) => ((base = p), paintHint()),
     clear,
     // 送れなかった文（と引用）を、その行き先の書きかけに戻す（今の書きかけがあれば、後ろに足す。今の引用は上書きしない）
     stash(k, text, imgs = [], replyTo = null) {

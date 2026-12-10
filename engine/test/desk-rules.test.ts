@@ -4,10 +4,11 @@ import { snapshot, type DeskState } from "../lib/core/desk-view.ts";
 import type { Change, Todo } from "../lib/core/desk-types.ts";
 import { dueText, isDue, setBadDue } from "../public/js/util.js";
 
+// 無印（turn なし）がふつう。人待ちは turn: "waiting"
 const todo = (id: string, o: Record<string, unknown> = {}): Todo =>
-  ({ id, turn: "you", title: id, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", ...o }) as Todo;
+  ({ id, title: id, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", ...o }) as Todo;
 const desk = (todos: Todo[], changes: Change[] = []): DeskState => ({ todos, broken: [], changes, tickets: new Map(), works: [], messages: [] });
-const change = (diff: Change["diff"]): Change => ({ id: "c1", ts: "2026-01-02T00:00:00Z", by: "secretary", action: "update", todo: "t1", title: "t1", turn: "you", summary: "", detail: "", diff });
+const change = (diff: Change["diff"]): Change => ({ id: "c1", ts: "2026-01-02T00:00:00Z", by: "secretary", action: "update", todo: "t1", title: "t1", summary: "", detail: "", diff });
 
 describe("snapshot が画面に渡す規則", () => {
   test("済んでいない TODO は優先度の高い順 → 期限の近い順 → 更新の新しい順に並べ、済んだものは後ろに今の順のまま", () => {
@@ -25,24 +26,47 @@ describe("snapshot が画面に渡す規則", () => {
     expect(s.todos.map((t) => t.id)).toEqual(["t3", "t2", "t5", "t4", "t6", "t1", "t7"]);
   });
 
-  test("TODO ごとに、区分・優先度が読めるかを付ける", () => {
-    const [good, bad] = snapshot(desk([todo("t1", { priority: 0 }), todo("t2", { turn: "now", priority: 101 })])).todos;
-    expect(good.ok).toEqual({ turn: true, priority: true });
-    expect(bad.ok).toEqual({ turn: false, priority: false });
+  test("TODO ごとに、区分・優先度・重さが読めるかを付ける", () => {
+    const [good, bad] = snapshot(desk([todo("t1", { priority: 0, weight: "heavy" }), todo("t2", { turn: "now", priority: 101, weight: "huge" })])).todos; // turn: now は前の段の名前で、今の区分ではない
+    expect(good.ok).toEqual({ turn: true, priority: true, weight: true });
+    expect(bad.ok).toEqual({ turn: false, priority: false, weight: false });
     expect(snapshot(desk([todo("t1", { priority: 1.5 })])).todos[0].ok).toMatchObject({ priority: false });
-    expect(snapshot(desk([todo("t1")])).todos[0].ok).toMatchObject({ priority: true }); // 無いのは読める（作業と同じ）
+    expect(snapshot(desk([todo("t1")])).todos[0].ok).toMatchObject({ priority: true, weight: true }); // 無いのは読める（作業と同じ）
   });
 
-  test("区分の並び・名前（前の段も）・前の段が今のどの区分か", () => {
+  test("区分の並び・名前（前の区分・前の段の名前も）", () => {
     const s = snapshot(desk([]));
-    expect(s.turns).toEqual([["you", "あなたの番"], ["waiting", "人待ち"], ["working", "秘書が対応中"]]);
-    expect(s.turnNames).toMatchObject({ you: "あなたの番", waiting: "人待ち", working: "秘書が対応中", now: "今すぐ（前の段）", soon: "近いうちに（前の段）" });
-    expect(s.turnNow).toEqual({ now: "you", soon: "you" });
+    expect(s.turns).toEqual([["waiting", "人待ち"]]); // 無印は値を持たない（画面の並びは turns.js）
+    expect(s.turnNames).toMatchObject({ waiting: "人待ち", you: "あなたの番（前の区分）", working: "秘書が対応中（前の区分）", now: "今すぐ（前の段）", soon: "近いうちに（前の段）" });
   });
 
   test("区分をまたいでも、優先度の順に並べて渡す（画面が区分ごとに分ける）", () => {
-    const s = snapshot(desk([todo("t1", { turn: "working", priority: 90 }), todo("t2", { turn: "waiting", priority: 80 }), todo("t3", { turn: "you", priority: 1 }), todo("t4", { turn: "you", priority: 5 })]));
+    const s = snapshot(desk([todo("t1", { priority: 90 }), todo("t2", { turn: "waiting", priority: 80 }), todo("t3", { priority: 1 }), todo("t4", { priority: 5 })]));
     expect(s.todos.map((t) => t.id)).toEqual(["t1", "t2", "t4", "t3"]);
+  });
+
+  test("印は、開いている TODO に、付いた書き込みだけで付く（既読は見ない）。済んだものには付けない", () => {
+    const d = desk([todo("t1"), todo("t2"), todo("t3"), todo("t4", { doneAt: "2026-01-03T00:00:00Z" })]);
+    const msg = (id: string, by: "user" | "secretary", todos: string[], ts = "2026-01-02T00:00:00Z") => ({ id, ts, by, text: id, todos }) as DeskState["messages"][number];
+    d.messages = [msg("m1", "secretary", ["t1"]), msg("m2", "user", ["t2"]), msg("m3", "secretary", ["t3"]), msg("m4", "user", ["t3"]), msg("m5", "user", ["t4"]), msg("m6", "user", [])];
+    d.chatRead = "m6"; // 既読の位置は印に効かない
+    const s = snapshot(d);
+    expect(s.mark).toEqual({ t1: "new", t2: "owed", t3: "owed" }); // t4 は済んだので出さない。付け先のない書き込みも印に効かない
+    // ユーザーが書けば秘書の番、秘書が返せば返信あり
+    d.messages.push(msg("m7", "secretary", ["t2"]));
+    expect(snapshot(d).mark.t2).toBe("answered");
+  });
+
+  test("チャットの未読は、既読の位置より新しい、TODO に付いていない秘書の書き込みの数", () => {
+    const d = desk([]);
+    const msg = (id: string, by: "user" | "secretary", todos: string[]) => ({ id, ts: "2026-01-02T00:00:00Z", by, text: id, todos }) as DeskState["messages"][number];
+    d.messages = [msg("m1", "secretary", []), msg("m2", "secretary", ["t1"]), msg("m3", "user", []), msg("m4", "secretary", []), msg("m5", "secretary", [])];
+    d.chatRead = "m2";
+    expect(snapshot(d).chatUnread).toBe(2); // m2（TODO 付き）・m3（ユーザー自身）は数えない
+    d.chatRead = "m5";
+    expect(snapshot(d).chatUnread).toBe(0);
+    d.chatRead = "";
+    expect(snapshot(d).chatUnread).toBe(3);
   });
 
   test("期限として読めない値（無い日・型違い・空）は badDue に、TODO と変化の記録のどちらの分も入る。読める値・無い値は入れない", () => {
@@ -71,12 +95,53 @@ describe("画面（util.js）は badDue だけで期限を読む", () => {
   });
 });
 
-describe("区分の名前は画面と同じ", () => {
-  test("TURNS・TURN_LABEL（サーバー）と turns.js の並び・名前が一致する", async () => {
-    const { TURNS, TURN_LABEL } = await import("../lib/core/desk-types.ts");
+// 画面の部品（util.js の h）が要素を作れるように、document の代わりを置く
+const fakeEl = (tag: string) => ({
+  tag, className: "", textContent: "", attrs: {} as Record<string, string>, kids: [] as unknown[], dataset: {},
+  setAttribute(k: string, v: string) { this.attrs[k] = v; },
+  append(...c: unknown[]) { this.kids.push(...c); },
+  addEventListener() {},
+});
+
+describe("区分・印の名前は画面と同じ", () => {
+  test("TURNS・TURN_LABEL・MARK_LABEL（サーバー）と turns.js の並び・名前が一致する", async () => {
+    const { TURNS, TURN_LABEL, MARK_LABEL } = await import("../lib/core/desk-types.ts");
     const js = await import("../public/js/views/turns.js");
-    expect(js.TURN_LABELS).toEqual(TURN_LABEL);
-    expect(TURN_LABEL.working).toBe("秘書が対応中");
-    expect(Object.keys(js.TURN_LABELS)).toEqual(TURNS);
+    expect(js.TURN_LABELS).toEqual({ "": "無印", ...TURN_LABEL }); // 画面は無印（turn を持たない）の名前も持つ
+    expect(TURN_LABEL.waiting).toBe("人待ち");
+    expect(js.MARK_LABELS).toEqual(MARK_LABEL);
+    // 画面の並びは無印（""）を含む（サーバーの todo_list と同じ順）
+    expect(js.TURNS).toEqual(["", ...TURNS]);
+  });
+  test("WEIGHTS・WEIGHT_LABEL（サーバー）と turns.js の値・札の字が一致する（札は軽・中・重の 1 字だけ）", async () => {
+    const { WEIGHTS, WEIGHT_LABEL } = await import("../lib/core/desk-types.ts");
+    const js = await import("../public/js/views/turns.js");
+    expect(js.WEIGHTS).toEqual(WEIGHTS);
+    expect(js.WEIGHT_LABELS).toEqual(WEIGHT_LABEL);
+    expect(Object.values(WEIGHT_LABEL)).toEqual(["軽", "中", "重"]);
+  });
+  test("重さの札：付いていない TODO には出さない。読めない値は「おかしい」の札（おかしいかの判断はサーバーの ok.weight と同じ）", async () => {
+    const { weightTag } = (await import("../public/js/views/turns.js")) as any;
+    const had = (globalThis as any).document;
+    (globalThis as any).document = { createElement: fakeEl }; // 部品（h）が要素を作れるように（quote-todo.test.ts と同じ形の代わり）
+    try {
+      expect(weightTag({})).toBeNull();
+      expect(weightTag({ weight: null })).toBeNull();
+      expect(weightTag({ weight: "heavy", ok: { weight: true } }).textContent).toBe("重");
+      expect(weightTag({ weight: "mid" }).textContent).toBe("中"); // ok が無ければ同じ規則で見る
+      expect(weightTag({ weight: "huge" }).textContent).toBe("重さがおかしい");
+      expect(weightTag({ weight: "heavy", ok: { weight: false } }).textContent).toBe("重さがおかしい"); // サーバーの判断があればそれに従う
+    } finally {
+      (globalThis as any).document = had;
+    }
+  });
+  test("画面から変えてよい優先度か：済んだ TODO・値の無いもの・読めないものは札のまま（サーバーが断るものは押させない）", async () => {
+    const { priorityEditable } = (await import("../public/js/views/turns.js")) as any;
+    expect(priorityEditable({ priority: 0 })).toBe(true);
+    expect(priorityEditable({ priority: 100 })).toBe(true);
+    expect(priorityEditable({ priority: 0, doneAt: "2026-11-01T00:00:00Z" })).toBe(false);
+    expect(priorityEditable({})).toBe(false);
+    expect(priorityEditable({ priority: 101 })).toBe(false);
+    expect(priorityEditable({ priority: 1.5 })).toBe(false);
   });
 });

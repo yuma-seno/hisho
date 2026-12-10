@@ -117,6 +117,20 @@ function head() {
   menuEl.replaceChildren(
     h("button", { type: "button", role: "menuitem", html: `${icon("calendar")}日時へ移動`, onclick: () => ((menuEl.hidden = true), openJump()) }),
     h("button", { type: "button", role: "menuitem", html: `${icon("chevron")}${expandAll ? "すべて畳む" : "すべて開く"}`, onclick: () => ((menuEl.hidden = true), setExpandAll(!expandAll)) }),
+    a
+      ? h("button", {
+          type: "button",
+          role: "menuitem",
+          html: `${icon("edit")}名前を変える`,
+          onclick: () => {
+            menuEl.hidden = true;
+            const v = prompt(`表示名を変えます（${cur === SECRETARY ? "secretary" : `agents/${cur}`}/agent.md の label の行だけを書き換えます）`, a.label);
+            const label = (v ?? "").trim();
+            if (!label || label === a.label) return;
+            send({ type: "rename", agent: cur, label });
+          },
+        })
+      : null,
     a?.sessionId ? h("button", { type: "button", role: "menuitem", html: `${icon("chat")}会話 ID をコピー`, onclick: () => ((menuEl.hidden = true), copyText(a.sessionId, "会話 ID をコピーしました")) }) : null,
     a?.sessionId
       ? h("button", {
@@ -148,7 +162,7 @@ function head() {
   comp.el.hidden = sec;
   secNote.hidden = !sec;
   retNote.hidden = true;
-  comp.setPlaceholder(a && a.activity === "closed" && a.sessionId ? `${labelOf(cur)}へのメッセージ（休止中。書くと起きます。Ctrl+Enter で送る）` : `${labelOf(cur)}へのメッセージ（Ctrl+Enter で送る）`);
+  comp.setPlaceholder(a && a.activity === "closed" && a.sessionId ? `${labelOf(cur)}へのメッセージ（休止中。書くと起きます）` : `${labelOf(cur)}へのメッセージ`);
 }
 
 // しまったエージェント：見るだけ（メニューは日時へ移動・すべて開くだけ。戻る先は引き継ぎメモの画面）
