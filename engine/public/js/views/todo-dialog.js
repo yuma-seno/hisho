@@ -7,6 +7,7 @@ import { composer } from "../composer.js";
 import { on, send } from "../conn.js";
 import { fold } from "../fold.js";
 import { mdDiv, userBubble } from "../md.js";
+import { linkTitle } from "../md-link-logic.js";
 import { listedTodo } from "../refs-logic.js";
 import { linkRefs, oldRefs } from "../refs.js";
 import { S } from "../state.js";
@@ -210,7 +211,7 @@ function source(t) {
   const out = [];
   if (chat) out.push(h("a", { class: "dlg-quote", href: `#/chat/${chat}`, title: "チャットで開く" }, text, h("span", { class: "dlg-quote-id", text: chat })));
   else if (url) out.push(h("a", { class: "dlg-quote", href: url, target: "_blank", rel: "noopener noreferrer", title: url }, text, h("span", { class: "dlg-quote-id", html: icon("ext") }, h("span", { text: label }))));
-  else if (path) out.push(h("a", { class: "dlg-quote file-link", data: { path }, title: "画面で開く" }, text, h("span", { class: "dlg-quote-id", text: path })));
+  else if (path) out.push(h("a", { class: "dlg-quote file-link", data: { path }, title: linkTitle(path) }, text, h("span", { class: "dlg-quote-id", text: path })));
   else if (quote || other) out.push(h("div", { class: "dlg-quote" }, text, other ? linkRefs(h("span", { class: "dlg-quote-id", text: other })) : null));
   if (links.length) out.push(h("div", { class: "dlg-links" }, ...links.map(({ url: u, label: l }) => h("a", { class: "dlg-link", href: u, target: "_blank", rel: "noopener noreferrer", title: u, html: icon("ext") }, h("span", { text: l })))));
   return out;

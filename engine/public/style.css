@@ -605,6 +605,10 @@ details.day-sec[open] > summary::before { transform: rotate(90deg); }
 .md-copy > .md-copy-btn:hover { background: var(--hover); }
 .md-copy > blockquote { padding-right: 2.8em; }
 .md img { max-width: 100%; }
+/* 地の文に書かれた画像のパス（md.js が絵にする）。会話の「[画像] パス」の行と同じくらいに抑え、押すとダイアログで大きく開く。
+   object-fit: cover は、チャットが読み込みまで実寸を width・height に書く（talk.js の imgReserve）間、絵を伸ばさずに切り取るため。
+   .bubble-imgs img が同じ理由で持っている */
+.md img.md-img { max-width: 180px; max-height: 160px; border-radius: 8px; cursor: zoom-in; object-fit: cover; }
 .file-link { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .mermaid-box { cursor: zoom-in; overflow-x: auto; margin: .6em 0; }
 .mermaid-big { overflow: auto; }
