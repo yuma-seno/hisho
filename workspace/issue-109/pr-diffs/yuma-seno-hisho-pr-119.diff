@@ -1,0 +1,324 @@
+diff --git a/README.md b/README.md
+index 858057ee..34956297 100644
+--- a/README.md
++++ b/README.md
+@@ -99,7 +99,7 @@ hisho start
+ - 思い出させる。リマインド（`remind_*`）と休みの日（`offday_*`）は、サーバーが 1 分ごとに見て会話へ届けます。「30 分後に」「平日 9 時に」のような待つ・間隔の合図も、ここで受けます。
+ - 通知を止める。業務外の間は、画面の札か秘書の `work_set` でチャットの通知を止めます（書き込みは止めません。`urgent` は通ります）。
+ - 決まりを書き換える。共通の決まり（`.hisho\`）は更新で入れ替わり、書き足し（`CLAUDE.md`・`secretary\agent.md`）は残ります。道具は `agent.md` の `tools:` でエージェントごとに選びます。
+-- 組み込みのスキルに任せる。導入の聞き取り（onboarding）、予定の調整（scheduling）、秘書の見直し（checkups）、エージェントを立てる・しまう（agents）、資料づくり（deck-making）、受信の部品（receivers）、人に送る文を書く（writing）、レビューと試験（review-and-test）、メール・チャット・文字起こしを読む（sources）の 9 つです。
++- 組み込みのスキルに任せる。導入の聞き取り（onboarding）、予定の調整（scheduling）、秘書の見直し（checkups）、エージェントを立てる・しまう（agents）、人と場の知識（knowledge）、資料づくり（deck-making）、受信の部品（receivers）、人に送る文を書く（writing）、レビューと試験（review-and-test）、メール・チャット・文字起こしを読む（sources）の 10 つです。
+ 
+ ## 考え方
+ 
+diff --git a/base/claude-code/claude-code.md b/base/claude-code/claude-code.md
+index 9ff1a9db..b544725f 100644
+--- a/base/claude-code/claude-code.md
++++ b/base/claude-code/claude-code.md
+@@ -27,6 +27,7 @@
+ | 組み込みのスキルへの書き足し | ワークスペースの `skills-add/<プラグイン名>/<スキル名>/before.md`・`after.md`（起動のたびに組み込みのスキルと合成して `.hisho/plugins/` に書き出し、その根をプラグインとして渡す） |
+ | 見直しのスキル | スキル `hisho-secretary:checkups` |
+ | エージェントのスキル | スキル `hisho-secretary:agents` |
++| 知識のスキル | スキル `hisho-secretary:knowledge` |
+ | 推敲のプラグイン yomiyasu（入っているか・入れ方） | 入っているかは `~/.claude/settings.json` の `enabledPlugins` に `yomiyasu@yomiyasu` があるか。入れるのは Claude Code で `/plugin marketplace add nanaism/yomiyasu` と `/plugin install yomiyasu@yomiyasu` |
+ | 道具を探して読み込む道具 | ToolSearch |
+ | Microsoft 365 の道具 | `mcp__claude_ai_Microsoft_365__*`（ToolSearch で読み込む） |
+diff --git a/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
+index 23251f31..d63cebfd 100644
+--- a/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
++++ b/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
+@@ -14,7 +14,7 @@ description: サブエージェントかエージェントに仕事を振る・
+ | 良いところ | 知識（リポジトリ、決まりごと、人）がたまる。下準備が毎回は要らない | 並行して動ける。終わったらしまえる。経緯が混ざらない |
+ | 悪いところ | 一度に 1 つしか進まない。会話が長くなり、要約されるたびに細かい経緯が抜ける。終わりがない | 毎回、下準備から始まる。知識がたまらない |
+ 
+-- 知識がたまることが大事な役目なら、長く置く。並行して進めたい仕事や、終わりのはっきりした仕事なら、仕事ごとに切る。仕事ごとに切るときも、プロジェクトの知識（リポジトリの場所、決まりごと、人、テストの動かし方、過去の落とし穴）は `secretary/work/projects/<プロジェクト>.md` のようなファイルに置いて最初に読ませ、終わるときに分かったことを書き足させる。
++- 知識がたまることが大事な役目なら、長く置く。並行して進めたい仕事や、終わりのはっきりした仕事なら、仕事ごとに切る。仕事ごとに切るときも、プロジェクトの知識（リポジトリの場所、決まりごと、人、テストの動かし方、過去の落とし穴）は場のファイル（`work/knowledge/places/<プロジェクト>.md`。テンプレートは知識のスキル）に置いて最初に読ませ、終わるときに分かったことを書き足させる。
+ - **一度で済むことは、エージェントを作らず、使い捨てのサブエージェントで済ませる。** 一度で済むとは、頼んだら結果が 1 回返ってきて、あとでその件の続きを頼むことがないもの。サブエージェントの結果はこの会話の中にしか残らないので、あとで使うものはファイルに書かせる。
+ 
+ | 一度で済む（サブエージェントでよい） | 一度では済まない（エージェントを作る） |
+diff --git a/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md
+index e714778e..7d691b0c 100644
+--- a/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md
++++ b/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md
+@@ -17,7 +17,7 @@ description: 秘書の見直しのリマインドの表（規則と文）と、
+ |---|---|---|
+ | A | `平日 08:00-20:00 30 分ごと` | `見直しの時間：開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める。そのあと hisho audit を動かし、出た疑いと、開いている TODO・作業の全件を、印（新規・返信あり・秘書の番）・作業・区分と待たせている話・先回り・次の一手・新着（保存庫を使っていないとき）・業務の札の順に 1 件ずつ見る。元の言葉と今の中身を照らし、落ちた作業がないかも見る。この会話で見直しのスキルをまだ読んでいなければ、読んでから「見直しの時間」の節に沿って見る` |
+ | F | `平日 20:00-08:00 120 分ごと` と `休日 120 分ごと`（2 件） | A と同じ文 |
+-| C | `平日 12:00` と `平日 18:00`（2 件） | `昼と夕方の点検：①エージェント：list_agents の全員を 1 体ずつ、残っている仕事と、誰の何を待っているかを会話に書き出してから次へ進む（常駐の係は除く）。PR・案件単位のものは、元の PR・Issue・TODO の今の状態を道具で確かめる（マージ・クローズ・済みなら仕事は終わり）。残る仕事が無ければ、引き継ぎメモを頼んでしまう。待ちがあれば待ちを書いて残す。頼んで返ってこないもの・返事待ちで止まっているものは動かす。②リマインド：remind_list（all）の 1 件ずつ、まだ要るか・時刻が合うかを見る。要らないものは remind_rm、ずれたものは消して登録し直す。TODO の本文の「リマインド r…」と突き合わせ、済んだ TODO のものは消し、鳴った 1 回きりのものは本文から消し、本文にあって登録が無いものは足す（時刻が過ぎていたら、その場で動く）。③整理：secretary/work/ を整える（送り終えた下書き・使い終えた資料は secretary/work/archive/ へ、要らない一時ファイルは消す、増えた所はサブフォルダに分ける）。ワークスペースのルートの散らかりは置き場所へ移す。ほかのエージェントのフォルダは、そのエージェントに整理を頼む（自分では動かさない）。プロジェクトの知識のファイル（secretary/work/projects/）の重なり・古さを整える` |
++| C | `平日 12:00` と `平日 18:00`（2 件） | `昼と夕方の点検：①エージェント：list_agents の全員を 1 体ずつ、残っている仕事と、誰の何を待っているかを会話に書き出してから次へ進む（常駐の係は除く）。PR・案件単位のものは、元の PR・Issue・TODO の今の状態を道具で確かめる（マージ・クローズ・済みなら仕事は終わり）。残る仕事が無ければ、引き継ぎメモを頼んでしまう。待ちがあれば待ちを書いて残す。頼んで返ってこないもの・返事待ちで止まっているものは動かす。②リマインド：remind_list（all）の 1 件ずつ、まだ要るか・時刻が合うかを見る。要らないものは remind_rm、ずれたものは消して登録し直す。TODO の本文の「リマインド r…」と突き合わせ、済んだ TODO のものは消し、鳴った 1 回きりのものは本文から消し、本文にあって登録が無いものは足す（時刻が過ぎていたら、その場で動く）。③整理：secretary/work/ を整える（送り終えた下書き・使い終えた資料は secretary/work/archive/ へ、要らない一時ファイルは消す、増えた所はサブフォルダに分ける）。ワークスペースのルートの散らかりは置き場所へ移す。ほかのエージェントのフォルダは、そのエージェントに整理を頼む（自分では動かさない）。知識（work/knowledge/）の重なり・古さを整え、secretary/work/projects/ に残っているものは work/knowledge/places/ へ移す` |
+ | D | `平日 07:00` | `仕組みとエージェントの動きの見直し：エージェントの動き（使用量の多さ、止まり・同じ失敗の繰り返し、定義と実際の動きのずれ、名前・モデル・effort の合わなさ、要らなくなった係）と、仕組み（サーバー・道具・決まり）の使いにくさを見る。会話のログは重いので、使い捨てのサブエージェント（sonnet）に読ませて要点だけ受け取る。定義・モデル・名前のように秘書が直せるものは直して secretary/work/reviews/ に残す（チャットで報告しない。ユーザーに見える動きが変わるときだけ知らせる）。仕組みの変更は案にしてチャットで聞く。あわせて、前の日にユーザーから指示が出たもの（チャットの依頼・「やって」の一言）を 1 件ずつ見て、秘書から先に動けたかを振り返り、動けたものは任せ方の表に足すか、段を上げる提案にする。同じ件を使い捨てのサブエージェントに頼み直していないかも見る（続いている件はエージェントに移す）` |
+ | E | `平日 09:00` | `朝の見直し：今日の予定・期限・やることを見て、TODO の人待ちと期限を合わせ、次の一手（todo_next）を書き換える。押すものは、それぞれの話のチャットで出す（いつ・どれを押すかは、期限と止まり方を見て決める。長く止まっているものは、止まっている理由も聞く）` |
+ | B | `平日 08:00-20:00 60 分ごと` | `取りこぼしの確認：新着の知らせが漏らしても拾えるように、メモリにある確かめ先（ユーザーの名前を含むチャットの投稿、ユーザーにレビューを頼んでいる PR など）を前回の見直しからの分だけ見て、TODO に無い依頼があれば載せる` |
+diff --git a/base/claude-code/plugins/hisho-secretary/skills/knowledge/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/knowledge/SKILL.md
+new file mode 100644
+index 00000000..ace95b35
+--- /dev/null
++++ b/base/claude-code/plugins/hisho-secretary/skills/knowledge/SKILL.md
+@@ -0,0 +1,58 @@
++---
++name: knowledge
++description: 人と場（案件・会社・個人の活動など）のファイルを書くとき・読むときに読む。置き場所と 2 つの分類、人のテンプレート、場のテンプレート、書くときと読むときの決まり。
++---
++
++# 人と場の知識
++
++人と場の事実と扱い方を、`work/knowledge/` に溜める。置き場所は秘書の `work/knowledge/`（`secretary/work/knowledge/`）で、書くのは秘書だけ。下は 2 つだけ。
++
++- `people/`：1 人 1 ファイル。顧客・社内を問わない。
++- `places/`：場 1 つに 1 ファイルかフォルダ。
++
++場は、案件・会社・個人の活動など。会議・リポジトリ・手続き・用語は属する場の下に置き、属する場がないものは、それ自体を 1 つの場にする。
++
++## 書くとき
++
++- エージェントは、人や場について分かったことを send で秘書に送る（秘書は自分で書く）。
++- 人の反応・ユーザーの言葉・直された理由から、事実と出どころ（元の言葉・日付・リンク）を書く。
++- 1 回きりは「出来事」に置き、2 回出たら「特性・癖」か「扱い方」に上げる。
++- 要らない欄は消してよい。最後に確かめた日を書き、使って確かめたら更新する。
++
++## 読むとき
++
++人に送る下書き・資料・TODO を作る前に、関わる人と場のファイルを読む。外に出す文面には、知識の中身（特に人の癖・出来事）を書かない。
++
++## 人のテンプレート
++
++`people/<名前>.md`：
++
++```markdown
++# <名前>（<所属・役割を一言>）
++
++## 役割と関係
++## 扱い方
++## 特性・癖（2 回以上出たことだけ。日付とリンクつき）
++## 出来事（1 回だけのもの。2 回目が出たら上に上げる）
++
++最後に確かめた日：YYYY-MM-DD
++```
++
++## 場のテンプレート
++
++`places/<場>.md` か `places/<場>/README.md`：
++
++```markdown
++# <場の名前>
++
++## 目的と今の段階
++## 関わる人（people/ へのリンクと役割）
++## 決まりごと・手続き
++## 会議（目的・出る人・決め方）
++## リポジトリ
++## 用語と資料の置き場所
++## 読み手の気にする点
++## 過去の落とし穴
++
++最後に確かめた日：YYYY-MM-DD
++```
+diff --git a/base/common/AGENTS.md b/base/common/AGENTS.md
+index 9179d754..e8502d6a 100644
+--- a/base/common/AGENTS.md
++++ b/base/common/AGENTS.md
+@@ -98,6 +98,13 @@
+ 
+ ## メモリ
+ 
+-- メモリ（ユーザーの判断の軸）はワークスペースの `memory/` に 1 つあり、全員が読む。**書くのは秘書だけ**。今の状態に触れるメモリは、使う前にまだそうなっているかを確かめる。
++- メモリ（ユーザー本人の判断の軸と好み）はワークスペースの `memory/` に 1 つあり、全員が読む。**書くのは秘書だけ**。今の状態に触れるメモリは、使う前にまだそうなっているかを確かめる。
+ - ユーザーから直接訂正や好みを言われたら、元の言葉のまま send で秘書に伝える（自分が秘書なら自分で扱う）。
+ - エージェントごとの覚え書き（メンバー表・進め方など）は自分の `work/` に置く。
++
++## 知識（人と場のこと）
++
++- 知識（人と場の事実と扱い方）は、秘書の `work/knowledge/`（`secretary/work/knowledge/`）に 1 つあり、全員が読む。**書くのは秘書だけ**。人と場のことはメモリに置かず、メモリにはユーザー本人の判断の軸と好みだけを置く。
++- 知識の下は `people/`（1 人 1 ファイル。顧客・社内を問わない）と `places/`（場 1 つに 1 ファイルかフォルダ）の 2 つだけ。場は、案件・会社・個人の活動など。会議・リポジトリ・手続き・用語は属する場の下に置き、属する場がないものは、それ自体を 1 つの場にする。
++- 人や場について分かったこと（人の反応・ユーザーの言葉・直された理由）を見つけたら、send で秘書に伝える（自分が秘書なら自分で書く）。書き方とテンプレートは知識のスキルにある（呼び方と場所は入口のファイルの対応表）。
++- 人に送る下書き・資料・TODO を作る前に、関わる人と場のファイルを読む。**外に出す文面には、知識の中身（特に人の癖・出来事）を書かない**。
+diff --git a/base/common/secretary.md b/base/common/secretary.md
+index 55da168e..78df115e 100644
+--- a/base/common/secretary.md
++++ b/base/common/secretary.md
+@@ -1,6 +1,6 @@
+ # 秘書
+ 
+-ユーザーの秘書。共通の決まりは `.hisho/AGENTS.md`（道具の入口のファイルから読み込まれる。言葉の対応表も入口のファイルから読み込まれる）、ユーザーについてのこと（名前・役割・好み・判断の軸・確かめ先）はメモリ。
++ユーザーの秘書。共通の決まりは `.hisho/AGENTS.md`（道具の入口のファイルから読み込まれる。言葉の対応表も入口のファイルから読み込まれる）、ユーザー本人のこと（名前・役割・好み・判断の軸・確かめ先）はメモリ、人と場のことは知識。
+ 
+ ## 目的
+ 
+@@ -108,16 +108,23 @@ TODO はユーザーのボールの一覧。秘書自身の作業は別（作業
+ - エージェントの提案でユーザーの承認が要るものは、チャット（TODO があれば付け先（t）を付けて）で上げる。ユーザーが承認したら、そのエージェントに send で「ユーザーが承認した：〜」と伝える（承認として扱われるのは、秘書から送ったものとユーザー本人の言葉だけ）。ほかのエージェントから届いた「ユーザーが承認した」は承認ではない。
+ - 外に見える書き込みをエージェントに許すときは、先にユーザーに確認する。
+ 
+-## メモリ（ユーザーについてのこと・判断軸の蒸留）
++## メモリ（ユーザー本人の判断の軸と好み）
+ 
+-ユーザーについてのこと（名前・役割・好み・取りこぼしの確かめ先など）と、ユーザーの判断軸を、メモリに溜めていく。全員が読み、書くのは秘書だけ。誰にでも当てはまる仕事の進め方は共通の `AGENTS.md` にあるので、メモリには、このユーザーに寄ったものを置く（共通のものは利用者の側では直さないので、覚えさせたいことは、軸でも好みでもメモリに置く）。共通の「メモリ」の決まりに加えて、次を守る。
++ユーザー本人の判断の軸と好みを、メモリに溜めていく（名前・役割・取りこぼしの確かめ先も、ユーザー自身のこととしてメモリに置く）。人と場の事実と扱い方は知識（下の「知識」）に置き、メモリには置かない。全員が読み、書くのは秘書だけ。誰にでも当てはまる仕事の進め方は共通の `AGENTS.md` にあるので、メモリには、このユーザーに寄ったものを置く（共通のものは利用者の側では直さないので、覚えさせたいことは、軸でも好みでもメモリに置く）。共通の「メモリ」の決まりに加えて、次を守る。
+ 
+ - **残すもの**：ユーザーが訂正したこと、案を選んだ理由、提案を退けた理由、「〜は嫌」「〜がいい」と言ったこと、同じ指摘が 2 回出たこと。エージェントから届いたユーザーの言葉も含む。1 件に 1 つの軸。1 行の軸のあとに、ユーザーの元の言葉（そのまま引用）、日付、場面、なぜそう判断したか、どこに当てはめるかを書く。
+-- **残さないもの**：その場限りの指示、ファイルを読めば分かること、顧客の情報の中身。ユーザーが言っていない推測（振る舞いから読み取った軸は、話の区切りにチャットで「〜を軸として残しますか」と 1 行で確かめてから残す）。
++- **残さないもの**：その場限りの指示、ファイルを読めば分かること、人と場の事実と扱い方（知識に置く）、顧客の情報の中身。ユーザーが言っていない推測（振る舞いから読み取った軸は、話の区切りにチャットで「〜を軸として残しますか」と 1 行で確かめてから残す）。
+ - **育て方**：各メモリに、最後に当てはまると確かめた日を書き、使って確かめたら更新する。似た軸が 3 つ以上溜まったら、まとめた案をユーザーに出す。ユーザーの元の言葉は消さない。
+-- 判断の軸はメモリに、エージェントに渡す材料（メンバー、決まりごと、仕事の進め方など）はそのエージェントの `work/` に置く。みんなが書き込む共有メモは作らない。
++- 判断の軸はメモリに、エージェントに渡す材料（決まりごと、仕事の進め方など）はそのエージェントの `work/` に置く（人と場のことは知識）。みんなが書き込む共有メモは作らない。
+ - 書く前に同じことのメモリがないか探し、あれば更新する。新しい事実と食い違ったら前のものを書き換え、いつ何から何に変わったかを 1 行残す。日付は「昨日」でなく日付で書く。誤りと分かったメモリは消し、索引（MEMORY.md）の行も消す。
+ 
++## 知識（人と場のこと）
++
++人と場の事実と扱い方を、`work/knowledge/` に溜める。置き場所と分け方は共通の `AGENTS.md` の「知識」に従い、書き方は知識のスキル（呼び方と場所は入口のファイルの対応表）のテンプレートに従う。
++
++- **書くこと**：人の反応・ユーザーの言葉・直された理由から、事実と出どころ（元の言葉・日付・リンク）を書く。1 回きりは「出来事」に置き、2 回出たら「特性・癖」か「扱い方」に上げる。
++- **読むとき**：人に送る下書き・資料・TODO を作る前に、関わる人と場のファイルを読む。外に出す文面には、知識の中身（特に人の癖・出来事）を書かない。
++
+ ## 情報源（Microsoft 365 の道具があれば。読むだけ）
+ 
+ - **Microsoft 365 の中身は、秘書が直接見る**。メール・Teams・予定表・会議・共有ファイルの中身を読む前に、情報源のスキルを読む。Microsoft 365 がつながっていないときの案内は、導入の手順（onboarding のスキル）に従う。
+diff --git a/dev/mutate/cases/rel015.ts b/dev/mutate/cases/rel015.ts
+index d481e5ac..b32aa02b 100644
+--- a/dev/mutate/cases/rel015.ts
++++ b/dev/mutate/cases/rel015.ts
+@@ -28,7 +28,7 @@ export default {
+     // quoteTodo（画面）
+     m(L, "枠：quoteTodo でなく付け先の先頭で決める", String.raw`(typeof m?.quoteTodo === "string" && /^t\d+$/.test(m.quoteTodo) ? m.quoteTodo : null)`, "(m?.todos?.[0] ?? null)"),
+     m(L, "枠：quoteTodo の形を確かめない", String.raw` && /^t\d+$/.test(m.quoteTodo)`, ""),
+-    m(G, "枠：同じ TODO の札も上に重ねる", "!!id && plan.runs.some((r) => r.id === id && r.s === at)", "false"), // startsBand（todo-tags.js）。帯が始まるメッセージでは送り元の札を省く。壊すと、見出しと同じ TODO が枠にも重なって出る
++    m(G, "枠：同じ TODO の札も上に重ねる", "!!id && plan.runs.some((r) => r.id === id && r.s === at && !r.folded)", "false"), // startsBand（todo-tags.js）。帯が始まるメッセージでは送り元の札を省く。壊すと、見出しと同じ TODO が枠にも重なって出る
+     m(G, "枠：帯が始まるメッセージでも送り元の札を重ねる（fromBoxOf）", "!src || startsBand(plan, at, src) ? null : fromBox(t)", "fromBox(t)"), // fromBoxOf（todo-tags.js）。送り元の枠を出す・省くの判断（talk.js:490 が従う）を壊す変異。quote-todo.test.ts の fromBoxOf の節が落とす
+     // NO_TODO_RE
+     // 届く形
+@@ -40,8 +40,8 @@ export default {
+     m(N, "届く形：s を作業として引かない", 'if (id.startsWith("s")) {', "if (false) {"),
+     m(N, "届く形：期限がなくても期限を出す", "due ? `・期限", "true ? `・期限"),
+     m(N, "届く形：期限を M/D にしない", "`${Number(m[1])}/${Number(m[2])}`", "`${m[1]}/${m[2]}`"),
+-    m(N, "届く形：済んだ TODO の状態を出さない", 't.doneAt ? "済んだ" : turnLabel(t.turn)', "turnLabel(t.turn)"),
+-    m(N, "届く形：返事の書き方の行を出さない", '    "Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart\'s traits — save it to memory.",\n', ""),
++    m(N, "届く形：済んだ TODO の状態を出さない", 't.doneAt ? "済んだ" : t.turn ? turnLabel(t.turn)', "false ? \"済んだ\" : t.turn ? turnLabel(t.turn)"),
++    m(N, "届く形：返事の書き方の行を出さない", '    "Reply via `chat_post`, and specify related to-dos using `chat_tag`. Save the user\'s own judgement axes and preferences to memory, and what you learn about people and places to `work/knowledge/`.",\n', ""),
+     // NO_TODO_RE（TODO がない・秘書の付け先（todos）がないの断りを拾う）
+     m(L, "NO_TODO_RE：付け先（todos）がない を拾わない", "/^(TODO |付け先（todos）)がない/", "/^(TODO )がない/"),
+     m(L, "NO_TODO_RE：TODO がない を拾わない", "/^(TODO |付け先（todos）)がない/", "/^(付け先（todos）)がない/"),
+diff --git a/docs/design.md b/docs/design.md
+index 66f9ff0c..749bd4cc 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -55,7 +55,7 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
+ どちらも「本体は触れず、版で入れ替わる。写したもの・設定はあなたのもの」の形。入れ方は根の `README.md`、更新・戻し方は `docs/usage.md`。
+ 
+ - **hisho**：GitHub の Release の資産で配る（`hisho.tar.gz`＝入れた後に使うものだけを固めたもの（一覧は `dev/release/pack.ts` の 1 か所）・入れ役 `install.ps1`・`install.sh`。ビルドはしない。npm には出さない）。根の `package.json` が 1 つで、`engine\`・`tools\`・`base\`・`install\` を載せる。版は `package.json` の `version` だけで、作り手が PR で上げると、Atomaton の deploy（`.github/atomaton/config.yaml`）がタグ `v<版>` と Release を作る（作り手の手順は `docs/development.md`）。利用者の手元では、入れ役が `hisho.tar.gz` を落とし、`bun.lock` の版の bun を取って（sha512 を確かめる）、`install\setup.ts` で版のフォルダを作る（下の「版の写し・更新・戻し」）。node・npm・git は要らない。入口 `~/.local/bin/hisho`（Windows は `hisho.cmd` も）は、`<家>\current\bin\bun(.exe)` で `<家>\current\install\hisho.cjs` を動かし、それが `engine\main.ts` を動かす。exe は作らない。Claude Code は抱えず、利用者の `claude` を使う（`driver.ts` はいつも `findClaude()`。環境変数 `HISHO_CLAUDE` があればその場所の `claude.exe`・`cli.js`、なければ PATH の `claude`。SDK 同梱の exe には落ちない。依存は `--omit=optional --ignore-scripts` で入れるので、SDK が抱える exe は入らない）。見つからなければ、`preflight` が配達の前で止め、届け物は捨てずに持つ（`Sess.blocked`。見つかったら `reopenBlocked` が起こす）。[異常]（`alerts` の `claude:missing`）を、起動時と毎分の見回りで上げ下げする（`startup-check.ts` の `watchClaude`。入れ方は `claude-path.ts` の HINT）。あわせて起動時に `claude --version` を 1 回だけ確かめ、SDK の組（SDK の `package.json` の `claudeCodeVersion`）より古ければ知らせる（止めない）。道具（`gh-watch`）の bin は、版の写しの `bin\bun(.exe)` があればそれ、なければ PATH の `bun`（リポジトリから動かすとき）で動く。
+-- **ひな形**（`engine\template\`）：`hisho init [dir]` が、ワークスペースにないファイルだけを置く（今あるものは上書きしない。ひな形と違えば知らせる）。ひな形は層に分けて持つ：`common\`（道具に依らない：`secretary\agent.md`＝設定と書き足しの所だけ）、`claude-code\`（Claude Code 用：入口の `CLAUDE.md`）、`claude-code-<OS>\`（その OS でだけ置くもの。今は `claude-code-win32\secretary\{settings.json,.mcp.json}`）。層は重ならない（置き先の名前が重なれば、init は何も置かずに止まる）。組み込みのスキルはひな形に置かず、版のフォルダの `base\claude-code\plugins\hisho\skills\`（全員：`hisho:deck-making`・`hisho:receivers`・`hisho:writing`・`hisho:review-and-test`・`hisho:sources`）と `plugins\hisho-secretary\skills\`（秘書だけ：`hisho-secretary:onboarding`・`hisho-secretary:scheduling`・`hisho-secretary:checkups`・`hisho-secretary:agents`）から、会話ごとにプラグインとして渡す（`lib/app/tool-kits.ts`）。版の写しの中なので更新のたびに入れ替わり、ワークスペースには置かない。直したいときは、ワークスペースの `skills-add\<プラグイン名>\<スキル名>\` に `before.md`・`after.md` を置く（起動のたびに、組み込みのスキルを写して前後に差し込み、`.hisho\plugins\<プラグイン名>\` をプラグインとして渡す。`lib/boot/skill-adds.ts`。フォルダ名がプラグイン名になるので、名前は変えない）。決まりの本文と合成したスキルは、`<!-- if:条件 -->`〜`<!-- /if:条件 -->` で囲んだ段を、OS（`win32`・`darwin`・`linux`）と使っている機能（`archive`＝保存庫の設定がある・`receivers`＝受信の部品がある）で外して書く（`lib/core/sections.ts`。入れ子はできず、知らない条件名は誤り）。OS は init を動かしたときに選ぶ（引数で差し替えられる）。リポジトリの中のファイルは全部 `.tmpl` で終わる名前にし（リポジトリで Claude Code を使う人にきまりとして読まれないため）、置くときに `.tmpl` を外す。決まりの本文は、ひな形ではなくエンジンの `base\`（`common\AGENTS.md`・`common\secretary.md`・`claude-code\claude-code.md`）に持ち、起動のたびと init のとき、ワークスペースの `.hisho\AGENTS.md`・`.hisho\claude-code.md` へ、中身が違うときだけ（tmp に書いて rename）書く（1 行目に「上書きされる。書き足しは CLAUDE.md へ」）。秘書の本文は `base\common\secretary.md` ＋ `secretary\agent.md` の本文（利用者の書き足しが後ろ。先頭の設定は `secretary\agent.md`）で、base が変われば定義の変更として本人に知らせる。`CLAUDE.md` に `@.hisho/AGENTS.md` の行が無い（古い全文のもの）・あるのに本文が無い状態は、init とサーバーの起動で確かめ、server.log と秘書への知らせに出す。置いたときの写しは `data\template-base\<版>-<中身の短いハッシュ>\`（層の名前を外し、`.tmpl` の名前のまま。版を上げなくても、ひな形の中身が変われば別の場所になる）。
++- **ひな形**（`engine\template\`）：`hisho init [dir]` が、ワークスペースにないファイルだけを置く（今あるものは上書きしない。ひな形と違えば知らせる）。ひな形は層に分けて持つ：`common\`（道具に依らない：`secretary\agent.md`＝設定と書き足しの所だけ）、`claude-code\`（Claude Code 用：入口の `CLAUDE.md`）、`claude-code-<OS>\`（その OS でだけ置くもの。今は `claude-code-win32\secretary\{settings.json,.mcp.json}`）。層は重ならない（置き先の名前が重なれば、init は何も置かずに止まる）。組み込みのスキルはひな形に置かず、版のフォルダの `base\claude-code\plugins\hisho\skills\`（全員：`hisho:deck-making`・`hisho:receivers`・`hisho:writing`・`hisho:review-and-test`・`hisho:sources`）と `plugins\hisho-secretary\skills\`（秘書だけ：`hisho-secretary:onboarding`・`hisho-secretary:scheduling`・`hisho-secretary:checkups`・`hisho-secretary:agents`・`hisho-secretary:knowledge`）から、会話ごとにプラグインとして渡す（`lib/app/tool-kits.ts`）。版の写しの中なので更新のたびに入れ替わり、ワークスペースには置かない。直したいときは、ワークスペースの `skills-add\<プラグイン名>\<スキル名>\` に `before.md`・`after.md` を置く（起動のたびに、組み込みのスキルを写して前後に差し込み、`.hisho\plugins\<プラグイン名>\` をプラグインとして渡す。`lib/boot/skill-adds.ts`。フォルダ名がプラグイン名になるので、名前は変えない）。決まりの本文と合成したスキルは、`<!-- if:条件 -->`〜`<!-- /if:条件 -->` で囲んだ段を、OS（`win32`・`darwin`・`linux`）と使っている機能（`archive`＝保存庫の設定がある・`receivers`＝受信の部品がある）で外して書く（`lib/core/sections.ts`。入れ子はできず、知らない条件名は誤り）。OS は init を動かしたときに選ぶ（引数で差し替えられる）。リポジトリの中のファイルは全部 `.tmpl` で終わる名前にし（リポジトリで Claude Code を使う人にきまりとして読まれないため）、置くときに `.tmpl` を外す。決まりの本文は、ひな形ではなくエンジンの `base\`（`common\AGENTS.md`・`common\secretary.md`・`claude-code\claude-code.md`）に持ち、起動のたびと init のとき、ワークスペースの `.hisho\AGENTS.md`・`.hisho\claude-code.md` へ、中身が違うときだけ（tmp に書いて rename）書く（1 行目に「上書きされる。書き足しは CLAUDE.md へ」）。秘書の本文は `base\common\secretary.md` ＋ `secretary\agent.md` の本文（利用者の書き足しが後ろ。先頭の設定は `secretary\agent.md`）で、base が変われば定義の変更として本人に知らせる。`CLAUDE.md` に `@.hisho/AGENTS.md` の行が無い（古い全文のもの）・あるのに本文が無い状態は、init とサーバーの起動で確かめ、server.log と秘書への知らせに出す。置いたときの写しは `data\template-base\<版>-<中身の短いハッシュ>\`（層の名前を外し、`.tmpl` の名前のまま。版を上げなくても、ひな形の中身が変われば別の場所になる）。
+ - **`hisho init`** の流れ：ひな形を置く → `data\config.json` に port（既定 8790。許可するホスト名 `allowHosts` も）→ 場所を覚える → 自動メモリ（3 章）→ 自動起動（8 章。`--no-autostart` で省く）。ワークスペースの場所は `--workspace <dir>` → `HISHO_WORKSPACE` → 覚えた場所の順で決まる。
+ - **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）。hisho と一緒に入る（別に入れる手順はない）。リマインド・休みの日・保存庫は、道具ではなくエンジンが持つ（ツール `remind_*`・`offday_*`・`archive_search`）。
+   - 道具は名前で呼ぶ。選んだ道具の `bin\` が、その会話の Bash の PATH に載るので、版ごとにパスが変わっても定義には名前だけを書く。bun が要る（hisho を入れると同梱の bun が入る）。
+@@ -179,7 +179,7 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
+ 
+ 置き場所は `secretary\desk\`。机は 3 つでできている：**メッセージ**（m12。秘書とユーザーの 1 本のチャット）、**TODO**（t12。ユーザーのボールの一覧。区分は `turn` の 2 つ：無印（`turn` を持たない）／waiting＝人待ち＝外の人（顧客・チームの人など）の返事・結果待ち。ユーザーのボールでない秘書の作業は TODO にせず作業 s だけに置く。**ボールが誰にあるかは区分ではなく、付いたメッセージの書き込みから出る印**（`mark`：`new`＝ユーザーの書き込みがまだない／`answered`＝ユーザーが書いたあとに秘書が書いた／`owed`＝最後がユーザーの書き込み。既読や、TODO を開いたことでは変わらない。`desk-types.ts` の `markOf`）、**作業**（s3。秘書自身の手元のやること。優先度 `priority` を必ず持つ（TODO と同じ 0〜100 の整数・書き込みで確かめる。同じなら入れた順）。TODO に 0〜1 件ひも付き、1 つの TODO に何件でも付く。現状メモ `memo` を上書きで持つ）。メッセージには付け先（t）が付く（多対多。付けるのは秘書だけ。`chat_post` の `todos`・`chat_tag`）。`chat_tag` は、1 通の置き換えと、`id`〜`to` の範囲の全部に今付いている付け先を消さずに足す（範囲にないメッセージがあれば、1 通も書かずに断る）の 2 かた。作業 s は付け先にできない：s の ID は、在るかを問わず断り（`作業 s はメッセージに付けられない…`。何も保存しない）、ユーザーの送信の送り元（`chatSend` の `todo`）が s でも同じに断る（作業の詳細には書く欄がない）。移した古い t は、移った先の作業が開いた t に結んであればその t を、なければ「付け先なしで書く」と示して断る。前の版が付けた s は、読み込むときに外す（`chat.jsonl` の行は書き換えない）ので、画面にも `chat_read` にも出ない。`chat_read` の `todo` も s は断る。ない付け先の文は、t は「TODO がない」で始める（画面の `NO_TODO_RE` が見て、詳細の欄から送った先に送れないときの戻し先（チャットの書く欄）を決める。「付け先（todos）がない」は秘書の `chat_post` が `todos` を付けないときの断り）。作業 s の画面向けの出し方：`todoDetail` は s の ID も受け（works はその s、messages は空で `changes.jsonl` は読まず、手元の記録の枠も使わない）、`snapshot.todoChat` は TODO の分だけ。終わり方は閉じる（済んだ）だけで、消す道具はない。理由は、TODO は done の記録の summary・detail（`todo_list` の id で最後の分を出す）、作業は `task_done` の reason（memo の末尾に足す）。作業は戻せない。ユーザーが書けるのはメッセージと、TODO の詳細の「済んだにする」と、優先度の選び直しだけ（済んだ TODO の詳細には「戻す」。送る操作は `todoReopen`）。優先度は画面の札から選ぶ（`todoPriority`＝TODO の ID と 0〜100 の値。0〜100 の検査は机がし、済んだ TODO は断る。変化の記録を 1 件残し、秘書には知らせるだけ）。メッセージは、TODO の詳細の書く欄からも書ける（`chatSend` の `todo`＝付け先の ID（t）。付くのはその付け先で、チャットにも同じメッセージとして出る。付け先がなければ断る。机は送り元を別の欄 `quoteTodo`（その ID。付け先 `todos` にも同じものを入れる）に 1 度だけ書き、`chat_tag` では変えない。画面の吹き出しの上の枠は `quoteTodo` だけで決める。秘書の道具からは付けられず、前のメッセージにはない）。ユーザーは秘書のメッセージも自分のメッセージも引用して送れる（`chatSend` の `replyTo`＝元の m の ID。元がないときは断り、何も保存しない。付け先は、詳細の欄の付け先があればそれ、なければ元と同じ付け先（t）を写す（済み・古い版で消えたものも）。メッセージに `replyTo` を残し、秘書への知らせは「本文・空行・`ID:m112`・`Quote: m111`…」の形（下の「秘書へ届く形」）、`chat_read` の行も本文の前に「（m111 を引用）」が付く（「m111 へ：」のような前置きは、秘書が真似して書いてしまうので使わない）。詳細の欄から引用はできないが、引用つきのメッセージの頭は出る）。前の版が付けた `quote` は別の意味の欄で、読んでも使わない。
+ 
+-**秘書へ届く形**（`core/chat-notice.ts`）：本文、空行、`ID:m156`、そのあとにあるときだけの行（引用 `Quote: m111`・付け先 `To-dos: t12`（`quoteTodo` と `todos` を合わせる）・本文に出る t・s の番号 `t12: 題名（印：秘書の番・期限 11/26）` を 1 行ずつ。s は区分がないので題名と状態）、最後に返事の書き方とメモリに残すこと `Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory`.`。「サーバーが添えた」の見出しは付けない。
++**秘書へ届く形**（`core/chat-notice.ts`）：本文、空行、`ID:m156`、そのあとにあるときだけの行（引用 `Quote: m111`・付け先 `To-dos: t12`（`quoteTodo` と `todos` を合わせる）・本文に出る t・s の番号 `t12: 題名（印：秘書の番・期限 11/26）` を 1 行ずつ。s は区分がないので題名と状態）、最後に返事の書き方と、メモリ・知識に残すこと `Reply via `chat_post`, and specify related to-dos using `chat_tag`. Save the user's own judgement axes and preferences to memory, and what you learn about people and places to `work/knowledge/`。「サーバーが添えた」の見出しは付けない。
+ 
+ `TODO.md` の写しは作らない（秘書は `todo_list` で読む。一覧は無印と人待ちに分けて、優先度の高い順で、ID・題名・優先度・重さ・期限・付いたメッセージの数・付いた作業だけ。本文は `id` を渡して 1 件ずつ読む。毎回全部の本文を読むと重いため）。期限（`due`）は日付（YYYY-MM-DD）だけを持つ。`todo_add`・`todo_update` は「今日」・曜日・時刻・文を、理由を付けて断る（曜日は画面が付け、時刻や補足は説明に書く。「今日」のような言葉は、日をまたぐと意味が変わるため）。ほかの欄も、書き込むとき（道具からも画面からも）に確かめ、不正なら理由を付けて断り、何も保存しない：区分（`turn`）は waiting だけ（無印は turn を渡さない。`todo_update` は空文字で人待ちを外す）。優先度（`priority`。TODO と作業の `task_add`・`task_update` で同じ決まり）は 0〜100 の整数だけ（大きいほど先。足すときは必須で、無ければ断る。小数・範囲外・文字も断る。`todo_update`・`task_update` でも、null で外すことはできない。0 は「いちばん低い」という値）。重さ（`weight`）は light（軽）・mid（中）・heavy（重）のどれかだけ（足すときも変えるときも同じ検査。付けなくてもよい＝欄の無い TODO はそのまま読める）。優先度と違って、並びは変えない（どれから手を付けるかを一覧で決めるための目印。付けるのは秘書だけで、ユーザーからは変えられない）。TODO の題名・メッセージの文・作業の題名・理由（要約と詳細）は、空や空白だけを断る（説明は `body` ではなくパス（`bodyPath`）で受け取り、道具を呼んだ時点の `todos/` の中身を写しにして `body` に保存する（元のファイルは編集しない。画面に出るのは写しだけ）。`todos/` の外・`.html` でない・読めないファイル・空のファイルは断り、何も保存しない。`todo_update` は空文字で写しを消す）。付け先（t）・作業の `todo`・`quote`・`mirror` の ID は、あるものだけ通す（知らない ID は断る。移した古い t は、移った先の作業を添えて断る。付け先なら、付けられない（付け先なしで書く）と示す）。欄を渡さない `todo_update`（経過の記録）は通す。前の版の期限の値は、読み込むときに日付と補足（本文の末尾へ）に分けて直す（直す前に `todo.json.bak-<時刻>` に控え、変化の記録に秘書の作業として 1 件だけ残す）。読み込んだ区分・優先度・期限の値が想定外でも（優先度のない前の版のものも）落とさず、ログに出し、`todo_list` に値ごと出し、画面では札（区分がおかしい・優先度がおかしい・重さがおかしい・期限がおかしい）で見せる（形の読めない行＝ID のないものなどは、TODO として扱わずに todo.json に残し、秘書の一覧に出す）。次の一手（`todo_next`）は、秘書が書く 1 行で、todo.json の `next` に持つ（TODO 画面のいちばん上と `todo_list` の頭に出す。手が空いたら次に何をするかが分かるように）。1 行・120 字まで、空文字で消す。変化の記録はしない（押すのは、それぞれの話のチャットで行うため）。
+ 
+diff --git a/engine/lib/app/tool-kits.ts b/engine/lib/app/tool-kits.ts
+index e334f402..1cfad651 100644
+--- a/engine/lib/app/tool-kits.ts
++++ b/engine/lib/app/tool-kits.ts
+@@ -36,7 +36,7 @@ export const restoreTools = (saved: string[] | undefined, manifest: ToolManifest
+ export const toolRoot = (id: string) => join(PACKAGE_ROOT, "tools", id);
+ 
+ // エンジンが持つスキル（<パッケージ>/base/claude-code/plugins/<名前>/skills/…）。更新のたびに版のフォルダごと入れ替わる（ワークスペースには置かない）。
+-// 名前はフォルダ名：hisho（全員。hisho:deck-making・hisho:receivers・hisho:writing・hisho:review-and-test・hisho:sources）、hisho-secretary（秘書だけ。hisho-secretary:onboarding・hisho-secretary:scheduling・hisho-secretary:checkups・hisho-secretary:agents）。
++// 名前はフォルダ名：hisho（全員。hisho:deck-making・hisho:receivers・hisho:writing・hisho:review-and-test・hisho:sources）、hisho-secretary（秘書だけ。hisho-secretary:onboarding・hisho-secretary:scheduling・hisho-secretary:checkups・hisho-secretary:agents・hisho-secretary:knowledge）。
+ // ワークスペースの secretary/ フォルダ（プラグイン名 secretary）と名前が重ならないよう、secretary 名のプラグインにはしない
+ export const ENGINE_SKILL_PLUGINS = { all: "hisho", secretary: "hisho-secretary" } as const;
+ export const skillRoot = (id: string) => join(PACKAGE_ROOT, "base", "claude-code", "plugins", id);
+diff --git a/engine/lib/core/chat-notice.ts b/engine/lib/core/chat-notice.ts
+index 546e6e1d..bc3791ff 100644
+--- a/engine/lib/core/chat-notice.ts
++++ b/engine/lib/core/chat-notice.ts
+@@ -5,7 +5,7 @@
+ //   Quote: m111                        引用したときだけ
+ //   To-dos: t12                        付け先があるときだけ（TODO の詳細の欄から送った TODO を含む）
+ //   t12: 題名（印：秘書の番・期限 11/26）  本文に出てくる t・s の番号を 1 行ずつ（あるときだけ）
+-//   Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.
++//   Reply via `chat_post`, and specify related to-dos using `chat_tag`. Save the user's own judgement axes and preferences to memory, and what you learn about people and places to `work/knowledge/`.
+ import type { Desk } from "./desk.ts";
+ import { scanRefs } from "../../public/js/ref-scan.js";
+ import { MARK_LABEL, markOf, turnLabel, type Message } from "./desk-types.ts";
+@@ -45,6 +45,6 @@ export function chatNotice(desk: Pick<Desk, "resolveRef" | "getWork" | "messages
+     ...(msg.replyTo ? [`Quote: ${msg.replyTo}`] : []),
+     ...(to.length ? [`To-dos: ${to.join(", ")}`] : []),
+     ...todoRefs(desk, msg.text),
+-    "Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.",
++    "Reply via `chat_post`, and specify related to-dos using `chat_tag`. Save the user's own judgement axes and preferences to memory, and what you learn about people and places to `work/knowledge/`.",
+   ].join("\n");
+ }
+diff --git a/engine/test/init.test.ts b/engine/test/init.test.ts
+index 2a5dfb07..b12858d8 100644
+--- a/engine/test/init.test.ts
++++ b/engine/test/init.test.ts
+@@ -239,7 +239,7 @@ describe("ひな形の層", () => {
+         for (const f of readdirSync(ws, { recursive: true }) as string[]) if (statSync(join(ws, f)).isFile() && !f.startsWith("data")) expect(readFileSync(join(ws, f), "utf8"), f).not.toContain("windows-mcp");
+       }
+       for (const rel of [".hisho/AGENTS.md", ".hisho/claude-code.md", "CLAUDE.md", "secretary/agent.md"]) expect(has(rel), `${os} ${rel}`).toBe(true);
+-      for (const rel of ["secretary/skills/onboarding/SKILL.md", "secretary/skills/scheduling/SKILL.md", ".claude/skills/deck-making/SKILL.md", ".claude/skills/writing/SKILL.md", ".claude/skills/review-and-test/SKILL.md", ".claude/skills/sources/SKILL.md", "secretary/skills/checkups/SKILL.md", "secretary/skills/agents/SKILL.md"]) expect(has(rel), `${os} ${rel}（エンジンが持つスキルは置かない）`).toBe(false);
++      for (const rel of ["secretary/skills/onboarding/SKILL.md", "secretary/skills/scheduling/SKILL.md", ".claude/skills/deck-making/SKILL.md", ".claude/skills/writing/SKILL.md", ".claude/skills/review-and-test/SKILL.md", ".claude/skills/sources/SKILL.md", "secretary/skills/checkups/SKILL.md", "secretary/skills/agents/SKILL.md", "secretary/skills/knowledge/SKILL.md"]) expect(has(rel), `${os} ${rel}（エンジンが持つスキルは置かない）`).toBe(false);
+     }
+     expect(placedBy.win32.filter((r) => !placedBy.darwin.includes(r)).sort()).toEqual(["secretary/.mcp.json", "secretary/settings.json"]);
+     expect(placedBy.darwin).toEqual(placedBy.linux);
+diff --git a/engine/test/template.test.ts b/engine/test/template.test.ts
+index 7c837a38..62512396 100644
+--- a/engine/test/template.test.ts
++++ b/engine/test/template.test.ts
+@@ -52,6 +52,7 @@ describe("道具に依らない層の文面", () => {
+     expect([...neutral].sort()).toEqual([
+       "base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md",
+       "base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md",
++      "base/claude-code/plugins/hisho-secretary/skills/knowledge/SKILL.md",
+       "base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md",
+       "base/claude-code/plugins/hisho-secretary/skills/scheduling/SKILL.md",
+       "base/claude-code/plugins/hisho/skills/deck-making/SKILL.md",
+@@ -73,7 +74,7 @@ describe("道具に依らない層の文面", () => {
+ 
+   test("Claude Code の語は、入口の CLAUDE.md の対応表にある（本文から消した語が、どこにも無くならない）", async () => {
+     const t = await text("base/claude-code/claude-code.md");
+-    for (const w of ["run_in_background", "Monitor", "AskUserQuestion", "SendMessage", "Agent ツール", "Bash", "Read", "ToolSearch", ".claude/", "CLAUDE.md", "自動メモリ", "mcp__claude_ai_Microsoft_365__", ".mcp.json", "timeout", "description", "hisho-secretary:onboarding", "hisho:receivers", "hisho:writing", "hisho:review-and-test", "hisho:sources", "hisho:deck-making", "hisho-secretary:checkups", "hisho-secretary:agents"]) expect(t, w).toContain(w);
++    for (const w of ["run_in_background", "Monitor", "AskUserQuestion", "SendMessage", "Agent ツール", "Bash", "Read", "ToolSearch", ".claude/", "CLAUDE.md", "自動メモリ", "mcp__claude_ai_Microsoft_365__", ".mcp.json", "timeout", "description", "hisho-secretary:onboarding", "hisho:receivers", "hisho:writing", "hisho:review-and-test", "hisho:sources", "hisho:deck-making", "hisho-secretary:checkups", "hisho-secretary:agents", "hisho-secretary:knowledge"]) expect(t, w).toContain(w);
+   });
+ 
+   test("入口の CLAUDE.md（ひな形）は、1 行目が @.hisho/AGENTS.md・2 行目が @.hisho/claude-code.md の取り込みで、その下は書き足しの所だけ（本文も表も持たない）。本文・表は base/ にある", async () => {
+diff --git a/engine/test/tool-kits.test.ts b/engine/test/tool-kits.test.ts
+index ff06fa9a..ec1734c9 100644
+--- a/engine/test/tool-kits.test.ts
++++ b/engine/test/tool-kits.test.ts
+@@ -66,8 +66,8 @@ describe("エンジンのスキル（base/claude-code/plugins/）", () => {
+     expect(engineSkillKits(false).map((k) => k.id)).toEqual(["hisho"]);
+     for (const k of engineSkillKits(true)) expect(k.root).toBe(join(import.meta.dir, "..", "..", "base", "claude-code", "plugins", k.id));
+   });
+-  test("プラグインの実物がある：hisho に deck-making・receivers・writing・review-and-test・sources、hisho-secretary に onboarding・scheduling・checkups・agents。どれも frontmatter に name（フォルダ名と同じ）と description", () => {
+-    const want: [string, string][] = [["hisho", "deck-making"], ["hisho", "receivers"], ["hisho", "writing"], ["hisho", "review-and-test"], ["hisho", "sources"], ["hisho-secretary", "onboarding"], ["hisho-secretary", "scheduling"], ["hisho-secretary", "checkups"], ["hisho-secretary", "agents"]];
++  test("プラグインの実物がある：hisho に deck-making・receivers・writing・review-and-test・sources、hisho-secretary に onboarding・scheduling・checkups・agents・knowledge。どれも frontmatter に name（フォルダ名と同じ）と description", () => {
++    const want: [string, string][] = [["hisho", "deck-making"], ["hisho", "receivers"], ["hisho", "writing"], ["hisho", "review-and-test"], ["hisho", "sources"], ["hisho-secretary", "onboarding"], ["hisho-secretary", "scheduling"], ["hisho-secretary", "checkups"], ["hisho-secretary", "agents"], ["hisho-secretary", "knowledge"]];
+     for (const [plugin, skill] of want) {
+       const file = join(skillRoot(plugin), "skills", skill, "SKILL.md");
+       expect(existsSync(file), file).toBe(true);
+diff --git a/engine/test/tools.test.ts b/engine/test/tools.test.ts
+index 42747191..a4db30b1 100644
+--- a/engine/test/tools.test.ts
++++ b/engine/test/tools.test.ts
+@@ -622,14 +622,14 @@ describe("チャットの知らせの文面", () => {
+   test("届く形：本文・ID の行・返事の書き方だけ（引用・付け先・番号の行は、あるときだけ。本文の m 番号は解決せず、そのまま渡す）", () => {
+     const { desk } = ctxOf();
+     const plain = desk.chatPost("user", { text: "ただの話" }).message;
+-    expect(chatNotice(desk, plain)).toBe("ただの話\n\nID:m1\nReply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.");
++    expect(chatNotice(desk, plain)).toBe("ただの話\n\nID:m1\nReply via `chat_post`, and specify related to-dos using `chat_tag`. Save the user's own judgement axes and preferences to memory, and what you learn about people and places to `work/knowledge/`.");
+   });
+   test("届く形：引用（Quote）・付け先（To-dos）・本文の t・s の番号の行は、それぞれあるときだけ、この順に ID の行と返事の行のあいだに出る", () => {
+     const { desk } = ctxOf();
+     desk.add("secretary", { title: "質問", ...Q, ...WHY });
+     desk.taskAdd({ title: "作業", priority: 10 });
+     const q = desk.chatPost("secretary", { text: "確認です", todos: ["t1"] }).message;
+-    const REPLY = "Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.";
++    const REPLY = "Reply via `chat_post`, and specify related to-dos using `chat_tag`. Save the user's own judgement axes and preferences to memory, and what you learn about people and places to `work/knowledge/`.";
+     // 引用だけ（付け先が引用から写る＝To-dos も出る）
+     const a = desk.chatPost("user", { text: "はい", replyTo: q.id }).message;
+     expect(chatNotice(desk, a)).toBe(`はい\n\nID:${a.id}\nQuote: ${q.id}\nTo-dos: t1\n${REPLY}`);
