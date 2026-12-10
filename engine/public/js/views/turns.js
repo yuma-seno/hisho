@@ -17,9 +17,12 @@ export function priorityTag(x) {
 export const PRIORITY_STEPS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 // 画面から変えてよいか。済んだ TODO は変えられず（サーバーの update が断る）、値のない・読めないものは札のまま出す（どれも同じ理由：選び直せないので、押せない札にする）
 export const priorityEditable = (x) => !x?.doneAt && Number.isInteger(x?.priority) && x.priority >= 0 && x.priority <= 100;
+// 選択肢に並べる値。今の値が 10 刻みでなければ、その値も足す（10 刻みでない優先度は正常な値で、秘書も道具から付けられる）。
+// 足さないと、一致する option が無いのでどれも選ばれていない状態になり（ブラウザーは先頭も選ばない）、優先度が画面から消える
+export const priorityOptions = (p) => (Number.isInteger(p) && !PRIORITY_STEPS.includes(p) ? [...PRIORITY_STEPS, p].sort((a, b) => a - b) : PRIORITY_STEPS);
 // 優先度の札の代わりに置く選択。押すと選択肢が開き、値を選ぶと onPick(値) を呼ぶ（押す → 選ぶ の 2 手）
 export function prioritySelect(x, onPick) {
-  const sel = h("select", { class: "sel-pri", "aria-label": "優先度", title: "優先度（0〜100。大きいほど先）" }, ...PRIORITY_STEPS.map((p) => h("option", { value: String(p), text: String(p) })));
+  const sel = h("select", { class: "sel-pri", "aria-label": "優先度", title: "優先度（0〜100。大きいほど先）" }, ...priorityOptions(x.priority).map((p) => h("option", { value: String(p), text: String(p) })));
   sel.value = String(x.priority);
   sel.addEventListener("change", () => onPick(Number(sel.value)));
   return sel;

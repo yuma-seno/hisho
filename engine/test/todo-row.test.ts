@@ -99,6 +99,19 @@ describe("優先度を選ぶ札（押す → 選ぶ の 2 手）", () => {
     expect(sel.value).toBe("50");
   });
 
+  test("10 刻みでない優先度（5 や 75）もしっかり選ばれた状態で出る（優先度が画面から消えない）", () => {
+    for (const p of [5, 75]) {
+      const sel = prioritySelect({ priority: p }, () => {});
+      const values = tags(sel, "option").map((o) => o.attrs.value);
+      // ブラウザーは、value に一致する option が無いとどれも選ばない（先頭も選ばない）。一致する option があることが本題
+      expect(values).toContain(String(p));
+      expect(values).toHaveLength(12); // 10 刻みの 11 個 ＋ 今の値（重複はしない）
+      expect(values).toEqual([...values].sort((a, b) => Number(a) - Number(b))); // 値の順（今の値は、10 刻みの間に入る）
+      expect(sel.value).toBe(String(p));
+    }
+    expect(tags(prioritySelect({ priority: 50 }, () => {}), "option")).toHaveLength(11); // 10 刻みの値なら、これまでどおり 11 個
+  });
+
   test("値を選ぶと、選んだ数で呼ばれる（数字は打たない）", () => {
     const picked: number[] = [];
     const sel = prioritySelect(TODO, (v: number) => picked.push(v));
