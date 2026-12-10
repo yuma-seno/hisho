@@ -378,7 +378,7 @@ export class Desk {
       throw new Error(`元の言葉が ${[...ts.map((t) => `k${t.id}`), ...um.map((m) => m.id)].join("・")} のユーザーの書き込みに見つからない（言い換えず、書き込みの文をそのまま引く。空白・改行の違いは見ない。空白を除いて ${MIN_QUOTE} 字に満たない言葉は、書き込み 1 件の全文のときだけ通る）`);
   }
 
-  add(by: By, a: { turn: Turn; title: string; priority: number; due?: string; body?: string; quote: string; link: string; summary: string; detail: string; mirror?: string }) {
+  add(by: By, a: { turn: Turn; title: string; priority: number; due?: string; body?: string; bodyFile?: string; quote: string; link: string; summary: string; detail: string; mirror?: string }) {
     this.writable();
     checkTurn(a.turn);
     filled(a.title, "題名（title）");
@@ -389,7 +389,7 @@ export class Desk {
     this.checkMirror(a.mirror);
     this.checkWhy(a);
     const res = this.tx(() => {
-      const t: Todo = { id: `t${++this.seq}`, turn: a.turn, title: a.title.trim(), priority: a.priority, ...(a.due ? { due: a.due } : {}), ...(a.body ? { body: a.body } : {}), quote: a.quote.trim(), link: a.link.trim(), createdAt: now(), updatedAt: now() };
+      const t: Todo = { id: `t${++this.seq}`, turn: a.turn, title: a.title.trim(), priority: a.priority, ...(a.due ? { due: a.due } : {}), ...(a.body ? { body: a.body, ...(a.bodyFile ? { bodyFile: a.bodyFile } : {}) } : {}), quote: a.quote.trim(), link: a.link.trim(), createdAt: now(), updatedAt: now() };
       this.todos.push(t);
       const diff: Diff[] = FIELDS.map((field) => ({ field, after: fieldOf(t, field) })).filter((d) => d.after !== undefined);
       const ch = this.record({ by, action: "add", todo: t.id, title: t.title, turn: t.turn, summary: a.summary, detail: a.detail, diff, ...(a.mirror ? { mirror: a.mirror } : {}) });
@@ -400,7 +400,7 @@ export class Desk {
     return res;
   }
 
-  update(by: By, a: { id: string; turn?: Turn; title?: string; priority?: number; due?: string; body?: string; quote?: string; link?: string; summary: string; detail: string; mirror?: string }) {
+  update(by: By, a: { id: string; turn?: Turn; title?: string; priority?: number; due?: string; body?: string; bodyFile?: string; quote?: string; link?: string; summary: string; detail: string; mirror?: string }) {
     this.writable();
     const t0 = this.requireTodo(a.id, "変える");
     if (t0.doneAt) throw new Error(`済んだ TODO は変えられない: ${a.id}（要るなら新しく足す）`);
@@ -421,7 +421,17 @@ export class Desk {
       if (a.title !== undefined) t.title = a.title.trim();
       if (a.priority !== undefined) t.priority = a.priority;
       if (a.due !== undefined) a.due ? (t.due = a.due) : delete t.due;
-      if (a.body !== undefined) a.body ? (t.body = a.body) : delete t.body;
+      if (a.body !== undefined) {
+        // 写しを置き換えたら、元の指し先も置き換える（写しを消したら、指し先も消す）
+        if (a.body) {
+          t.body = a.body;
+          if (a.bodyFile) t.bodyFile = a.bodyFile;
+          else delete t.bodyFile;
+        } else {
+          delete t.body;
+          delete t.bodyFile;
+        }
+      }
       if (a.quote !== undefined) t.quote = a.quote.trim();
       if (a.link !== undefined) t.link = a.link.trim();
       t.updatedAt = now();

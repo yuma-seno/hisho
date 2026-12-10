@@ -30,7 +30,8 @@ export type Todo = {
   title: string;
   priority?: number; // 0〜100。byPriority は今のまま
   due?: string;
-  body?: string; // 説明（なぜ・やること・リンク）。現状メモは書かない（作業 s の memo に書く）
+  body?: string; // 説明（写し。秘書が `todos/<ID>.html` に書いた中身を、道具を呼んだ時点で写したもの）。現状メモは書かない（作業 s の memo に書く）
+  bodyFile?: string; // 写しの元のファイル（ワークスペースからの相対。`todos/t12.html`）。点検が写しと元を突き合わせるのに使う
   ticket?: number; // 昔の欄。読むだけ。新しくは付けない
   quote?: string;
   link?: string;

@@ -1,6 +1,6 @@
-// 点検（hisho audit）の優先度の見方：開いている TODO・作業とも、値があって 0〜100 の整数でなければ疑い。関数を直接呼ぶ
+// 点検（hisho audit）の見方：優先度（TODO・作業とも、値があって 0〜100 の整数でなければ疑い）・区分と書き込みの食い違い・説明の写しと元のずれ。関数を直接呼ぶ
 import { describe, expect, test } from "bun:test";
-import { askPendingFlag, priorityFlag, workFlags } from "../tools/review/audit-rules.ts";
+import { askPendingFlag, descFlags, priorityFlag, workFlags } from "../tools/review/audit-rules.ts";
 
 describe("点検の優先度", () => {
   test("0〜100 の整数は疑わない。無いのは、付けてもらうために疑う（TODO も作業も）", () => {
@@ -38,5 +38,35 @@ describe("点検の返事待ち", () => {
   });
   test("付け先がなければ疑わない", () => {
     expect(askPendingFlag("working", [])).toBeNull();
+  });
+});
+
+describe("点検の説明（写しと元の todos/<ID>.html）", () => {
+  const copy = "<p>説明</p>";
+  const src = (text: string | null) => ({ file: "todos/t1.html", text });
+  test("写しと元が同じなら疑わない", () => {
+    expect(descFlags(copy, src(copy))).toEqual([]);
+  });
+  test("元を直したのに道具を呼んでいない（写しと元が違う）のは疑う", () => {
+    const f = descFlags(copy, src("<p>直した</p>"));
+    expect(f).toHaveLength(1);
+    expect(f[0]).toContain("todos/t1.html");
+    expect(f[0]).toContain("同じターンで todo_update");
+  });
+  test("道具が指すファイルが無いのは疑う（写しだけが残っている）", () => {
+    const f = descFlags(copy, src(null));
+    expect(f[0]).toContain("無い");
+    expect(f[0]).toContain("todos/t1.html");
+  });
+  test("写しが空（元のファイルはあるのに、画面に説明が出ていない）のは疑う", () => {
+    for (const body of [undefined, "", "  \n "]) expect(descFlags(body, src(copy))[0]).toContain("空");
+  });
+  test("元のファイルの記録が無い（前の版の Markdown の本文・説明なし）のは疑わない", () => {
+    expect(descFlags("Markdown の本文", null)).toEqual([]);
+    expect(descFlags("<p>ここだけにある</p>", null)).toEqual([]);
+    expect(descFlags(undefined, null)).toEqual([]);
+  });
+  test("記録が無くても、写しが空白だけなら疑う（手で直した todo.json）", () => {
+    expect(descFlags("  ", null)[0]).toContain("空白");
   });
 });
