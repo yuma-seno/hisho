@@ -11,7 +11,7 @@ index 4939343..9ff1a9d 100644
  | エージェントのスキル | スキル `hisho-secretary:agents` |
  | 推敲のプラグイン yomiyasu（入っているか・入れ方） | 入っているかは `~/.claude/settings.json` の `enabledPlugins` に `yomiyasu@yomiyasu` があるか。入れるのは Claude Code で `/plugin marketplace add nanaism/yomiyasu` と `/plugin install yomiyasu@yomiyasu` |
 diff --git a/base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md
-index 76c1847..35736c5 100644
+index 04a8f9b..f1f1c52 100644
 --- a/base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md
 +++ b/base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md
 @@ -41,7 +41,9 @@ description: 導入直後（メモリにユーザーについてのメモリが
@@ -56,10 +56,10 @@ index 4b13bd7..272ac06 100644
  ## メモリ
  
 diff --git a/base/common/secretary.md b/base/common/secretary.md
-index 7754361..ec7490a 100644
+index da431e8..f1f7d39 100644
 --- a/base/common/secretary.md
 +++ b/base/common/secretary.md
-@@ -117,8 +117,12 @@ TODO はユーザーのボールの一覧。秘書自身の作業は別（作業
+@@ -119,8 +119,12 @@ TODO はユーザーのボールの一覧。秘書自身の作業は別（作業
  
  - **Microsoft 365 の中身は、秘書が直接見る**。メール・Teams・予定表・会議・共有ファイルの中身を読む前に、情報源のスキルを読む。Microsoft 365 がつながっていないときの案内は、導入の手順（onboarding のスキル）に従う。
  - **新着の受け取り方は、チャットの保存庫（受信機）を使っているかで分かれる。**
@@ -73,7 +73,7 @@ index 7754361..ec7490a 100644
  
  ## そのほか
 diff --git a/docs/design.md b/docs/design.md
-index 3875a84..4f528f7 100644
+index fde44b0..791af0e 100644
 --- a/docs/design.md
 +++ b/docs/design.md
 @@ -54,7 +54,7 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
@@ -86,7 +86,7 @@ index 3875a84..4f528f7 100644
  - **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）。hisho と一緒に入る（別に入れる手順はない）。リマインド・休みの日・保存庫は、道具ではなくエンジンが持つ（ツール `remind_*`・`offday_*`・`archive_search`）。
    - 道具は名前で呼ぶ。選んだ道具の `bin\` が、その会話の Bash の PATH に載るので、版ごとにパスが変わっても定義には名前だけを書く。bun が要る（hisho を入れると同梱の bun が入る）。
 diff --git a/docs/usage.md b/docs/usage.md
-index 124c951..85dcbdb 100644
+index 760a47f..ae3cdaa 100644
 --- a/docs/usage.md
 +++ b/docs/usage.md
 @@ -75,9 +75,38 @@ hisho update --to <版>
@@ -281,7 +281,7 @@ index 2c6cb66..a76bc68 100644
    if (broken) lines.push(`[警告] ${broken}`);
  
 diff --git a/engine/lib/boot/server.ts b/engine/lib/boot/server.ts
-index eeb3a6f..d37287f 100644
+index f78726a..1869917 100644
 --- a/engine/lib/boot/server.ts
 +++ b/engine/lib/boot/server.ts
 @@ -20,6 +20,7 @@ import { openArgs } from "../os/desktop.ts";
@@ -289,7 +289,7 @@ index eeb3a6f..d37287f 100644
  import { publicFile } from "./assets.ts";
  import { writeBase } from "./base.ts";
 +import { writeSkillAdds } from "./skill-adds.ts";
- import { SELF_ROOT } from "./self-cmd.ts";
+ import { SELF_ROOT, selfVersion } from "./self-cmd.ts";
  import { startArchivePatrol } from "./archive-patrol.ts";
  import { wireArchiveSearch } from "./archive-search.ts";
 @@ -182,6 +183,13 @@ export function runServer(port: number, exitRestart: number) {
@@ -751,7 +751,7 @@ index 0000000..b1ce5db
 +  });
 +});
 diff --git a/engine/test/template.test.ts b/engine/test/template.test.ts
-index 8ba99ea..4151102 100644
+index 61d268c..f5f594f 100644
 --- a/engine/test/template.test.ts
 +++ b/engine/test/template.test.ts
 @@ -2,15 +2,16 @@
