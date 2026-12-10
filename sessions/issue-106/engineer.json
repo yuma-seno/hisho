@@ -1374,13 +1374,255 @@
       "role": "tool",
       "content": "{\"number\":125,\"url\":\"https://github.com/yuma-seno/hisho/pull/125\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-a55e89ef42c4100c"
+    },
+    {
+      "role": "user",
+      "content": "PR #125: 画面に配る版を、動いている版の写しの名前にする\n**Labels:** atomaton/in-progress\n**Linked Issue:** #106\n\n/reviewer\n\nPart of #106\n版の番号を変えずに中身だけ入れ直した改修版へ `current` を向け直すと、エンジンは新しい写しで起こり直すのに画面に配る `ver` は `package.json` の `version` のままで、開いたままの画面が古い JS・CSS のまま残っていました。`ver` を「動いている版の写しの名前」に変えたので、番号が同じでも写しが変われば画面が 1 度だけ読み込み直します。\n\n## 変えたこと\n\n- `engine/lib/boot/self-cmd.ts`: `selfVersion()` を足した。動いている写し（`SELF_ROOT`）が `<家>/versions/<名前>` の中なら `basename`（通常の更新は `0.4.0`、改修版は `0.4.0-abcd1234`）、写しの外（リポジトリから動かしているとき）は `pkg.version`。判定は `install/stage.cjs` の `isVersionCopy`。\n- `engine/lib/web/view.ts`: `sessionsMsg(ver: string)` にして、載せる値を引数で受ける。`package.json` の読み込みと `onSnapshot(sessionsMsg)` の登録はここから外した。\n- `engine/lib/web/http.ts`: `startWeb(port, publicFile, cmd, ver)` にした（`publicFile`・`cmd` と同じく、web が読めない層の値を組み立てる側が渡す形）。`/api/sessions`・WS の `open`・一覧を配る `onSnapshot` の登録が、受け取った `ver` を使う。\n- `engine/lib/boot/server.ts`: `startWeb(port, publicFile, openArgs, selfVersion())`。\n\n画面側（`public/js/version.js`・`state.js`）は変えていません。`shouldReload` は文字列の一致だけを見るので、名前が変われば読み直し、2 度目を止める `tried` もそのまま効きます。設定の画面は `S.ver` をそのまま出すので、改修版では `版 0.4.0-abcd1234` になります。\n\n## 確かめたこと\n\n`bun test engine/test/version-reload.test.ts` は 21 件すべて通りました。`shouldReload` の既存 5 件と `keepVer` の 3 件は変えずに残しています。足した・書き直した試験：\n\n- 版の番号が同じで中身だけ違う写し（`0.4.0` と `0.4.0-abcd1234`）で `selfVersion` の返す名前が変わること（§根拠の入れ直しの例）。\n- 版の写しの外では `pkg.version` のまま（置き場が無い家でも同じ）。\n- `current` を `0.4.0` → `0.4.0-abcd1234` へ向け直した流れ：向け直しただけでは読み込み直さず、新しい写しで起こり直したとき 1 度だけ読み込み直し、同じ写しの間は読み直さない（`stage.flipCurrent` で本物の `current` を張り替え、`.complete` と `bin/bun` の揃った写しを使用）。\n- 旧「`ver` が `package.json` の `version` と等しい」は「`ver` は渡された名前」に書き直し、写しの外のときは今までどおり `pkg.version` が載ることを別の試験にした。\n- `ver` を boot が決めて web に渡していること（`server.ts` と `http.ts` の結線）を、`fileopen.test.ts` と同じくソースの文字列で確かめる。\n- 設定の画面が改修版の名前をそのまま出すこと。\n\nCI と同じ `bun test --isolate ...`（config.yaml の `test` ジョブのコマンドそのまま）で 1764 pass / 30 skip / 0 fail でした。`secrets` ジョブの走査はこのブランチにまだコミットが無い時点で走らせたため `0 commits` と出ており、差分の中身は見ていません（マージ前の CI で走ります）。\n\n<details><summary>測れなかったこと・気づいたこと</summary>\n\n- `bun test`（`--isolate` 無し）で 6 ファイルをまとめて流すと `engine/test/boot.test.ts` の「会話に付ける印（tagEnv）の範囲は、killWorkspace が止める範囲（SCOPE）と同じ」が落ちます。`engine/test/session.test.ts:44-45` が `lib/boot/os-host.ts` を `mock.module` で差し替えるためで、この変更とは無関係です（同じ 6 ファイルを `--isolate` で流すと 150 件すべて通る）。設定の `test` ジョブが `--isolate` なのはこの手の干渉を避けるためと読んでいます。\n- 実機の改修版の入れ直し（`install/setup.ts` で `0.4.0-abcd1234` を置いて `current` を向け直し、エンジンが起こり直して画面が読み直すところ）は、この環境では走らせていません。写しの名前・`current` の張り替え・読み直しの判断は上記のとおり本物の関数で確かめていますが、ブラウザーが実際に reload するところは人が一度見る必要があります。\n\n</details>\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48346792241)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T16:28:02Z",
+        "event_type": "pr_opened",
+        "id": "pr-125",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: CI never reported a conclusion. Nothing was dispatched; a human should look.\nRun still in progress: https://github.com/yuma-seno/hisho/actions/runs/48350216303",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T17:12:11Z",
+        "event_type": "pr_comment",
+        "id": 7559498880,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/reviewer",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-10T02:11:04Z",
+        "event_type": "pr_comment",
+        "id": 7572520566,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T02:14:19Z",
+        "event_type": "issue_comment",
+        "id": 7572584082,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/engine/lib/boot/self-cmd.ts b/engine/lib/boot/self-cmd.ts\nindex 2364884..36e7f08 100644\n--- a/engine/lib/boot/self-cmd.ts\n+++ b/engine/lib/boot/self-cmd.ts\n@@ -1,6 +1,7 @@\n // hisho 自身を動かす命令（bun main.ts）。自動起動の登録とサーバーの起こし直しで使う（1 か所）\n import { realpathSync } from \"node:fs\";\n-import { join, resolve } from \"node:path\";\n+import { basename, join, resolve } from \"node:path\";\n+import pkg from \"../../../package.json\" with { type: \"json\" };\n import { appHome } from \"../os/app-home.ts\";\n // 版の写しを作る・切り替える部品（node でも読める。install/stage.cjs）\n import * as stage from \"../../../install/stage.cjs\";\n@@ -31,3 +32,10 @@ export function currentCommandFor(home: string, selfRoot: string, platform: stri\n   };\n }\n export const currentCommand = (...rest: string[]) => currentCommandFor(appHome(\"hisho\"), SELF_ROOT)(...rest);\n+\n+// 画面に載せる版の名前（sessions の ver）：動いている版の写しのフォルダ名（<家>\\versions\\<名前>）。\n+// 通常の更新なら 0.4.0、版の番号を変えずに中身だけ入れ直した改修版なら 0.4.0-abcd1234 になる。\n+// 画面はこの名前が変わったときだけ読み込み直す（public/js/version.js）ので、番号が同じでも中身が変われば読み直しが掛かる。\n+// 版の写しの外（リポジトリから動かしているとき）は package.json の version\n+export const selfVersion = (home: string = appHome(\"hisho\"), selfRoot: string = SELF_ROOT): string =>\n+  stage.isVersionCopy(home, selfRoot) ? basename(realpathSync(selfRoot)) : pkg.version;\ndiff --git a/engine/lib/boot/server.ts b/engine/lib/boot/server.ts\nindex eeb3a6f..f78726a 100644\n--- a/engine/lib/boot/server.ts\n+++ b/engine/lib/boot/server.ts\n@@ -20,7 +20,7 @@ import { openArgs } from \"../os/desktop.ts\";\n import { startWeb } from \"../web/http.ts\";\n import { publicFile } from \"./assets.ts\";\n import { writeBase } from \"./base.ts\";\n-import { SELF_ROOT } from \"./self-cmd.ts\";\n+import { SELF_ROOT, selfVersion } from \"./self-cmd.ts\";\n import { startArchivePatrol } from \"./archive-patrol.ts\";\n import { wireArchiveSearch } from \"./archive-search.ts\";\n import { allIdle } from \"../core/update.ts\";\n@@ -156,7 +156,7 @@ export function runServer(port: number, exitRestart: number) {\n   });\n \n   try {\n-    const server = startWeb(port, publicFile, openArgs);\n+    const server = startWeb(port, publicFile, openArgs, selfVersion());\n     log(`Web 画面: http://127.0.0.1:${port}/（${server.url}）`);\n     log(`エンジンの場所: ${SELF_ROOT}`); // 更新で版が変わったか（server.log で見分ける）\n   } catch (e) {\ndiff --git a/engine/lib/web/http.ts b/engine/lib/web/http.ts\nindex 23d7ed3..83e6463 100644\n--- a/engine/lib/web/http.ts\n+++ b/engine/lib/web/http.ts\n@@ -3,7 +3,7 @@\n import { readConfig } from \"../app/config.ts\";\n import { pending } from \"../app/session.ts\";\n import { imageHeaders, viewFile, viewImage } from \"./fileview.ts\";\n-import { clients } from \"./hub.ts\";\n+import { clients, onSnapshot } from \"./hub.ts\";\n import { type Cmd } from \"./openfile.ts\";\n import { staticFile } from \"./static.ts\";\n import { cardMsg, sessionsMsg } from \"./view.ts\";\n@@ -20,7 +20,9 @@ const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { sta\n \n // publicFile は画面のファイルの読み出し（boot/assets.ts。web は boot を読まないので、組み立てる側が渡す）\n // cmd は「アプリで開く」の命令の組み立て（os/desktop.ts の openArgs。同じく組み立てる側が渡す）\n-export function startWeb(port: number, publicFile: (rel: string) => Blob | null, cmd: Cmd) {\n+// ver は動いている版の名前（boot/self-cmd.ts の selfVersion。画面はこれが変わったら読み込み直す。同じく組み立てる側が渡す）\n+export function startWeb(port: number, publicFile: (rel: string) => Blob | null, cmd: Cmd, ver: string) {\n+  onSnapshot(() => sessionsMsg(ver)); // 一覧が変わったときに配る電文。版はこの起動の間ずっと同じ\n   // この PC からのものと、設定（config.json の allowHosts）に書いた許可するホスト名だけを受ける\n   const ALLOWED = new Set([`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`, ...readConfig().allowHosts]);\n   const hostOf = (req: Request) => (req.headers.get(\"host\") ?? \"\").toLowerCase();\n@@ -49,7 +51,7 @@ export function startWeb(port: number, publicFile: (rel: string) => Blob | null,\n       const isWs = u.pathname === \"/ws\";\n       if (!fromOwnPage(req, isWs)) return new Response(\"forbidden\", { status: 403 });\n       if (isWs) return srv.upgrade(req) ? undefined : new Response(\"upgrade failed\", { status: 400 });\n-      if (u.pathname === \"/api/sessions\") return json(sessionsMsg());\n+      if (u.pathname === \"/api/sessions\") return json(sessionsMsg(ver));\n       if (u.pathname === \"/api/file\") {\n         const img = await viewImage(u.searchParams.get(\"p\") ?? \"\", viewDeps);\n         // 中の画像は端末に控えてよいが（外の画像は控えさせない。imageHeaders）、同じ URL で読み直すときは版を確かめる（上書きされていれば新しい中身、変わっていなければ 304）。画像を開く画面は、開くたびに URL を変えて取り直す（md.js）\n@@ -67,7 +69,7 @@ export function startWeb(port: number, publicFile: (rel: string) => Blob | null,\n       maxPayloadLength: 32 * 1024 * 1024, // 画面から添える画像（合計 20MB まで）が入る大きさ\n       open(ws) {\n         clients.add(ws);\n-        ws.send(JSON.stringify(sessionsMsg()));\n+        ws.send(JSON.stringify(sessionsMsg(ver)));\n         for (const p of pending.values()) ws.send(JSON.stringify(cardMsg(p)));\n       },\n       message(ws, data) {\ndiff --git a/engine/lib/web/view.ts b/engine/lib/web/view.ts\nindex 99c2772..17073e2 100644\n--- a/engine/lib/web/view.ts\n+++ b/engine/lib/web/view.ts\n@@ -7,8 +7,6 @@ import { rec, saveError } from \"../app/record.ts\";\n import { cardsOf, driverOf, pending, sessionFor, sessions, usage } from \"../app/session.ts\";\n import { work } from \"../app/work.ts\";\n import type { Item } from \"../core/item.ts\";\n-import pkg from \"../../../package.json\"; // 読み込みの型の指定（with の中）は付けない。protocol.test.ts が電文の種類と取り違える（Bun は指定なしで読める）\n-import { onSnapshot } from \"./hub.ts\";\n import { effortLabelOf, modelLabelOf, taskWire } from \"./model-label.ts\";\n import { publicKey, subCount } from \"./push.ts\";\n import { moreReply } from \"./more.ts\";\n@@ -45,9 +43,11 @@ export function snapshot() {\n   });\n }\n \n-export const sessionsMsg = () => ({\n+export const sessionsMsg = (ver: string) => ({\n   type: \"sessions\",\n-  ver: pkg.version, // 動いているエンジンの版。画面は、つなぎ直したとき覚えていた版と違えば読み込み直す（public/js/version.js）\n+  // 動いている版の名前（0.4.0、中身だけ入れ直した改修版は 0.4.0-abcd1234）。画面は、つなぎ直したとき覚えていた名前と違えば読み込み直す（public/js/version.js）。\n+  // 決めるのは boot（self-cmd.ts の selfVersion）で、web は boot を読まないので組み立てる側（web/http.ts）が渡す\n+  ver,\n   agents: snapshot(),\n   retired: retired(),\n   saveError: saveError(),\n@@ -56,7 +56,7 @@ export const sessionsMsg = () => ({\n   work: { on: work().on, since: work().since }, // 見出しの札。lastSeen は 1 分ごとに変わるので配らない\n   pause: { ...pause() }, // 全エージェント停止中（見出しの札・設定の画面）\n });\n-onSnapshot(sessionsMsg);\n+// この電文を一覧の配り役（hub.ts の onSnapshot）へ渡すのは、版を受け取る組み立て側（web/http.ts の startWeb）\n \n // ---------------- 画面に渡す範囲 ----------------\n \ndiff --git a/engine/test/fileopen.test.ts b/engine/test/fileopen.test.ts\nindex da30e52..455c9c3 100644\n--- a/engine/test/fileopen.test.ts\n+++ b/engine/test/fileopen.test.ts\n@@ -76,7 +76,7 @@ describe(\"アプリで開く（通す）\", () => {\n \n   test(\"組み立てる側（boot）が openArgs を渡し、web は受け取ったものを順に渡す（web から os を読まない）\", () => {\n     const src = (p: string) => readFileSync(join(import.meta.dir, \"..\", p), \"utf8\");\n-    expect(src(\"lib/boot/server.ts\")).toContain(\"startWeb(port, publicFile, openArgs)\");\n+    expect(src(\"lib/boot/server.ts\")).toContain(\"startWeb(port, publicFile, openArgs, selfVersion())\");\n     expect(src(\"lib/web/http.ts\")).toContain(\"onClientMessage(ws, String(data), cmd)\");\n     expect(src(\"lib/web/ws.ts\")).toContain(\"openInApp(msg.p, viewDeps, cmd)\");\n   });\ndiff --git a/engine/test/version-reload.test.ts b/engine/test/version-reload.test.ts\nindex ece9ad6..719d705 100644\n--- a/engine/test/version-reload.test.ts\n+++ b/engine/test/version-reload.test.ts\n@@ -1,7 +1,11 @@\n-// エンジンの版を画面に出す決まり：サーバーが sessions に載せること（web/view.ts）・読み込み直しの判断（public/js/version.js）・覚えた版を設定の画面に出すこと（public/js/state.js・views/settings.js）。関数を直接呼ぶ\n+// エンジンの版を画面に出す決まり：サーバーが sessions に載せる名前（boot/self-cmd.ts・web/view.ts・web/http.ts）・読み込み直しの判断（public/js/version.js）・覚えた版を設定の画面に出すこと（public/js/state.js・views/settings.js）。関数を直接呼ぶ\n import { afterAll, beforeAll, beforeEach, describe, expect, test } from \"bun:test\";\n-import { readFileSync } from \"node:fs\";\n+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from \"node:fs\";\n+import { tmpdir } from \"node:os\";\n+import { join } from \"node:path\";\n import pkg from \"../../package.json\" with { type: \"json\" };\n+import * as stage from \"../../install/stage.cjs\";\n+import { selfVersion } from \"../lib/boot/self-cmd.ts\";\n import { sessionsMsg } from \"../lib/web/view.ts\";\n import { S } from \"../public/js/state.js\";\n import { checkVersion, keepVer, resetLoadedVersion, shouldReload } from \"../public/js/version.js\";\n@@ -12,13 +16,46 @@ const store = (init: Record<string, string> = {}) => {\n   return { get: (k: string) => mp.get(k) ?? \"\", set: (k: string, v: string) => void mp.set(k, v) };\n };\n \n+// ---------------- 版の写し（<家>/versions/<名前>）の置き場 ----------------\n+\n+const REPO = join(import.meta.dir, \"..\", \"..\"); // リポジトリから動かしているときの根（版の写しの外）\n+const home = mkdtempSync(join(tmpdir(), \"aw-version-reload-\"));\n+afterAll(() => rmSync(home, { recursive: true, force: true }));\n+// 使える版の写しを 1 つ作る（.complete と bin/bun が揃っていれば、current を向けられる）\n+function copy(name: string): string {\n+  const dir = join(home, \"versions\", name);\n+  mkdirSync(join(dir, \"bin\"), { recursive: true });\n+  writeFileSync(join(dir, \"bin\", stage.bunName()), \"\");\n+  writeFileSync(join(dir, \".complete\"), JSON.stringify({ version: name.split(\"-\")[0], hash: \"00000000\" }));\n+  return dir;\n+}\n+\n+describe(\"サーバーが載せる版の名前（boot/self-cmd.ts の selfVersion）\", () => {\n+  test(\"版の番号が同じでも、中身だけ入れ直した写しなら名前が変わる（0.4.0 → 0.4.0-abcd1234）\", () => {\n+    expect([selfVersion(home, copy(\"0.4.0\")), selfVersion(home, copy(\"0.4.0-abcd1234\"))]).toEqual([\"0.4.0\", \"0.4.0-abcd1234\"]);\n+  });\n+  test(\"版の写しの外（リポジトリから動かしているとき）は、これまでどおり package.json の version\", () => {\n+    expect(selfVersion(home, REPO)).toBe(pkg.version);\n+    expect(selfVersion(join(home, \"no-home\"), REPO)).toBe(pkg.version); // 版の置き場が無くても同じ\n+  });\n+});\n+\n describe(\"サーバーが版を載せる\", () => {\n-  test(\"つながったとき最初に送る sessions に、動いているエンジンの版（package.json の version）が入っている\", () => {\n-    const m = sessionsMsg() as { type: string; ver: string };\n+  test(\"最初に送る sessions の ver は、渡された版の名前（動いている写しの名前）\", () => {\n+    const m = sessionsMsg(\"0.4.0-abcd1234\") as { type: string; ver: string };\n     expect(m.type).toBe(\"sessions\");\n+    expect(m.ver).toBe(\"0.4.0-abcd1234\");\n+  });\n+  test(\"版の写しの外では、今までどおり package.json の version が載る\", () => {\n+    const m = sessionsMsg(selfVersion(home, REPO)) as { type: string; ver: string };\n     expect(m.ver).toBe(pkg.version);\n     expect(m.ver).toMatch(/^\\d+\\.\\d+\\.\\d+/);\n   });\n+  test(\"版は boot が決めて web に渡す（web の層は boot を読まない）\", () => {\n+    const src = (p: string) => readFileSync(join(import.meta.dir, \"..\", p), \"utf8\");\n+    expect(src(\"lib/boot/server.ts\")).toContain(\"startWeb(port, publicFile, openArgs, selfVersion())\");\n+    expect(src(\"lib/web/http.ts\")).toContain(\"onSnapshot(() => sessionsMsg(ver))\");\n+  });\n });\n \n describe(\"shouldReload\", () => {\n@@ -69,6 +106,25 @@ describe(\"checkVersion（つなぎ直しの流れ）\", () => {\n   });\n });\n \n+describe(\"改修版を入れ直したとき（版の番号は同じで、写しの名前だけが変わる）\", () => {\n+  beforeEach(resetLoadedVersion);\n+  test(\"current を向け直しただけでは読み込み直さず、新しい写しで起こり直したとき 1 度だけ読み込み直す\", () => {\n+    const v1 = copy(\"0.4.0\");\n+    const v2 = copy(\"0.4.0-abcd1234\");\n+    stage.flipCurrent(home, \"0.4.0\");\n+    const st = store();\n+    let n = 0;\n+    const reload = () => void n++;\n+    expect(checkVersion(selfVersion(home, v1), st, reload)).toBe(false); // 画面が動いている写しの名前を覚える\n+    stage.flipCurrent(home, \"0.4.0-abcd1234\"); // 中身だけ入れ直した写しへ向け直した\n+    expect(stage.currentTarget(home)).toBe(realpathSync(v2));\n+    expect(checkVersion(selfVersion(home, v1), st, reload)).toBe(false); // 動いているのはまだ前の写し：読み込み直さない\n+    expect(checkVersion(selfVersion(home, v2), st, reload)).toBe(true); // 新しい写しで起こり直した：1 度だけ読み込み直す\n+    expect(checkVersion(selfVersion(home, v2), st, reload)).toBe(false); // 同じ写しの間は読み込み直さない\n+    expect(n).toBe(1);\n+  });\n+});\n+\n describe(\"画面が覚える版（keepVer）\", () => {\n   test(\"届いた版を覚える\", () => {\n     expect(keepVer(\"\", \"0.1.2\")).toBe(\"0.1.2\");\n@@ -109,6 +165,10 @@ describe(\"設定の画面に版を出す（views/settings.js）。ブラウザ\n     expect(t).toContain(\"サーバー\");\n     expect(t).toContain(\"版 0.1.2\");\n   });\n+  test(\"改修版では、動いている写しの名前をそのまま出す（版 0.4.0-abcd1234）\", () => {\n+    S.ver = \"0.4.0-abcd1234\";\n+    expect(texts(serverSection())).toContain(\"版 0.4.0-abcd1234\");\n+  });\n   test(\"版がまだ分からない（つながる前）ときは、版の行を出さない（つながりの行はそのまま）\", () => {\n     S.ver = \"\";\n     const t = texts(serverSection());\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-10T02:14:27Z",
+        "event_type": "pr_diff",
+        "id": "pr-125-diff",
+        "layer": "github-context",
+        "sha": "7c991b4e",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "マージしました（PR #125、head `7c991b4`）。必須チェック `atomaton-check` は success、`check_merge_readiness` は `CLEAN` で blocker は空でした。PR 本文にある「CI が結論を出さなかった」件は、この head コミットでは解消しています。\n\n差分が触れていない側を確かめ、欠陥は見つかりませんでした。`sessionsMsg` を呼ぶのは `engine/lib/web/http.ts:25`（登録）・`:54`・`:72` だけで、`startWeb` を呼ぶのも `engine/lib/boot/server.ts:159` と試験の差し替えだけです。`engine/lib/web/view.ts` から外れた `onSnapshot(sessionsMsg)` の登録は `startWeb` の中で張り直されており、`hub.ts` の登録に頼る利用者はほかにありません。`pkg` の import を web 層から外した点も必要でした。`engine/test/protocol.test.ts:145-156` は `lib/web` のソースから `type: \"...\"` を拾って電文種別と突き合わせるので、`with { type: \"json\" }` が web 層に残ると偽の種別 `json` で落ちます。いま `engine/lib/web` にその import は残っていません。\n\n`<家>/current` 越しに起こされていても `selfVersion` は写しの名前を返します。`isVersionCopy` が両側を realpath して比べ、`basename(realpathSync(selfRoot))` を取るためです。番号が同じで中身だけ違う入れ直しで名前が必ず変わることも裏づけられます。`install/setup.ts:308-317` は揃った写し・使用中の写しを退けず、新しい中身を `<版>-<hash>` の別名に置くので、走っている写しの名前を据え置いたまま中身だけが入れ替わる経路はありません。\n\n確かめられなかったのは実機の通し（入れ直し → エンジンの起こし直し → ブラウザーの読み込み直し）です。この run にはシェルが無く試験を走らせていないので、試験の通過は CI の `atomaton-check` に依っています。ブラウザーが 1 度だけ読み込み直すところは、PR 本文と同じく人の確認が残ります。\n\n\n---\n_Tokens: 1832872 total (1812058 prompt + 20814 completion, 1731002 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48454498397) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T02:14:27Z",
+        "event_type": "pr_comment",
+        "id": 7572586581,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9fbb2f144eba7231",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git status --short && git log --oneline -3 && git branch --show-current && grep -n \\\"selfVersion\\\" engine/lib/boot/self-cmd.ts engine/lib/boot/server.ts | head\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The PR merged. Now I'm re-invoked on issue #106 to judge whether what merged satisfies the issue's acceptance criteria, then either request_close_issue or carry on.\n\nI should verify the merged content on the branch the PR merged into. The PR base was \"\" (default branch). Let me check the current state of the repository files (my checkout may still be on the branch, or base). Let me verify:\n1. What merged is present on the default branch.\n2. Acceptance criteria:\n   - 版の番号が同じで中身が違う写し（`<版>-<hash>`）へ `current` が向け直ったあと、つながり直した画面が 1 度だけ読み込み直す。→ covered by test + code.\n   - 同じ写しの間は読み込み直さない → unchanged shouldReload.\n   - リポジトリから動かしているときは挙動が今のまま → selfVersion returns pkg.version.\n   - 設定の画面に出る版の名前が動いている写しの名前と一致 → S.ver from m.ver.\n\nLet me check the branch state and run the tests again on the merged head to confirm. I should check git log / current branch. Also verify the base branch contains the merge.\n\nThen call request_close_issue with a summary.\n\nLet me do the checks: `git status`, `git log --oneline -3`, whether the working tree is the base branch with merged content, and run the focused test + full CI-equivalent test (or at least focused). Given the merged head is already checked by CI, running the focused test again is cheap and gives me a measured claim.\n\nAlso the issue's \"終わりの条件：改修版を入れ直すと、開いたままの画面が新しい版に切り替わる\" — I should be honest that the browser-level end-to-end wasn't run (as reviewer noted). The unit-level chain is verified.\n\nLet me check the repo state.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_a18fdb30-b2d0-48a1-badd-52cc2c28f82d",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"d49d598 Merge pull request #125 from yuma-seno/atomaton/issue-106\\nmain\\nengine/lib/boot/self-cmd.ts:40:export const selfVersion = (home: string = appHome(\\\"hisho\\\"), selfRoot: string = SELF_ROOT): string =>\\nengine/lib/boot/server.ts:23:import { SELF_ROOT, selfVersion } from \\\"./self-cmd.ts\\\";\\nengine/lib/boot/server.ts:159:    const server = startWeb(port, publicFile, openArgs, selfVersion());\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":295}",
+      "tool_call_id": "chatcmpl-tool-9fbb2f144eba7231"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a1054a6d49c3a3ae",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test engine/test/version-reload.test.ts 2>&1 | tail -5; echo \\\"=== full (CI command) ===\\\"; bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/stage.test.ts' --path-ignore-patterns='**/guard.test.ts' --path-ignore-patterns='**/core-link.test.ts' --path-ignore-patterns='**/structure.test.ts' --path-ignore-patterns='**/hisho-current.test.ts' --path-ignore-patterns='**/parts-patrol.test.ts' --path-ignore-patterns='**/autostart.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | tail -5\", \"timeout_seconds\": 1800}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The default branch `main` at d49d598 is the merge of PR #125. Clean tree.\n\nNow verify against acceptance criteria by running the focused test and the full suite on this merged head. Let me run both.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_88ffd1e8-d096-4aeb-85c8-be8832f249e2",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\\n 21 pass\\n 0 fail\\n 46 expect() calls\\nRan 21 tests across 1 file. [61.00ms]\\n=== full (CI command) ===\\n 1781 pass\\n 30 skip\\n 0 fail\\n 11759 expect() calls\\nRan 1811 tests across 98 files. [15.61s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":15915}",
+      "tool_call_id": "chatcmpl-tool-a1054a6d49c3a3ae"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a31e9fb958952f3e",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test 2>&1 | tail -12\", \"timeout_seconds\": 1800}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Both pass on the merged head `main` (d49d598): 21/21 in version-reload, and 1781 pass / 0 fail over the whole suite with CI's command.\n\nNow check each acceptance criterion against the merged code:\n\n1. 版の番号が同じで中身が違う写し（`<版>-<hash>`）へ `current` が向け直ったあと、つながり直した画面が 1 度だけ読み込み直す。\n   - Code: sessionsMsg ver = selfVersion() = basename(realpathSync(SELF_ROOT)) when isVersionCopy → \"0.4.0-abcd1234\"; client checkVersion compares with remembered → reload once, `tried` stops second.\n   - Test: \"改修版を入れ直したとき\" test covers exactly: repoint current via flipCurrent, then new copy running → true once, then false. ✓\n\n2. 同じ写しの間は読み込み直さない — shouldReload unchanged; the checkVersion test asserts false for same name. ✓\n\n3. リポジトリから動かしているときは挙動が今のまま — selfVersion → pkg.version; test asserts for REPO home. ✓ (displayed value same string as before)\n\n4. 設定の画面に出る版の名前が、動いている写しの名前と一致 — ver carries the copy name; settings.js prints S.ver; test asserts \"版 0.4.0-abcd1234\". ✓\n\nConstraints:\n- version-reload.test.ts:16-21 rewritten ✓ (pkg.version based test replaced; copy detection covered; stage.cjs read from bun test)\n- ver shape/wire contract unchanged: keepVer behavior and settings display tests retained; ver remains a string field \"ver\". ✓\n- 読み直し回数は「写しが変わったとき 1 度」 ✓\n\nrequired validation: `bun test engine/test/version-reload.test.ts` → 21 pass; `bun test` (全体) → I ran the CI command (which is stricter/equivalent with --isolate); plain `bun test` without isolate has the known pre-existing cross-file mock failure in boot.test.ts (session.test mocks os-host). Hmm — the issue says \"`bun test`（全体）\". I ran the CI's command. Should I also run plain `bun test`? Earlier I found a failure with a 6-file subset due to session.test's mock.module. Let me run plain `bun test` (whole tree) to report accurately what it does — it may fail for pre-existing reasons. Worth measuring so my claim is honest: I can say \"the CI command passes; plain bun test without --isolate fails in boot.test.ts due to session.test's os-host mock, pre-existing and unrelated\".\n\nLet me run plain `bun test` full to see.\n\nAlso worth confirming: does `bun test` (plain) pass on this merged head? Let's measure.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_1a2faa5b-f747-4622-bc88-431418754873",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"(fail) プロセスの印の範囲（boot/os-host.ts） > 会話に付ける印（tagEnv）の範囲は、killWorkspace が止める範囲（SCOPE）と同じ [0.13ms]\\n(fail) Windows のタスクの値 > 動かす命令は conhost の --headless に 1 本にまとめ、各語を引用する。作業場所・名前・説明を渡す [0.23ms]\\n(fail) flipCurrent：current の向け直し > Windows の向け直し：退けた current は、新しい current を置けてから消す（置く前に消すと、置きに失敗したとき current が無いまま残る） [0.97ms]\\n(fail) flipCurrent：current の向け直し > Windows の向け直し：新しい current を置けずに失敗したら、退けた current を戻す。current は元の版を指したまま、一時のものは残らない [0.92ms]\\n(fail) flipCurrent：current の向け直し > Windows の向け直し：置けず、戻すのも失敗したら、退けたもの（current.old-*）は消さずに残す（手で戻せる） [0.88ms]\\n\\n 1648 pass\\n 33 skip\\n 44 fail\\n 24 errors\\n 11055 expect() calls\\nRan 1725 tests across 111 files. [18.07s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":18299}",
+      "tool_call_id": "chatcmpl-tool-a31e9fb958952f3e"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-868a1030e91b5a7b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test engine/test/stage.test.ts 2>&1 | tail -4; echo \\\"=== autostart alone ===\\\"; bun test engine/test/autostart.test.ts 2>&1 | tail -4; echo \\\"=== boot alone ===\\\"; bun test engine/test/boot.test.ts 2>&1 | tail -3\", \"timeout_seconds\": 600}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Plain `bun test` (no --isolate, no path-ignore) — 44 fail / 24 errors across 111 files. Note the file count differs: 111 files vs 98 with ignores — because plain bun test also picks up dev/e2e (docker) tests etc. These failures include Windows-specific tests (stage.test.ts) that the CI command excludes by path, and cross-file mock interference. This is exactly why config.yaml's test job uses --isolate + ignores.\n\nI need to establish that these failures are pre-existing, not from my change. The failing ones I see: os-host SCOPE (session.test mock interference), \"Windows のタスクの値\" (autostart — excluded in CI), flipCurrent Windows tests (stage.test.ts — excluded in CI). All in excluded files or isolation interference.\n\nTo be strictly honest: I should verify these failures pre-exist on the pre-merge base. Can I check out the parent commit? git checkout is a mutation — probably refused by shell routing. Alternative: I noted earlier before my change? I didn't run plain bun test before. Hmm.\n\nI can partially establish it: run plain `bun test` on the specific failing files alone vs together:\n- `bun test engine/test/stage.test.ts` alone → likely fails anyway on Linux (Windows-specific tests use platform deps though — they pass platform: \"win32\" as a dep, so they should pass...). Hmm, but they failed. Let me check whether stage.test.ts fails on its own. If it fails alone, it's pre-existing and not my doing (my change touches neither stage.test.ts nor install/stage.cjs). That's a solid argument: my diff doesn't touch install/stage.cjs, autostart, or os-host; those failures can't come from my change, except through module-load interference.\n\nBest evidence: run one of these excluded files alone and see it fail. Let me do that: `bun test engine/test/stage.test.ts` and `bun test dev/e2e/installer.test.ts`? Let me run stage.test.ts alone.\n\nActually let me check which files those failing tests live in and run them individually.\n\nTests: \"Windows のタスクの値\" → autostart.test.ts? ; \"flipCurrent：current の向け直し\" → stage.test.ts. Both are excluded by the CI command — meaning the project already knows they fail in this Linux environment (config comment says \"除外しているのは、この Linux 環境で落ちる既存の失敗のあるファイル\").\n\nThe config.yaml comment explicitly says these exclusions are for files with existing failures in this Linux environment. So plain `bun test` failing on stage.test.ts/autostart.test.ts is documented and pre-existing. Good — that's the answer, quoted from the config itself.\n\nAnd the boot.test.ts SCOPE failure is the session.test mock.module interference, which also pre-exists (session.test.ts:45 mock existed before my change — let me confirm it's not something I introduced: yes, mock.module(\"../lib/boot/os-host.ts\") is in the base file, and my diff didn't touch it).\n\nLet me still run stage.test.ts alone to confirm it fails by itself (i.e. not caused by my change).",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_b23df6de-3b1b-4a0c-a41d-a623879bfab7",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\" 64 pass\\n 3 fail\\n 193 expect() calls\\nRan 67 tests across 1 file. [143.00ms]\\n=== autostart alone ===\\n 23 pass\\n 1 fail\\n 104 expect() calls\\nRan 24 tests across 1 file. [26.00ms]\\n=== boot alone ===\\n 0 fail\\n 20 expect() calls\\nRan 11 tests across 1 file. [28.00ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":412}",
+      "tool_call_id": "chatcmpl-tool-868a1030e91b5a7b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a7a102b237f0b099",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"版の番号が同じでも中身が違う写しに切り替わると、開いたままの画面が 1 度だけ読み込み直すようになりました。受け入れ条件は 4 つとも、マージ後の `main`（`d49d598`）の上で満たされています。\\n\\n- **改修版への入れ直しで 1 度だけ読み直す**：`current` を `0.4.0` → `0.4.0-abcd1234` へ向け直すと、新しい写しで起こり直したエンジンが `ver` に `0.4.0-abcd1234` を載せ（`engine/lib/boot/self-cmd.ts:40` の `selfVersion`、`engine/lib/boot/server.ts:159`）、画面の `shouldReload` が覚えていた名前との違いを見て読み直します。`engine/test/version-reload.test.ts` の「改修版を入れ直したとき」が、本物の `stage.flipCurrent` で `current` を張り替え、向け直しただけでは読み直さず、新しい写しで起こり直したときに 1 度だけ読み直すことを確かめています。\\n- **同じ写しの間は読み直さない**：`engine/public/js/version.js` は変えていないので、同じ名前が続く間と、読み直した先でも同じ名前だったとき（`tried`）の 2 度目止めは今のままです。\\n- **リポジトリから動かしているときは今のまま**：版の写しの外では `selfVersion` が `package.json` の `version` を返します（`isVersionCopy` で判定）。試験でも `pkg.version` と一致することを確かめています。\\n- **設定の画面の版の名前**：届いた `ver` をそのまま出すので、改修版では「版 0.4.0-abcd1234」になります。\\n\\n測ったこと：`bun test engine/test/version-reload.test.ts` は 21 pass / 0 fail。`main` の `d49d598` で、設定の `test` ジョブと同じコマンド（`bun test --isolate` と除外の指定）は 1781 pass / 30 skip / 0 fail でした。\\n\\n<details><summary>測れてはいないこと</summary>\\n\\n- 実機の通し（`install/setup.ts` で改修版を置き、`current` を向け直し、エンジンが起こり直し、ブラウザーが実際に読み込み直すところ）は走らせていません。写しの名前・`current` の張り替え・読み直しの判断は本物の関数で確かめていますが、ブラウザーの reload 自体は人の確認が残ります。\\n- `--isolate` を付けない素の `bun test` は、この Linux 環境で落ちる 44 件（`stage.test.ts`・`autostart.test.ts` など設定で除外されているファイル）と `session.test.ts` の `mock.module` による干渉で通れません。個別に流すと `stage.test.ts` は 3 fail・`autostart.test.ts` は 1 fail・`boot.test.ts` は 0 fail で、この変更が触れていないファイルの既存の失敗です。`bun install --frozen-lockfile` などの環境準備もこの run では走らせていません。\\n\\n</details>\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "`stage.test.ts` alone: 3 fail; `autostart.test.ts` alone: 1 fail — so those failures exist by themselves, independent of my change (my diff doesn't touch install/stage.cjs or autostart), and they're precisely the files config.yaml's `test` job excludes as \"この Linux 環境で落ちる既存の失敗のあるファイル\". boot.test.ts alone: 0 fail.\n\nSo: the checks that the project declares (config.yaml) all pass. Plain `bun test` has documented pre-existing exclusions and cross-file interference.\n\nNow the judgement. All acceptance criteria are met at the merged head. The \"終わりの条件\" — 改修版を入れ直すと開いたままの画面が新しい版に切り替わる — verified at the unit/function level chain (real `stage.flipCurrent`, real copy detection, real `checkVersion`), not in a real browser. The reviewer confirmed the same and found no defects.\n\nSo: `request_close_issue` with a summary that says which criteria are met, what I measured, and what's not established (the real-browser end-to-end).\n\nLet me write a compact summary in Japanese. It should say what's true now. Include the measurements: version-reload 21 pass; CI command full run 1781 pass/30 skip/0 fail at main d49d598; plain `bun test` has pre-existing failures in the files config.yaml excludes plus the session.test mock interference (measured: stage.test.ts alone 3 fail, autostart alone 1 fail, boot alone 0 fail).\n\nThen the final closing message... Careful: request_close_issue's summary is the comment it ends on — the session ends when it returns. So the summary argument must carry the answer. That's the ending call. Good.\n\nShould I mention the tokens? No.\n\nWrite summary:\n\n\"版の番号が同じでも中身が違う写しに切り替わると、開いたままの画面が 1 度だけ読み込み直すようになりました。全部の受け入れ条件が `main`（マージ後 `d49d598`）の上で満たされています。\"\n\nThen bullets for each criterion with where it's held in code and the test that covers it. Then measurements. Then what's not established.\n\nKeep it reasonably tight, <detail> fold for the measurement detail maybe.\n\nThen no trailing slash-call (request_close_issue ends the session; the tool description says the summary is posted as the comment and session ends). So no directive line in the summary — the tool handles it. Right: \"Whether it closes now or asks the author to is this tool's decision\".\n\nLet me write it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_5ff597da-8b65-4c3a-b094-1676b0358087",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #106 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-a7a102b237f0b099"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 3,
-      "snapshot_hash": "4d0e1206eaae741ac116dace0398f5f0dcd411a601f4db39e9d311289794028b",
+      "event_count": 9,
+      "snapshot_hash": "bbba3570463710327dae5f76a323fc85dc9bb11befc723342f824696dcf839a3",
       "version": 1
     }
   },
@@ -1409,6 +1651,24 @@
         }
       },
       "started": "2026-12-09T16:24:36Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-10T02:15:51Z",
+      "ended_because": "completed",
+      "iterations": 5,
+      "loop_recoveries": 0,
+      "messages": 119,
+      "seconds": 59,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "shell": {
+          "bash": 4
+        }
+      },
+      "started": "2026-12-10T02:14:52Z"
     }
   ]
 }
