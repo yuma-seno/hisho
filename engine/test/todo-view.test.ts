@@ -69,11 +69,13 @@ describe("TODO の一覧の行（todoRow）：左上の札", () => {
     expect(withCls(r, "todo-row-title").map((k) => k.textContent)).toEqual(["返事が要る"]);
   });
 
-  test("札にカーソルを合わせると、意味がチップ（title 属性）で出る", async () => {
-    const r = await todoRowOf({ id: "t1", title: "返事が要る" }, { t1: "owed" });
+  test("札にカーソルを合わせると、意味がチップ（title 属性）で出る（番号・印・区分）", async () => {
+    const r = await todoRowOf({ id: "t1", title: "返事が要る", pj: "経費精算" }, { t1: "owed" });
     const [badges] = withCls(r, "todo-row-badges");
-    for (const b of badges.kids) expect(b.attrs.title).toBeTruthy(); // 番号・印・PJ のどれにも
-    expect(withCls(r, "mark-badge")[0].attrs.title).toContain("秘書の番");
+    expect(badges.kids.map((k) => String(k.className).split(/\s+/)[0])).toEqual(["tag-id", "mark-badge", "tag"]);
+    expect(badges.kids[0].attrs.title).toContain("番号"); // 番号
+    expect(badges.kids[1].attrs.title).toContain("秘書の番"); // 印
+    expect(badges.kids[2].attrs.title).toBeUndefined(); // PJ の札は値そのもの（意味を補うことはない）
   });
 
   test("待ちの行は区分の札を出し、印は出さない（ボールは相手にある）", async () => {
