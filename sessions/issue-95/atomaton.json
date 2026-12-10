@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #95: TODO の説明を、テーマの色と部品で書ける HTML にする\n\n目的：TODO の説明を、文の量でなく図で一目で分かるようにしたいです。畳んでも結局は読むので、読む量そのものを減らします。\n\nやること：\n説明は HTML で書き、図は SVG にする。テーマで使える色を 5〜6 個（強調・注意・済み・薄字など）と、部品（流れの矢印・時系列・人の発言のカード・状態の札）を決める。説明はその部品と色の変数だけで書き、色を直には書かない（テーマを変えると色も変わる）。\n画面ではスクリプトを動かさない。mermaid は表現力が足りないので使わない。\n説明はワークスペースの todos/ にファイルで書き、TODO の道具は本文の代わりにパスを受け取る。サーバーは道具を呼んだ時点の中身を写して保存し、画面には写しだけを出す。区分・優先度・期限・変えた理由は今までどおり道具で書く。\n決まりに「todos/ を直したら、同じターンで道具を呼んで理由を書く」を足す。hisho audit で、ファイルと保存した中身がずれている TODO を疑いに出す。\n変化の一覧の説明は、前→後を出さずに要約だけにする。\n\n終わりの条件：秘書が部品と色の変数だけで図入りの説明を書け、テーマを切り替えると色が変わる。道具を呼ばずにファイルだけ直しても画面は変わらず、audit がずれを出す。",
+      "content": "Issue #95: TODO の説明を、テーマの色と部品で書ける HTML にする\n**Labels:** atomaton/in-progress\n\n目的：TODO の説明を、文の量でなく図で一目で分かるようにしたいです。畳んでも結局は読むので、読む量そのものを減らします。\n\nやること：\n説明は HTML で書き、図は SVG にする。テーマで使える色を 5〜6 個（強調・注意・済み・薄字など）と、部品（流れの矢印・時系列・人の発言のカード・状態の札）を決める。説明はその部品と色の変数だけで書き、色を直には書かない（テーマを変えると色も変わる）。\n画面ではスクリプトを動かさない。mermaid は表現力が足りないので使わない。\n説明はワークスペースの todos/ にファイルで書き、TODO の道具は本文の代わりにパスを受け取る。サーバーは道具を呼んだ時点の中身を写して保存し、画面には写しだけを出す。区分・優先度・期限・変えた理由は今までどおり道具で書く。\n決まりに「todos/ を直したら、同じターンで道具を呼んで理由を書く」を足す。hisho audit で、ファイルと保存した中身がずれている TODO を疑いに出す。\n変化の一覧の説明は、前→後を出さずに要約だけにする。\n\n終わりの条件：秘書が部品と色の変数だけで図入りの説明を書け、テーマを切り替えると色が変わる。道具を呼ばずにファイルだけ直しても画面は変わらず、audit がずれを出す。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-09T13:55:08Z",
@@ -1126,13 +1126,81 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#115→atomaton\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_8ff9243f23a144489f7ff17c"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #115**\n\n#115 の受け入れ基準は、`atomaton/issue-95` にマージされた内容で満たしています。\n\n説明の HTML は、`style.css` の `.desc-*`（`desc-flow`＋`desc-step`・`desc-time`・`desc-say`＋`desc-say-who`・`desc-tag`・`desc-fig` ほか）と、`:root` と `[data-theme=\"dark\"]` の両方にある既存の 6 変数（`--accent`・`--warn`・`--ok`・`--muted`・`--text`・`--line`）だけで書けます。新しい色の変数は作っていません。書き方の一覧は `docs/design.md` の画面の章「説明の HTML（TODO の本文。部品と色）」にあります。\n\nサニタイズはサーバー（`engine/lib/core/desc-html.ts`）で、画面に本文が届く 3 経路（`snapshot`・`todoDetailMsg`・`lookupRefs`）すべてに掛かります。`script`・`style` は中身ごと、`on*`・`style`・`href`・`src`・`fill`・`stroke` は落とし、svg は幾何の属性だけ通します。保存した `todo.json` の `body` は変えません。変化の一覧は、サーバーが行と `steps` から本文の差を落とし、画面も本文の欄を出さないので、前 → 後は出ません（記録 `changes.jsonl` には残ります）。\n\n検証は、マージ前に私が config と同じ条件で `bun test` を回して 1774 pass / 30 skip / 0 fail（1804 tests、98 files）でした。head commit の必須チェック `atomaton-check` が success で終わったことは reviewer の報告です。明るさの切り替えは実ブラウザで測り、`desc-em` が `rgb(79,70,229)` → `rgb(129,140,248)`、札の背景が `rgb(233,247,238)` → `rgb(20,41,28)` と変わること、`<script>` と `<img onerror>` を混ぜた本文で script が 0 個・`document.title` が変わらないことを確かめました。\n\nマージ後の枝の木そのものは、この run からは読めていません。作業ツリーは `main` にあり、`atomaton/issue-95` の commit はローカルに無いためです。`get_branch` で枝が `3c1ffd4` にあることだけ確認しました。\n\n次に触る人へ 2 つ。`--add-bg`・`--add-fg`・`--del-bg`・`--del-fg` は、使っていた `.md-diff` の規則を消したので今は未使用です（reviewer の指摘）。`<t12>` のように山かっこで書いた参照は、`t12` が英字で始まるタグ名として読まれて落ちるので、説明では裸の `t12` で書く必要があります。\n\n秘書に「色を直に書かず、部品と色の変数だけで書く」と伝える決まりと、`todos/` のファイル化は #117 の範囲です。\n\nLinked pull requests:\n- #136 TODO の説明を、テーマの色と部品だけで書ける HTML（inline SVG 入り）にする (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T02:22:43Z",
+        "event_type": "issue_comment",
+        "id": 7572740365,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #115). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T02:22:46Z",
+        "event_type": "issue_comment",
+        "id": 7572741242,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9257cc13b99c4c8f",
+          "type": "function",
+          "function": {
+            "name": "get_issue",
+            "arguments": "{\"issue_number\": 117}"
+          }
+        }
+      ],
+      "reasoning_content": "Child #115 is closed (its PR #136 merged into atomaton/issue-95). Now I should launch child #117, which was pending on #115. Verify state first: #117 open, not launched. Launch it with atomaton per original plan (I assigned engineer? No — I created #117 and dispatched only #115. The plan: #117 after #115 lands). Check #117 status and then launch.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"kind\":\"issue\",\"closedAt\":null,\"createdAt\":\"2026-12-09T16:17:30Z\",\"labels\":[{\"id\":\"LA_kwDOWCo1o88AAAADGTnd7w\",\"name\":\"atomaton/sub-issue\",\"description\":\"Child delivery task managed by Atomaton\",\"color\":\"8250df\"}],\"number\":117,\"state\":\"OPEN\",\"title\":\"TODO の説明を todos/ ���ファイルに書かせ、道具はパスを受け取って写しを保存する\",\"body\":\"**Sub-issue of:** #95\\n\\n# TODO の説明を todos/ のファイルに書かせ、道具はパスを受け取って写しを保存する\\n\\n親 issue #95（TODO の説明を、テーマの色と部品で書ける HTML にする）のエンジン側の実装。説明は文の量でなく図で一目で分かることが目的で、秘書はワークスペースの `todos/` に説明の HTML ファイルを書き、TODO の道具は本文の代わりにそのパスを受け取る。サーバーは道具を呼んだ時点の中身を写して保存し、画面には写しだけを出す。区分・優先度・期限・変えた理由は今までどおり道具で書く。\\n\\n**先行：** 画面側の子 issue #115 で決める部品と色の変数の一覧を、この issue で秘書の決まりに載せる。#115 の PR が親の枝にマージされてから始める。\\n\\n## 現状（読む場所）\\n\\n- TODO の道具は `engine/lib/core/tools.ts` の `todo_add`（engine/lib/core/tools.ts:252）と `todo_update`（engine/lib/core/tools.ts:258）が `body` を文字列で受け取り、`engine/lib/core/desk.ts` の `add`（engine/lib/core/desk.ts:380）・`update`（engine/lib/core/desk.ts:402）が `Todo.body` に保存する。\\n- 秘書の決まりは `base/common/secretary.md` の「TODO」の章（base/common/secretary.md:45、本文の書き方は base/common/secretary.md:49）。\\n- 点検は `engine/tools/review/audit.ts`。TODO の疑いは `audit.ts` の 54 行目からの for 文で足す。`audit-rules.ts` に規則を分けている。\\n- ワークスペースの場所は `engine/lib/boot/home.ts` の `resolveWorkspace`。\\n\\n## やること\\n\\n1. **道具をパス受け取りに替える**：`todo_add`・`todo_update` の `body` の代わりに `bodyPath`（名前は実装の判断）を受け取る。パスはワークスペースの中の `todos/` 配下だけ（`../` などで外に出るものは断る。ファイルは `.html` に限る）。道具を呼んだ時点でサーバーがファイルの中身を読み、**写し**を `Todo.body` として保存する。元のファイルは編集しない。ファイルが読めない・空のときは、理由を付けて断り、何も保存しない（今の道具の断り方に合わせる）。\\n   - 画面には保存した写しだけを出す（`todo_list` の id・`todoDetailMsg`・snapshot は既存の `body` の欄のまま流用できる）。\\n   - `todo_list` の一覧の「本文あり」の印は、写しの有無で決める（今のまま）。\\n   - 既存の TODO に残った旧来の Markdown の本文は、そのまま読める（画面側 #115 の扱いに合わせる）。\\n2. **決まりを足す**：`base/common/secretary.md` に、説明は `todos/<TODO の ID>.html` に #115 で決めた部品と色の変数だけで書くこと、**色は直に書かず**変数で書くこと、`todos/` を直したら**同じターンで** `todo_update` を呼んで変えた理由を書くこと、を載せる。`todo_add`・`todo_update` の道具の説明文（`tools.ts` の description）にも、パスの決まりと「写しを保存する・画面に出るのは写し」を書く。\\n3. **`hisho audit` でずれを出す**：開いている TODO のうち、写しと元の `todos/<ID>.html` が違うもの（元を直したのに道具を呼んでいない）・道具が指すパスのファイルが無くなっているもの・写しが空になっているものを、疑いとして出す。出力は今の audit の形（`<ID>（turn）題名`＋flags）に合わせる。`audit-rules.ts` に規則を分け、`engine/test/audit-rules.test.ts` に試験を足す。\\n\\n## 受け入れの基準（確認できる形）\\n\\n- `todo_add`・`todo_update` が `todos/` 配下のパスを受け取り、その時点の中身を `Todo.body` に保存する。\\n- `todos/` 配下でないパス・読めないファイルは断られ、何も保存されない。\\n- 道具を呼ばずに元のファイルだけを直しても、画面に出る説明は変わらない。\\n- 決まり（`secretary.md`）に、部品・色の変数・「todos/ を直したら同じターンで道具を呼ぶ」が載っている。\\n- `hisho audit` が、写しと元がずれている TODO・ファイルが無い TODO を疑いとして出す。\\n- `bun test` が通る（道具の断り・写しの保存・audit の試験を足す）。\\n\\n## 依頼と制約\\n\\n- 実装は `engineer` に任せる。パスの確かめは道具の入力の確かめ（`tools.ts` の `def` の確かめの流れ）に合わせる。\\n- 「todos/ を直したら、同じターンで道具を呼んで理由を書く」の強制は決まり（secretary.md）と audit で行う。サーバーがターンの境界を追って自動で断る仕組みは作らない（不要な仕組みを足さない）。\\n- 区分・優先度・期限・変えた理由（summary・detail）は今までどおり道具で書く。`todo_next`・`task_*` は触らない。\\n\\n## 終わりの条件（close condition）\\n\\nこの issue（#95）の枝にこの子の PR がマージされ、**マージ先の枝**で次が確認できること：道具がパスを受け取って写しを保存し、画面は写しだけを出すこと。決まりと道具の説明に部品・色・同じターンの決まりが載っていること。`hisho audit` がずれを出すこと。`bun test` が通ること。閉めるのはこの枝の PR がマージされたときの親（#95）の run。\",\"total_comments\":0,\"parent\":{\"number\":95,\"title\":\"TODO の説明を、テーマの色と部品で書ける HTML にする\",\"state\":\"open\"},\"children\":[],\"pull_requests\":[]}",
+      "tool_call_id": "chatcmpl-tool-9257cc13b99c4c8f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a990820d4fb321c7",
+          "type": "function",
+          "function": {
+            "name": "launch_sub_agent",
+            "arguments": "{\"tasks\": [{\"agent\": \"atomaton\", \"issue\": 117}]}"
+          }
+        }
+      ],
+      "reasoning_content": "#115 has landed (PR #136 merged into atomaton/issue-95). Its report gives the parts list: `.desc-*` classes (desc-flow + desc-step, desc-time, desc-say + desc-say-who, desc-tag, desc-fig), colors via existing 6 vars (--accent, --warn, --ok, --muted, --text, --line), doc at docs/design.md 「説明の HTML（TODO の本文。部品と色）」. Also two notes: unused --add-bg/--add-fg/--del-bg/--del-fg; and `<t12>` angle-bracket refs get dropped as unknown tag names — descriptions must write bare t12.\n\n#117 is open, not launched. Its prerequisite is now satisfied. I should add the #115 outcomes as context when launching. The child body already exists; the launch_sub_agent call's comment is the record. But the child starts from its own issue thread — I could post a comment on #117 with the #115 interface? launch_sub_agent posts the dispatch comment on the issue I'm on (#95), not #117. To hand the interface, better to comment on #117 first? I can't post arbitrary comments... tools: no comment tool except request_close_issue and launch_sub_agent. Hmm. The child agent will read the parent thread (#95) which includes my handoff context if written in the launch? The launch comment is posted on the issue I'm on. Actually per description: \"the comment this call posts on the issue you are on is the record of what was dispatched\". The sub-agent on #117 gets its own issue body; it can read parent's thread. To be safe, include key interface facts in the task? launch_sub_agent takes only {issue, agent}. So no.\n\nAlternative: I can't edit #117's body (no tool). The child atomaton for #117 will read the parent thread (#95), which will contain the #115 report (as a comment? The Report was posted as machinery comment on #95 — yes, the machinery posts the child's report on... actually the child report was posted on #95 as a comment in the thread — the machinery aggregates). The #115 report includes the desc-* classes and design.md location. Good enough.\n\nDispatch #117 to atomaton (matching #115's assignment).",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"dispatched\":[\"#117→atomaton\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
+      "tool_call_id": "chatcmpl-tool-a990820d4fb321c7"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 2,
-      "snapshot_hash": "f63339a0ea707e90ea197ccba6088d9155073bc253775f7d2408950936b8f7f2",
+      "event_count": 4,
+      "snapshot_hash": "08b23cf0886be59b4f5f37d5ed030d0944147cda4cf9f8dc137e42a604dd78ec",
       "version": 1
     }
   },
@@ -1165,6 +1233,24 @@
         }
       },
       "started": "2026-12-09T16:07:54Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-10T02:24:04Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 117,
+      "seconds": 27,
+      "server_calls": {
+        "atomaton": {
+          "launch_sub_agent": 1
+        },
+        "github": {
+          "get_issue": 1
+        }
+      },
+      "started": "2026-12-10T02:23:37Z"
     }
   ]
 }
