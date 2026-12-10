@@ -11,7 +11,7 @@ index 4b13bd7..a4a42a6 100644
  - 道具に標準で付いているメッセージ送信（サブエージェントに送るためのもの）は、自分が動かしたサブエージェントとのやりとりにだけ使う。ほかのエージェントには send。
  
 diff --git a/docs/design.md b/docs/design.md
-index 3875a84..0cc9ed2 100644
+index d48f0c7..e05f798 100644
 --- a/docs/design.md
 +++ b/docs/design.md
 @@ -163,6 +163,7 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
@@ -23,7 +23,7 @@ index 3875a84..0cc9ed2 100644
  - 見守り役は、会話の印・Claude Code の変数を外した環境で起こす（会話の中から `start` しても、会話のプロセスとして止められないように）。
  - 見守り役は、タスクトレイにアイコンを出す（`lib/os/tray/tray.ts`。メニューの中身は `lib/os/tray/menu.ts`、systray2 に出す部分は `lib/os/tray/systray.ts`）。アイコンの右下の印で状態を出す：動作中（緑の ✓）・一時停止（灰の ‖）・起動中と起こし直し中（黄の …）・落ちた（赤の !）。絵は `lib/os/tray/icon.ts` が描いて `data\tray\` に置く（16〜32 の実寸で読めることを確かめた）。
 diff --git a/docs/usage.md b/docs/usage.md
-index 124c951..88ccaf2 100644
+index 760a47f..86fd055 100644
 --- a/docs/usage.md
 +++ b/docs/usage.md
 @@ -12,12 +12,15 @@
@@ -31,7 +31,7 @@ index 124c951..88ccaf2 100644
  | `hisho status` | 動いているか・一時停止中か・落ちて止まっているかを出す（動いていれば終了コード 0） |
  | `hisho run` | サーバーを前面で動かす（見守りなし。内部用） |
 +| `hisho send <宛先> [本文…]` | ほかの道具・スクリプトから、エージェントに依頼を送る（本文を省くか `-` にすると標準入力から読む） |
- | `hisho audit` | あなたの番のまま動かない TODO・付け先のないメッセージなどの点検 |
+ | `hisho audit` | 動かない TODO・人待ちの食い違い・付け先のないメッセージなどの点検 |
  | `hisho update [--to 版]` | 更新・戻し（下） |
  | `hisho uninstall` | 外す（下） |
  
@@ -184,7 +184,7 @@ index 0000000..8fd22e2
 +  return 0;
 +}
 diff --git a/engine/lib/boot/server.ts b/engine/lib/boot/server.ts
-index eeb3a6f..915dd2f 100644
+index f78726a..fac3419 100644
 --- a/engine/lib/boot/server.ts
 +++ b/engine/lib/boot/server.ts
 @@ -32,6 +32,7 @@ import { dropForRetired } from "../remind/ops.ts";
