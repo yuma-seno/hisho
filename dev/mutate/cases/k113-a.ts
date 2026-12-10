@@ -10,7 +10,7 @@ const N = "engine/lib/core/chat-notice.ts";
 const G = "engine/lib/web/gate.ts";
 const M = "engine/lib/core/desk-migrate.ts";
 const V = "engine/lib/core/desk-view.ts";
-const m = (file: string, label: string, from: string, to: string) => ({ file, label, from, to });
+const m = (file: string, label: string, from: string | string[], to: string | string[]) => ({ file, label, from, to });
 
 export default {
   src: resolve(import.meta.dir, "../../.."), // このファイルの場所（dev/mutate/cases）から、リポジトリの根
@@ -19,7 +19,7 @@ export default {
   killMs: 60000,
   mutations: [
     // 1 データ・移し・保存
-    m(D, "移し：version が 2 でも毎回移す（2 回目は何もしない）", '} else if (form === "migrate") {', '} else if (form !== "newer") {'),
+    m(D, "移し：version が 3 でも毎回移す（2 回目は何もしない）", ['} else if (form === "migrate") {', "if (migrated && !this.readOnly && (migrated < 2 || turnFix.cleared)) {"], ['} else if (form !== "newer") {', "if (migrated && !this.readOnly) {"]),
     m(D, "移し：控えが作れなくても読み取り専用にしない", 'if (!bak) this.readOnly = "移す前の控えが作れない";', 'if (!bak) this.log("x");'),
     m(D, "移し：移した結果を保存できなくても読み取り専用にしない", 'this.readOnly = "移した結果を保存できない";', 'this.log("x");'),
     m(D, "保存：読み取り専用でも保存を断らない", "if (this.readOnly) throw new Error(`机が読み取り専用", "if (false) throw new Error(`机が読み取り専用"),

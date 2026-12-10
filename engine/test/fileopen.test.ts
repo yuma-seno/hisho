@@ -76,7 +76,7 @@ describe("アプリで開く（通す）", () => {
 
   test("組み立てる側（boot）が openArgs を渡し、web は受け取ったものを順に渡す（web から os を読まない）", () => {
     const src = (p: string) => readFileSync(join(import.meta.dir, "..", p), "utf8");
-    expect(src("lib/boot/server.ts")).toContain("startWeb(port, publicFile, openArgs)");
+    expect(src("lib/boot/server.ts")).toContain("startWeb(port, publicFile, openArgs, selfVersion())");
     expect(src("lib/web/http.ts")).toContain("onClientMessage(ws, String(data), cmd)");
     expect(src("lib/web/ws.ts")).toContain("openInApp(msg.p, viewDeps, cmd)");
   });

@@ -13,7 +13,7 @@ const root = mkdtempSync(join(tmpdir(), "aw-deskchat-test-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 let n = 0;
 const WHY = { summary: "要約", detail: "詳細" };
-const A = { turn: "you" as const, priority: 50, title: "題名", quote: "元の言葉", link: "https://example.com/x", ...WHY };
+const A = { priority: 50, title: "題名", quote: "元の言葉", link: "https://example.com/x", ...WHY };
 
 function mk(dir?: string) {
   const d = dir ?? join(root, `d${n++}`);
@@ -396,7 +396,7 @@ describe("作業（task）", () => {
     expect(x.desk.taskAdd({ priority: 50, title: "三つ目" }).id).toBe("s3");
     expect(a.id).toBe("s1");
     const j = todoJson(x.dir);
-    expect(j.version).toBe(2);
+    expect(j.version).toBe(3);
     expect(j.workSeq).toBe(3);
     expect(j.works.map((w: any) => w.id)).toEqual(["s1", "s2", "s3"]);
     expect(x.reopen().taskAdd({ priority: 50, title: "四つ目" }).id).toBe("s4");
@@ -872,18 +872,18 @@ describe("読み取り専用（移し・保存の失敗）", () => {
     const x = readOnlyDesk();
     const d = x.reopen();
     expect(d.readOnly).toBeUndefined();
-    expect(todoJson(x.dir).version).toBe(2);
+    expect(todoJson(x.dir).version).toBe(3);
     expect(d.resolveRef("t1")).toMatchObject({ kind: "todo" });
   });
 });
 
 describe("保存の形", () => {
-  test("todo.json は version・seq・workSeq・items・works を持つ。新しい環境は最初から version 2", () => {
+  test("todo.json は version・seq・workSeq・items・works を持つ。新しい環境は最初から version 3", () => {
     const x = mk();
     expect(existsSync(join(x.dir, "todo.json"))).toBe(false);
     x.desk.add("secretary", A);
     expect(Object.keys(todoJson(x.dir)).sort()).toEqual(["items", "seq", "version", "workSeq", "works"]);
-    expect(todoJson(x.dir)).toMatchObject({ version: 2, seq: 1, workSeq: 0, works: [] });
+    expect(todoJson(x.dir)).toMatchObject({ version: 3, seq: 1, workSeq: 0, works: [] });
     expect(readdirNames(x.dir).filter((f) => f.startsWith("todo.json.bak"))).toEqual([]);
   });
   test("version 2 の todo.json は、works があっても読み込みで何も書き換えず、控えも作らない（2 回目は何もしない）", () => {

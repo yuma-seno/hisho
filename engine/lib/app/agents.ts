@@ -2,12 +2,12 @@
 // 先頭の --- で囲んだ所が設定（YAML：label・purpose・runtime・model・effort・tools）、残りがエージェントの指示。
 // 実行体ごとの欄（Claude Code なら、フォルダの settings.json と skills\ など）は、実行体の読み方（DefReader）が読む。
 // ここは、読む・一覧を差し替える・知らせる。前後の差は core/agent-diff.ts、控えへの書き込みは受ける側（呼ぶ側の控え）
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { diffAgents } from "../core/agent-diff.ts";
 import type { Agent, DefReader } from "../core/agent-types.ts";
 import { AGENTS_DIR, agentDir, agentRel, NAME_RE, SECRETARY } from "./paths.ts";
-import { readText } from "../core/read-text.ts";
+import { readText, stripBom } from "../core/read-text.ts";
 import { forget, peek, peekRetired, rec, saveSoon, unretire } from "./record.ts";
 import { restoreTools, toolsOf } from "./tool-kits.ts";
 import { log, sha } from "../core/util.ts";
@@ -69,14 +69,14 @@ const errors = new Map<string, { key: string; count: number }>(); // 読めな�
 export const labelOf = (name: string) => agents.get(name)?.label ?? peek(name).def?.label ?? name;
 
 // label から、見えない文字・引用符・山かっこ・= を除いて整える（囲みの属性に入れても形が崩れないように）
-function cleanLabel(raw: unknown, name: string) {
-  const cleaned = String(raw ?? name)
+function tidyLabel(raw: unknown) {
+  return String(raw ?? "")
     .normalize("NFKC")
     .replace(/[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}"<>=“”„‟‘’«»]/gu, "")
     .replace(/\s+/g, " ")
     .trim();
-  return cleaned || name;
 }
+const cleanLabel = (raw: unknown, name: string) => tidyLabel(raw) || name;
 
 // しまったエージェント（agents\_retired\<名前>\）の名前と目的。agent.md を読めなければ、最後に読めた控え（画面の「しまったもの」に出す）
 export function retiredMeta(name: string): { label: string; purpose: string } {
@@ -132,6 +132,34 @@ function readOne(name: string): Agent {
     driverConfig: c.driverConfig,
     procSig: procSigOf(runtime, c.sig, tools),
   };
+}
+
+// 画面から表示名（定義の label の行）を変える。書き換えるのは先頭の --- の囲みの中の label: の行だけで、ほかの行・本文には触れない。
+// 読み直しと配信は見回し（boot/server.ts の poll → loadAgents → changed）に任せる：ここから直に loadAgents を呼ぶと、動いている会話への「定義が変わった」の知らせが届かない
+export function setLabel(name: string, raw: unknown) {
+  const cur = agents.get(name);
+  if (!cur) throw new Error(`${name} はいません`);
+  const label = tidyLabel(raw);
+  if (!label) throw new Error("名前が空です");
+  if ([...label].length > 40) throw new Error("名前が長すぎます（40 文字まで）");
+  if (label === cur.label) return;
+  const file = join(agentDir(name), "agent.md");
+  const rawText = readFileSync(file, "utf8");
+  const bom = rawText.charCodeAt(0) === 0xfeff ? "\ufeff" : ""; // メモ帳が付けた BOM は書き戻しても残す
+  const src = stripBom(rawText);
+  const m = src.match(/^---(\r?\n)([\s\S]*?)\1---(?=\r?\n|$)/); // 囲みの中だけを見る（本文の label: で始まる行を巻き込まない）
+  if (!m) throw new Error(`定義（${defRel(name)}）の先頭に --- の囲みがないので、名前を変えられません`);
+  const eol = m[1];
+  const lines = m[2].split(eol);
+  const line = `label: "${label.replace(/\\/g, "\\\\")}"`; // cleanLabel が " を落とすので、二重引用符はここでしか現れない。\ だけは YAML の逃げ文字なので重ねる
+  const at = lines.findIndex((l) => /^label[ \t]*:/.test(l));
+  if (at < 0) lines.unshift(line);
+  else {
+    lines[at] = line;
+    // 同じ鍵が重なっている定義は、後ろの行を消す（YAML がどちらを採るかで書いた値が効かなくなる）
+    for (let i = lines.length - 1; i > at; i--) if (/^label[ \t]*:/.test(lines[i])) lines.splice(i, 1);
+  }
+  writeFileSync(file, `${bom}---${eol}${lines.join(eol)}${eol}---${src.slice(m[0].length)}`);
 }
 
 // 読み直す。返すのは指示か label が変わったエージェント（notify なら、ev.defChanged でも知らせる）。何も変わらなければ false
