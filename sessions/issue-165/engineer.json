@@ -1230,7 +1230,7 @@
     },
     {
       "role": "user",
-      "content": "PR #169: 左の列の TODO 段：「ほか N 件」をその場で 5 件ずつ増やし、見出しをエージェント段と同じ形にそろえる\n**Labels:** atomaton/in-progress\n**Linked Issue:** #165\n\n/reviewer\n\nPart of #165\n## 変わること\n\n**「ほか N 件」は、押しても `#/todo` に飛ばず、その場で 5 件ずつ増やす**（`engine/public/js/app.js`）。全件出ると「ほか」の行は消える。増やす件数は決め打ちの **5 件**（`engine/public/js/rail-logic.js` の `RAIL_TODO_STEP`。Issue の指示どおり、変えたらここに書く）。表示件数はこの画面を開いている間だけ覚え、`localStorage` には控えない（開け閉めの `store` の `rail.open` とは別で、そちらは今のまま）。\n\n**TODO 段の見出しを、エージェント段と同じ形にした**（`engine/public/js/app.js` の `railSec`）。段を出す関数を 1 つにし、TODO 段もエージェント段も `rail-head` / `rail-fold` / `rail-act` で出す。\n\n- 開け閉めは見出しの行（`rail-fold` のボタン）全体が押し所。以前の「タブのリンク＋右の小さな chevron ボタン」はやめた\n- 今いる画面の段は見出しに色が付く（`rail-head on`）\n- TODO 一覧への入口は、見出しの右端のリストのアイコン（`rail-act`、`#/todo`）。エージェント段とまったく同じ作り\n- 開け閉めの覚えは `store` の `rail.open`（`todo` / `agents`）のまま\n\n`engine/public/style.css` から、使われなくなった `.rail-todo-head` / `.rail-tog` を消した。`.rail-more` は `<a href=\"#/todo\">` から `<button type=\"button\">` になったので、ボタンの既定（枠・地・字）を打ち消す行を足した。`docs/design.md`（左の列の説明）もこの動きに直した。\n\n## 挙動の細部\n\n- TODO が 0 件のときも段は出る（見出しは畳めて、右のアイコンから一覧へ行ける）。以前は 0 件だとタブだけだったので、**PC で TODO の画面へ行くのは、見出しの押下ではなく右端のリストのアイコンになる**\n- 段の並び（TODO → チャット → エージェント）は変えていない。TODO 段は今までどおり `#railTabs` の中に出す（`#railSecs` に移すと、TODO がチャットの下に来て並びが変わるため）\n- 描き直すたびに左の列の innerHTML を作り直すので、キーボードで「ほか」を押すと焦点は外れる（開け閉めのボタンと同じ、前からある性質）。直していない\n\n## 確かめたこと\n\n- `bun test --isolate`（`.github/atomaton/config.yaml` の `test` と同じ除外）で **2140 pass / 30 skip / 0 fail**（119 ファイル）。今回足した `engine/test/rail-logic.test.ts` の 3 件を含む\n- 足した試験は、押す→描くを繰り返して **5 → 10 → 15 → 17 件**と増え、`more` が **12 → 7 → 2 → 0** になること（全件で「ほか」が消えること）と、増分が 5 件ちょうどで全件を超えないこと\n- `node --check` で `app.js` / `rail-logic.js` が構文として読めること\n\n**ブラウザーでは動かしていない。** この環境にはクリックを送れるブラウザーがなく（`dev/e2e` の試験は Edge 前提で CI からも外している）、見出しの見た目・押し所は実際の画面では確かめていない。マージ後に一度、PC の画面で次を見てほしい：\n\n1. TODO を 6 件以上作り、左の列の「ほか N 件」を押す → 画面が変わらず行が 5 件増え、全件出ると「ほか」が消える\n2. TODO 段の見出しの行を押す → エージェント段と同じように畳め、右端のリストのアイコンで `#/todo` へ行ける\n3. 画面を読み込み直すと、畳んだ/開いたが覚えられている（`rail.open`）\n\n## 関連\n\nPart of #165 の受け入れ基準のうち、「ほか N 件」で増えること・見出しの押し所がエージェント段と同じこと・TODO 一覧への入口が残ること・スマホ（左の列を出さない）に影響しないことを狙ったもの。`#rail` は 737 行目以降の幅の狭い表示で `display: none` のまま触っていない。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48612737190)_\n",
+      "content": "PR #169: 左の列の TODO 段：「ほか N 件」をその場で 5 件ずつ増やし、見出しをエージェント段と同じ形にそろえる\n**Labels:** atomaton/in-progress\n**Linked Issue:** #165\n\n/reviewer\n\nPart of #165\n## 変わること\n\n**「ほか N 件」は、押しても `#/todo` に飛ばず、その場で 5 件ずつ増やす**（`engine/public/js/app.js`）。全件出ると「ほか」の行は消える。増やす件数は決め打ちの **5 件**（`engine/public/js/rail-logic.js` の `RAIL_TODO_STEP`）。表示件数はこの画面を開いている間だけ覚え、`localStorage` には控えない（開け閉めの `store` の `rail.open` とは別で、そちらは今のまま）。\n\n**TODO 段の見出しを、エージェント段と同じ形にした**（`engine/public/js/app.js` の `railSec`）。段を出す関数を 1 つにし、TODO 段もエージェント段も `rail-head` / `rail-fold` / `rail-act` で出す。\n\n- 開け閉めは見出しの行（`rail-fold` のボタン）全体が押し所。以前の「タブのリンク＋右の小さな chevron ボタン」はやめた\n- 今いる画面の段は見出しに色が付く（`rail-head on`）\n- TODO 一覧への入口は、見出しの右端のリストのアイコン（`rail-act`、`#/todo`）。エージェント段とまったく同じ作り\n- 開け閉めの覚えは `store` の `rail.open`（`todo` / `agents`）のまま\n\n**増えた行は、左の列の中だけでスクロールする**（レビュー指摘の修正）。タブと段を `.rail-mid` にまとめ、そこだけを `flex: 1; min-height: 0; overflow-y: auto` にした。外にある使用量・業務中・設定は `flex: none` のまま下に残るので、TODO を押し切って全件出しても画面の外へは出ない。エージェント段が潰れることもない（同じスクロールする入れ物の中身なので、段どうしで場所を取り合わない）。\n\n`engine/public/style.css` から、使われなくなった `.rail-todo-head` / `.rail-tog` と、`.rail-secs` の `flex: 1; overflow-y: auto` を消した。`.rail-more` は `<a href=\"#/todo\">` から `<button type=\"button\">` になったので、ボタンの既定（枠・地・字）を打ち消す行を足した。`engine/public/index.html` に `.rail-mid` の入れ物を足した。`docs/design.md`（左の列の説明）もこの動きに直した。\n\n## 直し方について（レビューへの返答）\n\n指摘の「`.rail-body` に上限の高さと `overflow-y: auto`」を採らなかった理由：上限の値を窓の高さから決められないため、`45vh` のような値を置いても、ブランド・タブ・使用量（最大 45vh）・業務中・設定の合計と足すと、窓が低いときは結局はみ出す。タブと段を 1 つのスクロールする入れ物にして、そちらだけを伸び縮みさせる方が、窓の高さによらず「使用量とつながりは下に残る」（`docs/design.md`）を保てる。`.rail-secs` の `flex: 1` は残していない（残すと TODO 段と場所を取り合い、エージェント段が潰れる）。\n\n## 挙動の細部\n\n- TODO が 0 件のときも段は出る（見出しは畳めて、右のアイコンから一覧へ行ける）。以前は 0 件だとタブだけだったので、**PC で TODO の画面へ行くのは、見出しの押下ではなく右端のリストのアイコンになる**\n- 段の並び（TODO → チャット → エージェント）は変えていない。TODO 段は今までどおり `#railTabs` の中に出す（`#railSecs` に移すと、TODO がチャットの下に来て並びが変わるため）\n- スクロールするのはタブと段の並び全体なので、エージェントが多いときも同じ入れ物がスクロールする（以前はエージェント段だけがスクロールしていた）\n- 描き直すたびに左の列の innerHTML を作り直すので、キーボードで「ほか」を押すと焦点は外れる（開け閉めのボタンと同じ、前からある性質）。直していない\n\n## 確かめたこと\n\n- `bun test --isolate`（`.github/atomaton/config.yaml` の `test` と同じ除外）で **2140 pass / 30 skip / 0 fail**（119 ファイル）。今回足した `engine/test/rail-logic.test.ts` の 3 件を含む\n- 足した試験は、押す→描くを繰り返して **5 → 10 → 15 → 17 件**と増え、`more` が **12 → 7 → 2 → 0** になること（全件で「ほか」が消えること）と、増分が 5 件ちょうどで全件を超えないこと\n- `node --check` で `app.js` / `rail-logic.js` が構文として読めること\n\n**ブラウザーでは動かしていない。** この環境にはクリックを送れるブラウザーがなく（`dev/e2e` の試験は Edge 前提で CI からも外している）、見出しの見た目・押し所・溢れ方は実際の画面では確かめていない。`.rail-mid` の判断は CSS の flex の解釈からの見込みで、測った値ではない。マージ後に一度、PC の画面で次を見てほしい：\n\n1. 窓の高さを 700px ほどにして、無印の TODO を 20 件作り、左の列の「ほか N 件」を押し切る → 行は 5 件ずつ増え、全件出ると「ほか」が消える。**使用量・業務中/業務外・設定が画面の内側に残り**、増えた行はタブと段の並びの中でスクロールする\n2. TODO 段の見出しの行を押す → エージェント段と同じように畳め、右端のリストのアイコンで `#/todo` へ行ける\n3. 画面を読み込み直すと、畳んだ/開いたが覚えられている（`rail.open`）\n4. エージェントが多い状態でも、エージェント段が潰れず、並び全体がスクロールする\n\n## 関連\n\nPart of #165。受け入れ基準のうち、「ほか N 件」で増えること・見出しの押し所がエージェント段と同じこと・TODO 一覧への入口が残ること・スマホ（左の列を出さない）に影響しないことを狙ったもの。`#rail` は 730 行目以降の幅の狭い表示で `display: none` のまま触っていない。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48612737190)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-10T18:12:42Z",
@@ -1254,14 +1254,14 @@
     },
     {
       "role": "user",
-      "content": "```diff\ndiff --git a/docs/design.md b/docs/design.md\nindex 33f9088..2bc1fe0 100644\n--- a/docs/design.md\n+++ b/docs/design.md\n@@ -246,7 +246,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時\n | エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧は PJ ラベル（`agent.md` の `pj`。未設定は「PJ なし」で最後）ごとに畳む（既定は開く。開け閉めはこの端末に覚える）。秘書は上に固定。まとめの中は要対応が先、あとは最後に動いた順。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・名前を変える（定義の label の行だけ書き換える）・PJ の付け替え（「その他」から。押すと小さい入力が出て、送ると `agent.md` の YAML の `pj` の行だけが書き変わる。空にすると外す。指示ではないので「定義が変わった」の知らせは出さず、会話も起こし直さない）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」（PJ も出す） |\n \n - TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（TODO は「t12」、済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（重さ・優先度・期限・更新の種類）。ただしスマホの TODO は、期限・札を題名の下の 2 行目に置く（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。無印は、形ではなく色で示す：期限が過ぎた・今日・明日のものは左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、無印の TODO だけ（人待ちの期限は相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。\n-- PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO は 1 行（押すとその画面）。エージェントの段はアコーディオンで、見出しの行を押すと開け閉めする（この端末に覚える。既定は開く）。行は平らな行。使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。\n+- PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すと開け閉めする（この端末に覚える。既定は開く。右端のリストのアイコンがその画面への入口）。TODO の段は無印の TODO を上から 5 件出し、残りは「ほか N 件」で、押すたびにその場で 5 件ずつ増え（画面へは飛ばない）、全件出ると消える。行は平らな行。使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。\n - 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、5 時間と週間だけを固定して出す（一覧だけがスクロールする）。値はサーバーが動いている会話から 5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁）、「推移」は利用枠の線（5 時間・週間）と、エージェントごとの積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。色はエージェントに付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。\n - 会話の見出しの下：「サブエージェント n 件（裏 n・待つ n）」と「裏の処理 n 件」の 2 つの枠（ないものは出さない。既定は閉じる）。サブエージェントは、行の 2 行目に種類・モデル・経過時間・ツールの回数・トークンを出す（分からないものは出さない）。裏で動かしたものは SDK の一覧（`background_tasks_changed`）から、会話が終わるまで待つもの（一覧に入らない）は始まり（`task_started` の `is_backgrounded:false`。サブエージェントが中で起こしたもの＝`parent_task_id` ありは、会話が待っておらず起こした側の行が代わりになるので持たない）〜終わり（`task_updated`・`task_notification`。手すきになったら残さない）で持つ。ツールの回数・トークンは途中経過（`task_progress`）を 3 秒にまとめて送る。モデルは Agent ツールで指定したものか、サブエージェントの返事が流れてきたら実際に答えたもの。止めるボタンは裏で動いているものだけ（待つものは会話の「中断」で止める）。トレイの「裏 n 件」は、待つサブエージェントを数えない。\n - しまったもの（`agents\\_retired\\`）：一覧（PC は左の列も）の最後に「しまったもの」で畳み、しまった新しい順に、名前・しまった日・PJ・目的（2 行まで）を出す（アイコンの色を落とし、状態の点は出さない）。押すと、目的・しまった日・フォルダと、引き継ぎメモ（`work\\handoff.md`）を整形して出す（`#/retired/<名前>`）。会話は見出しの「会話を見る」から、見るだけで開く（入力欄の代わりに、引き継ぎメモへの案内。サーバーは会話ファイルを読むだけで、会話は起こさない）。戻すボタンは置かない（戻すのは秘書）。引き継ぎメモの中のパスは、しまう前の場所（`agents/<名前>/…`）を指しているので、そこになく、しまった先にあれば、画面で開くファイルはそちらを出す（同じ名前のエージェントが動いていれば移さない）。同じ名前のエージェントがいれば（戻した・作り直した。定義が読めなくても）、そちらだけを出す。開いている会話のエージェントがしまわれた・戻されたら、画面は会話を取り直す（サーバーの一覧の番号が違うため）。\ndiff --git a/engine/public/js/app.js b/engine/public/js/app.js\nindex 5ae23dc..224a469 100644\n--- a/engine/public/js/app.js\n+++ b/engine/public/js/app.js\n@@ -5,7 +5,7 @@ import { connect, on, resumeEvents, revive, send } from \"./conn.js\";\n import { backdropCloses, basePlan, closePlan, escTarget, isBackdropTap, nextMark, shouldRender } from \"./dlg-nav.js\";\n import { syncPush } from \"./push.js\";\n import { applyPrefs } from \"./prefs.js\";\n-import { railTodos, shortDue } from \"./rail-logic.js\";\n+import { RAIL_TODO_MAX, railTodoNext, railTodos, shortDue } from \"./rail-logic.js\";\n import { canonical, canonicalFix, chatJumpId, parse } from \"./route.js\";\n import { S, agentOf, agentsInOrder, cardsFor, dotOf, isOldAgent, isPinned, onState } from \"./state.js\";\n import { usageBox, usageKey } from \"./usage.js\";\n@@ -187,7 +187,7 @@ function renderTabs() {\n     return `<a href=\"${href}\" class=\"tab ${tab === k ? \"on\" : \"\"}\" data-tab=\"${k}\">${icon(ic)}<span class=\"tab-label\">${label}</span>${badge(n, cls)}</a>`;\n   });\n   setHtml(\"tabbar\", links.join(\"\"));\n-  setHtml(\"railTabs\", links.slice(0, -1).map((l, i) => (TABS[i][0] === \"todo\" ? railTodo(l, tab === \"todo\") : l)).join(\"\")); // 左の列のタブは、エージェント以外（エージェントは下の段）。TODO は、無印の行を下に出す\n+  setHtml(\"railTabs\", links.slice(0, -1).map((l, i) => (TABS[i][0] === \"todo\" ? railTodo(tab === \"todo\") : l)).join(\"\")); // 左の列のタブは、エージェント以外（エージェントは下の段）。TODO は、無印の行を下に出す段にする\n   renderCardsPill();\n   renderWork();\n   renderPause();\n@@ -197,15 +197,21 @@ function renderTabs() {\n   updateTitleCount();\n }\n \n-// ---------------- 左の列の段（PC）：エージェント ----------------\n-// アコーディオン。見出しの行を押すと開け閉めし、この端末に覚える（既定は開く）。\n-// 見出しの右に、その画面を開くリストのアイコン。今いる画面の段は見出しに色を付ける。\n-// 行は平らな行\n+// ---------------- 左の列の段（PC）：TODO・エージェント ----------------\n+// 段はアコーディオン。見出しの行を押すと開け閉めし、この端末に覚える（既定は開く）。\n+// 見出しの右に、その画面を開くリストのアイコン。今いる画面の段は見出しに色を付ける。行は平らな行\n const RAIL_SECS = [\n   // [段, 名前, アイコン, 画面]\n   [\"agents\", \"エージェント\", \"agents\", \"#/agents\"],\n ];\n const railOpen = { agents: true, todo: true, ...store.get(\"rail.open\", {}) };\n+// 段ひとつ（TODO もエージェントも同じ形。押し所・見た目・動きを揃える）。body は開いているときだけ呼ぶ\n+function railSec(k, label, ic, href, on, body, bd = \"\") {\n+  const open = !!railOpen[k];\n+  const fold = `<button type=\"button\" class=\"tab rail-fold\" data-sec=\"${k}\" aria-expanded=\"${open}\" title=\"${open ? \"畳む\" : \"開く\"}\">${icon(ic)}<span class=\"tab-label\">${label}</span>${icon(\"chevron\", \"rail-chev\")}${bd}</button>`;\n+  const act = `<a class=\"rail-act\" href=\"${href}\" title=\"${label}の画面\" aria-label=\"${label}の画面\">${icon(\"list\")}</a>`;\n+  return `<section class=\"rail-sec\"><div class=\"rail-head ${on ? \"on\" : \"\"}\">${fold}${act}</div>${open ? `<div class=\"rail-body\">${body()}</div>` : \"\"}</section>`;\n+}\n // エージェント：全部。秘書を上に固定し、あなたの返事を待っているもの、最近動いた順（狭い列なので、エージェントの画面と違って PJ では分けない）。\n // 48 時間動いていないものは「古いもの」に、しまったものは「しまったもの」に畳む\n function railAgents() {\n@@ -221,34 +227,34 @@ function railAgents() {\n     `<a href=\"#/retired/${encodeURIComponent(a.name)}\" class=\"rail-agent ret ${a.name === cur ? \"on\" : \"\"}\" title=\"${esc(a.purpose || \"\")}\">${avatar(a.name, a.label, \"sm\")}<span class=\"rail-agent-name\">${esc(a.label)}</span></a>`;\n   return live.map(row).join(\"\") + fold(\"old\", \"古いもの\", old.map(row)) + fold(\"retired\", \"しまったもの\", S.retired.map(retRow));\n }\n-// TODO：タブそのものを見出しにし（右に開け閉めの矢印）、下に無印の行（上から 5 件、残りは「ほか N 件」で TODO の画面へ）。0 件なら、ふつうのタブだけ。\n-// 並びは TODO の画面と同じ。期限の色も同じ。詳細が開いている TODO の行には色を付ける\n-function railTodo(link, onTab) {\n-  const { rows, more } = railTodos(S.desk?.todos);\n-  if (!rows.length) return link;\n-  const open = !!railOpen.todo;\n+// TODO の段に今出す件数。「ほか N 件」を押すたびに 5 件ずつ増える（この画面を開いている間だけ覚える。全件出たら「ほか」は消える）\n+let railTodoShown = RAIL_TODO_MAX;\n+// TODO：無印の行（人待ちは出さない）。並びは TODO の画面と同じ。期限の色も同じ。詳細が開いている TODO の行には色を付ける\n+function railTodo(onTab) {\n+  const { rows, more } = railTodos(S.desk?.todos, railTodoShown);\n   const cur = dlgOf(parse(location.hash));\n   const row = (t) => {\n     const due = shortDue(t.due);\n     return `<a href=\"#/todo/${encodeURIComponent(t.id)}\" class=\"rail-row ${t.id === cur ? \"on\" : \"\"}\" title=\"${esc(t.title)}\"><span class=\"rail-pre\">${esc(t.id)}</span><span class=\"rail-title\">${esc(t.title)}</span>${due ? `<span class=\"rail-due ${todoView.dueClass(t.due)}\">${due}</span>` : \"\"}</a>`;\n   };\n-  const body = open ? `<div class=\"rail-body\">${rows.map(row).join(\"\")}${more ? `<a href=\"#/todo\" class=\"rail-more\">ほか ${more} 件</a>` : \"\"}</div>` : \"\";\n-  const tog = `<button type=\"button\" class=\"rail-tog\" data-sec=\"todo\" aria-expanded=\"${open}\" title=\"${open ? \"畳む\" : \"開く\"}\">${icon(\"chevron\", \"rail-chev\")}</button>`;\n-  return `<div class=\"rail-todo\"><div class=\"rail-todo-head ${onTab ? \"on\" : \"\"}\">${link}${tog}</div>${body}</div>`;\n+  const body = () => rows.map(row).join(\"\") + (more ? `<button type=\"button\" class=\"rail-more\">ほか ${more} 件</button>` : \"\");\n+  return railSec(\"todo\", \"TODO\", \"todo\", \"#/todo\", onTab, body);\n }\n const RAIL_BODY = { agents: railAgents };\n function renderRailSecs(tab) {\n   const html = RAIL_SECS.map(([k, label, ic, href]) => {\n     const [n, cls] = badgeOf(k);\n-    const open = !!railOpen[k];\n-    const fold = `<button type=\"button\" class=\"tab rail-fold\" data-sec=\"${k}\" aria-expanded=\"${open}\" title=\"${open ? \"畳む\" : \"開く\"}\">${icon(ic)}<span class=\"tab-label\">${label}</span>${icon(\"chevron\", \"rail-chev\")}${badge(n, cls)}</button>`;\n-    const acts = `<a class=\"rail-act\" href=\"${href}\" title=\"${label}の画面\" aria-label=\"${label}の画面\">${icon(\"list\")}</a>`;\n-    return `<section class=\"rail-sec\"><div class=\"rail-head ${tab === k ? \"on\" : \"\"}\">${fold}${acts}</div>${open ? `<div class=\"rail-body\">${RAIL_BODY[k]()}</div>` : \"\"}</section>`;\n+    return railSec(k, label, ic, href, tab === k, RAIL_BODY[k], badge(n, cls));\n   }).join(\"\");\n   setHtml(\"railSecs\", html);\n }\n const toggleRail = (e) => {\n-  const b = e.target.closest(\".rail-fold, .rail-tog\");\n+  if (e.target.closest(\".rail-more\")) {\n+    // 「ほか N 件」：画面へ飛ばず、その場で 5 件ずつ増やす（全件出たら、この行は消える）\n+    railTodoShown = railTodoNext(railTodoShown, railTodos(S.desk?.todos).total);\n+    return renderTabs();\n+  }\n+  const b = e.target.closest(\".rail-fold\");\n   if (!b) return;\n   railOpen[b.dataset.sec] = !railOpen[b.dataset.sec];\n   store.set(\"rail.open\", railOpen);\ndiff --git a/engine/public/js/rail-logic.js b/engine/public/js/rail-logic.js\nindex f01661b..4980379 100644\n--- a/engine/public/js/rail-logic.js\n+++ b/engine/public/js/rail-logic.js\n@@ -2,6 +2,13 @@\n import { isDue } from \"./util.js\";\n \n export const RAIL_TODO_MAX = 5;\n+// 「ほか N 件」を押すたびに増やす件数（決め打ち。変えるなら、押したときの見え方も一緒に確かめる）\n+export const RAIL_TODO_STEP = 5;\n+\n+// 「ほか N 件」を押したあとに出す件数。押すたびに RAIL_TODO_STEP 件ずつ増やし、全件を超えない\n+export function railTodoNext(shown, total) {\n+  return Math.min(total, shown + RAIL_TODO_STEP);\n+}\n \n // 無印の TODO（済んでいないもの）を、TODO の画面と同じ並び（サーバーが渡した優先度の順）のまま、上から max 件。残りは more の件数。\n // 人待ちは出さない（ボールが外の人にある。急かすのは期限と、秘書が見張っている待ちで決める）\ndiff --git a/engine/public/style.css b/engine/public/style.css\nindex 7866a9d..983b420 100644\n--- a/engine/public/style.css\n+++ b/engine/public/style.css\n@@ -208,7 +208,7 @@ button, input, textarea, select { font: inherit; color: inherit; }\n .tab:hover { background: var(--hover); color: var(--text); }\n .tab.on { background: var(--active); color: var(--accent); font-weight: 650; }\n .tab .badge { margin-left: auto; }\n-/* 段（エージェント）はアコーディオン。見出しの行（TODO と同じ形）を押すと開け閉めし、右のアイコンで画面へ。\n+/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すと開け閉めし、右のアイコンで画面へ。\n    段の並びだけが流れ、使用量・つながりは下に残る */\n .rail-secs { flex: 1; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }\n .rail-head { display: flex; align-items: center; gap: 2px; border-radius: 9px; }\n@@ -232,19 +232,11 @@ button, input, textarea, select { font: inherit; color: inherit; }\n .rail-row { display: flex; align-items: center; gap: 7px; padding: var(--row-pad); border-radius: var(--row-radius); color: var(--row-fg); text-decoration: none; font-size: var(--row-size); min-width: 0; }\n .rail-row:hover { background: var(--hover); color: var(--text); }\n .rail-row.on { background: var(--active); color: var(--text); }\n-/* TODO のタブを見出しにする段（右に開け閉めの矢印。下は無印の TODO の行） */\n-.rail-todo-head { display: flex; align-items: center; gap: 2px; border-radius: 9px; }\n-.rail-todo-head:hover { background: var(--hover); }\n-.rail-todo-head.on { background: var(--active); }\n-.rail-todo-head > .tab { flex: 1; min-width: 0; background: none; }\n-.rail-tog { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: 4px; border: 0; background: none; border-radius: 7px; color: var(--muted); cursor: pointer; padding: 0; }\n-.rail-tog:hover { background: var(--hover); color: var(--text); }\n-.rail-tog .rail-chev { margin-left: 0; }\n-.rail-tog[aria-expanded=\"true\"] .rail-chev { transform: rotate(90deg); }\n .rail-due { flex: none; font-size: 11px; font-weight: 500; color: var(--muted); }\n .rail-due.due-now { color: var(--danger); font-weight: 650; }\n .rail-due.due-soon { color: var(--warn); font-weight: 650; }\n-.rail-more { display: flex; align-items: center; padding: 4px 8px; border-radius: 7px; font-size: 12.5px; color: var(--muted); text-decoration: none; }\n+/* 「ほか N 件」（押すとその場で 5 件ずつ増える。画面へは飛ばない） */\n+.rail-more { display: flex; align-items: center; padding: 4px 8px; border: 0; border-radius: 7px; background: none; font: inherit; font-size: 12.5px; color: var(--muted); text-align: left; cursor: pointer; }\n .rail-more:hover { background: var(--hover); color: var(--text); }\n .rail-pre { flex: none; font-size: 11.5px; font-weight: 500; color: var(--muted); }\n .rail-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\ndiff --git a/engine/test/rail-logic.test.ts b/engine/test/rail-logic.test.ts\nindex 7dd9cfe..5246e23 100644\n--- a/engine/test/rail-logic.test.ts\n+++ b/engine/test/rail-logic.test.ts\n@@ -1,6 +1,6 @@\n // 左の列の TODO の段の決まり（rail-logic.js）。DOM を立てず、関数を直接呼ぶ\n import { describe, expect, test } from \"bun:test\";\n-import { railTodos, shortDue } from \"../public/js/rail-logic.js\";\n+import { RAIL_TODO_MAX, railTodoNext, railTodos, shortDue } from \"../public/js/rail-logic.js\";\n import { setBadDue } from \"../public/js/util.js\";\n \n const t = (id: string, turn?: string, o: Record<string, unknown> = {}) => ({ id, ...(turn ? { turn } : {}), title: `題${id}`, priority: 50, ...o });\n@@ -31,6 +31,35 @@ describe(\"左の列の TODO（railTodos）\", () => {\n   });\n });\n \n+describe(\"「ほか N 件」を押したときの増え方（railTodoNext）\", () => {\n+  test(\"押すたびに 5 件ずつ増え、全件出たら「ほか」が消える\", () => {\n+    // 押す → 描く、を繰り返す（押す先の件数は、いま出ている行の数から決まる）\n+    const todos = many(17);\n+    let shown = RAIL_TODO_MAX;\n+    const seen: number[] = [];\n+    const more: number[] = [];\n+    for (let i = 0; i < 10; i++) {\n+      const r = railTodos(todos, shown);\n+      seen.push(r.rows.length);\n+      more.push(r.more);\n+      if (!r.more) break;\n+      shown = railTodoNext(shown, r.total);\n+    }\n+    expect(seen).toEqual([5, 10, 15, 17]); // 5 件ずつ増え、最後は全件で止まる\n+    expect(more).toEqual([12, 7, 2, 0]); // 全件出たところで「ほか」は消える（0）\n+  });\n+  test(\"増えるのは 5 件ちょうど。全件を超えない\", () => {\n+    expect(railTodoNext(5, 100)).toBe(10);\n+    expect(railTodoNext(10, 100)).toBe(15);\n+    expect(railTodoNext(15, 16)).toBe(16); // 全件が先に来たら、そこで止まる\n+    expect(railTodoNext(5, 6)).toBe(6);\n+  });\n+  test(\"全件が 5 件以下なら、増やす先は全件（「ほか」は出ていない）\", () => {\n+    expect(railTodoNext(RAIL_TODO_MAX, 0)).toBe(0);\n+    expect(railTodoNext(RAIL_TODO_MAX, 3)).toBe(3);\n+  });\n+});\n+\n describe(\"期限の短い書き方（shortDue）\", () => {\n   const now = new Date(2026, 10, 25);\n   test(\"今年は月/日、ほかの年は年も付ける\", () => {\n```",
+      "content": "```diff\ndiff --git a/docs/design.md b/docs/design.md\nindex 33f9088..224ba77 100644\n--- a/docs/design.md\n+++ b/docs/design.md\n@@ -246,7 +246,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時\n | エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧は PJ ラベル（`agent.md` の `pj`。未設定は「PJ なし」で最後）ごとに畳む（既定は開く。開け閉めはこの端末に覚える）。秘書は上に固定。まとめの中は要対応が先、あとは最後に動いた順。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・名前を変える（定義の label の行だけ書き換える）・PJ の付け替え（「その他」から。押すと小さい入力が出て、送ると `agent.md` の YAML の `pj` の行だけが書き変わる。空にすると外す。指示ではないので「定義が変わった」の知らせは出さず、会話も起こし直さない）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」（PJ も出す） |\n \n - TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（TODO は「t12」、済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（重さ・優先度・期限・更新の種類）。ただしスマホの TODO は、期限・札を題名の下の 2 行目に置く（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。無印は、形ではなく色で示す：期限が過ぎた・今日・明日のものは左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、無印の TODO だけ（人待ちの期限は相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。\n-- PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO は 1 行（押すとその画面）。エージェントの段はアコーディオンで、見出しの行を押すと開け閉めする（この端末に覚える。既定は開く）。行は平らな行。使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。\n+- PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すと開け閉めする（この端末に覚える。既定は開く。右端のリストのアイコンがその画面への入口）。TODO の段は無印の TODO を上から 5 件出し、残りは「ほか N 件」で、押すたびにその場で 5 件ずつ増え（画面へは飛ばない）、全件出ると消える。行は平らな行。タブと段の並びが長くなったら、その並び（`.rail-mid`）だけがスクロールし、使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。\n - 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、5 時間と週間だけを固定して出す（一覧だけがスクロールする）。値はサーバーが動いている会話から 5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁）、「推移」は利用枠の線（5 時間・週間）と、エージェントごとの積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。色はエージェントに付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。\n - 会話の見出しの下：「サブエージェント n 件（裏 n・待つ n）」と「裏の処理 n 件」の 2 つの枠（ないものは出さない。既定は閉じる）。サブエージェントは、行の 2 行目に種類・モデル・経過時間・ツールの回数・トークンを出す（分からないものは出さない）。裏で動かしたものは SDK の一覧（`background_tasks_changed`）から、会話が終わるまで待つもの（一覧に入らない）は始まり（`task_started` の `is_backgrounded:false`。サブエージェントが中で起こしたもの＝`parent_task_id` ありは、会話が待っておらず起こした側の行が代わりになるので持たない）〜終わり（`task_updated`・`task_notification`。手すきになったら残さない）で持つ。ツールの回数・トークンは途中経過（`task_progress`）を 3 秒にまとめて送る。モデルは Agent ツールで指定したものか、サブエージェントの返事が流れてきたら実際に答えたもの。止めるボタンは裏で動いているものだけ（待つものは会話の「中断」で止める）。トレイの「裏 n 件」は、待つサブエージェントを数えない。\n - しまったもの（`agents\\_retired\\`）：一覧（PC は左の列も）の最後に「しまったもの」で畳み、しまった新しい順に、名前・しまった日・PJ・目的（2 行まで）を出す（アイコンの色を落とし、状態の点は出さない）。押すと、目的・しまった日・フォルダと、引き継ぎメモ（`work\\handoff.md`）を整形して出す（`#/retired/<名前>`）。会話は見出しの「会話を見る」から、見るだけで開く（入力欄の代わりに、引き継ぎメモへの案内。サーバーは会話ファイルを読むだけで、会話は起こさない）。戻すボタンは置かない（戻すのは秘書）。引き継ぎメモの中のパスは、しまう前の場所（`agents/<名前>/…`）を指しているので、そこになく、しまった先にあれば、画面で開くファイルはそちらを出す（同じ名前のエージェントが動いていれば移さない）。同じ名前のエージェントがいれば（戻した・作り直した。定義が読めなくても）、そちらだけを出す。開いている会話のエージェントがしまわれた・戻されたら、画面は会話を取り直す（サーバーの一覧の番号が違うため）。\ndiff --git a/engine/public/index.html b/engine/public/index.html\nindex 99c9dc2..45fb6aa 100644\n--- a/engine/public/index.html\n+++ b/engine/public/index.html\n@@ -22,9 +22,12 @@\n     <!-- 左の列（PC） -->\n     <nav id=\"rail\" aria-label=\"画面\">\n       <div class=\"brand\"><span class=\"brand-mark\" aria-hidden=\"true\"></span>ワークスペース</div>\n-      <div id=\"railTabs\" class=\"rail-tabs\"></div>\n-      <!-- エージェントの段（見出しの行で開け閉め、右のアイコンでその画面へ） -->\n-      <div id=\"railSecs\" class=\"rail-secs\"></div>\n+      <!-- 行き先（タブと段）。行が増えたら、この中だけがスクロールし、使用量・業務中・設定は下に残る -->\n+      <div class=\"rail-mid\">\n+        <div id=\"railTabs\" class=\"rail-tabs\"></div>\n+        <!-- 段（見出しの行で開け閉め、右のアイコンでその画面へ）。TODO の段は app.js が railTabs に置き、エージェントの段はここに置く -->\n+        <div id=\"railSecs\" class=\"rail-secs\"></div>\n+      </div>\n       <div id=\"railUsage\" class=\"rail-usage\"></div>\n       <!-- 業務中・業務外（行のどこを押しても切り替わる。見出しの札と同じ状態） -->\n       <div id=\"railWork\" class=\"rail-work\" hidden><span id=\"railWorkLab\" class=\"wk-lab\"></span><button id=\"railWorkSw\" type=\"button\" class=\"wk-sw\" role=\"switch\" aria-label=\"業務中（通知）\"><i></i></button></div>\ndiff --git a/engine/public/js/app.js b/engine/public/js/app.js\nindex 5ae23dc..224a469 100644\n--- a/engine/public/js/app.js\n+++ b/engine/public/js/app.js\n@@ -5,7 +5,7 @@ import { connect, on, resumeEvents, revive, send } from \"./conn.js\";\n import { backdropCloses, basePlan, closePlan, escTarget, isBackdropTap, nextMark, shouldRender } from \"./dlg-nav.js\";\n import { syncPush } from \"./push.js\";\n import { applyPrefs } from \"./prefs.js\";\n-import { railTodos, shortDue } from \"./rail-logic.js\";\n+import { RAIL_TODO_MAX, railTodoNext, railTodos, shortDue } from \"./rail-logic.js\";\n import { canonical, canonicalFix, chatJumpId, parse } from \"./route.js\";\n import { S, agentOf, agentsInOrder, cardsFor, dotOf, isOldAgent, isPinned, onState } from \"./state.js\";\n import { usageBox, usageKey } from \"./usage.js\";\n@@ -187,7 +187,7 @@ function renderTabs() {\n     return `<a href=\"${href}\" class=\"tab ${tab === k ? \"on\" : \"\"}\" data-tab=\"${k}\">${icon(ic)}<span class=\"tab-label\">${label}</span>${badge(n, cls)}</a>`;\n   });\n   setHtml(\"tabbar\", links.join(\"\"));\n-  setHtml(\"railTabs\", links.slice(0, -1).map((l, i) => (TABS[i][0] === \"todo\" ? railTodo(l, tab === \"todo\") : l)).join(\"\")); // 左の列のタブは、エージェント以外（エージェントは下の段）。TODO は、無印の行を下に出す\n+  setHtml(\"railTabs\", links.slice(0, -1).map((l, i) => (TABS[i][0] === \"todo\" ? railTodo(tab === \"todo\") : l)).join(\"\")); // 左の列のタブは、エージェント以外（エージェントは下の段）。TODO は、無印の行を下に出す段にする\n   renderCardsPill();\n   renderWork();\n   renderPause();\n@@ -197,15 +197,21 @@ function renderTabs() {\n   updateTitleCount();\n }\n \n-// ---------------- 左の列の段（PC）：エージェント ----------------\n-// アコーディオン。見出しの行を押すと開け閉めし、この端末に覚える（既定は開く）。\n-// 見出しの右に、その画面を開くリストのアイコン。今いる画面の段は見出しに色を付ける。\n-// 行は平らな行\n+// ---------------- 左の列の段（PC）：TODO・エージェント ----------------\n+// 段はアコーディオン。見出しの行を押すと開け閉めし、この端末に覚える（既定は開く）。\n+// 見出しの右に、その画面を開くリストのアイコン。今いる画面の段は見出しに色を付ける。行は平らな行\n const RAIL_SECS = [\n   // [段, 名前, アイコン, 画面]\n   [\"agents\", \"エージェント\", \"agents\", \"#/agents\"],\n ];\n const railOpen = { agents: true, todo: true, ...store.get(\"rail.open\", {}) };\n+// 段ひとつ（TODO もエージェントも同じ形。押し所・見た目・動きを揃える）。body は開いているときだけ呼ぶ\n+function railSec(k, label, ic, href, on, body, bd = \"\") {\n+  const open = !!railOpen[k];\n+  const fold = `<button type=\"button\" class=\"tab rail-fold\" data-sec=\"${k}\" aria-expanded=\"${open}\" title=\"${open ? \"畳む\" : \"開く\"}\">${icon(ic)}<span class=\"tab-label\">${label}</span>${icon(\"chevron\", \"rail-chev\")}${bd}</button>`;\n+  const act = `<a class=\"rail-act\" href=\"${href}\" title=\"${label}の画面\" aria-label=\"${label}の画面\">${icon(\"list\")}</a>`;\n+  return `<section class=\"rail-sec\"><div class=\"rail-head ${on ? \"on\" : \"\"}\">${fold}${act}</div>${open ? `<div class=\"rail-body\">${body()}</div>` : \"\"}</section>`;\n+}\n // エージェント：全部。秘書を上に固定し、あなたの返事を待っているもの、最近動いた順（狭い列なので、エージェントの画面と違って PJ では分けない）。\n // 48 時間動いていないものは「古いもの」に、しまったものは「しまったもの」に畳む\n function railAgents() {\n@@ -221,34 +227,34 @@ function railAgents() {\n     `<a href=\"#/retired/${encodeURIComponent(a.name)}\" class=\"rail-agent ret ${a.name === cur ? \"on\" : \"\"}\" title=\"${esc(a.purpose || \"\")}\">${avatar(a.name, a.label, \"sm\")}<span class=\"rail-agent-name\">${esc(a.label)}</span></a>`;\n   return live.map(row).join(\"\") + fold(\"old\", \"古いもの\", old.map(row)) + fold(\"retired\", \"しまったもの\", S.retired.map(retRow));\n }\n-// TODO：タブそのものを見出しにし（右に開け閉めの矢印）、下に無印の行（上から 5 件、残りは「ほか N 件」で TODO の画面へ）。0 件なら、ふつうのタブだけ。\n-// 並びは TODO の画面と同じ。期限の色も同じ。詳細が開いている TODO の行には色を付ける\n-function railTodo(link, onTab) {\n-  const { rows, more } = railTodos(S.desk?.todos);\n-  if (!rows.length) return link;\n-  const open = !!railOpen.todo;\n+// TODO の段に今出す件数。「ほか N 件」を押すたびに 5 件ずつ増える（この画面を開いている間だけ覚える。全件出たら「ほか」は消える）\n+let railTodoShown = RAIL_TODO_MAX;\n+// TODO：無印の行（人待ちは出さない）。並びは TODO の画面と同じ。期限の色も同じ。詳細が開いている TODO の行には色を付ける\n+function railTodo(onTab) {\n+  const { rows, more } = railTodos(S.desk?.todos, railTodoShown);\n   const cur = dlgOf(parse(location.hash));\n   const row = (t) => {\n     const due = shortDue(t.due);\n     return `<a href=\"#/todo/${encodeURIComponent(t.id)}\" class=\"rail-row ${t.id === cur ? \"on\" : \"\"}\" title=\"${esc(t.title)}\"><span class=\"rail-pre\">${esc(t.id)}</span><span class=\"rail-title\">${esc(t.title)}</span>${due ? `<span class=\"rail-due ${todoView.dueClass(t.due)}\">${due}</span>` : \"\"}</a>`;\n   };\n-  const body = open ? `<div class=\"rail-body\">${rows.map(row).join(\"\")}${more ? `<a href=\"#/todo\" class=\"rail-more\">ほか ${more} 件</a>` : \"\"}</div>` : \"\";\n-  const tog = `<button type=\"button\" class=\"rail-tog\" data-sec=\"todo\" aria-expanded=\"${open}\" title=\"${open ? \"畳む\" : \"開く\"}\">${icon(\"chevron\", \"rail-chev\")}</button>`;\n-  return `<div class=\"rail-todo\"><div class=\"rail-todo-head ${onTab ? \"on\" : \"\"}\">${link}${tog}</div>${body}</div>`;\n+  const body = () => rows.map(row).join(\"\") + (more ? `<button type=\"button\" class=\"rail-more\">ほか ${more} 件</button>` : \"\");\n+  return railSec(\"todo\", \"TODO\", \"todo\", \"#/todo\", onTab, body);\n }\n const RAIL_BODY = { agents: railAgents };\n function renderRailSecs(tab) {\n   const html = RAIL_SECS.map(([k, label, ic, href]) => {\n     const [n, cls] = badgeOf(k);\n-    const open = !!railOpen[k];\n-    const fold = `<button type=\"button\" class=\"tab rail-fold\" data-sec=\"${k}\" aria-expanded=\"${open}\" title=\"${open ? \"畳む\" : \"開く\"}\">${icon(ic)}<span class=\"tab-label\">${label}</span>${icon(\"chevron\", \"rail-chev\")}${badge(n, cls)}</button>`;\n-    const acts = `<a class=\"rail-act\" href=\"${href}\" title=\"${label}の画面\" aria-label=\"${label}の画面\">${icon(\"list\")}</a>`;\n-    return `<section class=\"rail-sec\"><div class=\"rail-head ${tab === k ? \"on\" : \"\"}\">${fold}${acts}</div>${open ? `<div class=\"rail-body\">${RAIL_BODY[k]()}</div>` : \"\"}</section>`;\n+    return railSec(k, label, ic, href, tab === k, RAIL_BODY[k], badge(n, cls));\n   }).join(\"\");\n   setHtml(\"railSecs\", html);\n }\n const toggleRail = (e) => {\n-  const b = e.target.closest(\".rail-fold, .rail-tog\");\n+  if (e.target.closest(\".rail-more\")) {\n+    // 「ほか N 件」：画面へ飛ばず、その場で 5 件ずつ増やす（全件出たら、この行は消える）\n+    railTodoShown = railTodoNext(railTodoShown, railTodos(S.desk?.todos).total);\n+    return renderTabs();\n+  }\n+  const b = e.target.closest(\".rail-fold\");\n   if (!b) return;\n   railOpen[b.dataset.sec] = !railOpen[b.dataset.sec];\n   store.set(\"rail.open\", railOpen);\ndiff --git a/engine/public/js/rail-logic.js b/engine/public/js/rail-logic.js\nindex f01661b..4980379 100644\n--- a/engine/public/js/rail-logic.js\n+++ b/engine/public/js/rail-logic.js\n@@ -2,6 +2,13 @@\n import { isDue } from \"./util.js\";\n \n export const RAIL_TODO_MAX = 5;\n+// 「ほか N 件」を押すたびに増やす件数（決め打ち。変えるなら、押したときの見え方も一緒に確かめる）\n+export const RAIL_TODO_STEP = 5;\n+\n+// 「ほか N 件」を押したあとに出す件数。押すたびに RAIL_TODO_STEP 件ずつ増やし、全件を超えない\n+export function railTodoNext(shown, total) {\n+  return Math.min(total, shown + RAIL_TODO_STEP);\n+}\n \n // 無印の TODO（済んでいないもの）を、TODO の画面と同じ並び（サーバーが渡した優先度の順）のまま、上から max 件。残りは more の件数。\n // 人待ちは出さない（ボールが外の人にある。急かすのは期限と、秘書が見張っている待ちで決める）\ndiff --git a/engine/public/style.css b/engine/public/style.css\nindex 7866a9d..6c66eb0 100644\n--- a/engine/public/style.css\n+++ b/engine/public/style.css\n@@ -200,6 +200,8 @@ button, input, textarea, select { font: inherit; color: inherit; }\n .rail-resizing { cursor: col-resize; user-select: none; }\n .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; padding: 2px 8px 14px; }\n .brand-mark { width: 20px; height: 20px; border-radius: 6px; background: linear-gradient(135deg, var(--accent), #a78bfa); }\n+/* 画面の行き先（タブと段）。行が増えても、この中だけがスクロールして、使用量・つながりは下に残る */\n+.rail-mid { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }\n .rail-tabs { display: flex; flex-direction: column; gap: 2px; }\n .tab {\n   display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px;\n@@ -208,9 +210,8 @@ button, input, textarea, select { font: inherit; color: inherit; }\n .tab:hover { background: var(--hover); color: var(--text); }\n .tab.on { background: var(--active); color: var(--accent); font-weight: 650; }\n .tab .badge { margin-left: auto; }\n-/* 段（エージェント）はアコーディオン。見出しの行（TODO と同じ形）を押すと開け閉めし、右のアイコンで画面へ。\n-   段の並びだけが流れ、使用量・つながりは下に残る */\n-.rail-secs { flex: 1; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }\n+/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すと開け閉めし、右のアイコンで画面へ */\n+.rail-secs { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }\n .rail-head { display: flex; align-items: center; gap: 2px; border-radius: 9px; }\n .rail-head:hover { background: var(--hover); }\n .rail-head.on { background: var(--active); }\n@@ -232,19 +233,11 @@ button, input, textarea, select { font: inherit; color: inherit; }\n .rail-row { display: flex; align-items: center; gap: 7px; padding: var(--row-pad); border-radius: var(--row-radius); color: var(--row-fg); text-decoration: none; font-size: var(--row-size); min-width: 0; }\n .rail-row:hover { background: var(--hover); color: var(--text); }\n .rail-row.on { background: var(--active); color: var(--text); }\n-/* TODO のタブを見出しにする段（右に開け閉めの矢印。下は無印の TODO の行） */\n-.rail-todo-head { display: flex; align-items: center; gap: 2px; border-radius: 9px; }\n-.rail-todo-head:hover { background: var(--hover); }\n-.rail-todo-head.on { background: var(--active); }\n-.rail-todo-head > .tab { flex: 1; min-width: 0; background: none; }\n-.rail-tog { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: 4px; border: 0; background: none; border-radius: 7px; color: var(--muted); cursor: pointer; padding: 0; }\n-.rail-tog:hover { background: var(--hover); color: var(--text); }\n-.rail-tog .rail-chev { margin-left: 0; }\n-.rail-tog[aria-expanded=\"true\"] .rail-chev { transform: rotate(90deg); }\n .rail-due { flex: none; font-size: 11px; font-weight: 500; color: var(--muted); }\n .rail-due.due-now { color: var(--danger); font-weight: 650; }\n .rail-due.due-soon { color: var(--warn); font-weight: 650; }\n-.rail-more { display: flex; align-items: center; padding: 4px 8px; border-radius: 7px; font-size: 12.5px; color: var(--muted); text-decoration: none; }\n+/* 「ほか N 件」（押すとその場で 5 件ずつ増える。画面へは飛ばない） */\n+.rail-more { display: flex; align-items: center; padding: 4px 8px; border: 0; border-radius: 7px; background: none; font: inherit; font-size: 12.5px; color: var(--muted); text-align: left; cursor: pointer; }\n .rail-more:hover { background: var(--hover); color: var(--text); }\n .rail-pre { flex: none; font-size: 11.5px; font-weight: 500; color: var(--muted); }\n .rail-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\ndiff --git a/engine/test/rail-logic.test.ts b/engine/test/rail-logic.test.ts\nindex 7dd9cfe..5246e23 100644\n--- a/engine/test/rail-logic.test.ts\n+++ b/engine/test/rail-logic.test.ts\n@@ -1,6 +1,6 @@\n // 左の列の TODO の段の決まり（rail-logic.js）。DOM を立てず、関数を直接呼ぶ\n import { describe, expect, test } from \"bun:test\";\n-import { railTodos, shortDue } from \"../public/js/rail-logic.js\";\n+import { RAIL_TODO_MAX, railTodoNext, railTodos, shortDue } from \"../public/js/rail-logic.js\";\n import { setBadDue } from \"../public/js/util.js\";\n \n const t = (id: string, turn?: string, o: Record<string, unknown> = {}) => ({ id, ...(turn ? { turn } : {}), title: `題${id}`, priority: 50, ...o });\n@@ -31,6 +31,35 @@ describe(\"左の列の TODO（railTodos）\", () => {\n   });\n });\n \n+describe(\"「ほか N 件」を押したときの増え方（railTodoNext）\", () => {\n+  test(\"押すたびに 5 件ずつ増え、全件出たら「ほか」が消える\", () => {\n+    // 押す → 描く、を繰り返す（押す先の件数は、いま出ている行の数から決まる）\n+    const todos = many(17);\n+    let shown = RAIL_TODO_MAX;\n+    const seen: number[] = [];\n+    const more: number[] = [];\n+    for (let i = 0; i < 10; i++) {\n+      const r = railTodos(todos, shown);\n+      seen.push(r.rows.length);\n+      more.push(r.more);\n+      if (!r.more) break;\n+      shown = railTodoNext(shown, r.total);\n+    }\n+    expect(seen).toEqual([5, 10, 15, 17]); // 5 件ずつ増え、最後は全件で止まる\n+    expect(more).toEqual([12, 7, 2, 0]); // 全件出たところで「ほか」は消える（0）\n+  });\n+  test(\"増えるのは 5 件ちょうど。全件を超えない\", () => {\n+    expect(railTodoNext(5, 100)).toBe(10);\n+    expect(railTodoNext(10, 100)).toBe(15);\n+    expect(railTodoNext(15, 16)).toBe(16); // 全件が先に来たら、そこで止まる\n+    expect(railTodoNext(5, 6)).toBe(6);\n+  });\n+  test(\"全件が 5 件以下なら、増やす先は全件（「ほか」は出ていない）\", () => {\n+    expect(railTodoNext(RAIL_TODO_MAX, 0)).toBe(0);\n+    expect(railTodoNext(RAIL_TODO_MAX, 3)).toBe(3);\n+  });\n+});\n+\n describe(\"期限の短い書き方（shortDue）\", () => {\n   const now = new Date(2026, 10, 25);\n   test(\"今年は月/日、ほかの年は年も付ける\", () => {\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-10T18:18:29Z",
+        "created_at": "2026-12-10T18:26:07Z",
         "event_type": "pr_diff",
         "id": "pr-169-diff",
         "layer": "github-context",
-        "sha": "ea4fceba",
+        "sha": "c118db93",
         "source": "github"
       }
     },
@@ -1639,6 +1639,10 @@
     {
       "role": "assistant",
       "content": "PR #169 を更新しました。指摘された「行が増えると下の使用量・設定が画面の外へ出る」は、タブと段を 1 つのスクロールする入れ物（`.rail-mid`）にまとめる形で直しました。\n\n**直した内容。** `engine/public/index.html` で `#railTabs` と `#railSecs` を `.rail-mid` で包み、`engine/public/style.css:204` に `.rail-mid { flex: 1; min-height: 0; overflow-y: auto; … }` を置きました。`.rail-secs` の `flex: 1; overflow-y: auto` は外しています。増えた行はこの入れ物の中でスクロールし、外にある使用量（`flex: none`）・業務中/業務外・設定は下に残ります。エージェント段は同じ入れ物の中身になったので、TODO 段と場所を取り合って潰れることはありません。\n\n**`.rail-body` に上限の高さを付ける案を採らなかった理由。** 上限の値を窓の高さから決められないためです。ブランド・タブ・使用量（最大 45vh）・業務中・設定の合計に足すと、窓が低いときは `45vh` のような値でもはみ出します。伸び縮みする側を 1 つに決めて、そこだけスクロールさせる方が、窓の高さによらず `docs/design.md` の「使用量とつながりは下に残る」を保てます。\n\n**確かめたこと。** `bun test --isolate`（config.yaml の `test` と同じ除外）で 2140 pass / 30 skip / 0 fail（119 ファイル）。`node --check` は `app.js` / `rail-logic.js` とも通ります。PR 本文も今の内容に書き換え済みです。\n\n**確かめられていないこと。** ブラウザーが無いので、実際の溢れ方は測っていません。`.rail-mid` の判断は flex の解釈からの見込みです。マージ後、窓を 700px ほどにして TODO を 20 件で「ほか」を押し切り、使用量・設定が画面内に残ることと、エージェントが多い状態でエージェント段が潰れないことを見てください（PR 本文に 4 つの手順として書いてあります）。\n\n次は、この push に対する CI とレビューで判断してください。とくに `.rail-secs` から `flex: 1` を外した点（エージェント段のスクロールが段単体から並び全体に移る）が、意図どおりかを見てもらえればと思います。\n\n/atomaton",
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7596044496
+      },
       "provider_items": [
         {
           "content": [
@@ -1653,9 +1657,540 @@
           "type": "reasoning"
         }
       ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "エンジニアがレビュー指摘（行の増加で下の使用量・設定が画面外に出る）を `.rail-mid` によるスクロール方式で修正済みです。PR #169 は `atomaton/issue-158` を向け先としたまま開いています。次はこの push への再レビューで判断します。とくに `.rail-secs` から `flex: 1` を外した点の意図確認をお願いします。\n\n/reviewer\n\nPR #169（head `atomaton/issue-165`、base `atomaton/issue-158`）の 2 回目のレビューをお願いします。前回の指摘「行が増えると使用量・業務中/業務外・設定が画面の外へ押し出される」を、`engineer` がタブと段を `.rail-mid`（`flex: 1; min-height: 0; overflow-y: auto`）で包む形で直しました。`.rail-body` に高さ上限を付ける案を採らずこの形にした理由（上限値を窓の高さから決められない）は PR 本文にあります。\n\n<details>\n<summary>確認の焦点と根拠</summary>\n\n- **`.rail-secs` から `flex: 1; overflow-y: auto` を外した点**。以前はエージェント段だけがスクロールしていたものが、タブ＋段の並び全体（`.rail-mid`）のスクロールに変わります。エージェント段が潰れないこと、段どうしが場所を取り合わないこと（同じ flex コンテナの中身になった）を、CSS の flex の解釈で確認してください。ブラウザーでの実測はこの環境では不可能で、エンジニアも「見込み」と明示しています\n- **受け入れ基準（#165）の残り**：「ほか N 件」が `#/todo` に飛ばず 5 件ずつ増える（`railTodoNext` の試験は 5→10→15→17 / more 12→7→2→0 を押さえ済み）こと、見出しがエージェント段と同じ `rail-head`/`rail-fold`/`rail-act` の作りであること、TODO 一覧への入口（`rail-act` のリストアイコン）が残ること\n- **変更の範囲**：`engine/public/js/app.js`（`railSec` に統一、`.rail-more` を `<a>` から `<button>` に）、`engine/public/js/rail-logic.js`（`RAIL_TODO_STEP`/`railTodoNext` を追加し試験可能に）、`engine/public/style.css`（不要になった `.rail-todo-head`/`.rail-tog` を削除）、`engine/public/index.html`（`.rail-mid` の入れ物）、`docs/design.md`（左の列の説明を新しい動きに更新）。`store` の `rail.open` の扱いは不変\n- **テスト**：エンジニアの報告では `bun test --isolate` で 2140 pass / 30 skip / 0 fail（119 ファイル）、新規 `engine/test/rail-logic.test.ts` 3 件を含む。この push 以降の CI 結果は未確認なので、審査の中で見てください\n\n</details>\n\n\n---\n_Tokens: 77840 total (76599 prompt + 1241 completion, 36992 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/48615225658) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T18:22:45Z",
+        "event_type": "pr_comment",
+        "id": 7596090349,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/engineer\n\n前回の指摘は直っていて、レビューで見つかった欠陥はありません。マージできないのは base（`atomaton/issue-158`）との衝突だけで、`check_merge_readiness` が `conflicting` を返しています。\n\n`.rail-secs` から `flex: 1` を外した点は意図どおりと読みました。伸び縮みは `.rail-mid` が引き受け、`.rail-secs` は中身の高さになります。`.rail-tabs` も `.rail-secs` も `min-height: auto`（内容の高さ）なので内容より小さくならず、溢れた分は `.rail-mid` のスクロールになります。段どうしで高さを取り合わないので、TODO を押し切ってもエージェント段は潰れません。使用量・業務中/業務外・設定は `.rail-mid` の外（`flex: none`）なので下に残ります。受け入れ基準（その場で 5 件ずつ増える・見出しがエージェント段と同じ `rail-head`/`rail-fold`/`rail-act`・`#/todo` への入口・スマホは非表示のまま）も満たしています。消した `.rail-todo-head` / `.rail-tog` に使い手はなく、`atomaton-check` は head で緑でした。\n\n必要なのは base の取り込みだけです。`merge_base_into_branch` を呼び、衝突を解いてから `commit_and_push` してください。base には #170（人待ち→待ち）が入っていて、この PR と同じファイル（`engine/public/js/rail-logic.js`・`engine/public/style.css`・`docs/design.md`・`engine/test/rail-logic.test.ts`）に触れているので、衝突はそのあたりと見ています。解くときに、この PR が足した `engine/public/js/app.js:232` のコメントの「人待ち」も #170 の言い方（「待ち」）に合わせてください。\n\nブラウザーでの実測は私もできていません（この環境にブラウザーもシェルもない）。`.rail-mid` の判断は CSS の flex の読みからのものです。マージ後に、窓の高さ 700px・TODO 20 件で「ほか」を押し切って、使用量と設定が画面内に残ることを見てください。\n\n\n---\n_Tokens: 1408226 total (1395563 prompt + 12663 completion, 1265532 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48615548552) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T18:25:39Z",
+        "event_type": "pr_comment",
+        "id": 7596167922,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8edfd56954a29632",
+          "type": "function",
+          "function": {
+            "name": "merge_base_into_branch",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The reviewer approved the change; only base conflict remains. I need to merge base `atomaton/issue-158` into this branch, resolve conflicts (likely in rail-logic.js, style.css, docs/design.md, rail-logic.test.ts), rename 「人待ち」→「待ち」 in my added comment at app.js:232, then commit_and_push with resolved_paths.\n\nLet me start by calling merge_base_into_branch.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_0d98c0de-75b2-48b7-9876-fb27513cf5df",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"conflicts\",\"branch\":\"atomaton/issue-165\",\"base\":\"atomaton/issue-158\",\"base_sha\":\"e3fa76250ea8079eff87097350d520625f2a51d1\",\"files\":[\"docs/design.md\"],\"note\":\"Nothing was committed. The conflicts are in the worktree: a text file with git's markers, and every one of them with both sides in the index (`git show :2:<path>` for this branch, `git show :3:<path>` for the base). Resolve each and declare it in resolved_paths on commit_and_push, which closes the merge.\"}",
+      "tool_call_id": "chatcmpl-tool-8edfd56954a29632"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8a69fa404b1180d9",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git status --short && grep -n \\\"^<<<<<<<\\\\|^=======\\\\|^>>>>>>>\\\" docs/design.md\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Only docs/design.md conflicts. Let me look at the conflict.\n\nAlso I need to check what #170 changed in rail-logic.js, style.css, rail-logic.test.ts (merged cleanly, so those changes are now in my worktree). And adjust the app.js comment 「人待ち」→「待ち」 per reviewer.\n\nLet me see the conflict in docs/design.md.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_6102b912-6bda-45a8-a111-4224b2832af5",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"M  base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md\\nM  base/common/secretary.md\\nM  dev/mutate/cases/t235-tag-s.ts\\nUU docs/design.md\\nM  docs/usage.md\\nM  engine/lib/core/chat-notice.ts\\nM  engine/lib/core/desk-migrate.ts\\nM  engine/lib/core/desk-types.ts\\nM  engine/lib/core/desk-view.ts\\nM  engine/lib/core/desk.ts\\nM  engine/lib/core/tools.ts\\nM  engine/public/js/rail-logic.js\\nM  engine/public/js/views/todo-dialog.js\\nM  engine/public/js/views/todo.js\\nM  engine/public/js/views/turns.js\\nM  engine/public/style.css\\nM  engine/test/audit-rules.test.ts\\nM  engine/test/desk-rules.test.ts\\nM  engine/test/desk.test.ts\\nM  engine/test/rail-logic.test.ts\\nM  engine/test/todo-view.test.ts\\nM  engine/test/tools.test.ts\\nM  engine/tools/review/audit-rules.ts\\nM  engine/tools/review/audit.ts\\n248:<<<<<<< HEAD\\n251:=======\\n254:>>>>>>> refs/remotes/origin/atomaton/issue-158\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":301}",
+      "tool_call_id": "chatcmpl-tool-8a69fa404b1180d9"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a45265cb5d20cefb",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"docs/design.md:244-258\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "docs/design.md lines 244-258 of 308\n\n244\t| 作業（`#/tasks`・`#/tasks/s3`） | 開いているものと、7 日以内に済んだもの。押すと memo が開く。読むだけ。7 日より前に済んだ作業を番号で指されたとき（チャットの s・作業に移った古い t のリンク、`#/tasks/s3`）は、サーバーから引いて 1 件だけ下に出す（`refLookup`）。TODO（`#/todo/t12`）は、一覧にない 7 日より前に済んだ TODO でも、詳細のダイアログを開く（サーバーが引く）|\n245\t| 設定（`#/settings`。⌘+,（Ctrl+,）でも開く。入力欄に字を打っている間は効かせない） | 画面の明るさ・Enter で送るか（オンにすると Enter で送り Shift+Enter で改行。書く欄の案内の文も替える。既定はオフ）・TODO の詳細の幅（標準 640px・ワイド 860px）・帯をまとめて開け閉めするキー（既定 ⌥B。押したい組合せを 1 つ受け付け、`e.code` と修飾キーで控える。Esc と修飾キーだけの押下は取らない）。端末ごとの項目は localStorage（`ws.*`）にだけ控え、サーバーには送らない（ほかの端末・PC の本体には広がらない）。続けて、この端末の通知・サーバーとのつながり |\n246\t| エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧は PJ ラベル（`agent.md` の `pj`。未設定は「PJ なし」で最後）ごとに畳む（既定は開く。開け閉めはこの端末に覚える）。秘書は上に固定。まとめの中は要対応が先、あとは最後に動いた順。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・名前を変える（定義の label の行だけ書き換える）・PJ の付け替え（「その他」から。押すと小さい入力が出て、送ると `agent.md` の YAML の `pj` の行だけが書き変わる。空にすると外す。指示ではないので「定義が変わった」の知らせは出さず、会話も起こし直さない）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」（PJ も出す） |\n247\t\n248\t<<<<<<< HEAD\n249\t- TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（TODO は「t12」、済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（重さ・優先度・期限・更新の種類）。ただしスマホの TODO は、期限・札を題名の下の 2 行目に置く（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。無印は、形ではなく色で示す：期限が過ぎた・今日・明日のものは左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、無印の TODO だけ（人待ちの期限は相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。\n250\t- PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すと開け閉めする（この端末に覚える。既定は開く。右端のリストのアイコンがその画面への入口）。TODO の段は無印の TODO を上から 5 件出し、残りは「ほか N 件」で、押すたびにその場で 5 件ずつ増え（画面へは飛ばない）、全件出ると消える。行は平らな行。タブと段の並びが長くなったら、その並び（`.rail-mid`）だけがスクロールし、使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。\n251\t=======\n252\t- TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（TODO は「t12」、済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（重さ・優先度・期限・更新の種類）。ただしスマホの TODO は、期限・札を題名の下の 2 行目に置く（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。無印は、形ではなく色で示す：期限が過ぎた・今日・明日のものは左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、無印の TODO だけ（待ちの期限は相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。\n253\t- PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO は 1 行（押すとその画面）。エージェントの段はアコーディオンで、見出しの行を押すと開け閉めする（この端末に覚える。既定は開く）。行は平らな行。使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。\n254\t>>>>>>> refs/remotes/origin/atomaton/issue-158\n255\t- 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、5 時間と週間だけを固定して出す（一覧だけがスクロールする）。値はサーバーが動いている会話から 5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁）、「推移」は利用枠の線（5 時間・週間）と、エージェントごとの積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。色はエージェントに付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。\n256\t- 会話の見出しの下：「サブエージェント n 件（裏 n・待つ n）」と「裏の処理 n 件」の 2 つの枠（ないものは出さない。既定は閉じる）。サブエージェントは、行の 2 行目に種類・モデル・経過時間・ツールの回数・トークンを出す（分からないものは出さない）。裏で動かしたものは SDK の一覧（`background_tasks_changed`）から、会話が終わるまで待つもの（一覧に入らない）は始まり（`task_started` の `is_backgrounded:false`。サブエージェントが中で起こしたもの＝`parent_task_id` ありは、会話が待っておらず起こした側の行が代わりになるので持たない）〜終わり（`task_updated`・`task_notification`。手すきになったら残さない）で持つ。ツールの回数・トークンは途中経過（`task_progress`）を 3 秒にまとめて送る。モデルは Agent ツールで指定したものか、サブエージェントの返事が流れてきたら実際に答えたもの。止めるボタンは裏で動いているものだけ（待つものは会話の「中断」で止める）。トレイの「裏 n 件」は、待つサブエージェントを数えない。\n257\t- しまったもの（`agents\\_retired\\`）：一覧（PC は左の列も）の最後に「しまったもの」で畳み、しまった新しい順に、名前・しまった日・PJ・目的（2 行まで）を出す（アイコンの色を落とし、状態の点は出さない）。押すと、目的・しまった日・フォルダと、引き継ぎメモ（`work\\handoff.md`）を整形して出す（`#/retired/<名前>`）。会話は見出しの「会話を見る」から、見るだけで開く（入力欄の代わりに、引き継ぎメモへの案内。サーバーは会話ファイルを読むだけで、会話は起こさない）。戻すボタンは置かない（戻すのは秘書）。引き継ぎメモの中のパスは、しまう前の場所（`agents/<名前>/…`）を指しているので、そこになく、しまった先にあれば、画面で開くファイルはそちらを出す（同じ名前のエージェントが動いていれば移さない）。同じ名前のエージェントがいれば（戻した・作り直した。定義が読めなくても）、そちらだけを出す。開いている会話のエージェントがしまわれた・戻されたら、画面は会話を取り直す（サーバーの一覧の番号が違うため）。\n258\t- 古いもの：48 時間動きのないエージェントは、エージェントの画面では PJ のまとめの最後に回し、PC の左の列では「古いもの」に畳む（見え方だけ。動けば元に戻る）。返事を待っている／動いているものと、秘書は畳まない。TODO は畳まない（古いものは確かめて済ませるもので、隠さない）。\n\n[50 more lines. Continue with read(path: \"docs/design.md:259\"), or add offset: 259 to this call.]",
+      "tool_call_id": "chatcmpl-tool-a45265cb5d20cefb"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a158f6bb41b31407",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -n '249p;250p;252p;253p' docs/design.md | cut -c1-60\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The conflict: base changed 「人待ちの期限は相手の都合」 → 「待ちの期限は相手の都合」 in the first bullet (line 249 vs 252) and my branch changed the second bullet (line 250 vs 253). Trivial resolution: take base's wording for bullet 1 (待ち) and mine for bullet 2 but maybe also check for 人待ち occurrences in my bullet (none).\n\nResolution: keep line 252 (base bullet 1, with 待ち) and line 250 (my bullet 2). Let me write the file.\n\nAlso rename 「人待ち」 in my app.js comment (line 232) and also anywhere else my branch added 人待ち? Let me grep the worktree for 人待ち in the files I touched (app.js, rail-logic.js, test). Note base #170 renamed 人待ち → 待ち repo-wide presumably; after the merge, remaining 人待ち in my branch files would be inconsistent. Let me check the merged result: are there leftovers in rail-logic.js (merged cleanly) etc.\n\nLet me first resolve the conflict with python writing the two lines, then grep.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_13ab647a-d5ff-4d77-97c5-d978535070c2",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"- TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行\\n- PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエ\\n- TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行\\n- PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO は 1 \\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":144}",
+      "tool_call_id": "chatcmpl-tool-a158f6bb41b31407"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-80e1346fd0075452",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && python3 - <<'EOF'\\np='docs/design.md'\\nlines=open(p,encoding='utf-8').read().split('\\\\n')\\n# 0-based: 248 '<<<<<<< HEAD', 249 ours bullet1, 250 ours bullet2, 251 '=======', 252 theirs bullet1, 253 theirs bullet2, 254 '>>>>>>>'\\nassert lines[248].startswith('<<<<<<<'), lines[248]\\nassert lines[251].startswith('======='), lines[251]\\nassert lines[254].startswith('>>>>>>>'), lines[254]\\nours2 = lines[249+1]   # my PC は左の列 bullet (mine)\\ntheirs1 = lines[252]   # base's TODO bullet (人待ち -> 待ち)\\nnew = [theirs1, ours2]\\nlines[248:255] = new\\nopen(p,'w',encoding='utf-8').write('\\\\n'.join(lines))\\nprint(new[0][-40:]); print(new[1][:60])\\nEOF\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"failed\",\"exit_code\":1,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\",\"stderr\":\"Traceback (most recent call last):\\n  File \\\"<stdin>\\\", line 4, in <module>\\nAssertionError: - TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（TODO は「t12」、済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（重さ・優先度・期限・更新の種類）。ただしスマホの TODO は、期限・札を題名の下の 2 行目に置く（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。無印は、形ではなく色で示す：期限が過ぎた・今日・明日のものは左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、無印の TODO だけ（人待ちの期限は相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。\\n\",\"output_truncated\":false,\"execution_time_ms\":401}",
+      "tool_call_id": "chatcmpl-tool-80e1346fd0075452"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-807c6338b05756a6",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && python3 - <<'EOF'\\np='docs/design.md'\\nlines=open(p,encoding='utf-8').read().split('\\\\n')\\na=next(i for i,l in enumerate(lines) if l.startswith('<<<<<<<'))\\nm=next(i for i,l in enumerate(lines) if l.startswith('======='))\\nb=next(i for i,l in enumerate(lines) if l.startswith('>>>>>>>'))\\nassert a<m<b\\nours=lines[a+1:m]; theirs=lines[m+1:b]\\nassert len(ours)==2 and len(theirs)==2, (len(ours),len(theirs))\\nresolved=[theirs[0], ours[1]]   # base の言い方（待ち）を取った 1 行目と、こちらの左の列の説明\\nlines[a:b+1]=resolved\\nopen(p,'w',encoding='utf-8').write('\\\\n'.join(lines))\\nprint(resolved[0][-30:]); print(resolved[1][:70])\\nEOF\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Off-by-one: the read tool numbered 248 as `<<<<<<<` — but that read was showing line numbers from read tool which is 1-based: line 248 = `<<<<<<< HEAD`. In python 0-based index 247. I used lines[248]. Let me recompute: read output showed \"248\t<<<<<<< HEAD\", 249 ours1, 250 ours2, 251 =======, 252 theirs1, 253 theirs2, 254 >>>>>>>. So 0-based: 247 `<<<<<<<`, 248 ours1, 249 ours2, 250 `=======`, 251 theirs1, 252 theirs2, 253 `>>>>>>>`.\n\nSo lines[247:254] = [theirs1(lines[251]), ours2(lines[249])].\n\nWrite it more robustly by locating markers.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_0bc6e5d5-a3c4-4db4-b6a2-61d440b66931",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"期限は相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。\\n- PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコ\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":152}",
+      "tool_call_id": "chatcmpl-tool-807c6338b05756a6"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-ab61be5e6acf6346",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -c \\\"<<<<<<<\\\\|>>>>>>>\\\" docs/design.md; grep -rn \\\"人待ち\\\" --include=*.js --include=*.ts --include=*.md --include=*.css engine/public engine/test docs base 2>/dev/null | head -20\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now verify no markers remain in docs/design.md, and check the merged state of the other files (#170's changes merged in). Then fix the 「人待ち」 wording in my app.js comment and anywhere else in files I touched.\n\nLet me look at what #170 did to rail-logic.js, style.css, rail-logic.test.ts (auto-merged), and grep for 人待ち in the whole tree to see if leftovers remain (base changed the term repo-wide — but maybe some 人待ち remain intentionally, e.g. in desk-migrate for old data? Let me grep).",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_af4be4e3-727c-4174-9c6f-62f6f27fe1a5",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"0\\nengine/public/js/app.js:232:// TODO：無印の行（人待ちは出さない）。並びは TODO の画面と同じ。期限の色も同じ。詳細が開いている TODO の行には色を付ける\\nengine/test/desk-rules.test.ts:121:    const c: Change = { ...change(undefined), turn: \\\"waiting\\\", summary: \\\"外の人の返事を待つので人待ちにした\\\", detail: \\\"\\\" };\\nengine/test/desk-rules.test.ts:124:    expect(s.steps[c.id].summary).toBe(\\\"外の人の返事を待つので人待ちにした\\\"); // 記録の文は書き換えない\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":149}",
+      "tool_call_id": "chatcmpl-tool-ab61be5e6acf6346"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8980566300b7cc14",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"engine/public/js/rail-logic.js\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Only my app.js comment has the stale 「人待ち」 (the test strings are historical record text, kept deliberately per that test).\n\nFix app.js:232 → 「待ちは出さない」. Also rail-logic.js's comment (merged in from #170) — let me check what it says now around railTodos to make sure my added comments align with the new vocabulary.\n\nAlso check whether #170 changed rail-logic.js's railTodos signature (e.g. renamed fields) so my code still works. Let me view rail-logic.js and the diff of the merge for it.\n\nAlso grep my other touched files for the term used: style.css comment (no), index.html (no), test (check).\n\nLet me view rail-logic.js.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_38745843-f723-4161-b346-5533be9fa42b",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "engine/public/js/rail-logic.js lines 1-25 of 25\n\n1\t// 左の列（PC）の TODO の段の決まり：出す行と、期限の短い書き方。DOM を持たず、関数を直接呼べる\n2\timport { isDue } from \"./util.js\";\n3\t\n4\texport const RAIL_TODO_MAX = 5;\n5\t// 「ほか N 件」を押すたびに増やす件数（決め打ち。変えるなら、押したときの見え方も一緒に確かめる）\n6\texport const RAIL_TODO_STEP = 5;\n7\t\n8\t// 「ほか N 件」を押したあとに出す件数。押すたびに RAIL_TODO_STEP 件ずつ増やし、全件を超えない\n9\texport function railTodoNext(shown, total) {\n10\t  return Math.min(total, shown + RAIL_TODO_STEP);\n11\t}\n12\t\n13\t// 無印の TODO（済んでいないもの）を、TODO の画面と同じ並び（サーバーが渡した優先度の順）のまま、上から max 件。残りは more の件数。\n14\t// 待ちは出さない（ボールが外の人にある。急かすのは期限と、秘書が見張っている待ちで決める）\n15\texport function railTodos(todos, max = RAIL_TODO_MAX) {\n16\t  const mine = (todos ?? []).filter((t) => !t.turn && !t.doneAt);\n17\t  return { total: mine.length, rows: mine.slice(0, max), more: Math.max(0, mine.length - max) };\n18\t}\n19\t\n20\t// 期限の短い書き方（11/26。今年でなければ 2027/1/4）。日付として読めない値は出さない\n21\texport function shortDue(due, now = new Date()) {\n22\t  if (!isDue(due)) return \"\";\n23\t  const [y, m, d] = String(due).split(\"-\").map(Number);\n24\t  return `${y === now.getFullYear() ? \"\" : y + \"/\"}${m}/${d}`;\n25\t}",
+      "tool_call_id": "chatcmpl-tool-8980566300b7cc14"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bb7e29fe8efa8836",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -n '1,40p' engine/test/rail-logic.test.ts\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-a4557709ad8edc4b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -n '200,250p' engine/public/style.css\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Good: base's version renamed the comment to 「待ち」 and my additions merged cleanly.\n\nNow fix app.js:232 「人待ち」 → 「待ち」.\n\nAlso check style.css merged state (base touched style.css, my branch too). Let me check my rail-related CSS is still intact and no conflict remnants.\n\nAnd check rail-logic.test.ts merged state (base touched it — maybe renamed test names 人待ち→待ち). Let me view the merged test file to be sure my 3 tests survived.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_b930151f-6413-4c7b-8123-1c8ef80315fc",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"// 左の列の TODO の段の決まり（rail-logic.js）。DOM を立てず、関数を直接呼ぶ\\nimport { describe, expect, test } from \\\"bun:test\\\";\\nimport { RAIL_TODO_MAX, railTodoNext, railTodos, shortDue } from \\\"../public/js/rail-logic.js\\\";\\nimport { setBadDue } from \\\"../public/js/util.js\\\";\\n\\nconst t = (id: string, turn?: string, o: Record<string, unknown> = {}) => ({ id, ...(turn ? { turn } : {}), title: `題${id}`, priority: 50, ...o });\\nconst many = (n: number) => Array.from({ length: n }, (_, i) => t(`t${i + 1}`));\\n\\ndescribe(\\\"左の列の TODO（railTodos）\\\", () => {\\n  test(\\\"無印の TODO だけを、渡された並び（TODO の画面と同じ優先度の順）のまま出す\\\", () => {\\n    // 無印は turn を持たない。待ち（外の人の番）は出さない\\n    const r = railTodos([t(\\\"t1\\\", \\\"waiting\\\"), t(\\\"t2\\\", undefined, { priority: 99 }), t(\\\"t3\\\", \\\"weird\\\"), t(\\\"t4\\\", undefined, { priority: 10 }), t(\\\"t5\\\", undefined, { priority: 50 })]);\\n    expect(r.rows.map((x) => x.id)).toEqual([\\\"t2\\\", \\\"t4\\\", \\\"t5\\\"]); // 並べ替えない（優先度が上下していても、渡された順のまま）\\n  });\\n  test(\\\"済んだものは出さない\\\", () => {\\n    expect(railTodos([t(\\\"t1\\\", undefined, { doneAt: \\\"2026-11-25T00:00:00Z\\\" }), t(\\\"t2\\\")]).rows.map((x) => x.id)).toEqual([\\\"t2\\\"]);\\n  });\\n  test(\\\"5 件で切り、残りは more の件数\\\", () => {\\n    const r = railTodos(many(8));\\n    expect(r.rows.map((x) => x.id)).toEqual([\\\"t1\\\", \\\"t2\\\", \\\"t3\\\", \\\"t4\\\", \\\"t5\\\"]);\\n    expect(r.more).toBe(3);\\n  });\\n  test(\\\"ちょうど 5 件・6 件の境目\\\", () => {\\n    expect(railTodos(many(5))).toMatchObject({ more: 0 });\\n    expect(railTodos(many(5)).rows).toHaveLength(5);\\n    expect(railTodos(many(6))).toMatchObject({ more: 1 });\\n    expect(railTodos(many(6)).rows).toHaveLength(5);\\n  });\\n  test(\\\"0 件（TODO がない・無印がない・まだ読み込んでいない）は行も more も出ない\\\", () => {\\n    for (const x of [[], [t(\\\"t1\\\", \\\"waiting\\\")], undefined, null]) expect(railTodos(x as never)).toEqual({ total: 0, rows: [], more: 0 });\\n  });\\n});\\n\\ndescribe(\\\"「ほか N 件」を押したときの増え方（railTodoNext）\\\", () => {\\n  test(\\\"押すたびに 5 件ずつ増え、全件出たら「ほか」が消える\\\", () => {\\n    // 押す → 描く、を繰り返す（押す先の件数は、いま出ている行の数から決まる）\\n    const todos = many(17);\\n    let shown = RAIL_TODO_MAX;\\n    const seen: number[] = [];\\n    const more: number[] = [];\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":139}",
+      "tool_call_id": "chatcmpl-tool-bb7e29fe8efa8836"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\".rail-resizing { cursor: col-resize; user-select: none; }\\n.brand { display: flex; align-items: center; gap: 9px; font-weight: 700; padding: 2px 8px 14px; }\\n.brand-mark { width: 20px; height: 20px; border-radius: 6px; background: linear-gradient(135deg, var(--accent), #a78bfa); }\\n/* 画面の行き先（タブと段）。行が増えても、この中だけがスクロールして、使用量・つながりは下に残る */\\n.rail-mid { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }\\n.rail-tabs { display: flex; flex-direction: column; gap: 2px; }\\n.tab {\\n  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px;\\n  color: var(--text-2); text-decoration: none; font-weight: 500;\\n}\\n.tab:hover { background: var(--hover); color: var(--text); }\\n.tab.on { background: var(--active); color: var(--accent); font-weight: 650; }\\n.tab .badge { margin-left: auto; }\\n/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すと開け閉めし、右のアイコンで画面へ */\\n.rail-secs { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }\\n.rail-head { display: flex; align-items: center; gap: 2px; border-radius: 9px; }\\n.rail-head:hover { background: var(--hover); }\\n.rail-head.on { background: var(--active); }\\n.rail-fold { flex: 1; min-width: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }\\n.rail-head .rail-fold:hover { background: none; }\\n.rail-head.on .rail-fold { color: var(--accent); font-weight: 650; }\\n.rail-chev { width: 13px; height: 13px; color: var(--muted); flex: none; margin-left: -4px; transition: transform .15s; }\\n.rail-fold[aria-expanded=\\\"true\\\"] .rail-chev { transform: rotate(90deg); }\\n.rail-act { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; color: var(--muted); text-decoration: none; }\\n.rail-act:last-child { margin-right: 4px; }\\n.rail-act:hover { background: var(--hover); color: var(--text); }\\n.rail-act .ic { width: 16px; height: 16px; }\\n/* 段の中の 1 行（左の列の TODO）。色と形はこの変数だけで決める（一覧の色遣いが決まったら、ここを差し替える） */\\n.rail-body {\\n  --row-fg: var(--text-2);\\n  --row-pad: 5px 8px; --row-size: 13px; --row-radius: 7px;\\n  display: flex; flex-direction: column; gap: 1px; padding: 2px 0 8px 8px;\\n}\\n.rail-row { display: flex; align-items: center; gap: 7px; padding: var(--row-pad); border-radius: var(--row-radius); color: var(--row-fg); text-decoration: none; font-size: var(--row-size); min-width: 0; }\\n.rail-row:hover { background: var(--hover); color: var(--text); }\\n.rail-row.on { background: var(--active); color: var(--text); }\\n.rail-due { flex: none; font-size: 11px; font-weight: 500; color: var(--muted); }\\n.rail-due.due-now { color: var(--danger); font-weight: 650; }\\n.rail-due.due-soon { color: var(--warn); font-weight: 650; }\\n/* 「ほか N 件」（押すとその場で 5 件ずつ増える。画面へは飛ばない） */\\n.rail-more { display: flex; align-items: center; padding: 4px 8px; border: 0; border-radius: 7px; background: none; font: inherit; font-size: 12.5px; color: var(--muted); text-align: left; cursor: pointer; }\\n.rail-more:hover { background: var(--hover); color: var(--text); }\\n.rail-pre { flex: none; font-size: 11.5px; font-weight: 500; color: var(--muted); }\\n.rail-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\\n.rail-row time { flex: none; font-size: 11px; font-weight: 400; color: var(--muted); }\\n.rail-empty { font-size: 12.5px; color: var(--muted); padding: 4px 8px 4px 21px; }\\n.rail-body .rail-agent { font-size: 13.5px; padding: 5px 8px; }\\n.rail-body .rail-old > summary { padding-left: 8px; }\\n.rail-agent { display: flex; align-items: center; gap: 9px; padding: 6px 10px; border-radius: 9px; color: var(--text-2); text-decoration: none; font-size: 14px; }\\n.rail-agent:hover { background: var(--hover); color: var(--text); }\\n.rail-agent.on { background: var(--active); color: var(--text); }\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":139}",
+      "tool_call_id": "chatcmpl-tool-a4557709ad8edc4b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-845c715573814d66",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"// TODO：無印の行（待ちは出さない）。並びは TODO の画面と同じ。期限の色も同じ。詳細が開いている TODO の行には色を付ける\", \"old_string\": \"// TODO：無印の行（人待ちは出さない）。並びは TODO の画面と同じ。期限の色も同じ。詳細が開いている TODO の行には色を付ける\", \"path\": \"engine/public/js/app.js\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Both merged fine; base's rename shows in the test comment (「待ち（外の人の番）」). Now fix app.js:232.\n\nAlso check whether base changed anything else in app.js (auto-merged, maybe turn labels). Let me grep app.js for 待ち wording elsewhere — not needed. Just the one line.\n\nThen check if base introduced new usages of vocabulary that my code should align with (e.g. `t.turn` values). Not affected.\n\nFix the comment.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_966dd165-bee9-41db-b011-b96be0cd08f5",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/public/js/app.js.",
+      "tool_call_id": "chatcmpl-tool-845c715573814d66"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a310a67c95d0472b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -rn \\\"人待ち\\\" engine/public/js/app.js engine/public/style.css engine/public/index.html engine/public/js/rail-logic.js engine/test/rail-logic.test.ts docs/design.md | head; echo \\\"---\\\"; node --check engine/public/js/app.js && echo PARSE_OK\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-983dbadd8d3017fe",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | tail -20\", \"timeout_seconds\": 900}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"---\\nPARSE_OK\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":170}",
+      "tool_call_id": "chatcmpl-tool-a310a67c95d0472b"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"(skip) 断るもの > 大文字小文字：家がまだ無く realpath が実際の綴りを返せないときも、綴りの違いで通さない（Windows）\\n(skip) 断るもの > \\\\\\\\?\\\\ で始まる絶対パス\\n(skip) 断るもの > \\\\\\\\?\\\\ で始まり、親が実在しない絶対パス（realpath が根まで見つからないとき）・\\\\\\\\.\\\\ も\\n(skip) 断るもの > \\\\\\\\?\\\\・\\\\\\\\.\\\\ 越しでも、ジャンクションの先が版のフォルダなら断る（C:\\\\ の形にもどして realpath をたどる）\\n(skip) UNC の経路（Windows） > \\\\\\\\localhost\\\\c$\\\\…\\\\hisho\\\\versions\\\\x\\\\a.ts（実在しない・家と同じ名前の hisho）\\n(skip) UNC の経路（Windows） > \\\\\\\\?\\\\UNC\\\\…・スラッシュの UNC・大文字小文字違い・末尾の区切り・versions・current そのもの\\n(skip) UNC の経路（Windows） > 家の名前が違う・versions でも current でもない UNC は通す（前方一致の罠も）\\n(skip) UNC の経路（Windows） > 届かない UNC に realpath を呼ばない（呼ぶとイベントループごと止まる）：すぐ判定が返る\\n(skip) UNC の経路（Windows） > 家そのものが UNC でも、realpath を呼ばず、その下を断る\\n(skip) 8.3 の短い名前 > 家までの途中が 8.3 の短い名前でも、実際の場所の versions を断る（8.3 名が作れない環境では飛ばす）\\n(skip) entryFiles：入口 > Windows の hisho.cmd：動いている最中に長い中身へ置き換わっても、後ろを実行しない。終了コードは保たれる（本物の cmd.exe）\\n(skip) サーバーが落ちても生き残る子（spawnFree） > サーバーのジョブに入れた普通の子は道連れで止まり、spawnFree で起こした子は残る（印の環境変数は引き継がない）\\n(skip) 表の読み書き > 置き換えが失敗し続けたら 2 秒やり直して投げる。一時的なら、やり直して書ける\\n(skip) 印を書けないとき > 書けなかったら [異常] を出し、書けるまで出し直さない。書けたら印を付けて [直った]\\n\\n 2141 pass\\n 30 skip\\n 0 fail\\n 13565 expect() calls\\nRan 2171 tests across 119 files. [13.49s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":13644}",
+      "tool_call_id": "chatcmpl-tool-983dbadd8d3017fe"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9c6fe043c3a31c29",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git status --short | grep -v \\\"^M  \\\\|^ D \\\\|^D  \\\\|^ M \\\" ; echo \\\"--- unmerged:\\\"; git diff --name-only --diff-filter=U\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "2141 pass (one more test than before, from #170's merge). 0 fail.\n\nNow check `git status` for the merge state and commit with resolved_paths [\"docs/design.md\"].\n\nNote: the merge is in progress; commit_and_push will close it as a merge commit. `resolved_paths` must name docs/design.md.\n\nLet me check git status and that no other unmerged paths exist.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_fea354cf-c5f5-427f-9de3-7223c6488cc3",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"UU docs/design.md\\n--- unmerged:\\ndocs/design.md\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":143}",
+      "tool_call_id": "chatcmpl-tool-9c6fe043c3a31c29"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bbff9f620a4171c1",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\": \"base（#158）を取り込む：docs/design.md の衝突は base の言い方（待ち）と、こちらの左の列の説明を両方残す\\n\\nbase の #170（人待ち→待ち）と同じ行がぶつかった。1 行目（TODO の一覧の説明）は base の「待ち」を取り、\\n2 行目（左の列の説明）はこの PR の「TODO 段もアコーディオン・ほか N 件・.rail-mid のスクロール」を残す。\\napp.js のコメントの「人待ち」も base の言い方に合わせた。\", \"resolved_paths\": [\"docs/design.md\"]}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true,\"merge_head\":\"e3fa76250ea8079eff87097350d520625f2a51d1\"}",
+      "tool_call_id": "chatcmpl-tool-bbff9f620a4171c1"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-911ed91cb9f728c8",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 169}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Merge committed and pushed. Now check the PR state / merge readiness. Let me call check_merge_readiness(169) to confirm no conflict remains.\n\nAlso may need to update the PR body? The body still describes the change accurately; the merge of base doesn't change behaviour. Per role contract: \"When a later push changes what it does -- findings fixed, a conflict resolved, the base brought in -- call update_pr with a body that describes the change as it now stands\". A base bring-in is listed as a trigger. I should update the body to mention the base was brought in and the verification after the merge (2141 pass).\n\nLet me first check readiness, then update the body.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_85c37965-dcd4-485f-bc92-0a54bd1a3ee4",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":169,\"ready\":false,\"blockers\":[{\"kind\":\"mergeability-unknown\",\"detail\":\"GitHub reports mergeStateStatus=UNKNOWN; retry shortly\"}],\"stacked_merge\":true,\"stacked_merge_note\":\"this pull request delivers #165, whose parent is #158, and it merges into atomaton/issue-158 — the branch that parent owns. That makes this a checkpoint inside the tree, not the merge that delivers the work: `merge.policy`, `merge.governed_paths` and `merge.gates` describe the delivery merge and were not applied here. The pull request that carries atomaton/issue-158 to the base branch is judged on that aggregate instead.\",\"merge_state_status\":\"UNKNOWN\",\"required_checks\":[],\"checks\":[],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Not mergeable:\\n1. [mergeability-unknown] GitHub reports mergeStateStatus=UNKNOWN; retry shortly\"}",
+      "tool_call_id": "chatcmpl-tool-911ed91cb9f728c8"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-998ef1aa24ebe031",
+          "type": "function",
+          "function": {
+            "name": "update_pr",
+            "arguments": "{\"body\": \"## 変わること\\n\\n**「ほか N 件」は、押しても `#/todo` に飛ばず、その場で 5 件ずつ増やす**（`engine/public/js/app.js`）。全件出ると「ほか」の行は消える。増やす件数は決め打ちの **5 件**（`engine/public/js/rail-logic.js` の `RAIL_TODO_STEP`）。表示件数はこの画面を開いている間だけ覚え、`localStorage` には控えない（開け閉めの `store` の `rail.open` とは別で、そちらは今のまま）。\\n\\n**TODO 段の見出しを、エージェント段と同じ形にした**（`engine/public/js/app.js` の `railSec`）。段を出す関数を 1 つにし、TODO 段もエージェント段も `rail-head` / `rail-fold` / `rail-act` で出す。\\n\\n- 開け閉めは見出しの行（`rail-fold` のボタン）全体が押し所。以前の「タブのリンク＋右の小さな chevron ボタン」はやめた\\n- 今いる画面の段は見出しに色が付く（`rail-head on`）\\n- TODO 一覧への入口は、見出しの右端のリストのアイコン（`rail-act`、`#/todo`）。エージェント段とまったく同じ作り\\n- 開け閉めの覚えは `store` の `rail.open`（`todo` / `agents`）のまま\\n\\n**増えた行は、左の列の中だけでスクロールする**（レビュー指摘の修正）。タブと段を `.rail-mid` にまとめ、そこだけを `flex: 1; min-height: 0; overflow-y: auto` にした。外にある使用量・業務中・設定は `flex: none` のまま下に残るので、TODO を押し切って全件出しても画面の外へは出ない。エージェント段が潰れることもない（同じスクロールする入れ物の中身なので、段どうしで場所を取り合わない）。\\n\\n`engine/public/style.css` から、使われなくなった `.rail-todo-head` / `.rail-tog` と、`.rail-secs` の `flex: 1; overflow-y: auto` を消した。`.rail-more` は `<a href=\\\"#/todo\\\">` から `<button type=\\\"button\\\">` になったので、ボタンの既定（枠・地・字）を打ち消す行を足した。`engine/public/index.html` に `.rail-mid` の入れ物を足した。`docs/design.md`（左の列の説明）もこの動きに直した。\\n\\n## base（`atomaton/issue-158`）の取り込み\\n\\n`merge_base_into_branch` で base を取り込んだ。衝突は `docs/design.md` の 2 行だけで、base の #170（人待ち → 待ち）と同じ行がぶつかっていた。1 行目（TODO の一覧の説明）は base の「待ち」を、2 行目（左の列の説明）はこの PR の「TODO 段もアコーディオン・ほか N 件・`.rail-mid` のスクロール」を残した。`app.js` のコメントの「人待ち」も base の言い方（「待ち」）に合わせた。他のファイル（`rail-logic.js`・`style.css`・`rail-logic.test.ts`）は自動で併合され、こちらの変更と #170 の変更が両方入っている。\\n\\n## 直し方について（レビューへの返答）\\n\\n指摘の「`.rail-body` に上限の高さと `overflow-y: auto`」を採らなかった理由：上限の値を窓の高さから決められないため、`45vh` のような値を置いても、ブランド・タブ・使用量（最大 45vh）・業務中・設定の合計と足すと、窓が低いときは結局はみ出す。タブと段を 1 つのスクロールする入れ物にして、そちらだけを伸び縮みさせる方が、窓の高さによらず「使用量とつながりは下に残る」（`docs/design.md`）を保てる。`.rail-secs` の `flex: 1` は残していない（残すと TODO 段と場所を取り合い、エージェント段が潰れる）。\\n\\n## 挙動の細部\\n\\n- TODO が 0 件のときも段は出る（見出しは畳めて、右のアイコンから一覧へ行ける）。以前は 0 件だとタブだけだったので、**PC で TODO の画面へ行くのは、見出しの押下ではなく右端のリストのアイコンになる**\\n- 段の並び（TODO → チャット → エージェント）は変えていない。TODO 段は今までどおり `#railTabs` の中に出す（`#railSecs` に移すと、TODO がチャットの下に来て並びが変わるため）\\n- スクロールするのはタブと段の並び全体なので、エージェントが多いときも同じ入れ物がスクロールする（以前はエージェント段だけがスクロールしていた）\\n- 描き直すたびに左の列の innerHTML を作り直すので、キーボードで「ほか」を押すと焦点は外れる（開け閉めのボタンと同じ、前からある性質）。直していない\\n\\n## 確かめたこと\\n\\n- base を取り込んだあとの `bun test --isolate`（`.github/atomaton/config.yaml` の `test` と同じ除外）で **2141 pass / 30 skip / 0 fail**（119 ファイル）。この PR で足した `engine/test/rail-logic.test.ts` の 3 件と、base の #170 が足した 1 件を含む\\n- 足した試験は、押す→描くを繰り返して **5 → 10 → 15 → 17 件**と増え、`more` が **12 → 7 → 2 → 0** になること（全件で「ほか」が消えること）と、増分が 5 件ちょうどで全件を超えないこと\\n- `node --check` で `app.js` / `rail-logic.js` が構文として読めること\\n- 衝突を解いたあと、`docs/design.md` に衝突の印が残っていないこと、この PR が触ったファイルに「人待ち」が残っていないこと\\n\\n**ブラウザーでは動かしていない。** この環境にはクリックを送れるブラウザーがなく（`dev/e2e` の試験は Edge 前提で CI からも外している）、見出しの見た目・押し所・溢れ方は実際の画面では確かめていない。`.rail-mid` の判断は CSS の flex の解釈からの見込みで、測った値ではない。マージ後に一度、PC の画面で次を見てほしい：\\n\\n1. 窓の高さを 700px ほどにして、無印の TODO を 20 件作り、左の列の「ほか N 件」を押し切る → 行は 5 件ずつ増え、全件出ると「ほか」が消える。**使用量・業務中/業務外・設定が画面の内側に残り**、増えた行はタブと段の並びの中でスクロールする\\n2. TODO 段の見出しの行を押す → エージェント段と同じように畳め、右端のリストのアイコンで `#/todo` へ行ける\\n3. 画面を読み込み直すと、畳んだ/開いたが覚えられている（`rail.open`）\\n4. エージェントが多い状態でも、エージェント段が潰れず、並び全体がスクロールする\\n\\n## 関連\\n\\nPart of #165。受け入れ基準のうち、「ほか N 件」で増えること・見出しの押し所がエージェント段と同じこと・TODO 一覧への入口が残ること・スマホ（左の列を出さない）に影響しないことを狙ったもの。`#rail` は幅の狭い表示で `display: none` のまま触っていない。\\n\", \"pull_number\": 169}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Mergeability unknown right now (GitHub still computing). Conflict presumably resolved. The reviewer is the one who merges (reviewer's role applies merge policy). My role: implement, deliver, and on re-entry after review... The reviewer asked me to merge base and push — done.\n\nNow: should I update the PR body (base brought in)? Yes per contract. Keep edits minimal: add a line noting the base was brought in and the verification re-run.\n\nLet me update the body: append/replace a section. I'll rewrite the body with an added \"base の取り込み\" note and updated test numbers (2141 pass / 30 skip / 0 fail, 119 files after merging #170).\n\nLet me write the updated body concisely — reuse prior text with the addition.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_785daf5d-a273-4c2a-863a-e2c1a2e58fb1",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":169,\"url\":\"https://github.com/yuma-seno/hisho/pull/169\"}",
+      "tool_call_id": "chatcmpl-tool-998ef1aa24ebe031"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a144106634314d4a",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 169}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":169,\"ready\":true,\"blockers\":[],\"stacked_merge\":true,\"stacked_merge_note\":\"this pull request delivers #165, whose parent is #158, and it merges into atomaton/issue-158 — the branch that parent owns. That makes this a checkpoint inside the tree, not the merge that delivers the work: `merge.policy`, `merge.governed_paths` and `merge.gates` describe the delivery merge and were not applied here. The pull request that carries atomaton/issue-158 to the base branch is judged on that aggregate instead.\",\"merge_state_status\":\"CLEAN\",\"required_checks\":[],\"checks\":[],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Ready to merge.\"}",
+      "tool_call_id": "chatcmpl-tool-a144106634314d4a"
+    },
+    {
+      "role": "assistant",
+      "content": "base の取り込みが終わり、PR #169 は衝突なしの状態になりました。`check_merge_readiness` は `ready: true` / `merge_state_status: CLEAN` を返しています（`stacked_merge` の注記どおり、これは #158 のブランチへの checkpoint で、`main` への配送判断は #158 側の PR が受けます）。\n\n**衝突は `docs/design.md` の 2 行だけ**でした。base の #170（人待ち → 待ち）と同じ行がぶつかっていたので、1 行目（TODO の一覧の説明）は base の「待ち」を、2 行目（左の列の説明）はこの PR の「TODO 段もアコーディオン・ほか N 件・`.rail-mid` のスクロール」を残して解きました。`engine/public/js/app.js:232` のコメントも「人待ち」から「待ち」に直しています（レビューの依頼どおり）。`rail-logic.js`・`style.css`・`rail-logic.test.ts` は自動で併合され、こちらの変更（`RAIL_TODO_STEP` / `railTodoNext` / 追加した 3 件の試験）と #170 の変更（`railTodos` のコメントの「待ち」、試験の言い方）が両方入っています。\n\n**確かめたこと。** 取り込み後の `bun test --isolate`（config.yaml の `test` と同じ除外）で **2141 pass / 30 skip / 0 fail**（119 ファイル、#170 が足した 1 件を含む）。`node --check` は `app.js` とも通ります。`docs/design.md` に衝突の印は残っていません。PR 本文も、base の取り込みと衝突の解き方を足した今の内容に書き換えました。\n\n**確かめていないこと。** ブラウザーでの見た目・溢れ方は前回同様この環境では測っていません（`.rail-mid` の判断は CSS の flex の読み）。レビューの指摘どおり、マージ後に窓 700px・TODO 20 件で「ほか」を押し切り、使用量と設定が画面内に残ることを実機で見てください。\n\n/atomaton\n\nPR #169 は base を取り込み済みで、`check_merge_readiness` が `ready: true`（`CLEAN`）を返す状態です。次の判断はこの push への再レビューと、`reviewer` によるマージです。ブラウザーでの実測（`.rail-mid` で使用量・設定が画面内に残るか）はこの環境ではできていないので、そこは人の確認として残ります。",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "`ready: true`, `merge_state_status: CLEAN`. The reviewer merges (merge policy: the reviewer applies it). My role on a review-request-changes re-entry: address findings, validate, commit, update the PR. Done.\n\nShould I merge myself? My role's outcomes: \"The work is implemented and validated → commit_and_push, then create_pr\" and re-entry says update the same PR, not merge. Merging is the reviewer's job (the reviewer applies the merge policy). So I end with a report to `/atomaton`.\n\nHmm, but consider: the reviewer's last message told me to merge base and push, then presumably the reviewer will re-review/merge. The PR has a `/reviewer` line already. Will the reviewer be re-dispatched by CI on this push? The role contract for create_pr says CI validation dispatches the reviewer after checks pass; the same applies to a push on an existing PR (validation workflow runs on synchronize). So the reviewer gets re-dispatched once CI is green — good.\n\nNow report. End with `/atomaton` since atomaton started this run.\n\nWrite the report: first sentence = the answer (base brought in, conflict resolved, PR is CLEAN/ready). Keep it short and factual: what changed, verification numbers, what remains (browser measurement not done).",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_34c862c3-4fe9-4544-b80a-9be2852e0dea",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7596044496,
+        "github_comment_id": 7596242068,
         "agent": "engineer"
       }
     }
@@ -1663,11 +2198,11 @@
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 4,
-      "snapshot_hash": "4d8eea5706b208893f38104a788d0fc3e80dadd73b8e25a3c4dd99913da19fc7",
-      "version": 1,
+      "event_count": 6,
+      "session_number": "165",
+      "snapshot_hash": "2f7de2c10c269b879fec08b6a6ec2ee64fefe83827d5c3cf01631a5ac230eddb",
       "type": "issue",
-      "session_number": "165"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -1716,6 +2251,31 @@
         }
       },
       "started": "2026-12-10T18:19:25Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-10T18:28:27Z",
+      "ended_because": "completed",
+      "iterations": 17,
+      "loop_recoveries": 0,
+      "messages": 161,
+      "seconds": 84,
+      "server_calls": {
+        "files": {
+          "edit": 1,
+          "read": 2
+        },
+        "github": {
+          "check_merge_readiness": 2,
+          "commit_and_push": 1,
+          "merge_base_into_branch": 1,
+          "update_pr": 1
+        },
+        "shell": {
+          "bash": 10
+        }
+      },
+      "started": "2026-12-10T18:27:03Z"
     }
   ]
 }
