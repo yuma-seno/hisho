@@ -1,6 +1,6 @@
 // 左の列の TODO の段の決まり（rail-logic.js）。DOM を立てず、関数を直接呼ぶ
 import { describe, expect, test } from "bun:test";
-import { railTodos, shortDue } from "../public/js/rail-logic.js";
+import { RAIL_TODO_MAX, railTodoNext, railTodos, shortDue } from "../public/js/rail-logic.js";
 import { setBadDue } from "../public/js/util.js";
 
 const t = (id: string, turn?: string, o: Record<string, unknown> = {}) => ({ id, ...(turn ? { turn } : {}), title: `題${id}`, priority: 50, ...o });
@@ -28,6 +28,35 @@ describe("左の列の TODO（railTodos）", () => {
   });
   test("0 件（TODO がない・無印がない・まだ読み込んでいない）は行も more も出ない", () => {
     for (const x of [[], [t("t1", "waiting")], undefined, null]) expect(railTodos(x as never)).toEqual({ total: 0, rows: [], more: 0 });
+  });
+});
+
+describe("「ほか N 件」を押したときの増え方（railTodoNext）", () => {
+  test("押すたびに 5 件ずつ増え、全件出たら「ほか」が消える", () => {
+    // 押す → 描く、を繰り返す（押す先の件数は、いま出ている行の数から決まる）
+    const todos = many(17);
+    let shown = RAIL_TODO_MAX;
+    const seen: number[] = [];
+    const more: number[] = [];
+    for (let i = 0; i < 10; i++) {
+      const r = railTodos(todos, shown);
+      seen.push(r.rows.length);
+      more.push(r.more);
+      if (!r.more) break;
+      shown = railTodoNext(shown, r.total);
+    }
+    expect(seen).toEqual([5, 10, 15, 17]); // 5 件ずつ増え、最後は全件で止まる
+    expect(more).toEqual([12, 7, 2, 0]); // 全件出たところで「ほか」は消える（0）
+  });
+  test("増えるのは 5 件ちょうど。全件を超えない", () => {
+    expect(railTodoNext(5, 100)).toBe(10);
+    expect(railTodoNext(10, 100)).toBe(15);
+    expect(railTodoNext(15, 16)).toBe(16); // 全件が先に来たら、そこで止まる
+    expect(railTodoNext(5, 6)).toBe(6);
+  });
+  test("全件が 5 件以下なら、増やす先は全件（「ほか」は出ていない）", () => {
+    expect(railTodoNext(RAIL_TODO_MAX, 0)).toBe(0);
+    expect(railTodoNext(RAIL_TODO_MAX, 3)).toBe(3);
   });
 });
 
