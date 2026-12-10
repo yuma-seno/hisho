@@ -1,0 +1,541 @@
+[Skip to content](#start-of-content)
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+-
+-
+-
+-
+-
+-
+
+## Navigation Menu
+
+[Sign in](/login?return_to=https%3A%2F%2Fgithub.com%2Fyuma-seno%2Fhisho%2Fpull%2F132)
+
+[Sign in](/login?return_to=https%3A%2F%2Fgithub.com%2Fyuma-seno%2Fhisho%2Fpull%2F132)
+
+[Sign up](/signup?ref_cta=Sign+up&ref_loc=header+logged+out&ref_page=%2F%3Cuser-name%3E%2F%3Crepo-name%3E%2Fvoltron%2Fpull_requests_fragments%2Fpull_request_layout&source=header-repo&source_repo=yuma-seno%2Fhisho)Appearance settings
+
+ You signed in with another tab or window. Reload to refresh your session.
+ You signed out in another tab or window. Reload to refresh your session.
+ You switched accounts on another tab or window. Reload to refresh your session.
+
+ Dismiss alert
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+## Repository navigation
+
+# エージェント定義に PJ ラベルを足し、一覧を PJ ごとに畳んで、画面から付け替えられるようにする - #132
+
+#132
+
+Merged
+
+[github-actions[bot]](/github-actions[bot]) merged 2 commits into[atomaton/issue-97](/yuma-seno/hisho/tree/atomaton/issue-97)yuma-seno/hisho:atomaton/issue-97from [atomaton/issue-112](/yuma-seno/hisho/tree/atomaton/issue-112)yuma-seno/hisho:atomaton/issue-112Copy head branch name
+
+Dec 10, 2026
+
+Merged
+
+## [エージェント定義に PJ ラベルを足し、一覧を PJ ごとに畳んで、画面から付け替えられるようにする](#top)#132
+
+[github-actions[bot]](/github-actions[bot]) merged 2 commits into[atomaton/issue-97](/yuma-seno/hisho/tree/atomaton/issue-97)yuma-seno/hisho:atomaton/issue-97from [atomaton/issue-112](/yuma-seno/hisho/tree/atomaton/issue-112)yuma-seno/hisho:atomaton/issue-112Copy head branch name
+
+## Conversation
+
+###
+
+ [image: @github-actions]
+
+ **
+ [github-actions](/apps/github-actions)
+ Bot
+
+ **
+
+ commented
+
+ [Dec 9, 2026](#issue-6900597674)
+
+ •
+
+ edited
+
+ Loading
+
+### Uh oh!
+
+ There was an error while loading. Please reload this page.
+
+ Copy link
+
+ Copy Markdown
+
+ Contributor
+
+ /reviewer
+
+Part of [#112](https://github.com/yuma-seno/hisho/issues/112)
+
+エージェントを TODO と同じ語彙の PJ（自由文。「経費精算」「採用」など）でまとめられるようにしました。一覧が PJ ごとの畳みになり、札は会話の画面から付け替えられます。
+
+## 振る舞い
+
+- **読み**：`agent.md` の先頭の YAML の `pj` を読みます。整え方は `label` と同じ（見えない文字を除き、空白を詰め、空なら未設定）。`Agent`・控え（`session.json` の `DefText`）・しまったもの（`retiredMeta`）・秘書の道具 `list_agents`・画面への `sessions`（`snapshot`）に載ります。
+
+- **付け替え**：画面 → サーバーの新しい頼み `pjSet`（`engine/public/js/protocol.js`、`agent: "live"`、`pj` は文字列・空文字で外す）。`engine/lib/web/ws.ts` が `setPj` を呼び、`engine/lib/core/agent-pj.ts` の `withPj` が `agent.md` の `pj` の行だけを書き換えます（あれば置き換え、なければ YAML の最後に足し、空なら外す。ほかの行と本文は触らず、CRLF はそのまま。YAML の意味の変わる字を含む値は `"…"` で囲む）。書いたら `loadAgents` で読み直して `changed()` で配ります。失敗（いない・しまわれている・`agent.md` が読めない）は既存の受け口が toast にします。
+
+- **知らせない**：`pj` は `defHash`（label と本文）にも `modelChanged` にも `procSig` にも入らないので、付け替えで会話を起こし直しません（試験で、`defChanged`・`modelChanged`・`procChanged` がどれも出ないことを確かめています）。
+
+- **一覧**（`engine/public/js/views/agents.js`）：秘書は上に固定。ほかは PJ ごとの畳み（`views/agents-logic.js` の `byPj`）で、まとめの中は要対応が先、あとは最後に動いた順。まとめの並びはその中でいちばん新しく動いた順で、「PJ なし」が最後。開け閉めは `fold`（この端末）に覚え、既定は開く。しまったものにも PJ を出します。
+
+- **付け替えの口**：会話の見出しの「その他」→「PJ を付け替える」。小さい入力が出て、送ると付け替わり、空にすると「PJ なし」に移ります。いまの PJ は見出しの 2 行目（`PJ：経費精算`）に出ます。
+
+- `list_agents` の出力に PJ を足し、秘書が語彙をそろえられるようにしました（`docs/design.md`・README・秘書のスキル `agents` も直しています）。
+
+### 判断したこと
+
+- **「古いもの」の畳みをやめました**（エージェントの画面だけ）。48 時間動きのないものは PJ のまとめの最後に回ります。PJ を主のまとめにする以上、古いものを別枠に隠すと、どの PJ のものか読めなくなるためです。PC の左の列は狭いので、これまでどおり「古いもの」に畳んだままです（`engine/public/js/app.js` のコメントにも書きました）。
+
+- **`pj` の変更で控えは書き直します**（`agent-diff.ts` の `newDefs` に `pj` を入れた）。`agent.md` が読めないときの復元と、しまったものの表示に PJ が要るためで、会話を起こし直す知らせとは別です。
+
+## 試験
+
+CI と同じ命令で通ります（`bun install` 済みの作業ツリーで、リポジトリの根から）。
+
+```
+$ bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' ...（.github/atomaton/config.yaml の test と同じ並び）
+ 1775 pass
+ 30 skip
+ 0 fail
+Ran 1805 tests across 99 files.
+
+```
+
+前回の CI 失敗は、この PR で足した `engine/test/agent-pj.test.ts:90` が、`--isolate` のときだけ秘書の `procChanged` を拾っていたものです（秘書は読み込みのたびに `base` を書くなどしてフォルダの印が動く）。見たいのは `pj` の付け替えで `pj-a`・`pj-b` に知らせが出ないことなので、記録を `pj-` で始まる名前だけに絞りました。
+
+足した・直した試験：
+
+- `engine/test/agent-pj.test.ts`（新規）：`cleanPj` の整え方、`withPj` の置き換え・追記・削除（ほかの行と本文を壊さない・YAML の囲みが空になったら外す・CRLF 維持・要る字だけ囲む）、`setPj` → `loadAgents` で `pj` が読め、`defChanged`・`modelChanged`・`procChanged` が出ないこと、いない・読めないときは書かずに断ること、しまったものの `pj`（`agent.md` と、読めないときの控え）。
+
+- `engine/test/agents-logic.test.ts`（新規）：受け入れ条件 1・3 にあたる「`pj` を書くとそのまとめに出る」「空にすると『PJ なし』へ移る」と、まとめの中の並び（要対応が先）・まとめの並び（新しい順、`PJ なし` は最後）。
+
+- `engine/test/protocol.test.ts`：`pjSet` の型の確かめ（文字列だけ・空文字は通す）と、しまったものには `pjSet` を送れないこと。
+
+- `engine/test/tools.test.ts`：`list_agents` の出力に PJ（未設定は「PJ なし」）。
+
+なお、`--isolate` を付けずに `bun test` を流すと、この環境では変更前から落ちている試験が 21 件あります（変更前の HEAD を取り出して同じ命令を流し、落ちる試験の名前が完全に一致することを確かめました）。CI が見ているのは上記の `--isolate` の命令です。
+
+## 確かめていないこと
+
+- **ブラウザで画面を触っていません。** この環境にブラウザがなく、一覧の畳み・付け替えの入力・CSS は、コードの読み合わせと `bun build` が通ることまでしか確かめていません（`chat.js` は既存の `/vendor/marked.js` の絶対パスで単体ビルドが通らず、`agents.js` だけビルドを確かめました）。マージ後に一度、エージェントの一覧と会話の見出しを開いて見てください。
+
+- `pj` の値の長さは画面の入力だけ 60 字で切っています。`agent.md` に手で長く書かれた値は切りません（書いたものを勝手に変えないため）。
+
+---
+
+*Opened by [engineer](https://github.com/yuma-seno/hisho/actions/runs/48346809692)*
+
+ [image: atomaton-engineer]
+
+ `
+ [エージェントの定義に PJ ラベルを足し、一覧を PJ ごとに畳んで、画面から付け替えられるようにする](/yuma-seno/hisho/pull/132/commits/3faab728891f4185fae60bcfd9090b34ca4f9f54)
+ `
+
+ `
+ [3faab72](/yuma-seno/hisho/pull/132/commits/3faab728891f4185fae60bcfd9090b34ca4f9f54)
+ `
+
+```
+一覧が平らだと案件を追いにくいので、TODO と同じ語彙の PJ（自由文）でエージェントをまとめる。
+
+- agent.md の先頭の YAML に `pj` を読み、Agent・控え（session.json）・しまったもの・`list_agents`・画面への snapshot に載せる。label と同じく見えない文字を除き、空は未設定
+- 新しい WebSocket の頼み `pjSet` で、agent.md の `pj` の行だけを行単位で書き換える（置き換え・追記・削除）。書いたら読み直して配り直す。label も本文も変えないので、定義が変わった・モデルの変更・起こし直しのどれにも数えない
+- 一覧は PJ ごとの畳みにし（要対応が先、PJ なしは最後、開け閉めは端末に覚える）、会話の見出しの「その他」に付け替えの口を置く
+- 48 時間動いていないものは、エージェントの画面では PJ のまとめの最後に回す（左の列の「古いもの」はそのまま）
+```
+
+[github-actions](/apps/github-actions)
+Bot
+
+ mentioned this pull request
+ [Dec 9, 2026](#ref-issue-6900174821)
+
+ [エージェント定義に PJ ラベルを足し、画面から付け替え、一覧を PJ ごとに畱む #112](/yuma-seno/hisho/issues/112)
+
+ Open
+
+###
+
+ **
+ [github-actions](/apps/github-actions)
+ Bot
+
+ **
+
+ commented
+
+ [Dec 9, 2026](#issuecomment-7559743192)
+
+ •
+
+ edited
+
+ Loading
+
+### Uh oh!
+
+ There was an error while loading. Please reload this page.
+
+ Copy link
+
+ Copy Markdown
+
+ Contributor
+
+ Author
+
+Atomaton: CI concluded failure.
+
+Failing run: [https://github.com/yuma-seno/hisho/actions/runs/48524630559](https://github.com/yuma-seno/hisho/actions/runs/48524630559)
+
+###
+
+ **
+ [github-actions](/apps/github-actions)
+ Bot
+
+ **
+
+ commented
+
+ [Dec 9, 2026](#issuecomment-7559745031)
+
+ Copy link
+
+ Copy Markdown
+
+ Contributor
+
+ Author
+
+[@yuma-seno](https://github.com/yuma-seno) — a turn on [#132](https://github.com/yuma-seno/hisho/pull/132) ended waiting for a required check before it could decide the merge, and that wait did not finish: the validation that waited on them came back without a conclusion from CI — a run that was still going when the wait ran out, or one that never reported.
+
+Nothing is running now and nothing is queued to start, so the turn is yours.
+
+The head commit's required checks are what to look at; `/<agent>` asks for the next
+
+run once you have decided what it should be.
+
+[github-actions](/apps/github-actions)
+Bot
+
+ added
+ the [atomaton/waiting-for-person](/yuma-seno/hisho/issues?q=state%3Aopen%20label%3Aatomaton%2Fwaiting-for-person)
+ The turn is with a person on this issue or pull request
+ label
+
+ [Dec 9, 2026](#event-38785958393)
+
+###
+
+ **
+ [yuma-seno](/yuma-seno)
+
+ **
+
+ commented
+
+ [Dec 10, 2026](#issuecomment-7582839122)
+
+ Copy link
+
+ Copy Markdown
+
+ Owner
+
+ /engineer
+
+###
+
+ **
+ [github-actions](/apps/github-actions)
+ Bot
+
+ **
+
+ commented
+
+ [Dec 10, 2026](#issuecomment-7582858356)
+
+ Copy link
+
+ Copy Markdown
+
+ Contributor
+
+ Author
+
+Atomaton: CI is running on this pull request ([https://github.com/yuma-seno/hisho/actions/runs/48524630559](https://github.com/yuma-seno/hisho/actions/runs/48524630559)). Its result decides who works next.
+
+###
+
+ **
+ [github-actions](/apps/github-actions)
+ Bot
+
+ **
+
+ commented
+
+ [Dec 10, 2026](#issuecomment-7582877554)
+
+ Copy link
+
+ Copy Markdown
+
+ Contributor
+
+ Author
+
+An expiry notice for this commit is already on the thread above; this wait expired the same way, and the turn stays with a person.
+
+This record repeats none of that notice — it closes this newer wait so nothing is left parked on it.
+
+###
+
+ **
+ [github-actions](/apps/github-actions)
+ Bot
+
+ **
+
+ commented
+
+ [Dec 10, 2026](#issuecomment-7582894747)
+
+ Copy link
+
+ Copy Markdown
+
+ Contributor
+
+ Author
+
+Atomaton: claimed this turn.
+
+[github-actions](/apps/github-actions)
+Bot
+
+ added
+ [atomaton/in-progress](/yuma-seno/hisho/issues?q=state%3Aopen%20label%3Aatomaton%2Fin-progress)
+ Issue is being worked on by an Atomaton agent
+
+ and removed
+ [atomaton/waiting-for-person](/yuma-seno/hisho/issues?q=state%3Aopen%20label%3Aatomaton%2Fwaiting-for-person)
+ The turn is with a person on this issue or pull request
+
+ labels
+
+ [Dec 10, 2026](#event-38873603612)
+
+ `
+ [試験が秘書の procSig の揺れを拾っていたので、対象を自分の作ったエージェントに絞る](/yuma-seno/hisho/pull/132/commits/e6c6dd052fc1f67b6fff832ff49fc9298fbbcf8d)
+ `
+
+ `
+ [e6c6dd0](/yuma-seno/hisho/pull/132/commits/e6c6dd052fc1f67b6fff832ff49fc9298fbbcf8d)
+ `
+
+```
+CI の `bun test --isolate` で、秘書の procChanged が混ざって落ちていた（秘書は読み込みのたびに
+base を書くなどしてフォルダの印が動く）。この試験で見たいのは pj の付け替えで pj-a・pj-b に
+知らせが出ないことなので、記録を pj- で始まる名前だけに絞る。
+```
+
+###
+
+ **
+ [github-actions](/apps/github-actions)
+ Bot
+
+ **
+
+ commented
+
+ [Dec 10, 2026](#issuecomment-7582933691)
+
+ Copy link
+
+ Copy Markdown
+
+ Contributor
+
+ Author
+
+Atomaton: pushed [e6c6dd0](https://github.com/yuma-seno/hisho/commit/e6c6dd052fc1f67b6fff832ff49fc9298fbbcf8d) to this pull request. Running CI; the result routes what happens next.
+
+###
+
+ **
+ [yuma-seno](/yuma-seno)
+
+ **
+
+ commented
+
+ [Dec 10, 2026](#issuecomment-7592017084)
+
+ Copy link
+
+ Copy Markdown
+
+ Owner
+
+ /reviewer
+
+###
+
+ **
+ [github-actions](/apps/github-actions)
+ Bot
+
+ **
+
+ commented
+
+ [Dec 10, 2026](#issuecomment-7592039438)
+
+ Copy link
+
+ Copy Markdown
+
+ Contributor
+
+ Author
+
+Atomaton: claimed this turn.
+
+ [github-actions](/apps/github-actions)
+Bot
+
+ merged commit [65575b9](/yuma-seno/hisho/commit/65575b95047cf954148e15d8d73f89909444899f)
+ into
+
+ atomaton/issue-97
+
+ [Dec 10, 2026](https://github.com/yuma-seno/hisho/pull/132#event-38910752634)
+
+ [github-actions](/apps/github-actions)
+Bot
+
+ deleted the
+
+ atomaton/issue-112
+
+ branch
+
+ [December 10, 2026 16:05](#event-38910758183)
+
+###
+
+ **
+ [github-actions](/apps/github-actions)
+ Bot
+
+ **
+
+ commented
+
+ [Dec 10, 2026](#issuecomment-7592171088)
+
+ Copy link
+
+ Copy Markdown
+
+ Contributor
+
+ Author
+
+マージは完了しました（`merged: true`、[#112](https://github.com/yuma-seno/hisho/issues/112) の枝 `atomaton/issue-97` への合流）。親 Issue [#97](https://github.com/yuma-seno/hisho/issues/97) の集約は次の担当に引き継がれています。
+
+---
+
+*Tokens: 1741868 total (1695933 prompt + 45935 completion, 1571462 of the prompt cached)*
+
+*run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48587222250) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)*
+
+[github-actions](/apps/github-actions)
+Bot
+
+ removed
+ the [atomaton/in-progress](/yuma-seno/hisho/issues?q=state%3Aopen%20label%3Aatomaton%2Fin-progress)
+ Issue is being worked on by an Atomaton agent
+ label
+
+ [Dec 10, 2026](#event-38910827830)
+
+ [Sign up for free](/join?source=comment-repo)
+ **to join this conversation on GitHub**.
+ Already have an account?
+ [Sign in to comment](/login?return_to=https%3A%2F%2Fgithub.com%2Fyuma-seno%2Fhisho%2Fpull%2F132)
+
+### Uh oh!
+
+ There was an error while loading. Please reload this page.
+
+###
+ Labels
+
+ None yet
+
+###
+ 2 participants
+
+Add this suggestion to a batch that can be applied as a single commit.This suggestion is invalid because no changes were made to the code.Suggestions cannot be applied while the pull request is closed.Suggestions cannot be applied while viewing a subset of changes.Only one suggestion per line can be applied in a batch.Add this suggestion to a batch that can be applied as a single commit.Applying suggestions on deleted lines is not supported.You must change the existing code in this line in order
+ to create a valid suggestion.Outdated suggestions cannot be applied.This suggestion has been applied or marked resolved.Suggestions cannot be applied from pending reviews.Suggestions cannot be applied on multi-line comments.Suggestions cannot be applied while the pull request is queued to merge.Suggestion cannot be applied right now. Please check back later.
+
+ You can’t perform that action at this time.
