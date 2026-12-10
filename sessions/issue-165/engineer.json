@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #165: 左バーのTODO段：「ほか〇〇件」で表示を増やす・アコーディオンをエージェント段に揃える\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #158\n\n親: #158（Todoの考え方）。PC の左バー（rail）の TODO 段に関する要望。\n\n## 背景\n\n左バーの TODO 段は engine/public/js/app.js の `railTodo`（226〜238行目付近）。見出し = TODOタブのリンク＋開け閉めボタン（rail-tog）、行は上から5件（engine/public/js/rail-logic.js の `railTodos`）、残りは「ほか N 件」のリンク（rail-more）で TODO一覧の画面（#/todo）へ飛ぶ。\n\nエージェント段（app.js の `railAgents` と `renderRailSecs` の rail-head）は、見出し = 開け閉めボタン（rail-fold）＋右端に画面への入口（rail-act のリストアイコン）。TODO段はこの形になっていない。\n\n## 要望（#158 より）\n\n1. **「ほか〇〇件」を押したとき、一覧画面に飛ばずにそのまま表示数を増やす。** 押すたびに5件ずつ増やし、全件出たら「ほか N 件」を消す（件数の増やし方は決め打ち。変更するならPR本文に書く）\n2. **アコーディオンの動きをエージェント段に揃える。** 見出しの押し所・見た目・挙動を rail-head/rail-fold/rail-act の形に合わせる。TODO一覧画面への入口は、エージェント段の rail-act と同じ位置・同じ作りにする。開け閉めの覚え（store の rail.open）は今のまま\n\n## 受け入れ基準（マージ済みPRのheadで観察できること）\n\n- 「ほか N 件」を押しても #/todo に飛ばない。押すたびに表示が5件増え、全件出たら「ほか」が消える\n- TODO段の見出しの開け閉めが、エージェント段と同じ押し所・同じ動き\n- TODO一覧画面への入口が残る（エージェント段と同じ位置の rail-act）\n- スマホでは左バーが出ないので、影響しない\n\n## 検証\n\n- `bun test` を通す。rail-logic.js（行の増え方）には既存テストがある（engine/test/ 内）。増やす挙動を rail-logic 側に出せるなら、そこにテストを足す\n\n## 閉じる条件\n\nこの子Issueが閉じるのは、上の受け入れ基準を満たすPRが main にマージされ CI が緑であることを、このIssue側で確認できたとき。",
+      "content": "Issue #165: 左バーのTODO段：「ほか〇〇件」で表示を増やす・アコーディオンをエージェント段に揃える\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #158\n\n親: #158（Todoの考え方）。PC の左バー（rail）の TODO 段に関する要望。\n\n## 背景\n\n左バーの TODO 段は engine/public/js/app.js の `railTodo`（226〜238行目付近）。見出し = TODOタブのリンク＋開け閉めボタン（rail-tog）、行は上から5件（engine/public/js/rail-logic.js の `railTodos`）、残りは「ほか N 件」のリンク（rail-more）で TODO一覧の画面（#/todo）へ飛ぶ。\n\nエージェント段（app.js の `railAgents` と `renderRailSecs` の rail-head）は、見出し = 開け閉めボタン（rail-fold）＋右端に画面への入口（rail-act のリストアイコン）。TODO段はこの形になっていない。\n\n## 要望（#158 より）\n\n1. **「ほか〇〇件」を押したとき、一覧画面に飛ばずにそのまま表示数を増やす。** 押すたびに5件ずつ増やし、全件出たら「ほか N 件」を消す（件数の増やし方は決め打ち。変更するならPR本文に書く）\n2. **アコーディオンの動きをエージェント段に揃える。** 見出しの押し所・見た目・挙動を rail-head/rail-fold/rail-act の形に合わせる。TODO一覧画面への入口は、エージェント段の rail-act と同じ位置・同じ作りにする。開け閉めの覚え（store の rail.open）は今のまま\n\n## 受け入れ基準（マージ済みPRのheadで観察できること）\n\n- 「ほか N 件」を押しても #/todo に飛ばない。押すたびに表示が5件増え、全件出たら「ほか」が消える\n- TODO段の見出しの開け閉めが、エージェント段と同じ押し所・同じ動き\n- TODO一覧画面への入口が残る（エージェント段と同じ位置の rail-act）\n- スマホでは左バーが出ないので、影響しない\n\n## 検証\n\n- `bun test` を通す。rail-logic.js（行の増え方）には既存テストがある（engine/test/ 内）。増やす挙動を rail-logic 側に出せるなら、そこにテストを足す\n\n## 閉じる条件\n\nこの子Issueが閉じるのは、上の受け入れ基準を満たすPRが main にマージされ CI が緑であることを、このIssue側で確認できたとき。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-10T18:08:34Z",
@@ -1227,14 +1227,447 @@
       "role": "tool",
       "content": "{\"number\":169,\"url\":\"https://github.com/yuma-seno/hisho/pull/169\",\"base\":\"atomaton/issue-158\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-8962aab85303475e"
+    },
+    {
+      "role": "user",
+      "content": "PR #169: 左の列の TODO 段：「ほか N 件」をその場で 5 件ずつ増やし、見出しをエージェント段と同じ形にそろえる\n**Labels:** atomaton/in-progress\n**Linked Issue:** #165\n\n/reviewer\n\nPart of #165\n## 変わること\n\n**「ほか N 件」は、押しても `#/todo` に飛ばず、その場で 5 件ずつ増やす**（`engine/public/js/app.js`）。全件出ると「ほか」の行は消える。増やす件数は決め打ちの **5 件**（`engine/public/js/rail-logic.js` の `RAIL_TODO_STEP`。Issue の指示どおり、変えたらここに書く）。表示件数はこの画面を開いている間だけ覚え、`localStorage` には控えない（開け閉めの `store` の `rail.open` とは別で、そちらは今のまま）。\n\n**TODO 段の見出しを、エージェント段と同じ形にした**（`engine/public/js/app.js` の `railSec`）。段を出す関数を 1 つにし、TODO 段もエージェント段も `rail-head` / `rail-fold` / `rail-act` で出す。\n\n- 開け閉めは見出しの行（`rail-fold` のボタン）全体が押し所。以前の「タブのリンク＋右の小さな chevron ボタン」はやめた\n- 今いる画面の段は見出しに色が付く（`rail-head on`）\n- TODO 一覧への入口は、見出しの右端のリストのアイコン（`rail-act`、`#/todo`）。エージェント段とまったく同じ作り\n- 開け閉めの覚えは `store` の `rail.open`（`todo` / `agents`）のまま\n\n`engine/public/style.css` から、使われなくなった `.rail-todo-head` / `.rail-tog` を消した。`.rail-more` は `<a href=\"#/todo\">` から `<button type=\"button\">` になったので、ボタンの既定（枠・地・字）を打ち消す行を足した。`docs/design.md`（左の列の説明）もこの動きに直した。\n\n## 挙動の細部\n\n- TODO が 0 件のときも段は出る（見出しは畳めて、右のアイコンから一覧へ行ける）。以前は 0 件だとタブだけだったので、**PC で TODO の画面へ行くのは、見出しの押下ではなく右端のリストのアイコンになる**\n- 段の並び（TODO → チャット → エージェント）は変えていない。TODO 段は今までどおり `#railTabs` の中に出す（`#railSecs` に移すと、TODO がチャットの下に来て並びが変わるため）\n- 描き直すたびに左の列の innerHTML を作り直すので、キーボードで「ほか」を押すと焦点は外れる（開け閉めのボタンと同じ、前からある性質）。直していない\n\n## 確かめたこと\n\n- `bun test --isolate`（`.github/atomaton/config.yaml` の `test` と同じ除外）で **2140 pass / 30 skip / 0 fail**（119 ファイル）。今回足した `engine/test/rail-logic.test.ts` の 3 件を含む\n- 足した試験は、押す→描くを繰り返して **5 → 10 → 15 → 17 件**と増え、`more` が **12 → 7 → 2 → 0** になること（全件で「ほか」が消えること）と、増分が 5 件ちょうどで全件を超えないこと\n- `node --check` で `app.js` / `rail-logic.js` が構文として読めること\n\n**ブラウザーでは動かしていない。** この環境にはクリックを送れるブラウザーがなく（`dev/e2e` の試験は Edge 前提で CI からも外している）、見出しの見た目・押し所は実際の画面では確かめていない。マージ後に一度、PC の画面で次を見てほしい：\n\n1. TODO を 6 件以上作り、左の列の「ほか N 件」を押す → 画面が変わらず行が 5 件増え、全件出ると「ほか」が消える\n2. TODO 段の見出しの行を押す → エージェント段と同じように畳め、右端のリストのアイコンで `#/todo` へ行ける\n3. 画面を読み込み直すと、畳んだ/開いたが覚えられている（`rail.open`）\n\n## 関連\n\nPart of #165 の受け入れ基準のうち、「ほか N 件」で増えること・見出しの押し所がエージェント段と同じこと・TODO 一覧への入口が残ること・スマホ（左の列を出さない）に影響しないことを狙ったもの。`#rail` は 737 行目以降の幅の狭い表示で `display: none` のまま触っていない。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48612737190)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T18:12:42Z",
+        "event_type": "pr_opened",
+        "id": "pr-169",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/engineer\n\n伸びる場所に、伸びた分を受け止める仕掛けがありません。「ほか N 件」を押して行が増えると、左の列の下にある使用量・業務中/業務外・設定が画面の外へ押し出され、そのままでは戻せません。\n\nTODO 段は `engine/public/js/app.js:190` で `#railTabs` に描いています。`#railTabs`（`engine/public/style.css:203`）には高さの上限もスクロールもなく、左の列は `#app { position: fixed; inset: 0 }`（`engine/public/style.css:133`）の中の高さの決まった縦並び（`engine/public/style.css:191`）です。溢れた分は下へ伸びるだけで、列もページもスクロールしません。行数が増えると、まず `engine/public/style.css:213` の `.rail-secs`（エージェント段）が潰れ、次に `flex: none` の使用量（`engine/public/style.css:660`）と、つながり・設定の行が画面の下へ出ます。`engine/public/style.css:212` と、この PR が直した `docs/design.md:249` が書いている「使用量とつながりは下に残る」が、行数しだいで崩れます。窓の高さ 700px 前後では、TODO を 15 件ほど出したあたりで列の下端が画面の外へ出ます（CSS の余白と行の高さからの概算です。ブラウザーでは測っていません）。\n\n直し方は、増えた行がスクロールするか高さで止まる形にすることです。いちばん小さいのは TODO 段の `.rail-body` に上限の高さと `overflow-y: auto` を付ける形で、押すたびに行は増え、段の中だけが伸びます。`#railTabs` 自体をスクロールさせるなら、`.rail-secs` の `flex: 1` と場所を取り合ってエージェント段が潰れないことも一緒に確かめてください。\n\nそれ以外は受け入れ基準を満たしていると読みました。「ほか」はボタンになって画面へ飛ばず、増分は 5 件で全件で止まり、見出しはエージェント段と同じ `rail-head` / `rail-fold` / `rail-act` で、`rail.open` の覚えもそのままです。消した `.rail-todo-head` / `.rail-tog` は CSS 以外に使い手がなく、`atomaton-check` は緑でした。押す配線そのものは試験で押さえていませんが、この repo に DOM を立てる試験の仕組みがないので、そこは求めていません。\n\n私の環境にはブラウザーもシェルもないので、直したあとの見た目は確かめられません。窓の高さを 700px ほどにして、無印の TODO を 20 件で「ほか」を押し切り、設定と使用量の箱が画面内に残ることを見てください。\n\n\n---\n_Tokens: 1210589 total (1174147 prompt + 36442 completion, 1105399 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48613711486) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T18:18:09Z",
+        "event_type": "pr_comment",
+        "id": 7595965844,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/docs/design.md b/docs/design.md\nindex 33f9088..2bc1fe0 100644\n--- a/docs/design.md\n+++ b/docs/design.md\n@@ -246,7 +246,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時\n | エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧は PJ ラベル（`agent.md` の `pj`。未設定は「PJ なし」で最後）ごとに畳む（既定は開く。開け閉めはこの端末に覚える）。秘書は上に固定。まとめの中は要対応が先、あとは最後に動いた順。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・名前を変える（定義の label の行だけ書き換える）・PJ の付け替え（「その他」から。押すと小さい入力が出て、送ると `agent.md` の YAML の `pj` の行だけが書き変わる。空にすると外す。指示ではないので「定義が変わった」の知らせは出さず、会話も起こし直さない）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」（PJ も出す） |\n \n - TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（TODO は「t12」、済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（重さ・優先度・期限・更新の種類）。ただしスマホの TODO は、期限・札を題名の下の 2 行目に置く（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。無印は、形ではなく色で示す：期限が過ぎた・今日・明日のものは左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、無印の TODO だけ（人待ちの期限は相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。\n-- PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO は 1 行（押すとその画面）。エージェントの段はアコーディオンで、見出しの行を押すと開け閉めする（この端末に覚える。既定は開く）。行は平らな行。使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。\n+- PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すと開け閉めする（この端末に覚える。既定は開く。右端のリストのアイコンがその画面への入口）。TODO の段は無印の TODO を上から 5 件出し、残りは「ほか N 件」で、押すたびにその場で 5 件ずつ増え（画面へは飛ばない）、全件出ると消える。行は平らな行。使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。\n - 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、5 時間と週間だけを固定して出す（一覧だけがスクロールする）。値はサーバーが動いている会話から 5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁）、「推移」は利用枠の線（5 時間・週間）と、エージェントごとの積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。色はエージェントに付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。\n - 会話の見出しの下：「サブエージェント n 件（裏 n・待つ n）」と「裏の処理 n 件」の 2 つの枠（ないものは出さない。既定は閉じる）。サブエージェントは、行の 2 行目に種類・モデル・経過時間・ツールの回数・トークンを出す（分からないものは出さない）。裏で動かしたものは SDK の一覧（`background_tasks_changed`）から、会話が終わるまで待つもの（一覧に入らない）は始まり（`task_started` の `is_backgrounded:false`。サブエージェントが中で起こしたもの＝`parent_task_id` ありは、会話が待っておらず起こした側の行が代わりになるので持たない）〜終わり（`task_updated`・`task_notification`。手すきになったら残さない）で持つ。ツールの回数・トークンは途中経過（`task_progress`）を 3 秒にまとめて送る。モデルは Agent ツールで指定したものか、サブエージェントの返事が流れてきたら実際に答えたもの。止めるボタンは裏で動いているものだけ（待つものは会話の「中断」で止める）。トレイの「裏 n 件」は、待つサブエージェントを数えない。\n - しまったもの（`agents\\_retired\\`）：一覧（PC は左の列も）の最後に「しまったもの」で畳み、しまった新しい順に、名前・しまった日・PJ・目的（2 行まで）を出す（アイコンの色を落とし、状態の点は出さない）。押すと、目的・しまった日・フォルダと、引き継ぎメモ（`work\\handoff.md`）を整形して出す（`#/retired/<名前>`）。会話は見出しの「会話を見る」から、見るだけで開く（入力欄の代わりに、引き継ぎメモへの案内。サーバーは会話ファイルを読むだけで、会話は起こさない）。戻すボタンは置かない（戻すのは秘書）。引き継ぎメモの中のパスは、しまう前の場所（`agents/<名前>/…`）を指しているので、そこになく、しまった先にあれば、画面で開くファイルはそちらを出す（同じ名前のエージェントが動いていれば移さない）。同じ名前のエージェントがいれば（戻した・作り直した。定義が読めなくても）、そちらだけを出す。開いている会話のエージェントがしまわれた・戻されたら、画面は会話を取り直す（サーバーの一覧の番号が違うため）。\ndiff --git a/engine/public/js/app.js b/engine/public/js/app.js\nindex 5ae23dc..224a469 100644\n--- a/engine/public/js/app.js\n+++ b/engine/public/js/app.js\n@@ -5,7 +5,7 @@ import { connect, on, resumeEvents, revive, send } from \"./conn.js\";\n import { backdropCloses, basePlan, closePlan, escTarget, isBackdropTap, nextMark, shouldRender } from \"./dlg-nav.js\";\n import { syncPush } from \"./push.js\";\n import { applyPrefs } from \"./prefs.js\";\n-import { railTodos, shortDue } from \"./rail-logic.js\";\n+import { RAIL_TODO_MAX, railTodoNext, railTodos, shortDue } from \"./rail-logic.js\";\n import { canonical, canonicalFix, chatJumpId, parse } from \"./route.js\";\n import { S, agentOf, agentsInOrder, cardsFor, dotOf, isOldAgent, isPinned, onState } from \"./state.js\";\n import { usageBox, usageKey } from \"./usage.js\";\n@@ -187,7 +187,7 @@ function renderTabs() {\n     return `<a href=\"${href}\" class=\"tab ${tab === k ? \"on\" : \"\"}\" data-tab=\"${k}\">${icon(ic)}<span class=\"tab-label\">${label}</span>${badge(n, cls)}</a>`;\n   });\n   setHtml(\"tabbar\", links.join(\"\"));\n-  setHtml(\"railTabs\", links.slice(0, -1).map((l, i) => (TABS[i][0] === \"todo\" ? railTodo(l, tab === \"todo\") : l)).join(\"\")); // 左の列のタブは、エージェント以外（エージェントは下の段）。TODO は、無印の行を下に出す\n+  setHtml(\"railTabs\", links.slice(0, -1).map((l, i) => (TABS[i][0] === \"todo\" ? railTodo(tab === \"todo\") : l)).join(\"\")); // 左の列のタブは、エージェント以外（エージェントは下の段）。TODO は、無印の行を下に出す段にする\n   renderCardsPill();\n   renderWork();\n   renderPause();\n@@ -197,15 +197,21 @@ function renderTabs() {\n   updateTitleCount();\n }\n \n-// ---------------- 左の列の段（PC）：エージェント ----------------\n-// アコーディオン。見出しの行を押すと開け閉めし、この端末に覚える（既定は開く）。\n-// 見出しの右に、その画面を開くリストのアイコン。今いる画面の段は見出しに色を付ける。\n-// 行は平らな行\n+// ---------------- 左の列の段（PC）：TODO・エージェント ----------------\n+// 段はアコーディオン。見出しの行を押すと開け閉めし、この端末に覚える（既定は開く）。\n+// 見出しの右に、その画面を開くリストのアイコン。今いる画面の段は見出しに色を付ける。行は平らな行\n const RAIL_SECS = [\n   // [段, 名前, アイコン, 画面]\n   [\"agents\", \"エージェント\", \"agents\", \"#/agents\"],\n ];\n const railOpen = { agents: true, todo: true, ...store.get(\"rail.open\", {}) };\n+// 段ひとつ（TODO もエージェントも同じ形。押し所・見た目・動きを揃える）。body は開いているときだけ呼ぶ\n+function railSec(k, label, ic, href, on, body, bd = \"\") {\n+  const open = !!railOpen[k];\n+  const fold = `<button type=\"button\" class=\"tab rail-fold\" data-sec=\"${k}\" aria-expanded=\"${open}\" title=\"${open ? \"畳む\" : \"開く\"}\">${icon(ic)}<span class=\"tab-label\">${label}</span>${icon(\"chevron\", \"rail-chev\")}${bd}</button>`;\n+  const act = `<a class=\"rail-act\" href=\"${href}\" title=\"${label}の画面\" aria-label=\"${label}の画面\">${icon(\"list\")}</a>`;\n+  return `<section class=\"rail-sec\"><div class=\"rail-head ${on ? \"on\" : \"\"}\">${fold}${act}</div>${open ? `<div class=\"rail-body\">${body()}</div>` : \"\"}</section>`;\n+}\n // エージェント：全部。秘書を上に固定し、あなたの返事を待っているもの、最近動いた順（狭い列なので、エージェントの画面と違って PJ では分けない）。\n // 48 時間動いていないものは「古いもの」に、しまったものは「しまったもの」に畳む\n function railAgents() {\n@@ -221,34 +227,34 @@ function railAgents() {\n     `<a href=\"#/retired/${encodeURIComponent(a.name)}\" class=\"rail-agent ret ${a.name === cur ? \"on\" : \"\"}\" title=\"${esc(a.purpose || \"\")}\">${avatar(a.name, a.label, \"sm\")}<span class=\"rail-agent-name\">${esc(a.label)}</span></a>`;\n   return live.map(row).join(\"\") + fold(\"old\", \"古いもの\", old.map(row)) + fold(\"retired\", \"しまったもの\", S.retired.map(retRow));\n }\n-// TODO：タブそのものを見出しにし（右に開け閉めの矢印）、下に無印の行（上から 5 件、残りは「ほか N 件」で TODO の画面へ）。0 件なら、ふつうのタブだけ。\n-// 並びは TODO の画面と同じ。期限の色も同じ。詳細が開いている TODO の行には色を付ける\n-function railTodo(link, onTab) {\n-  const { rows, more } = railTodos(S.desk?.todos);\n-  if (!rows.length) return link;\n-  const open = !!railOpen.todo;\n+// TODO の段に今出す件数。「ほか N 件」を押すたびに 5 件ずつ増える（この画面を開いている間だけ覚える。全件出たら「ほか」は消える）\n+let railTodoShown = RAIL_TODO_MAX;\n+// TODO：無印の行（人待ちは出さない）。並びは TODO の画面と同じ。期限の色も同じ。詳細が開いている TODO の行には色を付ける\n+function railTodo(onTab) {\n+  const { rows, more } = railTodos(S.desk?.todos, railTodoShown);\n   const cur = dlgOf(parse(location.hash));\n   const row = (t) => {\n     const due = shortDue(t.due);\n     return `<a href=\"#/todo/${encodeURIComponent(t.id)}\" class=\"rail-row ${t.id === cur ? \"on\" : \"\"}\" title=\"${esc(t.title)}\"><span class=\"rail-pre\">${esc(t.id)}</span><span class=\"rail-title\">${esc(t.title)}</span>${due ? `<span class=\"rail-due ${todoView.dueClass(t.due)}\">${due}</span>` : \"\"}</a>`;\n   };\n-  const body = open ? `<div class=\"rail-body\">${rows.map(row).join(\"\")}${more ? `<a href=\"#/todo\" class=\"rail-more\">ほか ${more} 件</a>` : \"\"}</div>` : \"\";\n-  const tog = `<button type=\"button\" class=\"rail-tog\" data-sec=\"todo\" aria-expanded=\"${open}\" title=\"${open ? \"畳む\" : \"開く\"}\">${icon(\"chevron\", \"rail-chev\")}</button>`;\n-  return `<div class=\"rail-todo\"><div class=\"rail-todo-head ${onTab ? \"on\" : \"\"}\">${link}${tog}</div>${body}</div>`;\n+  const body = () => rows.map(row).join(\"\") + (more ? `<button type=\"button\" class=\"rail-more\">ほか ${more} 件</button>` : \"\");\n+  return railSec(\"todo\", \"TODO\", \"todo\", \"#/todo\", onTab, body);\n }\n const RAIL_BODY = { agents: railAgents };\n function renderRailSecs(tab) {\n   const html = RAIL_SECS.map(([k, label, ic, href]) => {\n     const [n, cls] = badgeOf(k);\n-    const open = !!railOpen[k];\n-    const fold = `<button type=\"button\" class=\"tab rail-fold\" data-sec=\"${k}\" aria-expanded=\"${open}\" title=\"${open ? \"畳む\" : \"開く\"}\">${icon(ic)}<span class=\"tab-label\">${label}</span>${icon(\"chevron\", \"rail-chev\")}${badge(n, cls)}</button>`;\n-    const acts = `<a class=\"rail-act\" href=\"${href}\" title=\"${label}の画面\" aria-label=\"${label}の画面\">${icon(\"list\")}</a>`;\n-    return `<section class=\"rail-sec\"><div class=\"rail-head ${tab === k ? \"on\" : \"\"}\">${fold}${acts}</div>${open ? `<div class=\"rail-body\">${RAIL_BODY[k]()}</div>` : \"\"}</section>`;\n+    return railSec(k, label, ic, href, tab === k, RAIL_BODY[k], badge(n, cls));\n   }).join(\"\");\n   setHtml(\"railSecs\", html);\n }\n const toggleRail = (e) => {\n-  const b = e.target.closest(\".rail-fold, .rail-tog\");\n+  if (e.target.closest(\".rail-more\")) {\n+    // 「ほか N 件」：画面へ飛ばず、その場で 5 件ずつ増やす（全件出たら、この行は消える）\n+    railTodoShown = railTodoNext(railTodoShown, railTodos(S.desk?.todos).total);\n+    return renderTabs();\n+  }\n+  const b = e.target.closest(\".rail-fold\");\n   if (!b) return;\n   railOpen[b.dataset.sec] = !railOpen[b.dataset.sec];\n   store.set(\"rail.open\", railOpen);\ndiff --git a/engine/public/js/rail-logic.js b/engine/public/js/rail-logic.js\nindex f01661b..4980379 100644\n--- a/engine/public/js/rail-logic.js\n+++ b/engine/public/js/rail-logic.js\n@@ -2,6 +2,13 @@\n import { isDue } from \"./util.js\";\n \n export const RAIL_TODO_MAX = 5;\n+// 「ほか N 件」を押すたびに増やす件数（決め打ち。変えるなら、押したときの見え方も一緒に確かめる）\n+export const RAIL_TODO_STEP = 5;\n+\n+// 「ほか N 件」を押したあとに出す件数。押すたびに RAIL_TODO_STEP 件ずつ増やし、全件を超えない\n+export function railTodoNext(shown, total) {\n+  return Math.min(total, shown + RAIL_TODO_STEP);\n+}\n \n // 無印の TODO（済んでいないもの）を、TODO の画面と同じ並び（サーバーが渡した優先度の順）のまま、上から max 件。残りは more の件数。\n // 人待ちは出さない（ボールが外の人にある。急かすのは期限と、秘書が見張っている待ちで決める）\ndiff --git a/engine/public/style.css b/engine/public/style.css\nindex 7866a9d..983b420 100644\n--- a/engine/public/style.css\n+++ b/engine/public/style.css\n@@ -208,7 +208,7 @@ button, input, textarea, select { font: inherit; color: inherit; }\n .tab:hover { background: var(--hover); color: var(--text); }\n .tab.on { background: var(--active); color: var(--accent); font-weight: 650; }\n .tab .badge { margin-left: auto; }\n-/* 段（エージェント）はアコーディオン。見出しの行（TODO と同じ形）を押すと開け閉めし、右のアイコンで画面へ。\n+/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すと開け閉めし、右のアイコンで画面へ。\n    段の並びだけが流れ、使用量・つながりは下に残る */\n .rail-secs { flex: 1; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }\n .rail-head { display: flex; align-items: center; gap: 2px; border-radius: 9px; }\n@@ -232,19 +232,11 @@ button, input, textarea, select { font: inherit; color: inherit; }\n .rail-row { display: flex; align-items: center; gap: 7px; padding: var(--row-pad); border-radius: var(--row-radius); color: var(--row-fg); text-decoration: none; font-size: var(--row-size); min-width: 0; }\n .rail-row:hover { background: var(--hover); color: var(--text); }\n .rail-row.on { background: var(--active); color: var(--text); }\n-/* TODO のタブを見出しにする段（右に開け閉めの矢印。下は無印の TODO の行） */\n-.rail-todo-head { display: flex; align-items: center; gap: 2px; border-radius: 9px; }\n-.rail-todo-head:hover { background: var(--hover); }\n-.rail-todo-head.on { background: var(--active); }\n-.rail-todo-head > .tab { flex: 1; min-width: 0; background: none; }\n-.rail-tog { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: 4px; border: 0; background: none; border-radius: 7px; color: var(--muted); cursor: pointer; padding: 0; }\n-.rail-tog:hover { background: var(--hover); color: var(--text); }\n-.rail-tog .rail-chev { margin-left: 0; }\n-.rail-tog[aria-expanded=\"true\"] .rail-chev { transform: rotate(90deg); }\n .rail-due { flex: none; font-size: 11px; font-weight: 500; color: var(--muted); }\n .rail-due.due-now { color: var(--danger); font-weight: 650; }\n .rail-due.due-soon { color: var(--warn); font-weight: 650; }\n-.rail-more { display: flex; align-items: center; padding: 4px 8px; border-radius: 7px; font-size: 12.5px; color: var(--muted); text-decoration: none; }\n+/* 「ほか N 件」（押すとその場で 5 件ずつ増える。画面へは飛ばない） */\n+.rail-more { display: flex; align-items: center; padding: 4px 8px; border: 0; border-radius: 7px; background: none; font: inherit; font-size: 12.5px; color: var(--muted); text-align: left; cursor: pointer; }\n .rail-more:hover { background: var(--hover); color: var(--text); }\n .rail-pre { flex: none; font-size: 11.5px; font-weight: 500; color: var(--muted); }\n .rail-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\ndiff --git a/engine/test/rail-logic.test.ts b/engine/test/rail-logic.test.ts\nindex 7dd9cfe..5246e23 100644\n--- a/engine/test/rail-logic.test.ts\n+++ b/engine/test/rail-logic.test.ts\n@@ -1,6 +1,6 @@\n // 左の列の TODO の段の決まり（rail-logic.js）。DOM を立てず、関数を直接呼ぶ\n import { describe, expect, test } from \"bun:test\";\n-import { railTodos, shortDue } from \"../public/js/rail-logic.js\";\n+import { RAIL_TODO_MAX, railTodoNext, railTodos, shortDue } from \"../public/js/rail-logic.js\";\n import { setBadDue } from \"../public/js/util.js\";\n \n const t = (id: string, turn?: string, o: Record<string, unknown> = {}) => ({ id, ...(turn ? { turn } : {}), title: `題${id}`, priority: 50, ...o });\n@@ -31,6 +31,35 @@ describe(\"左の列の TODO（railTodos）\", () => {\n   });\n });\n \n+describe(\"「ほか N 件」を押したときの増え方（railTodoNext）\", () => {\n+  test(\"押すたびに 5 件ずつ増え、全件出たら「ほか」が消える\", () => {\n+    // 押す → 描く、を繰り返す（押す先の件数は、いま出ている行の数から決まる）\n+    const todos = many(17);\n+    let shown = RAIL_TODO_MAX;\n+    const seen: number[] = [];\n+    const more: number[] = [];\n+    for (let i = 0; i < 10; i++) {\n+      const r = railTodos(todos, shown);\n+      seen.push(r.rows.length);\n+      more.push(r.more);\n+      if (!r.more) break;\n+      shown = railTodoNext(shown, r.total);\n+    }\n+    expect(seen).toEqual([5, 10, 15, 17]); // 5 件ずつ増え、最後は全件で止まる\n+    expect(more).toEqual([12, 7, 2, 0]); // 全件出たところで「ほか」は消える（0）\n+  });\n+  test(\"増えるのは 5 件ちょうど。全件を超えない\", () => {\n+    expect(railTodoNext(5, 100)).toBe(10);\n+    expect(railTodoNext(10, 100)).toBe(15);\n+    expect(railTodoNext(15, 16)).toBe(16); // 全件が先に来たら、そこで止まる\n+    expect(railTodoNext(5, 6)).toBe(6);\n+  });\n+  test(\"全件が 5 件以下なら、増やす先は全件（「ほか」は出ていない）\", () => {\n+    expect(railTodoNext(RAIL_TODO_MAX, 0)).toBe(0);\n+    expect(railTodoNext(RAIL_TODO_MAX, 3)).toBe(3);\n+  });\n+});\n+\n describe(\"期限の短い書き方（shortDue）\", () => {\n   const now = new Date(2026, 10, 25);\n   test(\"今年は月/日、ほかの年は年も付ける\", () => {\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-10T18:18:29Z",
+        "event_type": "pr_diff",
+        "id": "pr-169-diff",
+        "layer": "github-context",
+        "sha": "ea4fceba",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "The reviewer found a real defect: growing rows push the rail's bottom fixtures off-screen. Let me look at the layout before fixing.\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9b4c4f65da060842",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -n '125,145p' engine/public/style.css && echo ---- && sed -n '655,680p' engine/public/style.css && echo ---- && sed -n '260,280p' engine/public/style.css\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-bec677622777860e",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -rn \\\"index.html\\\" engine/lib engine/test dev --include=*.ts --include=*.cjs 2>/dev/null | grep -v \\\"redistribut\\\\|e2e/installer\\\" | head -20\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The reviewer found a concrete merge-blocking defect: the rail doesn't absorb growing rows — expanding TODO rows pushes 使用量/業務中/設定 out of the fixed-height column. Accept it and fix.\n\nI need to look at the CSS layout to design a fix:\n- `#app { position: fixed; inset: 0 }` line 133\n- `#rail` line 191: flex column, padding\n- `.rail-tabs` line 203: flex column gap 2px, no max height, no scroll\n- `.rail-secs` line 213: `flex: 1; overflow-y: auto; min-height: 0`\n- `.rail-usage` line ~660/668: `flex: none`\n- `.rail-work`, `.rail-foot`: presumably flex: none.\n\nSo the overflow: railTabs grows unbounded (no flex-shrink relevant — it's a flex item with default flex-shrink 1 but content height min = auto, so it won't shrink below content). Since .rail-tabs has no min-height:0/overflow, it grows and pushes others out. Actually with flex:1 on .rail-secs and `min-height:0`, .rail-secs can shrink to 0, then the rest overflow.\n\nFix options:\n1. Cap `.rail-body` inside the TODO section: `max-height` + `overflow-y: auto`. Height in px or vh? Reviewer suggested this as smallest. But hard-coding max-height px fights with the resizable rail width... height cap on the TODO section body, e.g. `max-height: 40vh`? Hmm, the design: the TODO rows expand; each press adds 5 rows; the panel shouldn't push the bottom fixtures off. A viewport-proportional cap is reasonable.\n\n2. Make `.rail-tabs` scrollable and shrinkable: `.rail-tabs { min-height: 0; overflow-y: auto; }` — but then it competes with `.rail-secs { flex: 1 }`. Since .rail-tabs has default flex: 0 1 auto, with min-height:0 and overflow auto it can shrink and scroll. But .rail-secs would still take flex:1 of the remaining space... Flexbox: both items get shrink; .rail-secs flex-grow 1 basis 0% → it takes remaining space after .rail-tabs content; if .rail-tabs content is huge, .rail-secs shrinks to 0 (allowed by min-height:0) and .rail-tabs shrinks to remaining, scrolling internally. That keeps 使用量/設定 visible. But the agents section would be crushed to 0 height — bad. Hmm, the reviewer noted that too.\n\nBetter approach: give both sections a share. What's the ideal UX? With TODO expanded to 20 rows, the TODO section body should scroll rather than eat the column.\n\nI think the cleanest minimal fix: cap the TODO段's `.rail-body` height and make it scroll. But how much? The rail column height varies. A `max-height` in `vh` units is viewport-relative and ignores the rest of the rail's content (brand, tabs, usage box which itself is up to 45vh).\n\nAlternative: make the whole rail's mid-area scroll. Structure: the rail has: brand, #railTabs, #railSecs (flex:1, scroll), #railUsage, #railWork, .rail-foot, grip. The usage box has max-height 45vh.\n\nMaybe simplest robust: `.rail-tabs { min-height: 0; overflow-y: auto; }` plus `.rail-secs { flex: 1; min-height: 0 }` → the two compete. With flex-shrink 1 on rail-tabs and flex-grow 0, and .rail-secs grow 1 shrink 1: when content overflows, shrink is proportional to base size. Hmm, tricky/unpredictable.\n\nCleaner design: wrap TODO rows so the section body scrolls within a share of the rail. I could set on `.rail-todo-body`... but the TODO section's body uses `.rail-body` like agents.\n\nWhat if both sections share scrolling at the column level: put railTabs + railSecs inside a scrollable middle region and keep usage/work/foot fixed as `flex: none`? That's the more structural fix: the mid region scrolls as a whole (TODO rows + agents). Then 使用量・業務中・設定 always stay. But then the agents section inside the scroll region: `.rail-secs { flex: 1; overflow-y: auto }` would need to become non-scrolling (its own scroll removed) while its parent scrolls. Changing .rail-secs' own scroll behaviour affects the existing agents section: currently agents rows scroll within .rail-secs (with 古いもの/しまったもの folded). If the mid region scrolls instead, agents and TODO both scroll together — fine and arguably better.\n\nBut that's a bigger change: need a wrapper element in index.html? index.html is engine/public/index.html — is it generated? No, it's the app's own HTML, editable. But wait: is index.html generated from something? Let me check. There might be a boot/asset pipeline that copies public/. Editing index.html is fine (it's the source).\n\nHmm, but minimal is better. Let me think about what's genuinely right and small.\n\nOption A (reviewer's small suggestion): `#railTabs .rail-body { max-height: <something>; overflow-y: auto; }`. But hard-coded px max-height for a rail whose height varies from ~500px to 1200px. Use `max-height: 45vh`? The usage box already uses 45vh. Hmm.\n\nActually — think about what the TODO rows compete with. The rail is a column: brand (~50px), tabs (TODO section + チャット ~40px), secs (agents, flex 1), usage (flex none, up to 45vh), work (~40), foot (~40). The natural constraint is: the TODO section body should be able to grow but not squeeze the rest. Which is exactly what flexbox does if the *mid area* is the flexible thing — i.e. the TODO body should be part of a flexible, scrollable region.\n\nCurrently .rail-secs is the flexible region. The TODO section sits above it in .rail-tabs, unflexible... Let's restructure minimally at CSS level only:\n\n- `.rail-tabs { flex: 1 1 auto; min-height: 0; overflow-y: auto; }`? Then when TODO grows, which region gives? Both are shrinkable; the result depends. To keep it deterministic, give each a max share? Hmm.\n\nCleanest deterministic: make the whole mid area (railTabs + railSecs) one scroll container. Do it without adding a wrapper to index.html? Could wrap via CSS? No.\n\nAlternative without index.html change: make `.rail-tabs` and `.rail-secs` both scroll independently with explicit constraints:\n- `.rail-secs { flex: 1; min-height: 0; overflow-y: auto }` (unchanged)\n- `.rail-tabs { min-height: 0; overflow-y: auto }` → shrinkable, so when the todo grows, .rail-tabs gets bounded by available space after .rail-secs's min... but .rail-secs has min-height 0 and flex-grow 1, basis 0. Flex resolution: free space distributed after hypothetical sizes. With .rail-tabs's content huge, both need shrink. Total content > container → shrink proportional to flex-basis. .rail-secs basis 0%?? `flex: 1` = `1 1 0%`. So .rail-secs hypothetical main size = 0. .rail-tabs hypothetical = its content height (large). Sum >> container. Shrink is distributed proportional to base size × shrink factor: .rail-secs base 0 → shrinks 0; .rail-tabs base huge → shrinks everything down to container. Result: .rail-tabs shrinks to fill the whole remaining space (container - 0), and .rail-secs gets 0 height. So agents crushed to nothing. Bad.\n\nSo I need both to get a share. E.g. `.rail-tabs { flex: 1 1 auto; min-height: 0; overflow-y: auto }` and `.rail-secs { flex: 1 1 auto; min-height: 0; overflow-y: auto }` → both basis auto (content), equal grow 1. When content overflows: shrinking proportional to base content size. With TODO huge (say 800px) and agents small (200px): the overflow gets distributed proportionally to base sizes → TODO shrinks more. It's proportional, not a fixed share. Reasonable-ish but non-deterministic-feeling.\n\nAlternatively make it explicit and simple: cap the TODO section body with `max-height` in `vh`, as the reviewer suggested. Not great but predictable, minimal, and doesn't disturb the agents section.\n\nHmm. Think about what looks right. On a 700px-high window: brand 50 + tabs (チャット 40 + TODO head 40) + agents… The usage box max-height 45vh = 315px. Rail padding 14+10. Work 40, foot 40. Total fixed ≈ 50+80+315+80+24 = 549 → ~150px for agents. So there isn't much room; TODO rows at even 10 rows (~35px each = 350px) will already overflow. So any layout where TODO grows freely steals from agents.\n\nTherefore TODO body needs its own cap regardless. What cap? Something like `max-height: 40vh` would already be too much on a 700px window (280px)... but it would still overflow because it's *additional* content on top of the rest. Actually no: with a cap, the total column content could still exceed the height: 50+40+280(TODO cap)+0(agents)+315(usage)+80+24 = 789 > 700. Overflow again.\n\nSo a pure \"cap\" doesn't guarantee the fixtures stay. A robust answer: the middle region (tabs + secs) is the flexible, scrollable area; usage/work/foot are flex:none and always visible.\n\nThat's the structural fix and it's the honest one. To get the mid region, I need a wrapper element. Options: add a `<div class=\"rail-mid\">` around #railTabs and #railSecs in index.html. Is index.html editable and not generated? Let me check whether anything writes index.html (e.g. a build step). engine/public is served statically; there's `boot/assets.ts` maybe. Let me verify.\n\nBut careful: `$(\"railTabs\")` and `$(\"railSecs\")` lookups still work inside a wrapper.\n\nThen CSS:\n```css\n.rail-mid { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }\n.rail-tabs { display: flex; flex-direction: column; gap: 2px; }\n.rail-secs { display: flex; flex-direction: column; gap: 2px; }  /* no longer flex:1/overflow */\n```\nHmm, but .rail-secs no longer scrolls on its own → the agents list and TODO rows share one scroll. The gap between them is 2px, they'd be adjacent — previously .rail-secs had margin-top: 2px.\n\nWait, but there's a subtlety: the railTabs holds [TODO section, チャット tab]. So the mid scroll region contains TODO section, チャット tab, agents section — that's a natural single scroll area. Good.\n\nBut: does anything rely on rail-secs scrolling? Only visuals. Also `#railSecs` has `toggle` listener; unaffected.\n\nIs this within scope of the reviewer's finding? Yes: \"直し方は、増えた行がスクロールするか高さで止まる形にすること\" and \"`#railTabs` 自体をスクロールさせるなら、`.rail-secs` の `flex: 1` と場所を取り合ってエージェント段が潰れないことも一緒に確かめてください\" — exactly: they'd accept a solution that keeps agents from being crushed.\n\nWrapping in one scroll container satisfies both: nothing gets crushed (they just extend the scroll region), and the fixtures stay because they're outside the scroll region.\n\nBut hmm — with one shared scroll container, the scrollbar appears at the .rail-mid right edge; fine.\n\nAlternatively avoid touching index.html: make `#railTabs` itself the scroll container and reset `.rail-secs` to non-flex:\n\n```css\n.rail-tabs { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }\n.rail-secs { flex: none; display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }\n```\nThen the TODO rows + チャット scroll inside railTabs, and agents (tall list) never scrolls → agents section with many agents would grow and push the fixtures out. Bad: agents currently relies on its own scroll.\n\nUnless: give both `flex: 1 1 auto; min-height: 0; overflow-y: auto`... indeterminate as analysed.\n\nSo the wrapper is the right structural fix: one scroll region for the navigational part, fixtures fixed. That keeps `.rail-secs`'s raison d'être (\"段の並びだけが流れ、使用量・つながりは下に残る\") — now the whole nav area flows.\n\nLet me check whether index.html is safe to edit (not generated). Search for anything generating index.html.\n\nAlso: does the app rely on `#railTabs`/`#railSecs` being direct children of #rail for CSS? `.rail-tabs`/`.rail-secs` selectors are by class, not descendant of #rail specifically. Fine.\n\nOne more thing: the reviewer's own wording suggests the smallest fix might be enough. But the smallest fix (cap TODObodY) can't guarantee. My structural fix requires an HTML change, which reviewers may see as bigger but correct.\n\nHmm, hold on. Is there an even simpler CSS-only option that guarantees the fixtures stay? What if `.rail-tabs` gets `flex: 0 1 auto; min-height: 0; overflow-y: auto;` and `.rail-secs` keeps `flex: 1; min-height: 0; overflow-y: auto`? Analysed: rail-secs gets crushed to 0 first (basis 0%). Bad.\n\nWhat if `.rail-secs` gets an explicit minimum share, e.g. `flex: 1 1 0; min-height: 120px`? Then with TODO huge: shrink distributes... rail-tabs basis auto (huge content), shrink 1; rail-secs basis 0, shrink 1 → rail-secs can't shrink below 120px. rail-tabs shrinks to (container - 120). So: TODO scrolls within available space, agents always keeps ≥120px. That's a CSS-only fix with no HTML change:\n\n```css\n.rail-tabs { min-height: 0; overflow-y: auto; }  /* grows, then scrolls; min-height:0 lets flex shrink it */\n.rail-secs { flex: 1; min-height: 120px; overflow-y: auto; }\n```\nWait: does rail-tabs need `flex-shrink: 1`? Default `flex: 0 1 auto` → shrink 1 yes. And `min-height: 0` allows shrinking below content. Then rail-tabs scrolls internally. rail-secs with min-height:120px keeps 120px.\n\nThen total = brand + rail-tabs(shrunk) + rail-secs(≥120) + usage + work + foot ≤ container? Usage is up to 45vh with `flex: none`; work/foot/brand fixed. If usage+others already exceed the container, overflow again, but that's pre-existing behaviour (usage box capped at 45vh).\n\nHmm, but do I want `.rail-secs` min-height 120px hard-coded? It's a magic number, but it's the \"agents always visible\" floor. Alternatively min-height: 0 and rely on.... no.\n\nCompare with the wrapper approach: wrapper needs index.html edit + CSS moves; the systems get: nav region scrolls as one, fixtures fixed. Both work. The wrapper is cleaner conceptually (\"the navigation scrolls; the fixtures don't\"), no magic floor, and matches the documented promise \"使用量とつながりは下に残る\".\n\nBut the wrapper changes the DOM: `#railTabs` and `#railSecs` become siblings inside `.rail-mid`. `.rail-tabs` loses nothing. `.rail-secs` loses `flex: 1; overflow-y: auto` — its own scroll. Note: the agents section currently scrolls independently, meaning \"古いもの\" list scrolls while usage stays. With the wrapper, scrolling the mid area scrolls both. Equivalent enough.\n\nRisk: `.rail-secs { flex: 1 }` removal — is `.rail-secs` used elsewhere? Only here.\n\nHmm, one more consideration: without a wrapper, could I make `#rail` itself scroll but keep usage/work/foot sticky? No.\n\nDecision: wrapper `.rail-mid`. It's about 6 CSS lines + 2 lines of HTML, and deletes `.rail-secs`'s flex/overflow. Also update the CSS comment.\n\nWait — careful about `.rail-tabs` and `.rail-secs` being inside a scroll container: `.rail-mid { flex: 1; min-height: 0; overflow-y: auto; }`. Its children sizes are content-based. Fine.\n\nHmm, but there's a catch: `overflow-y: auto` on `.rail-mid` — when the TODO段 grows to 20 rows, the mid area scrolls; the user pressing \"ほか\" repeatedly will see rows appear and the scroll region grow; the newly added rows are below the fold (need scrolling). That's acceptable — but should it auto-scroll? Not needed.\n\nAnother catch: pressing \"ほか N 件\" replaces innerHTML → scroll position of `.rail-mid` is preserved (not reset, since the container itself isn't re-rendered; only its children's innerHTML). Good — preserving scroll matters. Actually careful: `#railTabs`'s innerHTML is replaced; the scroll container is `.rail-mid` (its parent), so its scrollTop persists as long as the content is at least as tall. Good, better than scrolling railTabs.\n\nAlso: is index.html regenerated anywhere? Let me check quickly (e.g. a script that writes public/index.html, or a test asserting index.html structure with specific nesting). Also check tests that read index.html and assert order of ids (theme.test.ts checks link order). Also maybe a test asserts `#railTabs` is a direct child? Let me grep tests for railTabs/index.html structure.\n\nLet me look at index.html around the rail and check for generation.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_d09edc5f-24e5-42d6-afb2-5f0f89e98abd",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\".ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }\\n.muted { color: var(--muted); }\\n.small { font-size: 12.5px; }\\n.empty { color: var(--muted); padding: 24px 4px; text-align: center; }\\n.empty.big { padding: 56px 16px; }\\nbutton, input, textarea, select { font: inherit; color: inherit; }\\n\\n/* 高さは 100dvh で決めず、画面いっぱいに固定する（スマホの PWA で、上から引いて読み込み直すと下のタブが消えた） */\\n#app { display: flex; position: fixed; inset: 0; }\\n\\n/* ---------- ボタン・小物 ---------- */\\n\\n.btn {\\n  display: inline-flex; align-items: center; gap: 6px;\\n  border: 1px solid var(--line); background: var(--surface); color: var(--text);\\n  border-radius: 9px; padding: 7px 14px; cursor: pointer; white-space: nowrap; line-height: 1.3;\\n}\\n.btn:hover { background: var(--hover); }\\n.btn.sm { padding: 5px 11px; font-size: 13px; }\\n.btn.sm .ic { width: 15px; height: 15px; }\\n.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }\\n----\\n.u-leg i.u-leg-line.dashed { border-top-style: dashed; }\\n.u-tip { position: absolute; top: 18px; z-index: 1; pointer-events: none; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 11.5px; line-height: 1.5; color: var(--text); white-space: nowrap; box-shadow: var(--shadow); }\\n.u-tip .u-tip-h { color: var(--muted); }\\n.usage-bar { height: 4px; border-radius: 99px; background: var(--hover); overflow: hidden; }\\n.usage-bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }\\n.rail-usage { padding: 10px 8px 2px; border-top: 1px solid var(--line); margin-top: 8px; max-height: 45vh; overflow-y: auto; flex: none; }\\n.ag-usage { display: none; }\\n\\n/* ---------- 古いもの（48 時間動きのないもの。表示だけ畳む） ---------- */\\n\\ndetails.old > summary.lane-h { color: var(--muted); font-weight: 600; font-size: 13px; }\\n.rail-old > summary { font-size: 12px; color: var(--muted); padding: 6px 10px 4px; cursor: pointer; list-style: none; }\\n.rail-old > summary::-webkit-details-marker { display: none; }\\n.rail-old > summary::before { content: \\\"▸ \\\"; font-size: 10px; }\\n.rail-old[open] > summary::before { content: \\\"▾ \\\"; }\\n\\n/* ---------- しまったもの（見るだけ。アイコンの色を落とし、目的は 2 行まで） ---------- */\\n\\n.ret .avatar { filter: grayscale(0.6); opacity: 0.75; }\\n.ag-row.ret .ag-prev { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }\\n.ret-page { max-width: 760px; margin: 0 auto; padding: 16px 20px 40px; }\\n.ret-meta { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font-size: 13.5px; margin: 0 0 18px; }\\n.ret-meta dt { color: var(--muted); }\\n.ret-meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }\\n.ret-h { font-size: 13px; color: var(--muted); margin: 4px 0 8px; font-weight: 600; }\\n\\n----\\n.wk-sw i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .15s; }\\n.wk-sw.on { background: var(--accent); }\\n.wk-sw.on i { transform: translateX(12px); }\\n.rail-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 8px 2px; border-top: 1px solid var(--line); margin-top: 8px; font-size: 12.5px; }\\n.conn { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); min-width: 0; }\\n.conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); flex: none; }\\n.conn.ok .conn-dot { background: var(--ok); }\\n.rail-settings { color: var(--text-2); text-decoration: none; padding: 3px 8px; border-radius: 7px; }\\n.rail-settings:hover, .rail-settings.on { background: var(--hover); color: var(--text); }\\n\\n/* ---------- 本文 ---------- */\\n\\n#main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface); }\\n#head {\\n  flex: none; display: flex; align-items: center; gap: 8px; min-height: 58px;\\n  padding: 8px 14px 8px 20px; border-bottom: 1px solid var(--line);\\n}\\n#backBtn { margin-left: -8px; }\\n.head-text { flex: 1; min-width: 0; }\\n#title { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\\n#sub { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":163}",
+      "tool_call_id": "chatcmpl-tool-9b4c4f65da060842"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"engine/lib/boot/assets.ts:12:// 画面のファイル。rel は public/ からの相対（\\\"index.html\\\"・\\\"js/app.js\\\"）。無ければ null。外へ出るパスは呼ぶ側が断る\\nengine/lib/web/static.ts:17:    rel = pathname === \\\"/\\\" ? \\\"index.html\\\" : decodeURIComponent(pathname).replace(/^[\\\\\\\\/]+/, \\\"\\\");\\nengine/test/theme.test.ts:113:  test(\\\"index.html は、スタイルのあと・app.js の前に theme-boot.js を読む（ちらつかない）。theme-color は 1 つ（JS が直す）\\\", () => {\\nengine/test/theme.test.ts:114:    const html = read(\\\"index.html\\\");\\nengine/test/todo-dialog.test.ts:234:  test(\\\"index.html の閉じるは ×（icon-btn dlg-close、中身は空）。文字の「閉じる」ボタンは残っていない\\\", () => {\\nengine/test/todo-dialog.test.ts:235:    const html = src(\\\"index.html\\\");\\nengine/test/todo-dialog.test.ts:278:  const html = readFileSync(new URL(\\\"../public/index.html\\\", import.meta.url), \\\"utf8\\\");\\nengine/test/release-pack.test.ts:80:      \\\"engine/public/index.html\\\",\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":153}",
+      "tool_call_id": "chatcmpl-tool-bec677622777860e"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-94a6f69059d73bb7",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -rn 'rail\\\"' engine/public/js/*.js | head; echo ----; grep -rn \\\"railTabs\\\\|railSecs\\\" engine/public/js engine/public/index.html\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "index.html is a hand-written source file (served statically). Editing it is fine; release-pack lists it as packed file.\n\nNow check `.rail-usage` — `flex: none; max-height: 45vh; overflow-y: auto`. `.rail-work`, `.rail-foot` are not `flex: none` explicitly — default flex 0 1 auto, content-sized with shrink 1; they can shrink but min-content keeps them. So overflow goes off-screen as the reviewer said.\n\nDesign: add a wrapper `.rail-mid` around #railTabs and #railSecs.\n\nWait, alternatively, can I avoid the HTML change by making `#rail` itself a grid? Changing #rail to `display: grid; grid-template-rows: auto 1fr auto auto auto` would need the mid wrapper anyway for the two elements... unless railTabs gets its own row with `overflow: auto` and railSecs gets `1fr`. That is: railTabs row = `minmax(0, auto)`? Grid rows: brand auto, tabs auto (but capped/scrollable), secs 1fr, usage auto, work auto, foot auto. With grid, `grid-template-rows: auto auto minmax(0,1fr) auto auto auto auto` and `.rail-tabs { overflow-y: auto; min-height: 0 }`? In grid, an `auto` row still grows with content and pushes total beyond container; the `1fr` row shrinks to 0 (minmax(0,1fr)). So agents crushed to 0 again. Then total still overflows. So grid alone doesn't fix.\n\nOK: the wrapper it is. Design:\n\nindex.html:\n```html\n      <!-- 行き先（タブと段）。行が増えたら、この中だけがスクロールする（使用量・つながりは下に残る） -->\n      <div class=\"rail-mid\">\n        <div id=\"railTabs\" class=\"rail-tabs\"></div>\n        <!-- エージェントの段（見出しの行で開け閉め、右のアイコンでその画面へ） -->\n        <div id=\"railSecs\" class=\"rail-secs\"></div>\n      </div>\n```\n\nWait, the existing comment `<!-- エージェントの段（見出しの行で開け閉め、右のアイコンでその画面へ） -->` — now TODO is also a section rendered into railTabs. Update comments: railTabs comment could say 「タブと TODO の段（段は app.js が置く。TODO は行を下に出す）」.\n\nCSS:\n```css\n/* 画面の行き先（タブ・段）。行が増えても、この中だけがスクロールして、使用量・つながりは下に残る */\n.rail-mid { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }\n.rail-tabs { display: flex; flex-direction: column; gap: 2px; }\n.rail-secs { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }\n```\nand delete `flex: 1; overflow-y: auto; min-height: 0;` from .rail-secs.\n\nHmm: `.rail-secs` had `margin-top: 2px` and flex:1. Now without flex it's content height. Fine.\n\nAlso the CSS comment at 212 mentioning \"段の並びだけが流れ、使用量・つながりは下に残る\" — that now belongs to .rail-mid. Move it there.\n\nWait, one thing: `.rail-mid` scrolling means the whole nav scrolls. When the TODO section is collapsed/expanded it works.\n\nBut another issue: with 20 TODO rows, the user presses 「ほか」 and rows are appended below the visible area (the mid region already full). They'd have to scroll. Should the mid region auto-scroll to reveal the new rows? Nice-to-have; skip (and the reviewer didn't ask).\n\nHmm — but is scrolling the whole nav region actually better than capping the TODO body? Consider agents: previously `.rail-secs` had its own scroll, so with many agents only the agents list scrolled, keeping the \"チャット/TODO\" area fixed. Now everything scrolls together. Acceptable.\n\nWait, is there a risk that the reviewer's \"いちばん小さいのは TODO 段の .rail-body に上限の高さと overflow-y: auto を付ける形\" is what they'd prefer? They said either is fine provided agents isn't crushed. My wrapper approach: neither crushed (both scroll together).\n\nHmm, but hold on. With the wrapper, is `使用量とつながりは下に残る` guaranteed? `.rail-usage` is `flex: none` with `max-height: 45vh`. brand, railWork, rail-foot are `flex: 0 1 auto` with min-content heights — they won't shrink below content. The mid has `flex: 1; min-height: 0` so it yields all extra space. Sum of fixed parts could still exceed a very short window (e.g. 400px tall with usage 45vh=180)... pre-existing risk, not mine.\n\nLet me now also double check: does `#railTabs`'s scroll matter for the 60s interval re-render? No.\n\nAnother thought: could I avoid the index.html edit by making `.rail-tabs` the scroll container and giving `.rail-secs` `flex: 1 1 auto; min-height: 0; overflow-y: auto` plus `.rail-tabs { flex: 0 1 auto; min-height: 0; overflow-y: auto }` — indeterminate as analysed. Skip.\n\nLet me implement the wrapper.\n\nThen I must verify: no JS relies on `#railTabs.parentElement` or children of #rail. grep for `rail`.children / parentNode in app.js. Let me check quickly. Also check `$(\"rail\")`.\n\nAlso the bootstrap `$` function: `const $ = (id) => document.getElementById(id)` presumably. Works anywhere in the tree.\n\nLet me grep for \"rail\\\"\" usage.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_b897e262-9a02-4521-8f3e-309002bb40b9",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"engine/public/js/app.js:282:  const w0 = $(\\\"rail\\\").getBoundingClientRect().width;\\n----\\nengine/public/js/app.js:190:  setHtml(\\\"railTabs\\\", links.slice(0, -1).map((l, i) => (TABS[i][0] === \\\"todo\\\" ? railTodo(tab === \\\"todo\\\") : l)).join(\\\"\\\")); // 左の列のタブは、エージェント以外（エージェントは下の段）。TODO は、無印の行を下に出す段にする\\nengine/public/js/app.js:249:  setHtml(\\\"railSecs\\\", html);\\nengine/public/js/app.js:263:$(\\\"railSecs\\\").addEventListener(\\\"click\\\", toggleRail);\\nengine/public/js/app.js:264:$(\\\"railTabs\\\").addEventListener(\\\"click\\\", toggleRail);\\nengine/public/js/app.js:267:$(\\\"railSecs\\\").addEventListener(\\\"toggle\\\", (e) => e.target.classList?.contains(\\\"rail-old\\\") && (e.target.open ? railFoldOpen.add(e.target.dataset.k) : railFoldOpen.delete(e.target.dataset.k)), true);\\nengine/public/index.html:25:      <div id=\\\"railTabs\\\" class=\\\"rail-tabs\\\"></div>\\nengine/public/index.html:27:      <div id=\\\"railSecs\\\" class=\\\"rail-secs\\\"></div>\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":147}",
+      "tool_call_id": "chatcmpl-tool-94a6f69059d73bb7"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8c54cb9eca9cb285",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"engine/public/index.html:20-34\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Good — nothing depends on the parent structure. Implement:\n\nindex.html around lines 24-28.\n\nThen CSS.\n\nAlso, since the mid region scrolls, the click listener for toggleRail is on the individual divs — fine.\n\nLet me edit index.html.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_1f742df0-5e3f-4f71-b5bc-b7db3fc447de",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "engine/public/index.html lines 20-34 of 117\n\n20\t<body>\n21\t  <div id=\"app\">\n22\t    <!-- 左の列（PC） -->\n23\t    <nav id=\"rail\" aria-label=\"画面\">\n24\t      <div class=\"brand\"><span class=\"brand-mark\" aria-hidden=\"true\"></span>ワークスペース</div>\n25\t      <div id=\"railTabs\" class=\"rail-tabs\"></div>\n26\t      <!-- エージェントの段（見出しの行で開け閉め、右のアイコンでその画面へ） -->\n27\t      <div id=\"railSecs\" class=\"rail-secs\"></div>\n28\t      <div id=\"railUsage\" class=\"rail-usage\"></div>\n29\t      <!-- 業務中・業務外（行のどこを押しても切り替わる。見出しの札と同じ状態） -->\n30\t      <div id=\"railWork\" class=\"rail-work\" hidden><span id=\"railWorkLab\" class=\"wk-lab\"></span><button id=\"railWorkSw\" type=\"button\" class=\"wk-sw\" role=\"switch\" aria-label=\"業務中（通知）\"><i></i></button></div>\n31\t      <div class=\"rail-foot\">\n32\t        <span id=\"conn\" class=\"conn\"><span class=\"conn-dot\"></span><span id=\"connText\">つないでいます…</span></span>\n33\t        <a id=\"railSettings\" href=\"#/settings\" class=\"rail-settings\">設定</a>\n34\t      </div>\n\n[83 more lines. Continue with read(path: \"engine/public/index.html:35\"), or add offset: 35 to this call.]",
+      "tool_call_id": "chatcmpl-tool-8c54cb9eca9cb285"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-93d85cacb26151a2",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"      <!-- 行き先（タブと段）。行が増えたら、この中だけがスクロールし、使用量・業務中・設定は下に残る -->\\n      <div class=\\\"rail-mid\\\">\\n        <div id=\\\"railTabs\\\" class=\\\"rail-tabs\\\"></div>\\n        <!-- 段（見出しの行で開け閉め、右のアイコンでその画面へ）。TODO の段は app.js が railTabs に置き、エージェントの段はここに置く -->\\n        <div id=\\\"railSecs\\\" class=\\\"rail-secs\\\"></div>\\n      </div>\", \"old_string\": \"      <div id=\\\"railTabs\\\" class=\\\"rail-tabs\\\"></div>\\n      <!-- エージェントの段（見出しの行で開け閉め、右のアイコンでその画面へ） -->\\n      <div id=\\\"railSecs\\\" class=\\\"rail-secs\\\"></div>\", \"path\": \"engine/public/index.html\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/public/index.html.",
+      "tool_call_id": "chatcmpl-tool-93d85cacb26151a2"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a2f6806667b2efcd",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"/* 画面の行き先（タブと段）。行が増えても、この中だけがスクロールして、使用量・つながりは下に残る */\\n.rail-mid { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }\\n.rail-tabs { display: flex; flex-direction: column; gap: 2px; }\", \"old_string\": \".rail-tabs { display: flex; flex-direction: column; gap: 2px; }\", \"path\": \"engine/public/style.css\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Oops, the comment I wrote says \"行き先（タブと段）...\" but the text begins with \"行き先\" — fine, but I typed \"行き先（タブと段）。行が増えたら、\" — let me check: I wrote \"行き先（タブと段）。行が増えたら、この中だけがスクロールし、使用量・業務中・設定は下に残る\". Good.\n\nWait I actually wrote \"行き先（タブと段）。行が増えたら...\" — checking the new_string: `<!-- 行き先（タブと段）。行が増えたら、この中だけがスクロールし、使用量・業務中・設定は下に残る -->`. Yes.\n\nNow CSS.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_c3074401-a1e1-45ce-9559-a2c866eb5c4f",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/public/style.css.",
+      "tool_call_id": "chatcmpl-tool-a2f6806667b2efcd"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b4e23e95dec9c804",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すと開け閉めし、右のアイコンで画面へ */\\n.rail-secs { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }\", \"old_string\": \"/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すと開け閉めし、右のアイコンで画面へ。\\n   段の並びだけが流れ、使用量・つながりは下に残る */\\n.rail-secs { flex: 1; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }\", \"path\": \"engine/public/style.css\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/public/style.css.",
+      "tool_call_id": "chatcmpl-tool-b4e23e95dec9c804"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9f107349452f5411",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -n '200,220p' engine/public/style.css\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Hmm, I built the new_string oddly, copying the comment text wrong. Let me check the current state of that area — I want:\n\n```css\n/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すと開け閉めし、右のアイコンで画面へ */\n.rail-secs { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }\n```\n\nBut my new_string began with the old comment text \"/* 段（TODO・エージェント）はアコーディオン。...\" followed by the rail-secs rule? Let me look at the file now — old_string included the 2-line comment + rule; new_string was `/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すと開け閉めし、右のアイコンで画面へ */\\n.rail-secs {...}`. Wait no, I wrote in new_string:\n\"/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すと開け閉めし、右のアイコンで画面へ。\\n   段の並びだけが流れ、使用量・つながりは下に残る */\\n.rail-secs {...}\"? \n\nLet me just read the file.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_a962cf2c-229f-4afc-b69b-2b9a166e1405",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\".rail-resizing { cursor: col-resize; user-select: none; }\\n.brand { display: flex; align-items: center; gap: 9px; font-weight: 700; padding: 2px 8px 14px; }\\n.brand-mark { width: 20px; height: 20px; border-radius: 6px; background: linear-gradient(135deg, var(--accent), #a78bfa); }\\n/* 画面の行き先（タブと段）。行が増えても、この中だけがスクロールして、使用量・つながりは下に残る */\\n.rail-mid { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }\\n.rail-tabs { display: flex; flex-direction: column; gap: 2px; }\\n.tab {\\n  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px;\\n  color: var(--text-2); text-decoration: none; font-weight: 500;\\n}\\n.tab:hover { background: var(--hover); color: var(--text); }\\n.tab.on { background: var(--active); color: var(--accent); font-weight: 650; }\\n.tab .badge { margin-left: auto; }\\n/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すと開け閉めし、右のアイコンで画面へ */\\n.rail-secs { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }\\n.rail-head { display: flex; align-items: center; gap: 2px; border-radius: 9px; }\\n.rail-head:hover { background: var(--hover); }\\n.rail-head.on { background: var(--active); }\\n.rail-fold { flex: 1; min-width: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }\\n.rail-head .rail-fold:hover { background: none; }\\n.rail-head.on .rail-fold { color: var(--accent); font-weight: 650; }\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":147}",
+      "tool_call_id": "chatcmpl-tool-9f107349452f5411"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b8b34ce4a87a438c",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && python3 - <<'EOF'\\np='docs/design.md'\\ns=open(p,encoding='utf-8').read()\\nold=\\\"全件出ると消える。行は平らな行。使用量とつながりは下に残る。\\\"\\nnew=\\\"全件出ると消える。行は平らな行。タブと段の並びが長くなったら、その並び（`.rail-mid`）だけがスクロールし、使用量とつながりは下に残る。\\\"\\nassert s.count(old)==1\\nopen(p,'w',encoding='utf-8').write(s.replace(old,new))\\nprint(\\\"ok\\\")\\nEOF\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Good, the CSS is as intended.\n\nNow: does this actually fix the overflow? Verify with reasoning, but better — can I measure? A headless browser isn't available. Could I approximate with a layout test? No.\n\nHmm, is there any chance a lightweight DOM+CSS layout engine is in node_modules? No.\n\nReason carefully about the flex layout:\n\n`#rail` (line 191): `width: var(--rail-w); flex: none; display: flex; flex-direction: column; background; border-right; padding: 14px 10px 10px; position: relative;`\nChildren: .brand (auto), .rail-mid (flex: 1; min-height: 0; overflow-y: auto), #railUsage (flex: none; max-height 45vh), #railWork (auto), .rail-foot (auto), #railResize (position absolute → out of flow). \n\nColumn height = #app height (fixed inset 0) minus padding. Since .rail-mid has flex-grow 1, shrink 1, basis 0%, min-height 0 → it takes all the leftover space after the other items' hypothetical sizes, and it never forces overflow (it can shrink to 0 and scroll). The other items are content-sized and can't be pushed out *by* rail-mid's content, because rail-mid's content is inside a scroll container with min-height 0.\n\nCorrect: the overflow is now absorbed by .rail-mid's internal scroll. ✓\n\nBut careful: `.rail-usage` has `max-height: 45vh` and `flex: none` → basis auto = content height capped at 45vh. Plus brand/work/foot. If those + rail-mid's minimum (0) exceed the rail height, overflow occurs — pre-existing, unrelated to the row count. With rail-mid at 0, the rail would look broken but the fixtures would be visible. Fine.\n\nAlso: when TODO rows grow, does the agents section get crushed? No — both are inside rail-mid's content; rail-mid scrolls.\n\nOne more thing: `overflow-y: auto` on .rail-mid adds a scrollbar that takes width in classic scrollbar environments (Windows). The rail is 288px; a 15px scrollbar is noticeable but acceptable. Alternatively `scrollbar-gutter: stable`? Not needed.\n\nHmm, one consideration: previously .rail-secs had its own `overflow-y: auto`; now the scroll is on the parent, so the scrollbar appears at the very top (next to brand) region — fine.\n\nAnother: `.rail-mid` scrolls; the brand and rail-act clicks unaffected.\n\nHowever! There's a subtle regression: previously `.rail-secs { overflow-y: auto; flex: 1 }` meant the agents list scrolled within its own box. Now when the agents list is long, the whole nav scrolls, including the TODO section and the チャット tab scrolling out of view. Acceptable and arguably consistent.\n\nNow: is `panic` needed about `min-height: 0` on .rail-mid — yes included.\n\nNow also: does `overflow-y: auto` on the parent create a new scroll container that clips the rail-act hover tooltips? No tooltips (title attr only).\n\nLet me now double check index.html renders correctly and there's no test asserting the exact structure. Tests: theme.test.ts reads index.html for script order; todo-dialog.test.ts for the close button. Fine.\n\nAlso release-pack.test.ts lists engine/public/index.html as packed — unchanged path.\n\nNow run tests again, and review the whole diff.\n\nAlso: should I update docs/design.md to mention that the navigation area scrolls? The line says \"行は平らな行。使用量とつながりは下に残る。\" Now accurate: the nav (tabs + sections) scrolls, fixtures stay. Worth one clause: \"段と行が増えたら、その並びの中だけがスクロールし、使用量とつながりは下に残る\". Let me adjust that sentence minimally.\n\nCurrent (my earlier edit): \"…全件出ると消える。行は平らな行。使用量とつながりは下に残る。メニューは…\"\n\nChange \"行は平らな行。使用量とつながりは下に残る。\" → \"行は平らな行。タブと段の並びが長くなったら、その並びだけがスクロールし、使用量とつながりは下に残る。\"",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_ec4f155e-fb77-4750-b184-26c3997d4dcc",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"ok\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":156}",
+      "tool_call_id": "chatcmpl-tool-b8b34ce4a87a438c"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b4c3a6b2424bc72c",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | tail -6\", \"timeout_seconds\": 900}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-82c0301e348e2614",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git diff -- engine/public/index.html engine/public/style.css docs/design.md | head -80\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\\n 2140 pass\\n 30 skip\\n 0 fail\\n 13562 expect() calls\\nRan 2170 tests across 119 files. [16.42s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":16584}",
+      "tool_call_id": "chatcmpl-tool-b4c3a6b2424bc72c"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"diff --git a/docs/design.md b/docs/design.md\\nindex 2bc1fe0..224ba77 100644\\n--- a/docs/design.md\\n+++ b/docs/design.md\\n@@ -246,7 +246,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時\\n | エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧は PJ ラベル（`agent.md` の `pj`。未設定は「PJ なし」で最後）ごとに畳む（既定は開く。開け閉めはこの端末に覚える）。秘書は上に固定。まとめの中は要対応が先、あとは最後に動いた順。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・名前を変える（定義の label の行だけ書き換える）・PJ の付け替え（「その他」から。押すと小さい入力が出て、送ると `agent.md` の YAML の `pj` の行だけが書き変わる。空にすると外す。指示ではないので「定義が変わった」の知らせは出さず、会話も起こし直さない）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」（PJ も出す） |\\n \\n - TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（TODO は「t12」、済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（重さ・優先度・期限・更新の種類）。ただしスマホの TODO は、期限・札を題名の下の 2 行目に置く（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。無印は、形ではなく色で示す：期限が過ぎた・今日・明日のものは左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、無印の TODO だけ（人待ちの期限は相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。\\n-- PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すと開け閉めする（この端末に覚える。既定は開く。右端のリストのアイコンがその画面への入口）。TODO の段は無印の TODO を上から 5 件出し、残りは「ほか N 件」で、押すたびにその場で 5 件ずつ増え（画面へは飛ばない）、全件出ると消える。行は平らな行。使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に\\n\\n[454 characters dropped from the middle; 6000 shown]\\n\\nO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。\\n - 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、5 時間と週間だけを固定して出す（一覧だけがスクロールする）。値はサーバーが動いている会話から 5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁）、「推移」は利用枠の線（5 時間・週間）と、エージェントごとの積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。色はエージェントに付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。\\n - 会話の見出しの下：「サブエージェント n 件（裏 n・待つ n）」と「裏の処理 n 件」の 2 つの枠（ないものは出さない。既定は閉じる）。サブエージェントは、行の 2 行目に種類・モデル・経過時間・ツールの回数・トークンを出す（分からないものは出さない）。裏で動かしたものは SDK の一覧（`background_tasks_changed`）から、会話が終わるまで待つもの（一覧に入らない）は始まり（`task_started` の `is_backgrounded:false`。サブエージェントが中で起こしたもの＝`parent_task_id` ありは、会話が待っておらず起こした側の行が代わりになるので持たない）〜終わり（`task_updated`・`task_notification`。手すきになったら残さない）で持つ。ツールの回数・トークンは途中経過（`task_progress`）を 3 秒にまとめて送る。モデルは Agent ツールで指定したものか、サブエージェントの返事が流れてきたら実際に答えたもの。止めるボタンは裏で動いているものだけ（待つものは会話の「中断」で止める）。トレイの「裏 n 件」は、待つサブエージェントを数えない。\\n - しまったもの（`agents\\\\_retired\\\\`）：一覧（PC は左の列も）の最後に「しまったもの」で畳み、しまった新しい順に、名前・しまった日・PJ・目的（2 行まで）を出す（アイコンの色を落とし、状態の点は出さない）。押すと、目的・しまった日・フォルダと、引き継ぎメモ（`work\\\\handoff.md`）を整形して出す（`#/retired/<名前>`）。会話は見出しの「会話を見る」から、見るだけで開く（入力欄の代わりに、引き継ぎメモへの案内。サーバーは会話ファイルを読むだけで、会話は起こさない）。戻すボタンは置かない（戻すのは秘書）。引き継ぎメモの中のパスは、しまう前の場所（`agents/<名前>/…`）を指しているので、そこになく、しまった先にあれば、画面で開くファイルはそちらを出す（同じ名前のエージェントが動いていれば移さない）。同じ名前のエージェントがいれば（戻した・作り直した。定義が読めなくても）、そちらだけを出す。開いている会話のエージェントがしまわれた・戻されたら、画面は会話を取り直す（サーバーの一覧の番号が違うため）。\\ndiff --git a/engine/public/index.html b/engine/public/index.html\\nindex 99c9dc2..45fb6aa 100644\\n--- a/engine/public/index.html\\n+++ b/engine/public/index.html\\n@@ -22,9 +22,12 @@\\n     <!-- 左の列（PC） -->\\n     <nav id=\\\"rail\\\" aria-label=\\\"画面\\\">\\n       <div class=\\\"brand\\\"><span class=\\\"brand-mark\\\" aria-hidden=\\\"true\\\"></span>ワークスペース</div>\\n-      <div id=\\\"railTabs\\\" class=\\\"rail-tabs\\\"></div>\\n-      <!-- エージェントの段（見出しの行で開け閉め、右のアイコンでその画面へ） -->\\n-      <div id=\\\"railSecs\\\" class=\\\"rail-secs\\\"></div>\\n+      <!-- 行き先（タブと段）。行が増えたら、この中だけがスクロールし、使用量・業務中・設定は下に残る -->\\n+      <div class=\\\"rail-mid\\\">\\n+        <div id=\\\"railTabs\\\" class=\\\"rail-tabs\\\"></div>\\n+        <!-- 段（見出しの行で開け閉め、右のアイコンでその画面へ）。TODO の段は app.js が railTabs に置き、エージェントの段はここに置く -->\\n+        <div id=\\\"railSecs\\\" class=\\\"rail-secs\\\"></div>\\n+      </div>\\n       <div id=\\\"railUsage\\\" class=\\\"rail-usage\\\"></div>\\n       <!-- 業務中・業務外（行のどこを押しても切り替わる。見出しの札と同じ状態） -->\\n       <div id=\\\"railWork\\\" class=\\\"rail-work\\\" hidden><span id=\\\"railWorkLab\\\" class=\\\"wk-lab\\\"></span><button id=\\\"railWorkSw\\\" type=\\\"button\\\" class=\\\"wk-sw\\\" role=\\\"switch\\\" aria-label=\\\"業務中（通知）\\\"><i></i></button></div>\\ndiff --git a/engine/public/style.css b/engine/public/style.css\\nindex 983b420..6c66eb0 100644\\n--- a/engine/public/style.css\\n+++ b/engine/public/style.css\\n@@ -200,6 +200,8 @@ button, input, textarea, select { font: inherit; color: inherit; }\\n .rail-resizing { cursor: col-resize; user-select: none; }\\n .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; padding: 2px 8px 14px; }\\n .brand-mark { width: 20px; height: 20px; border-radius: 6px; background: linear-gradient(135deg, var(--accent), #a78bfa); }\\n+/* 画面の行き先（タブと段）。行が増えても、この中だけがスクロールして、使用量・つながりは下に残る */\\n+.rail-mid { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }\\n .rail-tabs { display: flex; flex-direction: column; gap: 2px; }\\n .tab {\\n   display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px;\\n@@ -208,9 +210,8 @@ button, input, textarea, select { font: inherit; color: inherit; }\\n .tab:hover { background: var(--hover); color: var(--text); }\\n .tab.on { background: var(--active); color: var(--accent); font-weight: 650; }\\n .tab .badge { margin-left: auto; }\\n-/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すと開け閉めし、右のアイコンで画面へ。\\n-   段の並びだけが流れ、使用量・つながりは下に残る */\\n-.rail-secs { flex: 1; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }\\n+/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すと開け閉めし、右のアイコンで画面へ */\\n+.rail-secs { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }\\n .rail-head { display: flex; align-items: center; gap: 2px; border-radius: 9px; }\\n .rail-head:hover { background: var(--hover); }\\n .rail-head.on { background: var(--active); }\\n\",\"stderr\":\"\",\"output_truncated\":true,\"execution_time_ms\":152}",
+      "tool_call_id": "chatcmpl-tool-82c0301e348e2614"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-83a0a700675549cf",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -n \\\"#rail\\\" engine/public/style.css\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "All 2140 tests pass again.\n\nNow, one issue with the `rail-mid` scroll: the reviewer wants verification that fixtures stay. I can't run a browser. But I can reason and state it as reasoning, not measurement. Alternatively — is there any HTML/CSS layout checker? No.\n\nHmm, one concern I should double-check: `.brand` and the rest are `flex: 0 1 auto`. With `.rail-mid` flex 1 basis 0, the free space calculation: container height H (rail content box). Items: brand (auto), rail-mid (basis 0, grow 1), railUsage (auto, ≤45vh), railWork (auto), rail-foot (auto). Hypothetical sizes sum = brand + 0 + usage + work + foot. If that sum ≤ H, rail-mid grows to fill (H - sum). If sum > H, overflow shrink applies to items with shrink 1 (all default 1) weighted by base size — brand/usage/work/foot would shrink a bit; rail-mid base 0 shrinks 0. Overflow would appear only if the fixtures themselves exceed H. With rail-mid's content, no contribution to the rail's height. ✓ Exactly what's wanted.\n\nAnother point: `overflow-y: auto` on `.rail-mid` — vertical padding? none. ok.\n\nBut wait: there's a wrinkle. `.rail-mid` is now a scroll container; `.rail-secs`'s `margin-top: 2px` is inside it, fine.\n\nOne more potential problem: since rail-mid is a scroll container, a `.rail-mid` scrollbar reduces inner width by ~15px on Windows/Edge — the design says Windows is a target (\"Windows\" mentioned a lot). This shrinks row widths slightly when scrolling appears. Acceptable; `scrollbar-gutter: stable` would reserve it always (constant width, no layout shift). Hmm, which is better? Without it, when the list grows enough to scroll, rows suddenly narrow by the scrollbar width — a small layout shift on pressing 「ほか」. With `scrollbar-gutter: stable`, the gutter is always reserved (rows are 15px narrower even without a scrollbar). On macOS overlay scrollbars this is moot.\n\nI'll skip scrollbar-gutter — it's tuning I can't verify visually, and the previous agents section had the same behaviour (its scrollbar appeared/disappeared). Keeping the same as before is defensible.\n\nNow update the PR body to describe the fix as it now stands (per the role contract: after a push that changes what the PR does, call update_pr).\n\nAlso mention: what the reviewer should check.\n\nWait — also I should reconsider whether the reviewer's smallest suggestion would have been enough and whether my structural change is justified. I'll explain in the PR body why not the per-body cap: a cap alone leaves the total column content able to exceed the window height (the fixtures are outside the capped area but the cap is picked without knowing the window), so the fixtures could still go off-screen; making the nav area the one flexible, scrolling region guarantees it regardless of window height. That's the \"why not\" the code comment can't hold — it belongs in the PR body. Good.\n\nAlso, in the code, should the CSS comment note why .rail-mid exists? It does: \"画面の行き先（タブと段）。行が増えても、この中だけがスクロールして、使用量・つながりは下に残る\".\n\nLet me commit and update the PR body.\n\nCommit message: why — \"TODO の行が増えても下の使用量・設定を押し出さないよう、行き先（タブと段）を 1 つのスクロールする入れ物にまとめる\".\n\nNote: commit_and_push again (the branch already exists; push will be a fast-forward).\n\nThen update_pr with a body describing the current state.\n\nAlso should I double check that no CSS elsewhere targets `#rail > .rail-tabs` or similar (direct child selectors)? grep for \"rail\" selectors with `>`: `#rail ...`. Let me grep '#rail' in style.css.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_ae14bf65-53a3-48af-90db-4a9bf2fd7d07",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"191:#rail {\\n730:  #rail { display: none; }\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":151}",
+      "tool_call_id": "chatcmpl-tool-83a0a700675549cf"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-aab8dd863dfb79ed",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\": \"行が増えても下の使用量・設定を押し出さないよう、左の列の行き先を 1 つのスクロールする入れ物にまとめる\\n\\nTODO 段の行が増えると、左の列は高さが決まった縦並びなので溢れた分が下へ出て、使用量・業務中・設定が\\n画面の外へ押し出され、戻せなくなっていた（レビューの指摘）。段の body に上限の高さを付けるだけでは、\\n窓の高さしだいで列の中身がまだ高さを超える。\\n\\nタブと段を .rail-mid にまとめ、そこだけを flex: 1; min-height: 0; overflow-y: auto にする。増えた行は\\nこの中でスクロールし、外にある使用量・業務中・設定は flex: none のまま下に残る（窓の高さによらない）。\\nエージェント段が潰れることもない（rail-mid の中身なので、段どうしで場所を取り合わない）。\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "No direct-child selectors. Good.\n\nCommit and push, then update the PR body.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_7b0b413e-77c4-4351-af37-df96a25973af",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "chatcmpl-tool-aab8dd863dfb79ed"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a312b8819d703c90",
+          "type": "function",
+          "function": {
+            "name": "update_pr",
+            "arguments": "{\"body\": \"## 変わること\\n\\n**「ほか N 件」は、押しても `#/todo` に飛ばず、その場で 5 件ずつ増やす**（`engine/public/js/app.js`）。全件出ると「ほか」の行は消える。増やす件数は決め打ちの **5 件**（`engine/public/js/rail-logic.js` の `RAIL_TODO_STEP`）。表示件数はこの画面を開いている間だけ覚え、`localStorage` には控えない（開け閉めの `store` の `rail.open` とは別で、そちらは今のまま）。\\n\\n**TODO 段の見出しを、エージェント段と同じ形にした**（`engine/public/js/app.js` の `railSec`）。段を出す関数を 1 つにし、TODO 段もエージェント段も `rail-head` / `rail-fold` / `rail-act` で出す。\\n\\n- 開け閉めは見出しの行（`rail-fold` のボタン）全体が押し所。以前の「タブのリンク＋右の小さな chevron ボタン」はやめた\\n- 今いる画面の段は見出しに色が付く（`rail-head on`）\\n- TODO 一覧への入口は、見出しの右端のリストのアイコン（`rail-act`、`#/todo`）。エージェント段とまったく同じ作り\\n- 開け閉めの覚えは `store` の `rail.open`（`todo` / `agents`）のまま\\n\\n**増えた行は、左の列の中だけでスクロールする**（レビュー指摘の修正）。タブと段を `.rail-mid` にまとめ、そこだけを `flex: 1; min-height: 0; overflow-y: auto` にした。外にある使用量・業務中・設定は `flex: none` のまま下に残るので、TODO を押し切って全件出しても画面の外へは出ない。エージェント段が潰れることもない（同じスクロールする入れ物の中身なので、段どうしで場所を取り合わない）。\\n\\n`engine/public/style.css` から、使われなくなった `.rail-todo-head` / `.rail-tog` と、`.rail-secs` の `flex: 1; overflow-y: auto` を消した。`.rail-more` は `<a href=\\\"#/todo\\\">` から `<button type=\\\"button\\\">` になったので、ボタンの既定（枠・地・字）を打ち消す行を足した。`engine/public/index.html` に `.rail-mid` の入れ物を足した。`docs/design.md`（左の列の説明）もこの動きに直した。\\n\\n## 直し方について（レビューへの返答）\\n\\n指摘の「`.rail-body` に上限の高さと `overflow-y: auto`」を採らなかった理由：上限の値を窓の高さから決められないため、`45vh` のような値を置いても、ブランド・タブ・使用量（最大 45vh）・業務中・設定の合計と足すと、窓が低いときは結局はみ出す。タブと段を 1 つのスクロールする入れ物にして、そちらだけを伸び縮みさせる方が、窓の高さによらず「使用量とつながりは下に残る」（`docs/design.md`）を保てる。`.rail-secs` の `flex: 1` は残していない（残すと TODO 段と場所を取り合い、エージェント段が潰れる）。\\n\\n## 挙動の細部\\n\\n- TODO が 0 件のときも段は出る（見出しは畳めて、右のアイコンから一覧へ行ける）。以前は 0 件だとタブだけだったので、**PC で TODO の画面へ行くのは、見出しの押下ではなく右端のリストのアイコンになる**\\n- 段の並び（TODO → チャット → エージェント）は変えていない。TODO 段は今までどおり `#railTabs` の中に出す（`#railSecs` に移すと、TODO がチャットの下に来て並びが変わるため）\\n- スクロールするのはタブと段の並び全体なので、エージェントが多いときも同じ入れ物がスクロールする（以前はエージェント段だけがスクロールしていた）\\n- 描き直すたびに左の列の innerHTML を作り直すので、キーボードで「ほか」を押すと焦点は外れる（開け閉めのボタンと同じ、前からある性質）。直していない\\n\\n## 確かめたこと\\n\\n- `bun test --isolate`（`.github/atomaton/config.yaml` の `test` と同じ除外）で **2140 pass / 30 skip / 0 fail**（119 ファイル）。今回足した `engine/test/rail-logic.test.ts` の 3 件を含む\\n- 足した試験は、押す→描くを繰り返して **5 → 10 → 15 → 17 件**と増え、`more` が **12 → 7 → 2 → 0** になること（全件で「ほか」が消えること）と、増分が 5 件ちょうどで全件を超えないこと\\n- `node --check` で `app.js` / `rail-logic.js` が構文として読めること\\n\\n**ブラウザーでは動かしていない。** この環境にはクリックを送れるブラウザーがなく（`dev/e2e` の試験は Edge 前提で CI からも外している）、見出しの見た目・押し所・溢れ方は実際の画面では確かめていない。`.rail-mid` の判断は CSS の flex の解釈からの見込みで、測った値ではない。マージ後に一度、PC の画面で次を見てほしい：\\n\\n1. 窓の高さを 700px ほどにして、無印の TODO を 20 件作り、左の列の「ほか N 件」を押し切る → 行は 5 件ずつ増え、全件出ると「ほか」が消える。**使用量・業務中/業務外・設定が画面の内側に残り**、増えた行はタブと段の並びの中でスクロールする\\n2. TODO 段の見出しの行を押す → エージェント段と同じように畳め、右端のリストのアイコンで `#/todo` へ行ける\\n3. 画面を読み込み直すと、畳んだ/開いたが覚えられている（`rail.open`）\\n4. エージェントが多い状態でも、エージェント段が潰れず、並び全体がスクロールする\\n\\n## 関連\\n\\nPart of #165。受け入れ基準のうち、「ほか N 件」で増えること・見出しの押し所がエージェント段と同じこと・TODO 一覧への入口が残ること・スマホ（左の列を出さない）に影響しないことを狙ったもの。`#rail` は 730 行目以降の幅の狭い表示で `display: none` のまま触っていない。\\n\", \"pull_number\": 169}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":169,\"url\":\"https://github.com/yuma-seno/hisho/pull/169\"}",
+      "tool_call_id": "chatcmpl-tool-a312b8819d703c90"
+    },
+    {
+      "role": "assistant",
+      "content": "PR #169 を更新しました。指摘された「行が増えると下の使用量・設定が画面の外へ出る」は、タブと段を 1 つのスクロールする入れ物（`.rail-mid`）にまとめる形で直しました。\n\n**直した内容。** `engine/public/index.html` で `#railTabs` と `#railSecs` を `.rail-mid` で包み、`engine/public/style.css:204` に `.rail-mid { flex: 1; min-height: 0; overflow-y: auto; … }` を置きました。`.rail-secs` の `flex: 1; overflow-y: auto` は外しています。増えた行はこの入れ物の中でスクロールし、外にある使用量（`flex: none`）・業務中/業務外・設定は下に残ります。エージェント段は同じ入れ物の中身になったので、TODO 段と場所を取り合って潰れることはありません。\n\n**`.rail-body` に上限の高さを付ける案を採らなかった理由。** 上限の値を窓の高さから決められないためです。ブランド・タブ・使用量（最大 45vh）・業務中・設定の合計に足すと、窓が低いときは `45vh` のような値でもはみ出します。伸び縮みする側を 1 つに決めて、そこだけスクロールさせる方が、窓の高さによらず `docs/design.md` の「使用量とつながりは下に残る」を保てます。\n\n**確かめたこと。** `bun test --isolate`（config.yaml の `test` と同じ除外）で 2140 pass / 30 skip / 0 fail（119 ファイル）。`node --check` は `app.js` / `rail-logic.js` とも通ります。PR 本文も今の内容に書き換え済みです。\n\n**確かめられていないこと。** ブラウザーが無いので、実際の溢れ方は測っていません。`.rail-mid` の判断は flex の解釈からの見込みです。マージ後、窓を 700px ほどにして TODO を 20 件で「ほか」を押し切り、使用量・設定が画面内に残ることと、エージェントが多い状態でエージェント段が潰れないことを見てください（PR 本文に 4 つの手順として書いてあります）。\n\n次は、この push に対する CI とレビューで判断してください。とくに `.rail-secs` から `flex: 1` を外した点（エージェント段のスクロールが段単体から並び全体に移る）が、意図どおりかを見てもらえればと思います。\n\n/atomaton",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now, the run should end by reporting back to `atomaton` (the agent that started this run) — wait, actually this run was started by the `atomaton` agent per the system prompt. But this run is a re-entry (review round). The role contract: \"If a review requests changes, inspect the current pull request and address only concrete findings, then validate, commit, and update the same pull request.\" The outcome is commit_and_push + update_pr. Since the PR already exists and CI validation was dispatched earlier... After pushing to the same PR, does CI re-run? Typically pushing triggers the validate workflow. The role contract says create_pr dispatches validation; for an update, pushing to the PR's branch should re-trigger validation via the pull_request synchronize event.\n\nSo now I write my report and end with `/atomaton`? The instruction at the top of this run says: \"This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next.\"\n\nHmm, but the current user message is the PR body plus the reviewer's comment — the re-invocation. The closing-message instruction in this run's context says to end with `/atomaton`. Let me follow that. But wait: would that be right? The role's outcome table says \"The work is implemented and validated → commit_and_push, then create_pr\" — create_pr already happened (the PR exists, and I updated it). Re-entry: \"If a review requests changes, inspect the current pull request and address only concrete findings, then validate, commit, and update the same pull request.\" So the delivery is the push + update_pr, which I did.\n\nEnding: my report + `/atomaton` line per the run instructions. Hmm, but that dispatches the atomaton agent on this issue, which is the agent that started this run — yes, \"report to whoever started this run... end with `/<that agent>`\".\n\nHowever: there's a subtlety — the reviewer is dispatched by CI after push. If I dispatch atomaton manually, both the review and the atomaton run proceed... The instruction is explicit in the run context: end with `/atomaton`. I'll follow it.\n\nThe report should answer the reviewer: the defect is fixed and how, and what I verified, plus what remains unverified.\n\nLet me write the closing message concisely with the reasoning, and note the honest limit (no browser).",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_be6108be-203a-4751-a0c3-37355e9c6c7f",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7596044496,
+        "agent": "engineer"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 1,
-      "snapshot_hash": "7027fa1700d89f27d65ad238989a214dc7581fd20e8d8460656e4ce6a9c81755",
-      "version": 1
+      "event_count": 4,
+      "snapshot_hash": "4d8eea5706b208893f38104a788d0fc3e80dadd73b8e25a3c4dd99913da19fc7",
+      "version": 1,
+      "type": "issue",
+      "session_number": "165"
     }
   },
   "atoma_runs": [
@@ -1260,6 +1693,29 @@
         }
       },
       "started": "2026-12-10T18:10:04Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-10T18:21:00Z",
+      "ended_because": "completed",
+      "iterations": 13,
+      "loop_recoveries": 0,
+      "messages": 123,
+      "seconds": 95,
+      "server_calls": {
+        "files": {
+          "edit": 3,
+          "read": 1
+        },
+        "github": {
+          "commit_and_push": 1,
+          "update_pr": 1
+        },
+        "shell": {
+          "bash": 8
+        }
+      },
+      "started": "2026-12-10T18:19:25Z"
     }
   ]
 }
