@@ -2,7 +2,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { bandLayout, bandOf, bandRuns, colorOf, railBox, startsBand, TAG_ORDER } from "../public/js/views/todo-tags.js";
+import { anyOpen, bandFoldKey, bandKey, bandKeyMatches, bandLayout, bandOf, bandRuns, bandsAt, colorOf, DEFAULT_BAND_KEY, railBox, startsBand, TAG_ORDER } from "../public/js/views/todo-tags.js";
+import { stickyTop } from "../public/js/views/talk-logic.js";
 
 const m = (n: number, todos: string[] = []) => ({ id: `m${n}`, by: "secretary", text: `x${n}`, todos });
 const plan = (todos: string[][]) => {
@@ -171,5 +172,86 @@ describe("帯と見出しの色（style.css・colorOf）", () => {
   test("済んだ TODO は灰（番号の色にしない）。机にない TODO（doneAt なし）は番号の色のまま", () => {
     expect(colorOf("t5", true)).toBe("var(--tag-done)");
     expect(colorOf("t5")).not.toBe("var(--tag-done)");
+  });
+});
+
+// 畳んだ帯（fold.js の band:<t の ID>。既定は開く）：見出しを出さず、段（lead・ends）を取らない。帯の上端に残す札は、メッセージの上端から
+describe("畳んだ帯（bandRuns・railBox・stickyTop・startsBand）", () => {
+  const its = (todos: string[][]) => todos.map((t, i) => m(i + 1, t));
+  const folded = (ids: string[]) => (id: string) => ids.includes(id);
+  const mk = (todos: string[][], ids: string[]) => {
+    const items = its(todos);
+    return bandRuns(items, bandLayout(items).cols, undefined, folded(ids));
+  };
+  const boxes = [{ top: 0, bottom: 100 }, { top: 110, bottom: 250 }, { top: 260, bottom: 320 }];
+  test("畳んだ帯は lead・ends に入らない（見出しの段を空けない）。開いている帯の段は詰める", () => {
+    const p = mk([["t1", "t2"], ["t1", "t2"]], ["t1"]);
+    expect([p.lead, p.ends]).toEqual([[1, 0], [0, 1]]);
+    expect([run(p, "t1").folded, run(p, "t2").rank, run(p, "t2").endRank]).toEqual([true, 0, 0]);
+  });
+  test("畳んだ帯の箱はメッセージの上端から下端まで。開いている帯は、畳んだ分だけ詰まった段に従う", () => {
+    const p = mk([["t1", "t2"], ["t1", "t2"]], ["t1"]);
+    expect(railBox(run(p, "t1"), boxes, 24, p)).toEqual({ top: 0, height: 250 }); // 段を取らない
+    expect(railBox(run(p, "t2"), boxes, 24, p)).toEqual({ top: 0, height: 250 }); // t1 が退いたので最上段、下も 1 段詰まる
+    const q = mk([["t1", "t2"], ["t1", "t2"]], []);
+    expect(railBox(run(q, "t2"), boxes, 24, q)).toEqual({ top: 24, height: 226 }); // 畳まなければ 2 段目から、下端の 1 段上まで
+  });
+  test("上端に留まる見出しの高さ（stickyTop）は、畳んだ帯を数えない", () => {
+    expect(stickyTop([{ s: 0, e: 4, col: 0 }], 2, 26, 24)).toBe(26 + 24);
+    expect(stickyTop([{ s: 0, e: 4, col: 0, folded: true }], 2, 26, 24)).toBe(26);
+    expect(stickyTop([{ s: 0, e: 4, col: 0, folded: true }, { s: 0, e: 4, col: 1 }], 2, 26, 24)).toBe(26 + 2 * 24); // 内側の列の段は残る
+  });
+  test("畳んだ帯は見出しを出さないので、送り元の枠を省かない（startsBand）", () => {
+    expect(startsBand(mk([["t1"], ["t1"]], []), 0, "t1")).toBe(true);
+    expect(startsBand(mk([["t1"], ["t1"]], ["t1"]), 0, "t1")).toBe(false);
+  });
+  test("帯の控えのキーは TODO の ID だけ（同じ TODO が別の日の帯でも同じ控え）", () => {
+    expect(bandFoldKey("t12")).toBe("band:t12");
+  });
+});
+
+// まとめて開け閉めするキー：store の band.key（{ code, alt, ctrl, meta, shift }）。控えがなければ既定 ⌥B
+describe("まとめて開け閉めのキー（bandKey・bandKeyMatches）", () => {
+  const ev = (code: string, mods: Record<string, unknown> = {}) => ({ code, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, ...mods });
+  test("控えがなければ既定（⌥B）。修飾キーは 4 つとも一致を見る", () => {
+    expect(DEFAULT_BAND_KEY).toEqual({ code: "KeyB", alt: true, ctrl: false, meta: false, shift: false });
+    expect(bandKeyMatches(undefined, ev("KeyB", { altKey: true }))).toBe(true);
+    expect(bandKeyMatches(undefined, ev("KeyB"))).toBe(false); // ⌥ なしの B では効かない
+    expect(bandKeyMatches(undefined, ev("KeyB", { altKey: true, metaKey: true }))).toBe(false); // ⌥⌘B は別
+    expect(bandKeyMatches(undefined, ev("KeyJ", { altKey: true }))).toBe(false);
+  });
+  test("e.key ではなく e.code で見る（Mac の Option は文字を入れるので、押された文字は当てにならない）", () => {
+    const e = ev("KeyB", { altKey: true, key: "∫" });
+    expect(bandKeyMatches(undefined, e)).toBe(true);
+  });
+  test("控えの形（{ code, alt, ctrl, meta, shift }）をそのまま使う。形の違う控えは既定に戻す", () => {
+    expect(bandKey(undefined)).toEqual(DEFAULT_BAND_KEY);
+    expect(bandKey({ code: "" })).toEqual(DEFAULT_BAND_KEY);
+    expect(bandKey("KeyB")).toEqual(DEFAULT_BAND_KEY);
+    const own = { code: "KeyM", alt: false, ctrl: true, meta: false, shift: true };
+    expect(bandKey(own)).toEqual(own);
+    expect(bandKeyMatches(own, ev("KeyM", { ctrlKey: true, shiftKey: true }))).toBe(true);
+    expect(bandKeyMatches(own, ev("KeyM", { ctrlKey: true, shiftKey: true, altKey: true }))).toBe(false);
+  });
+});
+
+// 自動で開く：新着は新しいメッセージ、飛び先は flashAt の対象。どちらも「そのメッセージに付いている帯」を開く
+describe("自動で開く帯（bandsAt）と、まとめて開け閉めの判断（anyOpen）", () => {
+  test("そのメッセージに付いている帯。新着では始まった帯も、畳んである帯に付いた新着も拾う", () => {
+    const p = plan([["t1"], ["t1", "t2"], ["t2"], []]);
+    expect([0, 1, 2, 3].map((i) => bandsAt(p, i))).toEqual([["t1"], ["t1", "t2"], ["t2"], []]);
+    expect(bandsAt(p, -1)).toEqual([]); // まだ読み込んでいない・見つからない
+  });
+  test("畳んであるかに関わらず返す（呼ぶ側が、畳んだものを開く）", () => {
+    const items = [m(1, ["t1"]), m(2, ["t1"])];
+    const p = bandRuns(items, bandLayout(items).cols, undefined, () => true);
+    expect(bandsAt(p, 1)).toEqual(["t1"]);
+  });
+  test("開いている帯が 1 本でもあれば畳む、なければ開く", () => {
+    const items = [m(1, ["t1"]), m(2, ["t2"])];
+    const cols = bandLayout(items).cols;
+    expect(anyOpen(bandRuns(items, cols))).toBe(true);
+    expect(anyOpen(bandRuns(items, cols, undefined, () => true))).toBe(false);
+    expect(anyOpen(bandRuns(items, cols, undefined, (id: string) => id === "t1"))).toBe(true); // t2 が開いている
   });
 });

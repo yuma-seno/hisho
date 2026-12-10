@@ -12,12 +12,13 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import pkg from "../../../package.json" with { type: "json" };
-import { templateFiles, type TemplateFile } from "./assets.ts";
+import { baseContext, templateFiles, type TemplateFile } from "./assets.ts";
 import { autostartOn } from "../os/autostart.ts";
 import { currentCommand } from "./self-cmd.ts";
 import { setupRuntimeMemory } from "./runtime-setup.ts";
 import { same } from "../core/memory-dir.ts";
-import { writeBase } from "./base.ts";
+import { baseFiles, writeBase } from "./base.ts";
+import { writeSkillAdds } from "./skill-adds.ts";
 import { entryProblem } from "../adapters/claude-code/entry-check.ts";
 import { flagValue, rememberWorkspace, resolveWorkspace } from "./home.ts";
 import { readText } from "../core/read-text.ts";
@@ -99,13 +100,14 @@ export async function init(o: InitOptions): Promise<InitResult> {
   const version = o.version ?? VERSION;
   const lines: string[] = [];
   const placed: string[] = [];
+  const platform = o.platform ?? process.platform;
   const differs: string[] = [];
   const cfgFile = join(ws, "data", "config.json");
   const cfg = readInitConfig(cfgFile); // 読めなければ、何も置く前に止まる
   mkdirSync(ws, { recursive: true });
 
   // ひな形（ないものだけ）と、その写し。先に表にまとめる（重なれば、何も置く前に止まる）
-  const table = placements(o.files ?? templateFiles(), o.platform ?? process.platform);
+  const table = placements(o.files ?? templateFiles(), platform);
   const base = join(ws, "data", "template-base", `${version}-${await contentHash(table)}`);
   const keepBase = !existsSync(base);
   for (const p of table) {
@@ -128,8 +130,11 @@ export async function init(o: InitOptions): Promise<InitResult> {
   }
   if (placed.length) lines.push(`ひな形を置いた: ${placed.join("・")}`);
   if (differs.length) lines.push(`ひな形と違うもの（上書きしていない。置いたときのひな形は ${base}）: ${differs.join("・")}`);
-  const wrote = writeBase(ws); // 決まりの本文（.hisho/）。エンジンのものなので、あれば中身を入れ替える
+  const ctx = baseContext(platform, ws); // 置き先の ws で文脈を決める（動いているワークスペースとは限らない）
+  const wrote = writeBase(ws, baseFiles(ctx)); // 決まりの本文（.hisho/）。エンジンのものなので、あれば中身を入れ替える
   if (wrote.length) lines.push(`決まりの本文を書いた: ${wrote.join("・")}（起動のたびに上書きされる。書き足しは CLAUDE.md へ）`);
+  const composed = writeSkillAdds(ws, ctx); // 組み込みのスキルへの書き足し（skills-add/）。あれば合成して .hisho/plugins/ へ
+  if (composed.length) lines.push(`スキルへの書き足しを合成した: ${composed.join("・")}（起動のたびに書き直される。置き場所は skills-add/）`);
   const broken = entryProblem(ws);
   if (broken) lines.push(`[警告] ${broken}`);
 

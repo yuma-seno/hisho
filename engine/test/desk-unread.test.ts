@@ -25,8 +25,8 @@ const fresh = () => {
   return d;
 };
 const at = "2026-11-01T00:00:00.000Z";
-const T1 = { id: "t1", turn: "you", title: "題名", priority: 50, createdAt: at, updatedAt: at };
-const TODO = { version: 2, seq: 1, workSeq: 0, items: [T1], works: [] };
+const T1 = { id: "t1", title: "題名", priority: 50, createdAt: at, updatedAt: at }; // 今の形（version 3。区分 2 つ・turn 欄は無い）
+const TODO = { version: 3, seq: 1, workSeq: 0, items: [T1], works: [] };
 const MSG = { k: "msg", id: "m1", by: "user", ts: at, text: "こんにちは", todos: [] };
 const jsonl = (...lines: unknown[]) => lines.map((l) => JSON.stringify(l)).join("\n") + "\n";
 // 読めないファイル：中身は書いてから、読めなくする（OneDrive のプレースホルダーは、あって名もあるが読めない）

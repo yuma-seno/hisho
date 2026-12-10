@@ -13,7 +13,7 @@ const root = mkdtempSync(join(tmpdir(), "aw-app-test-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 let n = 0;
 const WHY = { summary: "要約", detail: "詳細" };
-const A = { turn: "you" as const, priority: 50, title: "題名", quote: "元の言葉", link: "https://example.com/x", ...WHY };
+const A = { priority: 50, title: "題名", quote: "元の言葉", link: "https://example.com/x", ...WHY };
 
 function setup(o: { agents?: string[]; dir?: string } = {}) {
   const dir = o.dir ?? join(root, `d${n++}`);
@@ -42,7 +42,7 @@ describe("ユーザーの操作の決まり（app/user-actions）", () => {
     expect(a.delivered).toHaveLength(1);
     expect(a.delivered[0][0]).toBe("sec");
     expect(a.delivered[0][1]).toContain("ID:m1");
-    expect(a.delivered[0][1]).toContain(`${t.id}: 題名（あなたの番）`);
+    expect(a.delivered[0][1]).toContain(`${t.id}: 題名（印：新規）`); // まだ書き込みがないので新規
     expect(a.delivered[0][1]).toContain("chat_post");
     expect(a.chats).toEqual(["m1"]); // 秘書が書く前の確かめ用に、チャットの書き込みの ID を付けて届ける
   });
@@ -205,6 +205,37 @@ describe("ユーザーの操作の決まり（app/user-actions）", () => {
     expect(a.desk.changes.at(-1)).toMatchObject({ by: "user", action: "done" });
     expect(a.notices.map((x) => x[0])).toEqual(["sec"]);
     expect(a.notices[0][1]).toContain(t1.id);
+  });
+
+  test("優先度を選び直す：机に user として書き、変化の記録を 1 件残して、秘書に知らせるだけ。重さ（秘書の欄）は変えない", () => {
+    const a = setup();
+    const t1 = a.desk.add("secretary", { ...A, priority: 30, weight: "light" }).todo;
+    a.act.setPriority(t1.id, 70);
+    const t = a.desk.get(t1.id)!;
+    expect(t.priority).toBe(70);
+    expect(t.weight).toBe("light"); // ユーザーが変えられるのは優先度だけ
+    expect(a.desk.changes.at(-1)).toMatchObject({ by: "user", action: "update", todo: t1.id, diff: [{ field: "priority", before: "30", after: "70" }] });
+    expect(a.notices.map((x) => x[0])).toEqual(["sec"]);
+    expect(a.notices[0][1]).toContain(t1.id);
+    expect(a.notices[0][1]).toContain("70");
+    expect(a.delivered).toEqual([]); // 知らせるだけで、秘書への頼みではない
+    expect(a.desk.get(t1.id)!.doneAt).toBeUndefined();
+  });
+
+  test("優先度を選び直す：同じ値・済んだ TODO・ない TODO は何もせず、知らせない。範囲外は机が断る", () => {
+    const a = setup();
+    const t1 = a.desk.add("secretary", { ...A, priority: 30 }).todo;
+    const t2 = a.desk.add("secretary", A).todo;
+    a.desk.done("secretary", { id: t2.id, ...WHY });
+    const n0 = a.desk.changes.length;
+    a.act.setPriority(t1.id, 30); // 同じ値
+    a.act.setPriority(t2.id, 10); // 済んだ TODO（机も断る）
+    a.act.setPriority("t77", 10); // ない TODO
+    expect(a.desk.changes).toHaveLength(n0);
+    expect(a.notices).toEqual([]);
+    expect(a.desk.get(t1.id)!.priority).toBe(30);
+    expect(() => a.act.setPriority(t1.id, 101)).toThrow(/優先度/);
+    expect(a.desk.get(t1.id)!.priority).toBe(30);
   });
 
   test("未完了に戻す：済んでいない・ないものは何もせず、知らせない。戻したら机に書き、秘書に知らせる", () => {
