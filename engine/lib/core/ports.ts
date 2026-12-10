@@ -127,6 +127,7 @@ export interface ToolContext {
   labelOf(agent: string): string;
   listAgents(): AgentRow[];
   desk: Desk;
+  workspace: string; // ワークスペースの場所（TODO の説明を置く `todos/` の親。道具がパスを写しにするときに読む）
   remind: RemindPort;
   archive: ArchivePort;
   takeUnseenChat(): { m: string; text: string }[]; // 会話に渡したが、モデルがまだ読んでいないユーザーのチャットの書き込み（m は ID、text は届けた文）。返したものは、次からは返さない（1 件につき 1 回まで）。確かめられなければ空

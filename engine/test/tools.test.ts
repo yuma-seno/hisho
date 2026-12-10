@@ -19,6 +19,8 @@ let n = 0;
 type Sent = { n: Parameters<Notifier["notify"]>[0]; when?: () => boolean };
 function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: string; text: string }[]; archive?: boolean } = {}) {
   const dir = join(root, `d${n++}`);
+  const ws = join(dir, "ws"); // ワークスペース（TODO の説明を置く todos/ の親）
+  mkdirSync(join(ws, "todos"), { recursive: true });
   mkdirSync(dir, { recursive: true });
   const desk = new Desk(fileDeskStore(dir), () => {});
   const state = { on: o.on ?? true, since: "2026-11-23T09:00:00.000Z" };
@@ -37,6 +39,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
     labelOf: (a) => `L-${a}`,
     listAgents: () => [{ name: "dev", label: "開発", purpose: "直す", phase: "open", busy: true }, { name: "pm", label: "PM", purpose: "見る", phase: "closed", busy: false }],
     desk,
+    workspace: ws,
     remind: {
       add: (a) => (reminds.push(["add", a]), "足した"),
       list: (a) => (reminds.push(["list", a]), "一覧"),
@@ -55,7 +58,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
     log: (s) => void logs.push(s),
   };
   const tools = Object.fromEntries(toolsFor(ctx, agent === "secretary").map((t) => [t.name, t]));
-  return { ctx, desk, dir, state, sent, relayed, logs, reminds, searched, tools, asked, changed: () => changed };
+  return { ctx, desk, dir, ws, state, sent, relayed, logs, reminds, searched, tools, asked, changed: () => changed };
 }
 const WHY = { summary: "要約", detail: "詳細" };
 
@@ -170,6 +173,55 @@ describe("机の道具（TODO・作業）", () => {
     expect((await tools.todo_add.handle({ lane: "user" as any, title: "題", ...Q, ...WHY })).isError).toBeUndefined();
     expect("turn" in desk.get("t1")!).toBe(false);
     expect(desk.todos).toHaveLength(1);
+  });
+  test("説明は todos/ の HTML：道具を呼んだ時点の中身を写しにして保存し、元を直しても写しは変わらない", async () => {
+    const { tools, desk, ws, dir } = ctxOf();
+    writeFileSync(join(ws, "todos", "t1.html"), `<div class="desc-flow"><span class="desc-step">出す</span><span class="desc-step">決める</span></div>`);
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
+    expect((await tools.todo_update.handle({ id: "t1", bodyPath: "todos/t1.html", ...WHY })).text).toBe("変えた: t1");
+    expect(desk.get("t1")?.body).toBe(`<div class="desc-flow"><span class="desc-step">出す</span><span class="desc-step">決める</span></div>`);
+    expect(desk.get("t1")?.bodyFile).toBe("todos/t1.html"); // 点検が写しと元を突き合わせるのに使う（todo.json にも残る）
+    expect(JSON.parse(readFileSync(join(dir, "todo.json"), "utf8")).items.find((t: any) => t.id === "t1").bodyFile).toBe("todos/t1.html");
+    // 元を直しても、道具を呼ぶまで写し（画面に出るもの）は変わらない。道具は元のファイルを編集しない
+    writeFileSync(join(ws, "todos", "t1.html"), `<p>直した</p>`);
+    expect(desk.get("t1")?.body).toContain("desc-step");
+    expect(readFileSync(join(ws, "todos", "t1.html"), "utf8")).toBe(`<p>直した</p>`);
+    await tools.todo_update.handle({ id: "t1", bodyPath: "todos/t1.html", ...WHY });
+    expect(desk.get("t1")?.body).toBe(`<p>直した</p>`);
+    // 空文字で写しを消す（元のファイルは残る）
+    expect((await tools.todo_update.handle({ id: "t1", bodyPath: "", ...WHY })).text).toBe("変えた: t1");
+    expect(desk.get("t1")?.body).toBeUndefined();
+    expect(desk.get("t1")?.bodyFile).toBeUndefined();
+    expect(existsSync(join(ws, "todos", "t1.html"))).toBe(true);
+  });
+  test("todo_add もパスを受け取り、足した時点の中身を写しにする", async () => {
+    const { tools, desk, ws } = ctxOf();
+    writeFileSync(join(ws, "todos", "下書き.html"), `<ol class="desc-time"><li>聞く</li></ol>`);
+    expect((await tools.todo_add.handle({ title: "題", bodyPath: "todos/下書き.html", ...Q, ...WHY })).text).toBe("足した: t1");
+    expect(desk.get("t1")?.body).toBe(`<ol class="desc-time"><li>聞く</li></ol>`);
+    expect(desk.get("t1")?.bodyFile).toBe("todos/下書き.html");
+    expect((await tools.todo_add.handle({ title: "題", ...Q, ...WHY })).isError).toBeUndefined(); // 説明は省ける
+    expect("body" in desk.get("t2")!).toBe(false);
+  });
+  test("説明のパスは todos/ の中の .html だけ。外に出るパス・読めないファイル・空は断り、何も保存しない", async () => {
+    const { tools, desk, ws } = ctxOf();
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
+    writeFileSync(join(ws, "secretary.html"), "<p>todos の外</p>");
+    writeFileSync(join(ws, "todos", "notes.md"), "<p>md</p>");
+    writeFileSync(join(ws, "todos", "empty.html"), " \n ");
+    mkdirSync(join(ws, "todos", "dir.html"));
+    const before = JSON.stringify([desk.todos, desk.changes]);
+    for (const bodyPath of ["secretary.html", "todos/../secretary.html", "todos/notes.md", "todos/none.html", "todos/empty.html", "todos/dir.html"]) {
+      const a = await tools.todo_add.handle({ title: "題", bodyPath, ...Q, ...WHY });
+      expect(a.isError).toBe(true);
+      const u = await tools.todo_update.handle({ id: "t1", bodyPath, ...WHY });
+      expect(u.isError).toBe(true);
+    }
+    expect(JSON.stringify([desk.todos, desk.changes])).toBe(before); // 1 件も保存していない
+    // 断る理由は、直し方が分かる文にする
+    expect((await tools.todo_update.handle({ id: "t1", bodyPath: "todos/../secretary.html", ...WHY })).text).toContain("todos/ の中の .html だけ");
+    expect((await tools.todo_update.handle({ id: "t1", bodyPath: "todos/none.html", ...WHY })).text).toContain("説明のファイルがない");
+    expect((await tools.todo_update.handle({ id: "t1", bodyPath: "todos/empty.html", ...WHY })).text).toContain("説明のファイルが空");
   });
   test("chat_read：ない TODO を渡すと断る（空の答えと区別がつかないため）。付いたメッセージがあれば、TODO が閉じたあとでも読める", async () => {
     const { tools, desk } = ctxOf();

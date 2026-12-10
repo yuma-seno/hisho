@@ -239,7 +239,9 @@ function build(t) {
     ...(done && d?.closed ? [closedEl(d.closed)] : []),
     ...source(t),
   ];
-  if (t.body) out.push(h("div", { class: "dlg-block" }, linkRefs(mdDiv(t.body, "dlg-body"))));
+  // 説明（本文）：サーバーがサニタイズした HTML をそのまま置く（画面ではスクリプトを動かさない）。タグのない古い本文は Markdown のまま
+  if (t.bodyHtml) out.push(h("div", { class: "dlg-block" }, linkRefs(h("div", { class: "md dlg-body desc", html: t.bodyHtml }))));
+  else if (t.body) out.push(h("div", { class: "dlg-block" }, linkRefs(mdDiv(t.body, "dlg-body"))));
   if (!d) return [...out, div("muted", "読み込み中…")];
   const works = d.works ?? [];
   if (works.length) out.push(sec("dlg:memo", false, "秘書の作業", works.length, works.map(workEl)));

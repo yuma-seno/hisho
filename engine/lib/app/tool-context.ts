@@ -4,7 +4,7 @@ import { desk } from "./desk-instance.ts";
 import { TOOL_NAMES, toolInstructions, toolsFor } from "../core/tools.ts";
 import type { ToolContext, ToolDef } from "../core/ports.ts";
 import { changed } from "../web/hub.ts";
-import { SECRETARY } from "./paths.ts";
+import { SECRETARY, ROOT } from "./paths.ts";
 import { archivePort } from "./archive-search.ts";
 import { remindPort } from "./remind.ts";
 import { relay, sessions, type Sess } from "./session.ts";
@@ -28,6 +28,7 @@ export function toolContextFor(self: Sess): ToolContext {
         return { name: d.name, label: d.label, purpose: d.purpose, phase: s?.phase ?? "closed", busy: !!s?.busy };
       }),
     desk,
+    workspace: ROOT,
     remind: remindPort,
     archive: archivePort,
     takeUnseenChat: () => self.takeUnseenChat(),
