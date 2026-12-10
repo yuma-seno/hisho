@@ -1,10 +1,11 @@
 // エージェントの定義（秘書は secretary\agent.md、ほかは agents\<名前>\agent.md）。
-// 先頭の --- で囲んだ所が設定（YAML：label・purpose・runtime・model・effort・tools）、残りがエージェントの指示。
+// 先頭の --- で囲んだ所が設定（YAML：label・pj・purpose・runtime・model・effort・tools）、残りがエージェントの指示。
 // 実行体ごとの欄（Claude Code なら、フォルダの settings.json と skills\ など）は、実行体の読み方（DefReader）が読む。
-// ここは、読む・一覧を差し替える・知らせる。前後の差は core/agent-diff.ts、控えへの書き込みは受ける側（呼ぶ側の控え）
-import { existsSync, readdirSync } from "node:fs";
+// ここは、読む・一覧を差し替える・知らせる・画面からの PJ の付け替えを書く。前後の差は core/agent-diff.ts、控えへの書き込みは受ける側（呼ぶ側の控え）
+import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { diffAgents } from "../core/agent-diff.ts";
+import { cleanPj, withPj } from "../core/agent-pj.ts";
 import type { Agent, DefReader } from "../core/agent-types.ts";
 import { AGENTS_DIR, agentDir, agentRel, NAME_RE, SECRETARY } from "./paths.ts";
 import { readText } from "../core/read-text.ts";
@@ -78,8 +79,8 @@ function cleanLabel(raw: unknown, name: string) {
   return cleaned || name;
 }
 
-// しまったエージェント（agents\_retired\<名前>\）の名前と目的。agent.md を読めなければ、最後に読めた控え（画面の「しまったもの」に出す）
-export function retiredMeta(name: string): { label: string; purpose: string } {
+// しまったエージェント（agents\_retired\<名前>\）の名前と目的と PJ。agent.md を読めなければ、最後に読めた控え（画面の「しまったもの」に出す）
+export function retiredMeta(name: string): { label: string; purpose: string; pj: string } {
   const d = peekRetired(name).def;
   let meta: any = {};
   try {
@@ -87,8 +88,29 @@ export function retiredMeta(name: string): { label: string; purpose: string } {
     const y = m ? Bun.YAML.parse(m[1]) : null;
     if (y && typeof y === "object" && !Array.isArray(y)) meta = y;
   } catch {}
-  return { label: cleanLabel(meta.label ?? d?.label, name), purpose: String(meta.purpose ?? d?.purpose ?? "").slice(0, 200) };
+  return { label: cleanLabel(meta.label ?? d?.label, name), purpose: String(meta.purpose ?? d?.purpose ?? "").slice(0, 200), pj: cleanPj(meta.pj ?? d?.pj) };
 }
+
+// 画面から PJ を付け替える：agent.md の先頭の YAML の pj の行だけを書き換え、読み直す。
+// label も本文も変わらないので「定義が変わった」の知らせは出ない（PJ は画面の分類で、指示ではない）
+export function setPj(name: string, pj: string) {
+  if (!agents.has(name)) throw new Error(`エージェントがいない: ${name}`);
+  const file = join(agentDir(name), "agent.md");
+  let raw: string;
+  try {
+    raw = readText(file);
+  } catch {
+    throw new Error(`定義（${defRel(name)}）が読めないので、PJ は付け替えられない`);
+  }
+  const next = withPj(raw, pj);
+  if (next !== raw) writeFileSync(file, next);
+  reloadDefs();
+}
+
+// agent.md などを書き換えたあとの読み直し（呼ぶ側の列が、事件の扱い（DefEvents）つきで渡す）。
+// 見回り（boot/server.ts の poll）も同じ読み直しをするので、渡されていなければ次の見回りで反映される
+let reloadDefs: () => void = () => {};
+export const setDefReload = (fn: () => void) => void (reloadDefs = fn);
 
 // 最後に読めた定義（session.json の控え。settings.json の中身も含む）から組み立てる。skills\ などは今のフォルダのものを使う
 function fromRec(name: string): Agent | undefined {
@@ -99,7 +121,7 @@ function fromRec(name: string): Agent | undefined {
   if (!reader) return undefined;
   const c = reader.restore(agentDir(name), t);
   const tools = restoreTools(t.tools);
-  return { name, label: t.label, purpose: t.purpose ?? "", body: t.body, runtime, model: t.model, effort: t.effort, tools, driverConfig: c.driverConfig, procSig: procSigOf(runtime, c.sig, tools) };
+  return { name, label: t.label, pj: t.pj ?? "", purpose: t.purpose ?? "", body: t.body, runtime, model: t.model, effort: t.effort, tools, driverConfig: c.driverConfig, procSig: procSigOf(runtime, c.sig, tools) };
 }
 
 function names(): string[] {
@@ -123,6 +145,7 @@ function readOne(name: string): Agent {
   return {
     name,
     label: cleanLabel(meta.label, name),
+    pj: cleanPj(meta.pj),
     purpose: String(meta.purpose ?? "").slice(0, 200),
     body: withBase(name, (m ? m[2] : raw).trim()),
     runtime,
@@ -171,7 +194,7 @@ export function loadAgents(ev: DefEvents, notify = true): string[] | false {
   }
   if (!next.has(SECRETARY)) {
     const d = readers.get(DEFAULT_RUNTIME);
-    next.set(SECRETARY, fromRec(SECRETARY) ?? { name: SECRETARY, label: "秘書", purpose: "あなたの窓口", body: "", runtime: DEFAULT_RUNTIME, ...d?.secretaryDefault, tools: toolsOf(undefined), driverConfig: d?.empty.driverConfig, procSig: "" });
+    next.set(SECRETARY, fromRec(SECRETARY) ?? { name: SECRETARY, label: "秘書", pj: "", purpose: "あなたの窓口", body: "", runtime: DEFAULT_RUNTIME, ...d?.secretaryDefault, tools: toolsOf(undefined), driverConfig: d?.empty.driverConfig, procSig: "" });
   }
 
   const s = JSON.stringify([...next.values()]);

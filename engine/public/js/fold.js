@@ -1,5 +1,5 @@
 // 畳む・開くの控え（この端末）。1 つのキー（fold）に、既定と違うものだけ置く（既定のままなら何も残らない）。
-// キー：todo:<区分>（TODO の一覧の区分）・todo:done（済んだ TODO）・dlg:memo・dlg:thread（TODO の詳細の欄）
+// キー：todo:<区分>（TODO の一覧の区分）・todo:done（済んだ TODO）・dlg:memo・dlg:thread（TODO の詳細の欄）・agent:pj:<PJ>（エージェントの一覧の PJ ごとのまとめ）
 import { store } from "./util.js";
 
 const KEY = "fold";

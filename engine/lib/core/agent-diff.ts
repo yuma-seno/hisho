@@ -11,7 +11,7 @@ export function diffAgents(before: Map<string, Agent>, next: Map<string, Agent>,
     if (d && (d.model !== a.model || d.effort !== a.effort)) out.modelChanged.push(a);
     const old = before.get(a.name);
     if (old && old.procSig !== a.procSig) out.procChanged.push(a.name);
-    const nd: DefText = { label: a.label, body: a.body, purpose: a.purpose, model: a.model, effort: a.effort, runtime: a.runtime, tools: a.tools, ...persist(a) };
+    const nd: DefText = { label: a.label, pj: a.pj, body: a.body, purpose: a.purpose, model: a.model, effort: a.effort, runtime: a.runtime, tools: a.tools, ...persist(a) };
     if (JSON.stringify(nd) !== JSON.stringify(d)) out.newDefs.push({ name: a.name, def: nd });
   }
   for (const name of before.keys()) if (!next.has(name)) out.removed.push(name);

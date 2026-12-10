@@ -46,10 +46,10 @@ export function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {
         return `送った: ${ctx.labelOf(a.to)}`;
       },
     ),
-    def("list_agents", "エージェントの一覧（名前・画面に出す名前・役目・会話の状態）。", {}, () =>
+    def("list_agents", "エージェントの一覧（名前・画面に出す名前・役目・PJ・会話の状態）。PJ は TODO と同じ語彙の自由文で、画面の一覧はこの札ごとにまとまる（未設定は「PJ なし」）。", {}, () =>
       ctx
         .listAgents()
-        .map((r) => `${r.name} | ${r.label} | ${r.purpose} | ${r.phase}${r.busy ? "（作業中）" : ""}`)
+        .map((r) => `${r.name} | ${r.label} | ${r.purpose} | ${r.pj || "PJ なし"} | ${r.phase}${r.busy ? "（作業中）" : ""}`)
         .join("\n"),
     ),
     ...remindTools(ctx, withDesk),

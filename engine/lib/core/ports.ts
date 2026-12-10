@@ -101,7 +101,7 @@ export interface ToolDef {
   input: z.ZodObject<any>;
   handle(a: any): Promise<{ text: string; isError?: boolean }>;
 }
-export type AgentRow = { name: string; label: string; purpose: string; phase: string; busy: boolean };
+export type AgentRow = { name: string; label: string; purpose: string; pj: string; phase: string; busy: boolean };
 // リマインド・休みの日の表（lib/remind/ops.ts が実物）。誰が呼べるか・宛先がいるかは、道具の側（core/tools.ts）が決める。不正なら投げる
 export interface RemindPort {
   add(a: { to: string; at?: string; every?: string; text: string }): string;

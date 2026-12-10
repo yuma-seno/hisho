@@ -8,7 +8,7 @@ import { driverOf } from "../app/session.ts";
 import type { Item } from "../core/item.ts";
 import type { More } from "../core/ports.ts";
 
-export type Retired = { name: string; label: string; purpose: string; retiredAt: string; sessionId: string };
+export type Retired = { name: string; label: string; purpose: string; pj: string; retiredAt: string; sessionId: string };
 const SESSION_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; // 会話ファイルの名前に使うので、形を確かめる
 const RETIRED_DIR = join(AGENTS_DIR, "_retired");
 let retiredSig = "";
