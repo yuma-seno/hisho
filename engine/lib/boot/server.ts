@@ -20,6 +20,7 @@ import { openArgs } from "../os/desktop.ts";
 import { startWeb } from "../web/http.ts";
 import { publicFile } from "./assets.ts";
 import { writeBase } from "./base.ts";
+import { writeSkillAdds } from "./skill-adds.ts";
 import { SELF_ROOT, selfVersion } from "./self-cmd.ts";
 import { startArchivePatrol } from "./archive-patrol.ts";
 import { wireArchiveSearch } from "./archive-search.ts";
@@ -187,6 +188,13 @@ export function runServer(port: number, exitRestart: number) {
     if (wrote.length) log(`共通の決まりを書いた: ${wrote.join("・")}`);
   } catch (e) {
     log(`[警告] 共通の決まり（.hisho/）を書けなかった: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  // スキルへの書き足し（skills-add/）を、組み込みのスキルと合成して .hisho/plugins/ に書く。書けなくても起動は続ける（組み込みのスキルのまま動く）
+  try {
+    const wrote = writeSkillAdds(ROOT);
+    if (wrote.length) log(`スキルへの書き足しを合成した: ${wrote.join("・")}`);
+  } catch (e) {
+    log(`[警告] スキルへの書き足し（skills-add/）を合成できなかった: ${e instanceof Error ? e.message : String(e)}`);
   }
 
   // ---------------- 起動時の立て直し ----------------

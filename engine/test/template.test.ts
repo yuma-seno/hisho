@@ -2,15 +2,16 @@
 // 文面の言い換えそのものは差分で見る。ここは「語が漏れない」「入口の形が崩れない」「文字どおり突き合わせる文を変えない」だけを守る
 import "./preload.ts";
 import { describe, expect, test } from "bun:test";
-import { existsSync, readdirSync } from "node:fs";
-import { baseText, templateFiles } from "../lib/boot/assets.ts";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { templateFiles } from "../lib/boot/assets.ts";
 import { normText } from "../lib/remind/ops.ts";
 import { parseRule, ruleText, type Rule } from "../lib/remind/rule.ts";
 
 const all = templateFiles();
-// base/ の中身は "base/common/AGENTS.md" の形、ひな形は template/ からの相対
+// base/ の中身は "base/common/AGENTS.md" の形、ひな形は template/ からの相対。
+// base/ は出し分け（<!-- if:条件 --> の段を外す。lib/core/sections.ts）を通す前の文面で見る：どの OS・機能でも読む文が漏れていないかは、ここで全部を見る（出し分けそのものは sections.test.ts）
 const text = async (rel: string) => {
-  if (rel.startsWith("base/")) return baseText(rel.slice(5));
+  if (rel.startsWith("base/")) return readFileSync(new URL(`../../base/${rel.slice(5)}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
   const f = all.find((x) => x.rel === rel);
   expect(f, rel).toBeDefined();
   return Buffer.from(await f!.bytes()).toString("utf8");
