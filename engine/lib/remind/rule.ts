@@ -227,13 +227,15 @@ export function label(r: Pick<Reminder, "id" | "at"> & { every?: string }): stri
   const t = md(r.at, !!r.every);
   return t ? `${r.id}（${t}）` : r.id;
 }
-// 一覧の 1 行。くり返しは「r4 毎週 月 09:30（次 11/23 09:30）：文」。次の回は今の休みで数え直す（過ぎていれば「・過ぎている」、無ければ「次の回は無い」）
+// 一覧の 1 行。くり返しは「r4 毎週 月 09:30（次 11/23 09:30）：文」。次の回は今の休みで数え直す（過ぎていれば「・過ぎている」、無ければ「次の回は無い」）。
+// skipQuiet の項目は「（変化がなければ飛ばす）」を添える（新着も期限もない回は届かない）
 export function listLine(r: Reminder, isOff: (ymd: string) => boolean = lazyOff(), now = Date.now()): string {
   let head = label(r);
   if (r.every) {
     const at = occurrence(r, isOff);
     head = `${r.id} ${r.every}（${at === null ? "次の回は無い" : `次 ${md(at, true)}${(parseAt(at) ?? Infinity) <= now ? "・過ぎている" : ""}`}）`;
   }
+  if (r.skipQuiet) head += "（変化がなければ飛ばす）";
   return `${head}：${r.text}${r.firedAt ? `（鳴った ${fmtNow(Date.parse(r.firedAt))}）` : ""}`;
 }
 // 鳴ったもの。くり返しなら、次の回（nextAt。無ければ undefined）と、来ていた回の数（missed）も持つ
