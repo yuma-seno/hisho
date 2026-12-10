@@ -539,6 +539,63 @@
     ]
   },
   {
+    "path": "sessions/issue-102/archive/atomaton-1.json",
+    "agent": "atomaton",
+    "messages": 180,
+    "calls": 96,
+    "failed": 1,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {
+      "bash": 12,
+      "search_code": 2,
+      "grep": 43,
+      "read": 34,
+      "get_issue": 1,
+      "get_issue_comments": 1,
+      "create_sub_issue": 2,
+      "launch_sub_agent": 1
+    },
+    "acts": {
+      "other": 3,
+      "open": 2,
+      "search": 7
+    },
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-09T16:33:36Z",
+        "ended_because": "completed",
+        "iterations": 76,
+        "loop_recoveries": 0,
+        "messages": 176,
+        "seconds": 1518,
+        "server_calls": {
+          "atomaton": {
+            "launch_sub_agent": 1
+          },
+          "files": {
+            "grep": 43,
+            "read": 34
+          },
+          "github": {
+            "create_sub_issue": 2,
+            "get_issue": 1,
+            "get_issue_comments": 1
+          },
+          "search": {
+            "search_code": 2
+          },
+          "shell": {
+            "bash": 12
+          }
+        },
+        "started": "2026-12-09T16:08:18Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-102/atomaton.json",
     "agent": "atomaton",
     "messages": 176,
@@ -1164,6 +1221,64 @@
           }
         },
         "started": "2026-12-09T16:32:06Z"
+      }
+    ]
+  },
+  {
+    "path": "sessions/issue-107/reviewer.json",
+    "agent": "reviewer",
+    "messages": 89,
+    "calls": 50,
+    "failed": 0,
+    "refused": 0,
+    "skills": [
+      "japanese"
+    ],
+    "reported": true,
+    "tools": {
+      "get_pr": 1,
+      "get_pr_diff": 3,
+      "get_pr_reviews": 1,
+      "list_pr_review_comments": 1,
+      "get_issue_comments": 1,
+      "read": 19,
+      "get_check_runs": 1,
+      "grep": 16,
+      "glob": 1,
+      "list": 2,
+      "check_merge_readiness": 2,
+      "list_prs": 1,
+      "load_skill": 1
+    },
+    "acts": {},
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-10T02:22:10Z",
+        "ended_because": "completed",
+        "iterations": 30,
+        "loop_recoveries": 0,
+        "messages": 89,
+        "seconds": 209,
+        "server_calls": {
+          "files_readonly": {
+            "glob": 1,
+            "grep": 16,
+            "list": 2,
+            "read": 19
+          },
+          "github": {
+            "check_merge_readiness": 2,
+            "get_check_runs": 1,
+            "get_issue_comments": 1,
+            "get_pr": 1,
+            "get_pr_diff": 3,
+            "get_pr_reviews": 1,
+            "list_pr_review_comments": 1,
+            "list_prs": 1
+          }
+        },
+        "started": "2026-12-10T02:18:41Z"
       }
     ]
   },
@@ -2364,6 +2479,55 @@
           }
         },
         "started": "2026-12-09T16:37:02Z"
+      }
+    ]
+  },
+  {
+    "path": "sessions/issue-115/reviewer.json",
+    "agent": "reviewer",
+    "messages": 75,
+    "calls": 41,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": true,
+    "tools": {
+      "get_pr": 1,
+      "get_pr_diff": 1,
+      "grep": 17,
+      "get_issue_comments": 1,
+      "read": 17,
+      "get_check_runs": 1,
+      "get_pr_reviews": 1,
+      "check_merge_readiness": 1,
+      "merge_pr": 1
+    },
+    "acts": {},
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-10T02:21:33Z",
+        "ended_because": "completed",
+        "iterations": 26,
+        "loop_recoveries": 0,
+        "messages": 75,
+        "seconds": 174,
+        "server_calls": {
+          "files_readonly": {
+            "grep": 17,
+            "read": 17
+          },
+          "github": {
+            "check_merge_readiness": 1,
+            "get_check_runs": 1,
+            "get_issue_comments": 1,
+            "get_pr": 1,
+            "get_pr_diff": 1,
+            "get_pr_reviews": 1,
+            "merge_pr": 1
+          }
+        },
+        "started": "2026-12-10T02:18:39Z"
       }
     ]
   },
