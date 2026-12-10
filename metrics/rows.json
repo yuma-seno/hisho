@@ -5205,6 +5205,63 @@
     "runs": []
   },
   {
+    "path": "sessions/issue-156/archive/engineer-2.json",
+    "agent": "engineer",
+    "messages": 202,
+    "calls": 99,
+    "failed": 1,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {
+      "read": 18,
+      "bash": 49,
+      "edit": 25,
+      "list_prs": 1,
+      "get_issue": 1,
+      "get_issue_comments": 2,
+      "commit_and_push": 1,
+      "create_root_issue": 1,
+      "create_pr": 1
+    },
+    "acts": {
+      "search": 14,
+      "open": 4,
+      "other": 25,
+      "edit": 6
+    },
+    "runs": [
+      {
+        "compactions": 1,
+        "ended": "2026-12-10T17:56:50Z",
+        "ended_because": "completed",
+        "iterations": 103,
+        "loop_recoveries": 0,
+        "messages": 195,
+        "seconds": 688,
+        "server_calls": {
+          "files": {
+            "edit": 25,
+            "grep": 2,
+            "read": 28
+          },
+          "github": {
+            "commit_and_push": 1,
+            "create_pr": 1,
+            "create_root_issue": 1,
+            "get_issue": 1,
+            "get_issue_comments": 2,
+            "list_prs": 1
+          },
+          "shell": {
+            "bash": 52
+          }
+        },
+        "started": "2026-12-10T17:45:22Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-156/atomaton.json",
     "agent": "atomaton",
     "messages": 41,
@@ -5258,28 +5315,29 @@
   {
     "path": "sessions/issue-156/engineer.json",
     "agent": "engineer",
-    "messages": 195,
-    "calls": 99,
+    "messages": 162,
+    "calls": 77,
     "failed": 1,
     "refused": 0,
     "skills": [],
     "reported": false,
     "tools": {
-      "read": 18,
-      "bash": 49,
-      "edit": 25,
+      "edit": 19,
+      "read": 10,
+      "bash": 40,
       "list_prs": 1,
       "get_issue": 1,
       "get_issue_comments": 2,
       "commit_and_push": 1,
       "create_root_issue": 1,
-      "create_pr": 1
+      "create_pr": 1,
+      "request_close_issue": 1
     },
     "acts": {
-      "search": 14,
-      "open": 4,
-      "other": 25,
-      "edit": 6
+      "open": 2,
+      "search": 4,
+      "other": 27,
+      "edit": 7
     },
     "runs": [
       {
@@ -5309,6 +5367,24 @@
           }
         },
         "started": "2026-12-10T17:45:22Z"
+      },
+      {
+        "compactions": 1,
+        "ended": "2026-12-10T18:04:19Z",
+        "ended_because": "completed",
+        "iterations": 4,
+        "loop_recoveries": 0,
+        "messages": 162,
+        "seconds": 75,
+        "server_calls": {
+          "atomaton_env": {
+            "request_close_issue": 1
+          },
+          "shell": {
+            "bash": 3
+          }
+        },
+        "started": "2026-12-10T18:03:04Z"
       }
     ]
   },
