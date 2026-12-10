@@ -40,7 +40,7 @@
   --av-bg: 55% 90%;
   --av-fg: 45% 30%;
   --turn-none: var(--accent); /* あなたのTODO（青紫）。灰だと、優先でないように見える。ダークも --accent をたどるので、下の暗い色の置き場には書かない */
-  --turn-waiting: #b91c1c; /* 人待ち（赤）。今は進められないので、いちばん目立たせる。--danger より背景から離した赤（ライトは深く、ダークは明るく）にして、秘書の番・区分がおかしいの赤と分ける */
+  --turn-waiting: #b91c1c; /* 待ち（赤）。今は進められないので、いちばん目立たせる。--danger より背景から離した赤（ライトは深く、ダークは明るく）にして、秘書の番・区分がおかしいの赤と分ける */
   --mark-owed: #dc2626; /* 印：秘書の番（ユーザーが最後に書いた。返事が要るので赤） */
   /* 付け先の TODO ごとの帯の色（12 色。淡い。色相の順。赤そのもの（色相 0°）は「秘書の番」の色なので外す）と、済んだものの灰。割り当ては todo-tags.js の colorOf */
   --tag-0: #d68a71;
@@ -876,8 +876,8 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
 .todo-row-badges > * { pointer-events: auto; } /* 札は押しても何もしない（ホバーのチップだけ） */
 @media (pointer: coarse) { .todo-row-badges > * { pointer-events: none; } } /* 指で触る画面にはカーソルが無いので、札の上でも押すと詳細が開く */
 .todo-row-badges .tag-id { padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; }
-/* 印（新規・返信あり・秘書の番）と区分（人待ち）の札。字は名前のまま、意味はカーソルを合わせたときのチップ（title 属性）で出す。
-   色は、右端に文字で出していたころと同じ（秘書の番と人待ちは赤、新規は青紫、返信ありは薄い字） */
+/* 印（新規・返信あり・秘書の番）と区分（待ち）の札。字は名前のまま、意味はカーソルを合わせたときのチップ（title 属性）で出す。
+   色は、右端に文字で出していたころと同じ（秘書の番と待ちは赤、新規は青紫、返信ありは薄い字） */
 .mark-badge, .turn-badge { padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 650; line-height: 1.75; white-space: nowrap; }
 .mark-badge.new { background: var(--accent-soft); color: var(--accent); }
 .mark-badge.answered { background: var(--hover); color: var(--text-2); }

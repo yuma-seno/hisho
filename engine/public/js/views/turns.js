@@ -1,10 +1,10 @@
-// 区分（あなたのTODO・人待ち）と印（新規・返信あり・秘書の番）の名前と並び。サーバーの TURNS・TURN_LABEL・MARK_LABEL（lib/core/desk-types.ts）と同じ。画面はここだけを見る
+// 区分（あなたのTODO・待ち）と印（新規・返信あり・秘書の番）の名前と並び。サーバーの TURNS・TURN_LABEL・MARK_LABEL（lib/core/desk-types.ts）と同じ。画面はここだけを見る
 import { h } from "../util.js";
 
 // 区分。turn を持たないものは、並びの値は ""（サーバーの todo_list と同じ順：あなたのTODO が先）。
 // その名前は画面では「あなたのTODO」。サーバーの NO_TURN_LABEL（無印）は秘書の道具の文だけの内部の呼び名なので、画面には出さない
 export const TURNS = ["", "waiting"];
-export const TURN_LABELS = { "": "あなたのTODO", waiting: "人待ち" };
+export const TURN_LABELS = { "": "あなたのTODO", waiting: "待ち" };
 // 印。TODO に付いたチャットの書き込みだけで決まる（既読や、TODO を開いたことでは変わらない）
 export const MARK_LABELS = { new: "新規", answered: "返信あり", owed: "秘書の番" };
 export const markLabel = (m) => MARK_LABELS[m] ?? "";
@@ -15,7 +15,7 @@ export const MARK_TIPS = {
   answered: "返信あり：あなたが書いたあとに、秘書が書いた",
   owed: "秘書の番：最後に書いたのはあなた（これから秘書が返事をする）",
 };
-export const TURN_TIPS = { waiting: "人待ち：外の人の返事や結果を待っている（来たらあなたが動く）" };
+export const TURN_TIPS = { waiting: "待ち：外の人の返事や結果を待っている（来たらあなたが動く）" };
 // 区分の名前。機の turnNames（今の区分に、記録に残る前の区分・前の段 now・soon なども足したもの）から引く。なければ、画面の持つ名前、それもなければ値のまま（undefined は undefined）
 export const turnName = (desk, v) => desk?.turnNames?.[v] ?? TURN_LABELS[v] ?? v;
 

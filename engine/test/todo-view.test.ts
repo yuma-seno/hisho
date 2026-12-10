@@ -76,11 +76,11 @@ describe("TODO の一覧の行（todoRow）：左上の札", () => {
     expect(withCls(r, "mark-badge")[0].attrs.title).toContain("秘書の番");
   });
 
-  test("人待ちの行は区分の札を出し、印は出さない（ボールは相手にある）", async () => {
-    const r = await todoRowOf({ id: "t2", title: "外の人待ち", turn: "waiting" }, { t2: "owed" });
-    expect(withCls(r, "turn-badge").map((k) => k.textContent)).toEqual(["人待ち"]);
+  test("待ちの行は区分の札を出し、印は出さない（ボールは相手にある）", async () => {
+    const r = await todoRowOf({ id: "t2", title: "外の待ち", turn: "waiting" }, { t2: "owed" });
+    expect(withCls(r, "turn-badge").map((k) => k.textContent)).toEqual(["待ち"]);
     expect(withCls(r, "mark-badge")).toEqual([]);
-    expect(withCls(r, "turn-badge")[0].attrs.title).toContain("人待ち");
+    expect(withCls(r, "turn-badge")[0].attrs.title).toContain("待ち：");
   });
 
   test("読めない区分は「区分がおかしい」の札にし、読んだ値をチップに出す", async () => {
@@ -144,11 +144,11 @@ describe("style.css：TODO の行の札と、題名の段", () => {
     expect(rule(".todo-row-badges {")).toContain("pointer-events: none");
     expect(rule(".todo-row-badges > * {")).toContain("pointer-events: auto");
   });
-  test("style.css に、区分の色（あなたのTODO・人待ち）と、詳細の印の札の色がある", () => {
+  test("style.css に、区分の色（あなたのTODO・待ち）と、詳細の印の札の色がある", () => {
     const css = readFileSync("engine/public/style.css", "utf8");
     for (const sel of [".t-none", ".t-waiting", ".tag-turn.mark.m-owed"]) expect(css).toContain(sel);
   });
-  test("あなたのTODO の色は灰でなく、人待ちの色は赤（ライト・ダークとも）", () => {
+  test("あなたのTODO の色は灰でなく、待ちの色は赤（ライト・ダークとも）", () => {
     const t = palette();
     for (const mode of ["light", "dark"] as const) {
       const none = t[mode]("turn-none");
@@ -156,7 +156,7 @@ describe("style.css：TODO の行の札と、題名の段", () => {
       expect(none).toMatch(/^#[0-9a-f]{6}$/);
       expect(waiting).toMatch(/^#[0-9a-f]{6}$/);
       expect([mode, grey(none)]).toEqual([mode, false]); // 灰だと、優先でないように見える
-      expect([mode, red(waiting)]).toEqual([mode, true]); // 人待ちは今は進められないので、赤で目立たせる
+      expect([mode, red(waiting)]).toEqual([mode, true]); // 待ちは今は進められないので、赤で目立たせる
     }
   });
 });

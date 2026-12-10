@@ -1,6 +1,6 @@
 // TODO：ユーザーのやること。区分ごと（無印が上）、または PJ（案件）ごとにまとめる。どちらで見るかは、上の帯の切り替えで選び、この端末に覚える。
 // 見出しを押すと畳める（こちらもこの端末に覚える）。PJ のないものは「PJ なし」にまとめ、最後に置く。
-// 一覧の行に出すのは題名だけ。その上に札を 1 段置き、左から番号（t218）・印（新規・返信あり・秘書の番）か区分（人待ち）・PJ を並べる。
+// 一覧の行に出すのは題名だけ。その上に札を 1 段置き、左から番号（t218）・印（新規・返信あり・秘書の番）か区分（待ち）・PJ を並べる。
 // 札の意味は、カーソルを合わせたときのチップ（title 属性。重さの札と同じ仕組み）で出す。
 // 題名は札の下に全幅で置く（札を題名の横に並べると、題名の領域が狭くなって 1〜2 行で読めなくなる）。説明文（body）は出さない。
 // 行を押すと詳細（todo-dialog.js。URL は #/todo/<ID>）が画面に重なって開く。上に「次にやること」を 1 行。右上の時計の印は、変化の画面への入口。
@@ -41,7 +41,7 @@ export function refresh(what, _route, ui) {
 // 行に重ねる空の a（押すと開くのは行のどこでも）。中身を a で包まないのは、a の中に優先度の選択を置けないため（置くと、選ぼうとしただけで詳細が開く）。
 // 中身が文字でないので、読み上げ名は aria-label が持つ
 const rowLink = (t, href) => h("a", { class: "todo-row-link", href, "aria-label": `${t.id} ${t.title}（詳細を開く）` });
-// 期限の札。過ぎた・今日・明日は色を付ける（人待ちは相手の都合なので、呼ぶ側が色を渡さない）
+// 期限の札。過ぎた・今日・明日は色を付ける（待ちは相手の都合なので、呼ぶ側が色を渡さない）
 const dueCell = (t, dueCls) =>
   h("span", { class: "c-due" }, t.due ? h("span", { class: `due ${t.doneAt ? "" : dueCls}`.trim(), text: isDue(t.due) ? `期限 ${dueText(t.due)}` : "期限がおかしい" }) : null);
 // 優先度の列（重さの札と、優先度の札か選択）。行に重ねたリンクより上に置く（選択を押せるように。重さの札の説明も出る）
@@ -84,8 +84,8 @@ export function todoRow(t, { href, cls = "", dueCls = "", data = {}, pri = null 
   );
 }
 
-// 左上の 2 つ目の札：区分（人待ち）か、書き込みから決まる印（新規・返信あり・秘書の番）の、どちらか 1 つ（サーバーの snapshot.mark）。
-// 人待ちの TODO に印は出さない（ボールは相手にある）。意味はチップ（title）で出す
+// 左上の 2 つ目の札：区分（待ち）か、書き込みから決まる印（新規・返信あり・秘書の番）の、どちらか 1 つ（サーバーの snapshot.mark）。
+// 待ちの TODO に印は出さない（ボールは相手にある）。意味はチップ（title）で出す
 function markBadge(t) {
   if (t.turn) {
     const label = TURN_LABELS[t.turn];
@@ -110,7 +110,7 @@ function row(t) {
 function groupSwitch(ui) {
   const cur = groupMode();
   const b = (k, name, tip) => h("button", { type: "button", class: cur === k ? "on" : "", "aria-pressed": String(cur === k), title: tip, text: name, onclick: () => (cur === k ? null : (store.set(GROUP, k), render(ui))) });
-  return h("div", { class: "group-sw", role: "group", "aria-label": "一覧の見方" }, b("turn", "区分ごと", "区分（あなたのTODO・人待ち）ごとにまとめて見る"), b("pj", "PJ ごと", "PJ（案件）ごとにまとめて見る。PJ のないものは最後"));
+  return h("div", { class: "group-sw", role: "group", "aria-label": "一覧の見方" }, b("turn", "区分ごと", "区分（あなたのTODO・待ち）ごとにまとめて見る"), b("pj", "PJ ごと", "PJ（案件）ごとにまとめて見る。PJ のないものは最後"));
 }
 
 // 畳める区分。開け閉めは fold に控える（k：キー、dflt：控えがないときに開くか）
