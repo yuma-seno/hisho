@@ -14,7 +14,7 @@ index ab837ad..f7a7dea 100644
  - 変えるたびに、理由を **要約**（summary。一言。差分の一覧に出る）と **詳細**（detail）に分けて書く。画面には変わった欄（区分・題名・優先度・重さ・期限）の「前 → 後」がもう出るので、要約と詳細では言い直さない。**要約は、変える理由になった出来事を 1 文で**（主語は人か出来事）。**詳細は、決めた理由とその根拠**（いつ・誰の・元の言葉・リンク）。あなたがすることは題名に出るので書かない。
  - ユーザーが動くことと秘書が動くことを混ぜない。ユーザーに頼まれた仕事を引き受けたら、相手（顧客・チームの人）から見てユーザーのボールなら TODO にして作業 s を結び、その話の付け先（t）を付けてチャットで書く（進めた結果か、要る判断を書く）。ユーザーのボールでなければ、作業 s だけを置く（TODO にしない）。秘書の仕事でユーザーの判断が要るところが出たら、判断はチャットで聞く（TODO の印が「秘書の番」になり、答えが返れば「返信あり」になる）。
 diff --git a/docs/design.md b/docs/design.md
-index 749bd4c..944fa02 100644
+index 749bd4c..5608b9c 100644
 --- a/docs/design.md
 +++ b/docs/design.md
 @@ -259,7 +259,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
@@ -31,13 +31,13 @@ index 749bd4c..944fa02 100644
  | `desc-fig`・`desc-fill`・`desc-strong` | 図（`<svg>`）。線は文字の色、塗る図形は `desc-fill`、太い線は `desc-strong` | `<svg class="desc-fig" viewBox="…"><path d="…" /></svg>` |
  
 -- **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker`）。属性は `class` と、svg の幾何（`d`・`points`・`x`・`y`・`width`・`height`・`viewBox`・`transform`・`marker-*`・`ref*` など）・線の太さ・破線・文字の寄せ（`text-anchor`）と、svg の中だけで通す marker の `id` だけ。`script`・`style`・`on` で始まる属性・`href`・`src`・`fill`・`stroke` は落とし、`script` と `style` は中身ごと落とす。知らないタグはタグだけ落として文字は残す。
-+- **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker`）・`img`・`a`。属性は `class` と、svg の幾何（`d`・`points`・`x`・`y`・`width`・`height`・`viewBox`・`transform`・`marker-*`・`ref*` など）・線の太さ・破線・文字の寄せ（`text-anchor`）と、svg の中だけで通す marker の `id`、それに `img` の `src`・`alt` と `a` の `href`。`src`・`href` に書けるのはこの PC のファイルのパスだけで（ワークスペースからの相対 `secretary/図.png` とドライブからの絶対 `C:/…`）、外を指すもの（`https:`・`javascript:`・`data:`・`//ホスト`・`\\ホスト`）は落とす。`script`・`style`・`on` で始まる属性・`fill`・`stroke` は落とし、`script` と `style` は中身ごと落とす。知らないタグはタグだけ落として文字は残す。
++- **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker`）・`img`・`a`。属性は `class` と、svg の幾何（`d`・`points`・`x`・`y`・`width`・`height`・`viewBox`・`transform`・`marker-*`・`ref*` など）・線の太さ・破線・文字の寄せ（`text-anchor`）と、svg の中だけで通す marker の `id`、それに `img` の `src`・`alt` と `a` の `href`。`src`・`href` に書けるのはこの PC のファイルのパスだけで（ワークスペースからの相対 `secretary/図.png` とドライブからの絶対 `C:/…`）、外を指すもの（`https:`・`javascript:`・`data:`・`//ホスト`・`\\ホスト`）は落とす。属性値の実体参照（`&#58;` は `:`）はブラウザが解いてから読むので、`&` を含む値も通さない（名前に `&` を含むファイルは説明に置けない）。`script`・`style`・`on` で始まる属性・`fill`・`stroke` は落とし、`script` と `style` は中身ごと落とす。知らないタグはタグだけ落として文字は残す。
 +- **説明の中の画像とリンク**：`img` の `src` は、画面（`js/md.js` の `mdHtml`）が Markdown の画像と同じ書き換え（`localImages`）で `/api/file?p=…` にする。`a` の `href` は、文中のリンクと同じ扱い（`linkAnchors`）で `href` を外して `.file-link` にし、押すと文中のパスと同じく開く（画像と文字のファイルは画面、Office・PDF などはアプリ）。配信の口は増やさず、`/api/file` の断り（秘密の置き場所など）がそのまま効く。
  - **移行**：タグを含む本文だけを HTML として描き、含まない古い本文（Markdown）は今までどおり Markdown として描く。サーバーが `bodyHtml`（サニタイズ済み）を添えたときだけ HTML になる。`snapshot` の `body` は、HTML のときは一覧の 1 行に出す文字（タグを落としたもの）になる。
  - 変化の一覧は、本文の前 → 後を出さない（`changes.js` の `bodyDiff` と `redpen.js` の `penBody` を外した）。本文の差はサーバーも画面に渡さない（記録 `changes.jsonl` には残る）。
  
 diff --git a/engine/lib/core/desc-html.ts b/engine/lib/core/desc-html.ts
-index 1e3c28b..bd661ef 100644
+index 1e3c28b..470987a 100644
 --- a/engine/lib/core/desc-html.ts
 +++ b/engine/lib/core/desc-html.ts
 @@ -1,18 +1,20 @@
@@ -63,7 +63,7 @@ index 1e3c28b..bd661ef 100644
  ]);
  // 中身ごと落とすタグ（タグだけ落とすと、書いていない文が画面に出る）
  const DROP = new Set(["script", "style", "template", "iframe", "object", "embed", "noscript", "textarea", "title", "xmp", "plaintext", "math"]);
-@@ -56,8 +58,18 @@ function tagAt(s: string, i: number): Tag | null {
+@@ -56,8 +58,22 @@ function tagAt(s: string, i: number): Tag | null {
  // 値を属性として書ける形にする。実体参照（&amp; など）はそのまま
  const attrValue = (v: string) => v.replace(/&(?!#\d+;|#x[0-9a-f]+;|[a-z][a-z0-9]*;)/gi, "&amp;").replace(/"/g, "&quot;");
  
@@ -72,8 +72,12 @@ index 1e3c28b..bd661ef 100644
 +// 画面は通ったパスを /api/file に書き換えるので、ここを通ったものが外へ取りに行くことはない（断るのは二重）
 +function localSrc(v: string): boolean {
 +  const s = v.trim();
-+  // 間の制御文字（改行・タブ）はブラウザが URL から取り除くので、通すと「java\nscript:」が javascript: に化ける
-+  if (!s || /[\x00-\x1f\x7f]/.test(s) || /^[\\/]{2}/.test(s)) return false; // //ホスト・\\ホスト も、ほかの PC を指す
++  // 実体参照（&#58; は「:」、&colon; も同じ）はブラウザが属性値を読むときに解くので、ここで見た文字と画面が見る文字が変わる。
++  // 「http&#58;//…」を通すと、画面には http://… の href が渡り、外への出口になる（間の制御文字も同じ理屈で断る）。
++  // 解いた後で判定せず & を含む値を丸ごと断るのは、セミコロンの無い書き方（&#58）まで数え上げないため。
++  // 代償は、名前に & を含むファイルを説明の画像・リンクに使えないこと（まれなので、こちらを取る）
++  if (!s || s.includes("&")) return false;
++  if (/[\x00-\x1f\x7f]/.test(s) || /^[\\/]{2}/.test(s)) return false; // 改行・タブを消すブラウザと、//ホスト・\\ホスト
 +  return !/^[A-Za-z][A-Za-z0-9+.-]*:/.test(s) || /^[A-Za-z]:[\\/]/.test(s); // スキームはドライブの C:/ C:\ だけ
 +}
 +
@@ -83,7 +87,7 @@ index 1e3c28b..bd661ef 100644
    const out: string[] = [];
    const seen = new Set<string>();
    for (const m of text.matchAll(/([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
-@@ -69,6 +81,12 @@ function attrsOf(text: string, inSvg: boolean): string {
+@@ -69,6 +85,12 @@ function attrsOf(text: string, inSvg: boolean): string {
          seen.add("class");
          out.push(`class="${keep.join(" ")}"`);
        }
@@ -96,7 +100,7 @@ index 1e3c28b..bd661ef 100644
      } else if (SVG_ONLY.has(name) && inSvg && /^[A-Za-z][\w-]*$/.test(value) && !seen.has(name)) {
        seen.add(name);
        out.push(`${m[1]}="${value}"`);
-@@ -128,7 +146,7 @@ export function sanitizeDesc(src: unknown): string {
+@@ -128,7 +150,7 @@ export function sanitizeDesc(src: unknown): string {
      if (!TAGS.has(t.name)) continue;
      // HTML では <div/> も開いたタグとして読まれる。閉じるタグを書くタグは、必ず開いて閉じる
      const self = !PAIRED.has(t.name);
@@ -257,10 +261,10 @@ index 15bf290..daca20a 100644
 +  });
 +});
 diff --git a/engine/test/todo-body-html.test.ts b/engine/test/todo-body-html.test.ts
-index 1a761b4..250c4aa 100644
+index 1a761b4..109e222 100644
 --- a/engine/test/todo-body-html.test.ts
 +++ b/engine/test/todo-body-html.test.ts
-@@ -21,13 +21,35 @@ describe("説明の HTML のサニタイズ（サーバー）", () => {
+@@ -21,13 +21,43 @@ describe("説明の HTML のサニタイズ（サーバー）", () => {
      expect(html).not.toContain("color:red");
    });
  
@@ -291,6 +295,14 @@ index 1a761b4..250c4aa 100644
 +    expect(sanitizeDesc('<span href="secretary/a.md">x</span>')).toBe("<span>x</span>");
 +  });
 +
++  test("実体参照で書いた外の行き先も落とす（ブラウザは属性値の実体参照を解いてから読む）", () => {
++    expect(sanitizeDesc('<a href="http&#58;//evil.example/">x</a>')).toBe("<a>x</a>");
++    expect(sanitizeDesc('<a href="&#106;avascript:alert(1)">x</a>')).toBe("<a>x</a>");
++    expect(sanitizeDesc('<a href="http&colon;//evil.example/">x</a>')).toBe("<a>x</a>");
++    expect(sanitizeDesc('<img src="http&#58;//example.com/x.png">')).toBe("<img />");
++    expect(sanitizeDesc('<img src="secretary/a&amp;b.png">'), "& を含む値は、解いた後を数え上げないために通さない").toBe("<img />");
++  });
++
 +  test("a は閉じるタグを書くタグ（開いたままなら最後で閉じる）。img は 1 つで閉じる", () => {
 +    expect(sanitizeDesc('<a href="secretary/a.md">未閉じ')).toBe('<a href="secretary/a.md">未閉じ</a>');
 +    expect(sanitizeDesc('<img src="secretary/a.png">')).toBe('<img src="secretary/a.png" />');
@@ -299,7 +311,7 @@ index 1a761b4..250c4aa 100644
    test("svg の幾何と線の属性は通す（d・points・viewBox・marker-end・stroke-width・text-anchor）", () => {
      expect(sanitizeDesc('<svg viewBox="0 0 100 20"><polyline points="0,10 90,10" marker-end="url(#a)" stroke-width="2" /><path d="M0 0Z" /><text x="5" text-anchor="middle">t</text></svg>')).toBe(
        '<svg viewBox="0 0 100 20"><polyline points="0,10 90,10" marker-end="url(#a)" stroke-width="2" /><path d="M0 0Z" /><text x="5" text-anchor="middle">t</text></svg>',
-@@ -128,10 +150,18 @@ describe("画面の部品と色（style.css・changes.js）", () => {
+@@ -128,10 +158,18 @@ describe("画面の部品と色（style.css・changes.js）", () => {
      expect(CSS).not.toContain(".diff-body");
    });
  
