@@ -55,12 +55,18 @@ export function startWeb(port: number, publicFile: (rel: string) => Blob | null,
       if (u.pathname === "/api/file") {
         const img = await viewImage(u.searchParams.get("p") ?? "", viewDeps);
         // 中の画像は端末に控えてよいが（外の画像は控えさせない。imageHeaders）、同じ URL で読み直すときは版を確かめる（上書きされていれば新しい中身、変わっていなければ 304）。画像を開く画面は、開くたびに URL を変えて取り直す（md.js）
+        const head = { "Content-Type": "text/plain; charset=utf-8", ...SECURITY_HEADERS };
         if (img) {
           const headers = imageHeaders(img, SECURITY_HEADERS);
-          return req.headers.get("If-None-Match") === img.etag ? new Response(null, { status: 304, headers }) : new Response(Bun.file(img.abs), { headers });
+          if (req.headers.get("If-None-Match") === img.etag) return new Response(null, { status: 304, headers });
+          if (req.method === "HEAD") return new Response(null, { headers }); // 画面は HEAD で実体のパス（X-Abs）だけ読む。中身は読まない
+          // Bun.file は返すときに遅く読むので、読めない画像はここで受けて文で返す（未ダウンロードの画像で、白いまま止まらないように）
+          const bytes = await Bun.file(img.abs)
+            .arrayBuffer()
+            .catch(() => null);
+          return bytes ? new Response(bytes, { headers }) : new Response("画像を読めなかった（OneDrive などクラウドの未ダウンロードのファイルかもしれない。しばらくしてから、もう一度開く）", { status: 404, headers: head });
         }
         const f = await viewFile(u.searchParams.get("p") ?? "", viewDeps);
-        const head = { "Content-Type": "text/plain; charset=utf-8", ...SECURITY_HEADERS };
         return "err" in f ? new Response(f.err, { status: 404, headers: head }) : new Response(f.text, { headers: { ...head, "X-Path": encodeURIComponent(f.rel), "X-Abs": encodeURIComponent(f.abs) } });
       }
       return new Response("not found", { status: 404 });

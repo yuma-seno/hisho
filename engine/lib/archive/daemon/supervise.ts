@@ -102,7 +102,8 @@ async function keep(name: string, script: string, restartFlag: string, enabled: 
     if (!enabled()) { await Bun.sleep(30_000); continue; }
     const started = Date.now();
     // 場所は .core 越し。cwd は家（版のフォルダを cwd にすると、古い版のフォルダを消せなくなる）
-    const p = Bun.spawn([process.execPath, isAbsolute(script) ? script : childScript(script)], { cwd: DATA_DIR, stdout: "pipe", stderr: "pipe", windowsHide: true });
+    // POSIX では新しいプロセスグループで起こす（止めるとき os.killTree が子ごと落とせる。engine/lib/os/proc.ts と同じ形。Windows は動きを変えない）
+    const p = Bun.spawn([process.execPath, isAbsolute(script) ? script : childScript(script)], { cwd: DATA_DIR, stdout: "pipe", stderr: "pipe", windowsHide: true, detached: process.platform !== "win32" });
     spawned.add(p.pid);
     // 子は自分でログを書く。ここに来るのは、落ちたときの出力など
     const pump = async (s: ReadableStream<Uint8Array>) => {

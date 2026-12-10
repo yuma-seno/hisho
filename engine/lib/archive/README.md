@@ -1,6 +1,6 @@
 # チャットの保存庫（`engine/lib/archive`）
 
-秘書が導入・異常対応の手順として読む（エンジンの一部で、版のフォルダの `engine/lib/archive/README.md`）。Windows 専用（Windows ＋ Bun。読む先によっては Microsoft Edge も要る）。
+秘書が導入・異常対応の手順として読む（エンジンの一部で、版のフォルダの `engine/lib/archive/README.md`）。Windows・Mac・Linux（Bun。読む先によっては Microsoft Edge も要る。実機で確認しているのは Windows。Mac・Linux は Linux の容器まで）。
 
 読む先（チャット・メール・予定表・GitHub の通知など）の新着を、ユーザーの PC の DB に貯める。新着は DB から直接受け取る（AI で毎分検索しなくてよい）。読むだけで、送信・リアクション・既読は付けない。
 

@@ -24,4 +24,5 @@ export type Deps = { run?: Run; dir?: string };
 
 // ワークスペースごとの名前（登録名など。同じ PC に複数あっても重ならない）
 export const wsId = (ws: string) => `hisho-${createHash("sha256").update(process.platform === "linux" ? ws : ws.toLowerCase()).digest("hex").slice(0, 8)}`;
-export const wsLabel = (ws: string) => `hisho（${basename(ws)}）`;
+// basename は OS の区切り（Windows では `\`、それ以外では `/`）しか区切らない。Windows の向けの値（タスクの説明など）をどの OS でも同じにするため、両方を区切る
+export const wsLabel = (ws: string) => `hisho（${basename(ws.replace(/\\/g, "/"))}）`;

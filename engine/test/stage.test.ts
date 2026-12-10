@@ -217,6 +217,8 @@ function makeVersion(home: string, name: string, at: number, opts: { incomplete?
   mkdirSync(join(v, "bin"), { recursive: true });
   mkdirSync(join(v, "node_modules", "@anthropic-ai", "claude-agent-sdk-win32-x64"), { recursive: true });
   writeFileSync(join(v, "bin", EXE), "bun");
+  // 「Windows の向け直し」の試験は platform を差し替えて Linux でも動くので、bun.exe（Windows の bun の名前）も作っておく
+  if (EXE !== "bun.exe") writeFileSync(join(v, "bin", "bun.exe"), "bun");
   writeFileSync(join(v, "node_modules", "@anthropic-ai", "claude-agent-sdk-win32-x64", "claude.exe"), "claude");
   writeFileSync(join(v, "engine.txt"), "e");
   if (!opts.incomplete) writeFileSync(join(v, ".complete"), JSON.stringify({ version: name, hash: "h", at }));

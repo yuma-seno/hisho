@@ -21,7 +21,7 @@ import { baseFiles, writeBase } from "./base.ts";
 import { writeSkillAdds } from "./skill-adds.ts";
 import { entryProblem } from "../adapters/claude-code/entry-check.ts";
 import { flagValue, rememberWorkspace, resolveWorkspace } from "./home.ts";
-import { readJson } from "../core/read-text.ts";
+import { readText } from "../core/read-text.ts";
 import { CONFIG_VERSION, configIsNewer } from "../app/config-form.ts";
 import { die } from "../core/util.ts";
 
@@ -78,9 +78,15 @@ export class InitStop extends Error {}
 export function readInitConfig(file: string): Record<string, unknown> {
   if (!existsSync(file)) return {};
   if (!statSync(file).isFile()) throw new InitStop(`${file} がファイルではない（フォルダなど）ので、何も書かずに止めた。動かすか消してから、もう一度 hisho init を打つ`);
+  let text: string;
+  try {
+    text = readText(file);
+  } catch (e) {
+    throw new InitStop(`${file} を読めなかった（OneDrive などの未ダウンロードのファイルかもしれない。${e instanceof Error ? e.message : String(e)}）ので、何も書かずに止めた。ダウンロードを待つか、別の名前に移してから、もう一度 hisho init を打つ`);
+  }
   let j: unknown;
   try {
-    j = readJson(file);
+    j = JSON.parse(text);
   } catch (e) {
     throw new InitStop(`${file} が JSON として読めない（${e instanceof Error ? e.message : String(e)}）ので、何も書かずに止めた。直すか、別の名前に移してから、もう一度 hisho init を打つ`);
   }
@@ -108,7 +114,14 @@ export async function init(o: InitOptions): Promise<InitResult> {
     const bytes = await p.bytes();
     const to = join(ws, p.to);
     if (existsSync(to)) {
-      if (!Buffer.from(bytes).equals(readFileSync(to))) differs.push(p.to);
+      // 読めない既存のファイル（OneDrive などの未ダウンロード）は、ひな形と比べられない。上書きはせず、[警告] で知らせて続ける
+      let now: Buffer | null = null;
+      try {
+        now = readFileSync(to);
+      } catch (e) {
+        lines.push(`[警告] ${p.to} を読めなかった（OneDrive などの未ダウンロードのファイルかもしれない）ので、ひな形と比べられなかった（${e instanceof Error ? e.message : String(e)}）。上書きしていない`);
+      }
+      if (now && !Buffer.from(bytes).equals(now)) differs.push(p.to);
     } else {
       writeNew(to, bytes);
       placed.push(p.to);

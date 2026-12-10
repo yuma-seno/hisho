@@ -12,7 +12,7 @@ import { reportClaude, watchClaude } from "../adapters/claude-code/startup-check
 import { changed } from "../web/hub.ts";
 import { AGENTS_DIR, agentDir, DATA, NAME_RE, PAUSE_REQ, RESTART_REQ, ROOT, SECRETARY, SECRETARY_NOTICE, SERVER_PID, SERVER_READY, STOP_REQ } from "../app/paths.ts";
 import { bindSelf, lowMemory, servicePid } from "../os/proc.ts";
-import { flush, forget, isNewer, rec, retireFile, save, scrubFile, type Saved } from "../app/record.ts";
+import { flush, forget, isNewer, rec, retireFile, retryUnreadRecs, save, scrubFile, sessionUnreadNotes, type Saved } from "../app/record.ts";
 import { newerFormNotes } from "./startup-notes.ts";
 import { cardsOf, driverOf, heldNewerCount, holdsNewer, killLeftover, MIN_FREE, notify, refreshUsage, reopenBlocked, retireSession, sessionFor, sessions, setTurnCause } from "../app/session.ts";
 import { log } from "../core/util.ts";
@@ -115,6 +115,7 @@ export function runServer(port: number, exitRestart: number) {
     }
     loadAgents(events);
     tellSecretary();
+    retryUnread();
     drainSend();
     for (const s of sessions.values()) {
       if (s.phase === "queued" && !lowMemory(MIN_FREE)) s.open();
@@ -125,6 +126,20 @@ export function runServer(port: number, exitRestart: number) {
       if (s.items && s.phase === "closed" && Date.now() - s.viewedAt > 30 * 60 * 1000) s.drop();
     }
     changed();
+  };
+
+  // 読めなかった机のファイル・控え（OneDrive などの未ダウンロード）を、数秒に 1 回読み直す。
+  // 見回りは 1.5 秒ごとなので、そのたびに大きい chat.jsonl を読み直さないよう、ここで間引く
+  let nextUnreadRetry = 0;
+  const retryUnread = () => {
+    if (Date.now() < nextUnreadRetry) return;
+    nextUnreadRetry = Date.now() + 5000;
+    try {
+      desk.retryUnread();
+      retryUnreadRecs();
+    } catch (e) {
+      log(`読めなかったファイルの読み直しで例外: ${String(e).slice(0, 200)}`); // 見回りの例外でサーバーを落とさない
+    }
   };
 
   // 見守り役（サーバーの外）が置いた秘書への知らせ（新しい版に移れなかった、など）を、秘書に知らせて消す
@@ -234,7 +249,7 @@ export function runServer(port: number, exitRestart: number) {
     hasAgent: (n) => agents.has(n),
     notify,
     deliver: (agent, text, o) => sessionFor(agent).deliver(text, o),
-    startupNotes: () => [...desk.startupNotes, ...newerFormNotes()],
+    startupNotes: () => [...desk.startupNotes, ...newerFormNotes(), ...sessionUnreadNotes()],
     log,
   });
   // 全エージェント停止中（Web 画面から止めたまま、サーバーだけが落ちて起こし直された）。立て直しは済んでいるが、届けは待ちに入ったまま
