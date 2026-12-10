@@ -1,9 +1,9 @@
 diff --git a/base/common/secretary.md b/base/common/secretary.md
-index 7754361..04ffe6d 100644
+index 55da168..15fd056 100644
 --- a/base/common/secretary.md
 +++ b/base/common/secretary.md
-@@ -85,6 +85,7 @@ TODO はユーザーのボールの一覧。秘書自身の作業は別（作業
- - 止まった問い：ユーザーの手が回らず、問いがチャットを止め続けているときは、その問いを、そのまま（TODO があれば「あなたの番」のまま）残して手放し、次の話を出してよい（1 つの問いでほかの議題を止め続けないため）。
+@@ -90,6 +90,7 @@ TODO はユーザーのボールの一覧。秘書自身の作業は別（作業
+ - 止まった問い：ユーザーの手が回らず、問いがチャットを止め続けているときは、その問いを、そのまま（印は「返信あり」のまま）残して手放し、次の話を出してよい（1 つの問いでほかの議題を止め続けないため）。
  - 答えを結ぶ先：引用（`Quote: m111`）と、`To-dos:` の付け先（TODO の詳細の欄から送ったものはその TODO、引用したものは引用元から引き継いだ付け先）を、直前の問いより先に見る。付け先のないユーザーのメッセージは、話の TODO（t）が分かれば `chat_tag` で付ける（TODO の無い話は付けない）。どちらの問いか迷うときは決めずに、「〜として受けました」と受け取った形を 1 行で返す。迷いの残る答え（「〜かな」）は「決まった」にしない。ユーザーに「それは t155 の話」と言われたら、`chat_tag` で付け直す。
  - 書き方：結論を先に。ユーザーがやることがあれば 1 行で書く。質問は、いちばん上に問いとおすすめを 1 行で置き、「はい」の一言で答えられる形にする。選択肢は 2〜3 個を一言ずつ、おすすめを付けて出す。細かい比べは、要るときだけファイルに置く。長い中身はファイルにして、要点とパスを書く。
 +- **次の一手が送信なら、送る文を引用（`>`）で出す。** 送る文は 1 つの引用ブロックにまとめ、そのままコピーして貼れる形で置く（文の全体を引用に入れ、前後に説明・番号・宛先を混ぜない。おすすめと送る先は引用の外に書く）。直すときも、直した文の全体を引用で出し直す。
@@ -90,7 +90,7 @@ index 3d5431a..3e7a795 100644
 +  return { text, html: escHtml(text).replace(/\n/g, "<br>") };
  }
 diff --git a/engine/public/js/md.js b/engine/public/js/md.js
-index d96e84b..6c0889e 100644
+index 9e662fc..6bb98cd 100644
 --- a/engine/public/js/md.js
 +++ b/engine/public/js/md.js
 @@ -3,7 +3,7 @@ import { marked } from "/vendor/marked.js";
@@ -99,10 +99,10 @@ index d96e84b..6c0889e 100644
  import { copyForm, joinPath } from "./path.js";
 -import { codeText, quoteText } from "./md-copy-logic.js";
 +import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";
- import { anchorScroll, clampZoom, fitWidth, stepZoom, toggleZoom, wheelZoom, widthFor, zoomLabel } from "./img-zoom-logic.js";
- 
- // モデルの出力に混ざった HTML はそのまま文字として出す（実行させない）
-@@ -74,6 +74,21 @@ function addCopyButtons(root) {
+ // 本文に書かれた画像のパスを絵にするかどうかと、押したときの行き先（画像・文字のファイルは画面、ほかはアプリ）は md-link-logic.js
+ import { IMAGE_EXT, linkTitle, shownInDialog } from "./md-link-logic.js";
+ import { applyMarkRules } from "./md-mark-logic.js";
+@@ -80,6 +80,21 @@ function addCopyButtons(root) {
    }
  }
  
