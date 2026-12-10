@@ -216,8 +216,8 @@ export class Desk {
     this.workSeq = Math.max(this.workSeq, Number.isInteger(t?.workSeq) ? t!.workSeq! : 0, ...this.works.map((w) => numOf(w.id, "s")));
     for (const w of this.works) this.seq = Math.max(this.seq, numOf(w.oldTodo));
     // 書き戻すのは、中身が変わる移しのときだけ（v2 で区分を直すものが無ければ、version も書き換えない）。
-    // 読めなかったファイルがある間は、移しの書き戻しもしない（読めなかったものを空のまま保存しないための見張り）
-    if (migrated && !this.noWrites() && (migrated < 2 || turnFix.cleared)) {
+    // unread は、この行のあとで読む chat 側のファイル（chat.jsonl・changes.jsonl など）で付くので、ここでは readOnly だけを見る
+    if (migrated && !this.readOnly && (migrated < 2 || turnFix.cleared)) {
       try {
         this.saveTodos();
         this.note(this.migratedNote(migrated, turnFix));

@@ -42,6 +42,22 @@ const names = (d: string) => readdirSync(d);
 const read = (d: string, f: string) => readFileSync(join(d, f), "utf8");
 
 describe("読めないファイルがある机", () => {
+  test.skipIf(asRoot)("読めないファイルがあっても、読めていた todo.json の移しの書き戻し（v2→v3）は走る。読めなかったものは退けない・保存しない", () => {
+    const d = fresh();
+    const T2 = { id: "t1", turn: "you", title: "題名", priority: 50, createdAt: at, updatedAt: at }; // version 2 の区分（あなたの番）
+    const v2 = JSON.stringify({ version: 2, seq: 1, workSeq: 0, items: [T2], works: [] });
+    writeFileSync(join(d, "todo.json"), v2); // 区分を直す移しが走る形（移しの書き戻しは、unread が付く前の段で走る）
+    lock(join(d, "changes.jsonl"), "");
+    const desk = new Desk(fileDeskStore(d), () => {});
+    expect(desk.readOnly).toContain("OneDrive");
+    expect(JSON.parse(read(d, "todo.json")).version).toBe(3); // todo.json は読めていたので、移しの書き戻しは走る（読めなかった changes.jsonl には触れない）
+    expect(names(d).filter((f) => f.includes(".broken-"))).toEqual([]); // 読めなかったものは退けない
+    expect(() => desk.chatPost("user", { text: "書けない" })).toThrow(/読み取り専用/);
+    unlock(join(d, "changes.jsonl"), "");
+    expect(desk.retryUnread()).toBe(true);
+    expect(desk.readOnly).toBeUndefined();
+  });
+
   test.skipIf(asRoot)("起動が落ちず、退けず（*.broken-* を作らず）、読めなかったものを知らせる", () => {
     const d = fresh();
     const todoText = JSON.stringify(TODO);
