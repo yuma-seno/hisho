@@ -124,4 +124,9 @@ describe("説明の HTML（TODO の本文）", () => {
     expect(linkAnchors).toContain("a.dataset.path = path");
     expect(mdBody, "markdown のリンクも同じ 1 つの実装を通る").toContain("linkAnchors(el, base)");
   });
+  test("外（http と https）の href は、ブラウザの別のタブで開く（説明の desc-link のボタンはこれを頼る）", () => {
+    expect(linkAnchors).toContain("if (/^https?:/i.test(href)) {");
+    expect(linkAnchors).toContain('a.target = "_blank"');
+    expect(linkAnchors).toContain('a.rel = "noopener noreferrer"');
+  });
 });

@@ -1,7 +1,8 @@
 // TODO の説明（body）の HTML：画面に渡す前に、サーバーでここを通す（画面はスクリプトを動かさない）。
 // 通すのは、説明の部品（style.css の .desc-*。一覧は docs/design.md の画面の章）を書くのに要るタグと属性だけ。
 // script・on で始まる属性・style・色の直書き（fill・stroke・色の名前）は落とす。保存した todo.json の body は触らない。
-// img の src と a の href は、この PC のファイルのパスだけ通す（説明の画像と、押すと開くファイルのリンク）
+// img の src は、この PC のファイルのパスだけ通す（説明の画像）。a の href は、それに加えて http と https の URL を通す
+// （説明のリンク。押すとブラウザの別のタブで開く。画面の js/md.js の linkAnchors がそうする）
 
 // 説明に使えるタグ。図は inline の svg で描く（mermaid は使わない）
 const TAGS = new Set([
@@ -30,7 +31,7 @@ const SVG_ONLY = new Set(["id"]);
 export const DESC_CLASSES = new Set([
   "desc-em", "desc-note", "desc-ok", "desc-muted",
   "desc-tag", "desc-flow", "desc-step", "desc-time", "desc-say", "desc-say-who",
-  "desc-fig", "desc-fill", "desc-strong",
+  "desc-fig", "desc-fill", "desc-strong", "desc-link",
 ]);
 
 type Tag = { end: number; name: string; attrs: string; close: boolean };
@@ -58,19 +59,54 @@ function tagAt(s: string, i: number): Tag | null {
 // 値を属性として書ける形にする。実体参照（&amp; など）はそのまま
 const attrValue = (v: string) => v.replace(/&(?!#\d+;|#x[0-9a-f]+;|[a-z][a-z0-9]*;)/gi, "&amp;").replace(/"/g, "&quot;");
 
-// img の src・a の href に書けるのは、この PC のファイルのパスだけ。ワークスペースからの相対（secretary/x.png）と、
+// 実体参照を 1 回だけ解く（ブラウザが属性値を読むときにすることと同じ）。&#58; は「:」、&amp;#58; は「&#58;」の文字のまま。
+// 解けたものだけを置き換え、解けない & はそのまま残す。数の実体参照はセミコロン無しでも解く（ブラウザがそうする）。
+// 名前付きは、数え上げないためにセミコロンの付いたものだけ解く（解けなかったものは、書き出すときに &amp; になるので、
+// ブラウザも文字のまま読む。判定した文字と、ブラウザが読む文字がずれない）
+const REFS: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", colon: ":", sol: "/", bsol: "\\",
+  num: "#", period: ".", comma: ",", quest: "?", equals: "=", semi: ";", commat: "@",
+  lpar: "(", rpar: ")", lowbar: "_", hyphen: "-", Tab: "\t", NewLine: "\n", nbsp: "\u00a0",
+};
+const codePoint = (n: number) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "\uFFFD");
+function decodeRefs(v: string): string {
+  return v.replace(/&(?:#(\d{1,7});?|#[xX]([0-9a-fA-F]{1,6});?|([a-zA-Z][a-zA-Z0-9]{1,31});)/g, (m, dec: string, hex: string, name: string) => {
+    if (dec) return codePoint(Number(dec));
+    if (hex) return codePoint(parseInt(hex, 16));
+    return REFS[name] ?? m;
+  });
+}
+
+// img の src に書けるのは、この PC のファイルのパスだけ。ワークスペースからの相対（secretary/x.png）と、
 // ドライブからの絶対（C:/…）を通し、外を指すもの（https:・javascript:・data:・//ホスト・\\ホスト）は落とす。
 // 画面は通ったパスを /api/file に書き換えるので、ここを通ったものが外へ取りに行くことはない（断るのは二重）
 function localSrc(v: string): boolean {
   const s = v.trim();
   // 実体参照（&#58; は「:」、&colon; も同じ）はブラウザが属性値を読むときに解くので、ここで見た文字と画面が見る文字が変わる。
-  // 「http&#58;//…」を通すと、画面には http://… の href が渡り、外への出口になる（間の制御文字も同じ理屈で断る）。
+  // 「http&#58;//…」を通すと、画面には外を指す src が渡り、外へ取りに行く口になる（間の制御文字も同じ理屈で断る）。
   // 解いた後で判定せず & を含む値を丸ごと断るのは、セミコロンの無い書き方（&#58）まで数え上げないため。
-  // 代償は、名前に & を含むファイルを説明の画像・リンクに使えないこと（まれなので、こちらを取る）
+  // 代償は、名前に & を含むファイルを説明の画像に使えないこと（まれなので、こちらを取る）
   if (!s || s.includes("&")) return false;
   if (/[\x00-\x1f\x7f]/.test(s) || /^[\\/]{2}/.test(s)) return false; // 改行・タブを消すブラウザと、//ホスト・\\ホスト
   return !/^[A-Za-z][A-Za-z0-9+.-]*:/.test(s) || /^[A-Za-z]:[\\/]/.test(s); // スキームはドライブの C:/ C:\ だけ
 }
+
+// a の href に書けるのは、外の http と https の URL と、この PC のファイルのパス。
+// 外への出口を http と https に限るので、javascript:・data:・// ホスト・\\ ホストは落とす（ブラウザは // と \\ を
+// 現在のホストへの行き先として読む）。判定は実体参照を解いた後の値で行い、書き出すときに & を &amp; へ直す（hrefValue）ので、
+// ここで見た文字とブラウザが読む文字は一致する（&colon; で書いた javascript: も、解いた後のスキームで断る）
+function hrefOf(v: string): string | null {
+  const s = decodeRefs(v).trim();
+  if (!s || /[\x00-\x1f\x7f]/.test(s)) return null; // 改行・タブはブラウザが URL から取り除く（java\nscript: は javascript:）
+  if (/^https?:\/\//i.test(s)) return s;
+  if (/^[\\/]/.test(s)) return null; // //ホスト・\\ホスト・\ホスト
+  if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(s) && !/^[A-Za-z]:[\\/]/.test(s)) return null; // スキームはドライブの C:/ C:\ だけ
+  return s;
+}
+
+// 解いた後の href を、ブラウザが同じ文字で読む形で書き出す。& は必ず &amp; にする（実体参照を 1 つも残さない）ので、
+// ブラウザが解くのはここで書いた &amp; だけになり、判定した文字列と、押した先の URL が一致する
+const hrefValue = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 // 通す属性だけを、元の書き方（viewBox の大文字小文字）のまま並べる。inSvg は svg の中か（id を通すか）
 function attrsOf(text: string, tag: string, inSvg: boolean): string {
@@ -88,9 +124,13 @@ function attrsOf(text: string, tag: string, inSvg: boolean): string {
     } else if (name === "alt" && tag === "img" && !seen.has(name)) {
       seen.add(name);
       out.push(`${m[1]}="${attrValue(value)}"`);
-    } else if (((name === "src" && tag === "img") || (name === "href" && tag === "a")) && !seen.has(name) && localSrc(value)) {
+    } else if (name === "src" && tag === "img" && !seen.has(name) && localSrc(value)) {
       seen.add(name);
       out.push(`${m[1]}="${attrValue(value)}"`);
+    } else if (name === "href" && tag === "a" && !seen.has(name)) {
+      seen.add(name); // 2 つ目以降の href は見ない（落とした href の後ろに、通る href を潜ませない）
+      const href = hrefOf(value);
+      if (href) out.push(`${m[1]}="${hrefValue(href)}"`);
     } else if (SVG_ONLY.has(name) && inSvg && /^[A-Za-z][\w-]*$/.test(value) && !seen.has(name)) {
       seen.add(name);
       out.push(`${m[1]}="${value}"`);

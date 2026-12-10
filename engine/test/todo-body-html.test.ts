@@ -28,29 +28,56 @@ describe("説明の HTML のサニタイズ（サーバー）", () => {
     expect(svg).toBe('<svg class="desc-fig" viewBox="0 0 10 10"><path d="M0 0 L 9 9" /></svg>');
   });
 
-  test("img の src と a の href は、この PC のファイルのパスだけ通す（説明の画像と、押すと開くリンク）", () => {
+  test("img の src は、この PC のファイルのパスだけ通す（説明の画像）", () => {
     expect(sanitizeDesc('<img src="secretary/詳細.png" alt="画面">')).toBe('<img src="secretary/詳細.png" alt="画面" />');
+    expect(sanitizeDesc('<img src="C:/tmp/図.png">')).toBe('<img src="C:/tmp/図.png" />');
+    expect(sanitizeDesc('<img src="https://example.com/x.png">')).toBe("<img />");
+  });
+
+  test("a の href は、http と https の URL と、この PC のファイルのパスを通す（押すと開くリンクのボタン）", () => {
+    expect(sanitizeDesc('<a class="desc-link" href="https://github.com/yuma-seno/hisho/issues/161">依頼</a>')).toBe(
+      '<a class="desc-link" href="https://github.com/yuma-seno/hisho/issues/161">依頼</a>',
+    );
+    expect(sanitizeDesc('<a href="http://example.com/x">x</a>')).toBe('<a href="http://example.com/x">x</a>');
     expect(sanitizeDesc('<a href="secretary/報告.xlsx">報告書</a>')).toBe('<a href="secretary/報告.xlsx">報告書</a>');
     expect(sanitizeDesc('<a href="C:/tmp/資料.pdf">PDF</a>')).toBe('<a href="C:/tmp/資料.pdf">PDF</a>');
   });
 
-  test("外を指す src・href は落とす（https・//ホスト・javascript:・data:・UNC）。img の src と a の href だけが対象", () => {
-    expect(sanitizeDesc('<img src="https://example.com/x.png">')).toBe("<img />");
+  test("URL のクエリの & は通し、属性値として書き直す（判定した文字と、ブラウザが読む文字を一致させる）", () => {
+    expect(sanitizeDesc('<a href="https://example.com/?a=1&b=2">x</a>')).toBe('<a href="https://example.com/?a=1&amp;b=2">x</a>');
+    expect(sanitizeDesc('<a href="https://example.com/?a=1&amp;b=2">x</a>'), "&amp; は 1 回だけ解き、書き直す").toBe(
+      '<a href="https://example.com/?a=1&amp;b=2">x</a>',
+    );
+    expect(sanitizeDesc('<a href="https://example.com/?a=1&amp;amp;b=2">x</a>'), "2 回は解かない（&amp;amp; は &amp; の文字）").toBe(
+      '<a href="https://example.com/?a=1&amp;amp;b=2">x</a>',
+    );
+  });
+
+  test("外を指す src・href は落とす（//ホスト・\\ホスト・javascript:・data:・UNC）。img の src と a の href だけが対象", () => {
     expect(sanitizeDesc('<img src="//example.com/x.png">')).toBe("<img />");
+    expect(sanitizeDesc('<img src="\\\\host\\share\\a.png">')).toBe("<img />");
+    expect(sanitizeDesc('<a href="//example.com/x">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="\\\\host\\share\\a.xlsx">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="\\host\\share\\a.xlsx">x</a>'), "行き先の先頭の \\ は、ブラウザが現在のホストに付け替える").toBe("<a>x</a>");
     expect(sanitizeDesc('<a href="javascript:alert(1)">x</a>')).toBe("<a>x</a>");
     expect(sanitizeDesc('<a href="data:text/html,x">x</a>')).toBe("<a>x</a>");
-    expect(sanitizeDesc('<a href="\\\\host\\share\\a.xlsx">x</a>')).toBe("<a>x</a>");
     expect(sanitizeDesc('<a href="java\nscript:alert(1)">x</a>'), "間の改行はブラウザが取り除くので、通さない").toBe("<a>x</a>");
     expect(sanitizeDesc('<div src="secretary/a.png">x</div>')).toBe("<div>x</div>");
     expect(sanitizeDesc('<span href="secretary/a.md">x</span>')).toBe("<span>x</span>");
   });
 
-  test("実体参照で書いた外の行き先も落とす（ブラウザは属性値の実体参照を解いてから読む）", () => {
-    expect(sanitizeDesc('<a href="http&#58;//evil.example/">x</a>')).toBe("<a>x</a>");
+  test("実体参照は解いてから判定する（解いた後が http(s) でもファイルのパスでもなければ落とす）", () => {
     expect(sanitizeDesc('<a href="&#106;avascript:alert(1)">x</a>')).toBe("<a>x</a>");
-    expect(sanitizeDesc('<a href="http&colon;//evil.example/">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="javascript&colon;alert(1)">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="data&#58;text/html,x">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="&#47;&#47;evil.example/">x</a>'), "//ホストは、解いた後で断る").toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="&#92;host\\a.xlsx">x</a>'), "\\ホストは、解いた後で断る").toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="http://evil.example/&#10;x">x</a>'), "解いた後に改行が出るものは断る").toBe("<a>x</a>");
+    // 解いた後が http(s) の URL なら、書き方が実体参照でも通す（判定した文字と、押した先の URL が一致する）
+    expect(sanitizeDesc('<a href="http&#58;//example.com/">x</a>')).toBe('<a href="http://example.com/">x</a>');
+    expect(sanitizeDesc('<a href="https&colon;//example.com/?a=1&amp;b=2">x</a>')).toBe('<a href="https://example.com/?a=1&amp;b=2">x</a>');
     expect(sanitizeDesc('<img src="http&#58;//example.com/x.png">')).toBe("<img />");
-    expect(sanitizeDesc('<img src="secretary/a&amp;b.png">'), "& を含む値は、解いた後を数え上げないために通さない").toBe("<img />");
+    expect(sanitizeDesc('<img src="secretary/a&amp;b.png">'), "img の src は、& を含む値を丸ごと断る（従来どおり）").toBe("<img />");
   });
 
   test("a は閉じるタグを書くタグ（開いたままなら最後で閉じる）。img は 1 つで閉じる", () => {
@@ -73,7 +100,13 @@ describe("説明の HTML のサニタイズ（サーバー）", () => {
 
   test("class は部品の一覧だけ通す（画面のほかの class を借りられないように）", () => {
     expect(sanitizeDesc('<span class="desc-step extra icon-btn">x</span>')).toBe('<span class="desc-step">x</span>');
+    expect(sanitizeDesc('<a class="desc-link extra" href="https://example.com/">x</a>')).toBe('<a class="desc-link" href="https://example.com/">x</a>');
     expect(sanitizeDesc('<span class="tag-turn">x</span>')).toBe("<span>x</span>");
+  });
+
+  test("href が 2 つあるときは 1 つ目だけを見る（落とした href の後ろに、通る href を潜ませない）", () => {
+    expect(sanitizeDesc('<a href="javascript:alert(1)" href="https://example.com/">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="https://example.com/" href="javascript:alert(1)">x</a>')).toBe('<a href="https://example.com/">x</a>');
   });
 
   test("知らないタグはタグだけ落として中身（文字）は残す。対応の取れない閉じタグは落とし、開いたままは閉じる", () => {
@@ -158,10 +191,12 @@ describe("画面の部品と色（style.css・changes.js）", () => {
     expect(CSS).not.toContain(".diff-body");
   });
 
-  test("説明の中の画像とリンクは、一覧の 1 行には出さない（絵のパスと札の文字だけを残す）", () => {
-    const d = descView('<p>本文</p><img src="secretary/図.png" alt="図"><a href="secretary/報告.xlsx">報告書</a>');
-    expect(d.bodyHtml).toBe('<p>本文</p><img src="secretary/図.png" alt="図" /><a href="secretary/報告.xlsx">報告書</a>');
-    expect(d.body).toBe("本文 報告書");
+  test("説明の中の画像とリンクは、一覧の 1 行には出さない（絵のパスと、リンクのラベルの文字だけを残す）", () => {
+    const d = descView('<p>本文</p><img src="secretary/図.png" alt="図"><a class="desc-link" href="https://github.com/yuma-seno/hisho/issues/161">依頼</a>');
+    expect(d.bodyHtml).toBe(
+      '<p>本文</p><img src="secretary/図.png" alt="図" /><a class="desc-link" href="https://github.com/yuma-seno/hisho/issues/161">依頼</a>',
+    );
+    expect(d.body).toBe("本文 依頼");
   });
 
   test("TODO の詳細は、サニタイズ済みの HTML をそのまま置く（Markdown に通さない）。画像とリンクは文と同じ書き換えを通す", () => {
@@ -171,5 +206,15 @@ describe("画面の部品と色（style.css・changes.js）", () => {
     expect(js, "HTML を Markdown に通すと、タグが文字になる").not.toContain("mdDiv(t.bodyHtml");
     expect(js).toContain('linkRefs(mdDiv(t.body, "dlg-body"))'); // タグのない古い本文は Markdown のまま
     expect(js).toContain('import { mdDiv, mdHtml, userBubble } from "../md.js";');
+  });
+
+  test("秘書の指示の「説明の見本」は、そのままサニタイズを通る（書いてある部品だけで組んである）", () => {
+    const md = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8");
+    const at = md.indexOf("**説明の見本");
+    expect(at, "秘書の指示に「説明の見本」がある").toBeGreaterThan(-1);
+    const start = md.indexOf("```html", at);
+    const tpl = md.slice(start + 7, md.indexOf("```", start + 7)).trim();
+    expect(tpl.length, "見本の中身がある").toBeGreaterThan(0);
+    expect(sanitizeDesc(tpl), "見本に、落とされるタグ・属性・class を混ぜない").toBe(tpl);
   });
 });
