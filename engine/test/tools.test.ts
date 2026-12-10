@@ -154,6 +154,29 @@ describe("机の道具（TODO・作業）", () => {
     expect((await tools.todo_add.handle({ lane: "user", title: "題", ...Q, ...WHY })).isError).toBe(true);
     expect(desk.todos).toHaveLength(0);
   });
+  test("todo_add・todo_update は PJ を受け、付け替え・空文字で消せる。文字でない・長すぎる PJ は断り、何も保存しない", async () => {
+    const { tools, desk } = ctxOf();
+    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY, pj: " 経費 精算 " });
+    expect(desk.get("t1")?.pj).toBe("経費 精算");
+    expect(text(await tools.todo_update.handle({ id: "t1", ...WHY, pj: "採用" }))).toBe("変えた: t1");
+    expect(desk.get("t1")?.pj).toBe("採用");
+    const before = JSON.stringify([desk.todos, desk.changes]);
+    for (const pj of [5, "あ".repeat(21)]) expect((await tools.todo_update.handle({ id: "t1", ...WHY, pj } as any)).isError).toBe(true);
+    expect(JSON.stringify([desk.todos, desk.changes])).toBe(before);
+    expect((await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY, pj: 5 } as any)).isError).toBe(true);
+    expect(desk.todos).toHaveLength(1);
+    await tools.todo_update.handle({ id: "t1", ...WHY, pj: "" });
+    expect(desk.get("t1")?.pj).toBeUndefined();
+  });
+  test("todo_list は PJ を 1 行に出す（付けていないものには出さない）。id を渡した 1 件にも出る", async () => {
+    const { tools } = ctxOf();
+    await tools.todo_add.handle({ turn: "you", title: "経費の確認", ...Q, ...WHY, pj: "経費精算" });
+    await tools.todo_add.handle({ turn: "you", title: "ふつうの題", ...Q, ...WHY });
+    const s = text(await tools.todo_list.handle({}));
+    expect(s).toContain("PJ：経費精算");
+    expect(s.split("\n").find((l) => l.includes("ふつうの題"))).not.toContain("PJ");
+    expect(text(await tools.todo_list.handle({ id: "t1" }))).toContain("PJ：経費精算");
+  });
   test("chat_read：ない TODO を渡すと断る（空の答えと区別がつかないため）。付いたメッセージがあれば、TODO が閉じたあとでも読める", async () => {
     const { tools, desk } = ctxOf();
     desk.add("secretary", { turn: "you", title: "題", ...Q, ...WHY });

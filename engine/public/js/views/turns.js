@@ -12,3 +12,12 @@ export function priorityTag(x) {
   if (x?.priority === undefined || x?.priority === null) return null;
   return priorityBad(x) ? h("span", { class: "tag bad", text: "優先度がおかしい", title: `読んだ値：${JSON.stringify(x.priority)}` }) : h("span", { class: "tag pri", text: `優先度 ${x.priority}` });
 }
+
+// PJ（案件）の札。短い自由文（上限はサーバーの PJ_MAX（lib/core/desk-types.ts）と同じ値）。なければ null。
+// 優先度と同じく「値があって、読めない」ものがおかしい（無いのは読める。サーバーの ok.pj と同じ）
+export const PJ_MAX = 20;
+export const pjBad = (x) => (x.ok ? x.ok.pj === false : x.pj !== undefined && !(typeof x.pj === "string" && x.pj.trim() && x.pj.trim().length <= PJ_MAX));
+export function pjTag(x) {
+  if (x?.pj === undefined || x?.pj === null) return null;
+  return pjBad(x) ? h("span", { class: "tag bad", text: "PJ がおかしい", title: `読んだ値：${JSON.stringify(x.pj)}` }) : h("span", { class: "tag", text: `PJ ${x.pj}` });
+}

@@ -1,6 +1,6 @@
 // チャット・詳細の決まり（talk-logic.js）。画面（DOM）を立てず、関数を直接呼ぶ。時計・控えの置き場は差し替える
 import { describe, expect, test } from "bun:test";
-import { answeredIds, canMark, chatSendMsg, draftEmpty, failPlan, groupByTurn, inflightAck, inflightAdd, inflightRetry, makeNonce, mergeDraft, dayGroups, firstUnread, mergeItems, newestSeen, numOf, quoteHead, readAdvance, resumeUnread, unreadPlan, sendWithBackup, threadOf, whyText } from "../public/js/views/talk-logic.js";
+import { answeredIds, canMark, chatSendMsg, draftEmpty, failPlan, groupByPj, groupByTurn, inflightAck, inflightAdd, inflightRetry, makeNonce, mergeDraft, dayGroups, firstUnread, mergeItems, newestSeen, numOf, quoteHead, readAdvance, resumeUnread, unreadPlan, sendWithBackup, threadOf, whyText } from "../public/js/views/talk-logic.js";
 import { refExists } from "../public/js/refs-logic.js";
 
 const m = (n: number, by = "secretary", o: Record<string, unknown> = {}) => ({ id: `m${n}`, by, ts: "2026-11-20T10:00:00Z", text: `x${n}`, ...o });
@@ -56,6 +56,15 @@ describe("並べ方", () => {
     const t = (id: string, turn: string) => ({ id, turn });
     const g = groupByTurn([t("t1", "working"), t("t2", "you"), t("t3", "weird"), t("t4", "you")], ["you", "waiting", "working"]);
     expect(g.map((x) => [x.turn, x.items.map((i) => i.id)])).toEqual([["you", ["t2", "t4"]], ["working", ["t1"]], ["odd", ["t3"]]]);
+  });
+  test("PJ ごとに分ける：値の名前の順で、PJ なしは最後。中の並びは崩さない。読めない値は PJ なし に寄せる", () => {
+    const t = (id: string, pj?: unknown) => ({ id, pj });
+    // 漢字の並びは環境の辞書に任せる（決めごとは「値の名前の順」まで）。だから期待値の順も同じ規則で作る
+    const order = ["経費精算", "採用"].sort((a, b) => a.localeCompare(b, "ja"));
+    const ids: Record<string, string[]> = { 経費精算: ["t3"], 採用: ["t1", "t4"] };
+    const g = groupByPj([t("t1", "採用"), t("t2"), t("t3", "経費精算"), t("t4", "採用"), t("t5", 5), t("t6", "  ")]);
+    expect(g.map((x) => [x.pj, x.items.map((i) => i.id)])).toEqual([...order.map((n) => [n, ids[n]]), ["PJ なし", ["t2", "t5", "t6"]]]);
+    expect(groupByPj([])).toEqual([]);
   });
 });
 

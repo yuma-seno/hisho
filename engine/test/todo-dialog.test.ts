@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { backdropCloses, closePlan, escTarget, isBackdropTap, nextMark, shouldRender } from "../public/js/dlg-nav.js";
 import { makeFold, migrateFold } from "../public/js/fold.js";
-import { priorityBad } from "../public/js/views/turns.js";
+import { pjBad, priorityBad } from "../public/js/views/turns.js";
 
 // 履歴の動きを写す小さな模型：entries が履歴、i が今の位置。push は「進めて新しい件を積む」、go(n) は動く、replace は今の件を置き換える
 // events：履歴が動いたとき届く知らせ（実際のブラウザーは popstate と、# が変われば hashchange）。app.js と同じく shouldRender で描き直すか決める
@@ -367,5 +367,17 @@ describe("優先度の判断（priorityBad）：サーバーの判断（ok.prior
   test("サーバーの判断があればそれに従う", () => {
     expect(priorityBad({ priority: 5, ok: { priority: false } })).toBe(true);
     expect(priorityBad({ priority: 500, ok: { priority: true } })).toBe(false);
+  });
+});
+
+describe("PJ の判断（pjBad）：サーバーの判断（ok.pj）があればそれに、なければ同じ規則で", () => {
+  test("短い文字が正しい（前後の空白は見ない。上限ちょうどは通る）。文字でない・空白だけ・長すぎるはおかしい", () => {
+    for (const pj of ["採用", "経費精算", " 採用 ", "あ".repeat(20)]) expect(pjBad({ pj })).toBe(false);
+    for (const pj of [5, "", "  ", "あ".repeat(21), null]) expect(pjBad({ pj })).toBe(true);
+  });
+  test("値が無いのは、おかしくない。サーバーの判断（ok.pj）があればそれに従う", () => {
+    expect(pjBad({})).toBe(false);
+    expect(pjBad({ pj: "採用", ok: { pj: false } })).toBe(true);
+    expect(pjBad({ pj: 5, ok: { pj: true } })).toBe(false);
   });
 });
