@@ -45,6 +45,14 @@ describe("説明の HTML のサニタイズ（サーバー）", () => {
     expect(sanitizeDesc('<span href="secretary/a.md">x</span>')).toBe("<span>x</span>");
   });
 
+  test("実体参照で書いた外の行き先も落とす（ブラウザは属性値の実体参照を解いてから読む）", () => {
+    expect(sanitizeDesc('<a href="http&#58;//evil.example/">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="&#106;avascript:alert(1)">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="http&colon;//evil.example/">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<img src="http&#58;//example.com/x.png">')).toBe("<img />");
+    expect(sanitizeDesc('<img src="secretary/a&amp;b.png">'), "& を含む値は、解いた後を数え上げないために通さない").toBe("<img />");
+  });
+
   test("a は閉じるタグを書くタグ（開いたままなら最後で閉じる）。img は 1 つで閉じる", () => {
     expect(sanitizeDesc('<a href="secretary/a.md">未閉じ')).toBe('<a href="secretary/a.md">未閉じ</a>');
     expect(sanitizeDesc('<img src="secretary/a.png">')).toBe('<img src="secretary/a.png" />');
