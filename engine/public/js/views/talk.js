@@ -12,7 +12,7 @@ import { listedTodo, pullTodo } from "../refs-logic.js";
 import { S } from "../state.js";
 import { chatSearch } from "./chat-search.js";
 import { avatar, btn, dayKey, div, dueText, h, hhmm, icon, SECRETARY, store, toast } from "../util.js";
-import { acceptItem, anchorDelta, answeredIds, applyReply, BOTTOM, BUBBLE_IMG_MAX_H, bodyKey, canMark, chatSendMsg, dayGroups, failPlan, FREE, fromTodoOf, gestureEvents, haveLatestWindow, imgFail, imgRemember, imgReserve, imgSizes, inflightAck, inflightAdopt, inflightDrop, inflightHas, inflightResend, inflightRetry, inflightSettle, isUserScroll, mergeItems, newestSeen, nextIntent, numOf, pickAnchor, planPlace, readAdvance, quoteHead, refSig, resumeUnread, seekPlan, seekStep, shiftAnchor, stickyTop, submitChat, unreadPlan, userGate, webStore, whyText } from "./talk-logic.js";
+import { acceptItem, anchorDelta, answeredIds, applyReply, BOTTOM, BUBBLE_IMG_MAX_H, bodyKey, canMark, chatSendMsg, failPlan, FREE, fromTodoOf, gestureEvents, haveLatestWindow, imgFail, imgRemember, imgReserve, imgSizes, inflightAck, inflightAdopt, inflightDrop, inflightHas, inflightResend, inflightRetry, inflightSettle, isUserScroll, mergeItems, newestSeen, nextIntent, numOf, pickAnchor, planPlace, readAdvance, readLimit, quoteHead, refSig, resumeUnread, seekPlan, seekStep, shiftAnchor, stickyTop, submitChat, unreadPlan, userGate, webStore, whyText } from "./talk-logic.js";
 import * as tags from "./todo-tags.js";
 
 const PAGE = 50; // 1 回に読む件数
@@ -248,28 +248,43 @@ const pendingChat = () => inflightRetry(inflightStore, inflightImages).filter((f
 // ---------------- 帯の畳み ----------------
 // この端末の控え（fold.js。キーは band:<TODO の ID>、既定は開く）。同じ TODO が別の日の帯として現れても同じ控え
 const bandFolded = (id) => !fold.get(tags.bandFoldKey(id), true);
-// メッセージの並びから帯の計画を立てる（列は bandLayout、段と畳みは bandRuns）
+// メッセージの並びから帯の計画を立てる。full は畳みを織り込んだ元の並び（番号は T.items と同じ）の帯で、そこから隠す範囲（hidden）を出す。
+// 描くのは、隠れていないメッセージだけで立て直した layout・plan（隠れた範囲にまたがる帯はそこで切れる）。vis は見えているメッセージの元の番号
 function bandsOf(items) {
-  const layout = tags.bandLayout(items);
-  return { layout, plan: tags.bandRuns(items, layout.cols, dayKey, bandFolded) };
+  const all = tags.bandLayout(items);
+  const full = tags.bandRuns(items, all.cols, dayKey, bandFolded);
+  const hidden = tags.hiddenBy(full);
+  const { vis, shown, layout, plan } = tags.visibleBands(items, hidden);
+  return { full, hidden, vis, shown, layout, plan };
 }
-// 1 本を開け閉めする（見出しの矢印・畳んだ帯の札）。見出しの段（lead・ends）が変わるので、描き直す
-function foldBand(id, folded) {
-  fold.set(tags.bandFoldKey(id), !folded, true);
-  render(true);
+// 隠れている（畳んだ帯の中の）メッセージか。rail は最後に描いたときの隠れ
+const hiddenMsg = (id) => !!id && !!rail?.hiddenIds?.includes(id);
+// 1 本を開け閉めする（見出しの矢印・畳んだ帯の札。open＝開くなら true）。隠れる範囲と見出しの段（lead・ends）が変わるので、描き直す
+function foldBand(id, open) {
+  fold.set(tags.bandFoldKey(id), open, true);
+  renderKeeping();
 }
 // まとめて：開いている帯が 1 本でもあれば全部畳み、なければ全部開く
 function foldAllBands() {
-  if (!rail?.plan.runs.length) return;
-  const open = tags.anyOpen(rail.plan);
-  for (const r of rail.plan.runs) fold.set(tags.bandFoldKey(r.id), !open, true);
-  render(true);
+  if (!rail?.full.runs.length) return;
+  const open = tags.anyOpen(rail.full);
+  for (const r of rail.full.runs) fold.set(tags.bandFoldKey(r.id), !open, true);
+  renderKeeping();
 }
-// そのメッセージに付いている帯を開く（新着・飛び先）。開いたら true
+// 畳み・開けのあと、見えていたメッセージを同じ画面位置に保つ（いちばん下を追っていたときは、いちばん下のまま）。
+// 隠すメッセージの分だけ中身が縮むので、描き直す前に目印（pickAnchor）を取り、描いたあとに同じ所へ戻す。
+// 隠れるメッセージは目印にしない（隠れたものは戻せないので、その次に見えているメッセージを目印にする）。
+// ボタン・キーで押した操作なので、操作の窓は閉じてすぐ置く（指を離したあとの scroll の窓に、置き直しを飲まれないように）
+function renderKeeping() {
+  gate.placed();
+  const keep = T.intent === BOTTOM ? null : anchorNow(new Set([...bandsOf(T.items).hidden].map((i) => T.items[i].id)));
+  render(true, null, keep);
+}
+// そのメッセージに付いている帯を開く（新着・飛び先）。畳んだ帯の中のメッセージでも、ここで開けば見えるようになる。開いたら true
 function openBandsAt(at) {
   if (at < 0) return false;
   let changed = false;
-  for (const id of tags.bandsAt(bandsOf(T.items).plan, at)) {
+  for (const id of tags.bandsAt(bandsOf(T.items).full, at)) {
     if (!bandFolded(id)) continue;
     fold.set(tags.bandFoldKey(id), true, true);
     changed = true;
@@ -318,7 +333,8 @@ function bodyOf(m, mine, used) {
 }
 
 // anchor：読み足したとき、下からの距離（足した分だけずらさない）。最初に開いたときは 0（いちばん下）
-function render(force, anchor = null) {
+// keep：描く前に取った目印（pickAnchor）。畳み・開けで中身が縮んでも、見えていたメッセージを同じ画面位置に保つ
+function render(force, anchor = null, keep = null) {
   showReply(comp.reply); // 引用の頭は、窓が届くと分かる
   renderTop();
   const sig = sigOf();
@@ -328,26 +344,30 @@ function render(force, anchor = null) {
   const out = [];
   if (!T.loaded) out.push(div("empty", S.connected ? "読み込み中…" : "つながるのを待っています…"));
   else if (!T.items.length) out.push(div("empty", "まだメッセージはありません。下から秘書に書けます。"));
-  const { layout, plan } = bandsOf(T.items);
+  const { full, hidden, vis, shown, layout, plan } = bandsOf(T.items);
   const answered = answeredIds(T.items, pendingChat().map((f) => f.replyTo)); // 返事（引用）が届いている・送信中のメッセージの案は押せない
-  const msgEls = T.items.map((m, i) => msgEl(m, layout, plan, i, bodyOf(m, m.by === "user", used), answered));
-  // 日ごとの入れ物。日の見出しは上端に留まり（その日が終わると押し上げられる）、その下に TODO の見出しが留まる
-  // 未読の線（文字なし）は、未読の最初のメッセージの上
+  const msgEls = shown.map((m, k) => msgEl(m, layout, plan, k, bodyOf(m, m.by === "user", used), answered));
+  // 日ごとの入れ物：見えているメッセージと、畳んだ帯の札（隠した範囲のあった所）。日の見出しは上端に留まり（その日が終わると押し上げられる）、
+  // その下に TODO の見出しが留まる。メッセージが全部隠れた日は、日の見出しも出さない（札だけ残す）
+  // 未読の線（文字なし）は、未読の最初のメッセージの上（そのメッセージが隠れている間は出さない：帯を開くと出る）
   const withLine = (el, i) => (T.items[i].id === T.line ? [h("div", { class: "unread-line", role: "separator", "aria-label": "ここから未読" }), el] : [el]);
-  for (const g of dayGroups(T.items, dayKey)) out.push(h("section", { class: "day" }, h("div", { class: "day-head", text: dueText(g.key) }), ...msgEls.slice(g.from, g.to).flatMap((el, k) => withLine(el, g.from + k))));
+  for (const g of tags.dayRows(T.items, vis, full.runs.filter((r) => r.folded))) {
+    const kids = g.parts.map((p) => (p.mini ? tags.miniEl(p.mini, tagTodo(p.mini.id), { onToggle: foldBand }) : withLine(msgEls[p.at], vis[p.at]))).flat();
+    out.push(h("section", { class: "day" }, ...(g.head ? [h("div", { class: "day-head", text: dueText(g.key) })] : []), ...kids));
+  }
   // まだ ack の来ていない送信（控えから）。薄く出す
   for (const f of pendingChat()) out.push(pendingEl(f));
   bodies = used;
   const rails = plan.runs.map((r) => tags.railEl(r, tagTodo(r.id), { onToggle: foldBand }));
-  rail = { plan, msgEls, rails };
+  rail = { plan, full, msgEls, rails, ids: shown.map((m) => m.id), hiddenIds: [...hidden].map((i) => T.items[i].id) };
   itemsEl.replaceChildren(...out, ...rails);
   layRails();
-  apply({ anchor });
+  apply({ anchor, keep });
 }
 
 // 帯：付け先ごとに 1 本、メッセージの並びの外（itemsEl の中の絶対位置）に引く。メッセージの高さが変わるたび（画像の読み込み・画面の幅）に引き直す（sizeWatch）。
-// 見出しの段の高さ（--row）は style.css が持つ。置き場所の計算は railBox（todo-tags.js）
-let rail = null; // { plan: bandRuns, msgEls: メッセージの要素（items と同じ番号）, rails: 帯の要素（plan.runs と同じ番号） }
+// 見出しの段の高さ（--row）は style.css が持つ。置き場所の計算は railBox（todo-tags.js）。plan・msgEls は見えている並び（隠した範囲は詰めてある）
+let rail = null; // { plan: bandRuns（見えている並び）, full: 畳みを織り込んだ元の並び, msgEls: メッセージの要素（plan と同じ番号）, rails: 帯の要素（plan.runs と同じ番号）, ids, hiddenIds }
 function layRails() {
   if (!rail) return;
   const row = parseFloat(getComputedStyle(itemsEl).getPropertyValue("--row")) || 24;
@@ -367,9 +387,10 @@ const intend = (ev) => (T.intent = nextIntent(T.intent, ev));
 let expectTop = null; // 自分で置いた scrollTop。これと違う scroll は、操作の窓の外でも、ユーザーの動き（スクロールバー・支援技術・戻る操作など）として扱う
 let hold = null; // 自由に読んでいる間（FREE）、画面の上端にかかっているメッセージの目印 { id, off, top }（talk-logic.js の pickAnchor）
 const logTop = () => logEl.getBoundingClientRect().top;
-function pickHold() {
-  const els = itemsEl.querySelectorAll(".msg[data-id]");
-  hold = pickAnchor(
+// いま見えている位置の目印：画面の上端にかかっている最初のメッセージ。skip（これから隠すメッセージの ID）は目印にしない
+function anchorNow(skip = null) {
+  const els = [...itemsEl.querySelectorAll(".msg[data-id]")].filter((el) => !skip?.has(el.dataset.id));
+  return pickAnchor(
     els.length,
     (i) => {
       const r = els[i].getBoundingClientRect();
@@ -378,6 +399,9 @@ function pickHold() {
     logTop(),
     logEl.scrollTop,
   );
+}
+function pickHold() {
+  hold = anchorNow();
 }
 // ブラウザーのスクロール固定（overflow-anchor。iOS にはない）が使えない端末（OWN_HOLD）だけ、FREE のときの位置の保ちを、この目印でする。
 // ユーザーが動かした分は、高さを読まずに進める（同じ描画の中の画像の伸びを、目印に取り込まない）
@@ -388,7 +412,7 @@ function holdScroll(top) {
   if (s.repick) pickHold();
   else hold = s.anchor;
 }
-function apply({ anchor = null } = {}) {
+function apply({ anchor = null, keep = null } = {}) {
   const el = T.intent && typeof T.intent === "object" ? document.getElementById(`msg-${T.intent.msg}`) : null;
   const active = gate.active();
   const act = planPlace(T.intent, { userActive: active, hasTarget: !!el, anchored: anchor !== null });
@@ -403,11 +427,17 @@ function apply({ anchor = null } = {}) {
     const prev = el.previousElementSibling;
     const ref = prev?.classList.contains("unread-line") ? prev : el;
     const cs = getComputedStyle(itemsEl);
-    const stuck = stickyTop(rail?.plan.runs ?? [], T.items.findIndex((m) => m.id === T.intent.msg), parseFloat(cs.getPropertyValue("--day-h")) || 26, parseFloat(cs.getPropertyValue("--row")) || 24);
+    const at = rail ? rail.ids.indexOf(T.intent.msg) : -1; // 帯の段は、見えている並び（rail.plan）の番号で数える
+    const stuck = stickyTop(rail?.plan.runs ?? [], at, parseFloat(cs.getPropertyValue("--day-h")) || 26, parseFloat(cs.getPropertyValue("--row")) || 24);
     logEl.scrollTop += ref.getBoundingClientRect().top - (logEl.getBoundingClientRect().top + stuck + 4);
   } else if (act === "keep") {
     if (anchor !== null) logEl.scrollTop = logEl.scrollHeight - anchor;
-    else if (OWN_HOLD && T.intent === FREE && hold) {
+    else if (keep) {
+      // 畳み・開けの前後で、見えていたメッセージを同じ所に保つ
+      const m = document.getElementById(`msg-${keep.id}`);
+      const d = m ? anchorDelta(m.getBoundingClientRect().top, logTop(), keep.off) : 0;
+      if (Math.abs(d) >= 0.5) logEl.scrollTop += d;
+    } else if (OWN_HOLD && T.intent === FREE && hold) {
       // 高さが変わっても（画像の読み込み・描き直し）、見ていたメッセージを同じ所に保つ
       const m = document.getElementById(`msg-${hold.id}`);
       const d = m ? anchorDelta(m.getBoundingClientRect().top, logTop(), hold.off) : 0;
@@ -485,7 +515,9 @@ function markNow() {
   // 未読の最初を決めるまでは付けない（いちばん下が見えていても、まだ読んでいない）
   if (!canMark({ shown: T.shown, deciding: !!T.unread, loaded: T.loaded, desk: !!S.desk, visible: document.visibilityState === "visible", focused: document.hasFocus() || COARSE, dialog: document.body.classList.contains("dlg-open"), height: logEl.clientHeight })) return;
   const l = logEl.getBoundingClientRect();
-  const rows = [...itemsEl.querySelectorAll(".msg[data-id]")].map((el) => ({ id: el.dataset.id, bottom: el.getBoundingClientRect().bottom }));
+  // 隠れている（畳んだ帯の中の）メッセージは見えていないので、それを飛び越えて既読を進めない（readLimit）
+  const lim = readLimit(readPos(), rail?.hiddenIds ?? []);
+  const rows = [...itemsEl.querySelectorAll(".msg[data-id]")].map((el) => ({ id: el.dataset.id, bottom: el.getBoundingClientRect().bottom })).filter((r) => numOf(r.id) < lim);
   const id = readAdvance(newestSeen(rows, l.top, l.bottom), S.desk.chatRead, T.sent);
   if (id && send({ type: "chatRead", id })) T.sent = id;
 }
@@ -509,7 +541,9 @@ function openUnread() {
   if (p.kind === "older") return void (more() && u.seek++);
   T.unread = null;
   T.line = p.id ?? "";
-  if (p.id && u.move && T.intent === BOTTOM && !T.focus) intend({ type: "seek", id: p.id, top: true }); // 読み足している間にユーザーが動かした（FREE）・飛んだ（{msg}）・飛び先を探している（検索から飛んだ）ときは、線を引くだけ
+  // 読み足している間にユーザーが動かした（FREE）・飛んだ（{msg}）・飛び先を探している（検索から飛んだ）ときは、線を引くだけ。
+  // 未読の最初が畳んだ帯の中（隠れている）ときも置かない（線は帯を開いたときに出る）
+  if (p.id && u.move && T.intent === BOTTOM && !T.focus && !hiddenMsg(p.id)) intend({ type: "seek", id: p.id, top: true });
   render(false);
   apply();
 }

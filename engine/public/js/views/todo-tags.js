@@ -1,6 +1,7 @@
 // メッセージに付いた TODO の見せ方（部品）。組み立てるのは talk.js（チャットの帯と見出し・送り元の枠）と todo-dialog.js（詳細の欄の札）。
 // 出す・省くの判断もこのファイルの関数に置き（fromBoxOf など）、呼び出し側は引数を渡すだけにする（呼び出し側の使い方は試験が守る）。
 import { TURN_LABELS } from "./turns.js";
+import { dayGroups } from "./talk-logic.js";
 import { dayKey, h, icon } from "../util.js";
 
 const turnOf = (t) => (t.turn ? (TURN_LABELS[t.turn] ? t.turn : "odd") : "none"); // 無印（turn なし）は中立の色
@@ -118,16 +119,12 @@ export function bandOf(msg, { todos, cols, lead = 0, ends = 0 }) {
   return { cls: `band${ends ? " end" : ""}`, style: `--band-w:${n * W + (n - 1) * G}px;--lead:${lead};--ends:${ends}` };
 }
 // 帯 1 本：見出し（題名・ID・区分。押すと TODO の画面へ）が帯の先頭に付く。置き場所（top・height）は talk.js が railBox で決める。済み・机にないものは見出しの文字で分かる
-// 見出しの右端の矢印（f-fold）は帯を畳むだけで、TODO の詳細は開かない（詳細は見出し本体の f-open の押下）。畳んだ帯は見出しを出さず、帯の上端に ID だけの札（押すと開く）を残す
-// onToggle(id, folded) は開け閉めを控える側（talk.js）
+// 見出しの右端の矢印（f-fold）は帯を畳むだけで、TODO の詳細は開かない（詳細は見出し本体の f-open の押下）。畳んだ帯はここへ来ない（範囲のメッセージごと隠れ、miniEl の札になる）
+// onToggle(id, open) は開け閉めを控える側（talk.js）
 const FOLD_ICON = icon("chevron");
 export function railEl(run, t, { onToggle = () => {} } = {}) {
   const known = !!t.title;
   const style = `--c:${colorOf(t.id, !!t.doneAt)};--col:${run.col}`;
-  if (run.folded) {
-    const open = h("button", { type: "button", class: "flag mini", title: `${t.id} の帯を開く`, "aria-label": `${t.id} の帯を開く`, "aria-expanded": "false", onclick: () => onToggle(run.id, false) }, h("span", { class: "f-id", text: t.id }));
-    return h("div", { class: "rail folded", style }, open);
-  }
   const flag = h(
     "div",
     { class: `flag${t.doneAt ? " done" : ""}${known ? "" : " gone"}` },
@@ -138,14 +135,77 @@ export function railEl(run, t, { onToggle = () => {} } = {}) {
       h("span", { class: "f-id", text: t.id }),
       known && label(t) ? h("span", { class: "f-turn", text: t.doneAt ? "済み" : label(t) }) : null,
     ),
-    h("button", { type: "button", class: "f-fold", title: "この帯を畳む", "aria-label": "この帯を畳む", "aria-expanded": "true", html: FOLD_ICON, onclick: () => onToggle(run.id, true) }),
+    h("button", { type: "button", class: "f-fold", title: "この帯を畳む（この間のメッセージを隠す）", "aria-label": "この帯を畳む", "aria-expanded": "true", html: FOLD_ICON, onclick: () => onToggle(run.id, false) }),
   );
   return h("div", { class: "rail", style }, flag);
+}
+// 畳んだ帯の札：隠した範囲のあった所（メッセージの流れの中。talk.js が置く）に、ID だけを残す。押すと開く（隠れていたメッセージが戻る）
+// 隠した件数と題名は title に添える（札は ID だけなので、何を隠したかはそこから分かる）
+export function miniEl(run, t, { onToggle = () => {} } = {}) {
+  const n = run.e - run.s + 1;
+  const what = `${n} 件を隠しています${t.title ? `：${t.title}` : ""}`;
+  return h(
+    "div",
+    { class: "band-mini" },
+    h(
+      "button",
+      { type: "button", class: "flag mini", style: `--c:${colorOf(t.id, !!t.doneAt)};--col:${run.col}`, title: `${t.id} の帯を開く（${what}）`, "aria-label": `${t.id} の帯を開く`, "aria-expanded": "false", onclick: () => onToggle(run.id, true) },
+      h("span", { class: "f-id", text: t.id }),
+    ),
+  );
 }
 
 // ---------------- 帯の畳み ----------------
 // 畳みの控えのキー（fold.js。既定は開く）。同じ TODO が別の日の帯として現れても同じ控えを見る
 export const bandFoldKey = (id) => `band:${id}`;
+// 畳んだ帯が隠すメッセージの番号（Set。items の番号）。plan は bandRuns の帯で、folded の立っているものの範囲（s〜e）を全部隠す。
+// 同じ TODO の帯が 2 本あれば、どちらも隠す（畳みは TODO の ID ごと）。畳んだ帯は描かない：範囲のメッセージを隠し、見えている並びだけで帯を立て直す（talk.js）。
+// bandRuns の folded は、この隠す範囲と、まとめて開け閉めの判断（anyOpen）に使う
+export function hiddenBy(plan) {
+  const out = new Set();
+  for (const r of plan.runs) if (r.folded) for (let i = r.s; i <= r.e; i++) out.add(i);
+  return out;
+}
+// 見えているメッセージだけで帯を立て直す（隠した範囲にまたがる帯は、そのメッセージの所で切れる：同じ TODO でも 2 本に分かれることがある）。
+// vis＝見えているメッセージの items での番号、shown＝その並び、layout・plan＝その並びを基準にした列と段（bandRuns の s〜e は vis の番号）
+export function visibleBands(items, hidden, day = dayKey) {
+  const vis = [];
+  const shown = [];
+  items.forEach((m, i) => {
+    if (hidden.has(i)) return;
+    vis.push(i);
+    shown.push(m);
+  });
+  const layout = bandLayout(shown, day);
+  return { vis, shown, layout, plan: bandRuns(shown, layout.cols, day) };
+}
+// 畳んだ帯の札を置く所：隠した範囲のすぐ後ろに見えているメッセージの、vis での番号。同じ日に後ろがなければ null（その日の終わりに置く）
+export function miniSpot(items, vis, run, day = dayKey) {
+  const d = day(items[run.s].ts);
+  for (let k = 0; k < vis.length; k++) {
+    if (vis[k] < run.s) continue;
+    return day(items[vis[k]].ts) === d ? k : null;
+  }
+  return null;
+}
+// 画面の並び：見えているメッセージ（vis。items の番号）と、畳んだ帯の札（folds。bandRuns の run）を、日ごとにまとめる。
+// 返すのは [{ key, head, parts }]：head は日の見出しを出すか（その日に見えるメッセージがあるか）、parts は上から順に
+// { at }（見えている並びの番号。msgEls と同じ）と { mini }（その前に置く札）。メッセージが全部隠れた日も札だけ残す（head は false）
+export function dayRows(items, vis, folds, day = dayKey) {
+  const spots = folds.map((r) => ({ r, k: miniSpot(items, vis, r, day) }));
+  const out = [];
+  let k = 0;
+  for (const g of dayGroups(items, day)) {
+    const parts = [];
+    for (; k < vis.length && vis[k] < g.to; k++) {
+      for (const s of spots) if (s.k === k) parts.push({ mini: s.r });
+      parts.push({ at: k });
+    }
+    for (const s of spots) if (s.k === null && day(items[s.r.s].ts) === g.key) parts.push({ mini: s.r });
+    if (parts.length) out.push({ key: g.key, head: parts.some((p) => p.at !== undefined), parts });
+  }
+  return out;
+}
 // まとめて開け閉めするキーの控え（store の band.key）の形と既定。{ code, alt, ctrl, meta, shift } は設定（兄弟の Issue）と共有するので、この形から替えない
 export const DEFAULT_BAND_KEY = { code: "KeyB", alt: true, ctrl: false, meta: false, shift: false };
 // 控えを既定の形にそろえる（控えがない・code がない・形が違うものは既定）

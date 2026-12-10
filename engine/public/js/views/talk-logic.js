@@ -566,6 +566,16 @@ export function newestSeen(rows, top, bottom, slack = 1) {
 // 位置を進める先：いま見えた seenId が、手元で最も進んだ位置（server の位置・もう送った位置）より新しければそれ。進まなければ ""（送らない。位置は戻さない）
 export const readAdvance = (seenId, ...known) => (seenId && numOf(seenId) > Math.max(0, ...known.map(numOf)) ? seenId : "");
 
+// 既読を進めてよい上限：いまの位置（readId）より新しく、隠れている（畳んだ帯の中の）メッセージのうち、いちばん古いものの番号。隠れがなければ Infinity。
+// 隠れたメッセージを飛び越えて既読を進めない（見えていないものを読んだことにしない。帯を開けば、そこから進む）
+export function readLimit(readId, hiddenIds) {
+  const r = numOf(readId);
+  return hiddenIds.reduce((lim, id) => {
+    const n = numOf(id);
+    return n > r && n < lim ? n : lim;
+  }, Infinity);
+}
+
 // 読んだことにしてよいか。決め直し中（deciding）・最初の窓や机がまだ（loaded・desk）・前に出ていない（visible）・フォーカスがない（focused。PC の窓を出したまま別の窓を使っている間）・詳細のダイアログが開いている（dialog）・log に高さがない（height）間は付けない
 export const canMark = ({ shown, deciding, loaded, desk, visible, focused, dialog, height }) => !!(shown && !deciding && loaded && desk && visible && focused && !dialog && height > 0);
 
