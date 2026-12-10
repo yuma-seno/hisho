@@ -1,0 +1,21 @@
+import { writeFileSync } from "node:fs";
+import { fileDeskStore } from "/home/runner/work/hisho/hisho/engine/lib/adapters/files/desk-store.ts";
+import { Desk } from "/home/runner/work/hisho/hisho/engine/lib/core/desk.ts";
+const ws = "/tmp/atomaton-workspace/ws3";
+const desk = new Desk(fileDeskStore(`${ws}/secretary/desk`, () => {}), () => {}, () => {});
+const Q = { priority: 50, quote: "元の言葉です", link: "https://example.com/x", summary: "要約", detail: "詳細" };
+const same = `<div class="desc-flow"><span class="desc-step">出す</span><span class="desc-step">決める</span></div>`;
+writeFileSync(`${ws}/todos/t1.html`, same);
+writeFileSync(`${ws}/todos/t2.html`, "<p>直した（道具を呼んでいない）</p>");
+writeFileSync(`${ws}/todos/t4.html`, "<p>元はある</p>");
+desk.add("secretary", { turn: "you", title: "写しと元が同じ", body: same, bodyFile: "todos/t1.html", ...Q });
+desk.add("secretary", { turn: "you", title: "元だけ直した", body: "<p>古い写し</p>", bodyFile: "todos/t2.html", ...Q });
+desk.add("secretary", { turn: "you", title: "元のファイルを消した", body: "<p>写しだけ</p>", bodyFile: "todos/t3.html", ...Q });
+desk.add("secretary", { turn: "waiting", title: "写しが空", body: "<p>元はある</p>", bodyFile: "todos/t4.html", ...Q });
+desk.add("secretary", { turn: "you", title: "前の版の Markdown の本文", body: "## なぜ\n- ふるい本文", ...Q });
+desk.add("secretary", { turn: "you", title: "説明なし", ...Q });
+const f = `${ws}/secretary/desk/todo.json`;
+const j = JSON.parse(require("node:fs").readFileSync(f, "utf8"));
+j.items.find((t: any) => t.title === "写しが空").body = "  "; // 手で直した todo.json（道具は空白の写しを保存しない）
+require("node:fs").writeFileSync(f, JSON.stringify(j));
+console.log("made");

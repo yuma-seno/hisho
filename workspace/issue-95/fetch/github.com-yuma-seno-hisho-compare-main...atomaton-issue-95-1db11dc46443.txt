@@ -1,0 +1,834 @@
+diff --git a/docs/design.md b/docs/design.md
+index 3875a84..84991f4 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -235,8 +235,8 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+ | 区分（行き先） | 中身 |
+ |---|---|
+ | TODO（`#/todo`。アプリを開いたとき・行き先を書かない URL・知らない行き先の最初の画面） | 上にタブ［TODO］［秘書の作業］（右上に変化の一覧への時計の印）。いちばん上に、秘書が書いた次の一手を 1 行（空なら出さない。t12・m12・s3 は押せる）。区分ごと（あなたの番・人待ち・秘書が対応中の順。色は `--turn-you`（赤）・`--turn-waiting`（橙）・`--turn-working`（灰））と済んだは、どれも畳める見出し（既定：区分は開く・済んだは閉じる。この端末に覚える）。行は、左に題と本文の 1 行目（題は長ければ折り返す）、右に番号・優先度（おかしい値は札）・期限・最後のメッセージの番号を決まった幅の列で（題の長さで位置が動かない。狭い画面では題・本文の下に同じ列を並べる）。行に ✓ は置かない。押すと詳細のダイアログ（下）。ユーザーが区分を直す口はない。期限は保存した日付に曜日を付けて出す（11/12（木）。今年でなければ年も：2027/1/4（月））。並びは、区分 → 優先度の高い順（優先度のないもの・おかしいものは後ろ）→ 
+期限の近い順（期限のないもの・日付として読めないものは後ろ）→ 最後に変わったもの（`updatedAt`）が上（`todo_list` も同じ）。済んだは済んだ時刻が上。7 日より前に済んだ TODO は一覧に出ず、番号で指されたときだけ詳細に開く（`refLookup`）。秘書の作業のタブは、作業を優先度の高い順（同じなら入れた順）に出し、行に優先度を出す |
+-| TODO の詳細（`#/todo/t12`。ダイアログ） | PC は中央（幅 640px）、スマホは余白と角丸のある枠（上下に余白。中だけが動く）で、外（背景）を押すか、右上の ×、Esc、戻るの操作で閉じる（変換中の Esc では閉じない。Esc は、重なった画像・図の拡大やメニューがあれば、そちらだけを閉じる）。上の帯に ID・「変化」・「済んだにする」（済んだ TODO では「戻す」。確かめを出す）・×。続けて題名、区分・優先度・期限。済んだ TODO は、閉じた理由（最後の done の要約。詳しい説明があれば押すと開く）を題名の下に出す。続いて元の箱（`quote` の引用と `link` の札を 1 つの箱に。`link` が m の ID なら押すとチャットのその位置へ、最初の URL なら別タブで（札の名前は GitHub の Issue・PR が「リポジトリ #番号」・Teams が「Teams」・ほかはホスト名だけ）、ファイルのパスなら画面のファイル表示で開く。それ以外（k の ID など）は札だけで、押せない）、本文の GitHub の Issue・PR 
+の札（4 枚まで。元の箱と同じものは出さない）、本文。付いた作業（`memo`・`memoAt`）と関連メッセージは畳める（既定はどちらも閉じる。件数だけ見せ、押すと開く。関連メッセージは 0 件なら欄を出さず、送ったばかりの「送信中…」は畳みの外の、書く欄のすぐ上に出る）。「変化」は、その TODO の変化の行があるときだけ出て、変化の一覧をその TODO で絞って開く（`#/changes/t12`。絞り込みは経路に持ち、一覧の上の帯の × で外す）。関連メッセージは時刻順で、間に別の話があれば「間にほかの話 n 件」。その下に書く欄：送るとその TODO が付いたメッセージとしてチャットにも出る（画像も添えられる。書きかけは TODO ごとに控える。送れなかったら書いた文を欄へ戻して知らせる。その TODO がなくなっていたときは、チャットの書く欄へ戻す）。7 日より前に済んだ TODO も開ける。開いたときは先頭（題名）から見せる。詳細は、下の画面を描き直さず重ねるだけで、開いても閉じても下の画面の位置は動かない |
+-| 変化（`#/changes`・`#/changes/<t の ID>`。TODO の一覧の右上の時計から。ページ） | TODO の変化を、TODO×日（JST）で 1 行（新しい日が先。いちばん新しい日だけ開く。1 行は前 → 今の差と、展開して途中の記録）で出す。ユーザー本人の操作・`mirror` の付いた記録・`agent` 向けの記録は出さない。`#/changes/<t の ID>` はその TODO の行だけに絞り（TODO の詳細のボタンから）、上の × で外す（履歴に積まず置き換える）。絞り込みでは、どの日もどの行も開いて出し、行の題名の代わりにその日の最後の記録の要約を出す（その TODO の履歴として読める）。絞り込みは、画面に届いている直近の変化の中から選ぶ。既読・未読はない。メニューには出さず、数も出さない |
++| TODO の詳細（`#/todo/t12`。ダイアログ） | PC は中央（幅 640px）、スマホは余白と角丸のある枠（上下に余白。中だけが動く）で、外（背景）を押すか、右上の ×、Esc、戻るの操作で閉じる（変換中の Esc では閉じない。Esc は、重なった画像・図の拡大やメニューがあれば、そちらだけを閉じる）。上の帯に ID・「変化」・「済んだにする」（済んだ TODO では「戻す」。確かめを出す）・×。続けて題名、区分・優先度・期限。済んだ TODO は、閉じた理由（最後の done の要約。詳しい説明があれば押すと開く）を題名の下に出す。続いて元の箱（`quote` の引用と `link` の札を 1 つの箱に。`link` が m の ID なら押すとチャットのその位置へ、最初の URL なら別タブで（札の名前は GitHub の Issue・PR が「リポジトリ #番号」・Teams が「Teams」・ほかはホスト名だけ）、ファイルのパスなら画面のファイル表示で開く。それ以外（k の ID など）は札だけで、押せない）、本文の GitHub の Issue・PR 
+の札（4 枚まで。元の箱と同じものは出さない）、本文（説明。下の「説明の HTML（部品と色）」）。付いた作業（`memo`・`memoAt`）と関連メッセージは畳める（既定はどちらも閉じる。件数だけ見せ、押すと開く。関連メッセージは 0 件なら欄を出さず、送ったばかりの「送信中…」は畳みの外の、書く欄のすぐ上に出る）。「変化」は、その TODO の変化の行があるときだけ出て、変化の一覧をその TODO で絞って開く（`#/changes/t12`。絞り込みは経路に持ち、一覧の上の帯の × で外す）。関連メッセージは時刻順で、間に別の話があれば「間にほかの話 n 件」。その下に書く欄：送るとその TODO が付いたメッセージとしてチャットにも出る（画像も添えられる。書きかけは TODO ごとに控える。送れなかったら書いた文を欄へ戻して知らせる。その TODO がなくなっていたときは、チャットの書く欄へ戻す）。7 日より前に済んだ TODO も開ける。開いたときは先頭（題名）から見せる。詳細は、下の画面を描き直さず重ねるだけで、開いても閉じても下の画面の位置は動かない |
++| 変化（`#/changes`・`#/changes/<t の ID>`。TODO の一覧の右上の時計から。ページ） | TODO の変化を、TODO×日（JST）で 1 行（新しい日が先。いちばん新しい日だけ開く。1 行は前 → 今の差（本文の前 → 後は出さない）と、展開して途中の記録）で出す。ユーザー本人の操作・`mirror` の付いた記録・`agent` 向けの記録は出さない。`#/changes/<t の ID>` はその TODO の行だけに絞り（TODO の詳細のボタンから）、上の × で外す（履歴に積まず置き換える）。絞り込みでは、どの日もどの行も開いて出し、行の題名の代わりにその日の最後の記録の要約を出す（その TODO の履歴として読める）。絞り込みは、画面に届いている直近の変化の中から選ぶ。既読・未読はない。メニューには出さず、数も出さない |
+ | チャット（`#/chat`・`#/chat/m12`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と、帯から伸びる見出し（TODO ごとに 12 色の淡い色。番号で決まる。済んだ TODO・作業（`doneAt` がある）は灰。押すと詳細のダイアログ。チャットの位置は動かない）。日ごとの入れ物（`section.day`）に分け、日の見出し（「11/30（月）」。年が今年と違えば年も）が上端に留まり、その下に TODO の見出しが留まる。帯は日をまたぐと切れ、見出しが付き直る。既読は `chat-read.json` の位置 1 つ（全端末で共通）：画面が前に出ていて（PC は窓にフォーカスもあり）、TODO の詳細を開いていなくて、メッセージの下の縁が画面の中にあれば、止まって 0.4 秒後に `chatRead` を送って位置を進める（進むだけ）。未読の最初（位置より新しい、あなた以外のメッセージの最初）は、開いたとき・画面に戻ったとき・窓にフォーカスが戻った
+とき・つなぎ直したときに、最新の窓が届いてから決め直し、その上に文字のない細い線を引く（決めるまで既読は付けない）。いちばん下を見ていたとき（開いた直後を含む）だけ、線を上端（日・TODO の見出しの下）へ置く。上を読んでいたとき・飛んだときは、線を引くだけ。未読がなければいちばん下から始める。線は読んでいる間は動かさない。書く欄は下に固定（画像も添えられる）。送信は `nonce` を付けて端末に控え、`chatAck` が来るまで、つなぎ直すたびに同じ `nonce` で送り直す。読み取り専用のときは書く欄を止めて帯を出す。「次にやること」は出さない |
+ | 作業（`#/tasks`・`#/tasks/s3`） | 開いているものと、7 日以内に済んだもの。押すと memo が開く。読むだけ。7 日より前に済んだ作業を番号で指されたとき（チャットの s・作業に移った古い t のリンク、`#/tasks/s3`）は、サーバーから引いて 1 件だけ下に出す（`refLookup`）。TODO（`#/todo/t12`）は、一覧にない 7 日より前に済んだ TODO でも、詳細のダイアログを開く（サーバーが引く）|
+ | エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧（要対応・動いている・休止中）と会話。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」 |
+@@ -262,6 +262,29 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+   - 防がないもの：一覧は置き場所の断りで、写し・改名・ハードリンクは防がない（秘密を別の名前の場所へ写されたら読める）。realpath から読むまでの間に差し替えられる競合も防がない。ローカルのリンクが UNC を指すと、realpath がそこへつなぎにいく（リンクを作るには権限が要る）。Windows 以外の秘密の置き場所（Mac のキーチェーンなど）は、一覧に入れていない。
+   - 注意（ループバック）：`Host`・`Origin` で絞れるのはブラウザだけで、同じ PC のほかのユーザーや、ほかの処理は、ループバック（127.0.0.1）越しに、この画面を通じて PC のファイルが読める（Origin のない GET は通る）。この画面は、この PC の中だけで使う前提で、外に公開するのは、PC のファイルが読めるため、セキュリティのリスクが非常に大きい。
+ 
++### 説明の HTML（TODO の本文。部品と色）
++
++TODO の説明（`body`）は HTML で書き、図は inline の `svg` で描く（mermaid は使わない）。色はテーマの変数からだけ取り、部品の `class` だけを使う。サーバー（`lib/core/desc-html.ts`）が許可リストに通してから画面に渡し、画面（`js/views/todo-dialog.js`）はそれをそのまま置く（画面ではスクリプトを動かさない）。保存した `todo.json` の `body` は変えない。
++
++- **色**：`--accent`（強調）・`--warn`（注意）・`--ok`（済み）・`--muted`（薄字）・`--text`（本文）・`--line`（罫線）。どれも `:root` と `[data-theme="dark"]` の両方にある既存の変数で、説明のために新しい変数は作らない。明るさを切り替えると、説明の中の色も変わる。
++- **部品**（`style.css`。class はこの一覧のものだけ通す）：
++
++| class | 用途 | 形（HTML） |
++|---|---|---|
++| `desc-em` | 強調（`--accent`） | `<span class="desc-em">…</span>` |
++| `desc-note` | 注意（`--warn`） | `<span class="desc-note">…</span>` |
++| `desc-ok` | 済み（`--ok`） | `<span class="desc-ok">…</span>` |
++| `desc-muted` | 薄字（`--muted`） | `<span class="desc-muted">…</span>` |
++| `desc-flow`・`desc-step` | 流れの矢印。`desc-step` を横に並べ、間の → は CSS が描く | `<div class="desc-flow"><span class="desc-step">…</span><span class="desc-step">…</span></div>` |
++| `desc-time` | 時系列。左に線、項目ごとに点 | `<ol class="desc-time"><li>…</li></ol>` |
++| `desc-say`・`desc-say-who` | 人の発言のカード。話した人と文 | `<div class="desc-say"><span class="desc-say-who">秘書</span><p>…</p></div>` |
++| `desc-tag`（色の class と組にする） | 状態の札 | `<span class="desc-tag desc-ok">済み</span>` |
++| `desc-fig`・`desc-fill`・`desc-strong` | 図（`<svg>`）。線は文字の色、塗る図形は `desc-fill`、太い線は `desc-strong` | `<svg class="desc-fig" viewBox="…"><path d="…" /></svg>` |
++
++- **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker`）。属性は `class` と、svg の幾何（`d`・`points`・`x`・`y`・`width`・`height`・`viewBox`・`transform`・`marker-*`・`ref*` など）・線の太さ・破線・文字の寄せ（`text-anchor`）と、svg の中だけで通す marker の `id` だけ。`script`・`style`・`on` で始まる属性・`href`・`src`・`fill`・`stroke` は落とし、`script` と `style` は中身ごと落とす。知らないタグはタグだけ落として文字は残す。
++- **移行**：タグを含む本文だけを HTML として描き、含まない古い本文（Markdown）は今までどおり Markdown として描く。サーバーが `bodyHtml`（サニタイズ済み）を添えたときだけ HTML になる。`snapshot` の `body` は、HTML のときは一覧の 1 行に出す文字（タグを落としたもの）になる。
++- 変化の一覧は、本文の前 → 後を出さない（`changes.js` の `bodyDiff` と `redpen.js` の `penBody` を外した）。本文の差はサーバーも画面に渡さない（記録 `changes.jsonl` には残る）。
++
+ ## 8. 自動起動
+ 
+ ログオンしたときに `hisho start --workspace <ワークスペース>` を動かす（PC の起動時ではない。サーバーはその人の Claude Code のログインで動くため）。`hisho init` が登録する（`--no-autostart` で省く）。実装は `engine/lib/os/autostart.ts`（OS を選ぶだけ）と `engine/lib/os/autostart/` の OS ごとのファイル（`win32.ts`・`darwin.ts`・`linux.ts`）。名前は `hisho-<ワークスペースのパスの要約値 8 桁>`（同じ PC に複数あっても重ならない）。
+diff --git a/engine/lib/core/desc-html.ts b/engine/lib/core/desc-html.ts
+new file mode 100644
+index 0000000..1e3c28b
+--- /dev/null
++++ b/engine/lib/core/desc-html.ts
+@@ -0,0 +1,164 @@
++// TODO の説明（body）の HTML：画面に渡す前に、サーバーでここを通す（画面はスクリプトを動かさない）。
++// 通すのは、説明の部品（style.css の .desc-*。一覧は docs/design.md の画面の章）を書くのに要るタグと属性だけ。
++// script・on で始まる属性・style・href・src・色の直書き（fill・stroke・色の名前）は落とす。保存した todo.json の body は触らない。
++
++// 説明に使えるタグ。図は inline の svg で描く（mermaid は使わない）
++const TAGS = new Set([
++  "div", "span", "p", "ul", "ol", "li", "b", "strong", "em", "i", "code", "pre", "br", "hr",
++  "table", "thead", "tbody", "tr", "th", "td",
++  "svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan", "defs", "marker",
++]);
++// 閉じるタグを書くタグ。図形（path・rect など）は 1 つで閉じる
++const PAIRED = new Set([
++  "div", "span", "p", "ul", "ol", "li", "b", "strong", "em", "i", "code", "pre",
++  "table", "thead", "tbody", "tr", "th", "td",
++  "svg", "g", "defs", "marker", "text", "tspan",
++]);
++// 中身ごと落とすタグ（タグだけ落とすと、書いていない文が画面に出る）
++const DROP = new Set(["script", "style", "template", "iframe", "object", "embed", "noscript", "textarea", "title", "xmp", "plaintext", "math"]);
++// 通す属性：幾何と、線の太さ・破線・文字の寄せだけ。色（fill・stroke・style）はここにないので落ちる
++const ATTRS = new Set([
++  "d", "points", "x", "y", "x1", "x2", "y1", "y2", "cx", "cy", "r", "rx", "ry", "width", "height",
++  "viewbox", "transform", "preserveaspectratio", "stroke-width", "stroke-dasharray", "text-anchor",
++  "marker-start", "marker-mid", "marker-end", "refx", "refy", "orient", "markerwidth", "markerheight", "markerunits",
++]);
++// svg の中だけで通す属性：marker などの名前（marker-end="url(#a)" が指す先）。外への参照には使えない
++const SVG_ONLY = new Set(["id"]);
++// 通す class。ここにない class は落とす（画面のほかの class を借りて、説明の外の見た目を変えられないように）
++export const DESC_CLASSES = new Set([
++  "desc-em", "desc-note", "desc-ok", "desc-muted",
++  "desc-tag", "desc-flow", "desc-step", "desc-time", "desc-say", "desc-say-who",
++  "desc-fig", "desc-fill", "desc-strong",
++]);
++
++type Tag = { end: number; name: string; attrs: string; close: boolean };
++
++// 位置 i の "<" からタグを読む。タグでなければ null（「1 < 2」の "<" はタグにしない）
++function tagAt(s: string, i: number): Tag | null {
++  const m = /^<(\/?)([a-zA-Z][a-zA-Z0-9-]*)/.exec(s.slice(i));
++  if (!m) return null;
++  const name = m[2].toLowerCase();
++  let j = i + m[0].length;
++  let q = "";
++  for (; j < s.length; j++) {
++    const c = s[j];
++    if (q) {
++      if (c === q) q = "";
++    } else if (c === '"' || c === "'") q = c;
++    else if (c === ">") break;
++  }
++  if (j >= s.length) return null; // 終わらないタグはタグにしない
++  const inner = s.slice(i + m[0].length, j);
++  const close = m[1] === "/";
++  return { end: j + 1, name, attrs: close ? "" : inner, close };
++}
++
++// 値を属性として書ける形にする。実体参照（&amp; など）はそのまま
++const attrValue = (v: string) => v.replace(/&(?!#\d+;|#x[0-9a-f]+;|[a-z][a-z0-9]*;)/gi, "&amp;").replace(/"/g, "&quot;");
++
++// 通す属性だけを、元の書き方（viewBox の大文字小文字）のまま並べる。inSvg は svg の中か（id を通すか）
++function attrsOf(text: string, inSvg: boolean): string {
++  const out: string[] = [];
++  const seen = new Set<string>();
++  for (const m of text.matchAll(/([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
++    const name = m[1].toLowerCase();
++    const value = m[2] ?? m[3] ?? m[4] ?? "";
++    if (name === "class") {
++      const keep = value.split(/\s+/).filter((c) => DESC_CLASSES.has(c));
++      if (keep.length && !seen.has("class")) {
++        seen.add("class");
++        out.push(`class="${keep.join(" ")}"`);
++      }
++    } else if (SVG_ONLY.has(name) && inSvg && /^[A-Za-z][\w-]*$/.test(value) && !seen.has(name)) {
++      seen.add(name);
++      out.push(`${m[1]}="${value}"`);
++    } else if (ATTRS.has(name) && !seen.has(name)) {
++      seen.add(name);
++      out.push(`${m[1]}="${attrValue(value)}"`);
++    }
++  }
++  return out.length ? ` ${out.join(" ")}` : "";
++}
++
++// 説明の HTML を、許可リストのタグ・属性・class だけに通す。知らないタグはタグだけ落として中身（文字）は残す。
++// 対応の取れない閉じタグは落とし、開いたままのタグは最後で閉じる（説明がダイアログの外へあふれないように）
++export function sanitizeDesc(src: unknown): string {
++  const s = String(src ?? "");
++  const lower = s.toLowerCase();
++  const out: string[] = [];
++  const stack: string[] = [];
++  let i = 0;
++  while (i < s.length) {
++    const lt = s.indexOf("<", i);
++    if (lt < 0) {
++      out.push(s.slice(i));
++      break;
++    }
++    out.push(s.slice(i, lt));
++    if (s.startsWith("<!--", lt)) {
++      const e = s.indexOf("-->", lt + 4);
++      i = e < 0 ? s.length : e + 3;
++      continue;
++    }
++    if (s.startsWith("<!", lt) || s.startsWith("<?", lt)) {
++      const e = s.indexOf(">", lt + 2);
++      i = e < 0 ? s.length : e + 1;
++      continue;
++    }
++    const t = tagAt(s, lt);
++    if (!t) {
++      out.push("&lt;");
++      i = lt + 1;
++      continue;
++    }
++    i = t.end;
++    if (t.close) {
++      if (PAIRED.has(t.name) && stack.at(-1) === t.name) {
++        stack.pop();
++        out.push(`</${t.name}>`);
++      }
++      continue;
++    }
++    if (DROP.has(t.name)) {
++      const e = lower.indexOf(`</${t.name}`, i);
++      const g = e < 0 ? -1 : s.indexOf(">", e);
++      i = g < 0 ? s.length : g + 1;
++      continue;
++    }
++    if (!TAGS.has(t.name)) continue;
++    // HTML では <div/> も開いたタグとして読まれる。閉じるタグを書くタグは、必ず開いて閉じる
++    const self = !PAIRED.has(t.name);
++    out.push(`<${t.name}${attrsOf(t.attrs, stack.includes("svg"))}${self ? " /" : ""}>`);
++    if (!self) stack.push(t.name);
++  }
++  while (stack.length) out.push(`</${stack.pop()}>`);
++  return out.join("");
++}
++
++// 説明を HTML として描くか（タグがあれば HTML、なければ今までどおり Markdown）。「<https://…>」はタグにしない
++export const isDescHtml = (body: string) => /<\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?\/?>/i.test(body);
++
++const ENTITY: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
++// かたまり（段落・行・セル）の境は空白にする。行の中のタグ（span など）は詰める（「なぜ：<span>期限</span>」を「なぜ： 期限」にしない）
++const BLOCK_TAG = /<\/?(?:div|p|ul|ol|li|table|thead|tbody|tr|th|td|br|hr|pre)\b[^<>]*>/gi;
++const ANY_TAG = /<\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?\/?>/gi;
++// 一覧の 1 行に出す文字（図の中の文字とタグを落とし、実体参照を戻して、空白を 1 つに畳む）
++export const plainDesc = (html: string) =>
++  String(html ?? "")
++    .replace(/<svg\b[^<>]*>[\s\S]*?<\/svg>/gi, " ")
++    .replace(BLOCK_TAG, " ")
++    .replace(ANY_TAG, "")
++    .replace(/&(amp|lt|gt|quot|#39);/g, (_, e: string) => ENTITY[e])
++    .replace(/\s+/g, " ")
++    .trim();
++
++export type DescBody = { body?: string; bodyHtml?: string };
++
++// 画面に渡す形：タグがあれば、サニタイズした HTML（bodyHtml）と、一覧の 1 行に出す文字（body）。
++// タグがなければ今までどおり Markdown のまま（body）。保存した body はどちらでも変えない
++export function descView(body: string | undefined): DescBody {
++  if (!body) return {};
++  if (!isDescHtml(body)) return { body };
++  const html = sanitizeDesc(body);
++  return { body: plainDesc(html), bodyHtml: html };
++}
+diff --git a/engine/lib/core/desk-view.ts b/engine/lib/core/desk-view.ts
+index a331a00..562a1fc 100644
+--- a/engine/lib/core/desk-view.ts
++++ b/engine/lib/core/desk-view.ts
+@@ -1,6 +1,7 @@
+ // 机の見せ方：秘書が読む文（todo_list・task_list・chat_read・ticket_*）と、画面に渡す形（snapshot ほか）。状態は持たず、机（desk.ts）の状態を受け取って文や形にするだけ
+ import { byPriority, byWorkPriority, isDue, isPriority, keepDone, OLD_LANE_LABEL, TURN_LABEL, TURNS, turnLabel, type By, type Change, type Diff, type Message, type Todo, type Ticket, type Work } from "./desk-types.ts";
+ import { changeRows, stepRecords, type Row } from "./desk-changes.ts";
++import { descView, type DescBody } from "./desc-html.ts";
+ 
+ export type DeskState = {
+   todos: Todo[];
+@@ -17,7 +18,7 @@ export type DeskState = {
+ // snapshot の返り値（画面の desk メッセージ。3.3）。changes は変化の 1 行（desk-changes.ts の changeRows）
+ export type DeskSnapshot = ReturnType<typeof deskRules> & {
+   badDue: string[];
+-  todos: (Todo & { ok: { turn: boolean; priority: boolean } })[]; // 並べて渡す（byPriority。画面が区分ごとに分ける）。済んだものは後ろ
++  todos: (Todo & DescBody & { ok: { turn: boolean; priority: boolean } })[]; // 並べて渡す（byPriority。画面が区分ごとに分ける）。済んだものは後ろ。説明が HTML なら bodyHtml（サニタイズ済み）と、一覧に出す文字の body
+   next: { text: string; at: string } | null;
+   changes: Row[];
+   steps: Record<string, Change>; // 変化の 1 行の steps（途中の記録の ID）の中身
+@@ -149,9 +150,9 @@ export function chatWindow(d: DeskState, before?: unknown, limit?: unknown) {
+   return { items: list.slice(-n), hasMore: list.length > n, ...(asked ? { before: asked } : {}) };
+ }
+ 
+-// 変化の本文の前後は長いことがあるので、画面に送るときは切る（全部は changes.jsonl に残る）
+-const clip = (s?: string) => (s && s.length > 4000 ? s.slice(0, 4000) + "\n…（長いので、ここから先は省いた）" : s);
+-export const clipDiff = <T extends { diff?: Diff[] }>(r: T): T => (r.diff?.some((x) => x.field === "body") ? { ...r, diff: r.diff.map((x) => (x.field === "body" ? { ...x, before: clip(x.before), after: clip(x.after) } : x)) } : r);
++// 変化の一覧に、本文の前 → 後は出さない（説明は HTML で長く、読む量を減らすのが目的。要約 summary と詳細 detail で読む）。
++// 画面に渡す前に落とす。記録（changes.jsonl）には残る
++const noBody = <T extends { diff?: Diff[] }>(r: T): T => (r.diff?.some((x) => x.field === "body") ? { ...r, diff: r.diff.filter((x) => x.field !== "body") } : r);
+ 
+ // 画面の todoDetail メッセージ：その TODO（t か、作業 s）の付いたメッセージ・作業。
+ // 古い t の番号が作業に移っていれば movedTo（resolve は desk.resolveRef）。済んだ TODO には、閉じた理由 closed（closedOf は desk.closedOf）
+@@ -166,7 +167,7 @@ export function todoDetailMsg(
+   const closed = r?.kind === "todo" ? closedOf(r.todo) : undefined;
+   return {
+     id,
+-    todo: r?.kind === "todo" ? { ...r.todo, ok: okOf(r.todo) } : null, // 7 日より前に済んだ TODO も、ここから開ける（一覧と同じく ok を添える）
++    todo: r?.kind === "todo" ? { ...r.todo, ...descView(r.todo.body), ok: okOf(r.todo) } : null, // 7 日より前に済んだ TODO も、ここから開ける（一覧と同じく ok を添える）
+     ...(r?.kind === "work" ? { movedTo: r.work.id } : {}),
+     ...(closed ? { closed: { ts: closed.ts, summary: closed.summary, detail: closed.detail } } : {}),
+     works: (r?.kind === "work" ? [r.work] : own ? [own] : d.works.filter((w) => w.todo === id)).map(withWorkOk),
+@@ -218,8 +219,8 @@ export function snapshot(d: DeskState): DeskSnapshot {
+   const shownTodos = d.todos.filter((t) => keepDone(t.doneAt, cut));
+   // 済んでいないものは並べて渡す（画面は並べ直さない）。済んだものは今の順のまま（画面が済んだ順に並べる）
+   const todos = [...shownTodos.filter((t) => !t.doneAt).sort(byPriority), ...shownTodos.filter((t) => t.doneAt)];
+-  const rows = changeRows(d.changes).map(clipDiff);
+-  const steps = Object.fromEntries(Object.entries(stepRecords(d.changes, rows)).map(([k, c]) => [k, clipDiff(c)]));
++  const rows = changeRows(d.changes).map(noBody);
++  const steps = Object.fromEntries(Object.entries(stepRecords(d.changes, rows)).map(([k, c]) => [k, noBody(c)]));
+   const badDue = new Set<string>();
+   const note = (v: unknown) => void (v !== undefined && v !== null && !isDue(v) && badDue.add(String(v)));
+   for (const t of todos) note(t.due);
+@@ -233,6 +234,6 @@ export function snapshot(d: DeskState): DeskSnapshot {
+     const c = chatOf(d, id);
+     if (c.count) todoChat[id] = c;
+   }
+-  return { ...deskRules(), badDue: [...badDue], todos: todos.map((t) => ({ ...t, ok: okOf(t) })), next: d.next ?? null, changes: rows, steps, works: worksShown, todoChat, chatLast: d.messages.at(-1)?.id ?? "", chatRead: d.chatRead, ...(d.readOnly ? { readOnly: d.readOnly } : {}) };
++  return { ...deskRules(), badDue: [...badDue], todos: todos.map((t) => ({ ...t, ...descView(t.body), ok: okOf(t) })), next: d.next ?? null, changes: rows, steps, works: worksShown, todoChat, chatLast: d.messages.at(-1)?.id ?? "", chatRead: d.chatRead, ...(d.readOnly ? { readOnly: d.readOnly } : {}) };
+ }
+ 
+diff --git a/engine/lib/core/desk.ts b/engine/lib/core/desk.ts
+index dad6df7..4ffc377 100644
+--- a/engine/lib/core/desk.ts
++++ b/engine/lib/core/desk.ts
+@@ -18,6 +18,7 @@ import { backupSuffix, classify } from "./form.ts";
+ import * as view from "./desk-view.ts";
+ import { searchChat } from "./chat-search.ts";
+ import { noTodo } from "./desk-view.ts";
++import { descView, type DescBody } from "./desc-html.ts";
+ 
+ // 書き込みの検証。道具（秘書）からも画面（ユーザー）からも、机に書く前にここを通る。不正なら理由を付けて断る（何も保存しない）
+ const filled = (v: unknown, what: string) => {
+@@ -301,9 +302,9 @@ export class Desk {
+   // 画面が持っていない古い作業・TODO を番号で引く（画面に渡すのは、開いているものと直近 7 日に済んだものだけ。済んだ TODO・作業は消さずに持っているので、それより前のものは、画面がリンクや開くときに頼む）。
+   // works＝s は作業、t は作業に移った古い t の移った先。todos＝t は TODO そのもの（作業に移っていないもの）。受け取った文字列（max 件まで）すべてに、works と todos の両方で答える：
+   // 形の違うもの（t12・s3 の形でない）・ないものは null（画面が答えを待ち続けないように）。max は画面と共有する上限（protocol.js の REF_LOOKUP_MAX）。文字列でないものは答えに入れない
+-  lookupRefs(ids: unknown, max: number): { works: Record<string, Work | null>; todos: Record<string, Todo | null> } {
++  lookupRefs(ids: unknown, max: number): { works: Record<string, Work | null>; todos: Record<string, (Todo & DescBody) | null> } {
+     const works: [string, Work | null][] = [];
+-    const todos: [string, Todo | null][] = [];
++    const todos: [string, (Todo & DescBody) | null][] = [];
+     if (Array.isArray(ids))
+       for (const id of ids.slice(0, max)) {
+         if (typeof id !== "string") continue;
+@@ -316,7 +317,7 @@ export class Desk {
+           else if (r) todo = r.todo;
+         }
+         works.push([id, work]);
+-        todos.push([id, todo]);
++        todos.push([id, todo && { ...todo, ...descView(todo.body) }]); // 説明が HTML なら、開いたときのためにサニタイズした写しも渡す
+       }
+     return { works: Object.fromEntries(works), todos: Object.fromEntries(todos) }; // "__proto__" のような名前も、ふつうの項目として入る
+   }
+diff --git a/engine/public/js/diff.js b/engine/public/js/diff.js
+index 7013c27..16d2f7e 100644
+--- a/engine/public/js/diff.js
++++ b/engine/public/js/diff.js
+@@ -1,14 +1,3 @@
+-// 本文の差分（行ごと）。消えた行は "-"、増えた行は "+"、同じ行は "="。
+-// 変わっていない行は、変わった所の前後 1 行だけ残し、ほかは { op: "…", n } に畳む（full なら畳まない）
+-export function lineDiff(before, after, full = false) {
+-  const a = String(before ?? "").replace(/\r/g, "").split("\n");
+-  const b = String(after ?? "").replace(/\r/g, "").split("\n");
+-  if (!before) return b.map((text) => ({ op: "+", text }));
+-  if (!after) return a.map((text) => ({ op: "-", text }));
+-  const rows = seqDiff(a, b);
+-  return full ? rows : fold(rows);
+-}
+-
+ // 文字列の並び a → b の差分（行でも、ほかのかたまりでも）
+ export function seqDiff(a, b) {
+   // 前後の同じものは先に除く（ほとんどの直しは、ここだけで済む）
+@@ -43,28 +32,6 @@ function middle(a, b) {
+   return out;
+ }
+ 
+-function fold(rows, context = 1) {
+-  const near = rows.map(() => false);
+-  rows.forEach((r, k) => {
+-    if (r.op === "=") return;
+-    for (let d = -context; d <= context; d++) if (rows[k + d]) near[k + d] = true;
+-  });
+-  const out = [];
+-  for (let k = 0; k < rows.length; k++) {
+-    if (rows[k].op !== "=" || near[k]) {
+-      out.push(rows[k]);
+-      continue;
+-    }
+-    const last = out.at(-1);
+-    if (last?.op === "…") last.n++;
+-    else out.push({ op: "…", n: 1 });
+-  }
+-  return out;
+-}
+-
+-// 足した行・消した行の数
+-export const diffCount = (rows) => ({ add: rows.filter((r) => r.op === "+").length, del: rows.filter((r) => r.op === "-").length });
+-
+ // 文の中の差分（赤ペン用）。語のかたまり（漢字の並び・ひらがなの並び・カタカナの並び・英数字の並び・空白の並び・ほかは 1 字）ごとに比べ、
+ // 変わった所の間に挟まった短い同じ所（前後の変化より短いもの）は変化に含めて、細切れの印にしない（「~~今~~明日の 1~~7~~2 時」を「~~今日の 17~~明日の 12 時」に）。
+ // 返すのは [{ op: "=" | "-" | "+", text }]（変わった所は、消えた方・増えた方の順）
+diff --git a/engine/public/js/redpen.js b/engine/public/js/redpen.js
+index 834adfa..410a5f8 100644
+--- a/engine/public/js/redpen.js
++++ b/engine/public/js/redpen.js
+@@ -1,9 +1,6 @@
+ // 赤ペン：変わった所に、その場で印を付ける（古い方は赤の取り消し線、新しい方は緑の下線）。
+-// TODO の一覧の行（題名・期限・段・チケット）・開いた本文・更新の履歴のダイアログで、同じ見せ方にする
+-import { marked } from "/vendor/marked.js";
+-import { seqDiff, wordDiff } from "./diff.js";
+-import { mdDiv } from "./md.js";
+-import { linkRefs } from "./refs.js";
++// 使う所：変化の一覧の「前 → 今」の値（題名・期限・区分・優先度など）。本文（説明）は前 → 後を出さない（changes.js）
++import { wordDiff } from "./diff.js";
+ import { h } from "./util.js";
+ 
+ export const del = (text) => h("del", { class: "x", text });
+@@ -11,130 +8,3 @@ export const ins = (text) => h("ins", { class: "x", text });
+ 
+ // 短い値（題名・期限など）：語ごとの差分をその場に。前がなければ全部が新しい方、今がなければ全部が古い方
+ export const pen = (before, after) => wordDiff(before ?? "", after ?? "").map((r) => (r.op === "=" ? r.text : r.op === "-" ? del(r.text) : ins(r.text)));
+-
+-// ---------------- 本文（Markdown） ----------------
+-// 本文を Markdown のかたまり（段落・表・コード・見出し・リストの 1 項目など）に分けて比べ、
+-// 変わったかたまりは、前と今を語ごとに比べて、変わった所だけに印を付ける。変わった字が多いかたまりは、かたまりごと（古い方を全部消し、新しい方を全部足す）。
+-// 印は、Markdown に目印の字（私用の字）を挟んでから表示し、表示した文字の中の目印を del・ins に替える（太字やリンクをまたいでも崩れないように）。
+-// 表・コード・図などは、目印を挟むと崩れるので、かたまりごとの箱（赤・緑）で出す
+-const D0 = "\uE000";
+-const D1 = "\uE001";
+-const A0 = "\uE002";
+-const A1 = "\uE003";
+-const HAS = /[\uE000-\uE003]/; // 目印があるか（g を付けると test が前の位置を覚えるので、別に持つ）
+-const INLINE = new Set(["paragraph", "heading", "list_item", "blockquote", "text"]); // 目印を挟めるかたまり
+-const LEAD = /^(?:[ \t]*(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?|#{1,6}[ \t]+|(?:[ \t]*>[ \t]?)+)/; // 行頭の印（「- 」「1. 」「## 」「> 」）
+-const lead = (s) => (s.match(LEAD)?.[0] ?? "").length;
+-
+-// g は元のかたまりの番号（同じリストの項目どうしは、つなげて 1 つのリストに戻す）。空行は比べない
+-function blocks(md) {
+-  const out = [];
+-  marked.lexer(String(md ?? "").replace(/\r/g, "")).forEach((tk, g) => {
+-    if (tk.type === "space") return;
+-    if (tk.type === "list") for (const it of tk.items) out.push({ g, type: "list_item", text: it.raw.replace(/\n+$/, "") });
+-    else out.push({ g, type: tk.type, text: tk.raw.replace(/\n+$/, "") });
+-  });
+-  return out;
+-}
+-// 目印を挟めるか：中にコードの囲み（リストの項目・引用の中の ```）があると、閉じの印が崩れるので挟まない
+-const FENCE = /^[ \t>]*(```|~~~)/m;
+-const inline = (u) => INLINE.has(u.type) && !FENCE.test(u.text);
+-// かたまりを丸ごと消した・足した印にする（行頭の印の後ろから、見出しの閉じの「##」の前まで）。挟めないかたまりは箱にする
+-function whole(u, op) {
+-  if (!inline(u)) return { box: op, text: u.text, ga: u.ga, gb: u.gb };
+-  const [o, c] = op === "-" ? [D0, D1] : [A0, A1];
+-  const p = lead(u.text);
+-  const q = u.text.length - (u.type === "heading" ? (u.text.match(/[ \t]+#+[ \t]*$/)?.[0].length ?? 0) : 0);
+-  return { text: u.text.slice(0, p) + o + u.text.slice(p, q) + c + u.text.slice(q), ga: u.ga, gb: u.gb, list: u.type === "list_item" };
+-}
+-// 前と今のかたまりの、変わった所だけに印を付ける。印を付けられない（種類が違う・行頭の印が変わった・変わった字が多い）なら null
+-function paired(a, b) {
+-  if (!inline(a) || !inline(b) || a.type !== b.type) return null;
+-  const runs = wordDiff(a.text, b.text);
+-  const same = runs.reduce((n, r) => n + (r.op === "=" ? r.text.length : 0), 0);
+-  if (same < 0.4 * Math.max(a.text.length, b.text.length)) return null;
+-  // 行頭の印（「- 」「## 」など）は、同じまま残っていなければならない（印の中に目印が入ると、Markdown として読めなくなる）
+-  const L = Math.max(lead(a.text), lead(b.text));
+-  if (L && (runs[0].op !== "=" || runs[0].text.length < L)) return null;
+-  return { text: runs.map((r) => (r.op === "=" ? r.text : r.op === "-" ? D0 + r.text + D1 : A0 + r.text + A1)).join(""), ga: a.ga, gb: b.gb, list: a.type === "list_item" };
+-}
+-
+-export function penBody(before, after) {
+-  const a = blocks(before).map((u) => ({ ...u, ga: u.g }));
+-  const b = blocks(after).map((u) => ({ ...u, gb: u.g }));
+-  const units = [];
+-  let i = 0;
+-  let j = 0;
+-  let dels = [];
+-  let adds = [];
+-  const flush = () => {
+-    const n = Math.min(dels.length, adds.length);
+-    const rest = [];
+-    for (let k = 0; k < n; k++) {
+-      const p = paired(dels[k], adds[k]);
+-      p ? units.push(p) : (units.push(whole(dels[k], "-")), rest.push(whole(adds[k], "+")));
+-    }
+-    units.push(...rest, ...dels.slice(n).map((u) => whole(u, "-")), ...adds.slice(n).map((u) => whole(u, "+")));
+-    dels = [];
+-    adds = [];
+-  };
+-  for (const r of seqDiff(a.map((x) => x.text), b.map((x) => x.text))) {
+-    if (r.op === "-") dels.push(a[i++]);
+-    else if (r.op === "+") adds.push(b[j++]);
+-    else {
+-      flush();
+-      const u = a[i++];
+-      units.push({ text: u.text, ga: u.ga, gb: b[j++].gb, list: u.type === "list_item" });
+-    }
+-  }
+-  flush();
+-  // 続くかたまりを 1 つの Markdown にまとめて表示する（同じリストの項目は 1 行の改行でつなぐ）。箱は別に出す
+-  // 消えた項目は前の番号（ga）だけ、増えた項目は今の番号（gb）だけを持つので、両方が持つ番号が食い違わなければ同じリストとみなす
+-  const differ = (p, q) => p !== undefined && q !== undefined && p !== q;
+-  const sameList = (x, y) => x.list && y.list && !differ(x.ga, y.ga) && !differ(x.gb, y.gb);
+-  const out = [];
+-  let md = "";
+-  let prev = null;
+-  const show = () => md && out.push(marks(mdDiv(md)));
+-  for (const u of units) {
+-    if (u.box) {
+-      show();
+-      md = "";
+-      prev = null;
+-      out.push(h("div", { class: u.box === "+" ? "ib-add" : "ib-del" }, mdDiv(u.text)));
+-      continue;
+-    }
+-    md += prev ? (sameList(prev, u) ? "\n" : "\n\n") + u.text : u.text;
+-    prev = u;
+-  }
+-  show();
+-  return linkRefs(h("div", { class: "md-diff" }, ...out));
+-}
+-// 表示した文字の中の目印を、del・ins に替える。目印は要素をまたぐことがあるので、文字の並び順に今の状態（消えた・増えた・なし）を持ち越す。
+-// 空白だけの所（リストの項目の間など）には付けない。
+-// リンクの行き先・画像・ファイルのパスなどの属性に入った目印は、今の方の値にする（消えた所は除き、印だけ外す）。marked は URL の中の目印を %EE%80%80 の形にするので、その形も見る
+-const ATTR_DEL = /(?:\uE000|%EE%80%80)[\s\S]*?(?:\uE001|%EE%80%81)/gi;
+-const ATTR_MARK = /[\uE000-\uE003]|%EE%80%8[0-3]/gi;
+-const ATTR_HAS = /[\uE000-\uE003]|%EE%80%8[0-3]/i;
+-function marks(root) {
+-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+-  const nodes = [];
+-  while (walker.nextNode()) nodes.push(walker.currentNode);
+-  let mode = null;
+-  for (const n of nodes) {
+-    const s = n.nodeValue;
+-    if (!mode && !HAS.test(s)) continue;
+-    const parts = [];
+-    let buf = "";
+-    const put = () => (buf && parts.push(!mode || !buf.trim() ? buf : mode === "-" ? del(buf) : ins(buf)), (buf = ""));
+-    for (const ch of s) {
+-      if (ch === D0 || ch === A0) put(), (mode = ch === D0 ? "-" : "+");
+-      else if (ch === D1 || ch === A1) put(), (mode = null);
+-      else buf += ch;
+-    }
+-    put();
+-    n.replaceWith(...parts);
+-  }
+-  for (const el of root.querySelectorAll("*")) for (const at of [...el.attributes]) if (ATTR_HAS.test(at.value)) el.setAttribute(at.name, at.value.replace(ATTR_DEL, "").replace(ATTR_MARK, ""));
+-  return root;
+-}
+diff --git a/engine/public/js/refs.js b/engine/public/js/refs.js
+index b4f6e8b..f17783c 100644
+--- a/engine/public/js/refs.js
++++ b/engine/public/js/refs.js
+@@ -39,7 +39,7 @@ export function linkRefs(root) {
+   links.begin();
+   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+   const nodes = [];
+-  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest("a, pre, code")) nodes.push(walker.currentNode);
++  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest("a, pre, code, svg")) nodes.push(walker.currentNode); // svg の中は、HTML の a を差し込むと描かれないので触らない
+   for (const n of nodes) {
+     const s = n.nodeValue;
+     const parts = [];
+diff --git a/engine/public/js/views/changes.js b/engine/public/js/views/changes.js
+index ad199f9..d409ca1 100644
+--- a/engine/public/js/views/changes.js
++++ b/engine/public/js/views/changes.js
+@@ -2,9 +2,8 @@
+ // #/changes/<TODO の ID> は、その TODO の行だけに絞る（上の × で外す）。絞り込みでは、日もカードも開き、題名の代わりにその日の最後の記録の要約を出す（履歴として読める）。絞り込みは、机が渡した直近の変化（snapshot.changes）の中から選ぶ。
+ // 行は机（lib/core/desk-changes.ts の changeRows）が作って渡す。ここは並べて見せるだけ。既読の管理はない。
+ // 行の経過（steps）の中身は、机が `desk.steps`（記録の ID → 記録）に載せて渡す（lib/core/desk-changes.ts の stepRecords）。
+-import { diffCount, lineDiff } from "../diff.js";
+ import { mdDiv } from "../md.js";
+-import { del, ins, pen, penBody } from "../redpen.js";
++import { del, ins, pen } from "../redpen.js";
+ import { linkRefs } from "../refs.js";
+ import { S } from "../state.js";
+ import { btn, dayLabel, div, dueText, h, hhmm, iconBtn, listBox } from "../util.js";
+@@ -13,7 +12,7 @@ import { turnName } from "./turns.js";
+ 
+ // 種類の札（TODO の行の札と同じ形・言葉・色）
+ const ACT = { add: ["新しい", "k-new"], update: ["変更", "k-upd"], done: ["済んだ", "k-done"], remove: ["消した", "k-del"] };
+-const FIELD = { turn: "区分", title: "題名", priority: "優先度", due: "期限", body: "本文", quote: "元の言葉", link: "元の場所" };
++const FIELD = { turn: "区分", title: "題名", priority: "優先度", due: "期限", quote: "元の言葉", link: "元の場所" };
+ const opened = new Map(); // 開け閉めしたもの（キー → 開閉。既定と同じに戻したら消す）
+ let box = null;
+ let active = false;
+@@ -89,7 +88,7 @@ function card(r, ui) {
+     h(
+       "div",
+       { class: "chg-body" },
+-      diffList(r.diff, r.kinds.includes("add"), key),
++      diffList(r.diff, r.kinds.includes("add")),
+       steps(r, key),
+       live ? h("div", { class: "chg-actions" }, btn("TODO を開く", () => ui.go(`#/todo/${encodeURIComponent(r.todo)}`), "sm")) : null,
+     );
+@@ -121,20 +120,11 @@ function val(field, before, after) {
+ }
+ 
+ // 項目ごとの差分（diff は前 → 今の並び）。足したときは、新しい値をそのまま出す（全部が新しいので印は付けない）
+-function diffList(diff, adding, key) {
++// 本文は出さない（説明は HTML で長く、読む量を減らすのが目的。要約 summary と詳細 detail で読む）。サーバーも本文の前後は渡さない
++function diffList(diff, adding) {
+   if (!diff?.length) return null;
+   const rows = diff
+     .filter((d) => d.field !== "body" && !(adding && d.field === "title")) // 足したときの題名は、見出しに出ている
+     .map((d) => h("div", { class: "diff-row" }, h("span", { class: "diff-k", text: FIELD[d.field] ?? d.field }), h("span", { class: "diff-v" }, ...(adding ? [shown(d.field, d.after) ?? "なし"] : val(d.field, d.before, d.after)))));
+-  const b = diff.find((d) => d.field === "body");
+-  if (!rows.length && !b) return null;
+-  return h("div", { class: "diff" }, ...rows, b ? bodyDiff(b, adding, key) : null);
+-}
+-
+-function bodyDiff(d, adding, key) {
+-  if (adding) return h("div", { class: "diff-row" }, h("span", { class: "diff-k", text: "本文" }), h("span", { class: "diff-v" }, linkRefs(mdDiv(d.after))));
+-  const { add, del: gone } = diffCount(lineDiff(d.before, d.after)); // 何行変わったか（見出しに出す数）
+-  if (!add && !gone) return h("div", { class: "diff-row" }, h("span", { class: "diff-k", text: "本文" }), h("span", { class: "diff-v muted", text: "改行などの見た目に出ない違いだけ" }));
+-  // 大きな差分（40 行より多い）は畳んでおく
+-  return remembered(`body:${key}`, add + gone <= 40, "diff-body", h("summary", {}, h("span", { text: "本文" }), h("span", { class: "n-add", text: `+${add} 行` }), h("span", { class: "n-del", text: `−${gone} 行` })), () => penBody(d.before, d.after));
++  return rows.length ? h("div", { class: "diff" }, ...rows) : null;
+ }
+diff --git a/engine/public/js/views/todo-dialog.js b/engine/public/js/views/todo-dialog.js
+index edc5993..abd6bb4 100644
+--- a/engine/public/js/views/todo-dialog.js
++++ b/engine/public/js/views/todo-dialog.js
+@@ -229,7 +229,9 @@ function build(t) {
+     ...(done && d?.closed ? [closedEl(d.closed)] : []),
+     ...source(t),
+   ];
+-  if (t.body) out.push(h("div", { class: "dlg-block" }, linkRefs(mdDiv(t.body, "dlg-body"))));
++  // 説明（本文）：サーバーがサニタイズした HTML をそのまま置く（画面ではスクリプトを動かさない）。タグのない古い本文は Markdown のまま
++  if (t.bodyHtml) out.push(h("div", { class: "dlg-block" }, linkRefs(h("div", { class: "md dlg-body desc", html: t.bodyHtml }))));
++  else if (t.body) out.push(h("div", { class: "dlg-block" }, linkRefs(mdDiv(t.body, "dlg-body"))));
+   if (!d) return [...out, div("muted", "読み込み中…")];
+   const works = d.works ?? [];
+   if (works.length) out.push(sec("dlg:memo", false, "秘書の作業", works.length, works.map(workEl)));
+diff --git a/engine/public/style.css b/engine/public/style.css
+index ac4565d..a646ca8 100644
+--- a/engine/public/style.css
++++ b/engine/public/style.css
+@@ -366,11 +366,6 @@ ins.x { color: inherit; background: color-mix(in srgb, var(--ok) 20%, transparen
+ /* 段の移動は題名の下の 1 行。題名を 2 行で切ると移動の行が隠れるので、そのときは切らない */
+ .todo-title:has(.k-move) { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; }
+ .k-move { display: block; font-size: 12.5px; font-weight: 400; color: var(--text-2); margin-top: 3px; }
+-.md-diff .ib-add { background: var(--add-bg); border-left: 3px solid var(--add-fg); border-radius: 4px; padding: 2px 8px; margin: 4px 0; }
+-.md-diff .ib-del { background: var(--del-bg); color: var(--del-fg); border-left: 3px solid var(--del-fg); border-radius: 4px; padding: 2px 8px; margin: 4px 0; }
+-.md-diff .ib-del * { color: inherit; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--del-fg) 50%, transparent); }
+-.md-diff :is(.ib-add, .ib-del) > :first-child, .md-diff :is(.ib-add, .ib-del) > * > :first-child { margin-top: 0; }
+-.md-diff :is(.ib-add, .ib-del) > :last-child, .md-diff :is(.ib-add, .ib-del) > * > :last-child { margin-bottom: 0; }
+ 
+ 
+ .todo { position: relative; }
+@@ -430,9 +425,6 @@ details.day-sec[open] > summary::before { transform: rotate(90deg); }
+ .diff-v { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; overflow-wrap: anywhere; min-width: 0; }
+ .diff-v .arrow { color: var(--muted); }
+ .diff-v .none { color: var(--muted); font-style: italic; }
+-.diff-body > summary { cursor: pointer; font-size: 12.5px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+-.diff-body .n-add { color: var(--add-fg); font-weight: 600; }
+-.diff-body .n-del { color: var(--del-fg); font-weight: 600; }
+ .chg-why { margin-top: 8px; }
+ .chg-why > summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+ .chg-why .md { margin-top: 6px; padding: 8px 12px; border-left: 3px solid var(--line); color: var(--text-2); }
+@@ -908,6 +900,39 @@ a.dlg-quote:hover { background: var(--active); }
+ .dlg-link:hover { background: var(--accent-soft); }
+ .dlg-link .ic { width: 15px; height: 15px; flex: none; }
+ .dlg-link span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++/* 説明の HTML（.desc。TODO の本文）。サーバー（lib/core/desc-html.ts）が許可リストに通してから画面が置く。
++   使える class はここに書いたものだけ（サニタイズも同じ一覧で落とす）。色は変数からだけ取る：
++   --accent（強調）・--warn（注意）・--ok（済み）・--muted（薄字）・--text（本文）・--line（罫線）。
++   style 属性と fill・stroke の直書きは落とすので、図の色もこの class からしか付かない。一覧は docs/design.md の画面の章 */
++.desc { font-size: 14.5px; line-height: 1.7; }
++.desc .desc-em { color: var(--accent); }
++.desc .desc-note { color: var(--warn); }
++.desc .desc-ok { color: var(--ok); }
++.desc .desc-muted { color: var(--muted); }
++/* 状態の札：色の class と組にする（.desc-tag.desc-em など） */
++.desc .desc-tag { display: inline-block; padding: 0 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--text-2); font-size: 12.5px; font-weight: 600; line-height: 1.8; }
++.desc .desc-tag.desc-em { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
++.desc .desc-tag.desc-note { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
++.desc .desc-tag.desc-ok { border-color: transparent; background: var(--ok-soft); color: var(--ok); }
++.desc .desc-tag.desc-muted { color: var(--muted); }
++/* 流れの矢印：.desc-step を横に並べ、間を CSS の → でつなぐ（矢印は書かない） */
++.desc .desc-flow { display: flex; flex-wrap: wrap; align-items: center; margin: 8px 0; }
++.desc .desc-step { padding: 2px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 13.5px; }
++.desc .desc-step + .desc-step { position: relative; margin-left: 30px; }
++.desc .desc-step + .desc-step::before { content: "→"; position: absolute; left: -26px; color: var(--muted); }
++/* 時系列：左に線、項目ごとに点 */
++.desc .desc-time { list-style: none; margin: 8px 0; padding: 0 0 0 20px; border-left: 2px solid var(--line); }
++.desc .desc-time > li { position: relative; margin: 0 0 8px; }
++.desc .desc-time > li:last-child { margin-bottom: 0; }
++.desc .desc-time > li::before { content: ""; position: absolute; left: -25px; top: .6em; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
++/* 人の発言のカード */
++.desc .desc-say { margin: 8px 0; padding: 4px 12px; border-left: 3px solid var(--accent); border-radius: 0 9px 9px 0; background: var(--hover); }
++.desc .desc-say-who { display: block; font-size: 12px; font-weight: 650; color: var(--accent); }
++/* 図（inline の svg）：色は文字の色から。塗る図形には .desc-fill、太い線には .desc-strong を付ける */
++.desc .desc-fig { display: block; max-width: 100%; height: auto; margin: 10px 0; color: var(--text-2); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
++.desc .desc-fig text { fill: currentColor; stroke: none; font: 12px/1.3 var(--font); }
++.desc .desc-fig .desc-fill { fill: currentColor; stroke: none; }
++.desc .desc-fig .desc-strong { stroke-width: 3; }
+ /* スマホも、PC と同じ「枠のダイアログ」：上下に余白、角は全部丸く、中だけが流れる（下から出る板にはしない）。書く欄は枠の中なので、画面の下端の余白は枠の外で取る */
+ @media (max-width: 860px) {
+   .todo-dlg { padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)); }
+diff --git a/engine/test/desk.test.ts b/engine/test/desk.test.ts
+index ca58c0b..735fc8f 100644
+--- a/engine/test/desk.test.ts
++++ b/engine/test/desk.test.ts
+@@ -976,7 +976,7 @@ describe("closedAt のない閉じたチケット", () => {
+ 
+ // ---- 変化の行（snapshot） ----
+ describe("変化の行（snapshot）", () => {
+-  test("TODO×日で 1 行。ユーザー本人の操作は出さず、途中の記録は steps で渡す。本文の前後は 4000 字で切る。既読の欄は持たない", () => {
++  test("TODO×日で 1 行。ユーザー本人の操作は出さず、途中の記録は steps で渡す。本文の前 → 後は渡さない。既読の欄は持たない", () => {
+     const x = mk();
+     x.desk.add("user", { ...A, title: "ユーザーの" });
+     const t = x.desk.add("secretary", { ...A, body: "あ".repeat(5000) }).todo;
+@@ -986,10 +986,13 @@ describe("変化の行（snapshot）", () => {
+     expect(snap.changes[0]).toMatchObject({ todo: t.id, kinds: ["add"] });
+     expect(snap.changes[0]).not.toHaveProperty("unread");
+     expect(snap.changes[0].steps).toHaveLength(2);
+-    for (const id of snap.changes[0].steps) expect(snap.steps[id]).toBeDefined();
+-    const body = snap.changes[0].diff.find((d: any) => d.field === "body")!;
+-    expect(body.after!.length).toBeLessThan(4100);
+-    expect(x.desk.changes[1].diff!.find((d) => d.field === "body")!.after!.length).toBe(5000); // 記録は切らない
++    for (const id of snap.changes[0].steps) {
++      expect(snap.steps[id]).toBeDefined();
++      expect(snap.steps[id].diff?.some((d) => d.field === "body") ?? false).toBe(false); // 途中の記録も本文の前後は渡さない
++    }
++    expect(snap.changes[0].diff.some((d) => d.field === "body")).toBe(false);
++    expect(snap.changes[0].diff.map((d) => d.field)).toContain("title"); // 本文以外の差は今までどおり
++    expect(x.desk.changes[1].diff!.find((d) => d.field === "body")!.after!.length).toBe(5000); // 記録（changes.jsonl）は切らない
+   });
+ });
+ 
+diff --git a/engine/test/todo-body-html.test.ts b/engine/test/todo-body-html.test.ts
+new file mode 100644
+index 0000000..1a761b4
+--- /dev/null
++++ b/engine/test/todo-body-html.test.ts
+@@ -0,0 +1,137 @@
++// TODO の説明（body）の HTML の決まり：サーバーのサニタイズ（lib/core/desc-html.ts）・画面の部品と色（public/style.css の .desc-*）・
++// 変化の一覧から本文の前 → 後を外したこと（public/js/views/changes.js）。説明は部品の class と色の変数だけで書き、色を直には書かない
++import { describe, expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { DESC_CLASSES, descView, isDescHtml, plainDesc, sanitizeDesc } from "../lib/core/desc-html.ts";
++import { snapshot, todoDetailMsg, type DeskState } from "../lib/core/desk-view.ts";
++import type { Todo } from "../lib/core/desk-types.ts";
++
++const CSS = readFileSync(new URL("../public/style.css", import.meta.url), "utf8");
++const src = (p: string) => readFileSync(new URL(`../public/${p}`, import.meta.url), "utf8");
++
++const todo = (id: string, o: Record<string, unknown> = {}): Todo =>
++  ({ id, turn: "you", title: id, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", ...o }) as Todo;
++const desk = (todos: Todo[]): DeskState => ({ todos, broken: [], changes: [], tickets: new Map(), works: [], messages: [] });
++
++describe("説明の HTML のサニタイズ（サーバー）", () => {
++  test("script・style は中身ごと落とす（タグだけ落とすと、書いていない文が画面に出る）", () => {
++    const html = sanitizeDesc('<div class="desc-flow">前<script>alert(1)</script><style>p{color:red}</style>後</div>');
++    expect(html).toBe('<div class="desc-flow">前後</div>');
++    expect(html).not.toContain("alert");
++    expect(html).not.toContain("color:red");
++  });
++
++  test("on で始まる属性・style・href・src・色の直書き（fill・stroke）は落とす", () => {
++    const html = sanitizeDesc('<span class="desc-em" onclick="alert(1)" style="color:red">強調</span><img src="x" onerror="alert(1)">');
++    expect(html).toBe('<span class="desc-em">強調</span>');
++    const svg = sanitizeDesc('<svg class="desc-fig" viewBox="0 0 10 10"><path d="M0 0 L 9 9" fill="#f00" stroke="red" href="javascript:alert(1)" /></svg>');
++    expect(svg).toBe('<svg class="desc-fig" viewBox="0 0 10 10"><path d="M0 0 L 9 9" /></svg>');
++  });
++
++  test("svg の幾何と線の属性は通す（d・points・viewBox・marker-end・stroke-width・text-anchor）", () => {
++    expect(sanitizeDesc('<svg viewBox="0 0 100 20"><polyline points="0,10 90,10" marker-end="url(#a)" stroke-width="2" /><path d="M0 0Z" /><text x="5" text-anchor="middle">t</text></svg>')).toBe(
++      '<svg viewBox="0 0 100 20"><polyline points="0,10 90,10" marker-end="url(#a)" stroke-width="2" /><path d="M0 0Z" /><text x="5" text-anchor="middle">t</text></svg>',
++    );
++  });
++
++  test("marker の id は svg の中だけで通す（marker-end=\"url(#a)\" の指す先）。外の id は落とす", () => {
++    expect(sanitizeDesc('<svg><defs><marker id="a"><path d="M0 0Z" /></marker></defs><path d="M0 0" marker-end="url(#a)" /></svg>')).toBe(
++      '<svg><defs><marker id="a"><path d="M0 0Z" /></marker></defs><path d="M0 0" marker-end="url(#a)" /></svg>',
++    );
++    expect(sanitizeDesc('<div id="todoDlg">x</div>')).toBe("<div>x</div>");
++  });
++
++  test("class は部品の一覧だけ通す（画面のほかの class を借りられないように）", () => {
++    expect(sanitizeDesc('<span class="desc-step extra icon-btn">x</span>')).toBe('<span class="desc-step">x</span>');
++    expect(sanitizeDesc('<span class="tag-turn">x</span>')).toBe("<span>x</span>");
++  });
++
++  test("知らないタグはタグだけ落として中身（文字）は残す。対応の取れない閉じタグは落とし、開いたままは閉じる", () => {
++    expect(sanitizeDesc("<h1>題</h1><p>本文 <b>太字</b></p>")).toBe("題<p>本文 <b>太字</b></p>");
++    expect(sanitizeDesc('<div class="desc-flow">a</div></div>')).toBe('<div class="desc-flow">a</div>');
++    expect(sanitizeDesc('<span class="desc-em">未閉じ')).toBe('<span class="desc-em">未閉じ</span>');
++    expect(sanitizeDesc("<!-- ひみつ --><br>")).toBe("<br />");
++  });
++
++  test("文字はそのまま（実体参照は保つ）。タグにしない < は &lt; にする", () => {
++    expect(sanitizeDesc("1 < 2 &amp; 3")).toBe("1 &lt; 2 &amp; 3");
++  });
++
++  test("タグがあるときだけ HTML。Markdown と <https://…> は HTML にしない", () => {
++    expect(isDescHtml('<div class="desc-flow">設計</div>')).toBe(true);
++    expect(isDescHtml("**太字** と `code`\n\n- 箇条書き")).toBe(false);
++    expect(isDescHtml("参照：<https://example.com>")).toBe(false);
++  });
++
++  test("画面に渡す形：HTML なら bodyHtml（サニタイズ済み）と、一覧に出す 1 行の body。Markdown は body のまま", () => {
++    expect(descView('<div class="desc-flow"><span class="desc-step">設計</span></div>')).toEqual({
++      body: "設計",
++      bodyHtml: '<div class="desc-flow"><span class="desc-step">設計</span></div>',
++    });
++    expect(descView("**太字** の説明")).toEqual({ body: "**太字** の説明" });
++    expect(descView("")).toEqual({});
++    expect(plainDesc("<p>本文 &amp; 続き</p>")).toBe("本文 & 続き");
++  });
++});
++
++describe("画面に渡す TODO の説明（snapshot・todoDetail）", () => {
++  const body = '<p>なぜ：<span class="desc-note">期限が近い</span></p><div class="desc-flow"><span class="desc-step">設計</span></div>';
++
++  test("snapshot は、サニタイズした bodyHtml と 1 行の body を渡す。保存した body は変えない", () => {
++    const d = desk([todo("t1", { body })]);
++    const t = snapshot(d).todos[0];
++    expect(t.bodyHtml).toContain('<div class="desc-flow">');
++    expect(t.body).toBe("なぜ：期限が近い 設計");
++    expect(d.todos[0].body).toBe(body);
++  });
++
++  test("todoDetail も同じ形で渡す（タグのない本文は body だけ）", () => {
++    const d = desk([todo("t1", { body }), todo("t2", { body: "**Markdown** のまま" })]);
++    const one = (id: string) => todoDetailMsg(d, id, (x) => (x === id ? { kind: "todo", todo: d.todos.find((t) => t.id === id)! } : null), () => undefined);
++    expect(one("t1").todo).toMatchObject({ bodyHtml: expect.stringContaining("<p>") });
++    expect(one("t2").todo).toEqual(expect.objectContaining({ body: "**Markdown** のまま" }));
++    expect(one("t2").todo).not.toHaveProperty("bodyHtml");
++  });
++});
++
++describe("画面の部品と色（style.css・changes.js）", () => {
++  // 説明の HTML の規則（コメントの見出しから、最後の .desc-fig の規則まで）
++  const from = CSS.indexOf("/* 説明の HTML（.desc。");
++  const DESC_CSS = CSS.slice(from, CSS.indexOf(".desc .desc-fig .desc-strong", from));
++
++  test("部品の class は、すべて style.css に規則がある（一覧と見た目が離れない）", () => {
++    for (const c of DESC_CLASSES) expect(DESC_CSS, `.${c}`).toContain(`.${c}`);
++  });
++
++  test("4 つの部品（流れの矢印・時系列・人の発言・状態の札）が揃っている", () => {
++    for (const c of ["desc-flow", "desc-step", "desc-time", "desc-say", "desc-tag"]) expect(DESC_CSS).toContain(`.${c}`);
++    expect(DESC_CSS, "流れの矢印は CSS が描く").toMatch(/\.desc \.desc-step \+ \.desc-step::before \{ content: "→"/);
++  });
++
++  test("説明の色は変数からだけ取る（直の色を書かない）。light と dark の両方に、その変数がある", () => {
++    expect(DESC_CSS).toContain("var(--accent)");
++    expect(DESC_CSS).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
++    const light = CSS.slice(CSS.indexOf(":root {"), CSS.indexOf(':root[data-theme="dark"] {'));
++    const dark = CSS.slice(CSS.indexOf(':root[data-theme="dark"] {'), CSS.indexOf(':root[data-theme="light"] {'));
++    for (const v of ["--accent", "--warn", "--ok", "--muted", "--text", "--line"]) {
++      expect(light, `light の ${v}`).toContain(`${v}:`);
++      expect(dark, `dark の ${v}`).toContain(`${v}:`);
++    }
++  });
++
++  test("変化の一覧は、本文の前 → 後を出さない（要約と詳細だけ）。外した描き手も残さない", () => {
++    const js = src("js/views/changes.js");
++    expect(js).not.toContain("bodyDiff");
++    expect(js).not.toContain("penBody");
++    expect(js).toContain('d.field !== "body"'); // 本文の差は行にしない
++    expect(src("js/redpen.js")).not.toContain("penBody");
++    expect(CSS).not.toContain(".diff-body");
++  });
++
++  test("TODO の詳細は、サニタイズ済みの HTML をそのまま置く（Markdown に通さない）", () => {
++    const js = src("js/views/todo-dialog.js");
++    expect(js).toContain("t.bodyHtml");
++    expect(js).toContain('html: t.bodyHtml');
++    expect(js).toContain('linkRefs(mdDiv(t.body, "dlg-body"))'); // タグのない古い本文は Markdown のまま
++  });
++});

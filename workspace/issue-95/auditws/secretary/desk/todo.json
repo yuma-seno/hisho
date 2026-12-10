@@ -1,0 +1,62 @@
+{
+ "version": 3,
+ "seq": 5,
+ "workSeq": 0,
+ "items": [
+  {
+   "id": "t1",
+   "title": "写しと元が同じ",
+   "priority": 50,
+   "quote": "元の言葉です",
+   "link": "https://example.com/x",
+   "createdAt": "2026-11-23T03:00:00.000Z",
+   "updatedAt": "2026-11-23T03:00:00.000Z",
+   "body": "<div class=\"desc-flow\"><span class=\"desc-step\">出す</span><span class=\"desc-step\">決める</span></div>",
+   "bodyFile": "todos/t1.html"
+  },
+  {
+   "id": "t2",
+   "title": "元だけ直した",
+   "priority": 50,
+   "quote": "元の言葉です",
+   "link": "https://example.com/x",
+   "createdAt": "2026-11-23T03:00:00.000Z",
+   "updatedAt": "2026-11-23T03:00:00.000Z",
+   "body": "<p>古い写し</p>",
+   "bodyFile": "todos/t2.html"
+  },
+  {
+   "id": "t3",
+   "title": "元のファイルを消した",
+   "priority": 50,
+   "quote": "元の言葉です",
+   "link": "https://example.com/x",
+   "createdAt": "2026-11-23T03:00:00.000Z",
+   "updatedAt": "2026-11-23T03:00:00.000Z",
+   "body": "<p>写しだけ</p>",
+   "bodyFile": "todos/t3.html"
+  },
+  {
+   "id": "t4",
+   "title": "写しが空",
+   "priority": 50,
+   "quote": "元の言葉です",
+   "link": "https://example.com/x",
+   "createdAt": "2026-11-23T03:00:00.000Z",
+   "updatedAt": "2026-11-23T03:00:00.000Z",
+   "body": "  ",
+   "bodyFile": "todos/t4.html"
+  },
+  {
+   "id": "t5",
+   "title": "前の版の Markdown の本文",
+   "priority": 50,
+   "quote": "元の言葉です",
+   "link": "https://example.com/x",
+   "createdAt": "2026-11-23T03:00:00.000Z",
+   "updatedAt": "2026-11-23T03:00:00.000Z",
+   "body": "## なぜ\n- ふるい本文"
+  }
+ ],
+ "works": []
+}
