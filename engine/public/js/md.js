@@ -77,12 +77,12 @@ function addCopyButtons(root) {
 // ---------------- 引用を範囲で選んでコピーしたとき（ボタンではなく、範囲を選んでのコピー） ----------------
 
 // ブラウザは選択範囲に text/html も乗せ、そこには選んだ所の見た目（span の style など）が入るので、
-// 貼り先によっては書式ごと貼られる。引用の中を選んだときだけ、載せる中身を本文だけにする
+// 貼り先によっては書式ごと貼られる。引用の中を選んだときだけ、載せる中身を選んだ所の本文だけにする
 // （引用の外・コードブロックはブラウザの既定のまま）。
 // 既定のコピーは止める：止めないと、ブラウザが元の選択範囲（書式付き）をそのまま入れる
 document.addEventListener("copy", (e) => {
   const sel = window.getSelection?.();
-  const q = sel?.rangeCount ? selectedQuote(sel.getRangeAt(0).commonAncestorContainer) : null;
+  const q = sel?.rangeCount ? selectedQuote(sel.getRangeAt(0)) : null;
   if (!q || !e.clipboardData) return;
   e.preventDefault();
   e.clipboardData.setData("text/plain", q.text);

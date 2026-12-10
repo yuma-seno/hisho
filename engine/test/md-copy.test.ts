@@ -26,6 +26,7 @@ type El = {
   readonly parentElement?: El | null;
   readonly textContent: string;
   readonly children: El[];
+  readonly childNodes: El[];
   matches(sel: string): boolean;
   closest(sel: string): El | null;
   cloneNode(deep?: boolean): El;
@@ -61,6 +62,9 @@ const textNode = (v: string): El => {
     get children() {
       return [];
     },
+    get childNodes() {
+      return [];
+    },
     matches: () => false,
     closest: (sel) => n.parent?.closest(sel) ?? null,
     cloneNode: () => textNode(v),
@@ -83,6 +87,9 @@ function el(tag: string, cls = "", ...kids: (El | string)[]): El {
     },
     get children() {
       return n.kids.filter((k) => k.nodeType === 1);
+    },
+    get childNodes() {
+      return n.kids;
     },
     get parentElement() {
       return n.parent ?? null;
@@ -173,35 +180,55 @@ describe("引用を範囲で選んでコピーしたとき", () => {
     el("div", "md post-body", bq);
     return bq;
   };
+  // 偽の選択範囲：共通の親と、cloneContents が返す中身（本物と同じく、選んだ所だけが入る）
+  const rangeOf = (common: El, contents: () => El) => ({ commonAncestorContainer: common, cloneContents: contents });
+  const whole = (bq: El) => rangeOf(bq, () => el("#fragment", "", ...bq.kids.map((k) => k.cloneNode(true))));
+  const part = (common: El, ...selected: (El | string)[]) => rangeOf(common, () => el("#fragment", "", ...selected));
+  const both = { text: "お世話になっております。\n明日の件、承知しました。", html: "お世話になっております。<br>明日の件、承知しました。" };
+
   test("引用の中の文字を選ぶと、本文だけを載せる（text/plain も text/html も、引用の書式は乗らない）", () => {
     const bq = inMd(el("p", "", "お世話になっております。", el("br"), "明日の件、承知しました。"));
     const p = bq.children[0]!;
+    expect(selectedQuote(whole(bq))).toEqual(both); // 引用全体を選んだとき
     // 選択の端は、たいてい文字のノード（同じ段落の中を選ぶと共通の親は文字になる）
-    expect(selectedQuote(p.children[0]!)).toEqual({
-      text: "お世話になっております。\n明日の件、承知しました。",
-      html: "お世話になっております。<br>明日の件、承知しました。",
-    });
-    expect(selectedQuote(p)).toEqual({ text: "お世話になっております。\n明日の件、承知しました。", html: "お世話になっております。<br>明日の件、承知しました。" });
-    expect(selectedQuote(bq)).not.toBeNull();
+    expect(selectedQuote(part(p.children[0]!, "お世話になっております。", el("br"), "明日の件、承知しました。"))).toEqual(both);
+  });
+  test("引用の一部だけを選ぶと、選んだ所だけを載せる（引用全体ではない）", () => {
+    const bq = inMd(el("p", "", "お世話になっております。", el("br"), "明日の件、承知しました。"), el("p", "", "ほかの用件"));
+    const p = bq.children[0]!;
+    expect(selectedQuote(part(p, "明日の件、承知しました。"))).toEqual({ text: "明日の件、承知しました。", html: "明日の件、承知しました。" });
+    // 2 段落にまたがる選択は、段落ごとに行を分ける
+    expect(selectedQuote(part(bq, el("p", "", "ております。"), el("p", "", "ほかの")))).toEqual({ text: "ております。\nほかの", html: "ております。<br>ほかの" });
+    // リストの項目は 1 行ずつ
+    expect(selectedQuote(part(bq, el("ul", "", el("li", "", "項目 a"), el("li", "", "項目", el("br"), "b"))))).toEqual({ text: "項目 a\n項目\nb", html: "項目 a<br>項目<br>b" });
+  });
+  test("選択が inline の要素の途中で切れても、同じ行のものは 1 行にまとめる（境目で改行を入れない）", () => {
+    // 選択が <strong> の途中から始まると、cloneContents は文字と <strong> を並べて返す
+    const bq = inMd(el("p", "", "前", el("strong", "", "強調"), "後"));
+    expect(selectedQuote(part(bq.children[0]!, "調", el("strong", "", "強"), "後"))).toEqual({ text: "調強後", html: "調強後" });
   });
   test("文の HTML の記号は地の文にする（貼り先でタグ・実体参照にならない）", () => {
     const bq = inMd(el("p", "", "<b>強調</b> と a & b"));
-    expect(selectedQuote(bq)?.html).toBe("&lt;b&gt;強調&lt;/b&gt; と a &amp; b");
+    expect(selectedQuote(whole(bq))?.html).toBe("&lt;b&gt;強調&lt;/b&gt; と a &amp; b");
+  });
+  test("文字を持たない選択（引用の中の画像だけ）は null。空で上書きしない（ブラウザの既定のまま）", () => {
+    const bq = inMd(el("p", "", "文"), el("p", "", el("img", "")));
+    expect(selectedQuote(part(bq.children[1]!, el("img", "")))).toBeNull();
   });
   test("引用の外・コードブロック・.md の外の引用は、ブラウザの既定のまま（null）", () => {
     const para = el("p", "", "地の文");
     el("div", "md", para);
-    expect(selectedQuote(para)).toBeNull();
+    expect(selectedQuote(whole(para))).toBeNull();
     const pre = el("pre", "", el("code", "", "x();"));
     el("div", "md", pre);
-    expect(selectedQuote(pre)).toBeNull();
+    expect(selectedQuote(whole(pre))).toBeNull();
     const loose = el("blockquote", "", el("p", "", "引用"));
     el("div", "other", loose);
-    expect(selectedQuote(loose)).toBeNull();
+    expect(selectedQuote(whole(loose))).toBeNull();
   });
   test("md.js は document に copy を 1 つ配線し、選択範囲の引用を本文だけに差し替える", () => {
     expect(md).toContain('document.addEventListener("copy"');
-    expect(md).toContain("selectedQuote(sel.getRangeAt(0).commonAncestorContainer)");
+    expect(md).toContain("selectedQuote(sel.getRangeAt(0))");
     expect(md).toContain("if (!q || !e.clipboardData) return;");
     expect(md).toContain("e.preventDefault()");
     expect(md).toContain('e.clipboardData.setData("text/plain", q.text)');
