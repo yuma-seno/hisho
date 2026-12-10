@@ -18,6 +18,7 @@ import { backupSuffix, classify } from "./form.ts";
 import * as view from "./desk-view.ts";
 import { searchChat } from "./chat-search.ts";
 import { noTodo } from "./desk-view.ts";
+import { descView, type DescBody } from "./desc-html.ts";
 
 // 書き込みの検証。道具（秘書）からも画面（ユーザー）からも、机に書く前にここを通る。不正なら理由を付けて断る（何も保存しない）
 const filled = (v: unknown, what: string) => {
@@ -301,9 +302,9 @@ export class Desk {
   // 画面が持っていない古い作業・TODO を番号で引く（画面に渡すのは、開いているものと直近 7 日に済んだものだけ。済んだ TODO・作業は消さずに持っているので、それより前のものは、画面がリンクや開くときに頼む）。
   // works＝s は作業、t は作業に移った古い t の移った先。todos＝t は TODO そのもの（作業に移っていないもの）。受け取った文字列（max 件まで）すべてに、works と todos の両方で答える：
   // 形の違うもの（t12・s3 の形でない）・ないものは null（画面が答えを待ち続けないように）。max は画面と共有する上限（protocol.js の REF_LOOKUP_MAX）。文字列でないものは答えに入れない
-  lookupRefs(ids: unknown, max: number): { works: Record<string, Work | null>; todos: Record<string, Todo | null> } {
+  lookupRefs(ids: unknown, max: number): { works: Record<string, Work | null>; todos: Record<string, (Todo & DescBody) | null> } {
     const works: [string, Work | null][] = [];
-    const todos: [string, Todo | null][] = [];
+    const todos: [string, (Todo & DescBody) | null][] = [];
     if (Array.isArray(ids))
       for (const id of ids.slice(0, max)) {
         if (typeof id !== "string") continue;
@@ -316,7 +317,7 @@ export class Desk {
           else if (r) todo = r.todo;
         }
         works.push([id, work]);
-        todos.push([id, todo]);
+        todos.push([id, todo && { ...todo, ...descView(todo.body) }]); // 説明が HTML なら、開いたときのためにサニタイズした写しも渡す
       }
     return { works: Object.fromEntries(works), todos: Object.fromEntries(todos) }; // "__proto__" のような名前も、ふつうの項目として入る
   }

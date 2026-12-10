@@ -1,14 +1,3 @@
-// 本文の差分（行ごと）。消えた行は "-"、増えた行は "+"、同じ行は "="。
-// 変わっていない行は、変わった所の前後 1 行だけ残し、ほかは { op: "…", n } に畳む（full なら畳まない）
-export function lineDiff(before, after, full = false) {
-  const a = String(before ?? "").replace(/\r/g, "").split("\n");
-  const b = String(after ?? "").replace(/\r/g, "").split("\n");
-  if (!before) return b.map((text) => ({ op: "+", text }));
-  if (!after) return a.map((text) => ({ op: "-", text }));
-  const rows = seqDiff(a, b);
-  return full ? rows : fold(rows);
-}
-
 // 文字列の並び a → b の差分（行でも、ほかのかたまりでも）
 export function seqDiff(a, b) {
   // 前後の同じものは先に除く（ほとんどの直しは、ここだけで済む）
@@ -42,28 +31,6 @@ function middle(a, b) {
   while (j < m) out.push({ op: "+", text: b[j++] });
   return out;
 }
-
-function fold(rows, context = 1) {
-  const near = rows.map(() => false);
-  rows.forEach((r, k) => {
-    if (r.op === "=") return;
-    for (let d = -context; d <= context; d++) if (rows[k + d]) near[k + d] = true;
-  });
-  const out = [];
-  for (let k = 0; k < rows.length; k++) {
-    if (rows[k].op !== "=" || near[k]) {
-      out.push(rows[k]);
-      continue;
-    }
-    const last = out.at(-1);
-    if (last?.op === "…") last.n++;
-    else out.push({ op: "…", n: 1 });
-  }
-  return out;
-}
-
-// 足した行・消した行の数
-export const diffCount = (rows) => ({ add: rows.filter((r) => r.op === "+").length, del: rows.filter((r) => r.op === "-").length });
 
 // 文の中の差分（赤ペン用）。語のかたまり（漢字の並び・ひらがなの並び・カタカナの並び・英数字の並び・空白の並び・ほかは 1 字）ごとに比べ、
 // 変わった所の間に挟まった短い同じ所（前後の変化より短いもの）は変化に含めて、細切れの印にしない（「~~今~~明日の 1~~7~~2 時」を「~~今日の 17~~明日の 12 時」に）。
