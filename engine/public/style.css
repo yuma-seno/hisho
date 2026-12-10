@@ -34,6 +34,7 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 4px 16px rgba(0, 0, 0, .06);
   --radius: 12px;
   --rail-w: 288px;
+  --dlg-w: min(640px, 100%); /* TODO の詳細のダイアログの幅（設定の「TODO の詳細の幅」が、この 1 本を替える） */
   --font: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
   --mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
   --av-bg: 55% 90%;
@@ -890,7 +891,7 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
 body.dlg-open { overflow: hidden; }
 .todo-dlg { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .35); display: flex; align-items: center; justify-content: center; padding: 24px; }
 .todo-dlg[hidden] { display: none; }
-.todo-dlg-box { display: flex; flex-direction: column; width: min(640px, 100%); max-height: min(86vh, 100%); background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+.todo-dlg-box { display: flex; flex-direction: column; width: var(--dlg-w); max-height: min(86vh, 100%); background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
 .dlg-top { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 16px; border-bottom: 1px solid var(--line-2); }
 .dlg-top-act { margin-left: auto; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .dlg-id { font: 12.5px/1.4 var(--mono); color: var(--muted); }
@@ -955,6 +956,15 @@ a.dlg-quote:hover { background: var(--active); }
 .flag { position: sticky; top: calc(var(--day-h) + var(--col) * var(--row)); pointer-events: auto; display: flex; align-items: center; gap: 6px; width: max-content; max-width: min(calc(100cqw - var(--col) * 7px), 520px); height: var(--flag-h); padding: 0 10px 0 11px; border-radius: 2px 7px 7px 2px; background: color-mix(in srgb, var(--c) 22%, var(--surface)); box-shadow: inset 4px 0 0 var(--c); color: var(--text); font-size: 12px; font-weight: 650; line-height: 1; white-space: nowrap; text-decoration: none; }
 .flag:hover { background: color-mix(in srgb, var(--c) 32%, var(--surface)); }
 .flag.gone .f-title { font-style: italic; }
+/* 見出しの開け閉め：見出し本体（.f-open）は TODO へのリンクのまま、右端の矢印（.f-fold）は帯を畳むだけ（詳細は開かない）。
+   畳んだ帯は見出しを出さず、帯の上端に ID だけの札（.flag.mini。押すと開く）を残す。畳んだ分は見出しの段（--lead・--ends）を取らない（bandRuns・railBox・stickyTop） */
+.f-open { display: flex; align-items: center; gap: 6px; align-self: stretch; min-width: 0; color: inherit; text-decoration: none; }
+.f-open:hover .f-title { text-decoration: underline; }
+.f-fold { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-right: -4px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text-2); font: inherit; cursor: pointer; }
+.f-fold:hover { background: color-mix(in srgb, var(--c) 30%, transparent); color: var(--text); }
+.f-fold .ic { width: 12px; height: 12px; transform: rotate(90deg); }
+.flag.mini { height: auto; padding: 2px 5px; border: 0; border-radius: 2px 6px 6px 2px; color: var(--text-2); font: 600 10px/1.2 var(--mono); cursor: pointer; }
+.flag.mini:hover { background: color-mix(in srgb, var(--c) 32%, var(--surface)); color: var(--text); }
 .f-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .f-id { flex: none; font: 10.5px/1 var(--mono); color: var(--muted); }
 .f-turn { flex: none; padding-left: 6px; border-left: 1px solid color-mix(in srgb, var(--c) 60%, transparent); font-size: 11px; font-weight: 600; }

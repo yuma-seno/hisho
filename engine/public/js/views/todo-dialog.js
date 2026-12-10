@@ -32,7 +32,7 @@ const topId = h("span", { class: "dlg-id" });
 const closeBtn = h("button", { type: "button", class: "icon-btn dlg-close", title: "閉じる", "aria-label": "閉じる", html: icon("close"), onclick: () => D.uiRef?.closeDlg() });
 const topAct = h("span", { class: "dlg-top-act" }); // 変化・済んだにする（TODO のときだけ。描くたびに作り直す）
 const comp = composer({
-  placeholder: "メッセージ（Ctrl+Enter で送る）",
+  placeholder: "メッセージ",
   onSend: (text, images) => {
     const ok = sendTodo(D.id, text, images);
     if (ok) ((D.stick = true), render(true)); // 送ったら底へ（「送信中…」が出る）

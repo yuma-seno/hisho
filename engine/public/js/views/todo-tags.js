@@ -1,7 +1,7 @@
 // メッセージに付いた TODO の見せ方（部品）。組み立てるのは talk.js（チャットの帯と見出し・送り元の枠）と todo-dialog.js（詳細の欄の札）。
 // 出す・省くの判断もこのファイルの関数に置き（fromBoxOf など）、呼び出し側は引数を渡すだけにする（呼び出し側の使い方は試験が守る）。
 import { TURN_LABELS } from "./turns.js";
-import { dayKey, h } from "../util.js";
+import { dayKey, h, icon } from "../util.js";
 
 const turnOf = (t) => (t.turn ? (TURN_LABELS[t.turn] ? t.turn : "odd") : "none"); // 無印（turn なし）は中立の色
 const hrefOf = (t) => `#/todo/${encodeURIComponent(t.id)}`;
@@ -58,10 +58,11 @@ export function bandLayout(items, day = dayKey) {
   });
   return { cols };
 }
-// 帯の並び：付け先ごとに、その TODO が付いたメッセージが続く間（同じ日の中）を 1 本（run）にする。day は時刻から日の文字列を返す関数（既定は dayKey）。{ id, s, e（メッセージの番号。s〜e）, col, rank, endRank }
+// 帯の並び：付け先ごとに、その TODO が付いたメッセージが続く間（同じ日の中）を 1 本（run）にする。day は時刻から日の文字列を返す関数（既定は dayKey）。{ id, s, e（メッセージの番号。s〜e）, col, rank, endRank, folded }
 //   同じメッセージで始まる帯は、外側（左の列）ほど上の段（rank 0 が最上段）。同じメッセージで終わる帯は、外側ほど上で終わる（endRank 0 が最も上。見出しが同じ所に重ならない）
-//   lead[i]：メッセージ i で始まる帯の数（上に見出しの段を空ける数）。ends[i]：メッセージ i で終わる帯の数（下に延ばす数）
-export function bandRuns(items, cols, day = dayKey) {
+//   lead[i]：メッセージ i で始まる帯の数（上に見出しの段を空ける数）。ends[i]：メッセージ i で終わる帯の数（下に延ばす数）。どちらも開いている帯だけを数える（畳んだ帯の見出しは出さない）
+//   folded は TODO の ID から畳んであるかを返す述語（既定はどれも開いている）
+export function bandRuns(items, cols, day = dayKey, folded = () => false) {
   const runs = [];
   const open = new Map();
   let today = null;
@@ -74,7 +75,7 @@ export function bandRuns(items, cols, day = dayKey) {
     for (const id of ids) {
       if (open.has(id)) open.get(id).e = i;
       else {
-        const r = { id, s: i, e: i, col: cols[i]?.get(id) ?? 0, rank: 0, endRank: 0 };
+        const r = { id, s: i, e: i, col: cols[i]?.get(id) ?? 0, rank: 0, endRank: 0, folded: !!folded(id) };
         open.set(id, r);
         runs.push(r);
       }
@@ -85,6 +86,7 @@ export function bandRuns(items, cols, day = dayKey) {
   for (const key of ["s", "e"]) {
     const group = new Map();
     for (const r of runs) {
+      if (r.folded) continue; // 畳んだ帯は見出しの段を取らない
       if (!group.has(r[key])) group.set(r[key], []);
       group.get(r[key]).push(r);
     }
@@ -97,14 +99,15 @@ export function bandRuns(items, cols, day = dayKey) {
   return { runs, lead, ends };
 }
 // 帯の箱（itemsEl の中の上端と高さ）：boxes は帯を引く相手のメッセージの箱 { top, bottom }（番号は items と同じ）、row は見出し 1 段の高さ。
-// 見出しの段は始まるメッセージの上の余白の中（上から rank 段目）。終わるときは、メッセージの下の余白の分（ends 段ぶん）のうち、外側ほど上で止める
+// 見出しの段は始まるメッセージの上の余白の中（上から rank 段目）。終わるときは、メッセージの下の余白の分（ends 段ぶん）のうち、外側ほど上で止める。
+// 畳んだ帯は見出しを出さないので段を取らず、帯の上端からメッセージの下端まで
 export function railBox(run, boxes, row, { lead, ends }) {
-  const top = boxes[run.s].top + run.rank * row;
-  const bottom = boxes[run.e].bottom - (ends[run.e] - 1 - run.endRank) * row;
+  const top = boxes[run.s].top + (run.folded ? 0 : run.rank * row);
+  const bottom = boxes[run.e].bottom - (run.folded ? 0 : (ends[run.e] - 1 - run.endRank) * row);
   return { top, height: bottom - top };
 }
-// メッセージ at で、TODO id の帯が始まるか（始まるなら、そのメッセージに見出しが出る）。送り元の枠に同じ TODO の札を重ねて出さないための判断
-export const startsBand = (plan, at, id) => !!id && plan.runs.some((r) => r.id === id && r.s === at);
+// メッセージ at で、TODO id の帯が始まるか（始まるなら、そのメッセージに見出しが出る。畳んだ帯は見出しを出さないので false）。送り元の枠に同じ TODO の札を重ねて出さないための判断
+export const startsBand = (plan, at, id) => !!id && plan.runs.some((r) => r.id === id && r.s === at && !r.folded);
 // 送り元の枠を出す・省く（talk.js の from が呼ぶ）：送り元の TODO（src。なければ null）の帯が、そのメッセージで始まるなら省く（そのメッセージには見出しに同じ TODO の札が出るので、重ねない）。始まらないなら、札の材料（t。talk.js の tagTodo）で fromBox を作って返す
 export const fromBoxOf = (plan, at, src, t) => (!src || startsBand(plan, at, src) ? null : fromBox(t));
 // メッセージの左の余白と、上下の見出しの段（lead・ends は bandRuns）。帯そのものは railEl が、別に引く
@@ -115,14 +118,48 @@ export function bandOf(msg, { todos, cols, lead = 0, ends = 0 }) {
   return { cls: `band${ends ? " end" : ""}`, style: `--band-w:${n * W + (n - 1) * G}px;--lead:${lead};--ends:${ends}` };
 }
 // 帯 1 本：見出し（題名・ID・区分。押すと TODO の画面へ）が帯の先頭に付く。置き場所（top・height）は talk.js が railBox で決める。済み・机にないものは見出しの文字で分かる
-export function railEl(run, t) {
+// 見出しの右端の矢印（f-fold）は帯を畳むだけで、TODO の詳細は開かない（詳細は見出し本体の f-open の押下）。畳んだ帯は見出しを出さず、帯の上端に ID だけの札（押すと開く）を残す
+// onToggle(id, folded) は開け閉めを控える側（talk.js）
+const FOLD_ICON = icon("chevron");
+export function railEl(run, t, { onToggle = () => {} } = {}) {
   const known = !!t.title;
+  const style = `--c:${colorOf(t.id, !!t.doneAt)};--col:${run.col}`;
+  if (run.folded) {
+    const open = h("button", { type: "button", class: "flag mini", title: `${t.id} の帯を開く`, "aria-label": `${t.id} の帯を開く`, "aria-expanded": "false", onclick: () => onToggle(run.id, false) }, h("span", { class: "f-id", text: t.id }));
+    return h("div", { class: "rail folded", style }, open);
+  }
   const flag = h(
-    "a",
-    { class: `flag${t.doneAt ? " done" : ""}${known ? "" : " gone"}`, href: hrefOf(t), title: known ? `${t.title}（押すと TODO を開く）` : "TODO を開く" },
-    known ? h("span", { class: "f-title", text: t.title }) : null,
-    h("span", { class: "f-id", text: t.id }),
-    known && label(t) ? h("span", { class: "f-turn", text: t.doneAt ? "済み" : label(t) }) : null,
+    "div",
+    { class: `flag${t.doneAt ? " done" : ""}${known ? "" : " gone"}` },
+    h(
+      "a",
+      { class: "f-open", href: hrefOf(t), title: known ? `${t.title}（押すと TODO を開く）` : "TODO を開く" },
+      known ? h("span", { class: "f-title", text: t.title }) : null,
+      h("span", { class: "f-id", text: t.id }),
+      known && label(t) ? h("span", { class: "f-turn", text: t.doneAt ? "済み" : label(t) }) : null,
+    ),
+    h("button", { type: "button", class: "f-fold", title: "この帯を畳む", "aria-label": "この帯を畳む", "aria-expanded": "true", html: FOLD_ICON, onclick: () => onToggle(run.id, true) }),
   );
-  return h("div", { class: "rail", style: `--c:${colorOf(t.id, !!t.doneAt)};--col:${run.col}` }, flag);
+  return h("div", { class: "rail", style }, flag);
 }
+
+// ---------------- 帯の畳み ----------------
+// 畳みの控えのキー（fold.js。既定は開く）。同じ TODO が別の日の帯として現れても同じ控えを見る
+export const bandFoldKey = (id) => `band:${id}`;
+// まとめて開け閉めするキーの控え（store の band.key）の形と既定。{ code, alt, ctrl, meta, shift } は設定（兄弟の Issue）と共有するので、この形から替えない
+export const DEFAULT_BAND_KEY = { code: "KeyB", alt: true, ctrl: false, meta: false, shift: false };
+// 控えを既定の形にそろえる（控えがない・code がない・形が違うものは既定）
+export function bandKey(spec) {
+  const s = spec && typeof spec === "object" ? spec : null;
+  if (!s || typeof s.code !== "string" || !s.code) return { ...DEFAULT_BAND_KEY };
+  return { code: s.code, alt: !!s.alt, ctrl: !!s.ctrl, meta: !!s.meta, shift: !!s.shift };
+}
+// 押されたキーが控えの組合せと一致するか。修飾キーは 4 つとも一致を見る。e.code で見る（Mac の Option は文字を入れるので e.key は当てにならない）
+export function bandKeyMatches(spec, e) {
+  const k = bandKey(spec);
+  return e?.code === k.code && !!e.altKey === k.alt && !!e.ctrlKey === k.ctrl && !!e.metaKey === k.meta && !!e.shiftKey === k.shift;
+}
+// そのメッセージに付いている帯の ID（自動で開く判断）：新着は新しいメッセージ、飛び先は flashAt の対象のメッセージで呼ぶ
+export const bandsAt = (plan, at) => plan.runs.filter((r) => r.s <= at && at <= r.e).map((r) => r.id);
+// 開いている帯が 1 本でもあるか（まとめて開け閉め：あれば全部畳み、なければ全部開く）
+export const anyOpen = (plan) => plan.runs.some((r) => !r.folded);
