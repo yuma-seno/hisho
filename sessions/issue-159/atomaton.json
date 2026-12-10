@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #159: docs/development.md の試験の通し方（同一プロセス）が、この環境では 16 件落ちる\n\n`docs/development.md:19` は「`bun test` に `engine/test` の `archive` 以外のファイルを渡す」と定めていますが、この環境（Linux のコンテナ、bun 1.4.2、`bun install --frozen-lockfile` 済み）では、その通し方が **16 件 fail・1 error** になります。変更を入れる前の木（`git archive HEAD` を別の場所に展開したもの）でも同じ 16 件が同じ名前で落ちるので、ある変更が原因ではなく、通し方（全ファイルを同じプロセスで流す）と環境の組み合わせの問題です。\n\n一方、`.github/atomaton/config.yaml` の `checks` の `test` が実際に流す `bun test --isolate --path-ignore-patterns=...` は、同じ木で 2135 pass・0 fail・30 skip です。\n\n**測ったこと**\n\n- 作業中の木（Issue #156 の変更あり）: `bun test $(find engine/test -maxdepth 1 -name '*.test.ts' | sort)` → 1790 tests、16 fail、1 error、28 skip。\n- 変更前の木（`git archive HEAD`）: 同じコマンド → 1783 tests、同じ 16 件が fail、同じ 1 error、33 skip。\n- `bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'`（config.yaml の `test` と同じ） → 0 fail。\n- 落ちるファイルを 1 本ずつ流すと通る：`bun test engine/test/session.test.ts` → 76 pass / 0 fail、`bun test engine/test/ws-guard.test.ts` → 12 pass / 0 fail。\n\n**落ちる 16 件（同じ木・同じ並び）**\n\n- `手すきが続いたら閉じる`（2 件。`session.test.ts`。`待ち切れない: m1 が閉じる` で 3 秒待ち）\n- `起動の時間切れ`（4 件。`session.test.ts`）\n- `実行体（claude-code） > 会話が待つサブエージェント…`（`session.test.ts`）\n- `config.json の読み取り` と `画面からの頼みが投げても落ちない`（5 件）・`チャットの送信は、秘書チャットの nonce の形だけ書く`（`ws-guard.test.ts`）\n- `プロセスの印の範囲（boot/os-host.ts） > tagEnv の範囲は killWorkspace が止める範囲（SCOPE）と同じ`\n- 1 error は `fileview.test.ts` の `fileview：NG 33 件`\n\n**してほしいこと（どちらでも）**\n\n1. `docs/development.md:19` を、`config.yaml` の `test` と同じ `--isolate` のコマンドにそろえる（とくに、`archive` を除く理由の説明と、除外する試験の一覧を config.yaml と一箇所にまとめる）。\n2. または、同一プロセスで流す通し方はこの環境では当てにできない、と書き足す（落ちる 16 件が既知で、変更のせいかどうかは `--isolate` で見る、など）。\n\nどちらにしても、`docs/development.md:19` と `config.yaml` の `test` が同じ結果を出す形がよいです。いまは、どの Issue の実装でも「通しで `(fail)` がないこと」を確かめると、まず 16 件の既知の失敗に突き当たり、自分の変更が原因かを確かめる手間が要ります。\n\nこの Issue は Issue #156 の作業中に見つけたもので、#156 の変更（`engine/public/js/views/talk.js`・`todo-tags.js`・`style.css`・`docs/design.md`・`engine/test/band-rails.test.ts`）とは独立です。",
+      "content": "Issue #159: docs/development.md の試験の通し方（同一プロセス）が、この環境では 16 件落ちる\n**Labels:** atomaton/in-progress\n\n`docs/development.md:19` は「`bun test` に `engine/test` の `archive` 以外のファイルを渡す」と定めていますが、この環境（Linux のコンテナ、bun 1.4.2、`bun install --frozen-lockfile` 済み）では、その通し方が **16 件 fail・1 error** になります。変更を入れる前の木（`git archive HEAD` を別の場所に展開したもの）でも同じ 16 件が同じ名前で落ちるので、ある変更が原因ではなく、通し方（全ファイルを同じプロセスで流す）と環境の組み合わせの問題です。\n\n一方、`.github/atomaton/config.yaml` の `checks` の `test` が実際に流す `bun test --isolate --path-ignore-patterns=...` は、同じ木で 2135 pass・0 fail・30 skip です。\n\n**測ったこと**\n\n- 作業中の木（Issue #156 の変更あり）: `bun test $(find engine/test -maxdepth 1 -name '*.test.ts' | sort)` → 1790 tests、16 fail、1 error、28 skip。\n- 変更前の木（`git archive HEAD`）: 同じコマンド → 1783 tests、同じ 16 件が fail、同じ 1 error、33 skip。\n- `bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'`（config.yaml の `test` と同じ） → 0 fail。\n- 落ちるファイルを 1 本ずつ流すと通る：`bun test engine/test/session.test.ts` → 76 pass / 0 fail、`bun test engine/test/ws-guard.test.ts` → 12 pass / 0 fail。\n\n**落ちる 16 件（同じ木・同じ並び）**\n\n- `手すきが続いたら閉じる`（2 件。`session.test.ts`。`待ち切れない: m1 が閉じる` で 3 秒待ち）\n- `起動の時間切れ`（4 件。`session.test.ts`）\n- `実行体（claude-code） > 会話が待つサブエージェント…`（`session.test.ts`）\n- `config.json の読み取り` と `画面からの頼みが投げても落ちない`（5 件）・`チャットの送信は、秘書チャットの nonce の形だけ書く`（`ws-guard.test.ts`）\n- `プロセスの印の範囲（boot/os-host.ts） > tagEnv の範囲は killWorkspace が止める範囲（SCOPE）と同じ`\n- 1 error は `fileview.test.ts` の `fileview：NG 33 件`\n\n**してほしいこと（どちらでも）**\n\n1. `docs/development.md:19` を、`config.yaml` の `test` と同じ `--isolate` のコマンドにそろえる（とくに、`archive` を除く理由の説明と、除外する試験の一覧を config.yaml と一箇所にまとめる）。\n2. または、同一プロセスで流す通し方はこの環境では当てにできない、と書き足す（落ちる 16 件が既知で、変更のせいかどうかは `--isolate` で見る、など）。\n\nどちらにしても、`docs/development.md:19` と `config.yaml` の `test` が同じ結果を出す形がよいです。いまは、どの Issue の実装でも「通しで `(fail)` がないこと」を確かめると、まず 16 件の既知の失敗に突き当たり、自分の変更が原因かを確かめる手間が要ります。\n\nこの Issue は Issue #156 の作業中に見つけたもので、#156 の変更（`engine/public/js/views/talk.js`・`todo-tags.js`・`style.css`・`docs/design.md`・`engine/test/band-rails.test.ts`）とは独立です。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-10T17:56:22Z",
@@ -18,7 +18,7 @@
     },
     {
       "role": "user",
-      "content": "\n@yuma-seno `atomaton` is asked to take up this issue.\n\nThe machinery put this report here during a run, and no person asked for a run on it.\nReported from #156 by `engineer` (https://github.com/yuma-seno/hisho/actions/runs/48607863368).\n\nStart with the reproduction. If it no longer reproduces, or the defect is already fixed, comment the evidence and propose closing — the decision to close is the notifying person's. Otherwise take it as a normal run: investigate, fix, open a pull request, and let the reviewer judge it.",
+      "content": "\n@yuma-seno `atomaton` is asked to take up this issue.\n\nThe machinery put this report here during a run, and no person asked for a run on it.\nReported from #156 by `engineer` (https://github.com/yuma-seno/hisho/actions/runs/48607863368).\n\nStart with the reproduction. If it no longer reproduces, or the defect is already fixed, comment the evidence and propose closing — the decision to close is the notifying person's. Otherwise take it as a normal run: investigate, fix, open a pull request, and let the reviewer judge it.\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-10T17:56:23Z",
@@ -449,13 +449,99 @@
       "role": "tool",
       "content": "{\"number\":163,\"url\":\"https://github.com/yuma-seno/hisho/pull/163\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-9f36428d420376aa"
+    },
+    {
+      "role": "user",
+      "content": "PR #163: docs/development.md の試験の通しを config.yaml の test（--isolate）にそろえる\n**Labels:** atomaton/in-progress\n**Linked Issue:** #159\n\n/reviewer\n\nPart of #159\n## 何を直すか\n\n`docs/development.md:19` の試験の通し方（`bun test` に `engine/test` の `archive` 以外のファイルを渡して同一プロセスで流す）は、この環境（bun 1.4.2・Linux の容器）では既知の 16 件が fail・1 error になります。`.github/atomaton/config.yaml` の `test` が流す `--isolate` 付きのコマンドは、同じ木で 0 fail です。\n\n## 測ったこと\n\n- 旧来の通し（`bun test $(find engine/test -maxdepth 1 -name '*.test.ts' | sort)`）：1783 tests・16 fail・1 error。失敗は試験どうしが同一プロセスの状態を共有するせいで、落ちるファイルも 1 本ずつ流せば通る（`bun test engine/test/session.test.ts` → 76 pass）。\n- 引数なしの `bun test`：1924 tests・39 fail・24 error。その上に、保存庫の試験が preload 段の DATA_DIR の不一致で落ちる（config.yaml の `test` のコメントに理由がある）。\n- config.yaml の `test` と同じコマンド：2157 tests・0 fail・30 skip。`--isolate` があるので、保存庫の試験（`engine/test/archive`）・同梱の見本の試験（`engine/lib/archive/adapters`）・道具の試験（`tools/github-watch/test`）も同じ 1 本に入る（119 ファイル）。\n\n## 変更\n\n`docs/development.md` の「試験」節を書き替えます。\n\n- 通しは config.yaml の `test` と同じ `--isolate` 付きの 1 本、と定める。外す試験とその理由は config.yaml の `test` の直上のコメントに一箇所で書いてある、と指すだけにする（一覧の写しは置かない）。\n- `--isolate` を外した流し方（旧来の通し・引数なしの `bun test`）で既知の失敗が出ることを、測定値つきで書く。`(fail)` が出たら、まず流し方を疑い、上の 1 本で確かめる、と案内する。\n\nPart of #159\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/48610202813)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T18:01:23Z",
+        "event_type": "pr_opened",
+        "id": "pr-163",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: CI concluded failure.\nFailing run: https://github.com/yuma-seno/hisho/actions/runs/48611262320",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T18:03:02Z",
+        "event_type": "pr_comment",
+        "id": 7595540329,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T18:07:41Z",
+        "event_type": "issue_comment",
+        "id": 7595669268,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/docs/development.md b/docs/development.md\nindex 9cef95a..9833462 100644\n--- a/docs/development.md\n+++ b/docs/development.md\n@@ -16,5 +16,7 @@ hisho 本体を作る・出すときの決まりです。使うだけなら [REA\n \n ## 試験\n \n-- 試験は、エンジンは根で、保存庫以外（`bun test` に `engine/test` の `archive` 以外のファイルを渡す）と保存庫（`engine/test/archive` と、同梱の見本の試験 `engine/lib/archive/adapters`）を別々のプロセスで流します（保存庫の試験は自分の一時フォルダを使うため）。道具は `cd tools/github-watch && bun test`。落ちた試験の名前が出力の最後に残らないことがあるので、通しはログに取り、`(fail)` の行を見る（`bun test ... > ログ 2>&1` のあとで `grep \"(fail)\" ログ`）。\n+- 試験は根で 1 本で流します：`.github/atomaton/config.yaml` の `test` と同じ、`--isolate` 付きの `bun test` です。エンジンの試験・保存庫の試験（`engine/test/archive`）・同梱の見本の試験（`engine/lib/archive/adapters`）・道具の試験（`tools/github-watch/test`）がぜんぶこの 1 本に入ります。外す試験とその理由は、config.yaml の `test` の直上のコメントに一箇所で書いてあるので、ここには写しません。\n+- `--isolate` を外した流し方は、この環境では当てにできません。旧来の通し（`bun test` に `engine/test` の `archive` 以外のファイルを渡して同一プロセスで流す）では、既知の 16 件が fail・1 error になります（bun 1.4.2・Linux の容器で測定。試験どうしが同じプロセスの状態を共有するせいで、1 本ずつ流せば通るものが落ちます）。引数なしの `bun test` は、その上に保存庫の試験が preload 段で落ちます（理由は config.yaml の `test` の直上のコメント）。`(fail)` が出たら、まず流し方を疑い、上の 1 本で確かめます。\n+- 落ちた試験の名前が出力の最後に残らないことがあるので、通しはログに取り、`(fail)` の行を見る（`bun test --isolate ... > ログ 2>&1` のあとで `grep \"(fail)\" ログ`）。\n - 道具の版は、hisho の版（根の `package.json`）と同じです。道具の一覧は `package.json` の `hisho.tools`。起動口（`tools/*/bin`）の bun は、版の写しの `bin/bun` があればそれ、なければ PATH の `bun` です。\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-10T18:07:57Z",
+        "event_type": "pr_diff",
+        "id": "pr-163-diff",
+        "layer": "github-context",
+        "sha": "d3d22d75",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "マージしました。`docs/development.md` の試験の節は `.github/atomaton/config.yaml` の `test` と同じ `--isolate` の 1 本を指す形になり、ブロックする欠陥はありませんでした。\n\n確認したこと。除外する試験の一覧と理由は config.yaml の `test` の直上（`.github/atomaton/config.yaml:53-62`）1 か所だけにあり、`docs/development.md:19` はそこを指すだけで写しを持っていません。根からの 1 本に入ると書かれた 3 つの置き場には試験ファイルが実在し（`engine/test/archive` 23 本・`engine/lib/archive/adapters/github/source.test.ts`・`tools/github-watch/test/watch.test.ts`）、`tools/github-watch` に独自の `package.json` が無いので根の `bun test` の探索に入ります。旧来の通し方を書いた文はリポジトリのどこにも残っていません（`archive 以外`・`別のプロセス`・`--isolate` で検索し、当たったのは変更後の doc と config.yaml だけ）。\n\n報告のあった CI の失敗は、この差分の欠陥ではありません。`checks (test)` は `engine/test/archive/guard.test.ts:62` と `:83` で落ちていましたが、同じ head `d3d22d7` の再検証（run 48611262320 の 3 分後、18:04:14 開始）は success で、いまの `atomaton-check` も success です。落ちた 2 本は `ps -o args=` でコマンドラインを読む「プロセスの印」の試験（`engine/lib/archive/lib/os/posix.ts:20`）で、#103 のコメント 5 に「同時並行の負荷下で 1 回だけ落ちた（`ps` の結果が取れていない形。その後 3 回は通った）」と既知の揺れとして記録されています。差分は docs 1 ファイルだけなので、この 2 本に触れようがありません。\n\n<details><summary>確かめられなかったこと</summary>\n\n- 落ちたジョブのログ本体は読めていません。`actions/jobs/149384126896/logs` は認証なしで 403 を返すため、失敗箇所は check run のアノテーション（`guard.test.ts:62:40`「Expected: true / Received: false」、`:83:60`「Expected: false / Received: true」）から取りました。\n- この run にシェルが無いので、`--isolate` の通しを自分では流していません。doc に書かれた数値（旧来の通し 16 fail・引数なし 39 fail、`--isolate` 2157 tests・0 fail）は実装者の測定で、同じコマンドが head で green になった CI の run が裏付けです。\n\n</details>\n\nなお、`--isolate` の通しも `guard.test.ts` の「プロセスの印」でまれに落ちるので、その注記を doc に足すかどうかは別の判断です（マージ後の話として置いておきます）。\n\n\n---\n_Tokens: 1579786 total (1553175 prompt + 26611 completion, 1477531 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48611544594) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 1 refused or errored tool call._",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T18:07:57Z",
+        "event_type": "pr_comment",
+        "id": 7595676507,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "PR #163 のマージ後、判断します。マージされたものが #159 が求めていたものを満たしているかを、レビュアーが独立して確認した内容と照らし合わせて判定します。\n\nIssue #159 はどちらか一方（docs:19 を config.yaml の `test` に合わせる、または同一プロセスの実行が信頼できないと文書化する）を求めており、マージされた diff は両方の形を満たしています。要件1：`docs/development.md:19` は現在 `--isolate` を付けた同じ 1 つのコマンドを規定しており、除外一覧は `config.yaml` の `test` コメントの単一箇所から参照されています（doc には複製はなく、レビュアーは除外されたテストのコピーがリポジトリのどこにも残っていないことを確認しました）。要件2：`--isolate` を使用しない2つの実行方法は、測定された数値（旧来の除外リスト実行で 16 fail・1 error、プレーンな `bun test` でさらにアーカイブ preload の失敗あり）と共に既知の信頼できない方法として文書化されており、`(fail)` が発生した際のインシデントポインタが記載されています。これらはこの環境で実行時に測定したものであり、CI の `test` チェックが最新の head で green になったことによって裏付けられています。レビュアーが指摘した CI の失敗は、`guard.test.ts` の既知の `ps` ベースのフレイク（#103 コメント5）であり、docs-only の diff とは無関係です。\n\nこの Issue の結論は、マージされた成果物と 2 つの要求された成果物の評価に基づいて行われます：",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-830e29b5db723f26",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"解決済み。PR #163 がマージされ、`docs/development.md:19` の試験の通しは `.github/atomaton/config.yaml` の `test` と同じ `--isolate` 付きの 1 本になりました。Issue で挙げられた 2 つの「してほしいこと」のどちらの形も満たしています。\\n\\n- 通しの一致（求められた本体）：doc の通しは config.yaml の `test` と同じコマンドなので、同じ結果が出ます。この環境での実測：旧来の通し（`archive` 以外を同一プロセスで）16 fail・1 error、引数なし `bun test` 39 fail・24 error、`--isolate` の 1 本は 2157 tests・0 fail・30 skip。レビュアーも根の 1 本が 3 つの置き場（`engine/test/archive`・`engine/lib/archive/adapters`・`tools/github-watch/test`）の試験をぜんぶ流すことを確かめました。\\n- 除外の一覧の一箇所化：外す試験とその理由は config.yaml の `test` の直上のコメント（`.github/atomaton/config.yaml:53-62`）だけにあり、doc は指すだけで写しを持ちません（レビュアーが写しの残存を検索で確認）。\\n- 既知の失敗の記載（選択肢 2）：`--isolate` を外した流し方がこの環境で当てにできないことと、`(fail)` が出たらまず流し方を疑う案内が、測定値つきで doc に入りました。\\n\\nマージ後に CI で `checks (test)` が一度落ちましたが、同じ head の再検証は success で、落ちた 2 本は `guard.test.ts` の「プロセスの印」の既知の揺れ（#103 のコメント 5 に記録）です。docs 1 ファイルの差分が触れる場所ではないので、この PR の欠陥ではありません。\\n\\n残る判断（起票者へ）：`--isolate` の通しでも `guard.test.ts` の「プロセスの印」がまれに落ちるので、その揺れを doc に注記するかどうかはマージ後の別の判断として置きました。必要なら別の Issue にしてください。\"}"
+          }
+        }
+      ],
+      "reasoning_content": "The PR #163 merged. My job: judge whether what merged satisfies issue #159's ask, conclude the issue with request_close_issue.\n\nThe issue asked: either (1) align docs/development.md:19 with config.yaml's test command, consolidating the exclusion list in one place, or (2) document that same-process running is unreliable — and either way docs and config should produce the same result.\n\nWhat merged: docs/development.md now points to config.yaml's `test` as the single command (--isolate), doesn't duplicate the exclusion list, documents that the non-isolated ways fail with known failures with measured numbers, keeps the log/grep tip.\n\nAcceptance criteria:\n- docs:19 and config.yaml test give the same result → met: same command, measured 0 fail.\n- exclusion list in one place (config.yaml) → met.\n- known 16 failures documented → met.\n\nThe reviewer verified the same independently. CI failure was a known flake (guard.test.ts), not the diff.\n\nConclude with request_close_issue carrying the judgement.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #159 is concluded: your conclusion is on the issue. #159 is not a tracked sub-issue; nothing to aggregate. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-830e29b5db723f26"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 2,
-      "snapshot_hash": "b07df59d96ce9b680006f288a68092649ffdf3eb7ab729a8a3fefffa2eeec44a",
+      "event_count": 7,
+      "snapshot_hash": "bb680ae8074f5833b8584ff6e36eed3887d1a2ad17860ff52200fd4c3f4f3553",
       "version": 1
     }
   },
@@ -483,6 +569,21 @@
         }
       },
       "started": "2026-12-10T17:57:07Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-10T18:09:03Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 53,
+      "seconds": 28,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        }
+      },
+      "started": "2026-12-10T18:08:35Z"
     }
   ]
 }
