@@ -1,6 +1,6 @@
 // TODO の詳細（ダイアログ。PC もスマホも同じ形：上下に余白のある枠で、中だけが流れる。外側を押すか × か戻る操作で閉じる）。開いたら todoOpen を送り、todoDetail で描く。
 // 作業（#/tasks/<s の ID>）も同じ枠で開く（読むだけ：題名・優先度・期限・メモ・付いている TODO。書く欄・済んだにするはなく、サーバーにも頼まない）。
-// 上の帯：ID・変化（その TODO に絞った変化の一覧へ）・済んだにする・×。中身：題名・区分（人待ち）か印（書き込みから出る）・優先度・期限 → 元のメッセージ（押すとチャットのそこへ）・外のリンク → 本文 → 秘書の作業（畳む）→ 関連メッセージ（畳む）→ 書く欄（下に固定）。
+// 上の帯：ID・変化（その TODO に絞った変化の一覧へ）・済んだにする・×。中身：題名・区分（人待ち）か印（書き込みから出る）・重さ・優先度（TODO は押して選び直せる。済んだ TODO と作業 s は札のまま）・期限 → 元のメッセージ（押すとチャットのそこへ）・外のリンク → 本文 → 秘書の作業（畳む）→ 関連メッセージ（畳む）→ 書く欄（下に固定）。
 // 書く欄から送った文は、その TODO の札つきでチャットにも出る（chatSend の todo）。開いただけでは何も既読にしない（既読の仕組みはない）。
 // 下の画面は動かさない（チャットから開いても、チャットの読んでいた位置を保つ）。描き直しは、中身が変わったときだけ（開け閉めは fold に覚える）。
 import { composer } from "../composer.js";
@@ -17,7 +17,7 @@ import { bindTodo, msgRow, pendingFor, quoteRef, sendTodo } from "./talk.js"; //
 import { sourceOf } from "./todo-dialog-logic.js";
 import { tag as todoTag } from "./todo-tags.js";
 import { dueClass } from "./todo.js";
-import { TURN_LABELS, markLabel, priorityTag } from "./turns.js";
+import { TURN_LABELS, markLabel, priorityEditable, prioritySelect, priorityTag, weightTag } from "./turns.js";
 
 const NEAR = 80; // 底から、この近さなら「底にいる」とみなす（px）
 
@@ -231,7 +231,8 @@ function build(t) {
         "div",
         { class: "dlg-meta" },
         done ? h("span", { class: "tag-turn t-done", text: "済み" }) : stateTag(t),
-        priorityTag(t),
+        weightTag(t),
+        priorityEditable(t) ? prioritySelect(t, (priority) => send({ type: "todoPriority", id: t.id, priority })) : priorityTag(t),
         t.due ? h("span", { class: `due ${done || t.turn ? "" : dueClass(t.due)}`, text: isDue(t.due) ? `期限 ${dueText(t.due)}` : "期限がおかしい" }) : null,
       ),
     ),

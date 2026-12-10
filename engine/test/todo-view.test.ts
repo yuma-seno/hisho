@@ -31,6 +31,6 @@ describe("TODO の一覧の行（listRow）", () => {
   });
   test("style.css に、行の印の色（秘書の番・返信あり・人待ち）と無印・人待ちの色がある", () => {
     const css = readFileSync("engine/public/style.css", "utf8");
-    for (const sel of [".t-none", ".t-waiting", ".todo-row-main > .c-last.mark.owed", ".todo-row-main > .c-last.mark.answered", ".todo-row-main > .c-last.mark.waiting", ".tag-turn.mark.m-owed"]) expect(css).toContain(sel);
+    for (const sel of [".t-none", ".t-waiting", ".todo-row > .c-last.mark.owed", ".todo-row > .c-last.mark.answered", ".todo-row > .c-last.mark.waiting", ".tag-turn.mark.m-owed"]) expect(css).toContain(sel);
   });
 });

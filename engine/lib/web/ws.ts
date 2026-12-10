@@ -143,6 +143,10 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
       actions.reopenTodo(msg.id);
       break;
     }
+    case "todoPriority": {
+      actions.setPriority(msg.id, msg.priority); // 値の検査・済んだ TODO の断りは机（checkPriority・update）がする
+      break;
+    }
     case "chatRead":
       // 画面が、読んだメッセージを見つけるたびに送る（全端末で 1 つの位置。進むときだけ配られる）。読み取り専用・古い ID などで付けられなくても、画面には出さない（ログだけ）
       try {
