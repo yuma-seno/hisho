@@ -1,6 +1,6 @@
 // TODO：ユーザーのやること。区分ごと（無印が上）、または PJ（案件）ごとにまとめる。どちらで見るかは、上の帯の切り替えで選び、この端末に覚える。
 // 見出しを押すと畳める（こちらもこの端末に覚える）。PJ のないものは「PJ なし」にまとめ、最後に置く。
-// 行の右端は印：無印の TODO は、付いたチャットの書き込みから決まる（新規・返信あり・秘書の番）。人待ちは「人待ち」。既読や、開いたことでは変わらない
+// 行の右端は印：無印の TODO は、付いたチャットの書き込みから決まる（新規・返信あり・秘書の番）。待ちは「待ち」。既読や、開いたことでは変わらない
 // 行を押すと詳細（todo-dialog.js。URL は #/todo/<ID>）が画面に重なって開く。上に「次にやること」を 1 行。右上の時計の印は、変化の画面への入口。
 // 済んだにする・戻すは、詳細の中のボタンだけ（一覧の行には置かない。区分・PJ・付け先はあなたからは直さない。秘書にチャットで頼む）。
 // 変えられるのは優先度だけ（行の札を押して 0〜100 を 10 刻みで選ぶ。済んだ TODO は札のまま）。重さ（軽・中・重）は秘書が付ける札で、あなたからは変えられない。
@@ -54,7 +54,7 @@ export function listRow(t, { href, body = "", last = "", lastCls = "", cls = "",
     h("span", { class: "c-pri" }, weightTag(t), pri ?? priorityTag(t)),
   );
 }
-// 行の右端の印。人待ちはそのまま「人待ち」、無印は書き込みから決まる印（サーバーの snapshot.mark）
+// 行の右端の印。待ちはそのまま「待ち」、無印は書き込みから決まる印（サーバーの snapshot.mark）
 function markOf(t) {
   if (t.turn) return { text: TURN_LABELS[t.turn] ?? `区分がおかしい（${t.turn}）`, cls: "waiting" };
   const m = S.desk?.mark?.[t.id];
@@ -78,7 +78,7 @@ function row(t) {
 function groupSwitch(ui) {
   const cur = groupMode();
   const b = (k, name, tip) => h("button", { type: "button", class: cur === k ? "on" : "", "aria-pressed": String(cur === k), title: tip, text: name, onclick: () => (cur === k ? null : (store.set(GROUP, k), render(ui))) });
-  return h("div", { class: "group-sw", role: "group", "aria-label": "一覧の見方" }, b("turn", "区分ごと", "区分（あなたのTODO・人待ち）ごとにまとめて見る"), b("pj", "PJ ごと", "PJ（案件）ごとにまとめて見る。PJ のないものは最後"));
+  return h("div", { class: "group-sw", role: "group", "aria-label": "一覧の見方" }, b("turn", "区分ごと", "区分（あなたのTODO・待ち）ごとにまとめて見る"), b("pj", "PJ ごと", "PJ（案件）ごとにまとめて見る。PJ のないものは最後"));
 }
 
 // 畳める区分。開け閉めは fold に控える（k：キー、dflt：控えがないときに開くか）

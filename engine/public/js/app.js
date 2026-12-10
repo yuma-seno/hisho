@@ -229,7 +229,7 @@ function railAgents() {
 }
 // TODO の段に今出す件数。「ほか N 件」を押すたびに 5 件ずつ増える（この画面を開いている間だけ覚える。全件出たら「ほか」は消える）
 let railTodoShown = RAIL_TODO_MAX;
-// TODO：無印の行（人待ちは出さない）。並びは TODO の画面と同じ。期限の色も同じ。詳細が開いている TODO の行には色を付ける
+// TODO：無印の行（待ちは出さない）。並びは TODO の画面と同じ。期限の色も同じ。詳細が開いている TODO の行には色を付ける
 function railTodo(onTab) {
   const { rows, more } = railTodos(S.desk?.todos, railTodoShown);
   const cur = dlgOf(parse(location.hash));

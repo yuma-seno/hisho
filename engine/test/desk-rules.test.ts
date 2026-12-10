@@ -6,7 +6,7 @@ import { snapshot, type DeskState } from "../lib/core/desk-view.ts";
 import type { Change, Todo } from "../lib/core/desk-types.ts";
 import { dueText, isDue, setBadDue } from "../public/js/util.js";
 
-// 無印（turn なし）がふつう。人待ちは turn: "waiting"
+// 無印（turn なし）がふつう。待ちは turn: "waiting"
 const todo = (id: string, o: Record<string, unknown> = {}): Todo =>
   ({ id, title: id, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", ...o }) as Todo;
 const desk = (todos: Todo[], changes: Change[] = []): DeskState => ({ todos, broken: [], changes, tickets: new Map(), works: [], messages: [] });
@@ -40,8 +40,8 @@ describe("snapshot が画面に渡す規則", () => {
 
   test("区分の並び・名前（前の区分・前の段の名前も）", () => {
     const s = snapshot(desk([]));
-    expect(s.turns).toEqual([["waiting", "人待ち"]]); // 無印は値を持たない（画面の並びは turns.js）
-    expect(s.turnNames).toMatchObject({ waiting: "人待ち", you: "あなたの番（前の区分）", working: "秘書が対応中（前の区分）", now: "今すぐ（前の段）", soon: "近いうちに（前の段）" });
+    expect(s.turns).toEqual([["waiting", "待ち"]]); // 無印は値を持たない（画面の並びは turns.js）
+    expect(s.turnNames).toMatchObject({ waiting: "待ち", you: "あなたの番（前の区分）", working: "秘書が対応中（前の区分）", now: "今すぐ（前の段）", soon: "近いうちに（前の段）" });
   });
 
   test("区分をまたいでも、優先度の順に並べて渡す（画面が区分ごとに分ける）", () => {
@@ -112,10 +112,18 @@ describe("区分・印の名前は画面と同じ", () => {
     const { TURNS, TURN_LABEL, MARK_LABEL } = await import("../lib/core/desk-types.ts");
     const js = await import("../public/js/views/turns.js");
     expect(js.TURN_LABELS).toEqual({ "": "あなたのTODO", ...TURN_LABEL }); // 画面は turn を持たない区分の名前も持つ（サーバーの内部の呼び名「無印」は画面に出さない）
-    expect(TURN_LABEL.waiting).toBe("人待ち");
+    expect(TURN_LABEL.waiting).toBe("待ち");
     expect(js.MARK_LABELS).toEqual(MARK_LABEL);
     // 画面の並びは turn を持たない ""（あなたのTODO）を含む（サーバーの todo_list と同じ順）
     expect(js.TURNS).toEqual(["", ...TURNS]);
+  });
+  test("前の名前で書かれた記録も読める：文は書き換えず、区分の値は今の名前で出す", async () => {
+    const c: Change = { ...change(undefined), turn: "waiting", summary: "外の人の返事を待つので人待ちにした", detail: "" };
+    const s = snapshot(desk([todo("t1", { turn: "waiting" })], [c]));
+    const { turnName } = await import("../public/js/views/turns.js");
+    expect(s.steps[c.id].summary).toBe("外の人の返事を待つので人待ちにした"); // 記録の文は書き換えない
+    expect(turnName(s, "waiting")).toBe("待ち"); // 今の区分の名前
+    expect(turnName(s, "you")).toBe("あなたの番（前の区分）"); // 前の版の値の読み替えは残る
   });
   test("画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい）", () => {
     const dir = "engine/public";

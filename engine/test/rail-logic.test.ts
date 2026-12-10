@@ -8,7 +8,7 @@ const many = (n: number) => Array.from({ length: n }, (_, i) => t(`t${i + 1}`));
 
 describe("左の列の TODO（railTodos）", () => {
   test("無印の TODO だけを、渡された並び（TODO の画面と同じ優先度の順）のまま出す", () => {
-    // 無印は turn を持たない。人待ち（外の人の番）は出さない
+    // 無印は turn を持たない。待ち（外の人の番）は出さない
     const r = railTodos([t("t1", "waiting"), t("t2", undefined, { priority: 99 }), t("t3", "weird"), t("t4", undefined, { priority: 10 }), t("t5", undefined, { priority: 50 })]);
     expect(r.rows.map((x) => x.id)).toEqual(["t2", "t4", "t5"]); // 並べ替えない（優先度が上下していても、渡された順のまま）
   });

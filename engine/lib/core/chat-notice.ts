@@ -16,8 +16,8 @@ const note = (state: string, due?: string) => `（${state}${due ? `・期限 ${d
 
 // 本文に出てくる t・s の番号（t24・s3 など。大文字の T24 は拾わない）が、どの TODO・作業か。秘書が todo_list を引かなくても取り違えないように、届ける文に添える。
 // 古い t の番号が作業に移っていれば、移った先の作業 s を添える
-// 状態の言葉：済んだ／人待ち／無印なら印（TODO に付いたチャットの書き込みから出る）
-// 区分の値が読めないものは、人待ちと言わずに「区分がおかしい」と出す（turnLabel）
+// 状態の言葉：済んだ／待ち／無印なら印（TODO に付いたチャットの書き込みから出る）
+// 区分の値が読めないものは、待ちと言わずに「区分がおかしい」と出す（turnLabel）
 const stateOf = (desk: Pick<Desk, "messages">, t: { id: string; turn?: string; doneAt?: string }) =>
   t.doneAt ? "済んだ" : t.turn ? turnLabel(t.turn) : `印：${MARK_LABEL[markOf(desk.messages.filter((m) => m.todos.includes(t.id)))]}`;
 export function todoRefs(desk: Pick<Desk, "resolveRef" | "getWork" | "messages">, body: string) {

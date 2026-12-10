@@ -166,9 +166,9 @@ describe("机の道具（TODO・作業）", () => {
     const r = await tools.todo_add.handle({ turn: "now", title: "題", ...Q, ...WHY });
     expect(r.isError).toBe(true);
     expect(r.text).toContain("渡した値：「now」");
-    expect(r.text).toContain("waiting（人待ち）"); // 区分の名前は TURN_LABEL（desk.ts の検証と同じ）
+    expect(r.text).toContain("waiting（待ち）"); // 区分の名前は TURN_LABEL（desk.ts の検証と同じ）
     expect(r.text).toContain("無印"); // 付けないのがふつう（無印）と、直し方を書く
-    expect(() => desk.add("secretary", { turn: "now" as any, title: "題", ...Q, ...WHY })).toThrow(/waiting（人待ち）/);
+    expect(() => desk.add("secretary", { turn: "now" as any, title: "題", ...Q, ...WHY })).toThrow(/waiting（待ち）/);
     // 前の版の lane は今の入力に無い欄なので、落ちて（turn なし＝無印で）足される
     expect((await tools.todo_add.handle({ lane: "user" as any, title: "題", ...Q, ...WHY })).isError).toBeUndefined();
     expect("turn" in desk.get("t1")!).toBe(false);
@@ -312,7 +312,7 @@ describe("机の道具（TODO・作業）", () => {
   });
   test("task_*：足す・付ける・変える・閉じる。番号は使い回さず、TODO の変化には出ない", async () => {
     const { tools, desk } = ctxOf();
-    await tools.todo_add.handle({ title: "題", ...Q, ...WHY }); // 無印（人待ちでも、作業は付けられる）
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY }); // 無印（待ちでも、作業は付けられる）
     const n0 = desk.changes.length;
     expect((await tools.task_add.handle({ priority: 50, title: "調べる", todo: "t1", memo: "途中" })).text).toBe("足した: s1");
     expect((await tools.task_add.handle({ priority: 50, title: "別の作業", todo: "t1" })).text).toBe("足した: s2");
@@ -674,7 +674,7 @@ describe("チャットの知らせの文面", () => {
     // 古い見出し・括弧書きの形は出さない
     expect(chatNotice(desk, e)).not.toMatch(/ユーザーから|サーバーが添えた|付け先：|本文に出てくる/);
   });
-  test("届く文の状態：区分の値が読めないときは、人待ちと言わずに「区分がおかしい」と出す", () => {
+  test("届く文の状態：区分の値が読めないときは、待ちと言わずに「区分がおかしい」と出す", () => {
     const { desk } = ctxOf();
     desk.add("secretary", { title: "おかしな区分", ...Q, ...WHY });
     (desk.todos[0] as any).turn = "bogus"; // 手で直した todo.json のような、読めない値
