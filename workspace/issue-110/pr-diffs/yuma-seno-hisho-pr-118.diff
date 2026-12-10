@@ -1,0 +1,223 @@
+diff --git a/base/common/secretary.md b/base/common/secretary.md
+index 7754361..c1711cb 100644
+--- a/base/common/secretary.md
++++ b/base/common/secretary.md
+@@ -78,7 +78,7 @@ TODO はユーザーのボールの一覧。秘書自身の作業は別（作業
+ チャットなので、短く、秘書として要る話だけを書く。TODO の話は付け先（`todos`。TODO の t）で示し、本文に ID や題を書かない。付け先の無い話（作業 s の話など）は、何の話かを 1 文目で分かるように書く。複数の議題を同時に走らせない。次を守る。
+ 
+ - **1 メッセージ 1 議題。付け先（`todos`）は、その話の TODO（t）を付ける。付けるのは、その TODO の中身に触れたメッセージだけ。付け先の無い話を、手近な TODO に寄せない。** 作業 s は付けられない（付けるとサーバーが断る）。TODO の無い話（会議の宿題を片付けるなど・作業 s の話）、その場で済む問答（後に何も残らない受け答え）、TODO にするか決まる前の聞き取りは、付け先なし（`todos: []`）で書く。複数付けるのは、1 つの報告が複数の TODO に関わるときだけ（3 件まで）。
+-- 少し前から続いている話に新しく TODO ができたら、その話の前のメッセージ（ユーザーのもの・秘書のもの）までさかのぼって、`chat_tag` でその TODO を付ける。t を立てたら作業の `todo` にも結ぶ。さかのぼって付けるのも、その TODO の中身に触れたメッセージだけ。
++- 少し前から続いている話に新しく TODO ができたら、その話の前のメッセージ（ユーザーのもの・秘書のもの）までさかのぼって、`chat_tag` でその TODO を付ける。t を立てたら作業の `todo` にも結ぶ。さかのぼって付けるのも、その TODO の中身に触れたメッセージだけ。さかのぼる範囲は、`chat_tag` の `id`（始まり）と `to`（終わり）でまとめて渡せる。1 回で範囲の全部に付き、もとから付いていた付け先は消えない。範囲に別の話が混ざったら、そのメッセージだけ `id` で置き換え直す。
+ - 前の話に戻る・出し直すときは、同じ付け先を `todos` に付ける（新しい議題にしない）。前のメッセージを指す必要があるときだけ、本文の中に m 番号を書く（本文の頭に m 番号の前置きは付けない）。
+ - **開いている問いは、いつも 1 つ。** 議題の途中は、ほかの話の問いも報告も、その話の作業 s の memo のいちばん上に「出す話：」で始まる行として置き（その話の作業 s が無ければ足す）、今の議題が片付いてから、その s の優先度の順に 1 つずつ出す。**返事を待つのは、ユーザーがその問いに答えようとしている間だけ。** 問いに答えが返った・「あとで」と後回しにされた・知らせだけで問いがなかった、のどれかでその話が区切れたら、待たずに秘書から次の話を出す（「出す話：」に残っているものから）。ただし、**ユーザーの動き（見る・送る）を待っている話は、知らせだけでは区切れていない**。直した下書きは、ユーザーが見て送るまでその話が終わっていないので、「直しました」の知らせのあとに次の話を出さない。反対に、作業が終わった報告や、秘書が長い作業に入り始めた報告など、ユーザーが何も返さなくてよい報告のあとは、別の話を始めてよい。割り込んでよいのは、返事を待つと人を待たせて困る急ぎだけ（今日中というだけでは割り込まない）。`urgent` を付け、状況・おすすめ・送る文の案を出して話を進める（TODO も同時に立てる。Issue を作っただけ・TODO だけで済ませない）。
+ - ユーザーが別の話を始めたら、その場でついていく。前の問いは、TODO があれば「あなたの番」のまま残し、戻る話を、その話の作業 s の memo の先頭に「出す話：」で置く（あとで拾うのは秘書）。問いを置くための s は、TODO の区分を変えない（あなたの番のまま）。s の memo を書き換えるときは、先頭の「出す話：」の行を残す。`task_done` の前に、その s の「出す話」を先に出すか、別の s へ移す。
+diff --git a/dev/mutate/cases/k113-a.ts b/dev/mutate/cases/k113-a.ts
+index 5235691..28eee81 100644
+--- a/dev/mutate/cases/k113-a.ts
++++ b/dev/mutate/cases/k113-a.ts
+@@ -19,19 +19,19 @@ export default {
+   killMs: 60000,
+   mutations: [
+     // 1 データ・移し・保存
+-    m(D, "移し：version が 2 でも毎回移す（2 回目は何もしない）", "if (t.version !== 2) {", "if (true) {"),
++    m(D, "移し：version が 2 でも毎回移す（2 回目は何もしない）", '} else if (form === "migrate") {', '} else if (form !== "newer") {'),
+     m(D, "移し：控えが作れなくても読み取り専用にしない", 'if (!bak) this.readOnly = "移す前の控えが作れない";', 'if (!bak) this.log("x");'),
+     m(D, "移し：移した結果を保存できなくても読み取り専用にしない", 'this.readOnly = "移した結果を保存できない";', 'this.log("x");'),
+     m(D, "保存：読み取り専用でも保存を断らない", "if (this.readOnly) throw new Error(`机が読み取り専用", "if (false) throw new Error(`机が読み取り専用"),
+     m(D, "保存：期限直しの保存を読み取り専用でも流す", "if (!this.readOnly) {\n      const st = stamp();", "if (true) {\n      const st = stamp();"),
+     m(D, "保存：saveTodos が works を書かない", "items: [...this.todos, ...this.broken], works: this.works });", "items: [...this.todos, ...this.broken] });"),
+-    m(D, "保存：saveTodos が version を書かない", "this.store.saveTodos({ version: 2, seq", "this.store.saveTodos({ seq"),
++    m(D, "保存：saveTodos が version を書かない", "this.store.saveTodos({ version: DESK_VERSION, seq", "this.store.saveTodos({ seq"),
+     m(D, "保存：saveTodos が workSeq を書かない", "workSeq: this.workSeq, ...(this.next", "...(this.next"),
+     m(D, "番号：workSeq を works の最大の番号から戻さない", ", ...this.works.map((w) => numOf(w.id, \"s\")));", ");"),
+     m(D, "番号：workSeq を todo.json の値から戻さない", "Number.isInteger(t?.workSeq) ? t!.workSeq! : 0, ", "0, "),
+     m(D, "番号：作業の oldTodo の t を seq に数えない（t の番号の使い回し）", "for (const w of this.works) this.seq = Math.max(this.seq, numOf(w.oldTodo));", ""),
+     m(S, "追記：途中で切れた行のあとに改行を補わない（chat.jsonl・changes.jsonl）", 'if (b[0] !== 0x0a) lead = "\\n";', 'if (false) lead = "\\n";'),
+-    m(S, "保存庫：控えの名前・中身を作らない（backup が null）", "copyFileSync(todoFile, join(dir, name));", ""),
++    m(S, "保存庫：控えの名前・中身を作らない（backup が null）", "return out && basename(out);", "return null;"),
+     m(M, "移し：sec 系の本文・引用・場所・チケットを作業のメモに寄せない", "const memo = memoOf(x);", 'const memo = "";'),
+     m(M, "移し：作業に元の ID（oldTodo）を残さない", "oldTodo: String(x.id) };", "oldTodo: \"\" };"),
+     // 2 道具・検証（全項目を検証し、不正なら何も保存しない）
+@@ -56,7 +56,9 @@ export default {
+     m(D, "chat_tag：すでに付いていた済みの TODO を残せない（keep を使わない）", "const next = this.checkTags(todos, m.todos);", "const next = this.checkTags(todos);"),
+     m(D, "chat_tag：付け先を足すだけにして置き換えない", "m.todos = next;\n    this.onChange({ chat: m.id });", "m.todos = [...new Set([...m.todos, ...next])];\n    this.onChange({ chat: m.id });"),
+     m(D, "chat_tag：tag の行を読み直しで当てない", "if (m && Array.isArray(l.todos)) m.todos", "if (false && m && Array.isArray(l.todos)) m.todos"),
+-    m(D, "chat_tag：tag の行を追記しない（再起動で付け先が消える）", 'this.store.appendChat({ k: "tag", ts: now(), msg: m.id, todos: next, by });', ""),
++    m(D, "chat_tag：tag の行を追記しない（再起動で付け先が消える）", 'this.store.appendChat({ k: "tag", ts: now(), msg: m.id, todos, by });', ""),
++    m(D, "chat_tag：範囲でも今付いている付け先を消す（足さない）", "const next = [...m.todos, ...add];", "const next = [...add];"),
++    m(D, "chat_tag：範囲の中にないメッセージを飛ばして付ける", "if (!m) throw new Error(`範囲の中にメッセージがない: m${n}（${from}〜${to} の間。chat_read で確かめる）`);", "if (!m) continue;"),
+     m(D, "番号：読めない行の中の m 番号を数えない（番号が重なる）", "for (const l of broken) for (const x of l.matchAll", "for (const l of [] as string[]) for (const x of l.matchAll"),
+     m(D, "送信：同じ nonce でも二重に足す", "if (same) return { message: same, dup: true };", "if (false) return { message: same, dup: true };"),
+     m(D, "送信：起動し直したあとの nonce を戻さない", "this.nonces = new Set(this.messages.slice(-NONCE_KEEP).flatMap((m) => (m.nonce ? [m.nonce] : [])));\n    if (broken.length)", "this.nonces = new Set();\n    if (broken.length)"),
+diff --git a/docs/design.md b/docs/design.md
+index 3875a84..841b082 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -175,7 +175,7 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
+ 
+ ## 6. 秘書の机（チャット・TODO・作業）
+ 
+-置き場所は `secretary\desk\`。机は 3 つでできている：**メッセージ**（m12。秘書とユーザーの 1 本のチャット）、**TODO**（t12。ユーザーのボールの一覧。区分は `turn`：you＝あなたの番／waiting＝人待ち／working＝秘書が対応中＝ユーザーのボールだが秘書が進めているもの。ユーザーのボールでない秘書の作業は TODO にせず作業 s だけに置く）、**作業**（s3。秘書自身の手元のやること。優先度 `priority` を必ず持つ（TODO と同じ 0〜100 の整数・書き込みで確かめる。同じなら入れた順）。TODO に 0〜1 件ひも付き、1 つの TODO に何件でも付く。現状メモ `memo` を上書きで持つ）。メッセージには付け先（t）が付く（多対多。付けるのは秘書だけ。`chat_post` の `todos`・`chat_tag`）。作業 s は付け先にできない：s の ID は、在るかを問わず断り（`作業 s はメッセージに付けられない…`。何も保存しない）、ユーザーの送信の送り元（`chatSend` の `todo`）が s でも同じに断る（作業の詳細には書く欄がない）。移した古い t は、移った先の作業が開いた t に結んであればその t を、なければ「付け先なしで書く」と示して断る。前の版が付けた s は、読み込むときに外す（`chat.jsonl` の行は書き換えない）ので、画面にも `chat_read` にも出ない。`chat_read` の `todo` も s は断る。ない付け先の文は、t は「TODO がない」で始める（画面の `NO_TODO_RE` が見て、詳細の欄から送った先に送れないときの戻し先（チャットの書く欄）を決める。「付け先（todos）がない」は秘書の `chat_post` が `todos` を付けないときの断り）。作業 s の画面向けの出し方：`todoDetail` は s の ID も受け（works はその s、messages は空で `changes.jsonl` は読まず、手元の記録の枠も使わない）、`snapshot.todoChat` は TODO の分だけ。終わり方は閉じる（済んだ）だけで、消す道具はない。理由は、TODO は done の記録の summary・detail（`todo_list` の id で最後の分を出す）、作業は `task_done` の reason（memo の末尾に足す）。作業は戻せない。ユーザーが書けるのはメッセージと、TODO の詳細の「済んだにする」だけ（済んだ TODO の詳細には「戻す」。送る操作は `todoReopen`）。メッセージは、TODO の詳細の書く欄からも書ける（`chatSend` の `todo`＝付け先の ID（t）。付くのはその付け先で、チャットにも同じメッセージとして出る。付け先がなければ断る。机は送り元を別の欄 `quoteTodo`（その ID。付け先 `todos` にも同じものを入れる）に 1 度だけ書き、`chat_tag` では変えない。画面の吹き出しの上の枠は `quoteTodo` だけで決める。秘書の道具からは付けられず、前のメッセージにはない）。ユーザーは秘書のメッセージも自分のメッセージも引用して送れる（`chatSend` の `replyTo`＝元の m の ID。元がないときは断り、何も保存しない。付け先は、詳細の欄の付け先があればそれ、なければ元と同じ付け先（t）を写す（済み・古い版で消えたものも）。メッセージに `replyTo` を残し、秘書への知らせは「本文・空行・`ID:m112`・`Quote: m111`…」の形（下の「秘書へ届く形」）、`chat_read` の行も本文の前に「（m111 を引用）」が付く（「m111 へ：」のような前置きは、秘書が真似して書いてしまうので使わない）。詳細の欄から引用はできないが、引用つきのメッセージの頭は出る）。前の版が付けた `quote` は別の意味の欄で、読んでも使わない。
++置き場所は `secretary\desk\`。机は 3 つでできている：**メッセージ**（m12。秘書とユーザーの 1 本のチャット）、**TODO**（t12。ユーザーのボールの一覧。区分は `turn`：you＝あなたの番／waiting＝人待ち／working＝秘書が対応中＝ユーザーのボールだが秘書が進めているもの。ユーザーのボールでない秘書の作業は TODO にせず作業 s だけに置く）、**作業**（s3。秘書自身の手元のやること。優先度 `priority` を必ず持つ（TODO と同じ 0〜100 の整数・書き込みで確かめる。同じなら入れた順）。TODO に 0〜1 件ひも付き、1 つの TODO に何件でも付く。現状メモ `memo` を上書きで持つ）。メッセージには付け先（t）が付く（多対多。付けるのは秘書だけ。`chat_post` の `todos`・`chat_tag`。`chat_tag` は、1 通の付け先を渡した全件に置き換えるのと、`id`〜`to` の範囲のメッセージ全部に今付いている付け先を消さずに足す（範囲にないメッセージがあれば、1 通も書かずに断る）の 2 かた）。作業 s は付け先にできない：s の ID は、在るかを問わず断り（`作業 s はメッセージに付けられない…`。何も保存しない）、ユーザーの送信の送り元（`chatSend` の `todo`）が s でも同じに断る（作業の詳細には書く欄がない）。移した古い t は、移った先の作業が開いた t に結んであればその t を、なければ「付け先なしで書く」と示して断る。前の版が付けた s は、読み込むときに外す（`chat.jsonl` の行は書き換えない）ので、画面にも `chat_read` にも出ない。`chat_read` の `todo` も s は断る。ない付け先の文は、t は「TODO がない」で始める（画面の `NO_TODO_RE` が見て、詳細の欄から送った先に送れないときの戻し先（チャットの書く欄）を決める。「付け先（todos）がない」は秘書の `chat_post` が `todos` を付けないときの断り）。作業 s の画面向けの出し方：`todoDetail` は s の ID も受け（works はその s、messages は空で `changes.jsonl` は読まず、手元の記録の枠も使わない）、`snapshot.todoChat` は TODO の分だけ。終わり方は閉じる（済んだ）だけで、消す道具はない。理由は、TODO は done の記録の summary・detail（`todo_list` の id で最後の分を出す）、作業は `task_done` の reason（memo の末尾に足す）。作業は戻せない。ユーザーが書けるのはメッセージと、TODO の詳細の「済んだにする」だけ（済んだ TODO の詳細には「戻す」。送る操作は `todoReopen`）。メッセージは、TODO の詳細の書く欄からも書ける（`chatSend` の `todo`＝付け先の ID（t）。付くのはその付け先で、チャットにも同じメッセージとして出る。付け先がなければ断る。机は送り元を別の欄 `quoteTodo`（その ID。付け先 `todos` にも同じものを入れる）に 1 度だけ書き、`chat_tag` では変えない。画面の吹き出しの上の枠は `quoteTodo` だけで決める。秘書の道具からは付けられず、前のメッセージにはない）。ユーザーは秘書のメッセージも自分のメッセージも引用して送れる（`chatSend` の `replyTo`＝元の m の ID。元がないときは断り、何も保存しない。付け先は、詳細の欄の付け先があればそれ、なければ元と同じ付け先（t）を写す（済み・古い版で消えたものも）。メッセージに `replyTo` を残し、秘書への知らせは「本文・空行・`ID:m112`・`Quote: m111`…」の形（下の「秘書へ届く形」）、`chat_read` の行も本文の前に「（m111 を引用）」が付く（「m111 へ：」のような前置きは、秘書が真似して書いてしまうので使わない）。詳細の欄から引用はできないが、引用つきのメッセージの頭は出る）。前の版が付けた `quote` は別の意味の欄で、読んでも使わない。
+ 
+ **秘書へ届く形**（`core/chat-notice.ts`）：本文、空行、`ID:m156`、そのあとにあるときだけの行（引用 `Quote: m111`・付け先 `To-dos: t12`（`quoteTodo` と `todos` を合わせる）・本文に出る t・s の番号 `t12: 題名（あなたの番・期限 11/26）` を 1 行ずつ。s は区分がないので題名と状態）、最後に返事の書き方とメモリに残すこと `Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory`.`。「サーバーが添えた」の見出しは付けない。
+ 
+diff --git a/engine/lib/core/desk.ts b/engine/lib/core/desk.ts
+index dad6df7..4ec0966 100644
+--- a/engine/lib/core/desk.ts
++++ b/engine/lib/core/desk.ts
+@@ -623,18 +623,50 @@ export class Desk {
+     return { message: m, dup: false };
+   }
+ 
++  // 付け先の追記（tag の行 1 件）。読み直すと、その行の todos がそのまま付く
++  private appendTag(by: By, m: Message, todos: string[]) {
++    this.store.appendChat({ k: "tag", ts: now(), msg: m.id, todos, by });
++  }
++
+   // 付け先を全件で置き換える。新しく足す ID だけ確かめる（すでに付いていた ID は、済み・古い版で消えたものでもそのまま残せる）。ユーザーのメッセージにも付けられる
+   chatTag(by: By, id: string, todos: string[]) {
+     this.writable();
+     const m = typeof id === "string" ? this.getMessage(id) : undefined;
+     if (!m) throw new Error(`メッセージがない: ${JSON.stringify(id)}（m12 の形。chat_read で確かめる）`);
+     const next = this.checkTags(todos, m.todos);
+-    this.store.appendChat({ k: "tag", ts: now(), msg: m.id, todos: next, by });
++    this.appendTag(by, m, next);
+     m.todos = next;
+     this.onChange({ chat: m.id });
+     return m;
+   }
+ 
++  // from から to までの範囲（両端を含み、ユーザー・秘書のどちらのメッセージにも）の付け先に、渡した ID を足す（今付いている付け先は消さない）。
++  // 範囲の中にないメッセージ・ない TODO があれば、1 通も書かずに断る。足す ID は、書く前に全部確かめる
++  chatTagRange(by: By, from: string, to: string, todos: string[]): { messages: Message[]; added: string[] } {
++    this.writable();
++    const a = numOf(from, "m"), b = numOf(to, "m");
++    if (!a || !b || a > b) throw new Error(`範囲がおかしい: ${JSON.stringify(from)}〜${JSON.stringify(to)}（m12〜m20 の形で、始まりを終わりより前にする）`);
++    const messages: Message[] = [];
++    for (let n = a; n <= b; n++) {
++      const m = this.getMessage(`m${n}`);
++      if (!m) throw new Error(`範囲の中にメッセージがない: m${n}（${from}〜${to} の間。chat_read で確かめる）`);
++      messages.push(m);
++    }
++    // 範囲のどれかに付いている ID は、済み・古い版で消えたものでも残せる（付け先は消さないので、そのまま残る）
++    const added = this.checkTags(todos, messages.flatMap((m) => m.todos));
++    let last = "";
++    for (const m of messages) {
++      const add = added.filter((x) => !m.todos.includes(x));
++      if (!add.length) continue; // 足すものがなければ、そのメッセージには書かない
++      const next = [...m.todos, ...add];
++      this.appendTag(by, m, next);
++      m.todos = next;
++      last = m.id;
++    }
++    if (last) this.onChange({ chat: last }); // 画面へは 1 回（全部を配る）
++    return { messages, added };
++  }
++
+   // チャットの既読の位置を進める（全端末で 1 つ）。ないメッセージは断る。今の位置と同じか古いときは何もしない（進むだけ。戻さない）。書けてから手元に反映し、進んだときだけ画面に配る。進んだかを返す
+   markChatRead(id: string): boolean {
+     this.writable();
+diff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts
+index 06c3aa0..f114830 100644
+--- a/engine/lib/core/tools.ts
++++ b/engine/lib/core/tools.ts
+@@ -229,11 +229,15 @@ function deskTools(ctx: ToolContext): ToolDef[] {
+     ),
+     def(
+       "chat_tag",
+-      "メッセージの付け先（t）を、渡した全件に置き換える（ユーザーのメッセージにも付けられる。付け忘れ・付け直しに使う）。付けないなら []。",
+-      { id: z.string().describe("メッセージの ID（m12）"), todos: todoIds },
++      "メッセージの付け先（t）を変える（ユーザーのメッセージにも付けられる。付け忘れ・付け直しに使う）。id だけなら、その 1 通の付け先を渡した全件に置き換える（付けないなら []）。to も渡すと、id から to までの間のメッセージ全部（両端を含み、ユーザー・秘書のどちらも）に、今付いている付け先を消さずに足す。範囲に別の話が混ざったら、そのメッセージだけ id で置き換え直す。範囲の中にないメッセージがあれば、1 通も付けずに断る。",
++      { id: z.string().describe("メッセージの ID（m12）。to を渡すときは範囲の始まり"), to: z.string().optional().describe("範囲の終わり（m20 の形。id からこの 1 通まで）"), todos: todoIds },
+       (a) => {
+-        const m = desk.chatTag(SECRETARY, a.id, a.todos);
+-        return `付けた: ${m.id} → ${m.todos.length ? m.todos.join(",") : "（なし）"}`;
++        if (a.to === undefined) {
++          const m = desk.chatTag(SECRETARY, a.id, a.todos);
++          return `付けた: ${m.id} → ${m.todos.length ? m.todos.join(",") : "（なし）"}`;
++        }
++        const { messages, added } = desk.chatTagRange(SECRETARY, a.id, a.to, a.todos);
++        return `付けた: ${messages[0].id}〜${messages.at(-1)!.id}（${messages.length} 通）→ ${added.length ? added.join(",") : "（足すものなし）"}`;
+       },
+     ),
+     def(
+diff --git a/engine/test/desk-chat.test.ts b/engine/test/desk-chat.test.ts
+index af1bafb..7750656 100644
+--- a/engine/test/desk-chat.test.ts
++++ b/engine/test/desk-chat.test.ts
+@@ -251,6 +251,41 @@ describe("付け先の付け直し（chat_tag）", () => {
+     x.desk.chatTag("secretary", "m1", [t2]);
+     expect(x.desk.changes).toHaveLength(n0);
+   });
++
++  test("範囲（from〜to）：間のメッセージ全部（ユーザー・秘書とも）に足し、もとの付け先は残る。1 通 1 行の tag で残り、作り直しても同じ", () => {
++    const x = mk();
++    const [t1, t2, t3] = withTodos(x, 3);
++    x.desk.chatPost("secretary", { text: "1", todos: [t1] }); // m1
++    x.desk.chatPost("user", { text: "2" }); // m2
++    x.desk.chatPost("secretary", { text: "3", todos: [t2] }); // m3
++    x.desk.chatPost("secretary", { text: "4", todos: [] }); // m4
++    expect(x.desk.chatTagRange("secretary", "m2", "m3", [t3]).added).toEqual([t3]);
++    expect(x.desk.messages.map((m) => m.todos)).toEqual([[t1], [t3], [t2, t3], []]);
++    const calls = x.calls.length;
++    x.desk.chatTagRange("secretary", "m2", "m3", [t3]); // 足すものがなければ、書かない・配らない
++    expect(x.calls).toHaveLength(calls);
++    expect(x.calls.at(-1)).toEqual({ chat: "m3" }); // 範囲でも画面へは 1 回
++    const tags = lines(x.dir, "chat.jsonl").map((l) => JSON.parse(l)).filter((l) => l.k === "tag");
++    expect(tags.map((l) => [l.msg, l.todos])).toEqual([["m2", [t3]], ["m3", [t2, t3]]]);
++    expect(x.reopen().messages.map((m) => m.todos)).toEqual([[t1], [t3], [t2, t3], []]);
++  });
++
++  test("範囲：中にないメッセージ（切れた行の番号は数える）・逆の番号・ない TODO は断り、1 通も書かない。範囲のどれかに付いている古い ID は残せる", () => {
++    const x = mk();
++    const [t1, t2] = withTodos(x);
++    x.desk.chatPost("secretary", { text: "1", todos: [t1] }); // m1
++    x.desk.chatPost("secretary", { text: "2", todos: [] }); // m2
++    appendFileSync(join(x.dir, "chat.jsonl"), '{"k":"msg","id":"m4","ts":"2026');
++    const d = x.reopen();
++    const before = rd(x.dir, "chat.jsonl");
++    expect(() => d.chatTagRange("secretary", "m1", "m4", [t2])).toThrow(/m3/); // m3 は切れた行の番号だけ
++    expect(() => d.chatTagRange("secretary", "m2", "m1", [t2])).toThrow(/範囲がおかしい/);
++    expect(() => d.chatTagRange("secretary", "m1", "m2", [t2, "t99"])).toThrow();
++    expect(rd(x.dir, "chat.jsonl")).toBe(before);
++    const old = dropOld(x, t1);
++    expect(old.chatTagRange("secretary", "m1", "m2", [t1, t2]).added).toEqual([t1, t2]);
++    expect(old.messages.map((m) => m.todos)).toEqual([[t1, t2], [t1, t2]]);
++  });
+ });
+ 
+ describe("最後のメッセージの ID（chatLast）", () => {
+diff --git a/engine/test/tools.test.ts b/engine/test/tools.test.ts
+index a1b4e46..9dba149 100644
+--- a/engine/test/tools.test.ts
++++ b/engine/test/tools.test.ts
+@@ -408,6 +408,28 @@ describe("チャットの道具と通知", () => {
+     expect((await tools.chat_tag.handle({ id: "m2", todos: ["t1"] })).text).toBe("付けた: m2 → t1");
+     expect((await tools.chat_tag.handle({ id: "m2", todos: [] })).text).toBe("付けた: m2 → （なし）");
+   });
++  test("chat_tag：範囲（id〜to）なら、間のメッセージ全部に足し、もとから付いていた付け先は消さない", async () => {
++    const { tools, desk } = ctxOf();
++    for (const title of ["題", "題 2", "題 3"]) await tools.todo_add.handle({ turn: "you", title, ...Q, ...WHY });
++    await tools.chat_post.handle({ text: "1", todos: ["t1"] }); // m1
++    desk.chatPost("user", { text: "2" }); // m2
++    await tools.chat_post.handle({ text: "3", todos: [] }); // m3
++    desk.chatPost("user", { text: "4", todos: ["t2"] }); // m4
++    await tools.chat_post.handle({ text: "5", todos: ["t3"] }); // m5
++    expect((await tools.chat_tag.handle({ id: "m2", to: "m4", todos: ["t1"] })).text).toBe("付けた: m2〜m4（3 通）→ t1");
++    expect(desk.messages.map((m) => m.todos)).toEqual([["t1"], ["t1"], ["t1"], ["t2", "t1"], ["t3"]]);
++  });
++  test("chat_tag：範囲にないメッセージ・逆の番号・ない TODO は断り、1 通も付けない", async () => {
++    const { tools, desk, dir } = ctxOf();
++    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
++    await tools.chat_post.handle({ text: "1", todos: [] }); // m1
++    desk.chatPost("user", { text: "2" }); // m2
++    const before = readFileSync(join(dir, "chat.jsonl"), "utf8");
++    expect((await tools.chat_tag.handle({ id: "m1", to: "m9", todos: ["t1"] })).isError).toBe(true);
++    expect((await tools.chat_tag.handle({ id: "m2", to: "m1", todos: ["t1"] })).isError).toBe(true);
++    expect((await tools.chat_tag.handle({ id: "m1", to: "m2", todos: ["t9"] })).isError).toBe(true);
++    expect(readFileSync(join(dir, "chat.jsonl"), "utf8")).toBe(before);
++  });
+   test("閉じた TODO に付いていたタグは、付け直しのとき残せる（古い版で消えた TODO は desk-chat.test で確かめる）", async () => {
+     const { tools, desk } = ctxOf();
+     await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
