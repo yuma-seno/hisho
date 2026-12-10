@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index 858057ee..d836405e 100644
+index 12dda346..a56ceada 100644
 --- a/README.md
 +++ b/README.md
 @@ -98,7 +98,7 @@ hisho start
@@ -8,11 +8,11 @@ index 858057ee..d836405e 100644
  - 通知を止める。業務外の間は、画面の札か秘書の `work_set` でチャットの通知を止めます（書き込みは止めません。`urgent` は通ります）。
 -- 決まりを書き換える。共通の決まり（`.hisho\`）は更新で入れ替わり、書き足し（`CLAUDE.md`・`secretary\agent.md`）は残ります。道具は `agent.md` の `tools:` でエージェントごとに選びます。
 +- 決まりを書き換える。共通の決まり（`.hisho\`）は更新で入れ替わり、書き足し（`CLAUDE.md`・`secretary\agent.md`）は残ります。道具は `agent.md` の `tools:` でエージェントごとに選びます。仕事の束は `pj:`（PJ ラベル）でそろえられ、エージェントの一覧がその札ごとにまとまります（付け替えは会話の画面から）。
- - 組み込みのスキルに任せる。導入の聞き取り（onboarding）、予定の調整（scheduling）、秘書の見直し（checkups）、エージェントを立てる・しまう（agents）、資料づくり（deck-making）、受信の部品（receivers）、人に送る文を書く（writing）、レビューと試験（review-and-test）、メール・チャット・文字起こしを読む（sources）の 9 つです。
+ - 組み込みのスキルに任せる。導入の聞き取り（onboarding）、予定の調整（scheduling）、秘書の見直し（checkups）、エージェントを立てる・しまう（agents）、人と場の知識（knowledge）、資料づくり（deck-making）、受信の部品（receivers）、人に送る文を書く（writing）、レビューと試験（review-and-test）、メール・チャット・文字起こしを読む（sources）の 10 つです。
  
  ## 考え方
 diff --git a/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
-index 5e42c3ca..95eda8e3 100644
+index d63cebfd..545e249f 100644
 --- a/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
 +++ b/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
 @@ -28,7 +28,7 @@ description: サブエージェントかエージェントに仕事を振る・
@@ -25,35 +25,36 @@ index 5e42c3ca..95eda8e3 100644
  - 待ち受けが要るエージェントには、本文に「何を、どのコマンドで待ち、知らせが来たら何をするか」を書く（張るのはエージェント自身）。
  - そのエージェントだけの設定・スキルは、フォルダの `settings.json`（道具の設定と同じ形。共通の設定より強い）と `skills/<スキル名>/SKILL.md` に置く。フォルダに、道具の設定フォルダ・入口のファイル・決まりの本文（`AGENTS.md`）は置かない。
 diff --git a/docs/design.md b/docs/design.md
-index 3875a845..cdb8822a 100644
+index 5608b9c1..daa7203e 100644
 --- a/docs/design.md
 +++ b/docs/design.md
-@@ -179,7 +179,7 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
+@@ -181,7 +181,7 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
  
- **秘書へ届く形**（`core/chat-notice.ts`）：本文、空行、`ID:m156`、そのあとにあるときだけの行（引用 `Quote: m111`・付け先 `To-dos: t12`（`quoteTodo` と `todos` を合わせる）・本文に出る t・s の番号 `t12: 題名（あなたの番・期限 11/26）` を 1 行ずつ。s は区分がないので題名と状態）、最後に返事の書き方とメモリに残すこと `Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory`.`。「サーバーが添えた」の見出しは付けない。
+ **秘書へ届く形**（`core/chat-notice.ts`）：本文、空行、`ID:m156`、そのあとにあるときだけの行（引用 `Quote: m111`・付け先 `To-dos: t12`（`quoteTodo` と `todos` を合わせる）・本文に出る t・s の番号 `t12: 題名（印：秘書の番・期限 11/26）` を 1 行ずつ。s は区分がないので題名と状態）、最後に返事の書き方と、メモリ・知識に残すこと `Reply via `chat_post`, and specify related to-dos using `chat_tag`. Save the user's own judgement axes and preferences to memory, and what you learn about people and places to `work/knowledge/`。「サーバーが添えた」の見出しは付けない。
  
--`TODO.md` の写しは作らない（秘書は `todo_list` で読む。一覧は区分ごとに優先度の高い順で、ID・題名・優先度・期限・付いたメッセージの数・付いた作業だけ。本文は `id` を渡して 1 件ずつ読む。毎回全部の本文を読むと重いため）。期限（`due`）は日付（YYYY-MM-DD）だけを持つ。`todo_add`・`todo_update` は「今日」・曜日・時刻・文を、理由を付けて断る（曜日は画面が付け、時刻や補足は本文に書く。「今日」のような言葉は、日をまたぐと意味が変わるため）。ほかの欄も、書き込むとき（道具からも画面からも）に確かめ、不正なら理由を付けて断り、何も保存しない：区分は you・waiting・working だけ。優先度（`priority`。TODO と作業の `task_add`・`task_update` で同じ決まり）は 0〜100 の整数だけ（大きいほど先。足すときは必須で、無ければ断る。小数・範囲外・文字も断る。`todo_update`・`task_update` でも、null で外すことはできない。0 は「いちばん低い」という値）。TODO の題名・メッセージの文・作業の題名・理由（要約と詳細）は、空や空白だけを断る（本文は、空文字なら「なし・消す」、空白だけは断る）。付け先（t）・作業の `todo`・`quote`・`mirror` の ID は、あるものだけ通す（知らない ID は断る。移した古い t は、移った先の作業を添えて断る。付け先なら、付けられない（付け先なしで書く）と示す）。欄を渡さない `todo_update`（経過の記録）は通す。前の版の期限の値は、読み込むときに日付と補足（本文の末尾へ）に分けて直す（直す前に `todo.json.bak-<時刻>` に控え、変化の記録に秘書の作業として 1 件だけ残す）。読み込んだ区分・優先度・期限の値が想定外でも（優先度のない前の版のものも）落とさず、ログに出し、`todo_list` に値ごと出し、画面では札（区分がおかしい・優先度がおかしい・期限がおかしい）で見せる（形の読めない行＝ID のないものなどは、TODO として扱わずに todo.json に残し、秘書の一覧に出す）。次の一手（`todo_next`）は、秘書が書く 1 行で、todo.json の `next` に持つ（TODO 画面のいちばん上と `todo_list` の頭に出す。手が空いたら次に何をするかが分かるように）。1 行・120 字まで、空文字で消す。変化の記録はしない（押すのは、それぞれの話のチャットで行うため）。
-+`TODO.md` の写しは作らない（秘書は `todo_list` で読む。一覧は区分ごとに優先度の高い順で、ID・題名・優先度・期限・PJ・付いたメッセージの数・付いた作業だけ。本文は `id` を渡して 1 件ずつ読む。毎回全部の本文を読むと重いため）。期限（`due`）は日付（YYYY-MM-DD）だけを持つ。`todo_add`・`todo_update` は「今日」・曜日・時刻・文を、理由を付けて断る（曜日は画面が付け、時刻や補足は本文に書く。「今日」のような言葉は、日をまたぐと意味が変わるため）。ほかの欄も、書き込むとき（道具からも画面からも）に確かめ、不正なら理由を付けて断り、何も保存しない：区分は you・waiting・working だけ。優先度（`priority`。TODO と作業の `task_add`・`task_update` で同じ決まり）は 0〜100 の整数だけ（大きいほど先。足すときは必須で、無ければ断る。小数・範囲外・文字も断る。`todo_update`・`task_update` でも、null で外すことはできない。0 は「いちばん低い」という値）。TODO の題名・メッセージの文・作業の題名・理由（要約と詳細）は、空や空白だけを断る（本文は、空文字なら「なし・消す」、空白だけは断る）。付け先（t）・作業の `todo`・`quote`・`mirror` の ID は、あるものだけ通す（知らない ID は断る。移した古い t は、移った先の作業を添えて断る。付け先なら、付けられない（付け先なしで書く）と示す）。欄を渡さない `todo_update`（経過の記録）は通す。前の版の期限の値は、読み込むときに日付と補足（本文の末尾へ）に分けて直す（直す前に `todo.json.bak-<時刻>` に控え、変化の記録に秘書の作業として 1 件だけ残す）。読み込んだ区分・優先度・期限の値が想定外でも（優先度のない前の版のものも）落とさず、ログに出し、`todo_list` に値ごと出し、画面では札（区分がおかしい・優先度がおかしい・期限がおかしい）で見せる（形の読めない行＝ID のないものなどは、TODO として扱わずに todo.json に残し、秘書の一覧に出す）。PJ（`pj`。案件の札）は短い自由文で、付けるのは秘書（画面からは直せない）。20 字まで（見出しに出るので短く保つ。長すぎる値と文字でない値は断る）、前後の空白は落とし、中の空白は 1 つにまとめる。空（空白だけも）は「PJ なし」で、`todo_update` に空文字を渡すと消える。中央の登録簿は作らず、値そのものがまとめの単位になる（同じ案件は同じ書き方にそろえる）。付け替えは変化の記録の差分（欄名「PJ」）に出る。読み込んだ値がおかしければ（文字でない・長すぎる）、ログと `todo_list` に値ごと出し、画面では札（PJ がおかしい）で見せる。次の一手（`todo_next`）は、秘書が書く 1 行で、todo.json の `next` に持つ（TODO 画面のいちばん上と `todo_list` の頭に出す。手が空いたら次に何をするかが分かるように）。1 行・120 字まで、空文字で消す。変化の記録はしない（押すのは、それぞれの話のチャットで行うため）。
+-`TODO.md` の写しは作らない（秘書は `todo_list` で読む。一覧は無印と人待ちに分けて、優先度の高い順で、ID・題名・優先度・重さ・期限・付いたメッセージの数・付いた作業だけ。本文は `id` を渡して 1 件ずつ読む。毎回全部の本文を読むと重いため）。期限（`due`）は日付（YYYY-MM-DD）だけを持つ。`todo_add`・`todo_update` は「今日」・曜日・時刻・文を、理由を付けて断る（曜日は画面が付け、時刻や補足は説明に書く。「今日」のような言葉は、日をまたぐと意味が変わるため）。ほかの欄も、書き込むとき（道具からも画面からも）に確かめ、不正なら理由を付けて断り、何も保存しない：区分（`turn`）は waiting だけ（無印は turn を渡さない。`todo_update` は空文字で人待ちを外す）。優先度（`priority`。TODO と作業の `task_add`・`task_update` で同じ決まり）は 0〜100 の整数だけ（大きいほど先。足すときは必須で、無ければ断る。小数・範囲外・文字も断る。`todo_update`・`task_update` でも、null で外すことはできない。0 は「いちばん低い」という値）。重さ（`weight`）は light（軽）・mid（中）・heavy（重）のどれかだけ（足すときも変えるときも同じ検査。付けなくてもよい＝欄の無い TODO はそのまま読める）。優先度と違って、並びは変えない（どれから手を付けるかを一覧で決めるための目印。付けるのは秘書だけで、ユーザーからは変えられない）。TODO の題名・メッセージの文・作業の題名・理由（要約と詳細）は、空や空白だけを断る（説明は `body` ではなくパス（`bodyPath`）で受け取り、道具を呼んだ時点の `todos/` の中身を写しにして `body` に保存する（元のファイルは編集しない。画面に出るのは写しだけ）。`todos/` の外・`.html` でない・読めないファイル・空のファイルは断り、何も保存しない。`todo_update` は空文字で写しを消す）。付け先（t）・作業の `todo`・`quote`・`mirror` の ID は、あるものだけ通す（知らない ID は断る。移した古い t は、移った先の作業を添えて断る。付け先なら、付けられない（付け先なしで書く）と示す）。欄を渡さない `todo_update`（経過の記録）は通す。前の版の期限の値は、読み込むときに日付と補足（本文の末尾へ）に分けて直す（直す前に `todo.json.bak-<時刻>` に控え、変化の記録に秘書の作業として 1 件だけ残す）。読み込んだ区分・優先度・期限の値が想定外でも（優先度のない前の版のものも）落とさず、ログに出し、`todo_list` に値ごと出し、画面では札（区分がおかしい・優先度がおかしい・重さがおかしい・期限がおかしい）で見せる（形の読めない行＝ID のないものなどは、TODO として扱わずに todo.json に残し、秘書の一覧に出す）。次の一手（`todo_next`）は、秘書が書く 1 行で、todo.json の `next` に持つ（TODO 画面のいちばん上と `todo_list` の頭に出す。手が空いたら次に何をするかが分かるように）。1 行・120 字まで、空文字で消す。変化の記録はしない（押すのは、それぞれの話のチャットで行うため）。
++`TODO.md` の写しは作らない（秘書は `todo_list` で読む。一覧は無印と人待ちに分けて、優先度の高い順で、ID・題名・優先度・重さ・期限・PJ・付いたメッセージの数・付いた作業だけ。本文は `id` を渡して 1 件ずつ読む。毎回全部の本文を読むと重いため）。期限（`due`）は日付（YYYY-MM-DD）だけを持つ。`todo_add`・`todo_update` は「今日」・曜日・時刻・文を、理由を付けて断る（曜日は画面が付け、時刻や補足は説明に書く。「今日」のような言葉は、日をまたぐと意味が変わるため）。ほかの欄も、書き込むとき（道具からも画面からも）に確かめ、不正なら理由を付けて断り、何も保存しない：区分（`turn`）は waiting だけ（無印は turn を渡さない。`todo_update` は空文字で人待ちを外す）。優先度（`priority`。TODO と作業の `task_add`・`task_update` で同じ決まり）は 0〜100 の整数だけ（大きいほど先。足すときは必須で、無ければ断る。小数・範囲外・文字も断る。`todo_update`・`task_update` でも、null で外すことはできない。0 は「いちばん低い」という値）。重さ（`weight`）は light（軽）・mid（中）・heavy（重）のどれかだけ（足すときも変えるときも同じ検査。付けなくてもよい＝欄の無い TODO はそのまま読める）。優先度と違って、並びは変えない（どれから手を付けるかを一覧で決めるための目印。付けるのは秘書だけで、ユーザーからは変えられない）。TODO の題名・メッセージの文・作業の題名・理由（要約と詳細）は、空や空白だけを断る（説明は `body` ではなくパス（`bodyPath`）で受け取り、道具を呼んだ時点の `todos/` の中身を写しにして `body` に保存する（元のファイルは編集しない。画面に出るのは写しだけ）。`todos/` の外・`.html` でない・読めないファイル・空のファイルは断り、何も保存しない。`todo_update` は空文字で写しを消す）。PJ（`pj`。案件の札）は短い自由文で、付けるのは秘書（画面からは直せない）。20 字まで（見出しに出るので短く保つ。長すぎる値と文字でない値は断る）、前後の空白は落とし、中の空白は 1 つにまとめる。空（空白だけも）は「PJ なし」で、`todo_update` に空文字を渡すと消える。中央の登録簿は作らず、値そのものがまとめの単位になる（同じ案件は同じ書き方にそろえる）。付け替えは変化の記録の差分（欄名「PJ」）に出る。付け先（t）・作業の `todo`・`quote`・`mirror` の ID は、あるものだけ通す（知らない ID は断る。移した古い t は、移った先の作業を添えて断る。付け先なら、付けられない（付け先なしで書く）と示す）。欄を渡さない `todo_update`（経過の記録）は通す。前の版の期限の値は、読み込むときに日付と補足（本文の末尾へ）に分けて直す（直す前に `todo.json.bak-<時刻>` に控え、変化の記録に秘書の作業として 1 件だけ残す）。読み込んだ区分・優先度・期限の値が想定外でも（優先度のない前の版のものも）落とさず、ログに出し、`todo_list` に値ごと出し、画面では札（区分がおかしい・優先度がおかしい・重さがおかしい・PJ がおかしい・期限がおかしい）で見せる（形の読めない行＝ID のないものなどは、TODO として扱わずに todo.json に残し、秘書の一覧に出す。読み込んだ PJ の値がおかしければ、ログと `todo_list` に値ごと出す）。次の一手（`todo_next`）は、秘書が書く 1 行で、todo.json の `next` に持つ（TODO 画面のいちばん上と `todo_list` の頭に出す。手が空いたら次に何をするかが分かるように）。1 行・120 字まで、空文字で消す。変化の記録はしない（押すのは、それぞれの話のチャットで行うため）。
  
- 保存：`todo.json`（`version:2`・TODO・作業・番号の続き。tmp→rename。済んだ TODO・作業は消さず、ずっと残す。画面と `todo_list` に出すのが直近 7 日なだけ）、`chat.jsonl`（1 行 1 件の追記だけ。メッセージ `msg` と付け先の置き直し `tag`。追記の前に、最後が改行でなければ改行を補う）、`changes.jsonl`（TODO の変化。追記だけ）、`chat-read.json`（チャットの既読の位置。`{id}`＝そこまで読んだメッセージの ID。全端末で 1 つ。サーバーが持ち、進むだけ。ない・壊れている・今のメッセージにない ID のときは、最後のメッセージまで読んだことにして書く）。ユーザーの送信は `nonce` で重複を捨てる。作業の変化は `changes.jsonl` に記録しない。過去のチケットは `tickets\` に残り、読むだけ（`ticket_list`・`ticket_read`）。
+ 保存：`todo.json`（`version:3`・TODO・作業・番号の続き。tmp→rename。済んだ TODO・作業は消さず、ずっと残す。画面と `todo_list` に出すのが直近 7 日なだけ）、`chat.jsonl`（1 行 1 件の追記だけ。メッセージ `msg` と付け先の置き直し `tag`。追記の前に、最後が改行でなければ改行を補う）、`changes.jsonl`（TODO の変化。追記だけ）、`chat-read.json`（チャットの既読の位置。`{id}`＝そこまで読んだメッセージの ID。全端末で 1 つ。サーバーが持ち、進むだけ。ない・壊れている・今のメッセージにない ID のときは、最後のメッセージまで読んだことにして書く）。ユーザーの送信は `nonce` で重複を捨てる。作業の変化は `changes.jsonl` に記録しない。過去のチケットは `tickets\` に残り、読むだけ（`ticket_list`・`ticket_read`）。
  
-@@ -234,20 +234,20 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+@@ -237,20 +237,20 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
  
  | 区分（行き先） | 中身 |
  |---|---|
--| TODO（`#/todo`。アプリを開いたとき・行き先を書かない URL・知らない行き先の最初の画面） | 上にタブ［TODO］［秘書の作業］（右上に変化の一覧への時計の印）。いちばん上に、秘書が書いた次の一手を 1 行（空なら出さない。t12・m12・s3 は押せる）。区分ごと（あなたの番・人待ち・秘書が対応中の順。色は `--turn-you`（赤）・`--turn-waiting`（橙）・`--turn-working`（灰））と済んだは、どれも畳める見出し（既定：区分は開く・済んだは閉じる。この端末に覚える）。行は、左に題と本文の 1 行目（題は長ければ折り返す）、右に番号・優先度（おかしい値は札）・期限・最後のメッセージの番号を決まった幅の列で（題の長さで位置が動かない。狭い画面では題・本文の下に同じ列を並べる）。行に ✓ は置かない。押すと詳細のダイアログ（下）。ユーザーが区分を直す口はない。期限は保存した日付に曜日を付けて出す（11/12（木）。今年でなければ年も：2027/1/4（月））。並びは、区分 → 優先度の高い順（優先度のないもの・おかしいものは後ろ）→ 期限の近い順（期限のないもの・日付として読めないものは後ろ）→ 最後に変わったもの（`updatedAt`）が上（`todo_list` も同じ）。済んだは済んだ時刻が上。7 日より前に済んだ TODO は一覧に出ず、番号で指されたときだけ詳細に開く（`refLookup`）。秘書の作業のタブは、作業を優先度の高い順（同じなら入れた順）に出し、行に優先度を出す |
--| TODO の詳細（`#/todo/t12`。ダイアログ） | PC は中央（幅 640px）、スマホは余白と角丸のある枠（上下に余白。中だけが動く）で、外（背景）を押すか、右上の ×、Esc、戻るの操作で閉じる（変換中の Esc では閉じない。Esc は、重なった画像・図の拡大やメニューがあれば、そちらだけを閉じる）。上の帯に ID・「変化」・「済んだにする」（済んだ TODO では「戻す」。確かめを出す）・×。続けて題名、区分・優先度・期限。済んだ TODO は、閉じた理由（最後の done の要約。詳しい説明があれば押すと開く）を題名の下に出す。続いて元の箱（`quote` の引用と `link` の札を 1 つの箱に。`link` が m の ID なら押すとチャットのその位置へ、最初の URL なら別タブで（札の名前は GitHub の Issue・PR が「リポジトリ #番号」・Teams が「Teams」・ほかはホスト名だけ）、ファイルのパスなら画面のファイル表示で開く。それ以外（k の ID など）は札だけで、押せない）、本文の GitHub の Issue・PR の札（4 枚まで。元の箱と同じものは出さない）、本文。付いた作業（`memo`・`memoAt`）と関連メッセージは畳める（既定はどちらも閉じる。件数だけ見せ、押すと開く。関連メッセージは 0 件なら欄を出さず、送ったばかりの「送信中…」は畳みの外の、書く欄のすぐ上に出る）。「変化」は、その TODO の変化の行があるときだけ出て、変化の一覧をその TODO で絞って開く（`#/changes/t12`。絞り込みは経路に持ち、一覧の上の帯の × で外す）。関連メッセージは時刻順で、間に別の話があれば「間にほかの話 n 件」。その下に書く欄：送るとその TODO が付いたメッセージとしてチャットにも出る（画像も添えられる。書きかけは TODO ごとに控える。送れなかったら書いた文を欄へ戻して知らせる。その TODO がなくなっていたときは、チャットの書く欄へ戻す）。7 日より前に済んだ TODO も開ける。開いたときは先頭（題名）から見せる。詳細は、下の画面を描き直さず重ねるだけで、開いても閉じても下の画面の位置は動かない |
-+| TODO（`#/todo`。アプリを開いたとき・行き先を書かない URL・知らない行き先の最初の画面） | 上にタブ［TODO］［秘書の作業］（右上に変化の一覧への時計の印）。タブの右に一覧の見方の切り替え［区分ごと］［PJ ごと］を置き、どちらで見るかはこの端末に覚える。PJ ごとでは、PJ の値ごとに畳める見出しにまとめ（既定は開く）、「PJ なし」を最後に置く（値の名前の順）。いちばん上に、秘書が書いた次の一手を 1 行（空なら出さない。t12・m12・s3 は押せる）。区分ごと（あなたの番・人待ち・秘書が対応中の順。色は `--turn-you`（赤）・`--turn-waiting`（橙）・`--turn-working`（灰））と済んだは、どれも畳める見出し（既定：区分は開く・済んだは閉じる。この端末に覚える）。行は、左に題と本文の 1 行目（題は長ければ折り返す）、右に番号・優先度（おかしい値は札）・期限・最後のメッセージの番号を決まった幅の列で（題の長さで位置が動かない。狭い画面では題・本文の下に同じ列を並べる）。行に ✓ は置かない。押すと詳細のダイアログ（下）。ユーザーが区分を直す口はない。期限は保存した日付に曜日を付けて出す（11/12（木）。今年でなければ年も：2027/1/4（月））。並びは、区分 → 優先度の高い順（優先度のないもの・おかしいものは後ろ）→ 期限の近い順（期限のないもの・日付として読めないものは後ろ）→ 最後に変わったもの（`updatedAt`）が上（`todo_list` も同じ）。済んだは済んだ時刻が上。7 日より前に済んだ TODO は一覧に出ず、番号で指されたときだけ詳細に開く（`refLookup`）。秘書の作業のタブは、作業を優先度の高い順（同じなら入れた順）に出し、行に優先度を出す |
-+| TODO の詳細（`#/todo/t12`。ダイアログ） | PC は中央（幅 640px）、スマホは余白と角丸のある枠（上下に余白。中だけが動く）で、外（背景）を押すか、右上の ×、Esc、戻るの操作で閉じる（変換中の Esc では閉じない。Esc は、重なった画像・図の拡大やメニューがあれば、そちらだけを閉じる）。上の帯に ID・「変化」・「済んだにする」（済んだ TODO では「戻す」。確かめを出す）・×。続けて題名、区分・優先度・期限・PJ（どれも読むだけ。PJ を付けるのは秘書）。済んだ TODO は、閉じた理由（最後の done の要約。詳しい説明があれば押すと開く）を題名の下に出す。続いて元の箱（`quote` の引用と `link` の札を 1 つの箱に。`link` が m の ID なら押すとチャットのその位置へ、最初の URL なら別タブで（札の名前は GitHub の Issue・PR が「リポジトリ #番号」・Teams が「Teams」・ほかはホスト名だけ）、ファイルのパスなら画面のファイル表示で開く。それ以外（k の ID など）は札だけで、押せない）、本文の GitHub の Issue・PR の札（4 枚まで。元の箱と同じものは出さない）、本文。付いた作業（`memo`・`memoAt`）と関連メッセージは畳める（既定はどちらも閉じる。件数だけ見せ、押すと開く。関連メッセージは 0 件なら欄を出さず、送ったばかりの「送信中…」は畳みの外の、書く欄のすぐ上に出る）。「変化」は、その TODO の変化の行があるときだけ出て、変化の一覧をその TODO で絞って開く（`#/changes/t12`。絞り込みは経路に持ち、一覧の上の帯の × で外す）。関連メッセージは時刻順で、間に別の話があれば「間にほかの話 n 件」。その下に書く欄：送るとその TODO が付いたメッセージとしてチャットにも出る（画像も添えられる。書きかけは TODO ごとに控える。送れなかったら書いた文を欄へ戻して知らせる。その TODO がなくなっていたときは、チャットの書く欄へ戻す）。7 日より前に済んだ TODO も開ける。開いたときは先頭（題名）から見せる。詳細は、下の画面を描き直さず重ねるだけで、開いても閉じても下の画面の位置は動かない |
- | 変化（`#/changes`・`#/changes/<t の ID>`。TODO の一覧の右上の時計から。ページ） | TODO の変化を、TODO×日（JST）で 1 行（新しい日が先。いちばん新しい日だけ開く。1 行は前 → 今の差と、展開して途中の記録）で出す。ユーザー本人の操作・`mirror` の付いた記録・`agent` 向けの記録は出さない。`#/changes/<t の ID>` はその TODO の行だけに絞り（TODO の詳細のボタンから）、上の × で外す（履歴に積まず置き換える）。絞り込みでは、どの日もどの行も開いて出し、行の題名の代わりにその日の最後の記録の要約を出す（その TODO の履歴として読める）。絞り込みは、画面に届いている直近の変化の中から選ぶ。既読・未読はない。メニューには出さず、数も出さない |
- | チャット（`#/chat`・`#/chat/m12`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と、帯から伸びる見出し（TODO ごとに 12 色の淡い色。番号で決まる。済んだ TODO・作業（`doneAt` がある）は灰。押すと詳細のダイアログ。チャットの位置は動かない）。日ごとの入れ物（`section.day`）に分け、日の見出し（「11/30（月）」。年が今年と違えば年も）が上端に留まり、その下に TODO の見出しが留まる。帯は日をまたぐと切れ、見出しが付き直る。既読は `chat-read.json` の位置 1 つ（全端末で共通）：画面が前に出ていて（PC は窓にフォーカスもあり）、TODO の詳細を開いていなくて、メッセージの下の縁が画面の中にあれば、止まって 0.4 秒後に `chatRead` を送って位置を進める（進むだけ）。未読の最初（位置より新しい、あなた以外のメッセージの最初）は、開いたとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときに、最新の窓が届いてから決め直し、その上に文字のない細い線を引く（決めるまで既読は付けない）。いちばん下を見ていたとき（開いた直後を含む）だけ、線を上端（日・TODO の見出しの下）へ置く。上を読んでいたとき・飛んだときは、線を引くだけ。未読がなければいちばん下から始める。線は読んでいる間は動かさない。書く欄は下に固定（画像も添えられる）。送信は `nonce` を付けて端末に控え、`chatAck` が来るまで、つなぎ直すたびに同じ `nonce` で送り直す。読み取り専用のときは書く欄を止めて帯を出す。「次にやること」は出さない |
+-| TODO（`#/todo`。アプリを開いたとき・行き先を書かない URL・知らない行き先の最初の画面） | 上にタブ［TODO］［秘書の作業］（右上に変化の一覧への時計の印）。いちばん上に、秘書が書いた次の一手を 1 行（空なら出さない。t12・m12・s3 は押せる）。区分ごと（無印・人待ちの順。色は `--turn-none`（灰）・`--turn-waiting`（橙））。行の右端は印（無印は `new`・`answered`・`owed`＝新規・返信あり・秘書の番。チャットの書き込みだけで決まる。人待ちは「人待ち」）と済んだは、どれも畳める見出し（既定：区分は開く・済んだは閉じる。この端末に覚える）。行は、左に題と本文の 1 行目（題は長ければ折り返す）、右に番号・重さ・優先度（おかしい値は札）・期限・印を決まった幅の列で（題の長さで位置が動かない。狭い画面では題・本文の下に同じ列を並べる）。行に ✓ は置かない。押すと詳細のダイアログ（下）。ユーザーが直せるのは優先度だけで、区分を直す口はない。重さは秘書が付ける札（軽・中・重の 1 字だけ。付けていない TODO には出さない）。優先度の札は選択になっていて、押すと 0〜100 を 10 刻みにした 11 個（今の値が 10 刻みでなければ、その値も足した 12 個）が出て、選ぶと変わる（数字は打たない。押す → 選ぶ の 2 手。済んだ TODO と、値の無い・おかしいものは札のままで、押せない）。変えると `todoPriority` を送り、サーバーが机に書き換えて一覧を配り直すので、並びはその場で入れ替わる。行に重ねたリンクは、優先度の列の下に敷かない（選択を押せるように）。期限は保存した日付に曜日を付けて出す（11/12（木）。今年でなければ年も：2027/1/4（月））。並びは、区分 → 優先度の高い順（優先度のないもの・おかしいものは後ろ）→ 期限の近い順（期限のないもの・日付として読めないものは後ろ）→ 最後に変わったもの（`updatedAt`）が上（`todo_list` も同じ）。済んだは済んだ時刻が上。7 日より前に済んだ TODO は一覧に出ず、番号で指されたときだけ詳細に開く（`refLookup`）。秘書の作業のタブは、作業を優先度の高い順（同じなら入れた順）に出し、行に優先度を出す |
+-| TODO の詳細（`#/todo/t12`。ダイアログ） | PC は中央（幅は標準 640px・設定でワイド 860px。幅は CSS の変数 1 本 `--dlg-w` にまとめ、設定がその値を替える。ほかの native のダイアログは替えない）、スマホは余白と角丸のある枠（上下に余白。中だけが動く）で、外（背景）を押すか、右上の ×、Esc、戻るの操作で閉じる（変換中の Esc では閉じない。Esc は、重なった画像・図の拡大やメニューがあれば、そちらだけを閉じる）。上の帯に ID・「変化」・「済んだにする」（済んだ TODO では「戻す」。確かめを出す）・×。続けて題名、状態（印〔新規・返信あり・秘書の番〕か人待ち）・重さ・優先度・期限（TODO の優先度はここでも選び直せる。済んだ TODO と作業 s は札のまま）。済んだ TODO は、閉じた理由（最後の done の要約。詳しい説明があれば押すと開く）を題名の下に出す。続いて元の箱（`quote` の引用と `link` の札を 1 つの箱に。`link` が m の ID なら押すとチャットのその位置へ、最初の URL なら別タブで（札の名前は GitHub の Issue・PR が「リポジトリ #番号」・Teams が「Teams」・ほかはホスト名だけ）、ファイルのパスなら、画像と文字のファイルは画面のファイル表示で、ほか（Office・PDF など）はアプリで開く。それ以外（k の ID など）は札だけで、押せない）、本文の GitHub の Issue・PR の札（4 枚まで。元の箱と同じものは出さない）、本文（説明。下の「説明の HTML（TODO の本文。部品と色）」）。付いた作業（`memo`・`memoAt`）と関連メッセージは畳める（既定はどちらも閉じる。件数だけ見せ、押すと開く。関連メッセージは 0 件なら欄を出さず、送ったばかりの「送信中…」は畳みの外の、書く欄のすぐ上に出る）。「変化」は、その TODO の変化の行があるときだけ出て、変化の一覧をその TODO で絞って開く（`#/changes/t12`。絞り込みは経路に持ち、一覧の上の帯の × で外す）。関連メッセージは時刻順で、間に別の話があれば「間にほかの話 n 件」。その下に書く欄：送るとその TODO が付いたメッセージとしてチャットにも出る（画像も添えられる。書きかけは TODO ごとに控える。送れなかったら書いた文を欄へ戻して知らせる。その TODO がなくなっていたときは、チャットの書く欄へ戻す）。7 日より前に済んだ TODO も開ける。開いたときは先頭（題名）から見せる。詳細は、下の画面を描き直さず重ねるだけで、開いても閉じても下の画面の位置は動かない |
+-| 変化（`#/changes`・`#/changes/<t の ID>`。TODO の一覧の右上の時計から。ページ） | TODO の変化を、TODO×日（JST）で 1 行（新しい日が先。いちばん新しい日だけ開く。1 行は前 → 今の差（本文の前 → 後は出さない。要約と詳細だけで読める）と、展開して途中の記録）で出す。ユーザー本人の操作・`mirror` の付いた記録・`agent` 向けの記録は出さない。`#/changes/<t の ID>` はその TODO の行だけに絞り（TODO の詳細のボタンから）、上の × で外す（履歴に積まず置き換える）。絞り込みでは、どの日もどの行も開いて出し、行の題名の代わりにその日の最後の記録の要約を出す（その TODO の履歴として読める）。絞り込みは、画面に届いている直近の変化の中から選ぶ。既読・未読はない。メニューには出さず、数も出さない |
++| TODO（`#/todo`。アプリを開いたとき・行き先を書かない URL・知らない行き先の最初の画面） | 上にタブ［TODO］［秘書の作業］（右上に変化の一覧への時計の印）。タブの右に一覧の見方の切り替え［区分ごと］［PJ ごと］を置き、どちらで見るかはこの端末に覚える。PJ ごとでは、PJ の値ごとに畳める見出しにまとめ（既定は開く）、「PJ なし」を最後に置く（値の名前の順）。いちばん上に、秘書が書いた次の一手を 1 行（空なら出さない。t12・m12・s3 は押せる）。区分ごと（無印・人待ちの順。色は `--turn-none`（灰）・`--turn-waiting`（橙））。行の右端は印（無印は `new`・`answered`・`owed`＝新規・返信あり・秘書の番。チャットの書き込みだけで決まる。人待ちは「人待ち」）と済んだは、どれも畳める見出し（既定：区分は開く・済んだは閉じる。この端末に覚える）。行は、左に題と本文の 1 行目（題は長ければ折り返す）、右に番号・重さ・優先度（おかしい値は札）・期限・印を決まった幅の列で（題の長さで位置が動かない。狭い画面では題・本文の下に同じ列を並べる）。行に ✓ は置かない。押すと詳細のダイアログ（下）。ユーザーが直せるのは優先度だけで、区分を直す口はない。重さは秘書が付ける札（軽・中・重の 1 字だけ。付けていない TODO には出さない）。優先度の札は選択になっていて、押すと 0〜100 を 10 刻みにした 11 個（今の値が 10 刻みでなければ、その値も足した 12 個）が出て、選ぶと変わる（数字は打たない。押す → 選ぶ の 2 手。済んだ TODO と、値の無い・おかしいものは札のままで、押せない）。変えると `todoPriority` を送り、サーバーが机に書き換えて一覧を配り直すので、並びはその場で入れ替わる。行に重ねたリンクは、優先度の列の下に敷かない（選択を押せるように）。期限は保存した日付に曜日を付けて出す（11/12（木）。今年でなければ年も：2027/1/4（月））。並びは、区分 → 優先度の高い順（優先度のないもの・おかしいものは後ろ）→ 期限の近い順（期限のないもの・日付として読めないものは後ろ）→ 最後に変わったもの（`updatedAt`）が上（`todo_list` も同じ）。済んだは済んだ時刻が上。7 日より前に済んだ TODO は一覧に出ず、番号で指されたときだけ詳細に開く（`refLookup`）。秘書の作業のタブは、作業を優先度の高い順（同じなら入れた順）に出し、行に優先度を出す |
++| TODO の詳細（`#/todo/t12`。ダイアログ） | PC は中央（幅は標準 640px・設定でワイド 860px。幅は CSS の変数 1 本 `--dlg-w` にまとめ、設定がその値を替える。ほかの native のダイアログは替えない）、スマホは余白と角丸のある枠（上下に余白。中だけが動く）で、外（背景）を押すか、右上の ×、Esc、戻るの操作で閉じる（変換中の Esc では閉じない。Esc は、重なった画像・図の拡大やメニューがあれば、そちらだけを閉じる）。上の帯に ID・「変化」・「済んだにする」（済んだ TODO では「戻す」。確かめを出す）・×。続けて題名、状態（印〔新規・返信あり・秘書の番〕か人待ち）・重さ・優先度・期限・PJ（TODO の優先度はここでも選び直せる。済んだ TODO と作業 s は札のまま。PJ は読むだけ。付けるのは秘書）。済んだ TODO は、閉じた理由（最後の done の要約。詳しい説明があれば押すと開く）を題名の下に出す。続いて元の箱（`quote` の引用と `link` の札を 1 つの箱に。`link` が m の ID なら押すとチャットのその位置へ、最初の URL なら別タブで（札の名前は GitHub の Issue・PR が「リポジトリ #番号」・Teams が「Teams」・ほかはホスト名だけ）、ファイルのパスなら、画像と文字のファイルは画面のファイル表示で、ほか（Office・PDF など）はアプリで開く。それ以外（k の ID など）は札だけで、押せない）、本文の GitHub の Issue・PR の札（4 枚まで。元の箱と同じものは出さない）、本文（説明。下の「説明の HTML（TODO の本文。部品と色）」）。付いた作業（`memo`・`memoAt`）と関連メッセージは畳める（既定はどちらも閉じる。件数だけ見せ、押すと開く。関連メッセージは 0 件なら欄を出さず、送ったばかりの「送信中…」は畳みの外の、書く欄のすぐ上に出る）。「変化」は、その TODO の変化の行があるときだけ出て、変化の一覧をその TODO で絞って開く（`#/changes/t12`。絞り込みは経路に持ち、一覧の上の帯の × で外す）。関連メッセージは時刻順で、間に別の話があれば「間にほかの話 n 件」。その下に書く欄：送るとその TODO が付いたメッセージとしてチャットにも出る（画像も添えられる。書きかけは TODO ごとに控える。送れなかったら書いた文を欄へ戻して知らせる。その TODO がなくなっていたときは、チャットの書く欄へ戻す）。7 日より前に済んだ TODO も開ける。開いたときは先頭（題名）から見せる。詳細は、下の画面を描き直さず重ねるだけで、開いても閉じても下の画面の位置は動かない |
++| 変化（`#/changes`・`#/changes/<t の ID>`。TODO の一覧の右上の時計から。ページ） | TODO の変化を、TODO×日（JST）で 1 行（新しい日が先。いちばん新しい日だけ開く。1 行は前 → 今の差と、展開して途中の記録）で出す。ユーザー本人の操作・`mirror` の付いた記録・`agent` 向けの記録は出さない。`#/changes/<t の ID>` はその TODO の行だけに絞り（TODO の詳細のボタンから）、上の × で外す（履歴に積まず置き換える）。絞り込みでは、どの日もどの行も開いて出し、行の題名の代わりにその日の最後の記録の要約を出す（その TODO の履歴として読める）。絞り込みは、画面に届いている直近の変化の中から選ぶ。既読・未読はない。メニューには出さず、数も出さない |
+ | チャット（`#/chat`・`#/chat/m12`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と、帯から伸びる見出し（TODO ごとに 12 色の淡い色。番号で決まる。済んだ TODO・作業（`doneAt` がある）は灰。押すと詳細のダイアログ。チャットの位置は動かない）。日ごとの入れ物（`section.day`）に分け、日の見出し（「11/30（月）」。年が今年と違えば年も）が上端に留まり、その下に TODO の見出しが留まる。帯は日をまたぐと切れ、見出しが付き直る。見出しの右端の矢印（`.f-fold`）で帯を 1 本ずつ畳め、畳んだ帯は見出しを出さず、帯の上端に ID だけの札（`.flag.mini`。押すと開く）を残す（見出しの段 `--lead`・`--ends` も畳んだ分は空けない）。⌥B（この端末の `store` の `band.key`。設定で変えられる）でまとめて開け閉めする（開いている帯が 1 本でもあれば全部畳み、なければ全部開く。字を打っている間は効かせない）。新着のメッセージの帯と、リンク・通知で飛んだ先（`flashAt`）のメッセージの帯は自動で開く。畳みは端末ごとに `fold` の `band:<t の ID>`（既定は開く。同じ TODO が別の日の帯として現れても同じ控え）。既読は `chat-read.json` の位置 1 つ（全端末で共通）：画面が前に出ていて（PC は窓にフォーカスもあり）、TODO の詳細を開いていなくて、メッセージの下の縁が画面の中にあれば、止まって 0.4 秒後に `chatRead` を送って位置を進める（進むだけ）。未読の最初（位置より新しい、あなた以外のメッセージの最初）は、開いたとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときに、最新の窓が届いてから決め直し、その上に文字のない細い線を引く（決めるまで既読は付けない）。いちばん下を見ていたとき（開いた直後を含む）だけ、線を上端（日・TODO の見出しの下）へ置く。上を読んでいたとき・飛んだときは、線を引くだけ。未読がなければいちばん下から始める。線は読んでいる間は動かさない。書く欄は下に固定（画像も添えられる）。送信は `nonce` を付けて端末に控え、`chatAck` が来るまで、つなぎ直すたびに同じ `nonce` で送り直す。読み取り専用のときは書く欄を止めて帯を出す。「次にやること」は出さない |
  | 作業（`#/tasks`・`#/tasks/s3`） | 開いているものと、7 日以内に済んだもの。押すと memo が開く。読むだけ。7 日より前に済んだ作業を番号で指されたとき（チャットの s・作業に移った古い t のリンク、`#/tasks/s3`）は、サーバーから引いて 1 件だけ下に出す（`refLookup`）。TODO（`#/todo/t12`）は、一覧にない 7 日より前に済んだ TODO でも、詳細のダイアログを開く（サーバーが引く）|
--| エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧（要対応・動いている・休止中）と会話。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」 |
-+| エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧は PJ ラベル（`agent.md` の `pj`。未設定は「PJ なし」で最後）ごとに畳む（既定は開く。開け閉めはこの端末に覚える）。秘書は上に固定。まとめの中は要対応が先、あとは最後に動いた順。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・PJ の付け替え（「その他」から。押すと小さい入力が出て、送ると `agent.md` の YAML の `pj` の行だけが書き変わる。空にすると外す。指示ではないので「定義が変わった」の知らせは出さず、会話も起こし直さない）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」（PJ も出す） |
- | 設定（`#/settings`） | この端末の通知・サーバーとのつながり |
+-| エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧（要対応・動いている・休止中）と会話。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・名前を変える（定義の label の行だけ書き換える）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」 |
+ | 設定（`#/settings`。⌘+,（Ctrl+,）でも開く。入力欄に字を打っている間は効かせない） | 画面の明るさ・Enter で送るか（オンにすると Enter で送り Shift+Enter で改行。書く欄の案内の文も替える。既定はオフ）・TODO の詳細の幅（標準 640px・ワイド 860px）・帯をまとめて開け閉めするキー（既定 ⌥B。押したい組合せを 1 つ受け付け、`e.code` と修飾キーで控える。Esc と修飾キーだけの押下は取らない）。端末ごとの項目は localStorage（`ws.*`）にだけ控え、サーバーには送らない（ほかの端末・PC の本体には広がらない）。続けて、この端末の通知・サーバーとのつながり |
++| エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧は PJ ラベル（`agent.md` の `pj`。未設定は「PJ なし」で最後）ごとに畳む（既定は開く。開け閉めはこの端末に覚える）。秘書は上に固定。まとめの中は要対応が先、あとは最後に動いた順。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・名前を変える（定義の label の行だけ書き換える）・PJ の付け替え（「その他」から。押すと小さい入力が出て、送ると `agent.md` の YAML の `pj` の行だけが書き変わる。空にすると外す。指示ではないので「定義が変わった」の知らせは出さず、会話も起こし直さない）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」（PJ も出す） |
  
- - TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（TODO は「t12」、済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（優先度・期限・更新の種類）。ただしスマホの TODO は、期限・札を題名の下の 2 行目に置く（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。あなたの番は、形ではなく色で示す：期限が過ぎた・今日・明日のもの（あなたの番）は左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、あなたの番だけ（人待ち・秘書が対応中の期限は秘書や相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。
- - PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO は 1 行（押すとその画面）。エージェントの段はアコーディオンで、見出しの行を押すと開け閉めする（この端末に覚える。既定は開く）。行は平らな行。使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちだけ（チャット・TODO・変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。
+ - TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（TODO は「t12」、済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（重さ・優先度・期限・更新の種類）。ただしスマホの TODO は、期限・札を題名の下の 2 行目に置く（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。無印は、形ではなく色で示す：期限が過ぎた・今日・明日のものは左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、無印の TODO だけ（人待ちの期限は相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。
+ - PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO は 1 行（押すとその画面）。エージェントの段はアコーディオンで、見出しの行を押すと開け閉めする（この端末に覚える。既定は開く）。行は平らな行。使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。
  - 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、5 時間と週間だけを固定して出す（一覧だけがスクロールする）。値はサーバーが動いている会話から 5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁）、「推移」は利用枠の線（5 時間・週間）と、エージェントごとの積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。色はエージェントに付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。
  - 会話の見出しの下：「サブエージェント n 件（裏 n・待つ n）」と「裏の処理 n 件」の 2 つの枠（ないものは出さない。既定は閉じる）。サブエージェントは、行の 2 行目に種類・モデル・経過時間・ツールの回数・トークンを出す（分からないものは出さない）。裏で動かしたものは SDK の一覧（`background_tasks_changed`）から、会話が終わるまで待つもの（一覧に入らない）は始まり（`task_started` の `is_backgrounded:false`。サブエージェントが中で起こしたもの＝`parent_task_id` ありは、会話が待っておらず起こした側の行が代わりになるので持たない）〜終わり（`task_updated`・`task_notification`。手すきになったら残さない）で持つ。ツールの回数・トークンは途中経過（`task_progress`）を 3 秒にまとめて送る。モデルは Agent ツールで指定したものか、サブエージェントの返事が流れてきたら実際に答えたもの。止めるボタンは裏で動いているものだけ（待つものは会話の「中断」で止める）。トレイの「裏 n 件」は、待つサブエージェントを数えない。
 -- しまったもの（`agents\_retired\`）：一覧（PC は左の列も）の最後に「しまったもの」で畳み、しまった新しい順に、名前・しまった日・目的（2 行まで）を出す（アイコンの色を落とし、状態の点は出さない）。押すと、目的・しまった日・フォルダと、引き継ぎメモ（`work\handoff.md`）を整形して出す（`#/retired/<名前>`）。会話は見出しの「会話を見る」から、見るだけで開く（入力欄の代わりに、引き継ぎメモへの案内。サーバーは会話ファイルを読むだけで、会話は起こさない）。戻すボタンは置かない（戻すのは秘書）。引き継ぎメモの中のパスは、しまう前の場所（`agents/<名前>/…`）を指しているので、そこになく、しまった先にあれば、画面で開くファイルはそちらを出す（同じ名前のエージェントが動いていれば移さない）。同じ名前のエージェントがいれば（戻した・作り直した。定義が読めなくても）、そちらだけを出す。開いている会話のエージェントがしまわれた・戻されたら、画面は会話を取り直す（サーバーの一覧の番号が違うため）。
@@ -64,7 +65,7 @@ index 3875a845..cdb8822a 100644
  - ID の書き方：TODO は「t12」、メッセージは「m12」、作業は「s3」、過去のチケットは「k27」（秘書の道具 `ticket_read` で読むだけ。画面は持たない。小文字の英字 1 字と数字。サーバーが秘書に渡す文・道具の出力・通知の題もこの形。道具の `id` は文字つきのまま）。メッセージの文・TODO の本文・更新の要約と理由の中の「t12」「m12」「s3」は、押すと開くリンクにする（`js/refs.js`）。t・m・s はあるものだけ（古い t は、移った作業へ回す）。「#27」の形は GitHub の番号と紛れるので使わない。
  - 「戻る」のある画面（変化の一覧・会話など）では、スマホの下のタブを隠して入力欄を広く使う。横のスワイプなど、独自の指の操作は使わない。
 diff --git a/engine/lib/app/agents.ts b/engine/lib/app/agents.ts
-index 67ddcbe0..d071d68c 100644
+index 649a4963..eae5ecd6 100644
 --- a/engine/lib/app/agents.ts
 +++ b/engine/lib/app/agents.ts
 @@ -1,10 +1,11 @@
@@ -73,18 +74,17 @@ index 67ddcbe0..d071d68c 100644
 +// 先頭の --- で囲んだ所が設定（YAML：label・pj・purpose・runtime・model・effort・tools）、残りがエージェントの指示。
  // 実行体ごとの欄（Claude Code なら、フォルダの settings.json と skills\ など）は、実行体の読み方（DefReader）が読む。
 -// ここは、読む・一覧を差し替える・知らせる。前後の差は core/agent-diff.ts、控えへの書き込みは受ける側（呼ぶ側の控え）
--import { existsSync, readdirSync } from "node:fs";
-+// ここは、読む・一覧を差し替える・知らせる・画面からの PJ の付け替えを書く。前後の差は core/agent-diff.ts、控えへの書き込みは受ける側（呼ぶ側の控え）
-+import { existsSync, readdirSync, writeFileSync } from "node:fs";
++// ここは、読む・一覧を差し替える・知らせる・画面からの名前と PJ の付け替えを書く。前後の差は core/agent-diff.ts、控えへの書き込みは受ける側（呼ぶ側の控え）
+ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
  import { join } from "node:path";
  import { diffAgents } from "../core/agent-diff.ts";
 +import { cleanPj, withPj } from "../core/agent-pj.ts";
  import type { Agent, DefReader } from "../core/agent-types.ts";
  import { AGENTS_DIR, agentDir, agentRel, NAME_RE, SECRETARY } from "./paths.ts";
- import { readText } from "../core/read-text.ts";
-@@ -78,8 +79,8 @@ function cleanLabel(raw: unknown, name: string) {
-   return cleaned || name;
+ import { readText, stripBom } from "../core/read-text.ts";
+@@ -78,8 +79,8 @@ function tidyLabel(raw: unknown) {
  }
+ const cleanLabel = (raw: unknown, name: string) => tidyLabel(raw) || name;
  
 -// しまったエージェント（agents\_retired\<名前>\）の名前と目的。agent.md を読めなければ、最後に読めた控え（画面の「しまったもの」に出す）
 -export function retiredMeta(name: string): { label: string; purpose: string } {
@@ -93,7 +93,7 @@ index 67ddcbe0..d071d68c 100644
    const d = peekRetired(name).def;
    let meta: any = {};
    try {
-@@ -87,9 +88,30 @@ export function retiredMeta(name: string): { label: string; purpose: string } {
+@@ -87,9 +88,33 @@ export function retiredMeta(name: string): { label: string; purpose: string } {
      const y = m ? Bun.YAML.parse(m[1]) : null;
      if (y && typeof y === "object" && !Array.isArray(y)) meta = y;
    } catch {}
@@ -107,13 +107,16 @@ index 67ddcbe0..d071d68c 100644
 +  if (!agents.has(name)) throw new Error(`エージェントがいない: ${name}`);
 +  const file = join(agentDir(name), "agent.md");
 +  let raw: string;
++  let bom = "";
 +  try {
-+    raw = readText(file);
++    const fileText = readFileSync(file, "utf8");
++    bom = fileText.charCodeAt(0) === 0xfeff ? "\ufeff" : ""; // メモ帳が付けた BOM は書き戻しても残す（setLabel と同じ）
++    raw = stripBom(fileText);
 +  } catch {
 +    throw new Error(`定義（${defRel(name)}）が読めないので、PJ は付け替えられない`);
 +  }
 +  const next = withPj(raw, pj);
-+  if (next !== raw) writeFileSync(file, next);
++  if (next !== raw) writeFileSync(file, `${bom}${next}`);
 +  reloadDefs();
 +}
 +
@@ -125,7 +128,7 @@ index 67ddcbe0..d071d68c 100644
  // 最後に読めた定義（session.json の控え。settings.json の中身も含む）から組み立てる。skills\ などは今のフォルダのものを使う
  function fromRec(name: string): Agent | undefined {
    const t = rec(name).def;
-@@ -99,7 +121,7 @@ function fromRec(name: string): Agent | undefined {
+@@ -99,7 +124,7 @@ function fromRec(name: string): Agent | undefined {
    if (!reader) return undefined;
    const c = reader.restore(agentDir(name), t);
    const tools = restoreTools(t.tools);
@@ -134,7 +137,7 @@ index 67ddcbe0..d071d68c 100644
  }
  
  function names(): string[] {
-@@ -123,6 +145,7 @@ function readOne(name: string): Agent {
+@@ -123,6 +148,7 @@ function readOne(name: string): Agent {
    return {
      name,
      label: cleanLabel(meta.label, name),
@@ -142,7 +145,7 @@ index 67ddcbe0..d071d68c 100644
      purpose: String(meta.purpose ?? "").slice(0, 200),
      body: withBase(name, (m ? m[2] : raw).trim()),
      runtime,
-@@ -171,7 +194,7 @@ export function loadAgents(ev: DefEvents, notify = true): string[] | false {
+@@ -199,7 +225,7 @@ export function loadAgents(ev: DefEvents, notify = true): string[] | false {
    }
    if (!next.has(SECRETARY)) {
      const d = readers.get(DEFAULT_RUNTIME);
@@ -152,7 +155,7 @@ index 67ddcbe0..d071d68c 100644
  
    const s = JSON.stringify([...next.values()]);
 diff --git a/engine/lib/app/tool-context.ts b/engine/lib/app/tool-context.ts
-index 2a1258ad..41746faa 100644
+index 0c6bfa3a..1c6f0d45 100644
 --- a/engine/lib/app/tool-context.ts
 +++ b/engine/lib/app/tool-context.ts
 @@ -25,7 +25,7 @@ export function toolContextFor(self: Sess): ToolContext {
@@ -163,9 +166,9 @@ index 2a1258ad..41746faa 100644
 +        return { name: d.name, label: d.label, purpose: d.purpose, pj: d.pj, phase: s?.phase ?? "closed", busy: !!s?.busy };
        }),
      desk,
-     remind: remindPort,
+     workspace: ROOT,
 diff --git a/engine/lib/boot/server.ts b/engine/lib/boot/server.ts
-index eeb3a6f9..5c803200 100644
+index 419a5318..26c623e0 100644
 --- a/engine/lib/boot/server.ts
 +++ b/engine/lib/boot/server.ts
 @@ -1,7 +1,7 @@
@@ -177,7 +180,7 @@ index eeb3a6f9..5c803200 100644
  import "./wire.ts"; // 実行体の登録と画面への出来事のつなぎ（agents・session を使う前に）
  import { killWorkspace } from "./os-host.ts";
  import { recoverAtBoot } from "../core/recovery.ts";
-@@ -78,6 +78,8 @@ const events: DefEvents = {
+@@ -80,6 +80,8 @@ const events: DefEvents = {
      onAgentRemoved(name, { dropForRetired: (n, tell) => dropForRetired(remindEnv(), n, tell, log), tell: (t) => notify(SECRETARY, t, { volatile: true }) }); // そのエージェント宛てのリマインドも消す。鳴っていなかったものは秘書にも 1 回知らせる
    },
  };
@@ -264,15 +267,15 @@ index dea04180..4d34a8cf 100644
  // 実行体ごとの、定義の読み方。検証と既定値は実行体が持つ
  export interface DefReader {
 diff --git a/engine/lib/core/desk-migrate.ts b/engine/lib/core/desk-migrate.ts
-index e6b2a0f5..2a877731 100644
+index d1b7f7c5..96f15177 100644
 --- a/engine/lib/core/desk-migrate.ts
 +++ b/engine/lib/core/desk-migrate.ts
 @@ -1,5 +1,5 @@
  // 前の版の記録・書き間違いを、読み込むときに今の形に直す（机の規則 desk.ts から分けたもの）。記録（changes.jsonl）は書き換えない
--import { audienceOf, isDue, isPriority, TURNS, ymd, type Change, type Todo, type Work } from "./desk-types.ts";
-+import { audienceOf, isDue, isPj, isPriority, TURNS, ymd, type Change, type Todo, type Work } from "./desk-types.ts";
+-import { audienceOf, isDue, isPriority, isWeight, TURNS, ymd, type Change, type Todo, type Turn, type Work } from "./desk-types.ts";
++import { audienceOf, isDue, isPj, isPriority, isWeight, TURNS, ymd, type Change, type Todo, type Turn, type Work } from "./desk-types.ts";
  
- // 前の版の段「待っているもの」（wait）は、秘書が見張って知らせるものなので sec にまとめた。前の版の TODO と記録は、読み出すときに sec に直す
+ // 前の版の段「待っているもの」（wait）は、秘書が見張って知らせるものなので sec にまとめた（TODO にはせず作業 s にする）。前の版の TODO には lane だけがあり、turn は無い
  // 前の版の段（移す前の todo.json・古い変化の記録を読むところだけで使う）
 @@ -52,6 +52,7 @@ export function normalizeTodos(items: unknown[]): { todos: Todo[]; broken: unkno
      if ((x.body as unknown) === null) delete x.body;
@@ -282,19 +285,19 @@ index e6b2a0f5..2a877731 100644
    }
    return { todos, broken };
  }
-@@ -157,6 +158,7 @@ export function oddTodoNotes(todos: Todo[], works: Work[] = []): string[] {
-     if (!TURNS.includes(x.turn)) out.push(`TODO ${x.id}：区分がおかしい（${JSON.stringify(x.turn)}）`);
+@@ -183,6 +184,7 @@ export function oddTodoNotes(todos: Todo[], works: Work[] = []): string[] {
+     if (x.turn !== undefined && !TURNS.includes(x.turn)) out.push(`TODO ${x.id}：区分がおかしい（${JSON.stringify(x.turn)}）`);
      if (x.ticket !== undefined && !(Number.isInteger(x.ticket) && x.ticket > 0)) out.push(`TODO ${x.id}：チケットの番号がおかしい（${JSON.stringify(x.ticket)}）`);
      if (x.priority !== undefined && !isPriority(x.priority)) out.push(`TODO ${x.id}：優先度がおかしい（${JSON.stringify(x.priority)}）`);
 +    if (x.pj !== undefined && !isPj(x.pj)) out.push(`TODO ${x.id}：PJ がおかしい（${JSON.stringify(x.pj)}）`);
+     if (x.weight !== undefined && !isWeight(x.weight)) out.push(`TODO ${x.id}：重さがおかしい（${JSON.stringify(x.weight)}）`);
    }
    for (const w of works) if (w.priority !== undefined && !isPriority(w.priority)) out.push(`作業 ${w.id}：優先度がおかしい（${JSON.stringify(w.priority)}）`);
-   return out;
 diff --git a/engine/lib/core/desk-types.ts b/engine/lib/core/desk-types.ts
-index 3ac93859..953a5136 100644
+index 2ac3c1f7..6cc365b0 100644
 --- a/engine/lib/core/desk-types.ts
 +++ b/engine/lib/core/desk-types.ts
-@@ -9,6 +9,11 @@ export const keepDone = (doneAt: string | undefined, cut: number) => !doneAt ||
+@@ -11,6 +11,11 @@ export const keepDone = (doneAt: string | undefined, cut: number) => !doneAt ||
  // 優先度：0〜100 の整数（大きいほど先）。無くてもよい。読み込んだ値がおかしければ、並べるときは無いものと同じに扱う
  export const isPriority = (p: unknown): p is number => Number.isInteger(p) && (p as number) >= 0 && (p as number) <= 100;
  
@@ -303,103 +306,102 @@ index 3ac93859..953a5136 100644
 +export const PJ_MAX = 20;
 +export const isPj = (v: unknown): v is string => typeof v === "string" && v.trim() !== "" && v.trim().length <= PJ_MAX;
 +
- // 期限は日付（YYYY-MM-DD）だけを持つ。曜日は持たず、画面が付ける（public/js/util.js の dueText。読めるかの判断は snapshot が badDue で渡す）。時刻や補足は本文に書く
- const pad2 = (n: number) => String(n).padStart(2, "0");
- export const ymd = (y: number, m: number, d: number) => {
-@@ -30,6 +35,7 @@ export type Todo = {
-   title: string;
+ // 重さ（軽・中・重）。付けるのは秘書だけで、優先度とは別の欄（並びは変えない）。どれから手を付けるかを一覧で決めるための目印。
+ // 付けない TODO もある（前の版の TODO と、秘書が付けなかったもの）。画面の札は 1 字だけ
+ export type Weight = "light" | "mid" | "heavy";
+@@ -50,6 +55,7 @@ export type Todo = {
    priority?: number; // 0〜100。byPriority は今のまま
+   weight?: Weight; // 軽・中・重（秘書が付ける。無くてもよい。並びには使わない）
    due?: string;
 +  pj?: string; // PJ（案件）の札（例「経費精算」）。短い自由文。付けるのは秘書だけ（画面からは直せない）
-   body?: string; // 説明（なぜ・やること・リンク）。現状メモは書かない（作業 s の memo に書く）
+   body?: string; // 説明（写し。秘書が `todos/<ID>.html` に書いた中身を、道具を呼んだ時点で写したもの）。現状メモは書かない（作業 s の memo に書く）
+   bodyFile?: string; // 写しの元のファイル（ワークスペースからの相対。`todos/t12.html`）。点検が写しと元を突き合わせるのに使う
    ticket?: number; // 昔の欄。読むだけ。新しくは付けない
-   quote?: string;
-@@ -70,7 +76,7 @@ export type Work = {
+@@ -91,7 +97,7 @@ export type Work = {
  };
  
  // 変わった欄（前と後）。足したときは後だけ。画面で「何がどう変わったか」を見せるのに使う
--export type Field = "turn" | "title" | "priority" | "due" | "body" | "quote" | "link";
-+export type Field = "turn" | "title" | "priority" | "due" | "pj" | "body" | "quote" | "link";
+-export type Field = "turn" | "title" | "priority" | "weight" | "due" | "body" | "quote" | "link";
++export type Field = "turn" | "title" | "priority" | "weight" | "due" | "pj" | "body" | "quote" | "link";
  export type Diff = { field: Field; before?: string; after?: string };
- // 変化の記録。新しい記録は turn・from（前の区分）を持つ。前の版の記録（lane・from が前の段）は、読むときに normalizeChange が直す（changes.jsonl は書き換えない）
+ // 変化の記録。新しい記録は turn・from（前の区分）を持つ（無印のときは turn を持たない）。前の版の記録（lane・from が前の段）は、読むときに normalizeChange が直す（changes.jsonl は書き換えない）
  export type Change = {
 diff --git a/engine/lib/core/desk-view.ts b/engine/lib/core/desk-view.ts
-index a331a008..99510d8c 100644
+index dd89d9ae..e35bdefc 100644
 --- a/engine/lib/core/desk-view.ts
 +++ b/engine/lib/core/desk-view.ts
 @@ -1,5 +1,5 @@
  // 机の見せ方：秘書が読む文（todo_list・task_list・chat_read・ticket_*）と、画面に渡す形（snapshot ほか）。状態は持たず、机（desk.ts）の状態を受け取って文や形にするだけ
--import { byPriority, byWorkPriority, isDue, isPriority, keepDone, OLD_LANE_LABEL, TURN_LABEL, TURNS, turnLabel, type By, type Change, type Diff, type Message, type Todo, type Ticket, type Work } from "./desk-types.ts";
-+import { byPriority, byWorkPriority, isDue, isPj, isPriority, keepDone, OLD_LANE_LABEL, TURN_LABEL, TURNS, turnLabel, type By, type Change, type Diff, type Message, type Todo, type Ticket, type Work } from "./desk-types.ts";
+-import { byPriority, byWorkPriority, isDue, isPriority, isWeight, keepDone, MARK_LABEL, markOf, OLD_LANE_LABEL, OLD_TURN_LABEL, TURN_LABEL, TURN_ORDER, TURNS, turnLabel, WEIGHT_LABEL, type By, type Change, type Diff, type Mark, type Message, type Todo, type Ticket, type Work } from "./desk-types.ts";
++import { byPriority, byWorkPriority, isDue, isPj, isPriority, isWeight, keepDone, MARK_LABEL, markOf, OLD_LANE_LABEL, OLD_TURN_LABEL, TURN_LABEL, TURN_ORDER, TURNS, turnLabel, WEIGHT_LABEL, type By, type Change, type Diff, type Mark, type Message, type Todo, type Ticket, type Work } from "./desk-types.ts";
  import { changeRows, stepRecords, type Row } from "./desk-changes.ts";
+ import { descView, type DescBody } from "./desc-html.ts";
  
- export type DeskState = {
-@@ -17,7 +17,7 @@ export type DeskState = {
+@@ -18,7 +18,7 @@ export type DeskState = {
  // snapshot の返り値（画面の desk メッセージ。3.3）。changes は変化の 1 行（desk-changes.ts の changeRows）
  export type DeskSnapshot = ReturnType<typeof deskRules> & {
    badDue: string[];
--  todos: (Todo & { ok: { turn: boolean; priority: boolean } })[]; // 並べて渡す（byPriority。画面が区分ごとに分ける）。済んだものは後ろ
-+  todos: (Todo & { ok: { turn: boolean; priority: boolean; pj: boolean } })[]; // 並べて渡す（byPriority。画面が区分ごとに分ける）。済んだものは後ろ
+-  todos: (Todo & DescBody & { ok: { turn: boolean; priority: boolean; weight: boolean } })[]; // 並べて渡す（byPriority。画面が区分ごとに分ける）。済んだものは後ろ。説明が HTML なら bodyHtml（サニタイズ済み）と、一覧に出す文字の body
++  todos: (Todo & DescBody & { ok: { turn: boolean; priority: boolean; weight: boolean; pj: boolean } })[]; // 並べて渡す（byPriority。画面が区分ごとに分ける）。済んだものは後ろ。説明が HTML なら bodyHtml（サニタイズ済み）と、一覧に出す文字の body
    next: { text: string; at: string } | null;
    changes: Row[];
    steps: Record<string, Change>; // 変化の 1 行の steps（途中の記録の ID）の中身
-@@ -40,6 +40,8 @@ export const requestText = (message: string, quote: string, link: string) =>
+@@ -43,6 +43,8 @@ export const requestText = (message: string, quote: string, link: string) =>
  
  // 優先度（無ければ出さない。おかしい値は、秘書が直せるように値ごと出す）
  const priorityText = (t: { priority?: unknown }) => (t.priority === undefined ? "" : isPriority(t.priority) ? `優先度 ${t.priority}` : `優先度がおかしい（${JSON.stringify(t.priority)}）`);
 +// PJ（案件）の札（無ければ出さない。おかしい値は、秘書が直せるように値ごと出す）
 +const pjText = (t: { pj?: unknown }) => (t.pj === undefined ? "" : isPj(t.pj) ? `PJ：${t.pj}` : `PJ がおかしい（${JSON.stringify(t.pj)}）`);
+ // 重さ（無ければ出さない。おかしい値は値ごと出す）
+ const weightText = (t: { weight?: unknown }) => (t.weight === undefined ? "" : isWeight(t.weight) ? `重さ ${WEIGHT_LABEL[t.weight]}` : `重さがおかしい（${JSON.stringify(t.weight)}）`);
  
- // チャット：m の番号（m12 → 12）
- const mNum = (id: string) => Number(/^m(\d+)$/.exec(id)?.[1] ?? 0);
-@@ -54,7 +56,7 @@ function todoLine(d: DeskState, t: Todo) {
+@@ -64,7 +66,7 @@ function todoLine(d: DeskState, t: Todo) {
    // 本文は出さず、あるかだけ（読むときは id を渡す）
    const c = chatOf(d, t.id);
    const ws = worksOf(d, t.id).map((w) => w.id);
--  const meta = [priorityText(t), t.due ? `期限：${t.due}` : "", c.count ? `メッセージ ${c.count}` : "", ws.length ? `作業 ${ws.join("・")}` : "", t.body?.trim() ? "本文あり" : ""].filter(Boolean).join("・");
-+  const meta = [priorityText(t), t.due ? `期限：${t.due}` : "", pjText(t), c.count ? `メッセージ ${c.count}` : "", ws.length ? `作業 ${ws.join("・")}` : "", t.body?.trim() ? "本文あり" : ""].filter(Boolean).join("・");
+-  const meta = [stateText(t, markOf(taggedOf(d, t.id))), priorityText(t), weightText(t), t.due ? `期限：${t.due}` : "", c.count ? `メッセージ ${c.count}` : "", ws.length ? `作業 ${ws.join("・")}` : "", t.body?.trim() ? "本文あり" : ""].filter(Boolean).join("・");
++  const meta = [stateText(t, markOf(taggedOf(d, t.id))), priorityText(t), weightText(t), t.due ? `期限：${t.due}` : "", pjText(t), c.count ? `メッセージ ${c.count}` : "", ws.length ? `作業 ${ws.join("・")}` : "", t.body?.trim() ? "本文あり" : ""].filter(Boolean).join("・");
    return `- [${t.id}] **${t.title}**${meta ? `（${meta}）` : ""}`;
  }
  
-@@ -89,7 +91,7 @@ export function todoDetail(d: DeskState, id: string, closed?: Change) {
-   const state = t.doneAt ? `済んだ（${fmt(t.doneAt)}・${t.doneBy === "user" ? "あなた" : "秘書"}）` : turnLabel(t.turn);
+@@ -100,7 +102,7 @@ export function todoDetail(d: DeskState, id: string, closed?: Change) {
+   const state = t.doneAt ? `済んだ（${fmt(t.doneAt)}・${t.doneBy === "user" ? "あなた" : "秘書"}）` : stateText(t, markOf(taggedOf(d, t.id)));
    const c = chatOf(d, t.id);
    const ws = d.works.filter((w) => w.todo === t.id);
--  const meta = [state, priorityText(t), t.due ? `期限：${t.due}` : "", t.ticket ? `元のチケット k${t.ticket}` : "", c.count ? `メッセージ ${c.count}` : "", ws.length ? `作業 ${ws.map((w) => w.id + (w.doneAt ? "（済）" : "")).join("・")}` : "", `更新 ${fmt(t.updatedAt)}`].filter(Boolean).join("・");
-+  const meta = [state, priorityText(t), t.due ? `期限：${t.due}` : "", pjText(t), t.ticket ? `元のチケット k${t.ticket}` : "", c.count ? `メッセージ ${c.count}` : "", ws.length ? `作業 ${ws.map((w) => w.id + (w.doneAt ? "（済）" : "")).join("・")}` : "", `更新 ${fmt(t.updatedAt)}`].filter(Boolean).join("・");
+-  const meta = [state, priorityText(t), weightText(t), t.due ? `期限：${t.due}` : "", t.ticket ? `元のチケット k${t.ticket}` : "", c.count ? `メッセージ ${c.count}` : "", ws.length ? `作業 ${ws.map((w) => w.id + (w.doneAt ? "（済）" : "")).join("・")}` : "", `更新 ${fmt(t.updatedAt)}`].filter(Boolean).join("・");
++  const meta = [state, priorityText(t), weightText(t), t.due ? `期限：${t.due}` : "", pjText(t), t.ticket ? `元のチケット k${t.ticket}` : "", c.count ? `メッセージ ${c.count}` : "", ws.length ? `作業 ${ws.map((w) => w.id + (w.doneAt ? "（済）" : "")).join("・")}` : "", `更新 ${fmt(t.updatedAt)}`].filter(Boolean).join("・");
    const quote = t.quote ? `\n\n元の言葉（${t.link || "場所なし"}）：\n${t.quote.replace(/\r/g, "").trim().replace(/^/gm, "> ")}` : "";
    const why = t.doneAt && closed ? `\n\n閉じた理由（${fmt(closed.ts)}）：${closed.summary}\n${closed.detail}` : "";
    return `- [${t.id}] **${t.title}**（${meta}）${why}${quote}\n\n${t.body?.replace(/\r/g, "").trim() || "（本文なし）"}`;
-@@ -203,13 +205,13 @@ export function ticketText(t: Ticket) {
+@@ -215,12 +217,12 @@ export function ticketText(t: Ticket) {
  
  // 画面が TODO を読むときの規則。画面に同じ式を持たせず、規則（desk-types.ts）の答えをここで渡す：
- // turns＝区分の並びと名前、turnNames＝記録に残る前の段の名前も含めた名前、turnNow＝前の段が今のどの区分にあたるか（今すぐ・近いうちに → あなたの番）。
--// TODO ごとの ok＝区分・優先度・チケットが読めるか（読めなければ画面が「おかしい」と出す）。badDue＝期限として読めない値（TODO と変化の記録に出てくる分。画面は、ここにないものを日付として読む）
-+// TODO ごとの ok＝区分・優先度・PJ が読めるか（読めなければ画面が「おかしい」と出す）。badDue＝期限として読めない値（TODO と変化の記録に出てくる分。画面は、ここにないものを日付として読む）
+ // turns＝区分の並びと名前、turnNames＝記録に残る前の区分・前の段の名前も含めた名前。
+-// TODO ごとの ok＝区分・優先度・重さが読めるか（読めなければ画面が「おかしい」と出す）。badDue＝期限として読めない値（TODO と変化の記録に出てくる分。画面は、ここにないものを日付として読む）
++// TODO ごとの ok＝区分・優先度・重さ・PJ が読めるか（読めなければ画面が「おかしい」と出す）。badDue＝期限として読めない値（TODO と変化の記録に出てくる分。画面は、ここにないものを日付として読む）
  export const deskRules = () => ({
    turns: TURNS.map((id) => [id, TURN_LABEL[id]]),
-   turnNames: { ...TURN_LABEL, ...OLD_LANE_LABEL },
-   turnNow: Object.fromEntries(Object.keys(OLD_LANE_LABEL).map((k) => [k, "you"])),
+   turnNames: { ...TURN_LABEL, ...OLD_TURN_LABEL, ...OLD_LANE_LABEL },
  });
--const okOf = (t: Todo) => ({ turn: (TURNS as string[]).includes(t.turn), priority: t.priority === undefined || isPriority(t.priority) }); // 値があって読めなければ false（無いのは読める。作業の withWorkOk と同じ）
-+const okOf = (t: Todo) => ({ turn: (TURNS as string[]).includes(t.turn), priority: t.priority === undefined || isPriority(t.priority), pj: t.pj === undefined || isPj(t.pj) }); // 値があって読めなければ false（無いのは読める。作業の withWorkOk と同じ）
+-const okOf = (t: Todo) => ({ turn: t.turn === undefined || (TURNS as string[]).includes(t.turn), priority: t.priority === undefined || isPriority(t.priority), weight: t.weight === undefined || isWeight(t.weight) }); // 値があって読めなければ false（無いのは読める。作業の withWorkOk と同じ）
++const okOf = (t: Todo) => ({ turn: t.turn === undefined || (TURNS as string[]).includes(t.turn), priority: t.priority === undefined || isPriority(t.priority), weight: t.weight === undefined || isWeight(t.weight), pj: t.pj === undefined || isPj(t.pj) }); // 値があって読めなければ false（無いのは読める。作業の withWorkOk と同じ）
  const withWorkOk = (w: Work) => ({ ...w, ok: { priority: w.priority === undefined || isPriority(w.priority) } }); // 作業の優先度が読めるか（無いのは読める）
  
  // 画面に渡すもの
 diff --git a/engine/lib/core/desk.ts b/engine/lib/core/desk.ts
-index dad6df79..b83d0a10 100644
+index b2b78cc4..bfdfa257 100644
 --- a/engine/lib/core/desk.ts
 +++ b/engine/lib/core/desk.ts
 @@ -12,7 +12,7 @@
   */
  import { randomBytes } from "node:crypto";
  import type { ChatLine, DeskStore } from "./ports.ts";
--import { audienceOf, DESK_VERSION, isDue, isPriority, keepDone, TURNS, TURN_LABEL, type By, type Change, type Diff, type Field, type Message, type Todo, type Turn, type Ticket, type Work } from "./desk-types.ts";
-+import { audienceOf, DESK_VERSION, isDue, isPriority, keepDone, PJ_MAX, TURNS, TURN_LABEL, type By, type Change, type Diff, type Field, type Message, type Todo, type Turn, type Ticket, type Work } from "./desk-types.ts";
- import { fixDues, migrateToChat, normalizeChange, normalizeTodos, normalizeWorks, oddTodoNotes } from "./desk-migrate.ts";
+-import { audienceOf, DESK_VERSION, isDue, isPriority, isWeight, keepDone, TURNS, TURN_LABEL, WEIGHT_LABEL, WEIGHTS, type By, type Change, type Diff, type Field, type Message, type Todo, type Turn, type Ticket, type Weight, type Work } from "./desk-types.ts";
++import { audienceOf, DESK_VERSION, isDue, isPriority, isWeight, keepDone, PJ_MAX, TURNS, TURN_LABEL, WEIGHT_LABEL, WEIGHTS, type By, type Change, type Diff, type Field, type Message, type Todo, type Turn, type Ticket, type Weight, type Work } from "./desk-types.ts";
+ import { fixDues, migrateToChat, migrateTurns, normalizeChange, normalizeTodos, normalizeWorks, oddTodoNotes } from "./desk-migrate.ts";
  import { backupSuffix, classify } from "./form.ts";
  import * as view from "./desk-view.ts";
-@@ -36,6 +36,14 @@ const checkBody = (b: unknown) => {
+@@ -41,6 +41,14 @@ const checkBody = (b: unknown) => {
    if (b !== undefined && typeof b !== "string") throw new Error("本文（body）は文字で渡す");
    if (typeof b === "string" && b && !b.trim()) throw new Error("本文（body）が空白だけ（本文がなければ省く。消すときは空文字）");
  };
@@ -414,26 +416,27 @@ index dad6df79..b83d0a10 100644
  
  // 元の言葉（quote）と元の場所（link）の検証。場所が k27（過去のチケット）・m12（チャットのメッセージ）の形なら、そのユーザーの書き込みに言葉がそのまま入っていること（空白・改行の違いは見ない）
  const noSpace = (s: string) => s.replace(/\s+/g, "");
-@@ -58,7 +66,7 @@ export function checkDue(s: string) {
+@@ -63,7 +71,7 @@ export function checkDue(s: string) {
    if (!isDue(s)) throw new Error(`期限は日付だけで書く（YYYY-MM-DD。例 2026-11-12）。「今日」・曜日・時刻・文は入れられない（曜日は画面が付ける。時刻や補足は本文に書く）。渡した値：「${s}」`);
  }
  
--const FIELDS: Field[] = ["turn", "title", "priority", "due", "body", "quote", "link"];
-+const FIELDS: Field[] = ["turn", "title", "priority", "due", "pj", "body", "quote", "link"];
+-const FIELDS: Field[] = ["turn", "title", "priority", "weight", "due", "body", "quote", "link"];
++const FIELDS: Field[] = ["turn", "title", "priority", "weight", "due", "pj", "body", "quote", "link"];
  const fieldOf = (t: Todo, f: Field) => (t[f] === undefined || t[f] === "" ? undefined : String(t[f]));
  
  const CHANGES_KEEP = 500; // 手元に持つ変化の数（ファイルには全部残る）
-@@ -377,18 +385,20 @@ export class Desk {
+@@ -441,7 +449,7 @@ export class Desk {
        throw new Error(`元の言葉が ${[...ts.map((t) => `k${t.id}`), ...um.map((m) => m.id)].join("・")} のユーザーの書き込みに見つからない（言い換えず、書き込みの文をそのまま引く。空白・改行の違いは見ない。空白を除いて ${MIN_QUOTE} 字に満たない言葉は、書き込み 1 件の全文のときだけ通る）`);
    }
  
--  add(by: By, a: { turn: Turn; title: string; priority: number; due?: string; body?: string; quote: string; link: string; summary: string; detail: string; mirror?: string }) {
-+  add(by: By, a: { turn: Turn; title: string; priority: number; due?: string; pj?: string; body?: string; quote: string; link: string; summary: string; detail: string; mirror?: string }) {
+-  add(by: By, a: { turn?: Turn; title: string; priority: number; weight?: Weight; due?: string; body?: string; bodyFile?: string; quote: string; link: string; summary: string; detail: string; mirror?: string }) {
++  add(by: By, a: { turn?: Turn; title: string; priority: number; weight?: Weight; due?: string; pj?: string; body?: string; bodyFile?: string; quote: string; link: string; summary: string; detail: string; mirror?: string }) {
      this.writable();
-     checkTurn(a.turn);
+     if (a.turn !== undefined) checkTurn(a.turn);
      filled(a.title, "題名（title）");
-     this.checkQuote(a.quote, a.link);
+@@ -449,11 +457,13 @@ export class Desk {
      checkPriority(a.priority); // null も断る
+     if (a.weight !== undefined) checkWeight(a.weight);
      if (a.due) checkDue(a.due);
 +    checkPj(a.pj);
      checkBody(a.body);
@@ -441,38 +444,38 @@ index dad6df79..b83d0a10 100644
      this.checkWhy(a);
 +    const pj = a.pj === undefined ? "" : pjOf(a.pj);
      const res = this.tx(() => {
--      const t: Todo = { id: `t${++this.seq}`, turn: a.turn, title: a.title.trim(), priority: a.priority, ...(a.due ? { due: a.due } : {}), ...(a.body ? { body: a.body } : {}), quote: a.quote.trim(), link: a.link.trim(), createdAt: now(), updatedAt: now() };
-+      const t: Todo = { id: `t${++this.seq}`, turn: a.turn, title: a.title.trim(), priority: a.priority, ...(a.due ? { due: a.due } : {}), ...(pj ? { pj } : {}), ...(a.body ? { body: a.body } : {}), quote: a.quote.trim(), link: a.link.trim(), createdAt: now(), updatedAt: now() };
+-      const t: Todo = { id: `t${++this.seq}`, ...(a.turn ? { turn: a.turn } : {}), title: a.title.trim(), priority: a.priority, ...(a.weight ? { weight: a.weight } : {}), ...(a.due ? { due: a.due } : {}), ...(a.body ? { body: a.body, ...(a.bodyFile ? { bodyFile: a.bodyFile } : {}) } : {}), quote: a.quote.trim(), link: a.link.trim(), createdAt: now(), updatedAt: now() };
++      const t: Todo = { id: `t${++this.seq}`, ...(a.turn ? { turn: a.turn } : {}), title: a.title.trim(), priority: a.priority, ...(a.weight ? { weight: a.weight } : {}), ...(a.due ? { due: a.due } : {}), ...(pj ? { pj } : {}), ...(a.body ? { body: a.body, ...(a.bodyFile ? { bodyFile: a.bodyFile } : {}) } : {}), quote: a.quote.trim(), link: a.link.trim(), createdAt: now(), updatedAt: now() };
        this.todos.push(t);
        const diff: Diff[] = FIELDS.map((field) => ({ field, after: fieldOf(t, field) })).filter((d) => d.after !== undefined);
-       const ch = this.record({ by, action: "add", todo: t.id, title: t.title, turn: t.turn, summary: a.summary, detail: a.detail, diff, ...(a.mirror ? { mirror: a.mirror } : {}) });
-@@ -399,7 +409,7 @@ export class Desk {
+       const ch = this.record({ by, action: "add", todo: t.id, title: t.title, ...(t.turn ? { turn: t.turn } : {}), summary: a.summary, detail: a.detail, diff, ...(a.mirror ? { mirror: a.mirror } : {}) });
+@@ -464,7 +474,7 @@ export class Desk {
      return res;
    }
  
--  update(by: By, a: { id: string; turn?: Turn; title?: string; priority?: number; due?: string; body?: string; quote?: string; link?: string; summary: string; detail: string; mirror?: string }) {
-+  update(by: By, a: { id: string; turn?: Turn; title?: string; priority?: number; due?: string; pj?: string; body?: string; quote?: string; link?: string; summary: string; detail: string; mirror?: string }) {
+-  update(by: By, a: { id: string; turn?: Turn | ""; title?: string; priority?: number; weight?: Weight; due?: string; body?: string; bodyFile?: string; quote?: string; link?: string; summary: string; detail: string; mirror?: string }) {
++  update(by: By, a: { id: string; turn?: Turn | ""; title?: string; priority?: number; weight?: Weight; due?: string; pj?: string; body?: string; bodyFile?: string; quote?: string; link?: string; summary: string; detail: string; mirror?: string }) {
      this.writable();
      const t0 = this.requireTodo(a.id, "変える");
      if (t0.doneAt) throw new Error(`済んだ TODO は変えられない: ${a.id}（要るなら新しく足す）`);
-@@ -409,6 +419,7 @@ export class Desk {
-     if (a.title !== undefined) filled(a.title, "題名（title。消せない）");
+@@ -475,6 +485,7 @@ export class Desk {
      if (a.priority !== undefined) checkPriority(a.priority);
+     if (a.weight !== undefined) checkWeight(a.weight);
      if (a.due) checkDue(a.due);
 +    checkPj(a.pj);
      checkBody(a.body);
      this.checkMirror(a.mirror);
      this.checkWhy(a);
-@@ -420,6 +431,7 @@ export class Desk {
-       if (a.title !== undefined) t.title = a.title.trim();
+@@ -488,6 +499,7 @@ export class Desk {
        if (a.priority !== undefined) t.priority = a.priority;
+       if (a.weight !== undefined) t.weight = a.weight;
        if (a.due !== undefined) a.due ? (t.due = a.due) : delete t.due;
 +      if (a.pj !== undefined) pjOf(a.pj) ? (t.pj = pjOf(a.pj)) : delete t.pj;
-       if (a.body !== undefined) a.body ? (t.body = a.body) : delete t.body;
-       if (a.quote !== undefined) t.quote = a.quote.trim();
-       if (a.link !== undefined) t.link = a.link.trim();
+       if (a.body !== undefined) {
+         // 写しを置き換えたら、元の指し先も置き換える（写しを消したら、指し先も消す）
+         if (a.body) {
 diff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts
-index 8ea5fe80..e80d215e 100644
+index a92762d7..b59aded3 100644
 --- a/engine/lib/core/ports.ts
 +++ b/engine/lib/core/ports.ts
 @@ -101,7 +101,7 @@ export interface ToolDef {
@@ -483,21 +486,21 @@ index 8ea5fe80..e80d215e 100644
 +export type AgentRow = { name: string; label: string; purpose: string; pj: string; phase: string; busy: boolean };
  // リマインド・休みの日の表（lib/remind/ops.ts が実物）。誰が呼べるか・宛先がいるかは、道具の側（core/tools.ts）が決める。不正なら投げる
  export interface RemindPort {
-   add(a: { to: string; at?: string; every?: string; text: string }): string;
+   add(a: { to: string; at?: string; every?: string; text: string; skipQuiet?: boolean }): string;
 diff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts
-index 06c3aa05..32414788 100644
+index 136e7276..463dc195 100644
 --- a/engine/lib/core/tools.ts
 +++ b/engine/lib/core/tools.ts
-@@ -1,7 +1,7 @@
- // エージェントに渡す道具の定義（ワークスペースの道具。SDK の形にするのは adapters/claude-code/mcp.ts）。
- // 外のこと（相手へ送る・通知・業務状態）は ToolContext 越しに頼む。ここは node 標準と zod だけを使う
+@@ -3,7 +3,7 @@
+ import { existsSync, readFileSync } from "node:fs";
+ import { join, relative, resolve, sep } from "node:path";
  import { z } from "zod";
--import { TURN_LABEL, TURNS } from "./desk-types.ts";
-+import { PJ_MAX, TURN_LABEL, TURNS } from "./desk-types.ts";
+-import { TURN_LABEL, TURNS, WEIGHT_LABEL, WEIGHTS } from "./desk-types.ts";
++import { PJ_MAX, TURN_LABEL, TURNS, WEIGHT_LABEL, WEIGHTS } from "./desk-types.ts";
  import { requestText } from "./desk-view.ts";
  import type { ToolContext, ToolDef } from "./ports.ts";
  
-@@ -46,10 +46,10 @@ export function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {
+@@ -48,10 +48,10 @@ export function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {
          return `送った: ${ctx.labelOf(a.to)}`;
        },
      ),
@@ -510,41 +513,44 @@ index 06c3aa05..32414788 100644
          .join("\n"),
      ),
      ...remindTools(ctx, withDesk),
-@@ -142,6 +142,8 @@ function deskTools(ctx: ToolContext): ToolDef[] {
+@@ -168,6 +168,8 @@ function deskTools(ctx: ToolContext): ToolDef[] {
    const priorityErr = { error: (i: { input?: unknown }) => (i.input === undefined ? "優先度（priority）は必須（0〜100 の整数。大きいほど先）" : undefined) };
    const reasonErr = { error: (i: { input?: unknown }) => (i.input === undefined ? "閉じる理由（reason）は必須（閉じるわけ。移した先があればその ID）" : undefined) };
    const priority = z.number(priorityErr).int().min(0).max(100).describe("優先度（足すときは必須）。0〜100 の整数で、大きいほど先に並ぶ（同じなら期限の近い順、期限なしは後ろ）");
 +  // PJ（案件）の札。自由文の短い文字列（中央の登録簿は作らず、同じ値どうしがまとまる。表記は自分でそろえる）
 +  const pj = z.string().optional().describe(`PJ（案件）の札。短い自由文（例「経費精算」「採用」。${PJ_MAX} 字まで）。同じ案件は同じ書き方にそろえる（値ごとにまとまる。表記が違うと別の PJ になる）。付け替えはもう一度渡す。空文字で外す（「PJ なし」にまとまる）`);
+   // 重さ（軽・中・重）。付けるのは秘書だけで、優先度とは別（並びは変えない）。付けなくてよい
+   const weight = z.enum(WEIGHTS, { error: (i) => `重さ（weight）は ${WEIGHTS.map((w) => `${w}（${WEIGHT_LABEL[w]}）`).join("・")}のどれか。渡した値：「${String(i.input)}」` }).describe("重さ（軽・中・重）。どれから手を付けるかを一覧で決めるための目印で、優先度（並びを決める 0〜100）とは別の欄。付けなくてよい");
    // 作業 s の優先度（TODO と同じ 0〜100。並びは優先度の順で、同じなら足した順。期限では並べない）
-   const workPriority = z.number(priorityErr).int().min(0).max(100).describe("優先度（足すときは必須）。0〜100 の整数で、大きいほど先に並ぶ（同じなら足した順）");
-   const why = {
-@@ -244,20 +246,20 @@ function deskTools(ctx: ToolContext): ToolDef[] {
+@@ -276,14 +278,14 @@ function deskTools(ctx: ToolContext): ToolDef[] {
      ),
      def(
        "todo_list",
--      "TODO の一覧（区分ごとに、優先度の高い順で ID・題名・優先度・期限・メッセージ・作業・本文があるか。本文は出さない）。id を渡すと、その 1 件の本文まで出す。done: true で直近 7 日の済んだものも一覧に出す。済んだ TODO の id を渡すと、閉じた理由も出す。",
-+      "TODO の一覧（区分ごとに、優先度の高い順で ID・題名・優先度・期限・PJ・メッセージ・作業・本文があるか。本文は出さない）。id を渡すと、その 1 件の本文まで出す。done: true で直近 7 日の済んだものも一覧に出す。済んだ TODO の id を渡すと、閉じた理由も出す。",
+-      "TODO の一覧（無印と人待ちに分けて、優先度の高い順で ID・題名・状態（印：新規・返信あり・秘書の番）・優先度・期限・メッセージ・作業・本文があるか。本文は出さない）。id を渡すと、その 1 件の本文まで出す。done: true で直近 7 日の済んだものも一覧に出す。済んだ TODO の id を渡すと、閉じた理由も出す。",
++      "TODO の一覧（無印と人待ちに分けて、優先度の高い順で ID・題名・状態（印：新規・返信あり・秘書の番）・優先度・期限・PJ・メッセージ・作業・本文があるか。本文は出さない）。id を渡すと、その 1 件の本文まで出す。done: true で直近 7 日の済んだものも一覧に出す。済んだ TODO の id を渡すと、閉じた理由も出す。",
        { id: z.string().optional().describe("中身を見る TODO の ID（例 t12）"), done: z.boolean().optional() },
        (a) => (a.id ? desk.todoDetail(a.id) : desk.todoText(!!a.done) || "（空）"),
      ),
      def(
        "todo_add",
--      "TODO を 1 件足す。1 件は、ユーザーのボールの、一度に済ませられる 1 つの行動か 1 つの判断。相手（顧客・チームの人）から見てユーザーのボールでない秘書の作業は、TODO にせず task_add だけで足す。title は動きで書く（例「A さんの PR #12 をレビューしてマージする」）。body は Markdown で、なぜ・やり方・リンク・出どころを書く。quote・link（元の言葉と場所）は必須で、空だと足せない（TODO を開くと本文の上に出る）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
--      { turn, title: z.string(), priority, due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD。例 2026-11-12）。「今日」・曜日・時刻・文は断られる（曜日は画面が付ける。時刻や補足は本文に）"), body: z.string().optional(), quote, link, mirror, ...why },
-+      "TODO を 1 件足す。1 件は、ユーザーのボールの、一度に済ませられる 1 つの行動か 1 つの判断。相手（顧客・チームの人）から見てユーザーのボールでない秘書の作業は、TODO にせず task_add だけで足す。title は動きで書く（例「A さんの PR #12 をレビューしてマージする」）。body は Markdown で、なぜ・やり方・リンク・出どころを書く。quote・link（元の言葉と場所）は必須で、空だと足せない（TODO を開くと本文の上に出る）。pj は案件の札で、案件の TODO には付ける（ユーザーは一覧を PJ ごとに切り替えて見られる）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
-+      { turn, title: z.string(), priority, due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD。例 2026-11-12）。「今日」・曜日・時刻・文は断られる（曜日は画面が付ける。時刻や補足は本文に）"), pj, body: z.string().optional(), quote, link, mirror, ...why },
-       (a) => `足した: ${desk.add(SECRETARY, a as any).todo.id}`,
+-      "TODO を 1 件足す。1 件は、ユーザーのボールの、一度に済ませられる 1 つの行動か 1 つの判断。相手（顧客・チームの人）から見てユーザーのボールでない秘書の作業は、TODO にせず task_add だけで足す。title は動きで書く（例「A さんの PR #12 をレビューしてマージする」）。説明（本文）は bodyPath に、ワークスペースの todos/ に書いた HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る。中身は docs/design.md の「説明の HTML」の部品と色の変数だけで書く）。呼んだ時点の中身を写しにして保存するので、あとでファイルを直したら、同じターンで todo_update にパスを渡す（画面に出るのは写しだけ）。ID は足したあとに決まるから、説明は足してから todos/<ID>.html に書く。quote・link（元の言葉と場所）は必須で、空だと足せない（TODO を開くと説明の上に出る）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
+-      { turn: turn.optional(), title: z.string(), priority, weight: weight.optional(), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD。例 2026-11-12）。「今日」・曜日・時刻・文は断られる（曜日は画面が付ける。時刻や補足は説明に）"), bodyPath: z.string().optional().describe("説明の HTML のパス（ワークスペースからの相対で todos/t12.html。.html だけ、todos/ の外は断る）。呼んだ時点の中身を写しにする。説明がなければ省く"), quote, link, mirror, ...why },
++      "TODO を 1 件足す。1 件は、ユーザーのボールの、一度に済ませられる 1 つの行動か 1 つの判断。相手（顧客・チームの人）から見てユーザーのボールでない秘書の作業は、TODO にせず task_add だけで足す。title は動きで書く（例「A さんの PR #12 をレビューしてマージする」）。説明（本文）は bodyPath に、ワークスペースの todos/ に書いた HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る。中身は docs/design.md の「説明の HTML」の部品と色の変数だけで書く）。呼んだ時点の中身を写しにして保存するので、あとでファイルを直したら、同じターンで todo_update にパスを渡す（画面に出るのは写しだけ）。ID は足したあとに決まるから、説明は足してから todos/<ID>.html に書く。quote・link（元の言葉と場所）は必須で、空だと足せない（TODO を開くと説明の上に出る）。pj は案件の札で、案件の TODO には付ける（ユーザーは一覧を PJ ごとに切り替えて見られる）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
++      { turn: turn.optional(), title: z.string(), priority, weight: weight.optional(), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD。例 2026-11-12）。「今日」・曜日・時刻・文は断られる（曜日は画面が付ける。時刻や補足は説明に）"), pj, bodyPath: z.string().optional().describe("説明の HTML のパス（ワークスペースからの相対で todos/t12.html。.html だけ、todos/ の外は断る）。呼んだ時点の中身を写しにする。説明がなければ省く"), quote, link, mirror, ...why },
+       (a) => {
+         const { bodyPath, ...t } = a;
+         return `足した: ${desk.add(SECRETARY, { ...t, ...bodyOf(bodyPath) } as any).todo.id}`;
+@@ -291,8 +293,8 @@ function deskTools(ctx: ToolContext): ToolDef[] {
      ),
      def(
        "todo_update",
--      "TODO を変える（区分の移動・題名・優先度・期限・本文・元の言葉と場所）。渡した欄だけ変わる（期限・本文は空文字で消す。題名・元の言葉・元の場所は消せない）。body は全部を置き換えるので、前に todo_list（id）で今の本文を読んでから書く。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
--      { id: z.string(), turn: turn.optional(), title: z.string().optional(), priority: priority.optional().describe("優先度（0〜100 の整数・大きいほど先）。外せない"), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD）。空文字で消す"), body: z.string().optional(), quote: quote.optional(), link: link.optional(), mirror, ...why },
-+      "TODO を変える（区分の移動・題名・優先度・期限・PJ・本文・元の言葉と場所）。渡した欄だけ変わる（期限・PJ・本文は空文字で消す。題名・元の言葉・元の場所は消せない）。body は全部を置き換えるので、前に todo_list（id）で今の本文を読んでから書く。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
-+      { id: z.string(), turn: turn.optional(), title: z.string().optional(), priority: priority.optional().describe("優先度（0〜100 の整数・大きいほど先）。外せない"), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD）。空文字で消す"), pj, body: z.string().optional(), quote: quote.optional(), link: link.optional(), mirror, ...why },
-       (a) => `変えた: ${desk.update(SECRETARY, a as any).todo.id}`,
-     ),
-     def(
+-      "TODO を変える（人待ちの付け外し・題名・優先度・重さ・期限・説明・元の言葉と場所）。渡した欄だけ変わる（期限・説明・人待ちは空文字で消す。題名・元の言葉・元の場所は消せない）。説明は bodyPath に、ワークスペースの todos/ の HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る）。呼んだ時点の中身で写しを全部置き換える（元のファイルは編集しない。画面に出るのは写しだけなので、todos/ を直したら、同じターンでこれを呼ぶ。空文字で写しを消す）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
+-      { id: z.string(), turn: turnClear.optional(), title: z.string().optional(), priority: priority.optional().describe("優先度（0〜100 の整数・大きいほど先）。外せない"), weight: weight.optional(), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD）。空文字で消す"), bodyPath: z.string().optional().describe("説明の HTML のパス（ワークスペースからの相対で todos/t12.html。.html だけ、todos/ の外は断る）。呼んだ時点の中身を写しにする。空文字で写しを消す"), quote: quote.optional(), link: link.optional(), mirror, ...why },
++      "TODO を変える（人待ちの付け外し・題名・優先度・重さ・期限・PJ・説明・元の言葉と場所）。渡した欄だけ変わる（期限・PJ・説明・人待ちは空文字で消す。題名・元の言葉・元の場所は消せない）。説明は bodyPath に、ワークスペースの todos/ の HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る）。呼んだ時点の中身で写しを全部置き換える（元のファイルは編集しない。画面に出るのは写しだけなので、todos/ を直したら、同じターンでこれを呼ぶ。空文字で写しを消す）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
++      { id: z.string(), turn: turnClear.optional(), title: z.string().optional(), priority: priority.optional().describe("優先度（0〜100 の整数・大きいほど先）。外せない"), weight: weight.optional(), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD）。空文字で消す"), pj, bodyPath: z.string().optional().describe("説明の HTML のパス（ワークスペースからの相対で todos/t12.html。.html だけ、todos/ の外は断る）。呼んだ時点の中身を写しにする。空文字で写しを消す"), quote: quote.optional(), link: link.optional(), mirror, ...why },
+       (a) => {
+         const { bodyPath, ...t } = a;
+         return `変えた: ${desk.update(SECRETARY, { ...t, ...bodyOf(bodyPath) } as any).todo.id}`;
 diff --git a/engine/lib/web/retired.ts b/engine/lib/web/retired.ts
 index 9fc14398..6f52ead5 100644
 --- a/engine/lib/web/retired.ts
@@ -559,10 +565,10 @@ index 9fc14398..6f52ead5 100644
  const RETIRED_DIR = join(AGENTS_DIR, "_retired");
  let retiredSig = "";
 diff --git a/engine/lib/web/view.ts b/engine/lib/web/view.ts
-index 99c2772e..c551ed1c 100644
+index 17073e26..80599ed5 100644
 --- a/engine/lib/web/view.ts
 +++ b/engine/lib/web/view.ts
-@@ -28,6 +28,7 @@ export function snapshot() {
+@@ -26,6 +26,7 @@ export function snapshot() {
      return {
        name: a.name,
        label: a.label,
@@ -571,20 +577,20 @@ index 99c2772e..c551ed1c 100644
        model,
        modelLabel: modelLabelOf(driverOf(a.runtime), model),
 diff --git a/engine/lib/web/ws.ts b/engine/lib/web/ws.ts
-index ed158929..8ea4b37e 100644
+index 9529f099..5c419d88 100644
 --- a/engine/lib/web/ws.ts
 +++ b/engine/lib/web/ws.ts
 @@ -1,6 +1,6 @@
  // 画面からの頼み（WebSocket のメッセージの振り分け）。受けるかの判断は gate.ts、読み取りは view.ts・retired.ts、書き込みの決まりは app/user-actions.ts（web.ts の分割）
  import type { ServerWebSocket } from "bun";
--import { agents, labelOf } from "../app/agents.ts";
-+import { agents, labelOf, setPj } from "../app/agents.ts";
+-import { agents, labelOf, setLabel } from "../app/agents.ts";
++import { agents, labelOf, setLabel, setPj } from "../app/agents.ts";
  import { desk } from "../app/desk-instance.ts";
  import { SECRETARY } from "../app/paths.ts";
  import { notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions } from "../app/session.ts";
-@@ -171,6 +171,12 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
-     case "rebuild":
-       rebuildSession(key);
+@@ -178,6 +178,12 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
+     case "rename":
+       setLabel(key, msg.label); // 定義の label の行だけを書き換える（読み直しと配信は見回しがやる）
        break;
 +    case "pjSet":
 +      // 画面から PJ を付け替えた：agent.md の pj の行だけを書き換え、読み直して一覧を配り直す。
@@ -596,10 +602,10 @@ index ed158929..8ea4b37e 100644
        // 見出しの札を押した：業務中・業務外を切り替え、秘書に知らせる（通知はしない。押した本人が見ている）
        if (!setWork(msg.on)) break;
 diff --git a/engine/public/js/app.js b/engine/public/js/app.js
-index a2949f24..71961a86 100644
+index 1e03c507..5ae23dc7 100644
 --- a/engine/public/js/app.js
 +++ b/engine/public/js/app.js
-@@ -203,7 +203,7 @@ const RAIL_SECS = [
+@@ -206,7 +206,7 @@ const RAIL_SECS = [
    ["agents", "エージェント", "agents", "#/agents"],
  ];
  const railOpen = { agents: true, todo: true, ...store.get("rail.open", {}) };
@@ -609,18 +615,18 @@ index a2949f24..71961a86 100644
  function railAgents() {
    const cur = shown.view === "chat" || shown.view === "retired" ? shown.name : "";
 diff --git a/engine/public/js/fold.js b/engine/public/js/fold.js
-index 71ac8960..527d718c 100644
+index 432c768b..e145acb8 100644
 --- a/engine/public/js/fold.js
 +++ b/engine/public/js/fold.js
 @@ -1,5 +1,5 @@
  // 畳む・開くの控え（この端末）。1 つのキー（fold）に、既定と違うものだけ置く（既定のままなら何も残らない）。
--// キー：todo:<区分>（TODO の一覧の区分）・todo:done（済んだ TODO）・dlg:memo・dlg:thread（TODO の詳細の欄）
-+// キー：todo:<区分>（TODO の一覧の区分）・todo:done（済んだ TODO）・dlg:memo・dlg:thread（TODO の詳細の欄）・agent:pj:<PJ>（エージェントの一覧の PJ ごとのまとめ）
+-// キー：todo:<区分>（TODO の一覧の区分）・todo:done（済んだ TODO）・dlg:memo・dlg:thread（TODO の詳細の欄）・band:<t の ID>（チャットの TODO の帯。同じ TODO が別の日の帯として現れても同じ控え。既定は開く）
++// キー：todo:<区分>（TODO の一覧の区分）・todo:pj:<PJ>（TODO の一覧の PJ ごとのまとめ）・todo:done（済んだ TODO）・dlg:memo・dlg:thread（TODO の詳細の欄）・agent:pj:<PJ>（エージェントの一覧の PJ ごとのまとめ）・band:<t の ID>（チャットの TODO の帯。同じ TODO が別の日の帯として現れても同じ控え。既定は開く）
  import { store } from "./util.js";
  
  const KEY = "fold";
 diff --git a/engine/public/js/protocol.js b/engine/public/js/protocol.js
-index 1b5b5827..056ec977 100644
+index 477ba448..a99e90e5 100644
 --- a/engine/public/js/protocol.js
 +++ b/engine/public/js/protocol.js
 @@ -19,6 +19,7 @@ export const TO_SERVER = {
@@ -628,9 +634,9 @@ index 1b5b5827..056ec977 100644
    stopTask: { agent: "live", fields: { taskId: "string" } },
    rebuild: { agent: "live", fields: {} },
 +  pjSet: { agent: "live", fields: { pj: "string" } }, // PJ ラベルの付け替え（agent.md の先頭の YAML の pj 行。空文字で外す）
+   rename: { agent: "live", fields: { label: "string" } }, // 表示名を変える（定義の label の行だけを書き換える）
    search: { fields: { q: "string" } },
    desk: { fields: {} },
-   usageDetail: { fields: {} },
 diff --git a/engine/public/js/views/agents-logic.js b/engine/public/js/views/agents-logic.js
 new file mode 100644
 index 00000000..c4387e97
@@ -737,20 +743,20 @@ index f6b43692..c2ee06be 100644
    );
  }
 diff --git a/engine/public/js/views/changes.js b/engine/public/js/views/changes.js
-index ad199f95..72b27a98 100644
+index 8821d658..8e1d21be 100644
 --- a/engine/public/js/views/changes.js
 +++ b/engine/public/js/views/changes.js
-@@ -13,7 +13,7 @@ import { turnName } from "./turns.js";
+@@ -12,7 +12,7 @@ import { WEIGHT_LABELS, turnName } from "./turns.js";
  
  // 種類の札（TODO の行の札と同じ形・言葉・色）
  const ACT = { add: ["新しい", "k-new"], update: ["変更", "k-upd"], done: ["済んだ", "k-done"], remove: ["消した", "k-del"] };
--const FIELD = { turn: "区分", title: "題名", priority: "優先度", due: "期限", body: "本文", quote: "元の言葉", link: "元の場所" };
-+const FIELD = { turn: "区分", title: "題名", priority: "優先度", due: "期限", pj: "PJ", body: "本文", quote: "元の言葉", link: "元の場所" };
+-const FIELD = { turn: "区分", title: "題名", priority: "優先度", weight: "重さ", due: "期限", quote: "元の言葉", link: "元の場所" };
++const FIELD = { turn: "区分", title: "題名", priority: "優先度", weight: "重さ", due: "期限", pj: "PJ", body: "本文", quote: "元の言葉", link: "元の場所" };
  const opened = new Map(); // 開け閉めしたもの（キー → 開閉。既定と同じに戻したら消す）
  let box = null;
  let active = false;
 diff --git a/engine/public/js/views/chat.js b/engine/public/js/views/chat.js
-index 781b0973..e33c3a8d 100644
+index bf73b129..079fa26b 100644
 --- a/engine/public/js/views/chat.js
 +++ b/engine/public/js/views/chat.js
 @@ -43,7 +43,25 @@ const comp = composer({
@@ -798,10 +804,10 @@ index 781b0973..e33c3a8d 100644
      h("button", { type: "button", role: "menuitem", html: `${icon("calendar")}日時へ移動`, onclick: () => ((menuEl.hidden = true), openJump()) }),
      h("button", { type: "button", role: "menuitem", html: `${icon("chevron")}${expandAll ? "すべて畳む" : "すべて開く"}`, onclick: () => ((menuEl.hidden = true), setExpandAll(!expandAll)) }),
 +    h("button", { type: "button", role: "menuitem", text: "PJ を付け替える", onclick: () => ((menuEl.hidden = true), openPj()) }),
-     a?.sessionId ? h("button", { type: "button", role: "menuitem", html: `${icon("chat")}会話 ID をコピー`, onclick: () => ((menuEl.hidden = true), copyText(a.sessionId, "会話 ID をコピーしました")) }) : null,
-     a?.sessionId
+     a
        ? h("button", {
-@@ -157,7 +177,7 @@ function retiredHead(ret) {
+           type: "button",
+@@ -171,7 +191,7 @@ function retiredHead(ret) {
      h("button", { type: "button", role: "menuitem", html: `${icon("calendar")}日時へ移動`, onclick: () => ((menuEl.hidden = true), openJump()) }),
      h("button", { type: "button", role: "menuitem", html: `${icon("chevron")}${expandAll ? "すべて畳む" : "すべて開く"}`, onclick: () => ((menuEl.hidden = true), setExpandAll(!expandAll)) }),
    );
@@ -829,10 +835,10 @@ index 56704c25..10cafa66 100644
 +  return h("div", { class: "list-tabs" }, tab("todo", "TODO", "#/todo", todos), tab("tasks", "秘書の作業", "#/tasks", works), extra, h("a", { class: "icon-btn list-tabs-act", href: "#/changes", title: "変化", "aria-label": "変化", html: icon("changes") }));
  }
 diff --git a/engine/public/js/views/talk-logic.js b/engine/public/js/views/talk-logic.js
-index c866c792..c0220d0f 100644
+index 17ce5596..707652b7 100644
 --- a/engine/public/js/views/talk-logic.js
 +++ b/engine/public/js/views/talk-logic.js
-@@ -52,6 +52,22 @@ export function groupByTurn(todos, turns) {
+@@ -54,6 +54,22 @@ export function groupByTurn(todos, turns) {
    return groups.filter((g) => g.items.length);
  }
  
@@ -856,56 +862,59 @@ index c866c792..c0220d0f 100644
  // 控えの置き場 st は { get(key), set(key, v) → 入れられたか, del(key), keys() }（sessionStorage を webStore で包んだもの。試験では Map で差し替える）。
  // タブごとに分かれる（localStorage だと、ほかのタブが画像のない控えを見つけて消してしまう）。同じタブの読み込み直しでは残り、タブを閉じると消える。
 diff --git a/engine/public/js/views/todo-dialog.js b/engine/public/js/views/todo-dialog.js
-index edc5993f..d2236bf6 100644
+index cf986f45..b3e2d630 100644
 --- a/engine/public/js/views/todo-dialog.js
 +++ b/engine/public/js/views/todo-dialog.js
 @@ -1,6 +1,6 @@
  // TODO の詳細（ダイアログ。PC もスマホも同じ形：上下に余白のある枠で、中だけが流れる。外側を押すか × か戻る操作で閉じる）。開いたら todoOpen を送り、todoDetail で描く。
  // 作業（#/tasks/<s の ID>）も同じ枠で開く（読むだけ：題名・優先度・期限・メモ・付いている TODO。書く欄・済んだにするはなく、サーバーにも頼まない）。
--// 上の帯：ID・変化（その TODO に絞った変化の一覧へ）・済んだにする・×。中身：題名・区分・優先度・期限 → 元のメッセージ（押すとチャットのそこへ）・外のリンク → 本文 → 秘書の作業（畳む）→ 関連メッセージ（畳む）→ 書く欄（下に固定）。
-+// 上の帯：ID・変化（その TODO に絞った変化の一覧へ）・済んだにする・×。中身：題名・区分・優先度・期限・PJ（どれも読むだけ。PJ を付けるのは秘書） → 元のメッセージ（押すとチャットのそこへ）・外のリンク → 本文 → 秘書の作業（畳む）→ 関連メッセージ（畳む）→ 書く欄（下に固定）。
+-// 上の帯：ID・変化（その TODO に絞った変化の一覧へ）・済んだにする・×。中身：題名・区分（人待ち）か印（書き込みから出る）・重さ・優先度（TODO は押して選び直せる。済んだ TODO と作業 s は札のまま）・期限 → 元のメッセージ（押すとチャットのそこへ）・外のリンク → 本文 → 秘書の作業（畳む）→ 関連メッセージ（畳む）→ 書く欄（下に固定）。
++// 上の帯：ID・変化（その TODO に絞った変化の一覧へ）・済んだにする・×。中身：題名・区分（人待ち）か印（書き込みから出る）・重さ・優先度（TODO は押して選び直せる。済んだ TODO と作業 s は札のまま）・期限・PJ（読むだけ。PJ を付けるのは秘書） → 元のメッセージ（押すとチャットのそこへ）・外のリンク → 本文 → 秘書の作業（畳む）→ 関連メッセージ（畳む）→ 書く欄（下に固定）。
  // 書く欄から送った文は、その TODO の札つきでチャットにも出る（chatSend の todo）。開いただけでは何も既読にしない（既読の仕組みはない）。
  // 下の画面は動かさない（チャットから開いても、チャットの読んでいた位置を保つ）。描き直しは、中身が変わったときだけ（開け閉めは fold に覚える）。
  import { composer } from "../composer.js";
-@@ -16,7 +16,7 @@ import { bindTodo, msgRow, pendingFor, quoteRef, sendTodo } from "./talk.js"; //
+@@ -17,7 +17,7 @@ import { bindTodo, msgRow, pendingFor, quoteRef, sendTodo } from "./talk.js"; //
  import { sourceOf } from "./todo-dialog-logic.js";
  import { tag as todoTag } from "./todo-tags.js";
  import { dueClass } from "./todo.js";
--import { TURN_LABELS, priorityTag } from "./turns.js";
-+import { TURN_LABELS, pjTag, priorityTag } from "./turns.js";
+-import { TURN_LABELS, markLabel, priorityEditable, prioritySelect, priorityTag, weightTag } from "./turns.js";
++import { TURN_LABELS, markLabel, pjTag, priorityEditable, prioritySelect, priorityTag, weightTag } from "./turns.js";
  
  const NEAR = 80; // 底から、この近さなら「底にいる」とみなす（px）
  
-@@ -223,6 +223,7 @@ function build(t) {
-         { class: "dlg-meta" },
-         done ? h("span", { class: "tag-turn t-done", text: "済み" }) : turnTag(t.turn),
-         priorityTag(t),
+@@ -233,6 +233,7 @@ function build(t) {
+         done ? h("span", { class: "tag-turn t-done", text: "済み" }) : stateTag(t),
+         weightTag(t),
+         priorityEditable(t) ? prioritySelect(t, (priority) => send({ type: "todoPriority", id: t.id, priority })) : priorityTag(t),
 +        pjTag(t),
-         t.due ? h("span", { class: `due ${done || t.turn !== "you" ? "" : dueClass(t.due)}`, text: isDue(t.due) ? `期限 ${dueText(t.due)}` : "期限がおかしい" }) : null,
+         t.due ? h("span", { class: `due ${done || t.turn ? "" : dueClass(t.due)}`, text: isDue(t.due) ? `期限 ${dueText(t.due)}` : "期限がおかしい" }) : null,
        ),
      ),
 diff --git a/engine/public/js/views/todo.js b/engine/public/js/views/todo.js
-index e49fc83b..5a785420 100644
+index 7b637fbf..6e17e5e4 100644
 --- a/engine/public/js/views/todo.js
 +++ b/engine/public/js/views/todo.js
-@@ -1,12 +1,13 @@
--// TODO：ユーザーのやること。区分ごと（あなたの番が上）。区分の見出しを押すと畳める（この端末に覚える）。
-+// TODO：ユーザーのやること。区分ごと（あなたの番が上）、または PJ（案件）ごとにまとめる。どちらで見るかは、上の帯の切り替えで選び、この端末に覚える。
+@@ -1,7 +1,8 @@
+-// TODO：ユーザーのやること。区分は 2 つ（無印・人待ち。無印が上）。区分の見出しを押すと畳める（この端末に覚える）。
++// TODO：ユーザーのやること。区分ごと（無印が上）、または PJ（案件）ごとにまとめる。どちらで見るかは、上の帯の切り替えで選び、この端末に覚える。
 +// 見出しを押すと畳める（こちらもこの端末に覚える）。PJ のないものは「PJ なし」にまとめ、最後に置く。
+ // 行の右端は印：無印の TODO は、付いたチャットの書き込みから決まる（新規・返信あり・秘書の番）。人待ちは「人待ち」。既読や、開いたことでは変わらない
  // 行を押すと詳細（todo-dialog.js。URL は #/todo/<ID>）が画面に重なって開く。上に「次にやること」を 1 行。右上の時計の印は、変化の画面への入口。
 -// 済んだにする・戻すは、詳細の中のボタンだけ（一覧の行には置かない。区分や付け先はあなたからは直さない。秘書にチャットで頼む）。
 +// 済んだにする・戻すは、詳細の中のボタンだけ（一覧の行には置かない。区分・PJ・付け先はあなたからは直さない。秘書にチャットで頼む）。
+ // 変えられるのは優先度だけ（行の札を押して 0〜100 を 10 刻みで選ぶ。済んだ TODO は札のまま）。重さ（軽・中・重）は秘書が付ける札で、あなたからは変えられない。
  // 区分と並び（優先度の順）はサーバーが決めて渡す。ここは並べるだけ
- import { fold, migrateFold } from "../fold.js";
+ import { send } from "../conn.js";
+@@ -9,7 +10,7 @@ import { fold, migrateFold } from "../fold.js";
  import { S } from "../state.js";
  import { div, dueText, h, isDue, plain, store } from "../util.js";
  import { listTabs, nextLine } from "./next-line.js";
 -import { groupByTurn } from "./talk-logic.js";
 +import { groupByPj, groupByTurn } from "./talk-logic.js";
- import { TURN_LABELS, TURNS, priorityTag } from "./turns.js";
+ import { TURN_LABELS, TURNS, markLabel, priorityEditable, prioritySelect, priorityTag, weightTag } from "./turns.js";
  
  // 期限の近さ：過ぎた・今日・明日 → 赤、3 日以内 → 黄（期限は日付だけ。日付でない値は色を付けない）
-@@ -18,6 +19,10 @@ export function dueClass(due) {
+@@ -21,6 +22,10 @@ export function dueClass(due) {
    return days <= 1 ? "due-now" : days <= 3 ? "due-soon" : "";
  }
  
@@ -916,8 +925,8 @@ index e49fc83b..5a785420 100644
  migrateFold(store, fold); // 前の版の「済んだ」の開け閉めを引き継ぐ
  
  export function show(_route, ui) {
-@@ -52,6 +57,13 @@ function row(t) {
-   return listRow(t, { href: `#/todo/${encodeURIComponent(t.id)}`, body: t.body ?? "", last: chat?.last ? `最後 ${chat.last}` : "", cls: `t-${TURN_LABELS[t.turn] ? t.turn : "odd"}`, dueCls: t.turn !== "you" ? "" : dueClass(t.due), data: { todo: t.id } });
+@@ -69,6 +74,13 @@ function row(t) {
+   });
  }
  
 +// 見方の切り替え（見出しの帯に置く）。押したらその場で組み直し、次に開いたときも同じ見方にする
@@ -930,7 +939,7 @@ index e49fc83b..5a785420 100644
  // 畳める区分。開け閉めは fold に控える（k：キー、dflt：控えがないときに開くか）
  export function section(k, dflt, head, rows, cls = "") {
    const d = h("details", { class: `todo-sec ${cls}`.trim() }, h("summary", { class: "lane-h" }, ...head), h("div", { class: "todo-rows" }, ...rows));
-@@ -63,15 +75,19 @@ export function section(k, dflt, head, rows, cls = "") {
+@@ -80,16 +92,20 @@ export function section(k, dflt, head, rows, cls = "") {
  function render(ui) {
    const box = ui.scroll("todo");
    const page = div("page todo-page");
@@ -942,27 +951,28 @@ index e49fc83b..5a785420 100644
    const live = S.desk.todos.filter((t) => !t.doneAt); // 区分 → 優先度の順はサーバーが決めている
    if (!live.length) page.append(div("empty big", "TODO はありません"));
 -  for (const g of groupByTurn(live, TURNS)) {
--    const name = TURN_LABELS[g.turn] ?? "区分がおかしいもの";
--    page.append(section(`todo:${g.turn}`, true, [h("span", { class: `tag-turn t-${g.turn}`, text: name }), h("span", { class: "count", text: `${g.items.length} 件` })], g.items.map(row)));
+-    const name = g.turn === "odd" ? "区分がおかしいもの" : (TURN_LABELS[g.turn] ?? "区分がおかしいもの");
+-    const cls = g.turn === "" ? "none" : g.turn; // 無印は色の名前がない（t-none）
+-    page.append(section(`todo:${g.turn}`, true, [h("span", { class: `tag-turn t-${cls}`, text: name }), h("span", { class: "count", text: `${g.items.length} 件` })], g.items.map(row)));
 +  if (groupMode() === "pj") {
 +    for (const g of groupByPj(live)) page.append(section(`todo:pj:${g.pj}`, true, [h("span", { class: "tag", text: g.pj }), h("span", { class: "count", text: `${g.items.length} 件` })], g.items.map(row)));
 +  } else {
 +    for (const g of groupByTurn(live, TURNS)) {
-+      const name = TURN_LABELS[g.turn] ?? "区分がおかしいもの";
-+      page.append(section(`todo:${g.turn}`, true, [h("span", { class: `tag-turn t-${g.turn}`, text: name }), h("span", { class: "count", text: `${g.items.length} 件` })], g.items.map(row)));
++      const name = g.turn === "odd" ? "区分がおかしいもの" : (TURN_LABELS[g.turn] ?? "区分がおかしいもの");
++      const cls = g.turn === "" ? "none" : g.turn; // 無印は色の名前がない（t-none）
++      page.append(section(`todo:${g.turn}`, true, [h("span", { class: `tag-turn t-${cls}`, text: name }), h("span", { class: "count", text: `${g.items.length} 件` })], g.items.map(row)));
 +    }
    }
    const done = S.desk.todos.filter((t) => t.doneAt).sort((a, b) => String(b.doneAt).localeCompare(String(a.doneAt)));
    if (done.length) page.append(section("todo:done", false, [h("span", { text: "済んだ" }), h("span", { class: "count", text: String(done.length) }), h("small", { text: "直近 7 日" })], done.map(row), "todo-done"));
 diff --git a/engine/public/js/views/turns.js b/engine/public/js/views/turns.js
-index a2cff740..05cf731b 100644
+index 482164ef..e448f7ef 100644
 --- a/engine/public/js/views/turns.js
 +++ b/engine/public/js/views/turns.js
-@@ -12,3 +12,12 @@ export function priorityTag(x) {
-   if (x?.priority === undefined || x?.priority === null) return null;
+@@ -17,6 +17,14 @@ export function priorityTag(x) {
    return priorityBad(x) ? h("span", { class: "tag bad", text: "優先度がおかしい", title: `読んだ値：${JSON.stringify(x.priority)}` }) : h("span", { class: "tag pri", text: `優先度 ${x.priority}` });
  }
-+
+ 
 +// PJ（案件）の札。短い自由文（上限はサーバーの PJ_MAX（lib/core/desk-types.ts）と同じ値）。なければ null。
 +// 優先度と同じく「値があって、読めない」ものがおかしい（無いのは読める。サーバーの ok.pj と同じ）
 +export const PJ_MAX = 20;
@@ -971,11 +981,14 @@ index a2cff740..05cf731b 100644
 +  if (x?.pj === undefined || x?.pj === null) return null;
 +  return pjBad(x) ? h("span", { class: "tag bad", text: "PJ がおかしい", title: `読んだ値：${JSON.stringify(x.pj)}` }) : h("span", { class: "tag", text: `PJ ${x.pj}` });
 +}
+ // 優先度の選択肢（0〜100 を 10 刻み）。画面からは、この 11 個から選ぶだけ（数字は打たない）
+ export const PRIORITY_STEPS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+ // 画面から変えてよいか。済んだ TODO は変えられず（サーバーの update が断る）、値のない・読めないものは札のまま出す（どれも同じ理由：選び直せないので、押せない札にする）
 diff --git a/engine/public/style.css b/engine/public/style.css
-index ac4565d7..b3418d96 100644
+index 0c6a3a74..9383b319 100644
 --- a/engine/public/style.css
 +++ b/engine/public/style.css
-@@ -548,6 +548,12 @@ details.day-sec[open] > summary::before { transform: rotate(90deg); }
+@@ -543,6 +543,12 @@ details.day-sec[open] > summary::before { transform: rotate(90deg); }
  .sec-note { flex: none; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); font-size: 13.5px; color: var(--text-2); }
  .sec-note > span { flex: 1; min-width: 200px; }
  
@@ -988,7 +1001,7 @@ index ac4565d7..b3418d96 100644
  /* 許可のカード */
  .cards { flex: none; max-height: 55vh; overflow-y: auto; padding: 0 20px; }
  .card { max-width: 820px; margin: 10px auto; border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--line)); background: var(--surface); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow); }
-@@ -786,6 +792,11 @@ dialog .dlg-head > strong { flex: 1 1 0; min-width: 0; } /* 仮の幅を 0 に
+@@ -785,6 +791,11 @@ dialog .dlg-head > strong { flex: 1 1 0; min-width: 0; } /* 仮の幅を 0 に
  .list-tab { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-2); text-decoration: none; font-size: 13.5px; }
  .list-tab.on { background: var(--active); border-color: transparent; color: var(--accent); font-weight: 650; }
  .list-tab:hover { background: var(--hover); }
@@ -1188,7 +1201,7 @@ index 00000000..30b30585
 +  });
 +});
 diff --git a/engine/test/agents.test.ts b/engine/test/agents.test.ts
-index 86ae9440..e8bee295 100644
+index 0de4ab2a..607382f0 100644
 --- a/engine/test/agents.test.ts
 +++ b/engine/test/agents.test.ts
 @@ -7,9 +7,9 @@ import { claudeDefReader } from "../lib/adapters/claude-code/definition.ts";
@@ -1213,34 +1226,34 @@ index 86ae9440..e8bee295 100644
        rmSync(dir, { recursive: true, force: true });
        rmSync(gone, { recursive: true, force: true });
 diff --git a/engine/test/desk-rules.test.ts b/engine/test/desk-rules.test.ts
-index cadb45d2..5428a0e4 100644
+index 54845967..59d5eda3 100644
 --- a/engine/test/desk-rules.test.ts
 +++ b/engine/test/desk-rules.test.ts
-@@ -25,12 +25,15 @@ describe("snapshot が画面に渡す規則", () => {
+@@ -26,12 +26,14 @@ describe("snapshot が画面に渡す規則", () => {
      expect(s.todos.map((t) => t.id)).toEqual(["t3", "t2", "t5", "t4", "t6", "t1", "t7"]);
    });
  
--  test("TODO ごとに、区分・優先度が読めるかを付ける", () => {
-+  test("TODO ごとに、区分・優先度・PJ が読めるかを付ける", () => {
-     const [good, bad] = snapshot(desk([todo("t1", { priority: 0 }), todo("t2", { turn: "now", priority: 101 })])).todos;
--    expect(good.ok).toEqual({ turn: true, priority: true });
--    expect(bad.ok).toEqual({ turn: false, priority: false });
-+    expect(good.ok).toEqual({ turn: true, priority: true, pj: true });
-+    expect(bad.ok).toEqual({ turn: false, priority: false, pj: true });
+-  test("TODO ごとに、区分・優先度・重さが読めるかを付ける", () => {
+-    const [good, bad] = snapshot(desk([todo("t1", { priority: 0, weight: "heavy" }), todo("t2", { turn: "now", priority: 101, weight: "huge" })])).todos; // turn: now は前の段の名前で、今の区分ではない
+-    expect(good.ok).toEqual({ turn: true, priority: true, weight: true });
+-    expect(bad.ok).toEqual({ turn: false, priority: false, weight: false });
++  test("TODO ごとに、区分・優先度・重さ・PJ が読めるかを付ける", () => {
++    const [good, bad] = snapshot(desk([todo("t1", { priority: 0, weight: "heavy" }), todo("t2", { turn: "now", priority: 101, weight: "huge", pj: 5 })])).todos; // turn: now は前の段の名前で、今の区分ではない
++    expect(good.ok).toEqual({ turn: true, priority: true, weight: true, pj: true });
++    expect(bad.ok).toEqual({ turn: false, priority: false, weight: false, pj: false });
      expect(snapshot(desk([todo("t1", { priority: 1.5 })])).todos[0].ok).toMatchObject({ priority: false });
--    expect(snapshot(desk([todo("t1")])).todos[0].ok).toMatchObject({ priority: true }); // 無いのは読める（作業と同じ）
-+    expect(snapshot(desk([todo("t1")])).todos[0].ok).toMatchObject({ priority: true, pj: true }); // 無いのは読める（作業と同じ）
+-    expect(snapshot(desk([todo("t1")])).todos[0].ok).toMatchObject({ priority: true, weight: true }); // 無いのは読める（作業と同じ）
++    expect(snapshot(desk([todo("t1")])).todos[0].ok).toMatchObject({ priority: true, weight: true, pj: true }); // 無いのは読める（作業と同じ）
 +    expect(snapshot(desk([todo("t1", { pj: "経費精算" })])).todos[0].ok).toMatchObject({ pj: true });
-+    expect(snapshot(desk([todo("t1", { pj: 5 })])).todos[0].ok).toMatchObject({ pj: false });
 +    expect(snapshot(desk([todo("t1", { pj: "あ".repeat(21) })])).todos[0].ok).toMatchObject({ pj: false });
    });
  
-   test("区分の並び・名前（前の段も）・前の段が今のどの区分か", () => {
+   test("区分の並び・名前（前の区分・前の段の名前も）", () => {
 diff --git a/engine/test/desk.test.ts b/engine/test/desk.test.ts
-index ca58c0bc..e1152dd8 100644
+index 64d94370..621fa554 100644
 --- a/engine/test/desk.test.ts
 +++ b/engine/test/desk.test.ts
-@@ -122,9 +122,17 @@ describe("TODO の追加", () => {
+@@ -134,9 +134,17 @@ describe("TODO の追加", () => {
    });
    test("省いた欄は持たない", () => {
      const t = mk().desk.add("secretary", A).todo;
@@ -1259,9 +1272,9 @@ index ca58c0bc..e1152dd8 100644
 +    expect(x.reopen().get("t1")!.pj).toBe("経費 精算");
 +    expect(mk().desk.add("secretary", { ...A, pj: "あ".repeat(20) }).todo.pj).toHaveLength(20); // 上限ちょうどは通る
    });
-   test("新しい記録の audience はいつも human（区分が秘書が対応中でも）", () => {
+   test("新しい記録の audience はいつも human（人待ちでも）", () => {
      const x = mk();
-@@ -168,6 +176,8 @@ describe("TODO の追加", () => {
+@@ -185,6 +193,8 @@ describe("TODO の追加", () => {
      ["期限が存在しない日", { due: "2026-02-30" }],
      ["期限に曜日付き", { due: "2026-11-12（木）" }],
      ["本文が空白だけ", { body: "  \n" }],
@@ -1270,7 +1283,7 @@ index ca58c0bc..e1152dd8 100644
      ["元の場所がないチケット", { link: "k99" }],
      ["元の場所が秘書のメッセージ", { link: "m1" }],
      ["要約が空", { summary: "" }],
-@@ -297,6 +307,19 @@ describe("TODO の更新", () => {
+@@ -320,6 +330,19 @@ describe("TODO の更新", () => {
      expect(x.desk.update("secretary", { id: "t1", priority: 0, ...WHY }).todo.priority).toBe(0);
      expect(x.desk.update("secretary", { id: "t1", priority: 0, ...WHY }).change.diff).toEqual([]); // 変わらない欄は diff に出ない
    });
@@ -1290,7 +1303,7 @@ index ca58c0bc..e1152dd8 100644
    test("元の言葉・場所は直せる（変えたあとの組を確かめる）", () => {
      const x = setup();
      expect(x.desk.update("secretary", { id: "t1", quote: " 新しい言葉 ", ...WHY }).todo.quote).toBe("新しい言葉");
-@@ -331,6 +354,8 @@ describe("TODO の更新", () => {
+@@ -358,6 +381,8 @@ describe("TODO の更新", () => {
      ["期限が日付でない", { due: "明日" }],
      ["期限が存在しない日", { due: "2026-06-31" }],
      ["本文が空白だけ", { body: "   " }],
@@ -1299,7 +1312,7 @@ index ca58c0bc..e1152dd8 100644
      ["元の場所がないチケット", { link: "k99" }],
      ["要約が空", { summary: "" }],
      ["詳細が空白だけ", { detail: " " }],
-@@ -471,6 +496,24 @@ describe("todo_list の文（todoText・todoDetail）", () => {
+@@ -533,6 +558,24 @@ describe("todo_list の文（todoText・todoDetail）", () => {
      expect(s).toContain("引いた言葉");
      expect(() => x.desk.todoDetail("t9")).toThrow(/TODO がない/);
    });
@@ -1321,9 +1334,9 @@ index ca58c0bc..e1152dd8 100644
 +    expect(Object.fromEntries(snap.map((t) => [t.id, t.ok.pj]))).toEqual({ t1: true, t2: true, t3: false, t4: false, t5: true });
 +    expect("pj" in snap.find((t) => t.id === "t5")!).toBe(false);
 +  });
- });
- 
- // ---- 次の一手 ----
+   test("区分の値が読めないときは、人待ちと言わずに「区分がおかしい」と出す（一覧・詳細）", () => {
+     const x = mk();
+     x.desk.add("secretary", { ...A, title: "おかしな区分" });
 diff --git a/engine/test/protocol.test.ts b/engine/test/protocol.test.ts
 index 6e31c86b..6c32ff5d 100644
 --- a/engine/test/protocol.test.ts
@@ -1354,7 +1367,7 @@ index 6e31c86b..6c32ff5d 100644
    test("相手が要らない種類は gone にしない", () => {
      expect(gone("desk", false, false)).toBe(false);
 diff --git a/engine/test/talk-logic.test.ts b/engine/test/talk-logic.test.ts
-index 586f7a2b..6dcd2b0d 100644
+index a40c1476..5158cffe 100644
 --- a/engine/test/talk-logic.test.ts
 +++ b/engine/test/talk-logic.test.ts
 @@ -1,6 +1,6 @@
@@ -1365,9 +1378,9 @@ index 586f7a2b..6dcd2b0d 100644
  import { refExists } from "../public/js/refs-logic.js";
  
  const m = (n: number, by = "secretary", o: Record<string, unknown> = {}) => ({ id: `m${n}`, by, ts: "2026-11-20T10:00:00Z", text: `x${n}`, ...o });
-@@ -57,6 +57,15 @@ describe("並べ方", () => {
-     const g = groupByTurn([t("t1", "working"), t("t2", "you"), t("t3", "weird"), t("t4", "you")], ["you", "waiting", "working"]);
-     expect(g.map((x) => [x.turn, x.items.map((i) => i.id)])).toEqual([["you", ["t2", "t4"]], ["working", ["t1"]], ["odd", ["t3"]]]);
+@@ -58,6 +58,15 @@ describe("並べ方", () => {
+     const g = groupByTurn([t("t1", "waiting"), t("t2"), t("t3", "weird"), t("t4"), t("t5", "waiting")], ["", "waiting"]);
+     expect(g.map((x) => [x.turn, x.items.map((i) => i.id)])).toEqual([["", ["t2", "t4"]], ["waiting", ["t1", "t5"]], ["odd", ["t3"]]]);
    });
 +  test("PJ ごとに分ける：値の名前の順で、PJ なしは最後。中の並びは崩さない。読めない値は PJ なし に寄せる", () => {
 +    const t = (id: string, pj?: unknown) => ({ id, pj });
@@ -1411,19 +1424,19 @@ index 03cc0fb8..baf46a6a 100644
 +  });
 +});
 diff --git a/engine/test/tools.test.ts b/engine/test/tools.test.ts
-index a1b4e46f..f4fc2831 100644
+index a4db30b1..27db5a87 100644
 --- a/engine/test/tools.test.ts
 +++ b/engine/test/tools.test.ts
-@@ -35,7 +35,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
+@@ -37,7 +37,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
      has: (a) => ["secretary", "dev", "pm"].includes(a),
      names: () => ["secretary", "dev", "pm"],
      labelOf: (a) => `L-${a}`,
 -    listAgents: () => [{ name: "dev", label: "開発", purpose: "直す", phase: "open", busy: true }, { name: "pm", label: "PM", purpose: "見る", phase: "closed", busy: false }],
 +    listAgents: () => [{ name: "dev", label: "開発", purpose: "直す", pj: "経費精算", phase: "open", busy: true }, { name: "pm", label: "PM", purpose: "見る", pj: "", phase: "closed", busy: false }],
      desk,
+     workspace: ws,
      remind: {
-       add: (a) => (reminds.push(["add", a]), "足した"),
-@@ -98,9 +98,9 @@ describe("send・list_agents・request", () => {
+@@ -101,9 +101,9 @@ describe("send・list_agents・request", () => {
      expect(b).toEqual({ text: "自分には送れない", isError: true });
      expect(relayed).toEqual([]);
    });
@@ -1435,28 +1448,28 @@ index a1b4e46f..f4fc2831 100644
    });
    test("request は元の言葉・場所を確かめ、おかしければ何も配らない", async () => {
      const { tools, relayed } = ctxOf();
-@@ -154,6 +154,29 @@ describe("机の道具（TODO・作業）", () => {
-     expect((await tools.todo_add.handle({ lane: "user", title: "題", ...Q, ...WHY })).isError).toBe(true);
-     expect(desk.todos).toHaveLength(0);
+@@ -223,6 +223,29 @@ describe("机の道具（TODO・作業）", () => {
+     expect((await tools.todo_update.handle({ id: "t1", bodyPath: "todos/none.html", ...WHY })).text).toContain("説明のファイルがない");
+     expect((await tools.todo_update.handle({ id: "t1", bodyPath: "todos/empty.html", ...WHY })).text).toContain("説明のファイルが空");
    });
 +  test("todo_add・todo_update は PJ を受け、付け替え・空文字で消せる。文字でない・長すぎる PJ は断り、何も保存しない", async () => {
 +    const { tools, desk } = ctxOf();
-+    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY, pj: " 経費 精算 " });
++    await tools.todo_add.handle({ title: "題", ...Q, ...WHY, pj: " 経費 精算 " });
 +    expect(desk.get("t1")?.pj).toBe("経費 精算");
 +    expect(text(await tools.todo_update.handle({ id: "t1", ...WHY, pj: "採用" }))).toBe("変えた: t1");
 +    expect(desk.get("t1")?.pj).toBe("採用");
 +    const before = JSON.stringify([desk.todos, desk.changes]);
 +    for (const pj of [5, "あ".repeat(21)]) expect((await tools.todo_update.handle({ id: "t1", ...WHY, pj } as any)).isError).toBe(true);
 +    expect(JSON.stringify([desk.todos, desk.changes])).toBe(before);
-+    expect((await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY, pj: 5 } as any)).isError).toBe(true);
++    expect((await tools.todo_add.handle({ title: "題", ...Q, ...WHY, pj: 5 } as any)).isError).toBe(true);
 +    expect(desk.todos).toHaveLength(1);
 +    await tools.todo_update.handle({ id: "t1", ...WHY, pj: "" });
 +    expect(desk.get("t1")?.pj).toBeUndefined();
 +  });
 +  test("todo_list は PJ を 1 行に出す（付けていないものには出さない）。id を渡した 1 件にも出る", async () => {
 +    const { tools } = ctxOf();
-+    await tools.todo_add.handle({ turn: "you", title: "経費の確認", ...Q, ...WHY, pj: "経費精算" });
-+    await tools.todo_add.handle({ turn: "you", title: "ふつうの題", ...Q, ...WHY });
++    await tools.todo_add.handle({ title: "経費の確認", ...Q, ...WHY, pj: "経費精算" });
++    await tools.todo_add.handle({ title: "ふつうの題", ...Q, ...WHY });
 +    const s = text(await tools.todo_list.handle({}));
 +    expect(s).toContain("PJ：経費精算");
 +    expect(s.split("\n").find((l) => l.includes("ふつうの題"))).not.toContain("PJ");
@@ -1464,4 +1477,4 @@ index a1b4e46f..f4fc2831 100644
 +  });
    test("chat_read：ない TODO を渡すと断る（空の答えと区別がつかないため）。付いたメッセージがあれば、TODO が閉じたあとでも読める", async () => {
      const { tools, desk } = ctxOf();
-     desk.add("secretary", { turn: "you", title: "題", ...Q, ...WHY });
+     desk.add("secretary", { title: "題", ...Q, ...WHY });
