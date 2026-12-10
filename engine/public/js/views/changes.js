@@ -2,18 +2,17 @@
 // #/changes/<TODO の ID> は、その TODO の行だけに絞る（上の × で外す）。絞り込みでは、日もカードも開き、題名の代わりにその日の最後の記録の要約を出す（履歴として読める）。絞り込みは、机が渡した直近の変化（snapshot.changes）の中から選ぶ。
 // 行は机（lib/core/desk-changes.ts の changeRows）が作って渡す。ここは並べて見せるだけ。既読の管理はない。
 // 行の経過（steps）の中身は、机が `desk.steps`（記録の ID → 記録）に載せて渡す（lib/core/desk-changes.ts の stepRecords）。
-import { diffCount, lineDiff } from "../diff.js";
 import { mdDiv } from "../md.js";
-import { del, ins, pen, penBody } from "../redpen.js";
+import { del, ins, pen } from "../redpen.js";
 import { linkRefs } from "../refs.js";
 import { S } from "../state.js";
 import { btn, dayLabel, div, dueText, h, hhmm, iconBtn, listBox } from "../util.js";
 import { groupByDay } from "./changes-logic.js";
-import { turnName } from "./turns.js";
+import { WEIGHT_LABELS, turnName } from "./turns.js";
 
 // 種類の札（TODO の行の札と同じ形・言葉・色）
 const ACT = { add: ["新しい", "k-new"], update: ["変更", "k-upd"], done: ["済んだ", "k-done"], remove: ["消した", "k-del"] };
-const FIELD = { turn: "区分", title: "題名", priority: "優先度", due: "期限", pj: "PJ", body: "本文", quote: "元の言葉", link: "元の場所" };
+const FIELD = { turn: "区分", title: "題名", priority: "優先度", weight: "重さ", due: "期限", pj: "PJ", body: "本文", quote: "元の言葉", link: "元の場所" };
 const opened = new Map(); // 開け閉めしたもの（キー → 開閉。既定と同じに戻したら消す）
 let box = null;
 let active = false;
@@ -89,7 +88,7 @@ function card(r, ui) {
     h(
       "div",
       { class: "chg-body" },
-      diffList(r.diff, r.kinds.includes("add"), key),
+      diffList(r.diff, r.kinds.includes("add")),
       steps(r, key),
       live ? h("div", { class: "chg-actions" }, btn("TODO を開く", () => ui.go(`#/todo/${encodeURIComponent(r.todo)}`), "sm")) : null,
     );
@@ -110,31 +109,23 @@ function steps(r, key) {
   );
 }
 
-// 値を赤ペンで（前 → 今）。区分は名前で、期限は曜日つきで比べる
-const shown = (field, v) => (v === undefined || v === null || v === "" ? undefined : field === "turn" ? String(turnName(S.desk, v)) : field === "due" ? dueText(v) : String(v));
+// 値を赤ペンで（前 → 今）。区分・重さは名前で、期限は曜日つきで比べる
+const shown = (field, v) =>
+  v === undefined || v === null || v === "" ? undefined : field === "turn" ? String(turnName(S.desk, v)) : field === "weight" ? (WEIGHT_LABELS[v] ?? String(v)) : field === "due" ? dueText(v) : String(v);
 function val(field, before, after) {
   const [b, a] = [shown(field, before), shown(field, after)];
-  // 区分は言葉の一部が同じでも別のもの、優先度は数（5 → 50 の「5」だけ残すと読み違える）なので、丸ごと消して足す
-  if (field === "turn" || field === "priority") return [b ? del(b) : h("span", { class: "none", text: "なし" }), h("span", { class: "arrow", text: "→" }), a ? ins(a) : h("span", { class: "none", text: "なし" })];
+  // 区分は言葉の一部が同じでも別のもの、優先度は数（5 → 50 の「5」だけ残すと読み違える）、重さも 1 字（軽と重）なので、丸ごと消して足す
+  if (field === "turn" || field === "priority" || field === "weight") return [b ? del(b) : h("span", { class: "none", text: "なし" }), h("span", { class: "arrow", text: "→" }), a ? ins(a) : h("span", { class: "none", text: "なし" })];
   if (!a && b) return [del(b), h("span", { class: "none", text: "（なしに）" })];
   return pen(b, a);
 }
 
 // 項目ごとの差分（diff は前 → 今の並び）。足したときは、新しい値をそのまま出す（全部が新しいので印は付けない）
-function diffList(diff, adding, key) {
+// 本文は出さない（説明は HTML で長く、読む量を減らすのが目的。要約 summary と詳細 detail で読む）。サーバーも本文の前後は渡さない
+function diffList(diff, adding) {
   if (!diff?.length) return null;
   const rows = diff
     .filter((d) => d.field !== "body" && !(adding && d.field === "title")) // 足したときの題名は、見出しに出ている
     .map((d) => h("div", { class: "diff-row" }, h("span", { class: "diff-k", text: FIELD[d.field] ?? d.field }), h("span", { class: "diff-v" }, ...(adding ? [shown(d.field, d.after) ?? "なし"] : val(d.field, d.before, d.after)))));
-  const b = diff.find((d) => d.field === "body");
-  if (!rows.length && !b) return null;
-  return h("div", { class: "diff" }, ...rows, b ? bodyDiff(b, adding, key) : null);
-}
-
-function bodyDiff(d, adding, key) {
-  if (adding) return h("div", { class: "diff-row" }, h("span", { class: "diff-k", text: "本文" }), h("span", { class: "diff-v" }, linkRefs(mdDiv(d.after))));
-  const { add, del: gone } = diffCount(lineDiff(d.before, d.after)); // 何行変わったか（見出しに出す数）
-  if (!add && !gone) return h("div", { class: "diff-row" }, h("span", { class: "diff-k", text: "本文" }), h("span", { class: "diff-v muted", text: "改行などの見た目に出ない違いだけ" }));
-  // 大きな差分（40 行より多い）は畳んでおく
-  return remembered(`body:${key}`, add + gone <= 40, "diff-body", h("summary", {}, h("span", { text: "本文" }), h("span", { class: "n-add", text: `+${add} 行` }), h("span", { class: "n-del", text: `−${gone} 行` })), () => penBody(d.before, d.after));
+  return rows.length ? h("div", { class: "diff" }, ...rows) : null;
 }

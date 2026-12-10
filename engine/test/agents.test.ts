@@ -1,6 +1,6 @@
 // 定義の読み方（adapters/claude-code/definition.ts）と読み直しの差（core/agent-diff.ts）。偽の差分・一時フォルダだけ
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { claudeDefReader } from "../lib/adapters/claude-code/definition.ts";
@@ -201,6 +201,107 @@ describe("道具の選び方（agent.md の tools 欄）", () => {
       expect(C.agents.get("tk-rec")!.tools).toEqual(["github-watch"]);
     } finally {
       rmSync(dir("tk-rec"), { recursive: true, force: true });
+    }
+  });
+});
+
+// 画面の「…」→ 名前を変える（lib/web/ws.ts の rename → app/agents.ts の setLabel）は、定義の label の行だけを書き換える
+describe("画面からの表示名の変更（setLabel）", () => {
+  async function setup(tag: string) {
+    const A = await import(`../lib/app/agents.ts?${tag}`);
+    A.registerRuntime("claude-code", claudeDefReader);
+    const { AGENTS_DIR } = await import("../lib/app/paths.ts");
+    const changed: string[] = [];
+    const ev: any = { unreadable() {}, defChanged: (n: string) => changed.push(n), modelChanged() {}, procChanged() {}, removed() {} };
+    const dir = (n: string) => join(AGENTS_DIR, n);
+    const write = (n: string, text: string) => {
+      mkdirSync(dir(n), { recursive: true });
+      writeFileSync(join(dir(n), "agent.md"), text);
+    };
+    const read_ = (n: string) => readFileSync(join(dir(n), "agent.md"), "utf8");
+    return { A, ev, changed, write, dir, read: read_ };
+  }
+
+  test("label の行だけが変わる（ほかの欄も、本文の label: で始まる行もそのまま）。読み直すと新しい label になり、知らせは 1 回", async () => {
+    const { A, ev, changed, write, dir, read } = await setup("label-set");
+    try {
+      const before = "---\nlabel: 旧名\npurpose: 目的\nmodel: opus\n---\n本文\nlabel: 本文の行\n";
+      write("lb-one", before);
+      A.loadAgents(ev, false);
+      A.setLabel("lb-one", "  新しい　名前 ");
+      expect(read("lb-one")).toBe(before.replace("label: 旧名", 'label: "新しい 名前"'));
+      A.loadAgents(ev); // 見回しと同じで、知らせも出す
+      expect(A.agents.get("lb-one")!.label).toBe("新しい 名前");
+      expect(A.agents.get("lb-one")!.purpose).toBe("目的");
+      expect(changed).toEqual(["lb-one"]);
+    } finally {
+      rmSync(dir("lb-one"), { recursive: true, force: true });
+    }
+  });
+
+  test("label の行がない定義には、囲みの先頭に行を足すだけ（ほかはそのまま）", async () => {
+    const { A, ev, write, dir, read } = await setup("label-insert");
+    try {
+      write("lb-none", "---\npurpose: 目的\n---\n本文\n");
+      A.loadAgents(ev, false);
+      A.setLabel("lb-none", "名前");
+      expect(read("lb-none")).toBe('---\nlabel: "名前"\npurpose: 目的\n---\n本文\n');
+    } finally {
+      rmSync(dir("lb-none"), { recursive: true, force: true });
+    }
+  });
+
+  test("CRLF の定義（Windows のメモ帳）は、行末を変えない", async () => {
+    const { A, ev, write, dir, read } = await setup("label-crlf");
+    try {
+      write("lb-crlf", "---\r\nlabel: 旧\r\npurpose: 目的\r\n---\r\n本文\r\n");
+      A.loadAgents(ev, false);
+      A.setLabel("lb-crlf", "新");
+      expect(read("lb-crlf")).toBe('---\r\nlabel: "新"\r\npurpose: 目的\r\n---\r\n本文\r\n');
+    } finally {
+      rmSync(dir("lb-crlf"), { recursive: true, force: true });
+    }
+  });
+
+  test("現名と同じなら書かない（引用符の付いた書き方のまま）", async () => {
+    const { A, ev, write, dir, read } = await setup("label-same");
+    try {
+      write("lb-same", '---\nlabel: "同じ"\n---\n本文\n');
+      A.loadAgents(ev, false);
+      A.setLabel("lb-same", "同じ");
+      expect(read("lb-same")).toBe('---\nlabel: "同じ"\n---\n本文\n');
+    } finally {
+      rmSync(dir("lb-same"), { recursive: true, force: true });
+    }
+  });
+
+  test("空・長すぎ・いない名前・囲みのない定義は断る（画面には toast で返る）", async () => {
+    const { A, ev, write, dir, read } = await setup("label-bad");
+    try {
+      write("lb-ok", "---\nlabel: 名\n---\n本文\n");
+      write("lb-open", "label: 名\n本文\n");
+      A.loadAgents(ev, false);
+      expect(() => A.setLabel("lb-ok", "  ")).toThrow("名前が空です");
+      expect(() => A.setLabel("lb-ok", "あ".repeat(41))).toThrow("名前が長すぎます");
+      expect(() => A.setLabel("lb-absent", "名")).toThrow("はいません");
+      expect(() => A.setLabel("lb-open", "名")).toThrow("囲みがない");
+      expect(read("lb-ok")).toBe("---\nlabel: 名\n---\n本文\n");
+    } finally {
+      for (const n of ["lb-ok", "lb-open"]) rmSync(dir(n), { recursive: true, force: true });
+    }
+  });
+
+  test("\\ は YAML の逃げ文字として重ねて書き、読み直すと元の文字列に戻る（BOM は残す）", async () => {
+    const { A, ev, write, dir, read } = await setup("label-escape");
+    try {
+      write("lb-esc", "\ufeff---\nlabel: 旧\n---\n本文\n");
+      A.loadAgents(ev, false);
+      A.setLabel("lb-esc", "a\\b");
+      expect(read("lb-esc")).toBe("\ufeff---\n" + 'label: "a\\\\b"' + "\n---\n本文\n");
+      A.loadAgents(ev, false);
+      expect(A.agents.get("lb-esc")!.label).toBe("a\\b");
+    } finally {
+      rmSync(dir("lb-esc"), { recursive: true, force: true });
     }
   });
 });

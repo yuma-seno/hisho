@@ -104,7 +104,7 @@ export interface ToolDef {
 export type AgentRow = { name: string; label: string; purpose: string; pj: string; phase: string; busy: boolean };
 // リマインド・休みの日の表（lib/remind/ops.ts が実物）。誰が呼べるか・宛先がいるかは、道具の側（core/tools.ts）が決める。不正なら投げる
 export interface RemindPort {
-  add(a: { to: string; at?: string; every?: string; text: string }): string;
+  add(a: { to: string; at?: string; every?: string; text: string; skipQuiet?: boolean }): string;
   list(a: { all?: boolean; to?: string }): string; // to を渡すと、その宛先の分だけ
   rm(id: string, to?: string): string; // to を渡すと、その宛先のものだけ
   offdayList(): string;
@@ -127,6 +127,7 @@ export interface ToolContext {
   labelOf(agent: string): string;
   listAgents(): AgentRow[];
   desk: Desk;
+  workspace: string; // ワークスペースの場所（TODO の説明を置く `todos/` の親。道具がパスを写しにするときに読む）
   remind: RemindPort;
   archive: ArchivePort;
   takeUnseenChat(): { m: string; text: string }[]; // 会話に渡したが、モデルがまだ読んでいないユーザーのチャットの書き込み（m は ID、text は届けた文）。返したものは、次からは返さない（1 件につき 1 回まで）。確かめられなければ空
@@ -170,16 +171,18 @@ export type TodoFile = { version?: number; seq?: number; workSeq?: number; next?
 export type ChatLine = ({ k: "msg" } & Message) | { k: "tag"; ts: string; msg: string; todos: string[]; by: By };
 export interface DeskStore {
   readonly notes: string[]; // 読み込みで退けたものの知らせ（立て直しの 4 段目で秘書に送る）
-  loadTodos(): TodoFile | null; // 壊れていれば退けて null
+  readonly unread: string[]; // 読むこと自体ができなかったファイルの名前（OneDrive などの未ダウンロードの可能性。この間、机は読み取り専用で起きる）。読み直して読めたら空になる
+  forgetUnread(): void; // 読み直す前に、読めなかった記録（unread と、notes の「読めなかった」）を捨てる
+  loadTodos(): TodoFile | null; // 壊れていれば退けて null。読めない（未ダウンロード）ときは unread に載せて null
   saveTodos(f: TodoFile): void;
   appendChange(c: Change): void; // 最後が改行でなければ、先に改行を補う（途中で切れた行のあとでも、次の行を失わない）
   appendChat(line: ChatLine): void; // 同じ
-  loadChat(): { lines: ChatLine[]; broken: string[] }; // 読めない行は飛ばして、その行の文字列を返す（読める m の番号があれば、Desk が番号を戻すのに使う）
+  loadChat(): { lines: ChatLine[]; broken: string[] }; // 読めない行は飛ばして、その行の文字列を返す（読める m の番号があれば、Desk が番号を戻すのに使う）。ファイルを読めないときは unread に載せて空
 
   loadChanges(todo?: string): Change[]; // ファイル全体（todo を渡すと、その TODO の分だけ）
-  loadChatRead(aside?: boolean): string | null; // aside=false（読み取り専用）なら、壊れていても退けずそのまま置く。チャットの既読の位置（そこまで読んだメッセージの ID。"" は 1 通も読んでいない）。無い・壊れていれば null（壊れたものは退ける）
+  loadChatRead(aside?: boolean): string | null; // aside=false（読み取り専用）なら、壊れていても退けずそのまま置く。チャットの既読の位置（そこまで読んだメッセージの ID。"" は 1 通も読んでいない）。無い・壊れていれば null（壊れたものは退ける）。ファイルを読めないときも null（退けない）
   saveChatRead(id: string): void;
-  loadTickets(aside?: boolean): Ticket[]; // 過去のチケット（読むだけ）。壊れたものは退ける（aside=false ならそのまま置く）。フォルダがなければ空
+  loadTickets(aside?: boolean): Ticket[]; // 過去のチケット（読むだけ）。壊れたものは退ける（aside=false ならそのまま置く）。フォルダがなければ空。読めないファイルは unread に載せて飛ばす（退けない）
   backup(tag: string): string | null; // todo.json の控えを作る。控えの名前を返す（無ければ null）
 }
 export type { Todo };

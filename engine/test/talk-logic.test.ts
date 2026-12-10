@@ -52,10 +52,11 @@ describe("並べ方", () => {
     const r = threadOf([m(9), m(2), m(3)] as never);
     expect(r.map((x) => [x.msg.id, x.gap])).toEqual([["m2", 0], ["m3", 0], ["m9", 5]]);
   });
-  test("区分ごとに分ける（あなたの番が先）。知らない区分は隠さず末尾に出し、空の区分は出さない", () => {
-    const t = (id: string, turn: string) => ({ id, turn });
-    const g = groupByTurn([t("t1", "working"), t("t2", "you"), t("t3", "weird"), t("t4", "you")], ["you", "waiting", "working"]);
-    expect(g.map((x) => [x.turn, x.items.map((i) => i.id)])).toEqual([["you", ["t2", "t4"]], ["working", ["t1"]], ["odd", ["t3"]]]);
+  test("区分ごとに分ける（無印が先）。turn を持たないのが無印。知らない区分は隠さず末尾に出し、空の区分は出さない", () => {
+    const t = (id: string, turn?: string) => ({ id, ...(turn ? { turn } : {}) });
+    // 無印は turn を持たないので、並びの "" に寄せてから分ける
+    const g = groupByTurn([t("t1", "waiting"), t("t2"), t("t3", "weird"), t("t4"), t("t5", "waiting")], ["", "waiting"]);
+    expect(g.map((x) => [x.turn, x.items.map((i) => i.id)])).toEqual([["", ["t2", "t4"]], ["waiting", ["t1", "t5"]], ["odd", ["t3"]]]);
   });
   test("PJ ごとに分ける：値の名前の順で、PJ なしは最後。中の並びは崩さない。読めない値は PJ なし に寄せる", () => {
     const t = (id: string, pj?: unknown) => ({ id, pj });

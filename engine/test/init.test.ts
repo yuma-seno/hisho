@@ -1,7 +1,7 @@
 // hisho init の試験：今あるワークスペースを 1 つも書き換えない・ひな形を足す・場所を覚える・場所の決め方の順。一時フォルダの中だけで動かす
 // （LOCALAPPDATA と CLAUDE_CONFIG_DIR は env で差し替える。自動起動は登録しない）
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { templateFiles } from "../lib/boot/assets.ts";
@@ -10,6 +10,7 @@ import { entryProblem, reportEntry } from "../lib/adapters/claude-code/entry-che
 import { init, InitStop, layersFor, placements } from "../lib/boot/init.ts";
 
 const root = mkdtempSync(join(tmpdir(), "aw-init-test-"));
+const asRoot = typeof process.getuid === "function" && process.getuid() === 0; // root は chmod 000 でも読めるので、読めないファイルを作れない
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 let n = 0;
@@ -208,6 +209,23 @@ describe("ひな形の層", () => {
     expect(r.differs).toContain(".gitignore");
   });
 
+  test.skipIf(asRoot)("読めないファイル（OneDrive などの未ダウンロード）は、ひな形と比べられないだけ：上書きせず、[警告] を出して続ける", async () => {
+    const { ws, env } = fresh();
+    put(ws, "CLAUDE.md", "自分用に直した決まり");
+    chmodSync(join(ws, "CLAUDE.md"), 0o000);
+    let lines: string[] = [];
+    try {
+      const r = await init({ platform: "win32", ws, autostart: false, env });
+      lines = r.lines;
+      expect(r.differs).not.toContain("CLAUDE.md"); // 比べられなかったものを「違う」とも「同じ」とも言わない
+    } finally {
+      chmodSync(join(ws, "CLAUDE.md"), 0o600);
+    }
+    expect(lines.join("\n")).toContain("[警告] CLAUDE.md を読めなかった");
+    expect(lines.join("\n")).toContain("未ダウンロード");
+    expect(readFileSync(join(ws, "CLAUDE.md"), "utf8")).toBe("自分用に直した決まり"); // 上書きしない
+  });
+
   test("同じ置き先が 2 つの層にあれば、何も置かずに止まる（.tmpl の有る無しで名前が違っても、置き先で比べる）。重なりが選ばれない層どうしなら止まらない", async () => {
     const { ws, env } = fresh();
     const dup = [file("common/a.md.tmpl", "共通"), file("claude-code/b.md.tmpl", "b"), file("claude-code-win32/a.md.tmpl", "OS")];
@@ -239,7 +257,7 @@ describe("ひな形の層", () => {
         for (const f of readdirSync(ws, { recursive: true }) as string[]) if (statSync(join(ws, f)).isFile() && !f.startsWith("data")) expect(readFileSync(join(ws, f), "utf8"), f).not.toContain("windows-mcp");
       }
       for (const rel of [".hisho/AGENTS.md", ".hisho/claude-code.md", "CLAUDE.md", "secretary/agent.md"]) expect(has(rel), `${os} ${rel}`).toBe(true);
-      for (const rel of ["secretary/skills/onboarding/SKILL.md", "secretary/skills/scheduling/SKILL.md", ".claude/skills/deck-making/SKILL.md", ".claude/skills/writing/SKILL.md", ".claude/skills/review-and-test/SKILL.md", ".claude/skills/sources/SKILL.md", "secretary/skills/checkups/SKILL.md", "secretary/skills/agents/SKILL.md"]) expect(has(rel), `${os} ${rel}（エンジンが持つスキルは置かない）`).toBe(false);
+      for (const rel of ["secretary/skills/onboarding/SKILL.md", "secretary/skills/scheduling/SKILL.md", ".claude/skills/deck-making/SKILL.md", ".claude/skills/writing/SKILL.md", ".claude/skills/review-and-test/SKILL.md", ".claude/skills/sources/SKILL.md", "secretary/skills/checkups/SKILL.md", "secretary/skills/agents/SKILL.md", "secretary/skills/knowledge/SKILL.md"]) expect(has(rel), `${os} ${rel}（エンジンが持つスキルは置かない）`).toBe(false);
     }
     expect(placedBy.win32.filter((r) => !placedBy.darwin.includes(r)).sort()).toEqual(["secretary/.mcp.json", "secretary/settings.json"]);
     expect(placedBy.darwin).toEqual(placedBy.linux);

@@ -19,6 +19,8 @@ let n = 0;
 type Sent = { n: Parameters<Notifier["notify"]>[0]; when?: () => boolean };
 function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: string; text: string }[]; archive?: boolean } = {}) {
   const dir = join(root, `d${n++}`);
+  const ws = join(dir, "ws"); // ワークスペース（TODO の説明を置く todos/ の親）
+  mkdirSync(join(ws, "todos"), { recursive: true });
   mkdirSync(dir, { recursive: true });
   const desk = new Desk(fileDeskStore(dir), () => {});
   const state = { on: o.on ?? true, since: "2026-11-23T09:00:00.000Z" };
@@ -37,6 +39,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
     labelOf: (a) => `L-${a}`,
     listAgents: () => [{ name: "dev", label: "開発", purpose: "直す", pj: "経費精算", phase: "open", busy: true }, { name: "pm", label: "PM", purpose: "見る", pj: "", phase: "closed", busy: false }],
     desk,
+    workspace: ws,
     remind: {
       add: (a) => (reminds.push(["add", a]), "足した"),
       list: (a) => (reminds.push(["list", a]), "一覧"),
@@ -55,7 +58,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
     log: (s) => void logs.push(s),
   };
   const tools = Object.fromEntries(toolsFor(ctx, agent === "secretary").map((t) => [t.name, t]));
-  return { ctx, desk, dir, state, sent, relayed, logs, reminds, searched, tools, asked, changed: () => changed };
+  return { ctx, desk, dir, ws, state, sent, relayed, logs, reminds, searched, tools, asked, changed: () => changed };
 }
 const WHY = { summary: "要約", detail: "詳細" };
 
@@ -121,7 +124,7 @@ const text = (r: { text: string }) => r.text;
 describe("机の道具（TODO・作業）", () => {
   test("TODO の道具は机を動かし、通知はしない", async () => {
     const { tools, desk, sent } = ctxOf();
-    const r = await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
+    const r = await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
     expect(r.text).toBe("足した: t1");
     expect(desk.get("t1")?.title).toBe("題");
     expect((await tools.todo_done.handle({ id: "t1", ...WHY })).text).toBe("済んだにした: t1");
@@ -133,7 +136,7 @@ describe("机の道具（TODO・作業）", () => {
   });
   test("todo_reopen：済んだ TODO を戻す。不正な id・済んでいないものは断り、何も保存しない", async () => {
     const { tools, desk, sent } = ctxOf();
-    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
     expect((await tools.todo_reopen.handle({ id: "t1", ...WHY })).isError).toBe(true); // 済んでいない
     await tools.todo_done.handle({ id: "t1", ...WHY });
     const before = JSON.stringify([desk.todos, desk.changes]);
@@ -144,34 +147,100 @@ describe("机の道具（TODO・作業）", () => {
     expect(desk.get("t1")?.doneAt).toBeUndefined();
     expect(sent).toEqual([]);
   });
+  test("重さ：todo_add・todo_update で付けられ、3 種の外は直し方つきの文で断る（噛み合う値の綴りは値そのもの）", async () => {
+    const { tools, desk } = ctxOf();
+    await tools.todo_add.handle({ title: "題", weight: "heavy", ...Q, ...WHY }); // 区分は付けない（無印）
+    expect(desk.get("t1")?.weight).toBe("heavy");
+    await tools.todo_update.handle({ id: "t1", weight: "light", ...WHY });
+    expect(desk.get("t1")?.weight).toBe("light");
+    const r = await tools.todo_add.handle({ title: "題", weight: "重" as any, ...Q, ...WHY });
+    expect(r.isError).toBe(true);
+    for (const w of ["light（軽）", "mid（中）", "heavy（重）"]) expect(r.text).toContain(w);
+    expect((await tools.todo_update.handle({ id: "t1", weight: "huge" as any, ...WHY })).isError).toBe(true);
+    expect(desk.get("t1")?.weight).toBe("light"); // 断った書き込みは何も変えない
+    expect((await tools.todo_add.handle({ title: "題", ...Q, ...WHY })).isError).toBeUndefined(); // 重さは省ける
+    expect("weight" in desk.get("t2")!).toBe(false);
+  });
   test("turn の誤りは、直し方つきの文で断る。旧 lane は入力の形に合わず断る", async () => {
     const { tools, desk } = ctxOf();
     const r = await tools.todo_add.handle({ turn: "now", title: "題", ...Q, ...WHY });
     expect(r.isError).toBe(true);
     expect(r.text).toContain("渡した値：「now」");
-    for (const w of ["you（あなたの番）", "waiting（人待ち）", "working（秘書が対応中）"]) expect(r.text).toContain(w); // 区分の名前は TURN_LABEL（desk.ts の検証と同じ）
+    expect(r.text).toContain("waiting（人待ち）"); // 区分の名前は TURN_LABEL（desk.ts の検証と同じ）
+    expect(r.text).toContain("無印"); // 付けないのがふつう（無印）と、直し方を書く
     expect(() => desk.add("secretary", { turn: "now" as any, title: "題", ...Q, ...WHY })).toThrow(/waiting（人待ち）/);
-    expect((await tools.todo_add.handle({ lane: "user", title: "題", ...Q, ...WHY })).isError).toBe(true);
-    expect(desk.todos).toHaveLength(0);
+    // 前の版の lane は今の入力に無い欄なので、落ちて（turn なし＝無印で）足される
+    expect((await tools.todo_add.handle({ lane: "user" as any, title: "題", ...Q, ...WHY })).isError).toBeUndefined();
+    expect("turn" in desk.get("t1")!).toBe(false);
+    expect(desk.todos).toHaveLength(1);
+  });
+  test("説明は todos/ の HTML：道具を呼んだ時点の中身を写しにして保存し、元を直しても写しは変わらない", async () => {
+    const { tools, desk, ws, dir } = ctxOf();
+    writeFileSync(join(ws, "todos", "t1.html"), `<div class="desc-flow"><span class="desc-step">出す</span><span class="desc-step">決める</span></div>`);
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
+    expect((await tools.todo_update.handle({ id: "t1", bodyPath: "todos/t1.html", ...WHY })).text).toBe("変えた: t1");
+    expect(desk.get("t1")?.body).toBe(`<div class="desc-flow"><span class="desc-step">出す</span><span class="desc-step">決める</span></div>`);
+    expect(desk.get("t1")?.bodyFile).toBe("todos/t1.html"); // 点検が写しと元を突き合わせるのに使う（todo.json にも残る）
+    expect(JSON.parse(readFileSync(join(dir, "todo.json"), "utf8")).items.find((t: any) => t.id === "t1").bodyFile).toBe("todos/t1.html");
+    // 元を直しても、道具を呼ぶまで写し（画面に出るもの）は変わらない。道具は元のファイルを編集しない
+    writeFileSync(join(ws, "todos", "t1.html"), `<p>直した</p>`);
+    expect(desk.get("t1")?.body).toContain("desc-step");
+    expect(readFileSync(join(ws, "todos", "t1.html"), "utf8")).toBe(`<p>直した</p>`);
+    await tools.todo_update.handle({ id: "t1", bodyPath: "todos/t1.html", ...WHY });
+    expect(desk.get("t1")?.body).toBe(`<p>直した</p>`);
+    // 空文字で写しを消す（元のファイルは残る）
+    expect((await tools.todo_update.handle({ id: "t1", bodyPath: "", ...WHY })).text).toBe("変えた: t1");
+    expect(desk.get("t1")?.body).toBeUndefined();
+    expect(desk.get("t1")?.bodyFile).toBeUndefined();
+    expect(existsSync(join(ws, "todos", "t1.html"))).toBe(true);
+  });
+  test("todo_add もパスを受け取り、足した時点の中身を写しにする", async () => {
+    const { tools, desk, ws } = ctxOf();
+    writeFileSync(join(ws, "todos", "下書き.html"), `<ol class="desc-time"><li>聞く</li></ol>`);
+    expect((await tools.todo_add.handle({ title: "題", bodyPath: "todos/下書き.html", ...Q, ...WHY })).text).toBe("足した: t1");
+    expect(desk.get("t1")?.body).toBe(`<ol class="desc-time"><li>聞く</li></ol>`);
+    expect(desk.get("t1")?.bodyFile).toBe("todos/下書き.html");
+    expect((await tools.todo_add.handle({ title: "題", ...Q, ...WHY })).isError).toBeUndefined(); // 説明は省ける
+    expect("body" in desk.get("t2")!).toBe(false);
+  });
+  test("説明のパスは todos/ の中の .html だけ。外に出るパス・読めないファイル・空は断り、何も保存しない", async () => {
+    const { tools, desk, ws } = ctxOf();
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
+    writeFileSync(join(ws, "secretary.html"), "<p>todos の外</p>");
+    writeFileSync(join(ws, "todos", "notes.md"), "<p>md</p>");
+    writeFileSync(join(ws, "todos", "empty.html"), " \n ");
+    mkdirSync(join(ws, "todos", "dir.html"));
+    const before = JSON.stringify([desk.todos, desk.changes]);
+    for (const bodyPath of ["secretary.html", "todos/../secretary.html", "todos/notes.md", "todos/none.html", "todos/empty.html", "todos/dir.html"]) {
+      const a = await tools.todo_add.handle({ title: "題", bodyPath, ...Q, ...WHY });
+      expect(a.isError).toBe(true);
+      const u = await tools.todo_update.handle({ id: "t1", bodyPath, ...WHY });
+      expect(u.isError).toBe(true);
+    }
+    expect(JSON.stringify([desk.todos, desk.changes])).toBe(before); // 1 件も保存していない
+    // 断る理由は、直し方が分かる文にする
+    expect((await tools.todo_update.handle({ id: "t1", bodyPath: "todos/../secretary.html", ...WHY })).text).toContain("todos/ の中の .html だけ");
+    expect((await tools.todo_update.handle({ id: "t1", bodyPath: "todos/none.html", ...WHY })).text).toContain("説明のファイルがない");
+    expect((await tools.todo_update.handle({ id: "t1", bodyPath: "todos/empty.html", ...WHY })).text).toContain("説明のファイルが空");
   });
   test("todo_add・todo_update は PJ を受け、付け替え・空文字で消せる。文字でない・長すぎる PJ は断り、何も保存しない", async () => {
     const { tools, desk } = ctxOf();
-    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY, pj: " 経費 精算 " });
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY, pj: " 経費 精算 " });
     expect(desk.get("t1")?.pj).toBe("経費 精算");
     expect(text(await tools.todo_update.handle({ id: "t1", ...WHY, pj: "採用" }))).toBe("変えた: t1");
     expect(desk.get("t1")?.pj).toBe("採用");
     const before = JSON.stringify([desk.todos, desk.changes]);
     for (const pj of [5, "あ".repeat(21)]) expect((await tools.todo_update.handle({ id: "t1", ...WHY, pj } as any)).isError).toBe(true);
     expect(JSON.stringify([desk.todos, desk.changes])).toBe(before);
-    expect((await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY, pj: 5 } as any)).isError).toBe(true);
+    expect((await tools.todo_add.handle({ title: "題", ...Q, ...WHY, pj: 5 } as any)).isError).toBe(true);
     expect(desk.todos).toHaveLength(1);
     await tools.todo_update.handle({ id: "t1", ...WHY, pj: "" });
     expect(desk.get("t1")?.pj).toBeUndefined();
   });
   test("todo_list は PJ を 1 行に出す（付けていないものには出さない）。id を渡した 1 件にも出る", async () => {
     const { tools } = ctxOf();
-    await tools.todo_add.handle({ turn: "you", title: "経費の確認", ...Q, ...WHY, pj: "経費精算" });
-    await tools.todo_add.handle({ turn: "you", title: "ふつうの題", ...Q, ...WHY });
+    await tools.todo_add.handle({ title: "経費の確認", ...Q, ...WHY, pj: "経費精算" });
+    await tools.todo_add.handle({ title: "ふつうの題", ...Q, ...WHY });
     const s = text(await tools.todo_list.handle({}));
     expect(s).toContain("PJ：経費精算");
     expect(s.split("\n").find((l) => l.includes("ふつうの題"))).not.toContain("PJ");
@@ -179,7 +248,7 @@ describe("机の道具（TODO・作業）", () => {
   });
   test("chat_read：ない TODO を渡すと断る（空の答えと区別がつかないため）。付いたメッセージがあれば、TODO が閉じたあとでも読める", async () => {
     const { tools, desk } = ctxOf();
-    desk.add("secretary", { turn: "you", title: "題", ...Q, ...WHY });
+    desk.add("secretary", { title: "題", ...Q, ...WHY });
     const bad = await tools.chat_read.handle({ todo: "t9" });
     expect(bad.isError).toBe(true);
     expect(bad.text).toContain("t9");
@@ -190,13 +259,13 @@ describe("机の道具（TODO・作業）", () => {
   });
   test("道具から書き込むとき、不正な項目が 1 つでもあれば何も保存しない（TODO・メッセージ・作業）", async () => {
     const { tools, desk, dir } = ctxOf();
-    const base = await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
+    const base = await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
     expect(base.isError).toBeUndefined();
     const snap = () => JSON.stringify({ t: desk.todos, w: desk.works, m: desk.messages, c: desk.changes.length, s: readFileSync(join(dir, "todo.json"), "utf8"), chat: existsSync(join(dir, "chat.jsonl")) ? readFileSync(join(dir, "chat.jsonl"), "utf8") : "", ch: readFileSync(join(dir, "changes.jsonl"), "utf8") });
     const before = snap();
     const bad = [
-      tools.todo_add.handle({ turn: "you", title: "題", due: "明日", ...Q, ...WHY }),
-      tools.todo_add.handle({ turn: "you", title: "題", ...Q, quote: "", summary: "要約", detail: "詳細" }),
+      tools.todo_add.handle({ title: "題", due: "明日", ...Q, ...WHY }),
+      tools.todo_add.handle({ title: "題", ...Q, quote: "", summary: "要約", detail: "詳細" }),
       tools.todo_update.handle({ id: "t1", title: "新", due: "2026-02-31", ...WHY }),
       tools.todo_update.handle({ id: "t1", title: "新", priority: 101, ...WHY }),
       tools.todo_update.handle({ id: "t1", title: "新", mirror: "m9", ...WHY }),
@@ -243,7 +312,7 @@ describe("机の道具（TODO・作業）", () => {
   });
   test("task_*：足す・付ける・変える・閉じる。番号は使い回さず、TODO の変化には出ない", async () => {
     const { tools, desk } = ctxOf();
-    await tools.todo_add.handle({ turn: "working", title: "題", ...Q, ...WHY });
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY }); // 無印（人待ちでも、作業は付けられる）
     const n0 = desk.changes.length;
     expect((await tools.task_add.handle({ priority: 50, title: "調べる", todo: "t1", memo: "途中" })).text).toBe("足した: s1");
     expect((await tools.task_add.handle({ priority: 50, title: "別の作業", todo: "t1" })).text).toBe("足した: s2");
@@ -278,7 +347,7 @@ describe("机の道具（TODO・作業）", () => {
   });
   test("todo_list（id）：済んだ TODO は閉じた理由（最後の done の summary・detail）を出す。開いた TODO は出さない。閉じ直すと新しい理由", async () => {
     const { tools } = ctxOf();
-    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
     expect((await tools.todo_list.handle({ id: "t1" })).text).not.toContain("閉じた理由");
     await tools.todo_done.handle({ id: "t1", summary: "重複", detail: "t5 と同じ" });
     const a = (await tools.todo_list.handle({ id: "t1" })).text;
@@ -314,7 +383,7 @@ describe("机の道具（TODO・作業）", () => {
 describe("チャットの道具と通知", () => {
   test("chat_post・chat_tag は付け先に作業 s を断り、何も保存しない。chat_read の todo も s は断る。t は今までどおり", async () => {
     const { tools, desk } = ctxOf();
-    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
     await tools.task_add.handle({ title: "結ばない作業", priority: 10 });
     await tools.task_add.handle({ title: "結んだ作業", priority: 10, todo: "t1" });
     for (const s of ["s1", "s2"]) {
@@ -336,7 +405,7 @@ describe("チャットの道具と通知", () => {
   });
   test("chat_post：付け先がなければ断り、あれば書く。業務中ならそのメッセージを指す通知が出る", async () => {
     const { tools, desk, sent } = ctxOf();
-    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
     const noTodos = await tools.chat_post.handle({ text: "確認です" });
     expect(noTodos.isError).toBe(true);
     expect(noTodos.text).toContain("付け先（todos）がない"); // 道具の入口で英語の検証に落とさず、机の日本語の断りを返す
@@ -350,7 +419,7 @@ describe("チャットの道具と通知", () => {
   });
   test("chat_post の suggestions：0〜3 件の空でない文だけ受け、そのままメッセージに保存する。4 件・空文字・文でないものは isError で断り、何も保存しない", async () => {
     const { tools, desk } = ctxOf();
-    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
     expect(tools.chat_post.description).toContain("返信の案");
     const r = await tools.chat_post.handle({ text: "どちらにしますか", todos: ["t1"], suggestions: ["はい", "いいえ"] });
     expect(r.text).toBe("書いた: m1");
@@ -387,7 +456,7 @@ describe("チャットの道具と通知", () => {
   });
   test("todos は必ず渡す（付けないなら []）。引用（quote）はもうなく、渡しても付け先は受け継がない", async () => {
     const { tools, desk } = ctxOf();
-    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
     await tools.chat_post.handle({ text: "1", todos: ["t1"] });
     await tools.chat_post.handle({ text: "2", todos: [] });
     expect(desk.getMessage("m2")?.todos).toEqual([]);
@@ -405,7 +474,7 @@ describe("チャットの道具と通知", () => {
   });
   test("業務外は通知しない（保存はされる・その旨を返す）。urgent なら鳴らす", async () => {
     const { tools, sent, desk } = ctxOf("secretary", { on: false });
-    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
     const a = await tools.chat_post.handle({ text: "x", todos: ["t1"] });
     expect(a.text).toContain("業務外なので通知していない");
     expect(sent).toEqual([]);
@@ -418,8 +487,8 @@ describe("チャットの道具と通知", () => {
   });
   test("chat_tag：渡した全件に置き換える。ない ID・ないメッセージは断り、何も変えない。ユーザーのメッセージにも付けられる", async () => {
     const { tools, desk } = ctxOf();
-    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
-    await tools.todo_add.handle({ turn: "you", title: "題 2", ...Q, ...WHY });
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
+    await tools.todo_add.handle({ title: "題 2", ...Q, ...WHY });
     await tools.chat_post.handle({ text: "1", todos: ["t1"] });
     expect((await tools.chat_tag.handle({ id: "m1", todos: ["t1", "t2"] })).text).toBe("付けた: m1 → t1,t2");
     expect((await tools.chat_tag.handle({ id: "m1", todos: ["t2"] })).text).toBe("付けた: m1 → t2");
@@ -431,10 +500,32 @@ describe("チャットの道具と通知", () => {
     expect((await tools.chat_tag.handle({ id: "m2", todos: ["t1"] })).text).toBe("付けた: m2 → t1");
     expect((await tools.chat_tag.handle({ id: "m2", todos: [] })).text).toBe("付けた: m2 → （なし）");
   });
+  test("chat_tag：範囲（id〜to）なら、間のメッセージ全部に足し、もとから付いていた付け先は消さない", async () => {
+    const { tools, desk } = ctxOf();
+    for (const title of ["題", "題 2", "題 3"]) await tools.todo_add.handle({ title, ...Q, ...WHY });
+    await tools.chat_post.handle({ text: "1", todos: ["t1"] }); // m1
+    desk.chatPost("user", { text: "2" }); // m2
+    await tools.chat_post.handle({ text: "3", todos: [] }); // m3
+    desk.chatPost("user", { text: "4", todos: ["t2"] }); // m4
+    await tools.chat_post.handle({ text: "5", todos: ["t3"] }); // m5
+    expect((await tools.chat_tag.handle({ id: "m2", to: "m4", todos: ["t1"] })).text).toBe("付けた: m2〜m4（3 通）→ t1");
+    expect(desk.messages.map((m) => m.todos)).toEqual([["t1"], ["t1"], ["t1"], ["t2", "t1"], ["t3"]]);
+  });
+  test("chat_tag：範囲にないメッセージ・逆の番号・ない TODO は断り、1 通も付けない", async () => {
+    const { tools, desk, dir } = ctxOf();
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
+    await tools.chat_post.handle({ text: "1", todos: [] }); // m1
+    desk.chatPost("user", { text: "2" }); // m2
+    const before = readFileSync(join(dir, "chat.jsonl"), "utf8");
+    expect((await tools.chat_tag.handle({ id: "m1", to: "m9", todos: ["t1"] })).isError).toBe(true);
+    expect((await tools.chat_tag.handle({ id: "m2", to: "m1", todos: ["t1"] })).isError).toBe(true);
+    expect((await tools.chat_tag.handle({ id: "m1", to: "m2", todos: ["t9"] })).isError).toBe(true);
+    expect(readFileSync(join(dir, "chat.jsonl"), "utf8")).toBe(before);
+  });
   test("閉じた TODO に付いていたタグは、付け直しのとき残せる（古い版で消えた TODO は desk-chat.test で確かめる）", async () => {
     const { tools, desk } = ctxOf();
-    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
-    await tools.todo_add.handle({ turn: "you", title: "題 2", ...Q, ...WHY });
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
+    await tools.todo_add.handle({ title: "題 2", ...Q, ...WHY });
     await tools.chat_post.handle({ text: "1", todos: ["t1"] });
     await tools.todo_done.handle({ id: "t1", ...WHY });
     expect((await tools.chat_tag.handle({ id: "m1", todos: ["t1", "t2"] })).isError).toBeUndefined();
@@ -442,7 +533,7 @@ describe("チャットの道具と通知", () => {
   });
   test("chat_read：その TODO に付いたものだけ・前後・limit。書式は 1 行ずつ", async () => {
     const { tools } = ctxOf();
-    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
     await tools.chat_post.handle({ text: "一つ目", todos: ["t1"] });
     await tools.chat_post.handle({ text: "二つ目", todos: [] });
     await tools.chat_post.handle({ text: "三つ目", todos: ["t1"] });
@@ -457,7 +548,7 @@ describe("チャットの道具と通知", () => {
   });
   test("mirror：ユーザーのメッセージの ID だけ通る。秘書のメッセージ・ないメッセージは断り、何も変えない", async () => {
     const { tools, desk } = ctxOf();
-    await tools.todo_add.handle({ turn: "you", title: "題", ...Q, ...WHY });
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
     await tools.chat_post.handle({ text: "秘書の文", todos: ["t1"] }); // m1
     desk.chatPost("user", { text: "ユーザーの言葉" }); // m2
     const n0 = desk.changes.length;
@@ -512,13 +603,13 @@ describe("work_set", () => {
 });
 
 describe("チャットの知らせの文面", () => {
-  test("本文の t の番号を、どの TODO か添える（題名・あなたの番などの区分・期限。ない・済んだもの）。大文字の T や t2.micro は拾わない", () => {
+  test("本文の t の番号を、どの TODO か添える（題名・区分か印・期限。ない・済んだもの）。大文字の T や t2.micro は拾わない", () => {
     const { desk } = ctxOf();
-    desk.add("secretary", { turn: "you", title: "レビューする", ...Q, due: "2026-12-01", ...WHY });
+    desk.add("secretary", { title: "レビューする", ...Q, due: "2026-12-01", ...WHY });
     desk.add("secretary", { turn: "waiting", title: "別件", ...Q, ...WHY });
     desk.done("secretary", { id: "t2", ...WHY });
     expect(todoRefs(desk, "t1 と t2 と t9。T10:30 と t2.micro と T1 は別")).toEqual([
-      "t1: レビューする（あなたの番・期限 12/1）",
+      "t1: レビューする（印：新規・期限 12/1）", // まだ書き込みがないので新規
       "t2: 別件（済んだ）",
       "t9: その ID の TODO はない（消したか、別の意味かもしれない）",
     ]);
@@ -554,27 +645,27 @@ describe("チャットの知らせの文面", () => {
   test("届く形：本文・ID の行・返事の書き方だけ（引用・付け先・番号の行は、あるときだけ。本文の m 番号は解決せず、そのまま渡す）", () => {
     const { desk } = ctxOf();
     const plain = desk.chatPost("user", { text: "ただの話" }).message;
-    expect(chatNotice(desk, plain)).toBe("ただの話\n\nID:m1\nReply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.");
+    expect(chatNotice(desk, plain)).toBe("ただの話\n\nID:m1\nReply via `chat_post`, and specify related to-dos using `chat_tag`. Save the user's own judgement axes and preferences to memory, and what you learn about people and places to `work/knowledge/`.");
   });
   test("届く形：引用（Quote）・付け先（To-dos）・本文の t・s の番号の行は、それぞれあるときだけ、この順に ID の行と返事の行のあいだに出る", () => {
     const { desk } = ctxOf();
-    desk.add("secretary", { turn: "you", title: "質問", ...Q, ...WHY });
+    desk.add("secretary", { title: "質問", ...Q, ...WHY });
     desk.taskAdd({ title: "作業", priority: 10 });
     const q = desk.chatPost("secretary", { text: "確認です", todos: ["t1"] }).message;
-    const REPLY = "Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart's traits — save it to memory.";
+    const REPLY = "Reply via `chat_post`, and specify related to-dos using `chat_tag`. Save the user's own judgement axes and preferences to memory, and what you learn about people and places to `work/knowledge/`.";
     // 引用だけ（付け先が引用から写る＝To-dos も出る）
     const a = desk.chatPost("user", { text: "はい", replyTo: q.id }).message;
     expect(chatNotice(desk, a)).toBe(`はい\n\nID:${a.id}\nQuote: ${q.id}\nTo-dos: t1\n${REPLY}`);
     // 付け先だけ（複数）
-    desk.add("secretary", { turn: "you", title: "二つ目", ...Q, ...WHY });
+    desk.add("secretary", { title: "二つ目", ...Q, ...WHY });
     const b = desk.chatPost("user", { text: "付け先だけ", todos: ["t1", "t2"] }).message;
     expect(chatNotice(desk, b)).toBe(`付け先だけ\n\nID:${b.id}\nTo-dos: t1, t2\n${REPLY}`);
     // 本文の番号だけ（付け先は付かない）。m の番号は行にしない
     const c = desk.chatPost("user", { text: "m1 へ：t1 と s1 です" }).message;
-    expect(chatNotice(desk, c)).toBe(`m1 へ：t1 と s1 です\n\nID:${c.id}\nt1: 質問（あなたの番）\ns1: 作業（開いている）\n${REPLY}`);
+    expect(chatNotice(desk, c)).toBe(`m1 へ：t1 と s1 です\n\nID:${c.id}\nt1: 質問（印：秘書の番）\ns1: 作業（開いている）\n${REPLY}`);
     // 詳細の欄から送った（quoteTodo。付け先と同じ ID は 1 回）／quoteTodo だけで付け先が外れていても To-dos に出る
     const d = desk.chatPost("user", { text: "t1 の返事", quoteTodo: "t1" }).message;
-    expect(chatNotice(desk, d)).toBe(`t1 の返事\n\nID:${d.id}\nTo-dos: t1\nt1: 質問（あなたの番）\n${REPLY}`);
+    expect(chatNotice(desk, d)).toBe(`t1 の返事\n\nID:${d.id}\nTo-dos: t1\nt1: 質問（印：秘書の番）\n${REPLY}`); // 最後の書き込みがユーザー
     desk.chatTag("secretary", d.id, []);
     expect(chatNotice(desk, desk.getMessage(d.id)!)).toContain("\nTo-dos: t1\n");
     // 全部あるとき
@@ -582,6 +673,13 @@ describe("チャットの知らせの文面", () => {
     expect(chatNotice(desk, e)).toBe(`s1 の件\n\nID:${e.id}\nQuote: ${q.id}\nTo-dos: t1\ns1: 作業（開いている）\n${REPLY}`);
     // 古い見出し・括弧書きの形は出さない
     expect(chatNotice(desk, e)).not.toMatch(/ユーザーから|サーバーが添えた|付け先：|本文に出てくる/);
+  });
+  test("届く文の状態：区分の値が読めないときは、人待ちと言わずに「区分がおかしい」と出す", () => {
+    const { desk } = ctxOf();
+    desk.add("secretary", { title: "おかしな区分", ...Q, ...WHY });
+    (desk.todos[0] as any).turn = "bogus"; // 手で直した todo.json のような、読めない値
+    const m = desk.chatPost("user", { text: "t1 の件" }).message;
+    expect(chatNotice(desk, m)).toContain("t1: おかしな区分（区分がおかしい（bogus））");
   });
 });
 
@@ -653,8 +751,14 @@ describe("リマインドと休みの日の道具（誰が呼べるか）", () =
       const { tools, reminds } = ctxOf(who);
       const r = await call(tools, "remind_add", { at: "2026-11-24 10:00", text: "待つ" });
       expect(r.isError).toBeUndefined();
-      expect(reminds).toEqual([["add", { to: who, at: "2026-11-24 10:00", every: undefined, text: "待つ" }]]);
+      expect(reminds).toEqual([["add", { to: who, at: "2026-11-24 10:00", every: undefined, text: "待つ", skipQuiet: undefined }]]);
     }
+  });
+  test("skipQuiet はそのまま口へ渡す（飛ばすかどうかはサーバーが決める）", async () => {
+    const { tools, reminds } = ctxOf("secretary");
+    const r = await call(tools, "remind_add", { every: "平日 09:00", text: "見直し", skipQuiet: true });
+    expect(r.isError).toBeUndefined();
+    expect(reminds).toEqual([["add", { to: "secretary", at: undefined, every: "平日 09:00", text: "見直し", skipQuiet: true }]]);
   });
   test("秘書以外は、ほかのエージェント宛てに足せない（何も渡らない）。自分の名前を書くのはよい", async () => {
     const { tools, reminds } = ctxOf("dev");
@@ -676,7 +780,7 @@ describe("リマインドと休みの日の道具（誰が呼べるか）", () =
   test("秘書は、ほかのエージェント宛てに足せる", async () => {
     const { tools, reminds } = ctxOf("secretary");
     await call(tools, "remind_add", { at: "2026-11-24 10:00", text: "x", to: "pm" });
-    expect(reminds).toEqual([["add", { to: "pm", at: "2026-11-24 10:00", every: undefined, text: "x" }]]);
+    expect(reminds).toEqual([["add", { to: "pm", at: "2026-11-24 10:00", every: undefined, text: "x", skipQuiet: undefined }]]);
   });
   test("一覧は、秘書以外は自分宛てだけ（to を渡しても自分に直す）。秘書は全部か、渡した宛先だけ", async () => {
     const dev = ctxOf("dev");

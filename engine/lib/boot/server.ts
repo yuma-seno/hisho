@@ -12,7 +12,7 @@ import { reportClaude, watchClaude } from "../adapters/claude-code/startup-check
 import { changed } from "../web/hub.ts";
 import { AGENTS_DIR, agentDir, DATA, NAME_RE, PAUSE_REQ, RESTART_REQ, ROOT, SECRETARY, SECRETARY_NOTICE, SERVER_PID, SERVER_READY, STOP_REQ } from "../app/paths.ts";
 import { bindSelf, lowMemory, servicePid } from "../os/proc.ts";
-import { flush, forget, isNewer, rec, retireFile, save, scrubFile, type Saved } from "../app/record.ts";
+import { flush, forget, isNewer, rec, retireFile, retryUnreadRecs, save, scrubFile, sessionUnreadNotes, type Saved } from "../app/record.ts";
 import { newerFormNotes } from "./startup-notes.ts";
 import { cardsOf, driverOf, heldNewerCount, holdsNewer, killLeftover, MIN_FREE, notify, refreshUsage, reopenBlocked, retireSession, sessionFor, sessions, setTurnCause } from "../app/session.ts";
 import { log } from "../core/util.ts";
@@ -20,7 +20,8 @@ import { openArgs } from "../os/desktop.ts";
 import { startWeb } from "../web/http.ts";
 import { publicFile } from "./assets.ts";
 import { writeBase } from "./base.ts";
-import { SELF_ROOT } from "./self-cmd.ts";
+import { writeSkillAdds } from "./skill-adds.ts";
+import { SELF_ROOT, selfVersion } from "./self-cmd.ts";
 import { startArchivePatrol } from "./archive-patrol.ts";
 import { wireArchiveSearch } from "./archive-search.ts";
 import { allIdle } from "../core/update.ts";
@@ -32,6 +33,7 @@ import { dropForRetired } from "../remind/ops.ts";
 import { startRemindPatrol } from "./remind-patrol.ts";
 import { alerts } from "./alerts-instance.ts";
 import { turnCauseHandler } from "../app/turn-alert.ts";
+import { drain } from "../app/send-queue.ts";
 import { onAgentRemoved, wireAfterReady } from "./wiring.ts";
 
 const rm = (f: string) => {
@@ -115,6 +117,8 @@ export function runServer(port: number, exitRestart: number) {
     }
     loadAgents(events);
     tellSecretary();
+    retryUnread();
+    drainSend();
     for (const s of sessions.values()) {
       if (s.phase === "queued" && !lowMemory(MIN_FREE)) s.open();
       // 動いているもの・最近画面で見たものだけ、会話ファイルの続きを読む
@@ -124,6 +128,20 @@ export function runServer(port: number, exitRestart: number) {
       if (s.items && s.phase === "closed" && Date.now() - s.viewedAt > 30 * 60 * 1000) s.drop();
     }
     changed();
+  };
+
+  // 読めなかった机のファイル・控え（OneDrive などの未ダウンロード）を、数秒に 1 回読み直す。
+  // 見回りは 1.5 秒ごとなので、そのたびに大きい chat.jsonl を読み直さないよう、ここで間引く
+  let nextUnreadRetry = 0;
+  const retryUnread = () => {
+    if (Date.now() < nextUnreadRetry) return;
+    nextUnreadRetry = Date.now() + 5000;
+    try {
+      desk.retryUnread();
+      retryUnreadRecs();
+    } catch (e) {
+      log(`読めなかったファイルの読み直しで例外: ${String(e).slice(0, 200)}`); // 見回りの例外でサーバーを落とさない
+    }
   };
 
   // 見守り役（サーバーの外）が置いた秘書への知らせ（新しい版に移れなかった、など）を、秘書に知らせて消す
@@ -136,6 +154,10 @@ export function runServer(port: number, exitRestart: number) {
     rm(SECRETARY_NOTICE);
     if (text) notify(SECRETARY, text);
   };
+
+  // 外（ほかの道具・端末のスクリプト）が data/send/ に置いた依頼（hisho send）を、名前順に届ける。宛先の定義がなければ秘書に知らせて消す（app/send-queue.ts）
+  const drainSend = () =>
+    drain({ has: (n) => agents.has(n), deliver: (to, text) => sessionFor(to).deliver(text), tell: (m) => notify(SECRETARY, m) });
 
   // 新しい版が入ったら、手すきを待って起こし直す（既に動いている版の写しの外＝リポジトリから動かしているときは何もしない。見守り役が、起こし直しのときに新しい版へ引き継ぐ）
   const update = createUpdateWatch({
@@ -158,7 +180,7 @@ export function runServer(port: number, exitRestart: number) {
   });
 
   try {
-    const server = startWeb(port, publicFile, openArgs);
+    const server = startWeb(port, publicFile, openArgs, selfVersion());
     log(`Web 画面: http://127.0.0.1:${port}/（${server.url}）`);
     log(`エンジンの場所: ${SELF_ROOT}`); // 更新で版が変わったか（server.log で見分ける）
   } catch (e) {
@@ -183,6 +205,13 @@ export function runServer(port: number, exitRestart: number) {
     if (wrote.length) log(`共通の決まりを書いた: ${wrote.join("・")}`);
   } catch (e) {
     log(`[警告] 共通の決まり（.hisho/）を書けなかった: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  // スキルへの書き足し（skills-add/）を、組み込みのスキルと合成して .hisho/plugins/ に書く。書けなくても起動は続ける（組み込みのスキルのまま動く）
+  try {
+    const wrote = writeSkillAdds(ROOT);
+    if (wrote.length) log(`スキルへの書き足しを合成した: ${wrote.join("・")}`);
+  } catch (e) {
+    log(`[警告] スキルへの書き足し（skills-add/）を合成できなかった: ${e instanceof Error ? e.message : String(e)}`);
   }
 
   // ---------------- 起動時の立て直し ----------------
@@ -222,7 +251,7 @@ export function runServer(port: number, exitRestart: number) {
     hasAgent: (n) => agents.has(n),
     notify,
     deliver: (agent, text, o) => sessionFor(agent).deliver(text, o),
-    startupNotes: () => [...desk.startupNotes, ...newerFormNotes()],
+    startupNotes: () => [...desk.startupNotes, ...newerFormNotes(), ...sessionUnreadNotes()],
     log,
   });
   // 全エージェント停止中（Web 画面から止めたまま、サーバーだけが落ちて起こし直された）。立て直しは済んでいるが、届けは待ちに入ったまま

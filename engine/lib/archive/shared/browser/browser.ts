@@ -170,7 +170,8 @@ export async function openBrowser(opts: { headless: boolean; lockWaitMs?: number
   try {
     killStray();
     await removeWhenFree(join(PROFILE_DIR, "DevToolsActivePort"), 15_000);
-    proc = Bun.spawn([edgeExe(opts.edgePath), ...args], { stdout: "ignore", stderr: "ignore" });
+    // POSIX では新しいプロセスグループで起こす（止めるとき os.killTree が子ごと落とせる。engine/lib/os/proc.ts と同じ形。Windows は動きを変えない）
+    proc = Bun.spawn([edgeExe(opts.edgePath), ...args], { stdout: "ignore", stderr: "ignore", detached: process.platform !== "win32" });
     writeFileSync(EDGE_PID, String(proc.pid));
     trace?.(`spawned:${proc.pid}`);
     const port = await waitPort(PROFILE_DIR, 20_000);

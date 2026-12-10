@@ -12,15 +12,16 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import pkg from "../../../package.json" with { type: "json" };
-import { templateFiles, type TemplateFile } from "./assets.ts";
+import { baseContext, templateFiles, type TemplateFile } from "./assets.ts";
 import { autostartOn } from "../os/autostart.ts";
 import { currentCommand } from "./self-cmd.ts";
 import { setupRuntimeMemory } from "./runtime-setup.ts";
 import { same } from "../core/memory-dir.ts";
-import { writeBase } from "./base.ts";
+import { baseFiles, writeBase } from "./base.ts";
+import { writeSkillAdds } from "./skill-adds.ts";
 import { entryProblem } from "../adapters/claude-code/entry-check.ts";
 import { flagValue, rememberWorkspace, resolveWorkspace } from "./home.ts";
-import { readJson } from "../core/read-text.ts";
+import { readText } from "../core/read-text.ts";
 import { CONFIG_VERSION, configIsNewer } from "../app/config-form.ts";
 import { die } from "../core/util.ts";
 
@@ -77,9 +78,15 @@ export class InitStop extends Error {}
 export function readInitConfig(file: string): Record<string, unknown> {
   if (!existsSync(file)) return {};
   if (!statSync(file).isFile()) throw new InitStop(`${file} がファイルではない（フォルダなど）ので、何も書かずに止めた。動かすか消してから、もう一度 hisho init を打つ`);
+  let text: string;
+  try {
+    text = readText(file);
+  } catch (e) {
+    throw new InitStop(`${file} を読めなかった（OneDrive などの未ダウンロードのファイルかもしれない。${e instanceof Error ? e.message : String(e)}）ので、何も書かずに止めた。ダウンロードを待つか、別の名前に移してから、もう一度 hisho init を打つ`);
+  }
   let j: unknown;
   try {
-    j = readJson(file);
+    j = JSON.parse(text);
   } catch (e) {
     throw new InitStop(`${file} が JSON として読めない（${e instanceof Error ? e.message : String(e)}）ので、何も書かずに止めた。直すか、別の名前に移してから、もう一度 hisho init を打つ`);
   }
@@ -93,20 +100,28 @@ export async function init(o: InitOptions): Promise<InitResult> {
   const version = o.version ?? VERSION;
   const lines: string[] = [];
   const placed: string[] = [];
+  const platform = o.platform ?? process.platform;
   const differs: string[] = [];
   const cfgFile = join(ws, "data", "config.json");
   const cfg = readInitConfig(cfgFile); // 読めなければ、何も置く前に止まる
   mkdirSync(ws, { recursive: true });
 
   // ひな形（ないものだけ）と、その写し。先に表にまとめる（重なれば、何も置く前に止まる）
-  const table = placements(o.files ?? templateFiles(), o.platform ?? process.platform);
+  const table = placements(o.files ?? templateFiles(), platform);
   const base = join(ws, "data", "template-base", `${version}-${await contentHash(table)}`);
   const keepBase = !existsSync(base);
   for (const p of table) {
     const bytes = await p.bytes();
     const to = join(ws, p.to);
     if (existsSync(to)) {
-      if (!Buffer.from(bytes).equals(readFileSync(to))) differs.push(p.to);
+      // 読めない既存のファイル（OneDrive などの未ダウンロード）は、ひな形と比べられない。上書きはせず、[警告] で知らせて続ける
+      let now: Buffer | null = null;
+      try {
+        now = readFileSync(to);
+      } catch (e) {
+        lines.push(`[警告] ${p.to} を読めなかった（OneDrive などの未ダウンロードのファイルかもしれない）ので、ひな形と比べられなかった（${e instanceof Error ? e.message : String(e)}）。上書きしていない`);
+      }
+      if (now && !Buffer.from(bytes).equals(now)) differs.push(p.to);
     } else {
       writeNew(to, bytes);
       placed.push(p.to);
@@ -115,8 +130,11 @@ export async function init(o: InitOptions): Promise<InitResult> {
   }
   if (placed.length) lines.push(`ひな形を置いた: ${placed.join("・")}`);
   if (differs.length) lines.push(`ひな形と違うもの（上書きしていない。置いたときのひな形は ${base}）: ${differs.join("・")}`);
-  const wrote = writeBase(ws); // 決まりの本文（.hisho/）。エンジンのものなので、あれば中身を入れ替える
+  const ctx = baseContext(platform, ws); // 置き先の ws で文脈を決める（動いているワークスペースとは限らない）
+  const wrote = writeBase(ws, baseFiles(ctx)); // 決まりの本文（.hisho/）。エンジンのものなので、あれば中身を入れ替える
   if (wrote.length) lines.push(`決まりの本文を書いた: ${wrote.join("・")}（起動のたびに上書きされる。書き足しは CLAUDE.md へ）`);
+  const composed = writeSkillAdds(ws, ctx); // 組み込みのスキルへの書き足し（skills-add/）。あれば合成して .hisho/plugins/ へ
+  if (composed.length) lines.push(`スキルへの書き足しを合成した: ${composed.join("・")}（起動のたびに書き直される。置き場所は skills-add/）`);
   const broken = entryProblem(ws);
   if (broken) lines.push(`[警告] ${broken}`);
 

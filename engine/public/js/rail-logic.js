@@ -3,10 +3,11 @@ import { isDue } from "./util.js";
 
 export const RAIL_TODO_MAX = 5;
 
-// あなたの番の TODO（済んでいないもの）を、TODO の画面と同じ並び（サーバーが渡した優先度の順）のまま、上から max 件。残りは more の件数
+// 無印の TODO（済んでいないもの）を、TODO の画面と同じ並び（サーバーが渡した優先度の順）のまま、上から max 件。残りは more の件数。
+// 人待ちは出さない（ボールが外の人にある。急かすのは期限と、秘書が見張っている待ちで決める）
 export function railTodos(todos, max = RAIL_TODO_MAX) {
-  const you = (todos ?? []).filter((t) => t.turn === "you" && !t.doneAt);
-  return { total: you.length, rows: you.slice(0, max), more: Math.max(0, you.length - max) };
+  const mine = (todos ?? []).filter((t) => !t.turn && !t.doneAt);
+  return { total: mine.length, rows: mine.slice(0, max), more: Math.max(0, mine.length - max) };
 }
 
 // 期限の短い書き方（11/26。今年でなければ 2027/1/4）。日付として読めない値は出さない

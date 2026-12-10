@@ -1,6 +1,6 @@
 // 画面からの頼み（WebSocket のメッセージの振り分け）。受けるかの判断は gate.ts、読み取りは view.ts・retired.ts、書き込みの決まりは app/user-actions.ts（web.ts の分割）
 import type { ServerWebSocket } from "bun";
-import { agents, labelOf, setPj } from "../app/agents.ts";
+import { agents, labelOf, setLabel, setPj } from "../app/agents.ts";
 import { desk } from "../app/desk-instance.ts";
 import { SECRETARY } from "../app/paths.ts";
 import { notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions } from "../app/session.ts";
@@ -143,6 +143,10 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
       actions.reopenTodo(msg.id);
       break;
     }
+    case "todoPriority": {
+      actions.setPriority(msg.id, msg.priority); // 値の検査・済んだ TODO の断りは机（checkPriority・update）がする
+      break;
+    }
     case "chatRead":
       // 画面が、読んだメッセージを見つけるたびに送る（全端末で 1 つの位置。進むときだけ配られる）。読み取り専用・古い ID などで付けられなくても、画面には出さない（ログだけ）
       try {
@@ -170,6 +174,9 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
       break;
     case "rebuild":
       rebuildSession(key);
+      break;
+    case "rename":
+      setLabel(key, msg.label); // 定義の label の行だけを書き換える（読み直しと配信は見回しがやる）
       break;
     case "pjSet":
       // 画面から PJ を付け替えた：agent.md の pj の行だけを書き換え、読み直して一覧を配り直す。

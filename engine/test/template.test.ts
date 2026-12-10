@@ -2,15 +2,16 @@
 // 文面の言い換えそのものは差分で見る。ここは「語が漏れない」「入口の形が崩れない」「文字どおり突き合わせる文を変えない」だけを守る
 import "./preload.ts";
 import { describe, expect, test } from "bun:test";
-import { existsSync, readdirSync } from "node:fs";
-import { baseText, templateFiles } from "../lib/boot/assets.ts";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { templateFiles } from "../lib/boot/assets.ts";
 import { normText } from "../lib/remind/ops.ts";
-import { parseRule, ruleText, type Rule } from "../lib/remind/rule.ts";
+import { listLine, parseRule, ruleText, type Rule } from "../lib/remind/rule.ts";
 
 const all = templateFiles();
-// base/ の中身は "base/common/AGENTS.md" の形、ひな形は template/ からの相対
+// base/ の中身は "base/common/AGENTS.md" の形、ひな形は template/ からの相対。
+// base/ は出し分け（<!-- if:条件 --> の段を外す。lib/core/sections.ts）を通す前の文面で見る：どの OS・機能でも読む文が漏れていないかは、ここで全部を見る（出し分けそのものは sections.test.ts）
 const text = async (rel: string) => {
-  if (rel.startsWith("base/")) return baseText(rel.slice(5));
+  if (rel.startsWith("base/")) return readFileSync(new URL(`../../base/${rel.slice(5)}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
   const f = all.find((x) => x.rel === rel);
   expect(f, rel).toBeDefined();
   return Buffer.from(await f!.bytes()).toString("utf8");
@@ -51,6 +52,7 @@ describe("道具に依らない層の文面", () => {
     expect([...neutral].sort()).toEqual([
       "base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md",
       "base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md",
+      "base/claude-code/plugins/hisho-secretary/skills/knowledge/SKILL.md",
       "base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md",
       "base/claude-code/plugins/hisho-secretary/skills/scheduling/SKILL.md",
       "base/claude-code/plugins/hisho/skills/deck-making/SKILL.md",
@@ -72,7 +74,7 @@ describe("道具に依らない層の文面", () => {
 
   test("Claude Code の語は、入口の CLAUDE.md の対応表にある（本文から消した語が、どこにも無くならない）", async () => {
     const t = await text("base/claude-code/claude-code.md");
-    for (const w of ["run_in_background", "Monitor", "AskUserQuestion", "SendMessage", "Agent ツール", "Bash", "Read", "ToolSearch", ".claude/", "CLAUDE.md", "自動メモリ", "mcp__claude_ai_Microsoft_365__", ".mcp.json", "timeout", "description", "hisho-secretary:onboarding", "hisho:receivers", "hisho:writing", "hisho:review-and-test", "hisho:sources", "hisho:deck-making", "hisho-secretary:checkups", "hisho-secretary:agents"]) expect(t, w).toContain(w);
+    for (const w of ["run_in_background", "Monitor", "AskUserQuestion", "SendMessage", "Agent ツール", "Bash", "Read", "ToolSearch", ".claude/", "CLAUDE.md", "自動メモリ", "mcp__claude_ai_Microsoft_365__", ".mcp.json", "timeout", "description", "hisho-secretary:onboarding", "hisho:receivers", "hisho:writing", "hisho:review-and-test", "hisho:sources", "hisho:deck-making", "hisho-secretary:checkups", "hisho-secretary:agents", "hisho-secretary:knowledge"]) expect(t, w).toContain(w);
   });
 
   test("入口の CLAUDE.md（ひな形）は、1 行目が @.hisho/AGENTS.md・2 行目が @.hisho/claude-code.md の取り込みで、その下は書き足しの所だけ（本文も表も持たない）。本文・表は base/ にある", async () => {
@@ -170,6 +172,16 @@ describe("道具に依らない層の文面", () => {
     }
   });
 
+  test("見直しのスキルに、A・F・B へ skipQuiet を付ける指示と、まだ付いていない分だけを足し直す道（止まる条件）がある", async () => {
+    const t = await checkups();
+    expect(t).toContain("A・F・B は `skipQuiet: true` を付けて足す");
+    expect(t).toContain("`remind_list` の行に「（変化がなければ飛ばす）」が出ないものは、`remind_rm` して `skipQuiet: true` を付けて足し直す。出ているもの（欄が付いているもの）は触らない");
+    // スキルが探す印は、remind_list が実際に出すもの（ずれると、付いている項目まで足し直し続ける）
+    const shown = listLine({ id: "r1", at: "2026-11-18 09:00", text: "x", createdAt: "2026-11-17T00:00:00.000Z", every: "平日 09:00", skipQuiet: true }, () => false, Date.parse("2026-11-17T00:00:00Z"));
+    expect(shown).toContain("（変化がなければ飛ばす）");
+    expect(listLine({ id: "r2", at: "2026-11-18 09:00", text: "x", createdAt: "2026-11-17T00:00:00.000Z", every: "平日 09:00" }, () => false, Date.parse("2026-11-17T00:00:00Z"))).not.toContain("変化がなければ飛ばす");
+  });
+
   test("表の文が指す「見直しのスキルの『X』の節」は、スキルの見出しにある。文 A の観点の名前は、見直しの時間の観点の見出しにそろっている", async () => {
     const skill = await checkups();
     const heads = new Set(skill.split(/\r?\n/).filter((l) => /^#{2,3} /.test(l)).map((l) => l.replace(/^#+ /, "")));
@@ -183,7 +195,7 @@ describe("道具に依らない層の文面", () => {
     const end = lines.findIndex((l, i) => i > from && /^## /.test(l));
     const views = new Set(lines.slice(from + 1, end < 0 ? undefined : end).filter((l) => /^### /.test(l)).map((l) => l.replace(/^### /, "")));
     const a = texts.find((x) => x.k === "A")!.text;
-    for (const v of ["あなたの番", "作業", "区分と待たせている話", "先回り", "次の一手", "新着", "業務の札"]) {
+    for (const v of ["印（新規・返信あり・秘書の番）", "作業", "区分と待たせている話", "先回り", "次の一手", "新着", "業務の札"]) {
       expect(a, `文 A に観点「${v}」`).toContain(v);
       expect(views.has(v), `「見直しの時間」の節の見出し「${v}」`).toBe(true);
     }

@@ -1,6 +1,7 @@
 // 道具（tools\<名前>\ の「コマンド＋SKILL.md」）の選び方。一覧の正本は版のフォルダの package.json の "hisho.tools"（名前 → { default, os }）。
 // エージェントは agent.md の先頭に `tools: [github-watch]` と書いて選ぶ。書かなければ default: true のもの。
 // 知らない名前は定義の誤り（読めない定義と同じ扱い）。OS に合わない道具（os に入っていない）と、エンジンに組み込まれて無くなった道具（RETIRED。古い定義に残っている）は黙って外す
+import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import pkg from "../../../package.json" with { type: "json" };
 
@@ -35,9 +36,20 @@ export const restoreTools = (saved: string[] | undefined, manifest: ToolManifest
 export const toolRoot = (id: string) => join(PACKAGE_ROOT, "tools", id);
 
 // エンジンが持つスキル（<パッケージ>/base/claude-code/plugins/<名前>/skills/…）。更新のたびに版のフォルダごと入れ替わる（ワークスペースには置かない）。
-// 名前はフォルダ名：hisho（全員。hisho:deck-making・hisho:receivers・hisho:writing・hisho:review-and-test・hisho:sources）、hisho-secretary（秘書だけ。hisho-secretary:onboarding・hisho-secretary:scheduling・hisho-secretary:checkups・hisho-secretary:agents）。
+// 名前はフォルダ名：hisho（全員。hisho:deck-making・hisho:receivers・hisho:writing・hisho:review-and-test・hisho:sources）、hisho-secretary（秘書だけ。hisho-secretary:onboarding・hisho-secretary:scheduling・hisho-secretary:checkups・hisho-secretary:agents・hisho-secretary:knowledge）。
 // ワークスペースの secretary/ フォルダ（プラグイン名 secretary）と名前が重ならないよう、secretary 名のプラグインにはしない
 export const ENGINE_SKILL_PLUGINS = { all: "hisho", secretary: "hisho-secretary" } as const;
 export const skillRoot = (id: string) => join(PACKAGE_ROOT, "base", "claude-code", "plugins", id);
-export const engineSkillKits = (isSecretary: boolean) =>
-  [ENGINE_SKILL_PLUGINS.all, ...(isSecretary ? [ENGINE_SKILL_PLUGINS.secretary] : [])].map((id) => ({ id, root: skillRoot(id) }));
+
+// 渡す根：ワークスペースの skills-add/ に書き足しがあれば、起動のたびに boot/skill-adds.ts が .hisho/plugins/<名前>/ に合成して書き出すので、そちら。
+// 書き足しが無ければ版のフォルダの根（そのまま）。ws はワークスペース（既定は動いているワークスペース）
+export const engineSkillKits = (isSecretary: boolean, ws: string = process.env.HISHO_WORKSPACE ?? "") => {
+  const ids: string[] = [ENGINE_SKILL_PLUGINS.all, ...(isSecretary ? [ENGINE_SKILL_PLUGINS.secretary] : [])];
+  return ids.map((id) => ({ id, root: composedRoot(ws, id) ?? skillRoot(id) }));
+};
+
+const composedRoot = (ws: string, id: string) => {
+  if (!ws) return undefined;
+  const root = join(ws, ".hisho", "plugins", id);
+  return existsSync(root) ? root : undefined;
+};

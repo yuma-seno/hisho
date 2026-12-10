@@ -1,7 +1,9 @@
 // エージェントに渡す道具の定義（ワークスペースの道具。SDK の形にするのは adapters/claude-code/mcp.ts）。
 // 外のこと（相手へ送る・通知・業務状態）は ToolContext 越しに頼む。ここは node 標準と zod だけを使う
+import { existsSync, readFileSync } from "node:fs";
+import { join, relative, resolve, sep } from "node:path";
 import { z } from "zod";
-import { PJ_MAX, TURN_LABEL, TURNS } from "./desk-types.ts";
+import { PJ_MAX, TURN_LABEL, TURNS, WEIGHT_LABEL, WEIGHTS } from "./desk-types.ts";
 import { requestText } from "./desk-view.ts";
 import type { ToolContext, ToolDef } from "./ports.ts";
 
@@ -113,11 +115,11 @@ function remindTools(ctx: ToolContext, withDesk: boolean): ToolDef[] {
     def(
       "remind_add",
       addDoc + (withDesk ? "to を省くと自分宛て。ほかのエージェントにも足せる（to はエージェント名）。" : "宛先は自分だけ（to は要らない）。"),
-      { at: z.string().optional(), every: z.string().optional(), text: z.string(), to },
+      { at: z.string().optional(), every: z.string().optional(), text: z.string(), to, skipQuiet: z.boolean().optional().describe("true で、新着も期限もない回は届けない（変化がなければ飛ばす。届けずに「鳴った」にし、くり返しは次の回へ進む）。every のくり返しにだけ付けられる（1 回きりは断る）") },
       (a) => {
         if (!withDesk && a.to !== undefined && a.to !== self) throw new Error("自分宛てのリマインドだけ足せる（to は要らない）");
         if (a.to !== undefined && a.to !== self && !ctx.has(a.to)) throw new Error(`エージェントがない: ${a.to}（いるもの: ${ctx.names().join(", ")}）`);
-        return ctx.remind.add({ to: a.to ?? self, at: a.at, every: a.every, text: a.text });
+        return ctx.remind.add({ to: a.to ?? self, at: a.at, every: a.every, text: a.text, skipQuiet: a.skipQuiet });
       },
     ),
     def(
@@ -135,15 +137,41 @@ function remindTools(ctx: ToolContext, withDesk: boolean): ToolDef[] {
   ];
 }
 
+// TODO の説明は、本文ではなくワークスペースの `todos/<ID>.html` に書く（部品と色は docs/design.md の「説明の HTML」）。
+// 道具はパスだけを受け取り、呼んだ時点の中身を写しにして保存する（元のファイルは編集しない。画面に出るのは写しだけ）。
+// パスの確かめは、ほかの道具の入力と同じく、呼ばれたときにここで断る（todos/ の外・.html でない・読めない・空）。
+// 写しの元のパス（bodyFile）も返す：点検（tools/review/audit.ts）が写しと元のずれを見るのに使う
+function todoBodyCopy(workspace: string, path: string): { body: string; bodyFile: string } {
+  const dir = join(workspace, "todos");
+  const file = resolve(workspace, path);
+  const shown = `渡した値：「${path}」`;
+  if (!file.startsWith(dir + sep) || !file.toLowerCase().endsWith(".html"))
+    throw new Error(`説明のパス（bodyPath）は todos/ の中の .html だけ（ワークスペースからの相対で todos/t12.html。../ で外に出るパスは断る）。${shown}`);
+  if (!existsSync(file)) throw new Error(`説明のファイルがない。${shown}（先に todos/ に書いて、書き終えてから同じターンでこの道具を呼ぶ）`);
+  let text: string;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch (e) {
+    throw new Error(`説明のファイルが読めない。${shown}：${(e as Error).message}`);
+  }
+  if (!text.trim()) throw new Error(`説明のファイルが空。${shown}（中身を書いてから、同じターンでこの道具を呼ぶ）`);
+  return { body: text, bodyFile: relative(workspace, file).split(sep).join("/") };
+}
+
 function deskTools(ctx: ToolContext): ToolDef[] {
   const desk = ctx.desk;
+  // 説明のパスを、その時点の写しにする（渡されなければ今の写しのまま。空文字は写しを消す）
+  const bodyOf = (p: string | undefined) => (p === undefined ? {} : p.trim() ? todoBodyCopy(ctx.workspace, p) : { body: "" });
   const turnNames = TURNS.map((t) => `${t}（${TURN_LABEL[t]}）`).join("・");
-  const turn = z.enum(TURNS, { error: (i) => `区分は ${turnNames}のどれか。渡した値：「${String(i.input)}」` }).describe(`${TURN_LABEL.you}＝you（ユーザーが動くもの。中の順は優先度で決める）／${TURN_LABEL.waiting}＝waiting（人の返事・結果待ち）／${TURN_LABEL.working}＝working（ユーザーのボールだが、いま秘書やエージェントが進めている。作業 s は task_add で付ける）`);
+  const turn = z.enum(TURNS, { error: (i) => `区分は ${turnNames}だけ（付けないのがふつう＝無印）。渡した値：「${String(i.input)}」` }).describe(`${TURN_LABEL.waiting}＝waiting（外の人の返事・結果待ち。待ちは秘書が見張りか作業 s で持つ）。付けない（省く）と無印で、ボールの所在は、TODO に付いたチャットの書き込みから出る（新規・返信あり・秘書の番）`);
+  const turnClear = turn.or(z.literal("")).describe(`${TURN_LABEL.waiting}＝waiting（外の人の返事・結果待ち）。空文字で外す（無印に戻す。外の人が返したら外す）`);
   const priorityErr = { error: (i: { input?: unknown }) => (i.input === undefined ? "優先度（priority）は必須（0〜100 の整数。大きいほど先）" : undefined) };
   const reasonErr = { error: (i: { input?: unknown }) => (i.input === undefined ? "閉じる理由（reason）は必須（閉じるわけ。移した先があればその ID）" : undefined) };
   const priority = z.number(priorityErr).int().min(0).max(100).describe("優先度（足すときは必須）。0〜100 の整数で、大きいほど先に並ぶ（同じなら期限の近い順、期限なしは後ろ）");
   // PJ（案件）の札。自由文の短い文字列（中央の登録簿は作らず、同じ値どうしがまとまる。表記は自分でそろえる）
   const pj = z.string().optional().describe(`PJ（案件）の札。短い自由文（例「経費精算」「採用」。${PJ_MAX} 字まで）。同じ案件は同じ書き方にそろえる（値ごとにまとまる。表記が違うと別の PJ になる）。付け替えはもう一度渡す。空文字で外す（「PJ なし」にまとまる）`);
+  // 重さ（軽・中・重）。付けるのは秘書だけで、優先度とは別（並びは変えない）。付けなくてよい
+  const weight = z.enum(WEIGHTS, { error: (i) => `重さ（weight）は ${WEIGHTS.map((w) => `${w}（${WEIGHT_LABEL[w]}）`).join("・")}のどれか。渡した値：「${String(i.input)}」` }).describe("重さ（軽・中・重）。どれから手を付けるかを一覧で決めるための目印で、優先度（並びを決める 0〜100）とは別の欄。付けなくてよい");
   // 作業 s の優先度（TODO と同じ 0〜100。並びは優先度の順で、同じなら足した順。期限では並べない）
   const workPriority = z.number(priorityErr).int().min(0).max(100).describe("優先度（足すときは必須）。0〜100 の整数で、大きいほど先に並ぶ（同じなら足した順）");
   const why = {
@@ -220,7 +248,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     def(
       "chat_post",
       "ユーザーへのメッセージを書く（返事・連絡・相談・報告。会話に書いた文はユーザーに見えない）。1 メッセージ 1 議題。todos には、その話の付け先（TODO の t）を付ける。付けるのは、その TODO の中身に触れたメッセージだけで、付け先の無い話を手近な TODO に寄せない。作業 s は付けられない（作業の話・その場で済む問答は todos: []）。どの話かは todos で示し、本文に ID や題を書かない。前のメッセージを指す必要があるときだけ、本文に m12 のように ID を書く（画面で押せるリンクになる）。選択肢を出すときは suggestions に返信の案を 0〜3 件付ける（画面でその文面のボタンになり、押されるとユーザーがその文をそのまま、このメッセージへの返事として送る。報告だけ・選択肢ではないときは付けない）。ユーザーに通知される（業務外は urgent のときだけ）。",
-      { text: z.string().describe("本文。結論を先に。顧客名は書かない"), todos: todoIds.optional().describe("付け先（t）の ID の配列。渡さないと断られる。付け先の無い話なら []"), urgent, suggestions },
+      { text: z.string().describe("本文。結論を先に。顧客名は書かない"), todos: todoIds.optional().describe("付け先（t）の ID の配列。渡さないと断られる。付け先の無い話なら []。受けるだけの返事（「進めます」など）は付けない（付けると TODO の印が秘書の番に戻る）"), urgent, suggestions },
       (a) => {
         // 書く前に、届いているのにまだ読んでいないユーザーの書き込みがあれば、何も保存せず断って、その全文を返す（書いている間に届いたものを見ないまま書かない）。1 件につき 1 回まで
         const unseen = ctx.takeUnseenChat();
@@ -231,11 +259,15 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     ),
     def(
       "chat_tag",
-      "メッセージの付け先（t）を、渡した全件に置き換える（ユーザーのメッセージにも付けられる。付け忘れ・付け直しに使う）。付けないなら []。",
-      { id: z.string().describe("メッセージの ID（m12）"), todos: todoIds },
+      "メッセージの付け先（t）を変える（ユーザーのメッセージにも付けられる。付け忘れ・付け直しに使う）。id だけなら、その 1 通の付け先を渡した全件に置き換える（付けないなら []）。to も渡すと、id から to までの間のメッセージ全部（両端を含み、ユーザー・秘書のどちらも）に、今付いている付け先を消さずに足す。範囲に別の話が混ざったら、そのメッセージだけ id で置き換え直す。範囲の中にないメッセージがあれば、1 通も付けずに断る。",
+      { id: z.string().describe("メッセージの ID（m12）。to を渡すときは範囲の始まり"), to: z.string().optional().describe("範囲の終わり（m20 の形。id からこの 1 通まで）"), todos: todoIds },
       (a) => {
-        const m = desk.chatTag(SECRETARY, a.id, a.todos);
-        return `付けた: ${m.id} → ${m.todos.length ? m.todos.join(",") : "（なし）"}`;
+        if (a.to === undefined) {
+          const m = desk.chatTag(SECRETARY, a.id, a.todos);
+          return `付けた: ${m.id} → ${m.todos.length ? m.todos.join(",") : "（なし）"}`;
+        }
+        const { messages, added } = desk.chatTagRange(SECRETARY, a.id, a.to, a.todos);
+        return `付けた: ${messages[0].id}〜${messages.at(-1)!.id}（${messages.length} 通）→ ${added.length ? added.join(",") : "（足すものなし）"}`;
       },
     ),
     def(
@@ -246,21 +278,27 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     ),
     def(
       "todo_list",
-      "TODO の一覧（区分ごとに、優先度の高い順で ID・題名・優先度・期限・PJ・メッセージ・作業・本文があるか。本文は出さない）。id を渡すと、その 1 件の本文まで出す。done: true で直近 7 日の済んだものも一覧に出す。済んだ TODO の id を渡すと、閉じた理由も出す。",
+      "TODO の一覧（無印と人待ちに分けて、優先度の高い順で ID・題名・状態（印：新規・返信あり・秘書の番）・優先度・期限・PJ・メッセージ・作業・本文があるか。本文は出さない）。id を渡すと、その 1 件の本文まで出す。done: true で直近 7 日の済んだものも一覧に出す。済んだ TODO の id を渡すと、閉じた理由も出す。",
       { id: z.string().optional().describe("中身を見る TODO の ID（例 t12）"), done: z.boolean().optional() },
       (a) => (a.id ? desk.todoDetail(a.id) : desk.todoText(!!a.done) || "（空）"),
     ),
     def(
       "todo_add",
-      "TODO を 1 件足す。1 件は、ユーザーのボールの、一度に済ませられる 1 つの行動か 1 つの判断。相手（顧客・チームの人）から見てユーザーのボールでない秘書の作業は、TODO にせず task_add だけで足す。title は動きで書く（例「A さんの PR #12 をレビューしてマージする」）。body は Markdown で、なぜ・やり方・リンク・出どころを書く。quote・link（元の言葉と場所）は必須で、空だと足せない（TODO を開くと本文の上に出る）。pj は案件の札で、案件の TODO には付ける（ユーザーは一覧を PJ ごとに切り替えて見られる）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
-      { turn, title: z.string(), priority, due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD。例 2026-11-12）。「今日」・曜日・時刻・文は断られる（曜日は画面が付ける。時刻や補足は本文に）"), pj, body: z.string().optional(), quote, link, mirror, ...why },
-      (a) => `足した: ${desk.add(SECRETARY, a as any).todo.id}`,
+      "TODO を 1 件足す。1 件は、ユーザーのボールの、一度に済ませられる 1 つの行動か 1 つの判断。相手（顧客・チームの人）から見てユーザーのボールでない秘書の作業は、TODO にせず task_add だけで足す。title は動きで書く（例「A さんの PR #12 をレビューしてマージする」）。説明（本文）は bodyPath に、ワークスペースの todos/ に書いた HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る。中身は docs/design.md の「説明の HTML」の部品と色の変数だけで書く）。呼んだ時点の中身を写しにして保存するので、あとでファイルを直したら、同じターンで todo_update にパスを渡す（画面に出るのは写しだけ）。ID は足したあとに決まるから、説明は足してから todos/<ID>.html に書く。quote・link（元の言葉と場所）は必須で、空だと足せない（TODO を開くと説明の上に出る）。pj は案件の札で、案件の TODO には付ける（ユーザーは一覧を PJ ごとに切り替えて見られる）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
+      { turn: turn.optional(), title: z.string(), priority, weight: weight.optional(), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD。例 2026-11-12）。「今日」・曜日・時刻・文は断られる（曜日は画面が付ける。時刻や補足は説明に）"), pj, bodyPath: z.string().optional().describe("説明の HTML のパス（ワークスペースからの相対で todos/t12.html。.html だけ、todos/ の外は断る）。呼んだ時点の中身を写しにする。説明がなければ省く"), quote, link, mirror, ...why },
+      (a) => {
+        const { bodyPath, ...t } = a;
+        return `足した: ${desk.add(SECRETARY, { ...t, ...bodyOf(bodyPath) } as any).todo.id}`;
+      },
     ),
     def(
       "todo_update",
-      "TODO を変える（区分の移動・題名・優先度・期限・PJ・本文・元の言葉と場所）。渡した欄だけ変わる（期限・PJ・本文は空文字で消す。題名・元の言葉・元の場所は消せない）。body は全部を置き換えるので、前に todo_list（id）で今の本文を読んでから書く。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
-      { id: z.string(), turn: turn.optional(), title: z.string().optional(), priority: priority.optional().describe("優先度（0〜100 の整数・大きいほど先）。外せない"), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD）。空文字で消す"), pj, body: z.string().optional(), quote: quote.optional(), link: link.optional(), mirror, ...why },
-      (a) => `変えた: ${desk.update(SECRETARY, a as any).todo.id}`,
+      "TODO を変える（人待ちの付け外し・題名・優先度・重さ・期限・PJ・説明・元の言葉と場所）。渡した欄だけ変わる（期限・PJ・説明・人待ちは空文字で消す。題名・元の言葉・元の場所は消せない）。説明は bodyPath に、ワークスペースの todos/ の HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る）。呼んだ時点の中身で写しを全部置き換える（元のファイルは編集しない。画面に出るのは写しだけなので、todos/ を直したら、同じターンでこれを呼ぶ。空文字で写しを消す）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
+      { id: z.string(), turn: turnClear.optional(), title: z.string().optional(), priority: priority.optional().describe("優先度（0〜100 の整数・大きいほど先）。外せない"), weight: weight.optional(), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD）。空文字で消す"), pj, bodyPath: z.string().optional().describe("説明の HTML のパス（ワークスペースからの相対で todos/t12.html。.html だけ、todos/ の外は断る）。呼んだ時点の中身を写しにする。空文字で写しを消す"), quote: quote.optional(), link: link.optional(), mirror, ...why },
+      (a) => {
+        const { bodyPath, ...t } = a;
+        return `変えた: ${desk.update(SECRETARY, { ...t, ...bodyOf(bodyPath) } as any).todo.id}`;
+      },
     ),
     def(
       "todo_done",
@@ -277,7 +315,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     ),
     def(
       "task_add",
-      "作業（秘書がやること）を 1 件足す。画面の作業のタブに出る（変化の一覧には出ない）。todo を付けると、その TODO の「秘書が対応中」の中身になる（1 つの TODO に複数の作業を付けてよい）。memo は進み具合・待ち先・次にやること。",
+      "作業（秘書がやること）を 1 件足す。画面の作業のタブに出る（変化の一覧には出ない）。todo を付けると、その TODO に付いた作業になる（1 つの TODO に複数の作業を付けてよい）。memo は進み具合・待ち先・次にやること。",
       { title: z.string(), memo: z.string().optional(), todo: z.string().optional().describe("付ける TODO の ID（開いている t12 の形。付けないなら省く）"), priority: workPriority, due: z.string().optional().describe("期限（YYYY-MM-DD）") },
       (a) => `足した: ${desk.taskAdd({ ...a, todo: a.todo || undefined }).id}`,
     ),

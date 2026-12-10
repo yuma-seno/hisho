@@ -34,14 +34,15 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 4px 16px rgba(0, 0, 0, .06);
   --radius: 12px;
   --rail-w: 288px;
+  --dlg-w: min(640px, 100%); /* TODO の詳細のダイアログの幅（設定の「TODO の詳細の幅」が、この 1 本を替える） */
   --font: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
   --mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
   --av-bg: 55% 90%;
   --av-fg: 45% 30%;
-  --turn-you: #dc2626; /* あなたの番（赤） */
+  --turn-none: #8b8b94; /* 無印（灰） */
   --turn-waiting: #d97706; /* 人待ち（橙） */
-  --turn-working: #8b8b94; /* 秘書が対応中（灰） */
-  /* 付け先の TODO ごとの帯の色（12 色。淡い。色相の順。赤そのもの（色相 0°）は「あなたの番」の色なので外す）と、済んだものの灰。割り当ては todo-tags.js の colorOf */
+  --mark-owed: #dc2626; /* 印：秘書の番（ユーザーが最後に書いた。返事が要るので赤） */
+  /* 付け先の TODO ごとの帯の色（12 色。淡い。色相の順。赤そのもの（色相 0°）は「秘書の番」の色なので外す）と、済んだものの灰。割り当ては todo-tags.js の colorOf */
   --tag-0: #d68a71;
   --tag-1: #d6bc71;
   --tag-2: #bcd671;
@@ -90,9 +91,9 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 20px rgba(0, 0, 0, .35);
   --av-bg: 30% 24%;
   --av-fg: 70% 78%;
-  --turn-you: #f87171;
+  --turn-none: #7c7c86;
   --turn-waiting: #fbbf24;
-  --turn-working: #7c7c86;
+  --mark-owed: #f87171;
   --tag-0: #c7826b;
   --tag-1: #c7b06b;
   --tag-2: #b0c76b;
@@ -232,7 +233,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .rail-row { display: flex; align-items: center; gap: 7px; padding: var(--row-pad); border-radius: var(--row-radius); color: var(--row-fg); text-decoration: none; font-size: var(--row-size); min-width: 0; }
 .rail-row:hover { background: var(--hover); color: var(--text); }
 .rail-row.on { background: var(--active); color: var(--text); }
-/* TODO のタブを見出しにする段（右に開け閉めの矢印。下はあなたの番の行） */
+/* TODO のタブを見出しにする段（右に開け閉めの矢印。下は無印の TODO の行） */
 .rail-todo-head { display: flex; align-items: center; gap: 2px; border-radius: 9px; }
 .rail-todo-head:hover { background: var(--hover); }
 .rail-todo-head.on { background: var(--active); }
@@ -334,7 +335,7 @@ details > summary::-webkit-details-marker { display: none; }
 
 /* ---------- 一覧の箱（TODO・更新で共通） ----------
    段ごとに 1 つの箱、行は細い線で区切る。行の中は、左に ID か時刻（幅をそろえる）、まん中に題名、右に例外だけ。
-   あなたの番（期限が今日・明日）は、形ではなく色（左の線）で示す */
+   無印の期限が今日・明日のものは、形ではなく色（左の線）で示す */
 :root { --row-pad: 18px; --row-lead: 40px; --row-body: calc(var(--row-pad) + var(--row-lead) + 10px); }
 .list-box { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 8px 0; overflow: hidden; }
 .list-box > * + * { border-top: 1px solid var(--line-2); }
@@ -363,14 +364,11 @@ details.pend-item[open] > summary .pend-sum::after { content: " ▾ 理由"; }
 /* 赤ペン（redpen.js）：古い方は赤の取り消し線、新しい方は緑の下線。色だけに頼らないよう、線の形でも分ける */
 del.x { color: var(--text-2); background: color-mix(in srgb, var(--danger) 14%, transparent); text-decoration: line-through 2px var(--danger); border-radius: 3px; padding: 0 2px; }
 ins.x { color: inherit; background: color-mix(in srgb, var(--ok) 20%, transparent); text-decoration: underline 2px var(--ok); text-underline-offset: 3px; border-radius: 3px; padding: 0 2px; }
+/* 本文の ==語==（md-mark-logic.js が mark.pen にする）：赤ペンの新しい方と同じ形で、緑。色だけに頼らないよう下線でも分ける */
+.md mark.pen { color: inherit; background: color-mix(in srgb, var(--ok) 20%, transparent); text-decoration: underline 2px var(--ok); text-underline-offset: 3px; border-radius: 3px; padding: 0 2px; }
 /* 段の移動は題名の下の 1 行。題名を 2 行で切ると移動の行が隠れるので、そのときは切らない */
 .todo-title:has(.k-move) { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; }
 .k-move { display: block; font-size: 12.5px; font-weight: 400; color: var(--text-2); margin-top: 3px; }
-.md-diff .ib-add { background: var(--add-bg); border-left: 3px solid var(--add-fg); border-radius: 4px; padding: 2px 8px; margin: 4px 0; }
-.md-diff .ib-del { background: var(--del-bg); color: var(--del-fg); border-left: 3px solid var(--del-fg); border-radius: 4px; padding: 2px 8px; margin: 4px 0; }
-.md-diff .ib-del * { color: inherit; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--del-fg) 50%, transparent); }
-.md-diff :is(.ib-add, .ib-del) > :first-child, .md-diff :is(.ib-add, .ib-del) > * > :first-child { margin-top: 0; }
-.md-diff :is(.ib-add, .ib-del) > :last-child, .md-diff :is(.ib-add, .ib-del) > * > :last-child { margin-bottom: 0; }
 
 
 .todo { position: relative; }
@@ -397,7 +395,7 @@ ins.x { color: inherit; background: color-mix(in srgb, var(--ok) 20%, transparen
 .todo-next-k { flex: none; font-size: 12px; font-weight: 600; color: var(--accent); }
 .todo-next-v { overflow-wrap: anywhere; }
 .lane-empty { color: var(--muted); font-size: 13.5px; padding: 4px 4px 2px; }
-/* あなたの番は色で示す：期限が過ぎた・今日・明日のものは赤い線。期限の色は、あなたがやることの段だけに付ける（todo.js） */
+/* 無印は色で示す：期限が過ぎた・今日・明日のものは赤い線。期限の色は、無印（ボールが外にない）の行だけに付ける（todo.js） */
 .todo.due-hot { box-shadow: inset 3px 0 0 var(--danger); }
 .lane-done { margin-top: 18px; }
 .flash { animation: flash 2.2s ease-out; }
@@ -430,9 +428,6 @@ details.day-sec[open] > summary::before { transform: rotate(90deg); }
 .diff-v { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; overflow-wrap: anywhere; min-width: 0; }
 .diff-v .arrow { color: var(--muted); }
 .diff-v .none { color: var(--muted); font-style: italic; }
-.diff-body > summary { cursor: pointer; font-size: 12.5px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
-.diff-body .n-add { color: var(--add-fg); font-weight: 600; }
-.diff-body .n-del { color: var(--del-fg); font-weight: 600; }
 .chg-why { margin-top: 8px; }
 .chg-why > summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
 .chg-why .md { margin-top: 6px; padding: 8px 12px; border-left: 3px solid var(--line); color: var(--text-2); }
@@ -609,6 +604,10 @@ details.day-sec[open] > summary::before { transform: rotate(90deg); }
 .md-copy > .md-copy-btn:hover { background: var(--hover); }
 .md-copy > blockquote { padding-right: 2.8em; }
 .md img { max-width: 100%; }
+/* 地の文に書かれた画像のパス（md.js が絵にする）。会話の「[画像] パス」の行と同じくらいに抑え、押すとダイアログで大きく開く。
+   object-fit: cover は、チャットが読み込みまで実寸を width・height に書く（talk.js の imgReserve）間、絵を伸ばさずに切り取るため。
+   .bubble-imgs img が同じ理由で持っている */
+.md img.md-img { max-width: 180px; max-height: 160px; border-radius: 8px; cursor: zoom-in; object-fit: cover; }
 .file-link { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .mermaid-box { cursor: zoom-in; overflow-x: auto; margin: .6em 0; }
 .mermaid-big { overflow: auto; }
@@ -773,13 +772,13 @@ dialog .dlg-head > strong { flex: 1 1 0; min-width: 0; } /* 仮の幅を 0 に�
 
 /* ---------- チャット・TODO の引き出し・作業（k113） ----------
    区分の色は --tc に入れて、札・点・行の左の線で同じ色を使う */
-.t-you { --tc: var(--turn-you); }
+.t-none { --tc: var(--turn-none); }
 .t-waiting { --tc: var(--turn-waiting); }
-.t-working { --tc: var(--turn-working); }
 .t-done { --tc: var(--muted); }
 .t-odd { --tc: var(--danger); }
 .tag-id { font: 11.5px/1.4 var(--mono); color: var(--muted); white-space: nowrap; }
 .tag-turn { font-size: 11.5px; font-weight: 600; color: var(--tc, var(--muted)); white-space: nowrap; }
+.tag-turn.mark.m-owed { color: var(--mark-owed); }
 .count { color: var(--muted); font-size: 13px; }
 
 /* 次にやること（1 行。秘書が書く） */
@@ -850,19 +849,26 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
 /* TODO の一覧 */
 .todo-rows { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
 .todo-rows > * + * { border-top: 1px solid var(--line-2); }
-.todo-row { display: flex; align-items: stretch; box-shadow: inset 3px 0 0 var(--tc, var(--line)); }
+/* 一覧の行：題・本文は左、番号・重さ・優先度・期限・最後は決まった幅の列（題の長さで位置が動かない）。狭い画面では、題・本文の下に同じ列を並べる */
+.todo-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 40px 88px 124px 72px; grid-template-areas: "title id pri due last" "body id pri due last"; column-gap: 10px; row-gap: 2px; align-items: center; padding: 10px 14px 10px 16px; box-shadow: inset 3px 0 0 var(--tc, var(--line)); }
 .todo-row.cur { background: var(--active); }
 .todo-row:hover { background: var(--hover); }
-/* 一覧の行：題・本文は左、番号・優先度・期限・最後は決まった幅の列（題の長さで位置が動かない）。狭い画面では、題・本文の下に同じ列を並べる */
-.todo-row-main { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 40px 88px 124px 72px; grid-template-areas: "title id pri due last" "body id pri due last"; column-gap: 10px; row-gap: 2px; align-items: center; padding: 10px 14px 10px 16px; color: inherit; text-decoration: none; }
+/* 行を開くリンクは、中身を持たない a を行に重ねる（押すと開くのは行のどこでも）。中身を a で包まないのは、a の中に優先度の選択を置けないため
+   （置くと、選ぼうとしただけで詳細が開く）。中身が文字でないので、読み上げ名は aria-label が持つ */
+.todo-row-link { position: absolute; inset: 0; }
+.todo-row-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .todo-row-title { grid-area: title; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
 .todo-row-l2 { grid-area: body; font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.todo-row-main > .tag-id { grid-area: id; }
-.todo-row-main > .c-pri { grid-area: pri; }
-.todo-row-main > .c-due { grid-area: due; }
-.todo-row-main > .c-last { grid-area: last; font-size: 12px; color: var(--muted); white-space: nowrap; text-align: right; }
-.todo-row-main > .c-pri, .todo-row-main > .c-due { min-width: 0; }
-.todo-row-main > .c-pri > *, .todo-row-main > .c-due > * { display: inline-block; max-width: 100%; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.todo-row > .tag-id { grid-area: id; }
+/* 重さ・優先度の列は、行に重ねたリンクより上に置く（選択を押せるように。重さの札の説明も出る） */
+.todo-row > .c-pri { grid-area: pri; position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.todo-row > .c-due { grid-area: due; min-width: 0; }
+.todo-row > .c-last { grid-area: last; font-size: 12px; color: var(--muted); white-space: nowrap; text-align: right; }
+/* 行の右端の印（無印の TODO）。秘書の番がいちばん重い（返事が要る） */
+.todo-row > .c-last.mark.owed { color: var(--mark-owed); font-weight: 600; }
+.todo-row > .c-last.mark.answered { color: var(--text-2); }
+.todo-row > .c-last.mark.waiting { color: var(--turn-waiting); }
+.todo-row > .c-due > * { display: inline-block; max-width: 100%; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .todo-row.done .todo-row-title { color: var(--muted); font-weight: 500; text-decoration: line-through; }
 .todo-done { margin-top: 18px; }
 
@@ -879,10 +885,16 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
 .todo-sec > summary.lane-h { margin-top: 18px; }
 .todo-sec[open] > .todo-rows { margin-bottom: 4px; }
 .tag.pri { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+/* 優先度の選択（一覧の行と詳細の帯。TODO の札の代わりに置く）。押すと 0〜100 の 10 刻みが出て、選ぶと変わる。見た目は札（.tag.pri）に寄せる */
+.sel-pri { font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border: 0; border-radius: 6px; padding: 1px 2px 1px 6px; max-width: 100%; cursor: pointer; }
+/* 重さの札（軽・中・重）。字は 1 字だけ。軽は控えめ、重はいちばん目に付く */
+.tag.weight { font-weight: 600; }
+.tag.w-mid { background: var(--warn-soft); color: var(--warn); }
+.tag.w-heavy { background: var(--danger-soft); color: var(--danger); }
 body.dlg-open { overflow: hidden; }
 .todo-dlg { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .35); display: flex; align-items: center; justify-content: center; padding: 24px; }
 .todo-dlg[hidden] { display: none; }
-.todo-dlg-box { display: flex; flex-direction: column; width: min(640px, 100%); max-height: min(86vh, 100%); background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+.todo-dlg-box { display: flex; flex-direction: column; width: var(--dlg-w); max-height: min(86vh, 100%); background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
 .dlg-top { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 16px; border-bottom: 1px solid var(--line-2); }
 .dlg-top-act { margin-left: auto; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .dlg-id { font: 12.5px/1.4 var(--mono); color: var(--muted); }
@@ -919,6 +931,39 @@ a.dlg-quote:hover { background: var(--active); }
 .dlg-link:hover { background: var(--accent-soft); }
 .dlg-link .ic { width: 15px; height: 15px; flex: none; }
 .dlg-link span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 説明の HTML（.desc。TODO の本文）。サーバー（lib/core/desc-html.ts）が許可リストに通してから画面が置く。
+   使える class はここに書いたものだけ（サニタイズも同じ一覧で落とす）。色は変数からだけ取る：
+   --accent（強調）・--warn（注意）・--ok（済み）・--muted（薄字）・--text（本文）・--line（罫線）。
+   style 属性と fill・stroke の直書きは落とすので、図の色もこの class からしか付かない。一覧は docs/design.md の画面の章 */
+.desc { font-size: 14.5px; line-height: 1.7; }
+.desc .desc-em { color: var(--accent); }
+.desc .desc-note { color: var(--warn); }
+.desc .desc-ok { color: var(--ok); }
+.desc .desc-muted { color: var(--muted); }
+/* 状態の札：色の class と組にする（.desc-tag.desc-em など） */
+.desc .desc-tag { display: inline-block; padding: 0 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--text-2); font-size: 12.5px; font-weight: 600; line-height: 1.8; }
+.desc .desc-tag.desc-em { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
+.desc .desc-tag.desc-note { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
+.desc .desc-tag.desc-ok { border-color: transparent; background: var(--ok-soft); color: var(--ok); }
+.desc .desc-tag.desc-muted { color: var(--muted); }
+/* 流れの矢印：.desc-step を横に並べ、間を CSS の → でつなぐ（矢印は書かない） */
+.desc .desc-flow { display: flex; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.desc .desc-step { padding: 2px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 13.5px; }
+.desc .desc-step + .desc-step { position: relative; margin-left: 30px; }
+.desc .desc-step + .desc-step::before { content: "→"; position: absolute; left: -26px; color: var(--muted); }
+/* 時系列：左に線、項目ごとに点 */
+.desc .desc-time { list-style: none; margin: 8px 0; padding: 0 0 0 20px; border-left: 2px solid var(--line); }
+.desc .desc-time > li { position: relative; margin: 0 0 8px; }
+.desc .desc-time > li:last-child { margin-bottom: 0; }
+.desc .desc-time > li::before { content: ""; position: absolute; left: -25px; top: .6em; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+/* 人の発言のカード */
+.desc .desc-say { margin: 8px 0; padding: 4px 12px; border-left: 3px solid var(--accent); border-radius: 0 9px 9px 0; background: var(--hover); }
+.desc .desc-say-who { display: block; font-size: 12px; font-weight: 650; color: var(--accent); }
+/* 図（inline の svg）：色は文字の色から。塗る図形には .desc-fill、太い線には .desc-strong を付ける */
+.desc .desc-fig { display: block; max-width: 100%; height: auto; margin: 10px 0; color: var(--text-2); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.desc .desc-fig text { fill: currentColor; stroke: none; font: 12px/1.3 var(--font); }
+.desc .desc-fig .desc-fill { fill: currentColor; stroke: none; }
+.desc .desc-fig .desc-strong { stroke-width: 3; }
 /* スマホも、PC と同じ「枠のダイアログ」：上下に余白、角は全部丸く、中だけが流れる（下から出る板にはしない）。書く欄は枠の中なので、画面の下端の余白は枠の外で取る */
 @media (max-width: 860px) {
   .todo-dlg { padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)); }
@@ -930,7 +975,7 @@ a.dlg-quote:hover { background: var(--active); }
 
 @media (max-width: 860px) {
   .msg { gap: 8px; }
-  .todo-row-main { grid-template-columns: 40px 88px 124px minmax(0, 1fr); grid-template-areas: "title title title title" "body body body body" "id pri due last"; row-gap: 4px; padding-left: 14px; align-items: baseline; }
+  .todo-row { grid-template-columns: 40px 88px 124px minmax(0, 1fr); grid-template-areas: "title title title title" "body body body body" "id pri due last"; row-gap: 4px; padding-left: 14px; align-items: baseline; }
 }
 .msg-meta > * { flex: none; }
 
@@ -947,6 +992,15 @@ a.dlg-quote:hover { background: var(--active); }
 .flag { position: sticky; top: calc(var(--day-h) + var(--col) * var(--row)); pointer-events: auto; display: flex; align-items: center; gap: 6px; width: max-content; max-width: min(calc(100cqw - var(--col) * 7px), 520px); height: var(--flag-h); padding: 0 10px 0 11px; border-radius: 2px 7px 7px 2px; background: color-mix(in srgb, var(--c) 22%, var(--surface)); box-shadow: inset 4px 0 0 var(--c); color: var(--text); font-size: 12px; font-weight: 650; line-height: 1; white-space: nowrap; text-decoration: none; }
 .flag:hover { background: color-mix(in srgb, var(--c) 32%, var(--surface)); }
 .flag.gone .f-title { font-style: italic; }
+/* 見出しの開け閉め：見出し本体（.f-open）は TODO へのリンクのまま、右端の矢印（.f-fold）は帯を畳むだけ（詳細は開かない）。
+   畳んだ帯は見出しを出さず、帯の上端に ID だけの札（.flag.mini。押すと開く）を残す。畳んだ分は見出しの段（--lead・--ends）を取らない（bandRuns・railBox・stickyTop） */
+.f-open { display: flex; align-items: center; gap: 6px; align-self: stretch; min-width: 0; color: inherit; text-decoration: none; }
+.f-open:hover .f-title { text-decoration: underline; }
+.f-fold { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-right: -4px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text-2); font: inherit; cursor: pointer; }
+.f-fold:hover { background: color-mix(in srgb, var(--c) 30%, transparent); color: var(--text); }
+.f-fold .ic { width: 12px; height: 12px; transform: rotate(90deg); }
+.flag.mini { height: auto; padding: 2px 5px; border: 0; border-radius: 2px 6px 6px 2px; color: var(--text-2); font: 600 10px/1.2 var(--mono); cursor: pointer; }
+.flag.mini:hover { background: color-mix(in srgb, var(--c) 32%, var(--surface)); color: var(--text); }
 .f-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .f-id { flex: none; font: 10.5px/1 var(--mono); color: var(--muted); }
 .f-turn { flex: none; padding-left: 6px; border-left: 1px solid color-mix(in srgb, var(--c) 60%, transparent); font-size: 11px; font-weight: 600; }

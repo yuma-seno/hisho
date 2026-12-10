@@ -3,11 +3,16 @@ import { marked } from "/vendor/marked.js";
 import { $, copyText, div, esc, h, icon, iconBtn, toast } from "./util.js";
 import { send } from "./conn.js";
 import { copyForm, joinPath } from "./path.js";
-import { codeText, quoteText } from "./md-copy-logic.js";
+import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";
+// 本文に書かれた画像のパスを絵にするかどうかと、押したときの行き先（画像・文字のファイルは画面、ほかはアプリ）は md-link-logic.js
+import { IMAGE_EXT, linkTitle, shownInDialog } from "./md-link-logic.js";
+import { applyMarkRules } from "./md-mark-logic.js";
 import { anchorScroll, clampZoom, fitWidth, stepZoom, toggleZoom, wheelZoom, widthFor, zoomLabel } from "./img-zoom-logic.js";
 
 // モデルの出力に混ざった HTML はそのまま文字として出す（実行させない）
 marked.use({ gfm: true, breaks: true, renderer: { html: (t) => esc(t.text ?? t.raw ?? "") } });
+// 印の規則：1 つの「~」は取り消し線にしない（「10~20件」「~/a ~/b」が線になっていた）。「==語==」は緑の印（mark.pen）にする
+applyMarkRules(marked);
 
 // base は相対パスの起点（ワークスペースからの相対のフォルダ。ファイルを開いたときはそのファイルのフォルダ（外のファイルなら C:/… の形）、ほかはワークスペースの直下）。
 // fresh は画像をいつも取り直すか（ファイルを開いたとき。会話などは描き直すたびに取り直さないよう、同じ URL にする）
@@ -18,24 +23,26 @@ export function md(el, text, base = "", fresh = false, quiet = false) {
   if (quiet) for (const im of t.content.querySelectorAll("img")) if (/^(https?:)?\/\//i.test(im.getAttribute("src") || "")) im.replaceWith(document.createTextNode(im.getAttribute("alt") || ""));
   localImages(t.content, base, fresh);
   el.replaceChildren(t.content);
-  for (const a of el.querySelectorAll("a")) {
-    const href = a.getAttribute("href") || "";
-    if (/^https?:/i.test(href)) {
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      continue;
-    }
-    // ほかは開かない。ファイルへのリンク（[案](a.png) など）だけ、文中のパスと同じく押すと画面で開く
-    a.removeAttribute("href");
-    const path = localPath(href, base);
-    if (path) Object.assign(a, { className: "file-link", title: "画面で開く" }).dataset.path = path;
-  }
+  linkAnchors(el, base);
   linkFiles(el);
+  inlineImages(el);
   addCopyButtons(el);
   renderMermaid(el);
   return el;
 }
 export const mdDiv = (text, cls = "", base = "", fresh = false, quiet = false) => md(div(`md ${cls}`), text, base, fresh, quiet);
+
+// 説明の HTML（サーバーがサニタイズしたもの）を、文と同じ扱いにする：画像はサーバーから読み、ファイルのパスへのリンクは押した先で開く。
+// 中身はサーバーがタグと属性を絞ってあるので、ここでは行き先の書き換えだけをする（Markdown には通さない。linkFiles もしない）
+export function mdHtml(text, cls = "", base = "") {
+  const t = document.createElement("template"); // 中の画像は、置き場所を直すまで読みにいかない（md と同じ）
+  t.innerHTML = text ?? "";
+  localImages(t.content, base, false);
+  const el = div(`md ${cls}`);
+  el.replaceChildren(t.content);
+  linkAnchors(el, base);
+  return el;
+}
 
 // リンク・画像の行き先を、サーバーに頼むファイルのパスにする（ファイルでないもの：空・「#」だけ・「mailto:」などは null）
 function localPath(raw, base) {
@@ -45,6 +52,25 @@ function localPath(raw, base) {
     p = decodeURIComponent(p);
   } catch {}
   return /^[A-Za-z]:[\\/]/.test(p) ? p : joinPath(base, p);
+}
+
+// 文中のリンクの行き先：外（http・https）は別のタブ。ファイルへのリンク（[案](a.png)・説明の HTML の <a href>）は押した先で開く
+function linkAnchors(root, base) {
+  for (const a of root.querySelectorAll("a")) {
+    const href = a.getAttribute("href") || "";
+    if (/^https?:/i.test(href)) {
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      continue;
+    }
+    // ほかは開かない。ファイルへのリンクだけ、文中のパスと同じく押せるようにする（行き先は、画像・文字なら画面、ほかはアプリ）
+    a.removeAttribute("href");
+    const path = localPath(href, base);
+    if (!path) continue;
+    a.classList.add("file-link");
+    a.title = linkTitle(path);
+    a.dataset.path = path;
+  }
 }
 
 // 画像（![](パス)）は、サーバーから読む（そのままだと画面の場所から探して見つからない）
@@ -73,6 +99,21 @@ function addCopyButtons(root) {
     box.append(el, btn);
   }
 }
+
+// ---------------- 引用を範囲で選んでコピーしたとき（ボタンではなく、範囲を選んでのコピー） ----------------
+
+// ブラウザは選択範囲に text/html も乗せ、そこには選んだ所の見た目（span の style など）が入るので、
+// 貼り先によっては書式ごと貼られる。引用の中を選んだときだけ、載せる中身を選んだ所の本文だけにする
+// （引用の外・コードブロックはブラウザの既定のまま）。
+// 既定のコピーは止める：止めないと、ブラウザが元の選択範囲（書式付き）をそのまま入れる
+document.addEventListener("copy", (e) => {
+  const sel = window.getSelection?.();
+  const q = sel?.rangeCount ? selectedQuote(sel.getRangeAt(0)) : null;
+  if (!q || !e.clipboardData) return;
+  e.preventDefault();
+  e.clipboardData.setData("text/plain", q.text);
+  e.clipboardData.setData("text/html", q.html);
+});
 
 // ---------------- 図（```mermaid）。図があるときだけ、ライブラリ（固定の版）を読む ----------------
 
@@ -137,7 +178,7 @@ function openSvg(svg) {
   if (!$("file").open) $("file").showModal();
 }
 
-// ---------------- 文中のファイルのパス（押すと中身を画面で開く） ----------------
+// ---------------- 文中のファイルのパス（押すと、画像と文字のファイルは画面で、ほかはアプリで開く） ----------------
 
 const FILE_RE = /(?:[A-Za-z]:[\\/][^\s`'"<>|*?、。，「」（）()]+|(?:secretary|agents|system|\.claude)\/[^\s`'"<>|*?、。，「」（）()]+|\b(?:CLAUDE|README)\.md)\.?[A-Za-z0-9]*/g;
 const looksFile = (s) => /\.[A-Za-z0-9]{1,8}$/.test(s);
@@ -171,7 +212,28 @@ export function linkFiles(root) {
   }
   return root;
 }
-const fileLink = (path, inner) => h("a", { class: "file-link", data: { path }, title: "画面で開く" }, inner);
+const fileLink = (path, inner) => h("a", { class: "file-link", data: { path }, title: linkTitle(path) }, inner);
+
+// 押したときの行き先。画像と文字のファイルは画面のダイアログで開き、Office・PDF・zip などは OS のアプリで開く
+// （アプリで開けなかったときの咎めは、サーバーが toast で返す）
+function openLink(path) {
+  if (shownInDialog(path)) return openFile(path);
+  if (!send({ type: "fileOpen", p: path })) toast("サーバーにつながっていないので、開けません");
+}
+
+// 地の文に書かれた画像のパスは、その場に絵として出す（押すと画面のダイアログで大きく開く）。
+// ![alt](パス) の形は localImages が先に img にしているので、ここで見るのは .file-link だけ
+function inlineImages(root) {
+  for (const a of root.querySelectorAll("a.file-link")) {
+    const path = a.dataset.path;
+    if (!IMAGE_EXT.test(path)) continue;
+    // 押した所で、外の畳（チャットの長い書き込み）が開かないよう伝えない（図の mermaid-box と同じ）
+    const im = h("img", { class: "md-img", src: `/api/file?p=${encodeURIComponent(path)}`, alt: path, loading: "lazy", title: "押すと大きく開く" });
+    im.onclick = (e) => (e.stopPropagation(), openFile(path));
+    a.replaceWith(im);
+  }
+}
+
 document.addEventListener(
   "click",
   (e) => {
@@ -179,7 +241,7 @@ document.addEventListener(
     if (!a) return;
     e.preventDefault();
     e.stopPropagation();
-    openFile(a.dataset.path);
+    openLink(a.dataset.path);
   },
   true,
 );
@@ -194,7 +256,7 @@ export async function openFile(path) {
   $("fileBody").replaceChildren(div("empty", "読み込み中…"));
   if (!$("file").open) $("file").showModal();
   try {
-    if (/\.(png|jpe?g|webp|gif)$/i.test(path)) {
+    if (IMAGE_EXT.test(path)) {
       // 開くたびに別の URL にする（同じ URL だと、ブラウザがこのページで前に読んだ画像を使い回し、上書きされても前の画像が出る）
       const src = `/api/file?p=${encodeURIComponent(path)}&t=${Date.now()}`;
       const im = h("img", { class: "file-img", src, alt: path });

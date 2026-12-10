@@ -42,6 +42,13 @@ export function userActions(env: UserActionEnv) {
       desk.done("user", { id: t.id, summary: todoSummary, detail: todoDetail });
       env.notify(secretary, `ユーザーが TODO ${t.id}「${t.title}」を済んだにした（知らせるだけ。済んだへの移動はサーバーが済ませた。続きの仕事があれば動く）`);
     },
+    // 優先度を画面の札から選んだ。重さ（軽・中・重）は秘書の欄なので、ここでは渡さない（渡しても机は知らない）
+    setPriority(id: string, priority: unknown) {
+      const t = desk.get(id);
+      if (!t || t.doneAt || t.priority === priority) return; // 済んだ TODO は変えられない（机も断る）。同じ値なら何もしない（記録も知らせも出さない）
+      desk.update("user", { id: t.id, priority: priority as number, summary: "優先度を変えた：あなたが選んだ", detail: "画面の優先度の札から、あなたが選んだ。" });
+      env.notify(secretary, `ユーザーが TODO ${t.id}「${t.title}」の優先度を ${String(priority)} にした（知らせるだけ。優先度はサーバーが変えた。並びは変わるが、対応は要らない）`);
+    },
     reopenTodo(id: string) {
       const t = desk.get(id);
       if (!t || !t.doneAt) return;

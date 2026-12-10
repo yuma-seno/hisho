@@ -273,6 +273,8 @@ var AGGREGATED_TAG = numericTag("aggregated");
 var SUB_RESULT_TAG = numericTag("sub-result");
 var HOLD_TAG = stringTag("hold", "validation");
 var WORKFLOW_NOTICE_TAG = stringTag("workflow-notice", "posted");
+var SESSION_UNSAVED_TAG = stringTag("session", "unsaved");
+var PATROL_TAG = stringTag("patrol", "redispatched|escalated");
 var QUOTES_TAG = numericTag("quotes");
 function withLLMContext(value, body) {
   return `${LLM_CONTEXT_TAG.write(value)}
@@ -336,17 +338,24 @@ function recoveryAdvice(state, number, command) {
   if (state.known && !canBeReopened(state)) {
     return `#${number} is merged, and GitHub cannot reopen a merged pull request. ` + `Open an issue for the follow-up instead.`;
   }
-  return `Reopen #${number} and comment \`${command}\` to run it.`;
+  return `Reopen #${number}, then comment \`${command}\` on it.`;
 }
 function mentionList(logins) {
   return logins.length > 0 ? `${logins.map((l) => `@${l}`).join(" ")} ` : "";
 }
+function closedEnding(state, number) {
+  if (isMerged(state))
+    return `#${number} was merged`;
+  if (state.kind === "pr")
+    return `#${number} was closed without being merged`;
+  return `#${number} is closed`;
+}
 function commandOnClosedNotice(commenter, command, state, number) {
-  const what = !state.known ? `Atomaton: \`${command}\` was not run, because the state of #${number} could not be read (${state.why}), and a command is not started on a target that might be closed.` : `Atomaton: \`${command}\` was not run, because #${number} is closed.`;
+  const what = !state.known ? `Atomaton: \`${command}\` was not run, because the state of #${number} could not be read (${state.why}), and a command is not started on a target that might be closed.` : `Atomaton: \`${command}\` was not run, because ${closedEnding(state, number)}.`;
   return [
     `${mentionList(commenter ? [commenter] : [])}${what}`,
     "",
-    !state.known ? "Comment again once it can be read." : recoveryAdvice(state, number, command)
+    !state.known ? "Nothing was started, and this cannot say whether it is open. Comment again if it is." : recoveryAdvice(state, number, command)
   ].join(`
 `);
 }
@@ -370,6 +379,7 @@ var TOOL_HOOKS_DIR = `${TOOLS_DIR}/hooks`;
 var TOOL_PACKAGES_FILE = `${TOOLS_DIR}/packages.json`;
 var RULESETS_DIR = `${USER_ROOT}/rulesets`;
 var SCRIPTS_DIR = `${RUNTIME_ROOT}/scripts`;
+var CONFIG_DECLARATION = `${RUNTIME_ROOT}/config-declaration.json`;
 
 // src/entrypoints/machinery/lib/script-ref.ts
 function defineScript(importMetaUrl) {

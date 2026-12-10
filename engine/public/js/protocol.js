@@ -20,6 +20,7 @@ export const TO_SERVER = {
   stopTask: { agent: "live", fields: { taskId: "string" } },
   rebuild: { agent: "live", fields: {} },
   pjSet: { agent: "live", fields: { pj: "string" } }, // PJ ラベルの付け替え（agent.md の先頭の YAML の pj 行。空文字で外す）
+  rename: { agent: "live", fields: { label: "string" } }, // 表示名を変える（定義の label の行だけを書き換える）
   search: { fields: { q: "string" } },
   desk: { fields: {} },
   usageDetail: { fields: {} },
@@ -31,6 +32,7 @@ export const TO_SERVER = {
   refLookup: { fields: { ids: "any" } }, // 画面が持たない古い作業（t・s の番号）を引く
   todoDone: { fields: { id: "string" } },
   todoReopen: { fields: { id: "string" } },
+  todoPriority: { fields: { id: "string", priority: "int" } }, // 優先度を選び直した（0〜100 の範囲はサーバーの机が確かめる）
   chatRead: { fields: { id: "string" } },
   workSet: { fields: { on: "boolean" } },
   pauseSet: { fields: { on: "boolean" } }, // 全エージェントの停止（on=true）・再開。サーバーは止めない（見出しの札・設定の画面）

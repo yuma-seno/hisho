@@ -31,7 +31,7 @@ Claude Code を前提にしたアプリです。会話は Agent SDK から Claud
 npm i -g @anthropic-ai/claude-code
 ```
 
-次に hisho を入れます。Windows 10 / 11・Mac・Linux で動きます（確認済みは Windows。Linux は入れて動くところまで容器で、Mac は未確認です。保存庫は Windows 専用）。
+次に hisho を入れます。Windows 10 / 11・Mac・Linux で動きます（確認済みは Windows。Linux は入れて動くところまで容器で、Mac は未確認です。保存庫も Mac・Linux 向けの実装がありましたが、実機では未確認です）。
 
 Windows（PowerShell）：
 
@@ -99,7 +99,7 @@ hisho start
 - 思い出させる。リマインド（`remind_*`）と休みの日（`offday_*`）は、サーバーが 1 分ごとに見て会話へ届けます。「30 分後に」「平日 9 時に」のような待つ・間隔の合図も、ここで受けます。
 - 通知を止める。業務外の間は、画面の札か秘書の `work_set` でチャットの通知を止めます（書き込みは止めません。`urgent` は通ります）。
 - 決まりを書き換える。共通の決まり（`.hisho\`）は更新で入れ替わり、書き足し（`CLAUDE.md`・`secretary\agent.md`）は残ります。道具は `agent.md` の `tools:` でエージェントごとに選びます。仕事の束は `pj:`（PJ ラベル）でそろえられ、エージェントの一覧がその札ごとにまとまります（付け替えは会話の画面から）。
-- 組み込みのスキルに任せる。導入の聞き取り（onboarding）、予定の調整（scheduling）、秘書の見直し（checkups）、エージェントを立てる・しまう（agents）、資料づくり（deck-making）、受信の部品（receivers）、人に送る文を書く（writing）、レビューと試験（review-and-test）、メール・チャット・文字起こしを読む（sources）の 9 つです。
+- 組み込みのスキルに任せる。導入の聞き取り（onboarding）、予定の調整（scheduling）、秘書の見直し（checkups）、エージェントを立てる・しまう（agents）、人と場の知識（knowledge）、資料づくり（deck-making）、受信の部品（receivers）、人に送る文を書く（writing）、レビューと試験（review-and-test）、メール・チャット・文字起こしを読む（sources）の 10 つです。
 
 ## 考え方
 

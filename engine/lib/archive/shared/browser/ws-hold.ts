@@ -46,7 +46,9 @@ export function heldNow(path = WS_HOLD_PATH): Hold | null {
 // 解く（ファイルを消す）。止めていたら true。メモリの控えも捨てる（このプロセスの中の止めも解く）
 export function clearHold(path = WS_HOLD_PATH): boolean {
   const had = existsSync(path) || mem !== null;
-  rmSync(path, { force: true });
+  try {
+    rmSync(path, { force: true });
+  } catch {} // 置き場所の親がファイルなどで消せなくても（Bun の Linux では ENOTDIR が EFAULT として出る）、解けないだけで投げない
   mem = null;
   return had;
 }

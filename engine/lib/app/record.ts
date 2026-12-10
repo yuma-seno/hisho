@@ -17,25 +17,65 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 let failSince = 0; // 書けなくなった時刻（続いたら画面に出す）
 
 const file = (agent: string) => join(agentDir(agent), "session.json");
-// 読めない・オブジェクトでない控えは空として扱う
-function readRec(f: string): Rec {
+const unread = new Set<string>(); // session.json を読めなかったエージェント（OneDrive などの未ダウンロードの可能性）。この間は書き戻さない
+
+// 控えをファイルから読む。無い（ENOENT）・壊れているは空の控え。読めない（未ダウンロードなど）は、
+// 空の控えを書き戻すと届け途中・作業中を失うので、unread に印を付けて書き戻さない
+function readRecFile(f: string): { rec: Rec; unread?: true } {
+  let text: string;
   try {
-    const v = JSON.parse(readFileSync(f, "utf8"));
-    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
-  } catch {
-    return {};
+    text = readFileSync(f, "utf8");
+  } catch (e) {
+    return (e as NodeJS.ErrnoException)?.code === "ENOENT" ? { rec: {} } : { rec: {}, unread: true };
   }
+  try {
+    const v = JSON.parse(text);
+    return { rec: v && typeof v === "object" && !Array.isArray(v) ? v : {} };
+  } catch {
+    return { rec: {} }; // 壊れている：今までどおり空として扱う
+  }
+}
+// 読めない・オブジェクトでない控えは空として扱う（書き戻すかは write が決める）
+function readRec(f: string): Rec {
+  return readRecFile(f).rec;
 }
 
 // 動いているエージェントの控え（読んだら手元に持ち、書き換えたら save・saveSoon で書く）
 export function rec(agent: string): Rec {
   let r = cache.get(agent);
   if (!r) {
-    cache.set(agent, (r = readRec(file(agent))));
+    const got = readRecFile(file(agent));
+    cache.set(agent, (r = got.rec));
+    if (got.unread) unread.add(agent);
     if (isNewer(r)) log(`[${agent}] session.json が新しい版の形（version ${JSON.stringify(r.version)}）。この版は ${SESSION_VERSION} までしか読めないので、読むだけで書き換えない`);
   }
   return r;
 }
+
+// 読めなかった控えを読み直す（OneDrive などの未ダウンロードが終わったかもしれない）。読めるようになっていれば、
+// 読めた中身を手元の控えにして（起動し直したときと同じ扱い）、以後は普通に書く。戻したエージェントの名前を返す。
+// 呼ぶ場所は見回り（boot/server.ts）。rec は何度も呼ばれるので、その中では読み直さない
+export function retryUnreadRecs(): string[] {
+  const back: string[] = [];
+  for (const agent of [...unread]) {
+    const got = readRecFile(file(agent));
+    if (got.unread) continue;
+    unread.delete(agent);
+    const r = cache.get(agent);
+    if (r) {
+      for (const k of Object.keys(r)) delete (r as Record<string, unknown>)[k];
+      Object.assign(r, got.rec);
+      if (isNewer(r)) log(`[${agent}] session.json が新しい版の形（version ${JSON.stringify(r.version)}）。この版は ${SESSION_VERSION} までしか読めないので、読むだけで書き換えない`);
+    }
+    log(`[${agent}] session.json が読めるようになったので読み直した（読めないあいだに作った控えは書き戻していない）`);
+    back.push(agent);
+  }
+  return back;
+}
+
+// 起動のとき秘書に知らせる文：読めなかった控え（エージェントごと）
+export const sessionUnreadNotes = (): string[] =>
+  [...unread].map((a) => `${a} の session.json を読めなかった（OneDrive などの未ダウンロードのファイルかもしれない）。読めるようになるまで控えは書き換えないので、届け途中・作業中の控えは引き継がない。読めるようになれば自動で読み直す。ユーザーに伝える`);
 
 // 起動のとき秘書に知らせる文：手元に持っている控えのうち、新しい版の形だったもの（エージェントごと）
 export const sessionNewerNotes = (): string[] =>
@@ -93,6 +133,7 @@ function write(agent: string) {
   // フォルダがない（しまわれて、フォルダごと移された）なら書かない。作り直すと、空のエージェントのフォルダが残るため
   if (!r || !existsSync(agentDir(agent))) return true;
   if (isNewer(r)) return true; // 新しい版の形：書き戻さない（書いたことにして、控えの書き直し待ちから外す）
+  if (unread.has(agent)) return true; // 読めなかった控え：中身を確かめていないので書き戻さない（空で上書きすると、届け途中・作業中を失う）
   const f = file(agent);
   try {
     writeFileSync(f + ".tmp", JSON.stringify(r, null, 1));
@@ -128,6 +169,7 @@ export function forget(agent: string) {
   if (dirty.has(agent)) flush();
   cache.delete(agent);
   dirty.delete(agent);
+  unread.delete(agent);
 }
 
 export const saveError = () => (failSince && Date.now() - failSince > 30_000 ? "session.json を書けない（届け途中の控えが残らない）" : "");
