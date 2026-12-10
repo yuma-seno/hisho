@@ -1,0 +1,256 @@
+// 会話（1 エージェントに 1 本）をつなぐ所：核（core/delivery.ts の Sess）に、実行体（adapters/claude-code）・定義・記録・画面・通知をつなぐ。
+// 会話の中身（配達・失敗・閉じる判定）は核にある。ここは、会話を取り出す・作り直す・しまう・中継する・利用枠を取る
+import { randomUUID } from "node:crypto";
+import { agents, DEFAULT_RUNTIME, defHash, defRel, labelOf, registerRuntime, secretaryBaseOpenPath, type Agent } from "./agents.ts";
+import { memoryDir } from "../core/memory-dir.ts";
+import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type DeliveryEnv, type Task } from "../core/delivery.ts";
+import { serverNote, wrap } from "../core/envelope.ts";
+import { Emitter } from "../core/events.ts";
+import { PermissionBook, type Pending } from "../core/permission.ts";
+import type { CoreEvent, RuntimeDriver } from "../core/ports.ts";
+import type { DefReader } from "../core/agent-types.ts";
+import { changed } from "../web/hub.ts";
+import { appHome } from "../os/app-home.ts";
+import { lowMemory } from "../os/proc.ts";
+import { agentDir, agentRel, ROOT, SECRETARY } from "./paths.ts";
+import { paused, setPaused } from "./pause.ts";
+import { flush, isNewer, rec, save, saveSoon } from "./record.ts";
+import { recordLimits, recordUsage } from "./spend.ts";
+import { toolDefsFor, toolInstructions } from "./tool-context.ts";
+import { engineSkillKits, toolRoot } from "./tool-kits.ts";
+import { log } from "../core/util.ts";
+import { pushNotifier } from "../web/push-notifier.ts";
+
+export { Sess, coversOf, newDelivery };
+export type { DeliverOpts, Task };
+
+export const MIN_FREE = 2 * 1024 ** 3; // これより空きメモリが少なければ、新しく起こすのを待たせる
+
+export const sessions = new Map<string, Sess>(); // エージェント → 会話
+
+// ---------------- 核の出来事（画面につなぐのは boot/wire.ts） ----------------
+
+export const coreEvents = new Emitter<CoreEvent>((e) => log(`[出来事] 受け取り側の例外: ${String(e).slice(0, 200)}`));
+
+// ---------------- 許可の確認 ----------------
+
+const book = new PermissionBook({
+  emit: (e) => coreEvents.emit(e),
+  notifier: pushNotifier(),
+  log,
+  answerTimeoutMs: 10 * 60 * 1000, // 許可のカードに返事がなければ断る
+  secretary: SECRETARY,
+});
+export const pending: Map<string, Pending> = book.pending;
+export const cardsOf = (s: Sess) => book.count(s);
+
+// ---------------- 会話をつなぐ ----------------
+
+// 秘書の定義は、共通の本文（エンジンが持つ。パスは boot が渡す）と secretary/agent.md の書き足しをつないだもの。どちらが変わったかは分けず、両方を指す
+export const defNoticeText = (name: string) => {
+  const base = name === SECRETARY ? secretaryBaseOpenPath() : "";
+  return serverNote(`定義が変わった（${defRel(name)}${base ? `・共通の本文 ${base}` : ""}）。読み直して、これからはその内容に従う。`);
+};
+
+// エージェントの指示と、この会話のこと。会話の最初に 1 度だけ記録される（会話が要約されると、そのときの内容で作り直される）
+function appendFor(s: Sess, def: Agent) {
+  const home = agentRel(s.agent);
+  const lines = [`# あなたの役目: ${def.label}（エージェント名 ${s.agent}）`, "", def.body, "", "# この会話", ""];
+  lines.push(`- あなたのフォルダ: ${home}/（定義は agent.md。作業ファイル・覚え書きは ${home}/work/ に置く）`);
+  if (s.agent === SECRETARY) lines.push("- あなたは秘書。チャット・TODO・作業（chat_*・todo_*・task_* の道具）を扱い、ユーザーの判断の軸をメモリに蒸留するのは、あなただけ。");
+  else lines.push('- あなたは秘書ではない。メモリには書かない。ユーザーに伝えたいこと・聞きたいこと、ユーザーの訂正や判断の軸に気づいたら、send で "secretary" に送る。');
+  return lines.join("\n");
+}
+
+// 使える実行体（定義の読み方と対で登録する）。会話は、作った実行体（控えの runtime）のドライバーで確かめる。省略は既定（claude-code）
+const drivers = new Map<string, RuntimeDriver>();
+export function registerDriver(d: RuntimeDriver, reader: DefReader) {
+  drivers.set(d.id, d);
+  registerRuntime(d.id, reader);
+}
+export const driverOf = (runtime?: string) => drivers.get(runtime ?? DEFAULT_RUNTIME);
+
+// ターンの原因（上限・ログイン切れ）の知らせ口。alerts-instance.ts は session.ts を読むので、ここから alerts は読まず、boot/server.ts が差し込む
+let onTurnCause: DeliveryEnv["onTurnCause"];
+export const setTurnCause = (fn: DeliveryEnv["onTurnCause"]) => void (onTurnCause = fn);
+
+const env: DeliveryEnv = {
+  driverOf,
+  events: coreEvents,
+  cards: book,
+  timing: {
+    idleCloseMs: Number(process.env.WS_IDLE_CLOSE_MS) || 10 * 60 * 1000, // 手すきの会話のプロセスを閉じるまで（試験のときは環境変数で短くできる）
+    startTimeoutMs: Number(process.env.WS_START_TIMEOUT_MS) || 2 * 60 * 1000, // 起こしてからつながるまでの待ち
+  },
+  secretary: SECRETARY,
+  agents: {
+    has: (n) => agents.has(n),
+    runtimeOf: (n) => agents.get(n)?.runtime,
+    labelOf,
+    defHash: (n) => {
+      const d = agents.get(n);
+      return d ? defHash(d) : undefined;
+    },
+    defNotice: defNoticeText,
+  },
+  rec,
+  save,
+  saveSoon,
+  lowMemory: () => lowMemory(MIN_FREE),
+  paused,
+  launchSpec: (s) => {
+    const def = agents.get(s.agent)!; // open() で、定義があることを確かめてある
+    return {
+      cwd: ROOT,
+      instructions: appendFor(s, def),
+      model: def.model,
+      effort: def.effort,
+      tools: toolDefsFor(s),
+      toolInstructions: toolInstructions(s.agent === SECRETARY),
+      toolKits: [...engineSkillKits(s.agent === SECRETARY), ...def.tools.map((id) => ({ id, root: toolRoot(id) }))],
+      memoryDir: memoryDir(ROOT),
+      agentHome: agentDir(s.agent),
+      hishoHome: appHome("hisho"),
+      driverConfig: def.driverConfig,
+    };
+  },
+  notifyAgent: (to, body) => notify(to, body),
+  recordUsage,
+  onTurnCause: (rt, e) => onTurnCause?.(rt, e),
+  onConnected: () => {
+    if (!usage) setTimeout(() => refreshUsage(true).catch(() => {}), 2000);
+  },
+  log,
+};
+
+// ---------------- 会話を取り出す・作り直す・中継する ----------------
+
+// そのエージェントの会話（まだなければ ID を決めて控える。最初に届いたときに起きる）
+export function sessionFor(agent: string) {
+  const r = rec(agent);
+  if (!r.id) {
+    r.id = randomUUID();
+    save(agent);
+  }
+  let s = sessions.get(agent);
+  if (!s) sessions.set(agent, (s = new Sess(agent, r.id, env)));
+  return s;
+}
+
+// 会話を作り直す（画面のボタンから）。新しい ID で始める。前の会話ファイルはホームに残る。
+// まだ取り込まれていなかったもの（あなたやほかのエージェントが送ったもの）は、新しい会話に届ける
+export function rebuildSession(agent: string) {
+  // 新しい版の控えには、新しい ID を書き戻せない（起動し直すと古い会話に戻る）。作り直したように見せず、断る
+  if (isNewer(rec(agent))) {
+    sessionFor(agent).notice("この会話の控え（session.json）は新しい版のエンジンが書いたもので、作り直しても残せない。エンジンを新しい版へ上げてから作り直す", "warn");
+    return;
+  }
+  const old = sessions.get(agent);
+  let carry: Delivery[] = [];
+  if (old) {
+    for (const d of [...old.inflight, ...old.waiting]) old.settle(d, false); // 決着を待つもの（新着・リマインド）は新しい会話へ運ばず、持ち主が出し直す
+    carry = [...old.inflight.filter((d) => !d.taken), ...old.waiting].filter((d) => !d.volatile && (d.kind === "user" || d.kind === "peer" || d.kind === "notice"));
+    old.inflight = [];
+    old.waiting = [];
+    old.close();
+    old.drop(); // 前の会話の読み進みの控えを捨てる
+    if (old.queuedUser.length) (old.queuedUser = []), coreEvents.emit({ t: "queued", agent, texts: [] });
+    sessions.delete(agent);
+  }
+  const r = rec(agent);
+  const oldId = r.id;
+  r.id = randomUUID();
+  r.lastTs = r.last = r.defHash = r.pending = r.busy = r.tasks = undefined;
+  save(agent);
+  const s = sessionFor(agent);
+  log(`[${agent}] 会話を作り直した（前の会話: ${oldId ?? "なし"}）`);
+  coreEvents.emit({ t: "reset", agent });
+  for (const d of carry) s.deliver(d.text, { user: d.user, from: d.from, kind: d.kind });
+  changed();
+}
+
+// 新しい版の session.json の会話で、閉じて届け物を持っているか（届け物は控えに書けないので、エンジンを起こし直すと失う）
+export const holdsNewer = (s: Sess) => !!s.blocked && s.waiting.length > 0 && isNewer(rec(s.agent));
+export const heldNewerCount = () => [...sessions.values()].filter(holdsNewer).length;
+
+// 実行体の準備ができず、届けるものを持っていた会話を起こす（準備ができたとき。claude が見つかった、など）。持っているものが無ければ、理由の控えだけ外す
+export function reopenBlocked() {
+  for (const s of sessions.values()) {
+    if (!s.blocked) continue;
+    if (s.waiting.length) s.open();
+    else s.blocked = "";
+  }
+}
+
+// しまわれたエージェントの会話を閉じて、手元から外す
+export function retireSession(agent: string) {
+  sessions.get(agent)?.retire();
+  sessions.delete(agent);
+}
+
+// エージェントの言葉を届ける（送り主はサーバーが付ける）
+export const relay = (fromLabel: string, fromAgent: string, to: string, body: string, o: DeliverOpts = {}) => sessionFor(to).deliver(wrap(fromLabel, fromAgent, body), { from: fromAgent, ...o });
+// サーバーからの知らせを届ける
+export const notify = (to: string, body: string, o: DeliverOpts = {}) => sessionFor(to).deliver(serverNote(body), { kind: "notice", ...o });
+
+// ---------------- 全エージェントの停止・再開（Web 画面から） ----------------
+
+// 止める：控えを先に置き（新しい届けは配達の門で待ちに入る）、動いている会話のプロセスを閉じる（shutdown と同じ s.rt?.close()）。
+// 閉じたあとの後始末（届け途中の控え・「続きをやる」）は落ちたあとと同じ道（core/delivery.ts）が行う（異常としては数えない）
+export function pauseAgents(): boolean {
+  if (!setPaused(true)) return false;
+  for (const s of sessions.values()) s.closeForPause();
+  flush(); // 控え（pending）をすぐ書く。停止中にサーバーが落ちても、再開したときに届け直せるように
+  changed();
+  log("[停止] 全エージェントを止めた");
+  return true;
+}
+
+// 再開：控えを消し、待っているもののある会話を起こす（届け直し・「続きをやる」は既存の決まりが運ぶ）。
+// 見張りを張って待っていたエージェントの会話は閉じているので、秘書に確かめて張り直させる（起動時の知らせと同じ趣旨）
+export function resumeAgents(): boolean {
+  if (!setPaused(false)) return false;
+  for (const s of sessions.values()) if (s.waiting.length) s.open();
+  if (agents.has(SECRETARY))
+    notify(SECRETARY, "全エージェントを再開した（Web 画面から）。止めていた間に届いたものは、これから届く。見張りを張って待っていたエージェントは、会話が閉じて見張りも消えていることがある。list_agents で閉じているものを確かめ、見張りが要るものには send で「見張りを張り直して」と頼む。");
+  changed();
+  log("[停止] 全エージェントを再開した");
+  return true;
+}
+
+// ---------------- 利用枠 ----------------
+
+// 利用枠（5 時間・週・モデルごとの週）。動いている会話から 5 分ごとに取る
+type Win = { utilization: number | null; resets_at: string | null } | null | undefined;
+export let usage: { at: string; five_hour?: Win; seven_day?: Win; seven_day_opus?: Win; seven_day_sonnet?: Win; model_scoped?: { display_name: string; utilization: number | null; resets_at: string | null }[]; error?: string } | null = null;
+let usageAt = 0;
+export async function refreshUsage(force = false) {
+  if (!force && Date.now() - usageAt < 5 * 60 * 1000) return;
+  const s = sessions.get(SECRETARY)?.rt ? sessions.get(SECRETARY) : [...sessions.values()].find((x) => x.rt && x.phase === "running");
+  const rt = s?.rt;
+  if (!rt?.usage) return;
+  usageAt = Date.now();
+  try {
+    const r = await rt.usage();
+    if (r.unavailable) usage = { at: new Date().toISOString(), error: r.unavailable };
+    else {
+      const w = (id: string): Win => {
+        const x = r.windows.find((y) => y.id === id);
+        return x ? { utilization: x.usedPercent, resets_at: x.resetsAt } : undefined;
+      };
+      const scoped = r.windows.filter((y) => y.id.startsWith("model:")).map((y) => ({ display_name: y.label ?? y.id.slice(6), utilization: y.usedPercent, resets_at: y.resetsAt }));
+      usage = { at: new Date().toISOString(), five_hour: w("five_hour"), seven_day: w("seven_day"), seven_day_opus: w("seven_day_opus"), seven_day_sonnet: w("seven_day_sonnet"), model_scoped: scoped.length ? scoped : undefined };
+      recordLimits(w("five_hour")?.utilization, w("seven_day")?.utilization); // 推移のグラフ用に控える
+    }
+  } catch (e) {
+    usage = { ...(usage ?? {}), at: new Date().toISOString(), error: `利用枠を取れなかった: ${String(e).slice(0, 80)}` };
+  }
+  changed();
+}
+
+// 前のサーバーが残した Claude Code を止める（起動時。Windows はジョブが止めているので、たいてい何もいない）
+export function killLeftover(agent: string) {
+  const r = rec(agent);
+  driverOf(r.runtime)?.reap({ pid: r.pid, sessionId: r.id }); // 残したのは、その会話を作った実行体
+  r.pid = undefined;
+}
