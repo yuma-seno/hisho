@@ -499,7 +499,7 @@ index 1c6cf077..419a5318 100644
    });
    // 全エージェント停止中（Web 画面から止めたまま、サーバーだけが落ちて起こし直された）。立て直しは済んでいるが、届けは待ちに入ったまま
 diff --git a/engine/lib/core/desk.ts b/engine/lib/core/desk.ts
-index 65acc6e7..5b726c91 100644
+index 65acc6e7..aa0c96fc 100644
 --- a/engine/lib/core/desk.ts
 +++ b/engine/lib/core/desk.ts
 @@ -94,6 +94,7 @@ export class Desk {
@@ -560,18 +560,16 @@ index 65acc6e7..5b726c91 100644
      const t = this.store.loadTodos();
      let works: Work[] = [];
      let migrated = 0; // 移した前の版（0 は移していない）
-@@ -178,8 +215,9 @@ export class Desk {
+@@ -178,7 +215,8 @@ export class Desk {
      // 作業の番号は使い回さない：控えた値と、作業の最大の番号の大きいほうから続ける
      this.workSeq = Math.max(this.workSeq, Number.isInteger(t?.workSeq) ? t!.workSeq! : 0, ...this.works.map((w) => numOf(w.id, "s")));
      for (const w of this.works) this.seq = Math.max(this.seq, numOf(w.oldTodo));
 -    // 書き戻すのは、中身が変わる移しのときだけ（v2 で区分を直すものが無ければ、version も書き換えない）
--    if (migrated && !this.readOnly && (migrated < 2 || turnFix.cleared)) {
 +    // 書き戻すのは、中身が変わる移しのときだけ（v2 で区分を直すものが無ければ、version も書き換えない）。
-+    // 読めなかったファイルがある間は、移しの書き戻しもしない（読めなかったものを空のまま保存しないための見張り）
-+    if (migrated && !this.noWrites() && (migrated < 2 || turnFix.cleared)) {
++    // unread は、この行のあとで読む chat 側のファイル（chat.jsonl・changes.jsonl など）で付くので、ここでは readOnly だけを見る
+     if (migrated && !this.readOnly && (migrated < 2 || turnFix.cleared)) {
        try {
          this.saveTodos();
-         this.note(this.migratedNote(migrated, turnFix));
 @@ -194,11 +232,11 @@ export class Desk {
      this.changes = all.map(normalizeChange).slice(-CHANGES_KEEP);
      this.loadChat();
@@ -796,10 +794,10 @@ index f29586e2..dccc6265 100644
      const spy = spyOn(os, "commandLine");
 diff --git a/engine/test/desk-unread.test.ts b/engine/test/desk-unread.test.ts
 new file mode 100644
-index 00000000..8ed52dc2
+index 00000000..84d473ab
 --- /dev/null
 +++ b/engine/test/desk-unread.test.ts
-@@ -0,0 +1,164 @@
+@@ -0,0 +1,180 @@
 +// 机のファイルが読めないとき（OneDrive などの未ダウンロードのプレースホルダー）の試験：起動が落ちない・退けない（*.broken-* を作らない）・
 +// 空のまま保存しない（読み取り専用）・読めるようになったら読み直す。読めないファイルは chmod 000 で作る（root では読めてしまうので、そのときは飛ばす）
 +import { afterAll, describe, expect, test } from "bun:test";
@@ -844,6 +842,22 @@ index 00000000..8ed52dc2
 +const read = (d: string, f: string) => readFileSync(join(d, f), "utf8");
 +
 +describe("読めないファイルがある机", () => {
++  test.skipIf(asRoot)("読めないファイルがあっても、読めていた todo.json の移しの書き戻し（v2→v3）は走る。読めなかったものは退けない・保存しない", () => {
++    const d = fresh();
++    const T2 = { id: "t1", turn: "you", title: "題名", priority: 50, createdAt: at, updatedAt: at }; // version 2 の区分（あなたの番）
++    const v2 = JSON.stringify({ version: 2, seq: 1, workSeq: 0, items: [T2], works: [] });
++    writeFileSync(join(d, "todo.json"), v2); // 区分を直す移しが走る形（移しの書き戻しは、unread が付く前の段で走る）
++    lock(join(d, "changes.jsonl"), "");
++    const desk = new Desk(fileDeskStore(d), () => {});
++    expect(desk.readOnly).toContain("OneDrive");
++    expect(JSON.parse(read(d, "todo.json")).version).toBe(3); // todo.json は読めていたので、移しの書き戻しは走る（読めなかった changes.jsonl には触れない）
++    expect(names(d).filter((f) => f.includes(".broken-"))).toEqual([]); // 読めなかったものは退けない
++    expect(() => desk.chatPost("user", { text: "書けない" })).toThrow(/読み取り専用/);
++    unlock(join(d, "changes.jsonl"), "");
++    expect(desk.retryUnread()).toBe(true);
++    expect(desk.readOnly).toBeUndefined();
++  });
++
 +  test.skipIf(asRoot)("起動が落ちず、退けず（*.broken-* を作らず）、読めなかったものを知らせる", () => {
 +    const d = fresh();
 +    const todoText = JSON.stringify(TODO);
