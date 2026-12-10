@@ -1,0 +1,257 @@
+diff --git a/.github/atomaton/config.yaml b/.github/atomaton/config.yaml
+index f101ca5..2141399 100644
+--- a/.github/atomaton/config.yaml
++++ b/.github/atomaton/config.yaml
+@@ -49,17 +49,20 @@ checks:
+     # 「全ファイル同一プロセス」のせいで engine/test/archive/ の全ファイルが
+     # preload 段の DATA_DIR の不一致で落ち、archive の試験がそもそも流れない
+     # （DATA_DIR は engine/lib/archive/lib/paths.ts:8 でモジュール読み込み時に
+-    # 一度だけ env から計算される）。除外しているのは、この Linux 環境で落ちる
+-    # 既存の失敗のあるファイル（測定の詳細は Issue #50 と PR #49 の本文）と
+-    # dev/e2e/installer.test.ts（docker 前提の通し試験。1 本ずつ数十秒かかるので
+-    # 普段の bun test には入れない。同ファイル先頭に流し方の記載あり。
+-    # **/installer.test.ts と書くと数秒で終わる engine/test/installer.test.ts の
+-    # 部品の試験まで外れるので、e2e の方だけを指す）。
+-    # Windows 向けの試験（stage・autostart）と Edge が必要な archive の試験を
+-    # 含む。これらを skip や修正で減らせば、除外は外してよい。
++    # 一度だけ env から計算される）。
++    # 除外しているのは：
++    # - Edge を実際に起こす試験（ws-guard・websocket・ws-hold・fileview。Linux の
++    #   容器に Edge が無いので通らない。Mac の実機での確認は Issue #103 の残り）
++    # - dev/e2e/installer.test.ts（docker 前提の通し試験。1 本ずつ数十秒かかるので
++    #   普段の bun test には入れない。同ファイル先頭に流し方の記載あり。
++    #   **/installer.test.ts と書くと数秒で終わる engine/test/installer.test.ts の
++    #   部品の試験まで外れるので、e2e の方だけを指す）。
++    # Windows 専用だった stage・autostart・guard・core-link・structure・
++    # hisho-current・parts-patrol・edge の各試験は、POSIX の実装で直って外した
++    # （Issue #120）。skip や修正で減らせば、除外は外してよい。
+     - name: test
+       commands:
+-        - bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/stage.test.ts' --path-ignore-patterns='**/guard.test.ts' --path-ignore-patterns='**/core-link.test.ts' --path-ignore-patterns='**/structure.test.ts' --path-ignore-patterns='**/hisho-current.test.ts' --path-ignore-patterns='**/parts-patrol.test.ts' --path-ignore-patterns='**/autostart.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'
++        - bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'
+     # - name: test-macos
+     #   runs_on: macos-latest
+     #   commands: ["bun test"]
+diff --git a/README.md b/README.md
+index 858057e..b8053ce 100644
+--- a/README.md
++++ b/README.md
+@@ -31,7 +31,7 @@ Claude Code を前提にしたアプリです。会話は Agent SDK から Claud
+ npm i -g @anthropic-ai/claude-code
+ ```
+ 
+-次に hisho を入れます。Windows 10 / 11・Mac・Linux で動きます（確認済みは Windows。Linux は入れて動くところまで容器で、Mac は未確認です。保存庫は Windows 専用）。
++次に hisho を入れます。Windows 10 / 11・Mac・Linux で動きます（確認済みは Windows。Linux は入れて動くところまで容器で、Mac は未確認です。保存庫も Mac・Linux 向けの実装がありましたが、実機では未確認です）。
+ 
+ Windows（PowerShell）：
+ 
+diff --git a/docs/usage.md b/docs/usage.md
+index 124c951..62c7f22 100644
+--- a/docs/usage.md
++++ b/docs/usage.md
+@@ -104,7 +104,7 @@ tools: [github-watch]
+ - `update.lock`：更新が動いている間だけある（動いていないのに残ったら消してよい）。
+ - `bad-versions.json`：移れなかった版の控え。
+ - `clock\`：リマインドと休みの日の表（環境変数 `CLOCK_HOME` で変えられます。書くのはサーバーだけ）。
+-- `chat-archive\`：保存庫（Windows 専用）の DB・設定・記録・自分の部品（環境変数 `CHAT_ARCHIVE_HOME` で変えられます）。
++- `chat-archive\`：保存庫の DB・設定・記録・自分の部品（環境変数 `CHAT_ARCHIVE_HOME` で変えられます。Mac・Linux の実機では未確認です）。
+ - 以前の置き場所（`%LOCALAPPDATA%\clock`・`%LOCALAPPDATA%\chat-archive`）のデータは、自動では移しません。
+ - 家の外：`~/.local/bin/hisho`（Windows は `hisho.cmd` も）が入口です。更新の確かめの控えは、ワークスペースの `data/release.json` にあります。
+ 
+diff --git a/engine/lib/archive/README.md b/engine/lib/archive/README.md
+index 8f689da..bb08dc3 100644
+--- a/engine/lib/archive/README.md
++++ b/engine/lib/archive/README.md
+@@ -1,6 +1,6 @@
+ # チャットの保存庫（`engine/lib/archive`）
+ 
+-秘書が導入・異常対応の手順として読む（エンジンの一部で、版のフォルダの `engine/lib/archive/README.md`）。Windows 専用（Windows ＋ Bun。読む先によっては Microsoft Edge も要る）。
++秘書が導入・異常対応の手順として読む（エンジンの一部で、版のフォルダの `engine/lib/archive/README.md`）。Windows・Mac・Linux（Bun。読む先によっては Microsoft Edge も要る。実機で確認しているのは Windows。Mac・Linux は Linux の容器まで）。
+ 
+ 読む先（チャット・メール・予定表・GitHub の通知など）の新着を、ユーザーの PC の DB に貯める。新着は DB から直接受け取る（AI で毎分検索しなくてよい）。読むだけで、送信・リアクション・既読は付けない。
+ 
+diff --git a/engine/lib/archive/lib/os/index.ts b/engine/lib/archive/lib/os/index.ts
+index 75473f7..e98f1cd 100644
+--- a/engine/lib/archive/lib/os/index.ts
++++ b/engine/lib/archive/lib/os/index.ts
+@@ -1,6 +1,7 @@
+-// いまの OS の実装（lib/os/platform.ts の約束）。Mac・Linux の実装ができたら、ここで選ぶ
++// いまの OS の実装（lib/os/platform.ts の約束）。実装は win32.ts と posix.ts
+ import type { Platform } from "./platform.ts";
+ import { win32 } from "./win32.ts";
++import { posix } from "./posix.ts";
+ 
+ export type { Platform } from "./platform.ts";
+-export const os: Platform = win32;
++export const os: Platform = process.platform === "win32" ? win32 : posix;
+diff --git a/engine/lib/archive/lib/os/platform.ts b/engine/lib/archive/lib/os/platform.ts
+index 58d85c1..6645635 100644
+--- a/engine/lib/archive/lib/os/platform.ts
++++ b/engine/lib/archive/lib/os/platform.ts
+@@ -1,5 +1,5 @@
+-// OS ごとに違う呼び出し（プロセスの確かめ・止め方・ジャンクション・既定の置き場所）の約束。ここ以外では OS を直接呼ばない。
+-// 実装は win32.ts だけ（Mac・Linux は未実装。足すときは、この約束を満たす実装を index.ts で選ぶ）
++// OS ごとに違う呼び出し（プロセスの確かめ・止め方・リンク・既定の置き場所）の約束。ここ以外では OS を直接呼ばない。
++// 実装は win32.ts（Windows）と posix.ts（Mac・Linux）。index.ts で process.platform により選ぶ
+ export interface Platform {
+   dataRoot(): string; // アプリの家の置き場所の親（この下の hisho/chat-archive が保存庫の家）
+   edgeCandidates(): string[]; // msedge の実行ファイルの既定の場所（見る順）
+diff --git a/engine/lib/archive/lib/os/posix.ts b/engine/lib/archive/lib/os/posix.ts
+new file mode 100644
+index 0000000..d22ee1b
+--- /dev/null
++++ b/engine/lib/archive/lib/os/posix.ts
+@@ -0,0 +1,33 @@
++// Mac・Linux の実装（lib/os/platform.ts の約束）。ps・プロセスグループ・symlink を呼ぶのはここだけ。
++// 置き場所の決め方は engine/lib/os/app-home.ts の appHome と同じ（archive と engine の os 層は互いに import しない決まりなので、中身は写して持ち合わせる。試験で突き合わせる）
++import { symlinkSync, unlinkSync } from "node:fs";
++import { homedir } from "node:os";
++import { join } from "node:path";
++import type { Platform } from "./platform.ts";
++
++const decode = (b: Uint8Array | undefined) => new TextDecoder("utf-8", { fatal: false }).decode(b);
++export const posix: Platform = {
++  dataRoot: () => process.env.XDG_DATA_HOME || join(homedir(), ".local", "share"),
++  edgeCandidates: () => [
++    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge", // Mac
++    "/usr/bin/microsoft-edge", // Linux（deb の導入が張る）
++    "/usr/bin/microsoft-edge-stable",
++    "/usr/bin/microsoft-edge-beta",
++    "/opt/microsoft/msedge/microsoft-edge", // deb の実物（/usr/bin が無い環境）
++  ],
++  commandLine(pid) {
++    if (!Number.isInteger(pid) || pid <= 0) return null;
++    const r = Bun.spawnSync(["ps", "-o", "args=", "-p", String(pid)], { stdout: "pipe", stderr: "ignore" });
++    return r.exitCode === 0 ? decode(r.stdout).trim() : null;
++  },
++  // 子をプロセスグループごと落とす（起こすとき detached で新しいグループにしている。engine/lib/os/proc.ts の killTree と同じ形）
++  killTree(pid) {
++    try {
++      process.kill(-pid, "SIGKILL");
++    } catch {
++      try { process.kill(pid, "SIGKILL"); } catch {}
++    }
++  },
++  linkDir: (link, target) => symlinkSync(target, link, "dir"), // Windows と同じように「リンクだけ」が外せる形にする
++  unlinkDir: (link) => unlinkSync(link), // symlink への rmdir は POSIX では ENOTDIR になるので、unlink で外す（中身は消えない）
++};
+diff --git a/engine/lib/archive/shared/browser/ws-hold.ts b/engine/lib/archive/shared/browser/ws-hold.ts
+index 42c428c..83a752d 100644
+--- a/engine/lib/archive/shared/browser/ws-hold.ts
++++ b/engine/lib/archive/shared/browser/ws-hold.ts
+@@ -46,7 +46,9 @@ export function heldNow(path = WS_HOLD_PATH): Hold | null {
+ // 解く（ファイルを消す）。止めていたら true。メモリの控えも捨てる（このプロセスの中の止めも解く）
+ export function clearHold(path = WS_HOLD_PATH): boolean {
+   const had = existsSync(path) || mem !== null;
+-  rmSync(path, { force: true });
++  try {
++    rmSync(path, { force: true });
++  } catch {} // 置き場所の親がファイルなどで消せなくても（Bun の Linux では ENOTDIR が EFAULT として出る）、解けないだけで投げない
+   mem = null;
+   return had;
+ }
+diff --git a/engine/lib/os/autostart/shared.ts b/engine/lib/os/autostart/shared.ts
+index c940e17..6ad594f 100644
+--- a/engine/lib/os/autostart/shared.ts
++++ b/engine/lib/os/autostart/shared.ts
+@@ -24,4 +24,5 @@ export type Deps = { run?: Run; dir?: string };
+ 
+ // ワークスペースごとの名前（登録名など。同じ PC に複数あっても重ならない）
+ export const wsId = (ws: string) => `hisho-${createHash("sha256").update(process.platform === "linux" ? ws : ws.toLowerCase()).digest("hex").slice(0, 8)}`;
+-export const wsLabel = (ws: string) => `hisho（${basename(ws)}）`;
++// basename は OS の区切り（Windows では `\`、それ以外では `/`）しか区切らない。Windows の向けの値（タスクの説明など）をどの OS でも同じにするため、両方を区切る
++export const wsLabel = (ws: string) => `hisho（${basename(ws.replace(/\\/g, "/"))}）`;
+diff --git a/engine/test/archive/edge.test.ts b/engine/test/archive/edge.test.ts
+index 7f43ce3..c24a759 100644
+--- a/engine/test/archive/edge.test.ts
++++ b/engine/test/archive/edge.test.ts
+@@ -1,26 +1,28 @@
+ import "./preload.ts";
+-// Edge の場所の決め方（settings.json の edgePath → 既定の 2 か所 → 見つからなければ止まる）。存在の確認は差し替えて、本物のファイルは見ない
++// Edge の場所の決め方（settings.json の edgePath → 既定の場所を順に → 見つからなければ止まる）。存在の確認は差し替えて、本物のファイルは見ない
++// （候補は OS ごとに違うので、os.edgeCandidates() を使って試す。Windows は msedge.exe の 2 か所、Mac・Linux は posix.ts の並び）
+ import { describe, expect, test } from "bun:test";
+ import { resolveEdgeExe } from "../../lib/archive/lib/paths.ts";
++import { os } from "../../lib/archive/lib/os/index.ts";
+ 
+-const X86 = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
+-const X64 = "C:/Program Files/Microsoft/Edge/Application/msedge.exe";
++const CANDS = os.edgeCandidates();
+ const has = (...ps: string[]) => (p: string) => ps.includes(p);
+ 
+ describe("Edge の場所", () => {
+   test("edgePath があればそれを使う（既定の場所にもあっても）", () => {
+-    expect(resolveEdgeExe("D:/edge/msedge.exe", has("D:/edge/msedge.exe", X86))).toBe("D:/edge/msedge.exe");
++    const exe = "D:/edge/msedge.exe";
++    expect(resolveEdgeExe(exe, has(exe, CANDS[0]))).toBe(exe);
+   });
+   test("edgePath のファイルがなければ、既定に逃げず edgePath を直すよう伝えて止まる", () => {
+-    expect(() => resolveEdgeExe("D:/edge/msedge.exe", has(X86))).toThrow(/edgePath（D:\/edge\/msedge.exe）/);
++    expect(() => resolveEdgeExe("D:/edge/msedge.exe", has(CANDS[0]))).toThrow(/edgePath（D:\/edge\/msedge.exe）/);
+   });
+-  test("edgePath がなければ (x86) を先に探す", () => {
+-    expect(resolveEdgeExe(undefined, has(X86, X64))).toBe(X86);
++  test("edgePath がなければ、候補の順に探す", () => {
++    expect(resolveEdgeExe(undefined, has(...CANDS))).toBe(CANDS[0]);
+   });
+-  test("(x86) になければ Program Files を使う", () => {
+-    expect(resolveEdgeExe(undefined, has(X64))).toBe(X64);
++  test("先の候補になければ、次の候補を使う", () => {
++    expect(resolveEdgeExe(undefined, has(CANDS[1]))).toBe(CANDS[1]);
+   });
+-  test("どちらにもなければ、edgePath に書くよう伝えて止まる", () => {
++  test("どこにもなければ、edgePath に書くよう伝えて止まる", () => {
+     expect(() => resolveEdgeExe(undefined, has())).toThrow(/settings\.json の edgePath に書く/);
+   });
+ });
+diff --git a/engine/test/archive/hisho-current.test.ts b/engine/test/archive/hisho-current.test.ts
+index ee081f2..f002967 100644
+--- a/engine/test/archive/hisho-current.test.ts
++++ b/engine/test/archive/hisho-current.test.ts
+@@ -62,7 +62,7 @@ describe("固定の .core（ensureCoreLink の fixed）：current 越しの固
+     // 2 段のジャンクション（.core → current → versions\<版>）を越えても、親は版のずれに気づける
+     expect(coreDrifted({ link, root: rootOf(home, "2.0.0") })).toBe(false);
+     expect(coreDrifted({ link, root: rootOf(home, "1.0.0") })).toBe(true);
+-    rmdirSync(join(home, "current"));
++    rmSync(join(home, "current"), { recursive: true, force: true }); // リンクだけが消える（OS に寄らない外し方。point と同じ）
+   });
+   test("版の写しからの既定（links を渡す）：固定の先を張り、current が向き直っても張り直さない（固定を既定にしている）", () => {
+     const home = fakeHome("1.0.0", "2.0.0");
+diff --git a/engine/test/archive/structure.test.ts b/engine/test/archive/structure.test.ts
+index f29586e..dccc626 100644
+--- a/engine/test/archive/structure.test.ts
++++ b/engine/test/archive/structure.test.ts
+@@ -4,7 +4,8 @@ import { describe, expect, spyOn, test } from "bun:test";
+ import { Database } from "bun:sqlite";
+ import { existsSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+-import { basename, join } from "node:path";
++import { basename, dirname, join } from "node:path";
++import { appHome } from "../../lib/os/app-home.ts";
+ import * as api from "../../lib/archive/adapters/api.ts";
+ import { checkBrowserAdapter, socketHostsOf, wsHoldPort } from "../../lib/archive/shared/browser/contract.ts";
+ import { clearHold, markHeld } from "../../lib/archive/shared/browser/ws-hold.ts";
+@@ -126,7 +127,9 @@ describe("常駐の入口（親・収集役）", () => {
+   test("保存庫の家：環境変数 CHAT_ARCHIVE_HOME があればそれ、なければ OS の置き場所の下の hisho/chat-archive", () => {
+     expect(dataDirOf({ CHAT_ARCHIVE_HOME: "X" })).toBe("X");
+     expect(dataDirOf({})).toBe(join(os.dataRoot(), "hisho", "chat-archive"));
+-    expect(os.dataRoot()).toBe(process.env.LOCALAPPDATA ?? "");
++    expect(os.dataRoot(), "posix は appHome（engine/lib/os/app-home.ts）と同じ解き方（posix.ts に写して持ち合わせた）。Windows は LOCALAPPDATA").toBe(
++      dirname(appHome("hisho")),
++    );
+   });
+   test("錠の持ち主の確かめ（isOurs）：コマンドラインの印で決める。確かめられなければ null", () => {
+     const spy = spyOn(os, "commandLine");
+diff --git a/engine/test/stage.test.ts b/engine/test/stage.test.ts
+index 5a3fe7e..0e8a7dd 100644
+--- a/engine/test/stage.test.ts
++++ b/engine/test/stage.test.ts
+@@ -217,6 +217,8 @@ function makeVersion(home: string, name: string, at: number, opts: { incomplete?
+   mkdirSync(join(v, "bin"), { recursive: true });
+   mkdirSync(join(v, "node_modules", "@anthropic-ai", "claude-agent-sdk-win32-x64"), { recursive: true });
+   writeFileSync(join(v, "bin", EXE), "bun");
++  // 「Windows の向け直し」の試験は platform を差し替えて Linux でも動くので、bun.exe（Windows の bun の名前）も作っておく
++  if (EXE !== "bun.exe") writeFileSync(join(v, "bin", "bun.exe"), "bun");
+   writeFileSync(join(v, "node_modules", "@anthropic-ai", "claude-agent-sdk-win32-x64", "claude.exe"), "claude");
+   writeFileSync(join(v, "engine.txt"), "e");
+   if (!opts.incomplete) writeFileSync(join(v, ".complete"), JSON.stringify({ version: name, hash: "h", at }));
