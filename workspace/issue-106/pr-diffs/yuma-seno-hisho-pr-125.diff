@@ -1,0 +1,241 @@
+diff --git a/engine/lib/boot/self-cmd.ts b/engine/lib/boot/self-cmd.ts
+index 2364884..36e7f08 100644
+--- a/engine/lib/boot/self-cmd.ts
++++ b/engine/lib/boot/self-cmd.ts
+@@ -1,6 +1,7 @@
+ // hisho 自身を動かす命令（bun main.ts）。自動起動の登録とサーバーの起こし直しで使う（1 か所）
+ import { realpathSync } from "node:fs";
+-import { join, resolve } from "node:path";
++import { basename, join, resolve } from "node:path";
++import pkg from "../../../package.json" with { type: "json" };
+ import { appHome } from "../os/app-home.ts";
+ // 版の写しを作る・切り替える部品（node でも読める。install/stage.cjs）
+ import * as stage from "../../../install/stage.cjs";
+@@ -31,3 +32,10 @@ export function currentCommandFor(home: string, selfRoot: string, platform: stri
+   };
+ }
+ export const currentCommand = (...rest: string[]) => currentCommandFor(appHome("hisho"), SELF_ROOT)(...rest);
++
++// 画面に載せる版の名前（sessions の ver）：動いている版の写しのフォルダ名（<家>\versions\<名前>）。
++// 通常の更新なら 0.4.0、版の番号を変えずに中身だけ入れ直した改修版なら 0.4.0-abcd1234 になる。
++// 画面はこの名前が変わったときだけ読み込み直す（public/js/version.js）ので、番号が同じでも中身が変われば読み直しが掛かる。
++// 版の写しの外（リポジトリから動かしているとき）は package.json の version
++export const selfVersion = (home: string = appHome("hisho"), selfRoot: string = SELF_ROOT): string =>
++  stage.isVersionCopy(home, selfRoot) ? basename(realpathSync(selfRoot)) : pkg.version;
+diff --git a/engine/lib/boot/server.ts b/engine/lib/boot/server.ts
+index eeb3a6f..f78726a 100644
+--- a/engine/lib/boot/server.ts
++++ b/engine/lib/boot/server.ts
+@@ -20,7 +20,7 @@ import { openArgs } from "../os/desktop.ts";
+ import { startWeb } from "../web/http.ts";
+ import { publicFile } from "./assets.ts";
+ import { writeBase } from "./base.ts";
+-import { SELF_ROOT } from "./self-cmd.ts";
++import { SELF_ROOT, selfVersion } from "./self-cmd.ts";
+ import { startArchivePatrol } from "./archive-patrol.ts";
+ import { wireArchiveSearch } from "./archive-search.ts";
+ import { allIdle } from "../core/update.ts";
+@@ -156,7 +156,7 @@ export function runServer(port: number, exitRestart: number) {
+   });
+ 
+   try {
+-    const server = startWeb(port, publicFile, openArgs);
++    const server = startWeb(port, publicFile, openArgs, selfVersion());
+     log(`Web 画面: http://127.0.0.1:${port}/（${server.url}）`);
+     log(`エンジンの場所: ${SELF_ROOT}`); // 更新で版が変わったか（server.log で見分ける）
+   } catch (e) {
+diff --git a/engine/lib/web/http.ts b/engine/lib/web/http.ts
+index 23d7ed3..83e6463 100644
+--- a/engine/lib/web/http.ts
++++ b/engine/lib/web/http.ts
+@@ -3,7 +3,7 @@
+ import { readConfig } from "../app/config.ts";
+ import { pending } from "../app/session.ts";
+ import { imageHeaders, viewFile, viewImage } from "./fileview.ts";
+-import { clients } from "./hub.ts";
++import { clients, onSnapshot } from "./hub.ts";
+ import { type Cmd } from "./openfile.ts";
+ import { staticFile } from "./static.ts";
+ import { cardMsg, sessionsMsg } from "./view.ts";
+@@ -20,7 +20,9 @@ const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { sta
+ 
+ // publicFile は画面のファイルの読み出し（boot/assets.ts。web は boot を読まないので、組み立てる側が渡す）
+ // cmd は「アプリで開く」の命令の組み立て（os/desktop.ts の openArgs。同じく組み立てる側が渡す）
+-export function startWeb(port: number, publicFile: (rel: string) => Blob | null, cmd: Cmd) {
++// ver は動いている版の名前（boot/self-cmd.ts の selfVersion。画面はこれが変わったら読み込み直す。同じく組み立てる側が渡す）
++export function startWeb(port: number, publicFile: (rel: string) => Blob | null, cmd: Cmd, ver: string) {
++  onSnapshot(() => sessionsMsg(ver)); // 一覧が変わったときに配る電文。版はこの起動の間ずっと同じ
+   // この PC からのものと、設定（config.json の allowHosts）に書いた許可するホスト名だけを受ける
+   const ALLOWED = new Set([`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`, ...readConfig().allowHosts]);
+   const hostOf = (req: Request) => (req.headers.get("host") ?? "").toLowerCase();
+@@ -49,7 +51,7 @@ export function startWeb(port: number, publicFile: (rel: string) => Blob | null,
+       const isWs = u.pathname === "/ws";
+       if (!fromOwnPage(req, isWs)) return new Response("forbidden", { status: 403 });
+       if (isWs) return srv.upgrade(req) ? undefined : new Response("upgrade failed", { status: 400 });
+-      if (u.pathname === "/api/sessions") return json(sessionsMsg());
++      if (u.pathname === "/api/sessions") return json(sessionsMsg(ver));
+       if (u.pathname === "/api/file") {
+         const img = await viewImage(u.searchParams.get("p") ?? "", viewDeps);
+         // 中の画像は端末に控えてよいが（外の画像は控えさせない。imageHeaders）、同じ URL で読み直すときは版を確かめる（上書きされていれば新しい中身、変わっていなければ 304）。画像を開く画面は、開くたびに URL を変えて取り直す（md.js）
+@@ -67,7 +69,7 @@ export function startWeb(port: number, publicFile: (rel: string) => Blob | null,
+       maxPayloadLength: 32 * 1024 * 1024, // 画面から添える画像（合計 20MB まで）が入る大きさ
+       open(ws) {
+         clients.add(ws);
+-        ws.send(JSON.stringify(sessionsMsg()));
++        ws.send(JSON.stringify(sessionsMsg(ver)));
+         for (const p of pending.values()) ws.send(JSON.stringify(cardMsg(p)));
+       },
+       message(ws, data) {
+diff --git a/engine/lib/web/view.ts b/engine/lib/web/view.ts
+index 99c2772..17073e2 100644
+--- a/engine/lib/web/view.ts
++++ b/engine/lib/web/view.ts
+@@ -7,8 +7,6 @@ import { rec, saveError } from "../app/record.ts";
+ import { cardsOf, driverOf, pending, sessionFor, sessions, usage } from "../app/session.ts";
+ import { work } from "../app/work.ts";
+ import type { Item } from "../core/item.ts";
+-import pkg from "../../../package.json"; // 読み込みの型の指定（with の中）は付けない。protocol.test.ts が電文の種類と取り違える（Bun は指定なしで読める）
+-import { onSnapshot } from "./hub.ts";
+ import { effortLabelOf, modelLabelOf, taskWire } from "./model-label.ts";
+ import { publicKey, subCount } from "./push.ts";
+ import { moreReply } from "./more.ts";
+@@ -45,9 +43,11 @@ export function snapshot() {
+   });
+ }
+ 
+-export const sessionsMsg = () => ({
++export const sessionsMsg = (ver: string) => ({
+   type: "sessions",
+-  ver: pkg.version, // 動いているエンジンの版。画面は、つなぎ直したとき覚えていた版と違えば読み込み直す（public/js/version.js）
++  // 動いている版の名前（0.4.0、中身だけ入れ直した改修版は 0.4.0-abcd1234）。画面は、つなぎ直したとき覚えていた名前と違えば読み込み直す（public/js/version.js）。
++  // 決めるのは boot（self-cmd.ts の selfVersion）で、web は boot を読まないので組み立てる側（web/http.ts）が渡す
++  ver,
+   agents: snapshot(),
+   retired: retired(),
+   saveError: saveError(),
+@@ -56,7 +56,7 @@ export const sessionsMsg = () => ({
+   work: { on: work().on, since: work().since }, // 見出しの札。lastSeen は 1 分ごとに変わるので配らない
+   pause: { ...pause() }, // 全エージェント停止中（見出しの札・設定の画面）
+ });
+-onSnapshot(sessionsMsg);
++// この電文を一覧の配り役（hub.ts の onSnapshot）へ渡すのは、版を受け取る組み立て側（web/http.ts の startWeb）
+ 
+ // ---------------- 画面に渡す範囲 ----------------
+ 
+diff --git a/engine/test/fileopen.test.ts b/engine/test/fileopen.test.ts
+index da30e52..455c9c3 100644
+--- a/engine/test/fileopen.test.ts
++++ b/engine/test/fileopen.test.ts
+@@ -76,7 +76,7 @@ describe("アプリで開く（通す）", () => {
+ 
+   test("組み立てる側（boot）が openArgs を渡し、web は受け取ったものを順に渡す（web から os を読まない）", () => {
+     const src = (p: string) => readFileSync(join(import.meta.dir, "..", p), "utf8");
+-    expect(src("lib/boot/server.ts")).toContain("startWeb(port, publicFile, openArgs)");
++    expect(src("lib/boot/server.ts")).toContain("startWeb(port, publicFile, openArgs, selfVersion())");
+     expect(src("lib/web/http.ts")).toContain("onClientMessage(ws, String(data), cmd)");
+     expect(src("lib/web/ws.ts")).toContain("openInApp(msg.p, viewDeps, cmd)");
+   });
+diff --git a/engine/test/version-reload.test.ts b/engine/test/version-reload.test.ts
+index ece9ad6..719d705 100644
+--- a/engine/test/version-reload.test.ts
++++ b/engine/test/version-reload.test.ts
+@@ -1,7 +1,11 @@
+-// エンジンの版を画面に出す決まり：サーバーが sessions に載せること（web/view.ts）・読み込み直しの判断（public/js/version.js）・覚えた版を設定の画面に出すこと（public/js/state.js・views/settings.js）。関数を直接呼ぶ
++// エンジンの版を画面に出す決まり：サーバーが sessions に載せる名前（boot/self-cmd.ts・web/view.ts・web/http.ts）・読み込み直しの判断（public/js/version.js）・覚えた版を設定の画面に出すこと（public/js/state.js・views/settings.js）。関数を直接呼ぶ
+ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+-import { readFileSync } from "node:fs";
++import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
+ import pkg from "../../package.json" with { type: "json" };
++import * as stage from "../../install/stage.cjs";
++import { selfVersion } from "../lib/boot/self-cmd.ts";
+ import { sessionsMsg } from "../lib/web/view.ts";
+ import { S } from "../public/js/state.js";
+ import { checkVersion, keepVer, resetLoadedVersion, shouldReload } from "../public/js/version.js";
+@@ -12,13 +16,46 @@ const store = (init: Record<string, string> = {}) => {
+   return { get: (k: string) => mp.get(k) ?? "", set: (k: string, v: string) => void mp.set(k, v) };
+ };
+ 
++// ---------------- 版の写し（<家>/versions/<名前>）の置き場 ----------------
++
++const REPO = join(import.meta.dir, "..", ".."); // リポジトリから動かしているときの根（版の写しの外）
++const home = mkdtempSync(join(tmpdir(), "aw-version-reload-"));
++afterAll(() => rmSync(home, { recursive: true, force: true }));
++// 使える版の写しを 1 つ作る（.complete と bin/bun が揃っていれば、current を向けられる）
++function copy(name: string): string {
++  const dir = join(home, "versions", name);
++  mkdirSync(join(dir, "bin"), { recursive: true });
++  writeFileSync(join(dir, "bin", stage.bunName()), "");
++  writeFileSync(join(dir, ".complete"), JSON.stringify({ version: name.split("-")[0], hash: "00000000" }));
++  return dir;
++}
++
++describe("サーバーが載せる版の名前（boot/self-cmd.ts の selfVersion）", () => {
++  test("版の番号が同じでも、中身だけ入れ直した写しなら名前が変わる（0.4.0 → 0.4.0-abcd1234）", () => {
++    expect([selfVersion(home, copy("0.4.0")), selfVersion(home, copy("0.4.0-abcd1234"))]).toEqual(["0.4.0", "0.4.0-abcd1234"]);
++  });
++  test("版の写しの外（リポジトリから動かしているとき）は、これまでどおり package.json の version", () => {
++    expect(selfVersion(home, REPO)).toBe(pkg.version);
++    expect(selfVersion(join(home, "no-home"), REPO)).toBe(pkg.version); // 版の置き場が無くても同じ
++  });
++});
++
+ describe("サーバーが版を載せる", () => {
+-  test("つながったとき最初に送る sessions に、動いているエンジンの版（package.json の version）が入っている", () => {
+-    const m = sessionsMsg() as { type: string; ver: string };
++  test("最初に送る sessions の ver は、渡された版の名前（動いている写しの名前）", () => {
++    const m = sessionsMsg("0.4.0-abcd1234") as { type: string; ver: string };
+     expect(m.type).toBe("sessions");
++    expect(m.ver).toBe("0.4.0-abcd1234");
++  });
++  test("版の写しの外では、今までどおり package.json の version が載る", () => {
++    const m = sessionsMsg(selfVersion(home, REPO)) as { type: string; ver: string };
+     expect(m.ver).toBe(pkg.version);
+     expect(m.ver).toMatch(/^\d+\.\d+\.\d+/);
+   });
++  test("版は boot が決めて web に渡す（web の層は boot を読まない）", () => {
++    const src = (p: string) => readFileSync(join(import.meta.dir, "..", p), "utf8");
++    expect(src("lib/boot/server.ts")).toContain("startWeb(port, publicFile, openArgs, selfVersion())");
++    expect(src("lib/web/http.ts")).toContain("onSnapshot(() => sessionsMsg(ver))");
++  });
+ });
+ 
+ describe("shouldReload", () => {
+@@ -69,6 +106,25 @@ describe("checkVersion（つなぎ直しの流れ）", () => {
+   });
+ });
+ 
++describe("改修版を入れ直したとき（版の番号は同じで、写しの名前だけが変わる）", () => {
++  beforeEach(resetLoadedVersion);
++  test("current を向け直しただけでは読み込み直さず、新しい写しで起こり直したとき 1 度だけ読み込み直す", () => {
++    const v1 = copy("0.4.0");
++    const v2 = copy("0.4.0-abcd1234");
++    stage.flipCurrent(home, "0.4.0");
++    const st = store();
++    let n = 0;
++    const reload = () => void n++;
++    expect(checkVersion(selfVersion(home, v1), st, reload)).toBe(false); // 画面が動いている写しの名前を覚える
++    stage.flipCurrent(home, "0.4.0-abcd1234"); // 中身だけ入れ直した写しへ向け直した
++    expect(stage.currentTarget(home)).toBe(realpathSync(v2));
++    expect(checkVersion(selfVersion(home, v1), st, reload)).toBe(false); // 動いているのはまだ前の写し：読み込み直さない
++    expect(checkVersion(selfVersion(home, v2), st, reload)).toBe(true); // 新しい写しで起こり直した：1 度だけ読み込み直す
++    expect(checkVersion(selfVersion(home, v2), st, reload)).toBe(false); // 同じ写しの間は読み込み直さない
++    expect(n).toBe(1);
++  });
++});
++
+ describe("画面が覚える版（keepVer）", () => {
+   test("届いた版を覚える", () => {
+     expect(keepVer("", "0.1.2")).toBe("0.1.2");
+@@ -109,6 +165,10 @@ describe("設定の画面に版を出す（views/settings.js）。ブラウザ
+     expect(t).toContain("サーバー");
+     expect(t).toContain("版 0.1.2");
+   });
++  test("改修版では、動いている写しの名前をそのまま出す（版 0.4.0-abcd1234）", () => {
++    S.ver = "0.4.0-abcd1234";
++    expect(texts(serverSection())).toContain("版 0.4.0-abcd1234");
++  });
+   test("版がまだ分からない（つながる前）ときは、版の行を出さない（つながりの行はそのまま）", () => {
+     S.ver = "";
+     const t = texts(serverSection());
