@@ -945,6 +945,12 @@ a.dlg-quote:hover { background: var(--active); }
 .desc .desc-tag.desc-note { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
 .desc .desc-tag.desc-ok { border-color: transparent; background: var(--ok-soft); color: var(--ok); }
 .desc .desc-tag.desc-muted { color: var(--muted); }
+/* リンクのボタン：<a class="desc-link" href="https://…">ラベル</a>。外はブラウザの別のタブ、この PC のファイルは押した先で開く。
+   形は .desc-step に合わせ、色は変数からだけ取る */
+.desc .desc-link { display: inline-block; margin: 1px 0; padding: 1px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--accent); font-size: 13.5px; font-weight: 600; line-height: 1.7; text-decoration: none; }
+.desc .desc-link:hover { border-color: var(--accent); background: var(--accent-soft); }
+/* 外へのリンクだけ、別のタブで開く印を付ける（この PC のファイルのリンクは、画面が href を外すので付かない） */
+.desc .desc-link[href^="http"]::after { content: " ↗"; }
 /* 流れの矢印：.desc-step を横に並べ、間を CSS の → でつなぐ（矢印は書かない） */
 .desc .desc-flow { display: flex; flex-wrap: wrap; align-items: center; margin: 8px 0; }
 .desc .desc-step { padding: 2px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 13.5px; }
