@@ -1,6 +1,7 @@
 // hisho 自身を動かす命令（bun main.ts）。自動起動の登録とサーバーの起こし直しで使う（1 か所）
 import { realpathSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
+import pkg from "../../../package.json" with { type: "json" };
 import { appHome } from "../os/app-home.ts";
 // 版の写しを作る・切り替える部品（node でも読める。install/stage.cjs）
 import * as stage from "../../../install/stage.cjs";
@@ -31,3 +32,10 @@ export function currentCommandFor(home: string, selfRoot: string, platform: stri
   };
 }
 export const currentCommand = (...rest: string[]) => currentCommandFor(appHome("hisho"), SELF_ROOT)(...rest);
+
+// 画面に載せる版の名前（sessions の ver）：動いている版の写しのフォルダ名（<家>\versions\<名前>）。
+// 通常の更新なら 0.4.0、版の番号を変えずに中身だけ入れ直した改修版なら 0.4.0-abcd1234 になる。
+// 画面はこの名前が変わったときだけ読み込み直す（public/js/version.js）ので、番号が同じでも中身が変われば読み直しが掛かる。
+// 版の写しの外（リポジトリから動かしているとき）は package.json の version
+export const selfVersion = (home: string = appHome("hisho"), selfRoot: string = SELF_ROOT): string =>
+  stage.isVersionCopy(home, selfRoot) ? basename(realpathSync(selfRoot)) : pkg.version;

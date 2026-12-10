@@ -1,11 +1,11 @@
 // 前の版の記録・書き間違いを、読み込むときに今の形に直す（机の規則 desk.ts から分けたもの）。記録（changes.jsonl）は書き換えない
-import { audienceOf, isDue, isPriority, isWeight, TURNS, ymd, type Change, type Todo, type Work } from "./desk-types.ts";
+import { audienceOf, isDue, isPriority, isWeight, TURNS, ymd, type Change, type Todo, type Turn, type Work } from "./desk-types.ts";
 
-// 前の版の段「待っているもの」（wait）は、秘書が見張って知らせるものなので sec にまとめた。前の版の TODO と記録は、読み出すときに sec に直す
+// 前の版の段「待っているもの」（wait）は、秘書が見張って知らせるものなので sec にまとめた（TODO にはせず作業 s にする）。前の版の TODO には lane だけがあり、turn は無い
 // 前の版の段（移す前の todo.json・古い変化の記録を読むところだけで使う）
 type Lane = "user" | "sec";
 export const histLane = <T extends string | undefined>(l: T) => (l === "wait" ? "sec" : l) as T extends string ? Lane : Lane | undefined;
-// 前の版の段「今すぐ」（now）・「近いうちに」（soon）は、あなたがやること（user）にまとめた。TODO は読み込むときに user に直す。
+// 前の版の段「今すぐ」（now）・「近いうちに」（soon）は、あなたがやること（user）にまとめた。TODO は読み込むときに 無印 に直す。
 // 記録（changes.jsonl）は前の段のまま読む（今すぐ → 近いうちに、の移動が履歴で読めるように。誰向けかも前の段で決まる）
 export const laneOf = <T extends string | undefined>(l: T) => (l === "now" || l === "soon" ? "user" : histLane(l)) as T extends string ? Lane : Lane | undefined;
 
@@ -40,10 +40,10 @@ export function splitOldDue(s: string, createdAt: string, today = new Date()): {
   return { due: tok.day, note: rest };
 }
 
-// 移したあとの todo.json（version 2）の items を読む。形の読めない行（ID・区分（turn）がないものなど）は、TODO として扱わずに取り分け、書き戻すときもそのまま残す（消さない。秘書の一覧に出す）。
-// 区分・期限・優先度の値がおかしいものは TODO として残す（画面に「おかしい」と出す）。題名・本文は文字にそろえる
+// 移したあとの todo.json（version 2 以降）の items を読む。形の読めない行（ID がないものなど）は、TODO として扱わずに取り分け、書き戻すときもそのまま残す（消さない。秘書の一覧に出す）。
+// 区分・期限・優先度の値がおかしいものは TODO として残す（画面に「おかしい」と出す）。題名・本文は文字にそろえる。区分（turn）は waiting だけが値を持つ（無印は無い）ので、無くても TODO
 export function normalizeTodos(items: unknown[]): { todos: Todo[]; broken: unknown[] } {
-  const isTodo = (x: unknown): x is Todo => !!x && typeof x === "object" && !Array.isArray(x) && typeof (x as Todo).id === "string" && !!(x as Todo).id && typeof (x as Todo).turn === "string";
+  const isTodo = (x: unknown): x is Todo => !!x && typeof x === "object" && !Array.isArray(x) && typeof (x as Todo).id === "string" && !!(x as Todo).id;
   const todos = items.filter(isTodo);
   const broken = items.filter((x) => !isTodo(x));
   const str = (v: unknown) => (typeof v === "string" ? v : v !== null && typeof v === "object" ? JSON.stringify(v) : String(v ?? ""));
@@ -76,7 +76,7 @@ const memoOf = (x: Record<string, unknown>) => {
   const parts = [body, typeof x.quote === "string" && x.quote.trim() ? `引用：${x.quote.trim()}` : "", typeof x.link === "string" && x.link.trim() ? `元：${x.link.trim()}` : "", x.ticket ? `チケット：k${x.ticket}` : ""].filter(Boolean);
   return parts.join("\n\n");
 };
-// 前の形の todo.json の items を、TODO（user → turn:"you"）と作業（sec → Work）に分ける。純粋な関数（now は日時の欠けを埋めるだけ）。
+// 前の形の todo.json の items を、TODO（user → 無印）と作業（sec → Work）に分ける。純粋な関数（now は日時の欠けを埋めるだけ）。
 // 前の段（now・soon・wait）は laneOf で user・sec に寄せてから分ける。user にも sec にも寄らないものは、形の読めない行として残す（odd に理由）。
 // 作業の s 番号は、作った時刻の順に 1 から（同じ時刻なら元の ID の番号の順）。元の ID は oldTodo に残す
 export function migrateToChat(raw: { items?: unknown[] }, now: string): Migrated {
@@ -94,7 +94,7 @@ export function migrateToChat(raw: { items?: unknown[] }, now: string): Migrated
     const lane = typeof x.lane === "string" ? laneOf(x.lane) : undefined;
     if (lane === "user") {
       const { lane: _drop, ...rest } = x;
-      todos.push({ ...rest, turn: "you" } as unknown as Todo);
+      todos.push(rest as unknown as Todo);
     } else if (lane === "sec") secs.push(x);
     else {
       broken.push(it);
@@ -114,18 +114,44 @@ export function migrateToChat(raw: { items?: unknown[] }, now: string): Migrated
   return { todos, works, workSeq: works.length, broken, odd };
 }
 
+// ---------------- 区分 3 つから 2 つへ（version 2 → 3）の移し ----------------
+
+// 前の版の区分（you＝あなたの番・working＝秘書が対応中）を、無印（turn を消す）に直す。人待ち（waiting）はそのまま。
+// それ以外の値は、読めない値として残す（画面・一覧に「区分がおかしい」と出る。黙って消さない）
+export function migrateTurns(items: unknown[]): { cleared: number; waiting: number } {
+  let cleared = 0;
+  let waiting = 0;
+  for (const it of items) {
+    if (!it || typeof it !== "object" || Array.isArray(it)) continue;
+    const x = it as { turn?: unknown };
+    if (x.turn === "waiting") waiting++;
+    else if (x.turn === "you" || x.turn === "working") (delete x.turn, cleared++);
+  }
+  return { cleared, waiting };
+}
+
 // 変化の記録 1 行を今の形に（前の版の記録 lane・from・diff の段を turn に。誰向けかは前の段のままで決めてから直す）。
-// user → you、sec・wait → working。前の段の now・soon は、前の段のままの名前で出す（今すぐ → 近いうちに、の移動が履歴で読める）
-const turnOfLane = (l: string) => (l === "user" ? "you" : l === "sec" || l === "wait" ? "working" : l);
+// user・sec → 無印（turn なし）、wait → waiting。前の段の now・soon は、前の段のままの名前で出す（今すぐ → 近いうちに、の移動が履歴で読める）
+const turnOfLane = (l: string): Turn | undefined => (l === "wait" ? "waiting" : l === "user" || l === "sec" ? undefined : (l as Turn));
 export function normalizeChange(c: Change): Change {
   c.audience ??= audienceOf(c);
   if (c.lane !== undefined) {
     // 前の版の記録（lane がある）：段を直す。turn がすでにある記録は、新しい形なので直さない
-    (c as { turn: string }).turn = turnOfLane(c.lane);
+    const turn = turnOfLane(c.lane);
+    if (turn) c.turn = turn;
+    else delete c.turn;
     delete c.lane;
-    if (c.from) (c as { from: string }).from = turnOfLane(c.from);
+    if (c.from) {
+      const from = turnOfLane(c.from);
+      if (from) (c as { from: string }).from = from;
+      else delete c.from;
+    }
     for (const d of (c.diff ?? []) as Change["diff"] & { field: string }[]) {
-      if (d.field === ("lane" as string)) (d.field = "turn"), (d.before = d.before === undefined ? undefined : turnOfLane(d.before)), (d.after = d.after === undefined ? undefined : turnOfLane(d.after));
+      if (d.field === ("lane" as string)) {
+        d.field = "turn";
+        d.before = d.before === undefined ? undefined : turnOfLane(d.before);
+        d.after = d.after === undefined ? undefined : turnOfLane(d.after);
+      }
     }
   }
   return c;
@@ -154,7 +180,7 @@ export function fixDues(todos: Todo[], stamp: string): { title: string; detail: 
 export function oddTodoNotes(todos: Todo[], works: Work[] = []): string[] {
   const out: string[] = [];
   for (const x of todos) {
-    if (!TURNS.includes(x.turn)) out.push(`TODO ${x.id}：区分がおかしい（${JSON.stringify(x.turn)}）`);
+    if (x.turn !== undefined && !TURNS.includes(x.turn)) out.push(`TODO ${x.id}：区分がおかしい（${JSON.stringify(x.turn)}）`);
     if (x.ticket !== undefined && !(Number.isInteger(x.ticket) && x.ticket > 0)) out.push(`TODO ${x.id}：チケットの番号がおかしい（${JSON.stringify(x.ticket)}）`);
     if (x.priority !== undefined && !isPriority(x.priority)) out.push(`TODO ${x.id}：優先度がおかしい（${JSON.stringify(x.priority)}）`);
     if (x.weight !== undefined && !isWeight(x.weight)) out.push(`TODO ${x.id}：重さがおかしい（${JSON.stringify(x.weight)}）`);

@@ -1,6 +1,6 @@
 // 画面からの頼み（WebSocket のメッセージの振り分け）。受けるかの判断は gate.ts、読み取りは view.ts・retired.ts、書き込みの決まりは app/user-actions.ts（web.ts の分割）
 import type { ServerWebSocket } from "bun";
-import { agents, labelOf } from "../app/agents.ts";
+import { agents, labelOf, setLabel } from "../app/agents.ts";
 import { desk } from "../app/desk-instance.ts";
 import { SECRETARY } from "../app/paths.ts";
 import { notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions } from "../app/session.ts";
@@ -174,6 +174,9 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
       break;
     case "rebuild":
       rebuildSession(key);
+      break;
+    case "rename":
+      setLabel(key, msg.label); // 定義の label の行だけを書き換える（読み直しと配信は見回しがやる）
       break;
     case "workSet": {
       // 見出しの札を押した：業務中・業務外を切り替え、秘書に知らせる（通知はしない。押した本人が見ている）

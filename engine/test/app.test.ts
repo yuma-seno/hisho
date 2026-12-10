@@ -13,7 +13,7 @@ const root = mkdtempSync(join(tmpdir(), "aw-app-test-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 let n = 0;
 const WHY = { summary: "要約", detail: "詳細" };
-const A = { turn: "you" as const, priority: 50, title: "題名", quote: "元の言葉", link: "https://example.com/x", ...WHY };
+const A = { priority: 50, title: "題名", quote: "元の言葉", link: "https://example.com/x", ...WHY };
 
 function setup(o: { agents?: string[]; dir?: string } = {}) {
   const dir = o.dir ?? join(root, `d${n++}`);
@@ -42,7 +42,7 @@ describe("ユーザーの操作の決まり（app/user-actions）", () => {
     expect(a.delivered).toHaveLength(1);
     expect(a.delivered[0][0]).toBe("sec");
     expect(a.delivered[0][1]).toContain("ID:m1");
-    expect(a.delivered[0][1]).toContain(`${t.id}: 題名（あなたの番）`);
+    expect(a.delivered[0][1]).toContain(`${t.id}: 題名（印：新規）`); // まだ書き込みがないので新規
     expect(a.delivered[0][1]).toContain("chat_post");
     expect(a.chats).toEqual(["m1"]); // 秘書が書く前の確かめ用に、チャットの書き込みの ID を付けて届ける
   });
