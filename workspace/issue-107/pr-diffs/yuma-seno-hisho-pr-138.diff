@@ -1,0 +1,286 @@
+diff --git a/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
+index 5e42c3c..23251f3 100644
+--- a/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
++++ b/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
+@@ -35,7 +35,7 @@ description: サブエージェントかエージェントに仕事を振る・
+ - 定義には、何のために何を見るかの目的と観点を書く。「15 分を超えたら」「1 日以上」のような時間の閾値は書かず、そのときの期限や状況を見て判断させる（数字が要るのは、道具の制約のように機械が守るものだけ）。
+ - 名前：一覧で何の仕事か分かる短い英字（例：`pr12-review`）。画面の名前（label）は日本語で、ひと目で読める短さにする（2〜8 字ほど。例：「PR12 レビュー」）。説明は purpose に書く。
+ - どのエージェントにも課す決まりは 2 つ：経緯を `agents/<名前>/work/notes.md` に書かせる（会話を作り直しても続けられるように）。終わった仕事のエージェントは `agents/_retired/` にしまう。
+-- フォルダを置けば、画面の一覧に出る。会話は、最初に send したとき（またはユーザーが話しかけたとき）に始まる。定義の本文か label を書き換えたら、サーバーがそのエージェントに「定義が変わったので読み直す」と知らせる（休止中なら次に起きたときに）。作ったとき・しまったときは、報告として要るものだけチャットに書く。
++- フォルダを置けば、画面の一覧に出る。会話は、最初に send したとき（またはユーザーが話しかけたとき）に始まる。定義の本文か label を書き換えたら、サーバーがそのエージェントに「定義が変わったので読み直す」と知らせる（休止中なら次に起きたときに）。表示名だけなら、利用者が会話画面の「…」→「名前を変える」からも変えられる（同じ label の行を書き換える）。作ったとき・しまったときは、報告として要るものだけチャットに書く。
+ 
+ **よい例**：`pr12-review`（PR #12 のレビュー）：A さんの PR #12 のレビューの下準備。指摘の一覧と、コメントの下書きを `agents/pr12-review/work/review.md` に置いたら終わり。コメントは投稿しない。
+ 
+diff --git a/docs/design.md b/docs/design.md
+index 3875a84..92c248e 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -239,7 +239,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+ | 変化（`#/changes`・`#/changes/<t の ID>`。TODO の一覧の右上の時計から。ページ） | TODO の変化を、TODO×日（JST）で 1 行（新しい日が先。いちばん新しい日だけ開く。1 行は前 → 今の差と、展開して途中の記録）で出す。ユーザー本人の操作・`mirror` の付いた記録・`agent` 向けの記録は出さない。`#/changes/<t の ID>` はその TODO の行だけに絞り（TODO の詳細のボタンから）、上の × で外す（履歴に積まず置き換える）。絞り込みでは、どの日もどの行も開いて出し、行の題名の代わりにその日の最後の記録の要約を出す（その TODO の履歴として読める）。絞り込みは、画面に届いている直近の変化の中から選ぶ。既読・未読はない。メニューには出さず、数も出さない |
+ | チャット（`#/chat`・`#/chat/m12`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と、帯から伸びる見出し（TODO ごとに 12 色の淡い色。番号で決まる。済んだ TODO・作業（`doneAt` がある）は灰。押すと詳細のダイアログ。チャットの位置は動かない）。日ごとの入れ物（`section.day`）に分け、日の見出し（「11/30（月）」。年が今年と違えば年も）が上端に留まり、その下に TODO の見出しが留まる。帯は日をまたぐと切れ、見出しが付き直る。既読は `chat-read.json` の位置 1 つ（全端末で共通）：画面が前に出ていて（PC は窓にフォーカスもあり）、TODO の詳細を開いていなくて、メッセージの下の縁が画面の中にあれば、止まって 0.4 秒後に `chatRead` を送って位置を進める（進むだけ）。未読の最初（位置より新しい、あなた以外のメッセージの最初）は、開いたとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときに、最新の窓が届いてから決め直し、その上に文字のない細い線を引く（決めるまで既読は付けない）。いちばん下を見ていたとき（開いた直後を含む）だけ、線を上端（日・TODO の見出しの下）へ置く。上を読んでいたとき・飛んだときは、線を引くだけ。未読がなければいちばん下から始める。線は読んでいる間は動かさない。書く欄は下に固定（画像も添えられる）。送信は `nonce` を付けて端末に控え、`chatAck` が来るまで、つなぎ直すたびに同じ `nonce` で送り直す。読み取り専用のときは書く欄を止めて帯を出す。「次にやること」は出さない |
+ | 作業（`#/tasks`・`#/tasks/s3`） | 開いているものと、7 日以内に済んだもの。押すと memo が開く。読むだけ。7 日より前に済んだ作業を番号で指されたとき（チャットの s・作業に移った古い t のリンク、`#/tasks/s3`）は、サーバーから引いて 1 件だけ下に出す（`refLookup`）。TODO（`#/todo/t12`）は、一覧にない 7 日より前に済んだ TODO でも、詳細のダイアログを開く（サーバーが引く）|
+-| エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧（要対応・動いている・休止中）と会話。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」 |
++| エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧（要対応・動いている・休止中）と会話。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・名前を変える（定義の label の行だけ書き換える）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」 |
+ | 設定（`#/settings`） | この端末の通知・サーバーとのつながり |
+ 
+ - TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（TODO は「t12」、済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（優先度・期限・更新の種類）。ただしスマホの TODO は、期限・札を題名の下の 2 行目に置く（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。あなたの番は、形ではなく色で示す：期限が過ぎた・今日・明日のもの（あなたの番）は左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、あなたの番だけ（人待ち・秘書が対応中の期限は秘書や相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。
+diff --git a/engine/lib/app/agents.ts b/engine/lib/app/agents.ts
+index 67ddcbe..649a496 100644
+--- a/engine/lib/app/agents.ts
++++ b/engine/lib/app/agents.ts
+@@ -2,12 +2,12 @@
+ // 先頭の --- で囲んだ所が設定（YAML：label・purpose・runtime・model・effort・tools）、残りがエージェントの指示。
+ // 実行体ごとの欄（Claude Code なら、フォルダの settings.json と skills\ など）は、実行体の読み方（DefReader）が読む。
+ // ここは、読む・一覧を差し替える・知らせる。前後の差は core/agent-diff.ts、控えへの書き込みは受ける側（呼ぶ側の控え）
+-import { existsSync, readdirSync } from "node:fs";
++import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+ import { join } from "node:path";
+ import { diffAgents } from "../core/agent-diff.ts";
+ import type { Agent, DefReader } from "../core/agent-types.ts";
+ import { AGENTS_DIR, agentDir, agentRel, NAME_RE, SECRETARY } from "./paths.ts";
+-import { readText } from "../core/read-text.ts";
++import { readText, stripBom } from "../core/read-text.ts";
+ import { forget, peek, peekRetired, rec, saveSoon, unretire } from "./record.ts";
+ import { restoreTools, toolsOf } from "./tool-kits.ts";
+ import { log, sha } from "../core/util.ts";
+@@ -69,14 +69,14 @@ const errors = new Map<string, { key: string; count: number }>(); // 読めな
+ export const labelOf = (name: string) => agents.get(name)?.label ?? peek(name).def?.label ?? name;
+ 
+ // label から、見えない文字・引用符・山かっこ・= を除いて整える（囲みの属性に入れても形が崩れないように）
+-function cleanLabel(raw: unknown, name: string) {
+-  const cleaned = String(raw ?? name)
++function tidyLabel(raw: unknown) {
++  return String(raw ?? "")
+     .normalize("NFKC")
+     .replace(/[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}"<>=“”„‟‘’«»]/gu, "")
+     .replace(/\s+/g, " ")
+     .trim();
+-  return cleaned || name;
+ }
++const cleanLabel = (raw: unknown, name: string) => tidyLabel(raw) || name;
+ 
+ // しまったエージェント（agents\_retired\<名前>\）の名前と目的。agent.md を読めなければ、最後に読めた控え（画面の「しまったもの」に出す）
+ export function retiredMeta(name: string): { label: string; purpose: string } {
+@@ -134,6 +134,34 @@ function readOne(name: string): Agent {
+   };
+ }
+ 
++// 画面から表示名（定義の label の行）を変える。書き換えるのは先頭の --- の囲みの中の label: の行だけで、ほかの行・本文には触れない。
++// 読み直しと配信は見回し（boot/server.ts の poll → loadAgents → changed）に任せる：ここから直に loadAgents を呼ぶと、動いている会話への「定義が変わった」の知らせが届かない
++export function setLabel(name: string, raw: unknown) {
++  const cur = agents.get(name);
++  if (!cur) throw new Error(`${name} はいません`);
++  const label = tidyLabel(raw);
++  if (!label) throw new Error("名前が空です");
++  if ([...label].length > 40) throw new Error("名前が長すぎます（40 文字まで）");
++  if (label === cur.label) return;
++  const file = join(agentDir(name), "agent.md");
++  const rawText = readFileSync(file, "utf8");
++  const bom = rawText.charCodeAt(0) === 0xfeff ? "\ufeff" : ""; // メモ帳が付けた BOM は書き戻しても残す
++  const src = stripBom(rawText);
++  const m = src.match(/^---(\r?\n)([\s\S]*?)\1---(?=\r?\n|$)/); // 囲みの中だけを見る（本文の label: で始まる行を巻き込まない）
++  if (!m) throw new Error(`定義（${defRel(name)}）の先頭に --- の囲みがないので、名前を変えられません`);
++  const eol = m[1];
++  const lines = m[2].split(eol);
++  const line = `label: "${label.replace(/\\/g, "\\\\")}"`; // cleanLabel が " を落とすので、二重引用符はここでしか現れない。\ だけは YAML の逃げ文字なので重ねる
++  const at = lines.findIndex((l) => /^label[ \t]*:/.test(l));
++  if (at < 0) lines.unshift(line);
++  else {
++    lines[at] = line;
++    // 同じ鍵が重なっている定義は、後ろの行を消す（YAML がどちらを採るかで書いた値が効かなくなる）
++    for (let i = lines.length - 1; i > at; i--) if (/^label[ \t]*:/.test(lines[i])) lines.splice(i, 1);
++  }
++  writeFileSync(file, `${bom}---${eol}${lines.join(eol)}${eol}---${src.slice(m[0].length)}`);
++}
++
+ // 読み直す。返すのは指示か label が変わったエージェント（notify なら、ev.defChanged でも知らせる）。何も変わらなければ false
+ export function loadAgents(ev: DefEvents, notify = true): string[] | false {
+   const booting = sig === "";
+diff --git a/engine/lib/web/ws.ts b/engine/lib/web/ws.ts
+index ed15892..0784438 100644
+--- a/engine/lib/web/ws.ts
++++ b/engine/lib/web/ws.ts
+@@ -1,6 +1,6 @@
+ // 画面からの頼み（WebSocket のメッセージの振り分け）。受けるかの判断は gate.ts、読み取りは view.ts・retired.ts、書き込みの決まりは app/user-actions.ts（web.ts の分割）
+ import type { ServerWebSocket } from "bun";
+-import { agents, labelOf } from "../app/agents.ts";
++import { agents, labelOf, setLabel } from "../app/agents.ts";
+ import { desk } from "../app/desk-instance.ts";
+ import { SECRETARY } from "../app/paths.ts";
+ import { notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions } from "../app/session.ts";
+@@ -171,6 +171,9 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
+     case "rebuild":
+       rebuildSession(key);
+       break;
++    case "rename":
++      setLabel(key, msg.label); // 定義の label の行だけを書き換える（読み直しと配信は見回しがやる）
++      break;
+     case "workSet": {
+       // 見出しの札を押した：業務中・業務外を切り替え、秘書に知らせる（通知はしない。押した本人が見ている）
+       if (!setWork(msg.on)) break;
+diff --git a/engine/public/js/protocol.js b/engine/public/js/protocol.js
+index 1b5b582..9cebcfe 100644
+--- a/engine/public/js/protocol.js
++++ b/engine/public/js/protocol.js
+@@ -19,6 +19,7 @@ export const TO_SERVER = {
+   interrupt: { agent: "live", fields: {} },
+   stopTask: { agent: "live", fields: { taskId: "string" } },
+   rebuild: { agent: "live", fields: {} },
++  rename: { agent: "live", fields: { label: "string" } }, // 表示名を変える（定義の label の行だけを書き換える）
+   search: { fields: { q: "string" } },
+   desk: { fields: {} },
+   usageDetail: { fields: {} },
+diff --git a/engine/public/js/util.js b/engine/public/js/util.js
+index 687d5f4..b2cd98a 100644
+--- a/engine/public/js/util.js
++++ b/engine/public/js/util.js
+@@ -37,6 +37,7 @@ const ICONS = {
+   "bell-off": '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/>',
+   image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8.5"/>',
+   copy: '<rect x="9" y="9" width="11.5" height="11.5" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
++  edit: '<path d="M4 20h4L20 8a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m14.5 5.5 4 4"/>',
+   dots: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+   send: '<path d="M4 12 20 4l-6 16-3-7-7-1Z"/>',
+   down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+diff --git a/engine/public/js/views/chat.js b/engine/public/js/views/chat.js
+index 781b097..4faa6d3 100644
+--- a/engine/public/js/views/chat.js
++++ b/engine/public/js/views/chat.js
+@@ -117,6 +117,20 @@ function head() {
+   menuEl.replaceChildren(
+     h("button", { type: "button", role: "menuitem", html: `${icon("calendar")}日時へ移動`, onclick: () => ((menuEl.hidden = true), openJump()) }),
+     h("button", { type: "button", role: "menuitem", html: `${icon("chevron")}${expandAll ? "すべて畳む" : "すべて開く"}`, onclick: () => ((menuEl.hidden = true), setExpandAll(!expandAll)) }),
++    a
++      ? h("button", {
++          type: "button",
++          role: "menuitem",
++          html: `${icon("edit")}名前を変える`,
++          onclick: () => {
++            menuEl.hidden = true;
++            const v = prompt(`表示名を変えます（${cur === SECRETARY ? "secretary" : `agents/${cur}`}/agent.md の label の行だけを書き換えます）`, a.label);
++            const label = (v ?? "").trim();
++            if (!label || label === a.label) return;
++            send({ type: "rename", agent: cur, label });
++          },
++        })
++      : null,
+     a?.sessionId ? h("button", { type: "button", role: "menuitem", html: `${icon("chat")}会話 ID をコピー`, onclick: () => ((menuEl.hidden = true), copyText(a.sessionId, "会話 ID をコピーしました")) }) : null,
+     a?.sessionId
+       ? h("button", {
+diff --git a/engine/test/agents.test.ts b/engine/test/agents.test.ts
+index 86ae944..0de4ab2 100644
+--- a/engine/test/agents.test.ts
++++ b/engine/test/agents.test.ts
+@@ -1,6 +1,6 @@
+ // 定義の読み方（adapters/claude-code/definition.ts）と読み直しの差（core/agent-diff.ts）。偽の差分・一時フォルダだけ
+ import { describe, expect, test } from "bun:test";
+-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import { claudeDefReader } from "../lib/adapters/claude-code/definition.ts";
+@@ -204,3 +204,104 @@ describe("道具の選び方（agent.md の tools 欄）", () => {
+     }
+   });
+ });
++
++// 画面の「…」→ 名前を変える（lib/web/ws.ts の rename → app/agents.ts の setLabel）は、定義の label の行だけを書き換える
++describe("画面からの表示名の変更（setLabel）", () => {
++  async function setup(tag: string) {
++    const A = await import(`../lib/app/agents.ts?${tag}`);
++    A.registerRuntime("claude-code", claudeDefReader);
++    const { AGENTS_DIR } = await import("../lib/app/paths.ts");
++    const changed: string[] = [];
++    const ev: any = { unreadable() {}, defChanged: (n: string) => changed.push(n), modelChanged() {}, procChanged() {}, removed() {} };
++    const dir = (n: string) => join(AGENTS_DIR, n);
++    const write = (n: string, text: string) => {
++      mkdirSync(dir(n), { recursive: true });
++      writeFileSync(join(dir(n), "agent.md"), text);
++    };
++    const read_ = (n: string) => readFileSync(join(dir(n), "agent.md"), "utf8");
++    return { A, ev, changed, write, dir, read: read_ };
++  }
++
++  test("label の行だけが変わる（ほかの欄も、本文の label: で始まる行もそのまま）。読み直すと新しい label になり、知らせは 1 回", async () => {
++    const { A, ev, changed, write, dir, read } = await setup("label-set");
++    try {
++      const before = "---\nlabel: 旧名\npurpose: 目的\nmodel: opus\n---\n本文\nlabel: 本文の行\n";
++      write("lb-one", before);
++      A.loadAgents(ev, false);
++      A.setLabel("lb-one", "  新しい　名前 ");
++      expect(read("lb-one")).toBe(before.replace("label: 旧名", 'label: "新しい 名前"'));
++      A.loadAgents(ev); // 見回しと同じで、知らせも出す
++      expect(A.agents.get("lb-one")!.label).toBe("新しい 名前");
++      expect(A.agents.get("lb-one")!.purpose).toBe("目的");
++      expect(changed).toEqual(["lb-one"]);
++    } finally {
++      rmSync(dir("lb-one"), { recursive: true, force: true });
++    }
++  });
++
++  test("label の行がない定義には、囲みの先頭に行を足すだけ（ほかはそのまま）", async () => {
++    const { A, ev, write, dir, read } = await setup("label-insert");
++    try {
++      write("lb-none", "---\npurpose: 目的\n---\n本文\n");
++      A.loadAgents(ev, false);
++      A.setLabel("lb-none", "名前");
++      expect(read("lb-none")).toBe('---\nlabel: "名前"\npurpose: 目的\n---\n本文\n');
++    } finally {
++      rmSync(dir("lb-none"), { recursive: true, force: true });
++    }
++  });
++
++  test("CRLF の定義（Windows のメモ帳）は、行末を変えない", async () => {
++    const { A, ev, write, dir, read } = await setup("label-crlf");
++    try {
++      write("lb-crlf", "---\r\nlabel: 旧\r\npurpose: 目的\r\n---\r\n本文\r\n");
++      A.loadAgents(ev, false);
++      A.setLabel("lb-crlf", "新");
++      expect(read("lb-crlf")).toBe('---\r\nlabel: "新"\r\npurpose: 目的\r\n---\r\n本文\r\n');
++    } finally {
++      rmSync(dir("lb-crlf"), { recursive: true, force: true });
++    }
++  });
++
++  test("現名と同じなら書かない（引用符の付いた書き方のまま）", async () => {
++    const { A, ev, write, dir, read } = await setup("label-same");
++    try {
++      write("lb-same", '---\nlabel: "同じ"\n---\n本文\n');
++      A.loadAgents(ev, false);
++      A.setLabel("lb-same", "同じ");
++      expect(read("lb-same")).toBe('---\nlabel: "同じ"\n---\n本文\n');
++    } finally {
++      rmSync(dir("lb-same"), { recursive: true, force: true });
++    }
++  });
++
++  test("空・長すぎ・いない名前・囲みのない定義は断る（画面には toast で返る）", async () => {
++    const { A, ev, write, dir, read } = await setup("label-bad");
++    try {
++      write("lb-ok", "---\nlabel: 名\n---\n本文\n");
++      write("lb-open", "label: 名\n本文\n");
++      A.loadAgents(ev, false);
++      expect(() => A.setLabel("lb-ok", "  ")).toThrow("名前が空です");
++      expect(() => A.setLabel("lb-ok", "あ".repeat(41))).toThrow("名前が長すぎます");
++      expect(() => A.setLabel("lb-absent", "名")).toThrow("はいません");
++      expect(() => A.setLabel("lb-open", "名")).toThrow("囲みがない");
++      expect(read("lb-ok")).toBe("---\nlabel: 名\n---\n本文\n");
++    } finally {
++      for (const n of ["lb-ok", "lb-open"]) rmSync(dir(n), { recursive: true, force: true });
++    }
++  });
++
++  test("\\ は YAML の逃げ文字として重ねて書き、読み直すと元の文字列に戻る（BOM は残す）", async () => {
++    const { A, ev, write, dir, read } = await setup("label-escape");
++    try {
++      write("lb-esc", "\ufeff---\nlabel: 旧\n---\n本文\n");
++      A.loadAgents(ev, false);
++      A.setLabel("lb-esc", "a\\b");
++      expect(read("lb-esc")).toBe("\ufeff---\n" + 'label: "a\\\\b"' + "\n---\n本文\n");
++      A.loadAgents(ev, false);
++      expect(A.agents.get("lb-esc")!.label).toBe("a\\b");
++    } finally {
++      rmSync(dir("lb-esc"), { recursive: true, force: true });
++    }
++  });
++});
