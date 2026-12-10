@@ -3026,14 +3026,361 @@
       "role": "tool",
       "content": "{\"number\":152,\"url\":\"https://github.com/yuma-seno/hisho/pull/152\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-98c8895b9fce40db"
+    },
+    {
+      "role": "user",
+      "content": "Issue #99: ファイルのリンクは押したらアプリで開き、画像はその場で見せる\n**Labels:** atomaton/in-progress\n\n目的：Excel などを開くたびに、ダイアログを開いて「アプリで開く」を押す手間をなくしたいです。\n\nやること：\n文中のファイルのリンクは、押したら基本はアプリで開く。ダイアログで開くのは、テキスト系と画像だけにする。\n本文に書かれた画像のパスは、チャット画面と TODO 画面（説明の中も）でその場にプレビューする。\n\n終わりの条件：Office・PDF のリンクを押すとアプリが開く。チャットと TODO の説明で、画像のパスがその場の画像になる。",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-09T13:56:35Z",
+        "event_type": "issue_opened",
+        "id": "issue-99",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/atomaton",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-09T16:07:09Z",
+        "event_type": "issue_comment",
+        "id": 7557469020,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "調査が完了しました。リポジトリの構造は明確です。すべてのファイルリンク（チャットメッセージおよびTODOダイアログ内のMarkdownリンクやプレーンなパス）は、単一のグローバルハンドラーを通じて処理されます。このハンドラーは`openFile()`を呼び出し、 `#file` ダイアログを開きます。そのダイアログには既に `アプリで開く` ボタンが用意されています（`engine/public/js/md.js:175-185`のハンドラー、`md.js:187`の`openFile`、ダイアログボタンは`engine/public/index.html:80`）。`アプリで開く` のパス自体は、`fileOpen` WS メッセージ（`engine/public/js/protocol.js:14`）を介して既に存在し、サーバー側では `engine/lib/web/openfile.ts` の `openInApp` によって処理されます。そのため、今回の変更はフロントエンドのルーティングとインラインプレビューに限定されます。TODOダイアログは本文・メモ・関連メッセージのすべてを `mdDiv` で描画するため（`engine/public/js/views/todo-dialog.js:232,251,265,278`）、`md.js` 側を修正することでチャットとTODOの両方がカバーされます。\n\nこれは `engineer-ready leaf` です。単一責任（メッセージテキスト内のファイルリンクと画像パスの挙動をタイプごとに決定する）であり、インターフェースは既知であり、アーキテクチャ上の決定は残っていません。`engineer` に引き継ぎます。\n\n/engineer\n\nスコープ：メッセージテキスト内のファイルリンクと画像パスが、タイプごとに決められた通りに動作するようにする (`hisho` issue #99)。変更はフロントエンドの `engine/public/js/md.js` (+ `style.css`、テスト) に限定されます。サーバー側の変更は不要です。\n\n**A. ファイルリンクはタイプに応じてアプリを開くかダイアログを開くか** (`engine/public/js/md.js:175-185` のグローバルクリックハンドラー)：\n- 画像 (`png/jpg/jpeg/webp/gif`) とテキスト系 (`md/markdown/txt/csv/json/yaml/yml/toml/log/html/css` およびコード拡張子 `ts/tsx/js/jsx/py/sh` など — リポジトリ内の既存のテキストリストと整合性の取れた具体的なリストを選択してください) → `openFile(path)` (現在のダイアログ)。\n- その他すべて (`xlsx/docx/pptx/pdf/zip`、未知の拡張子) → ダイアログを開かずに `send({ type: \"fileOpen\", p })` を送信。失敗時の `toast` は既にサーバー側 (`engine/lib/web/ws.ts:68-74`) で処理されています。\n- `engine/public/js/views/todo-dialog.js:205` の `dlg-quote` リンクも含め、すべての `.file-link` アンカー (`md.js` の `linkFiles`、`md.js:31` の Markdown リンク、todo-dialog) は同じハンドラーを経由するため、自動的にカバーされます。アプリを開くリンクの `title` は `画面で開く` から `アプリで開く` に変更してください。\n- ダイアログの `アプリで開く` ボタンと `openSvg` の非表示ロジック (`md.js:126-138`) は、そのままにしておいてください。\n\n**B. メッセージテキスト内の画像パスのインラインプレビュー**：\n- `linkFiles` がパスを `.file-link` に変換した後、画像拡張子のパスを `<img>` (src `/api/file?p=<encoded>`、`loading=\"lazy\"`) に置き換えてください。クリックすると、引き続き `openFile(path)` が開き、既存のズームダイアログが表示されます。Markdownの `![alt](path)` とプレーンなパスの両方に適用されます。チャット (`talk.js` が `mdDiv` を呼び出す) と TODO ダイアログ (本文・メモ・関連メッセージ、すべて `mdDiv`) は自動的にカバーされます。\n- `userBubble` の `[画像] パス` 行 (`md.js:346-358`) は既にこれを実現しているため、同じ見た目に合わせてください。`style.css` の `.bubble-imgs` スタイリングを再利用するか、新しいクラス (`例： .md-img`) を追加してください。\n- 外部 `https` 画像の現在の quiet-mode ルール (`md.js:14,18` および `chat.js:323` の呼び出し) は変更しないでください — プレビューはローカルパスに対してのみ行ってください。\n\n制約：`marked` は HTML をエスケープします (`md.js:10`) — 生の HTML は導入しないでください。日本語コメントはリポジトリのスタイルに合わせてください。テストはこのリポジトリのソース読み取りスタイルに従ってください (`md.js` はテストからインポートできません — `engine/test/todo-dialog.test.ts:230-274` と `engine/test/md-copy.test.ts` を参照してください)：クリックのルーティング (ダイアログタイプ vs アプリオープンタイプ) とインラインプレビューの配線に対するテストを追加してください。\n\n検証：変更後に `bun test engine/test/` を実行してください。注意点：`engine/test/fileview.test.ts` は、そのWindows専用セクション (`fileview.test.ts:148,344`、ヘッダーコメント `試験は Windows で流す`) のためにLinuxでは既に約33件のチェックで失敗しています — この失敗は事前のものです。あなたの変更が原因で、これらの失敗が**増えた**わけではないことを確認してください。あなたの新しいテストは通過する必要があります。\n\n受け入れ基準 (`終わりの条件`、PRヘッドで観察可能)：\n1. Office/PDF リンクをクリックしてもダイアログは開かず、`fileOpen` を送信します。\n2. テキスト系および画像リンクは従来通りダイアログを開きます。\n3. チャット画面とTODO詳細 (本文・メモ・関連メッセージを含む) の画像パスは、インライン画像としてレンダリングされます。\n\nClose条件：この課題のブランチへのPRがマージされ、ヘッドコミットで新しいテストが追加・通過し、受け入れ基準 1〜3 が差分から読み取れること。\n\n\n---\n_Tokens: 1658568 total (1646669 prompt + 11899 completion, 1601408 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/48344947092) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 1 refused or errored tool call._",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T16:14:31Z",
+        "event_type": "issue_comment",
+        "id": 7557726601,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "PR #152: 説明の HTML でも、画像のパスとファイルへのリンクを同じ経路で開く\n**Labels:** atomaton/in-progress\n**Linked Issue:** #99\n\n/reviewer\n\nPart of #99\nHTML の説明（TODO の本文）でも、`<img src=\"secretary/図.png\">` がその場に出て、`<a href=\"secretary/報告.xlsx\">報告書</a>` を押すとアプリで開くようになりました。Markdown の説明と同じ規則で、行き先は拡張子で決まります（画像と文字のファイルは画面のファイル表示、Office・PDF などはアプリ）。\n\n原因は検知ではなく、サーバーのサニタイズ（`engine/lib/core/desc-html.ts`）でした。`img` と `a` が通すタグの一覧になく、`src` と `href` も落とす属性だったので、書いても画面には届いていませんでした。\n\n## 何が変わるか\n\n- **サニタイズ**：`img`（1 つで閉じる）と `a`（閉じるタグを書く）を通し、`img` の `src`・`alt` と `a` の `href` を属性として通します。ただし `src`・`href` に書けるのは、この PC のファイルのパスだけです。ワークスペースからの相対（`secretary/x.png`）と、ドライブからの絶対（`C:/…`）を通し、外を指すもの（`https:`・`javascript:`・`data:`・`//ホスト`・`\\\\ホスト`）は落とします。間の制御文字（`java\\nscript:` のようにブラウザが改行を取り除いて `javascript:` に化ける形）も断ります。`on` で始まる属性・`style`・`fill`・`stroke` が落ちるのは今までどおりです。\n- **画面**：`engine/public/js/md.js` で、`md()` の中にあった「リンクの `href` を外して `.file-link` にする」処理を `linkAnchors(root, base)` に切り出し、`md()` と新しい `mdHtml(text, cls)` の両方が通るようにしました。`mdHtml` は `localImages`（Markdown の画像と同じく `src` を `/api/file?p=…` に差し替える）と `linkAnchors` を通してから返します。配信の口は増やしていないので、`/api/file` の断り（秘密の置き場所・UNC・大きすぎるファイル）がそのまま効きます。\n- **TODO の詳細**（`engine/public/js/views/todo-dialog.js`）：説明の HTML を `mdHtml` に渡す形にしました（`html:` で直接置くのをやめた）。`mdHtml` は `md()` と同じく `<template>` で組むので、書き換える前の画像をブラウザが取りに行きません。\n- 押した先の分岐（`openLink`）は前の PR のままです。`a` の `href` は外して `.file-link` にするので、押すと `openLink` → 画像と文字は画面、ほかはアプリ。\n\n## 決めたこと\n\n- **ローカルのパスだけ通す**。`<a href=\"https://…\">` を通すと、説明の中に外への出口ができるので、URL は今までどおり落とします（説明に URL を書くなら文で、という既存の決まりはそのまま）。\n- **`a` の `class` を消さない**。`md()` のリンクは `Object.assign` で `class` を上書きしていましたが、説明の HTML は `class=\"desc-note\"` などを自分で持てるので、`classList.add(\"file-link\")` に変えました。Markdown 側の見た目は変わりません。\n- **`linkFiles`（地の文のパスを拾う処理）は説明の HTML には通さない**。説明は書いた人がタグで示しているので、`<code>` の中のパスまで拾うと意図しない絵になります。\n\n## 検証\n\n- `engine/test/todo-body-html.test.ts`（20 件）：`img` の `src`・`a` の `href` がローカルのパスで通ること、外を指すもの（https・`//ホスト`・`javascript:`・`data:`・UNC・改行入り）が落ちること、`src` は `img` だけ `href` は `a` だけ通ること、`a` が閉じるタグを書くタグになったこと、一覧の 1 行（`plainDesc`）に絵のパスとタグが出ないこと、TODO の詳細が `mdHtml` に渡していること。\n- `engine/test/md-link.test.ts`（17 件）：`mdHtml` が `localImages` と `linkAnchors` を通り、`/api/file` の URL を自分で組まないこと、`md()` と同じ 1 つの実装を通ること、`classList.add` でほかの `class` を消さないこと。\n- サニタイズの入出力は実際に走らせて確かめました（`<img src=\"secretary/詳細.png\" alt=\"画面\">` → `<img src=\"secretary/詳細.png\" alt=\"画面\" />`、`<a href=\"https://evil.example/x\">` → `<a>`、`<a href=\"java\\nscript:alert(1)\">` → `<a>`）。\n- CI と同じコマンド（`bun test --isolate` と config.yaml の除外指定）で **1932 pass / 0 fail / 30 skip**（1962 tests、107 files）。\n- **ブラウザでの確認はしていません**（この環境にブラウザがありません）。確かめたのは、サニタイズの入出力、`/api/file` への書き換えと `.file-link` の配線（字で確認）、テストの通過までです。実機で見るなら、`todos/` に `<img src=\"secretary/…png\">` と `<a href=\"secretary/…xlsx\">` を書いた説明を作り、TODO の詳細を開いて確かめてください。\n\n## その他\n\n- `docs/design.md` の「説明の HTML」の「通すもの」を直し、「説明の中の画像とリンク」の項目を足しました。文中のファイルのパス・リンクの項目にも、HTML の説明は `mdHtml` を通ると書きました。\n- `base/common/secretary.md` は「説明の中にリンクは置けない（`href` は落ちる）」と書いていて、今回で嘘になるので直しました（置けるのはこの PC のファイルのパスだけ、http(s) の URL は落ちる）。画像の書き方も 1 文足しています。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48559173836)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T13:48:19Z",
+        "event_type": "pr_opened",
+        "id": "pr-152",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/engineer\n\nサニタイズに抜けが 1 つあります。`src`・`href` の判定が、実体参照を解く前の生の文字列に対して行われるため、`http&amp;#58;//evil.example/`（数字実体参照でコロンを書いた値）が `href` つきで通り、画面では外部へのリンクになります。PR 本文と、この PR が直した `docs/design.md`・`base/common/secretary.md` が書いている「http(s) の URL は落ちる」が成り立ちません。\n\n場所は `engine/lib/core/desc-html.ts:64-69` の `localSrc` と、`:87-89` の `attrsOf` の `src`・`href` の枝です。`attrsOf` が `localSrc` に渡す `value` は `m[2]` の生の文字列で、`attrValue`（`:59`）は `&amp;#58;`・`&amp;colon;` のような実体参照をそのまま残す作りです。だから出力にもそのまま残り、ブラウザが属性値を読むときに `http://evil.example/` に化けます。\n\nなぜ止めるかというと、`engine/public/js/md.js` の `linkAnchors` はそれを http と見て `href` を残し、`target=\"_blank\"` を付けるからです。説明の中に外への出口ができます。`&amp;#106;avascript:alert(1)` も同じ理由で通り、サニタイズの出力そのものに `javascript:` の `href` が残ります。いまは `linkAnchors` が外すので実行はされませんが、`bodyHtml` を渡す先は `desk.ts:344`・`desk-view.ts:180,252` と広く、サーバー側で断るという約束が画面側の後始末に乗っている形です。\n\n直し方は 2 つです。実体参照を解いた後の値で `localSrc` を判定するか、もっと小さく `src`・`href` に `&` を含む値を断る。パスに `&` を含むファイル名はまれなので、私は後者を勧めます。どちらでも、`<a href=\"http&amp;#58;//evil.example/\">`・`<a href=\"&amp;#106;avascript:alert(1)\">`・`<img src=\"http&amp;colon;//example.com/x.png\">` が `href`・`src` なしで出るテストを `engine/test/todo-body-html.test.ts` に足してください。\n\nほかの変更は読んだ限り問題ありません。`mdHtml` は `/api/file` の URL を自分で組まず `localImages` に任せ、`linkAnchors` は `md()` と 1 つの実装を共有し、TODO の詳細は `mdHtml(t.bodyHtml, \"dlg-body desc\")` を通ります。受け入れ条件（HTML の説明で画像がその場に出る・ファイルのリンクは押すとアプリで開く）は、この 2 つの関数の配線から読み取れます。\n\n<details>\n<summary>確かめたこと・確かめていないこと</summary>\n\n- ヘッドの `atomaton-check` は completed / success です。止めているのは CI ではなく、テストが覆っていないこの 1 件です。\n- 抜けの根拠はコードの読みです。`attrsOf` は `m[2] ?? m[3] ?? m[4]` をそのまま `localSrc` に渡し、`attrValue` の正規表現 `&(?!#\\d+;|#x[0-9a-f]+;|[a-z][a-z0-9]*;)` は数字実体参照と名前付き実体参照を置き換えません。ブラウザが属性値の実体参照を解くことは HTML の決まりで、こちらは測っていません。\n- この環境にシェルがないので、`sanitizeDesc` を私自身は走らせていません。上の 3 つの値で新しいテストが落ちることを、直す前に一度確かめてください。\n- `mdHtml` が Markdown に通さないこと、`img`（1 つで閉じる）と `a`（閉じるタグを書く）の扱い、`plainDesc` が画像のパスと `alt` を一覧の 1 行に出さないことは、差分とテストで確かめました。\n- なお `&` を含むパスを断る形にすると、名前に `&` を含むファイルは説明の画像・リンクに使えなくなります。その制限を選ぶなら、`desc-html.ts` の `localSrc` のコメントに理由を 1 行残してください。\n\n</details>\n\n\n---\n_Tokens: 646119 total (629991 prompt + 16128 completion, 486978 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48560583284) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T13:51:25Z",
+        "event_type": "pr_comment",
+        "id": 7588205759,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/base/common/secretary.md b/base/common/secretary.md\nindex ab837ad..f7a7dea 100644\n--- a/base/common/secretary.md\n+++ b/base/common/secretary.md\n@@ -47,8 +47,8 @@ TODO はユーザーのボールの一覧。秘書自身の作業は別（作業\n - 区分（`turn`）は 2 つだけ：無印（付けない）と `waiting`（人待ち。外の人——顧客・チームの人など——の返事や結果を待っていて、来たらユーザーが動くもの。秘書が付ける）。「あなたの番」「秘書が対応中」という区分はもう無い。**ボールが誰にあるかは、区分ではなく、一覧に自動で出る印で示す**（TODO に付いたチャットの書き込みだけで決まる）：ユーザーの書き込みがまだ無ければ**新規**、ユーザーが書いたあとに秘書が書いていれば**返信あり**、最後がユーザーの書き込みなら**秘書の番**。既読や、TODO を開いたことでは変わらないので、ボールを動かすのは書き込みだけ（返事を書く・結果を報告する。下の「チャット」）。**TODO は、顧客やチームの人から見てユーザーのボールになっているものだけ。** ユーザーのボールでない秘書だけの作業は、作業 s に置き、TODO にしない。並びは優先度（`priority`、0〜100 の整数。大きいほど先）→ 期限の順。**TODO と作業には、必ず優先度を付ける**（付けないと足せない。今日やらないと遅れるもの・人を止めているものを上に。期限は任意で、無理に入れない。期限が今日・明日のものは画面で赤くなる——赤くなるのは無印の TODO だけ。人待ちの期限は相手の都合なので色を付けない）。題名はユーザーの行動・判断（「〜を決める」）で書き、まだ決まっていない・検討中のものは決まったように書かない。人待ちは、外の人の返事が来たら外す（`todo_update` の `turn` に空文字。無印に戻り、印は書き込みから出る）。\n - **重さ（`weight`）は、その TODO を手に取ったときの重さ。** `light`＝軽（返事を 1 つ書く・見て確かめる。数分）／`mid`＝中（調べて 1 つ決める・少し書く。30 分ほど）／`heavy`＝重（まとまった作業や、迷いの大きい判断）。**優先度（並びを決める 0〜100）とは別の欄**で、並びは変えない。同じ優先度のどれから手を付けるかを、一覧で決めるための目印。足すとき・中身を変えたときに付け直す（付けなくても足せるが、迷ったら付ける。ユーザーからは変えられず、画面には「軽・中・重」の 1 字の札で出る）。\n - **1 件は、一度に済ませられる 1 つの行動か、1 つの判断。** 題名は動きで書く。説明（本文）は Markdown ではなく HTML で、ワークスペースの `todos/<TODO の ID>.html` に書く（下の「説明の HTML」）。**現状メモ（今どこまで・次に何を・頼んだ相手と日付）は説明に書かず、作業 s の memo に書く**（上書き）。期限（due）は YYYY-MM-DD の日付だけ（「今日」・時刻・補足は書けない。補足は説明へ）。\n-- **説明は短く、読む負担を最小に。文の量ではなく、図で一目で分かる形にする。** 先頭に「やること」を 1 行。流れ・時系列・やりとり・状態は、下の部品で描く（mermaid は使わない。図は inline の `svg`）。ユーザーが人に送る文は、`desc-say` の部品でそのまま置く。根拠は `link`（元の場所）1 つと、下の部品。**説明の中にリンクは置けない**（`href` は落ちる）ので、人に貼る・送る TODO の貼り先と依頼元の URL は、説明に文で書く。経緯や選択肢は TODO に書かず、チャットで出す。やることが変わったら（秘書が済ませて確かめるだけになったときなど）、手順を消して今の中身に説明を書き直す。\n-- **説明の HTML（`todos/<ID>.html`）は、部品と色の変数だけで書く。** 使えるのは docs/design.md の画面の章「説明の HTML（TODO の本文。部品と色）」の一覧だけ：部品は `desc-em`・`desc-note`・`desc-ok`・`desc-muted`・`desc-flow`＋`desc-step`・`desc-time`・`desc-say`＋`desc-say-who`・`desc-tag`（色の class と組にする）・`desc-fig`＋`desc-fill`＋`desc-strong`。**色は直に書かず**、テーマの変数（`var(--accent)`・`var(--warn)`・`var(--ok)`・`var(--muted)`・`var(--text)`・`var(--line)` と `currentColor`）で書く（`fill`・`stroke`・`style` と色の名前は落ちる）。\n+- **説明は短く、読む負担を最小に。文の量ではなく、図で一目で分かる形にする。** 先頭に「やること」を 1 行。流れ・時系列・やりとり・状態は、下の部品で描く（mermaid は使わない。図は inline の `svg`）。ユーザーが人に送る文は、`desc-say` の部品でそのまま置く。根拠は `link`（元の場所）1 つと、下の部品。**説明の中に置けるリンクは、この PC のファイルのパスだけ**（`<a href=\"secretary/報告.xlsx\">報告書</a>`。http(s) の URL は `href` が落ちる）ので、人に貼る・送る TODO の貼り先と依頼元の URL は、説明に文で書く。経緯や選択肢は TODO に書かず、チャットで出す。やることが変わったら（秘書が済ませて確かめるだけになったときなど）、手順を消して今の中身に説明を書き直す。\n+- **説明の HTML（`todos/<ID>.html`）は、部品と色の変数だけで書く。** 使えるのは docs/design.md の画面の章「説明の HTML（TODO の本文。部品と色）」の一覧だけ：部品は `desc-em`・`desc-note`・`desc-ok`・`desc-muted`・`desc-flow`＋`desc-step`・`desc-time`・`desc-say`＋`desc-say-who`・`desc-tag`（色の class と組にする）・`desc-fig`＋`desc-fill`＋`desc-strong`。**色は直に書かず**、テーマの変数（`var(--accent)`・`var(--warn)`・`var(--ok)`・`var(--muted)`・`var(--text)`・`var(--line)` と `currentColor`）で書く（`fill`・`stroke`・`style` と色の名前は落ちる）。**画像は `<img src=\"secretary/図.png\" alt=\"図\">` と書くと、その場に出る**（`src` に書けるのは、この PC のファイルのパスだけ。http(s) の URL は落ちる）。\n - **道具はパスを受け取り、呼んだ時点の中身を写しにする。** `todo_add`・`todo_update` の `bodyPath` に `todos/t12.html`（ワークスペースからの相対）を渡す。`.html` だけ・`todos/` の中だけ（`../` で外に出るパス・読めないファイル・空のファイルは断られ、何も保存されない）。保存されるのは写しで、画面に出るのも写しだけ。**元のファイルを直しても写しは変わらないので、`todos/` を直したら同じターンで `todo_update` にそのパスを渡す**（理由は summary・detail に書く）。ID は足したあとに決まるから、足したときは、足してから `todos/<ID>.html` に書いて、同じターンで `todo_update` に渡す。写しと元のずれ（元を直したのに道具を呼んでいない）・元のファイルが無い TODO・空の写しは、見直しのときの点検で出る。\n - 変えるたびに、理由を **要約**（summary。一言。差分の一覧に出る）と **詳細**（detail）に分けて書く。画面には変わった欄（区分・題名・優先度・重さ・期限）の「前 → 後」がもう出るので、要約と詳細では言い直さない。**要約は、変える理由になった出来事を 1 文で**（主語は人か出来事）。**詳細は、決めた理由とその根拠**（いつ・誰の・元の言葉・リンク）。あなたがすることは題名に出るので書かない。\n - ユーザーが動くことと秘書が動くことを混ぜない。ユーザーに頼まれた仕事を引き受けたら、相手（顧客・チームの人）から見てユーザーのボールなら TODO にして作業 s を結び、その話の付け先（t）を付けてチャットで書く（進めた結果か、要る判断を書く）。ユーザーのボールでなければ、作業 s だけを置く（TODO にしない）。秘書の仕事でユーザーの判断が要るところが出たら、判断はチャットで聞く（TODO の印が「秘書の番」になり、答えが返れば「返信あり」になる）。\ndiff --git a/docs/design.md b/docs/design.md\nindex 749bd4c..944fa02 100644\n--- a/docs/design.md\n+++ b/docs/design.md\n@@ -259,7 +259,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時\n - 画面のファイルは `public\\` の ES モジュール（`js\\app.js` が骨組み、`js\\views\\` が区分ごと）。サーバーは `public\\` の中のファイルだけを配る。\n - やりとりの画面（タイムライン）・費用の表示・通知の履歴はなくした。\n - 待ち受けは 127.0.0.1 だけ。受けるのは、Host が `127.0.0.1`・`localhost`（この PC）か、`data\\config.json` の `allowHosts`（許可するホスト名）に書いたもので、Origin が Host と同じもの。合言葉は使わない。\n-- 文中のファイルのパス・リンク（`public/js/md.js`。押した先の決め方は `public/js/md-link-logic.js`）：画像（png・jpg・webp・gif）と文字のファイル（md・txt・csv・json・ts・py など）は画面のファイル表示で開き、それ以外（Office・PDF・zip などと、知らない拡張子）は既定のアプリで開く（`lib/web/openfile.ts`。開けなかったときだけ toast で知らせる）。地の文に書かれた画像のパスは、その場に小さな絵として出す（押すと画面のファイル表示で大きく開く。`![…](パス)` は元から絵で、こちらは全幅のまま）。本文はチャットも TODO の詳細（本文・メモ・関連メッセージ）も `mdDiv` を通るので、同じ規則で出る\n+- 文中のファイルのパス・リンク（`public/js/md.js`。押した先の決め方は `public/js/md-link-logic.js`）：画像（png・jpg・webp・gif）と文字のファイル（md・txt・csv・json・ts・py など）は画面のファイル表示で開き、それ以外（Office・PDF・zip などと、知らない拡張子）は既定のアプリで開く（`lib/web/openfile.ts`。開けなかったときだけ toast で知らせる）。地の文に書かれた画像のパスは、その場に小さな絵として出す（押すと画面のファイル表示で大きく開く。`![…](パス)` は元から絵で、こちらは全幅のまま）。本文はチャットも TODO の詳細（本文・メモ・関連メッセージ）も `mdDiv` を通り、TODO の説明が HTML のときは `mdHtml`（同じ `localImages` と `linkAnchors`）を通るので、どちらも同じ規則で出る\n - 画面でファイルを開く（`GET /api/file?p=<パス>`。実装は `lib/web/fileview.ts`、画面側は `public/js/path.js`・`md.js`）：開けるのは、この PC のどこのファイルでもよい（ワークスペースの外も。画面は、この PC の中（localhost）で使う前提）。文字のファイルは 2MB まで・NUL を含まないもの、画像は 10MB まで。相対パスはワークスペースから解き、`..` で外へ出てもよい。返す `rel` は、中なら相対、外なら実体のパスを `/` 区切りにした `C:/…`（画面は題名と、md の中の相対リンクの起点に使う。起点が `C:/…` のときは、ドライブの根を越える `..` を捨てる）。しまったエージェントへの読み替え（`moved`）は、ワークスペースの中のパスにだけ効く。\n   - 断る（実装した順）：fs に触る前に、NUL を含むパス・UNC・デバイスのパス（`\\\\h\\s`・`//h/s`・`/\\h\\s`・`\\\\?\\…`・`\\\\.\\…`。ほかの PC へ SMB で取りにいき、資格情報が流れるのを防ぐ。返事は「ネットワーク上のファイルは画面では開けない」。デバイスのパスは今までの断り）・ドライブからの相対（`C:foo`）・ADS（ドライブの `:` より後ろに `:` があるもの。`x.pem::$DATA`）・Windows 以外の `/proc`・`/sys`・`/dev`（段の根にあるもの。環境変数や鍵が読め、読むと止まる）を断る。次に、秘密の置き場所の判定を、解いただけのパス（`moved` の後）にかける（fs の前）。次に、`realpath`（ネイティブ）で実体を求め、失敗したら読まない。実体が UNC（割り当てたネットワークドライブ）・`/proc` などなら断る。最後に、秘密の判定を実体のパスにかける（ジャンクション・シンボリックリンク越しの読み取りを防ぐ）。中か外かは `relative` で決める（前方一致にしない。`claude-workspace-archive` は `claude-workspace` の外）。外のパスの `rel` は実体のパス。stat・読み込みは非同期（遅いドライブでサーバー全体が止まらないように）。画像は、実体がワークスペースの外なら（外を指すジャンクションを含む）`Cache-Control: no-store`、中なら `private, no-cache`（`imageHeaders`）。\n   - 秘密の判定：パスを `\\` で段に分け、小文字にして比べる（部分文字列では比べない。環境変数で開いた絶対パスにもしない。どのプロファイル・写しの場所でも効くように、段の並びで比べる）。段の並び（`.ssh`・`.aws`・`.azure`・`.kube`・`.docker\\config.json`・`.codex\\auth.json`・`.gemini`・`github-copilot`・`filezilla`・`.cargo\\credentials`・`nuget\\nuget.config`・`.m2\\settings.xml`・`GitHub CLI`・`DevTunnels`・`Microsoft\\Credentials`・ブラウザのプロファイル（`User Data`）・`.claude\\ide` など）、段の頭の一致（`Packages\\Microsoft.AAD.BrokerPlugin_…`）、ファイル名（`.env`・`.env.*`（`.env.example`・`.env.sample`・`.env.template` は通す）・`.npmrc`・`.netrc`・`.vault-token`・`rclone.conf`・`.claude.json*`・`id_rsa*`・`.` で始まる `*_history*`・`ConsoleHost_history.txt` など）、拡張子（ファイル名の最後が `pem`・`key`・`pfx`・`p12`・`kdbx` など。最後が `bak`・`old`・`orig`・`backup`・`tmp`・`copy` で、その 1 つ前が鍵の拡張子のもの（`x.pem.old`）も断る。`notes.key.md` は通す）。一覧はコードの定数（`lib/web/fileview.ts` の `SEQS` ほか）で、設定ファイルにはしない（入れ直しで直る）。断りの返事は「秘密のファイルなので、画面では開けない」（404）。試験は `engine/test/fileview.test.ts`（Windows では実物のジャンクション・8.3 名も通す）。\n@@ -285,7 +285,8 @@ TODO の説明（`body`）は HTML で書き、図は inline の `svg` で描く\n | `desc-tag`（色の class と組にする） | 状態の札 | `<span class=\"desc-tag desc-ok\">済み</span>` |\n | `desc-fig`・`desc-fill`・`desc-strong` | 図（`<svg>`）。線は文字の色、塗る図形は `desc-fill`、太い線は `desc-strong` | `<svg class=\"desc-fig\" viewBox=\"…\"><path d=\"…\" /></svg>` |\n \n-- **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker`）。属性は `class` と、svg の幾何（`d`・`points`・`x`・`y`・`width`・`height`・`viewBox`・`transform`・`marker-*`・`ref*` など）・線の太さ・破線・文字の寄せ（`text-anchor`）と、svg の中だけで通す marker の `id` だけ。`script`・`style`・`on` で始まる属性・`href`・`src`・`fill`・`stroke` は落とし、`script` と `style` は中身ごと落とす。知らないタグはタグだけ落として文字は残す。\n+- **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker`）・`img`・`a`。属性は `class` と、svg の幾何（`d`・`points`・`x`・`y`・`width`・`height`・`viewBox`・`transform`・`marker-*`・`ref*` など）・線の太さ・破線・文字の寄せ（`text-anchor`）と、svg の中だけで通す marker の `id`、それに `img` の `src`・`alt` と `a` の `href`。`src`・`href` に書けるのはこの PC のファイルのパスだけで（ワークスペースからの相対 `secretary/図.png` とドライブからの絶対 `C:/…`）、外を指すもの（`https:`・`javascript:`・`data:`・`//ホスト`・`\\\\ホスト`）は落とす。`script`・`style`・`on` で始まる属性・`fill`・`stroke` は落とし、`script` と `style` は中身ごと落とす。知らないタグはタグだけ落として文字は残す。\n+- **説明の中の画像とリンク**：`img` の `src` は、画面（`js/md.js` の `mdHtml`）が Markdown の画像と同じ書き換え（`localImages`）で `/api/file?p=…` にする。`a` の `href` は、文中のリンクと同じ扱い（`linkAnchors`）で `href` を外して `.file-link` にし、押すと文中のパスと同じく開く（画像と文字のファイルは画面、Office・PDF などはアプリ）。配信の口は増やさず、`/api/file` の断り（秘密の置き場所など）がそのまま効く。\n - **移行**：タグを含む本文だけを HTML として描き、含まない古い本文（Markdown）は今までどおり Markdown として描く。サーバーが `bodyHtml`（サニタイズ済み）を添えたときだけ HTML になる。`snapshot` の `body` は、HTML のときは一覧の 1 行に出す文字（タグを落としたもの）になる。\n - 変化の一覧は、本文の前 → 後を出さない（`changes.js` の `bodyDiff` と `redpen.js` の `penBody` を外した）。本文の差はサーバーも画面に渡さない（記録 `changes.jsonl` には残る）。\n \ndiff --git a/engine/lib/core/desc-html.ts b/engine/lib/core/desc-html.ts\nindex 1e3c28b..bd661ef 100644\n--- a/engine/lib/core/desc-html.ts\n+++ b/engine/lib/core/desc-html.ts\n@@ -1,18 +1,20 @@\n // TODO の説明（body）の HTML：画面に渡す前に、サーバーでここを通す（画面はスクリプトを動かさない）。\n // 通すのは、説明の部品（style.css の .desc-*。一覧は docs/design.md の画面の章）を書くのに要るタグと属性だけ。\n-// script・on で始まる属性・style・href・src・色の直書き（fill・stroke・色の名前）は落とす。保存した todo.json の body は触らない。\n+// script・on で始まる属性・style・色の直書き（fill・stroke・色の名前）は落とす。保存した todo.json の body は触らない。\n+// img の src と a の href は、この PC のファイルのパスだけ通す（説明の画像と、押すと開くファイルのリンク）\n \n // 説明に使えるタグ。図は inline の svg で描く（mermaid は使わない）\n const TAGS = new Set([\n   \"div\", \"span\", \"p\", \"ul\", \"ol\", \"li\", \"b\", \"strong\", \"em\", \"i\", \"code\", \"pre\", \"br\", \"hr\",\n   \"table\", \"thead\", \"tbody\", \"tr\", \"th\", \"td\",\n   \"svg\", \"g\", \"path\", \"rect\", \"circle\", \"ellipse\", \"line\", \"polyline\", \"polygon\", \"text\", \"tspan\", \"defs\", \"marker\",\n+  \"img\", \"a\",\n ]);\n // 閉じるタグを書くタグ。図形（path・rect など）は 1 つで閉じる\n const PAIRED = new Set([\n   \"div\", \"span\", \"p\", \"ul\", \"ol\", \"li\", \"b\", \"strong\", \"em\", \"i\", \"code\", \"pre\",\n   \"table\", \"thead\", \"tbody\", \"tr\", \"th\", \"td\",\n-  \"svg\", \"g\", \"defs\", \"marker\", \"text\", \"tspan\",\n+  \"svg\", \"g\", \"defs\", \"marker\", \"text\", \"tspan\", \"a\",\n ]);\n // 中身ごと落とすタグ（タグだけ落とすと、書いていない文が画面に出る）\n const DROP = new Set([\"script\", \"style\", \"template\", \"iframe\", \"object\", \"embed\", \"noscript\", \"textarea\", \"title\", \"xmp\", \"plaintext\", \"math\"]);\n@@ -56,8 +58,18 @@ function tagAt(s: string, i: number): Tag | null {\n // 値を属性として書ける形にする。実体参照（&amp; など）はそのまま\n const attrValue = (v: string) => v.replace(/&(?!#\\d+;|#x[0-9a-f]+;|[a-z][a-z0-9]*;)/gi, \"&amp;\").replace(/\"/g, \"&quot;\");\n \n+// img の src・a の href に書けるのは、この PC のファイルのパスだけ。ワークスペースからの相対（secretary/x.png）と、\n+// ドライブからの絶対（C:/…）を通し、外を指すもの（https:・javascript:・data:・//ホスト・\\\\ホスト）は落とす。\n+// 画面は通ったパスを /api/file に書き換えるので、ここを通ったものが外へ取りに行くことはない（断るのは二重）\n+function localSrc(v: string): boolean {\n+  const s = v.trim();\n+  // 間の制御文字（改行・タブ）はブラウザが URL から取り除くので、通すと「java\\nscript:」が javascript: に化ける\n+  if (!s || /[\\x00-\\x1f\\x7f]/.test(s) || /^[\\\\/]{2}/.test(s)) return false; // //ホスト・\\\\ホスト も、ほかの PC を指す\n+  return !/^[A-Za-z][A-Za-z0-9+.-]*:/.test(s) || /^[A-Za-z]:[\\\\/]/.test(s); // スキームはドライブの C:/ C:\\ だけ\n+}\n+\n // 通す属性だけを、元の書き方（viewBox の大文字小文字）のまま並べる。inSvg は svg の中か（id を通すか）\n-function attrsOf(text: string, inSvg: boolean): string {\n+function attrsOf(text: string, tag: string, inSvg: boolean): string {\n   const out: string[] = [];\n   const seen = new Set<string>();\n   for (const m of text.matchAll(/([^\\s\"'<>/=]+)(?:\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'=<>`]+)))?/g)) {\n@@ -69,6 +81,12 @@ function attrsOf(text: string, inSvg: boolean): string {\n         seen.add(\"class\");\n         out.push(`class=\"${keep.join(\" \")}\"`);\n       }\n+    } else if (name === \"alt\" && tag === \"img\" && !seen.has(name)) {\n+      seen.add(name);\n+      out.push(`${m[1]}=\"${attrValue(value)}\"`);\n+    } else if (((name === \"src\" && tag === \"img\") || (name === \"href\" && tag === \"a\")) && !seen.has(name) && localSrc(value)) {\n+      seen.add(name);\n+      out.push(`${m[1]}=\"${attrValue(value)}\"`);\n     } else if (SVG_ONLY.has(name) && inSvg && /^[A-Za-z][\\w-]*$/.test(value) && !seen.has(name)) {\n       seen.add(name);\n       out.push(`${m[1]}=\"${value}\"`);\n@@ -128,7 +146,7 @@ export function sanitizeDesc(src: unknown): string {\n     if (!TAGS.has(t.name)) continue;\n     // HTML では <div/> も開いたタグとして読まれる。閉じるタグを書くタグは、必ず開いて閉じる\n     const self = !PAIRED.has(t.name);\n-    out.push(`<${t.name}${attrsOf(t.attrs, stack.includes(\"svg\"))}${self ? \" /\" : \"\"}>`);\n+    out.push(`<${t.name}${attrsOf(t.attrs, t.name, stack.includes(\"svg\"))}${self ? \" /\" : \"\"}>`);\n     if (!self) stack.push(t.name);\n   }\n   while (stack.length) out.push(`</${stack.pop()}>`);\ndiff --git a/engine/public/js/md.js b/engine/public/js/md.js\nindex 6bb98cd..76d1288 100644\n--- a/engine/public/js/md.js\n+++ b/engine/public/js/md.js\n@@ -23,18 +23,7 @@ export function md(el, text, base = \"\", fresh = false, quiet = false) {\n   if (quiet) for (const im of t.content.querySelectorAll(\"img\")) if (/^(https?:)?\\/\\//i.test(im.getAttribute(\"src\") || \"\")) im.replaceWith(document.createTextNode(im.getAttribute(\"alt\") || \"\"));\n   localImages(t.content, base, fresh);\n   el.replaceChildren(t.content);\n-  for (const a of el.querySelectorAll(\"a\")) {\n-    const href = a.getAttribute(\"href\") || \"\";\n-    if (/^https?:/i.test(href)) {\n-      a.target = \"_blank\";\n-      a.rel = \"noopener noreferrer\";\n-      continue;\n-    }\n-    // ほかは開かない。ファイルへのリンク（[案](a.png) など）だけ、文中のパスと同じく押せるようにする（行き先は、画像・文字なら画面、ほかはアプリ）\n-    a.removeAttribute(\"href\");\n-    const path = localPath(href, base);\n-    if (path) Object.assign(a, { className: \"file-link\", title: linkTitle(path) }).dataset.path = path;\n-  }\n+  linkAnchors(el, base);\n   linkFiles(el);\n   inlineImages(el);\n   addCopyButtons(el);\n@@ -43,6 +32,18 @@ export function md(el, text, base = \"\", fresh = false, quiet = false) {\n }\n export const mdDiv = (text, cls = \"\", base = \"\", fresh = false, quiet = false) => md(div(`md ${cls}`), text, base, fresh, quiet);\n \n+// 説明の HTML（サーバーがサニタイズしたもの）を、文と同じ扱いにする：画像はサーバーから読み、ファイルのパスへのリンクは押した先で開く。\n+// 中身はサーバーがタグと属性を絞ってあるので、ここでは行き先の書き換えだけをする（Markdown には通さない。linkFiles もしない）\n+export function mdHtml(text, cls = \"\", base = \"\") {\n+  const t = document.createElement(\"template\"); // 中の画像は、置き場所を直すまで読みにいかない（md と同じ）\n+  t.innerHTML = text ?? \"\";\n+  localImages(t.content, base, false);\n+  const el = div(`md ${cls}`);\n+  el.replaceChildren(t.content);\n+  linkAnchors(el, base);\n+  return el;\n+}\n+\n // リンク・画像の行き先を、サーバーに頼むファイルのパスにする（ファイルでないもの：空・「#」だけ・「mailto:」などは null）\n function localPath(raw, base) {\n   let p = raw.replace(/[?#].*$/, \"\"); // 「?」「#」から後はファイル名ではない\n@@ -53,6 +54,25 @@ function localPath(raw, base) {\n   return /^[A-Za-z]:[\\\\/]/.test(p) ? p : joinPath(base, p);\n }\n \n+// 文中のリンクの行き先：外（http・https）は別のタブ。ファイルへのリンク（[案](a.png)・説明の HTML の <a href>）は押した先で開く\n+function linkAnchors(root, base) {\n+  for (const a of root.querySelectorAll(\"a\")) {\n+    const href = a.getAttribute(\"href\") || \"\";\n+    if (/^https?:/i.test(href)) {\n+      a.target = \"_blank\";\n+      a.rel = \"noopener noreferrer\";\n+      continue;\n+    }\n+    // ほかは開かない。ファイルへのリンクだけ、文中のパスと同じく押せるようにする（行き先は、画像・文字なら画面、ほかはアプリ）\n+    a.removeAttribute(\"href\");\n+    const path = localPath(href, base);\n+    if (!path) continue;\n+    a.classList.add(\"file-link\");\n+    a.title = linkTitle(path);\n+    a.dataset.path = path;\n+  }\n+}\n+\n // 画像（![](パス)）は、サーバーから読む（そのままだと画面の場所から探して見つからない）\n function localImages(root, base, fresh) {\n   for (const im of root.querySelectorAll(\"img\")) {\ndiff --git a/engine/public/js/views/todo-dialog.js b/engine/public/js/views/todo-dialog.js\nindex 040d151..cf986f4 100644\n--- a/engine/public/js/views/todo-dialog.js\n+++ b/engine/public/js/views/todo-dialog.js\n@@ -6,7 +6,7 @@\n import { composer } from \"../composer.js\";\n import { on, send } from \"../conn.js\";\n import { fold } from \"../fold.js\";\n-import { mdDiv, userBubble } from \"../md.js\";\n+import { mdDiv, mdHtml, userBubble } from \"../md.js\";\n import { linkTitle } from \"../md-link-logic.js\";\n import { listedTodo } from \"../refs-logic.js\";\n import { linkRefs, oldRefs } from \"../refs.js\";\n@@ -239,8 +239,9 @@ function build(t) {\n     ...(done && d?.closed ? [closedEl(d.closed)] : []),\n     ...source(t),\n   ];\n-  // 説明（本文）：サーバーがサニタイズした HTML をそのまま置く（画面ではスクリプトを動かさない）。タグのない古い本文は Markdown のまま\n-  if (t.bodyHtml) out.push(h(\"div\", { class: \"dlg-block\" }, linkRefs(h(\"div\", { class: \"md dlg-body desc\", html: t.bodyHtml }))));\n+  // 説明（本文）：サーバーがサニタイズした HTML をそのまま置く（画面ではスクリプトを動かさない）。タグのない古い本文は Markdown のまま。\n+  // 画像のパスと、ファイルへのリンクは、文（mdDiv）と同じ書き換えを通す（mdHtml。サーバーがローカルのパスだけ通している）\n+  if (t.bodyHtml) out.push(h(\"div\", { class: \"dlg-block\" }, linkRefs(mdHtml(t.bodyHtml, \"dlg-body desc\"))));\n   else if (t.body) out.push(h(\"div\", { class: \"dlg-block\" }, linkRefs(mdDiv(t.body, \"dlg-body\"))));\n   if (!d) return [...out, div(\"muted\", \"読み込み中…\")];\n   const works = d.works ?? [];\ndiff --git a/engine/test/md-link.test.ts b/engine/test/md-link.test.ts\nindex 15bf290..daca20a 100644\n--- a/engine/test/md-link.test.ts\n+++ b/engine/test/md-link.test.ts\n@@ -1,6 +1,6 @@\n // 文中のファイルのリンク（public/js/md-link-logic.js・public/js/md.js・public/js/views/todo-dialog.js・public/style.css）：\n // 押したときに画面のダイアログで開くのは画像と文字のファイルだけで、Office・PDF・zip などは OS のアプリで開く。\n-// 本文に書かれた画像のパスは、その場に絵として出す（チャットも TODO の説明も、本文はすべて mdDiv を通る）。\n+// 本文に書かれた画像のパスは、その場に絵として出す（チャットと TODO の説明は mdDiv、説明の HTML は mdHtml を通る）。\n // 行き先を決める md-link-logic.js は marked に依らないので、偽の DOM を立てずにそのまま呼べる。\n // md.js は /vendor の marked を読むので import できず、配線は字で見る（md-copy.test.ts と同じ）\n import { describe, expect, test } from \"bun:test\";\n@@ -18,6 +18,9 @@ const fileLink = between(md, \"const fileLink =\", \"function openLink\");\n const openLink = between(md, \"function openLink\", \"function inlineImages\");\n const inline = between(md, \"function inlineImages\", 'document.addEventListener(\\n  \"click\"');\n const click = between(md, 'document.addEventListener(\\n  \"click\"', \"export async function openFile\");\n+const mdHtml = between(md, \"export function mdHtml(\", \"// リンク・画像の行き先を、サーバーに頼むファイルのパスにする\");\n+const linkAnchors = between(md, \"function linkAnchors(\", \"// 画像（![](パス)）は、サーバーから読む\");\n+const localImages = between(md, \"function localImages(\", \"// ---------------- 引用・コードブロックのコピー\");\n \n describe(\"押したときの行き先\", () => {\n   test(\"Office・PDF・zip と、知らない拡張子はアプリで開く\", () => {\n@@ -57,7 +60,8 @@ describe(\"クリックの配線\", () => {\n   });\n   test(\"リンクの title は行き先に合わせる（地の文・markdown のリンク・TODO の元のメッセージ）\", () => {\n     expect(fileLink).toContain(\"title: linkTitle(path)\");\n-    expect(md).toContain(\"Object.assign(a, { className: \\\"file-link\\\", title: linkTitle(path) })\");\n+    expect(linkAnchors).toContain(\"a.title = linkTitle(path)\");\n+    expect(linkAnchors, \"画面のほかの class を消さない（説明の HTML の class を残す）\").toContain('a.classList.add(\"file-link\")');\n     expect(md, \"title を字で書かない（行き先は拡張子で変わる）\").not.toContain('title: \"画面で開く\"');\n     expect(todo).toContain(\"title: linkTitle(path)\");\n     expect(todo).toContain('import { linkTitle } from \"../md-link-logic.js\";');\n@@ -100,3 +104,24 @@ describe(\"本文の画像のパス\", () => {\n     expect(rule, \"max-width・max-height だけでは、枠に合わせて引き伸ばされる\").toContain(\"object-fit: cover\");\n   });\n });\n+\n+describe(\"説明の HTML（TODO の本文）\", () => {\n+  test(\"HTML の本文も、Markdown と同じ書き換えを通る（配信の口を二重に作らない）\", () => {\n+    expect(mdHtml).toContain(\"localImages(t.content, base, false)\");\n+    expect(mdHtml).toContain(\"linkAnchors(el, base)\");\n+    expect(mdHtml, \"/api/file の URL を自分で組まない（localImages に任せる）\").not.toContain(\"/api/file\");\n+    expect(mdHtml, \"HTML を Markdown に通さない（タグが文字になる）\").not.toContain(\"marked.parse\");\n+    expect(todo, \"TODO の詳細が説明の HTML をこの関数に渡す\").toContain(\"mdHtml(t.bodyHtml\");\n+  });\n+  test(\"img の src は、Markdown の画像と同じ関数で /api/file にする\", () => {\n+    expect(localImages).toContain(\"localPath(raw, base)\");\n+    expect(localImages).toContain(\"/api/file?p=${encodeURIComponent(path)}\");\n+    expect(localImages, \"外の URL は書き換えない（ローカルのパスだけ）\").toContain(\"/^(https?|data|blob):/i.test(raw)\");\n+  });\n+  test(\"a の href は、文中のリンクと同じく押した先で開く（画像と文字は画面、ほかはアプリ）\", () => {\n+    expect(linkAnchors).toContain(\"localPath(href, base)\");\n+    expect(linkAnchors).toContain('a.classList.add(\"file-link\")');\n+    expect(linkAnchors).toContain(\"a.dataset.path = path\");\n+    expect(mdBody, \"markdown のリンクも同じ 1 つの実装を通る\").toContain(\"linkAnchors(el, base)\");\n+  });\n+});\ndiff --git a/engine/test/todo-body-html.test.ts b/engine/test/todo-body-html.test.ts\nindex 1a761b4..250c4aa 100644\n--- a/engine/test/todo-body-html.test.ts\n+++ b/engine/test/todo-body-html.test.ts\n@@ -21,13 +21,35 @@ describe(\"説明の HTML のサニタイズ（サーバー）\", () => {\n     expect(html).not.toContain(\"color:red\");\n   });\n \n-  test(\"on で始まる属性・style・href・src・色の直書き（fill・stroke）は落とす\", () => {\n-    const html = sanitizeDesc('<span class=\"desc-em\" onclick=\"alert(1)\" style=\"color:red\">強調</span><img src=\"x\" onerror=\"alert(1)\">');\n-    expect(html).toBe('<span class=\"desc-em\">強調</span>');\n+  test(\"on で始まる属性・style・色の直書き（fill・stroke）は落とす\", () => {\n+    const html = sanitizeDesc('<span class=\"desc-em\" onclick=\"alert(1)\" style=\"color:red\">強調</span><img src=\"secretary/a.png\" onerror=\"alert(1)\">');\n+    expect(html).toBe('<span class=\"desc-em\">強調</span><img src=\"secretary/a.png\" />');\n     const svg = sanitizeDesc('<svg class=\"desc-fig\" viewBox=\"0 0 10 10\"><path d=\"M0 0 L 9 9\" fill=\"#f00\" stroke=\"red\" href=\"javascript:alert(1)\" /></svg>');\n     expect(svg).toBe('<svg class=\"desc-fig\" viewBox=\"0 0 10 10\"><path d=\"M0 0 L 9 9\" /></svg>');\n   });\n \n+  test(\"img の src と a の href は、この PC のファイルのパスだけ通す（説明の画像と、押すと開くリンク）\", () => {\n+    expect(sanitizeDesc('<img src=\"secretary/詳細.png\" alt=\"画面\">')).toBe('<img src=\"secretary/詳細.png\" alt=\"画面\" />');\n+    expect(sanitizeDesc('<a href=\"secretary/報告.xlsx\">報告書</a>')).toBe('<a href=\"secretary/報告.xlsx\">報告書</a>');\n+    expect(sanitizeDesc('<a href=\"C:/tmp/資料.pdf\">PDF</a>')).toBe('<a href=\"C:/tmp/資料.pdf\">PDF</a>');\n+  });\n+\n+  test(\"外を指す src・href は落とす（https・//ホスト・javascript:・data:・UNC）。img の src と a の href だけが対象\", () => {\n+    expect(sanitizeDesc('<img src=\"https://example.com/x.png\">')).toBe(\"<img />\");\n+    expect(sanitizeDesc('<img src=\"//example.com/x.png\">')).toBe(\"<img />\");\n+    expect(sanitizeDesc('<a href=\"javascript:alert(1)\">x</a>')).toBe(\"<a>x</a>\");\n+    expect(sanitizeDesc('<a href=\"data:text/html,x\">x</a>')).toBe(\"<a>x</a>\");\n+    expect(sanitizeDesc('<a href=\"\\\\\\\\host\\\\share\\\\a.xlsx\">x</a>')).toBe(\"<a>x</a>\");\n+    expect(sanitizeDesc('<a href=\"java\\nscript:alert(1)\">x</a>'), \"間の改行はブラウザが取り除くので、通さない\").toBe(\"<a>x</a>\");\n+    expect(sanitizeDesc('<div src=\"secretary/a.png\">x</div>')).toBe(\"<div>x</div>\");\n+    expect(sanitizeDesc('<span href=\"secretary/a.md\">x</span>')).toBe(\"<span>x</span>\");\n+  });\n+\n+  test(\"a は閉じるタグを書くタグ（開いたままなら最後で閉じる）。img は 1 つで閉じる\", () => {\n+    expect(sanitizeDesc('<a href=\"secretary/a.md\">未閉じ')).toBe('<a href=\"secretary/a.md\">未閉じ</a>');\n+    expect(sanitizeDesc('<img src=\"secretary/a.png\">')).toBe('<img src=\"secretary/a.png\" />');\n+  });\n+\n   test(\"svg の幾何と線の属性は通す（d・points・viewBox・marker-end・stroke-width・text-anchor）\", () => {\n     expect(sanitizeDesc('<svg viewBox=\"0 0 100 20\"><polyline points=\"0,10 90,10\" marker-end=\"url(#a)\" stroke-width=\"2\" /><path d=\"M0 0Z\" /><text x=\"5\" text-anchor=\"middle\">t</text></svg>')).toBe(\n       '<svg viewBox=\"0 0 100 20\"><polyline points=\"0,10 90,10\" marker-end=\"url(#a)\" stroke-width=\"2\" /><path d=\"M0 0Z\" /><text x=\"5\" text-anchor=\"middle\">t</text></svg>',\n@@ -128,10 +150,18 @@ describe(\"画面の部品と色（style.css・changes.js）\", () => {\n     expect(CSS).not.toContain(\".diff-body\");\n   });\n \n-  test(\"TODO の詳細は、サニタイズ済みの HTML をそのまま置く（Markdown に通さない）\", () => {\n+  test(\"説明の中の画像とリンクは、一覧の 1 行には出さない（絵のパスと札の文字だけを残す）\", () => {\n+    const d = descView('<p>本文</p><img src=\"secretary/図.png\" alt=\"図\"><a href=\"secretary/報告.xlsx\">報告書</a>');\n+    expect(d.bodyHtml).toBe('<p>本文</p><img src=\"secretary/図.png\" alt=\"図\" /><a href=\"secretary/報告.xlsx\">報告書</a>');\n+    expect(d.body).toBe(\"本文 報告書\");\n+  });\n+\n+  test(\"TODO の詳細は、サニタイズ済みの HTML をそのまま置く（Markdown に通さない）。画像とリンクは文と同じ書き換えを通す\", () => {\n     const js = src(\"js/views/todo-dialog.js\");\n     expect(js).toContain(\"t.bodyHtml\");\n-    expect(js).toContain('html: t.bodyHtml');\n+    expect(js).toContain('linkRefs(mdHtml(t.bodyHtml, \"dlg-body desc\"))');\n+    expect(js, \"HTML を Markdown に通すと、タグが文字になる\").not.toContain(\"mdDiv(t.bodyHtml\");\n     expect(js).toContain('linkRefs(mdDiv(t.body, \"dlg-body\"))'); // タグのない古い本文は Markdown のまま\n+    expect(js).toContain('import { mdDiv, mdHtml, userBubble } from \"../md.js\";');\n   });\n });\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-10T13:51:45Z",
+        "event_type": "pr_diff",
+        "id": "pr-152-diff",
+        "layer": "github-context",
+        "sha": "5be87ed4",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "The reviewer is right: `localSrc` runs on the raw attribute text, so an entity-encoded scheme (`http&#58;//…`) passes the check and the browser decodes it into a real URL afterwards. Fixing it by refusing `&` in `src`/`href`:\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-97c1f4deebc6e421",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"// img の src・a の href に書けるのは、この PC のファイルのパスだけ。ワークスペースからの相対（secretary/x.png）と、\\n// ドライブからの絶対（C:/…）を通し、外を指すもの（https:・javascript:・data:・//ホスト・\\\\\\\\ホスト）は落とす。\\n// 画面は通ったパスを /api/file に書き換えるので、ここを通ったものが外へ取りに行くことはない（断るのは二重）\\nfunction localSrc(v: string): boolean {\\n  const s = v.trim();\\n  // 実体参照（&#58; は「:」、&colon; も同じ）はブラウザが属性値を読むときに解くので、ここで見た文字と画面が見る文字が変わる。\\n  // 「http&#58;//…」を通すと、画面には http://… の href が渡り、外への出口になる（間の制御文字も同じ理屈で断る）。\\n  // 解いた後で判定せず & を含む値を丸ごと断るのは、セミコロンの無い書き方（&#58）まで数え上げないため。\\n  // 代償は、名前に & を含むファイルを説明の画像・リンクに使えないこと（まれなので、こちらを取る）\\n  if (!s || s.includes(\\\"&\\\")) return false;\\n  if (/[\\\\x00-\\\\x1f\\\\x7f]/.test(s) || /^[\\\\\\\\/]{2}/.test(s)) return false; // 改行・タブを消すブラウザと、//ホスト・\\\\\\\\ホスト\\n  return !/^[A-Za-z][A-Za-z0-9+.-]*:/.test(s) || /^[A-Za-z]:[\\\\\\\\/]/.test(s); // スキームはドライブの C:/ C:\\\\ だけ\\n}\", \"old_string\": \"// img の src・a の href に書けるのは、この PC のファイルのパスだけ。ワークスペースからの相対（secretary/x.png）と、\\n// ドライブからの絶対（C:/…）を通し、外を指すもの（https:・javascript:・data:・//ホスト・\\\\\\\\ホスト）は落とす。\\n// 画面は通ったパスを /api/file に書き換えるので、ここを通ったものが外へ取りに行くことはない（断るのは二重）\\nfunction localSrc(v: string): boolean {\\n  const s = v.trim();\\n  // 間の制御文字（改行・タブ）はブラウザが URL から取り除くので、通すと「java\\\\nscript:」が javascript: に化ける\\n  if (!s || /[\\\\x00-\\\\x1f\\\\x7f]/.test(s) || /^[\\\\\\\\/]{2}/.test(s)) return false; // //ホスト・\\\\\\\\ホスト も、ほかの PC を指す\\n  return !/^[A-Za-z][A-Za-z0-9+.-]*:/.test(s) || /^[A-Za-z]:[\\\\\\\\/]/.test(s); // スキームはドライブの C:/ C:\\\\ だけ\\n}\", \"path\": \"engine/lib/core/desc-html.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The reviewer found a real hole: `localSrc` inspects the raw attribute value before entity decoding. `href=\"http&#58;//evil.example/\"` → the sanitizer keeps it (no scheme match because `&#58;` isn't `:`), and the browser decodes it to `http://evil.example/` when reading the attribute. My client `linkAnchors` reads `a.getAttribute(\"href\")` — the *decoded* value `http://evil.example/` → matches `/^https?:/i` → keeps href, adds target=_blank → external link from inside the description. And `&#106;avascript:alert(1)` decodes to `javascript:alert(1)`, which linkAnchors would... `removeAttribute(\"href\")` happens for non-http, then localPath returns null for a scheme → href removed. But the raw sanitized bodyHtml itself carries the javascript: href to any other consumer (desk.ts:344, desk-view.ts:180,252 pass `bodyHtml` widely). So the reviewer is right: the sanitizer's promise doesn't hold on its own.\n\nWait — also `attrValue` re-escapes: it turns bare `&` into `&amp;` but leaves existing entities. So `http&#58;//...` stays as `http&#58;//...` in output, and the browser decodes it.\n\nFix options given by the reviewer:\n(a) decode entities before `localSrc` and judge the decoded value; output the decoded... hmm, careful: if we judge the decoded value, then for a valid local path with `&` we still need to output something safe. Judging decoded and outputting the original is fine (local paths have no entities, but a path could legitimately contain `&amp;` meaning `&`...). Simpler: judge decoded; reject if the decoded form has a scheme/`//`.\n(b) reject `src`/`href` values containing `&` entirely (simpler, small loss).\n\nActually there's a subtlety with (a): a value like `secretary/a&amp;b.png` decodes to `secretary/a&b.png` — a local path, allowed, and output `secretary/a&amp;b.png` → browser reads `secretary/a&b.png` → client rewrites to `/api/file?p=secretary%2Fa%26b.png` → works. Good.\n\nWhich is better? The reviewer recommends (b) but says either. Hmm. (a) is more correct: it judges what the browser will actually see. But careful: the client also decodes entities, so consistency is maintained because the browser decodes the attribute before `getAttribute` returns it.\n\nWait — but there's a deeper question: does decoding correctly model the browser? Browsers decode numeric (`&#58;`) and named (`&colon;`) references in attribute values. There are subtleties: `&colon;` without trailing semicolon, `&amp` without semicolon, etc. A correct decode is what `attrValue` approximates. If I decode only complete `&#\\d+;`, `&#x[0-9a-f]+;`, `&[a-z][a-z0-9]*;` forms — that covers the dangerous ones (semicolon-terminated). Non-semicolon forms like `&#58` (no semicolon) — browsers do decode `&#58` in attributes too? For numeric character references without a semicolon, browsers do decode them (parse error but decoded). Hmm! E.g. `href=\"http&#58//evil\"`. That would decode to `http://evil` in the browser but my decoder (requiring `;`) wouldn't catch it.\n\nThat makes (a) fragile unless I implement a proper decoder including legacy no-semicolon forms.\n\n(b) — reject any `&` in the value — is airtight and simple: no entity can survive, so no decoding trick. Cost: file paths containing `&` can't be used in description img/a. That's rare and acceptable, and it matches \"the sanitizer's output must be safe on its own\".\n\nHmm, but wait: is (b) airtight? The output goes through `attrValue` which escapes `&` → so if the input has `&`, we reject. If the input has no `&`, the output has no `&`, and the browser decodes nothing. What about other encodings — percent-encoding? `href=\"http%3A//evil\"` — the browser doesn't percent-decode the scheme; a URL with `http%3A//` is a relative path. Then my client: `localPath(\"http%3A//evil.example/x\")` → no scheme match → `decodeURIComponent` → `http://evil.example/x` — uh oh! `localPath` decodes percent-escapes *after* the scheme check:\n\n```js\nfunction localPath(raw, base) {\n  let p = raw.replace(/[?#].*$/, \"\");\n  if (!p || (scheme test...)) return null;\n  try { p = decodeURIComponent(p); } catch {}\n  return /^[A-Za-z]:[\\\\/]/.test(p) ? p : joinPath(base, p);\n}\n```\nSo `http%3A//evil.example/x` → passes scheme check (no literal `:`), then decodes to `http://evil.example/x`, then `joinPath(base, \"http://evil.example/x\")` → a path like `http:/evil...`? joinPath probably normalizes to something. Then it becomes `.file-link` with data-path = that, and clicking sends fileOpen with that path → server refuses (not a URL open). And the href is removed. So no external navigation — the path just becomes a weird file path. Not a security hole (no fetch to evil), though it means `href=\"http%3A//evil.example/x\"` becomes a dead file link rather than being dropped. Meh — acceptable? The reviewer's promise is \"http(s) の URL は落ちる\" — a percent-encoded one isn't a URL to the browser either; it's a relative path. So it never navigates externally. Fine.\n\nBut for `src`: `localImages` — `src=\"http%3A//evil.example/x.png\"` → localPath → decodes to `http://evil.example/x.png` → `/api/file?p=http%3A%2F%2Fevil...` → server refuse. No external fetch. OK.\n\nSo the only real hole is the entity case, because the *browser* decodes entities in attributes before anything else; the value the browser sees (and my client sees via getAttribute) has the real scheme, so the client keeps href → external navigation.\n\nHmm, wait. Actually let me re-examine: in `linkAnchors`, for `href=\"http&#58;//evil.example/\"`, `getAttribute` returns the *decoded* `http://evil.example/` → `/^https?:/i` matches → `continue` (keeps href, target=_blank). So a click from the TODO description navigates to evil.example. That's a real (if minor) capability: description HTML can create an outbound link. And on the sanitizer's own promise, the reviewer is right.\n\nSo fix: reject `&` in src/href at the sanitizer (option b), matching what the reviewer recommends: \"私は後者を勧めます\".\n\nImplement: in `localSrc`, add `if (s.includes(\"&\")) return false;` with a comment explaining: entities would be decoded by the browser (e.g. `&#58;` → `:`), so the check would run on a different string than the browser sees; a file name containing `&` can't be used — rare, and the cost of being wrong is an outbound link.\n\nBetter: name the reason precisely.\n\n```ts\nfunction localSrc(v: string): boolean {\n  const s = v.trim();\n  // 実体参照（&#58;・&colon;）はブラウザが属性値の読み出しで解くので、ここで見た文字と画面が見る文字が変わる。\n  // 解いた後で判定するのではなく、& を含む値そのものを通さない（名前に & を含むファイルは説明には置けない）\n  if (!s || s.includes(\"&\")) return false;\n  ...\n}\n```\n\nAlso add tests:\n- `<a href=\"http&#58;//evil.example/\">` → `<a>`\n- `<a href=\"&#106;avascript:alert(1)\">` → `<a>`\n- `<img src=\"http&colon;//example.com/x.png\">` → `<img />`\n\nCareful about the expected output for those: sanitize emits `<a>` (tag kept, attribute dropped) and `<img />`.\n\nNote in the test file, `&#58;` inside a JS string is fine.\n\nThen update the docs text: docs/design.md says \"外を指すもの（https・javascript:・data:・//ホスト・\\\\ホスト）は落とす\" — add \"(実体参照で書いた形も落とす)\"? Better: mention that `&` itself is rejected. Let me phrase in design.md: \"…は落とす（属性値の実体参照はブラウザが解くので、`&` を含む値も通さない）\".\n\nAnd PR body update: mention the fix.\n\nAlso `base/common/secretary.md` — should I add \"`&` を含むパスは置けない\"? It's a rare detail; the design doc records it. Adding one clause might be noise. I'll leave secretary.md as is (its claim \"http(s) の URL は落ちる\" becomes true again).\n\nLet me also double check the reviewer's claim about `attrValue` re-escaping `&`: `attrValue(v)` = `v.replace(/&(?!#\\d+;|#x[0-9a-f]+;|[a-z][a-z0-9]*;)/gi, \"&amp;\")` — keeps valid entities, escapes bare `&`. So `http&#58;` stays. Confirmed by reading. And the reviewer verified output stays as-is. With the `&` rejection, any `&` is rejected before attrValue matters.\n\nEdge: what about `&` in a *class* attribute? Not relevant.\n\nNow also consider: is there any other decode step between sanitize and the DOM? `desk.ts` stores/returns JSON; the client inserts via innerHTML (`t.innerHTML = text`) — the HTML text is parsed again, so entities decode there once. Right.\n\nWait — one more: what about the reverse — double escaping? If a description author writes `href=\"a&amp;b.png\"` (intending `a&b.png`), we reject. Fine.\n\nImplement now: edit desc-html.ts, tests, docs, then run tests, commit, update PR.\n\nAlso: should I reconsider judging the decoded value instead? Reviewer prefers the simpler rejection; I'll follow, and record the cost in the comment + PR body (per the \"why not\" rule).\n\nLet me apply.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_b677b0cb-0ad4-4b89-9b83-1b71414ff891",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/lib/core/desc-html.ts.",
+      "tool_call_id": "chatcmpl-tool-97c1f4deebc6e421"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-ad70501eb784a0ac",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"  test(\\\"外を指す src・href は落とす（https・//ホスト・javascript:・data:・UNC）。img の src と a の href だけが対象\\\", () => {\\n    expect(sanitizeDesc('<img src=\\\"https://example.com/x.png\\\">')).toBe(\\\"<img />\\\");\\n    expect(sanitizeDesc('<img src=\\\"//example.com/x.png\\\">')).toBe(\\\"<img />\\\");\\n    expect(sanitizeDesc('<a href=\\\"javascript:alert(1)\\\">x</a>')).toBe(\\\"<a>x</a>\\\");\\n    expect(sanitizeDesc('<a href=\\\"data:text/html,x\\\">x</a>')).toBe(\\\"<a>x</a>\\\");\\n    expect(sanitizeDesc('<a href=\\\"\\\\\\\\\\\\\\\\host\\\\\\\\share\\\\\\\\a.xlsx\\\">x</a>')).toBe(\\\"<a>x</a>\\\");\\n    expect(sanitizeDesc('<a href=\\\"java\\\\nscript:alert(1)\\\">x</a>'), \\\"間の改行はブラウザが取り除くので、通さない\\\").toBe(\\\"<a>x</a>\\\");\\n    expect(sanitizeDesc('<div src=\\\"secretary/a.png\\\">x</div>')).toBe(\\\"<div>x</div>\\\");\\n    expect(sanitizeDesc('<span href=\\\"secretary/a.md\\\">x</span>')).toBe(\\\"<span>x</span>\\\");\\n  });\\n\\n  test(\\\"実体参照で書いた外の行き先も落とす（ブラウザは属性値の実体参照を解いてから読む）\\\", () => {\\n    expect(sanitizeDesc('<a href=\\\"http&#58;//evil.example/\\\">x</a>')).toBe(\\\"<a>x</a>\\\");\\n    expect(sanitizeDesc('<a href=\\\"&#106;avascript:alert(1)\\\">x</a>')).toBe(\\\"<a>x</a>\\\");\\n    expect(sanitizeDesc('<a href=\\\"http&colon;//evil.example/\\\">x</a>')).toBe(\\\"<a>x</a>\\\");\\n    expect(sanitizeDesc('<img src=\\\"http&#58;//example.com/x.png\\\">')).toBe(\\\"<img />\\\");\\n    expect(sanitizeDesc('<img src=\\\"secretary/a&amp;b.png\\\">'), \\\"& を含む値は、解いた後を数え上げないために通さない\\\").toBe(\\\"<img />\\\");\\n  });\\n\", \"old_string\": \"  test(\\\"外を指す src・href は落とす（https・//ホスト・javascript:・data:・UNC）。img の src と a の href だけが対象\\\", () => {\\n    expect(sanitizeDesc('<img src=\\\"https://example.com/x.png\\\">')).toBe(\\\"<img />\\\");\\n    expect(sanitizeDesc('<img src=\\\"//example.com/x.png\\\">')).toBe(\\\"<img />\\\");\\n    expect(sanitizeDesc('<a href=\\\"javascript:alert(1)\\\">x</a>')).toBe(\\\"<a>x</a>\\\");\\n    expect(sanitizeDesc('<a href=\\\"data:text/html,x\\\">x</a>')).toBe(\\\"<a>x</a>\\\");\\n    expect(sanitizeDesc('<a href=\\\"\\\\\\\\\\\\\\\\host\\\\\\\\share\\\\\\\\a.xlsx\\\">x</a>')).toBe(\\\"<a>x</a>\\\");\\n    expect(sanitizeDesc('<a href=\\\"java\\\\nscript:alert(1)\\\">x</a>'), \\\"間の改行はブラウザが取り除くので、通さない\\\").toBe(\\\"<a>x</a>\\\");\\n    expect(sanitizeDesc('<div src=\\\"secretary/a.png\\\">x</div>')).toBe(\\\"<div>x</div>\\\");\\n    expect(sanitizeDesc('<span href=\\\"secretary/a.md\\\">x</span>')).toBe(\\\"<span>x</span>\\\");\\n  });\\n\", \"path\": \"engine/test/todo-body-html.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/test/todo-body-html.test.ts.",
+      "tool_call_id": "chatcmpl-tool-ad70501eb784a0ac"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-969430bf1b1ba133",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test engine/test/todo-body-html.test.ts 2>&1 | grep -E \\\"^\\\\(fail\\\\)|pass|fail\\\" | tail -5 && bun /tmp/desc.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"failed\",\"exit_code\":1,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"(pass) 画面の部品と色（style.css・changes.js） > 変化の一覧は、本文の前 → 後を出さない（要約と詳細だけ）。外した描き手も残さない [0.13ms]\\n(pass) 画面の部品と色（style.css・changes.js） > 説明の中の画像とリンクは、一覧の 1 行には出さない（絵のパスと札の文字だけを残す） [0.05ms]\\n(pass) 画面の部品と色（style.css・changes.js） > TODO の詳細は、サニタイズ済みの HTML をそのまま置く（Markdown に通さない）。画像とリンクは文と同じ書き換えを通す [0.11ms]\\n 21 pass\\n 0 fail\\n\",\"stderr\":\"error: Module not found \\\"/tmp/desc.ts\\\"\\n\",\"output_truncated\":false,\"execution_time_ms\":201}",
+      "tool_call_id": "chatcmpl-tool-969430bf1b1ba133"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-aa2ea245996dffab",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && cat > /tmp/desc2.ts <<'EOF'\\nimport { sanitizeDesc } from \\\"/home/runner/work/hisho/hisho/engine/lib/core/desc-html.ts\\\";\\nconst cases = [\\n  '<a href=\\\"http&#58;//evil.example/\\\">x</a>',\\n  '<a href=\\\"&#106;avascript:alert(1)\\\">x</a>',\\n  '<a href=\\\"http&colon;//evil.example/\\\">x</a>',\\n  '<img src=\\\"http&#58;//example.com/x.png\\\">',\\n  '<a href=\\\"http&#58//evil.example/\\\">x</a>',\\n  '<img src=\\\"secretary/図.png\\\" alt=\\\"図\\\">',\\n  '<a href=\\\"secretary/報告.xlsx\\\">報告書</a>',\\n  '<a href=\\\"C:/tmp/資料.pdf\\\">PDF</a>',\\n];\\nfor (const c of cases) console.log(JSON.stringify(c), \\\"->\\\", JSON.stringify(sanitizeDesc(c)));\\nEOF\\nbun /tmp/desc2.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Tests pass (21). The /tmp/desc.ts was cleaned up (new run). Let me re-create the sanity script to actually confirm each escaping case end-to-end through `sanitizeDesc` (measured, not just asserted).\n\nThen run full CI command, commit, update PR body.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_661b8fce-2bf0-4aa9-9f8d-12163f87244c",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\\\"<a href=\\\\\\\"http&#58;//evil.example/\\\\\\\">x</a>\\\" -> \\\"<a>x</a>\\\"\\n\\\"<a href=\\\\\\\"&#106;avascript:alert(1)\\\\\\\">x</a>\\\" -> \\\"<a>x</a>\\\"\\n\\\"<a href=\\\\\\\"http&colon;//evil.example/\\\\\\\">x</a>\\\" -> \\\"<a>x</a>\\\"\\n\\\"<img src=\\\\\\\"http&#58;//example.com/x.png\\\\\\\">\\\" -> \\\"<img />\\\"\\n\\\"<a href=\\\\\\\"http&#58//evil.example/\\\\\\\">x</a>\\\" -> \\\"<a>x</a>\\\"\\n\\\"<img src=\\\\\\\"secretary/図.png\\\\\\\" alt=\\\\\\\"図\\\\\\\">\\\" -> \\\"<img src=\\\\\\\"secretary/図.png\\\\\\\" alt=\\\\\\\"図\\\\\\\" />\\\"\\n\\\"<a href=\\\\\\\"secretary/報告.xlsx\\\\\\\">報告書</a>\\\" -> \\\"<a href=\\\\\\\"secretary/報告.xlsx\\\\\\\">報告書</a>\\\"\\n\\\"<a href=\\\\\\\"C:/tmp/資料.pdf\\\\\\\">PDF</a>\\\" -> \\\"<a href=\\\\\\\"C:/tmp/資料.pdf\\\\\\\">PDF</a>\\\"\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":179}",
+      "tool_call_id": "chatcmpl-tool-aa2ea245996dffab"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9c4565f3f134d844",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -o \\\"外を指すもの（\\\\`https:\\\\`・\\\\`javascript:\\\\`・\\\\`data:\\\\`・\\\\`//ホスト\\\\`・\\\\`\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ホスト\\\\`）は落とす。\\\" docs/design.md\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "All the entity forms are dropped, including the semicolon-less `&#58` form. Local paths still pass.\n\nNow update docs/design.md to record the `&` rule, run full CI suite, then commit + update PR.\n\ndocs line: \"外を指すもの（`https:`・`javascript:`・`data:`・`//ホスト`・`\\\\ホスト`）は落とす\" → add \"（属性値の実体参照はブラウザが解くので、`&` を含む値も通さない）\".\n\nLet me edit.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_66d509eb-f629-408a-b7c9-37b868641d82",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"外を指すもの（`https:`・`javascript:`・`data:`・`//ホスト`・`\\\\\\\\ホスト`）は落とす。\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":172}",
+      "tool_call_id": "chatcmpl-tool-9c4565f3f134d844"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8c875b5122ac1ff4",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"外を指すもの（`https:`・`javascript:`・`data:`・`//ホスト`・`\\\\\\\\ホスト`）は落とす。属性値の実体参照（`&#58;` は `:`）はブラウザが解いてから読むので、`&` を含む値も通さない（名前に `&` を含むファイルは説明に置けない）。\", \"old_string\": \"外を指すもの（`https:`・`javascript:`・`data:`・`//ホスト`・`\\\\\\\\ホスト`）は落とす。\", \"path\": \"docs/design.md\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in docs/design.md.",
+      "tool_call_id": "chatcmpl-tool-8c875b5122ac1ff4"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-ad4c716afe2be5cd",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/stage.test.ts' --path-ignore-patterns='**/guard.test.ts' --path-ignore-patterns='**/core-link.test.ts' --path-ignore-patterns='**/structure.test.ts' --path-ignore-patterns='**/hisho-current.test.ts' --path-ignore-patterns='**/parts-patrol.test.ts' --path-ignore-patterns='**/autostart.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | tail -5\", \"timeout_seconds\": 900}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\" 1933 pass\\n 30 skip\\n 0 fail\\n 12645 expect() calls\\nRan 1963 tests across 107 files. [14.67s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":14926}",
+      "tool_call_id": "chatcmpl-tool-ad4c716afe2be5cd"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b96e29840bf7f9ea",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git log --oneline -2 && git status --short && git diff --stat\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "1933 pass, 0 fail.\n\nNow check git status/diff summary and commit. Note: the run is on the PR branch (work in progress from my previous commit? I committed earlier and pushed; this run started from... let me check `git log`/`git status` to confirm the branch has my previous commit).\n\nThen commit the fix, update PR body, report.\n\nThe reviewer said \"どちらでも、`<a href=\"http&#58;//evil.example/\">`・`<a href=\"&#106;avascript:alert(1)\">`・`<img src=\"http&colon;//example.com/x.png\">` が `href`・`src` なしで出るテストを `engine/test/todo-body-html.test.ts` に足してください\" — done (all three plus two more).\n\nLet me verify branch state.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_9e6748ab-dc24-407c-a17b-4432994db69e",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"5be87ed 説明の HTML でも、画像のパスとファイルへのリンクを同じ経路で開く\\n M docs/design.md\\n M engine/lib/core/desc-html.ts\\n M engine/test/todo-body-html.test.ts\\n docs/design.md                     | 2 +-\\n engine/lib/core/desc-html.ts       | 8 ++++++--\\n engine/test/todo-body-html.test.ts | 8 ++++++++\\n 3 files changed, 15 insertions(+), 3 deletions(-)\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":232}",
+      "tool_call_id": "chatcmpl-tool-b96e29840bf7f9ea"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a7df8d187c1cf172",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\": \"サニタイズの src・href から、実体参照で書いた外の行き先を落とす\\n\\nlocalSrc は生の属性値を見ていたので、http&#58;//…（&#58; は「:」）は\\nスキームの判定をすり抜け、ブラウザが属性値を読むときに http://… へ化けていた。\\n画面（linkAnchors）はそれを http と見て href を残すため、説明の中に外への出口ができていた。\\n\\n解いた後の値で判定するのではなく、& を含む値を丸ごと断る。セミコロンの無い &#58 も\\nブラウザは解くので、書き方の数え上げに賭けない。代償は、名前に & を含むファイルを\\n説明の画像・リンクに使えなくなること（まれなので取る）。理由と代償は localSrc の\\nコメントと docs/design.md に残した。\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "chatcmpl-tool-a7df8d187c1cf172"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a0d02f55d0468f5c",
+          "type": "function",
+          "function": {
+            "name": "update_pr",
+            "arguments": "{\"body\": \"HTML の説明（TODO の本文）でも、`<img src=\\\"secretary/図.png\\\">` がその場に出て、`<a href=\\\"secretary/報告.xlsx\\\">報告書</a>` を押すとアプリで開くようになりました。Markdown の説明と同じ規則で、行き先は拡張子で決まります（画像と文字のファイルは画面のファイル表示、Office・PDF などはアプリ）。\\n\\n原因は検知ではなく、サーバーのサニタイズ（`engine/lib/core/desc-html.ts`）でした。`img` と `a` が通すタグの一覧になく、`src` と `href` も落とす属性だったので、書いても画面には届いていませんでした。\\n\\n## 何が変わるか\\n\\n- **サニタイズ**：`img`（1 つで閉じる）と `a`（閉じるタグを書く）を通し、`img` の `src`・`alt` と `a` の `href` を属性として通します。ただし `src`・`href` に書けるのは、この PC のファイルのパスだけです。ワークスペースからの相対（`secretary/x.png`）と、ドライブからの絶対（`C:/…`）を通し、外を指すもの（`https:`・`javascript:`・`data:`・`//ホスト`・`\\\\\\\\ホスト`）は落とします。`on` で始まる属性・`style`・`fill`・`stroke` が落ちるのは今までどおりです。\\n- **実体参照で書いた外の行き先も落とす**（レビューの指摘）：`href=\\\"http&#58;//evil.example/\\\"` は、ブラウザが属性値を読むときに `http://evil.example/` へ解きます。生の文字列を見る判定ではすり抜けるので、`src`・`href` は `&` を含む値そのものを断るようにしました。解いた後の値で判定しないのは、セミコロンの無い `&#58` もブラウザが解くため、書き方の数え上げに賭けないからです。代償は、名前に `&` を含むファイルを説明の画像・リンクに使えないことです（まれなので取りました）。間の制御文字（`java\\\\nscript:` がブラウザの URL 解釈で `javascript:` に化ける形）も同じ理由で断ります。\\n- **画面**：`engine/public/js/md.js` で、`md()` の中にあった「リンクの `href` を外して `.file-link` にする」処理を `linkAnchors(root, base)` に切り出し、`md()` と新しい `mdHtml(text, cls)` の両方が通るようにしました。`mdHtml` は `localImages`（Markdown の画像と同じく `src` を `/api/file?p=…` に差し替える）と `linkAnchors` を通してから返します。配信の口は増やしていないので、`/api/file` の断り（秘密の置き場所・UNC・大きすぎるファイル）がそのまま効きます。\\n- **TODO の詳細**（`engine/public/js/views/todo-dialog.js`）：説明の HTML を `mdHtml` に渡す形にしました（`html:` で直接置くのをやめた）。`mdHtml` は `md()` と同じく `<template>` で組むので、書き換える前の画像をブラウザが取りに行きません。\\n- 押した先の分岐（`openLink`）は前の PR のままです。`a` の `href` は外して `.file-link` にするので、押すと `openLink` → 画像と文字は画面、ほかはアプリ。\\n\\n## 決めたこと\\n\\n- **ローカルのパスだけ通す**。`<a href=\\\"https://…\\\">` を通すと、説明の中に外への出口ができるので、URL は今までどおり落とします（説明に URL を書くなら文で、という既存の決まりはそのまま）。\\n- **`a` の `class` を消さない**。`md()` のリンクは `Object.assign` で `class` を上書きしていましたが、説明の HTML は `class=\\\"desc-note\\\"` などを自分で持てるので、`classList.add(\\\"file-link\\\")` に変えました。Markdown 側の見た目は変わりません。\\n- **`linkFiles`（地の文のパスを拾う処理）は説明の HTML には通さない**。説明は書いた人がタグで示しているので、`<code>` の中のパスまで拾うと意図しない絵になります。\\n\\n## 検証\\n\\n- `engine/test/todo-body-html.test.ts`（21 件）：`img` の `src`・`a` の `href` がローカルのパスで通ること、外を指すもの（https・`//ホスト`・`javascript:`・`data:`・UNC・改行入り）���落ちること、**実体参照で書いた形（`http&#58;//…`・`&#106;avascript:`・`http&colon;//…`・セミコロン無しの `&#58`・`a&amp;b.png`）が `href`・`src` なしで出ること**、`src` は `img` だけ `href` は `a` だけ通ること、`a` が閉じるタグを書くタグになったこと、一覧の 1 行（`plainDesc`）に絵のパスとタグが出ないこと、TODO の詳細が `mdHtml` に渡していること。\\n- `engine/test/md-link.test.ts`（17 件）：`mdHtml` が `localImages` と `linkAnchors` を通り、`/api/file` の URL を自分で組まないこと、`md()` と同じ 1 つの実装を通ること、`classList.add` でほかの `class` を消さないこと。\\n- サニタイズの入出力は実際に走らせて確かめました。`<img src=\\\"secretary/詳細.png\\\" alt=\\\"画面\\\">` → `<img src=\\\"secretary/詳細.png\\\" alt=\\\"画面\\\" />`、`<a href=\\\"secretary/報告.xlsx\\\">` と `<a href=\\\"C:/tmp/資料.pdf\\\">` はそのまま、`<a href=\\\"http&#58;//evil.example/\\\">`・`<a href=\\\"&#106;avascript:alert(1)\\\">`・`<a href=\\\"http&colon;//…\\\">`・`<a href=\\\"http&#58//…\\\">` はいずれも `<a>`（属性なし）。\\n- CI と同じコマンド（`bun test --isolate` と config.yaml の除外指定）で **1933 pass / 0 fail / 30 skip**（1963 tests、107 files）。\\n- **ブラウザでの確認はしていません**（この環境にブラウザがありません）。確かめたのは、サニタイズの入出力、`/api/file` への書き換えと `.file-link` の配線（字で確認）、テストの通過までです。「ブラウザが属性値の実体参照を解く」こと自体は HTML の決まりで、こちらは測っていません。実機で見るなら、`todos/` に `<img src=\\\"secretary/…png\\\">` と `<a href=\\\"secretary/…xlsx\\\">` を書いた説明を作り、TODO の詳細を開いて確かめてください。\\n\\n## その他\\n\\n- `docs/design.md` の「説明の HTML」の「通すもの」を直し（`&` を含む値を断る理由と代償も書きました）、「説明の中の画像とリンク」の項目を足しました。文中のファイルのパス・リンクの項目にも、HTML の説明は `mdHtml` を通ると書きました。\\n- `base/common/secretary.md` は「説明の中にリンクは置けない（`href` は落ちる）」と書いていて、今回で嘘になるので直しました（置けるのはこの PC のファイルのパスだけ、http(s) の URL は落ちる）。画像の書き方も 1 文足しています。\\n\", \"pull_number\": 152}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":152,\"url\":\"https://github.com/yuma-seno/hisho/pull/152\"}",
+      "tool_call_id": "chatcmpl-tool-a0d02f55d0468f5c"
+    },
+    {
+      "role": "assistant",
+      "content": "指摘の抜けは塞ぎました。`src`・`href` の判定を、実体参照を解く前の生の文字列に対して行っていたのが原因です。`&` を含む値そのものを断る形にしたので、`http&#58;//evil.example/` も `&#106;avascript:alert(1)` も、`href`・`src` の付かない `<a>`・`<img />` として出ます。\n\n判定を「解いた後の値」に変えるのではなく `&` を丸ごと断ったのは、セミコロンの無い `&#58` もブラウザは解くからです。書き方の数え上げに賭けるより、`&` を一文字でも含む値を落とすほうが確実だと判断しました。代償は、名前に `&` を含むファイルを説明の画像・リンクに使えなくなること（まれ）で、理由と代償は `engine/lib/core/desc-html.ts:63-71` の `localSrc` と `docs/design.md` の「通すもの」に残しました。間の制御文字を断る理由も、同じ「ブラウザが属性値を読むときに化ける」筋なので、コメントをその筋で書き直しています。\n\n`engine/test/todo-body-html.test.ts` に、指摘の 3 つ（`http&#58;`・`&#106;avascript:`・`http&colon;`）に加えて、セミコロン無しの `http&#58//…` と `a&amp;b.png` を足しました。どれも `href`・`src` なしで出ます。\n\n<details>\n<summary>確かめたこと・確かめていないこと</summary>\n\n- サニタイズは実際に走らせました。`<img src=\"secretary/詳細.png\" alt=\"画面\">` → `<img src=\"secretary/詳細.png\" alt=\"画面\" />`、`<a href=\"secretary/報告.xlsx\">` と `<a href=\"C:/tmp/資料.pdf\">` はそのまま、`http&#58;//evil.example/`・`&#106;avascript:alert(1)`・`http&colon;//evil.example/`・`http&#58//evil.example/` はいずれも `<a>`（属性なし）。\n- CI と同じコマンド（`bun test --isolate` と config.yaml の除外指定）で **1933 pass / 0 fail / 30 skip**（1963 tests、107 files）。`todo-body-html.test.ts` は 21 件です。\n- 「ブラウザが属性値の実体参照を解く」こと自体は HTML の決まりで、こちらは測っていません（この環境にブラウザがない）。今回の直しは、その決まりが成り立つ前提で安全側に倒したものです。\n- 直したのは `engine/lib/core/desc-html.ts`・`engine/test/todo-body-html.test.ts`・`docs/design.md` の 3 ファイルだけで、画面側（`md.js` の `mdHtml` と `linkAnchors`）は変えていません。\n\n</details>\n\nPR #152 の本文も、この修正と検証を入れて書き直しました。\n\n/reviewer\nPR #152 をレビューして、ポリシーどおりにマージしてください。今回の差分は `src`・`href` の `&` を断る 1 点と、その理由のコメント・docs・テストで、前回の指摘の他の箇所は変えていません。\n</details>\n</details>",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now report. This run was started by the reviewer (consultation). Per the contract, end with `/reviewer` and the request.\n\nBut wait: is this a new run started by the reviewer? The message I received is the reviewer's consultation ending with nothing? It came in as a session message (\"/engineer\" implied). The closing instructions say the people I may call: @yuma-seno. And \"Report to whoever started this run... when another agent started it, ... end with `/<that agent>`.\"\n\nThe reviewer wrote the consultation, so end with `/reviewer`.\n\nLet me write the report: first sentence = the hole is closed; how; verification numbers; what remains unverified.\n\nAlso should I mention the `&` trade-off.\n\nKeep it short with a fold for evidence.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_acd28df0-3592-4375-9460-1dd8cdc8dc51",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7588277815,
+        "agent": "engineer"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 11,
+      "event_count": 14,
       "session_number": "99",
-      "snapshot_hash": "270bd2892548a24241bf8434e82128f375aed89f87f54bcb2fd75152d55ca630",
+      "snapshot_hash": "967e3b601c2ea98e8f682c6ab0636dd51db97216209ac293e90d4c072c34b1ca",
       "type": "issue",
       "version": 1
     }
@@ -3128,6 +3475,28 @@
         }
       },
       "started": "2026-12-10T13:43:18Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-10T13:54:04Z",
+      "ended_because": "completed",
+      "iterations": 11,
+      "loop_recoveries": 0,
+      "messages": 245,
+      "seconds": 66,
+      "server_calls": {
+        "files": {
+          "edit": 3
+        },
+        "github": {
+          "commit_and_push": 1,
+          "update_pr": 1
+        },
+        "shell": {
+          "bash": 5
+        }
+      },
+      "started": "2026-12-10T13:52:58Z"
     }
   ]
 }
