@@ -2,8 +2,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { anyOpen, bandFoldKey, bandKey, bandKeyMatches, bandLayout, bandOf, bandRuns, bandsAt, colorOf, DEFAULT_BAND_KEY, railBox, startsBand, TAG_ORDER } from "../public/js/views/todo-tags.js";
-import { stickyTop } from "../public/js/views/talk-logic.js";
+import { anyOpen, bandFoldKey, bandKey, bandKeyMatches, bandLayout, bandOf, bandRuns, bandsAt, colorOf, DEFAULT_BAND_KEY, dayRows, hiddenBy, miniSpot, railBox, startsBand, TAG_ORDER, visibleBands } from "../public/js/views/todo-tags.js";
+import { readLimit, stickyTop } from "../public/js/views/talk-logic.js";
 
 const m = (n: number, todos: string[] = []) => ({ id: `m${n}`, by: "secretary", text: `x${n}`, todos });
 const plan = (todos: string[][]) => {
@@ -207,6 +207,91 @@ describe("畳んだ帯（bandRuns・railBox・stickyTop・startsBand）", () => 
   });
   test("帯の控えのキーは TODO の ID だけ（同じ TODO が別の日の帯でも同じ控え）", () => {
     expect(bandFoldKey("t12")).toBe("band:t12");
+  });
+});
+
+// 畳んだ帯は、その範囲のメッセージごと隠れる。描く帯は、見えているメッセージだけで立て直す（hiddenBy・visibleBands）ので、
+// 隠れた範囲にまたがる別の帯はそこで切れ、同じ TODO が 2 本に分かれることもある。札は隠した所（miniSpot）に残す
+describe("畳んだ帯が隠すメッセージ（hiddenBy・visibleBands・miniSpot）", () => {
+  const its = (todos: string[][]) => todos.map((t, i) => m(i + 1, t));
+  const folded = (ids: string[]) => (id: string) => ids.includes(id);
+  const mk = (items: any[], ids: string[]) => {
+    const { cols } = bandLayout(items);
+    const full = bandRuns(items, cols, undefined, folded(ids));
+    const hidden = hiddenBy(full);
+    return { full, hidden, ...visibleBands(items, hidden) };
+  };
+  test("畳んだ帯の範囲（s〜e）が隠れる。見えている並びは元の番号を持ち、隠れた帯の線は引かない（plan に残らない）", () => {
+    const v = mk(its([["t1"], ["t1"], []]), ["t1"]);
+    expect([...v.hidden].sort()).toEqual([0, 1]);
+    expect(v.vis).toEqual([2]);
+    expect(v.plan.runs).toHaveLength(0);
+  });
+  test("畳みは TODO の ID ごと：同じ TODO の帯が 2 本あれば、どちらも隠れる", () => {
+    const v = mk(its([["t1"], [], ["t1"]]), ["t1"]);
+    expect([...v.hidden].sort()).toEqual([0, 2]);
+    expect(v.vis).toEqual([1]);
+  });
+  test("隠れた範囲にまたがる別の帯は、見えているメッセージだけで立て直す（隠れた分は詰まり、1 本のままつながる）", () => {
+    // m2 が t1・t2。t1 を畳むと m2 が隠れ、t2 は見えている m1・m3 で 1 本
+    const v = mk(its([["t2"], ["t1", "t2"], ["t2"]]), ["t1"]);
+    expect(v.vis).toEqual([0, 2]);
+    expect(v.plan.runs.map((r: any) => [r.id, r.s, r.e])).toEqual([["t2", 0, 1]]);
+  });
+  test("隠れた範囲が 2 つに分かれると、その間の帯は 2 本に分かれる（同じ TODO でも 2 本）", () => {
+    // m1・m5 が t2。m2（t3）と m4（t4）を隠すので、見えている m3（帯なし）で t2 が切れる
+    const v = mk(its([["t2"], ["t3"], [], ["t4"], ["t2"]]), ["t3", "t4"]);
+    expect(v.vis).toEqual([0, 2, 4]);
+    expect(v.plan.runs.map((r: any) => [r.id, r.s, r.e])).toEqual([["t2", 0, 0], ["t2", 2, 2]]);
+  });
+  test("隠れているメッセージでも、飛び先・新着の自動開き（bandsAt）は元の並びの帯で拾える", () => {
+    const { full } = mk(its([["t1"], ["t1"], []]), ["t1"]);
+    expect(bandsAt(full, 1)).toEqual(["t1"]);
+    expect(anyOpen(full)).toBe(false);
+  });
+  test("札を置く所：隠した範囲のすぐ後ろに見えているメッセージの前。同じ日に後ろがなければ null（その日の終わり）", () => {
+    const at = (d: number, hh: number) => new Date(2026, 10, d, hh).getTime();
+    const items = [
+      { id: "m1", by: "secretary", text: "x", ts: at(29, 10), todos: ["t1"] },
+      { id: "m2", by: "secretary", text: "x", ts: at(29, 11), todos: ["t1"] },
+      { id: "m3", by: "secretary", text: "x", ts: at(29, 12) },
+      { id: "m4", by: "secretary", text: "x", ts: at(30, 9), todos: ["t2"] },
+      { id: "m5", by: "secretary", text: "x", ts: at(30, 10), todos: ["t2"] },
+    ];
+    const { cols } = bandLayout(items);
+    const full = bandRuns(items, cols, undefined, folded(["t1", "t2"]));
+    const { vis } = visibleBands(items, hiddenBy(full));
+    expect(vis).toEqual([2]); // 29 日は m3 だけ、30 日は全部隠れる
+    expect(miniSpot(items, vis, full.runs.find((r: any) => r.id === "t1"))).toBe(0); // m3 の前（vis の 0 番目）
+    expect(miniSpot(items, vis, full.runs.find((r: any) => r.id === "t2"))).toBe(null); // 30 日には見えているものが残らない → その日の終わり
+  });
+  test("画面の並び（dayRows）：その日に見えるメッセージがなければ日の見出しを出さず、札だけ残す。ある日は札を次のメッセージの前に置く", () => {
+    const at = (d: number, hh: number) => new Date(2026, 10, d, hh).getTime();
+    const items = [
+      { id: "m1", by: "secretary", text: "x", ts: at(29, 10), todos: ["t1"] },
+      { id: "m2", by: "secretary", text: "x", ts: at(29, 11), todos: ["t1"] },
+      { id: "m3", by: "secretary", text: "x", ts: at(29, 12) },
+      { id: "m4", by: "secretary", text: "x", ts: at(30, 9), todos: ["t2"] },
+      { id: "m5", by: "secretary", text: "x", ts: at(30, 10), todos: ["t2"] },
+    ];
+    const { cols } = bandLayout(items);
+    const full = bandRuns(items, cols, undefined, folded(["t1", "t2"]));
+    const { vis } = visibleBands(items, hiddenBy(full));
+    const rows = dayRows(items, vis, full.runs.filter((r: any) => r.folded));
+    expect(rows.map((d: any) => [d.key, d.head, d.parts.map((p: any) => (p.mini ? `mini:${p.mini.id}` : `at:${p.at}`))])).toEqual([
+      ["2026-11-29", true, ["mini:t1", "at:0"]], // 29 日：m3 の前に t1 の札。日の見出しは出す
+      ["2026-11-30", false, ["mini:t2"]], // 30 日：全部隠れたので札だけ。日の見出しは出さない
+    ]);
+  });
+});
+
+// 既読は、隠れている（畳んだ帯の中の）メッセージを飛び越えない：見ていないものを読んだことにしない
+describe("既読を隠れたメッセージで止める（readLimit）", () => {
+  test("いまの位置より新しく隠れているもののうち、いちばん古い番号。隠れが古い・隠れがないときは上限なし（Infinity）", () => {
+    expect(readLimit("m3", ["m7", "m5"])).toBe(5);
+    expect(readLimit("m3", ["m2"])).toBe(Infinity);
+    expect(readLimit("", ["m4"])).toBe(4);
+    expect(readLimit("m3", [])).toBe(Infinity);
   });
 });
 
