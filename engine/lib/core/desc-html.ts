@@ -1,18 +1,20 @@
 // TODO の説明（body）の HTML：画面に渡す前に、サーバーでここを通す（画面はスクリプトを動かさない）。
 // 通すのは、説明の部品（style.css の .desc-*。一覧は docs/design.md の画面の章）を書くのに要るタグと属性だけ。
-// script・on で始まる属性・style・href・src・色の直書き（fill・stroke・色の名前）は落とす。保存した todo.json の body は触らない。
+// script・on で始まる属性・style・色の直書き（fill・stroke・色の名前）は落とす。保存した todo.json の body は触らない。
+// img の src と a の href は、この PC のファイルのパスだけ通す（説明の画像と、押すと開くファイルのリンク）
 
 // 説明に使えるタグ。図は inline の svg で描く（mermaid は使わない）
 const TAGS = new Set([
   "div", "span", "p", "ul", "ol", "li", "b", "strong", "em", "i", "code", "pre", "br", "hr",
   "table", "thead", "tbody", "tr", "th", "td",
   "svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan", "defs", "marker",
+  "img", "a",
 ]);
 // 閉じるタグを書くタグ。図形（path・rect など）は 1 つで閉じる
 const PAIRED = new Set([
   "div", "span", "p", "ul", "ol", "li", "b", "strong", "em", "i", "code", "pre",
   "table", "thead", "tbody", "tr", "th", "td",
-  "svg", "g", "defs", "marker", "text", "tspan",
+  "svg", "g", "defs", "marker", "text", "tspan", "a",
 ]);
 // 中身ごと落とすタグ（タグだけ落とすと、書いていない文が画面に出る）
 const DROP = new Set(["script", "style", "template", "iframe", "object", "embed", "noscript", "textarea", "title", "xmp", "plaintext", "math"]);
@@ -56,8 +58,18 @@ function tagAt(s: string, i: number): Tag | null {
 // 値を属性として書ける形にする。実体参照（&amp; など）はそのまま
 const attrValue = (v: string) => v.replace(/&(?!#\d+;|#x[0-9a-f]+;|[a-z][a-z0-9]*;)/gi, "&amp;").replace(/"/g, "&quot;");
 
+// img の src・a の href に書けるのは、この PC のファイルのパスだけ。ワークスペースからの相対（secretary/x.png）と、
+// ドライブからの絶対（C:/…）を通し、外を指すもの（https:・javascript:・data:・//ホスト・\\ホスト）は落とす。
+// 画面は通ったパスを /api/file に書き換えるので、ここを通ったものが外へ取りに行くことはない（断るのは二重）
+function localSrc(v: string): boolean {
+  const s = v.trim();
+  // 間の制御文字（改行・タブ）はブラウザが URL から取り除くので、通すと「java\nscript:」が javascript: に化ける
+  if (!s || /[\x00-\x1f\x7f]/.test(s) || /^[\\/]{2}/.test(s)) return false; // //ホスト・\\ホスト も、ほかの PC を指す
+  return !/^[A-Za-z][A-Za-z0-9+.-]*:/.test(s) || /^[A-Za-z]:[\\/]/.test(s); // スキームはドライブの C:/ C:\ だけ
+}
+
 // 通す属性だけを、元の書き方（viewBox の大文字小文字）のまま並べる。inSvg は svg の中か（id を通すか）
-function attrsOf(text: string, inSvg: boolean): string {
+function attrsOf(text: string, tag: string, inSvg: boolean): string {
   const out: string[] = [];
   const seen = new Set<string>();
   for (const m of text.matchAll(/([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
@@ -69,6 +81,12 @@ function attrsOf(text: string, inSvg: boolean): string {
         seen.add("class");
         out.push(`class="${keep.join(" ")}"`);
       }
+    } else if (name === "alt" && tag === "img" && !seen.has(name)) {
+      seen.add(name);
+      out.push(`${m[1]}="${attrValue(value)}"`);
+    } else if (((name === "src" && tag === "img") || (name === "href" && tag === "a")) && !seen.has(name) && localSrc(value)) {
+      seen.add(name);
+      out.push(`${m[1]}="${attrValue(value)}"`);
     } else if (SVG_ONLY.has(name) && inSvg && /^[A-Za-z][\w-]*$/.test(value) && !seen.has(name)) {
       seen.add(name);
       out.push(`${m[1]}="${value}"`);
@@ -128,7 +146,7 @@ export function sanitizeDesc(src: unknown): string {
     if (!TAGS.has(t.name)) continue;
     // HTML では <div/> も開いたタグとして読まれる。閉じるタグを書くタグは、必ず開いて閉じる
     const self = !PAIRED.has(t.name);
-    out.push(`<${t.name}${attrsOf(t.attrs, stack.includes("svg"))}${self ? " /" : ""}>`);
+    out.push(`<${t.name}${attrsOf(t.attrs, t.name, stack.includes("svg"))}${self ? " /" : ""}>`);
     if (!self) stack.push(t.name);
   }
   while (stack.length) out.push(`</${stack.pop()}>`);

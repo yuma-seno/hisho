@@ -21,11 +21,33 @@ describe("説明の HTML のサニタイズ（サーバー）", () => {
     expect(html).not.toContain("color:red");
   });
 
-  test("on で始まる属性・style・href・src・色の直書き（fill・stroke）は落とす", () => {
-    const html = sanitizeDesc('<span class="desc-em" onclick="alert(1)" style="color:red">強調</span><img src="x" onerror="alert(1)">');
-    expect(html).toBe('<span class="desc-em">強調</span>');
+  test("on で始まる属性・style・色の直書き（fill・stroke）は落とす", () => {
+    const html = sanitizeDesc('<span class="desc-em" onclick="alert(1)" style="color:red">強調</span><img src="secretary/a.png" onerror="alert(1)">');
+    expect(html).toBe('<span class="desc-em">強調</span><img src="secretary/a.png" />');
     const svg = sanitizeDesc('<svg class="desc-fig" viewBox="0 0 10 10"><path d="M0 0 L 9 9" fill="#f00" stroke="red" href="javascript:alert(1)" /></svg>');
     expect(svg).toBe('<svg class="desc-fig" viewBox="0 0 10 10"><path d="M0 0 L 9 9" /></svg>');
+  });
+
+  test("img の src と a の href は、この PC のファイルのパスだけ通す（説明の画像と、押すと開くリンク）", () => {
+    expect(sanitizeDesc('<img src="secretary/詳細.png" alt="画面">')).toBe('<img src="secretary/詳細.png" alt="画面" />');
+    expect(sanitizeDesc('<a href="secretary/報告.xlsx">報告書</a>')).toBe('<a href="secretary/報告.xlsx">報告書</a>');
+    expect(sanitizeDesc('<a href="C:/tmp/資料.pdf">PDF</a>')).toBe('<a href="C:/tmp/資料.pdf">PDF</a>');
+  });
+
+  test("外を指す src・href は落とす（https・//ホスト・javascript:・data:・UNC）。img の src と a の href だけが対象", () => {
+    expect(sanitizeDesc('<img src="https://example.com/x.png">')).toBe("<img />");
+    expect(sanitizeDesc('<img src="//example.com/x.png">')).toBe("<img />");
+    expect(sanitizeDesc('<a href="javascript:alert(1)">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="data:text/html,x">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="\\\\host\\share\\a.xlsx">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="java\nscript:alert(1)">x</a>'), "間の改行はブラウザが取り除くので、通さない").toBe("<a>x</a>");
+    expect(sanitizeDesc('<div src="secretary/a.png">x</div>')).toBe("<div>x</div>");
+    expect(sanitizeDesc('<span href="secretary/a.md">x</span>')).toBe("<span>x</span>");
+  });
+
+  test("a は閉じるタグを書くタグ（開いたままなら最後で閉じる）。img は 1 つで閉じる", () => {
+    expect(sanitizeDesc('<a href="secretary/a.md">未閉じ')).toBe('<a href="secretary/a.md">未閉じ</a>');
+    expect(sanitizeDesc('<img src="secretary/a.png">')).toBe('<img src="secretary/a.png" />');
   });
 
   test("svg の幾何と線の属性は通す（d・points・viewBox・marker-end・stroke-width・text-anchor）", () => {
@@ -128,10 +150,18 @@ describe("画面の部品と色（style.css・changes.js）", () => {
     expect(CSS).not.toContain(".diff-body");
   });
 
-  test("TODO の詳細は、サニタイズ済みの HTML をそのまま置く（Markdown に通さない）", () => {
+  test("説明の中の画像とリンクは、一覧の 1 行には出さない（絵のパスと札の文字だけを残す）", () => {
+    const d = descView('<p>本文</p><img src="secretary/図.png" alt="図"><a href="secretary/報告.xlsx">報告書</a>');
+    expect(d.bodyHtml).toBe('<p>本文</p><img src="secretary/図.png" alt="図" /><a href="secretary/報告.xlsx">報告書</a>');
+    expect(d.body).toBe("本文 報告書");
+  });
+
+  test("TODO の詳細は、サニタイズ済みの HTML をそのまま置く（Markdown に通さない）。画像とリンクは文と同じ書き換えを通す", () => {
     const js = src("js/views/todo-dialog.js");
     expect(js).toContain("t.bodyHtml");
-    expect(js).toContain('html: t.bodyHtml');
+    expect(js).toContain('linkRefs(mdHtml(t.bodyHtml, "dlg-body desc"))');
+    expect(js, "HTML を Markdown に通すと、タグが文字になる").not.toContain("mdDiv(t.bodyHtml");
     expect(js).toContain('linkRefs(mdDiv(t.body, "dlg-body"))'); // タグのない古い本文は Markdown のまま
+    expect(js).toContain('import { mdDiv, mdHtml, userBubble } from "../md.js";');
   });
 });
