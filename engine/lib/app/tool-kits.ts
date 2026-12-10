@@ -36,7 +36,7 @@ export const restoreTools = (saved: string[] | undefined, manifest: ToolManifest
 export const toolRoot = (id: string) => join(PACKAGE_ROOT, "tools", id);
 
 // エンジンが持つスキル（<パッケージ>/base/claude-code/plugins/<名前>/skills/…）。更新のたびに版のフォルダごと入れ替わる（ワークスペースには置かない）。
-// 名前はフォルダ名：hisho（全員。hisho:deck-making・hisho:receivers・hisho:writing・hisho:review-and-test・hisho:sources）、hisho-secretary（秘書だけ。hisho-secretary:onboarding・hisho-secretary:scheduling・hisho-secretary:checkups・hisho-secretary:agents）。
+// 名前はフォルダ名：hisho（全員。hisho:deck-making・hisho:receivers・hisho:writing・hisho:review-and-test・hisho:sources）、hisho-secretary（秘書だけ。hisho-secretary:onboarding・hisho-secretary:scheduling・hisho-secretary:checkups・hisho-secretary:agents・hisho-secretary:knowledge）。
 // ワークスペースの secretary/ フォルダ（プラグイン名 secretary）と名前が重ならないよう、secretary 名のプラグインにはしない
 export const ENGINE_SKILL_PLUGINS = { all: "hisho", secretary: "hisho-secretary" } as const;
 export const skillRoot = (id: string) => join(PACKAGE_ROOT, "base", "claude-code", "plugins", id);

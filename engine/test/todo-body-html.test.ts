@@ -1,0 +1,175 @@
+// TODO の説明（body）の HTML の決まり：サーバーのサニタイズ（lib/core/desc-html.ts）・画面の部品と色（public/style.css の .desc-*）・
+// 変化の一覧から本文の前 → 後を外したこと（public/js/views/changes.js）。説明は部品の class と色の変数だけで書き、色を直には書かない
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { DESC_CLASSES, descView, isDescHtml, plainDesc, sanitizeDesc } from "../lib/core/desc-html.ts";
+import { snapshot, todoDetailMsg, type DeskState } from "../lib/core/desk-view.ts";
+import type { Todo } from "../lib/core/desk-types.ts";
+
+const CSS = readFileSync(new URL("../public/style.css", import.meta.url), "utf8");
+const src = (p: string) => readFileSync(new URL(`../public/${p}`, import.meta.url), "utf8");
+
+const todo = (id: string, o: Record<string, unknown> = {}): Todo =>
+  ({ id, turn: "you", title: id, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", ...o }) as Todo;
+const desk = (todos: Todo[]): DeskState => ({ todos, broken: [], changes: [], tickets: new Map(), works: [], messages: [] });
+
+describe("説明の HTML のサニタイズ（サーバー）", () => {
+  test("script・style は中身ごと落とす（タグだけ落とすと、書いていない文が画面に出る）", () => {
+    const html = sanitizeDesc('<div class="desc-flow">前<script>alert(1)</script><style>p{color:red}</style>後</div>');
+    expect(html).toBe('<div class="desc-flow">前後</div>');
+    expect(html).not.toContain("alert");
+    expect(html).not.toContain("color:red");
+  });
+
+  test("on で始まる属性・style・色の直書き（fill・stroke）は落とす", () => {
+    const html = sanitizeDesc('<span class="desc-em" onclick="alert(1)" style="color:red">強調</span><img src="secretary/a.png" onerror="alert(1)">');
+    expect(html).toBe('<span class="desc-em">強調</span><img src="secretary/a.png" />');
+    const svg = sanitizeDesc('<svg class="desc-fig" viewBox="0 0 10 10"><path d="M0 0 L 9 9" fill="#f00" stroke="red" href="javascript:alert(1)" /></svg>');
+    expect(svg).toBe('<svg class="desc-fig" viewBox="0 0 10 10"><path d="M0 0 L 9 9" /></svg>');
+  });
+
+  test("img の src と a の href は、この PC のファイルのパスだけ通す（説明の画像と、押すと開くリンク）", () => {
+    expect(sanitizeDesc('<img src="secretary/詳細.png" alt="画面">')).toBe('<img src="secretary/詳細.png" alt="画面" />');
+    expect(sanitizeDesc('<a href="secretary/報告.xlsx">報告書</a>')).toBe('<a href="secretary/報告.xlsx">報告書</a>');
+    expect(sanitizeDesc('<a href="C:/tmp/資料.pdf">PDF</a>')).toBe('<a href="C:/tmp/資料.pdf">PDF</a>');
+  });
+
+  test("外を指す src・href は落とす（https・//ホスト・javascript:・data:・UNC）。img の src と a の href だけが対象", () => {
+    expect(sanitizeDesc('<img src="https://example.com/x.png">')).toBe("<img />");
+    expect(sanitizeDesc('<img src="//example.com/x.png">')).toBe("<img />");
+    expect(sanitizeDesc('<a href="javascript:alert(1)">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="data:text/html,x">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="\\\\host\\share\\a.xlsx">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="java\nscript:alert(1)">x</a>'), "間の改行はブラウザが取り除くので、通さない").toBe("<a>x</a>");
+    expect(sanitizeDesc('<div src="secretary/a.png">x</div>')).toBe("<div>x</div>");
+    expect(sanitizeDesc('<span href="secretary/a.md">x</span>')).toBe("<span>x</span>");
+  });
+
+  test("実体参照で書いた外の行き先も落とす（ブラウザは属性値の実体参照を解いてから読む）", () => {
+    expect(sanitizeDesc('<a href="http&#58;//evil.example/">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="&#106;avascript:alert(1)">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<a href="http&colon;//evil.example/">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeDesc('<img src="http&#58;//example.com/x.png">')).toBe("<img />");
+    expect(sanitizeDesc('<img src="secretary/a&amp;b.png">'), "& を含む値は、解いた後を数え上げないために通さない").toBe("<img />");
+  });
+
+  test("a は閉じるタグを書くタグ（開いたままなら最後で閉じる）。img は 1 つで閉じる", () => {
+    expect(sanitizeDesc('<a href="secretary/a.md">未閉じ')).toBe('<a href="secretary/a.md">未閉じ</a>');
+    expect(sanitizeDesc('<img src="secretary/a.png">')).toBe('<img src="secretary/a.png" />');
+  });
+
+  test("svg の幾何と線の属性は通す（d・points・viewBox・marker-end・stroke-width・text-anchor）", () => {
+    expect(sanitizeDesc('<svg viewBox="0 0 100 20"><polyline points="0,10 90,10" marker-end="url(#a)" stroke-width="2" /><path d="M0 0Z" /><text x="5" text-anchor="middle">t</text></svg>')).toBe(
+      '<svg viewBox="0 0 100 20"><polyline points="0,10 90,10" marker-end="url(#a)" stroke-width="2" /><path d="M0 0Z" /><text x="5" text-anchor="middle">t</text></svg>',
+    );
+  });
+
+  test("marker の id は svg の中だけで通す（marker-end=\"url(#a)\" の指す先）。外の id は落とす", () => {
+    expect(sanitizeDesc('<svg><defs><marker id="a"><path d="M0 0Z" /></marker></defs><path d="M0 0" marker-end="url(#a)" /></svg>')).toBe(
+      '<svg><defs><marker id="a"><path d="M0 0Z" /></marker></defs><path d="M0 0" marker-end="url(#a)" /></svg>',
+    );
+    expect(sanitizeDesc('<div id="todoDlg">x</div>')).toBe("<div>x</div>");
+  });
+
+  test("class は部品の一覧だけ通す（画面のほかの class を借りられないように）", () => {
+    expect(sanitizeDesc('<span class="desc-step extra icon-btn">x</span>')).toBe('<span class="desc-step">x</span>');
+    expect(sanitizeDesc('<span class="tag-turn">x</span>')).toBe("<span>x</span>");
+  });
+
+  test("知らないタグはタグだけ落として中身（文字）は残す。対応の取れない閉じタグは落とし、開いたままは閉じる", () => {
+    expect(sanitizeDesc("<h1>題</h1><p>本文 <b>太字</b></p>")).toBe("題<p>本文 <b>太字</b></p>");
+    expect(sanitizeDesc('<div class="desc-flow">a</div></div>')).toBe('<div class="desc-flow">a</div>');
+    expect(sanitizeDesc('<span class="desc-em">未閉じ')).toBe('<span class="desc-em">未閉じ</span>');
+    expect(sanitizeDesc("<!-- ひみつ --><br>")).toBe("<br />");
+  });
+
+  test("文字はそのまま（実体参照は保つ）。タグにしない < は &lt; にする", () => {
+    expect(sanitizeDesc("1 < 2 &amp; 3")).toBe("1 &lt; 2 &amp; 3");
+  });
+
+  test("タグがあるときだけ HTML。Markdown と <https://…> は HTML にしない", () => {
+    expect(isDescHtml('<div class="desc-flow">設計</div>')).toBe(true);
+    expect(isDescHtml("**太字** と `code`\n\n- 箇条書き")).toBe(false);
+    expect(isDescHtml("参照：<https://example.com>")).toBe(false);
+  });
+
+  test("画面に渡す形：HTML なら bodyHtml（サニタイズ済み）と、一覧に出す 1 行の body。Markdown は body のまま", () => {
+    expect(descView('<div class="desc-flow"><span class="desc-step">設計</span></div>')).toEqual({
+      body: "設計",
+      bodyHtml: '<div class="desc-flow"><span class="desc-step">設計</span></div>',
+    });
+    expect(descView("**太字** の説明")).toEqual({ body: "**太字** の説明" });
+    expect(descView("")).toEqual({});
+    expect(plainDesc("<p>本文 &amp; 続き</p>")).toBe("本文 & 続き");
+  });
+});
+
+describe("画面に渡す TODO の説明（snapshot・todoDetail）", () => {
+  const body = '<p>なぜ：<span class="desc-note">期限が近い</span></p><div class="desc-flow"><span class="desc-step">設計</span></div>';
+
+  test("snapshot は、サニタイズした bodyHtml と 1 行の body を渡す。保存した body は変えない", () => {
+    const d = desk([todo("t1", { body })]);
+    const t = snapshot(d).todos[0];
+    expect(t.bodyHtml).toContain('<div class="desc-flow">');
+    expect(t.body).toBe("なぜ：期限が近い 設計");
+    expect(d.todos[0].body).toBe(body);
+  });
+
+  test("todoDetail も同じ形で渡す（タグのない本文は body だけ）", () => {
+    const d = desk([todo("t1", { body }), todo("t2", { body: "**Markdown** のまま" })]);
+    const one = (id: string) => todoDetailMsg(d, id, (x) => (x === id ? { kind: "todo", todo: d.todos.find((t) => t.id === id)! } : null), () => undefined);
+    expect(one("t1").todo).toMatchObject({ bodyHtml: expect.stringContaining("<p>") });
+    expect(one("t2").todo).toEqual(expect.objectContaining({ body: "**Markdown** のまま" }));
+    expect(one("t2").todo).not.toHaveProperty("bodyHtml");
+  });
+});
+
+describe("画面の部品と色（style.css・changes.js）", () => {
+  // 説明の HTML の規則（コメントの見出しから、最後の .desc-fig の規則まで）
+  const from = CSS.indexOf("/* 説明の HTML（.desc。");
+  const DESC_CSS = CSS.slice(from, CSS.indexOf(".desc .desc-fig .desc-strong", from));
+
+  test("部品の class は、すべて style.css に規則がある（一覧と見た目が離れない）", () => {
+    for (const c of DESC_CLASSES) expect(DESC_CSS, `.${c}`).toContain(`.${c}`);
+  });
+
+  test("4 つの部品（流れの矢印・時系列・人の発言・状態の札）が揃っている", () => {
+    for (const c of ["desc-flow", "desc-step", "desc-time", "desc-say", "desc-tag"]) expect(DESC_CSS).toContain(`.${c}`);
+    expect(DESC_CSS, "流れの矢印は CSS が描く").toMatch(/\.desc \.desc-step \+ \.desc-step::before \{ content: "→"/);
+  });
+
+  test("説明の色は変数からだけ取る（直の色を書かない）。light と dark の両方に、その変数がある", () => {
+    expect(DESC_CSS).toContain("var(--accent)");
+    expect(DESC_CSS).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
+    const light = CSS.slice(CSS.indexOf(":root {"), CSS.indexOf(':root[data-theme="dark"] {'));
+    const dark = CSS.slice(CSS.indexOf(':root[data-theme="dark"] {'), CSS.indexOf(':root[data-theme="light"] {'));
+    for (const v of ["--accent", "--warn", "--ok", "--muted", "--text", "--line"]) {
+      expect(light, `light の ${v}`).toContain(`${v}:`);
+      expect(dark, `dark の ${v}`).toContain(`${v}:`);
+    }
+  });
+
+  test("変化の一覧は、本文の前 → 後を出さない（要約と詳細だけ）。外した描き手も残さない", () => {
+    const js = src("js/views/changes.js");
+    expect(js).not.toContain("bodyDiff");
+    expect(js).not.toContain("penBody");
+    expect(js).toContain('d.field !== "body"'); // 本文の差は行にしない
+    expect(src("js/redpen.js")).not.toContain("penBody");
+    expect(CSS).not.toContain(".diff-body");
+  });
+
+  test("説明の中の画像とリンクは、一覧の 1 行には出さない（絵のパスと札の文字だけを残す）", () => {
+    const d = descView('<p>本文</p><img src="secretary/図.png" alt="図"><a href="secretary/報告.xlsx">報告書</a>');
+    expect(d.bodyHtml).toBe('<p>本文</p><img src="secretary/図.png" alt="図" /><a href="secretary/報告.xlsx">報告書</a>');
+    expect(d.body).toBe("本文 報告書");
+  });
+
+  test("TODO の詳細は、サニタイズ済みの HTML をそのまま置く（Markdown に通さない）。画像とリンクは文と同じ書き換えを通す", () => {
+    const js = src("js/views/todo-dialog.js");
+    expect(js).toContain("t.bodyHtml");
+    expect(js).toContain('linkRefs(mdHtml(t.bodyHtml, "dlg-body desc"))');
+    expect(js, "HTML を Markdown に通すと、タグが文字になる").not.toContain("mdDiv(t.bodyHtml");
+    expect(js).toContain('linkRefs(mdDiv(t.body, "dlg-body"))'); // タグのない古い本文は Markdown のまま
+    expect(js).toContain('import { mdDiv, mdHtml, userBubble } from "../md.js";');
+  });
+});

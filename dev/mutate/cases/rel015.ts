@@ -28,7 +28,7 @@ export default {
     // quoteTodo（画面）
     m(L, "枠：quoteTodo でなく付け先の先頭で決める", String.raw`(typeof m?.quoteTodo === "string" && /^t\d+$/.test(m.quoteTodo) ? m.quoteTodo : null)`, "(m?.todos?.[0] ?? null)"),
     m(L, "枠：quoteTodo の形を確かめない", String.raw` && /^t\d+$/.test(m.quoteTodo)`, ""),
-    m(G, "枠：同じ TODO の札も上に重ねる", "!!id && plan.runs.some((r) => r.id === id && r.s === at)", "false"), // startsBand（todo-tags.js）。帯が始まるメッセージでは送り元の札を省く。壊すと、見出しと同じ TODO が枠にも重なって出る
+    m(G, "枠：同じ TODO の札も上に重ねる", "!!id && plan.runs.some((r) => r.id === id && r.s === at && !r.folded)", "false"), // startsBand（todo-tags.js）。帯が始まるメッセージでは送り元の札を省く。壊すと、見出しと同じ TODO が枠にも重なって出る
     m(G, "枠：帯が始まるメッセージでも送り元の札を重ねる（fromBoxOf）", "!src || startsBand(plan, at, src) ? null : fromBox(t)", "fromBox(t)"), // fromBoxOf（todo-tags.js）。送り元の枠を出す・省くの判断（talk.js:490 が従う）を壊す変異。quote-todo.test.ts の fromBoxOf の節が落とす
     // NO_TODO_RE
     // 届く形
@@ -40,8 +40,8 @@ export default {
     m(N, "届く形：s を作業として引かない", 'if (id.startsWith("s")) {', "if (false) {"),
     m(N, "届く形：期限がなくても期限を出す", "due ? `・期限", "true ? `・期限"),
     m(N, "届く形：期限を M/D にしない", "`${Number(m[1])}/${Number(m[2])}`", "`${m[1]}/${m[2]}`"),
-    m(N, "届く形：済んだ TODO の状態を出さない", 't.doneAt ? "済んだ" : turnLabel(t.turn)', "turnLabel(t.turn)"),
-    m(N, "届く形：返事の書き方の行を出さない", '    "Reply via `chat_post`, and specify related to-dos using `chat_tag`. If anything is worth remembering — even what the user says only in passing, like a counterpart\'s traits — save it to memory.",\n', ""),
+    m(N, "届く形：済んだ TODO の状態を出さない", 't.doneAt ? "済んだ" : t.turn ? turnLabel(t.turn)', "false ? \"済んだ\" : t.turn ? turnLabel(t.turn)"),
+    m(N, "届く形：返事の書き方の行を出さない", '    "Reply via `chat_post`, and specify related to-dos using `chat_tag`. Save the user\'s own judgement axes and preferences to memory, and what you learn about people and places to `work/knowledge/`.",\n', ""),
     // NO_TODO_RE（TODO がない・秘書の付け先（todos）がないの断りを拾う）
     m(L, "NO_TODO_RE：付け先（todos）がない を拾わない", "/^(TODO |付け先（todos）)がない/", "/^(TODO )がない/"),
     m(L, "NO_TODO_RE：TODO がない を拾わない", "/^(TODO |付け先（todos）)がない/", "/^(付け先（todos）)がない/"),

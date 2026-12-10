@@ -257,7 +257,7 @@ describe("ひな形の層", () => {
         for (const f of readdirSync(ws, { recursive: true }) as string[]) if (statSync(join(ws, f)).isFile() && !f.startsWith("data")) expect(readFileSync(join(ws, f), "utf8"), f).not.toContain("windows-mcp");
       }
       for (const rel of [".hisho/AGENTS.md", ".hisho/claude-code.md", "CLAUDE.md", "secretary/agent.md"]) expect(has(rel), `${os} ${rel}`).toBe(true);
-      for (const rel of ["secretary/skills/onboarding/SKILL.md", "secretary/skills/scheduling/SKILL.md", ".claude/skills/deck-making/SKILL.md", ".claude/skills/writing/SKILL.md", ".claude/skills/review-and-test/SKILL.md", ".claude/skills/sources/SKILL.md", "secretary/skills/checkups/SKILL.md", "secretary/skills/agents/SKILL.md"]) expect(has(rel), `${os} ${rel}（エンジンが持つスキルは置かない）`).toBe(false);
+      for (const rel of ["secretary/skills/onboarding/SKILL.md", "secretary/skills/scheduling/SKILL.md", ".claude/skills/deck-making/SKILL.md", ".claude/skills/writing/SKILL.md", ".claude/skills/review-and-test/SKILL.md", ".claude/skills/sources/SKILL.md", "secretary/skills/checkups/SKILL.md", "secretary/skills/agents/SKILL.md", "secretary/skills/knowledge/SKILL.md"]) expect(has(rel), `${os} ${rel}（エンジンが持つスキルは置かない）`).toBe(false);
     }
     expect(placedBy.win32.filter((r) => !placedBy.darwin.includes(r)).sort()).toEqual(["secretary/.mcp.json", "secretary/settings.json"]);
     expect(placedBy.darwin).toEqual(placedBy.linux);

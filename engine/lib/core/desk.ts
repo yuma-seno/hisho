@@ -18,6 +18,7 @@ import { backupSuffix, classify } from "./form.ts";
 import * as view from "./desk-view.ts";
 import { searchChat } from "./chat-search.ts";
 import { noTodo } from "./desk-view.ts";
+import { descView, type DescBody } from "./desc-html.ts";
 
 // 書き込みの検証。道具（秘書）からも画面（ユーザー）からも、机に書く前にここを通る。不正なら理由を付けて断る（何も保存しない）
 const filled = (v: unknown, what: string) => {
@@ -364,9 +365,9 @@ export class Desk {
   // 画面が持っていない古い作業・TODO を番号で引く（画面に渡すのは、開いているものと直近 7 日に済んだものだけ。済んだ TODO・作業は消さずに持っているので、それより前のものは、画面がリンクや開くときに頼む）。
   // works＝s は作業、t は作業に移った古い t の移った先。todos＝t は TODO そのもの（作業に移っていないもの）。受け取った文字列（max 件まで）すべてに、works と todos の両方で答える：
   // 形の違うもの（t12・s3 の形でない）・ないものは null（画面が答えを待ち続けないように）。max は画面と共有する上限（protocol.js の REF_LOOKUP_MAX）。文字列でないものは答えに入れない
-  lookupRefs(ids: unknown, max: number): { works: Record<string, Work | null>; todos: Record<string, Todo | null> } {
+  lookupRefs(ids: unknown, max: number): { works: Record<string, Work | null>; todos: Record<string, (Todo & DescBody) | null> } {
     const works: [string, Work | null][] = [];
-    const todos: [string, Todo | null][] = [];
+    const todos: [string, (Todo & DescBody) | null][] = [];
     if (Array.isArray(ids))
       for (const id of ids.slice(0, max)) {
         if (typeof id !== "string") continue;
@@ -379,7 +380,7 @@ export class Desk {
           else if (r) todo = r.todo;
         }
         works.push([id, work]);
-        todos.push([id, todo]);
+        todos.push([id, todo && { ...todo, ...descView(todo.body) }]); // 説明が HTML なら、開いたときのためにサニタイズした写しも渡す
       }
     return { works: Object.fromEntries(works), todos: Object.fromEntries(todos) }; // "__proto__" のような名前も、ふつうの項目として入る
   }
@@ -440,7 +441,7 @@ export class Desk {
       throw new Error(`元の言葉が ${[...ts.map((t) => `k${t.id}`), ...um.map((m) => m.id)].join("・")} のユーザーの書き込みに見つからない（言い換えず、書き込みの文をそのまま引く。空白・改行の違いは見ない。空白を除いて ${MIN_QUOTE} 字に満たない言葉は、書き込み 1 件の全文のときだけ通る）`);
   }
 
-  add(by: By, a: { turn?: Turn; title: string; priority: number; weight?: Weight; due?: string; body?: string; quote: string; link: string; summary: string; detail: string; mirror?: string }) {
+  add(by: By, a: { turn?: Turn; title: string; priority: number; weight?: Weight; due?: string; body?: string; bodyFile?: string; quote: string; link: string; summary: string; detail: string; mirror?: string }) {
     this.writable();
     if (a.turn !== undefined) checkTurn(a.turn);
     filled(a.title, "題名（title）");
@@ -452,7 +453,7 @@ export class Desk {
     this.checkMirror(a.mirror);
     this.checkWhy(a);
     const res = this.tx(() => {
-      const t: Todo = { id: `t${++this.seq}`, ...(a.turn ? { turn: a.turn } : {}), title: a.title.trim(), priority: a.priority, ...(a.weight ? { weight: a.weight } : {}), ...(a.due ? { due: a.due } : {}), ...(a.body ? { body: a.body } : {}), quote: a.quote.trim(), link: a.link.trim(), createdAt: now(), updatedAt: now() };
+      const t: Todo = { id: `t${++this.seq}`, ...(a.turn ? { turn: a.turn } : {}), title: a.title.trim(), priority: a.priority, ...(a.weight ? { weight: a.weight } : {}), ...(a.due ? { due: a.due } : {}), ...(a.body ? { body: a.body, ...(a.bodyFile ? { bodyFile: a.bodyFile } : {}) } : {}), quote: a.quote.trim(), link: a.link.trim(), createdAt: now(), updatedAt: now() };
       this.todos.push(t);
       const diff: Diff[] = FIELDS.map((field) => ({ field, after: fieldOf(t, field) })).filter((d) => d.after !== undefined);
       const ch = this.record({ by, action: "add", todo: t.id, title: t.title, ...(t.turn ? { turn: t.turn } : {}), summary: a.summary, detail: a.detail, diff, ...(a.mirror ? { mirror: a.mirror } : {}) });
@@ -463,7 +464,7 @@ export class Desk {
     return res;
   }
 
-  update(by: By, a: { id: string; turn?: Turn | ""; title?: string; priority?: number; weight?: Weight; due?: string; body?: string; quote?: string; link?: string; summary: string; detail: string; mirror?: string }) {
+  update(by: By, a: { id: string; turn?: Turn | ""; title?: string; priority?: number; weight?: Weight; due?: string; body?: string; bodyFile?: string; quote?: string; link?: string; summary: string; detail: string; mirror?: string }) {
     this.writable();
     const t0 = this.requireTodo(a.id, "変える");
     if (t0.doneAt) throw new Error(`済んだ TODO は変えられない: ${a.id}（要るなら新しく足す）`);
@@ -487,7 +488,17 @@ export class Desk {
       if (a.priority !== undefined) t.priority = a.priority;
       if (a.weight !== undefined) t.weight = a.weight;
       if (a.due !== undefined) a.due ? (t.due = a.due) : delete t.due;
-      if (a.body !== undefined) a.body ? (t.body = a.body) : delete t.body;
+      if (a.body !== undefined) {
+        // 写しを置き換えたら、元の指し先も置き換える（写しを消したら、指し先も消す）
+        if (a.body) {
+          t.body = a.body;
+          if (a.bodyFile) t.bodyFile = a.bodyFile;
+          else delete t.bodyFile;
+        } else {
+          delete t.body;
+          delete t.bodyFile;
+        }
+      }
       if (a.quote !== undefined) t.quote = a.quote.trim();
       if (a.link !== undefined) t.link = a.link.trim();
       t.updatedAt = now();

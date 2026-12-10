@@ -1050,7 +1050,7 @@ describe("closedAt のない閉じたチケット", () => {
 
 // ---- 変化の行（snapshot） ----
 describe("変化の行（snapshot）", () => {
-  test("TODO×日で 1 行。ユーザー本人の操作は出さず、途中の記録は steps で渡す。本文の前後は 4000 字で切る。既読の欄は持たない", () => {
+  test("TODO×日で 1 行。ユーザー本人の操作は出さず、途中の記録は steps で渡す。本文の前 → 後は渡さない。既読の欄は持たない", () => {
     const x = mk();
     x.desk.add("user", { ...A, title: "ユーザーの" });
     const t = x.desk.add("secretary", { ...A, body: "あ".repeat(5000) }).todo;
@@ -1060,10 +1060,13 @@ describe("変化の行（snapshot）", () => {
     expect(snap.changes[0]).toMatchObject({ todo: t.id, kinds: ["add"] });
     expect(snap.changes[0]).not.toHaveProperty("unread");
     expect(snap.changes[0].steps).toHaveLength(2);
-    for (const id of snap.changes[0].steps) expect(snap.steps[id]).toBeDefined();
-    const body = snap.changes[0].diff.find((d: any) => d.field === "body")!;
-    expect(body.after!.length).toBeLessThan(4100);
-    expect(x.desk.changes[1].diff!.find((d) => d.field === "body")!.after!.length).toBe(5000); // 記録は切らない
+    for (const id of snap.changes[0].steps) {
+      expect(snap.steps[id]).toBeDefined();
+      expect(snap.steps[id].diff?.some((d) => d.field === "body") ?? false).toBe(false); // 途中の記録も本文の前後は渡さない
+    }
+    expect(snap.changes[0].diff.some((d) => d.field === "body")).toBe(false);
+    expect(snap.changes[0].diff.map((d) => d.field)).toContain("title"); // 本文以外の差は今までどおり
+    expect(x.desk.changes[1].diff!.find((d) => d.field === "body")!.after!.length).toBe(5000); // 記録（changes.jsonl）は切らない
   });
 });
 

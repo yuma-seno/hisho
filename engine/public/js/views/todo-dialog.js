@@ -6,7 +6,7 @@
 import { composer } from "../composer.js";
 import { on, send } from "../conn.js";
 import { fold } from "../fold.js";
-import { mdDiv, userBubble } from "../md.js";
+import { mdDiv, mdHtml, userBubble } from "../md.js";
 import { linkTitle } from "../md-link-logic.js";
 import { listedTodo } from "../refs-logic.js";
 import { linkRefs, oldRefs } from "../refs.js";
@@ -239,7 +239,10 @@ function build(t) {
     ...(done && d?.closed ? [closedEl(d.closed)] : []),
     ...source(t),
   ];
-  if (t.body) out.push(h("div", { class: "dlg-block" }, linkRefs(mdDiv(t.body, "dlg-body"))));
+  // 説明（本文）：サーバーがサニタイズした HTML をそのまま置く（画面ではスクリプトを動かさない）。タグのない古い本文は Markdown のまま。
+  // 画像のパスと、ファイルへのリンクは、文（mdDiv）と同じ書き換えを通す（mdHtml。サーバーがローカルのパスだけ通している）
+  if (t.bodyHtml) out.push(h("div", { class: "dlg-block" }, linkRefs(mdHtml(t.bodyHtml, "dlg-body desc"))));
+  else if (t.body) out.push(h("div", { class: "dlg-block" }, linkRefs(mdDiv(t.body, "dlg-body"))));
   if (!d) return [...out, div("muted", "読み込み中…")];
   const works = d.works ?? [];
   if (works.length) out.push(sec("dlg:memo", false, "秘書の作業", works.length, works.map(workEl)));
