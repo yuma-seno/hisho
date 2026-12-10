@@ -1,4 +1,5 @@
-// TODO の一覧の行（todo.js の listRow）：右端の列に印（新規・返信あり・秘書の番）を出し、turn を持たない行（あなたのTODO）に色の class を付ける。DOM は作らず、要素の代わりの入れ物で見る
+// TODO の一覧の行（todo.js の todoRow）：左上に札（番号・印か区分・PJ）を並べ、題名はその下に全幅で置く。
+// 説明文は出さず、右端に文字の印も出さない。DOM は作らず、要素の代わりの入れ物で見る（見た目ではなく、何が並ぶかを見る）
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
@@ -8,6 +9,10 @@ const had = (globalThis as any).document;
 beforeAll(() => ((globalThis as any).document = { createElement: el, querySelectorAll: () => [], querySelector: () => null, addEventListener: () => {} }));
 afterAll(() => ((globalThis as any).document = had));
 const kids = (e: El) => e.kids.flatMap((k) => [k, ...kids(k)]);
+const has = (e: El, cls: string) => String(e.className).split(/\s+/).includes(cls);
+const withCls = (e: El, cls: string) => kids(e).filter((k) => has(k, cls));
+// 行の中の文字（要素の並び順）
+const texts = (e: El) => kids(e).filter((k) => k.textContent).map((k) => k.textContent);
 
 // style.css の色を、ライト（:root）とダーク（:root[data-theme="dark"]）のモードごとに読む。var(--x) は同じモードの値で置き換える
 function palette() {
@@ -46,29 +51,102 @@ const red = (hex: string) => {
   return h <= 15 || h >= 345; // 色相が赤（0°）のまわり＝橙や黄は入らない
 };
 
-describe("TODO の一覧の行（listRow）", () => {
-  test("右端の列に印を出し、行に区分の class を付ける（色は style.css の .t-none・.c-last.mark）", async () => {
-    const { listRow } = (await import("../public/js/views/todo.js")) as any;
-    // あなたのTODO の行：右端は印（秘書の番）。class は mark＋印の名前（style.css が色を決める）
-    const r: El = listRow({ id: "t1", title: "返事が要る" }, { href: "#/todo/t1", last: "秘書の番", lastCls: "mark owed", cls: "t-none" });
-    expect(r.className).toContain("t-none");
-    const last = kids(r).find((k) => k.className.includes("todo-last"))!;
-    expect(last.className).toBe("c-last todo-last mark owed");
-    expect(last.textContent).toBe("秘書の番");
-    expect(kids(r).find((k) => k.className.includes("todo-row-title"))!.textContent).toBe("返事が要る");
+// 行を作る。mark はサーバーの snapshot.mark（TODO の ID → 印）
+async function todoRowOf(t: Record<string, unknown>, mark: Record<string, string> = {}) {
+  const { S } = (await import("../public/js/state.js")) as any;
+  S.desk = { mark };
+  return ((await import("../public/js/views/todo.js")) as any).todoRow(t, { href: `#/todo/${t.id}`, cls: "t-none" }) as El;
+}
+
+describe("TODO の一覧の行（todoRow）：左上の札", () => {
+  test("1 段目に札が並び（番号・印・PJ の順）、題名はその下の段に置く", async () => {
+    const r = await todoRowOf({ id: "t1", title: "返事が要る", pj: "経費精算" }, { t1: "owed" });
+    const [badges] = withCls(r, "todo-row-badges");
+    expect(badges.kids.map((k) => k.textContent)).toEqual(["t1", "秘書の番", "PJ 経費精算"]);
+    // 札の段は題名より前（左上）。題名は行の全幅を使う段に置く（style.css の grid-area）
+    const order = r.kids.map((k) => k.className);
+    expect(order.indexOf("todo-row-badges")).toBeLessThan(order.indexOf("todo-row-title"));
+    expect(withCls(r, "todo-row-title").map((k) => k.textContent)).toEqual(["返事が要る"]);
   });
-  test("人待ちの行は「人待ち」を出し、済んだ行には印を出さない（呼ぶ側が渡す last が空）", async () => {
-    const { listRow } = (await import("../public/js/views/todo.js")) as any;
-    const w: El = listRow({ id: "t2", title: "外の人待ち" }, { href: "#/todo/t2", last: "人待ち", lastCls: "mark waiting", cls: "t-waiting" });
-    expect(w.className).toContain("t-waiting");
-    expect(kids(w).find((k) => k.className.includes("todo-last"))!.textContent).toBe("人待ち");
-    const d: El = listRow({ id: "t3", title: "済んだ", doneAt: "2026-11-25T00:00:00Z" }, { href: "#/todo/t3" });
-    expect(d.className).toContain("done");
-    expect(kids(d).find((k) => k.className.includes("todo-last"))!.textContent).toBe("");
+
+  test("札にカーソルを合わせると、意味がチップ（title 属性）で出る", async () => {
+    const r = await todoRowOf({ id: "t1", title: "返事が要る" }, { t1: "owed" });
+    const [badges] = withCls(r, "todo-row-badges");
+    for (const b of badges.kids) expect(b.attrs.title).toBeTruthy(); // 番号・印・PJ のどれにも
+    expect(withCls(r, "mark-badge")[0].attrs.title).toContain("秘書の番");
   });
-  test("style.css に、行の印の色（秘書の番・返信あり・人待ち）とあなたのTODO・人待ちの色がある", () => {
+
+  test("人待ちの行は区分の札を出し、印は出さない（ボールは相手にある）", async () => {
+    const r = await todoRowOf({ id: "t2", title: "外の人待ち", turn: "waiting" }, { t2: "owed" });
+    expect(withCls(r, "turn-badge").map((k) => k.textContent)).toEqual(["人待ち"]);
+    expect(withCls(r, "mark-badge")).toEqual([]);
+    expect(withCls(r, "turn-badge")[0].attrs.title).toContain("人待ち");
+  });
+
+  test("読めない区分は「区分がおかしい」の札にし、読んだ値をチップに出す", async () => {
+    const r = await todoRowOf({ id: "t3", title: "区分が変", turn: "you" });
+    const [turn] = withCls(r, "turn-badge");
+    expect(turn.textContent).toBe("区分がおかしい");
+    expect(has(turn, "bad")).toBe(true);
+    expect(turn.attrs.title).toContain("you");
+  });
+
+  test("PJ の付いた行には PJ の値を出し、付いていない行には出さない（「PJ なし」は行に出さない）", async () => {
+    expect(texts(await todoRowOf({ id: "t4", title: "見積書", pj: "経費精算" }))).toContain("PJ 経費精算");
+    expect(texts(await todoRowOf({ id: "t5", title: "見積書" })).filter((s) => s.includes("PJ"))).toEqual([]);
+  });
+});
+
+describe("TODO の一覧の行（todoRow）：出さないもの", () => {
+  test("説明文（body）は出さない（題名だけで読む）", async () => {
+    const r = await todoRowOf({ id: "t6", title: "見積書を確かめる", body: "A さんに送る前に、金額と納期を見る" });
+    expect(withCls(r, "todo-row-l2")).toEqual([]);
+    expect(texts(r).filter((s) => s.includes("金額と納期"))).toEqual([]);
+    expect(withCls(r, "todo-row-title").map((k) => k.textContent)).toEqual(["見積書を確かめる"]);
+  });
+
+  test("行の右端の文字の印（.c-last）はもう無い。右端は期限と重さ・優先度だけ", async () => {
+    const r = await todoRowOf({ id: "t7", title: "返事が要る", due: "2026-12-01", weight: "heavy", priority: 70 }, { t7: "owed" });
+    expect(withCls(r, "c-last")).toEqual([]);
+    expect(texts(r).filter((s) => s === "秘書の番")).toHaveLength(1); // 印は左上の札に 1 つだけ
+    expect(withCls(r, "c-due")[0].kids.map((k) => k.textContent).join("")).toMatch(/^期限 /);
+    expect(withCls(r, "c-pri")[0].kids.map((k) => k.textContent)).toEqual(["重", "優先度 70"]);
+  });
+
+  test("行を開くリンクは、行に重ねる空の a。開く先と、読み上げの名前を持つ", async () => {
+    const r = await todoRowOf({ id: "t8", title: "見積書を確かめる" });
+    const [link] = r.kids;
+    expect(link.className).toBe("todo-row-link");
+    expect(link.attrs.href).toBe("#/todo/t8");
+    expect(link.attrs["aria-label"]).toBe("t8 見積書を確かめる（詳細を開く）"); // 中に文字が無いので、名前は aria-label が持つ
+    expect(link.kids).toEqual([]);
+  });
+});
+
+describe("style.css：TODO の行の札と、題名の段", () => {
+  test("札の段は題名の上（行の 1 段目）。題名は全幅の段に置く", () => {
     const css = readFileSync("engine/public/style.css", "utf8");
-    for (const sel of [".t-none", ".t-waiting", ".todo-row > .c-last.mark.owed", ".todo-row > .c-last.mark.answered", ".todo-row > .c-last.mark.waiting", ".tag-turn.mark.m-owed"]) expect(css).toContain(sel);
+    expect(css).toContain('.todo-row.with-badges { grid-template-columns: minmax(0, 1fr) 88px 124px; grid-template-areas: "badges badges badges" "title pri due"');
+    expect(css).toContain(".todo-row-badges { grid-area: badges;");
+    // 右端の文字の印の色は、札の色に置き換えた（残っていない）
+    expect(css).not.toContain(".todo-row > .c-last.mark");
+    for (const sel of [".mark-badge.new", ".mark-badge.answered", ".mark-badge.owed", ".turn-badge.waiting"]) expect(css).toContain(sel);
+  });
+  test("狭い画面でも崩れない：札・題名・右の列を縦に積む（札の段の中では折り返す）", () => {
+    const css = readFileSync("engine/public/style.css", "utf8");
+    expect(css).toContain('.todo-row.with-badges { grid-template-columns: 88px 124px minmax(0, 1fr); grid-template-areas: "badges badges badges" "title title title" "pri due due"');
+    expect(css).toContain("flex-wrap: wrap");
+  });
+  test("札は、行に重ねたリンクより上に置く（カーソルを合わせるとチップが出る）。札の段は押してもリンクを邪魔しない", () => {
+    const css = readFileSync("engine/public/style.css", "utf8");
+    const rule = (head: string) => css.slice(css.indexOf(head), css.indexOf("}", css.indexOf(head)) + 1);
+    expect(rule(".todo-row-badges {")).toContain("position: relative");
+    expect(rule(".todo-row-badges {")).toContain("pointer-events: none");
+    expect(rule(".todo-row-badges > * {")).toContain("pointer-events: auto");
+  });
+  test("style.css に、区分の色（あなたのTODO・人待ち）と、詳細の印の札の色がある", () => {
+    const css = readFileSync("engine/public/style.css", "utf8");
+    for (const sel of [".t-none", ".t-waiting", ".tag-turn.mark.m-owed"]) expect(css).toContain(sel);
   });
   test("あなたのTODO の色は灰でなく、人待ちの色は赤（ライト・ダークとも）", () => {
     const t = palette();

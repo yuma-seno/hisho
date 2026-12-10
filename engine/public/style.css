@@ -848,7 +848,8 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
 /* TODO の一覧 */
 .todo-rows { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
 .todo-rows > * + * { border-top: 1px solid var(--line-2); }
-/* 一覧の行：題・本文は左、番号・重さ・優先度・期限・最後は決まった幅の列（題の長さで位置が動かない）。狭い画面では、題・本文の下に同じ列を並べる */
+/* 一覧の行：題・本文は左、番号・重さ・優先度・期限・最後は決まった幅の列（題の長さで位置が動かない）。狭い画面では、題・本文の下に同じ列を並べる。
+   TODO の一覧だけは .with-badges の形（左上の札の段と、題名の段）を使う */
 .todo-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 40px 88px 124px 72px; grid-template-areas: "title id pri due last" "body id pri due last"; column-gap: 10px; row-gap: 2px; align-items: center; padding: 10px 14px 10px 16px; box-shadow: inset 3px 0 0 var(--tc, var(--line)); }
 .todo-row.cur { background: var(--active); }
 .todo-row:hover { background: var(--hover); }
@@ -863,12 +864,26 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
 .todo-row > .c-pri { grid-area: pri; position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; min-width: 0; }
 .todo-row > .c-due { grid-area: due; min-width: 0; }
 .todo-row > .c-last { grid-area: last; font-size: 12px; color: var(--muted); white-space: nowrap; text-align: right; }
-/* 行の右端の印（無印の TODO）。秘書の番がいちばん重い（返事が要る） */
-.todo-row > .c-last.mark.owed { color: var(--mark-owed); font-weight: 600; }
-.todo-row > .c-last.mark.answered { color: var(--text-2); }
-.todo-row > .c-last.mark.waiting { color: var(--turn-waiting); }
 .todo-row > .c-due > * { display: inline-block; max-width: 100%; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .todo-row.done .todo-row-title { color: var(--muted); font-weight: 500; text-decoration: line-through; }
+/* TODO の行（.with-badges）：左上に札（番号・印か区分・PJ）を 1 段に並べ、題名はその下に全幅で置く。
+   札を題名の横に並べると題名の領域が狭くなり、1〜2 行で読めなくなるため。右の列（重さ・優先度・期限）は題名の段に残す。
+   札は折り返すので、幅が足りなければ 1 段の中で折り返す（行の形は崩れない） */
+.todo-row.with-badges { grid-template-columns: minmax(0, 1fr) 88px 124px; grid-template-areas: "badges badges badges" "title pri due"; row-gap: 4px; padding: 11px 14px 13px 16px; }
+/* 札の段：行に重ねたリンクより上に置き（札にカーソルを合わせたときのチップを出すため。優先度の列と同じ仕組み）、
+   段そのものはリンクを邪魔しない（空いている所を押すと、これまでどおり詳細が開く） */
+.todo-row-badges { grid-area: badges; position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; pointer-events: none; }
+.todo-row-badges > * { pointer-events: auto; } /* 札は押しても何もしない（ホバーのチップだけ） */
+@media (pointer: coarse) { .todo-row-badges > * { pointer-events: none; } } /* 指で触る画面にはカーソルが無いので、札の上でも押すと詳細が開く */
+.todo-row-badges .tag-id { padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; }
+/* 印（新規・返信あり・秘書の番）と区分（人待ち）の札。字は名前のまま、意味はカーソルを合わせたときのチップ（title 属性）で出す。
+   色は、右端に文字で出していたころと同じ（秘書の番と人待ちは赤、新規は青紫、返信ありは薄い字） */
+.mark-badge, .turn-badge { padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 650; line-height: 1.75; white-space: nowrap; }
+.mark-badge.new { background: var(--accent-soft); color: var(--accent); }
+.mark-badge.answered { background: var(--hover); color: var(--text-2); }
+.mark-badge.owed { background: var(--danger-soft); color: var(--mark-owed); }
+.turn-badge.waiting { background: color-mix(in srgb, var(--turn-waiting) 14%, transparent); color: var(--turn-waiting); }
+.turn-badge.bad { background: var(--danger-soft); color: var(--danger); }
 .todo-done { margin-top: 18px; }
 
 .dwork { margin: 8px 0; padding: 8px 12px; border-radius: 10px; background: var(--hover); }
@@ -975,6 +990,8 @@ a.dlg-quote:hover { background: var(--active); }
 @media (max-width: 860px) {
   .msg { gap: 8px; }
   .todo-row { grid-template-columns: 40px 88px 124px minmax(0, 1fr); grid-template-areas: "title title title title" "body body body body" "id pri due last"; row-gap: 4px; padding-left: 14px; align-items: baseline; }
+  /* TODO の行は、札・題名・右の列（重さ・優先度・期限）の順に縦へ積む（札は段の中で折り返す）。左の余白は、ほかの行と同じ 14px に戻す（題名の幅を狭めない） */
+  .todo-row.with-badges { grid-template-columns: 88px 124px minmax(0, 1fr); grid-template-areas: "badges badges badges" "title title title" "pri due due"; align-items: center; padding-left: 14px; }
 }
 .msg-meta > * { flex: none; }
 
