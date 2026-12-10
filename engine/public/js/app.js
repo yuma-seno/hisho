@@ -5,7 +5,7 @@ import { connect, on, resumeEvents, revive, send } from "./conn.js";
 import { backdropCloses, basePlan, closePlan, escTarget, isBackdropTap, nextMark, shouldRender } from "./dlg-nav.js";
 import { syncPush } from "./push.js";
 import { applyPrefs } from "./prefs.js";
-import { railTodos, shortDue } from "./rail-logic.js";
+import { RAIL_TODO_MAX, railTodoNext, railTodos, shortDue } from "./rail-logic.js";
 import { canonical, canonicalFix, chatJumpId, parse } from "./route.js";
 import { S, agentOf, agentsInOrder, cardsFor, dotOf, isOldAgent, isPinned, onState } from "./state.js";
 import { usageBox, usageKey } from "./usage.js";
@@ -187,7 +187,7 @@ function renderTabs() {
     return `<a href="${href}" class="tab ${tab === k ? "on" : ""}" data-tab="${k}">${icon(ic)}<span class="tab-label">${label}</span>${badge(n, cls)}</a>`;
   });
   setHtml("tabbar", links.join(""));
-  setHtml("railTabs", links.slice(0, -1).map((l, i) => (TABS[i][0] === "todo" ? railTodo(l, tab === "todo") : l)).join("")); // 左の列のタブは、エージェント以外（エージェントは下の段）。TODO は、無印の行を下に出す
+  setHtml("railTabs", links.slice(0, -1).map((l, i) => (TABS[i][0] === "todo" ? railTodo(tab === "todo") : l)).join("")); // 左の列のタブは、エージェント以外（エージェントは下の段）。TODO は、無印の行を下に出す段にする
   renderCardsPill();
   renderWork();
   renderPause();
@@ -197,15 +197,21 @@ function renderTabs() {
   updateTitleCount();
 }
 
-// ---------------- 左の列の段（PC）：エージェント ----------------
-// アコーディオン。見出しの行を押すと開け閉めし、この端末に覚える（既定は開く）。
-// 見出しの右に、その画面を開くリストのアイコン。今いる画面の段は見出しに色を付ける。
-// 行は平らな行
+// ---------------- 左の列の段（PC）：TODO・エージェント ----------------
+// 段はアコーディオン。見出しの行を押すと開け閉めし、この端末に覚える（既定は開く）。
+// 見出しの右に、その画面を開くリストのアイコン。今いる画面の段は見出しに色を付ける。行は平らな行
 const RAIL_SECS = [
   // [段, 名前, アイコン, 画面]
   ["agents", "エージェント", "agents", "#/agents"],
 ];
 const railOpen = { agents: true, todo: true, ...store.get("rail.open", {}) };
+// 段ひとつ（TODO もエージェントも同じ形。押し所・見た目・動きを揃える）。body は開いているときだけ呼ぶ
+function railSec(k, label, ic, href, on, body, bd = "") {
+  const open = !!railOpen[k];
+  const fold = `<button type="button" class="tab rail-fold" data-sec="${k}" aria-expanded="${open}" title="${open ? "畳む" : "開く"}">${icon(ic)}<span class="tab-label">${label}</span>${icon("chevron", "rail-chev")}${bd}</button>`;
+  const act = `<a class="rail-act" href="${href}" title="${label}の画面" aria-label="${label}の画面">${icon("list")}</a>`;
+  return `<section class="rail-sec"><div class="rail-head ${on ? "on" : ""}">${fold}${act}</div>${open ? `<div class="rail-body">${body()}</div>` : ""}</section>`;
+}
 // エージェント：全部。秘書を上に固定し、あなたの返事を待っているもの、最近動いた順（狭い列なので、エージェントの画面と違って PJ では分けない）。
 // 48 時間動いていないものは「古いもの」に、しまったものは「しまったもの」に畳む
 function railAgents() {
@@ -221,34 +227,34 @@ function railAgents() {
     `<a href="#/retired/${encodeURIComponent(a.name)}" class="rail-agent ret ${a.name === cur ? "on" : ""}" title="${esc(a.purpose || "")}">${avatar(a.name, a.label, "sm")}<span class="rail-agent-name">${esc(a.label)}</span></a>`;
   return live.map(row).join("") + fold("old", "古いもの", old.map(row)) + fold("retired", "しまったもの", S.retired.map(retRow));
 }
-// TODO：タブそのものを見出しにし（右に開け閉めの矢印）、下に無印の行（上から 5 件、残りは「ほか N 件」で TODO の画面へ）。0 件なら、ふつうのタブだけ。
-// 並びは TODO の画面と同じ。期限の色も同じ。詳細が開いている TODO の行には色を付ける
-function railTodo(link, onTab) {
-  const { rows, more } = railTodos(S.desk?.todos);
-  if (!rows.length) return link;
-  const open = !!railOpen.todo;
+// TODO の段に今出す件数。「ほか N 件」を押すたびに 5 件ずつ増える（この画面を開いている間だけ覚える。全件出たら「ほか」は消える）
+let railTodoShown = RAIL_TODO_MAX;
+// TODO：無印の行（人待ちは出さない）。並びは TODO の画面と同じ。期限の色も同じ。詳細が開いている TODO の行には色を付ける
+function railTodo(onTab) {
+  const { rows, more } = railTodos(S.desk?.todos, railTodoShown);
   const cur = dlgOf(parse(location.hash));
   const row = (t) => {
     const due = shortDue(t.due);
     return `<a href="#/todo/${encodeURIComponent(t.id)}" class="rail-row ${t.id === cur ? "on" : ""}" title="${esc(t.title)}"><span class="rail-pre">${esc(t.id)}</span><span class="rail-title">${esc(t.title)}</span>${due ? `<span class="rail-due ${todoView.dueClass(t.due)}">${due}</span>` : ""}</a>`;
   };
-  const body = open ? `<div class="rail-body">${rows.map(row).join("")}${more ? `<a href="#/todo" class="rail-more">ほか ${more} 件</a>` : ""}</div>` : "";
-  const tog = `<button type="button" class="rail-tog" data-sec="todo" aria-expanded="${open}" title="${open ? "畳む" : "開く"}">${icon("chevron", "rail-chev")}</button>`;
-  return `<div class="rail-todo"><div class="rail-todo-head ${onTab ? "on" : ""}">${link}${tog}</div>${body}</div>`;
+  const body = () => rows.map(row).join("") + (more ? `<button type="button" class="rail-more">ほか ${more} 件</button>` : "");
+  return railSec("todo", "TODO", "todo", "#/todo", onTab, body);
 }
 const RAIL_BODY = { agents: railAgents };
 function renderRailSecs(tab) {
   const html = RAIL_SECS.map(([k, label, ic, href]) => {
     const [n, cls] = badgeOf(k);
-    const open = !!railOpen[k];
-    const fold = `<button type="button" class="tab rail-fold" data-sec="${k}" aria-expanded="${open}" title="${open ? "畳む" : "開く"}">${icon(ic)}<span class="tab-label">${label}</span>${icon("chevron", "rail-chev")}${badge(n, cls)}</button>`;
-    const acts = `<a class="rail-act" href="${href}" title="${label}の画面" aria-label="${label}の画面">${icon("list")}</a>`;
-    return `<section class="rail-sec"><div class="rail-head ${tab === k ? "on" : ""}">${fold}${acts}</div>${open ? `<div class="rail-body">${RAIL_BODY[k]()}</div>` : ""}</section>`;
+    return railSec(k, label, ic, href, tab === k, RAIL_BODY[k], badge(n, cls));
   }).join("");
   setHtml("railSecs", html);
 }
 const toggleRail = (e) => {
-  const b = e.target.closest(".rail-fold, .rail-tog");
+  if (e.target.closest(".rail-more")) {
+    // 「ほか N 件」：画面へ飛ばず、その場で 5 件ずつ増やす（全件出たら、この行は消える）
+    railTodoShown = railTodoNext(railTodoShown, railTodos(S.desk?.todos).total);
+    return renderTabs();
+  }
+  const b = e.target.closest(".rail-fold");
   if (!b) return;
   railOpen[b.dataset.sec] = !railOpen[b.dataset.sec];
   store.set("rail.open", railOpen);
