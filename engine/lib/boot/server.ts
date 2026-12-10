@@ -20,7 +20,7 @@ import { openArgs } from "../os/desktop.ts";
 import { startWeb } from "../web/http.ts";
 import { publicFile } from "./assets.ts";
 import { writeBase } from "./base.ts";
-import { SELF_ROOT } from "./self-cmd.ts";
+import { SELF_ROOT, selfVersion } from "./self-cmd.ts";
 import { startArchivePatrol } from "./archive-patrol.ts";
 import { wireArchiveSearch } from "./archive-search.ts";
 import { allIdle } from "../core/update.ts";
@@ -162,7 +162,7 @@ export function runServer(port: number, exitRestart: number) {
   });
 
   try {
-    const server = startWeb(port, publicFile, openArgs);
+    const server = startWeb(port, publicFile, openArgs, selfVersion());
     log(`Web 画面: http://127.0.0.1:${port}/（${server.url}）`);
     log(`エンジンの場所: ${SELF_ROOT}`); // 更新で版が変わったか（server.log で見分ける）
   } catch (e) {

@@ -19,6 +19,7 @@ export const TO_SERVER = {
   interrupt: { agent: "live", fields: {} },
   stopTask: { agent: "live", fields: { taskId: "string" } },
   rebuild: { agent: "live", fields: {} },
+  rename: { agent: "live", fields: { label: "string" } }, // 表示名を変える（定義の label の行だけを書き換える）
   search: { fields: { q: "string" } },
   desk: { fields: {} },
   usageDetail: { fields: {} },

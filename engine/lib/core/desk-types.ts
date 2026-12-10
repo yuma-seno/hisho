@@ -1,9 +1,11 @@
 // 秘書の机の型と、値の検査（純粋なもの）。机の規則は desk.ts、読み込みの直しは desk-migrate.ts、見せ方は desk-view.ts
-// TODO の区分は turn（あなたの番・人待ち・秘書が対応中）。前の版の段（lane：user・sec・now・soon・wait）は、移す前の形を読むところ（desk-migrate.ts・変化の記録の読み替え）だけに残る
+// TODO の区分は turn の 2 つ：無印（turn を持たない）と waiting（外の人待ちで、秘書が付ける）。ボールの所在は、付いたチャットの書き込みから印（mark）で出す
+// 前の版の区分（you・working）と段（lane：user・sec・now・soon・wait）は、移す前の形を読むところ（desk-migrate.ts・変化の記録の読み替え）だけに残る
 export type By = "user" | "secretary";
-export const DESK_VERSION = 2; // todo.json の形の番号（今のコードが読み書きできる最大）。desk.ts と、置き場（desk-store.ts）が同じ番号で読み分ける
-// 前の版の段の名前。変化の記録は書き換えないので、前の段のまま名前を出す
+export const DESK_VERSION = 3; // todo.json の形の番号（今のコードが読み書きできる最大）。desk.ts と、置き場（desk-store.ts）が同じ番号で読み分ける
+// 前の版の段・区分の名前。変化の記録は書き換えないので、前の名前のまま出す
 export const OLD_LANE_LABEL: Record<string, string> = { now: "今すぐ（前の段）", soon: "近いうちに（前の段）" };
+export const OLD_TURN_LABEL: Record<string, string> = { you: "あなたの番（前の区分）", working: "秘書が対応中（前の区分）" };
 // 画面・読み取りに出すかの判断（保存では消さない）：済んだ日時が cut（ms）より新しいか。済んでいない・日時が読めないものは、出す側に残す（読めない値で隠れないように）
 export const keepDone = (doneAt: string | undefined, cut: number) => !doneAt || !(Date.parse(doneAt) <= cut);
 // 優先度：0〜100 の整数（大きいほど先）。無くてもよい。読み込んだ値がおかしければ、並べるときは無いものと同じに扱う
@@ -17,16 +19,26 @@ export const ymd = (y: number, m: number, d: number) => {
 };
 export const isDue = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && ymd(+s.slice(0, 4), +s.slice(5, 7), +s.slice(8, 10)) === s;
 
-// k113：区分（turn）。段（lane）は、移したあとの TODO にはない。古い記録を読むところだけに残る（desk-migrate.ts）
-export type Turn = "you" | "waiting" | "working";
-export const TURNS: Turn[] = ["you", "waiting", "working"]; // 一覧の並び順
-export const TURN_LABEL: Record<Turn, string> = { you: "あなたの番", waiting: "人待ち", working: "秘書が対応中" };
-export const turnLabel = (t: string) => TURN_LABEL[t as Turn] ?? OLD_LANE_LABEL[t] ?? `区分がおかしい（${t}）`;
+// 区分（turn）：無印と waiting の 2 つ。無印は turn を持たない（ボールの所在は、付いたチャットの書き込みから出る）。
+// waiting は外の人（顧客・チームの人など）の返事・結果待ちで、秘書が付ける
+export type Turn = "waiting";
+export const TURNS: Turn[] = ["waiting"];
+export const TURN_ORDER: (Turn | undefined)[] = [undefined, "waiting"]; // 一覧の並び（無印が先。undefined は turn を持たないもの）
+export const TURN_LABEL: Record<Turn, string> = { waiting: "人待ち" };
+export const NO_TURN_LABEL = "無印"; // turn を持たない TODO の呼び名（値ではない）
+// 区分の名前。無印は「無印」、前の版の区分・段の名前は、そのまま（記録を読むところだけ）
+export const turnLabel = (t?: string) => (!t ? NO_TURN_LABEL : TURN_LABEL[t as Turn] ?? OLD_TURN_LABEL[t] ?? OLD_LANE_LABEL[t] ?? `区分がおかしい（${t}）`);
+
+// 印（mark）：無印の TODO に出す、ボールの所在。TODO に付いたチャットの書き込みだけで決まる（既読は見ない。開いただけでは変わらない）
+//   new＝ユーザーの書き込みがまだない（新規）／answered＝ユーザーが書いたあとに秘書が書いた（返信あり）／owed＝最後がユーザーの書き込み（秘書の番）
+export type Mark = "new" | "answered" | "owed";
+export const MARK_LABEL: Record<Mark, string> = { new: "新規", answered: "返信あり", owed: "秘書の番" };
+export const markOf = (ms: { by: By }[]): Mark => (ms.some((m) => m.by === "user") ? (ms.at(-1)?.by === "user" ? "owed" : "answered") : "new");
 
 // quote（元の言葉）・link（元の場所）：ユーザーの依頼の元の文と、その場所。要約・言い換えを重ねるうちに依頼の中身が消えるのを防ぐ。型では任意（古い 94 件にない）。todo_add では今どおり必須
 export type Todo = {
   id: string; // "t218"…（seq は今の続き。番号は重ならない）
-  turn: Turn;
+  turn?: Turn; // 無印は無い。waiting だけが値を持つ
   title: string;
   priority?: number; // 0〜100。byPriority は今のまま
   due?: string;
@@ -72,10 +84,11 @@ export type Work = {
 // 変わった欄（前と後）。足したときは後だけ。画面で「何がどう変わったか」を見せるのに使う
 export type Field = "turn" | "title" | "priority" | "due" | "body" | "quote" | "link";
 export type Diff = { field: Field; before?: string; after?: string };
-// 変化の記録。新しい記録は turn・from（前の区分）を持つ。前の版の記録（lane・from が前の段）は、読むときに normalizeChange が直す（changes.jsonl は書き換えない）
+// 変化の記録。新しい記録は turn・from（前の区分）を持つ（無印のときは turn を持たない）。前の版の記録（lane・from が前の段）は、読むときに normalizeChange が直す（changes.jsonl は書き換えない）
 export type Change = {
   id: string; ts: string; by: By; action: "add" | "update" | "done" | "reopen" | "remove"; todo: string; title: string;
-  turn: Turn; from?: Turn;
+  turn?: Turn;
+  from?: Turn;
   lane?: string; // 前の版の段（user・sec・now・soon・wait）。旧記録にだけある。読むときに normalizeChange が turn に直して消す（新しい記録には付けない）
   summary: string; detail: string; diff?: Diff[]; audience?: Audience;
   mirror?: string; // 元のユーザー発言の m ID（付いた記録は、変化の一覧で隠す）
