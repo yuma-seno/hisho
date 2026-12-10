@@ -411,6 +411,28 @@ describe("チャットの道具と通知", () => {
     expect((await tools.chat_tag.handle({ id: "m2", todos: ["t1"] })).text).toBe("付けた: m2 → t1");
     expect((await tools.chat_tag.handle({ id: "m2", todos: [] })).text).toBe("付けた: m2 → （なし）");
   });
+  test("chat_tag：範囲（id〜to）なら、間のメッセージ全部に足し、もとから付いていた付け先は消さない", async () => {
+    const { tools, desk } = ctxOf();
+    for (const title of ["題", "題 2", "題 3"]) await tools.todo_add.handle({ title, ...Q, ...WHY });
+    await tools.chat_post.handle({ text: "1", todos: ["t1"] }); // m1
+    desk.chatPost("user", { text: "2" }); // m2
+    await tools.chat_post.handle({ text: "3", todos: [] }); // m3
+    desk.chatPost("user", { text: "4", todos: ["t2"] }); // m4
+    await tools.chat_post.handle({ text: "5", todos: ["t3"] }); // m5
+    expect((await tools.chat_tag.handle({ id: "m2", to: "m4", todos: ["t1"] })).text).toBe("付けた: m2〜m4（3 通）→ t1");
+    expect(desk.messages.map((m) => m.todos)).toEqual([["t1"], ["t1"], ["t1"], ["t2", "t1"], ["t3"]]);
+  });
+  test("chat_tag：範囲にないメッセージ・逆の番号・ない TODO は断り、1 通も付けない", async () => {
+    const { tools, desk, dir } = ctxOf();
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
+    await tools.chat_post.handle({ text: "1", todos: [] }); // m1
+    desk.chatPost("user", { text: "2" }); // m2
+    const before = readFileSync(join(dir, "chat.jsonl"), "utf8");
+    expect((await tools.chat_tag.handle({ id: "m1", to: "m9", todos: ["t1"] })).isError).toBe(true);
+    expect((await tools.chat_tag.handle({ id: "m2", to: "m1", todos: ["t1"] })).isError).toBe(true);
+    expect((await tools.chat_tag.handle({ id: "m1", to: "m2", todos: ["t9"] })).isError).toBe(true);
+    expect(readFileSync(join(dir, "chat.jsonl"), "utf8")).toBe(before);
+  });
   test("閉じた TODO に付いていたタグは、付け直しのとき残せる（古い版で消えた TODO は desk-chat.test で確かめる）", async () => {
     const { tools, desk } = ctxOf();
     await tools.todo_add.handle({ title: "題", ...Q, ...WHY });
