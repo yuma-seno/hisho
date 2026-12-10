@@ -134,9 +134,17 @@ describe("TODO の追加", () => {
   });
   test("省いた欄は持たない", () => {
     const t = mk().desk.add("secretary", A).todo;
-    expect("due" in t || "body" in t || "ticket" in t || "lane" in t).toBe(false);
-    const u = mk().desk.add("secretary", { ...A, due: "", body: "" }).todo;
-    expect("due" in u || "body" in u).toBe(false);
+    expect("due" in t || "body" in t || "ticket" in t || "lane" in t || "pj" in t).toBe(false);
+    const u = mk().desk.add("secretary", { ...A, due: "", body: "", pj: "" }).todo;
+    expect("due" in u || "body" in u || "pj" in u).toBe(false);
+  });
+  test("PJ：前後の空白は落とし、中の空白は 1 つにまとめる。diff に pj が入る", () => {
+    const x = mk();
+    const r = x.desk.add("secretary", { ...A, pj: "  経費  精算 " });
+    expect(r.todo.pj).toBe("経費 精算");
+    expect(r.change.diff!.find((d) => d.field === "pj")).toEqual({ field: "pj", after: "経費 精算" });
+    expect(x.reopen().get("t1")!.pj).toBe("経費 精算");
+    expect(mk().desk.add("secretary", { ...A, pj: "あ".repeat(20) }).todo.pj).toHaveLength(20); // 上限ちょうどは通る
   });
   test("新しい記録の audience はいつも human（人待ちでも）", () => {
     const x = mk();
@@ -185,6 +193,8 @@ describe("TODO の追加", () => {
     ["期限が存在しない日", { due: "2026-02-30" }],
     ["期限に曜日付き", { due: "2026-11-12（木）" }],
     ["本文が空白だけ", { body: "  \n" }],
+    ["PJ が文字でない", { pj: 5 }],
+    ["PJ が長すぎる", { pj: "あ".repeat(21) }],
     ["元の場所がないチケット", { link: "k99" }],
     ["元の場所が秘書のメッセージ", { link: "m1" }],
     ["要約が空", { summary: "" }],
@@ -320,6 +330,19 @@ describe("TODO の更新", () => {
     expect(x.desk.update("secretary", { id: "t1", priority: 0, ...WHY }).todo.priority).toBe(0);
     expect(x.desk.update("secretary", { id: "t1", priority: 0, ...WHY }).change.diff).toEqual([]); // 変わらない欄は diff に出ない
   });
+  test("PJ：付け替え・空文字で消す。前後とも diff に残り、pj が変わるだけなら区分の from は付かない", () => {
+    const x = setup();
+    const a = x.desk.update("secretary", { id: "t1", pj: " 採用 ", ...WHY });
+    expect(a.todo.pj).toBe("採用");
+    expect(a.change.diff).toEqual([{ field: "pj", before: undefined, after: "採用" }]);
+    const b = x.desk.update("secretary", { id: "t1", pj: "経費精算", ...WHY });
+    expect(b.change.diff).toEqual([{ field: "pj", before: "採用", after: "経費精算" }]);
+    expect(b.change.from).toBeUndefined();
+    const c = x.desk.update("secretary", { id: "t1", pj: "", ...WHY });
+    expect("pj" in c.todo).toBe(false);
+    expect(c.change.diff).toEqual([{ field: "pj", before: "経費精算", after: undefined }]);
+    expect(x.reopen().get("t1")!.pj).toBeUndefined();
+  });
   test("元の言葉・場所は直せる（変えたあとの組を確かめる）", () => {
     const x = setup();
     expect(x.desk.update("secretary", { id: "t1", quote: " 新しい言葉 ", ...WHY }).todo.quote).toBe("新しい言葉");
@@ -358,6 +381,8 @@ describe("TODO の更新", () => {
     ["期限が日付でない", { due: "明日" }],
     ["期限が存在しない日", { due: "2026-06-31" }],
     ["本文が空白だけ", { body: "   " }],
+    ["PJ が文字でない", { pj: 5 }],
+    ["PJ が長すぎる", { pj: "あ".repeat(21) }],
     ["元の場所がないチケット", { link: "k99" }],
     ["要約が空", { summary: "" }],
     ["詳細が空白だけ", { detail: " " }],
@@ -532,6 +557,24 @@ describe("todo_list の文（todoText・todoDetail）", () => {
     expect(s).toContain("本文だよ");
     expect(s).toContain("引いた言葉");
     expect(() => x.desk.todoDetail("t9")).toThrow(/TODO がない/);
+  });
+  test("PJ は一覧の 1 行にも 1 件の中身にも出る。付けていないものには出さない。読めない値は値ごと「おかしい」と出す", () => {
+    const dir = fresh();
+    putJson(dir, "todo.json", { version: 2, seq: 3, items: [todo({ id: "t1", priority: 10, pj: "経費精算" }), todo({ id: "t2", priority: 10 }), todo({ id: "t3", priority: 10, pj: 5 as never })] });
+    const x = mk(dir);
+    const line = (id: string) => x.desk.todoText().split("\n").find((l) => l.includes(`[${id}]`))!;
+    expect(line("t1")).toContain("PJ：経費精算");
+    expect(line("t2")).not.toContain("PJ");
+    expect(line("t3")).toContain("PJ がおかしい（5）");
+    expect(x.desk.todoDetail("t1")).toContain("PJ：経費精算");
+    expect(x.desk.todoDetail("t2")).not.toContain("PJ");
+  });
+  test("画面に渡す形：読めない PJ（文字でない・長すぎる）は ok.pj が false。無いもの・空文字は読める（空は読み込みで消す）", () => {
+    const dir = fresh();
+    putJson(dir, "todo.json", { version: 2, seq: 4, items: [todo({ id: "t1" }), todo({ id: "t2", pj: "採用" }), todo({ id: "t3", pj: 5 as never }), todo({ id: "t4", pj: "あ".repeat(21) }), todo({ id: "t5", pj: "" })] });
+    const snap = mk(dir).desk.snapshot().todos;
+    expect(Object.fromEntries(snap.map((t) => [t.id, t.ok.pj]))).toEqual({ t1: true, t2: true, t3: false, t4: false, t5: true });
+    expect("pj" in snap.find((t) => t.id === "t5")!).toBe(false);
   });
   test("区分の値が読めないときは、人待ちと言わずに「区分がおかしい」と出す（一覧・詳細）", () => {
     const x = mk();

@@ -12,7 +12,7 @@ import { WEIGHT_LABELS, turnName } from "./turns.js";
 
 // 種類の札（TODO の行の札と同じ形・言葉・色）
 const ACT = { add: ["新しい", "k-new"], update: ["変更", "k-upd"], done: ["済んだ", "k-done"], remove: ["消した", "k-del"] };
-const FIELD = { turn: "区分", title: "題名", priority: "優先度", weight: "重さ", due: "期限", quote: "元の言葉", link: "元の場所" };
+const FIELD = { turn: "区分", title: "題名", priority: "優先度", weight: "重さ", due: "期限", pj: "PJ", body: "本文", quote: "元の言葉", link: "元の場所" };
 const opened = new Map(); // 開け閉めしたもの（キー → 開閉。既定と同じに戻したら消す）
 let box = null;
 let active = false;

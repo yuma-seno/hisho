@@ -37,7 +37,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
     has: (a) => ["secretary", "dev", "pm"].includes(a),
     names: () => ["secretary", "dev", "pm"],
     labelOf: (a) => `L-${a}`,
-    listAgents: () => [{ name: "dev", label: "開発", purpose: "直す", phase: "open", busy: true }, { name: "pm", label: "PM", purpose: "見る", phase: "closed", busy: false }],
+    listAgents: () => [{ name: "dev", label: "開発", purpose: "直す", pj: "経費精算", phase: "open", busy: true }, { name: "pm", label: "PM", purpose: "見る", pj: "", phase: "closed", busy: false }],
     desk,
     workspace: ws,
     remind: {
@@ -101,9 +101,9 @@ describe("send・list_agents・request", () => {
     expect(b).toEqual({ text: "自分には送れない", isError: true });
     expect(relayed).toEqual([]);
   });
-  test("list_agents は 1 行ずつ（作業中の印つき）", async () => {
+  test("list_agents は 1 行ずつ（PJ と、作業中の印つき）", async () => {
     const { tools } = ctxOf();
-    expect((await tools.list_agents.handle({})).text).toBe("dev | 開発 | 直す | open（作業中）\npm | PM | 見る | closed");
+    expect((await tools.list_agents.handle({})).text).toBe("dev | 開発 | 直す | 経費精算 | open（作業中）\npm | PM | 見る | PJ なし | closed");
   });
   test("request は元の言葉・場所を確かめ、おかしければ何も配らない", async () => {
     const { tools, relayed } = ctxOf();
@@ -222,6 +222,29 @@ describe("机の道具（TODO・作業）", () => {
     expect((await tools.todo_update.handle({ id: "t1", bodyPath: "todos/../secretary.html", ...WHY })).text).toContain("todos/ の中の .html だけ");
     expect((await tools.todo_update.handle({ id: "t1", bodyPath: "todos/none.html", ...WHY })).text).toContain("説明のファイルがない");
     expect((await tools.todo_update.handle({ id: "t1", bodyPath: "todos/empty.html", ...WHY })).text).toContain("説明のファイルが空");
+  });
+  test("todo_add・todo_update は PJ を受け、付け替え・空文字で消せる。文字でない・長すぎる PJ は断り、何も保存しない", async () => {
+    const { tools, desk } = ctxOf();
+    await tools.todo_add.handle({ title: "題", ...Q, ...WHY, pj: " 経費 精算 " });
+    expect(desk.get("t1")?.pj).toBe("経費 精算");
+    expect(text(await tools.todo_update.handle({ id: "t1", ...WHY, pj: "採用" }))).toBe("変えた: t1");
+    expect(desk.get("t1")?.pj).toBe("採用");
+    const before = JSON.stringify([desk.todos, desk.changes]);
+    for (const pj of [5, "あ".repeat(21)]) expect((await tools.todo_update.handle({ id: "t1", ...WHY, pj } as any)).isError).toBe(true);
+    expect(JSON.stringify([desk.todos, desk.changes])).toBe(before);
+    expect((await tools.todo_add.handle({ title: "題", ...Q, ...WHY, pj: 5 } as any)).isError).toBe(true);
+    expect(desk.todos).toHaveLength(1);
+    await tools.todo_update.handle({ id: "t1", ...WHY, pj: "" });
+    expect(desk.get("t1")?.pj).toBeUndefined();
+  });
+  test("todo_list は PJ を 1 行に出す（付けていないものには出さない）。id を渡した 1 件にも出る", async () => {
+    const { tools } = ctxOf();
+    await tools.todo_add.handle({ title: "経費の確認", ...Q, ...WHY, pj: "経費精算" });
+    await tools.todo_add.handle({ title: "ふつうの題", ...Q, ...WHY });
+    const s = text(await tools.todo_list.handle({}));
+    expect(s).toContain("PJ：経費精算");
+    expect(s.split("\n").find((l) => l.includes("ふつうの題"))).not.toContain("PJ");
+    expect(text(await tools.todo_list.handle({ id: "t1" }))).toContain("PJ：経費精算");
   });
   test("chat_read：ない TODO を渡すと断る（空の答えと区別がつかないため）。付いたメッセージがあれば、TODO が閉じたあとでも読める", async () => {
     const { tools, desk } = ctxOf();

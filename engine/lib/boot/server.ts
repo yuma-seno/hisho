@@ -1,7 +1,7 @@
 // サーバー本体（hisho run から（lib/service.ts が読み込む）読み込む）。待ち受け・定期の見回り・起動時の立て直し・止め方
 import { existsSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { agents, defRel, loadAgents, type DefEvents } from "../app/agents.ts";
+import { agents, defRel, loadAgents, setDefReload, type DefEvents } from "../app/agents.ts";
 import "./wire.ts"; // 実行体の登録と画面への出来事のつなぎ（agents・session を使う前に）
 import { killWorkspace } from "./os-host.ts";
 import { recoverAtBoot } from "../core/recovery.ts";
@@ -80,6 +80,8 @@ const events: DefEvents = {
     onAgentRemoved(name, { dropForRetired: (n, tell) => dropForRetired(remindEnv(), n, tell, log), tell: (t) => notify(SECRETARY, t, { volatile: true }) }); // そのエージェント宛てのリマインドも消す。鳴っていなかったものは秘書にも 1 回知らせる
   },
 };
+// 画面から PJ を付け替えた（agent.md を書き換えた）とき、次の見回りを待たずに読み直す（web/ws.ts の pjSet）
+setDefReload(() => void loadAgents(events));
 
 export function runServer(port: number, exitRestart: number) {
   const other = servicePid(SERVER_PID, "run");

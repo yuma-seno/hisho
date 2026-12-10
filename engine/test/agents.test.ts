@@ -7,9 +7,9 @@ import { claudeDefReader } from "../lib/adapters/claude-code/definition.ts";
 import { diffAgents } from "../lib/core/agent-diff.ts";
 import type { Agent, DefText } from "../lib/core/agent-types.ts";
 
-const agent = (name: string, o: Partial<Agent> = {}): Agent => ({ name, label: `L-${name}`, purpose: "", body: "B", runtime: "claude-code", tools: ["github-watch"], driverConfig: { plugin: false }, procSig: "p0", ...o });
+const agent = (name: string, o: Partial<Agent> = {}): Agent => ({ name, label: `L-${name}`, pj: "", purpose: "", body: "B", runtime: "claude-code", tools: ["github-watch"], driverConfig: { plugin: false }, procSig: "p0", ...o });
 const persist = (a: Agent) => claudeDefReader.persist(a.driverConfig);
-const saved = (a: Agent, o: Partial<DefText> = {}): DefText => ({ label: a.label, body: a.body, purpose: a.purpose, model: a.model, effort: a.effort, runtime: a.runtime, tools: a.tools, ...persist(a), ...o });
+const saved = (a: Agent, o: Partial<DefText> = {}): DefText => ({ label: a.label, pj: a.pj, body: a.body, purpose: a.purpose, model: a.model, effort: a.effort, runtime: a.runtime, tools: a.tools, ...persist(a), ...o });
 
 describe("読み直しの差（diffAgents）", () => {
   test("指示か label が変わった・model か effort が変わった・実行体の設定が変わった・しまわれた、を分ける。控えと同じものは書き直さない", () => {
@@ -117,7 +117,7 @@ describe("BOM 付きの定義", () => {
       A.loadAgents({ unreadable: () => {}, defChanged() {}, modelChanged() {}, procChanged() {}, removed() {} } as any);
       expect(A.agents.get("bom-agent")?.label).toBe("名前");
       expect(A.agents.get("bom-agent")?.body).toBe("本文");
-      expect(A.retiredMeta("bom-gone")).toEqual({ label: "しまった", purpose: "目的 2" });
+      expect(A.retiredMeta("bom-gone")).toEqual({ label: "しまった", purpose: "目的 2", pj: "" });
     } finally {
       rmSync(dir, { recursive: true, force: true });
       rmSync(gone, { recursive: true, force: true });

@@ -1,7 +1,8 @@
-// エージェントの定義の型：共通の欄（label・purpose・本文・runtime・model・effort）と、実行体だけが読む欄（driverConfig）
+// エージェントの定義の型：共通の欄（label・pj・purpose・本文・runtime・model・effort）と、実行体だけが読む欄（driverConfig）
 export type Agent = {
   name: string;
   label: string;
+  pj: string; // PJ ラベル（画面の一覧のまとめ。自由文。空なら未設定）
   purpose: string;
   body: string;
   runtime: string; // 実行体の名前（書かなければ claude-code）
@@ -14,7 +15,7 @@ export type Agent = {
 };
 
 // 控えに残す定義（session.json。agent.md が壊れても、これで動かす）。settings は、driverConfig ができる前の版の欄（古い控えの読み取りだけ）
-export type DefText = { label: string; body: string; purpose?: string; model?: string; effort?: string; runtime?: string; tools?: string[]; driverConfig?: unknown; settings?: Record<string, unknown> };
+export type DefText = { label: string; body: string; pj?: string; purpose?: string; model?: string; effort?: string; runtime?: string; tools?: string[]; driverConfig?: unknown; settings?: Record<string, unknown> };
 
 // 実行体ごとの、定義の読み方。検証と既定値は実行体が持つ
 export interface DefReader {

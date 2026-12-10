@@ -1,13 +1,16 @@
 // エージェント：秘書とエージェントの会話の一覧と、全部の会話からの検索、使用量（スマホだけ。画面の下に固定）。
-// 並びは、秘書を上に固定し、あなたの返事を待っているもの（要対応）、ほかは最後に会話が動いた順。48 時間動いていないものは「古いもの」に畳む。
+// 並びは、秘書を上に固定し、ほかは PJ ラベルごとに畳む（PJ は agent.md の pj。会話の画面から付け替える）。
+// PJ のまとめの中は、あなたの返事を待っているもの（要対応）が先、ほかは最後に会話が動いた順。「PJ なし」は最後のまとめ。開け閉めはこの端末に覚える（既定は開く）。
 // しまったもの（agents/_retired/）は、最後に「しまったもの」に畳む（押すと、引き継ぎメモと会話を見るだけの画面）
 import { on, send } from "../conn.js";
-import { ACTIVITY, S, activityOf, agentsInOrder, cardsFor, dotOf, isOldAgent, isPinned, previewOf, retiredDay } from "../state.js";
+import { fold } from "../fold.js";
+import { ACTIVITY, S, activityOf, agentsInOrder, cardsFor, dotOf, isPinned, previewOf, retiredDay } from "../state.js";
 import { usageBox } from "../usage.js";
+import { byPj } from "./agents-logic.js";
 import { $, ago, avatar, div, esc, h, icon, iconBtn, oldFold, SECRETARY } from "../util.js";
 
 let uiRef = null;
-const openOld = new Set(); // 「古いもの」「しまったもの」を開いているか
+const openOld = new Set(); // 「しまったもの」を開いているか
 
 export function show(route, ui) {
   uiRef = ui;
@@ -22,23 +25,30 @@ function render(ui) {
   const box = ui.scroll("agents");
   if (!S.agents.length) return box.replaceChildren(div("empty", "読み込み中…"));
   const all = agentsInOrder();
-  const rest = all.filter((a) => !isPinned(a));
-  const old = rest.filter(isOldAgent);
-  const groups = [
-    ["要対応", rest.filter((a) => dotOf(a) === "wait")],
-    ["最近動いた順", rest.filter((a) => dotOf(a) !== "wait" && !old.includes(a))],
-  ];
   const page = div("page");
   page.append(h("section", { class: "ag-sec" }, ...all.filter(isPinned).map(row)));
-  for (const [title, list] of groups) if (list.length) page.append(h("section", { class: "ag-sec" }, h("h2", { class: "lane-h" }, h("span", { text: title }), h("span", { class: "count", text: String(list.length) })), ...list.map(row)));
-  if (old.length) page.append(oldFold(openOld, "old", old.map(row), "ag-sec"));
+  for (const g of byPj(all.filter((a) => !isPinned(a)), dotOf)) page.append(pjFold(g));
   if (S.retired.length) page.append(oldFold(openOld, "retired", S.retired.map(retiredRow), "ag-sec", "しまったもの", "見るだけ"));
-  page.append(div("muted small ag-note", "エージェントは秘書が作り、しまいます。会話を開くと、中で何をしているかが見られます（秘書以外には、ここから直接話しかけることもできます）。"));
+  page.append(div("muted small ag-note", "エージェントは秘書が作り、しまいます。会話を開くと、中で何をしているかが見られます（秘書以外には、ここから直接話しかけることもできます）。PJ は会話の画面の「その他」から付け替えられます。"));
   box.replaceChildren(page);
   // 使用量は、一覧の外（画面の下）に固定する。スマホだけ（PC は左の列の下に出ている）
   let foot = box.nextElementSibling;
   if (!foot?.classList.contains("ag-usage")) box.after((foot = div("ag-usage")));
   foot.replaceChildren(usageBox());
+}
+
+// PJ のまとめ（畳める。開け閉めはこの端末に覚える。既定は開く）。中身の決め方は views/agents-logic.js
+function pjFold(g) {
+  const k = `agent:pj:${g.pj}`;
+  const d = h(
+    "details",
+    { class: "ag-sec" },
+    h("summary", { class: "lane-h" }, h("span", { text: g.pj || "PJ なし" }), h("span", { class: "count", text: String(g.rows.length) })),
+    ...g.rows.map(row),
+  );
+  d.open = fold.get(k, true);
+  d.ontoggle = () => fold.set(k, d.open, true);
+  return d;
 }
 
 function row(a) {
@@ -57,7 +67,7 @@ function row(a) {
   );
 }
 
-// しまったもの：1 行目に名前としまった日、2 行目に目的（2 行まで）。状態の点は出さない
+// しまったもの：1 行目に名前としまった日、2 行目に PJ と目的（2 行まで）。状態の点は出さない
 function retiredRow(a) {
   return h(
     "a",
@@ -67,7 +77,7 @@ function retiredRow(a) {
       "span",
       { class: "ag-main" },
       h("span", { class: "ag-line1" }, h("b", { text: a.label }), h("time", { text: `しまった ${retiredDay(a.retiredAt)}` })),
-      a.purpose ? h("span", { class: "ag-line2" }, h("span", { class: "ag-prev", text: a.purpose })) : null,
+      a.pj || a.purpose ? h("span", { class: "ag-line2" }, a.pj ? h("span", { class: "tag pj", text: a.pj }) : null, a.purpose ? h("span", { class: "ag-prev", text: a.purpose }) : null) : null,
     ),
   );
 }

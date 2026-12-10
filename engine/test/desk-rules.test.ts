@@ -26,12 +26,14 @@ describe("snapshot が画面に渡す規則", () => {
     expect(s.todos.map((t) => t.id)).toEqual(["t3", "t2", "t5", "t4", "t6", "t1", "t7"]);
   });
 
-  test("TODO ごとに、区分・優先度・重さが読めるかを付ける", () => {
-    const [good, bad] = snapshot(desk([todo("t1", { priority: 0, weight: "heavy" }), todo("t2", { turn: "now", priority: 101, weight: "huge" })])).todos; // turn: now は前の段の名前で、今の区分ではない
-    expect(good.ok).toEqual({ turn: true, priority: true, weight: true });
-    expect(bad.ok).toEqual({ turn: false, priority: false, weight: false });
+  test("TODO ごとに、区分・優先度・重さ・PJ が読めるかを付ける", () => {
+    const [good, bad] = snapshot(desk([todo("t1", { priority: 0, weight: "heavy" }), todo("t2", { turn: "now", priority: 101, weight: "huge", pj: 5 })])).todos; // turn: now は前の段の名前で、今の区分ではない
+    expect(good.ok).toEqual({ turn: true, priority: true, weight: true, pj: true });
+    expect(bad.ok).toEqual({ turn: false, priority: false, weight: false, pj: false });
     expect(snapshot(desk([todo("t1", { priority: 1.5 })])).todos[0].ok).toMatchObject({ priority: false });
-    expect(snapshot(desk([todo("t1")])).todos[0].ok).toMatchObject({ priority: true, weight: true }); // 無いのは読める（作業と同じ）
+    expect(snapshot(desk([todo("t1")])).todos[0].ok).toMatchObject({ priority: true, weight: true, pj: true }); // 無いのは読める（作業と同じ）
+    expect(snapshot(desk([todo("t1", { pj: "経費精算" })])).todos[0].ok).toMatchObject({ pj: true });
+    expect(snapshot(desk([todo("t1", { pj: "あ".repeat(21) })])).todos[0].ok).toMatchObject({ pj: false });
   });
 
   test("区分の並び・名前（前の区分・前の段の名前も）", () => {

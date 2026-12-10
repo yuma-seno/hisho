@@ -1,5 +1,5 @@
 // 前の版の記録・書き間違いを、読み込むときに今の形に直す（机の規則 desk.ts から分けたもの）。記録（changes.jsonl）は書き換えない
-import { audienceOf, isDue, isPriority, isWeight, TURNS, ymd, type Change, type Todo, type Turn, type Work } from "./desk-types.ts";
+import { audienceOf, isDue, isPj, isPriority, isWeight, TURNS, ymd, type Change, type Todo, type Turn, type Work } from "./desk-types.ts";
 
 // 前の版の段「待っているもの」（wait）は、秘書が見張って知らせるものなので sec にまとめた（TODO にはせず作業 s にする）。前の版の TODO には lane だけがあり、turn は無い
 // 前の版の段（移す前の todo.json・古い変化の記録を読むところだけで使う）
@@ -52,6 +52,7 @@ export function normalizeTodos(items: unknown[]): { todos: Todo[]; broken: unkno
     if ((x.body as unknown) === null) delete x.body;
     else if (x.body !== undefined && typeof x.body !== "string") x.body = str(x.body);
     if ((x.priority as unknown) === null) delete x.priority; // null は「優先度なし」の書き間違い（期限の null と同じく黙って消す）
+    if ((x.pj as unknown) === null || (x.pj as unknown) === "") delete x.pj; // 空は「PJ なし」の書き間違い（同じく黙って消す）
   }
   return { todos, broken };
 }
@@ -183,6 +184,7 @@ export function oddTodoNotes(todos: Todo[], works: Work[] = []): string[] {
     if (x.turn !== undefined && !TURNS.includes(x.turn)) out.push(`TODO ${x.id}：区分がおかしい（${JSON.stringify(x.turn)}）`);
     if (x.ticket !== undefined && !(Number.isInteger(x.ticket) && x.ticket > 0)) out.push(`TODO ${x.id}：チケットの番号がおかしい（${JSON.stringify(x.ticket)}）`);
     if (x.priority !== undefined && !isPriority(x.priority)) out.push(`TODO ${x.id}：優先度がおかしい（${JSON.stringify(x.priority)}）`);
+    if (x.pj !== undefined && !isPj(x.pj)) out.push(`TODO ${x.id}：PJ がおかしい（${JSON.stringify(x.pj)}）`);
     if (x.weight !== undefined && !isWeight(x.weight)) out.push(`TODO ${x.id}：重さがおかしい（${JSON.stringify(x.weight)}）`);
   }
   for (const w of works) if (w.priority !== undefined && !isPriority(w.priority)) out.push(`作業 ${w.id}：優先度がおかしい（${JSON.stringify(w.priority)}）`);

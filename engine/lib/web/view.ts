@@ -26,6 +26,7 @@ export function snapshot() {
     return {
       name: a.name,
       label: a.label,
+      pj: a.pj,
       purpose: a.purpose,
       model,
       modelLabel: modelLabelOf(driverOf(a.runtime), model),

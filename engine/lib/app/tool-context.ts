@@ -25,7 +25,7 @@ export function toolContextFor(self: Sess): ToolContext {
     listAgents: () =>
       [...agents.values()].map((d) => {
         const s = sessions.get(d.name);
-        return { name: d.name, label: d.label, purpose: d.purpose, phase: s?.phase ?? "closed", busy: !!s?.busy };
+        return { name: d.name, label: d.label, purpose: d.purpose, pj: d.pj, phase: s?.phase ?? "closed", busy: !!s?.busy };
       }),
     desk,
     workspace: ROOT,
