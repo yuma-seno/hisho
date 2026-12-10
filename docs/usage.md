@@ -104,7 +104,7 @@ tools: [github-watch]
 - `update.lock`：更新が動いている間だけある（動いていないのに残ったら消してよい）。
 - `bad-versions.json`：移れなかった版の控え。
 - `clock\`：リマインドと休みの日の表（環境変数 `CLOCK_HOME` で変えられます。書くのはサーバーだけ）。
-- `chat-archive\`：保存庫（Windows 専用）の DB・設定・記録・自分の部品（環境変数 `CHAT_ARCHIVE_HOME` で変えられます）。
+- `chat-archive\`：保存庫の DB・設定・記録・自分の部品（環境変数 `CHAT_ARCHIVE_HOME` で変えられます。Mac・Linux の実機では未確認です）。
 - 以前の置き場所（`%LOCALAPPDATA%\clock`・`%LOCALAPPDATA%\chat-archive`）のデータは、自動では移しません。
 - 家の外：`~/.local/bin/hisho`（Windows は `hisho.cmd` も）が入口です。更新の確かめの控えは、ワークスペースの `data/release.json` にあります。
 
