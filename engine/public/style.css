@@ -39,8 +39,8 @@
   --mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
   --av-bg: 55% 90%;
   --av-fg: 45% 30%;
-  --turn-none: #8b8b94; /* 無印（灰） */
-  --turn-waiting: #d97706; /* 人待ち（橙） */
+  --turn-none: var(--accent); /* あなたのTODO（青紫）。灰だと、優先でないように見える。ダークも --accent をたどるので、下の暗い色の置き場には書かない */
+  --turn-waiting: #b91c1c; /* 人待ち（赤）。今は進められないので、いちばん目立たせる。--danger より背景から離した赤（ライトは深く、ダークは明るく）にして、秘書の番・区分がおかしいの赤と分ける */
   --mark-owed: #dc2626; /* 印：秘書の番（ユーザーが最後に書いた。返事が要るので赤） */
   /* 付け先の TODO ごとの帯の色（12 色。淡い。色相の順。赤そのもの（色相 0°）は「秘書の番」の色なので外す）と、済んだものの灰。割り当ては todo-tags.js の colorOf */
   --tag-0: #d68a71;
@@ -91,8 +91,7 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 20px rgba(0, 0, 0, .35);
   --av-bg: 30% 24%;
   --av-fg: 70% 78%;
-  --turn-none: #7c7c86;
-  --turn-waiting: #fbbf24;
+  --turn-waiting: #fca5a5;
   --mark-owed: #f87171;
   --tag-0: #c7826b;
   --tag-1: #c7b06b;

@@ -1,5 +1,7 @@
 // 机の読み方の規則は core（desk-types・desk-migrate）が正本で、画面には snapshot で渡す（画面に同じ式を持たせない）
 import { describe, expect, test } from "bun:test";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { snapshot, type DeskState } from "../lib/core/desk-view.ts";
 import type { Change, Todo } from "../lib/core/desk-types.ts";
 import { dueText, isDue, setBadDue } from "../public/js/util.js";
@@ -109,11 +111,20 @@ describe("区分・印の名前は画面と同じ", () => {
   test("TURNS・TURN_LABEL・MARK_LABEL（サーバー）と turns.js の並び・名前が一致する", async () => {
     const { TURNS, TURN_LABEL, MARK_LABEL } = await import("../lib/core/desk-types.ts");
     const js = await import("../public/js/views/turns.js");
-    expect(js.TURN_LABELS).toEqual({ "": "無印", ...TURN_LABEL }); // 画面は無印（turn を持たない）の名前も持つ
+    expect(js.TURN_LABELS).toEqual({ "": "あなたのTODO", ...TURN_LABEL }); // 画面は turn を持たない区分の名前も持つ（サーバーの内部の呼び名「無印」は画面に出さない）
     expect(TURN_LABEL.waiting).toBe("人待ち");
     expect(js.MARK_LABELS).toEqual(MARK_LABEL);
-    // 画面の並びは無印（""）を含む（サーバーの todo_list と同じ順）
+    // 画面の並びは turn を持たない ""（あなたのTODO）を含む（サーバーの todo_list と同じ順）
     expect(js.TURNS).toEqual(["", ...TURNS]);
+  });
+  test("画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい）", () => {
+    const dir = "engine/public";
+    for (const f of readdirSync(dir, { recursive: true }) as string[]) {
+      if (!/\.(js|html)$/.test(f)) continue;
+      const src = readFileSync(join(dir, f), "utf8");
+      // 文字列・テンプレート・HTML の文字として書かれた「無印」が、画面に出るもの（コメントは残ってよい）
+      expect([f, /["'`]無印["'`]|>無印</.test(src)]).toEqual([f, false]);
+    }
   });
   test("WEIGHTS・WEIGHT_LABEL（サーバー）と turns.js の値・札の字が一致する（札は軽・中・重の 1 字だけ）", async () => {
     const { WEIGHTS, WEIGHT_LABEL } = await import("../lib/core/desk-types.ts");
