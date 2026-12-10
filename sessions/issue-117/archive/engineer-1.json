@@ -1,0 +1,40 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #117: TODO の説明を todos/ ���ファイルに書かせ、道具はパスを受け取って写しを保存する\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #95\n\n**Sub-issue of:** #95\n\n# TODO の説明を todos/ のファイルに書かせ、道具はパスを受け取って写しを保存する\n\n親 issue #95（TODO の説明を、テーマの色と部品で書ける HTML にする）のエンジン側の実装。説明は文の量でなく図で一目で分かることが目的で、秘書はワークスペースの `todos/` に説明の HTML ファイルを書き、TODO の道具は本文の代わりにそのパスを受け取る。サーバーは道具を呼んだ時点の中身を写して保存し、画面には写しだけを出す。区分・優先度・期限・変えた理由は今までどおり道具で書く。\n\n**先行：** 画面側の子 issue #115 で決める部品と色の変数の一覧を、この issue で秘書の決まりに載せる。#115 の PR が親の枝にマージされてから始める。\n\n## 現状（読む場所）\n\n- TODO の道具は `engine/lib/core/tools.ts` の `todo_add`（engine/lib/core/tools.ts:252）と `todo_update`（engine/lib/core/tools.ts:258）が `body` を文字列で受け取り、`engine/lib/core/desk.ts` の `add`（engine/lib/core/desk.ts:380）・`update`（engine/lib/core/desk.ts:402）が `Todo.body` に保存する。\n- 秘書の決まりは `base/common/secretary.md` の「TODO」の章（base/common/secretary.md:45、本文の書き方は base/common/secretary.md:49）。\n- 点検は `engine/tools/review/audit.ts`。TODO の疑いは `audit.ts` の 54 行目からの for 文で足す。`audit-rules.ts` に規則を分けている。\n- ワークスペースの場所は `engine/lib/boot/home.ts` の `resolveWorkspace`。\n\n## やること\n\n1. **道具をパス受け取りに替える**：`todo_add`・`todo_update` の `body` の代わりに `bodyPath`（名前は実装の判断）を受け取る。パスはワークスペースの中の `todos/` 配下だけ（`../` などで外に出るものは断る。ファイルは `.html` に限る）。道具を呼んだ時点でサーバーがファイルの中身を読み、**写し**を `Todo.body` として保存する。元のファイルは編集しない。ファイルが読めない・空のときは、理由を付けて断り、何も保存しない（今の道具の断り方に合わせる）。\n   - 画面には保存した写しだけを出す（`todo_list` の id・`todoDetailMsg`・snapshot は既存の `body` の欄のまま流用できる）。\n   - `todo_list` の一覧の「本文あり」の印は、写しの有無で決める（今のまま）。\n   - 既存の TODO に残った旧来の Markdown の本文は、そのまま読める（画面側 #115 の扱いに合わせる）。\n2. **決まりを足す**：`base/common/secretary.md` に、説明は `todos/<TODO の ID>.html` に #115 で決めた部品と色の変数だけで書くこと、**色は直に書かず**変数で書くこと、`todos/` を直したら**同じターンで** `todo_update` を呼んで変えた理由を書くこと、を載せる。`todo_add`・`todo_update` の道具の説明文（`tools.ts` の description）にも、パスの決まりと「写しを保存する・画面に出るのは写し」を書く。\n3. **`hisho audit` でずれを出す**：開いている TODO のうち、写しと元の `todos/<ID>.html` が違うもの（元を直したのに道具を呼んでいない）・道具が指すパスのファイルが無くなっているもの・写しが空になっているものを、疑いとして出す。出力は今の audit の形（`<ID>（turn）題名`＋flags）に合わせる。`audit-rules.ts` に規則を分け、`engine/test/audit-rules.test.ts` に試験を足す。\n\n## 受け入れの基準（確認できる形）\n\n- `todo_add`・`todo_update` が `todos/` 配下のパスを受け取り、その時点の中身を `Todo.body` に保存する。\n- `todos/` 配下でないパス・読めないファイルは断られ、何も保存されない。\n- 道具を呼ばずに元のファイルだけを直しても、画面に出る説明は変わらない。\n- 決まり（`secretary.md`）に、部品・色の変数・「todos/ を直したら同じターンで道具を呼ぶ」が載っている。\n- `hisho audit` が、写しと元がずれている TODO・ファイルが無い TODO を疑いとして出す。\n- `bun test` が通る（道具の断り・写しの保存・audit の試験を足す）。\n\n## 依頼と制約\n\n- 実装は `engineer` に任せる。パスの確かめは道具の入力の確かめ（`tools.ts` の `def` の確かめの流れ）に合わせる。\n- 「todos/ を直したら、同じターンで道具を呼んで理由を書く」の強制は決まり（secretary.md）と audit で行う。サーバーがターンの境界を追って自動で断る仕組みは作らない（不要な仕組みを足さない）。\n- 区分・優先度・期限・変えた理由（summary・detail）は今までどおり道具で書く。`todo_next`・`task_*` は触らない。\n\n## 終わりの条件（close condition）\n\nこの issue（#95）の枝にこの子の PR がマージされ、**マージ先の枝**で次が確認できること：道具がパスを受け取って写しを保存し、画面は写しだけを出すこと。決まりと道具の説明に部品・色・同じターンの決まりが載っていること。`hisho audit` がずれを出すこと。`bun test` が通ること。閉めるのはこの枝の PR がマージされたときの親（#95）の run。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-117",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T16:17:30Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "先行条件がそろっていることを確認した上で、この issue は engineer-ready の葉なので `engineer` に引き渡す。\n\n**確認したこと**\n\n- 先行の #115 は終わっている：PR #136 が親の枝 `atomaton/issue-95`（tip `3c1ffd4`）にマージ済み。サニタイザー（`engine/lib/core/desc-html.ts`）と部品・色の定義はその枝にある。\n- この実行の作業ツリーは `main` にあるが、`commit_and_push` がこの子の枝を親の枝から切って作業を運んでくれる（#115 が触ったファイルとこの issue が触るファイルは重ならないので、競合は想定しない）。\n- 現状のコードは issue の記載どおり：`todo_add`／`todo_update` が `body` を文字列で受け取り、`desk.add`／`update` が `Todo.body` に保存する。秘書の決まりの「TODO」の章、`audit.ts` の TODO の for 文（flags を足して `${t.id}（${stateOf(t)}）${t.title}` の形で出す）も確認した。\n- 部品と色は PR #136 で決まっている：色は既存の `var(--accent)`・`var(--warn)`・`var(--ok)`・`var(--muted)`・`var(--text)`・`var(--line)` と `currentColor`（新しい変数は作っていない）、部品は `desc-flow`＋`desc-step`・`desc-time`・`desc-say`＋`desc-say-who`・`desc-tag`（色の class と組）・`desc-fig`＋`desc-fill`＋`desc-strong`。一覧は `docs/design.md` の画面の章「説明の HTML（TODO の本文。部品と色）」にある。\n\n/engineer\n\nTODO の説明を `todos/<TODO の ID>.html` のファイルに書かせ、`todo_add`／`todo_update` は本文の代わりにそのパスを受け取って、呼んだ時点の中身を写しとして `Todo.body` に保存する。決まりと道具の説明、`hisho audit` のずれの規則を足す。\n\n<details><summary>範囲・受け入れの基準・制約・検証</summary>\n\n**範囲（issue #117 の 3 項目）**\n\n1. **道具をパス受け取りに替える**：`engine/lib/core/tools.ts` の `todo_add`・`todo_update` の `body` を `bodyPath`（名前は実装の判断）に替える。パスはワークスペースの `todos/` 配下だけ（`../` 等で外に出るものは断る）、ファイルは `.html` に限る。パスの確かめは `tools.ts` の `def` の入力確かめの流れに合わせる。道具を呼んだ時点でサーバーがファイルを読み、**写し**を `Todo.body` として保存する（元のファイルは編集しない）。読めない・空のときは理由を付けて断り、何も保存しない（今の道具の断り方に合わせる）。`todo_list` の「本文あり」の印は写しの有無で決める（今のまま）。旧来の Markdown の本文はそのまま読める（#115 の画面側の扱いどおり、タグを含むときだけ HTML として描く）。\n2. **決まりを足す**：`base/common/secretary.md` の「TODO」の章に、説明は `todos/<ID>.html` に #115 で決めた部品と色の変数だけで書くこと、**色は直に書かず**変数で書くこと（色は `var(--accent)`・`--warn`・`--ok`・`--muted`・`--text`・`--line` と `currentColor`。部品は `desc-flow`＋`desc-step`・`desc-time`・`desc-say`＋`desc-say-who`・`desc-tag`・`desc-fig`＋`desc-fill`＋`desc-strong`。一覧は docs/design.md の画面の章）、`todos/` を直したら**同じターンで** `todo_update` を呼んで変えた理由を書くこと、を載せる。`todo_add`・`todo_update` の description にも、パスの決まりと「写しを保存する・画面に出るのは写し」を書く。\n3. **`hisho audit` でずれを出す**：開いている TODO のうち、写しと元の `todos/<ID>.html` が違うもの（元を直したのに道具を呼んでいない）・道具が指すパスのファイルが無くなっているもの・写しが空になっているものを疑いとして出す。出力は今の audit の形（`<ID>（turn）題名`＋flags）に合わせる。規則は `engine/tools/review/audit-rules.ts` に分け、試験を `engine/test/audit-rules.test.ts` に足す。\n\n**受け入れの基準**：道具が `todos/` 配下のパスを受け取りその時点の中身を保存すること。範囲外のパス・読めないファイルは断られて何も保存されないこと。道具を呼ばずに元のファイルだけ直しても画面に出る説明が変わらないこと。決まりと道具の説明に部品・色・同じターンの決まりが載っていること。`hisho audit` がずれと無いファイルを出すこと。`bun test` が通ること（道具の断り・写しの保存・audit の試験を足す）。\n\n**制約**：区分・優先度・期限・summary・detail は今までどおり道具で書く。`todo_next`・`task_*` は触らない。「同じターンで道具を呼ぶ」の強制は決まりと audit で行い、ターンの境界を追って自動で断る仕組みは作らない。画面のサニタイズ（`desk-view.ts` の `snapshot`・`todoDetailMsg`、`desc-html.ts`）は #115 が入れたもので、保存された写しは壊さない。チャット側の `md.js` と mermaid は触らない。\n\n**作業のしかたの注意**：この実行の作業ツリーは `main` にある。ここで変更してから `commit_and_push` を呼ぶと、子の枝 `atomaton/issue-117` が親の枝 `atomaton/issue-95` から切られ、変更が運ばれる（#115 のマージ済みの変更——`desc-html.ts`・`desk-view.ts`・`style.css` など——は親の枝にあり、この issue が触る `tools.ts`・`desk.ts`・`secretary.md`・`audit*.ts` とは重ならない）。`create_pr` の先は自動で親の枝になる。\n\n**検証**：`bun test`（config.yaml の checks の test と同じ `--isolate` と除外つき）。加えて、audit の疑い 3 種（ずれ・ファイル無し・空の写し）を手元のワークスペースで 1 回ずつ出せた形を PR の本文に載せる。秘密情報を使う確認は要らない（この変更は資格情報を読まない）。\n\n</details>\n\n\n---\n_Tokens: 1496176 total (1487790 prompt + 8386 completion, 1407872 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/48456147109) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 5 refused or errored tool calls._",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7572878909,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T02:30:13Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "7474d29c21d849aaedeffcd1bf710afeb5aeb792104c4ac3b332c3fd20080b95",
+      "event_count": 2,
+      "agent": "engineer"
+    }
+  }
+}
