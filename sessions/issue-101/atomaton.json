@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #101: Markdown の表示を直す（「~」1 つの取り消し線・緑のマーカー）\n\n目的：日本語の文やパスが崩れずに読めるようにし、大事な語に印を付けられるようにしたいです。\n\nやること：\n「~~」だけを取り消し線にする。今は「1020件」や「/…」のパスが 2 つ並ぶと間が取り消し線になり、リンクも壊れる。\n==語== を、赤ペンと同じ形（下線と薄い背景）で、色は緑にして見せる。\n\n終わりの条件：「10~20件 と ~/a ~/b」がそのまま表示され、リンクも押せる。==語== に緑の印が付く。",
+      "content": "Issue #101: Markdown の表示を直す（「~」1 つの取り消し線・緑のマーカー）\n**Labels:** atomaton/in-progress\n\n目的：日本語の文やパスが崩れずに読めるようにし、大事な語に印を付けられるようにしたいです。\n\nやること：\n「~~」だけを取り消し線にする。今は「1020件」や「/…」のパスが 2 つ並ぶと間が取り消し線になり、リンクも壊れる。\n==語== を、赤ペンと同じ形（下線と薄い背景）で、色は緑にして見せる。\n\n終わりの条件：「10~20件 と ~/a ~/b」がそのまま表示され、リンクも押せる。==語== に緑の印が付く。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-09T13:56:38Z",
@@ -2976,13 +2976,167 @@
       "role": "tool",
       "content": "{\"number\":124,\"url\":\"https://github.com/yuma-seno/hisho/pull/124\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "call_8fd43a2fe5184aa4ad5bf48a"
+    },
+    {
+      "role": "user",
+      "content": "PR #124: Markdown の表示を直す：1 つの「~」は字のまま・==語== は緑の印\n**Labels:** atomaton/in-progress\n**Linked Issue:** #101\n\n/reviewer\n\nPart of #101\n## 何を直したか\n\nmarked（v18）の GFM は「1 つの `~`」も取り消し線にする。全角の区切り（「：」「、」）に挟まれると、\n`A：~/a、B：~/b` の「/a、B：」が線になってパスと文が崩れ、リンクの中に線が入って壊れることもあった\n（`A：~/a、[B](u)：~/b` は a タグごと `del` になっていた。手元の marked 18.1.3 で確認）。\n\n## 変更\n\n- **`engine/public/js/md-mark-logic.js`（新規）**：marked に印の規則を足す 1 つの関数。\n  - tokenizer の `del` を置き、`~` 1 個で始まる所は字として 1 個だけ返す（本家の 1 つの `~` の取り消し線を止める）。`~~` は `false` を返して本家の規則に任せる。\n  - inline の拡張 `highlight`：`==語==` を `<mark class=\"pen\">語</mark>` にする。中身は空白で始めず・終えない（`== 語 ==` は印にしない）。`====`・式の `a == b` も印にしない。中身は `inlineTokens` でもう一度読むので、`==**太字**==` のように中の書式が生きる。\n- **`engine/public/js/md.js`**：読み込み時に `applyMarkRules(marked)` を呼ぶ。`mdDiv` を使う全部（チャット・TODO のダイアログ・変化の一覧・赤ペンの差分）に効く。\n- **`engine/public/style.css`**：`.md mark.pen` は赤ペンの新しい方（`ins.x`）と同じ形（下線＋薄い背景）で緑。色だけに頼らないよう、下線の形でも分ける（ins.x と同じ方針）。\n- **`engine/test/md-mark.test.ts`（新規）**：md-mark-logic.js は DOM に頼らないので、/vendor の marked を読んで直接確かめる。\n\n## 確かめたこと\n\n- `bun test`（CI と同じ除外付き）で 1795 本、0 失敗（新規の md-mark.test.ts 7 本を含む）。\n- 終わりの条件：`10~20件 と ~/a ~/b` がそのまま出る。`~~消す~~` は従来どおり `<del>`。\n- リンク：`[図](~/a.png)、[表](~/b.png)` は 2 つの a タグのまま壊れない。\n- 印の中の HTML は字として出る（md.js の html レンダラーの規則が効く。実行させない）。\n\n## わかっていること・限界\n\n- `===語===`（3 個）は印にせず字のまま（marked の fenced code とは違う場所で、単純に「2 個だけ」を見ている）。\n- Service Worker（sw.js）は画面のファイルを控えるが、控えは「最後に取れたもの」に置き換わるので、\n  既存の画面では開き直せば新しい md.js に変わる。別の配慮はしていない。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/48344953957)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T16:27:19Z",
+        "event_type": "pr_opened",
+        "id": "pr-124",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: CI never reported a conclusion. Nothing was dispatched; a human should look.\nRun still in progress: https://github.com/yuma-seno/hisho/actions/runs/48349756430",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-09T17:10:02Z",
+        "event_type": "pr_comment",
+        "id": 7559435377,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/reviewer",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-10T02:11:02Z",
+        "event_type": "pr_comment",
+        "id": 7572520044,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T02:14:46Z",
+        "event_type": "issue_comment",
+        "id": 7572592592,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/engine/public/js/md-mark-logic.js b/engine/public/js/md-mark-logic.js\nnew file mode 100644\nindex 0000000..20d3961\n--- /dev/null\n+++ b/engine/public/js/md-mark-logic.js\n@@ -0,0 +1,37 @@\n+// Markdown の印の規則（1 つの「~」は字のまま・==語== は緑の印）を marked に足す。\n+// md.js が読み込み時に 1 回呼ぶ。tokenizer と extension を marked に渡すだけなので、\n+// DOM に頼らず、試験（test/md-mark.test.ts）からも直接呼べる（md.js は /vendor の marked を読むので import できない）。\n+\n+// 中身は空白で始めず・終えず（== 語 == は印にしない。式の「a == b」も印にしない）\n+const HL = /^==(?!==)(\\S(?:[^=]*?\\S)?)==(?!=)/;\n+\n+export function applyMarkRules(marked) {\n+  marked.use({\n+    tokenizer: {\n+      // 1 つの「~」で始まるときは、字として 1 個だけ出す（本家の 1 つの「~」の取り消し線を止める。\n+      // 「10~20件」「~/a ~/b」「A：~/a、B：~/b」が取り消し線になっていた）。「~~」は本家に任せる\n+      del(src) {\n+        if (src[0] === \"~\" && src[1] !== \"~\") return { type: \"text\", raw: \"~\", text: \"~\" };\n+        return false; // 本家の規則（2 個の「~」）に任せる\n+      },\n+    },\n+    extensions: [\n+      {\n+        name: \"highlight\",\n+        level: \"inline\",\n+        start(src) {\n+          const i = src.indexOf(\"==\");\n+          return i < 0 ? undefined : i;\n+        },\n+        tokenizer(src) {\n+          const m = HL.exec(src);\n+          if (!m) return;\n+          return { type: \"highlight\", raw: m[0], text: m[1], tokens: this.lexer.inlineTokens(m[1]) };\n+        },\n+        renderer(t) {\n+          return `<mark class=\"pen\">${this.parser.parseInline(t.tokens)}</mark>`;\n+        },\n+      },\n+    ],\n+  });\n+}\ndiff --git a/engine/public/js/md.js b/engine/public/js/md.js\nindex d96e84b..2f8585a 100644\n--- a/engine/public/js/md.js\n+++ b/engine/public/js/md.js\n@@ -4,10 +4,13 @@ import { $, copyText, div, esc, h, icon, iconBtn, toast } from \"./util.js\";\n import { send } from \"./conn.js\";\n import { copyForm, joinPath } from \"./path.js\";\n import { codeText, quoteText } from \"./md-copy-logic.js\";\n+import { applyMarkRules } from \"./md-mark-logic.js\";\n import { anchorScroll, clampZoom, fitWidth, stepZoom, toggleZoom, wheelZoom, widthFor, zoomLabel } from \"./img-zoom-logic.js\";\n \n // モデルの出力に混ざった HTML はそのまま文字として出す（実行させない）\n marked.use({ gfm: true, breaks: true, renderer: { html: (t) => esc(t.text ?? t.raw ?? \"\") } });\n+// 印の規則：1 つの「~」は取り消し線にしない（「10~20件」「~/a ~/b」が線になっていた）。「==語==」は緑の印（mark.pen）にする\n+applyMarkRules(marked);\n \n // base は相対パスの起点（ワークスペースからの相対のフォルダ。ファイルを開いたときはそのファイルのフォルダ（外のファイルなら C:/… の形）、ほかはワークスペースの直下）。\n // fresh は画像をいつも取り直すか（ファイルを開いたとき。会話などは描き直すたびに取り直さないよう、同じ URL にする）\ndiff --git a/engine/public/style.css b/engine/public/style.css\nindex ac4565d..71bb684 100644\n--- a/engine/public/style.css\n+++ b/engine/public/style.css\n@@ -363,6 +363,8 @@ details.pend-item[open] > summary .pend-sum::after { content: \" ▾ 理由\"; }\n /* 赤ペン（redpen.js）：古い方は赤の取り消し線、新しい方は緑の下線。色だけに頼らないよう、線の形でも分ける */\n del.x { color: var(--text-2); background: color-mix(in srgb, var(--danger) 14%, transparent); text-decoration: line-through 2px var(--danger); border-radius: 3px; padding: 0 2px; }\n ins.x { color: inherit; background: color-mix(in srgb, var(--ok) 20%, transparent); text-decoration: underline 2px var(--ok); text-underline-offset: 3px; border-radius: 3px; padding: 0 2px; }\n+/* 本文の ==語==（md-mark-logic.js が mark.pen にする）：赤ペンの新しい方と同じ形で、緑。色だけに頼らないよう下線でも分ける */\n+.md mark.pen { color: inherit; background: color-mix(in srgb, var(--ok) 20%, transparent); text-decoration: underline 2px var(--ok); text-underline-offset: 3px; border-radius: 3px; padding: 0 2px; }\n /* 段の移動は題名の下の 1 行。題名を 2 行で切ると移動の行が隠れるので、そのときは切らない */\n .todo-title:has(.k-move) { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; }\n .k-move { display: block; font-size: 12.5px; font-weight: 400; color: var(--text-2); margin-top: 3px; }\ndiff --git a/engine/test/md-mark.test.ts b/engine/test/md-mark.test.ts\nnew file mode 100644\nindex 0000000..4a593da\n--- /dev/null\n+++ b/engine/test/md-mark.test.ts\n@@ -0,0 +1,57 @@\n+// Markdown の印の規則（md-mark-logic.js・md.js・style.css）：\n+// 1 つの「~」は取り消し線にしない（「10~20件」「~/a ~/b」が線になっていた。2 つの「~~」はそのまま線）。\n+// 「==語==」は緑の印（mark.pen。赤ペンの新しい方と同じ形）にする。\n+// md-mark-logic.js は DOM に頼らず marked に規則を渡すだけなので、/vendor の marked を読んで直接確かめる。\n+import { describe, expect, test } from \"bun:test\";\n+import { marked } from \"../public/vendor/marked.js\";\n+import { applyMarkRules } from \"../public/js/md-mark-logic.js\";\n+import { esc } from \"../public/js/util.js\";\n+\n+applyMarkRules(marked);\n+// md.js と同じ並びで、まず HTML は字として出す規則を足す（印の中の HTML も字になる。実行させない）\n+marked.use({ gfm: true, breaks: true, renderer: { html: (t: { text?: string; raw?: string }) => esc(t.text ?? t.raw ?? \"\") } });\n+const p = (t: string) => marked.parse(t);\n+\n+test(\"1 つの「~」は字のまま（チケットの終わりの条件）\", () => {\n+  expect(p(\"10~20件 と ~/a ~/b\")).toBe(\"<p>10~20件 と ~/a ~/b</p>\\n\");\n+  // 本家の GFM は 1 つの「~」も線にしていた。全角の区切り（「：」「、」）の前後で特に\n+  expect(p(\"A：~/a、B：~/b\")).toBe(\"<p>A：~/a、B：~/b</p>\\n\");\n+  expect(p(\"1020件（前回は1000件）\")).toBe(\"<p>1020件（前回は1000件）</p>\\n\");\n+});\n+\n+test(\"2 つの「~~」は取り消し線のまま\", () => {\n+  expect(p(\"~~消す~~\")).toBe(\"<p><del>消す</del></p>\\n\");\n+  expect(p(\"~~a~~ と ~~b~~\")).toBe(\"<p><del>a</del> と <del>b</del></p>\\n\");\n+  // 閉じがなければ字のまま（本家と同じ）\n+  expect(p(\"~~消す\")).toBe(\"<p>~~消す</p>\\n\");\n+});\n+\n+test(\"==語== は緑の印（mark.pen）にする\", () => {\n+  expect(p(\"==語==\")).toBe('<p><mark class=\"pen\">語</mark></p>\\n');\n+  expect(p(\"値は ==100円== です\")).toBe('<p>値は <mark class=\"pen\">100円</mark> です</p>\\n');\n+  // 太字など、中の書式はそのまま生かす\n+  expect(p(\"==**太字**==\")).toBe('<p><mark class=\"pen\"><strong>太字</strong></mark></p>\\n');\n+});\n+\n+test(\"== の印は、空白だけの中身・式の「==」には付かない\", () => {\n+  expect(p(\"== 語 ==\")).toBe(\"<p>== 語 ==</p>\\n\");\n+  expect(p(\"====\")).toBe(\"<p>====</p>\\n\");\n+  expect(p(\"a = b == c\")).toBe(\"<p>a = b == c</p>\\n\"); // 終わりの「==」がなく、印にならない\n+  // コードの中は印にしない\n+  expect(p(\"`code ==x==`\")).toBe(\"<p><code>code ==x==</code></p>\\n\");\n+});\n+\n+test(\"== の中の HTML は字として出す（実行させない）\", () => {\n+  expect(p(\"==<script>x</script>==\")).toBe('<p><mark class=\"pen\">&lt;script&gt;x&lt;/script&gt;</mark></p>\\n');\n+});\n+\n+test(\"リンクは壊さない（チケットの終わりの条件）\", () => {\n+  expect(p(\"[図](~/a.png)、[表](~/b.png)\")).toBe('<p><a href=\"~/a.png\">図</a>、<a href=\"~/b.png\">表</a></p>\\n');\n+  expect(p(\"[会議メモ](~/notes/a.md)と[表計算](~/notes/b.csv)\")).toBe(\n+    '<p><a href=\"~/notes/a.md\">会議メモ</a>と<a href=\"~/notes/b.csv\">表計算</a></p>\\n',\n+  );\n+});\n+\n+test(\"印の中にリンク・太字を入れられる（== の拡張は inline をもう一度読む）\", () => {\n+  expect(p(\"==[案](a.png)==\")).toBe('<p><mark class=\"pen\"><a href=\"a.png\">案</a></mark></p>\\n');\n+});\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-10T02:15:03Z",
+        "event_type": "pr_diff",
+        "id": "pr-124-diff",
+        "layer": "github-context",
+        "sha": "843a02ba",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "マージしました。止めるべき欠陥は見つかりませんでした。これが最初のレビューです。\n\n必須チェック `atomaton-check` は head で成功しています。`config.yaml` の `test` ジョブ（`bun test --isolate`）の除外に `engine/test/md-mark.test.ts` は入っていないので、新しい 7 本もそこに含まれます。`~~消す~~` が `<del>` のまま残るかは、vendor の marked 18.1.3 の `use` がトークナイザの差し替えを `u===!1&&(u=p.apply(r,h))` の形で包み、`false` を返すと本家の `del` に戻ることを読んで確かめました（`engine/public/vendor/marked.js:82`）。\n\nチケットの終わりの条件は満たしています。`10~20件 と ~/a ~/b` と `A：~/a、B：~/b` がそのまま出ることを新しい試験が固定し、`==語==` は `.md mark.pen` で `ins.x` と同じ形（下線＋薄い背景）の緑になります。`mdDiv` の呼び出し元を数えると、チャット・TODO のダイアログ・変化の一覧・赤ペンの差分・ファイル表示はすべて `md.js` を通るので、規則は全部に効きます（`engine/public/js/md.js:41`）。\n\n止めないと判断した小さな副作用が 1 つあります。`![==語==](u)` のように画像の alt に `==` を書くと、marked は alt を `parseInline(tokens, textRenderer)` で組む一方、拡張のレンダラーを渡された textRenderer より先に呼びます。結果として alt に `&lt;mark class=\"pen\"&gt;` が入り、外を読まない形で画像を alt に置き換える所（`engine/public/js/md.js:21`）ではそれが画面の文字として出ます。出るのは alt だけでチケットの条件に掛からないためマージしました。直すなら image のレンダラー側で印を落とす形になります。これは実行して見たのではなく、`marked.js:82` を読んだ結果です。\n\n<details><summary>読んで確かめたこと、確かめられなかったこと</summary>\n\n- Service Worker は控えるファイルを一覧で持っていません。`/^\\/(js|vendor)\\//` に合うものを取り直して控えるので（`engine/public/sw.js:7`、`:32`）、新しい `md-mark-logic.js` に登録の追加は要りません。PR 本文の見立てどおりです。\n- `--ok` は明るい配色（`engine/public/style.css:21`）と暗い配色（`:77`）の両方にあり、`.md mark.pen` の下線と背景はどちらでも色が付きます。\n- marked を読むのは `md.js` と `redpen.js` だけです。`redpen.js` は `marked.lexer` でかたまりの生の字（`tk.raw`）を取るだけなので、`del` の差し替えは差分の取り方に影響しません。\n- 差分に削ったもの（キー・ファイル・公開している関数）はありません。`md.js` の `marked.use` の行も残っているので、それを字で見ている `engine/test/md-copy.test.ts:120` は変わりません。\n- この run には shell がないため `bun test` を自分では流していません。試験の結果は CI の `atomaton-check` が成功していることに拠っています。ブラウザでも開いていないので、緑の見え方は CSS の規則から言えることで、画面の写真で確かめたわけではありません。\n</details>\n\n\n---\n_Tokens: 901453 total (871038 prompt + 30415 completion, 823806 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48454482175) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-10T02:15:03Z",
+        "event_type": "pr_comment",
+        "id": 7572598048,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a9a21e1600f36895",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git fetch origin main --quiet 2>/dev/null; git log --oneline -3 origin/main 2>/dev/null; git rev-parse HEAD\"}"
+          }
+        }
+      ],
+      "reasoning_content": "PR #124 merged. I'm re-invoked on issue #101 to judge whether what merged satisfies the issue's acceptance criteria.\n\nAcceptance criteria from issue #101:\n1. 「~~」だけを取り消し線にする（1 つの「~」では取り消し線にならない）— done, tested.\n2. 「==語==」を緑の印（赤ペンと同じ形：下線と薄い背景）で見せる — done.\n3. 終わりの条件：「10~20件 と ~/a ~/b」がそのまま表示され、リンクも押せる。==語== に緑の印が付く。\n\nThe merged diff (shown) includes md-mark-logic.js, md.js, style.css, md-mark.test.ts. CI passed, reviewer approved.\n\nShould I verify against the current branch? The branch to read is the merged head (main). I can quickly verify by running the test again on main checkout — but my worktree may already be on the merged state. Let me check git status: my local main should have the merge. Quick verification: run bun test md-mark on the merged head. Let me do a fast check.\n\nThe reviewer noted one known minor side-effect (image alt with ==) not blocking. All acceptance criteria are met. Conclude with request_close_issue, whose summary carries the consolidated result.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool blocked by hook '/home/runner/work/_temp/atomaton-machinery/.github/atomaton-runtime/tools/hooks/shell-guard.ts': Command blocked by shell guard: Raw 'git fetch' is disabled. Use the github tools for Git mutations and branch synchronization. (attempted: cd /home/runner/work/hisho/hisho && git fetch origin main --quiet 2>/dev/null; git log --oneline -3 origin/main 2>/dev/n)",
+      "tool_call_id": "chatcmpl-tool-a9a21e1600f36895"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b0de2972bdc47fe6",
+          "type": "function",
+          "function": {
+            "name": "get_issue",
+            "arguments": "{\"issue_number\": 101}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"kind\":\"issue\",\"closedAt\":null,\"createdAt\":\"2026-12-09T13:56:38Z\",\"labels\":[{\"id\":\"LA_kwDOWCo1o88AAAADGJoFTQ\",\"name\":\"atomaton/in-progress\",\"description\":\"Issue is being worked on by an Atomaton agent\",\"color\":\"0366d6\"}],\"number\":101,\"state\":\"OPEN\",\"title\":\"Markdown の表示を直す（「~」1 つの取り消し線・緑のマーカー）\",\"body\":\"目的：日本語の文やパスが崩れずに読めるようにし、大事な語に印を付けられるようにしたいです。\\n\\nやること：\\n「~~」だけを取り消し線にする。今は「1020件」や「/…」のパスが 2 つ並ぶと間が取り消し線になり、リンクも壊れる。\\n==語== を、赤ペンと同じ形（下線と薄い背景）で、色は緑にして見せる。\\n\\n終わりの条件：「10~20件 と ~/a ~/b」がそのまま表示され、リンクも押せる。==語== に緑の印が付く。\",\"total_comments\":4,\"children\":[],\"pull_requests\":[{\"number\":124,\"title\":\"Markdown の表示を直す：1 つの「~」は字のまま・==語== は緑の印\",\"state\":\"done\"}]}",
+      "tool_call_id": "chatcmpl-tool-b0de2972bdc47fe6"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a15dac2aa4244907",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test engine/test/md-mark.test.ts 2>&1 | tail -4 && git log --oneline -2\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\" 7 pass\\n 0 fail\\n 17 expect() calls\\nRan 7 tests across 1 file. [17.00ms]\\nf939a0e Merge pull request #124 from yuma-seno/atomaton/issue-101\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":250}",
+      "tool_call_id": "chatcmpl-tool-a15dac2aa4244907"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-ac66f76d8098617d",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"PR #124 のマージで、チケット #101 の頼まれごとと終わりの条件は満たしています。\\n\\n- 「~~」だけを取り消し線にする → 満たした。marked に 1 つの「~」を字として出す規則を足し（engine/public/js/md-mark-logic.js）、「10~20件」「A：~/a、B：~/b」が線にならないことを試験で固定しました。\\n- ==語== を赤ペンと同じ形（下線と薄い背景）で緑 → 満たした。==語== は `<mark class=\\\"pen\\\">` になり、style.css の `.md mark.pen` は赤ペンの新しい方（ins.x）と同じ形で緑です。明るい・暗い両方の配色に対応します。\\n- 終わりの条件「10~20件 と ~/a ~/b がそのまま表示され、リンクも押せる。==語== に緑の印が付く」→ 満たした。リンク（[図](~/a.png)、[表](~/b.png)）が壊れないことも試験で確かめました。\\n\\n確かめ方：マージ済みの head で engine/test/md-mark.test.ts（7 本）を流し、7 pass・0 fail を確認しました。CI の必須チェック atomaton-check も head で成功しています。チャット・TODO のダイアログ・変化の一覧・赤ペンの差分はすべて md.js の mdDiv を通るので、規則は表示の全部に効きます。\\n\\n既知の小さな残り（チケットの条件には掛かりません）：画像の alt に == を書くと（![==語==](u)）、marked が alt を組む際に印のタグが文字として alt に入り、外を読まない形（quiet）で画像を alt に置き換えたときにその字が出ます。直すなら画像のレンダラー側で印を落とす形です。レビューの指摘のまま、出るのは alt だけなので今回は残しました。\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #101 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-ac66f76d8098617d"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 2,
-      "snapshot_hash": "bbccba1019d9eb77caa1feae33f6d5e268a9c3f57f7aabeecb3797b19d2d1c98",
+      "event_count": 8,
+      "snapshot_hash": "a6e99f0b44a3d4045690d1fce9090be27ff4314abcdd7fdd749279e916945fbc",
       "version": 1
     }
   },
@@ -3018,6 +3172,27 @@
         }
       },
       "started": "2026-12-09T16:08:09Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-10T02:16:00Z",
+      "ended_because": "completed",
+      "iterations": 4,
+      "loop_recoveries": 0,
+      "messages": 326,
+      "seconds": 34,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        },
+        "github": {
+          "get_issue": 1
+        },
+        "shell": {
+          "bash": 2
+        }
+      },
+      "started": "2026-12-10T02:15:26Z"
     }
   ]
 }
