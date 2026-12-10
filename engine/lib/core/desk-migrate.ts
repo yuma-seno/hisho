@@ -117,7 +117,7 @@ export function migrateToChat(raw: { items?: unknown[] }, now: string): Migrated
 
 // ---------------- 区分 3 つから 2 つへ（version 2 → 3）の移し ----------------
 
-// 前の版の区分（you＝あなたの番・working＝秘書が対応中）を、無印（turn を消す）に直す。人待ち（waiting）はそのまま。
+// 前の版の区分（you＝あなたの番・working＝秘書が対応中）を、無印（turn を消す）に直す。待ち（waiting）はそのまま。
 // それ以外の値は、読めない値として残す（画面・一覧に「区分がおかしい」と出る。黙って消さない）
 export function migrateTurns(items: unknown[]): { cleared: number; waiting: number } {
   let cleared = 0;

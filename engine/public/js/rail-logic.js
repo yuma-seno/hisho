@@ -4,7 +4,7 @@ import { isDue } from "./util.js";
 export const RAIL_TODO_MAX = 5;
 
 // 無印の TODO（済んでいないもの）を、TODO の画面と同じ並び（サーバーが渡した優先度の順）のまま、上から max 件。残りは more の件数。
-// 人待ちは出さない（ボールが外の人にある。急かすのは期限と、秘書が見張っている待ちで決める）
+// 待ちは出さない（ボールが外の人にある。急かすのは期限と、秘書が見張っている待ちで決める）
 export function railTodos(todos, max = RAIL_TODO_MAX) {
   const mine = (todos ?? []).filter((t) => !t.turn && !t.doneAt);
   return { total: mine.length, rows: mine.slice(0, max), more: Math.max(0, mine.length - max) };

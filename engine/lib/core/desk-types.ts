@@ -1,5 +1,5 @@
 // 秘書の机の型と、値の検査（純粋なもの）。机の規則は desk.ts、読み込みの直しは desk-migrate.ts、見せ方は desk-view.ts
-// TODO の区分は turn の 2 つ：無印（turn を持たない）と waiting（外の人待ちで、秘書が付ける）。ボールの所在は、付いたチャットの書き込みから印（mark）で出す
+// TODO の区分は turn の 2 つ：無印（turn を持たない）と waiting（外の人の返事・結果待ちで、秘書が付ける）。ボールの所在は、付いたチャットの書き込みから印（mark）で出す
 // 前の版の区分（you・working）と段（lane：user・sec・now・soon・wait）は、移す前の形を読むところ（desk-migrate.ts・変化の記録の読み替え）だけに残る
 export type By = "user" | "secretary";
 export const DESK_VERSION = 3; // todo.json の形の番号（今のコードが読み書きできる最大）。desk.ts と、置き場（desk-store.ts）が同じ番号で読み分ける
@@ -36,7 +36,7 @@ export const isDue = (s: unknown): s is string => typeof s === "string" && /^\d{
 export type Turn = "waiting";
 export const TURNS: Turn[] = ["waiting"];
 export const TURN_ORDER: (Turn | undefined)[] = [undefined, "waiting"]; // 一覧の並び（無印が先。undefined は turn を持たないもの）
-export const TURN_LABEL: Record<Turn, string> = { waiting: "人待ち" };
+export const TURN_LABEL: Record<Turn, string> = { waiting: "待ち" };
 export const NO_TURN_LABEL = "無印"; // turn を持たない TODO の呼び名（値ではない）
 // 区分の名前。無印は「無印」、前の版の区分・段の名前は、そのまま（記録を読むところだけ）
 export const turnLabel = (t?: string) => (!t ? NO_TURN_LABEL : TURN_LABEL[t as Turn] ?? OLD_TURN_LABEL[t] ?? OLD_LANE_LABEL[t] ?? `区分がおかしい（${t}）`);

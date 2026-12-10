@@ -162,8 +162,8 @@ export class Desk {
   private migratedNote(from: number, turnFix: { cleared: number; waiting: number }) {
     const mark = "ボールは区分ではなく、TODO に付いた書き込みから出る印（新規・返信あり・秘書の番）で見る。受けるだけの返事（「進めます」など）は TODO に付けない（付けると印が秘書の番に戻る）";
     if (from < 2)
-      return `todo.json を、区分 2 つ（無印・人待ち）の形（version ${DESK_VERSION}）に移した。作業 ${this.works.length} 件・TODO ${this.todos.length} 件。控えは todo.json.bak-v${from}-to-v${DESK_VERSION}-*。移したあとの手順を、1 回だけする。(1) 全 TODO の区分を見直す（移した直後は全部「無印」。外の人の返事を待っているものだけ waiting（人待ち）を付ける。ユーザーのボールでないものは TODO にせず作業 s にする）。(2) 開いていたチケットを、TODO があれば付け先（t）を付けて、チャットで 1 件ずつ出し直す（まだ出していない話は、その話の作業 s の memo の先頭に「出す話：」で置き、優先度の順に 1 つずつ出す。元のチケットの k 番号を添える。チケットの書き込みは移さない）。(3) 作業 s の memo を見て、今の状況に合わないものを直す。${mark}`;
-    return `todo.json を、区分 2 つ（無印・人待ち）の形（version ${DESK_VERSION}）に移した（前の区分 3 つのうち「あなたの番」「秘書が対応中」${turnFix.cleared} 件を無印にした。人待ち ${turnFix.waiting} 件はそのまま）。控えは todo.json.bak-v${from}-to-v${DESK_VERSION}-*。${mark}`;
+      return `todo.json を、区分 2 つ（無印・待ち）の形（version ${DESK_VERSION}）に移した。作業 ${this.works.length} 件・TODO ${this.todos.length} 件。控えは todo.json.bak-v${from}-to-v${DESK_VERSION}-*。移したあとの手順を、1 回だけする。(1) 全 TODO の区分を見直す（移した直後は全部「無印」。外の人の返事を待っているものだけ waiting（待ち）を付ける。ユーザーのボールでないものは TODO にせず作業 s にする）。(2) 開いていたチケットを、TODO があれば付け先（t）を付けて、チャットで 1 件ずつ出し直す（まだ出していない話は、その話の作業 s の memo の先頭に「出す話：」で置き、優先度の順に 1 つずつ出す。元のチケットの k 番号を添える。チケットの書き込みは移さない）。(3) 作業 s の memo を見て、今の状況に合わないものを直す。${mark}`;
+    return `todo.json を、区分 2 つ（無印・待ち）の形（version ${DESK_VERSION}）に移した（前の区分 3 つのうち「あなたの番」「秘書が対応中」${turnFix.cleared} 件を無印にした。待ち ${turnFix.waiting} 件はそのまま）。控えは todo.json.bak-v${from}-to-v${DESK_VERSION}-*。${mark}`;
   }
 
   private load() {
@@ -197,7 +197,7 @@ export class Desk {
           works = m.works;
           this.workSeq = m.workSeq;
         } else works = readWorks();
-        turnFix = migrateTurns(raw); // version 2 の区分（あなたの番・秘書が対応中）は無印に、人待ちはそのまま
+        turnFix = migrateTurns(raw); // version 2 の区分（あなたの番・秘書が対応中）は無印に、待ちはそのまま
         migrated = from;
         // v2 で区分を直すものが 1 件も無ければ中身は変わらない（version を書き戻すだけ）ので、控えも知らせも作らない
         if (from < 2 || turnFix.cleared) {
@@ -208,7 +208,7 @@ export class Desk {
             this.log(`机：移す前の控えを作れなかった: ${e}`);
           }
           if (!bak) this.readOnly = "移す前の控えが作れない";
-          else this.log(`机：todo.json を、区分 2 つ（無印・人待ち）の形（version ${DESK_VERSION}）に移す（控え ${bak}。作業 ${works.length} 件・TODO ${raw.length} 件）`);
+          else this.log(`机：todo.json を、区分 2 つ（無印・待ち）の形（version ${DESK_VERSION}）に移す（控え ${bak}。作業 ${works.length} 件・TODO ${raw.length} 件）`);
         }
       } else {
         works = readWorks();
@@ -480,7 +480,7 @@ export class Desk {
     if (t0.doneAt) throw new Error(`済んだ TODO は変えられない: ${a.id}（要るなら新しく足す）`);
     // 元の言葉・場所は直せるが、空にはできない。どちらかを渡したら、変えたあとの組を確かめる（前の TODO で片方しか無いときは、両方そろえて渡す）
     if (a.quote !== undefined || a.link !== undefined) this.checkQuote(a.quote ?? t0.quote, a.link ?? t0.link);
-    if (a.turn !== undefined && a.turn !== "") checkTurn(a.turn); // 空文字は人待ちを外す（無印に戻す）
+    if (a.turn !== undefined && a.turn !== "") checkTurn(a.turn); // 空文字は待ちを外す（無印に戻す）
     if (a.title !== undefined) filled(a.title, "題名（title。消せない）");
     if (a.priority !== undefined) checkPriority(a.priority);
     if (a.weight !== undefined) checkWeight(a.weight);
