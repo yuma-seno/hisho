@@ -1,0 +1,542 @@
+{
+  "total_count": 6,
+  "jobs": [
+    {
+      "id": 149383973029,
+      "run_id": 48611262320,
+      "workflow_name": "Atomaton Check on d3d22d75727f9c4d841b26f16536872d378c528e",
+      "head_branch": "main",
+      "run_url": "https://api.github.com/repos/yuma-seno/hisho/actions/runs/48611262320",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOWCo1o88AAAAix_qIpQ",
+      "head_sha": "d4da829e19dbc3055158636d34ca16124e43f853",
+      "url": "https://api.github.com/repos/yuma-seno/hisho/actions/jobs/149383973029",
+      "html_url": "https://github.com/yuma-seno/hisho/actions/runs/48611262320/job/149383973029",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-10T18:01:48Z",
+      "started_at": "2026-12-10T18:01:50Z",
+      "completed_at": "2026-12-10T18:02:04Z",
+      "name": "atomaton-tools",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-10T18:01:50Z",
+          "completed_at": "2026-12-10T18:01:51Z"
+        },
+        {
+          "name": "Checkout the pull request, as the tree under test",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-10T18:01:51Z",
+          "completed_at": "2026-12-10T18:01:52Z"
+        },
+        {
+          "name": "Checkout the delivery machinery from the default branch",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-10T18:01:52Z",
+          "completed_at": "2026-12-10T18:01:53Z"
+        },
+        {
+          "name": "Move the machinery out of the work tree",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-10T18:01:53Z",
+          "completed_at": "2026-12-10T18:01:53Z"
+        },
+        {
+          "name": "Setup Bun",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-10T18:01:53Z",
+          "completed_at": "2026-12-10T18:01:54Z"
+        },
+        {
+          "name": "Run configured environment setup",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-10T18:01:54Z",
+          "completed_at": "2026-12-10T18:01:56Z"
+        },
+        {
+          "name": "Install Atoma CLI",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-10T18:01:56Z",
+          "completed_at": "2026-12-10T18:01:57Z"
+        },
+        {
+          "name": "Check the tool servers against their guards",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-10T18:01:57Z",
+          "completed_at": "2026-12-10T18:01:59Z"
+        },
+        {
+          "name": "Run the end-to-end suite against the real CLI",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-10T18:01:59Z",
+          "completed_at": "2026-12-10T18:01:59Z"
+        },
+        {
+          "name": "Post Setup Bun",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2026-12-10T18:01:59Z",
+          "completed_at": "2026-12-10T18:01:59Z"
+        },
+        {
+          "name": "Post Checkout the delivery machinery from the default branch",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-10T18:01:59Z",
+          "completed_at": "2026-12-10T18:01:59Z"
+        },
+        {
+          "name": "Post Checkout the pull request, as the tree under test",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-12-10T18:01:59Z",
+          "completed_at": "2026-12-10T18:02:00Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-12-10T18:02:00Z",
+          "completed_at": "2026-12-10T18:02:00Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/yuma-seno/hisho/check-runs/149383973029",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000031407,
+      "runner_name": "GitHub Actions 1000031407",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 149383973783,
+      "run_id": 48611262320,
+      "workflow_name": "Atomaton Check on d3d22d75727f9c4d841b26f16536872d378c528e",
+      "head_branch": "main",
+      "run_url": "https://api.github.com/repos/yuma-seno/hisho/actions/runs/48611262320",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOWCo1o88AAAAix_qLlw",
+      "head_sha": "d4da829e19dbc3055158636d34ca16124e43f853",
+      "url": "https://api.github.com/repos/yuma-seno/hisho/actions/jobs/149383973783",
+      "html_url": "https://github.com/yuma-seno/hisho/actions/runs/48611262320/job/149383973783",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-10T18:01:48Z",
+      "started_at": "2026-12-10T18:01:50Z",
+      "completed_at": "2026-12-10T18:02:00Z",
+      "name": "plan-checks",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-10T18:01:50Z",
+          "completed_at": "2026-12-10T18:01:51Z"
+        },
+        {
+          "name": "Checkout the default branch, which decides what runs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-10T18:01:51Z",
+          "completed_at": "2026-12-10T18:01:54Z"
+        },
+        {
+          "name": "Setup Bun",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-10T18:01:54Z",
+          "completed_at": "2026-12-10T18:01:55Z"
+        },
+        {
+          "name": "Read `checks`",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-10T18:01:55Z",
+          "completed_at": "2026-12-10T18:01:55Z"
+        },
+        {
+          "name": "Split the list by whether an entry names a secret",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-10T18:01:55Z",
+          "completed_at": "2026-12-10T18:01:55Z"
+        },
+        {
+          "name": "Post Setup Bun",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-10T18:01:55Z",
+          "completed_at": "2026-12-10T18:01:55Z"
+        },
+        {
+          "name": "Post Checkout the default branch, which decides what runs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-10T18:01:55Z",
+          "completed_at": "2026-12-10T18:01:55Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-10T18:01:55Z",
+          "completed_at": "2026-12-10T18:01:55Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/yuma-seno/hisho/check-runs/149383973783",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000031408,
+      "runner_name": "GitHub Actions 1000031408",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 149384126813,
+      "run_id": 48611262320,
+      "workflow_name": "Atomaton Check on d3d22d75727f9c4d841b26f16536872d378c528e",
+      "head_branch": "main",
+      "run_url": "https://api.github.com/repos/yuma-seno/hisho/actions/runs/48611262320",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOWCo1o88AAAAix_zhXQ",
+      "head_sha": "d4da829e19dbc3055158636d34ca16124e43f853",
+      "url": "https://api.github.com/repos/yuma-seno/hisho/actions/jobs/149384126813",
+      "html_url": "https://github.com/yuma-seno/hisho/actions/runs/48611262320/job/149384126813",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-10T18:02:00Z",
+      "started_at": "2026-12-10T18:02:02Z",
+      "completed_at": "2026-12-10T18:02:21Z",
+      "name": "checks (secrets)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-10T18:02:03Z",
+          "completed_at": "2026-12-10T18:02:04Z"
+        },
+        {
+          "name": "Checkout the pull request",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-10T18:02:04Z",
+          "completed_at": "2026-12-10T18:02:05Z"
+        },
+        {
+          "name": "Checkout the delivery machinery from the default branch",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-10T18:02:05Z",
+          "completed_at": "2026-12-10T18:02:06Z"
+        },
+        {
+          "name": "Move the machinery out of the work tree",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-10T18:02:06Z",
+          "completed_at": "2026-12-10T18:02:06Z"
+        },
+        {
+          "name": "Setup Bun",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-10T18:02:06Z",
+          "completed_at": "2026-12-10T18:02:08Z"
+        },
+        {
+          "name": "Run configured environment setup",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-10T18:02:08Z",
+          "completed_at": "2026-12-10T18:02:10Z"
+        },
+        {
+          "name": "Run this check's commands",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-10T18:02:10Z",
+          "completed_at": "2026-12-10T18:02:17Z"
+        },
+        {
+          "name": "Post Setup Bun",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-10T18:02:17Z",
+          "completed_at": "2026-12-10T18:02:17Z"
+        },
+        {
+          "name": "Post Checkout the delivery machinery from the default branch",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-10T18:02:17Z",
+          "completed_at": "2026-12-10T18:02:18Z"
+        },
+        {
+          "name": "Post Checkout the pull request",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-10T18:02:18Z",
+          "completed_at": "2026-12-10T18:02:18Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-10T18:02:18Z",
+          "completed_at": "2026-12-10T18:02:18Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/yuma-seno/hisho/check-runs/149384126813",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000031410,
+      "runner_name": "GitHub Actions 1000031410",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 149384126896,
+      "run_id": 48611262320,
+      "workflow_name": "Atomaton Check on d3d22d75727f9c4d841b26f16536872d378c528e",
+      "head_branch": "main",
+      "run_url": "https://api.github.com/repos/yuma-seno/hisho/actions/runs/48611262320",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOWCo1o88AAAAix_zhsA",
+      "head_sha": "d4da829e19dbc3055158636d34ca16124e43f853",
+      "url": "https://api.github.com/repos/yuma-seno/hisho/actions/jobs/149384126896",
+      "html_url": "https://github.com/yuma-seno/hisho/actions/runs/48611262320/job/149384126896",
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-12-10T18:02:00Z",
+      "started_at": "2026-12-10T18:02:02Z",
+      "completed_at": "2026-12-10T18:02:42Z",
+      "name": "checks (test)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-10T18:02:03Z",
+          "completed_at": "2026-12-10T18:02:03Z"
+        },
+        {
+          "name": "Checkout the pull request",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-10T18:02:03Z",
+          "completed_at": "2026-12-10T18:02:05Z"
+        },
+        {
+          "name": "Checkout the delivery machinery from the default branch",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-10T18:02:05Z",
+          "completed_at": "2026-12-10T18:02:06Z"
+        },
+        {
+          "name": "Move the machinery out of the work tree",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-10T18:02:06Z",
+          "completed_at": "2026-12-10T18:02:06Z"
+        },
+        {
+          "name": "Setup Bun",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-10T18:02:06Z",
+          "completed_at": "2026-12-10T18:02:07Z"
+        },
+        {
+          "name": "Run configured environment setup",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-10T18:02:07Z",
+          "completed_at": "2026-12-10T18:02:09Z"
+        },
+        {
+          "name": "Run this check's commands",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 7,
+          "started_at": "2026-12-10T18:02:09Z",
+          "completed_at": "2026-12-10T18:02:39Z"
+        },
+        {
+          "name": "Post Setup Bun",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 12,
+          "started_at": "2026-12-10T18:02:39Z",
+          "completed_at": "2026-12-10T18:02:39Z"
+        },
+        {
+          "name": "Post Checkout the delivery machinery from the default branch",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-10T18:02:39Z",
+          "completed_at": "2026-12-10T18:02:39Z"
+        },
+        {
+          "name": "Post Checkout the pull request",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-10T18:02:39Z",
+          "completed_at": "2026-12-10T18:02:39Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-10T18:02:39Z",
+          "completed_at": "2026-12-10T18:02:39Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/yuma-seno/hisho/check-runs/149384126896",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000031409,
+      "runner_name": "GitHub Actions 1000031409",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 149384129914,
+      "run_id": 48611262320,
+      "workflow_name": "Atomaton Check on d3d22d75727f9c4d841b26f16536872d378c528e",
+      "head_branch": "main",
+      "run_url": "https://api.github.com/repos/yuma-seno/hisho/actions/runs/48611262320",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOWCo1o88AAAAix_zteg",
+      "head_sha": "d4da829e19dbc3055158636d34ca16124e43f853",
+      "url": "https://api.github.com/repos/yuma-seno/hisho/actions/jobs/149384129914",
+      "html_url": "https://github.com/yuma-seno/hisho/actions/runs/48611262320/job/149384129914",
+      "status": "completed",
+      "conclusion": "skipped",
+      "created_at": "2026-12-10T18:02:00Z",
+      "started_at": "2026-12-10T18:02:00Z",
+      "completed_at": "2026-12-10T18:02:00Z",
+      "name": "credentialled-checks (${{ matrix.name }})",
+      "steps": [
+
+      ],
+      "check_run_url": "https://api.github.com/repos/yuma-seno/hisho/check-runs/149384129914",
+      "labels": [
+
+      ],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    },
+    {
+      "id": 149384639993,
+      "run_id": 48611262320,
+      "workflow_name": "Atomaton Check on d3d22d75727f9c4d841b26f16536872d378c528e",
+      "head_branch": "main",
+      "run_url": "https://api.github.com/repos/yuma-seno/hisho/actions/runs/48611262320",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOWCo1o88AAAAiyAS1-Q",
+      "head_sha": "d4da829e19dbc3055158636d34ca16124e43f853",
+      "url": "https://api.github.com/repos/yuma-seno/hisho/actions/jobs/149384639993",
+      "html_url": "https://github.com/yuma-seno/hisho/actions/runs/48611262320/job/149384639993",
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-12-10T18:02:42Z",
+      "started_at": "2026-12-10T18:02:44Z",
+      "completed_at": "2026-12-10T18:02:46Z",
+      "name": "atomaton-check",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-10T18:02:44Z",
+          "completed_at": "2026-12-10T18:02:44Z"
+        },
+        {
+          "name": "Report the verdict of every check job",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 2,
+          "started_at": "2026-12-10T18:02:44Z",
+          "completed_at": "2026-12-10T18:02:44Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-10T18:02:44Z",
+          "completed_at": "2026-12-10T18:02:44Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/yuma-seno/hisho/check-runs/149384639993",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000031418,
+      "runner_name": "GitHub Actions 1000031418",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}
