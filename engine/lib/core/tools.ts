@@ -284,7 +284,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     ),
     def(
       "todo_add",
-      "TODO を 1 件足す。1 件は、ユーザーのボールの、一度に済ませられる 1 つの行動か 1 つの判断。相手（顧客・チームの人）から見てユーザーのボールでない秘書の作業は、TODO にせず task_add だけで足す。title は動きで書く（例「A さんの PR #12 をレビューしてマージする」）。説明（本文）は bodyPath に、ワークスペースの todos/ に書いた HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る。中身は docs/design.md の「説明の HTML」の部品と色の変数だけで書く）。呼んだ時点の中身を写しにして保存するので、あとでファイルを直したら、同じターンで todo_update にパスを渡す（画面に出るのは写しだけ）。ID は足したあとに決まるから、説明は足してから todos/<ID>.html に書く。quote・link（元の言葉と場所）は必須で、空だと足せない（TODO を開くと説明の上に出る）。pj は案件の札で、案件の TODO には付ける（ユーザーは一覧を PJ ごとに切り替えて見られる）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
+      "TODO を 1 件足す。1 件は、ユーザーのボールの、一度に済ませられる 1 つの行動か 1 つの判断。相手（顧客・チームの人）から見てユーザーのボールでない秘書の作業は、TODO にせず task_add だけで足す。title は動きで書く（例「A さんの PR #12 をレビューしてマージする」）。一覧の行は題名しか出さない（説明は開いた人だけが見る）ので、題名はそれだけで中身が分かる短い 1 文にする（誰に・何を、動きで。40 字ほどまで）。説明（本文）は bodyPath に、ワークスペースの todos/ に書いた HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る。中身は docs/design.md の「説明の HTML」の部品と色の変数だけで書く）。呼んだ時点の中身を写しにして保存するので、あとでファイルを直したら、同じターンで todo_update にパスを渡す（画面に出るのは写しだけ）。ID は足したあとに決まるから、説明は足してから todos/<ID>.html に書く。quote・link（元の言葉と場所）は必須で、空だと足せない（TODO を開くと説明の上に出る）。pj は案件の札で、案件の TODO には付ける（ユーザーは一覧を PJ ごとに切り替えて見られる）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
       { turn: turn.optional(), title: z.string(), priority, weight: weight.optional(), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD。例 2026-11-12）。「今日」・曜日・時刻・文は断られる（曜日は画面が付ける。時刻や補足は説明に）"), pj, bodyPath: z.string().optional().describe("説明の HTML のパス（ワークスペースからの相対で todos/t12.html。.html だけ、todos/ の外は断る）。呼んだ時点の中身を写しにする。説明がなければ省く"), quote, link, mirror, ...why },
       (a) => {
         const { bodyPath, ...t } = a;
@@ -293,7 +293,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     ),
     def(
       "todo_update",
-      "TODO を変える（待ちの付け外し・題名・優先度・重さ・期限・PJ・説明・元の言葉と場所）。渡した欄だけ変わる（期限・PJ・説明・待ちは空文字で消す。題名・元の言葉・元の場所は消せない）。説明は bodyPath に、ワークスペースの todos/ の HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る）。呼んだ時点の中身で写しを全部置き換える（元のファイルは編集しない。画面に出るのは写しだけなので、todos/ を直したら、同じターンでこれを呼ぶ。空文字で写しを消す）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
+      "TODO を変える（待ちの付け外し・題名・優先度・重さ・期限・PJ・説明・元の言葉と場所）。渡した欄だけ変わる（期限・PJ・説明・待ちは空文字で消す。題名・元の言葉・元の場所は消せない）。題名を変えるときも、一覧の行は題名しか出さないので、それだけで中身が分かる短い 1 文にする（誰に・何を、動きで。40 字ほどまで）。説明は bodyPath に、ワークスペースの todos/ の HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る）。呼んだ時点の中身で写しを全部置き換える（元のファイルは編集しない。画面に出るのは写しだけなので、todos/ を直したら、同じターンでこれを呼ぶ。空文字で写しを消す）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
       { id: z.string(), turn: turnClear.optional(), title: z.string().optional(), priority: priority.optional().describe("優先度（0〜100 の整数・大きいほど先）。外せない"), weight: weight.optional(), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD）。空文字で消す"), pj, bodyPath: z.string().optional().describe("説明の HTML のパス（ワークスペースからの相対で todos/t12.html。.html だけ、todos/ の外は断る）。呼んだ時点の中身を写しにする。空文字で写しを消す"), quote: quote.optional(), link: link.optional(), mirror, ...why },
       (a) => {
         const { bodyPath, ...t } = a;
