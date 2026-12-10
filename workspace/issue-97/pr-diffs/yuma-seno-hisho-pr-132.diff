@@ -1,0 +1,814 @@
+diff --git a/README.md b/README.md
+index 858057ee..d836405e 100644
+--- a/README.md
++++ b/README.md
+@@ -98,7 +98,7 @@ hisho start
+ - GitHub の Issue・PR を見張らせる。道具 `github-watch` の `gh-watch` が、あなたのコメント・承認・マージを裏で待ち、変化を拾ってエージェントに返します。「やったら知らせて」と頼まなくて済みます。
+ - 思い出させる。リマインド（`remind_*`）と休みの日（`offday_*`）は、サーバーが 1 分ごとに見て会話へ届けます。「30 分後に」「平日 9 時に」のような待つ・間隔の合図も、ここで受けます。
+ - 通知を止める。業務外の間は、画面の札か秘書の `work_set` でチャットの通知を止めます（書き込みは止めません。`urgent` は通ります）。
+-- 決まりを書き換える。共通の決まり（`.hisho\`）は更新で入れ替わり、書き足し（`CLAUDE.md`・`secretary\agent.md`）は残ります。道具は `agent.md` の `tools:` でエージェントごとに選びます。
++- 決まりを書き換える。共通の決まり（`.hisho\`）は更新で入れ替わり、書き足し（`CLAUDE.md`・`secretary\agent.md`）は残ります。道具は `agent.md` の `tools:` でエージェントごとに選びます。仕事の束は `pj:`（PJ ラベル）でそろえられ、エージェントの一覧がその札ごとにまとまります（付け替えは会話の画面から）。
+ - 組み込みのスキルに任せる。導入の聞き取り（onboarding）、予定の調整（scheduling）、秘書の見直し（checkups）、エージェントを立てる・しまう（agents）、資料づくり（deck-making）、受信の部品（receivers）、人に送る文を書く（writing）、レビューと試験（review-and-test）、メール・チャット・文字起こしを読む（sources）の 9 つです。
+ 
+ ## 考え方
+diff --git a/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
+index 5e42c3ca..95eda8e3 100644
+--- a/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
++++ b/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
+@@ -28,7 +28,7 @@ description: サブエージェントかエージェントに仕事を振る・
+ 
+ ## 2. 定義の書き方
+ 
+-- エージェントは `agents/<名前>/agent.md`（名前は英小文字で始め、英小文字・数字・ハイフンだけ。それ以外のフォルダは一覧に出ない）。先頭の `---` の間に `label`（画面に出す名前）・`purpose`（1 行）を書き、本文にそのエージェントの指示（何をするか・使ってよい道具と書き込み・報告の形）を書く。
++- エージェントは `agents/<名前>/agent.md`（名前は英小文字で始め、英小文字・数字・ハイフンだけ。それ以外のフォルダは一覧に出ない）。先頭の `---` の間に `label`（画面に出す名前）・`purpose`（1 行）を書き、本文にそのエージェントの指示（何をするか・使ってよい道具と書き込み・報告の形）を書く。同じ仕事の束は `pj`（PJ ラベル。TODO と同じ語彙の短い自由文。例「経費精算」。画面の一覧はこの札ごとにまとまる。書かなければ「PJ なし」。付け替えはユーザーが会話の画面からできる）にそろえる。
+ - 先頭の設定（YAML）で、値が `` ` [ { " ' @ * - `` で始まるときや、値の途中に半角の「: 」があるときは、値を `"…"` で囲む（読めないと前の定義のまま動き、サーバーから知らせが届く）。
+ - 待ち受けが要るエージェントには、本文に「何を、どのコマンドで待ち、知らせが来たら何をするか」を書く（張るのはエージェント自身）。
+ - そのエージェントだけの設定・スキルは、フォルダの `settings.json`（道具の設定と同じ形。共通の設定より強い）と `skills/<スキル名>/SKILL.md` に置く。フォルダに、道具の設定フォルダ・入口のファイル・決まりの本文（`AGENTS.md`）は置かない。
+diff --git a/docs/design.md b/docs/design.md
+index 3875a845..91dc0552 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -239,15 +239,15 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+ | 変化（`#/changes`・`#/changes/<t の ID>`。TODO の一覧の右上の時計から。ページ） | TODO の変化を、TODO×日（JST）で 1 行（新しい日が先。いちばん新しい日だけ開く。1 行は前 → 今の差と、展開して途中の記録）で出す。ユーザー本人の操作・`mirror` の付いた記録・`agent` 向けの記録は出さない。`#/changes/<t の ID>` はその TODO の行だけに絞り（TODO の詳細のボタンから）、上の × で外す（履歴に積まず置き換える）。絞り込みでは、どの日もどの行も開いて出し、行の題名の代わりにその日の最後の記録の要約を出す（その TODO の履歴として読める）。絞り込みは、画面に届いている直近の変化の中から選ぶ。既読・未読はない。メニューには出さず、数も出さない |
+ | チャット（`#/chat`・`#/chat/m12`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と、帯から伸びる見出し（TODO ごとに 12 色の淡い色。番号で決まる。済んだ TODO・作業（`doneAt` がある）は灰。押すと詳細のダイアログ。チャットの位置は動かない）。日ごとの入れ物（`section.day`）に分け、日の見出し（「11/30（月）」。年が今年と違えば年も）が上端に留まり、その下に TODO の見出しが留まる。帯は日をまたぐと切れ、見出しが付き直る。既読は `chat-read.json` の位置 1 つ（全端末で共通）：画面が前に出ていて（PC は窓にフォーカスもあり）、TODO の詳細を開いていなくて、メッセージの下の縁が画面の中にあれば、止まって 0.4 秒後に `chatRead` を送って位置を進める（進むだけ）。未読の最初（位置より新しい、あなた以外のメッセージの最初）は、開いたとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときに、最新の窓が届いてから決め直し、その上に文字のない細い線を引く（決めるまで既読は付けない）。いちばん下を見ていたとき（開いた直後を含む）だけ、線を上端（日・TODO の見出しの下）へ置く。上を読んでいたとき・飛んだときは、線を引くだけ。未読がなければいちばん下から始める。線は読んでいる間は動かさない。書く欄は下に固定（画像も添えられる）。送信は `nonce` を付けて端末に控え、`chatAck` が来るまで、つなぎ直すたびに同じ `nonce` で送り直す。読み取り専用のときは書く欄を止めて帯を出す。「次にやること」は出さない |
+ | 作業（`#/tasks`・`#/tasks/s3`） | 開いているものと、7 日以内に済んだもの。押すと memo が開く。読むだけ。7 日より前に済んだ作業を番号で指されたとき（チャットの s・作業に移った古い t のリンク、`#/tasks/s3`）は、サーバーから引いて 1 件だけ下に出す（`refLookup`）。TODO（`#/todo/t12`）は、一覧にない 7 日より前に済んだ TODO でも、詳細のダイアログを開く（サーバーが引く）|
+-| エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧（要対応・動いている・休止中）と会話。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」 |
++| エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧は PJ ラベル（`agent.md` の `pj`。未設定は「PJ なし」で最後）ごとに畳む（既定は開く。開け閉めはこの端末に覚える）。秘書は上に固定。まとめの中は要対応が先、あとは最後に動いた順。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・PJ の付け替え（「その他」から。押すと小さい入力が出て、送ると `agent.md` の YAML の `pj` の行だけが書き変わる。空にすると外す。指示ではないので「定義が変わった」の知らせは出さず、会話も起こし直さない）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」（PJ も出す） |
+ | 設定（`#/settings`） | この端末の通知・サーバーとのつながり |
+ 
+ - TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（TODO は「t12」、済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（優先度・期限・更新の種類）。ただしスマホの TODO は、期限・札を題名の下の 2 行目に置く（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。あなたの番は、形ではなく色で示す：期限が過ぎた・今日・明日のもの（あなたの番）は左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、あなたの番だけ（人待ち・秘書が対応中の期限は秘書や相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。
+ - PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO は 1 行（押すとその画面）。エージェントの段はアコーディオンで、見出しの行を押すと開け閉めする（この端末に覚える。既定は開く）。行は平らな行。使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちだけ（チャット・TODO・変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。
+ - 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、5 時間と週間だけを固定して出す（一覧だけがスクロールする）。値はサーバーが動いている会話から 5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁）、「推移」は利用枠の線（5 時間・週間）と、エージェントごとの積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。色はエージェントに付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。
+ - 会話の見出しの下：「サブエージェント n 件（裏 n・待つ n）」と「裏の処理 n 件」の 2 つの枠（ないものは出さない。既定は閉じる）。サブエージェントは、行の 2 行目に種類・モデル・経過時間・ツールの回数・トークンを出す（分からないものは出さない）。裏で動かしたものは SDK の一覧（`background_tasks_changed`）から、会話が終わるまで待つもの（一覧に入らない）は始まり（`task_started` の `is_backgrounded:false`。サブエージェントが中で起こしたもの＝`parent_task_id` ありは、会話が待っておらず起こした側の行が代わりになるので持たない）〜終わり（`task_updated`・`task_notification`。手すきになったら残さない）で持つ。ツールの回数・トークンは途中経過（`task_progress`）を 3 秒にまとめて送る。モデルは Agent ツールで指定したものか、サブエージェントの返事が流れてきたら実際に答えたもの。止めるボタンは裏で動いているものだけ（待つものは会話の「中断」で止める）。トレイの「裏 n 件」は、待つサブエージェントを数えない。
+-- しまったもの（`agents\_retired\`）：一覧（PC は左の列も）の最後に「しまったもの」で畳み、しまった新しい順に、名前・しまった日・目的（2 行まで）を出す（アイコンの色を落とし、状態の点は出さない）。押すと、目的・しまった日・フォルダと、引き継ぎメモ（`work\handoff.md`）を整形して出す（`#/retired/<名前>`）。会話は見出しの「会話を見る」から、見るだけで開く（入力欄の代わりに、引き継ぎメモへの案内。サーバーは会話ファイルを読むだけで、会話は起こさない）。戻すボタンは置かない（戻すのは秘書）。引き継ぎメモの中のパスは、しまう前の場所（`agents/<名前>/…`）を指しているので、そこになく、しまった先にあれば、画面で開くファイルはそちらを出す（同じ名前のエージェントが動いていれば移さない）。同じ名前のエージェントがいれば（戻した・作り直した。定義が読めなくても）、そちらだけを出す。開いている会話のエージェントがしまわれた・戻されたら、画面は会話を取り直す（サーバーの一覧の番号が違うため）。
+-- 古いもの：48 時間動きのないエージェントは、一覧の「古いもの」に畳む（見え方だけ。動けば元に戻る）。返事を待っている／動いているものと、秘書は畳まない。TODO は畳まない（古いものは確かめて済ませるもので、隠さない）。
++- しまったもの（`agents\_retired\`）：一覧（PC は左の列も）の最後に「しまったもの」で畳み、しまった新しい順に、名前・しまった日・PJ・目的（2 行まで）を出す（アイコンの色を落とし、状態の点は出さない）。押すと、目的・しまった日・フォルダと、引き継ぎメモ（`work\handoff.md`）を整形して出す（`#/retired/<名前>`）。会話は見出しの「会話を見る」から、見るだけで開く（入力欄の代わりに、引き継ぎメモへの案内。サーバーは会話ファイルを読むだけで、会話は起こさない）。戻すボタンは置かない（戻すのは秘書）。引き継ぎメモの中のパスは、しまう前の場所（`agents/<名前>/…`）を指しているので、そこになく、しまった先にあれば、画面で開くファイルはそちらを出す（同じ名前のエージェントが動いていれば移さない）。同じ名前のエージェントがいれば（戻した・作り直した。定義が読めなくても）、そちらだけを出す。開いている会話のエージェントがしまわれた・戻されたら、画面は会話を取り直す（サーバーの一覧の番号が違うため）。
++- 古いもの：48 時間動きのないエージェントは、エージェントの画面では PJ のまとめの最後に回し、PC の左の列では「古いもの」に畳む（見え方だけ。動けば元に戻る）。返事を待っている／動いているものと、秘書は畳まない。TODO は畳まない（古いものは確かめて済ませるもので、隠さない）。
+ - 溜まっていくもの：チャットは新しい 50 件だけを送り、続きは上へ読み足す（`chatRange`）。作業・TODO は、開いているものと 7 日以内に済んだものだけを送る（済んだものは消さず、サーバーが全部持っている。それより前のものは、画面がリンクにするときと開くときに、番号を `refLookup` で頼んで取る。答えは `refs`＝`{ works, todos }`：t は、作業に移った古い t なら `works` に作業、作業に移っていない TODO なら `todos` にその TODO（どちらもなければ両方 `null`）。s は `works` だけ。1 描画ぶんの番号を、50 件までずつ 1 通にまとめて頼み（上限 `REF_LOOKUP_MAX` は画面とサーバーで共有）、サーバーは受け取った文字列すべてに答える（形の違うもの・ないものは `null`）。形の違う番号・桁が大きすぎる番号・t0・s0 は、画面が頼まず「ない」とする。答えは画面が使い回し、「ない」はつなぎ直すまで覚える。答えの前につなぎが切れても、答え待ちの文はつなぎ直したときに頼み直してリンクにする）。済んだ TODO も直近 7 日しか出さない。溜まり続けるのは `todo.json` と手元の机だけ：起動のとき全部を読み、書き込みのたびに全部を書き直す（1 件 約 1KB。1 万件で 10MB・読み込み 約 20ms・書き込み 約 35ms、5 万件で 51MB・約 110ms・約 150ms。1 日 7 件ほどの今の勢いでは数年は困らない）。画面に送る量は増えない。
+ - ID の書き方：TODO は「t12」、メッセージは「m12」、作業は「s3」、過去のチケットは「k27」（秘書の道具 `ticket_read` で読むだけ。画面は持たない。小文字の英字 1 字と数字。サーバーが秘書に渡す文・道具の出力・通知の題もこの形。道具の `id` は文字つきのまま）。メッセージの文・TODO の本文・更新の要約と理由の中の「t12」「m12」「s3」は、押すと開くリンクにする（`js/refs.js`）。t・m・s はあるものだけ（古い t は、移った作業へ回す）。「#27」の形は GitHub の番号と紛れるので使わない。
+ - 「戻る」のある画面（変化の一覧・会話など）では、スマホの下のタブを隠して入力欄を広く使う。横のスワイプなど、独自の指の操作は使わない。
+diff --git a/engine/lib/app/agents.ts b/engine/lib/app/agents.ts
+index 67ddcbe0..d071d68c 100644
+--- a/engine/lib/app/agents.ts
++++ b/engine/lib/app/agents.ts
+@@ -1,10 +1,11 @@
+ // エージェントの定義（秘書は secretary\agent.md、ほかは agents\<名前>\agent.md）。
+-// 先頭の --- で囲んだ所が設定（YAML：label・purpose・runtime・model・effort・tools）、残りがエージェントの指示。
++// 先頭の --- で囲んだ所が設定（YAML：label・pj・purpose・runtime・model・effort・tools）、残りがエージェントの指示。
+ // 実行体ごとの欄（Claude Code なら、フォルダの settings.json と skills\ など）は、実行体の読み方（DefReader）が読む。
+-// ここは、読む・一覧を差し替える・知らせる。前後の差は core/agent-diff.ts、控えへの書き込みは受ける側（呼ぶ側の控え）
+-import { existsSync, readdirSync } from "node:fs";
++// ここは、読む・一覧を差し替える・知らせる・画面からの PJ の付け替えを書く。前後の差は core/agent-diff.ts、控えへの書き込みは受ける側（呼ぶ側の控え）
++import { existsSync, readdirSync, writeFileSync } from "node:fs";
+ import { join } from "node:path";
+ import { diffAgents } from "../core/agent-diff.ts";
++import { cleanPj, withPj } from "../core/agent-pj.ts";
+ import type { Agent, DefReader } from "../core/agent-types.ts";
+ import { AGENTS_DIR, agentDir, agentRel, NAME_RE, SECRETARY } from "./paths.ts";
+ import { readText } from "../core/read-text.ts";
+@@ -78,8 +79,8 @@ function cleanLabel(raw: unknown, name: string) {
+   return cleaned || name;
+ }
+ 
+-// しまったエージェント（agents\_retired\<名前>\）の名前と目的。agent.md を読めなければ、最後に読めた控え（画面の「しまったもの」に出す）
+-export function retiredMeta(name: string): { label: string; purpose: string } {
++// しまったエージェント（agents\_retired\<名前>\）の名前と目的と PJ。agent.md を読めなければ、最後に読めた控え（画面の「しまったもの」に出す）
++export function retiredMeta(name: string): { label: string; purpose: string; pj: string } {
+   const d = peekRetired(name).def;
+   let meta: any = {};
+   try {
+@@ -87,9 +88,30 @@ export function retiredMeta(name: string): { label: string; purpose: string } {
+     const y = m ? Bun.YAML.parse(m[1]) : null;
+     if (y && typeof y === "object" && !Array.isArray(y)) meta = y;
+   } catch {}
+-  return { label: cleanLabel(meta.label ?? d?.label, name), purpose: String(meta.purpose ?? d?.purpose ?? "").slice(0, 200) };
++  return { label: cleanLabel(meta.label ?? d?.label, name), purpose: String(meta.purpose ?? d?.purpose ?? "").slice(0, 200), pj: cleanPj(meta.pj ?? d?.pj) };
+ }
+ 
++// 画面から PJ を付け替える：agent.md の先頭の YAML の pj の行だけを書き換え、読み直す。
++// label も本文も変わらないので「定義が変わった」の知らせは出ない（PJ は画面の分類で、指示ではない）
++export function setPj(name: string, pj: string) {
++  if (!agents.has(name)) throw new Error(`エージェントがいない: ${name}`);
++  const file = join(agentDir(name), "agent.md");
++  let raw: string;
++  try {
++    raw = readText(file);
++  } catch {
++    throw new Error(`定義（${defRel(name)}）が読めないので、PJ は付け替えられない`);
++  }
++  const next = withPj(raw, pj);
++  if (next !== raw) writeFileSync(file, next);
++  reloadDefs();
++}
++
++// agent.md などを書き換えたあとの読み直し（呼ぶ側の列が、事件の扱い（DefEvents）つきで渡す）。
++// 見回り（boot/server.ts の poll）も同じ読み直しをするので、渡されていなければ次の見回りで反映される
++let reloadDefs: () => void = () => {};
++export const setDefReload = (fn: () => void) => void (reloadDefs = fn);
++
+ // 最後に読めた定義（session.json の控え。settings.json の中身も含む）から組み立てる。skills\ などは今のフォルダのものを使う
+ function fromRec(name: string): Agent | undefined {
+   const t = rec(name).def;
+@@ -99,7 +121,7 @@ function fromRec(name: string): Agent | undefined {
+   if (!reader) return undefined;
+   const c = reader.restore(agentDir(name), t);
+   const tools = restoreTools(t.tools);
+-  return { name, label: t.label, purpose: t.purpose ?? "", body: t.body, runtime, model: t.model, effort: t.effort, tools, driverConfig: c.driverConfig, procSig: procSigOf(runtime, c.sig, tools) };
++  return { name, label: t.label, pj: t.pj ?? "", purpose: t.purpose ?? "", body: t.body, runtime, model: t.model, effort: t.effort, tools, driverConfig: c.driverConfig, procSig: procSigOf(runtime, c.sig, tools) };
+ }
+ 
+ function names(): string[] {
+@@ -123,6 +145,7 @@ function readOne(name: string): Agent {
+   return {
+     name,
+     label: cleanLabel(meta.label, name),
++    pj: cleanPj(meta.pj),
+     purpose: String(meta.purpose ?? "").slice(0, 200),
+     body: withBase(name, (m ? m[2] : raw).trim()),
+     runtime,
+@@ -171,7 +194,7 @@ export function loadAgents(ev: DefEvents, notify = true): string[] | false {
+   }
+   if (!next.has(SECRETARY)) {
+     const d = readers.get(DEFAULT_RUNTIME);
+-    next.set(SECRETARY, fromRec(SECRETARY) ?? { name: SECRETARY, label: "秘書", purpose: "あなたの窓口", body: "", runtime: DEFAULT_RUNTIME, ...d?.secretaryDefault, tools: toolsOf(undefined), driverConfig: d?.empty.driverConfig, procSig: "" });
++    next.set(SECRETARY, fromRec(SECRETARY) ?? { name: SECRETARY, label: "秘書", pj: "", purpose: "あなたの窓口", body: "", runtime: DEFAULT_RUNTIME, ...d?.secretaryDefault, tools: toolsOf(undefined), driverConfig: d?.empty.driverConfig, procSig: "" });
+   }
+ 
+   const s = JSON.stringify([...next.values()]);
+diff --git a/engine/lib/app/tool-context.ts b/engine/lib/app/tool-context.ts
+index 2a1258ad..41746faa 100644
+--- a/engine/lib/app/tool-context.ts
++++ b/engine/lib/app/tool-context.ts
+@@ -25,7 +25,7 @@ export function toolContextFor(self: Sess): ToolContext {
+     listAgents: () =>
+       [...agents.values()].map((d) => {
+         const s = sessions.get(d.name);
+-        return { name: d.name, label: d.label, purpose: d.purpose, phase: s?.phase ?? "closed", busy: !!s?.busy };
++        return { name: d.name, label: d.label, purpose: d.purpose, pj: d.pj, phase: s?.phase ?? "closed", busy: !!s?.busy };
+       }),
+     desk,
+     remind: remindPort,
+diff --git a/engine/lib/boot/server.ts b/engine/lib/boot/server.ts
+index eeb3a6f9..5c803200 100644
+--- a/engine/lib/boot/server.ts
++++ b/engine/lib/boot/server.ts
+@@ -1,7 +1,7 @@
+ // サーバー本体（hisho run から（lib/service.ts が読み込む）読み込む）。待ち受け・定期の見回り・起動時の立て直し・止め方
+ import { existsSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+ import { join } from "node:path";
+-import { agents, defRel, loadAgents, type DefEvents } from "../app/agents.ts";
++import { agents, defRel, loadAgents, setDefReload, type DefEvents } from "../app/agents.ts";
+ import "./wire.ts"; // 実行体の登録と画面への出来事のつなぎ（agents・session を使う前に）
+ import { killWorkspace } from "./os-host.ts";
+ import { recoverAtBoot } from "../core/recovery.ts";
+@@ -78,6 +78,8 @@ const events: DefEvents = {
+     onAgentRemoved(name, { dropForRetired: (n, tell) => dropForRetired(remindEnv(), n, tell, log), tell: (t) => notify(SECRETARY, t, { volatile: true }) }); // そのエージェント宛てのリマインドも消す。鳴っていなかったものは秘書にも 1 回知らせる
+   },
+ };
++// 画面から PJ を付け替えた（agent.md を書き換えた）とき、次の見回りを待たずに読み直す（web/ws.ts の pjSet）
++setDefReload(() => void loadAgents(events));
+ 
+ export function runServer(port: number, exitRestart: number) {
+   const other = servicePid(SERVER_PID, "run");
+diff --git a/engine/lib/core/agent-diff.ts b/engine/lib/core/agent-diff.ts
+index 2dd662d8..e428c6ed 100644
+--- a/engine/lib/core/agent-diff.ts
++++ b/engine/lib/core/agent-diff.ts
+@@ -11,7 +11,7 @@ export function diffAgents(before: Map<string, Agent>, next: Map<string, Agent>,
+     if (d && (d.model !== a.model || d.effort !== a.effort)) out.modelChanged.push(a);
+     const old = before.get(a.name);
+     if (old && old.procSig !== a.procSig) out.procChanged.push(a.name);
+-    const nd: DefText = { label: a.label, body: a.body, purpose: a.purpose, model: a.model, effort: a.effort, runtime: a.runtime, tools: a.tools, ...persist(a) };
++    const nd: DefText = { label: a.label, pj: a.pj, body: a.body, purpose: a.purpose, model: a.model, effort: a.effort, runtime: a.runtime, tools: a.tools, ...persist(a) };
+     if (JSON.stringify(nd) !== JSON.stringify(d)) out.newDefs.push({ name: a.name, def: nd });
+   }
+   for (const name of before.keys()) if (!next.has(name)) out.removed.push(name);
+diff --git a/engine/lib/core/agent-pj.ts b/engine/lib/core/agent-pj.ts
+new file mode 100644
+index 00000000..17fb6325
+--- /dev/null
++++ b/engine/lib/core/agent-pj.ts
+@@ -0,0 +1,35 @@
++// エージェントの PJ ラベル（agent.md の先頭の YAML の pj。例「経費精算」）。
++// 画面が一覧をまとめるための自由文で、指示ではない（defHash は label と本文だけ。変えても会話は起こし直さない）。
++// 値の整え方は label の cleanLabel のならい（見えない文字を除き、空なら未設定）。書き戻しは行単位で、YAML 全体は作り直さない
++
++// label と同じく、囲みの属性や YAML に置いても形の崩れない字だけを残す
++const UNSAFE = /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}"<>=“”„‟‘’«»]/gu;
++
++// PJ ラベルを整える。空・未設定は ""
++export const cleanPj = (raw: unknown): string =>
++  String(raw ?? "")
++    .normalize("NFKC")
++    .replace(UNSAFE, "")
++    .replace(/\s+/g, " ")
++    .trim();
++
++// YAML に置く値。ふつうの語はそのまま、意味の変わる字（: # など）を含むときだけ "…" で囲む
++const PLAIN = /^[\p{L}\p{N}][^:#\\[\]{}&*!|>'"%@`,]*$/u;
++const scalar = (v: string) => (PLAIN.test(v) ? v : JSON.stringify(v));
++
++// 先頭の YAML（--- で囲んだ所）の pj の行だけを書き換える。あれば置き換え、なければ足し、空なら外す。ほかの行はそのまま。
++// 先頭に YAML がなければ、作る（本文はその後ろにそのまま）
++export function withPj(raw: string, pj: string): string {
++  const v = cleanPj(pj);
++  const eol = raw.includes("\r\n") ? "\r\n" : "\n";
++  const text = raw.replace(/\r\n/g, "\n");
++  const m = text.match(/^---\n([\s\S]*?)\n---\n?/);
++  if (!m) return ((v ? `---\npj: ${scalar(v)}\n---\n` : "") + text).replace(/\n/g, eol);
++  const rest = text.slice(m[0].length);
++  const lines = m[1].split("\n").filter((l) => !/^pj[ \t]*:/.test(l));
++  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
++  if (v) lines.push(`pj: ${scalar(v)}`);
++  // ほかに書くものが残らないなら、囲みごと外す（pj だけの YAML を残さない）
++  const block = lines.length ? `---\n${lines.join("\n")}\n---\n` : "";
++  return (block + rest).replace(/\n/g, eol);
++}
+diff --git a/engine/lib/core/agent-types.ts b/engine/lib/core/agent-types.ts
+index dea04180..4d34a8cf 100644
+--- a/engine/lib/core/agent-types.ts
++++ b/engine/lib/core/agent-types.ts
+@@ -1,7 +1,8 @@
+-// エージェントの定義の型：共通の欄（label・purpose・本文・runtime・model・effort）と、実行体だけが読む欄（driverConfig）
++// エージェントの定義の型：共通の欄（label・pj・purpose・本文・runtime・model・effort）と、実行体だけが読む欄（driverConfig）
+ export type Agent = {
+   name: string;
+   label: string;
++  pj: string; // PJ ラベル（画面の一覧のまとめ。自由文。空なら未設定）
+   purpose: string;
+   body: string;
+   runtime: string; // 実行体の名前（書かなければ claude-code）
+@@ -14,7 +15,7 @@ export type Agent = {
+ };
+ 
+ // 控えに残す定義（session.json。agent.md が壊れても、これで動かす）。settings は、driverConfig ができる前の版の欄（古い控えの読み取りだけ）
+-export type DefText = { label: string; body: string; purpose?: string; model?: string; effort?: string; runtime?: string; tools?: string[]; driverConfig?: unknown; settings?: Record<string, unknown> };
++export type DefText = { label: string; body: string; pj?: string; purpose?: string; model?: string; effort?: string; runtime?: string; tools?: string[]; driverConfig?: unknown; settings?: Record<string, unknown> };
+ 
+ // 実行体ごとの、定義の読み方。検証と既定値は実行体が持つ
+ export interface DefReader {
+diff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts
+index 8ea5fe80..e80d215e 100644
+--- a/engine/lib/core/ports.ts
++++ b/engine/lib/core/ports.ts
+@@ -101,7 +101,7 @@ export interface ToolDef {
+   input: z.ZodObject<any>;
+   handle(a: any): Promise<{ text: string; isError?: boolean }>;
+ }
+-export type AgentRow = { name: string; label: string; purpose: string; phase: string; busy: boolean };
++export type AgentRow = { name: string; label: string; purpose: string; pj: string; phase: string; busy: boolean };
+ // リマインド・休みの日の表（lib/remind/ops.ts が実物）。誰が呼べるか・宛先がいるかは、道具の側（core/tools.ts）が決める。不正なら投げる
+ export interface RemindPort {
+   add(a: { to: string; at?: string; every?: string; text: string }): string;
+diff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts
+index 06c3aa05..a7da66f3 100644
+--- a/engine/lib/core/tools.ts
++++ b/engine/lib/core/tools.ts
+@@ -46,10 +46,10 @@ export function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {
+         return `送った: ${ctx.labelOf(a.to)}`;
+       },
+     ),
+-    def("list_agents", "エージェントの一覧（名前・画面に出す名前・役目・会話の状態）。", {}, () =>
++    def("list_agents", "エージェントの一覧（名前・画面に出す名前・役目・PJ・会話の状態）。PJ は TODO と同じ語彙の自由文で、画面の一覧はこの札ごとにまとまる（未設定は「PJ なし」）。", {}, () =>
+       ctx
+         .listAgents()
+-        .map((r) => `${r.name} | ${r.label} | ${r.purpose} | ${r.phase}${r.busy ? "（作業中）" : ""}`)
++        .map((r) => `${r.name} | ${r.label} | ${r.purpose} | ${r.pj || "PJ なし"} | ${r.phase}${r.busy ? "（作業中）" : ""}`)
+         .join("\n"),
+     ),
+     ...remindTools(ctx, withDesk),
+diff --git a/engine/lib/web/retired.ts b/engine/lib/web/retired.ts
+index 9fc14398..6f52ead5 100644
+--- a/engine/lib/web/retired.ts
++++ b/engine/lib/web/retired.ts
+@@ -8,7 +8,7 @@ import { driverOf } from "../app/session.ts";
+ import type { Item } from "../core/item.ts";
+ import type { More } from "../core/ports.ts";
+ 
+-export type Retired = { name: string; label: string; purpose: string; retiredAt: string; sessionId: string };
++export type Retired = { name: string; label: string; purpose: string; pj: string; retiredAt: string; sessionId: string };
+ const SESSION_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; // 会話ファイルの名前に使うので、形を確かめる
+ const RETIRED_DIR = join(AGENTS_DIR, "_retired");
+ let retiredSig = "";
+diff --git a/engine/lib/web/view.ts b/engine/lib/web/view.ts
+index 99c2772e..c551ed1c 100644
+--- a/engine/lib/web/view.ts
++++ b/engine/lib/web/view.ts
+@@ -28,6 +28,7 @@ export function snapshot() {
+     return {
+       name: a.name,
+       label: a.label,
++      pj: a.pj,
+       purpose: a.purpose,
+       model,
+       modelLabel: modelLabelOf(driverOf(a.runtime), model),
+diff --git a/engine/lib/web/ws.ts b/engine/lib/web/ws.ts
+index ed158929..8ea4b37e 100644
+--- a/engine/lib/web/ws.ts
++++ b/engine/lib/web/ws.ts
+@@ -1,6 +1,6 @@
+ // 画面からの頼み（WebSocket のメッセージの振り分け）。受けるかの判断は gate.ts、読み取りは view.ts・retired.ts、書き込みの決まりは app/user-actions.ts（web.ts の分割）
+ import type { ServerWebSocket } from "bun";
+-import { agents, labelOf } from "../app/agents.ts";
++import { agents, labelOf, setPj } from "../app/agents.ts";
+ import { desk } from "../app/desk-instance.ts";
+ import { SECRETARY } from "../app/paths.ts";
+ import { notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions } from "../app/session.ts";
+@@ -171,6 +171,12 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
+     case "rebuild":
+       rebuildSession(key);
+       break;
++    case "pjSet":
++      // 画面から PJ を付け替えた：agent.md の pj の行だけを書き換え、読み直して一覧を配り直す。
++      // 書けなければ（定義が読めない）投げる＝上の受け口が toast にする。指示ではないので、会話は起こし直さない
++      setPj(key, msg.pj);
++      changed();
++      break;
+     case "workSet": {
+       // 見出しの札を押した：業務中・業務外を切り替え、秘書に知らせる（通知はしない。押した本人が見ている）
+       if (!setWork(msg.on)) break;
+diff --git a/engine/public/js/app.js b/engine/public/js/app.js
+index a2949f24..71961a86 100644
+--- a/engine/public/js/app.js
++++ b/engine/public/js/app.js
+@@ -203,7 +203,7 @@ const RAIL_SECS = [
+   ["agents", "エージェント", "agents", "#/agents"],
+ ];
+ const railOpen = { agents: true, todo: true, ...store.get("rail.open", {}) };
+-// エージェント：全部。並びはエージェントの画面と同じ（秘書を上に固定、あなたの返事を待っているもの、最近動いた順）。
++// エージェント：全部。秘書を上に固定し、あなたの返事を待っているもの、最近動いた順（狭い列なので、エージェントの画面と違って PJ では分けない）。
+ // 48 時間動いていないものは「古いもの」に、しまったものは「しまったもの」に畳む
+ function railAgents() {
+   const cur = shown.view === "chat" || shown.view === "retired" ? shown.name : "";
+diff --git a/engine/public/js/fold.js b/engine/public/js/fold.js
+index 71ac8960..527d718c 100644
+--- a/engine/public/js/fold.js
++++ b/engine/public/js/fold.js
+@@ -1,5 +1,5 @@
+ // 畳む・開くの控え（この端末）。1 つのキー（fold）に、既定と違うものだけ置く（既定のままなら何も残らない）。
+-// キー：todo:<区分>（TODO の一覧の区分）・todo:done（済んだ TODO）・dlg:memo・dlg:thread（TODO の詳細の欄）
++// キー：todo:<区分>（TODO の一覧の区分）・todo:done（済んだ TODO）・dlg:memo・dlg:thread（TODO の詳細の欄）・agent:pj:<PJ>（エージェントの一覧の PJ ごとのまとめ）
+ import { store } from "./util.js";
+ 
+ const KEY = "fold";
+diff --git a/engine/public/js/protocol.js b/engine/public/js/protocol.js
+index 1b5b5827..056ec977 100644
+--- a/engine/public/js/protocol.js
++++ b/engine/public/js/protocol.js
+@@ -19,6 +19,7 @@ export const TO_SERVER = {
+   interrupt: { agent: "live", fields: {} },
+   stopTask: { agent: "live", fields: { taskId: "string" } },
+   rebuild: { agent: "live", fields: {} },
++  pjSet: { agent: "live", fields: { pj: "string" } }, // PJ ラベルの付け替え（agent.md の先頭の YAML の pj 行。空文字で外す）
+   search: { fields: { q: "string" } },
+   desk: { fields: {} },
+   usageDetail: { fields: {} },
+diff --git a/engine/public/js/views/agents-logic.js b/engine/public/js/views/agents-logic.js
+new file mode 100644
+index 00000000..c4387e97
+--- /dev/null
++++ b/engine/public/js/views/agents-logic.js
+@@ -0,0 +1,15 @@
++// エージェントの一覧のまとめ方（PJ ラベルごと）。DOM を持たない（views/agents.js が、dotOf を渡して使う）。
++// 同じ値でまとめ（空は「PJ なし」）、まとめの中は要対応（dotOf が "wait"）を先に、あとは渡された並び（最後に動いた順）のまま
++export function byPj(list, dotOf) {
++  const groups = new Map();
++  for (const a of list) {
++    const pj = a.pj || "";
++    if (!groups.has(pj)) groups.set(pj, []);
++    groups.get(pj).push(a);
++  }
++  const newest = (rows) => Math.max(0, ...rows.map((a) => Date.parse(a.lastTs) || 0));
++  return [...groups.entries()]
++    .map(([pj, rows]) => ({ pj, rows: [...rows.filter((a) => dotOf(a) === "wait"), ...rows.filter((a) => dotOf(a) !== "wait")] }))
++    // まとめの並びは、その中でいちばん新しく動いた順。「PJ なし」は最後（同じなら名前順）
++    .sort((x, y) => (x.pj === "") - (y.pj === "") || newest(y.rows) - newest(x.rows) || x.pj.localeCompare(y.pj) || 0);
++}
+diff --git a/engine/public/js/views/agents.js b/engine/public/js/views/agents.js
+index f6b43692..c2ee06be 100644
+--- a/engine/public/js/views/agents.js
++++ b/engine/public/js/views/agents.js
+@@ -1,13 +1,16 @@
+ // エージェント：秘書とエージェントの会話の一覧と、全部の会話からの検索、使用量（スマホだけ。画面の下に固定）。
+-// 並びは、秘書を上に固定し、あなたの返事を待っているもの（要対応）、ほかは最後に会話が動いた順。48 時間動いていないものは「古いもの」に畳む。
++// 並びは、秘書を上に固定し、ほかは PJ ラベルごとに畳む（PJ は agent.md の pj。会話の画面から付け替える）。
++// PJ のまとめの中は、あなたの返事を待っているもの（要対応）が先、ほかは最後に会話が動いた順。「PJ なし」は最後のまとめ。開け閉めはこの端末に覚える（既定は開く）。
+ // しまったもの（agents/_retired/）は、最後に「しまったもの」に畳む（押すと、引き継ぎメモと会話を見るだけの画面）
+ import { on, send } from "../conn.js";
+-import { ACTIVITY, S, activityOf, agentsInOrder, cardsFor, dotOf, isOldAgent, isPinned, previewOf, retiredDay } from "../state.js";
++import { fold } from "../fold.js";
++import { ACTIVITY, S, activityOf, agentsInOrder, cardsFor, dotOf, isPinned, previewOf, retiredDay } from "../state.js";
+ import { usageBox } from "../usage.js";
++import { byPj } from "./agents-logic.js";
+ import { $, ago, avatar, div, esc, h, icon, iconBtn, oldFold, SECRETARY } from "../util.js";
+ 
+ let uiRef = null;
+-const openOld = new Set(); // 「古いもの」「しまったもの」を開いているか
++const openOld = new Set(); // 「しまったもの」を開いているか
+ 
+ export function show(route, ui) {
+   uiRef = ui;
+@@ -22,18 +25,11 @@ function render(ui) {
+   const box = ui.scroll("agents");
+   if (!S.agents.length) return box.replaceChildren(div("empty", "読み込み中…"));
+   const all = agentsInOrder();
+-  const rest = all.filter((a) => !isPinned(a));
+-  const old = rest.filter(isOldAgent);
+-  const groups = [
+-    ["要対応", rest.filter((a) => dotOf(a) === "wait")],
+-    ["最近動いた順", rest.filter((a) => dotOf(a) !== "wait" && !old.includes(a))],
+-  ];
+   const page = div("page");
+   page.append(h("section", { class: "ag-sec" }, ...all.filter(isPinned).map(row)));
+-  for (const [title, list] of groups) if (list.length) page.append(h("section", { class: "ag-sec" }, h("h2", { class: "lane-h" }, h("span", { text: title }), h("span", { class: "count", text: String(list.length) })), ...list.map(row)));
+-  if (old.length) page.append(oldFold(openOld, "old", old.map(row), "ag-sec"));
++  for (const g of byPj(all.filter((a) => !isPinned(a)), dotOf)) page.append(pjFold(g));
+   if (S.retired.length) page.append(oldFold(openOld, "retired", S.retired.map(retiredRow), "ag-sec", "しまったもの", "見るだけ"));
+-  page.append(div("muted small ag-note", "エージェントは秘書が作り、しまいます。会話を開くと、中で何をしているかが見られます（秘書以外には、ここから直接話しかけることもできます）。"));
++  page.append(div("muted small ag-note", "エージェントは秘書が作り、しまいます。会話を開くと、中で何をしているかが見られます（秘書以外には、ここから直接話しかけることもできます）。PJ は会話の画面の「その他」から付け替えられます。"));
+   box.replaceChildren(page);
+   // 使用量は、一覧の外（画面の下）に固定する。スマホだけ（PC は左の列の下に出ている）
+   let foot = box.nextElementSibling;
+@@ -41,6 +37,20 @@ function render(ui) {
+   foot.replaceChildren(usageBox());
+ }
+ 
++// PJ のまとめ（畳める。開け閉めはこの端末に覚える。既定は開く）。中身の決め方は views/agents-logic.js
++function pjFold(g) {
++  const k = `agent:pj:${g.pj}`;
++  const d = h(
++    "details",
++    { class: "ag-sec" },
++    h("summary", { class: "lane-h" }, h("span", { text: g.pj || "PJ なし" }), h("span", { class: "count", text: String(g.rows.length) })),
++    ...g.rows.map(row),
++  );
++  d.open = fold.get(k, true);
++  d.ontoggle = () => fold.set(k, d.open, true);
++  return d;
++}
++
+ function row(a) {
+   const n = cardsFor(a.name).length || a.pending || 0;
+   const act = ACTIVITY[activityOf(a)] ?? "";
+@@ -57,7 +67,7 @@ function row(a) {
+   );
+ }
+ 
+-// しまったもの：1 行目に名前としまった日、2 行目に目的（2 行まで）。状態の点は出さない
++// しまったもの：1 行目に名前としまった日、2 行目に PJ と目的（2 行まで）。状態の点は出さない
+ function retiredRow(a) {
+   return h(
+     "a",
+@@ -67,7 +77,7 @@ function retiredRow(a) {
+       "span",
+       { class: "ag-main" },
+       h("span", { class: "ag-line1" }, h("b", { text: a.label }), h("time", { text: `しまった ${retiredDay(a.retiredAt)}` })),
+-      a.purpose ? h("span", { class: "ag-line2" }, h("span", { class: "ag-prev", text: a.purpose })) : null,
++      a.pj || a.purpose ? h("span", { class: "ag-line2" }, a.pj ? h("span", { class: "tag pj", text: a.pj }) : null, a.purpose ? h("span", { class: "ag-prev", text: a.purpose }) : null) : null,
+     ),
+   );
+ }
+diff --git a/engine/public/js/views/chat.js b/engine/public/js/views/chat.js
+index 781b0973..e33c3a8d 100644
+--- a/engine/public/js/views/chat.js
++++ b/engine/public/js/views/chat.js
+@@ -43,7 +43,25 @@ const comp = composer({
+ const secNote = h("div", { class: "sec-note" }, h("span", { text: "秘書とのやりとりはチャットで" }), btn("チャットを開く", () => uiRef?.go("#/chat"), "primary sm"));
+ const retNote = h("div", { class: "sec-note" }, h("span", { text: "しまったエージェントです。会話は見るだけで、話しかけられません。" }), btn("引き継ぎメモ", () => uiRef?.go(`#/retired/${encodeURIComponent(cur)}`), "primary sm"));
+ retNote.hidden = true;
+-const root = h("div", { class: "chat" }, subsEl, tasksEl, bannerEl, h("div", { class: "log-wrap" }, logEl, dayPill, latestBtn), cardsEl, comp.el, secNote, retNote);
++// PJ の付け替え：見出しの「その他」から開く小さい入力。送ると agent.md の pj が変わり、一覧のまとめが動く（空にすると「PJ なし」）
++const pjInput = h("input", { class: "pj-input", type: "text", maxlength: "60", "aria-label": "PJ", placeholder: "例：経費精算（空にすると PJ なし）" });
++const pjForm = h("div", { class: "pj-form", hidden: true }, h("span", { class: "pj-cap", text: "PJ" }), pjInput, btn("付け替える", sendPj, "primary sm"), btn("やめる", () => (pjForm.hidden = true), "sm"));
++const root = h("div", { class: "chat" }, subsEl, tasksEl, bannerEl, pjForm, h("div", { class: "log-wrap" }, logEl, dayPill, latestBtn), cardsEl, comp.el, secNote, retNote);
++function openPj() {
++  pjInput.value = agentOf(cur)?.pj ?? "";
++  pjForm.hidden = false;
++  pjInput.focus();
++  pjInput.select();
++}
++function sendPj() {
++  const pj = pjInput.value.trim();
++  pjForm.hidden = true;
++  if (!send({ type: "pjSet", agent: cur, pj })) toast("サーバーにつながっていません");
++}
++pjInput.addEventListener("keydown", (e) => {
++  if (e.key === "Enter") e.preventDefault(), sendPj();
++  else if (e.key === "Escape") pjForm.hidden = true;
++});
+ // 画像を落とすと入力欄に添える（入力欄を出していない会話では受けない）
+ root.addEventListener("dragover", (e) => !comp.el.hidden && e.dataTransfer?.types?.includes("Files") && e.preventDefault());
+ root.addEventListener("drop", (e) => {
+@@ -66,6 +84,7 @@ export function show(route, ui) {
+   // 開くたびに取り直す（付け直すとスクロールが先頭に戻るため。前の版も、会話に戻るたびに取り直していた）
+   if (cur !== name) itemsEl.replaceChildren(div("empty", "読み込み中…")), pendingEl.replaceChildren();
+   cur = name;
++  pjForm.hidden = true;
+   view.ready = false;
+   latestBtn.hidden = dayPill.hidden = true;
+   comp.setKey(`chat:${name}`);
+@@ -113,10 +132,11 @@ function head() {
+   const ret = a ? null : retiredOf(cur);
+   if (ret) return retiredHead(ret);
+   const act = a ? ACTIVITY[activityOf(a)] : "";
+-  const sub = [act, modelText(a), a?.purpose].filter(Boolean).join(" · ");
++  const sub = [act, modelText(a), a?.pj ? `PJ：${a.pj}` : "", a?.purpose].filter(Boolean).join(" · ");
+   menuEl.replaceChildren(
+     h("button", { type: "button", role: "menuitem", html: `${icon("calendar")}日時へ移動`, onclick: () => ((menuEl.hidden = true), openJump()) }),
+     h("button", { type: "button", role: "menuitem", html: `${icon("chevron")}${expandAll ? "すべて畳む" : "すべて開く"}`, onclick: () => ((menuEl.hidden = true), setExpandAll(!expandAll)) }),
++    h("button", { type: "button", role: "menuitem", text: "PJ を付け替える", onclick: () => ((menuEl.hidden = true), openPj()) }),
+     a?.sessionId ? h("button", { type: "button", role: "menuitem", html: `${icon("chat")}会話 ID をコピー`, onclick: () => ((menuEl.hidden = true), copyText(a.sessionId, "会話 ID をコピーしました")) }) : null,
+     a?.sessionId
+       ? h("button", {
+@@ -157,7 +177,7 @@ function retiredHead(ret) {
+     h("button", { type: "button", role: "menuitem", html: `${icon("calendar")}日時へ移動`, onclick: () => ((menuEl.hidden = true), openJump()) }),
+     h("button", { type: "button", role: "menuitem", html: `${icon("chevron")}${expandAll ? "すべて畳む" : "すべて開く"}`, onclick: () => ((menuEl.hidden = true), setExpandAll(!expandAll)) }),
+   );
+-  uiRef.setHead({ title: ret.label, sub: `しまった ${retiredDay(ret.retiredAt)} · 見るだけ`, back: `#/retired/${encodeURIComponent(cur)}`, actions: [moreWrap] });
++  uiRef.setHead({ title: ret.label, sub: [ret.pj, `しまった ${retiredDay(ret.retiredAt)}`, "見るだけ"].filter(Boolean).join(" · "), back: `#/retired/${encodeURIComponent(cur)}`, actions: [moreWrap] });
+   bannerEl.hidden = true;
+   comp.el.hidden = secNote.hidden = true;
+   retNote.hidden = false;
+diff --git a/engine/public/style.css b/engine/public/style.css
+index ac4565d7..c64baa8d 100644
+--- a/engine/public/style.css
++++ b/engine/public/style.css
+@@ -548,6 +548,12 @@ details.day-sec[open] > summary::before { transform: rotate(90deg); }
+ .sec-note { flex: none; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); font-size: 13.5px; color: var(--text-2); }
+ .sec-note > span { flex: 1; min-width: 200px; }
+ 
++/* PJ の付け替え（会話の見出しの「その他」から開く小さい入力。空にすると「PJ なし」） */
++.pj-form { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 20px; border-bottom: 1px solid var(--line-2); font-size: 13px; }
++.pj-form .pj-cap { color: var(--muted); font-weight: 700; }
++.pj-form .pj-input { flex: 1; min-width: 0; max-width: 320px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
++.pj-form .btn { flex: none; }
++
+ /* 許可のカード */
+ .cards { flex: none; max-height: 55vh; overflow-y: auto; padding: 0 20px; }
+ .card { max-width: 820px; margin: 10px auto; border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--line)); background: var(--surface); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow); }
+diff --git a/engine/test/agent-pj.test.ts b/engine/test/agent-pj.test.ts
+new file mode 100644
+index 00000000..696ddde5
+--- /dev/null
++++ b/engine/test/agent-pj.test.ts
+@@ -0,0 +1,137 @@
++// PJ ラベル（agent.md の先頭の YAML の pj）の読み書き。整え方・行単位の書き戻し・読み直し（差の知らせを出さないこと）・しまったものの PJ
++import "./preload.ts";
++import { describe, expect, test } from "bun:test";
++import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { join } from "node:path";
++import { claudeDefReader } from "../lib/adapters/claude-code/definition.ts";
++import { cleanPj, withPj } from "../lib/core/agent-pj.ts";
++
++const NOOP = { unreadable: () => {}, defChanged: () => {}, modelChanged: () => {}, procChanged: () => {}, removed: () => {} };
++
++describe("PJ の整え方（cleanPj。label の cleanLabel のならい）", () => {
++  test("見えない文字を除き、空白を 1 つに詰める。空・未設定は空", () => {
++    expect(cleanPj("  経費精算  ")).toBe("経費精算");
++    expect(cleanPj("経費\u200b精算")).toBe("経費精算"); // 幅のない空白
++    expect(cleanPj("採用\n\u0000")).toBe("採用");
++    expect(cleanPj("経費  精算")).toBe("経費 精算");
++    expect(cleanPj(undefined)).toBe("");
++    expect(cleanPj(null)).toBe("");
++    expect(cleanPj("   ")).toBe("");
++  });
++  test("全角の英数字はそろえる（NFKC。label と同じ）", () => {
++    expect(cleanPj("ＰＪ２０２６")).toBe("PJ2026");
++  });
++});
++
++describe("agent.md への書き戻し（withPj。行単位で、ほかの行は触らない）", () => {
++  const body = "---\nlabel: 経理\npurpose: 経費を締める\n---\n\n本文\n2 行目\n";
++  test("未設定なら YAML の最後に足す。ほかの行はそのまま", () => {
++    expect(withPj(body, "経費精算")).toBe("---\nlabel: 経理\npurpose: 経費を締める\npj: 経費精算\n---\n\n本文\n2 行目\n");
++  });
++  test("既にある pj の行は置き換える（足さない）", () => {
++    const has = withPj(body, "経費精算");
++    expect(withPj(has, "採用")).toBe("---\nlabel: 経理\npurpose: 経費を締める\npj: 採用\n---\n\n本文\n2 行目\n");
++    expect(withPj(has, "採用").match(/^pj:/gm)!.length).toBe(1);
++  });
++  test("空にすると pj の行を外す（ほかの行と本文はそのまま）", () => {
++    expect(withPj(withPj(body, "経費精算"), "")).toBe(body);
++    expect(withPj(withPj(body, "経費精算"), "   ")).toBe(body);
++  });
++  test("pj だけの YAML は、外したときに囲みごと消える（本文は残る）", () => {
++    expect(withPj("---\npj: 経費精算\n---\n本文\n", "")).toBe("本文\n");
++    expect(withPj("---\npj: 経費精算\n---\n本文\n", "採用")).toBe("---\npj: 採用\n---\n本文\n");
++  });
++  test("先頭に YAML がなければ作る（本文はその後ろ）。空にするときは何もしない", () => {
++    expect(withPj("本文\n", "経費精算")).toBe("---\npj: 経費精算\n---\n本文\n");
++    expect(withPj("本文\n", "")).toBe("本文\n");
++  });
++  test("YAML の意味の変わる字（: など）は囲む。読むと元の文に戻る", () => {
++    const text = withPj(body, "A: B");
++    expect(text).toContain('pj: "A: B"');
++    const y: any = Bun.YAML.parse(text.replace(/^---\n/, "").split("\n---")[0]);
++    expect(y.pj).toBe("A: B");
++    expect(y.label).toBe("経理"); // ほかの欄は壊さない
++    expect(y.purpose).toBe("経費を締める");
++  });
++  test("CRLF のファイルは CRLF のまま書き戻す", () => {
++    expect(withPj("---\r\nlabel: 経理\r\n---\r\n本文\r\n", "経費精算")).toBe("---\r\nlabel: 経理\r\npj: 経費精算\r\n---\r\n本文\r\n");
++  });
++});
++
++describe("定義として読む・付け替える（app/agents.ts）", () => {
++  async function setup(tag: string) {
++    const A = await import(`../lib/app/agents.ts?${tag}`);
++    A.registerRuntime("claude-code", claudeDefReader);
++    const { AGENTS_DIR } = await import("../lib/app/paths.ts");
++    // この試験が見るのは自分の作ったエージェント（pj- で始まる名前）だけ。秘書は、読み込みのたびに base を書くなどで印が動くことがある（ここでは対象外）
++    const mine = (n?: string): boolean => !!n?.startsWith("pj-");
++    const events = { defChanged: [] as string[], modelChanged: [] as string[], procChanged: [] as string[] };
++    const ev: any = { unreadable: () => {}, defChanged: (n: string) => mine(n) && events.defChanged.push(n), modelChanged: (a: any) => mine(a.name) && events.modelChanged.push(a.name), procChanged: (n: string) => mine(n) && events.procChanged.push(n), removed: () => {} };
++    const write = (n: string, text: string) => {
++      mkdirSync(join(AGENTS_DIR, n), { recursive: true });
++      writeFileSync(join(AGENTS_DIR, n, "agent.md"), text);
++    };
++    return { A, ev, events, write, file: (n: string) => join(AGENTS_DIR, n, "agent.md"), dir: (n: string) => join(AGENTS_DIR, n) };
++  }
++
++  test("agent.md の pj を読む（空・未設定は空）。付け替えるとファイルが書き変わり、読み直す。定義が変わった・モデルが変わった・起こし直すの知らせは出ない", async () => {
++    const { A, ev, events, write, file, dir } = await setup("pj-read");
++    try {
++      write("pj-a", "---\nlabel: 経理\npj: 経費精算\n---\n本文\n");
++      write("pj-b", "---\nlabel: 採用\n---\n本文\n");
++      A.loadAgents(ev, false);
++      expect(A.agents.get("pj-a")!.pj).toBe("経費精算");
++      expect(A.agents.get("pj-b")!.pj).toBe("");
++      const body = A.agents.get("pj-a")!.body;
++      // 付け替え（画面からの pjSet と同じ道）
++      A.setPj("pj-a", "採用");
++      expect(readFileSync(file("pj-a"), "utf8")).toBe("---\nlabel: 経理\npj: 採用\n---\n本文\n");
++      A.loadAgents(ev); // 知らせを出す側（notify=true）でも、PJ はどれにも数えない
++      expect(A.agents.get("pj-a")!.pj).toBe("採用");
++      expect(A.agents.get("pj-a")!.body).toBe(body);
++      expect(events).toEqual({ defChanged: [], modelChanged: [], procChanged: [] });
++      // 空にすると外れる
++      A.setPj("pj-a", "");
++      A.loadAgents(ev);
++      expect(A.agents.get("pj-a")!.pj).toBe("");
++      expect(readFileSync(file("pj-a"), "utf8")).toBe("---\nlabel: 経理\n---\n本文\n");
++      expect(events).toEqual({ defChanged: [], modelChanged: [], procChanged: [] });
++    } finally {
++      for (const n of ["pj-a", "pj-b"]) rmSync(dir(n), { recursive: true, force: true });
++    }
++  });
++
++  test("いないエージェント・定義が読めないものは、書かずに断る", async () => {
++    const { A, ev, write, dir } = await setup("pj-refuse");
++    try {
++      write("pj-c", "---\nlabel: 経理\n---\n本文\n");
++      A.loadAgents(ev, false);
++      expect(() => A.setPj("pj-nobody", "採用")).toThrow();
++      rmSync(join(dir("pj-c"), "agent.md"));
++      expect(() => A.setPj("pj-c", "採用")).toThrow(/読めない/);
++    } finally {
++      rmSync(dir("pj-c"), { recursive: true, force: true });
++    }
++  });
++
++  test("しまったものにも PJ が出る（agent.md を読めなければ、最後に読めた控えから）", async () => {
++    const { A, write, dir } = await setup("pj-retired");
++    const { AGENTS_DIR } = await import("../lib/app/paths.ts");
++    const gone = join(AGENTS_DIR, "_retired", "pj-gone");
++    try {
++      write("pj-live", "---\nlabel: 経理\npj: 経費精算\n---\n本文\n");
++      A.loadAgents(NOOP as any, false);
++      mkdirSync(gone, { recursive: true });
++      writeFileSync(join(gone, "agent.md"), "---\nlabel: 経理\npj: 経費精算\npurpose: 締める\n---\n本文\n");
++      expect(A.retiredMeta("pj-gone")).toEqual({ label: "経理", purpose: "締める", pj: "経費精算" });
++      expect(A.agents.get("pj-live")!.pj).toBe("経費精算");
++      // agent.md を読めなくなったら、しまったときの控え（session.json）の pj
++      writeFileSync(join(gone, "agent.md"), "---\nlabel: [\n---\n");
++      writeFileSync(join(gone, "session.json"), JSON.stringify({ def: { label: "経理", body: "本文", purpose: "締める", pj: "採用" } }));
++      expect(A.retiredMeta("pj-gone")).toEqual({ label: "経理", purpose: "締める", pj: "採用" });
++    } finally {
++      rmSync(dir("pj-live"), { recursive: true, force: true });
++      rmSync(gone, { recursive: true, force: true });
++    }
++  });
++});
+diff --git a/engine/test/agents-logic.test.ts b/engine/test/agents-logic.test.ts
+new file mode 100644
+index 00000000..30b30585
+--- /dev/null
++++ b/engine/test/agents-logic.test.ts
+@@ -0,0 +1,38 @@
++// エージェントの一覧のまとめ方（views/agents-logic.js）。DOM を立てず、関数を直接呼ぶ
++import { describe, expect, test } from "bun:test";
++import { byPj } from "../public/js/views/agents-logic.js";
++import { dotOf } from "../public/js/state.js";
++
++const a = (name: string, pj: string, lastTs = "", o: Record<string, unknown> = {}) => ({ name, label: name, pj, lastTs, activity: "closed", pending: 0, ...o });
++const names = (g: { rows: { name: string }[] }) => g.rows.map((x) => x.name);
++
++describe("PJ ごとのまとめ（byPj）", () => {
++  test("同じ PJ の値でまとめる。空・未設定は「PJ なし」（pj が空の組）", () => {
++    const g = byPj([a("x", "経費精算", "2026-12-09T00:00:00Z"), a("y", "採用", "2026-12-08T00:00:00Z"), a("z", "", "2026-12-07T00:00:00Z"), a("w", "経費精算", "2026-12-06T00:00:00Z")], dotOf);
++    expect(g.map((x) => x.pj)).toEqual(["経費精算", "採用", ""]);
++    expect(names(g[0])).toEqual(["x", "w"]);
++    expect(g.map((x) => x.rows.length)).toEqual([2, 1, 1]);
++  });
++  test("まとめの中は要対応（返事待ち・作業中でない）が先、あとは渡された並び（最後に動いた順）のまま", () => {
++    const g = byPj([a("old", "PJ", "2026-12-01T00:00:00Z"), a("wait", "PJ", "2026-11-01T00:00:00Z", { pending: 2 }), a("new", "PJ", "2026-12-09T00:00:00Z")], dotOf);
++    expect(names(g[0])).toEqual(["wait", "old", "new"]);
++  });
++  test("まとめの並びは、その中でいちばん新しく動いた順。「PJ なし」は最後", () => {
++    const g = byPj([a("a", "", "2026-12-09T00:00:00Z"), a("b", "古い", "2026-01-01T00:00:00Z"), a("c", "新しい", "2026-12-01T00:00:00Z")], dotOf);
++    expect(g.map((x) => x.pj)).toEqual(["新しい", "古い", ""]);
++  });
++  test("PJ を付け替えるとまとめが移り、空にすると「PJ なし」に戻る（受け入れ条件 1・3）", () => {
++    const before = byPj([a("d", "経費精算", "2026-12-09T00:00:00Z"), a("e", "", "2026-12-08T00:00:00Z")], dotOf);
++    expect(before.map((x) => x.pj)).toEqual(["経費精算", ""]);
++    const moved = byPj([a("d", "採用", "2026-12-09T00:00:00Z"), a("e", "", "2026-12-08T00:00:00Z")], dotOf);
++    expect(moved.map((x) => x.pj)).toEqual(["採用", ""]);
++    expect(names(moved[0])).toEqual(["d"]);
++    const cleared = byPj([a("d", "", "2026-12-09T00:00:00Z"), a("e", "", "2026-12-08T00:00:00Z")], dotOf);
++    expect(cleared.map((x) => x.pj)).toEqual([""]);
++    expect(names(cleared[0])).toEqual(["d", "e"]);
++  });
++  test("全員が同じ PJ なら、まとめは 1 つ。誰もいなければ空", () => {
++    expect(byPj([a("x", "PJ"), a("y", "PJ")], dotOf).length).toBe(1);
++    expect(byPj([], dotOf)).toEqual([]);
++  });
++});
+diff --git a/engine/test/agents.test.ts b/engine/test/agents.test.ts
+index 86ae9440..e8bee295 100644
+--- a/engine/test/agents.test.ts
++++ b/engine/test/agents.test.ts
+@@ -7,9 +7,9 @@ import { claudeDefReader } from "../lib/adapters/claude-code/definition.ts";
+ import { diffAgents } from "../lib/core/agent-diff.ts";
+ import type { Agent, DefText } from "../lib/core/agent-types.ts";
+ 
+-const agent = (name: string, o: Partial<Agent> = {}): Agent => ({ name, label: `L-${name}`, purpose: "", body: "B", runtime: "claude-code", tools: ["github-watch"], driverConfig: { plugin: false }, procSig: "p0", ...o });
++const agent = (name: string, o: Partial<Agent> = {}): Agent => ({ name, label: `L-${name}`, pj: "", purpose: "", body: "B", runtime: "claude-code", tools: ["github-watch"], driverConfig: { plugin: false }, procSig: "p0", ...o });
+ const persist = (a: Agent) => claudeDefReader.persist(a.driverConfig);
+-const saved = (a: Agent, o: Partial<DefText> = {}): DefText => ({ label: a.label, body: a.body, purpose: a.purpose, model: a.model, effort: a.effort, runtime: a.runtime, tools: a.tools, ...persist(a), ...o });
++const saved = (a: Agent, o: Partial<DefText> = {}): DefText => ({ label: a.label, pj: a.pj, body: a.body, purpose: a.purpose, model: a.model, effort: a.effort, runtime: a.runtime, tools: a.tools, ...persist(a), ...o });
+ 
+ describe("読み直しの差（diffAgents）", () => {
+   test("指示か label が変わった・model か effort が変わった・実行体の設定が変わった・しまわれた、を分ける。控えと同じものは書き直さない", () => {
+@@ -117,7 +117,7 @@ describe("BOM 付きの定義", () => {
+       A.loadAgents({ unreadable: () => {}, defChanged() {}, modelChanged() {}, procChanged() {}, removed() {} } as any);
+       expect(A.agents.get("bom-agent")?.label).toBe("名前");
+       expect(A.agents.get("bom-agent")?.body).toBe("本文");
+-      expect(A.retiredMeta("bom-gone")).toEqual({ label: "しまった", purpose: "目的 2" });
++      expect(A.retiredMeta("bom-gone")).toEqual({ label: "しまった", purpose: "目的 2", pj: "" });
+     } finally {
+       rmSync(dir, { recursive: true, force: true });
+       rmSync(gone, { recursive: true, force: true });
+diff --git a/engine/test/protocol.test.ts b/engine/test/protocol.test.ts
+index 6e31c86b..6c32ff5d 100644
+--- a/engine/test/protocol.test.ts
++++ b/engine/test/protocol.test.ts
+@@ -67,12 +67,16 @@ describe("画面→サーバーのメッセージ表", () => {
+     expect(checkToServer({ type: "workSet", on: true })).toBe(true);
+     expect(checkToServer({ type: "pauseSet", on: true })).toBe(true);
+     expect(checkToServer({ type: "pauseSet", on: "yes" })).toBe(false);
++    expect(checkToServer({ type: "pjSet", agent: "a", pj: "経費精算" })).toBe(true);
++    expect(checkToServer({ type: "pjSet", agent: "a", pj: "" })).toBe(true); // 空文字は「外す」
++    expect(checkToServer({ type: "pjSet", agent: "a", pj: 5 })).toBe(false);
+     expect(checkToServer({ type: "todoDone" })).toBe(false);
+     expect(checkToServer({ type: "desk" })).toBe(true);
+   });
+ 
+   test("相手の会話の要否", () => {
+     expect(agentNeed("send")).toBe("live");
++    expect(agentNeed("pjSet")).toBe("live"); // PJ は動いているエージェントの定義にだけ書く
+     expect(agentNeed("view")).toBe("readable");
+     expect(agentNeed("desk")).toBeUndefined();
+     expect(agentNeed("fileOpen")).toBeUndefined(); // 既定のアプリで開くのは、どの会話の話でもない
+@@ -90,6 +94,7 @@ describe("相手の会話がないときの断り（gone）", () => {
+   test("しまったものは、読むだけ（readable）なら通し、送る（live）は gone", () => {
+     expect(gone("view", false, true)).toBe(false);
+     expect(gone("send", false, true)).toBe(true);
++    expect(gone("pjSet", false, true)).toBe(true); // しまったものの PJ は付け替えられない
+   });
+   test("相手が要らない種類は gone にしない", () => {
+     expect(gone("desk", false, false)).toBe(false);
+diff --git a/engine/test/tools.test.ts b/engine/test/tools.test.ts
+index a1b4e46f..12ab5000 100644
+--- a/engine/test/tools.test.ts
++++ b/engine/test/tools.test.ts
+@@ -35,7 +35,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
+     has: (a) => ["secretary", "dev", "pm"].includes(a),
+     names: () => ["secretary", "dev", "pm"],
+     labelOf: (a) => `L-${a}`,
+-    listAgents: () => [{ name: "dev", label: "開発", purpose: "直す", phase: "open", busy: true }, { name: "pm", label: "PM", purpose: "見る", phase: "closed", busy: false }],
++    listAgents: () => [{ name: "dev", label: "開発", purpose: "直す", pj: "経費精算", phase: "open", busy: true }, { name: "pm", label: "PM", purpose: "見る", pj: "", phase: "closed", busy: false }],
+     desk,
+     remind: {
+       add: (a) => (reminds.push(["add", a]), "足した"),
+@@ -98,9 +98,9 @@ describe("send・list_agents・request", () => {
+     expect(b).toEqual({ text: "自分には送れない", isError: true });
+     expect(relayed).toEqual([]);
+   });
+-  test("list_agents は 1 行ずつ（作業中の印つき）", async () => {
++  test("list_agents は 1 行ずつ（PJ と、作業中の印つき）", async () => {
+     const { tools } = ctxOf();
+-    expect((await tools.list_agents.handle({})).text).toBe("dev | 開発 | 直す | open（作業中）\npm | PM | 見る | closed");
++    expect((await tools.list_agents.handle({})).text).toBe("dev | 開発 | 直す | 経費精算 | open（作業中）\npm | PM | 見る | PJ なし | closed");
+   });
+   test("request は元の言葉・場所を確かめ、おかしければ何も配らない", async () => {
+     const { tools, relayed } = ctxOf();
