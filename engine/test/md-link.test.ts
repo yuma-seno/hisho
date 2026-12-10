@@ -1,6 +1,6 @@
 // 文中のファイルのリンク（public/js/md-link-logic.js・public/js/md.js・public/js/views/todo-dialog.js・public/style.css）：
 // 押したときに画面のダイアログで開くのは画像と文字のファイルだけで、Office・PDF・zip などは OS のアプリで開く。
-// 本文に書かれた画像のパスは、その場に絵として出す（チャットも TODO の説明も、本文はすべて mdDiv を通る）。
+// 本文に書かれた画像のパスは、その場に絵として出す（チャットと TODO の説明は mdDiv、説明の HTML は mdHtml を通る）。
 // 行き先を決める md-link-logic.js は marked に依らないので、偽の DOM を立てずにそのまま呼べる。
 // md.js は /vendor の marked を読むので import できず、配線は字で見る（md-copy.test.ts と同じ）
 import { describe, expect, test } from "bun:test";
@@ -18,6 +18,9 @@ const fileLink = between(md, "const fileLink =", "function openLink");
 const openLink = between(md, "function openLink", "function inlineImages");
 const inline = between(md, "function inlineImages", 'document.addEventListener(\n  "click"');
 const click = between(md, 'document.addEventListener(\n  "click"', "export async function openFile");
+const mdHtml = between(md, "export function mdHtml(", "// リンク・画像の行き先を、サーバーに頼むファイルのパスにする");
+const linkAnchors = between(md, "function linkAnchors(", "// 画像（![](パス)）は、サーバーから読む");
+const localImages = between(md, "function localImages(", "// ---------------- 引用・コードブロックのコピー");
 
 describe("押したときの行き先", () => {
   test("Office・PDF・zip と、知らない拡張子はアプリで開く", () => {
@@ -57,7 +60,8 @@ describe("クリックの配線", () => {
   });
   test("リンクの title は行き先に合わせる（地の文・markdown のリンク・TODO の元のメッセージ）", () => {
     expect(fileLink).toContain("title: linkTitle(path)");
-    expect(md).toContain("Object.assign(a, { className: \"file-link\", title: linkTitle(path) })");
+    expect(linkAnchors).toContain("a.title = linkTitle(path)");
+    expect(linkAnchors, "画面のほかの class を消さない（説明の HTML の class を残す）").toContain('a.classList.add("file-link")');
     expect(md, "title を字で書かない（行き先は拡張子で変わる）").not.toContain('title: "画面で開く"');
     expect(todo).toContain("title: linkTitle(path)");
     expect(todo).toContain('import { linkTitle } from "../md-link-logic.js";');
@@ -98,5 +102,26 @@ describe("本文の画像のパス", () => {
   test("読み込みまで実寸の枠を書かれても（talk.js の imgReserve）、絵を伸ばさずに切り取る", () => {
     const rule = css.match(/^\.md img\.md-img \{[^}]*\}$/m)?.[0] ?? "";
     expect(rule, "max-width・max-height だけでは、枠に合わせて引き伸ばされる").toContain("object-fit: cover");
+  });
+});
+
+describe("説明の HTML（TODO の本文）", () => {
+  test("HTML の本文も、Markdown と同じ書き換えを通る（配信の口を二重に作らない）", () => {
+    expect(mdHtml).toContain("localImages(t.content, base, false)");
+    expect(mdHtml).toContain("linkAnchors(el, base)");
+    expect(mdHtml, "/api/file の URL を自分で組まない（localImages に任せる）").not.toContain("/api/file");
+    expect(mdHtml, "HTML を Markdown に通さない（タグが文字になる）").not.toContain("marked.parse");
+    expect(todo, "TODO の詳細が説明の HTML をこの関数に渡す").toContain("mdHtml(t.bodyHtml");
+  });
+  test("img の src は、Markdown の画像と同じ関数で /api/file にする", () => {
+    expect(localImages).toContain("localPath(raw, base)");
+    expect(localImages).toContain("/api/file?p=${encodeURIComponent(path)}");
+    expect(localImages, "外の URL は書き換えない（ローカルのパスだけ）").toContain("/^(https?|data|blob):/i.test(raw)");
+  });
+  test("a の href は、文中のリンクと同じく押した先で開く（画像と文字は画面、ほかはアプリ）", () => {
+    expect(linkAnchors).toContain("localPath(href, base)");
+    expect(linkAnchors).toContain('a.classList.add("file-link")');
+    expect(linkAnchors).toContain("a.dataset.path = path");
+    expect(mdBody, "markdown のリンクも同じ 1 つの実装を通る").toContain("linkAnchors(el, base)");
   });
 });

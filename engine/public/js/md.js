@@ -23,18 +23,7 @@ export function md(el, text, base = "", fresh = false, quiet = false) {
   if (quiet) for (const im of t.content.querySelectorAll("img")) if (/^(https?:)?\/\//i.test(im.getAttribute("src") || "")) im.replaceWith(document.createTextNode(im.getAttribute("alt") || ""));
   localImages(t.content, base, fresh);
   el.replaceChildren(t.content);
-  for (const a of el.querySelectorAll("a")) {
-    const href = a.getAttribute("href") || "";
-    if (/^https?:/i.test(href)) {
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      continue;
-    }
-    // ほかは開かない。ファイルへのリンク（[案](a.png) など）だけ、文中のパスと同じく押せるようにする（行き先は、画像・文字なら画面、ほかはアプリ）
-    a.removeAttribute("href");
-    const path = localPath(href, base);
-    if (path) Object.assign(a, { className: "file-link", title: linkTitle(path) }).dataset.path = path;
-  }
+  linkAnchors(el, base);
   linkFiles(el);
   inlineImages(el);
   addCopyButtons(el);
@@ -42,6 +31,18 @@ export function md(el, text, base = "", fresh = false, quiet = false) {
   return el;
 }
 export const mdDiv = (text, cls = "", base = "", fresh = false, quiet = false) => md(div(`md ${cls}`), text, base, fresh, quiet);
+
+// 説明の HTML（サーバーがサニタイズしたもの）を、文と同じ扱いにする：画像はサーバーから読み、ファイルのパスへのリンクは押した先で開く。
+// 中身はサーバーがタグと属性を絞ってあるので、ここでは行き先の書き換えだけをする（Markdown には通さない。linkFiles もしない）
+export function mdHtml(text, cls = "", base = "") {
+  const t = document.createElement("template"); // 中の画像は、置き場所を直すまで読みにいかない（md と同じ）
+  t.innerHTML = text ?? "";
+  localImages(t.content, base, false);
+  const el = div(`md ${cls}`);
+  el.replaceChildren(t.content);
+  linkAnchors(el, base);
+  return el;
+}
 
 // リンク・画像の行き先を、サーバーに頼むファイルのパスにする（ファイルでないもの：空・「#」だけ・「mailto:」などは null）
 function localPath(raw, base) {
@@ -51,6 +52,25 @@ function localPath(raw, base) {
     p = decodeURIComponent(p);
   } catch {}
   return /^[A-Za-z]:[\\/]/.test(p) ? p : joinPath(base, p);
+}
+
+// 文中のリンクの行き先：外（http・https）は別のタブ。ファイルへのリンク（[案](a.png)・説明の HTML の <a href>）は押した先で開く
+function linkAnchors(root, base) {
+  for (const a of root.querySelectorAll("a")) {
+    const href = a.getAttribute("href") || "";
+    if (/^https?:/i.test(href)) {
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      continue;
+    }
+    // ほかは開かない。ファイルへのリンクだけ、文中のパスと同じく押せるようにする（行き先は、画像・文字なら画面、ほかはアプリ）
+    a.removeAttribute("href");
+    const path = localPath(href, base);
+    if (!path) continue;
+    a.classList.add("file-link");
+    a.title = linkTitle(path);
+    a.dataset.path = path;
+  }
 }
 
 // 画像（![](パス)）は、サーバーから読む（そのままだと画面の場所から探して見つからない）
