@@ -1,9 +1,10 @@
-// 区分（無印・人待ち）と印（新規・返信あり・秘書の番）の名前と並び。サーバーの TURNS・TURN_LABEL・MARK_LABEL（lib/core/desk-types.ts）と同じ。画面はここだけを見る
+// 区分（あなたのTODO・人待ち）と印（新規・返信あり・秘書の番）の名前と並び。サーバーの TURNS・TURN_LABEL・MARK_LABEL（lib/core/desk-types.ts）と同じ。画面はここだけを見る
 import { h } from "../util.js";
 
-// 区分。無印は turn を持たないので、並びの値は ""（サーバーの todo_list と同じ順：無印が先）
+// 区分。turn を持たないものは、並びの値は ""（サーバーの todo_list と同じ順：あなたのTODO が先）。
+// その名前は画面では「あなたのTODO」。サーバーの NO_TURN_LABEL（無印）は秘書の道具の文だけの内部の呼び名なので、画面には出さない
 export const TURNS = ["", "waiting"];
-export const TURN_LABELS = { "": "無印", waiting: "人待ち" };
+export const TURN_LABELS = { "": "あなたのTODO", waiting: "人待ち" };
 // 印。TODO に付いたチャットの書き込みだけで決まる（既読や、TODO を開いたことでは変わらない）
 export const MARK_LABELS = { new: "新規", answered: "返信あり", owed: "秘書の番" };
 export const markLabel = (m) => MARK_LABELS[m] ?? "";
