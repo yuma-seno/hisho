@@ -41,19 +41,21 @@ const readTable = (env: RemindEnv) => {
 // 文の空白の詰め方（連続する空白・改行・全角空白を半角 1 つに、前後を削る）。remindAdd が保存する形。表の文（見直しのスキル）がこの形のままかを試験で確かめるのにも使う
 export const normText = (s: string): string => s.replace(/\s+/g, " ").trim();
 
-// 足す。at（日本時間の「YYYY-MM-DD HH:MM」。「8:05」でもよい）か every（くり返しの規則）のどちらか 1 つ。to は宛先のエージェント名
-export function remindAdd(env: RemindEnv, a: { to: string; at?: string; every?: string; text: string }): string {
+// 足す。at（日本時間の「YYYY-MM-DD HH:MM」。「8:05」でもよい）か every（くり返しの規則）のどちらか 1 つ。to は宛先のエージェント名。
+// skipQuiet は、新着も期限もない回に届けない（変化がなければ飛ばす）。飛ばすと 1 回きりは届かなくなるので、every のときだけ通す
+export function remindAdd(env: RemindEnv, a: { to: string; at?: string; every?: string; text: string; skipQuiet?: boolean }): string {
   const text = normText(a.text);
   if (!AGENT_NAME.test(a.to)) throw new Error(`宛先の名前がエージェント名ではない（${a.to}）`);
   if ((a.at === undefined) === (a.every === undefined)) throw new Error("at（時刻）か every（くり返しの規則）のどちらか 1 つだけを書く");
   if (!text) throw new Error('文が無い。例：text "t114：〜を確かめる"');
+  if (a.skipQuiet && a.every === undefined) throw new Error("1 回きりのリマインドには skipQuiet（変化がなければ飛ばす）を付けられない（新着も期限もない回に飛ばすと、届かないまま消える）。付けるのは every のくり返しにだけ");
   const t0 = env.now();
   if (a.every !== undefined) {
     const rule = parseRule(a.every);
     if (typeof rule === "string") throw new Error(rule);
     const first = nextOccurrence(rule, new Date(t0), (env.makeIsOff ?? lazyOff)());
     if (!first) throw new Error(`次の回が見つからない（${a.every}。該当する日が無くなっていないか）`);
-    return listLine(edit(env, (d) => { const r = add(d, fmtNow(first.getTime()), text, t0, ruleText(rule), a.to); return { next: r.data, out: r.item }; }), undefined, t0) + dest(a.to);
+    return listLine(edit(env, (d) => { const r = add(d, fmtNow(first.getTime()), text, t0, ruleText(rule), a.to, a.skipQuiet); return { next: r.data, out: r.item }; }), undefined, t0) + dest(a.to);
   }
   const norm = a.at!.replace(/^(\d{4}-\d{2}-\d{2}) (\d):/, "$1 0$2:"); // 「8:05」も受け付ける（表には「08:05」で入れる）
   const c = checkAt(norm, t0);

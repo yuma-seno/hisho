@@ -5,8 +5,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileDeskStore } from "../lib/adapters/files/desk-store.ts";
-import { checkDue, Desk } from "../lib/core/desk.ts";
-import { audienceOf, byPriority, isDue, isPriority, turnLabel, type Todo } from "../lib/core/desk-types.ts";
+import { checkDue, checkWeight, Desk } from "../lib/core/desk.ts";
+import { audienceOf, byPriority, isDue, isPriority, isWeight, turnLabel, type Todo } from "../lib/core/desk-types.ts";
 import { splitOldDue } from "../lib/core/desk-migrate.ts";
 
 // 机の作り方（置き場はファイル）。核の Desk は DeskStore を受け取る
@@ -60,6 +60,13 @@ describe("期限・優先度・段の検査", () => {
   test("優先度は 0〜100 の整数（0 も値）", () => {
     for (const ok of [0, 1, 50, 100]) expect(isPriority(ok)).toBe(true);
     for (const ng of [-1, 101, 1.5, NaN, Infinity, "5", null, undefined, true]) expect(isPriority(ng)).toBe(false);
+  });
+  test("重さは light・mid・heavy のどれかだけ（付けなくてよい）", () => {
+    for (const ok of ["light", "mid", "heavy"]) expect(isWeight(ok)).toBe(true);
+    for (const ng of ["軽", "重い", "", "LIGHT", null, undefined, 0, true, {}]) expect(isWeight(ng)).toBe(false);
+    expect(() => checkWeight("light")).not.toThrow();
+    expect(() => checkWeight("tiny")).toThrow(/重さ/); // 断りの文に、渡した値と選べる値が入る
+    expect(() => checkWeight("tiny")).toThrow(/light/);
   });
   test("区分の名前：無印・今の区分・前の区分と段・おかしい値", () => {
     expect(turnLabel(undefined)).toBe("無印"); // turn を持たないのが無印
@@ -345,6 +352,9 @@ describe("TODO の更新", () => {
     ["優先度が小数", { priority: 0.5 }],
     ["優先度が文字", { priority: "高" }],
     ["優先度が null（外せない）", { priority: null }],
+    ["重さが 3 種の外", { weight: "tiny" }],
+    ["重さが字（値ではない）", { weight: "重" }],
+    ["重さが null", { weight: null }],
     ["期限が日付でない", { due: "明日" }],
     ["期限が存在しない日", { due: "2026-06-31" }],
     ["本文が空白だけ", { body: "   " }],
@@ -366,6 +376,41 @@ describe("TODO の更新", () => {
     const x = setup();
     rejects(x, () => x.desk.update("secretary", { id: "t1", title: "変える", due: "2026-02-30", ...WHY }));
     expect(x.desk.get("t1")!.title).toBe("題名");
+  });
+});
+
+// ---- 重さ（軽・中・重） ----
+describe("重さ（weight）：秘書が付ける欄。付けなくてもよく、並びは変えない", () => {
+  test("足すときに付けられる。付けなければ欄ごと無い（前の版の TODO と同じ形）", () => {
+    const x = mk();
+    expect(x.desk.add("secretary", { ...A, weight: "heavy" }).todo).toMatchObject({ weight: "heavy" });
+    expect("weight" in x.desk.add("secretary", A).todo).toBe(false);
+    expect(() => x.desk.add("secretary", { ...A, weight: "" as any })).toThrow(/重さ/); // 空文字は「付けない」ではない（欄を省く）
+  });
+  test("付けても並びは変わらない（優先度 → 期限 → 更新の順のまま）", () => {
+    at("2026-11-23T00:00:00Z");
+    const x = mk();
+    x.desk.add("secretary", { ...A, title: "a", priority: 10 });
+    at("2026-11-23T00:01:00Z");
+    x.desk.add("secretary", { ...A, title: "b", priority: 90, weight: "light" });
+    expect(x.desk.todos.sort(byPriority).map((t) => t.title)).toEqual(["b", "a"]);
+  });
+  test("変化の記録の diff に載る（足したときは後だけ、変えたときは前後）", () => {
+    const x = mk();
+    const r = x.desk.add("secretary", { ...A, weight: "mid" });
+    expect(r.change.diff!.find((d) => d.field === "weight")).toEqual({ field: "weight", after: "mid" });
+    const u = x.desk.update("secretary", { id: r.todo.id, weight: "light", ...WHY });
+    expect(u.change.diff).toEqual([{ field: "weight", before: "mid", after: "light" }]);
+    expect(x.desk.update("secretary", { id: r.todo.id, weight: "light", ...WHY }).change.diff).toEqual([]); // 変わらない欄は diff に出ない
+  });
+  test("保存され、作り直した机が同じ値を読む。読めない値は消さずに残す（札で「おかしい」と出す）", () => {
+    const x = mk();
+    x.desk.add("secretary", { ...A, weight: "heavy" });
+    expect(x.reopen().get("t1")!.weight).toBe("heavy");
+    const dir = fresh();
+    putJson(dir, "todo.json", { version: 3, seq: 1, items: [todo({ id: "t1", weight: "huge" as any })] });
+    const y = mk(dir);
+    expect(y.desk.get("t1")!.weight).toBe("huge"); // 落とさない・書き換えない
   });
 });
 
@@ -1005,7 +1050,7 @@ describe("closedAt のない閉じたチケット", () => {
 
 // ---- 変化の行（snapshot） ----
 describe("変化の行（snapshot）", () => {
-  test("TODO×日で 1 行。ユーザー本人の操作は出さず、途中の記録は steps で渡す。本文の前後は 4000 字で切る。既読の欄は持たない", () => {
+  test("TODO×日で 1 行。ユーザー本人の操作は出さず、途中の記録は steps で渡す。本文の前 → 後は渡さない。既読の欄は持たない", () => {
     const x = mk();
     x.desk.add("user", { ...A, title: "ユーザーの" });
     const t = x.desk.add("secretary", { ...A, body: "あ".repeat(5000) }).todo;
@@ -1015,10 +1060,13 @@ describe("変化の行（snapshot）", () => {
     expect(snap.changes[0]).toMatchObject({ todo: t.id, kinds: ["add"] });
     expect(snap.changes[0]).not.toHaveProperty("unread");
     expect(snap.changes[0].steps).toHaveLength(2);
-    for (const id of snap.changes[0].steps) expect(snap.steps[id]).toBeDefined();
-    const body = snap.changes[0].diff.find((d: any) => d.field === "body")!;
-    expect(body.after!.length).toBeLessThan(4100);
-    expect(x.desk.changes[1].diff!.find((d) => d.field === "body")!.after!.length).toBe(5000); // 記録は切らない
+    for (const id of snap.changes[0].steps) {
+      expect(snap.steps[id]).toBeDefined();
+      expect(snap.steps[id].diff?.some((d) => d.field === "body") ?? false).toBe(false); // 途中の記録も本文の前後は渡さない
+    }
+    expect(snap.changes[0].diff.some((d) => d.field === "body")).toBe(false);
+    expect(snap.changes[0].diff.map((d) => d.field)).toContain("title"); // 本文以外の差は今までどおり
+    expect(x.desk.changes[1].diff!.find((d) => d.field === "body")!.after!.length).toBe(5000); // 記録（changes.jsonl）は切らない
   });
 });
 

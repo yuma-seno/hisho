@@ -2,15 +2,16 @@
 // 文面の言い換えそのものは差分で見る。ここは「語が漏れない」「入口の形が崩れない」「文字どおり突き合わせる文を変えない」だけを守る
 import "./preload.ts";
 import { describe, expect, test } from "bun:test";
-import { existsSync, readdirSync } from "node:fs";
-import { baseText, templateFiles } from "../lib/boot/assets.ts";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { templateFiles } from "../lib/boot/assets.ts";
 import { normText } from "../lib/remind/ops.ts";
-import { parseRule, ruleText, type Rule } from "../lib/remind/rule.ts";
+import { listLine, parseRule, ruleText, type Rule } from "../lib/remind/rule.ts";
 
 const all = templateFiles();
-// base/ の中身は "base/common/AGENTS.md" の形、ひな形は template/ からの相対
+// base/ の中身は "base/common/AGENTS.md" の形、ひな形は template/ からの相対。
+// base/ は出し分け（<!-- if:条件 --> の段を外す。lib/core/sections.ts）を通す前の文面で見る：どの OS・機能でも読む文が漏れていないかは、ここで全部を見る（出し分けそのものは sections.test.ts）
 const text = async (rel: string) => {
-  if (rel.startsWith("base/")) return baseText(rel.slice(5));
+  if (rel.startsWith("base/")) return readFileSync(new URL(`../../base/${rel.slice(5)}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
   const f = all.find((x) => x.rel === rel);
   expect(f, rel).toBeDefined();
   return Buffer.from(await f!.bytes()).toString("utf8");
@@ -169,6 +170,16 @@ describe("道具に依らない層の文面", () => {
       expect(normText(t), `表の ${k} の文`).toBe(t);
       expect(t, `表の ${k} の文`).not.toMatch(/[`|]/);
     }
+  });
+
+  test("見直しのスキルに、A・F・B へ skipQuiet を付ける指示と、まだ付いていない分だけを足し直す道（止まる条件）がある", async () => {
+    const t = await checkups();
+    expect(t).toContain("A・F・B は `skipQuiet: true` を付けて足す");
+    expect(t).toContain("`remind_list` の行に「（変化がなければ飛ばす）」が出ないものは、`remind_rm` して `skipQuiet: true` を付けて足し直す。出ているもの（欄が付いているもの）は触らない");
+    // スキルが探す印は、remind_list が実際に出すもの（ずれると、付いている項目まで足し直し続ける）
+    const shown = listLine({ id: "r1", at: "2026-11-18 09:00", text: "x", createdAt: "2026-11-17T00:00:00.000Z", every: "平日 09:00", skipQuiet: true }, () => false, Date.parse("2026-11-17T00:00:00Z"));
+    expect(shown).toContain("（変化がなければ飛ばす）");
+    expect(listLine({ id: "r2", at: "2026-11-18 09:00", text: "x", createdAt: "2026-11-17T00:00:00.000Z", every: "平日 09:00" }, () => false, Date.parse("2026-11-17T00:00:00Z"))).not.toContain("変化がなければ飛ばす");
   });
 
   test("表の文が指す「見直しのスキルの『X』の節」は、スキルの見出しにある。文 A の観点の名前は、見直しの時間の観点の見出しにそろっている", async () => {

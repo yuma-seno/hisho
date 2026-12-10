@@ -240,9 +240,9 @@ export function planPlace(intent, { userActive = false, hasTarget = false, ancho
 }
 
 // 上端に置くとき、上に留まる見出しの高さ：日の見出し（dayH）＋そのメッセージ（at）より前から続く帯の見出しの段（外側の列ほど上。いちばん内側の列まで）。
-// そのメッセージで始まる帯の見出しは、メッセージ自身の上の余白にあるので数えない。runs は bandRuns の帯（s〜e＝メッセージの番号、col＝列）、row は見出し 1 段の高さ
+// そのメッセージで始まる帯の見出しは、メッセージ自身の上の余白にあるので数えない。畳んだ帯（folded）は見出しを出さないので数えない。runs は bandRuns の帯（s〜e＝メッセージの番号、col＝列）、row は見出し 1 段の高さ
 export function stickyTop(runs, at, dayH, row) {
-  const c = runs.filter((r) => r.s < at && at <= r.e);
+  const c = runs.filter((r) => !r.folded && r.s < at && at <= r.e);
   return dayH + (c.length ? (Math.max(...c.map((r) => r.col)) + 1) * row : 0);
 }
 

@@ -1,12 +1,13 @@
 // TODO の詳細（ダイアログ。PC もスマホも同じ形：上下に余白のある枠で、中だけが流れる。外側を押すか × か戻る操作で閉じる）。開いたら todoOpen を送り、todoDetail で描く。
 // 作業（#/tasks/<s の ID>）も同じ枠で開く（読むだけ：題名・優先度・期限・メモ・付いている TODO。書く欄・済んだにするはなく、サーバーにも頼まない）。
-// 上の帯：ID・変化（その TODO に絞った変化の一覧へ）・済んだにする・×。中身：題名・区分（人待ち）か印（書き込みから出る）・優先度・期限 → 元のメッセージ（押すとチャットのそこへ）・外のリンク → 本文 → 秘書の作業（畳む）→ 関連メッセージ（畳む）→ 書く欄（下に固定）。
+// 上の帯：ID・変化（その TODO に絞った変化の一覧へ）・済んだにする・×。中身：題名・区分（人待ち）か印（書き込みから出る）・重さ・優先度（TODO は押して選び直せる。済んだ TODO と作業 s は札のまま）・期限 → 元のメッセージ（押すとチャットのそこへ）・外のリンク → 本文 → 秘書の作業（畳む）→ 関連メッセージ（畳む）→ 書く欄（下に固定）。
 // 書く欄から送った文は、その TODO の札つきでチャットにも出る（chatSend の todo）。開いただけでは何も既読にしない（既読の仕組みはない）。
 // 下の画面は動かさない（チャットから開いても、チャットの読んでいた位置を保つ）。描き直しは、中身が変わったときだけ（開け閉めは fold に覚える）。
 import { composer } from "../composer.js";
 import { on, send } from "../conn.js";
 import { fold } from "../fold.js";
 import { mdDiv, userBubble } from "../md.js";
+import { linkTitle } from "../md-link-logic.js";
 import { listedTodo } from "../refs-logic.js";
 import { linkRefs, oldRefs } from "../refs.js";
 import { S } from "../state.js";
@@ -16,7 +17,7 @@ import { bindTodo, msgRow, pendingFor, quoteRef, sendTodo } from "./talk.js"; //
 import { sourceOf } from "./todo-dialog-logic.js";
 import { tag as todoTag } from "./todo-tags.js";
 import { dueClass } from "./todo.js";
-import { TURN_LABELS, markLabel, priorityTag } from "./turns.js";
+import { TURN_LABELS, markLabel, priorityEditable, prioritySelect, priorityTag, weightTag } from "./turns.js";
 
 const NEAR = 80; // 底から、この近さなら「底にいる」とみなす（px）
 
@@ -31,7 +32,7 @@ const topId = h("span", { class: "dlg-id" });
 const closeBtn = h("button", { type: "button", class: "icon-btn dlg-close", title: "閉じる", "aria-label": "閉じる", html: icon("close"), onclick: () => D.uiRef?.closeDlg() });
 const topAct = h("span", { class: "dlg-top-act" }); // 変化・済んだにする（TODO のときだけ。描くたびに作り直す）
 const comp = composer({
-  placeholder: "メッセージ（Ctrl+Enter で送る）",
+  placeholder: "メッセージ",
   onSend: (text, images) => {
     const ok = sendTodo(D.id, text, images);
     if (ok) ((D.stick = true), render(true)); // 送ったら底へ（「送信中…」が出る）
@@ -210,7 +211,7 @@ function source(t) {
   const out = [];
   if (chat) out.push(h("a", { class: "dlg-quote", href: `#/chat/${chat}`, title: "チャットで開く" }, text, h("span", { class: "dlg-quote-id", text: chat })));
   else if (url) out.push(h("a", { class: "dlg-quote", href: url, target: "_blank", rel: "noopener noreferrer", title: url }, text, h("span", { class: "dlg-quote-id", html: icon("ext") }, h("span", { text: label }))));
-  else if (path) out.push(h("a", { class: "dlg-quote file-link", data: { path }, title: "画面で開く" }, text, h("span", { class: "dlg-quote-id", text: path })));
+  else if (path) out.push(h("a", { class: "dlg-quote file-link", data: { path }, title: linkTitle(path) }, text, h("span", { class: "dlg-quote-id", text: path })));
   else if (quote || other) out.push(h("div", { class: "dlg-quote" }, text, other ? linkRefs(h("span", { class: "dlg-quote-id", text: other })) : null));
   if (links.length) out.push(h("div", { class: "dlg-links" }, ...links.map(({ url: u, label: l }) => h("a", { class: "dlg-link", href: u, target: "_blank", rel: "noopener noreferrer", title: u, html: icon("ext") }, h("span", { text: l })))));
   return out;
@@ -230,14 +231,17 @@ function build(t) {
         "div",
         { class: "dlg-meta" },
         done ? h("span", { class: "tag-turn t-done", text: "済み" }) : stateTag(t),
-        priorityTag(t),
+        weightTag(t),
+        priorityEditable(t) ? prioritySelect(t, (priority) => send({ type: "todoPriority", id: t.id, priority })) : priorityTag(t),
         t.due ? h("span", { class: `due ${done || t.turn ? "" : dueClass(t.due)}`, text: isDue(t.due) ? `期限 ${dueText(t.due)}` : "期限がおかしい" }) : null,
       ),
     ),
     ...(done && d?.closed ? [closedEl(d.closed)] : []),
     ...source(t),
   ];
-  if (t.body) out.push(h("div", { class: "dlg-block" }, linkRefs(mdDiv(t.body, "dlg-body"))));
+  // 説明（本文）：サーバーがサニタイズした HTML をそのまま置く（画面ではスクリプトを動かさない）。タグのない古い本文は Markdown のまま
+  if (t.bodyHtml) out.push(h("div", { class: "dlg-block" }, linkRefs(h("div", { class: "md dlg-body desc", html: t.bodyHtml }))));
+  else if (t.body) out.push(h("div", { class: "dlg-block" }, linkRefs(mdDiv(t.body, "dlg-body"))));
   if (!d) return [...out, div("muted", "読み込み中…")];
   const works = d.works ?? [];
   if (works.length) out.push(sec("dlg:memo", false, "秘書の作業", works.length, works.map(workEl)));

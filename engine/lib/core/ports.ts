@@ -104,7 +104,7 @@ export interface ToolDef {
 export type AgentRow = { name: string; label: string; purpose: string; phase: string; busy: boolean };
 // リマインド・休みの日の表（lib/remind/ops.ts が実物）。誰が呼べるか・宛先がいるかは、道具の側（core/tools.ts）が決める。不正なら投げる
 export interface RemindPort {
-  add(a: { to: string; at?: string; every?: string; text: string }): string;
+  add(a: { to: string; at?: string; every?: string; text: string; skipQuiet?: boolean }): string;
   list(a: { all?: boolean; to?: string }): string; // to を渡すと、その宛先の分だけ
   rm(id: string, to?: string): string; // to を渡すと、その宛先のものだけ
   offdayList(): string;
@@ -127,6 +127,7 @@ export interface ToolContext {
   labelOf(agent: string): string;
   listAgents(): AgentRow[];
   desk: Desk;
+  workspace: string; // ワークスペースの場所（TODO の説明を置く `todos/` の親。道具がパスを写しにするときに読む）
   remind: RemindPort;
   archive: ArchivePort;
   takeUnseenChat(): { m: string; text: string }[]; // 会話に渡したが、モデルがまだ読んでいないユーザーのチャットの書き込み（m は ID、text は届けた文）。返したものは、次からは返さない（1 件につき 1 回まで）。確かめられなければ空

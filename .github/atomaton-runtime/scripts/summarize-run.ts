@@ -22,6 +22,7 @@ var TOOL_HOOKS_DIR = `${TOOLS_DIR}/hooks`;
 var TOOL_PACKAGES_FILE = `${TOOLS_DIR}/packages.json`;
 var RULESETS_DIR = `${USER_ROOT}/rulesets`;
 var SCRIPTS_DIR = `${RUNTIME_ROOT}/scripts`;
+var CONFIG_DECLARATION = `${RUNTIME_ROOT}/config-declaration.json`;
 var MACHINERY_ROOT_VAR = "ATOMATON_MACHINERY_ROOT";
 
 // src/adapters/runner/machinery.ts
@@ -107,7 +108,8 @@ function main() {
     args: Bun.argv.slice(2),
     options: {
       "run-dir": { type: "string" },
-      "ending-invalid": { type: "string" }
+      "ending-invalid": { type: "string" },
+      "exit-code": { type: "string" }
     }
   });
   const runDir = values["run-dir"];
@@ -123,7 +125,12 @@ function main() {
   const outputFile = join(runDir, "atomaton_output.txt");
   const result = existsSync(outputFile) ? readFileSync2(outputFile, "utf8") : "";
   writeStepOutput({ result: { multiline: result } });
-  if (endingInvalid) {
+  const exitCode = values["exit-code"] ?? "";
+  const crashed = exitCode !== "" && exitCode !== "0" && exitCode !== "2";
+  if (endingInvalid || crashed) {
+    if (crashed) {
+      console.error(`summarize-run: the run died (exit ${exitCode}); its text is a fragment, so no directive is read from it`);
+    }
     writeStepOutput({ directive: "" });
   } else {
     const directive = spawnSync("bun", [
@@ -142,10 +149,6 @@ function main() {
   writeStepOutput({ ending_invalid: endingInvalid });
   const opsLog = join(runDir, "atomaton_ops.log");
   const opsContent = existsSync(opsLog) ? readFileSync2(opsLog, "utf8") : "";
-  const chainContinues = opsContent.includes('"op":"dispatch"');
-  writeStepOutput({ chain_continues: chainContinues });
-  const parked = opsContent.includes('"op":"dispatch-elsewhere"');
-  writeStepOutput({ parked });
   const readiness = lastReadiness(opsContent);
   writeStepOutput({ readiness_blockers: readiness?.blockers.join(",") ?? "" });
   writeStepOutput({ readiness_unread: readiness?.failed === true });

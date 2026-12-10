@@ -4,6 +4,7 @@
 import { connect, on, resumeEvents, revive, send } from "./conn.js";
 import { backdropCloses, basePlan, closePlan, escTarget, isBackdropTap, nextMark, shouldRender } from "./dlg-nav.js";
 import { syncPush } from "./push.js";
+import { applyPrefs } from "./prefs.js";
 import { railTodos, shortDue } from "./rail-logic.js";
 import { canonical, canonicalFix, chatJumpId, parse } from "./route.js";
 import { S, agentOf, agentsInOrder, cardsFor, dotOf, isOldAgent, isPinned, onState } from "./state.js";
@@ -428,6 +429,13 @@ document.addEventListener("keydown", (e) => {
   if (t === "menu") for (const m of document.querySelectorAll(".menu:not([hidden])")) m.hidden = true;
   else if (t === "dlg") ui.closeDlg();
 });
+// ⌘+, （Ctrl+,）で設定の画面を開く。入力欄に字を打っている間は効かせない
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "," || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.isComposing) return;
+  if (e.target?.closest?.("input, textarea, select")) return;
+  e.preventDefault();
+  if (location.hash !== "#/settings") go("#/settings");
+});
 // native の dialog（会話の検索・チャットの検索・日時・使用量・ファイル）も、外側（背景）の押下で閉じる（詳細と同じ決まり）
 for (const d of document.querySelectorAll("dialog")) backdropCloses(d);
 // 詳細の外側（背景）を押したら閉じる。押した所と離した所の両方が背景のときだけ
@@ -441,6 +449,7 @@ document.addEventListener("click", (e) => {
   if (!e.target.closest(".menu-wrap")) for (const m of document.querySelectorAll(".menu:not([hidden])")) m.hidden = true;
 });
 
+applyPrefs(); // この端末の設定（TODO の詳細の幅）を効かせる
 renderConn();
 render();
 connect();

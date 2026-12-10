@@ -39,7 +39,7 @@ export function linkRefs(root) {
   links.begin();
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
-  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest("a, pre, code")) nodes.push(walker.currentNode);
+  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest("a, pre, code, svg")) nodes.push(walker.currentNode); // svg の中は、HTML の a を差し込むと描かれないので触らない
   for (const n of nodes) {
     const s = n.nodeValue;
     const parts = [];

@@ -1,6 +1,7 @@
 // 机の見せ方：秘書が読む文（todo_list・task_list・chat_read・ticket_*）と、画面に渡す形（snapshot ほか）。状態は持たず、机（desk.ts）の状態を受け取って文や形にするだけ
-import { byPriority, byWorkPriority, isDue, isPriority, keepDone, MARK_LABEL, markOf, OLD_LANE_LABEL, OLD_TURN_LABEL, TURN_LABEL, TURN_ORDER, TURNS, turnLabel, type By, type Change, type Diff, type Mark, type Message, type Todo, type Ticket, type Work } from "./desk-types.ts";
+import { byPriority, byWorkPriority, isDue, isPriority, isWeight, keepDone, MARK_LABEL, markOf, OLD_LANE_LABEL, OLD_TURN_LABEL, TURN_LABEL, TURN_ORDER, TURNS, turnLabel, WEIGHT_LABEL, type By, type Change, type Diff, type Mark, type Message, type Todo, type Ticket, type Work } from "./desk-types.ts";
 import { changeRows, stepRecords, type Row } from "./desk-changes.ts";
+import { descView, type DescBody } from "./desc-html.ts";
 
 export type DeskState = {
   todos: Todo[];
@@ -17,7 +18,7 @@ export type DeskState = {
 // snapshot の返り値（画面の desk メッセージ。3.3）。changes は変化の 1 行（desk-changes.ts の changeRows）
 export type DeskSnapshot = ReturnType<typeof deskRules> & {
   badDue: string[];
-  todos: (Todo & { ok: { turn: boolean; priority: boolean } })[]; // 並べて渡す（byPriority。画面が区分ごとに分ける）。済んだものは後ろ
+  todos: (Todo & DescBody & { ok: { turn: boolean; priority: boolean; weight: boolean } })[]; // 並べて渡す（byPriority。画面が区分ごとに分ける）。済んだものは後ろ。説明が HTML なら bodyHtml（サニタイズ済み）と、一覧に出す文字の body
   next: { text: string; at: string } | null;
   changes: Row[];
   steps: Record<string, Change>; // 変化の 1 行の steps（途中の記録の ID）の中身
@@ -42,6 +43,8 @@ export const requestText = (message: string, quote: string, link: string) =>
 
 // 優先度（無ければ出さない。おかしい値は、秘書が直せるように値ごと出す）
 const priorityText = (t: { priority?: unknown }) => (t.priority === undefined ? "" : isPriority(t.priority) ? `優先度 ${t.priority}` : `優先度がおかしい（${JSON.stringify(t.priority)}）`);
+// 重さ（無ければ出さない。おかしい値は値ごと出す）
+const weightText = (t: { weight?: unknown }) => (t.weight === undefined ? "" : isWeight(t.weight) ? `重さ ${WEIGHT_LABEL[t.weight]}` : `重さがおかしい（${JSON.stringify(t.weight)}）`);
 
 // チャット：m の番号（m12 → 12）
 const mNum = (id: string) => Number(/^m(\d+)$/.exec(id)?.[1] ?? 0);
@@ -61,7 +64,7 @@ function todoLine(d: DeskState, t: Todo) {
   // 本文は出さず、あるかだけ（読むときは id を渡す）
   const c = chatOf(d, t.id);
   const ws = worksOf(d, t.id).map((w) => w.id);
-  const meta = [stateText(t, markOf(taggedOf(d, t.id))), priorityText(t), t.due ? `期限：${t.due}` : "", c.count ? `メッセージ ${c.count}` : "", ws.length ? `作業 ${ws.join("・")}` : "", t.body?.trim() ? "本文あり" : ""].filter(Boolean).join("・");
+  const meta = [stateText(t, markOf(taggedOf(d, t.id))), priorityText(t), weightText(t), t.due ? `期限：${t.due}` : "", c.count ? `メッセージ ${c.count}` : "", ws.length ? `作業 ${ws.join("・")}` : "", t.body?.trim() ? "本文あり" : ""].filter(Boolean).join("・");
   return `- [${t.id}] **${t.title}**${meta ? `（${meta}）` : ""}`;
 }
 
@@ -97,7 +100,7 @@ export function todoDetail(d: DeskState, id: string, closed?: Change) {
   const state = t.doneAt ? `済んだ（${fmt(t.doneAt)}・${t.doneBy === "user" ? "あなた" : "秘書"}）` : stateText(t, markOf(taggedOf(d, t.id)));
   const c = chatOf(d, t.id);
   const ws = d.works.filter((w) => w.todo === t.id);
-  const meta = [state, priorityText(t), t.due ? `期限：${t.due}` : "", t.ticket ? `元のチケット k${t.ticket}` : "", c.count ? `メッセージ ${c.count}` : "", ws.length ? `作業 ${ws.map((w) => w.id + (w.doneAt ? "（済）" : "")).join("・")}` : "", `更新 ${fmt(t.updatedAt)}`].filter(Boolean).join("・");
+  const meta = [state, priorityText(t), weightText(t), t.due ? `期限：${t.due}` : "", t.ticket ? `元のチケット k${t.ticket}` : "", c.count ? `メッセージ ${c.count}` : "", ws.length ? `作業 ${ws.map((w) => w.id + (w.doneAt ? "（済）" : "")).join("・")}` : "", `更新 ${fmt(t.updatedAt)}`].filter(Boolean).join("・");
   const quote = t.quote ? `\n\n元の言葉（${t.link || "場所なし"}）：\n${t.quote.replace(/\r/g, "").trim().replace(/^/gm, "> ")}` : "";
   const why = t.doneAt && closed ? `\n\n閉じた理由（${fmt(closed.ts)}）：${closed.summary}\n${closed.detail}` : "";
   return `- [${t.id}] **${t.title}**（${meta}）${why}${quote}\n\n${t.body?.replace(/\r/g, "").trim() || "（本文なし）"}`;
@@ -157,9 +160,9 @@ export function chatWindow(d: DeskState, before?: unknown, limit?: unknown) {
   return { items: list.slice(-n), hasMore: list.length > n, ...(asked ? { before: asked } : {}) };
 }
 
-// 変化の本文の前後は長いことがあるので、画面に送るときは切る（全部は changes.jsonl に残る）
-const clip = (s?: string) => (s && s.length > 4000 ? s.slice(0, 4000) + "\n…（長いので、ここから先は省いた）" : s);
-export const clipDiff = <T extends { diff?: Diff[] }>(r: T): T => (r.diff?.some((x) => x.field === "body") ? { ...r, diff: r.diff.map((x) => (x.field === "body" ? { ...x, before: clip(x.before), after: clip(x.after) } : x)) } : r);
+// 変化の一覧に、本文の前 → 後は出さない（説明は HTML で長く、読む量を減らすのが目的。要約 summary と詳細 detail で読む）。
+// 画面に渡す前に落とす。記録（changes.jsonl）には残る
+const noBody = <T extends { diff?: Diff[] }>(r: T): T => (r.diff?.some((x) => x.field === "body") ? { ...r, diff: r.diff.filter((x) => x.field !== "body") } : r);
 
 // 画面の todoDetail メッセージ：その TODO（t か、作業 s）の付いたメッセージ・作業。
 // 古い t の番号が作業に移っていれば movedTo（resolve は desk.resolveRef）。済んだ TODO には、閉じた理由 closed（closedOf は desk.closedOf）
@@ -174,7 +177,7 @@ export function todoDetailMsg(
   const closed = r?.kind === "todo" ? closedOf(r.todo) : undefined;
   return {
     id,
-    todo: r?.kind === "todo" ? { ...r.todo, ok: okOf(r.todo) } : null, // 7 日より前に済んだ TODO も、ここから開ける（一覧と同じく ok を添える）
+    todo: r?.kind === "todo" ? { ...r.todo, ...descView(r.todo.body), ok: okOf(r.todo) } : null, // 7 日より前に済んだ TODO も、ここから開ける（一覧と同じく ok を添える）
     ...(r?.kind === "work" ? { movedTo: r.work.id } : {}),
     ...(closed ? { closed: { ts: closed.ts, summary: closed.summary, detail: closed.detail } } : {}),
     works: (r?.kind === "work" ? [r.work] : own ? [own] : d.works.filter((w) => w.todo === id)).map(withWorkOk),
@@ -212,12 +215,12 @@ export function ticketText(t: Ticket) {
 
 // 画面が TODO を読むときの規則。画面に同じ式を持たせず、規則（desk-types.ts）の答えをここで渡す：
 // turns＝区分の並びと名前、turnNames＝記録に残る前の区分・前の段の名前も含めた名前。
-// TODO ごとの ok＝区分・優先度が読めるか（読めなければ画面が「おかしい」と出す）。badDue＝期限として読めない値（TODO と変化の記録に出てくる分。画面は、ここにないものを日付として読む）
+// TODO ごとの ok＝区分・優先度・重さが読めるか（読めなければ画面が「おかしい」と出す）。badDue＝期限として読めない値（TODO と変化の記録に出てくる分。画面は、ここにないものを日付として読む）
 export const deskRules = () => ({
   turns: TURNS.map((id) => [id, TURN_LABEL[id]]),
   turnNames: { ...TURN_LABEL, ...OLD_TURN_LABEL, ...OLD_LANE_LABEL },
 });
-const okOf = (t: Todo) => ({ turn: t.turn === undefined || (TURNS as string[]).includes(t.turn), priority: t.priority === undefined || isPriority(t.priority) }); // 値があって読めなければ false（無いのは読める。作業の withWorkOk と同じ）
+const okOf = (t: Todo) => ({ turn: t.turn === undefined || (TURNS as string[]).includes(t.turn), priority: t.priority === undefined || isPriority(t.priority), weight: t.weight === undefined || isWeight(t.weight) }); // 値があって読めなければ false（無いのは読める。作業の withWorkOk と同じ）
 const withWorkOk = (w: Work) => ({ ...w, ok: { priority: w.priority === undefined || isPriority(w.priority) } }); // 作業の優先度が読めるか（無いのは読める）
 
 // 画面に渡すもの
@@ -226,8 +229,8 @@ export function snapshot(d: DeskState): DeskSnapshot {
   const shownTodos = d.todos.filter((t) => keepDone(t.doneAt, cut));
   // 済んでいないものは並べて渡す（画面は並べ直さない）。済んだものは今の順のまま（画面が済んだ順に並べる）
   const todos = [...shownTodos.filter((t) => !t.doneAt).sort(byPriority), ...shownTodos.filter((t) => t.doneAt)];
-  const rows = changeRows(d.changes).map(clipDiff);
-  const steps = Object.fromEntries(Object.entries(stepRecords(d.changes, rows)).map(([k, c]) => [k, clipDiff(c)]));
+  const rows = changeRows(d.changes).map(noBody);
+  const steps = Object.fromEntries(Object.entries(stepRecords(d.changes, rows)).map(([k, c]) => [k, noBody(c)]));
   const badDue = new Set<string>();
   const note = (v: unknown) => void (v !== undefined && v !== null && !isDue(v) && badDue.add(String(v)));
   for (const t of todos) note(t.due);
@@ -246,6 +249,6 @@ export function snapshot(d: DeskState): DeskSnapshot {
   // チャットの未読：既読の位置より新しい、TODO に付いていない秘書の書き込み（TODO に付いたものは TODO の印で見えるので数えない。ユーザー自身の書き込みは読むものではないので数えない）
   const readN = mNum(d.chatRead);
   const chatUnread = d.messages.filter((m) => m.by === "secretary" && !m.todos.length && mNum(m.id) > readN).length;
-  return { ...deskRules(), badDue: [...badDue], todos: todos.map((t) => ({ ...t, ok: okOf(t) })), next: d.next ?? null, changes: rows, steps, works: worksShown, todoChat, mark, chatLast: d.messages.at(-1)?.id ?? "", chatRead: d.chatRead, chatUnread, ...(d.readOnly ? { readOnly: d.readOnly } : {}) };
+  return { ...deskRules(), badDue: [...badDue], todos: todos.map((t) => ({ ...t, ...descView(t.body), ok: okOf(t) })), next: d.next ?? null, changes: rows, steps, works: worksShown, todoChat, mark, chatLast: d.messages.at(-1)?.id ?? "", chatRead: d.chatRead, chatUnread, ...(d.readOnly ? { readOnly: d.readOnly } : {}) };
 }
 

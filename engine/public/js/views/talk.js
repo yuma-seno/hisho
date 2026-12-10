@@ -5,12 +5,13 @@
 // TODO の詳細（todo-dialog.js）の書く欄から送る文も、ここで控えを持ち（sendTodo）、返事（chatAck）を受ける。詳細の欄から送った文は、チャットにも出る（その TODO の札つき）。
 import { composer } from "../composer.js";
 import { on, send } from "../conn.js";
+import { fold } from "../fold.js";
 import { mdDiv, userBubble } from "../md.js";
 import { linkRefs, oldRefs } from "../refs.js";
 import { listedTodo, pullTodo } from "../refs-logic.js";
 import { S } from "../state.js";
 import { chatSearch } from "./chat-search.js";
-import { avatar, btn, dayKey, div, dueText, h, hhmm, icon, SECRETARY, toast } from "../util.js";
+import { avatar, btn, dayKey, div, dueText, h, hhmm, icon, SECRETARY, store, toast } from "../util.js";
 import { acceptItem, anchorDelta, answeredIds, applyReply, BOTTOM, BUBBLE_IMG_MAX_H, bodyKey, canMark, chatSendMsg, dayGroups, failPlan, FREE, fromTodoOf, gestureEvents, haveLatestWindow, imgFail, imgRemember, imgReserve, imgSizes, inflightAck, inflightAdopt, inflightDrop, inflightHas, inflightResend, inflightRetry, inflightSettle, isUserScroll, mergeItems, newestSeen, nextIntent, numOf, pickAnchor, planPlace, readAdvance, quoteHead, refSig, resumeUnread, seekPlan, seekStep, shiftAnchor, stickyTop, submitChat, unreadPlan, userGate, webStore, whyText } from "./talk-logic.js";
 import * as tags from "./todo-tags.js";
 
@@ -69,7 +70,7 @@ const roBanner = div("banner", "いまは読み取り専用です（書き込め
 roBanner.hidden = true;
 let shownReply = ""; // 書く欄の上に出している引用の印（showReply が比べる）。comp の作成中に onReply が呼ばれるので、先に置く
 const comp = composer({
-  placeholder: "メッセージ（Ctrl+Enter で送る）",
+  placeholder: "メッセージ",
   onSend: (text, images, replyTo) => doSend(text, images, replyTo),
   onReply: (id) => showReply(id),
 });
@@ -170,6 +171,7 @@ on("chatItem", (m) => {
   const a = acceptItem(T.items, m.item);
   if (!a.kept) return; // 手元の先頭より古い 1 件は混ぜない（先頭が下がって、間の分が二度と読まれなくなる）
   T.items = a.items;
+  openBandsAt(T.items.findIndex((x) => x.id === m.item.id)); // 帯が新しく始まったとき・畳んだ帯に新着が付いたときは、その帯を開く
   intend({ type: "item", own }); // 自分のものだけ下へ。ほかの端末の書き込みでは、いまの位置から動かさない
   render(false);
   if (T.focus) seekOn(); // 飛び先が手元より新しくて待っていたものが、いま届いたかもしれない（待っている間は focus を残してある）
@@ -243,6 +245,46 @@ const nearBottom = () => fromBottom() < 140; // 「最新へ」を出すかの�
 const tagTodo = (id) => listedTodo(S.desk, id) ?? pullTodo(S.desk, oldRefs, id) ?? { id };
 const pendingChat = () => inflightRetry(inflightStore, inflightImages).filter((f) => !f.todo); // 詳細の欄から送ったものは、詳細の欄に出す
 
+// ---------------- 帯の畳み ----------------
+// この端末の控え（fold.js。キーは band:<TODO の ID>、既定は開く）。同じ TODO が別の日の帯として現れても同じ控え
+const bandFolded = (id) => !fold.get(tags.bandFoldKey(id), true);
+// メッセージの並びから帯の計画を立てる（列は bandLayout、段と畳みは bandRuns）
+function bandsOf(items) {
+  const layout = tags.bandLayout(items);
+  return { layout, plan: tags.bandRuns(items, layout.cols, dayKey, bandFolded) };
+}
+// 1 本を開け閉めする（見出しの矢印・畳んだ帯の札）。見出しの段（lead・ends）が変わるので、描き直す
+function foldBand(id, folded) {
+  fold.set(tags.bandFoldKey(id), !folded, true);
+  render(true);
+}
+// まとめて：開いている帯が 1 本でもあれば全部畳み、なければ全部開く
+function foldAllBands() {
+  if (!rail?.plan.runs.length) return;
+  const open = tags.anyOpen(rail.plan);
+  for (const r of rail.plan.runs) fold.set(tags.bandFoldKey(r.id), !open, true);
+  render(true);
+}
+// そのメッセージに付いている帯を開く（新着・飛び先）。開いたら true
+function openBandsAt(at) {
+  if (at < 0) return false;
+  let changed = false;
+  for (const id of tags.bandsAt(bandsOf(T.items).plan, at)) {
+    if (!bandFolded(id)) continue;
+    fold.set(tags.bandFoldKey(id), true, true);
+    changed = true;
+  }
+  return changed;
+}
+// まとめて開け閉めするキー（store の band.key。既定 ⌥B。e.code で見る）。字を打っている間と、詳細のダイアログが前に出ている間は効かせない
+document.addEventListener("keydown", (e) => {
+  if (!T.shown || document.body.classList.contains("dlg-open")) return;
+  if (e.target.closest?.("input, textarea, [contenteditable]")) return;
+  if (!tags.bandKeyMatches(store.get("band.key", tags.DEFAULT_BAND_KEY), e)) return;
+  e.preventDefault();
+  foldAllBands();
+});
+
 function sigOf() {
   const tg = T.items.map((m) => [...(m.todos ?? []), ...[fromTodoOf(m)].filter(Boolean)].map(tagTodo).map((t) => `${t.id}${t.turn}${t.title}${t.doneAt ?? ""}`).join(","));
   return [T.items.length, T.items.at(-1)?.id, T.loaded, S.connected, !!S.desk?.readOnly, T.line, pendingChat().map((f) => f.nonce), tg.join("|"), refSig(S.desk)].join("\u0001");
@@ -286,8 +328,7 @@ function render(force, anchor = null) {
   const out = [];
   if (!T.loaded) out.push(div("empty", S.connected ? "読み込み中…" : "つながるのを待っています…"));
   else if (!T.items.length) out.push(div("empty", "まだメッセージはありません。下から秘書に書けます。"));
-  const layout = tags.bandLayout(T.items);
-  const plan = tags.bandRuns(T.items, layout.cols);
+  const { layout, plan } = bandsOf(T.items);
   const answered = answeredIds(T.items, pendingChat().map((f) => f.replyTo)); // 返事（引用）が届いている・送信中のメッセージの案は押せない
   const msgEls = T.items.map((m, i) => msgEl(m, layout, plan, i, bodyOf(m, m.by === "user", used), answered));
   // 日ごとの入れ物。日の見出しは上端に留まり（その日が終わると押し上げられる）、その下に TODO の見出しが留まる
@@ -297,7 +338,7 @@ function render(force, anchor = null) {
   // まだ ack の来ていない送信（控えから）。薄く出す
   for (const f of pendingChat()) out.push(pendingEl(f));
   bodies = used;
-  const rails = plan.runs.map((r) => tags.railEl(r, tagTodo(r.id)));
+  const rails = plan.runs.map((r) => tags.railEl(r, tagTodo(r.id), { onToggle: foldBand }));
   rail = { plan, msgEls, rails };
   itemsEl.replaceChildren(...out, ...rails);
   layRails();
@@ -548,6 +589,7 @@ function seekOn() {
   if (p.place) settle(); // ない ID：いちばん下のまま
 }
 function flashAt(id) {
+  if (openBandsAt(T.items.findIndex((m) => m.id === id))) render(true); // 飛んだ先の帯は開く（畳んだままにしない）
   intend({ type: "jump", id });
   settle(); // 触っている最中なら、止まってから（慣性のスクロールの窓を閉じない）
   const el = document.getElementById(`msg-${id}`);

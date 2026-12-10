@@ -12,12 +12,13 @@
  */
 import { randomBytes } from "node:crypto";
 import type { ChatLine, DeskStore } from "./ports.ts";
-import { audienceOf, DESK_VERSION, isDue, isPriority, keepDone, TURNS, TURN_LABEL, type By, type Change, type Diff, type Field, type Message, type Todo, type Turn, type Ticket, type Work } from "./desk-types.ts";
+import { audienceOf, DESK_VERSION, isDue, isPriority, isWeight, keepDone, TURNS, TURN_LABEL, WEIGHT_LABEL, WEIGHTS, type By, type Change, type Diff, type Field, type Message, type Todo, type Turn, type Ticket, type Weight, type Work } from "./desk-types.ts";
 import { fixDues, migrateToChat, migrateTurns, normalizeChange, normalizeTodos, normalizeWorks, oddTodoNotes } from "./desk-migrate.ts";
 import { backupSuffix, classify } from "./form.ts";
 import * as view from "./desk-view.ts";
 import { searchChat } from "./chat-search.ts";
 import { noTodo } from "./desk-view.ts";
+import { descView, type DescBody } from "./desc-html.ts";
 
 // 書き込みの検証。道具（秘書）からも画面（ユーザー）からも、机に書く前にここを通る。不正なら理由を付けて断る（何も保存しない）
 const filled = (v: unknown, what: string) => {
@@ -30,6 +31,10 @@ const checkTurn = (l: unknown) => {
 export const checkPriority = (p: unknown) => {
   if (p === undefined) throw new Error("優先度（priority）は必須（0〜100 の整数。大きいほど先）");
   if (!isPriority(p)) throw new Error(`優先度（priority）は 0〜100 の整数（大きいほど先）。渡した値：${JSON.stringify(p)}`);
+};
+// 重さ（軽・中・重。秘書だけが付ける）。付けなくてよい（前の版の TODO や、秘書が付けなかったものは無いまま）。値は 3 つだけ
+export const checkWeight = (w: unknown) => {
+  if (!isWeight(w)) throw new Error(`重さ（weight）は ${WEIGHTS.map((x) => `${x}（${WEIGHT_LABEL[x]}）`).join("・")}のどれか。渡した値：${JSON.stringify(w)}`);
 };
 // 本文は、空文字（足すときは「なし」、変えるときは「消す」）か、中身のある文だけ
 const checkBody = (b: unknown) => {
@@ -58,7 +63,7 @@ export function checkDue(s: string) {
   if (!isDue(s)) throw new Error(`期限は日付だけで書く（YYYY-MM-DD。例 2026-11-12）。「今日」・曜日・時刻・文は入れられない（曜日は画面が付ける。時刻や補足は本文に書く）。渡した値：「${s}」`);
 }
 
-const FIELDS: Field[] = ["turn", "title", "priority", "due", "body", "quote", "link"];
+const FIELDS: Field[] = ["turn", "title", "priority", "weight", "due", "body", "quote", "link"];
 const fieldOf = (t: Todo, f: Field) => (t[f] === undefined || t[f] === "" ? undefined : String(t[f]));
 
 const CHANGES_KEEP = 500; // 手元に持つ変化の数（ファイルには全部残る）
@@ -321,9 +326,9 @@ export class Desk {
   // 画面が持っていない古い作業・TODO を番号で引く（画面に渡すのは、開いているものと直近 7 日に済んだものだけ。済んだ TODO・作業は消さずに持っているので、それより前のものは、画面がリンクや開くときに頼む）。
   // works＝s は作業、t は作業に移った古い t の移った先。todos＝t は TODO そのもの（作業に移っていないもの）。受け取った文字列（max 件まで）すべてに、works と todos の両方で答える：
   // 形の違うもの（t12・s3 の形でない）・ないものは null（画面が答えを待ち続けないように）。max は画面と共有する上限（protocol.js の REF_LOOKUP_MAX）。文字列でないものは答えに入れない
-  lookupRefs(ids: unknown, max: number): { works: Record<string, Work | null>; todos: Record<string, Todo | null> } {
+  lookupRefs(ids: unknown, max: number): { works: Record<string, Work | null>; todos: Record<string, (Todo & DescBody) | null> } {
     const works: [string, Work | null][] = [];
-    const todos: [string, Todo | null][] = [];
+    const todos: [string, (Todo & DescBody) | null][] = [];
     if (Array.isArray(ids))
       for (const id of ids.slice(0, max)) {
         if (typeof id !== "string") continue;
@@ -336,7 +341,7 @@ export class Desk {
           else if (r) todo = r.todo;
         }
         works.push([id, work]);
-        todos.push([id, todo]);
+        todos.push([id, todo && { ...todo, ...descView(todo.body) }]); // 説明が HTML なら、開いたときのためにサニタイズした写しも渡す
       }
     return { works: Object.fromEntries(works), todos: Object.fromEntries(todos) }; // "__proto__" のような名前も、ふつうの項目として入る
   }
@@ -397,18 +402,19 @@ export class Desk {
       throw new Error(`元の言葉が ${[...ts.map((t) => `k${t.id}`), ...um.map((m) => m.id)].join("・")} のユーザーの書き込みに見つからない（言い換えず、書き込みの文をそのまま引く。空白・改行の違いは見ない。空白を除いて ${MIN_QUOTE} 字に満たない言葉は、書き込み 1 件の全文のときだけ通る）`);
   }
 
-  add(by: By, a: { turn?: Turn; title: string; priority: number; due?: string; body?: string; quote: string; link: string; summary: string; detail: string; mirror?: string }) {
+  add(by: By, a: { turn?: Turn; title: string; priority: number; weight?: Weight; due?: string; body?: string; bodyFile?: string; quote: string; link: string; summary: string; detail: string; mirror?: string }) {
     this.writable();
     if (a.turn !== undefined) checkTurn(a.turn);
     filled(a.title, "題名（title）");
     this.checkQuote(a.quote, a.link);
     checkPriority(a.priority); // null も断る
+    if (a.weight !== undefined) checkWeight(a.weight);
     if (a.due) checkDue(a.due);
     checkBody(a.body);
     this.checkMirror(a.mirror);
     this.checkWhy(a);
     const res = this.tx(() => {
-      const t: Todo = { id: `t${++this.seq}`, ...(a.turn ? { turn: a.turn } : {}), title: a.title.trim(), priority: a.priority, ...(a.due ? { due: a.due } : {}), ...(a.body ? { body: a.body } : {}), quote: a.quote.trim(), link: a.link.trim(), createdAt: now(), updatedAt: now() };
+      const t: Todo = { id: `t${++this.seq}`, ...(a.turn ? { turn: a.turn } : {}), title: a.title.trim(), priority: a.priority, ...(a.weight ? { weight: a.weight } : {}), ...(a.due ? { due: a.due } : {}), ...(a.body ? { body: a.body, ...(a.bodyFile ? { bodyFile: a.bodyFile } : {}) } : {}), quote: a.quote.trim(), link: a.link.trim(), createdAt: now(), updatedAt: now() };
       this.todos.push(t);
       const diff: Diff[] = FIELDS.map((field) => ({ field, after: fieldOf(t, field) })).filter((d) => d.after !== undefined);
       const ch = this.record({ by, action: "add", todo: t.id, title: t.title, ...(t.turn ? { turn: t.turn } : {}), summary: a.summary, detail: a.detail, diff, ...(a.mirror ? { mirror: a.mirror } : {}) });
@@ -419,7 +425,7 @@ export class Desk {
     return res;
   }
 
-  update(by: By, a: { id: string; turn?: Turn | ""; title?: string; priority?: number; due?: string; body?: string; quote?: string; link?: string; summary: string; detail: string; mirror?: string }) {
+  update(by: By, a: { id: string; turn?: Turn | ""; title?: string; priority?: number; weight?: Weight; due?: string; body?: string; bodyFile?: string; quote?: string; link?: string; summary: string; detail: string; mirror?: string }) {
     this.writable();
     const t0 = this.requireTodo(a.id, "変える");
     if (t0.doneAt) throw new Error(`済んだ TODO は変えられない: ${a.id}（要るなら新しく足す）`);
@@ -428,6 +434,7 @@ export class Desk {
     if (a.turn !== undefined && a.turn !== "") checkTurn(a.turn); // 空文字は人待ちを外す（無印に戻す）
     if (a.title !== undefined) filled(a.title, "題名（title。消せない）");
     if (a.priority !== undefined) checkPriority(a.priority);
+    if (a.weight !== undefined) checkWeight(a.weight);
     if (a.due) checkDue(a.due);
     checkBody(a.body);
     this.checkMirror(a.mirror);
@@ -440,8 +447,19 @@ export class Desk {
       else if (a.turn) t.turn = a.turn;
       if (a.title !== undefined) t.title = a.title.trim();
       if (a.priority !== undefined) t.priority = a.priority;
+      if (a.weight !== undefined) t.weight = a.weight;
       if (a.due !== undefined) a.due ? (t.due = a.due) : delete t.due;
-      if (a.body !== undefined) a.body ? (t.body = a.body) : delete t.body;
+      if (a.body !== undefined) {
+        // 写しを置き換えたら、元の指し先も置き換える（写しを消したら、指し先も消す）
+        if (a.body) {
+          t.body = a.body;
+          if (a.bodyFile) t.bodyFile = a.bodyFile;
+          else delete t.bodyFile;
+        } else {
+          delete t.body;
+          delete t.bodyFile;
+        }
+      }
       if (a.quote !== undefined) t.quote = a.quote.trim();
       if (a.link !== undefined) t.link = a.link.trim();
       t.updatedAt = now();
@@ -644,16 +662,48 @@ export class Desk {
     return { message: m, dup: false };
   }
 
+  // 付け先の追記（tag の行 1 件）。読み直すと、その行の todos がそのまま付く
+  private appendTag(by: By, m: Message, todos: string[]) {
+    this.store.appendChat({ k: "tag", ts: now(), msg: m.id, todos, by });
+  }
+
   // 付け先を全件で置き換える。新しく足す ID だけ確かめる（すでに付いていた ID は、済み・古い版で消えたものでもそのまま残せる）。ユーザーのメッセージにも付けられる
   chatTag(by: By, id: string, todos: string[]) {
     this.writable();
     const m = typeof id === "string" ? this.getMessage(id) : undefined;
     if (!m) throw new Error(`メッセージがない: ${JSON.stringify(id)}（m12 の形。chat_read で確かめる）`);
     const next = this.checkTags(todos, m.todos);
-    this.store.appendChat({ k: "tag", ts: now(), msg: m.id, todos: next, by });
+    this.appendTag(by, m, next);
     m.todos = next;
     this.onChange({ chat: m.id });
     return m;
+  }
+
+  // from から to までの範囲（両端を含み、ユーザー・秘書のどちらのメッセージにも）の付け先に、渡した ID を足す（今付いている付け先は消さない）。
+  // 範囲の中にないメッセージ・ない TODO があれば、1 通も書かずに断る。足す ID は、書く前に全部確かめる
+  chatTagRange(by: By, from: string, to: string, todos: string[]): { messages: Message[]; added: string[] } {
+    this.writable();
+    const a = numOf(from, "m"), b = numOf(to, "m");
+    if (!a || !b || a > b) throw new Error(`範囲がおかしい: ${JSON.stringify(from)}〜${JSON.stringify(to)}（m12〜m20 の形で、始まりを終わりより前にする）`);
+    const messages: Message[] = [];
+    for (let n = a; n <= b; n++) {
+      const m = this.getMessage(`m${n}`);
+      if (!m) throw new Error(`範囲の中にメッセージがない: m${n}（${from}〜${to} の間。chat_read で確かめる）`);
+      messages.push(m);
+    }
+    // 範囲のどれかに付いている ID は、済み・古い版で消えたものでも残せる（付け先は消さないので、そのまま残る）
+    const added = this.checkTags(todos, messages.flatMap((m) => m.todos));
+    let last = "";
+    for (const m of messages) {
+      const add = added.filter((x) => !m.todos.includes(x));
+      if (!add.length) continue; // 足すものがなければ、そのメッセージには書かない
+      const next = [...m.todos, ...add];
+      this.appendTag(by, m, next);
+      m.todos = next;
+      last = m.id;
+    }
+    if (last) this.onChange({ chat: last }); // 画面へは 1 回（全部を配る）
+    return { messages, added };
   }
 
   // チャットの既読の位置を進める（全端末で 1 つ）。ないメッセージは断る。今の位置と同じか古いときは何もしない（進むだけ。戻さない）。書けてから手元に反映し、進んだときだけ画面に配る。進んだかを返す
