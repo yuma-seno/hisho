@@ -1,9 +1,13 @@
-// 区分（あなたの番・人待ち・秘書が対応中）の名前と並び。サーバーの TURNS・TURN_LABEL（lib/core/desk-types.ts）と同じ。画面はここだけを見る
+// 区分（無印・人待ち）と印（新規・返信あり・秘書の番）の名前と並び。サーバーの TURNS・TURN_LABEL・MARK_LABEL（lib/core/desk-types.ts）と同じ。画面はここだけを見る
 import { h } from "../util.js";
 
-export const TURNS = ["you", "waiting", "working"];
-export const TURN_LABELS = { you: "あなたの番", waiting: "人待ち", working: "秘書が対応中" };
-// 区分の名前。机の turnNames（今の区分に、記録に残る前の段 now・soon なども足したもの）から引く。なければ、画面の持つ名前、それもなければ値のまま（undefined は undefined）
+// 区分。無印は turn を持たないので、並びの値は ""（サーバーの todo_list と同じ順：無印が先）
+export const TURNS = ["", "waiting"];
+export const TURN_LABELS = { "": "無印", waiting: "人待ち" };
+// 印。TODO に付いたチャットの書き込みだけで決まる（既読や、TODO を開いたことでは変わらない）
+export const MARK_LABELS = { new: "新規", answered: "返信あり", owed: "秘書の番" };
+export const markLabel = (m) => MARK_LABELS[m] ?? "";
+// 区分の名前。機の turnNames（今の区分に、記録に残る前の区分・前の段 now・soon なども足したもの）から引く。なければ、画面の持つ名前、それもなければ値のまま（undefined は undefined）
 export const turnName = (desk, v) => desk?.turnNames?.[v] ?? TURN_LABELS[v] ?? v;
 
 // 優先度（0〜100 の整数。TODO・作業で共通）。なければ null。「値があって、読めない」ものがおかしい（無いのは読める。サーバーの ok.priority と同じ）。サーバーの判断があればそれに、なければ同じ規則で見て、赤い札で読んだ値を出す

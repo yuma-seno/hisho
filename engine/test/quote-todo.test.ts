@@ -9,7 +9,7 @@ import { Desk } from "../lib/core/desk.ts";
 const root = mkdtempSync(join(tmpdir(), "aw-quote-todo-test-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 let n = 0;
-const A = { turn: "you" as const, priority: 50, title: "題名", quote: "元の言葉", link: "https://example.com/x", summary: "要約", detail: "詳細" };
+const A = { priority: 50, title: "題名", quote: "元の言葉", link: "https://example.com/x", summary: "要約", detail: "詳細" };
 function mk() {
   const dir = join(root, `d${n++}`);
   mkdirSync(dir, { recursive: true });
@@ -92,10 +92,12 @@ describe("quoteTodo の画面（talk-logic.js・todo-tags.js）", () => {
   });
   test("枠の部品：題名・ID・区分の色・TODO の画面へのリンク。机にないものは ID だけ", async () => {
     const { fromBox } = (await import("../public/js/views/todo-tags.js")) as any;
-    const b = fromBox({ id: "t12", title: "見積書の確認", turn: "you" });
-    expect(b.className).toBe("from-todo t-you");
+    const b = fromBox({ id: "t12", title: "見積書の確認" }); // 無印
+    expect(b.className).toBe("from-todo t-none");
     expect(b.attrs.href).toBe("#/todo/t12");
     expect(texts(b)).toEqual(["見積書の確認", "t12"]);
+    expect(fromBox({ id: "t13", title: "人の返事待ち", turn: "waiting" }).className).toBe("from-todo t-waiting");
+    expect(fromBox({ id: "t14", title: "おかしな区分", turn: "you" }).className).toBe("from-todo t-odd"); // 前の版の区分は、今の 2 つにないので赤
     expect(fromBox({ id: "t9" }).className).toBe("from-todo gone"); // 机にない：区分の色を付けない（赤の t-odd にしない）
   });
   test("帯は付け先（todos）で引く。送り元（quoteTodo）は帯に関わらない（付け先を外しても帯は出ない・送り元が付け先に残っていれば帯もある）", async () => {

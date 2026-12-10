@@ -6,10 +6,13 @@ import { copyForm, joinPath } from "./path.js";
 import { codeText, quoteText } from "./md-copy-logic.js";
 // 本文に書かれた画像のパスを絵にするかどうかと、押したときの行き先（画像・文字のファイルは画面、ほかはアプリ）は md-link-logic.js
 import { IMAGE_EXT, linkTitle, shownInDialog } from "./md-link-logic.js";
+import { applyMarkRules } from "./md-mark-logic.js";
 import { anchorScroll, clampZoom, fitWidth, stepZoom, toggleZoom, wheelZoom, widthFor, zoomLabel } from "./img-zoom-logic.js";
 
 // モデルの出力に混ざった HTML はそのまま文字として出す（実行させない）
 marked.use({ gfm: true, breaks: true, renderer: { html: (t) => esc(t.text ?? t.raw ?? "") } });
+// 印の規則：1 つの「~」は取り消し線にしない（「10~20件」「~/a ~/b」が線になっていた）。「==語==」は緑の印（mark.pen）にする
+applyMarkRules(marked);
 
 // base は相対パスの起点（ワークスペースからの相対のフォルダ。ファイルを開いたときはそのファイルのフォルダ（外のファイルなら C:/… の形）、ほかはワークスペースの直下）。
 // fresh は画像をいつも取り直すか（ファイルを開いたとき。会話などは描き直すたびに取り直さないよう、同じ URL にする）

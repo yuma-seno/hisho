@@ -3,16 +3,17 @@ import { describe, expect, test } from "bun:test";
 import { railTodos, shortDue } from "../public/js/rail-logic.js";
 import { setBadDue } from "../public/js/util.js";
 
-const t = (id: string, turn = "you", o: Record<string, unknown> = {}) => ({ id, turn, title: `題${id}`, priority: 50, ...o });
+const t = (id: string, turn?: string, o: Record<string, unknown> = {}) => ({ id, ...(turn ? { turn } : {}), title: `題${id}`, priority: 50, ...o });
 const many = (n: number) => Array.from({ length: n }, (_, i) => t(`t${i + 1}`));
 
 describe("左の列の TODO（railTodos）", () => {
-  test("あなたの番だけを、渡された並び（TODO の画面と同じ優先度の順）のまま出す", () => {
-    const r = railTodos([t("t1", "waiting"), t("t2", "you", { priority: 99 }), t("t3", "working"), t("t4", "you", { priority: 10 }), t("t5", "you", { priority: 50 })]);
+  test("無印の TODO だけを、渡された並び（TODO の画面と同じ優先度の順）のまま出す", () => {
+    // 無印は turn を持たない。人待ち（外の人の番）は出さない
+    const r = railTodos([t("t1", "waiting"), t("t2", undefined, { priority: 99 }), t("t3", "weird"), t("t4", undefined, { priority: 10 }), t("t5", undefined, { priority: 50 })]);
     expect(r.rows.map((x) => x.id)).toEqual(["t2", "t4", "t5"]); // 並べ替えない（優先度が上下していても、渡された順のまま）
   });
   test("済んだものは出さない", () => {
-    expect(railTodos([t("t1", "you", { doneAt: "2026-11-25T00:00:00Z" }), t("t2")]).rows.map((x) => x.id)).toEqual(["t2"]);
+    expect(railTodos([t("t1", undefined, { doneAt: "2026-11-25T00:00:00Z" }), t("t2")]).rows.map((x) => x.id)).toEqual(["t2"]);
   });
   test("5 件で切り、残りは more の件数", () => {
     const r = railTodos(many(8));
@@ -25,7 +26,7 @@ describe("左の列の TODO（railTodos）", () => {
     expect(railTodos(many(6))).toMatchObject({ more: 1 });
     expect(railTodos(many(6)).rows).toHaveLength(5);
   });
-  test("0 件（TODO がない・あなたの番がない・まだ読み込んでいない）は行も more も出ない", () => {
+  test("0 件（TODO がない・無印がない・まだ読み込んでいない）は行も more も出ない", () => {
     for (const x of [[], [t("t1", "waiting")], undefined, null]) expect(railTodos(x as never)).toEqual({ total: 0, rows: [], more: 0 });
   });
 });

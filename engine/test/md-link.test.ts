@@ -95,4 +95,8 @@ describe("本文の画像のパス", () => {
     expect(rule).toContain("max-height: 160px");
     expect(rule).toContain("cursor: zoom-in");
   });
+  test("読み込みまで実寸の枠を書かれても（talk.js の imgReserve）、絵を伸ばさずに切り取る", () => {
+    const rule = css.match(/^\.md img\.md-img \{[^}]*\}$/m)?.[0] ?? "";
+    expect(rule, "max-width・max-height だけでは、枠に合わせて引き伸ばされる").toContain("object-fit: cover");
+  });
 });

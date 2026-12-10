@@ -3,7 +3,7 @@
 import { readConfig } from "../app/config.ts";
 import { pending } from "../app/session.ts";
 import { imageHeaders, viewFile, viewImage } from "./fileview.ts";
-import { clients } from "./hub.ts";
+import { clients, onSnapshot } from "./hub.ts";
 import { type Cmd } from "./openfile.ts";
 import { staticFile } from "./static.ts";
 import { cardMsg, sessionsMsg } from "./view.ts";
@@ -20,7 +20,9 @@ const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { sta
 
 // publicFile は画面のファイルの読み出し（boot/assets.ts。web は boot を読まないので、組み立てる側が渡す）
 // cmd は「アプリで開く」の命令の組み立て（os/desktop.ts の openArgs。同じく組み立てる側が渡す）
-export function startWeb(port: number, publicFile: (rel: string) => Blob | null, cmd: Cmd) {
+// ver は動いている版の名前（boot/self-cmd.ts の selfVersion。画面はこれが変わったら読み込み直す。同じく組み立てる側が渡す）
+export function startWeb(port: number, publicFile: (rel: string) => Blob | null, cmd: Cmd, ver: string) {
+  onSnapshot(() => sessionsMsg(ver)); // 一覧が変わったときに配る電文。版はこの起動の間ずっと同じ
   // この PC からのものと、設定（config.json の allowHosts）に書いた許可するホスト名だけを受ける
   const ALLOWED = new Set([`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`, ...readConfig().allowHosts]);
   const hostOf = (req: Request) => (req.headers.get("host") ?? "").toLowerCase();
@@ -49,7 +51,7 @@ export function startWeb(port: number, publicFile: (rel: string) => Blob | null,
       const isWs = u.pathname === "/ws";
       if (!fromOwnPage(req, isWs)) return new Response("forbidden", { status: 403 });
       if (isWs) return srv.upgrade(req) ? undefined : new Response("upgrade failed", { status: 400 });
-      if (u.pathname === "/api/sessions") return json(sessionsMsg());
+      if (u.pathname === "/api/sessions") return json(sessionsMsg(ver));
       if (u.pathname === "/api/file") {
         const img = await viewImage(u.searchParams.get("p") ?? "", viewDeps);
         // 中の画像は端末に控えてよいが（外の画像は控えさせない。imageHeaders）、同じ URL で読み直すときは版を確かめる（上書きされていれば新しい中身、変わっていなければ 304）。画像を開く画面は、開くたびに URL を変えて取り直す（md.js）
@@ -67,7 +69,7 @@ export function startWeb(port: number, publicFile: (rel: string) => Blob | null,
       maxPayloadLength: 32 * 1024 * 1024, // 画面から添える画像（合計 20MB まで）が入る大きさ
       open(ws) {
         clients.add(ws);
-        ws.send(JSON.stringify(sessionsMsg()));
+        ws.send(JSON.stringify(sessionsMsg(ver)));
         for (const p of pending.values()) ws.send(JSON.stringify(cardMsg(p)));
       },
       message(ws, data) {
