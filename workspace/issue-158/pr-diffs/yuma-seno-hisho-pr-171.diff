@@ -1,0 +1,409 @@
+diff --git a/base/common/secretary.md b/base/common/secretary.md
+index fa32efa..130b3d8 100644
+--- a/base/common/secretary.md
++++ b/base/common/secretary.md
+@@ -46,7 +46,7 @@ TODO はユーザーのボールの一覧。秘書自身の作業は別（作業
+ 
+ - 区分（`turn`）は 2 つだけ：無印（付けない）と `waiting`（待ち。外の人——顧客・チームの人など——の返事や結果を待っていて、来たらユーザーが動くもの。秘書が付ける）。「あなたの番」「秘書が対応中」という区分はもう無い。**ボールが誰にあるかは、区分ではなく、一覧に自動で出る印で示す**（TODO に付いたチャットの書き込みだけで決まる）：ユーザーの書き込みがまだ無ければ**新規**、ユーザーが書いたあとに秘書が書いていれば**返信あり**、最後がユーザーの書き込みなら**秘書の番**。既読や、TODO を開いたことでは変わらないので、ボールを動かすのは書き込みだけ（返事を書く・結果を報告する。下の「チャット」）。**TODO は、顧客やチームの人から見てユーザーのボールになっているものだけ。** ユーザーのボールでない秘書だけの作業は、作業 s に置き、TODO にしない。並びは優先度（`priority`、0〜100 の整数。大きいほど先）→ 期限の順。**TODO と作業には、必ず優先度を付ける**（付けないと足せない。今日やらないと遅れるもの・人を止めているものを上に。期限は任意で、無理に入れない。期限が今日・明日のものは画面で赤くなる——赤くなるのは無印の TODO だけ。待ちの期限は相手の都合なので色を付けない）。題名はユーザーの行動・判断（「〜を決める」）で書き、まだ決まっていない・検討中のものは決まったように書かない。待ちは、外の人の返事が来たら外す（`todo_update` の `turn` に空文字。無印に戻り、印は書き込みから出る）。
+ - **重さ（`weight`）は、その TODO を手に取ったときの重さ。** `light`＝軽（返事を 1 つ書く・見て確かめる。数分）／`mid`＝中（調べて 1 つ決める・少し書く。30 分ほど）／`heavy`＝重（まとまった作業や、迷いの大きい判断）。**優先度（並びを決める 0〜100）とは別の欄**で、並びは変えない。同じ優先度のどれから手を付けるかを、一覧で決めるための目印。足すとき・中身を変えたときに付け直す（付けなくても足せるが、迷ったら付ける。ユーザーからは変えられず、画面には「軽・中・重」の 1 字の札で出る）。
+-- **1 件は、一度に済ませられる 1 つの行動か、1 つの判断。** 題名は動きで書く。説明（本文）は Markdown ではなく HTML で、ワークスペースの `todos/<TODO の ID>.html` に書く（下の「説明の HTML」）。**現状メモ（今どこまで・次に何を・頼んだ相手と日付）は説明に書かず、作業 s の memo に書く**（上書き）。期限（due）は YYYY-MM-DD の日付だけ（「今日」・時刻・補足は書けない。補足は説明へ）。
++- **1 件は、一度に済ませられる 1 つの行動か、1 つの判断。** 題名は動きで書く。**一覧の行に出るのは題名だけ**（説明は開いたときに出る）なので、題名だけで中身が分かる・短い 1 文にする（誰に・何を。40 字ほどまで。番号や補足は説明に回す）。説明（本文）は Markdown ではなく HTML で、ワークスペースの `todos/<TODO の ID>.html` に書く（下の「説明の HTML」）。**現状メモ（今どこまで・次に何を・頼んだ相手と日付）は説明に書かず、作業 s の memo に書く**（上書き）。期限（due）は YYYY-MM-DD の日付だけ（「今日」・時刻・補足は書けない。補足は説明へ）。
+ - **説明は短く、読む負担を最小に。文の量ではなく、図で一目で分かる形にする。** 先頭に「やること」を 1 行。流れ・時系列・やりとり・状態は、下の部品で描く（mermaid は使わない。図は inline の `svg`）。ユーザーが人に送る文は、`desc-say` の部品でそのまま置く。根拠は `link`（元の場所）1 つと、下の部品。**説明の中に置けるリンクは、この PC のファイルのパスだけ**（`<a href="secretary/報告.xlsx">報告書</a>`。http(s) の URL は `href` が落ちる）ので、人に貼る・送る TODO の貼り先と依頼元の URL は、説明に文で書く。経緯や選択肢は TODO に書かず、チャットで出す。やることが変わったら（秘書が済ませて確かめるだけになったときなど）、手順を消して今の中身に説明を書き直す。
+ - **説明の HTML（`todos/<ID>.html`）は、部品と色の変数だけで書く。** 使えるのは docs/design.md の画面の章「説明の HTML（TODO の本文。部品と色）」の一覧だけ：部品は `desc-em`・`desc-note`・`desc-ok`・`desc-muted`・`desc-flow`＋`desc-step`・`desc-time`・`desc-say`＋`desc-say-who`・`desc-tag`（色の class と組にする）・`desc-fig`＋`desc-fill`＋`desc-strong`。**色は直に書かず**、テーマの変数（`var(--accent)`・`var(--warn)`・`var(--ok)`・`var(--muted)`・`var(--text)`・`var(--line)` と `currentColor`）で書く（`fill`・`stroke`・`style` と色の名前は落ちる）。**画像は `<img src="secretary/図.png" alt="図">` と書くと、その場に出る**（`src` に書けるのは、この PC のファイルのパスだけ。http(s) の URL は落ちる）。
+ - **道具はパスを受け取り、呼んだ時点の中身を写しにする。** `todo_add`・`todo_update` の `bodyPath` に `todos/t12.html`（ワークスペースからの相対）を渡す。`.html` だけ・`todos/` の中だけ（`../` で外に出るパス・読めないファイル・空のファイルは断られ、何も保存されない）。保存されるのは写しで、画面に出るのも写しだけ。**元のファイルを直しても写しは変わらないので、`todos/` を直したら同じターンで `todo_update` にそのパスを渡す**（理由は summary・detail に書く）。ID は足したあとに決まるから、足したときは、足してから `todos/<ID>.html` に書いて、同じターンで `todo_update` に渡す。写しと元のずれ（元を直したのに道具を呼んでいない）・元のファイルが無い TODO・空の写しは、見直しのときの点検で出る。
+diff --git a/docs/design.md b/docs/design.md
+index 21cba46..2982332 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -237,7 +237,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+ 
+ | 区分（行き先） | 中身 |
+ |---|---|
+-| TODO（`#/todo`。アプリを開いたとき・行き先を書かない URL・知らない行き先の最初の画面） | 上にタブ［TODO］［秘書の作業］（右上に変化の一覧への時計の印）。タブの右に一覧の見方の切り替え［区分ごと］［PJ ごと］を置き、どちらで見るかはこの端末に覚える。PJ ごとでは、PJ の値ごとに畳める見出しにまとめ（既定は開く）、「PJ なし」を最後に置く（値の名前の順）。いちばん上に、秘書が書いた次の一手を 1 行（空なら出さない。t12・m12・s3 は押せる）。区分ごと（無印・待ちの順。色は `--turn-none`（灰）・`--turn-waiting`（橙））。行の右端は印（無印は `new`・`answered`・`owed`＝新規・返信あり・秘書の番。チャットの書き込みだけで決まる。待ちは「待ち」）と済んだは、どれも畳める見出し（既定：区分は開く・済んだは閉じる。この端末に覚える）。行は、左に題と本文の 1 行目（題は長ければ折り返す）、右に番号・重さ・優先度（おかしい値は札）・期限・印を決まった幅の列で（題の長さで位置が動かない。狭い画面では題・本文の下に同じ列を並べる）。行に ✓ は置かない。押すと詳細のダイアログ（下）。ユーザーが直せるのは優先度だけで、区分を直す口はない。重さは秘書が付ける札（軽・中・重の 1 字だけ。付けていない TODO には出さない）。優先度の札は選択になっていて、押すと 0〜100 を 10 刻みにした 11 個（今の値が 10 刻みでなければ、その値も足した 12 個）が出て、選ぶと変わる（数字は打たない。押す → 選ぶ の 2 手。済んだ TODO と、値の無い・おかしいものは札のままで、押せない）。変えると `todoPriority` を送り、サーバーが机に書き換えて一覧を配り直すので、並びはその場で入れ替わる。行に重ねたリンクは、優先度の列の下に敷かない（選択を押せるように）。期限は保存した日付に曜日を付けて出す（11/12（木）。今年でなければ年も：2027/1/4（月））。並びは、区分 → 優先度の高い順（優先度のないもの・おかしいものは後ろ）→ 期限の近い順（期限のないもの・日付として読めないものは後ろ）→ 最後に変わったもの（`updatedAt`）が上（`todo_list` も同じ）。済んだは済んだ時刻が上。7 日より前に済んだ TODO は一覧に出ず、番号で指されたときだけ詳細に開く（`refLookup`）。秘書の作業のタブは、作業を優先度の高い順（同じなら入れた順）に出し、行に優先度を出す |
++| TODO（`#/todo`。アプリを開いたとき・行き先を書かない URL・知らない行き先の最初の画面） | 上にタブ［TODO］［秘書の作業］（右上に変化の一覧への時計の印）。タブの右に一覧の見方の切り替え［区分ごと］［PJ ごと］を置き、どちらで見るかはこの端末に覚える。PJ ごとでは、PJ の値ごとに畳める見出しにまとめ（既定は開く）、「PJ なし」を最後に置く（値の名前の順）。いちばん上に、秘書が書いた次の一手を 1 行（空なら出さない。t12・m12・s3 は押せる）。区分ごと（無印・待ちの順。色は `--turn-none`（灰）・`--turn-waiting`（橙））。行の左上は札で、左から番号（t218）・印（無印は `new`・`answered`・`owed`＝新規・返信あり・秘書の番。チャットの書き込みだけで決まる。待ちは「待ち」）・PJ（付いているときだけ。付いていない行には出さない）。札の意味は、カーソルを合わせたときのチップ（`title` 属性）で出す。済んだは、どれも畳める見出し（既定：区分は開く・済んだは閉じる。この端末に覚える）。行に出すのは題名だけで（説明文は出さない）、題名は札の段の下に全幅で置く（札を題名の横に並べると題名が 1〜2 行で読めなくなるため）。題名の右に重さ・優先度（おかしい値は札）・期限を決まった幅の列で置く（題の長さで位置が動かない。狭い画面では札・題名・右の列をこの順に縦へ積む）。行に ✓ は置かない。押すと詳細のダイアログ（下）。ユーザーが直せるのは優先度だけで、区分を直す口はない。重さは秘書が付ける札（軽・中・重の 1 字だけ。付けていない TODO には出さない）。優先度の札は選択になっていて、押すと 0〜100 を 10 刻みにした 11 個（今の値が 10 刻みでなければ、その値も足した 12 個）が出て、選ぶと変わる（数字は打たない。押す → 選ぶ の 2 手。済んだ TODO と、値の無い・おかしいものは札のままで、押せない）。変えると `todoPriority` を送り、サーバーが机に書き換えて一覧を配り直すので、並びはその場で入れ替わる。行に重ねたリンクは、優先度の列の下に敷かない（選択を押せるように）。期限は保存した日付に曜日を付けて出す（11/12（木）。今年でなければ年も：2027/1/4（月））。並びは、区分 → 優先度の高い順（優先度のないもの・おかしいものは後ろ）→ 期限の近い順（期限のないもの・日付として読めないものは後ろ）→ 最後に変わったもの（`updatedAt`）が上（`todo_list` も同じ）。済んだは済んだ時刻が上。7 日より前に済んだ TODO は一覧に出ず、番号で指されたときだけ詳細に開く（`refLookup`）。秘書の作業のタブは、作業を優先度の高い順（同じなら入れた順）に出し、行に優先度を出す |
+ | TODO の詳細（`#/todo/t12`。ダイアログ） | PC は中央（幅は標準 640px・設定でワイド 860px。幅は CSS の変数 1 本 `--dlg-w` にまとめ、設定がその値を替える。ほかの native のダイアログは替えない）、スマホは余白と角丸のある枠（上下に余白。中だけが動く）で、外（背景）を押すか、右上の ×、Esc、戻るの操作で閉じる（変換中の Esc では閉じない。Esc は、重なった画像・図の拡大やメニューがあれば、そちらだけを閉じる）。上の帯に ID・「変化」・「済んだにする」（済んだ TODO では「戻す」。確かめを出す）・×。続けて題名、状態（印〔新規・返信あり・秘書の番〕か待ち）・重さ・優先度・期限・PJ（TODO の優先度はここでも選び直せる。済んだ TODO と作業 s は札のまま。PJ は読むだけ。付けるのは秘書）。済んだ TODO は、閉じた理由（最後の done の要約。詳しい説明があれば押すと開く）を題名の下に出す。続いて元の箱（`quote` の引用と `link` の札を 1 つの箱に。`link` が m の ID なら押すとチャットのその位置へ、最初の URL なら別タブで（札の名前は GitHub の Issue・PR が「リポジトリ #番号」・Teams が「Teams」・ほかはホスト名だけ）、ファイルのパスなら、画像と文字のファイルは画面のファイル表示で、ほか（Office・PDF など）はアプリで開く。それ以外（k の ID など）は札だけで、押せない）、本文の GitHub の Issue・PR の札（4 枚まで。元の箱と同じものは出さない）、本文（説明。下の「説明の HTML（TODO の本文。部品と色）」）。付いた作業（`memo`・`memoAt`）と関連メッセージは畳める（既定はどちらも閉じる。件数だけ見せ、押すと開く。関連メッセージは 0 件なら欄を出さず、送ったばかりの「送信中…」は畳みの外の、書く欄のすぐ上に出る）。「変化」は、その TODO の変化の行があるときだけ出て、変化の一覧をその TODO で絞って開く（`#/changes/t12`。絞り込みは経路に持ち、一覧の上の帯の × で外す）。関連メッセージは時刻順で、間に別の話があれば「間にほかの話 n 件」。その下に書く欄：送るとその TODO が付いたメッセージとしてチャットにも出る（画像も添えられる。書きかけは TODO ごとに控える。送れなかったら書いた文を欄へ戻して知らせる。その TODO がなくなっていたときは、チャットの書く欄へ戻す）。7 日より前に済んだ TODO も開ける。開いたときは先頭（題名）から見せる。詳細は、下の画面を描き直さず重ねるだけで、開いても閉じても下の画面の位置は動かない |
+ | 変化（`#/changes`・`#/changes/<t の ID>`。TODO の一覧の右上の時計から。ページ） | TODO の変化を、TODO×日（JST）で 1 行（新しい日が先。いちばん新しい日だけ開く。1 行は前 → 今の差と、展開して途中の記録）で出す。ユーザー本人の操作・`mirror` の付いた記録・`agent` 向けの記録は出さない。`#/changes/<t の ID>` はその TODO の行だけに絞り（TODO の詳細のボタンから）、上の × で外す（履歴に積まず置き換える）。絞り込みでは、どの日もどの行も開いて出し、行の題名の代わりにその日の最後の記録の要約を出す（その TODO の履歴として読める）。絞り込みは、画面に届いている直近の変化の中から選ぶ。既読・未読はない。メニューには出さず、数も出さない |
+ | チャット（`#/chat`・`#/chat/m12`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と、帯から伸びる見出し（TODO ごとに 12 色の淡い色。番号で決まる。済んだ TODO・作業（`doneAt` がある）は灰。押すと詳細のダイアログ。チャットの位置は動かない）。日ごとの入れ物（`section.day`）に分け、日の見出し（「11/30（月）」。年が今年と違えば年も）が上端に留まり、その下に TODO の見出しが留まる。帯は日をまたぐと切れ、見出しが付き直る。見出しの右端の矢印（`.f-fold`）で帯を 1 本ずつ畳め、畳んだ帯は、その範囲のメッセージを画面から隠し（DOM にも出さない）、隠した所に ID だけの札（`.flag.mini`。押すと開く。隠した件数は title に出る）を残す。隠した範囲に帯の線は引かない。隠れた範囲にまたがる別の帯は、見えているメッセージだけで立て直すので、そこで切れる（同じ TODO が 2 本に分かれることもある）。その日に見えるメッセージが 1 件もなければ、日の見出しも出さない。未読の線は、そのメッセージが隠れている間は出さず（帯を開くと出る）、既読は隠れたメッセージを飛び越えて進めない（見えていないものを読んだことにしない）。畳み・開けの前後で、見えていたメッセージは同じ画面位置に留まる（いちばん下を追っていたときは、いちばん下のまま）。隠れているメッセージも検索には当たり、押すと帯が開いてそこへ飛ぶ。⌥B（この端末の `store` の `band.key`。設定で変えられる）でまとめて開け閉めする（開いている帯が 1 本でもあれば全部畳み、なければ全部開く。字を打っている間は効かせない）。新着のメッセージの帯と、リンク・通知で飛んだ先（`flashAt`）のメッセージの帯は自動で開く（隠れているメッセージに新着が付いたときも同じ）。畳みは端末ごとに `fold` の `band:<t の ID>`（既定は開く。同じ TODO が別の日の帯として現れても同じ控え）。既読は `chat-read.json` の位置 1 つ（全端末で共通）：画面が前に出ていて（PC は窓にフォーカスもあり）、TODO の詳細を開いていなくて、メッセージの下の縁が画面の中にあれば、止まって 0.4 秒後に `chatRead` を送って位置を進める（進むだけ）。未読の最初（位置より新しい、あなた以外のメッセージの最初）は、開いたとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときに、最新の窓が届いてから決め直し、その上に文字のない細い線を引く（決めるまで既読は付けない）。いちばん下を見ていたとき（開いた直後を含む）だけ、線を上端（日・TODO の見出しの下）へ置く。上を読んでいたとき・飛んだときは、線を引くだけ。未読がなければいちばん下から始める。線は読んでいる間は動かさない。書く欄は下に固定（画像も添えられる）。送信は `nonce` を付けて端末に控え、`chatAck` が来るまで、つなぎ直すたびに同じ `nonce` で送り直す。読み取り専用のときは書く欄を止めて帯を出す。「次にやること」は出さない |
+@@ -245,7 +245,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+ | 設定（`#/settings`。⌘+,（Ctrl+,）でも開く。入力欄に字を打っている間は効かせない） | 画面の明るさ・Enter で送るか（オンにすると Enter で送り Shift+Enter で改行。書く欄の案内の文も替える。既定はオフ）・TODO の詳細の幅（標準 640px・ワイド 860px）・帯をまとめて開け閉めするキー（既定 ⌥B。押したい組合せを 1 つ受け付け、`e.code` と修飾キーで控える。Esc と修飾キーだけの押下は取らない）。端末ごとの項目は localStorage（`ws.*`）にだけ控え、サーバーには送らない（ほかの端末・PC の本体には広がらない）。続けて、この端末の通知・サーバーとのつながり |
+ | エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧は PJ ラベル（`agent.md` の `pj`。未設定は「PJ なし」で最後）ごとに畳む（既定は開く。開け閉めはこの端末に覚える）。秘書は上に固定。まとめの中は要対応が先、あとは最後に動いた順。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・名前を変える（定義の label の行だけ書き換える）・PJ の付け替え（「その他」から。押すと小さい入力が出て、送ると `agent.md` の YAML の `pj` の行だけが書き変わる。空にすると外す。指示ではないので「定義が変わった」の知らせは出さず、会話も起こし直さない）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」（PJ も出す） |
+ 
+-- TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（TODO は「t12」、済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（重さ・優先度・期限・更新の種類）。ただしスマホの TODO は、期限・札を題名の下の 2 行目に置く（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。無印は、形ではなく色で示す：期限が過ぎた・今日・明日のものは左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、無印の TODO だけ（待ちの期限は相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。
++- TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（重さ・優先度・期限・更新の種類）。ただし TODO は、ID・印・区分・PJ の札を題名の上の段に置き（札を題名の横に並べると題名の領域が狭くなるため）、説明文を出さない。スマホの TODO は、重さ・優先度・期限を題名の下の段に置く（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。無印は、形ではなく色で示す：期限が過ぎた・今日・明日のものは左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、無印の TODO だけ（待ちの期限は相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。
+ - PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すと開け閉めする（この端末に覚える。既定は開く。右端のリストのアイコンがその画面への入口）。TODO の段は無印の TODO を上から 5 件出し、残りは「ほか N 件」で、押すたびにその場で 5 件ずつ増え（画面へは飛ばない）、全件出ると消える。行は平らな行。タブと段の並びが長くなったら、その並び（`.rail-mid`）だけがスクロールし、使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。
+ - 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、5 時間と週間だけを固定して出す（一覧だけがスクロールする）。値はサーバーが動いている会話から 5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁）、「推移」は利用枠の線（5 時間・週間）と、エージェントごとの積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。色はエージェントに付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。
+ - 会話の見出しの下：「サブエージェント n 件（裏 n・待つ n）」と「裏の処理 n 件」の 2 つの枠（ないものは出さない。既定は閉じる）。サブエージェントは、行の 2 行目に種類・モデル・経過時間・ツールの回数・トークンを出す（分からないものは出さない）。裏で動かしたものは SDK の一覧（`background_tasks_changed`）から、会話が終わるまで待つもの（一覧に入らない）は始まり（`task_started` の `is_backgrounded:false`。サブエージェントが中で起こしたもの＝`parent_task_id` ありは、会話が待っておらず起こした側の行が代わりになるので持たない）〜終わり（`task_updated`・`task_notification`。手すきになったら残さない）で持つ。ツールの回数・トークンは途中経過（`task_progress`）を 3 秒にまとめて送る。モデルは Agent ツールで指定したものか、サブエージェントの返事が流れてきたら実際に答えたもの。止めるボタンは裏で動いているものだけ（待つものは会話の「中断」で止める）。トレイの「裏 n 件」は、待つサブエージェントを数えない。
+diff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts
+index 187aba2..4bf9730 100644
+--- a/engine/lib/core/tools.ts
++++ b/engine/lib/core/tools.ts
+@@ -284,7 +284,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
+     ),
+     def(
+       "todo_add",
+-      "TODO を 1 件足す。1 件は、ユーザーのボールの、一度に済ませられる 1 つの行動か 1 つの判断。相手（顧客・チームの人）から見てユーザーのボールでない秘書の作業は、TODO にせず task_add だけで足す。title は動きで書く（例「A さんの PR #12 をレビューしてマージする」）。説明（本文）は bodyPath に、ワークスペースの todos/ に書いた HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る。中身は docs/design.md の「説明の HTML」の部品と色の変数だけで書く）。呼んだ時点の中身を写しにして保存するので、あとでファイルを直したら、同じターンで todo_update にパスを渡す（画面に出るのは写しだけ）。ID は足したあとに決まるから、説明は足してから todos/<ID>.html に書く。quote・link（元の言葉と場所）は必須で、空だと足せない（TODO を開くと説明の上に出る）。pj は案件の札で、案件の TODO には付ける（ユーザーは一覧を PJ ごとに切り替えて見られる）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
++      "TODO を 1 件足す。1 件は、ユーザーのボールの、一度に済ませられる 1 つの行動か 1 つの判断。相手（顧客・チームの人）から見てユーザーのボールでない秘書の作業は、TODO にせず task_add だけで足す。title は動きで書く（例「A さんの PR #12 をレビューしてマージする」）。一覧の行は題名しか出さない（説明は開いた人だけが見る）ので、題名はそれだけで中身が分かる短い 1 文にする（誰に・何を、動きで。40 字ほどまで）。説明（本文）は bodyPath に、ワークスペースの todos/ に書いた HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る。中身は docs/design.md の「説明の HTML」の部品と色の変数だけで書く）。呼んだ時点の中身を写しにして保存するので、あとでファイルを直したら、同じターンで todo_update にパスを渡す（画面に出るのは写しだけ）。ID は足したあとに決まるから、説明は足してから todos/<ID>.html に書く。quote・link（元の言葉と場所）は必須で、空だと足せない（TODO を開くと説明の上に出る）。pj は案件の札で、案件の TODO には付ける（ユーザーは一覧を PJ ごとに切り替えて見られる）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
+       { turn: turn.optional(), title: z.string(), priority, weight: weight.optional(), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD。例 2026-11-12）。「今日」・曜日・時刻・文は断られる（曜日は画面が付ける。時刻や補足は説明に）"), pj, bodyPath: z.string().optional().describe("説明の HTML のパス（ワークスペースからの相対で todos/t12.html。.html だけ、todos/ の外は断る）。呼んだ時点の中身を写しにする。説明がなければ省く"), quote, link, mirror, ...why },
+       (a) => {
+         const { bodyPath, ...t } = a;
+@@ -293,7 +293,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
+     ),
+     def(
+       "todo_update",
+-      "TODO を変える（待ちの付け外し・題名・優先度・重さ・期限・PJ・説明・元の言葉と場所）。渡した欄だけ変わる（期限・PJ・説明・待ちは空文字で消す。題名・元の言葉・元の場所は消せない）。説明は bodyPath に、ワークスペースの todos/ の HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る）。呼んだ時点の中身で写しを全部置き換える（元のファイルは編集しない。画面に出るのは写しだけなので、todos/ を直したら、同じターンでこれを呼ぶ。空文字で写しを消す）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
++      "TODO を変える（待ちの付け外し・題名・優先度・重さ・期限・PJ・説明・元の言葉と場所）。渡した欄だけ変わる（期限・PJ・説明・待ちは空文字で消す。題名・元の言葉・元の場所は消せない）。題名を変えるときも、一覧の行は題名しか出さないので、それだけで中身が分かる短い 1 文にする（誰に・何を、動きで。40 字ほどまで）。説明は bodyPath に、ワークスペースの todos/ の HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る）。呼んだ時点の中身で写しを全部置き換える（元のファイルは編集しない。画面に出るのは写しだけなので、todos/ を直したら、同じターンでこれを呼ぶ。空文字で写しを消す）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
+       { id: z.string(), turn: turnClear.optional(), title: z.string().optional(), priority: priority.optional().describe("優先度（0〜100 の整数・大きいほど先）。外せない"), weight: weight.optional(), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD）。空文字で消す"), pj, bodyPath: z.string().optional().describe("説明の HTML のパス（ワークスペースからの相対で todos/t12.html。.html だけ、todos/ の外は断る）。呼んだ時点の中身を写しにする。空文字で写しを消す"), quote: quote.optional(), link: link.optional(), mirror, ...why },
+       (a) => {
+         const { bodyPath, ...t } = a;
+diff --git a/engine/public/js/views/todo.js b/engine/public/js/views/todo.js
+index 8e0d504..6ba6680 100644
+--- a/engine/public/js/views/todo.js
++++ b/engine/public/js/views/todo.js
+@@ -1,6 +1,8 @@
+ // TODO：ユーザーのやること。区分ごと（無印が上）、または PJ（案件）ごとにまとめる。どちらで見るかは、上の帯の切り替えで選び、この端末に覚える。
+ // 見出しを押すと畳める（こちらもこの端末に覚える）。PJ のないものは「PJ なし」にまとめ、最後に置く。
+-// 行の右端は印：無印の TODO は、付いたチャットの書き込みから決まる（新規・返信あり・秘書の番）。待ちは「待ち」。既読や、開いたことでは変わらない
++// 一覧の行に出すのは題名だけ。その上に札を 1 段置き、左から番号（t218）・印（新規・返信あり・秘書の番）か区分（待ち）・PJ を並べる。
++// 札の意味は、カーソルを合わせたときのチップ（title 属性。重さの札と同じ仕組み）で出す。
++// 題名は札の下に全幅で置く（札を題名の横に並べると、題名の領域が狭くなって 1〜2 行で読めなくなる）。説明文（body）は出さない。
+ // 行を押すと詳細（todo-dialog.js。URL は #/todo/<ID>）が画面に重なって開く。上に「次にやること」を 1 行。右上の時計の印は、変化の画面への入口。
+ // 済んだにする・戻すは、詳細の中のボタンだけ（一覧の行には置かない。区分・PJ・付け先はあなたからは直さない。秘書にチャットで頼む）。
+ // 変えられるのは優先度だけ（行の札を押して 0〜100 を 10 刻みで選ぶ。済んだ TODO は札のまま）。重さ（軽・中・重）は秘書が付ける札で、あなたからは変えられない。
+@@ -11,7 +13,7 @@ import { S } from "../state.js";
+ import { div, dueText, h, isDue, plain, store } from "../util.js";
+ import { listTabs, nextLine } from "./next-line.js";
+ import { groupByPj, groupByTurn } from "./talk-logic.js";
+-import { TURN_LABELS, TURNS, markLabel, priorityEditable, prioritySelect, priorityTag, weightTag } from "./turns.js";
++import { MARK_TIPS, TURN_LABELS, TURN_TIPS, TURNS, markLabel, pjTag, priorityEditable, prioritySelect, priorityTag, weightTag } from "./turns.js";
+ 
+ // 期限の近さ：過ぎた・今日・明日 → 赤、3 日以内 → 黄（期限は日付だけ。日付でない値は色を付けない）
+ export function dueClass(due) {
+@@ -36,37 +38,67 @@ export function refresh(what, _route, ui) {
+   if (what === "desk" || what === "tick" || what === "refs") render(ui);
+ }
+ 
+-// 一覧の 1 行（TODO も、秘書の作業も同じ作り）。t：{ id, title, priority?, weight?, due?, doneAt? }。opts：href（開く先）・body（2 行目に出す文）・last（右端の列）・lastCls（右端の列に足す class）・cls（行に足す class）・dueCls（期限の色）・data（行に付ける data）・pri（優先度の列に札の代わりに置くもの）
+-// 押すと開くリンクは、中身を持たない a を style.css で行に重ねる（a の中に選択は置けない。中身を a で包むと、行の列が a の箱に収まらない）。
+-// 読み上げ名は aria-label（中の文字が無いため）。優先度の列はリンクの下に敷かない（重さの札の説明を出し、選択を押せるように）
++// 行に重ねる空の a（押すと開くのは行のどこでも）。中身を a で包まないのは、a の中に優先度の選択を置けないため（置くと、選ぼうとしただけで詳細が開く）。
++// 中身が文字でないので、読み上げ名は aria-label が持つ
++const rowLink = (t, href) => h("a", { class: "todo-row-link", href, "aria-label": `${t.id} ${t.title}（詳細を開く）` });
++// 期限の札。過ぎた・今日・明日は色を付ける（待ちは相手の都合なので、呼ぶ側が色を渡さない）
++const dueCell = (t, dueCls) =>
++  h("span", { class: "c-due" }, t.due ? h("span", { class: `due ${t.doneAt ? "" : dueCls}`.trim(), text: isDue(t.due) ? `期限 ${dueText(t.due)}` : "期限がおかしい" }) : null);
++// 優先度の列（重さの札と、優先度の札か選択）。行に重ねたリンクより上に置く（選択を押せるように。重さの札の説明も出る）
++const priCell = (t, pri) => h("span", { class: "c-pri" }, weightTag(t), pri ?? priorityTag(t));
++
++// 秘書の作業の 1 行（TODO の一覧は todoRow）。t：{ id, title, priority?, weight?, due?, doneAt? }。
++// opts：href（開く先）・body（2 行目に出す文）・last（右端の列）・lastCls（右端の列に足す class）・cls（行に足す class）・dueCls（期限の色）・data（行に付ける data）・pri（優先度の列に札の代わりに置くもの）
+ export function listRow(t, { href, body = "", last = "", lastCls = "", cls = "", dueCls = "", data = {}, pri = null }) {
+   const bodyLine = plain(body.split("\n").find((l) => l.trim()) ?? "");
+-  const due = t.due ? h("span", { class: `due ${t.doneAt ? "" : dueCls}`.trim(), text: isDue(t.due) ? `期限 ${dueText(t.due)}` : "期限がおかしい" }) : null;
+   return h(
+     "div",
+     { class: `todo-row ${cls}${t.doneAt ? " done" : ""}`.trim(), data },
+-    h("a", { class: "todo-row-link", href, "aria-label": `${t.id} ${t.title}（詳細を開く）` }),
++    rowLink(t, href),
+     h("span", { class: "todo-row-title", text: t.title }),
+     bodyLine ? h("div", { class: "todo-row-l2", text: bodyLine }) : null,
+     h("span", { class: "tag-id", text: t.id }),
+-    h("span", { class: "c-due" }, due),
++    dueCell(t, dueCls),
+     h("span", { class: `c-last todo-last ${lastCls}`.trim(), text: last }),
+-    h("span", { class: "c-pri" }, weightTag(t), pri ?? priorityTag(t)),
++    priCell(t, pri),
+   );
+ }
+-// 行の右端の印。待ちはそのまま「待ち」、無印は書き込みから決まる印（サーバーの snapshot.mark）
+-function markOf(t) {
+-  if (t.turn) return { text: TURN_LABELS[t.turn] ?? `区分がおかしい（${t.turn}）`, cls: "waiting" };
++
++// TODO の 1 行。左上の札（番号・印か区分・PJ）と題名の 2 段。説明文は出さない（一覧は題名だけで読む）。
++// opts は listRow のうち、href・cls・dueCls・data・pri（body・last は無い）
++export function todoRow(t, { href, cls = "", dueCls = "", data = {}, pri = null }) {
++  return h(
++    "div",
++    { class: `todo-row with-badges ${cls}${t.doneAt ? " done" : ""}`.trim(), data },
++    rowLink(t, href),
++    h(
++      "div",
++      { class: "todo-row-badges" },
++      h("span", { class: "tag-id", text: t.id, title: "TODO の番号（詳細の URL と、秘書とのやりとりに使う）" }),
++      markBadge(t),
++      pjTag(t),
++    ),
++    h("span", { class: "todo-row-title", text: t.title }),
++    dueCell(t, dueCls),
++    priCell(t, pri),
++  );
++}
++
++// 左上の 2 つ目の札：区分（待ち）か、書き込みから決まる印（新規・返信あり・秘書の番）の、どちらか 1 つ（サーバーの snapshot.mark）。
++// 待ちの TODO に印は出さない（ボールは相手にある）。意味はチップ（title）で出す
++function markBadge(t) {
++  if (t.turn) {
++    const label = TURN_LABELS[t.turn];
++    if (label) return h("span", { class: `turn-badge ${t.turn}`, text: label, title: TURN_TIPS[t.turn] });
++    return h("span", { class: "turn-badge bad", text: "区分がおかしい", title: `読んだ値：${JSON.stringify(t.turn)}` });
++  }
+   const m = S.desk?.mark?.[t.id];
+-  return m ? { text: markLabel(m), cls: m } : { text: "", cls: "" };
++  const label = markLabel(m);
++  return label ? h("span", { class: `mark-badge ${m}`, text: label, title: MARK_TIPS[m] }) : null;
+ }
+ function row(t) {
+-  const mark = markOf(t);
+-  return listRow(t, {
++  return todoRow(t, {
+     href: `#/todo/${encodeURIComponent(t.id)}`,
+-    body: t.body ?? "",
+-    last: mark.text,
+-    lastCls: `mark ${mark.cls}`.trim(),
+     cls: `t-${t.turn ? (TURN_LABELS[t.turn] ? t.turn : "odd") : "none"}`,
+     dueCls: t.turn ? "" : dueClass(t.due),
+     data: { todo: t.id },
+diff --git a/engine/public/js/views/turns.js b/engine/public/js/views/turns.js
+index 8314027..e9627f0 100644
+--- a/engine/public/js/views/turns.js
++++ b/engine/public/js/views/turns.js
+@@ -8,6 +8,14 @@ export const TURN_LABELS = { "": "あなたのTODO", waiting: "待ち" };
+ // 印。TODO に付いたチャットの書き込みだけで決まる（既読や、TODO を開いたことでは変わらない）
+ export const MARK_LABELS = { new: "新規", answered: "返信あり", owed: "秘書の番" };
+ export const markLabel = (m) => MARK_LABELS[m] ?? "";
++// 印と区分の意味。一覧の行の札（TODO の行の左上）に、カーソルを合わせたときのチップとして出す（weightTag と同じ title 属性の仕組み）。
++// 札の字だけでは分からないので、ここで意味を補う
++export const MARK_TIPS = {
++  new: "新規：あなたの書き込みがまだない（秘書が立てた TODO）",
++  answered: "返信あり：あなたが書いたあとに、秘書が書いた",
++  owed: "秘書の番：最後に書いたのはあなた（これから秘書が返事をする）",
++};
++export const TURN_TIPS = { waiting: "待ち：外の人の返事や結果を待っている（来たらあなたが動く）" };
+ // 区分の名前。機の turnNames（今の区分に、記録に残る前の区分・前の段 now・soon なども足したもの）から引く。なければ、画面の持つ名前、それもなければ値のまま（undefined は undefined）
+ export const turnName = (desk, v) => desk?.turnNames?.[v] ?? TURN_LABELS[v] ?? v;
+ 
+diff --git a/engine/public/style.css b/engine/public/style.css
+index cab4ba6..57d69e2 100644
+--- a/engine/public/style.css
++++ b/engine/public/style.css
+@@ -841,7 +841,8 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
+ /* TODO の一覧 */
+ .todo-rows { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+ .todo-rows > * + * { border-top: 1px solid var(--line-2); }
+-/* 一覧の行：題・本文は左、番号・重さ・優先度・期限・最後は決まった幅の列（題の長さで位置が動かない）。狭い画面では、題・本文の下に同じ列を並べる */
++/* 一覧の行：題・本文は左、番号・重さ・優先度・期限・最後は決まった幅の列（題の長さで位置が動かない）。狭い画面では、題・本文の下に同じ列を並べる。
++   TODO の一覧だけは .with-badges の形（左上の札の段と、題名の段）を使う */
+ .todo-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 40px 88px 124px 72px; grid-template-areas: "title id pri due last" "body id pri due last"; column-gap: 10px; row-gap: 2px; align-items: center; padding: 10px 14px 10px 16px; box-shadow: inset 3px 0 0 var(--tc, var(--line)); }
+ .todo-row.cur { background: var(--active); }
+ .todo-row:hover { background: var(--hover); }
+@@ -856,12 +857,26 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
+ .todo-row > .c-pri { grid-area: pri; position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; min-width: 0; }
+ .todo-row > .c-due { grid-area: due; min-width: 0; }
+ .todo-row > .c-last { grid-area: last; font-size: 12px; color: var(--muted); white-space: nowrap; text-align: right; }
+-/* 行の右端の印（無印の TODO）。秘書の番がいちばん重い（返事が要る） */
+-.todo-row > .c-last.mark.owed { color: var(--mark-owed); font-weight: 600; }
+-.todo-row > .c-last.mark.answered { color: var(--text-2); }
+-.todo-row > .c-last.mark.waiting { color: var(--turn-waiting); }
+ .todo-row > .c-due > * { display: inline-block; max-width: 100%; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ .todo-row.done .todo-row-title { color: var(--muted); font-weight: 500; text-decoration: line-through; }
++/* TODO の行（.with-badges）：左上に札（番号・印か区分・PJ）を 1 段に並べ、題名はその下に全幅で置く。
++   札を題名の横に並べると題名の領域が狭くなり、1〜2 行で読めなくなるため。右の列（重さ・優先度・期限）は題名の段に残す。
++   札は折り返すので、幅が足りなければ 1 段の中で折り返す（行の形は崩れない） */
++.todo-row.with-badges { grid-template-columns: minmax(0, 1fr) 88px 124px; grid-template-areas: "badges badges badges" "title pri due"; row-gap: 4px; padding: 11px 14px 13px 16px; }
++/* 札の段：行に重ねたリンクより上に置き（札にカーソルを合わせたときのチップを出すため。優先度の列と同じ仕組み）、
++   段そのものはリンクを邪魔しない（空いている所を押すと、これまでどおり詳細が開く） */
++.todo-row-badges { grid-area: badges; position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; pointer-events: none; }
++.todo-row-badges > * { pointer-events: auto; } /* 札は押しても何もしない（ホバーのチップだけ） */
++@media (pointer: coarse) { .todo-row-badges > * { pointer-events: none; } } /* 指で触る画面にはカーソルが無いので、札の上でも押すと詳細が開く */
++.todo-row-badges .tag-id { padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; }
++/* 印（新規・返信あり・秘書の番）と区分（待ち）の札。字は名前のまま、意味はカーソルを合わせたときのチップ（title 属性）で出す。
++   色は、右端に文字で出していたころと同じ（秘書の番と待ちは赤、新規は青紫、返信ありは薄い字） */
++.mark-badge, .turn-badge { padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 650; line-height: 1.75; white-space: nowrap; }
++.mark-badge.new { background: var(--accent-soft); color: var(--accent); }
++.mark-badge.answered { background: var(--hover); color: var(--text-2); }
++.mark-badge.owed { background: var(--danger-soft); color: var(--mark-owed); }
++.turn-badge.waiting { background: color-mix(in srgb, var(--turn-waiting) 14%, transparent); color: var(--turn-waiting); }
++.turn-badge.bad { background: var(--danger-soft); color: var(--danger); }
+ .todo-done { margin-top: 18px; }
+ 
+ .dwork { margin: 8px 0; padding: 8px 12px; border-radius: 10px; background: var(--hover); }
+@@ -968,6 +983,8 @@ a.dlg-quote:hover { background: var(--active); }
+ @media (max-width: 860px) {
+   .msg { gap: 8px; }
+   .todo-row { grid-template-columns: 40px 88px 124px minmax(0, 1fr); grid-template-areas: "title title title title" "body body body body" "id pri due last"; row-gap: 4px; padding-left: 14px; align-items: baseline; }
++  /* TODO の行は、札・題名・右の列（重さ・優先度・期限）の順に縦へ積む（札は段の中で折り返す）。左の余白は、ほかの行と同じ 14px に戻す（題名の幅を狭めない） */
++  .todo-row.with-badges { grid-template-columns: 88px 124px minmax(0, 1fr); grid-template-areas: "badges badges badges" "title title title" "pri due due"; align-items: center; padding-left: 14px; }
+ }
+ .msg-meta > * { flex: none; }
+ 
+diff --git a/engine/test/todo-row.test.ts b/engine/test/todo-row.test.ts
+index 9437c46..f8f3272 100644
+--- a/engine/test/todo-row.test.ts
++++ b/engine/test/todo-row.test.ts
+@@ -1,4 +1,4 @@
+-// 一覧の 1 行（views/todo.js の listRow）と、優先度を選ぶ札（views/turns.js の prioritySelect）の試験。
++// 秘書の作業の一覧の 1 行（views/todo.js の listRow。TODO の行は todoRow で、todo-view.test.ts が見る）と、優先度を選ぶ札（views/turns.js の prioritySelect）の試験。
+ // ブラウザーは使わず、要素を作る document と、控えの置き場（localStorage）だけを代わりに置く（見た目ではなく、何が並ぶかを見る）
+ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+ 
+@@ -89,6 +89,14 @@ describe("一覧の行：重さの札と、優先度を選ぶ札", () => {
+     expect(classes(row, "pri").map((e) => e.textContent)).toEqual(["優先度 50"]);
+     expect(tags(row, "select")).toEqual([]);
+   });
++
++  test("作業の行は、これまでどおり番号・2 行目の memo・右端の列を持つ（TODO の行を組み替えても、作業の行は変えない）", () => {
++    const row = listRow({ id: "s3", title: "見積書を作る", priority: 50 }, { href: "#/tasks/s3", body: "A 社に送る案。\n2 行目は出さない", last: "t12" });
++    expect(String(row.className)).not.toContain("with-badges"); // TODO の行（左上の札）の形ではない
++    expect(classes(row, "tag-id").map((e) => e.textContent)).toEqual(["s3"]);
++    expect(classes(row, "todo-row-l2").map((e) => e.textContent)).toEqual(["A 社に送る案。"]); // 2 行目は最初の 1 行だけ
++    expect(classes(row, "c-last").map((e) => e.textContent)).toEqual(["t12"]);
++  });
+ });
+ 
+ describe("優先度を選ぶ札（押す → 選ぶ の 2 手）", () => {
+diff --git a/engine/test/todo-view.test.ts b/engine/test/todo-view.test.ts
+index 721e3f4..1e05a64 100644
+--- a/engine/test/todo-view.test.ts
++++ b/engine/test/todo-view.test.ts
+@@ -1,4 +1,5 @@
+-// TODO の一覧の行（todo.js の listRow）：右端の列に印（新規・返信あり・秘書の番）を出し、turn を持たない行（あなたのTODO）に色の class を付ける。DOM は作らず、要素の代わりの入れ物で見る
++// TODO の一覧の行（todo.js の todoRow）：左上に札（番号・印か区分・PJ）を並べ、題名はその下に全幅で置く。
++// 説明文は出さず、右端に文字の印も出さない。DOM は作らず、要素の代わりの入れ物で見る（見た目ではなく、何が並ぶかを見る）
+ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+ import { readFileSync } from "node:fs";
+ 
+@@ -8,6 +9,10 @@ const had = (globalThis as any).document;
+ beforeAll(() => ((globalThis as any).document = { createElement: el, querySelectorAll: () => [], querySelector: () => null, addEventListener: () => {} }));
+ afterAll(() => ((globalThis as any).document = had));
+ const kids = (e: El) => e.kids.flatMap((k) => [k, ...kids(k)]);
++const has = (e: El, cls: string) => String(e.className).split(/\s+/).includes(cls);
++const withCls = (e: El, cls: string) => kids(e).filter((k) => has(k, cls));
++// 行の中の文字（要素の並び順）
++const texts = (e: El) => kids(e).filter((k) => k.textContent).map((k) => k.textContent);
+ 
+ // style.css の色を、ライト（:root）とダーク（:root[data-theme="dark"]）のモードごとに読む。var(--x) は同じモードの値で置き換える
+ function palette() {
+@@ -46,29 +51,104 @@ const red = (hex: string) => {
+   return h <= 15 || h >= 345; // 色相が赤（0°）のまわり＝橙や黄は入らない
+ };
+ 
+-describe("TODO の一覧の行（listRow）", () => {
+-  test("右端の列に印を出し、行に区分の class を付ける（色は style.css の .t-none・.c-last.mark）", async () => {
+-    const { listRow } = (await import("../public/js/views/todo.js")) as any;
+-    // あなたのTODO の行：右端は印（秘書の番）。class は mark＋印の名前（style.css が色を決める）
+-    const r: El = listRow({ id: "t1", title: "返事が要る" }, { href: "#/todo/t1", last: "秘書の番", lastCls: "mark owed", cls: "t-none" });
+-    expect(r.className).toContain("t-none");
+-    const last = kids(r).find((k) => k.className.includes("todo-last"))!;
+-    expect(last.className).toBe("c-last todo-last mark owed");
+-    expect(last.textContent).toBe("秘書の番");
+-    expect(kids(r).find((k) => k.className.includes("todo-row-title"))!.textContent).toBe("返事が要る");
++// 行を作る。mark はサーバーの snapshot.mark（TODO の ID → 印）
++async function todoRowOf(t: Record<string, unknown>, mark: Record<string, string> = {}) {
++  const { S } = (await import("../public/js/state.js")) as any;
++  S.desk = { mark };
++  return ((await import("../public/js/views/todo.js")) as any).todoRow(t, { href: `#/todo/${t.id}`, cls: "t-none" }) as El;
++}
++
++describe("TODO の一覧の行（todoRow）：左上の札", () => {
++  test("1 段目に札が並び（番号・印・PJ の順）、題名はその下の段に置く", async () => {
++    const r = await todoRowOf({ id: "t1", title: "返事が要る", pj: "経費精算" }, { t1: "owed" });
++    const [badges] = withCls(r, "todo-row-badges");
++    expect(badges.kids.map((k) => k.textContent)).toEqual(["t1", "秘書の番", "PJ 経費精算"]);
++    // 札の段は題名より前（左上）。題名は行の全幅を使う段に置く（style.css の grid-area）
++    const order = r.kids.map((k) => k.className);
++    expect(order.indexOf("todo-row-badges")).toBeLessThan(order.indexOf("todo-row-title"));
++    expect(withCls(r, "todo-row-title").map((k) => k.textContent)).toEqual(["返事が要る"]);
++  });
++
++  test("札にカーソルを合わせると、意味がチップ（title 属性）で出る（番号・印・区分）", async () => {
++    const r = await todoRowOf({ id: "t1", title: "返事が要る", pj: "経費精算" }, { t1: "owed" });
++    const [badges] = withCls(r, "todo-row-badges");
++    expect(badges.kids.map((k) => String(k.className).split(/\s+/)[0])).toEqual(["tag-id", "mark-badge", "tag"]);
++    expect(badges.kids[0].attrs.title).toContain("番号"); // 番号
++    expect(badges.kids[1].attrs.title).toContain("秘書の番"); // 印
++    expect(badges.kids[2].attrs.title).toBeUndefined(); // PJ の札は値そのもの（意味を補うことはない）
++  });
++
++  test("待ちの行は区分の札を出し、印は出さない（ボールは相手にある）", async () => {
++    const r = await todoRowOf({ id: "t2", title: "外の待ち", turn: "waiting" }, { t2: "owed" });
++    expect(withCls(r, "turn-badge").map((k) => k.textContent)).toEqual(["待ち"]);
++    expect(withCls(r, "mark-badge")).toEqual([]);
++    expect(withCls(r, "turn-badge")[0].attrs.title).toContain("待ち：");
++  });
++
++  test("読めない区分は「区分がおかしい」の札にし、読んだ値をチップに出す", async () => {
++    const r = await todoRowOf({ id: "t3", title: "区分が変", turn: "you" });
++    const [turn] = withCls(r, "turn-badge");
++    expect(turn.textContent).toBe("区分がおかしい");
++    expect(has(turn, "bad")).toBe(true);
++    expect(turn.attrs.title).toContain("you");
++  });
++
++  test("PJ の付いた行には PJ の値を出し、付いていない行には出さない（「PJ なし」は行に出さない）", async () => {
++    expect(texts(await todoRowOf({ id: "t4", title: "見積書", pj: "経費精算" }))).toContain("PJ 経費精算");
++    expect(texts(await todoRowOf({ id: "t5", title: "見積書" })).filter((s) => s.includes("PJ"))).toEqual([]);
++  });
++});
++
++describe("TODO の一覧の行（todoRow）：出さないもの", () => {
++  test("説明文（body）は出さない（題名だけで読む）", async () => {
++    const r = await todoRowOf({ id: "t6", title: "見積書を確かめる", body: "A さんに送る前に、金額と納期を見る" });
++    expect(withCls(r, "todo-row-l2")).toEqual([]);
++    expect(texts(r).filter((s) => s.includes("金額と納期"))).toEqual([]);
++    expect(withCls(r, "todo-row-title").map((k) => k.textContent)).toEqual(["見積書を確かめる"]);
++  });
++
++  test("行の右端の文字の印（.c-last）はもう無い。右端は期限と重さ・優先度だけ", async () => {
++    const r = await todoRowOf({ id: "t7", title: "返事が要る", due: "2026-12-01", weight: "heavy", priority: 70 }, { t7: "owed" });
++    expect(withCls(r, "c-last")).toEqual([]);
++    expect(texts(r).filter((s) => s === "秘書の番")).toHaveLength(1); // 印は左上の札に 1 つだけ
++    expect(withCls(r, "c-due")[0].kids.map((k) => k.textContent).join("")).toMatch(/^期限 /);
++    expect(withCls(r, "c-pri")[0].kids.map((k) => k.textContent)).toEqual(["重", "優先度 70"]);
++  });
++
++  test("行を開くリンクは、行に重ねる空の a。開く先と、読み上げの名前を持つ", async () => {
++    const r = await todoRowOf({ id: "t8", title: "見積書を確かめる" });
++    const [link] = r.kids;
++    expect(link.className).toBe("todo-row-link");
++    expect(link.attrs.href).toBe("#/todo/t8");
++    expect(link.attrs["aria-label"]).toBe("t8 見積書を確かめる（詳細を開く）"); // 中に文字が無いので、名前は aria-label が持つ
++    expect(link.kids).toEqual([]);
++  });
++});
++
++describe("style.css：TODO の行の札と、題名の段", () => {
++  test("札の段は題名の上（行の 1 段目）。題名は全幅の段に置く", () => {
++    const css = readFileSync("engine/public/style.css", "utf8");
++    expect(css).toContain('.todo-row.with-badges { grid-template-columns: minmax(0, 1fr) 88px 124px; grid-template-areas: "badges badges badges" "title pri due"');
++    expect(css).toContain(".todo-row-badges { grid-area: badges;");
++    // 右端の文字の印の色は、札の色に置き換えた（残っていない）
++    expect(css).not.toContain(".todo-row > .c-last.mark");
++    for (const sel of [".mark-badge.new", ".mark-badge.answered", ".mark-badge.owed", ".turn-badge.waiting"]) expect(css).toContain(sel);
+   });
+-  test("待ちの行は「待ち」を出し、済んだ行には印を出さない（呼ぶ側が渡す last が空）", async () => {
+-    const { listRow } = (await import("../public/js/views/todo.js")) as any;
+-    const w: El = listRow({ id: "t2", title: "外の人の待ち" }, { href: "#/todo/t2", last: "待ち", lastCls: "mark waiting", cls: "t-waiting" });
+-    expect(w.className).toContain("t-waiting");
+-    expect(kids(w).find((k) => k.className.includes("todo-last"))!.textContent).toBe("待ち");
+-    const d: El = listRow({ id: "t3", title: "済んだ", doneAt: "2026-11-25T00:00:00Z" }, { href: "#/todo/t3" });
+-    expect(d.className).toContain("done");
+-    expect(kids(d).find((k) => k.className.includes("todo-last"))!.textContent).toBe("");
++  test("狭い画面でも崩れない：札・題名・右の列を縦に積む（札の段の中では折り返す）", () => {
++    const css = readFileSync("engine/public/style.css", "utf8");
++    expect(css).toContain('.todo-row.with-badges { grid-template-columns: 88px 124px minmax(0, 1fr); grid-template-areas: "badges badges badges" "title title title" "pri due due"');
++    expect(css).toContain("flex-wrap: wrap");
++  });
++  test("札は、行に重ねたリンクより上に置く（カーソルを合わせるとチップが出る）。札の段は押してもリンクを邪魔しない", () => {
++    const css = readFileSync("engine/public/style.css", "utf8");
++    const rule = (head: string) => css.slice(css.indexOf(head), css.indexOf("}", css.indexOf(head)) + 1);
++    expect(rule(".todo-row-badges {")).toContain("position: relative");
++    expect(rule(".todo-row-badges {")).toContain("pointer-events: none");
++    expect(rule(".todo-row-badges > * {")).toContain("pointer-events: auto");
+   });
+-  test("style.css に、行の印の色（秘書の番・返信あり・待ち）とあなたのTODO・待ちの色がある", () => {
++  test("style.css に、区分の色（あなたのTODO・待ち）と、詳細の印の札の色がある", () => {
+     const css = readFileSync("engine/public/style.css", "utf8");
+-    for (const sel of [".t-none", ".t-waiting", ".todo-row > .c-last.mark.owed", ".todo-row > .c-last.mark.answered", ".todo-row > .c-last.mark.waiting", ".tag-turn.mark.m-owed"]) expect(css).toContain(sel);
++    for (const sel of [".t-none", ".t-waiting", ".tag-turn.mark.m-owed"]) expect(css).toContain(sel);
+   });
+   test("あなたのTODO の色は灰でなく、待ちの色は赤（ライト・ダークとも）", () => {
+     const t = palette();
