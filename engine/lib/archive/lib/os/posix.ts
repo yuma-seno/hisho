@@ -20,8 +20,9 @@ export const posix: Platform = {
     const r = Bun.spawnSync(["ps", "-o", "args=", "-p", String(pid)], { stdout: "pipe", stderr: "ignore" });
     return r.exitCode === 0 ? decode(r.stdout).trim() : null;
   },
-  // 子をプロセスグループごと落とす（起こすとき detached で新しいグループにしている。engine/lib/os/proc.ts の killTree と同じ形）
+  // 子をプロセスグループごと落とす（Edge と常駐の子は、browser.ts・supervise.ts が POSIX で detached（新しいグループ）で起こす。engine/lib/os/proc.ts の killTree と同じ形）
   killTree(pid) {
+    if (!Number.isInteger(pid) || pid <= 0) return; // proc.ts と同じ番人。-0 は process.kill(0) と同じで、自分のプロセスグループごと SIGKILL になるので通さない
     try {
       process.kill(-pid, "SIGKILL");
     } catch {

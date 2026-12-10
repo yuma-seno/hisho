@@ -58,7 +58,7 @@ checks:
     #   **/installer.test.ts と書くと数秒で終わる engine/test/installer.test.ts の
     #   部品の試験まで外れるので、e2e の方だけを指す）。
     # Windows 専用だった stage・autostart・guard・core-link・structure・
-    # hisho-current・parts-patrol・edge の各試験は、POSIX の実装で直って外した
+    # hisho-current・parts-patrol の各試験は、POSIX の実装で直って外した
     # （Issue #120）。skip や修正で減らせば、除外は外してよい。
     - name: test
       commands:
