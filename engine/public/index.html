@@ -22,9 +22,12 @@
     <!-- 左の列（PC） -->
     <nav id="rail" aria-label="画面">
       <div class="brand"><span class="brand-mark" aria-hidden="true"></span>ワークスペース</div>
-      <div id="railTabs" class="rail-tabs"></div>
-      <!-- エージェントの段（見出しの行で開け閉め、右のアイコンでその画面へ） -->
-      <div id="railSecs" class="rail-secs"></div>
+      <!-- 行き先（タブと段）。行が増えたら、この中だけがスクロールし、使用量・業務中・設定は下に残る -->
+      <div class="rail-mid">
+        <div id="railTabs" class="rail-tabs"></div>
+        <!-- 段（見出しの行で開け閉め、右のアイコンでその画面へ）。TODO の段は app.js が railTabs に置き、エージェントの段はここに置く -->
+        <div id="railSecs" class="rail-secs"></div>
+      </div>
       <div id="railUsage" class="rail-usage"></div>
       <!-- 業務中・業務外（行のどこを押しても切り替わる。見出しの札と同じ状態） -->
       <div id="railWork" class="rail-work" hidden><span id="railWorkLab" class="wk-lab"></span><button id="railWorkSw" type="button" class="wk-sw" role="switch" aria-label="業務中（通知）"><i></i></button></div>
