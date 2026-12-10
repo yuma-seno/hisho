@@ -1,6 +1,6 @@
-// 点検（hisho audit）の見方：優先度（TODO・作業とも、値があって 0〜100 の整数でなければ疑い）・区分と書き込みの食い違い・説明の写しと元のずれ。関数を直接呼ぶ
+// 点検（hisho audit）の見方：優先度（TODO・作業とも、値があって 0〜100 の整数でなければ疑い）・人待ちと書き込みの食い違い・説明の写しと元のずれ。関数を直接呼ぶ
 import { describe, expect, test } from "bun:test";
-import { askPendingFlag, descFlags, priorityFlag, workFlags } from "../tools/review/audit-rules.ts";
+import { descFlags, priorityFlag, waitingFlag, workFlags } from "../tools/review/audit-rules.ts";
 
 describe("点検の優先度", () => {
   test("0〜100 の整数は疑わない。無いのは、付けてもらうために疑う（TODO も作業も）", () => {
@@ -19,25 +19,18 @@ describe("点検の優先度", () => {
   });
 });
 
-describe("点検の返事待ち", () => {
-  const sec0 = { by: "secretary", ts: "2026-12-01T00:00:00Z" };
-  const user = { by: "user", ts: "2026-12-01T01:00:00Z" };
-  const sec1 = { by: "secretary", ts: "2026-12-01T02:00:00Z" };
-  test("秘書が対応中で、付け先の最新が秘書の発言なら疑う（あなたの番に直す）", () => {
-    expect(askPendingFlag("working", [user, sec1])).toContain("あなたの番");
-    expect(askPendingFlag("working", [sec0, sec1])).not.toBeNull();
-    expect(askPendingFlag("working", [sec1, user, sec0])).not.toBeNull(); // 並びが前後しても、時刻で最新を決める
+describe("点検の返事待ち（人待ちなのに、最後の書き込みがユーザー）", () => {
+  test("人待ちで、印が秘書の番（最後がユーザー）なら疑う（秘書が返していない）", () => {
+    expect(waitingFlag("waiting", "owed")).toContain("最後の書き込みがユーザー");
+    expect(waitingFlag("waiting", "owed")).toContain("人待ち");
   });
-  test("最新がユーザーの発言なら疑わない", () => {
-    expect(askPendingFlag("working", [sec0, user])).toBeNull();
-    expect(askPendingFlag("working", [user, sec0])).toBeNull(); // 並びが前後しても、時刻で最新を決める
+  test("最後が秘書なら疑わない（外の人の返事待ちのままでよい）", () => {
+    expect(waitingFlag("waiting", "answered")).toBeNull();
+    expect(waitingFlag("waiting", "new")).toBeNull();
   });
-  test("区分があなたの番・人待ちなら疑わない", () => {
-    expect(askPendingFlag("you", [user, sec1])).toBeNull();
-    expect(askPendingFlag("waiting", [user, sec1])).toBeNull();
-  });
-  test("付け先がなければ疑わない", () => {
-    expect(askPendingFlag("working", [])).toBeNull();
+  test("無印なら疑わない（印は、無印の TODO の印なので、人待ちとは食い違わない）", () => {
+    expect(waitingFlag(undefined, "owed")).toBeNull();
+    expect(waitingFlag("", "owed")).toBeNull();
   });
 });
 

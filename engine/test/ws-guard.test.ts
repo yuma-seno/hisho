@@ -23,7 +23,7 @@ const go = (m: unknown) => {
   return f.sent;
 };
 const W = { summary: "要約", detail: "詳細" };
-const todo = () => desk.add("secretary", { turn: "you", title: "ws 試験", priority: 50, quote: "元の言葉", link: "https://example.com/x", ...W }).todo;
+const todo = () => desk.add("secretary", { title: "ws 試験", priority: 50, quote: "元の言葉", link: "https://example.com/x", ...W }).todo;
 
 afterEach(() => {
   desk.readOnly = undefined;

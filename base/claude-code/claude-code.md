@@ -24,6 +24,7 @@
 | レビューとテストのスキル | スキル `hisho:review-and-test`（組み込みの code-review・security-review を使うときも、このスキルの観点分けと確かめ役を通す） |
 | 情報源のスキル | スキル `hisho:sources` |
 | 資料づくりのスキル | スキル `hisho:deck-making` |
+| 組み込みのスキルへの書き足し | ワークスペースの `skills-add/<プラグイン名>/<スキル名>/before.md`・`after.md`（起動のたびに組み込みのスキルと合成して `.hisho/plugins/` に書き出し、その根をプラグインとして渡す） |
 | 見直しのスキル | スキル `hisho-secretary:checkups` |
 | エージェントのスキル | スキル `hisho-secretary:agents` |
 | 推敲のプラグイン yomiyasu（入っているか・入れ方） | 入っているかは `~/.claude/settings.json` の `enabledPlugins` に `yomiyasu@yomiyasu` があるか。入れるのは Claude Code で `/plugin marketplace add nanaism/yomiyasu` と `/plugin install yomiyasu@yomiyasu` |

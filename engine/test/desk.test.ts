@@ -5,8 +5,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileDeskStore } from "../lib/adapters/files/desk-store.ts";
-import { checkDue, Desk } from "../lib/core/desk.ts";
-import { audienceOf, byPriority, isDue, isPriority, turnLabel, type Todo } from "../lib/core/desk-types.ts";
+import { checkDue, checkWeight, Desk } from "../lib/core/desk.ts";
+import { audienceOf, byPriority, isDue, isPriority, isWeight, turnLabel, type Todo } from "../lib/core/desk-types.ts";
 import { splitOldDue } from "../lib/core/desk-migrate.ts";
 
 // 机の作り方（置き場はファイル）。核の Desk は DeskStore を受け取る
@@ -37,8 +37,8 @@ const putJson = (dir: string, f: string, v: unknown) => {
 };
 const files = (dir: string, prefix: string) => readdirSync(dir).filter((f) => f.startsWith(prefix));
 const WHY = { summary: "要約", detail: "詳細" };
-const A = { turn: "you" as const, priority: 50, title: "題名", quote: "元の言葉", link: "https://example.com/x", ...WHY };
-const todo = (o: Partial<Todo> & { id: string }) => ({ turn: "you", title: "t", createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z", ...o });
+const A = { priority: 50, title: "題名", quote: "元の言葉", link: "https://example.com/x", ...WHY }; // 無印（turn を付けない）がふつう
+const todo = (o: Partial<Todo> & { id: string }) => ({ title: "t", createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z", ...o });
 // 机の状態の控え（断った書き込みで何も変わらないことの確かめ用）
 const state = (x: ReturnType<typeof mk>) => JSON.stringify({ todos: x.desk.todos, seq: x.desk.seq, ch: x.desk.changes.length, calls: x.calls.length, f: rd(x.dir, "todo.json"), c: rd(x.dir, "changes.jsonl") });
 const rejects = (x: ReturnType<typeof mk>, fn: () => unknown, msg?: string | RegExp) => {
@@ -61,8 +61,19 @@ describe("期限・優先度・段の検査", () => {
     for (const ok of [0, 1, 50, 100]) expect(isPriority(ok)).toBe(true);
     for (const ng of [-1, 101, 1.5, NaN, Infinity, "5", null, undefined, true]) expect(isPriority(ng)).toBe(false);
   });
-  test("区分の名前：知っている区分・前の段・おかしい値", () => {
-    expect(new Set(["you", "waiting", "working"].map(turnLabel)).size).toBe(3);
+  test("重さは light・mid・heavy のどれかだけ（付けなくてよい）", () => {
+    for (const ok of ["light", "mid", "heavy"]) expect(isWeight(ok)).toBe(true);
+    for (const ng of ["軽", "重い", "", "LIGHT", null, undefined, 0, true, {}]) expect(isWeight(ng)).toBe(false);
+    expect(() => checkWeight("light")).not.toThrow();
+    expect(() => checkWeight("tiny")).toThrow(/重さ/); // 断りの文に、渡した値と選べる値が入る
+    expect(() => checkWeight("tiny")).toThrow(/light/);
+  });
+  test("区分の名前：無印・今の区分・前の区分と段・おかしい値", () => {
+    expect(turnLabel(undefined)).toBe("無印"); // turn を持たないのが無印
+    expect(turnLabel("")).toBe("無印");
+    expect(turnLabel("waiting")).toBe("人待ち");
+    expect(turnLabel("you")).toContain("前の区分"); // 前の版の記録は、そのままの名前で出す
+    expect(turnLabel("working")).toContain("前の区分");
     expect(turnLabel("now")).toContain("前の段");
     expect(turnLabel("soon")).toContain("前の段");
     expect(turnLabel("zzz")).toContain("zzz");
@@ -109,11 +120,12 @@ describe("TODO の追加", () => {
     at("2026-11-23T03:00:00Z");
     const x = mk();
     const r = x.desk.add("secretary", { ...A, title: "  題名  ", quote: " 元の言葉 ", link: " https://example.com/x ", priority: 0, due: "2026-12-01", body: "本文" });
-    expect(r.todo).toMatchObject({ id: "t1", turn: "you", title: "題名", priority: 0, due: "2026-12-01", body: "本文", quote: "元の言葉", link: "https://example.com/x", createdAt: "2026-11-23T03:00:00.000Z", updatedAt: "2026-11-23T03:00:00.000Z" });
+    expect(r.todo).toMatchObject({ id: "t1", title: "題名", priority: 0, due: "2026-12-01", body: "本文", quote: "元の言葉", link: "https://example.com/x", createdAt: "2026-11-23T03:00:00.000Z", updatedAt: "2026-11-23T03:00:00.000Z" });
+    expect("turn" in r.todo).toBe(false); // 足すときに turn を渡さなければ無印
     expect(x.desk.add("user", { ...A }).todo.id).toBe("t2");
-    expect(r.change).toMatchObject({ by: "secretary", action: "add", todo: "t1", title: "題名", turn: "you", summary: "要約", detail: "詳細", audience: "human" });
-    // 足したときの diff は後だけ。priority 0 も入る
-    expect(r.change.diff!.map((d) => d.field).sort()).toEqual(["body", "due", "link", "priority", "quote", "title", "turn"]);
+    expect(r.change).toMatchObject({ by: "secretary", action: "add", todo: "t1", title: "題名", summary: "要約", detail: "詳細", audience: "human" });
+    // 足したときの diff は後だけ。priority 0 も入る（turn は無いので入らない）
+    expect(r.change.diff!.map((d) => d.field).sort()).toEqual(["body", "due", "link", "priority", "quote", "title"]);
     expect(r.change.diff!.find((d) => d.field === "priority")).toEqual({ field: "priority", after: "0" });
     expect(x.calls).toEqual([{ todo: true }, { todo: true }]);
     expect(readJson(x.dir, "todo.json").items.map((i: any) => i.id)).toEqual(["t1", "t2"]);
@@ -126,14 +138,18 @@ describe("TODO の追加", () => {
     const u = mk().desk.add("secretary", { ...A, due: "", body: "" }).todo;
     expect("due" in u || "body" in u).toBe(false);
   });
-  test("新しい記録の audience はいつも human（区分が秘書が対応中でも）", () => {
+  test("新しい記録の audience はいつも human（人待ちでも）", () => {
     const x = mk();
-    expect(x.desk.add("secretary", { ...A, turn: "working" }).change.audience).toBe("human");
+    expect(x.desk.add("secretary", { ...A }).change.audience).toBe("human");
     expect(x.desk.add("secretary", { ...A, turn: "waiting" }).change.audience).toBe("human");
   });
-  test("区分は 3 つ。ticket 欄は渡しても持たない", () => {
+  test("区分は 2 つ（無印と waiting）。ticket 欄は渡しても持たない", () => {
     const x = mk();
-    for (const turn of ["you", "waiting", "working"] as const) expect(x.desk.add("secretary", { ...A, turn }).todo.turn).toBe(turn);
+    expect("turn" in x.desk.add("secretary", { ...A }).todo).toBe(false);
+    const w = x.desk.add("secretary", { ...A, turn: "waiting" });
+    expect(w.todo.turn).toBe("waiting");
+    expect(w.change).toMatchObject({ turn: "waiting" });
+    expect(w.change.diff).toEqual([{ field: "turn", after: "waiting" }, { field: "title", after: "題名" }, { field: "priority", after: "50" }, { field: "quote", after: "元の言葉" }, { field: "link", after: "https://example.com/x" }]);
     expect("ticket" in x.desk.add("secretary", { ...A, ticket: 1 } as any).todo).toBe(false);
   });
   test("mirror：あるユーザーのメッセージの ID なら記録に残る。ない・秘書のメッセージ・文字でないものは断る", () => {
@@ -151,7 +167,8 @@ describe("TODO の追加", () => {
   const bad: [string, any][] = [
     ["区分が前の段 now", { turn: "now" }],
     ["区分が前の段 sec", { turn: "sec" }],
-    ["区分が無い", { turn: undefined }],
+    ["区分が前の版 you", { turn: "you" }],
+    ["区分が前の版 working", { turn: "working" }],
     ["題名が空", { title: "" }],
     ["題名が空白だけ", { title: "  \n " }],
     ["元の言葉が空", { quote: "" }],
@@ -263,7 +280,7 @@ describe("TODO の更新", () => {
   const setup = () => {
     at("2026-11-23T00:00:00Z");
     const x = mk();
-    x.desk.add("secretary", { ...A, turn: "working", priority: 50, due: "2026-12-01", body: "本文" });
+    x.desk.add("secretary", { ...A, priority: 50, due: "2026-12-01", body: "本文" });
     x.calls.length = 0;
     return x;
   };
@@ -271,20 +288,26 @@ describe("TODO の更新", () => {
     const x = setup();
     at("2026-11-24T00:00:00Z");
     const r = x.desk.update("secretary", { id: "t1", title: " 新題名 ", priority: 80, ...WHY });
-    expect(r.todo).toMatchObject({ turn: "working", title: "新題名", priority: 80, due: "2026-12-01", body: "本文", createdAt: "2026-11-23T00:00:00.000Z", updatedAt: "2026-11-24T00:00:00.000Z" });
+    expect(r.todo).toMatchObject({ title: "新題名", priority: 80, due: "2026-12-01", body: "本文", createdAt: "2026-11-23T00:00:00.000Z", updatedAt: "2026-11-24T00:00:00.000Z" });
     expect(r.change.diff).toEqual([{ field: "title", before: "題名", after: "新題名" }, { field: "priority", before: "50", after: "80" }]);
     expect(r.change.action).toBe("update");
     expect(r.change.from).toBeUndefined();
     expect(x.calls).toEqual([{ todo: true }]);
     expect(x.reopen().get("t1")!.title).toBe("新題名");
   });
-  test("区分を変えると from が付き、diff に turn の前後が残る。変えなければ from は付かない", () => {
+  test("人待ちを付けると from が付き、diff に turn の前後が残る。外す（空文字）と無印に戻る。変えなければ from は付かない", () => {
     const x = setup();
     expect(x.desk.update("secretary", { id: "t1", title: "別", ...WHY }).change.from).toBeUndefined();
-    const r = x.desk.update("secretary", { id: "t1", turn: "you", ...WHY });
-    expect(r.change).toMatchObject({ from: "working", turn: "you", audience: "human" });
-    expect(r.change.diff).toEqual([{ field: "turn", before: "working", after: "you" }]);
-    expect(x.desk.update("secretary", { id: "t1", turn: "waiting", ...WHY }).change).toMatchObject({ from: "you", turn: "waiting" });
+    const r = x.desk.update("secretary", { id: "t1", turn: "waiting", ...WHY });
+    expect(r.change).toMatchObject({ turn: "waiting", audience: "human" });
+    expect(r.change.from).toBeUndefined(); // 無印から人待ちへ（前の値が無い）
+    expect(r.change.diff).toEqual([{ field: "turn", before: undefined, after: "waiting" }]);
+    const off = x.desk.update("secretary", { id: "t1", turn: "", ...WHY });
+    expect(off.change).toMatchObject({ from: "waiting" });
+    expect("turn" in off.change).toBe(false); // 無印は turn を持たない
+    expect(off.change.diff).toEqual([{ field: "turn", before: "waiting", after: undefined }]);
+    expect("turn" in off.todo).toBe(false);
+    expect(off.change.diff).toHaveLength(1);
   });
   test("優先度は外せない（null を断り、何も変えない）。期限と本文は空文字で消す。優先度 0 は値", () => {
     const x = setup();
@@ -312,7 +335,7 @@ describe("TODO の更新", () => {
   });
   test("前の TODO（元の言葉・場所が無い）：渡さなければ確かめない。片方だけ渡すと、もう片方も要る", () => {
     const dir = fresh();
-    putJson(dir, "todo.json", { seq: 1, items: [todo({ id: "t1" })] });
+    putJson(dir, "todo.json", { version: 3, seq: 1, items: [todo({ id: "t1" })] });
     const x = mk(dir);
     expect(() => x.desk.update("secretary", { id: "t1", title: "直す", ...WHY })).not.toThrow();
     rejects(x, () => x.desk.update("secretary", { id: "t1", link: "https://a/", ...WHY }));
@@ -321,6 +344,7 @@ describe("TODO の更新", () => {
 
   const bad: [string, any][] = [
     ["区分が不正", { turn: "now" }],
+    ["区分が前の版", { turn: "working" }],
     ["題名が空", { title: "" }],
     ["題名が空白だけ", { title: " " }],
     ["優先度が範囲外", { priority: 101 }],
@@ -328,6 +352,9 @@ describe("TODO の更新", () => {
     ["優先度が小数", { priority: 0.5 }],
     ["優先度が文字", { priority: "高" }],
     ["優先度が null（外せない）", { priority: null }],
+    ["重さが 3 種の外", { weight: "tiny" }],
+    ["重さが字（値ではない）", { weight: "重" }],
+    ["重さが null", { weight: null }],
     ["期限が日付でない", { due: "明日" }],
     ["期限が存在しない日", { due: "2026-06-31" }],
     ["本文が空白だけ", { body: "   " }],
@@ -349,6 +376,41 @@ describe("TODO の更新", () => {
     const x = setup();
     rejects(x, () => x.desk.update("secretary", { id: "t1", title: "変える", due: "2026-02-30", ...WHY }));
     expect(x.desk.get("t1")!.title).toBe("題名");
+  });
+});
+
+// ---- 重さ（軽・中・重） ----
+describe("重さ（weight）：秘書が付ける欄。付けなくてもよく、並びは変えない", () => {
+  test("足すときに付けられる。付けなければ欄ごと無い（前の版の TODO と同じ形）", () => {
+    const x = mk();
+    expect(x.desk.add("secretary", { ...A, weight: "heavy" }).todo).toMatchObject({ weight: "heavy" });
+    expect("weight" in x.desk.add("secretary", A).todo).toBe(false);
+    expect(() => x.desk.add("secretary", { ...A, weight: "" as any })).toThrow(/重さ/); // 空文字は「付けない」ではない（欄を省く）
+  });
+  test("付けても並びは変わらない（優先度 → 期限 → 更新の順のまま）", () => {
+    at("2026-11-23T00:00:00Z");
+    const x = mk();
+    x.desk.add("secretary", { ...A, title: "a", priority: 10 });
+    at("2026-11-23T00:01:00Z");
+    x.desk.add("secretary", { ...A, title: "b", priority: 90, weight: "light" });
+    expect(x.desk.todos.sort(byPriority).map((t) => t.title)).toEqual(["b", "a"]);
+  });
+  test("変化の記録の diff に載る（足したときは後だけ、変えたときは前後）", () => {
+    const x = mk();
+    const r = x.desk.add("secretary", { ...A, weight: "mid" });
+    expect(r.change.diff!.find((d) => d.field === "weight")).toEqual({ field: "weight", after: "mid" });
+    const u = x.desk.update("secretary", { id: r.todo.id, weight: "light", ...WHY });
+    expect(u.change.diff).toEqual([{ field: "weight", before: "mid", after: "light" }]);
+    expect(x.desk.update("secretary", { id: r.todo.id, weight: "light", ...WHY }).change.diff).toEqual([]); // 変わらない欄は diff に出ない
+  });
+  test("保存され、作り直した机が同じ値を読む。読めない値は消さずに残す（札で「おかしい」と出す）", () => {
+    const x = mk();
+    x.desk.add("secretary", { ...A, weight: "heavy" });
+    expect(x.reopen().get("t1")!.weight).toBe("heavy");
+    const dir = fresh();
+    putJson(dir, "todo.json", { version: 3, seq: 1, items: [todo({ id: "t1", weight: "huge" as any })] });
+    const y = mk(dir);
+    expect(y.desk.get("t1")!.weight).toBe("huge"); // 落とさない・書き換えない
   });
 });
 
@@ -471,6 +533,15 @@ describe("todo_list の文（todoText・todoDetail）", () => {
     expect(s).toContain("引いた言葉");
     expect(() => x.desk.todoDetail("t9")).toThrow(/TODO がない/);
   });
+  test("区分の値が読めないときは、人待ちと言わずに「区分がおかしい」と出す（一覧・詳細）", () => {
+    const x = mk();
+    x.desk.add("secretary", { ...A, title: "おかしな区分" });
+    (x.desk.todos[0] as any).turn = "bogus"; // 手で直した todo.json のような、読めない値
+    const line = x.desk.todoText().split("\n").find((l) => l.includes("[t1]"))!;
+    expect(line).toContain("区分がおかしい（bogus）");
+    expect(line).not.toContain("人待ち");
+    expect(x.desk.todoDetail("t1")).toContain("区分がおかしい（bogus）");
+  });
 });
 
 // ---- 次の一手 ----
@@ -518,18 +589,19 @@ describe("次の一手（setNext）", () => {
 // ---- 前の版の移行（詳しくは desk-migrate.test.ts。ここは load の受け口だけ） ----
 describe("前の版（version なし）の読み込み：移しは load の最初に 1 回だけ", () => {
   const OLD = { seq: 6, items: [todo({ id: "t1", lane: "now" as any, turn: undefined }), todo({ id: "t2", lane: "soon" as any, turn: undefined }), todo({ id: "t3", lane: "wait" as any, turn: undefined }), todo({ id: "t4", lane: "sec" as any, turn: undefined }), todo({ id: "t5", lane: "user" as any, turn: undefined })] };
-  test("user 系は TODO（you）、sec 系は作業に移し、version 2 で書き戻す。移す前の todo.json を bak-v1-to-v2- に控える", () => {
+  test("user 系は TODO（無印）、sec 系は作業に移し、version 3 で書き戻す。移す前の todo.json を bak-v1-to-v3- に控える", () => {
     const dir = fresh();
     const orig = JSON.stringify(OLD);
     putJson(dir, "todo.json", orig);
     const x = mk(dir);
-    expect(x.desk.todos.map((t) => [t.id, t.turn])).toEqual([["t1", "you"], ["t2", "you"], ["t5", "you"]]);
+    expect(x.desk.todos.map((t) => [t.id, t.turn])).toEqual([["t1", undefined], ["t2", undefined], ["t5", undefined]]);
     expect(x.desk.works.map((w) => w.oldTodo)).toEqual(["t3", "t4"]);
     const saved = readJson(dir, "todo.json");
-    expect(saved).toMatchObject({ version: 2, seq: 6, workSeq: 2 });
+    expect(saved).toMatchObject({ version: 3, seq: 6, workSeq: 2 });
     expect(saved.items.map((t: any) => t.lane)).toEqual([undefined, undefined, undefined]);
+    expect(saved.items.map((t: any) => t.turn)).toEqual([undefined, undefined, undefined]);
     expect(saved.works.map((w: any) => w.id)).toEqual(["s1", "s2"]);
-    const bak = files(dir, "todo.json.bak-v1-to-v2-");
+    const bak = files(dir, "todo.json.bak-v1-to-v3-");
     expect(bak).toHaveLength(1);
     expect(readFileSync(join(dir, bak[0]), "utf8")).toBe(orig);
     // 移しただけ：変化の記録は残さない
@@ -543,14 +615,14 @@ describe("前の版（version なし）の読み込み：移しは load の最�
     mk(dir);
     const once = rd(dir, "todo.json");
     mk(dir);
-    expect(files(dir, "todo.json.bak-v1-to-v2-")).toHaveLength(1);
+    expect(files(dir, "todo.json.bak-v1-to-v3-")).toHaveLength(1);
     expect(rd(dir, "todo.json")).toBe(once);
   });
-  test("新しい環境（todo.json がない）は最初から version 2。控えは作らない", () => {
+  test("新しい環境（todo.json がない）は最初から version 3。控えは作らない", () => {
     const dir = fresh();
     const x = mk(dir);
     x.desk.add("secretary", A);
-    expect(readJson(dir, "todo.json")).toMatchObject({ version: 2, workSeq: 0 });
+    expect(readJson(dir, "todo.json")).toMatchObject({ version: 3, workSeq: 0 });
     expect(files(dir, "todo.json.bak")).toHaveLength(0);
   });
   test("想定外の段（zzz）は移さず、形の読めない行として残す", () => {
@@ -601,24 +673,26 @@ describe("前の版（version なし）の読み込み：移しは load の最�
 
 describe("前の版の変化の記録の読み出し（changes.jsonl は書き換えない）", () => {
   const line = (o: any) => JSON.stringify({ id: "c" + Math.random(), ts: "2026-11-01T00:00:00Z", by: "secretary", action: "update", todo: "t1", title: "t", summary: "s", detail: "d", ...o });
-  test("audience が無い記録は、前の段のままで決め、turn に読み替える（wait は working）", () => {
+  test("audience が無い記録は、前の段のままで決め、turn に読み替える（wait は waiting、user・sec は無印）", () => {
     const dir = fresh();
     const L = [line({ id: "c1", lane: "wait" }), line({ id: "c2", lane: "sec" }), line({ id: "c3", lane: "sec", from: "now" }), line({ id: "c4", lane: "now" }), line({ id: "c5", lane: "sec", from: "wait" }), line({ id: "c6", lane: "user", audience: "agent" })];
     putJson(dir, "changes.jsonl", L.join("\n") + "\n");
     const c = Object.fromEntries(mk(dir).desk.changes.map((x) => [x.id, x]));
-    expect(c.c1).toMatchObject({ turn: "working", audience: "human" }); // 前の wait は、いまの sec ではないとして human
-    expect(c.c2).toMatchObject({ turn: "working", audience: "agent" });
-    expect(c.c3).toMatchObject({ turn: "working", audience: "human", from: "now" });
+    expect(c.c1).toMatchObject({ turn: "waiting", audience: "human" }); // 前の wait は、いまの sec ではないとして human
+    expect(c.c2).toMatchObject({ audience: "agent" });
+    expect(c.c2.turn).toBeUndefined(); // 前の sec は無印
+    expect(c.c3).toMatchObject({ audience: "human", from: "now" });
     expect(c.c4).toMatchObject({ turn: "now", audience: "human" }); // now は読み替えない（前の段のまま名前を出す）
-    expect(c.c5).toMatchObject({ turn: "working", from: "working", audience: "human" });
-    expect(c.c6).toMatchObject({ turn: "you", audience: "agent" }); // 書いてある欄はそのまま
+    expect(c.c5).toMatchObject({ from: "waiting", audience: "human" }); // 前の wait（人待ち）から無印へ
+    expect(c.c5.turn).toBeUndefined();
+    expect(c.c6).toMatchObject({ audience: "agent" }); // 書いてある欄はそのまま（前の版の you）
     expect(c.c1.lane).toBeUndefined();
     expect(rd(dir, "changes.jsonl")).toBe(L.join("\n") + "\n");
   });
   test("diff の段の欄は turn に、前後の値も読み替える（now は残す）。段以外の欄の値は直さない", () => {
     const dir = fresh();
     putJson(dir, "changes.jsonl", line({ id: "c1", lane: "sec", from: "now", diff: [{ field: "lane", before: "now", after: "wait" }, { field: "title", before: "wait", after: "x" }] }) + "\n");
-    expect(mk(dir).desk.changes[0].diff).toEqual([{ field: "turn", before: "now", after: "working" }, { field: "title", before: "wait", after: "x" }]);
+    expect(mk(dir).desk.changes[0].diff).toEqual([{ field: "turn", before: "now", after: "waiting" }, { field: "title", before: "wait", after: "x" }]);
   });
   test("読めない行・空行は飛ばす", () => {
     const dir = fresh();
@@ -657,7 +731,7 @@ describe("前の版の期限の移行（fixDues）", () => {
     expect(bak).toHaveLength(1);
     expect(readFileSync(join(dir, bak[0]), "utf8")).toBe(orig);
     expect(x.desk.changes).toHaveLength(1);
-    expect(x.desk.changes[0]).toMatchObject({ by: "secretary", action: "update", turn: "working", audience: "agent" });
+    expect(x.desk.changes[0]).toMatchObject({ by: "secretary", action: "update", audience: "agent" });
     expect(x.desk.changes[0].detail).toContain(bak[0]);
     expect(rd(dir, "changes.jsonl")!.trim().split("\n")).toHaveLength(1);
     // 直したあとの読み込みでは、控えも記録も増えない
@@ -686,8 +760,8 @@ describe("前の版の期限の移行（fixDues）", () => {
     const dir = fresh();
     putJson(dir, "todo.json", { items: [todo({ id: "t1", lane: "now" as any, turn: undefined, due: "明日" as any })] });
     const x = mk(dir);
-    expect(x.desk.get("t1")).toMatchObject({ turn: "you", due: "2026-11-24" });
-    expect(files(dir, "todo.json.bak-v1-to-v2-")).toHaveLength(1);
+    expect(x.desk.get("t1")).toMatchObject({ due: "2026-11-24" });
+    expect(files(dir, "todo.json.bak-v1-to-v3-")).toHaveLength(1);
     expect(files(dir, "todo.json.bak-2")).toHaveLength(1);
     expect(x.desk.changes).toHaveLength(1);
   });
@@ -1042,9 +1116,9 @@ describe("保存がファイルに残り、作り直した Desk が同じ状態�
     at("2026-11-23T00:00:00Z");
     const x = mk();
     x.desk.add("secretary", { ...A, priority: 70, due: "2026-12-01", body: "本文" });
-    x.desk.add("secretary", { ...A, turn: "working" });
+    x.desk.add("secretary", { ...A, turn: "waiting" });
     x.desk.add("user", A);
-    x.desk.update("secretary", { id: "t2", turn: "you", ...WHY });
+    x.desk.update("secretary", { id: "t2", turn: "", ...WHY }); // 人待ちを外す
     x.desk.done("user", { id: "t3", ...WHY });
     x.desk.done("secretary", { id: "t2", ...WHY });
     x.desk.setNext("次にやること");
@@ -1167,7 +1241,7 @@ describe("TODO の記録（historyOf。閉じた理由を引く）は、手元�
     putJson(dir, "changes.jsonl", [rec(1, { turn: undefined, lane: "wait", audience: undefined }), "{壊れた行", rec(2)].join("\n") + "\n");
     const h = historyOf(mk(dir).desk, "t1");
     expect(h.map((c) => c.id)).toEqual(["c1", "c2"]);
-    expect(h[0]).toMatchObject({ turn: "working" });
+    expect(h[0]).toMatchObject({ turn: "waiting" }); // 前の wait は人待ち
   });
   test("store.loadChanges(todo) は、その TODO の分だけ返す（引数なしは全部）", () => {
     const dir = fresh();
@@ -1220,7 +1294,7 @@ describe("読み取り専用になるのは、移した結果の保存に失敗�
     };
     const d = new Desk(store, () => {});
     expect(d.readOnly).toBeTruthy();
-    expect(files(dir, "todo.json.bak-v1-to-v2-")).toHaveLength(1); // 控えは作れた
+    expect(files(dir, "todo.json.bak-v1-to-v3-")).toHaveLength(1); // 控えは作れた
     expect(rd(dir, "todo.json")).toBe(orig);
   });
   test("控えも書き込みも成功すれば、読み取り専用ではない", () => {
@@ -1228,20 +1302,20 @@ describe("読み取り専用になるのは、移した結果の保存に失敗�
     putJson(dir, "todo.json", { seq: 1, items: [todo({ id: "t1", lane: "user" as any, turn: undefined })] });
     const d = mk(dir).desk;
     expect(d.readOnly).toBeUndefined();
-    expect(readJson(dir, "todo.json").version).toBe(2);
+    expect(readJson(dir, "todo.json").version).toBe(3);
   });
 });
 
 describe("形の番号（version）の取り違え：新しい番号は移さず、読み取り専用", () => {
-  const T = () => [todo({ id: "t1", turn: "you" })];
-  test("version 3（新しい版の形）は、前の形と取り違えて移さない：何も書き換えず・控えも作らず、読み取り専用で起き、秘書に知らせる", () => {
+  const T = () => [todo({ id: "t1" })];
+  test("version 4（新しい版の形）は、前の形と取り違えて移さない：何も書き換えず・控えも作らず、読み取り専用で起き、秘書に知らせる", () => {
     const dir = fresh();
-    const orig = JSON.stringify({ version: 3, seq: 1, newField: "x", items: T(), works: [] });
+    const orig = JSON.stringify({ version: 4, seq: 1, newField: "x", items: T(), works: [] });
     putJson(dir, "todo.json", orig);
     const x = mk(dir);
     expect(x.desk.readOnly).toContain("新しい版");
     expect(x.desk.startupNotes).toHaveLength(1);
-    expect(x.desk.startupNotes[0]).toContain("version 3");
+    expect(x.desk.startupNotes[0]).toContain("version 4");
     expect(x.desk.todos.map((t) => t.id)).toEqual(["t1"]); // 読むのはできる
     expect(rd(dir, "todo.json")).toBe(orig);
     expect(readdirSync(dir).filter((f) => f.includes("bak"))).toEqual([]);
@@ -1249,9 +1323,9 @@ describe("形の番号（version）の取り違え：新しい番号は移さず
     expect(() => x.desk.chatPost("user", { text: "a" })).toThrow(/読み取り専用/);
     expect(rd(dir, "todo.json")).toBe(orig);
   });
-  test("version 3 の机は、期限の直しも既読の位置の書き出しもしない（読み取り専用のまま）", () => {
+  test("version 4 の机は、期限の直しも既読の位置の書き出しもしない（読み取り専用のまま）", () => {
     const dir = fresh();
-    const orig = JSON.stringify({ version: 3, items: [todo({ id: "t1", due: "今日" as any })] });
+    const orig = JSON.stringify({ version: 4, items: [todo({ id: "t1", due: "今日" as any })] });
     putJson(dir, "todo.json", orig);
     putJson(dir, "chat.jsonl", JSON.stringify({ k: "msg", id: "m1", by: "secretary", ts: "2026-11-01T00:00:00.000Z", text: "a", todos: [] }) + "\n");
     mk(dir);
@@ -1271,7 +1345,7 @@ describe("形の番号（version）の取り違え：新しい番号は移さず
   });
   test("新しい版の todo.json は、items が配列でなくても「壊れた」として退けず、読み取り専用で起きる（何も書き換えない）", () => {
     const dir = fresh();
-    const orig = JSON.stringify({ version: 3, seq: 1, items: { t1: todo({ id: "t1", turn: "you" }) } });
+    const orig = JSON.stringify({ version: 4, seq: 1, items: { t1: todo({ id: "t1" }) } });
     putJson(dir, "todo.json", orig);
     const x = mk(dir);
     expect(x.desk.readOnly).toContain("新しい版");
@@ -1285,7 +1359,7 @@ describe("形の番号（version）の取り違え：新しい番号は移さず
   });
   test("読み取り専用のあいだは、壊れた chat-read.json・チケットも退けない（名前を変えない）", () => {
     const dir = fresh();
-    putJson(dir, "todo.json", JSON.stringify({ version: 3, items: T() }));
+    putJson(dir, "todo.json", JSON.stringify({ version: 4, items: T() }));
     putJson(dir, "chat-read.json", '{"pos":"m1"}');
     mkdirSync(join(dir, "tickets"));
     putJson(join(dir, "tickets"), "1.json", '{"broken":true}');
@@ -1307,26 +1381,46 @@ describe("形の番号（version）の取り違え：新しい番号は移さず
   });
   test("新しい版の知らせは、書き込みが断られることを伝える（ユーザーに伝えてと頼まない）", () => {
     const dir = fresh();
-    putJson(dir, "todo.json", { version: 3, items: T() });
+    putJson(dir, "todo.json", { version: 4, items: T() });
     const note = mk(dir).desk.startupNotes[0];
     expect(note).toContain("書き込みは断られる");
     expect(note).not.toContain("ユーザーに伝える");
   });
-  test("version 1 と書いてある前の形は、今までどおり移す（控えは bak-v1-to-v2-）", () => {
+  test("version 1 と書いてある前の形は、今までどおり移す（控えは bak-v1-to-v3-）", () => {
     const dir = fresh();
     putJson(dir, "todo.json", { version: 1, seq: 1, items: [todo({ id: "t1", lane: "user" as any, turn: undefined })] });
     const x = mk(dir);
     expect(x.desk.readOnly).toBeUndefined();
-    expect(readJson(dir, "todo.json").version).toBe(2);
-    expect(files(dir, "todo.json.bak-v1-to-v2-")).toHaveLength(1);
-    expect(x.desk.startupNotes.some((s) => s.includes("bak-v*-to-v2-"))).toBe(true);
+    expect(readJson(dir, "todo.json").version).toBe(3);
+    expect(files(dir, "todo.json.bak-v1-to-v3-")).toHaveLength(1);
+    expect(x.desk.startupNotes.some((s) => s.includes("bak-v1-to-v3-"))).toBe(true);
   });
-  test("version 2 は、そのまま読む（番号の取り違えで移したり止めたりしない）", () => {
+  test("version 2 は移す（version 3）。区分を直すものが無ければ、控えも知らせも作らない", () => {
     const dir = fresh();
     putJson(dir, "todo.json", { version: 2, seq: 1, items: T(), works: [] });
     const x = mk(dir);
     expect(x.desk.readOnly).toBeUndefined();
     expect(x.desk.startupNotes).toEqual([]);
+    expect(readdirSync(dir).filter((f) => f.includes("bak"))).toEqual([]);
+  });
+  test("version 2 の区分 3 つは、無印と人待ちに移す（控えを取り、知らせる）。待ちは waiting のまま", () => {
+    const dir = fresh();
+    putJson(dir, "todo.json", { version: 2, seq: 3, items: [todo({ id: "t1", turn: "you" }), todo({ id: "t2", turn: "working" }), todo({ id: "t3", turn: "waiting" })] });
+    const x = mk(dir);
+    expect(x.desk.todos.map((t) => [t.id, t.turn])).toEqual([["t1", undefined], ["t2", undefined], ["t3", "waiting"]]);
+    expect(readJson(dir, "todo.json")).toMatchObject({ version: 3 });
+    expect(files(dir, "todo.json.bak-v2-to-v3-")).toHaveLength(1);
+    expect(x.desk.startupNotes).toHaveLength(1);
+    expect(x.desk.startupNotes[0]).toContain("2 件を無印にした");
+  });
+  test("version 3 は今の形：移さず、控えも知らせも作らない", () => {
+    const dir = fresh();
+    const orig = JSON.stringify({ version: 3, seq: 1, items: T(), works: [] });
+    putJson(dir, "todo.json", orig);
+    const x = mk(dir);
+    expect(x.desk.readOnly).toBeUndefined();
+    expect(x.desk.startupNotes).toEqual([]);
+    expect(rd(dir, "todo.json")).toBe(orig);
   });
 });
 

@@ -55,7 +55,7 @@ export const defNoticeText = (name: string) => {
 // エージェントの指示と、この会話のこと。会話の最初に 1 度だけ記録される（会話が要約されると、そのときの内容で作り直される）
 function appendFor(s: Sess, def: Agent) {
   const home = agentRel(s.agent);
-  const lines = [`# あなたの役目: ${def.label}（エージェント名 ${s.agent}）`, "", def.body, "", "# この会話", "", `- 会話 ID: ${s.id}`];
+  const lines = [`# あなたの役目: ${def.label}（エージェント名 ${s.agent}）`, "", def.body, "", "# この会話", ""];
   lines.push(`- あなたのフォルダ: ${home}/（定義は agent.md。作業ファイル・覚え書きは ${home}/work/ に置く）`);
   if (s.agent === SECRETARY) lines.push("- あなたは秘書。チャット・TODO・作業（chat_*・todo_*・task_* の道具）を扱い、ユーザーの判断の軸をメモリに蒸留するのは、あなただけ。");
   else lines.push('- あなたは秘書ではない。メモリには書かない。ユーザーに伝えたいこと・聞きたいこと、ユーザーの訂正や判断の軸に気づいたら、send で "secretary" に送る。');
