@@ -66,8 +66,8 @@ describe("エンジンのスキル（base/claude-code/plugins/）", () => {
     expect(engineSkillKits(false).map((k) => k.id)).toEqual(["hisho"]);
     for (const k of engineSkillKits(true)) expect(k.root).toBe(join(import.meta.dir, "..", "..", "base", "claude-code", "plugins", k.id));
   });
-  test("プラグインの実物がある：hisho に deck-making・receivers・writing・review-and-test・sources、hisho-secretary に onboarding・scheduling・checkups・agents。どれも frontmatter に name（フォルダ名と同じ）と description", () => {
-    const want: [string, string][] = [["hisho", "deck-making"], ["hisho", "receivers"], ["hisho", "writing"], ["hisho", "review-and-test"], ["hisho", "sources"], ["hisho-secretary", "onboarding"], ["hisho-secretary", "scheduling"], ["hisho-secretary", "checkups"], ["hisho-secretary", "agents"]];
+  test("プラグインの実物がある：hisho に deck-making・receivers・writing・review-and-test・sources、hisho-secretary に onboarding・scheduling・checkups・agents・knowledge。どれも frontmatter に name（フォルダ名と同じ）と description", () => {
+    const want: [string, string][] = [["hisho", "deck-making"], ["hisho", "receivers"], ["hisho", "writing"], ["hisho", "review-and-test"], ["hisho", "sources"], ["hisho-secretary", "onboarding"], ["hisho-secretary", "scheduling"], ["hisho-secretary", "checkups"], ["hisho-secretary", "agents"], ["hisho-secretary", "knowledge"]];
     for (const [plugin, skill] of want) {
       const file = join(skillRoot(plugin), "skills", skill, "SKILL.md");
       expect(existsSync(file), file).toBe(true);
