@@ -6,7 +6,7 @@ import { h } from "../util.js";
 export const TURNS = ["", "waiting"];
 export const TURN_LABELS = { "": "あなたのTODO", waiting: "待ち" };
 // 印。TODO に付いたチャットの書き込みだけで決まる（既読や、TODO を開いたことでは変わらない）。
-// 並びもこの順（新規 → 返信あり → 秘書の番）。印はあなたのTODO にだけ付き、待ちの行には付かない
+// 並びもこの順（新規 → 返信あり → 秘書の番）。印は済んでいない TODO すべてに入る。待ちの行には、画面が出さないだけ
 export const MARKS = ["new", "answered", "owed"];
 export const MARK_LABELS = { new: "新規", answered: "返信あり", owed: "秘書の番" };
 export const markLabel = (m) => MARK_LABELS[m] ?? "";

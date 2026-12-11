@@ -54,8 +54,8 @@ export function groupByTurn(todos, turns) {
   return groups.filter((g) => g.items.length);
 }
 
-// 印ごとに分ける（order の順、印のない行は最後）。todos は机の順（優先度）のまま、中の並びは崩さない。
-// marks はサーバーの snapshot.mark（TODO の ID → 印）。印はあなたのTODO にだけ付く（待ちの行はボールが相手にある）ので、待ちの中では呼ばない。
+// 印ごとに分ける（order の順、印が読めない行は最後）。todos は机の順（優先度）のまま、中の並びは崩さない。
+// marks はサーバーの snapshot.mark（TODO の ID → 印。済んでいない TODO すべてに入る）。待ちの中では呼ばない（画面が待ちの行に印を出さないため）。
 // 読めない印は「印なし」に寄せる（行に札が出ないのと同じ扱い。隠さず、最後のまとまりに残す）
 export function groupByMark(todos, marks, order) {
   const markOf = (t) => marks?.[t.id];
