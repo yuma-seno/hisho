@@ -876,8 +876,9 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
 /* 題名は 2 行まで（長いものはそこで切る。行の高さが 3 行に伸びると、一覧が読めなくなる）。
    行の高さ（--row-lh）は、札の縦位置を合わせるための基準でもある（下の札の margin-top） */
 .todo-row.with-badges > .todo-row-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; line-height: var(--row-lh); }
-/* 印と区分の札は、題名のすぐ左の決まった幅の欄に置く（札の文字数は 2〜4 字なので、欄いっぱいに広げれば幅もそろう） */
-.todo-row.with-badges > .mark-badge, .todo-row.with-badges > .turn-badge { grid-area: mark; width: 72px; height: var(--chip-h); line-height: var(--chip-h); text-align: center; overflow: hidden; text-overflow: ellipsis; }
+/* 札と区分の札は、題名のすぐ左の決まった幅の欄に置く（札の文字数は 2〜4 字なので、欄いっぱいに広げれば幅もそろう）。
+   幅は欄に合わせる（100%）：固定幅にすると、スマホの幅で欄を縮めたとき（下の media query）札が欄からはみ出し、題名に重なる（#196） */
+.todo-row.with-badges > .mark-badge, .todo-row.with-badges > .turn-badge { grid-area: mark; width: 100%; max-width: 72px; height: var(--chip-h); line-height: var(--chip-h); text-align: center; overflow: hidden; text-overflow: ellipsis; }
 /* 札の縦位置は、行の中でも行の間でも 1 つにそろえる：行の上端に置き（align-items: start）、札の高さを --chip-h に決め、
    題名の 1 行目の中心に合わせる（--row-lh と --chip-h の差の半分だけ下げる）。
    中身の高さに任せると、題名が 2 行に折れた行だけ札が下がる（行の高さが変わると、中央寄せの位置も変わる）。
@@ -1045,6 +1046,8 @@ a.dlg-quote:hover { background: var(--active); }
      2 段目も決まった幅の列なので、行の間で位置がそろう。題名は 1 段目、番号の手前まで（狭い画面で 2 行に折れる） */
   .todo-row.with-badges { grid-template-columns: 26px 60px minmax(0, 1fr) 36px; grid-template-areas: "pri mark title id" "pj pj due wt"; row-gap: 2px; padding-left: 14px; }
   .todo-row.with-badges > .c-pj { justify-self: start; }
+  /* 印の欄（60px）に札が収まるように、札の字も欄に合わせて詰める（padding を外す。はみ出しは #196 の崩れの原因） */
+  .todo-row.with-badges > .mark-badge, .todo-row.with-badges > .turn-badge { padding: 0 3px; font-size: 10.5px; }
 }
 .msg-meta > * { flex: none; }
 

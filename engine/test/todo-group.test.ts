@@ -100,19 +100,19 @@ describe("TODO の一覧の組み方：いちばん上の見出しは区分、�
     expect(ids(waiting)).toEqual(["t4"]);
   });
 
-  test("前の版の控え（turn）は印ごととして読む。切り替えの札は「印ごと」「PJ ごと」「なし」", async () => {
+  test("前の版の控え（turn）は印ごととして読む。切り替えの札は「なし」「印ごと」「PJ ごと」（なしは左端。#196）", async () => {
     const page = pageOf(await renderOf("turn"));
     const sw = kids(page).find((k) => has(k, "group-sw"))!;
-    expect(sw.kids.map((k) => k.textContent)).toEqual(["印ごと", "PJ ごと", "なし"]);
-    expect(sw.kids.map((k) => k.attrs["aria-pressed"])).toEqual(["true", "false", "false"]);
-    expect(sw.kids[0].attrs.title).toContain("あなたのTODO・待ちの見出しは残り");
+    expect(sw.kids.map((k) => k.textContent)).toEqual(["なし", "印ごと", "PJ ごと"]);
+    expect(sw.kids.map((k) => k.attrs["aria-pressed"])).toEqual(["false", "true", "false"]);
+    expect(sw.kids[1].attrs.title).toContain("あなたのTODO・待ちの見出しは残り");
     expect(subs(turns(page)[0]).map(head)).toEqual([["新規", "1 件"], ["返信あり", "1 件"], ["印なし", "1 件"]]);
   });
 
   test("PJ ごとを押すとその場で組み直し、選んだほうを端末に覚える。あなたのTODO も待ちも PJ で分かれる", async () => {
     const box = await renderOf();
     const sw = kids(pageOf(box)).find((k) => has(k, "group-sw"))!;
-    sw.kids[1].listeners.click![0](); // 押す
+    sw.kids[2].listeners.click![0](); // 押す（左から 3 つ目＝PJ ごと）
     expect(JSON.parse(mem.get("ws.todo.group")!)).toBe("pj");
     const page = pageOf(box);
     expect(turns(page).map(head)).toEqual([["あなたのTODO", "3 件"], ["待ち", "1 件"]]);
@@ -126,12 +126,12 @@ describe("TODO の一覧の組み方：いちばん上の見出しは区分、�
   test("なしを押すとその場で組み直し、端末に覚える。区分の見出しは残り、中はまとめずに机の順で並ぶ", async () => {
     const box = await renderOf();
     const sw = kids(pageOf(box)).find((k) => has(k, "group-sw"))!;
-    sw.kids[2].listeners.click![0](); // 押す
+    sw.kids[0].listeners.click![0](); // 押す（なしは左端）
     expect(JSON.parse(mem.get("ws.todo.group")!)).toBe("none");
     const page = pageOf(box);
     const sw2 = kids(page).find((k) => has(k, "group-sw"))!;
-    expect(sw2.kids.map((k) => k.attrs["aria-pressed"])).toEqual(["false", "false", "true"]);
-    expect(sw2.kids[2].attrs.title).toContain("あなたのTODO・待ちの見出しは残り");
+    expect(sw2.kids.map((k) => k.attrs["aria-pressed"])).toEqual(["true", "false", "false"]);
+    expect(sw2.kids[0].attrs.title).toContain("あなたのTODO・待ちの見出しは残り");
     expect(turns(page).map(head)).toEqual([["あなたのTODO", "3 件"], ["待ち", "1 件"]]);
     const [todo, waiting] = turns(page);
     expect(subs(todo)).toEqual([]);
