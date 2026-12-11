@@ -20,7 +20,7 @@ describe("点検の優先度", () => {
 });
 
 describe("点検の返事待ち（待ちなのに、最後の書き込みがユーザー）", () => {
-  test("待ちで、印が秘書の番（最後がユーザー）なら疑う（秘書が返していない）", () => {
+  test("待ちで、印が実施中（最後がユーザー）なら疑う（秘書が返していない）", () => {
     expect(waitingFlag("waiting", "owed")).toContain("最後の書き込みがユーザー");
     expect(waitingFlag("waiting", "owed")).toContain("待ち");
   });

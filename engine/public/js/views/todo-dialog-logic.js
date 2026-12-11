@@ -47,3 +47,20 @@ export function sourceOf(t) {
   }
   return { quote: String(t?.quote ?? "").trim(), chat, url, path, other, label: url ? sourceLabel(url) : null, links: links.slice(0, MAX_LINKS) };
 }
+
+// 待ちになった日時（TODO の詳細に「いつから待っているか」を出す）。
+// 変化の記録（画面の snapshot の steps。変化の一覧に出る記録だけが届く）を古い順に見て、いまの待ちが始まった記録の ts を返す。
+// 待ちが続く間の記録は turn: "waiting" を、前の区分が違った記録は from を持つ（lib/core/desk.ts の record）。
+// 記録が届かない（利用者の操作・mirror の記録は一覧に出ない）・読めないときは、TODO の updatedAt を使う（近い信号はほかに無い）
+export function waitingSince(t, steps = {}) {
+  const recs = Object.values(steps ?? {})
+    .filter((c) => c && c.todo === t?.id && c.ts && !isNaN(Date.parse(c.ts)))
+    .sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
+  let since;
+  for (let i = recs.length - 1; i >= 0; i--) {
+    // 前の版の記録は、turn ではなく lane（"wait" が待ち）を持つ
+    if (!["waiting", "wait"].includes(recs[i].turn ?? recs[i].lane ?? "")) break;
+    since = recs[i].ts;
+  }
+  return since ?? (t?.updatedAt && !isNaN(Date.parse(t.updatedAt)) ? t.updatedAt : null);
+}

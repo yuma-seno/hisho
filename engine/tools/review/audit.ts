@@ -1,7 +1,7 @@
 // 見直しの前に動かす点検。開いている TODO・作業・直近のチャットを、放置・付け忘れの疑いで並べる（読むだけ。書き換えない）。
 // 使い方：hisho audit [机のフォルダ（試すとき。既定はワークスペースの secretary/desk）]
 // 出すのは「疑い」だけ。直すか残すかは、元の状態を道具で確かめて秘書が決める。
-// 先頭に次の一手とその時刻を出す。最後に印ごとの数を出し、「秘書の番」（ユーザーが最後に書いた＝返事が要る TODO）を優先度の高い順で並べる。多いかどうかは秘書が決める（閾値は置かない）
+// 先頭に次の一手とその時刻を出す。最後に印ごとの数を出し、「実施中」（ユーザーが最後に書いた＝返事が要る TODO）を優先度の高い順で並べる。多いかどうかは秘書が決める（閾値は置かない）
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { byPriority as byPriorityOf, isPriority, MARK_LABEL, markOf, turnLabel, type Mark } from "../../lib/core/desk-types.ts";
@@ -98,12 +98,12 @@ const nextText = typeof todoFile.next?.text === "string" ? todoFile.next.text.tr
 const nextLine = nextText ? `次の一手：${nextText}${Date.parse(todoFile.next.at) ? `（${fmt(todoFile.next.at)} に書いた）` : ""}` : "次の一手：（空）";
 console.log(`点検（${today}）：疑いは ${out.length} 件\n${nextLine}\n`);
 console.log(out.join("\n\n"));
-// 印ごと：秘書の番（ユーザーが最後に書いた＝返事が要る）を、返事が要る順に。ほかは数だけ出す（TODO の画面と todo_list で見る）
+// 印ごと：実施中（ユーザーが最後に書いた＝返事が要る）を、返事が要る順に。ほかは数だけ出す（TODO の画面と todo_list で見る）
 const ofMark = (m: Mark) => todos.filter((t) => !t.turn && markOfTodo(t.id) === m).sort(byPriority);
 const owed = ofMark("owed");
 const line = (t: Todo) => `  - ${t.id} ${t.title}（${[isPriority(t.priority) ? `優先度 ${t.priority}` : "優先度なし", t.due ? `期限 ${t.due}${t.due <= tomorrow ? "（今日・明日か、過ぎた）" : ""}` : ""].filter(Boolean).join("・")}）`;
-console.log(`\n## 印：秘書の番（ユーザーが最後に書いた。返事が要る）${owed.length} 件`);
-console.log([`秘書の番（優先度の高い順。${owed.length}）`, ...owed.map(line)].join("\n"));
+console.log(`\n## 印：実施中（ユーザーが最後に書いた。返事が要る）${owed.length} 件`);
+console.log([`実施中（優先度の高い順。${owed.length}）`, ...owed.map(line)].join("\n"));
 const counts = `返信あり（秘書が最後に書いた）${ofMark("answered").length} 件・新規（まだチャットがない）${ofMark("new").length} 件・待ち ${todos.filter((t) => t.turn === "waiting").length} 件`;
 console.log(`\n印の数：${counts}。返信ありと新規は、TODO の画面と todo_list で見る（待ちの TODO には印を出さない）。`);
 console.log(`\n未完了の TODO ${todos.length} 件・開いている作業 ${works.length} 件。疑いが出なかったものも、ここの一覧と突き合わせて 1 件ずつ答える。`);

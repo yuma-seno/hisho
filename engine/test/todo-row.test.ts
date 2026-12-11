@@ -86,7 +86,7 @@ describe("一覧の行：重さの札と、優先度を選ぶ札", () => {
 
   test("選択を渡さない行（済んだ TODO・秘書の作業）は、これまでどおり優先度の札を出す", () => {
     const row = listRow({ ...TODO, doneAt: "2026-11-01T00:00:00Z" }, { href: "#/todo/t12" });
-    expect(classes(row, "pri").map((e) => e.textContent)).toEqual(["優先度 50"]);
+    expect(classes(row, "pri").map((e) => e.textContent)).toEqual(["50"]);
     expect(tags(row, "select")).toEqual([]);
   });
 
@@ -96,6 +96,30 @@ describe("一覧の行：重さの札と、優先度を選ぶ札", () => {
     expect(classes(row, "tag-id").map((e) => e.textContent)).toEqual(["s3"]);
     expect(classes(row, "todo-row-l2").map((e) => e.textContent)).toEqual(["A 社に送る案。"]); // 2 行目は最初の 1 行だけ
     expect(classes(row, "c-last").map((e) => e.textContent)).toEqual(["t12"]);
+  });
+});
+
+describe("優先度のリング（値で埋まりと色が変わる）", () => {
+  const priTag = (p: number) => classes(listRow({ ...TODO, priority: p, doneAt: "2026-11-01T00:00:00Z" }, { href: "#/todo/t12" }), "pri")[0];
+  test("帯の埋まりは値の割合（0＝空・100＝いっぱい）。色は 0＝緑 → 50＝黄 → 100＝赤", () => {
+    expect(priTag(0).attrs.style).toBe("--pri-p:0;--pri-h:140");
+    expect(priTag(50).attrs.style).toBe("--pri-p:50;--pri-h:55");
+    expect(priTag(100).attrs.style).toBe("--pri-p:100;--pri-h:0");
+    // 10 刻みでない値でも、帯は値どおりに埋まる（class の刻みに丸めない）
+    expect(priTag(75).attrs.style).toBe("--pri-p:75;--pri-h:28");
+  });
+  test("数字はリングの中に出す（意味はチップ。読み上げは優先度）", () => {
+    expect(priTag(90).textContent).toBe("90");
+    expect(priTag(90).attrs.title).toContain("優先度 90");
+  });
+  test("選択にも同じリングを付ける（一覧の行でも詳細でも同じ形）", () => {
+    expect(prioritySelect(TODO, () => {}).attrs.style).toBe("--pri-p:50;--pri-h:55");
+    expect(String(prioritySelect(TODO, () => {}).className)).toBe("sel-pri");
+  });
+  test("おかしい値はリングを付けず、これまでどおり赤い札にする", () => {
+    const row = listRow({ ...TODO, priority: 500, doneAt: "2026-11-01T00:00:00Z" }, { href: "#/todo/t12" });
+    expect(classes(row, "pri")).toEqual([]);
+    expect(classes(row, "bad").map((e) => e.textContent)).toEqual(["優先度がおかしい"]);
   });
 });
 

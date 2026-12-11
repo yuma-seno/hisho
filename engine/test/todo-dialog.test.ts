@@ -381,3 +381,47 @@ describe("PJ の判断（pjBad）：サーバーの判断（ok.pj）があれば
     expect(pjBad({ pj: 5, ok: { pj: true } })).toBe(false);
   });
 });
+
+// 待ちになった日時（todo-dialog-logic.js の waitingSince）：詳細に「いつから待っているか」を出すための、変化の記録の読み方
+describe("待ちになった日時（waitingSince）：変化の記録から、いまの待ちの始まりを出す", () => {
+  const T = (n: number) => `2026-12-0${n}T00:00:00.000Z`;
+  const rec = (id: string, ts: string, turn?: string, todo = "t1") => ({ id, ts, todo, turn });
+  const steps = (...rs: Record<string, unknown>[]) => Object.fromEntries(rs.map((r, i) => [String(r.id ?? `c${i}`), r]));
+  test("待ちが続く記録の先頭が、待ちの始まり（途中の記録では動かない）", async () => {
+    const { waitingSince } = await import("../public/js/views/todo-dialog-logic.js");
+    const s = steps(rec("c1", T(1), ""), rec("c2", T(2), "waiting"), rec("c3", T(3), "waiting"));
+    expect(waitingSince({ id: "t1", updatedAt: T(4) }, s)).toBe(T(2));
+  });
+  test("いちど待ちを外して、また待ちになったら、あとの始まり（前の待ちは数えない）", async () => {
+    const { waitingSince } = await import("../public/js/views/todo-dialog-logic.js");
+    const s = steps(rec("c1", T(1), "waiting"), rec("c2", T(2), ""), rec("c3", T(3), "waiting"), rec("c4", T(4), "waiting"));
+    expect(waitingSince({ id: "t1" }, s)).toBe(T(3));
+  });
+  test("前の版の記録（turn ではなく lane: wait）も、待ちとして読む", async () => {
+    const { waitingSince } = await import("../public/js/views/todo-dialog-logic.js");
+    const s = steps({ id: "c1", ts: T(1), todo: "t1", lane: "sec" }, { id: "c2", ts: T(2), todo: "t1", lane: "wait" });
+    expect(waitingSince({ id: "t1" }, s)).toBe(T(2));
+  });
+  test("記録が届かない（一覧に出ない記録だけ）・読めないときは、TODO の updatedAt を使う", async () => {
+    const { waitingSince } = await import("../public/js/views/todo-dialog-logic.js");
+    expect(waitingSince({ id: "t1", updatedAt: T(5) }, {})).toBe(T(5));
+    expect(waitingSince({ id: "t1", updatedAt: T(5) }, steps(rec("c1", "読めない日時", "waiting")))).toBe(T(5));
+    expect(waitingSince({ id: "t1" }, {})).toBeNull(); // どちらも無ければ出さない
+  });
+  test("ほかの TODO の記録は混ぜない", async () => {
+    const { waitingSince } = await import("../public/js/views/todo-dialog-logic.js");
+    const s = steps(rec("c1", T(1), "waiting", "t2"), rec("c2", T(2), "waiting", "t1"));
+    expect(waitingSince({ id: "t1" }, s)).toBe(T(2));
+  });
+});
+
+describe("詳細の待ちの見せ方（style.css）", () => {
+  const css = readFileSync("engine/public/style.css", "utf8");
+  test("待ちの札の横に、いつから待っているかを小さく出す", () => {
+    expect(css).toContain(".dlg-state {");
+    expect(css).toContain(".dlg-since {");
+  });
+  test("状態の札の色は、一覧の行の札とそろえる（返信あり＝赤・新規＝黄・実施中＝灰）", () => {
+    for (const sel of [".tag-turn.mark.m-answered", ".tag-turn.mark.m-new", ".tag-turn.mark.m-owed"]) expect(css).toContain(sel);
+  });
+});
