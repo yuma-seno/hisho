@@ -783,8 +783,8 @@ dialog .dlg-head > strong { flex: 1 1 0; min-width: 0; } /* 仮の幅を 0 に�
 .list-tab { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-2); text-decoration: none; font-size: 13.5px; }
 .list-tab.on { background: var(--active); border-color: transparent; color: var(--accent); font-weight: 650; }
 .list-tab:hover { background: var(--hover); }
-/* 一覧の見方の切り替え（TODO の一覧。区分ごと・PJ ごと）。タブの右に、小さな 2 つのボタンで置く */
-.group-sw { display: inline-flex; align-items: center; gap: 2px; align-self: center; padding: 2px; border: 1px solid var(--line); border-radius: 999px; }
+/* 一覧の見方の切り替え（TODO の一覧。印ごと・PJ ごと）。帯の右端、時計の印の左に置く（margin-left: auto で押す） */
+.group-sw { display: inline-flex; align-items: center; gap: 2px; align-self: center; margin-left: auto; padding: 2px; border: 1px solid var(--line); border-radius: 999px; }
 .group-sw button { border: 0; background: none; color: var(--text-2); font: inherit; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; cursor: pointer; }
 .group-sw button.on { background: var(--active); color: var(--accent); font-weight: 650; }
 .group-sw button:hover { background: var(--hover); }
@@ -887,10 +887,15 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
 .dwork-at { display: block; margin-top: 4px; font-size: 11.5px; color: var(--muted); }
 
 /* TODO の詳細（ダイアログ。画面に重ねる。外側を押すと閉じる） */
-.list-tabs-act { margin-left: auto; align-self: center; }
+.list-tabs-act { margin-left: auto; align-self: center; } .list-tabs.has-extra > .list-tabs-act { margin-left: 0; } /* 切り替え（extra）がある画面は、右への押し役は切り替えの側が担う */
 .todo-sec { margin: 0; }
 .todo-sec > summary.lane-h { margin-top: 18px; }
 .todo-sec[open] > .todo-rows { margin-bottom: 4px; }
+/* 区分の中のまとまり（印ごと・PJ ごと）。見出しは外の区分より 1 段小さく、箱は外の区分のものを使い回す（箱を中に重ねない）。
+   まとまりの間の線は、.todo-rows > * + * のもの（行と同じ細い線） */
+.todo-sec.todo-sub > summary.lane-h { margin: 0; padding: 6px 14px 4px; font-size: 12.5px; font-weight: 650; color: var(--text-2); }
+.todo-sec.todo-sub .count { font-size: 12px; }
+.todo-sec.todo-sub > .todo-rows { border: 0; border-radius: 0; background: none; margin-bottom: 0; }
 .tag.pri { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 /* 優先度の選択（一覧の行と詳細の帯。TODO の札の代わりに置く）。押すと 0〜100 の 10 刻みが出て、選ぶと変わる。見た目は札（.tag.pri）に寄せる */
 .sel-pri { font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border: 0; border-radius: 6px; padding: 1px 2px 1px 6px; max-width: 100%; cursor: pointer; }

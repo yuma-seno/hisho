@@ -5,7 +5,9 @@ import { h } from "../util.js";
 // その名前は画面では「あなたのTODO」。サーバーの NO_TURN_LABEL（無印）は秘書の道具の文だけの内部の呼び名なので、画面には出さない
 export const TURNS = ["", "waiting"];
 export const TURN_LABELS = { "": "あなたのTODO", waiting: "待ち" };
-// 印。TODO に付いたチャットの書き込みだけで決まる（既読や、TODO を開いたことでは変わらない）
+// 印。TODO に付いたチャットの書き込みだけで決まる（既読や、TODO を開いたことでは変わらない）。
+// 並びもこの順（新規 → 返信あり → 秘書の番）。印はあなたのTODO にだけ付き、待ちの行には付かない
+export const MARKS = ["new", "answered", "owed"];
 export const MARK_LABELS = { new: "新規", answered: "返信あり", owed: "秘書の番" };
 export const markLabel = (m) => MARK_LABELS[m] ?? "";
 // 印と区分の意味。一覧の行の札（TODO の行の左上）に、カーソルを合わせたときのチップとして出す（weightTag と同じ title 属性の仕組み）。
