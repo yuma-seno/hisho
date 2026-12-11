@@ -1803,7 +1803,7 @@
     },
     {
       "role": "user",
-      "content": "PR #201: 左メニューの段：見出しの行で画面へ、矢印で開け閉め（PC）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #200\n\n/reviewer\n\nPart of #200\nPC 左メニューの TODO 段・エージェント段の押し所を入れ替えました。**見出しの行を押すとその段の画面（`#/todo` / `#/agents`）へ行き、右端の矢印を押したときだけ開け閉め**します。開け閉めは従来どおりこの端末に覚え、再読込しても残ります。\n\n## 変えたこと\n\n- `engine/public/js/app.js` の `railSec`：見出しの行は `<a href=\"#/todo\">` / `<a href=\"#/agents\">` のリンクに。開け閉めは右端の `<button class=\"rail-chev-btn\" aria-expanded>` が持ちます。矢印はリンクの**外**に置きました（リンクの中に入れると、開け閉めのつもりで画面へ飛ぶため）。`title`/`aria-label` は「開く/畳む」で開閉に追従、`aria-expanded` も従来どおり。\n- 見出しの行と同じ行き先になった**リストのアイコン（`.rail-act`）は落としました**。押し所が二重になり、右端の小さいアイコンを狙う理由がもう無いためです（要望の「そこ以外を押すとアコーディオン」の正体がこのアイコンでした）。空いた右端の 28×28 の枠をそのまま矢印の当たり判定にしています。\n- クリックの振り分け（`toggleRail`）は `.rail-chev-btn` を見るように変更。「ほか N 件」（`.rail-more`）の分岐はそのまま先頭にあり、`.rail-body` の中＝リンクの外なので画面へは飛びません。\n- `engine/public/style.css`：`.rail-fold` をリンク用に簡素化、`.rail-chev-btn` の枠を追加（`.rail-act` の 4 行は削除）。`engine/public/index.html` の段の説明コメントを新しい挙動に合わせました。\n- `engine/test/rail-logic.test.ts`：見出しがリンクで、開け閉めが行の外のボタンにあることを固定する回帰テスト（`conn-resume.test.ts:208` と同じ、app.js の組み立てを読むやり方）。\n\n## 確かめたこと\n\n`bun test`（config.yaml の `test` と同じ `--isolate` 付き・除外も同じ）：**2221 tests / 0 fail / 30 skip**（`bun test ... > log` の出力。`(fail)` 0 行）。\n\n加えて、実際にサーバーを起こし（`bun engine/main.ts init` → `run --port 8791`、使い捨てのワークスペースに TODO を 8 件置いた）、Chromium 1280×860 で画面を操作して測りました：\n\n| 確かめたこと | 結果 |\n| --- | --- |\n| 見出し行のクリック → 遷移 | `#/agents` から TODO 見出しを押して `#/todo`、`#/todo` からエージェント見出しを押して `#/agents`（両段とも） |\n| 矢印のクリック → 開閉のみ | `aria-expanded` が `true`→`false` になり `.rail-body` が消える。`location.hash` は前後で不変（遷移しない）。もう一度で戻る |\n| 再読込しても開閉が残る | 畳んで再読込 → `aria-expanded=\"false\"`・body 無し。開き直して再読込 → `\"true\"`・body 有り |\n| 「ほか N 件」 | 5 行＋「ほか 3 件」→ 押すと 8 行になり「ほか」が消える。hash は不変 |\n| 当たり判定 | 見出しのリンク 233×42（x=10）、矢印ボタン 28×28（x=245）で重ならない |\n| コンソール | 操作中のエラー・例外なし |\n\n## 決めたこと・決めなかったこと\n\n- 矢印の置き場所は、消した `.rail-act` の右端の枠へ移しました。見出しがリンクになった以上、行の中で「押すと開け閉め」の場所は行の端にある方が紛れず、当たり判定も 28×28 を保てるためです。見た目の微調整（ホバーで矢印を出す等）は要望の外なので入れていません。\n- `engine/public/js/util.js` の `ICONS.list` は未使用になりましたが、辞書には元から未使用の項目（`back`）もあり、パレットとして残しています。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48849235437)_\n",
+      "content": "PR #201: 左メニューの段：見出しの行で画面へ、矢印で開け閉め（PC）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #200\n\n/reviewer\n\nPart of #200\nPC 左メニューの TODO 段・エージェント段の押し所を入れ替えました。**見出しの行を押すとその段の画面（`#/todo` / `#/agents`）へ行き、右端の矢印を押したときだけ開け閉め**します。開け閉めは従来どおりこの端末に覚え、再読込しても残ります。\n\n## 変えたこと\n\n- `engine/public/js/app.js` の `railSec`：見出しの行は `<a href=\"#/todo\">` / `<a href=\"#/agents\">` のリンクに。開け閉めは右端の `<button class=\"rail-chev-btn\" aria-expanded>` が持ちます。矢印はリンクの**外**に置きました（リンクの中に入れると、開け閉めのつもりで画面へ飛ぶため）。`title`/`aria-label` は「開く/畳む」で開閉に追従、`aria-expanded` も従来どおり。\n- 見出しの行と同じ行き先になった**リストのアイコン（`.rail-act`）は落としました**。押し所が二重になり、右端の小さいアイコンを狙う理由がもう無いためです（要望の「そこ以外を押すとアコーディオン」の正体がこのアイコンでした）。空いた右端の 28×28 の枠をそのまま矢印の当たり判定にしています。\n- クリックの振り分け（`toggleRail`）は `.rail-chev-btn` を見るように変更。「ほか N 件」（`.rail-more`）の分岐はそのまま先頭にあり、`.rail-body` の中＝リンクの外なので画面へは飛びません。\n- `engine/public/style.css`：`.rail-fold` をリンク用に簡素化、`.rail-chev-btn` の枠を追加（`.rail-act` の 4 行は削除）。`engine/public/index.html` の段の説明コメントを新しい挙動に合わせました。\n- `engine/test/rail-logic.test.ts`：見出しがリンクで、開け閉めが行の外のボタンにあることを固定する回帰テスト（`conn-resume.test.ts:208` と同じ、app.js の組み立てを読むやり方）。\n- **`docs/design.md:249`（レビュー指摘の反映）**：同じ段落がまだ「見出しの行を押すと開け閉めする…右端のリストのアイコンがその画面への入口」と逆の挙動を書いていたので、実装に合わせました（見出しの行でその段の画面へ、右端の矢印で開け閉め、矢印は `aria-expanded` を持ち開閉に追従）。この一文だけを変え、同じ段落の「ほか N 件」・`.rail-mid`・幅の変更はそのままです。設計書はコードのコメントと試験が参照する正本なので、逆のままだと次の人が古い挙動を仕様として読んで戻します。\n\n## 確かめたこと\n\n`bun test`（config.yaml の `test` と同じ `--isolate` 付き・除外も同じ）：設計書の修正後も **2221 tests / 0 fail / 30 skip**（`(fail)` 0 行）。`docs/design.md` の中身を読んで確かめる試験は無く、参照しているのは `engine/test/boot.test.ts:57` の層の説明コメントだけです。\n\n加えて、実際にサーバーを起こし（`bun engine/main.ts init` → `run --port 8791`、使い捨てのワークスペースに TODO を 8 件置いた）、Chromium 1280×860 で画面を操作して測りました：\n\n| 確かめたこと | 結果 |\n| --- | --- |\n| 見出し行のクリック → 遷移 | `#/agents` から TODO 見出しを押して `#/todo`、`#/todo` からエージェント見出しを押して `#/agents`（両段とも） |\n| 矢印のクリック → 開閉のみ | `aria-expanded` が `true`→`false` になり `.rail-body` が消える。`location.hash` は前後で不変（遷移しない）。もう一度で戻る |\n| 再読込しても開閉が残る | 畳んで再読込 → `aria-expanded=\"false\"`・body 無し。開き直して再読込 → `\"true\"`・body 有り |\n| 「ほか N 件」 | 5 行＋「ほか 3 件」→ 押すと 8 行になり「ほか」が消える。hash は不変 |\n| 当たり判定 | 見出しのリンク 233×42（x=10）、矢印ボタン 28×28（x=245）で重ならない |\n| コンソール | 操作中のエラー・例外なし |\n\n## 決めたこと・決めなかったこと\n\n- 矢印の置き場所は、消した `.rail-act` の右端の枠へ移しました。見出しがリンクになった以上、行の中で「押すと開け閉め」の場所は行の端にある方が紛れず、当たり判定も 28×28 を保てるためです。見た目の微調整（ホバーで矢印を出す等）は要望の外なので入れていません。\n- `engine/public/js/util.js` の `ICONS.list` は未使用になりましたが、辞書には元から未使用の項目（`back`）もあり、パレットとして残しています。\n- 旧挙動を書いた残りを `docs/`・`README.md`・`engine/lib`・`engine/public` で検索し、ほかに残っていないことを確認しました。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48849235437)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-11T18:41:22Z",
@@ -1827,14 +1827,14 @@
     },
     {
       "role": "user",
-      "content": "```diff\ndiff --git a/engine/public/index.html b/engine/public/index.html\nindex 45fb6aa..81efaf8 100644\n--- a/engine/public/index.html\n+++ b/engine/public/index.html\n@@ -25,7 +25,7 @@\n       <!-- 行き先（タブと段）。行が増えたら、この中だけがスクロールし、使用量・業務中・設定は下に残る -->\n       <div class=\"rail-mid\">\n         <div id=\"railTabs\" class=\"rail-tabs\"></div>\n-        <!-- 段（見出しの行で開け閉め、右のアイコンでその画面へ）。TODO の段は app.js が railTabs に置き、エージェントの段はここに置く -->\n+        <!-- 段（見出しの行でその画面へ、右端の矢印で開け閉め）。TODO の段は app.js が railTabs に置き、エージェントの段はここに置く -->\n         <div id=\"railSecs\" class=\"rail-secs\"></div>\n       </div>\n       <div id=\"railUsage\" class=\"rail-usage\"></div>\ndiff --git a/engine/public/js/app.js b/engine/public/js/app.js\nindex 6d7568c..ac5a885 100644\n--- a/engine/public/js/app.js\n+++ b/engine/public/js/app.js\n@@ -198,8 +198,8 @@ function renderTabs() {\n }\n \n // ---------------- 左の列の段（PC）：TODO・エージェント ----------------\n-// 段はアコーディオン。見出しの行を押すと開け閉めし、この端末に覚える（既定は開く）。\n-// 見出しの右に、その画面を開くリストのアイコン。今いる画面の段は見出しに色を付ける。行は平らな行\n+// 段はアコーディオン。見出しの行を押すとその段の画面へ行き、右端の矢印を押すと開け閉めする。\n+// 開け閉めはこの端末に覚える（既定は開く）。今いる画面の段は見出しに色を付ける。行は平らな行\n const RAIL_SECS = [\n   // [段, 名前, アイコン, 画面]\n   [\"agents\", \"エージェント\", \"agents\", \"#/agents\"],\n@@ -208,9 +208,10 @@ const railOpen = { agents: true, todo: true, ...store.get(\"rail.open\", {}) };\n // 段ひとつ（TODO もエージェントも同じ形。押し所・見た目・動きを揃える）。body は開いているときだけ呼ぶ\n function railSec(k, label, ic, href, on, body, bd = \"\") {\n   const open = !!railOpen[k];\n-  const fold = `<button type=\"button\" class=\"tab rail-fold\" data-sec=\"${k}\" aria-expanded=\"${open}\" title=\"${open ? \"畳む\" : \"開く\"}\">${icon(ic)}<span class=\"tab-label\">${label}</span>${icon(\"chevron\", \"rail-chev\")}${bd}</button>`;\n-  const act = `<a class=\"rail-act\" href=\"${href}\" title=\"${label}の画面\" aria-label=\"${label}の画面\">${icon(\"list\")}</a>`;\n-  return `<section class=\"rail-sec\"><div class=\"rail-head ${on ? \"on\" : \"\"}\">${fold}${act}</div>${open ? `<div class=\"rail-body\">${body()}</div>` : \"\"}</section>`;\n+  // 矢印は行のリンクの外に置く。リンクの中に入れると、開け閉めのつもりで画面へ飛ぶ\n+  const fold = `<a href=\"${href}\" class=\"tab rail-fold\">${icon(ic)}<span class=\"tab-label\">${label}</span>${bd}</a>`;\n+  const chev = `<button type=\"button\" class=\"rail-chev-btn\" data-sec=\"${k}\" aria-expanded=\"${open}\" title=\"${open ? \"畳む\" : \"開く\"}\" aria-label=\"${open ? \"畳む\" : \"開く\"}\">${icon(\"chevron\", \"rail-chev\")}</button>`;\n+  return `<section class=\"rail-sec\"><div class=\"rail-head ${on ? \"on\" : \"\"}\">${fold}${chev}</div>${open ? `<div class=\"rail-body\">${body()}</div>` : \"\"}</section>`;\n }\n // エージェント：全部。秘書を上に固定し、あなたの返事を待っているもの、最近動いた順（狭い列なので、エージェントの画面と違って PJ では分けない）。\n // 48 時間動いていないものは「古いもの」に、しまったものは「しまったもの」に畳む\n@@ -254,7 +255,7 @@ const toggleRail = (e) => {\n     railTodoShown = railTodoNext(railTodoShown, railTodos(S.desk?.todos).total);\n     return renderTabs();\n   }\n-  const b = e.target.closest(\".rail-fold\");\n+  const b = e.target.closest(\".rail-chev-btn\");\n   if (!b) return;\n   railOpen[b.dataset.sec] = !railOpen[b.dataset.sec];\n   store.set(\"rail.open\", railOpen);\ndiff --git a/engine/public/style.css b/engine/public/style.css\nindex a9f4f71..bfa4268 100644\n--- a/engine/public/style.css\n+++ b/engine/public/style.css\n@@ -213,20 +213,18 @@ button, input, textarea, select { font: inherit; color: inherit; }\n .tab:hover { background: var(--hover); color: var(--text); }\n .tab.on { background: var(--active); color: var(--accent); font-weight: 650; }\n .tab .badge { margin-left: auto; }\n-/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すと開け閉めし、右のアイコンで画面へ */\n+/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すとその画面へ行き、右端の矢印で開け閉めする */\n .rail-secs { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }\n .rail-head { display: flex; align-items: center; gap: 2px; border-radius: 9px; }\n .rail-head:hover { background: var(--hover); }\n .rail-head.on { background: var(--active); }\n-.rail-fold { flex: 1; min-width: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }\n+.rail-fold { flex: 1; min-width: 0; }\n .rail-head .rail-fold:hover { background: none; }\n .rail-head.on .rail-fold { color: var(--accent); font-weight: 650; }\n-.rail-chev { width: 13px; height: 13px; color: var(--muted); flex: none; margin-left: -4px; transition: transform .15s; }\n-.rail-fold[aria-expanded=\"true\"] .rail-chev { transform: rotate(90deg); }\n-.rail-act { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; color: var(--muted); text-decoration: none; }\n-.rail-act:last-child { margin-right: 4px; }\n-.rail-act:hover { background: var(--hover); color: var(--text); }\n-.rail-act .ic { width: 16px; height: 16px; }\n+.rail-chev-btn { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: 4px; border: 0; border-radius: 7px; background: none; color: var(--muted); cursor: pointer; }\n+.rail-chev-btn:hover { background: var(--hover); color: var(--text); }\n+.rail-chev { width: 13px; height: 13px; flex: none; transition: transform .15s; }\n+.rail-chev-btn[aria-expanded=\"true\"] .rail-chev { transform: rotate(90deg); }\n /* 段の中の 1 行（左の列の TODO）。色と形はこの変数だけで決める（一覧の色遣いが決まったら、ここを差し替える） */\n .rail-body {\n   --row-fg: var(--text-2);\ndiff --git a/engine/test/rail-logic.test.ts b/engine/test/rail-logic.test.ts\nindex 684c407..b9e3e56 100644\n--- a/engine/test/rail-logic.test.ts\n+++ b/engine/test/rail-logic.test.ts\n@@ -1,5 +1,6 @@\n // 左の列の TODO の段の決まり（rail-logic.js）。DOM を立てず、関数を直接呼ぶ\n import { describe, expect, test } from \"bun:test\";\n+import { readFileSync } from \"node:fs\";\n import { RAIL_TODO_MAX, railTodoNext, railTodos, shortDue } from \"../public/js/rail-logic.js\";\n import { setBadDue } from \"../public/js/util.js\";\n \n@@ -60,6 +61,19 @@ describe(\"「ほか N 件」を押したときの増え方（railTodoNext）\", (\n   });\n });\n \n+describe(\"左の列の段の押し所（app.js の組み立て）\", () => {\n+  // 段の見出しはその画面へのリンク、開け閉めは右端の矢印だけ（Issue #200 で入れ替えた。逆に戻すと、一覧を開こうとすると畳まれる）\n+  const src = readFileSync(new URL(\"../public/js/app.js\", import.meta.url), \"utf8\");\n+  test(\"見出しの行はその段の画面へのリンクで、開け閉めは行の外のボタン\", () => {\n+    expect(src).toContain('<a href=\"${href}\" class=\"tab rail-fold\">');\n+    expect(src).toContain('class=\"rail-chev-btn\" data-sec=\"${k}\" aria-expanded=\"${open}\"');\n+    expect(src).toContain('e.target.closest(\".rail-chev-btn\")');\n+  });\n+  test(\"行き先を開くリストのアイコン（.rail-act）は置かない（見出しの行と同じ行き先で、押し所が二重になる）\", () => {\n+    expect(src).not.toContain(\"rail-act\");\n+  });\n+});\n+\n describe(\"期限の短い書き方（shortDue）\", () => {\n   const now = new Date(2026, 10, 25);\n   test(\"今年は月/日、ほかの年は年も付ける\", () => {\n```",
+      "content": "```diff\ndiff --git a/docs/design.md b/docs/design.md\nindex f49be37..ede2523 100644\n--- a/docs/design.md\n+++ b/docs/design.md\n@@ -246,7 +246,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時\n | エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧は PJ ラベル（`agent.md` の `pj`。未設定は「PJ なし」で最後）ごとに畳む（既定は開く。開け閉めはこの端末に覚える）。秘書は上に固定。まとめの中は要対応が先、あとは最後に動いた順。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・名前を変える（定義の label の行だけ書き換える）・PJ の付け替え（「その他」から。押すと小さい入力が出て、送ると `agent.md` の YAML の `pj` の行だけが書き変わる。空にすると外す。指示ではないので「定義が変わった」の知らせは出さず、会話も起こし直さない）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」（PJ も出す） |\n \n - TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（重さ・優先度・期限・更新の種類）。ただし TODO は 1 段にして、左から優先度のリング・印（区分）・題名、右に PJ・期限・重さ・番号を決まった幅の欄で置き（題名だけが伸びる）、説明文を出さない。重さはリングの隣に並べず右の欄へ回す（左に 3 つ並べると題名がその分だけ狭くなる）。スマホの TODO は、リング・印・題名・番号を 1 段目、PJ・期限・重さを 2 段目に回す（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。無印は、形ではなく色で示す：期限が過ぎた・今日・明日のものは左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、無印の TODO だけ（待ちの期限は相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。\n-- PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すと開け閉めする（この端末に覚える。既定は開く。右端のリストのアイコンがその画面への入口）。TODO の段は無印の TODO を上から 5 件出し、残りは「ほか N 件」で、押すたびにその場で 5 件ずつ増え（画面へは飛ばない）、全件出ると消える。行は平らな行。タブと段の並びが長くなったら、その並び（`.rail-mid`）だけがスクロールし、使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。\n+- PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すとその段の画面（`#/todo`・`#/agents`）へ行き、右端の矢印を押すと開け閉めする（この端末に覚える。既定は開く。矢印は `aria-expanded` を持ち、開閉に追従する）。TODO の段は無印の TODO を上から 5 件出し、残りは「ほか N 件」で、押すたびにその場で 5 件ずつ増え（画面へは飛ばない）、全件出ると消える。行は平らな行。タブと段の並びが長くなったら、その並び（`.rail-mid`）だけがスクロールし、使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。\n - 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、5 時間と週間だけを固定して出す（一覧だけがスクロールする）。値はサーバーが動いている会話から 5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁）、「推移」は利用枠の線（5 時間・週間）と、エージェントごとの積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。色はエージェントに付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。\n - 会話の見出しの下：「サブエージェント n 件（裏 n・待つ n）」と「裏の処理 n 件」の 2 つの枠（ないものは出さない。既定は閉じる）。サブエージェントは、行の 2 行目に種類・モデル・経過時間・ツールの回数・トークンを出す（分からないものは出さない）。裏で動かしたものは SDK の一覧（`background_tasks_changed`）から、会話が終わるまで待つもの（一覧に入らない）は始まり（`task_started` の `is_backgrounded:false`。サブエージェントが中で起こしたもの＝`parent_task_id` ありは、会話が待っておらず起こした側の行が代わりになるので持たない）〜終わり（`task_updated`・`task_notification`。手すきになったら残さない）で持つ。ツールの回数・トークンは途中経過（`task_progress`）を 3 秒にまとめて送る。モデルは Agent ツールで指定したものか、サブエージェントの返事が流れてきたら実際に答えたもの。止めるボタンは裏で動いているものだけ（待つものは会話の「中断」で止める）。トレイの「裏 n 件」は、待つサブエージェントを数えない。\n - しまったもの（`agents\\_retired\\`）：一覧（PC は左の列も）の最後に「しまったもの」で畳み、しまった新しい順に、名前・しまった日・PJ・目的（2 行まで）を出す（アイコンの色を落とし、状態の点は出さない）。押すと、目的・しまった日・フォルダと、引き継ぎメモ（`work\\handoff.md`）を整形して出す（`#/retired/<名前>`）。会話は見出しの「会話を見る」から、見るだけで開く（入力欄の代わりに、引き継ぎメモへの案内。サーバーは会話ファイルを読むだけで、会話は起こさない）。戻すボタンは置かない（戻すのは秘書）。引き継ぎメモの中のパスは、しまう前の場所（`agents/<名前>/…`）を指しているので、そこになく、しまった先にあれば、画面で開くファイルはそちらを出す（同じ名前のエージェントが動いていれば移さない）。同じ名前のエージェントがいれば（戻した・作り直した。定義が読めなくても）、そちらだけを出す。開いている会話のエージェントがしまわれた・戻されたら、画面は会話を取り直す（サーバーの一覧の番号が違うため）。\ndiff --git a/engine/public/index.html b/engine/public/index.html\nindex 45fb6aa..81efaf8 100644\n--- a/engine/public/index.html\n+++ b/engine/public/index.html\n@@ -25,7 +25,7 @@\n       <!-- 行き先（タブと段）。行が増えたら、この中だけがスクロールし、使用量・業務中・設定は下に残る -->\n       <div class=\"rail-mid\">\n         <div id=\"railTabs\" class=\"rail-tabs\"></div>\n-        <!-- 段（見出しの行で開け閉め、右のアイコンでその画面へ）。TODO の段は app.js が railTabs に置き、エージェントの段はここに置く -->\n+        <!-- 段（見出しの行でその画面へ、右端の矢印で開け閉め）。TODO の段は app.js が railTabs に置き、エージェントの段はここに置く -->\n         <div id=\"railSecs\" class=\"rail-secs\"></div>\n       </div>\n       <div id=\"railUsage\" class=\"rail-usage\"></div>\ndiff --git a/engine/public/js/app.js b/engine/public/js/app.js\nindex 6d7568c..ac5a885 100644\n--- a/engine/public/js/app.js\n+++ b/engine/public/js/app.js\n@@ -198,8 +198,8 @@ function renderTabs() {\n }\n \n // ---------------- 左の列の段（PC）：TODO・エージェント ----------------\n-// 段はアコーディオン。見出しの行を押すと開け閉めし、この端末に覚える（既定は開く）。\n-// 見出しの右に、その画面を開くリストのアイコン。今いる画面の段は見出しに色を付ける。行は平らな行\n+// 段はアコーディオン。見出しの行を押すとその段の画面へ行き、右端の矢印を押すと開け閉めする。\n+// 開け閉めはこの端末に覚える（既定は開く）。今いる画面の段は見出しに色を付ける。行は平らな行\n const RAIL_SECS = [\n   // [段, 名前, アイコン, 画面]\n   [\"agents\", \"エージェント\", \"agents\", \"#/agents\"],\n@@ -208,9 +208,10 @@ const railOpen = { agents: true, todo: true, ...store.get(\"rail.open\", {}) };\n // 段ひとつ（TODO もエージェントも同じ形。押し所・見た目・動きを揃える）。body は開いているときだけ呼ぶ\n function railSec(k, label, ic, href, on, body, bd = \"\") {\n   const open = !!railOpen[k];\n-  const fold = `<button type=\"button\" class=\"tab rail-fold\" data-sec=\"${k}\" aria-expanded=\"${open}\" title=\"${open ? \"畳む\" : \"開く\"}\">${icon(ic)}<span class=\"tab-label\">${label}</span>${icon(\"chevron\", \"rail-chev\")}${bd}</button>`;\n-  const act = `<a class=\"rail-act\" href=\"${href}\" title=\"${label}の画面\" aria-label=\"${label}の画面\">${icon(\"list\")}</a>`;\n-  return `<section class=\"rail-sec\"><div class=\"rail-head ${on ? \"on\" : \"\"}\">${fold}${act}</div>${open ? `<div class=\"rail-body\">${body()}</div>` : \"\"}</section>`;\n+  // 矢印は行のリンクの外に置く。リンクの中に入れると、開け閉めのつもりで画面へ飛ぶ\n+  const fold = `<a href=\"${href}\" class=\"tab rail-fold\">${icon(ic)}<span class=\"tab-label\">${label}</span>${bd}</a>`;\n+  const chev = `<button type=\"button\" class=\"rail-chev-btn\" data-sec=\"${k}\" aria-expanded=\"${open}\" title=\"${open ? \"畳む\" : \"開く\"}\" aria-label=\"${open ? \"畳む\" : \"開く\"}\">${icon(\"chevron\", \"rail-chev\")}</button>`;\n+  return `<section class=\"rail-sec\"><div class=\"rail-head ${on ? \"on\" : \"\"}\">${fold}${chev}</div>${open ? `<div class=\"rail-body\">${body()}</div>` : \"\"}</section>`;\n }\n // エージェント：全部。秘書を上に固定し、あなたの返事を待っているもの、最近動いた順（狭い列なので、エージェントの画面と違って PJ では分けない）。\n // 48 時間動いていないものは「古いもの」に、しまったものは「しまったもの」に畳む\n@@ -254,7 +255,7 @@ const toggleRail = (e) => {\n     railTodoShown = railTodoNext(railTodoShown, railTodos(S.desk?.todos).total);\n     return renderTabs();\n   }\n-  const b = e.target.closest(\".rail-fold\");\n+  const b = e.target.closest(\".rail-chev-btn\");\n   if (!b) return;\n   railOpen[b.dataset.sec] = !railOpen[b.dataset.sec];\n   store.set(\"rail.open\", railOpen);\ndiff --git a/engine/public/style.css b/engine/public/style.css\nindex a9f4f71..bfa4268 100644\n--- a/engine/public/style.css\n+++ b/engine/public/style.css\n@@ -213,20 +213,18 @@ button, input, textarea, select { font: inherit; color: inherit; }\n .tab:hover { background: var(--hover); color: var(--text); }\n .tab.on { background: var(--active); color: var(--accent); font-weight: 650; }\n .tab .badge { margin-left: auto; }\n-/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すと開け閉めし、右のアイコンで画面へ */\n+/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すとその画面へ行き、右端の矢印で開け閉めする */\n .rail-secs { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }\n .rail-head { display: flex; align-items: center; gap: 2px; border-radius: 9px; }\n .rail-head:hover { background: var(--hover); }\n .rail-head.on { background: var(--active); }\n-.rail-fold { flex: 1; min-width: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }\n+.rail-fold { flex: 1; min-width: 0; }\n .rail-head .rail-fold:hover { background: none; }\n .rail-head.on .rail-fold { color: var(--accent); font-weight: 650; }\n-.rail-chev { width: 13px; height: 13px; color: var(--muted); flex: none; margin-left: -4px; transition: transform .15s; }\n-.rail-fold[aria-expanded=\"true\"] .rail-chev { transform: rotate(90deg); }\n-.rail-act { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; color: var(--muted); text-decoration: none; }\n-.rail-act:last-child { margin-right: 4px; }\n-.rail-act:hover { background: var(--hover); color: var(--text); }\n-.rail-act .ic { width: 16px; height: 16px; }\n+.rail-chev-btn { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: 4px; border: 0; border-radius: 7px; background: none; color: var(--muted); cursor: pointer; }\n+.rail-chev-btn:hover { background: var(--hover); color: var(--text); }\n+.rail-chev { width: 13px; height: 13px; flex: none; transition: transform .15s; }\n+.rail-chev-btn[aria-expanded=\"true\"] .rail-chev { transform: rotate(90deg); }\n /* 段の中の 1 行（左の列の TODO）。色と形はこの変数だけで決める（一覧の色遣いが決まったら、ここを差し替える） */\n .rail-body {\n   --row-fg: var(--text-2);\ndiff --git a/engine/test/rail-logic.test.ts b/engine/test/rail-logic.test.ts\nindex 684c407..b9e3e56 100644\n--- a/engine/test/rail-logic.test.ts\n+++ b/engine/test/rail-logic.test.ts\n@@ -1,5 +1,6 @@\n // 左の列の TODO の段の決まり（rail-logic.js）。DOM を立てず、関数を直接呼ぶ\n import { describe, expect, test } from \"bun:test\";\n+import { readFileSync } from \"node:fs\";\n import { RAIL_TODO_MAX, railTodoNext, railTodos, shortDue } from \"../public/js/rail-logic.js\";\n import { setBadDue } from \"../public/js/util.js\";\n \n@@ -60,6 +61,19 @@ describe(\"「ほか N 件」を押したときの増え方（railTodoNext）\", (\n   });\n });\n \n+describe(\"左の列の段の押し所（app.js の組み立て）\", () => {\n+  // 段の見出しはその画面へのリンク、開け閉めは右端の矢印だけ（Issue #200 で入れ替えた。逆に戻すと、一覧を開こうとすると畳まれる）\n+  const src = readFileSync(new URL(\"../public/js/app.js\", import.meta.url), \"utf8\");\n+  test(\"見出しの行はその段の画面へのリンクで、開け閉めは行の外のボタン\", () => {\n+    expect(src).toContain('<a href=\"${href}\" class=\"tab rail-fold\">');\n+    expect(src).toContain('class=\"rail-chev-btn\" data-sec=\"${k}\" aria-expanded=\"${open}\"');\n+    expect(src).toContain('e.target.closest(\".rail-chev-btn\")');\n+  });\n+  test(\"行き先を開くリストのアイコン（.rail-act）は置かない（見出しの行と同じ行き先で、押し所が二重になる）\", () => {\n+    expect(src).not.toContain(\"rail-act\");\n+  });\n+});\n+\n describe(\"期限の短い書き方（shortDue）\", () => {\n   const now = new Date(2026, 10, 25);\n   test(\"今年は月/日、ほかの年は年も付ける\", () => {\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-11T18:46:18Z",
+        "created_at": "2026-12-11T18:57:36Z",
         "event_type": "pr_diff",
         "id": "pr-201-diff",
         "layer": "github-context",
-        "sha": "93260af3",
+        "sha": "21d69038",
         "source": "github"
       }
     },
@@ -2194,14 +2194,197 @@
         }
       ],
       "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "/engineer\n\n`docs/design.md:249` を実装に合わせてください。それだけでマージできます。\n\n同ファイル 249 行目のこの一文が、入れ替える前の挙動のままです。\n\n> 左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すと開け閉めする（この端末に覚える。既定は開く。右端のリストのアイコンがその画面への入口）。\n\n見出しの行は画面への入口、開け閉めは右端の矢印、リストのアイコンは無し、という今の実装に書き換えてください。修正案は次のとおりです。\n\n> 左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すとその段の画面（`#/todo`・`#/agents`）へ行き、右端の矢印を押すと開け閉めする（この端末に覚える。既定は開く。矢印は `aria-expanded` を持ち、開閉に追従する）。\n\n同じ段落の残り（「ほか N 件」・`.rail-mid`・幅の変更）は今の実装と合っているので、この一文だけ直せば足ります。設計書はコードのコメント（`engine/public/js/app.js:201`）と試験（`engine/test/boot.test.ts:57`）が参照する正本なので、逆のままだと次に左メニューへ手を入れる人が古い挙動を仕様として読んで戻します。`index.html` の段のコメントは直っているので、その変更の一部として design.md も揃えてください。\n\nコード側の作り直しは要りません。`.rail-more` の分岐が `toggleRail` の先頭にあり `.rail-body` はリンクの外にあるため「ほか N 件」は遷移せず、`#railTabs` と `#railSecs` は別の入れ物なのでクリックが二重に処理されることもありません。\n\n<details><summary>確かめたこと（削除の参照・CI・測れなかったこと）</summary>\n\n- `.rail-act` を参照する箇所をリポジトリ全体で検索し、残っていません（ヒットは `engine/test/rail-logic.test.ts` の新しい 2 件だけ）。消した CSS 4 行にも利用者はありませんでした。\n- `ICONS.list` の利用箇所もほかに無く、辞書に残す判断は問題ありません（`back` も未使用のまま残っています）。\n- `rail-fold` / `rail-chev` / `rail-head` を参照するのは `engine/public/js/app.js` と `engine/public/style.css` だけで、クリックの振り分けやキーボード操作で旧クラス名を見ている箇所はありません。\n- head の `atomaton-check` は success、`check_merge_readiness` は blocker なし（required checks: `atomaton-check`）。\n- この run にはブラウザとシェルが無いので、実画面の操作と `bun test` は自分では測っていません。PR に書かれた測定値（3 点の動作・当たり判定・2221 tests / 0 fail）をそのまま前提にしています。\n\n</details>\n\n\n---\n_Tokens: 78217 total (77419 prompt + 798 completion, 21632 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48852697173) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T18:56:59Z",
+        "event_type": "pr_comment",
+        "id": 7631356055,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a62adf12df34aa97",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git log --oneline -4 && git status --short && echo --- && sed -n '249p' docs/design.md | cut -c1-260\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-a1ebd1b1de48c081",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 201}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The reviewer is asking again for docs/design.md:249 — but I already made that change in the previous run and pushed it. Let me verify the current state of the branch/file. Maybe the reviewer read a stale tree, or maybe my commit didn't land? Let me check git log and the file content.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_899235d1-9dc9-4689-b642-c41ab3935d9e",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"21d6903 設計書の左メニューの段の記述を、入れ替えた押し所に合わせる\\n---\\n- PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すとその段の画面（`#/todo`・`#/agents`）へ行き、右端の矢印を押すと開け閉めする（この端末に覚える。既定は開く。矢印は `aria-expanded` を持ち、開閉に追従する）。TODO の段は無印の TODO を上から 5 件出し、残りは「ほか N 件」で、押すたびにその場で 5 件ずつ増え（画面へは飛ばない）、全件出ると消える。行\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":364}",
+      "tool_call_id": "chatcmpl-tool-a62adf12df34aa97"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"main\",\"createdAt\":\"2026-12-11T18:41:22Z\",\"headRefName\":\"atomaton/issue-200\",\"number\":201,\"state\":\"OPEN\",\"title\":\"左メニューの段：見出しの行で画面へ、矢印で開け閉め（PC）\",\"body\":\"/reviewer\\n\\nPart of #200\\nPC 左メニューの TODO 段・エージェント段の押し所を入れ替えました。**見出しの行を押すとその段の画面（`#/todo` / `#/agents`）へ行き、右端の矢印を押したときだけ開け閉め**します。開け閉めは従来どおりこの端末に覚え、再読込しても残ります。\\n\\n## 変えたこと\\n\\n- `engine/public/js/app.js` の `railSec`：見出しの行は `<a href=\\\"#/todo\\\">` / `<a href=\\\"#/agents\\\">` のリンクに。開け閉めは右端の `<button class=\\\"rail-chev-btn\\\" aria-expanded>` が持ちます。矢印はリンクの**外**に置きました（リンクの中に入れると、開け閉めのつもりで画面へ飛ぶため）。`title`/`aria-label` は「開く/畳む」で開閉に追従、`aria-expanded` も従来どおり。\\n- 見出しの行と同じ行き先になった**リストのアイコン（`.rail-act`）は落としました**。押し所が二重になり、右端の小さいアイコンを狙う理由がもう無いためです（要望の「そこ以外を押すとアコーディオン」の正体がこのアイコンでした）。空いた右端の 28×28 の枠をそのまま矢印の当たり判定にしています。\\n- クリックの振り分け（`toggleRail`）は `.rail-chev-btn` を見るように変更。「ほか N 件」（`.rail-more`）の分岐はそのまま先頭にあり、`.rail-body` の中＝リンクの外なので画面へは飛びません。\\n- `engine/public/style.css`：`.rail-fold` をリンク用に簡素化、`.rail-chev-btn` の枠を追加（`.rail-act` の 4 行は削除）。`engine/public/index.html` の段の説明コメントを新しい挙動に合わせました。\\n- `engine/test/rail-logic.test.ts`：見出しがリンクで、開け閉めが行の外のボタンにあることを固定する回帰テスト（`conn-resume.test.ts:208` と同じ、app.js の組み立てを読むやり方）。\\n- **`docs/design.md:249`（レビュー指摘の反映）**：同じ段落がまだ「見出しの行を押すと開け閉めする…右端のリストのアイコンがその画面への入口」と逆の挙動を書いていたので、実装に合わせました（見出しの行でその段の画面へ、右端の矢印で開け閉め、矢印は `aria-expanded` を持ち開閉に追従）。この一文だけを変え、同じ段落の「ほか N 件」・`.rail-mid`・幅の変更はそのままです。設計書はコードのコメントと試験が参照する正本なので、逆のままだと次の人が古い挙動を仕様として読んで戻します。\\n\\n## 確かめたこと\\n\\n`bun test`（config.yaml の `test` と同じ `--isolate` 付き・除外も同じ）：設計書の修正後も **2221 tests / 0 fail / 30 skip**（`(fail)` 0 行）。`docs/design.md` の中身を読んで確かめる試験は無く、参照しているのは `engine/test/boot.test.ts:57` の層の説明コメントだけです。\\n\\n加えて、実際にサーバーを起こし（`bun engine/main.ts init` → `run --port 8791`、使い捨てのワークスペースに TODO を 8 件置いた）、Chromium 1280×860 で画面を操作して測りました：\\n\\n| 確かめたこと | 結果 |\\n| --- | --- |\\n| 見出し行のクリック → 遷移 | `#/agents` から TODO 見出しを押して `#/todo`、`#/todo` からエージェント見出しを押して `#/agents`（両段とも） |\\n| 矢印のクリック → 開閉のみ | `aria-expanded` が `true`→`false` になり `.rail-body` が消える。`location.hash` は前後で不変（遷移しない）。もう一度で戻る |\\n| 再読込しても開閉が残る | 畳んで再読込 → `aria-expanded=\\\"false\\\"`・body 無し。開き直して再読込 → `\\\"true\\\"`・body 有り |\\n| 「ほか N 件」 | 5 行＋「ほか 3 件」→ 押すと 8 行になり「ほか」が消える。hash は不変 |\\n| 当たり判定 | 見出しのリンク 233×42（x=10）、矢印ボタン 28×28（x=245）で重ならない |\\n| コンソール | 操作中のエラー・例外なし |\\n\\n## 決めたこと・決めなかったこと\\n\\n- 矢印の置き場所は、消した `.rail-act` の右端の枠へ移しました。見出しがリンクになった以上、行の中で「押すと開け閉め」の場所は行の端にある方が紛れず、当たり判定も 28×28 を保てるためです。見た目の微調整（ホバーで矢印を出す等）は要望の外なので入れていません。\\n- `engine/public/js/util.js` の `ICONS.list` は未使用になりましたが、辞書には元から未使用の項目（`back`）もあり、パレットとして残しています。\\n- 旧挙動を書いた残りを `docs/`・`README.md`・`engine/lib`・`engine/public` で検索し、ほかに残っていないことを確認しました。\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48849235437)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-a1ebd1b1de48c081"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9f9138ac0c9ee8e1",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git rev-parse HEAD && git rev-parse origin/atomaton/issue-200 2>/dev/null; git diff origin/atomaton/issue-200 --stat 2>/dev/null | tail -3; echo \\\"--- design.md on remote:\\\"; git show origin/atomaton/issue-200:docs/design.md 2>/dev/null | sed -n '249p' | cut -c1-200\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-aecd0e616862e44b",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\": \"atomaton/issue-200\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The doc fix is already on the branch (commit 21d6903) and pushed, and the PR body already says so. The reviewer's latest message repeats the same request — it apparently reviewed a stale tree (its \"確かめたこと\" says `atomaton-check` on head is success and no blockers, and it couldn't run tests/browser).\n\nSo what's left? Two possibilities:\n1. The reviewer read the diff before my push (timing) and asked again.\n2. There's something genuinely still wrong.\n\nLet me confirm the pushed remote branch actually contains the doc change: check remote head via get_branch and compare with local HEAD, and confirm `git show` of the file at origin.\n\nIf it's all landed, the right outcome: this run's job is to address findings — nothing left to change. I should verify the state and report, handing the PR to the reviewer for the merge decision. Since the reviewer asked \"それだけでマージできます\", the correct hand-off is `/reviewer` once the state is confirmed, or is the reviewer auto-dispatched when CI passes?\n\nPer the role: I was started by the reviewer (this run's prompt ends with the reviewer's message). Serving it: report the state and dispatch `/reviewer` so it can merge. But if CI on head passes and validation auto-dispatches the reviewer, calling `/reviewer` could duplicate. Given that the reviewer just looked and asked again, and the change is already in, the situation is a stale-review loop. The most useful action: confirm the doc change is on the pushed head, perhaps also confirm CI/check-run state on head, and hand back to `/reviewer` with a precise note that the fix is already in commit 21d6903 so it re-reads the current diff.\n\nWait — could there be a subtlety: maybe the reviewer's copy of the repo is at a commit before mine, or the review was generated concurrently with my push. Let me check the head SHA and check runs.\n\nLet me also verify there's genuinely nothing else to change in the doc line — compare with the reviewer's suggested wording. Mine:\n\n\"見出しの行を押すとその段の画面（`#/todo`・`#/agents`）へ行き、右端の矢印を押すと開け閉めする（この端末に覚える。既定は開く。矢印は `aria-expanded` を持ち、開閉に追従する）\"\n\nReviewer's suggested: identical. So nothing to change.\n\nHmm — one subtle thing: the doc uses `#/todo` format... the reviewer suggested exactly `（#/todo・#/agents）`. Mine matches.\n\nSo: verify and hand to reviewer for merge. But careful: if I have nothing to commit, ending with `/reviewer` is a dispatch of the reviewer agent (allowed: it's in my colleague list). The reviewer will then re-read and merge. That's the right hand-off since the reviewer is the merge policy holder.\n\nBefore that, let me double-check that the remote branch tip equals local HEAD and that CI on head is green (so the reviewer isn't blocked). Let me get branch info and check runs.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_178e7546-3dbc-47a4-9f31-b688c95a30c2",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"21d690389d77e8731d58d7c8a14841e5c7453df0\\n21d690389d77e8731d58d7c8a14841e5c7453df0\\n--- design.md on remote:\\n- PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すとその段の画面（`#/todo`・`#/agents`）へ行き、右端の矢印を押すと開け閉めする（この端末に覚える。既定は開く。矢印は `aria-expanded` を持ち、開閉に追従する）。TODO の段は無印の TODO を上\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":190}",
+      "tool_call_id": "chatcmpl-tool-9f9138ac0c9ee8e1"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-200\",\"exists\":true,\"sha\":\"21d690389d77e8731d58d7c8a14841e5c7453df0\",\"protected\":false}",
+      "tool_call_id": "chatcmpl-tool-aecd0e616862e44b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bc04ba70a86a90fe",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"21d690389d77e8731d58d7c8a14841e5c7453df0\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The remote branch tip (GitHub's view) is 21d6903 and `docs/design.md:249` on the remote already carries the new wording. Local HEAD == remote head, worktree clean.\n\nSo there is nothing to change. Let me check CI/check status on the head to tell the reviewer whether it can merge now.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_17d9a425-06f0-426f-b94d-972a7686ec77",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/yuma-seno/hisho/runs/150217576181\"}]",
+      "tool_call_id": "chatcmpl-tool-bc04ba70a86a90fe"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a58604027cad341d",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 201}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":201,\"ready\":true,\"blockers\":[],\"stacked_merge\":false,\"required_checks\":[\"atomaton-check\"],\"checks\":[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\"}],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Ready to merge.\"}",
+      "tool_call_id": "chatcmpl-tool-a58604027cad341d"
+    },
+    {
+      "role": "assistant",
+      "content": "`docs/design.md:249` は前のラウンドですでに修正して push 済みで、今回直すものは残っていません。レビューの文面が引用しているのは修正前の一文なので、そのレビューは修正コミットより前のツリーを読んでいます。\n\nブランチの先端（`atomaton/issue-200` = `21d6903`、ローカル HEAD と一致、作業ツリーはクリーン）で、GitHub 側の `docs/design.md` 249 行目は次のとおりです:\n\n> 左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すとその段の画面（`#/todo`・`#/agents`）へ行き、右端の矢印を押すと開け閉めする（この端末に覚える。既定は開く。矢印は `aria-expanded` を持ち、開閉に追従する）。\n\nご提案の文と同じで、同じ段落の「ほか N 件」・`.rail-mid`・幅の変更には触れていません。head `21d6903` の `atomaton-check` は success、`check_merge_readiness` は「Ready to merge」でブロッカー 0 です。\n\n/reviewer\n\n現在の head を読み直してマージしてください。`docs/design.md:249` は修正済み（`21d6903`）で、追加の変更は不要です。ほかに具体的な指摘があれば、そのファイルと行を挙げてください。\n\n<details><summary>確かめたこと（ブランチの先端・チェック）</summary>\n\n- `git rev-parse HEAD` と `origin/atomaton/issue-200` はどちらも `21d690389d77e8731d58d7c8a14841e5c7453df0`。`get_branch(\"atomaton/issue-200\")` の `sha` も同じ。\n- `git show origin/atomaton/issue-200:docs/design.md` の 249 行目が上の引用（新しい文言）。`git status` はクリーンで、未コミットの変更はありません。\n- summary の 1 行目（`左の列は、TODO の段と…`）だけが前の文言と差し替わっており、段落の他の文は同一です。\n- head のチェック: `atomaton-check` = completed / success。`check_merge_readiness(201)` = `ready: true`、`blockers: []`、`ci_dispatched: false`。\n- このラウンドでは `bun test` を流し直していません（コード・ドキュメントとも前ラウンドから変わっていないため）。前ラウンドの測定は 2221 tests / 0 fail / 30 skip です。\n\n</details>\n\n<details><summary>なぜレビューと食い違って見えるか</summary>\n\n前ラウンドで `docs/design.md` の一文を差し替えて commit（`21d6903`）・push し、PR 本文にもその旨を追記しました。レビューの引用は差し替え前の一文（「右端のリストのアイコンがその画面への入口」）なので、レビューはそのコミットを含まないツリーを読んだことになります。現在のリモートのツリーは差し替え後です。\n\n</details>",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Everything is in place: `ready: true`, no blockers, `atomaton-check` success on head 21d6903, and the doc fix is already on the remote branch.\n\nNow, the reviewer has been asking twice for the same change, apparently because it reviewed a tree before my push. The right outcome: report the state and hand the PR to the reviewer to merge (it's the merge-policy holder and the agent that started this run). The role table: \"A pull request you opened has merged...\" not applicable. This is a request-changes round with no change needed — I should report and end.\n\nShould I call `/reviewer`? The reviewer is the one that started this run and the one that can merge. `check_merge_readiness` says ready, so the reviewer can merge now. Handing back with `/reviewer` is one call and gives the ball to the merge authority. That matches \"Report to whoever started this run.\"\n\nBut careful about the duplication concern: calling `/reviewer` dispatches it now, with checks green — good, it can merge immediately. That's actually the desired outcome.\n\nLet me write a concise report: the fix is already on the branch (commit 21d6903), verified the remote tree's line 249 text, CI green on head, merge-ready, nothing further to change; then `/reviewer`.\n\nThe report needs to be short: first sentence answer. Then `/reviewer` and a two-line ask, with detail folded.\n\nContent:\n- The doc line already carries the new wording on the pushed head; nothing to change this round.\n- Evidence: commit 21d6903, `git show origin/atomaton/issue-200:docs/design.md` line 249 quoted; local HEAD == remote sha 21d6903; worktree clean.\n- `atomaton-check` success on head; `check_merge_readiness` → ready, no blockers.\n- Note: the previous round's review seems to have read the tree before that push (timing) — hmm, careful: don't accuse; state facts: the change landed in 21d6903, pushed; the review text quotes the pre-fix sentence, so it read a tree without that commit.\n- Ask reviewer: merge, or name anything else concrete.\n\nFold the detail in `<details>`: the quoted line, sha equality, checks.\n\nThen `/reviewer` line, then request lines, then details. The formatting rule: lead with request, fold grounds.\n\nLet me be careful with the slash line: a line holding nothing but `/reviewer`.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_3099249e-99b1-420e-baee-a4e6b98b2e08",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7631417616,
+        "agent": "engineer"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 6,
+      "event_count": 7,
       "session_number": "200",
-      "snapshot_hash": "ee1961f9b49cb64c77f7677adfd17bd9f9d3c54e884f2a5e4bc1321a4dfc2723",
+      "snapshot_hash": "24c7699744ec0f05aa9e85415ca392b7c1361050f152c5dfe55a9d728ea33b86",
       "type": "issue",
       "version": 1
     }
@@ -2255,6 +2438,27 @@
         }
       },
       "started": "2026-12-11T18:47:09Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-11T18:58:59Z",
+      "ended_because": "completed",
+      "iterations": 5,
+      "loop_recoveries": 0,
+      "messages": 173,
+      "seconds": 26,
+      "server_calls": {
+        "github": {
+          "check_merge_readiness": 1,
+          "get_branch": 1,
+          "get_check_runs": 1,
+          "get_pr": 1
+        },
+        "shell": {
+          "bash": 2
+        }
+      },
+      "started": "2026-12-11T18:58:33Z"
     }
   ]
 }
