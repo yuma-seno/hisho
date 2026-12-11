@@ -1,0 +1,96 @@
+diff --git a/engine/lib/archive/lib/os/posix.ts b/engine/lib/archive/lib/os/posix.ts
+index 0941672c..c2b671a6 100644
+--- a/engine/lib/archive/lib/os/posix.ts
++++ b/engine/lib/archive/lib/os/posix.ts
+@@ -18,7 +18,10 @@ export const posix: Platform = {
+   commandLine(pid) {
+     if (!Number.isInteger(pid) || pid <= 0) return null;
+     const r = Bun.spawnSync(["ps", "-o", "args=", "-p", String(pid)], { stdout: "pipe", stderr: "ignore" });
+-    return r.exitCode === 0 ? decode(r.stdout).trim() : null;
++    if (r.exitCode !== 0) return null;
++    // ps は負荷の高い機械で「成功したが出力が空」を返すことがある。空を「印を含まない」と読ませると、
++    // 呼び手（lock.ts の acquire）が生きている持ち主の錠を消して取り直すので、確かめられない（null）に寄せる
++    return decode(r.stdout).trim() || null;
+   },
+   // 子をプロセスグループごと落とす（Edge と常駐の子は、browser.ts・supervise.ts が POSIX で detached（新しいグループ）で起こす。engine/lib/os/proc.ts の killTree と同じ形）
+   killTree(pid) {
+diff --git a/engine/lib/archive/lib/os/win32.ts b/engine/lib/archive/lib/os/win32.ts
+index a0878f69..c9d6d568 100644
+--- a/engine/lib/archive/lib/os/win32.ts
++++ b/engine/lib/archive/lib/os/win32.ts
+@@ -18,7 +18,9 @@ export const win32: Platform = {
+       ["powershell", "-NoProfile", "-NonInteractive", "-Command", `[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}').CommandLine`],
+       { stdout: "pipe", stderr: "ignore", windowsHide: true },
+     );
+-    return r.exitCode === 0 ? decode(r.stdout).trim() : null;
++    if (r.exitCode !== 0) return null;
++    // プロセスが消えた直後などに「成功したが出力が空」を返しうる。空を「印を含まない」と読ませない（posix.ts と同じ理由）
++    return decode(r.stdout).trim() || null;
+   },
+   killTree(pid) {
+     Bun.spawnSync(["taskkill", "/PID", String(pid), "/T", "/F"], { stdout: "ignore", stderr: "ignore" });
+diff --git a/engine/test/archive/guard.test.ts b/engine/test/archive/guard.test.ts
+index c0da113b..cdaff6be 100644
+--- a/engine/test/archive/guard.test.ts
++++ b/engine/test/archive/guard.test.ts
+@@ -1,11 +1,13 @@
+ import "./preload.ts";
+ // 書き込みを止める仕組み（ブラウザ）と、プロセスの印（pid の使い回し）の試験
+-import { describe, expect, test } from "bun:test";
++import { describe, expect, spyOn, test } from "bun:test";
+ import { existsSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { join, parse } from "node:path";
+ import { waitPort, writeAllowed } from "../../lib/archive/shared/browser/browser.ts";
+-import { acquire, holder, isOurs, release } from "../../lib/archive/lib/lock.ts";
++import { acquire, holder, release } from "../../lib/archive/lib/lock.ts";
++import { os } from "../../lib/archive/lib/os/index.ts";
++import { posix } from "../../lib/archive/lib/os/posix.ts";
+ import { DATA_DIR } from "../../lib/archive/lib/paths.ts";
+ import "./fake.ts"; // 置き場所が一時フォルダかの点検
+ 
+@@ -58,20 +60,34 @@ describe("試験の置き場所", () => {
+ });
+ 
+ describe("プロセスの印", () => {
+-  test("自分のプロセスかはコマンドラインで見る", () => {
+-    expect(isOurs(process.pid, "bun")).toBe(true);
+-    expect(isOurs(process.pid, "collector.ts")).toBe(false);
+-    expect(isOurs(0, "bun")).toBe(false);
++  test("ps が成功しても出力が空なら、確かめられない（null）と読む", () => {
++    // ps は負荷の高い機械で「成功したが出力が空」を返すことがある。空を「印を含まない」と読ませると、
++    // acquire は生きている持ち主の錠を消して取り直す側へ倒れる（isOurs の決め方は structure.test.ts で見る）
++    const out = (s: string) => ({ exitCode: 0, stdout: new TextEncoder().encode(s), stderr: new Uint8Array() }) as never;
++    const spy = spyOn(Bun, "spawnSync").mockReturnValueOnce(out("")).mockReturnValueOnce(out("  \n")).mockReturnValueOnce(out("bun test\n"));
++    try {
++      expect(posix.commandLine(process.pid)).toBeNull();
++      expect(posix.commandLine(process.pid)).toBeNull();
++      expect(posix.commandLine(process.pid)).toBe("bun test");
++    } finally {
++      spy.mockRestore();
++    }
+   });
+ 
+   test("印の pid が別のプロセスに使い回されていたら、印は古いとみなして取り直す", () => {
+     const p = join(DATA_DIR, "guard-test.pid");
+-    writeFileSync(p, String(process.ppid)); // 生きているが、collector.ts ではないプロセス
+-    expect(acquire(p, "collector.ts")).toBe(true);
+-    expect(holder(p)).toBe(process.pid);
+-    release(p);
+-    writeFileSync(p, String(process.ppid));
+-    expect(acquire(p)).toBe(false); // 目印を渡さなければ、生きている pid には譲る
++    // 持ち主のコマンドラインは固定する（実物に尋ねると、空を返す機械でこの試験が揺れる）。pid を生きているものにするため、ppid はそのまま使う
++    const spy = spyOn(os, "commandLine").mockReturnValue("editor --wait");
++    try {
++      writeFileSync(p, String(process.ppid)); // 生きているが、collector.ts ではないプロセス
++      expect(acquire(p, "collector.ts")).toBe(true);
++      expect(holder(p)).toBe(process.pid);
++      release(p);
++      writeFileSync(p, String(process.ppid));
++      expect(acquire(p)).toBe(false); // 目印を渡さなければ、生きている pid には譲る
++    } finally {
++      spy.mockRestore();
++    }
+   });
+ 
+   test("同じ印を取る入口が複数あるときは、目印を配列で渡す（どれかに当たれば持ち主は生きている。別の入口の持ち主の印を、使い回しと取り違えて奪わない）", () => {
