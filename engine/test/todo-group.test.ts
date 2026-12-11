@@ -1,4 +1,4 @@
-// TODO の一覧の組み方（todo.js の render）。いちばん上の見出しは区分（あなたのTODO・待ち）で固定したまま、その中を選んだ見方（印ごと・PJ ごと）で組み直す。
+// TODO の一覧の組み方（todo.js の render）。いちばん上の見出しは区分（あなたのTODO・待ち）で固定したまま、その中を選んだ見方（印ごと・PJ ごと・なし）で組み直す。
 // ブラウザーは使わず、要素を作る document と、控えの置き場（localStorage）だけを代わりに置く（見た目ではなく、何が並ぶかを見る）
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
@@ -100,11 +100,11 @@ describe("TODO の一覧の組み方：いちばん上の見出しは区分、�
     expect(ids(waiting)).toEqual(["t4"]);
   });
 
-  test("前の版の控え（turn）は印ごととして読む。切り替えの札は「印ごと」「PJ ごと」", async () => {
+  test("前の版の控え（turn）は印ごととして読む。切り替えの札は「印ごと」「PJ ごと」「なし」", async () => {
     const page = pageOf(await renderOf("turn"));
     const sw = kids(page).find((k) => has(k, "group-sw"))!;
-    expect(sw.kids.map((k) => k.textContent)).toEqual(["印ごと", "PJ ごと"]);
-    expect(sw.kids.map((k) => k.attrs["aria-pressed"])).toEqual(["true", "false"]);
+    expect(sw.kids.map((k) => k.textContent)).toEqual(["印ごと", "PJ ごと", "なし"]);
+    expect(sw.kids.map((k) => k.attrs["aria-pressed"])).toEqual(["true", "false", "false"]);
     expect(sw.kids[0].attrs.title).toContain("あなたのTODO・待ちの見出しは残り");
     expect(subs(turns(page)[0]).map(head)).toEqual([["新規", "1 件"], ["返信あり", "1 件"], ["印なし", "1 件"]]);
   });
@@ -123,7 +123,24 @@ describe("TODO の一覧の組み方：いちばん上の見出しは区分、�
     expect(subs(waiting).map(head)).toEqual([["採用", "1 件"]]);
   });
 
-  test("済んだの帯は、どちらの見方でも今のまま（中のまとまりを作らない）", async () => {
+  test("なしを押すとその場で組み直し、端末に覚える。区分の見出しは残り、中はまとめずに机の順で並ぶ", async () => {
+    const box = await renderOf();
+    const sw = kids(pageOf(box)).find((k) => has(k, "group-sw"))!;
+    sw.kids[2].listeners.click![0](); // 押す
+    expect(JSON.parse(mem.get("ws.todo.group")!)).toBe("none");
+    const page = pageOf(box);
+    const sw2 = kids(page).find((k) => has(k, "group-sw"))!;
+    expect(sw2.kids.map((k) => k.attrs["aria-pressed"])).toEqual(["false", "false", "true"]);
+    expect(sw2.kids[2].attrs.title).toContain("あなたのTODO・待ちの見出しは残り");
+    expect(turns(page).map(head)).toEqual([["あなたのTODO", "3 件"], ["待ち", "1 件"]]);
+    const [todo, waiting] = turns(page);
+    expect(subs(todo)).toEqual([]);
+    expect(ids(todo)).toEqual(["t1", "t2", "t3"]);
+    expect(subs(waiting)).toEqual([]);
+    expect(ids(waiting)).toEqual(["t4"]);
+  });
+
+  test("済んだの帯は、どの見方でも今のまま（中のまとまりを作らない）", async () => {
     const page = pageOf(await renderOf("pj"));
     const done = kids(page).find((k) => has(k, "todo-done"))!;
     expect(head(done)).toEqual(["済んだ", "1", "直近 7 日"]);

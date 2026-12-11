@@ -1,6 +1,6 @@
 // TODO：ユーザーのやること。いちばん上の見出しは区分（あなたのTODO が先、待ち、区分がおかしいものは最後）で、切り替えが変わってもここは動かない。
-// その中を、上の帯の切り替えで選んだ見方（印ごと＝新規・返信あり・秘書の番、PJ ごと＝案件）で組み直す。選んだほうはこの端末に覚える。
-// 印ごとはあなたのTODO の中だけを組み直す（サーバーは済んでいない TODO すべてに印を入れるが、画面は待ちの行には出さない）。PJ ごとは区分のどちらにも当て、PJ のないものはその中で最後に置く。
+// その中を、上の帯の切り替えで選んだ見方（印ごと＝新規・返信あり・秘書の番、PJ ごと＝案件、なし＝分けない）で組み直す。選んだほうはこの端末に覚える。
+// 印ごとはあなたのTODO の中だけを組み直す（サーバーは済んでいない TODO すべてに印を入れるが、画面は待ちの行には出さない）。PJ ごとは区分のどちらにも当て、PJ のないものはその中で最後に置く。なしは区分の見出しの中を分けない。
 // 見出しを押すと畳める（こちらもこの端末に覚える）。
 // 一覧の行に出すのは題名だけ。その上に札を 1 段置き、左から番号（t218）・印（新規・返信あり・秘書の番）か区分（待ち）・PJ を並べる。
 // 札の意味は、カーソルを合わせたときのチップ（title 属性。重さの札と同じ仕組み）で出す。
@@ -27,9 +27,12 @@ export function dueClass(due) {
 }
 
 // 一覧の見方。切り替えは見出しの帯に置き、選んだほうをこの端末に覚える（store のならい）。
-// 前の版の「区分ごと」（turn）は、印ごと（mark）として読む（pj でなければ mark。移し替えはしない）
+// 前の版の「区分ごと」（turn）は、印ごと（mark）として読む（mark・pj・none のどれでもない値は mark。移し替えはしない）
 const GROUP = "todo.group";
-const groupMode = () => (store.get(GROUP, "mark") === "pj" ? "pj" : "mark");
+const groupMode = () => {
+  const v = store.get(GROUP, "mark");
+  return v === "pj" || v === "none" ? v : "mark";
+};
 
 migrateFold(store, fold); // 前の版の「済んだ」の開け閉めを引き継ぐ
 
@@ -109,7 +112,7 @@ function row(t) {
   });
 }
 
-// 見方の切り替え（見出しの帯の右端、時計の印の左に置く）。どちらの見方でも、区分（あなたのTODO・待ち）の見出しは消えない。
+// 見方の切り替え（見出しの帯の右端、時計の印の左に置く）。どの見方でも、区分（あなたのTODO・待ち）の見出しは消えない。
 // 押したらその場で組み直し、次に開いたときも同じ見方にする
 function groupSwitch(ui) {
   const cur = groupMode();
@@ -119,6 +122,7 @@ function groupSwitch(ui) {
     { class: "group-sw", role: "group", "aria-label": "一覧の見方" },
     b("mark", "印ごと", "印（新規・返信あり・秘書の番）ごとにまとめて見る。あなたのTODO・待ちの見出しは残り、待ちの並びは変わらない"),
     b("pj", "PJ ごと", "PJ（案件）ごとにまとめて見る。あなたのTODO・待ちの見出しは残り、PJ のないものはその中で最後"),
+    b("none", "なし", "まとめずに並べる。あなたのTODO・待ちの見出しは残り、中はまとめない"),
   );
 }
 
@@ -140,8 +144,9 @@ const markHead = (m) =>
     : h("span", { class: "tag", text: "印なし", title: "印なし：印が読めないときだけ出る" });
 
 // 区分の中の組み方（選ばれた見方）。返り値は中のまとまり（{ key, head, items }）で、空なら分けない。
-// 印ごとはあなたのTODO の中だけを組み直す（印は済んでいない TODO すべてに入る。待ちの行に画面が出さないだけ）。PJ ごとは、あなたのTODO にも待ちにも当てる
+// 印ごとはあなたのTODO の中だけを組み直す（印は済んでいない TODO すべてに入る。待ちの行に画面が出さないだけ）。PJ ごとは、あなたのTODO にも待ちにも当てる。なしは、区分の見出しの中を分けない
 function innerGroups(g, mode) {
+  if (mode === "none") return [];
   if (mode === "pj") return groupByPj(g.items).map((p) => ({ key: `todo:${g.turn}:pj:${p.pj}`, head: [h("span", { class: "tag", text: p.pj })], items: p.items }));
   if (g.turn) return [];
   return groupByMark(g.items, S.desk?.mark ?? {}, MARKS).map((m) => ({ key: `todo:${g.turn}:m:${m.mark || "none"}`, head: [markHead(m.mark)], items: m.items }));
