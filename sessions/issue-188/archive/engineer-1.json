@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #188: Todo一覧の見直し: 行レイアウト・印の色・優先度リング・PJ表示・ダイアログの待ち\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #187\n\n# 背景\n\n親 issue #187「Todo一覧を見やすくする」で計画が了承されました。本人からの追加条件が 2 つあります。\n\n1. **待ちと秘書の番の色は同じにしない**（計画案の「両方灰」は却下。別の色にする）\n2. **PR を作る前にスクリーンショットで見せる**（了承を得てから親が PR を開く。あなたは PR を開かないこと）\n\n計画の全文は #187 のスレッドを参照。実装方針は確定済みで、残る決定はありません。\n\n# 対象ファイル\n\n- `engine/public/js/views/todo.js`（todoRow。作業の行 `listRow` は対象外）\n- `engine/public/js/views/turns.js`（priorityTag・prioritySelect・pjTag・MARK_LABELS・MARK_TIPS）\n- `engine/public/style.css`（行のグリッド 847〜879・モバイル 997 付近・札の色変数・ダークモード）\n- `engine/public/js/views/todo-dialog.js`（待ち札 stateTag 171〜179、dlg-meta 233 付近）\n- `engine/lib/core/desk-types.ts`（MARK_LABEL。道具の文と画面の両方がこれを参照する）\n- 関連テスト: `todo-view.test.ts`・`todo-row.test.ts`・`todo-dialog.test.ts`・`template.test.ts`（198 行目付近に「秘書の番」の文言）・`tools.test.ts`（chatNotice が「印：秘書の番」を出す。665・668 行目付近）\n\n# 作業内容\n\n## 1. 行内レイアウトの 1 段化\n\n現状は上段に番号・印・PJ、下段に題名全幅（style.css:866 の 2 段グリッド）。次の 1 段の構成に変える。\n\n`[印] [題名（左に伸ばす。長いときは 2 行まで折り返し）] …… 右側に [PJ] [期限] [優先度リング] [番号]`\n\n- 印（新規・返信あり・実施中・待ち）は題名のすぐ左。札の幅は固定（文字数は 2〜4 字でそろう）\n- PJ は最大 20 字の自由文なので右側の欄で最大幅を決めて省略、全文は title 属性のチップ\n- 期限・番号も右側に固定幅の欄。行の間で縦の位置がずれないこと。行の高さは題名が折り返したときだけ変わる\n- 既存の挙動を壊さない: 行を押すと詳細が開く（行に重ねたリンク）、優先度は選択できる（リンクの外に select）、aria-label の読み上げ\n- モバイルのブレークポイント（style.css 997 付近）も同じ構成に合わせる\n\n## 2. 印の色の組み替え（本人の条件: 待ち ≠ 秘書の番）\n\n基準は「人が見るべきものが注意を惹く」。\n\n- 返信あり（あなたが動くべき状態）→ 赤（danger 系。今は灰）\n- 新規（まだ見ていない）→ 黄（warn 系）\n- 秘書の番 → 灰（neutral。あなたの行動が不要な間は静かに）\n- 待ち → 青系の静かな色（灰と明確に区別できること。accent と同系で薄めの色を推奨。ライト・ダーク両方で判別できる値を選ぶ）\n- 期限の赤・黄は残す（印は丸い札、期限は日付の札で形が違う）\n- 見出しの札（markHead）は行の札と同じ部品なので自動的に変わる\n- `--mark-owed`・`--turn-waiting` など変数で定義し、ライト（style.css 42〜44 付近）とダーク（94〜95 付近）の両方を書き換える\n\n## 3. 優先度リング\n\n数字の周りに円グラフのような帯。大きさは今のままで、select（`.sel-pri`）と札（`.tag.pri`）の両方に付ける。\n\n- 帯の埋まり具合 = 値の割合（0〜100）。CSS の円錐グラデーション（conic-gradient）で描く。画像は使わない\n- 色は緑（0）→ 黄 → 赤（100）。向きは値が大きいほど赤（一覧は優先度の順に並ぶので、赤いものが上に集まる）\n- 色は JS で hue を計算して CSS 変数に渡すか、値の刻みごとの class のどちらか。テストの見え方と相談して選び、選んだ理由を報告に書く\n\n## 4. PJ の接頭辞を外す\n\n`pjTag`（turns.js:37）の `PJ ` 接頭辞を取り、案件名だけの札にする。\n\n## 5. 「秘書の番」を「実施中」に改名\n\n本人がこの印を「実施中」と呼んでいて、改名は計画で了承済み。\n\n- `MARK_LABEL`（desk-types.ts）・`MARK_LABELS`・`MARK_TIPS`（turns.js）・テンプレートの文言・テストの期待値を一貫して変える。`grep -rn \"秘書の番\" engine/ tools/` で全箇所を出して、画面・道具の文・テンプレート・テストを通しで更新する\n\n## 6. 番号の札を地味にする\n\n`tag-id` から枠線を外し、薄い色にする（参照用の情報。題名と印を引き立たせる）。\n\n## 7. ダイアログの待ちの強化\n\n待ちの札はすでに出る（todo-dialog.js:177）。足すのは「いつから待っているか」。\n\n- 区分の変化の記録（`S.desk.changes`。turn が waiting になった記録の ts）から待ちになった日時を出す\n- 記録が snapshot に届かない・読めない場合は、使える最も近い信号（updatedAt など）にして、選んだ理由を報告に書く\n- 出し方（札のチップに時刻、札の横に小さく出すなど）はスクショで見える形で決める\n\n# スクリーンショット（PR の前の了承ゲート）\n\n1. playwright-core（package.json の依存。1.65.1）とシステムの chromium（/usr/bin/chromium）でヘッドレス撮影する\n2. 下見のページはコミットしない（/tmp に置く）。`engine/public/style.css` を実際に読み込んで描くこと（その PR の見た目そのものが写るように）。ダークモードの付け方は theme-boot.js・theme.test.ts から確認する\n3. 撮る内容（ライト・ダーク両方）: 新規／返信あり／実施中／待ち／済みの行、優先度 0・50・90 のリング、PJ あり・なし・長い PJ の省略、期限あり（期限切れ・3 日以内）・なし、詳細ダイアログの待ち（いつから待ちか含む）\n4. `attach_file` で添付し、close の summary に貼り付け markdown を入れる\n\n# 制約\n\n- 見た目の判断はこの issue のスレッドに置く（原因・選んだ理由とともに）。PR は開かない（親が了承後に開く）\n- テストの流し方は `.github/atomaton/config.yaml` の `test` の 1 本（`--isolate` 付き bun test）。流し方の注意は docs/development.md 19〜21 行目。`(fail)` を grep で確認する\n- 画面の挙動（押して詳細、優先度の選択、チップ）を壊さない\n\n# 受け入れ基準\n\n- 行が 1 段になり、印・PJ・期限・優先度の欄の幅が行の間でそろう\n- 待ちと実施中（旧・秘書の番）の札の色が違う\n- リングの色と埋まり具合が値で変わる（0=緑無埋め、100=赤満埋め）\n- PJ 札に接頭辞がない\n- ダイアログで待ちと、いつから待ちかが分かる\n- 「実施中」への改名が画面・道具の文・テンプレート・テストまで一貫している\n\n# 閉じ条件\n\nこの issue のブランチに全変更が push されていること、テストの通しに `(fail)` がないこと、ライト・ダークのスクショがこのスレッドに添付済みであること。この 3 つが自分で確認できる形で揃ったら close する。PR を開くかどうかは親 #187 の判断なので、開かないこと。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-188",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T10:49:04Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "81b1ae76203d240d04b72857cc9d60930d9df760ffbcb227ec7eb02b020adff9",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
