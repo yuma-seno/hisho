@@ -18,7 +18,10 @@ export const posix: Platform = {
   commandLine(pid) {
     if (!Number.isInteger(pid) || pid <= 0) return null;
     const r = Bun.spawnSync(["ps", "-o", "args=", "-p", String(pid)], { stdout: "pipe", stderr: "ignore" });
-    return r.exitCode === 0 ? decode(r.stdout).trim() : null;
+    if (r.exitCode !== 0) return null;
+    // ps は負荷の高い機械で「成功したが出力が空」を返すことがある。空を「印を含まない」と読ませると、
+    // 呼び手（lock.ts の acquire）が生きている持ち主の錠を消して取り直すので、確かめられない（null）に寄せる
+    return decode(r.stdout).trim() || null;
   },
   // 子をプロセスグループごと落とす（Edge と常駐の子は、browser.ts・supervise.ts が POSIX で detached（新しいグループ）で起こす。engine/lib/os/proc.ts の killTree と同じ形）
   killTree(pid) {
