@@ -603,11 +603,11 @@
           }
         }
       ],
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7612831404,
-        "agent": "engineer"
-      }
+        "agent": "engineer",
+        "github_comment_id": 7612831404
+      },
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -1184,16 +1184,245 @@
       "role": "tool",
       "content": "{\"number\":186,\"url\":\"https://github.com/yuma-seno/hisho/pull/186\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-a665cd819c357ec1"
+    },
+    {
+      "role": "user",
+      "content": "PR #186: チャットを開き直したときに、未読の線へスクロールを飛ばさない\n**Linked Issue:** #185\n\n/reviewer\n\nPart of #185\n## 何が起きていたか\n\nPWA を裏に回して戻すと `resume()` が走ります。`resumeUnread(T.unread, T.intent === BOTTOM)` が「いちばん下を見ていた」を `move: true` に写し、最新の窓が届いたあとの `openUnread()` が未読の線を画面の上端へ置いていました（`apply()` の act `\"top\"`）。開き直す前の位置（いちばん下）から会話の途中へ飛ぶので、秘書の書き込みが多いほど着地点が最新から離れ、中途半端な位置に見えていました（Issue #185）。\n\n## 変更\n\n- `engine/public/js/views/talk-logic.js` — `resumeUnread` から `atBottom` を外し、引数は `prev` だけに。`move` は開いた直後の決め直し（`prev.move`）の引き継ぎだけで決まります。\n- `engine/public/js/views/talk.js` — `resume()` の呼び出しを `resumeUnread(T.unread)` に。戻り処理のコメントに「位置は動かさない」を、`openUnread()` のコメントに「線を上端へ置くのは開いたときだけ」を書きました。\n- `engine/test/talk-logic.test.ts` — `resumeUnread` の試験を新しい引数・期待値に更新。「戻ったとき」の試験に `move === false` を足しました。\n- `docs/design.md` — チャットの行を「線を上端へ置くのは開いたときにいちばん下を見ていたときだけ。戻ったとき・フォーカスが戻ったとき・つなぎ直したときは線を引くだけで、スクロールは動かさない」に書き直しました。\n\n開いたとき（`show()`）の動き（`move: !route.focus` と `openUnread()` の `seek`（`top: true`））は変えていません。戻ったときに位置が動かないのは、`intent` を変えないためです：いちばん下にいたなら `intent` は `BOTTOM` のままで `apply()` が下に置き、途中を読んでいたなら `FREE` のままで何もしません。\n\n## 検証\n\n- `bun test engine/test/talk-logic.test.ts` — 40 pass / 0 fail\n- config.yaml の test ジョブと同じ `bun test --isolate --path-ignore-patterns=...`（4 ファイル + e2e/installer を除外）— 2165 pass / 30 skip / 0 fail（120 ファイル）\n- `scan-secrets.ts` はコミット前だったので 0 コミットでした。CI のジョブで走ります。\n\n## 確かめられていないこと\n\n実機（PWA）での確認はしていません。この修正のあとも開き直しで位置が動くなら、ブラウザー自身がスクロールを復元する別の経路（`scrollRestoration`・���クロール固定）が残っています。それはこの原因とは別で、この変更では触っていません。\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48732682328)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T07:02:32Z",
+        "event_type": "pr_opened",
+        "id": "pr-186",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T07:06:27Z",
+        "event_type": "issue_comment",
+        "id": 7612908078,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "マージしました。マージを止める欠陥はありませんでした。\n\n変更の核は `engine/public/js/views/talk-logic.js:596` の `resumeUnread` から「いちばん下を追っていた」を外したことで、戻り処理（`engine/public/js/views/talk.js:528`）が線へ置く合図を持たなくなっています。未読の線を上端へ置くのは `engine/public/js/views/talk.js:546` で `u.move` が真のときだけなので、開き直しではスクロールは動きません。戻ったときに位置が動かないのは `intent` に触れていないためで、いちばん下にいたなら `apply()` が下のまま、途中を読んでいたなら `FREE` のままで何もしません。開いたとき（`show()` の `move: !route.focus`）の動きは変わっていません。\n\n<details><summary>差分の外側で確かめたこと</summary>\n\n- 削った引数 `atBottom` の利用者は `resumeUnread` の 2 箇所（`talk.js:528` と試験）だけで、ほかに呼び出しはありません。`dev/mutate/cases/` の書き換えも旧い行に当てていないので、変異試験の当て先は壊れていません。\n- `BOTTOM` は `talk.js:55`・`280`・`546` でいまも使われており、未使用の import は残っていません。\n- `engine/public/js/views/*.js` はビルド生成物ではありません。`package.json` にビルド手順がなく、試験が `../public/js/views/talk-logic.js` を直接読み込んでいます。`docs/design.md` も生成物ではなく、直接書く文書です。\n- ソースの字面を見る試験（`engine/test/md-link.test.ts`・`engine/test/talk-review.test.ts:252`）は、今回変えた行を当て先にしていません。\n- 仕様（`docs/design.md:243`）の新しい文はコードと合っています。線を上端へ置く経路は `talk.js:546` の 1 つだけです。\n- CI は head（`a969cab`）で `atomaton-check` が success でした。\n\n</details>\n\n確かめられていないことは PR 本文の記載どおりで、実機（PWA）での確認はありません。この修正のあとも開き直しで位置が動くなら、原因はブラウザー自身のスクロール復元で、この変更の外側です。\n\n余談として、PR 本文の「スクロール固定」が 1 語だけ文字化けしています（`���クロール固定`）。\n\n\n---\n_Tokens: 921675 total (906116 prompt + 15559 completion, 829605 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48733254859) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T07:06:43Z",
+        "event_type": "pr_comment",
+        "id": 7612913369,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/docs/design.md b/docs/design.md\nindex 829f45c..ffbba83 100644\n--- a/docs/design.md\n+++ b/docs/design.md\n@@ -240,7 +240,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時\n | TODO（`#/todo`。アプリを開いたとき・行き先を書かない URL・知らない行き先の最初の画面） | 上にタブ［TODO］［秘書の作業］（右上に変化の一覧への時計の印）。タブの右に一覧の見方の切り替え［印ごと］［PJ ごと］［なし］を置き、どれで見るかはこの端末に覚える。スマホの幅で 1 段に収まらないときは、切り替えを次の段に回す（札を縮めて字を折らない）。どの見方でも、いちばん上の見出しは区分（あなたのTODO・待ちの順）のままで、その中を選んだ見方で組み直す。なしは、区分の中をまとめずにそのまま並べる（区分の見出しは残る）。印ごとは、あなたのTODO の中を印（新規・返信あり・秘書の番の順。印が読めない行は最後）の畳める見出しにまとめ（既定は開く）、待ちの中は分けない。PJ ごとは、区分の中を PJ の値ごとに畳める見出しにまとめ（既定は開く）、「PJ なし」を最後に置く（値の名前の順）。いちばん上に、秘書が書いた次の一手を 1 行（空なら出さない。t12・m12・s3 は押せる）。区分の見出し（あなたのTODO・待ちの順。色は `--turn-none`（灰）・`--turn-waiting`（橙））。行の左上は札で、左から番号（t218）・印（無印は `new`・`answered`・`owed`＝新規・返信あり・秘書の番。チャットの書き込みだけで決まる。待ちは「待ち」）・PJ（付いているときだけ。付いていない行には出さない）。札の意味は、カーソルを合わせたときのチップ（`title` 属性）で出す。済んだは、どれも畳める見出し（既定：区分は開く・済んだは閉じる。この端末に覚える）。行に出すのは題名だけで（説明文は出さない）、題名は札の段の下に全幅で置く（札を題名の横に並べると題名が 1〜2 行で読めなくなるため）。題名の右に重さ・優先度（おかしい値は札）・期限を決まった幅の列で置く（題の長さで位置が動かない。狭い画面では札・題名・右の列をこの順に縦へ積む）。行に ✓ は置かない。押すと詳細のダイアログ（下）。ユーザーが直せるのは優先度だけで、区分を直す口はない。重さは秘書が付ける札（軽・中・重の 1 字だけ。付けていない TODO には出さない）。優先度の札は選択になっていて、押すと 0〜100 を 10 刻みにした 11 個（今の値が 10 刻みでなければ、その値も足した 12 個）が出て、選ぶと変わる（数字は打たない。押す → 選ぶ の 2 手。済んだ TODO と、値の無い・おかしいものは札のままで、押せない）。変えると `todoPriority` を送り、サーバーが机に書き換えて一覧を配り直すので、並びはその場で入れ替わる。行に重ねたリンクは、優先度の列の下に敷かない（選択を押せるように）。期限は保存した日付に曜日を付けて出す（11/12（木）。今年でなければ年も：2027/1/4（月））。並びは、区分 → 優先度の高い順（優先度のないもの・おかしいものは後ろ）→ 期限の近い順（期限のないもの・日付として読めないものは後ろ）→ 最後に変わったもの（`updatedAt`）が上（`todo_list` も同じ）。済んだは済んだ時刻が上。7 日より前に済んだ TODO は一覧に出ず、番号で指されたときだけ詳細に開く（`refLookup`）。秘書の作業のタブは、作業を優先度の高い順（同じなら入れた順）に出し、行に優先度を出す |\n | TODO の詳細（`#/todo/t12`。ダイアログ） | PC は中央（幅は標準 640px・設定でワイド 860px。幅は CSS の変数 1 本 `--dlg-w` にまとめ、設定がその値を替える。ほかの native のダイアログは替えない）、スマホは余白と角丸のある枠（上下に余白。中だけが動く）で、外（背景）を押すか、右上の ×、Esc、戻るの操作で閉じる（変換中の Esc では閉じない。Esc は、重なった画像・図の拡大やメニューがあれば、そちらだけを閉じる）。上の帯に ID・「変化」・「済んだにする」（済んだ TODO では「戻す」。確かめを出す）・×。続けて題名、状態（印〔新規・返信あり・秘書の番〕か待ち）・重さ・優先度・期限・PJ（TODO の優先度はここでも選び直せる。済んだ TODO と作業 s は札のまま。PJ は読むだけ。付けるのは秘書）。済んだ TODO は、閉じた理由（最後の done の要約。詳しい説明があれば押すと開く）を題名の下に出す。続いて元の箱（`quote` の引用と `link` の札を 1 つの箱に。`link` が m の ID なら押すとチャットのその位置へ、最初の URL なら別タブで（札の名前は GitHub の Issue・PR が「リポジトリ #番号」・Teams が「Teams」・ほかはホスト名だけ）、ファイルのパスなら、画像と文字のファイルは画面のファイル表示で、ほか（Office・PDF など）はアプリで開く。それ以外（k の ID など）は札だけで、押せない）、本文の GitHub の Issue・PR の札（4 枚まで。元の箱と同じものは出さない）、本文（説明。下の「説明の HTML（TODO の本文。部品と色）」）。付いた作業（`memo`・`memoAt`）と関連メッセージは畳める（既定はどちらも閉じる。件数だけ見せ、押すと開く。関連メッセージは 0 件なら欄を出さず、送ったばかりの「送信中…」は畳みの外の、書く欄のすぐ上に出る）。「変化」は、その TODO の変化の行があるときだけ出て、変化の一覧をその TODO で絞って開く（`#/changes/t12`。絞り込みは経路に持ち、一覧の上の帯の × で外す）。関連メッセージは時刻順で、間に別の話があれば「間にほかの話 n 件」。その下に書く欄：送るとその TODO が付いたメッセージとしてチャットにも出る（画像も添えられる。書きかけは TODO ごとに控える。送れなかったら書いた文を欄へ戻して知らせる。その TODO がなくなっていたときは、チャットの書く欄へ戻す）。7 日より前に済んだ TODO も開ける。開いたときは先頭（題名）から見せる。詳細は、下の画面を描き直さず重ねるだけで、開いても閉じても下の画面の位置は動かない |\n | 変化（`#/changes`・`#/changes/<t の ID>`。TODO の一覧の右上の時計から。ページ） | TODO の変化を、TODO×日（JST）で 1 行（新しい日が先。いちばん新しい日だけ開く。1 行は前 → 今の差と、展開して途中の記録）で出す。ユーザー本人の操作・`mirror` の付いた記録・`agent` 向けの記録は出さない。`#/changes/<t の ID>` はその TODO の行だけに絞り（TODO の詳細のボタンから）、上の × で外す（履歴に積まず置き換える）。絞り込みでは、どの日もどの行も開いて出し、行の題名の代わりにその日の最後の記録の要約を出す（その TODO の履歴として読める）。絞り込みは、画面に届いている直近の変化の中から選ぶ。既読・未読はない。メニューには出さず、数も出さない |\n-| チャット（`#/chat`・`#/chat/m12`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と、帯から伸びる見出し（TODO ごとに 12 色の淡い色。番号で決まる。済んだ TODO・作業（`doneAt` がある）は灰。押すと詳細のダイアログ。チャットの位置は動かない）。日ごとの入れ物（`section.day`）に分け、日の見出し（「11/30（月）」。年が今年と違えば年も）が上端に留まり、その下に TODO の見出しが留まる。帯は日をまたぐと切れ、見出しが付き直る。見出しの右端の矢印（`.f-fold`）で帯を 1 本ずつ畳め、畳んだ帯は、その範囲のメッセージを画面から隠し（DOM にも出さない）、隠した所（帯の始まりの位置）に開いている帯と同じ見出し（`.flag` の題名・ID・区分。右端の矢印は開く向き）を残す（隠した件数は矢印の title に出る）。隠した範囲に帯の線は引かない。隠れた範囲にまたがる別の帯は、見えているメッセージだけで立て直すので、そこで切れる（同じ TODO が 2 本に分かれることもある）。その日に見えるメッセージが 1 件もなければ、日の見出しも出さない。未読の線は、そのメッセージが隠れている間は出さず（帯を開くと出る）、既読は隠れたメッセージを飛び越えて進めない（見えていないものを読んだことにしない）。畳み・開けの前後で、見えていたメッセージは同じ画面位置に留まる（いちばん下を追っていたときは、いちばん下のまま）。隠れているメッセージも検索には当たり、押すと帯が開いてそこへ飛ぶ。⌥B（この端末の `store` の `band.key`。設定で変えられる）でまとめて開け閉めする（開いている帯が 1 本でもあれば全部畳み、なければ全部開く。字を打っている間は効かせない）。新着のメッセージの帯と、リンク・通知で飛んだ先（`flashAt`）のメッセージの帯は自動で開く（隠れているメッセージに新着が付いたときも同じ）。畳みは端末ごとに `fold` の `band:<t の ID>`（既定は開く。同じ TODO が別の日の帯として現れても同じ控え）。既読は `chat-read.json` の位置 1 つ（全端末で共通）：画面が前に出ていて（PC は窓にフォーカスもあり）、TODO の詳細を開いていなくて、メッセージの下の縁が画面の中にあれば、止まって 0.4 秒後に `chatRead` を送って位置を進める（進むだけ）。未読の最初（位置より新しい、あなた以外のメッセージの最初）は、開いたとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときに、最新の窓が届いてから決め直し、その上に文字のない細い線を引く（決めるまで既読は付けない）。いちばん下を見ていたとき（開いた直後を含む）だけ、線を上端（日・TODO の見出しの下）へ置く。上を読んでいたとき・飛んだときは、線を引くだけ。未読がなければいちばん下から始める。線は読んでいる間は動かさない。書く欄は下に固定（画像も添えられる）。送信は `nonce` を付けて端末に控え、`chatAck` が来るまで、つなぎ直すたびに同じ `nonce` で送り直す。読み取り専用のときは書く欄を止めて帯を出す。「次にやること」は出さない |\n+| チャット（`#/chat`・`#/chat/m12`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と、帯から伸びる見出し（TODO ごとに 12 色の淡い色。番号で決まる。済んだ TODO・作業（`doneAt` がある）は灰。押すと詳細のダイアログ。チャットの位置は動かない）。日ごとの入れ物（`section.day`）に分け、日の見出し（「11/30（月）」。年が今年と違えば年も）が上端に留まり、その下に TODO の見出しが留まる。帯は日をまたぐと切れ、見出しが付き直る。見出しの右端の矢印（`.f-fold`）で帯を 1 本ずつ畳め、畳んだ帯は、その範囲のメッセージを画面から隠し（DOM にも出さない）、隠した所（帯の始まりの位置）に開いている帯と同じ見出し（`.flag` の題名・ID・区分。右端の矢印は開く向き）を残す（隠した件数は矢印の title に出る）。隠した範囲に帯の線は引かない。隠れた範囲にまたがる別の帯は、見えているメッセージだけで立て直すので、そこで切れる（同じ TODO が 2 本に分かれることもある）。その日に見えるメッセージが 1 件もなければ、日の見出しも出さない。未読の線は、そのメッセージが隠れている間は出さず（帯を開くと出る）、既読は隠れたメッセージを飛び越えて進めない（見えていないものを読んだことにしない）。畳み・開けの前後で、見えていたメッセージは同じ画面位置に留まる（いちばん下を追っていたときは、いちばん下のまま）。隠れているメッセージも検索には当たり、押すと帯が開いてそこへ飛ぶ。⌥B（この端末の `store` の `band.key`。設定で変えられる）でまとめて開け閉めする（開いている帯が 1 本でもあれば全部畳み、なければ全部開く。字を打っている間は効かせない）。新着のメッセージの帯と、リンク・通知で飛んだ先（`flashAt`）のメッセージの帯は自動で開く（隠れているメッセージに新着が付いたときも同じ）。畳みは端末ごとに `fold` の `band:<t の ID>`（既定は開く。同じ TODO が別の日の帯として現れても同じ控え）。既読は `chat-read.json` の位置 1 つ（全端末で共通）：画面が前に出ていて（PC は窓にフォーカスもあり）、TODO の詳細を開いていなくて、メッセージの下の縁が画面の中にあれば、止まって 0.4 秒後に `chatRead` を送って位置を進める（進むだけ）。未読の最初（位置より新しい、あなた以外のメッセージの最初）は、開いたとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときに、最新の窓が届いてから決め直し、その上に文字のない細い線を引く（決めるまで既読は付けない）。線を上端（日・TODO の見出しの下）へ置くのは、開いたときにいちばん下を見ていたときだけ。上を読んでいたとき・飛んだとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときは、線を引くだけで、スクロールは動かさない（開き直すたびに線へ飛ぶと、開き直る前の位置から奪われる）。未読がなければいちばん下から始める。線は読んでいる間は動かさない。書く欄は下に固定（画像も添えられる）。送信は `nonce` を付けて端末に控え、`chatAck` が来るまで、つなぎ直すたびに同じ `nonce` で送り直す。読み取り専用のときは書く欄を止めて帯を出す。「次にやること」は出さない |\n | 作業（`#/tasks`・`#/tasks/s3`） | 開いているものと、7 日以内に済んだもの。押すと memo が開く。読むだけ。7 日より前に済んだ作業を番号で指されたとき（チャットの s・作業に移った古い t のリンク、`#/tasks/s3`）は、サーバーから引いて 1 件だけ下に出す（`refLookup`）。TODO（`#/todo/t12`）は、一覧にない 7 日より前に済んだ TODO でも、詳細のダイアログを開く（サーバーが引く）|\n | 設定（`#/settings`。⌘+,（Ctrl+,）でも開く。入力欄に字を打っている間は効かせない） | 画面の明るさ・Enter で送るか（オンにすると Enter で送り Shift+Enter で改行。書く欄の案内の文も替える。既定はオフ）・TODO の詳細の幅（標準 640px・ワイド 860px）・帯をまとめて開け閉めするキー（既定 ⌥B。押したい組合せを 1 つ受け付け、`e.code` と修飾キーで控える。Esc と修飾キーだけの押下は取らない）。端末ごとの項目は localStorage（`ws.*`）にだけ控え、サーバーには送らない（ほかの端末・PC の本体には広がらない）。続けて、この端末の通知・サーバーとのつながり |\n | エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧は PJ ラベル（`agent.md` の `pj`。未設定は「PJ なし」で最後）ごとに畳む（既定は開く。開け閉めはこの端末に覚える）。秘書は上に固定。まとめの中は要対応が先、あとは最後に動いた順。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・名前を変える（定義の label の行だけ書き換える）・PJ の付け替え（「その他」から。押すと小さい入力が出て、送ると `agent.md` の YAML の `pj` の行だけが書き変わる。空にすると外す。指示ではないので「定義が変わった」の知らせは出さず、会話も起こし直さない）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」（PJ も出す） |\ndiff --git a/engine/public/js/views/talk-logic.js b/engine/public/js/views/talk-logic.js\nindex 5dc3706..d569052 100644\n--- a/engine/public/js/views/talk-logic.js\n+++ b/engine/public/js/views/talk-logic.js\n@@ -590,8 +590,10 @@ export function readLimit(readId, hiddenIds) {\n // 読んだことにしてよいか。決め直し中（deciding）・最初の窓や机がまだ（loaded・desk）・前に出ていない（visible）・フォーカスがない（focused。PC の窓を出したまま別の窓を使っている間）・詳細のダイアログが開いている（dialog）・log に高さがない（height）間は付けない\n export const canMark = ({ shown, deciding, loaded, desk, visible, focused, dialog, height }) => !!(shown && !deciding && loaded && desk && visible && focused && !dialog && height > 0);\n \n-// 戻った・フォーカスが戻った・つながりが切れた：未読の最初を決め直す状態（最新の窓が届くまで待つ：wait）。開いた直後の「そこへ置く」（prev.move）は引き継ぐ。atBottom＝いちばん下を追っていた（決めたとき、線へ置いてよい）\n-export const resumeUnread = (prev, atBottom) => ({ seek: 0, move: !!prev?.move || atBottom, wait: true });\n+// 戻った・フォーカスが戻った・つながりが切れた：未読の最初を決め直す状態（最新の窓が届くまで待つ：wait）。\n+// 開いた直後の「そこへ置く」（prev.move）は引き継ぐが、戻ったときは線を引き直すだけでスクロールは動かさない。\n+// 戻ったときに置くと、開き直す前の位置（いちばん下）から線（会話の途中）へ奪われる\n+export const resumeUnread = (prev) => ({ seek: 0, move: !!prev?.move, wait: true });\n \n // 開いたとき・決め直すとき、どこへ置くか。items・hasMore＝手元、readId＝既読の位置、seek＝読み足した回数、max＝上限（回）、wait＝最新の窓を待っている。\n // { kind: \"line\", id }＝未読の最初（ここに線を引いて、ここへ置く）／{ kind: \"none\" }＝未読がない（いちばん下）／{ kind: \"older\" }＝古い方を読み足す（位置の境目が手元にまだ来ていない）／{ kind: \"wait\" }＝最新の窓が届くまで決めない。\ndiff --git a/engine/public/js/views/talk.js b/engine/public/js/views/talk.js\nindex 486e5b4..cb97996 100644\n--- a/engine/public/js/views/talk.js\n+++ b/engine/public/js/views/talk.js\n@@ -522,17 +522,17 @@ function markNow() {\n   if (id && send({ type: \"chatRead\", id })) T.sent = id;\n }\n // 画面が前に戻った・窓にフォーカスが戻った・つながりが切れた（@close）：未読の最初を決め直す。最新の窓を頼み、届いたら（on(\"chat\")）決める。決めるまでは既読を付けない。\n-// 開く前・最初の窓の前は show の流れが決める。続けて来る出来事（visibilitychange と focus）では頼み直さない\n+// 位置は動かさない（線を引き直すだけ）。開く前・最初の窓の前は show の流れが決める。続けて来る出来事（visibilitychange と focus）では頼み直さない\n function resume() {\n   if (!T.shown || !T.loaded || T.unread?.wait) return;\n-  T.unread = resumeUnread(T.unread, T.intent === BOTTOM);\n+  T.unread = resumeUnread(T.unread);\n   clearTimeout(seenTimer);\n   ask();\n }\n document.addEventListener(\"visibilitychange\", () => (document.visibilityState === \"visible\" ? (resume(), markSeen()) : clearTimeout(seenTimer)));\n window.addEventListener(\"focus\", () => (resume(), markSeen()));\n new MutationObserver(markSeen).observe(document.body, { attributes: true, attributeFilter: [\"class\"] }); // 詳細のダイアログ（body.dlg-open）を閉じたら、見えているものを読んだことにする\n-// 未読の最初を決める（開いたとき・決め直すとき）。あれば線を引く。いちばん下を追っていた（開いた直後を含む）ときだけ、線を上端へ置く。位置の境目が読み込んだ分にまだ来ていなければ、古い方を読み足す（返事の側から、また呼ぶ）。位置（desk）か最初の窓がまだなら、届いたときに呼ばれる\n+// 未読の最初を決める（開いたとき・決め直すとき）。あれば線を引く。線を上端へ置くのは、開いたときにいちばん下を追っていたときだけ（u.move。戻ったときは線を引くだけで、位置は動かさない）。位置の境目が読み込んだ分にまだ来ていなければ、古い方を読み足す（返事の側から、また呼ぶ）。位置（desk）か最初の窓がまだなら、届いたときに呼ばれる\n function openUnread() {\n   const u = T.unread;\n   if (!u || !T.loaded || !S.desk) return;\ndiff --git a/engine/test/talk-logic.test.ts b/engine/test/talk-logic.test.ts\nindex 1123f9d..82ef85f 100644\n--- a/engine/test/talk-logic.test.ts\n+++ b/engine/test/talk-logic.test.ts\n@@ -317,18 +317,19 @@ describe(\"既読（firstUnread・newestSeen・readAdvance・unreadPlan）\", () =\n     expect(canMark(ok)).toBe(true);\n     for (const [k, v] of Object.entries({ shown: false, deciding: true, loaded: false, desk: false, visible: false, focused: false, dialog: true, height: 0 })) expect(canMark({ ...ok, [k]: v })).toBe(false);\n   });\n-  test(\"決め直し（resumeUnread）：最新の窓まで待つ。いちばん下を追っていたとき・開いた直後の「置く」だけ、線へ置く\", () => {\n-    expect(resumeUnread(null, true)).toEqual({ seek: 0, move: true, wait: true });\n-    expect(resumeUnread(null, false)).toEqual({ seek: 0, move: false, wait: true });\n-    expect(resumeUnread({ seek: 3, move: true } as never, false)).toEqual({ seek: 0, move: true, wait: true });\n+  test(\"決め直し（resumeUnread）：最新の窓まで待つ。move は開いた直後の「置く」の引き継ぎだけで決まり、戻ったときは置かない\", () => {\n+    expect(resumeUnread(null)).toEqual({ seek: 0, move: false, wait: true });\n+    expect(resumeUnread({ seek: 0, move: false } as never)).toEqual({ seek: 0, move: false, wait: true });\n+    expect(resumeUnread({ seek: 3, move: true } as never)).toEqual({ seek: 0, move: true, wait: true });\n   });\n   test(\"待っている間は、線があっても決めない（wait）\", () => {\n     expect(unreadPlan({ items: [m(10), m(11)], hasMore: false, readId: \"m10\", seek: 0, max: 3, wait: true })).toEqual({ kind: \"wait\" });\n     expect(unreadPlan({ items: [m(10), m(11)], hasMore: false, readId: \"m10\", seek: 0, max: 3, wait: false })).toEqual({ kind: \"line\", id: \"m11\" });\n   });\n-  test(\"戻ったとき（手元 m1..m5・位置 m5）：最新の窓が届くまで決めず、窓（m1..m8）が届いてから m6 に線\", () => {\n+  test(\"戻ったとき（手元 m1..m5・位置 m5）：最新の窓が届くまで決めず、窓（m1..m8）が届いてから m6 に線。位置は動かさない\", () => {\n     const local = [1, 2, 3, 4, 5].map((n) => m(n));\n-    const u = resumeUnread(null, true);\n+    const u = resumeUnread(null);\n+    expect(u.move).toBe(false); // 開き直しただけでは線へ置かない\n     expect(unreadPlan({ items: local, hasMore: false, readId: \"m5\", seek: u.seek, max: 3, wait: u.wait })).toEqual({ kind: \"wait\" });\n     const merged = mergeItems(local, [1, 2, 3, 4, 5, 6, 7, 8].map((n) => m(n)));\n     expect(unreadPlan({ items: merged, hasMore: false, readId: \"m5\", seek: u.seek, max: 3, wait: false })).toEqual({ kind: \"line\", id: \"m6\" });\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-11T07:07:01Z",
+        "event_type": "pr_diff",
+        "id": "pr-186-diff",
+        "layer": "github-context",
+        "sha": "a969cab3",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9b0a8e0e2b8b9604",
+          "type": "function",
+          "function": {
+            "name": "get_issue",
+            "arguments": "{\"issue_number\": 185}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-807f9676929c48e8",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 186}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The PR merged. Now I need to judge whether what merged satisfies the issue's acceptance criteria, then conclude the issue with `request_close_issue`.\n\nAcceptance criteria from the issue:\n- `resumeUnread` takes only one argument, `move` is determined only by carrying over prev.move → met (talk-logic.js:596).\n- After resume (visibilitychange, focus, @close) the unread line is redrawn but scroll position does not move → met: `resume()` no longer passes atBottom; `openUnread()` only seeks when u.move is true.\n- Opening (show()) behaviour unchanged: `move: !route.focus` and `openUnread()`'s `seek` (top: true) untouched → met.\n- `bun test` (all engine/test) passes → I ran it: 2165 pass / 0 fail before merge. Merged head — should I verify test on merged head? The reviewer verified CI success on head a969cab. My merge already landed.\n\nLet me verify the merged state on the actual merged head to be careful — the merge is into... which branch? This issue #185 is presumably a child of a parent issue, in which case the PR base is the parent's branch. Let me check: the PR number 186, base was \"\" in the create result (unset). The merge: \"マージしました\" — reviewer merged. Where did it land? If this issue is a sub-issue of a parent, the base is the parent's branch. The issue #185 body has \"Part of #185\"? No — the PR says \"Part of #185\" which is the issue itself. Hmm, the reviewer's comment showed `Part of #185`, which is the parent-issue line — so the parent is #185 itself? That's odd. Actually \"Part of #185\" means the pull request is part of issue #185 (the issue it delivers), not necessarily a sub-issue relationship.\n\nWait — was this run on an issue with a parent? The prompt for this run says the machinery started me... Actually this is a re-entry run: \"After a pull request you opened has merged, you are started again on the issue\". So I'm on issue #185. The task is to judge and call `request_close_issue`.\n\nBut: `request_close_issue` checks the branch first and refuses while the branch's work has not been delivered upward. If the PR was merged into a parent's branch, then delivering upward... Let me check the PR base and issue parent.\n\nLet me check: get_issue(185) to see parent and state; get_pr(186) to see base and merged state.\n\nIf the PR merged into main directly, then request_close_issue should work.\n\nNote the previous session's own state: the \"reviewer\" agent merged the PR. Let me verify the merge actually happened and to which branch, and check the current branch state / whether the issue is already closed.\n\nLet me gather: get_issue 185, get_pr 186.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_39b7469a-1243-4516-b7f5-039d361e992c",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"kind\":\"issue\",\"closedAt\":null,\"createdAt\":\"2026-12-11T06:43:05Z\",\"labels\":[{\"id\":\"LA_kwDOWCo1o88AAAADGJoFTQ\",\"name\":\"atomaton/in-progress\",\"description\":\"Issue is being worked on by an Atomaton agent\",\"color\":\"0366d6\"}],\"number\":185,\"state\":\"OPEN\",\"title\":\"アプリを開き直すとスクロールがなぜか中途半端なところに移動する\",\"body\":\"PWAとしてインストールして使用している時、チャット画面を開いた状態で一旦他のアプリやタブに移動してから再度このアプリを開くと、めちゃくちゃ中途半端な位置にスクロールが移動してる。直せる？\",\"total_comments\":7,\"children\":[],\"pull_requests\":[{\"number\":186,\"title\":\"チャットを開き直したときに、未読の線へスクロールを飛ばさない\",\"state\":\"done\"}]}",
+      "tool_call_id": "chatcmpl-tool-9b0a8e0e2b8b9604"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"main\",\"createdAt\":\"2026-12-11T07:02:32Z\",\"headRefName\":\"atomaton/issue-185\",\"number\":186,\"state\":\"MERGED\",\"title\":\"チャットを開き直したときに、未読の線へスクロールを飛ばさない\",\"body\":\"/reviewer\\n\\nPart of #185\\n## 何が起きていたか\\n\\nPWA を裏に回して戻すと `resume()` が走ります。`resumeUnread(T.unread, T.intent === BOTTOM)` が「いちばん下を見ていた」を `move: true` に写し、最新の窓が届いたあとの `openUnread()` が未読の線を画面の上端へ置いていました（`apply()` の act `\\\"top\\\"`）。開き直す前の位置（いちばん下）から会話の途中へ飛ぶので、秘書の書き込みが多いほど着地点が最新から離れ、中途半端な位置に見えていました（Issue #185）。\\n\\n## 変更\\n\\n- `engine/public/js/views/talk-logic.js` — `resumeUnread` から `atBottom` を外し、引数は `prev` だけに。`move` は開いた直後の決め直し（`prev.move`）の引き継ぎだけで決まります。\\n- `engine/public/js/views/talk.js` — `resume()` の呼び出しを `resumeUnread(T.unread)` に。戻り処理のコメントに「位置は動かさない」を、`openUnread()` のコメントに「線を上端へ置くのは開いたときだけ」を書きました。\\n- `engine/test/talk-logic.test.ts` — `resumeUnread` の試験を新しい引数・期待値に更新。「戻ったとき」の試験に `move === false` を足しました。\\n- `docs/design.md` — チャットの行を「線を上端へ置くのは開いたときにいちばん下を見ていたときだけ。戻ったとき・フォーカスが戻ったとき・つなぎ直したときは線を引くだけで、スクロールは動かさない」に書き直しました。\\n\\n開いたとき（`show()`）の動き（`move: !route.focus` と `openUnread()` の `seek`（`top: true`））は変えていません。戻ったときに位置が動かないのは、`intent` を変えないためです：いちばん下にいたなら `intent` は `BOTTOM` のままで `apply()` が下に置き、途中を読んでいたなら `FREE` のままで何もしません。\\n\\n## 検証\\n\\n- `bun test engine/test/talk-logic.test.ts` — 40 pass / 0 fail\\n- config.yaml の test ジョブと同じ `bun test --isolate --path-ignore-patterns=...`（4 ファイル + e2e/installer を除外）— 2165 pass / 30 skip / 0 fail（120 ファイル）\\n- `scan-secrets.ts` はコミット前だったので 0 コミットでした。CI のジョブで走ります。\\n\\n## 確かめられていないこと\\n\\n実機（PWA）での確認はしていません。この修正のあとも開き直しで位置が動くなら、ブラウザー自身がスクロールを復元する別の経路（`scrollRestoration`・���クロール固定）が残っています。それはこの原因とは別で、この変更では触っていません。\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48732682328)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-807f9676929c48e8"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8555d78d63e4834c",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git status --short --branch | head -3 && git log --oneline -3 && git branch --show-current\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-977be86b2b93a1aa",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -n \\\"resumeUnread\\\" engine/public/js/views/talk-logic.js engine/public/js/views/talk.js engine/test/talk-logic.test.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "PR merged into `main`. Issue #185 still open, no parent, no children. So the merged change is on main (the delivery branch). Now I need to verify the merged head still has the change and satisfies the criteria, then call `request_close_issue`.\n\nLet me verify the merged state: fetch main and check talk-logic.js content. The worktree is on the branch atomaton/issue-185 or main? Let me check git status/branch and whether main contains the commit. Since `git fetch` may be classified as mutation? `git fetch` is not a mutation of history... The shell routes Git mutations to tools; read-only Git inspection runs normally. `git fetch` writes to the local repo — might be refused. Let me just try `git log --oneline -3` and read the file on the current worktree (which is presumably the merged branch or main after re-entry).\n\nAlso run `bun test engine/test/talk-logic.test.ts` on the merged tree to confirm the acceptance criterion \"bun test passes\" holds on what merged. And check the four acceptance criteria in the merged files.\n\nLet me check current HEAD.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_6f62756c-af2f-4714-970c-30c00958c02c",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"## main...origin/main\\na3d1ce2 Merge pull request #186 from yuma-seno/atomaton/issue-185\\nmain\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":328}",
+      "tool_call_id": "chatcmpl-tool-8555d78d63e4834c"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"engine/public/js/views/talk-logic.js:596:export const resumeUnread = (prev) => ({ seek: 0, move: !!prev?.move, wait: true });\\nengine/public/js/views/talk.js:15:import { acceptItem, anchorDelta, answeredIds, applyReply, BOTTOM, BUBBLE_IMG_MAX_H, bodyKey, canMark, chatSendMsg, failPlan, FREE, fromTodoOf, gestureEvents, haveLatestWindow, imgFail, imgRemember, imgReserve, imgSizes, inflightAck, inflightAdopt, inflightDrop, inflightHas, inflightResend, inflightRetry, inflightSettle, isUserScroll, mergeItems, newestSeen, nextIntent, numOf, pickAnchor, planPlace, readAdvance, readLimit, quoteHead, refSig, resumeUnread, seekPlan, seekStep, shiftAnchor, stickyTop, submitChat, unreadPlan, userGate, webStore, whyText } from \\\"./talk-logic.js\\\";\\nengine/public/js/views/talk.js:528:  T.unread = resumeUnread(T.unread);\\nengine/test/talk-logic.test.ts:3:import { answeredIds, canMark, chatSendMsg, draftEmpty, failPlan, groupByMark, groupByPj, groupByTurn, inflightAck, inflightAdd, inflightRetry, makeNonce, mergeDraft, dayGroups, firstUnread, mergeItems, newestSeen, numOf, quoteHead, readAdvance, resumeUnread, unreadPlan, sendWithBackup, threadOf, whyText } from \\\"../public/js/views/talk-logic.js\\\";\\nengine/test/talk-logic.test.ts:320:  test(\\\"決め直し（resumeUnread）：最新の窓まで待つ。move は開いた直後の「置く」の引き継ぎだけで決まり、戻ったときは置かない\\\", () => {\\nengine/test/talk-logic.test.ts:321:    expect(resumeUnread(null)).toEqual({ seek: 0, move: false, wait: true });\\nengine/test/talk-logic.test.ts:322:    expect(resumeUnread({ seek: 0, move: false } as never)).toEqual({ seek: 0, move: false, wait: true });\\nengine/test/talk-logic.test.ts:323:    expect(resumeUnread({ seek: 3, move: true } as never)).toEqual({ seek: 0, move: true, wait: true });\\nengine/test/talk-logic.test.ts:331:    const u = resumeUnread(null);\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":190}",
+      "tool_call_id": "chatcmpl-tool-977be86b2b93a1aa"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9eed9eb9a8ea95bd",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | tail -6\", \"timeout_seconds\": 1800}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-b8641cc30d203074",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -n 82,99p engine/public/js/views/talk.js && echo ---- && sed -n 535,549p engine/public/js/views/talk.js\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The worktree is on main at the merge commit. The merged content matches.\n\nNow check the acceptance criteria against the merged tree:\n\n1. `resumeUnread` takes one argument, `move` from prev.move only → `resumeUnread = (prev) => ({ seek: 0, move: !!prev?.move, wait: true })` ✓\n2. After resume, redraw line without moving scroll → resume() calls resumeUnread(T.unread) at talk.js:528 ✓; openUnread only seeks when u.move ✓ (line 546). Also visibilitychange/focus/@close all go through resume().\n3. show() unchanged: `move: !route.focus` at talk.js:84, openUnread's seek intact ✓\n4. `bun test` passes → run it on merged head to confirm.\n\nLet me run the focused test plus the full suite on the merged tree (fast, 16s).\n\nAlso worth checking that the merge didn't lose anything: diff of merge vs my commit — main is a merge commit of my branch; check `git show --stat a3d1ce2` maybe. Not necessary.\n\nLet me run the full suite on main.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_919f7327-820e-47c6-a3f9-a46d5d810761",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\\n 2165 pass\\n 30 skip\\n 0 fail\\n 13663 expect() calls\\nRan 2195 tests across 120 files. [17.32s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":17543}",
+      "tool_call_id": "chatcmpl-tool-9eed9eb9a8ea95bd"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"export function show(route, ui) {\\n  T.uiRef = ui;\\n  if (!T.shown) T.unread = { seek: 0, move: !route.focus }; // 外から開いた：未読の最初を決める（飛び先の指定があれば、位置は動かさず、線だけ）\\n  T.shown = true;\\n  ui.setHead({ title: \\\"チャット\\\", actions: [searchBtn] });\\n  ui.view.replaceChildren(root);\\n  requestAnimationFrame(comp.fit);\\n  T.focus = route.focus || null;\\n  T.seek = 0;\\n  T.reach = 0;\\n  T.win = haveLatestWindow(T.loaded, S.connected); // 読み込み済みでつながっていれば、手元が最新の窓（足りない手元より新しい飛び先は、待たない）。そうでなければ最初の窓を待つ\\n  T.inChat = false; // 外から開いた\\n  intend({ type: \\\"open\\\" });\\n  if (!T.loaded) ask(); // 読み込み済みなら頼み直さない（つなぎ直しは @open が頼む）\\n  render(true);\\n  if (T.focus) seekOn();\\n  openUnread();\\n}\\n----\\n// 未読の最初を決める（開いたとき・決め直すとき）。あれば線を引く。線を上端へ置くのは、開いたときにいちばん下を追っていたときだけ（u.move。戻ったときは線を引くだけで、位置は動かさない）。位置の境目が読み込んだ分にまだ来ていなければ、古い方を読み足す（返事の側から、また呼ぶ）。位置（desk）か最初の窓がまだなら、届いたときに呼ばれる\\nfunction openUnread() {\\n  const u = T.unread;\\n  if (!u || !T.loaded || !S.desk) return;\\n  const p = unreadPlan({ items: T.items, hasMore: T.hasMore, readId: readPos(), seek: u.seek, max: SEEK_MAX, wait: u.wait });\\n  if (p.kind === \\\"wait\\\") return;\\n  if (p.kind === \\\"older\\\") return void (more() && u.seek++);\\n  T.unread = null;\\n  T.line = p.id ?? \\\"\\\";\\n  // 読み足している間にユーザーが動かした（FREE）・飛んだ（{msg}）・飛び先を探している（検索から飛んだ）ときは、線を引くだけ。\\n  // 未読の最初が畳んだ帯の中（隠れている）ときも置かない（線は帯を開いたときに出る）\\n  if (p.id && u.move && T.intent === BOTTOM && !T.focus && !hiddenMsg(p.id)) intend({ type: \\\"seek\\\", id: p.id, top: true });\\n  render(false);\\n  apply();\\n}\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":194}",
+      "tool_call_id": "chatcmpl-tool-b8641cc30d203074"
+    },
+    {
+      "role": "assistant",
+      "content": "Merged content verified on `main` at the merge commit. All four acceptance criteria hold, and the full suite passes on the merged tree.\n\n\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a9be4e37aaea7825",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"受け入れ基準は 4 つとも満たされています（マージ後の `main` `a3d1ce2` で確認）。根本原因である「開き直すたびに未読の線へ飛ぶ」経路は無くなりました。\\n\\n- `resumeUnread` は引数が `prev` の 1 つだけ、`move` は `prev.move` の引き継ぎだけで決まる — `engine/public/js/views/talk-logic.js:596`\\n- 戻り処理（visibilitychange・focus・`@close` → `resume()`）のあとは、未読の線を引き直すだけでスクロールが動かない — `engine/public/js/views/talk.js:528` が `resumeUnread(T.unread)` を呼び、線を上端へ置くのは `engine/public/js/views/talk.js:546` の `u.move` が真のときだけ。戻り時は `move: false` なので `intent`（`BOTTOM`／`FREE`）に触れず、`apply()` が下のまま・その場のままにします\\n- 開いたとき（`show()`）の動きは不変 — `engine/public/js/views/talk.js:84` の `move: !route.focus` と `openUnread()` の `seek`（`top: true`）はそのままです\\n- `bun test`（config.yaml の test ジョブと同じ除外指定）— マージ後の `main` で 2165 pass / 30 skip / 0 fail（120 ファイル）\\n\\n仕様（`docs/design.md:243` のチャットの行）も「線を上端へ置くのは開いたときにいちばん下を見ていたときだけ。戻ったとき・フォーカスが戻ったとき・つなぎ直したときは線を引くだけで、スクロールは動かさない」に書き直されています。\\n\\n確かめられていないのは実機の PWA での動きです。確認するなら：PWA を入れ、チャットを開いていちばん下まで見てから別のアプリへ移り、戻ってきて、位置がいちばん下のまま（新しい分が下に足されるだけ）であること。それでも動くなら原因はブラウザー自身のスクロール復元で、この修正の外側です。\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "All acceptance criteria hold on the merged head (main at a3d1ce2):\n\n1. `resumeUnread` one arg, move from prev.move only — talk-logic.js:596 ✓\n2. After resume, line redrawn, position untouched — talk.js:528 + 546 ✓\n3. show() unchanged — talk.js:84 `move: !route.focus`, and openUnread's seek at line 546 unchanged ✓\n4. `bun test` — 2165 pass / 0 fail on merged main ✓\n\nAlso the design doc updated.\n\nNow call `request_close_issue` with a summary. The summary is what the parent's aggregation reads. Include: what merged, criteria met, what remains unverified (real device).\n\nNote the branch check: request_close_issue checks the issue's branch for undelivered work; the PR merged to main, and the worktree is main at the merge commit, so delivery is complete.\n\nLet me write the summary in Japanese (thread language).\n\nAlso I could note that the reviewer found a mojibake in the PR body (`���クロール固定`) — that's a defect in the PR body (my own text, likely an encoding artifact). Should I fix it? The PR is merged; the body can be updated with update_pr. Is it worth it? It's a garbled word in a merged PR's body. It's a small quality issue on a durable artifact. But this run is about judging the merge. Fixing the PR body would be a courtesy; update_pr is available and cheap. However, my role contract's re-entry section says update_pr is for when a later push changes what the PR does. Modifying a merged PR body isn't required and could be seen as noise. Hmm — but a mojibake word in a durable document is a real (if tiny) defect. The instruction: \"What the pull request says about itself is part of what it delivers.\" That said, the PR is merged and closed; editing its body after merge is unusual. I'd rather mention it in the issue summary... Actually the reviewer already noted it on the PR thread. So no need.\n\nActually, hold on — should I fix it? The reviewer said \"余談として、PR 本文の「スクロール固定」が 1 語だけ文字化けしています\". It's on the PR thread already. I'll leave it and not spend an edit; but I could mention it. Minor. I think I'll just note it briefly? The closure summary should be about the issue's completion. Mentioning the mojibake is irrelevant to the issue. Skip it.\n\nAlso: should the design.md sentence matter for \"what merged satisfies the issue\"? Yes, the spec was updated.\n\nOne thing to consider: is the actual user symptom fully fixed? The unverified part: real-device PWA check. The issue asks \"直せる？\" and \"根本原因を直してほしい\". The root cause identified and fixed; real device verification remains for the person. I should say that clearly: what a person should check — install PWA, open chat, scroll to bottom, switch away, come back, confirm position doesn't jump.\n\nLet me call request_close_issue with a summary that states criteria met and the one unverified item.\n\nEnding: request_close_issue ends the session; its summary is the comment. No mention needed then.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_3953f247-139c-42b8-a952-28baf214f2a8",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7612939832,
+        "agent": "engineer"
+      }
+    },
+    {
+      "role": "tool",
+      "content": "Issue #185 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-a9be4e37aaea7825"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 3,
-      "snapshot_hash": "e2b48783a0358fc087253b7584ef7df4ca8c4f65e7b47e9440eec9fa28613a04",
-      "version": 1,
+      "event_count": 7,
+      "session_number": "185",
+      "snapshot_hash": "f7597a5788524f41e1b5f6d69e39f01c6215b2334b43c4dc5b8c1ebdcda4c4f8",
       "type": "issue",
-      "session_number": "185"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -1219,6 +1448,28 @@
         }
       },
       "started": "2026-12-11T07:00:40Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-11T07:08:04Z",
+      "ended_because": "completed",
+      "iterations": 4,
+      "loop_recoveries": 0,
+      "messages": 98,
+      "seconds": 40,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "github": {
+          "get_issue": 1,
+          "get_pr": 1
+        },
+        "shell": {
+          "bash": 4
+        }
+      },
+      "started": "2026-12-11T07:07:24Z"
     }
   ]
 }
