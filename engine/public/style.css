@@ -213,20 +213,18 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .tab:hover { background: var(--hover); color: var(--text); }
 .tab.on { background: var(--active); color: var(--accent); font-weight: 650; }
 .tab .badge { margin-left: auto; }
-/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すと開け閉めし、右のアイコンで画面へ */
+/* 段（TODO・エージェント）はアコーディオン。見出しの行を押すとその画面へ行き、右端の矢印で開け閉めする */
 .rail-secs { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
 .rail-head { display: flex; align-items: center; gap: 2px; border-radius: 9px; }
 .rail-head:hover { background: var(--hover); }
 .rail-head.on { background: var(--active); }
-.rail-fold { flex: 1; min-width: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.rail-fold { flex: 1; min-width: 0; }
 .rail-head .rail-fold:hover { background: none; }
 .rail-head.on .rail-fold { color: var(--accent); font-weight: 650; }
-.rail-chev { width: 13px; height: 13px; color: var(--muted); flex: none; margin-left: -4px; transition: transform .15s; }
-.rail-fold[aria-expanded="true"] .rail-chev { transform: rotate(90deg); }
-.rail-act { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; color: var(--muted); text-decoration: none; }
-.rail-act:last-child { margin-right: 4px; }
-.rail-act:hover { background: var(--hover); color: var(--text); }
-.rail-act .ic { width: 16px; height: 16px; }
+.rail-chev-btn { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: 4px; border: 0; border-radius: 7px; background: none; color: var(--muted); cursor: pointer; }
+.rail-chev-btn:hover { background: var(--hover); color: var(--text); }
+.rail-chev { width: 13px; height: 13px; flex: none; transition: transform .15s; }
+.rail-chev-btn[aria-expanded="true"] .rail-chev { transform: rotate(90deg); }
 /* 段の中の 1 行（左の列の TODO）。色と形はこの変数だけで決める（一覧の色遣いが決まったら、ここを差し替える） */
 .rail-body {
   --row-fg: var(--text-2);

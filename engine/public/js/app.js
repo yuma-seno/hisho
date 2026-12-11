@@ -198,8 +198,8 @@ function renderTabs() {
 }
 
 // ---------------- 左の列の段（PC）：TODO・エージェント ----------------
-// 段はアコーディオン。見出しの行を押すと開け閉めし、この端末に覚える（既定は開く）。
-// 見出しの右に、その画面を開くリストのアイコン。今いる画面の段は見出しに色を付ける。行は平らな行
+// 段はアコーディオン。見出しの行を押すとその段の画面へ行き、右端の矢印を押すと開け閉めする。
+// 開け閉めはこの端末に覚える（既定は開く）。今いる画面の段は見出しに色を付ける。行は平らな行
 const RAIL_SECS = [
   // [段, 名前, アイコン, 画面]
   ["agents", "エージェント", "agents", "#/agents"],
@@ -208,9 +208,10 @@ const railOpen = { agents: true, todo: true, ...store.get("rail.open", {}) };
 // 段ひとつ（TODO もエージェントも同じ形。押し所・見た目・動きを揃える）。body は開いているときだけ呼ぶ
 function railSec(k, label, ic, href, on, body, bd = "") {
   const open = !!railOpen[k];
-  const fold = `<button type="button" class="tab rail-fold" data-sec="${k}" aria-expanded="${open}" title="${open ? "畳む" : "開く"}">${icon(ic)}<span class="tab-label">${label}</span>${icon("chevron", "rail-chev")}${bd}</button>`;
-  const act = `<a class="rail-act" href="${href}" title="${label}の画面" aria-label="${label}の画面">${icon("list")}</a>`;
-  return `<section class="rail-sec"><div class="rail-head ${on ? "on" : ""}">${fold}${act}</div>${open ? `<div class="rail-body">${body()}</div>` : ""}</section>`;
+  // 矢印は行のリンクの外に置く。リンクの中に入れると、開け閉めのつもりで画面へ飛ぶ
+  const fold = `<a href="${href}" class="tab rail-fold">${icon(ic)}<span class="tab-label">${label}</span>${bd}</a>`;
+  const chev = `<button type="button" class="rail-chev-btn" data-sec="${k}" aria-expanded="${open}" title="${open ? "畳む" : "開く"}" aria-label="${open ? "畳む" : "開く"}">${icon("chevron", "rail-chev")}</button>`;
+  return `<section class="rail-sec"><div class="rail-head ${on ? "on" : ""}">${fold}${chev}</div>${open ? `<div class="rail-body">${body()}</div>` : ""}</section>`;
 }
 // エージェント：全部。秘書を上に固定し、あなたの返事を待っているもの、最近動いた順（狭い列なので、エージェントの画面と違って PJ では分けない）。
 // 48 時間動いていないものは「古いもの」に、しまったものは「しまったもの」に畳む
@@ -254,7 +255,7 @@ const toggleRail = (e) => {
     railTodoShown = railTodoNext(railTodoShown, railTodos(S.desk?.todos).total);
     return renderTabs();
   }
-  const b = e.target.closest(".rail-fold");
+  const b = e.target.closest(".rail-chev-btn");
   if (!b) return;
   railOpen[b.dataset.sec] = !railOpen[b.dataset.sec];
   store.set("rail.open", railOpen);
