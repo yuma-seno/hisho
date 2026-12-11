@@ -1,4 +1,4 @@
-// 点検（hisho audit）の見方：優先度（TODO・作業とも、値があって 0〜100 の整数でなければ疑い）・人待ちと書き込みの食い違い・説明の写しと元のずれ。関数を直接呼ぶ
+// 点検（hisho audit）の見方：優先度（TODO・作業とも、値があって 0〜100 の整数でなければ疑い）・待ちと書き込みの食い違い・説明の写しと元のずれ。関数を直接呼ぶ
 import { describe, expect, test } from "bun:test";
 import { descFlags, priorityFlag, waitingFlag, workFlags } from "../tools/review/audit-rules.ts";
 
@@ -19,16 +19,16 @@ describe("点検の優先度", () => {
   });
 });
 
-describe("点検の返事待ち（人待ちなのに、最後の書き込みがユーザー）", () => {
-  test("人待ちで、印が秘書の番（最後がユーザー）なら疑う（秘書が返していない）", () => {
+describe("点検の返事待ち（待ちなのに、最後の書き込みがユーザー）", () => {
+  test("待ちで、印が秘書の番（最後がユーザー）なら疑う（秘書が返していない）", () => {
     expect(waitingFlag("waiting", "owed")).toContain("最後の書き込みがユーザー");
-    expect(waitingFlag("waiting", "owed")).toContain("人待ち");
+    expect(waitingFlag("waiting", "owed")).toContain("待ち");
   });
   test("最後が秘書なら疑わない（外の人の返事待ちのままでよい）", () => {
     expect(waitingFlag("waiting", "answered")).toBeNull();
     expect(waitingFlag("waiting", "new")).toBeNull();
   });
-  test("無印なら疑わない（印は、無印の TODO の印なので、人待ちとは食い違わない）", () => {
+  test("無印なら疑わない（印は、無印の TODO の印なので、待ちとは食い違わない）", () => {
     expect(waitingFlag(undefined, "owed")).toBeNull();
     expect(waitingFlag("", "owed")).toBeNull();
   });

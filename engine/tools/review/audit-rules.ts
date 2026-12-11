@@ -7,10 +7,10 @@ export const priorityFlag = (p: unknown): string | null => (p === undefined ? "�
 // 開いている作業の疑い
 export const workFlags = (w: { priority?: unknown }): string[] => [priorityFlag(w.priority)].filter((x): x is string => !!x);
 
-// 人待ち（waiting）なのに、付け先の最後の書き込みがユーザーのとき疑う。ボールは外の人にあるはずが、秘書の返事待ちになっている。
+// 待ち（waiting）なのに、付け先の最後の書き込みがユーザーのとき疑う。ボールは外の人にあるはずが、秘書の返事待ちになっている。
 // 印は書き込みだけから決まる（lib/core/desk-types.ts の markOf）ので、区分と書き込みの食い違いは、ここでしか見つからない。付け先がなければ疑わない
 export const waitingFlag = (turn: string | undefined, mark: Mark): string | null =>
-  turn === "waiting" && mark === "owed" ? "「人待ち」だが、付け先の最後の書き込みがユーザー（外の人ではなく、秘書の返事待ちになっている。返すなら人待ちを外す）" : null;
+  turn === "waiting" && mark === "owed" ? "「待ち」だが、付け先の最後の書き込みがユーザー（外の人ではなく、秘書の返事待ちになっている。返すなら待ちを外す）" : null;
 
 // 説明の元のファイル（置き場所と、その中身。無くなっていれば null）。記録が無ければ null
 export type DescSource = { file: string; text: string | null } | null;

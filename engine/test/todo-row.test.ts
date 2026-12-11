@@ -1,4 +1,4 @@
-// 一覧の 1 行（views/todo.js の listRow）と、優先度を選ぶ札（views/turns.js の prioritySelect）の試験。
+// 秘書の作業の一覧の 1 行（views/todo.js の listRow。TODO の行は todoRow で、todo-view.test.ts が見る）と、優先度を選ぶ札（views/turns.js の prioritySelect）の試験。
 // ブラウザーは使わず、要素を作る document と、控えの置き場（localStorage）だけを代わりに置く（見た目ではなく、何が並ぶかを見る）
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
@@ -88,6 +88,14 @@ describe("一覧の行：重さの札と、優先度を選ぶ札", () => {
     const row = listRow({ ...TODO, doneAt: "2026-11-01T00:00:00Z" }, { href: "#/todo/t12" });
     expect(classes(row, "pri").map((e) => e.textContent)).toEqual(["優先度 50"]);
     expect(tags(row, "select")).toEqual([]);
+  });
+
+  test("作業の行は、これまでどおり番号・2 行目の memo・右端の列を持つ（TODO の行を組み替えても、作業の行は変えない）", () => {
+    const row = listRow({ id: "s3", title: "見積書を作る", priority: 50 }, { href: "#/tasks/s3", body: "A 社に送る案。\n2 行目は出さない", last: "t12" });
+    expect(String(row.className)).not.toContain("with-badges"); // TODO の行（左上の札）の形ではない
+    expect(classes(row, "tag-id").map((e) => e.textContent)).toEqual(["s3"]);
+    expect(classes(row, "todo-row-l2").map((e) => e.textContent)).toEqual(["A 社に送る案。"]); // 2 行目は最初の 1 行だけ
+    expect(classes(row, "c-last").map((e) => e.textContent)).toEqual(["t12"]);
   });
 });
 
