@@ -317,18 +317,19 @@ describe("既読（firstUnread・newestSeen・readAdvance・unreadPlan）", () =
     expect(canMark(ok)).toBe(true);
     for (const [k, v] of Object.entries({ shown: false, deciding: true, loaded: false, desk: false, visible: false, focused: false, dialog: true, height: 0 })) expect(canMark({ ...ok, [k]: v })).toBe(false);
   });
-  test("決め直し（resumeUnread）：最新の窓まで待つ。いちばん下を追っていたとき・開いた直後の「置く」だけ、線へ置く", () => {
-    expect(resumeUnread(null, true)).toEqual({ seek: 0, move: true, wait: true });
-    expect(resumeUnread(null, false)).toEqual({ seek: 0, move: false, wait: true });
-    expect(resumeUnread({ seek: 3, move: true } as never, false)).toEqual({ seek: 0, move: true, wait: true });
+  test("決め直し（resumeUnread）：最新の窓まで待つ。move は開いた直後の「置く」の引き継ぎだけで決まり、戻ったときは置かない", () => {
+    expect(resumeUnread(null)).toEqual({ seek: 0, move: false, wait: true });
+    expect(resumeUnread({ seek: 0, move: false } as never)).toEqual({ seek: 0, move: false, wait: true });
+    expect(resumeUnread({ seek: 3, move: true } as never)).toEqual({ seek: 0, move: true, wait: true });
   });
   test("待っている間は、線があっても決めない（wait）", () => {
     expect(unreadPlan({ items: [m(10), m(11)], hasMore: false, readId: "m10", seek: 0, max: 3, wait: true })).toEqual({ kind: "wait" });
     expect(unreadPlan({ items: [m(10), m(11)], hasMore: false, readId: "m10", seek: 0, max: 3, wait: false })).toEqual({ kind: "line", id: "m11" });
   });
-  test("戻ったとき（手元 m1..m5・位置 m5）：最新の窓が届くまで決めず、窓（m1..m8）が届いてから m6 に線", () => {
+  test("戻ったとき（手元 m1..m5・位置 m5）：最新の窓が届くまで決めず、窓（m1..m8）が届いてから m6 に線。位置は動かさない", () => {
     const local = [1, 2, 3, 4, 5].map((n) => m(n));
-    const u = resumeUnread(null, true);
+    const u = resumeUnread(null);
+    expect(u.move).toBe(false); // 開き直しただけでは線へ置かない
     expect(unreadPlan({ items: local, hasMore: false, readId: "m5", seek: u.seek, max: 3, wait: u.wait })).toEqual({ kind: "wait" });
     const merged = mergeItems(local, [1, 2, 3, 4, 5, 6, 7, 8].map((n) => m(n)));
     expect(unreadPlan({ items: merged, hasMore: false, readId: "m5", seek: u.seek, max: 3, wait: false })).toEqual({ kind: "line", id: "m6" });

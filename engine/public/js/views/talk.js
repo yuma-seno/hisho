@@ -522,17 +522,17 @@ function markNow() {
   if (id && send({ type: "chatRead", id })) T.sent = id;
 }
 // 画面が前に戻った・窓にフォーカスが戻った・つながりが切れた（@close）：未読の最初を決め直す。最新の窓を頼み、届いたら（on("chat")）決める。決めるまでは既読を付けない。
-// 開く前・最初の窓の前は show の流れが決める。続けて来る出来事（visibilitychange と focus）では頼み直さない
+// 位置は動かさない（線を引き直すだけ）。開く前・最初の窓の前は show の流れが決める。続けて来る出来事（visibilitychange と focus）では頼み直さない
 function resume() {
   if (!T.shown || !T.loaded || T.unread?.wait) return;
-  T.unread = resumeUnread(T.unread, T.intent === BOTTOM);
+  T.unread = resumeUnread(T.unread);
   clearTimeout(seenTimer);
   ask();
 }
 document.addEventListener("visibilitychange", () => (document.visibilityState === "visible" ? (resume(), markSeen()) : clearTimeout(seenTimer)));
 window.addEventListener("focus", () => (resume(), markSeen()));
 new MutationObserver(markSeen).observe(document.body, { attributes: true, attributeFilter: ["class"] }); // 詳細のダイアログ（body.dlg-open）を閉じたら、見えているものを読んだことにする
-// 未読の最初を決める（開いたとき・決め直すとき）。あれば線を引く。いちばん下を追っていた（開いた直後を含む）ときだけ、線を上端へ置く。位置の境目が読み込んだ分にまだ来ていなければ、古い方を読み足す（返事の側から、また呼ぶ）。位置（desk）か最初の窓がまだなら、届いたときに呼ばれる
+// 未読の最初を決める（開いたとき・決め直すとき）。あれば線を引く。線を上端へ置くのは、開いたときにいちばん下を追っていたときだけ（u.move。戻ったときは線を引くだけで、位置は動かさない）。位置の境目が読み込んだ分にまだ来ていなければ、古い方を読み足す（返事の側から、また呼ぶ）。位置（desk）か最初の窓がまだなら、届いたときに呼ばれる
 function openUnread() {
   const u = T.unread;
   if (!u || !T.loaded || !S.desk) return;
