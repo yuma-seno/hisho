@@ -65,6 +65,7 @@ export function prioritySelect(x, onPick) {
 }
 
 // 重さ（軽・中・重。秘書が付ける。優先度とは別の欄で、並びには使わない）。札の字は 1 字だけ。付けていない TODO には出さない。
+// 札の字 1 字では何の札か分からないので、チップでは「重要度」と呼ぶ（人に伝わる言葉。コードと記録の欄名は weight のまま）
 // 優先度と同じく、「値があって、読めない」ものは赤い札にする（無いのは読める。サーバーの ok.weight と同じ）
 export const WEIGHTS = ["light", "mid", "heavy"];
 export const WEIGHT_LABELS = { light: "軽", mid: "中", heavy: "重" };
@@ -74,5 +75,5 @@ export function weightTag(x) {
   const label = WEIGHT_LABELS[x.weight];
   return weightBad(x)
     ? h("span", { class: "tag bad", text: "重さがおかしい", title: `読んだ値：${JSON.stringify(x.weight)}` })
-    : h("span", { class: `tag weight w-${x.weight}`, text: label, title: `重さ：${label}（秘書が付ける）` });
+    : h("span", { class: `tag weight w-${x.weight}`, text: label, title: `重要度：${label}（秘書が付ける）` });
 }

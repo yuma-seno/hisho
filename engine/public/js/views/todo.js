@@ -51,7 +51,7 @@ const rowLink = (t, href) => h("a", { class: "todo-row-link", href, "aria-label"
 // 期限の札。過ぎた・今日・明日は色を付ける（待ちは相手の都合なので、呼ぶ側が色を渡さない）
 const dueCell = (t, dueCls) =>
   h("span", { class: "c-due" }, t.due ? h("span", { class: `due ${t.doneAt ? "" : dueCls}`.trim(), text: isDue(t.due) ? `期限 ${dueText(t.due)}` : "期限がおかしい" }) : null);
-// 優先度の列（重さの札と、優先度の札か選択）。行に重ねたリンクより上に置く（選択を押せるように。重さの札の説明も出る）
+// 優先度の列（作業の行）。重さの札と、優先度の札か選択。行に重ねたリンクより上に置く（選択を押せるように。重さの札の説明も出る）
 const priCell = (t, pri) => h("span", { class: "c-pri" }, weightTag(t), pri ?? priorityTag(t));
 
 // 秘書の作業の 1 行（TODO の一覧は todoRow）。t：{ id, title, priority?, weight?, due?, doneAt? }。
@@ -71,19 +71,21 @@ export function listRow(t, { href, body = "", last = "", lastCls = "", cls = "",
   );
 }
 
-// TODO の 1 行（1 段）。左から印（新規・返信あり・実施中か、区分の待ち）・題名、右に PJ・期限・優先度・番号。
+// TODO の 1 行（1 段）。左からリング・印（新規・返信あり・実施中か、区分の待ち）・題名、右に PJ・期限・重さ・番号。
 // 題名だけが伸び、長いときは 2 行で折る（style.css の .with-badges）。PJ は欄の幅で省略し、全文はチップで出す。
+// 重さは優先度のリングと同じ列に置かない：左に 3 つ並べると題名がその分だけ狭くなる（#188 で選んだ形）
 // opts は listRow のうち、href・cls・dueCls・data・pri（body・last は無い）
 export function todoRow(t, { href, cls = "", dueCls = "", data = {}, pri = null }) {
   return h(
     "div",
     { class: `todo-row with-badges ${cls}${t.doneAt ? " done" : ""}`.trim(), data },
     rowLink(t, href),
+    h("span", { class: "c-pri" }, pri ?? priorityTag(t)),
     markBadge(t),
     h("span", { class: "todo-row-title", text: t.title }),
     h("span", { class: "c-pj" }, pjTag(t)),
     dueCell(t, dueCls),
-    priCell(t, pri),
+    h("span", { class: "c-wt" }, weightTag(t)),
     h("span", { class: "tag-id", text: t.id, title: "TODO の番号（詳細の URL と、秘書とのやりとりに使う）" }),
   );
 }

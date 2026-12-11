@@ -869,14 +869,31 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
 .todo-row > .c-last { grid-area: last; font-size: 12px; color: var(--muted); white-space: nowrap; text-align: right; }
 .todo-row > .c-due > * { display: inline-block; max-width: 100%; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .todo-row.done .todo-row-title { color: var(--muted); font-weight: 500; text-decoration: line-through; }
-/* TODO の行（.with-badges）：1 段。左から印（題名のすぐ左）・題名、右に PJ・期限・優先度・番号。
+/* TODO の行（.with-badges）：1 段。左からリング・印（題名のすぐ左）・題名、右に PJ・期限・重さ・番号。
    列は決まった幅（題名だけが伸びる）なので、行の間で右の列の位置がそろい、行の高さが変わるのは題名が 2 行に折れたときだけ。
+   重さの札はリングと同じ列に置かない：左に 3 つ並べると、その分だけ題名が狭くなる（#188 で選んだ形）。
    PJ は 20 字までの自由文なので、欄の幅で省略する（全文は札のチップ） */
-.todo-row.with-badges { grid-template-columns: 72px minmax(0, 1fr) 120px 122px 60px 36px; grid-template-areas: "mark title pj due pri id"; column-gap: 8px; padding: 7px 14px 7px 16px; }
-/* 題名は 2 行まで（長いものはそこで切る。行の高さが 3 行に伸びると、一覧が読めなくなる） */
-.todo-row.with-badges > .todo-row-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.todo-row.with-badges { --chip-h: 20px; --row-lh: 22.5px; grid-template-columns: 26px 72px minmax(0, 1fr) 120px 122px 26px 36px; grid-template-areas: "pri mark title pj due wt id"; column-gap: 8px; align-items: start; padding: 7px 14px 7px 16px; }
+/* 題名は 2 行まで（長いものはそこで切る。行の高さが 3 行に伸びると、一覧が読めなくなる）。
+   行の高さ（--row-lh）は、札の縦位置を合わせるための基準でもある（下の札の margin-top） */
+.todo-row.with-badges > .todo-row-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; line-height: var(--row-lh); }
 /* 印と区分の札は、題名のすぐ左の決まった幅の欄に置く（札の文字数は 2〜4 字なので、欄いっぱいに広げれば幅もそろう） */
-.todo-row.with-badges > .mark-badge, .todo-row.with-badges > .turn-badge { grid-area: mark; width: 72px; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.todo-row.with-badges > .mark-badge, .todo-row.with-badges > .turn-badge { grid-area: mark; width: 72px; height: var(--chip-h); line-height: var(--chip-h); text-align: center; overflow: hidden; text-overflow: ellipsis; }
+/* 札の縦位置は、行の中でも行の間でも 1 つにそろえる：行の上端に置き（align-items: start）、札の高さを --chip-h に決め、
+   題名の 1 行目の中心に合わせる（--row-lh と --chip-h の差の半分だけ下げる）。
+   中身の高さに任せると、題名が 2 行に折れた行だけ札が下がる（行の高さが変わると、中央寄せの位置も変わる）。
+   リングだけは 24px と高いので、はみ出した分だけ上に戻して中心をそろえる */
+.todo-row.with-badges > .mark-badge, .todo-row.with-badges > .turn-badge, .todo-row.with-badges > .c-pj, .todo-row.with-badges > .c-due, .todo-row.with-badges > .c-wt, .todo-row.with-badges > .tag-id { margin-top: calc((var(--row-lh) - var(--chip-h)) / 2); }
+.todo-row.with-badges .c-pj > .tag, .todo-row.with-badges > .c-wt > .tag, .todo-row.with-badges > .c-due > .due { padding-top: 0; padding-bottom: 0; line-height: var(--chip-h); }
+.todo-row.with-badges > .tag-id { line-height: var(--chip-h); }
+.todo-row.with-badges > .c-pri { margin-top: calc((var(--row-lh) - 24px) / 2); }
+/* 期限の札は、欄の行の高さ（1.7）に合わせて下がる（vertical-align: middle が親の行の中央に置くため）。
+   行の高さを札の高さにし、札を上に詰めて、ほかの札と同じ高さにする */
+.todo-row.with-badges > .c-due { line-height: var(--chip-h); }
+.todo-row.with-badges > .c-due > .due { vertical-align: top; }
+/* 重さの札の列（右。期限と番号の間）。行の中の位置はほかの札と同じで、字は右に寄せる */
+.todo-row > .c-wt { grid-area: wt; position: relative; z-index: 1; display: flex; justify-content: flex-end; min-width: 0; }
+.todo-row > .c-wt > .tag { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .todo-row > .c-pj { grid-area: pj; justify-self: end; min-width: 0; max-width: 100%; }
 .todo-row > .c-pj > .tag { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .todo-row > .tag-id { grid-area: id; justify-self: end; }
@@ -884,6 +901,7 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
    指で触る画面にはカーソルが無いので、押すとこれまでどおり詳細が開くよう、リンクを邪魔しない（優先度の選択だけは押せるまま） */
 .todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj, .todo-row > .c-due { position: relative; z-index: 1; }
 @media (pointer: coarse) { .todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj, .todo-row > .c-due { pointer-events: none; } }
+@media (pointer: coarse) { .todo-row > .c-wt { pointer-events: none; } }
 /* 印（新規・返信あり・実施中）と区分（待ち）の札。字は名前のまま、意味はカーソルを合わせたときのチップ（title 属性）で出す。
    色は「人が見るべきものが目立つ」の順：返信あり（あなたが動く番）＝赤、新規（まだ見ていない）＝黄、実施中（秘書が返事をする番。あなたに動きは無い間）＝灰、待ち（相手待ち）＝静かな青。
    期限の赤・黄とは、丸い札（印）と日付の札（期限）で形が違うので見分けられる */
@@ -914,14 +932,15 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
 .todo-sec.todo-sub > .todo-rows { border: 0; border-radius: 0; background: none; margin-bottom: 0; }
 /* 優先度のリング（数字の周りの帯）。埋まり（--pri-p＝値の割合）と色（--pri-h＝0 で緑・50 で黄・100 で赤）は、値から turns.js の priorityRing が入れる。
    中央は地の色で抜く（数字が帯の上に載らないように）。画像は使わない。
+   帯は細くする（穴を 78% まで広げる。太いと、行の中でリングだけが重く見える）。
    札（.tag.pri）も選択（.sel-pri）も同じ形にするので、一覧の行でも詳細でも同じに見える。選択の矢印は消す（リングと重なる） */
 .tag.pri, .sel-pri {
   --pri-p: 0; --pri-h: 140;
   display: inline-grid; place-items: center; flex: none;
-  width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%;
-  font: 700 10.5px/1 var(--font); color: var(--text-2); text-align: center; font-variant-numeric: tabular-nums;
+  width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+  font: 700 9.5px/1 var(--font); color: var(--text-2); text-align: center; font-variant-numeric: tabular-nums;
   background:
-    radial-gradient(circle closest-side, var(--surface) 0 62%, transparent 63%),
+    radial-gradient(circle closest-side, var(--surface) 0 78%, transparent 79%),
     conic-gradient(from -90deg, hsl(var(--pri-h) var(--pri-s) var(--pri-l)) calc(var(--pri-p) * 1%), var(--line-2) 0);
 }
 .sel-pri { cursor: pointer; appearance: none; }
@@ -1020,9 +1039,9 @@ a.dlg-quote:hover { background: var(--active); }
 @media (max-width: 860px) {
   .msg { gap: 8px; }
   .todo-row { grid-template-columns: 40px 88px 124px minmax(0, 1fr); grid-template-areas: "title title title title" "body body body body" "id pri due last"; row-gap: 4px; padding-left: 14px; align-items: baseline; }
-  /* TODO の行は 1 段のまま：印と題名を 1 段目、右の列（PJ・期限・優先度・番号）を 2 段目に置く。
-     2 段目も決まった幅の列なので、行の間で位置がそろう。題名は 1 段目いっぱい（狭い画面で 2 行に折れる） */
-  .todo-row.with-badges { grid-template-columns: 72px minmax(0, 1fr) 122px 60px 36px; grid-template-areas: "mark title title title title" "pj pj due pri id"; row-gap: 2px; padding-left: 14px; }
+  /* TODO の行は 1 段のまま：リング・印・題名・番号を 1 段目、PJ・期限・重さを 2 段目に置く（重さは右端）。
+     2 段目も決まった幅の列なので、行の間で位置がそろう。題名は 1 段目、番号の手前まで（狭い画面で 2 行に折れる） */
+  .todo-row.with-badges { grid-template-columns: 26px 60px minmax(0, 1fr) 36px; grid-template-areas: "pri mark title id" "pj pj due wt"; row-gap: 2px; padding-left: 14px; }
   .todo-row.with-badges > .c-pj { justify-self: start; }
 }
 .msg-meta > * { flex: none; }

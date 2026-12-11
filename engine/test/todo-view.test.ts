@@ -69,12 +69,28 @@ async function todoRowOf(t: Record<string, unknown>, mark: Record<string, string
 }
 
 describe("TODO の一覧の行（todoRow）：1 段に並べる", () => {
-  test("印・題名・PJ・期限・優先度・番号の順に、行の直下へ並べる（題名のすぐ左が印）", async () => {
+  test("リング・印・題名・PJ・期限・重さ・番号の順に、行の直下へ並べる（題名のすぐ左が印）", async () => {
     const r = await todoRowOf({ id: "t1", title: "返事が要る", pj: "経費精算", due: "2026-12-01", priority: 70 }, { t1: "owed" });
-    expect(cells(r)).toEqual(["todo-row-link", "mark-badge owed", "todo-row-title", "c-pj", "c-due", "c-pri", "tag-id"]);
+    expect(cells(r)).toEqual(["todo-row-link", "c-pri", "mark-badge owed", "todo-row-title", "c-pj", "c-due", "c-wt", "tag-id"]);
     expect(withCls(r, "todo-row-badges")).toEqual([]); // 札の段（2 段目）はもう無い
     expect(withCls(r, "mark-badge").map((k) => k.textContent)).toEqual(["実施中"]);
     expect(withCls(r, "todo-row-title").map((k) => k.textContent)).toEqual(["返事が要る"]);
+  });
+
+  test("重さの札は、優先度のリングと同じ欄に入れない（左に 3 つ並ぶと、その分だけ題名が狭くなる）", async () => {
+    const r = await todoRowOf({ id: "t1", title: "返事が要る", priority: 70, weight: "heavy" }, { t1: "owed" });
+    expect(withCls(r, "c-pri")[0].kids.map((k) => k.textContent)).toEqual(["70"]); // リングだけ
+    const [wt] = withCls(r, "c-wt");
+    expect(wt.kids.map((k) => k.textContent)).toEqual(["重"]); // 重さは右の自分の欄
+    // 重さの無い行にも欄はある（欄の幅が行ごとに変わらず、右の列が動かない）
+    expect(withCls(await todoRowOf({ id: "t2", title: "返事が要る" }), "c-wt")[0].kids).toEqual([]);
+  });
+
+  test("重さの札にカーソルを合わせると、何の札かがチップ（title 属性）で出る", async () => {
+    const r = await todoRowOf({ id: "t1", title: "返事が要る", weight: "heavy" });
+    const [wt] = withCls(r, "weight");
+    expect(wt.attrs.title).toContain("重要度");
+    expect(wt.attrs.title).toContain("重");
   });
 
   test("印・PJ・番号にカーソルを合わせると、意味がチップ（title 属性）で出る", async () => {
@@ -114,12 +130,13 @@ describe("TODO の一覧の行（todoRow）：出さないもの", () => {
     expect(withCls(r, "todo-row-title").map((k) => k.textContent)).toEqual(["見積書を確かめる"]);
   });
 
-  test("行の右端の文字の印（.c-last）はもう無い。右端は期限と重さ・優先度と番号", async () => {
+  test("行の右端の文字の印（.c-last）はもう無い。右端は期限・重さ・優先度・番号", async () => {
     const r = await todoRowOf({ id: "t7", title: "返事が要る", due: "2026-12-01", weight: "heavy", priority: 70 }, { t7: "owed" });
     expect(withCls(r, "c-last")).toEqual([]);
     expect(texts(r).filter((s) => s === "実施中")).toHaveLength(1); // 印は題名の左の札に 1 つだけ
     expect(withCls(r, "c-due")[0].kids.map((k) => k.textContent).join("")).toMatch(/^期限 /);
-    expect(withCls(r, "c-pri")[0].kids.map((k) => k.textContent)).toEqual(["重", "70"]);
+    expect(withCls(r, "c-pri")[0].kids.map((k) => k.textContent)).toEqual(["70"]);
+    expect(withCls(r, "c-wt")[0].kids.map((k) => k.textContent)).toEqual(["重"]);
     expect(withCls(r, "tag-id").map((k) => k.textContent)).toEqual(["t7"]);
   });
 
@@ -142,11 +159,36 @@ describe("style.css：TODO の行の 1 段と、題名の伸び", () => {
     return m![1];
   };
   test("行は 1 段。列は決まった幅で、題名だけが伸びる（題名の長さで右の列が動かない）", () => {
-    expect(rule(".todo-row.with-badges")).toContain('grid-template-areas: "mark title pj due pri id"');
-    expect(rule(".todo-row.with-badges")).toContain("72px minmax(0, 1fr) 120px 122px 60px 36px");
+    expect(rule(".todo-row.with-badges")).toContain('grid-template-areas: "pri mark title pj due wt id"');
+    expect(rule(".todo-row.with-badges")).toContain("26px 72px minmax(0, 1fr) 120px 122px 26px 36px");
+  });
+  test("重さの札は右の自分の欄（期限と番号の間）に置き、字は右に寄せる", () => {
+    expect(rule(".todo-row > .c-wt")).toContain("grid-area: wt");
+    expect(rule(".todo-row > .c-wt")).toContain("justify-content: flex-end");
+  });
+  test("札の縦位置は、行の上端から同じ高さに置く（題名が 2 行に折れた行でも同じ高さ）", () => {
+    // 中央寄せのままだと、行の高さが変わった行（題名が 2 行）だけ札が下がる
+    expect(rule(".todo-row.with-badges")).toContain("align-items: start");
+    expect(rule(".todo-row.with-badges")).toContain("--chip-h: 20px");
+    expect(rule(".todo-row.with-badges")).toContain("--row-lh: 22.5px");
+    // 札は題名の 1 行目の中心に合わせる（行の高さと札の高さの差の半分だけ下げる）
+    expect(rule(".todo-row.with-badges > .mark-badge, .todo-row.with-badges > .turn-badge, .todo-row.with-badges > .c-pj, .todo-row.with-badges > .c-due, .todo-row.with-badges > .c-wt, .todo-row.with-badges > .tag-id")).toContain(
+      "margin-top: calc((var(--row-lh) - var(--chip-h)) / 2)",
+    );
+    // リングだけは 24px と高いので、はみ出した分だけ上に戻す
+    expect(rule(".todo-row.with-badges > .c-pri")).toContain("margin-top: calc((var(--row-lh) - 24px) / 2)");
+    // 期限の札は、欄の行の高さに合わせて下がらないよう、上に詰める
+    expect(rule(".todo-row.with-badges > .c-due")).toContain("line-height: var(--chip-h)");
+    expect(rule(".todo-row.with-badges > .c-due > .due")).toContain("vertical-align: top");
+  });
+  test("優先度のリングは細い（24px。帯は穴を広げて細くする）", () => {
+    expect(rule(".tag.pri, .sel-pri")).toContain("width: 24px");
+    expect(rule(".tag.pri, .sel-pri")).toContain("height: 24px");
+    expect(rule(".tag.pri, .sel-pri")).toContain("var(--surface) 0 78%");
   });
   test("題名は 2 行まで（それより長くても行の高さを伸ばさない）", () => {
     expect(rule(".todo-row.with-badges > .todo-row-title")).toContain("-webkit-line-clamp: 2");
+    expect(rule(".todo-row.with-badges > .todo-row-title")).toContain("line-height: var(--row-lh)"); // 札を合わせる基準
   });
   test("PJ の欄は幅を決めて省略する（全文はチップ）", () => {
     expect(rule(".todo-row > .c-pj")).toContain("min-width: 0");
@@ -161,8 +203,8 @@ describe("style.css：TODO の行の 1 段と、題名の伸び", () => {
     expect(css).toContain("@media (pointer: coarse) { .todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj, .todo-row > .c-due { pointer-events: none; } }");
     expect(rule(".todo-row > .c-pri")).toContain("z-index: 1"); // 優先度の選択は押せるまま
   });
-  test("狭い画面でも 1 段のまま：印と題名が 1 段目、右の列が 2 段目（列の幅はそろったまま）", () => {
-    expect(css).toContain('.todo-row.with-badges { grid-template-columns: 72px minmax(0, 1fr) 122px 60px 36px; grid-template-areas: "mark title title title title" "pj pj due pri id"');
+  test("狭い画面でも 1 段のまま：リング・印・題名・番号が 1 段目、PJ・期限・重さが 2 段目（列の幅はそろったまま）", () => {
+    expect(css).toContain('.todo-row.with-badges { grid-template-columns: 26px 60px minmax(0, 1fr) 36px; grid-template-areas: "pri mark title id" "pj pj due wt"');
   });
   test("style.css に、区分の色（あなたのTODO・待ち）と、詳細の印の札の色がある", () => {
     for (const sel of [".t-none", ".t-waiting", ".tag-turn.mark.m-owed"]) expect(css).toContain(sel);
