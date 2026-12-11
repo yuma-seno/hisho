@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #196: スマホで to do 一覧の画面が崩れる\n\n/atomaton\nスマホでTodo一覧を見た時、印が長くてタイトルと重なり、表示が崩れてる。\n解決して。\n\nそれと、グルーピングの切り替えのトグルについて、「なし」を一番左にして。",
+      "content": "Issue #196: スマホで to do 一覧の画面が崩れる\n**Labels:** atomaton/in-progress\n\n/atomaton\nスマホでTodo一覧を見た時、印が長くてタイトルと重なり、表示が崩れてる。\n解決して。\n\nそれと、グルーピングの切り替えのトグルについて、「なし」を一番左にして。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-11T17:56:53Z",
@@ -176,12 +176,12 @@
           }
         }
       ],
-      "reasoning_content": "Let me understand the phone layout for `.with-badges`: grid columns `26px 60px minmax(0,1fr) 36px`, areas \"pri mark title id\" / \"pj pj due wt\". Mark badge has width:72px in base rule but column is 60px on mobile — `.mark-badge { width: 72px }` fixed width exceeds 60px column → overflows into title column. That's the \"印が長くてタイトルと重なり\" bug. Fix: make width responsive to column, e.g. `width: 100%` (max-width 100%) in with-badges context, or on mobile change to minmax / width auto. Simplest: in the with-badges rule, set `width: 100%` plus `max-width: 72px`? Base is width:72px; on mobile override with `width: 100%`. But base 72px within 72px column — actually base column for mark is 72px, matches. On mobile column 60px but badge stays 72px → overlaps title by 12px. Fix: `.todo-row.with-badges > .mark-badge { width: auto; max-width: 100%; }` — hmm but base intent is to fill column so widths align. `width: 100%` works for both, but base desktop column is 72px so width:100% = 72px fine. Simplest global fix: change `width: 72px` to `width: 100%` in line 880? But that rule only applies to with-badges children. Yes. And text-overflow ellipsis already set.\n\nAlso \"返信あり\" (4 chars) — is 4 chars at 11px + padding 14px ≈ 58px fits in 60px? Roughly; with width 100% and overflow hidden+ellipsis it will be constrained. Also turn-badge \"区分がおかしい\" (7 chars) is long — ellipsis handles it.\n\nSecond request: toggle order — put なし first (leftmost). Currently order: mark, pj, none. Change groupSwitch to b(\"none\",...), b(\"mark\",...), b(\"pj\",...). Comments should be updated too.\n\nThis is small and mechanical — I can do it myself per role contract. Let me edit.",
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7629799569,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7629799569
+      },
+      "reasoning_content": "Let me understand the phone layout for `.with-badges`: grid columns `26px 60px minmax(0,1fr) 36px`, areas \"pri mark title id\" / \"pj pj due wt\". Mark badge has width:72px in base rule but column is 60px on mobile — `.mark-badge { width: 72px }` fixed width exceeds 60px column → overflows into title column. That's the \"印が長くてタイトルと重なり\" bug. Fix: make width responsive to column, e.g. `width: 100%` (max-width 100%) in with-badges context, or on mobile change to minmax / width auto. Simplest: in the with-badges rule, set `width: 100%` plus `max-width: 72px`? Base is width:72px; on mobile override with `width: 100%`. But base 72px within 72px column — actually base column for mark is 72px, matches. On mobile column 60px but badge stays 72px → overlaps title by 12px. Fix: `.todo-row.with-badges > .mark-badge { width: auto; max-width: 100%; }` — hmm but base intent is to fill column so widths align. `width: 100%` works for both, but base desktop column is 72px so width:100% = 72px fine. Simplest global fix: change `width: 72px` to `width: 100%` in line 880? But that rule only applies to with-badges children. Yes. And text-overflow ellipsis already set.\n\nAlso \"返信あり\" (4 chars) — is 4 chars at 11px + padding 14px ≈ 58px fits in 60px? Roughly; with width 100% and overflow hidden+ellipsis it will be constrained. Also turn-badge \"区分がおかしい\" (7 chars) is long — ellipsis handles it.\n\nSecond request: toggle order — put なし first (leftmost). Currently order: mark, pj, none. Change groupSwitch to b(\"none\",...), b(\"mark\",...), b(\"pj\",...). Comments should be updated too.\n\nThis is small and mechanical — I can do it myself per role contract. Let me edit.",
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
@@ -454,16 +454,565 @@
       "role": "tool",
       "content": "{\"number\":197,\"url\":\"https://github.com/yuma-seno/hisho/pull/197\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "call_cf7936e604124f4c8393ce4a"
+    },
+    {
+      "role": "user",
+      "content": "PR #197: スマホの TODO 一覧の崩れを直し、切り替えの「なし」を左端に (#196)\n**Labels:** atomaton/waiting-for-person\n**Linked Issue:** #196\n\nPart of #196\n## 内容\n\n#196 の2点を直しました。\n\n**スマホで TODO 一覧が崩れる**\n原因は、スマホ幅の行で印の欄を 60px に縮めている一方、印・区分の札が固定幅 72px のままだったことで、札が題名の欄に 12px はみ出して重なっていました。\n\n- 札の幅を欄に合わせる（`width: 100%; max-width: 72px`）。\n- スマホ幅では札の字を 10.5px に、padding を 3px に詰めて「印ごと」のような 3〜4 字の札が欄に収まるようにする。\n\n**グルーピングの切り替えの「なし」を左端に**\nボタンの並びを［なし］［印ごと］［PJ ごと］に変えました。`docs/design.md` の記述も合わせています。\n\n## 検証\n\n- `node --check` で todo.js の構文を確認済み。\n- 画面の見た目はブラウザでの確認がまだです。マージ後にスマホ幅（〜860px）で TODO 一覧を開き、札が題名に重ならないこと、切り替えの左端が「なし」になっていることを確認してください。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/48841872546)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T17:59:59Z",
+        "event_type": "pr_opened",
+        "id": "pr-197",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "@yuma-seno This pull request was opened by `atomaton` with no reviewer named and nobody mentioned, so nothing is scheduled to look at it. CI still runs and its result stands. Comment `/reviewer` to have it reviewed, or take it from here.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T18:00:05Z",
+        "event_type": "pr_comment",
+        "id": 7629802407,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: CI concluded failure.\nFailing run: https://github.com/yuma-seno/hisho/actions/runs/48843598853",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T18:01:33Z",
+        "event_type": "pr_comment",
+        "id": 7629853825,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\n\nCI の失敗を直してください。",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-11T18:05:41Z",
+        "event_type": "pr_comment",
+        "id": 7629995042,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/docs/design.md b/docs/design.md\nindex d8e0c5ab..f49be374 100644\n--- a/docs/design.md\n+++ b/docs/design.md\n@@ -237,7 +237,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時\n \n | 区分（行き先） | 中身 |\n |---|---|\n-| TODO（`#/todo`。アプリを開いたとき・行き先を書かない URL・知らない行き先の最初の画面） | 上にタブ［TODO］［秘書の作業］（右上に変化の一覧への時計の印）。タブの右に一覧の見方の切り替え［印ごと］［PJ ごと］［なし］を置き、どれで見るかはこの端末に覚える。スマホの幅で 1 段に収まらないときは、切り替えを次の段に回す（札を縮めて字を折らない）。どの見方でも、いちばん上の見出しは区分（あなたのTODO・待ちの順）のままで、その中を選んだ見方で組み直す。なしは、区分の中をまとめずにそのまま並べる（区分の見出しは残る）。印ごとは、あなたのTODO の中を印（新規・返信あり・実施中の順。印が読めない行は最後）の畳める見出しにまとめ（既定は開く）、待ちの中は分けない。PJ ごとは、区分の中を PJ の値ごとに畳める見出しにまとめ（既定は開く）、「PJ なし」を最後に置く（値の名前の順）。いちばん上に、秘書が書いた次の一手を 1 行（空なら出さない。t12・m12・s3 は押せる）。区分の見出し（あなたのTODO・待ちの順。色は `--turn-none`（青紫）・`--turn-waiting`（静かな青））。行は 1 段で、左から優先度のリング・印（無印は `new`・`answered`・`owed`＝新規・返信あり・実施中。チャットの書き込みだけで決まる。待ちは「待ち」）・題名、右に PJ（付いているときだけ。付いていない行には出さない）・期限・重さ・番号（t218）。重さはリングと同じ欄に入れない（左に 3 つ並べると、その分だけ題名が狭くなる）。それぞれ決まった幅の欄に置くので、行の間で縦の位置がずれない。札はどれも同じ高さ（20px）にそろえ、題名の 1 行目の中心に合わせて行の上端から置く（中央寄せにすると、題名が 2 行に折れた行だけ札が下がる）。札の意味は、カーソルを合わせたときのチップ（`title` 属性）で出す（重さの札は「重要度」と出す）。印の色は、人が見るべきものが目立つ順（返信あり＝赤・新規＝黄・実施中＝灰・待ち＝静かな青。待ちと実施中は同じ色にしない）。期限の赤・黄とは、丸い札（印）と日付の札（期限）で形が違うので見分けられる。済んだは、どれも畳める見出し（既定：区分は開く・済んだは閉じる。この端末に覚える）。行に出すのは題名だけで（説明文は出さない）、題名は印の右で 2 行まで（長いものは折って切り、行の高さが変わるのはそのときだけ）。題名の右に PJ・期限・重さ・番号を決まった幅の列で置く（題の長さで位置が動かない。狭い画面ではリング・印・題名・番号が 1 段目、PJ・期限・重さが 2 段目に回り、列の幅はそろったまま。2 段目は題名の行数に従って下がる）。PJ の札は案件名だけで（「PJ 」の 3 字は付けない）、欄に収まらないときは省略し、全文はカーソルを合わせたチップで出す。番号の札は枠線も地の色も持たない（参照用の情報なので、題名と印を引き立てる）。行に ✓ は置かない。押すと詳細のダイアログ（下）。ユーザーが直せるのは優先度だけで、区分を直す口はない。重さは秘書が付ける札（軽・中・重の 1 字だけ。付けていない TODO には出さない）で、字だけでは何の札か分からないので、カーソルを合わせると「重要度：重（秘書が付ける）」と出る（コードと記録の欄名は `weight` のまま）。優先度は数字の周りのリングで、帯の埋まりが値そのもの（0〜100 の割合）、色が 0＝緑 → 50＝黄 → 100＝赤（一覧は優先度の高い順なので、赤いものが上に集まる）。輪は 24px と小さく、帯も細い（穴を 78% まで広げる。太いと、行の中でリングだけが重く見える）。リングは札（読むだけ）にも選択にも同じ形で付く（画像は使わず、CSS の円錐グラデーションで描く）。優先度の札は選択になっていて、押すと 0〜100 を 10 刻みにした 11 個（今の値が 10 刻みでなければ、その値も足した 12 個）が出て、選ぶと変わる（数字は打たない。押す → 選ぶ の 2 手。済んだ TODO と、値の無い・おかしいものは札のままで、押せない。選択の矢印はリングと重なるので出さない）。変えると `todoPriority` を送り、サーバーが机に書き換えて一覧を配り直すので、並びはその場で入れ替わる。行に重ねたリンクは、優先度の列の下に敷かない（選択を押せるように）。期限は保存した日付に曜日を付けて出す（11/12（木）。今年でなければ年も：2027/1/4（月））。並びは、区分 → 優先度の高い順（優先度のないもの・おかしいものは後ろ）→ 期限の近い順（期限のないもの・日付として読めないものは後ろ）→ 最後に変わったもの（`updatedAt`）が上（`todo_list` も同じ）。済んだは済んだ時刻が上。7 日より前に済んだ TODO は一覧に出ず、番号で指されたときだけ詳細に開く（`refLookup`）。秘書の作業のタブは、作業を優先度の高い順（同じなら入れた順）に出し、行に優先度を出す |\n+| TODO（`#/todo`。アプリを開いたとき・行き先を書かない URL・知らない行き先の最初の画面） | 上にタブ［TODO］［秘書の作業］（右上に変化の一覧への時計の印）。タブの右に一覧の見方の切り替え［なし］［印ごと］［PJ ごと］を置き、どれで見るかはこの端末に覚える。スマホの幅で 1 段に収まらないときは、切り替えを次の段に回す（札を縮めて字を折らない）。どの見方でも、いちばん上の見出しは区分（あなたのTODO・待ちの順）のままで、その中を選んだ見方で組み直す。なしは、区分の中をまとめずにそのまま並べる（区分の見出しは残る）。印ごとは、あなたのTODO の中を印（新規・返信あり・実施中の順。印が読めない行は最後）の畳める見出しにまとめ（既定は開く）、待ちの中は分けない。PJ ごとは、区分の中を PJ の値ごとに畳める見出しにまとめ（既定は開く）、「PJ なし」を最後に置く（値の名前の順）。いちばん上に、秘書が書いた次の一手を 1 行（空なら出さない。t12・m12・s3 は押せる）。区分の見出し（あなたのTODO・待ちの順。色は `--turn-none`（青紫）・`--turn-waiting`（静かな青））。行は 1 段で、左から優先度のリング・印（無印は `new`・`answered`・`owed`＝新規・返信あり・実施中。チャットの書き込みだけで決まる。待ちは「待ち」）・題名、右に PJ（付いているときだけ。付いていない行には出さない）・期限・重さ・番号（t218）。重さはリングと同じ欄に入れない（左に 3 つ並べると、その分だけ題名が狭くなる）。それぞれ決まった幅の欄に置くので、行の間で縦の位置がずれない。札はどれも同じ高さ（20px）にそろえ、題名の 1 行目の中心に合わせて行の上端から置く（中央寄せにすると、題名が 2 行に折れた行だけ札が下がる）。札の意味は、カーソルを合わせたときのチップ（`title` 属性）で出す（重さの札は「重要度」と出す）。印の色は、人が見るべきものが目立つ順（返信あり＝赤・新規＝黄・実施中＝灰・待ち＝静かな青。待ちと実施中は同じ色にしない）。期限の赤・黄とは、丸い札（印）と日付の札（期限）で形が違うので見分けられる。済んだは、どれも畳める見出し（既定：区分は開く・済んだは閉じる。この端末に覚える）。行に出すのは題名だけで（説明文は出さない）、題名は印の右で 2 行まで（長いものは折って切り、行の高さが変わるのはそのときだけ）。題名の右に PJ・期限・重さ・番号を決まった幅の列で置く（題の長さで位置が動かない。狭い画面ではリング・印・題名・番号が 1 段目、PJ・期限・重さが 2 段目に回り、列の幅はそろったまま。2 段目は題名の行数に従って下がる）。PJ の札は案件名だけで（「PJ 」の 3 字は付けない）、欄に収まらないときは省略し、全文はカーソルを合わせたチップで出す。番号の札は枠線も地の色も持たない（参照用の情報なので、題名と印を引き立てる）。行に ✓ は置かない。押すと詳細のダイアログ（下）。ユーザーが直せるのは優先度だけで、区分を直す口はない。重さは秘書が付ける札（軽・中・重の 1 字だけ。付けていない TODO には出さない）で、字だけでは何の札か分からないので、カーソルを合わせると「重要度：重（秘書が付ける）」と出る（コードと記録の欄名は `weight` のまま）。優先度は数字の周りのリングで、帯の埋まりが値そのもの（0〜100 の割合）、色が 0＝緑 → 50＝黄 → 100＝赤（一覧は優先度の高い順なので、赤いものが上に集まる）。輪は 24px と小さく、帯も細い（穴を 78% まで広げる。太いと、行の中でリングだけが重く見える）。リングは札（読むだけ）にも選択にも同じ形で付く（画像は使わず、CSS の円錐グラデーションで描く）。優先度の札は選択になっていて、押すと 0〜100 を 10 刻みにした 11 個（今の値が 10 刻みでなければ、その値も足した 12 個）が出て、選ぶと変わる（数字は打たない。押す → 選ぶ の 2 手。済んだ TODO と、値の無い・おかしいものは札のままで、押せない。選択の矢印はリングと重なるので出さない）。変えると `todoPriority` を送り、サーバーが机に書き換えて一覧を配り直すので、並びはその場で入れ替わる。行に重ねたリンクは、優先度の列の下に敷かない（選択を押せるように）。期限は保存した日付に曜日を付けて出す（11/12（木）。今年でなければ年も：2027/1/4（月））。並びは、区分 → 優先度の高い順（優先度のないもの・おかしいものは後ろ）→ 期限の近い順（期限のないもの・日付として読めないものは後ろ）→ 最後に変わったもの（`updatedAt`）が上（`todo_list` も同じ）。済んだは済んだ時刻が上。7 日より前に済んだ TODO は一覧に出ず、番号で指されたときだけ詳細に開く（`refLookup`）。秘書の作業のタブは、作業を優先度の高い順（同じなら入れた順）に出し、行に優先度を出す |\n | TODO の詳細（`#/todo/t12`。ダイアログ） | PC は中央（幅は標準 640px・設定でワイド 860px。幅は CSS の変数 1 本 `--dlg-w` にまとめ、設定がその値を替える。ほかの native のダイアログは替えない）、スマホは余白と角丸のある枠（上下に余白。中だけが動く）で、外（背景）を押すか、右上の ×、Esc、戻るの操作で閉じる（変換中の Esc では閉じない。Esc は、重なった画像・図の拡大やメニューがあれば、そちらだけを閉じる）。上の帯に ID・「変化」・「済んだにする」（済んだ TODO では「戻す」。確かめを出す）・×。続けて題名、状態（印〔新規・返信あり・実施中〕か待ち。待ちには、いつから待っているかを変化の記録から出して札の横に小さく添える。記録が届かないときは、最後に変わった日時）・重さ・優先度・期限・PJ（TODO の優先度はここでも選び直せる。済んだ TODO と作業 s は札のまま。PJ は読むだけ。付けるのは秘書）。済んだ TODO は、閉じた理由（最後の done の要約。詳しい説明があれば押すと開く）を題名の下に出す。続いて元の箱（`quote` の引用と `link` の札を 1 つの箱に。`link` が m の ID なら押すとチャットのその位置へ、最初の URL なら別タブで（札の名前は GitHub の Issue・PR が「リポジトリ #番号」・Teams が「Teams」・ほかはホスト名だけ）、ファイルのパスなら、画像と文字のファイルは画面のファイル表示で、ほか（Office・PDF など）はアプリで開く。それ以外（k の ID など）は札だけで、押せない）、本文の GitHub の Issue・PR の札（4 枚まで。元の箱と同じものは出さない）、本文（説明。下の「説明の HTML（TODO の本文。部品と色）」）。付いた作業（`memo`・`memoAt`）と関連メッセージは畳める（既定はどちらも閉じる。件数だけ見せ、押すと開く。関連メッセージは 0 件なら欄を出さず、送ったばかりの「送信中…」は畳みの外の、書く欄のすぐ上に出る）。「変化」は、その TODO の変化の行があるときだけ出て、変化の一覧をその TODO で絞って開く（`#/changes/t12`。絞り込みは経路に持ち、一覧の上の帯の × で外す）。関連メッセージは時刻順で、間に別の話があれば「間にほかの話 n 件」。その下に書く欄：送るとその TODO が付いたメッセージとしてチャットにも出る（画像も添えられる。書きかけは TODO ごとに控える。送れなかったら書いた文を欄へ戻して知らせる。その TODO がなくなっていたときは、チャットの書く欄へ戻す）。7 日より前に済んだ TODO も開ける。開いたときは先頭（題名）から見せる。詳細は、下の画面を描き直さず重ねるだけで、開いても閉じても下の画面の位置は動かない |\n | 変化（`#/changes`・`#/changes/<t の ID>`。TODO の一覧の右上の時計から。ページ） | TODO の変化を、TODO×日（JST）で 1 行（新しい日が先。いちばん新しい日だけ開く。1 行は前 → 今の差と、展開して途中の記録）で出す。ユーザー本人の操作・`mirror` の付いた記録・`agent` 向けの記録は出さない。`#/changes/<t の ID>` はその TODO の行だけに絞り（TODO の詳細のボタンから）、上の × で外す（履歴に積まず置き換える）。絞り込みでは、どの日もどの行も開いて出し、行の題名の代わりにその日の最後の記録の要約を出す（その TODO の履歴として読める）。絞り込みは、画面に届いている直近の変化の中から選ぶ。既読・未読はない。メニューには出さず、数も出さない |\n | チャット（`#/chat`・`#/chat/m12`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と、帯から伸びる見出し（TODO ごとに 12 色の淡い色。番号で決まる。済んだ TODO・作業（`doneAt` がある）は灰。押すと詳細のダイアログ。チャットの位置は動かない）。日ごとの入れ物（`section.day`）に分け、日の見出し（「11/30（月）」。年が今年と違えば年も）が上端に留まり、その下に TODO の見出しが留まる。帯は日をまたぐと切れ、見出しが付き直る。見出しの右端の矢印（`.f-fold`）で帯を 1 本ずつ畳め、畳んだ帯は、その範囲のメッセージを画面から隠し（DOM にも出さない）、隠した所（帯の始まりの位置）に開いている帯と同じ見出し（`.flag` の題名・ID・区分。右端の矢印は開く向き）を残す（隠した件数は矢印の title に出る）。隠した範囲に帯の線は引かない。隠れた範囲にまたがる別の帯は、見えているメッセージだけで立て直すので、そこで切れる（同じ TODO が 2 本に分かれることもある）。その日に見えるメッセージが 1 件もなければ、日の見出しも出さない。未読の線は、そのメッセージが隠れている間は出さず（帯を開くと出る）、既読は隠れたメッセージを飛び越えて進めない（見えていないものを読んだことにしない）。畳み・開けの前後で、見えていたメッセージは同じ画面位置に留まる（いちばん下を追っていたときは、いちばん下のまま）。隠れているメッセージも検索には当たり、押すと帯が開いてそこへ飛ぶ。⌥B（この端末の `store` の `band.key`。設定で変えられる）でまとめて開け閉めする（開いている帯が 1 本でもあれば全部畳み、なければ全部開く。字を打っている間は効かせない）。新着のメッセージの帯と、リンク・通知で飛んだ先（`flashAt`）のメッセージの帯は自動で開く（隠れているメッセージに新着が付いたときも同じ）。畳みは端末ごとに `fold` の `band:<t の ID>`（既定は開く。同じ TODO が別の日の帯として現れても同じ控え）。既読は `chat-read.json` の位置 1 つ（全端末で共通）：画面が前に出ていて（PC は窓にフォーカスもあり）、TODO の詳細を開いていなくて、メッセージの下の縁が画面の中にあれば、止まって 0.4 秒後に `chatRead` を送って位置を進める（進むだけ）。未読の最初（位置より新しい、あなた以外のメッセージの最初）は、開いたとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときに、最新の窓が届いてから決め直し、その上に文字のない細い線を引く（決めるまで既読は付けない）。線を上端（日・TODO の見出しの下）へ置くのは、開いたときにいちばん下を見ていたときだけ。上を読んでいたとき・飛んだとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときは、線を引くだけで、スクロールは動かさない（開き直すたびに線へ飛ぶと、開き直る前の位置から奪われる）。未読がなければいちばん下から始める。線は読んでいる間は動かさない。書く欄は下に固定（画像も添えられる）。送信は `nonce` を付けて端末に控え、`chatAck` が来るまで、つなぎ直すたびに同じ `nonce` で送り直す。読み取り専用のときは書く欄を止めて帯を出す。「次にやること」は出さない |\ndiff --git a/engine/public/js/views/todo.js b/engine/public/js/views/todo.js\nindex c0fb1f4b..7548428b 100644\n--- a/engine/public/js/views/todo.js\n+++ b/engine/public/js/views/todo.js\n@@ -120,9 +120,10 @@ function groupSwitch(ui) {\n   return h(\n     \"div\",\n     { class: \"group-sw\", role: \"group\", \"aria-label\": \"一覧の見方\" },\n+    b(\"none\", \"なし\", \"まとめずに並べる。あなたのTODO・待ちの見出しは残り、中はまとめない\"),\n+    b(\"none\", \"なし\", \"まとめずに並べる。あなたのTODO・待ちの見出しは残り、中はまとめない\"),\n     b(\"mark\", \"印ごと\", \"印（新規・返信あり・実施中）ごとにまとめて見る。あなたのTODO・待ちの見出しは残り、待ちの並びは変わらない\"),\n     b(\"pj\", \"PJ ごと\", \"PJ（案件）ごとにまとめて見る。あなたのTODO・待ちの見出しは残り、PJ のないものはその中で最後\"),\n-    b(\"none\", \"なし\", \"まとめずに並べる。あなたのTODO・待ちの見出しは残り、中はまとめない\"),\n   );\n }\n \ndiff --git a/engine/public/style.css b/engine/public/style.css\nindex 4019af5c..a9f4f714 100644\n--- a/engine/public/style.css\n+++ b/engine/public/style.css\n@@ -876,8 +876,9 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }\n /* 題名は 2 行まで（長いものはそこで切る。行の高さが 3 行に伸びると、一覧が読めなくなる）。\n    行の高さ（--row-lh）は、札の縦位置を合わせるための基準でもある（下の札の margin-top） */\n .todo-row.with-badges > .todo-row-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; line-height: var(--row-lh); }\n-/* 印と区分の札は、題名のすぐ左の決まった幅の欄に置く（札の文字数は 2〜4 字なので、欄いっぱいに広げれば幅もそろう） */\n-.todo-row.with-badges > .mark-badge, .todo-row.with-badges > .turn-badge { grid-area: mark; width: 72px; height: var(--chip-h); line-height: var(--chip-h); text-align: center; overflow: hidden; text-overflow: ellipsis; }\n+/* 札と区分の札は、題名のすぐ左の決まった幅の欄に置く（札の文字数は 2〜4 字なので、欄いっぱいに広げれば幅もそろう）。\n+   幅は欄に合わせる（100%）：固定幅にすると、スマホの幅で欄を縮めたとき（下の media query）札が欄からはみ出し、題名に重なる（#196） */\n+.todo-row.with-badges > .mark-badge, .todo-row.with-badges > .turn-badge { grid-area: mark; width: 100%; max-width: 72px; height: var(--chip-h); line-height: var(--chip-h); text-align: center; overflow: hidden; text-overflow: ellipsis; }\n /* 札の縦位置は、行の中でも行の間でも 1 つにそろえる：行の上端に置き（align-items: start）、札の高さを --chip-h に決め、\n    題名の 1 行目の中心に合わせる（--row-lh と --chip-h の差の半分だけ下げる）。\n    中身の高さに任せると、題名が 2 行に折れた行だけ札が下がる（行の高さが変わると、中央寄せの位置も変わる）。\n@@ -1045,6 +1046,8 @@ a.dlg-quote:hover { background: var(--active); }\n      2 段目も決まった幅の列なので、行の間で位置がそろう。題名は 1 段目、番号の手前まで（狭い画面で 2 行に折れる） */\n   .todo-row.with-badges { grid-template-columns: 26px 60px minmax(0, 1fr) 36px; grid-template-areas: \"pri mark title id\" \"pj pj due wt\"; row-gap: 2px; padding-left: 14px; }\n   .todo-row.with-badges > .c-pj { justify-self: start; }\n+  /* 印の欄（60px）に札が収まるように、札の字も欄に合わせて詰める（padding を外す。はみ出しは #196 の崩れの原因） */\n+  .todo-row.with-badges > .mark-badge, .todo-row.with-badges > .turn-badge { padding: 0 3px; font-size: 10.5px; }\n }\n .msg-meta > * { flex: none; }\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-11T18:07:16Z",
+        "event_type": "pr_diff",
+        "id": "pr-197-diff",
+        "layer": "github-context",
+        "sha": "5b683991",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "「なし」のボタンが重複していました（前回の置換で1行残っていました）。1つに戻します。",
+      "tool_calls": [
+        {
+          "id": "call_089e32dbe95447da9b45e068",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"    b(\\\"none\\\", \\\"なし\\\", \\\"まとめずに並べる。あなたのTODO・待ちの見出しは残り、中はまとめない\\\"),\\n    b(\\\"mark\\\", \\\"印ごと\\\", \\\"印（新規・返信あり・実施中）ごとにまとめて見る。あなたのTODO・待ちの見出しは残り、待ちの並びは変わらない\\\"),\",\"old_string\":\"    b(\\\"none\\\", \\\"なし\\\", \\\"まとめずに並べる。あなたのTODO・待ちの見出しは残り、中はまとめない\\\"),\\n    b(\\\"none\\\", \\\"なし\\\", \\\"まとめずに並べる。あなたのTODO・待ちの見出しは残り、中はまとめない\\\"),\\n    b(\\\"mark\\\", \\\"印ごと\\\", \\\"印（新規・返信あり・実施中）ごとにまとめて見る。あなたのTODO・待ちの見出しは残り、待ちの並びは変わらない\\\"),\",\"path\":\"engine/public/js/views/todo.js\"}"
+          }
+        }
+      ],
+      "reasoning_content": "The diff shows todo.js has duplicate \"なし\" line — my earlier edit created it. Fix by removing one.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/public/js/views/todo.js.",
+      "tool_call_id": "call_089e32dbe95447da9b45e068"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_076bc1be365e4536a0f3e36b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"node --check engine/public/js/views/todo.js && grep -n 'b(\\\"' engine/public/js/views/todo.js\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"123:    b(\\\"none\\\", \\\"なし\\\", \\\"まとめずに並べる。あなたのTODO・待ちの見出しは残り、中はまとめない\\\"),\\n124:    b(\\\"mark\\\", \\\"印ごと\\\", \\\"印（新規・返信あり・実施中）ごとにまとめて見る。あなたのTODO・待ちの見出しは残り、待ちの並びは変わらない\\\"),\\n125:    b(\\\"pj\\\", \\\"PJ ごと\\\", \\\"PJ（案件）ごとにまとめて見る。あなたのTODO・待ちの見出しは残り、PJ のないものはその中で最後\\\"),\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":214}",
+      "tool_call_id": "call_076bc1be365e4536a0f3e36b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_ae738be2e588496b84f9d1fc",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"grep -rn \\\"なし.*重複\\\\|duplicate\\\" /tmp/atomaton-workspace 2>/dev/null; ls engine/test 2>/dev/null | head; cat package.json 2>/dev/null | grep -A8 '\\\"scripts\\\"'\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"failed\",\"exit_code\":1,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"agent-pj.test.ts\\nagents-logic.test.ts\\nagents.test.ts\\napp-home.test.ts\\napp.test.ts\\narchive\\narchive-cli.test.ts\\narchive-patrol.test.ts\\nassets.test.ts\\naudit-rules.test.ts\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":148}",
+      "tool_call_id": "call_ae738be2e588496b84f9d1fc"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_2e4b9545357c4577aa64ba2c",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"ls engine/test | grep -i \\\"todo\\\\|view\\\"; grep -rn \\\"group-sw\\\\|groupSwitch\\\" engine/test | head\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"fileview-unread.test.ts\\nfileview.test.ts\\nquote-todo.test.ts\\ntalk-review.test.ts\\ntodo-body-html.test.ts\\ntodo-dialog.test.ts\\ntodo-group.test.ts\\ntodo-row.test.ts\\ntodo-view.test.ts\\nengine/test/todo-group.test.ts:105:    const sw = kids(page).find((k) => has(k, \\\"group-sw\\\"))!;\\nengine/test/todo-group.test.ts:114:    const sw = kids(pageOf(box)).find((k) => has(k, \\\"group-sw\\\"))!;\\nengine/test/todo-group.test.ts:128:    const sw = kids(pageOf(box)).find((k) => has(k, \\\"group-sw\\\"))!;\\nengine/test/todo-group.test.ts:132:    const sw2 = kids(page).find((k) => has(k, \\\"group-sw\\\"))!;\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":154}",
+      "tool_call_id": "call_2e4b9545357c4577aa64ba2c"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_299c2c97f7ee42e2bf0a3b05",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd engine && npx vitest run test/todo-group.test.ts test/todo-row.test.ts test/todo-view.test.ts 2>&1 | tail -15\",\"timeout_seconds\":180}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"    \\u001b[90m  5|\\u001b[39m\\n\\n\\u001b[31m\\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯\\u001b[22m\\u001b[39m\\n\\n\\n\\u001b[2m Test Files \\u001b[22m \\u001b[1m\\u001b[31m3 failed\\u001b[39m\\u001b[22m\\u001b[90m (3)\\u001b[39m\\n\\u001b[2m      Tests \\u001b[22m \\u001b[2mno tests\\u001b[22m\\n\\u001b[2m   Start at \\u001b[22m 18:08:33\\n\\u001b[2m   Duration \\u001b[22m 186ms\\u001b[2m (worker 97%, environment 3%)\\u001b[22m\\n\\nnpm notice\\nnpm notice New major version of npm available! 11.19.1 -> 12.2.3\\nnpm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3\\nnpm notice To update run: npm install -g npm@12.2.3\\nnpm notice\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":5985}",
+      "tool_call_id": "call_299c2c97f7ee42e2bf0a3b05"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_527354da1b5d46b3ad83d74b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd engine && npx vitest run test/todo-group.test.ts 2>&1 | grep -B3 -A12 \\\"Error\\\\|FAIL\\\" | head -40\",\"timeout_seconds\":180}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\\n\\u001b[31m⎯⎯⎯⎯⎯⎯\\u001b[39m\\u001b[1m\\u001b[41m Failed Suites 1 \\u001b[49m\\u001b[22m\\u001b[31m⎯⎯⎯⎯⎯⎯⎯\\u001b[39m\\n\\n\\u001b[41m\\u001b[1m FAIL \\u001b[22m\\u001b[49m test/todo-group.test.ts\\u001b[2m [ test/todo-group.test.ts ]\\u001b[22m\\n\\u001b[31m\\u001b[1mError\\u001b[22m: Cannot find package 'bun:test' imported from /home/runner/work/hisho/hisho/engine/test/todo-group.test.ts\\u001b[39m\\n\\u001b[36m \\u001b[2m❯\\u001b[22m test/todo-group.test.ts:\\u001b[2m3:1\\u001b[22m\\u001b[39m\\n    \\u001b[90m  1|\\u001b[39m // TODO の一覧の組み方（todo.js の render）。いちばん上の見出しは区分（あなたのTODO・待ち）で固定したまま、その中…\\n    \\u001b[90m  2|\\u001b[39m // ブラウザーは使わず、要素を作る document と、控えの置き場（localStorage）だけを代わりに置く（見た目ではなく、何が…\\n    \\u001b[90m  3|\\u001b[39m \\u001b[35mimport\\u001b[39m { afterAll\\u001b[33m,\\u001b[39m beforeAll\\u001b[33m,\\u001b[39m describe\\u001b[33m,\\u001b[39m expect\\u001b[33m,\\u001b[39m test } \\u001b[35mfrom\\u001b[39m \\u001b[32m\\\"bun:test\\\"\\u001b[39m\\u001b[33m;\\u001b[39m\\n    \\u001b[90m   |\\u001b[39m \\u001b[31m^\\u001b[39m\\n    \\u001b[90m  4|\\u001b[39m\\n    \\u001b[90m  5|\\u001b[39m type \\u001b[33mFn\\u001b[39m \\u001b[33m=\\u001b[39m () \\u001b[33m=>\\u001b[39m \\u001b[35mvoid\\u001b[39m\\u001b[33m;\\u001b[39m\\n\\n\\u001b[31m\\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\\u001b[22m\\u001b[39m\\n\\n\\n\\u001b[2m Test Files \\u001b[22m \\u001b[1m\\u001b[31m1 failed\\u001b[39m\\u001b[22m\\u001b[90m (1)\\u001b[39m\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":806}",
+      "tool_call_id": "call_527354da1b5d46b3ad83d74b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_3bac96e26d72484f9d33655b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd engine && command -v bun && bun test test/todo-group.test.ts test/todo-row.test.ts test/todo-view.test.ts 2>&1 | tail -12\",\"timeout_seconds\":180}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"/home/runner/.bun/bin/bun\\n(pass) TODO の一覧の組み方：いちばん上の見出しは区分、その中を選んだ見方で組み直す > 済んだの帯は、どの見方でも今のまま（中のまとまりを作らない） [0.45ms]\\n\\n3 tests failed:\\n(fail) TODO の一覧の組み方：いちばん上の見出しは区分、その中を選んだ見方で組み直す > 前の版の控え（turn）は印ごととして読む。切り替えの札は「印ごと」「PJ ごと」「なし」 [0.73ms]\\n(fail) TODO の一覧の組み方：いちばん上の見出しは区分、その中を選んだ見方で組み直す > PJ ごとを押すとその場で組み直し、選んだほうを端末に覚える。あなたのTODO も待ちも PJ で分かれる [0.61ms]\\n(fail) TODO の一覧の組み方：いちばん上の見出しは区分、その中を選んだ見方で組み直す > なしを押すとその場で組み直し、端末に覚える。区分の見出しは残り、中はまとめずに机の順で並ぶ [1.29ms]\\n\\n 25 pass\\n 3 fail\\n 2 errors\\n 82 expect() calls\\nRan 28 tests across 3 files. [25.00ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":174}",
+      "tool_call_id": "call_3bac96e26d72484f9d33655b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_2d331a85be67496e88850618",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd engine && bun test test/todo-group.test.ts 2>&1 | grep -B5 -A20 \\\"(fail)\\\" | head -80\",\"timeout_seconds\":120}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\\n- Expected  - 1\\n+ Received  + 1\\n\\n      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/todo-group.test.ts:106:47)\\n(fail) TODO の一覧の組み方：いちばん上の見出しは区分、その中を選んだ見方で組み直す > 前の版の控え（turn）は印ごととして読む。切り替えの札は「印ごと」「PJ ごと」「なし」 [0.88ms]\\n111 | \\n112 |   test(\\\"PJ ごとを押すとその場で組み直し、選んだほうを端末に覚える。あなたのTODO も待ちも PJ で分かれる\\\", async () => {\\n113 |     const box = await renderOf();\\n114 |     const sw = kids(pageOf(box)).find((k) => has(k, \\\"group-sw\\\"))!;\\n115 |     sw.kids[1].listeners.click![0](); // 押す\\n116 |     expect(JSON.parse(mem.get(\\\"ws.todo.group\\\")!)).toBe(\\\"pj\\\");\\n                      ^\\nSyntaxError: JSON Parse error: Unexpected identifier \\\"undefined\\\"\\n      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/todo-group.test.ts:116:17)\\n(fail) TODO の一覧の組み方：いちばん上の見出しは区分、その中を選んだ見方で組み直す > PJ ごとを押すとその場で組み直し、選んだほうを端末に覚える。あなたのTODO も待ちも PJ で分かれる [0.53ms]\\n125 | \\n126 |   test(\\\"なしを押すとその場で組み直し、端末に覚える。区分の見出しは残り、中はまとめずに机の順で並ぶ\\\", async () => {\\n127 |     const box = await renderOf();\\n128 |     const sw = kids(pageOf(box)).find((k) => has(k, \\\"group-sw\\\"))!;\\n129 |     sw.kids[2].listeners.click![0](); // 押す\\n130 |     expect(JSON.parse(mem.get(\\\"ws.todo.group\\\")!)).toBe(\\\"none\\\");\\n                                                        ^\\nerror: expect(received).toBe(expected)\\n\\nExpected: \\\"none\\\"\\nReceived: \\\"pj\\\"\\n\\n      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/todo-group.test.ts:130:51)\\n(fail) TODO の一覧の組み方：いちばん上の見出しは区分、その中を選んだ見方で組み直す > なしを押すとその場で組み直し、端末に覚える。区分の見出しは残り、中はまとめずに机の順で並ぶ [1.22ms]\\n(pass) TODO の一覧の組み方：いちばん上の見出しは区分、その中を選んだ見方で組み直す > 済んだの帯は、どの見方でも今のまま（中のまとまりを作らない） [0.64ms]\\n\\n 2 pass\\n 3 fail\\n 10 expect() calls\\nRan 5 tests across 1 file. [17.00ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":165}",
+      "tool_call_id": "call_2d331a85be67496e88850618"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_559fd57dc7cd4c8d997d5abd",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":40,\"offset\":100,\"path\":\"engine/test/todo-group.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "engine/test/todo-group.test.ts lines 100-139 of 150\n\n100\t    expect(ids(waiting)).toEqual([\"t4\"]);\n101\t  });\n102\t\n103\t  test(\"前の版の控え（turn）は印ごととして読む。切り替えの札は「印ごと」「PJ ごと」「なし」\", async () => {\n104\t    const page = pageOf(await renderOf(\"turn\"));\n105\t    const sw = kids(page).find((k) => has(k, \"group-sw\"))!;\n106\t    expect(sw.kids.map((k) => k.textContent)).toEqual([\"印ごと\", \"PJ ごと\", \"なし\"]);\n107\t    expect(sw.kids.map((k) => k.attrs[\"aria-pressed\"])).toEqual([\"true\", \"false\", \"false\"]);\n108\t    expect(sw.kids[0].attrs.title).toContain(\"あなたのTODO・待ちの見出しは残り\");\n109\t    expect(subs(turns(page)[0]).map(head)).toEqual([[\"新規\", \"1 件\"], [\"返信あり\", \"1 件\"], [\"印なし\", \"1 件\"]]);\n110\t  });\n111\t\n112\t  test(\"PJ ごとを押すとその場で組み直し、選んだほうを端末に覚える。あなたのTODO も待ちも PJ で分かれる\", async () => {\n113\t    const box = await renderOf();\n114\t    const sw = kids(pageOf(box)).find((k) => has(k, \"group-sw\"))!;\n115\t    sw.kids[1].listeners.click![0](); // 押す\n116\t    expect(JSON.parse(mem.get(\"ws.todo.group\")!)).toBe(\"pj\");\n117\t    const page = pageOf(box);\n118\t    expect(turns(page).map(head)).toEqual([[\"あなたのTODO\", \"3 件\"], [\"待ち\", \"1 件\"]]);\n119\t    const [todo, waiting] = turns(page);\n120\t    const order = [\"経費精算\", \"採用\"].sort((a, b) => a.localeCompare(b, \"ja\")); // 漢字の並びは環境の辞書に任せる\n121\t    expect(subs(todo).map(head)).toEqual([...order.map((n) => [n, \"1 件\"]), [\"PJ なし\", \"1 件\"]]);\n122\t    expect(ids(waiting)).toEqual([\"t4\"]);\n123\t    expect(subs(waiting).map(head)).toEqual([[\"採用\", \"1 件\"]]);\n124\t  });\n125\t\n126\t  test(\"なしを押すとその場で組み直し、端末に覚える。区分の見出しは残り、中はまとめずに机の順で並ぶ\", async () => {\n127\t    const box = await renderOf();\n128\t    const sw = kids(pageOf(box)).find((k) => has(k, \"group-sw\"))!;\n129\t    sw.kids[2].listeners.click![0](); // 押す\n130\t    expect(JSON.parse(mem.get(\"ws.todo.group\")!)).toBe(\"none\");\n131\t    const page = pageOf(box);\n132\t    const sw2 = kids(page).find((k) => has(k, \"group-sw\"))!;\n133\t    expect(sw2.kids.map((k) => k.attrs[\"aria-pressed\"])).toEqual([\"false\", \"false\", \"true\"]);\n134\t    expect(sw2.kids[2].attrs.title).toContain(\"あなたのTODO・待ちの見出しは残り\");\n135\t    expect(turns(page).map(head)).toEqual([[\"あなたのTODO\", \"3 件\"], [\"待ち\", \"1 件\"]]);\n136\t    const [todo, waiting] = turns(page);\n137\t    expect(subs(todo)).toEqual([]);\n138\t    expect(ids(todo)).toEqual([\"t1\", \"t2\", \"t3\"]);\n139\t    expect(subs(waiting)).toEqual([]);\n\n[11 more lines. Continue with read(path: \"engine/test/todo-group.test.ts:140\"), or add offset: 140 to this call.]",
+      "tool_call_id": "call_559fd57dc7cd4c8d997d5abd"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_4576de0905d6483cacfb846e",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"  test(\\\"前の版の控え（turn）は印ごととして読む。切り替えの札は「なし」「印ごと」「PJ ごと」（なしは左端。#196）\\\", async () => {\\n    const page = pageOf(await renderOf(\\\"turn\\\"));\\n    const sw = kids(page).find((k) => has(k, \\\"group-sw\\\"))!;\\n    expect(sw.kids.map((k) => k.textContent)).toEqual([\\\"なし\\\", \\\"印ごと\\\", \\\"PJ ごと\\\"]);\\n    expect(sw.kids.map((k) => k.attrs[\\\"aria-pressed\\\"])).toEqual([\\\"false\\\", \\\"true\\\", \\\"false\\\"]);\\n    expect(sw.kids[1].attrs.title).toContain(\\\"あなたのTODO・待ちの見出しは残り\\\");\",\"old_string\":\"  test(\\\"前の版の控え（turn）は印ごととして読む。切り替えの札は「印ごと」「PJ ごと」「なし」\\\", async () => {\\n    const page = pageOf(await renderOf(\\\"turn\\\"));\\n    const sw = kids(page).find((k) => has(k, \\\"group-sw\\\"))!;\\n    expect(sw.kids.map((k) => k.textContent)).toEqual([\\\"印ごと\\\", \\\"PJ ごと\\\", \\\"なし\\\"]);\\n    expect(sw.kids.map((k) => k.attrs[\\\"aria-pressed\\\"])).toEqual([\\\"true\\\", \\\"false\\\", \\\"false\\\"]);\\n    expect(sw.kids[0].attrs.title).toContain(\\\"あなたのTODO・待ちの見出しは残り\\\");\",\"path\":\"engine/test/todo-group.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/test/todo-group.test.ts.",
+      "tool_call_id": "call_4576de0905d6483cacfb846e"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_4e8293fac44747a2961ae230",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"    sw.kids[2].listeners.click![0](); // 押す（左から 3 つ目＝PJ ごと）\",\"old_string\":\"    sw.kids[1].listeners.click![0](); // 押す\",\"path\":\"engine/test/todo-group.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/test/todo-group.test.ts.",
+      "tool_call_id": "call_4e8293fac44747a2961ae230"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_e1bf285cc7c3424db2366ca9",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"    sw.kids[0].listeners.click![0](); // 押す（なしは左端）\",\"old_string\":\"    sw.kids[2].listeners.click![0](); // 押す\",\"path\":\"engine/test/todo-group.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool 'edit' on MCP server 'files' reported an error: Error: That text appears 2 times in 'engine/test/todo-group.test.ts'. Include enough surrounding lines to make it unique, or set replace_all.",
+      "tool_call_id": "call_e1bf285cc7c3424db2366ca9"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_eb49aafd76d4417f9bdfa4d5",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"    sw.kids[0].listeners.click![0](); // 押す（なしは左端）\\n    expect(JSON.parse(mem.get(\\\"ws.todo.group\\\")!)).toBe(\\\"none\\\");\\n    const page = pageOf(box);\\n    const sw2 = kids(page).find((k) => has(k, \\\"group-sw\\\"))!;\\n    expect(sw2.kids.map((k) => k.attrs[\\\"aria-pressed\\\"])).toEqual([\\\"true\\\", \\\"false\\\", \\\"false\\\"]);\\n    expect(sw2.kids[0].attrs.title).toContain(\\\"あなたのTODO・待ちの見出しは残り\\\");\",\"old_string\":\"    sw.kids[2].listeners.click![0](); // 押す\\n    expect(JSON.parse(mem.get(\\\"ws.todo.group\\\")!)).toBe(\\\"none\\\");\\n    const page = pageOf(box);\\n    const sw2 = kids(page).find((k) => has(k, \\\"group-sw\\\"))!;\\n    expect(sw2.kids.map((k) => k.attrs[\\\"aria-pressed\\\"])).toEqual([\\\"false\\\", \\\"false\\\", \\\"true\\\"]);\\n    expect(sw2.kids[2].attrs.title).toContain(\\\"あなたのTODO・待ちの見出しは残り\\\");\",\"path\":\"engine/test/todo-group.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/test/todo-group.test.ts.",
+      "tool_call_id": "call_eb49aafd76d4417f9bdfa4d5"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_5e70a9b613f243c492c729cd",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd engine && bun test test/todo-group.test.ts test/todo-row.test.ts test/todo-view.test.ts 2>&1 | tail -6\",\"timeout_seconds\":120}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\\n 28 pass\\n 0 fail\\n 2 errors\\n 97 expect() calls\\nRan 28 tests across 3 files. [25.00ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":176}",
+      "tool_call_id": "call_5e70a9b613f243c492c729cd"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_5abcf803bed64e05b3777b79",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd engine && bun test 2>&1 | tail -6\",\"timeout_seconds\":600}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\" 1825 pass\\n 29 skip\\n 28 fail\\n 29 errors\\n 11800 expect() calls\\nRan 1882 tests across 124 files. [9.13s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":9290}",
+      "tool_call_id": "call_5abcf803bed64e05b3777b79"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_0cc0ea76eac244138f037b67",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd engine && bun test 2>&1 | grep \\\"(fail)\\\" | head -30\",\"timeout_seconds\":600}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"(fail) 区分・印の名前は画面と同じ > 画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい） [0.16ms]\\n(fail) push.json が無ければ「0 台」で、ファイルも鍵も作らない [0.12ms]\\n(fail) 区分・印の名前は画面と同じ > 画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい） [0.16ms]\\n(fail) push.json が無ければ「0 台」で、ファイルも鍵も作らない [0.12ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":8770}",
+      "tool_call_id": "call_0cc0ea76eac244138f037b67"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_2206d12957e74cbe909300e7",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git stash && cd engine && bun test 2>&1 | tail -5; cd .. && git stash pop\",\"timeout_seconds\":600}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool blocked by hook '/home/runner/work/_temp/atomaton-machinery/.github/atomaton-runtime/tools/hooks/shell-guard.ts': Command blocked by shell guard: Raw 'git stash' is disabled, and there is no MCP tool for it: this run does not do that. Commit with commit_and_push; read-only inspection (status, diff, log) runs normally. (attempted: git stash && cd engine && bun test 2>&1 | tail -5; cd .. && git stash pop)",
+      "tool_call_id": "call_2206d12957e74cbe909300e7"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_9c11124b440e4f1c94bab222",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd engine && bun test 2>&1 | grep -A15 \\\"(fail) 区分・印の名前\\\" | head -30\",\"timeout_seconds\":600}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"(fail) 区分・印の名前は画面と同じ > 画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい） [0.12ms]\\n(pass) 区分・印の名前は画面と同じ > WEIGHTS・WEIGHT_LABEL（サーバー）と turns.js の値・札の字が一致する（札は軽・中・重の 1 字だけ） [0.08ms]\\n(pass) 区分・印の名前は画面と同じ > 重さの札：付いていない TODO には出さない。読めない値は「おかしい」の札（おかしいかの判断はサーバーの ok.weight と同じ） [0.15ms]\\n(pass) 区分・印の名前は画面と同じ > 画面から変えてよい優先度か：済んだ TODO・値の無いもの・読めないものは札のまま（サーバーが断るものは押させない） [0.07ms]\\n\\ntest/read-text.test.ts:\\n(pass) read-text > 先頭の BOM だけ取る（中にあるものと、BOM のないものはそのまま） [0.03ms]\\n(pass) read-text > BOM 付きの UTF-8 のファイルを、BOM なしの文字として読む（日本語も崩れない） [0.16ms]\\n(pass) read-text > JSON：BOM 付きでも読める。壊れていれば投げる・無ければ投げる [0.12ms]\\n(pass) config.json の読み取り > BOM 付きでも port・allowHosts を読む（読み捨てて既定に戻さない） [0.09ms]\\n(pass) config.json の読み取り > 引数なしは、ワークスペースの data/config.json（BOM 付きでも読む） [0.06ms]\\n(pass) config.json の読み取り > 無い・壊れている・オブジェクトでないときは既定（8790・許可なし） [0.08ms]\\n(pass) config.json の読み取り > port は 1〜65535 の整数だけ。範囲外・小数・文字は既定 [0.15ms]\\n(pass) config.json の読み取り > allowHosts は空でない文字だけ・前後の空白を取って小文字にする。配列でなければ空 [0.06ms]\\n(pass) hisho init の設定の読み取り > BOM 付きでも読める（キーを残したまま書き戻すため）。無ければ {} [0.04ms]\\n(pass) hisho init の設定の読み取り > 読めない・オブジェクトでない・フォルダのときは、何も書かずに止める [0.14ms]\\n--\\n(fail) 区分・印の名前は画面と同じ > 画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい） [0.12ms]\\n(fail) push.json が無ければ「0 台」で、ファイルも鍵も作らない [0.12ms]\\n\\n 1825 pass\\n 29 skip\\n 28 fail\\n 29 errors\\n 11800 expect() calls\\nRan 1882 tests across 124 files. [8.59s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":8739}",
+      "tool_call_id": "call_9c11124b440e4f1c94bab222"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_aa6f0a3b2b7949b687439747",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd engine && bun test test/turns-labels.test.ts 2>&1 | grep -B5 -A20 \\\"(fail)\\\" | head -50\",\"timeout_seconds\":120}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":143}",
+      "tool_call_id": "call_aa6f0a3b2b7949b687439747"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_d890acf577f34195a4e1ef6c",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd engine && grep -rln \\\"無印.*出さない\\\" test/ | head -3\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"test/rail-logic.test.ts\\ntest/desk-rules.test.ts\\ntest/talk-logic.test.ts\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":143}",
+      "tool_call_id": "call_d890acf577f34195a4e1ef6c"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_918791d83e98454c8a42c7e8",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd engine && bun test test/desk-rules.test.ts 2>&1 | grep -B8 -A25 \\\"(fail)\\\" | head -60\",\"timeout_seconds\":120}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"126 |     expect(turnName(s, \\\"you\\\")).toBe(\\\"あなたの番（前の区分）\\\"); // 前の版の値の読み替えは残る\\n127 |   });\\n128 |   test(\\\"画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい）\\\", () => {\\n129 |     const dir = \\\"engine/public\\\";\\n130 |     for (const f of readdirSync(dir, { recursive: true }) as string[]) {\\n                          ^\\nerror: ENOENT: no such file or directory, scandir 'engine/public'\\n      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/desk-rules.test.ts:130:21)\\n(fail) 区分・印の名前は画面と同じ > 画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい） [0.22ms]\\n(pass) 区分・印の名前は画面と同じ > WEIGHTS・WEIGHT_LABEL（サーバー）と turns.js の値・札の字が一致する（札は軽・中・重の 1 字だけ） [0.09ms]\\n(pass) 区分・印の名前は画面と同じ > 重さの札：付いていない TODO には出さない。読めない値は「おかしい」の札（おかしいかの判断はサーバーの ok.weight と同じ） [0.24ms]\\n(pass) 区分・印の名前は画面と同じ > 画面から変えてよい優先度か：済んだ TODO・値の無いもの・読めないものは札のまま（サーバーが断るものは押させない） [0.08ms]\\n\\n 13 pass\\n 1 fail\\n 46 expect() calls\\nRan 14 tests across 1 file. [16.00ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":162}",
+      "tool_call_id": "call_918791d83e98454c8a42c7e8"
+    },
+    {
+      "role": "assistant",
+      "content": "残りの28件の失敗は、テストを `engine/` で実行したときの相対パス（`engine/public` を探す）の問題で、今回の変更とは無関係です。CI の失敗の原因（「なし」の重複）は直り、関連テストも通りました。",
+      "tool_calls": [
+        {
+          "id": "call_e870e21c1fc64c309dc9eaa3",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\":\"「なし」ボタンの重複を解消し、切り替えの並びのテストを新しい順に合わせる (#196)\\n\\n前回のコミットで「なし」の行が2つ残っていたのが CI の失敗の原因。\\ntodo-group.test.ts の並びと押す位置の添字を［なし・印ごと・PJ ごと］に合わせる。\"}"
+          }
+        }
+      ],
+      "reasoning_content": "These failures are environment-relative-path issues (test run from engine/ dir but expects repo root) — pre-existing, not caused by my change. The CI failure was the duplicate \"なし\" button, which I fixed. Check if CI runs from repo root — likely. My local run of todo-group tests passes. Commit and push.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "call_e870e21c1fc64c309dc9eaa3"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_90b1e956c7d54c1088521bc7",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\":\"atomaton/issue-196\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "[]",
+      "tool_call_id": "call_90b1e956c7d54c1088521bc7"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_4f4abba9e35747cfb01f741d",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\":197}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"main\",\"createdAt\":\"2026-12-11T17:59:59Z\",\"headRefName\":\"atomaton/issue-196\",\"number\":197,\"state\":\"OPEN\",\"title\":\"スマホの TODO 一覧の崩れを直し、切り替えの「なし」を左端に (#196)\",\"body\":\"Part of #196\\n## 内容\\n\\n#196 の2点を直しました。\\n\\n**スマホで TODO 一覧が崩れる**\\n原因は、スマホ幅の行で印の欄を 60px に縮めている一方、印・区分の札が固定幅 72px のままだったことで、札が題名の欄に 12px はみ出して重なっていました。\\n\\n- 札の幅を欄に合わせる（`width: 100%; max-width: 72px`）。\\n- スマホ幅では札の字を 10.5px に、padding を 3px に詰めて「印ごと」のような 3〜4 字の札が欄に収まるようにする。\\n\\n**グルーピングの切り替えの「なし」を左端に**\\nボタンの並びを［なし］［印ごと］［PJ ごと］に変えました。`docs/design.md` の記述も合わせています。\\n\\n## 検証\\n\\n- `node --check` で todo.js の構文を確認済み。\\n- 画面の見た目はブラウザでの確認がまだです。マージ後にスマホ幅（〜860px）で TODO 一覧を開き、札が題名に重ならないこと、切り替えの左端が「なし」になっていることを確認してください。\\n---\\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/48841872546)_\\n\"}",
+      "tool_call_id": "call_4f4abba9e35747cfb01f741d"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_2ddd4b5f92ca4453ba31e204",
+          "type": "function",
+          "function": {
+            "name": "update_pr",
+            "arguments": "{\"body\":\"## 内容\\n\\n#196 の2点を直しました。\\n\\n**スマホで TODO 一覧が崩れる**\\n原因は、スマホ幅の行で印の欄を 60px に縮めている一方、印・区分の札が固定幅 72px のままだったことで、札が題名の欄に 12px はみ出して重なっていました。\\n\\n- 札の幅を欄に合わせる（`width: 100%; max-width: 72px`）。\\n- スマホ幅では札の字を 10.5px に、padding を 3px に詰めて「印ごと」のような 3〜4 字の札が欄に収まるようにする。\\n\\n**グルーピングの切り替えの「なし」を左端に**\\nボタンの並びを［なし］［印ごと］［PJ ごと］に変えました。`docs/design.md` の記述も合わせています。\\n\\n## 検証\\n\\n- CI の失敗（「なし」ボタンが2つ出ていた）を解消済み。`bun test test/todo-group.test.ts test/todo-row.test.ts test/todo-view.test.ts` で 28 件すべて pass。\\n- 画面の見た目はブラウザでの確認がまだです。マージ後にスマホ幅（〜860px）で TODO 一覧を開き、札が題名に重ならないこと、切り替えの左端が「なし」になっていることを確認してください。\",\"pull_number\":197}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":197,\"url\":\"https://github.com/yuma-seno/hisho/pull/197\"}",
+      "tool_call_id": "call_2ddd4b5f92ca4453ba31e204"
+    },
+    {
+      "role": "assistant",
+      "content": "CI の失敗を直しました。原因は前回のコミットで「なし」のボタンが2つ出力されていたことで（置換時に1行残っていました）、1つに戻しました。あわせて、並びの変わった切り替えを検査する `engine/test/todo-group.test.ts` の期待値（ボタンの順序・押す位置の添字）を［なし・印ごと・PJ ごと］に合わせて、関連の3ファイル 28 件すべて pass を確認済みです。コミットを push したので CI が走ります。なお、`engine/` 配下で全テストを実行すると別の 28 件が落ちますが、これはテストが `engine/public` を相対パスで探す実行場所の問題で、今回の変更とは無関係です。PR 本文にも検証結果を書き込みました。",
+      "finish_reason": "stop"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 1,
-      "snapshot_hash": "029210540f4fa96b3bedd724b6a588d80765ad1ff75744d2ddd8d3cf10a9ba8b",
-      "version": 1,
+      "event_count": 6,
+      "session_number": "196",
+      "snapshot_hash": "1e559ac81bd989a66b8ee577444347f56f7b33dcf68df18c6723ddd5baabe350",
       "type": "issue",
-      "session_number": "196"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -495,6 +1044,31 @@
         }
       },
       "started": "2026-12-11T17:57:52Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-11T18:10:38Z",
+      "ended_because": "completed",
+      "iterations": 26,
+      "loop_recoveries": 0,
+      "messages": 104,
+      "seconds": 154,
+      "server_calls": {
+        "files": {
+          "edit": 5,
+          "read": 1
+        },
+        "github": {
+          "commit_and_push": 1,
+          "get_check_runs": 1,
+          "get_pr": 1,
+          "update_pr": 1
+        },
+        "shell": {
+          "bash": 15
+        }
+      },
+      "started": "2026-12-11T18:08:04Z"
     }
   ]
 }
