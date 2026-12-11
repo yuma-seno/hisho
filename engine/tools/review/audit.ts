@@ -74,8 +74,8 @@ for (const t of todos) {
   if (t.due && t.due < today) flags.push(`期限 ${t.due} が過ぎている（済んだか・要るかを元で確かめる。要らなければ理由を付けて閉じる）`);
   const pf = priorityFlag(t.priority);
   if (pf) flags.push(pf);
-  if (!t.turn && hours(t.updatedAt) >= STALE_HOURS) flags.push(`無印のまま ${hours(t.updatedAt)} 時間動いていない（外の人の待ちなら人待ちを付ける。もう要らなければ理由を付けて閉じる。印は ${MARK_LABEL[markOfTodo(t.id)]}）`);
-  if (t.turn === "waiting" && !works.some((w) => w.todo === t.id)) flags.push("「人待ち」なのに、待ちを追う作業（s）が 1 件も付いていない（作業を付けるか、人待ちを外す）");
+  if (!t.turn && hours(t.updatedAt) >= STALE_HOURS) flags.push(`無印のまま ${hours(t.updatedAt)} 時間動いていない（外の人の待ちなら「待ち」を付ける。もう要らなければ理由を付けて閉じる。印は ${MARK_LABEL[markOfTodo(t.id)]}）`);
+  if (t.turn === "waiting" && !works.some((w) => w.todo === t.id)) flags.push("「待ち」なのに、その待ちを追う作業（s）が 1 件も付いていない（作業を付けるか、待ちを外す）");
   const wait = waitingFlag(t.turn, markOfTodo(t.id));
   if (wait) flags.push(wait);
   // 説明は写し（body）だけが画面に出る。元のファイル（bodyFile）とのずれを疑う
@@ -104,6 +104,6 @@ const owed = ofMark("owed");
 const line = (t: Todo) => `  - ${t.id} ${t.title}（${[isPriority(t.priority) ? `優先度 ${t.priority}` : "優先度なし", t.due ? `期限 ${t.due}${t.due <= tomorrow ? "（今日・明日か、過ぎた）" : ""}` : ""].filter(Boolean).join("・")}）`;
 console.log(`\n## 印：秘書の番（ユーザーが最後に書いた。返事が要る）${owed.length} 件`);
 console.log([`秘書の番（優先度の高い順。${owed.length}）`, ...owed.map(line)].join("\n"));
-const counts = `返信あり（秘書が最後に書いた）${ofMark("answered").length} 件・新規（まだチャットがない）${ofMark("new").length} 件・人待ち ${todos.filter((t) => t.turn === "waiting").length} 件`;
-console.log(`\n印の数：${counts}。返信ありと新規は、TODO の画面と todo_list で見る（人待ちの TODO には印を出さない）。`);
+const counts = `返信あり（秘書が最後に書いた）${ofMark("answered").length} 件・新規（まだチャットがない）${ofMark("new").length} 件・待ち ${todos.filter((t) => t.turn === "waiting").length} 件`;
+console.log(`\n印の数：${counts}。返信ありと新規は、TODO の画面と todo_list で見る（待ちの TODO には印を出さない）。`);
 console.log(`\n未完了の TODO ${todos.length} 件・開いている作業 ${works.length} 件。疑いが出なかったものも、ここの一覧と突き合わせて 1 件ずつ答える。`);

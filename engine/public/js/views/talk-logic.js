@@ -54,6 +54,17 @@ export function groupByTurn(todos, turns) {
   return groups.filter((g) => g.items.length);
 }
 
+// 印ごとに分ける（order の順、印が読めない行は最後）。todos は机の順（優先度）のまま、中の並びは崩さない。
+// marks はサーバーの snapshot.mark（TODO の ID → 印。済んでいない TODO すべてに入る）。待ちの中では呼ばない（画面が待ちの行に印を出さないため）。
+// 読めない印は「印なし」に寄せる（行に札が出ないのと同じ扱い。隠さず、最後のまとまりに残す）
+export function groupByMark(todos, marks, order) {
+  const markOf = (t) => marks?.[t.id];
+  const groups = order.map((mark) => ({ mark, items: todos.filter((t) => markOf(t) === mark) }));
+  const rest = todos.filter((t) => !order.includes(markOf(t)));
+  if (rest.length) groups.push({ mark: "", items: rest });
+  return groups.filter((g) => g.items.length);
+}
+
 // PJ なしのまとめの名前（空・未設定・読めない値）
 export const PJ_NONE = "PJ なし";
 // PJ ごとに分ける（値の名前の順、PJ なしは最後）。todos は机の順（優先度）のまま、中の並びは崩さない。
