@@ -54,6 +54,16 @@ mcp_servers:
   # mutating `git` subcommand. A server nobody names is never started, so this line is
   # what makes `fetch_attachment`, `attach_file` and `publish_draft` callable at all on
   # an issue a person dispatches here.
+  #
+  # `attach_file` cannot attach here: GitHub's upload endpoint refuses the run's
+  # installation token -- a body-bearing POST answers 404 while the same token reads
+  # and writes the repository, and an unauthenticated POST answers 401, so the path
+  # is real and the token kind is what is refused (measured on #188 and #189). A
+  # picture reaches a thread through `publish_draft` instead: `business-docs`, a
+  # path named for the issue, and the `![alt](raw_url)` markdown it returns. The
+  # image accumulates on that branch, never appears in the issue's Attachments, and
+  # cannot be replaced in place (the CDN serves the old copy at the same path even
+  # after a republish) -- a revision gets its own path.
   - attachments
   # The writing delegate: a sub-run holding `files` and `shell`, for the reading
   # and searching that would otherwise fill this session with transcripts. See
