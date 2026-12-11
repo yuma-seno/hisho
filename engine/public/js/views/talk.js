@@ -259,7 +259,7 @@ function bandsOf(items) {
 }
 // 隠れている（畳んだ帯の中の）メッセージか。rail は最後に描いたときの隠れ
 const hiddenMsg = (id) => !!id && !!rail?.hiddenIds?.includes(id);
-// 1 本を開け閉めする（見出しの矢印・畳んだ帯の札。open＝開くなら true）。隠れる範囲と見出しの段（lead・ends）が変わるので、描き直す
+// 1 本を開け閉めする（見出しの矢印・畳んだ帯の見出しの矢印。open＝開くなら true）。隠れる範囲と見出しの段（lead・ends）が変わるので、描き直す
 function foldBand(id, open) {
   fold.set(tags.bandFoldKey(id), open, true);
   renderKeeping();
@@ -347,12 +347,12 @@ function render(force, anchor = null, keep = null) {
   const { full, hidden, vis, shown, layout, plan } = bandsOf(T.items);
   const answered = answeredIds(T.items, pendingChat().map((f) => f.replyTo)); // 返事（引用）が届いている・送信中のメッセージの案は押せない
   const msgEls = shown.map((m, k) => msgEl(m, layout, plan, k, bodyOf(m, m.by === "user", used), answered));
-  // 日ごとの入れ物：見えているメッセージと、畳んだ帯の札（隠した範囲のあった所）。日の見出しは上端に留まり（その日が終わると押し上げられる）、
-  // その下に TODO の見出しが留まる。メッセージが全部隠れた日は、日の見出しも出さない（札だけ残す）
+  // 日ごとの入れ物：見えているメッセージと、畳んだ帯の見出し（隠した範囲のあった所）。日の見出しは上端に留まり（その日が終わると押し上げられる）、
+  // その下に TODO の見出しが留まる。メッセージが全部隠れた日は、日の見出しも出さない（畳んだ見出しだけ残す）
   // 未読の線（文字なし）は、未読の最初のメッセージの上（そのメッセージが隠れている間は出さない：帯を開くと出る）
   const withLine = (el, i) => (T.items[i].id === T.line ? [h("div", { class: "unread-line", role: "separator", "aria-label": "ここから未読" }), el] : [el]);
   for (const g of tags.dayRows(T.items, vis, full.runs.filter((r) => r.folded))) {
-    const kids = g.parts.map((p) => (p.mini ? tags.miniEl(p.mini, tagTodo(p.mini.id), { onToggle: foldBand }) : withLine(msgEls[p.at], vis[p.at]))).flat();
+    const kids = g.parts.map((p) => (p.folded ? tags.foldedEl(p.folded, tagTodo(p.folded.id), { onToggle: foldBand }) : withLine(msgEls[p.at], vis[p.at]))).flat();
     out.push(h("section", { class: "day" }, ...(g.head ? [h("div", { class: "day-head", text: dueText(g.key) })] : []), ...kids));
   }
   // まだ ack の来ていない送信（控えから）。薄く出す

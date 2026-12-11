@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { anyOpen, bandFoldKey, bandKey, bandKeyMatches, bandLayout, bandOf, bandRuns, bandsAt, colorOf, DEFAULT_BAND_KEY, dayRows, hiddenBy, miniSpot, railBox, startsBand, TAG_ORDER, visibleBands } from "../public/js/views/todo-tags.js";
+import { anyOpen, bandFoldKey, bandKey, bandKeyMatches, bandLayout, bandOf, bandRuns, bandsAt, colorOf, DEFAULT_BAND_KEY, dayRows, foldedEl, foldSpot, hiddenBy, railBox, startsBand, TAG_ORDER, visibleBands } from "../public/js/views/todo-tags.js";
 import { readLimit, stickyTop } from "../public/js/views/talk-logic.js";
 
 const m = (n: number, todos: string[] = []) => ({ id: `m${n}`, by: "secretary", text: `x${n}`, todos });
@@ -175,7 +175,8 @@ describe("帯と見出しの色（style.css・colorOf）", () => {
   });
 });
 
-// 畳んだ帯（fold.js の band:<t の ID>。既定は開く）：見出しを出さず、段（lead・ends）を取らない。帯の上端に残す札は、メッセージの上端から
+// 畳んだ帯（fold.js の band:<t の ID>。既定は開く）：見出しの段（lead・ends）を取らず、帯の線も引かない。見出しは隠した範囲の前（流れの中）に出す。
+// 帯の箱（railBox）は、メッセージの上端から
 describe("畳んだ帯（bandRuns・railBox・stickyTop・startsBand）", () => {
   const its = (todos: string[][]) => todos.map((t, i) => m(i + 1, t));
   const folded = (ids: string[]) => (id: string) => ids.includes(id);
@@ -211,8 +212,8 @@ describe("畳んだ帯（bandRuns・railBox・stickyTop・startsBand）", () => 
 });
 
 // 畳んだ帯は、その範囲のメッセージごと隠れる。描く帯は、見えているメッセージだけで立て直す（hiddenBy・visibleBands）ので、
-// 隠れた範囲にまたがる別の帯はそこで切れ、同じ TODO が 2 本に分かれることもある。札は隠した所（miniSpot）に残す
-describe("畳んだ帯が隠すメッセージ（hiddenBy・visibleBands・miniSpot）", () => {
+// 隠れた範囲にまたがる別の帯はそこで切れ、同じ TODO が 2 本に分かれることもある。畳んだ帯の見出しは隠した所（foldSpot）に残す
+describe("畳んだ帯が隠すメッセージ（hiddenBy・visibleBands・foldSpot）", () => {
   const its = (todos: string[][]) => todos.map((t, i) => m(i + 1, t));
   const folded = (ids: string[]) => (id: string) => ids.includes(id);
   const mk = (items: any[], ids: string[]) => {
@@ -249,7 +250,7 @@ describe("畳んだ帯が隠すメッセージ（hiddenBy・visibleBands・miniS
     expect(bandsAt(full, 1)).toEqual(["t1"]);
     expect(anyOpen(full)).toBe(false);
   });
-  test("札を置く所：隠した範囲のすぐ後ろに見えているメッセージの前。同じ日に後ろがなければ null（その日の終わり）", () => {
+  test("見出しを置く所：隠した範囲のあった所（見えている並びで、隠した範囲の直前のスロット）。同じ日に後ろがなければ null（その日の終わり）", () => {
     const at = (d: number, hh: number) => new Date(2026, 10, d, hh).getTime();
     const items = [
       { id: "m1", by: "secretary", text: "x", ts: at(29, 10), todos: ["t1"] },
@@ -262,10 +263,24 @@ describe("畳んだ帯が隠すメッセージ（hiddenBy・visibleBands・miniS
     const full = bandRuns(items, cols, undefined, folded(["t1", "t2"]));
     const { vis } = visibleBands(items, hiddenBy(full));
     expect(vis).toEqual([2]); // 29 日は m3 だけ、30 日は全部隠れる
-    expect(miniSpot(items, vis, full.runs.find((r: any) => r.id === "t1"))).toBe(0); // m3 の前（vis の 0 番目）
-    expect(miniSpot(items, vis, full.runs.find((r: any) => r.id === "t2"))).toBe(null); // 30 日には見えているものが残らない → その日の終わり
+    expect(foldSpot(items, vis, full.runs.find((r: any) => r.id === "t1"))).toBe(0); // 29 日の先頭（隠した m1・m2 のあった所）＝ m3 の前
+    expect(foldSpot(items, vis, full.runs.find((r: any) => r.id === "t2"))).toBe(null); // 30 日には見えているものが残らない → その日の終わり
   });
-  test("画面の並び（dayRows）：その日に見えるメッセージがなければ日の見出しを出さず、札だけ残す。ある日は札を次のメッセージの前に置く", () => {
+  test("見出しを置く所：隠した範囲の前後に見えているメッセージがあれば、その間（隠した範囲のあった所）", () => {
+    const at = (hh: number) => new Date(2026, 10, 29, hh).getTime();
+    const items = [
+      { id: "m1", by: "secretary", text: "x", ts: at(10) },
+      { id: "m2", by: "secretary", text: "x", ts: at(11), todos: ["t1"] },
+      { id: "m3", by: "secretary", text: "x", ts: at(12), todos: ["t1"] },
+      { id: "m4", by: "secretary", text: "x", ts: at(13) },
+    ];
+    const { cols } = bandLayout(items);
+    const full = bandRuns(items, cols, undefined, folded(["t1"]));
+    const { vis } = visibleBands(items, hiddenBy(full));
+    expect(vis).toEqual([0, 3]);
+    expect(foldSpot(items, vis, full.runs.find((r: any) => r.id === "t1"))).toBe(1); // m1 と m4 の間（隠した m2・m3 のあった所）
+  });
+  test("画面の並び（dayRows）：その日に見えるメッセージがなければ日の見出しを出さず、畳んだ帯の見出しだけ残す。ある日は見出しを次のメッセージの前に置く", () => {
     const at = (d: number, hh: number) => new Date(2026, 10, d, hh).getTime();
     const items = [
       { id: "m1", by: "secretary", text: "x", ts: at(29, 10), todos: ["t1"] },
@@ -278,10 +293,67 @@ describe("畳んだ帯が隠すメッセージ（hiddenBy・visibleBands・miniS
     const full = bandRuns(items, cols, undefined, folded(["t1", "t2"]));
     const { vis } = visibleBands(items, hiddenBy(full));
     const rows = dayRows(items, vis, full.runs.filter((r: any) => r.folded));
-    expect(rows.map((d: any) => [d.key, d.head, d.parts.map((p: any) => (p.mini ? `mini:${p.mini.id}` : `at:${p.at}`))])).toEqual([
-      ["2026-11-29", true, ["mini:t1", "at:0"]], // 29 日：m3 の前に t1 の札。日の見出しは出す
-      ["2026-11-30", false, ["mini:t2"]], // 30 日：全部隠れたので札だけ。日の見出しは出さない
+    expect(rows.map((d: any) => [d.key, d.head, d.parts.map((p: any) => (p.folded ? `folded:${p.folded.id}` : `at:${p.at}`))])).toEqual([
+      ["2026-11-29", true, ["folded:t1", "at:0"]], // 29 日：m3 の前に t1 の見出し。日の見出しは出す
+      ["2026-11-30", false, ["folded:t2"]], // 30 日：全部隠れたので見出しだけ。日の見出しは出さない
     ]);
+  });
+});
+
+// 畳んだ帯の見出し（foldedEl）：開いている帯と同じ見出し（題名・ID・区分）を流れの中に残し、右端の矢印で開く。
+// 隠した件数と題名は、開く矢印の title に添える。画面を立てず、document の代わりの入れ物に組み立てて読む
+describe("畳んだ帯の見出し（foldedEl）", () => {
+  const node = (tag: string) => ({
+    tag,
+    className: "",
+    textContent: "",
+    innerHTML: "",
+    attrs: {} as Record<string, string>,
+    kids: [] as any[],
+    dataset: {},
+    on: {} as Record<string, () => void>,
+    setAttribute(k: string, v: string) {
+      this.attrs[k] = v;
+    },
+    append(...c: any[]) {
+      this.kids.push(...c);
+    },
+    addEventListener(k: string, fn: () => void) {
+      this.on[k] = fn;
+    },
+  });
+  const build = (fn: () => any) => {
+    const prev = (globalThis as any).document;
+    (globalThis as any).document = { createElement: node };
+    try {
+      return fn();
+    } finally {
+      (globalThis as any).document = prev;
+    }
+  };
+  const items = [m(1, ["t1"]), m(2, ["t1"]), m(3, [])];
+  const p = bandRuns(items, bandLayout(items).cols, undefined, () => true);
+  test("題名・ID・区分を、開いている帯と同じ形（.flag・f-title・f-id・f-turn）で出す。押す先は TODO の画面", () => {
+    const head = build(() => foldedEl(run(p, "t1"), { id: "t1", title: "請求書の確認", turn: "waiting" }));
+    expect(head.className).toBe("band-folded");
+    const flag = head.kids[0];
+    expect(flag.className).toBe("flag folded");
+    const [open, fold] = flag.kids;
+    expect(open.className).toBe("f-open");
+    expect(open.attrs.href).toBe("#/todo/t1");
+    expect(open.kids.map((s: any) => [s.className, s.textContent])).toEqual([["f-title", "請求書の確認"], ["f-id", "t1"], ["f-turn", "待ち"]]);
+    expect(fold.className).toBe("f-fold");
+    expect(fold.attrs["aria-expanded"]).toBe("false");
+    expect(fold.attrs.title).toBe("この帯を開く（2 件を隠しています：請求書の確認）");
+  });
+  test("矢印を押すと開く（onToggle に ID と true）。済み・机にないものは、開いている帯と同じ見分け（done・gone）", () => {
+    const got: any[] = [];
+    const head = build(() => foldedEl(run(p, "t1"), { id: "t1", doneAt: 1 }, { onToggle: (id: string, open: boolean) => got.push([id, open]) }));
+    const flag = head.kids[0];
+    expect(flag.className).toBe("flag folded done gone"); // 題名がない（机にない）→ gone、済み → done
+    expect(flag.kids[0].kids.map((s: any) => s.className)).toEqual(["f-id"]); // 題名・区分は出さない（開いている帯と同じ）
+    flag.kids[1].on.click();
+    expect(got).toEqual([["t1", true]]);
   });
 });
 

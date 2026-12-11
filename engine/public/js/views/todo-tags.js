@@ -107,7 +107,7 @@ export function railBox(run, boxes, row, { lead, ends }) {
   const bottom = boxes[run.e].bottom - (run.folded ? 0 : (ends[run.e] - 1 - run.endRank) * row);
   return { top, height: bottom - top };
 }
-// メッセージ at で、TODO id の帯が始まるか（始まるなら、そのメッセージに見出しが出る。畳んだ帯は見出しを出さないので false）。送り元の枠に同じ TODO の札を重ねて出さないための判断
+// メッセージ at で、TODO id の帯が始まるか（始まるなら、そのメッセージに見出しが出る。畳んだ帯は帯を引かず、見出しは隠した範囲の前に出すので false）。送り元の枠に同じ TODO の札を重ねて出さないための判断
 export const startsBand = (plan, at, id) => !!id && plan.runs.some((r) => r.id === id && r.s === at && !r.folded);
 // 送り元の枠を出す・省く（talk.js の from が呼ぶ）：送り元の TODO（src。なければ null）の帯が、そのメッセージで始まるなら省く（そのメッセージには見出しに同じ TODO の札が出るので、重ねない）。始まらないなら、札の材料（t。talk.js の tagTodo）で fromBox を作って返す
 export const fromBoxOf = (plan, at, src, t) => (!src || startsBand(plan, at, src) ? null : fromBox(t));
@@ -118,16 +118,16 @@ export function bandOf(msg, { todos, cols, lead = 0, ends = 0 }) {
   const n = Math.max(todos.length, ...todos.map((t) => (cols?.get(t.id) ?? 0) + 1)); // 列の数（空き列があっても右端まで）
   return { cls: `band${ends ? " end" : ""}`, style: `--band-w:${n * W + (n - 1) * G}px;--lead:${lead};--ends:${ends}` };
 }
-// 帯 1 本：見出し（題名・ID・区分。押すと TODO の画面へ）が帯の先頭に付く。置き場所（top・height）は talk.js が railBox で決める。済み・机にないものは見出しの文字で分かる
-// 見出しの右端の矢印（f-fold）は帯を畳むだけで、TODO の詳細は開かない（詳細は見出し本体の f-open の押下）。畳んだ帯はここへ来ない（範囲のメッセージごと隠れ、miniEl の札になる）
-// onToggle(id, open) は開け閉めを控える側（talk.js）
+// 見出し 1 枚：題名・ID・区分（押すと TODO の画面へ）。済み・机にないものは見出しの文字で分かる。
+// 右端の矢印（f-fold）は帯の開け閉めだけで、TODO の詳細は開かない（詳細は見出し本体の f-open の押下）。
+// open＝開いている帯の見出し（railEl。上端に留まる）／false＝畳んだ帯の見出し（foldedEl。流れの中）。畳んだときは矢印が開く向きになり、隠した件数と題名を title に添える
 const FOLD_ICON = icon("chevron");
-export function railEl(run, t, { onToggle = () => {} } = {}) {
+function flagEl(run, t, open, onToggle) {
   const known = !!t.title;
-  const style = `--c:${colorOf(t.id, !!t.doneAt)};--col:${run.col}`;
-  const flag = h(
+  const hidden = `${run.e - run.s + 1} 件を隠しています${known ? `：${t.title}` : ""}`;
+  return h(
     "div",
-    { class: `flag${t.doneAt ? " done" : ""}${known ? "" : " gone"}` },
+    { class: `flag${open ? "" : " folded"}${t.doneAt ? " done" : ""}${known ? "" : " gone"}` },
     h(
       "a",
       { class: "f-open", href: hrefOf(t), title: known ? `${t.title}（押すと TODO を開く）` : "TODO を開く" },
@@ -135,24 +135,26 @@ export function railEl(run, t, { onToggle = () => {} } = {}) {
       h("span", { class: "f-id", text: t.id }),
       known && label(t) ? h("span", { class: "f-turn", text: t.doneAt ? "済み" : label(t) }) : null,
     ),
-    h("button", { type: "button", class: "f-fold", title: "この帯を畳む（この間のメッセージを隠す）", "aria-label": "この帯を畳む", "aria-expanded": "true", html: FOLD_ICON, onclick: () => onToggle(run.id, false) }),
+    h("button", {
+      type: "button",
+      class: "f-fold",
+      title: open ? "この帯を畳む（この間のメッセージを隠す）" : `この帯を開く（${hidden}）`,
+      "aria-label": open ? "この帯を畳む" : `${t.id} の帯を開く`,
+      "aria-expanded": String(open),
+      html: FOLD_ICON,
+      onclick: () => onToggle(run.id, !open),
+    }),
   );
-  return h("div", { class: "rail", style }, flag);
 }
-// 畳んだ帯の札：隠した範囲のあった所（メッセージの流れの中。talk.js が置く）に、ID だけを残す。押すと開く（隠れていたメッセージが戻る）
-// 隠した件数と題名は title に添える（札は ID だけなので、何を隠したかはそこから分かる）
-export function miniEl(run, t, { onToggle = () => {} } = {}) {
-  const n = run.e - run.s + 1;
-  const what = `${n} 件を隠しています${t.title ? `：${t.title}` : ""}`;
-  return h(
-    "div",
-    { class: "band-mini" },
-    h(
-      "button",
-      { type: "button", class: "flag mini", style: `--c:${colorOf(t.id, !!t.doneAt)};--col:${run.col}`, title: `${t.id} の帯を開く（${what}）`, "aria-label": `${t.id} の帯を開く`, "aria-expanded": "false", onclick: () => onToggle(run.id, true) },
-      h("span", { class: "f-id", text: t.id }),
-    ),
-  );
+// 帯 1 本：見出し（題名・ID・区分。押すと TODO の画面へ）が帯の先頭に付く。置き場所（top・height）は talk.js が railBox で決める。
+// onToggle(id, open) は開け閉めを控える側（talk.js）
+export function railEl(run, t, { onToggle = () => {} } = {}) {
+  return h("div", { class: "rail", style: `--c:${colorOf(t.id, !!t.doneAt)};--col:${run.col}` }, flagEl(run, t, true, onToggle));
+}
+// 畳んだ帯の見出し：隠した範囲のあった所（メッセージの流れの中。talk.js が置く）に、開いている帯と同じ見出しを残す。
+// 押す先は TODO の画面のまま、右端の矢印が開く（隠れていたメッセージが戻る）。隠した範囲のメッセージは描かない
+export function foldedEl(run, t, { onToggle = () => {} } = {}) {
+  return h("div", { class: "band-folded", style: `--c:${colorOf(t.id, !!t.doneAt)};--col:${run.col}` }, flagEl(run, t, false, onToggle));
 }
 
 // ---------------- 帯の畳み ----------------
@@ -179,8 +181,8 @@ export function visibleBands(items, hidden, day = dayKey) {
   const layout = bandLayout(shown, day);
   return { vis, shown, layout, plan: bandRuns(shown, layout.cols, day) };
 }
-// 畳んだ帯の札を置く所：隠した範囲のすぐ後ろに見えているメッセージの、vis での番号。同じ日に後ろがなければ null（その日の終わりに置く）
-export function miniSpot(items, vis, run, day = dayKey) {
+// 畳んだ帯の見出しを置く所：隠した範囲のあった所（見えている並びで、隠した範囲の直前のスロット）の vis での番号。同じ日に後ろがなければ null（その日の終わり）
+export function foldSpot(items, vis, run, day = dayKey) {
   const d = day(items[run.s].ts);
   for (let k = 0; k < vis.length; k++) {
     if (vis[k] < run.s) continue;
@@ -188,20 +190,20 @@ export function miniSpot(items, vis, run, day = dayKey) {
   }
   return null;
 }
-// 画面の並び：見えているメッセージ（vis。items の番号）と、畳んだ帯の札（folds。bandRuns の run）を、日ごとにまとめる。
+// 画面の並び：見えているメッセージ（vis。items の番号）と、畳んだ帯の見出し（folds。bandRuns の run）を、日ごとにまとめる。
 // 返すのは [{ key, head, parts }]：head は日の見出しを出すか（その日に見えるメッセージがあるか）、parts は上から順に
-// { at }（見えている並びの番号。msgEls と同じ）と { mini }（その前に置く札）。メッセージが全部隠れた日も札だけ残す（head は false）
+// { at }（見えている並びの番号。msgEls と同じ）と { folded }（その前に置く見出し）。メッセージが全部隠れた日も見出しだけ残す（head は false）
 export function dayRows(items, vis, folds, day = dayKey) {
-  const spots = folds.map((r) => ({ r, k: miniSpot(items, vis, r, day) }));
+  const spots = folds.map((r) => ({ r, k: foldSpot(items, vis, r, day) }));
   const out = [];
   let k = 0;
   for (const g of dayGroups(items, day)) {
     const parts = [];
     for (; k < vis.length && vis[k] < g.to; k++) {
-      for (const s of spots) if (s.k === k) parts.push({ mini: s.r });
+      for (const s of spots) if (s.k === k) parts.push({ folded: s.r });
       parts.push({ at: k });
     }
-    for (const s of spots) if (s.k === null && day(items[s.r.s].ts) === g.key) parts.push({ mini: s.r });
+    for (const s of spots) if (s.k === null && day(items[s.r.s].ts) === g.key) parts.push({ folded: s.r });
     if (parts.length) out.push({ key: g.key, head: parts.some((p) => p.at !== undefined), parts });
   }
   return out;
