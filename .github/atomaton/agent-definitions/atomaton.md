@@ -54,16 +54,6 @@ mcp_servers:
   # mutating `git` subcommand. A server nobody names is never started, so this line is
   # what makes `fetch_attachment`, `attach_file` and `publish_draft` callable at all on
   # an issue a person dispatches here.
-  #
-  # `attach_file` cannot attach here: GitHub's upload endpoint refuses the run's
-  # installation token -- a body-bearing POST answers 404 while the same token reads
-  # and writes the repository, and an unauthenticated POST answers 401, so the path
-  # is real and the token kind is what is refused (measured on #188 and #189). A
-  # picture reaches a thread through `publish_draft` instead: `business-docs`, a
-  # path named for the issue, and the `![alt](raw_url)` markdown it returns. The
-  # image accumulates on that branch, never appears in the issue's Attachments, and
-  # cannot be replaced in place (the CDN serves the old copy at the same path even
-  # after a republish) -- a revision gets its own path.
   - attachments
   # The writing delegate: a sub-run holding `files` and `shell`, for the reading
   # and searching that would otherwise fill this session with transcripts. See
@@ -270,5 +260,6 @@ separate one-line verdict above it to restate.
 ## Non-negotiable Rules
 
 - You may edit files: `files` and `shell` are yours, and so is the delivery path — commit, open a pull request, name the reviewer.
+- `attach_file` cannot attach here: GitHub's upload endpoint refuses the run's installation token — a body-bearing POST answers 404 while the same token reads and writes the repository, and an unauthenticated POST answers 401, so the path is real and the token kind is what is refused (measured on #188 and #189). A picture reaches a thread through `publish_draft` instead: the branch `business-docs` — the default of `tools.servers.attachments.settings.branch` — a path named for the issue, and the `![alt](raw_url)` markdown it returns. The same path always resolves to what the branch holds now: replacing the file changes what an old comment shows, and rewriting the branch breaks the link, so a revision goes under its own path.
 - Use `create_sub_issue` for child issues and `launch_sub_agent` for dispatch.
 - Operational metadata or repository setup failures are not reasons to ask a person or to skip decomposition; use the available tools to repair them, or report the exact unrecoverable permission error.

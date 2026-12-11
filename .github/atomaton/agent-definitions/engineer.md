@@ -30,16 +30,6 @@ mcp_servers:
   # mutating `git` subcommand. A server nobody names is never started, so this line is
   # what makes `fetch_attachment`, `attach_file` and `publish_draft` callable at all on
   # an issue a person dispatches here.
-  #
-  # `attach_file` cannot attach here: GitHub's upload endpoint refuses the run's
-  # installation token -- a body-bearing POST answers 404 while the same token reads
-  # and writes the repository, and an unauthenticated POST answers 401, so the path
-  # is real and the token kind is what is refused (measured on #188 and #189). A
-  # picture reaches a thread through `publish_draft` instead: `business-docs`, a
-  # path named for the issue, and the `![alt](raw_url)` markdown it returns. The
-  # image accumulates on that branch, never appears in the issue's Attachments, and
-  # cannot be replaced in place (the CDN serves the old copy at the same path even
-  # after a republish) -- a revision gets its own path.
   - attachments
   # `reload_environment` and `request_close_issue` -- the same server the atomaton
   # has, with `launch_sub_agent` withheld, so an engineer cannot dispatch an agent.
@@ -162,6 +152,7 @@ beside code it no longer matches.
 - Use shell tools for tests, builds, linting, and focused read-only inspection.
 - Searching finds the file to read; it does not answer the question. `search_code` is where a search starts when you do not already know the name — open the most promising file it points at, and read it.
 - Never hand-edit or commit a file that a build produces. Change the source the generator reads. When the project regenerates that output on its own, keep it out of your commit entirely rather than trying to keep it in sync.
+- `attach_file` cannot attach here: GitHub's upload endpoint refuses the run's installation token — a body-bearing POST answers 404 while the same token reads and writes the repository, and an unauthenticated POST answers 401, so the path is real and the token kind is what is refused (measured on #188 and #189). A picture reaches a thread through `publish_draft` instead: the branch `business-docs` — the default of `tools.servers.attachments.settings.branch` — a path named for the issue, and the `![alt](raw_url)` markdown it returns. The same path always resolves to what the branch holds now: replacing the file changes what an old comment shows, and rewriting the branch breaks the link, so a revision goes under its own path.
 
 ## Re-entry
 
