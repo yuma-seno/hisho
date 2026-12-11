@@ -590,8 +590,10 @@ export function readLimit(readId, hiddenIds) {
 // 読んだことにしてよいか。決め直し中（deciding）・最初の窓や机がまだ（loaded・desk）・前に出ていない（visible）・フォーカスがない（focused。PC の窓を出したまま別の窓を使っている間）・詳細のダイアログが開いている（dialog）・log に高さがない（height）間は付けない
 export const canMark = ({ shown, deciding, loaded, desk, visible, focused, dialog, height }) => !!(shown && !deciding && loaded && desk && visible && focused && !dialog && height > 0);
 
-// 戻った・フォーカスが戻った・つながりが切れた：未読の最初を決め直す状態（最新の窓が届くまで待つ：wait）。開いた直後の「そこへ置く」（prev.move）は引き継ぐ。atBottom＝いちばん下を追っていた（決めたとき、線へ置いてよい）
-export const resumeUnread = (prev, atBottom) => ({ seek: 0, move: !!prev?.move || atBottom, wait: true });
+// 戻った・フォーカスが戻った・つながりが切れた：未読の最初を決め直す状態（最新の窓が届くまで待つ：wait）。
+// 開いた直後の「そこへ置く」（prev.move）は引き継ぐが、戻ったときは線を引き直すだけでスクロールは動かさない。
+// 戻ったときに置くと、開き直す前の位置（いちばん下）から線（会話の途中）へ奪われる
+export const resumeUnread = (prev) => ({ seek: 0, move: !!prev?.move, wait: true });
 
 // 開いたとき・決め直すとき、どこへ置くか。items・hasMore＝手元、readId＝既読の位置、seek＝読み足した回数、max＝上限（回）、wait＝最新の窓を待っている。
 // { kind: "line", id }＝未読の最初（ここに線を引いて、ここへ置く）／{ kind: "none" }＝未読がない（いちばん下）／{ kind: "older" }＝古い方を読み足す（位置の境目が手元にまだ来ていない）／{ kind: "wait" }＝最新の窓が届くまで決めない。
