@@ -1,5 +1,5 @@
 diff --git a/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md
-index 513ed20..9648d5d 100644
+index 513ed208..9648d5d5 100644
 --- a/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md
 +++ b/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md
 @@ -15,7 +15,7 @@ description: 秘書の見直しのリマインドの表（規則と文）と、
@@ -24,7 +24,7 @@ index 513ed20..9648d5d 100644
  ### 作業
  
 diff --git a/base/common/secretary.md b/base/common/secretary.md
-index 6c2e90f..5ac93cc 100644
+index 6c2e90f8..5ac93cc8 100644
 --- a/base/common/secretary.md
 +++ b/base/common/secretary.md
 @@ -12,7 +12,7 @@
@@ -81,7 +81,7 @@ index 6c2e90f..5ac93cc 100644
  - 少し前から続いている話に新しく TODO ができたら、その話の前のメッセージ（ユーザーのもの・秘書のもの）までさかのぼって、`chat_tag` でその TODO を付ける。t を立てたら作業の `todo` にも結ぶ。さかのぼって付けるのも、その TODO の中身に触れたメッセージだけ。さかのぼる範囲は、`chat_tag` の `id`（始まり）と `to`（終わり）でまとめて渡せる。1 回で範囲の全部に付き、もとから付いていた付け先は消えない。範囲に別の話が混ざったら、そのメッセージだけ `id` で置き換え直す。
  - 前の話に戻る・出し直すときは、同じ付け先を `todos` に付ける（新しい議題にしない）。前のメッセージを指す必要があるときだけ、本文の中に m 番号を書く（本文の頭に m 番号の前置きは付けない）。
 diff --git a/docs/design.md b/docs/design.md
-index ffbba83..d8e0c5a 100644
+index ffbba834..d8e0c5ab 100644
 --- a/docs/design.md
 +++ b/docs/design.md
 @@ -65,7 +65,7 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
@@ -122,7 +122,7 @@ index ffbba83..d8e0c5a 100644
  - 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、5 時間と週間だけを固定して出す（一覧だけがスクロールする）。値はサーバーが動いている会話から 5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁）、「推移」は利用枠の線（5 時間・週間）と、エージェントごとの積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。色はエージェントに付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。
  - 会話の見出しの下：「サブエージェント n 件（裏 n・待つ n）」と「裏の処理 n 件」の 2 つの枠（ないものは出さない。既定は閉じる）。サブエージェントは、行の 2 行目に種類・モデル・経過時間・ツールの回数・トークンを出す（分からないものは出さない）。裏で動かしたものは SDK の一覧（`background_tasks_changed`）から、会話が終わるまで待つもの（一覧に入らない）は始まり（`task_started` の `is_backgrounded:false`。サブエージェントが中で起こしたもの＝`parent_task_id` ありは、会話が待っておらず起こした側の行が代わりになるので持たない）〜終わり（`task_updated`・`task_notification`。手すきになったら残さない）で持つ。ツールの回数・トークンは途中経過（`task_progress`）を 3 秒にまとめて送る。モデルは Agent ツールで指定したものか、サブエージェントの返事が流れてきたら実際に答えたもの。止めるボタンは裏で動いているものだけ（待つものは会話の「中断」で止める）。トレイの「裏 n 件」は、待つサブエージェントを数えない。
 diff --git a/engine/lib/core/chat-notice.ts b/engine/lib/core/chat-notice.ts
-index 41547b7..0bff674 100644
+index 41547b7d..0bff674c 100644
 --- a/engine/lib/core/chat-notice.ts
 +++ b/engine/lib/core/chat-notice.ts
 @@ -4,7 +4,7 @@
@@ -135,7 +135,7 @@ index 41547b7..0bff674 100644
  import type { Desk } from "./desk.ts";
  import { scanRefs } from "../../public/js/ref-scan.js";
 diff --git a/engine/lib/core/desk-types.ts b/engine/lib/core/desk-types.ts
-index 538858d..994d6d3 100644
+index 538858d5..994d6d3b 100644
 --- a/engine/lib/core/desk-types.ts
 +++ b/engine/lib/core/desk-types.ts
 @@ -42,9 +42,9 @@ export const NO_TURN_LABEL = "無印"; // turn を持たない TODO の呼び名
@@ -151,7 +151,7 @@ index 538858d..994d6d3 100644
  
  // quote（元の言葉）・link（元の場所）：ユーザーの依頼の元の文と、その場所。要約・言い換えを重ねるうちに依頼の中身が消えるのを防ぐ。型では任意（古い 94 件にない）。todo_add では今どおり必須
 diff --git a/engine/lib/core/desk.ts b/engine/lib/core/desk.ts
-index c98f5df..39df163 100644
+index c98f5df7..39df1637 100644
 --- a/engine/lib/core/desk.ts
 +++ b/engine/lib/core/desk.ts
 @@ -160,7 +160,7 @@ export class Desk {
@@ -164,7 +164,7 @@ index c98f5df..39df163 100644
        return `todo.json を、区分 2 つ（無印・待ち）の形（version ${DESK_VERSION}）に移した。作業 ${this.works.length} 件・TODO ${this.todos.length} 件。控えは todo.json.bak-v${from}-to-v${DESK_VERSION}-*。移したあとの手順を、1 回だけする。(1) 全 TODO の区分を見直す（移した直後は全部「無印」。外の人の返事を待っているものだけ waiting（待ち）を付ける。ユーザーのボールでないものは TODO にせず作業 s にする）。(2) 開いていたチケットを、TODO があれば付け先（t）を付けて、チャットで 1 件ずつ出し直す（まだ出していない話は、その話の作業 s の memo の先頭に「出す話：」で置き、優先度の順に 1 つずつ出す。元のチケットの k 番号を添える。チケットの書き込みは移さない）。(3) 作業 s の memo を見て、今の状況に合わないものを直す。${mark}`;
      return `todo.json を、区分 2 つ（無印・待ち）の形（version ${DESK_VERSION}）に移した（前の区分 3 つのうち「あなたの番」「秘書が対応中」${turnFix.cleared} 件を無印にした。待ち ${turnFix.waiting} 件はそのまま）。控えは todo.json.bak-v${from}-to-v${DESK_VERSION}-*。${mark}`;
 diff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts
-index 4bf9730..515ef66 100644
+index 4bf9730a..515ef663 100644
 --- a/engine/lib/core/tools.ts
 +++ b/engine/lib/core/tools.ts
 @@ -163,7 +163,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
@@ -195,7 +195,7 @@ index 4bf9730..515ef66 100644
        (a) => (a.id ? desk.todoDetail(a.id) : desk.todoText(!!a.done) || "（空）"),
      ),
 diff --git a/engine/public/js/views/todo-dialog-logic.js b/engine/public/js/views/todo-dialog-logic.js
-index a5aafa3..8be2112 100644
+index a5aafa3e..8be21122 100644
 --- a/engine/public/js/views/todo-dialog-logic.js
 +++ b/engine/public/js/views/todo-dialog-logic.js
 @@ -47,3 +47,20 @@ export function sourceOf(t) {
@@ -220,7 +220,7 @@ index a5aafa3..8be2112 100644
 +  return since ?? (t?.updatedAt && !isNaN(Date.parse(t.updatedAt)) ? t.updatedAt : null);
 +}
 diff --git a/engine/public/js/views/todo-dialog.js b/engine/public/js/views/todo-dialog.js
-index 8f6ffe5..c49fb1b 100644
+index 8f6ffe54..c49fb1ba 100644
 --- a/engine/public/js/views/todo-dialog.js
 +++ b/engine/public/js/views/todo-dialog.js
 @@ -14,7 +14,7 @@ import { S } from "../state.js";
@@ -258,7 +258,7 @@ index 8f6ffe5..c49fb1b 100644
  
  // 畳める区分（開け閉めは fold に覚える。既定は dflt）
 diff --git a/engine/public/js/views/todo.js b/engine/public/js/views/todo.js
-index 74cb819..c0fb1f4 100644
+index 74cb8198..c0fb1f4b 100644
 --- a/engine/public/js/views/todo.js
 +++ b/engine/public/js/views/todo.js
 @@ -1,10 +1,11 @@
@@ -332,7 +332,7 @@ index 74cb819..c0fb1f4 100644
      b("none", "なし", "まとめずに並べる。あなたのTODO・待ちの見出しは残り、中はまとめない"),
    );
 diff --git a/engine/public/js/views/turns.js b/engine/public/js/views/turns.js
-index d6b1f5b..225b90b 100644
+index d6b1f5b9..225b90bd 100644
 --- a/engine/public/js/views/turns.js
 +++ b/engine/public/js/views/turns.js
 @@ -1,4 +1,4 @@
@@ -424,7 +424,7 @@ index d6b1f5b..225b90b 100644
 +    : h("span", { class: `tag weight w-${x.weight}`, text: label, title: `重要度：${label}（秘書が付ける）` });
  }
 diff --git a/engine/public/style.css b/engine/public/style.css
-index 276fef7..50bf902 100644
+index 276fef76..4019af5c 100644
 --- a/engine/public/style.css
 +++ b/engine/public/style.css
 @@ -40,9 +40,11 @@
@@ -477,16 +477,14 @@ index 276fef7..50bf902 100644
  .todo-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 40px 88px 124px 72px; grid-template-areas: "title id pri due last" "body id pri due last"; column-gap: 10px; row-gap: 2px; align-items: center; padding: 10px 14px 10px 16px; box-shadow: inset 3px 0 0 var(--tc, var(--line)); }
  .todo-row.cur { background: var(--active); }
  .todo-row:hover { background: var(--hover); }
-@@ -853,29 +862,53 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
+@@ -853,29 +862,55 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
  .todo-row-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
  .todo-row-title { grid-area: title; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
  .todo-row-l2 { grid-area: body; font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 -.todo-row > .tag-id { grid-area: id; }
 -/* 重さ・優先度の列は、行に重ねたリンクより上に置く（選択を押せるように。重さの札の説明も出る） */
--.todo-row > .c-pri { grid-area: pri; position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; min-width: 0; }
-+/* 重さ・優先度の列は、行に重ねたリンクより上に置く（選択を押せるように。重さの札の説明も出る）。
-+   中身は右に寄せる：重さの札が無い行と有る行で優先度のリングの位置が動かないように（列の幅だけでは、中身の詰まり方はそろわない） */
-+.todo-row > .c-pri { grid-area: pri; position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
++/* 優先度の列は、行に重ねたリンクより上に置く（選択を押せるように） */
+ .todo-row > .c-pri { grid-area: pri; position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; min-width: 0; }
  .todo-row > .c-due { grid-area: due; min-width: 0; }
  .todo-row > .c-last { grid-area: last; font-size: 12px; color: var(--muted); white-space: nowrap; text-align: right; }
  .todo-row > .c-due > * { display: inline-block; max-width: 100%; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -524,7 +522,9 @@ index 276fef7..50bf902 100644
 +.todo-row.with-badges > .mark-badge, .todo-row.with-badges > .turn-badge, .todo-row.with-badges > .c-pj, .todo-row.with-badges > .c-due, .todo-row.with-badges > .c-wt, .todo-row.with-badges > .tag-id { margin-top: calc((var(--row-lh) - var(--chip-h)) / 2); }
 +.todo-row.with-badges .c-pj > .tag, .todo-row.with-badges > .c-wt > .tag, .todo-row.with-badges > .c-due > .due { padding-top: 0; padding-bottom: 0; line-height: var(--chip-h); }
 +.todo-row.with-badges > .tag-id { line-height: var(--chip-h); }
-+.todo-row.with-badges > .c-pri { margin-top: calc((var(--row-lh) - 24px) / 2); }
++/* リングは欄の右端に寄せる（欄はリングより 2px 広いので、右に寄せて印との間を詰める）。右寄せを TODO の行に限るのは、
++   作業の行（.with-badges でない行）の中身を前の見た目のままにするため */
++.todo-row.with-badges > .c-pri { margin-top: calc((var(--row-lh) - 24px) / 2); justify-content: flex-end; }
 +/* 期限の札は、欄の行の高さ（1.7）に合わせて下がる（vertical-align: middle が親の行の中央に置くため）。
 +   行の高さを札の高さにし、札を上に詰めて、ほかの札と同じ高さにする */
 +.todo-row.with-badges > .c-due { line-height: var(--chip-h); }
@@ -535,10 +535,11 @@ index 276fef7..50bf902 100644
 +.todo-row > .c-pj { grid-area: pj; justify-self: end; min-width: 0; max-width: 100%; }
 +.todo-row > .c-pj > .tag { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 +.todo-row > .tag-id { grid-area: id; justify-self: end; }
-+/* 札は、行に重ねたリンクより上に置く（カーソルを合わせたときのチップを出すため。優先度の選択と同じ仕組み）。
-+   指で触る画面にはカーソルが無いので、押すとこれまでどおり詳細が開くよう、リンクを邪魔しない（優先度の選択だけは押せるまま） */
-+.todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj, .todo-row > .c-due { position: relative; z-index: 1; }
-+@media (pointer: coarse) { .todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj, .todo-row > .c-due { pointer-events: none; } }
++/* チップ（title 属性）を持つ札は、行に重ねたリンクより上に置く（カーソルを合わせると説明が出る）。
++   指で触る画面にはカーソルが無いので、押すとこれまでどおり詳細が開くよう、リンクを邪魔しない（優先度の選択だけは押せるまま）。
++   期限の欄（.c-due）は上に載せない：期限の札はチップを持たず、欄には札の右に押しても何も起きない幅が空くため */
++.todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj { position: relative; z-index: 1; }
++@media (pointer: coarse) { .todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj { pointer-events: none; } }
 +@media (pointer: coarse) { .todo-row > .c-wt { pointer-events: none; } }
 +/* 印（新規・返信あり・実施中）と区分（待ち）の札。字は名前のまま、意味はカーソルを合わせたときのチップ（title 属性）で出す。
 +   色は「人が見るべきものが目立つ」の順：返信あり（あなたが動く番）＝赤、新規（まだ見ていない）＝黄、実施中（秘書が返事をする番。あなたに動きは無い間）＝灰、待ち（相手待ち）＝静かな青。
@@ -550,7 +551,7 @@ index 276fef7..50bf902 100644
  .turn-badge.waiting { background: color-mix(in srgb, var(--turn-waiting) 14%, transparent); color: var(--turn-waiting); }
  .turn-badge.bad { background: var(--danger-soft); color: var(--danger); }
  .todo-done { margin-top: 18px; }
-@@ -897,9 +930,20 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
+@@ -897,9 +932,20 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
  .todo-sec.todo-sub > summary.lane-h { margin: 0; padding: 6px 14px 4px; font-size: 12.5px; font-weight: 650; color: var(--text-2); }
  .todo-sec.todo-sub .count { font-size: 12px; }
  .todo-sec.todo-sub > .todo-rows { border: 0; border-radius: 0; background: none; margin-bottom: 0; }
@@ -574,7 +575,7 @@ index 276fef7..50bf902 100644
  /* 重さの札（軽・中・重）。字は 1 字だけ。軽は控えめ、重はいちばん目に付く */
  .tag.weight { font-weight: 600; }
  .tag.w-mid { background: var(--warn-soft); color: var(--warn); }
-@@ -995,8 +1039,10 @@ a.dlg-quote:hover { background: var(--active); }
+@@ -995,8 +1041,10 @@ a.dlg-quote:hover { background: var(--active); }
  @media (max-width: 860px) {
    .msg { gap: 8px; }
    .todo-row { grid-template-columns: 40px 88px 124px minmax(0, 1fr); grid-template-areas: "title title title title" "body body body body" "id pri due last"; row-gap: 4px; padding-left: 14px; align-items: baseline; }
@@ -588,7 +589,7 @@ index 276fef7..50bf902 100644
  .msg-meta > * { flex: none; }
  
 diff --git a/engine/test/audit-rules.test.ts b/engine/test/audit-rules.test.ts
-index 266c124..6a54dab 100644
+index 266c1248..6a54dabd 100644
 --- a/engine/test/audit-rules.test.ts
 +++ b/engine/test/audit-rules.test.ts
 @@ -20,7 +20,7 @@ describe("点検の優先度", () => {
@@ -601,7 +602,7 @@ index 266c124..6a54dab 100644
      expect(waitingFlag("waiting", "owed")).toContain("待ち");
    });
 diff --git a/engine/test/desk-rules.test.ts b/engine/test/desk-rules.test.ts
-index ea6b5f3..b8d640d 100644
+index ea6b5f3b..b8d640dc 100644
 --- a/engine/test/desk-rules.test.ts
 +++ b/engine/test/desk-rules.test.ts
 @@ -56,7 +56,7 @@ describe("snapshot が画面に渡す規則", () => {
@@ -614,7 +615,7 @@ index ea6b5f3..b8d640d 100644
      expect(snapshot(d).mark.t2).toBe("answered");
    });
 diff --git a/engine/test/talk-logic.test.ts b/engine/test/talk-logic.test.ts
-index 82ef85f..0978006 100644
+index 82ef85f8..09780068 100644
 --- a/engine/test/talk-logic.test.ts
 +++ b/engine/test/talk-logic.test.ts
 @@ -58,7 +58,7 @@ describe("並べ方", () => {
@@ -627,7 +628,7 @@ index 82ef85f..0978006 100644
      const marks = { t1: "owed", t2: "new", t3: "answered", t5: "new", t6: "weird" };
      const all = [t("t1"), t("t2"), t("t3"), t("t4"), t("t5"), t("t6")];
 diff --git a/engine/test/template.test.ts b/engine/test/template.test.ts
-index 6251239..6a407b5 100644
+index 62512396..6a407b50 100644
 --- a/engine/test/template.test.ts
 +++ b/engine/test/template.test.ts
 @@ -195,7 +195,7 @@ describe("道具に依らない層の文面", () => {
@@ -640,7 +641,7 @@ index 6251239..6a407b5 100644
        expect(views.has(v), `「見直しの時間」の節の見出し「${v}」`).toBe(true);
      }
 diff --git a/engine/test/todo-dialog.test.ts b/engine/test/todo-dialog.test.ts
-index baf46a6..84c4782 100644
+index baf46a6a..84c47826 100644
 --- a/engine/test/todo-dialog.test.ts
 +++ b/engine/test/todo-dialog.test.ts
 @@ -381,3 +381,47 @@ describe("PJ の判断（pjBad）：サーバーの判断（ok.pj）があれば
@@ -692,7 +693,7 @@ index baf46a6..84c4782 100644
 +  });
 +});
 diff --git a/engine/test/todo-row.test.ts b/engine/test/todo-row.test.ts
-index f8f3272..b539484 100644
+index f8f32729..b5394844 100644
 --- a/engine/test/todo-row.test.ts
 +++ b/engine/test/todo-row.test.ts
 @@ -86,7 +86,7 @@ describe("一覧の行：重さの札と、優先度を選ぶ札", () => {
@@ -736,7 +737,7 @@ index f8f3272..b539484 100644
    test("選択肢は 0〜100 を 10 刻みにした 11 個。今の値が選ばれている", () => {
      const sel = prioritySelect(TODO, () => {});
 diff --git a/engine/test/todo-view.test.ts b/engine/test/todo-view.test.ts
-index 1e05a64..350d938 100644
+index 1e05a645..daa8d517 100644
 --- a/engine/test/todo-view.test.ts
 +++ b/engine/test/todo-view.test.ts
 @@ -1,4 +1,4 @@
@@ -852,7 +853,7 @@ index 1e05a64..350d938 100644
    });
  
    test("行を開くリンクは、行に重ねる空の a。開く先と、読み上げの名前を持つ", async () => {
-@@ -125,40 +150,97 @@ describe("TODO の一覧の行（todoRow）：出さないもの", () => {
+@@ -125,40 +150,106 @@ describe("TODO の一覧の行（todoRow）：出さないもの", () => {
    });
  });
  
@@ -923,9 +924,18 @@ index 1e05a64..350d938 100644
 +    expect(css).not.toContain(".todo-row > .tag-id { border");
 +  });
 +  test("札は、行に重ねたリンクより上に置く（カーソルを合わせるとチップが出る）。指で触る画面ではリンクを邪魔しない", () => {
-+    expect(rule(".todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj, .todo-row > .c-due")).toContain("position: relative");
-+    expect(css).toContain("@media (pointer: coarse) { .todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj, .todo-row > .c-due { pointer-events: none; } }");
++    expect(rule(".todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj")).toContain("position: relative");
++    expect(css).toContain("@media (pointer: coarse) { .todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj { pointer-events: none; } }");
 +    expect(rule(".todo-row > .c-pri")).toContain("z-index: 1"); // 優先度の選択は押せるまま
++  });
++  test("期限の欄はリンクの下に置く：期限の札はチップを持たず、欄の空きを押しても詳細が開く", () => {
++    expect(rule(".todo-row > .c-due")).not.toContain("z-index");
++    expect(css).not.toContain(".todo-row > .c-due { position");
++    expect(css).not.toContain(".todo-row > .c-due { pointer-events");
++  });
++  test("優先度の中身を右に寄せるのは TODO の行だけ（作業の行の中身は前の見た目のまま）", () => {
++    expect(rule(".todo-row > .c-pri")).not.toContain("justify-content");
++    expect(rule(".todo-row.with-badges > .c-pri")).toContain("justify-content: flex-end");
 +  });
 +  test("狭い画面でも 1 段のまま：リング・印・題名・番号が 1 段目、PJ・期限・重さが 2 段目（列の幅はそろったまま）", () => {
 +    expect(css).toContain('.todo-row.with-badges { grid-template-columns: 26px 60px minmax(0, 1fr) 36px; grid-template-areas: "pri mark title id" "pj pj due wt"');
@@ -975,7 +985,7 @@ index 1e05a64..350d938 100644
 +  });
  });
 diff --git a/engine/test/tools.test.ts b/engine/test/tools.test.ts
-index b01314a..5ba7a8d 100644
+index b01314a9..5ba7a8dc 100644
 --- a/engine/test/tools.test.ts
 +++ b/engine/test/tools.test.ts
 @@ -662,10 +662,10 @@ describe("チャットの知らせの文面", () => {
@@ -992,7 +1002,7 @@ index b01314a..5ba7a8d 100644
      expect(chatNotice(desk, desk.getMessage(d.id)!)).toContain("\nTo-dos: t1\n");
      // 全部あるとき
 diff --git a/engine/tools/review/audit.ts b/engine/tools/review/audit.ts
-index 0e1f8aa..65d01a2 100644
+index 0e1f8aa8..65d01a2a 100644
 --- a/engine/tools/review/audit.ts
 +++ b/engine/tools/review/audit.ts
 @@ -1,7 +1,7 @@
