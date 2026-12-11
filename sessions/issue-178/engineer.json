@@ -2276,6 +2276,10 @@
           }
         }
       ],
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7608519802
+      },
       "provider_items": [
         {
           "content": [
@@ -2290,11 +2294,7 @@
           "type": "reasoning"
         }
       ],
-      "finish_reason": "stop",
-      "atoma_metadata": {
-        "github_comment_id": 7608519802,
-        "agent": "engineer"
-      }
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -2366,16 +2366,206 @@
       "role": "tool",
       "content": "{\"number\":180,\"url\":\"https://github.com/yuma-seno/hisho/pull/180\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-806d7a08b9df4c8a"
+    },
+    {
+      "role": "user",
+      "content": "PR #180: チャットの帯を畳んでも見出し（題名・ID・区分）を残す\n**Labels:** atomaton/in-progress\n**Linked Issue:** #178\n\n/reviewer\n\nPart of #178\nチャットで TODO の帯を畳んだとき、ID だけの札の代わりに、開いている帯と同じ見出し（題名・ID・区分）が隠した範囲のあった所に残る。帯の範囲のメッセージは今までどおり DOM に出さず、見出しの右端の矢印で開くと戻る。\n\n## 受け入れ条件との対応\n\n1. **見出しが帯の始まりの位置に残る** — `foldedEl`（`engine/public/js/views/todo-tags.js:156`）が `dayRows` の「隠した範囲のあったスロット」に置かれる。押し先は題名・ID とも `#/todo/<ID>` のまま（`f-open`）で、別に矢印（`f-fold`）があり、押すと `onToggle(id, true)` で帯が開く。\n2. **色・形は開いている帯と同じ** — 見出しの組み立てを `flagEl` にまとめ、`railEl` と `foldedEl` が同じ `.flag`・`.f-title`・`.f-id`・`.f-turn` と `--c`/`--col` を使う。CSS は置き場所（`position`・列のずらし）と矢印の向きだけを足す（`engine/public/style.css:1024-1028`）。\n3. **隠した範囲のメッセージは DOM に出ない** — `hiddenBy`・`visibleBands` はそのまま。隠した件数は開く矢印の title（`この帯を開く（2 件を隠しています：請求書の確認）`）。\n4. **`bun test`** — CI と同じコマンドで 2164 pass / 30 skip / 0 fail（失敗なし）。`engine/test/band-rails.test.ts` に `foldedEl` の試験（題名・ID・区分が出る、押す先、title、aria-expanded、矢印で開く）と、畳んだ範囲が日の途中にあるときの置き場所の試験を足した。\n\n## 決めたこと\n\n- **sticky にしない** — 開いている帯の見出しは `.rail` の中で上端に留まる。畳んだ見出しも同じ sticky にすると、同じ段（日の見出しの下）で重なる。流れの中に置いて static にした（`band-folded .flag`）。\n- **`foldSpot` の返す番号は変えていない** — 隠した範囲の直前のスロットは、見えている並びでは「隠した範囲のすぐ後ろ」と同じ位置になる（範囲の中は全部隠れるため）。変わるのは見出しの中身と高さで、位置の決め方は変えていない。名前は `miniSpot` → `foldSpot`、`mini` → `folded` にした。\n- `miniEl`・`.band-mini`・`.flag.mini` は無くした（`foldedEl`・`.band-folded`）。`docs/design.md` の該当箇所も新しい動きに直した。\n\n## 見た目の確認\n\nこの環境のブラウザー（Chromium）で、実物の `style.css` と `todo-tags.js` を読み込んだ確認用のページを組んで撮った（ライト・ダーク両方、リポジトリの外に置いた使い捨て）。\n\n- 畳んだ見出しは開いている帯の見出しと同じ高さ 22px・同じ列の位置（x=90）で、左の色の帯・淡い地・題名・ID・区分が同じ形。矢印は開く向き（›）で、開いている帯は下向き（⌄）。\n- 帯が日の途中で始まる並びでは、見出しは隠した範囲の前後（見えているメッセージの間）に出た。その日に見えているメッセージがない日は、日の見出しを出さず畳んだ見出しだけが残る（今までどおりの規則）。\n- 畳んだ帯に線は引かれず、開いている帯の線（`.`rail`）はそのまま。\n\n確認用のページと撮った画像は `/tmp/atomaton-workspace/check/` に置いた（コミットには含めていない）。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48703096803)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T03:15:42Z",
+        "event_type": "pr_opened",
+        "id": "pr-180",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T03:19:56Z",
+        "event_type": "issue_comment",
+        "id": 7608594845,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/docs/design.md b/docs/design.md\nindex 3ef19ea..159a639 100644\n--- a/docs/design.md\n+++ b/docs/design.md\n@@ -240,7 +240,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時\n | TODO（`#/todo`。アプリを開いたとき・行き先を書かない URL・知らない行き先の最初の画面） | 上にタブ［TODO］［秘書の作業］（右上に変化の一覧への時計の印）。タブの右に一覧の見方の切り替え［印ごと］［PJ ごと］を置き、どちらで見るかはこの端末に覚える。どちらの見方でも、いちばん上の見出しは区分（あなたのTODO・待ちの順）のままで、その中を選んだ見方で組み直す。印ごとは、あなたのTODO の中を印（新規・返信あり・秘書の番の順。印が読めない行は最後）の畳める見出しにまとめ（既定は開く）、待ちの中は分けない。PJ ごとは、区分の中を PJ の値ごとに畳める見出しにまとめ（既定は開く）、「PJ なし」を最後に置く（値の名前の順）。いちばん上に、秘書が書いた次の一手を 1 行（空なら出さない。t12・m12・s3 は押せる）。区分の見出し（あなたのTODO・待ちの順。色は `--turn-none`（灰）・`--turn-waiting`（橙））。行の左上は札で、左から番号（t218）・印（無印は `new`・`answered`・`owed`＝新規・返信あり・秘書の番。チャットの書き込みだけで決まる。待ちは「待ち」）・PJ（付いているときだけ。付いていない行には出さない）。札の意味は、カーソルを合わせたときのチップ（`title` 属性）で出す。済んだは、どれも畳める見出し（既定：区分は開く・済んだは閉じる。この端末に覚える）。行に出すのは題名だけで（説明文は出さない）、題名は札の段の下に全幅で置く（札を題名の横に並べると題名が 1〜2 行で読めなくなるため）。題名の右に重さ・優先度（おかしい値は札）・期限を決まった幅の列で置く（題の長さで位置が動かない。狭い画面では札・題名・右の列をこの順に縦へ積む）。行に ✓ は置かない。押すと詳細のダイアログ（下）。ユーザーが直せるのは優先度だけで、区分を直す口はない。重さは秘書が付ける札（軽・中・重の 1 字だけ。付けていない TODO には出さない）。優先度の札は選択になっていて、押すと 0〜100 を 10 刻みにした 11 個（今の値が 10 刻みでなければ、その値も足した 12 個）が出て、選ぶと変わる（数字は打たない。押す → 選ぶ の 2 手。済んだ TODO と、値の無い・おかしいものは札のままで、押せない）。変えると `todoPriority` を送り、サーバーが机に書き換えて一覧を配り直すので、並びはその場で入れ替わる。行に重ねたリンクは、優先度の列の下に敷かない（選択を押せるように）。期限は保存した日付に曜日を付けて出す（11/12（木）。今年でなければ年も：2027/1/4（月））。並びは、区分 → 優先度の高い順（優先度のないもの・おかしいものは後ろ）→ 期限の近い順（期限のないもの・日付として読めないものは後ろ）→ 最後に変わったもの（`updatedAt`）が上（`todo_list` も同じ）。済んだは済んだ時刻が上。7 日より前に済んだ TODO は一覧に出ず、番号で指されたときだけ詳細に開く（`refLookup`）。秘書の作業のタブは、作業を優先度の高い順（同じなら入れた順）に出し、行に優先度を出す |\n | TODO の詳細（`#/todo/t12`。ダイアログ） | PC は中央（幅は標準 640px・設定でワイド 860px。幅は CSS の変数 1 本 `--dlg-w` にまとめ、設定がその値を替える。ほかの native のダイアログは替えない）、スマホは余白と角丸のある枠（上下に余白。中だけが動く）で、外（背景）を押すか、右上の ×、Esc、戻るの操作で閉じる（変換中の Esc では閉じない。Esc は、重なった画像・図の拡大やメニューがあれば、そちらだけを閉じる）。上の帯に ID・「変化」・「済んだにする」（済んだ TODO では「戻す」。確かめを出す）・×。続けて題名、状態（印〔新規・返信あり・秘書の番〕か待ち）・重さ・優先度・期限・PJ（TODO の優先度はここでも選び直せる。済んだ TODO と作業 s は札のまま。PJ は読むだけ。付けるのは秘書）。済んだ TODO は、閉じた理由（最後の done の要約。詳しい説明があれば押すと開く）を題名の下に出す。続いて元の箱（`quote` の引用と `link` の札を 1 つの箱に。`link` が m の ID なら押すとチャットのその位置へ、最初の URL なら別タブで（札の名前は GitHub の Issue・PR が「リポジトリ #番号」・Teams が「Teams」・ほかはホスト名だけ）、ファイルのパスなら、画像と文字のファイルは画面のファイル表示で、ほか（Office・PDF など）はアプリで開く。それ以外（k の ID など）は札だけで、押せない）、本文の GitHub の Issue・PR の札（4 枚まで。元の箱と同じものは出さない）、本文（説明。下の「説明の HTML（TODO の本文。部品と色）」）。付いた作業（`memo`・`memoAt`）と関連メッセージは畳める（既定はどちらも閉じる。件数だけ見せ、押すと開く。関連メッセージは 0 件なら欄を出さず、送ったばかりの「送信中…」は畳みの外の、書く欄のすぐ上に出る）。「変化」は、その TODO の変化の行があるときだけ出て、変化の一覧をその TODO で絞って開く（`#/changes/t12`。絞り込みは経路に持ち、一覧の上の帯の × で外す）。関連メッセージは時刻順で、間に別の話があれば「間にほかの話 n 件」。その下に書く欄：送るとその TODO が付いたメッセージとしてチャットにも出る（画像も添えられる。書きかけは TODO ごとに控える。送れなかったら書いた文を欄へ戻して知らせる。その TODO がなくなっていたときは、チャットの書く欄へ戻す）。7 日より前に済んだ TODO も開ける。開いたときは先頭（題名）から見せる。詳細は、下の画面を描き直さず重ねるだけで、開いても閉じても下の画面の位置は動かない |\n | 変化（`#/changes`・`#/changes/<t の ID>`。TODO の一覧の右上の時計から。ページ） | TODO の変化を、TODO×日（JST）で 1 行（新しい日が先。いちばん新しい日だけ開く。1 行は前 → 今の差と、展開して途中の記録）で出す。ユーザー本人の操作・`mirror` の付いた記録・`agent` 向けの記録は出さない。`#/changes/<t の ID>` はその TODO の行だけに絞り（TODO の詳細のボタンから）、上の × で外す（履歴に積まず置き換える）。絞り込みでは、どの日もどの行も開いて出し、行の題名の代わりにその日の最後の記録の要約を出す（その TODO の履歴として読める）。絞り込みは、画面に届いている直近の変化の中から選ぶ。既読・未読はない。メニューには出さず、数も出さない |\n-| チャット（`#/chat`・`#/chat/m12`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と、帯から伸びる見出し（TODO ごとに 12 色の淡い色。番号で決まる。済んだ TODO・作業（`doneAt` がある）は灰。押すと詳細のダイアログ。チャットの位置は動かない）。日ごとの入れ物（`section.day`）に分け、日の見出し（「11/30（月）」。年が今年と違えば年も）が上端に留まり、その下に TODO の見出しが留まる。帯は日をまたぐと切れ、見出しが付き直る。見出しの右端の矢印（`.f-fold`）で帯を 1 本ずつ畳め、畳んだ帯は、その範囲のメッセージを画面から隠し（DOM にも出さない）、隠した所に ID だけの札（`.flag.mini`。押すと開く。隠した件数は title に出る）を残す。隠した範囲に帯の線は引かない。隠れた範囲にまたがる別の帯は、見えているメッセージだけで立て直すので、そこで切れる（同じ TODO が 2 本に分かれることもある）。その日に見えるメッセージが 1 件もなければ、日の見出しも出さない。未読の線は、そのメッセージが隠れている間は出さず（帯を開くと出る）、既読は隠れたメッセージを飛び越えて進めない（見えていないものを読んだことにしない）。畳み・開けの前後で、見えていたメッセージは同じ画面位置に留まる（いちばん下を追っていたときは、いちばん下のまま）。隠れているメッセージも検索には当たり、押すと帯が開いてそこへ飛ぶ。⌥B（この端末の `store` の `band.key`。設定で変えられる）でまとめて開け閉めする（開いている帯が 1 本でもあれば全部畳み、なければ全部開く。字を打っている間は効かせない）。新着のメッセージの帯と、リンク・通知で飛んだ先（`flashAt`）のメッセージの帯は自動で開く（隠れているメッセージに新着が付いたときも同じ）。畳みは端末ごとに `fold` の `band:<t の ID>`（既定は開く。同じ TODO が別の日の帯として現れても同じ控え）。既読は `chat-read.json` の位置 1 つ（全端末で共通）：画面が前に出ていて（PC は窓にフォーカスもあり）、TODO の詳細を開いていなくて、メッセージの下の縁が画面の中にあれば、止まって 0.4 秒後に `chatRead` を送って位置を進める（進むだけ）。未読の最初（位置より新しい、あなた以外のメッセージの最初）は、開いたとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときに、最新の窓が届いてから決め直し、その上に文字のない細い線を引く（決めるまで既読は付けない）。いちばん下を見ていたとき（開いた直後を含む）だけ、線を上端（日・TODO の見出しの下）へ置く。上を読んでいたとき・飛んだときは、線を引くだけ。未読がなければいちばん下から始める。線は読んでいる間は動かさない。書く欄は下に固定（画像も添えられる）。送信は `nonce` を付けて端末に控え、`chatAck` が来るまで、つなぎ直すたびに同じ `nonce` で送り直す。読み取り専用のときは書く欄を止めて帯を出す。「次にやること」は出さない |\n+| チャット（`#/chat`・`#/chat/m12`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と、帯から伸びる見出し（TODO ごとに 12 色の淡い色。番号で決まる。済んだ TODO・作業（`doneAt` がある）は灰。押すと詳細のダイアログ。チャットの位置は動かない）。日ごとの入れ物（`section.day`）に分け、日の見出し（「11/30（月）」。年が今年と違えば年も）が上端に留まり、その下に TODO の見出しが留まる。帯は日をまたぐと切れ、見出しが付き直る。見出しの右端の矢印（`.f-fold`）で帯を 1 本ずつ畳め、畳んだ帯は、その範囲のメッセージを画面から隠し（DOM にも出さない）、隠した所（帯の始まりの位置）に開いている帯と同じ見出し（`.flag` の題名・ID・区分。右端の矢印は開く向き）を残す（隠した件数は矢印の title に出る）。隠した範囲に帯の線は引かない。隠れた範囲にまたがる別の帯は、見えているメッセージだけで立て直すので、そこで切れる（同じ TODO が 2 本に分かれることもある）。その日に見えるメッセージが 1 件もなければ、日の見出しも出さない。未読の線は、そのメッセージが隠れている間は出さず（帯を開くと出る）、既読は隠れたメッセージを飛び越えて進めない（見えていないものを読んだことにしない）。畳み・開けの前後で、見えていたメッセージは同じ画面位置に留まる（いちばん下を追っていたときは、いちばん下のまま）。隠れているメッセージも検索には当たり、押すと帯が開いてそこへ飛ぶ。⌥B（この端末の `store` の `band.key`。設定で変えられる）でまとめて開け閉めする（開いている帯が 1 本でもあれば全部畳み、なければ全部開く。字を打っている間は効かせない）。新着のメッセージの帯と、リンク・通知で飛んだ先（`flashAt`）のメッセージの帯は自動で開く（隠れているメッセージに新着が付いたときも同じ）。畳みは端末ごとに `fold` の `band:<t の ID>`（既定は開く。同じ TODO が別の日の帯として現れても同じ控え）。既読は `chat-read.json` の位置 1 つ（全端末で共通）：画面が前に出ていて（PC は窓にフォーカスもあり）、TODO の詳細を開いていなくて、メッセージの下の縁が画面の中にあれば、止まって 0.4 秒後に `chatRead` を送って位置を進める（進むだけ）。未読の最初（位置より新しい、あなた以外のメッセージの最初）は、開いたとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときに、最新の窓が届いてから決め直し、その上に文字のない細い線を引く（決めるまで既読は付けない）。いちばん下を見ていたとき（開いた直後を含む）だけ、線を上端（日・TODO の見出しの下）へ置く。上を読んでいたとき・飛んだときは、線を引くだけ。未読がなければいちばん下から始める。線は読んでいる間は動かさない。書く欄は下に固定（画像も添えられる）。送信は `nonce` を付けて端末に控え、`chatAck` が来るまで、つなぎ直すたびに同じ `nonce` で送り直す。読み取り専用のときは書く欄を止めて帯を出す。「次にやること」は出さない |\n | 作業（`#/tasks`・`#/tasks/s3`） | 開いているものと、7 日以内に済んだもの。押すと memo が開く。読むだけ。7 日より前に済んだ作業を番号で指されたとき（チャットの s・作業に移った古い t のリンク、`#/tasks/s3`）は、サーバーから引いて 1 件だけ下に出す（`refLookup`）。TODO（`#/todo/t12`）は、一覧にない 7 日より前に済んだ TODO でも、詳細のダイアログを開く（サーバーが引く）|\n | 設定（`#/settings`。⌘+,（Ctrl+,）でも開く。入力欄に字を打っている間は効かせない） | 画面の明るさ・Enter で送るか（オンにすると Enter で送り Shift+Enter で改行。書く欄の案内の文も替える。既定はオフ）・TODO の詳細の幅（標準 640px・ワイド 860px）・帯をまとめて開け閉めするキー（既定 ⌥B。押したい組合せを 1 つ受け付け、`e.code` と修飾キーで控える。Esc と修飾キーだけの押下は取らない）。端末ごとの項目は localStorage（`ws.*`）にだけ控え、サーバーには送らない（ほかの端末・PC の本体には広がらない）。続けて、この端末の通知・サーバーとのつながり |\n | エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧は PJ ラベル（`agent.md` の `pj`。未設定は「PJ なし」で最後）ごとに畳む（既定は開く。開け閉めはこの端末に覚える）。秘書は上に固定。まとめの中は要対応が先、あとは最後に動いた順。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・名前を変える（定義の label の行だけ書き換える）・PJ の付け替え（「その他」から。押すと小さい入力が出て、送ると `agent.md` の YAML の `pj` の行だけが書き変わる。空にすると外す。指示ではないので「定義が変わった」の知らせは出さず、会話も起こし直さない）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」（PJ も出す） |\ndiff --git a/engine/public/js/views/talk.js b/engine/public/js/views/talk.js\nindex 353a9db..486e5b4 100644\n--- a/engine/public/js/views/talk.js\n+++ b/engine/public/js/views/talk.js\n@@ -259,7 +259,7 @@ function bandsOf(items) {\n }\n // 隠れている（畳んだ帯の中の）メッセージか。rail は最後に描いたときの隠れ\n const hiddenMsg = (id) => !!id && !!rail?.hiddenIds?.includes(id);\n-// 1 本を開け閉めする（見出しの矢印・畳んだ帯の札。open＝開くなら true）。隠れる範囲と見出しの段（lead・ends）が変わるので、描き直す\n+// 1 本を開け閉めする（見出しの矢印・畳んだ帯の見出しの矢印。open＝開くなら true）。隠れる範囲と見出しの段（lead・ends）が変わるので、描き直す\n function foldBand(id, open) {\n   fold.set(tags.bandFoldKey(id), open, true);\n   renderKeeping();\n@@ -347,12 +347,12 @@ function render(force, anchor = null, keep = null) {\n   const { full, hidden, vis, shown, layout, plan } = bandsOf(T.items);\n   const answered = answeredIds(T.items, pendingChat().map((f) => f.replyTo)); // 返事（引用）が届いている・送信中のメッセージの案は押せない\n   const msgEls = shown.map((m, k) => msgEl(m, layout, plan, k, bodyOf(m, m.by === \"user\", used), answered));\n-  // 日ごとの入れ物：見えているメッセージと、畳んだ帯の札（隠した範囲のあった所）。日の見出しは上端に留まり（その日が終わると押し上げられる）、\n-  // その下に TODO の見出しが留まる。メッセージが全部隠れた日は、日の見出しも出さない（札だけ残す）\n+  // 日ごとの入れ物：見えているメッセージと、畳んだ帯の見出し（隠した範囲のあった所）。日の見出しは上端に留まり（その日が終わると押し上げられる）、\n+  // その下に TODO の見出しが留まる。メッセージが全部隠れた日は、日の見出しも出さない（畳んだ見出しだけ残す）\n   // 未読の線（文字なし）は、未読の最初のメッセージの上（そのメッセージが隠れている間は出さない：帯を開くと出る）\n   const withLine = (el, i) => (T.items[i].id === T.line ? [h(\"div\", { class: \"unread-line\", role: \"separator\", \"aria-label\": \"ここから未読\" }), el] : [el]);\n   for (const g of tags.dayRows(T.items, vis, full.runs.filter((r) => r.folded))) {\n-    const kids = g.parts.map((p) => (p.mini ? tags.miniEl(p.mini, tagTodo(p.mini.id), { onToggle: foldBand }) : withLine(msgEls[p.at], vis[p.at]))).flat();\n+    const kids = g.parts.map((p) => (p.folded ? tags.foldedEl(p.folded, tagTodo(p.folded.id), { onToggle: foldBand }) : withLine(msgEls[p.at], vis[p.at]))).flat();\n     out.push(h(\"section\", { class: \"day\" }, ...(g.head ? [h(\"div\", { class: \"day-head\", text: dueText(g.key) })] : []), ...kids));\n   }\n   // まだ ack の来ていない送信（控えから）。薄く出す\ndiff --git a/engine/public/js/views/todo-tags.js b/engine/public/js/views/todo-tags.js\nindex 1d60164..58cd162 100644\n--- a/engine/public/js/views/todo-tags.js\n+++ b/engine/public/js/views/todo-tags.js\n@@ -107,7 +107,7 @@ export function railBox(run, boxes, row, { lead, ends }) {\n   const bottom = boxes[run.e].bottom - (run.folded ? 0 : (ends[run.e] - 1 - run.endRank) * row);\n   return { top, height: bottom - top };\n }\n-// メッセージ at で、TODO id の帯が始まるか（始まるなら、そのメッセージに見出しが出る。畳んだ帯は見出しを出さないので false）。送り元の枠に同じ TODO の札を重ねて出さないための判断\n+// メッセージ at で、TODO id の帯が始まるか（始まるなら、そのメッセージに見出しが出る。畳んだ帯は帯を引かず、見出しは隠した範囲の前に出すので false）。送り元の枠に同じ TODO の札を重ねて出さないための判断\n export const startsBand = (plan, at, id) => !!id && plan.runs.some((r) => r.id === id && r.s === at && !r.folded);\n // 送り元の枠を出す・省く（talk.js の from が呼ぶ）：送り元の TODO（src。なければ null）の帯が、そのメッセージで始まるなら省く（そのメッセージには見出しに同じ TODO の札が出るので、重ねない）。始まらないなら、札の材料（t。talk.js の tagTodo）で fromBox を作って返す\n export const fromBoxOf = (plan, at, src, t) => (!src || startsBand(plan, at, src) ? null : fromBox(t));\n@@ -118,16 +118,16 @@ export function bandOf(msg, { todos, cols, lead = 0, ends = 0 }) {\n   const n = Math.max(todos.length, ...todos.map((t) => (cols?.get(t.id) ?? 0) + 1)); // 列の数（空き列があっても右端まで）\n   return { cls: `band${ends ? \" end\" : \"\"}`, style: `--band-w:${n * W + (n - 1) * G}px;--lead:${lead};--ends:${ends}` };\n }\n-// 帯 1 本：見出し（題名・ID・区分。押すと TODO の画面へ）が帯の先頭に付く。置き場所（top・height）は talk.js が railBox で決める。済み・机にないものは見出しの文字で分かる\n-// 見出しの右端の矢印（f-fold）は帯を畳むだけで、TODO の詳細は開かない（詳細は見出し本体の f-open の押下）。畳んだ帯はここへ来ない（範囲のメッセージごと隠れ、miniEl の札になる）\n-// onToggle(id, open) は開け閉めを控える側（talk.js）\n+// 見出し 1 枚：題名・ID・区分（押すと TODO の画面へ）。済み・机にないものは見出しの文字で分かる。\n+// 右端の矢印（f-fold）は帯の開け閉めだけで、TODO の詳細は開かない（詳細は見出し本体の f-open の押下）。\n+// open＝開いている帯の見出し（railEl。上端に留まる）／false＝畳んだ帯の見出し（foldedEl。流れの中）。畳んだときは矢印が開く向きになり、隠した件数と題名を title に添える\n const FOLD_ICON = icon(\"chevron\");\n-export function railEl(run, t, { onToggle = () => {} } = {}) {\n+function flagEl(run, t, open, onToggle) {\n   const known = !!t.title;\n-  const style = `--c:${colorOf(t.id, !!t.doneAt)};--col:${run.col}`;\n-  const flag = h(\n+  const hidden = `${run.e - run.s + 1} 件を隠しています${known ? `：${t.title}` : \"\"}`;\n+  return h(\n     \"div\",\n-    { class: `flag${t.doneAt ? \" done\" : \"\"}${known ? \"\" : \" gone\"}` },\n+    { class: `flag${open ? \"\" : \" folded\"}${t.doneAt ? \" done\" : \"\"}${known ? \"\" : \" gone\"}` },\n     h(\n       \"a\",\n       { class: \"f-open\", href: hrefOf(t), title: known ? `${t.title}（押すと TODO を開く）` : \"TODO を開く\" },\n@@ -135,24 +135,26 @@ export function railEl(run, t, { onToggle = () => {} } = {}) {\n       h(\"span\", { class: \"f-id\", text: t.id }),\n       known && label(t) ? h(\"span\", { class: \"f-turn\", text: t.doneAt ? \"済み\" : label(t) }) : null,\n     ),\n-    h(\"button\", { type: \"button\", class: \"f-fold\", title: \"この帯を畳む（この間のメッセージを隠す）\", \"aria-label\": \"この帯を畳む\", \"aria-expanded\": \"true\", html: FOLD_ICON, onclick: () => onToggle(run.id, false) }),\n+    h(\"button\", {\n+      type: \"button\",\n+      class: \"f-fold\",\n+      title: open ? \"この帯を畳む（この間のメッセージを隠す）\" : `この帯を開く（${hidden}）`,\n+      \"aria-label\": open ? \"この帯を畳む\" : `${t.id} の帯を開く`,\n+      \"aria-expanded\": String(open),\n+      html: FOLD_ICON,\n+      onclick: () => onToggle(run.id, !open),\n+    }),\n   );\n-  return h(\"div\", { class: \"rail\", style }, flag);\n }\n-// 畳んだ帯の札：隠した範囲のあった所（メッセージの流れの中。talk.js が置く）に、ID だけを残す。押すと開く（隠れていたメッセージが戻る）\n-// 隠した件数と題名は title に添える（札は ID だけなので、何を隠したかはそこから分かる）\n-export function miniEl(run, t, { onToggle = () => {} } = {}) {\n-  const n = run.e - run.s + 1;\n-  const what = `${n} 件を隠しています${t.title ? `：${t.title}` : \"\"}`;\n-  return h(\n-    \"div\",\n-    { class: \"band-mini\" },\n-    h(\n-      \"button\",\n-      { type: \"button\", class: \"flag mini\", style: `--c:${colorOf(t.id, !!t.doneAt)};--col:${run.col}`, title: `${t.id} の帯を開く（${what}）`, \"aria-label\": `${t.id} の帯を開く`, \"aria-expanded\": \"false\", onclick: () => onToggle(run.id, true) },\n-      h(\"span\", { class: \"f-id\", text: t.id }),\n-    ),\n-  );\n+// 帯 1 本：見出し（題名・ID・区分。押すと TODO の画面へ）が帯の先頭に付く。置き場所（top・height）は talk.js が railBox で決める。\n+// onToggle(id, open) は開け閉めを控える側（talk.js）\n+export function railEl(run, t, { onToggle = () => {} } = {}) {\n+  return h(\"div\", { class: \"rail\", style: `--c:${colorOf(t.id, !!t.doneAt)};--col:${run.col}` }, flagEl(run, t, true, onToggle));\n+}\n+// 畳んだ帯の見出し：隠した範囲のあった所（メッセージの流れの中。talk.js が置く）に、開いている帯と同じ見出しを残す。\n+// 押す先は TODO の画面のまま、右端の矢印が開く（隠れていたメッセージが戻る）。隠した範囲のメッセージは描かない\n+export function foldedEl(run, t, { onToggle = () => {} } = {}) {\n+  return h(\"div\", { class: \"band-folded\", style: `--c:${colorOf(t.id, !!t.doneAt)};--col:${run.col}` }, flagEl(run, t, false, onToggle));\n }\n \n // ---------------- 帯の畳み ----------------\n@@ -179,8 +181,8 @@ export function visibleBands(items, hidden, day = dayKey) {\n   const layout = bandLayout(shown, day);\n   return { vis, shown, layout, plan: bandRuns(shown, layout.cols, day) };\n }\n-// 畳んだ帯の札を置く所：隠した範囲のすぐ後ろに見えているメッセージの、vis での番号。同じ日に後ろがなければ null（その日の終わりに置く）\n-export function miniSpot(items, vis, run, day = dayKey) {\n+// 畳んだ帯の見出しを置く所：隠した範囲のあった所（見えている並びで、隠した範囲の直前のスロット）の vis での番号。同じ日に後ろがなければ null（その日の終わり）\n+export function foldSpot(items, vis, run, day = dayKey) {\n   const d = day(items[run.s].ts);\n   for (let k = 0; k < vis.length; k++) {\n     if (vis[k] < run.s) continue;\n@@ -188,20 +190,20 @@ export function miniSpot(items, vis, run, day = dayKey) {\n   }\n   return null;\n }\n-// 画面の並び：見えているメッセージ（vis。items の番号）と、畳んだ帯の札（folds。bandRuns の run）を、日ごとにまとめる。\n+// 画面の並び：見えているメッセージ（vis。items の番号）と、畳んだ帯の見出し（folds。bandRuns の run）を、日ごとにまとめる。\n // 返すのは [{ key, head, parts }]：head は日の見出しを出すか（その日に見えるメッセージがあるか）、parts は上から順に\n-// { at }（見えている並びの番号。msgEls と同じ）と { mini }（その前に置く札）。メッセージが全部隠れた日も札だけ残す（head は false）\n+// { at }（見えている並びの番号。msgEls と同じ）と { folded }（その前に置く見出し）。メッセージが全部隠れた日も見出しだけ残す（head は false）\n export function dayRows(items, vis, folds, day = dayKey) {\n-  const spots = folds.map((r) => ({ r, k: miniSpot(items, vis, r, day) }));\n+  const spots = folds.map((r) => ({ r, k: foldSpot(items, vis, r, day) }));\n   const out = [];\n   let k = 0;\n   for (const g of dayGroups(items, day)) {\n     const parts = [];\n     for (; k < vis.length && vis[k] < g.to; k++) {\n-      for (const s of spots) if (s.k === k) parts.push({ mini: s.r });\n+      for (const s of spots) if (s.k === k) parts.push({ folded: s.r });\n       parts.push({ at: k });\n     }\n-    for (const s of spots) if (s.k === null && day(items[s.r.s].ts) === g.key) parts.push({ mini: s.r });\n+    for (const s of spots) if (s.k === null && day(items[s.r.s].ts) === g.key) parts.push({ folded: s.r });\n     if (parts.length) out.push({ key: g.key, head: parts.some((p) => p.at !== undefined), parts });\n   }\n   return out;\ndiff --git a/engine/public/style.css b/engine/public/style.css\nindex 5c79055..a141cbd 100644\n--- a/engine/public/style.css\n+++ b/engine/public/style.css\n@@ -1012,18 +1012,18 @@ a.dlg-quote:hover { background: var(--active); }\n .flag { position: sticky; top: calc(var(--day-h) + var(--col) * var(--row)); pointer-events: auto; display: flex; align-items: center; gap: 6px; width: max-content; max-width: min(calc(100cqw - var(--col) * 7px), 520px); height: var(--flag-h); padding: 0 10px 0 11px; border-radius: 2px 7px 7px 2px; background: color-mix(in srgb, var(--c) 22%, var(--surface)); box-shadow: inset 4px 0 0 var(--c); color: var(--text); font-size: 12px; font-weight: 650; line-height: 1; white-space: nowrap; text-decoration: none; }\n .flag:hover { background: color-mix(in srgb, var(--c) 32%, var(--surface)); }\n .flag.gone .f-title { font-style: italic; }\n-/* 見出しの開け閉め：見出し本体（.f-open）は TODO へのリンクのまま、右端の矢印（.f-fold）は帯を畳むだけ（詳細は開かない）。\n-   畳んだ帯は、その帯のメッセージごと隠れ（talk.js が隠した範囲を描かない）、隠した所に ID だけの札（.flag.mini。押すと開く）が流れの中に残る */\n+/* 見出しの開け閉め：見出し本体（.f-open）は TODO へのリンクのまま、右端の矢印（.f-fold）は帯を開け閉めするだけ（詳細は開かない）。\n+   畳んだ帯は、その帯のメッセージごと隠れ（talk.js が隠した範囲を描かない）、隠した所（.band-folded）に同じ見出しが流れの中に残る。矢印は開く向き */\n .f-open { display: flex; align-items: center; gap: 6px; align-self: stretch; min-width: 0; color: inherit; text-decoration: none; }\n .f-open:hover .f-title { text-decoration: underline; }\n .f-fold { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-right: -4px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text-2); font: inherit; cursor: pointer; }\n .f-fold:hover { background: color-mix(in srgb, var(--c) 30%, transparent); color: var(--text); }\n .f-fold .ic { width: 12px; height: 12px; transform: rotate(90deg); }\n-/* 畳んだ帯の札：隠した範囲のあった所（メッセージの流れの中）に、帯の列に合わせて置く。.rail と違って流れの中なので、sticky は外す */\n-.band-mini { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 2px 0; }\n-.flag.mini { position: static; height: auto; padding: 2px 5px; border: 0; border-radius: 2px 6px 6px 2px; color: var(--text-2); font: 600 10px/1.2 var(--mono); cursor: pointer; }\n-.band-mini .flag.mini { margin-left: calc(var(--col) * 7px); }\n-.flag.mini:hover { background: color-mix(in srgb, var(--c) 32%, var(--surface)); color: var(--text); }\n+.flag.folded .f-fold .ic { transform: none; }\n+/* 畳んだ帯の見出し：隠した範囲のあった所（メッセージの流れの中）に、帯の列に合わせて置く。\n+   上端に留まる開いている帯の見出し（.rail の中）と同じ位置で重ならないよう、流れに任せて sticky は外す */\n+.band-folded { margin: 6px 0; }\n+.band-folded .flag { position: static; margin-left: calc(var(--col) * 7px); }\n .f-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n .f-id { flex: none; font: 10.5px/1 var(--mono); color: var(--muted); }\n .f-turn { flex: none; padding-left: 6px; border-left: 1px solid color-mix(in srgb, var(--c) 60%, transparent); font-size: 11px; font-weight: 600; }\ndiff --git a/engine/test/band-rails.test.ts b/engine/test/band-rails.test.ts\nindex f557c74..94848c5 100644\n--- a/engine/test/band-rails.test.ts\n+++ b/engine/test/band-rails.test.ts\n@@ -2,7 +2,7 @@\n import { describe, expect, test } from \"bun:test\";\n import { readFileSync } from \"node:fs\";\n import { join } from \"node:path\";\n-import { anyOpen, bandFoldKey, bandKey, bandKeyMatches, bandLayout, bandOf, bandRuns, bandsAt, colorOf, DEFAULT_BAND_KEY, dayRows, hiddenBy, miniSpot, railBox, startsBand, TAG_ORDER, visibleBands } from \"../public/js/views/todo-tags.js\";\n+import { anyOpen, bandFoldKey, bandKey, bandKeyMatches, bandLayout, bandOf, bandRuns, bandsAt, colorOf, DEFAULT_BAND_KEY, dayRows, foldedEl, foldSpot, hiddenBy, railBox, startsBand, TAG_ORDER, visibleBands } from \"../public/js/views/todo-tags.js\";\n import { readLimit, stickyTop } from \"../public/js/views/talk-logic.js\";\n \n const m = (n: number, todos: string[] = []) => ({ id: `m${n}`, by: \"secretary\", text: `x${n}`, todos });\n@@ -175,7 +175,8 @@ describe(\"帯と見出しの色（style.css・colorOf）\", () => {\n   });\n });\n \n-// 畳んだ帯（fold.js の band:<t の ID>。既定は開く）：見出しを出さず、段（lead・ends）を取らない。帯の上端に残す札は、メッセージの上端から\n+// 畳んだ帯（fold.js の band:<t の ID>。既定は開く）：見出しの段（lead・ends）を取らず、帯の線も引かない。見出しは隠した範囲の前（流れの中）に出す。\n+// 帯の箱（railBox）は、メッセージの上端から\n describe(\"畳んだ帯（bandRuns・railBox・stickyTop・startsBand）\", () => {\n   const its = (todos: string[][]) => todos.map((t, i) => m(i + 1, t));\n   const folded = (ids: string[]) => (id: string) => ids.includes(id);\n@@ -211,8 +212,8 @@ describe(\"畳んだ帯（bandRuns・railBox・stickyTop・startsBand）\", () =>\n });\n \n // 畳んだ帯は、その範囲のメッセージごと隠れる。描く帯は、見えているメッセージだけで立て直す（hiddenBy・visibleBands）ので、\n-// 隠れた範囲にまたがる別の帯はそこで切れ、同じ TODO が 2 本に分かれることもある。札は隠した所（miniSpot）に残す\n-describe(\"畳んだ帯が隠すメッセージ（hiddenBy・visibleBands・miniSpot）\", () => {\n+// 隠れた範囲にまたがる別の帯はそこで切れ、同じ TODO が 2 本に分かれることもある。畳んだ帯の見出しは隠した所（foldSpot）に残す\n+describe(\"畳んだ帯が隠すメッセージ（hiddenBy・visibleBands・foldSpot）\", () => {\n   const its = (todos: string[][]) => todos.map((t, i) => m(i + 1, t));\n   const folded = (ids: string[]) => (id: string) => ids.includes(id);\n   const mk = (items: any[], ids: string[]) => {\n@@ -249,7 +250,7 @@ describe(\"畳んだ帯が隠すメッセージ（hiddenBy・visibleBands・miniS\n     expect(bandsAt(full, 1)).toEqual([\"t1\"]);\n     expect(anyOpen(full)).toBe(false);\n   });\n-  test(\"札を置く所：隠した範囲のすぐ後ろに見えているメッセージの前。同じ日に後ろがなければ null（その日の終わり）\", () => {\n+  test(\"見出しを置く所：隠した範囲のあった所（見えている並びで、隠した範囲の直前のスロット）。同じ日に後ろがなければ null（その日の終わり）\", () => {\n     const at = (d: number, hh: number) => new Date(2026, 10, d, hh).getTime();\n     const items = [\n       { id: \"m1\", by: \"secretary\", text: \"x\", ts: at(29, 10), todos: [\"t1\"] },\n@@ -262,10 +263,24 @@ describe(\"畳んだ帯が隠すメッセージ（hiddenBy・visibleBands・miniS\n     const full = bandRuns(items, cols, undefined, folded([\"t1\", \"t2\"]));\n     const { vis } = visibleBands(items, hiddenBy(full));\n     expect(vis).toEqual([2]); // 29 日は m3 だけ、30 日は全部隠れる\n-    expect(miniSpot(items, vis, full.runs.find((r: any) => r.id === \"t1\"))).toBe(0); // m3 の前（vis の 0 番目）\n-    expect(miniSpot(items, vis, full.runs.find((r: any) => r.id === \"t2\"))).toBe(null); // 30 日には見えているものが残らない → その日の終わり\n+    expect(foldSpot(items, vis, full.runs.find((r: any) => r.id === \"t1\"))).toBe(0); // 29 日の先頭（隠した m1・m2 のあった所）＝ m3 の前\n+    expect(foldSpot(items, vis, full.runs.find((r: any) => r.id === \"t2\"))).toBe(null); // 30 日には見えているものが残らない → その日の終わり\n   });\n-  test(\"画面の並び（dayRows）：その日に見えるメッセージがなければ日の見出しを出さず、札だけ残す。ある日は札を次のメッセージの前に置く\", () => {\n+  test(\"見出しを置く所：隠した範囲の前後に見えているメッセージがあれば、その間（隠した範囲のあった所）\", () => {\n+    const at = (hh: number) => new Date(2026, 10, 29, hh).getTime();\n+    const items = [\n+      { id: \"m1\", by: \"secretary\", text: \"x\", ts: at(10) },\n+      { id: \"m2\", by: \"secretary\", text: \"x\", ts: at(11), todos: [\"t1\"] },\n+      { id: \"m3\", by: \"secretary\", text: \"x\", ts: at(12), todos: [\"t1\"] },\n+      { id: \"m4\", by: \"secretary\", text: \"x\", ts: at(13) },\n+    ];\n+    const { cols } = bandLayout(items);\n+    const full = bandRuns(items, cols, undefined, folded([\"t1\"]));\n+    const { vis } = visibleBands(items, hiddenBy(full));\n+    expect(vis).toEqual([0, 3]);\n+    expect(foldSpot(items, vis, full.runs.find((r: any) => r.id === \"t1\"))).toBe(1); // m1 と m4 の間（隠した m2・m3 のあった所）\n+  });\n+  test(\"画面の並び（dayRows）：その日に見えるメッセージがなければ日の見出しを出さず、畳んだ帯の見出しだけ残す。ある日は見出しを次のメッセージの前に置く\", () => {\n     const at = (d: number, hh: number) => new Date(2026, 10, d, hh).getTime();\n     const items = [\n       { id: \"m1\", by: \"secretary\", text: \"x\", ts: at(29, 10), todos: [\"t1\"] },\n@@ -278,13 +293,70 @@ describe(\"畳んだ帯が隠すメッセージ（hiddenBy・visibleBands・miniS\n     const full = bandRuns(items, cols, undefined, folded([\"t1\", \"t2\"]));\n     const { vis } = visibleBands(items, hiddenBy(full));\n     const rows = dayRows(items, vis, full.runs.filter((r: any) => r.folded));\n-    expect(rows.map((d: any) => [d.key, d.head, d.parts.map((p: any) => (p.mini ? `mini:${p.mini.id}` : `at:${p.at}`))])).toEqual([\n-      [\"2026-11-29\", true, [\"mini:t1\", \"at:0\"]], // 29 日：m3 の前に t1 の札。日の見出しは出す\n-      [\"2026-11-30\", false, [\"mini:t2\"]], // 30 日：全部隠れたので札だけ。日の見出しは出さない\n+    expect(rows.map((d: any) => [d.key, d.head, d.parts.map((p: any) => (p.folded ? `folded:${p.folded.id}` : `at:${p.at}`))])).toEqual([\n+      [\"2026-11-29\", true, [\"folded:t1\", \"at:0\"]], // 29 日：m3 の前に t1 の見出し。日の見出しは出す\n+      [\"2026-11-30\", false, [\"folded:t2\"]], // 30 日：全部隠れたので見出しだけ。日の見出しは出さない\n     ]);\n   });\n });\n \n+// 畳んだ帯の見出し（foldedEl）：開いている帯と同じ見出し（題名・ID・区分）を流れの中に残し、右端の矢印で開く。\n+// 隠した件数と題名は、開く矢印の title に添える。画面を立てず、document の代わりの入れ物に組み立てて読む\n+describe(\"畳んだ帯の見出し（foldedEl）\", () => {\n+  const node = (tag: string) => ({\n+    tag,\n+    className: \"\",\n+    textContent: \"\",\n+    innerHTML: \"\",\n+    attrs: {} as Record<string, string>,\n+    kids: [] as any[],\n+    dataset: {},\n+    on: {} as Record<string, () => void>,\n+    setAttribute(k: string, v: string) {\n+      this.attrs[k] = v;\n+    },\n+    append(...c: any[]) {\n+      this.kids.push(...c);\n+    },\n+    addEventListener(k: string, fn: () => void) {\n+      this.on[k] = fn;\n+    },\n+  });\n+  const build = (fn: () => any) => {\n+    const prev = (globalThis as any).document;\n+    (globalThis as any).document = { createElement: node };\n+    try {\n+      return fn();\n+    } finally {\n+      (globalThis as any).document = prev;\n+    }\n+  };\n+  const items = [m(1, [\"t1\"]), m(2, [\"t1\"]), m(3, [])];\n+  const p = bandRuns(items, bandLayout(items).cols, undefined, () => true);\n+  test(\"題名・ID・区分を、開いている帯と同じ形（.flag・f-title・f-id・f-turn）で出す。押す先は TODO の画面\", () => {\n+    const head = build(() => foldedEl(run(p, \"t1\"), { id: \"t1\", title: \"請求書の確認\", turn: \"waiting\" }));\n+    expect(head.className).toBe(\"band-folded\");\n+    const flag = head.kids[0];\n+    expect(flag.className).toBe(\"flag folded\");\n+    const [open, fold] = flag.kids;\n+    expect(open.className).toBe(\"f-open\");\n+    expect(open.attrs.href).toBe(\"#/todo/t1\");\n+    expect(open.kids.map((s: any) => [s.className, s.textContent])).toEqual([[\"f-title\", \"請求書の確認\"], [\"f-id\", \"t1\"], [\"f-turn\", \"待ち\"]]);\n+    expect(fold.className).toBe(\"f-fold\");\n+    expect(fold.attrs[\"aria-expanded\"]).toBe(\"false\");\n+    expect(fold.attrs.title).toBe(\"この帯を開く（2 件を隠しています：請求書の確認）\");\n+  });\n+  test(\"矢印を押すと開く（onToggle に ID と true）。済み・机にないものは、開いている帯と同じ見分け（done・gone）\", () => {\n+    const got: any[] = [];\n+    const head = build(() => foldedEl(run(p, \"t1\"), { id: \"t1\", doneAt: 1 }, { onToggle: (id: string, open: boolean) => got.push([id, open]) }));\n+    const flag = head.kids[0];\n+    expect(flag.className).toBe(\"flag folded done gone\"); // 題名がない（机にない）→ gone、済み → done\n+    expect(flag.kids[0].kids.map((s: any) => s.className)).toEqual([\"f-id\"]); // 題名・区分は出さない（開いている帯と同じ）\n+    flag.kids[1].on.click();\n+    expect(got).toEqual([[\"t1\", true]]);\n+  });\n+});\n+\n // 既読は、隠れている（畳んだ帯の中の）メッセージを飛び越えない：見ていないものを読んだことにしない\n describe(\"既読を隠れたメッセージで止める（readLimit）\", () => {\n   test(\"いまの位置より新しく隠れているもののうち、いちばん古い番号。隠れが古い・隠れがないときは上限なし（Infinity）\", () => {\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-11T03:20:17Z",
+        "event_type": "pr_diff",
+        "id": "pr-180-diff",
+        "layer": "github-context",
+        "sha": "be0ccc49",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "PR #180 はマージ済みです。マージを止める欠陥は見つかりませんでした。\n\n畳んだ帯の見出しは開いている帯と同じ `flagEl` から作られており、`.flag`・`.f-title`・`.f-id`・`.f-turn`、`--c`/`--col`、`done`/`gone` の扱いが揃っています。`.band-folded .flag { position: static }` が `.flag` の sticky を打ち消し、`100cqw` の基準も開いている見出しと同じ `.talk .items`（`container-type: inline-size`）です。置き場所を決める `foldSpot` は、本体が `miniSpot` と同一のまま（名前とコメントだけが変わった）で、隠した範囲のあったスロットへ置く計算は変わっていません。\n\n<details>\n<summary>確かめたこと（削除した名前の利用箇所、生成物かどうか、required check）</summary>\n\n- 削除・改名した名前（`miniEl`・`miniSpot`・`dayRows` の `mini`・`.band-mini`・`.flag.mini`）をリポジトリ全体で検索し、残っているのは新しい `foldedEl`・`p.folded`・`.band-folded` だけでした。\n- `railEl` の出力（`.rail` の `style`、`.flag` の class、矢印の title・aria）は refactor の前後で同じで、`engine/test/talk-logic.test.ts:214` の色の試験もそのまま通る形です。\n- `package.json` にビルドのスクリプトはなく、`engine/public/js` は直接読まれる ESM です。生成物の手編集には当たりません。\n- workflow・agent 定義・`tools.servers`・資格情報には触れていません。\n- required check の `atomaton-check`（`bun test --isolate …` を含む）は head commit で success でした。\n</details>\n\n確かめられなかったことが二つあります。この run にはシェルがないため `bun test` を自分では走らせておらず、受け入れ条件 4 は CI の結果に拠っています。条件 2 の「開いている帯と同じ見た目」も、確認用のページと画像はリポジトリの外にあって見られないため、`flagEl` の共有と CSS から確かめたもので、描画そのものは見ていません。\n\n#178 は PR 本文が `Part of #178` のため自動では閉じておらず、機構が engineer を #178 に再び当てています。\n\n\n---\n_Tokens: 1322227 total (1293492 prompt + 28735 completion, 1203996 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48704624166) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-11T03:20:17Z",
+        "event_type": "pr_comment",
+        "id": 7608601664,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-87a9806fb1d1852c",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git branch --show-current && git log --oneline -5 && git status --short && grep -n \\\"foldedEl\\\\|foldSpot\\\\|band-folded\\\" engine/public/js/views/todo-tags.js | head\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The PR merged. Now I must judge whether what merged satisfies the issue's acceptance criteria, and if so, conclude with `request_close_issue`.\n\nLet me verify the merged state on the branch (main, since this is a root issue's branch — the PR base was \"\" which resolved to the default branch main, since #178 is a root issue, not a sub-issue). Let me check the current HEAD / branch and confirm the merged code.\n\nWait — the run context says the PR merged. My role says: after a PR I opened has merged, judge what merged against what the issue asked. Let me check the repo state: is this run's checkout on main with the merge? Let me look at git log and the files.\n\nAlso the reviewer's note: \"確認用のページと画像はリポジトリの外にあって見られないため、描画そのものは見ていません\" — but I did see the rendering in my run (images read). Good.\n\nAcceptance criteria:\n1. Header (title, ID, turn) remains at band start position; title/ID link to TODO; separate arrow button opens the band → met. Let me verify in merged code and test.\n2. Colors/shape same as open band header → met (flagEl shared, CSS).\n3. Hidden range messages not in DOM; hidden count in open button title 「n 件を隠しています：題名」 → met.\n4. bun test passes → I ran it (2164 pass, 0 fail) before commit; the reviewer says CI check success.\n\nLet me verify the merged tree contains my commit and run the tests once more on the merged head to confirm. Then call request_close_issue with a summary.\n\nLet me check git state.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_2c00c5ba-635e-4a09-92d0-69c4bb7638cd",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"main\\n8df80f3 Merge pull request #180 from yuma-seno/atomaton/issue-178\\n123:// open＝開いている帯の見出し（railEl。上端に留まる）／false＝畳んだ帯の見出し（foldedEl。流れの中）。畳んだときは矢印が開く向きになり、隠した件数と題名を title に添える\\n156:export function foldedEl(run, t, { onToggle = () => {} } = {}) {\\n157:  return h(\\\"div\\\", { class: \\\"band-folded\\\", style: `--c:${colorOf(t.id, !!t.doneAt)};--col:${run.col}` }, flagEl(run, t, false, onToggle));\\n185:export function foldSpot(items, vis, run, day = dayKey) {\\n197:  const spots = folds.map((r) => ({ r, k: foldSpot(items, vis, r, day) }));\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":286}",
+      "tool_call_id": "chatcmpl-tool-87a9806fb1d1852c"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-afb8b4a74ed87e3b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | tail -5; echo ---; grep -n \\\"band-folded\\\\|flag.folded\\\" engine/public/style.css\", \"timeout_seconds\": 900}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The merge is on main, and the working tree is clean. The merged code has foldedEl/foldSpot/.band-folded.\n\nLet me run the test suite on the merged head to confirm criterion 4 (and the focused test), and check the CSS is as I wrote it.\n\nAlso check that the merged diff contains the CSS and docs (the reviewer's diff showed all files). Yes.\n\nRun bun test (CI command) on the merged tree.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_306b2865-7b24-47dc-8903-96896bf744a9",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\" 2165 pass\\n 30 skip\\n 0 fail\\n 13662 expect() calls\\nRan 2195 tests across 120 files. [17.73s]\\n---\\n1017:   畳んだ帯は、その帯のメッセージごと隠れ（talk.js が隠した範囲を描かない）、隠した所（.band-folded）に同じ見出しが流れの中に残る。矢印は開く向き */\\n1023:.flag.folded .f-fold .ic { transform: none; }\\n1026:.band-folded { margin: 6px 0; }\\n1027:.band-folded .flag { position: static; margin-left: calc(var(--col) * 7px); }\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":17957}",
+      "tool_call_id": "chatcmpl-tool-afb8b4a74ed87e3b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-822e6fb07cfbb7fb",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /tmp/atomaton-workspace/check && rm -f port.txt && (PUBLIC_ROOT=/home/runner/work/hisho/hisho/engine/public bun serve.ts > port.txt 2>serve.err & echo $! > pid.txt); for i in $(seq 1 50); do [ -s port.txt ] && break; sleep 0.1; done; PORT=$(cat port.txt) TMPDIR=/tmp/atomaton-workspace/tmp PAGE=index2.html TAG=merged node shot.mjs 2>&1 | grep -v \\\"^\\\\[.*\\\\] console\\\" | tail -12; kill $(cat pid.txt) 2>/dev/null\", \"timeout_seconds\": 180}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Note: 2165 pass now, one more than my 2164 — because main also got another change? Actually main at the merge includes other commits? The merge commit 8df80f3 might include only my PR; but 2165 vs 2164 with one more test file count 2195 vs 2194. Something added a test — maybe another PR merged into main concurrently. Doesn't matter; suite passes.\n\nNow let me verify each acceptance criterion concretely against the merged tree, and do a quick visual re-check on the merged tree (the /tmp workspace has my check harness; the code is identical, but re-running against the merged checkout is cheap and confirms the merged head behaves the same). Let me re-run the screenshot to be thorough — it takes ~15 seconds. This is the run that concludes the issue; the claim \"what merged satisfies criteria 1-2\" is stronger if measured on merged head.\n\nLet me re-run the fixture (serving merged engine/public) and check the geometry numbers + view one image.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_60e7d001-7788-48cc-a055-a98498934373",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"light flags: [ '請求書の確認と送付t1待ち', '請求書の確認と送付t1待ち', '打ち合わせの議事録をまとめるt2' ]\\nlight folded: { x: 90, y: 122.1875, width: 150.671875, height: 22 }\\nlight dayhead: { x: 90, y: 10, width: 820, height: 26 }\\nlight railFlag: { x: 90, y: 154, width: 160.484375, height: 22 }\\ndark flags: [ '請求書の確認と送付t1待ち', '請求書の確認と送付t1待ち', '打ち合わせの議事録をまとめるt2' ]\\ndark folded: { x: 90, y: 122.1875, width: 150.671875, height: 22 }\\ndark dayhead: { x: 90, y: 10, width: 820, height: 26 }\\ndark railFlag: { x: 90, y: 154, width: 160.484375, height: 22 }\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":27793}",
+      "tool_call_id": "chatcmpl-tool-822e6fb07cfbb7fb"
+    },
+    {
+      "role": "assistant",
+      "content": "The merged tree carries the change and the full suite passes on it (2165 pass / 0 fail). I re-ran the browser check against the merged head: the folded header sits at the same column and height as the open band's header, mid-day placement included. All four acceptance criteria hold, so I'm concluding the issue.\n\n\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-874641f8e862b0c1",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"Issue #178 の受け入れ条件 1〜4 は、マージ後の main（8df80f3）で満たされています。\\n\\n1. 帯を畳むと、題名・ID・区分を含む見出しが隠した範囲のあった所に残る。日の途中で畳んだ場合は、隠した範囲の前後にある見えているメッセージの間に出る。題名・ID の押し先は `#/todo/<ID>` のままで、右端の別の矢印が `onToggle(id, true)` を呼んで帯を開く（`engine/public/js/views/todo-tags.js:156`、`engine/public/js/views/talk.js:355`）。\\n2. 見出しの組み立ては `flagEl` を開いている帯（`railEl`）と共有していて、`.flag`・`.f-title`・`.f-id`・`.f-turn`・`--c`/`--col`・`done`/`gone` が同じ。実物の `style.css` と DOM の部品で組んだページを Chromium で撮り、畳んだ見出しと開いている見出しが同じ高さ 22px・同じ列（x=90）・同じ形（左の色の帯・淡い地・矢印だけ開く向き）で出ることをライト／ダーク両方で見ました。\\n3. 隠した範囲のメッセージは DOM に出ない（`hiddenBy`・`visibleBands` は変更なし）。隠した件数と題名は開く矢印の title に残る（`この帯を開く（2 件を隠しています：請求書の確認）`。試験が文字列ごと突き合わせています）。\\n4. マージ後の main で CI と同じ引数の `bun test --isolate …` が 2165 pass / 30 skip / 0 fail。\\n\\n<details>\\n<summary>確かめたことと、確かめられなかったこと</summary>\\n\\n- 受け入れ条件 1・2・3 に対応する試験を `engine/test/band-rails.test.ts` に足しました（畳んだ見出しの題名・ID・区分、押し先、title、aria-expanded、矢印で開く、日の途中に置かれること）。マージ後の main で通っています。\\n- 見た目は、実物の `style.css` と `todo-tags.js` を読み込んだ確認用のページを Chromium で撮って確かめました（リポジトリの外の使い捨て。`/tmp/atomaton-workspace/check/`）。\\n- 確かめられなかったこと：この run にはチャットを動かすワークスペースがなく、動いているアプリの画面では押していません。描画は実物の CSS・部品を使った再現で、矢印を押して戻る動きは試験（矢印 → `onToggle(id, true)`）と `foldBand`（`fold.set` して描き直す）を読んで確かめたものです。\\n</details>\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Merged head behaves the same: folded header at x=90 (same column as the open band's flag at x=90), height 22 (same), placed mid-day between messages (y=122 while the day head ends at 36 and the first message is above it).\n\nNow let me verify criterion 1's click behaviour end-to-end in the page (arrow opens the band) — I verified this in the unit test via onToggle, and the render path uses `foldBand(id, open)` → `fold.set` + `renderKeeping`. To be extra sure the wires connect on merged head, I could add a click test in the browser: click the folded header's arrow and check that the messages appear. But my fixture doesn't wire onToggle to a re-render (I pass no onToggle). Not worth building the full re-render.\n\nInstead, verify statically that talk.js wires `foldedEl(..., { onToggle: foldBand })` and `foldBand` sets the fold and re-renders — already read: talk.js:355 `p.folded ? tags.foldedEl(p.folded, tagTodo(p.folded.id), { onToggle: foldBand })` and `foldBand` at line 263. And the unit test proves the arrow calls `onToggle(id, true)`.\n\nCriterion 3: hidden messages not in DOM — `visibleBands`/`hiddenBy` unchanged, and the render loop only renders `shown` (verified by reading talk.js render). The title contains the count and title (unit test asserts exact string).\n\nSo all four criteria are met. \n\nOne more check: the issue's close condition says \"この Issue のブランチへの PR がマージされ、受け入れ条件 1〜4 が満たされていること\" — PR #180 merged into main (the issue's branch; root issue → base main). ✓\n\nNow conclude with `request_close_issue`, with a summary that states which criteria are met and the evidence, plus what I could not establish (if anything). The tool posts the summary as a comment and ends the session.\n\nWhat could I not establish? \n- I verified the visual layout in Chromium with a fixture page using the real CSS and DOM builders, not by running the real app with a real workspace (no chat server/workspace in this run). So the real app's rendering path (`talk.js` render with actual data, scroll behaviour during fold/unfold) is verified by unit tests + reading the code, not by clicking in the running app. Worth naming.\n- The interaction \"押すと帯が開いてメッセージが戻る\" is asserted at the unit level (arrow → onToggle(id, true)) and by code reading (foldBand sets the fold store and re-renders), not by a real click in a running app.\n\nThe summary should be concise: criteria table-ish or prose, and evidence. Then `request_close_issue`.\n\nNote: the summary should mention that the reviewer found no merge-blocking defects and the check passed.\n\nLet me write it in Japanese (the issue's language), concise, with a fold for evidence.\n\nThe tool's argument is `summary` — it becomes the comment and the parent aggregation reads it. Keep it focused.\n\nDraft:\n\n```\n帯を畳んでも題名・ID・区分の見出しが残るようになり、Issue #178 の受け入れ条件 1〜4 は満たされています。マージ後の main（8df80f3）で確かめました。\n\n1. 見出しは隠した範囲のあった所（日の途中で畳んだ場合は、隠した範囲の前後にある見えているメッセージの間）に残り、題名・ID の押し先は `#/todo/t1` のまま、右端の別の矢印が `onToggle(id, true)` を呼んで帯を開く（`engine/public/js/views/todo-tags.js:156`、`engine/public/js/views/talk.js:355`、試験は `engine/test/band-rails.test.ts`）。\n2. 見出しは `flagEl` を `railEl` と共有し、`.flag`・`.f-title`・`.f-id`・`.f-turn`・`--c`/`--col`・`done`/`gone` が開いている帯と同じ。実物の CSS で組んだページを Chromium で撮り、畳んだ見出しと開いている見出しが同じ高さ 22px・同じ列（x=90）・同じ形で出ることをライト／ダーク両方で見ました。\n3. 隠した範囲のメッセージは DOM に出ず（`hiddenBy`・`visibleBands` は変更なし）、件数と題名は開く矢印の title（`この帯を開く（2 件を隠しています：請求書の確認）`）に残る。\n4. マージ後の main で `bun test --isolate …`（CI と同じ引数）が 2165 pass / 30 skip / 0 fail。\n```\n\nThen a `details` fold with the evidence (what I measured, and what I couldn't): running the real app with a real workspace wasn't possible in this run — the render was reproduced with the real style.css and the real DOM builders in Chromium, not inside the running chat screen; the click-to-open path is verified at the unit level (arrow → onToggle(id,true)) and by reading foldBand (fold.set + renderKeeping), not by clicking in the app.\n\nHmm — the summary is posted as a comment; the fold keeps the conclusion readable.\n\nLength: keep moderate.\n\nLet me call `request_close_issue`. It checks the branch first: the branch here is main; the merged PR's tip has landed (it's the merge commit). Should succeed. If it refuses (work undelivered?), I'd get a message; but main is the branch and the merge is on it.\n\nActually careful: `request_close_issue` checks \"the issue's branch\" — for a root issue that's the base branch main, and the merged PR tip is in main. So fine.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_792a3e40-cff1-45a3-aae6-ccf19f98e70e",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7608631724,
+        "agent": "engineer"
+      }
+    },
+    {
+      "role": "tool",
+      "content": "Issue #178 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-874641f8e862b0c1"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 2,
-      "snapshot_hash": "45a4132f8d220ee9eb9bf1438f2dd1cbb4b8618b78deaa784eb1e85dee18bdf7",
-      "version": 1,
+      "event_count": 6,
+      "session_number": "178",
+      "snapshot_hash": "12605c889c41f6966dd0c9f03bcfe9771dd8febb2e8d47f39ed01bd14578673b",
       "type": "issue",
-      "session_number": "178"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -2404,6 +2594,24 @@
         }
       },
       "started": "2026-12-11T03:05:53Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-11T03:21:40Z",
+      "ended_because": "completed",
+      "iterations": 4,
+      "loop_recoveries": 0,
+      "messages": 171,
+      "seconds": 64,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "shell": {
+          "bash": 3
+        }
+      },
+      "started": "2026-12-11T03:20:36Z"
     }
   ]
 }
