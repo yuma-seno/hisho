@@ -199,9 +199,18 @@ describe("style.css：TODO の行の 1 段と、題名の伸び", () => {
     expect(css).not.toContain(".todo-row > .tag-id { border");
   });
   test("札は、行に重ねたリンクより上に置く（カーソルを合わせるとチップが出る）。指で触る画面ではリンクを邪魔しない", () => {
-    expect(rule(".todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj, .todo-row > .c-due")).toContain("position: relative");
-    expect(css).toContain("@media (pointer: coarse) { .todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj, .todo-row > .c-due { pointer-events: none; } }");
+    expect(rule(".todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj")).toContain("position: relative");
+    expect(css).toContain("@media (pointer: coarse) { .todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj { pointer-events: none; } }");
     expect(rule(".todo-row > .c-pri")).toContain("z-index: 1"); // 優先度の選択は押せるまま
+  });
+  test("期限の欄はリンクの下に置く：期限の札はチップを持たず、欄の空きを押しても詳細が開く", () => {
+    expect(rule(".todo-row > .c-due")).not.toContain("z-index");
+    expect(css).not.toContain(".todo-row > .c-due { position");
+    expect(css).not.toContain(".todo-row > .c-due { pointer-events");
+  });
+  test("優先度の中身を右に寄せるのは TODO の行だけ（作業の行の中身は前の見た目のまま）", () => {
+    expect(rule(".todo-row > .c-pri")).not.toContain("justify-content");
+    expect(rule(".todo-row.with-badges > .c-pri")).toContain("justify-content: flex-end");
   });
   test("狭い画面でも 1 段のまま：リング・印・題名・番号が 1 段目、PJ・期限・重さが 2 段目（列の幅はそろったまま）", () => {
     expect(css).toContain('.todo-row.with-badges { grid-template-columns: 26px 60px minmax(0, 1fr) 36px; grid-template-areas: "pri mark title id" "pj pj due wt"');
