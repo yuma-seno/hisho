@@ -15545,9 +15545,9 @@
   {
     "path": "sessions/pr-190/reviewer.json",
     "agent": "reviewer",
-    "messages": 72,
-    "calls": 44,
-    "failed": 0,
+    "messages": 86,
+    "calls": 52,
+    "failed": 1,
     "refused": 0,
     "skills": [
       "japanese"
@@ -15559,14 +15559,15 @@
       "get_pr_reviews": 1,
       "list_pr_review_comments": 1,
       "list": 3,
-      "get_check_runs": 2,
-      "grep": 16,
+      "get_check_runs": 4,
+      "grep": 17,
       "fetch": 1,
-      "get_branch": 2,
-      "read": 13,
+      "get_branch": 3,
+      "read": 15,
       "search_code": 1,
-      "check_merge_readiness": 1,
-      "load_skill": 1
+      "check_merge_readiness": 2,
+      "load_skill": 1,
+      "get_pr_diff": 1
     },
     "acts": {},
     "runs": [
@@ -15601,6 +15602,28 @@
           }
         },
         "started": "2026-12-11T11:11:45Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-11T11:21:50Z",
+        "ended_because": "completed",
+        "iterations": 4,
+        "loop_recoveries": 0,
+        "messages": 86,
+        "seconds": 59,
+        "server_calls": {
+          "files_readonly": {
+            "grep": 1,
+            "read": 2
+          },
+          "github": {
+            "check_merge_readiness": 1,
+            "get_branch": 1,
+            "get_check_runs": 2,
+            "get_pr_diff": 1
+          }
+        },
+        "started": "2026-12-11T11:20:51Z"
       }
     ]
   },
