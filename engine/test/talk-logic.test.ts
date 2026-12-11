@@ -58,7 +58,7 @@ describe("並べ方", () => {
     const g = groupByTurn([t("t1", "waiting"), t("t2"), t("t3", "weird"), t("t4"), t("t5", "waiting")], ["", "waiting"]);
     expect(g.map((x) => [x.turn, x.items.map((i) => i.id)])).toEqual([["", ["t2", "t4"]], ["waiting", ["t1", "t5"]], ["odd", ["t3"]]]);
   });
-  test("印ごとに分ける：新規 → 返信あり → 秘書の番の順で、印のない行は最後。中の並びは崩さず、読めない印は印なしに寄せる", () => {
+  test("印ごとに分ける：新規 → 返信あり → 実施中の順で、印のない行は最後。中の並びは崩さず、読めない印は印なしに寄せる", () => {
     const t = (id: string) => ({ id });
     const marks = { t1: "owed", t2: "new", t3: "answered", t5: "new", t6: "weird" };
     const all = [t("t1"), t("t2"), t("t3"), t("t4"), t("t5"), t("t6")];

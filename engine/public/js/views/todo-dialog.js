@@ -14,7 +14,7 @@ import { S } from "../state.js";
 import { $, btn, dayKey, div, dueText, h, hhmm, icon, isDue, when } from "../util.js";
 import { mergeItems, threadOf } from "./talk-logic.js";
 import { bindTodo, msgRow, pendingFor, quoteRef, sendTodo } from "./talk.js"; // talk の取り決め（chatItem・chatAck の受け）が、この画面より先に走るように、先に読み込む
-import { sourceOf } from "./todo-dialog-logic.js";
+import { sourceOf, waitingSince } from "./todo-dialog-logic.js";
 import { tag as todoTag } from "./todo-tags.js";
 import { dueClass } from "./todo.js";
 import { TURN_LABELS, markLabel, pjTag, priorityEditable, prioritySelect, priorityTag, weightTag } from "./turns.js";
@@ -168,14 +168,21 @@ function render(force) {
   if (D.detail || D.missing) D.placed = true;
 }
 
-// 状態の札：待ちはそのまま、無印は印（新規・返信あり・秘書の番）。印は、付いたチャットの書き込みだけから決まる（サーバーの todoDetail.mark）
+// 状態の札：待ちはそのまま、無印は印（新規・返信あり・実施中）。印は、付いたチャットの書き込みだけから決まる（サーバーの todoDetail.mark）。
+// 待ちには、いつから待っているかを札の横に添える（待ちの TODO でいちばん知りたいのは、待ち始めてからの長さ）
 const stateTag = (t) => {
   if (!t.turn) {
     const m = D.detail?.mark ?? null;
     return m ? h("span", { class: `tag-turn mark m-${m}`, text: markLabel(m) }) : null;
   }
-  if (TURN_LABELS[t.turn]) return h("span", { class: `tag-turn t-${t.turn}`, text: TURN_LABELS[t.turn] });
-  return h("span", { class: "tag-turn t-odd", text: `区分がおかしい（${t.turn}）` });
+  if (!TURN_LABELS[t.turn]) return h("span", { class: "tag-turn t-odd", text: `区分がおかしい（${t.turn}）` });
+  const since = waitingSince(t, S.desk?.steps);
+  return h(
+    "span",
+    { class: "dlg-state" },
+    h("span", { class: `tag-turn t-${t.turn}`, text: TURN_LABELS[t.turn] }),
+    since ? h("span", { class: "dlg-since", text: `${when(since)} から`, title: `待ちになった日時：${when(since)}` }) : null,
+  );
 };
 
 // 畳める区分（開け閉めは fold に覚える。既定は dflt）

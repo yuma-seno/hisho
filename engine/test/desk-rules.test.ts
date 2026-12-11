@@ -56,7 +56,7 @@ describe("snapshot が画面に渡す規則", () => {
     d.chatRead = "m6"; // 既読の位置は印に効かない
     const s = snapshot(d);
     expect(s.mark).toEqual({ t1: "new", t2: "owed", t3: "owed" }); // t4 は済んだので出さない。付け先のない書き込みも印に効かない
-    // ユーザーが書けば秘書の番、秘書が返せば返信あり
+    // ユーザーが書けば実施中、秘書が返せば返信あり
     d.messages.push(msg("m7", "secretary", ["t2"]));
     expect(snapshot(d).mark.t2).toBe("answered");
   });

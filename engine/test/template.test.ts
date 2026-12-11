@@ -195,7 +195,7 @@ describe("道具に依らない層の文面", () => {
     const end = lines.findIndex((l, i) => i > from && /^## /.test(l));
     const views = new Set(lines.slice(from + 1, end < 0 ? undefined : end).filter((l) => /^### /.test(l)).map((l) => l.replace(/^### /, "")));
     const a = texts.find((x) => x.k === "A")!.text;
-    for (const v of ["印（新規・返信あり・秘書の番）", "作業", "区分と待たせている話", "先回り", "次の一手", "新着", "業務の札"]) {
+    for (const v of ["印（新規・返信あり・実施中）", "作業", "区分と待たせている話", "先回り", "次の一手", "新着", "業務の札"]) {
       expect(a, `文 A に観点「${v}」`).toContain(v);
       expect(views.has(v), `「見直しの時間」の節の見出し「${v}」`).toBe(true);
     }

@@ -42,9 +42,9 @@ export const NO_TURN_LABEL = "無印"; // turn を持たない TODO の呼び名
 export const turnLabel = (t?: string) => (!t ? NO_TURN_LABEL : TURN_LABEL[t as Turn] ?? OLD_TURN_LABEL[t] ?? OLD_LANE_LABEL[t] ?? `区分がおかしい（${t}）`);
 
 // 印（mark）：無印の TODO に出す、ボールの所在。TODO に付いたチャットの書き込みだけで決まる（既読は見ない。開いただけでは変わらない）
-//   new＝ユーザーの書き込みがまだない（新規）／answered＝ユーザーが書いたあとに秘書が書いた（返信あり）／owed＝最後がユーザーの書き込み（秘書の番）
+//   new＝ユーザーの書き込みがまだない（新規）／answered＝ユーザーが書いたあとに秘書が書いた（返信あり）／owed＝最後がユーザーの書き込み（実施中）
 export type Mark = "new" | "answered" | "owed";
-export const MARK_LABEL: Record<Mark, string> = { new: "新規", answered: "返信あり", owed: "秘書の番" };
+export const MARK_LABEL: Record<Mark, string> = { new: "新規", answered: "返信あり", owed: "実施中" };
 export const markOf = (ms: { by: By }[]): Mark => (ms.some((m) => m.by === "user") ? (ms.at(-1)?.by === "user" ? "owed" : "answered") : "new");
 
 // quote（元の言葉）・link（元の場所）：ユーザーの依頼の元の文と、その場所。要約・言い換えを重ねるうちに依頼の中身が消えるのを防ぐ。型では任意（古い 94 件にない）。todo_add では今どおり必須
