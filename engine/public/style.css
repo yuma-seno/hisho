@@ -778,8 +778,9 @@ dialog .dlg-head > strong { flex: 1 1 0; min-width: 0; } /* 仮の幅を 0 に�
 .next-k { flex: none; font-size: 12px; font-weight: 600; color: var(--accent); }
 .next-v { min-width: 0; overflow-wrap: anywhere; }
 
-/* 一覧の上のタブ（TODO／作業） */
-.list-tabs { display: flex; gap: 6px; margin: 0 0 14px; }
+/* 一覧の上のタブ（TODO／作業）。1 段に収まらない幅では折り返す（スマホの幅で、見方の札が三つになると収まらない）。
+   縮めると札の字が折れて「印ご／と」になるので、切り替えは次の段へ回す（右寄せは .group-sw の margin-left: auto が保つ） */
+.list-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
 .list-tab { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-2); text-decoration: none; font-size: 13.5px; }
 .list-tab.on { background: var(--active); border-color: transparent; color: var(--accent); font-weight: 650; }
 .list-tab:hover { background: var(--hover); }
