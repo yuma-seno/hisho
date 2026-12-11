@@ -1,0 +1,7 @@
+2026-12-11T19:02:35.256Z Web 画面: http://127.0.0.1:8792/（http://127.0.0.1:8792/）
+2026-12-11T19:02:35.256Z エンジンの場所: /home/runner/work/hisho/hisho
+(node:3949) [CLAUDE_SDK_CAN_USE_TOOL_SHADOWED] Warning: canUseTool will not be invoked for: mcp__workspace__send, mcp__workspace__list_agents, mcp__workspace__remind_add, mcp__workspace__remind_list, mcp__workspace__remind_rm, mcp__workspace__request, mcp__workspace__work_set, mcp__workspace__chat_post, mcp__workspace__chat_tag, mcp__workspace__chat_read, mcp__workspace__todo_list, mcp__workspace__todo_add, mcp__workspace__todo_update, mcp__workspace__todo_done, mcp__workspace__todo_reopen, mcp__workspace__todo_next, mcp__workspace__task_add, mcp__workspace__task_update, mcp__workspace__task_done, mcp__workspace__task_list, mcp__workspace__ticket_list, mcp__workspace__ticket_read, mcp__workspace__offday_list, mcp__workspace__offday_add, mcp__workspace__offday_rm. Bare allowedTools entries auto-approve the whole tool before the callback is consulted. To gate every tool call, use a PreToolUse hook; or remove the bare names from allowedTools so they fall through to canUseTool. Allow rules from settings files can also shadow the callback but are not visible here.
+(Use `bun --trace-warnings ...` to show where the warning was created)
+2026-12-11T19:02:35.430Z [異常] Claude のログインが切れています。PC で claude を開いてログインし直してください
+2026-12-11T19:02:35.430Z [secretary] API エラー · Not logged in · Please run /login
+2026-12-11T19:02:35.446Z [secretary] API エラー · Not logged in · Please run /login
