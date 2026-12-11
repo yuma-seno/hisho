@@ -1,8 +1,0 @@
-data/
-**/session.json
-**/uploads/
-secretary/desk/
-receivers/.core
-.playwright-mcp/
-.claude/settings.local.json
-.hisho/
