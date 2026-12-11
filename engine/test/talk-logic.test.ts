@@ -1,6 +1,6 @@
 // チャット・詳細の決まり（talk-logic.js）。画面（DOM）を立てず、関数を直接呼ぶ。時計・控えの置き場は差し替える
 import { describe, expect, test } from "bun:test";
-import { answeredIds, canMark, chatSendMsg, draftEmpty, failPlan, groupByPj, groupByTurn, inflightAck, inflightAdd, inflightRetry, makeNonce, mergeDraft, dayGroups, firstUnread, mergeItems, newestSeen, numOf, quoteHead, readAdvance, resumeUnread, unreadPlan, sendWithBackup, threadOf, whyText } from "../public/js/views/talk-logic.js";
+import { answeredIds, canMark, chatSendMsg, draftEmpty, failPlan, groupByMark, groupByPj, groupByTurn, inflightAck, inflightAdd, inflightRetry, makeNonce, mergeDraft, dayGroups, firstUnread, mergeItems, newestSeen, numOf, quoteHead, readAdvance, resumeUnread, unreadPlan, sendWithBackup, threadOf, whyText } from "../public/js/views/talk-logic.js";
 import { refExists } from "../public/js/refs-logic.js";
 
 const m = (n: number, by = "secretary", o: Record<string, unknown> = {}) => ({ id: `m${n}`, by, ts: "2026-11-20T10:00:00Z", text: `x${n}`, ...o });
@@ -57,6 +57,22 @@ describe("並べ方", () => {
     // 無印は turn を持たないので、並びの "" に寄せてから分ける
     const g = groupByTurn([t("t1", "waiting"), t("t2"), t("t3", "weird"), t("t4"), t("t5", "waiting")], ["", "waiting"]);
     expect(g.map((x) => [x.turn, x.items.map((i) => i.id)])).toEqual([["", ["t2", "t4"]], ["waiting", ["t1", "t5"]], ["odd", ["t3"]]]);
+  });
+  test("印ごとに分ける：新規 → 返信あり → 秘書の番の順で、印のない行は最後。中の並びは崩さず、読めない印は印なしに寄せる", () => {
+    const t = (id: string) => ({ id });
+    const marks = { t1: "owed", t2: "new", t3: "answered", t5: "new", t6: "weird" };
+    const all = [t("t1"), t("t2"), t("t3"), t("t4"), t("t5"), t("t6")];
+    const order = ["new", "answered", "owed"];
+    expect(groupByMark(all, marks, order).map((x) => [x.mark, x.items.map((i) => i.id)])).toEqual([
+      ["new", ["t2", "t5"]],
+      ["answered", ["t3"]],
+      ["owed", ["t1"]],
+      ["", ["t4", "t6"]], // 印がない行と、読めない印の行
+    ]);
+    // 空のまとまりは出さない。印が 1 つもなければ、まとまりは「印なし」だけ
+    expect(groupByMark([t("t1")], { t1: "new" }, order)).toEqual([{ mark: "new", items: [t("t1")] }]);
+    expect(groupByMark([t("t1"), t("t2")], {}, order)).toEqual([{ mark: "", items: [t("t1"), t("t2")] }]);
+    expect(groupByMark([], {}, order)).toEqual([]);
   });
   test("PJ ごとに分ける：値の名前の順で、PJ なしは最後。中の並びは崩さない。読めない値は PJ なし に寄せる", () => {
     const t = (id: string, pj?: unknown) => ({ id, pj });
