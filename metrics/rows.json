@@ -9586,7 +9586,7 @@
   {
     "path": "sessions/issue-200/reviewer.json",
     "agent": "reviewer",
-    "messages": 43,
+    "messages": 45,
     "calls": 26,
     "failed": 0,
     "refused": 0,
@@ -9634,6 +9634,17 @@
           }
         },
         "started": "2026-12-11T18:43:47Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-11T18:56:47Z",
+        "ended_because": "completed",
+        "iterations": 1,
+        "loop_recoveries": 0,
+        "messages": 45,
+        "seconds": 6,
+        "server_calls": {},
+        "started": "2026-12-11T18:56:41Z"
       }
     ]
   },
