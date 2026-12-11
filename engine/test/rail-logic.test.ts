@@ -1,5 +1,6 @@
 // 左の列の TODO の段の決まり（rail-logic.js）。DOM を立てず、関数を直接呼ぶ
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { RAIL_TODO_MAX, railTodoNext, railTodos, shortDue } from "../public/js/rail-logic.js";
 import { setBadDue } from "../public/js/util.js";
 
@@ -57,6 +58,19 @@ describe("「ほか N 件」を押したときの増え方（railTodoNext）", (
   test("全件が 5 件以下なら、増やす先は全件（「ほか」は出ていない）", () => {
     expect(railTodoNext(RAIL_TODO_MAX, 0)).toBe(0);
     expect(railTodoNext(RAIL_TODO_MAX, 3)).toBe(3);
+  });
+});
+
+describe("左の列の段の押し所（app.js の組み立て）", () => {
+  // 段の見出しはその画面へのリンク、開け閉めは右端の矢印だけ（Issue #200 で入れ替えた。逆に戻すと、一覧を開こうとすると畳まれる）
+  const src = readFileSync(new URL("../public/js/app.js", import.meta.url), "utf8");
+  test("見出しの行はその段の画面へのリンクで、開け閉めは行の外のボタン", () => {
+    expect(src).toContain('<a href="${href}" class="tab rail-fold">');
+    expect(src).toContain('class="rail-chev-btn" data-sec="${k}" aria-expanded="${open}"');
+    expect(src).toContain('e.target.closest(".rail-chev-btn")');
+  });
+  test("行き先を開くリストのアイコン（.rail-act）は置かない（見出しの行と同じ行き先で、押し所が二重になる）", () => {
+    expect(src).not.toContain("rail-act");
   });
 });
 
