@@ -96,8 +96,8 @@ ${rowsHtml}
 const html = `<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="file:///home/runner/work/hisho/hisho/engine/public/style.css">
 <style>
-@font-face { font-family: "NotoJP"; src: url("file:///tmp/fonts/NotoSansJP-Regular.otf"); font-weight: 400; }
-@font-face { font-family: "NotoJP"; src: url("file:///tmp/fonts/NotoSansJP-Bold.otf"); font-weight: 600 900; }
+@font-face { font-family: "NotoJP"; src: url("file:///tmp/fonts/NotoSansJP-Regular.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "NotoJP"; src: url("file:///tmp/fonts/NotoSansJP-Bold.woff2") format("woff2"); font-weight: 600 900; }
 /* 撮る環境には日本語の字が入っていないので、下見のページだけ Noto Sans JP を読む（本物の style.css はそのまま） */
 :root { --font: "NotoJP", system-ui, sans-serif; --mono: "NotoJP", ui-monospace, monospace; }
 </style>
@@ -107,8 +107,8 @@ await Bun.write("/tmp/atomaton-workspace/shots/list.html", html);
 const dlg = `<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="file:///home/runner/work/hisho/hisho/engine/public/style.css">
 <style>
-@font-face { font-family: "NotoJP"; src: url("file:///tmp/fonts/NotoSansJP-Regular.otf"); font-weight: 400; }
-@font-face { font-family: "NotoJP"; src: url("file:///tmp/fonts/NotoSansJP-Bold.otf"); font-weight: 600 900; }
+@font-face { font-family: "NotoJP"; src: url("file:///tmp/fonts/NotoSansJP-Regular.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "NotoJP"; src: url("file:///tmp/fonts/NotoSansJP-Bold.woff2") format("woff2"); font-weight: 600 900; }
 /* 撮る環境には日本語の字が入っていないので、下見のページだけ Noto Sans JP を読む（本物の style.css はそのまま） */
 :root { --font: "NotoJP", system-ui, sans-serif; --mono: "NotoJP", ui-monospace, monospace; }
 </style>
