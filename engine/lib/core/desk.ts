@@ -160,7 +160,7 @@ export class Desk {
 
   // 移したときの知らせ。v2 からの移しは区分の片づけだけなので短く、v1 からは、そのあとに 1 回だけする手順も書く
   private migratedNote(from: number, turnFix: { cleared: number; waiting: number }) {
-    const mark = "ボールは区分ではなく、TODO に付いた書き込みから出る印（新規・返信あり・秘書の番）で見る。受けるだけの返事（「進めます」など）は TODO に付けない（付けると印が秘書の番に戻る）";
+    const mark = "ボールは区分ではなく、TODO に付いた書き込みから出る印（新規・返信あり・実施中）で見る。受けるだけの返事（「進めます」など）は TODO に付けない（付けると印が実施中に戻る）";
     if (from < 2)
       return `todo.json を、区分 2 つ（無印・待ち）の形（version ${DESK_VERSION}）に移した。作業 ${this.works.length} 件・TODO ${this.todos.length} 件。控えは todo.json.bak-v${from}-to-v${DESK_VERSION}-*。移したあとの手順を、1 回だけする。(1) 全 TODO の区分を見直す（移した直後は全部「無印」。外の人の返事を待っているものだけ waiting（待ち）を付ける。ユーザーのボールでないものは TODO にせず作業 s にする）。(2) 開いていたチケットを、TODO があれば付け先（t）を付けて、チャットで 1 件ずつ出し直す（まだ出していない話は、その話の作業 s の memo の先頭に「出す話：」で置き、優先度の順に 1 つずつ出す。元のチケットの k 番号を添える。チケットの書き込みは移さない）。(3) 作業 s の memo を見て、今の状況に合わないものを直す。${mark}`;
     return `todo.json を、区分 2 つ（無印・待ち）の形（version ${DESK_VERSION}）に移した（前の区分 3 つのうち「あなたの番」「秘書が対応中」${turnFix.cleared} 件を無印にした。待ち ${turnFix.waiting} 件はそのまま）。控えは todo.json.bak-v${from}-to-v${DESK_VERSION}-*。${mark}`;

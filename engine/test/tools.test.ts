@@ -662,10 +662,10 @@ describe("チャットの知らせの文面", () => {
     expect(chatNotice(desk, b)).toBe(`付け先だけ\n\nID:${b.id}\nTo-dos: t1, t2\n${REPLY}`);
     // 本文の番号だけ（付け先は付かない）。m の番号は行にしない
     const c = desk.chatPost("user", { text: "m1 へ：t1 と s1 です" }).message;
-    expect(chatNotice(desk, c)).toBe(`m1 へ：t1 と s1 です\n\nID:${c.id}\nt1: 質問（印：秘書の番）\ns1: 作業（開いている）\n${REPLY}`);
+    expect(chatNotice(desk, c)).toBe(`m1 へ：t1 と s1 です\n\nID:${c.id}\nt1: 質問（印：実施中）\ns1: 作業（開いている）\n${REPLY}`);
     // 詳細の欄から送った（quoteTodo。付け先と同じ ID は 1 回）／quoteTodo だけで付け先が外れていても To-dos に出る
     const d = desk.chatPost("user", { text: "t1 の返事", quoteTodo: "t1" }).message;
-    expect(chatNotice(desk, d)).toBe(`t1 の返事\n\nID:${d.id}\nTo-dos: t1\nt1: 質問（印：秘書の番）\n${REPLY}`); // 最後の書き込みがユーザー
+    expect(chatNotice(desk, d)).toBe(`t1 の返事\n\nID:${d.id}\nTo-dos: t1\nt1: 質問（印：実施中）\n${REPLY}`); // 最後の書き込みがユーザー
     desk.chatTag("secretary", d.id, []);
     expect(chatNotice(desk, desk.getMessage(d.id)!)).toContain("\nTo-dos: t1\n");
     // 全部あるとき

@@ -163,7 +163,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
   // 説明のパスを、その時点の写しにする（渡されなければ今の写しのまま。空文字は写しを消す）
   const bodyOf = (p: string | undefined) => (p === undefined ? {} : p.trim() ? todoBodyCopy(ctx.workspace, p) : { body: "" });
   const turnNames = TURNS.map((t) => `${t}（${TURN_LABEL[t]}）`).join("・");
-  const turn = z.enum(TURNS, { error: (i) => `区分は ${turnNames}だけ（付けないのがふつう＝無印）。渡した値：「${String(i.input)}」` }).describe(`${TURN_LABEL.waiting}＝waiting（外の人の返事・結果待ち。待ちは秘書が見張りか作業 s で持つ）。付けない（省く）と無印で、ボールの所在は、TODO に付いたチャットの書き込みから出る（新規・返信あり・秘書の番）`);
+  const turn = z.enum(TURNS, { error: (i) => `区分は ${turnNames}だけ（付けないのがふつう＝無印）。渡した値：「${String(i.input)}」` }).describe(`${TURN_LABEL.waiting}＝waiting（外の人の返事・結果待ち。待ちは秘書が見張りか作業 s で持つ）。付けない（省く）と無印で、ボールの所在は、TODO に付いたチャットの書き込みから出る（新規・返信あり・実施中）`);
   const turnClear = turn.or(z.literal("")).describe(`${TURN_LABEL.waiting}＝waiting（外の人の返事・結果待ち）。空文字で外す（無印に戻す。外の人が返したら外す）`);
   const priorityErr = { error: (i: { input?: unknown }) => (i.input === undefined ? "優先度（priority）は必須（0〜100 の整数。大きいほど先）" : undefined) };
   const reasonErr = { error: (i: { input?: unknown }) => (i.input === undefined ? "閉じる理由（reason）は必須（閉じるわけ。移した先があればその ID）" : undefined) };
@@ -248,7 +248,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     def(
       "chat_post",
       "ユーザーへのメッセージを書く（返事・連絡・相談・報告。会話に書いた文はユーザーに見えない）。1 メッセージ 1 議題。todos には、その話の付け先（TODO の t）を付ける。付けるのは、その TODO の中身に触れたメッセージだけで、付け先の無い話を手近な TODO に寄せない。作業 s は付けられない（作業の話・その場で済む問答は todos: []）。どの話かは todos で示し、本文に ID や題を書かない。前のメッセージを指す必要があるときだけ、本文に m12 のように ID を書く（画面で押せるリンクになる）。選択肢を出すときは suggestions に返信の案を 0〜3 件付ける（画面でその文面のボタンになり、押されるとユーザーがその文をそのまま、このメッセージへの返事として送る。報告だけ・選択肢ではないときは付けない）。ユーザーに通知される（業務外は urgent のときだけ）。",
-      { text: z.string().describe("本文。結論を先に。顧客名は書かない"), todos: todoIds.optional().describe("付け先（t）の ID の配列。渡さないと断られる。付け先の無い話なら []。受けるだけの返事（「進めます」など）は付けない（付けると TODO の印が秘書の番に戻る）"), urgent, suggestions },
+      { text: z.string().describe("本文。結論を先に。顧客名は書かない"), todos: todoIds.optional().describe("付け先（t）の ID の配列。渡さないと断られる。付け先の無い話なら []。受けるだけの返事（「進めます」など）は付けない（付けると TODO の印が実施中に戻る）"), urgent, suggestions },
       (a) => {
         // 書く前に、届いているのにまだ読んでいないユーザーの書き込みがあれば、何も保存せず断って、その全文を返す（書いている間に届いたものを見ないまま書かない）。1 件につき 1 回まで
         const unseen = ctx.takeUnseenChat();
@@ -278,7 +278,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     ),
     def(
       "todo_list",
-      "TODO の一覧（無印と待ちに分けて、優先度の高い順で ID・題名・状態（印：新規・返信あり・秘書の番）・優先度・期限・PJ・メッセージ・作業・本文があるか。本文は出さない）。id を渡すと、その 1 件の本文まで出す。done: true で直近 7 日の済んだものも一覧に出す。済んだ TODO の id を渡すと、閉じた理由も出す。",
+      "TODO の一覧（無印と待ちに分けて、優先度の高い順で ID・題名・状態（印：新規・返信あり・実施中）・優先度・期限・PJ・メッセージ・作業・本文があるか。本文は出さない）。id を渡すと、その 1 件の本文まで出す。done: true で直近 7 日の済んだものも一覧に出す。済んだ TODO の id を渡すと、閉じた理由も出す。",
       { id: z.string().optional().describe("中身を見る TODO の ID（例 t12）"), done: z.boolean().optional() },
       (a) => (a.id ? desk.todoDetail(a.id) : desk.todoText(!!a.done) || "（空）"),
     ),
