@@ -1,11 +1,13 @@
 import "./preload.ts";
 // 書き込みを止める仕組み（ブラウザ）と、プロセスの印（pid の使い回し）の試験
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, parse } from "node:path";
 import { waitPort, writeAllowed } from "../../lib/archive/shared/browser/browser.ts";
-import { acquire, holder, isOurs, release } from "../../lib/archive/lib/lock.ts";
+import { acquire, holder, release } from "../../lib/archive/lib/lock.ts";
+import { os } from "../../lib/archive/lib/os/index.ts";
+import { posix } from "../../lib/archive/lib/os/posix.ts";
 import { DATA_DIR } from "../../lib/archive/lib/paths.ts";
 import "./fake.ts"; // 置き場所が一時フォルダかの点検
 
@@ -58,20 +60,34 @@ describe("試験の置き場所", () => {
 });
 
 describe("プロセスの印", () => {
-  test("自分のプロセスかはコマンドラインで見る", () => {
-    expect(isOurs(process.pid, "bun")).toBe(true);
-    expect(isOurs(process.pid, "collector.ts")).toBe(false);
-    expect(isOurs(0, "bun")).toBe(false);
+  test("ps が成功しても出力が空なら、確かめられない（null）と読む", () => {
+    // ps は負荷の高い機械で「成功したが出力が空」を返すことがある。空を「印を含まない」と読ませると、
+    // acquire は生きている持ち主の錠を消して取り直す側へ倒れる（isOurs の決め方は structure.test.ts で見る）
+    const out = (s: string) => ({ exitCode: 0, stdout: new TextEncoder().encode(s), stderr: new Uint8Array() }) as never;
+    const spy = spyOn(Bun, "spawnSync").mockReturnValueOnce(out("")).mockReturnValueOnce(out("  \n")).mockReturnValueOnce(out("bun test\n"));
+    try {
+      expect(posix.commandLine(process.pid)).toBeNull();
+      expect(posix.commandLine(process.pid)).toBeNull();
+      expect(posix.commandLine(process.pid)).toBe("bun test");
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   test("印の pid が別のプロセスに使い回されていたら、印は古いとみなして取り直す", () => {
     const p = join(DATA_DIR, "guard-test.pid");
-    writeFileSync(p, String(process.ppid)); // 生きているが、collector.ts ではないプロセス
-    expect(acquire(p, "collector.ts")).toBe(true);
-    expect(holder(p)).toBe(process.pid);
-    release(p);
-    writeFileSync(p, String(process.ppid));
-    expect(acquire(p)).toBe(false); // 目印を渡さなければ、生きている pid には譲る
+    // 持ち主のコマンドラインは固定する（実物に尋ねると、空を返す機械でこの試験が揺れる）。pid を生きているものにするため、ppid はそのまま使う
+    const spy = spyOn(os, "commandLine").mockReturnValue("editor --wait");
+    try {
+      writeFileSync(p, String(process.ppid)); // 生きているが、collector.ts ではないプロセス
+      expect(acquire(p, "collector.ts")).toBe(true);
+      expect(holder(p)).toBe(process.pid);
+      release(p);
+      writeFileSync(p, String(process.ppid));
+      expect(acquire(p)).toBe(false); // 目印を渡さなければ、生きている pid には譲る
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   test("同じ印を取る入口が複数あるときは、目印を配列で渡す（どれかに当たれば持ち主は生きている。別の入口の持ち主の印を、使い回しと取り違えて奪わない）", () => {

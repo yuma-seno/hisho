@@ -18,7 +18,9 @@ export const win32: Platform = {
       ["powershell", "-NoProfile", "-NonInteractive", "-Command", `[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}').CommandLine`],
       { stdout: "pipe", stderr: "ignore", windowsHide: true },
     );
-    return r.exitCode === 0 ? decode(r.stdout).trim() : null;
+    if (r.exitCode !== 0) return null;
+    // プロセスが消えた直後などに「成功したが出力が空」を返しうる。空を「印を含まない」と読ませない（posix.ts と同じ理由）
+    return decode(r.stdout).trim() || null;
   },
   killTree(pid) {
     Bun.spawnSync(["taskkill", "/PID", String(pid), "/T", "/F"], { stdout: "ignore", stderr: "ignore" });
