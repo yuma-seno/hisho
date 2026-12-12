@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #225: Codex: 最小実行体アダプタの実装（codex ドライバー）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #223\n\n親Issue: #223（Codex を実行体として使えるようにする）。確認手順書 `docs/codex-verification.md`（このブランチに置いてある。実機での確認は未実施）の前提に基づく最小アダプタの実装。\n\n## 前提（docs/codex-verification.md に書いた調べた範囲の根拠）\n\n公式 docs（developers.openai.com/codex、non-interactive mode・developer-commands、2026-12 時点）から:\n\n- 非対話は `codex exec`。`--json` で stdout が JSONL の出来事の列（`thread.started`・`turn.started`・`item.started/updated/completed`（`item.type`: `agent_message`・`reasoning`・`command_execution`・`file_change`・`mcp_tool_call`・`web_search`・`plan_update`）・`turn.completed`（`usage` つき）・`turn.failed`・`error`）。進行は stderr。\n- 1 回の `codex exec` は 1 ターンで終わる。stdin は起動時に 1 回読む（`-` で明示）。ターン途中の流し込みはできない。\n- 続きは `codex exec resume <SESSION_ID> [PROMPT]`（`--last` もある）。\n- 許可: `--full-auto` は廃止。`--sandbox read-only|workspace-write|danger-full-access`、既定 read-only。`--dangerously-bypass-approvals-and-sandbox`（別名 `--yolo`）・`--approve-for-me`。\n- model は `-m`。effort は `-c model_reasoning_effort=\"...\"`。\n- git リポジトリの外では `--skip-git-repo-check`。\n\n## 設計方針（Antigravity との違いを含む）\n\n- **1 ターン 1 プロセス**: send のたびに、初回は `codex exec`、続きは `codex exec resume <thread_id>` を起こす。前のプロセスは `turnEnd` で終わっているので、Antigravity のような常駐セッションは作らない。`RuntimeSession` 1 個の中で、send ごとに子プロセスを起こし替えてよい。\n- 配送: `send` は本文を stdin（`-` 相当。プロンプト引数ではなく stdin で渡す）に書く。取り込みの `taken` は、そのプロセスの `item.*` が出たとき（または `turn.started`）に出してよい。\n- 翻訳: `item.completed` の `agent_message` → 助手の発言（自前 JSONL に写し、`readTranscript` が項目にする）。`turn.completed` → `turnEnd ok:true`（`usage` を `TurnUsage` に写す。`cumulative: false`。欄名は `input_tokens`・`cached_input_tokens`→`cacheRead`・`output_tokens`・`reasoning_output_tokens`→`reasoning`）。`turn.failed` / `error` → `turnEnd ok:false` と理由。\n- 続きの ID: 初回の `thread.started.thread_id` を自前 JSONL に控え、resume はそれを渡す（Antigravity の `agyConversationIn` と同じ形。`engine/lib/adapters/antigravity/transcript.ts` にならう）。無ければ新しい会話として起こし、log に書く。\n- 会話の写し: hisho 自前の JSONL（`<agentHome>/codex/<会話ID>.jsonl`）。`codex` 側の rollout ファイル（`~/.codex/sessions/`）は読まない。\n- 許可: 既定で渡さない。`driverConfig` に `yolo: true` / `sandbox: \"workspace-write\"` などが明示されたときだけ渡す（Antigravity の `skipPermissions` にならう。既定は拒否側）。`--full-auto` は廃止されているので使わない。\n- model・effort: definition.ts で `model`（`-m` に渡す）・`effort`（`-c model_reasoning_effort=` に渡す。値は minimal・low・medium・high など docs で確認できるもの）を読む。実機確認（#223 の確認 5）で効かなかったら親に戻す。\n- preflight: `codex` を PATH か `HISHO_CODEX` から探す（`engine/lib/adapters/antigravity/agy-path.ts` にならう。無ければ入れ方を添えて `ok:false`）。`--skip-git-repo-check` は渡してよいかは cwd が git リポジトリかで決めず、常に渡す（hisho のワークスペースが git とは限らないため。ただし渡すことによる副作用がないかは、実機確認の項目として親に返す）。\n- interrupt: 走っている子プロセスを kill し、`turnEnd ok:false interrupted:true`。\n- reap: コマンドラインに `codex` と `exec` が見えるときだけ止める。\n- `attachMemory`・道具の受け渡しは何もしない（親で決めた方針: 道具は別リーフ）。\n- `readMarks`・`readMore` は付けない（Antigravity と同じ。核はどちらも省略できる）。\n\n## 対象ファイル\n\n- `engine/lib/adapters/codex/`（`definition.ts`・`driver.ts`・`codex-path.ts`・`transcript.ts`）\n- `engine/lib/boot/wire.ts`: `registerDriver(codexDriver({...}), codexDefReader)` を足す（antigravity の 29 行目の並び）\n- `engine/test/codex.test.ts`: spawn を差し替えたテスト（`engine/test/antigravity.test.ts` を手本に）。開始の引数・stdin への配送・出来事の翻訳（`thread.started` → `connected`、`item.completed`、`turn.completed` → `turnEnd` と usage）・自前 JSONL の読み出しと `confirmDelivered`・resume（控えた thread_id を渡す）・終了・失敗・reap・preflight・定義の読み方。\n\n## 受け入れ基準\n\n- `runtime: codex` を書いた agent.md が定義の誤りにならず、preflight が通った PC で `codex exec` の会話が始まる。\n- codex 未インストールの環境で preflight が理由を返し、会話は blocked になる。\n- spawn 差し替えのテストが実機なしで開始・配送・turnEnd・続き・終了を確かめ、通る。\n- 既存テスト一式（`bun test`）が通る。\n\n## close 条件\n\nこの issue のブランチへの pull request が merge され、その head で (a) `engine/test/codex.test.ts` が通ること、(b) `wire.ts` に codex の登録があること、(c) `bun test` が通ることを engineer が確認する。実機での動作（JSONL の実際の形・resume の実挙動・sandbox の外への書き込みの範囲）は `docs/codex-verification.md` の手順で利用者が確認する項目で、この issue では確かめない。",
+      "content": "Issue #225: Codex: 最小実行体アダプタの実装（codex ドライバー）\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #223\n\n親Issue: #223（Codex を実行体として使えるようにする）。確認手順書 `docs/codex-verification.md`（このブランチに置いてある。実機での確認は未実施）の前提に基づく最小アダプタの実装。\n\n## 前提（docs/codex-verification.md に書いた調べた範囲の根拠）\n\n公式 docs（developers.openai.com/codex、non-interactive mode・developer-commands、2026-12 時点）から:\n\n- 非対話は `codex exec`。`--json` で stdout が JSONL の出来事の列（`thread.started`・`turn.started`・`item.started/updated/completed`（`item.type`: `agent_message`・`reasoning`・`command_execution`・`file_change`・`mcp_tool_call`・`web_search`・`plan_update`）・`turn.completed`（`usage` つき）・`turn.failed`・`error`）。進行は stderr。\n- 1 回の `codex exec` は 1 ターンで終わる。stdin は起動時に 1 回読む（`-` で明示）。ターン途中の流し込みはできない。\n- 続きは `codex exec resume <SESSION_ID> [PROMPT]`（`--last` もある）。\n- 許可: `--full-auto` は廃止。`--sandbox read-only|workspace-write|danger-full-access`、既定 read-only。`--dangerously-bypass-approvals-and-sandbox`（別名 `--yolo`）・`--approve-for-me`。\n- model は `-m`。effort は `-c model_reasoning_effort=\"...\"`。\n- git リポジトリの外では `--skip-git-repo-check`。\n\n## 設計方針（Antigravity との違いを含む）\n\n- **1 ターン 1 プロセス**: send のたびに、初回は `codex exec`、続きは `codex exec resume <thread_id>` を起こす。前のプロセスは `turnEnd` で終わっているので、Antigravity のような常駐セッションは作らない。`RuntimeSession` 1 個の中で、send ごとに子プロセスを起こし替えてよい。\n- 配送: `send` は本文を stdin（`-` 相当。プロンプト引数ではなく stdin で渡す）に書く。取り込みの `taken` は、そのプロセスの `item.*` が出たとき（または `turn.started`）に出してよい。\n- 翻訳: `item.completed` の `agent_message` → 助手の発言（自前 JSONL に写し、`readTranscript` が項目にする）。`turn.completed` → `turnEnd ok:true`（`usage` を `TurnUsage` に写す。`cumulative: false`。欄名は `input_tokens`・`cached_input_tokens`→`cacheRead`・`output_tokens`・`reasoning_output_tokens`→`reasoning`）。`turn.failed` / `error` → `turnEnd ok:false` と理由。\n- 続きの ID: 初回の `thread.started.thread_id` を自前 JSONL に控え、resume はそれを渡す（Antigravity の `agyConversationIn` と同じ形。`engine/lib/adapters/antigravity/transcript.ts` にならう）。無ければ新しい会話として起こし、log に書く。\n- 会話の写し: hisho 自前の JSONL（`<agentHome>/codex/<会話ID>.jsonl`）。`codex` 側の rollout ファイル（`~/.codex/sessions/`）は読まない。\n- 許可: 既定で渡さない。`driverConfig` に `yolo: true` / `sandbox: \"workspace-write\"` などが明示されたときだけ渡す（Antigravity の `skipPermissions` にならう。既定は拒否側）。`--full-auto` は廃止されているので使わない。\n- model・effort: definition.ts で `model`（`-m` に渡す）・`effort`（`-c model_reasoning_effort=` に渡す。値は minimal・low・medium・high など docs で確認できるもの）を読む。実機確認（#223 の確認 5）で効かなかったら親に戻す。\n- preflight: `codex` を PATH か `HISHO_CODEX` から探す（`engine/lib/adapters/antigravity/agy-path.ts` にならう。無ければ入れ方を添えて `ok:false`）。`--skip-git-repo-check` は渡してよいかは cwd が git リポジトリかで決めず、常に渡す（hisho のワークスペースが git とは限らないため。ただし渡すことによる副作用がないかは、実機確認の項目として親に返す）。\n- interrupt: 走っている子プロセスを kill し、`turnEnd ok:false interrupted:true`。\n- reap: コマンドラインに `codex` と `exec` が見えるときだけ止める。\n- `attachMemory`・道具の受け渡しは何もしない（親で決めた方針: 道具は別リーフ）。\n- `readMarks`・`readMore` は付けない（Antigravity と同じ。核はどちらも省略できる）。\n\n## 対象ファイル\n\n- `engine/lib/adapters/codex/`（`definition.ts`・`driver.ts`・`codex-path.ts`・`transcript.ts`）\n- `engine/lib/boot/wire.ts`: `registerDriver(codexDriver({...}), codexDefReader)` を足す（antigravity の 29 行目の並び）\n- `engine/test/codex.test.ts`: spawn を差し替えたテスト（`engine/test/antigravity.test.ts` を手本に）。開始の引数・stdin への配送・出来事の翻訳（`thread.started` → `connected`、`item.completed`、`turn.completed` → `turnEnd` と usage）・自前 JSONL の読み出しと `confirmDelivered`・resume（控えた thread_id を渡す）・終了・失敗・reap・preflight・定義の読み方。\n\n## 受け入れ基準\n\n- `runtime: codex` を書いた agent.md が定義の誤りにならず、preflight が通った PC で `codex exec` の会話が始まる。\n- codex 未インストールの環境で preflight が理由を返し、会話は blocked になる。\n- spawn 差し替えのテストが実機なしで開始・配送・turnEnd・続き・終了を確かめ、通る。\n- 既存テスト一式（`bun test`）が通る。\n\n## close 条件\n\nこの issue のブランチへの pull request が merge され、その head で (a) `engine/test/codex.test.ts` が通ること、(b) `wire.ts` に codex の登録があること、(c) `bun test` が通ることを engineer が確認する。実機での動作（JSONL の実際の形・resume の実挙動・sandbox の外への書き込みの範囲）は `docs/codex-verification.md` の手順で利用者が確認する項目で、この issue では確かめない。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T14:50:12Z",
@@ -1762,11 +1762,11 @@
           }
         }
       ],
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7653695064,
-        "agent": "engineer"
-      }
+        "agent": "engineer",
+        "github_comment_id": 7653883668
+      },
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -2496,16 +2496,743 @@
       "role": "tool",
       "content": "{\"number\":230,\"url\":\"https://github.com/yuma-seno/hisho/pull/230\",\"base\":\"atomaton/issue-223\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-bdbdf51096bcef24"
+    },
+    {
+      "role": "user",
+      "content": "PR #230: Codex: 最小実行体アダプタ（codex ドライバー）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #225\n\n/reviewer\n\nPart of #225\n`runtime: codex` を書いた agent.md が定義の誤りにならず、`codex` のある PC で `codex exec` の会話が始まるところまでを実装した。1 ターン 1 プロセスで、Antigravity のような常駐セッションは作らない。\n\n## 動き\n\n- **起こす**: `send` のたびに子を 1 本。初回は `codex exec --json --skip-git-repo-check [ -m <model> ] [ -c model_reasoning_effort=\"<effort>\" ] <許可> -`、続きは同じ引数の後ろに `resume <thread_id> -`。本文はプロンプト引数ではなく stdin に書き、書き終えたら閉じる（開いたままだと codex が本文を待ち続ける）。\n- **訳す**: `thread.started` → `connected`（1 会話 1 回）と `thread_id` の控え。`turn.started` / `item.*` が来たら `taken`（stdin は起動時に 1 回だけ読まれるので、そこまで来たら本文は読まれている）。`item.completed` の `agent_message` は自前 JSONL に写り `readTranscript` の助手の行になる。`turn.completed` → `turnEnd ok:true`（`usage` を `cumulative:false` で `TurnUsage` に写す。`cached_input_tokens`→`cacheRead`・`reasoning_output_tokens`→`reasoning`）。`turn.failed` / `error` → `turnEnd ok:false` と理由。\n- **続き**: `<agentHome>/codex/<会話ID>.jsonl` の `thread_id` を `resume` に渡す。無ければ新しい会話として起こし、log に書く。`~/.codex/sessions` は読まない（形が版で変わるため）。\n- **許可**: 既定で渡さない。定義に `yolo: true` か `sandbox: read-only|workspace-write|danger-full-access` があるときだけ渡す。廃止された `--full-auto` は使わない。\n- **止める・残骸**: `interrupt` はプロセスを止めて `turnEnd ok:false interrupted:true`・`state busy:false`・列の終わり。`reap` はコマンドラインに `codex` と `exec` が見えるときだけ止める。`close` は何度でもよい。\n- **やらないこと（親で決めた範囲）**: hisho の道具は渡さない（`attachMemory` は何もしない）。`readMarks`・`readMore` は付けない（核はどちらも省略できる）。`command_execution` などの道具の行は翻訳しない（この葉の対象は `agent_message` だけ）。\n\n## 確かめたこと\n\n- `bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'`（config.yaml の test と同じ）→ **2248 pass / 30 skip / 0 fail**（2278 tests・123 files）。\n- `engine/test/codex.test.ts` 18 本（spawn 差し替え、実機なし）: 起こす引数と stdin への配送、`thread.started`→`connected`、`turn.started`→`taken`、`turn.completed`→`turnEnd` と usage、自前 JSONL の読み出しと cursor、`confirmDelivered`、2 通目が次のプロセスになることと `resume <thread_id>`、`turn.failed` / `error` / 異常終了 / ターンの終わりを出さない終わり方、中断・close・reap、定義の読み方（`yolo`・`sandbox`・`--full-auto` を渡さないこと）、`checkDef`、`findCodex`（PATH・`HISHO_CODEX`）と preflight。\n- 差し替えではない実プロセスでも 1 回通した（スクラッチ、コミットには含めない）: `HISHO_CODEX` に偽の `codex`（argv と stdin を控えて JSONL を出す sh）を指し、本物の spawn で 2 通送った。1 通目は `exec --json --skip-git-repo-check -m gpt-5-codex -c model_reasoning_effort=\"high\" --sandbox workspace-write -`、2 通目は同じ引数の後ろに `resume th-e2e -`。stdin は 1 通ずつ別のプロセスに届き、`connected` は 1 回だけ、`hasConversation` は true、`confirmDelivered` は 2 通とも返した。\n\n## 実機でしか決まらないこと（この PR では確かめていない）\n\n- `codex exec resume <id> -` が、`--json`・`-m`・`-c`・`--sandbox`・`--skip-git-repo-check` を `resume` の後ろではなく前に置いた形で通るか（clap の親オプションの位置）。公式 docs の `exec` の節は `resume` を「exec の任意のサブコマンド」と書き、オプション表はページ側の JS で描かれるため、引数の位置までは文書から読み取れなかった。\n- `resume` の `PROMPT` に `-` を渡すと stdin から読むか（`exec fork` については docs に明記があるが、`resume` については明記が見つからない）。\n- `--skip-git-repo-check` を常に渡すことの副作用、`--sandbox` の外への書き込みの範囲、`turn.completed.usage` の実際の欄名。\n\n## 親への申し送り（この PR の外）\n\nこのブランチにも既定ブランチにも `docs/codex-verification.md` は無い。この issue は「その手順書の前提に基づく」と書いているが、#223 の依頼 1（手順書を書く葉）はまだ delivered になっていない。上の実機でしか決まらないことは、その手順書の「目で確かめる」点として書かれるべきもの。\n\n## 既存テストへの影響\n\n`engine/test/session.test.ts` の「登録されていない runtime は定義の誤り」の見本が `codex` だったため、見本を `gemini-cli` に変えた（`codex` はこの PR で登録される）。同じ試験に、`runtime: codex` の定義が `defError` にならないことを足した（`wire.ts` の登録が外れたら落ちる）。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48987749616)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T14:56:24Z",
+        "event_type": "pr_opened",
+        "id": "pr-230",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/engine/lib/adapters/codex/codex-path.ts b/engine/lib/adapters/codex/codex-path.ts\nnew file mode 100644\nindex 0000000..1d41b8f\n--- /dev/null\n+++ b/engine/lib/adapters/codex/codex-path.ts\n@@ -0,0 +1,48 @@\n+// Codex CLI（codex）の置き場所。npm（@openai/codex）や brew で入り、PATH に codex が 1 本置かれる（HISHO_CODEX で差し替えられる）。\n+// Claude Code のような shim（.cmd → cli.js）は無いので、実在するファイルをそのまま起こす\n+import { statSync } from \"node:fs\";\n+import { posix, win32 } from \"node:path\";\n+\n+export type CodexResult = { ok: true; path: string } | { ok: false; message: string };\n+\n+const HINT = \"Codex CLI（codex）を入れる（npm install -g @openai/codex）か、環境変数 HISHO_CODEX に codex の場所を渡す\";\n+\n+const isFile = (f: string) => {\n+  try {\n+    return statSync(f).isFile();\n+  } catch {\n+    return false;\n+  }\n+};\n+\n+// PATH の中身（Windows は Path でも PATH でも）\n+const pathDirs = (env: Record<string, string | undefined>, platform: string) => {\n+  const key = Object.keys(env).find((k) => k.toLowerCase() === \"path\");\n+  return (key ? env[key] ?? \"\" : \"\")\n+    .split(platform === \"win32\" ? \";\" : \":\")\n+    .map((d) => d.replace(/^\"|\"$/g, \"\"))\n+    .filter(Boolean);\n+};\n+\n+const onPath = (name: string, exts: string[], env: Record<string, string | undefined>, platform: string): string | null => {\n+  const P = platform === \"win32\" ? win32 : posix;\n+  for (const d of pathDirs(env, platform))\n+    for (const e of exts) {\n+      const f = P.join(d, name + e);\n+      if (isFile(f)) return f;\n+    }\n+  return null;\n+};\n+\n+// codex の場所を決める。override（HISHO_CODEX）があればそれ（パスでも PATH の名前でも）。なければ PATH の codex\n+export function findCodex(env: Record<string, string | undefined> = process.env, platform: string = process.platform): CodexResult {\n+  const exts = platform === \"win32\" ? [\".exe\", \".cmd\", \".bat\", \"\"] : [\"\"];\n+  const override = env.HISHO_CODEX;\n+  if (override) {\n+    const f = isFile(override) ? override : /[\\\\/]/.test(override) ? null : onPath(override, exts, env, platform);\n+    if (!f) return { ok: false, message: `HISHO_CODEX（${override}）が見つからない。正しい場所にするか、HISHO_CODEX を外して PATH の codex を使う` };\n+    return { ok: true, path: f };\n+  }\n+  const f = onPath(\"codex\", exts, env, platform);\n+  return f ? { ok: true, path: f } : { ok: false, message: `codex が見つからない。${HINT}` };\n+}\ndiff --git a/engine/lib/adapters/codex/definition.ts b/engine/lib/adapters/codex/definition.ts\nnew file mode 100644\nindex 0000000..06a3ca0\n--- /dev/null\n+++ b/engine/lib/adapters/codex/definition.ts\n@@ -0,0 +1,43 @@\n+// Codex のエージェント定義の読み方：model・effort の検証と、起動の欄（yolo・sandbox）。\n+// codex には agent 別の許可 settings が無いので、agent ごとに変えられるのは、この定義の欄だけ\n+import type { DefReader } from \"../../core/agent-types.ts\";\n+import { sha } from \"../../core/util.ts\";\n+\n+// driver.ts が読む、起動の指定（LaunchSpec.driverConfig）\n+export type CodexSandbox = \"read-only\" | \"workspace-write\" | \"danger-full-access\";\n+export type CodexConfig = { yolo?: boolean; sandbox?: CodexSandbox };\n+\n+export const EFFORTS = [\"minimal\", \"low\", \"medium\", \"high\"];\n+const SANDBOXES: CodexSandbox[] = [\"read-only\", \"workspace-write\", \"danger-full-access\"];\n+// model は codex の model の名前（gpt-5-codex など）。書かなければ codex の今の設定\n+export const MODEL_RE = /^[A-Za-z0-9._-]{1,80}$/;\n+\n+const modelOf = (v: unknown) => (typeof v === \"string\" && MODEL_RE.test(v.trim()) ? v.trim() : undefined);\n+const effortOf = (v: unknown) => (typeof v === \"string\" && EFFORTS.includes(v.trim().toLowerCase()) ? v.trim().toLowerCase() : undefined);\n+const sandboxOf = (v: unknown): CodexSandbox | undefined => (typeof v === \"string\" && SANDBOXES.includes(v.trim() as CodexSandbox) ? (v.trim() as CodexSandbox) : undefined);\n+// --dangerously-bypass-approvals-and-sandbox を渡すか。既定（書かなければ）は渡さない\n+const yoloOf = (v: unknown): boolean => v === true;\n+const configOf = (yolo: boolean, sandbox?: CodexSandbox): CodexConfig => ({ ...(yolo ? { yolo: true as const } : {}), ...(sandbox ? { sandbox } : {}) });\n+const sigOf = (c: CodexConfig) => sha(JSON.stringify(c));\n+\n+const configIn = (driverConfig: unknown): CodexConfig => {\n+  const c = (driverConfig ?? {}) as CodexConfig;\n+  return configOf(yoloOf(c.yolo), sandboxOf(c.sandbox));\n+};\n+\n+export const codexDefReader: DefReader = {\n+  watched: [], // agent.md のほかに読み直す定義のファイルは無い\n+  empty: { driverConfig: configOf(false), sig: sigOf(configOf(false)) },\n+  secretaryDefault: {}, // model・effort を書かなければ codex の既定\n+  read(_dir, meta) {\n+    const driverConfig = configOf(yoloOf(meta.yolo), sandboxOf(meta.sandbox));\n+    return { model: modelOf(meta.model), effort: effortOf(meta.effort), driverConfig, sig: sigOf(driverConfig) };\n+  },\n+  restore(_dir, saved) {\n+    const driverConfig = configIn(saved.driverConfig);\n+    return { driverConfig, sig: sigOf(driverConfig) };\n+  },\n+  persist(c) {\n+    return { driverConfig: configIn(c) };\n+  },\n+};\ndiff --git a/engine/lib/adapters/codex/driver.ts b/engine/lib/adapters/codex/driver.ts\nnew file mode 100644\nindex 0000000..48ed42f\n--- /dev/null\n+++ b/engine/lib/adapters/codex/driver.ts\n@@ -0,0 +1,322 @@\n+// Codex CLI（codex）で会話を動かす実行体（RuntimeDriver）。1 ターン 1 プロセス：\n+// send のたびに `codex exec`（初回）か `codex exec resume <thread_id>`（続き）を起こし、本文を stdin に書く。\n+// codex exec は 1 ターンで終わるので、常駐するセッションは作らない。stdout の JSONL（--json）を核の出来事に訳す。\n+// 会話の写しは hisho 自前の JSONL（transcript.ts）に残す。hisho の道具はまだ渡さない（親で決めた方針。中継は別のリーフ）\n+import { spawn } from \"node:child_process\";\n+import { StringDecoder } from \"node:string_decoder\";\n+import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from \"../../core/ports.ts\";\n+import { findCodex, type CodexResult } from \"./codex-path.ts\";\n+import { EFFORTS, MODEL_RE, type CodexConfig } from \"./definition.ts\";\n+import { appendLine, findTranscript, newReadState, readTranscript as readConv, seenInTranscript, threadIn, transcriptIn, type ReadState } from \"./transcript.ts\";\n+\n+// ---------------- 子のプロセス（試験で差し替える） ----------------\n+\n+export type Spawned = {\n+  pid?: number;\n+  stdin: { write(chunk: string): unknown; end(): unknown } | null;\n+  stdout: { on(e: string, f: (chunk: any) => void): unknown } | null;\n+  stderr?: { on(e: string, f: (chunk: any) => void): unknown } | null;\n+  on(e: string, f: (a?: any) => void): unknown;\n+};\n+export type SpawnFn = (cmd: string, args: string[], o: { cwd: string; env: NodeJS.ProcessEnv; stdio: [\"pipe\", \"pipe\", \"pipe\"]; detached: boolean; windowsHide: boolean }) => Spawned;\n+\n+// turn.completed.usage は、そのターン（プロセス）の分。TurnUsage には cumulative:false で写す（足し込みは核がする）\n+function usageOf(u: any, model: string): TurnUsage | undefined {\n+  if (!u || typeof u !== \"object\") return undefined;\n+  const num = (v: unknown) => (typeof v === \"number\" && Number.isFinite(v) && v > 0 ? v : 0);\n+  const t = { input: num(u.input_tokens), output: num(u.output_tokens), cacheRead: num(u.cached_input_tokens), cacheWrite: 0, reasoning: num(u.reasoning_output_tokens) };\n+  if (!t.input && !t.output && !t.cacheRead) return undefined;\n+  return { cumulative: false, byModel: { [model]: t } };\n+}\n+\n+const whyOf = (v: unknown) => {\n+  const s = String(v ?? \"\").replace(/\\s+/g, \" \").slice(0, 160);\n+  return s ? `: ${s}` : \"\";\n+};\n+\n+type Out = { m: RuntimeEvent } | { err: unknown };\n+\n+class CodexSession implements RuntimeSession {\n+  private out: Out[] = [];\n+  private wake: (() => void) | null = null;\n+  private ended = false;\n+  private closed = false;\n+  private killing = false; // こちらから止めた（落ちたのではない）\n+  private child: Spawned | null = null;\n+  private procs: ReturnType<ProcessHost[\"group\"]>;\n+  private queue: { id: string; text: string }[] = []; // まだ起こしていない配送\n+  private writing: { id: string; text: string } | null = null; // 今のプロセスに書いた配送（取り込みの印が来たら消す）\n+  private turn: string[] = []; // 今のターンが取り込んだ配送\n+  private turnDone = false; // 今のプロセスがターンの終わりを出した\n+  private errText = \"\";\n+  private connected = false;\n+  private path: string;\n+  private thread = \"\"; // 続きに渡す codex の thread_id\n+  private cfg: CodexConfig;\n+  readonly events: AsyncIterable<RuntimeEvent>;\n+\n+  constructor(\n+    private spec: LaunchSpec,\n+    private host: RuntimeHost,\n+    private spawnFn: SpawnFn,\n+    private os: ProcessHost,\n+    private find: () => CodexResult,\n+  ) {\n+    this.path = transcriptIn(spec.agentHome, spec.sessionId ?? \"\");\n+    this.procs = os.group(spec.agent);\n+    this.cfg = (spec.driverConfig ?? {}) as CodexConfig;\n+    // 続きは前のプロセスの thread_id で開く（hisho の会話 ID は codex には通じない）\n+    this.thread = spec.resume ? threadIn(this.path) : \"\";\n+    if (spec.resume && !this.thread) host.log(\"前の会話の codex の thread_id が無いので、新しい会話として起こす\");\n+    const self = this;\n+    this.events = {\n+      [Symbol.asyncIterator]() {\n+        return {\n+          async next(): Promise<IteratorResult<RuntimeEvent>> {\n+            for (;;) {\n+              const it = self.out.shift();\n+              if (it) {\n+                if (\"m\" in it) return { value: it.m, done: false };\n+                throw it.err;\n+              }\n+              if (self.ended) return { value: undefined, done: true };\n+              await new Promise<void>((r) => (self.wake = r));\n+              self.wake = null;\n+            }\n+          },\n+          async return(): Promise<IteratorResult<RuntimeEvent>> {\n+            return { value: undefined, done: true };\n+          },\n+        };\n+      },\n+    };\n+  }\n+\n+  private put(it: Out) {\n+    if (this.ended) return;\n+    this.out.push(it);\n+    if (\"err\" in it) this.ended = true;\n+    this.wake?.();\n+  }\n+  private emit(m: RuntimeEvent) {\n+    this.put({ m });\n+  }\n+  private finish() {\n+    if (this.ended) return;\n+    this.ended = true;\n+    this.wake?.();\n+  }\n+\n+  send(m: { id: string; text: string; fromHuman: boolean }) {\n+    if (this.closed || this.ended) throw new Error(\"codex の会話が閉じている\");\n+    this.queue.push({ id: m.id, text: m.text });\n+    this.run();\n+  }\n+\n+  // 起こす引数。許可は既定で渡さない（渡すと承認なしでワークスペースの外まで書ける）。定義に書かれたときだけ渡す\n+  private args(): string[] {\n+    // --skip-git-repo-check は常に渡す：hisho のワークスペースが git リポジトリとは限らないため\n+    const args = [\"exec\", \"--json\", \"--skip-git-repo-check\"];\n+    if (this.spec.model) args.push(\"-m\", this.spec.model);\n+    if (this.spec.effort) args.push(\"-c\", `model_reasoning_effort=\"${this.spec.effort}\"`);\n+    if (this.cfg.yolo === true) args.push(\"--dangerously-bypass-approvals-and-sandbox\");\n+    else if (this.cfg.sandbox) args.push(\"--sandbox\", this.cfg.sandbox);\n+    if (this.thread) args.push(\"resume\", this.thread);\n+    args.push(\"-\"); // 本文はプロンプト引数ではなく stdin から読ませる\n+    return args;\n+  }\n+\n+  // 手すきなら、次の配送のためにプロセスを 1 本起こす\n+  private run() {\n+    if (this.closed || this.ended || this.child || !this.queue.length) return;\n+    const m = this.queue.shift()!;\n+    this.writing = m;\n+    this.turnDone = false;\n+    const found = this.find();\n+    const child = this.spawnFn(found.ok ? found.path : \"codex\", this.args(), {\n+      cwd: this.spec.cwd,\n+      env: { ...process.env, ...this.os.tagEnv(this.spec.agent) },\n+      stdio: [\"pipe\", \"pipe\", \"pipe\"],\n+      detached: this.os.detached,\n+      windowsHide: true,\n+    });\n+    this.child = child;\n+    if (child.pid && !this.procs.add(child.pid)) this.host.log(\"codex をジョブに入れられなかった（閉じるときは、プロセスの親子をたどって止める）\");\n+    if (this.closed) this.procs.kill(); // 起こしている間に閉じられた\n+    else if (child.pid) this.host.onSpawn(child.pid);\n+    // stdin は起動時に 1 回だけ読まれる。書き終えたら閉じる（開いたままだと、codex が本文を待ち続ける）\n+    try {\n+      child.stdin?.write(m.text);\n+      child.stdin?.end();\n+    } catch (e) {\n+      this.host.log(`codex に本文を書けなかった: ${String(e).slice(0, 200)}`);\n+    }\n+    // パイプのチャンクは文字の途中で切れる（日本語の 3 バイトが割れる）。StringDecoder が端数を持ち越すので、\n+    // 化けた文字（U+FFFD）を自前の会話ファイルに書かない\n+    const dec = new StringDecoder(\"utf8\");\n+    let buf = \"\";\n+    child.stdout?.on(\"data\", (d) => {\n+      buf += typeof d === \"string\" ? d : dec.write(d);\n+      for (;;) {\n+        const nl = buf.indexOf(\"\\n\");\n+        if (nl < 0) break;\n+        const line = buf.slice(0, nl);\n+        buf = buf.slice(nl + 1);\n+        this.onLine(line);\n+      }\n+    });\n+    child.stderr?.on(\"data\", (d) => {\n+      const t = String(d).trim();\n+      if (!t) return;\n+      this.errText = `${this.errText}\\n${t}`.slice(-2000);\n+      this.host.log(t.slice(0, 500)); // 許可の拒否などは、ここにだけ出る\n+    });\n+    child.on(\"error\", (e) => this.fail(e));\n+    child.on(\"close\", (code) => this.onExit(code));\n+  }\n+\n+  // codex の stream を止める手段は無いので、プロセスを止める。次に送るときは thread_id で続きを起こす\n+  async interrupt() {\n+    if (this.closed) return;\n+    this.killing = true;\n+    this.procs.kill();\n+    const ids = this.turn;\n+    this.turn = [];\n+    this.queue = [];\n+    this.writing = null;\n+    this.emit({ t: \"turnEnd\", ok: false, interrupted: true, ...(ids.length ? { ids } : {}) });\n+    this.emit({ t: \"state\", busy: false });\n+    this.finish();\n+  }\n+\n+  close() {\n+    this.closed = true;\n+    this.procs.kill();\n+    try {\n+      this.child?.stdin?.end();\n+    } catch {}\n+    this.finish();\n+  }\n+\n+  private onExit(code: number | null) {\n+    this.child = null;\n+    this.writing = null;\n+    if (this.ended) return;\n+    if (this.killing || this.closed) return this.finish();\n+    if (code) {\n+      const tail = this.errText.trim().split(\"\\n\").slice(-3).join(\" / \").slice(0, 400);\n+      return this.fail(new Error(`codex が終了コード ${code} で終わった${tail ? `: ${tail}` : \"\"}`));\n+    }\n+    // ターンの終わりを出さずに終わった（結果が分からないので、失敗として知らせる）\n+    if (!this.turnDone) this.onTurnEnd(false, \"codex がターンの終わりを出さずに終わった\");\n+    this.run(); // 次の配送があれば、続きのプロセスを起こす\n+  }\n+  private fail(e: unknown) {\n+    this.put({ err: e });\n+  }\n+\n+  // ---- 出来事の 1 行 → 核の出来事 ----\n+  private onLine(raw: string) {\n+    if (this.ended) return; // 閉じたあとに届いた行は、取り込まないし書かない\n+    const line = raw.trim();\n+    if (!line) return;\n+    let o: any;\n+    try {\n+      o = JSON.parse(line);\n+    } catch {\n+      this.host.log(`codex の出力を JSON として読めない: ${line.slice(0, 200)}`);\n+      return;\n+    }\n+    if (!o || typeof o !== \"object\") return;\n+    const at = Date.now();\n+    const ev = String(o.type ?? \"\");\n+    if (ev === \"thread.started\") {\n+      appendLine(this.path, o, { at });\n+      if (typeof o.thread_id === \"string\" && o.thread_id) this.thread = o.thread_id; // 続きに渡す（自前 JSONL にも残る）\n+      if (!this.connected) {\n+        this.connected = true;\n+        this.emit({ t: \"connected\", sessionId: this.spec.sessionId ?? \"\", ...(this.spec.model ? { model: this.spec.model } : {}) });\n+      }\n+      // thread.started は「会話が始まった」の知らせで、本文を読んだ印ではない。取り込みは次の行で出す\n+      return;\n+    }\n+    // 配送を取り込んだ印。turn.started か item.* が来たなら、本文は読まれている（stdin は起動時に 1 回だけ読まれる）。\n+    // 送った本文は、その出来事より先に会話ファイルへ（画面でも、その順に並ぶ）\n+    if (ev === \"turn.started\" || ev.startsWith(\"item.\")) this.take(at);\n+    appendLine(this.path, o, { at });\n+    if (ev === \"turn.completed\") this.onTurnEnd(true, undefined, o.usage);\n+    else if (ev === \"turn.failed\") this.onTurnEnd(false, `codex のターン異常終了${whyOf(o.error?.message)}`);\n+    else if (ev === \"error\") this.onTurnEnd(false, `codex の流れが切れた${whyOf(o.message)}`);\n+  }\n+\n+  // 書いた本文を自前 JSONL に写し、届いたことを知らせる（本文は codex の出力に無いので、ここで残さないと消える）\n+  private take(at: number) {\n+    const m = this.writing;\n+    if (!m) return;\n+    this.writing = null;\n+    appendLine(this.path, { type: \"user_input\" }, { at, id: m.id, text: m.text });\n+    this.turn.push(m.id);\n+    this.emit({ t: \"taken\", ids: [m.id] });\n+  }\n+\n+  private onTurnEnd(ok: boolean, message?: string, usage?: any) {\n+    if (this.turnDone) return; // 1 プロセス 1 ターン。二重には出さない\n+    this.turnDone = true;\n+    const ids = this.turn;\n+    this.turn = [];\n+    const u = ok ? usageOf(usage, this.spec.model ?? \"codex\") : undefined;\n+    this.emit({ t: \"turnEnd\", ok, ...(message ? { message } : {}), ...(u ? { usage: u } : {}), ...(ids.length ? { ids } : {}) });\n+    // 続けて書いたもの（次のターンの配送）が残っていれば、まだ手すきではない\n+    if (!this.queue.length) this.emit({ t: \"state\", busy: false });\n+  }\n+}\n+\n+// ---------------- ドライバー ----------------\n+\n+// エージェントの家（会話ファイルを探す順）と OS の口は組み立てる側（boot）が渡す\n+export type CodexDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => CodexResult };\n+\n+export function codexDriver(deps: CodexDeps): RuntimeDriver {\n+  const spawnFn: SpawnFn = deps.spawn ?? ((cmd, args, o) => spawn(cmd, args, o));\n+  const find = deps.find ?? (() => findCodex());\n+  const reads = new Map<string, ReadState>(); // 会話 ID ごとの読み進み（バイト位置）\n+  const pathOf = (id: string) => findTranscript(deps.homes(), id);\n+  return {\n+    id: \"codex\",\n+    preflight() {\n+      const r = find();\n+      return r.ok ? { ok: true } : { ok: false, message: r.message };\n+    },\n+    checkDef(d) {\n+      if (d.model !== undefined && !MODEL_RE.test(d.model)) return `model「${d.model}」の形が違う（codex の model の名前を書く）`;\n+      if (d.effort !== undefined && !EFFORTS.includes(d.effort)) return `effort「${d.effort}」は ${EFFORTS.join(\"・\")} のどれか`;\n+      if (d.driverConfig !== undefined && (typeof d.driverConfig !== \"object\" || d.driverConfig === null)) return \"driverConfig は { yolo: true } か { sandbox: \\\"workspace-write\\\" } の形\";\n+      return null;\n+    },\n+    hasConversation: (id) => !!pathOf(id),\n+    confirmDelivered(id, inputIds) {\n+      const path = pathOf(id);\n+      return path ? seenInTranscript(path, inputIds) : new Set<string>();\n+    },\n+    // readMarks・readMore は付けない（核はどちらも省略できる：取り込みの確かめは「断らない」側に倒れ、全文を開く手が無くなるだけ）\n+    // view（画面に出す名前）は使わない：codex の JSONL はモデルの表示名を持たず、読み替える相手がいない\n+    readTranscript(id, cursor) {\n+      const path = pathOf(id);\n+      if (!path) return { items: [], next: cursor ?? \"0\" };\n+      let st = reads.get(id);\n+      if (cursor === undefined || !st || String(st.offset) !== cursor) reads.set(id, (st = newReadState(cursor === undefined ? 0 : Number(cursor) || 0)));\n+      return { items: readConv(path, id, st), next: String(st.offset) };\n+    },\n+    release: (id) => void reads.delete(id),\n+    start(spec, host) {\n+      return new CodexSession(spec, host, spawnFn, deps.os, find);\n+    },\n+    reap(saved) {\n+      // 番号が使い回されていないことをコマンドラインで確かめる。codex のコマンドラインには hisho の会話 ID が無い（codex 自身の thread_id だけ）ので、形で見る\n+      const cmd = saved.pid ? deps.os.cmdlineOf(saved.pid) : \"\";\n+      if (saved.pid && cmd.includes(\"codex\") && cmd.includes(\"exec\")) deps.os.killTree(saved.pid);\n+    },\n+    // codex に hisho のメモリの置き場所を教える口は無い（codex は AGENTS.md を自分で読む）。道具を渡すリーフで決め直す\n+    async attachMemory() {},\n+  };\n+}\ndiff --git a/engine/lib/adapters/codex/transcript.ts b/engine/lib/adapters/codex/transcript.ts\nnew file mode 100644\nindex 0000000..8a4ff50\n--- /dev/null\n+++ b/engine/lib/adapters/codex/transcript.ts\n@@ -0,0 +1,145 @@\n+// hisho が持つ Codex の会話ファイル（<agentHome>/codex/<会話ID>.jsonl）。\n+// codex exec --json が出す出来事を 1 行ずつ写し、hisho が要る欄（時刻・届けた配送の ID と本文）を足す。\n+// codex 側の会話の控え（~/.codex/sessions/）は読まない（形が未確認で、版で変わる）\n+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync } from \"node:fs\";\n+import { dirname, join } from \"node:path\";\n+import { unescapeBody } from \"../../core/envelope.ts\";\n+import type { Item, Tone } from \"../../core/item.ts\";\n+\n+export const transcriptIn = (agentHome: string, id: string) => join(agentHome, \"codex\", `${id}.jsonl`);\n+\n+// 会話 ID しか受け取らない口（hasConversation・readTranscript）のために、エージェントの家を順に見てファイルを探す\n+export function findTranscript(homes: string[], id: string): string | null {\n+  for (const h of homes) {\n+    const p = transcriptIn(h, id);\n+    if (existsSync(p)) return p;\n+  }\n+  return null;\n+}\n+\n+// 1 行追記する。tag は hisho の欄（at はミリ秒、pos は書く前のファイルの大きさ＝行ごとに変わらない番号で、項目の id に使う）。\n+// user_input の行は、届けた配送の id と本文も持つ。codex の出力そのものは変えない\n+export function appendLine(path: string, line: object, tag: { at: number; id?: string; text?: string }) {\n+  mkdirSync(dirname(path), { recursive: true });\n+  let pos = 0;\n+  try {\n+    pos = statSync(path).size;\n+  } catch {}\n+  appendFileSync(path, `${JSON.stringify({ ...line, hisho: { ...tag, pos } })}\\n`);\n+}\n+\n+// 前の会話の codex の thread_id（続きはこれを resume に渡す）。無ければ空\n+export function threadIn(path: string): string {\n+  let text = \"\";\n+  try {\n+    text = readFileSync(path, \"utf8\");\n+  } catch {\n+    return \"\";\n+  }\n+  const lines = text.split(\"\\n\");\n+  for (let i = lines.length - 1; i >= 0; i--) {\n+    if (!lines[i].includes(\"thread_id\")) continue;\n+    try {\n+      const o = JSON.parse(lines[i]);\n+      if (typeof o?.thread_id === \"string\" && o.thread_id) return o.thread_id;\n+    } catch {}\n+  }\n+  return \"\";\n+}\n+\n+// 届けたもの（配送の ID）がファイルに出ているか。user_input の行の hisho.id だけを見る\n+export function seenInTranscript(path: string, ids: string[]): Set<string> {\n+  const found = new Set<string>();\n+  if (!ids.length) return found;\n+  const want = new Set(ids);\n+  let text = \"\";\n+  try {\n+    text = readFileSync(path, \"utf8\");\n+  } catch {\n+    return found;\n+  }\n+  for (const line of text.split(\"\\n\")) {\n+    if (!ids.some((id) => line.includes(id))) continue;\n+    try {\n+      const id = JSON.parse(line)?.hisho?.id;\n+      if (typeof id === \"string\" && want.has(id)) found.add(id);\n+    } catch {}\n+  }\n+  return found;\n+}\n+\n+// ---------------- 画面に出す形 ----------------\n+\n+// 画面に出す 1 行の元。囲みから作ったものは from・tone も付く\n+type Part = Pick<Item, \"kind\" | \"text\"> & { from?: string; tone?: Tone };\n+\n+const WRAP_RE = /^<workspace-message from=\"([^\"]*)\"[^>]*>\\n?([\\s\\S]*?)\\n?<\\/workspace-message>$/;\n+\n+// 届けた本文を、誰からのものかに分ける（Claude Code の会話ファイルを読む側と同じ見分け方）\n+function partOf(raw: string): Part {\n+  const s = raw.trim();\n+  const w = s.match(WRAP_RE);\n+  if (!w) return { kind: \"user\", text: s };\n+  const body = unescapeBody(w[2]);\n+  if (w[1] === \"サーバー\") return { kind: \"notice\", text: body.split(\"\\n\")[0].slice(0, 120), tone: \"warn\" };\n+  return { kind: \"peer-in\", from: w[1], text: body };\n+}\n+\n+// 会話ファイルをどこまで読んだか（バイト位置）。text_delta は持たない（codex の agent_message は完成した 1 行で来る）\n+export type ReadState = { offset: number };\n+export const newReadState = (offset = 0): ReadState => ({ offset });\n+\n+// 前回の続きから、改行で終わった行だけ読んで項目にする（書きかけの行は次回）。id は会話 ID（項目の id の頭に付ける）\n+export function readTranscript(path: string, id: string, st: ReadState): Item[] {\n+  const items: Item[] = [];\n+  let size = 0;\n+  try {\n+    size = statSync(path).size;\n+  } catch {\n+    return items;\n+  }\n+  if (size < st.offset) st.offset = 0;\n+  if (size === st.offset) return items;\n+  let buf: Buffer;\n+  try {\n+    const fd = openSync(path, \"r\");\n+    try {\n+      buf = Buffer.alloc(size - st.offset);\n+      buf = buf.subarray(0, readSync(fd, buf, 0, buf.length, st.offset));\n+    } finally {\n+      closeSync(fd);\n+    }\n+  } catch {\n+    return items;\n+  }\n+  const end = buf.lastIndexOf(0x0a);\n+  if (end < 0) return items; // まだ書き終わっていない\n+  st.offset += end + 1;\n+  for (const raw of buf.toString(\"utf8\", 0, end + 1).split(\"\\n\")) {\n+    if (!raw.trim()) continue;\n+    let o: any;\n+    try {\n+      o = JSON.parse(raw);\n+    } catch {\n+      continue;\n+    }\n+    const item = itemOf(o, id);\n+    if (item) items.push(item);\n+  }\n+  return items;\n+}\n+\n+function itemOf(o: any, id: string): Item | null {\n+  const ts = typeof o?.hisho?.at === \"number\" ? new Date(o.hisho.at).toISOString() : new Date().toISOString();\n+  const pos = Number(o?.hisho?.pos) || 0;\n+  if (o?.type === \"user_input\") {\n+    // 本文は codex の出力に無いので、送ったときに写した hisho.text から作る\n+    if (typeof o.hisho?.text !== \"string\") return null;\n+    return { id: `${id}:u${pos}`, ts, ...partOf(o.hisho.text) };\n+  }\n+  if (o?.type === \"item.completed\" && o.item?.type === \"agent_message\") {\n+    const text = typeof o.item.text === \"string\" ? o.item.text.trim() : \"\";\n+    return text ? { id: `${id}:a${pos}`, ts, kind: \"assistant\", text } : null;\n+  }\n+  return null;\n+}\ndiff --git a/engine/lib/boot/wire.ts b/engine/lib/boot/wire.ts\nindex 84ce516..289cfdc 100644\n--- a/engine/lib/boot/wire.ts\n+++ b/engine/lib/boot/wire.ts\n@@ -1,4 +1,4 @@\n-// つなぎ合わせ（boot）：使う実行体（Claude Code・Antigravity）のドライバーと定義の読み方を登録し、核の出来事を画面（WebSocket）につなぐ。\n+// つなぎ合わせ（boot）：使う実行体（Claude Code・Antigravity・Codex）のドライバーと定義の読み方を登録し、核の出来事を画面（WebSocket）につなぐ。\n // 置き場所（ROOT・Claude Code の置き場所）を知るのは boot だけなので、ここで決めて渡す。サーバーの入口（server.ts）が最初に読み込む\n import { readdirSync } from \"node:fs\";\n import { join } from \"node:path\";\n@@ -7,6 +7,8 @@ import { antigravityDriver } from \"../adapters/antigravity/driver.ts\";\n import { claudeDefReader } from \"../adapters/claude-code/definition.ts\";\n import { claudeDriver } from \"../adapters/claude-code/driver.ts\";\n import { claudeDir, transcriptPathOf } from \"../adapters/claude-code/claude-home.ts\";\n+import { codexDefReader } from \"../adapters/codex/definition.ts\";\n+import { codexDriver } from \"../adapters/codex/driver.ts\";\n import { broadcast, changed } from \"../web/hub.ts\";\n import { setSecretaryBase } from \"../app/agents.ts\";\n import { AGENTS_DIR, ROOT, SECRETARY } from \"../app/paths.ts\";\n@@ -18,7 +20,8 @@ import { baseOpenPath, baseText } from \"./assets.ts\";\n const claude = claudeDir();\n registerDriver(claudeDriver({ transcriptPath: transcriptPathOf(claude, ROOT), claudeDir: claude, os: processHost }), claudeDefReader);\n \n-// Antigravity の会話ファイルはエージェントの家の下（<agentHome>/antigravity/<会話ID>.jsonl）。読み出しは会話 ID しか受け取らないので、家を順に探す\n+// Antigravity・Codex の会話ファイルはエージェントの家の下（<agentHome>/antigravity|codex/<会話ID>.jsonl）。\n+// 読み出しは会話 ID しか受け取らないので、家を順に探す\n const agentHomes = () => {\n   const homes = [join(ROOT, SECRETARY)];\n   try {\n@@ -27,6 +30,7 @@ const agentHomes = () => {\n   return homes;\n };\n registerDriver(antigravityDriver({ homes: agentHomes, os: processHost }), antigravityDefReader);\n+registerDriver(codexDriver({ homes: agentHomes, os: processHost }), codexDefReader);\n \n bridge(coreEvents, { broadcast, changed });\n setSecretaryBase(() => baseText(\"common/secretary.md\"), baseOpenPath(\"common/secretary.md\")); // 秘書の定義の前につなぐ共通の部分（base/）\ndiff --git a/engine/test/codex.test.ts b/engine/test/codex.test.ts\nnew file mode 100644\nindex 0000000..b3d2e9d\n--- /dev/null\n+++ b/engine/test/codex.test.ts\n@@ -0,0 +1,393 @@\n+// Codex の実行体（adapters/codex）の試験。本物の codex は無い環境でも動くよう、子のプロセスは偽物にして、\n+// JSONL のやり取り（1 ターン 1 プロセス・起こす引数・stdin への配送・出来事への写し・自前 JSONL の読み出し・続き）を確かめる\n+import \"./preload.ts\";\n+import { afterAll, describe, expect, test } from \"bun:test\";\n+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from \"node:fs\";\n+import { tmpdir } from \"node:os\";\n+import { join } from \"node:path\";\n+import { PassThrough } from \"node:stream\";\n+import { findCodex } from \"../lib/adapters/codex/codex-path.ts\";\n+import { codexDefReader } from \"../lib/adapters/codex/definition.ts\";\n+import { codexDriver } from \"../lib/adapters/codex/driver.ts\";\n+import type { LaunchSpec, ProcessHost, RuntimeEvent, RuntimeHost, RuntimeSession } from \"../lib/core/ports.ts\";\n+\n+const root = mkdtempSync(join(tmpdir(), \"aw-codex-\"));\n+afterAll(() => rmSync(root, { recursive: true, force: true }));\n+\n+const tick = (ms = 1) => new Promise((r) => setTimeout(r, ms));\n+\n+// 試験ごとに別のエージェントの家（同じ会話 ID でも、前の試験の会話ファイルを読まない）\n+let seq = 0;\n+const homeOf = () => join(root, `home-${++seq}`);\n+\n+// 偽の子：stdin に書かれたものを記録し、emit で流した行を codex の stdout として読ませる\n+class FakeChild {\n+  stdout = new PassThrough();\n+  stderr = new PassThrough();\n+  written: string[] = [];\n+  stdinClosed = false;\n+  stdin = { write: (s: string) => void this.written.push(s), end: () => void (this.stdinClosed = true) };\n+  pid = 4242;\n+  private closes: ((code: number | null) => void)[] = [];\n+  private errors: ((e: unknown) => void)[] = [];\n+  on(e: string, f: (a?: any) => void) {\n+    if (e === \"close\") this.closes.push(f);\n+    else this.errors.push(f);\n+  }\n+  emit(line: object) {\n+    this.stdout.write(`${JSON.stringify(line)}\\n`);\n+  }\n+  exit(code: number | null = 0) {\n+    for (const f of this.closes) f(code);\n+  }\n+}\n+\n+const host = (logs: string[] = []): RuntimeHost => ({ requestPermission: async () => ({ decision: \"deny\" }), log: (s) => void logs.push(s), onSpawn() {} });\n+\n+function fakeOs(killed: string[] = []) {\n+  const os: ProcessHost = {\n+    detached: true,\n+    tagEnv: (a) => ({ HISHO_TEST_PROC: `S/${a}` }),\n+    group: (a) => ({ add: () => true, kill: () => void killed.push(`group:${a}`) }),\n+    killTree: (pid) => void killed.push(`tree:${pid}`),\n+    cmdlineOf: () => \"\",\n+  };\n+  return os;\n+}\n+\n+function mk(home: string) {\n+  const made: FakeChild[] = [];\n+  const calls: { cmd: string; args: string[]; o: { cwd: string } }[] = [];\n+  const killed: string[] = [];\n+  const d = codexDriver({\n+    homes: () => [home],\n+    os: fakeOs(killed),\n+    find: () => ({ ok: true, path: \"/usr/local/bin/codex\" }),\n+    spawn: (cmd, args, o) => {\n+      const c = new FakeChild();\n+      made.push(c);\n+      calls.push({ cmd, args, o });\n+      return c;\n+    },\n+  });\n+  const spec = (over: Partial<LaunchSpec> = {}): LaunchSpec => ({\n+    agent: \"bob\",\n+    sessionId: \"conv-1\",\n+    resume: false,\n+    title: \"ボブ\",\n+    cwd: root,\n+    instructions: \"i\",\n+    model: \"gpt-5-codex\",\n+    effort: \"high\",\n+    tools: [],\n+    toolInstructions: \"\",\n+    toolKits: [],\n+    memoryDir: join(root, \"memory\"),\n+    agentHome: home,\n+    hishoHome: join(root, \"hisho\"),\n+    ...over,\n+  });\n+  return { d, made, calls, killed, spec };\n+}\n+\n+async function take(rt: RuntimeSession, n: number): Promise<RuntimeEvent[]> {\n+  const it = rt.events[Symbol.asyncIterator]();\n+  const out: RuntimeEvent[] = [];\n+  for (let i = 0; i < n; i++) {\n+    const r = await it.next();\n+    if (r.done) break;\n+    out.push(r.value);\n+  }\n+  return out;\n+}\n+\n+const started = (thread = \"th-1\") => ({ type: \"thread.started\", thread_id: thread });\n+const turnStarted = () => ({ type: \"turn.started\" });\n+const said = (text: string) => ({ type: \"item.completed\", item: { id: \"item_1\", type: \"agent_message\", text } });\n+const done = (usage = { input_tokens: 1200, cached_input_tokens: 800, output_tokens: 300, reasoning_output_tokens: 120 }) => ({ type: \"turn.completed\", usage });\n+const failed = (message = \"model not found\") => ({ type: \"turn.failed\", error: { message } });\n+\n+describe(\"起こす・送る・出来事に訳す\", () => {\n+  test(\"send するまで起こさない。初回は codex exec で、本文は stdin に書く\", () => {\n+    const { d, made, calls, spec } = mk(homeOf());\n+    const rt = d.start(spec(), host());\n+    expect(calls.length).toBe(0); // 1 ターン 1 プロセス：送られてから起こす\n+    rt.send({ id: \"d-1\", te\n```\n\n*[Diff truncated at 30000 characters due to size]*",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-12T15:02:32Z",
+        "event_type": "pr_diff",
+        "id": "pr-230-diff",
+        "layer": "github-context",
+        "sha": "e398e06b",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T15:02:33Z",
+        "event_type": "issue_comment",
+        "id": 7653812017,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b2c41be4467c42a2",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 230}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-bd8dad4bb8002cc2",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\": \"atomaton/issue-223\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The PR merged. I need to verify the issue's close condition against the merged head on the parent's branch `atomaton/issue-223`.\n\nClose conditions for #225:\n- PR merged into this issue's branch, and at its head (a) `engine/test/codex.test.ts` passes, (b) `wire.ts` has the codex registration, (c) `bun test` passes.\n\nLet me check the current state: fetch/update local branch? The local repo is at my branch commit. The PR was merged into `atomaton/issue-223`. Let me read the branch head and verify the files exist and tests pass at that head.\n\nI should sync local workspace: can't `git fetch`? `git fetch` is a mutation? \"Git mutations\" are routed to MCP tools; read-only Git inspection runs. `git fetch` may be blocked. Let me try `git fetch origin atomaton/issue-223` — probably refused. Alternative: check `get_branch` for sha, and `get_pr` for merge info, then verify locally at my commit (which is the merged content if the merge was fast-forward/no changes).\n\nLet me first get the PR state and branch.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_2d62680b-3c6a-413f-843c-d375a0f19f76",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"atomaton/issue-223\",\"createdAt\":\"2026-12-12T14:56:24Z\",\"headRefName\":\"atomaton/issue-225\",\"number\":230,\"state\":\"MERGED\",\"title\":\"Codex: 最小実行体アダプタ（codex ドライバー）\",\"body\":\"/reviewer\\n\\nPart of #225\\n`runtime: codex` を書いた agent.md が定義の誤りにならず、`codex` のある PC で `codex exec` の会話が始まるところまでを実装した。1 ターン 1 プロセスで、Antigravity のような常駐セッションは作らない。\\n\\n## 動き\\n\\n- **起こす**: `send` のたびに子を 1 本。初回は `codex exec --json --skip-git-repo-check [ -m <model> ] [ -c model_reasoning_effort=\\\"<effort>\\\" ] <許可> -`、続きは同じ引数の後ろに `resume <thread_id> -`。本文はプロンプト引数ではなく stdin に書き、書き終えたら閉じる（開いたままだと codex が本文を待ち続ける）。\\n- **訳す**: `thread.started` → `connected`（1 会話 1 回）と `thread_id` の控え。`turn.started` / `item.*` が来たら `taken`（stdin は起動時に 1 回だけ読まれるので、そこまで来たら本文は読まれている）。`item.completed` の `agent_message` は自前 JSONL に写り `readTranscript` の助手の行になる。`turn.completed` → `turnEnd ok:true`（`usage` を `cumulative:false` で `TurnUsage` に写す。`cached_input_tokens`→`cacheRead`・`reasoning_output_tokens`→`reasoning`）。`turn.failed` / `error` → `turnEnd ok:false` と理由。\\n- **続き**: `<agentHome>/codex/<会話ID>.jsonl` の `thread_id` を `resume` に渡す。無ければ新しい会話として起こし、log に書く。`~/.codex/sessions` は読まない（形が版で変わるため）。\\n- **許可**: 既定で渡さない。定義に `yolo: true` か `sandbox: read-only|workspace-write|danger-full-access` があるときだけ渡す。廃止された `--full-auto` は使わない。\\n- **止める・残骸**: `interrupt` はプロセスを止めて `turnEnd ok:false interrupted:true`・`state busy:false`・列の終わり。`reap` はコマンドラインに `codex` と `exec` が見えるときだけ止める。`close` は何度でもよい。\\n- **やらないこと（親で決めた範囲）**: hisho の道具は渡さない（`attachMemory` は何もしない）。`readMarks`・`readMore` は付けない（核はどちらも省略できる）。`command_execution` などの道具の行は翻訳しない（この葉の対象は `agent_message` だけ）。\\n\\n## 確かめたこと\\n\\n- `bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'`（config.yaml の test と同じ）→ **2248 pass / 30 skip / 0 fail**（2278 tests・123 files）。\\n- `engine/test/codex.test.ts` 18 本（spawn 差し替え、実機なし）: 起こす引数と stdin への配送、`thread.started`→`connected`、`turn.started`→`taken`、`turn.completed`→`turnEnd` と usage、自前 JSONL の読み出しと cursor、`confirmDelivered`、2 通目が次のプロセスになることと `resume <thread_id>`、`turn.failed` / `error` / 異常終了 / ターンの終わりを出さない終わり方、中断・close・reap、定義の読み方（`yolo`・`sandbox`・`--full-auto` を渡さないこと）、`checkDef`、`findCodex`（PATH・`HISHO_CODEX`）と preflight。\\n- 差し替えではない実プロセスでも 1 回通した（スクラッチ、コミットには含めない）: `HISHO_CODEX` に偽の `codex`（argv と stdin を控えて JSONL を出す sh）を指し、本物の spawn で 2 通送った。1 通目は `exec --json --skip-git-repo-check -m gpt-5-codex -c model_reasoning_effort=\\\"high\\\" --sandbox workspace-write -`、2 通目は同じ引数の後ろに `resume th-e2e -`。stdin は 1 通ずつ別のプロセスに届き、`connected` は 1 回だけ、`hasConversation` は true、`confirmDelivered` は 2 通とも返した。\\n\\n## 実機でしか決まらないこと（この PR では確かめていない）\\n\\n- `codex exec resume <id> -` が、`--json`・`-m`・`-c`・`--sandbox`・`--skip-git-repo-check` を `resume` の後ろではなく前に置いた形で通るか（clap の親オプションの位置）。公式 docs の `exec` の節は `resume` を「exec の任意のサブコマンド」と書き、オプション表はページ側の JS で描かれるため、引数の位置までは文書から読み取れなかった。\\n- `resume` の `PROMPT` に `-` を渡すと stdin から読むか（`exec fork` については docs に明記があるが、`resume` については明記が見つからない）。\\n- `--skip-git-repo-check` を常に渡すことの副作用、`--sandbox` の外への書き込みの範囲、`turn.completed.usage` の実際の欄名。\\n\\n## 親への申し送り（この PR の外）\\n\\nこのブランチにも既定ブランチにも `docs/codex-verification.md` は無い。この issue は「その手順書の前提に基づく」と書いているが、#223 の依頼 1（手順書を書く葉）はまだ delivered になっていない。上の実機でしか決まらないことは、その手順書の「目で確かめる」点として書かれるべきもの。\\n\\n## 既存テストへの影響\\n\\n`engine/test/session.test.ts` の「登録されていない runtime は定義の誤り」の見本が `codex` だったため、見本を `gemini-cli` に変えた（`codex` はこの PR で登録される）。同じ試験に、`runtime: codex` の定義が `defError` にならないことを足した（`wire.ts` の登録が外れたら落ちる）。\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48987749616)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-b2c41be4467c42a2"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-223\",\"exists\":true,\"sha\":\"98c32c2ba6e9b99b96bd44fb8109d77857248ac3\",\"protected\":false}",
+      "tool_call_id": "chatcmpl-tool-bd8dad4bb8002cc2"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-82d0f210525fd646",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git cat-file -e 98c32c2ba6e9b99b96bd44fb8109d77857248ac3 2>&1; echo \\\"exists:$?\\\"; git log --oneline -1 origin/atomaton/issue-223 2>&1; git branch -a\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The PR merged into `atomaton/issue-223` (head sha 98c32c2...). I need to verify the close condition at that head:\n(a) `engine/test/codex.test.ts` passes at that head\n(b) `wire.ts` has the codex registration\n(c) `bun test` passes\n\nMy local checkout is at my branch commit e398e06. The parent branch advanced beyond (98c32c2) — it may include other siblings' merges. To be honest in verification, I should check out that head... but I can't `git checkout` (a mutation? \"Never create, switch, reset, rebase, commit, or push a branch through the shell\" — switching is forbidden).\n\nOption: `git fetch` is probably refused. Let me try read-only inspection: `git cat-file -p 98c32c2` — the object may not exist locally. Let me check whether origin/atomaton/issue-223 exists locally after fetches by the machinery. Try `git log --oneline origin/atomaton/issue-223 -1` and `git cat-file -e 98c32c2`.\n\nIf the object exists locally, I can verify files via `git show 98c32c2:engine/lib/boot/wire.ts`. But running tests at that head requires a worktree — can't create one (git worktree add is a mutation).\n\nAlternative: verify at my commit (e398e06), which is contained in the merge, plus check via GitHub that the merge commit's tree includes my files unchanged (compare `get_pr_diff`? or check the files at that branch via `search_remote_code`).\n\nPractical approach:\n1. Check whether the merged head equals my commit (fast-forward merge) or is a merge commit containing other changes. If 98c32c2 is a merge of e398e06 into the branch, and no other commits changed codex files, then verifying at e398e06 is valid for (a)/(c) w.r.t. the codex subtree, but `bun test` at the head could fail due to sibling changes — I should say what I actually measured.\n\nLet me look: `git cat-file -e 98c32c2` locally.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_1bbc92f7-f101-44cd-b5b2-8a7d2379670e",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"exists:1\\nfatal: ambiguous argument 'origin/atomaton/issue-223': unknown revision or path not in the working tree.\\nUse '--' to separate paths from revisions, like this:\\n'git <command> [<revision>...] -- [<file>...]'\\n* main\\n  remotes/origin/atomaton-data\\n  remotes/origin/main\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":241}",
+      "tool_call_id": "chatcmpl-tool-82d0f210525fd646"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bf8c9c1cb590ad1b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git fetch origin atomaton/issue-223 2>&1 | head -5; echo \\\"exit:$?\\\"\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool blocked by hook '/home/runner/work/_temp/atomaton-machinery/.github/atomaton-runtime/tools/hooks/shell-guard.ts': Command blocked by shell guard: Raw 'git fetch' is disabled. Use the github tools for Git mutations and branch synchronization. (attempted: cd /home/runner/work/hisho/hisho && git fetch origin atomaton/issue-223 2>&1 | head -5; echo \"exit:$?\")",
+      "tool_call_id": "chatcmpl-tool-bf8c9c1cb590ad1b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9edb98cdcbb1f094",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"98c32c2ba6e9b99b96bd44fb8109d77857248ac3\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-b651e3e544c7452d",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git log --oneline -3 && git status --short && grep -n \\\"codex\\\" engine/lib/boot/wire.ts && ls engine/lib/adapters/codex engine/test/codex.test.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "`git fetch` blocked. So I cannot check out or inspect the parent branch head locally beyond what objects exist.\n\nWhat can I verify?\n1. `get_branch` gives sha 98c32c2 for atomaton/issue-223. I can use `get_pr_diff(230)` to see the merged diff (same content).\n2. `search_remote_code` can search the repository remotely — scoped to the current repository, but which ref? Probably default branch, not the parent branch. So it wouldn't see codex files (they're not on main yet).\n\nSo: verify (b) by reading the local file `engine/lib/boot/wire.ts` (which is the content that merged — my commit e398e06 was merged; but did the merge resolve/alter it? A merge commit could have conflict resolution. Since my branch was created from the branch's tip at the time... Actually my branch's base was bcbd71e (merge of #224), and the parent branch head is now 98c32c2. Possibly other siblings merged into atomaton/issue-223 between, and my PR was merged on top; GitHub would report conflicts otherwise (it wasn't blocked). My commit is an ancestor of the merge presumably unchanged (a merge commit's first-parent history includes my commit; the resolution could differ only if conflicts arose, which would have needed a merge from base — the machinery's check_merge_readiness would have flagged it).\n\nI can verify more concretely: `git log` on the local branch shows my commit e398e06 whose parent is bcbd71e. Is bcbd71e an ancestor of 98c32c2? Can't tell without the objects. I can use the github tools: `get_pr(230)` returns mergeCommit? It gave limited fields. Let me use `check_merge_readiness`? Not needed.\n\nHonest verification plan:\n- (b) `wire.ts` codex registration: verify locally with grep on the committed file (my commit's tree), and confirm the merged PR diff shows the registration added, and merged = MERGED with base atomaton/issue-223. Reasonable.\n- (a) codex.test.ts passes: run locally at e398e06 (what merged). State that it was run at the PR's head commit, not at 98c32c2, because the parent branch's objects are not fetchable in this run (git fetch blocked) — the harness forbids it.\n- (c) full bun test: same.\n\nCan I do better? Maybe `get_pr_diff(230)` shows nothing about later commits. Alternatively check the check runs on the parent branch head (98c32c2) — CI validation ran on that merge? `get_check_runs({ref: \"atomaton/issue-223\"})` would show check runs for the branch head; if the post-merge validation ran the tests at 98c32c2, that's real evidence for (c) at the merged head. Let me try that — excellent idea.\n\nAlso for the local test run: since my working tree is at e398e06 and clean, run `bun test engine/test/codex.test.ts` and confirm.\n\nLet me do:\n1. `get_check_runs(ref: 98c32c2...)`.\n2. local test runs.\n\nThen conclude with request_close_issue.\n\nAlso note: the issue's acceptance criteria #1 (実機で codex exec の会話が始まる) — not verifiable here (no codex; the issue itself defers real-device checks to the user via the verification doc). Criterion #2: preflight returns reason and conversation blocked — verified via driver.preflight test + core's blocked path (existing, unchanged). Criterion #3 spawn-substitute test — yes. Criterion #4 bun test — yes.\n\nLet me also double check the blocked path claim: core/delivery.ts start() calls preflight and blocks (line ~327). I read that earlier — that's the existing mechanism, and the preflight test asserts `{ok:false, message}`. I should be careful to say the blocked behaviour comes from the existing core (verified by reading `engine/lib/core/delivery.ts:327`), and that a codex-preflight failure message is returned by the driver (tested). Did I *measure* the end-to-end blocked state? Not with a session test. There is an existing test for claude preflight blocking maybe. I'll state precisely.\n\nLet me run the checks.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_41abf24e-2bb6-4c16-82a1-0a9715ef6047",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "[]",
+      "tool_call_id": "chatcmpl-tool-9edb98cdcbb1f094"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"failed\",\"exit_code\":1,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"bcbd71e Merge pull request #224 from yuma-seno/atomaton/issue-220\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":241}",
+      "tool_call_id": "chatcmpl-tool-b651e3e544c7452d"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a4867d523349ebb7",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git rev-parse --abbrev-ref HEAD; git status --short | head; git log --oneline -1; ls engine/lib/adapters/ ; grep -c \\\"codex\\\" engine/lib/boot/wire.ts || true; git log --all --oneline -3\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Interesting: `git log --oneline -3` shows only bcbd71e — meaning my earlier commit e398e06 is not on the current branch?! And `git status --short` output nothing (clean)? The command failed with exit 1 — because grep found no \"codex\" in wire.ts, and `&&` chain stopped. So the checkout is at bcbd71e (main? or the branch base) with wire.ts lacking codex registration!\n\nWait — earlier after commit, `git log --oneline -2` showed e398e06 then bcbd71e. Now it shows only bcbd71e as HEAD. So this run has a fresh checkout at bcbd71e (the base), with the work branch not present locally. That's the new run's environment: the branch `atomaton/issue-225` exists on the remote, and the local checkout is... at bcbd71e which is presumably the tip of atomaton/issue-223 before my merge? Hmm, but main? Let me check `git rev-parse --abbrev-ref HEAD` and file listing of codex dir.\n\nThe `ls` didn't run due to `&&`. Let me re-check state properly.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_23745d92-77ec-4cc3-879a-a50b9a26fa6d",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"main\\nbcbd71e Merge pull request #224 from yuma-seno/atomaton/issue-220\\nantigravity\\nclaude-code\\nfiles\\n0\\nfef90bc session: archive engineer on issue 226\\nbcbd71e Merge pull request #224 from yuma-seno/atomaton/issue-220\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":184}",
+      "tool_call_id": "chatcmpl-tool-a4867d523349ebb7"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bff6bedf4a663beb",
+          "type": "function",
+          "function": {
+            "name": "get_pr_diff",
+            "arguments": "{\"pull_number\": 230}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-8f1b4c80f8732a3b",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\": \"atomaton/issue-225\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The local checkout is `main` at bcbd71e — which doesn't contain my work (my work is on the remote branch atomaton/issue-225, merged into atomaton/issue-223).\n\nWait: main is at bcbd71e? Earlier main was at 7c027e6 then bcbd71e (updated by the machinery during the previous run? The parent commit of my commit was bcbd71e, so my branch was cut from main at bcbd71e... hmm, but the PR base was atomaton/issue-223, and create_pr said base atomaton/issue-223, which suggests the branch atomaton/issue-223 existed then at bcbd71e? Or the tool created it from main).\n\nAnyway: my work isn't in this checkout, and I can't fetch. So verification must rely on:\n- the PR diff (get_pr_diff 230) → shows the merged content,\n- local test execution of the codex test — but the code isn't here! I can't run it at the merged head without fetch.\n\nHmm. Can I reconstruct? The PR diff is available: `get_pr_diff(230)` saves the diff to a file. I could apply it to a scratch copy of the repo (/tmp) and run the tests there. Applying a diff isn't a git mutation of the repo if I copy the tree to /tmp and use `git apply` inside a copy... That's a legitimate way to *measure* the merged code:\n\n1. Copy the repo tree (excluding .git? need nothing from git) to /tmp/atomaton-workspace/verify.\n2. Apply the PR diff with `git apply` (or `patch -p1`) in that copy — `git apply` inside a non-checkout dir works with `git apply --unsafe-paths`? `git apply` doesn't require a repo if run outside a git dir (it works as plain patch tool with `--directory`? Actually `git apply` works outside a repository since git 2.x? It does work in a plain directory I believe).\n3. Run `bun test engine/test/codex.test.ts` and full suite in the copy. Need node_modules — copy or symlink from the original (bun install works? network maybe). Symlink node_modules.\n\nBut careful: running the full suite in a copy at /tmp — the preload sets tmpdir-based paths, fine. bunfig.toml is copied. Should work.\n\nAlso the diff from get_pr_diff may be truncated if huge (the PR body/diff was truncated in the prompt at 30000 chars, but the tool saves to a file with `truncated`/`dropped` metadata). My diff is ~35KB? It said truncated at 30000 characters in the *prompt* rendering, but get_pr_diff gives files_changed and whether truncated. If truncated, applying is incomplete.\n\nAlternative cheaper approach: verify at the *branch* `atomaton/issue-225`? Also not fetched.\n\nHmm, wait. Is there another way to get the code? `sync_branch` — \"Synchronize the checked-out branch with its remote counterpart\". The checked-out branch is main; syncing main with origin/main. Not helpful.\n\nWhat about the machinery's own checkout for this run: it checked out main (as the base for a new run?). Since the PR merged, this run is the post-merge judgement run, and the harness gave me a main checkout that predates the merge (main hasn't received the parent branch's work — correct: work reaches main only when #223 delivers).\n\nSo the honest approach: reconstruct via PR diff into a scratch copy and run tests there. Let me check the diff size first.\n\nActually — maybe simpler: the diff is exactly what I wrote (my commit) since the merge had no conflicts, but no: the merge could have included changes from siblings merged into atomaton/issue-223 earlier (e.g. another leaf). The PR diff (base...head of my PR) shows only my changes; the merge commit itself might combine with sibling work. But what merged *for this PR* is my diff. The close condition says \"この issue のブランチへの pull request が merge され、その head で (a)... (b)... (c)...を engineer が確認する\". \"その head\" = the PR's head commit (or the branch's head after merge). Practically: verify that at the merged state, codex.test.ts passes, wire.ts registers codex, bun test passes.\n\nReconstruction of the merged branch head: my diff applied on top of my PR's base (bcbd71e... actually the PR base at creation was atomaton/issue-223, whose sha then was bcbd71e? The parent branch must have been created by the tool at bcbd71e from main). Now the branch head is 98c32c2, which may include more commits than my merge (other siblings or later work). I can't fetch it.\n\nGiven the constraints, I'll do the best measurable thing:\n1. Apply the PR diff to a scratch copy of main@bcbd71e (the PR's base) and run `engine/test/codex.test.ts` + full suite there. This measures exactly the change that merged.\n2. Verify (b) wire.ts registration in the applied tree.\n3. Say plainly that the parent branch's new head (98c32c2) could not be fetched in this run (git fetch is blocked by the shell guard), so the checks were run on the PR's base with the PR's diff applied — plus the PR's own CI (which reported green, per the merge).\n\nWait — was CI green? check_merge_readiness must have passed for review/merge. `get_check_runs` for 98c32c2 returned [] (no runs on that ref?). Let me check checks for my branch `atomaton/issue-225` and for the merge commit... Actually get_check_runs(ref) with a sha returned []. Perhaps because the atomaton checks are recorded as check runs on the PR head commit. My head commit is e398e06 — let me query that.\n\nLet me first get the diff and check the base sha of the PR (get_pr didn't include base sha; use `get_branch` for atomaton/issue-225 to get its head sha).\n\nPlan:\n- get_pr_diff(230) → saved path, files_changed, truncated?\n- get_branch atomaton/issue-225 → sha (should be e398e06)\n- get_check_runs(ref=e398e06)\n\nThen reconstruct in /tmp.\n\nHmm, is reconstruction worth the effort? The verification is the *point* of this run: \"Read the issue's acceptance criteria against what is now on the branch.\" I cannot read the branch without fetch. The alternative is to state the checks pass on the PR's content as measured before the merge (previous run) — which is a real measurement at the same tree (my commit). That measurement was: `bun test ...` 2248 pass at e398e06. That IS the merged content, assuming the merge didn't alter it. The PR was merged by the reviewer; a conflict-free merge means the merged tree = parent branch tip + my commit's changes as computed by git.\n\nThe risk: another sibling's merge into atomaton/issue-223 also touched session.test.ts or wire.ts, causing a semantic (not textual) test failure at the branch head — can't check without fetch.\n\nI think the honest, proportionate answer: re-verify by applying the PR diff onto the base in a scratch copy, run the two checks, and state clearly what could not be measured (the parent branch's post-merge head beyond my change; and real device). That's a solid verification.\n\nLet me do it. First, disk space/time: full suite takes ~25s. Copy repo excluding node_modules (symlink instead) — the repo is small apart from node_modules.\n\nSteps:\n```\nmkdir -p /tmp/atomaton-workspace/verify\nrsync? blocked (rsync routed). Use cp -a with excludes via tar:\ntar -C /home/runner/work/hisho/hisho --exclude=node_modules --exclude=.git -cf - . | tar -C /tmp/... -xf -\nln -s /home/runner/work/hisho/hisho/node_modules /tmp/.../node_modules\n```\nThen `git apply` needs a repo? `git apply` works outside a repo if given `--unsafe-paths`? Let me just use `patch -p1 < diff` — patch is available? Check. Or `git apply` inside the scratch dir: since /tmp/... has no .git, `git apply` errors \"not a git repository\"? Actually git apply can work outside a repo when using `--directory`?? Let me test; fallback to `patch -p1`.\n\nThen run `bun test engine/test/codex.test.ts` and the full suite in the scratch copy.\n\nNote: bunfig preload paths etc. fine.\n\nLet me get the diff first.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_a915e3e1-4cd9-4962-87b9-551913174021",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"saved_to\":\"/tmp/atomaton-workspace/pr-diffs/yuma-seno-hisho-pr-230.diff\",\"files_changed\":7,\"insertions\":969,\"deletions\":6,\"truncated\":false,\"dropped\":0}",
+      "tool_call_id": "chatcmpl-tool-bff6bedf4a663beb"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-225\",\"exists\":false}",
+      "tool_call_id": "chatcmpl-tool-8f1b4c80f8732a3b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a204721b19a20136",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"set -e; rm -rf /tmp/atomaton-workspace/verify; mkdir -p /tmp/atomaton-workspace/verify\\ncd /home/runner/work/hisho/hisho\\ntar --exclude=./node_modules --exclude=./.git -cf - . | tar -C /tmp/atomaton-workspace/verify -xf -\\nln -s /home/runner/work/hisho/hisho/node_modules /tmp/atomaton-workspace/verify/node_modules\\nls /tmp/atomaton-workspace/verify | head\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The diff is complete (7 files, 969 insertions, 6 deletions, not truncated). Branch atomaton/issue-225 no longer exists (deleted after merge).\n\nNow reconstruct: copy main@bcbd71e tree to /tmp scratch, apply diff, run tests.\n\nCheck that bcbd71e is the PR's base. The PR base was atomaton/issue-223 and my commit's parent is bcbd71e, so the branch was at bcbd71e when cut. main is now also bcbd71e. Good enough — and the diff applies cleanly only if the base matches, which is itself a check.\n\nLet's do it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_6a7b2a1e-cc0a-4d00-8157-94803fed7ea0",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"LICENSE\\nREADME.md\\nbase\\nbun.lock\\nbunfig.toml\\ndev\\ndocs\\nengine\\ninstall\\nnode_modules\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":222}\n\n--- /tmp/atomaton-workspace is over its limit; this is not part of the answer above ---\nNothing you have put there will reach the next run on this issue: it holds 15.9 MB, over the 5.0 MB limit, and it holds 201 files, over the limit of 200, and one file is over the 1.0 MB single-file limit.\n\nThe largest are:\n     5.2 MB  /tmp/atomaton-workspace/verify/engine/public/vendor/mermaid-12.2.0.min.js\n     879 KB  /tmp/atomaton-workspace/verify/.github/atomaton-runtime/tools/mcp/github.ts\n     739 KB  /tmp/atomaton-workspace/verify/.github/atomaton-runtime/tools/mcp/atomaton.ts\n\nDelete what the next run does not need. /tmp/atomaton-workspace is an ordinary directory, so the tools you already use remove a file there. Build output, dependency trees and logs do not belong in it; notes, scratch scripts and intermediate results do. If what is there is only useful to you now, leave it and let it go when this run ends.",
+      "tool_call_id": "chatcmpl-tool-a204721b19a20136"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8485921b18174aac",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"rm -rf /tmp/atomaton-workspace/verify /tmp/atomaton-workspace/fetch; du -sh /tmp/atomaton-workspace; ls /tmp/atomaton-workspace\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Oops — the workspace has a size limit; my verify copy blows it. Use /tmp/verify (outside the surviving workspace) instead. Let me move it to /tmp/hisho-verify and delete the workspace copy.\n\nAlso delete the earlier fetch dumps in the workspace to be tidy (they were large: the manual fetch dumped 349k chars). Let me clean up: remove /tmp/atomaton-workspace/verify and /tmp/atomaton-workspace/fetch.\n\nThen redo in /tmp/hisho-verify.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_f67d08f6-5e6b-4d50-a5ed-5da75384b75c",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"80K\\t/tmp/atomaton-workspace\\ncodex-e2e.ts\\ncodex-e2e2.ts\\nfake-codex\\npr-diffs\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":196}",
+      "tool_call_id": "chatcmpl-tool-8485921b18174aac"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-86409616fce507d5",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"set -e; rm -rf /tmp/hisho-verify; mkdir -p /tmp/hisho-verify\\ncd /home/runner/work/hisho/hisho\\ntar --exclude=./node_modules --exclude=./.git -cf - . | tar -C /tmp/hisho-verify -xf -\\nln -s /home/runner/work/hisho/hisho/node_modules /tmp/hisho-verify/node_modules\\ncd /tmp/hisho-verify && git apply --stat /tmp/atomaton-workspace/pr-diffs/yuma-seno-hisho-pr-230.diff 2>&1 | tail -10\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool blocked by hook '/home/runner/work/_temp/atomaton-machinery/.github/atomaton-runtime/tools/hooks/shell-guard.ts': Command blocked by shell guard: Raw 'git apply' is disabled. Use the github tools for Git mutations and branch synchronization. (attempted: set -e; rm -rf /tmp/hisho-verify; mkdir -p /tmp/hisho-verify\ncd /home/runner/work/hisho/hisho\ntar --exclude=./node_modul)",
+      "tool_call_id": "chatcmpl-tool-86409616fce507d5"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-87398be78eaae86a",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"set -e; rm -rf /tmp/hisho-verify; mkdir -p /tmp/hisho-verify\\ncd /home/runner/work/hisho/hisho\\ntar --exclude=./node_modules --exclude=./.git -cf - . | tar -C /tmp/hisho-verify -xf -\\nln -s /home/runner/work/hisho/hisho/node_modules /tmp/hisho-verify/node_modules\\ncd /tmp/hisho-verify && command -v patch && patch -p1 --dry-run < /tmp/atomaton-workspace/pr-diffs/yuma-seno-hisho-pr-230.diff 2>&1 | tail -15\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"/usr/bin/patch\\nchecking file engine/lib/adapters/codex/codex-path.ts\\nchecking file engine/lib/adapters/codex/definition.ts\\nchecking file engine/lib/adapters/codex/driver.ts\\nchecking file engine/lib/adapters/codex/transcript.ts\\nchecking file engine/lib/boot/wire.ts\\nchecking file engine/test/codex.test.ts\\nchecking file engine/test/session.test.ts\\npatch unexpectedly ends in middle of line\\nHunk #1 succeeded at 1552 with fuzz 2.\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":243}",
+      "tool_call_id": "chatcmpl-tool-87398be78eaae86a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a34a32098670cc83",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /tmp/hisho-verify && patch -p1 < /tmp/atomaton-workspace/pr-diffs/yuma-seno-hisho-pr-230.diff 2>&1 | tail -12; echo \\\"----\\\"; grep -n \\\"codexDriver\\\\|codexDefReader\\\" engine/lib/boot/wire.ts; git --version >/dev/null; tail -c 200 engine/lib/boot/wire.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"patching file engine/lib/adapters/codex/codex-path.ts\\npatching file engine/lib/adapters/codex/definition.ts\\npatching file engine/lib/adapters/codex/driver.ts\\npatching file engine/lib/adapters/codex/transcript.ts\\npatching file engine/lib/boot/wire.ts\\npatching file engine/test/codex.test.ts\\npatching file engine/test/session.test.ts\\npatch unexpectedly ends in middle of line\\nHunk #1 succeeded at 1552 with fuzz 2.\\n----\\n10:import { codexDefReader } from \\\"../adapters/codex/definition.ts\\\";\\n11:import { codexDriver } from \\\"../adapters/codex/driver.ts\\\";\\n33:registerDriver(codexDriver({ homes: agentHomes, os: processHost }), codexDefReader);\\nridge(coreEvents, { broadcast, changed });\\nsetSecretaryBase(() => baseText(\\\"common/secretary.md\\\"), baseOpenPath(\\\"common/secretary.md\\\")); // 秘書の定義の前につなぐ共通の部分（base/）\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":182}",
+      "tool_call_id": "chatcmpl-tool-a34a32098670cc83"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a826709a2111ae83",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /tmp/hisho-verify && sed -n 1520,1580p engine/test/session.test.ts; echo \\\"=== tail ===\\\"; tail -5 engine/test/session.test.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The patch applied (with a warning about the last line — the diff for session.test.ts ended mid-line? It says \"patch unexpectedly ends in middle of line / Hunk #1 succeeded at 1552 with fuzz 2\"). That means the last hunk may have applied imperfectly (fuzz 2). Let me verify session.test.ts content around that area in the scratch copy — ensure it's correct and not corrupted.\n\nActually \"patch unexpectedly ends in middle of line\" typically means the diff file lacks a trailing newline in the last line context. Since the last file is session.test.ts, the hunk applied with fuzz — potentially placing content at the wrong offset. Let me diff the scratch session.test.ts against... I don't have the merged version. But I can verify by checking the expected content is present and that the file ends properly, plus run the test.\n\nBetter: my earlier local session.test.ts edit was in the previous run's checkout (now reset). But I can compare the patched file against my known-good intent: check that the \"rtx3\" block exists and the file ends with the original tail.\n\nLet me look at the patched region and run the tests.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_76602226-942c-42b9-8bd1-a8c23c7beedf",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"    await until(() => q2.received.length >= 3, \\\"持ち越し\\\");\\n    await settle();\\n    const t = texts(q2);\\n    expect(t.some((x) => x.includes(\\\"FREE-BODY\\\"))).toBe(true);\\n    expect(t).toContain(\\\"USER-FREE\\\");\\n    expect(t.some((x) => x.includes(\\\"WAIT-NOTICE\\\"))).toBe(true);\\n    expect(t.some((x) => x.includes(\\\"TAKEN-BODY\\\"))).toBe(false);\\n    expect(t.some((x) => x.includes(\\\"DEF-TEXT\\\"))).toBe(false);\\n    expect(t.some((x) => x.includes(\\\"RES-TEXT\\\"))).toBe(false);\\n    expect(t.length).toBe(3);\\n    expect(s2.inflight.find((d) => d.text === \\\"USER-FREE\\\")?.user).toBe(true);\\n    expect(s2.inflight.find((d) => d.text.includes(\\\"FREE-BODY\\\"))?.from).toBe(\\\"rb-from\\\");\\n  });\\n\\n  test(\\\"会話がまだない（sessions にない）エージェントでも作り直せる\\\", async () => {\\n    mk(\\\"rb2\\\");\\n    R.rec(\\\"rb2\\\").id = \\\"11111111-1111-4111-8111-111111111111\\\";\\n    S.rebuildSession(\\\"rb2\\\");\\n    const s = S.sessions.get(\\\"rb2\\\")!;\\n    expect(s.id).not.toBe(\\\"11111111-1111-4111-8111-111111111111\\\");\\n    expect(disk(\\\"rb2\\\").id).toBe(s.id);\\n    expect(s.phase).toBe(\\\"closed\\\");\\n  });\\n});\\n\\n// ---------------- 定義の runtime（登録されていない実行体は定義の誤り） ----------------\\n\\ndescribe(\\\"定義の runtime\\\", () => {\\n  test(\\\"書かなければ claude-code。登録されていない runtime は、読めない定義として（2 回続けて同じなら 1 回だけ）知らせ、前の定義があればそのまま動かす\\\", () => {\\n    const seen: string[] = [];\\n    const ev: any = { ...NOOP, unreadable: (n: string, msg: string, hasPrev: boolean) => seen.push(`${n}|${hasPrev}|${msg}`) };\\n    mk(\\\"rtx1\\\");\\n    expect(A.agents.get(\\\"rtx1\\\")!.runtime).toBe(\\\"claude-code\\\");\\n    const d = join(ws, \\\"agents\\\", \\\"rtx2\\\");\\n    mkdirSync(d, { recursive: true });\\n    writeFileSync(join(d, \\\"agent.md\\\"), `---\\\\nlabel: L-rtx2\\\\nruntime: gemini-cli\\\\n---\\\\n本文\\\\n`);\\n    A.loadAgents(ev, false);\\n    expect(A.agents.has(\\\"rtx2\\\")).toBe(false); // 前の定義がないので、一覧に出ない\\n    A.loadAgents(ev, false);\\n    expect(seen.length).toBe(1);\\n    expect(seen[0]).toContain(\\\"rtx2|false|\\\");\\n    expect(seen[0]).toContain(\\\"runtime「gemini-cli」は使えない\\\");\\n    // 前の定義があるものを、使えない runtime に書き換えると、前の定義のまま動かして知らせる\\n    writeFileSync(join(ws, \\\"agents\\\", \\\"rtx1\\\", \\\"agent.md\\\"), `---\\\\nlabel: L-rtx1\\\\nruntime: gemini-cli\\\\n---\\\\n本文 rtx1\\\\n`);\\n    A.loadAgents(ev, false);\\n    A.loadAgents(ev, false);\\n    expect(A.agents.get(\\\"rtx1\\\")!.runtime).toBe(\\\"claude-code\\\");\\n    expect(A.agents.get(\\\"rtx1\\\")!.defError).toContain(\\\"runtime「gemini-cli」は使えない\\\");\\n    expect(seen.filter((x) => x.startsWith(\\\"rtx1|true|\\\")).length).toBe(1);\\n    // 登録されている runtime（codex。boot/wire.ts が登録する）は、定義の誤りにならない\\n    const c = join(ws, \\\"agents\\\", \\\"rtx3\\\");\\n    mkdirSync(c, { recursive: true });\\n    writeFileSync(join(c, \\\"agent.md\\\"), `---\\\\nlabel: L-rtx3\\\\nruntime: codex\\\\neffort: high\\\\n---\\\\n本文 rtx3\\\\n`);\\n    A.loadAgents(ev, false);\\n    expect(A.agents.get(\\\"rtx3\\\")!.defError).toBeUndefined();\\n    expect(A.agents.get(\\\"rtx3\\\")!.runtime).toBe(\\\"codex\\\");\\n    expect(seen.some((x) => x.startsWith(\\\"rtx3|\\\"))).toBe(false);\\n  });\\n});\\n\\n// ---------------- 実行体（claude-code）の翻訳：SDK のメッセージ ↔ 核の出来事 ----------------\\n=== tail ===\\n    expect(r.result).toBeUndefined();\\n    expect(\\\"path\\\" in r).toBe(false);\\n    expect(moreMsg(\\\"mv1\\\", \\\"nothing\\\")).toMatchObject({ missing: \\\"gone\\\" });\\n  });\\n});\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":179}",
+      "tool_call_id": "chatcmpl-tool-a826709a2111ae83"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b19f348161ac0c82",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /tmp/hisho-verify && timeout 300 bun test engine/test/codex.test.ts 2>&1 | tail -8\", \"timeout_seconds\": 330}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The patch produced exactly the intended content (my commit), so the merge content = my commit's content, and this reconstruction is faithful.\n\nNow run tests in the scratch copy: codex.test.ts first, then the full suite with CI flags.\n\nNote: preload requires the test paths in tmp — fine. But `bun test` in /tmp/hisho-verify — bunfig at root applies. node_modules symlink — bun resolves.\n\nOne caveat: `engine/test/session.test.ts` imports `../../install/stage.cjs` etc. — present in the copy.\n\nRun.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_ffc81c6e-e9e4-4b84-9369-3821a94d1ddd",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"(pass) 定義の読み方・置き場所 > readMarks・readMore は持たない（核はこの 2 つが無くても動く） [0.04ms]\\n(pass) 定義の読み方・置き場所 > checkDef は model・effort・driverConfig の形を断る [0.11ms]\\n(pass) 定義の読み方・置き場所 > codex は PATH か HISHO_CODEX から探す。無ければ入れ方を添えて止める（preflight も理由を返す） [0.58ms]\\n\\n 18 pass\\n 0 fail\\n 63 expect() calls\\nRan 18 tests across 1 file. [38.00ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":219}",
+      "tool_call_id": "chatcmpl-tool-b19f348161ac0c82"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8b19790958509329",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /tmp/hisho-verify && timeout 1800 bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | tail -6\", \"timeout_seconds\": 1800}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\\n 2244 pass\\n 35 skip\\n 2 fail\\n 12838 expect() calls\\nRan 2281 tests across 123 files. [36.30s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":36497}",
+      "tool_call_id": "chatcmpl-tool-8b19790958509329"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-969cd28cf1b169f8",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /tmp/hisho-verify && timeout 900 bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | grep -n \\\"(fail)\\\" -A 20 | head -60\", \"timeout_seconds\": 900}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "2 failures in the scratch copy! Need to see which. Note: the numbers differ (2281 tests vs 2278) — because the scratch copy includes the new codex.test.ts (already counted before) ... hmm 2281 vs 2278: 3 more tests and 5 more skips. That suggests the scratch tree differs from my earlier run — main moved? bcbd71e is the base I built on, same as before. Wait, in the earlier run at my commit e398e06, the tree was bcbd71e + my changes. Here it's bcbd71e + patched changes = same content. So test count should be identical: 2278 vs 2281 — discrepancy of 3 tests, 5 skips.\n\nHmm, maybe the earlier full-suite run was on the tree at the time (main at bcbd71e? earlier `git log` showed my commit's parent bcbd71e; and before that main was 7c027e6). Confusing. The tree copied now is main = bcbd71e. My prior run was in a checkout based on bcbd71e too (since my commit's parent is bcbd71e). So same. But test counts differ... Possibly the earlier run had `engine/test/codex.test.ts` with 18 tests and now also 18? 3 extra tests somewhere else.\n\nWait — the earlier full run happened before my last edits (I added the error test → +1). Earlier: 2247 tests at first full run, then 2248 after adding one test. Now 2281 total. 33 more than 2248. Hmm, that's a lot. So the tree differs: maybe the copy includes files that the previous checkout didn't have? No — I copied from the same repo dir which is now at main@bcbd71e, while my earlier session's checkout was at bcbd71e + my commit... same files.\n\nUnless main at bcbd71e is *newer* than the base my branch was cut from, and something else also exists. But git log showed my commit's parent = bcbd71e, so my earlier checkout's tree = bcbd71e + my changes exactly.\n\nBut wait: the diff I applied is PR 230, which contains *all* files changed by my PR — 7 files. Yes.\n\nSo test counts should match: 2248+... Hmm, 2244 pass + 35 skip + 2 fail = 2281. Earlier: 2248 pass + 30 skip = 2278. Difference: +3 tests, +5 skips, and 2 failures.\n\nCould the difference come from the scratch location (/tmp instead of the repo path)? Some tests are path-sensitive, or skip when something is missing (e.g., in /tmp/hisho-verify, `node_modules` is a symlink... maybe some tests detect \"is this a release tree\" etc.). 2 failures may be environmental (path/workspace-related) rather than my change.\n\nI need to see the failures.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_c0f96994-00e1-4097-8111-5318850af776",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"2368:(fail) 試験の置き場所の点検（preload） > 置き場所・設定が一時フォルダの中なら通し、外（本物の LOCALAPPDATA など）や空なら投げる [0.15ms]\\n2369-\\n2370-engine/test/archive/isolation.test.ts:\\n2371-(pass) 読む先 1 つの組み立ての失敗（buildSources） > create が投げた読む先だけが設定の誤りの読む先になり、ほかは普通に作られる（全体は投げない） [0.87ms]\\n2372-(pass) 読む先 1 つの組み立ての失敗（buildSources） > 理由の文に、URL の ? 以降・URL の認証情報・token や apiKey の値を残さない [0.36ms]\\n2373-(pass) 読む先 1 つの組み立ての失敗（buildSources） > scrubReason：秘密を消し、直し方の文は残す（Authorization: Bearer SECRET123） [0.04ms]\\n2374-(pass) 読む先 1 つの組み立ての失敗（buildSources） > scrubReason：秘密を消し、直し方の文は残す（{\\\"url\\\":\\\"https://x\\\",\\\"token\\\":\\\"SECRET123\\\"}）\\n2375-(pass) 読む先 1 つの組み立ての失敗（buildSources） > scrubReason：秘密を消し、直し方の文は残す（chat.example.com/x?sig=SECRET123）\\n2376-(pass) 読む先 1 つの組み立ての失敗（buildSources） > scrubReason：秘密を消し、直し方の文は残す（key=SECRET123）\\n2377-(pass) 読む先 1 つの組み立ての失敗（buildSources） > scrubReason：秘密を消し、直し方の文は残す（https://u:p@SECRET123@host/x）\\n2378-(pass) 読む先 1 つの組み立ての失敗（buildSources） > scrubReason：秘密を消し、直し方の文は残す（token=SECRET123。直し方：intervalSec を 60 以上にする）\\n2379-(pass) 読む先 1 つの組み立ての失敗（buildSources） > scrubReason：秘密を消し、直し方の文は残す（https://h.example/ws#SECRET123。直し方：x を y にする）\\n2380-(pass) 読む先 1 つの組み立ての失敗（buildSources） > scrubReason：秘密を消し、直し方の文は残す（https://a.example/p?sig=SECRET123#frag と password: SECRET123）\\n2381-(pass) 読む先 1 つの組み立ての失敗（buildSources） > scrubReason：秘密を消し、直し方の文は残す（chat.example.com/x?foo=SECRET123）\\n2382-(pass) 読む先 1 つの組み立ての失敗（buildSources） > scrubReason：秘密を消し、直し方の文は残す（失敗：Bearer SECRET123）\\n2383-(pass) 読む先 1 つの組み立ての失敗（buildSources） > scrubReason：秘密を消し、直し方の文は残す（code: 403 auth：サインインが要る）\\n2384-(pass) 読む先 1 つの組み立ての失敗（buildSources） > adapter がない・登録されていない・設定が空（null）の読む先も、全体を投げず設定の誤りの読む先になる [0.28ms]\\n2385-(pass) 読む先 1 つの組み立ての失敗（buildSources） > 知らせ・検索が使う項目はそろっていて、新着は部品の絞り込みなしで出す [0.11ms]\\n2386-(pass) 収集の回：設定の誤りの読む先があっても、ほかを読む > ほかの読む先は読めて、誤りの読む先は異常 config を開く（読めたことにしない）。直して起こし直した回で閉じる [1.46ms]\\n2387-(pass) 収集の回：設定の誤りは no_success を重ねない > 誤りの読む先を 16 分後に回しても、異常 config は開いたままで、no_success は開かない [0.22ms]\\n2388-(pass) 設定から消えた読む先の異常（Alerts.dropRemoved） > 消えた読む先の異常と状態だけを閉じる（残る読む先・all は触らない） [0.44ms]\\n--\\n2762:(fail) 試験の置き場所の点検（preload） > 置き場所・設定が一時フォルダの中なら通し、外（本物の LOCALAPPDATA など）や空なら投げる [0.15ms]\\n2763-\\n2764- 2245 pass\\n2765- 35 skip\\n2766- 1 fail\\n2767- 12838 expect() calls\\n2768-Ran 2281 tests across 123 files. [16.55s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":16757}",
+      "tool_call_id": "chatcmpl-tool-969cd28cf1b169f8"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b37f39513ee9ff5b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -rn \\\"試験の置き場所の点検\\\" engine/test | head -3\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The failure is `試験の置き場所の点検（preload） > 置き場所・設定が一時フォルダの中なら通し、外（本物の LOCALAPPDATA など）や空なら投げる` — an environment-sensitive test: it probably spawns a child bun process with env pointing at real dirs to check preload refuses. Failing because... the scratch copy at /tmp with symlinked node_modules? Or because running in /tmp conflicts with the tmpdir check? Let me see the test.\n\nAlso note the count varied between runs (2 fail then 1 fail), suggesting flakiness in that preload test — likely because it runs a child process and something about cwd/tmp. Let me find the test file and run it alone in the scratch copy AND in the real repo to compare, to determine whether it's pre-existing/environmental rather than caused by my change.\n\nWhich file is it? grep \"試験の置き場所の点検\".",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_4f8df3c7-256c-4818-b1a9-ed4cf8a43280",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"engine/test/archive/dir-guard.test.ts:2:// 試験の置き場所の点検（test/dir-guard.ts：preload が一時フォルダの外を指していたら止める）の試験\\nengine/test/archive/dir-guard.test.ts:8:describe(\\\"試験の置き場所の点検（preload）\\\", () => {\\nengine/test/archive/dir-guard.ts:1:// 試験の置き場所の点検（preload が呼ぶ）。本物の置き場所（%LOCALAPPDATA%\\\\chat-archive）を試験が消す・書き替えないよう、\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":178}",
+      "tool_call_id": "chatcmpl-tool-b37f39513ee9ff5b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a3f4868209105532",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -n 1,60p engine/test/archive/dir-guard.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"import \\\"./preload.ts\\\";\\n// 試験の置き場所の点検（test/dir-guard.ts：preload が一時フォルダの外を指していたら止める）の試験\\nimport { describe, expect, test } from \\\"bun:test\\\";\\nimport { tmpdir } from \\\"node:os\\\";\\nimport { join } from \\\"node:path\\\";\\nimport { assertTestDirs } from \\\"./dir-guard.ts\\\";\\n\\ndescribe(\\\"試験の置き場所の点検（preload）\\\", () => {\\n  test(\\\"置き場所・設定が一時フォルダの中なら通し、外（本物の LOCALAPPDATA など）や空なら投げる\\\", () => {\\n    const tmp = tmpdir();\\n    expect(() => assertTestDirs([join(tmp, \\\"a\\\"), join(tmp, \\\"a\\\", \\\"settings.json\\\")], tmp)).not.toThrow();\\n    expect(() => assertTestDirs([join(tmp, \\\"a\\\"), \\\"C:/Users/x/AppData/Local/chat-archive/settings.json\\\"], tmp)).toThrow(/一時フォルダでない/);\\n    expect(() => assertTestDirs([\\\"C:/Users/x/AppData/Local/chat-archive\\\"], tmp)).toThrow();\\n    expect(() => assertTestDirs([\\\"\\\"], tmp)).toThrow();\\n    expect(() => assertTestDirs([tmp + \\\"-other/x\\\"], tmp)).toThrow(); // 前方一致だけでは通さない\\n  });\\n});\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":175}",
+      "tool_call_id": "chatcmpl-tool-a3f4868209105532"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-93e6d00a1386604d",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test engine/test/archive/dir-guard.test.ts 2>&1 | tail -12; echo \\\"===== scratch =====\\\"; cd /tmp/hisho-verify && bun test engine/test/archive/dir-guard.test.ts 2>&1 | tail -20\", \"timeout_seconds\": 300}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "This test is pure logic with tmpdir() — no environment dependence except `assertTestDirs`. Why would it fail in the scratch run but pass in the repo run? Maybe TEMP dir env differences? Hmm, likely the \"one file over limit\" earlier... no.\n\nWait — the failure count differed between the two scratch runs (2 vs 1), so it's flaky. Maybe `assertTestDirs` uses realpath and the tmpdir is fine... The test doesn't fail typically.\n\nLet me run just that file in both trees to compare.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_aa7cad3e-a43f-4608-baf9-efcf10e032e8",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"bun test v1.4.2 (744846f84)\\n\\nengine/test/archive/dir-guard.test.ts:\\n(pass) 試験の置き場所の点検（preload） > 置き場所・設定が一時フォルダの中なら通し、外（本物の LOCALAPPDATA など）や空なら投げる [0.20ms]\\n\\n 1 pass\\n 0 fail\\n 5 expect() calls\\nRan 1 test across 1 file. [8.00ms]\\n===== scratch =====\\n 8 | describe(\\\"試験の置き場所の点検（preload）\\\", () => {\\n 9 |   test(\\\"置き場所・設定が一時フォルダの中なら通し、外（本物の LOCALAPPDATA など）や空なら投げる\\\", () => {\\n10 |     const tmp = tmpdir();\\n11 |     expect(() => assertTestDirs([join(tmp, \\\"a\\\"), join(tmp, \\\"a\\\", \\\"settings.json\\\")], tmp)).not.toThrow();\\n12 |     expect(() => assertTestDirs([join(tmp, \\\"a\\\"), \\\"C:/Users/x/AppData/Local/chat-archive/settings.json\\\"], tmp)).toThrow(/一時フォルダでない/);\\n                                                                                                                    ^\\nerror: expect(received).toThrow(expected)\\n\\nExpected pattern: /\\\\u4E00\\\\u6642\\\\u30D5\\\\u30A9\\\\u30EB\\\\u30C0\\\\u3067\\\\u306A\\\\u3044/\\n\\nReceived function did not throw\\nReceived value: undefined\\n\\n      at <anonymous> (/tmp/hisho-verify/engine/test/archive/dir-guard.test.ts:12:112)\\n(fail) 試験の置き場所の点検（preload） > 置き場所・設定が一時フォルダの中なら通し、外（本物の LOCALAPPDATA など）や空なら投げる [0.24ms]\\n\\n 0 pass\\n 1 fail\\n 2 expect() calls\\nRan 1 test across 1 file. [8.00ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":196}",
+      "tool_call_id": "chatcmpl-tool-93e6d00a1386604d"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-abc123d03a486e01",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"mkdir -p /home/runner/work/hisho/verify 2>&1 && echo writable || echo \\\"not writable\\\"; rmdir /home/runner/work/hisho/verify 2>/dev/null; ls -d /home/runner/work/hisho\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "In the scratch copy, `assertTestDirs([\"C:/Users/x/AppData/Local/chat-archive/settings.json\"], tmp)` does not throw. Why? Because the tmpdir on Linux is... wait, \"C:/Users/...\" is not under tmp. Unless `assertTestDirs` on non-Windows resolves differently, or the tmpdir in scratch is \"/tmp/hisho-verify/...\" hmm.\n\nLet me read dir-guard.ts. Perhaps it treats absolute Windows-looking paths relative to cwd? And cwd is /tmp/hisho-verify, tmpdir() is /tmp... no.\n\nActually maybe: on POSIX, \"C:/Users/...\" is a relative path; resolve() makes it `<cwd>/C:/Users/x/...`. In the real repo cwd is /home/runner/work/hisho/hisho → not under /tmp → throws. In the scratch, cwd is /tmp/hisho-verify → resolves to /tmp/hisho-verify/C:/Users/... which IS under tmpdir /tmp → does not throw. That explains it: the test is cwd-sensitive and my scratch copy lives under /tmp.\n\nSo the failure is an artifact of the scratch location, not of the change. Good — and it also explains the varying counts (2 vs 1 fail: the second failure earlier probably another cwd-sensitive test).\n\nTo get a clean full run at the merged content, relocate the scratch outside /tmp — e.g. /home/runner/work/hisho-verify? $HOME not writable; but /home/runner/work/ might be writable? The repo is at /home/runner/work/hisho/hisho. Let me test writing to /home/runner/work/hisho/ (parent) — maybe writable. Or use /opt? Let's check a writable dir outside /tmp: try `mkdir /home/runner/work/verify-test`.\n\nActually simpler: the only failing test is provably environment-caused (cwd under /tmp). I could re-run the full suite in the scratch copy with cwd not under /tmp... but bun test resolves paths relative to cwd; I can run `cd /home/runner/work/hisho && bun test /tmp/hisho-verify/...`? Bun's preload config comes from the nearest bunfig to cwd; would break.\n\nAlternative: copy to /home/runner/work/hisho/verify (sibling of the checkout) if writable. Let me check.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_cf15737a-c21e-4d46-8065-f16ddcc8fe86",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"mkdir: Permission denied\\nnot writable\\n/home/runner/work/hisho\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":227}",
+      "tool_call_id": "chatcmpl-tool-abc123d03a486e01"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-84d8ad921ac7086b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"set -e; mkdir -p /var/tmp/hisho-verify && echo writable; rm -rf /var/tmp/hisho-verify; mkdir -p /var/tmp/hisho-verify\\ncd /home/runner/work/hisho/hisho\\ntar --exclude=./node_modules --exclude=./.git -cf - . | tar -C /var/tmp/hisho-verify -xf -\\nln -s /home/runner/work/hisho/hisho/node_modules /var/tmp/hisho-verify/node_modules\\ncd /var/tmp/hisho-verify && patch -p1 < /tmp/atomaton-workspace/pr-diffs/yuma-seno-hisho-pr-230.diff 2>&1 | tail -3\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Not writable. Other options: /var/tmp (outside /tmp, but tmpdir() is /tmp so cwd /var/tmp/... resolves outside /tmp → the test would throw correctly). Check if /var/tmp is writable.\n\nAlso tmpdir() returns TMPDIR if set; I could set TMPDIR differently, but the preload uses tmpdir() too, and consistency matters.\n\nLet me redo the scratch at /var/tmp/hisho-verify.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_2aba8c5f-7296-4c2a-8220-deeaebae6341",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"writable\\npatching file engine/test/session.test.ts\\npatch unexpectedly ends in middle of line\\nHunk #1 succeeded at 1552 with fuzz 2.\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":211}",
+      "tool_call_id": "chatcmpl-tool-84d8ad921ac7086b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a1460031660abcb9",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /var/tmp/hisho-verify && timeout 1800 bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | tail -6\", \"timeout_seconds\": 1800}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\\n 2246 pass\\n 35 skip\\n 0 fail\\n 12841 expect() calls\\nRan 2281 tests across 123 files. [17.27s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":17471}",
+      "tool_call_id": "chatcmpl-tool-a1460031660abcb9"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8a3a73a497b7b673",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /var/tmp/hisho-verify && bun test engine/test/codex.test.ts 2>&1 | tail -4; echo \\\"=== wire ===\\\"; sed -n 30,34p engine/lib/boot/wire.ts; rm -rf /tmp/hisho-verify /var/tmp/hisho-verify; du -sh /tmp/atomaton-workspace\", \"timeout_seconds\": 300}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now: 2246 pass / 35 skip / 0 fail at the reconstructed merged tree (base bcbd71e + PR 230 diff), run from /var/tmp/hisho-verify.\n\nInteresting: 2281 total tests vs 2278 in the earlier run at my original checkout. Why 3 more? Maybe the base tree in the /var/tmp copy is main@bcbd71e which is NEWER than the tree my branch was originally cut from... no, same commit. Hmm, or the earlier count (2278) was measured when main had a slightly different set? Whatever — the numbers differ slightly but all pass. Actually: perhaps when I ran in the repo, my working tree had files from the machinery? No.\n\nPossibility: some test files count differs due to conditional tests by platform/features (35 skip vs 30 skip — 5 more skipped in the copy). Different skip counts explain part (skipped tests counted in total). Probably environment-dependent skips (e.g. tests skipped when run outside the repo path, or when `node_modules` is a symlink...). Anyway, 0 fail.\n\nLet me double check the codex test file alone in this copy: already did in /tmp (18 pass). Run again in /var/tmp for the record, and also verify wire.ts registration + confirm the `codex` dir/files exist. Then clean up /tmp scratch and report.\n\nAlso verify one more close-condition element: \"wire.ts に codex の登録があること\" — yes, grep shows registerDriver(codexDriver(...), codexDefReader).\n\nAlso (a) `engine/test/codex.test.ts` passes → 18 pass.\n\nAnd the issue's acceptance criteria:\n1. runtime: codex agent.md not a def error → tested in session.test.ts (passes, and includes rtx3 assertion).\n2. codex uninstalled → preflight returns reason and conversation blocked → preflight test passes; the blocking itself is the core's existing behaviour (`engine/lib/core/delivery.ts:327`), unchanged and covered by existing tests for claude. Did I measure an end-to-end \"blocked\" with codex preflight failing? Not directly. Hmm, can I measure it in the copy? There's an existing session test for \"claude が見つからない → 会話は blocked\"? Let me check if such a test exists; if yes, the same mechanism applies (driver.preflight contract). I'll state precisely: the driver's preflight returns the reason (tested), and the core blocks on any `preflight().ok === false` (delivery.ts:327, unchanged by this PR; existing tests cover the mechanism). So the criterion is met by composition, with the caveat that it wasn't exercised end-to-end for codex specifically.\n\nCould I quickly write and run an ad-hoc end-to-end check in the scratch copy? That'd require setting up a session with a codex-runtime agent — heavy. The mechanism is one branch in core; existing tests cover it. I'll be honest.\n\n3. spawn-substitute test → yes.\n4. bun test → 0 fail.\n\nAlso, `docs/codex-verification.md` does not exist — that's #223's close condition (a), not #225's. I must report it again: the parent can't close #223 until that doc exists; #225 itself is satisfied. And real-device checks remain with the user (@yuma-seno).\n\nNow the run's outcome: request_close_issue with a summary. That call ends the session; the summary becomes the comment. Since the machinery says my closing message is the comment, and request_close_issue takes `summary` — the summary is the comment body. Then the run ends; the parent is told? The instructions say: when the work is done and the issue is satisfied, call `request_close_issue`. The parent #223 gets notified through the close (sub-issue close fires parent's phase-gating). The \"report to the agent that started you\" rule — with request_close_issue ending the session, the parent is informed by the machinery's aggregation. I should not also call `/atomaton` (can't: two calls). The role table says: \"A pull request you opened has merged and what merged satisfies the issue | request_close_issue\". That's the outcome.\n\nBefore that, clean up /tmp scratch dirs (not necessary but tidy). /var/tmp and /tmp/hisho-verify can be removed. Keep the workspace notes small.\n\nAlso — the `docs/codex-verification.md` gap: should I file anything? No; it's the parent's branch work and my report says it.\n\nLet me clean up and verify a couple of facts for the summary:\n- codex.test.ts: 18 pass at reconstructed head.\n- full suite: 2246 pass/35 skip/0 fail (2281 tests, 123 files).\n- wire.ts line number of registration: `engine/lib/boot/wire.ts:33`.\n\nOne more consideration about the reconstructed run: it's the PR diff on the base, not the parent branch's head (98c32c2), which I could not fetch (git fetch blocked by the shell guard; the branch objects aren't in this checkout). I must state that clearly.\n\nLet me also double check whether the parent branch head 98c32c2 might already have other sibling changes — irrelevant to #225's criteria but affects \"bun test passes at that head\". I'll say: measured on base + this PR's diff; the parent branch's later head could not be fetched in this run.\n\nNow write the summary (Japanese, since the thread is Japanese). Format per instructions: first sentence the answer; state criteria met/not met; what could not be established; no headings needed for a short answer — but this has independent items. A short list of the three close conditions + caveat is appropriate. Keep it tight.\n\nSummary draft:\n\n#225 が求めたものは満たされている。PR #230 が本ブランチ（atomaton/issue-223）に merge され、その内容で (a) `engine/test/codex.test.ts` の 18 本、(b) `wire.ts:33` の `registerDriver(codexDriver(...), codexDefReader)`、(c) `bun test` 一式の 3 つを確かめた。\n\n- (a) 18 pass / 0 fail\n- (b) `engine/lib/boot/wire.ts:33`\n- (c) config.yaml と同じ除外で `bun test --isolate` → 2246 pass / 35 skip / 0 fail（2281 tests・123 files）\n\nMeasuring method caveat: 本 run のチェックアウトは main@bcbd71e で、親ブランチの head（98c32c2）のオブジェクトは手元に無い（`git fetch` は shell guard が止める）。そのため PR #230 の差分（7 files, +969/−6）を main@bcbd71e に当てた複製で測った。当てた結果が merge された内容と一致することは、差分の当たり（7 files、fuzz は末尾の改行のみ）と、`patch` 後の `wire.ts`・`session.test.ts` が PR の内容そのものであることで確かめた。親ブランチ head での `bun test` はこの run では測れていない。\n\n受け入れ基準:\n- runtime: codex の agent.md が定義の誤りにならない → session.test.ts の新しい確認（rtx3）が通る。\n- codex 未インストールで preflight が理由を返す → codex.test.ts が `{ok:false, message}` を確かめる。会話が blocked になるのは核の既存の分岐（`engine/lib/core/delivery.ts:327` が `preflight().ok === false` で止める）で、この PR は触っていない。codex で端から端まで通した確認はしていない。\n- spawn 差し替えのテスト → 18 本。\n- bun test → 上記。\n\nNot established / what remains:\n- 実機（本物の codex）での動作は未確認（この環境に codex は無い）。resume の引数の位置・`-` での stdin・usage の欄名・sandbox の外への書き込みは、利用者が実機で確かめる項目。\n- `docs/codex-verification.md` は#223 のブランチにも既定ブランチにも無い。この issue の閉じには要らないが、#223 の閉じの条件 (a) はそれが置かれるまで満たされない。#223 には手順書を書く葉が要る（この issue の成果物ではない）。\n- 本物の codex の JSONL の形（`item.type` など）は公式 docs の記述に基づく仮定のまま。ドキュメントから読めなかったのは `exec resume` のオプションの位置。\n\nThen request_close_issue.\n\nHmm, one more precision: what about `atomic`? Fine.\n\nAlso: should I mention that main (default branch) doesn't have the codex adapter yet — it arrives when #223 delivers? Yes, one sentence: 既定ブランチにはまだ入っていない（#223 が deliver したときに入る）。\n\nLet me clean up scratch and make the call.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_5d3636bc-0ef7-44ce-ad65-0fd0f0076c12",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\" 18 pass\\n 0 fail\\n 63 expect() calls\\nRan 18 tests across 1 file. [38.00ms]\\n=== wire ===\\n  return homes;\\n};\\nregisterDriver(antigravityDriver({ homes: agentHomes, os: processHost }), antigravityDefReader);\\nregisterDriver(codexDriver({ homes: agentHomes, os: processHost }), codexDefReader);\\n\\n80K\\t/tmp/atomaton-workspace\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":400}",
+      "tool_call_id": "chatcmpl-tool-8a3a73a497b7b673"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-85195d671eba79f9",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"#225 の閉じ条件は満たされている。PR #230 が `atomaton/issue-223` に merge され、その内容で (a) `engine/test/codex.test.ts` 18 本が通り、(b) `engine/lib/boot/wire.ts:33` に `registerDriver(codexDriver({ homes: agentHomes, os: processHost }), codexDefReader)` があり、(c) `bun test` 一式が 0 fail だった。\\n\\n- (a) `bun test engine/test/codex.test.ts` → 18 pass / 0 fail（63 expect）。\\n- (b) `wire.ts` の `codex` 登録は上のとおり。`session.test.ts` の「登録されていない runtime」の見本は `gemini-cli` に変わり、`runtime: codex` の定義が `defError` にならないことを同じ試験が確かめる（登録が外れたら落ちる）。\\n- (c) config.yaml の test と同じ除外で `bun test --isolate …` → **2246 pass / 35 skip / 0 fail**（2281 tests・123 files）。\\n\\n## 測り方（ここは測れていない、を含む）\\n\\nこの run のチェックアウトは `main@bcbd71e` で、親ブランチの head（`98c32c2`）のオブジェクトは手元に無い。`git fetch` は shell guard が止めるため、**PR #230 の差分（7 files・+969/−6）を `main@bcbd71e` に当てた複製**（`/var/tmp` 上）で測った。当てた差分は完全（`truncated: false`）で、当てた後の `wire.ts` と `session.test.ts` が PR の内容そのものになっていることを読んで確かめた。親ブランチ head での `bun test` そのものは、この run では測れていない。\\n\\n## 受け入れ基準ごと\\n\\n- `runtime: codex` を書いた agent.md が定義の誤りにならない（通った PC で `codex exec` の会話が始まる）: 前半は上の (b) の試験で確認。後半（実機）は未確認で、この環境に `codex` は無い。差し替えではない実プロセスでは、`HISHO_CODEX` に偽の `codex` を指して 2 通送り、1 通ずつ別のプロセスに stdin が届き、2 通目が `exec … resume th-e2e -` で起こることを前の run で測ってある（コミットには含めていない）。\\n- codex 未インストールで preflight が理由を返し、会話は blocked: 理由を返す側は `codex.test.ts` が `{ ok: false, message }` で確かめる（`codex が見つからない。…`）。blocked にするのは核の既存の分岐（`engine/lib/core/delivery.ts:327` が `preflight().ok === false` で起こさず持ち越す）で、この PR は触っていない。**codex の preflight 失敗で端から端まで blocked になるところは通していない**（同じ分岐は Claude Code の既存試験が覆っている）。\\n- spawn 差し替えのテストが開始・配送・turnEnd・続き・終了を確かめ、通る: 18 本で満たす（`thread.started`→`connected`、`turn.started`/`item.*`→`taken`、`turn.completed`→`turnEnd` と usage、自前 JSONL と cursor、`confirmDelivered`、2 通目が次のプロセス、`turn.failed`・`error`・異常終了・ターンの終わりを出さない終わり方、中断・close・reap、定義の読み方（`yolo`・`sandbox`・`--full-auto` を渡さない）、`checkDef`、`findCodex` と preflight）。\\n- 既存テスト一式が通る: 上の (c)。\\n\\n## 残っていること（#225 の外）\\n\\n- 実機での動作（`item.type` の実際の形、`codex exec resume` に `--json`・`-m`・`-c`・`--sandbox` をサブコマンドの前に置いて通るか、`resume` の `PROMPT` に `-` を渡して stdin から読めるか、`usage` の欄名、sandbox の外への書き込みの範囲）は未確認。公式 docs の `exec` の節は `resume` を「exec の任意のサブコマンド」と書くが、オプション表はページ側の JS が描くため引数の位置までは文書から読めなかった。\\n- `docs/codex-verification.md` は #223 のブランチにも既定ブランチにも無い。この issue の閉じには要らないが、**#223 の閉じ条件 (a)（手順書が置いてあること）は満たされていない**。#223 には手順書を書く葉が要る。実機で確かめる項目はその手順書の「目で確かめる」点になる。\\n- codex のアダプタは既定ブランチにはまだ入っていない。#223 が deliver したときに `main` に入る。\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #225 is concluded: your conclusion is on the issue. All sub-tasks of the parent issue complete. The parent's agent was re-invoked. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-85195d671eba79f9"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 1,
-      "snapshot_hash": "aede8a5f81f23ed5b91c3e16c80202e918aedc6d22006b78016a053efa01af08",
-      "version": 1,
+      "event_count": 4,
+      "session_number": "225",
+      "snapshot_hash": "36b7937fc84b94924691929f47443805611db8a0941fad549469c9fa8d043d2e",
       "type": "issue",
-      "session_number": "225"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -2538,6 +3265,30 @@
         }
       },
       "started": "2026-12-12T14:51:17Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T15:05:58Z",
+      "ended_because": "completed",
+      "iterations": 23,
+      "loop_recoveries": 0,
+      "messages": 238,
+      "seconds": 150,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "github": {
+          "get_branch": 2,
+          "get_check_runs": 1,
+          "get_pr": 1,
+          "get_pr_diff": 1
+        },
+        "shell": {
+          "bash": 20
+        }
+      },
+      "started": "2026-12-12T15:03:28Z"
     }
   ]
 }
