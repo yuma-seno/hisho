@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #213: Antigravity プロバイダを使えるようにする\n\nAntigravity をhisho でも使えるようにしてください。\nClaude Code と同じく、ローカルにあるものを使うイメージです。",
+      "content": "Issue #213: Antigravity プロバイダを使えるようにする\n**Labels:** atomaton/in-progress\n\nAntigravity をhisho でも使えるようにしてください。\nClaude Code と同じく、ローカルにあるものを使うイメージです。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-12T10:24:08Z",
@@ -478,22 +478,96 @@
     {
       "role": "assistant",
       "content": "リポジトリと Antigravity CLI の公式ドキュメントを調べました。エンジンには実行体の差し替え口（`RuntimeDriver`）が既にあり、`engine/lib/boot/wire.ts:15` で claude-code ドライバーを 1 つ登録している構造です。Antigravity CLI（`agy`）はヘッドレスの stream-json 入出力を持つので、この口に実装できます。ただし許可まわり（Claude Code では対話的な許可カードが使えるのに対し、`agy` のヘッドレスでは対話的な許可がなく、`--dangerously-skip-permissions` か settings の allow ルールに落ちる）など、設計上の決めどころがいくつかあります。\n\n/architect\n\nAntigravity プロバイダの実行体アダプタの設計を決めてください。#213 の work です。\n\n実装の入り口と制約は調べてあります:\n\n<details><summary>調べた内容（リポジトリ側）</summary>\n\n- 差し替え口: `engine/lib/core/ports.ts:14-94` の `RuntimeDriver` / `RuntimeSession` / `RuntimeEvent`。登録は `engine/lib/app/session.ts:67` の `registerDriver(d, reader)`（DefReader と対で登録）、実登録は `engine/lib/boot/wire.ts:15`。既存実装は `engine/lib/adapters/claude-code/driver.ts`（360 行）。\n- エージェント定義は `runtime` フィールドで実行体を選べる（`engine/lib/app/agents.ts:45`、既定 `claude-code`）。\n- claude-code を名前で決め打ちしている箇所: `agents.ts:26`（DEFAULT_RUNTIME）、`boot/init.ts:46`（RUNTIME）、`app/tool-kits.ts:42`（skillRoot が `base/claude-code/plugins/` を決め打ち）、`boot/base.ts:17`、`boot/runtime-setup.ts:2-3`、`boot/server.ts:10-11`（entry-check/startup-check）。\n- docs/design.md に第 2 実行体の追加手順の記述はない。\n\n</details>\n\n<details><summary>調べた内容（Antigravity CLI 側、公式 docs）</summary>\n\n- 実体は `agy` コマンド。ヘッドレス: `agy -p \"...\" --output-format stream-json`（NDJSON: `init` → `step_update`（`user_input`/`agent_response`/`tool`/`checkpoint`、`tool_info`・`subagent_info`・`usage` 付き）→ `result`）。\n- 持続会話: `--input-format stream-json --output-format stream-json` で 1 プロセス複数ターン（stdin に `{\"event\":\"user\",\"message\":{\"content\":...}}` を送り、`result` イベントでターン終了を知る）。stdin を閉じると終了（exit 0）。interrupt に相当する control イベントは stream 入力では未対応（送ると ERROR でセッション終了）。\n- 再開: `--conversation <id>` または `-c`。`--model`（例 `gemini-4-hydrogen-medium`）、`--effort` あり。\n- 許可: ヘッドレスには対話プロンプトがなく、取得できない承認はソフト拒否（stderr に通知して続行）。`--dangerously-skip-permissions` か `~/.gemini/antigravity-cli/settings.json` の `permissions.allow` ルールで事前許可。Claude Code の許可カード（`host.requestPermission`）との対応が最大の設計点。\n- 会話の保管場所・トランスクリプト形式は docs のこの範囲では未確認（`agy conversations list` サブコマンドはある）。\n\n</details>\n\n決めてほしいこと:\n\n1. 初期スコープ — 会話の開始・送信・ターン終了・モデル/effort 指定までの最小アダプタにするか、トランスクリプト表示・許可カード相当・usage まで Claude Code と同程度の面を揃えるか。最小面なら engineer に 1 リーフで渡せますが、許可の扱い（`--dangerously-skip-permissions` を既定にするか、settings の allow ルール案内にするか）だけは先に決めが必要です。\n2. トランスクリプトまわり — hisho は会話ファイルを直接読む設計（`readTranscript`/`readMarks`）。`agy` の会話保存形式に依存する読みを実装するか、stream-json の取り込みを控えにして画面を出すか。\n\n決まり次第、私がサブIssueに分解して engineer に渡します。",
-      "reasoning_content": "I now have a good picture. Key facts:\n\n- hisho's engine has a driver registry (RuntimeDriver interface), currently only claude-code. Adding Antigravity = new adapter under engine/lib/adapters/antigravity/, registered in wire.ts, agent definitions can select `runtime: \"antigravity\"`.\n- Antigravity CLI `agy` headless mode: `-p`, `--output-format stream-json` (NDJSON events: init/step_update/result), `--input-format stream-json` for multi-turn persistent process, `--conversation <id>` resume, `--model`, `--effort`, `--dangerously-skip-permissions` (headless has no interactive permission prompt — soft-denials or settings allow rules). Notably: no interactive permission callback in headless mode → hisho's permission cards flow won't work natively; need `--dangerously-skip-permissions` or allow rules.\n- Hardcoded claude-code spots: agents.ts DEFAULT_RUNTIME, boot/init.ts RUNTIME, tool-kits skillRoot, boot/base.ts, runtime-setup.ts, boot/server.ts entry-check/startup-check.\n- Concerns: transcript reading (readTranscript over agy's conversation storage), usage, subagent info via subagent_info, interrupt (SIGINT?), no streaming prompt injection? Actually stream-json input supports mid-session sending. Interrupt: Ctrl+C in TUI; headless streaming? Maybe sending control events is unsupported (\"control_request ... ERROR\"). So interrupt is limited.\n\nThis is a large feature — needs decomposition. It's not engineer-ready as one leaf: several decisions (how to handle permissions, transcript/session reading, which parts of the surface to support). Should I hand to architect? The role policy: hand to architect when \"one decision would move several parts at once, alternatives can't be told apart, or the code has no word for the concept yet\". Actually the concept exists (RuntimeDriver adapter). But scope decision: minimal driver vs full parity (permission cards, transcript view, usage). That's a product-scope decision. Hmm — but I could decompose: architect to decide the adapter design given Antigravity's headless constraints, then engineer implements.\n\nGiven the amount of unknowns (permissions mapping, transcript integration, session resume), I'll dispatch architect with the gathered facts. The issue is in Japanese; write in Japanese.\n\nAlso record findings in issue? The closing message covers it. Write architect handoff in Japanese with facts in details fold.",
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7650411518,
-        "agent": "atomaton"
+        "agent": "atomaton",
+        "github_comment_id": 7650464741
+      },
+      "reasoning_content": "I now have a good picture. Key facts:\n\n- hisho's engine has a driver registry (RuntimeDriver interface), currently only claude-code. Adding Antigravity = new adapter under engine/lib/adapters/antigravity/, registered in wire.ts, agent definitions can select `runtime: \"antigravity\"`.\n- Antigravity CLI `agy` headless mode: `-p`, `--output-format stream-json` (NDJSON events: init/step_update/result), `--input-format stream-json` for multi-turn persistent process, `--conversation <id>` resume, `--model`, `--effort`, `--dangerously-skip-permissions` (headless has no interactive permission prompt — soft-denials or settings allow rules). Notably: no interactive permission callback in headless mode → hisho's permission cards flow won't work natively; need `--dangerously-skip-permissions` or allow rules.\n- Hardcoded claude-code spots: agents.ts DEFAULT_RUNTIME, boot/init.ts RUNTIME, tool-kits skillRoot, boot/base.ts, runtime-setup.ts, boot/server.ts entry-check/startup-check.\n- Concerns: transcript reading (readTranscript over agy's conversation storage), usage, subagent info via subagent_info, interrupt (SIGINT?), no streaming prompt injection? Actually stream-json input supports mid-session sending. Interrupt: Ctrl+C in TUI; headless streaming? Maybe sending control events is unsupported (\"control_request ... ERROR\"). So interrupt is limited.\n\nThis is a large feature — needs decomposition. It's not engineer-ready as one leaf: several decisions (how to handle permissions, transcript/session reading, which parts of the surface to support). Should I hand to architect? The role policy: hand to architect when \"one decision would move several parts at once, alternatives can't be told apart, or the code has no word for the concept yet\". Actually the concept exists (RuntimeDriver adapter). But scope decision: minimal driver vs full parity (permission cards, transcript view, usage). That's a product-scope decision. Hmm — but I could decompose: architect to decide the adapter design given Antigravity's headless constraints, then engineer implements.\n\nGiven the amount of unknowns (permissions mapping, transcript integration, session resume), I'll dispatch architect with the gathered facts. The issue is in Japanese; write in Japanese.\n\nAlso record findings in issue? The closing message covers it. Write architect handoff in Japanese with facts in details fold.",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": " **決定:** 初期スコープは最小アダプタ 1 リーフにします。許可は `--dangerously-skip-permissions` を既定とせず、起動時に agent ごとの allow ルールを書く方式にします。トランスクリプトは、hisho 自身が stream-json を会話ごとの自前 JSONL に追記して読みます。`agy` の保存形式には依存しません。なお、`agy` の MCP 対応は私の調べでは確認できておらず、下記の前提 A として先に確認が要ります。\n\n私は `ports.ts` の 1〜110 行しか読んでおらず、claude-code ドライバーの実装は読んでいません。`agy` の挙動は #213 の本文にある公式 docs の要約に頼っています。実機では確かめていません。\n\n### 1. 初期スコープ\n**最小面を 1 リーフで渡します。** 範囲は次のとおりです。\n- `preflight`、`checkDef`、`start`、`send`、`close`、`reap`、`attachMemory`。\n- model と effort は起動引数で渡し、`modelLabel` と `effortLabel` を付けます。\n- `connected` は `init` イベントから、`turnEnd` は `result` から作ります。\n- `usage` は `result` の usage を `TurnUsage` に写します。`usage()` の口（UsageWindow）は付けません。\n- `registerDriver` は `wire.ts` に追加します。\n- `interrupt` は `agy` に stream 入力の control がないため、プロセスを kill して `--conversation` で再開します。`setModel` と `setEffort` は定義せず、ターン間でプロセスを再起動して効かせます。\n- `readMarks` と `readMore` は付けません。両方とも省略可能な口なので、核はなくても動くはずですが、そこは engineer が確認してください。\n\n**許可:** 許可カードは作りません。理由は 2 つあります。\n- 公式 docs の要約では、ヘッドレスの `agy` は承認が取れないとソフト拒否して続行するだけで、hisho に確認を返す口がありません。\n- `--dangerously-skip-permissions` を既定にすると、`hishoHome` への書き込みを断る制約（`LaunchSpec.hishoHome`）が壊れます。\n\n代わりに、起動時に `permissions.allow` ルールを agent の cwd、memoryDir、hisho の道具だけに絞って書きます。`hishoHome` は deny にします。\n\n**ただし、書く先が `~/.gemini/antigravity-cli/settings.json` というグローバルの 1 本だと、agent ごとに分けられません。** agent 別または workspace 別の settings があるかを、engineer が最初に確かめてください。\n- ある場合は、それに書きます。\n- ない場合は、`--dangerously-skip-permissions` を明示のオプション（`driverConfig`）にして、既定は拒否にします。このとき docs に「hishoHome 保護なし」と書きます。\n\n### 2. トランスクリプト\n**自前の JSONL を持つ方式にします。** `agy` の保存形式は未確認で、バージョンで変わりうるので、読む実装は作りません。ドライバーが stream-json の各行を `<agentHome>/…/<会話ID>.jsonl` に追記します。`readTranscript` はその cursor（バイト位置）で読み、`step_update` の `user_input`、`agent_response`、`tool` を `Item` に写します。`hasConversation` はこのファイルの有無を見ます。\n\nこの方式の代償は、会話履歴を hisho 側が持つため `agy` 本体の履歴と二重になること、そして hisho 外で `agy` を使った分は画面に出ないことです。後者は許容します。\n\n### 前提 A（先に確認してほしいこと）\n`LaunchSpec.tools`（hisho の道具）と `toolInstructions` を `agy` にどう渡すかが、私の調べた範囲では分かりません。MCP の stdio か HTTP を `agy` が受けられなければ、この agent は hisho の道具（返信、リマインドなど）を呼べず、実用になりません。\n\nengineer は着手前に、`agy` の MCP 設定方法を公式 docs か実機で確かめてください。MCP が使えないなら、実装に進まず `/architect` に戻してください。その場合は道具の渡し方を決め直すことになり、この決定は部分的に変わります。\n\n### 後回しにすること\n- claude-code を名前で決め打ちしている箇所（`tool-kits.ts:42`、`base.ts:17`、`boot/server.ts` など）の一般化。`agy` 用のスキルの置き場が必要になった時点で別 issue にします。\n- 許可カード相当の機能。`agy` 側に承認を返す口ができるまで待ちます。\n\n### 分解の指示\nsub-issue は 2 つにします。\n1. 前提 A と、許可の settings が agent 別に書けるかの調査。回答は issue のコメントで足ります。\n2. 上記の最小アダプタの実装。1 の結果を待ってから着手します。\n\n/atomaton\n上の決定をもとに sub-issue 2 本に分解して、1 を engineer に渡してください。\n\n<details><summary>却下した案</summary>\n\n- **`--dangerously-skip-permissions` を既定にする:** `hishoHome` への書き込みを断る制約と両立しません。\n- **`agy` の会話保存形式を直接読む:** docs で形式が確認できておらず、バージョンで変わるリスクがあります。\n- **claude-code と同程度の面を最初から揃える:** 許可カードと interrupt の口が `agy` 側にありません。揃えようとすると、土台の確認が済む前に作り込むことになります。\n\n</details>\n\n\n---\n_Tokens: 45058 total (42843 prompt + 2215 completion, 0 of the prompt cached)_\n_run by [architect](https://github.com/yuma-seno/hisho/actions/runs/48966547536) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:05:19Z",
+        "event_type": "issue_comment",
+        "id": 7650433982,
+        "layer": "github-context",
+        "source": "github"
       }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_ba2a391bcde542159ae77f5f",
+          "type": "function",
+          "function": {
+            "name": "create_sub_issue",
+            "arguments": "{\"body\":\"親Issue: #213（Antigravity プロバイダ）。architect の決定に基づく調査リーフ。実装（姉妹Issue）はこの結果を待って着手する。\\n\\n## 調べること（2点）\\n\\n1. **前提A: hisho の道具の渡し方**\\n   `agy`（Antigravity CLI）に MCP サーバ（stdio または HTTP）を登録して使えるかを、公式 docs（https://antigravity.google/docs/cli/、`agy mcp` サブコマンドあり）または実機で確かめる。hisho の道具（返信・リマインドなど、`LaunchSpec.tools` / `toolInstructions`）は MCP 経由で渡す想定。使えなければ、ここで止めて実装に進まず `/architect` に戻すこと（道具の渡し方を決め直す）。\\n2. **許可の settings が agent 別に書けるか**\\n   `~/.gemini/antigravity-cli/settings.json` はグローバル 1 本か。agent 別・workspace 別・`--project` 別・起動フラグで permissions.allow を変えられるか（`--sandbox`、env 変数、`AGENT_HOME` 相当の切り替えなども含む）。実機で `agy mcp` / settings の挙動を確かめられるなら確かめる。\\n\\n## 受け入れ基準\\n- MCP の可否と、使える場合の登録方法（コマンド・設定ファイル・形式）を、出典（docs の URL または実機の観察結果）付きで報告する。\\n- permissions.allow を agent ごとに分けられるかの結論を、同様に出典付きで報告する。\\n- MCP が不可の場合は、実装に進まず `/architect` に戻す（その報告もこのIssueに書く）。\\n\\n## close 条件\\n上記 2 点の報告がこのIssueのコメントにあり、architect の決定が確定または修正されたことが親に伝わること。報告だけで close する（コードを変えない）。\",\"title\":\"Antigravity: agy の MCP 対応と許可 settings の agent 別指定の調査\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Create two sub-issues: 1) 前提A + permissions settings investigation (engineer), 2) minimal adapter implementation (engineer, waits on 1 — but launch_sub_agent dispatches both; dependent child should be pending. Policy: launch only independent children; dependent waits. But launch_sub_agent is the only dispatch mechanism and ends session. Hmm — create both sub-issues, launch only child 1 now; child 2 launched on re-entry when child 1 closes.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":214,\"url\":\"https://github.com/yuma-seno/hisho/issues/214\",\"parent\":213}",
+      "tool_call_id": "call_ba2a391bcde542159ae77f5f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_95e92c9d13c24c97ade67bee",
+          "type": "function",
+          "function": {
+            "name": "create_sub_issue",
+            "arguments": "{\"body\":\"親Issue: #213（Antigravity プロバイダ）。architect の決定に基づく最小アダプタの実装。**#214（MCP・許可の調査）の結果を待って着手すること。** #214 で MCP が使えないと判明した場合は、このIssueは実装に進まない。\\n\\n## スコープ（最小面）\\n`engine/lib/adapters/antigravity/` に `RuntimeDriver` を実装し、`engine/lib/boot/wire.ts` で `registerDriver` する。実行体 ID は `antigravity`。\\n\\n- 実装する口: `preflight`、`checkDef`、`start`、`send`、`close`、`reap`、`attachMemory`、`hasConversation`、`confirmDelivered`、`readTranscript`、`release`、`modelLabel`、`effortLabel`。\\n- 起動: `agy --input-format stream-json --output-format stream-json` を 1 会話 1 プロセスで起こす。`--model` と `--effort` は `LaunchSpec.model` / `LaunchSpec.effort` から渡す。`setModel` / `setEffort` は定義しない（ターン間でプロセスを再起動して効かせる）。\\n- 会話イベント: `init` → `connected`、`result` → `turnEnd`、`step_update` の `agent_response` → テキスト。`result.usage` を `TurnUsage` に写す（`usage()` 口は付けない）。\\n- 送信: stdin に `{\\\"event\\\":\\\"user\\\",\\\"message\\\":{\\\"content\\\":...}}` を書く。ターン終了は `result` イベントで知る。\\n- interrupt: `agy` に stream 入力の control がないため、プロセスを kill し、次の送信で `--conversation <id>` で再開する。\\n- トランスクリプト: **hisho 自前の JSONL**。stream-json の各行を `<agentHome>/…/<会話ID>.jsonl` に追記し、`readTranscript` はその cursor（バイト位置）で読み、`step_update` の `user_input` / `agent_response` / `tool` を `Item` に写す。`agy` の会話保存形式は読まない。`hasConversation` はこのファイルの有無で判定。\\n- 許可: `--dangerously-skip-permissions` は既定にしない。#214 の調査結果に従い、agent 別 settings があればそこに、なければ `driverConfig` の明示オプションにして既定は拒否にする。`hishoHome`（`LaunchSpec.hishoHome`）への書き込みを断る制約を壊さないこと。\\n\\n## 確認事項（engineer の確認が必要）\\n- `readMarks` / `readMore` は省略可能な口。核がこれらなしで動くことを確認し、動かない場合は親に戻す。\\n- `readTranscript` の `Item` への写し方は、`engine/lib/adapters/claude-code/transcript.ts` と `engine/lib/core/ports.ts:78-94` の `RuntimeEvent` / `Item` の定義を参照して決める。\\n\\n## 後回し（このIssueではやらない）\\n- claude-code の決め打ち箇所（`app/tool-kits.ts:42`、`boot/base.ts:17`、`boot/server.ts` など）の一般化。\\n- 許可カード相当の機能。\\n\\n## 受け入れ基準\\n- 新規エージェント定義で `runtime: antigravity` を指定すると、hisho から `agy` の会話が始まり、送信→ターン終了→画面にテキストが出る。\\n- 会話の履歴が自前 JSONL に残り、次回の接続で続きから再開できる（`--conversation`）。\\n- 既存の claude-code 経路に影響がない（既存テストが通る）。\\n- `bun test` が通る。新規ドライバーのテストを `engine/test/` に足す（fake プロセスで stream-json の送受信を確認する形。実機の `agy` がない環境でも動くように）。\\n\\n## close 条件\\n上記の受け入れ基準を満たす pull request がマージされ、親ブランチ（#213 のブランチ）に届いていること。テストの実行結果を pull request に記すこと。\",\"title\":\"Antigravity: 最小実行体アダプタの実装（antigravity ドライバー）\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":215,\"url\":\"https://github.com/yuma-seno/hisho/issues/215\",\"parent\":213}",
+      "tool_call_id": "call_95e92c9d13c24c97ade67bee"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_3e26dfe1137d4b5983d149bb",
+          "type": "function",
+          "function": {
+            "name": "launch_sub_agent",
+            "arguments": "{\"tasks\":[{\"agent\": \"engineer\", \"issue\": 214}]}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"dispatched\":[\"#214→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
+      "tool_call_id": "call_3e26dfe1137d4b5983d149bb"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 2,
-      "snapshot_hash": "a8e91183481b8b9353b40157e0e4fb4bdfff7964d543385291c9c65eb6047745",
-      "version": 1,
+      "event_count": 3,
+      "session_number": "213",
+      "snapshot_hash": "f50d85f4114098fd0e2e084757c69ab00c3d9405926483ebc4cbe33fb1c98a79",
       "type": "issue",
-      "session_number": "213"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -529,6 +603,24 @@
         }
       },
       "started": "2026-12-12T11:00:08Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T11:07:35Z",
+      "ended_because": "completed",
+      "iterations": 3,
+      "loop_recoveries": 0,
+      "messages": 58,
+      "seconds": 55,
+      "server_calls": {
+        "atomaton": {
+          "launch_sub_agent": 1
+        },
+        "github": {
+          "create_sub_issue": 2
+        }
+      },
+      "started": "2026-12-12T11:06:40Z"
     }
   ]
 }
