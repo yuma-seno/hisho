@@ -1552,20 +1552,28 @@ describe("定義の runtime", () => {
     expect(A.agents.get("rtx1")!.runtime).toBe("claude-code");
     const d = join(ws, "agents", "rtx2");
     mkdirSync(d, { recursive: true });
-    writeFileSync(join(d, "agent.md"), `---\nlabel: L-rtx2\nruntime: codex\n---\n本文\n`);
+    writeFileSync(join(d, "agent.md"), `---\nlabel: L-rtx2\nruntime: gemini-cli\n---\n本文\n`);
     A.loadAgents(ev, false);
     expect(A.agents.has("rtx2")).toBe(false); // 前の定義がないので、一覧に出ない
     A.loadAgents(ev, false);
     expect(seen.length).toBe(1);
     expect(seen[0]).toContain("rtx2|false|");
-    expect(seen[0]).toContain("runtime「codex」は使えない");
+    expect(seen[0]).toContain("runtime「gemini-cli」は使えない");
     // 前の定義があるものを、使えない runtime に書き換えると、前の定義のまま動かして知らせる
-    writeFileSync(join(ws, "agents", "rtx1", "agent.md"), `---\nlabel: L-rtx1\nruntime: codex\n---\n本文 rtx1\n`);
+    writeFileSync(join(ws, "agents", "rtx1", "agent.md"), `---\nlabel: L-rtx1\nruntime: gemini-cli\n---\n本文 rtx1\n`);
     A.loadAgents(ev, false);
     A.loadAgents(ev, false);
     expect(A.agents.get("rtx1")!.runtime).toBe("claude-code");
-    expect(A.agents.get("rtx1")!.defError).toContain("runtime「codex」は使えない");
+    expect(A.agents.get("rtx1")!.defError).toContain("runtime「gemini-cli」は使えない");
     expect(seen.filter((x) => x.startsWith("rtx1|true|")).length).toBe(1);
+    // 登録されている runtime（codex。boot/wire.ts が登録する）は、定義の誤りにならない
+    const c = join(ws, "agents", "rtx3");
+    mkdirSync(c, { recursive: true });
+    writeFileSync(join(c, "agent.md"), `---\nlabel: L-rtx3\nruntime: codex\neffort: high\n---\n本文 rtx3\n`);
+    A.loadAgents(ev, false);
+    expect(A.agents.get("rtx3")!.defError).toBeUndefined();
+    expect(A.agents.get("rtx3")!.runtime).toBe("codex");
+    expect(seen.some((x) => x.startsWith("rtx3|"))).toBe(false);
   });
 });
 
