@@ -55,6 +55,7 @@ const ICONS = {
   bot: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/>',
   wrench: '<path d="M14.5 6.5a4 4 0 0 0-5.3 5L4 16.7 7.3 20l5.2-5.2a4 4 0 0 0 5-5.3l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6Z"/>',
   stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
+  compress: '<path d="M9 3v6H3M15 21v-6h6"/>',
   "n-info": '<circle cx="12" cy="12" r="3.2"/>',
   "n-ok": '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   "n-warn": '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',

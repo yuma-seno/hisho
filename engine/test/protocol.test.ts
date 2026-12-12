@@ -55,6 +55,11 @@ describe("画面→サーバーのメッセージ表", () => {
       for (const s of sentMessages(read(p))) if (agentNeed(s.type)) expect(s.keys).toContain("agent");
   });
 
+  test("「要約」ボタンは、エージェントの会話にだけ出す（秘書の会話には出さない）", () => {
+    const line = read(join(root, "public/js/views/chat.js")).split(String.fromCharCode(10)).find((l) => l.includes('type: "compact"'));
+    expect(line).toContain("SECRETARY");
+  });
+
   test("確かめ方：知らない種類・型違いは断り、正しいものは通す", () => {
     expect(checkToServer({ type: "nope" })).toBe(false);
     expect(checkToServer({ type: "toString" })).toBe(false);
@@ -76,6 +81,7 @@ describe("画面→サーバーのメッセージ表", () => {
 
   test("相手の会話の要否", () => {
     expect(agentNeed("send")).toBe("live");
+    expect(agentNeed("compact")).toBe("live"); // 要約は、動いている会話にだけ渡す
     expect(agentNeed("pjSet")).toBe("live"); // PJ は動いているエージェントの定義にだけ書く
     expect(agentNeed("view")).toBe("readable");
     expect(agentNeed("desk")).toBeUndefined();

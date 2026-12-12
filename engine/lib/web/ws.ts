@@ -169,6 +169,10 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
     case "interrupt":
       sessions.get(key)?.interrupt();
       break;
+    case "compact":
+      // 会話を要約させる（画面の「要約」ボタン）。手すきでも押せる：長くなって挙動がおかしくなったときの復帰に使う
+      sessions.get(key)?.compact();
+      break;
     case "stopTask":
       sessions.get(key)?.stopTask(msg.taskId);
       break;

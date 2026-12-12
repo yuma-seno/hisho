@@ -625,6 +625,29 @@ describe("チャットの書き込みから秘書の確かめまでのつなぎ"
   });
 });
 
+describe("手動の要約（compact）", () => {
+  test("画面の「要約」ボタンは、動いている会話に /compact をターンの後に渡す（手すきでも押せる）", async () => {
+    mk("cp1");
+    const { s, q } = await start("cp1");
+    expect(s.busy).toBe(false); // 手すきでも押せる（挙動がおかしくなったときの復帰に使う）
+    const { onClientMessage } = await import("../lib/web/ws.ts");
+    const before = q.received.length;
+    onClientMessage({ send: () => {} } as any, JSON.stringify({ type: "compact", agent: "cp1" }), () => ["true", []]);
+    await until(() => q.received.length === before + 1, "要約の入力");
+    expect(q.received[before].message.content).toBe("/compact");
+    expect(q.received[before].priority).toBe("later"); // 作業中のターンに折り込まれない
+    s.close();
+  });
+
+  test("動いていない会話では、要約できないことを知らせる（渡す先がない）", async () => {
+    mk("cp2");
+    const s = S.sessionFor("cp2");
+    s.compact();
+    expect(s.notes.some((n) => n.tone === "warn" && n.text.includes("要約できません"))).toBe(true);
+    expect(S.sessions.get("cp2")!.phase).toBe("closed"); // 起こしてまで要約しない
+  });
+});
+
 // ---------------- 失敗 ----------------
 
 describe("ターンの失敗", () => {

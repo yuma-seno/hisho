@@ -17,6 +17,7 @@ export const TO_SERVER = {
   days: { agent: "readable", fields: {} },
   send: { agent: "live", fields: { text: "string", images: "any" } },
   interrupt: { agent: "live", fields: {} },
+  compact: { agent: "live", fields: {} }, // 会話を要約させる（手動のコンパクション。長くなって挙動がおかしくなったときの復帰に使う）
   stopTask: { agent: "live", fields: { taskId: "string" } },
   rebuild: { agent: "live", fields: {} },
   pjSet: { agent: "live", fields: { pj: "string" } }, // PJ ラベルの付け替え（agent.md の先頭の YAML の pj 行。空文字で外す）

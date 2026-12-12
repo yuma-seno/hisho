@@ -2,6 +2,7 @@
 // SDK のメッセージを、核が分かる出来事（RuntimeEvent）に訳す。サブエージェントの内訳・裏の処理の一覧・許可の求めもここで持つ
 import { query as sdkQuery, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import type { BackgroundTask, LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from "../../core/ports.ts";
 import { Converter, fullOf, marksNow, readLineAt, readNewLinesAt, seenInTranscript, startMarks, type Marks, type Tail } from "./transcript.ts";
@@ -158,6 +159,11 @@ ${CLAUDE_NOTE}`, snapshot: true },
   }
   async interrupt() {
     await this.q.interrupt();
+  }
+  // 会話を要約させる（Claude Code の /compact。画面の「要約」ボタンから）。
+  // ターンの途中に渡すと、そのターンに折り込まれてコマンドとして動かないので、priority: "later" でターンの後に回す
+  async compact() {
+    this.inbox.push({ id: randomUUID(), text: "/compact", fromHuman: false, priority: "later" });
   }
   async setModel(m?: string) {
     await this.q.setModel(m);
