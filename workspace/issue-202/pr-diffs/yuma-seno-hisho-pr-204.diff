@@ -121,10 +121,10 @@ index 27ea785f..89356daa 100644
    "desc-fig", "desc-fill", "desc-strong", "desc-link",
  ]);
 diff --git a/engine/public/style.css b/engine/public/style.css
-index bfa42684..561f2e49 100644
+index bfa42684..78593e8f 100644
 --- a/engine/public/style.css
 +++ b/engine/public/style.css
-@@ -992,39 +992,51 @@ a.dlg-quote:hover { background: var(--active); }
+@@ -992,39 +992,52 @@ a.dlg-quote:hover { background: var(--active); }
  /* 説明の HTML（.desc。TODO の本文）。サーバー（lib/core/desc-html.ts）が許可リストに通してから画面が置く。
     使える class はここに書いたものだけ（サニタイズも同じ一覧で落とす）。色は変数からだけ取る：
     --accent（強調）・--warn（注意）・--ok（済み）・--muted（薄字）・--text（本文）・--line（罫線）。
@@ -133,9 +133,10 @@ index bfa42684..561f2e49 100644
 +   style 属性と fill・stroke の直書きは落とすので、図の色もこの class からしか付かない。一覧は docs/design.md の画面の章。
 +   組み方は「全部の部品を並べる」ではなく「使う部品だけを選ぶ」。見本と選び方は base/common/secretary.md の「説明の見本」 */
 +.desc { color: var(--text); font-size: 14px; line-height: 1.65; }
-+.desc p, .desc ul, .desc ol, .desc div, .desc table, .desc pre { margin-top: 0; margin-bottom: 0; }
++/* 余白は「直下のブロックの間に 10px」の 1 本にする。要素のリセットは :where で優先度を 0 にし、
++   下の .desc > * + * が勝つようにする（.desc p と書くと (0,1,1) になり、直下の p で 10px が効かない） */
++.desc :where(p, ul, ol, div, table, pre, hr) { margin: 0; }
 +.desc > * + * { margin-top: 10px; }
-+.desc > :last-child { margin-bottom: 0; }
 +/* 次にすること（題名の行動と違うときだけ）。アクセントの縦線で、本文でいちばん先に目に入る所にする */
 +.desc .desc-action { padding: 1px 0 1px 12px; border-left: 3px solid var(--accent); color: var(--text); font-size: 15.5px; font-weight: 650; line-height: 1.55; }
 +/* 強調は色だけ。アクセントは「次にすること」「今の段階」「今の状態」「リンク」に絞る */
@@ -197,10 +198,10 @@ index bfa42684..561f2e49 100644
  .desc .desc-fig .desc-fill { fill: currentColor; stroke: none; }
  .desc .desc-fig .desc-strong { stroke-width: 3; }
 diff --git a/engine/test/todo-body-html.test.ts b/engine/test/todo-body-html.test.ts
-index 70411912..a5474d83 100644
+index 70411912..7fb35f06 100644
 --- a/engine/test/todo-body-html.test.ts
 +++ b/engine/test/todo-body-html.test.ts
-@@ -166,9 +166,9 @@ describe("画面の部品と色（style.css・changes.js）", () => {
+@@ -166,9 +166,14 @@ describe("画面の部品と色（style.css・changes.js）", () => {
      for (const c of DESC_CLASSES) expect(DESC_CSS, `.${c}`).toContain(`.${c}`);
    });
  
@@ -210,10 +211,15 @@ index 70411912..a5474d83 100644
 +  test("部品（次にすること・流れの矢印・時系列・人の発言・状態の札）が揃っている", () => {
 +    for (const c of ["desc-action", "desc-flow", "desc-step", "desc-time", "desc-say", "desc-tag"]) expect(DESC_CSS).toContain(`.${c}`);
 +    expect(DESC_CSS, "流れの矢印は CSS が描き、次の札が折り返しても行頭に残らない").toMatch(/\.desc \.desc-step:not\(:last-child\)::after \{ content: "→"/);
++  });
++
++  test("説明の本文のブロックの余白は、要素のリセットより優先度を上げずに消す（直下のブロックの間に 10px が付く）", () => {
++    expect(DESC_CSS, "リセットは :where で (0,1,0) にし、.desc > * + * と同じ優先度にする").toMatch(/\.desc :where\([^)]*\)\s*\{\s*margin: 0;?\s*\}/);
++    expect(DESC_CSS, "直下のブロックの間隔").toMatch(/\.desc > \* \+ \*\s*\{\s*margin-top: 10px;?\s*\}/);
    });
  
    test("説明の色は変数からだけ取る（直の色を書かない）。light と dark の両方に、その変数がある", () => {
-@@ -208,13 +208,17 @@ describe("画面の部品と色（style.css・changes.js）", () => {
+@@ -208,13 +213,17 @@ describe("画面の部品と色（style.css・changes.js）", () => {
      expect(js).toContain('import { mdDiv, mdHtml, userBubble } from "../md.js";');
    });
  
