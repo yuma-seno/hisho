@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #215: Antigravity: 最小実行体アダプタの実装（antigravity ドライバー）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #213\n\n親Issue: #213（Antigravity プロバイダ）。architect の決定に基づく最小アダプタの実装。**#214（MCP・許可の調査）の結果を待って着手すること。** #214 で MCP が使えないと判明した場合は、このIssueは実装に進まない。\n\n## スコープ（最小面）\n`engine/lib/adapters/antigravity/` に `RuntimeDriver` を実装し、`engine/lib/boot/wire.ts` で `registerDriver` する。実行体 ID は `antigravity`。\n\n- 実装する口: `preflight`、`checkDef`、`start`、`send`、`close`、`reap`、`attachMemory`、`hasConversation`、`confirmDelivered`、`readTranscript`、`release`、`modelLabel`、`effortLabel`。\n- 起動: `agy --input-format stream-json --output-format stream-json` を 1 会話 1 プロセスで起こす。`--model` と `--effort` は `LaunchSpec.model` / `LaunchSpec.effort` から渡す。`setModel` / `setEffort` は定義しない（ターン間でプロセスを再起動して効かせる）。\n- 会話イベント: `init` → `connected`、`result` → `turnEnd`、`step_update` の `agent_response` → テキスト。`result.usage` を `TurnUsage` に写す（`usage()` 口は付けない）。\n- 送信: stdin に `{\"event\":\"user\",\"message\":{\"content\":...}}` を書く。ターン終了は `result` イベントで知る。\n- interrupt: `agy` に stream 入力の control がないため、プロセスを kill し、次の送信で `--conversation <id>` で再開する。\n- トランスクリプト: **hisho 自前の JSONL**。stream-json の各行を `<agentHome>/…/<会話ID>.jsonl` に追記し、`readTranscript` はその cursor（バイト位置）で読み、`step_update` の `user_input` / `agent_response` / `tool` を `Item` に写す。`agy` の会話保存形式は読まない。`hasConversation` はこのファイルの有無で判定。\n- 許可: `--dangerously-skip-permissions` は既定にしない。#214 の調査結果に従い、agent 別 settings があればそこに、なければ `driverConfig` の明示オプションにして既定は拒否にする。`hishoHome`（`LaunchSpec.hishoHome`）への書き込みを断る制約を壊さないこと。\n\n## 確認事項（engineer の確認が必要）\n- `readMarks` / `readMore` は省略可能な口。核がこれらなしで動くことを確認し、動かない場合は親に戻す。\n- `readTranscript` の `Item` への写し方は、`engine/lib/adapters/claude-code/transcript.ts` と `engine/lib/core/ports.ts:78-94` の `RuntimeEvent` / `Item` の定義を参照して決める。\n\n## 後回し（このIssueではやらない）\n- claude-code の決め打ち箇所（`app/tool-kits.ts:42`、`boot/base.ts:17`、`boot/server.ts` など）の一般化。\n- 許可カード相当の機能。\n\n## 受け入れ基準\n- 新規エージェント定義で `runtime: antigravity` を指定すると、hisho から `agy` の会話が始まり、送信→ターン終了→画面にテキストが出る。\n- 会話の履歴が自前 JSONL に残り、次回の接続で続きから再開できる（`--conversation`）。\n- 既存の claude-code 経路に影響がない（既存テストが通る）。\n- `bun test` が通る。新規ドライバーのテストを `engine/test/` に足す（fake プロセスで stream-json の送受信を確認する形。実機の `agy` がない環境でも動くように）。\n\n## close 条件\n上記の受け入れ基準を満たす pull request がマージされ、親ブランチ（#213 のブランチ）に届いていること。テストの実行結果を pull request に記すこと。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-215",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:07:24Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "40110e59c338c088737e4e08d701bbefc8fc1d2631894dcfa12a9da6c4e2c156",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
