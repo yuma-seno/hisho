@@ -178,6 +178,48 @@ describe("起こす・送る・出来事に訳す", () => {
     rt.close();
   });
 
+  test("自前の JSONL：本文は result の response を採る（text_delta の連結は、それより短い）", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const view = { label: "ボブ", labelOf: (n: string) => n };
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
+    child.emit(userStep(0));
+    // 実機の stream は、本文の先頭しか text_delta に載せない（#213 の確認 5：全部連結しても result.response より短い）
+    child.emit(textStep(1, "今日は", "ACTIVE"));
+    child.emit(textStep(1, "いい天気", "ACTIVE"));
+    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response" } });
+    child.emit({ event: "result", result: { conversation_id: "agy-1", status: "SUCCESS", response: "今日はいい天気ですね。明日も晴れるといいです。" } });
+    await tick();
+    const items = d.readTranscript("conv-1", undefined, view).items;
+    expect(items.map((i) => [i.kind, i.text])).toEqual([
+      ["user", "こんにちは"],
+      ["assistant", "今日はいい天気ですね。明日も晴れるといいです。"],
+    ]);
+    rt.close();
+  });
+
+  test("自前の JSONL：result が来ないターン（中断）は、溜めた text_delta の連結を本文にする", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const view = { label: "ボブ", labelOf: (n: string) => n };
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
+    child.emit(userStep(0));
+    child.emit(textStep(1, "今日は", "ACTIVE"));
+    child.emit(textStep(1, "いい天気", "ACTIVE"));
+    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response" } });
+    await tick(); // result は来ない（止められた）
+    const items = d.readTranscript("conv-1", undefined, view).items;
+    expect(items.map((i) => [i.kind, i.text])).toEqual([
+      ["user", "こんにちは"],
+      ["assistant", "今日はいい天気"],
+    ]);
+    rt.close();
+  });
+
   test("同じターンに取り込んだ配送は、全部 turnEnd.ids に入る", async () => {
     const { d, made, spec } = mk(homeOf());
     const rt = d.start(spec(), host());
