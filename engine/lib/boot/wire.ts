@@ -4,6 +4,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { antigravityDefReader } from "../adapters/antigravity/definition.ts";
 import { antigravityDriver } from "../adapters/antigravity/driver.ts";
+import { antigravityBridge } from "../adapters/antigravity/mcp-endpoint.ts";
 import { claudeDefReader } from "../adapters/claude-code/definition.ts";
 import { claudeDriver } from "../adapters/claude-code/driver.ts";
 import { claudeDir, transcriptPathOf } from "../adapters/claude-code/claude-home.ts";
@@ -13,8 +14,11 @@ import { broadcast, changed } from "../web/hub.ts";
 import { setSecretaryBase } from "../app/agents.ts";
 import { AGENTS_DIR, ROOT, SECRETARY } from "../app/paths.ts";
 import { coreEvents, registerDriver } from "../app/session.ts";
+import { appHome } from "../os/app-home.ts";
+import { log, sha } from "../core/util.ts";
 import { bridge } from "../web/bridge.ts";
 import { processHost } from "./os-host.ts";
+import { currentCommand } from "./self-cmd.ts";
 import { baseOpenPath, baseText } from "./assets.ts";
 
 const claude = claudeDir();
@@ -29,7 +33,11 @@ const agentHomes = () => {
   } catch {}
   return homes;
 };
-registerDriver(antigravityDriver({ homes: agentHomes, os: processHost }), antigravityDefReader);
+// Antigravity の道具は、エンジンの localhost の端点と、agy が起こす橋（main.ts の antigravity-mcp）で渡す。
+// 控えは同じ PC の別のワークスペースとぶつからないよう、ワークスペースのパスの要約ごとに置く。
+// 登録する起動コマンドは、自動起動と同じく版で変わらない形（版の写しから動いていれば <家>/current）
+const antigravity = antigravityBridge({ home: appHome("hisho"), scope: sha(ROOT), command: currentCommand("antigravity-mcp"), log });
+registerDriver(antigravityDriver({ homes: agentHomes, os: processHost, bridge: antigravity }), antigravityDefReader);
 registerDriver(codexDriver({ homes: agentHomes, os: processHost }), codexDefReader);
 
 bridge(coreEvents, { broadcast, changed });
