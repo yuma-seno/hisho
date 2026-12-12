@@ -71,6 +71,10 @@ describe("Claude Code の定義の読み方", () => {
     });
   });
 
+  test("秘書の既定は model: opus・effort: medium（agent.md に effort を書けばそちらが勝つ）", () => {
+    expect(claudeDefReader.secretaryDefault).toEqual({ model: "opus", effort: "medium" });
+  });
+
   test("settings.json が壊れている・{ ... } の形でないと、読めない定義として断る", () => {
     withDir((d) => {
       writeFileSync(join(d, "settings.json"), "{ oops");
