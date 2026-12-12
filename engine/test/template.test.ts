@@ -243,7 +243,7 @@ describe("道具に依らない層の文面", () => {
 
   test("定義の先頭の設定（エンジンが読む欄）は残っている", async () => {
     const t = await text("common/secretary/agent.md.tmpl");
-    expect(t.split(/\r?\n/).slice(0, 7)).toEqual(["---", "label: 秘書", "purpose: あなたの窓口（チャットと TODO）", "model: opus", "effort: high", "tools: [github-watch]", "---"]);
+    expect(t.split(/\r?\n/).slice(0, 7)).toEqual(["---", "label: 秘書", "purpose: あなたの窓口（チャットと TODO）", "model: opus", "effort: high", "tools: [github-watch, render]", "---"]);
     expect(t).toContain("書き足し"); // 本文は base/common/secretary.md（エンジンが前につなぐ）。ここは設定と書き足しの所だけ
     expect(t.length).toBeLessThan(500);
   });

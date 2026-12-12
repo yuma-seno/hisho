@@ -1576,7 +1576,7 @@ describe("実行体（claude-code）", () => {
     const H = `local|${skillRoot("hisho")}`;
     const plug = (q: FakeQuery) => (q.options.plugins ?? []).map((p: any) => `${p.type}|${p.path}`);
     mk("drvt1");
-    expect(plug((await start("drvt1")).q)).toEqual([H, `local|${toolRoot("github-watch")}`]);
+    expect(plug((await start("drvt1")).q)).toEqual([H, `local|${toolRoot("github-watch")}`, `local|${toolRoot("render")}`]);
     const w = (n: string, front: string) => {
       mkdirSync(join(ws, "agents", n), { recursive: true });
       writeFileSync(join(ws, "agents", n, "agent.md"), `---\nlabel: L-${n}\n${front}---\n本文\n`);
