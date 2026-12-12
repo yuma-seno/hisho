@@ -9,7 +9,7 @@ import type { ToolContext, ToolDef } from "./ports.ts";
 
 const SECRETARY = "secretary";
 const DESK_TOOLS = ["request", "work_set", "chat_post", "chat_tag", "chat_read", "todo_list", "todo_add", "todo_update", "todo_done", "todo_reopen", "todo_next", "task_add", "task_update", "task_done", "task_list", "ticket_list", "ticket_read", "offday_list", "offday_add", "offday_rm"];
-export const TOOL_NAMES = ["send", "list_agents", "remind_add", "remind_list", "remind_rm", "archive_search", ...DESK_TOOLS];
+export const TOOL_NAMES = ["send", "spawn", "list_agents", "remind_add", "remind_list", "remind_rm", "archive_search", ...DESK_TOOLS];
 
 export const toolInstructions = (withDesk: boolean) =>
   "ワークスペースのほかのエージェント（秘書を含む）とやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。待つ・間隔の合図は、自分宛てのリマインド（remind_add）で受ける。" +
@@ -47,6 +47,17 @@ export function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {
         ctx.relay(a.to, a.message);
         return `送った: ${ctx.labelOf(a.to)}`;
       },
+    ),
+    // 使い捨ての子（サブエージェント）。相手の常設の会話を持たず、答えば 1 回返る。実行体に依らない（実物は app/spawn.ts）
+    def(
+      "spawn",
+      "使い捨ての子に 1 つの仕事を任せ、その最終応答の本文を受け取る。子は会話も名前も残らず、list_agents にも session.json にも出ない。子には道具を渡していないので、できるのは自分の知識で考えることだけ（ファイルを読む・コマンドを動かす・ほかのエージェントに送る、はできない）。ファイルを触る仕事や長い仕事は、これまでどおり send で常設のエージェントに頼む。",
+      {
+        task: z.string().min(1).describe("子に任せる仕事。1 往復で答えられる形にして、必要な前提は全部この中に書く"),
+        runtime: z.string().min(1).optional().describe("子を動かす実行体（claude-code・antigravity など）。省略すると自分と同じ実行体"),
+        model: z.string().min(1).optional().describe("子のモデル。省略すると自分と同じ（別の実行体を指したときは、その実行体の既定）"),
+      },
+      (a) => ctx.spawn(a),
     ),
     def("list_agents", "エージェントの一覧（名前・画面に出す名前・役目・PJ・会話の状態）。PJ は TODO と同じ語彙の自由文で、画面の一覧はこの札ごとにまとまる（未設定は「PJ なし」）。", {}, () =>
       ctx

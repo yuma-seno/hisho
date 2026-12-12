@@ -18,6 +18,18 @@ export type Phase = "closed" | "queued" | "starting" | "running";
 // 画面に出す処理 1 つ。kind は種類（agent がサブエージェント）、label は表示名。サブエージェントだけ、内訳（種類・モデル・始まった時刻・ツールの回数・トークン）と、会話が待っているか（fg）を付ける
 export type Task = { id: string; kind: BackgroundTask["kind"]; label: string; description: string; ambient: boolean; fg?: boolean; sub?: string; model?: string; startedAt?: number; tools?: number; tokens?: number };
 
+// 実行体（または app）が渡す BackgroundTask を、画面に出す形（Task）にする
+const taskOf = (t: BackgroundTask): Task => {
+  const base: Task = { id: t.id, kind: t.kind, label: t.label ?? t.kind, description: t.title, ambient: !t.countsForIdle && !t.foreground };
+  if (t.foreground) base.fg = true;
+  if (t.sub !== undefined) base.sub = t.sub;
+  if (t.model !== undefined) base.model = t.model;
+  if (t.startedAt !== undefined) base.startedAt = t.startedAt;
+  if (t.tools !== undefined) base.tools = t.tools;
+  if (t.tokens !== undefined) base.tokens = t.tokens;
+  return base;
+};
+
 export interface DeliveryEnv {
   driverOf(runtime?: string): RuntimeDriver | undefined; // 実行体を名前で引く。省略は既定の実行体。会話ごとに、その会話を作った実行体（控えの runtime）で確かめるために使う
   events: Emitter<CoreEvent>;
@@ -78,6 +90,9 @@ export class Sess {
   failures = 0;
   private countedSig = ""; // 数える裏の処理の一覧の印（変わったときだけ、手すきの判定をやり直す）
   private settleTimers = new Map<string, ReturnType<typeof setTimeout>>(); // 決着の知らせ（onSettled）を持つ配送の、待つ上限のタイマー
+  private runtimeTasks: BackgroundTask[] = []; // 実行体が知らせてきた一覧（tasks の出来事）
+  private children = new Map<string, BackgroundTask>(); // app が起こした使い捨ての子（spawn）。実行体の一覧とは別に持つ（次の一覧で消えない）
+  private stops = new Set<() => void>(); // ターンが終わる・閉じるときに呼ぶ後片付け（app の使い捨ての子を閉じる）
 
   constructor(
     readonly agent: string,
@@ -526,16 +541,7 @@ export class Sess {
 
   // 裏の処理の一覧が変わった
   private setTasks(list: BackgroundTask[]) {
-    this.tasks = list.map((t) => {
-      const base: Task = { id: t.id, kind: t.kind, label: t.label ?? t.kind, description: t.title, ambient: !t.countsForIdle && !t.foreground };
-      if (t.foreground) base.fg = true;
-      if (t.sub !== undefined) base.sub = t.sub;
-      if (t.model !== undefined) base.model = t.model;
-      if (t.startedAt !== undefined) base.startedAt = t.startedAt;
-      if (t.tools !== undefined) base.tools = t.tools;
-      if (t.tokens !== undefined) base.tokens = t.tokens;
-      return base;
-    });
+    this.runtimeTasks = list;
     const counted = list.filter((t) => t.countsForIdle); // 活動として数えるもの（会話が待つサブエージェントや、ambient は数えない）
     this.bg = counted.length;
     const sig = counted.map((t) => t.id).join("\0");
@@ -544,7 +550,36 @@ export class Sess {
     const r = this.rec;
     if (JSON.stringify(names.length ? names : undefined) !== JSON.stringify(r.tasks)) (r.tasks = names.length ? names : undefined), this.env.saveSoon(this.agent);
     if (sig !== this.countedSig) (this.countedSig = sig), this.maybeClose(); // 数える一覧が変わったときだけ（途中経過のたびに手すきのタイマーを張り直さない）
+    this.syncTasks();
+  }
+
+  // 画面に出す一覧（実行体の一覧と、app が起こした子を合わせる）
+  private syncTasks() {
+    this.tasks = [...this.runtimeTasks, ...this.children.values()].map(taskOf);
     this.changed();
+  }
+
+  // 実行体の外（app の使い捨ての子）が、画面に出す処理を出す・更新する・外す（null で外す）。数える対象にはしない（手すきの判定には関わらない）
+  setChildTask(id: string, t: BackgroundTask | null) {
+    if (t) this.children.set(id, t);
+    else this.children.delete(id);
+    this.syncTasks();
+  }
+
+  // ターンが終わる・会話が閉じるときに呼ぶ後片付けを預ける（戻り値で外せる）。app が起こした使い捨ての子を閉じるのに使う
+  onStop(f: () => void): () => void {
+    this.stops.add(f);
+    return () => void this.stops.delete(f);
+  }
+  private stopChildren(why: string) {
+    for (const f of [...this.stops]) {
+      this.stops.delete(f);
+      try {
+        f();
+      } catch (e) {
+        this.env.log(`[${this.agent}] 子の後片付けで例外（${why}）: ${String(e).slice(0, 200)}`);
+      }
+    }
   }
 
   private switchId(id: string) {
@@ -646,6 +681,7 @@ export class Sess {
     this.touch();
     this.pauseClosed = false; // 閉じ方の印は、閉じるたびに消す（次に落ちたときは異常として数える）
     if (this.startTimer) clearTimeout(this.startTimer), (this.startTimer = null);
+    this.stopChildren(reason); // app が起こした使い捨ての子も、親と同じに閉じる
     this.env.cards.denyAll(this, reason);
     const rt = this.rt;
     this.rt = null;
@@ -656,6 +692,8 @@ export class Sess {
     this.busy = false;
     this.bg = 0;
     this.countedSig = "";
+    this.runtimeTasks = [];
+    this.children.clear();
     this.tasks = [];
     const r = this.rec;
     r.pid = r.busy = r.tasks = undefined;
@@ -663,6 +701,7 @@ export class Sess {
   }
 
   interrupt() {
+    this.stopChildren("中断"); // ターンが終わるので、待っている子は要らない
     this.rt?.interrupt().catch(() => {});
   }
 
