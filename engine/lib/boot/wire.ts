@@ -1,4 +1,4 @@
-// つなぎ合わせ（boot）：使う実行体（Claude Code・Antigravity）のドライバーと定義の読み方を登録し、核の出来事を画面（WebSocket）につなぐ。
+// つなぎ合わせ（boot）：使う実行体（Claude Code・Antigravity・Codex）のドライバーと定義の読み方を登録し、核の出来事を画面（WebSocket）につなぐ。
 // 置き場所（ROOT・Claude Code の置き場所）を知るのは boot だけなので、ここで決めて渡す。サーバーの入口（server.ts）が最初に読み込む
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -7,6 +7,8 @@ import { antigravityDriver } from "../adapters/antigravity/driver.ts";
 import { claudeDefReader } from "../adapters/claude-code/definition.ts";
 import { claudeDriver } from "../adapters/claude-code/driver.ts";
 import { claudeDir, transcriptPathOf } from "../adapters/claude-code/claude-home.ts";
+import { codexDefReader } from "../adapters/codex/definition.ts";
+import { codexDriver } from "../adapters/codex/driver.ts";
 import { broadcast, changed } from "../web/hub.ts";
 import { setSecretaryBase } from "../app/agents.ts";
 import { AGENTS_DIR, ROOT, SECRETARY } from "../app/paths.ts";
@@ -18,7 +20,8 @@ import { baseOpenPath, baseText } from "./assets.ts";
 const claude = claudeDir();
 registerDriver(claudeDriver({ transcriptPath: transcriptPathOf(claude, ROOT), claudeDir: claude, os: processHost }), claudeDefReader);
 
-// Antigravity の会話ファイルはエージェントの家の下（<agentHome>/antigravity/<会話ID>.jsonl）。読み出しは会話 ID しか受け取らないので、家を順に探す
+// Antigravity・Codex の会話ファイルはエージェントの家の下（<agentHome>/antigravity|codex/<会話ID>.jsonl）。
+// 読み出しは会話 ID しか受け取らないので、家を順に探す
 const agentHomes = () => {
   const homes = [join(ROOT, SECRETARY)];
   try {
@@ -27,6 +30,7 @@ const agentHomes = () => {
   return homes;
 };
 registerDriver(antigravityDriver({ homes: agentHomes, os: processHost }), antigravityDefReader);
+registerDriver(codexDriver({ homes: agentHomes, os: processHost }), codexDefReader);
 
 bridge(coreEvents, { broadcast, changed });
 setSecretaryBase(() => baseText("common/secretary.md"), baseOpenPath("common/secretary.md")); // 秘書の定義の前につなぐ共通の部分（base/）
