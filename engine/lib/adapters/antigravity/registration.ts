@@ -2,8 +2,8 @@
 // agy は MCP サーバを ~/.gemini/config/mcp_config.json から起こす（workspace ごとの .agents/mcp_config.json は
 // 効かなかった：docs/antigravity-verification.md の確認 3）。MCP の道具は既定が Ask で、headless では承認を
 // 取れないので、~/.gemini/antigravity-cli/settings.json の permissions.allow に mcp(workspace/*) も足す。
-// どちらのファイルも hisho だけのものではない（利用者が agy を対話で使う設定と共有する）。読めないファイル
-// （JSON が壊れている）は書き換えず、理由を log に残して諦める。
+// どちらのファイルも hisho だけのものではない（利用者が agy を対話で使う設定と共有する）。読めないファイルは
+// 書き換えず、理由を log に残して諦める。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
@@ -16,16 +16,30 @@ export const settingsIn = (home: string) => join(home, ".gemini", "antigravity-c
 
 type Json = Record<string, any>;
 
-function readJson(path: string): Json | null {
+// 設定を読む。無ければ空。読めないときは fail に理由を渡して null（呼び出し側は触らずに諦める）。
+// 先頭の BOM は剥がす：PowerShell 5.1 の `Set-Content -Encoding UTF8` は BOM を書き、JSON.parse は
+// それを受け付けない（実機で踏んだ。Windows の利用者の設定ファイルは BOM 付きになりうる）
+function readJson(path: string, fail: (why: string) => void): Json | null {
   if (!existsSync(path)) return {};
+  let text = "";
   try {
-    const o = JSON.parse(readFileSync(path, "utf8"));
-    return o && typeof o === "object" && !Array.isArray(o) ? (o as Json) : null;
-  } catch {
+    text = readFileSync(path, "utf8");
+  } catch (e) {
+    fail(`を読めない（${String((e as Error)?.message ?? e)}）`);
     return null;
   }
+  const body = text.replace(/^\uFEFF/, "");
+  try {
+    const o = JSON.parse(body);
+    if (o && typeof o === "object" && !Array.isArray(o)) return o as Json;
+    fail("の中身がオブジェクトでない");
+  } catch {
+    fail(`を JSON として読めない（先頭: ${JSON.stringify(body.slice(0, 30))}）`);
+  }
+  return null;
 }
 
+// 書く。BOM は付けない（agy にも利用者にも、素の UTF-8 の JSON として読める形で残す）
 function writeJson(path: string, o: Json) {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${JSON.stringify(o, null, 2)}\n`);
@@ -36,8 +50,8 @@ const isBridge = (entry: any) => Array.isArray(entry?.args) && entry.args.some((
 
 export function registerTools(home: string, bridge: Bridge, log: (s: string) => void) {
   const mcpPath = mcpConfigIn(home);
-  const cfg = readJson(mcpPath);
-  if (!cfg) return log(`MCP の設定（${mcpPath}）を JSON として読めないので、道具の中継を登録しない`);
+  const cfg = readJson(mcpPath, (why) => log(`MCP の設定（${mcpPath}）${why}ので、道具の中継を登録しない`));
+  if (!cfg) return;
   const servers: Json = cfg.mcpServers && typeof cfg.mcpServers === "object" ? cfg.mcpServers : (cfg.mcpServers = {});
   const cur = servers[SERVER];
   if (cur && !isBridge(cur)) return log(`MCP の設定（${mcpPath}）の「${SERVER}」は hisho のものではないので、道具の中継を登録しない（名前がぶつかっている）`);
@@ -49,8 +63,8 @@ export function registerTools(home: string, bridge: Bridge, log: (s: string) => 
   }
 
   const settingsPath = settingsIn(home);
-  const settings = readJson(settingsPath);
-  if (!settings) return log(`agy の設定（${settingsPath}）を JSON として読めないので、道具の許可を足さない（道具は承認待ちのまま断られる）`);
+  const settings = readJson(settingsPath, (why) => log(`agy の設定（${settingsPath}）${why}ので、道具の許可を足さない（道具は承認待ちのまま断られる）`));
+  if (!settings) return;
   const perms: Json = settings.permissions && typeof settings.permissions === "object" ? settings.permissions : (settings.permissions = {});
   const allow: unknown[] = Array.isArray(perms.allow) ? perms.allow : (perms.allow = []);
   if (!allow.includes(ALLOW)) {
