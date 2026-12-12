@@ -9862,6 +9862,53 @@
     ]
   },
   {
+    "path": "sessions/issue-202/atomaton.json",
+    "agent": "atomaton",
+    "messages": 37,
+    "calls": 10,
+    "failed": 1,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {
+      "grep": 2,
+      "bash": 5,
+      "edit": 1,
+      "commit_and_push": 1,
+      "create_pr": 1
+    },
+    "acts": {
+      "open": 2,
+      "other": 2,
+      "verify": 1
+    },
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-12T07:27:12Z",
+        "ended_because": "completed",
+        "iterations": 9,
+        "loop_recoveries": 0,
+        "messages": 37,
+        "seconds": 51,
+        "server_calls": {
+          "files": {
+            "edit": 1,
+            "grep": 2
+          },
+          "github": {
+            "commit_and_push": 1,
+            "create_pr": 1
+          },
+          "shell": {
+            "bash": 5
+          }
+        },
+        "started": "2026-12-12T07:26:21Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-202/designer.json",
     "agent": "designer",
     "messages": 145,
