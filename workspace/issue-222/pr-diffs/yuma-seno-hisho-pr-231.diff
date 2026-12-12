@@ -1,5 +1,5 @@
 diff --git a/docs/design.md b/docs/design.md
-index bc5c361..591d35c 100644
+index bc5c3611..591d35c6 100644
 --- a/docs/design.md
 +++ b/docs/design.md
 @@ -250,6 +250,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
@@ -11,22 +11,20 @@ index bc5c361..591d35c 100644
  - 古いもの：48 時間動きのないエージェントは、エージェントの画面では PJ のまとめの最後に回し、PC の左の列では「古いもの」に畳む（見え方だけ。動けば元に戻る）。返事を待っている／動いているものと、秘書は畳まない。TODO は畳まない（古いものは確かめて済ませるもので、隠さない）。
  - 溜まっていくもの：チャットは新しい 50 件だけを送り、続きは上へ読み足す（`chatRange`）。作業・TODO は、開いているものと 7 日以内に済んだものだけを送る（済んだものは消さず、サーバーが全部持っている。それより前のものは、画面がリンクにするときと開くときに、番号を `refLookup` で頼んで取る。答えは `refs`＝`{ works, todos }`：t は、作業に移った古い t なら `works` に作業、作業に移っていない TODO なら `todos` にその TODO（どちらもなければ両方 `null`）。s は `works` だけ。1 描画ぶんの番号を、50 件までずつ 1 通にまとめて頼み（上限 `REF_LOOKUP_MAX` は画面とサーバーで共有）、サーバーは受け取った文字列すべてに答える（形の違うもの・ないものは `null`）。形の違う番号・桁が大きすぎる番号・t0・s0 は、画面が頼まず「ない」とする。答えは画面が使い回し、「ない」はつなぎ直すまで覚える。答えの前につなぎが切れても、答え待ちの文はつなぎ直したときに頼み直してリンクにする）。済んだ TODO も直近 7 日しか出さない。溜まり続けるのは `todo.json` と手元の机だけ：起動のとき全部を読み、書き込みのたびに全部を書き直す（1 件 約 1KB。1 万件で 10MB・読み込み 約 20ms・書き込み 約 35ms、5 万件で 51MB・約 110ms・約 150ms。1 日 7 件ほどの今の勢いでは数年は困らない）。画面に送る量は増えない。
 diff --git a/engine/lib/adapters/claude-code/driver.ts b/engine/lib/adapters/claude-code/driver.ts
-index d89b206..22834e1 100644
+index d89b2060..a0c6ab37 100644
 --- a/engine/lib/adapters/claude-code/driver.ts
 +++ b/engine/lib/adapters/claude-code/driver.ts
-@@ -88,7 +88,9 @@ ${CLAUDE_NOTE}`, snapshot: true },
-         mcpServers: { workspace: workspaceMcp(spec.tools, spec.toolInstructions) },
+@@ -89,6 +89,8 @@ ${CLAUDE_NOTE}`, snapshot: true },
          allowedTools: spec.tools.map((t) => `mcp__workspace__${t.name}`),
          hooks: withVersionGuard(undefined, spec.cwd, spec.hishoHome), // 版のフォルダ（hisho の家の versions・current）への Write・Edit を断る（更新のたびに上書きされるため）
--        disallowedTools: ["ListAgents", "AskUserQuestion"], // ユーザーへの質問は、秘書はチャット、ほかは秘書に送る
-+        // ユーザーへの質問は、秘書はチャット、ほかは秘書に送る。noSubagents（spawn の子）は、実行体側のサブエージェント機構も止める
-+        // （今の組込名は Agent。旧名の Task も SDK が Agent に読み替える）
-+        disallowedTools: [...(spec.noSubagents ? ["Agent"] : []), "ListAgents", "AskUserQuestion"],
+         disallowedTools: ["ListAgents", "AskUserQuestion"], // ユーザーへの質問は、秘書はチャット、ほかは秘書に送る
++        // noBuiltinTools（spawn の子）：組込の道具を全部止める（[] で全部止まる。許可の一覧を絞るのは allowedTools ではなく tools の側）
++        ...(spec.noBuiltinTools ? { tools: [] } : {}),
          perTaskStopAffordance: true, // 画面に裏の処理を 1 つずつ止めるボタンがある（「中断」はターンだけを止め、待ち受けは残す）
          canUseTool: async (tool: string, input: Record<string, unknown>, opts: any) => resultOf(await host.requestPermission(requestOf(tool, input, opts)), input),
          spawnClaudeCodeProcess: (o: any) => {
 diff --git a/engine/lib/app/session.ts b/engine/lib/app/session.ts
-index 0067a5b..4a98a2e 100644
+index 0067a5b2..039551e2 100644
 --- a/engine/lib/app/session.ts
 +++ b/engine/lib/app/session.ts
 @@ -7,7 +7,7 @@ import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type Deli
@@ -38,11 +36,12 @@ index 0067a5b..4a98a2e 100644
  import type { DefReader } from "../core/agent-types.ts";
  import { changed } from "../web/hub.ts";
  import { appHome } from "../os/app-home.ts";
-@@ -193,6 +193,16 @@ export const relay = (fromLabel: string, fromAgent: string, to: string, body: st
+@@ -193,6 +193,17 @@ export const relay = (fromLabel: string, fromAgent: string, to: string, body: st
  // サーバーからの知らせを届ける
  export const notify = (to: string, body: string, o: DeliverOpts = {}) => sessionFor(to).deliver(serverNote(body), { kind: "notice", ...o });
  
-+// 使い捨ての子（app/spawn.ts）の実行体の口。許可は親と同じ経路（カードは親の会話に出て、返事も 10 分の時間切れも親と同じに扱う）。
++// 使い捨ての子（app/spawn.ts）の実行体の口。子には道具を渡していないので、ふつうは許可を聞いてこない。
++// 聞いてきたら親と同じ経路（カードは親の会話に出て、返事も 10 分の時間切れも親と同じに扱う）。
 +// 子が起こしたプロセスの番号は控えない（session.json に載らない子は、残ってもサーバーの起動時の片付けが印の範囲で止める）
 +export function childHost(parent: Sess): RuntimeHost {
 +  return {
@@ -57,14 +56,14 @@ index 0067a5b..4a98a2e 100644
  // 止める：控えを先に置き（新しい届けは配達の門で待ちに入る）、動いている会話のプロセスを閉じる（shutdown と同じ s.rt?.close()）。
 diff --git a/engine/lib/app/spawn.ts b/engine/lib/app/spawn.ts
 new file mode 100644
-index 0000000..e1c908c
+index 00000000..f5b314ef
 --- /dev/null
 +++ b/engine/lib/app/spawn.ts
 @@ -0,0 +1,93 @@
 +// 道具 spawn の実物：使い捨ての子（サブエージェント）を 1 ターンだけ動かし、最終応答の本文を返す。
-+// session.json に載せず、list_agents にも出ない（会話のファイルはエージェントの家に残るが、次に開くことはない）。
++// session.json に載せず、list_agents にも出ない（会話のファイルは実行体の置き場所に残るが、次に開くことはない）。
 +// 画面の内訳は核の RuntimeEvent ではなく、親の一覧（Sess.setChildTask）に app が直接出す：この道は実行体に依らない。
-+// 子の許可は親と同じ経路（session.ts の childHost）を通る。
++// 子には道具を渡さない（核の道具も、実行体が自前で持つ道具も）。許可を聞いてきたら親と同じ経路（session.ts の childHost）を通る。
 +import { randomUUID } from "node:crypto";
 +import { agents, labelOf } from "./agents.ts";
 +import { childHost, driverOf, type Sess } from "./session.ts";
@@ -124,7 +123,7 @@ index 0000000..e1c908c
 +    memoryDir: memoryDir(ROOT),
 +    agentHome: agentDir(parent.agent),
 +    hishoHome: appHome("hisho"),
-+    noSubagents: true, // 実行体側のサブエージェント機構（Claude Code の Task）も使わせない
++    noBuiltinTools: true, // 実行体が自前で持つ道具（Read・Write・Bash・サブエージェントの Agent も）を使わせない
 +  };
 +  // 画面の行（トークンは入れない：子の使用量はターンが終わったときにしか分からず、その時点で行は消える）
 +  const task = { id, title, kind: "agent" as const, foreground: true, countsForIdle: false, label: CHILD_LABEL, startedAt: Date.now(), model: spec.model };
@@ -155,7 +154,7 @@ index 0000000..e1c908c
 +  return text;
 +}
 diff --git a/engine/lib/app/tool-context.ts b/engine/lib/app/tool-context.ts
-index 1c6f0d4..5cbdd76 100644
+index 1c6f0d45..5cbdd760 100644
 --- a/engine/lib/app/tool-context.ts
 +++ b/engine/lib/app/tool-context.ts
 @@ -8,6 +8,7 @@ import { SECRETARY, ROOT } from "./paths.ts";
@@ -175,7 +174,7 @@ index 1c6f0d4..5cbdd76 100644
      names: () => [...agents.keys()],
      labelOf,
 diff --git a/engine/lib/core/delivery.ts b/engine/lib/core/delivery.ts
-index 0ab8b53..43e1086 100644
+index 0ab8b53b..43e1086a 100644
 --- a/engine/lib/core/delivery.ts
 +++ b/engine/lib/core/delivery.ts
 @@ -18,6 +18,18 @@ export type Phase = "closed" | "queued" | "starting" | "running";
@@ -290,14 +289,14 @@ index 0ab8b53..43e1086 100644
    }
  
 diff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts
-index 5762ccf..d97b865 100644
+index 5762ccfb..8fd60a20 100644
 --- a/engine/lib/core/ports.ts
 +++ b/engine/lib/core/ports.ts
 @@ -43,6 +43,7 @@ export interface LaunchSpec {
    tools: ToolDef[];
    toolInstructions: string; // 道具の使い方の説明（核が作る。実行体は、自分の経路で道具と一緒に渡す）
    toolKits: { id: string; root: string }[]; // 使う道具（tools/<名前>/）とエンジンのスキル（base/claude-code/plugins/<名前>/）の名前と、このエンジンの版での根。Claude Code にはプラグインとして渡す
-+  noSubagents?: boolean; // true なら、実行体が自前のサブエージェント機構を持っていても使わせない（spawn の子を深さ 1 に固定する）
++  noBuiltinTools?: boolean; // true なら、実行体が自前で持っている道具（Claude Code の Read・Write・Bash・Agent など）も使わせない（spawn の子：道具なし・1 往復だけ）
    memoryDir: string;
    agentHome: string;
    hishoHome: string; // hisho の家（版のフォルダ versions・current を持つ所）。実行体は、会話の中からそこへの書き込みを断る
@@ -312,7 +311,7 @@ index 5762ccf..d97b865 100644
    names(): string[]; // 定義のあるエージェント名（断る文に出す）
    labelOf(agent: string): string;
 diff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts
-index 515ef66..700284e 100644
+index 515ef663..700284e6 100644
 --- a/engine/lib/core/tools.ts
 +++ b/engine/lib/core/tools.ts
 @@ -9,7 +9,7 @@ import type { ToolContext, ToolDef } from "./ports.ts";
@@ -343,7 +342,7 @@ index 515ef66..700284e 100644
        ctx
          .listAgents()
 diff --git a/engine/test/session.test.ts b/engine/test/session.test.ts
-index a371ec6..014d0b4 100644
+index a371ec6f..323353ab 100644
 --- a/engine/test/session.test.ts
 +++ b/engine/test/session.test.ts
 @@ -7,6 +7,7 @@ import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
@@ -414,9 +413,10 @@ index a371ec6..014d0b4 100644
 +    await until(() => s.busy, "親が作業中");
 +    const p = toolOf(s, "spawn").handle({ task: "A と B のどちらがよいか" });
 +    const cq = await childQ("g1");
-+    // 子は親と同じ実行体で、道具なし・実行体側のサブエージェントもなし
++    // 子は親と同じ実行体で、道具なし（核の道具も、実行体が自前で持つ Read・Write・Bash・Agent も）
 +    expect(cq.options.allowedTools).toEqual([]);
-+    expect(cq.options.disallowedTools).toEqual(["Agent", "ListAgents", "AskUserQuestion"]);
++    expect(cq.options.tools).toEqual([]); // [] は組込の道具を全部止める（許可の一覧ではなく、使える道具の組を絞る側）
++    expect(cq.options.disallowedTools).toEqual(["ListAgents", "AskUserQuestion"]);
 +    // 画面の行は、実行体の tasks ではなく app が親の一覧に出す（画面に渡す形＝view の snapshot まで通る）
 +    const { snapshot } = await import("../lib/web/view.ts");
 +    const onScreen = () => snapshot().find((a) => a.name === "g1")!.tasks;
@@ -475,7 +475,7 @@ index a371ec6..014d0b4 100644
 +    expect(killed.some((k) => k.startsWith("group:g2:child"))).toBe(true); // 1 ターンで閉じる
 +  });
 +
-+  test("子を待っている間も、親の許可のカードは出せて返事も届く（10 分の見張りも張られる）。子の許可も親のカードとして出る", async () => {
++  test("子を待っている間も、親の許可のカードは出せて返事も届く（10 分の見張りも張られる）", async () => {
 +    mk("g3");
 +    const { s, q } = await start("g3");
 +    q.emit(state("running"));
@@ -488,11 +488,10 @@ index a371ec6..014d0b4 100644
 +    expect(answerTimeouts.length).toBe(timers + 1);
 +    [...S.pending.values()].find((x) => x.sess === s)!.resolve({ decision: "allow" });
 +    expect(await res).toEqual({ behavior: "allow", updatedInput: { command: "ls" } });
-+    // 子の許可も親の会話のカードとして出る（許可は親と同じ）。10 分たてば同じように断る
-+    const cres = cq.options.canUseTool("Bash", { command: "pwd" }, { signal: new AbortController().signal });
-+    expect(S.cardsOf(s)).toBe(1);
++    // 10 分の見張りも、子を待つ間に同じように効く（返事が無ければ断る）
++    const later = q.options.canUseTool("Bash", { command: "pwd" }, { signal: new AbortController().signal });
 +    answerTimeouts.at(-1)!();
-+    expect(await cres).toMatchObject({ behavior: "deny", message: expect.stringContaining("10 分返事がない") });
++    expect(await later).toMatchObject({ behavior: "deny", message: expect.stringContaining("10 分返事がない") });
 +    const cid = cq.options.sessionId;
 +    cq.emit(init({ id: cid }));
 +    say(cid, "答え");
@@ -528,7 +527,7 @@ index a371ec6..014d0b4 100644
 +  });
 +});
 diff --git a/engine/test/tools.test.ts b/engine/test/tools.test.ts
-index 5ba7a8d..6af0c1b 100644
+index 5ba7a8dc..6af0c1b5 100644
 --- a/engine/test/tools.test.ts
 +++ b/engine/test/tools.test.ts
 @@ -29,6 +29,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
