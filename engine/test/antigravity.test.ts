@@ -2,14 +2,18 @@
 // stream-json のやり取り（起こす引数・送信・出来事への写し・自前 JSONL の読み出し・再開）を確かめる
 import "./preload.ts";
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { connect, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { StringDecoder } from "node:string_decoder";
 import { PassThrough } from "node:stream";
+import { z } from "zod";
 import { findAgy } from "../lib/adapters/antigravity/agy-path.ts";
 import { antigravityDefReader } from "../lib/adapters/antigravity/definition.ts";
 import { antigravityDriver, effortLabel, modelLabel } from "../lib/adapters/antigravity/driver.ts";
-import type { LaunchSpec, ProcessHost, RuntimeEvent, RuntimeHost, RuntimeSession } from "../lib/core/ports.ts";
+import type { LaunchSpec, ProcessHost, RuntimeEvent, RuntimeHost, RuntimeSession, ToolDef } from "../lib/core/ports.ts";
 
 const root = mkdtempSync(join(tmpdir(), "aw-antigravity-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -54,12 +58,13 @@ function fakeOs(killed: string[] = []) {
   return os;
 }
 
-function mk(home: string) {
+function mk(home: string, userHome = join(root, `user-${++seq}`)) {
   const made: FakeChild[] = [];
-  const calls: { cmd: string; args: string[]; o: { cwd: string } }[] = [];
+  const calls: { cmd: string; args: string[]; o: { cwd: string; env: NodeJS.ProcessEnv } }[] = [];
   const killed: string[] = [];
   const d = antigravityDriver({
     homes: () => [home],
+    home: () => userHome,
     os: fakeOs(killed),
     find: () => ({ ok: true, path: "/usr/local/bin/agy" }),
     spawn: (cmd, args, o) => {
@@ -333,5 +338,188 @@ describe("定義の読み方・表示名・置き場所", () => {
     const miss = findAgy({ PATH: join(root, "empty") }, process.platform);
     expect(miss.ok).toBe(false);
     if (!miss.ok) expect(miss.message).toContain("HISHO_AGY");
+  });
+});
+
+// 1 行ずつ読む（中継の口と、ブリッジの stdout の両方に使う）
+class LineReader {
+  private buf = "";
+  private dec = new StringDecoder("utf8");
+  private queued: string[] = [];
+  private waiting: ((l: string) => void)[] = [];
+  constructor(r: NodeJS.ReadableStream) {
+    r.on("data", (d) => {
+      this.buf += typeof d === "string" ? d : this.dec.write(d as Buffer);
+      for (;;) {
+        const nl = this.buf.indexOf("\n");
+        if (nl < 0) break;
+        const line = this.buf.slice(0, nl);
+        this.buf = this.buf.slice(nl + 1);
+        const w = this.waiting.shift();
+        if (w) w(line);
+        else this.queued.push(line);
+      }
+    });
+  }
+  next(): Promise<string> {
+    const line = this.queued.shift();
+    return line === undefined ? new Promise((r) => this.waiting.push(r)) : Promise.resolve(line);
+  }
+}
+
+// エンジンが口の場所を書くまで待つ（listen は start のあとに終わる）
+async function relayPort(file: string): Promise<number> {
+  for (let i = 0; i < 200; i++) {
+    try {
+      const o = JSON.parse(readFileSync(file, "utf8"));
+      if (typeof o.port === "number" && o.port > 0) return o.port;
+    } catch {}
+    await tick(10);
+  }
+  throw new Error(`中継の口が開かない: ${file}`);
+}
+
+function dial(port: number): Promise<Socket> {
+  return new Promise((res, rej) => {
+    const s = connect({ host: "127.0.0.1", port }, () => res(s));
+    s.once("error", rej);
+  });
+}
+
+// 試験で使う偽の道具（呼ばれた入力を seen に残す）
+function fakeTools(seen: { name: string; input: any }[]): ToolDef[] {
+  return [
+    {
+      name: "send",
+      description: "ほかのエージェントに伝える",
+      input: z.object({ to: z.string(), message: z.string() }),
+      handle: async (input) => {
+        seen.push({ name: "send", input });
+        return { text: `送った: ${input.to}` };
+      },
+    },
+    {
+      name: "list_agents",
+      description: "エージェントの一覧",
+      input: z.object({}),
+      handle: async () => {
+        seen.push({ name: "list_agents", input: {} });
+        return { text: "secretary | 秘書" };
+      },
+    },
+  ];
+}
+
+describe("道具の中継", () => {
+  test("道具を渡すと、agy の env に中継の口が載り、ブリッジからの呼び出しが ToolDef.handle に届く", async () => {
+    const seen: { name: string; input: any }[] = [];
+    const { d, calls, spec } = mk(homeOf());
+    const rt = d.start(spec({ tools: fakeTools(seen), toolInstructions: "道具の使い方" }), host());
+    const file = calls[0].o.env.HISHO_AGY_MCP ?? "";
+    expect(file).toContain("hisho-agy-mcp-");
+    const sock = await dial(await relayPort(file));
+    const lines = new LineReader(sock);
+
+    // 繋いだ合図と一緒に、道具の一覧と使い方が来る
+    const hello = JSON.parse(await lines.next());
+    expect(hello.instructions).toBe("道具の使い方");
+    expect(hello.tools.map((t: any) => t.name)).toEqual(["send", "list_agents"]);
+    expect(hello.tools[0].inputSchema).toEqual({
+      type: "object",
+      properties: { to: { type: "string" }, message: { type: "string" } },
+      required: ["to", "message"],
+      additionalProperties: false,
+    });
+
+    sock.write(`${JSON.stringify({ name: "send", arguments: { to: "secretary", message: "こんにちは" } })}\n`);
+    expect(JSON.parse(await lines.next())).toEqual({ text: "送った: secretary" });
+    expect(seen).toEqual([{ name: "send", input: { to: "secretary", message: "こんにちは" } }]);
+
+    // 知らない道具は、道具の側の断りとして返る（会話は止めない）
+    sock.write(`${JSON.stringify({ name: "nope", arguments: {} })}\n`);
+    expect(JSON.parse(await lines.next())).toMatchObject({ isError: true });
+    sock.destroy();
+    rt.close();
+  });
+
+  test("道具を渡さなければ、中継の口を開かないし、agy の設定にも書かない", () => {
+    const userHome = join(root, `user-${++seq}`);
+    const { d, calls, spec } = mk(homeOf(), userHome);
+    d.start(spec(), host()).close();
+    expect(calls[0].o.env.HISHO_AGY_MCP).toBeUndefined();
+    expect(existsSync(join(userHome, ".gemini"))).toBe(false);
+  });
+
+  test("agy の global の設定に中継を登録する。利用者の項目は消さず、何度起こしても 1 つ", () => {
+    const userHome = join(root, `user-${++seq}`);
+    const mcpPath = join(userHome, ".gemini", "config", "mcp_config.json");
+    const settingsPath = join(userHome, ".gemini", "antigravity-cli", "settings.json");
+    mkdirSync(join(userHome, ".gemini", "config"), { recursive: true });
+    mkdirSync(join(userHome, ".gemini", "antigravity-cli"), { recursive: true });
+    writeFileSync(mcpPath, JSON.stringify({ mcpServers: { mine: { command: "x", args: ["y"] } } }));
+    writeFileSync(settingsPath, JSON.stringify({ allowNonWorkspaceAccess: true, permissions: { allow: ["read_file(*)"] } }));
+
+    const seen: { name: string; input: any }[] = [];
+    const tools = fakeTools(seen);
+    const first = mk(homeOf(), userHome);
+    first.d.start(first.spec({ tools }), host()).close();
+    const second = mk(homeOf(), userHome);
+    second.d.start(second.spec({ tools, sessionId: "conv-2" }), host()).close();
+
+    const cfg = JSON.parse(readFileSync(mcpPath, "utf8"));
+    expect(Object.keys(cfg.mcpServers).sort()).toEqual(["mine", "workspace"]);
+    expect(cfg.mcpServers.mine).toEqual({ command: "x", args: ["y"] });
+    expect(String(cfg.mcpServers.workspace.args[0])).toContain(join("antigravity", "bridge.ts"));
+    expect(cfg.mcpServers.workspace.command).toBeTruthy();
+
+    // MCP の道具は既定が Ask で headless では承認を取れないので、許可を 1 本だけ足す
+    const st = JSON.parse(readFileSync(settingsPath, "utf8"));
+    expect(st.allowNonWorkspaceAccess).toBe(true);
+    expect(st.permissions.allow).toEqual(["read_file(*)", "mcp(workspace/*)"]);
+  });
+
+  test("「workspace」が利用者のサーバなら、上書きせずに理由を残す", () => {
+    const userHome = join(root, `user-${++seq}`);
+    const mcpPath = join(userHome, ".gemini", "config", "mcp_config.json");
+    mkdirSync(join(userHome, ".gemini", "config"), { recursive: true });
+    writeFileSync(mcpPath, JSON.stringify({ mcpServers: { workspace: { command: "mine", args: ["z"] } } }));
+    const logs: string[] = [];
+    const { d, spec } = mk(homeOf(), userHome);
+    d.start(spec({ tools: fakeTools([]) }), host(logs)).close();
+    expect(JSON.parse(readFileSync(mcpPath, "utf8")).mcpServers.workspace).toEqual({ command: "mine", args: ["z"] });
+    expect(logs.join("\n")).toContain("hisho のものではない");
+  });
+
+  test("ブリッジ（別のプロセス）が、MCP の initialize・tools/list・tools/call を中継する", async () => {
+    const seen: { name: string; input: any }[] = [];
+    const { d, calls, spec } = mk(homeOf());
+    const rt = d.start(spec({ tools: fakeTools(seen), toolInstructions: "使い方" }), host());
+    const file = String(calls[0].o.env.HISHO_AGY_MCP);
+    const bridge = join(import.meta.dir, "../lib/adapters/antigravity/bridge.ts");
+    const child = spawn(process.execPath, [bridge], { env: { ...process.env, HISHO_AGY_MCP: file }, stdio: ["pipe", "pipe", "pipe"] });
+    const out = new LineReader(child.stdout!);
+    const errs: string[] = [];
+    child.stderr?.on("data", (d) => errs.push(String(d)));
+    const rpc = async (m: unknown) => {
+      child.stdin!.write(`${JSON.stringify(m)}\n`);
+      return JSON.parse(await out.next());
+    };
+
+    expect((await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } } })).result).toMatchObject({
+      protocolVersion: "2025-06-18",
+      serverInfo: { name: "workspace" },
+      instructions: "使い方",
+    });
+    child.stdin!.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`); // 通知には返さない
+    expect((await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" })).result.tools.map((t: any) => t.name)).toEqual(["send", "list_agents"]);
+    expect(await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "send", arguments: { to: "secretary", message: "こんにちは" } } })).toEqual({
+      jsonrpc: "2.0",
+      id: 3,
+      result: { content: [{ type: "text", text: "送った: secretary" }] },
+    });
+    expect(seen).toEqual([{ name: "send", input: { to: "secretary", message: "こんにちは" } }]);
+    child.kill();
+    rt.close();
+    expect(errs.join("")).toBe("");
   });
 });
