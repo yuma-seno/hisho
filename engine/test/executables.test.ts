@@ -5,7 +5,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { executableLines, findExecutables } from "../lib/boot/executables.ts";
+import { claudeNeeded, executableLines, findExecutables, type Executable } from "../lib/boot/executables.ts";
 
 const MAIN = join(import.meta.dir, "..", "main.ts");
 const root = mkdtempSync(join(tmpdir(), "aw-executables-test-"));
@@ -121,5 +121,30 @@ describe("hisho status", () => {
     expect(r.out).not.toContain("見つからない：");
     expect(r.out).not.toContain("[異常]");
     expect(r.code).toBe(3);
+  });
+});
+
+describe("claude が無い [異常] を上げるか（claudeNeeded）", () => {
+  const usable = (id: string): Executable =>
+    ({ id, label: id, ok: true, path: `/x/${id}` }) as Executable;
+  const missing = (id: string): Executable => ({ id, label: id, ok: false, message: "見つからない" }) as Executable;
+  const CLAUDE = "claude-code" as const;
+
+  test("ほかに使える実行体があって、claude-code を使うエージェントがいなければ要らない（上げない）", () => {
+    const list = [missing(CLAUDE), usable("codex"), missing("antigravity")];
+    expect(claudeNeeded([], list)).toBe(false);
+    expect(claudeNeeded([{ runtime: "codex" }], list)).toBe(false);
+  });
+
+  test("claude-code を使うエージェント（runtime を書いていないものを含む）がいれば要る", () => {
+    const list = [missing(CLAUDE), usable("codex"), missing("antigravity")];
+    expect(claudeNeeded([{ runtime: "claude-code" }], list)).toBe(true);
+    expect(claudeNeeded([{ runtime: undefined }], list)).toBe(true); // 書かなければ既定の claude-code
+  });
+
+  test("claude-code 以外が 1 つも使えなければ、claude が唯一の望みなので要る（エージェントが誰でも）", () => {
+    const list = [missing(CLAUDE), missing("codex"), missing("antigravity")];
+    expect(claudeNeeded([], list)).toBe(true);
+    expect(claudeNeeded([{ runtime: "codex" }], list)).toBe(true);
   });
 });

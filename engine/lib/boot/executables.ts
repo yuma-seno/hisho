@@ -6,6 +6,7 @@
 import { findAgy } from "../adapters/antigravity/agy-path.ts";
 import { findClaude } from "../adapters/claude-code/claude-path.ts";
 import { findCodex } from "../adapters/codex/codex-path.ts";
+import { DEFAULT_RUNTIME } from "../app/paths.ts";
 
 export type ExecutableId = "claude-code" | "antigravity" | "codex";
 // 使える（path は起こすもの）か、見つからない（message は driver と同じ文）か
@@ -31,9 +32,16 @@ export function findExecutables(env: Record<string, string | undefined> = proces
   ];
 }
 
-// hisho status に出す行（実行体ごとに 1 行）。1 つも使えなければ、現行どおり [異常] を 1 行足す
+// 使える実行体が 1 つも無いときは、現行どおり [異常] を 1 行足す
 export function executableLines(list: Executable[]): string[] {
   const lines = list.map((e) => (e.ok ? `使える：${e.label} ${e.path}` : `見つからない：${e.label} ${e.message}`));
   if (!list.some((e) => e.ok)) lines.push("[異常] 使える実行体が 1 つも見つからない（Claude Code・Antigravity・Codex のどれも入っていない。会話が動かないので、どれかを入れて hisho restart）");
   return lines;
+}
+
+// claude-code を使う筋があるか（claude が無いときの [異常] を上げてよいか）。ほかに使える実行体があれば、claude が無くても会話は動くので上げない。
+// claude-code を使うエージェント（runtime を書いていないものを含む）がいれば、そのエージェントの話として上げる
+export function claudeNeeded(agents: { runtime?: string }[], list: Executable[]): boolean {
+  if (!list.some((e) => e.id !== "claude-code" && e.ok)) return true; // claude-code 以外が 1 つも使えないなら、claude が唯一の望み
+  return agents.some((a) => (a.runtime ?? DEFAULT_RUNTIME) === "claude-code");
 }

@@ -56,22 +56,29 @@ export async function versionProblem(launch: ClaudeLaunch, sdk: string | null, r
 }
 
 const heldNote = (n: number) => (n > 0 ? `。新しい版の控えの会話 ${n} 件は、起動し直すと持っている届け物を失う` : "");
+// claude が無いときに [異常] を上げてよいか。need は boot/executables.ts の claudeNeeded が、使える実行体の一覧と claude-code を使うエージェントの有無から決める
+export type ClaudeNeed = { needed(): boolean };
 // Claude Code（claude）が無いあいだ [異常] を上げ、見つかったら下げて、持っていた配達を起こす（reopen）。毎分呼んでよい（find は stat だけ。raise・resolve は同じ状態では何も出さない）。
-// held：新しい版の控えの会話で、届け物を持っている数（起動し直すと失う。文に添える）
-export function watchClaude(o: { find?: () => ClaudeResult; alerts: Alerts; reopen: () => void; held?: () => number }): void {
+// held：新しい版の控えの会話で、届け物を持っている数（起動し直すと失う。文に添える）。
+// need を渡すと、claude-code を使う筋が無い（ほかの実行体で間に合う）ときは [異常] を上げず、上げていれば下げる。必要かどうかにかかわらず、見つかったときの起こし（reopen）は同じ道で行う
+export function watchClaude(o: { find?: () => ClaudeResult; alerts: Alerts; reopen: () => void; held?: () => number; need?: ClaudeNeed }): void {
   const cl = (o.find ?? findClaude)();
   if (!cl.ok) {
-    o.alerts.raise(CLAUDE_MISSING, `${cl.message}。見つかるまで会話は動かない（届いたものは持っていて、見つかったら届ける）。PATH を足したときは hisho restart${heldNote(o.held?.() ?? 0)}`);
+    if (o.need && !o.need.needed()) {
+      o.alerts.resolve(CLAUDE_MISSING); // いまは必要でない。上げていたときだけ下がる
+      return;
+    }
+    o.alerts.raise(CLAUDE_MISSING, `${cl.message}。見つかるまでこの実行体（claude-code）を使う会話は動かない（届いたものは持っていて、見つかったら届ける）。PATH を足したときは hisho restart${heldNote(o.held?.() ?? 0)}`);
     return;
   }
   o.alerts.resolve(CLAUDE_MISSING, "Claude Code（claude）が見つかった。持っていたものを届ける");
   o.reopen();
 }
 
-// 起動のとき：Claude Code が無ければ [異常] に出す（watchClaude）。あれば版を 1 回確かめ、古ければ log と tell（秘書への知らせ）に出す（待たない。失敗しても起動は続く）
-export function reportClaude(o: { log: (m: string) => void; tell: (m: string) => unknown; alerts: Alerts; reopen: () => void; find?: () => ClaudeResult; run?: (l: ClaudeLaunch) => Promise<string | null>; sdkVersion?: string | null; held?: () => number }): Promise<void> {
+// 起動のとき：Claude Code が無ければ [異常] に出す（watchClaude。必要でなければ上げない）。あれば版を 1 回確かめ、古ければ log と tell（秘書への知らせ）に出す（待たない。失敗しても起動は続く）
+export function reportClaude(o: { log: (m: string) => void; tell: (m: string) => unknown; alerts: Alerts; reopen: () => void; find?: () => ClaudeResult; run?: (l: ClaudeLaunch) => Promise<string | null>; sdkVersion?: string | null; held?: () => number; need?: ClaudeNeed }): Promise<void> {
   const cl = (o.find ?? findClaude)();
-  watchClaude({ find: () => cl, alerts: o.alerts, reopen: o.reopen, held: o.held });
+  watchClaude({ find: () => cl, alerts: o.alerts, reopen: o.reopen, held: o.held, need: o.need });
   if (!cl.ok) return Promise.resolve();
   return versionProblem(cl.launch, o.sdkVersion === undefined ? sdkClaudeVersion() : o.sdkVersion, o.run, o.log)
     .then((p) => {

@@ -29,7 +29,7 @@ const FORBIDDEN: [string, RegExp][] = [
   ["ToolSearch", /ToolSearch/],
   [".claude/", /\.claude\//],
   ["CLAUDE.md", /CLAUDE\.md/],
-  ["Claude（Claude Code・claude_ai など）", /claude/i],
+  ["Claude（Claude Code・claude_ai など。実行体の名前 claude-code は別）", /claude(?![-_a-z])/i],
   ["自動メモリ", /自動メモリ/],
   ["mcp__", /mcp__/],
   [".mcp.json", /\.mcp\.json/],
