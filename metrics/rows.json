@@ -13109,7 +13109,7 @@
   {
     "path": "sessions/issue-228/atomaton.json",
     "agent": "atomaton",
-    "messages": 6,
+    "messages": 16,
     "calls": 0,
     "failed": 0,
     "refused": 0,
@@ -13128,6 +13128,28 @@
         "seconds": 19,
         "server_calls": {},
         "started": "2026-12-12T16:00:11Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-12T18:05:14Z",
+        "ended_because": "completed",
+        "iterations": 1,
+        "loop_recoveries": 0,
+        "messages": 14,
+        "seconds": 36,
+        "server_calls": {},
+        "started": "2026-12-12T18:04:38Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-12T18:05:28Z",
+        "ended_because": "completed",
+        "iterations": 1,
+        "loop_recoveries": 0,
+        "messages": 16,
+        "seconds": 13,
+        "server_calls": {},
+        "started": "2026-12-12T18:05:15Z"
       }
     ]
   },
