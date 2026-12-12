@@ -90,7 +90,8 @@ function toolPart(name: string, info: any): Part {
 }
 
 // 会話ファイルをどこまで読んだか（バイト位置）と、途中の text_delta の溜まり（step_index ごと）。
-// agent_response は ACTIVE で少しずつ来て DONE で終わるので、DONE の行まで溜めてから 1 行にする
+// agent_response は ACTIVE で少しずつ来て DONE で終わる。実機の agy は DONE の text_delta に全文を入れない
+// （差分だけ）ので、DONE は締めとして扱い、ACTIVE で溜めた分を本文にする
 export type ReadState = { offset: number; acc: Map<number, string> };
 export const newReadState = (offset = 0): ReadState => ({ offset, acc: new Map() });
 

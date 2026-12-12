@@ -178,6 +178,27 @@ describe("起こす・送る・出来事に訳す", () => {
     rt.close();
   });
 
+  test("自前の JSONL：本文は ACTIVE の text_delta を連結して作る（実機の DONE には全文が無い）", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const view = { label: "ボブ", labelOf: (n: string) => n };
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
+    child.emit(userStep(0));
+    // 実機の agy は本文を ACTIVE の text_delta に分けて流し、DONE の text_delta には全文を入れない
+    for (const part of ["今日は", "いい天気", "ですね。"]) child.emit(textStep(1, part, "ACTIVE"));
+    await tick();
+    // DONE が来るまでは書きかけ。読み直しても、まだ 1 行になっていない
+    const before = d.readTranscript("conv-1", undefined, view);
+    expect(before.items.map((i) => i.text)).toEqual(["こんにちは"]);
+    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response" } });
+    await tick();
+    // 続きから読み直すと、ACTIVE で来た分がそろって 1 行になる（DONE は締めだけで、本文は持たない）
+    expect(d.readTranscript("conv-1", before.next, view).items.map((i) => [i.kind, i.text])).toEqual([["assistant", "今日はいい天気ですね。"]]);
+    rt.close();
+  });
+
   test("同じターンに取り込んだ配送は、全部 turnEnd.ids に入る", async () => {
     const { d, made, spec } = mk(homeOf());
     const rt = d.start(spec(), host());
