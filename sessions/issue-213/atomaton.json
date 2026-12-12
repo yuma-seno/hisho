@@ -558,14 +558,52 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#214→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_3e26dfe1137d4b5983d149bb"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #214**\n\n調査リーフ完了。engineer による報告が上のコメントにあり、2点の結論は次のとおり（すべて公式 docs と配布 JSON Schema が出典、実機確認は 0 件）。\n\n1. **MCP は使える。** stdio / Streamable HTTP とも `agy mcp add` または `~/.gemini/config/mcp_config.json`（全体）・`<workspace>/.agents/mcp_config.json`（workspace 単位）で登録。出典: https://antigravity.google/docs/mcp?tab=cli 。ただし hisho の道具はプロセス内の状態を掴んでおり（`engine/lib/app/tool-context.ts:18-42`）、外に出す口が無い — stdio MCP サーバとして中継する新仕組みが前提Aの実質要件。\n2. **許可 settings は agent 別に書けない。** `settings.json` は 1 本で `permissions` は Global スコープのみ。ただし deny ルールは全モードで効くため、`--dangerously-skip-permissions` を既定にしても `hishoHome` への書き込み拒否は保てる。architect の当初判断（「制約が壊れる」）の根拠は docs と合わない。agent 別の差はカスタム agent `.md`（`tools`・`mcpServers`・`commandExecutionPolicy`）で表現するのが正しい入り口（主エージェントでの `mcpServers` 効果は未検証）。\n\n親 #213 への持ち帰り（architect の判断待ち）: 設計に返す 3 点 — (a) allow ルールは全 agent 共通 1 本の冪等書き込みに変える、(b) `--dangerously-skip-permissions` と deny 併用の再判断、(c) 前提Aの修正と #215 のスコープ分割（会話開始・送信・turnEnd・再開に絞り、道具の中継サーバは別リーフ、実機での stdio MCP + print モード 1 回呼び確認を最初に置く）。コード変更なし、これで close。\n\nNo pull requests are linked to it.\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:13:31Z",
+        "event_type": "issue_comment",
+        "id": 7650545033,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #214). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:13:33Z",
+        "event_type": "issue_comment",
+        "id": 7650545593,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "#214 の調査が戻りました。結論は「MCP は使えるが hisho の道具を外に出す口が無い」「許可 settings は agent 別に書けないが deny で hishoHome 保護は保てる」で、architect の当初決定に修正が要る点が 3 つあります。#215 はこの判断待ちです。\n\n/architect\n\n#214 の調査結果を受けて、Antigravity アダプタ（#215）の設計を修正してください。親 #213 の work です。\n\nengineer の調査（出典はすべて公式 docs と配布 JSON Schema、実機確認は 0 件）:\n\n<details><summary>#214 の報告の要旨</summary>\n\n1. **MCP は使える。** stdio / Streamable HTTP とも `agy mcp add` または `~/.gemini/config/mcp_config.json`（全体）・`<workspace>/.agents/mcp_config.json`（workspace 単位）で登録可。出典: https://antigravity.google/docs/mcp?tab=cli 。ただし hisho の道具はプロセス内の状態を掴んでおり（`engine/lib/app/tool-context.ts:18-42`）、外に出す口が無い — stdio MCP サーバとして中継する新仕組みが前提Aの実質要件になる。\n2. **許可 settings は agent 別に書けない。** `settings.json` は 1 本で `permissions` は Global スコープのみ。ただし deny ルールは全モード（`--dangerously-skip-permissions` 含む）で効くため、`hishoHome` への書き込み拒否は保てる。当初判断「`--dangerously-skip-permissions` 既定は制約を壊す」の根拠は docs と合わない。agent 別の差はカスタム agent `.md`（`tools`・`mcpServers`・`commandExecutionPolicy`）で表現するのが入り口（主エージェントでの `mcpServers` 効果は未検証）。\n\n</details>\n\n持ち帰られた判断待ちの 3 点:\n\n1. allow ルールを全 agent 共通 1 本の冪等書き込みに変えるか。\n2. `--dangerously-skip-permissions` と deny ルール併用を許すか（当初の既定拒否の判断を変えるか）。\n3. 前提Aの修正と #215 のスコープ分割 — 会話開始・送信・turnEnd・再開に絞り、道具の中継サーバ（hisho の道具を stdio MCP で外に出す仕組み）は別リーフ、最初に実機での stdio MCP + print モード 1 回呼び確認を置く。\n\n決まり次第、#215 のスコープを更新して engineer に渡します。",
+      "reasoning_content": "#214 done, #215 pending on architect's revised decision. Need to hand back to /architect with the three points.",
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7650560953,
+        "agent": "atomaton"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 3,
+      "event_count": 5,
       "session_number": "213",
-      "snapshot_hash": "f50d85f4114098fd0e2e084757c69ab00c3d9405926483ebc4cbe33fb1c98a79",
+      "snapshot_hash": "d102cb7670836505c2bedaf35193d48c1a10df784c4711599b4f8db8004a85c1",
       "type": "issue",
       "version": 1
     }
@@ -621,6 +659,17 @@
         }
       },
       "started": "2026-12-12T11:06:40Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T11:14:33Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 62,
+      "seconds": 15,
+      "server_calls": {},
+      "started": "2026-12-12T11:14:18Z"
     }
   ]
 }
