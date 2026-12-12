@@ -6,7 +6,7 @@
 
 | コマンド | 働き |
 |---|---|
-| `hisho init [dir]` | ワークスペースを作る（`--port`・`--no-autostart`）。打ち直すと、新しいひな形との違いを知らせる |
+| `hisho init [dir]` | ワークスペースを作る（`--port`・`--no-autostart`・`--runtime <実行体>`・`--no-ask`）。秘書に使う実行体を聞いて `secretary/agent.md` の `runtime:` に書く。打ち直すと、新しいひな形との違いを知らせる |
 | `hisho start` | サーバーを起こす（見守り役が起き、サーバーを子として動かす。タスクトレイにアイコンが出る） |
 | `hisho stop` | 止める |
 | `hisho restart` | 起こし直す。作業の途中だった会話には「続きをやる」が届く |
