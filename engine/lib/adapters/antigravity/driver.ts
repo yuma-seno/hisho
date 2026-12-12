@@ -61,6 +61,7 @@ class AgySession implements RuntimeSession {
   private connected = false;
   private path: string;
   private bridge: BridgeHandle | null;
+  private intro: string; // 新しい会話の 1 通目にだけ前置きする、役目と道具の使い方
   readonly events: AsyncIterable<RuntimeEvent>;
 
   constructor(
@@ -84,6 +85,11 @@ class AgySession implements RuntimeSession {
     const prev = spec.resume ? agyConversationIn(this.path) : "";
     if (prev) args.push("--conversation", prev);
     else if (spec.resume) host.log("前の会話の agy の ID が無いので、新しい会話として起こす");
+    // 役目（spec.instructions）と道具の使い方（spec.toolInstructions）は、agy に渡す口が無い。
+    // system prompt の指定は無く、MCP の instructions をモデルが見せるかも分かっていない。会話の本文だけが確実に届くので、
+    // 新しい agy の会話（--conversation で続きを開かないとき）の 1 通目に 1 度だけ前置きする。
+    // 続きでは、前に同じ会話で届いているので前置きしない
+    this.intro = prev ? "" : [spec.instructions, spec.toolInstructions].filter((s) => s.trim()).join("\n\n");
     // 既定では渡さない：渡すとすべての道具が承認なしで動き、hishoHome への書き込みを断る制約も無くなる。
     // 明示されたときだけ渡す（そのときの保護は、agy 側の deny ルールだけ。まだ書いていない）
     if (cfg.skipPermissions === true) args.push("--dangerously-skip-permissions");
@@ -170,7 +176,10 @@ class AgySession implements RuntimeSession {
     const stdin = this.child?.stdin;
     if (this.closed || !stdin) throw new Error("agy の会話が閉じている");
     this.awaiting.push({ id: m.id, text: m.text });
-    stdin.write(`${JSON.stringify({ event: "user", message: { content: m.text } })}\n`);
+    // 前置きは agy にだけ渡す（会話の写しには、届けた本文 m.text だけを残す）
+    const content = this.intro ? `${this.intro}\n\n---\n\n${m.text}` : m.text;
+    stdin.write(`${JSON.stringify({ event: "user", message: { content } })}\n`);
+    this.intro = "";
   }
 
   // agy の stream 入力に control は無いので、プロセスを止める。次に送るときは --conversation で続きから起こす
@@ -311,7 +320,8 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
       const cmd = saved.pid ? deps.os.cmdlineOf(saved.pid) : "";
       if (saved.pid && cmd.includes("agy") && cmd.includes("--input-format")) deps.os.killTree(saved.pid);
     },
-    // agy に hisho のメモリの置き場所を教える口は無い（agy のメモリは agy 側が持つ）。道具を渡すリーフで決め直す
+    // agy に hisho のメモリの置き場所を教える口は無い（agy のメモリは agy 側が持つ）。役目と道具の使い方は、
+    // 新しい会話の 1 通目に前置きして届ける（intro。メモリはこの経路にも載せていない）
     async attachMemory() {},
   };
 }

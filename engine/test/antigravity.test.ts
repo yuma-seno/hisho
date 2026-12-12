@@ -117,10 +117,41 @@ const result = (status = "SUCCESS", ok = true) => ({
 describe("起こす・送る・出来事に訳す", () => {
   test("起動の引数は仕様どおり。送信は stdin の user イベント", () => {
     const { d, made, calls, spec } = mk(homeOf());
-    const rt = d.start(spec(), host());
+    const rt = d.start(spec({ instructions: "", toolInstructions: "" }), host());
     expect(calls[0].cmd).toBe("/usr/local/bin/agy");
     expect(calls[0].args).toEqual(["--input-format", "stream-json", "--output-format", "stream-json", "--model", "gemini-4-hydrogen-high", "--effort", "high"]);
     expect(calls[0].o.cwd).toBe(root);
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    expect(JSON.parse(made[0].written[0])).toEqual({ event: "user", message: { content: "こんにちは" } });
+    rt.close();
+  });
+
+  test("新しい会話の 1 通目に、役目と道具の使い方を前置きする（2 通目からは本文だけ）", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const rt = d.start(spec({ instructions: "# あなたの役目: ボブ", toolInstructions: "send は相手を待たずにすぐ戻る" }), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    rt.send({ id: "d-2", text: "もう一度", fromHuman: true });
+    const content = made[0].written.map((w) => JSON.parse(w).message.content as string);
+    expect(content[0]).toContain("# あなたの役目: ボブ");
+    expect(content[0]).toContain("send は相手を待たずにすぐ戻る");
+    expect(content[0].endsWith("こんにちは")).toBe(true);
+    expect(content[1]).toBe("もう一度");
+    // 会話の写しに残るのは、届けた本文だけ（前置きは混ぜない）
+    const child = made[0];
+    child.emit({ event: "init", conversation_id: "agy-b", init: {} });
+    child.emit(userStep(0));
+    child.emit(userStep(1));
+    await tick();
+    expect(d.readTranscript("conv-1", undefined, { label: "ボブ", labelOf: (n) => n }).items.map((i) => i.text)).toEqual(["こんにちは", "もう一度"]);
+    rt.close();
+  });
+
+  test("続き（前の agy の会話を開く）では前置きしない", () => {
+    const home = join(root, "agents", "erin");
+    mkdirSync(join(home, "antigravity"), { recursive: true });
+    writeFileSync(join(home, "antigravity", "conv-7.jsonl"), `${JSON.stringify({ event: "init", conversation_id: "agy-7", init: {} })}\n`);
+    const { d, made, spec } = mk(home);
+    const rt = d.start(spec({ agent: "erin", sessionId: "conv-7", resume: true, instructions: "役目", toolInstructions: "道具" }), host());
     rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
     expect(JSON.parse(made[0].written[0])).toEqual({ event: "user", message: { content: "こんにちは" } });
     rt.close();
