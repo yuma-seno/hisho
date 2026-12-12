@@ -4,6 +4,8 @@
 
 `agy` とサインイン済みのアカウントが要るので、pull request の checks では実行できません。**merge のあと、人が 1 回だけ実行してください。** 結果は #213 のコメントに貼ります（[結果の記録](#結果の記録)に貼り付け用の表があります）。
 
+確認 1〜3 は print モード（`agy -p`）の話です。hisho が使う stream モードで中継が載るかは、末尾の確認 4 で、中継（#229）が merge されたあとに確かめます。確認 4 の結果だけは #229 のコメントに貼ってください。
+
 3 つの確認は独立です。1 つ落ちても残りを続けてください。落ちた確認が効く先は、それぞれ別のリーフです。ただし確認 3 を判定できるのは、確認 1 の原因が残っていないときだけです。順番に流し、確認 1 の分岐を先に片付けます。
 
 以下は bash で書いています。Windows は Git Bash でそのまま流せます。PowerShell なら `export X=` を `$env:X =` に読み替えてください。置き場所の `<...>` は、その機械の絶対パスに置き換えます。
@@ -289,6 +291,64 @@ cd "$B"; agy -p "agy-check の ping を 1 回呼んでください。" --output-
 - A から呼べない → workspace のファイルが print モードで読まれていない。
 - B からも呼べる → workspace のファイルがほかのワークスペースにも効いている。置き場所として当てにできません。
 
+## 確認 4：hisho の道具の中継（stream モード）
+
+確認 1〜3 は print モード（`agy -p`）で確かめました。hisho が動かすのは stream モード（`--input-format stream-json`）で、
+こちらで MCP が読まれるかは、hisho から 1 ターン流すまで分かりません。中継（#229）を入れたあとに、人が 1 回だけ確かめます。
+
+### 中継の形
+
+- hisho は、Antigravity のエージェントの会話を起こすときに、agy の global の設定を 2 つ書きます。どちらも冪等で、
+  利用者の項目は消しません。読めない（JSON が壊れている）ファイルは触らず、理由をエージェントの記録に残します。
+  - `~/.gemini/config/mcp_config.json`：MCP サーバ `workspace`。`command` は hisho の bun、`args` は
+    `<hisho の家>/current/engine/lib/adapters/antigravity/bridge.ts`（リポジトリから動かしているときは、その道）。
+    hisho の項目かどうかは、この `args` が bridge.ts を指しているかで見分けます（同じ名前 `workspace` の項目が
+    別物なら、上書きせずに理由を記録に残します）。
+  - `~/.gemini/antigravity-cli/settings.json`：`permissions.allow` に `mcp(workspace/*)`。MCP の道具は既定が Ask で、
+    headless では承認を取れないためです（確認 1）。
+- agy はそのコマンドを子のプロセスとして起こし、stdio で MCP を話します。その子（ブリッジ）は、env `HISHO_AGY_MCP`
+  が指すファイルからエンジンの中継の口（127.0.0.1 の TCP）を読み、道具の一覧と、道具の呼び出しだけをエンジンに写します。
+- agy が自分の env を MCP サーバの子に渡す見込みは高い（確認 1 でサーバを `bun …` と PATH の名前で起こして動いている）が、
+  hisho が足す `HISHO_AGY_MCP` が同じように渡るかは、**まだ実機で確かめていません。** ここが落ちると、ブリッジは口を見つけられません。
+
+### 手順
+
+1. hisho を起動し、Antigravity のエージェントを 1 つ選んで、Web 画面から 1 通送ります。
+   - 送る文：「list_agents という道具を 1 回だけ呼んで、返ってきた一覧をそのまま答えてください。」
+2. 会話の記録 `<ワークスペース>/agents/<名前>/antigravity/<会話 ID>.jsonl` の 1 行目（`init`）の `tools` を見ます。
+3. `send` を確かめます。送る文：「secretary に『中継の確認です』と send で送ってください。」
+4. 秘書の会話に `<workspace-message>` として届くことを確かめます。
+
+期待は、1 で一覧（`secretary | 秘書 | …` の行）が返り、2 の `tools` に `workspace` の道具（`send`・`list_agents` など）が
+並び、3 が「送った: 秘書」のような返事で終わり、4 で秘書の側に届いていることです。
+
+### 落ちたときの分岐
+
+- **`init.tools` に `workspace` の道具が無い** → stream モードでは MCP の設定が読まれていない。**中継は成立しません。**
+  出力を #229 に貼り、#229 を閉じてください（ブリッジを消すかは別に決めます）。
+- **道具は載っているが、呼ぶと断られる** → 許可。`agy` の `/permissions` を開き、`mcp(workspace/*)` が読まれているか、
+  `settings.json` にその 1 行があるかを見ます。
+- **道具が載らず、エージェントの記録に `hisho の道具の中継: HISHO_AGY_MCP が無い`** → agy が env を子に渡していません。
+  口を渡す別の方法（登録の `env` に書く、など）が要ります。#229 に書いてください。
+- **記録に `中継の口の場所（…）を読めない`** → エンジンの口が開いていません。hisho のサーバーの記録を見てください。
+- **記録に `エンジンの中継に繋がらない`** → 口はあるが繋がらない。別のプロセスが port を使っているか、環境が口を塞いでいます。
+
+確かめたあと、登録を消すなら `agy mcp remove workspace` と、`settings.json` の `permissions.allow` から
+`mcp(workspace/*)` の 1 行を消します（hisho は次に会話を起こすときにまた書きます）。
+
+## hishoHome の保護（確認 2 の結果、決まったこと）
+
+claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`current`）への書き込みをフックで断っています
+（`engine/lib/adapters/claude-code/version-guard.ts`）。agy の経路には、それに当たるものがありません。
+
+- 確認 2 の結果、`permissions.deny` は `--dangerously-skip-permissions` に勝ちませんでした。したがって、エージェント定義に
+  `skipPermissions: true` を書くと、**hishoHome への書き込みを止める手立ては無くなります。** 更新のたびに上書きされる所なので、
+  書き換えられると hisho が壊れます。
+- 既定（`skipPermissions` を書かない）では、hisho はフラグを渡しません。agy の許可の既定（ワークスペースの外は Ask）が
+  働きますが、headless（stream モード）では承認を取れないので、書けない見込みです（**実機では確かめていません**）。
+- hisho は `permissions.deny` を書きません（利用者が agy を対話で使う設定を、道具の中継の登録以上には触らないため）。
+
+
 ## 結果の記録
 
 #213 にコメントします。`agy --version` は docs のフラグ表に無いので、版は `agy help` の先頭（または `agy changelog`）から控えます。次の表を埋めて貼ってください。
@@ -300,8 +360,9 @@ cd "$B"; agy -p "agy-check の ping を 1 回呼んでください。" --output-
 | 確認 1（print モードの MCP） | 通った／落ちた（理由）／判定できない（サーバが起動しない・env が届かない） |
 | 確認 2（deny とフラグ） | 通った／落ちた／判定できない（対照の結果） |
 | 確認 3（workspace の設定） | 通った／落ちた／判定できない（確認 1 の原因が残っている） |
+| 確認 4（stream モードの中継） | 通った／落ちた（分岐のどれか）／まだ（#229 の merge 前） |
 | 落ちた確認の出力 | stderr と応答の抜粋 |
-| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録 |
+| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → stream モードで MCP が読まれなければ中継は成立しない（#229 を閉じる） |
 
 ## 片付け
 
