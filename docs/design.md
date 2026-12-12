@@ -283,6 +283,7 @@ TODO の説明（`body`）は HTML で書き、図は inline の `svg` で描く
 | `desc-flow`・`desc-step` | 流れ。`desc-step` を横に並べ、間の → は CSS が描く。今の段階に `desc-em`、済んだ段階に `desc-muted` を付ける | `<div class="desc-flow"><span class="desc-step">…</span><span class="desc-step">…</span></div>` |
 | `desc-time` | 時系列。左に線、項目ごとに点。日付（`desc-muted`）は左の列にそろう | `<ol class="desc-time"><li><span class="desc-muted">11/25</span> …</li></ol>` |
 | `desc-say`・`desc-say-who` | 人の発言。本文より静かな面。話した人と文 | `<div class="desc-say"><span class="desc-say-who">秘書</span><p>…</p></div>` |
+| `desc-grid`・`desc-card` | 資料の4案の見比べ。1ページ目の画像を 2×2 に並べ、画像の下に案の名前と1行の解釈。狭い画面では1列 | `<div class="desc-grid"><div class="desc-card"><img src="secretary/work/…/案A/1.png" alt="案A 結論先出し"><b>A 結論先出し</b><span class="desc-muted">…</span></div>…</div>` |
 | `desc-tag`（色の class と組にする） | 状態の札。ヘッダーに出ないことだけ、1〜2 個 | `<span class="desc-tag desc-ok">済み</span>` |
 | `desc-link` | リンクのボタン。外（http と https）はブラウザの別のタブ、この PC のファイルは押した先で開く | `<a class="desc-link" href="https://…">ラベル</a>` |
 | `desc-fig`・`desc-fill`・`desc-strong` | 図（`<svg>`）。線は文字の色、塗る図形は `desc-fill`、太い線は `desc-strong` | `<svg class="desc-fig" viewBox="…"><path d="…" /></svg>` |

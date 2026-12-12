@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{資料名}} — 4案</title>
+<!--
+  4案をタブで見比べる画面の雛形。外部のファイルを読まないので、この PC だけで開ける。
+  使い方：このファイルを secretary/work/<資料名>/4案.html に写し、{{...}} を埋める。
+  案の数だけ .tab と .panel を増減する（id と aria-controls を合わせる）。
+  ページ画像は、このファイルからの相対パス（案A/1.png など）。
+  おすすめの案の .tab に <span class="rec">おすすめ</span> を置く（開いたときにその案が出る）。
+-->
+<style>
+  :root { --bg:#f7f7f8; --card:#fff; --text:#18181b; --text2:#52525b; --muted:#8a8a93; --line:#e4e4e7; --accent:#4f46e5; --accent-soft:#eef0fe; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111113; --card:#1a1a1e; --text:#ececef; --text2:#b4b4bd; --muted:#8a8a93; --line:#2a2a2f; --accent:#818cf8; --accent-soft:#242640; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.7 system-ui,-apple-system,"Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif; word-break:auto-phrase; }
+  .wrap { max-width:1180px; margin:0 auto; padding:32px 24px 64px; }
+  .kicker { margin:0; color:var(--muted); font-size:12.5px; letter-spacing:.02em; }
+  h1 { margin:2px 0 6px; font-size:24px; line-height:1.35; }
+  .ask { margin:0; font-size:14px; color:var(--text2); }
+  .ask b { color:var(--text); }
+  .rule { margin:14px 0 0; color:var(--muted); font-size:12px; }
+  .tabs { display:flex; flex-wrap:wrap; align-items:flex-end; gap:4px; margin-top:14px; border-bottom:1px solid var(--line); }
+  .tab { appearance:none; border:1px solid transparent; border-bottom:none; background:none; color:var(--text2); font:inherit; font-size:13.5px; line-height:1.4; padding:8px 12px 9px; border-radius:8px 8px 0 0; cursor:pointer; display:flex; align-items:center; gap:6px; }
+  .tab .role { font-size:10.5px; font-weight:700; letter-spacing:.04em; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:0 6px; line-height:1.6; }
+  .tab .rec { font-size:10.5px; font-weight:700; color:var(--accent); background:var(--accent-soft); border-radius:999px; padding:0 6px; line-height:1.6; }
+  .tab[aria-selected="true"] { background:var(--card); border-color:var(--line); color:var(--text); font-weight:650; position:relative; top:1px; }
+  .tab[aria-selected="true"] .role { color:var(--accent); border-color:var(--accent); background:var(--accent-soft); }
+  .tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  #tab-c { margin-left:14px; }
+  #tab-c::before { content:""; width:1px; height:20px; background:var(--line); margin-right:4px; }
+  .panel { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:28px; align-items:start; padding-top:22px; }
+  .panel[hidden] { display:none; }
+  .panel:focus-visible { outline:2px solid var(--accent); outline-offset:6px; border-radius:6px; }
+  .pages { display:grid; gap:14px; min-width:0; }
+  .pages img { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:10px; background:var(--card); box-shadow:0 1px 2px rgb(0 0 0/.05); }
+  .brief { position:sticky; top:20px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .brief h2 { margin:14px 0 2px; font-size:11.5px; letter-spacing:.04em; color:var(--muted); }
+  .brief h2:first-child { margin-top:0; }
+  .brief p { margin:0; font-size:13px; line-height:1.65; color:var(--text2); }
+  .brief .rec { color:var(--accent); }
+  .foot { margin-top:34px; color:var(--muted); font-size:12px; }
+  @media (max-width:860px) {
+    .wrap { padding:20px 14px 40px; }
+    .panel { grid-template-columns:1fr; gap:18px; }
+    .brief { position:static; }
+    #tab-c { margin-left:0; }
+    #tab-c::before { display:none; }
+  }
+  @media print {
+    body { background:#fff; }
+    .tabs, .rule, .foot { display:none; }
+    .panel[hidden] { display:grid !important; }
+    .panel { break-before:page; }
+    .brief { position:static; }
+    .pages img { box-shadow:none; break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">{{読み手}} 向け</p>
+    <h1>{{資料名}}</h1>
+    <p class="ask">決めてほしいこと：<b>{{1文}}</b></p>
+    <p class="rule">A・B は本命の目的のまま見せ方を変えた案、C・D は目的の捉え方を変えた案です。{{おすすめ}} をおすすめします。</p>
+    <div class="tabs" role="tablist" aria-label="4案">
+      <button class="tab" id="tab-a" role="tab" aria-controls="panel-a" aria-selected="true" data-panel="a"><span class="role">本命</span><span>A {{案の名前}}</span></button>
+      <button class="tab" id="tab-b" role="tab" aria-controls="panel-b" aria-selected="false" data-panel="b"><span class="role">本命</span><span>B {{案の名前}}</span></button>
+      <button class="tab" id="tab-c" role="tab" aria-controls="panel-c" aria-selected="false" data-panel="c"><span class="role">別案</span><span>C {{案の名前}}</span></button>
+      <button class="tab" id="tab-d" role="tab" aria-controls="panel-d" aria-selected="false" data-panel="d"><span class="role">別案</span><span>D {{案の名前}}</span></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" id="panel-a" role="tabpanel" aria-labelledby="tab-a" tabindex="0">
+      <div class="pages">
+        <img src="{{案A}}/1.png" alt="案A 1ページ目：{{1ページ目のメッセージ}}">
+        <!-- ページを増やすときは、同じ形で img を足す（2.png, 3.png …） -->
+      </div>
+      <aside class="brief">
+        <h2>目的の解釈</h2><p>{{本命の目的を、この案がどう読んだか（1文）}}</p>
+        <h2>変えたこと</h2><p>{{見せ方・順番・1ページ目で変えたこと}}</p>
+        <h2>強み</h2><p>{{この案が効く読み手・場面}}</p>
+        <h2>弱み</h2><p>{{この案で落ちるもの・要る前提}}</p>
+        <h2>おすすめ</h2><p class="rec">{{おすすめなら理由。そうでなければ「—」}}</p>
+      </aside>
+    </section>
+
+    <section class="panel" id="panel-b" role="tabpanel" aria-labelledby="tab-b" tabindex="0" hidden>
+      <div class="pages">
+        <img src="{{案B}}/1.png" alt="案B 1ページ目：{{1ページ目のメッセージ}}">
+      </div>
+      <aside class="brief">
+        <h2>目的の解釈</h2><p>{{...}}</p>
+        <h2>変えたこと</h2><p>{{...}}</p>
+        <h2>強み</h2><p>{{...}}</p>
+        <h2>弱み</h2><p>{{...}}</p>
+        <h2>おすすめ</h2><p class="rec">—</p>
+      </aside>
+    </section>
+
+    <section class="panel" id="panel-c" role="tabpanel" aria-labelledby="tab-c" tabindex="0" hidden>
+      <div class="pages">
+        <img src="{{案C}}/1.png" alt="案C 1ページ目：{{1ページ目のメッセージ}}">
+      </div>
+      <aside class="brief">
+        <h2>目的の解釈</h2><p>{{本命とは違う捉え方（1文）}}</p>
+        <h2>変えたこと</h2><p>{{...}}</p>
+        <h2>強み</h2><p>{{...}}</p>
+        <h2>弱み</h2><p>{{...}}</p>
+        <h2>おすすめ</h2><p class="rec">—</p>
+      </aside>
+    </section>
+
+    <section class="panel" id="panel-d" role="tabpanel" aria-labelledby="tab-d" tabindex="0" hidden>
+      <div class="pages">
+        <img src="{{案D}}/1.png" alt="案D 1ページ目：{{1ページ目のメッセージ}}">
+      </div>
+      <aside class="brief">
+        <h2>目的の解釈</h2><p>{{本命とは違う捉え方（1文）}}</p>
+        <h2>変えたこと</h2><p>{{...}}</p>
+        <h2>強み</h2><p>{{...}}</p>
+        <h2>弱み</h2><p>{{...}}</p>
+        <h2>おすすめ</h2><p class="rec">—</p>
+      </aside>
+    </section>
+  </main>
+
+  <p class="foot">ページ画像は {{保存先}} にあります。この画面は file:// で開けます（外部のファイルを読みません）。</p>
+</div>
+
+<script>
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")));
+  function select(i, focus) {
+    tabs.forEach((t, j) => {
+      const on = i === j;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      panels[j].hidden = !on;
+    });
+    if (focus) tabs[i].focus();
+    history.replaceState(null, "", "#" + tabs[i].dataset.panel);
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(i));
+    t.addEventListener("keydown", (e) => {
+      const n = tabs.length;
+      if (e.key === "ArrowRight") { select((i + 1) % n, true); e.preventDefault(); }
+      if (e.key === "ArrowLeft") { select((i - 1 + n) % n, true); e.preventDefault(); }
+      if (e.key === "Home") { select(0, true); e.preventDefault(); }
+      if (e.key === "End") { select(n - 1, true); e.preventDefault(); }
+    });
+  });
+  const at = tabs.findIndex((t) => t.dataset.panel === location.hash.slice(1));
+  if (at >= 0) select(at);
+  else {
+    const rec = tabs.findIndex((t) => t.querySelector(".rec"));
+    select(rec >= 0 ? rec : 0);
+  }
+</script>
+</body>
+</html>

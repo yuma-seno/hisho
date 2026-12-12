@@ -166,9 +166,15 @@ describe("画面の部品と色（style.css・changes.js）", () => {
     for (const c of DESC_CLASSES) expect(DESC_CSS, `.${c}`).toContain(`.${c}`);
   });
 
-  test("部品（次にすること・流れの矢印・時系列・人の発言・状態の札）が揃っている", () => {
-    for (const c of ["desc-action", "desc-flow", "desc-step", "desc-time", "desc-say", "desc-tag"]) expect(DESC_CSS).toContain(`.${c}`);
+  test("部品（次にすること・流れの矢印・時系列・人の発言・状態の札・4案の見比べ）が揃っている", () => {
+    for (const c of ["desc-action", "desc-flow", "desc-step", "desc-time", "desc-say", "desc-tag", "desc-grid", "desc-card"]) expect(DESC_CSS).toContain(`.${c}`);
     expect(DESC_CSS, "流れの矢印は CSS が描き、次の札が折り返しても行頭に残らない").toMatch(/\.desc \.desc-step:not\(:last-child\)::after \{ content: "→"/);
+  });
+
+  test("4案の見比べは2×2に並べ、狭い画面では1列にする", () => {
+    expect(DESC_CSS, "2列").toMatch(/\.desc \.desc-grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+    expect(DESC_CSS, "カードの枠").toMatch(/\.desc \.desc-grid \.desc-card \{[^}]*border: 1px solid var\(--line\)/);
+    expect(DESC_CSS, "狭い画面は1列").toMatch(/@media \(max-width: 480px\) \{ \.desc \.desc-grid \{ grid-template-columns: 1fr; \} \}/);
   });
 
   test("説明の本文のブロックの余白は、要素のリセットより優先度を上げずに消す（直下のブロックの間に 10px が付く）", () => {
@@ -211,6 +217,17 @@ describe("画面の部品と色（style.css・changes.js）", () => {
     expect(js, "HTML を Markdown に通すと、タグが文字になる").not.toContain("mdDiv(t.bodyHtml");
     expect(js).toContain('linkRefs(mdDiv(t.body, "dlg-body"))'); // タグのない古い本文は Markdown のまま
     expect(js).toContain('import { mdDiv, mdHtml, userBubble } from "../md.js";');
+  });
+
+  test("資料づくりの指示の「Todo に貼る」見本も、そのままサニタイズを通る（4案の見比べを含む）", () => {
+    const md = readFileSync(new URL("../../base/claude-code/plugins/hisho/skills/deck-making/SKILL.md", import.meta.url), "utf8");
+    const at = md.indexOf("## 5. Todo に貼る");
+    expect(at, "資料づくりの指示に「Todo に貼る」がある").toBeGreaterThan(-1);
+    const start = md.indexOf("```html", at);
+    expect(start, "見本の HTML がある").toBeGreaterThan(at);
+    const tpl = md.slice(start + 7, md.indexOf("```", start + 7)).trim();
+    expect(tpl.length, "見本の中身がある").toBeGreaterThan(0);
+    expect(sanitizeDesc(tpl), "見本に、落とされるタグ・属性・class を混ぜない").toBe(tpl);
   });
 
   test("秘書の指示の「説明の見本」は、どれもそのままサニタイズを通る（書いてある部品だけで組んである）", () => {
