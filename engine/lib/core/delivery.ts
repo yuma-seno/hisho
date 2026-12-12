@@ -38,7 +38,7 @@ export interface DeliveryEnv {
   paused(): boolean; // 全エージェント停止中（Web 画面から）。届けは待ちに置き、起こさない（app/pause.ts）
   launchSpec(s: Sess): Omit<LaunchSpec, "agent" | "sessionId" | "resume" | "title">; // 定義・道具・指示から作る起動の指定
   notifyAgent(to: string, body: string): void; // ほかの会話にサーバーの知らせを届ける
-  recordUsage(agent: string, sessionId: string, usage: NonNullable<Extract<RuntimeEvent, { t: "turnEnd" }>["usage"]>, fresh: boolean): void;
+  recordUsage(agent: string, runtime: string, sessionId: string, usage: NonNullable<Extract<RuntimeEvent, { t: "turnEnd" }>["usage"]>, fresh: boolean): void;
   onConnected(): void; // つながった（使用量の取り直しなど）
   onTurnCause?(runtime: string, e: Extract<RuntimeEvent, { t: "turnEnd" }>): void; // ターンが終わった（原因の付いた失敗・成功の知らせ口。[異常]・[直った] につなぐ）
   log(s: string): void;
@@ -474,7 +474,7 @@ export class Sess {
         this.setTasks(e.list);
         break;
       case "turnEnd":
-        if (e.usage) env.recordUsage(this.agent, this.id, e.usage, this.freshIds.has(this.id));
+        if (e.usage) env.recordUsage(this.agent, this.driver.id, this.id, e.usage, this.freshIds.has(this.id));
         try {
           env.onTurnCause?.(this.driver.id, e);
         } catch (x) {
