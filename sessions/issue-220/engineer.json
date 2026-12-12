@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #220: 手動コンパクションのボタンを用意する\n**Labels:** atomaton/waiting-for-person\n\n/atomaton\nエージェントが超コンテキストでバグった時と言うか、言われた指示しかできなくなるなどおかしい挙動し始めた時に、手動でコンパクションして、復帰してほしい。\nエージェント画面にボタンを用意して。",
+      "content": "Issue #220: 手動コンパクションのボタンを用意する\n**Labels:** atomaton/in-progress\n\n/atomaton\nエージェントが超コンテキストでバグった時と言うか、言われた指示しかできなくなるなどおかしい挙動し始めた時に、手動でコンパクションして、復帰してほしい。\nエージェント画面にボタンを用意して。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-12T14:34:19Z",
@@ -2038,11 +2038,11 @@
           }
         }
       ],
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7653603528,
-        "agent": "engineer"
-      }
+        "agent": "engineer",
+        "github_comment_id": 7653680551
+      },
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -2532,16 +2532,148 @@
       "role": "tool",
       "content": "{\"number\":224,\"url\":\"https://github.com/yuma-seno/hisho/pull/224\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-88a31ddef1bde75a"
+    },
+    {
+      "role": "user",
+      "content": "PR #224: エージェントの会話に「要約」ボタン（手動のコンパクション）を足す\n**Labels:** atomaton/in-progress\n**Linked Issue:** #220\n\n/reviewer\n\nPart of #220\n## 何をするか\n\nエージェントの会話の見出し（「中断」の隣）に「要約」ボタンを置く。押すと、その会話を Claude Code の `/compact` で要約させる。文脈が長くなって指示を取りこぼす・挙動がおかしくなる、といったときに、会話を作り直して文脈を捨てるのではなく、要約して続けられるようにするのが目的（Issue #220）。\n\n- 手すきでも押せる（復帰させたい場面は、たいてい手すき）。作業中に押したときは、そのターンが終わってから要約する。\n- 要約が終わると、会話に「会話を要約」の行が出る（会話ファイルの `compact_boundary` を画面が読む。既存の表示のまま）。\n- 秘書の会話にはボタンを出さない。\n- 会話が動いていない（休止中・順番待ち）ときは、起こさずに「話しかけて起こしてから押してください」と知らせる。要約のためだけにプロセスを起こして会話を読み直すのは高いため。\n\n## 変えた所\n\n- `engine/public/js/views/chat.js` — 見出しの actions に「要約」を足した。秘書の会話では出さない。`engine/public/js/util.js` に compress のアイコン。\n- `engine/public/js/protocol.js` — 画面 → サーバーに `compact: { agent: \"live\" }`。\n- `engine/lib/web/ws.ts` — `case \"compact\"`。`interrupt` と同じ形で `sessions.get(key)?.compact()`。\n- `engine/lib/core/delivery.ts` — `Sess.compact()`。動いている `RuntimeSession.compact()` を呼ぶ。無いときは知らせる（notice）。\n- `engine/lib/core/ports.ts` — `RuntimeSession.compact?()`（非同期の口の一覧にも足した）。\n- `engine/lib/adapters/claude-code/driver.ts` — `/compact` を inbox に積む。`engine/lib/adapters/claude-code/inbox.ts` に priority を通す口。\n- `docs/design.md` — 2 章（会話）と画面の表に、手動の要約を書いた。\n\n## なぜ `priority: \"later\"` か\n\nSDK の型の説明に、走っているターンに届いた user メッセージは「ターンの合間（tool の区切り）に折り込まれる」とある（`sdk.d.ts` の `user_message_uuids`）。そのまま渡すと `/compact` がコマンドとして動かず、そのターンの文脈に文字として混ざる。`priority: \"later\"` は、SDK 自身がコマンド（`/effort`）を送る例でも「走っているターンに順番を入れ替えられないように」使っている値（`sdk.d.ts` の `fix.messages` の説明）なので、それを渡している。\n\n## 検証\n\n- `bun test --isolate --path-ignore-patterns=…`（`.github/atomaton/config.yaml` の `test` と同じ形）: **2233 pass / 30 skip / 0 fail**。CI と同じ除外（ws-guard・ws-hold・websocket・fileview・e2e/installer）。\n- 足した試験:\n  - `engine/test/session.test.ts`「手動の要約（compact）」— 画面の電文 `{ type: \"compact\" }` を `onClientMessage` に通すと、偽の query に `/compact` が `priority: \"later\"` で届く（手すきの状態で押していることも確かめる）。動いていない会話では notice で知らせ、起こさない（`phase === \"closed\"` のまま）。\n  - `engine/test/protocol.test.ts` — `compact` は `live`（動いている会話が要る）／「要約」を送る行が `SECRETARY` で守られている。\n- 上の 2 つは `bun test engine/test/protocol.test.ts` と `bun test engine/test/session.test.ts -t \"手動の要約\"` でも個別に通ることを確認した。\n\n## この環境で確かめられなかったこと\n\n**本物の Claude Code が `/compact` をストリーム入力のスラッシュコマンドとして実行すること**は、ここでは確かめられていない。この環境には `claude` の実体はあるがログイン（`~/.claude`）が無く、CI にも秘密が渡らないため、実際の要約は 1 度も走らせていない。根拠は SDK の型の説明まで:\n\n- `verbatimPrompts`（既定 false）の説明に「`client_composed: true` を付けない user メッセージは、スラッシュコマンドの dispatch を受ける」とある。\n- `fix.messages` の説明が、コマンド（`/effort`）を user メッセージとして送る作りになっている。\n- `SDKCompactBoundaryMessage.compact_metadata.trigger` に `'manual'` がある（手で走らせた要約が想定されている）。\n\nマージ後に、ログインした実機で 1 度確かめてほしい: 長い会話のエージェントで「要約」を押す → 会話に「会話を要約」の行が出て、そのあとの返事が続く。出ない・`/compact` がただの文字として届く場合は、`priority` かスラッシュコマンドの渡し方が実行体の版に合っていない（そのときは実行体の版と、`/compact` が `supportedCommands()` に出るかを添えて報告してほしい）。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48987186403)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T14:50:08Z",
+        "event_type": "pr_opened",
+        "id": "pr-224",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T14:54:23Z",
+        "event_type": "issue_comment",
+        "id": 7653664958,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/docs/design.md b/docs/design.md\nindex a3ba8085..bc5c3611 100644\n--- a/docs/design.md\n+++ b/docs/design.md\n@@ -96,6 +96,7 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `\n   - 会話全体の知らせ（init・result）の `session_id` が控えと違えば（`/clear` など）、控えを書き換える。\n - 会話を作り直す（画面のボタン）：新しい ID で始める。前の会話ファイルはホームに残る。\n - 要約（compact）のあとも、同じ ID・同じファイルに続く。\n+- 要約は手動でもできる（エージェントの会話の「要約」ボタン）。長くなって挙動がおかしくなったときの復帰に使う。Claude Code には `/compact` を渡す（ターンの途中に渡すと、そのターンに折り込まれてコマンドとして動かないので、ターンが終わってから）。動いている会話にだけ渡す（休止中は、話しかけて起こしてから）。秘書の会話には出さない。\n - Claude Code は、古い会話ファイルを最後の書き込みから 30 日（`cleanupPeriodDays`）で消す。30 日話しかけないエージェントは、新しい会話から始まる（上の「会話ファイルが無ければ」）。\n - sessionStore（会話を自前の場所に置く SDK の仕組み）は採らない。理由：再開するとホームの設定・スキル・プラグイン・MCP が読まれない（回避策が多く要る）。再開のたびに会話を丸ごと読み一時フォルダへ写す（今の会話は 14〜57MB）。一時フォルダのもの（大きなツール出力など）は閉じるたびに消える。書き込みの失敗は約 1 秒で諦めて抜ける。\n \n@@ -243,7 +244,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時\n | チャット（`#/chat`・`#/chat/m12`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と、帯から伸びる見出し（TODO ごとに 12 色の淡い色。番号で決まる。済んだ TODO・作業（`doneAt` がある）は灰。押すと詳細のダイアログ。チャットの位置は動かない）。日ごとの入れ物（`section.day`）に分け、日の見出し（「11/30（月）」。年が今年と違えば年も）が上端に留まり、その下に TODO の見出しが留まる。帯は日をまたぐと切れ、見出しが付き直る。見出しの右端の矢印（`.f-fold`）で帯を 1 本ずつ畳め、畳んだ帯は、その範囲のメッセージを画面から隠し（DOM にも出さない）、隠した所（帯の始まりの位置）に開いている帯と同じ見出し（`.flag` の題名・ID・区分。右端の矢印は開く向き）を残す（隠した件数は矢印の title に出る）。隠した範囲に帯の線は引かない。隠れた範囲にまたがる別の帯は、見えているメッセージだけで立て直すので、そこで切れる（同じ TODO が 2 本に分かれることもある）。その日に見えるメッセージが 1 件もなければ、日の見出しも出さない。未読の線は、そのメッセージが隠れている間は出さず（帯を開くと出る）、既読は隠れたメッセージを飛び越えて進めない（見えていないものを読んだことにしない）。畳み・開けの前後で、見えていたメッセージは同じ画面位置に留まる（いちばん下を追っていたときは、いちばん下のまま）。隠れているメッセージも検索には当たり、押すと帯が開いてそこへ飛ぶ。⌥B（この端末の `store` の `band.key`。設定で変えられる）でまとめて開け閉めする（開いている帯が 1 本でもあれば全部畳み、なければ全部開く。字を打っている間は効かせない）。新着のメッセージの帯と、リンク・通知で飛んだ先（`flashAt`）のメッセージの帯は自動で開く（隠れているメッセージに新着が付いたときも同じ）。畳みは端末ごとに `fold` の `band:<t の ID>`（既定は開く。同じ TODO が別の日の帯として現れても同じ控え）。既読は `chat-read.json` の位置 1 つ（全端末で共通）：画面が前に出ていて（PC は窓にフォーカスもあり）、TODO の詳細を開いていなくて、メッセージの下の縁が画面の中にあれば、止まって 0.4 秒後に `chatRead` を送って位置を進める（進むだけ）。未読の最初（位置より新しい、あなた以外のメッセージの最初）は、開いたとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときに、最新の窓が届いてから決め直し、その上に文字のない細い線を引く（決めるまで既読は付けない）。線を上端（日・TODO の見出しの下）へ置くのは、開いたときにいちばん下を見ていたときだけ。上を読んでいたとき・飛んだとき・画面に戻ったとき・窓にフォーカスが戻ったとき・つなぎ直したときは、線を引くだけで、スクロールは動かさない（開き直すたびに線へ飛ぶと、開き直る前の位置から奪われる）。未読がなければいちばん下から始める。線は読んでいる間は動かさない。書く欄は下に固定（画像も添えられる）。送信は `nonce` を付けて端末に控え、`chatAck` が来るまで、つなぎ直すたびに同じ `nonce` で送り直す。読み取り専用のときは書く欄を止めて帯を出す。「次にやること」は出さない |\n | 作業（`#/tasks`・`#/tasks/s3`） | 開いているものと、7 日以内に済んだもの。押すと memo が開く。読むだけ。7 日より前に済んだ作業を番号で指されたとき（チャットの s・作業に移った古い t のリンク、`#/tasks/s3`）は、サーバーから引いて 1 件だけ下に出す（`refLookup`）。TODO（`#/todo/t12`）は、一覧にない 7 日より前に済んだ TODO でも、詳細のダイアログを開く（サーバーが引く）|\n | 設定（`#/settings`。⌘+,（Ctrl+,）でも開く。入力欄に字を打っている間は効かせない） | 画面の明るさ・Enter で送るか（オンにすると Enter で送り Shift+Enter で改行。書く欄の案内の文も替える。既定はオフ）・TODO の詳細の幅（標準 640px・ワイド 860px）・帯をまとめて開け閉めするキー（既定 ⌥B。押したい組合せを 1 つ受け付け、`e.code` と修飾キーで控える。Esc と修飾キーだけの押下は取らない）。端末ごとの項目は localStorage（`ws.*`）にだけ控え、サーバーには送らない（ほかの端末・PC の本体には広がらない）。続けて、この端末の通知・サーバーとのつながり |\n-| エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧は PJ ラベル（`agent.md` の `pj`。未設定は「PJ なし」で最後）ごとに畳む（既定は開く。開け閉めはこの端末に覚える）。秘書は上に固定。まとめの中は要対応が先、あとは最後に動いた順。会話は長いと区切って読む。許可のカード・裏の処理・中断・日時へ移動・作り直す・名前を変える（定義の label の行だけ書き換える）・PJ の付け替え（「その他」から。押すと小さい入力が出て、送ると `agent.md` の YAML の `pj` の行だけが書き変わる。空にすると外す。指示ではないので「定義が変わった」の知らせは出さず、会話も起こし直さない）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」（PJ も出す） |\n+| エージェント（`#/agents`・`#/agents/<名前>`・`#/retired/<名前>`） | 一覧は PJ ラベル（`agent.md` の `pj`。未設定は「PJ なし」で最後）ごとに畳む（既定は開く。開け閉めはこの端末に覚える）。秘書は上に固定。まとめの中は要対応が先、あとは最後に動いた順。会話は長いと区切って読む。許可のカード・裏の処理・中断・要約（手動のコンパクション。秘書の会話には出さない）・日時へ移動・作り直す・名前を変える（定義の label の行だけ書き換える）・PJ の付け替え（「その他」から。押すと小さい入力が出て、送ると `agent.md` の YAML の `pj` の行だけが書き変わる。空にすると外す。指示ではないので「定義が変わった」の知らせは出さず、会話も起こし直さない）。秘書の会話には入力欄を出さず、チャットへ案内する。しまったものは下の「しまったもの」（PJ も出す） |\n \n - TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（重さ・優先度・期限・更新の種類）。ただし TODO は 1 段にして、左から優先度のリング・印（区分）・題名、右に PJ・期限・重さ・番号を決まった幅の欄で置き（題名だけが伸びる）、説明文を出さない。重さはリングの隣に並べず右の欄へ回す（左に 3 つ並べると題名がその分だけ狭くなる）。スマホの TODO は、リング・印・題名・番号を 1 段目、PJ・期限・重さを 2 段目に回す（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。無印は、形ではなく色で示す：期限が過ぎた・今日・明日のものは左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、無印の TODO だけ（待ちの期限は相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。\n - PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すとその段の画面（`#/todo`・`#/agents`）へ行き、右端の矢印を押すと開け閉めする（この端末に覚える。既定は開く。矢印は `aria-expanded` を持ち、開閉に追従する）。TODO の段は無印の TODO を上から 5 件出し、残りは「ほか N 件」で、押すたびにその場で 5 件ずつ増え（画面へは飛ばない）、全件出ると消える。行は平らな行。タブと段の並びが長くなったら、その並び（`.rail-mid`）だけがスクロールし、使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。\ndiff --git a/engine/lib/adapters/claude-code/driver.ts b/engine/lib/adapters/claude-code/driver.ts\nindex 7c63201e..d89b2060 100644\n--- a/engine/lib/adapters/claude-code/driver.ts\n+++ b/engine/lib/adapters/claude-code/driver.ts\n@@ -2,6 +2,7 @@\n // SDK のメッセージを、核が分かる出来事（RuntimeEvent）に訳す。サブエージェントの内訳・裏の処理の一覧・許可の求めもここで持つ\n import { query as sdkQuery, type SDKUserMessage } from \"@anthropic-ai/claude-agent-sdk\";\n import { spawn } from \"node:child_process\";\n+import { randomUUID } from \"node:crypto\";\n import { existsSync } from \"node:fs\";\n import type { BackgroundTask, LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from \"../../core/ports.ts\";\n import { Converter, fullOf, marksNow, readLineAt, readNewLinesAt, seenInTranscript, startMarks, type Marks, type Tail } from \"./transcript.ts\";\n@@ -159,6 +160,11 @@ ${CLAUDE_NOTE}`, snapshot: true },\n   async interrupt() {\n     await this.q.interrupt();\n   }\n+  // 会話を要約させる（Claude Code の /compact。画面の「要約」ボタンから）。\n+  // ターンの途中に渡すと、そのターンに折り込まれてコマンドとして動かないので、priority: \"later\" でターンの後に回す\n+  async compact() {\n+    this.inbox.push({ id: randomUUID(), text: \"/compact\", fromHuman: false, priority: \"later\" });\n+  }\n   async setModel(m?: string) {\n     await this.q.setModel(m);\n   }\ndiff --git a/engine/lib/adapters/claude-code/inbox.ts b/engine/lib/adapters/claude-code/inbox.ts\nindex 7578cd96..5b2639ae 100644\n--- a/engine/lib/adapters/claude-code/inbox.ts\n+++ b/engine/lib/adapters/claude-code/inbox.ts\n@@ -5,9 +5,10 @@ export class Inbox {\n   private q: SDKUserMessage[] = [];\n   private wake: (() => void) | null = null;\n   // uuid を付けて渡す（会話ファイルにその uuid で残るので、落ちたときに届いていたかを確かめられる）。\n-  // あなたの書き込み（fromHuman）には origin（人の入力）を付ける。エージェントの言葉・サーバーの知らせには付けない\n-  push(m: { id: string; text: string; fromHuman: boolean }) {\n-    this.q.push({ type: \"user\", parent_tool_use_id: null, message: { role: \"user\", content: m.text }, uuid: m.id, ...(m.fromHuman ? { origin: { kind: \"human\" } } : {}) } as SDKUserMessage);\n+  // あなたの書き込み（fromHuman）には origin（人の入力）を付ける。エージェントの言葉・サーバーの知らせには付けない。\n+  // priority は、ターンの途中に渡したものをどう扱うか（\"later\"＝そのターンが終わってから。手動の要約が、作業中のターンに折り込まれないようにする）\n+  push(m: { id: string; text: string; fromHuman: boolean; priority?: \"now\" | \"next\" | \"later\" }) {\n+    this.q.push({ type: \"user\", parent_tool_use_id: null, message: { role: \"user\", content: m.text }, uuid: m.id, ...(m.fromHuman ? { origin: { kind: \"human\" } } : {}), ...(m.priority ? { priority: m.priority } : {}) } as SDKUserMessage);\n     this.wake?.();\n   }\n   async *stream() {\ndiff --git a/engine/lib/core/delivery.ts b/engine/lib/core/delivery.ts\nindex e9451c96..0ab8b53b 100644\n--- a/engine/lib/core/delivery.ts\n+++ b/engine/lib/core/delivery.ts\n@@ -666,6 +666,15 @@ export class Sess {\n     this.rt?.interrupt().catch(() => {});\n   }\n \n+  // 会話を要約させる（画面の「要約」ボタンから）。手すきでも押せる：長くなって挙動がおかしくなったときの復帰に使う。\n+  // 動いている会話にだけ渡す（休止中・順番待ちの会話は、話しかけて起こしてから押してもらう）\n+  compact() {\n+    const rt = this.rt;\n+    if (!rt) return this.notice(\"会話が動いていないので、要約できません。話しかけて起こしてから押してください\", \"warn\");\n+    if (!rt.compact) return this.notice(\"この実行体は要約に対応していません\", \"warn\");\n+    rt.compact().catch((e) => this.notice(`要約できなかった · ${String(e).slice(0, 160)}`, \"err\"));\n+  }\n+\n   // 定義のモデル・エフォートが変わった。動いていればすぐ切り替える（閉じていれば、次に起こすときに新しい値で起こす）\n   applyModel(def: { model?: string; effort?: string }) {\n     const rt = this.rt;\ndiff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts\nindex b59aded3..5762ccfb 100644\n--- a/engine/lib/core/ports.ts\n+++ b/engine/lib/core/ports.ts\n@@ -1,4 +1,4 @@\n-// 核（core）が外に出す口の型（設計 design-ports.md 2 章）。配達の道筋に乗る口は同期。非同期は interrupt・setModel・setEffort・stopTask・usage・attachMemory だけ。\n+// 核（core）が外に出す口の型（設計 design-ports.md 2 章）。配達の道筋に乗る口は同期。非同期は interrupt・compact・setModel・setEffort・stopTask・usage・attachMemory だけ。\n // core は node 標準と、型だけの import 以外に何も import しない（置き場所・時計・実行体は引数で受け取る）\n import type { z } from \"zod\";\n import type { By, Change, Message, Ticket, Todo, Work } from \"./desk-types.ts\";\n@@ -68,6 +68,7 @@ export interface RuntimeSession {\n   events: AsyncIterable<RuntimeEvent>;\n   send(m: { id: string; text: string; fromHuman: boolean }): void; // 受け付けて列に積むだけ。取り込みは taken\n   interrupt(): Promise<void>;\n+  compact?(): Promise<void>; // 会話を要約させる（手動のコンパクション）。持たない実行体は、核が「対応していない」と知らせる\n   setModel?(m?: string): Promise<void>; // 次のターンから効く\n   setEffort?(e?: string): Promise<void>;\n   stopTask?(id: string): Promise<void>;\ndiff --git a/engine/lib/web/ws.ts b/engine/lib/web/ws.ts\nindex 5c419d88..8f231561 100644\n--- a/engine/lib/web/ws.ts\n+++ b/engine/lib/web/ws.ts\n@@ -169,6 +169,10 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {\n     case \"interrupt\":\n       sessions.get(key)?.interrupt();\n       break;\n+    case \"compact\":\n+      // 会話を要約させる（画面の「要約」ボタン）。手すきでも押せる：長くなって挙動がおかしくなったときの復帰に使う\n+      sessions.get(key)?.compact();\n+      break;\n     case \"stopTask\":\n       sessions.get(key)?.stopTask(msg.taskId);\n       break;\ndiff --git a/engine/public/js/protocol.js b/engine/public/js/protocol.js\nindex a99e90e5..6fdc66c5 100644\n--- a/engine/public/js/protocol.js\n+++ b/engine/public/js/protocol.js\n@@ -17,6 +17,7 @@ export const TO_SERVER = {\n   days: { agent: \"readable\", fields: {} },\n   send: { agent: \"live\", fields: { text: \"string\", images: \"any\" } },\n   interrupt: { agent: \"live\", fields: {} },\n+  compact: { agent: \"live\", fields: {} }, // 会話を要約させる（手動のコンパクション。長くなって挙動がおかしくなったときの復帰に使う）\n   stopTask: { agent: \"live\", fields: { taskId: \"string\" } },\n   rebuild: { agent: \"live\", fields: {} },\n   pjSet: { agent: \"live\", fields: { pj: \"string\" } }, // PJ ラベルの付け替え（agent.md の先頭の YAML の pj 行。空文字で外す）\ndiff --git a/engine/public/js/util.js b/engine/public/js/util.js\nindex b2cd98af..ed640dfe 100644\n--- a/engine/public/js/util.js\n+++ b/engine/public/js/util.js\n@@ -55,6 +55,7 @@ const ICONS = {\n   bot: '<rect x=\"5\" y=\"8\" width=\"14\" height=\"11\" rx=\"3\"/><path d=\"M12 4v4M9 13h.01M15 13h.01\"/>',\n   wrench: '<path d=\"M14.5 6.5a4 4 0 0 0-5.3 5L4 16.7 7.3 20l5.2-5.2a4 4 0 0 0 5-5.3l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6Z\"/>',\n   stop: '<rect x=\"7\" y=\"7\" width=\"10\" height=\"10\" rx=\"1.5\"/>',\n+  compress: '<path d=\"M9 3v6H3M15 21v-6h6\"/>',\n   \"n-info\": '<circle cx=\"12\" cy=\"12\" r=\"3.2\"/>',\n   \"n-ok\": '<path d=\"m5 12.5 4.5 4.5L19 7.5\"/>',\n   \"n-warn\": '<rect x=\"7\" y=\"7\" width=\"10\" height=\"10\" rx=\"1.5\"/>',\ndiff --git a/engine/public/js/views/chat.js b/engine/public/js/views/chat.js\nindex 079fa26b..7844939c 100644\n--- a/engine/public/js/views/chat.js\n+++ b/engine/public/js/views/chat.js\n@@ -169,7 +169,13 @@ function head() {\n     title: cur === SECRETARY ? `${labelOf(cur)}の会話` : labelOf(cur),\n     sub,\n     back: \"#/agents\",\n-    actions: [a?.activity === \"busy\" ? btn(\"中断\", () => send({ type: \"interrupt\", agent: cur }), \"danger sm\", \"stop\") : null, moreWrap],\n+    // 「要約」は手動のコンパクション。長くなって挙動がおかしくなったときの復帰に使う（手すきでも押せる）。\n+    // 秘書の会話には出さない（秘書とのやりとりはチャットでする）\n+    actions: [\n+      a?.activity === \"busy\" ? btn(\"中断\", () => send({ type: \"interrupt\", agent: cur }), \"danger sm\", \"stop\") : null,\n+      cur === SECRETARY ? null : btn(\"要約\", () => send({ type: \"compact\", agent: cur }), \"sm\", \"compress\"),\n+      moreWrap,\n+    ],\n   });\n   // 帯：定義を読めない・順番待ち\n   let note = \"\";\ndiff --git a/engine/test/protocol.test.ts b/engine/test/protocol.test.ts\nindex 6c32ff5d..b89f6684 100644\n--- a/engine/test/protocol.test.ts\n+++ b/engine/test/protocol.test.ts\n@@ -55,6 +55,11 @@ describe(\"画面→サーバーのメッセージ表\", () => {\n       for (const s of sentMessages(read(p))) if (agentNeed(s.type)) expect(s.keys).toContain(\"agent\");\n   });\n \n+  test(\"「要約」ボタンは、エージェントの会話にだけ出す（秘書の会話には出さない）\", () => {\n+    const line = read(join(root, \"public/js/views/chat.js\")).split(String.fromCharCode(10)).find((l) => l.includes('type: \"compact\"'));\n+    expect(line).toContain(\"SECRETARY\");\n+  });\n+\n   test(\"確かめ方：知らない種類・型違いは断り、正しいものは通す\", () => {\n     expect(checkToServer({ type: \"nope\" })).toBe(false);\n     expect(checkToServer({ type: \"toString\" })).toBe(false);\n@@ -76,6 +81,7 @@ describe(\"画面→サーバーのメッセージ表\", () => {\n \n   test(\"相手の会話の要否\", () => {\n     expect(agentNeed(\"send\")).toBe(\"live\");\n+    expect(agentNeed(\"compact\")).toBe(\"live\"); // 要約は、動いている会話にだけ渡す\n     expect(agentNeed(\"pjSet\")).toBe(\"live\"); // PJ は動いているエージェントの定義にだけ書く\n     expect(agentNeed(\"view\")).toBe(\"readable\");\n     expect(agentNeed(\"desk\")).toBeUndefined();\ndiff --git a/engine/test/session.test.ts b/engine/test/session.test.ts\nindex 485a2163..a371ec6f 100644\n--- a/engine/test/session.test.ts\n+++ b/engine/test/session.test.ts\n@@ -625,6 +625,29 @@ describe(\"チャットの書き込みから秘書の確かめまでのつなぎ\"\n   });\n });\n \n+describe(\"手動の要約（compact）\", () => {\n+  test(\"画面の「要約」ボタンは、動いている会話に /compact をターンの後に渡す（手すきでも押せる）\", async () => {\n+    mk(\"cp1\");\n+    const { s, q } = await start(\"cp1\");\n+    expect(s.busy).toBe(false); // 手すきでも押せる（挙動がおかしくなったときの復帰に使う）\n+    const { onClientMessage } = await import(\"../lib/web/ws.ts\");\n+    const before = q.received.length;\n+    onClientMessage({ send: () => {} } as any, JSON.stringify({ type: \"compact\", agent: \"cp1\" }), () => [\"true\", []]);\n+    await until(() => q.received.length === before + 1, \"要約の入力\");\n+    expect(q.received[before].message.content).toBe(\"/compact\");\n+    expect(q.received[before].priority).toBe(\"later\"); // 作業中のターンに折り込まれない\n+    s.close();\n+  });\n+\n+  test(\"動いていない会話では、要約できないことを知らせる（渡す先がない）\", async () => {\n+    mk(\"cp2\");\n+    const s = S.sessionFor(\"cp2\");\n+    s.compact();\n+    expect(s.notes.some((n) => n.tone === \"warn\" && n.text.includes(\"要約できません\"))).toBe(true);\n+    expect(S.sessions.get(\"cp2\")!.phase).toBe(\"closed\"); // 起こしてまで要約しない\n+  });\n+});\n+\n // ---------------- 失敗 ----------------\n \n describe(\"ターンの失敗\", () => {\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-12T14:54:38Z",
+        "event_type": "pr_diff",
+        "id": "pr-224-diff",
+        "layer": "github-context",
+        "sha": "04a3d53f",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "マージしました（`merged: true`、親 #220 は engineer へ戻っています）。マージを止める欠陥はありませんでした。\n\n確認した範囲は上のコメントのとおりです。残るのは、ログインした実機で長い会話の「要約」を押し、会話に「会話を要約」の行が出て、そのあとの返事が続くことの 1 回の確認だけです。ここでは実行体のログインが無く、ストリーム入力の `/compact` をエージェントが実行する様子は観測できていません。\n\n\n---\n_Tokens: 2263302 total (2239478 prompt + 23824 completion, 2109948 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48987882605) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T14:54:38Z",
+        "event_type": "pr_comment",
+        "id": 7653668663,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a739e97a66b009c4",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 224}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-912e7f61507a9304",
+          "type": "function",
+          "function": {
+            "name": "get_issue",
+            "arguments": "{\"issue_number\": 220}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The pull request merged. Now I must judge whether what merged satisfies issue #220's request.\n\nIssue #220: \"手動コンパクションのボタンを用意する\" — a button on the agent screen for manual compaction, so an agent that broke from over-context can recover.\n\nThe parent's leaf acceptance criteria (from the atomaton comment on #220):\n① protocol.test.ts passes — yes, ran and passed.\n② button press → WS message reaches server → driver (bun test) — implemented and tested in session.test.ts.\n③ transcript compact_boundary shows a summary line — already supported by transcript.ts; existing test.\n④ no button on secretary screen — implemented + tested.\n\nSo the merged work implements the requested button and meets the acceptance criteria as defined. What's unverified: the real Claude Code actually executing `/compact` from the streamed input — I noted that; it can't be verified here (no login), and the reviewer confirmed the same.\n\nSo the outcome: request_close_issue. Before that, I should verify the branch's work has been delivered upward — the tool checks. The PR merged into the parent's branch (base branch for the issue? The PR base was \"\" which means configured base branch — actually `base: \"\"` in create_pr result means the default branch? It says the base is resolved from the tree. The reviewer said \"親 #220 は engineer へ戻っています\" meaning merged and issue returned to engineer).\n\nPer my role contract: \"A pull request you opened has merged and what merged satisfies the issue → request_close_issue.\"\n\nLet me check the branch state quickly to be sure the merge landed and whether request_close_issue would refuse. Also check the issue state. Let me call get_issue for 220 and get_pr for 224 (to confirm merged), then request_close_issue with a summary.\n\nActually request_close_issue does the branch check itself. But it would be good to confirm the merged content matches (already shown in the diff above — it's my change).\n\nOne consideration: should I conclude the issue even though the real `/compact` behavior is unverified? The criterion was met as far as this environment allows; the manual check remains for the person. The issue's ask (a button) is delivered. I'd conclude with a summary that says what's done and what the person should verify once.\n\nLet me quickly verify the merged PR state / branch.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_6ce1b646-29a0-46a4-b9a0-a0bff98a4923",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"main\",\"createdAt\":\"2026-12-12T14:50:08Z\",\"headRefName\":\"atomaton/issue-220\",\"number\":224,\"state\":\"MERGED\",\"title\":\"エージェントの会話に「要約」ボタン（手動のコンパクション）を足す\",\"body\":\"/reviewer\\n\\nPart of #220\\n## 何をするか\\n\\nエージェントの会話の見出し（「中断」の隣）に「要約」ボタンを置く。押すと、その会話を Claude Code の `/compact` で要約させる。文脈が長くなって指示を取りこぼす・挙動がおかしくなる、といったときに、会話を作り直して文脈を捨てるのではなく、要約して続けられるようにするのが目的（Issue #220）。\\n\\n- 手すきでも押せる（復帰させたい場面は、たいてい手すき）。作業中に押したときは、そのターンが終わってから要約する。\\n- 要約が終わると、会話に「会話を要約」の行が出る（会話ファイルの `compact_boundary` を画面が読む。既存の表示のまま）。\\n- 秘書の会話にはボタンを出さない。\\n- 会話が動いていない（休止中・順番待ち）ときは、起こさずに「話しかけて起こしてから押してください」と知らせる。要約のためだけにプロセスを起こして会話を読み直すのは高いため。\\n\\n## 変えた所\\n\\n- `engine/public/js/views/chat.js` — 見出しの actions に「要約」を足した。秘書の会話では出さない。`engine/public/js/util.js` に compress のアイコン。\\n- `engine/public/js/protocol.js` — 画面 → サーバーに `compact: { agent: \\\"live\\\" }`。\\n- `engine/lib/web/ws.ts` — `case \\\"compact\\\"`。`interrupt` と同じ形で `sessions.get(key)?.compact()`。\\n- `engine/lib/core/delivery.ts` — `Sess.compact()`。動いている `RuntimeSession.compact()` を呼ぶ。無いときは知らせる（notice）。\\n- `engine/lib/core/ports.ts` — `RuntimeSession.compact?()`（非同期の口の一覧にも足した）。\\n- `engine/lib/adapters/claude-code/driver.ts` — `/compact` を inbox に積む。`engine/lib/adapters/claude-code/inbox.ts` に priority を通す口。\\n- `docs/design.md` — 2 章（会話）と画面の表に、手動の要約を書いた。\\n\\n## なぜ `priority: \\\"later\\\"` か\\n\\nSDK の型の説明に、走っているターンに届いた user メッセージは「ターンの合間（tool の区切り）に折り込まれる」とある（`sdk.d.ts` の `user_message_uuids`）。そのまま渡すと `/compact` がコマンドとして動かず、そのターンの文脈に文字として混ざる。`priority: \\\"later\\\"` は、SDK 自身がコマンド（`/effort`）を送る例でも「走っているターンに順番を入れ替えられないように」使っている値（`sdk.d.ts` の `fix.messages` の説明）なので、それを渡している。\\n\\n## 検証\\n\\n- `bun test --isolate --path-ignore-patterns=…`（`.github/atomaton/config.yaml` の `test` と同じ形）: **2233 pass / 30 skip / 0 fail**。CI と同じ除外（ws-guard・ws-hold・websocket・fileview・e2e/installer）。\\n- 足した試験:\\n  - `engine/test/session.test.ts`「手動の要約（compact）」— 画面の電文 `{ type: \\\"compact\\\" }` を `onClientMessage` に通すと、偽の query に `/compact` が `priority: \\\"later\\\"` で届く（手すきの状態で押していることも確かめる）。動いていない会話では notice で知らせ、起こさない（`phase === \\\"closed\\\"` のまま）。\\n  - `engine/test/protocol.test.ts` — `compact` は `live`（動いている会話が要る）／「要約」を送る行が `SECRETARY` で守られている。\\n- 上の 2 つは `bun test engine/test/protocol.test.ts` と `bun test engine/test/session.test.ts -t \\\"手動の要約\\\"` でも個別に通ることを確認した。\\n\\n## この環境で確かめられなかったこと\\n\\n**本物の Claude Code が `/compact` をストリーム入力のスラッシュコマンドとして実行すること**は、ここでは確かめられていない。この環境には `claude` の実体はあるがログイン（`~/.claude`）が無く、CI にも秘密が渡らないため、実際の要約は 1 度も走らせていない。根拠は SDK の型の説明まで:\\n\\n- `verbatimPrompts`（既定 false）の説明に「`client_composed: true` を付けない user メッセージは、スラッシュコマンドの dispatch を受ける」とある。\\n- `fix.messages` の説明が、コマンド（`/effort`）を user メッセージとして送る作りになっている。\\n- `SDKCompactBoundaryMessage.compact_metadata.trigger` に `'manual'` がある（手で走らせた要約が想定されている）。\\n\\nマージ後に、ログインした実機で 1 度確かめてほしい: 長い会話のエージェントで「要約」を押す → 会話に「会話を要約」の行が出て、そのあとの返事が続く。出ない・`/compact` がただの文字として届く場合は、`priority` かスラッシュコマンドの渡し方が実行体の版に合っていない（そのときは実行体の版と、`/compact` が `supportedCommands()` に出るかを添えて報告してほしい）。\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48987186403)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-a739e97a66b009c4"
+    },
+    {
+      "role": "tool",
+      "content": "{\"kind\":\"issue\",\"closedAt\":null,\"createdAt\":\"2026-12-12T14:34:19Z\",\"labels\":[{\"id\":\"LA_kwDOWCo1o88AAAADGJoFTQ\",\"name\":\"atomaton/in-progress\",\"description\":\"Issue is being worked on by an Atomaton agent\",\"color\":\"0366d6\"}],\"number\":220,\"state\":\"OPEN\",\"title\":\"手動コンパクションのボタンを用意する\",\"body\":\"/atomaton\\nエージェントが超コンテキストでバグった時と言うか、言われた指示しかできなくなるなどおかしい挙動し始めた時に、手動でコンパクションして、復帰してほしい。\\nエージェント画面にボタンを用意して。\",\"total_comments\":5,\"children\":[],\"pull_requests\":[{\"number\":224,\"title\":\"エージェントの会話に「要約」ボタン（手動のコンパクション）を足す\",\"state\":\"done\"}]}",
+      "tool_call_id": "chatcmpl-tool-912e7f61507a9304"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9d93c27feeda233c",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"手動コンパクションのボタンは #224 で入り、#220 の求めるものは満たしています。エージェントの会話の見出し（「中断」の隣）に「要約」が出て、押すとその会話が Claude Code の `/compact` で要約されます。手すきでも押せ、作業中に押したときはそのターンが終わってから走ります。終わると会話に「会話を要約」の行が出ます（会話ファイルの `compact_boundary` を読む既存の表示）。秘書の会話にはボタンを出しません。\\n\\n受入条件の状況:\\n- ① protocol.test.ts — 通過（`compact` を `live` として表に足し、画面の送信と食い違わないことを確認）。\\n- ② ボタン → WS → 実行体 — 通過（`engine/test/session.test.ts`「手動の要約（compact）」で、画面の電文を `onClientMessage` に通すと偽の query に `/compact` が `priority: \\\"later\\\"` で届くことを確認）。\\n- ③ 要約の行が出る — 既存の `compact_boundary` の変換（`engine/test/transcript-more.test.ts`）で担保。新しい試験は足していません。\\n- ④ 秘書の会話に出さない — 通過（画面の送信行が `SECRETARY` で守られていることを protocol.test.ts で確認）。\\n- リポジトリ全体の試験（config.yaml の `test` と同じ除外つき）: 2233 pass / 30 skip / 0 fail。\\n\\n残るのは 1 つだけで、この環境では実行できませんでした。**本物の Claude Code がストリーム入力の `/compact` をスラッシュコマンドとして実行するか**は、`claude` のログインが無く（CI にも秘密が渡らない）、一度も走らせて確かめていません。根拠は SDK の型の説明までです（`client_composed` を付けない user メッセージはスラッシュコマンドの dispatch を受ける／SDK 自身が `/effort` を user メッセージとして送る／`compact_metadata.trigger` に `'manual'` がある）。\\n\\nログインした実機で、長い会話のエージェントの「要約」を 1 度押して、「会話を要約」の行が出て、そのあとの返事が続くことを見てください。出ない・`/compact` がただの文字として届く場合は、`priority` かスラッシュコマンドの渡し方が実行体の版に合っていないので、実行体の版と `/compact` が `supportedCommands()` に出るかを添えて知らせてください。そのときは同じ枝から直します。\\n\\nなお、動いていない会話（休止中・順番待ち）では、起こしてまで要約せず「話しかけて起こしてから押してください」と知らせます。要約のためだけにプロセスを起こして会話を読み直すのは高いためで、これは意図した振る舞いです。\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "PR #224 merged into `main`. The issue is open. Now: does what merged satisfy #220's ask?\n\n#220: a button on the agent screen for manual compaction to recover an agent that broke. Delivered:\n- \"要約\" button in the agent conversation head, always pressable (idle or busy), not on secretary screen.\n- WS `compact` → Sess.compact() → driver pushes `/compact` with priority later.\n- Result renders as \"会話を要約\" via existing transcript handling.\n- Tests: full suite green (2233 pass), plus new tests.\n- Unverified: real Claude Code executing `/compact` from streamed input (no login in this environment).\n\nAcceptance criteria from the parent's decomposition all met. So conclude with request_close_issue.\n\nWait — one thing: should I conclude the issue, or hand the verification to the person? My role contract table says: \"A pull request you opened has merged and what merged satisfies the issue → request_close_issue\". The unmet piece is a real-environment verification that cannot be done here. That's not an unmet criterion of the issue (which asked for the button). The tool's summary is also what a person may read; I should state the one remaining manual check.\n\nLet me write the summary in Japanese (the issue is in Japanese), concise: what's true now, which criteria are met, what's left for the person (one manual check on a logged-in machine), and end with request_close_issue.\n\nNote request_close_issue: \"Your summary is posted as the comment this call ends on\". So write it there. No other call afterwards.\n\nShould I mention the rollback path if /compact doesn't dispatch? Yes, briefly: if pressing it doesn't produce \"会話を要約\", report with the claude version.\n\nLet me write it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_191cdc5c-ce2e-4ff4-a356-7a950df575d4",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #220 is concluded: your conclusion is on the issue. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-9d93c27feeda233c"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 1,
-      "snapshot_hash": "0c1300e1146951665b9e81cbffd66df3bc8a3bf3a2fcdd7c790e46fd938f3b92",
-      "version": 1,
+      "event_count": 5,
+      "session_number": "220",
+      "snapshot_hash": "a3bd2c605981e169a4b02a0f49ad193230e4ac31270525ccf8379daabf730c25",
       "type": "issue",
-      "session_number": "220"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -2570,6 +2702,25 @@
         }
       },
       "started": "2026-12-12T14:45:20Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T14:55:26Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 181,
+      "seconds": 17,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "github": {
+          "get_issue": 1,
+          "get_pr": 1
+        }
+      },
+      "started": "2026-12-12T14:55:09Z"
     }
   ]
 }
