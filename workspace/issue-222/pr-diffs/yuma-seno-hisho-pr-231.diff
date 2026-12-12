@@ -1,0 +1,599 @@
+diff --git a/docs/design.md b/docs/design.md
+index bc5c361..591d35c 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -250,6 +250,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+ - PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すとその段の画面（`#/todo`・`#/agents`）へ行き、右端の矢印を押すと開け閉めする（この端末に覚える。既定は開く。矢印は `aria-expanded` を持ち、開閉に追従する）。TODO の段は無印の TODO を上から 5 件出し、残りは「ほか N 件」で、押すたびにその場で 5 件ずつ増え（画面へは飛ばない）、全件出ると消える。行は平らな行。タブと段の並びが長くなったら、その並び（`.rail-mid`）だけがスクロールし、使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。
+ - 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、5 時間と週間だけを固定して出す（一覧だけがスクロールする）。値はサーバーが動いている会話から 5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁）、「推移」は利用枠の線（5 時間・週間）と、エージェントごとの積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。色はエージェントに付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。
+ - 会話の見出しの下：「サブエージェント n 件（裏 n・待つ n）」と「裏の処理 n 件」の 2 つの枠（ないものは出さない。既定は閉じる）。サブエージェントは、行の 2 行目に種類・モデル・経過時間・ツールの回数・トークンを出す（分からないものは出さない）。裏で動かしたものは SDK の一覧（`background_tasks_changed`）から、会話が終わるまで待つもの（一覧に入らない）は始まり（`task_started` の `is_backgrounded:false`。サブエージェントが中で起こしたもの＝`parent_task_id` ありは、会話が待っておらず起こした側の行が代わりになるので持たない）〜終わり（`task_updated`・`task_notification`。手すきになったら残さない）で持つ。ツールの回数・トークンは途中経過（`task_progress`）を 3 秒にまとめて送る。モデルは Agent ツールで指定したものか、サブエージェントの返事が流れてきたら実際に答えたもの。止めるボタンは裏で動いているものだけ（待つものは会話の「中断」で止める）。トレイの「裏 n 件」は、待つサブエージェントを数えない。
++- `spawn` の子（`app/spawn.ts`）：行は実行体の出来事ではなく app が親の一覧に `kind: "agent"` として出す（実行体に依らない）。ターンが終われば消える。止めるボタンは出さない（待つものなので、会話の「中断」で止まる）。トークンは入れない（子の使用量はターンが終わったときにしか分からず、その時点で行は消える）
+ - しまったもの（`agents\_retired\`）：一覧（PC は左の列も）の最後に「しまったもの」で畳み、しまった新しい順に、名前・しまった日・PJ・目的（2 行まで）を出す（アイコンの色を落とし、状態の点は出さない）。押すと、目的・しまった日・フォルダと、引き継ぎメモ（`work\handoff.md`）を整形して出す（`#/retired/<名前>`）。会話は見出しの「会話を見る」から、見るだけで開く（入力欄の代わりに、引き継ぎメモへの案内。サーバーは会話ファイルを読むだけで、会話は起こさない）。戻すボタンは置かない（戻すのは秘書）。引き継ぎメモの中のパスは、しまう前の場所（`agents/<名前>/…`）を指しているので、そこになく、しまった先にあれば、画面で開くファイルはそちらを出す（同じ名前のエージェントが動いていれば移さない）。同じ名前のエージェントがいれば（戻した・作り直した。定義が読めなくても）、そちらだけを出す。開いている会話のエージェントがしまわれた・戻されたら、画面は会話を取り直す（サーバーの一覧の番号が違うため）。
+ - 古いもの：48 時間動きのないエージェントは、エージェントの画面では PJ のまとめの最後に回し、PC の左の列では「古いもの」に畳む（見え方だけ。動けば元に戻る）。返事を待っている／動いているものと、秘書は畳まない。TODO は畳まない（古いものは確かめて済ませるもので、隠さない）。
+ - 溜まっていくもの：チャットは新しい 50 件だけを送り、続きは上へ読み足す（`chatRange`）。作業・TODO は、開いているものと 7 日以内に済んだものだけを送る（済んだものは消さず、サーバーが全部持っている。それより前のものは、画面がリンクにするときと開くときに、番号を `refLookup` で頼んで取る。答えは `refs`＝`{ works, todos }`：t は、作業に移った古い t なら `works` に作業、作業に移っていない TODO なら `todos` にその TODO（どちらもなければ両方 `null`）。s は `works` だけ。1 描画ぶんの番号を、50 件までずつ 1 通にまとめて頼み（上限 `REF_LOOKUP_MAX` は画面とサーバーで共有）、サーバーは受け取った文字列すべてに答える（形の違うもの・ないものは `null`）。形の違う番号・桁が大きすぎる番号・t0・s0 は、画面が頼まず「ない」とする。答えは画面が使い回し、「ない」はつなぎ直すまで覚える。答えの前につなぎが切れても、答え待ちの文はつなぎ直したときに頼み直してリンクにする）。済んだ TODO も直近 7 日しか出さない。溜まり続けるのは `todo.json` と手元の机だけ：起動のとき全部を読み、書き込みのたびに全部を書き直す（1 件 約 1KB。1 万件で 10MB・読み込み 約 20ms・書き込み 約 35ms、5 万件で 51MB・約 110ms・約 150ms。1 日 7 件ほどの今の勢いでは数年は困らない）。画面に送る量は増えない。
+diff --git a/engine/lib/adapters/claude-code/driver.ts b/engine/lib/adapters/claude-code/driver.ts
+index d89b206..22834e1 100644
+--- a/engine/lib/adapters/claude-code/driver.ts
++++ b/engine/lib/adapters/claude-code/driver.ts
+@@ -88,7 +88,9 @@ ${CLAUDE_NOTE}`, snapshot: true },
+         mcpServers: { workspace: workspaceMcp(spec.tools, spec.toolInstructions) },
+         allowedTools: spec.tools.map((t) => `mcp__workspace__${t.name}`),
+         hooks: withVersionGuard(undefined, spec.cwd, spec.hishoHome), // 版のフォルダ（hisho の家の versions・current）への Write・Edit を断る（更新のたびに上書きされるため）
+-        disallowedTools: ["ListAgents", "AskUserQuestion"], // ユーザーへの質問は、秘書はチャット、ほかは秘書に送る
++        // ユーザーへの質問は、秘書はチャット、ほかは秘書に送る。noSubagents（spawn の子）は、実行体側のサブエージェント機構も止める
++        // （今の組込名は Agent。旧名の Task も SDK が Agent に読み替える）
++        disallowedTools: [...(spec.noSubagents ? ["Agent"] : []), "ListAgents", "AskUserQuestion"],
+         perTaskStopAffordance: true, // 画面に裏の処理を 1 つずつ止めるボタンがある（「中断」はターンだけを止め、待ち受けは残す）
+         canUseTool: async (tool: string, input: Record<string, unknown>, opts: any) => resultOf(await host.requestPermission(requestOf(tool, input, opts)), input),
+         spawnClaudeCodeProcess: (o: any) => {
+diff --git a/engine/lib/app/session.ts b/engine/lib/app/session.ts
+index 0067a5b..4a98a2e 100644
+--- a/engine/lib/app/session.ts
++++ b/engine/lib/app/session.ts
+@@ -7,7 +7,7 @@ import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type Deli
+ import { serverNote, wrap } from "../core/envelope.ts";
+ import { Emitter } from "../core/events.ts";
+ import { PermissionBook, type Pending } from "../core/permission.ts";
+-import type { CoreEvent, RuntimeDriver } from "../core/ports.ts";
++import type { CoreEvent, RuntimeDriver, RuntimeHost } from "../core/ports.ts";
+ import type { DefReader } from "../core/agent-types.ts";
+ import { changed } from "../web/hub.ts";
+ import { appHome } from "../os/app-home.ts";
+@@ -193,6 +193,16 @@ export const relay = (fromLabel: string, fromAgent: string, to: string, body: st
+ // サーバーからの知らせを届ける
+ export const notify = (to: string, body: string, o: DeliverOpts = {}) => sessionFor(to).deliver(serverNote(body), { kind: "notice", ...o });
+ 
++// 使い捨ての子（app/spawn.ts）の実行体の口。許可は親と同じ経路（カードは親の会話に出て、返事も 10 分の時間切れも親と同じに扱う）。
++// 子が起こしたプロセスの番号は控えない（session.json に載らない子は、残ってもサーバーの起動時の片付けが印の範囲で止める）
++export function childHost(parent: Sess): RuntimeHost {
++  return {
++    requestPermission: (req) => book.ask(parent, req),
++    log: (s) => log(`[${parent.agent}] 子: ${s}`),
++    onSpawn: () => {},
++  };
++}
++
+ // ---------------- 全エージェントの停止・再開（Web 画面から） ----------------
+ 
+ // 止める：控えを先に置き（新しい届けは配達の門で待ちに入る）、動いている会話のプロセスを閉じる（shutdown と同じ s.rt?.close()）。
+diff --git a/engine/lib/app/spawn.ts b/engine/lib/app/spawn.ts
+new file mode 100644
+index 0000000..e1c908c
+--- /dev/null
++++ b/engine/lib/app/spawn.ts
+@@ -0,0 +1,93 @@
++// 道具 spawn の実物：使い捨ての子（サブエージェント）を 1 ターンだけ動かし、最終応答の本文を返す。
++// session.json に載せず、list_agents にも出ない（会話のファイルはエージェントの家に残るが、次に開くことはない）。
++// 画面の内訳は核の RuntimeEvent ではなく、親の一覧（Sess.setChildTask）に app が直接出す：この道は実行体に依らない。
++// 子の許可は親と同じ経路（session.ts の childHost）を通る。
++import { randomUUID } from "node:crypto";
++import { agents, labelOf } from "./agents.ts";
++import { childHost, driverOf, type Sess } from "./session.ts";
++import { memoryDir } from "../core/memory-dir.ts";
++import { appHome } from "../os/app-home.ts";
++import { agentDir, ROOT } from "./paths.ts";
++import type { LaunchSpec, RuntimeDriver } from "../core/ports.ts";
++
++const CHILD_LABEL = "使い捨ての子"; // 画面に出す種類の名前
++let seq = 0; // 子のプロセスの印（同時に動く子を、閉じる相手と取り違えない。Mac の印は空白を含められない）
++
++// 子に渡す指示。道具を持たないので、できるのは自分の知識で考えることだけ
++const childInstructions = (parent: Sess) =>
++  [
++    `# あなたの役目: ${parent.label} に頼まれた、使い捨ての下請け`,
++    "",
++    "- 会話は 1 往復だけ。頼まれたことを考えて、答えを本文に書いて終わる。",
++    "- 道具は無い（ファイルを読む・コマンドを動かす・ほかのエージェントに送る、はできない）。道具を使おうとしない。",
++    "- 分からなければ「分からない」と書く。ユーザーにも、ほかのエージェントにも聞けない。",
++    "- 前置き・挨拶・自分の説明は書かない。頼まれた答えだけを書く。",
++  ].join("\n");
++
++// 子の最後の発言（本文）。実行体ごとの会話ファイルは、どちらのドライバーも readTranscript で読める
++function lastText(driver: RuntimeDriver, id: string, parent: Sess): string {
++  const items = driver.readTranscript(id, undefined, { label: parent.label, labelOf }).items;
++  return (items.filter((i) => i.kind === "assistant" && i.text.trim()).pop()?.text ?? "").trim();
++}
++
++// 子を 1 ターンだけ動かして、最終応答の本文を返す。起こせない・子が失敗した・親が中断したときは、理由を投げる（道具は isError にする）
++export async function spawnChild(parent: Sess, req: { task: string; runtime?: string; model?: string }): Promise<string> {
++  const mine = driverOf(parent.rec.runtime); // 親の会話を作った実行体（無ければ既定）
++  const driver = driverOf(req.runtime ?? parent.rec.runtime);
++  if (!driver) throw new Error(`実行体がない: ${req.runtime ?? "既定の実行体"}`);
++  const pre = driver.preflight();
++  if (!pre.ok) throw new Error(pre.message);
++  if (req.model) {
++    const bad = driver.checkDef({ model: req.model }); // モデル名は実行体ごとに違う（別の実行体を指したときも、その実行体の形で確かめる）
++    if (bad) throw new Error(bad);
++  }
++  // モデル・エフォートの既定は親と同じ。別の実行体を指したときは親の値が通じないので渡さない（その実行体の既定で動かす）
++  const same = driver === mine;
++  const def = agents.get(parent.agent);
++  const id = randomUUID(); // 子の会話 ID。控えには書かないので、この 1 回だけのもの
++  const title = req.task.replace(/\s+/g, " ").slice(0, 120);
++  const spec: LaunchSpec = {
++    agent: `${parent.agent}:child${++seq}`,
++    sessionId: id,
++    resume: false,
++    title,
++    cwd: ROOT, // 作業ディレクトリは親と同じ
++    instructions: childInstructions(parent),
++    model: req.model ?? (same ? def?.model : undefined),
++    effort: same ? def?.effort : undefined,
++    tools: [], // 深さ 1 に固定する：spawn・send・机の道具は渡さない
++    toolInstructions: "",
++    toolKits: [],
++    memoryDir: memoryDir(ROOT),
++    agentHome: agentDir(parent.agent),
++    hishoHome: appHome("hisho"),
++    noSubagents: true, // 実行体側のサブエージェント機構（Claude Code の Task）も使わせない
++  };
++  // 画面の行（トークンは入れない：子の使用量はターンが終わったときにしか分からず、その時点で行は消える）
++  const task = { id, title, kind: "agent" as const, foreground: true, countsForIdle: false, label: CHILD_LABEL, startedAt: Date.now(), model: spec.model };
++  const rt = driver.start(spec, childHost(parent));
++  parent.setChildTask(id, task);
++  const stop = parent.onStop(() => rt.close()); // 親が中断・終了したら、子も閉じる
++  let ok = false;
++  let failure = "";
++  let text = "";
++  try {
++    rt.send({ id: randomUUID(), text: req.task, fromHuman: false });
++    for await (const e of rt.events) {
++      if (e.t !== "turnEnd") continue;
++      ok = e.ok;
++      if (!e.ok) failure = `子のターンが失敗した · ${e.message ?? "理由は不明"}`;
++      break;
++    }
++    if (ok) text = lastText(driver, id, parent);
++  } finally {
++    stop();
++    rt.close();
++    driver.release?.(id);
++    parent.setChildTask(id, null);
++  }
++  if (failure) throw new Error(failure);
++  if (!ok) throw new Error("子の会話が返事の前に終わった（親が中断したか、実行体が落ちた）");
++  if (!text) throw new Error("子の返事が読めなかった（会話ファイルに本文が無い）");
++  return text;
++}
+diff --git a/engine/lib/app/tool-context.ts b/engine/lib/app/tool-context.ts
+index 1c6f0d4..5cbdd76 100644
+--- a/engine/lib/app/tool-context.ts
++++ b/engine/lib/app/tool-context.ts
+@@ -8,6 +8,7 @@ import { SECRETARY, ROOT } from "./paths.ts";
+ import { archivePort } from "./archive-search.ts";
+ import { remindPort } from "./remind.ts";
+ import { relay, sessions, type Sess } from "./session.ts";
++import { spawnChild } from "./spawn.ts";
+ import { log } from "../core/util.ts";
+ import { pushNotifier } from "../web/push-notifier.ts";
+ import { setWork, work, workTime } from "./work.ts";
+@@ -19,6 +20,7 @@ export function toolContextFor(self: Sess): ToolContext {
+   return {
+     self: { agent: self.agent, label: self.label },
+     relay: (to, body) => relay(self.label, self.agent, to, body),
++    spawn: (a) => spawnChild(self, a),
+     has: (a) => agents.has(a),
+     names: () => [...agents.keys()],
+     labelOf,
+diff --git a/engine/lib/core/delivery.ts b/engine/lib/core/delivery.ts
+index 0ab8b53..43e1086 100644
+--- a/engine/lib/core/delivery.ts
++++ b/engine/lib/core/delivery.ts
+@@ -18,6 +18,18 @@ export type Phase = "closed" | "queued" | "starting" | "running";
+ // 画面に出す処理 1 つ。kind は種類（agent がサブエージェント）、label は表示名。サブエージェントだけ、内訳（種類・モデル・始まった時刻・ツールの回数・トークン）と、会話が待っているか（fg）を付ける
+ export type Task = { id: string; kind: BackgroundTask["kind"]; label: string; description: string; ambient: boolean; fg?: boolean; sub?: string; model?: string; startedAt?: number; tools?: number; tokens?: number };
+ 
++// 実行体（または app）が渡す BackgroundTask を、画面に出す形（Task）にする
++const taskOf = (t: BackgroundTask): Task => {
++  const base: Task = { id: t.id, kind: t.kind, label: t.label ?? t.kind, description: t.title, ambient: !t.countsForIdle && !t.foreground };
++  if (t.foreground) base.fg = true;
++  if (t.sub !== undefined) base.sub = t.sub;
++  if (t.model !== undefined) base.model = t.model;
++  if (t.startedAt !== undefined) base.startedAt = t.startedAt;
++  if (t.tools !== undefined) base.tools = t.tools;
++  if (t.tokens !== undefined) base.tokens = t.tokens;
++  return base;
++};
++
+ export interface DeliveryEnv {
+   driverOf(runtime?: string): RuntimeDriver | undefined; // 実行体を名前で引く。省略は既定の実行体。会話ごとに、その会話を作った実行体（控えの runtime）で確かめるために使う
+   events: Emitter<CoreEvent>;
+@@ -78,6 +90,9 @@ export class Sess {
+   failures = 0;
+   private countedSig = ""; // 数える裏の処理の一覧の印（変わったときだけ、手すきの判定をやり直す）
+   private settleTimers = new Map<string, ReturnType<typeof setTimeout>>(); // 決着の知らせ（onSettled）を持つ配送の、待つ上限のタイマー
++  private runtimeTasks: BackgroundTask[] = []; // 実行体が知らせてきた一覧（tasks の出来事）
++  private children = new Map<string, BackgroundTask>(); // app が起こした使い捨ての子（spawn）。実行体の一覧とは別に持つ（次の一覧で消えない）
++  private stops = new Set<() => void>(); // ターンが終わる・閉じるときに呼ぶ後片付け（app の使い捨ての子を閉じる）
+ 
+   constructor(
+     readonly agent: string,
+@@ -526,16 +541,7 @@ export class Sess {
+ 
+   // 裏の処理の一覧が変わった
+   private setTasks(list: BackgroundTask[]) {
+-    this.tasks = list.map((t) => {
+-      const base: Task = { id: t.id, kind: t.kind, label: t.label ?? t.kind, description: t.title, ambient: !t.countsForIdle && !t.foreground };
+-      if (t.foreground) base.fg = true;
+-      if (t.sub !== undefined) base.sub = t.sub;
+-      if (t.model !== undefined) base.model = t.model;
+-      if (t.startedAt !== undefined) base.startedAt = t.startedAt;
+-      if (t.tools !== undefined) base.tools = t.tools;
+-      if (t.tokens !== undefined) base.tokens = t.tokens;
+-      return base;
+-    });
++    this.runtimeTasks = list;
+     const counted = list.filter((t) => t.countsForIdle); // 活動として数えるもの（会話が待つサブエージェントや、ambient は数えない）
+     this.bg = counted.length;
+     const sig = counted.map((t) => t.id).join("\0");
+@@ -544,9 +550,38 @@ export class Sess {
+     const r = this.rec;
+     if (JSON.stringify(names.length ? names : undefined) !== JSON.stringify(r.tasks)) (r.tasks = names.length ? names : undefined), this.env.saveSoon(this.agent);
+     if (sig !== this.countedSig) (this.countedSig = sig), this.maybeClose(); // 数える一覧が変わったときだけ（途中経過のたびに手すきのタイマーを張り直さない）
++    this.syncTasks();
++  }
++
++  // 画面に出す一覧（実行体の一覧と、app が起こした子を合わせる）
++  private syncTasks() {
++    this.tasks = [...this.runtimeTasks, ...this.children.values()].map(taskOf);
+     this.changed();
+   }
+ 
++  // 実行体の外（app の使い捨ての子）が、画面に出す処理を出す・更新する・外す（null で外す）。数える対象にはしない（手すきの判定には関わらない）
++  setChildTask(id: string, t: BackgroundTask | null) {
++    if (t) this.children.set(id, t);
++    else this.children.delete(id);
++    this.syncTasks();
++  }
++
++  // ターンが終わる・会話が閉じるときに呼ぶ後片付けを預ける（戻り値で外せる）。app が起こした使い捨ての子を閉じるのに使う
++  onStop(f: () => void): () => void {
++    this.stops.add(f);
++    return () => void this.stops.delete(f);
++  }
++  private stopChildren(why: string) {
++    for (const f of [...this.stops]) {
++      this.stops.delete(f);
++      try {
++        f();
++      } catch (e) {
++        this.env.log(`[${this.agent}] 子の後片付けで例外（${why}）: ${String(e).slice(0, 200)}`);
++      }
++    }
++  }
++
+   private switchId(id: string) {
+     this.env.log(`[${this.agent}] 会話 ID が変わった: ${this.id} → ${id}`);
+     const viewing = !!this.items;
+@@ -646,6 +681,7 @@ export class Sess {
+     this.touch();
+     this.pauseClosed = false; // 閉じ方の印は、閉じるたびに消す（次に落ちたときは異常として数える）
+     if (this.startTimer) clearTimeout(this.startTimer), (this.startTimer = null);
++    this.stopChildren(reason); // app が起こした使い捨ての子も、親と同じに閉じる
+     this.env.cards.denyAll(this, reason);
+     const rt = this.rt;
+     this.rt = null;
+@@ -656,6 +692,8 @@ export class Sess {
+     this.busy = false;
+     this.bg = 0;
+     this.countedSig = "";
++    this.runtimeTasks = [];
++    this.children.clear();
+     this.tasks = [];
+     const r = this.rec;
+     r.pid = r.busy = r.tasks = undefined;
+@@ -663,6 +701,7 @@ export class Sess {
+   }
+ 
+   interrupt() {
++    this.stopChildren("中断"); // ターンが終わるので、待っている子は要らない
+     this.rt?.interrupt().catch(() => {});
+   }
+ 
+diff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts
+index 5762ccf..d97b865 100644
+--- a/engine/lib/core/ports.ts
++++ b/engine/lib/core/ports.ts
+@@ -43,6 +43,7 @@ export interface LaunchSpec {
+   tools: ToolDef[];
+   toolInstructions: string; // 道具の使い方の説明（核が作る。実行体は、自分の経路で道具と一緒に渡す）
+   toolKits: { id: string; root: string }[]; // 使う道具（tools/<名前>/）とエンジンのスキル（base/claude-code/plugins/<名前>/）の名前と、このエンジンの版での根。Claude Code にはプラグインとして渡す
++  noSubagents?: boolean; // true なら、実行体が自前のサブエージェント機構を持っていても使わせない（spawn の子を深さ 1 に固定する）
+   memoryDir: string;
+   agentHome: string;
+   hishoHome: string; // hisho の家（版のフォルダ versions・current を持つ所）。実行体は、会話の中からそこへの書き込みを断る
+@@ -123,6 +124,9 @@ export interface ArchivePort {
+ export interface ToolContext {
+   self: { agent: string; label: string };
+   relay(to: string, body: string): void;
++  // 使い捨ての子に 1 つの仕事を任せ、その最終応答の本文を返す（実物は app/spawn.ts）。子の会話は session.json にも一覧にも残らない。
++  // 起こせない・子のターンが失敗した・親が中断したときは理由を投げる（道具は isError にする）
++  spawn(a: { task: string; runtime?: string; model?: string }): Promise<string>;
+   has(agent: string): boolean; // 定義があるか（send・request の宛先の確かめ）
+   names(): string[]; // 定義のあるエージェント名（断る文に出す）
+   labelOf(agent: string): string;
+diff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts
+index 515ef66..700284e 100644
+--- a/engine/lib/core/tools.ts
++++ b/engine/lib/core/tools.ts
+@@ -9,7 +9,7 @@ import type { ToolContext, ToolDef } from "./ports.ts";
+ 
+ const SECRETARY = "secretary";
+ const DESK_TOOLS = ["request", "work_set", "chat_post", "chat_tag", "chat_read", "todo_list", "todo_add", "todo_update", "todo_done", "todo_reopen", "todo_next", "task_add", "task_update", "task_done", "task_list", "ticket_list", "ticket_read", "offday_list", "offday_add", "offday_rm"];
+-export const TOOL_NAMES = ["send", "list_agents", "remind_add", "remind_list", "remind_rm", "archive_search", ...DESK_TOOLS];
++export const TOOL_NAMES = ["send", "spawn", "list_agents", "remind_add", "remind_list", "remind_rm", "archive_search", ...DESK_TOOLS];
+ 
+ export const toolInstructions = (withDesk: boolean) =>
+   "ワークスペースのほかのエージェント（秘書を含む）とやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。待つ・間隔の合図は、自分宛てのリマインド（remind_add）で受ける。" +
+@@ -48,6 +48,17 @@ export function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {
+         return `送った: ${ctx.labelOf(a.to)}`;
+       },
+     ),
++    // 使い捨ての子（サブエージェント）。相手の常設の会話を持たず、答えば 1 回返る。実行体に依らない（実物は app/spawn.ts）
++    def(
++      "spawn",
++      "使い捨ての子に 1 つの仕事を任せ、その最終応答の本文を受け取る。子は会話も名前も残らず、list_agents にも session.json にも出ない。子には道具を渡していないので、できるのは自分の知識で考えることだけ（ファイルを読む・コマンドを動かす・ほかのエージェントに送る、はできない）。ファイルを触る仕事や長い仕事は、これまでどおり send で常設のエージェントに頼む。",
++      {
++        task: z.string().min(1).describe("子に任せる仕事。1 往復で答えられる形にして、必要な前提は全部この中に書く"),
++        runtime: z.string().min(1).optional().describe("子を動かす実行体（claude-code・antigravity など）。省略すると自分と同じ実行体"),
++        model: z.string().min(1).optional().describe("子のモデル。省略すると自分と同じ（別の実行体を指したときは、その実行体の既定）"),
++      },
++      (a) => ctx.spawn(a),
++    ),
+     def("list_agents", "エージェントの一覧（名前・画面に出す名前・役目・PJ・会話の状態）。PJ は TODO と同じ語彙の自由文で、画面の一覧はこの札ごとにまとまる（未設定は「PJ なし」）。", {}, () =>
+       ctx
+         .listAgents()
+diff --git a/engine/test/session.test.ts b/engine/test/session.test.ts
+index a371ec6..014d0b4 100644
+--- a/engine/test/session.test.ts
++++ b/engine/test/session.test.ts
+@@ -7,6 +7,7 @@ import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+ import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { dirname, join, resolve } from "node:path";
++import { PassThrough } from "node:stream";
+ import { fakeQuery, made, type FakeQuery } from "./fake-query.ts";
+ 
+ // ---------------- 場所と偽物を決めてから、lib を読み込む ----------------
+@@ -49,6 +50,9 @@ mock.module("@anthropic-ai/claude-agent-sdk", () => ({ ...sdk, query: fakeQuery
+ 
+ const S = await import("../lib/app/session.ts");
+ const A = await import("../lib/app/agents.ts");
++const TC = await import("../lib/app/tool-context.ts");
++const AG = await import("../lib/adapters/antigravity/driver.ts");
++const AGD = await import("../lib/adapters/antigravity/definition.ts");
+ const R = await import("../lib/app/record.ts");
+ const T = await import("../lib/adapters/claude-code/transcript.ts");
+ const E = await import("../lib/core/envelope.ts");
+@@ -1749,3 +1753,162 @@ describe("押すと開く全文（画面の more の道）", () => {
+     expect(moreMsg("mv1", "nothing")).toMatchObject({ missing: "gone" });
+   });
+ });
++
++// ---------------- 使い捨ての子（道具 spawn。app/spawn.ts）----------------
++// 子も本物のプロセスは起こさない：claude-code は偽の query()、antigravity は偽の子（stdin/stdout は PassThrough）。
++// 子の最終応答は、どちらの実行体も会話ファイルから読むので、claude-code の子の会話ファイルは試験が書く。
++
++class FakeAgy {
++  stdout = new PassThrough();
++  stderr = new PassThrough();
++  written: string[] = [];
++  stdin = { write: (s: string) => void this.written.push(s), end: () => {} };
++  pid = 4343;
++  private closes: ((code: number | null) => void)[] = [];
++  on(e: string, f: (a?: any) => void) {
++    if (e === "close") this.closes.push(f);
++  }
++  emit(line: object) {
++    this.stdout.write(`${JSON.stringify(line)}\n`);
++  }
++}
++
++describe("使い捨ての子（spawn）", () => {
++  const toolOf = (s: InstanceType<typeof S.Sess>, name: string) => TC.toolDefsFor(s).find((t) => t.name === name)!;
++  // 子の会話ファイル（claude-code）に、モデルの発言を 1 行足す。本物では SDK が書く
++  const say = (sid: string, text: string) => {
++    const file = transcriptPathOf(process.env.CLAUDE_CONFIG_DIR!, P.ROOT)(sid);
++    mkdirSync(dirname(file), { recursive: true });
++    appendFileSync(file, JSON.stringify({ type: "assistant", uuid: `c-${text}`, timestamp: new Date().toISOString(), message: { role: "assistant", model: "fake-model", content: [{ type: "text", text }] } }) + "\n");
++  };
++  const rowOf = (s: InstanceType<typeof S.Sess>) => s.tasks.find((t) => t.kind === "agent");
++  // その会話が起こした子の query（子の印は <エージェント>:child<番号>。番号は試験をまたいで増える）
++  const childQ = async (agent: string) => {
++    await until(() => made.some((q) => q.agent.startsWith(`${agent}:child`)), `${agent} の子の query`);
++    return made.filter((q) => q.agent.startsWith(`${agent}:child`)).at(-1)!;
++  };
++  // list_agents の一覧（名前の欄だけ。作業中の印は、親が忙しいかで変わる）
++  const namesListed = async (s: InstanceType<typeof S.Sess>) =>
++    (await toolOf(s, "list_agents").handle({})).text.split("\n").map((l) => l.split(" | ")[0]).join(",");
++
++  test("親から呼ぶと子の最終応答が結果になる。子は控え（session.json）にも list_agents にも出ず、画面には kind:agent の行が出て、終われば消える。子には道具を渡さない", async () => {
++    mk("g1");
++    const { s, q } = await start("g1");
++    const listed = await namesListed(s);
++    q.emit(state("running")); // spawn はターンの途中の道具
++    await until(() => s.busy, "親が作業中");
++    const p = toolOf(s, "spawn").handle({ task: "A と B のどちらがよいか" });
++    const cq = await childQ("g1");
++    // 子は親と同じ実行体で、道具なし・実行体側のサブエージェントもなし
++    expect(cq.options.allowedTools).toEqual([]);
++    expect(cq.options.disallowedTools).toEqual(["Agent", "ListAgents", "AskUserQuestion"]);
++    // 画面の行は、実行体の tasks ではなく app が親の一覧に出す（画面に渡す形＝view の snapshot まで通る）
++    const { snapshot } = await import("../lib/web/view.ts");
++    const onScreen = () => snapshot().find((a) => a.name === "g1")!.tasks;
++    await until(() => onScreen().some((t) => t.kind === "agent"), "画面の子の行");
++    expect(rowOf(s)).toMatchObject({ kind: "agent", label: "使い捨ての子", description: "A と B のどちらがよいか", fg: true, ambient: false });
++    expect(onScreen().find((t) => t.kind === "agent")).toMatchObject({ kind: "agent", label: "使い捨ての子", fg: true });
++    // 1 ターンだけ動き、最後の発言が道具の結果になる
++    await until(() => cq.received.length === 1, "子への入力");
++    expect(cq.received[0].message.content).toBe("A と B のどちらがよいか");
++    const cid = cq.options.sessionId;
++    cq.emit(init({ id: cid }));
++    say(cid, "A がよい（B は手間が多い）");
++    cq.emit(result({ id: cid }));
++    expect(await p).toEqual({ text: "A がよい（B は手間が多い）" });
++    // 終われば行は消え、子のプロセスは閉じ、控えにも一覧にも残らない
++    expect(rowOf(s)).toBeUndefined();
++    expect(onScreen()).toEqual([]);
++    expect(cq.closed).toBe(true);
++    expect(readFileSync(join(P.agentDir("g1"), "session.json"), "utf8")).not.toContain(cid);
++    expect(await namesListed(s)).toBe(listed); // 子は一覧に出ない（親と同じ顔ぶれ）
++    expect(listed).not.toContain("child");
++  });
++
++  test("runtime に antigravity を指すと、そのドライバーで子が動く（1 ターン・道具なし・親のモデルは渡さない）", async () => {
++    const agy: FakeAgy[] = [];
++    const args: string[][] = [];
++    const killed: string[] = [];
++    S.registerDriver(
++      AG.antigravityDriver({
++        homes: () => [P.agentDir("g2")],
++        os: { detached: true, tagEnv: (a) => ({ HISHO_TEST_PROC: `S/${a}` }), group: (a) => ({ add: () => true, kill: () => void killed.push(`group:${a}`) }), killTree() {}, cmdlineOf: () => "" },
++        find: () => ({ ok: true, path: "/fake/agy" }),
++        spawn: (_cmd, a) => {
++          const k = new FakeAgy();
++          agy.push(k);
++          args.push(a);
++          return k;
++        },
++      }),
++      AGD.antigravityDefReader,
++    );
++    mk("g2");
++    const { s, q } = await start("g2");
++    q.emit(state("running"));
++    await until(() => s.busy, "親が作業中");
++    const p = toolOf(s, "spawn").handle({ task: "短く答える: 1+1", runtime: "antigravity" });
++    await until(() => agy.length === 1, "agy を起こす");
++    expect(args[0]).toEqual(["--input-format", "stream-json", "--output-format", "stream-json"]); // 親のモデル・エフォート（claude のもの）は通じないので渡さない
++    await until(() => agy[0].written.length === 1, "子への入力");
++    expect(JSON.parse(agy[0].written[0])).toEqual({ event: "user", message: { content: "短く答える: 1+1" } });
++    agy[0].emit({ event: "init", conversation_id: "agy-1", init: {} });
++    agy[0].emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 0, state: "DONE", step_type: "user_input" } });
++    agy[0].emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response", text_delta: "2" } });
++    agy[0].emit({ event: "result", result: { conversation_id: "agy-1", status: "SUCCESS", usage: { input_tokens: 3, output_tokens: 1 } } });
++    expect(await p).toEqual({ text: "2" });
++    expect(killed.some((k) => k.startsWith("group:g2:child"))).toBe(true); // 1 ターンで閉じる
++  });
++
++  test("子を待っている間も、親の許可のカードは出せて返事も届く（10 分の見張りも張られる）。子の許可も親のカードとして出る", async () => {
++    mk("g3");
++    const { s, q } = await start("g3");
++    q.emit(state("running"));
++    await until(() => s.busy, "親が作業中");
++    const p = toolOf(s, "spawn").handle({ task: "x" });
++    const cq = await childQ("g3");
++    const timers = answerTimeouts.length;
++    const res = q.options.canUseTool("Bash", { command: "ls" }, { signal: new AbortController().signal });
++    expect(S.cardsOf(s)).toBe(1);
++    expect(answerTimeouts.length).toBe(timers + 1);
++    [...S.pending.values()].find((x) => x.sess === s)!.resolve({ decision: "allow" });
++    expect(await res).toEqual({ behavior: "allow", updatedInput: { command: "ls" } });
++    // 子の許可も親の会話のカードとして出る（許可は親と同じ）。10 分たてば同じように断る
++    const cres = cq.options.canUseTool("Bash", { command: "pwd" }, { signal: new AbortController().signal });
++    expect(S.cardsOf(s)).toBe(1);
++    answerTimeouts.at(-1)!();
++    expect(await cres).toMatchObject({ behavior: "deny", message: expect.stringContaining("10 分返事がない") });
++    const cid = cq.options.sessionId;
++    cq.emit(init({ id: cid }));
++    say(cid, "答え");
++    cq.emit(result({ id: cid }));
++    expect(await p).toEqual({ text: "答え" });
++    expect(S.cardsOf(s)).toBe(0);
++  });
++
++  test("親が閉じたら子も閉じ、道具は理由を返す（画面の行も消える）", async () => {
++    mk("g4");
++    const { s, q } = await start("g4");
++    q.emit(state("running"));
++    await until(() => s.busy, "親が作業中");
++    const p = toolOf(s, "spawn").handle({ task: "x" });
++    const cq = await childQ("g4");
++    await until(() => rowOf(s), "子の行");
++    s.close();
++    expect(await p).toEqual({ text: expect.stringContaining("返事の前に終わった"), isError: true });
++    expect(cq.closed).toBe(true);
++    expect(s.tasks).toEqual([]);
++  });
++
++  test("親が中断したら子も閉じる（ターンが終わるので、待っている子は要らない）", async () => {
++    mk("g5");
++    const { s, q } = await start("g5");
++    q.emit(state("running"));
++    await until(() => s.busy, "親が作業中");
++    const p = toolOf(s, "spawn").handle({ task: "x" });
++    const cq = await childQ("g5");
++    s.interrupt();
++    expect(await p).toMatchObject({ isError: true });
++    expect(cq.closed).toBe(true);
++  });
++});
+diff --git a/engine/test/tools.test.ts b/engine/test/tools.test.ts
+index 5ba7a8d..6af0c1b 100644
+--- a/engine/test/tools.test.ts
++++ b/engine/test/tools.test.ts
+@@ -29,6 +29,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
+   const logs: string[] = [];
+   const reminds: [string, unknown][] = []; // リマインドの口に渡ってきた呼び出し
+   const searched: string[][] = []; // 保存庫の検索の口に渡ってきた引数
++  const spawned: { task: string; runtime?: string; model?: string }[] = []; // spawn の口に渡ってきた依頼
+   let changed = 0;
+   const asked = { n: 0 }; // chat_post が「読んでいない書き込み」を聞いた回数
+   const ctx: ToolContext = {
+@@ -56,9 +57,10 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
+     workTime: () => "11/23 18:40",
+     changed: () => void changed++,
+     log: (s) => void logs.push(s),
++    spawn: async (a) => (spawned.push(a), `子の答え: ${a.task}`),
+   };
+   const tools = Object.fromEntries(toolsFor(ctx, agent === "secretary").map((t) => [t.name, t]));
+-  return { ctx, desk, dir, ws, state, sent, relayed, logs, reminds, searched, tools, asked, changed: () => changed };
++  return { ctx, desk, dir, ws, state, sent, relayed, logs, reminds, searched, spawned, tools, asked, changed: () => changed };
+ }
+ const WHY = { summary: "要約", detail: "詳細" };
+ 
+@@ -74,8 +76,8 @@ describe("道具の定義", () => {
+     }
+     expect(Object.keys(tools).sort()).toEqual([...TOOL_NAMES].sort());
+   });
+-  test("秘書でない会話には send と list_agents だけ", () => {
+-    expect(Object.keys(ctxOf("dev").tools).sort()).toEqual(["archive_search", "list_agents", "remind_add", "remind_list", "remind_rm", "send"]);
++  test("秘書でない会話にも、send・spawn・list_agents はある（机の道具は秘書だけ）", () => {
++    expect(Object.keys(ctxOf("dev").tools).sort()).toEqual(["archive_search", "list_agents", "remind_add", "remind_list", "remind_rm", "send", "spawn"]);
+   });
+   test("入力が形に合わなければ isError で断る（処理は走らない）", async () => {
+     const { tools, relayed } = ctxOf();
+@@ -83,6 +85,25 @@ describe("道具の定義", () => {
+     expect(r.isError).toBe(true);
+     expect(relayed).toEqual([]);
+   });
++  test("spawn：task は要り、空では断る。runtime・model は省ける。渡した依頼はそのまま口へ行き、返事が道具の結果になる", async () => {
++    const { tools, spawned } = ctxOf();
++    for (const bad of [{}, { task: "" }, { task: 1 }, { task: "x", runtime: "" }, { task: "x", model: "" }]) {
++      const r = await tools.spawn.handle(bad as any);
++      expect(r.isError).toBe(true);
++    }
++    expect(spawned).toEqual([]); // 形が合わないものは口へ行かない
++    expect(await tools.spawn.handle({ task: "二択で迷っている。A と B のどちらがよいか" })).toEqual({ text: "子の答え: 二択で迷っている。A と B のどちらがよいか" });
++    expect(await tools.spawn.handle({ task: "x", runtime: "antigravity", model: "gemini-4-hydrogen-high" })).toEqual({ text: "子の答え: x" });
++    expect(spawned).toEqual([
++      { task: "二択で迷っている。A と B のどちらがよいか" },
++      { task: "x", runtime: "antigravity", model: "gemini-4-hydrogen-high" },
++    ]);
++  });
++  test("spawn：口が投げた理由は isError の本文になる（失敗しても道具は落ちない）", async () => {
++    const { ctx } = ctxOf();
++    const [t] = toolsFor({ ...ctx, spawn: async () => { throw new Error("実行体がない: zz"); } }, false).filter((x) => x.name === "spawn");
++    expect(await t.handle({ task: "x" })).toEqual({ text: "実行体がない: zz", isError: true });
++  });
+ });
+ 
+ describe("send・list_agents・request", () => {
+@@ -803,7 +824,7 @@ describe("リマインドと休みの日の道具（誰が呼べるか）", () =
+     expect(Object.keys(ctxOf("dev").tools)).toContain("archive_search");
+     expect(Object.keys(ctxOf("secretary").tools)).toContain("archive_search");
+     for (const a of ["dev", "secretary"]) expect(Object.keys(ctxOf(a, { archive: false }).tools)).not.toContain("archive_search");
+-    expect(Object.keys(ctxOf("dev", { archive: false }).tools).sort()).toEqual(["list_agents", "remind_add", "remind_list", "remind_rm", "send"]);
++    expect(Object.keys(ctxOf("dev", { archive: false }).tools).sort()).toEqual(["list_agents", "remind_add", "remind_list", "remind_rm", "send", "spawn"]);
+   });
+   test("archive_search：入力を hisho archive search の引数にして渡し、結果をそのまま返す。「--」で始まる語は断る", async () => {
+     const { tools, searched } = ctxOf("dev");
