@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #213: Antigravity プロバイダを使えるようにする\n**Labels:** atomaton/in-progress\n\nAntigravity をhisho でも使えるようにしてください。\nClaude Code と同じく、ローカルにあるものを使うイメージです。",
+      "content": "Issue #213: Antigravity プロバイダを使えるようにする\n**Labels:** atomaton/waiting-for-person\n\nAntigravity をhisho でも使えるようにしてください。\nClaude Code と同じく、ローカルにあるものを使うイメージです。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-12T10:24:08Z",
@@ -1074,7 +1074,7 @@
     },
     {
       "role": "user",
-      "content": "Atomaton: All sub-tasks completed (last: #242). Re-invoking the parent's agent for aggregation.",
+      "content": "Atomaton: All sub-tasks completed (last: #242). Re-invoking the parent's agent for aggregation.\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T18:04:28Z",
@@ -1091,20 +1091,453 @@
     {
       "role": "assistant",
       "content": "#242 が親ブランチに merge されました（PR #243、antigravity テスト 18 pass、通し 2257 pass / 0 fail）。本文は `result.response` から採る形になり、読み直しで本文が欠ける問題は直っています。\n\n残る #213 の仕事はリーフ 3 です。実機確認で前提が確定したもの: stdio MCP は print モードで使える（確認 1 通）、`permissions.deny` は `--dangerously-skip-permissions` に勝てない（フラグは既定にしない、アダプタはすでにそのとおり）、workspace の `.agents/mcp_config.json` は効かないので **global 登録**を使う、1 送信 = 1 `user_input` step で手すきに戻る。これを前提に、設計を architect に回します（architect の決定「新しい境界なので `invariant-shape` を読んで設計するか、再度 architect に回す」の後者です）。\n\n/architect\n\nリーフ 3「hisho の道具を stdio MCP で外に出す中継」の設計を決めてください。親 #213 の work です。実機確認の結果が前提を確定させています:\n\n- stdio MCP は `agy -p`（print モード）で動く（実機確認 1、2 回一致）。hisho は stream モード（`--input-format stream-json`）で使うので、stream モードでも MCP が読まれるかは、hisho から 1 ターン流すまで未確定 — これは実装後の確認項目です。\n- 登録は global の `~/.gemini/config/mcp_config.json` に限定（確認 3 で workspace 単位は効かないと確定）。利用者の既存の項目は消さず、hisho が管理する項目は印付きで冪等に書く。\n- 許可は deny がフラグに勝たないため、`skipPermissions: true` を書いた定義では hishoHome 保護が無い — この文書化もリーフ 3 の範囲に入れる。\n\n設計で決めてほしい中心は 2 点:\n\n1. **中継サーバの形。** `engine/lib/app/tool-context.ts:18-42` が掴む道具の状態（返信・リマインドなど）はエンジンのプロセス内にある。これを stdio MCP サーバとして外に見せるには、(a) エンジン本体が同じプロセス内で MCP サーバを立て、`agy` の子プロセスから stdio で呼ばれる（1 agent 1 サーバ、親子でつながる）、(b) 独立のサーバプロセスを起こし、エンジンとは IPC でつなぐ、の 2 案があります。 (a) は `ProcessHost.tagEnv` や 1 会話 1 プロセスの仕組みとどう絡むか、(b) は寿命と接続の管理がどうなるか、で分かれそうです。invariant-shape の観点では、この口は「外部プロセス（agy の子）が hisho の状態に触れる新しい境界」なので、道具の呼び出しが agent ごとに限定されること・home や memory に触れる道具をどう絞るかが信頼の境界になります。\n2. **分けるか。** 中継サーバと `mcp_config.json` への冪等登録・deny 文書化を 1 リーフにするか、さらに分けるか。\n\n決まり次第、私がサブIssueに分解して engineer に渡します。",
-      "reasoning_content": "#242 merged. Remaining: leaf 3 design to architect. The architect decision said leaf 3 design needs invariant-shape or architect again. Next step: /architect for relay design.",
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7657084319,
+        "agent": "atomaton",
+        "github_comment_id": 7657084319
+      },
+      "reasoning_content": "#242 merged. Remaining: leaf 3 design to architect. The architect decision said leaf 3 design needs invariant-shape or architect again. Next step: /architect for relay design.",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: `architect` did not finish.\n\n**The session was saved.** What this run worked out is still there.\n\n- Continue: comment `/architect` and put what to do next on the following lines.\n- Start clean: comment `/architect recover`, which archives this session and rebuilds\n  it from the issue.\n\nFrom the log, which is often about the infrastructure rather than the work:\n```\n2026-12-12T18:07:40.888902Z  WARN atoma::infra::credentials: a tools file references something that is not available; it will be empty name=\"OPENAI_API_KEY\" what=\"credential\"\n2026-12-12T18:07:42.149248Z  WARN atoma::infra::llm::shared: Transient LLM HTTP failure on attempt 1/3: LLM API error (503 Service Unavailable): {\"error\":{\"message\":\"The upstream provider is temporarily unavailable. Please try again later. (request id: 202612121807413090587968268d9d6DEK4tb10)\",\"type\":\"api_error\",\"param\":\"\",\"code\":\"upstream_unavailable\"}}. Retrying in 1s.\n2026-12-12T18:07:44.040106Z  WARN atoma::infra::llm::shared: Transient LLM HTTP failure on attempt 2/3: LLM API error (503 Service Unavailable): {\"error\":{\"message\":\"The upstream provider is temporarily unavailable. Please try again later. (request id: 202612121807431999435698268d9d6FYT4yKxh)\",\"type\":\"api_error\",\"param\":\"\",\"code\":\"upstream_unavailable\"}}. Retrying in 4s.\n2026-12-12T18:07:48.926644Z ERROR atoma::application::runner: Run failed: LLM API error (503 Service Unavailable): {\"error\":{\"message\":\"The upstream provider is temporarily unavailable. Please try again later. (request id: 20261212180748957415298268d9d6Ektrb1df)\",\"type\":\"api_error\",\"param\":\"\",\"code\":\"upstream_unavailable\"}}\nError: LLM API error (503 Service Unavailable): {\"error\":{\"message\":\"The upstream provider is temporarily unavailable. Please try again later. (request id: 20261212180748957415298268d9d6Ektrb1df)\",\"type\":\"api_error\",\"param\":\"\",\"code\":\"upstream_unavailable\"}}\n```\n\n@yuma-seno — **architect** stopped mid-run, and no agent will run next. Resume it, or say what to do instead.\n\n---\n_run by [architect](https://github.com/yuma-seno/hisho/actions/runs/49007889990) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T18:08:01Z",
+        "event_type": "issue_comment",
+        "id": 7657115568,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\narchitectは壊れているのであなたが判断して進めて。",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-12T18:13:34Z",
+        "event_type": "issue_comment",
+        "id": 7657200750,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_a9d69cd0fa784427a3c9caec",
+          "type": "function",
+          "function": {
+            "name": "load_skill",
+            "arguments": "{\"skill_name\":\"invariant-shape\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "# Skill: invariant-shape\n\n# Hold the invariant in the shape\n\nEvery system has statements that must always be true: this token is only for\nthat job, this destination names a real agent, a check that did not run is not\na pass, execution is decided by the default branch and never by the tree under\nreview.\n\nEach such statement is held in one of two ways.\n\n**By convention.** Every call site is careful: it validates the value, picks\nthe right constant, keeps two lists in sync, degrades quietly when something\nis missing. This works until one site forgets, and the failure is silent —\nnothing type-checks the carefulness.\n\n**By shape.** The value or operation is built so the wrong use cannot be\nwritten: the argument does not exist, the type can only be produced by the one\nresolution that checks it, the default fails closed. There is no carefulness\nto forget.\n\nWhen you design or review a change, find the invariants it touches and ask\nwhere each one is held. If the honest answer is \"every caller remembers to\",\nthat is the defect — even when today's callers all remember.\n\n## The four leak shapes\n\nMost convention-held invariants leak in one of these forms.\n\n**1. An uninterpreted string crosses a boundary.**\nA name, token, path or mode travels as a bare `string`, so any string\ntype-checks — including a login name where an agent name belongs, or the\nwrong credential for the operation. The check, if any, is re-decided at every\ncrossing, and each site decides differently what a bad value means.\n\n**2. Failure falls toward green, silent, continue.**\nA missing piece degrades into \"empty list, therefore pass\", \"could not scan,\ntherefore clean\", \"no value, therefore nobody\". The only guard is a warning\nline in a log nobody reads. A thing that did not happen is reported as a\nthing that succeeded.\n\n**3. A test enforces what the interface does not.**\nThe rule holds because a scanning test walks the tree looking for the\nforbidden pattern. A new spelling of the same call — a different API form, a\ndynamically built name — walks straight past the scan, and the scan's silence\nreads as safety.\n\n**4. One concept, two or three sources.**\nThe same list, default or name is written in several places and the places\nagree by discipline: a constant and a shell fallback, two enumerations of\nthe same labels, one name written in a data file, a generator and a shell\nscript. They drift one edit at a time, and each reader trusts a different\ncopy.\n\n## The fix is a shape, not another check\n\nDo not answer a leak by adding validation at the call sites. That multiplies\nthe convention. Move the validation — and the binding between related values —\nbehind the interface, to the single place the value is born, and let every\nconsumer use the value without re-deciding.\n\nTwo moves cover most cases.\n\n**Make the wrong call inexpressible.** An argument that does not exist cannot\nbe passed wrong. A dispatch that always uses the machinery's own credential\ntakes no credential parameter:\n\n```ts\n// before: any token fits, and the wrong one fails far away, or worse, works\ndispatchAs(token, workflow, inputs)\n\n// after: there is no token to choose\ndispatch(workflow, inputs)\n```\n\n**Let values be born only through resolution.** A destination, a permission,\na mode: give it a type that only one constructor produces, and let that\nconstructor do the lookup against the registry of real things.\n\n```ts\n// before: a string that hopes to name an agent\nhandOff({ agent: \"reviewer\" })\n\n// after: an AgentRef exists only because resolveAgent found it;\n// an unknown name is an error at birth, not a silence downstream\nhandOff({ agent: resolveAgent(\"reviewer\") })\n```\n\nThe binding travels with the operation, too: closing the previous request is\npart of claiming the next one, not a cleanup a caller might skip; a verdict\nis one object its readers receive, not a raw list each reader re-derives with\nits own rule.\n\n## In review, ask\n\n- What must always be true here, and where is it held — in a shape, or in the\n  care of every caller?\n- What crosses this boundary as a bare string, and who decided what it means?\n- When the piece underneath is missing or fails, which way does this fall —\n  and would anyone notice?\n- Is this concept written anywhere else? Which copy would a reader trust?\n- If a new call site appeared tomorrow, written in a hurry, what would stop\n  it from bypassing this?\n\nA change that answers these by construction needs no vigilance afterwards.\nThat is the point: the model holds, so the edge cases stop appearing.",
+      "tool_call_id": "call_a9d69cd0fa784427a3c9caec"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_e03f80bb639c4f0bae3686ec",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":60,\"offset\":1,\"path\":\"engine/lib/app/tool-context.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "engine/lib/app/tool-context.ts lines 1-44 of 44\n\n1\t// 道具（core/tools.ts）に渡す口の実物を、この会話について組む\n2\timport { agents, labelOf } from \"./agents.ts\";\n3\timport { desk } from \"./desk-instance.ts\";\n4\timport { TOOL_NAMES, toolInstructions, toolsFor } from \"../core/tools.ts\";\n5\timport type { ToolContext, ToolDef } from \"../core/ports.ts\";\n6\timport { changed } from \"../web/hub.ts\";\n7\timport { SECRETARY, ROOT } from \"./paths.ts\";\n8\timport { archivePort } from \"./archive-search.ts\";\n9\timport { remindPort } from \"./remind.ts\";\n10\timport { relay, sessions, type Sess } from \"./session.ts\";\n11\timport { log } from \"../core/util.ts\";\n12\timport { pushNotifier } from \"../web/push-notifier.ts\";\n13\timport { setWork, work, workTime } from \"./work.ts\";\n14\t\n15\texport { TOOL_NAMES, toolInstructions };\n16\tconst notifier = pushNotifier(); // 机の通知を並べて送る。会話ごとに作らない\n17\t\n18\texport function toolContextFor(self: Sess): ToolContext {\n19\t  return {\n20\t    self: { agent: self.agent, label: self.label },\n21\t    relay: (to, body) => relay(self.label, self.agent, to, body),\n22\t    has: (a) => agents.has(a),\n23\t    names: () => [...agents.keys()],\n24\t    labelOf,\n25\t    listAgents: () =>\n26\t      [...agents.values()].map((d) => {\n27\t        const s = sessions.get(d.name);\n28\t        return { name: d.name, label: d.label, purpose: d.purpose, pj: d.pj, phase: s?.phase ?? \"closed\", busy: !!s?.busy };\n29\t      }),\n30\t    desk,\n31\t    workspace: ROOT,\n32\t    remind: remindPort,\n33\t    archive: archivePort,\n34\t    takeUnseenChat: () => self.takeUnseenChat(),\n35\t    notifier,\n36\t    work,\n37\t    setWork,\n38\t    workTime,\n39\t    changed,\n40\t    log,\n41\t  };\n42\t}\n43\t\n44\texport const toolDefsFor = (self: Sess): ToolDef[] => toolsFor(toolContextFor(self), self.agent === SECRETARY);",
+      "tool_call_id": "call_e03f80bb639c4f0bae3686ec"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_b4f6c9e34d2142048a99da78",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"grep -n \\\"TOOL_NAMES\\\\|export const tools\\\" engine/lib/core/tools.ts | head; grep -rn \\\"toolDefsFor\\\\|toolKits\\\" engine/lib/adapters/claude-code/mcp.ts | head\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"12:export const TOOL_NAMES = [\\\"send\\\", \\\"list_agents\\\", \\\"remind_add\\\", \\\"remind_list\\\", \\\"remind_rm\\\", \\\"archive_search\\\", ...DESK_TOOLS];\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":206}",
+      "tool_call_id": "call_b4f6c9e34d2142048a99da78"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_80017f7d9ae047bda561aa3b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"sed -n 1,40p engine/lib/core/tools.ts; ls engine/lib/core | head -20\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"// エージェントに渡す道具の定義（ワークスペースの道具。SDK の形にするのは adapters/claude-code/mcp.ts）。\\n// 外のこと（相手へ送る・通知・業務状態）は ToolContext 越しに頼む。ここは node 標準と zod だけを使う\\nimport { existsSync, readFileSync } from \\\"node:fs\\\";\\nimport { join, relative, resolve, sep } from \\\"node:path\\\";\\nimport { z } from \\\"zod\\\";\\nimport { PJ_MAX, TURN_LABEL, TURNS, WEIGHT_LABEL, WEIGHTS } from \\\"./desk-types.ts\\\";\\nimport { requestText } from \\\"./desk-view.ts\\\";\\nimport type { ToolContext, ToolDef } from \\\"./ports.ts\\\";\\n\\nconst SECRETARY = \\\"secretary\\\";\\nconst DESK_TOOLS = [\\\"request\\\", \\\"work_set\\\", \\\"chat_post\\\", \\\"chat_tag\\\", \\\"chat_read\\\", \\\"todo_list\\\", \\\"todo_add\\\", \\\"todo_update\\\", \\\"todo_done\\\", \\\"todo_reopen\\\", \\\"todo_next\\\", \\\"task_add\\\", \\\"task_update\\\", \\\"task_done\\\", \\\"task_list\\\", \\\"ticket_list\\\", \\\"ticket_read\\\", \\\"offday_list\\\", \\\"offday_add\\\", \\\"offday_rm\\\"];\\nexport const TOOL_NAMES = [\\\"send\\\", \\\"list_agents\\\", \\\"remind_add\\\", \\\"remind_list\\\", \\\"remind_rm\\\", \\\"archive_search\\\", ...DESK_TOOLS];\\n\\nexport const toolInstructions = (withDesk: boolean) =>\\n  \\\"ワークスペースのほかのエージェント（秘書を含む）とやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。待つ・間隔の合図は、自分宛てのリマインド（remind_add）で受ける。\\\" +\\n  (withDesk ? \\\"秘書には、チャット（chat_*）・TODO（todo_*）・作業（task_*）の道具もある。ユーザーが見るのは TODO・作業（画面のタブ）・チャットで、会話に書いた文は見ない。ユーザーへの返事・連絡・相談はチャット（chat_post）に書く。\\\" : \\\"\\\");\\n\\n// 道具 1 つ。f が投げたら、その文を isError で返す。入力は input で確かめてから f に渡す（SDK 側でも確かめるが、道具に依らず核で確かめる）\\nfunction def<S extends z.ZodRawShape>(name: string, description: string, shape: S, f: (a: z.infer<z.ZodObject<S>>) => string | Promise<string>): ToolDef {\\n  const input = z.object(shape);\\n  return {\\n    name,\\n    description,\\n    input,\\n    async handle(raw) {\\n      const p = input.safeParse(raw);\\n      if (!p.success) return { text: p.error.issues.map((i) => `${i.path.join(\\\".\\\") || \\\"入力\\\"}：${i.message}`).join(\\\" / \\\"), isError: true };\\n      try {\\n        return { text: await f(p.data) };\\n      } catch (e) {\\n        return { text: String((e as Error)?.message ?? e), isError: true };\\n      }\\n    },\\n  };\\n}\\n\\n// withDesk は秘書だけ（チャット・TODO・作業・過去のチケットの読み・request・work_set）\\nexport function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {\\n  const base: ToolDef[] = [\\n    def(\\nagent-diff.ts\\nagent-pj.ts\\nagent-state.ts\\nagent-types.ts\\nchat-notice.ts\\nchat-search.ts\\ndelivery-types.ts\\ndelivery.ts\\ndesc-html.ts\\ndesk-changes.ts\\ndesk-migrate.ts\\ndesk-types.ts\\ndesk-view.ts\\ndesk.ts\\nenv.ts\\nenvelope.ts\\nevents.ts\\nform.ts\\nitem.ts\\nmemory-dir.ts\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":137}",
+      "tool_call_id": "call_80017f7d9ae047bda561aa3b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_663a51b5dda440b998213015",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"sed -n 1,60p engine/lib/adapters/claude-code/mcp.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"// 核の道具（ToolDef）を、Claude Code の SDK が受け取る MCP サーバーの形にする\\nimport { createSdkMcpServer, tool } from \\\"@anthropic-ai/claude-agent-sdk\\\";\\nimport type { ToolDef } from \\\"../../core/ports.ts\\\";\\n\\nexport function workspaceMcp(defs: ToolDef[], instructions: string) {\\n  return createSdkMcpServer({\\n    name: \\\"workspace\\\",\\n    version: \\\"1\\\",\\n    instructions,\\n    tools: defs.map((d) =>\\n      tool(d.name, d.description, d.input.shape, async (a) => {\\n        const r = await d.handle(a);\\n        return { content: [{ type: \\\"text\\\" as const, text: r.text }], ...(r.isError ? { isError: true } : {}) };\\n      }),\\n    ),\\n  });\\n}\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":136}",
+      "tool_call_id": "call_663a51b5dda440b998213015"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_f5da8a37d724451fb2a4c8fd",
+          "type": "function",
+          "function": {
+            "name": "load_skill",
+            "arguments": "{\"skill_name\":\"web-search\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "# Skill: web-search\n\n# Looking outside this repository\n\n## A page whose address you already have\n\n`fetch` retrieves it. HTML comes back as Markdown, so the result is prose\nrather than markup; pass `raw: true` when the markup itself is what you need. A\nURL that resolves to an image comes back as an image, so a screenshot or a\ndiagram can be looked at rather than described.\n\nDocumentation, changelogs, release notes and RFCs are one fetch away once you\nknow the address. Reach for this first — it is exact, and it costs one call.\n\n## A general search\n\nWhen you cannot name the page, fetch DuckDuckGo's no-JavaScript results page:\n\n```text\nfetch(\n  url: \"https://duckduckgo.com/html/?q=<your query, url-encoded>\"\n)\n```\n\nThe result is a list of titles and links in Markdown. **It is an index, not an\nanswer.** Read it to decide which page to fetch, then fetch that page for the\ncontent. Quoting a search result's one-line summary as fact is how wrong answers\nget written — the summary is written to attract a click, not to be correct.\n\nA web search engine matches keywords; the search server here matches meaning. Two\nor three terms for the first, a whole question for the second.\n\nThis is a GET with the query in the URL, not a POST with a `body`. Measured, and\nthe difference is not cosmetic: the POST form to the `lite.` host answered with a\nbot check every time it was tried, while the URL form above answered with results.\nA search is a GET, and this endpoint wants it that way.\n\n## When the search is refused\n\n**A successful call is not an answer.** DuckDuckGo answers an automated client\nwith a bot check instead of results, and it does so **intermittently** — the same\ncall that returned results a minute ago comes back with the check. This is a\nproperty of the service, not of your query, and nothing you write in a query\nchanges it.\n\n**The refusal is not an error.** The page arrives with a `200` and a normal\n`content-type`; what it contains is a challenge (\"Select all squares containing a\nduck\") or the site's front page. So the signal is **a result with no list of links\nin it**, not a failed call. A search that returns a page you cannot read a link out\nof has been refused, and reporting those contents as an answer is the failure this\nsection exists to prevent.\n\nWhen that happens, stop — and ask a person:\n\n- **Do not retry it.** The refusal is not transient within a run.\n- **Do not switch endpoint or add a header** to look like something else. Getting\n  past the check is a workaround, it breaks the next time the service changes, and\n  it is not what the service asks of automated clients.\n- **Say so in your report**, with the query that would answer it: \"a web search is\n  needed for X\". End without calling anyone, and the machinery tells the person\n  this work belongs to. A person runs it in seconds, and the alternative is this\n  run spending its budget on a wall.\n\n**Do not read a refusal as \"the answer does not exist\".** That is the mistake this\nsection exists to prevent. A page whose address you know is still one `fetch`\naway, and the repository's own history is still worth searching — see below.\n\n## Judgement\n\nSearch the repository's own history before searching the web.\n`search_issues` answers \"why is it like this\" better than any external\npage, because the reason was written down here at the time it was decided — and\nusually in a comment, which is why that tool reports which comment it matched.\nRead that comment with `get_issue_comments` before reaching outward.\n\nSay where a claim came from. Something read off a web page is worth less than\nsomething read out of the code, and whoever reads your report needs to know\nwhich one they are looking at.\n\n## Replacing this\n\nThe search endpoint above is in this skill rather than inside the tool, on\npurpose. To use a different service — one with an API key, or your own — edit\nthis file; the tool fetches whatever URL it is handed, so nothing else changes.\n\nPick the replacement knowing what was measured here: every large engine's\n`robots.txt` forbids its results path (`Disallow: /search` on Bing, Mojeek and\nBrave; DuckDuckGo's own front page answers a plain client with a JavaScript shell\nand redirects to the same no-JavaScript page this section names), and the\ncommunity search front-ends that allow a scripted client at all rate-limit one\nshared IP. A keyed API is the one form that is both permitted and reliable, at the\ncost of a key to configure.\n\nIf you would rather agents did not query a public search engine at all, delete\nthis section. Fetching a named page keeps working.",
+      "tool_call_id": "call_f5da8a37d724451fb2a4c8fd"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_3cbe6d1b1d974900862f24c4",
+          "type": "function",
+          "function": {
+            "name": "fetch",
+            "arguments": "{\"url\":\"https://antigravity.google/docs/mcp?tab=cli\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "[Skip to content](#_top)[Google Antigravity Docs](/)\n\nExplore Antigravity\n\n[Getting startedInstall and launch your first agent→](/docs/getting-started/)[Remote AgentsTry itRun cloud agent tasks from web, App, or CLI→](/docs/remote-agents/)[Remote ControlDrive desktop and CLI sessions from any browser→](/docs/remote-control/)[Plans and pricingTiers, AI credit pools, and rate limits→](/docs/plans/)\n\nTry searching\n\n↑↓NavigateHomeEndFirst / last↵ Open⌘↵New tabesc Close\n\n[Open web app](https://antigravity.google.com)[Download](/download/)\n\nSelect theme\n\nEN\n\n[NewGemini 4 Neon and Orchestrator now in Google AntigravityRead post](/blog/gemini-4-neon-in-google-antigravity)\n\nMCP2-0Antigravity AppFeaturesMCP Antigravity App FeaturesAntigravity AppAntigravity CLIIDE extensionsAntigravity IDE\n\n[View Markdown](#)\n\nAvailable on:Antigravity AppAntigravity CLIIDE extensionsAntigravity IDE\n\n# Model Context Protocol (MCP)\n\n[Section titled “Model Context Protocol (MCP)”](#model-context-protocol-mcp)\n\nAntigravity supports the [Model Context Protocol (MCP)](https://modelcontextprotocol.io), an open standard that lets AI agents and editors securely connect to local developer tools, databases, file parsers, and external remote APIs. This integration provides the AI model with real-time context and execution capabilities beyond your immediate workspace.\n\nIn this guide, you’ll learn how to connect and configure MCP servers across Antigravity products.\n\n## What is MCP?\n\n[Section titled “What is MCP?”](#what-is-mcp)\n\nMCP acts as a universal bridge between Antigravity and your broader development environment. Instead of manually copying and pasting database schemas, logs, or API specifications into prompts or chat panels, MCP lets Antigravity fetch structured context directly or execute safe actions on your behalf when needed.\n\n### Add context\n\n[Section titled “Add context”](#add-context)\n\nWith MCP, Antigravity can use live data from connected MCP servers to inform its reasoning and suggestions:\n\n- When writing a SQL query, Antigravity can inspect your live Neon, Supabase, or AlloyDB schema to suggest correct table and column names.\n\n- When debugging deployment failures, Antigravity can pull recent build logs directly from Netlify or Heroku.\n\n### Add custom tools\n\n[Section titled “Add custom tools”](#add-custom-tools)\n\nWith MCP, Antigravity can execute specific, safe actions defined by your connected servers:\n\n- Create a Linear issue for a `TODO` item.\n\n- Search Notion or GitHub for authentication patterns.\n\n### Add interactive UIs (MCP Apps)\n\n[Section titled “Add interactive UIs (MCP Apps)”](#add-interactive-uis-mcp-apps)\n\nWith [MCP Apps](/docs/mcp-apps), an MCP tool can point to a `ui://` HTML resource on the same server so the Antigravity App renders an interactive view inline in chat, in the side panel, full-page from the left sidebar, or as a custom file viewer. Non-UI surfaces such as the Antigravity CLI run the same tools using their plain-text `content` results.\n\n## Getting started by surface\n\n[Section titled “Getting started by surface”](#getting-started-by-surface)\n\n- [Antigravity App](#tab-panel-341)\n\n- [Antigravity CLI](#tab-panel-342)\n\n- [Antigravity IDE](#tab-panel-343)\n\n### Antigravity App\n\n[Section titled “Antigravity App”](#sr-tab-1)\n\nIn the Antigravity App, you can manage your MCP servers in the **MCP Servers** section of the **Customizations** page.\n\nTo view and update your MCP servers:\n\n- Click **Customizations** in the sidebar.\n\n- Click **Installed** and scroll to the **MCP Servers** section.\n\nTo install an MCP server from the **MCP Servers** section:\n\n- Click **Add MCP Server** (**+**). This opens a searchable list of available MCP servers.\n\n- Search or scroll to an MCP server you’d like to install.\n\n- Click **Add**.\n\nTo manage an MCP server, click **More actions** (**⋮**) next to it, and then choose **Restart**, **Disable**, or **Delete**. To find your configuration file, click **Copy Config File Path** in the section header.\n\n### Antigravity CLI\n\n[Section titled “Antigravity CLI”](#sr-tab-2)\n\nAntigravity CLI supports both local `stdio` processes and remote Streamable HTTP MCP servers. You can manage MCP servers interactively with `/mcp`, from your terminal with `agy mcp`, or by editing your global or workspace `mcp_config.json` directly.\n\n#### Interactive MCP manager\n\n[Section titled “Interactive MCP manager”](#interactive-mcp-manager)\n\nType `/mcp` inside the prompt panel and press Enter to open the interactive **MCP Manager** panel. The panel reloads your configuration and lists servers grouped under **Configured** (`~/.gemini/config/mcp_config.json`) and **Plugins** (`~/.gemini/config/plugins`), displaying each server’s connection status (`✓` connected, `initializing...`, `✗` error, or `-` disabled), authentication badge (`[Authed]` or `[Auth Needed]`), and enabled tools.\n\nUse the following keyboard controls inside `/mcp`:\n\n- ↑ / ↓: Select a configured or plugin MCP server.\n\n- Enter: Open the inline action menu for the selected server, or confirm the highlighted action.\n\n- ← / →: Cycle through the available actions for the selected server:\n\n- **Restart**: Reconnect and reload the server (or enable and start a disabled server).\n\n- **Disable** / **Enable**: Toggle the server’s `disabled` state in `mcp_config.json` without removing its configuration.\n\n- **Authenticate**: Start the interactive [OAuth](/docs/mcp#oauth) sign-in flow in your browser (or copy the authorization URL in remote terminals) and paste the authorization code directly in the CLI.\n\n- **Sign Out**: Clear the stored OAuth token for an authenticated server (confirm with y or cancel with n).\n\n- Esc: Close the inline action menu or exit the `/mcp` panel.\n\n#### Manage MCP servers from the terminal (`agy mcp`)\n\n[Section titled “Manage MCP servers from the terminal (agy mcp)”](#manage-mcp-servers-from-the-terminal-agy-mcp)\n\nYou can also add, inspect, enable, disable, or remove MCP servers in `~/.gemini/config/mcp_config.json` directly from your shell using `agy mcp`:\n\nSubcommandDescription\n\n**`agy mcp add [flags] <name> <commandOrUrl> [args...]`**Add or update an MCP server in `~/.gemini/config/mcp_config.json`.\n\n**`agy mcp remove <name>`**Remove a configured MCP server.\n\n**`agy mcp list`**List all configured MCP servers with their transport type, status, and command or URL.\n\n**`agy mcp enable <name>`**Enable a disabled MCP server.\n\n**`agy mcp disable <name>`**Disable an MCP server (including plugin-provided servers) without deleting its entry.\n\n`agy mcp add` accepts the following flags before `<name>`:\n\nFlagDescription\n\n**`-t`, `--type <stdio|http>`**Transport type (`stdio` by default). Targets starting with `http://` or `https://` are detected as `http` automatically.\n\n**`-e`, `--env <KEY=value>`**Set an environment variable for a local `stdio` server (repeatable).\n\n**`-H`, `--header <Key: Value>`**Attach an HTTP request header to a remote `http` server (repeatable; accepts `Key: Value` or `Key=Value`).\n\n**`--`**Stop flag parsing so commands or arguments starting with `-` are passed to the `stdio` server executable.\n\nFor example, to register a local `stdio` server with environment variables and flags, or a remote Streamable HTTP server with a bearer token:\n\n```\n# Add a local stdio server (use -- before server arguments that start with -)\nagy mcp add -e GITHUB_PERSONAL_ACCESS_TOKEN=ghp_xxx github -- npx -y @modelcontextprotocol/server-github\n\n# Add a remote Streamable HTTP server with a custom header\nagy mcp add --type http -H \"Authorization: Bearer YOUR_API_TOKEN\" my-remote-server https://api.example.com/mcp/\n```\n\n#### Global and workspace server configs\n\n[Section titled “Global and workspace server configs”](#global-and-workspace-server-configs)\n\nAntigravity CLI loads MCP server definitions from two configuration files:\n\n- **Global configuration**: `~/.gemini/config/mcp_config.json`, which applies to all your projects.\n\n\n\n[Showing the first 7929 of 31749 characters. The whole response is saved at /tmp/atomaton-workspace/fetch/antigravity.google-docs-mcp-83ceff2e2849.txt, 643 lines: continue with read(path: \"/tmp/atomaton-workspace/fetch/antigravity.google-docs-mcp-83ceff2e2849.txt:175\"), or read from near the end of the file when the end is what you want.]",
+      "tool_call_id": "call_3cbe6d1b1d974900862f24c4"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_d343ff0a2f894433b0e0046e",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":80,\"offset\":175,\"path\":\"/tmp/atomaton-workspace/fetch/antigravity.google-docs-mcp-83ceff2e2849.txt\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "/tmp/atomaton-workspace/fetch/antigravity.google-docs-mcp-83ceff2e2849.txt lines 175-254 of 643\n\n175\t- **Workspace configuration**: `<workspace>/.agents/mcp_config.json`, which applies only to that workspace.\n176\t\n177\tEnabled [plugins](/docs/plugins) can also add MCP servers (defined in a plugin’s `<plugin-root>/mcp_config.json` file; see [Build plugins](/docs/build-plugins#mcp-servers)).\n178\t\n179\tEdit either file directly using the standard [MCP server configuration structure](/docs/mcp#mcp-configuration-structure). For example, the following entry connects to a remote server and raises its [timeout](/docs/mcp#mcp-server-timeouts) to 600 seconds (10 minutes) for long-running tools:\n180\t\n181\t```\n182\t{\n183\t \"mcpServers\": {\n184\t \"my-remote-server\": {\n185\t \"serverUrl\": \"https://api.example.com/mcp/\",\n186\t \"headers\": {\n187\t \"Authorization\": \"Bearer YOUR_API_TOKEN\"\n188\t },\n189\t \"timeoutSeconds\": 600\n190\t }\n191\t }\n192\t}\n193\t```\n194\t\n195\tRemote servers\n196\t\n197\tRemote MCP servers must use the Streamable HTTP transport. Set the server’s endpoint in `serverUrl` (`url` also works). The legacy HTTP+SSE transport and the `httpUrl` and `sseUrl` fields aren’t supported.\n198\t\n199\t### Antigravity IDE\n200\t\n201\t[Section titled “Antigravity IDE”](#sr-tab-3)\n202\t\n203\tIn Antigravity IDE, the easiest way to manage MCP servers is through the built-in MCP Store. In the MCP Store, you can browse, discover, and install supported MCP servers. You can also install custom servers by updating your `mcp_config.json`.\n204\t\n205\tTo use the MCP Store:\n206\t\n207\t- Click **…** at the top of the editor’s agent side panel and select **MCP Servers**.\n208\t\n209\t- Hover over any supported server and click **Install** (or click a server to view details and then click **Install**).\n210\t\n211\t- Follow any on-screen prompts.\n212\t\n213\tOnce installed, resources and tools from the server are automatically available to the editor.\n214\t\n215\tTo connect to a custom MCP server not listed in the store:\n216\t\n217\t- Click **…** at the top of the editor’s agent side panel and select **MCP Servers**.\n218\t\n219\t- Click **Manage MCP Servers**.\n220\t\n221\t- Click **View raw config**.\n222\t\n223\t- Modify the `mcp_config.json` file with your custom [MCP server configuration](/docs/mcp#mcp-configuration-structure).\n224\t\n225\tThe configuration file is located globally at `~/.gemini/config/mcp_config.json` (or locally in your workspace under `.agents/mcp_config.json`).\n226\t\n227\tAntigravity SDK\n228\t\n229\tIn Python applications built with the [Antigravity SDK](/docs/sdk/overview), configure MCP servers programmatically using `mcp_servers=[...]` on `LocalAgentConfig` (or other `AgentConfig` subclasses). The SDK supports local `stdio` servers (`McpStdioServer`) and remote Streamable HTTP servers (`McpStreamableHttpServer`) in the same tool execution pipeline as built-in tools and custom Python functions, and does not automatically load user (`~/.gemini/config/mcp_config.json`) or workspace (`.agent\n230\ts/mcp_config.json`) files. For configuration options, tool filtering, and policy rules, see the [Antigravity SDK MCP guide](/docs/sdk/mcp).\n231\t\n232\t## MCP configuration structure\n233\t\n234\t[Section titled “MCP configuration structure”](#mcp-configuration-structure)\n235\t\n236\tWhether configuring custom servers for the Antigravity App, Antigravity IDE, Antigravity CLI, or a [plugin](/docs/plugins) (`<plugin-root>/mcp_config.json`), `mcp_config.json` follows a standardized JSON schema. The root object contains an `mcpServers` map where each key is a unique server identifier:\n237\t\n238\t```\n239\t{\n240\t \"mcpServers\": {\n241\t \"sqlite-explorer\": {\n242\t \"command\": \"node\",\n243\t \"args\": [\"/usr/local/bin/sqlite-mcp-server.js\"],\n244\t \"env\": {\n245\t \"SQLITE_DB_PATH\": \"/var/data/app.db\"\n246\t }\n247\t },\n248\t \"my-remote-server\": {\n249\t \"serverUrl\": \"https://api.example.com/mcp/\",\n250\t \"headers\": {\n251\t \"Authorization\": \"Bearer YOUR_API_TOKEN\"\n252\t }\n253\t }\n254\t }\n\n[389 more lines. Continue with read(path: \"/tmp/atomaton-workspace/fetch/antigravity.google-docs-mcp-83ceff2e2849.txt:255\"), or add offset: 255 to this call.]",
+      "tool_call_id": "call_d343ff0a2f894433b0e0046e"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_a566fe2d45ab46e3a526240f",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":200,\"offset\":255,\"path\":\"/tmp/atomaton-workspace/fetch/antigravity.google-docs-mcp-83ceff2e2849.txt\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "/tmp/atomaton-workspace/fetch/antigravity.google-docs-mcp-83ceff2e2849.txt lines 255-393 of 643\n\n255\t}\n256\t```\n257\t\n258\t### MCP configuration properties\n259\t\n260\t[Section titled “MCP configuration properties”](#mcp-configuration-properties)\n261\t\n262\tEach server entry under `mcpServers` must specify **one transport property** (`command` for a local `stdio` server, or `serverUrl` for a remote Streamable HTTP server) and can include any of the optional properties below:\n263\t\n264\tPropertyTypeDefaultDescription\n265\t\n266\t**`command`**`string`*Required for `stdio`*Executable path or command name used to launch a local `stdio` MCP server process.\n267\t\n268\t**`serverUrl`**`string`*Required for remote*Endpoint URL of a remote MCP server that uses the Streamable HTTP transport. You can also use `url`.\n269\t\n270\t**`args`**`string[]``[]`Command-line arguments passed to the `command` executable (`stdio` transport only).\n271\t\n272\t**`env`**`object``{}`Key-value map of environment variables injected into the local `stdio` server process.\n273\t\n274\t**`cwd`**`string`—Working directory used when spawning a local `stdio` server process.\n275\t\n276\t**`headers`**`object``{}`Custom HTTP request headers sent with remote `serverUrl` connections (for example, `Authorization` or API key headers).\n277\t\n278\t**`authProviderType`**`string`—Built-in authentication provider. Set to `\"google_credentials\"` to attach Google Application Default Credentials (ADC).\n279\t\n280\t**`oauth`**`object`—Manual OAuth 2.0 client credentials (`clientId` and optional `clientSecret`) for remote servers that do not support Client ID Metadata Documents (CIMD) or Dynamic Client Registration (DCR).\n281\t\n282\t**`disabled`**`boolean``false`When `true`, suspends the server connection without removing its configuration from `mcp_config.json`.\n283\t\n284\t**`enabledTools`**`string[]`—Allowlist of tool names exposed to the agent from this server. When set, all other tools on the server are hidden.\n285\t\n286\t**`disabledTools`**`string[]``[]`Denylist of tool names withheld from the agent.\n287\t\n288\t**`tools`**`object`—Per-tool settings keyed by tool name (`tools.<toolName>`). `eager` (boolean) registers the tool upfront instead of lazily (see [Tool loading](/docs/mcp#tool-loading-lazy-vs-eager)). `background` (`\"off\"` or `\"always\"`) controls background execution: `\"always\"` runs the tool’s calls as background tasks, and `\"off\"` runs them in the foreground.\n289\t\n290\t**`timeoutSeconds`**`integer``180` per tool call, `300` to connectTimeout, in seconds, for connecting to the server and listing its tools, and for each tool call. A negative value, such as `-1`, turns both off. See [MCP server timeouts](/docs/mcp#mcp-server-timeouts).\n291\t\n292\t### MCP server timeouts\n293\t\n294\t[Section titled “MCP server timeouts”](#mcp-server-timeouts)\n295\t\n296\tBy default, Antigravity waits up to 5 minutes for an MCP server to connect and list its tools, and up to 3 minutes for each tool call. A tool call that runs longer fails with an error that names the server and the limit, for example:\n297\t\n298\t```\n299\tMCP tool call to server \"sqlite-explorer\" timed out after 3m0s\n300\t```\n301\t\n302\tIf a server’s tools need more time, set `timeoutSeconds` in that server’s entry:\n303\t\n304\t- A positive value, in seconds, replaces both limits. For example, `600` lets each tool call run for up to 10 minutes.\n305\t\n306\t- A negative value, such as `-1`, turns off both limits.\n307\t\n308\t- `0`, or leaving `timeoutSeconds` unset, keeps the defaults.\n309\t\n310\tBecause the same value limits how long the server has to connect, a small value can stop a slow-starting server from connecting.\n311\t\n312\tThe following example lets each tool call on the `sqlite-explorer` server run for up to 10 minutes:\n313\t\n314\t```\n315\t{\n316\t \"mcpServers\": {\n317\t \"sqlite-explorer\": {\n318\t \"command\": \"node\",\n319\t \"args\": [\"/usr/local/bin/sqlite-mcp-server.js\"],\n320\t \"timeoutSeconds\": 600\n321\t }\n322\t }\n323\t}\n324\t```\n325\t\n326\t## Tool loading: lazy vs. eager\n327\t\n328\t[Section titled “Tool loading: lazy vs. eager”](#tool-loading-lazy-vs-eager)\n329\t\n330\tConnected MCP servers can expose dozens of tools with large JSON schemas. Loading every tool definition into the model’s context window on every turn consumes tokens and increases latency, even when those tools aren’t used. To keep context usage low, Antigravity supports both **lazy** and **eager** tool loading.\n331\t\n332\t### Lazy loading (default)\n333\t\n334\t[Section titled “Lazy loading (default)”](#lazy-loading-default)\n335\t\n336\tBy default, all enabled MCP tools are **lazy-loaded**:\n337\t\n338\t- **Schema caching on disk**: When an MCP server connects, Antigravity writes each tool’s JSON schema (`name`, `description`, and `parameters`) to `<app-data-dir>/mcp/<serverName>/<toolName>.json` (`~/.gemini/antigravity/mcp/<serverName>/` in the Antigravity App and Antigravity IDE, or `~/.gemini/antigravity-cli/mcp/<serverName>/` in the Antigravity CLI), along with an optional `instructions.md` file if the server provides instructions during initialization.\n339\t\n340\t- **Compact system prompt**: Antigravity includes the exact `<app-data-dir>/mcp/<serverName>` directory path in the agent’s system prompt (so you don’t need to know the path for the agent to work) and lists each server’s tool names, grouped under `Eager` and `Lazy`, instead of full declarations.\n341\t\n342\t- **On-demand invocation**: When the agent needs a lazy-loaded tool, it reads `<app-data-dir>/mcp/<serverName>/<toolName>.json` to inspect the tool’s parameters and then invokes the tool through the built-in `call_mcp_tool` tool (passing `ServerName`, `ToolName`, and `Arguments`).\n343\t\n344\t### Eager loading\n345\t\n346\t[Section titled “Eager loading”](#eager-loading)\n347\t\n348\tWhen an enabled tool is configured with `\"eager\": true`, Antigravity registers its full description and parameter schema upfront in the model’s native tool declarations as `mcp_<serverName>_<toolName>` (listed under `Eager` in the system prompt).\n349\t\n350\t- **Direct invocation**: The agent calls `mcp_<serverName>_<toolName>` directly in a single turn without reading the schema file from disk or calling `call_mcp_tool`.\n351\t\n352\t- **Higher token footprint**: Because the tool’s full schema is sent to the model on every turn, reserve eager loading for frequently used core tools where saving an extra file-read step outweighs the per-turn token cost.\n353\t\n354\tNote\n355\t\n356\tIf Antigravity is unable to write a server’s tool schema files to disk during initialization, it automatically falls back to eagerly loading all enabled tools for that server.\n357\t\n358\t### Configure eager tools\n359\t\n360\t[Section titled “Configure eager tools”](#configure-eager-tools)\n361\t\n362\tTo eagerly load specific tools from an MCP server, add a `tools` map to the server’s entry in `mcp_config.json` and set `\"eager\": true` for each tool you want pre-registered:\n363\t\n364\t```\n365\t{\n366\t \"mcpServers\": {\n367\t \"sqlite-explorer\": {\n368\t \"command\": \"node\",\n369\t \"args\": [\"/usr/local/bin/sqlite-mcp-server.js\"],\n370\t \"env\": {\n371\t \"SQLITE_DB_PATH\": \"/var/data/app.db\"\n372\t },\n373\t \"tools\": {\n374\t \"read_query\": {\n375\t \"eager\": true\n376\t },\n377\t \"list_tables\": {\n378\t \"eager\": true\n379\t }\n380\t }\n381\t }\n382\t }\n383\t}\n384\t```\n385\t\n386\tAny enabled tools on the server not listed with `\"eager\": true` remain lazy-loaded by default. Eager vs. lazy loading is evaluated after `enabledTools` and `disabledTools` are applied, so `\"eager\": true` only affects enabled tools; a tool marked `\"eager\": true` that is also in `disabledTools`, or missing from a non-empty `enabledTools` list, stays hidden.\n387\t\n388\t### Dynamic tool updates\n389\t\n390\t[Section titled “Dynamic tool updates”](#dynamic-tool-updates)\n391\t\n392\tAntigravity listens for MCP `notifications/tools/list_changed` events from connected servers. When a server adds, removes, or updates its tools at runtime and emits `notifications/tools/list_changed`, Antigravity automatically re-fetches `tools/list`, validates the updated schemas, and refreshes the tools available to the agent without requiring you to restart the server.\n393\t\n\n[250 more lines. Continue with read(path: \"/tmp/atomaton-workspace/fetch/antigravity.google-docs-mcp-83ceff2e2849.txt:394\"), or add offset: 394 to this call.]",
+      "tool_call_id": "call_a566fe2d45ab46e3a526240f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_157b1f5f80144fd09e45fd1a",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":250,\"offset\":394,\"path\":\"/tmp/atomaton-workspace/fetch/antigravity.google-docs-mcp-83ceff2e2849.txt\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "/tmp/atomaton-workspace/fetch/antigravity.google-docs-mcp-83ceff2e2849.txt lines 394-533 of 643\n\n394\t## MCP authentication\n395\t\n396\t[Section titled “MCP authentication”](#mcp-authentication)\n397\t\n398\tConnected MCP servers can securely authenticate against external services using built-in Google credentials, automatic OAuth flows, or custom HTTP headers.\n399\t\n400\t### Google credentials\n401\t\n402\t[Section titled “Google credentials”](#google-credentials)\n403\t\n404\tSet `authProviderType` to `\"google_credentials\"` to use Google Application Default Credentials (ADC):\n405\t\n406\t```\n407\t{\n408\t \"mcpServers\": {\n409\t \"my-gcp-service\": {\n410\t \"serverUrl\": \"https://example.googleapis.com/mcp/\",\n411\t \"authProviderType\": \"google_credentials\"\n412\t }\n413\t }\n414\t}\n415\t```\n416\t\n417\tThis requires Application Default Credentials to be configured locally. To set them up, run:\n418\t\n419\t```\n420\tgcloud auth application-default login\n421\t```\n422\t\n423\tIf you previously logged in, ensure your quota project is set by running:\n424\t\n425\t```\n426\tgcloud auth application-default set-quota-project {QUOTA_PROJECT}\n427\t```\n428\t\n429\tTo protect your credentials, Antigravity only attaches Google Application Default Credentials when `serverUrl` points to a trusted Google domain (such as `*.googleapis.com` or `*.google.com`), `localhost`, or a local `unix://` socket.\n430\t\n431\t### OAuth\n432\t\n433\t[Section titled “OAuth”](#oauth)\n434\t\n435\tAntigravity automatically handles OAuth 2.0 with Proof Key for Code Exchange (PKCE) for remote MCP servers that support [Client ID Metadata Documents (CIMD)](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document) or [Dynamic Client Registration (DCR)](https://datatracker.ietf.org/doc/html/rfc7591). For these servers, no additional client configuration is needed:\n436\t\n437\t```\n438\t{\n439\t \"mcpServers\": {\n440\t \"oauth-server\": {\n441\t \"serverUrl\": \"https://api.example.com/mcp/\"\n442\t }\n443\t }\n444\t}\n445\t```\n446\t\n447\tWhen connecting to an OAuth-protected MCP server, Antigravity discovers the server’s Protected Resource Metadata (`/.well-known/oauth-protected-resource`, whose `resource` value must match the MCP server URL) and the first entry in `authorization_servers` (`/.well-known/oauth-authorization-server` or `/.well-known/openid-configuration`), then resolves client credentials in the following order:\n448\t\n449\t- **Manual or pre-registered client credentials**: Uses `oauth.clientId` (and optional `oauth.clientSecret`) if specified in `mcp_config.json`, or a pre-registered OAuth client configured for a built-in or Marketplace integration.\n450\t\n451\t- **Client ID Metadata Document (CIMD)** *(local surfaces only)*: Uses Antigravity’s hosted metadata URL as the `client_id` if the authorization server metadata includes `\"client_id_metadata_document_supported\": true` (supported in Antigravity App, Antigravity CLI, and Antigravity IDE 2.6.0 or later; not used by [Remote Agents](/docs/remote-agents)).\n452\t\n453\t- **Dynamic Client Registration (DCR)**: Registers a client dynamically via [RFC 7591](https://datatracker.ietf.org/doc/html/rfc7591) if the authorization server metadata includes a `registration_endpoint`.\n454\t\n455\t#### Redirect URIs and Dynamic Client Registration\n456\t\n457\t[Section titled “Redirect URIs and Dynamic Client Registration”](#redirect-uris-and-dynamic-client-registration)\n458\t\n459\tAntigravity uses different OAuth redirect URIs and DCR client names on local surfaces versus [Remote Agents](/docs/remote-agents):\n460\t\n461\tAntigravity surfaceOAuth redirect URIDCR `client_name`Supported client registration\n462\t\n463\t**Antigravity App, CLI, and IDE** (local)`https://antigravity.google/oauth-callback``Google Antigravity`Manual `oauth` credentials, CIMD, or DCR\n464\t\n465\t**[Remote Agents](/docs/remote-agents)** (`antigravity.google.com`)`https://antigravity.google.com/oauth/callback``Google Antigravity Remote`Pre-registered OAuth client or DCR\n466\t\n467\tConfigure your OAuth authorization server based on how it handles client registration and redirect URIs:\n468\t\n469\t- **Open Dynamic Client Registration (RFC 7591)**: If your authorization server exposes a `registration_endpoint` and accepts any `https://` redirect URI, no manual allowlist entry or pre-registered client is needed. Antigravity dynamically registers its own client (`Google Antigravity` locally and `Google Antigravity Remote` on Remote Agents) and sends the matching callback URI automatically.\n470\t\n471\t- **Dynamic Client Registration with a redirect URI allowlist**: If your authorization server restricts `redirect_uris` during registration, allowlist **both** `https://antigravity.google/oauth-callback` (local surfaces) and `https://antigravity.google.com/oauth/callback` (Remote Agents) so sign-in succeeds across every surface.\n472\t\n473\t- **No Dynamic Client Registration**: Register **both** redirect URIs (`https://antigravity.google/oauth-callback` and `https://antigravity.google.com/oauth/callback`) on your OAuth client. On local surfaces, you can alternatively support [CIMD](#client-id-metadata-document-cimd) or provide manual `oauth` credentials in `mcp_config.json`. Because Remote Agents does not use CIMD, servers without DCR require a pre-registered OAuth client for Remote Agents (for published Marketplace plugins, see [O\n474\tAuth for local surfaces and Remote Agents](/docs/build-plugins#oauth-for-local-surfaces-and-remote-agents)).\n475\t\n476\t#### Client ID Metadata Document (CIMD)\n477\t\n478\t[Section titled “Client ID Metadata Document (CIMD)”](#client-id-metadata-document-cimd)\n479\t\n480\tAntigravity publishes its OAuth Client ID Metadata Document for local surfaces (Antigravity App, Antigravity CLI, and Antigravity IDE 2.6.0 or later) at the following URL (Remote Agents uses Dynamic Client Registration or a pre-registered OAuth client instead of CIMD):\n481\t\n482\t```\n483\thttps://antigravity.google/oauth/client-metadata.json\n484\t```\n485\t\n486\tMCP servers and OAuth authorization servers can use CIMD to authenticate local Antigravity clients without requiring dynamic client registration or manual per-user `clientId` setup:\n487\t\n488\t- Advertise `\"client_id_metadata_document_supported\": true`, `\"code_challenge_methods_supported\": [\"S256\"]` (PKCE is required), and a non-empty `issuer` in your authorization server metadata (`/.well-known/oauth-authorization-server` or `/.well-known/openid-configuration`).\n489\t\n490\t- When initiating the OAuth flow, Antigravity sends `client_id=https://antigravity.google/oauth/client-metadata.json`, `redirect_uri=https://antigravity.google/oauth-callback`, an `S256` PKCE challenge, and the RFC 8707 `resource` parameter in the authorization and token requests.\n491\t\n492\t- Your authorization server can either fetch and validate the JSON document from `https://antigravity.google/oauth/client-metadata.json` dynamically, or pre-allowlist that URL as a public client ID with `https://antigravity.google/oauth-callback` as the redirect URI.\n493\t\n494\tFor reference, `https://antigravity.google/oauth/client-metadata.json` serves the following metadata:\n495\t\n496\t```\n497\t{\n498\t \"client_id\": \"https://antigravity.google/oauth/client-metadata.json\",\n499\t \"client_name\": \"Google Antigravity\",\n500\t \"client_uri\": \"https://antigravity.google\",\n501\t \"logo_uri\": \"https://antigravity.google/assets/image/brand/antigravity-icon__full-color.png\",\n502\t \"redirect_uris\": [\n503\t \"https://antigravity.google/oauth-callback\"\n504\t ],\n505\t \"grant_types\": [\n506\t \"authorization_code\",\n507\t \"refresh_token\"\n508\t ],\n509\t \"response_types\": [\n510\t \"code\"\n511\t ],\n512\t \"token_endpoint_auth_method\": \"none\"\n513\t}\n514\t```\n515\t\n516\t#### Manual client credentials\n517\t\n518\t[Section titled “Manual client credentials”](#manual-client-credentials)\n519\t\n520\tIf the server supports neither CIMD nor dynamic client registration, you can provide your client credentials manually:\n521\t\n522\t```\n523\t{\n524\t \"mcpServers\": {\n525\t \"oauth-server\": {\n526\t \"serverUrl\": \"https://api.example.com/mcp/\",\n527\t \"oauth\": {\n528\t \"clientId\": \"your-client-id\",\n529\t \"clientSecret\": \"your-client-secret\"\n530\t }\n531\t }\n532\t }\n533\t}\n\n[110 more lines. Continue with read(path: \"/tmp/atomaton-workspace/fetch/antigravity.google-docs-mcp-83ceff2e2849.txt:534\"), or add offset: 534 to this call.]",
+      "tool_call_id": "call_157b1f5f80144fd09e45fd1a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_11b52f174c474b81854c7cc9",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":110,\"offset\":534,\"path\":\"/tmp/atomaton-workspace/fetch/antigravity.google-docs-mcp-83ceff2e2849.txt\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "/tmp/atomaton-workspace/fetch/antigravity.google-docs-mcp-83ceff2e2849.txt lines 534-643 of 643\n\n534\t```\n535\t\n536\tIf you provide client credentials manually or register a pre-registered OAuth client, ensure the matching redirect URI is registered in your OAuth provider (register both if your MCP server is also used with [Remote Agents](/docs/remote-agents)):\n537\t\n538\t```\n539\t# Antigravity App, Antigravity CLI, and Antigravity IDE\n540\thttps://antigravity.google/oauth-callback\n541\t\n542\t# Antigravity Remote Agents (antigravity.google.com)\n543\thttps://antigravity.google.com/oauth/callback\n544\t```\n545\t\n546\t#### Authenticate a server\n547\t\n548\t[Section titled “Authenticate a server”](#authenticate-a-server)\n549\t\n550\tTo connect to an OAuth-enabled server:\n551\t\n552\t-\n553\tIn the Antigravity App, click **Customizations** in the sidebar, and then click **Installed**.\n554\t\n555\t-\n556\tUnder **MCP Servers**, click **Authenticate** next to the server.\n557\t\n558\t[image: The MCP Servers section of the Customizations page with the bookmarks-docs server, a red status dot, an Authenticate button, and an Unauthorized error]\n559\t\n560\t-\n561\tComplete authentication in your browser and copy the authorization code.\n562\t\n563\t[image: Copy authorization code]\n564\t\n565\t-\n566\tPaste the code into the **Enter authorization code** field and click **Submit**.\n567\t\n568\t[image: The bookmarks-docs server in the MCP Servers section with an Enter authorization code field and Submit and Cancel buttons]\n569\t\n570\tOnce authenticated, the server reconnects automatically. In **Antigravity CLI**, run `/mcp`, select the server marked `[Auth Needed]`, press Enter, and choose **Authenticate** to launch the browser flow and paste the authorization code directly in your terminal.\n571\t\n572\t[image: The bookmarks-docs server in the MCP Servers section with a green status dot, a Sign out button, and 2 tools enabled]\n573\t\n574\tAccess tokens are stored in `~/.gemini/antigravity/mcp_oauth_tokens.json`. Expired tokens are refreshed automatically, and invalid tokens are removed.\n575\t\n576\t### Custom headers\n577\t\n578\t[Section titled “Custom headers”](#custom-headers)\n579\t\n580\tFor remote servers that require custom HTTP headers (such as API keys or bearer tokens), add them to the `headers` object. For example:\n581\t\n582\t```\n583\t{\n584\t \"mcpServers\": {\n585\t \"my-remote-server\": {\n586\t \"serverUrl\": \"https://api.example.com/mcp/\",\n587\t \"headers\": {\n588\t \"Authorization\": \"Bearer YOUR_API_TOKEN\"\n589\t }\n590\t }\n591\t }\n592\t}\n593\t```\n594\t\n595\t## MCP permissions and access control\n596\t\n597\t[Section titled “MCP permissions and access control”](#mcp-permissions-and-access-control)\n598\t\n599\tAccess to Model Context Protocol tools and resources is governed by Antigravity’s [permissions system](/docs/permissions). By default, unconfigured MCP tools run in **Ask** mode, requiring your approval before execution. You can allow specific tools or entire servers in your policy configuration:\n600\t\n601\t- **`mcp(server/tool)`**: Matches a specific tool on a specific server.\n602\t\n603\t- **`mcp(server/*)`**: Matches all tools on a specified server.\n604\t\n605\t- **`mcp(*)`**: Global wildcard matching any MCP tool across all connected servers.\n606\t\n607\t## Supported MCP servers\n608\t\n609\t[Section titled “Supported MCP servers”](#supported-mcp-servers)\n610\t\n611\tBrowse and install pre-configured MCP integrations across databases, developer tools, CI/CD, design, security, cloud, and productivity services in the [Antigravity Marketplace](/docs/marketplace/#browse-marketplace-plugins) or from the built-in MCP Store in Antigravity IDE:\n612\t\n613\t[Marketplace in the Antigravity App\">Open Marketplace in Antigravity](/download)[Browse all Marketplace plugins](/docs/marketplace/#browse-marketplace-plugins)\n614\t\n615\t### Example: search Google developer docs\n616\t\n617\t[Section titled “Example: search Google developer docs”](#example-search-google-developer-docs)\n618\t\n619\tThe [Google Developer Knowledge MCP server](https://developers.google.com/knowledge/mcp) lets Antigravity search and read official, up-to-date Google developer documentation, including Android, Firebase, Google Cloud, Google Maps Platform, and the Antigravity docs on this site, so the agent can check the current API before it writes code rather than relying only on its training data. It exposes three tools: `search_documents`, `get_documents`, and `answer_query`.\n620\t\n621\tOpen the **Google Developer Knowledge** plugin directly in the Antigravity App, install it from the MCP Store as described in [Getting started by surface](#getting-started-by-surface), or run its CLI install command below. It connects with your Google credentials, so no API key is needed. For a shared workspace config, follow the [Antigravity steps](https://developers.google.com/knowledge/mcp?tab=google-antigravity#configure-ide) in the Developer Knowledge documentation.\n622\t\n623\t[Open in Antigravity](/download)\n624\t\n625\tOnce connected, you can ask the agent to ground its work in the docs. For example:\n626\t\n627\t```\n628\tLook up the current Antigravity hooks documentation and add a PreToolUse hook that blocks shell commands which modify files outside this workspace.\n629\t```\n630\t\n631\tTip\n632\t\n633\tPair the server with the [retrieving-developer-knowledge](https://developers.google.com/knowledge/mcp#agent-skill) agent skill, which tells the agent which tool to pick and how to fall back to the [Developer Knowledge API](https://developers.google.com/knowledge/api) if the MCP server isn’t available.\n634\t\n635\t## Next steps\n636\t\n637\t[Section titled “Next steps”](#next-steps)\n638\t\n639\t- [How AI agents work](/docs/learn/how-agents-work): See how MCP tool calls fit into the agent loop alongside built-in tools and swarms.\n640\t\n641\t- [MCP Apps](/docs/mcp-apps): Attach interactive HTML views to MCP tools in the Antigravity App.\n642\t\n643\t- [Build with Google](/docs/build-with-google): Enable curated Google ecosystem bundles that combine skills and MCP servers.",
+      "tool_call_id": "call_11b52f174c474b81854c7cc9"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_b99ec355619f4998b8110151",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"grep -rn \\\"workspaceMcp\\\\|mcpServers\\\\|plugins\\\" engine/lib/adapters/claude-code/driver.ts | head; grep -rn \\\"send\\\\b\\\" engine/lib/core/tools.ts | head -5\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"14:import { workspaceMcp } from \\\"./mcp.ts\\\";\\n85:        plugins: [...(cfg.plugin ? [{ type: \\\"local\\\", path: spec.agentHome }] : []), ...spec.toolKits.map((k) => ({ type: \\\"local\\\", path: k.root }))],\\n88:        mcpServers: { workspace: workspaceMcp(spec.tools, spec.toolInstructions) },\\n12:export const TOOL_NAMES = [\\\"send\\\", \\\"list_agents\\\", \\\"remind_add\\\", \\\"remind_list\\\", \\\"remind_rm\\\", \\\"archive_search\\\", ...DESK_TOOLS];\\n15:  \\\"ワークスペースのほかのエージェント（秘書を含む）とやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。待つ・間隔の合図は、自分宛てのリマインド（remind_add）で受ける。\\\" +\\n41:      \\\"send\\\",\\n223:      \\\"ほかのエージェントに仕事を頼む（send の代わり。返事・知らせは send）。message は頼む中身。quote・link は元の言葉と場所で、サーバーが message の後ろに「元の言葉」として添えて届ける（受けた係が、あなたの要約でなく元の言葉を直接読める）。どちらかが空なら何も送らない。link にメッセージ（m12・#/chat/m12）や過去のチケット（k27）があれば、quote がそのユーザーの書き込みにそのまま入っていないと断る（空白を除いて 4 字に満たない言葉は、書き込み 1 件の全文のときだけ通る）。\\\",\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":140}",
+      "tool_call_id": "call_b99ec355619f4998b8110151"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_4f2a5099154b45979090eb4c",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"grep -rn \\\"in-process\\\\|InProcessMcpTransport\\\\|stdio\\\" node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.d.ts 2>/dev/null | head -3; ls node_modules/@modelcontextprotocol/sdk/dist/esm/server/ 2>/dev/null | head -20\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"5: * Server transport for stdio: this communicates with an MCP client by reading from the current process' stdin and writing to stdout.\\n36://# sourceMappingURL=stdio.d.ts.map\\nauth\\ncompletable.d.ts\\ncompletable.d.ts.map\\ncompletable.js\\ncompletable.js.map\\nexpress.d.ts\\nexpress.d.ts.map\\nexpress.js\\nexpress.js.map\\nindex.d.ts\\nindex.d.ts.map\\nindex.js\\nindex.js.map\\nmcp.d.ts\\nmcp.d.ts.map\\nmcp.js\\nmcp.js.map\\nmiddleware\\nrequestBody.d.ts\\nrequestBody.d.ts.map\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":140}",
+      "tool_call_id": "call_4f2a5099154b45979090eb4c"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_4624b908a7e0469a80613582",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"ls node_modules/@modelcontextprotocol/sdk/dist/esm/inMemory* node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.d.ts 2>/dev/null; grep -rln \\\"InMemoryTransport\\\" node_modules/@modelcontextprotocol/sdk/dist/esm/ 2>/dev/null | head -3\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.d.ts\\nnode_modules/@modelcontextprotocol/sdk/dist/esm/inMemory.d.ts\\nnode_modules/@modelcontextprotocol/sdk/dist/esm/inMemory.d.ts.map\\nnode_modules/@modelcontextprotocol/sdk/dist/esm/inMemory.js\\nnode_modules/@modelcontextprotocol/sdk/dist/esm/inMemory.js.map\\nnode_modules/@modelcontextprotocol/sdk/dist/esm/inMemory.js\\nnode_modules/@modelcontextprotocol/sdk/dist/esm/inMemory.d.ts\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":141}",
+      "tool_call_id": "call_4624b908a7e0469a80613582"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_14b5ccf88a3b4f7692c72aa3",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"grep -n \\\"versions\\\\|current\\\" engine/lib/os/app-home.ts | head; grep -rn \\\"build\\\\|node\\\\|bun \\\" package.json | head -10; ls engine/template 2>/dev/null | head\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"claude-code\\nclaude-code-win32\\ncommon\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":141}",
+      "tool_call_id": "call_14b5ccf88a3b4f7692c72aa3"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_beefa225143248e1890db40f",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"sed -n 1,30p engine/lib/os/app-home.ts; grep -rn \\\"\\\\\\\"bin\\\\\\\"\\\\|entry\\\\|main\\\" package.json\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"failed\",\"exit_code\":1,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"// アプリごとの置き場所（Windows は %LOCALAPPDATA%、ほかは $XDG_DATA_HOME か ~/.local/share）。何も import しない（node の標準だけ）。\\nimport { homedir } from \\\"node:os\\\";\\nimport { join, resolve } from \\\"node:path\\\";\\n\\nexport function appHome(name: string, env: Record<string, string | undefined> = process.env, platform: string = process.platform) {\\n  if (platform === \\\"win32\\\") return join(env.LOCALAPPDATA || join(homedir(), \\\"AppData\\\", \\\"Local\\\"), name);\\n  return join(env.XDG_DATA_HOME || join(homedir(), \\\".local\\\", \\\"share\\\"), name);\\n}\\n\\n// 時計の家：環境変数 CLOCK_HOME → hisho の家（appHome(\\\"hisho\\\")）の下の clock\\nexport const clockHome = (env: Record<string, string | undefined> = process.env) => (env.CLOCK_HOME ? resolve(env.CLOCK_HOME) : join(appHome(\\\"hisho\\\", env), \\\"clock\\\"));\\n\\n// チャットの保存庫の家：環境変数 CHAT_ARCHIVE_HOME → hisho の家の下の chat-archive（保存庫の lib/archive/lib/paths.ts の dataDirOf と同じ解き方。互いに import しない。試験で突き合わせる）\\nexport const chatArchiveHome = (env: Record<string, string | undefined> = process.env, platform: string = process.platform) => env.CHAT_ARCHIVE_HOME || join(appHome(\\\"hisho\\\", env, platform), \\\"chat-archive\\\");\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":134}",
+      "tool_call_id": "call_beefa225143248e1890db40f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_dfedc2c94db64604a7630690",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cat package.json; ls engine/lib/boot/\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"{\\n  \\\"name\\\": \\\"hisho\\\",\\n  \\\"version\\\": \\\"0.7.1\\\",\\n  \\\"description\\\": \\\"hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り・HTML の撮影）\\\",\\n  \\\"author\\\": \\\"yuma-seno\\\",\\n  \\\"license\\\": \\\"MIT\\\",\\n  \\\"homepage\\\": \\\"https://github.com/yuma-seno/hisho#readme\\\",\\n  \\\"bugs\\\": { \\\"url\\\": \\\"https://github.com/yuma-seno/hisho/issues\\\" },\\n  \\\"type\\\": \\\"module\\\",\\n  \\\"dependencies\\\": {\\n    \\\"@anthropic-ai/claude-agent-sdk\\\": \\\"0.3.319\\\",\\n    \\\"bun\\\": \\\"1.4.2\\\",\\n    \\\"playwright-core\\\": \\\"1.65.1\\\",\\n    \\\"systray2\\\": \\\"2.1.4\\\",\\n    \\\"zod\\\": \\\"4.6.7\\\"\\n  },\\n  \\\"devDependencies\\\": {\\n    \\\"@types/bun\\\": \\\"^1.4.4\\\",\\n    \\\"typescript\\\": \\\"^7.0.2\\\"\\n  },\\n  \\\"hisho\\\": {\\n    \\\"tools\\\": {\\n      \\\"github-watch\\\": { \\\"default\\\": true },\\n      \\\"render\\\": { \\\"default\\\": true }\\n    }\\n  },\\n  \\\"repository\\\": {\\n    \\\"type\\\": \\\"git\\\",\\n    \\\"url\\\": \\\"git+https://github.com/yuma-seno/hisho.git\\\"\\n  }\\n}\\nalerts-instance.ts\\narchive-patrol.ts\\narchive-search.ts\\nassets.ts\\nbase.ts\\nenv.ts\\nhandoff-files.ts\\nhandoff.ts\\nhome.ts\\ninit.ts\\nos-host.ts\\nrelease-watch.ts\\nremind-patrol.ts\\nruntime-setup.ts\\nself-cmd.ts\\nsend-cmd.ts\\nserver.ts\\nservice.ts\\nskill-adds.ts\\nstartup-notes.ts\\nsupervise-loop.ts\\nuninstall-run.ts\\nuninstall.ts\\nupdate-watch.ts\\nwire.ts\\nwiring.ts\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":140}",
+      "tool_call_id": "call_dfedc2c94db64604a7630690"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_5493ef028f574f9b815f0475",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"grep -rn \\\"install\\\\|bin\\\\|hisho \\\" install/ tools/ --include=\\\"*.ts\\\" --include=\\\"*.json\\\" -l 2>/dev/null | head; ls install/ 2>/dev/null\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"install/setup.ts\\ntools/render/src/cli.ts\\ntools/render/test/render.test.ts\\nhisho.cjs\\ninstall.ps1\\ninstall.sh\\nrelease.cjs\\nrelease.d.cts\\nsetup.ts\\nstage.cjs\\nstage.d.cts\\nuninstall.cjs\\nupdate.cjs\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":139}",
+      "tool_call_id": "call_5493ef028f574f9b815f0475"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_89c39c14e5714b32b0b2b0b6",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"head -40 install/hisho.cjs; head -20 install/stage.cjs\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"// hisho の入口（bun で動く。~/.local/bin の hisho が、<家>\\\\current の bun でこれを動かす）。終了コードはそのまま返す。\\n//   hisho update [--to <版>|--source <tar.gz>]  Release から入れ直す（install/update.cjs）\\n//   hisho uninstall                              止める・登録を外す・版の写しを消す。データは残す（install/uninstall.cjs）\\n//   hisho <引数>                                 <家>\\\\current の実の先の bun で engine/main.ts <引数> を動かす\\n// current が使えないとき（電源が落ちた・手で消した）は、入れ役をもう一度動かす 1 行を出す。\\n\\\"use strict\\\";\\nconst { spawnSync } = require(\\\"node:child_process\\\");\\nconst path = require(\\\"node:path\\\");\\nconst stage = require(\\\"./stage.cjs\\\");\\nconst release = require(\\\"./release.cjs\\\");\\n\\nconst root = stage.packageRoot(__dirname);\\nconst home = stage.hishoHome();\\nconst argv = process.argv.slice(2);\\n\\nif (argv[0] === \\\"update\\\") {\\n  require(\\\"./update.cjs\\\")\\n    .runUpdate(root, argv.slice(1))\\n    .then((code) => process.exit(code), (e) => (console.error(`hisho update：${(e && e.stack) || e}`), process.exit(1)));\\n} else if (argv[0] === \\\"uninstall\\\") {\\n  process.exit(require(\\\"./uninstall.cjs\\\").runUninstall(root, home, { args: argv.slice(1) }));\\n} else {\\n  const vdir = stage.currentUsable(home) ? stage.currentTarget(home) : null; // 実の版のパスで動かす（動かしている間に current が向き直っても、同じ版のまま）\\n  if (!vdir) {\\n    let how = \\\"\\\";\\n    try {\\n      const u = (ext) => `https://github.com/${release.repository(root)}/releases/latest/download/install.${ext}`;\\n      how = `もう一度入れてください：${process.platform === \\\"win32\\\" ? `irm ${u(\\\"ps1\\\")} | iex` : `curl -fsSL ${u(\\\"sh\\\")} | sh`}`;\\n    } catch {}\\n    console.error(`hisho：入れた版（${path.join(home, \\\"current\\\")}）が無いか壊れている。${how}`);\\n    process.exit(1);\\n  }\\n  const res = spawnSync(path.join(vdir, \\\"bin\\\", stage.bunName()), [path.join(vdir, \\\"engine\\\", \\\"main.ts\\\"), ...argv], { stdio: \\\"inherit\\\" });\\n  if (res.error) {\\n    console.error(`hisho：bun を動かせなかった：${res.error.message}`);\\n    process.exit(1);\\n  }\\n  process.exit(res.status ?? 1);\\n}\\n// 版ごとの写し（<家>\\\\versions\\\\<版>）の置き場の決まり：current を切り替える・古い版を片づける・悪い版の控えを読み書きする。\\n// 写しを作るのは install/setup.ts（入れ役）。ここは、setup.ts・hisho.cjs・update.cjs・uninstall.cjs（bun で動く）と、エンジンの boot・archive が読む。\\n// node の標準だけを使う（依存なし）。\\n//\\n//   <家>\\\\versions\\\\<版>\\\\   版の写し（tar.gz の中身＋ bin\\\\bun(.exe) ＋ node_modules ＋ .complete（版と中身のハッシュ））\\n//   <家>\\\\current          → versions\\\\<版>（Windows は junction、ほかは symlink）\\n//   <家>\\\\update.lock      入れ役が動いている間だけある（中身は pid）\\n//\\n// 試験のために、fs・platform・時計・pid・実行は deps で差し替えられる（省くと本物）。\\n\\\"use strict\\\";\\nconst nodeFs = require(\\\"node:fs\\\");\\nconst nodePath = require(\\\"node:path\\\");\\nconst os = require(\\\"node:os\\\");\\nconst crypto = require(\\\"node:crypto\\\");\\nconst cp = require(\\\"node:child_process\\\");\\n\\nconst HOUR = 3600 * 1000;\\n\\nconst ctx = (deps = {}) => ({\\n  fs: deps.fs || nodeFs,\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":138}",
+      "tool_call_id": "call_89c39c14e5714b32b0b2b0b6"
+    },
+    {
+      "role": "assistant",
+      "content": "architect が使えないため、私が判断します（root の指示どおり）。設計に必要なものは揃っています: `tool-context.ts` の状態はエンジンのプロセス内、エンジンは `<家>/current` の bun で `engine/main.ts` 1 プロセスとして動く（`install/hisho.cjs`）、MCP の登録先は global 1 本、`ToolDef` は `ToolContext` を閉じ込めた核の道具で、claude-code は同じものを in-process の SDK MCP サーバに写している（`adapters/claude-code/mcp.ts`）。\n\n判断:\n\n1. **中継の形は「橋のプロセス + エンジン内の localhost 端点」にします。** `agy` が起こす MCP サーバ（stdio）は、エンジンとは別プロセスの小さな橋（`bun engine/main.ts antigravity-mcp` のような入口）で、道具の呼び出しをエンジン内の localhost 端点に転送するだけにします。状態は持たせない。エンジン側は antigravity の会話を起こすとき、その agent の `ToolContext` に結び付けた端点をトークン付きで立て、探し場（トークンと agent の対応）を `<hishoHome>` の下の控えに書きます。bridge が agent 名を名乗る方式にはしません — トークンから agent が一意に決まる形（invariant-shape の「値は解決からしか生まれない」）で、誤った agent の道具を呼べないように境界を保ちます。\n2. **1 リーフにします。** 橋 + 端点 + 冪等登録（印付き、利用者の項目は触らない）+ `skipPermissions` の文書化（deny がフラグに勝たない確定事項の記載）は、同じ責務の 1 つの面です。",
+      "tool_calls": [
+        {
+          "id": "call_fb20f7db803044f2a366b25d",
+          "type": "function",
+          "function": {
+            "name": "create_sub_issue",
+            "arguments": "{\"body\":\"親Issue: #213（Antigravity プロバイダ）。architect の代行決定（#213 のスレッド参照）に基づくリーフ 3。**前提（実機で確定済み）**: stdio MCP は print モードで動く（確認 1 通）・登録は global の `~/.gemini/config/mcp_config.json` 限定（確認 3 で workspace 設定は効かない）・deny は `--dangerously-skip-permissions` に勝てない（フラグは既定で渡さない、実装済み）・stream モード（`--input-format stream-json`）で MCP が読まれるかは未確定で、これは merge 後に人が確認する。\\n\\n## 背景\\n- hisho の道具は核の `ToolDef`（`engine/lib/core/tools.ts`、`TOOL_NAMES`）で、状態は `toolContextFor(self)`（`engine/lib/app/tool-context.ts:18-42`）が会話ごとに掴むプロセス内のもの。外に出す口は無い。\\n- claude-code は同じ `ToolDef` を in-process の SDK MCP サーバに写している（`engine/lib/adapters/claude-code/mcp.ts`）。antigravity は SDK を使えないので、プロセスを越えて見せる必要がある。\\n- エンジンは `<家>/current` の bun で `engine/main.ts` の 1 プロセスとして動く（`install/hisho.cjs`）。\\n\\n## 設計（決定済み。このとおり実装する）\\n- **橋のプロセス + エンジン内の localhost 端点。** `agy` が stdio で起こす MCP サーバは、エンジンとは別プロセスの小さな橋（エンジン入口のサブコマンド、例 `bun engine/main.ts antigravity-mcp`）。橋は状態を持たず、道具の呼び出し（`tools/list`・`tools/call`）をエンジン内の localhost 端点に転送し、答えを MCP の形で返すだけ。\\n- **agent の結び付けはトークンで解決する。** エンジンは antigravity の会話を起こすとき、その agent の `ToolContext` に結び付けた端点をランダムなトークン付きで立て、対応（トークン → agent）を `<hishoHome>` の下の控えに書く。橋は控えを読んでトークンを提示し、エンジンはトークンから agent を解決する。橋や `agy` が agent 名を名乗る方式にはしない（誤った agent の道具を呼べないように、値は解決から生まれる形で）。エンジンの再起動で端点とトークンは作り直す。\\n- **登録は global 1 本の冪等書き込み。** `~/.gemini/config/mcp_config.json` の `mcpServers` に、hisho が管理する項目を印付き（項目名を `hisho-bridge` のような固定名にし、読み取り時に hisho の項目と判定できる形）で書く。利用者が自分で入れた項目は触らない。書くのは antigravity の会話を最初に起こすとき（エンジン側）。\\n- **`enabledTools` は渡さない**（`ToolDef` 全部を見せる）。秘書以外に desk 道具を出さない絞りは、既存の `toolsFor(ctx, withDesk)` の分岐をそのまま使う（橋は渡された `ToolDef` の一覧をそのまま `tools/list` で返す）。\\n- **`skipPermissions` の文書化。** deny が `--dangerously-skip-permissions` に勝たないことは実機で確定（#213 の確認 2）。`docs/`（README か docs/design.md の antigravity の節）に、`skipPermissions: true` を書いた定義では hishoHome への書き込み制約が効かないことを明記する。\\n\\n## 確かめ方（この環境でできる形）\\n- 橋を `@modelcontextprotocol/sdk` のクライアント（`inMemory` ではなく stdio クライアントで橋の子プロセスを起こす形）から動かし、`tools/list` が渡した `ToolDef` の一覧を返すこと、`tools/call` がエンジン側の `ToolDef.handle` に届き、答えの text と `isError` が戻ることを fake で試験する。\\n- agent の結び付け: 間違ったトークンで呼ぶと断られること。控え（トークン → agent）がエンジン再起動で作り直されること。\\n- 冪等登録: 既存の利用者の項目を壊さず、hisho の項目だけが書き変わることの試験。\\n- `bun test` が通ること（`bun test --isolate` の流し方。素の `bun test` は既存の DATA_DIR 衝突で落ちるのは既知）。\\n\\n## merge 後に人が確認すること（PR に手順として書く）\\n1. stream モード（`--input-format stream-json --output-format stream-json`）で global 登録の MCP サーバの道具が呼べること（print モードは確認済みだが、hisho が使うのは stream モード）。呼べない場合は橋の設計を #213 に返す。\\n2. hisho から antigravity の会話で `send` の道具を 1 回呼び、秘書に届くこと。\\n3. `send` の返事が `<workspace-message>` として会話に届くこと。\\n\\n## close 条件\\n上記の試験付きの実装の pull request が親ブランチ（#213 のブランチ）に merge されていること。merge 後の実機確認の手順が PR に書かれていること。\",\"title\":\"Antigravity: hisho の道具を stdio MCP で外に出す橋（agent トークン結合・global 冪等登録）\"}"
+          }
+        }
+      ],
+      "reasoning_content": "I now have enough to make the design decision myself. Let me decide:\n\nKey facts:\n- hisho engine runs as `bun <vdir>/engine/main.ts` — a single long-running process. Its version dir has its own `bin/bun` and node_modules. A subcommand entrypoint can be added.\n- agy loads MCP servers from global `~/.gemini/config/mcp_config.json` (workspace doesn't isolate). Registration must be global, idempotent, marked entry, don't touch user entries.\n- Tool state is in-process (`tool-context.ts`). The agy child process (spawned by hisho's driver) is a child of the engine process.\n\nDecision: option (a)-ish but the MCP server must be a separate process from agy's perspective... Actually agy spawns the MCP server itself (stdio command). The registered command can be a small entrypoint that runs in the engine process? No — engine is a single process; agy would spawn `bun <vdir>/engine/main.ts mcp-bridge` — a second engine process. Then the two processes (main engine and mcp-bridge) share state? Tool state is in-memory in engine process. IPC needed.\n\nAlternative: the mcp-bridge process doesn't hold state; it forwards calls to the engine via a local channel. How does bridge talk to engine? Simplest: engine exposes the tool calls through a per-agent inbox/outbox file or local HTTP. There's already a web server (WebSocket hub). Could add a localhost HTTP endpoint.\n\nActually simpler robust shape: the MCP bridge server process reads a session-scoped pipe? Hmm. But wait — the tool context is per-conversation (toolContextFor(self)). Tools like `send` need the Sess. The bridge must route tool calls to the right agent conversation in the engine process.\n\nDesign: engine process, when starting an antigravity session for agent A, creates a per-agent tool server binding: an HTTP endpoint on localhost with a random token, scoped to that agent's ToolContext. The MCP config entry is a stable command (bun engine/main.ts antigravity-mcp) that connects to the engine's endpoint... but the endpoint address changes per engine restart. Global config can't be per-session. So the bridge process needs discovery: token/file written per agent under agentHome, bridge reads env or a discovery file. agy passes `env` in mcp_config — static though. But bridge can find the engine via a discovery file in the hisho home (current run's port + token per agent). Bridge reads HISHO_HOME discovery file, connects, forwards.\n\nThat's decent shape: invariants — agent scoping held by the engine endpoint (token per agent, bridge passes agent name? No — bridge must not be trusted to name the agent. Better: the discovery file maps token→agent; bridge presents token; engine resolves agent from token. So wrong-agent calls can't be written — token born from resolution.)\n\nScope decision: split into two leaves? (1) bridge server + engine endpoint + registration, (2) docs of deny/skipPermissions. The docs piece is tiny — fold into leaf 1. But stream-mode MCP unverified is a real risk; leaf 1 starts with the implementation, verification by person afterwards (like before).\n\nLet me create one leaf (the bridge) since it's one coherent responsibility, plus note docs. Actually risk: stream mode may not read MCP config → design redo. Verification of that is person-run. I'll state acceptance criteria accordingly.\n\nWrite sub-issue and dispatch to engineer.",
+      "finish_reason": "tool_calls",
+      "atoma_metadata": {
+        "github_comment_id": 7657260545,
         "agent": "atomaton"
       }
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":244,\"url\":\"https://github.com/yuma-seno/hisho/issues/244\",\"parent\":213}",
+      "tool_call_id": "call_fb20f7db803044f2a366b25d"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_4c81bcdfce9046319e324614",
+          "type": "function",
+          "function": {
+            "name": "launch_sub_agent",
+            "arguments": "{\"tasks\":[{\"agent\": \"engineer\", \"issue\": 244}]}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"dispatched\":[\"#244→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
+      "tool_call_id": "call_4c81bcdfce9046319e324614"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 24,
+      "event_count": 26,
       "session_number": "213",
-      "snapshot_hash": "d931dd2fc40ae8e81dd647d98c16432b8a674dd47b7b126aef3923a0f043986e",
+      "snapshot_hash": "ac2cb85e4d92c0d988e54d0051c5f04e202f6940ee0e276bd0e82b51a63488f2",
       "type": "issue",
       "version": 1
     }
@@ -1321,6 +1754,33 @@
       "seconds": 21,
       "server_calls": {},
       "started": "2026-12-12T18:05:25Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T18:17:22Z",
+      "ended_because": "completed",
+      "iterations": 21,
+      "loop_recoveries": 0,
+      "messages": 160,
+      "seconds": 138,
+      "server_calls": {
+        "atomaton": {
+          "launch_sub_agent": 1
+        },
+        "files": {
+          "read": 5
+        },
+        "github": {
+          "create_sub_issue": 1
+        },
+        "shell": {
+          "bash": 11
+        },
+        "web": {
+          "fetch": 1
+        }
+      },
+      "started": "2026-12-12T18:15:04Z"
     }
   ]
 }
