@@ -1,0 +1,9 @@
+#!/bin/sh
+# 受け取った引数と stdin を控え、codex exec --json の形の JSONL を 1 ターン分だけ出す偽物
+echo "$@" >> "$HISHO_FAKE_ARGS"
+body=$(cat)
+echo "$body" >> "$HISHO_FAKE_OUT"
+printf '%s\n' '{"type":"thread.started","thread_id":"th-e2e"}'
+printf '%s\n' '{"type":"turn.started"}'
+printf '%s\n' '{"type":"turn.completed","usage":{"input_tokens":11,"cached_input_tokens":0,"output_tokens":5,"reasoning_output_tokens":2}}'
+exit 0
