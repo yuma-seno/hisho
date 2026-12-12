@@ -1036,6 +1036,13 @@ a.dlg-quote:hover { background: var(--active); }
 .desc .desc-say { padding: 2px 12px 4px; border-left: 2px solid var(--line); border-radius: 0 8px 8px 0; background: var(--hover); font-size: 13.5px; }
 .desc .desc-say-who { display: block; color: var(--muted); font-size: 11.5px; font-weight: 650; line-height: 1.6; }
 .desc .desc-say p { margin-top: 1px; }
+/* 4案の見比べ：1ページ目の画像を 2×2 に並べる。画像の下に案の名前と、1行の解釈 */
+.desc .desc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.desc .desc-grid .desc-card { padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.desc .desc-grid img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 5px; }
+.desc .desc-grid b { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.5; }
+.desc .desc-grid .desc-muted { display: block; font-size: 11.5px; line-height: 1.5; }
+@media (max-width: 480px) { .desc .desc-grid { grid-template-columns: 1fr; } }
 /* 図（inline の svg）：色は文字の色から。塗る図形には .desc-fill、太い線には .desc-strong を付ける */
 .desc .desc-fig { display: block; max-width: 100%; height: auto; color: var(--text-2); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .desc .desc-fig text { fill: currentColor; stroke: none; font: 12px/1.3 var(--font); }

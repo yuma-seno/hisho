@@ -31,6 +31,7 @@ const SVG_ONLY = new Set(["id"]);
 export const DESC_CLASSES = new Set([
   "desc-em", "desc-note", "desc-ok", "desc-muted", "desc-action",
   "desc-tag", "desc-flow", "desc-step", "desc-time", "desc-say", "desc-say-who",
+  "desc-grid", "desc-card",
   "desc-fig", "desc-fill", "desc-strong", "desc-link",
 ]);
 
