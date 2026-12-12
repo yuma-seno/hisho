@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="file:///tmp/atomaton-workspace/design/fonts/node_modules/@fontsource/noto-sans-jp/400.css">
+<link rel="stylesheet" href="file:///tmp/atomaton-workspace/design/fonts/node_modules/@fontsource/noto-sans-jp/600.css">
+<link rel="stylesheet" href="file:///tmp/atomaton-workspace/design/fonts/node_modules/@fontsource/noto-sans-jp/700.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#ddd; }
+  .slide { width:1200px; height:675px; background:#fff; color:#18181b; padding:52px 64px 76px; display:flex; flex-direction:column; position:relative; font-family:"Noto Sans JP",system-ui,sans-serif; }
+  .kicker { margin:0; font-size:14px; color:#8a8a93; letter-spacing:.06em; }
+  h1 { margin:12px 0 10px; font-size:42px; line-height:1.24; font-weight:700; letter-spacing:.01em; }
+  .msg { margin:0; font-size:20px; line-height:1.6; color:#3f3f46; }
+  .msg b { color:#4f46e5; }
+  .fig { margin-top:40px; }
+  .foot { position:absolute; left:64px; right:64px; bottom:20px; padding-top:8px; border-top:1px solid #e4e4e7; display:flex; justify-content:space-between; font-size:12px; color:#8a8a93; }
+  .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .kpi { border:1px solid #e4e4e7; border-radius:14px; padding:28px 30px 30px; }
+  .kpi .num { font-size:64px; font-weight:700; line-height:1.15; letter-spacing:.01em; }
+  .kpi .cap { margin-top:8px; font-size:16px; color:#52525b; }
+  .kpi.hot { border-color:#4f46e5; background:#f5f5ff; }
+  .kpi.hot .num { color:#4f46e5; }
+  table { width:100%; border-collapse:collapse; font-size:18px; }
+  th, td { padding:13px 16px; text-align:left; border-bottom:1px solid #e4e4e7; vertical-align:middle; }
+  th { font-size:15px; color:#52525b; font-weight:600; }
+  th.us, td.us { background:#f5f5ff; }
+  td.us { font-weight:600; }
+  tr:last-child td { border-bottom:none; }
+  .pick { color:#4f46e5; font-weight:700; }
+  .bars { display:grid; gap:16px; }
+  .bar { display:grid; grid-template-columns:210px 1fr 90px; align-items:center; gap:14px; font-size:17px; }
+  .bar .track { height:34px; background:#f1f1f3; border-radius:5px; overflow:hidden; }
+  .bar .fill { display:block; height:100%; background:#c7c7d0; border-radius:5px; }
+  .bar:first-child .fill { background:#4f46e5; }
+  .bar .n { text-align:right; color:#52525b; font-variant-numeric:tabular-nums; }
+  .bar:first-child .n { color:#4f46e5; font-weight:700; }
+  .rows { display:grid; gap:0; border-top:1px solid #e4e4e7; }
+  .row { display:grid; grid-template-columns:240px 1fr 300px; gap:24px; padding:16px 0; border-bottom:1px solid #e4e4e7; align-items:start; }
+  .row .q { font-size:18px; font-weight:700; }
+  .row .a { font-size:16.5px; line-height:1.55; }
+  .row .b { font-size:13.5px; line-height:1.5; color:#8a8a93; padding-top:2px; }
+  .row .b b { color:#4f46e5; font-weight:600; }
+  .note { margin-top:14px; font-size:14px; color:#8a8a93; }
+</style>
+</head>
+<body>
+
+<section class="slide" data-name="案A">
+  <p class="kicker">部門長会議 2026/01/15</p>
+  <h1>一次対応の自動化で、月40時間を取り戻す</h1>
+  <p class="msg">投資は180万円、回収は4か月（試算）。来期予算でのご承認をお願いします。</p>
+  <div class="fig">
+    <div class="kpis">
+      <div class="kpi hot"><div class="num">40時間</div><div class="cap">毎月戻る時間（試算）</div></div>
+      <div class="kpi"><div class="num">180万円</div><div class="cap">初期費用（構築）</div></div>
+      <div class="kpi"><div class="num">4か月</div><div class="cap">投資の回収（試算）</div></div>
+    </div>
+    <p class="note">2025年10〜12月の問い合わせ1,200件/月、上位20種類が60%、1件3.3分で計算。運用60万円/年。</p>
+  </div>
+  <p class="foot"><span>問い合わせ対応の見直し</span><span>1 / 6</span></p>
+</section>
+
+<section class="slide" data-name="案B">
+  <p class="kicker">部門長会議 2026/01/15</p>
+  <h1>問い合わせ対応を良くする3つの選択肢</h1>
+  <p class="msg">効果と速さの両方で、自動化が最も確実です。</p>
+  <div class="fig">
+    <table>
+      <tr><th></th><th>現状維持</th><th>FAQ整備</th><th class="us">一次対応の自動化</th></tr>
+      <tr><td>初期費用</td><td>0</td><td>40万円</td><td class="us">180万円</td></tr>
+      <tr><td>月の削減</td><td>0</td><td>12時間</td><td class="us">40時間</td></tr>
+      <tr><td>効果が出るまで</td><td>—</td><td>3か月</td><td class="us">4か月</td></tr>
+      <tr><td>主なリスク</td><td>問い合わせの増加</td><td>使われない</td><td class="us">誤回答・例外対応</td></tr>
+      <tr><td>評価</td><td></td><td></td><td class="us pick">◎ おすすめ</td></tr>
+    </table>
+    <p class="note">削減時間は2025年10〜12月の実績からの試算。FAQ整備は2024年の類似施策の実績。</p>
+  </div>
+  <p class="foot"><span>問い合わせ対応の見直し</span><span>1 / 6</span></p>
+</section>
+
+<section class="slide" data-name="案C">
+  <p class="kicker">部門長会議 2026/01/15</p>
+  <h1>問い合わせの6割は、同じ20の質問です</h1>
+  <p class="msg">いま、月1,200件のうち<b>720件</b>が、20種類の質問の繰り返しです。</p>
+  <div class="fig">
+    <div class="bars">
+      <div class="bar"><span>パスワード・権限</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="n">260件</span></div>
+      <div class="bar"><span>メール設定</span><span class="track"><span class="fill" style="width:69%"></span></span><span class="n">180件</span></div>
+      <div class="bar"><span>共有フォルダ</span><span class="track"><span class="fill" style="width:46%"></span></span><span class="n">120件</span></div>
+      <div class="bar"><span>印刷・複合機</span><span class="track"><span class="fill" style="width:35%"></span></span><span class="n">90件</span></div>
+      <div class="bar"><span>その他（20種類）</span><span class="track"><span class="fill" style="width:27%"></span></span><span class="n">70件</span></div>
+    </div>
+    <p class="note">2025年10〜12月のヘルプデスク記録（3,600件）を分類。上位20種類で720件。この20の質問を自動化すれば、月720件が人の手を離れます。</p>
+  </div>
+  <p class="foot"><span>問い合わせ対応の見直し</span><span>1 / 6</span></p>
+</section>
+
+<section class="slide" data-name="案D">
+  <p class="kicker">部門長会議 2026/01/15</p>
+  <h1>「現場が回らない」「精度が不安」に先に答えます</h1>
+  <p class="msg">反対しそうな3点は、導入前に手を打てます。</p>
+  <div class="fig">
+    <div class="rows">
+      <div class="row"><div class="q">例外対応が増える</div><div class="a">自動化は20の質問だけに限定し、外れたら人が受ける。現場の仕事は増えない。</div><div class="b"><b>対象</b> 上位20種類（全件の60%）</div></div>
+      <div class="row"><div class="q">誤回答が怖い</div><div class="a">回答に根拠リンクを付け、最初の3か月は全件を人が確認する。</div><div class="b"><b>目標</b> 誤回答率1%以下（類似2件は0.8%・1.2%）</div></div>
+      <div class="row"><div class="q">運用が重い</div><div class="a">質問の追加は現場が画面から行う。エンジニアの作業は月0時間。</div><div class="b"><b>作業</b> 質問追加は月30分の想定</div></div>
+    </div>
+  </div>
+  <p class="foot"><span>問い合わせ対応の見直し</span><span>1 / 6</span></p>
+</section>
+
+</body>
+</html>
