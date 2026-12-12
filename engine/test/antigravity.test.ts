@@ -178,7 +178,7 @@ describe("起こす・送る・出来事に訳す", () => {
     rt.close();
   });
 
-  test("自前の JSONL：本文は ACTIVE の text_delta を連結して作る（実機の DONE には全文が無い）", async () => {
+  test("自前の JSONL：本文は result の response を採る（text_delta の連結は、それより短い）", async () => {
     const { d, made, spec } = mk(homeOf());
     const view = { label: "ボブ", labelOf: (n: string) => n };
     const rt = d.start(spec(), host());
@@ -186,16 +186,37 @@ describe("起こす・送る・出来事に訳す", () => {
     const child = made[0];
     child.emit({ event: "init", conversation_id: "agy-1", init: {} });
     child.emit(userStep(0));
-    // 実機の agy は本文を ACTIVE の text_delta に分けて流し、DONE の text_delta には全文を入れない
-    for (const part of ["今日は", "いい天気", "ですね。"]) child.emit(textStep(1, part, "ACTIVE"));
-    await tick();
-    // DONE が来るまでは書きかけ。読み直しても、まだ 1 行になっていない
-    const before = d.readTranscript("conv-1", undefined, view);
-    expect(before.items.map((i) => i.text)).toEqual(["こんにちは"]);
+    // 実機の stream は、本文の先頭しか text_delta に載せない（#213 の確認 5：全部連結しても result.response より短い）
+    child.emit(textStep(1, "今日は", "ACTIVE"));
+    child.emit(textStep(1, "いい天気", "ACTIVE"));
     child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response" } });
+    child.emit({ event: "result", result: { conversation_id: "agy-1", status: "SUCCESS", response: "今日はいい天気ですね。明日も晴れるといいです。" } });
     await tick();
-    // 続きから読み直すと、ACTIVE で来た分がそろって 1 行になる（DONE は締めだけで、本文は持たない）
-    expect(d.readTranscript("conv-1", before.next, view).items.map((i) => [i.kind, i.text])).toEqual([["assistant", "今日はいい天気ですね。"]]);
+    const items = d.readTranscript("conv-1", undefined, view).items;
+    expect(items.map((i) => [i.kind, i.text])).toEqual([
+      ["user", "こんにちは"],
+      ["assistant", "今日はいい天気ですね。明日も晴れるといいです。"],
+    ]);
+    rt.close();
+  });
+
+  test("自前の JSONL：result が来ないターン（中断）は、溜めた text_delta の連結を本文にする", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const view = { label: "ボブ", labelOf: (n: string) => n };
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
+    child.emit(userStep(0));
+    child.emit(textStep(1, "今日は", "ACTIVE"));
+    child.emit(textStep(1, "いい天気", "ACTIVE"));
+    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response" } });
+    await tick(); // result は来ない（止められた）
+    const items = d.readTranscript("conv-1", undefined, view).items;
+    expect(items.map((i) => [i.kind, i.text])).toEqual([
+      ["user", "こんにちは"],
+      ["assistant", "今日はいい天気"],
+    ]);
     rt.close();
   });
 
