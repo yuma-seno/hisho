@@ -850,6 +850,10 @@
           }
         }
       ],
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7651027553
+      },
       "provider_items": [
         {
           "content": [
@@ -864,11 +868,7 @@
           "type": "reasoning"
         }
       ],
-      "finish_reason": "stop",
-      "atoma_metadata": {
-        "github_comment_id": 7651027553,
-        "agent": "engineer"
-      }
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -2142,16 +2142,512 @@
       "role": "tool",
       "content": "{\"number\":218,\"url\":\"https://github.com/yuma-seno/hisho/pull/218\",\"base\":\"atomaton/issue-213\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-b8d2112dd4dcc989"
+    },
+    {
+      "role": "user",
+      "content": "Issue #215: Antigravity: 最小実行体アダプタの実装（antigravity ドライバー）\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #213\n\n親Issue: #213（Antigravity プロバイダ）。architect の決定に基づく最小アダプタの実装。**#214（MCP・許可の調査）の結果を待って着手すること。** #214 で MCP が使えないと判明した場合は、このIssueは実装に進まない。\n\n## スコープ（最小面）\n`engine/lib/adapters/antigravity/` に `RuntimeDriver` を実装し、`engine/lib/boot/wire.ts` で `registerDriver` する。実行体 ID は `antigravity`。\n\n- 実装する口: `preflight`、`checkDef`、`start`、`send`、`close`、`reap`、`attachMemory`、`hasConversation`、`confirmDelivered`、`readTranscript`、`release`、`modelLabel`、`effortLabel`。\n- 起動: `agy --input-format stream-json --output-format stream-json` を 1 会話 1 プロセスで起こす。`--model` と `--effort` は `LaunchSpec.model` / `LaunchSpec.effort` から渡す。`setModel` / `setEffort` は定義しない（ターン間でプロセスを再起動して効かせる）。\n- 会話イベント: `init` → `connected`、`result` → `turnEnd`、`step_update` の `agent_response` → テキスト。`result.usage` を `TurnUsage` に写す（`usage()` 口は付けない）。\n- 送信: stdin に `{\"event\":\"user\",\"message\":{\"content\":...}}` を書く。ターン終了は `result` イベントで知る。\n- interrupt: `agy` に stream 入力の control がないため、プロセスを kill し、次の送信で `--conversation <id>` で再開する。\n- トランスクリプト: **hisho 自前の JSONL**。stream-json の各行を `<agentHome>/…/<会話ID>.jsonl` に追記し、`readTranscript` はその cursor（バイト位置）で読み、`step_update` の `user_input` / `agent_response` / `tool` を `Item` に写す。`agy` の会話保存形式は読まない。`hasConversation` はこのファイルの有無で判定。\n- 許可: `--dangerously-skip-permissions` は既定にしない。#214 の調査結果に従い、agent 別 settings があればそこに、なければ `driverConfig` の明示オプションにして既定は拒否にする。`hishoHome`（`LaunchSpec.hishoHome`）への書き込みを断る制約を壊さないこと。\n\n## 確認事項（engineer の確認が必要）\n- `readMarks` / `readMore` は省略可能な口。核がこれらなしで動くことを確認し、動かない場合は親に戻す。\n- `readTranscript` の `Item` への写し方は、`engine/lib/adapters/claude-code/transcript.ts` と `engine/lib/core/ports.ts:78-94` の `RuntimeEvent` / `Item` の定義を参照して決める。\n\n## 後回し（このIssueではやらない）\n- claude-code の決め打ち箇所（`app/tool-kits.ts:42`、`boot/base.ts:17`、`boot/server.ts` など）の一般化。\n- 許可カード相当の機能。\n\n## 受け入れ基準\n- 新規エージェント定義で `runtime: antigravity` を指定すると、hisho から `agy` の会話が始まり、送信→ターン終了→画面にテキストが出る。\n- 会話の履歴が自前 JSONL に残り、次回の接続で続きから再開できる（`--conversation`）。\n- 既存の claude-code 経路に影響がない（既存テストが通る）。\n- `bun test` が通る。新規ドライバーのテストを `engine/test/` に足す（fake プロセスで stream-json の送受信を確認する形。実機の `agy` がない環境でも動くように）。\n\n## close 条件\n上記の受け入れ基準を満たす pull request がマージされ、親ブランチ（#213 のブランチ）に届いていること。テストの実行結果を pull request に記すこと。",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:07:24Z",
+        "event_type": "issue_opened",
+        "id": "issue-215",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "PR #218: Antigravity: 最小実行体アダプタ（agy を stream-json で動かす）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #215\n\n/reviewer\n\nPart of #215\nAntigravity CLI（`agy`）を hisho の実行体として動かす最小のアダプタを足しました。`agent.md` に `runtime: antigravity` と書いたエージェントが、1 会話 1 プロセスで `agy --input-format stream-json --output-format stream-json` を起こし、送信・ターンの終わり・中断・再開まで動きます。hisho の道具はまだ渡していません（#213 の architect の決定どおり、stdio MCP への中継は別のリーフ）。\n\n## 足したもの\n\n- `engine/lib/adapters/antigravity/driver.ts` — `RuntimeDriver`（id は `antigravity`）。`init` → `connected`、`step_update` の `user_input` → `taken`、`result` → `turnEnd`（`usage` は会話ごとの累計に写す）と手すき、失敗した `result` は理由つきの `turnEnd` と失敗した配送の `ids`。中断は stream 入力に control が無いのでプロセスを止め、次の送信は `--conversation` で続きから開きます。model・effort は起こすときの引数で、`modelLabel`・`effortLabel` で表示名にします。\n- `engine/lib/adapters/antigravity/transcript.ts` — hisho 自前の会話ファイル `<agentHome>/antigravity/<会話ID>.jsonl`。agy 側の会話の保存形式は未確認なので読みません。`stream-json` の各行を写し、本文を持たない `user_input` には送った本文と配送 ID を hisho の欄として足します。`readTranscript` は cursor（バイト位置）から `user`・`assistant`・`tool` の項目を作り、`confirmDelivered` はこの欄を見ます。\n- `engine/lib/adapters/antigravity/definition.ts` — 定義の読み方（model・effort の検証、`skipPermissions`、`secretaryDefault` は空で agy の既定に任せる）。\n- `engine/lib/adapters/antigravity/agy-path.ts` — `agy` の場所（`HISHO_AGY` か PATH。見つからなければ入れ方を添えて `preflight` が止める）。\n- `engine/lib/boot/wire.ts` — 登録。会話ファイルはエージェントの家の下に置くので、会話 ID しか受け取らない `hasConversation`・`readTranscript` のために家を順に探します。\n\n`readMarks`・`readMore` は付けていません。`core/delivery.ts:129`・`:225`・`:508` が `?.` で省略を前提にしており、`readMarks` が無いと取り込みの確かめは「断らない」側に倒れ、`readMore` が無いと押して開く全文が無くなるだけです（#215 の確認事項はこれで解けています）。\n\n## 許可（hishoHome の保護）\n\n`--dangerously-skip-permissions` は既定で渡しません。渡すとすべての道具が承認なしで動き、`hishoHome` への書き込みを断る制約が消えます。`agent.md` の先頭に `skipPermissions: true` を書いたときだけ渡し、**そのときの保護は agy 側の deny ルールだけになります（まだ書いていません。`settings.json` への allow/deny の書き込みは別のリーフ）**。既定のままでは、headless で承認を得られない道具は soft-deny され、`hishoHome` へは書けません。\n\n## 確かめたこと\n\n- `bun test engine/test/antigravity.test.ts` → 14 pass / 0 fail。偽の子プロセスで、起こす引数（`--model`・`--effort`・`--conversation` の有無・`--dangerously-skip-permissions` が既定で付かないこと・明示したときだけ付くこと）、送信の JSON、`init`/`user_input`/`agent_response`/`tool`/`result` の写し、自前 JSONL の cursor 読みと配送 ID の確認、囲み（`<workspace-message>`）から `peer-in` を作ること、中断（プロセス停止とイベント列の終了）、結果を出さない異常終了の理由、`reap`、定義の読み方、`agy` の探索を確かめています。\n- CI と同じ形の通し（`bun test --isolate --path-ignore-patterns=...`、この枝で）→ **2228 pass / 30 skip / 0 fail**。\n\n<details><summary>通しで 1 回だけ落ちた試験（この変更とは無関係の揺らぎ）</summary>\n\n`engine/test/archive/guard.test.ts:93` の試験が 5 秒の時間切れで落ちることがあります。本物のプロセスを起こして `ps` を引く試験で、通しの並列（4 CPU・121 ファイル）では時間切れに届くことがあります。この変更を外した木でも **5 回中 1 回**落ちるのを測っており、足した試験を外した通しは 2214 pass / 0 fail、足した通しは同じ揺らぎで 1 fail と 0 fail の両方を見ています。\n\n</details>\n\n## 確かめていないこと\n\n- この環境に `agy` が無く（`~/.gemini` も無い）、実機では 1 度も動かしていません。`stream-json` の形は公式ドキュメント（Headless mode・CLI commands）と #215 の仕様から写しました。\n- 中断で SIGKILL したあと、agy 側の会話が残って `--conversation` が通じるか。`docs/antigravity-verification.md`（#216）とあわせて、人に実機で見てほしい点です。\n- `connected` の `model` は定義に書いた slug をそのまま出します。書かなければ agy の既定で、その名前は分かりません（`agy models` を引いていません）。\n- 道具の soft-deny の実挙動（stderr にだけ出る）は、実機で確かめていません。\n\n## この中に入れていないもの\n\n道具のリレー（stdio MCP サーバ）、agy の `settings.json`（allow/deny）の書き込み、`boot/base.ts` などの claude-code 決め打ちの一般化。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48969488158)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:48:49Z",
+        "event_type": "pr_opened",
+        "id": "pr-218",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/engineer\n\n直すのは 2 点です。どちらも `engineer/lib/adapters/antigravity/driver.ts` の中に閉じています。\n\n## 1. 同じターンに取り込んだ配送が 1 つしか `ids` に残らない（`engineer/lib/adapters/antigravity/driver.ts:210`）\n\n`user_input` の枝が `this.turn = [m.id]` と代入しているため、ターンの途中に届いた 2 通目以降で `turn` が上書きされます。フィールドのコメント（`今のターンが取り込んだ配送`）と、`interrupt()` が `this.turn` をそのまま `ids` にしている読みと食い違っています。\n\n`deliver()` は会話が動いていれば待たずに `send` するので（`engineer/lib/core/delivery.ts:185`）、1 つのターンに 2 通が乗ることは実際に起こります。このとき `turnEnd.ids` には最後の 1 通しか入らず、`engineer/lib/core/delivery.ts:488-490` で失敗の印が付くのはその 1 通だけです。残りは `idle()` で `settle(d, true)` に落ち（`engineer/lib/core/delivery.ts:510-518`、`turnError` も立たない）、失敗したターンなのに送り主には「処理できた」と伝わります。中断の `ids` も同じく 1 通だけになります。\n\n`this.turn.push(m.id)` に変えてください。偽の子で 2 通を続けて送り、1 つの `result` の `turnEnd.ids` に両方が入る試験を足してください。\n\n## 2. stdout をチャンクごとに `String()` にして、UTF-8 の文字を割る（`engineer/lib/adapters/antigravity/driver.ts:91`）\n\n`buf += typeof d === \"string\" ? d : String(d)` は、`Buffer` のチャンクをそのまま `toString(\"utf8\")` にしています。パイプのチャンクの切れ目は文字の切れ目とは限らないので、3 バイトの日本語の文字が境界に落ちると、前半と後半がそれぞれ U+FFFD に化けます。化けたものは自前 JSONL にそのまま書かれるので、画面にも履歴にも残ります。JSON の構造は ASCII なので行ごと落ちることはなく、現れ方は「ときどき本文に � が出る」です。\n\n試験は偽の子が文字列を `write` しているので、この経路を通っていません。\n\n`node:string_decoder` の `StringDecoder` を持って `buf += typeof d === \"string\" ? d : dec.write(d)` にしてください。日本語の文字をバイトで 2 つに割って `PassThrough` に書き、写した本文に U+FFFD が入らないことを見る試験を足してください。\n\n<details><summary>確かめたこと（差し戻しでない部分）</summary>\n\n- stream-json の写しは公式の [Headless mode](https://antigravity.google/docs/cli/headless) と突き合わせて、合っていました。`init` は 1 プロセス 1 回で `conversation_id` がトップレベルにあること、`user_input` の step は `DONE` の 1 行だけであること、`agent_response` は `ACTIVE` の `text_delta` を重ねて最後の `DONE` で閉じること、`result.usage` と `num_turns` はセッション累計であること（`cumulative: true` が正しい）、`step_type: \"tool\"` の `tool_name`・`tool_info.parameters.CommandLine`・`error` の形、`--model`・`--effort`（`low`〜`max`）と `--conversation`、`status` が `SUCCESS` 以外なら失敗として扱うこと。`control_request` を送るとセッションが終わる（終了コード 2）ので、送らずに kill する今の中断は仕様に合っています。\n- 削除された名前はありません。`wire.ts` の 2 行は差し替えで、`SECRETARY`・`AGENTS_DIR` は `engine/lib/app/paths.ts:23-24` にあります。`registerDriver` は id ごとの Map で、既定は `DEFAULT_RUNTIME`（`engine/lib/app/session.ts:66-71`）なので claude-code の経路は変わりません。\n- 生成物・ワークフロー・`agent-definitions`・`tools.servers` は触っていません。`--dangerously-skip-permissions` は既定で付かず、定義に明示したときだけです。\n- 依頼どおり `readMarks`・`readMore` 無しで核が動くことは、`engine/lib/core/delivery.ts:129`・`:225`・`:508` の `?.` で裏が取れています。\n\n</details>\n\n次に効くが差し戻しではないもの: `skipPermissions: true` を書いた定義では hishoHome の保護が agy 側の deny だけになりますが、その deny はまだ無く、これは #213 の決定どおりの段階的な欠けです。引退したエージェント（`agents/_retired/…`）の会話は `agentHomes()` が `_` 始まりを除くので読めません（antigravity を使うエージェントがまだいないので実害はありません）。\n\n確かめられなかったこと: この環境に `agy` が無いので実機では動かしていません。またこの run にはシェルが無く、`bun test` を自分で流せていません。試験の裏付けは、head の `atomaton-check`（`secrets` と `test` の 2 ジョブ）が success であることと、本文にある 14 pass の報告までです。\n\n\n---\n_Tokens: 3579774 total (3542789 prompt + 36985 completion, 3399052 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48970766377) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:54:57Z",
+        "event_type": "pr_comment",
+        "id": 7651110764,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/engine/lib/adapters/antigravity/agy-path.ts b/engine/lib/adapters/antigravity/agy-path.ts\nnew file mode 100644\nindex 00000000..9c580975\n--- /dev/null\n+++ b/engine/lib/adapters/antigravity/agy-path.ts\n@@ -0,0 +1,48 @@\n+// Antigravity CLI（agy）の置き場所。curl のインストーラで入り、PATH に agy が 1 本置かれる（HISHO_AGY で差し替えられる）。\n+// Claude Code のような shim（.cmd → cli.js）は無いので、実在するファイルをそのまま起こす\n+import { statSync } from \"node:fs\";\n+import { posix, win32 } from \"node:path\";\n+\n+export type AgyResult = { ok: true; path: string } | { ok: false; message: string };\n+\n+const HINT = \"Antigravity CLI（agy）を入れる（https://antigravity.google/docs/cli/）か、環境変数 HISHO_AGY に agy の場所を渡す\";\n+\n+const isFile = (f: string) => {\n+  try {\n+    return statSync(f).isFile();\n+  } catch {\n+    return false;\n+  }\n+};\n+\n+// PATH の中身（Windows は Path でも PATH でも）\n+const pathDirs = (env: Record<string, string | undefined>, platform: string) => {\n+  const key = Object.keys(env).find((k) => k.toLowerCase() === \"path\");\n+  return (key ? env[key] ?? \"\" : \"\")\n+    .split(platform === \"win32\" ? \";\" : \":\")\n+    .map((d) => d.replace(/^\"|\"$/g, \"\"))\n+    .filter(Boolean);\n+};\n+\n+const onPath = (name: string, exts: string[], env: Record<string, string | undefined>, platform: string): string | null => {\n+  const P = platform === \"win32\" ? win32 : posix;\n+  for (const d of pathDirs(env, platform))\n+    for (const e of exts) {\n+      const f = P.join(d, name + e);\n+      if (isFile(f)) return f;\n+    }\n+  return null;\n+};\n+\n+// agy の場所を決める。override（HISHO_AGY）があればそれ（パスでも PATH の名前でも）。なければ PATH の agy\n+export function findAgy(env: Record<string, string | undefined> = process.env, platform: string = process.platform): AgyResult {\n+  const exts = platform === \"win32\" ? [\".exe\", \".cmd\", \".bat\", \"\"] : [\"\"];\n+  const override = env.HISHO_AGY;\n+  if (override) {\n+    const f = isFile(override) ? override : /[\\\\/]/.test(override) ? null : onPath(override, exts, env, platform);\n+    if (!f) return { ok: false, message: `HISHO_AGY（${override}）が見つからない。正しい場所にするか、HISHO_AGY を外して PATH の agy を使う` };\n+    return { ok: true, path: f };\n+  }\n+  const f = onPath(\"agy\", exts, env, platform);\n+  return f ? { ok: true, path: f } : { ok: false, message: `agy が見つからない。${HINT}` };\n+}\ndiff --git a/engine/lib/adapters/antigravity/definition.ts b/engine/lib/adapters/antigravity/definition.ts\nnew file mode 100644\nindex 00000000..aaa27268\n--- /dev/null\n+++ b/engine/lib/adapters/antigravity/definition.ts\n@@ -0,0 +1,35 @@\n+// Antigravity のエージェント定義の読み方：model・effort の検証と既定、起動の欄（skipPermissions）。\n+// agy には agent 別の許可 settings が無い（#214 の調査）ので、agent ごとに変えられるのは、この定義の欄だけ\n+import type { DefReader } from \"../../core/agent-types.ts\";\n+import { sha } from \"../../core/util.ts\";\n+\n+// driver.ts が読む、起動の指定（LaunchSpec.driverConfig）\n+export type AntigravityConfig = { skipPermissions?: boolean };\n+\n+export const EFFORTS = [\"low\", \"medium\", \"high\", \"xhigh\", \"max\"];\n+// model は agy models が出す slug（gemini-4-hydrogen-high など）。書かなければ agy の今の設定\n+export const MODEL_RE = /^[A-Za-z0-9._-]{1,80}$/;\n+\n+const modelOf = (v: unknown) => (typeof v === \"string\" && MODEL_RE.test(v.trim()) ? v.trim() : undefined);\n+const effortOf = (v: unknown) => (typeof v === \"string\" && EFFORTS.includes(v.trim().toLowerCase()) ? v.trim().toLowerCase() : undefined);\n+// --dangerously-skip-permissions を渡すか。既定（書かなければ）は渡さない\n+const skipOf = (v: unknown): boolean => v === true;\n+const configOf = (skip: boolean): AntigravityConfig => (skip ? { skipPermissions: true } : {});\n+const sigOf = (c: AntigravityConfig) => sha(JSON.stringify(c));\n+\n+export const antigravityDefReader: DefReader = {\n+  watched: [], // agent.md のほかに読み直す定義のファイルは無い\n+  empty: { driverConfig: configOf(false), sig: sigOf(configOf(false)) },\n+  secretaryDefault: {}, // model・effort を書かなければ agy の既定（agy models の今の選択）\n+  read(_dir, meta) {\n+    const driverConfig = configOf(skipOf(meta.skipPermissions));\n+    return { model: modelOf(meta.model), effort: effortOf(meta.effort), driverConfig, sig: sigOf(driverConfig) };\n+  },\n+  restore(_dir, saved) {\n+    const driverConfig = configOf(skipOf((saved.driverConfig as AntigravityConfig | undefined)?.skipPermissions));\n+    return { driverConfig, sig: sigOf(driverConfig) };\n+  },\n+  persist(c) {\n+    return { driverConfig: configOf(skipOf((c as AntigravityConfig | undefined)?.skipPermissions)) };\n+  },\n+};\ndiff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts\nnew file mode 100644\nindex 00000000..722db00d\n--- /dev/null\n+++ b/engine/lib/adapters/antigravity/driver.ts\n@@ -0,0 +1,294 @@\n+// Antigravity CLI（agy）で会話を動かす実行体（RuntimeDriver）。\n+// 1 会話 1 プロセスで agy を起こし、stdin に user イベントを書く。stdout の stream-json を核の出来事に訳す。\n+// 会話の写しは hisho 自前の JSONL（transcript.ts）に残し、次は --conversation で続きから開く。\n+// hisho の道具はまだ渡さない（stdin の stream に control が無いので、道具の中継は別のリーフ）\n+import { spawn } from \"node:child_process\";\n+import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from \"../../core/ports.ts\";\n+import { findAgy, type AgyResult } from \"./agy-path.ts\";\n+import { EFFORTS, MODEL_RE, type AntigravityConfig } from \"./definition.ts\";\n+import { agyConversationIn, appendLine, findTranscript, newReadState, readTranscript as readConv, seenInTranscript, transcriptIn, type ReadState } from \"./transcript.ts\";\n+\n+// ---------------- 画面に出す名前 ----------------\n+\n+// モデルの slug を短く（gemini-4-hydrogen-high → Gemini 4 Hydrogen High）。知らない語は頭だけ大文字に\n+const NAMES: Record<string, string> = { xhigh: \"XHigh\", high: \"High\", medium: \"Medium\", low: \"Low\", max: \"Max\" };\n+export function modelLabel(model: string): string {\n+  const out: string[] = [];\n+  for (const p of String(model ?? \"\").split(\"-\").filter(Boolean)) {\n+    if (/^\\d+(?:\\.\\d+)?$/.test(p) && out.length) out[out.length - 1] += ` ${p}`;\n+    else out.push(NAMES[p] ?? p.charAt(0).toUpperCase() + p.slice(1));\n+  }\n+  return out.join(\" \");\n+}\n+export const effortLabel = (effort: string): string => NAMES[effort] ?? effort;\n+\n+// ---------------- 子のプロセス（試験で差し替える） ----------------\n+\n+export type Spawned = {\n+  pid?: number;\n+  stdin: { write(chunk: string): unknown; end(): unknown } | null;\n+  stdout: { on(e: string, f: (chunk: any) => void): unknown } | null;\n+  stderr?: { on(e: string, f: (chunk: any) => void): unknown } | null;\n+  on(e: string, f: (a?: any) => void): unknown;\n+};\n+export type SpawnFn = (cmd: string, args: string[], o: { cwd: string; env: NodeJS.ProcessEnv; stdio: [\"pipe\", \"pipe\", \"pipe\"]; detached: boolean; windowsHide: boolean }) => Spawned;\n+\n+// agy の result.usage は会話（プロセス）ごとの累計。TurnUsage の累計に写す（金額は出さない）\n+function usageOf(u: any, model: string): TurnUsage | undefined {\n+  if (!u || typeof u !== \"object\") return undefined;\n+  const num = (v: unknown) => (typeof v === \"number\" && Number.isFinite(v) && v > 0 ? v : 0);\n+  const t = { input: num(u.input_tokens), output: num(u.output_tokens), cacheRead: num(u.cache_read_tokens), cacheWrite: 0, reasoning: num(u.thinking_tokens) };\n+  if (!t.input && !t.output && !t.cacheRead) return undefined;\n+  return { cumulative: true, byModel: { [model]: t } };\n+}\n+\n+type Out = { m: RuntimeEvent } | { err: unknown } | { done: true };\n+\n+class AgySession implements RuntimeSession {\n+  private out: Out[] = [];\n+  private wake: (() => void) | null = null;\n+  private ended = false;\n+  private closed = false;\n+  private killing = false; // こちらから止めた（落ちたのではない）\n+  private child: Spawned | null = null;\n+  private procs: ReturnType<ProcessHost[\"group\"]>;\n+  private awaiting: { id: string; text: string }[] = []; // stdin に書いたが、まだ user_input が来ていない配送\n+  private turn: string[] = []; // 今のターンが取り込んだ配送\n+  private errText = \"\";\n+  private connected = false;\n+  private path: string;\n+  readonly events: AsyncIterable<RuntimeEvent>;\n+\n+  constructor(\n+    private spec: LaunchSpec,\n+    private host: RuntimeHost,\n+    spawnFn: SpawnFn,\n+    os: ProcessHost,\n+    find: () => AgyResult,\n+  ) {\n+    const id = spec.sessionId ?? \"\";\n+    this.path = transcriptIn(spec.agentHome, id);\n+    this.procs = os.group(spec.agent);\n+    const cfg = (spec.driverConfig ?? {}) as AntigravityConfig;\n+    const args = [\"--input-format\", \"stream-json\", \"--output-format\", \"stream-json\"];\n+    if (spec.model) args.push(\"--model\", spec.model);\n+    if (spec.effort) args.push(\"--effort\", spec.effort);\n+    // 続きは前のプロセスの agy の会話 ID で開く（hisho の会話 ID は agy には通じない）\n+    const prev = spec.resume ? agyConversationIn(this.path) : \"\";\n+    if (prev) args.push(\"--conversation\", prev);\n+    else if (spec.resume) host.log(\"前の会話の agy の ID が無いので、新しい会話として起こす\");\n+    // 既定では渡さない：渡すとすべての道具が承認なしで動き、hishoHome への書き込みを断る制約も無くなる。\n+    // 明示されたときだけ渡す（そのときの保護は、agy 側の deny ルールだけ。まだ書いていない）\n+    if (cfg.skipPermissions === true) args.push(\"--dangerously-skip-permissions\");\n+    const found = find();\n+    const child = spawnFn(found.ok ? found.path : \"agy\", args, { cwd: spec.cwd, env: { ...process.env, ...os.tagEnv(spec.agent) }, stdio: [\"pipe\", \"pipe\", \"pipe\"], detached: os.detached, windowsHide: true });\n+    this.child = child;\n+    if (child.pid && !this.procs.add(child.pid)) host.log(\"agy をジョブに入れられなかった（閉じるときは、プロセスの親子をたどって止める）\");\n+    if (this.closed) this.procs.kill(); // 起こしている間に閉じられた\n+    else if (child.pid) host.onSpawn(child.pid);\n+    let buf = \"\";\n+    child.stdout?.on(\"data\", (d) => {\n+      buf += typeof d === \"string\" ? d : String(d);\n+      for (;;) {\n+        const nl = buf.indexOf(\"\\n\");\n+        if (nl < 0) break;\n+        const line = buf.slice(0, nl);\n+        buf = buf.slice(nl + 1);\n+        this.onLine(line);\n+      }\n+    });\n+    child.stderr?.on(\"data\", (d) => {\n+      const t = String(d).trim();\n+      if (!t) return;\n+      this.errText = `${this.errText}\\n${t}`.slice(-2000);\n+      host.log(t.slice(0, 500)); // 許可のソフト拒否などは、ここにだけ出る\n+    });\n+    child.on(\"error\", (e) => this.fail(e));\n+    child.on(\"close\", (code) => this.onExit(code));\n+    const self = this;\n+    this.events = {\n+      [Symbol.asyncIterator]() {\n+        return {\n+          async next(): Promise<IteratorResult<RuntimeEvent>> {\n+            for (;;) {\n+              const it = self.out.shift();\n+              if (it) {\n+                if (\"m\" in it) return { value: it.m, done: false };\n+                if (\"err\" in it) throw it.err;\n+                return { value: undefined, done: true };\n+              }\n+              if (self.ended) return { value: undefined, done: true };\n+              await new Promise<void>((r) => (self.wake = r));\n+              self.wake = null;\n+            }\n+          },\n+          async return(): Promise<IteratorResult<RuntimeEvent>> {\n+            return { value: undefined, done: true };\n+          },\n+        };\n+      },\n+    };\n+  }\n+\n+  private put(it: Out) {\n+    if (this.ended) return;\n+    this.out.push(it);\n+    if (\"err\" in it || \"done\" in it) this.ended = true;\n+    this.wake?.();\n+  }\n+  private emit(m: RuntimeEvent) {\n+    this.put({ m });\n+  }\n+  private finish() {\n+    if (this.ended) return;\n+    this.ended = true;\n+    this.wake?.();\n+  }\n+\n+  send(m: { id: string; text: string; fromHuman: boolean }) {\n+    const stdin = this.child?.stdin;\n+    if (this.closed || !stdin) throw new Error(\"agy の会話が閉じている\");\n+    this.awaiting.push({ id: m.id, text: m.text });\n+    stdin.write(`${JSON.stringify({ event: \"user\", message: { content: m.text } })}\\n`);\n+  }\n+\n+  // agy の stream 入力に control は無いので、プロセスを止める。次に送るときは --conversation で続きから起こす\n+  async interrupt() {\n+    if (this.closed) return;\n+    this.killing = true;\n+    this.procs.kill();\n+    const ids = this.turn;\n+    this.turn = [];\n+    this.awaiting = [];\n+    this.emit({ t: \"turnEnd\", ok: false, interrupted: true, ...(ids.length ? { ids } : {}) });\n+    this.emit({ t: \"state\", busy: false });\n+    this.finish();\n+  }\n+\n+  close() {\n+    this.closed = true;\n+    this.procs.kill();\n+    try {\n+      this.child?.stdin?.end();\n+    } catch {}\n+    this.finish();\n+  }\n+\n+  private onExit(code: number | null) {\n+    if (this.ended) return;\n+    if (this.killing || this.closed) return this.finish();\n+    if (code) {\n+      const tail = this.errText.trim().split(\"\\n\").slice(-3).join(\" / \").slice(0, 400);\n+      return this.fail(new Error(`agy が終了コード ${code} で終わった${tail ? `: ${tail}` : \"\"}`));\n+    }\n+    this.finish();\n+  }\n+  private fail(e: unknown) {\n+    this.put({ err: e });\n+  }\n+\n+  // ---- stream-json の 1 行 → 出来事 ----\n+  private onLine(raw: string) {\n+    if (this.ended) return; // 閉じたあとに届いた行は、取り込まないし書かない\n+    const line = raw.trim();\n+    if (!line) return;\n+    let o: any;\n+    try {\n+      o = JSON.parse(line);\n+    } catch {\n+      this.host.log(`agy の出力を JSON として読めない: ${line.slice(0, 200)}`);\n+      return;\n+    }\n+    if (!o || typeof o !== \"object\") return;\n+    const ev = String(o.event ?? \"\");\n+    const at = Date.now();\n+    if (ev === \"step_update\" && o.step_update?.step_type === \"user_input\") {\n+      // user_input の step は本文を持たないので、書いた本文と配送の ID を hisho の欄に足して写す（届いたことの印にもなる）\n+      const m = this.awaiting.shift();\n+      appendLine(this.path, o, m ? { at, id: m.id, text: m.text } : { at });\n+      if (m) {\n+        this.turn = [m.id];\n+        this.emit({ t: \"taken\", ids: [m.id] });\n+      }\n+      return;\n+    }\n+    appendLine(this.path, o, { at });\n+    if (ev === \"init\") {\n+      if (this.connected) return;\n+      this.connected = true;\n+      this.emit({ t: \"connected\", sessionId: this.spec.sessionId ?? \"\", ...(this.spec.model ? { model: this.spec.model } : {}) });\n+    } else if (ev === \"result\") this.onResult(o.result ?? {});\n+  }\n+\n+  private onResult(r: any) {\n+    const ok = String(r?.status ?? \"\") === \"SUCCESS\";\n+    const usage = usageOf(r?.usage, this.spec.model ?? \"antigravity\");\n+    const ids = this.turn;\n+    this.turn = [];\n+    if (ok) this.emit({ t: \"turnEnd\", ok: true, ...(usage ? { usage } : {}), ...(ids.length ? { ids } : {}) });\n+    else {\n+      const why = String(r?.error ?? \"\").replace(/\\s+/g, \" \").slice(0, 160);\n+      this.emit({\n+        t: \"turnEnd\",\n+        ok: false,\n+        message: `agy のターン異常終了 · ${String(r?.status ?? \"ERROR\")}${why ? `: ${why}` : \"\"}`,\n+        ...(ids.length ? { ids } : {}),\n+        ...(usage ? { usage } : {}),\n+      });\n+    }\n+    // 続けて書いたもの（同時に届いた配送）が残っていれば、まだ手すきではない\n+    if (!this.awaiting.length) this.emit({ t: \"state\", busy: false });\n+  }\n+}\n+\n+// ---------------- ドライバー ----------------\n+\n+// エージェントの家（会話ファイルを探す順）と OS の口は組み立てる側（boot）が渡す\n+export type AntigravityDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => AgyResult };\n+\n+export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {\n+  const spawnFn: SpawnFn = deps.spawn ?? ((cmd, args, o) => spawn(cmd, args, o));\n+  const find = deps.find ?? (() => findAgy());\n+  const reads = new Map<string, ReadState>(); // 会話 ID ごとの読み進み（バイト位置）\n+  const pathOf = (id: string) => findTranscript(deps.homes(), id);\n+  return {\n+    id: \"antigravity\",\n+    preflight() {\n+      const r = find();\n+      return r.ok ? { ok: true } : { ok: false, message: r.message };\n+    },\n+    modelLabel,\n+    effortLabel,\n+    checkDef(d) {\n+      if (d.model !== undefined && !MODEL_RE.test(d.model)) return `model「${d.model}」の形が違う（agy models が出す slug を書く）`;\n+      if (d.effort !== undefined && !EFFORTS.includes(d.effort)) return `effort「${d.effort}」は ${EFFORTS.join(\"・\")} のどれか`;\n+      if (d.driverConfig !== undefined && (typeof d.driverConfig !== \"object\" || d.driverConfig === null)) return \"driverConfig は { skipPermissions: true } の形\";\n+      return null;\n+    },\n+    hasConversation: (id) => !!pathOf(id),\n+    confirmDelivered(id, inputIds) {\n+      const path = pathOf(id);\n+      return path ? seenInTranscript(path, inputIds) : new Set<string>();\n+    },\n+    // readMarks・readMore は付けない（核はどちらも省略できる：取り込みの確かめは「断らない」側に倒れ、全文を開く手が無くなるだけ）\n+    // view（画面に出す名前）は使わない：agy の stream-json は名前を持たず、読み替える相手がいない\n+    readTranscript(id, cursor) {\n+      const path = pathOf(id);\n+      if (!path) return { items: [], next: cursor ?? \"0\" };\n+      let st = reads.get(id);\n+      if (cursor === undefined || !st || String(st.offset) !== cursor) reads.set(id, (st = newReadState(cursor === undefined ? 0 : Number(cursor) || 0)));\n+      return { items: readConv(path, id, st), next: String(st.offset) };\n+    },\n+    release: (id) => void reads.delete(id),\n+    start(spec, host) {\n+      return new AgySession(spec, host, spawnFn, deps.os, find);\n+    },\n+    reap(saved) {\n+      // 番号が使い回されていないことをコマンドラインで確かめる。agy のコマンドラインには hisho の会話 ID が無い（agy 自身の会話 ID だけ）ので、形で見る\n+      const cmd = saved.pid ? deps.os.cmdlineOf(saved.pid) : \"\";\n+      if (saved.pid && cmd.includes(\"agy\") && cmd.includes(\"--input-format\")) deps.os.killTree(saved.pid);\n+    },\n+    // agy に hisho のメモリの置き場所を教える口は無い（agy のメモリは agy 側が持つ）。道具を渡すリーフで決め直す\n+    async attachMemory() {},\n+  };\n+}\ndiff --git a/engine/lib/adapters/antigravity/transcript.ts b/engine/lib/adapters/antigravity/transcript.ts\nnew file mode 100644\nindex 00000000..46991401\n--- /dev/null\n+++ b/engine/lib/adapters/antigravity/transcript.ts\n@@ -0,0 +1,161 @@\n+// hisho が持つ Antigravity の会話ファイル（<agentHome>/antigravity/<会話ID>.jsonl）。\n+// agy は stream-json を吐くが、会話の保存形式は未確認なので読まない。ドライバーが受け取った行を 1 行ずつ写し、\n+// hisho が要る欄（時刻・届けた配送の ID と本文）を hisho の欄に足す。画面に出す形も、このファイルから作る\n+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync } from \"node:fs\";\n+import { dirname, join } from \"node:path\";\n+import { unescapeBody } from \"../../core/envelope.ts\";\n+import type { Item, Tone } from \"../../core/item.ts\";\n+\n+export const transcriptIn = (agentHome: string, id: string) => join(agentHome, \"antigravity\", `${id}.jsonl`);\n+\n+// 会話 ID しか受け取らない口（hasConversation・readTranscript）のために、エージェントの家を順に見てファイルを探す\n+export function findTranscript(homes: string[], id: string): string | null {\n+  for (const h of homes) {\n+    const p = transcriptIn(h, id);\n+    if (existsSync(p)) return p;\n+  }\n+  return null;\n+}\n+\n+// 1 行追記する。tag は hisho の欄（at はミリ秒。user_input は届けた配送の id と本文も）。agy の出力そのものは変えない\n+export function appendLine(path: string, line: object, tag: { at: number; id?: string; text?: string }) {\n+  mkdirSync(dirname(path), { recursive: true });\n+  appendFileSync(path, `${JSON.stringify({ ...line, hisho: tag })}\\n`);\n+}\n+\n+// 前の会話の agy の ID（--conversation に渡す）。init か、各行の conversation_id。無ければ空\n+export function agyConversationIn(path: string): string {\n+  let text = \"\";\n+  try {\n+    text = readFileSync(path, \"utf8\");\n+  } catch {\n+    return \"\";\n+  }\n+  const lines = text.split(\"\\n\");\n+  for (let i = lines.length - 1; i >= 0; i--) {\n+    if (!lines[i].includes(\"conversation_id\")) continue;\n+    try {\n+      const o = JSON.parse(lines[i]);\n+      const id = o?.conversation_id ?? o?.[o?.event]?.conversation_id;\n+      if (typeof id === \"string\" && id) return id;\n+    } catch {}\n+  }\n+  return \"\";\n+}\n+\n+// 届けたもの（配送の ID）がファイルに出ているか。user_input の行の hisho.id だけを見る\n+export function seenInTranscript(path: string, ids: string[]): Set<string> {\n+  const found = new Set<string>();\n+  if (!ids.length) return found;\n+  const want = new Set(ids);\n+  let text = \"\";\n+  try {\n+    text = readFileSync(path, \"utf8\");\n+  } catch {\n+    return found;\n+  }\n+  for (const line of text.split(\"\\n\")) {\n+    if (!ids.some((id) => line.includes(id))) continue;\n+    try {\n+      const id = JSON.parse(line)?.hisho?.id;\n+      if (typeof id === \"string\" && want.has(id)) found.add(id);\n+    } catch {}\n+  }\n+  return found;\n+}\n+\n+// ---------------- 画面に出す形 ----------------\n+\n+// 画面に出す 1 行の元。囲みから作ったものは from・tone も付く\n+type Part = Pick<Item, \"kind\" | \"text\"> & { from?: string; tone?: Tone };\n+\n+const WRAP_RE = /^<workspace-message from=\"([^\"]*)\"[^>]*>\\n?([\\s\\S]*?)\\n?<\\/workspace-message>$/;\n+\n+// 届けた本文を、誰からのものかに分ける（Claude Code の会話ファイルを読む側と同じ見分け方）\n+function partOf(raw: string): Part {\n+  const s = raw.trim();\n+  const w = s.match(WRAP_RE);\n+  if (!w) return { kind: \"user\", text: s };\n+  const body = unescapeBody(w[2]);\n+  if (w[1] === \"サーバー\") return { kind: \"notice\", text: body.split(\"\\n\")[0].slice(0, 120), tone: \"warn\" };\n+  return { kind: \"peer-in\", from: w[1], text: body };\n+}\n+\n+// 道具の 1 行（呼び出しの主な引数と、失敗したか）。全文は持たない（readMore を付けないので、押して開く先がない）\n+function toolPart(name: string, info: any): Part {\n+  const p = info?.parameters ?? {};\n+  const pick = p.CommandLine ?? p.command ?? p.path ?? p.file_path ?? p.pattern ?? p.query ?? p.url ?? p.text ?? p.prompt;\n+  const s = (typeof pick === \"string\" ? pick : JSON.stringify(p)).replace(/\\s+/g, \" \").slice(0, 160);\n+  return { kind: \"tool\", text: `${name}: ${s}${info?.error ? \"（失敗）\" : \"\"}` };\n+}\n+\n+// 会話ファイルをどこまで読んだか（バイト位置）と、途中の text_delta の溜まり（step_index ごと）。\n+// agent_response は ACTIVE で少しずつ来て DONE で終わるので、DONE の行まで溜めてから 1 行にする\n+export type ReadState = { offset: number; acc: Map<number, string> };\n+export const newReadState = (offset = 0): ReadState => ({ offset, acc: new Map() });\n+\n+// 前回の続きから、改行で終わった行だけ読んで項目にする（書きかけの行は次回）。id は会話 ID（項目の id の頭に付ける）\n+export function readTranscript(path: string, id: string, st: ReadState): Item[] {\n+  const items: Item[] = [];\n+  let size = 0;\n+  try {\n+    size = statSync(path).size;\n+  } catch {\n+    return items;\n+  }\n+  if (size < st.offset) st.offset = 0;\n+  if (size === st.offset) return items;\n+  let buf: Buffer;\n+  try {\n+    const fd = openSync(path, \"r\");\n+    try {\n+      buf = Buffer.alloc(size - st.offset);\n+      buf = buf.subarray(0, readSync(fd, buf, 0, buf.length, st.offset));\n+    } finally {\n+      closeSync(fd);\n+    }\n+  } catch {\n+    return items;\n+  }\n+  const end = buf.lastIndexOf(0x0a);\n+  if (end < 0) return items; // まだ書き終わっていない\n+  st.offset += end + 1;\n+  for (const raw of buf.toString(\"utf8\", 0, end + 1).split(\"\\n\")) {\n+    if (!raw.trim()) continue;\n+    let o: any;\n+    try {\n+      o = JSON.parse(raw);\n+    } catch {\n+      continue;\n+    }\n+    const item = itemOf(o, id, st);\n+    if (item) items.push(item);\n+  }\n+  return items;\n+}\n+\n+function itemOf(o: any, id: string, st: ReadState): Item | null {\n+  if (o?.event !== \"step_update\") return null;\n+  const s = o.step_update ?? {};\n+  const ts = typeof o.hisho?.at === \"number\" ? new Date(o.hisho.at).toISOString() : new Date().toISOString();\n+  const idx = Number(s.step_index) || 0;\n+  const step = String(s.step_type ?? \"\");\n+  if (step === \"user_input\") {\n+    // 本文は agy の step に無いので、送ったときに写した hisho.text から作る\n+    if (s.state !== \"DONE\" || typeof o.hisho?.text !== \"string\") return null;\n+    return { id: `${id}:u${idx}`, ts, ...partOf(o.hisho.text) };\n+  }\n+  if (step === \"agent_response\") {\n+    const add = typeof s.text_delta === \"string\" ? s.text_delta : \"\";\n+    if (add) st.acc.set(idx, (st.acc.get(idx) ?? \"\") + add);\n+    if (s.state !== \"DONE\") return null;\n+    const text = (st.acc.get(idx) ?? \"\").trim();\n+    st.acc.delete(idx);\n+    return text ? { id: `${id}:a${idx}`, ts, kind: \"assistant\", text } : null;\n+  }\n+  if (step === \"tool\" && s.state === \"DONE\") {\n+    const name = String(s.tool_info?.name ?? s.tool_name ?? \"\");\n+    return { id: `${id}:t${idx}`, ts, ...toolPart(name, s.tool_info), tool: name };\n+  }\n+  return null;\n+}\ndiff --git a/engine/lib/boot/wire.ts b/engine/lib/boot/wire.ts\nindex 1773ac7f..84ce516a 100644\n--- a/engine/lib/boot/wire.ts\n+++ b/engine/lib/boot/wire.ts\n@@ -1,11 +1,15 @@\n-// つなぎ合わせ（boot）：使う実行体（Claude Code）のドライバーと定義の読み方を登録し、核の出来事を画面（WebSocket）につなぐ。\n+// つなぎ合わせ（boot）：使う実行体（Claude Code・Antigravity）のドライバーと定義の読み方を登録し、核の出来事を画面（WebSocket）につなぐ。\n // 置き場所（ROOT・Claude Code の置き場所）を知るのは boot だけなので、ここで決めて渡す。サーバーの入口（server.ts）が最初に読み込む\n+import { readdirSync } from \"node:fs\";\n+import { join } from \"node:path\";\n+import { antigravityDefReader } from \"../adapters/antigravity/definition.ts\";\n+import { antigravityDriver } from \"../adapters/antigravity/driver.ts\";\n import { claudeDefReader } from \"../adapters/claude-code/definition.ts\";\n import { claudeDriver } from \"../adapters/claude-code/driver.ts\";\n import { claudeDir, transcriptPathOf } from \"../adapters/claude-code/claude-home.ts\";\n import { broadcast, changed } from \"../web/hub.ts\";\n import { setSecretaryBase } from \"../app/agents.ts\";\n-import { ROOT } from \"../app/paths.ts\";\n+import { AGENTS_DIR, ROOT, SECRETARY } from \"../app/paths.ts\";\n import { coreEvents, registerDriver } from \"../app/session.ts\";\n import { bridge } from \"../web/bridge.ts\";\n import { processHost } from \"./os-host.ts\";\n@@ -13,5 +17,16 @@ import { baseOpenPath, baseText } from \"./assets.ts\";\n \n const claude = claudeDir();\n registerDriver(claudeDriver({ transcriptPath: transcriptPathOf(claude, ROOT), claudeDir: claude, os: processHost }), claudeDefReader);\n+\n+// Antigravity の会話ファイルはエージェントの家の下（<agentHome>/antigravity/<会話ID>.jsonl）。読み出しは会話 ID しか受け取らないので、家を順に探す\n+const agentHomes = () => {\n+  const homes = [join(ROOT, SECRETARY)];\n+  try {\n+    for (const d of readdirSync(AGENTS_DIR, { withFileTypes: true })) if (d.isDirectory() && !d.name.startsWith(\"_\")) homes.push(join(AGENTS_DIR, d.name));\n+  } catch {}\n+  return homes;\n+};\n+registerDriver(antigravityDriver({ homes: agentHomes, os: processHost }), antigravityDefReader);\n+\n bridge(coreEvents, { broadcast, changed });\n setSecretaryBase(() => baseText(\"common/secretary.md\"), baseOpenPath(\"common/secretary.md\")); // 秘書の定義の前につなぐ共通の部分（base/）\ndiff --git a/engine/test/antigravity.test.ts b/engine/test/antigravity.test.ts\nnew file mode 100644\nindex 00000000..6ad334fb\n--- /dev/null\n+++ b/engine/test/antigravity.test.ts\n@@ -0,0 +1,303 @@\n+// Antigravity の実行体（adapters/antigravity）の試験。本物の agy は無い環境でも動くよう、子のプロセスは偽物にして、\n+// stream-json のやり取り（起こす引数・送信・出来事への写し・自前 JSONL の読み出し・再開）を確かめる\n+import \"./preload.ts\";\n+import { afterAll, describe, expect, test } from \"bun:test\";\n+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from \"node:fs\";\n+import { tmpdir } from \"node:os\";\n+import { join } from \"node:path\";\n+import { PassThrough } from \"node:stream\";\n+import { findAgy } from \"../lib/adapters/antigravity/agy-path.ts\";\n+import { antigravityDefReader } from \"../lib/adapters/antigravity/definition.ts\";\n+import { antigravityDriver, effortLabel, modelLabel } from \"../lib/adapters/antigravity/driver.ts\";\n+import type { LaunchSpec, ProcessHost, RuntimeEvent, RuntimeHost, RuntimeSession } from \"../lib/core/ports.ts\";\n+\n+const root = mkdtempSync(join(tmpdir(), \"aw-antigravity-\"));\n+afterAll(() => rmSync(root, { recursive: true, force: true }));\n+\n+const tick = (ms = 1) => new Promise((r) => setTimeout(r, ms));\n+\n+// 試験ごとに別のエージェントの家（同じ会話 ID でも、前の試験の会話ファイルを読まない）\n+let seq = 0;\n+const homeOf = () => join(root, `home-${++seq}`);\n+\n+// 偽の子：stdin に書かれたものを記録し、emit で流した行を agy の stdout として読ませる\n+class FakeChild {\n+  stdout = new PassThrough();\n+  stderr = new PassThrough();\n+  written: string[] = [];\n+  stdin = { write: (s: string) => void this.written.push(s), end: () => {} };\n+  pid = 4242;\n+  private closes: ((code: number | null) => void)[] = [];\n+  private errors: ((e: unknown) => void)[] = [];\n+  on(e: string, f: (a?: any) => void) {\n+    if (e === \"close\") this.closes.push(f);\n+    else this.errors.push(f);\n+  }\n+  emit(line: object) {\n+    this.stdout.write(`${JSON.stringify(line)}\\n`);\n+  }\n+  exit(code: number | null = 0) {\n+    for (const f of this.closes) f(code);\n+  }\n+}\n+\n+const host = (logs: string[] = []): RuntimeHost => ({ requestPermission: async () => ({ decision: \"deny\" }), log: (s) => void logs.push(s), onSpawn() {} });\n+\n+function fakeOs(killed: string[] = []) {\n+  const os: ProcessHost = {\n+    detached: true,\n+    tagEnv: (a) => ({ HISHO_TEST_PROC: `S/${a}` }),\n+    group: (a) => ({ add: () => true, kill: () => void killed.push(`group:${a}`) }),\n+    killTree: (pid) => void killed.push(`tree:${pid}`),\n+    cmdlineOf: () => \"\",\n+  };\n+  return os;\n+}\n+\n+function mk(home: string) {\n+  const made: FakeChild[] = [];\n+  const calls: { cmd: string; args: string[]; o: { cwd: string } }[] = [];\n+  const killed: string[] = [];\n+  const d = antigravityDriver({\n+    homes: () => [home],\n+    os: fakeOs(killed),\n+    find: () => ({ ok: true, path: \"/usr/local/bin/agy\" }),\n+    spawn: (cmd, args, o) => {\n+      const c = new FakeChild();\n+      made.push(c);\n+      calls.push({ cmd, args, o });\n+      return c;\n+    },\n+  });\n+  const spec = (over: Partial<LaunchSpec> = {}): LaunchSpec => ({\n+    agent: \"bob\",\n+    sessionId: \"conv-1\",\n+    resume: false,\n+    title: \"ボブ\",\n+    cwd: root,\n+    instructions: \"i\",\n+    model: \"gemini-4-hydrogen-high\",\n+    effort: \"high\",\n+    tools: [],\n+    toolInstructions: \"\",\n+    toolKits: [],\n+    memoryDir: join(root, \"memory\"),\n+    agentHome: home,\n+    hishoHome: join(root, \"hisho\"),\n+    ...over,\n+  });\n+  return { d, made, calls, killed, spec };\n+}\n+\n+async function take(rt: RuntimeSession, n: number): Promise<RuntimeEvent[]> {\n+  const it = rt.events[Symbol.asyncIterator]();\n+  const out: RuntimeEvent[] = [];\n+  for (let i = 0; i < n; i++) {\n+    const r = await it.next();\n+    if (r.done) break;\n+    out.push(r.value);\n+  }\n+  return out;\n+}\n+\n+const userStep = (idx: number) => ({ event: \"step_update\", step_update: { conversation_id: \"agy-1\", step_index: idx, state: \"DONE\", step_type: \"user_input\" } });\n+const textStep = (idx: number, delta: string, state: \"ACTIVE\" | \"DONE\") => ({ event: \"step_update\", step_update: { conversation_id: \"agy-1\", step_index: idx, state, step_type: \"agent_response\", text_delta: delta } });\n+const result = (status = \"SUCCESS\", ok = true) => ({\n+  event: \"result\",\n+  result: {\n+    conversation_id: \"agy-1\",\n+    status,\n+    response: \"ok\",\n+    ...(ok ? {} : { error: \"model not found\" }),\n+    usage: { input_tokens: 10, output_tokens: 4, thinking_tokens: 2, cache_read_tokens: 3, total_tokens: 14 },\n+  },\n+});\n+\n+describe(\"起こす・送る・出来事に訳す\", () => {\n+  test(\"起動の引数は仕様どおり。送信は stdin の user イベント\", () => {\n+    const { d, made, calls, spec } = mk(homeOf());\n+    const rt = d.start(spec(), host());\n+    expect(calls[0].cmd).toBe(\"/usr/local/bin/agy\");\n+    expect(calls[0].args).toEqual([\"--input-format\", \"stream-json\", \"--output-format\", \"stream-json\", \"--model\", \"gemini-4-hydrogen-high\", \"--effort\", \"high\"]);\n\n```\n\n*[Diff truncated at 30000 characters due to size]*",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-12T11:55:32Z",
+        "event_type": "pr_diff",
+        "id": "pr-218-diff",
+        "layer": "github-context",
+        "sha": "41b291f9",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "Reviewer requested two fixes. Applying them:\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b6b056bbb7f8a136",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && python3 - <<'PY'\\np='engine/lib/adapters/antigravity/driver.ts'\\ns=open(p).read()\\n\\n# 1. 同じターンに取り込んだ配送を全部覚える\\ns=s.replace(\\\"\\\"\\\"        this.turn = [m.id];\\n        this.emit({ t: \\\"taken\\\", ids: [m.id] });\\\"\\\"\\\",\\\"\\\"\\\"        this.turn.push(m.id);\\n        this.emit({ t: \\\"taken\\\", ids: [m.id] });\\\"\\\"\\\")\\n\\n# 2. stdout は文字ではなくバイトで来る。チャンクの切れ目が文字の切れ目とは限らないので、StringDecoder でつなぐ\\ns=s.replace(\\\"\\\"\\\"import { spawn } from \\\"node:child_process\\\";\\n\\\"\\\"\\\",\\\"\\\"\\\"import { spawn } from \\\"node:child_process\\\";\\nimport { StringDecoder } from \\\"node:string_decoder\\\";\\n\\\"\\\"\\\")\\ns=s.replace(\\\"\\\"\\\"    let buf = \\\"\\\";\\n    child.stdout?.on(\\\"data\\\", (d) => {\\n      buf += typeof d === \\\"string\\\" ? d : String(d);\\\"\\\"\\\",\\\"\\\"\\\"    // パイプのチャンクは文字の途中で切れる（日本語の 3 バイトが割れる）。StringDecoder が端数を持ち越すので、\\n    // 化けた文字（U+FFFD）を自前の会話ファイルに書かない\\n    const dec = new StringDecoder(\\\"utf8\\\");\\n    let buf = \\\"\\\";\\n    child.stdout?.on(\\\"data\\\", (d) => {\\n      buf += typeof d === \\\"string\\\" ? d : dec.write(d);\\\"\\\"\\\")\\nopen(p,'w').write(s)\\nPY\\ngrep -n \\\"turn.push\\\\|StringDecoder\\\\|dec.write\\\" engine/lib/adapters/antigravity/driver.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The reviewer asked for two changes:\n\n1. `this.turn = [m.id]` → `this.turn.push(m.id)` (multiple deliveries in one turn), plus a test where two sends land in one result's turnEnd.ids containing both.\n2. UTF-8 chunk splitting: use `StringDecoder`.\n\nWait, on point 1: careful. My design assumed each stdin line becomes its own turn (docs show one result per prompt). The reviewer says `deliver()` sends without waiting, so two messages can be in flight. If agy processes each prompt as its own turn, then each result corresponds to one user_input, so `turn` holding one id is right. But the reviewer's concern: if a single turn takes in two user_inputs (e.g. agy coalesces prompts into one turn — the docs' piped example shows one result per prompt, so probably not coalescing). Hmm, but the reviewer notes `delivery.ts:488-490` marks `ids` failed and the rest settle as ok.\n\nTheir instruction is explicit: \"`this.turn.push(m.id)` に変えてください。偽の子で 2 通を続けて送り、1 つの `result` の `turnEnd.ids` に両方が入る試験を足してください。\"\n\nHmm, but if two user_input events arrive and only one result, then on my `onResult` I clear `turn` — with push, the second turn's user_input would... wait, if two `user_input` events arrive before a result, push accumulates both; the result's ids = both. That's what the reviewer wants. If each gets its own result, push gives one each (since turn is cleared per result). Both behaviours are correct with `push`. So `push` is strictly more robust. Good, do it.\n\nBut wait: after `onResult`, `turn = []`. If a second user_input arrives *after* the first result (separate turns), fine.\n\nHmm, one more consideration with push: if agy emits one `user_input` step per turn but the result comes after the first, and a second prompt's user_input arrives before... ordering handled.\n\n2. StringDecoder. My `stderr` also does `String(d)` — reviewer only flagged stdout, but stderr could also split UTF-8 (log lines). Should I use a decoder there too? The reviewer didn't ask. Keep the change minimal: stdout with `StringDecoder`. For stderr, `String(d)` could produce replacement chars in logs — cosmetic only. Minimal is better; but consistency... I'll fix stdout only as asked (and note why stderr isn't: it's only logged, never stored). Actually, a split UTF-8 in stderr just mangles a log line. Leave it.\n\nAlso the test: `FakeChild.emit` writes a JS string, so the decoder path isn't exercised. Add a test writing raw bytes split mid-character: `child.stdout.write(Buffer.from(json, \"utf8\").subarray(0, cut))` then the rest. Then assert the transcript text has no U+FFFD and equals the expected Japanese text.\n\nImplementation in driver:\n\n```ts\nimport { StringDecoder } from \"node:string_decoder\";\n...\nconst dec = new StringDecoder(\"utf8\");\nlet buf = \"\";\nchild.stdout?.on(\"data\", (d) => {\n  buf += typeof d === \"string\" ? d : dec.write(d);\n  ...\n});\n```\nCareful: `dec.write(d)` where d is a Buffer. If d is a string (fake tests pass strings sometimes) we use it directly. Also, a mixed case: if a string chunk arrives between byte chunks, the decoder's pending bytes are... edge case; ignore.\n\nHmm, one subtlety: `dec.write()` with a Uint8Array works.\n\nNow write the test for the UTF-8 split. Which JSON line to split? The agent_response text line containing Japanese, e.g. `{\"event\":\"step_update\",...text_delta:\"日本語の本文\"}`. Write the buffer in two parts at a byte offset that lands inside a multi-byte character. E.g. find the byte index of \"本\" in the encoded buffer and cut at index+1.\n\nThen the transcript read should give assistant text \"日本語の本文\" with no \"\\ufffd\".\n\nAlso: does the `buf` splitting logic handle a chunk boundary in the middle of a line? Yes, it accumulates until newline.\n\nLet me implement:\n\nTest:\n```ts\ntest(\"stdout のチャンクが文字の途中で切れても、本文が化けない\", async () => {\n  const { d, made, spec } = mk(homeOf());\n  const rt = d.start(spec(), host());\n  const child = made[0];\n  const line = `${JSON.stringify(textStep(1, \"日本語の本文です\", \"DONE\"))}\\n`;\n  const bytes = Buffer.from(line, \"utf8\");\n  const cut = bytes.indexOf(Buffer.from(\"本\", \"utf8\")) + 1; // 「本」の 3 バイトの途中\n  child.stdout.write(bytes.subarray(0, cut));\n  await tick();\n  child.stdout.write(bytes.subarray(cut));\n  await tick();\n  const view = { label: \"ボブ\", labelOf: (n: string) => n };\n  const items = d.readTranscript(\"conv-1\", undefined, view).items;\n  expect(items.map((i) => i.text)).toEqual([\"日本語の本文です\"]);\n  expect(items.some((i) => i.text.includes(\"\\ufffd\"))).toBe(false);\n  rt.close();\n});\n```\nNote: textStep's conversation_id \"agy-1\", step_index 1, state DONE. The transcript read only needs the JSONL file to exist (appendLine created it). `d.readTranscript(\"conv-1\", ...)` resolves path via homes → home. ✓ Also the first partial chunk: since writing is async (PassThrough data events on nextTick), the two writes may arrive as separate chunks — good. But PassThrough may merge them if not flushed between; `await tick()` after the first write flushes the first data event before the second write. ✓\n\nAlso test 1: two sends in one turn:\n```ts\ntest(\"同じターンに取り込んだ配送は、全部 turnEnd.ids に入る\", async () => {\n  const { d, made, spec } = mk(homeOf());\n  const rt = d.start(spec(), host());\n  rt.send({ id: \"d-1\", text: \"1 通目\", fromHuman: true });\n  rt.send({ id: \"d-2\", text: \"2 通目\", fromHuman: true });\n  const child = made[0];\n  child.emit({ event: \"init\", conversation_id: \"agy-1\", init: {} });\n  child.emit(userStep(0));\n  child.emit(userStep(1));\n  child.emit(result());\n  await tick();\n  const ev = await take(rt, 4); // connected, taken, taken, turnEnd\n  expect(ev.map((e) => e.t)).toEqual([\"connected\", \"taken\", \"taken\", \"turnEnd\"]);\n  expect(ev[3]).toMatchObject({ t: \"turnEnd\", ok: true, ids: [\"d-1\", \"d-2\"] });\n  rt.close();\n});\n```\nCareful: with two sends in `awaiting` and one result, `awaiting.length` is 0 after both user_inputs → state busy:false also emitted → 5 events. Let me count: connected, taken(d-1), taken(d-2), turnEnd, state → 5. I'll take 5 and assert the turnEnd ids.\n\nAlso there's an issue: previously the failure test asserts `ids: [\"d-1\"]` — unaffected.\n\nLet me also double check the `taken` emission with push: `this.turn.push(m.id)` then `emit({t:\"taken\", ids:[m.id]})` — fine.\n\nNow implement and re-run tests: focused + full suite. Then commit and push (update the PR body? The change fixes review findings; per re-entry rules, I should call `update_pr` with a body describing the change as it now stands. The PR body is otherwise accurate; I should add the two fixes and the new tests. Then the PR's reviewer line stays; will a reviewer be dispatched again? The re-entry flow: after pushing, CI runs and dispatches reviewer again presumably.)\n\nLet me implement.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_aeab25f8-086f-41de-8604-682f9bc24307",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"6:import { StringDecoder } from \\\"node:string_decoder\\\";\\n90:    // パイプのチャンクは文字の途中で切れる（日本語の 3 バイトが割れる）。StringDecoder が端数を持ち越すので、\\n92:    const dec = new StringDecoder(\\\"utf8\\\");\\n95:      buf += typeof d === \\\"string\\\" ? d : dec.write(d);\\n214:        this.turn.push(m.id);\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":442}",
+      "tool_call_id": "chatcmpl-tool-b6b056bbb7f8a136"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9e0a2c5f2b66bf10",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && python3 - <<'PY'\\np='engine/test/antigravity.test.ts'\\ns=open(p).read()\\n\\nanchor = \\\"\\\"\\\"  test(\\\"失敗した result は ok:false と理由。ids で、そのターンが取り込んだ配送を知らせる\\\", async () => {\\\"\\\"\\\"\\nnew_tests = \\\"\\\"\\\"  test(\\\"同じターンに取り込んだ配送は、全部 turnEnd.ids に入る\\\", async () => {\\n    const { d, made, spec } = mk(homeOf());\\n    const rt = d.start(spec(), host());\\n    rt.send({ id: \\\"d-1\\\", text: \\\"1 通目\\\", fromHuman: true });\\n    rt.send({ id: \\\"d-2\\\", text: \\\"2 通目\\\", fromHuman: true });\\n    const child = made[0];\\n    child.emit({ event: \\\"init\\\", conversation_id: \\\"agy-1\\\", init: {} });\\n    child.emit(userStep(0));\\n    child.emit(userStep(1));\\n    child.emit(result());\\n    await tick();\\n    const ev = await take(rt, 5);\\n    expect(ev.map((e) => e.t)).toEqual([\\\"connected\\\", \\\"taken\\\", \\\"taken\\\", \\\"turnEnd\\\", \\\"state\\\"]);\\n    expect(ev[3]).toMatchObject({ t: \\\"turnEnd\\\", ok: true, ids: [\\\"d-1\\\", \\\"d-2\\\"] });\\n    // 届いた印も 2 通とも残る（user_input の行に、それぞれの配送 ID を写している）\\n    expect([...d.confirmDelivered(\\\"conv-1\\\", [\\\"d-1\\\", \\\"d-2\\\"])].sort()).toEqual([\\\"d-1\\\", \\\"d-2\\\"]);\\n    rt.close();\\n  });\\n\\n  test(\\\"stdout のチャンクが文字の途中で切れても、本文が化けない\\\", async () => {\\n    const { d, made, spec } = mk(homeOf());\\n    const rt = d.start(spec(), host());\\n    const line = `${JSON.stringify(textStep(1, \\\"日本語の本文です\\\", \\\"DONE\\\"))}\\\\\\\\n`;\\n    const bytes = Buffer.from(line, \\\"utf8\\\");\\n    const cut = bytes.indexOf(Buffer.from(\\\"本\\\", \\\"utf8\\\")) + 1; // 「本」の 3 バイトの途中で切る\\n    made[0].stdout.write(bytes.subarray(0, cut));\\n    await tick();\\n    made[0].stdout.write(bytes.subarray(cut));\\n    await tick();\\n    const items = d.readTranscript(\\\"conv-1\\\", undefined, { label: \\\"ボブ\\\", labelOf: (n: string) => n }).items;\\n    expect(items.map((i) => i.text)).toEqual([\\\"日本語の本文です\\\"]);\\n    rt.close();\\n  });\\n\\n\\\"\\\"\\\"\\nassert anchor in s\\ns = s.replace(anchor, new_tests + anchor)\\nopen(p,'w').write(s)\\nPY\\nbun test engine/test/antigravity.test.ts 2>&1 | tail -25\", \"timeout_seconds\": 300}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"bun test v1.4.2 (744846f84)\\n\\nengine/test/antigravity.test.ts:\\n(pass) 起こす・送る・出来事に訳す > 起動の引数は仕様どおり。送信は stdin の user イベント [1.44ms]\\n(pass) 起こす・送る・出来事に訳す > init → connected、user_input → taken、result → turnEnd と手すき。usage は累計で写す [2.64ms]\\n(pass) 起こす・送る・出来事に訳す > 自前の JSONL：送った本文と応答・道具の行が、会話 ID で読める項目になる [2.41ms]\\n(pass) 起こす・送る・出来事に訳す > 同じターンに取り込んだ配送は、全部 turnEnd.ids に入る [1.54ms]\\n(pass) 起こす・送る・出来事に訳す > stdout のチャンクが文字の途中で切れても、本文が化けない [2.65ms]\\n(pass) 起こす・送る・出来事に訳す > 失敗した result は ok:false と理由。ids で、そのターンが取り込んだ配送を知らせる [1.42ms]\\n(pass) 続き・止める > 続きは、前の会話ファイルの agy の ID を --conversation で開く。無ければ新しい会話 [0.42ms]\\n(pass) 続き・止める > 中断はプロセスを止め、ターンの終わり（中断）と手すきを知らせて、出来事の列を終える [1.65ms]\\n(pass) 続き・止める > close はプロセスを止め、以後の送信を断り、出来事の列を終える [0.26ms]\\n(pass) 続き・止める > 落ちた（結果を出さずに異常終了した）ときは、理由を例外として流す [1.41ms]\\n(pass) 続き・止める > reap は、コマンドラインが agy の stream 入力だと分かるときだけ残りを止める [0.09ms]\\n(pass) 定義の読み方・表示名・置き場所 > model・effort を確かめ、skipPermissions を driverConfig に写す（既定は書かない） [0.15ms]\\n(pass) 定義の読み方・表示名・置き場所 > --dangerously-skip-permissions は既定で渡さない。driverConfig で明示したときだけ渡す [0.15ms]\\n(pass) 定義の読み方・表示名・置き場所 > readMarks・readMore は持たない（核はこの 2 つが無くても動く） [0.03ms]\\n(pass) 定義の読み方・表示名・置き場所 > 表示名は slug を短くする [0.17ms]\\n(pass) 定義の読み方・表示名・置き場所 > agy は PATH か HISHO_AGY から探す。無ければ入れ方を添えて止める [0.34ms]\\n\\n 16 pass\\n 0 fail\\n 46 expect() calls\\nRan 16 tests across 1 file. [32.00ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":243}",
+      "tool_call_id": "chatcmpl-tool-9e0a2c5f2b66bf10"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b7689cbe676b8fdb",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && cp engine/lib/adapters/antigravity/driver.ts /tmp/driver.ts.good && python3 - <<'PY'\\np='engine/lib/adapters/antigravity/driver.ts'\\ns=open(p).read()\\ns=s.replace('buf += typeof d === \\\"string\\\" ? d : dec.write(d);','buf += typeof d === \\\"string\\\" ? d : String(d);')\\nopen(p,'w').write(s)\\nPY\\nbun test engine/test/antigravity.test.ts 2>&1 | grep -E \\\"化けない|pass|fail\\\" | tail -5; cp /tmp/driver.ts.good engine/lib/adapters/antigravity/driver.ts; echo '--- restored'; grep -n \\\"dec.write\\\" engine/lib/adapters/antigravity/driver.ts\", \"timeout_seconds\": 300}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "16 pass. But let me verify the UTF-8 test actually catches the bug — i.e. that it fails with the old `String(d)` code. Quick check: temporarily revert the decoder in a scratch copy? I can test by running a small script that simulates both. Better: temporarily patch the file, run the test, expect failure, then restore. That proves the test has teeth.\n\nLet me do it carefully with python (patch → run → restore from git stash? file is committed, so `git checkout -- <path>` is a git mutation... blocked? `git checkout --` mutates the worktree; likely blocked by the guard. Instead save a copy of the file content in /tmp, patch, run, restore by copying back.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_7b6697e8-982c-4a25-95e9-d47e4b1dc047",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"(pass) 定義の読み方・表示名・置き場所 > readMarks・readMore は持たない（核はこの 2 つが無くても動く） [0.04ms]\\n(pass) 定義の読み方・表示名・置き場所 > 表示名は slug を短くする [0.15ms]\\n(pass) 定義の読み方・表示名・置き場所 > agy は PATH か HISHO_AGY から探す。無ければ入れ方を添えて止める [0.34ms]\\n 15 pass\\n 1 fail\\n--- restored\\n95:      buf += typeof d === \\\"string\\\" ? d : dec.write(d);\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":216}",
+      "tool_call_id": "chatcmpl-tool-b7689cbe676b8fdb"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-809ef3d5502a7d7e",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && cp engine/lib/adapters/antigravity/driver.ts /tmp/driver.ts.good && python3 - <<'PY'\\np='engine/lib/adapters/antigravity/driver.ts'\\ns=open(p).read()\\ns=s.replace('this.turn.push(m.id);','this.turn = [m.id];')\\nopen(p,'w').write(s)\\nPY\\nbun test engine/test/antigravity.test.ts 2>&1 | grep -E \\\"全部 turnEnd|pass$|fail$| pass| fail\\\" | tail -4; cp /tmp/driver.ts.good engine/lib/adapters/antigravity/driver.ts; echo '--- restored'; grep -n \\\"this.turn.push\\\" engine/lib/adapters/antigravity/driver.ts; bun test engine/test/antigravity.test.ts 2>&1 | tail -4\", \"timeout_seconds\": 300}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The new UTF-8 test fails with the old code (1 fail) and passes with the fix — the test has teeth.\n\nSimilarly verify the `turn.push` fix has teeth: with `this.turn = [m.id]`, the new two-delivery test should fail. Quick check.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_576e351f-b3e6-45ec-acb2-1dae67f7bf90",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"(fail) 起こす・送る・出来事に訳す > 同じターンに取り込んだ配送は、全部 turnEnd.ids に入る [1.70ms]\\n 15 pass\\n 1 fail\\n--- restored\\n214:        this.turn.push(m.id);\\n 16 pass\\n 0 fail\\n 46 expect() calls\\nRan 16 tests across 1 file. [32.00ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":252}",
+      "tool_call_id": "chatcmpl-tool-809ef3d5502a7d7e"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b91db218703c77c3",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | grep -E \\\"^ [0-9]+ (pass|fail|skip)|\\\\(fail\\\\)\\\" | tail -5\", \"timeout_seconds\": 2400}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Both new tests fail against the old code and pass with the fix.\n\nNow run the full suite as CI does, then commit, push, and update the PR body (re-entry rule: `update_pr` when a later push changes what the PR does).\n\nLet me run the full suite.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_a3d429bc-3d2a-4669-9040-b091411d5fd2",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\" 2230 pass\\n 30 skip\\n 0 fail\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":35606}",
+      "tool_call_id": "chatcmpl-tool-b91db218703c77c3"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-930b704a9ac4ae66",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\": \"レビューの 2 点を直す：同じターンの配送を全部覚える・stdout の端数を持ち越す\\n\\n1. user_input のたびに this.turn を代入し直していたので、1 つのターンに 2 通が\\n乗ると turnEnd.ids（と中断の ids）に最後の 1 通しか残らなかった。核は失敗の印を\\nids の分だけ付けるので、残りは「処理できた」と送り主に伝わってしまう。push に\\n変え、2 通を続けて送って 1 つの result に両方が入る試験を足した。\\n\\n2. stdout をチャンクごとに String() にしていたので、パイプの切れ目が日本語の文字の\\n途中に落ちると U+FFFD に化け、そのまま自前の会話ファイルに書かれていた。テストは\\n偽の子が文字列を書くのでこの経路を通っていなかった。StringDecoder で端数を持ち越し、\\n文字の途中で切ったバイトを流す試験を足した（どちらも直す前のコードで落ちることを\\n確かめてある）。\\n\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "chatcmpl-tool-930b704a9ac4ae66"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-81f57a75de5d153d",
+          "type": "function",
+          "function": {
+            "name": "update_pr",
+            "arguments": "{\"body\": \"Antigravity CLI（`agy`）を hisho の実行体として動かす最小のアダプタを足しました。`agent.md` に `runtime: antigravity` と書いたエージェントが、1 会話 1 プロセスで `agy --input-format stream-json --output-format stream-json` を起こし、送信・ターンの終わり・中断・再開まで動きます。hisho の道具はまだ渡していません（#213 の architect の決定どおり、stdio MCP への中継は別のリーフ）。\\n\\nレビューで指摘された 2 点（同じターンに乗った配送の `ids`、stdout の UTF-8 の割れ）は直してあります。\\n\\n## 足したもの\\n\\n- `engine/lib/adapters/antigravity/driver.ts` — `RuntimeDriver`（id は `antigravity`）。`init` → `connected`、`step_update` の `user_input` → `taken`、`result` → `turnEnd`（`usage` は会話ごとの累計に写す）と手すき、失敗した `result` は理由つきの `turnEnd` と失敗した配送の `ids`。中断は stream 入力に control が無いのでプロセスを止め、次の送信は `--conversation` で続きから開きます。model・effort は起こすときの引数で、`modelLabel`・`effortLabel` で表示名にします。\\n- `engine/lib/adapters/antigravity/transcript.ts` — hisho 自前の会話ファイル `<agentHome>/antigravity/<会話ID>.jsonl`。agy 側の会話の保存形式は未確認なので読みません。`stream-json` の各行を写し、本文を持たない `user_input` には送った本文と配送 ID を hisho の欄として足します。`readTranscript` は cursor（バイト位置）から `user`・`assistant`・`tool` の項目を作り、`confirmDelivered` はこの欄を見ます。\\n- `engine/lib/adapters/antigravity/definition.ts` — 定義の読み方（model・effort の検証、`skipPermissions`、`secretaryDefault` は空で agy の既定に任せる）。\\n- `engine/lib/adapters/antigravity/agy-path.ts` — `agy` の場所（`HISHO_AGY` か PATH。見つからなければ入れ方を添えて `preflight` が止める）。\\n- `engine/lib/boot/wire.ts` — 登録。会話ファイルはエージェントの家の下に置くので、会話 ID しか受け取らない `hasConversation`・`readTranscript` のために家を順に探します。\\n\\n`readMarks`・`readMore` は付けていません。`core/delivery.ts:129`・`:225`・`:508` が `?.` で省略を前提にしており、`readMarks` が無いと取り込みの確かめは「断らない」側に倒れ、`readMore` が無いと押して開く全文が無くなるだけです（#215 の確認事項はこれで解けています）。\\n\\n## レビュー対応（2 点）\\n\\n- **同じターンに乗った配送を全部覚える**：`user_input` のたびに `this.turn` を代入し直していたため、1 つのターンに 2 通が乗ると `turnEnd.ids`（と中断の `ids`）に最後の 1 通しか残らず、残りは核で「処理できた」と送り主に伝わっていました。`push` に変え、2 通を続けて送って 1 つの `result` に両方が入る試験を足しました。\\n- **stdout の UTF-8 の割れ**：チャンクごとに `String()` にしていたため、パイプの切れ目が日本語の文字の途中に落ちると U+FFFD に化け、そのまま自前の会話ファイルに書かれていました。`StringDecoder` で端数を持ち越すようにし、文字の途中で切ったバイトを流す試験を足しました。\\n\\nどちらの試験も、直す前のコードに戻すと落ちることを確かめてあります（16 pass / 0 fail が 15 pass / 1 fail になる）。\\n\\n## 許可（hishoHome の保護）\\n\\n`--dangerously-skip-permissions` は既定で渡しません。渡すとすべての道具が承認なしで動き、`hishoHome` への書き込みを断る制約が消えます。`agent.md` の先頭に `skipPermissions: true` を書いたときだけ渡し、**そのときの保護は agy 側の deny ルールだけになります（まだ書いていません。`settings.json` への allow/deny の書き込みは別のリーフ）**。既定のままでは、headless で承認を得られない道具は soft-deny され、`hishoHome` へは書けません。\\n\\n## 確かめたこと\\n\\n- `bun test engine/test/antigravity.test.ts` → 16 pass / 0 fail。偽の子プロセスで、起こす引数（`--model`・`--effort`・`--conversation` の有無・`--dangerously-skip-permissions` が既定で付かないこと・明示したときだけ付くこと）、送信の JSON、`init`/`user_input`/`agent_response`/`tool`/`result` の写し、1 ターン 2 通の `ids`、文字の途中で切れた stdout、自前 JSONL の cursor 読みと配送 ID の確認、囲み（`<workspace-message>`）から `peer-in` を作ること、中断（プロセス停止とイベント列の終了）、結果を出さない異常終了の理由、`reap`、定義の読み方、`agy` の探索を確かめています。\\n- CI と同じ形の通し（`bun test --isolate --path-ignore-patterns=...`、この枝で）→ **2230 pass / 30 skip / 0 fail**。\\n\\n<details><summary>通しで 1 回だけ落ちた試験（この変更とは無関係の揺らぎ）</summary>\\n\\n`engine/test/archive/guard.test.ts:93` の試験が 5 秒の時間切れで落ちることがあります。本物のプロセスを起こして `ps` を引く試験で、通しの並列（4 CPU・121 ファイル）では時間切れに届くことがあります。この変更を外した木でも **5 回中 1 回**落ちるのを測っており、足した試験を外した通しは 2214 pass / 0 fail、足した通しは同じ揺らぎで 1 fail と 0 fail の両方を見ています。\\n\\n</details>\\n\\n## 確かめていないこと\\n\\n- この環境に `agy` が無く（`~/.gemini` も無い）、実機では 1 度も動かしていません。`stream-json` の形は公式ドキュメント（Headless mode・CLI commands）と #215 の仕様から写しました。\\n- 中断で SIGKILL したあと、agy 側の会話が残って `--conversation` が通じるか。`docs/antigravity-verification.md`（#216）とあわせて、人に実機で見てほしい点です。\\n- `connected` の `model` は定義に書いた slug をそのまま出します。書かなければ agy の既定で、その名前は分かりません（`agy models` を引いていません）。\\n- 道具の soft-deny の実挙動（stderr にだけ出る）は、実機で確かめていません。\\n\\n## この中に入れていないもの\\n\\n道具のリレー（stdio MCP サーバ）、agy の `settings.json`（allow/deny）の書き込み、`boot/base.ts` などの claude-code 決め打ちの一般化。\\n\", \"pull_number\": 218}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":218,\"url\":\"https://github.com/yuma-seno/hisho/pull/218\"}",
+      "tool_call_id": "chatcmpl-tool-81f57a75de5d153d"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-81509d7d957f4f17",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && ls .github/workflows/ && grep -n \\\"on:\\\\|pull_request\\\\|synchronize\\\\|push:\\\" -A 6 .github/workflows/atomaton-check.yml 2>/dev/null | head -40\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "I had a typo in the body: \"中断で SIGKILL したあと、agy 側の会話が残って `--conversation` が通じるか\" — that's fine actually (\"会話が残って...通じるか\" is grammatical enough; hmm \"会話が残って\" → maybe \"会話が残り\" but acceptable).\n\nNow: the run is on the issue #215? Actually this run was a pull request run (the message was from reviewer dispatch with the diff). Wait — the context says \"Issue #215 ... PR #218 ... /reviewer ... /engineer\" — so this is a re-entry after the reviewer requested changes, and I was dispatched as engineer on PR #218. The base is the parent branch.\n\nNow what's next? After pushing, CI validation runs and dispatches the reviewer (per the PR's reviewer line). The push happened; the machinery will dispatch validation on the new head? In the previous cycle, `create_pr` dispatched validation. For a follow-up push, docs say the re-entry flow is: validate, commit, update PR. Does the machinery dispatch a reviewer after my push? Hmm — the push itself doesn't dispatch. The reviewer is dispatched \"once CI passes\" — the PR's `atomaton-check` workflow runs on push and dispatches the reviewer when green (that's how the previous round happened: reviewer ran on the head).\n\nSo the run can end with a report. Since this is a re-entry on a pull request, the outcome is: address findings → validate → commit → update same PR. Done. My closing message: a report. Should I call anything? It's a PR run; the reviewer will be dispatched by CI. So I end with a plain report (nobody), and the machinery tells the person. Since the previous request came from the reviewer, maybe I should tell the reviewer? The rules say report to whoever started this run: \"When another agent started it, that agent is named to you at the start of this run\" — in this transcript, the reviewer's message ends with `/engineer`, so `reviewer` started this run. Hmm: \"Report to whoever started this run. ... When another agent started it, that agent is named to you at the start of this run, and the way to reach it is the same slash line: end with `/<that agent>`.\"\n\nThe reviewer started this run (it wrote `/engineer`). But CI will dispatch the reviewer again automatically once checks pass. Ending with `/reviewer` would be a second dispatch — one agent call is allowed (one call). But would that duplicate the automatic dispatch when CI passes? Possibly: the PR's reviewer line makes validation dispatch the reviewer on green; if I also call `/reviewer` now, the reviewer might run before CI finishes (on a red/incomplete head).\n\nHmm. Which is right? Look at the outcome table: \"If a review requests changes, inspect the current pull request and address only concrete findings, then validate, commit, and update the same pull request.\" It doesn't say to call the reviewer. And the machinery: after pushing to an open PR with a reviewer line, validation runs and dispatches the reviewer. So a plain report is right, and the reviewer gets the turn automatically.\n\nBut \"Report to whoever started this run\" — the reviewer started it. The generic instruction says a run that finishes with a plain comment and no such line leaves the agent that started it never told the work is done. Yet here, the handoff back to the reviewer happens through the machinery on green CI (that's the established loop for a PR with a reviewer line). If I end with `/reviewer`, I'd be handing it back directly; that could pre-empt CI (reviewer would review a head whose checks may be running). Risky: reviewer reviews before checks complete.\n\nGiven the design (create_pr's reviewer + validation dispatch), the safest and intended path is: report, no call. The machinery notifies the person. Hmm, but the instructions warn explicitly about not telling the starting agent...\n\nLet me think about what the machinery likely does after a PR run ends: the PR's reviewer line is the standing handoff; the atomaton-check workflow dispatches the reviewer once green. In the earlier cycle, my `create_pr` said `validation_dispatched: true`, and the reviewer ran after. So the loop is automated. Ending with `/reviewer` would create a duplicate dispatch, and the guidance \"never two calls\" is about my message, but a duplicate dispatch is wasteful and may review an unready head.\n\nI'll end with a plain report (no call). Actually wait — the rule says when another agent started the run, end with `/<that agent>`. If I don't, \"the machinery tells the person this work belongs to that nothing is running\" — which is fine, they'll see CI dispatch the reviewer.\n\nHmm, but is it true that CI dispatches the reviewer on this push? The PR has a `/<reviewer>` line (machinery keeps it). The atomaton-check workflow (generated, in .github/workflows) runs on push to the PR and dispatches based on the line. Let me verify quickly by looking at the workflow file (read-only allowed) to be sure the push re-triggers validation for the new head.\n\nLet me check .github/workflows/atomaton-check.yml? Actually the earlier run shows `_run by reviewer ... runs/48970766377_` after the check passed. Let me just check the workflow file's triggers.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_2ca5352a-faaa-4e3f-9dd3-120a06614b92",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"atomaton-check.yml\\natomaton-deploy-entry.yml\\natomaton-deploy.yml\\natomaton-entry.yml\\natomaton-manual-comment.yml\\natomaton-new-release.yml\\natomaton-patrol.yml\\natomaton-pr-closed.yml\\natomaton-pr-entry.yml\\natomaton-run-watch.yml\\natomaton-runner.yml\\natomaton-sub-issue-closed.yml\\natomaton-update.yml\\natomaton-validate-pr.yml\\nrelease.yml\\n19:        description: The pull request's head commit SHA. The tree this run checks, checked out as data -- never the branch the workflow itself is read from. Empty checks out the ref the run was dispatched at.\\n20-        type: string\\n21-permissions:\\n22-  contents: read\\n23-jobs:\\n24-  plan-checks:\\n25:    runs-on: ubuntu-latest\\n26-    timeout-minutes: 5\\n27-    permissions:\\n28-      contents: read\\n29-    outputs:\\n30-      uncredentialled: ${{ steps.split.outputs.uncredentialled }}\\n31-      credentialled: ${{ steps.split.outputs.credentialled }}\\n--\\n40:          bun-version: 1.4.2\\n41-        uses: oven-sh/setup-bun@v2\\n42-      - name: Read `checks`\\n43-        id: plan\\n44-        shell: bash\\n45-        env:\\n46-          PR_HEAD: ${{ inputs.pr_head }}\\n--\\n83:    runs-on: ${{ fromJSON(matrix.runs_on) }}\\n84-    timeout-minutes: 30\\n85-    permissions:\\n86-      contents: read\\n87-    strategy:\\n88-      fail-fast: false\\n89-      matrix:\\n--\\n113:          bun-version: 1.4.2\\n114-        uses: oven-sh/setup-bun@v2\\n115-      - name: Run configured environment setup\\n116-        shell: bash\\n117-        run: |\\n118-          bun run \\\"${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/run-environment-setup.ts\\\"\\n119-      - name: Run this check's commands\\n--\\n136:    runs-on: ${{ fromJSON(matrix.runs_on) }}\\n137-    timeout-minutes: 30\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":172}",
+      "tool_call_id": "chatcmpl-tool-81509d7d957f4f17"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a6923cbf4fee9598",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -n 1,20p .github/workflows/atomaton-validate-pr.yml; echo ---; grep -n \\\"on:\\\" -A 12 .github/workflows/atomaton-validate-pr.yml | head -30\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"# AUTO-GENERATED by Atomaton -- DO NOT EDIT DIRECTLY.\\n# Generated from: src/workflows/atomaton-validate-pr.wac.ts\\n# Edits here are lost when this file is regenerated upstream.\\n#\\n# To change what CI or deployment DOES, you do not need this file: put the\\n# commands in .github/atomaton/config.yaml, under `checks` or `deploy`. That\\n# file is yours, it survives upgrades, and an\\n# agent can write it -- GitHub refuses to let one write a workflow.\\n# See docs/pipeline/overview.md, \\\"The pipeline as commands\\\".\\n#\\n# Upstream: https://github.com/yuma-seno/atomaton\\n\\nname: Atomaton Validate PR\\n'on':\\n  workflow_dispatch:\\n    inputs:\\n      number:\\n        description: Pull request number\\n        required: true\\n        type: string\\n---\\n18:        description: Pull request number\\n19-        required: true\\n20-        type: string\\n21-      branch:\\n22:        description: Head branch of the pull request\\n23-        required: true\\n24-        type: string\\n25-      ask:\\n26:        description: Ask comment id this validation was started for — the person's command, the push comment, the parked ending (#822). Empty when a merge or a body-named request started it; the request the dispatched run answers is read from the pull request itself (#1230)\\n27-        required: false\\n28-        type: string\\n29-        default: ''\\n30:      asked_by_person:\\n31:        description: Whether a person asked for this run, which decides whether the CI-waiting comment is posted for them\\n32-        required: false\\n33-        type: string\\n34-        default: 'false'\\n35-permissions:\\n36-  actions: write\\n37-  issues: write\\n38-  pull-requests: write\\n39-  contents: write\\n40-  checks: write\\n41-jobs:\\n42-  validate:\\n43:    runs-on: ubuntu-latest\\n44-    timeout-minutes: 45\\n45-    concurrency:\\n46-      group: atomaton-validate-${{ inputs.number }}\\n47-      cancel-in-progress: true\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":174}",
+      "tool_call_id": "chatcmpl-tool-a6923cbf4fee9598"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b97adeb402d9762f",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && for f in .github/workflows/atomaton-*.yml; do echo \\\"== $f\\\"; python3 - \\\"$f\\\" <<'PY'\\nimport sys,re\\ns=open(sys.argv[1]).read()\\nm=re.search(r\\\"^['\\\\\\\"]?on['\\\\\\\"]?:\\\\n((?:[ \\\\t]+.*\\\\n)+?)(?=\\\\S)\\\", s, re.M)\\nprint(m.group(1)[:400] if m else \\\"?\\\")\\nPY\\ndone\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "`atomaton-validate-pr` is workflow_dispatch only — triggered by something else. Is there a workflow that reacts to a push on a PR? `atomaton-entry.yml` or `atomaton-runner.yml` may listen to `issue_comment`/`pull_request: synchronize`. Let me check triggers of all workflows quickly.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_249dec28-983d-4499-923d-192ea99c8939",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"== .github/workflows/atomaton-check.yml\\n  workflow_dispatch:\\n    inputs:\\n      pr_head:\\n        description: The pull request's head commit SHA. The tree this run checks, checked out as data -- never the branch the workflow itself is read from. Empty checks out the ref the run was dispatched at.\\n        type: string\\n\\n== .github/workflows/atomaton-deploy-entry.yml\\n  push:\\n    tags:\\n      - '**'\\n    branches:\\n      - '**'\\n\\n== .github/workflows/atomaton-deploy.yml\\n  workflow_dispatch:\\n    inputs:\\n      target:\\n        description: Name of the deployment to run, as written under `deploy` in config.yaml. Leaving it empty deploys nothing.\\n        required: false\\n        type: string\\n        default: ''\\n      trigger:\\n        description: Leave this alone. Atomaton sets it when it starts this workflow itself.\\n        required: false\\n        type: string\\n       \\n== .github/workflows/atomaton-entry.yml\\n  issues:\\n    types:\\n      - opened\\n\\n== .github/workflows/atomaton-manual-comment.yml\\n  issue_comment:\\n    types:\\n      - created\\n\\n== .github/workflows/atomaton-new-release.yml\\n  schedule:\\n    - cron: 0 * * * *\\n  workflow_dispatch: {}\\n\\n== .github/workflows/atomaton-patrol.yml\\n  schedule:\\n    - cron: '*/30 * * * *'\\n  workflow_dispatch: {}\\n\\n== .github/workflows/atomaton-pr-closed.yml\\n  pull_request_target:\\n    types:\\n      - closed\\n\\n== .github/workflows/atomaton-pr-entry.yml\\n  pull_request_target:\\n    types:\\n      - opened\\n      - synchronize\\n      - reopened\\n\\n== .github/workflows/atomaton-run-watch.yml\\n  workflow_run:\\n    workflows:\\n      - Atomaton Runner\\n      - Atomaton Entry\\n      - Atomaton Manual Comment\\n    types:\\n      - completed\\n\\n== .github/workflows/atomaton-runner.yml\\n  workflow_call:\\n    inputs:\\n      agent:\\n        description: Agent name to invoke\\n        required: true\\n        type: string\\n      number:\\n        description: Issue or PR number\\n        required: true\\n        type: string\\n      type:\\n        description: Context type\\n        required: true\\n        type: string\\n      notify:\\n        description: GitHub login to mention on completion\\n        req\\n== .github/workflows/atomaton-sub-issue-closed.yml\\n  issues:\\n    types:\\n      - closed\\n\\n== .github/workflows/atomaton-update.yml\\n  workflow_dispatch:\\n    inputs:\\n      source:\\n        description: Issue or pull request to answer. Leave empty when starting from here.\\n        required: false\\n        type: string\\n\\n== .github/workflows/atomaton-validate-pr.yml\\n  workflow_dispatch:\\n    inputs:\\n      number:\\n        description: Pull request number\\n        required: true\\n        type: string\\n      branch:\\n        description: Head branch of the pull request\\n        required: true\\n        type: string\\n      ask:\\n        description: Ask comment id this validation was started for — the person's command, the push comment, the parked ending (#822). Empty when\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":380}",
+      "tool_call_id": "chatcmpl-tool-b97adeb402d9762f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-846740add7d1b539",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 218}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "`atomaton-pr-entry.yml` listens to `pull_request_target: [opened, synchronize, reopened]` — so my push (`synchronize`) already triggered the PR entry, which dispatches validation and then the reviewer. Good: the loop continues automatically, and a plain report is right (no `/reviewer` call needed — that would be a second dispatch racing the automated one).\n\nSo my closing message: the report. Write in Japanese, first sentence = the answer (fixes are in, tests prove they have teeth, suite green), then what the reviewer/person should know. No call. The machinery tells @yuma-seno nothing is running. Hmm — but the instructions say a message with no call says the person this work belongs to; that's fine here since the PR entry automation owns the next step.\n\nActually wait: is it? The run I'm in was started by the reviewer's `/engineer`. The instruction \"When another agent started it, that agent is named to you at the start of this run, and the way to reach it is the same slash line: end with `/<that agent>`\" — hmm, no agent was \"named to me at the start\" in this transcript beyond the `/engineer` line in the reviewer's message... The message I received *is* the reviewer's review (with the diff). It ended with `/engineer`, meaning the reviewer handed the work to me. So the reviewer started this run.\n\nIf I end without a call, does the reviewer get told? The push triggers `atomaton-pr-entry` → validation → dispatch reviewer on green (as it did last time). So yes, the reviewer will be dispatched. Ending with `/reviewer` would double-dispatch (and could race with an unvalidated head).\n\nHmm, but there's a risk: if the automated dispatch doesn't happen (e.g. `pull_request_target: synchronize` is triggered by my push — but the push was made by the github-actions token? Pushes made with GITHUB_TOKEN do not trigger workflows! Important: commits pushed using the built-in `GITHUB_TOKEN` do not trigger `push`/`pull_request` workflows (GitHub suppresses events to avoid recursion). But `pull_request_target` events... also suppressed for GITHUB_TOKEN pushes? The general rule: events triggered by GITHUB_TOKEN do not create new workflow runs, EXCEPT `workflow_dispatch` and `repository_dispatch`.\n\nHmm! But the previous round: after `create_pr`, the tool said `validation_dispatched: true` — explicitly dispatched by the machinery via workflow_dispatch (which is allowed). So pushes don't auto-trigger; the machinery dispatches explicitly.\n\nSo after my follow-up push, does anything dispatch validation? The `commit_and_push` tool result said only `{ok:true, committed:true, pushed:true}` — no validation dispatch info. Hmm. `update_pr` returned `{number,url}` only.\n\nIf nothing dispatches, the reviewer never runs and the PR sits with a stale green check from the previous head. That would leave the work undelivered. Hmm.\n\nBut wait: how did the reviewer get dispatched the first time? `create_pr` → validation_dispatched true → atomaton-check ran → passed → dispatched reviewer. Now, for the follow-up push, maybe `commit_and_push` (or the machinery's own comment handler) dispatches validation? The tool description of `check_merge_readiness` says: \"When the only thing missing is a CI run on the head commit, this dispatches CI and says so\". So I can call `check_merge_readiness(pull_number=218)` to see the state; if checks are missing for the new head, it dispatches CI, and CI on green dispatches the reviewer.\n\nActually more directly: the machinery posts a comment when my run ends? No — my closing report is posted as a comment on the PR. The generated workflow `atomaton-manual-comment.yml` triggers on `issue_comment: created` — if the machinery posts my report as a comment via its token, that event might not trigger either (GITHUB_TOKEN).\n\nGiven the previous run's explicit dispatch mechanism, the reliable path is what the role says for after `create_pr`: \"Then read `validation_dispatched` ... when it is false nothing was scheduled and the session stays open, so call `check_merge_readiness(pull_number=...)`\". For a follow-up push, the same concern applies. Let me call `check_merge_readiness(218)` and read the result. If it reports pending/failing checks, I know CI is running; if it reports missing checks and dispatches, good. If everything is already green but no reviewer dispatch... the reviewer dispatch is tied to validation completing.\n\nLet me call it. It's read-only apart from a dispatch. Do it before writing the final report.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_13e32f4a-a9c6-4fa2-8bc0-b5c00934fdf6",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":218,\"ready\":true,\"blockers\":[],\"stacked_merge\":true,\"stacked_merge_note\":\"this pull request delivers #215, whose parent is #213, and it merges into atomaton/issue-213 — the branch that parent owns. That makes this a checkpoint inside the tree, not the merge that delivers the work: `merge.policy`, `merge.governed_paths` and `merge.gates` describe the delivery merge and were not applied here. The pull request that carries atomaton/issue-213 to the base branch is judged on that aggregate instead.\",\"required_checks\":[],\"checks\":[],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Ready to merge.\"}",
+      "tool_call_id": "chatcmpl-tool-846740add7d1b539"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9ff995ead1360b65",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git log --oneline -3 && git rev-parse HEAD\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-a9704ee0dccf0ca9",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"atomaton/issue-215\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "`ready: true`, no blockers, `required_checks: []`, `validation_dispatched: false`, `ci_dispatched: false`, `checks: []`. So no CI is scheduled for the new head, and no reviewer dispatch will happen automatically from this push.\n\nHmm, but `ready:true` with no required checks — merge policy? The PR is a sub-issue PR into the parent branch; the reviewer is supposed to review it (its reviewer line). If no validation is dispatched, the reviewer never runs and the PR stalls until a person acts.\n\nWait — maybe the reviewer was already re-dispatched when my push landed, through some other path (e.g. `atomaton-pr-entry` on synchronize — which may work if the push was authenticated with a different token/App, not GITHUB_TOKEN). The check API shows `checks: []` — meaning no check runs at all on the head? Let me look at the actual head commit and check runs.\n\nLet me call `get_check_runs` for the branch head.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_624eb1d3-6bda-4b6e-8289-f0ef77f5611b",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"27be075 レビューの 2 点を直す：同じターンの配送を全部覚える・stdout の端数を持ち越す\\n41b291f Antigravity の最小実行体（agy を stream-json で動かす）を足す\\n27be075a20fb1a3d23d768fd55044ec3156e7646\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":175}",
+      "tool_call_id": "chatcmpl-tool-9ff995ead1360b65"
+    },
+    {
+      "role": "tool",
+      "content": "[]",
+      "tool_call_id": "chatcmpl-tool-a9704ee0dccf0ca9"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9283d98f6a3b3fc0",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"27be075a20fb1a3d23d768fd55044ec3156e7646\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "`get_check_runs` for the branch returns `[]` — no check runs at all, even for the previous head (41b291f) where the reviewer said \"head の atomaton-check（secrets と test の 2 ジョブ）が success\". Hmm, maybe checks are registered on the commit and `get_check_runs` by branch name doesn't resolve here. Let me query the head SHA directly.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_636146a6-7eee-433b-9773-36f4499a0bc7",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "[]",
+      "tool_call_id": "chatcmpl-tool-9283d98f6a3b3fc0"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9b75fdbb4262853d",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 218}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "No check runs on the new head. The previous head had them (per the reviewer). So the push did not schedule validation.\n\nPer the role: \"when it is false nothing was scheduled and the session stays open, so call `check_merge_readiness(...)`, which dispatches a validation for a head commit nothing has started for\". I did, and it answered `ready:true, ci_dispatched:false, validation_dispatched:false`. Because it considers the PR mergeable (no required checks configured for a stacked merge into the parent branch) it doesn't dispatch.\n\nHmm, the summary says \"Ready to merge\". For a sub-issue PR into the parent branch, the reviewer line is what matters. Since nothing will run, the reviewer will never see the fixes unless I hand it the turn.\n\nSo my closing call should be `/reviewer` with the request: re-review head 27be075 (the two fixes). That's exactly \"hand the work to a colleague\". The automatic dispatch won't happen (validation isn't scheduled), so no double-dispatch risk. And the review is what the PR needs next.\n\nBut hold on: the reviewer's re-review without a passing CI check... The previous review noted \"head の atomaton-check が success であること\" as evidence. If I dispatch the reviewer now with no check run, it will review the diff and note the missing CI evidence. Hmm. That's acceptable but weaker.\n\nAlternative: can I make validation run? `check_merge_readiness` didn't dispatch because there are no required checks. There's no `dispatch_validation` tool in my list. `create_pr` dispatches on creation only. So I can't start CI for the new head from here.\n\nHmm, what about `merge_pr`? Not applicable (issue runs / PR runs? I'm on a PR run — merge_pr is for a PR run; but merging a stacked PR would be wrong here? Actually the reviewer applies merge policy; I'm the engineer. Merging is not my outcome).\n\nGiven the constraint, the honest path: end with `/reviewer`, telling it the two findings are fixed, the new test evidence (each fails against the old code), the local suite results (2230 pass), and that no check run exists on the new head (the push scheduled none; `check_merge_readiness` reported ready with `checks: []`), so the reviewer should read the diff and decide whether to accept without a fresh CI run or ask a person to dispatch one.\n\nWait — is it possible the checks appear later (queued)? `workflow_run`-based dispatch takes a while. The push happened a few minutes ago (I committed, then update_pr). Let me re-check check runs once more after a short pause... A `bash sleep` is allowed. But I can't wait indefinitely; one check is cheap. Actually the earlier `check_merge_readiness` said `ci_dispatched:false` and `checks:[]` — if a run were queued it would likely show as pending. Let me check the PR's head via get_pr to see state, and re-check check runs after ~20 s.\n\nHmm, \"You cannot wait.\" I'll do one quick re-check (one sleep of 20s) and then decide.\n\nActually, more useful: the `atomaton-check` workflow is workflow_dispatch only. Only the machinery runs it. Since `validation_dispatched:false` from both create-time-info and check_merge_readiness, nothing will dispatch. So the reviewer handoff must carry this fact.\n\nLet me write the closing message: `/reviewer` line, then the request, then folded detail. In Japanese (thread language).\n\nRequest (lines after `/reviewer`):\n「#218 の head 27be075 を再レビューしてください。指摘の 2 点（同じターンの配送の ids、stdout の UTF-8 の割れ）を直し、どちらも直す前のコードで落ちる試験を足しました。…」\n\nThen a fold with evidence and the CI situation.\n\nAlso mention: no check run exists on the new head; `check_merge_readiness` answered ready:true / checks:[] / validation_dispatched:false, so the previous head's CI evidence does not carry over. The reviewer should decide whether to accept the local results or ask a person to dispatch validation.\n\nLet me double check the test evidence numbers: focused 16 pass; old-code checks: 15 pass 1 fail for each of the two tests individually (I ran each separately with one reverted change at a time: first revert → 15 pass/1 fail; second revert → 15 pass/1 fail). Full suite: 2230 pass / 30 skip / 0 fail.\n\nWrite it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_0e103c3c-9834-4ab9-b3f5-22b1c59eac0d",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"atomaton/issue-213\",\"createdAt\":\"2026-12-12T11:48:49Z\",\"headRefName\":\"atomaton/issue-215\",\"number\":218,\"state\":\"OPEN\",\"title\":\"Antigravity: 最小実行体アダプタ（agy を stream-json で動かす）\",\"body\":\"/reviewer\\n\\nPart of #215\\nAntigravity CLI（`agy`）を hisho の実行体として動かす最小のアダプタを足しました。`agent.md` に `runtime: antigravity` と書いたエージェントが、1 会話 1 プロセスで `agy --input-format stream-json --output-format stream-json` を起こし、送信・ターンの終わり・中断・再開まで動きます。hisho の道具はまだ渡していません（#213 の architect の決定どおり、stdio MCP への中継は別のリーフ）。\\n\\nレビューで指摘された 2 点（同じターンに乗った配送の `ids`、stdout の UTF-8 の割れ）は直してあります。\\n\\n## 足したもの\\n\\n- `engine/lib/adapters/antigravity/driver.ts` — `RuntimeDriver`（id は `antigravity`）。`init` → `connected`、`step_update` の `user_input` → `taken`、`result` → `turnEnd`（`usage` は会話ごとの累計に写す）と手すき、失敗した `result` は理由つきの `turnEnd` と失敗した配送の `ids`。中断は stream 入力に control が無いのでプロセスを止め、次の送信は `--conversation` で続きから開きます。model・effort は起こすときの引数で、`modelLabel`・`effortLabel` で表示名にします。\\n- `engine/lib/adapters/antigravity/transcript.ts` — hisho 自前の会話ファイル `<agentHome>/antigravity/<会話ID>.jsonl`。agy 側の会話の保存形式は未確認なので読みません。`stream-json` の各行を写し、本文を持たない `user_input` には送った本文と配送 ID を hisho の欄として足します。`readTranscript` は cursor（バイト位置）から `user`・`assistant`・`tool` の項目を作り、`confirmDelivered` はこの欄を見ます。\\n- `engine/lib/adapters/antigravity/definition.ts` — 定義の読み方（model・effort の検証、`skipPermissions`、`secretaryDefault` は空で agy の既定に任せる）。\\n- `engine/lib/adapters/antigravity/agy-path.ts` — `agy` の場所（`HISHO_AGY` か PATH。見つからなければ入れ方を添えて `preflight` が止める）。\\n- `engine/lib/boot/wire.ts` — 登録。会話ファイルはエージェントの家の下に置くので、会話 ID しか受け取らない `hasConversation`・`readTranscript` のために家を順に探します。\\n\\n`readMarks`・`readMore` は付けていません。`core/delivery.ts:129`・`:225`・`:508` が `?.` で省略を前提にしており、`readMarks` が無いと取り込みの確かめは「断らない」側に倒れ、`readMore` が無いと押して開く全文が無くなるだけです（#215 の確認事項はこれで解けています）。\\n\\n## レビュー対応（2 点）\\n\\n- **同じターンに乗った配送を全部覚える**：`user_input` のたびに `this.turn` を代入し直していたため、1 つのターンに 2 通が乗ると `turnEnd.ids`（と中断の `ids`）に最後の 1 通しか残らず、残りは核で「処理できた」と送り主に伝わっていました。`push` に変え、2 通を続けて送って 1 つの `result` に両方が入る試験を足しました。\\n- **stdout の UTF-8 の割れ**：チャンクごとに `String()` にしていたため、パイプの切れ目が日本語の文字の途中に落ちると U+FFFD に化け、そのまま自前の会話ファイルに書かれていました。`StringDecoder` で端数を持ち越すようにし、文字の途中で切ったバイトを流す試験を足しました。\\n\\nどちらの試験も、直す前のコードに戻すと落ちることを確かめてあります（16 pass / 0 fail が 15 pass / 1 fail になる）。\\n\\n## 許可（hishoHome の保護）\\n\\n`--dangerously-skip-permissions` は既定で渡しません。渡すとすべての道具が承認なしで動き、`hishoHome` への書き込みを断る制約が消えます。`agent.md` の先頭に `skipPermissions: true` を書いたときだけ渡し、**そのときの保護は agy 側の deny ルールだけになります（まだ書いていません。`settings.json` への allow/deny の書き込みは別のリーフ）**。既定のままでは、headless で承認を得られない道具は soft-deny され、`hishoHome` へは書けません。\\n\\n## 確かめたこと\\n\\n- `bun test engine/test/antigravity.test.ts` → 16 pass / 0 fail。偽の子プロセスで、起こす引数（`--model`・`--effort`・`--conversation` の有無・`--dangerously-skip-permissions` が既定で付かないこと・明示したときだけ付くこと）、送信の JSON、`init`/`user_input`/`agent_response`/`tool`/`result` の写し、1 ターン 2 通の `ids`、文字の途中で切れた stdout、自前 JSONL の cursor 読みと配送 ID の確認、囲み（`<workspace-message>`）から `peer-in` を作ること、中断（プロセス停止とイベント列の終了）、結果を出さない異常終了の理由、`reap`、定義の読み方、`agy` の探索を確かめています。\\n- CI と同じ形の通し（`bun test --isolate --path-ignore-patterns=...`、この枝で）→ **2230 pass / 30 skip / 0 fail**。\\n\\n<details><summary>通しで 1 回だけ落ちた試験（この変更とは無関係の揺らぎ）</summary>\\n\\n`engine/test/archive/guard.test.ts:93` の試験が 5 秒の時間切れで落ちることがあります。本物のプロセスを起こして `ps` を引く試験で、通しの並列（4 CPU・121 ファイル）では時間切れに届くことがあります。この変更を外した木でも **5 回中 1 回**落ちるのを測っており、足した試験を外した通しは 2214 pass / 0 fail、足した通しは同じ揺らぎで 1 fail と 0 fail の両方を見ています。\\n\\n</details>\\n\\n## 確かめていないこと\\n\\n- この環境に `agy` が無く（`~/.gemini` も無い）、実機では 1 度も動かしていません。`stream-json` の形は公式ドキュメント（Headless mode・CLI commands）と #215 の仕様から写しました。\\n- 中断で SIGKILL したあと、agy 側の会話が残って `--conversation` が通じるか。`docs/antigravity-verification.md`（#216）とあわせて、人に実機で見てほしい点です。\\n- `connected` の `model` は定義に書いた slug をそのまま出します。書かなければ agy の既定で、その名前は分かりません（`agy models` を引いていません）。\\n- 道具の soft-deny の実挙動（stderr にだけ出る）は、実機で確かめていません。\\n\\n## この中に入れていないもの\\n\\n道具のリレー（stdio MCP サーバ）、agy の `settings.json`（allow/deny）の書き込み、`boot/base.ts` などの claude-code 決め打ちの一般化。\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48969488158)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-9b75fdbb4262853d"
+    },
+    {
+      "role": "assistant",
+      "content": "`/reviewer`\n\n#218 の新しい head `27be075` を再レビューしてください。指摘の 2 点は直し、どちらも「直す前のコードでは落ちる」ことを確かめた試験を足しました。\n\n直したのは 2 行です。`engine/lib/adapters/antigravity/driver.ts:214` を `this.turn = [m.id]` から `this.turn.push(m.id)` に変え、1 つのターンに乗った配送が全部 `turnEnd.ids` と中断の `ids` に残るようにしました（`engine/lib/adapters/antigravity/driver.ts:95`）。stdout は `StringDecoder` で端数を持ち越すようにし、文字の途中で切れたチャンクが U+FFFD になって自前の会話ファイルに残らないようにしています。\n\n<details><summary>確かめたこと</summary>\n\n- `bun test engine/test/antigravity.test.ts` → 16 pass / 0 fail。\n- 足した 2 つの試験は、直す前のコードに戻すと落ちます（`turn` を代入に戻すと 15 pass / 1 fail、`String(d)` に戻すと 15 pass / 1 fail）。1 ターンに 2 通を続けて送り、1 つの `result` の `turnEnd.ids` に `[\"d-1\", \"d-2\"]` が入ることを見る試験と、「本」の 3 バイトの途中で切ったバイト列を `PassThrough` に流し、写した本文に U+FFFD が入らないことを見る試験です。\n- CI と同じ形の通し（`bun test --isolate --path-ignore-patterns=...`、この枝）→ **2230 pass / 30 skip / 0 fail**。\n- `engine/test/archive/guard.test.ts:93` の 5 秒の時間切れは、この変更を外した木でも 5 回中 1 回落ちる揺らぎです（足した試験を外した通しは 2214 pass / 0 fail）。\n\n</details>\n\n判断してほしいことが 1 つあります。**新しい head には check run が 1 つもありません**（`get_check_runs` が `27be075` で `[]`、`check_merge_readiness` は `ready:true` ながら `checks: []`・`validation_dispatched: false`）。push では検証が予約されず、こちらから検証を dispatch する口も持っていません。前の head `41b291f` の `atomaton-check` の success は、この head の裏付けにはなりません。ローカルの結果で通すか、人に検証の dispatch を頼むかを決めてください。実機の `agy` が無いため実機確認は依然として未了です（`docs/antigravity-verification.md` の手順が人の手で必要）。",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The PR body has my updated text. Good.\n\nOne typo in the body: \"中断で SIGKILL したあと、agy 側の会話が残って `--conversation` が通じるか\" — I noticed earlier it's a bit off but acceptable. Actually the original had \"中断で SIGKILL したあと、agy 側の会話が残って\" — hmm, my new body says \"中断で SIGKILL したあと、agy 側の会話が残って `--conversation` が通じるか\". Fine.\n\nNow, ending. The reviewer is the colleague who requested the changes, and no automated dispatch exists for this head (check runs: [], validation_dispatched: false). So hand it to the reviewer with `/reviewer`.\n\nWait — careful: will the reviewer dispatched by me be able to validate? The reviewer reviews the diff and applies merge policy; it may merge, or it may require CI. Since `check_merge_readiness` says ready:true with no required checks, the reviewer can decide.\n\nBut hmm: is it my place to dispatch the reviewer, or should I report to the person that CI wasn't scheduled? The role table: after addressing changes, \"validate, commit, and update the same pull request\". The natural continuation is a re-review. Since nothing else will start it, `/reviewer` is the right call — it's the colleague that holds the next step and it started this run.\n\nLet me write the closing message in Japanese: `/reviewer` on the first line alone, then the request, then folded detail.\n\nContent:\n- 依頼: #218 の head 27be075 を再レビューしてほしい。指摘 2 点は直した。\n- 何を直したか（2 行）\n- fold: 試験の裏付け（16 pass、直す前はそれぞれ 15 pass/1 fail、CI 形の通し 2230 pass/30 skip/0 fail、guard.test の揺らぎは変更前の木でも 5 回中 1 回）\n- 正直に: 新しい head には check run が 1 つも無い（`get_check_runs` が空、`check_merge_readiness` は ready:true / checks:[] / validation_dispatched:false）。push では検証が予約されず、こちらから dispatch する口も無い。したがって前の head の CI の success はこの head には及ばない。ローカルの結果で通すか、人に検証の dispatch を頼むかを判断してほしい。\n\nThat's the honest report. Keep it compact.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_7ffa0f79-6af0-4988-8087-19ea0b6cd4fc",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7651154973,
+        "agent": "engineer"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 1,
-      "snapshot_hash": "40110e59c338c088737e4e08d701bbefc8fc1d2631894dcfa12a9da6c4e2c156",
-      "version": 1,
+      "event_count": 4,
+      "session_number": "215",
+      "snapshot_hash": "80e0118f00baf60e706e05da219a3b27e583bd6d7ce2abb39717e547d1505d47",
       "type": "issue",
-      "session_number": "215"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -2184,6 +2680,28 @@
         }
       },
       "started": "2026-12-12T11:36:50Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T11:58:06Z",
+      "ended_because": "completed",
+      "iterations": 15,
+      "loop_recoveries": 0,
+      "messages": 175,
+      "seconds": 102,
+      "server_calls": {
+        "github": {
+          "check_merge_readiness": 1,
+          "commit_and_push": 1,
+          "get_check_runs": 2,
+          "get_pr": 1,
+          "update_pr": 1
+        },
+        "shell": {
+          "bash": 9
+        }
+      },
+      "started": "2026-12-12T11:56:24Z"
     }
   ]
 }
