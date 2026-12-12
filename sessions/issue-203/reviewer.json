@@ -54,7 +54,7 @@
     },
     {
       "role": "user",
-      "content": "PR #207: 送信後レビューのスキル（post-send-review）を追加\n**Labels:** atomaton/in-progress\n**Linked Issue:** #203\n\n/reviewer\n\nPart of #203\n## 何をしているか\n\n新しいスキル `skills/writing/post-send-review/SKILL.md` を追加する。人のレビューを経て送信された文書を送ったあとで読み返し、受けた指摘と手直しの差分から一般化した学びを取り出す手順。\n\n## 設計の要点\n\n- 手順1〜6: 下書き版の保存 → 指摘の収集 → 送信版の取得（優先順つき）→ 差分の分類 → 学びの一般化 → 反映先の決定\n- 送信版が取得できない場合の扱いを独立節に。その場合は指摘だけから学びを抽出し、次回の下書き保存を確実にする対策を学びに含める\n- 秘匿情報を残さない規則を独立節に置き、例外を設けない。メッセージ本文の引用、人名、数値、秘匿情報を残さない\n- 文体の学びは既存 `japanese` スキルへの追記候補、送信プロセスの学びはこのスキルへの追記候補、と反映先を分けた\n\nPart of #203\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/48935669575)_\n",
+      "content": "PR #207: 送信後レビューのスキル（post-send-review）を追加\n**Labels:** atomaton/waiting-for-person\n**Linked Issue:** #203\n\n/reviewer\n\nPart of #203\n## 何をしているか\n\n新しいスキル `skills/writing/post-send-review/SKILL.md` を追加する。人のレビューを経て送信された文書を送ったあとで読み返し、受けた指摘と手直しの差分から一般化した学びを取り出す手順。\n\n## 設計の要点\n\n- 手順1〜6: 下書き版の保存 → 指摘の収集 → 送信版の取得（優先順つき）→ 差分の分類 → 学びの一般化 → 反映先の決定\n- 送信版が取得できない場合の扱いを独立節に。その場合は指摘だけから学びを抽出し、次回の下書き保存を確実にする対策を学びに含める\n- 秘匿情報を残さない規則を独立節に置き、例外を設けない。メッセージ本文の引用、人名、数値、秘匿情報を残さない\n- 文体の学びは既存 `japanese` スキルへの追記候補、送信プロセスの学びはこのスキルへの追記候補、と反映先を分けた\n\nPart of #203\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/48935669575)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T05:21:27Z",
@@ -69,7 +69,7 @@
       "content": "```diff\ndiff --git a/.github/atomaton/skills/writing/post-send-review/SKILL.md b/.github/atomaton/skills/writing/post-send-review/SKILL.md\nnew file mode 100644\nindex 00000000..4d3bc209\n--- /dev/null\n+++ b/.github/atomaton/skills/writing/post-send-review/SKILL.md\n@@ -0,0 +1,94 @@\n+---\n+name: post-send-review\n+description: Load when reviewing a document or message after it has been sent — after it went through a person's review. Turns the person's corrections and comments into generalized lessons; compare the sent version against the draft the creating run left behind, or work from the comments alone when no draft survives.\n+---\n+\n+# 送信後レビュー（post-send-review）\n+\n+人のレビューを経て送信された文書・メッセージを、送ったあとで読み返す手順。作成プロセスで受けた指摘と、人が送る前に手で直した差分から、次の文書に効く一般化した学びを取り出して残す。\n+\n+このrunは送信後のrunなので、下書き版は作成runが残したものから取得する。残し方が手順1。手順1で版が見つからなければ差分は取れないので、「送信版が取得できない場合」に進む。\n+\n+## 1. 下書き版を取得する\n+\n+作成runが書いて残した版を、次の優先順で探す。\n+\n+1. **投稿したコメント** — 作成runが本文として投稿したコメント。機構が版を保持しているので、最後に投稿したものが送信に最も近い版になる\n+2. **`publish_draft` が積んだ orphan ブランチの blob** — 文書をドラフトとして公開していた場合。その文書の最新の blob が下書き版\n+3. **`/tmp/atomaton-workspace` に残ったファイル** — `attachments/` の添付、`drafts/` の保存\n+\n+探し始める前に、文書の主題と作成日時を確定させてから辿る。どれにも残っていなければ下書き版はない。\n+\n+執筆中のrunが送信前に `/tmp/atomaton-workspace/drafts/<日付>-<topic>.md` に版を残しておくと、手順1の3番目の経路が確実に取れる。保存するのは送信する版そのもので、送信直前の最後の編集を終えてから残す。この保存は執筆中のrunの仕事で、このスキルを読む送信後のrunではない。\n+\n+## 2. 指摘を収集する\n+\n+文書に対して出た指摘を、出所を問わず集める。\n+\n+- スレッドやコメントに残った指摘\n+- 口頭で伝えられた指摘 — 伝えられた内容を送信者に確認する\n+- 「この部分は直した」という事実だけ伝わっていて指摘の理由が分からない場合は、直した箇所と理由を送信者に聞く\n+\n+指摘は差分が取れない場合の唯一の材料になる。収集が済むまでは学びの抽出に入らない。\n+\n+## 3. 送信版（手直し後）を取得する\n+\n+人が手で直したあとの、実際に送られた版を取得する。優先順は次のとおり。\n+\n+1. **添付や共有されたファイル** — `fetch_attachment` で手直し後の版を受け取る\n+2. **送信者に渡してもらう** — 「送った版」そのものを依頼する\n+3. **取得できない**\n+\n+1と2で取得できた場合、手順4で差分を分類する。3になった場合は差分は取れないので、「送信版が取得できない場合」に進む。この場合でも手順2で集めた指摘はすべて手元にある。\n+\n+## 4. 差分を分類する\n+\n+下書き版（手順1）と送信版（手順3）を並べ、手の直しを次の分類で見る。各分類ごとに、それが示す一般化できる傾向を一行書く。\n+\n+| 分類 | 見る点 | 一般化できる傾向の例 |\n+| --- | --- | --- |\n+| 事実の訂正 | 数値、日付、固有名詞、手順の説明が直された | 生成時に典拠を確認せず書いた語は誤りやすい。確認ソースの指定が足りなかった |\n+| トーン・文末 | 表現の強さ、依頼の仕方、文末の揃え方が直された | 読み手の立場に合わせた強さの調整が、生成時に最も判断を誤る箇所 |\n+| 構成・粒度 | 順序、段落分け、まとめの置き方が直された | 結論を先に置く規則を守れていなかった、など構成規則の適用漏れ |\n+| 秘匿情報や詳細の削除 | 内部用語、個人の名前、詳細な数値が削除された | 送信先に向けた情報の取捨基準が、文書の種類ごとに決まっていなかった |\n+| 粒度の追加 | 例、前提の説明、背景が足された | 読み手が知らない前提の列挙が足りなかった。文書種別ごとの必要な前提の型を学ぶ |\n+\n+分類は排他にしない。一つの直しが複数にまたがるときは、主たるもの一つに振る。\n+\n+## 5. 学びを一般化して残す\n+\n+手順4の傾向と手順2の指摘から、学びを次の形で書く。\n+\n+- **「どういう種類の文で、どういう誤りが起きやすい」** の形にする。個別の文書への指摘をそのまま書かない\n+  - ✗ 「この報告では数値の更新漏れがあった」\n+  - ○ 「数値が含まれる報告では、生成時の数値が最新の典拠と一致しているかを確認してから送る」\n+- メッセージ本文の引用、人名、固有名詞、数値、秘匿情報は残さない（「秘匿情報を残さない規則」）\n+- 具体例が学びの理解に必要なときは、学びに合うように**作り直した例**を書く\n+\n+## 6. 反映先を決める\n+\n+学びを、その内容に合う場所に反映する。\n+\n+- **文体の学び**（文末、語彙、構成の傾向）→ 既存の `japanese` スキルへの追記候補\n+- **送信プロセス自体の学び**（版が残らなかった原因、指摘収集の漏れ、送信先の情報取捨）→ このスキルの該当手順への追記候補\n+\n+どちらも通常の編集フロー（コミット → PR）で反映する。候補を書いたら反映先スキルの既存の節構成に合う位置に置くこと。\n+\n+## 送信版が取得できない場合\n+\n+手順3で送信版が取得できないときは、差分を飛ばして手順2で集めた指摘だけから学びを抽出する。指摘は直された事実の一部しか語らないので、次の点に限る。\n+\n+- 指摘として明示された内容だけを学びにする。直されたと推測される箇所を学びに足さない\n+- 学びの信頼性が差分ありの場合より下がることを、学びの書き出しに一言添える\n+- 手順6の送信プロセスの学びに「下書き版が残らなかった原因と対策」を必ず入れる。次の文書からは手順1のいずれかの経路で版が取れるようにする\n+\n+## 秘匿情報を残さない規則\n+\n+この手順で書き残す学びには、例外なく次を含めない。\n+\n+- メッセージ本文の引用\n+- 人名、固有名詞、組織名\n+- 数値、日付、金額\n+- 秘匿情報、内部用語、個人が特定できる情報\n+\n+例が必要なときは手順5のとおり作り直した例だけを書く。実例の代替として「例えば〜のような情報」と抽象化して書くこと。\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-12T05:29:40Z",
+        "created_at": "2026-12-12T05:44:41Z",
         "event_type": "pr_diff",
         "id": "pr-207-diff",
         "layer": "github-context",
@@ -925,6 +925,10 @@
     {
       "role": "assistant",
       "content": "/atomaton\n\n手順1（下書き保存）と frontmatter の読み込み契機を直してください。いまのままだと、このスキルが読み込まれる時点では下書きを保存できず、手順4の差分はいつも取れません。\n\n## 1. 手順1が、このスキルの読み込みより前に終わっている必要がある\n\n`SKILL.md:3` の読み込み契機は「送ったあと」です。`SKILL.md:10` は「スキルを読んだ時点で手順1を実行する」と書いています。送信後に読んだ run がここで保存するのは送信後の版で、run が書いた版ではありません。\n\n文書を書く run が送信前にこのスキルを読む道はありません。カタログにも `japanese` にもプロンプトにも、その指示はありません。手順4は「送信後の版」と「送信後に作り直した版」を比べることになり、人の手直しと run 自身の書き直しが混ざった学びが出ます。\n\n`SKILL.md:20` と `SKILL.md:81` は保存漏れを学びとして `SKILL.md:71` のこのスキルに書かせます。その学びを読むのは次の送信後レビューの run で、下書きを保存すべき執筆中の run ではありません。輪が閉じません。\n\n`SKILL.md:10` の前提「送信前に残っていないと差分は取れない」も、いまの機構では成り立ちません。run が書いた版は、投稿したコメント、`publish_draft` が積む orphan ブランチの blob、`/tmp/atomaton-workspace/attachments` のファイルとして残ります（`defaults.yaml:179-180`、`customer-doc/SKILL.md:273`、`attachments.ts:18004`）。\n\n直し方はどちらかです。\n\n- 手順1を「run が公開した成果物から版を取る」に変え、優先順を書く。投稿したコメント、`publish_draft` の blob、workspace の添付の順です。workspace への新規保存は補助に落とします。\n- 送信前の保存を残すなら、`SKILL.md:3` の契機に「人に渡す前」を足し、保存の規則を執筆中の run が読む場所にも置きます。`japanese` は人向けに書く前に読まれますが、`SKILL.md:71` はプロセスの学びをこのスキルだけに向けています。\n\n## 2. 説明文の「デザインでは」が意味を通していない\n\n`SKILL.md:3` の末尾「デザインでは japanese スキルと対になる送信後の学びの手順。」は、このスキルが `writing/` にあることと合いません。全エージェントが読むカタログ文なので、意図した語に直すか、この一文を消してください。\n\n<details><summary>この2件の外で確認したこと</summary>\n\n- スキルはディレクトリを置けば見つかります（`.github/atomaton/README.md:42-45`）。登録の追加は要りません。\n- `.github/atomaton-release.json` の更新も要りません。未収載ファイルは報告されるだけで消されません（`.github/atomaton-runtime/scripts/update-atomaton.ts:3843-3845`、`4457-4458`）。\n- frontmatter の `name` はディレクトリ名と一致しています。`atomaton-check` は success です（head `atomaton/issue-203`）。\n- `fetch_attachment` は実在のツールで、`atomaton`・`engineer`・`designer` の定義に `attachments` サーバがあります。手順3の経路1は成立します。\n- このPRのレビューは今回が1回目です。#206 は `reviewer` を経ずに `atomaton` がマージしています。\n- 手元でテストは走らせていません（この run にシェルがありません）。判断は `atomaton-check` の結果と、上に挙げたファイルの読解によります。\n\n</details>",
+      "atoma_metadata": {
+        "agent": "reviewer",
+        "github_comment_id": 7645538415
+      },
       "provider_items": [
         {
           "content": [
@@ -939,9 +943,174 @@
           "type": "reasoning"
         }
       ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "このレビューは修正前の版（コミット 8e39c10 以前の diff）に対するもので、指摘の2件はどちらも 8e39c10 で直し済みです。手順1は「作成runが残した版の取得」に変え、優先順（投稿したコメント → `publish_draft` の blob → workspace の残物）を書き、執筆中のrunによる workspace 保存は補助に落として「この保存は執筆中のrunの仕事で、このスキルを読む送信後のrunではない」と明記しました。description から「デザインでは」の一文は削除し、前半の英文も「作成runが残した下書き」と比べる形に書き換えています。\n\n指摘内容と現行の head（`atomaton/issue-203`、コミット 8e39c10）を突き合わせた結果、未対応の指摘はありません。CI の再実行と再レビューをお願いします。\n\nCI（`atomaton-check`）はコミット 8e39c10 で success です。レビュー指摘の2件（手順1の作成run由来の版の取得への変更、description の一文削除）はこのコミットで対応済みで、現行 head に未対応の指摘はありません。\n\n#207 は `governance-change` ブロッカーがついており、`.github/atomaton/` 配下を変える PR なのでマージは人の判断になります。指摘対応の内容は前回の報告のとおりで、差分は 8e39c10 の1コミットです。問題がなければマージをお願いします。\n\n@yuma-seno\n\n\n---\n_Tokens: 89441 total (89140 prompt + 301 completion, 68416 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/48937201160) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T05:39:02Z",
+        "event_type": "pr_comment",
+        "id": 7645569551,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/reviewer",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-12T05:44:41Z",
+        "event_type": "pr_comment",
+        "id": 7645655442,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bfaeeac08d4a41d0",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \".github/atomaton/skills/writing/post-send-review/SKILL.md\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-8133a9d3a075425e",
+          "type": "function",
+          "function": {
+            "name": "get_pr_diff",
+            "arguments": "{\"pull_number\": 207}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-a60e81a586ec330e",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 207}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now I'm re-invoked as reviewer on PR #207, round 2. The author says commit 8e39c10 addressed both findings. I need to verify against the current head: read the file, check the diff, confirm the fixes.\n\nLet me read the current file, get the PR diff (to see the current state vs main), check check runs on head, and check merge readiness. Also confirm the `governance-change` blocker claim.\n\nSteps:\n1. read `.github/atomaton/skills/writing/post-send-review/SKILL.md` (current worktree — is the worktree at the new head? The run presumably checked out the PR head branch at 8e39c10. Let me verify with get_pr / get_branch head sha.)\n2. get_pr_diff to confirm the whole current diff.\n3. get_check_runs on head.\n4. check_merge_readiness.\n\nLet me do reads in parallel.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_ddb2d4e4-83cc-4c85-85b5-9cd65e839d34",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": ".github/atomaton/skills/writing/post-send-review/SKILL.md lines 1-94 of 94\n\n1\t---\n2\tname: post-send-review\n3\tdescription: Load when reviewing a document or message after it has been sent — after it went through a person's review. Turns the person's corrections and comments into generalized lessons; compare the sent version against the draft the creating run left behind, or work from the comments alone when no draft survives.\n4\t---\n5\t\n6\t# 送信後レビュー（post-send-review）\n7\t\n8\t人のレビューを経て送信された文書・メッセージを、送ったあとで読み返す手順。作成プロセスで受けた指摘と、人が送る前に手で直した差分から、次の文書に効く一般化した学びを取り出して残す。\n9\t\n10\tこのrunは送信後のrunなので、下書き版は作成runが残したものから取得する。残し方が手順1。手順1で版が見つからなければ差分は取れないので、「送信版が取得できない場合」に進む。\n11\t\n12\t## 1. 下書き版を取得する\n13\t\n14\t作成runが書いて残した版を、次の優先順で探す。\n15\t\n16\t1. **投稿したコメント** — 作成runが本文として投稿したコメント。機構が版を保持しているので、最後に投稿したものが送信に最も近い版になる\n17\t2. **`publish_draft` が積んだ orphan ブランチの blob** — 文書をドラフトとして公開していた場合。その文書の最新の blob が下書き版\n18\t3. **`/tmp/atomaton-workspace` に残ったファイル** — `attachments/` の添付、`drafts/` の保存\n19\t\n20\t探し始める前に、文書の主題と作成日時を確定させてから辿る。どれにも残っていなければ下書き版はない。\n21\t\n22\t執筆中のrunが送信前に `/tmp/atomaton-workspace/drafts/<日付>-<topic>.md` に版を残しておくと、手順1の3番目の経路が確実に取れる。保存するのは送信する版そのもので、送信直前の最後の編集を終えてから残す。この保存は執筆中のrunの仕事で、このスキルを読む送信後のrunではない。\n23\t\n24\t## 2. 指摘を収集する\n25\t\n26\t文書に対して出た指摘を、出所を問わず集める。\n27\t\n28\t- スレッドやコメントに残った指摘\n29\t- 口頭で伝えられた指摘 — 伝えられた内容を送信者に確認する\n30\t- 「この部分は直した」という事実だけ伝わっていて指摘の理由が分からない場合は、直した箇所と理由を送信者に聞く\n31\t\n32\t指摘は差分が取れない場合の唯一の材料になる。収集が済むまでは学びの抽出に入らない。\n33\t\n34\t## 3. 送信版（手直し後）を取得する\n35\t\n36\t人が手で直したあとの、実際に送られた版を取得する。優先順は次のとおり。\n37\t\n38\t1. **添付や共有されたファイル** — `fetch_attachment` で手直し後の版を受け取る\n39\t2. **送信者に渡してもらう** — 「送った版」そのものを依頼する\n40\t3. **取得できない**\n41\t\n42\t1と2で取得できた場合、手順4で差分を分類する。3になった場合は差分は取れないので、「送信版が取得できない場合」に進む。この場合でも手順2で集めた指摘はすべて手元にある。\n43\t\n44\t## 4. 差分を分類する\n45\t\n46\t下書き版（手順1）と送信版（手順3）を並べ、手の直しを次の分類で見る。各分類ごとに、それが示す一般化できる傾向を一行書く。\n47\t\n48\t| 分類 | 見る点 | 一般化できる傾向の例 |\n49\t| --- | --- | --- |\n50\t| 事実の訂正 | 数値、日付、固有名詞、手順の説明が直された | 生成時に典拠を確認せず書いた語は誤りやすい。確認ソースの指定が足りなかった |\n51\t| トーン・文末 | 表現の強さ、依頼の仕方、文末の揃え方が直された | 読み手の立場に合わせた強さの調整が、生成時に最も判断を誤る箇所 |\n52\t| 構成・粒度 | 順序、段落分け、まとめの置き方が直された | 結論を先に置く規則を守れていなかった、など構成規則の適用漏れ |\n53\t| 秘匿情報や詳細の削除 | 内部用語、個人の名前、詳細な数値が削除された | 送信先に向けた情報の取捨基準が、文書の種類ごとに決まっていなかった |\n54\t| 粒度の追加 | 例、前提の説明、背景が足された | 読み手が知らない前提の列挙が足りなかった。文書種別ごとの必要な前提の型を学ぶ |\n55\t\n56\t分類は排他にしない。一つの直しが複数にまたがるときは、主たるもの一つに振る。\n57\t\n58\t## 5. 学びを一般化して残す\n59\t\n60\t手順4の傾向と手順2の指摘から、学びを次の形で書く。\n61\t\n62\t- **「どういう種類の文で、どういう誤りが起きやすい」** の形にする。個別の文書への指摘をそのまま書かない\n63\t  - ✗ 「この報告では数値の更新漏れがあった」\n64\t  - ○ 「数値が含まれる報告では、生成時の数値が最新の典拠と一致しているかを確認してから送る」\n65\t- メッセージ本文の引用、人名、固有名詞、数値、秘匿情報は残さない（「秘匿情報を残さない規則」）\n66\t- 具体例が学びの理解に必要なときは、学びに合うように**作り直した例**を書く\n67\t\n68\t## 6. 反映先を決める\n69\t\n70\t学びを、その内容に合う場所に反映する。\n71\t\n72\t- **文体の学び**（文末、語彙、構成の傾向）→ 既存の `japanese` スキルへの追記候補\n73\t- **送信プロセス自体の学び**（版が残らなかった原因、指摘収集の漏れ、送信先の情報取捨）→ このスキルの該当手順への追記候補\n74\t\n75\tどちらも通常の編集フロー（コミット → PR）で反映する。候補を書いたら反映先スキルの既存の節構成に合う位置に置くこと。\n76\t\n77\t## 送信版が取得できない場合\n78\t\n79\t手順3で送信版が取得できないときは、差分を飛ばして手順2で集めた指摘だけから学びを抽出する。指摘は直された事実の一部しか語らないので、次の点に限る。\n80\t\n81\t- 指摘として明示された内容だけを学びにする。直されたと推測される箇所を学びに足さない\n82\t- 学びの信頼性が差分ありの場合より下がることを、学びの書き出しに一言添える\n83\t- 手順6の送信プロセスの学びに「下書き版が残らなかった原因と対策」を必ず入れる。次の文書からは手順1のいずれかの経路で版が取れるようにする\n84\t\n85\t## 秘匿情報を残さない規則\n86\t\n87\tこの手順で書き残す学びには、例外なく次を含めない。\n88\t\n89\t- メッセージ本文の引用\n90\t- 人名、固有名詞、組織名\n91\t- 数値、日付、金額\n92\t- 秘匿情報、内部用語、個人が特定できる情報\n93\t\n94\t例が必要なときは手順5のとおり作り直した例だけを書く。実例の代替として「例えば〜のような情報」と抽象化して書くこと。",
+      "tool_call_id": "chatcmpl-tool-bfaeeac08d4a41d0"
+    },
+    {
+      "role": "tool",
+      "content": "{\"saved_to\":\"/tmp/atomaton-workspace/pr-diffs/yuma-seno-hisho-pr-207.diff\",\"files_changed\":1,\"insertions\":94,\"deletions\":0,\"truncated\":false,\"dropped\":0}",
+      "tool_call_id": "chatcmpl-tool-8133a9d3a075425e"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"main\",\"createdAt\":\"2026-12-12T05:21:27Z\",\"headRefName\":\"atomaton/issue-203\",\"number\":207,\"state\":\"OPEN\",\"title\":\"送信後レビューのスキル（post-send-review）を追加\",\"body\":\"/reviewer\\n\\nPart of #203\\n## 何をしているか\\n\\n新しいスキル `skills/writing/post-send-review/SKILL.md` を追加する。人のレビューを経て送信された文書を送ったあとで読み返し、受けた指摘と手直しの差分から一般化した学びを取り出す手順。\\n\\n## 設計の要点\\n\\n- 手順1〜6: 下書き版の保存 → 指摘の収集 → 送信版の取得（優先順つき）→ 差分の分類 → 学びの一般化 → 反映先の決定\\n- 送信版が取得できない場合の扱いを独立節に。その場合は指摘だけから学びを抽出し、次回の下書き保存を確実にする対策を学びに含める\\n- 秘匿情報を残さない規則を独立節に置き、例外を設けない。メッセージ本文の引用、人名、数値、秘匿情報を残さない\\n- 文体の学びは既存 `japanese` スキルへの追記候補、送信プロセスの学びはこのスキルへの追記候補、と反映先を分けた\\n\\nPart of #203\\n---\\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/48935669575)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-a60e81a586ec330e"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9657b5fc0645d6fe",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 207}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-aefbe22ca592c45d",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\": \"atomaton/issue-203\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-85e052adb8d0147a",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"atomaton/issue-203\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The current file reflects both fixes:\n\n1. Step 1 is now \"下書き版を取得する\" with priority: posted comment → publish_draft blob → workspace leftovers. And line 22 says the workspace save is the drafting run's job, not the post-send run's. Also line 10 explains the post-send run gets the draft from what the creating run left. So my finding 1 is addressed: the draft is now taken from durable artifacts; the pre-send save is optional and explicitly assigned to the writing run.\n\nHmm — one residual: line 83 still says \"次の文書からは手順1のいずれかの経路で版が取れるようにする\" — that's about ensuring the draft is recoverable, fine now since routes are durable artifacts.\n\nDoes anything still claim the diff is unrecoverable if not saved? Line 10: \"手順1で版が見つからなければ差分は取れない\" — that's now correct: if none of the three durable routes has the version, indeed no draft. Good.\n\n2. Description: \"デザインでは\" clause removed; English part now says \"compare the sent version against the draft the creating run left behind\". Fixed.\n\nNow, are there new defects introduced by 8e39c10? Let me look at the changed content carefully.\n\nLine 16: \"**投稿したコメント** — 作成runが本文として投稿したコメント。機構が版を保持しているので、最後に投稿したものが送信に最も近い版になる\". Is that accurate? Comments are kept on the issue (GitHub). \"機構が版を保持している\" — the machinery keeps comments as the run's output; fine.\n\nLine 20: \"探し始める前に、文書の主題と作成日時を確定させてから辿る。どれにも残っていなければ下書き版はない。\" Fine.\n\nOne thing: is route 1 accurate for a document delivered as an attachment/published file rather than pasted as comment text? The list covers publish_draft blob and workspace attachments. Fine.\n\nPotential issue: does the run's workspace really survive to a *different* run that reviews after sending? The system prompt says workspace survives into the next run on this issue and is shared with other agents on it. If the post-send review happens on a different issue... edge case, not a blocker.\n\nAnother possible issue: PR body still says \"下書き版の保存\" in the \"設計の要点\" list — the PR description now describes the old design (\"手順1〜6: 下書き版の保存 → ...\"). That's stale documentation of the change, in the PR body. Is that a merge-blocking defect? The PR body is the description readers see; it now misdescribes step 1. Hmm. My role: merge-blocking defects. A stale PR body is a documentation accuracy issue about the PR itself. The reviewer gate says don't reject for style. But \"the PR body is what a later reader reads first\" — the update_pr tool exists precisely to keep it accurate. Is it worth another round trip? The cost: another engineer/atomaton run to edit the body vs. a small misleading sentence in the PR description that will be read by the person merging.\n\nHmm. Consider: body says \"手順1〜6: 下書き版の保存 → 指摘の収集 → ...\" — reader of the merged PR history would think step 1 is saving the draft. The file says \"下書き版を取得する\". Minor mismatch. Also \"次回の下書き保存を確実にする対策を学びに含める\" in body vs file line 83 \"次の文書からは手順1のいずれかの経路で版が取れるようにする\" — close enough.\n\nShould I block on that? The gate's list of merge blockers: correctness, security, contract, generated-output, regression-coverage. A stale PR body is none of those, though it's a small documentation inaccuracy about the change. It doesn't mislead about behaviour of the shipped artifact because the shipped artifact is documented in itself. I think: do not block; but I can note it. Hmm, \"Do not reject for style preference\". I'd rather not spin another round for a body sentence — but the review's own report can say it. Actually, one could argue a reviewer should require the PR body to match the change since it's the durable record. Low value; I'll mention it briefly as non-blocking (not \"fix before merge\" but \"the body's first bullet still describes the old step 1\").\n\nHmm, wait. Careful: if I say it's a defect but merge anyway, that's inconsistent. Better: mention it as a note in the merge comment, no directive, since the merge is a human's anyway (governance-change).\n\nNow the governance-change blocker: `.github/atomaton/` is a governed path? The author reports `governance-change`. Let me verify with check_merge_readiness. If it's governance-change (or merge-gate), the outcome is: report that it's ready for a person to merge, no directive line. The instruction for `governance-change`: \"say it is ready for them to merge; do not retry\". And the person to call: @yuma-seno (who is the one the work belongs to). Should I call them? \"A mention is a call: write one only when you are handing the work to them.\" Since the merge is a person's decision and the PR waits for a person, mentioning @yuma-seno is appropriate — the outcome for `merge-policy`, `human-authored`, `governance-change`: \"say it is ready for them to merge\". That reads like a handoff to a person → one `@yuma-seno` mention.\n\nHmm, but the machinery also tells the owner when I end with no call. For these policy blockers, the author (atomaton) already mentioned @yuma-seno. The reviewer's standard behaviour: report \"ready for a person to merge\" — and the person is @yuma-seno. I think a single `@yuma-seno` mention is the right handoff, since the merge is theirs and nothing else will move this PR. Let me check whether the PR is labelled `atomaton/waiting-for-person` (yes, from the prompt's PR header). So a person is already notified by the label/machinery. Hmm.\n\nThe rule: \"when the comment is what a person is left with ... it carries ... what the person is asked to do about it.\" And a mention is a call — writing one hands the work over and notifies. For a merge that only a person can do, calling them is correct and useful. I'll do `@yuma-seno` at the end, single mention.\n\nLet me now verify: check_merge_readiness(207) and get_check_runs on head commit. Also confirm head sha is 8e39c10 (get_branch).\n\nAlso verify CI on the head commit — the author says success at 8e39c10.\n\nLet me also check the diff file to confirm only the one file changed and nothing else in the commit (files_changed 1, insertions 94, deletions 0 — same as before since base main never had it). Fine.\n\nAny other mandatory checks for this round? The diff is the same single file (an added skill). No removals, no agent definitions changed, no generated output, no workflow, no security-relevant line. Skill now references `fetch_attachment` and `publish_draft` — both real. Good.\n\nLet me run check_merge_readiness and get_check_runs and get_branch in parallel.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_2c43cca0-5d26-49d3-b444-0a8c271d4f6d",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":207,\"ready\":false,\"blockers\":[{\"kind\":\"governance-change\",\"detail\":\"this pull request changes how agents themselves run (.github/atomaton/skills/writing/post-send-review/SKILL.md); review it and report, but leave the merge to a person\"}],\"stacked_merge\":false,\"required_checks\":[\"atomaton-check\"],\"checks\":[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\"}],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Not mergeable:\\n1. [governance-change] this pull request changes how agents themselves run (.github/atomaton/skills/writing/post-send-review/SKILL.md); review it and report, but leave the merge to a person\"}",
+      "tool_call_id": "chatcmpl-tool-9657b5fc0645d6fe"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-203\",\"exists\":true,\"sha\":\"8e39c105f3bfbd37a6b229f63b216b38b382fca3\",\"protected\":false}",
+      "tool_call_id": "chatcmpl-tool-aefbe22ca592c45d"
+    },
+    {
+      "role": "tool",
+      "content": "[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/yuma-seno/hisho/runs/150510913693\"}]",
+      "tool_call_id": "chatcmpl-tool-85e052adb8d0147a"
+    },
+    {
+      "role": "assistant",
+      "content": "8e39c10 で前回の指摘2件はどちらも直っており、レビュー上ほかに止める点はありません。残るブロッカーは `governance-change` だけで、`.github/atomaton/` を変える PR のマージを人に残すという規則です。\n\n手順1は取得の手順に変わりました。`SKILL.md:10` が「下書き版は作成runが残したものから取得する」と述べ、`SKILL.md:14-18` が投稿したコメント → `publish_draft` の orphan ブランチ blob → `/tmp/atomaton-workspace` の残物という優先順を挙げています。workspace への保存は `SKILL.md:22` で執筆中のrunの仕事と明記され、送信後の run が保存するという記述はありません。前回指摘した「送信後に読む run には保存できない」という食い違いは、これで解消しています。\n\ndescription の「デザインでは」の一文も消えています（`SKILL.md:3`）。比較対象も「作成runが残した下書き」に書き換わり、`writing/` にあることと矛盾しません。\n\n確認した範囲は次のとおりです。\n\n- head は `8e39c105f3bfbd37a6b229f63b216b38b382fca3`。差分は `SKILL.md` 1ファイル、94行の追加のみです。\n- 必須チェックは `atomaton-check` の1件で、この head で success です。\n- `check_merge_readiness` が返すブロッカーは `governance-change` の1件だけです。\n\n1点だけ、PR 本文の設計の要点が「手順1〜6: 下書き版の保存 → …」という旧手順のままです。成果物の動作には影響しませんが、本文を読む人には手順1が保存だと読めるので、マージの前に直すならそこです。\n\nマージは人の判断なので、お願いします。\n\n@yuma-seno",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Confirmed:\n- head sha 8e39c105... = 8e39c10.\n- `atomaton-check` success on head.\n- Only blocker: `governance-change` — merge is a person's. So per the outcome table: \"say it is ready for them to merge; do not retry\".\n\nSo my outcome: report that the two findings are fixed and verified in the file at 8e39c10, that the only blocker is governance-change, so the merge is the person's. Do not call merge_pr (it would be refused). End with one `@yuma-seno` mention (handing the merge to them).\n\nLet me verify the fix claims precisely against the file (done):\n\nFinding 1: fixed —\n- line 3: description now says \"compare the sent version against the draft the creating run left behind, or work from the comments alone when no draft survives.\"\n- line 10: \"このrunは送信後のrunなので、下書き版は作成runが残したものから取得する。\"\n- lines 12-22: step 1 retrieves, with priority routes; line 22 assigns the workspace save to the drafting run explicitly.\n\nFinding 2: fixed — the \"デザインでは\" clause is gone from line 3.\n\nAny regression from the edit? Check: line 3 English: \"Load when reviewing a document or message after it has been sent — after it went through a person's review.\" Same trigger; fine now because the draft comes from what the creating run left behind, not from a save performed by the post-send run. Good — the inconsistency I found is genuinely resolved.\n\nOne residual: line 16 says \"機構が版を保持しているので、最後に投稿したものが送信に最も近い版になる\" — accurate: the machinery keeps the comment (it is posted).\n\nAnother residual check: PR body's first design bullet says \"手順1〜6: 下書き版の保存 → ...\" — stale relative to the file. Non-blocking; I can note it in one sentence. Since the body also says \"送信版が取得できない場合の扱い...\" — fine.\n\nHmm, should I mention the stale body at all? It's a small accuracy note; the machinery's rule says report only what matters. I'll give it one sentence as a note (not a blocker) since the person merging reads the body. Actually — careful: if I mention it, the person may want it fixed, but changing the body needs an update_pr call which only atomaton/engineer would do (a run). Since merge is a human's, the human can decide. A single-sentence note is honest and cheap.\n\nAlso: should I verify that no other changes exist on the branch beyond this file (files_changed 1)? Yes: diff says 1 file, 94 insertions. Good.\n\nNow, is `atomaton-check` the only required check and it's green, base main, branch not behind? check_merge_readiness reported no `behind`/`conflicting` blockers, so fine.\n\nWrite the comment in Japanese: first sentence = answer (\"8e39c10 で2件とも直っており、レビュー上の残りはありません。マージは人の判断です\"). Then the verification, then the note about the PR body, then mention @yuma-seno at the end.\n\nCareful with the ending: the mention must be a single `@yuma-seno`. The machinery wraps non-callable @names in backticks; @yuma-seno is callable. Good.\n\nAlso: should I include a `<details>` fold? The answer is short; evidence can be inline. Maybe a small fold for \"what I checked\" — keep it tight. I'll write ~10 lines plus a fold-free structure.\n\nAlso, the previous review rounds: this is round 2.\n\nLet me write:\n\n\"8e39c10 で前回の指摘2件はどちらも直っており、レビュー上ほかに止める点はありません。残るのは `governance-change` だけで、これは `.github/atomaton/` を変える PR のマージが人の判断になるという規則です。\"\n\nThen:\n- 手順1: `SKILL.md:12-22` が「作成runが残した版を取得する」に変わり、経路は投稿コメント → `publish_draft` の blob → workspace。workspace への保存は執筆中のrunの仕事と明記され、送信後の run が保存するという記述は消えています。\n- description: `SKILL.md:3` から「デザインでは」の一文が消え、比較対象も「作成runが残した下書き」になっています。\n- CI: head 8e39c10 の `atomaton-check` は success（required check はこの1件）。\n- 1点だけ、PR 本文の「手順1〜6: 下書き版の保存 → …」が旧手順のままなので、マージ前に直すならそこです（動作には影響しません）。\n\nThen: マージは @yuma-seno の判断です。… and the mention as the call.\n\nWait — the mention must be the call and it should be a handoff; the machinery reads a single `@login`. I'll put it at the end as a standalone sentence or line: \"@yuma-seno\" alone? \"a single `@login` mention\" — I can write it inline as a sentence: \"@yuma-seno マージをお願いします。\" Hmm, does the machinery parse a mention inline? \"one person, as a single `@login` mention of somebody named to you at the start of this run\" — inline mention presumably detected. The atomaton's previous message had \"@yuma-seno\" on its own line at the end. Safer: put it on its own line at the end, preceded by the ask sentence.\n\nI'll write the ask sentence then the bare mention on its own line.\n\nCareful: don't write any other @names. Don't write a `/atomaton` line.\n\nLength: fine.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_93ef5256-667c-4b89-8f30-d4663dc7c06a",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7645538415,
+        "github_comment_id": 7645689432,
         "agent": "reviewer"
       }
     }
@@ -949,9 +1118,9 @@
   "metadata": {
     "github_context": {
       "agent": "reviewer",
-      "event_count": 6,
+      "event_count": 8,
       "session_number": "203",
-      "snapshot_hash": "013ce2edcbc8cd915758e5ec27036aaae2a65db695720c3e9d4e3d8dff7740bd",
+      "snapshot_hash": "912944f94dc3906c97a0ba84828063e48c961312bff81942159c826302c335e6",
       "type": "issue",
       "version": 1
     }
@@ -992,6 +1161,28 @@
       "seconds": 8,
       "server_calls": {},
       "started": "2026-12-12T05:36:42Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T05:46:42Z",
+      "ended_because": "completed",
+      "iterations": 3,
+      "loop_recoveries": 0,
+      "messages": 77,
+      "seconds": 30,
+      "server_calls": {
+        "files_readonly": {
+          "read": 1
+        },
+        "github": {
+          "check_merge_readiness": 1,
+          "get_branch": 1,
+          "get_check_runs": 1,
+          "get_pr": 1,
+          "get_pr_diff": 1
+        }
+      },
+      "started": "2026-12-12T05:46:12Z"
     }
   ]
 }
