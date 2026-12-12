@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #203: 送信後に指摘と手直しの差分を確認してスキルに残す\n\n資料やメッセージを送ったあと、その作成プロセスで受けた指摘と、人間が送る前に手で直したところを確認して、次に活きる形でスキルにしておいてください。\n\n手で直した差分は、下書き時点の版と実際に送られた版を比べないと取れません。版の保持と送信版の取得方法、取得できない場合にどうするか（受けた指摘だけでも残すなど）も含めて設計してください。スキルに残すのは一般化した学びだけで、メッセージ本文や秘匿情報をそのまま残さないでください。",
+      "content": "Issue #203: 送信後に指摘と手直しの差分を確認してスキルに残す\n**Labels:** atomaton/in-progress\n\n資料やメッセージを送ったあと、その作成プロセスで受けた指摘と、人間が送る前に手で直したところを確認して、次に活きる形でスキルにしておいてください。\n\n手で直した差分は、下書き時点の版と実際に送られた版を比べないと取れません。版の保持と送信版の取得方法、取得できない場合にどうするか（受けた指摘だけでも残すなど）も含めて設計してください。スキルに残すのは一般化した学びだけで、メッセージ本文や秘匿情報をそのまま残さないでください。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-12T04:37:05Z",
@@ -213,16 +213,103 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#205→atomaton\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_0de8a6cf24d2471095f76f27"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #205**\n\nPR #206（`skills/writing/post-send-review/SKILL.md` 追加）が #203 のブランチにマージ済み。受け入れ基準4件をすべて確認した: frontmatter の name がディレクトリ名と一致、手順1〜6と「送信版が取得できない場合」の扱いと秘匿情報を残さない規則（独立節・例外なし）が書かれている、実例は作り直したもののみで実文書の引用を含まない、既存 `japanese` スキルと frontmatter 形式が揃っている。検証の `bun test` はpush前に実行し、スキル関連テストは全件pass（既存fail 39件はランタイム起動・config読み取り系で、この変更に触れない）。クローズ条件を満たす。\n\nLinked pull requests:\n- #206 送信後レビューのスキル（post-send-review）を追加 (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T05:20:23Z",
+        "event_type": "issue_comment",
+        "id": 7645275840,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #205). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T05:20:25Z",
+        "event_type": "issue_comment",
+        "id": 7645276303,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_cb7c83b65ff84fb79d69cf4c",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git log --oneline -5 && git branch --show-current && ls .github/atomaton/skills/writing/ && head -30 .github/atomaton/skills/writing/post-send-review/SKILL.md\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Verify merged skill file on branch, then aggregate: create PR for issue #203's branch (child merged into this branch), reviewer needed. Check the file exists and looks right.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"c498b12 Merge pull request #206 from yuma-seno/atomaton/issue-205\\nb5364d7 送信後レビューのスキル（post-send-review）を追加\\nec574dc Merge pull request #201 from yuma-seno/atomaton/issue-200\\natomaton/issue-203\\njapanese\\npost-send-review\\n---\\nname: post-send-review\\ndescription: Load when reviewing a document or message after it has been sent — after it went through a person's review. Turns the person's corrections and comments into generalized lessons; compare the sent version against the draft this run saved, or work from the comments alone when no draft survives. デザインでは japanese スキルと対になる送信後の学びの手順。\\n---\\n\\n# 送信後レビュー（post-send-review）\\n\\n人のレビューを経て送信された文書・メッセージを、送ったあとで読み返す手順。作成プロセスで受けた指摘と、人が送る前に手で直した差分から、次の文書に効く一般化した学びを取り出して残す。\\n\\nこのrunが書いた版が送信前に残っていないと差分は取れない。手順1は省略できない前置きではなく手順そのものなので、スキルを読んだ時点で確実に実行すること。\\n\\n## 1. 送信前に下書き版を残す\\n\\n送信の前に、このrunが書いた版をそのまま保存する。\\n\\n- 保存先: `/tmp/atomaton-workspace/drafts/<日付>-<topic>.md`\\n- `<日付>` は `YYYY-MM-DD`、`<topic>` は文書の主題を短く（例: `2025-07-01-joins-notice`）\\n- 保存するのは**送信する版そのもの**。送信直前の最後の編集を終えてから保存する\\n\\n保存を忘れると、人が手で直した差分は取り出せない。取り出せない場合の手順は「送信版が取得できない場合」で扱う。忘れた原因は手順6の学びに含めること。\\n\\n## 2. 指摘を収集する\\n\\n文書に対して出た指摘を、出所を問わず集める。\\n\\n- スレッドやコメントに残った指摘\\n- 口頭で伝えられた指摘 — 伝えられた内容を送信者に確認する\\n- 「この部分は直した」という事実だけ伝わっていて指摘の理由が分からない場合は、直した箇所と理由を送信者に聞く\\n\\n指摘は差分が取れない場合の唯一の材料になる。収集が済むまでは学びの抽出に入らない。\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":165}",
+      "tool_call_id": "call_cb7c83b65ff84fb79d69cf4c"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_658e34510ed045a5bc812622",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"sed -n 30,200p .github/atomaton/skills/writing/post-send-review/SKILL.md | head -120\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"指摘は差分が取れない場合の唯一の材料になる。収集が済むまでは学びの抽出に入らない。\\n\\n## 3. 送信版（手直し後）を取得する\\n\\n人が手で直したあとの、実際に送られた版を取得する。優先順は次のとおり。\\n\\n1. **添付や共有されたファイル** — `fetch_attachment` で手直し後の版を受け取る\\n2. **送信者に渡してもらう** — 「送った版」そのものを依頼する\\n3. **取得できない**\\n\\n1と2で取得できた場合、手順4で差分を分類する。3になった場合は差分は取れないので、「送信版が取得できない場合」に進む。この場合でも手順2で集めた指摘はすべて手元にある。\\n\\n## 4. 差分を分類する\\n\\n下書き版（手順1）と送信版（手順3）を並べ、手の直しを次の分類で見る。各分類ごとに、それが示す一般化できる傾向を一行書く。\\n\\n| 分類 | 見る点 | 一般化できる傾向の例 |\\n| --- | --- | --- |\\n| 事実の訂正 | 数値、日付、固有名詞、手順の説明が直された | 生成時に典拠を確認せず書いた語は誤りやすい。確認ソースの指定が足りなかった |\\n| トーン・文末 | 表現の強さ、依頼の仕方、文末の揃え方が直された | 読み手の立場に合わせた強さの調整が、生成時に最も判断を誤る箇所 |\\n| 構成・粒度 | 順序、段落分け、まとめの置き方が直された | 結論を先に置く規則を守れていなかった、など構成規則の適用漏れ |\\n| 秘匿情報や詳細の削除 | 内部用語、個人の名前、詳細な数値が削除された | 送信先に向けた情報の取捨基準が、文書の種類ごとに決まっていなかった |\\n| 粒度の追加 | 例、前提の説明、背景が足された | 読み手が知らない前提の列挙が足りなかった。文書種別ごとの必要な前提の型を学ぶ |\\n\\n分類は排他にしない。一つの直しが複数にまたがるときは、主たるもの一つに振る。\\n\\n## 5. 学びを一般化して残す\\n\\n手順4の傾向と手順2の指摘から、学びを次の形で書く。\\n\\n- **「どういう種類の文で、どういう誤りが起きやすい」** の形にする。個別の文書への指摘をそのまま書かない\\n  - ✗ 「この報告では数値の更新漏れがあった」\\n  - ○ 「数値が含まれる報告では、生成時の数値が最新の典拠と一致しているかを確認してから送る」\\n- メッセージ本文の引用、人名、固有名詞、数値、秘匿情報は残さない（「秘匿情報を残さない規則」）\\n- 具体例が学びの理解に必要なときは、学びに合うように**作り直した例**を書く\\n\\n## 6. 反映先を決める\\n\\n学びを、その内容に合う場所に反映する。\\n\\n- **文体の学び**（文末、語彙、構成の傾向）→ 既存の `japanese` スキルへの追記候補\\n- **送信プロセス自体の学び**（下書き保存の漏れ、指摘収集の漏れ、送信先の情報取捨）→ このスキルの該当手順への追記候補\\n\\nどちらも通常の編集フロー（コミット → PR）で反映する。候補を書いたら反映先スキルの既存の節構成に合う位置に置くこと。\\n\\n## 送信版が取得できない場合\\n\\n手順3で送信版が取得できないときは、差分を飛ばして手順2で集めた指摘だけから学びを抽出する。指摘は直された事実の一部しか語らないので、次の点に限る。\\n\\n- 指摘として明示された内容だけを学びにする。直されたと推測される箇所を学びに足さない\\n- 学びの信頼性が差分ありの場合より下がることを、学びの書き出しに一言添える\\n- 手順6の送信プロセスの学びに「手順1の保存が効いていなかった原因と対策」を必ず入れる。次回からは手順1を確実に実行する\\n\\n## 秘匿情報を残さない規則\\n\\nこの手順で書き残す学びには、例外なく次を含めない。\\n\\n- メッセージ本文の引用\\n- 人名、固有名詞、組織名\\n- 数値、日付、金額\\n- 秘匿情報、内部用語、個人が特定できる情報\\n\\n例が必要なときは手順5のとおり作り直した例だけを書く。実例の代替として「例えば〜のような情報」と抽象化して書くこと。\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":140}",
+      "tool_call_id": "call_658e34510ed045a5bc812622"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_5004b427ebfb4412ab22946b",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"## 何をしているか\\n\\n新しいスキル `skills/writing/post-send-review/SKILL.md` を追加する。人のレビューを経て送信された文書を送ったあとで読み返し、受けた指摘と手直しの差分から一般化した学びを取り出す手順。\\n\\n## 設計の要点\\n\\n- 手順1〜6: 下書き版の保存 → 指摘の収集 → 送信版の取得（優先順つき）→ 差分の分類 → 学びの一般化 → 反映先の決定\\n- 送信版が取得できない場合の扱いを独立節に。その場合は指摘だけから学びを抽出し、次回の下書き保存を確実にする対策を学びに含める\\n- 秘匿情報を残さない規則を独立節に置き、例外を設けない。メッセージ本文の引用、人名、数値、秘匿情報を残さない\\n- 文体の学びは既存 `japanese` スキルへの追記候補、送信プロセスの学びはこのスキルへの追記候補、と反映先を分けた\\n\\nPart of #203\",\"reviewer\":\"reviewer\",\"title\":\"送信後レビューのスキル（post-send-review）を追加\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Child merged into this branch. Skill content matches design. Now deliver: create PR from atomaton/issue-203 to base (default branch), reviewer. Use create_pr with reviewer — who? engineer opened; reviewer agent \"reviewer\" exists. Use reviewer.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":207,\"url\":\"https://github.com/yuma-seno/hisho/pull/207\",\"base\":\"\",\"validation_dispatched\":true}",
+      "tool_call_id": "call_5004b427ebfb4412ab22946b"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 2,
-      "snapshot_hash": "c76501f50f9eaf10f6dd44c1195f7843f4020aa4b50ecf4d5db25581137d0d02",
-      "version": 1,
+      "event_count": 4,
+      "session_number": "203",
+      "snapshot_hash": "452471ee19b7d18acf775c97c06cbb0871e9223a1ecaaff387f01deda7358a9a",
       "type": "issue",
-      "session_number": "203"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -248,6 +335,24 @@
         }
       },
       "started": "2026-12-12T05:11:19Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T05:21:31Z",
+      "ended_because": "completed",
+      "iterations": 3,
+      "loop_recoveries": 0,
+      "messages": 31,
+      "seconds": 23,
+      "server_calls": {
+        "github": {
+          "create_pr": 1
+        },
+        "shell": {
+          "bash": 2
+        }
+      },
+      "started": "2026-12-12T05:21:08Z"
     }
   ]
 }
