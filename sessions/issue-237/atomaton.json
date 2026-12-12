@@ -773,10 +773,107 @@
     {
       "role": "assistant",
       "content": "状態は変わっていません。#235 の PR #240 はまだ open・未マージで、この Issue（#237）はその判定口に依存するため待ちが続きます。\n\n/atomaton\n\n#237 は依存の #235 の PR #240 が未マージのため待ちのままです。#240 がマージされた時点で、この Issue を「#235 の判定口を呼ぶ秘書専用道具（work_set に倣う）＋ spend.ts の runtime 添付集計 ＋ secretary.md への短い文面追加」という設計で engineer に引き渡してください。",
+      "atoma_metadata": {
+        "agent": "atomaton",
+        "github_comment_id": 7656488790
+      },
       "reasoning_content": "Still open. Rather than waiting idle again, I could prepare this issue's branch now? Issue 237's branch would be cut from parent (issue-234's branch). But #235 not merged yet. Waiting is still the right call — same report.",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_084e344d33d440b8b236a4da",
+          "type": "function",
+          "function": {
+            "name": "get_issue",
+            "arguments": "{\"issue_number\":235}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"kind\":\"issue\",\"closedAt\":null,\"createdAt\":\"2026-12-12T17:15:44Z\",\"labels\":[{\"id\":\"LA_kwDOWCo1o88AAAADGJoFTQ\",\"name\":\"atomaton/in-progress\",\"description\":\"Issue is being worked on by an Atomaton agent\",\"color\":\"0366d6\"},{\"id\":\"LA_kwDOWCo1o88AAAADGTnd7w\",\"name\":\"atomaton/sub-issue\",\"description\":\"Child delivery task managed by Atomaton\",\"color\":\"8250df\"},{\"id\":\"LA_kwDOWCo1o88AAAADGTn25Q\",\"name\":\"atomaton/launched\",\"description\":\"Atomaton has dispatched an agent for this sub-task\",\"color\":\"1f883d\"}],\"number\":235,\"state\":\"OPEN\",\"title\":\"プロバイダの接続判定と確認コマンド（status への実行体ごとの有無の出力）\",\"body\":\"**Sub-issue of:** #234\\n\\n## 目的\\n\\nClaude Code・Antigravity・Codex の各実行体がこの PC にあるか（PATH・設定が使えるか）を 1 か所で判定し、確認コマンドとして見られるようにする。ほかの子（init の聞き取り・秘書への状況渡し）がこの判定を使うので、最初に着地させる。\\n\\n## スコープ\\n\\n- 実行体ごとの接続判定の共通口を作る。既存の部品を流用する：`engine/lib/adapters/claude-code/claude-path.ts` の `findClaude`、`engine/lib/adapters/codex/codex-path.ts`、`engine/lib/adapters/antigravity/agy-path.ts`（それぞれの実行体の在り処の判定は既にある。見つからないときの扱いも各 driver が持つ）\\n- 出す形：`hisho status` に実行体ごとの「使える / 見つからない」を出す（`engine/lib/boot/status-cmd.ts` 相当。docs/usage.md の「Claude Code が見つからないとき」の記述と整合させる）。独立コマンドにするか status への統合は、出の読みやすさから決めてよい（どちらも許す）\\n- 判定の結果は、ほかの子が読める関数として engine/lib 内に置く（boot 以外から呼べること）\\n\\n## 制約\\n\\n- 実行体が 1 つも無い場合は現行どおり [異常] を出す（1 つでもあれば「使える実行体」として列挙する）\\n- 判定は起動のたび・毎分の見回りのどちらでも壊れない形に（毎回 spawn しない。PATH 探索と設定ファイルの在り処の確認で済ませる）\\n\\n## 受け入れ基準\\n\\n- bun test が通る（判定口の試験を足す。実行体が無い環境・ある環境の両方）\\n- 実行体が無い状態で `hisho status` が「見つからない」を、ある状態で「使える」を返す\\n\\n## 依存\\n\\nなし。この完了のあと、init の聞き取り（siblings）と秘書への状況渡し（siblings）がこの判定口を使う。\\n\\n## 閉じる条件\\n\\nこの Issue のブランチへの PR で、上の受け入れ基準の証拠（テスト結果・status の出力例）が示され、マージされたとき閉じる。\",\"total_comments\":6,\"parent\":{\"number\":234,\"title\":\"どれか一つのツールしか入っていなくても動くようにしたい\",\"state\":\"open\"},\"children\":[],\"pull_requests\":[{\"number\":240,\"title\":\"実行体ごとの有無を判定する口を作り、hisho status に出す\",\"state\":\"done\"}]}",
+      "tool_call_id": "call_084e344d33d440b8b236a4da"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_3d1aa594114146d794130e13",
+          "type": "function",
+          "function": {
+            "name": "get_issue_comments",
+            "arguments": "{\"issue_number\":235,\"from\":6}"
+          }
+        },
+        {
+          "id": "call_d35a63ee29eb4f3e9c78d343",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git log --oneline origin/atomaton/issue-234 -3 2>/dev/null; git branch -r | grep 234\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"issue\":{\"number\":235,\"kind\":\"issue\",\"title\":\"プロバイダの接続判定と確認コマンド（status への実行体ごとの有無の出力）\",\"state\":\"OPEN\",\"total_comments\":6,\"parent\":{\"number\":234,\"title\":\"どれか一つのツールしか入っていなくても動くようにしたい\",\"state\":\"open\"},\"children\":[],\"pull_requests\":[{\"number\":240,\"title\":\"実行体ごとの有無を判定する口を作り、hisho status に出す\",\"state\":\"done\"}]},\"showing\":\"comment(s) 6-6 of 6; pass from/to to read the rest\",\"comments\":[{\"id\":\"IC_kwDOWCo1o88AAAAByFzVow\",\"author\":{\"login\":\"github-actions\"},\"authorAssociation\":\"CONTRIBUTOR\",\"body\":\"\\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.\\n\",\"createdAt\":\"2026-12-12T17:28:14Z\",\"includesCreatedEdit\":true,\"isMinimized\":false,\"minimizedReason\":null,\"url\":\"https://github.com/yuma-seno/hisho/issues/235#issuecomment-7656494499\",\"viewerDidAuthor\":true,\"index\":6}]}",
+      "tool_call_id": "call_3d1aa594114146d794130e13"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"failed\",\"exit_code\":1,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":273}",
+      "tool_call_id": "call_d35a63ee29eb4f3e9c78d343"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_f34d70ac35f243979aed922f",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git fetch origin 'refs/heads/atomaton/issue-234:refs/remotes/origin/atomaton/issue-234' 2>/dev/null; git log --oneline refs/remotes/origin/atomaton/issue-234 -5 2>/dev/null || git log --oneline -3\"}"
+          }
+        },
+        {
+          "id": "call_3ef782c1b9dc42ac87768ed5",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\":240}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool blocked by hook '/home/runner/work/_temp/atomaton-machinery/.github/atomaton-runtime/tools/hooks/shell-guard.ts': Command blocked by shell guard: Raw 'git fetch' is disabled. Use the github tools for Git mutations and branch synchronization. (attempted: git fetch origin 'refs/heads/atomaton/issue-234:refs/remotes/origin/atomaton/issue-234' 2>/dev/null; git log --oneline r)",
+      "tool_call_id": "call_f34d70ac35f243979aed922f"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"atomaton/issue-234\",\"createdAt\":\"2026-12-12T17:24:28Z\",\"headRefName\":\"atomaton/issue-235\",\"number\":240,\"state\":\"MERGED\",\"title\":\"実行体ごとの有無を判定する口を作り、hisho status に出す\",\"body\":\"/reviewer\\n\\nPart of #235\\n## 変わること\\n\\n`hisho status` が、実行体（Claude Code・Antigravity・Codex）ごとに 1 行、`使える：<名前> <場所>` か `見つからない：<名前> <入れ方>` を出します。使える実行体が 1 つも無ければ、これまでどおり `[異常]` を 1 行足します。終了コード（0/3/4）と、alerts・保存庫の出し方は変えていません。\\n\\n判定口は `engine/lib/boot/executables.ts` の `findExecutables(env?, platform?)`。3 実行体を秘書の既定（claude-code）から順に見て、`{ id, label, ok, path | message }` の一覧を返します。`id` は runtime の名前（`secretary/agent.md` の `runtime:` と同じ）なので、そのまま #236 の聞き取りと #237 の振り分けの材料になります。判定は既存の `findClaude`・`findAgy`・`findCodex` を呼ぶだけで、spawn も版の問い合わせもしません（PATH の stat と、Windows の shim を読むだけ）。起動のたび・毎分の見回りに呼んでも重くありません。\\n\\n`hisho status` に出す行は同じファイルの `executableLines(list)` が組み立てるので、status の出力そのものを子プロセスで確かめられます。\\n\\n## 置き場所（boot）と、#237 がどう使うか\\n\\n`adapters` 直下でも `core` でもなく `boot` に置きました。層の決まり（`engine/test/boot.test.ts` の「層の import の向き」）で、実行体の adapters を読めるのは boot だけで、adapters・core・app のどこに置いてもこの import は通りません（`adapters/<実行体>` は core と自分のフォルダだけ、core は core だけ、app は adapters・boot を読まない）。#236 の聞き取りは同じ boot なので直接呼べます。#237 の秘書へ渡す道具は app/core 側なので、`setSecretaryBase`・`registerDriver` などと同じく、組み立て（boot）から渡す形になります。\\n\\n## 確かめたこと\\n\\n`bun test --isolate`（`.github/atomaton/config.yaml` の test と同じ除外つき）で **2260 pass / 0 fail / 30 skip**。\\n\\n新しい試験 `engine/test/executables.test.ts`（5 本、PATH は毎回こちらで作るので、この PC に何が入っているかに左右されません）:\\n\\n- 実行体が無い PATH：3 つとも「見つからない」・`[異常]` が 1 行\\n- 3 つとも置いた PATH：3 つとも「使える」（場所も一致）・`[異常]` なし\\n- 1 つだけ（codex）置いた PATH：codex だけ「使える」・`[異常]` なし・見つからない文は driver と同じ\\n- PATH に無くても `HISHO_CLAUDE`・`HISHO_AGY`・`HISHO_CODEX` の場所が使えれば「使える」\\n- `hisho status` を子プロセスで実行：実行体が無ければ「見つからない」＋`[異常]`、あれば「使える」（どちらも終了コード 3＝動いていない）\\n\\n実行体が 1 つも無いとき（PATH を空のフォルダにした実行）:\\n\\n```\\n動いていない\\n見つからない：Claude Code（claude） claude（Claude Code）が PATH に見つからない。Claude Code（claude）を入れる（npm i -g @anthropic-ai/claude-code）か、環境変数 HISHO_CLAUDE に claude.exe か cli.js の場所を渡す\\n見つからない：Antigravity CLI（agy） agy が見つからない。Antigravity CLI（agy）を入れる（https://antigravity.google/docs/cli/）か、環境変数 HISHO_AGY に agy の場所を渡す\\n見つからない：Codex CLI（codex） codex が見つからない。Codex CLI（codex）を入れる（npm install -g @openai/codex）か、環境変数 HISHO_CODEX に codex.exe か codex.js の場所を渡す\\n[異常] 使える実行体が 1 つも見つからない（Claude Code・Antigravity・Codex のどれも入っていない。会話が動かないので、どれかを入れて hisho restart）\\n通知を受ける端末：0 台\\nexit=3\\n```\\n\\nclaude と codex があるとき:\\n\\n```\\n動いていない\\n使える：Claude Code（claude） /tmp/aw-bin2/claude\\n見つからない：Antigravity CLI（agy） agy が見つからない。Antigravity CLI（agy）を入れる（https://antigravity.google/docs/cli/）か、環境変数 HISHO_AGY に agy の場所を渡す\\n使える：Codex CLI（codex） /tmp/aw-bin2/codex\\n通知を受ける端末：0 台\\nexit=3\\n```\\n\\n## 触ったところ\\n\\n- `engine/lib/boot/executables.ts`（新規）：判定口と status の行\\n- `engine/lib/boot/service.ts`：`case \\\"status\\\"` に 1 行（状態の行の直後、alerts の前）\\n- `engine/test/executables.test.ts`（新規）：上の 5 本\\n- `docs/usage.md`：コマンド表の status の行と、「Claude Code が見つからないとき」に 1 段落（新しい status の出と矛盾しないように）\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49002967159)_\\n\"}",
+      "tool_call_id": "call_3ef782c1b9dc42ac87768ed5"
+    },
+    {
+      "role": "assistant",
+      "content": "依存の #235 が PR #240 として親ブランチにマージされ、判定口 `engine/lib/boot/executables.ts` の `findExecutables(env?, platform?)`（`{ id, label, ok, path | message }` の一覧を返す）が使えるようになりました。実装に着手できる状態なので、engineer に引き渡します。\n\n/engineer\n\n秘書に「実行体ごとの接続状況・利用料」を渡す道具を作り、spend.ts を実行体ごとの集計に広げてください。\n\n**範囲**\n- 利用料の集計の拡張：`engine/lib/app/spend.ts` の `recordUsage`（`agent: string` を鍵に days/slots に集計している）を、runtime を添えた記録に広げる。呼び出し側は `engine/lib/core/delivery.ts:477`（`env.recordUsage(this.agent, ...)`）。delivery の env 口と session.ts の `recordUsage`（:118）に runtime を渡す線を通し、days・slots の鍵を「agent + runtime」の形にする。控えの形の移行は `KEEP_DAYS` の現行方針に従い、旧形（runtime の無い記録）は既定 runtime（`DEFAULT_RUNTIME`）として読む。`spendDetail` も runtime を分かれとして返せるようにする\n- 道具の新設：`engine/lib/core/tools.ts` の `toolsFor(ctx, withDesk)` に、秘書だけ（withDesk のとき）返す道具を 1 つ足す（`work_set` などと同じ `def()` の形。名前は実行体の状況が伝わるもの、例 `runtime_status`）。返す内容は実行体ごとの「使えるか・直近の利用料（日・直近 1 時間）・利用枠の割合」。金額は出さず、割合とトークン数ベース（spend.ts の現行方針）\n- 判定口の受け渡し：判定口 `findExecutables` は `engine/lib/boot/executables.ts` にあり、層の決まりで core・app から import できない。`setSecretaryBase`・`registerDriver` などと同じく、組み立て側（boot）から渡す形にする（ToolContext に口を足すか、toolsFor の引数で渡す。既存の構造に合うほうを選ぶ）。session.ts の `launchSpec` が `toolDefsFor(s)` を渡しているので、その線で届くようにする\n- 文面：`base/common/secretary.md` に短く足す（「使える実行体と利用量を確かめて、重い仕事は利用枠に余裕のある実行体に振る」程度。ルーティングの仕組みは秘書の判断に任せる）\n- 画面の使用量ダイアログ（usage.js）への出しは範囲外\n\n**受け入れ基準**\n- bun test が通る。道具の試験を新設する：秘書の会話から道具を呼ぶと実行体ごとの接続状況と利用料が返ること。実行体が 1 つも無い場合（PATH を空にした env を渡す）の返りも試すこと。秘書以外のエージェントには道具が渡らないことの試験も\n- spend の試験（`engine/test/spend.test.ts`）を広げる：runtime を添えた記録が spend.json に載り、実行体ごとに分かれること。旧形の控えの読み移しの試験も\n- 道具の中で判定口や控えの読み取りが壊れても道具が isError を返すだけで会話が止まらないこと（`def()` は既に catch して isError にするので、壊れる呼び方を試験で示す）\n\n**制約**\n- 金額を画面にも秘書にも渡さない（cost の値は道具の返りに入れない。トークン数と割合だけ）\n- 判定は spawn をしない（`findExecutables` の現行の形のまま。PATH の stat だけ）\n- spend.json の形の移行は旧形を壊さず読める形に（KEEP_DAYS の現行方針：古い分は日が巡って自然に消える）\n\n**閉じる条件**\n本 Issue のブランチへの PR で、テスト結果（実行体あり・なし・秘書以外への非渡し）と spend.json の集計の例が示され、マージされたとき閉じる。",
+      "reasoning_content": "#240 merged into parent branch atomaton/issue-234. Dependency satisfied. Now hand off #237 to engineer. The tool `findExecutables(env?, platform?)` lives in boot; tools.ts is core — core can't import boot, so the tool needs the executables list injected via ToolContext or via the tool's factory in boot wiring. The PR notes: \"boot から渡す形\" — pass via ToolContext like other ports. Include this in the handoff.\n\nWrite the /engineer dispatch with scope, acceptance criteria, constraints, validation.",
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7656488790,
+        "github_comment_id": 7656522396,
         "agent": "atomaton"
       }
     }
@@ -902,6 +999,26 @@
         }
       },
       "started": "2026-12-12T17:27:37Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T17:29:48Z",
+      "ended_because": "completed",
+      "iterations": 4,
+      "loop_recoveries": 0,
+      "messages": 91,
+      "seconds": 34,
+      "server_calls": {
+        "github": {
+          "get_issue": 1,
+          "get_issue_comments": 1,
+          "get_pr": 1
+        },
+        "shell": {
+          "bash": 2
+        }
+      },
+      "started": "2026-12-12T17:29:14Z"
     }
   ]
 }
