@@ -1189,10 +1189,52 @@
     {
       "role": "assistant",
       "content": "#213 と #229 の両方の状態を再確認しました。新しい動きはなく、状況は前回報告から変化していません。\n\n- #213 はコメント 46 のまま: architect の設計 run が LLM API の 503 で中断した通知が置かれた状態で、設計はまだ戻っていません。\n- #229 に新しいコメント・PR はありません。\n\nこの issue(#229)で待っているものは 1 つだけです: リーフ 3(道具の中継)の設計判断。実装対象は確定していて(`engine/lib/adapters/antigravity/driver.ts` への中継実装、参考は `engine/lib/adapters/claude-code/mcp.ts`、登録は global の `mcp_config.json` 冪等書き込み、stream モードでの MCP 読み込みは実装後の実機確認)、設計の 2 案(エンジン内 stdio MCP か、独立プロセス + IPC か)とリーフ分割だけが architect の判断に依っています。\n\n私から #213 に直接コメントする手段はなく、再開の呼びかけ(`architect recover`)は親であるあなたの側から行うものです。私がこの状態を繰り返し報告するだけで進展はないため、ここで報告を残して待ち状態とします。設計が戻り次第、その判断に沿ってこの issue に着手します。\n\n/atomaton\n#229(道具の中継)は設計判断の待ちのままです。#213 で architect が 503 で中断してから動きがなく、#213 側で `/architect recover` を呼んで設計を再開させてください。設計の回答が親に届いた時点で、この issue の実装を分解して engineer に渡します。設計で「中継が成立しない」となった場合は、根拠をコメントに残して #229 を閉じます。",
+      "atoma_metadata": {
+        "agent": "atomaton",
+        "github_comment_id": 7657187373
+      },
       "reasoning_content": "No new information. Same state. This run is on #229, dispatched by atomaton parent. Nothing new on #213 (still 46 comments). I'm waiting on architect design. But note: I'm the run on #229; the machinery re-invoked me again with no new info. Rather than loop forever, I should consider whether I can do something useful: the design decision is architect's, but parent #213's run is the one to re-invoke. I cannot comment on #213 (no tool for posting comments to other issues). So my report is the outcome. Just end with /atomaton again, concise.",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_ef5f373384f647a5a533fffc",
+          "type": "function",
+          "function": {
+            "name": "get_issue_comments",
+            "arguments": "{\"from\":47,\"issue_number\":213}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"issue\":{\"number\":213,\"kind\":\"issue\",\"title\":\"Antigravity プロバイダを使えるようにする\",\"state\":\"OPEN\",\"total_comments\":47,\"children\":[{\"number\":214,\"title\":\"Antigravity: agy の MCP 対応と許可 settings の agent 別指定の調査\",\"state\":\"done\"},{\"number\":215,\"title\":\"Antigravity: 最小実行体アダプタの実装（antigravity ドライバー）\",\"state\":\"done\"},{\"number\":216,\"title\":\"Antigravity: agy 実機確認の手順書（MCP・deny・workspace 設定）\",\"state\":\"done\"},{\"number\":242,\"title\":\"Antigravity: text_delta が差分しか来ないため読み直しで本文が欠ける\",\"state\":\"done\"}],\"pull_requests\":[{\"number\":219,\"title\":\"Antigravity プロバイダ（最小アダプタ）\",\"state\":\"done\"}]},\"showing\":\"comment(s) 47-47 of 47; pass from/to to read the rest\",\"comments\":[{\"id\":\"IC_kwDOWCo1o88AAAAByGecbg\",\"author\":{\"login\":\"yuma-seno\"},\"authorAssociation\":\"OWNER\",\"body\":\"/atomaton\\narchitectは壊れているのであなたが判断して進めて。\",\"createdAt\":\"2026-12-12T18:13:34Z\",\"includesCreatedEdit\":false,\"isMinimized\":false,\"minimizedReason\":null,\"url\":\"https://github.com/yuma-seno/hisho/issues/213#issuecomment-7657200750\",\"viewerDidAuthor\":false,\"index\":47}]}",
+      "tool_call_id": "call_ef5f373384f647a5a533fffc"
+    },
+    {
+      "role": "assistant",
+      "content": "#213 で所有者の方から「architect は壊れているのであなたが判断して進めて」と指示がありました(コメント 47)。指示に従い、設計判断を私が行い、この issue #229 をそのまま engineer に渡します。\n\n**私の設計判断**(architect のコメント 43 に挙がっていた 2 案から):\n\n- **中継サーバの形は「独立の stdio ブリッジ + エンジンのローカルリスナ」を採用します。** agy が `mcp_config.json` に従って起こすのは小さな stdio ブリッジ(1 agent 1 プロセス)で、ブリッジはエンジンが開くローカルの口(TCP ソケット、env でポートと agent 名を渡す)につないで、MCP の呼び出しをエンジン内の `ToolDef.handle` にそのまま写します。案 (a)(エンジンが自前で stdio MCP サーバを立てる)は agy が `mcp_config.json` の command を起こす構造と合わないので不採用。信頼の境界は 1 か所に置きます: ブリッジは「どの agent の道具か」をエンジン側が配線で決めて渡す形にし、呼び出し側の文字で agent を選ばせない(invariant-shape の「値は解決を通してだけ生まれる」)。\n- **登録は global の `~/.gemini/config/mcp_config.json` への冪等書き込みに限ります** (実機確認 3 で workspace 単位は効かないと確定済み)。hisho が管理する項目は印付き、利用者の項目は触らない。\n- **リーフ分割はしません。** 中継サーバ・冪等登録・deny の文書化は 1 つの PR に収まる量で、分割すると確認の往復が増えるだけです。この issue がそのままリーフです。\n- **文書化**:`skipPermissions: true` の定義では hishoHome 保護が無いこと(実機確認 2 の確定結果)を docs に書く。実機での stream モード MCP 確認は merge 後の人が実行する手順として docs に足す(PR checks では `agy` と認証が無いため確認できない)。\n\n/engineer\nAntigravity ドライバーに hisho の道具の中継を実装してください。この issue #229 のスコープです。\n\n<details><summary>設計(決定済み・この形で実装する)</summary>\n\n- agy は global の `~/.gemini/config/mcp_config.json` に書かれた command を子プロセスとして起こし、stdio で MCP を話す(実機確認 1 で動作を確認済み)。そこで「小さな stdio ブリッジプロセス + エンジンのローカルリスナ」の形にする。ブリッジは MCP 要求をエンジンに転送し、エンジン側で `spec.tools` の `ToolDef.handle` に写して返す。\n- エンジンはドライバーの `start()` でローカルの口(node 標準の TCP ソケット。127.0.0.1 の空きポート)を開き、`toolInstructions` とともに中継する。ブリッジは `node`/`bun` で実行するスクリプト(例: `engine/lib/adapters/antigravity/mcp-bridge.ts` 相当の起動エントリ)で、接続先は起動時に env か引数で渡す。**どの agent の道具に写すかは、ドライバーがその接続に結び付けて決める**(env に agent 名を入れて渡すのでもよいが、呼び出し側が自由に名前を選べる形にはしない)。\n- MCP サーバ名・道具名の名前空間は `mcp__<server>__<tool>` 相当に読める形にする(claude-code の `mcp__workspace__<名前>` と揃える)。`send` と `list_agents` が最低限通ること。\n- 登録は `~/.gemini/config/mcp_config.json`(Windows は `%USERPROFILE%\\.gemini\\config\\mcp_config.json`)への冪等書き込み。hisho が管理する項目に印を付け、利用者の既存項目は消さない。登録は 1 agent ごとではなく server 1 本にまとめ、agent の選択は接続の env で行う(項目が agent 分並ぶ形にしない)。\n- 実機確認 2 の確定結果に従い、`skipPermissions: true` の定義では hishoHome 保護が無いことを docs に明記する。stream モードで MCP が読まれるかは未確認なので、merge 後に人が実行する確認手順(docs/antigravity-verification.md の形式)を PR 内で足す。\n- `--dangerously-skip-permissions` を既定で渡さない現行の挙動は維持(変更しない)。\n\n</details>\n\n<details><summary>スコープ・制約・検証</summary>\n\n- スコープ: `engine/lib/adapters/antigravity/driver.ts` とその下に収める(`mcp-bridge`・登録処理)。`engine/lib/core` は依存の型を使うだけで変更しない。`docs/` の追記あり。\n- `LaunchSpec.tools`(`ToolDef`)と `spec.toolInstructions` を中継する。`send` は相手の会話に届くこと、`list_agents` は一覧を返すことが受け入れ基準。\n- テスト: `engine/test/antigravity.test.ts` に中継のテストを足す(偽の子プロセスの既存形式に倣う。ブリッジの stdin→エンジン→`ToolDef.handle`→応答の往復を確かめる)。既存 18 本を壊さない。\n- 検証: `bun test --isolate` の流し方(config.yaml の test と同じ)で engine/test 全体が通ること。実機での stream モード確認は PR 内では行わず、手順書の追記で済ませる。\n- 中継が stream モードで効かないことが実機確認で判明した場合は、その根拠をコメントに残して止まってよい(この issue のクローズ条件に書かれた分岐)。\n\n</details>\n\n@yuma-seno 経過は #229 のスレッドに載ります。merge 後に stream モードの実機確認(docs に追記する手順)を 1 回実行してください — これが Antigravity の会話から `send` が届くことの最終確認になります。",
+      "reasoning_content": "Owner says: architect is broken, you (atomaton) decide and proceed. So I'm on #229 and I should proceed with the design decision myself and implement/decompose.\n\nDesign decision: relay via stdio MCP server spawned per session. Given the constraint \"ドライバー側の変更に留める\" and `engine/lib/core` dependency rules, the cleanest shape: the driver itself starts a small stdio MCP server process alongside agy, registered via global mcp_config.json with an entry that runs the relay.\n\nBut wait — the relay needs to reach ToolContext (in-process state of the engine). Options:\n(a) engine in-process stdio MCP server: agy child connects back... but mcp_config.json specifies a command for stdio server; agy spawns it as its child. The command could be a script that connects to the engine over a local socket/pipe (IPC). So the stdio bridge process forwards MCP calls from agy over IPC to the engine, which dispatches to ToolDef.handle for that agent.\n\nPractical design:\n1. Engine listens on a unix socket / named pipe per agent (or one port with an agent token in env).\n2. A bridge script (e.g. `engine/lib/adapters/antigravity/mcp-bridge.mjs` or a hisho CLI command `hisho mcp-serve --agent <name>`) is registered in global `~/.gemini/config/mcp_config.json` as `hisho mcp-relay --agent <name>`, connecting via TCP to the engine.\n3. Driver registers idempotently, appends tools, and the engine side maps connection → agent via the agent name arg.\n\nScope though: issue says \"ドライバー側の変更に留める\" and \"engine/lib/core の依存の決まりの中で\". Implementation must be within adapter + a small bridge entry.\n\nKey risk: stream mode MCP not yet verified. Verification item after implementation.\n\nDecision: (a)-variant — engine opens a local TCP listener; the MCP stdio server is launched by agy via `bun <repo>/engine/.../mcp-relay.ts --agent <name>` which connects to the listener. Simpler alternative: mcp_config entry uses `hisho` CLI if installed — but hisho binary location varies; use absolute path written at registration time.\n\nNow, is this a leaf for engineer? The remaining work: implement relay + idempotent global registration + tests + docs (hishoHome protection note). That's a coherent engineer-ready leaf. Acceptance criteria from the issue.\n\nPlan: I decide the design (as atomaton, per owner's instruction), create no new sub-issue — #229 itself is the leaf — and dispatch /engineer with full scope.\n\nWrite the dispatch to engineer.",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "Your closing message was not posted, and nothing it named was started or notified.\n\nYour closing message calls 2 things: `/engineer`, `@yuma-seno`. A closing message calls at most one thing:\n\n- one agent, as a line holding nothing but `/name`, taken from the colleagues named in your instructions, with the request on the lines after it;\n- or one person, as a single `@login` mention of somebody who is a collaborator or has taken part in this thread;\n- or nobody, in which case the machinery tells the person this work belongs to.\n\nWrite the closing message again, whole: it is the comment that will be posted. End it by calling one thing, or none. If it still does not make one clear call, the comment is posted with its calls left as text, none of them made, and the machinery notifies the person itself."
+    },
+    {
+      "role": "assistant",
+      "content": "/engineer\nAntigravity ドライバーに hisho の道具の中継を実装してください。この issue #229 のスコープです。前提の確定・設計判断は済んでいます(#213 の実機確認結果と、architect が壊れているため所有者から判断を委任された旨は #213 コメント 47)。\n\n<details><summary>設計(決定済み・この形で実装する)</summary>\n\n- agy は global の `~/.gemini/config/mcp_config.json` に書かれた command を子プロセスとして起こし、stdio で MCP を話す(実機確認 1 で動作を確認済み)。そこで「小さな stdio ブリッジプロセス + エンジンのローカルリスナ」の形にする。ブリッジは MCP 要求をエンジンに転送し、エンジン側で `spec.tools` の `ToolDef.handle` に写して返す。\n- エンジンはドライバーの `start()` でローカルの口(node 標準の TCP ソケット。127.0.0.1 の空きポート)を開き、ブリッジの接続先は起動時に env か引数で渡す。**どの agent の道具に写すかは、ドライバーがその接続に結び付けて決める**(呼び出し側が自由に名前を選べる形にはしない)。\n- MCP サーバ名・道具名の名前空間は claude-code の `mcp__workspace__<名前>` と揃える。`send` と `list_agents` が最低限通ること。\n- 登録は `~/.gemini/config/mcp_config.json`(Windows は `%USERPROFILE%\\.gemini\\config\\mcp_config.json`)への冪等書き込み。hisho が管理する項目に印を付け、利用者の既存項目は消さない。server は 1 本にまとめ、agent の選択は接続の env で行う(項目が agent 分並ぶ形にしない)。\n- 実機確認 2 の確定結果に従い、`skipPermissions: true` の定義では hishoHome 保護が無いことを docs に明記する。stream モードで MCP が読まれるかは未確認なので、merge 後に人が実行する確認手順(`docs/antigravity-verification.md` の形式)を PR 内で足す。\n- `--dangerously-skip-permissions` を既定で渡さない現行の挙動は維持(変更しない)。\n\n</details>\n\n<details><summary>スコープ・制約・検証</summary>\n\n- スコープ: `engine/lib/adapters/antigravity/driver.ts` とその下に収める(ブリッジ・登録処理)。`engine/lib/core` は依存の型を使うだけで変更しない。`docs/` の追記あり。\n- `LaunchSpec.tools`(`ToolDef`)と `spec.toolInstructions` を中継する。`send` は相手の会話に届くこと、`list_agents` は一覧を返すことが受け入れ基準。\n- テスト: `engine/test/antigravity.test.ts` に中継のテストを足す(偽の子プロセスの既存形式に倣う。ブリッジの stdin→エンジン→`ToolDef.handle`→応答の往復を確かめる)。既存 18 本を壊さない。\n- 検証: `bun test --isolate` の流し方(config.yaml の test と同じ)で engine/test 全体が通ること。実機での stream モード確認は PR 内では行わず、手順書の追記で済ませる。\n- 中継が stream モードで効かないことが実機確認で判明した場合は、その根拠をコメントに残して止まってよい(この issue のクローズ条件に書かれた分岐)。\n\n</details>",
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7657187373,
+        "github_comment_id": 7657224180,
         "agent": "atomaton"
       }
     }
@@ -1291,6 +1333,32 @@
         }
       },
       "started": "2026-12-12T18:11:54Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T18:14:44Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 130,
+      "seconds": 47,
+      "server_calls": {
+        "github": {
+          "get_issue_comments": 1
+        }
+      },
+      "started": "2026-12-12T18:13:57Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T18:15:00Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 132,
+      "seconds": 15,
+      "server_calls": {},
+      "started": "2026-12-12T18:14:45Z"
     }
   ]
 }
