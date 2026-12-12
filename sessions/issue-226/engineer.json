@@ -1729,11 +1729,11 @@
           }
         }
       ],
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7653875695,
-        "agent": "engineer"
-      }
+        "agent": "engineer",
+        "github_comment_id": 7653875695
+      },
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -2651,16 +2651,469 @@
       "role": "tool",
       "content": "{\"number\":231,\"url\":\"https://github.com/yuma-seno/hisho/pull/231\",\"base\":\"atomaton/issue-222\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-af7318daeb5c83c2"
+    },
+    {
+      "role": "user",
+      "content": "Issue #226: spawn 道具と使い捨て会話の実装\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #222\n\n**Sub-issue of:** #222\n\n## 目的\n`architect` の決定に沿い、使い捨てのサブエージェントを hisho 自前の道具 `spawn` として実装する。Claude Code の Task ツールに依らず、どの実行体でも同じ形で使えるようにするのが最終目的で、この子はその根になる部分を担う。\n\n## スコープ\n- `engine/lib/core/tools.ts` に道具 `spawn({ task, runtime?, model? })` を足す。返り値は子の最終応答の本文、失敗は `isError`。定義は既存の `def` の形に合わせる。\n- `engine/lib/core/ports.ts` の `ToolContext` に `spawn(req): Promise<string>` を足す。核は依存しない。実物は `app/` 側に置く(`relay` と同じ位置づけ。`engine/lib/app/tool-context.ts` 参照)。\n- `app/` に使い捨て会話の実装:`session.json` に載せず `list_agents` に出ない一時の会話を、指定(省略時は親と同じ)の実行体のドライバーで 1 ターンだけ動かし、最終応答を返して閉じる。作業ディレクトリと許可は親と同じ。子に渡す道具はなし(`spawn`・`send`・机の道具も渡さない。深さ 1 固定)。親の中断・終了では子も閉じる。\n- 画面の内訳:`RuntimeEvent` は作り直さず、`app` が親の `BackgroundTask`(`kind: \"agent\"`)を開始・終了で発行する。モデルとトークンは子の `TurnUsage` から。この経路は実行体に依らない。\n- この子の内で、SDK で Task ツールだけを `disallowedTools` 等で安全に無効化できるかを確かめる。結果(できる/できないと根拠)を issue コメントに残す。できない場合、後続の子(#2 相当)は「画面の訳だけ消して Task は許す」に弱まるが、`spawn` の設計は変わらない。\n\n## 制約\n- `engine/lib/core` は node 標準と型 import 以外に依存しない。\n- 既存の 2 ドライバー(`engine/lib/adapters/claude-code/driver.ts`・`engine/lib/adapters/antigravity/driver.ts`)が `LaunchSpec` で道具なし・1 ターンで閉じる実行を支えているかを確認し、足りなければ `ports.ts` の口に最小の追加をする(大きい再設計はしない。響きが広がる場合は報告して止まる)。\n- `handle` が子の完了まで待つ間、親の許可の応答・タイムアウトに影響しないことも確認する。\n\n## 受け入れ基準(観測可能)\n- 親の会話から `spawn` を呼ぶと、子の最終応答の本文が道具の結果として返る。\n- `spawn` で起こした子は `list_agents` の一覧と `session.json` に出ない。\n- `runtime` に別の実行体を指定すると、そのドライバーで子が動く(少なくとも Claude Code → Antigravity を試す)。\n- 子の実行中、親の画面に `kind: \"agent\"` の `BackgroundTask` が出て、終了で消える。\n- 既存のテスト(`engine/test/`)が壊れない。\n\n## 検証\n`engine/test/` の既存テストに、`spawn` の新規テスト(道具の入力検査・一時会話の生成・`BackgroundTask` の発行)を足して通す。実機での手動確認は、親の秘書会話から `spawn` を呼んで返り値と画面表示を見る。\n\n## クローズ条件\nこの issue のブランチ上で、上の受け入れ基準を満たす PR がマージされ、Task の無効化の可否と根拠がコメントに残っていること。クローズはこの issue を担当する run が、マージ後のブランチの状態に対して確認する。\n\n## 依存\nなし。この issue の着地後に #2(Task 訳の削除)と #3(秘書スキルの文言)を動かす。",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T14:50:15Z",
+        "event_type": "issue_opened",
+        "id": "issue-226",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "リポジトリの構造を確認しました。`architect` の決定の実装は 1 つのまとまりのあるリーフタスク(コアの `spawn` ツール定義 + ポート、`app/` 内の一時会話、`BackgroundTask` の配信、テスト)であり、未解決のアーキテクチャ上の決定はありません。私が読んだ内容を渡して、`engineer` に引き継ぎます。\n\n私の調査で判明したこと(これを引き継ぎ資料に記載します)：\n\n- `engine/lib/core/ports.ts:122` の `ToolContext` は `spawn(req): Promise<string>` を追加する場所であり、`engine/lib/app/tool-context.ts:18` の `toolContextFor` がその具象実装を構築する場所です(`relay` と同じパターン)。\n- `engine/lib/core/tools.ts:19` の `def()` ヘルパーがツール定義の形状です。`TOOL_NAMES` (`tools.ts:12`) と `toolsFor` に `spawn` を登録する必要があります。テスト `engine/test/tools.test.ts:66-79` は `TOOL_NAMES` とツール一覧の一致を強制するため、これらは連動して変更する必要があります。\n- `engine/lib/core/delivery.ts:528` の `Sess.setTasks` は既に `kind: \"agent\"` (`delivery.ts:19` の `Task`) の `BackgroundTask` を処理しており、サブ、モデル、startedAt、tools、tokens が含まれ、`engine/lib/web/view.ts:41` の UI でそれらが接続されます。つまり、一時的な子用の `tasks` を発行する `RuntimeEvent` を発行する代わりに、`app` 側は親の `Sess` に対して直接 `setTasks` と同等の操作(または同じシグネチャを持つパブリックメソッド)を行うことができます — コアの `RuntimeEvent` の形状は変更されません。\n- Claude Code ドライバーは既に `allowedTools` (`engine/lib/adapters/claude-code/driver.ts:88`) と `disallowedTools` (`:90`) をサポートしているため、ツールを持たない `LaunchSpec` は既に機能します(mcp server はツールゼロで構築可能)。SDK レベルでの `Task` の無効化は、`disallowedTools` に `\"Task\"` (および `\"Agent\"`) を追加することと同じメカニズムです — エンジニアはこれが実際に Agent ツールを抑制することを検証し、その根拠を issue のコメントとして残す必要があります。\n- Antigravity ドライバーは `spec.tools` をまったく渡さず (`engine/lib/adapters/antigravity/driver.ts:4` のコメント)、1 プロセス 1 ターンの stdin JSON モデルを持ち、`turnEnd` (ok または失敗時のメッセージ) と結果から `TurnUsage` を既に発行しているため、ツールなし・1 ターン・クローズのランもそこでは既にサポートされています。Ag yの最終応答本文は、トランスクリプトの最後の `agent_response` 項目 (`antigravity/transcript.ts:148`) から読み取ることができます。\n- 親のパーミッション処理は `engine/lib/app/session.ts:37` の `PermissionBook` を経由し、パーミッションカードは `Sess` に対するもの (`delivery.ts:649` の `cards.denyAll`) です。親が子の完了を待っている間にパーミッションカードやパーミッションタイマーがブロックされないことをテストで確認する必要があります。\n\n/engineer\n\nscope: `spawn` ツール + issue #226 の一時サブエージェントを実装してください。`architect` の決定に従い、Claude Code の Task ツールに依存しない、ランタイム非依存の `spawn({ task, runtime?, model? })` を提供してください。\n\n1. `engine/lib/core/tools.ts` — 既存の `def` ヘルパー (`:19`) を使用してツール `spawn` を追加します。入力: `task` (文字列、必須)、`runtime` (オプションの文字列)、`model` (オプションの文字列)。返り値: 子の最終応答本文; 失敗は `isError` です。`TOOL_NAMES` (`:12`) に追加します。核は新しい `ToolContext.spawn(req): Promise<string>` ポート (`engine/lib/core/ports.ts`、`:122` のインターフェース) のみを認識し、実装は行いません。\n2. `engine/lib/app/tool-context.ts` — 実際の `spawn` を実装します (`relay` と同じ位置付け)。一時的な会話を構築します：`session.json` には載せず、`list_agents` には表示されません (`app/session.ts` の `sessionFor` をバイパスします)。子は `driver.start()` を介して動作し、`driverOf(runtime)` (`session.ts:71`) からランタイムを解決し、デフォルトは親と同じドライバーであり、`LaunchSpec` は親の (`session.ts:101` の `env.launchSpec` シェープ) に基づいて構築されますが、`tools: []`、`toolInstructions: \"\"`、`toolKits: []` にされます (深さ 1)。`cwd` と親のパーミッション モデルは親と同一です。正確に 1 ターン実行し (1 つの `send`、最終的な `turnEnd` まで `events` を消費)、トランスクリプトから最後の assistant 項目を読み取って最終応答本文を取得し (またはドライバーが提供する同等の方法を使用して)、`rt.close()` で閉じます。親の割り込み/クローズ/一時停止は、子も閉じる必要があります (`parent close → child close` を接続します)。親の `BackgroundTask` ( `kind: \"agent\"` ) は、開始時と終了時に `app` から親の `Sess` タスクリスト経由で発行します (`delivery.ts:528` の `setTasks` シェープを参照してください。モデルとトークンは子の `TurnUsage` から取得します)。コアの `RuntimeEvent` 形状は再構築しないでください。\n3. ドライバーの確認：Claude Code (`engine/lib/adapters/claude-code/driver.ts`) と Antigravity (`engine/lib/adapters/antigravity/driver.ts`) の両方がツールなし・1 ターン・クローズのランを既にサポートしていることを確認してください (`allowedTools`/`disallowedTools` `:88-90` を参照してください; agy はツールを渡しません)。最小限のポートの追加のみを行ってください。大きな再設計が必要な場合は、何もせずに停止して報告してください。`spawn` ハンドルが子を待機している間に、親のパーミッション応答と 10 分間のパーミッションタイムアウトが壊れないことも確認してください。\n4. SDK 調査 (この子のスコープ内)：`disallowedTools` に `\"Task\"`/`\"Agent\"` を追加するだけで、SDK で Task ツールを安全に無効化できるか? 結論 (可能/不可能 + 根拠、テストで実証された場合の動作) をこの issue のコメントとして残してください。不可能な場合、#222/#2 (Task 翻訳の削除) は「画面の翻訳のみを削除し、Task は許可する」に弱められますが、`spawn` 設計自体は変更されません。\n\nacceptance criteria (all observable):\n- `spawn` の親会話からの呼び出しは、子の最終応答本文をツールの結果として返します。\n- `spawn` で生成された子は `list_agents` の一覧と `session.json` のどちらにも現れません。\n- `runtime` に別のランタイムを指定すると、そのドライバーで子が動作します (少なくとも Claude Code → Antigravity をテストしてください)。\n- 子が実行中、親の UI に `kind: \"agent\"` の `BackgroundTask` が表示され、終了すると消えます。\n- 既存の `engine/test/` テストが壊れないこと。\n\nconstraints: `engine/lib/core` は node 標準 + 型のみのインポートに依存します (`zod` は既存の慣例により core で許可されています)。既存の `def`/`ToolDef` 形状に一致させてください。既存の設計パターン (`relay`、`Sess.setTasks`) に従ってください。それを超える最小限の新しいポートを追加してください。後方互換性のための防御的なフォールバックは追加しないでください。\n\nvalidation: `engine/test/` に新しいテストを追加してください — `spawn` 入力検証、一時会話の作成 (セッションレコードには現れない)、`BackgroundTask` 発行、クロスランタイム (`claude-code` → `antigravity`)、および親のパーミッションカード/タイムアウトの動作 — `engine/test/` スイート全体で bun を実行し、既存のテストが壊れていないことを確認してください。PR を開く前に、テストがきれいなツリーから実行されることを確認してください。\n\n\n---\n_Tokens: 1286977 total (1278149 prompt + 8828 completion, 1204800 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/48987781080) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T14:55:29Z",
+        "event_type": "issue_comment",
+        "id": 7653681242,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "PR #231: spawn 道具と使い捨ての子の会話（#226）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #226\n\n/reviewer\n\nPart of #226\nサブエージェントを hisho 自前の道具にした。`spawn({ task, runtime?, model? })` を呼ぶと、使い捨ての子の会話を 1 つ起こし、その最終応答の本文を道具の結果として返す。実行体には依らない（Claude Code の Task ツールは使わない）。\n\n**動き**\n- 子は `session.json` に載らず、`list_agents` にも画面のエージェント一覧にも出ない。会話のファイルは親のエージェントの家に残るが、次に開くことはない。\n- 子には核の道具を渡さない（`LaunchSpec.tools` は空）。`ports.ts` に `noSubagents` を 1 つ足し、Claude Code の子には実行体側のサブエージェント機構（組込 `Agent`。旧名 `Task` も SDK が読み替える）も切る。深さは 1 に固定。\n- 作業ディレクトリは親と同じ（`ROOT`）。許可は親と同じ経路（`session.ts` の `childHost` → `PermissionBook.ask(親)`）。子の許可も親の会話のカードとして出て、返事も 10 分の時間切れも親と同じ。\n- `runtime` を省くと親の会話を作った実行体。別の実行体を指したときは、親のモデル名・エフォートが通じないので渡さない（その実行体の既定で動く）。`model` はその実行体の `checkDef` で確かめてから渡す。\n- 画面の内訳は `RuntimeEvent` を作り直さず、`app/spawn.ts` が親の一覧に `BackgroundTask`（`kind: \"agent\"`, `fg: true`）として出す（`Sess.setChildTask`。実行体の `tasks` の一覧とは別に持つので、次の一覧で消えない）。ターンが終われば消える。\n- 親が中断（`Sess.interrupt`）・終了したら子も閉じる（`Sess.onStop`）。子のプロセスの印は `<親>:child<n>` にして、子を閉じても親を巻き込まない。\n- 最終応答は、どちらのドライバーでも `driver.readTranscript(id, undefined, …)` の最後の `assistant` 項目から取る（新しい口を足していない）。\n\n**SDK：Task だけを `disallowedTools` で外せるか → 外せる（SDK の仕様として）**\n- `disallowedTools` の宣言は「モデルの文脈から取り除かれ、ほかの allowed に関わらず使えない」（`node_modules/@anthropic-ai/claude-agent-sdk/sdk.d.ts:1684-1688`）。\n- 今の組込名は `Agent`（`BUILTIN_TOOL_NAMES` に `Agent` があり `Task` は無い）。`LEGACY_TOOL_NAME_ALIASES` を実際に読み出して確かめたところ `{ Task: \"Agent\", … }` で、`Task` と書いても `Agent` に読み替えられる。だから `\"Task\"` でも `\"Agent\"` でも止まる。\n- 実機での確認はこの環境ではできない（本物の claude とログインが要る。CI に秘密は無い）。確かめたのは「SDK がその値を query に渡すところまで」で、子の起動では `disallowedTools` が `[\"Agent\",\"ListAgents\",\"AskUserQuestion\"]` になることを試験で見ている（`engine/test/session.test.ts`）。実機で見るなら、`system/init` の `tools` に `Agent` が無いことを確かめるのが 1 点。\n\n**決めたこと・決めなかったこと**\n- トークンは子の `BackgroundTask` に入れていない。子の使用量（`TurnUsage`）はターンが終わったときにしか分からず、その時点で行は消えるので、入れても画面に出る瞬間が無い。出すなら「終わってもしばらく残す」という別の判断になる（この PR では決めない）。\n- 子に核の道具を渡さないのは、深さ 1 の固定と、`spawn` の入れ子を作らないため。ファイルを触る仕事はこれまでどおり `send` で常設のエージェントへ。\n- 秘書スキル・`base/common/AGENTS.md` の文言（`send`・`list_agents` の列挙）はこの PR では触っていない。#228 の担当。\n- Claude Code ドライバーの Task 訳（`agentInfo`・`fgAgents`・`TASK_LABEL`）と `delivery.ts` の縮小は #227。Antigravity に道具の中継を足すのは #229。\n\n**確かめたこと（`bun test --isolate …`＝CI と同じ並び: 2240 pass / 30 skip / 0 fail）**\n- `engine/test/tools.test.ts`：道具の定義（入力の形・断り方・口が投げた理由が `isError` になること）と、秘書以外にも `spawn` が出ること。\n- `engine/test/session.test.ts`（新規 5 本）:\n  1. 親（claude-code）から呼ぶと子の最終応答が結果になる／子の query は道具なし・`disallowedTools` に `Agent` 付き／画面の行（`view.ts` の `snapshot` まで）が `kind:\"agent\"` で出て終われば消える／子は `session.json` にも `list_agents` にも出ない。\n  2. `runtime: \"antigravity\"` で子が agy のドライバーで動く（親のモデルは渡さない・1 ターンで閉じる）。\n  3. 子を待っている間も親の許可のカードが出せて返事が届く（10 分の見張りも張られる）。子の許可も親のカードとして出て、10 分で同じように断る。\n  4. 親が閉じると子も閉じ、道具は理由を `isError` で返す。画面の行も消える。\n  5. 親が中断すると子も閉じる。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/48988312817)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T15:05:26Z",
+        "event_type": "pr_opened",
+        "id": "pr-231",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/engineer\n\n子の会話には実行体の組込の道具（Read・Write・Bash など）が残っていて、「子に道具は無い」という説明と実装が食い違っています。ここを揃えるまでマージできません。\n\n`spawn` は `LaunchSpec.tools` を空にしています（`engine/lib/app/spawn.ts:58`）。これが空にするのは Claude Code の `allowedTools`（無確認で通す道具の一覧）だけで（`engine/lib/adapters/claude-code/driver.ts:89`）、使える道具の組は絞っていません。SDK の `options.tools` は渡していないので、組込の道具が全部残ります。SDK の宣言では `allowedTools` は「自動許可の一覧。使えるものを絞るのは `tools`」、`tools` は「`[]`（空配列）で組込の道具を全部止める」と書かれています（`node_modules/@anthropic-ai/claude-agent-sdk/sdk.d.ts:1658-1661`・同 `1713-1725`）。この PR の試験も、子に `Bash` の許可を投げさせています（`engine/test/session.test.ts:1877`）。つまり子は、親の会話の許可カード越しにファイルを読み書きし、コマンドを動かせます。カードも出ない経路があります。`settingSources: [\"user\",\"project\",\"local\"]` で読むユーザー・プロジェクトの設定がその道具を許可していれば、確認なしで通ります（`engine/lib/adapters/claude-code/driver.ts:80`）。\n\nいっぽう親のモデルが読む説明は「できるのは自分の知識で考えることだけ（ファイルを読む・コマンドを動かす…はできない）」と言い切っています（`engine/lib/core/tools.ts:54`）。子の指示も同じです（`engine/lib/app/spawn.ts:22`）。親はこの前提で spawn に仕事を振るので、実際にできることと食い違ったまま使われます。利用者の側でも、使い捨ての子が求めた許可が「秘書が許可を待っています · Bash」として出るので、誰が動かそうとしているのかカードからは分かりません。\n\nどちらかに揃えてください。\n\n1. 設計どおり子を「自分の知識で考えるだけ」にするなら、子の起動で組込の道具を止めます。`LaunchSpec` に口を 1 つ足し（`noSubagents` と同じ大きさ）、claude-code ドライバーの `options` に `tools: []` を渡します。そのとき `noSubagents` は `tools: []` に吸収されるので、残すか畳むかは任せます。`engine/test/session.test.ts:1877` の子の Bash の許可は、この形に合わせて置き換えます。\n2. 組込の道具を残すのが設計なら、`engine/lib/core/tools.ts:54` の説明と `engine/lib/app/spawn.ts:22-24` の子の指示を事実に合わせます（hisho の道具は渡していない、実行体の組込の道具は親と同じ許可の経路で使える、と書く）。PR 本文の「できるのは自分の知識で考えることだけ」も同じく直します。\n\n実機の claude では確かめていません。CI の `atomaton-check` はこの head で成功していました（`get_check_runs`）。この run にはシェルが無いので `bun test` は自分では回していません。実機で見るなら、子の起動で `system/init` の `tools` に `Bash`・`Read` が並ぶか（いまの実装では並びます）、`tools: []` にしたあとで消えるかの 1 点です。\n\n<details><summary>あわせて見たところ（止める指摘ではない）</summary>\n\n- 消えた名前の確認：`setTasks` の内訳づくりを `taskOf` に移しただけで、`tasks` の形・`rec.tasks`・`bg` の数え方は変わっていません。`tasks` の出来事の消費者は `syncTasks` 経由で同じ配列を受け取ります。消えた公開の名前はありません。\n- 生成物：`docs/design.md` は手書きで、本文を試験が読んで突き合わせています（`engine/test/todo-body-html.test.ts:180-183`）。生成物への直書きはありません。\n- ワークフローと `.github/atomaton` の定義は触っていません。認証情報も増えていません。子の許可は親の `PermissionBook` を通ります（`engine/lib/app/session.ts:198-204`）。\n- 子のプロセスの片付け：`childHost` は pid を控えませんが、起動時と停止時に印の範囲を止める道があります（`engine/lib/boot/os-host.ts:11`・`engine/lib/os/proc.ts:80-81`）。`<親>:child<n>` の印は前方一致で範囲に入るので、残っても次で消えます。\n- 気づいたが止めない点：`engine/lib/app/spawn.ts:2` と PR 本文は「会話のファイルは親のエージェントの家に残る」と書いていますが、claude-code の子の会話ファイルは `transcriptPathOf(claude, ROOT)` の置き場所（Claude Code の控え）に残ります。開かないという性質は変わりません。\n\n</details>\n\n\n---\n_Tokens: 2784914 total (2746293 prompt + 38621 completion, 2629838 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/48989427273) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T15:10:43Z",
+        "event_type": "pr_comment",
+        "id": 7653979549,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/docs/design.md b/docs/design.md\nindex bc5c3611..591d35c6 100644\n--- a/docs/design.md\n+++ b/docs/design.md\n@@ -250,6 +250,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時\n - PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すとその段の画面（`#/todo`・`#/agents`）へ行き、右端の矢印を押すと開け閉めする（この端末に覚える。既定は開く。矢印は `aria-expanded` を持ち、開閉に追従する）。TODO の段は無印の TODO を上から 5 件出し、残りは「ほか N 件」で、押すたびにその場で 5 件ずつ増え（画面へは飛ばない）、全件出ると消える。行は平らな行。タブと段の並びが長くなったら、その並び（`.rail-mid`）だけがスクロールし、使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。\n - 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、5 時間と週間だけを固定して出す（一覧だけがスクロールする）。値はサーバーが動いている会話から 5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁）、「推移」は利用枠の線（5 時間・週間）と、エージェントごとの積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。色はエージェントに付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。\n - 会話の見出しの下：「サブエージェント n 件（裏 n・待つ n）」と「裏の処理 n 件」の 2 つの枠（ないものは出さない。既定は閉じる）。サブエージェントは、行の 2 行目に種類・モデル・経過時間・ツールの回数・トークンを出す（分からないものは出さない）。裏で動かしたものは SDK の一覧（`background_tasks_changed`）から、会話が終わるまで待つもの（一覧に入らない）は始まり（`task_started` の `is_backgrounded:false`。サブエージェントが中で起こしたもの＝`parent_task_id` ありは、会話が待っておらず起こした側の行が代わりになるので持たない）〜終わり（`task_updated`・`task_notification`。手すきになったら残さない）で持つ。ツールの回数・トークンは途中経過（`task_progress`）を 3 秒にまとめて送る。モデルは Agent ツールで指定したものか、サブエージェントの返事が流れてきたら実際に答えたもの。止めるボタンは裏で動いているものだけ（待つものは会話の「中断」で止める）。トレイの「裏 n 件」は、待つサブエージェントを数えない。\n+- `spawn` の子（`app/spawn.ts`）：行は実行体の出来事ではなく app が親の一覧に `kind: \"agent\"` として出す（実行体に依らない）。ターンが終われば消える。止めるボタンは出さない（待つものなので、会話の「中断」で止まる）。トークンは入れない（子の使用量はターンが終わったときにしか分からず、その時点で行は消える）\n - しまったもの（`agents\\_retired\\`）：一覧（PC は左の列も）の最後に「しまったもの」で畳み、しまった新しい順に、名前・しまった日・PJ・目的（2 行まで）を出す（アイコンの色を落とし、状態の点は出さない）。押すと、目的・しまった日・フォルダと、引き継ぎメモ（`work\\handoff.md`）を整形して出す（`#/retired/<名前>`）。会話は見出しの「会話を見る」から、見るだけで開く（入力欄の代わりに、引き継ぎメモへの案内。サーバーは会話ファイルを読むだけで、会話は起こさない）。戻すボタンは置かない（戻すのは秘書）。引き継ぎメモの中のパスは、しまう前の場所（`agents/<名前>/…`）を指しているので、そこになく、しまった先にあれば、画面で開くファイルはそちらを出す（同じ名前のエージェントが動いていれば移さない）。同じ名前のエージェントがいれば（戻した・作り直した。定義が読めなくても）、そちらだけを出す。開いている会話のエージェントがしまわれた・戻されたら、画面は会話を取り直す（サーバーの一覧の番号が違うため）。\n - 古いもの：48 時間動きのないエージェントは、エージェントの画面では PJ のまとめの最後に回し、PC の左の列では「古いもの」に畳む（見え方だけ。動けば元に戻る）。返事を待っている／動いているものと、秘書は畳まない。TODO は畳まない（古いものは確かめて済ませるもので、隠さない）。\n - 溜まっていくもの：チャットは新しい 50 件だけを送り、続きは上へ読み足す（`chatRange`）。作業・TODO は、開いているものと 7 日以内に済んだものだけを送る（済んだものは消さず、サーバーが全部持っている。それより前のものは、画面がリンクにするときと開くときに、番号を `refLookup` で頼んで取る。答えは `refs`＝`{ works, todos }`：t は、作業に移った古い t なら `works` に作業、作業に移っていない TODO なら `todos` にその TODO（どちらもなければ両方 `null`）。s は `works` だけ。1 描画ぶんの番号を、50 件までずつ 1 通にまとめて頼み（上限 `REF_LOOKUP_MAX` は画面とサーバーで共有）、サーバーは受け取った文字列すべてに答える（形の違うもの・ないものは `null`）。形の違う番号・桁が大きすぎる番号・t0・s0 は、画面が頼まず「ない」とする。答えは画面が使い回し、「ない」はつなぎ直すまで覚える。答えの前につなぎが切れても、答え待ちの文はつなぎ直したときに頼み直してリンクにする）。済んだ TODO も直近 7 日しか出さない。溜まり続けるのは `todo.json` と手元の机だけ：起動のとき全部を読み、書き込みのたびに全部を書き直す（1 件 約 1KB。1 万件で 10MB・読み込み 約 20ms・書き込み 約 35ms、5 万件で 51MB・約 110ms・約 150ms。1 日 7 件ほどの今の勢いでは数年は困らない）。画面に送る量は増えない。\ndiff --git a/engine/lib/adapters/claude-code/driver.ts b/engine/lib/adapters/claude-code/driver.ts\nindex d89b2060..22834e1c 100644\n--- a/engine/lib/adapters/claude-code/driver.ts\n+++ b/engine/lib/adapters/claude-code/driver.ts\n@@ -88,7 +88,9 @@ ${CLAUDE_NOTE}`, snapshot: true },\n         mcpServers: { workspace: workspaceMcp(spec.tools, spec.toolInstructions) },\n         allowedTools: spec.tools.map((t) => `mcp__workspace__${t.name}`),\n         hooks: withVersionGuard(undefined, spec.cwd, spec.hishoHome), // 版のフォルダ（hisho の家の versions・current）への Write・Edit を断る（更新のたびに上書きされるため）\n-        disallowedTools: [\"ListAgents\", \"AskUserQuestion\"], // ユーザーへの質問は、秘書はチャット、ほかは秘書に送る\n+        // ユーザーへの質問は、秘書はチャット、ほかは秘書に送る。noSubagents（spawn の子）は、実行体側のサブエージェント機構も止める\n+        // （今の組込名は Agent。旧名の Task も SDK が Agent に読み替える）\n+        disallowedTools: [...(spec.noSubagents ? [\"Agent\"] : []), \"ListAgents\", \"AskUserQuestion\"],\n         perTaskStopAffordance: true, // 画面に裏の処理を 1 つずつ止めるボタンがある（「中断」はターンだけを止め、待ち受けは残す）\n         canUseTool: async (tool: string, input: Record<string, unknown>, opts: any) => resultOf(await host.requestPermission(requestOf(tool, input, opts)), input),\n         spawnClaudeCodeProcess: (o: any) => {\ndiff --git a/engine/lib/app/session.ts b/engine/lib/app/session.ts\nindex 0067a5b2..4a98a2e9 100644\n--- a/engine/lib/app/session.ts\n+++ b/engine/lib/app/session.ts\n@@ -7,7 +7,7 @@ import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type Deli\n import { serverNote, wrap } from \"../core/envelope.ts\";\n import { Emitter } from \"../core/events.ts\";\n import { PermissionBook, type Pending } from \"../core/permission.ts\";\n-import type { CoreEvent, RuntimeDriver } from \"../core/ports.ts\";\n+import type { CoreEvent, RuntimeDriver, RuntimeHost } from \"../core/ports.ts\";\n import type { DefReader } from \"../core/agent-types.ts\";\n import { changed } from \"../web/hub.ts\";\n import { appHome } from \"../os/app-home.ts\";\n@@ -193,6 +193,16 @@ export const relay = (fromLabel: string, fromAgent: string, to: string, body: st\n // サーバーからの知らせを届ける\n export const notify = (to: string, body: string, o: DeliverOpts = {}) => sessionFor(to).deliver(serverNote(body), { kind: \"notice\", ...o });\n \n+// 使い捨ての子（app/spawn.ts）の実行体の口。許可は親と同じ経路（カードは親の会話に出て、返事も 10 分の時間切れも親と同じに扱う）。\n+// 子が起こしたプロセスの番号は控えない（session.json に載らない子は、残ってもサーバーの起動時の片付けが印の範囲で止める）\n+export function childHost(parent: Sess): RuntimeHost {\n+  return {\n+    requestPermission: (req) => book.ask(parent, req),\n+    log: (s) => log(`[${parent.agent}] 子: ${s}`),\n+    onSpawn: () => {},\n+  };\n+}\n+\n // ---------------- 全エージェントの停止・再開（Web 画面から） ----------------\n \n // 止める：控えを先に置き（新しい届けは配達の門で待ちに入る）、動いている会話のプロセスを閉じる（shutdown と同じ s.rt?.close()）。\ndiff --git a/engine/lib/app/spawn.ts b/engine/lib/app/spawn.ts\nnew file mode 100644\nindex 00000000..e1c908cf\n--- /dev/null\n+++ b/engine/lib/app/spawn.ts\n@@ -0,0 +1,93 @@\n+// 道具 spawn の実物：使い捨ての子（サブエージェント）を 1 ターンだけ動かし、最終応答の本文を返す。\n+// session.json に載せず、list_agents にも出ない（会話のファイルはエージェントの家に残るが、次に開くことはない）。\n+// 画面の内訳は核の RuntimeEvent ではなく、親の一覧（Sess.setChildTask）に app が直接出す：この道は実行体に依らない。\n+// 子の許可は親と同じ経路（session.ts の childHost）を通る。\n+import { randomUUID } from \"node:crypto\";\n+import { agents, labelOf } from \"./agents.ts\";\n+import { childHost, driverOf, type Sess } from \"./session.ts\";\n+import { memoryDir } from \"../core/memory-dir.ts\";\n+import { appHome } from \"../os/app-home.ts\";\n+import { agentDir, ROOT } from \"./paths.ts\";\n+import type { LaunchSpec, RuntimeDriver } from \"../core/ports.ts\";\n+\n+const CHILD_LABEL = \"使い捨ての子\"; // 画面に出す種類の名前\n+let seq = 0; // 子のプロセスの印（同時に動く子を、閉じる相手と取り違えない。Mac の印は空白を含められない）\n+\n+// 子に渡す指示。道具を持たないので、できるのは自分の知識で考えることだけ\n+const childInstructions = (parent: Sess) =>\n+  [\n+    `# あなたの役目: ${parent.label} に頼まれた、使い捨ての下請け`,\n+    \"\",\n+    \"- 会話は 1 往復だけ。頼まれたことを考えて、答えを本文に書いて終わる。\",\n+    \"- 道具は無い（ファイルを読む・コマンドを動かす・ほかのエージェントに送る、はできない）。道具を使おうとしない。\",\n+    \"- 分からなければ「分からない」と書く。ユーザーにも、ほかのエージェントにも聞けない。\",\n+    \"- 前置き・挨拶・自分の説明は書かない。頼まれた答えだけを書く。\",\n+  ].join(\"\\n\");\n+\n+// 子の最後の発言（本文）。実行体ごとの会話ファイルは、どちらのドライバーも readTranscript で読める\n+function lastText(driver: RuntimeDriver, id: string, parent: Sess): string {\n+  const items = driver.readTranscript(id, undefined, { label: parent.label, labelOf }).items;\n+  return (items.filter((i) => i.kind === \"assistant\" && i.text.trim()).pop()?.text ?? \"\").trim();\n+}\n+\n+// 子を 1 ターンだけ動かして、最終応答の本文を返す。起こせない・子が失敗した・親が中断したときは、理由を投げる（道具は isError にする）\n+export async function spawnChild(parent: Sess, req: { task: string; runtime?: string; model?: string }): Promise<string> {\n+  const mine = driverOf(parent.rec.runtime); // 親の会話を作った実行体（無ければ既定）\n+  const driver = driverOf(req.runtime ?? parent.rec.runtime);\n+  if (!driver) throw new Error(`実行体がない: ${req.runtime ?? \"既定の実行体\"}`);\n+  const pre = driver.preflight();\n+  if (!pre.ok) throw new Error(pre.message);\n+  if (req.model) {\n+    const bad = driver.checkDef({ model: req.model }); // モデル名は実行体ごとに違う（別の実行体を指したときも、その実行体の形で確かめる）\n+    if (bad) throw new Error(bad);\n+  }\n+  // モデル・エフォートの既定は親と同じ。別の実行体を指したときは親の値が通じないので渡さない（その実行体の既定で動かす）\n+  const same = driver === mine;\n+  const def = agents.get(parent.agent);\n+  const id = randomUUID(); // 子の会話 ID。控えには書かないので、この 1 回だけのもの\n+  const title = req.task.replace(/\\s+/g, \" \").slice(0, 120);\n+  const spec: LaunchSpec = {\n+    agent: `${parent.agent}:child${++seq}`,\n+    sessionId: id,\n+    resume: false,\n+    title,\n+    cwd: ROOT, // 作業ディレクトリは親と同じ\n+    instructions: childInstructions(parent),\n+    model: req.model ?? (same ? def?.model : undefined),\n+    effort: same ? def?.effort : undefined,\n+    tools: [], // 深さ 1 に固定する：spawn・send・机の道具は渡さない\n+    toolInstructions: \"\",\n+    toolKits: [],\n+    memoryDir: memoryDir(ROOT),\n+    agentHome: agentDir(parent.agent),\n+    hishoHome: appHome(\"hisho\"),\n+    noSubagents: true, // 実行体側のサブエージェント機構（Claude Code の Task）も使わせない\n+  };\n+  // 画面の行（トークンは入れない：子の使用量はターンが終わったときにしか分からず、その時点で行は消える）\n+  const task = { id, title, kind: \"agent\" as const, foreground: true, countsForIdle: false, label: CHILD_LABEL, startedAt: Date.now(), model: spec.model };\n+  const rt = driver.start(spec, childHost(parent));\n+  parent.setChildTask(id, task);\n+  const stop = parent.onStop(() => rt.close()); // 親が中断・終了したら、子も閉じる\n+  let ok = false;\n+  let failure = \"\";\n+  let text = \"\";\n+  try {\n+    rt.send({ id: randomUUID(), text: req.task, fromHuman: false });\n+    for await (const e of rt.events) {\n+      if (e.t !== \"turnEnd\") continue;\n+      ok = e.ok;\n+      if (!e.ok) failure = `子のターンが失敗した · ${e.message ?? \"理由は不明\"}`;\n+      break;\n+    }\n+    if (ok) text = lastText(driver, id, parent);\n+  } finally {\n+    stop();\n+    rt.close();\n+    driver.release?.(id);\n+    parent.setChildTask(id, null);\n+  }\n+  if (failure) throw new Error(failure);\n+  if (!ok) throw new Error(\"子の会話が返事の前に終わった（親が中断したか、実行体が落ちた）\");\n+  if (!text) throw new Error(\"子の返事が読めなかった（会話ファイルに本文が無い）\");\n+  return text;\n+}\ndiff --git a/engine/lib/app/tool-context.ts b/engine/lib/app/tool-context.ts\nindex 1c6f0d45..5cbdd760 100644\n--- a/engine/lib/app/tool-context.ts\n+++ b/engine/lib/app/tool-context.ts\n@@ -8,6 +8,7 @@ import { SECRETARY, ROOT } from \"./paths.ts\";\n import { archivePort } from \"./archive-search.ts\";\n import { remindPort } from \"./remind.ts\";\n import { relay, sessions, type Sess } from \"./session.ts\";\n+import { spawnChild } from \"./spawn.ts\";\n import { log } from \"../core/util.ts\";\n import { pushNotifier } from \"../web/push-notifier.ts\";\n import { setWork, work, workTime } from \"./work.ts\";\n@@ -19,6 +20,7 @@ export function toolContextFor(self: Sess): ToolContext {\n   return {\n     self: { agent: self.agent, label: self.label },\n     relay: (to, body) => relay(self.label, self.agent, to, body),\n+    spawn: (a) => spawnChild(self, a),\n     has: (a) => agents.has(a),\n     names: () => [...agents.keys()],\n     labelOf,\ndiff --git a/engine/lib/core/delivery.ts b/engine/lib/core/delivery.ts\nindex 0ab8b53b..43e1086a 100644\n--- a/engine/lib/core/delivery.ts\n+++ b/engine/lib/core/delivery.ts\n@@ -18,6 +18,18 @@ export type Phase = \"closed\" | \"queued\" | \"starting\" | \"running\";\n // 画面に出す処理 1 つ。kind は種類（agent がサブエージェント）、label は表示名。サブエージェントだけ、内訳（種類・モデル・始まった時刻・ツールの回数・トークン）と、会話が待っているか（fg）を付ける\n export type Task = { id: string; kind: BackgroundTask[\"kind\"]; label: string; description: string; ambient: boolean; fg?: boolean; sub?: string; model?: string; startedAt?: number; tools?: number; tokens?: number };\n \n+// 実行体（または app）が渡す BackgroundTask を、画面に出す形（Task）にする\n+const taskOf = (t: BackgroundTask): Task => {\n+  const base: Task = { id: t.id, kind: t.kind, label: t.label ?? t.kind, description: t.title, ambient: !t.countsForIdle && !t.foreground };\n+  if (t.foreground) base.fg = true;\n+  if (t.sub !== undefined) base.sub = t.sub;\n+  if (t.model !== undefined) base.model = t.model;\n+  if (t.startedAt !== undefined) base.startedAt = t.startedAt;\n+  if (t.tools !== undefined) base.tools = t.tools;\n+  if (t.tokens !== undefined) base.tokens = t.tokens;\n+  return base;\n+};\n+\n export interface DeliveryEnv {\n   driverOf(runtime?: string): RuntimeDriver | undefined; // 実行体を名前で引く。省略は既定の実行体。会話ごとに、その会話を作った実行体（控えの runtime）で確かめるために使う\n   events: Emitter<CoreEvent>;\n@@ -78,6 +90,9 @@ export class Sess {\n   failures = 0;\n   private countedSig = \"\"; // 数える裏の処理の一覧の印（変わったときだけ、手すきの判定をやり直す）\n   private settleTimers = new Map<string, ReturnType<typeof setTimeout>>(); // 決着の知らせ（onSettled）を持つ配送の、待つ上限のタイマー\n+  private runtimeTasks: BackgroundTask[] = []; // 実行体が知らせてきた一覧（tasks の出来事）\n+  private children = new Map<string, BackgroundTask>(); // app が起こした使い捨ての子（spawn）。実行体の一覧とは別に持つ（次の一覧で消えない）\n+  private stops = new Set<() => void>(); // ターンが終わる・閉じるときに呼ぶ後片付け（app の使い捨ての子を閉じる）\n \n   constructor(\n     readonly agent: string,\n@@ -526,16 +541,7 @@ export class Sess {\n \n   // 裏の処理の一覧が変わった\n   private setTasks(list: BackgroundTask[]) {\n-    this.tasks = list.map((t) => {\n-      const base: Task = { id: t.id, kind: t.kind, label: t.label ?? t.kind, description: t.title, ambient: !t.countsForIdle && !t.foreground };\n-      if (t.foreground) base.fg = true;\n-      if (t.sub !== undefined) base.sub = t.sub;\n-      if (t.model !== undefined) base.model = t.model;\n-      if (t.startedAt !== undefined) base.startedAt = t.startedAt;\n-      if (t.tools !== undefined) base.tools = t.tools;\n-      if (t.tokens !== undefined) base.tokens = t.tokens;\n-      return base;\n-    });\n+    this.runtimeTasks = list;\n     const counted = list.filter((t) => t.countsForIdle); // 活動として数えるもの（会話が待つサブエージェントや、ambient は数えない）\n     this.bg = counted.length;\n     const sig = counted.map((t) => t.id).join(\"\\0\");\n@@ -544,9 +550,38 @@ export class Sess {\n     const r = this.rec;\n     if (JSON.stringify(names.length ? names : undefined) !== JSON.stringify(r.tasks)) (r.tasks = names.length ? names : undefined), this.env.saveSoon(this.agent);\n     if (sig !== this.countedSig) (this.countedSig = sig), this.maybeClose(); // 数える一覧が変わったときだけ（途中経過のたびに手すきのタイマーを張り直さない）\n+    this.syncTasks();\n+  }\n+\n+  // 画面に出す一覧（実行体の一覧と、app が起こした子を合わせる）\n+  private syncTasks() {\n+    this.tasks = [...this.runtimeTasks, ...this.children.values()].map(taskOf);\n     this.changed();\n   }\n \n+  // 実行体の外（app の使い捨ての子）が、画面に出す処理を出す・更新する・外す（null で外す）。数える対象にはしない（手すきの判定には関わらない）\n+  setChildTask(id: string, t: BackgroundTask | null) {\n+    if (t) this.children.set(id, t);\n+    else this.children.delete(id);\n+    this.syncTasks();\n+  }\n+\n+  // ターンが終わる・会話が閉じるときに呼ぶ後片付けを預ける（戻り値で外せる）。app が起こした使い捨ての子を閉じるのに使う\n+  onStop(f: () => void): () => void {\n+    this.stops.add(f);\n+    return () => void this.stops.delete(f);\n+  }\n+  private stopChildren(why: string) {\n+    for (const f of [...this.stops]) {\n+      this.stops.delete(f);\n+      try {\n+        f();\n+      } catch (e) {\n+        this.env.log(`[${this.agent}] 子の後片付けで例外（${why}）: ${String(e).slice(0, 200)}`);\n+      }\n+    }\n+  }\n+\n   private switchId(id: string) {\n     this.env.log(`[${this.agent}] 会話 ID が変わった: ${this.id} → ${id}`);\n     const viewing = !!this.items;\n@@ -646,6 +681,7 @@ export class Sess {\n     this.touch();\n     this.pauseClosed = false; // 閉じ方の印は、閉じるたびに消す（次に落ちたときは異常として数える）\n     if (this.startTimer) clearTimeout(this.startTimer), (this.startTimer = null);\n+    this.stopChildren(reason); // app が起こした使い捨ての子も、親と同じに閉じる\n     this.env.cards.denyAll(this, reason);\n     const rt = this.rt;\n     this.rt = null;\n@@ -656,6 +692,8 @@ export class Sess {\n     this.busy = false;\n     this.bg = 0;\n     this.countedSig = \"\";\n+    this.runtimeTasks = [];\n+    this.children.clear();\n     this.tasks = [];\n     const r = this.rec;\n     r.pid = r.busy = r.tasks = undefined;\n@@ -663,6 +701,7 @@ export class Sess {\n   }\n \n   interrupt() {\n+    this.stopChildren(\"中断\"); // ターンが終わるので、待っている子は要らない\n     this.rt?.interrupt().catch(() => {});\n   }\n \ndiff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts\nindex 5762ccfb..d97b8656 100644\n--- a/engine/lib/core/ports.ts\n+++ b/engine/lib/core/ports.ts\n@@ -43,6 +43,7 @@ export interface LaunchSpec {\n   tools: ToolDef[];\n   toolInstructions: string; // 道具の使い方の説明（核が作る。実行体は、自分の経路で道具と一緒に渡す）\n   toolKits: { id: string; root: string }[]; // 使う道具（tools/<名前>/）とエンジンのスキル（base/claude-code/plugins/<名前>/）の名前と、このエンジンの版での根。Claude Code にはプラグインとして渡す\n+  noSubagents?: boolean; // true なら、実行体が自前のサブエージェント機構を持っていても使わせない（spawn の子を深さ 1 に固定する）\n   memoryDir: string;\n   agentHome: string;\n   hishoHome: string; // hisho の家（版のフォルダ versions・current を持つ所）。実行体は、会話の中からそこへの書き込みを断る\n@@ -123,6 +124,9 @@ export interface ArchivePort {\n export interface ToolContext {\n   self: { agent: string; label: string };\n   relay(to: string, body: string): void;\n+  // 使い捨ての子に 1 つの仕事を任せ、その最終応答の本文を返す（実物は app/spawn.ts）。子の会話は session.json にも一覧にも残らない。\n+  // 起こせない・子のターンが失敗した・親が中断したときは理由を投げる（道具は isError にする）\n+  spawn(a: { task: string; runtime?: string; model?: string }): Promise<string>;\n   has(agent: string): boolean; // 定義があるか（send・request の宛先の確かめ）\n   names(): string[]; // 定義のあるエージェント名（断る文に出す）\n   labelOf(agent: string): string;\ndiff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts\nindex 515ef663..700284e6 100644\n--- a/engine/lib/core/tools.ts\n+++ b/engine/lib/core/tools.ts\n@@ -9,7 +9,7 @@ import type { ToolContext, ToolDef } from \"./ports.ts\";\n \n const SECRETARY = \"secretary\";\n const DESK_TOOLS = [\"request\", \"work_set\", \"chat_post\", \"chat_tag\", \"chat_read\", \"todo_list\", \"todo_add\", \"todo_update\", \"todo_done\", \"todo_reopen\", \"todo_next\", \"task_add\", \"task_update\", \"task_done\", \"task_list\", \"ticket_list\", \"ticket_read\", \"offday_list\", \"offday_add\", \"offday_rm\"];\n-export const TOOL_NAMES = [\"send\", \"list_agents\", \"remind_add\", \"remind_list\", \"remind_rm\", \"archive_search\", ...DESK_TOOLS];\n+export const TOOL_NAMES = [\"send\", \"spawn\", \"list_agents\", \"remind_add\", \"remind_list\", \"remind_rm\", \"archive_search\", ...DESK_TOOLS];\n \n export const toolInstructions = (withDesk: boolean) =>\n   \"ワークスペースのほかのエージェント（秘書を含む）とやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。待つ・間隔の合図は、自分宛てのリマインド（remind_add）で受ける。\" +\n@@ -48,6 +48,17 @@ export function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {\n         return `送った: ${ctx.labelOf(a.to)}`;\n       },\n     ),\n+    // 使い捨ての子（サブエージェント）。相手の常設の会話を持たず、答えば 1 回返る。実行体に依らない（実物は app/spawn.ts）\n+    def(\n+      \"spawn\",\n+      \"使い捨ての子に 1 つの仕事を任せ、その最終応答の本文を受け取る。子は会話も名前も残らず、list_agents にも session.json にも出ない。子には道具を渡していないので、できるのは自分の知識で考えることだけ（ファイルを読む・コマンドを動かす・ほかのエージェントに送る、はできない）。ファイルを触る仕事や長い仕事は、これまでどおり send で常設のエージェントに頼む。\",\n+      {\n+        task: z.string().min(1).describe(\"子に任せる仕事。1 往復で答えられる形にして、必要な前提は全部この中に書く\"),\n+        runtime: z.string().min(1).optional().describe(\"子を動かす実行体（claude-code・antigravity など）。省略すると自分と同じ実行体\"),\n+        model: z.string().min(1).optional().describe(\"子のモデル。省略すると自分と同じ（別の実行体を指したときは、その実行体の既定）\"),\n+      },\n+      (a) => ctx.spawn(a),\n+    ),\n     def(\"list_agents\", \"エージェントの一覧（名前・画面に出す名前・役目・PJ・会話の状態）。PJ は TODO と同じ語彙の自由文で、画面の一覧はこの札ごとにまとまる（未設定は「PJ なし」）。\", {}, () =>\n       ctx\n         .listAgents()\ndiff --git a/engine/test/session.test.ts b/engine/test/session.test.ts\nindex a371ec6f..014d0b41 100644\n--- a/engine/test/session.test.ts\n+++ b/engine/test/session.test.ts\n@@ -7,6 +7,7 @@ import { afterAll, afterEach, describe, expect, mock, test } from \"bun:test\";\n import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from \"node:fs\";\n import { tmpdir } from \"node:os\";\n import { dirname, join, resolve } from \"node:path\";\n+import { PassThrough } from \"node:stream\";\n import { fakeQuery, made, type FakeQuery } from \"./fake-query.ts\";\n \n // ---------------- 場所と偽物を決めてから、lib を読み込む ----------------\n@@ -49,6 +50,9 @@ mock.module(\"@anthropic-ai/claude-agent-sdk\", () => ({ ...sdk, query: fakeQuery\n \n const S = await import(\"../lib/app/session.ts\");\n const A = await import(\"../lib/app/agents.ts\");\n+const TC = await import(\"../lib/app/tool-context.ts\");\n+const AG = await import(\"../lib/adapters/antigravity/driver.ts\");\n+const AGD = await import(\"../lib/adapters/antigravity/definition.ts\");\n const R = await import(\"../lib/app/record.ts\");\n const T = await import(\"../lib/adapters/claude-code/transcript.ts\");\n const E = await import(\"../lib/core/envelope.ts\");\n@@ -1749,3 +1753,162 @@ describe(\"押すと開く全文（画面の more の道）\", () => {\n     expect(moreMsg(\"mv1\", \"nothing\")).toMatchObject({ missing: \"gone\" });\n   });\n });\n+\n+// ---------------- 使い捨ての子（道具 spawn。app/spawn.ts）----------------\n+// 子も本物のプロセスは起こさない：claude-code は偽の query()、antigravity は偽の子（stdin/stdout は PassThrough）。\n+// 子の最終応答は、どちらの実行体も会話ファイルから読むので、claude-code の子の会話ファイルは試験が書く。\n+\n+class FakeAgy {\n+  stdout = new PassThrough();\n+  stderr = new PassThrough();\n+  written: string[] = [];\n+  stdin = { write: (s: string) => void this.written.push(s), end: () => {} };\n+  pid = 4343;\n+  private closes: ((code: number | null) => void)[] = [];\n+  on(e: string, f: (a?: any) => void) {\n+    if (e === \"close\") this.closes.push(f);\n+  }\n+  emit(line: object) {\n+    this.stdout.write(`${JSON.stringify(line)}\\n`);\n+  }\n+}\n+\n+describe(\"使い捨ての子（spawn）\", () => {\n+  const toolOf = (s: InstanceType<typeof S.Sess>, name: string) => TC.toolDefsFor(s).find((t) => t.name === name)!;\n+  // 子の会話ファイル（claude-code）に、モデルの発言を 1 行足す。本物では SDK が書く\n+  const say = (sid: string, text: string) => {\n+    const file = transcriptPathOf(process.env.CLAUDE_CONFIG_DIR!, P.ROOT)(sid);\n+    mkdirSync(dirname(file), { recursive: true });\n+    appendFileSync(file, JSON.stringify({ type: \"assistant\", uuid: `c-${text}`, timestamp: new Date().toISOString(), message: { role: \"assistant\", model: \"fake-model\", content: [{ type: \"text\", text }] } }) + \"\\n\");\n+  };\n+  const rowOf = (s: InstanceType<typeof S.Sess>) => s.tasks.find((t) => t.kind === \"agent\");\n+  // その会話が起こした子の query（子の印は <エージェント>:child<番号>。番号は試験をまたいで増える）\n+  const childQ = async (agent: string) => {\n+    await until(() => made.some((q) => q.agent.startsWith(`${agent}:child`)), `${agent} の子の query`);\n+    return made.filter((q) => q.agent.startsWith(`${agent}:child`)).at(-1)!;\n+  };\n+  // list_agents の一覧（名前の欄だけ。作業中の印は、親が忙しいかで変わる）\n+  const namesListed = async (s: InstanceType<typeof S.Sess>) =>\n+    (await toolOf(s, \"list_agents\").handle({})).text.split(\"\\n\").map((l) => l.split(\" | \")[0]).join(\",\");\n+\n+  test(\"親から呼ぶと子の最終応答が結果になる。子は控え（session.json）にも list_agents にも出ず、画面には kind:agent の行が出て、終われば消える。子には道具を渡さない\", async () => {\n+    mk(\"g1\");\n+    const { s, q } = await start(\"g1\");\n+    const listed = await namesListed(s);\n+    q.emit(state(\"running\")); // spawn はターンの途中の道具\n+    await until(() => s.busy, \"親が作業中\");\n+    const p = toolOf(s, \"spawn\").handle({ task: \"A と B のどちらがよいか\" });\n+    const cq = await childQ(\"g1\");\n+    // 子は親と同じ実行体で、道具なし・実行体側のサブエージェントもなし\n+    expect(cq.options.allowedTools).toEqual([]);\n+    expect(cq.options.disallowedTools).toEqual([\"Agent\", \"ListAgents\", \"AskUserQuestion\"]);\n+    // 画面の行は、実行体の tasks ではなく app が親の一覧に出す（画面に渡す形＝view の snapshot まで通る）\n+    const { snapshot } = await import(\"../lib/web/view.ts\");\n+    const onScreen = () => snapshot().find((a) => a.name === \"g1\")!.tasks;\n+    await until(() => onScreen().some((t) => t.kind === \"agent\"), \"画面の子の行\");\n+    expect(rowOf(s)).toMatchObject({ kind: \"agent\", label: \"使い捨ての子\", description: \"A と B のどちらがよいか\", fg: true, ambient: false });\n+    expect(onScreen().find((t) => t.kind === \"agent\")).toMatchObject({ kind: \"agent\", label: \"使い捨ての子\", fg: true });\n+    // 1 ターンだけ動き、最後の発言が道具の結果になる\n+    await until(() => cq.received.length === 1, \"子への入力\");\n+    expect(cq.received[0].message.content).toBe(\"A と B のどちらがよいか\");\n+    const cid = cq.options.sessionId;\n+    cq.emit(init({ id: cid }));\n+    say(cid, \"A がよい（B は手間が多い）\");\n+    cq.emit(result({ id: cid }));\n+    expect(await p).toEqual({ text: \"A がよい（B は手間が多い）\" });\n+    // 終われば行は消え、子のプロセスは閉じ、控えにも一覧にも残らない\n+    expect(rowOf(s)).toBeUndefined();\n+    expect(onScreen()).toEqual([]);\n+    expect(cq.closed).toBe(true);\n+    expect(readFileSync(join(P.agentDir(\"g1\"), \"session.json\"), \"utf8\")).not.toContain(cid);\n+    expect(await namesListed(s)).toBe(listed); // 子は一覧に出ない（親と同じ顔ぶれ）\n+    expect(listed).not.toContain(\"child\");\n+  });\n+\n+  test(\"runtime に antigravity を指すと、そのドライバーで子が動く（1 ターン・道具なし・親のモデルは渡さない）\", async () => {\n+    const agy: FakeAgy[] = [];\n+    const args: string[][] = [];\n+    const killed: string[] = [];\n+    S.registerDriver(\n+      AG.antigravityDriver({\n+        homes: () => [P.agentDir(\"g2\")],\n+        os: { detached: true, tagEnv: (a) => ({ HISHO_TEST_PROC: `S/${a}` }), group: (a) => ({ add: () => true, kill: () => void killed.push(`group:${a}`) }), killTree() {}, cmdlineOf: () => \"\" },\n+        find: () => ({ ok: true, path: \"/fake/agy\" }),\n+        spawn: (_cmd, a) => {\n+          const k = new FakeAgy();\n+          agy.push(k);\n+          args.push(a);\n+          return k;\n+        },\n+      }),\n+      AGD.antigravityDefReader,\n+    );\n+    mk(\"g2\");\n+    const { s, q } = await start(\"g2\");\n+    q.emit(state(\"running\"));\n+    await until(() => s.busy, \"親が作業中\");\n+    const p = toolOf(s, \"spawn\").handle({ task: \"短く答える: 1+1\", runtime: \"antigravity\" });\n+    await until(() => agy.length === 1, \"agy を起こす\");\n+    expect(args[0]).toEqual([\"--input-format\", \"stream-json\", \"--output-format\", \"stream-json\"]); // 親のモデル・エフォート（claude のもの）は通じないので渡さない\n+    await until(() => agy[0].written.length === 1, \"子への入力\");\n+    expect(JSON.parse(agy[0].written[0])).toEqual({ event: \"user\", message: { content: \"短く答える: 1+1\" } });\n+    agy[0].emit({ event: \"init\", conversation_id: \"agy-1\", init: {} });\n+    agy[0].emit({ event: \"step_update\", step_update: { conversation_id: \"agy-1\", step_index: 0, state: \"DONE\", step_type: \"user_input\" } });\n+    agy[0].emit({ event: \"step_update\", step_update: { conversation_id: \"agy-1\", step_index: 1, state: \"DONE\", step_type: \"agent_response\", text_delta: \"2\" } });\n+    agy[0].emit({ event: \"result\", result: { conversation_id: \"agy-1\", status: \"SUCCESS\", usage: { input_tokens: 3, output_tokens: 1 } } });\n+    expect(await p).toEqual({ text: \"2\" });\n+    expect(killed.some((k) => k.startsWith(\"group:g2:child\"))).toBe(true); // 1 ターンで閉じる\n+  });\n+\n+  test(\"子を待っている間も、親の許可のカードは出せて返事も届く（10 分の見張りも張られる）。子の許可も親のカードとして出る\", async () => {\n+    mk(\"g3\");\n+    const { s, q } = await start(\"g3\");\n+    q.emit(state(\"running\"));\n+    await until(() => s.busy, \"親が作業中\");\n+    const p = toolOf(s, \"spawn\").handle({ task: \"x\" });\n+    const cq = await childQ(\"g3\");\n+    const timers = answerTimeouts.length;\n+    const res = q.options.canUseTool(\"Bash\", { command: \"ls\" }, { signal: new AbortController().signal });\n+    expect(S.cardsOf(s)).toBe(1);\n+    expect(answerTimeouts.length).toBe(timers + 1);\n+    [...S.pending.values()].find((x) => x.sess === s)!.resolve({ decision: \"allow\" });\n+    expect(await res).toEqual({ behavior: \"allow\", updatedInput: { command: \"ls\" } });\n+    // 子の許可も親の会話のカードとして出る（許可は親と同じ）。10 分たてば同じように断る\n+    const cres = cq.options.canUseTool(\"Bash\", { command: \"pwd\" }, { signal: new AbortController().signal });\n+    expect(S.cardsOf(s)).toBe(1);\n+    answerTimeouts.at(-1)!();\n+    expect(await cres).toMatchObject({ behavior: \"deny\", message: expect.stringContaining(\"10 分返事がない\") });\n+    const cid = cq.options.sessionId;\n+    cq.emit(init({ id: cid }));\n+    say(cid, \"答え\");\n+    cq.emit(result({ id: cid }));\n+    expect(await p).toEqual({ text: \"答え\" });\n+    expect(S.cardsOf(s)).toBe(0);\n+  });\n+\n+  test(\"親が閉じたら子も閉じ、道具は理由を返す（画面の行も消える）\", async () => {\n+    mk(\"g4\");\n+    const { s, q } = await start(\"g4\");\n+    q.emit(state(\"running\"));\n+    await until(() => s.busy, \"親が作業中\");\n+    const p = toolOf(s, \"spawn\").handle({ task: \"x\" });\n+    const cq = await childQ(\"g4\");\n+    await until(() => rowOf(s), \"子の行\");\n+    s.close();\n+    expect(await p).toEqual({ text: expect.stringContaining(\"返事の前に終わった\"), isError: true });\n+    expect(cq.closed).toBe(true);\n+    expect(s.tasks).toEqual([]);\n+  });\n+\n+  test(\"親が中断したら子も閉じる（ターンが終わるので、待っている子は要らない）\", async () => {\n+    mk(\"g5\");\n+    const { s, q } = await start(\"g5\");\n+    q.emit(state(\"running\"));\n+    await until(() => s.busy, \"親が作業中\");\n+    const p = toolOf(s, \"spawn\").handle({ task: \"x\" });\n+    const cq = await childQ(\"g5\");\n+    s.interrupt();\n+    expect(await p).toMatchObject({ isError: true });\n+    expect(cq.closed).toBe(true);\n+  });\n+});\ndiff --git a/engine/test/tools.test.ts b/engine/test/tools.test.ts\nindex 5ba7a8dc..6af0c1b5 100644\n--- a/engine/test/tools.test.ts\n+++ b/engine/test/tools.test.ts\n@@ -29,6 +29,7 @@ function ctxOf(agent = \"secretary\", o: { on?: boolean; unseen?: () => { m: strin\n   const logs: string[] = [];\n   const reminds: [string, unknown][] = []; // リマインドの口に渡ってきた呼び出し\n   const searched: string[][] = []; // 保存庫の検索の口に渡ってきた引数\n+  const spawned: { task: string; runtime?: string; model?: string }[] = []; // spawn の口に渡ってきた依頼\n   let changed = 0;\n   const asked = { n: 0 }; // chat_post が「読んでいない書き込み」を聞いた回数\n   const ctx: ToolContext = {\n@@ -56,9 +57,10 @@ function ctxOf(agent = \"secretary\", o: { on?: boolean; unseen?: () => { m: strin\n     workTime: () => \"11/23 18:40\",\n     changed: () => void changed++,\n     log: (s) => void logs.push(s),\n+    spawn: async (a) => (spawned.push(a), `子の答え: ${a.task}`),\n   };\n   const tools = Object.fromEntries(toolsFor(ctx, agent === \"secretary\").map((t) => [t.name, t]));\n-  return { ctx, desk, dir, ws, state, sent, relayed, logs, reminds, searched, tools, asked, changed: () => changed };\n+  return { ctx, desk, dir, ws, state, sent, relayed, logs, reminds, searched, spawned, tools, asked, changed: () => changed };\n }\n const WHY = { summary: \"要約\", detail: \"詳細\" };\n \n@@ -74,8 +76,8 @@ describe(\"道具の定義\", () => {\n     }\n     expect(Object.keys(tools).sort()).toEqual([...TOOL_NAMES].sort());\n   });\n-  test(\"秘書でない会話には send と list_agents だけ\", () => {\n-    expect(Object.keys(ctxOf(\"dev\").tools).sort()).toEqual([\"archive_search\", \"list_agents\", \"remind_add\", \"remind_list\n```\n\n*[Diff truncated at 30000 characters due to size]*",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-12T15:11:19Z",
+        "event_type": "pr_diff",
+        "id": "pr-231-diff",
+        "layer": "github-context",
+        "sha": "ae44175c",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b84bb0fe71cab97d",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -n '1640,1680p' node_modules/@anthropic-ai/claude-agent-sdk/sdk.d.ts && echo \\\"=== 1705-1760 ===\\\" && sed -n '1705,1760p' node_modules/@anthropic-ai/claude-agent-sdk/sdk.d.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The reviewer raised a concrete merge-blocking defect: the child keeps the runtime's built-in tools (Read/Write/Bash), so \"子には道具は無い\" is false; the child can act with the parent's permission cards. Reviewer gave two options: (1) disable built-ins by passing `tools: []` to the SDK (add a LaunchSpec field like `noSubagents`, absorb `noSubagents`), or (2) fix the wording.\n\nOption 1 is what the issue/architect actually intends: \"子に渡す道具はなし\" and the architect's design says the child is a \"1 ターンの実行\" without tools. And \"深さ 1 固定\" is enforced. The parent model's instructions say \"できるのは自分の知識で考えることだけ\". So option 1 — pass `tools: []` to the SDK — is the right fix: it makes implementation match the documented intent, and it also removes the child's `Agent`-tool hole so `noSubagents` becomes unnecessary.\n\nLet me verify the SDK's `tools` option semantics from sdk.d.ts (lines ~1713-1725) to implement correctly.\n\nThen:\n- ports.ts: replace `noSubagents?: boolean` with something like `noTools?: boolean`? Hmm, careful: `LaunchSpec.tools` (hisho tools) is separate from the runtime's built-in tools. The reviewer suggested adding a口 of the same size, e.g. `builtinTools?: \"none\"`. Actually simplest: `noBuiltinTools?: boolean` → claude-code passes `tools: []`. And `noSubagents` is absorbed by `tools: []` since Agent is a builtin tool → remove `noSubagents`.\n\nWait — is `Agent` a builtin tool controlled by `tools`? `BUILTIN_TOOL_NAMES` includes 'Agent'. And the doc for `tools` should say `[]` disables all builtin tools. Let me read sdk.d.ts around 1713-1730.\n\nThen in spawn.ts: `tools: []` (hisho tools) + `noBuiltinTools: true`. And update:\n- `engine/lib/core/tools.ts` description stays true (\"子には道具を渡していない\").\n- `engine/lib/app/spawn.ts` instructions stay true.\n- The test: `cq.options.allowedTools` [] and add `expect(cq.options.tools).toEqual([])`; also assert `disallowedTools` no longer includes Agent (or still includes it? With `tools: []`, Agent is unavailable; keep disallowedTools as the original [\"ListAgents\",\"AskUserQuestion\"]). And the reviewer said session.test.ts:1877 (the child's Bash permission request) should be replaced — since the child now has no tools, asking for Bash permission isn't possible; remove that part of test 3 and keep testing the parent's card while waiting.\n\nLet me check whether the antigravity driver needs anything: agy passes no tools at all. Fine.\n\nAlso: does the `tools` option exist in this SDK version's `Options` type? Let me read it.\n\nThen also update docs/design.md line and PR body.\n\nAlso the reviewer noted a minor doc inaccuracy: spawn.ts:2 says \"会話のファイルはエージェントの家に残る\" but for claude-code the transcript goes to the Claude Code store (transcriptPathOf(claude, ROOT)). Fix that comment while I'm here (not blocking but cheap and correct).\n\nLet me look at the SDK docs for `tools`.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_dbdc3504-ebdd-49d3-9eec-03d6eb9bbc91",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"     */\\r\\n    agent?: string;\\r\\n    /**\\r\\n     * Programmatically define custom subagents that can be invoked via the Agent tool.\\r\\n     * Keys are agent names, values are agent definitions.\\r\\n     *\\r\\n     * @example\\r\\n     * ```typescript\\r\\n     * agents: {\\r\\n     *   'test-runner': {\\r\\n     *     description: 'Runs tests and reports results',\\r\\n     *     prompt: 'You are a test runner...',\\r\\n     *     tools: ['Read', 'Grep', 'Glob', 'Bash']\\r\\n     *   }\\r\\n     * }\\r\\n     * ```\\r\\n     */\\r\\n    agents?: Record<string, AgentDefinition>;\\r\\n    /**\\r\\n     * List of tool names that are auto-allowed without prompting for permission.\\r\\n     * These tools will execute automatically without asking the user for approval.\\r\\n     * To restrict which tools are available, use the `tools` option instead.\\r\\n     *\\r\\n     * Note: passing `'Skill'` here is deprecated — use the `skills` option instead.\\r\\n     */\\r\\n    allowedTools?: string[];\\r\\n    /**\\r\\n     * Custom permission handler for controlling tool usage. Called before each\\r\\n     * tool execution to determine if it should be allowed, denied, or prompt the user.\\r\\n     */\\r\\n    canUseTool?: CanUseTool;\\r\\n    /**\\r\\n     * Continue the most recent conversation in the current directory instead of starting a new one.\\r\\n     * Mutually exclusive with `resume`.\\r\\n     */\\r\\n    continue?: boolean;\\r\\n    /**\\r\\n     * Current working directory for the session. Defaults to `process.cwd()`.\\r\\n     */\\r\\n    cwd?: string;\\r\\n    /**\\r\\n=== 1705-1760 ===\\n     *\\r\\n     * @example\\r\\n     * ```typescript\\r\\n     * toolAliases: { Bash: 'mcp__workspace__bash' }\\r\\n     * ```\\r\\n     */\\r\\n    toolAliases?: Record<string, string>;\\r\\n\\r\\n    /**\\r\\n     * Specify the base set of available built-in tools.\\r\\n     * - `string[]` - Array of specific tool names (e.g., `['Bash', 'Read', 'Edit']`)\\r\\n     * - `[]` (empty array) - Disable all built-in tools\\r\\n     * - `{ type: 'preset'; preset: 'claude_code' }` - Use all default Claude Code tools\\r\\n     *\\r\\n     * Note: native builds may provide search via Bash `find`/`grep` instead of the\\r\\n     * dedicated Grep/Glob tools. List Grep/Glob here or in `allowedTools` to get them.\\r\\n     */\\r\\n    tools?: string[] | {\\r\\n        type: 'preset';\\r\\n        preset: 'claude_code';\\r\\n    };\\r\\n    /**\\r\\n     * Environment variables for the Claude Code process.\\r\\n     *\\r\\n     * When set, this value REPLACES the subprocess environment entirely — it is\\r\\n     * not merged with `process.env`. Spread `process.env` yourself if the\\r\\n     * subprocess still needs inherited variables like `PATH`, `HOME`, or\\r\\n     * `ANTHROPIC_API_KEY`. When omitted, the subprocess inherits `process.env`.\\r\\n     *\\r\\n     * SDK consumers can identify their app/library to include in the User-Agent header by setting:\\r\\n     * - `CLAUDE_AGENT_SDK_CLIENT_APP` - Your app/library identifier (e.g., \\\"my-app/1.0.0\\\", \\\"my-library/2.1\\\")\\r\\n     *\\r\\n     * @example\\r\\n     * ```typescript\\r\\n     * env: { ...process.env, CLAUDE_AGENT_SDK_CLIENT_APP: 'my-app/1.0.0' }\\r\\n     * ```\\r\\n     */\\r\\n    env?: {\\r\\n        [envVar: string]: string | undefined;\\r\\n    };\\r\\n    /**\\r\\n     * JavaScript runtime to use for executing Claude Code.\\r\\n     * Auto-detected if not specified.\\r\\n     */\\r\\n    executable?: 'bun' | 'deno' | 'node';\\r\\n    /**\\r\\n     * Additional arguments to pass to the JavaScript runtime executable.\\r\\n     */\\r\\n    executableArgs?: string[];\\r\\n    /**\\r\\n     * Additional CLI arguments to pass to Claude Code.\\r\\n     * Keys are argument names (without --), values are argument values.\\r\\n     * Use `null` for boolean flags.\\r\\n     */\\r\\n    extraArgs?: Record<string, string | null>;\\r\\n    /**\\r\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":210}",
+      "tool_call_id": "chatcmpl-tool-b84bb0fe71cab97d"
+    },
+    {
+      "role": "assistant",
+      "content": "The reviewer is right — the child kept the runtime's built-in tools, so \"道具は無い\" was false. Let me verify the SDK option and fix it properly.\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a1c992bb30ae87b2",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -n '1713,1724p' node_modules/@anthropic-ai/claude-agent-sdk/sdk.d.ts && grep -n \\\"tools:\\\" engine/lib/adapters/claude-code/driver.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Confirmed:\n- `allowedTools`: \"List of tool names that are auto-allowed... To restrict which tools are available, use the `tools` option instead.\" (sdk.d.ts:1660-1665)\n- `tools?: string[] | {type:'preset',preset:'claude_code'}`: \"`[]` (empty array) - Disable all built-in tools\" (sdk.d.ts:1713-1723).\n\nSo the fix: pass `tools: []` for the child. That also disables `Agent` (a builtin tool), so `noSubagents` becomes unnecessary → replace it with a field of the same size.\n\nDesign of the port field: name it after what the *spec* wants, not the SDK: the child is \"道具を使わない、1 往復だけの使い捨て\". Hmm. The parent's LaunchSpec already carries `tools: ToolDef[]` (hisho tools). The new field is about the runtime's own builtin tools. Name: `noBuiltinTools?: boolean` — \"実行体が自前で持っている道具（Claude Code の Read・Write・Bash・Agent）も使わせない\".\n\nBehaviour in claude-code driver: `tools: spec.noBuiltinTools ? [] : undefined` — careful: passing `tools: undefined` explicitly vs omitting. The driver builds an options literal; adding `tools: ...` with undefined might still be fine (the SDK probably treats undefined as absent). Safer: conditional spread `...(spec.noBuiltinTools ? { tools: [] } : {})`. Hmm, in that file they already use spreads (`...(spec.resume ? { resume } : { sessionId, title })`). So use the spread pattern — consistent with the file.\n\nAlso: with `tools: []`, will the child session still have the MCP server with zero tools? `mcpServers.workspace` with `workspaceMcp([], \"\")` — hmm, does the SDK/CLI still expose the MCP server? With `tools: []` the built-ins are off; MCP tools come from the server and are gated by `allowedTools` (which is [] so they'd prompt). With zero hisho tools, the MCP server exposes nothing. Fine. Should I skip mounting the MCP server when there are no tools? `workspaceMcp([], \"\")` on the parent side is used for agents with no tools too (existing behaviour), so leave it.\n\nWait — one important consideration: with `tools: []`, does Claude Code still work at all (no tools)? The CLI should run a plain conversation. That's what the design wants. Unverified on a real CLI (no credential), but the SDK documents it and my test asserts the option is passed. I must state that in the report: the option value is passed (measured), the effect on a real CLI is documented but not measured here (needs a real claude + credential).\n\nHmm, one risk: if `tools: []` on the real CLI *breaks* the SDK session (e.g. the CLI errors), then spawn would fail for claude-code children. That's a real risk I cannot verify here. But the documented semantics say `[]` = disable all built-in tools — a supported configuration. I'll note \"実機で見るなら、子の system/init の tools が空であること＋本文が返ること\".\n\nNow the stale `noSubagents`: replace with `noBuiltinTools`. Since `Agent` is a builtin tool, `tools: []` covers it. Simplify the driver: revert `disallowedTools` to the original line, and add the `tools` spread.\n\nThen update:\n- spawn.ts: `noSubagents: true` → `noBuiltinTools: true`; also fix the header comment about where the transcript file lands (reviewer's minor note). What is accurate? For claude-code: `transcriptPathOf(claude, ROOT)` → the Claude Code store (`<claude家的>/projects/<...>/<id>.jsonl`), not the agent home. For agy: `<agentHome>/antigravity/<id>.jsonl` — in the agent's home. So the accurate statement: \"会話のファイルは実行体の置き場所（Claude Code の控え・エージェントの家の antigravity/）に残るが、次に開くことはない\". Let me write that.\n\n- test: add `expect(cq.options.tools).toEqual([])`, revert the disallowedTools expectation to `[\"ListAgents\",\"AskUserQuestion\"]`, and drop the child's Bash permission request from test 3 (the child can't request tool permissions now). But then test 3's name should change: \"子を待っている間も、親の許可のカードは出せて返事も届く（10 分の見張りも張られる）\".\n\nHmm, but wait: with `tools: []`, is `AskUserQuestion` still relevant for the child? disallowedTools stays as is.\n\nAlso: should the child's `disallowedTools` still include ListAgents/AskUserQuestion? Harmless; keep the original single line.\n\nNow, `docs/design.md` line: \"止めるボタンは出さない…\" still true. Fine, no change needed. Maybe no change.\n\nThe PR body must be updated (update_pr) to reflect: child gets no built-in tools (`tools: []`), the SDK section should mention the `tools: []` evidence, and the \"検証\" section updated (test 3 no longer tests the child's permission). Also remove the claim about \"子の許可も親のカードとして出る\" — hmm! With no built-in tools, the child can't request permissions at all, so `childHost`'s requestPermission still exists (MCP tools with no tools = nothing). Is `childHost` still needed? The RuntimeHost interface requires `requestPermission`. Keeping the parent's `book.ask` for it is still right (\"許可は親と同じ\") as a safety net: if a runtime asks anyway (e.g. future tools), it goes to the parent. Keep, but the tests can't exercise it through the child. Hmm — is there an unused-code concern? `childHost` is used in spawn.ts; its requestPermission is invoked only if the child's runtime asks. For agy: does it call `host.requestPermission`? agy passes no tools, so no. So the permission path for a child is effectively unreachable in current designs — but it's required by the interface and is the correct behaviour for the architect's \"同じ許可\" rule. Keep, with a comment that with no tools the runtime shouldn't ask (and if it does, the parent answers).\n\nHmm, then test 3 loses its \"child permission\" half — but keeps \"parent's card works while spawn waits\" which is the acceptance item (\"handle が子の完了まで待つ間、親の許可の応答・タイムアウトに影響しない\"). Good.\n\nNow, after `tools: []`, is there anything else the child could do? MCP `workspace` server has zero tools. Built-in tools off. So \"自分の知識で考えるだけ\" is now true (per SDK docs).\n\nLet me also double check: does `tools: []` disable `Skill` and `TodoWrite` etc.? All built-ins — yes per doc.\n\nImplementation steps:\n1. ports.ts: `noSubagents?: boolean` → `noBuiltinTools?: boolean` with comment.\n2. claude-code driver: revert disallowedTools, add `...(spec.noBuiltinTools ? { tools: [] } : {})`.\n3. spawn.ts: rename field, fix header comment.\n4. tests: update expectations; drop the child Bash permission.\n5. tools.test.ts: unchanged (description stays true).\n6. Full suite.\n7. commit_and_push + update_pr.\n\nAlso check: does any other driver/type impl reference `noSubagents`? Only claude-code and spawn.ts.\n\nLet me do it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_d3220a26-e541-4a2d-84fd-77e7b1fc5b16",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"    /**\\r\\n     * Specify the base set of available built-in tools.\\r\\n     * - `string[]` - Array of specific tool names (e.g., `['Bash', 'Read', 'Edit']`)\\r\\n     * - `[]` (empty array) - Disable all built-in tools\\r\\n     * - `{ type: 'preset'; preset: 'claude_code' }` - Use all default Claude Code tools\\r\\n     *\\r\\n     * Note: native builds may provide search via Bash `find`/`grep` instead of the\\r\\n     * dedicated Grep/Glob tools. List Grep/Glob here or in `allowedTools` to get them.\\r\\n     */\\r\\n    tools?: string[] | {\\r\\n        type: 'preset';\\r\\n        preset: 'claude_code';\\r\\n299:      return { ...base, sub: i.sub, model, startedAt: i.startedAt, tools: i.tools, tokens: i.tokens };\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":139}",
+      "tool_call_id": "chatcmpl-tool-a1c992bb30ae87b2"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bfc92e9762ec00c9",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && python3 - <<'PY'\\np = \\\"engine/lib/core/ports.ts\\\"\\ns = open(p, encoding=\\\"utf-8\\\").read()\\ns = s.replace('''  noSubagents?: boolean; // true なら、実行体が自前のサブエージェント機構を持っていても使わせない（spawn の子を深さ 1 に固定する）''',\\n'''  noBuiltinTools?: boolean; // true なら、実行体が自前で持っている道具（Claude Code の Read・Write・Bash・Agent など）も使わせない（spawn の子：道具なし・1 往復だけ）''')\\nopen(p, \\\"w\\\", encoding=\\\"utf-8\\\").write(s)\\n\\np = \\\"engine/lib/adapters/claude-code/driver.ts\\\"\\ns = open(p, encoding=\\\"utf-8\\\").read()\\ns = s.replace('''        // ユーザーへの質問は、秘書はチャット、ほかは秘書に送る。noSubagents（spawn の子）は、実行体側のサブエージェント機構も止める\\n        // （今の組込名は Agent。旧名の Task も SDK が Agent に読み替える）\\n        disallowedTools: [...(spec.noSubagents ? [\\\"Agent\\\"] : []), \\\"ListAgents\\\", \\\"AskUserQuestion\\\"],''',\\n'''        disallowedTools: [\\\"ListAgents\\\", \\\"AskUserQuestion\\\"], // ユーザーへの質問は、秘書はチャット、ほかは秘書に送る\\n        // noBuiltinTools（spawn の子）：組込の道具を全部止める（[] で全部止まる。許可の一覧を絞るのは allowedTools ではなく tools の側）\\n        ...(spec.noBuiltinTools ? { tools: [] } : {}),''')\\nopen(p, \\\"w\\\", encoding=\\\"utf-8\\\").write(s)\\n\\np = \\\"engine/lib/app/spawn.ts\\\"\\ns = open(p, encoding=\\\"utf-8\\\").read()\\ns = s.replace('''// session.json に載せず、list_agents にも出ない（会話のファイルはエージェントの家に残るが、次に開くことはない）。''',\\n'''// session.json に載せず、list_agents にも出ない（会話のファイルは実行体の置き場所に残るが、次に開くことはない）。''')\\ns = s.replace('''    noSubagents: true, // 実行体側のサブエージェント機構（Claude Code の Task）も使わせない''',\\n'''    noBuiltinTools: true, // 実行体が自前で持つ道具（Read・Write・Bash・サブエージェントの Agent も）を使わせない''')\\nopen(p, \\\"w\\\", encoding=\\\"utf-8\\\").write(s)\\nprint(\\\"ok\\\")\\nPY\\ngrep -n \\\"noBuiltinTools\\\" -A 2 engine/lib/adapters/claude-code/driver.ts engine/lib/app/spawn.ts | head -20\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"ok\\nengine/lib/adapters/claude-code/driver.ts:92:        // noBuiltinTools（spawn の子）：組込の道具を全部止める（[] で全部止まる。許可の一覧を絞るのは allowedTools ではなく tools の側）\\nengine/lib/adapters/claude-code/driver.ts:93:        ...(spec.noBuiltinTools ? { tools: [] } : {}),\\nengine/lib/adapters/claude-code/driver.ts-94-        perTaskStopAffordance: true, // 画面に裏の処理を 1 つずつ止めるボタンがある（「中断」はターンだけを止め、待ち受けは残す）\\nengine/lib/adapters/claude-code/driver.ts-95-        canUseTool: async (tool: string, input: Record<string, unknown>, opts: any) => resultOf(await host.requestPermission(requestOf(tool, input, opts)), input),\\n--\\nengine/lib/app/spawn.ts:64:    noBuiltinTools: true, // 実行体が自前で持つ道具（Read・Write・Bash・サブエージェントの Agent も）を使わせない\\nengine/lib/app/spawn.ts-65-  };\\nengine/lib/app/spawn.ts-66-  // 画面の行（トークンは入れない：子の使用量はターンが終わったときにしか分からず、その時点で行は消える）\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":144}",
+      "tool_call_id": "chatcmpl-tool-bfc92e9762ec00c9"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-948e0faf2f3cfa41",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && python3 - <<'PY'\\np = \\\"engine/lib/app/session.ts\\\"\\ns = open(p, encoding=\\\"utf-8\\\").read()\\ns = s.replace('''// 使い捨ての子（app/spawn.ts）の実行体の口。許可は親と同じ経路（カードは親の会話に出て、返事も 10 分の時間切れも親と同じに扱う）。''',\\n'''// 使い捨ての子（app/spawn.ts）の実行体の口。子には道具を渡していないので、ふつうは許可を聞いてこない。\\n// 聞いてきたら親と同じ経路（カードは親の会話に出て、返事も 10 分の時間切れも親と同じに扱う）。''')\\nopen(p, \\\"w\\\", encoding=\\\"utf-8\\\").write(s)\\n\\np = \\\"engine/test/session.test.ts\\\"\\ns = open(p, encoding=\\\"utf-8\\\").read()\\nold = '''    // 子は親と同じ実行体で、道具なし・実行体側のサブエージェントもなし\\n    expect(cq.options.allowedTools).toEqual([]);\\n    expect(cq.options.disallowedTools).toEqual([\\\"Agent\\\", \\\"ListAgents\\\", \\\"AskUserQuestion\\\"]);'''\\nnew = '''    // 子は親と同じ実行体で、道具なし（核の道具も、実行体が自前で持つ Read・Write・Bash・Agent も）\\n    expect(cq.options.allowedTools).toEqual([]);\\n    expect(cq.options.tools).toEqual([]); // [] は組込の道具を全部止める（許可の一覧ではなく、使える道具の組を絞る側）\\n    expect(cq.options.disallowedTools).toEqual([\\\"ListAgents\\\", \\\"AskUserQuestion\\\"]);'''\\nassert old in s\\ns = s.replace(old, new)\\n\\nold3 = '''  test(\\\"子を待っている間も、親の許可のカードは出せて返事も届く（10 分の見張りも張られる）。子の許可も親のカードとして出る\\\", async () => {'''\\nnew3 = '''  test(\\\"子を待っている間も、親の許可のカードは出せて返事も届く（10 分の見張りも張られる）\\\", async () => {'''\\nassert old3 in s\\ns = s.replace(old3, new3)\\n\\nold4 = '''    [...S.pending.values()].find((x) => x.sess === s)!.resolve({ decision: \\\"allow\\\" });\\n    expect(await res).toEqual({ behavior: \\\"allow\\\", updatedInput: { command: \\\"ls\\\" } });\\n    // 子の許可も親の会話のカードとして出る（許可は親と同じ）。10 分たてば同じように断る\\n    const cres = cq.options.canUseTool(\\\"Bash\\\", { command: \\\"pwd\\\" }, { signal: new AbortController().signal });\\n    expect(S.cardsOf(s)).toBe(1);\\n    answerTimeouts.at(-1)!();\\n    expect(await cres).toMatchObject({ behavior: \\\"deny\\\", message: expect.stringContaining(\\\"10 分返事がない\\\") });\\n    const cid = cq.options.sessionId;'''\\nnew4 = '''    [...S.pending.values()].find((x) => x.sess === s)!.resolve({ decision: \\\"allow\\\" });\\n    expect(await res).toEqual({ behavior: \\\"allow\\\", updatedInput: { command: \\\"ls\\\" } });\\n    // 10 分の見張りも、子を待つ間に同じように効く（返事が無ければ断る）\\n    const later = q.options.canUseTool(\\\"Bash\\\", { command: \\\"pwd\\\" }, { signal: new AbortController().signal });\\n    answerTimeouts.at(-1)!();\\n    expect(await later).toMatchObject({ behavior: \\\"deny\\\", message: expect.stringContaining(\\\"10 分返事がない\\\") });\\n    const cid = cq.options.sessionId;'''\\nassert old4 in s\\ns = s.replace(old4, new4)\\nopen(p, \\\"w\\\", encoding=\\\"utf-8\\\").write(s)\\nprint(\\\"ok\\\")\\nPY\\nsed -n '/子を待っている間も/,/^  });/p' engine/test/session.test.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now, `childHost`'s comment should say that with no tools the runtime shouldn't ask, but if it does, the parent answers. Let me update the comment in session.ts:\n\nCurrent:\n```\n// 使い捨ての子（app/spawn.ts）の実行体の口。許可は親と同じ経路（カードは親の会話に出て、返事も 10 分の時間切れも親と同じに扱う）。\n// 子が起こしたプロセスの番号は控えない（session.json に載らない子は、残ってもサーバーの起動時の片付けが印の範囲で止める）\n```\nAdd: 子には道具を渡していないので、ふつうは許可を聞いてこない（聞いてきたら親と同じに扱う）.\n\nThen update tests.\n\nTest 1: \n- `expect(cq.options.allowedTools).toEqual([]);`\n- `expect(cq.options.disallowedTools).toEqual([\"ListAgents\", \"AskUserQuestion\"]);`\n- add `expect(cq.options.tools).toEqual([]); // 組込の道具も止める` and update the comment.\n\nTest 3: remove the child's permission half; rename test.\n\nLet me apply.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_63ddc5c5-6e9a-44ae-9c9b-316659712a8c",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"ok\\n  test(\\\"子を待っている間も、親の許可のカードは出せて返事も届く（10 分の見張りも張られる）\\\", async () => {\\n    mk(\\\"g3\\\");\\n    const { s, q } = await start(\\\"g3\\\");\\n    q.emit(state(\\\"running\\\"));\\n    await until(() => s.busy, \\\"親が作業中\\\");\\n    const p = toolOf(s, \\\"spawn\\\").handle({ task: \\\"x\\\" });\\n    const cq = await childQ(\\\"g3\\\");\\n    const timers = answerTimeouts.length;\\n    const res = q.options.canUseTool(\\\"Bash\\\", { command: \\\"ls\\\" }, { signal: new AbortController().signal });\\n    expect(S.cardsOf(s)).toBe(1);\\n    expect(answerTimeouts.length).toBe(timers + 1);\\n    [...S.pending.values()].find((x) => x.sess === s)!.resolve({ decision: \\\"allow\\\" });\\n    expect(await res).toEqual({ behavior: \\\"allow\\\", updatedInput: { command: \\\"ls\\\" } });\\n    // 10 分の見張りも、子を待つ間に同じように効く（返事が無ければ断る）\\n    const later = q.options.canUseTool(\\\"Bash\\\", { command: \\\"pwd\\\" }, { signal: new AbortController().signal });\\n    answerTimeouts.at(-1)!();\\n    expect(await later).toMatchObject({ behavior: \\\"deny\\\", message: expect.stringContaining(\\\"10 分返事がない\\\") });\\n    const cid = cq.options.sessionId;\\n    cq.emit(init({ id: cid }));\\n    say(cid, \\\"答え\\\");\\n    cq.emit(result({ id: cid }));\\n    expect(await p).toEqual({ text: \\\"答え\\\" });\\n    expect(S.cardsOf(s)).toBe(0);\\n  });\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":147}",
+      "tool_call_id": "chatcmpl-tool-948e0faf2f3cfa41"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b15841f3d54377de",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && timeout 600 bun test engine/test/session.test.ts engine/test/tools.test.ts 2>&1 | grep -E \\\"使い捨て|tests failed|^ [0-9]+ (pass|fail)|error:\\\" | tail -12\", \"timeout_seconds\": 640}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"(pass) 使い捨ての子（spawn） > 親から呼ぶと子の最終応答が結果になる。子は控え（session.json）にも list_agents にも出ず、画面には kind:agent の行が出て、終われば消える。子には道具を渡さない [13.60ms]\\n(pass) 使い捨ての子（spawn） > runtime に antigravity を指すと、そのドライバーで子が動く（1 ターン・道具なし・親のモデルは渡さない） [9.26ms]\\n(pass) 使い捨ての子（spawn） > 子を待っている間も、親の許可のカードは出せて返事も届く（10 分の見張りも張られる） [11.29ms]\\n(pass) 使い捨ての子（spawn） > 親が閉じたら子も閉じ、道具は理由を返す（画面の行も消える） [9.43ms]\\n(pass) 使い捨ての子（spawn） > 親が中断したら子も閉じる（ターンが終わるので、待っている子は要らない） [9.28ms]\\n 150 pass\\n 0 fail\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":2223}",
+      "tool_call_id": "chatcmpl-tool-b15841f3d54377de"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9f37c3ad82a235c9",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -rn \\\"noSubagents\\\" engine/ ; timeout 3000 bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | tail -6\", \"timeout_seconds\": 3100}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "All pass. Now check that no other test asserts the child/parent's `tools` option or `noSubagents`:\n- grep for `noSubagents` and for `options.tools` in tests.\n\nAlso: the parent conversation (not a child) must not pass `tools`, so the default Claude Code preset applies. Verify the driver's options for a normal parent don't include `tools` — the spread only adds it when `noBuiltinTools`. Good. Is there an existing test asserting the exact options shape (e.g. deep equal on options)? `session.test.ts` has tests like \"実行体へ渡す起動の指定に、核が決めたメモリの置き場所…\" using toMatchObject mostly. Full suite will tell.\n\nLet me run the full CI suite.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_e606c1c8-7ef5-4ffa-b0d3-09c247a5cbbd",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\\n 2240 pass\\n 30 skip\\n 0 fail\\n 14017 expect() calls\\nRan 2270 tests across 122 files. [27.48s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":27642}",
+      "tool_call_id": "chatcmpl-tool-9f37c3ad82a235c9"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b21b3882fc25d38f",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git diff engine/lib/adapters/claude-code/driver.ts engine/lib/core/ports.ts engine/lib/app/spawn.ts | head -80\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"diff --git a/engine/lib/adapters/claude-code/driver.ts b/engine/lib/adapters/claude-code/driver.ts\\nindex 22834e1..a0c6ab3 100644\\n--- a/engine/lib/adapters/claude-code/driver.ts\\n+++ b/engine/lib/adapters/claude-code/driver.ts\\n@@ -88,9 +88,9 @@ ${CLAUDE_NOTE}`, snapshot: true },\\n         mcpServers: { workspace: workspaceMcp(spec.tools, spec.toolInstructions) },\\n         allowedTools: spec.tools.map((t) => `mcp__workspace__${t.name}`),\\n         hooks: withVersionGuard(undefined, spec.cwd, spec.hishoHome), // 版のフォルダ（hisho の家の versions・current）への Write・Edit を断る（更新のたびに上書きされるため）\\n-        // ユーザーへの質問は、秘書はチャット、ほかは秘書に送る。noSubagents（spawn の子）は、実行体側のサブエージェント機構も止める\\n-        // （今の組込名は Agent。旧名の Task も SDK が Agent に読み替える）\\n-        disallowedTools: [...(spec.noSubagents ? [\\\"Agent\\\"] : []), \\\"ListAgents\\\", \\\"AskUserQuestion\\\"],\\n+        disallowedTools: [\\\"ListAgents\\\", \\\"AskUserQuestion\\\"], // ユーザーへの質問は、秘書はチャット、ほかは秘書に送る\\n+        // noBuiltinTools（spawn の子）：組込の道具を全部止める（[] で全部止まる。許可の一覧を絞るのは allowedTools ではなく tools の側）\\n+        ...(spec.noBuiltinTools ? { tools: [] } : {}),\\n         perTaskStopAffordance: true, // 画面に裏の処理を 1 つずつ止めるボタンがある（「中断」はターンだけを止め、待ち受けは残す）\\n         canUseTool: async (tool: string, input: Record<string, unknown>, opts: any) => resultOf(await host.requestPermission(requestOf(tool, input, opts)), input),\\n         spawnClaudeCodeProcess: (o: any) => {\\ndiff --git a/engine/lib/app/spawn.ts b/engine/lib/app/spawn.ts\\nindex e1c908c..1eab44f 100644\\n--- a/engine/lib/app/spawn.ts\\n+++ b/engine/lib/app/spawn.ts\\n@@ -1,5 +1,5 @@\\n // 道具 spawn の実物：使い捨ての子（サブエージェント）を 1 ターンだけ動かし、最終応答の本文を返す。\\n-// session.json に載せず、list_agents にも出ない（会話のファイルはエージェントの家に残るが、次に開くことはない）。\\n+// session.json に載せず、list_agents にも出ない（会話のファイルは実行体の置き場所に残るが、次に開くことはない）。\\n // 画面の内訳は核の RuntimeEvent ではなく、親の一覧（Sess.setChildTask）に app が直接出す：この道は実行体に依らない。\\n // 子の許可は親と同じ経路（session.ts の childHost）を通る。\\n import { randomUUID } from \\\"node:crypto\\\";\\n@@ -61,7 +61,7 @@ export async function spawnChild(parent: Sess, req: { task: string; runtime?: st\\n     memoryDir: memoryDir(ROOT),\\n     agentHome: agentDir(parent.agent),\\n     hishoHome: appHome(\\\"hisho\\\"),\\n-    noSubagents: true, // 実行体側のサブエージェント機構（Claude Code の Task）も使わせない\\n+    noBuiltinTools: true, // 実行体が自前で持つ道具（Read・Write・Bash・サブエージェントの Agent も）を使わせない\\n   };\\n   // 画面の行（トークンは入れない：子の使用量はターンが終わったときにしか分からず、その時点で行は消える）\\n   const task = { id, title, kind: \\\"agent\\\" as const, foreground: true, countsForIdle: false, label: CHILD_LABEL, startedAt: Date.now(), model: spec.model };\\ndiff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts\\nindex d97b865..8fd60a2 100644\\n--- a/engine/lib/core/ports.ts\\n+++ b/engine/lib/core/ports.ts\\n@@ -43,7 +43,7 @@ export interface LaunchSpec {\\n   tools: ToolDef[];\\n   toolInstructions: string; // 道具の使い方の説明（核が作る。実行体は、自分の経路で道具と一緒に渡す）\\n   toolKits: { id: string; root: string }[]; // 使う道具（tools/<名前>/）とエンジンのスキル（base/claude-code/plugins/<名前>/）の名前と、このエンジンの版での根。Claude Code にはプラグインとして渡す\\n-  noSubagents?: boolean; // true なら、実行体が自前のサブエージェント機構を持っていても使わせない（spawn の子を深さ 1 に固定する）\\n+  noBuiltinTools?: boolean; // true なら、実行体が自前で持っている道具（Claude Code の Read・Write・Bash・Agent など）も使わせない（spawn の子：道具なし・1 往復だけ）\\n   memoryDir: string;\\n   agentHome: string;\\n   hishoHome: string; // hisho の家（版のフォルダ versions・current を持つ所）。実行体は、会話の中からそこへの書き込みを断る\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":140}",
+      "tool_call_id": "chatcmpl-tool-b21b3882fc25d38f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-ac04a5ae8073638a",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && python3 - <<'PY'\\np = \\\"engine/lib/app/spawn.ts\\\"\\ns = open(p, encoding=\\\"utf-8\\\").read()\\ns = s.replace('''// 子の許可は親と同じ経路（session.ts の childHost）を通る。''',\\n'''// 子には道具を渡さない（核の道具も、実行体が自前で持つ道具も）。許可を聞いてきたら親と同じ経路（session.ts の childHost）を通る。''')\\nopen(p, \\\"w\\\", encoding=\\\"utf-8\\\").write(s)\\nprint(open(p, encoding=\\\"utf-8\\\").read()[:600])\\nPY\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Also the spawn.ts header line 4 says \"子の許可は親と同じ経路（session.ts の childHost）を通る。\" — still true as a safety net, but with no tools it shouldn't ask. Let me refine it to \"子には道具を渡さないので、許可を聞いてくることはない（聞いてきたら親と同じ経路を通る）\". Hmm, keeping it short:\n\n```\n// 子には道具を渡さない（核の道具も、実行体が自前で持つ道具も）。許可を聞いてきたら親と同じ経路（session.ts の childHost）を通る。\n```\nGood.\n\nThen commit, update the PR body, and finish the comment with the answer.\n\nAlso the description in core/tools.ts says \"子には道具を渡していないので、できるのは自分の知識で考えることだけ（ファイルを読む・コマンドを動かす・ほかのエージェントに送る、はできない）\" — now true (per SDK docs; the real CLI effect unverified). Should I soften to \"渡していない\"? It is what the code does; stating behaviour is right. Keep.\n\nOne more thought on risk: with `tools: []`, could the real CLI fail because the MCP `workspace` server has zero tools and no builtins? An empty tool set is a documented configuration. Also, some models might try to call a tool and get an error — the parent instruction tells them not to. Fine.\n\nNow also reconsider: should `tools: []` be applied to the agy child? agy takes no tools at all. Fine.\n\nLet me finish the edit, run the two test files quickly (already green), then commit + update_pr.\n\nI'll also mention in the PR body the correction (the reviewer's finding) since a reader takes the body as the summary: state that the child gets no built-in tools via `tools: []`, cite the SDK lines, and note the real-CLI check remains.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_593b541b-b5dc-4a15-ad1d-9edaebbeb854",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"// 道具 spawn の実物：使い捨ての子（サブエージェント）を 1 ターンだけ動かし、最終応答の本文を返す。\\n// session.json に載せず、list_agents にも出ない（会話のファイルは実行体の置き場所に残るが、次に開くことはない）。\\n// 画面の内訳は核の RuntimeEvent ではなく、親の一覧（Sess.setChildTask）に app が直接出す：この道は実行体に依らない。\\n// 子には道具を渡さない（核の道具も、実行体が自前で持つ道具も）。許可を聞いてきたら親と同じ経路（session.ts の childHost）を通る。\\nimport { randomUUID } from \\\"node:crypto\\\";\\nimport { agents, labelOf } from \\\"./agents.ts\\\";\\nimport { childHost, driverOf, type Sess } from \\\"./session.ts\\\";\\nimport { memoryDir } from \\\"../core/memory-dir.ts\\\";\\nimport { appHome } from \\\"../os/app-home.ts\\\";\\nimport { agentDir, ROOT } from \\\"./paths.ts\\\";\\nimport type { LaunchS\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":151}",
+      "tool_call_id": "chatcmpl-tool-ac04a5ae8073638a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8fd6698743975f0b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && timeout 600 bun test engine/test/session.test.ts engine/test/tools.test.ts 2>&1 | tail -4 && git status --short\", \"timeout_seconds\": 640}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\" 150 pass\\n 0 fail\\n 1024 expect() calls\\nRan 150 tests across 2 files. [2.11s]\\n M engine/lib/adapters/claude-code/driver.ts\\n M engine/lib/app/session.ts\\n M engine/lib/app/spawn.ts\\n M engine/lib/core/ports.ts\\n M engine/test/session.test.ts\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":2307}",
+      "tool_call_id": "chatcmpl-tool-8fd6698743975f0b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-accbc571700b8374",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\": \"spawn の子から実行体の組込の道具も外す（#226 のレビュー指摘）\\n\\n`LaunchSpec.tools` が空でも止まるのは核の道具だけで、Claude Code の Read・Write・Bash・\\nAgent は残っていた（`allowedTools` は自動許可の一覧で、使える道具の組を絞るのは `tools`）。\\n指摘どおり、子の起動で `tools: []` を渡して組込の道具を全部止める。\\n\\n- `LaunchSpec.noSubagents` を `noBuiltinTools` に置き換えた（`Agent` も組込の道具なので、\\n  `tools: []` がサブエージェントの口も同時に閉じる。disallowedTools は元の 2 つに戻した）。\\n- 試験：子の query に `tools: []` が渡ることを見る。子が道具を持たないので、子からの許可の\\n  要求は試せない（親のカードと 10 分の時間切れは、子を待つ間に効くことを引き続き見ている）。\\n- あわせて spawn.ts の頭のコメントを直した（claude-code の子の会話ファイルはエージェントの\\n  家ではなく、Claude Code の控えの置き場所に残る）。\\n\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "chatcmpl-tool-accbc571700b8374"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9729d13194c66b5b",
+          "type": "function",
+          "function": {
+            "name": "update_pr",
+            "arguments": "{\"body\": \"サブエージェントを hisho 自前の道具にした。`spawn({ task, runtime?, model? })` を呼ぶと、使い捨ての子の会話を 1 つ起こし、その最終応答の本文を道具の結果として返す。実行体には依らない（Claude Code の Task ツールは使わない）。\\n\\n**動き**\\n- 子は `session.json` に載らず、`list_agents` にも画面のエージェント一覧にも出ない。会話のファイルは実行体の置き場所に残るが、次に開くことはない。\\n- 子には道具を渡さない。核の道具（`LaunchSpec.tools` は空）だけでなく、実行体が自前で持つ組込の道具も止める（`ports.ts` の `noBuiltinTools` → claude-code の `options.tools = []`。`[]` は組込を全部止める、という SDK の宣言どおり。`Agent` も組込なのでサブエージェントの口も同時に閉じ、深さは 1 に固定）。\\n- 作業ディレクトリは親と同じ（`ROOT`）。許可を聞いてきたら親と同じ経路（`session.ts` の `childHost` → `PermissionBook.ask(親)`）を通る（道具が無いので、ふつうは聞いてこない）。\\n- `runtime` を省くと親の会話を作った実行体。別の実行体を指したときは、親のモデル名・エフォートが通じないので渡さない（その実行体の既定で動く）。`model` はその実行体の `checkDef` で確かめてから渡す。\\n- 画面の内訳は `RuntimeEvent` を作り直さず、`app/spawn.ts` が親の一覧に `BackgroundTask`（`kind: \\\"agent\\\"`, `fg: true`）として出す（`Sess.setChildTask`。実行体の `tasks` の一覧とは別に持つので、次の一覧で消えない）。ターンが終われば消える。\\n- 親が中断（`Sess.interrupt`）・終了したら子も閉じる（`Sess.onStop`）。子のプロセスの印は `<親>:child<n>` にして、子を閉じても親を巻き込まない。\\n- 最終応答は、どちらのドライバーでも `driver.readTranscript(id, undefined, …)` の最後の `assistant` 項目から取る（新しい口を足していない）。\\n\\n**SDK：Task だけを `disallowedTools` で外せるか → 外せる（SDK の仕様として）**\\n- `disallowedTools` の宣言は「モデルの文脈から取り除かれ、ほかの allowed に関わらず使えない」（`node_modules/@anthropic-ai/claude-agent-sdk/sdk.d.ts:1684-1688`）。\\n- 今の組込名は `Agent`（`BUILTIN_TOOL_NAMES` に `Agent` があり `Task` は無い）。`LEGACY_TOOL_NAME_ALIASES` を実際に読み出して確かめたところ `{ Task: \\\"Agent\\\", … }` で、`Task` と書いても `Agent` に読み替えられる。だから `\\\"Task\\\"` でも `\\\"Agent\\\"` でも止まる。\\n- ただし子では `disallowedTools` を使っていない。組込の道具ごと止めるほうが確実で小さいから（`tools: []`。`disallowedTools` は元の `[\\\"ListAgents\\\",\\\"AskUserQuestion\\\"]` に戻した）。\\n- 実機での確認はこの環境ではできない（本物の claude とログインが要る。CI に秘密は無い）。確かめたのは「SDK がその値を query に渡すところまで」で、子の起動では `tools: []` が渡ることを試験で見ている（`engine/test/session.test.ts`）。実機で見るなら、子の `system/init` の `tools` が空で、本文が返るかの 1 点。\\n\\n**決めたこと・決めなかったこと**\\n- トークンは子の `BackgroundTask` に入れていない。子の使用量（`TurnUsage`）はターンが終わったときにしか分からず、その時点で行は消えるので、入れても画面に出る瞬間が無い。出すなら「終わってもしばらく残す」という別の判断になる（この PR では決めない）。\\n- 子に道具を渡さないのは、深さ 1 の固定と、`spawn` の入れ子を作らないため。ファイルを触る仕事はこれまでどおり `send` で常設のエージェントへ。\\n- 秘書スキル・`base/common/AGENTS.md` の文言（`send`・`list_agents` の列挙）はこの PR では触っていない。#228 の担当。\\n- Claude Code ドライバーの Task 訳（`agentInfo`・`fgAgents`・`TASK_LABEL`）と `delivery.ts` の縮小は #227。Antigravity に道具の中継を足すのは #229。\\n\\n**確かめたこと（`bun test --isolate …`＝CI と同じ並び: 2240 pass / 30 skip / 0 fail）**\\n- `engine/test/tools.test.ts`：道具の定義（入力の形・断り方・口が投げた理由が `isError` になること）と、秘書以外にも `spawn` が出ること。\\n- `engine/test/session.test.ts`（新規 5 本）:\\n  1. 親（claude-code）から呼ぶと子の最終応答が結果になる／子の query は `tools: []`（組込も核の道具も無し）／画面の行（`view.ts` の `snapshot` まで）が `kind:\\\"agent\\\"` で出て終われば消える／子は `session.json` にも `list_agents` にも出ない。\\n  2. `runtime: \\\"antigravity\\\"` で子が agy のドライバーで動く（親のモデルは渡さない・1 ターンで閉じる）。\\n  3. 子を待っている間も親の許可のカードが出せて返事が届き、10 分の見張りも張られて時間切れで断る。\\n  4. 親が閉じると子も閉じ、道具は理由を `isError` で返す。画面の行も消える。\\n  5. 親が中断すると子も閉じる。\\n\\n**レビュー往復**\\n- 1 回目：子に実行体の組込の道具（Read・Write・Bash）が残っていて「子に道具は無い」と食い違っていた。→ `LaunchSpec.noBuiltinTools` を足し、claude-code の子の起動で `tools: []` を渡すようにした（`noSubagents` はこれに吸収して消した）。`spawn.ts` の頭のコメント（会話ファイルの置き場所）も直した。\\n\", \"pull_number\": 231}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":231,\"url\":\"https://github.com/yuma-seno/hisho/pull/231\"}",
+      "tool_call_id": "chatcmpl-tool-9729d13194c66b5b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-ae994b72290c92bd",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git log --oneline -2 && git rev-parse HEAD\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now check whether CI validation is dispatched for the new head. The `update_pr` doesn't dispatch. My role: after a push addressing review findings, the reviewer is re-dispatched by...? The push triggers CI (atomaton-check workflow) which then dispatches the reviewer when green. Since CI runs on push, the reviewer is dispatched after checks. Let me check the check runs to confirm and not leave things hanging — but I can't wait. Should I call `check_merge_readiness`? That's for when validation wasn't dispatched for a head. The push triggers the workflow (that's how this repo works: the earlier reviewer run noted CI ran on the head). I'll check `get_check_runs` for the head ref to report the state honestly, then write my closing message.\n\nLet me get the branch and check runs.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_eff54619-baf9-4e06-976a-36592af35dd4",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"0d59cb4 spawn の子から実行体の組込の道具も外す（#226 のレビュー指摘）\\nae44175 spawn 道具と使い捨ての子の会話（#226）\\n0d59cb433ec31d7e1ba06ae9d1fb2654327ed8a3\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":155}",
+      "tool_call_id": "chatcmpl-tool-ae994b72290c92bd"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9c91bd31ffef03bc",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"0d59cb433ec31d7e1ba06ae9d1fb2654327ed8a3\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "[]",
+      "tool_call_id": "chatcmpl-tool-9c91bd31ffef03bc"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-ac1e4290f0c38045",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 231}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "No check runs yet on the head (CI hasn't registered at the moment of the call). The workflow will pick it up on push. Per my role: \"If `validation_dispatched` is false nothing was scheduled ... call `check_merge_readiness`\". That was for create_pr. Here I pushed to an existing PR; the push triggers the CI workflow, which then dispatches the reviewer. Since no check run exists yet, should I call `check_merge_readiness(231)` to see if it dispatches? It says: \"When the only thing missing is a CI run on the head commit, this dispatches CI and says so — re-check afterwards rather than merging blind.\" That's appropriate: it will tell me whether the reviewer will be dispatched.\n\nLet me call it — it explains the state so my report can be accurate.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_32738803-1ebb-497d-bb3c-35e577b5a629",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":231,\"ready\":true,\"blockers\":[],\"stacked_merge\":true,\"stacked_merge_note\":\"this pull request delivers #226, whose parent is #222, and it merges into atomaton/issue-222 — the branch that parent owns. That makes this a checkpoint inside the tree, not the merge that delivers the work: `merge.policy`, `merge.governed_paths` and `merge.gates` describe the delivery merge and were not applied here. The pull request that carries atomaton/issue-222 to the base branch is judged on that aggregate instead.\",\"required_checks\":[],\"checks\":[],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Ready to merge.\"}",
+      "tool_call_id": "chatcmpl-tool-ac1e4290f0c38045"
+    },
+    {
+      "role": "assistant",
+      "content": "Fixed the finding and pushed. Handing back to the reviewer for the judgement on that one point.\n\n子は組込の道具も使えなくなりました。`LaunchSpec` の `noSubagents` を `noBuiltinTools` に置き換え、claude-code の子の起動で `options.tools = []` を渡しています（`engine/lib/adapters/claude-code/driver.ts:92-93`）。SDK の宣言では `allowedTools` は「自動許可の一覧」で、使える道具の組を絞るのは `tools` の側、`[]` は「組込の道具を全部止める」（`node_modules/@anthropic-ai/claude-agent-sdk/sdk.d.ts:1660-1665`・同 `1713-1723`）。`Agent` も組込なので、サブエージェントの口もこれで同時に閉じます（だから `disallowedTools` は元の `[\"ListAgents\",\"AskUserQuestion\"]` に戻しました）。説明（`engine/lib/core/tools.ts:54`）と子の指示（`engine/lib/app/spawn.ts:22-24`）は「道具は無い」のままにしています。\n\n指摘のあった試験（子の Bash の許可）は、子が道具を持たなくなったので置き換えました。子の起動に `tools: []` が渡ることを見る試験にし（`engine/test/session.test.ts`）、親のカードと 10 分の時間切れは「子を待つ間に効く」ほうだけを残しています。あわせて、ご指摘の「claude-code の子の会話ファイルはエージェントの家ではない」も直しました（`engine/lib/app/spawn.ts:2`）。\n\n私の手元で CI と同じ並び（`bun test --isolate --path-ignore-patterns=…`）を回して 2240 pass / 30 skip / 0 fail です。この環境では実機の claude を動かせないので、子の `system/init` の `tools` が実際に空になるかは確かめていません（`tools: []` を渡すところまでが見えている範囲です）。`check_merge_readiness` は「ready・必要な check なし・dispatch なし」を返したので、明示的にこちらへ戻します。\n\n<details><summary>この往復で変えたファイル</summary>\n\n- `engine/lib/core/ports.ts` — `noSubagents` → `noBuiltinTools`\n- `engine/lib/adapters/claude-code/driver.ts` — 子の起動で `tools: []`、`disallowedTools` は元に戻す\n- `engine/lib/app/spawn.ts` — 新しい口を使う、頭のコメントの置き場所を修正\n- `engine/lib/app/session.ts` — `childHost` のコメント（道具が無いので、ふつうは聞いてこない）\n- `engine/test/session.test.ts` — 子の query の `tools: []` を見る／子の Bash の許可を落とす\n\n</details>\n\n/reviewer\n\n#231 の再レビューをお願いします。指摘は「子が実行体の組込の道具（Read・Write・Bash・Agent）を使えるのに、説明は『道具は無い』と書いていた食い違い」の 1 点で、選ばれた 1 の側（子の起動で組込の道具を止める）に揃えました。`LaunchSpec.noBuiltinTools` → claude-code の `options.tools = []`（`sdk.d.ts:1713-1723` の「`[]` で組込を全部止める」）。`noSubagents` は `tools: []` に吸収して消しました。\n\n見てほしいのは、この 1 点が閉じたかどうかです。子の起動に `tools: []` が渡ることを試験で見ていますが、実機の claude で `system/init` の `tools` が空になるかは、この環境では確かめていません（本物の claude とログインが要ります）。この head で `bun test --isolate …`（CI と同じ並び）は 2240 pass / 30 skip / 0 fail でした。",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "\"ready\": true, no blockers, required_checks empty (nothing configured for this stacked branch apparently), validation not dispatched. So nothing is scheduled; the reviewer isn't re-dispatched automatically by anything I can see. My role says for the `create_pr` path that a false `validation_dispatched` means call `check_merge_readiness` and report what it answered — done. Now: who holds the PR next?\n\nSince the reviewer asked for changes and I addressed them, the next holder is `reviewer`. My role's re-entry says: \"If a review requests changes, inspect the current pull request and address only concrete findings, then validate, commit, and update the same pull request.\" Then end. Who to call? The general rule: end with one call to hand the work. The reviewer needs to re-review the addressed finding. The PR's reviewer line is `/reviewer`, so the machinery will dispatch the reviewer once CI passes — but `check_merge_readiness` reports no required checks and nothing dispatched, and my `update_pr` didn't dispatch anything.\n\nHmm. If I just post a comment, the reviewer may never see the fix. The safe move: end with `/reviewer` and a request to re-check the finding, since `reviewer` is in my colleagues list and it's the PR's declared next holder. The guidance: \"To hand the work to a colleague, write a line that holds nothing but a slash and that colleague's name\". And \"a line that has the shape of a call and is not one is refused\" — I must put `/reviewer` on its own line with the request after.\n\nWait, but the machinery's comment already records the push; does a push on an existing PR dispatch the reviewer automatically? The create_pr description says CI validation is dispatched by create_pr and then validation dispatches the reviewer when checks pass. For a later push, the CI workflow runs on push and (per the validation engine) dispatches whoever the PR's trailer names when green. Since `get_check_runs` returned [] (not yet registered), the workflow probably hasn't started. The reviewer's own run earlier noted \"CI の `atomaton-check` はこの head で成功していました\" — so pushes do run CI, and green CI dispatches the reviewer.\n\nSo the work will flow: push → CI → reviewer. Handing to `/reviewer` explicitly could double-dispatch. Hmm. But if no checks are configured on this stacked branch (`required_checks: []`), maybe the workflow still runs atomaton-check for every push to any branch.\n\nRisk assessment: calling `/reviewer` when CI would also dispatch it → two reviewer runs (wasteful, possibly conflicting). Not calling → if nothing dispatches, the work stalls until a person notices.\n\nThe role's Outcome table: \"The work is implemented and validated → commit_and_push, then create_pr\" — the PR exists. For re-entry after review, the tooling convention is: after addressing findings, commit and update the PR; the machinery's own validation flow (CI → reviewer) picks it up. And `check_merge_readiness` explicitly says it *would* dispatch CI when the only missing thing is a run on the head; it reported `ci_dispatched: false` because the head already has... hmm, it says checks: [] and required_checks: [] → \"Ready to merge\" with no dispatch needed.\n\nGiven the ambiguity, the least harmful and most explicit: end with `/reviewer`, asking to re-review the single addressed finding, since the reviewer is the PR's declared next holder and it holds the judgement on whether the finding is closed. The instruction says \"a message that ends with a `/name` line dispatches that agent\". The reviewer already ran on this PR; dispatching it again with a clear ask is exactly the hand-off.\n\nI'll do that: report the fix and end with `/reviewer`.\n\nLet me write the comment: first sentence = the answer (the finding is fixed and CI green... careful: CI hasn't run on the new head yet at the time of my call; I measured `bun test --isolate` locally = 2240 pass/0 fail, which I can state as \"私の手元で CI と同じ並びを回して 2240 pass / 0 fail\" — measured). And name what could not be measured (the real CLI's tool list).\n\nAlso mention: `check_merge_readiness` reports ready with no required checks and nothing dispatched, so I'm handing back to the reviewer explicitly.\n\nKeep it tight.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_4d87e04f-659b-48d8-8dc4-4b4893097e00",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7654039623,
+        "agent": "engineer"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 2,
-      "snapshot_hash": "f5bd7c958fc075ce4f3e2da7e99782e529423cbbd13c0247f161ae1fd36d55dc",
-      "version": 1,
+      "event_count": 5,
+      "session_number": "226",
+      "snapshot_hash": "19d01f0db6d846f20df8a9d5c90904aea809baab0edce1d5629b879286d477e8",
       "type": "issue",
-      "session_number": "226"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -2689,6 +3142,27 @@
         }
       },
       "started": "2026-12-12T14:57:01Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T15:14:00Z",
+      "ended_because": "completed",
+      "iterations": 15,
+      "loop_recoveries": 0,
+      "messages": 240,
+      "seconds": 95,
+      "server_calls": {
+        "github": {
+          "check_merge_readiness": 1,
+          "commit_and_push": 1,
+          "get_check_runs": 1,
+          "update_pr": 1
+        },
+        "shell": {
+          "bash": 10
+        }
+      },
+      "started": "2026-12-12T15:12:25Z"
     }
   ]
 }
