@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #234: どれか一つのツールしか入っていなくても動くようにしたい\n\n/atomaton\nそもそもどのプロバイダと接続できるかを確認できるコマンドが欲しいのと、initのタイミングで秘書エージェントの利用プロバイダを聞き取りするようにしたい。（Claude Code, Antigravity, Codex）\nそれと、秘書に各プロバイダの接続状況と利用料を渡して、使用量に応じてルーティングするようにしたい。\n\nついでに、Claude Codeの場合の秘書のモデルのりーぞにんぐエフォートをMediumにしといて。",
+      "content": "Issue #234: どれか一つのツールしか入っていなくても動くようにしたい\n**Labels:** atomaton/in-progress\n\n/atomaton\nそもそもどのプロバイダと接続できるかを確認できるコマンドが欲しいのと、initのタイミングで秘書エージェントの利用プロバイダを聞き取りするようにしたい。（Claude Code, Antigravity, Codex）\nそれと、秘書に各プロバイダの接続状況と利用料を渡して、使用量に応じてルーティングするようにしたい。\n\nついでに、Claude Codeの場合の秘書のモデルのりーぞにんぐエフォートをMediumにしといて。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-12T17:12:13Z",
@@ -400,12 +400,12 @@
           }
         }
       ],
-      "reasoning_content": "I have a good picture now. The issue has 4 asks:\n\n1. \"どれか一つのツールしか入っていなくても動くようにしたい\" — currently work with only one of Claude Code / Antigravity / Codex installed. Presumably today the secretary defaults to claude-code (DEFAULT_RUNTIME = \"claude-code\", secretaryDefault { model: opus, effort: xhigh }); if claude isn't installed, the app can't run the secretary even if codex/agy is installed. Need runtime selection logic.\n2. A command to check which providers can be connected (e.g., `hisho status` extension or new `hisho providers`).\n3. `hisho init` asks which provider the secretary uses (Claude Code, Antigravity, Codex) — likely a prompt or `--runtime` flag plus onboarding.\n4. Pass secretary each provider's connection status and usage, so the secretary routes work based on usage — need a tool (e.g., `provider_status`) exposing per-runtime availability + usage/spend, and routing instructions.\n5. Claude Code secretary default effort → medium (currently xhigh at claude-code/definition.ts:43).\n\nIs there any major architecture decision left? The concept of how \"providers\" are surfaced to the secretary and how routing works could be an architect decision. But actually the repo already has the adapters, driver registry, spend.ts, status machinery. The design questions: how routing decides (secretary decides via tool, or engine auto-routes?), what \"usage\" means for non-Claude providers (Codex/AGY usage accounting?). The TurnUsage exists per driver presumably. The routing is \"秘書に各プロバイダの接続状況と利用料を渡して、使用量に応じてルーティングする\" — secretary receives info and routes. That's fairly concrete: a tool/data feed + guidance in secretary definition.\n\nOne decision that moves several parts: how provider selection is persisted (settings), and how routing guidance works. Hmm. This is reasonably derivable: init asks and stores choice in workspace data (data/config or secretary agent.md runtime), DEFAULT_RUNTIME falls back to first available driver. I think it's decomposable into leaves:\n\n- Leaf A: provider availability detection + `hisho providers` (or extend `status`) command; per-runtime connect check (claude found, codex found, agy found) and status integration.\n- Leaf B: init/onboarding prompt for secretary runtime + persist choice; secretary default falls back to an installed runtime (works with only one tool installed). Includes Claude Code secretary default effort=medium.\n- Leaf C: provider status + usage feed to secretary via a tool (tool-context), plus routing guidance in base secretary definition.\n\nActually effort=medium is a one-line change; include in leaf B. Are these independent? B depends on A's availability detection (fallback needs to know which runtimes available). Could reorder: A provides an availability module; B uses it. C depends on A too. So A first, then B and C parallel.\n\nAlso there's an interplay: \"どれか一つしか入ってなくても動く\" — currently does it actually break? SECRETARY default runtime claude-code; if claude missing, session can't start but maybe alerts. The leaf can verify.\n\nShould I check codex/agy path detection functions exist? codex-path.ts, agy-path.ts exist. Good.\n\nI could send this to architect, but I think the decomposition is clear enough — no irreducible decision. The one arguable decision: where the secretary's provider choice is stored (workspace data vs secretary/agent.md runtime field). agent.md already supports `runtime:` — natural to write it there or in data config. That's an implementation detail.\n\nCreate 3 sub-issues, launch A immediately (engineer? A is a leaf: availability detection + status command — concrete). B and C depend on A. Actually B's init prompt doesn't strictly need A, but the \"works with only one tool\" fallback does. I'll launch A now, keep B and C pending.\n\nAssign: A → engineer (leaf). B, C → engineer too, but pending until A lands. Hmm, B and C are reasonably leaf-ready with constraints stated. I'll create all three, launch A only, and note B/C pending.\n\nWrite sub-issue bodies in Japanese with close conditions, branch note (children land on this issue's branch atomaton/issue-234).\n\nLet me write them.",
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7656308439,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7656308439
+      },
+      "reasoning_content": "I have a good picture now. The issue has 4 asks:\n\n1. \"どれか一つのツールしか入っていなくても動くようにしたい\" — currently work with only one of Claude Code / Antigravity / Codex installed. Presumably today the secretary defaults to claude-code (DEFAULT_RUNTIME = \"claude-code\", secretaryDefault { model: opus, effort: xhigh }); if claude isn't installed, the app can't run the secretary even if codex/agy is installed. Need runtime selection logic.\n2. A command to check which providers can be connected (e.g., `hisho status` extension or new `hisho providers`).\n3. `hisho init` asks which provider the secretary uses (Claude Code, Antigravity, Codex) — likely a prompt or `--runtime` flag plus onboarding.\n4. Pass secretary each provider's connection status and usage, so the secretary routes work based on usage — need a tool (e.g., `provider_status`) exposing per-runtime availability + usage/spend, and routing instructions.\n5. Claude Code secretary default effort → medium (currently xhigh at claude-code/definition.ts:43).\n\nIs there any major architecture decision left? The concept of how \"providers\" are surfaced to the secretary and how routing works could be an architect decision. But actually the repo already has the adapters, driver registry, spend.ts, status machinery. The design questions: how routing decides (secretary decides via tool, or engine auto-routes?), what \"usage\" means for non-Claude providers (Codex/AGY usage accounting?). The TurnUsage exists per driver presumably. The routing is \"秘書に各プロバイダの接続状況と利用料を渡して、使用量に応じてルーティングする\" — secretary receives info and routes. That's fairly concrete: a tool/data feed + guidance in secretary definition.\n\nOne decision that moves several parts: how provider selection is persisted (settings), and how routing guidance works. Hmm. This is reasonably derivable: init asks and stores choice in workspace data (data/config or secretary agent.md runtime), DEFAULT_RUNTIME falls back to first available driver. I think it's decomposable into leaves:\n\n- Leaf A: provider availability detection + `hisho providers` (or extend `status`) command; per-runtime connect check (claude found, codex found, agy found) and status integration.\n- Leaf B: init/onboarding prompt for secretary runtime + persist choice; secretary default falls back to an installed runtime (works with only one tool installed). Includes Claude Code secretary default effort=medium.\n- Leaf C: provider status + usage feed to secretary via a tool (tool-context), plus routing guidance in base secretary definition.\n\nActually effort=medium is a one-line change; include in leaf B. Are these independent? B depends on A's availability detection (fallback needs to know which runtimes available). Could reorder: A provides an availability module; B uses it. C depends on A too. So A first, then B and C parallel.\n\nAlso there's an interplay: \"どれか一つしか入ってなくても動く\" — currently does it actually break? SECRETARY default runtime claude-code; if claude missing, session can't start but maybe alerts. The leaf can verify.\n\nShould I check codex/agy path detection functions exist? codex-path.ts, agy-path.ts exist. Good.\n\nI could send this to architect, but I think the decomposition is clear enough — no irreducible decision. The one arguable decision: where the secretary's provider choice is stored (workspace data vs secretary/agent.md runtime field). agent.md already supports `runtime:` — natural to write it there or in data config. That's an implementation detail.\n\nCreate 3 sub-issues, launch A immediately (engineer? A is a leaf: availability detection + status command — concrete). B and C depend on A. Actually B's init prompt doesn't strictly need A, but the \"works with only one tool\" fallback does. I'll launch A now, keep B and C pending.\n\nAssign: A → engineer (leaf). B, C → engineer too, but pending until A lands. Hmm, B and C are reasonably leaf-ready with constraints stated. I'll create all three, launch A only, and note B/C pending.\n\nWrite sub-issue bodies in Japanese with close conditions, branch note (children land on this issue's branch atomaton/issue-234).\n\nLet me write them.",
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
@@ -487,16 +487,113 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#235→atomaton\",\"#237→atomaton\",\"#238→atomaton\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_889e55efd25d40c3afb618e2"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #235**\n\n受け入れ基準は 2 点とも満たしています。`atomaton/issue-234` の `engine/lib/boot/executables.ts` に判定口 `findExecutables(env?, platform?)` が載り、`hisho status` が実行体（Claude Code・Antigravity・Codex）ごとに `使える：<名前> <場所>` か `見つからない：<名前> <入れ方>` を 1 行ずつ出します（1 つも使えなければ `[異常]` を 1 行追加）。判定は既存の `findClaude`・`findAgy`・`findCodex` を呼ぶだけで、spawn も版の問い合わせもしません。\n\n**受け入れ基準**\n\n- *bun test が通る（実行体が無い環境・ある環境の両方の試験を足す）* — 満たしています。`engine/test/executables.test.ts` に 5 本（PATH が空／3 つともあり／codex だけあり／`HISHO_*` でだけあり／`hisho status` を子プロセスで実行して无・ありの両方）。この worktree で `bun test --isolate`（config.yaml の test と同じ除外）を流して 2260 pass / 0 fail / 30 skip。CI も `atomaton-check` が head `5028f3d` で success（`get_check_runs` で確認）。\n- *実行体が無い状態で「見つからない」、ある状態で「使える」* — 満たしています。無い状態は 3 行の「見つからない」＋`[異常]`、ある状態は「使える：Claude Code（claude） /tmp/...」（どちらも動いていないので exit 3）。出力例は PR #240 の本文にあります。終了コードを決める行には触れていないので 0/3/4 の値は変わりません。\n\n**違う形にした 1 点（スコープの「boot 以外から呼べること」）**\n\n`adapters` 直下でも `core` でもなく `boot` に置きました。`engine/test/boot.test.ts` の層の表で実行体の adapters を読めるのは boot だけで、core・app のどちらに置いてもこの import は通りません（テストが落ちます）。そのため #236（init の聞き取り）は同じ boot なので直接呼べますが、#237（秘書へ渡す道具・app/core 側）は `setSecretaryBase`・`registerDriver` と同じく組み立て（boot）から渡す形になります。app から直接 import する道は、層の表を緩めない限りありません。#237 を実装するときはそこだけ注意してください。\n\n**確かめられなかったこと**\n\nマージ後の親ブランチのツリーはこの worktree に取ってこれませんでした（`git fetch` はこの環境で止められ、`origin/atomaton/issue-234` は手元に無い）。親ブランチ上の `engine/lib/boot/executables.ts` は raw で 1 本読んで、マージされた中身が載っていることを確認しています。テストはマージされたのと同じ commit（`5028f3d`）のツリーで流した結果です。\n\nLinked pull requests:\n- #240 実行体ごとの有無を判定する口を作り、hisho status に出す (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T17:29:42Z",
+        "event_type": "issue_comment",
+        "id": 7656518827,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #238**\n\nPR #239 が atomaton/issue-234 へマージ済み。受け入れ基準を満たしている:\n\n- **effort を書かない秘書に medium が効く** — ひな形 `engine/template/common/secretary/agent.md.tmpl` の `effort: high` を `medium` にした（`hisho init` が置く分が medium になる）。`secretary/agent.md` のないワークスペース向けの `secretaryDefault` も medium。試験 `engine/test/agents.test.ts` は、effort を書かない秘書で `loadAgents` の実経路を通して medium が効くことを確かめている（定数比較だけの試験は reviewer 指摘で実経路に変えた）。\n- **bun test が通る** — 触った `agents.test.ts`・`template.test.ts` は 35 pass / 0 fail。全体は 1947 pass / 40 fail で、fail は session・ws-guard など本変更と無関係な既存ファイル。\n\n初回レビューで却下され、ひな形側（秘書が実際に読む値）も直した上で再レビューを通った。model は opus のまま（effort のみ変更）。既存ワークスペースで `effort: high` を書いている分は medium にならないまま — これは書いた値が勝つ仕組みで、移行の要否は #234 側の判断事項として PR 本文に明記済み。\n\nLinked pull requests:\n- #239 Claude Code の秘書の既定 effort を Medium にする (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T17:30:22Z",
+        "event_type": "issue_comment",
+        "id": 7656530511,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #237**\n\nPR #241（`atomaton/issue-237` → `atomaton/issue-234`）がマージされ、受け入れ基準は満たされています。マージ先のブランチ `atomaton/issue-234`（61af6b1）に `engine/lib/app/runtime-status.ts` があることと、レビュー時の CI が緑（run 49008316221）であることを確かめました。\n\n- **道具**: 秘書の会話だけが `runtime_status` を持ち、実行体（Claude Code・Antigravity・Codex）ごとに「使えるか・今日と直近 1 時間のトークン数・利用枠の割合（5 時間・週間）」を返します。使えない実行体には、driver が会話を止めるときと同じ理由の文が付きます。金額は返りに入りません（トークン数と割合だけ）。\n- **実行体が 1 つも無いとき**: PATH を空にした試験で 3 つとも「見つからない」と返り、利用枠は「まだ取れていない」になります。会話は止まりません（isError にもなりません）。\n- **秘書以外には渡りません**: `toolsFor(ctx, withDesk)` の withDesk 側にだけ足し、`engine/test/tools.test.ts` の秘書でない会話の一覧は 6 つのままです。\n- **実行体ごとの集計**: `data/spend.json` の days・slots の鍵が `エージェント名\\^@実行体` になり、実行体ごとに分かれます。前の形（区切りなし）は既定の実行体（`claude-code`）の分として読み、`KEEP_DAYS`（8 日）の日が巡って自然に消えます。画面が見る `spendDetail` の形（エージェント名の `rows`・`days[].by`・`hours[].by`）は変えていないので、`usageDetail` はそのままです。\n- **層の向き**: 判定口 `findExecutables` は `engine/lib/boot/wire.ts` の `setExecutableFinder` から差し込み、`engine/test/boot.test.ts` の import の表に反しません。組み立てが渡っていなければ道具は isError を返すだけです。\n- **壊れても止まらない**: 判定や控えの読み取りが投げても `def()` が isError にし、会話は続きます（試験で確認）。\n- **文面**: `base/common/secretary.md` の「エージェントの管理」に、振る前に `runtime_status` で使える実行体と利用量を確かめ、重い仕事は余裕のある実行体へ振る、という 1 項目を追加しました。\n\n試験は `engine/test/runtime-status.test.ts` 5 本（実行体あり・なし・判定口が空・秘書以外への非渡し・壊れたとき）と `engine/test/spend.test.ts` の 5 本（実行体ごとの分かれ・直近 1 時間の幅・旧形の読み移し・金額が入らない・利用枠）を足し、フルで 2271 pass / 0 fail / 30 skip です。\n\n残っていること: 途中のヘッド `70b6c94` の `checks (test)` が何で落ちたのかは最後まで分かりませんでした。ジョブのログは認証が要り読めず（403）、同じ木・同じ bun・同じコマンドを 8 通り（2 コア・書き込みできる HOME・CI と同じ環境変数を含む）で回して再現しませんでした。マージされたヘッドの CI は緑で、赤のまま残っている条件はありません。\n\nLinked pull requests:\n- #241 秘書に実行体ごとの利用量を渡す道具 runtime_status と、実行体ごとの使用量の控え (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T18:16:47Z",
+        "event_type": "issue_comment",
+        "id": 7657251471,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #237). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T18:16:51Z",
+        "event_type": "issue_comment",
+        "id": 7657252456,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_efc408eb34074215b475d613",
+          "type": "function",
+          "function": {
+            "name": "get_issue",
+            "arguments": "{\"issue_number\":236}"
+          }
+        }
+      ],
+      "reasoning_content": "All three sub-issues done. #236 (init 聞き取り) — wait, I created 235,236,237,238. #236 was launched? No — I launched only 235, 237, 238 (236 was dependent on 235, held pending). Reports came for 235, 238, 237. #236 never launched! Now 235 is merged so #236's dependency is satisfied. Launch it now.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"kind\":\"issue\",\"closedAt\":null,\"createdAt\":\"2026-12-12T17:16:03Z\",\"labels\":[{\"id\":\"LA_kwDOWCo1o88AAAADGTnd7w\",\"name\":\"atomaton/sub-issue\",\"description\":\"Child delivery task managed by Atomaton\",\"color\":\"8250df\"}],\"number\":236,\"state\":\"OPEN\",\"title\":\"hisho init での秘書の利用プロバイダの聞き取り\",\"body\":\"**Sub-issue of:** #234\\n\\n## 目的\\n\\n`hisho init` のときに、秘書エージェントの利用プロバイダ（Claude Code・Antigravity・Codex）を聞き取り、選ばれた実行体を秘書の runtime として書き込む。どれか 1 つしか入っていない環境でも init が完走し、その実行体で秘書が動く。\\n\\n## スコープ\\n\\n- `hisho init`（`engine/lib/boot/init.ts`）に利用プロバイダの聞き取りを足す。対話式の聞き取りと、`--runtime <名前>` のような引数での指定の両方を許す（自動起動登録など既存の init の流れを壊さない）\\n- 選択肢は、#235 の接続判定で「使える」と出た実行体だけを出す。判定で 1 つしか無ければ聞かずにそれで確定する。判定口が未着地の間は、既存の探索（`findClaude` など）を直接呼んでよいが、#235 が先に着地したらそちらへ統一する\\n- 選ばれた runtime は `secretary/agent.md` の先頭設定（YAML の `runtime:`。読み方は `engine/lib/app/agents.ts`。既定は `DEFAULT_RUNTIME = \\\"claude-code\\\"`）に書く。すでに書いてある場合は上書きせず聞くだけにする（利用者の書き足しを壊さない。README「更新で入れ替わるのは版と .hisho\\\\ だけ」の原則）\\n- 聞き取りを飛ばせる（`--no-ask` など。CI や自動導入向け）\\n\\n## 制約\\n\\n- init は「ひな形は上書きしない」原則を守る（`secretary/agent.md` が既にあり runtime が書いてあるなら触らない）\\n- 秘書の既定（model・effort）は各実行体の `secretaryDefault`（definition.ts）が効く現行の仕組みを変えない。この Issue では既定の model・effort の変更はしない（Claude Code の effort 変更は別の子 #237）\\n\\n## 受け入れ基準\\n\\n- 実行体が 1 つだけの環境で init すると、聞かずにその runtime が `secretary/agent.md` に書かれる\\n- 実行体が複数の環境で init すると選択肢が出て、選んだ runtime が書かれる\\n- 既存の init の試験（bun test）が通る。聞き取りの分岐の試験を足す\\n\\n## 依存\\n\\n#235（接続判定）。#235 の判定口を呼ぶ形にする。\\n\\n## 閉じる条件\\n\\nこの Issue のブランチへの PR で、上の受け入れ基準の証拠が示され、マージされたとき閉じる。\",\"total_comments\":0,\"parent\":{\"number\":234,\"title\":\"どれか一つのツールしか入っていなくても動くようにしたい\",\"state\":\"open\"},\"children\":[],\"pull_requests\":[]}",
+      "tool_call_id": "call_efc408eb34074215b475d613"
+    },
+    {
+      "role": "assistant",
+      "content": "#236（init の聞き取り）は #235 の完了待ちで保留していたので、これから起こします。",
+      "tool_calls": [
+        {
+          "id": "call_b23dd8a77bb841b7933ad954",
+          "type": "function",
+          "function": {
+            "name": "launch_sub_agent",
+            "arguments": "{\"tasks\":[{\"agent\": \"atomaton\", \"issue\": 236}]}"
+          }
+        }
+      ],
+      "reasoning_content": "#236 was never launched (I launched 235, 237, 238, holding 236 dependent on 235). Now 235 is done, so launch 236.",
+      "finish_reason": "tool_calls",
+      "atoma_metadata": {
+        "github_comment_id": 7657270755,
+        "agent": "atomaton"
+      }
+    },
+    {
+      "role": "tool",
+      "content": "{\"dispatched\":[\"#236→atomaton\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
+      "tool_call_id": "call_b23dd8a77bb841b7933ad954"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 1,
-      "snapshot_hash": "b51afddb6dc847c664d35405234b6cae015ef520a444932b605eae451f017285",
-      "version": 1,
+      "event_count": 5,
+      "session_number": "234",
+      "snapshot_hash": "02eacc8e97debe7f691763244cd178aee1f29f3b62ce95596b2ef1b30f129b41",
       "type": "issue",
-      "session_number": "234"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -529,6 +626,24 @@
         }
       },
       "started": "2026-12-12T17:13:08Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T18:18:02Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 59,
+      "seconds": 19,
+      "server_calls": {
+        "atomaton": {
+          "launch_sub_agent": 1
+        },
+        "github": {
+          "get_issue": 1
+        }
+      },
+      "started": "2026-12-12T18:17:43Z"
     }
   ]
 }
