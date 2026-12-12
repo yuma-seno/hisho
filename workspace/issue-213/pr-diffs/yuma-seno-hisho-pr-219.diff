@@ -1,6 +1,6 @@
 diff --git a/docs/antigravity-verification.md b/docs/antigravity-verification.md
 new file mode 100644
-index 00000000..4149a02a
+index 0000000..4149a02
 --- /dev/null
 +++ b/docs/antigravity-verification.md
 @@ -0,0 +1,318 @@
@@ -324,7 +324,7 @@ index 00000000..4149a02a
 +`git status` が何も出さなければ片付けは済んでいます。この手順書はコードを変えません。
 diff --git a/engine/lib/adapters/antigravity/agy-path.ts b/engine/lib/adapters/antigravity/agy-path.ts
 new file mode 100644
-index 00000000..9c580975
+index 0000000..9c58097
 --- /dev/null
 +++ b/engine/lib/adapters/antigravity/agy-path.ts
 @@ -0,0 +1,48 @@
@@ -378,7 +378,7 @@ index 00000000..9c580975
 +}
 diff --git a/engine/lib/adapters/antigravity/definition.ts b/engine/lib/adapters/antigravity/definition.ts
 new file mode 100644
-index 00000000..aaa27268
+index 0000000..aaa2726
 --- /dev/null
 +++ b/engine/lib/adapters/antigravity/definition.ts
 @@ -0,0 +1,35 @@
@@ -419,7 +419,7 @@ index 00000000..aaa27268
 +};
 diff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts
 new file mode 100644
-index 00000000..1f7d8069
+index 0000000..1f7d806
 --- /dev/null
 +++ b/engine/lib/adapters/antigravity/driver.ts
 @@ -0,0 +1,298 @@
@@ -723,7 +723,7 @@ index 00000000..1f7d8069
 +}
 diff --git a/engine/lib/adapters/antigravity/transcript.ts b/engine/lib/adapters/antigravity/transcript.ts
 new file mode 100644
-index 00000000..46991401
+index 0000000..4699140
 --- /dev/null
 +++ b/engine/lib/adapters/antigravity/transcript.ts
 @@ -0,0 +1,161 @@
@@ -889,7 +889,7 @@ index 00000000..46991401
 +  return null;
 +}
 diff --git a/engine/lib/boot/wire.ts b/engine/lib/boot/wire.ts
-index 1773ac7f..84ce516a 100644
+index 1773ac7..84ce516 100644
 --- a/engine/lib/boot/wire.ts
 +++ b/engine/lib/boot/wire.ts
 @@ -1,11 +1,15 @@
@@ -929,7 +929,7 @@ index 1773ac7f..84ce516a 100644
  setSecretaryBase(() => baseText("common/secretary.md"), baseOpenPath("common/secretary.md")); // 秘書の定義の前につなぐ共通の部分（base/）
 diff --git a/engine/test/antigravity.test.ts b/engine/test/antigravity.test.ts
 new file mode 100644
-index 00000000..f31484f1
+index 0000000..f31484f
 --- /dev/null
 +++ b/engine/test/antigravity.test.ts
 @@ -0,0 +1,337 @@
