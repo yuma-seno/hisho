@@ -9720,6 +9720,80 @@
     ]
   },
   {
+    "path": "sessions/issue-202/archive/designer-1.json",
+    "agent": "designer",
+    "messages": 3,
+    "calls": 0,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {},
+    "acts": {},
+    "runs": []
+  },
+  {
+    "path": "sessions/issue-202/designer.json",
+    "agent": "designer",
+    "messages": 29,
+    "calls": 14,
+    "failed": 0,
+    "refused": 0,
+    "skills": [
+      "japanese",
+      "visual-design"
+    ],
+    "reported": false,
+    "tools": {
+      "bash": 7,
+      "read": 1,
+      "load_skill": 2,
+      "write": 1,
+      "publish_draft": 1,
+      "commit_and_push": 1,
+      "create_pr": 1
+    },
+    "acts": {
+      "other": 5,
+      "search": 1,
+      "open": 1
+    },
+    "runs": [
+      {
+        "compactions": 1,
+        "ended": "2026-12-12T04:50:11Z",
+        "ended_because": "completed",
+        "iterations": 92,
+        "loop_recoveries": 0,
+        "messages": 29,
+        "seconds": 730,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "edit": 6,
+            "read": 17,
+            "write": 1
+          },
+          "github": {
+            "commit_and_push": 1,
+            "create_pr": 1,
+            "get_issue": 1,
+            "get_issue_comments": 2
+          },
+          "search": {
+            "search_issues": 1
+          },
+          "shell": {
+            "bash": 82
+          }
+        },
+        "started": "2026-12-12T04:38:01Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-22/atomaton.json",
     "agent": "atomaton",
     "messages": 210,
