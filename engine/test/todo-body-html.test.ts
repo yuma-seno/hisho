@@ -166,9 +166,14 @@ describe("画面の部品と色（style.css・changes.js）", () => {
     for (const c of DESC_CLASSES) expect(DESC_CSS, `.${c}`).toContain(`.${c}`);
   });
 
-  test("4 つの部品（流れの矢印・時系列・人の発言・状態の札）が揃っている", () => {
-    for (const c of ["desc-flow", "desc-step", "desc-time", "desc-say", "desc-tag"]) expect(DESC_CSS).toContain(`.${c}`);
-    expect(DESC_CSS, "流れの矢印は CSS が描く").toMatch(/\.desc \.desc-step \+ \.desc-step::before \{ content: "→"/);
+  test("部品（次にすること・流れの矢印・時系列・人の発言・状態の札）が揃っている", () => {
+    for (const c of ["desc-action", "desc-flow", "desc-step", "desc-time", "desc-say", "desc-tag"]) expect(DESC_CSS).toContain(`.${c}`);
+    expect(DESC_CSS, "流れの矢印は CSS が描き、次の札が折り返しても行頭に残らない").toMatch(/\.desc \.desc-step:not\(:last-child\)::after \{ content: "→"/);
+  });
+
+  test("説明の本文のブロックの余白は、要素のリセットより優先度を上げずに消す（直下のブロックの間に 10px が付く）", () => {
+    expect(DESC_CSS, "リセットは :where で (0,1,0) にし、.desc > * + * と同じ優先度にする").toMatch(/\.desc :where\([^)]*\)\s*\{\s*margin: 0;?\s*\}/);
+    expect(DESC_CSS, "直下のブロックの間隔").toMatch(/\.desc > \* \+ \*\s*\{\s*margin-top: 10px;?\s*\}/);
   });
 
   test("説明の色は変数からだけ取る（直の色を書かない）。light と dark の両方に、その変数がある", () => {
@@ -208,13 +213,17 @@ describe("画面の部品と色（style.css・changes.js）", () => {
     expect(js).toContain('import { mdDiv, mdHtml, userBubble } from "../md.js";');
   });
 
-  test("秘書の指示の「説明の見本」は、そのままサニタイズを通る（書いてある部品だけで組んである）", () => {
+  test("秘書の指示の「説明の見本」は、どれもそのままサニタイズを通る（書いてある部品だけで組んである）", () => {
     const md = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8");
     const at = md.indexOf("**説明の見本");
     expect(at, "秘書の指示に「説明の見本」がある").toBeGreaterThan(-1);
-    const start = md.indexOf("```html", at);
-    const tpl = md.slice(start + 7, md.indexOf("```", start + 7)).trim();
-    expect(tpl.length, "見本の中身がある").toBeGreaterThan(0);
-    expect(sanitizeDesc(tpl), "見本に、落とされるタグ・属性・class を混ぜない").toBe(tpl);
+    const end = md.indexOf("**部品を選ぶ表", at);
+    expect(end, "見本のあとに「部品を選ぶ表」がある").toBeGreaterThan(at);
+    const blocks = [...md.slice(at, end).matchAll(/```html\n([\s\S]*?)```/g)].map((m) => m[1].trim());
+    expect(blocks.length, "見本が 2 つ以上ある（短い組み方と、流れを使う組み方）").toBeGreaterThan(1);
+    for (const tpl of blocks) {
+      expect(tpl.length, "見本の中身がある").toBeGreaterThan(0);
+      expect(sanitizeDesc(tpl), "見本に、落とされるタグ・属性・class を混ぜない").toBe(tpl);
+    }
   });
 });

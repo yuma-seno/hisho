@@ -29,7 +29,7 @@ const ATTRS = new Set([
 const SVG_ONLY = new Set(["id"]);
 // 通す class。ここにない class は落とす（画面のほかの class を借りて、説明の外の見た目を変えられないように）
 export const DESC_CLASSES = new Set([
-  "desc-em", "desc-note", "desc-ok", "desc-muted",
+  "desc-em", "desc-note", "desc-ok", "desc-muted", "desc-action",
   "desc-tag", "desc-flow", "desc-step", "desc-time", "desc-say", "desc-say-who",
   "desc-fig", "desc-fill", "desc-strong", "desc-link",
 ]);
