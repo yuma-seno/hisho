@@ -21,6 +21,7 @@ export const INBOX_FILE = join(DATA, "inbox.json"); // 保存庫の新着を、�
 export const ARCHIVE_STATUS_FILE = join(DATA, "archive-status.json"); // 保存庫の見回り（新着の子・受信機の親）の今の様子（サーバーが書き、hisho status が読む）
 
 export const SECRETARY = "secretary";
+export const DEFAULT_RUNTIME = "claude-code"; // 定義が runtime を書いていないときの実行体（秘書の既定。実行体の名前は adapters の id）
 export const AGENTS_DIR = join(ROOT, "agents");
 export const NAME_RE = /^[a-z][a-z0-9-]*$/; // エージェント名（_ で始まるフォルダは読まない）
 

@@ -8,8 +8,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TurnUsage } from "../core/ports.ts";
-import { DEFAULT_RUNTIME } from "./agents.ts";
-import { DATA } from "./paths.ts";
+import { DATA, DEFAULT_RUNTIME } from "./paths.ts";
 import { log } from "../core/util.ts";
 
 export type Tally = { cost: number; input: number; output: number; cacheRead: number; cacheWrite: number };

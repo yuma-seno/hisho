@@ -11,7 +11,7 @@ mkdirSync(join(root, "data"), { recursive: true });
 const { DATA } = await import("../lib/app/paths.ts");
 if (!resolve(DATA).startsWith(resolve(tmpdir()))) throw new Error(`置き場所が一時フォルダでない（本物に書くので止める）: ${DATA}`);
 const S = await import("../lib/app/spend.ts");
-const { DEFAULT_RUNTIME } = await import("../lib/app/agents.ts");
+const { DEFAULT_RUNTIME } = await import("../lib/app/paths.ts");
 
 const u = (input: number, cumulative: boolean, model = "m") => ({ cumulative, byModel: { [model]: { input, output: 0, cacheRead: 0, cacheWrite: 0, cost: input / 100 } } });
 const NOW = new Date("2026-11-23T10:00:00");
