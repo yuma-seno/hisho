@@ -6,11 +6,11 @@
 
 | コマンド | 働き |
 |---|---|
-| `hisho init [dir]` | ワークスペースを作る（`--port`・`--no-autostart`）。打ち直すと、新しいひな形との違いを知らせる |
+| `hisho init [dir]` | ワークスペースを作る（`--port`・`--no-autostart`・`--runtime <実行体>`・`--no-ask`）。秘書に使う実行体を聞いて `secretary/agent.md` の `runtime:` に書く。打ち直すと、新しいひな形との違いを知らせる |
 | `hisho start` | サーバーを起こす（見守り役が起き、サーバーを子として動かす。タスクトレイにアイコンが出る） |
 | `hisho stop` | 止める |
 | `hisho restart` | 起こし直す。作業の途中だった会話には「続きをやる」が届く |
-| `hisho status` | 動いているか・一時停止中か・落ちて止まっているかを出す（動いていれば終了コード 0） |
+| `hisho status` | 動いているか・一時停止中か・落ちて止まっているかと、実行体ごとの有無（Claude Code・Antigravity・Codex の「使える／見つからない」）を出す（動いていれば終了コード 0） |
 | `hisho run` | サーバーを前面で動かす（見守りなし。内部用） |
 | `hisho send <宛先> [本文…]` | ほかの道具・スクリプトから、エージェントに依頼を送る（本文を省くか `-` にすると標準入力から読む） |
 | `hisho audit` | 動かない TODO・待ちの食い違い・付け先のないメッセージなどの点検 |
@@ -34,6 +34,8 @@
 ## Claude Code が見つからないとき
 
 hisho は Claude Code を同梱しないので、この PC の `claude`（PATH にあるもの）を使います。見つからなければ、画面の通知と `hisho status` に [異常] を出します。届いたものは持っていて、見つかったら（毎分確かめます）届けます。PATH にない場所のものを使うときは、環境変数 `HISHO_CLAUDE` に `claude.exe` か `cli.js` の場所を渡します。Claude Code が Agent SDK の組より古いときも、起動のときに知らせます（動きは止めません）。
+
+`hisho status` は、実行体（Claude Code・Antigravity・Codex）それぞれについて `使える：<名前> <場所>` か `見つからない：<名前> <入れ方>` を 1 行ずつ出します。使える実行体が 1 つも無ければ、これまでどおり [異常] も出ます（どれかを入れて `hisho restart`）。Codex は `HISHO_CODEX`、Antigravity は `HISHO_AGY` で場所を渡せます。
 
 ## Microsoft 365 をつなぐ
 

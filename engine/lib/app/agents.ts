@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { diffAgents } from "../core/agent-diff.ts";
 import { cleanPj, withPj } from "../core/agent-pj.ts";
 import type { Agent, DefReader } from "../core/agent-types.ts";
-import { AGENTS_DIR, agentDir, agentRel, NAME_RE, SECRETARY } from "./paths.ts";
+import { AGENTS_DIR, agentDir, agentRel, DEFAULT_RUNTIME, NAME_RE, SECRETARY } from "./paths.ts";
 import { readText, stripBom } from "../core/read-text.ts";
 import { forget, peek, peekRetired, rec, saveSoon, unretire } from "./record.ts";
 import { restoreTools, toolsOf } from "./tool-kits.ts";
@@ -23,7 +23,6 @@ export type DefEvents = {
   removed(name: string): void; // しまわれた（フォルダが agents\ から消えた）
 };
 
-export const DEFAULT_RUNTIME = "claude-code";
 // 使える実行体（登録されていない runtime は、定義の誤りとして知らせる）
 const readers = new Map<string, DefReader>();
 export const registerRuntime = (id: string, r: DefReader) => void readers.set(id, r);

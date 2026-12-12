@@ -1,16 +1,19 @@
 // 使用量の控え。使用量のダイアログ（usage.js）に、エージェントごとの割合と推移、利用枠（5 時間・週間）の推移を出す。
 // エージェントごと：出どころは実行体が渡す使用量（TurnUsage）。Claude Code の結果（result）の modelUsage は、会話ごとの累計（cumulative）で、再開した会話は控えてあった累計から続く。累計は、
-// その会話で前に見た累計との差を、そのエージェントの、その日（days）と、その 10 分（slots）に足す。控えは data/spend.json（入れ直しても消さない）。
+// その会話で前に見た累計との差を、そのエージェント・その実行体の、その日（days）と、その 10 分（slots）に足す。控えは data/spend.json（入れ直しても消さない）。
+// 実行体ごと：鍵はエージェント名と実行体（runtime）の組。前の形（実行体のない記録）は既定の実行体の分として読む（古い分は KEEP_DAYS の日が巡って消える）。
 // 割合の重みには、Claude Code の見積もり（costUSD。モデルごとの単価で重みを付けたもの）を使う。金額は画面に出さない（サブスクなので）。
 // modelUsage にはサブエージェント（Task）の分も入るので、呼んだエージェントに入る。
 // 利用枠：サーバーが 5 分ごとに取る値（session.ts の refreshUsage）を、変わったとき（変わらなくても 30 分ごと）に limits に控える。
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TurnUsage } from "../core/ports.ts";
-import { DATA } from "./paths.ts";
+import { DATA, DEFAULT_RUNTIME } from "./paths.ts";
 import { log } from "../core/util.ts";
 
 export type Tally = { cost: number; input: number; output: number; cacheRead: number; cacheWrite: number };
+// 金額（cost）を除いた分。秘書に渡す道具（runtime_status）には金額を出さない
+export type Tokens = Omit<Tally, "cost">;
 type Limit = { at: string; f: number | null; w: number | null }; // f は 5 時間、w は週間の割合（%）
 type Store = { days: Record<string, Record<string, Tally>>; slots: Record<string, Record<string, Tally>>; slotsFrom: string; limits: Limit[]; seen: Record<string, { at: string; models: Record<string, Tally> }> };
 const KEYS: (keyof Tally)[] = ["cost", "input", "output", "cacheRead", "cacheWrite"];
@@ -23,9 +26,18 @@ export const LIMIT_EVERY = 30 * 60_000; // 利用枠が変わらなくても控�
 const KEEP_SEEN_DAYS = 31; // 会話ごとの累計の控え（Claude Code が会話ファイルを消すのは 30 日）
 
 const zero = (): Tally => ({ cost: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
+const zeroTokens = (): Tokens => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
 export const dayOf = (d = new Date()) => d.toLocaleDateString("sv-SE"); // PC の時計の日付（YYYY-MM-DD）
 const slotOf = (t: number) => Math.floor(t / SLOT) * SLOT;
+
+// 控え（days・slots）の鍵：エージェント名と実行体。前の形（実行体のない記録）は既定の実行体の分として読む
+const KEY = "\u0000";
+const keyOf = (agent: string, runtime: string) => `${agent}${KEY}${runtime}`;
+const keyParts = (key: string) => {
+  const i = key.indexOf(KEY);
+  return i < 0 ? { agent: key, runtime: DEFAULT_RUNTIME } : { agent: key.slice(0, i), runtime: key.slice(i + 1) };
+};
 
 // slotsFrom：細かい控え（slots）と利用枠の控え（limits）を取り始めた時刻（前の形の控えを読んだときは、読んだ時刻）。
 // 使っていなかった間に古い控えが消えても、数え始めがずれないように、控えの中に持つ
@@ -52,10 +64,10 @@ function saveSoon() {
   timer ??= setTimeout(write, 2000);
 }
 
-// 結果が届いたら呼ぶ。fresh は、この会話をこのプロセスで新しく始めたか（/clear で ID が変わったときも）。
+// 結果が届いたら呼ぶ。fresh は、この会話をこのプロセスで新しく始めたか（/clear で ID が変わったときも）。runtime は、その会話を動かしている実行体。
 // 初めて見る会話のうち、再開したものは、今の累計を起点にするだけで足さない（前の日々の分を、今日に数えないように）
 // 実行体が渡す使用量（TurnUsage）：cumulative が true なら会話ごとの累計（差を取る）、false ならこのターンの分（そのまま足す）
-export function recordUsage(agent: string, sessionId: string, usage: TurnUsage, fresh: boolean, now = new Date()) {
+export function recordUsage(agent: string, runtime: string, sessionId: string, usage: TurnUsage, fresh: boolean, now = new Date()) {
   if (!sessionId || !usage || typeof usage.byModel !== "object" || !usage.byModel) return;
   // 落ちた・起動に失敗したときの結果は 0 が入っていることがある。起点を 0 にすると、次の結果で累計を丸ごと足してしまうので、見なかったことにする
   if (!Object.values(usage.byModel).some((u) => num(u?.cost) || num(u?.input) || num(u?.output))) return;
@@ -76,8 +88,9 @@ export function recordUsage(agent: string, sessionId: string, usage: TurnUsage, 
     for (const k of KEYS) add[k] += reset ? cur[k] : cur[k] - prev[k];
   }
   if (KEYS.some((k) => add[k] > 0)) {
-    const day = ((store.days[dayOf(now)] ??= {})[agent] ??= zero());
-    const slot = ((store.slots[slotOf(now.getTime())] ??= {})[agent] ??= zero());
+    const key = keyOf(agent, runtime);
+    const day = ((store.days[dayOf(now)] ??= {})[key] ??= zero());
+    const slot = ((store.slots[slotOf(now.getTime())] ??= {})[key] ??= zero());
     for (const k of KEYS) (day[k] += add[k]), (slot[k] += add[k]);
   }
   prune(now);
@@ -115,6 +128,7 @@ function prune(now: Date) {
 //   since：日ごとの控えの最初の日。slotsSince：細かい控えを取り始めた時刻（1 時間・24 時間は、ここから数えている）
 //   now：この時刻で数えた（画面は、グラフの右端をこれにする。見ている端末の時計がずれていても合うように）
 // 1 時間・24 時間は 10 分きざみなので、今の 10 分を含む（1 時間なら 60〜70 分の）合計になる
+// 画面はエージェントごとなので、同じエージェントの実行体が変わった分はまとめる（実行体ごとに見たいときは spendByRuntime）
 export function spendDetail(now = new Date()) {
   const t = now.getTime();
   const rows = new Map<string, { agent: string; h1: Tally; h24: Tally; d7: Tally }>();
@@ -130,22 +144,24 @@ export function spendDetail(now = new Date()) {
   });
   const days = dayList.map((d) => ({ d, by: {} as Record<string, number> }));
   dayList.forEach((d, i) => {
-    for (const [agent, x] of Object.entries(store.days[d] ?? {})) {
+    for (const [key, x] of Object.entries(store.days[d] ?? {})) {
+      const agent = keyParts(key).agent;
       const r = row(agent);
       for (const k of KEYS) r.d7[k] += x[k];
-      days[i].by[agent] = x.cost;
+      days[i].by[agent] = (days[i].by[agent] ?? 0) + x.cost;
     }
   });
   const h0 = new Date(now);
   h0.setMinutes(0, 0, 0);
   const hours = Array.from({ length: 24 }, (_, i) => ({ t: h0.getTime() - (23 - i) * 3600_000, by: {} as Record<string, number> }));
-  for (const [k, byAgent] of Object.entries(store.slots)) {
-    const s = Number(k);
+  for (const [slotKey, bySlot] of Object.entries(store.slots)) {
+    const s = Number(slotKey);
     const hour = hours.find((x) => s >= x.t && s < x.t + 3600_000);
-    for (const [agent, x] of Object.entries(byAgent)) {
-      if (s + SLOT > t - 3600_000) for (const key of KEYS) row(agent).h1[key] += x[key];
-      if (s + SLOT > t - 86400_000) for (const key of KEYS) row(agent).h24[key] += x[key];
-      if (hour) hour.by[agent] = (hour.by[agent] ?? 0) + x.cost;
+    for (const [key, x] of Object.entries(bySlot)) {
+      const r = row(keyParts(key).agent);
+      if (s + SLOT > t - 3600_000) for (const k of KEYS) r.h1[k] += x[k];
+      if (s + SLOT > t - 86400_000) for (const k of KEYS) r.h24[k] += x[k];
+      if (hour) hour.by[r.agent] = (hour.by[r.agent] ?? 0) + x.cost;
     }
   }
   return {
@@ -157,6 +173,34 @@ export function spendDetail(now = new Date()) {
     days,
     limits: store.limits.filter((l) => Date.parse(l.at) >= t - 7 * 86400_000 - LIMIT_EVERY * 2), // 7 日の左端まで線が届くように、その前の 1 点も渡す
   };
+}
+
+// 実行体ごとの、今日と直近 1 時間の合計（金額は含めない）。秘書に渡す道具（runtime_status）が使う。
+// 前の形の控え（実行体のない記録）は、既定の実行体（DEFAULT_RUNTIME）の分として読む
+export function spendByRuntime(now = new Date()): { runtime: string; day: Tokens; hour: Tokens }[] {
+  const out = new Map<string, { runtime: string; day: Tokens; hour: Tokens }>();
+  const at = (key: string) => {
+    const { runtime } = keyParts(key);
+    let r = out.get(runtime);
+    if (!r) out.set(runtime, (r = { runtime, day: zeroTokens(), hour: zeroTokens() }));
+    return r;
+  };
+  const add = (to: Tokens, from: Tally) => {
+    for (const k of ["input", "output", "cacheRead", "cacheWrite"] as const) to[k] += from[k];
+  };
+  for (const [key, x] of Object.entries(store.days[dayOf(now)] ?? {})) add(at(key).day, x);
+  const t = now.getTime();
+  for (const [k, bySlot] of Object.entries(store.slots)) {
+    if (Number(k) + SLOT <= t - 3600_000) continue; // 1 時間より前のきざみは数えない（spendDetail の h1 と同じ幅）
+    for (const [key, x] of Object.entries(bySlot)) add(at(key).hour, x);
+  }
+  return [...out.values()];
+}
+
+// 直近に控えた利用枠の割合（5 時間・週間。%）。まだ取れていなければ null
+export function lastLimits() {
+  const l = store.limits.at(-1);
+  return l ? { at: l.at, fiveHour: l.f, weekly: l.w } : null;
 }
 
 // 試験用：控えを差し替える・見る

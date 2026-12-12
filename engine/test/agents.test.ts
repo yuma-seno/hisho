@@ -71,6 +71,23 @@ describe("Claude Code の定義の読み方", () => {
     });
   });
 
+  test("秘書の既定は model: opus・effort: medium。agent.md があるのに effort を書かない秘書にも、既定が効く", async () => {
+    expect(claudeDefReader.secretaryDefault).toEqual({ model: "opus", effort: "medium" });
+    const A = await import("../lib/app/agents.ts?sec-default");
+    A.registerRuntime("claude-code", claudeDefReader);
+    const { AGENTS_DIR } = await import("../lib/app/paths.ts");
+    const dir = join(AGENTS_DIR, "secretary");
+    mkdirSync(dir, { recursive: true });
+    try {
+      // ひな形と同じ先頭設定から effort の行を外したもの。秘書は agent.md があるときだけ一覧に入る
+      writeFileSync(join(dir, "agent.md"), "---\nlabel: 秘書\npurpose: あなたの窓口\nmodel: opus\n---\n本文\n");
+      A.loadAgents({ unreadable: () => {}, defChanged() {}, modelChanged() {}, procChanged() {}, removed() {} } as any, false);
+      expect(A.agents.get("secretary")).toMatchObject({ model: "opus", effort: "medium" });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("settings.json が壊れている・{ ... } の形でないと、読めない定義として断る", () => {
     withDir((d) => {
       writeFileSync(join(d, "settings.json"), "{ oops");

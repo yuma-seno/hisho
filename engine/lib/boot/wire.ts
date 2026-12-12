@@ -12,11 +12,13 @@ import { codexDefReader } from "../adapters/codex/definition.ts";
 import { codexDriver } from "../adapters/codex/driver.ts";
 import { broadcast, changed } from "../web/hub.ts";
 import { setSecretaryBase } from "../app/agents.ts";
+import { setExecutableFinder } from "../app/runtime-status.ts";
 import { AGENTS_DIR, ROOT, SECRETARY } from "../app/paths.ts";
 import { coreEvents, registerDriver } from "../app/session.ts";
 import { appHome } from "../os/app-home.ts";
 import { log, sha } from "../core/util.ts";
 import { bridge } from "../web/bridge.ts";
+import { findExecutables } from "./executables.ts";
 import { processHost } from "./os-host.ts";
 import { currentCommand } from "./self-cmd.ts";
 import { baseOpenPath, baseText } from "./assets.ts";
@@ -42,3 +44,4 @@ registerDriver(codexDriver({ homes: agentHomes, os: processHost }), codexDefRead
 
 bridge(coreEvents, { broadcast, changed });
 setSecretaryBase(() => baseText("common/secretary.md"), baseOpenPath("common/secretary.md")); // 秘書の定義の前につなぐ共通の部分（base/）
+setExecutableFinder(() => findExecutables()); // 秘書の道具 runtime_status に渡す、使える実行体の判定口（app は boot を読めないので、ここで差し込む）
