@@ -1,8 +1,20 @@
+diff --git a/bun.lock b/bun.lock
+index 1a394572..a1c516a6 100644
+--- a/bun.lock
++++ b/bun.lock
+@@ -6,6 +6,7 @@
+       "name": "hisho",
+       "dependencies": {
+         "@anthropic-ai/claude-agent-sdk": "0.3.319",
++        "@modelcontextprotocol/sdk": "1.32.2",
+         "bun": "1.4.2",
+         "playwright-core": "1.65.1",
+         "systray2": "2.1.4",
 diff --git a/docs/design.md b/docs/design.md
-index bc5c3611..bd5dd454 100644
+index bc5c3611..edfedbf9 100644
 --- a/docs/design.md
 +++ b/docs/design.md
-@@ -121,6 +121,17 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
+@@ -121,6 +121,18 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
  - `settings.json` と `skills\` などが変わったら、動いている会話は手すきになったときに閉じ、次は新しい設定で起こす。
  - 要約が起きる長さ（`autoCompactWindow`。トークン）は、エンジンが全員に既定の 20 万を渡す（エージェントの `settings.json` で上書きできる）。会話は呼び出しのたびに全部を読み直すので、長いまま続くと使用量の大半がその読み直しになる。
  
@@ -13,6 +25,7 @@ index bc5c3611..bd5dd454 100644
 +- 会話を起こすたびに、エンジンがランダムなトークン付きの端点を `127.0.0.1` に立て、控え（`<hisho の家>/antigravity-mcp/<ワークスペースの印>/<エージェント>.json`）に「トークン → エージェント」を書く。エンジンを起こし直すと控えを捨てて作り直す（古いトークンは通らない）。
 +- `agy` が stdio で起こす橋（`bun engine/main.ts antigravity-mcp`）は、その控えのトークンを付けて端点に `tools/list`・`tools/call` を回し、答えを MCP の形にして返すだけ。道具の一覧は、その会話に渡した `ToolDef`（`toolsFor(ctx, withDesk)`。机の道具を持つのは秘書だけ）そのもの。
 +- 橋も `agy` もエージェント名を名乗らない。エンジンはトークンから会話を引くので、名前を書けば別の会話の道具に届く形にはなっていない。
++- エージェントの役目（会話の最初に渡す定義の本文）と道具の使い方は、agy に渡す口が無い（system prompt の指定が無く、MCP の `instructions` をモデルが見せるかも分かっていない）。会話の本文だけが確実に届くので、新しい会話の 1 通目に前置きして届ける（`--conversation` で続きを開くときは、前の会話で届いているので前置きしない）。
 +- 登録は global（`~/.gemini/config/mcp_config.json`）だけが効く（workspace の `.agents/mcp_config.json` は効かない）。`mcpServers` の `hisho-bridge` を、antigravity の会話を最初に起こすときに冪等に書く。利用者が自分で入れた項目とほかのキーは触らない。起動コマンドは、版の写しから動いているときは `<hisho の家>/current` を指す（版で変わらない）ので、版を上げても登録を書き直さなくてよい。
 +- `agy` の MCP の道具は既定が Ask で、headless では承認できない。道具が呼ばれないときは `~/.gemini/antigravity-cli/settings.json` の `permissions.allow` に `mcp(hisho-bridge/*)` を足す（許可の一覧は `agy` のもので、hisho は書かない）。
 +- 定義（`agent.md`）に `skipPermissions: true` を書くと `--dangerously-skip-permissions` を渡す（既定では渡さない）。`agy` の `permissions.deny` はこのフラグに勝たないので、このとき**hisho の家（`hishoHome`）への書き込みを断る制約は効かない**。
@@ -21,7 +34,7 @@ index bc5c3611..bd5dd454 100644
  
  ```json
 diff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts
-index 1f7d8069..ba0db63e 100644
+index 1f7d8069..a103f2be 100644
 --- a/engine/lib/adapters/antigravity/driver.ts
 +++ b/engine/lib/adapters/antigravity/driver.ts
 @@ -1,12 +1,14 @@
@@ -40,15 +53,16 @@ index 1f7d8069..ba0db63e 100644
  import { agyConversationIn, appendLine, findTranscript, newReadState, readTranscript as readConv, seenInTranscript, transcriptIn, type ReadState } from "./transcript.ts";
  
  // ---------------- 画面に出す名前 ----------------
-@@ -58,6 +60,7 @@ class AgySession implements RuntimeSession {
+@@ -58,6 +60,8 @@ class AgySession implements RuntimeSession {
    private errText = "";
    private connected = false;
    private path: string;
 +  private bridge: BridgeHandle | null;
++  private intro: string; // 新しい会話の 1 通目にだけ前置きする、役目と道具の使い方
    readonly events: AsyncIterable<RuntimeEvent>;
  
    constructor(
-@@ -66,10 +69,13 @@ class AgySession implements RuntimeSession {
+@@ -66,10 +70,13 @@ class AgySession implements RuntimeSession {
      spawnFn: SpawnFn,
      os: ProcessHost,
      find: () => AgyResult,
@@ -62,7 +76,16 @@ index 1f7d8069..ba0db63e 100644
      const cfg = (spec.driverConfig ?? {}) as AntigravityConfig;
      const args = ["--input-format", "stream-json", "--output-format", "stream-json"];
      if (spec.model) args.push("--model", spec.model);
-@@ -82,7 +88,13 @@ class AgySession implements RuntimeSession {
+@@ -78,11 +85,22 @@ class AgySession implements RuntimeSession {
+     const prev = spec.resume ? agyConversationIn(this.path) : "";
+     if (prev) args.push("--conversation", prev);
+     else if (spec.resume) host.log("前の会話の agy の ID が無いので、新しい会話として起こす");
++    // 役目（spec.instructions）と道具の使い方（spec.toolInstructions）は、agy に渡す口が無い。
++    // system prompt の指定は無く、MCP の instructions をモデルが見せるかも分かっていない。会話の本文だけが確実に届くので、
++    // 新しい agy の会話（--conversation で続きを開かないとき）の 1 通目に 1 度だけ前置きする。
++    // 続きでは、前に同じ会話で届いているので前置きしない
++    this.intro = prev ? "" : [spec.instructions, spec.toolInstructions].filter((s) => s.trim()).join("\n\n");
+     // 既定では渡さない：渡すとすべての道具が承認なしで動き、hishoHome への書き込みを断る制約も無くなる。
      // 明示されたときだけ渡す（そのときの保護は、agy 側の deny ルールだけ。まだ書いていない）
      if (cfg.skipPermissions === true) args.push("--dangerously-skip-permissions");
      const found = find();
@@ -77,7 +100,7 @@ index 1f7d8069..ba0db63e 100644
      this.child = child;
      if (child.pid && !this.procs.add(child.pid)) host.log("agy をジョブに入れられなかった（閉じるときは、プロセスの親子をたどって止める）");
      if (this.closed) this.procs.kill(); // 起こしている間に閉じられた
-@@ -146,8 +158,13 @@ class AgySession implements RuntimeSession {
+@@ -146,14 +164,22 @@ class AgySession implements RuntimeSession {
    private finish() {
      if (this.ended) return;
      this.ended = true;
@@ -91,7 +114,17 @@ index 1f7d8069..ba0db63e 100644
  
    send(m: { id: string; text: string; fromHuman: boolean }) {
      const stdin = this.child?.stdin;
-@@ -188,6 +205,7 @@ class AgySession implements RuntimeSession {
+     if (this.closed || !stdin) throw new Error("agy の会話が閉じている");
+     this.awaiting.push({ id: m.id, text: m.text });
+-    stdin.write(`${JSON.stringify({ event: "user", message: { content: m.text } })}\n`);
++    // 前置きは agy にだけ渡す（会話の写しには、届けた本文 m.text だけを残す）
++    const content = this.intro ? `${this.intro}\n\n---\n\n${m.text}` : m.text;
++    stdin.write(`${JSON.stringify({ event: "user", message: { content } })}\n`);
++    this.intro = "";
+   }
+ 
+   // agy の stream 入力に control は無いので、プロセスを止める。次に送るときは --conversation で続きから起こす
+@@ -188,6 +214,7 @@ class AgySession implements RuntimeSession {
      this.finish();
    }
    private fail(e: unknown) {
@@ -99,7 +132,7 @@ index 1f7d8069..ba0db63e 100644
      this.put({ err: e });
    }
  
-@@ -247,8 +265,9 @@ class AgySession implements RuntimeSession {
+@@ -247,8 +274,9 @@ class AgySession implements RuntimeSession {
  
  // ---------------- ドライバー ----------------
  
@@ -111,7 +144,7 @@ index 1f7d8069..ba0db63e 100644
  
  export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
    const spawnFn: SpawnFn = deps.spawn ?? ((cmd, args, o) => spawn(cmd, args, o));
-@@ -285,7 +304,7 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
+@@ -285,14 +313,15 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
      },
      release: (id) => void reads.delete(id),
      start(spec, host) {
@@ -120,6 +153,15 @@ index 1f7d8069..ba0db63e 100644
      },
      reap(saved) {
        // 番号が使い回されていないことをコマンドラインで確かめる。agy のコマンドラインには hisho の会話 ID が無い（agy 自身の会話 ID だけ）ので、形で見る
+       const cmd = saved.pid ? deps.os.cmdlineOf(saved.pid) : "";
+       if (saved.pid && cmd.includes("agy") && cmd.includes("--input-format")) deps.os.killTree(saved.pid);
+     },
+-    // agy に hisho のメモリの置き場所を教える口は無い（agy のメモリは agy 側が持つ）。道具を渡すリーフで決め直す
++    // agy に hisho のメモリの置き場所を教える口は無い（agy のメモリは agy 側が持つ）。役目と道具の使い方は、
++    // 新しい会話の 1 通目に前置きして届ける（intro。メモリはこの経路にも載せていない）
+     async attachMemory() {},
+   };
+ }
 diff --git a/engine/lib/adapters/antigravity/mcp-bridge.ts b/engine/lib/adapters/antigravity/mcp-bridge.ts
 new file mode 100644
 index 00000000..96b39bb8
@@ -566,7 +608,7 @@ index 00000000..440b581d
 +  });
 +});
 diff --git a/engine/test/antigravity.test.ts b/engine/test/antigravity.test.ts
-index e19d3199..fbd3e9a4 100644
+index e19d3199..973dbd18 100644
 --- a/engine/test/antigravity.test.ts
 +++ b/engine/test/antigravity.test.ts
 @@ -8,7 +8,7 @@ import { join } from "node:path";
@@ -596,7 +638,54 @@ index e19d3199..fbd3e9a4 100644
      spawn: (cmd, args, o) => {
        const c = new FakeChild();
        made.push(c);
-@@ -351,6 +352,29 @@ describe("定義の読み方・表示名・置き場所", () => {
+@@ -116,7 +117,7 @@ const result = (status = "SUCCESS", ok = true) => ({
+ describe("起こす・送る・出来事に訳す", () => {
+   test("起動の引数は仕様どおり。送信は stdin の user イベント", () => {
+     const { d, made, calls, spec } = mk(homeOf());
+-    const rt = d.start(spec(), host());
++    const rt = d.start(spec({ instructions: "", toolInstructions: "" }), host());
+     expect(calls[0].cmd).toBe("/usr/local/bin/agy");
+     expect(calls[0].args).toEqual(["--input-format", "stream-json", "--output-format", "stream-json", "--model", "gemini-4-hydrogen-high", "--effort", "high"]);
+     expect(calls[0].o.cwd).toBe(root);
+@@ -125,6 +126,37 @@ describe("起こす・送る・出来事に訳す", () => {
+     rt.close();
+   });
+ 
++  test("新しい会話の 1 通目に、役目と道具の使い方を前置きする（2 通目からは本文だけ）", async () => {
++    const { d, made, spec } = mk(homeOf());
++    const rt = d.start(spec({ instructions: "# あなたの役目: ボブ", toolInstructions: "send は相手を待たずにすぐ戻る" }), host());
++    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
++    rt.send({ id: "d-2", text: "もう一度", fromHuman: true });
++    const content = made[0].written.map((w) => JSON.parse(w).message.content as string);
++    expect(content[0]).toContain("# あなたの役目: ボブ");
++    expect(content[0]).toContain("send は相手を待たずにすぐ戻る");
++    expect(content[0].endsWith("こんにちは")).toBe(true);
++    expect(content[1]).toBe("もう一度");
++    // 会話の写しに残るのは、届けた本文だけ（前置きは混ぜない）
++    const child = made[0];
++    child.emit({ event: "init", conversation_id: "agy-b", init: {} });
++    child.emit(userStep(0));
++    child.emit(userStep(1));
++    await tick();
++    expect(d.readTranscript("conv-1", undefined, { label: "ボブ", labelOf: (n) => n }).items.map((i) => i.text)).toEqual(["こんにちは", "もう一度"]);
++    rt.close();
++  });
++
++  test("続き（前の agy の会話を開く）では前置きしない", () => {
++    const home = join(root, "agents", "erin");
++    mkdirSync(join(home, "antigravity"), { recursive: true });
++    writeFileSync(join(home, "antigravity", "conv-7.jsonl"), `${JSON.stringify({ event: "init", conversation_id: "agy-7", init: {} })}\n`);
++    const { d, made, spec } = mk(home);
++    const rt = d.start(spec({ agent: "erin", sessionId: "conv-7", resume: true, instructions: "役目", toolInstructions: "道具" }), host());
++    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
++    expect(JSON.parse(made[0].written[0])).toEqual({ event: "user", message: { content: "こんにちは" } });
++    rt.close();
++  });
++
+   test("init → connected、user_input → taken、result → turnEnd と手すき。usage は累計で写す", async () => {
+     const { d, made, spec } = mk(homeOf());
+     const rt = d.start(spec(), host());
+@@ -351,6 +383,29 @@ describe("定義の読み方・表示名・置き場所", () => {
      expect(calls.at(-1)!.args).toContain("--dangerously-skip-permissions");
    });
  
