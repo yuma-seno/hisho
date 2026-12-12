@@ -1,0 +1,910 @@
+diff --git a/engine/lib/adapters/antigravity/agy-path.ts b/engine/lib/adapters/antigravity/agy-path.ts
+new file mode 100644
+index 00000000..9c580975
+--- /dev/null
++++ b/engine/lib/adapters/antigravity/agy-path.ts
+@@ -0,0 +1,48 @@
++// Antigravity CLI（agy）の置き場所。curl のインストーラで入り、PATH に agy が 1 本置かれる（HISHO_AGY で差し替えられる）。
++// Claude Code のような shim（.cmd → cli.js）は無いので、実在するファイルをそのまま起こす
++import { statSync } from "node:fs";
++import { posix, win32 } from "node:path";
++
++export type AgyResult = { ok: true; path: string } | { ok: false; message: string };
++
++const HINT = "Antigravity CLI（agy）を入れる（https://antigravity.google/docs/cli/）か、環境変数 HISHO_AGY に agy の場所を渡す";
++
++const isFile = (f: string) => {
++  try {
++    return statSync(f).isFile();
++  } catch {
++    return false;
++  }
++};
++
++// PATH の中身（Windows は Path でも PATH でも）
++const pathDirs = (env: Record<string, string | undefined>, platform: string) => {
++  const key = Object.keys(env).find((k) => k.toLowerCase() === "path");
++  return (key ? env[key] ?? "" : "")
++    .split(platform === "win32" ? ";" : ":")
++    .map((d) => d.replace(/^"|"$/g, ""))
++    .filter(Boolean);
++};
++
++const onPath = (name: string, exts: string[], env: Record<string, string | undefined>, platform: string): string | null => {
++  const P = platform === "win32" ? win32 : posix;
++  for (const d of pathDirs(env, platform))
++    for (const e of exts) {
++      const f = P.join(d, name + e);
++      if (isFile(f)) return f;
++    }
++  return null;
++};
++
++// agy の場所を決める。override（HISHO_AGY）があればそれ（パスでも PATH の名前でも）。なければ PATH の agy
++export function findAgy(env: Record<string, string | undefined> = process.env, platform: string = process.platform): AgyResult {
++  const exts = platform === "win32" ? [".exe", ".cmd", ".bat", ""] : [""];
++  const override = env.HISHO_AGY;
++  if (override) {
++    const f = isFile(override) ? override : /[\\/]/.test(override) ? null : onPath(override, exts, env, platform);
++    if (!f) return { ok: false, message: `HISHO_AGY（${override}）が見つからない。正しい場所にするか、HISHO_AGY を外して PATH の agy を使う` };
++    return { ok: true, path: f };
++  }
++  const f = onPath("agy", exts, env, platform);
++  return f ? { ok: true, path: f } : { ok: false, message: `agy が見つからない。${HINT}` };
++}
+diff --git a/engine/lib/adapters/antigravity/definition.ts b/engine/lib/adapters/antigravity/definition.ts
+new file mode 100644
+index 00000000..aaa27268
+--- /dev/null
++++ b/engine/lib/adapters/antigravity/definition.ts
+@@ -0,0 +1,35 @@
++// Antigravity のエージェント定義の読み方：model・effort の検証と既定、起動の欄（skipPermissions）。
++// agy には agent 別の許可 settings が無い（#214 の調査）ので、agent ごとに変えられるのは、この定義の欄だけ
++import type { DefReader } from "../../core/agent-types.ts";
++import { sha } from "../../core/util.ts";
++
++// driver.ts が読む、起動の指定（LaunchSpec.driverConfig）
++export type AntigravityConfig = { skipPermissions?: boolean };
++
++export const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
++// model は agy models が出す slug（gemini-4-hydrogen-high など）。書かなければ agy の今の設定
++export const MODEL_RE = /^[A-Za-z0-9._-]{1,80}$/;
++
++const modelOf = (v: unknown) => (typeof v === "string" && MODEL_RE.test(v.trim()) ? v.trim() : undefined);
++const effortOf = (v: unknown) => (typeof v === "string" && EFFORTS.includes(v.trim().toLowerCase()) ? v.trim().toLowerCase() : undefined);
++// --dangerously-skip-permissions を渡すか。既定（書かなければ）は渡さない
++const skipOf = (v: unknown): boolean => v === true;
++const configOf = (skip: boolean): AntigravityConfig => (skip ? { skipPermissions: true } : {});
++const sigOf = (c: AntigravityConfig) => sha(JSON.stringify(c));
++
++export const antigravityDefReader: DefReader = {
++  watched: [], // agent.md のほかに読み直す定義のファイルは無い
++  empty: { driverConfig: configOf(false), sig: sigOf(configOf(false)) },
++  secretaryDefault: {}, // model・effort を書かなければ agy の既定（agy models の今の選択）
++  read(_dir, meta) {
++    const driverConfig = configOf(skipOf(meta.skipPermissions));
++    return { model: modelOf(meta.model), effort: effortOf(meta.effort), driverConfig, sig: sigOf(driverConfig) };
++  },
++  restore(_dir, saved) {
++    const driverConfig = configOf(skipOf((saved.driverConfig as AntigravityConfig | undefined)?.skipPermissions));
++    return { driverConfig, sig: sigOf(driverConfig) };
++  },
++  persist(c) {
++    return { driverConfig: configOf(skipOf((c as AntigravityConfig | undefined)?.skipPermissions)) };
++  },
++};
+diff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts
+new file mode 100644
+index 00000000..722db00d
+--- /dev/null
++++ b/engine/lib/adapters/antigravity/driver.ts
+@@ -0,0 +1,294 @@
++// Antigravity CLI（agy）で会話を動かす実行体（RuntimeDriver）。
++// 1 会話 1 プロセスで agy を起こし、stdin に user イベントを書く。stdout の stream-json を核の出来事に訳す。
++// 会話の写しは hisho 自前の JSONL（transcript.ts）に残し、次は --conversation で続きから開く。
++// hisho の道具はまだ渡さない（stdin の stream に control が無いので、道具の中継は別のリーフ）
++import { spawn } from "node:child_process";
++import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from "../../core/ports.ts";
++import { findAgy, type AgyResult } from "./agy-path.ts";
++import { EFFORTS, MODEL_RE, type AntigravityConfig } from "./definition.ts";
++import { agyConversationIn, appendLine, findTranscript, newReadState, readTranscript as readConv, seenInTranscript, transcriptIn, type ReadState } from "./transcript.ts";
++
++// ---------------- 画面に出す名前 ----------------
++
++// モデルの slug を短く（gemini-4-hydrogen-high → Gemini 4 Hydrogen High）。知らない語は頭だけ大文字に
++const NAMES: Record<string, string> = { xhigh: "XHigh", high: "High", medium: "Medium", low: "Low", max: "Max" };
++export function modelLabel(model: string): string {
++  const out: string[] = [];
++  for (const p of String(model ?? "").split("-").filter(Boolean)) {
++    if (/^\d+(?:\.\d+)?$/.test(p) && out.length) out[out.length - 1] += ` ${p}`;
++    else out.push(NAMES[p] ?? p.charAt(0).toUpperCase() + p.slice(1));
++  }
++  return out.join(" ");
++}
++export const effortLabel = (effort: string): string => NAMES[effort] ?? effort;
++
++// ---------------- 子のプロセス（試験で差し替える） ----------------
++
++export type Spawned = {
++  pid?: number;
++  stdin: { write(chunk: string): unknown; end(): unknown } | null;
++  stdout: { on(e: string, f: (chunk: any) => void): unknown } | null;
++  stderr?: { on(e: string, f: (chunk: any) => void): unknown } | null;
++  on(e: string, f: (a?: any) => void): unknown;
++};
++export type SpawnFn = (cmd: string, args: string[], o: { cwd: string; env: NodeJS.ProcessEnv; stdio: ["pipe", "pipe", "pipe"]; detached: boolean; windowsHide: boolean }) => Spawned;
++
++// agy の result.usage は会話（プロセス）ごとの累計。TurnUsage の累計に写す（金額は出さない）
++function usageOf(u: any, model: string): TurnUsage | undefined {
++  if (!u || typeof u !== "object") return undefined;
++  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
++  const t = { input: num(u.input_tokens), output: num(u.output_tokens), cacheRead: num(u.cache_read_tokens), cacheWrite: 0, reasoning: num(u.thinking_tokens) };
++  if (!t.input && !t.output && !t.cacheRead) return undefined;
++  return { cumulative: true, byModel: { [model]: t } };
++}
++
++type Out = { m: RuntimeEvent } | { err: unknown } | { done: true };
++
++class AgySession implements RuntimeSession {
++  private out: Out[] = [];
++  private wake: (() => void) | null = null;
++  private ended = false;
++  private closed = false;
++  private killing = false; // こちらから止めた（落ちたのではない）
++  private child: Spawned | null = null;
++  private procs: ReturnType<ProcessHost["group"]>;
++  private awaiting: { id: string; text: string }[] = []; // stdin に書いたが、まだ user_input が来ていない配送
++  private turn: string[] = []; // 今のターンが取り込んだ配送
++  private errText = "";
++  private connected = false;
++  private path: string;
++  readonly events: AsyncIterable<RuntimeEvent>;
++
++  constructor(
++    private spec: LaunchSpec,
++    private host: RuntimeHost,
++    spawnFn: SpawnFn,
++    os: ProcessHost,
++    find: () => AgyResult,
++  ) {
++    const id = spec.sessionId ?? "";
++    this.path = transcriptIn(spec.agentHome, id);
++    this.procs = os.group(spec.agent);
++    const cfg = (spec.driverConfig ?? {}) as AntigravityConfig;
++    const args = ["--input-format", "stream-json", "--output-format", "stream-json"];
++    if (spec.model) args.push("--model", spec.model);
++    if (spec.effort) args.push("--effort", spec.effort);
++    // 続きは前のプロセスの agy の会話 ID で開く（hisho の会話 ID は agy には通じない）
++    const prev = spec.resume ? agyConversationIn(this.path) : "";
++    if (prev) args.push("--conversation", prev);
++    else if (spec.resume) host.log("前の会話の agy の ID が無いので、新しい会話として起こす");
++    // 既定では渡さない：渡すとすべての道具が承認なしで動き、hishoHome への書き込みを断る制約も無くなる。
++    // 明示されたときだけ渡す（そのときの保護は、agy 側の deny ルールだけ。まだ書いていない）
++    if (cfg.skipPermissions === true) args.push("--dangerously-skip-permissions");
++    const found = find();
++    const child = spawnFn(found.ok ? found.path : "agy", args, { cwd: spec.cwd, env: { ...process.env, ...os.tagEnv(spec.agent) }, stdio: ["pipe", "pipe", "pipe"], detached: os.detached, windowsHide: true });
++    this.child = child;
++    if (child.pid && !this.procs.add(child.pid)) host.log("agy をジョブに入れられなかった（閉じるときは、プロセスの親子をたどって止める）");
++    if (this.closed) this.procs.kill(); // 起こしている間に閉じられた
++    else if (child.pid) host.onSpawn(child.pid);
++    let buf = "";
++    child.stdout?.on("data", (d) => {
++      buf += typeof d === "string" ? d : String(d);
++      for (;;) {
++        const nl = buf.indexOf("\n");
++        if (nl < 0) break;
++        const line = buf.slice(0, nl);
++        buf = buf.slice(nl + 1);
++        this.onLine(line);
++      }
++    });
++    child.stderr?.on("data", (d) => {
++      const t = String(d).trim();
++      if (!t) return;
++      this.errText = `${this.errText}\n${t}`.slice(-2000);
++      host.log(t.slice(0, 500)); // 許可のソフト拒否などは、ここにだけ出る
++    });
++    child.on("error", (e) => this.fail(e));
++    child.on("close", (code) => this.onExit(code));
++    const self = this;
++    this.events = {
++      [Symbol.asyncIterator]() {
++        return {
++          async next(): Promise<IteratorResult<RuntimeEvent>> {
++            for (;;) {
++              const it = self.out.shift();
++              if (it) {
++                if ("m" in it) return { value: it.m, done: false };
++                if ("err" in it) throw it.err;
++                return { value: undefined, done: true };
++              }
++              if (self.ended) return { value: undefined, done: true };
++              await new Promise<void>((r) => (self.wake = r));
++              self.wake = null;
++            }
++          },
++          async return(): Promise<IteratorResult<RuntimeEvent>> {
++            return { value: undefined, done: true };
++          },
++        };
++      },
++    };
++  }
++
++  private put(it: Out) {
++    if (this.ended) return;
++    this.out.push(it);
++    if ("err" in it || "done" in it) this.ended = true;
++    this.wake?.();
++  }
++  private emit(m: RuntimeEvent) {
++    this.put({ m });
++  }
++  private finish() {
++    if (this.ended) return;
++    this.ended = true;
++    this.wake?.();
++  }
++
++  send(m: { id: string; text: string; fromHuman: boolean }) {
++    const stdin = this.child?.stdin;
++    if (this.closed || !stdin) throw new Error("agy の会話が閉じている");
++    this.awaiting.push({ id: m.id, text: m.text });
++    stdin.write(`${JSON.stringify({ event: "user", message: { content: m.text } })}\n`);
++  }
++
++  // agy の stream 入力に control は無いので、プロセスを止める。次に送るときは --conversation で続きから起こす
++  async interrupt() {
++    if (this.closed) return;
++    this.killing = true;
++    this.procs.kill();
++    const ids = this.turn;
++    this.turn = [];
++    this.awaiting = [];
++    this.emit({ t: "turnEnd", ok: false, interrupted: true, ...(ids.length ? { ids } : {}) });
++    this.emit({ t: "state", busy: false });
++    this.finish();
++  }
++
++  close() {
++    this.closed = true;
++    this.procs.kill();
++    try {
++      this.child?.stdin?.end();
++    } catch {}
++    this.finish();
++  }
++
++  private onExit(code: number | null) {
++    if (this.ended) return;
++    if (this.killing || this.closed) return this.finish();
++    if (code) {
++      const tail = this.errText.trim().split("\n").slice(-3).join(" / ").slice(0, 400);
++      return this.fail(new Error(`agy が終了コード ${code} で終わった${tail ? `: ${tail}` : ""}`));
++    }
++    this.finish();
++  }
++  private fail(e: unknown) {
++    this.put({ err: e });
++  }
++
++  // ---- stream-json の 1 行 → 出来事 ----
++  private onLine(raw: string) {
++    if (this.ended) return; // 閉じたあとに届いた行は、取り込まないし書かない
++    const line = raw.trim();
++    if (!line) return;
++    let o: any;
++    try {
++      o = JSON.parse(line);
++    } catch {
++      this.host.log(`agy の出力を JSON として読めない: ${line.slice(0, 200)}`);
++      return;
++    }
++    if (!o || typeof o !== "object") return;
++    const ev = String(o.event ?? "");
++    const at = Date.now();
++    if (ev === "step_update" && o.step_update?.step_type === "user_input") {
++      // user_input の step は本文を持たないので、書いた本文と配送の ID を hisho の欄に足して写す（届いたことの印にもなる）
++      const m = this.awaiting.shift();
++      appendLine(this.path, o, m ? { at, id: m.id, text: m.text } : { at });
++      if (m) {
++        this.turn = [m.id];
++        this.emit({ t: "taken", ids: [m.id] });
++      }
++      return;
++    }
++    appendLine(this.path, o, { at });
++    if (ev === "init") {
++      if (this.connected) return;
++      this.connected = true;
++      this.emit({ t: "connected", sessionId: this.spec.sessionId ?? "", ...(this.spec.model ? { model: this.spec.model } : {}) });
++    } else if (ev === "result") this.onResult(o.result ?? {});
++  }
++
++  private onResult(r: any) {
++    const ok = String(r?.status ?? "") === "SUCCESS";
++    const usage = usageOf(r?.usage, this.spec.model ?? "antigravity");
++    const ids = this.turn;
++    this.turn = [];
++    if (ok) this.emit({ t: "turnEnd", ok: true, ...(usage ? { usage } : {}), ...(ids.length ? { ids } : {}) });
++    else {
++      const why = String(r?.error ?? "").replace(/\s+/g, " ").slice(0, 160);
++      this.emit({
++        t: "turnEnd",
++        ok: false,
++        message: `agy のターン異常終了 · ${String(r?.status ?? "ERROR")}${why ? `: ${why}` : ""}`,
++        ...(ids.length ? { ids } : {}),
++        ...(usage ? { usage } : {}),
++      });
++    }
++    // 続けて書いたもの（同時に届いた配送）が残っていれば、まだ手すきではない
++    if (!this.awaiting.length) this.emit({ t: "state", busy: false });
++  }
++}
++
++// ---------------- ドライバー ----------------
++
++// エージェントの家（会話ファイルを探す順）と OS の口は組み立てる側（boot）が渡す
++export type AntigravityDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => AgyResult };
++
++export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
++  const spawnFn: SpawnFn = deps.spawn ?? ((cmd, args, o) => spawn(cmd, args, o));
++  const find = deps.find ?? (() => findAgy());
++  const reads = new Map<string, ReadState>(); // 会話 ID ごとの読み進み（バイト位置）
++  const pathOf = (id: string) => findTranscript(deps.homes(), id);
++  return {
++    id: "antigravity",
++    preflight() {
++      const r = find();
++      return r.ok ? { ok: true } : { ok: false, message: r.message };
++    },
++    modelLabel,
++    effortLabel,
++    checkDef(d) {
++      if (d.model !== undefined && !MODEL_RE.test(d.model)) return `model「${d.model}」の形が違う（agy models が出す slug を書く）`;
++      if (d.effort !== undefined && !EFFORTS.includes(d.effort)) return `effort「${d.effort}」は ${EFFORTS.join("・")} のどれか`;
++      if (d.driverConfig !== undefined && (typeof d.driverConfig !== "object" || d.driverConfig === null)) return "driverConfig は { skipPermissions: true } の形";
++      return null;
++    },
++    hasConversation: (id) => !!pathOf(id),
++    confirmDelivered(id, inputIds) {
++      const path = pathOf(id);
++      return path ? seenInTranscript(path, inputIds) : new Set<string>();
++    },
++    // readMarks・readMore は付けない（核はどちらも省略できる：取り込みの確かめは「断らない」側に倒れ、全文を開く手が無くなるだけ）
++    // view（画面に出す名前）は使わない：agy の stream-json は名前を持たず、読み替える相手がいない
++    readTranscript(id, cursor) {
++      const path = pathOf(id);
++      if (!path) return { items: [], next: cursor ?? "0" };
++      let st = reads.get(id);
++      if (cursor === undefined || !st || String(st.offset) !== cursor) reads.set(id, (st = newReadState(cursor === undefined ? 0 : Number(cursor) || 0)));
++      return { items: readConv(path, id, st), next: String(st.offset) };
++    },
++    release: (id) => void reads.delete(id),
++    start(spec, host) {
++      return new AgySession(spec, host, spawnFn, deps.os, find);
++    },
++    reap(saved) {
++      // 番号が使い回されていないことをコマンドラインで確かめる。agy のコマンドラインには hisho の会話 ID が無い（agy 自身の会話 ID だけ）ので、形で見る
++      const cmd = saved.pid ? deps.os.cmdlineOf(saved.pid) : "";
++      if (saved.pid && cmd.includes("agy") && cmd.includes("--input-format")) deps.os.killTree(saved.pid);
++    },
++    // agy に hisho のメモリの置き場所を教える口は無い（agy のメモリは agy 側が持つ）。道具を渡すリーフで決め直す
++    async attachMemory() {},
++  };
++}
+diff --git a/engine/lib/adapters/antigravity/transcript.ts b/engine/lib/adapters/antigravity/transcript.ts
+new file mode 100644
+index 00000000..46991401
+--- /dev/null
++++ b/engine/lib/adapters/antigravity/transcript.ts
+@@ -0,0 +1,161 @@
++// hisho が持つ Antigravity の会話ファイル（<agentHome>/antigravity/<会話ID>.jsonl）。
++// agy は stream-json を吐くが、会話の保存形式は未確認なので読まない。ドライバーが受け取った行を 1 行ずつ写し、
++// hisho が要る欄（時刻・届けた配送の ID と本文）を hisho の欄に足す。画面に出す形も、このファイルから作る
++import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync } from "node:fs";
++import { dirname, join } from "node:path";
++import { unescapeBody } from "../../core/envelope.ts";
++import type { Item, Tone } from "../../core/item.ts";
++
++export const transcriptIn = (agentHome: string, id: string) => join(agentHome, "antigravity", `${id}.jsonl`);
++
++// 会話 ID しか受け取らない口（hasConversation・readTranscript）のために、エージェントの家を順に見てファイルを探す
++export function findTranscript(homes: string[], id: string): string | null {
++  for (const h of homes) {
++    const p = transcriptIn(h, id);
++    if (existsSync(p)) return p;
++  }
++  return null;
++}
++
++// 1 行追記する。tag は hisho の欄（at はミリ秒。user_input は届けた配送の id と本文も）。agy の出力そのものは変えない
++export function appendLine(path: string, line: object, tag: { at: number; id?: string; text?: string }) {
++  mkdirSync(dirname(path), { recursive: true });
++  appendFileSync(path, `${JSON.stringify({ ...line, hisho: tag })}\n`);
++}
++
++// 前の会話の agy の ID（--conversation に渡す）。init か、各行の conversation_id。無ければ空
++export function agyConversationIn(path: string): string {
++  let text = "";
++  try {
++    text = readFileSync(path, "utf8");
++  } catch {
++    return "";
++  }
++  const lines = text.split("\n");
++  for (let i = lines.length - 1; i >= 0; i--) {
++    if (!lines[i].includes("conversation_id")) continue;
++    try {
++      const o = JSON.parse(lines[i]);
++      const id = o?.conversation_id ?? o?.[o?.event]?.conversation_id;
++      if (typeof id === "string" && id) return id;
++    } catch {}
++  }
++  return "";
++}
++
++// 届けたもの（配送の ID）がファイルに出ているか。user_input の行の hisho.id だけを見る
++export function seenInTranscript(path: string, ids: string[]): Set<string> {
++  const found = new Set<string>();
++  if (!ids.length) return found;
++  const want = new Set(ids);
++  let text = "";
++  try {
++    text = readFileSync(path, "utf8");
++  } catch {
++    return found;
++  }
++  for (const line of text.split("\n")) {
++    if (!ids.some((id) => line.includes(id))) continue;
++    try {
++      const id = JSON.parse(line)?.hisho?.id;
++      if (typeof id === "string" && want.has(id)) found.add(id);
++    } catch {}
++  }
++  return found;
++}
++
++// ---------------- 画面に出す形 ----------------
++
++// 画面に出す 1 行の元。囲みから作ったものは from・tone も付く
++type Part = Pick<Item, "kind" | "text"> & { from?: string; tone?: Tone };
++
++const WRAP_RE = /^<workspace-message from="([^"]*)"[^>]*>\n?([\s\S]*?)\n?<\/workspace-message>$/;
++
++// 届けた本文を、誰からのものかに分ける（Claude Code の会話ファイルを読む側と同じ見分け方）
++function partOf(raw: string): Part {
++  const s = raw.trim();
++  const w = s.match(WRAP_RE);
++  if (!w) return { kind: "user", text: s };
++  const body = unescapeBody(w[2]);
++  if (w[1] === "サーバー") return { kind: "notice", text: body.split("\n")[0].slice(0, 120), tone: "warn" };
++  return { kind: "peer-in", from: w[1], text: body };
++}
++
++// 道具の 1 行（呼び出しの主な引数と、失敗したか）。全文は持たない（readMore を付けないので、押して開く先がない）
++function toolPart(name: string, info: any): Part {
++  const p = info?.parameters ?? {};
++  const pick = p.CommandLine ?? p.command ?? p.path ?? p.file_path ?? p.pattern ?? p.query ?? p.url ?? p.text ?? p.prompt;
++  const s = (typeof pick === "string" ? pick : JSON.stringify(p)).replace(/\s+/g, " ").slice(0, 160);
++  return { kind: "tool", text: `${name}: ${s}${info?.error ? "（失敗）" : ""}` };
++}
++
++// 会話ファイルをどこまで読んだか（バイト位置）と、途中の text_delta の溜まり（step_index ごと）。
++// agent_response は ACTIVE で少しずつ来て DONE で終わるので、DONE の行まで溜めてから 1 行にする
++export type ReadState = { offset: number; acc: Map<number, string> };
++export const newReadState = (offset = 0): ReadState => ({ offset, acc: new Map() });
++
++// 前回の続きから、改行で終わった行だけ読んで項目にする（書きかけの行は次回）。id は会話 ID（項目の id の頭に付ける）
++export function readTranscript(path: string, id: string, st: ReadState): Item[] {
++  const items: Item[] = [];
++  let size = 0;
++  try {
++    size = statSync(path).size;
++  } catch {
++    return items;
++  }
++  if (size < st.offset) st.offset = 0;
++  if (size === st.offset) return items;
++  let buf: Buffer;
++  try {
++    const fd = openSync(path, "r");
++    try {
++      buf = Buffer.alloc(size - st.offset);
++      buf = buf.subarray(0, readSync(fd, buf, 0, buf.length, st.offset));
++    } finally {
++      closeSync(fd);
++    }
++  } catch {
++    return items;
++  }
++  const end = buf.lastIndexOf(0x0a);
++  if (end < 0) return items; // まだ書き終わっていない
++  st.offset += end + 1;
++  for (const raw of buf.toString("utf8", 0, end + 1).split("\n")) {
++    if (!raw.trim()) continue;
++    let o: any;
++    try {
++      o = JSON.parse(raw);
++    } catch {
++      continue;
++    }
++    const item = itemOf(o, id, st);
++    if (item) items.push(item);
++  }
++  return items;
++}
++
++function itemOf(o: any, id: string, st: ReadState): Item | null {
++  if (o?.event !== "step_update") return null;
++  const s = o.step_update ?? {};
++  const ts = typeof o.hisho?.at === "number" ? new Date(o.hisho.at).toISOString() : new Date().toISOString();
++  const idx = Number(s.step_index) || 0;
++  const step = String(s.step_type ?? "");
++  if (step === "user_input") {
++    // 本文は agy の step に無いので、送ったときに写した hisho.text から作る
++    if (s.state !== "DONE" || typeof o.hisho?.text !== "string") return null;
++    return { id: `${id}:u${idx}`, ts, ...partOf(o.hisho.text) };
++  }
++  if (step === "agent_response") {
++    const add = typeof s.text_delta === "string" ? s.text_delta : "";
++    if (add) st.acc.set(idx, (st.acc.get(idx) ?? "") + add);
++    if (s.state !== "DONE") return null;
++    const text = (st.acc.get(idx) ?? "").trim();
++    st.acc.delete(idx);
++    return text ? { id: `${id}:a${idx}`, ts, kind: "assistant", text } : null;
++  }
++  if (step === "tool" && s.state === "DONE") {
++    const name = String(s.tool_info?.name ?? s.tool_name ?? "");
++    return { id: `${id}:t${idx}`, ts, ...toolPart(name, s.tool_info), tool: name };
++  }
++  return null;
++}
+diff --git a/engine/lib/boot/wire.ts b/engine/lib/boot/wire.ts
+index 1773ac7f..84ce516a 100644
+--- a/engine/lib/boot/wire.ts
++++ b/engine/lib/boot/wire.ts
+@@ -1,11 +1,15 @@
+-// つなぎ合わせ（boot）：使う実行体（Claude Code）のドライバーと定義の読み方を登録し、核の出来事を画面（WebSocket）につなぐ。
++// つなぎ合わせ（boot）：使う実行体（Claude Code・Antigravity）のドライバーと定義の読み方を登録し、核の出来事を画面（WebSocket）につなぐ。
+ // 置き場所（ROOT・Claude Code の置き場所）を知るのは boot だけなので、ここで決めて渡す。サーバーの入口（server.ts）が最初に読み込む
++import { readdirSync } from "node:fs";
++import { join } from "node:path";
++import { antigravityDefReader } from "../adapters/antigravity/definition.ts";
++import { antigravityDriver } from "../adapters/antigravity/driver.ts";
+ import { claudeDefReader } from "../adapters/claude-code/definition.ts";
+ import { claudeDriver } from "../adapters/claude-code/driver.ts";
+ import { claudeDir, transcriptPathOf } from "../adapters/claude-code/claude-home.ts";
+ import { broadcast, changed } from "../web/hub.ts";
+ import { setSecretaryBase } from "../app/agents.ts";
+-import { ROOT } from "../app/paths.ts";
++import { AGENTS_DIR, ROOT, SECRETARY } from "../app/paths.ts";
+ import { coreEvents, registerDriver } from "../app/session.ts";
+ import { bridge } from "../web/bridge.ts";
+ import { processHost } from "./os-host.ts";
+@@ -13,5 +17,16 @@ import { baseOpenPath, baseText } from "./assets.ts";
+ 
+ const claude = claudeDir();
+ registerDriver(claudeDriver({ transcriptPath: transcriptPathOf(claude, ROOT), claudeDir: claude, os: processHost }), claudeDefReader);
++
++// Antigravity の会話ファイルはエージェントの家の下（<agentHome>/antigravity/<会話ID>.jsonl）。読み出しは会話 ID しか受け取らないので、家を順に探す
++const agentHomes = () => {
++  const homes = [join(ROOT, SECRETARY)];
++  try {
++    for (const d of readdirSync(AGENTS_DIR, { withFileTypes: true })) if (d.isDirectory() && !d.name.startsWith("_")) homes.push(join(AGENTS_DIR, d.name));
++  } catch {}
++  return homes;
++};
++registerDriver(antigravityDriver({ homes: agentHomes, os: processHost }), antigravityDefReader);
++
+ bridge(coreEvents, { broadcast, changed });
+ setSecretaryBase(() => baseText("common/secretary.md"), baseOpenPath("common/secretary.md")); // 秘書の定義の前につなぐ共通の部分（base/）
+diff --git a/engine/test/antigravity.test.ts b/engine/test/antigravity.test.ts
+new file mode 100644
+index 00000000..6ad334fb
+--- /dev/null
++++ b/engine/test/antigravity.test.ts
+@@ -0,0 +1,303 @@
++// Antigravity の実行体（adapters/antigravity）の試験。本物の agy は無い環境でも動くよう、子のプロセスは偽物にして、
++// stream-json のやり取り（起こす引数・送信・出来事への写し・自前 JSONL の読み出し・再開）を確かめる
++import "./preload.ts";
++import { afterAll, describe, expect, test } from "bun:test";
++import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { PassThrough } from "node:stream";
++import { findAgy } from "../lib/adapters/antigravity/agy-path.ts";
++import { antigravityDefReader } from "../lib/adapters/antigravity/definition.ts";
++import { antigravityDriver, effortLabel, modelLabel } from "../lib/adapters/antigravity/driver.ts";
++import type { LaunchSpec, ProcessHost, RuntimeEvent, RuntimeHost, RuntimeSession } from "../lib/core/ports.ts";
++
++const root = mkdtempSync(join(tmpdir(), "aw-antigravity-"));
++afterAll(() => rmSync(root, { recursive: true, force: true }));
++
++const tick = (ms = 1) => new Promise((r) => setTimeout(r, ms));
++
++// 試験ごとに別のエージェントの家（同じ会話 ID でも、前の試験の会話ファイルを読まない）
++let seq = 0;
++const homeOf = () => join(root, `home-${++seq}`);
++
++// 偽の子：stdin に書かれたものを記録し、emit で流した行を agy の stdout として読ませる
++class FakeChild {
++  stdout = new PassThrough();
++  stderr = new PassThrough();
++  written: string[] = [];
++  stdin = { write: (s: string) => void this.written.push(s), end: () => {} };
++  pid = 4242;
++  private closes: ((code: number | null) => void)[] = [];
++  private errors: ((e: unknown) => void)[] = [];
++  on(e: string, f: (a?: any) => void) {
++    if (e === "close") this.closes.push(f);
++    else this.errors.push(f);
++  }
++  emit(line: object) {
++    this.stdout.write(`${JSON.stringify(line)}\n`);
++  }
++  exit(code: number | null = 0) {
++    for (const f of this.closes) f(code);
++  }
++}
++
++const host = (logs: string[] = []): RuntimeHost => ({ requestPermission: async () => ({ decision: "deny" }), log: (s) => void logs.push(s), onSpawn() {} });
++
++function fakeOs(killed: string[] = []) {
++  const os: ProcessHost = {
++    detached: true,
++    tagEnv: (a) => ({ HISHO_TEST_PROC: `S/${a}` }),
++    group: (a) => ({ add: () => true, kill: () => void killed.push(`group:${a}`) }),
++    killTree: (pid) => void killed.push(`tree:${pid}`),
++    cmdlineOf: () => "",
++  };
++  return os;
++}
++
++function mk(home: string) {
++  const made: FakeChild[] = [];
++  const calls: { cmd: string; args: string[]; o: { cwd: string } }[] = [];
++  const killed: string[] = [];
++  const d = antigravityDriver({
++    homes: () => [home],
++    os: fakeOs(killed),
++    find: () => ({ ok: true, path: "/usr/local/bin/agy" }),
++    spawn: (cmd, args, o) => {
++      const c = new FakeChild();
++      made.push(c);
++      calls.push({ cmd, args, o });
++      return c;
++    },
++  });
++  const spec = (over: Partial<LaunchSpec> = {}): LaunchSpec => ({
++    agent: "bob",
++    sessionId: "conv-1",
++    resume: false,
++    title: "ボブ",
++    cwd: root,
++    instructions: "i",
++    model: "gemini-4-hydrogen-high",
++    effort: "high",
++    tools: [],
++    toolInstructions: "",
++    toolKits: [],
++    memoryDir: join(root, "memory"),
++    agentHome: home,
++    hishoHome: join(root, "hisho"),
++    ...over,
++  });
++  return { d, made, calls, killed, spec };
++}
++
++async function take(rt: RuntimeSession, n: number): Promise<RuntimeEvent[]> {
++  const it = rt.events[Symbol.asyncIterator]();
++  const out: RuntimeEvent[] = [];
++  for (let i = 0; i < n; i++) {
++    const r = await it.next();
++    if (r.done) break;
++    out.push(r.value);
++  }
++  return out;
++}
++
++const userStep = (idx: number) => ({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: idx, state: "DONE", step_type: "user_input" } });
++const textStep = (idx: number, delta: string, state: "ACTIVE" | "DONE") => ({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: idx, state, step_type: "agent_response", text_delta: delta } });
++const result = (status = "SUCCESS", ok = true) => ({
++  event: "result",
++  result: {
++    conversation_id: "agy-1",
++    status,
++    response: "ok",
++    ...(ok ? {} : { error: "model not found" }),
++    usage: { input_tokens: 10, output_tokens: 4, thinking_tokens: 2, cache_read_tokens: 3, total_tokens: 14 },
++  },
++});
++
++describe("起こす・送る・出来事に訳す", () => {
++  test("起動の引数は仕様どおり。送信は stdin の user イベント", () => {
++    const { d, made, calls, spec } = mk(homeOf());
++    const rt = d.start(spec(), host());
++    expect(calls[0].cmd).toBe("/usr/local/bin/agy");
++    expect(calls[0].args).toEqual(["--input-format", "stream-json", "--output-format", "stream-json", "--model", "gemini-4-hydrogen-high", "--effort", "high"]);
++    expect(calls[0].o.cwd).toBe(root);
++    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
++    expect(JSON.parse(made[0].written[0])).toEqual({ event: "user", message: { content: "こんにちは" } });
++    rt.close();
++  });
++
++  test("init → connected、user_input → taken、result → turnEnd と手すき。usage は累計で写す", async () => {
++    const { d, made, spec } = mk(homeOf());
++    const rt = d.start(spec(), host());
++    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
++    const child = made[0];
++    child.emit({ event: "init", conversation_id: "agy-1", init: { cwd: root, tools: [], permission_mode: "auto" } });
++    child.emit(userStep(0));
++    child.emit(textStep(1, "こんにちは、", "ACTIVE"));
++    child.emit(textStep(1, "こちらこそ\n", "DONE"));
++    child.emit(result());
++    await tick();
++    expect(await take(rt, 4)).toEqual([
++      { t: "connected", sessionId: "conv-1", model: "gemini-4-hydrogen-high" },
++      { t: "taken", ids: ["d-1"] },
++      { t: "turnEnd", ok: true, ids: ["d-1"], usage: { cumulative: true, byModel: { "gemini-4-hydrogen-high": { input: 10, output: 4, cacheRead: 3, cacheWrite: 0, reasoning: 2 } } } },
++      { t: "state", busy: false },
++    ]);
++    rt.close();
++  });
++
++  test("自前の JSONL：送った本文と応答・道具の行が、会話 ID で読める項目になる", async () => {
++    const { d, made, spec } = mk(homeOf());
++    const rt = d.start(spec(), host());
++    const child = made[0];
++    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
++    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
++    child.emit(userStep(0));
++    child.emit(textStep(1, "こちらこそ", "DONE"));
++    child.emit(result());
++    rt.send({ id: "d-2", text: '<workspace-message from="秘書" agent="secretary">\n報告です\n</workspace-message>', fromHuman: false });
++    child.emit(userStep(2));
++    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 3, state: "DONE", step_type: "tool", tool_name: "run_command", tool_info: { name: "run_command", parameters: { CommandLine: "echo hi" }, output: "hi\n" } } });
++    child.emit(textStep(4, "了解", "DONE"));
++    child.emit(result());
++    await tick();
++    const view = { label: "ボブ", labelOf: (n: string) => n };
++    const first = d.readTranscript("conv-1", undefined, view);
++    expect(first.items.map((i) => [i.kind, i.text, i.from])).toEqual([
++      ["user", "こんにちは", undefined],
++      ["assistant", "こちらこそ", undefined],
++      ["peer-in", "報告です", "秘書"],
++      ["tool", "run_command: echo hi", undefined],
++      ["assistant", "了解", undefined],
++    ]);
++    // 同じ位置からは何も増えない（cursor はバイト位置）
++    expect(d.readTranscript("conv-1", first.next, view).items).toEqual([]);
++    // 届いた印は、user_input に写した配送の ID だけ
++    expect([...d.confirmDelivered("conv-1", ["d-1", "d-2", "d-3"])].sort()).toEqual(["d-1", "d-2"]);
++    expect(d.hasConversation("conv-1")).toBe(true);
++    expect(d.hasConversation("conv-2")).toBe(false);
++    rt.close();
++  });
++
++  test("失敗した result は ok:false と理由。ids で、そのターンが取り込んだ配送を知らせる", async () => {
++    const { d, made, spec } = mk(homeOf());
++    const rt = d.start(spec(), host());
++    rt.send({ id: "d-1", text: "x", fromHuman: true });
++    const child = made[0];
++    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
++    child.emit(userStep(0));
++    child.emit(result("ERROR", false));
++    await tick();
++    const ev = await take(rt, 3);
++    expect(ev[2]).toMatchObject({ t: "turnEnd", ok: false, ids: ["d-1"] });
++    if (ev[2].t === "turnEnd") expect(ev[2].message).toContain("model not found");
++    rt.close();
++  });
++});
++
++describe("続き・止める", () => {
++  test("続きは、前の会話ファイルの agy の ID を --conversation で開く。無ければ新しい会話", () => {
++    const home = join(root, "agents", "carol");
++    const { d, calls, spec } = mk(home);
++    d.start(spec({ agent: "carol", sessionId: "conv-9", resume: false }), host()).close();
++    expect(calls.at(-1)!.args).not.toContain("--conversation");
++    mkdirSync(join(home, "antigravity"), { recursive: true });
++    writeFileSync(join(home, "antigravity", "conv-9.jsonl"), `${JSON.stringify({ event: "init", conversation_id: "agy-9", init: {} })}\n`);
++    d.start(spec({ agent: "carol", sessionId: "conv-9", resume: true }), host()).close();
++    const args = calls.at(-1)!.args;
++    expect(args[args.indexOf("--conversation") + 1]).toBe("agy-9");
++  });
++
++  test("中断はプロセスを止め、ターンの終わり（中断）と手すきを知らせて、出来事の列を終える", async () => {
++    const { d, made, killed, spec } = mk(homeOf());
++    const rt = d.start(spec(), host());
++    rt.send({ id: "d-1", text: "x", fromHuman: true });
++    made[0].emit({ event: "init", conversation_id: "agy-1", init: {} });
++    made[0].emit(userStep(0));
++    await tick();
++    await rt.interrupt();
++    expect(killed).toContain("group:bob");
++    const it = rt.events[Symbol.asyncIterator]();
++    expect((await it.next()).value).toMatchObject({ t: "connected" });
++    expect((await it.next()).value).toMatchObject({ t: "taken", ids: ["d-1"] });
++    expect((await it.next()).value).toMatchObject({ t: "turnEnd", ok: false, interrupted: true, ids: ["d-1"] });
++    expect((await it.next()).value).toEqual({ t: "state", busy: false });
++    expect((await it.next()).done).toBe(true);
++  });
++
++  test("close はプロセスを止め、以後の送信を断り、出来事の列を終える", async () => {
++    const { d, killed, spec } = mk(homeOf());
++    const rt = d.start(spec(), host());
++    rt.close();
++    rt.close(); // 何度呼んでもよい
++    expect(killed).toContain("group:bob");
++    expect(() => rt.send({ id: "d-1", text: "x", fromHuman: true })).toThrow();
++    const it = rt.events[Symbol.asyncIterator]();
++    expect((await it.next()).done).toBe(true);
++  });
++
++  test("落ちた（結果を出さずに異常終了した）ときは、理由を例外として流す", async () => {
++    const { d, made, spec } = mk(homeOf());
++    const rt = d.start(spec(), host());
++    made[0].stderr.write("authentication required\n");
++    made[0].exit(1);
++    await tick();
++    const it = rt.events[Symbol.asyncIterator]();
++    await expect(it.next()).rejects.toThrow(/終了コード 1.*authentication required/);
++  });
++
++  test("reap は、コマンドラインが agy の stream 入力だと分かるときだけ残りを止める", () => {
++    const killed: string[] = [];
++    const d = antigravityDriver({ homes: () => [], os: { ...fakeOs(killed), cmdlineOf: (pid) => (pid === 1 ? "/usr/local/bin/agy --input-format stream-json --output-format stream-json" : "node x.js") } });
++    d.reap({ pid: 1, sessionId: "conv-1" });
++    d.reap({ pid: 2, sessionId: "conv-1" });
++    expect(killed).toEqual(["tree:1"]);
++  });
++});
++
++describe("定義の読み方・表示名・置き場所", () => {
++  test("model・effort を確かめ、skipPermissions を driverConfig に写す（既定は書かない）", () => {
++    expect(antigravityDefReader.read(root, { model: "gemini-4-hydrogen-high", effort: "High", skipPermissions: true })).toMatchObject({
++      model: "gemini-4-hydrogen-high",
++      effort: "high",
++      driverConfig: { skipPermissions: true },
++    });
++    expect(antigravityDefReader.read(root, { model: "bad model", effort: "huge" })).toMatchObject({ model: undefined, effort: undefined, driverConfig: {} });
++    expect(antigravityDefReader.restore(root, { label: "x", body: "y", driverConfig: { skipPermissions: true } }).driverConfig).toEqual({ skipPermissions: true });
++    expect(antigravityDefReader.persist({ skipPermissions: true })).toEqual({ driverConfig: { skipPermissions: true } });
++  });
++
++  test("--dangerously-skip-permissions は既定で渡さない。driverConfig で明示したときだけ渡す", () => {
++    const home = join(root, "agents", "dave");
++    const { d, calls, spec } = mk(home);
++    d.start(spec({ agent: "dave", sessionId: "conv-a" }), host()).close();
++    expect(calls.at(-1)!.args).not.toContain("--dangerously-skip-permissions");
++    d.start(spec({ agent: "dave", sessionId: "conv-b", driverConfig: { skipPermissions: true } }), host()).close();
++    expect(calls.at(-1)!.args).toContain("--dangerously-skip-permissions");
++  });
++
++  test("readMarks・readMore は持たない（核はこの 2 つが無くても動く）", () => {
++    const { d } = mk(homeOf());
++    expect(d.readMarks).toBeUndefined();
++    expect(d.readMore).toBeUndefined();
++  });
++
++  test("表示名は slug を短くする", () => {
++    expect(modelLabel("gemini-4-hydrogen-high")).toBe("Gemini 4 Hydrogen High");
++    expect(modelLabel("gemini-3.1-pro-xhigh")).toBe("Gemini 3.1 Pro XHigh");
++    expect(modelLabel("")).toBe("");
++    expect(effortLabel("xhigh")).toBe("XHigh");
++    expect(effortLabel("odd")).toBe("odd");
++  });
++
++  test("agy は PATH か HISHO_AGY から探す。無ければ入れ方を添えて止める", () => {
++    const bin = join(root, "bin");
++    mkdirSync(bin, { recursive: true });
++    const exe = join(bin, process.platform === "win32" ? "agy.exe" : "agy");
++    writeFileSync(exe, "x");
++    expect(findAgy({ PATH: bin }, process.platform)).toEqual({ ok: true, path: exe });
++    expect(findAgy({ PATH: join(root, "empty"), HISHO_AGY: exe }, process.platform)).toEqual({ ok: true, path: exe });
++    const miss = findAgy({ PATH: join(root, "empty") }, process.platform);
++    expect(miss.ok).toBe(false);
++    if (!miss.ok) expect(miss.message).toContain("HISHO_AGY");
++  });
++});
