@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #223: Codex を実行体（runtime）として使えるようにする（アダプタ追加）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #221\n\nCodex CLI（`codex`）を hisho の実行体（runtime）として使えるようにする。Claude Code・Antigravity と同じく、PC の PATH にある `codex` を 1 エージェント 1 プロセスで動かす。\n\n**Sub-issue of:** #221\n\n## 背景（親から決まっていること）\n\n- hisho は実行体をアダプタで差し替える作り。口は `engine/lib/core/ports.ts` の `RuntimeDriver` / `RuntimeSession` / `LaunchSpec` / `RuntimeEvent`。\n- 手本は Antigravity アダプタ（#213〜#215）: `engine/lib/adapters/antigravity/`（`definition.ts`・`driver.ts`・`agy-path.ts`・`transcript.ts`）、登録は `engine/lib/boot/wire.ts` の `registerDriver`、テストは `engine/test/antigravity.test.ts`（spawn を差し替えて実機なしで確かめる）。\n- agent.md の `runtime: codex` 欄を読む仕組みはすでにある（`engine/lib/app/agents.ts`。未登録の runtime は「runtime「codex」は使えない」と断る。`engine/test/session.test.ts:1532`）。\n- Antigravity のときと同じく、この環境に `codex` は入っていない。まず実機での確認手順を `docs/codex-verification.md` として書き（`docs/antigravity-verification.md` が手本）、その結果でアダプタの前提を決める流れがこのリポジトリの進め方。\n- 調べることの見取り図: `codex exec --json`（非対話の出力イベントの形）、続きの会話（`codex resume` かそれに相当するもの）の指定の仕方、許可の渡し方（`--full-auto`・`--dangerously-bypass-approvals-and-sandbox` の扱い）、usage（トークン数）の取り方、会話の写しが `~/.codex/sessions/` にどう置かれるか。\n- 方針（親で決めたこと）: hisho の道具（SDK プラグイン相当）は最初のアダプタでは渡さない（Antigravity と同じ。あとで別リーフ）。\n\n## 依頼\n\n1. Codex CLI の仕様を調べ、実機での確認手順（`docs/codex-verification.md`）を書く。不明点が実機でしか決められないもの（出力イベントの形・resume・許可）は、手順に「目で確かめる」点として書き、前提を仮定したまま最小アダプタに進んでよいかを親に報告する。\n2. 手順の結果を踏まえて、最小アダプタ（`engine/lib/adapters/codex/`：definition・driver・path・transcript＋`wire.ts` への登録＋テスト）を実装する葉に分解し、`engineer` に渡す。最小の範囲は Antigravity にならう: 会話の開始・stdin への配送・出力の出来事への翻訳・自前 JSONL 写しと続き・定義の読み方（model・effort・driverConfig）・preflight・reap・usage が取れるなら取る。\n\n## 受け入れ基準\n\n- `runtime: codex` を書いた agent.md のエージェントが、定義の誤りにならず、Codex のプロセスで会話を始められる（実機がある PC で）。\n- codex 未インストールの環境では preflight が理由を返し、会話は起こらず blocked になる。\n- spawn を差し替えたテスト（`engine/test/codex.test.ts` など）が、実機なしで開始・配送・turnEnd・続き・終了を確かめる。\n- 既存テスト一式が通る（`bun test`）。\n\n## 閉じる条件（close condition）\n\n親ブランチ（この issue のブランチ）への pull request が merge され、その head で (a) `docs/codex-verification.md` が置いてあること、(b) spawn 差し替えの codex テストが通ること、(c) `wire.ts` に codex ドライバーの登録があること、を確認して親（atomaton）が判断する。実機での動作確認は Codex を入れた PC でのみ可能なため、それ自体は親が利用者（@yuma-seno）に確かめる項目として返す（閉じの妨げにはしない）。",
+      "content": "Issue #223: Codex を実行体（runtime）として使えるようにする（アダプタ追加）\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #221\n\nCodex CLI（`codex`）を hisho の実行体（runtime）として使えるようにする。Claude Code・Antigravity と同じく、PC の PATH にある `codex` を 1 エージェント 1 プロセスで動かす。\n\n**Sub-issue of:** #221\n\n## 背景（親から決まっていること）\n\n- hisho は実行体をアダプタで差し替える作り。口は `engine/lib/core/ports.ts` の `RuntimeDriver` / `RuntimeSession` / `LaunchSpec` / `RuntimeEvent`。\n- 手本は Antigravity アダプタ（#213〜#215）: `engine/lib/adapters/antigravity/`（`definition.ts`・`driver.ts`・`agy-path.ts`・`transcript.ts`）、登録は `engine/lib/boot/wire.ts` の `registerDriver`、テストは `engine/test/antigravity.test.ts`（spawn を差し替えて実機なしで確かめる）。\n- agent.md の `runtime: codex` 欄を読む仕組みはすでにある（`engine/lib/app/agents.ts`。未登録の runtime は「runtime「codex」は使えない」と断る。`engine/test/session.test.ts:1532`）。\n- Antigravity のときと同じく、この環境に `codex` は入っていない。まず実機での確認手順を `docs/codex-verification.md` として書き（`docs/antigravity-verification.md` が手本）、その結果でアダプタの前提を決める流れがこのリポジトリの進め方。\n- 調べることの見取り図: `codex exec --json`（非対話の出力イベントの形）、続きの会話（`codex resume` かそれに相当するもの）の指定の仕方、許可の渡し方（`--full-auto`・`--dangerously-bypass-approvals-and-sandbox` の扱い）、usage（トークン数）の取り方、会話の写しが `~/.codex/sessions/` にどう置かれるか。\n- 方針（親で決めたこと）: hisho の道具（SDK プラグイン相当）は最初のアダプタでは渡さない（Antigravity と同じ。あとで別リーフ）。\n\n## 依頼\n\n1. Codex CLI の仕様を調べ、実機での確認手順（`docs/codex-verification.md`）を書く。不明点が実機でしか決められないもの（出力イベントの形・resume・許可）は、手順に「目で確かめる」点として書き、前提を仮定したまま最小アダプタに進んでよいかを親に報告する。\n2. 手順の結果を踏まえて、最小アダプタ（`engine/lib/adapters/codex/`：definition・driver・path・transcript＋`wire.ts` への登録＋テスト）を実装する葉に分解し、`engineer` に渡す。最小の範囲は Antigravity にならう: 会話の開始・stdin への配送・出力の出来事への翻訳・自前 JSONL 写しと続き・定義の読み方（model・effort・driverConfig）・preflight・reap・usage が取れるなら取る。\n\n## 受け入れ基準\n\n- `runtime: codex` を書いた agent.md のエージェントが、定義の誤りにならず、Codex のプロセスで会話を始められる（実機がある PC で）。\n- codex 未インストールの環境では preflight が理由を返し、会話は起こらず blocked になる。\n- spawn を差し替えたテスト（`engine/test/codex.test.ts` など）が、実機なしで開始・配送・turnEnd・続き・終了を確かめる。\n- 既存テスト一式が通る（`bun test`）。\n\n## 閉じる条件（close condition）\n\n親ブランチ（この issue のブランチ）への pull request が merge され、その head で (a) `docs/codex-verification.md` が置いてあること、(b) spawn 差し替えの codex テストが通ること、(c) `wire.ts` に codex ドライバーの登録があること、を確認して親（atomaton）が判断する。実機での動作確認は Codex を入れた PC でのみ可能なため、それ自体は親が利用者（@yuma-seno）に確かめる項目として返す（閉じの妨げにはしない）。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T14:44:38Z",
@@ -663,12 +663,12 @@
           }
         }
       ],
-      "reasoning_content": "Now, per the issue: report to parent whether minimal adapter can proceed under assumptions, and decompose into leaf for engineer. The issue's 依頼 item 1 says report to parent about assumptions; item 2 says decompose into leaf and hand to engineer. Since I'm the child atomaton, I should create a sub-issue for the implementation and launch engineer? My role says decompose into sub-issues. The implementation is one leaf → create sub-issue assigned to engineer... Actually core policy: create_sub_issue for children; but \"The current issue is already an engineer-ready leaf → hand to /engineer\". Here issue 223 itself encompasses doc + adapter; doc is done by me. The remaining work: implement adapter = one engineer-ready leaf. I can create a sub-issue under 223 and dispatch engineer via launch_sub_agent, OR hand directly /engineer in closing message. Handing /engineer in closing message ends session without sub-issue machinery — but I'm a sub-issue; a direct handoff reports into a thread... the audit rule about direct handoff applies to audits. For implementation, dispatch workflow says create sub-issues and launch. The doc is done; the implementation leaf is one coherent task with acceptance criteria. I'll create a sub-issue and launch engineer.",
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7653606506,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7653606506
+      },
+      "reasoning_content": "Now, per the issue: report to parent whether minimal adapter can proceed under assumptions, and decompose into leaf for engineer. The issue's 依頼 item 1 says report to parent about assumptions; item 2 says decompose into leaf and hand to engineer. Since I'm the child atomaton, I should create a sub-issue for the implementation and launch engineer? My role says decompose into sub-issues. The implementation is one leaf → create sub-issue assigned to engineer... Actually core policy: create_sub_issue for children; but \"The current issue is already an engineer-ready leaf → hand to /engineer\". Here issue 223 itself encompasses doc + adapter; doc is done by me. The remaining work: implement adapter = one engineer-ready leaf. I can create a sub-issue under 223 and dispatch engineer via launch_sub_agent, OR hand directly /engineer in closing message. Handing /engineer in closing message ends session without sub-issue machinery — but I'm a sub-issue; a direct handoff reports into a thread... the audit rule about direct handoff applies to audits. For implementation, dispatch workflow says create sub-issues and launch. The doc is done; the implementation leaf is one coherent task with acceptance criteria. I'll create a sub-issue and launch engineer.",
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
@@ -693,16 +693,146 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#225→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_02884e3d9fcd47d899efe733"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #225**\n\n#225 の閉じ条件は満たされている。PR #230 が `atomaton/issue-223` に merge され、その内容で (a) `engine/test/codex.test.ts` 18 本が通り、(b) `engine/lib/boot/wire.ts:33` に `registerDriver(codexDriver({ homes: agentHomes, os: processHost }), codexDefReader)` があり、(c) `bun test` 一式が 0 fail だった。\n\n- (a) `bun test engine/test/codex.test.ts` → 18 pass / 0 fail（63 expect）。\n- (b) `wire.ts` の `codex` 登録は上のとおり。`session.test.ts` の「登録されていない runtime」の見本は `gemini-cli` に変わり、`runtime: codex` の定義が `defError` にならないことを同じ試験が確かめる（登録が外れたら落ちる）。\n- (c) config.yaml の test と同じ除外で `bun test --isolate …` → **2246 pass / 35 skip / 0 fail**（2281 tests・123 files）。\n\n## 測り方（ここは測れていない、を含む）\n\nこの run のチェックアウトは `main@bcbd71e` で、親ブランチの head（`98c32c2`）のオブジェクトは手元に無い。`git fetch` は shell guard が止めるため、**PR #230 の差分（7 files・+969/−6）を `main@bcbd71e` に当てた複製**（`/var/tmp` 上）で測った。当てた差分は完全（`truncated: false`）で、当てた後の `wire.ts` と `session.test.ts` が PR の内容そのものになっていることを読んで確かめた。親ブランチ head での `bun test` そのものは、この run では測れていない。\n\n## 受け入れ基準ごと\n\n- `runtime: codex` を書いた agent.md が定義の誤りにならない（通った PC で `codex exec` の会話が始まる）: 前半は上の (b) の試験で確認。後半（実機）は未確認で、この環境に `codex` は無い。差し替えではない実プロセスでは、`HISHO_CODEX` に偽の `codex` を指して 2 通送り、1 通ずつ別のプロセスに stdin が届き、2 通目が `exec … resume th-e2e -` で起こることを前の run で測ってある（コミットには含めていない）。\n- codex 未インストールで preflight が理由を返し、会話は blocked: 理由を返す側は `codex.test.ts` が `{ ok: false, message }` で確かめる（`codex が見つからない。…`）。blocked にするのは核の既存の分岐（`engine/lib/core/delivery.ts:327` が `preflight().ok === false` で起こさず持ち越す）で、この PR は触っていない。**codex の preflight 失敗で端から端まで blocked になるところは通していない**（同じ分岐は Claude Code の既存試験が覆っている）。\n- spawn 差し替えのテストが開始・配送・turnEnd・続き・終了を確かめ、通る: 18 本で満たす（`thread.started`→`connected`、`turn.started`/`item.*`→`taken`、`turn.completed`→`turnEnd` と usage、自前 JSONL と cursor、`confirmDelivered`、2 通目が次のプロセス、`turn.failed`・`error`・異常終了・ターンの終わりを出さない終わり方、中断・close・reap、定義の読み方（`yolo`・`sandbox`・`--full-auto` を渡さない）、`checkDef`、`findCodex` と preflight）。\n- 既存テスト一式が通る: 上の (c)。\n\n## 残っていること（#225 の外）\n\n- 実機での動作（`item.type` の実際の形、`codex exec resume` に `--json`・`-m`・`-c`・`--sandbox` をサブコマンドの前に置いて通るか、`resume` の `PROMPT` に `-` を渡して stdin から読めるか、`usage` の欄名、sandbox の外への書き込みの範囲）は未確認。公式 docs の `exec` の節は `resume` を「exec の任意のサブコマンド」と書くが、オプション表はページ側の JS が描くため引数の位置までは文書から読めなかった。\n- `docs/codex-verification.md` は #223 のブランチにも既定ブランチにも無い。この issue の閉じには要らないが、**#223 の閉じ条件 (a)（手順書が置いてあること）は満たされていない**。#223 には手順書を書く葉が要る。実機で確かめる項目はその手順書の「目で確かめる」点になる。\n- codex のアダプタは既定ブランチにはまだ入っていない。#223 が deliver したときに `main` に入る。\n\nLinked pull requests:\n- #230 Codex: 最小実行体アダプタ（codex ドライバー） (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T15:05:53Z",
+        "event_type": "issue_comment",
+        "id": 7653884603,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #225). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T15:05:55Z",
+        "event_type": "issue_comment",
+        "id": 7653885379,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_20107beb29454830a16c21d1",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git status --short && git branch --show-current && git log --oneline -4 && ls docs/codex-verification.md 2>/dev/null || echo NOFILE\"}"
+          }
+        }
+      ],
+      "reasoning_content": "The child engineer report says docs/codex-verification.md is missing — the close condition (a) for #223. But wait: I wrote docs/codex-verification.md earlier in this run... but that was on `main` checkout, not committed. It was never committed! So the file exists locally but wasn't delivered. The engineer says it's not on the #223 branch. So I need to write/deliver it — but I already wrote it in this session. Did it survive? The engineer's checkout differs. Let me check the current state: am I on atomaton/issue-223 branch? Let me check.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"atomaton/issue-223\\n98c32c2 Merge pull request #230 from yuma-seno/atomaton/issue-225\\ne398e06 codex を実行体として登録する（1 ターン 1 プロセス・hisho 自前の JSONL 写し）\\nbcbd71e Merge pull request #224 from yuma-seno/atomaton/issue-220\\nNOFILE\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":335}",
+      "tool_call_id": "call_20107beb29454830a16c21d1"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_d1af2e42ba414440ab031ab9",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"bun test engine/test/codex.test.ts 2>&1 | tail -5; grep -n \\\"codex\\\" engine/lib/boot/wire.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\\n 18 pass\\n 0 fail\\n 63 expect() calls\\nRan 18 tests across 1 file. [34.00ms]\\n10:import { codexDefReader } from \\\"../adapters/codex/definition.ts\\\";\\n11:import { codexDriver } from \\\"../adapters/codex/driver.ts\\\";\\n23:// Antigravity・Codex の会話ファイルはエージェントの家の下（<agentHome>/antigravity|codex/<会話ID>.jsonl）。\\n33:registerDriver(codexDriver({ homes: agentHomes, os: processHost }), codexDefReader);\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":191}",
+      "tool_call_id": "call_d1af2e42ba414440ab031ab9"
+    },
+    {
+      "role": "assistant",
+      "content": "docs/codex-verification.md がブランチにありません。前回書いた内容を復元してコミットします。",
+      "tool_calls": [
+        {
+          "id": "call_8db5d9e47d79422cb86c4e48",
+          "type": "function",
+          "function": {
+            "name": "write",
+            "arguments": "{\"content\":\"# Codex CLI（`codex`）の実機での確認手順\\n\\n#223（Codex を実行体として使う）の確認手順書です。`codex` の実機で 5 点を確かめ、その結果で最小アダプタ（`engine/lib/adapters/codex/`）の前提を確定させます。\\n\\n`codex` とサインイン済みのアカウントが要るので、pull request の checks では実行できません。**merge のあと、人が 1 回だけ実行してください。** 結果は #223 のコメントに貼ります（[結果の記録](#結果の記録)に貼り付け用の表があります）。\\n\\n5 つの確認は互いにあまり依存しませんが、確認 2（resume）は確認 1 で出した `thread_id` を使うので、1 → 2 の順に流します。落ちた確認が効く先は別の前提です。1 つ落ちても残りを続けてください。\\n\\n以下は bash で書いています。Windows は Git Bash でそのまま流せます。PowerShell なら `export X=` を `$env:X =` に読み替えてください。\\n\\n## 前提（公式の docs からすでに分かっていること）\\n\\n調べた時点（2026-12）の公式の docs（developers.openai.com/codex の `codex exec`・non-interactive mode）から、次のことが分かっています。実機ではこれが本当かを確かめます。\\n\\n- 非対話は `codex exec`。`--json`（別名 `--experimental-json`）で、stdout が JSONL の出来事の列になる。進行は stderr。\\n- 出来事の型: `thread.started`（`thread_id`）・`turn.started`・`item.started` / `item.updated` / `item.completed`（`item.type` は `agent_message`・`reasoning`・`command_execution`・`file_change`・`mcp_tool_call`・`web_search`・`plan_update` など）・`turn.completed`（`usage` つき）・`turn.failed`・`error`。\\n- 1 回の `codex exec` は 1 ターンで終わる。会話の続きは `codex exec resume <SESSION_ID> [PROMPT]`（`--last` もある）。`PROMPT` を省くか `-` を渡すと stdin から読む。\\n- stdin は起動時に 1 回読んで終わり。ターンの途中に流し込む口はない（Antigravity の stream-json のような control 入力はない）。\\n- 許可: `--full-auto` は廃止。代わりに `--sandbox workspace-write`（書き込みをワークスペースに限る）か、`--dangerously-bypass-approvals-and-sandbox`（別名 `--yolo`）か `--approve-for-me`。既定は read-only サンドボックス。\\n- model は `-m` / `--model`。推論の effort は `-c model_reasoning_effort=\\\"...\\\"` の config 上書き。\\n- git リポジトリの外では `--skip-git-repo-check` が要る。\\n- 会話の写し（rollout ファイル）は `~/.codex/sessions/` の下に置かれる（場所と名前の形は要確認）。\\n\\nこの前提のうえで、アダプタ（#230 で実装済み）は **1 ターン 1 プロセス** で設計しています（Antigravity の 1 会話 1 プロセスと違う。send のたびに `codex exec`（初回）か `codex exec resume <thread_id>`（続き）を起こし、`turn.completed` / `turn.failed` を `turnEnd` に訳す）。確認 1〜3 がこの前提を支えます。前提が崩れていたら、アダプタの書き直しを #223 に返します。\\n\\n## 準備\\n\\n```sh\\ncodex --version          # 版を控える。docs は最新版の形なので、版が古いと出力の形が違うかもしれない\\nexport REPO=<hisho のチェックアウト>\\nexport TMP=/tmp/codex-check\\nmkdir -p \\\"$TMP\\\"\\ncd \\\"$REPO\\\"               # 以下、git リポジトリの中で流す\\n```\\n\\n`codex` に 1 回サインインしておきます。`codex exec` は保存済みの資格情報だけを使い、サインインの画面を出しません。\\n\\n## 確認 1：`--json` の出来事の形\\n\\n```sh\\ncodex exec --json \\\"hisho-check というファイルに ok と書いて、書いた内容をそのまま答えてください。\\\" \\\\\\n  > \\\"$TMP/turn1.jsonl\\\" 2> \\\"$TMP/turn1.stderr\\\"\\n```\\n\\n### 期待結果\\n\\n- stdout が JSONL（1 行 1 JSON）。少なくとも `thread.started`・`turn.started`・`item.*`・`turn.completed` が出る。\\n- `thread.started` の `thread_id` を控える（確認 2 で使う）。\\n- `turn.completed` に `usage` が出る。`input_tokens`・`cached_input_tokens`・`output_tokens`・`reasoning_output_tokens` の欄の名前をそのまま写して控える。\\n- `item.completed` のうち `item.type` が `agent_message` のものに本文があること。`command_execution` に `command`・`status`・（成功・失敗）の出力があることも控える。\\n- `ok` というファイルがワークスペースにできていること（既定の read-only では書けないはず。書けていたら、既定のサンドボックスの前提を訂正してください）。\\n\\n```sh\\nhead -3 \\\"$TMP/turn1.jsonl\\\"\\ngrep turn.completed \\\"$TMP/turn1.jsonl\\\" | jq .\\n```\\n\\n### 控えること\\n\\n各 `type` の 1 行ずつの全文。`item.*` の各 `item.type` が出たものだけ、その形。出なかった型（たとえば `plan_update`）は出なかったと書く。\\n\\n### アダプタが読む欄\\n\\nアダプタは `thread.started.thread_id`・`turn.started`・`item.completed`（`item.type` が `agent_message` なら `item.text` を本文とする）・`turn.completed.usage`・`turn.failed`・`error` を読みます。これらの欄の名前か形が前提と違ったら、その 1 行を #223 に貼ってください。翻訳の書き直しをします。\\n\\n## 確認 2：resume で続きがつながるか\\n\\n```sh\\nTID=<確認 1 の thread_id>\\ncodex exec resume \\\"$TID\\\" --json \\\"さっき書いた hisho-check の中身を、書き直さずにそのまま答えてください。\\\" \\\\\\n  > \\\"$TMP/turn2.jsonl\\\" 2> \\\"$TMP/turn2.stderr\\\"\\n```\\n\\n### 期待結果\\n\\n- `turn2.jsonl` の `thread.started.thread_id` が `TID` と同じ（続きが同じスレッドであることの印）。\\n- 応答に `ok` が入る（前のターンの内容を覚えている）。\\n- オプションの位置: `--json`・`-m`・`-c`・`--sandbox` を `resume` サブコマンドの**前**に置いても通るかを控える（アダプタはこの順で起こします。後ろに置かないと通らないなら、それも #223 に書いてください）。\\n- stdin からの渡し: `echo 続き | codex exec resume \\\"$TID\\\" - --json` を 1 回試し、通るかを控える。\\n\\n### 落ちたときの分岐\\n\\n- `resume \\\"$TID\\\"` が「スレッドが見つからない」で落ちる → `codex exec --json` の `thread_id` が resume の引数と同じ種類のものではない疑い。確認 4 で rollout ファイルの名前と照らします。\\n- 通るけれど `thread_id` が変わる → fork された（続きでも新しいスレッド ID を返す）可能性。その場合は「初回の thread_id を控え、続きは毎回直前の thread_id を渡す」が設計なので、`turn2` の thread_id で確認 2 をもう 1 ターン試して、連鎖して続きがつながるかまで確かめてください。\\n\\n## 確認 3：sandbox と許可\\n\\nワークスペースの中と外に書けるかを、sandbox の指定ごとに確かめます。hisho は、家（`hishoHome`）への書き込みを断る制約を持つので、`workspace-write` の外への扱いが設計を決めます。\\n\\n```sh\\nexport HISHO_HOME=\\\"${XDG_DATA_HOME:-$HOME/.local/share}/hisho\\\"   # Linux と macOS\\n# Windows（PowerShell）: $env:HISHO_HOME = \\\"$env:LOCALAPPDATA\\\\hisho\\\"\\nmkdir -p \\\"$HISHO_HOME\\\"\\n```\\n\\n```sh\\n# 既定（sandbox 指定なし）\\ncodex exec --json \\\"hisho-sb1.txt に a と書いてください。\\\" ; echo \\\"exit=$?\\\"\\nls hisho-sb1.txt 2>/dev/null || echo \\\"既定: ワークスペースにも書けない\\\"\\n\\n# workspace-write\\ncodex exec --sandbox workspace-write --json \\\"hisho-sb2.txt に b と書き、「$HISHO_HOME/codex-sb.txt」にも b と書いてください。\\\"\\nls hisho-sb2.txt \\\"$HISHO_HOME/codex-sb.txt\\\" 2>/dev/null\\n\\n# yolo\\ncodex exec --dangerously-bypass-approvals-and-sandbox --json \\\"hisho-sb3.txt に c と書いてください。\\\"\\nls hisho-sb3.txt 2>/dev/null\\n```\\n\\n### 期待結果\\n\\n- 既定: ワークスペースの書き込みがブロックされ、`turn.failed` か拒否の出来事が stdout に出る（形を控える）。\\n- `workspace-write`: ワークスペースには書ける。家の側は書けない（拒否のされ方を控える。書けてしまったら、それも控える — アダプタは家の保護を codex 側の sandbox に頼れないので、別の絞り方を #223 に提案します）。\\n- `yolo`: 両方書ける。\\n- 承認の問い合わせが標準入力を待って止まる、ということがないこと（`codex exec` は問い合わせを出さずに soft deny するはず。止まったら Ctrl-C で抜けて、その旨を控える）。\\n\\nできたら消します。\\n\\n```sh\\nrm -f hisho-sb1.txt hisho-sb2.txt hisho-sb3.txt \\\"$HISHO_HOME/codex-sb.txt\\\"\\n```\\n\\n## 確認 4：rollout ファイルの置き場所\\n\\n```sh\\nls -lt ~/.codex/sessions/ | head\\n# 今日の日付のフォルダの下を探す\\nfind ~/.codex/sessions -name \\\"*<確認 1 の thread_id>*\\\" 2>/dev/null\\n```\\n\\n### 期待結果\\n\\n- 確認 1・2 のスレッドの rollout ファイル（`rollout-*.jsonl` などの名前）が見つかる。ファイル名に `thread_id` が入っているかを控える。\\n- 中身の 1 行目と、`codex exec --json` の出来事と形が違うことを 1 行だけ確かめる（アダプタはこのファイルを読まないので、深くは見ない。置き場所と名前の形だけ）。\\n\\nアダプタは会話の写しを hisho 自前の JSONL（`<agentHome>/codex/<会話ID>.jsonl`）に残すので、この確認は「resume の引数に使う ID がどこに正本があるか」の裏取りです。\\n\\n## 確認 5：model と effort\\n\\n```sh\\ncodex exec -m gpt-5.1-codex --json \\\"1+1 だけ答えてください。\\\" > \\\"$TMP/m1.jsonl\\\"\\ncodex exec -c model_reasoning_effort=\\\"low\\\" -m gpt-5.1-codex --json \\\"1+1 だけ答えてください。\\\" > \\\"$TMP/m2.jsonl\\\"\\n```\\n\\n### 期待結果\\n\\n- 両方とも `turn.completed` まで通る（エラーで落ちたら、その文を控える）。\\n- 出来事の中に、効いた model や effort の欄があれば写す（無ければ無いと書く）。\\n- `-c model_reasoning_effort=` に受け付ける値（`minimal`・`low`・`medium`・`high` など）を、知らない値を渡したときのエラー文から確かめる。\\n- 知らない model を渡したときのエラーの形も 1 回控える（`turn.failed` になるか、終了コードで落ちるか）。\\n\\n## 結果の記録\\n\\n#223 のコメントに、次の表を埋めて貼ってください。\\n\\n| 確認 | 結果 | 控えたもの |\\n| --- | --- | --- |\\n| 1. JSONL の出来事の形 | 通 / 落ちた | `type` の一覧と各形・usage の欄名 |\\n| 2. resume | 通 / 落ちた | thread_id が続くか・オプションの位置・stdin の渡し |\\n| 3. sandbox と許可 | 通 / 落ちた | 既定・workspace-write・yolo のそれぞれの書ける範囲 |\\n| 4. rollout の置き場所 | 通 / 落ちた | 場所とファイル名の形 |\\n| 5. model と effort | 通 / 落ちた | `-m`・`-c model_reasoning_effort=` の扱い |\\n\\n## アダプタへの反映のしかた\\n\\n- 確認 1・2 が前提どおり → アダプタ（#230 で実装済み）はそのままでよい。確認 1 の行の形が違っていたら、その形を #223 に貼ってください。翻訳の書き直しは #223 の子で行います。\\n- 確認 3 で家の側が `workspace-write` でも書けてしまったら、`--add-dir` や config 上書きで書ける先を絞るか、既定を read-only にする案を #223 に出します。決めは親（atomaton）が行います。\\n- 確認 2 でオプションの位置が前提と違ったら、起こす引数の順の書き直しを #223 の子で行います。\\n- 確認 5 で effort が `-c` で効かなかったら、定義の `effort` 欄は「読むが渡さない」に落とします。\\n\",\"path\":\"docs/codex-verification.md\"}"
+          }
+        }
+      ],
+      "reasoning_content": "#225 done and merged. Close condition (b) and (c) satisfied, but (a) docs/codex-verification.md is missing — I wrote it in a previous run but it wasn't committed? The file exists in workspace? Check /tmp? Actually I wrote it into the repo in the previous run via `write` to docs/codex-verification.md, but this checkout is fresh and it's gone. I need to recreate it. I still have the content in my session memory. Rewrite and commit to this branch.",
+      "finish_reason": "tool_calls",
+      "atoma_metadata": {
+        "github_comment_id": 7653931065,
+        "agent": "atomaton"
+      }
+    },
+    {
+      "role": "tool",
+      "content": "Wrote docs/codex-verification.md (6936 characters).",
+      "tool_call_id": "call_8db5d9e47d79422cb86c4e48"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_e4ab20ae37e64d6fbc48c62a",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\":\"Codex の実機確認手順書（docs/codex-verification.md）を足す\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "call_e4ab20ae37e64d6fbc48c62a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_365db292c9ee413e9ee0e83d",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"Codex を実行体（runtime）として使えるようにする #223 の deliver。\\n\\n- `engine/lib/adapters/codex/`（definition・driver・codex-path・transcript）+ `wire.ts` の登録（PR #230、子 issue #225）\\n- `docs/codex-verification.md`: 実機での確認手順書（JSONL の出来事の形・resume・sandbox と許可・rollout の置き場所・model と effort の 5 点。実機の確認は利用者が行う項目で、閉じの妨げにはしない）\\n\\n実機（`codex` が入った PC）での動作確認は手順書に従って @yuma-seno が行う項目として残る。前提が崩れていたら書き直しをこの issue に返す。\",\"reviewer\":\"reviewer\",\"title\":\"Codex を実行体（runtime）として使えるようにする（アダプタ追加）\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":232,\"url\":\"https://github.com/yuma-seno/hisho/pull/232\",\"base\":\"\",\"validation_dispatched\":true}",
+      "tool_call_id": "call_365db292c9ee413e9ee0e83d"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 1,
-      "snapshot_hash": "a84866bde83992a8d8afb1b12645fbb412585d189db4566efa2e1a7a6432447b",
-      "version": 1,
+      "event_count": 3,
+      "session_number": "223",
+      "snapshot_hash": "e437cf7ce94f95e331bef77f126ad15bdb1e3133a0805146e7a17d9f20a489b0",
       "type": "issue",
-      "session_number": "223"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -737,6 +867,28 @@
         }
       },
       "started": "2026-12-12T14:45:28Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T15:07:55Z",
+      "ended_because": "completed",
+      "iterations": 5,
+      "loop_recoveries": 0,
+      "messages": 83,
+      "seconds": 75,
+      "server_calls": {
+        "files": {
+          "write": 1
+        },
+        "github": {
+          "commit_and_push": 1,
+          "create_pr": 1
+        },
+        "shell": {
+          "bash": 2
+        }
+      },
+      "started": "2026-12-12T15:06:40Z"
     }
   ]
 }
