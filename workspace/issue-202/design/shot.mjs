@@ -7,7 +7,7 @@ const body = readFileSync(bodyFile, 'utf8');
 const cssPath = process.env.CSS_PATH || '/home/runner/work/hisho/hisho/engine/public/style.css';
 const css = readFileSync(cssPath, 'utf8');
 const extra = extraCssFile && extraCssFile !== '-' ? readFileSync(extraCssFile, 'utf8') : '';
-const fontBase = 'file:///tmp/fonts/node_modules/@fontsource/noto-sans-jp/';
+const fontBase = 'file:///tmp/atomaton-workspace/design/fonts/node_modules/@fontsource/noto-sans-jp/';
 const html = `<!doctype html><html data-theme="${theme}"><head><meta charset="utf-8">
 <link rel="stylesheet" href="${fontBase}400.css"><link rel="stylesheet" href="${fontBase}600.css"><link rel="stylesheet" href="${fontBase}700.css">
 <style>${css}
@@ -31,7 +31,9 @@ writeFileSync(f, html);
 const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox', '--allow-file-access-from-files'] });
 const page = await browser.newPage({ viewport: { width: Number(width) + 80, height: 1200 }, deviceScaleFactor: 2 });
 await page.goto('file://' + f);
-await page.waitForTimeout(500);
+await page.evaluate(() => document.fonts.ready);
+await page.waitForTimeout(300);
+console.log('fonts', await page.evaluate(() => [document.fonts.status, document.fonts.check('16px "Noto Sans JP"')]));
 const box = await page.locator('.todo-dlg-box').boundingBox();
 await page.screenshot({ path: `/tmp/atomaton-workspace/design/${outPrefix}.png`, clip: box });
 console.log(outPrefix, JSON.stringify(box));
