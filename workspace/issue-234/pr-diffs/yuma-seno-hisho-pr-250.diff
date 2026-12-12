@@ -1,0 +1,1332 @@
+diff --git a/README.md b/README.md
+index df995531..2e72c170 100644
+--- a/README.md
++++ b/README.md
+@@ -68,7 +68,7 @@ hisho start
+ 
+ ## 入ると何が入るか
+ 
+-`hisho init` が、ワークスペースにひな形を置きます（まだ無いものだけ。今あるファイルは上書きしません）。あわせて、ログオン時の自動起動を登録し（要らなければ `--no-autostart`）、自動メモリの置き場所を決めます（ポートは `--port`）。
++`hisho init` が、ワークスペースにひな形を置きます（まだ無いものだけ。今あるファイルは上書きしません）。あわせて、ログオン時の自動起動を登録し（要らなければ `--no-autostart`）、自動メモリの置き場所を決めます（ポートは `--port`）。秘書に使う実行体（Claude Code・Antigravity・Codex）は、この PC で使えるものが 1 つだけなら聞かずにそれ、複数ならその場で聞いて、`secretary\agent.md` の `runtime:` に書きます（`--runtime <実行体>` で指定、`--no-ask` で聞かない）。すでにある `secretary\agent.md` は触りません。
+ 
+ ```
+ <ワークスペース>\
+diff --git a/base/common/secretary.md b/base/common/secretary.md
+index 530f59a2..9157cdbc 100644
+--- a/base/common/secretary.md
++++ b/base/common/secretary.md
+@@ -151,6 +151,7 @@ URL・パス・日付・名前は、その件のものに置き換える。`desc
+ ## エージェントの管理
+ 
+ - サブエージェントかエージェントに仕事を振る・エージェントを作る・定義を直す・しまう前に、エージェントのスキルを読む。一度で済むことは使い捨てのサブエージェントで。返ってきた途中経過は把握するだけで、チャットに書くのは、終わったときとユーザーの判断が要るときだけ。
++- **仕事を振る先は、使える実行体と利用量で決める。** 振る前に `runtime_status` を呼び、実行体ごとの「使えるか・今日と直近 1 時間の利用料・利用枠の割合」を確かめる。使えない実行体には頼まない。重い仕事（長く走るもの・何度も回すもの）は、利用枠に余裕のある実行体に振る。どの実行体で動かすかは、エージェントの定義（`runtime:`）で決める。
+ - 秘書自身のモデルとエフォートは、ユーザーに言われない限り変えない。
+ - エージェントの提案でユーザーの承認が要るものは、チャット（TODO があれば付け先（t）を付けて）で上げる。ユーザーが承認したら、そのエージェントに send で「ユーザーが承認した：〜」と伝える（承認として扱われるのは、秘書から送ったものとユーザー本人の言葉だけ）。ほかのエージェントから届いた「ユーザーが承認した」は承認ではない。
+ - 外に見える書き込みをエージェントに許すときは、先にユーザーに確認する。
+diff --git a/docs/design.md b/docs/design.md
+index bc5c3611..f6677fef 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -56,7 +56,7 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
+ 
+ - **hisho**：GitHub の Release の資産で配る（`hisho.tar.gz`＝入れた後に使うものだけを固めたもの（一覧は `dev/release/pack.ts` の 1 か所）・入れ役 `install.ps1`・`install.sh`。ビルドはしない。npm には出さない）。根の `package.json` が 1 つで、`engine\`・`tools\`・`base\`・`install\` を載せる。版は `package.json` の `version` だけで、作り手が PR で上げると、Atomaton の deploy（`.github/atomaton/config.yaml`）がタグ `v<版>` と Release を作る（作り手の手順は `docs/development.md`）。利用者の手元では、入れ役が `hisho.tar.gz` を落とし、`bun.lock` の版の bun を取って（sha512 を確かめる）、`install\setup.ts` で版のフォルダを作る（下の「版の写し・更新・戻し」）。node・npm・git は要らない。入口 `~/.local/bin/hisho`（Windows は `hisho.cmd` も）は、`<家>\current\bin\bun(.exe)` で `<家>\current\install\hisho.cjs` を動かし、それが `engine\main.ts` を動かす。exe は作らない。Claude Code は抱えず、利用者の `claude` を使う（`driver.ts` はいつも `findClaude()`。環境変数 `HISHO_CLAUDE` があればその場所の `claude.exe`・`cli.js`、なければ PATH の `claude`。SDK 同梱の exe には落ちない。依存は `--omit=optional --ignore-scripts` で入れるので、SDK が抱える exe は入らない）。見つからなければ、`preflight` が配達の前で止め、届け物は捨てずに持つ（`Sess.blocked`。見つかったら `reopenBlocked` が起こす）。[異常]（`alerts` の `claude:missing`）を、起動時と毎分の見回りで上げ下げする（`startup-check.ts` の `watchClaude`。入れ方は `claude-path.ts` の HINT）。あわせて起動時に `claude --version` を 1 回だけ確かめ、SDK の組（SDK の `package.json` の `claudeCodeVersion`）より古ければ知らせる（止めない）。道具（`gh-watch`）の bin は、版の写しの `bin\bun(.exe)` があればそれ、なければ PATH の `bun`（リポジトリから動かすとき）で動く。
+ - **ひな形**（`engine\template\`）：`hisho init [dir]` が、ワークスペースにないファイルだけを置く（今あるものは上書きしない。ひな形と違えば知らせる）。ひな形は層に分けて持つ：`common\`（道具に依らない：`secretary\agent.md`＝設定と書き足しの所だけ）、`claude-code\`（Claude Code 用：入口の `CLAUDE.md`）、`claude-code-<OS>\`（その OS でだけ置くもの。今は `claude-code-win32\secretary\{settings.json,.mcp.json}`）。層は重ならない（置き先の名前が重なれば、init は何も置かずに止まる）。組み込みのスキルはひな形に置かず、版のフォルダの `base\claude-code\plugins\hisho\skills\`（全員：`hisho:deck-making`・`hisho:receivers`・`hisho:writing`・`hisho:review-and-test`・`hisho:sources`）と `plugins\hisho-secretary\skills\`（秘書だけ：`hisho-secretary:onboarding`・`hisho-secretary:scheduling`・`hisho-secretary:checkups`・`hisho-secretary:agents`・`hisho-secretary:knowledge`）から、会話ごとにプラグインとして渡す（`lib/app/tool-kits.ts`）。版の写しの中なので更新のたびに入れ替わり、ワークスペースには置かない。直したいときは、ワークスペースの `skills-add\<プラグイン名>\<スキル名>\` に `before.md`・`after.md` を置く（起動のたびに、組み込みのスキルを写して前後に差し込み、`.hisho\plugins\<プラグイン名>\` をプラグインとして渡す。`lib/boot/skill-adds.ts`。フォルダ名がプラグイン名になるので、名前は変えない）。決まりの本文と合成したスキルは、`<!-- if:条件 -->`〜`<!-- /if:条件 -->` で囲んだ段を、OS（`win32`・`darwin`・`linux`）と使っている機能（`archive`＝保存庫の設定がある・`receivers`＝受信の部品がある）で外して書く（`lib/core/sections.ts`。入れ子はできず、知らない条件名は誤り）。OS は init を動かしたときに選ぶ（引数で差し替えられる）。リポジトリの中のファイルは全部 `.tmpl` で終わる名前にし（リポジトリで Claude Code を使う人にきまりとして読まれないため）、置くときに `.tmpl` を外す。決まりの本文は、ひな形ではなくエンジンの `base\`（`common\AGENTS.md`・`common\secretary.md`・`claude-code\claude-code.md`）に持ち、起動のたびと init のとき、ワークスペースの `.hisho\AGENTS.md`・`.hisho\claude-code.md` へ、中身が違うときだけ（tmp に書いて rename）書く（1 行目に「上書きされる。書き足しは CLAUDE.md へ」）。秘書の本文は `base\common\secretary.md` ＋ `secretary\agent.md` の本文（利用者の書き足しが後ろ。先頭の設定は `secretary\agent.md`）で、base が変われば定義の変更として本人に知らせる。`CLAUDE.md` に `@.hisho/AGENTS.md` の行が無い（古い全文のもの）・あるのに本文が無い状態は、init とサーバーの起動で確かめ、server.log と秘書への知らせに出す。置いたときの写しは `data\template-base\<版>-<中身の短いハッシュ>\`（層の名前を外し、`.tmpl` の名前のまま。版を上げなくても、ひな形の中身が変われば別の場所になる）。
+-- **`hisho init`** の流れ：ひな形を置く → `data\config.json` に port（既定 8790。許可するホスト名 `allowHosts` も）→ 場所を覚える → 自動メモリ（3 章）→ 自動起動（8 章。`--no-autostart` で省く）。ワークスペースの場所は `--workspace <dir>` → `HISHO_WORKSPACE` → 覚えた場所の順で決まる。
++- **`hisho init`** の流れ：ひな形を置く（置いたばかりの `secretary\agent.md` に、秘書の実行体を `runtime:` として書く。使える実行体が 1 つならそれ、複数なら聞く。Claude Code 以外を選んだときは、ひな形の `model:`（Claude Code の名前）は消す（codex は `-m`、agy は `--model` にそのまま渡すので、残すと起動しない）。`--runtime <実行体>` で指定・`--no-ask` で聞かない。既にある `agent.md` は触らない）→ `data\config.json` に port（既定 8790。許可するホスト名 `allowHosts` も）→ 場所を覚える → 自動メモリ（3 章）→ 自動起動（8 章。`--no-autostart` で省く）。ワークスペースの場所は `--workspace <dir>` → `HISHO_WORKSPACE` → 覚えた場所の順で決まる。
+ - **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`。この PC の HTML を PNG に撮る）。hisho と一緒に入る（別に入れる手順はない）。リマインド・休みの日・保存庫は、道具ではなくエンジンが持つ（ツール `remind_*`・`offday_*`・`archive_search`）。
+   - 道具は名前で呼ぶ。選んだ道具の `bin\` が、その会話の Bash の PATH に載るので、版ごとにパスが変わっても定義には名前だけを書く。bun が要る（hisho を入れると同梱の bun が入る）。
+   - 道具はエージェントごとに選ぶ：`agent.md` の先頭の `tools: [github-watch, render]`。書かなければ `hisho.tools` の `default: true`。知らない名前は定義の誤り（読めない定義と同じ扱い）。OS に合わないもの（`os` に入っていない）と、エンジンに組み込まれて無くなった `clock`・`chat-archive`（古い定義に残っている）は黙って外す。
+diff --git a/docs/usage.md b/docs/usage.md
+index 588f9594..1d24abe3 100644
+--- a/docs/usage.md
++++ b/docs/usage.md
+@@ -6,11 +6,11 @@
+ 
+ | コマンド | 働き |
+ |---|---|
+-| `hisho init [dir]` | ワークスペースを作る（`--port`・`--no-autostart`）。打ち直すと、新しいひな形との違いを知らせる |
++| `hisho init [dir]` | ワークスペースを作る（`--port`・`--no-autostart`・`--runtime <実行体>`・`--no-ask`）。秘書に使う実行体を聞いて `secretary/agent.md` の `runtime:` に書く。打ち直すと、新しいひな形との違いを知らせる |
+ | `hisho start` | サーバーを起こす（見守り役が起き、サーバーを子として動かす。タスクトレイにアイコンが出る） |
+ | `hisho stop` | 止める |
+ | `hisho restart` | 起こし直す。作業の途中だった会話には「続きをやる」が届く |
+-| `hisho status` | 動いているか・一時停止中か・落ちて止まっているかを出す（動いていれば終了コード 0） |
++| `hisho status` | 動いているか・一時停止中か・落ちて止まっているかと、実行体ごとの有無（Claude Code・Antigravity・Codex の「使える／見つからない」）を出す（動いていれば終了コード 0） |
+ | `hisho run` | サーバーを前面で動かす（見守りなし。内部用） |
+ | `hisho send <宛先> [本文…]` | ほかの道具・スクリプトから、エージェントに依頼を送る（本文を省くか `-` にすると標準入力から読む） |
+ | `hisho audit` | 動かない TODO・待ちの食い違い・付け先のないメッセージなどの点検 |
+@@ -35,6 +35,8 @@
+ 
+ hisho は Claude Code を同梱しないので、この PC の `claude`（PATH にあるもの）を使います。見つからなければ、画面の通知と `hisho status` に [異常] を出します。届いたものは持っていて、見つかったら（毎分確かめます）届けます。PATH にない場所のものを使うときは、環境変数 `HISHO_CLAUDE` に `claude.exe` か `cli.js` の場所を渡します。Claude Code が Agent SDK の組より古いときも、起動のときに知らせます（動きは止めません）。
+ 
++`hisho status` は、実行体（Claude Code・Antigravity・Codex）それぞれについて `使える：<名前> <場所>` か `見つからない：<名前> <入れ方>` を 1 行ずつ出します。使える実行体が 1 つも無ければ、これまでどおり [異常] も出ます（どれかを入れて `hisho restart`）。Codex は `HISHO_CODEX`、Antigravity は `HISHO_AGY` で場所を渡せます。
++
+ ## Microsoft 365 をつなぐ
+ 
+ メール・Teams・予定表・会議・共有ファイルを秘書に読ませるには、Claude の設定のコネクタで Microsoft 365 をつなぎます。使っていなければ要りません。
+diff --git a/engine/lib/adapters/claude-code/definition.ts b/engine/lib/adapters/claude-code/definition.ts
+index 7b24b203..dbd7b913 100644
+--- a/engine/lib/adapters/claude-code/definition.ts
++++ b/engine/lib/adapters/claude-code/definition.ts
+@@ -40,7 +40,7 @@ const sigOf = (settings: unknown, parts: string) => sha(`${JSON.stringify(settin
+ export const claudeDefReader: DefReader = {
+   watched: ["settings.json"],
+   empty: { driverConfig: { plugin: false } satisfies ClaudeAgentConfig, sig: "" },
+-  secretaryDefault: { model: "opus", effort: "xhigh" },
++  secretaryDefault: { model: "opus", effort: "medium" },
+   read(dir, meta) {
+     let settings: Record<string, unknown> | undefined;
+     const sFile = join(dir, "settings.json");
+diff --git a/engine/lib/app/agents.ts b/engine/lib/app/agents.ts
+index eae5ecd6..b01d002e 100644
+--- a/engine/lib/app/agents.ts
++++ b/engine/lib/app/agents.ts
+@@ -7,7 +7,7 @@ import { join } from "node:path";
+ import { diffAgents } from "../core/agent-diff.ts";
+ import { cleanPj, withPj } from "../core/agent-pj.ts";
+ import type { Agent, DefReader } from "../core/agent-types.ts";
+-import { AGENTS_DIR, agentDir, agentRel, NAME_RE, SECRETARY } from "./paths.ts";
++import { AGENTS_DIR, agentDir, agentRel, DEFAULT_RUNTIME, NAME_RE, SECRETARY } from "./paths.ts";
+ import { readText, stripBom } from "../core/read-text.ts";
+ import { forget, peek, peekRetired, rec, saveSoon, unretire } from "./record.ts";
+ import { restoreTools, toolsOf } from "./tool-kits.ts";
+@@ -23,7 +23,6 @@ export type DefEvents = {
+   removed(name: string): void; // しまわれた（フォルダが agents\ から消えた）
+ };
+ 
+-export const DEFAULT_RUNTIME = "claude-code";
+ // 使える実行体（登録されていない runtime は、定義の誤りとして知らせる）
+ const readers = new Map<string, DefReader>();
+ export const registerRuntime = (id: string, r: DefReader) => void readers.set(id, r);
+diff --git a/engine/lib/app/paths.ts b/engine/lib/app/paths.ts
+index e8659030..c84291da 100644
+--- a/engine/lib/app/paths.ts
++++ b/engine/lib/app/paths.ts
+@@ -21,6 +21,7 @@ export const INBOX_FILE = join(DATA, "inbox.json"); // 保存庫の新着を、
+ export const ARCHIVE_STATUS_FILE = join(DATA, "archive-status.json"); // 保存庫の見回り（新着の子・受信機の親）の今の様子（サーバーが書き、hisho status が読む）
+ 
+ export const SECRETARY = "secretary";
++export const DEFAULT_RUNTIME = "claude-code"; // 定義が runtime を書いていないときの実行体（秘書の既定。実行体の名前は adapters の id）
+ export const AGENTS_DIR = join(ROOT, "agents");
+ export const NAME_RE = /^[a-z][a-z0-9-]*$/; // エージェント名（_ で始まるフォルダは読まない）
+ 
+diff --git a/engine/lib/app/runtime-status.ts b/engine/lib/app/runtime-status.ts
+new file mode 100644
+index 00000000..4044137c
+--- /dev/null
++++ b/engine/lib/app/runtime-status.ts
+@@ -0,0 +1,22 @@
++// 実行体ごとの状況（秘書にだけ渡す道具 runtime_status の材料）：使えるかと、今日・直近 1 時間の利用料。
++// 使えるかの判定（boot/executables.ts の findExecutables）は、層の決まりで app から読めないので、組み立て（boot/wire.ts）から差し込んでもらう。
++// 金額は出さない（spend.ts の方針どおり、トークン数と割合だけ）
++import type { RuntimeReport } from "../core/ports.ts";
++import { lastLimits, spendByRuntime } from "./spend.ts";
++
++// 判定口の返り（boot/executables.ts の Executable と同じ形。app から boot を読めないので、形だけここに書く）
++export type Found = { id: string; label: string; ok: boolean; message?: string };
++
++let find: (() => Found[]) | null = null;
++export const setExecutableFinder = (f: () => Found[]) => void (find = f);
++
++export function runtimeReport(now = new Date()): RuntimeReport {
++  if (!find) throw new Error("実行体の判定口が組み込まれていない（boot/wire.ts の setExecutableFinder が要る）");
++  const used = new Map(spendByRuntime(now).map((u) => [u.runtime, u]));
++  const zero = () => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
++  const rows = find().map((e) => {
++    const u = used.get(e.id);
++    return { id: e.id, label: e.label, ok: e.ok, message: e.message, day: u?.day ?? zero(), hour: u?.hour ?? zero() };
++  });
++  return { rows, limits: lastLimits() };
++}
+diff --git a/engine/lib/app/session.ts b/engine/lib/app/session.ts
+index 0067a5b2..7512d379 100644
+--- a/engine/lib/app/session.ts
++++ b/engine/lib/app/session.ts
+@@ -1,7 +1,7 @@
+ // 会話（1 エージェントに 1 本）をつなぐ所：核（core/delivery.ts の Sess）に、実行体（adapters/claude-code）・定義・記録・画面・通知をつなぐ。
+ // 会話の中身（配達・失敗・閉じる判定）は核にある。ここは、会話を取り出す・作り直す・しまう・中継する・利用枠を取る
+ import { randomUUID } from "node:crypto";
+-import { agents, DEFAULT_RUNTIME, defHash, defRel, labelOf, registerRuntime, secretaryBaseOpenPath, type Agent } from "./agents.ts";
++import { agents, defHash, defRel, labelOf, registerRuntime, secretaryBaseOpenPath, type Agent } from "./agents.ts";
+ import { memoryDir } from "../core/memory-dir.ts";
+ import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type DeliveryEnv, type Task } from "../core/delivery.ts";
+ import { serverNote, wrap } from "../core/envelope.ts";
+@@ -12,7 +12,7 @@ import type { DefReader } from "../core/agent-types.ts";
+ import { changed } from "../web/hub.ts";
+ import { appHome } from "../os/app-home.ts";
+ import { lowMemory } from "../os/proc.ts";
+-import { agentDir, agentRel, ROOT, SECRETARY } from "./paths.ts";
++import { agentDir, agentRel, DEFAULT_RUNTIME, ROOT, SECRETARY } from "./paths.ts";
+ import { paused, setPaused } from "./pause.ts";
+ import { flush, isNewer, rec, save, saveSoon } from "./record.ts";
+ import { recordLimits, recordUsage } from "./spend.ts";
+diff --git a/engine/lib/app/spend.ts b/engine/lib/app/spend.ts
+index d3ed306a..d86480bb 100644
+--- a/engine/lib/app/spend.ts
++++ b/engine/lib/app/spend.ts
+@@ -1,16 +1,19 @@
+ // 使用量の控え。使用量のダイアログ（usage.js）に、エージェントごとの割合と推移、利用枠（5 時間・週間）の推移を出す。
+ // エージェントごと：出どころは実行体が渡す使用量（TurnUsage）。Claude Code の結果（result）の modelUsage は、会話ごとの累計（cumulative）で、再開した会話は控えてあった累計から続く。累計は、
+-// その会話で前に見た累計との差を、そのエージェントの、その日（days）と、その 10 分（slots）に足す。控えは data/spend.json（入れ直しても消さない）。
++// その会話で前に見た累計との差を、そのエージェント・その実行体の、その日（days）と、その 10 分（slots）に足す。控えは data/spend.json（入れ直しても消さない）。
++// 実行体ごと：鍵はエージェント名と実行体（runtime）の組。前の形（実行体のない記録）は既定の実行体の分として読む（古い分は KEEP_DAYS の日が巡って消える）。
+ // 割合の重みには、Claude Code の見積もり（costUSD。モデルごとの単価で重みを付けたもの）を使う。金額は画面に出さない（サブスクなので）。
+ // modelUsage にはサブエージェント（Task）の分も入るので、呼んだエージェントに入る。
+ // 利用枠：サーバーが 5 分ごとに取る値（session.ts の refreshUsage）を、変わったとき（変わらなくても 30 分ごと）に limits に控える。
+ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+ import { join } from "node:path";
+ import type { TurnUsage } from "../core/ports.ts";
+-import { DATA } from "./paths.ts";
++import { DATA, DEFAULT_RUNTIME } from "./paths.ts";
+ import { log } from "../core/util.ts";
+ 
+ export type Tally = { cost: number; input: number; output: number; cacheRead: number; cacheWrite: number };
++// 金額（cost）を除いた分。秘書に渡す道具（runtime_status）には金額を出さない
++export type Tokens = Omit<Tally, "cost">;
+ type Limit = { at: string; f: number | null; w: number | null }; // f は 5 時間、w は週間の割合（%）
+ type Store = { days: Record<string, Record<string, Tally>>; slots: Record<string, Record<string, Tally>>; slotsFrom: string; limits: Limit[]; seen: Record<string, { at: string; models: Record<string, Tally> }> };
+ const KEYS: (keyof Tally)[] = ["cost", "input", "output", "cacheRead", "cacheWrite"];
+@@ -23,10 +26,19 @@ export const LIMIT_EVERY = 30 * 60_000; // 利用枠が変わらなくても控
+ const KEEP_SEEN_DAYS = 31; // 会話ごとの累計の控え（Claude Code が会話ファイルを消すのは 30 日）
+ 
+ const zero = (): Tally => ({ cost: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
++const zeroTokens = (): Tokens => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
+ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
+ export const dayOf = (d = new Date()) => d.toLocaleDateString("sv-SE"); // PC の時計の日付（YYYY-MM-DD）
+ const slotOf = (t: number) => Math.floor(t / SLOT) * SLOT;
+ 
++// 控え（days・slots）の鍵：エージェント名と実行体。前の形（実行体のない記録）は既定の実行体の分として読む
++const KEY = "\u0000";
++const keyOf = (agent: string, runtime: string) => `${agent}${KEY}${runtime}`;
++const keyParts = (key: string) => {
++  const i = key.indexOf(KEY);
++  return i < 0 ? { agent: key, runtime: DEFAULT_RUNTIME } : { agent: key.slice(0, i), runtime: key.slice(i + 1) };
++};
++
+ // slotsFrom：細かい控え（slots）と利用枠の控え（limits）を取り始めた時刻（前の形の控えを読んだときは、読んだ時刻）。
+ // 使っていなかった間に古い控えが消えても、数え始めがずれないように、控えの中に持つ
+ const empty = (): Store => ({ days: {}, slots: {}, slotsFrom: new Date().toISOString(), limits: [], seen: {} });
+@@ -52,10 +64,10 @@ function saveSoon() {
+   timer ??= setTimeout(write, 2000);
+ }
+ 
+-// 結果が届いたら呼ぶ。fresh は、この会話をこのプロセスで新しく始めたか（/clear で ID が変わったときも）。
++// 結果が届いたら呼ぶ。fresh は、この会話をこのプロセスで新しく始めたか（/clear で ID が変わったときも）。runtime は、その会話を動かしている実行体。
+ // 初めて見る会話のうち、再開したものは、今の累計を起点にするだけで足さない（前の日々の分を、今日に数えないように）
+ // 実行体が渡す使用量（TurnUsage）：cumulative が true なら会話ごとの累計（差を取る）、false ならこのターンの分（そのまま足す）
+-export function recordUsage(agent: string, sessionId: string, usage: TurnUsage, fresh: boolean, now = new Date()) {
++export function recordUsage(agent: string, runtime: string, sessionId: string, usage: TurnUsage, fresh: boolean, now = new Date()) {
+   if (!sessionId || !usage || typeof usage.byModel !== "object" || !usage.byModel) return;
+   // 落ちた・起動に失敗したときの結果は 0 が入っていることがある。起点を 0 にすると、次の結果で累計を丸ごと足してしまうので、見なかったことにする
+   if (!Object.values(usage.byModel).some((u) => num(u?.cost) || num(u?.input) || num(u?.output))) return;
+@@ -76,8 +88,9 @@ export function recordUsage(agent: string, sessionId: string, usage: TurnUsage,
+     for (const k of KEYS) add[k] += reset ? cur[k] : cur[k] - prev[k];
+   }
+   if (KEYS.some((k) => add[k] > 0)) {
+-    const day = ((store.days[dayOf(now)] ??= {})[agent] ??= zero());
+-    const slot = ((store.slots[slotOf(now.getTime())] ??= {})[agent] ??= zero());
++    const key = keyOf(agent, runtime);
++    const day = ((store.days[dayOf(now)] ??= {})[key] ??= zero());
++    const slot = ((store.slots[slotOf(now.getTime())] ??= {})[key] ??= zero());
+     for (const k of KEYS) (day[k] += add[k]), (slot[k] += add[k]);
+   }
+   prune(now);
+@@ -115,6 +128,7 @@ function prune(now: Date) {
+ //   since：日ごとの控えの最初の日。slotsSince：細かい控えを取り始めた時刻（1 時間・24 時間は、ここから数えている）
+ //   now：この時刻で数えた（画面は、グラフの右端をこれにする。見ている端末の時計がずれていても合うように）
+ // 1 時間・24 時間は 10 分きざみなので、今の 10 分を含む（1 時間なら 60〜70 分の）合計になる
++// 画面はエージェントごとなので、同じエージェントの実行体が変わった分はまとめる（実行体ごとに見たいときは spendByRuntime）
+ export function spendDetail(now = new Date()) {
+   const t = now.getTime();
+   const rows = new Map<string, { agent: string; h1: Tally; h24: Tally; d7: Tally }>();
+@@ -130,22 +144,24 @@ export function spendDetail(now = new Date()) {
+   });
+   const days = dayList.map((d) => ({ d, by: {} as Record<string, number> }));
+   dayList.forEach((d, i) => {
+-    for (const [agent, x] of Object.entries(store.days[d] ?? {})) {
++    for (const [key, x] of Object.entries(store.days[d] ?? {})) {
++      const agent = keyParts(key).agent;
+       const r = row(agent);
+       for (const k of KEYS) r.d7[k] += x[k];
+-      days[i].by[agent] = x.cost;
++      days[i].by[agent] = (days[i].by[agent] ?? 0) + x.cost;
+     }
+   });
+   const h0 = new Date(now);
+   h0.setMinutes(0, 0, 0);
+   const hours = Array.from({ length: 24 }, (_, i) => ({ t: h0.getTime() - (23 - i) * 3600_000, by: {} as Record<string, number> }));
+-  for (const [k, byAgent] of Object.entries(store.slots)) {
+-    const s = Number(k);
++  for (const [slotKey, bySlot] of Object.entries(store.slots)) {
++    const s = Number(slotKey);
+     const hour = hours.find((x) => s >= x.t && s < x.t + 3600_000);
+-    for (const [agent, x] of Object.entries(byAgent)) {
+-      if (s + SLOT > t - 3600_000) for (const key of KEYS) row(agent).h1[key] += x[key];
+-      if (s + SLOT > t - 86400_000) for (const key of KEYS) row(agent).h24[key] += x[key];
+-      if (hour) hour.by[agent] = (hour.by[agent] ?? 0) + x.cost;
++    for (const [key, x] of Object.entries(bySlot)) {
++      const r = row(keyParts(key).agent);
++      if (s + SLOT > t - 3600_000) for (const k of KEYS) r.h1[k] += x[k];
++      if (s + SLOT > t - 86400_000) for (const k of KEYS) r.h24[k] += x[k];
++      if (hour) hour.by[r.agent] = (hour.by[r.agent] ?? 0) + x.cost;
+     }
+   }
+   return {
+@@ -159,6 +175,34 @@ export function spendDetail(now = new Date()) {
+   };
+ }
+ 
++// 実行体ごとの、今日と直近 1 時間の合計（金額は含めない）。秘書に渡す道具（runtime_status）が使う。
++// 前の形の控え（実行体のない記録）は、既定の実行体（DEFAULT_RUNTIME）の分として読む
++export function spendByRuntime(now = new Date()): { runtime: string; day: Tokens; hour: Tokens }[] {
++  const out = new Map<string, { runtime: string; day: Tokens; hour: Tokens }>();
++  const at = (key: string) => {
++    const { runtime } = keyParts(key);
++    let r = out.get(runtime);
++    if (!r) out.set(runtime, (r = { runtime, day: zeroTokens(), hour: zeroTokens() }));
++    return r;
++  };
++  const add = (to: Tokens, from: Tally) => {
++    for (const k of ["input", "output", "cacheRead", "cacheWrite"] as const) to[k] += from[k];
++  };
++  for (const [key, x] of Object.entries(store.days[dayOf(now)] ?? {})) add(at(key).day, x);
++  const t = now.getTime();
++  for (const [k, bySlot] of Object.entries(store.slots)) {
++    if (Number(k) + SLOT <= t - 3600_000) continue; // 1 時間より前のきざみは数えない（spendDetail の h1 と同じ幅）
++    for (const [key, x] of Object.entries(bySlot)) add(at(key).hour, x);
++  }
++  return [...out.values()];
++}
++
++// 直近に控えた利用枠の割合（5 時間・週間。%）。まだ取れていなければ null
++export function lastLimits() {
++  const l = store.limits.at(-1);
++  return l ? { at: l.at, fiveHour: l.f, weekly: l.w } : null;
++}
++
+ // 試験用：控えを差し替える・見る
+ export const _reset = (s: Partial<Store> = {}) => void (store = { ...empty(), ...s });
+ export const _store = () => store;
+diff --git a/engine/lib/app/tool-context.ts b/engine/lib/app/tool-context.ts
+index 1c6f0d45..7a96e973 100644
+--- a/engine/lib/app/tool-context.ts
++++ b/engine/lib/app/tool-context.ts
+@@ -11,6 +11,7 @@ import { relay, sessions, type Sess } from "./session.ts";
+ import { log } from "../core/util.ts";
+ import { pushNotifier } from "../web/push-notifier.ts";
+ import { setWork, work, workTime } from "./work.ts";
++import { runtimeReport } from "./runtime-status.ts";
+ 
+ export { TOOL_NAMES, toolInstructions };
+ const notifier = pushNotifier(); // 机の通知を並べて送る。会話ごとに作らない
+@@ -36,6 +37,7 @@ export function toolContextFor(self: Sess): ToolContext {
+     work,
+     setWork,
+     workTime,
++    runtimeReport,
+     changed,
+     log,
+   };
+diff --git a/engine/lib/boot/executables.ts b/engine/lib/boot/executables.ts
+new file mode 100644
+index 00000000..eb217321
+--- /dev/null
++++ b/engine/lib/boot/executables.ts
+@@ -0,0 +1,39 @@
++// 使える実行体（Claude Code・Antigravity・Codex）の有無を 1 か所で判定する。PATH の stat と、Windows の shim を読むだけ（spawn しない）。
++// 判定は各実行体の find（claude-path.ts・agy-path.ts・codex-path.ts）をそのまま使う：見つからないときの文も、driver が会話を止めるときと同じ文になる。
++// id は runtime の名前（agent.md の runtime: と同じ）。起動のたび・毎分の見回りに呼んでよい（hisho status・init の聞き取り・秘書への状況渡しが使う）
++// 置き場所が boot なのは、層の決まり（engine/test/boot.test.ts）で実行体の adapters を読めるのが boot だけだから（core・app は読めない）。
++// app（秘書へ渡す道具）から使うときは、ほかの口と同じく組み立て（boot）から渡す
++import { findAgy } from "../adapters/antigravity/agy-path.ts";
++import { findClaude } from "../adapters/claude-code/claude-path.ts";
++import { findCodex } from "../adapters/codex/codex-path.ts";
++
++export type ExecutableId = "claude-code" | "antigravity" | "codex";
++// 使える（path は起こすもの）か、見つからない（message は driver と同じ文）か
++export type Executable =
++  | { id: ExecutableId; label: string; ok: true; path: string }
++  | { id: ExecutableId; label: string; ok: false; message: string };
++
++// 表示名（hisho status の行と、秘書に渡す文で使う）
++const LABEL: Record<ExecutableId, string> = { "claude-code": "Claude Code（claude）", antigravity: "Antigravity CLI（agy）", codex: "Codex CLI（codex）" };
++
++const found = (id: ExecutableId, path: string): Executable => ({ id, label: LABEL[id], ok: true, path });
++const missing = (id: ExecutableId, message: string): Executable => ({ id, label: LABEL[id], ok: false, message });
++
++// 3 つの実行体を、秘書の既定（claude-code）から順に判定する。env・platform は試験のために渡せる
++export function findExecutables(env: Record<string, string | undefined> = process.env, platform: string = process.platform): Executable[] {
++  const claude = findClaude(env, platform);
++  const agy = findAgy(env, platform);
++  const codex = findCodex(env, platform);
++  return [
++    claude.ok ? found("claude-code", claude.launch.path) : missing("claude-code", claude.message),
++    agy.ok ? found("antigravity", agy.path) : missing("antigravity", agy.message),
++    codex.ok ? found("codex", codex.launch.path) : missing("codex", codex.message),
++  ];
++}
++
++// hisho status に出す行（実行体ごとに 1 行）。1 つも使えなければ、現行どおり [異常] を 1 行足す
++export function executableLines(list: Executable[]): string[] {
++  const lines = list.map((e) => (e.ok ? `使える：${e.label} ${e.path}` : `見つからない：${e.label} ${e.message}`));
++  if (!list.some((e) => e.ok)) lines.push("[異常] 使える実行体が 1 つも見つからない（Claude Code・Antigravity・Codex のどれも入っていない。会話が動かないので、どれかを入れて hisho restart）");
++  return lines;
++}
+diff --git a/engine/lib/boot/init.ts b/engine/lib/boot/init.ts
+index e050c7ba..9a120480 100644
+--- a/engine/lib/boot/init.ts
++++ b/engine/lib/boot/init.ts
+@@ -1,5 +1,7 @@
+ // hisho init [dir] ：ワークスペースを作る（ひな形を置く・記録の置き場を作る・場所を覚える・自動メモリ・自動起動）
+-//   hisho init [dir] [--port 8790] [--no-autostart]
++//   hisho init [dir] [--port 8790] [--no-autostart] [--runtime <実行体>] [--no-ask]
++// - 秘書の実行体（runtime）は、使える実行体（boot/executables.ts の findExecutables）から決める。1 つだけなら聞かずにそれ、複数なら番号で聞く（--runtime で指定・--no-ask で聞かない）。
++//   決めた名前は、置いたばかりの secretary/agent.md の先頭設定に runtime: として書き足す（実行体が違うときは、ひな形の model:（Claude Code の名前）も消す）。ひな形は上書きしない＝既にある agent.md は触らない（README「更新で入れ替わるのは版と .hisho\ だけ」）
+ // - ひな形は engine/template/ の層（common・claude-code・claude-code-<OS>）に分かれている。互いに重ならない（同じ置き先を 2 つの層に置かない。重なれば何も置かずに止める）。
+ //   init は、選んだ層（common・実行体・実行体の OS 版）のファイルを「置き先の名前（.tmpl を外したもの）→ 中身」の 1 つの表にまとめてから置く。OS は init を動かしたときに選ぶ（引数 platform で差し替えられる）。
+ //   OS だけで道具に依らない層（common-<OS>）は、要るときに足す（今は無い）
+@@ -11,6 +13,7 @@
+ import { createHash } from "node:crypto";
+ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+ import { dirname, join, resolve } from "node:path";
++import { createInterface } from "node:readline/promises";
+ import pkg from "../../../package.json" with { type: "json" };
+ import { baseContext, templateFiles, type TemplateFile } from "./assets.ts";
+ import { autostartOn } from "../os/autostart.ts";
+@@ -24,6 +27,7 @@ import { flagValue, rememberWorkspace, resolveWorkspace } from "./home.ts";
+ import { readText } from "../core/read-text.ts";
+ import { CONFIG_VERSION, configIsNewer } from "../app/config-form.ts";
+ import { die } from "../core/util.ts";
++import { executableLines, findExecutables, type Executable } from "./executables.ts";
+ 
+ export const VERSION: string = pkg.version;
+ 
+@@ -35,7 +39,11 @@ export type InitOptions = {
+   version?: string;
+   platform?: NodeJS.Platform; // OS の層を選ぶ（試験で差し替える。既定は動いている OS）
+   files?: TemplateFile[]; // ひな形の一覧（試験で差し替える。既定は engine/template/）
++  runtime?: string; // 秘書の実行体（--runtime）。使える実行体の判定を通さず、これを書く
++  ask?: Ask; // 実行体を聞く口（試験で差し替える）。渡さなければ聞かない＝--no-ask と同じ
+ };
++// 聞き取りの口：質問を出して、利用者の答え（1 行）を返す。答えが無ければ undefined（既定で進む）
++export type Ask = (question: string) => string | undefined | Promise<string | undefined>;
+ export type InitResult = { placed: string[]; differs: string[]; lines: string[] };
+ 
+ const writeNew = (file: string, bytes: Uint8Array) => {
+@@ -43,7 +51,11 @@ const writeNew = (file: string, bytes: Uint8Array) => {
+   writeFileSync(file, bytes, { flag: "wx" }); // あれば失敗する（上書きしない）
+ };
+ 
+-export const RUNTIME = "claude-code"; // 今の実行体。設定で選ぶ口は作らない（別の実行体は、層を足せば差し込める）
++export const RUNTIME = "claude-code"; // ひな形の層の名前（common・実行体・実行体-OS）。層は今のところこれだけで、秘書の runtime: を選んでも層は変わらない
++// 秘書の実行体（runtime:）の既定。app/paths.ts の DEFAULT_RUNTIME と同じ値（init はワークスペースが決まる前にも動くので、app 側は読まない）
++const DEFAULT_SECRETARY_RUNTIME = "claude-code";
++const SECRETARY_AGENT = "secretary/agent.md";
++type Usable = Extract<Executable, { ok: true }>;
+ export const layersFor = (platform: string) => ["common", RUNTIME, `${RUNTIME}-${platform}`];
+ const stripTmpl = (rel: string) => (rel.endsWith(".tmpl") ? rel.slice(0, -".tmpl".length) : rel);
+ 
+@@ -94,6 +106,69 @@ export function readInitConfig(file: string): Record<string, unknown> {
+   return j as Record<string, unknown>;
+ }
+ 
++// 先頭の設定（--- で囲んだ所）。行と、閉じる --- の行番号。設定が無ければ null
++const frontMatter = (text: string) => {
++  const lines = text.split("\n");
++  const end = lines[0]?.trim() === "---" ? lines.findIndex((l, i) => i > 0 && l.trim() === "---") : -1;
++  return end < 0 ? null : { lines, end, settings: lines.slice(1, end) };
++};
++// 先頭の設定の「名前: 値」の値（書いていなければ undefined）
++const settingOf = (settings: string[], name: string) => {
++  const line = settings.find((l) => new RegExp(`^${name}\\s*:`).test(l));
++  return line?.slice(line.indexOf(":") + 1).trim() || undefined;
++};
++
++// 置いたばかりの秘書の定義に、選んだ実行体を書いた本文。runtime: を 1 行足す
++// ひな形の model:（opus）は Claude Code の名前で、codex は -m、agy は --model にそのまま渡すので、実行体が違えば消す（opus はどちらの model でもない）。
++// effort（medium）は 3 つとも受け付けるので残す。すでに runtime: が書いてあればひな形の設定に任せる（二重に書かない）。設定が無ければ何もしない
++function withRuntime(text: string, runtime: string): string {
++  const fm = frontMatter(text);
++  if (!fm || settingOf(fm.settings, "runtime")) return text;
++  const kept = runtime === RUNTIME ? fm.settings : fm.settings.filter((l) => !/^model\s*:/.test(l));
++  fm.lines.splice(1, fm.end - 1, ...kept, `runtime: ${runtime}`);
++  return fm.lines.join("\n");
++}
++
++// init が先頭設定に書いた runtime:（無ければ undefined）
++const runtimeOf = (text: string) => {
++  const fm = frontMatter(text);
++  return fm && settingOf(fm.settings, "runtime");
++};
++
++// 今あるファイルがひな形と同じか。秘書の定義だけは init が先頭設定を書き換えるので、今あるファイルの runtime: で組み立て直してから比べる
++// （init が足した行を「利用者が直した」と取り違えて「ひな形と違う」と出さない）
++const sameAsTemplate = (to: string, template: Uint8Array, now: Buffer) => {
++  const runtime = to === SECRETARY_AGENT ? runtimeOf(now.toString("utf8")) : undefined;
++  if (!runtime) return Buffer.from(template).equals(now);
++  return Buffer.from(withRuntime(Buffer.from(template).toString("utf8"), runtime)).equals(now);
++};
++
++// 秘書の実行体（runtime）を決める。使えるのが 1 つなら聞かずにそれ、複数なら聞いて選ぶ。聞かないときは既定（claude-code）で、それも使えなければ決めない
++// 1 つも使えないときは、hisho status と同じ行（[異常] まで）を出して init はそのまま続ける（会話が動かないことだけ知らせる）
++async function decideRuntime(o: InitOptions, env: NodeJS.ProcessEnv, platform: NodeJS.Platform): Promise<{ runtime?: string; lines: string[] }> {
++  if (o.runtime) return { runtime: o.runtime, lines: [] };
++  const list = findExecutables(env, platform);
++  const usable = list.filter((e): e is Usable => e.ok);
++  if (usable.length === 0) return { lines: executableLines(list) };
++  if (usable.length === 1) return { runtime: usable[0].id, lines: [] };
++  const fallback = usable.find((e) => e.id === DEFAULT_SECRETARY_RUNTIME);
++  if (!o.ask) {
++    return fallback
++      ? { runtime: fallback.id, lines: [] }
++      : { lines: [`秘書の実行体を決めていない（聞いていないので既定の ${DEFAULT_SECRETARY_RUNTIME} を使うが、使える実行体に無い）。--runtime <実行体> で選ぶか、端末から hisho init を打ち直す`] };
++  }
++  const question = [
++    "秘書に使う実行体を選んでください（secretary/agent.md の runtime: に書きます）",
++    ...usable.map((e, i) => `  ${i + 1}) ${e.label}`),
++    `番号で答えて Enter（空のまま Enter で ${usable[0].label}）: `,
++  ].join("\n");
++  const answer = ((await o.ask(question)) ?? "").trim();
++  const n = Number(answer);
++  const picked = answer === "" ? usable[0] : Number.isInteger(n) && n >= 1 && n <= usable.length ? usable[n - 1] : usable.find((e) => e.id === answer);
++  if (picked) return { runtime: picked.id, lines: [] };
++  return { runtime: usable[0].id, lines: [`答え（${answer}）は選択肢に無いので、${usable[0].label} にした`] };
++}
++
+ export async function init(o: InitOptions): Promise<InitResult> {
+   const env = o.env ?? process.env;
+   const ws = resolve(o.ws);
+@@ -121,7 +196,7 @@ export async function init(o: InitOptions): Promise<InitResult> {
+       } catch (e) {
+         lines.push(`[警告] ${p.to} を読めなかった（OneDrive などの未ダウンロードのファイルかもしれない）ので、ひな形と比べられなかった（${e instanceof Error ? e.message : String(e)}）。上書きしていない`);
+       }
+-      if (now && !Buffer.from(bytes).equals(now)) differs.push(p.to);
++      if (now && !sameAsTemplate(p.to, bytes, now)) differs.push(p.to);
+     } else {
+       writeNew(to, bytes);
+       placed.push(p.to);
+@@ -130,6 +205,19 @@ export async function init(o: InitOptions): Promise<InitResult> {
+   }
+   if (placed.length) lines.push(`ひな形を置いた: ${placed.join("・")}`);
+   if (differs.length) lines.push(`ひな形と違うもの（上書きしていない。置いたときのひな形は ${base}）: ${differs.join("・")}`);
++
++  // 秘書の実行体（runtime）。置いたばかりの agent.md にだけ書く（ひな形を上書きしない。既にある agent.md は 1 文字も変えない）
++  if (placed.includes(SECRETARY_AGENT)) {
++    const decided = await decideRuntime(o, env, platform);
++    lines.push(...decided.lines);
++    const file = join(ws, SECRETARY_AGENT);
++    const text = readText(file);
++    const next = decided.runtime ? withRuntime(text, decided.runtime) : text;
++    if (next !== text) {
++      writeFileSync(file, next);
++      lines.push(`秘書の実行体を ${decided.runtime} にした（${SECRETARY_AGENT} の runtime:）`);
++    }
++  }
+   const ctx = baseContext(platform, ws); // 置き先の ws で文脈を決める（動いているワークスペースとは限らない）
+   const wrote = writeBase(ws, baseFiles(ctx)); // 決まりの本文（.hisho/）。エンジンのものなので、あれば中身を入れ替える
+   if (wrote.length) lines.push(`決まりの本文を書いた: ${wrote.join("・")}（起動のたびに上書きされる。書き足しは CLAUDE.md へ）`);
+@@ -159,19 +247,35 @@ export async function init(o: InitOptions): Promise<InitResult> {
+   return { placed, differs, lines };
+ }
+ 
++// 端末に聞く口（--no-ask のときは渡さない）。端末でなければ聞かない（パイプ・CI では聞かずに既定で進む）
++const askTerminal: Ask = async (question) => {
++  if (!process.stdin.isTTY) return undefined;
++  const rl = createInterface({ input: process.stdin, output: process.stdout });
++  try {
++    return await rl.question(question);
++  } finally {
++    rl.close();
++  }
++};
++
+ // hisho init の入口
+ export async function initCommand(argv: string[]) {
+   const flags = new Set(argv.filter((a) => a.startsWith("--") && !a.includes("=")).map((a) => a.slice(2)));
+-  const valueOf = new Set(["--port", "--workspace"]);
++  const valueOf = new Set(["--port", "--workspace", "--runtime"]);
+   const rest = argv.filter((a, i) => !a.startsWith("--") && !valueOf.has(argv[i - 1]));
+   const dir = rest[0] || flagValue(argv, "workspace") || resolveWorkspace(argv);
+-  if (!dir) die("使い方: hisho init <ワークスペースにするフォルダ> [--port 8790] [--no-autostart]");
++  if (!dir) die("使い方: hisho init <ワークスペースにするフォルダ> [--port 8790] [--no-autostart] [--runtime <実行体>] [--no-ask]");
+   const portText = flagValue(argv, "port");
+   const port = portText === undefined ? undefined : Number(portText);
+   if (port !== undefined && !(Number.isInteger(port) && port > 0 && port < 65536)) die(`ポートの番号が正しくない: ${portText}`);
++  const runtime = flagValue(argv, "runtime");
++  if (runtime !== undefined) {
++    const usable = findExecutables().filter((e): e is Usable => e.ok); // 使える実行体だけを選ばせる（入っていない名前を書くと、秘書が動かない）
++    if (!usable.some((e) => e.id === runtime)) die(`実行体「${runtime}」は使えない（使えるのは: ${usable.map((e) => e.id).join("・") || "なし。Claude Code・Antigravity・Codex のどれも見つからない"}）`);
++  }
+   let r: InitResult;
+   try {
+-    r = await init({ ws: dir, port, autostart: !flags.has("no-autostart") });
++    r = await init({ ws: dir, port, autostart: !flags.has("no-autostart"), runtime, ask: flags.has("no-ask") ? undefined : askTerminal });
+   } catch (e) {
+     if (e instanceof InitStop) die(e.message);
+     throw e;
+diff --git a/engine/lib/boot/service.ts b/engine/lib/boot/service.ts
+index efd5c604..055aede0 100644
+--- a/engine/lib/boot/service.ts
++++ b/engine/lib/boot/service.ts
+@@ -31,6 +31,7 @@ import { alive, killTree, servicePid, untagged } from "../os/proc.ts";
+ import { log } from "../core/util.ts";
+ import { pushStatusLine } from "../web/push.ts";
+ import { archiveStatusLines } from "../app/archive-status.ts";
++import { executableLines, findExecutables } from "./executables.ts";
+ import { holder } from "../archive/lib/lock.ts";
+ import { DATA_DIR as ARCHIVE_HOME, SETTINGS_PATH as ARCHIVE_SETTINGS } from "../archive/lib/paths.ts";
+ import type { Phase } from "../os/tray/menu.ts"; // 型だけ（トレイの本体は、見守り役が出すときに読み込む）
+@@ -274,6 +275,7 @@ export async function runCommand(cmd: string) {
+                 ? `見守り役だけ動いている（${sup}。サーバーを起こし直している途中か、起こせずにいる。ログ: ${LOG}）`
+                 : "動いていない",
+       );
++      for (const l of executableLines(findExecutables())) console.log(l); // 実行体ごとの使える／見つからない（1 つも無ければ [異常]。boot/executables.ts）
+       for (const a of readAlerts(ALERTS_FILE)) {
+         const quiet = a.quietUntil && Date.parse(a.quietUntil) > Date.now() ? `（通知は ${a.quietUntil.slice(0, 16).replace("T", " ")} UTC まで止めています）` : "";
+         console.log(`[異常] ${a.msg}（${a.since.slice(0, 16).replace("T", " ")} UTC から）${quiet}`); // 上げたままの [異常]（直ったら消える）
+diff --git a/engine/lib/boot/wire.ts b/engine/lib/boot/wire.ts
+index 289cfdc6..c95bd85f 100644
+--- a/engine/lib/boot/wire.ts
++++ b/engine/lib/boot/wire.ts
+@@ -11,9 +11,11 @@ import { codexDefReader } from "../adapters/codex/definition.ts";
+ import { codexDriver } from "../adapters/codex/driver.ts";
+ import { broadcast, changed } from "../web/hub.ts";
+ import { setSecretaryBase } from "../app/agents.ts";
++import { setExecutableFinder } from "../app/runtime-status.ts";
+ import { AGENTS_DIR, ROOT, SECRETARY } from "../app/paths.ts";
+ import { coreEvents, registerDriver } from "../app/session.ts";
+ import { bridge } from "../web/bridge.ts";
++import { findExecutables } from "./executables.ts";
+ import { processHost } from "./os-host.ts";
+ import { baseOpenPath, baseText } from "./assets.ts";
+ 
+@@ -34,3 +36,4 @@ registerDriver(codexDriver({ homes: agentHomes, os: processHost }), codexDefRead
+ 
+ bridge(coreEvents, { broadcast, changed });
+ setSecretaryBase(() => baseText("common/secretary.md"), baseOpenPath("common/secretary.md")); // 秘書の定義の前につなぐ共通の部分（base/）
++setExecutableFinder(() => findExecutables()); // 秘書の道具 runtime_status に渡す、使える実行体の判定口（app は boot を読めないので、ここで差し込む）
+diff --git a/engine/lib/core/delivery.ts b/engine/lib/core/delivery.ts
+index 0ab8b53b..c243c81a 100644
+--- a/engine/lib/core/delivery.ts
++++ b/engine/lib/core/delivery.ts
+@@ -38,7 +38,7 @@ export interface DeliveryEnv {
+   paused(): boolean; // 全エージェント停止中（Web 画面から）。届けは待ちに置き、起こさない（app/pause.ts）
+   launchSpec(s: Sess): Omit<LaunchSpec, "agent" | "sessionId" | "resume" | "title">; // 定義・道具・指示から作る起動の指定
+   notifyAgent(to: string, body: string): void; // ほかの会話にサーバーの知らせを届ける
+-  recordUsage(agent: string, sessionId: string, usage: NonNullable<Extract<RuntimeEvent, { t: "turnEnd" }>["usage"]>, fresh: boolean): void;
++  recordUsage(agent: string, runtime: string, sessionId: string, usage: NonNullable<Extract<RuntimeEvent, { t: "turnEnd" }>["usage"]>, fresh: boolean): void;
+   onConnected(): void; // つながった（使用量の取り直しなど）
+   onTurnCause?(runtime: string, e: Extract<RuntimeEvent, { t: "turnEnd" }>): void; // ターンが終わった（原因の付いた失敗・成功の知らせ口。[異常]・[直った] につなぐ）
+   log(s: string): void;
+@@ -474,7 +474,7 @@ export class Sess {
+         this.setTasks(e.list);
+         break;
+       case "turnEnd":
+-        if (e.usage) env.recordUsage(this.agent, this.id, e.usage, this.freshIds.has(this.id));
++        if (e.usage) env.recordUsage(this.agent, this.driver.id, this.id, e.usage, this.freshIds.has(this.id));
+         try {
+           env.onTurnCause?.(this.driver.id, e);
+         } catch (x) {
+diff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts
+index 5762ccfb..cbcdbd1c 100644
+--- a/engine/lib/core/ports.ts
++++ b/engine/lib/core/ports.ts
+@@ -120,6 +120,21 @@ export interface ArchivePort {
+   search(argv: string[]): Promise<string>;
+ }
+ 
++// 実行体ごとの状況（道具 runtime_status の材料）。使えるかは boot の判定口（boot/executables.ts）、利用料は使用量の控え（app/spend.ts）が実物
++export type TokenCount = { input: number; output: number; cacheRead: number; cacheWrite: number };
++export type RuntimeRow = {
++  id: string; // 実行体の名前（agent.md の runtime: と同じ）
++  label: string; // 表示名（hisho status と同じ）
++  ok: boolean;
++  message?: string; // 見つからないときの理由（driver が会話を止めるときと同じ文）
++  day: TokenCount; // 今日の利用料
++  hour: TokenCount; // 直近 1 時間の利用料
++};
++export type RuntimeReport = {
++  rows: RuntimeRow[];
++  limits: { at: string; fiveHour: number | null; weekly: number | null } | null; // 利用枠の割合（%）。まだ取れていなければ null
++};
++
+ export interface ToolContext {
+   self: { agent: string; label: string };
+   relay(to: string, body: string): void;
+@@ -136,6 +151,7 @@ export interface ToolContext {
+   work(): { on: boolean; since: string };
+   setWork(on: boolean): boolean; // 切り替える。変わらなければ false
+   workTime(iso: string): string; // 「11/15 18:40」
++  runtimeReport(): RuntimeReport; // 実行体ごとの接続状況と利用料（秘書にだけ渡す道具 runtime_status の材料）
+   changed(): void; // 一覧が変わったかもしれない
+   log(s: string): void;
+ }
+diff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts
+index 515ef663..5a8d4143 100644
+--- a/engine/lib/core/tools.ts
++++ b/engine/lib/core/tools.ts
+@@ -4,12 +4,12 @@ import { existsSync, readFileSync } from "node:fs";
+ import { join, relative, resolve, sep } from "node:path";
+ import { z } from "zod";
+ import { PJ_MAX, TURN_LABEL, TURNS, WEIGHT_LABEL, WEIGHTS } from "./desk-types.ts";
+-import { requestText } from "./desk-view.ts";
+-import type { ToolContext, ToolDef } from "./ports.ts";
++import { fmt, requestText } from "./desk-view.ts";
++import type { RuntimeReport, TokenCount, ToolContext, ToolDef } from "./ports.ts";
+ 
+ const SECRETARY = "secretary";
+ const DESK_TOOLS = ["request", "work_set", "chat_post", "chat_tag", "chat_read", "todo_list", "todo_add", "todo_update", "todo_done", "todo_reopen", "todo_next", "task_add", "task_update", "task_done", "task_list", "ticket_list", "ticket_read", "offday_list", "offday_add", "offday_rm"];
+-export const TOOL_NAMES = ["send", "list_agents", "remind_add", "remind_list", "remind_rm", "archive_search", ...DESK_TOOLS];
++export const TOOL_NAMES = ["send", "list_agents", "remind_add", "remind_list", "remind_rm", "archive_search", ...DESK_TOOLS, "runtime_status"];
+ 
+ export const toolInstructions = (withDesk: boolean) =>
+   "ワークスペースのほかのエージェント（秘書を含む）とやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。待つ・間隔の合図は、自分宛てのリマインド（remind_add）で受ける。" +
+@@ -57,7 +57,32 @@ export function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {
+     ...remindTools(ctx, withDesk),
+     ...archiveTools(ctx),
+   ];
+-  return withDesk ? [...base, ...deskTools(ctx)] : base;
++  return withDesk ? [...base, ...deskTools(ctx), ...runtimeTools(ctx)] : base;
++}
++
++// 実行体ごとの状況（秘書だけ）。仕事を振る先（どの実行体に任せるか）を決める材料
++function runtimeTools(ctx: ToolContext): ToolDef[] {
++  return [
++    def(
++      "runtime_status",
++      "実行体（Claude Code・Antigravity・Codex）ごとに、使えるか・今日と直近 1 時間の利用料（トークン数）・利用枠の割合（5 時間・週間）を返す。仕事を振る先を決めるときに使う。金額は出ない。",
++      {},
++      () => runtimeReportText(ctx.runtimeReport()),
++    ),
++  ];
++}
++
++const commas = (n: number) => n.toLocaleString("ja-JP"); // 桁区切り（トークン数は 4 桁以上になる）
++const tokensText = (t: TokenCount) => `${commas(t.input + t.output)} トークン（入力 ${commas(t.input)}・出力 ${commas(t.output)}・キャッシュ ${commas(t.cacheRead + t.cacheWrite)}）`;
++
++// 実行体ごとの状況の文（道具 runtime_status の返り）。1 実行体 2 行（使えるか・今日と直近 1 時間の利用料）と、利用枠の 1 行
++function runtimeReportText(r: RuntimeReport): string {
++  const lines = r.rows.map((e) => `- [${e.id}] ${e.label}: ${e.ok ? "使える" : `見つからない（${e.message ?? "理由なし"}）`}\n  今日 ${tokensText(e.day)}／直近 1 時間 ${tokensText(e.hour)}`);
++  const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v)}%`);
++  const limits = r.limits
++    ? `利用枠: 5 時間 ${pct(r.limits.fiveHour)}・週間 ${pct(r.limits.weekly)}（${fmt(r.limits.at)} に取った値。実行体を問わず 1 つ）`
++    : "利用枠: まだ取れていない（会話が動いていれば、次に取れたときに出る）";
++  return [lines.length ? lines.join("\n") : "実行体が 1 つも無い（判定口が返した一覧が空）", limits].join("\n");
+ }
+ 
+ // terms を語の配列にする。文字列は空白で分ける。「["山田"]」のように配列を文字列にして渡された場合は、その配列として読む（読めなければ空白で分ける）。
+diff --git a/engine/template/common/secretary/agent.md.tmpl b/engine/template/common/secretary/agent.md.tmpl
+index cdee6acc..87b4d6a3 100644
+--- a/engine/template/common/secretary/agent.md.tmpl
++++ b/engine/template/common/secretary/agent.md.tmpl
+@@ -2,7 +2,7 @@
+ label: 秘書
+ purpose: あなたの窓口（チャットと TODO）
+ model: opus
+-effort: high
++effort: medium
+ tools: [github-watch, render]
+ ---
+ 
+diff --git a/engine/test/agents.test.ts b/engine/test/agents.test.ts
+index bb83a6fa..5fe5a922 100644
+--- a/engine/test/agents.test.ts
++++ b/engine/test/agents.test.ts
+@@ -71,6 +71,23 @@ describe("Claude Code の定義の読み方", () => {
+     });
+   });
+ 
++  test("秘書の既定は model: opus・effort: medium。agent.md があるのに effort を書かない秘書にも、既定が効く", async () => {
++    expect(claudeDefReader.secretaryDefault).toEqual({ model: "opus", effort: "medium" });
++    const A = await import("../lib/app/agents.ts?sec-default");
++    A.registerRuntime("claude-code", claudeDefReader);
++    const { AGENTS_DIR } = await import("../lib/app/paths.ts");
++    const dir = join(AGENTS_DIR, "secretary");
++    mkdirSync(dir, { recursive: true });
++    try {
++      // ひな形と同じ先頭設定から effort の行を外したもの。秘書は agent.md があるときだけ一覧に入る
++      writeFileSync(join(dir, "agent.md"), "---\nlabel: 秘書\npurpose: あなたの窓口\nmodel: opus\n---\n本文\n");
++      A.loadAgents({ unreadable: () => {}, defChanged() {}, modelChanged() {}, procChanged() {}, removed() {} } as any, false);
++      expect(A.agents.get("secretary")).toMatchObject({ model: "opus", effort: "medium" });
++    } finally {
++      rmSync(dir, { recursive: true, force: true });
++    }
++  });
++
+   test("settings.json が壊れている・{ ... } の形でないと、読めない定義として断る", () => {
+     withDir((d) => {
+       writeFileSync(join(d, "settings.json"), "{ oops");
+diff --git a/engine/test/executables.test.ts b/engine/test/executables.test.ts
+new file mode 100644
+index 00000000..fe51311c
+--- /dev/null
++++ b/engine/test/executables.test.ts
+@@ -0,0 +1,125 @@
++// 実行体（Claude Code・Antigravity・Codex）の有無の判定（boot/executables.ts）と、hisho status に出る行。
++// 判定には env・platform を渡すので、この PC に何が入っているかに左右されない。status は一時ワークスペースの子プロセスで動かす
++import "./preload.ts";
++import { afterAll, describe, expect, test } from "bun:test";
++import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { executableLines, findExecutables } from "../lib/boot/executables.ts";
++
++const MAIN = join(import.meta.dir, "..", "main.ts");
++const root = mkdtempSync(join(tmpdir(), "aw-executables-test-"));
++afterAll(() => rmSync(root, { recursive: true, force: true }));
++let n = 0;
++
++const dir = () => {
++  const d = join(root, `p${++n}`);
++  mkdirSync(d, { recursive: true });
++  return d;
++};
++// PATH に置く実行体のダミー（中身は読まれない。判定は stat だけ）。Windows は .exe を置く
++const put = (d: string, base: string) => {
++  const f = join(d, process.platform === "win32" ? `${base}.exe` : base);
++  writeFileSync(f, "x");
++  return f;
++};
++// 実行体の id と、PATH に置くときの名前（秘書の既定から順に）
++const NAMES = [
++  ["claude-code", "claude"],
++  ["antigravity", "agy"],
++  ["codex", "codex"],
++] as const;
++
++const verdicts = (list: ReturnType<typeof findExecutables>) => list.map((e) => `${e.id}:${e.ok}`);
++
++test("実行体が 1 つも無ければ、3 つとも「見つからない」で、[異常] が 1 行付く", () => {
++  const list = findExecutables({ PATH: dir() }, process.platform);
++  expect(verdicts(list)).toEqual(["claude-code:false", "antigravity:false", "codex:false"]);
++  const lines = executableLines(list);
++  expect(lines).toHaveLength(4);
++  for (const l of lines.slice(0, 3)) expect(l.startsWith("見つからない：")).toBe(true);
++  expect(lines[0]).toContain("Claude Code（claude）");
++  expect(lines[3].startsWith("[異常] ")).toBe(true);
++  expect(lines.join("\n")).not.toContain("使える："); // 使える実行体は 1 つも無い
++});
++
++test("実行体があれば「使える」と場所を出し、無いものは「見つからない」と入れ方を出す（[異常] は出さない）", () => {
++  const bin = dir();
++  const paths = NAMES.map(([, name]) => put(bin, name));
++  const list = findExecutables({ PATH: bin }, process.platform);
++  expect(verdicts(list)).toEqual(["claude-code:true", "antigravity:true", "codex:true"]);
++  const lines = executableLines(list);
++  expect(lines).toHaveLength(3);
++  lines.forEach((l, i) => {
++    expect(l.startsWith("使える：")).toBe(true);
++    expect(l).toContain(paths[i]);
++  });
++
++  // 1 つだけ入っている PC：使えるのはその 1 つだけ、[異常] は出さない（1 つでもあれば会話は動く）
++  const only = dir();
++  put(only, "codex");
++  const one = findExecutables({ PATH: only }, process.platform);
++  expect(verdicts(one)).toEqual(["claude-code:false", "antigravity:false", "codex:true"]);
++  const oneLines = executableLines(one);
++  expect(oneLines).toHaveLength(3);
++  expect(oneLines[2].startsWith("使える：Codex CLI（codex） ")).toBe(true);
++  expect(oneLines.join("\n")).not.toContain("[異常]");
++  expect(oneLines[0]).toContain("claude（Claude Code）が PATH に見つからない"); // 見つからない文は driver と同じ
++});
++
++test("PATH に無くても、HISHO_CLAUDE・HISHO_AGY・HISHO_CODEX の場所が使えれば「使える」", () => {
++  const bin = dir();
++  const elsewhere = dir();
++  const paths = NAMES.map(([, name]) => put(elsewhere, name));
++  const env = { PATH: bin, HISHO_CLAUDE: paths[0], HISHO_AGY: paths[1], HISHO_CODEX: paths[2] };
++  const list = findExecutables(env, process.platform);
++  expect(verdicts(list)).toEqual(["claude-code:true", "antigravity:true", "codex:true"]);
++  expect(list.map((e) => (e.ok ? e.path : ""))).toEqual(paths);
++});
++
++// 秘書の定義だけ置いた、動いていないワークスペース（status はサーバーを起こさない）
++const workspace = () => {
++  const ws = join(root, `w${++n}`);
++  mkdirSync(join(ws, "secretary"), { recursive: true });
++  writeFileSync(join(ws, "secretary", "agent.md"), "---\nlabel: 秘書\n---\n");
++  return ws;
++};
++
++function status(path: string) {
++  const env: Record<string, string | undefined> = { ...process.env, PATH: path };
++  for (const k of ["HISHO_CLAUDE", "HISHO_AGY", "HISHO_CODEX", "HISHO_WORKSPACE"]) delete env[k];
++  const r = Bun.spawnSync([process.execPath, MAIN, "status", "--workspace", workspace()], {
++    env,
++    stdout: "pipe",
++    stderr: "pipe",
++    windowsHide: true,
++  });
++  return { code: r.exitCode, out: r.stdout.toString(), err: r.stderr.toString() };
++}
++
++describe("hisho status", () => {
++  test("実行体が無ければ、実行体ごとに「見つからない」と [異常] を出す（終了コードは現行どおり、動いていなければ 3）", () => {
++    const r = status(dir());
++    expect(r.err).toBe("");
++    expect(r.out).toContain("動いていない");
++    expect(r.out).toContain("見つからない：Claude Code（claude）");
++    expect(r.out).toContain("見つからない：Antigravity CLI（agy）");
++    expect(r.out).toContain("見つからない：Codex CLI（codex）");
++    expect(r.out).toContain("[異常] 使える実行体が 1 つも見つからない");
++    expect(r.out).not.toContain("使える：");
++    expect(r.code).toBe(3);
++  });
++
++  test("実行体があれば「使える」と場所を出す（[異常] は出さない）", () => {
++    const bin = dir();
++    const paths = NAMES.map(([, name]) => put(bin, name));
++    const r = status(bin);
++    expect(r.err).toBe("");
++    expect(r.out).toContain(`使える：Claude Code（claude） ${paths[0]}`);
++    expect(r.out).toContain(`使える：Antigravity CLI（agy） ${paths[1]}`);
++    expect(r.out).toContain(`使える：Codex CLI（codex） ${paths[2]}`);
++    expect(r.out).not.toContain("見つからない：");
++    expect(r.out).not.toContain("[異常]");
++    expect(r.code).toBe(3);
++  });
++});
+diff --git a/engine/test/init.test.ts b/engine/test/init.test.ts
+index 197cbf3e..1c81043b 100644
+--- a/engine/test/init.test.ts
++++ b/engine/test/init.test.ts
+@@ -8,6 +8,7 @@ import { templateFiles } from "../lib/boot/assets.ts";
+ import { flagValue, homeConfigFile, isWorkspace, readHomeConfig, resolveWorkspace } from "../lib/boot/home.ts";
+ import { entryProblem, reportEntry } from "../lib/adapters/claude-code/entry-check.ts";
+ import { init, InitStop, layersFor, placements } from "../lib/boot/init.ts";
++import { codexDefReader } from "../lib/adapters/codex/definition.ts";
+ 
+ const root = mkdtempSync(join(tmpdir(), "aw-init-test-"));
+ const asRoot = typeof process.getuid === "function" && process.getuid() === 0; // root は chmod 000 でも読めるので、読めないファイルを作れない
+@@ -18,6 +19,8 @@ const fresh = () => {
+   const dir = join(root, `c${++n}`);
+   const env = { ...process.env, LOCALAPPDATA: join(dir, "local"), XDG_DATA_HOME: join(dir, "local"), CLAUDE_CONFIG_DIR: join(dir, "claude") };
+   delete env.HISHO_WORKSPACE;
++  // 秘書の実行体（runtime）の聞き取りが、この PC に何が入っているかに左右されないように、PATH と HISHO_* は空にする（実行体を置く試験は、下で PATH を自分で作る）
++  for (const k of Object.keys(env)) if (/^(path|hisho_(claude|agy|codex))$/i.test(k)) delete env[k];
+   return { ws: join(dir, "ws"), env };
+ };
+ const put = (ws: string, rel: string, text: string) => {
+@@ -169,6 +172,164 @@ const file = (rel: string, text: string) => ({ rel, bytes: async () => new TextE
+ const OSES = ["win32", "darwin", "linux"] as const;
+ const readWs = (ws: string, rel: string) => readFileSync(join(ws, rel), "utf8");
+ const lastName = (p: string) => p.split(/[\\/]/).pop();
++const AGENT_MD = "secretary/agent.md";
++const templateAgentMd = readFileSync(join(import.meta.dir, "..", "template", "common", "secretary", "agent.md.tmpl"), "utf8");
++// PATH に置く実行体のダミー（中身は読まれない。判定は stat だけ）。Windows は .exe を置く
++const bin = (...names: string[]) => {
++  const d = join(root, `bin${++n}`);
++  mkdirSync(d, { recursive: true });
++  for (const name of names) writeFileSync(join(d, process.platform === "win32" ? `${name}.exe` : name), "x");
++  return d;
++};
++// 先頭の設定（1 つ目の --- から 2 つ目の --- まで）
++const settingsOf = (text: string) => text.slice(0, text.indexOf("---", 3));
++// 先頭の設定を YAML として読む（定義を読む側に渡す形）
++const yamlOf = (text: string) => Bun.YAML.parse(settingsOf(text).slice(4));
++
++describe("秘書の実行体（runtime）の聞き取り", () => {
++  test("使える実行体が 1 つだけなら、聞かずにそれが secretary/agent.md の先頭設定に書かれる（ひな形の写しは置いたまま）", async () => {
++    const { ws, env } = fresh();
++    env.PATH = bin("codex");
++    let asked = 0;
++    const r = await init({ platform: process.platform, version: "3.0.0", ws, autostart: false, env, ask: () => (asked++, "1") });
++    expect(asked).toBe(0); // 1 つだけなら聞かない
++    const text = readWs(ws, AGENT_MD);
++    expect(settingsOf(text)).toContain("runtime: codex");
++    // ひな形の model:（opus）は Claude Code の名前。codex は -m にそのまま渡すので持ち込まない（effort は 3 つとも受け付けるので残る）
++    expect(settingsOf(text)).not.toContain("model:");
++    expect(settingsOf(text)).toContain("effort: medium");
++    expect(text.slice(text.indexOf("---", 3))).toBe(templateAgentMd.slice(templateAgentMd.indexOf("---", 3))); // 本文はひな形のまま
++    // 読んだ側でも、codex に model が渡らない
++    const c = codexDefReader.read(join(ws, "secretary"), yamlOf(text));
++    expect(c.model).toBeUndefined();
++    expect(c.effort).toBe("medium");
++    expect(readFileSync(join(baseDir(ws, "3.0.0"), "secretary", "agent.md.tmpl"), "utf8")).toBe(templateAgentMd); // 写しには入れない
++    expect(r.lines.join("\n")).toContain("秘書の実行体を codex にした");
++  });
++
++  test("使える実行体が複数なら選択肢を出し、選んだ runtime を書く（ラベルは判定のもの）", async () => {
++    const { ws, env } = fresh();
++    env.PATH = bin("claude", "agy", "codex");
++    let question = "";
++    const ask = (q: string) => {
++      question = q;
++      return "2";
++    };
++    const r = await init({ platform: process.platform, ws, autostart: false, env, ask });
++    expect(question).toContain("1) Claude Code（claude）");
++    expect(question).toContain("2) Antigravity CLI（agy）");
++    expect(question).toContain("3) Codex CLI（codex）");
++    expect(settingsOf(readWs(ws, AGENT_MD))).toContain("runtime: antigravity");
++    expect(r.lines.join("\n")).toContain("秘書の実行体を antigravity にした");
++  });
++
++  test("答えが空・選択肢に無いときは 1 番目（既定の claude-code）で進む。選択肢に無い答えは、そう出す", async () => {
++    for (const [answer, note] of [
++      ["", false],
++      ["9", true],
++    ] as const) {
++      const { ws, env } = fresh();
++      env.PATH = bin("claude", "codex");
++      const r = await init({ platform: process.platform, ws, autostart: false, env, ask: () => answer });
++      expect(settingsOf(readWs(ws, AGENT_MD))).toContain("runtime: claude-code");
++      expect(r.lines.join("\n").includes("選択肢に無い"), answer).toBe(note);
++    }
++  });
++
++  test("聞かないとき（--no-ask）は、複数あっても既定の claude-code を書く。claude-code が使えなければ書かず、そう出す", async () => {
++    const a = fresh();
++    a.env.PATH = bin("claude", "codex");
++    const r = await init({ platform: process.platform, ws: a.ws, autostart: false, env: a.env }); // ask を渡さない＝聞かない
++    expect(settingsOf(readWs(a.ws, AGENT_MD))).toContain("runtime: claude-code");
++    expect(settingsOf(readWs(a.ws, AGENT_MD))).toContain("model: opus"); // claude-code ならひな形の model はそのまま
++    expect(r.lines.join("\n")).toContain("秘書の実行体を claude-code にした");
++    // 既定が使えない（antigravity と codex だけ）のときは、黙って別の実行体にしない
++    const b = fresh();
++    b.env.PATH = bin("agy", "codex");
++    const r2 = await init({ platform: process.platform, ws: b.ws, autostart: false, env: b.env });
++    expect(readWs(b.ws, AGENT_MD)).toBe(templateAgentMd);
++    expect(r2.lines.join("\n")).toContain("秘書の実行体を決めていない");
++  });
++
++  test("使える実行体が 1 つも無ければ、runtime: は書かず、[異常] を知らせて init は完走する", async () => {
++    const { ws, env } = fresh(); // PATH を空にした env（実行体は 1 つも無い）
++    const r = await init({ platform: process.platform, ws, autostart: false, env });
++    expect(readWs(ws, AGENT_MD)).toBe(templateAgentMd);
++    expect(r.lines.join("\n")).toContain("[異常] 使える実行体が 1 つも見つからない");
++    expect(existsSync(join(ws, "data", "config.json"))).toBe(true); // 止まらずに最後まで進んでいる
++  });
++
++  test("既にある secretary/agent.md は、runtime: が書いてあっても無くても 1 文字も変えない（書けないので聞かない）", async () => {
++    for (const custom of ["---\nlabel: 秘書\nruntime: codex\n---\n\n書き足し\n", "---\nlabel: 秘書\n---\n\n書き足し\n"]) {
++      const { ws, env } = fresh();
++      env.PATH = bin("claude", "codex");
++      put(ws, AGENT_MD, custom);
++      let asked = 0;
++      const r = await init({ platform: process.platform, ws, autostart: false, env, ask: () => (asked++, "2") });
++      expect(readWs(ws, AGENT_MD)).toBe(custom);
++      expect(asked).toBe(0);
++      expect(r.lines.join("\n")).not.toContain("秘書の実行体を");
++    }
++  });
++
++  test("--runtime で指定した実行体は、聞かずにそのまま書く", async () => {
++    const { ws, env } = fresh();
++    env.PATH = bin("claude", "codex");
++    let asked = 0;
++    const r = await init({ platform: process.platform, ws, autostart: false, env, runtime: "codex", ask: () => (asked++, "1") });
++    expect(asked).toBe(0);
++    expect(settingsOf(readWs(ws, AGENT_MD))).toContain("runtime: codex");
++    expect(r.lines.join("\n")).toContain("秘書の実行体を codex にした");
++  });
++
++  test("ひな形が runtime: を書いていれば、二重に書かない（選んだ実行体で上書きもしない）", async () => {
++    const { ws, env } = fresh();
++    env.PATH = bin("codex");
++    const text = "---\nlabel: 秘書\nruntime: antigravity\n---\n\n本文\n";
++    await init({ platform: process.platform, ws, autostart: false, env, files: [file("common/secretary/agent.md.tmpl", text)] });
++    expect(readWs(ws, AGENT_MD)).toBe(text);
++  });
++
++  test("init が自分で足した runtime:（と消した model:）を、次の init は「ひな形と違う」と言わない。利用者が直したときだけ言う", async () => {
++    const { ws, env } = fresh();
++    env.PATH = bin("codex");
++    await init({ platform: process.platform, ws, autostart: false, env });
++    const again = await init({ platform: process.platform, ws, autostart: false, env });
++    expect(again.differs).not.toContain(AGENT_MD);
++    put(ws, AGENT_MD, `${readWs(ws, AGENT_MD)}\n自分の書き足し\n`);
++    const edited = await init({ platform: process.platform, ws, autostart: false, env });
++    expect(edited.differs).toContain(AGENT_MD);
++  });
++});
++
++// hisho init を子プロセスで動かす（--runtime・--no-ask の読み方と、止まり方を見る）。自動起動は登録しない
++const MAIN = join(import.meta.dir, "..", "main.ts");
++const cliInit = (args: string[], path: string) => {
++  const d = join(root, `cli${++n}`);
++  const env: Record<string, string | undefined> = { ...process.env };
++  for (const k of Object.keys(env)) if (/^(path|hisho_|localappdata|xdg_data_home|claude_config_dir)$/i.test(k)) delete env[k];
++  Object.assign(env, { PATH: path, LOCALAPPDATA: join(d, "local"), XDG_DATA_HOME: join(d, "local"), CLAUDE_CONFIG_DIR: join(d, "claude") });
++  const ws = join(d, "ws");
++  const r = Bun.spawnSync([process.execPath, MAIN, "init", ws, "--no-autostart", ...args], { env, stdout: "pipe", stderr: "pipe", windowsHide: true });
++  return { code: r.exitCode, out: r.stdout.toString(), err: r.stderr.toString(), ws };
++};
++
++describe("hisho init の --runtime と --no-ask", () => {
++  test("--runtime <実行体> は、聞かずにその実行体を書く（--no-ask と同じく、選択肢は出さない）", () => {
++    const r = cliInit(["--runtime", "codex", "--no-ask"], bin("claude", "codex"));
++    expect(r.err).toBe("");
++    expect(r.code).toBe(0);
++    expect(readWs(r.ws, AGENT_MD)).toContain("runtime: codex");
++    expect(r.out).toContain("秘書の実行体を codex にした");
++  });
++
++  test("使える実行体に無い名前は、使える一覧を出して止まる（入っていない実行体を書くと秘書が動かない）", () => {
++    const r = cliInit(["--runtime", "antigravity", "--no-ask"], bin("claude", "codex"));
++    expect(r.code).toBe(1);
++    expect(r.err).toContain("実行体「antigravity」は使えない（使えるのは: claude-code・codex）");
++    expect(existsSync(join(r.ws, AGENT_MD))).toBe(false); // 何も置いていない
++  });
++});
+ 
+ describe("ひな形の層", () => {
+   test("層は common・claude-code・claude-code-<OS> の順に選ぶ。実物のひな形は、どの OS でも置き先が重ならず、全部 .tmpl で、層の外にファイルがない", () => {
+diff --git a/engine/test/runtime-status.test.ts b/engine/test/runtime-status.test.ts
+new file mode 100644
+index 00000000..26d077d1
+--- /dev/null
++++ b/engine/test/runtime-status.test.ts
+@@ -0,0 +1,117 @@
++// 実行体ごとの状況（lib/app/runtime-status.ts）と、秘書にだけ渡す道具 runtime_status の返り。
++// 実行体の判定は PATH を毎回こちらで作って渡し、使用量の控えは一時フォルダに置く（この PC に何が入っているかに左右されない）
++import "./preload.ts";
++import { afterAll, describe, expect, test } from "bun:test";
++import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join, resolve } from "node:path";
++import type { Desk } from "../lib/core/desk.ts";
++import type { RuntimeReport, ToolContext } from "../lib/core/ports.ts";
++
++const root = mkdtempSync(join(tmpdir(), "aw-runtime-status-test-"));
++afterAll(() => rmSync(root, { recursive: true, force: true }));
++process.env.HISHO_WORKSPACE = root; // 条件なしの代入（本物のワークスペースへ控えを書かないため）
++mkdirSync(join(root, "data"), { recursive: true });
++const { DATA } = await import("../lib/app/paths.ts");
++if (!resolve(DATA).startsWith(resolve(tmpdir()))) throw new Error(`置き場所が一時フォルダでない（本物に書くので止める）: ${DATA}`);
++const S = await import("../lib/app/spend.ts");
++const R = await import("../lib/app/runtime-status.ts");
++const { findExecutables } = await import("../lib/boot/executables.ts");
++const { toolsFor } = await import("../lib/core/tools.ts");
++
++const NOW = new Date("2026-11-23T10:00:00");
++let n = 0;
++// PATH に置く実行体のダミー（中身は読まれない。判定は stat だけ）。Windows は .exe を置く
++const bin = (...names: string[]) => {
++  const d = join(root, `bin${++n}`);
++  mkdirSync(d, { recursive: true });
++  for (const name of names) writeFileSync(join(d, process.platform === "win32" ? `${name}.exe` : name), "x");
++  return d;
++};
++// 1 ターンの使用量（差分）。cost は控えには入るが、道具の返りには出ないこと
++const turn = (input: number, cost: number) => ({ cumulative: false, byModel: { m: { input, output: 0, cacheRead: 0, cacheWrite: 0, cost } } });
++const totalCost = 987654; // 返りに出てはいけない値（金額）
++
++const ctxOf = (runtimeReport: () => RuntimeReport): ToolContext => ({
++  self: { agent: "secretary", label: "秘書" },
++  relay: () => {},
++  has: () => false,
++  names: () => ["secretary"],
++  labelOf: (a) => a,
++  listAgents: () => [],
++  desk: {} as Desk,
++  workspace: root,
++  remind: { add: () => "", list: () => "", rm: () => "", offdayList: () => "", offdayAdd: () => "", offdayRm: () => "" },
++  archive: { available: () => true, search: async () => "" },
++  takeUnseenChat: () => [],
++  notifier: { notify: async () => ({ sent: 0, failed: 0 }) },
++  work: () => ({ on: false, since: "" }),
++  setWork: () => false,
++  workTime: () => "",
++  runtimeReport,
++  changed: () => {},
++  log: () => {},
++});
++const toolsOf = (ctx: ToolContext) => Object.fromEntries(toolsFor(ctx, ctx.self.agent === "secretary").map((t) => [t.name, t]));
++// 本物の判定口と控えをつないだ道具（秘書の会話から呼ぶのと同じ道）
++const runtimeTool = () => toolsOf(ctxOf(() => R.runtimeReport(NOW))).runtime_status;
++
++describe("秘書の道具 runtime_status", () => {
++  test("実行体ごとに、使えるか・今日と直近 1 時間の利用料・利用枠の割合を返す（金額は出ない）", async () => {
++    S._reset();
++    S.recordLimits(12, 34, NOW);
++    S.recordUsage("secretary", "claude-code", "s1", turn(1000, totalCost), false, NOW);
++    S.recordUsage("secretary", "claude-code", "s1", turn(400, 0), false, NOW);
++    S.recordUsage("dev", "codex", "s2", turn(200, 0), false, NOW);
++    const path = bin("claude", "codex");
++    R.setExecutableFinder(() => findExecutables({ PATH: path }, process.platform));
++
++    const r = await runtimeTool().handle({});
++    expect(r.isError).toBeFalsy();
++    expect(r.text).toContain("[claude-code] Claude Code（claude）: 使える");
++    expect(r.text).toContain("[codex] Codex CLI（codex）: 使える");
++    expect(r.text).toContain("[antigravity] Antigravity CLI（agy）: 見つからない（"); // 見つからない理由も、driver と同じ文で返る
++    expect(r.text).toContain("今日 1,400 トークン"); // claude-code：同じエージェントの 2 ターン
++    expect(r.text).toContain("直近 1 時間 1,400 トークン");
++    expect(r.text).toContain("今日 200 トークン"); // codex：別のエージェントの分も、実行体ごとにまとまる
++    expect(r.text).toContain("利用枠: 5 時間 12%・週間 34%");
++    expect(r.text).not.toContain(String(totalCost)); // 金額は渡さない
++    expect(r.text).not.toMatch(/円|コスト|金額/);
++  });
++
++  test("実行体が 1 つも無いときは、3 つとも「見つからない」と返る（会話は止まらない）", async () => {
++    S._reset();
++    R.setExecutableFinder(() => findExecutables({ PATH: bin() }, process.platform));
++    const r = await runtimeTool().handle({});
++    expect(r.isError).toBeFalsy();
++    expect(r.text).toContain("[claude-code] Claude Code（claude）: 見つからない（");
++    expect(r.text).toContain("[antigravity] Antigravity CLI（agy）: 見つからない（");
++    expect(r.text).toContain("[codex] Codex CLI（codex）: 見つからない（");
++    expect(r.text).not.toContain(": 使える");
++    expect(r.text).toContain("今日 0 トークン");
++    expect(r.text).toContain("利用枠: まだ取れていない");
++  });
++
++  test("判定口が 1 つも返さないときは、その旨を返す", async () => {
++    S._reset();
++    R.setExecutableFinder(() => []);
++    const r = await runtimeTool().handle({});
++    expect(r.isError).toBeFalsy();
++    expect(r.text).toContain("実行体が 1 つも無い");
++  });
++
++  test("秘書以外の会話には渡らない", () => {
++    const dev = toolsOf({ ...ctxOf(() => R.runtimeReport(NOW)), self: { agent: "dev", label: "開発" } });
++    expect(dev.runtime_status).toBeUndefined();
++    expect(Object.keys(dev).sort()).toEqual(["archive_search", "list_agents", "remind_add", "remind_list", "remind_rm", "send"]);
++  });
++
++  test("道具の中で判定や控えの読み取りが壊れても、isError を返すだけで会話は止まらない", async () => {
++    const broken = () => {
++      throw new Error("使用量の控えを読めない");
++    };
++    const r = await toolsOf(ctxOf(broken)).runtime_status.handle({});
++    expect(r.isError).toBe(true);
++    expect(r.text).toContain("使用量の控えを読めない");
++  });
++});
+diff --git a/engine/test/spend.test.ts b/engine/test/spend.test.ts
+index 22242ff6..f527158a 100644
+--- a/engine/test/spend.test.ts
++++ b/engine/test/spend.test.ts
+@@ -1,4 +1,4 @@
+-// 使用量の控え（lib/app/spend.ts）の recordUsage：累計（cumulative）と、ターンごとの分（差分）の数え方。置き場所は一時フォルダ
++// 使用量の控え（lib/app/spend.ts）の recordUsage：累計（cumulative）と、ターンごとの分（差分）の数え方と、実行体ごとの分かれ。置き場所は一時フォルダ
+ import { afterAll, describe, expect, test } from "bun:test";
+ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+ import { tmpdir } from "node:os";
+@@ -11,41 +11,87 @@ mkdirSync(join(root, "data"), { recursive: true });
+ const { DATA } = await import("../lib/app/paths.ts");
+ if (!resolve(DATA).startsWith(resolve(tmpdir()))) throw new Error(`置き場所が一時フォルダでない（本物に書くので止める）: ${DATA}`);
+ const S = await import("../lib/app/spend.ts");
++const { DEFAULT_RUNTIME } = await import("../lib/app/paths.ts");
+ 
+ const u = (input: number, cumulative: boolean, model = "m") => ({ cumulative, byModel: { [model]: { input, output: 0, cacheRead: 0, cacheWrite: 0, cost: input / 100 } } });
+ const NOW = new Date("2026-11-23T10:00:00");
+-const total = (agent = "a") => S._store().days[S.dayOf(NOW)]?.[agent]?.input ?? 0;
++// 今日・その実行体の入力トークン（試験は 1 エージェントだけなので、実行体ごとの合計がそのままエージェントの分）
++const total = (runtime = DEFAULT_RUNTIME) => S.spendByRuntime(NOW).find((x) => x.runtime === runtime)?.day.input ?? 0;
+ 
+ describe("使用量の控え（recordUsage）", () => {
+   test("累計：新しく始めた会話は最初から足し、再開した会話は最初の累計を起点にするだけ。次からは差だけ足す。減ったら数え直しとみて、今の値をそのまま足す", () => {
+     S._reset();
+-    S.recordUsage("a", "s1", u(100, true), true, NOW);
++    S.recordUsage("a", DEFAULT_RUNTIME, "s1", u(100, true), true, NOW);
+     expect(total()).toBe(100);
+-    S.recordUsage("a", "s1", u(130, true), true, NOW);
++    S.recordUsage("a", DEFAULT_RUNTIME, "s1", u(130, true), true, NOW);
+     expect(total()).toBe(130); // 差の 30 だけ
+-    S.recordUsage("a", "s1", u(20, true), true, NOW);
++    S.recordUsage("a", DEFAULT_RUNTIME, "s1", u(20, true), true, NOW);
+     expect(total()).toBe(150); // 減った：20 をそのまま足す
+-    S.recordUsage("a", "s2", u(500, true), false, NOW); // 再開した会話の最初：起点だけ
++    S.recordUsage("a", DEFAULT_RUNTIME, "s2", u(500, true), false, NOW); // 再開した会話の最初：起点だけ
+     expect(total()).toBe(150);
+-    S.recordUsage("a", "s2", u(520, true), false, NOW);
++    S.recordUsage("a", DEFAULT_RUNTIME, "s2", u(520, true), false, NOW);
+     expect(total()).toBe(170);
+   });
+ 
+   test("差分（cumulative が false）：渡された分をそのまま足し、会話ごとの控え（seen）は作らない。再開した会話でも最初から足す", () => {
+     S._reset();
+-    S.recordUsage("a", "s1", u(40, false), false, NOW);
+-    S.recordUsage("a", "s1", u(40, false), false, NOW);
++    S.recordUsage("a", DEFAULT_RUNTIME, "s1", u(40, false), false, NOW);
++    S.recordUsage("a", DEFAULT_RUNTIME, "s1", u(40, false), false, NOW);
+     expect(total()).toBe(80);
+     expect(S._store().seen).toEqual({});
+   });
+ 
+   test("全部 0 の結果と、会話 ID のない結果は、見なかったことにする（起点を 0 にしないため）", () => {
+     S._reset();
+-    S.recordUsage("a", "s1", u(0, true), true, NOW);
+-    S.recordUsage("a", "", u(10, true), true, NOW);
++    S.recordUsage("a", DEFAULT_RUNTIME, "s1", u(0, true), true, NOW);
++    S.recordUsage("a", DEFAULT_RUNTIME, "", u(10, true), true, NOW);
+     expect(S._store().seen).toEqual({});
+     expect(total()).toBe(0);
+-    S.recordUsage("a", "s1", u(50, true), false, NOW); // 0 を起点にしていないので、ここが再開の最初（起点だけ）
++    S.recordUsage("a", DEFAULT_RUNTIME, "s1", u(50, true), false, NOW); // 0 を起点にしていないので、ここが再開の最初（起点だけ）
+     expect(total()).toBe(0);
+   });
+ });
++
++describe("実行体ごとの分かれ", () => {
++  test("実行体が違えば、同じエージェントの分でも別に足す（控えの鍵はエージェント名と実行体）", () => {
++    S._reset();
++    S.recordUsage("a", "claude-code", "s1", u(100, false), false, NOW);
++    S.recordUsage("a", "codex", "s2", u(30, false), false, NOW);
++    expect(S.spendByRuntime(NOW).map((x) => [x.runtime, x.day.input])).toEqual([
++      ["claude-code", 100],
++      ["codex", 30],
++    ]);
++    // 控え（spend.json）にも、実行体ごとの鍵で載る
++    expect(Object.keys(S._store().days[S.dayOf(NOW)]).sort()).toEqual(["a\u0000claude-code", "a\u0000codex"]);
++    // 画面（エージェントごと）は、同じエージェントの実行体をまとめる
++    expect(S.spendDetail(NOW).rows.map((r) => [r.agent, r.d7.input])).toEqual([["a", 130]]);
++  });
++
++  test("直近 1 時間は、その幅のきざみだけを実行体ごとに足す", () => {
++    S._reset();
++    S.recordUsage("a", "codex", "s1", u(10, false), false, NOW);
++    S.recordUsage("a", "codex", "s1", u(20, false), false, new Date(NOW.getTime() - 3 * 3600_000)); // 3 時間前：今日には入るが、直近 1 時間には入らない
++    const codex = () => S.spendByRuntime(NOW).find((x) => x.runtime === "codex")!;
++    expect(codex().day.input).toBe(30);
++    expect(codex().hour.input).toBe(10);
++  });
++
++  test("前の形の控え（実行体のない鍵）は、既定の実行体の分として読む", () => {
++    S._reset({ days: { [S.dayOf(NOW)]: { a: { cost: 1, input: 77, output: 0, cacheRead: 0, cacheWrite: 0 } } } });
++    expect(S.spendByRuntime(NOW)).toEqual([{ runtime: DEFAULT_RUNTIME, day: { input: 77, output: 0, cacheRead: 0, cacheWrite: 0 }, hour: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }]);
++    expect(S.spendDetail(NOW).rows.map((r) => r.agent)).toEqual(["a"]);
++  });
++
++  test("実行体ごとの合計に金額（cost）は入らない", () => {
++    S._reset();
++    S.recordUsage("a", "codex", "s1", u(100, false), false, NOW);
++    expect(Object.keys(S.spendByRuntime(NOW)[0].day)).toEqual(["input", "output", "cacheRead", "cacheWrite"]);
++  });
++
++  test("利用枠は、控えた最後の割合を返す（まだ取れていなければ null）", () => {
++    S._reset();
++    expect(S.lastLimits()).toBeNull();
++    S.recordLimits(12, null, NOW);
++    expect(S.lastLimits()).toEqual({ at: NOW.toISOString(), fiveHour: 12, weekly: null });
++  });
++});
+diff --git a/engine/test/template.test.ts b/engine/test/template.test.ts
+index 9b45fa80..b5d2bbbc 100644
+--- a/engine/test/template.test.ts
++++ b/engine/test/template.test.ts
+@@ -243,7 +243,7 @@ describe("道具に依らない層の文面", () => {
+ 
+   test("定義の先頭の設定（エンジンが読む欄）は残っている", async () => {
+     const t = await text("common/secretary/agent.md.tmpl");
+-    expect(t.split(/\r?\n/).slice(0, 7)).toEqual(["---", "label: 秘書", "purpose: あなたの窓口（チャットと TODO）", "model: opus", "effort: high", "tools: [github-watch, render]", "---"]);
++    expect(t.split(/\r?\n/).slice(0, 7)).toEqual(["---", "label: 秘書", "purpose: あなたの窓口（チャットと TODO）", "model: opus", "effort: medium", "tools: [github-watch, render]", "---"]);
+     expect(t).toContain("書き足し"); // 本文は base/common/secretary.md（エンジンが前につなぐ）。ここは設定と書き足しの所だけ
+     expect(t.length).toBeLessThan(500);
+   });
+diff --git a/engine/test/tools.test.ts b/engine/test/tools.test.ts
+index 5ba7a8dc..dcace18b 100644
+--- a/engine/test/tools.test.ts
++++ b/engine/test/tools.test.ts
+@@ -54,6 +54,8 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
+     work: () => state,
+     setWork: (on) => ((state.on === on ? false : ((state.on = on), true))),
+     workTime: () => "11/23 18:40",
++    // 実行体ごとの状況は、この試験では空（道具の形と、渡す相手だけを見る。中身は runtime-status.test.ts）
++    runtimeReport: () => ({ rows: [], limits: null }),
+     changed: () => void changed++,
+     log: (s) => void logs.push(s),
+   };
