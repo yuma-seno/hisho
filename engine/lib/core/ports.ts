@@ -1,4 +1,4 @@
-// 核（core）が外に出す口の型（設計 design-ports.md 2 章）。配達の道筋に乗る口は同期。非同期は interrupt・setModel・setEffort・stopTask・usage・attachMemory だけ。
+// 核（core）が外に出す口の型（設計 design-ports.md 2 章）。配達の道筋に乗る口は同期。非同期は interrupt・compact・setModel・setEffort・stopTask・usage・attachMemory だけ。
 // core は node 標準と、型だけの import 以外に何も import しない（置き場所・時計・実行体は引数で受け取る）
 import type { z } from "zod";
 import type { By, Change, Message, Ticket, Todo, Work } from "./desk-types.ts";
@@ -68,6 +68,7 @@ export interface RuntimeSession {
   events: AsyncIterable<RuntimeEvent>;
   send(m: { id: string; text: string; fromHuman: boolean }): void; // 受け付けて列に積むだけ。取り込みは taken
   interrupt(): Promise<void>;
+  compact?(): Promise<void>; // 会話を要約させる（手動のコンパクション）。持たない実行体は、核が「対応していない」と知らせる
   setModel?(m?: string): Promise<void>; // 次のターンから効く
   setEffort?(e?: string): Promise<void>;
   stopTask?(id: string): Promise<void>;

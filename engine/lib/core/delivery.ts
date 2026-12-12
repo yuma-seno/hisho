@@ -666,6 +666,15 @@ export class Sess {
     this.rt?.interrupt().catch(() => {});
   }
 
+  // 会話を要約させる（画面の「要約」ボタンから）。手すきでも押せる：長くなって挙動がおかしくなったときの復帰に使う。
+  // 動いている会話にだけ渡す（休止中・順番待ちの会話は、話しかけて起こしてから押してもらう）
+  compact() {
+    const rt = this.rt;
+    if (!rt) return this.notice("会話が動いていないので、要約できません。話しかけて起こしてから押してください", "warn");
+    if (!rt.compact) return this.notice("この実行体は要約に対応していません", "warn");
+    rt.compact().catch((e) => this.notice(`要約できなかった · ${String(e).slice(0, 160)}`, "err"));
+  }
+
   // 定義のモデル・エフォートが変わった。動いていればすぐ切り替える（閉じていれば、次に起こすときに新しい値で起こす）
   applyModel(def: { model?: string; effort?: string }) {
     const rt = this.rt;

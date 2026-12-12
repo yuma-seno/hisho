@@ -169,7 +169,13 @@ function head() {
     title: cur === SECRETARY ? `${labelOf(cur)}の会話` : labelOf(cur),
     sub,
     back: "#/agents",
-    actions: [a?.activity === "busy" ? btn("中断", () => send({ type: "interrupt", agent: cur }), "danger sm", "stop") : null, moreWrap],
+    // 「要約」は手動のコンパクション。長くなって挙動がおかしくなったときの復帰に使う（手すきでも押せる）。
+    // 秘書の会話には出さない（秘書とのやりとりはチャットでする）
+    actions: [
+      a?.activity === "busy" ? btn("中断", () => send({ type: "interrupt", agent: cur }), "danger sm", "stop") : null,
+      cur === SECRETARY ? null : btn("要約", () => send({ type: "compact", agent: cur }), "sm", "compress"),
+      moreWrap,
+    ],
   });
   // 帯：定義を読めない・順番待ち
   let note = "";
