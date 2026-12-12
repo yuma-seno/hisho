@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #213: Antigravity プロバイダを使えるようにする\n**Labels:** atomaton/waiting-for-person\n\nAntigravity をhisho でも使えるようにしてください。\nClaude Code と同じく、ローカルにあるものを使うイメージです。",
+      "content": "Issue #213: Antigravity プロバイダを使えるようにする\n**Labels:** atomaton/in-progress\n\nAntigravity をhisho でも使えるようにしてください。\nClaude Code と同じく、ローカルにあるものを使うイメージです。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-12T10:24:08Z",
@@ -1500,12 +1500,12 @@
           }
         }
       ],
-      "reasoning_content": "I now have enough to make the design decision myself. Let me decide:\n\nKey facts:\n- hisho engine runs as `bun <vdir>/engine/main.ts` — a single long-running process. Its version dir has its own `bin/bun` and node_modules. A subcommand entrypoint can be added.\n- agy loads MCP servers from global `~/.gemini/config/mcp_config.json` (workspace doesn't isolate). Registration must be global, idempotent, marked entry, don't touch user entries.\n- Tool state is in-process (`tool-context.ts`). The agy child process (spawned by hisho's driver) is a child of the engine process.\n\nDecision: option (a)-ish but the MCP server must be a separate process from agy's perspective... Actually agy spawns the MCP server itself (stdio command). The registered command can be a small entrypoint that runs in the engine process? No — engine is a single process; agy would spawn `bun <vdir>/engine/main.ts mcp-bridge` — a second engine process. Then the two processes (main engine and mcp-bridge) share state? Tool state is in-memory in engine process. IPC needed.\n\nAlternative: the mcp-bridge process doesn't hold state; it forwards calls to the engine via a local channel. How does bridge talk to engine? Simplest: engine exposes the tool calls through a per-agent inbox/outbox file or local HTTP. There's already a web server (WebSocket hub). Could add a localhost HTTP endpoint.\n\nActually simpler robust shape: the MCP bridge server process reads a session-scoped pipe? Hmm. But wait — the tool context is per-conversation (toolContextFor(self)). Tools like `send` need the Sess. The bridge must route tool calls to the right agent conversation in the engine process.\n\nDesign: engine process, when starting an antigravity session for agent A, creates a per-agent tool server binding: an HTTP endpoint on localhost with a random token, scoped to that agent's ToolContext. The MCP config entry is a stable command (bun engine/main.ts antigravity-mcp) that connects to the engine's endpoint... but the endpoint address changes per engine restart. Global config can't be per-session. So the bridge process needs discovery: token/file written per agent under agentHome, bridge reads env or a discovery file. agy passes `env` in mcp_config — static though. But bridge can find the engine via a discovery file in the hisho home (current run's port + token per agent). Bridge reads HISHO_HOME discovery file, connects, forwards.\n\nThat's decent shape: invariants — agent scoping held by the engine endpoint (token per agent, bridge passes agent name? No — bridge must not be trusted to name the agent. Better: the discovery file maps token→agent; bridge presents token; engine resolves agent from token. So wrong-agent calls can't be written — token born from resolution.)\n\nScope decision: split into two leaves? (1) bridge server + engine endpoint + registration, (2) docs of deny/skipPermissions. The docs piece is tiny — fold into leaf 1. But stream-mode MCP unverified is a real risk; leaf 1 starts with the implementation, verification by person afterwards (like before).\n\nLet me create one leaf (the bridge) since it's one coherent responsibility, plus note docs. Actually risk: stream mode may not read MCP config → design redo. Verification of that is person-run. I'll state acceptance criteria accordingly.\n\nWrite sub-issue and dispatch to engineer.",
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7657260545,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7657641713
+      },
+      "reasoning_content": "I now have enough to make the design decision myself. Let me decide:\n\nKey facts:\n- hisho engine runs as `bun <vdir>/engine/main.ts` — a single long-running process. Its version dir has its own `bin/bun` and node_modules. A subcommand entrypoint can be added.\n- agy loads MCP servers from global `~/.gemini/config/mcp_config.json` (workspace doesn't isolate). Registration must be global, idempotent, marked entry, don't touch user entries.\n- Tool state is in-process (`tool-context.ts`). The agy child process (spawned by hisho's driver) is a child of the engine process.\n\nDecision: option (a)-ish but the MCP server must be a separate process from agy's perspective... Actually agy spawns the MCP server itself (stdio command). The registered command can be a small entrypoint that runs in the engine process? No — engine is a single process; agy would spawn `bun <vdir>/engine/main.ts mcp-bridge` — a second engine process. Then the two processes (main engine and mcp-bridge) share state? Tool state is in-memory in engine process. IPC needed.\n\nAlternative: the mcp-bridge process doesn't hold state; it forwards calls to the engine via a local channel. How does bridge talk to engine? Simplest: engine exposes the tool calls through a per-agent inbox/outbox file or local HTTP. There's already a web server (WebSocket hub). Could add a localhost HTTP endpoint.\n\nActually simpler robust shape: the MCP bridge server process reads a session-scoped pipe? Hmm. But wait — the tool context is per-conversation (toolContextFor(self)). Tools like `send` need the Sess. The bridge must route tool calls to the right agent conversation in the engine process.\n\nDesign: engine process, when starting an antigravity session for agent A, creates a per-agent tool server binding: an HTTP endpoint on localhost with a random token, scoped to that agent's ToolContext. The MCP config entry is a stable command (bun engine/main.ts antigravity-mcp) that connects to the engine's endpoint... but the endpoint address changes per engine restart. Global config can't be per-session. So the bridge process needs discovery: token/file written per agent under agentHome, bridge reads env or a discovery file. agy passes `env` in mcp_config — static though. But bridge can find the engine via a discovery file in the hisho home (current run's port + token per agent). Bridge reads HISHO_HOME discovery file, connects, forwards.\n\nThat's decent shape: invariants — agent scoping held by the engine endpoint (token per agent, bridge passes agent name? No — bridge must not be trusted to name the agent. Better: the discovery file maps token→agent; bridge presents token; engine resolves agent from token. So wrong-agent calls can't be written — token born from resolution.)\n\nScope decision: split into two leaves? (1) bridge server + engine endpoint + registration, (2) docs of deny/skipPermissions. The docs piece is tiny — fold into leaf 1. But stream-mode MCP unverified is a real risk; leaf 1 starts with the implementation, verification by person afterwards (like before).\n\nLet me create one leaf (the bridge) since it's one coherent responsibility, plus note docs. Actually risk: stream mode may not read MCP config → design redo. Verification of that is person-run. I'll state acceptance criteria accordingly.\n\nWrite sub-issue and dispatch to engineer.",
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
@@ -1530,14 +1530,61 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#244→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_4c81bcdfce9046319e324614"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #244**\n\n#244 の受け入れ条件は、`atomaton/issue-213` に merge された #247（head `709c554`）で満たしています。\n\n- **橋のプロセス + エンジン内の localhost 端点**: `engine/lib/adapters/antigravity/mcp-bridge.ts`（`bun engine/main.ts antigravity-mcp`。状態を持たず `tools/list`・`tools/call` を転送するだけ）と `mcp-endpoint.ts`（エンジン側。会話ごとのトークンで振り分ける 1 本の端点）。\n- **agent の結び付けはトークン**: 会話を起こすたびにランダムなトークンを配り、控え（`<hisho の家>/antigravity-mcp/<ワークスペースの印>/<エージェント>.json`）に「トークン → エージェント」を書く。橋も agy も名前を名乗らず、エンジンがトークンから会話を引く。エンジンを起こし直すと控えを捨てて作り直す。試験で、違うトークンが 401 で断られること・起こし直しで前のトークンが通らないこと・会話ごとに返る道具が違うことを確認。\n- **登録は global 1 本の冪等書き込み**: `~/.gemini/config/mcp_config.json` の `mcpServers` の `hisho-bridge` だけを書き、利用者の項目とほかのキーは保つ。同じ中身なら書かない（`mtimeNs` で確認）。読めない JSON は触らずログに残す。試験あり。\n- **`enabledTools` は渡さない**: 橋は渡された `ToolDef` の一覧をそのまま返し、机の道具を秘書だけにする絞りは既存の `toolsFor(ctx, withDesk)` の分岐のまま。\n- **`skipPermissions` の文書化**: `docs/design.md` の「Antigravity（`agy`）の道具と `skipPermissions`」に、`skipPermissions: true` では `--dangerously-skip-permissions` が渡り、agy の `deny` が勝たないので hishoHome への書き込み制約が効かないことを明記。\n- **確かめ方**: `engine/test/antigravity-mcp.test.ts` が SDK の stdio クライアントで橋の子プロセスを起こし、`tools/list` の一覧（名前・説明・JSON Schema）と `tools/call` の text・`isError` を確かめる。`engine/test/antigravity.test.ts` が運転手側（前置き・控えの環境変数・橋の後始末）を確かめる。`bun test --isolate` は 2267 pass / 30 skip / 0 fail、`bun install --frozen-lockfile` も通る。\n- **merge 後の実機確認の手順**: PR 本文に 4 つ書いた（stream モードで道具が見えるか、`send` が秘書に届くか、返事が `<workspace-message>` で来るか、1 通目の前置きが効いているか）。\n\nこの merge は #213 のブランチへのチェックポイントで、既定ブランチへの配達は #213 の集約で行われる。実機での確認（stream モードで MCP が読まれるか、`HISHO_MCP_RECORD` が agy から橋に届くか）は PR 本文の手順のまま人に残っている。`agy mcp list` を hisho の外の agy で見ると、`HISHO_MCP_RECORD` が無いため `hisho-bridge` は error として出る。\n\n外に残したこと（PR 本文とスレッドに記録）: `hisho uninstall` は登録を消さない、定義が変わっても続きの会話に役目の本文を送り直さない、agy の `permissions.allow` に `mcp(hisho-bridge/*)` が要る場合がある。\n\nLinked pull requests:\n- #247 Antigravity: 道具を stdio MCP の橋で渡す（トークンで会話に結ぶ・global 登録は冪等） (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T18:41:01Z",
+        "event_type": "issue_comment",
+        "id": 7657624308,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #244). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T18:41:03Z",
+        "event_type": "issue_comment",
+        "id": 7657624871,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_96268747916142459b0a4b87",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"reviewer\":\"reviewer\",\"title\":\"Antigravity プロバイダ（最小アダプタ + 道具の橋）\",\"body\":\"## Antigravity プロバイダを使えるようにする（#213）\\n\\n`runtime: antigravity` をエージェント定義に書くと、ローカルの Antigravity CLI（`agy`）で会話が動くようになります。hisho の道具も MCP の橋で渡ります。\\n\\n- **実行体アダプタ**（#218）: `engine/lib/adapters/antigravity/driver.ts`。`agy --input-format stream-json --output-format stream-json` を 1 会話 1 プロセスで起こし、`init` → `connected`、`result` → `turnEnd` に写す。interrupt は kill + `--conversation` 再開。会話履歴は hisho 自前の JSONL。\\n- **本文の修正**（#243）: `text_delta` が差分しか来ない実機の実測を受け、本文は `result.response` から採る。読み直しで本文が欠ける問題を直す。\\n- **道具の橋**（#247）: `mcp-bridge.ts`（stdio の MCP 橋プロセス）+ `mcp-endpoint.ts`（エンジン内の localhost 端点）。agent の結び付けはランダムトークン（控え `<hisho の家>/antigravity-mcp/<印>/<agent>.json`、再起動で作り直し）。global `mcp_config.json` への冪等登録。`skipPermissions` の文書化（deny はフラグに勝たない）。\\n- **実機確認**（#216/#217）: `docs/antigravity-verification.md`。人が実行済みで、結果は #213 のスレッドにあり: 確認 1（stdio MCP）通・確認 2（deny とフラグ）落ちた → フラグは既定にしない・確認 3（workspace 設定）落ちた → global 登録・確認 4（連続送信）通・確認 5（text_delta）落ちた → #243 で修正。\\n\\n### 子Issue\\n- #214 調査（MCP 可・許可 settings は agent 別不可）\\n- #216 実機確認の手順書（実行済み、結果は #213 スレッド）\\n- #215 最小アダプタ（PR #218）\\n- #242 text_delta の修正（PR #243）\\n- #244 道具の橋（PR #247）\\n\\n### merge 後に人が確認すること\\n- #247 の PR 本文の手順 4 点: stream モードで MCP の道具が見えるか、`send` が秘書に届くか、返事が `<workspace-message>` で来るか、1 通目の前置きが効いているか。\\n- agy の `permissions.allow` に `mcp(hisho-bridge/*)` が要る場合がある（PR 本文参照）。\\n\\n### 既知の残り\\n- `hisho uninstall` は `mcp_config.json` の `hisho-bridge` 登録を消さない。\\n- `hishoHome` 保護は `skipPermissions: true` の定義では効かない（文書化済み、deny がフラグに勝たないため）。\\n- 定義が変わっても続きの会話に役目の本文を送り直さない。\\n\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":248,\"url\":\"https://github.com/yuma-seno/hisho/pull/248\",\"base\":\"\",\"validation_dispatched\":true}",
+      "tool_call_id": "call_96268747916142459b0a4b87"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 26,
+      "event_count": 28,
       "session_number": "213",
-      "snapshot_hash": "ac2cb85e4d92c0d988e54d0051c5f04e202f6940ee0e276bd0e82b51a63488f2",
+      "snapshot_hash": "2a084b00f0a841ce9500c0542ac5ffed99e459b05e653a6dcd37363dcf9d7b45",
       "type": "issue",
       "version": 1
     }
@@ -1781,6 +1828,21 @@
         }
       },
       "started": "2026-12-12T18:15:04Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T18:42:13Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 165,
+      "seconds": 22,
+      "server_calls": {
+        "github": {
+          "create_pr": 1
+        }
+      },
+      "started": "2026-12-12T18:41:51Z"
     }
   ]
 }
