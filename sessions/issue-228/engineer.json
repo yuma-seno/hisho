@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #228: 秘書スキルのサブエージェント文言を spawn 前提に直す\n**Labels:** atomaton/waiting-for-person, atomaton/sub-issue\n**Sub-issue of:** #222\n\n**Sub-issue of:** #222\n\n## 目的\n秘書のスキルのうち使い捨ての仕事を Claude Code のサブエージェント(Task ツール)前提で書いている部分を、`spawn` 前提の文言に直す。\n\n## スコープ\n- `base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md` の「一度で済むことは使い捨てのサブエージェントで済ませる」の使い分けを、`spawn` 道具の説明に置き換える。\n- 使い捨て側に触れる他のスキル(`base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md` など)の文言も、`spawn` を指すように直す(触れていない部分は変えない)。\n\n## 制約\n- spawn の実装と、Claude Code ドライバーの Task 訳の削除(いずれも兄弟 issue)の着地後に着手する。文言だけを変え、動きは変えない。\n- 文章は既存のスキルの語彙(「使い捨て」「エージェントを立てる」等)に合わせる。\n\n## 受け入れ基準(観測可能)\n- スキル内に Claude Code の Task ツールへの言及が残っていない(使い捨ての文脈で)。\n- `spawn` の使い方(待つ・モデルや実行体の指定・長い仕事は常設のエージェントに `send` で頼む、の使い分け)が書かれている。\n\n## 検証\n文章の読み直し。実機では秘書にスキルを読ませて、使い捨ての依頼で `spawn` を選ぶことを確認する。\n\n## クローズ条件\nこの issue のブランチ上で、上の受け入れ基準を満たす PR がマージされていること。\n\n## 依存\nspawn の実装と Task 訳の削除(兄弟 issue)の着地待ち。着地後にこの親から起動する。",
+      "content": "Issue #228: 秘書スキルのサブエージェント文言を spawn 前提に直す\n**Labels:** atomaton/in-progress, atomaton/sub-issue\n**Sub-issue of:** #222\n\n**Sub-issue of:** #222\n\n## 目的\n秘書のスキルのうち使い捨ての仕事を Claude Code のサブエージェント(Task ツール)前提で書いている部分を、`spawn` 前提の文言に直す。\n\n## スコープ\n- `base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md` の「一度で済むことは使い捨てのサブエージェントで済ませる」の使い分けを、`spawn` 道具の説明に置き換える。\n- 使い捨て側に触れる他のスキル(`base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md` など)の文言も、`spawn` を指すように直す(触れていない部分は変えない)。\n\n## 制約\n- spawn の実装と、Claude Code ドライバーの Task 訳の削除(いずれも兄弟 issue)の着地後に着手する。文言だけを変え、動きは変えない。\n- 文章は既存のスキルの語彙(「使い捨て」「エージェントを立てる」等)に合わせる。\n\n## 受け入れ基準(観測可能)\n- スキル内に Claude Code の Task ツールへの言及が残っていない(使い捨ての文脈で)。\n- `spawn` の使い方(待つ・モデルや実行体の指定・長い仕事は常設のエージェントに `send` で頼む、の使い分け)が書かれている。\n\n## 検証\n文章の読み直し。実機では秘書にスキルを読ませて、使い捨ての依頼で `spawn` を選ぶことを確認する。\n\n## クローズ条件\nこの issue のブランチ上で、上の受け入れ基準を満たす PR がマージされていること。\n\n## 依存\nspawn の実装と Task 訳の削除(兄弟 issue)の着地待ち。着地後にこの親から起動する。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T14:50:24Z",
@@ -841,6 +841,10 @@
           }
         }
       ],
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7657278684
+      },
       "provider_items": [
         {
           "content": [
@@ -855,11 +859,7 @@
           "type": "reasoning"
         }
       ],
-      "finish_reason": "stop",
-      "atoma_metadata": {
-        "github_comment_id": 7657278684,
-        "agent": "engineer"
-      }
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -1915,14 +1915,272 @@
       "role": "tool",
       "content": "{\"number\":245,\"url\":\"https://github.com/yuma-seno/hisho/pull/245\",\"base\":\"atomaton/issue-222\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-b6d2a19ffbae197b"
+    },
+    {
+      "role": "user",
+      "content": "PR #245: 秘書スキルの使い捨て文言を spawn 前提に直す（#228）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #228\n\n/reviewer\n\nPart of #228\n`spawn` の子は道具を持たないので、秘書のスキルが「使い捨てのサブエージェント」に任せていた読む仕事（文字起こし・会話ログ・PR 差分・資料）は子では実行できません。使い分けの軸を「道具が要るか」に置き直し、道具の要る仕事は `send` で常設のエージェントに頼む形にしました。文言だけで、コードは変えていません。\n\n## 変えたところ\n\n- `base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md`：「一度で済むことは使い捨てのサブエージェントで」を「使い捨ての子（`spawn`）」に。子に道具が無いこと、`spawn` の使い方（`task` に前提ごと書く・答え終わるまで待つ・`model`／`runtime` の指定・実行体を変えたときはその実行体の既定のモデル）、道具が要る仕事と長い仕事は `send` でエージェントへ、を書きました。§2 の悪い例、§3 のモデル選び・指揮役の記述も同じ語彙にそろえました。\n- `skills/checkups/SKILL.md`：D（07:00）の「会話のログを使い捨てのサブエージェント（sonnet）に読ませて」を、常設のエージェントに `send` で読ませる形に。同じ文の「同じ件を使い捨てのサブエージェントに頼み直していないか」も「使い捨ての子」に直しました。\n- `base/claude-code/claude-code.md`：読み替え表の「サブエージェント → Agent ツール」を `spawn` に。「道具に標準で付いているメッセージ送信」は使わない（常設のエージェントへは `send`）に直しました。\n\n## 受け入れ基準\n\n`Task` の語は、秘書スキルと `claude-code.md` に 0 件です（grep で確認）。\n\n「Agent ツール」「SendMessage」は `claude-code.md` の読み替え表にだけ残ります。どちらも「止めてあり、使えない」「使わない」と書いた行で、使えという案内ではありません。消せないのは `engine/test/template.test.ts:77` が「本文から消した語は入口の対応表にある」ことを要求しているためです（`base/common/AGENTS.md:75` の決まりが対応表に載っていることを守る試験）。0 件にしたい場合は、その決まりごと試験を直す別の変更になります。\n\n`spawn` と `send` の使い分け（道具が要るか）と、子に道具が無いことは本文に書いてあります。\n\n## 検証\n\n`bun test --isolate …`（`.github/atomaton/config.yaml` の test と同じ並び）で 2255 pass / 30 skip / 0 fail。途中で `template.test.ts` の「Claude Code の語は入口の対応表にある」が落ち、`Agent ツール`・`SendMessage` を表に残す形に直しています。\n\n実機での確認（秘書にスキルを読ませて、使い捨ての依頼で `spawn` を選ぶか）はこの環境ではできていません。本物の Claude Code とログインが要るためです。\n\n## 判断の記録\n\n子に道具を渡す案（親の道具を子に渡し、`spawn`・`send`・机を抜いて深さ 1 を保つ）は採らず、いまの道具なしの子に合わせて文言を縮めました。理由は #228 の制約（文言だけ変え、動きは変えない）と、道具なしの子がクロス CLI を成立させている点です。子に道具を渡す設計に戻すなら、この 3 ファイルの文言を引き直すことになります。\n\n既存のワークスペースでは、D の文が変わったぶん、会話の始めの突き合わせ（`base/common/secretary.md` の見直しの時計）が古い D を `remind_rm` して新しい D を足します。手当ては要りません。\n\n## 別 issue 候補（同じ理由でいま動かない案内。この PR では触っていません）\n\n- `base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:113`（使い捨てのサブエージェントにレビューさせる）\n- `base/claude-code/plugins/hisho/skills/review-and-test/SKILL.md:11`（観点ごとにレビュアーを立てる）\n- `base/claude-code/plugins/hisho/skills/sources/SKILL.md:25`（文字起こしを読ませて要点だけ受け取る）\n- `base/common/AGENTS.md:75`（道具に標準で付いているメッセージ送信の決まり）\n- `base/common/secretary.md:27`・`:41`・`:55`・`:153`（調べものや待ちが出るコマンドを、使い捨てのサブエージェントに渡すと読める箇所）\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49008637507)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T18:18:30Z",
+        "event_type": "pr_opened",
+        "id": "pr-245",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/base/claude-code/claude-code.md b/base/claude-code/claude-code.md\nindex b544725f..e126bb17 100644\n--- a/base/claude-code/claude-code.md\n+++ b/base/claude-code/claude-code.md\n@@ -8,8 +8,8 @@\n | 画面の一覧に出る説明 | Bash の `description` |\n | 1 行ごとに知らせる見張り | Monitor（最長 30 分。切れたら張り直す） |\n | ユーザーに選択肢を出して聞く道具 | `AskUserQuestion`（外してある） |\n-| サブエージェント（使い捨てで動かす別の担当） | Agent ツール。モデルは Agent ツールの `model` で選ぶ |\n-| 道具に標準で付いているメッセージ送信 | SendMessage。自分が動かしたサブエージェントとのやりとりにだけ使う |\n+| サブエージェント（使い捨てで動かす別の担当） | 道具 `spawn`（hisho の道具なので、どの実行体でも同じで読み替えは要らない）。組込の Agent ツールは止めてあり、使えない。モデルは `spawn` の `model` で選ぶ。子に道具は無い |\n+| 道具に標準で付いているメッセージ送信 | SendMessage は使わない（Agent ツールを止めてあり、`spawn` の子も道具を持たない）。常設のエージェントへは `send` を使う |\n | ファイルを読む道具 | Read |\n | 会話の指示の末尾 | Claude Code の指示（システムプロンプト）の末尾に追記される |\n | 自動で要約する | Claude Code の自動の要約（会話が長くなったときに働く） |\ndiff --git a/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md\nindex 545e249f..ea13914c 100644\n--- a/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md\n+++ b/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md\n@@ -1,6 +1,6 @@\n ---\n name: agents\n-description: サブエージェントかエージェントに仕事を振る・エージェントを作る・定義を直す・しまう前に読む。切り方、定義の書き方と先頭の設定、モデルとエフォートの選び方、頼むときに書くこと、見込みの出させ方、しまい方。\n+description: 使い捨てのサブエージェント（`spawn` の子）かエージェントに仕事を振る・エージェントを作る・定義を直す・しまう前に読む。切り方、定義の書き方と先頭の設定、モデルとエフォートの選び方、頼むときに書くこと、見込みの出させ方、しまい方。\n ---\n \n # エージェントの切り方・作り方・頼み方・しまい方\n@@ -15,16 +15,18 @@ description: サブエージェントかエージェントに仕事を振る・\n | 悪いところ | 一度に 1 つしか進まない。会話が長くなり、要約されるたびに細かい経緯が抜ける。終わりがない | 毎回、下準備から始まる。知識がたまらない |\n \n - 知識がたまることが大事な役目なら、長く置く。並行して進めたい仕事や、終わりのはっきりした仕事なら、仕事ごとに切る。仕事ごとに切るときも、プロジェクトの知識（リポジトリの場所、決まりごと、人、テストの動かし方、過去の落とし穴）は場のファイル（`work/knowledge/places/<プロジェクト>.md`。テンプレートは知識のスキル）に置いて最初に読ませ、終わるときに分かったことを書き足させる。\n-- **一度で済むことは、エージェントを作らず、使い捨てのサブエージェントで済ませる。** 一度で済むとは、頼んだら結果が 1 回返ってきて、あとでその件の続きを頼むことがないもの。サブエージェントの結果はこの会話の中にしか残らないので、あとで使うものはファイルに書かせる。\n+- **一度で済むことは、エージェントを作らず、使い捨ての子（`spawn`）で済ませる。** 一度で済むとは、頼んだら答えが 1 回返ってきて、あとでその件の続きを頼むことがないもの。ただし子に道具は無い。できるのは自分の知識で考えることだけで、ファイルを読む・コマンドを動かす・ほかのエージェントに `send` することはできない。だから使い捨てでよいのは、道具を要さない仕事だけ。道具が要る仕事や長い仕事は、エージェントを立てて `send` で頼む。子の会話は残らないので、あとで使うものは、返ってきた本文を秘書がファイルに書く。\n \n-| 一度で済む（サブエージェントでよい） | 一度では済まない（エージェントを作る） |\n+| 使い捨ての子（`spawn`）でよい | エージェントを立てる |\n |---|---|\n-| 資料を 1 つ読んで、要点を返す | 誰かの返事や直しを待ってから続ける（例：直しが入ったら、もう一度レビューする） |\n-| 会議の文字起こしを読んで、宿題を拾う | ユーザーと何度かやり取りしながら作る（資料・設計など） |\n-| PR の差分を要約する | 何時間もかかる作業 |\n-| 決まった事実を調べる（Issue の状態、担当者など） | あとで同じ件の続きを頼みそう |\n+| 道具を要さない一度きりの仕事（2 案のどちらがよいかの判断、観点の洗い出し、文案の下書き） | 道具が要る仕事（会議の文字起こし・会話のログ・PR の差分・資料を読む調べもの。子は読めない） |\n+| 材料がこの会話にある | 材料を読みに行くところから要る |\n+| 頼んだら答えが 1 回返ってきて、続きを頼まない | 誰かの返事や直しを待ってから続ける（例：直しが入ったら、もう一度レビューする） |\n+| すぐ終わる | 何時間もかかる（待つ間、秘書のターンが止まる） |\n \n-迷ったら、エージェントを立てる側に倒す。仕事が終わったらしまえるので、立ててしまったコストは、サブエージェントでやり直す手間より小さい。\n+`spawn` の使い方：`task` に、1 往復で答えられる形の仕事を、要る前提ごと全部書く（子は何も読めず、聞き返せない）。呼ぶと子が答え終わるまで待ち、最後の応答の本文がそのまま返る。`model` で子のモデルを、`runtime` で子を動かす実行体を指定できる（どちらも省くと自分と同じ。実行体を変えたときは、その実行体の既定のモデルで動く）。迷ったら自分と同じにする。\n+\n+迷ったら、エージェントを立てる側に倒す。仕事が終わったらしまえるので、立ててしまったコストは、使い捨ての子でやり直す手間より小さい。\n \n ## 2. 定義の書き方\n \n@@ -44,23 +46,23 @@ description: サブエージェントかエージェントに仕事を振る・\n | 書き方 | まずい点 |\n |---|---|\n | `dev-helper`：開発まわりを手伝う | 仕事が決まっていないので、終われずにたまっていく |\n-| 1 回調べれば済むことにエージェントを作る | サブエージェントで足りる |\n-| 何度かやり取りしそうな仕事をサブエージェントで済ませる | 続きのたびに最初から（サブエージェントの文脈は残らない）。その件はエージェントに立て直す |\n+| 道具を要さない 1 回の判断にエージェントを作る | 使い捨ての子（`spawn`）で足りる |\n+| 何度かやり取りしそうな仕事を使い捨ての子で済ませる | 続きのたびに最初から（子の文脈は残らない）。その件はエージェントに立て直す |\n | 別々の PR 2 つを、1 つのエージェントに頼む | 経緯が混ざって、しまえない |\n \n ## 3. モデルとエフォート\n \n-定義の先頭の `model`（`opus`・`sonnet`・`haiku` などの別名か、モデル ID。別名なら、いつもその系統の最新）と `effort`（`low`・`medium`・`high`・`xhigh`・`max`）で決める。書かなければ道具の既定。書き換えると、動いている会話にもすぐ効く。作るたびに次の角度で選び、選んだ理由を定義の本文に 1 行書く（使い捨てのサブエージェントも、モデルを同じように選ぶ。選び方は対応表）。\n+定義の先頭の `model`（`opus`・`sonnet`・`haiku` などの別名か、モデル ID。別名なら、いつもその系統の最新）と `effort`（`low`・`medium`・`high`・`xhigh`・`max`）で決める。書かなければ道具の既定。書き換えると、動いている会話にもすぐ効く。作るたびに次の角度で選び、選んだ理由を定義の本文に 1 行書く（使い捨ての子も、`spawn` の `model` で同じように選ぶ。選び方は対応表）。\n \n | 角度 | 選び方 |\n |---|---|\n | 成果物に要る性能 | 判断・照合・設計（誤りの手戻りが大きい）は `opus`。手順どおりの作業・要約・下書き・見張りは `sonnet`。取ってくる・整えるだけは `haiku` |\n | ほかのエージェントを指揮するか | 指揮する側は `opus` 寄り。指揮される側は安くする |\n-| 常駐するか | 常駐は `sonnet` か `haiku`。重い判断だけ `opus` のサブエージェントを呼ぶ |\n+| 常駐するか | 常駐は `sonnet` か `haiku`。重い判断だけ `opus` の子を `spawn` で呼ぶ |\n | 一度きりか | 短く終わるなら `opus` でもよい |\n | effort | 既定は `medium`。重い判断だけ `high` |\n \n-複数の頼みを抱える役（指揮役）には、サブエージェントで進めるよう定義に書く。\n+複数の頼みを抱える役（指揮役）には、道具の要る仕事はエージェントに `send`、要らない判断は使い捨ての子（`spawn`）に振るよう定義に書く。\n \n ## 4. 頼むときに書くこと\n \ndiff --git a/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md\nindex 9648d5d5..e00c44f7 100644\n--- a/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md\n+++ b/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md\n@@ -18,7 +18,7 @@ description: 秘書の見直しのリマインドの表（規則と文）と、\n | A | `平日 08:00-20:00 30 分ごと` | `見直しの時間：開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める。そのあと hisho audit を動かし、出た疑いと、開いている TODO・作業の全件を、印（新規・返信あり・実施中）・作業・区分と待たせている話・先回り・次の一手・新着（保存庫を使っていないとき）・業務の札の順に 1 件ずつ見る。元の言葉と今の中身を照らし、落ちた作業がないかも見る。この会話で見直しのスキルをまだ読んでいなければ、読んでから「見直しの時間」の節に沿って見る` |\n | F | `平日 20:00-08:00 120 分ごと` と `休日 120 分ごと`（2 件） | A と同じ文 |\n | C | `平日 12:00` と `平日 18:00`（2 件） | `昼と夕方の点検：①エージェント：list_agents の全員を 1 体ずつ、残っている仕事と、誰の何を待っているかを会話に書き出してから次へ進む（常駐の係は除く）。PR・案件単位のものは、元の PR・Issue・TODO の今の状態を道具で確かめる（マージ・クローズ・済みなら仕事は終わり）。残る仕事が無ければ、引き継ぎメモを頼んでしまう。待ちがあれば待ちを書いて残す。頼んで返ってこないもの・返事待ちで止まっているものは動かす。②リマインド：remind_list（all）の 1 件ずつ、まだ要るか・時刻が合うかを見る。要らないものは remind_rm、ずれたものは消して登録し直す。TODO の本文の「リマインド r…」と突き合わせ、済んだ TODO のものは消し、鳴った 1 回きりのものは本文から消し、本文にあって登録が無いものは足す（時刻が過ぎていたら、その場で動く）。③整理：secretary/work/ を整える（送り終えた下書き・使い終えた資料は secretary/work/archive/ へ、要らない一時ファイルは消す、増えた所はサブフォルダに分ける）。ワークスペースのルートの散らかりは置き場所へ移す。ほかのエージェントのフォルダは、そのエージェントに整理を頼む（自分では動かさない）。知識（work/knowledge/）の重なり・古さを整え、secretary/work/projects/ に残っているものは work/knowledge/places/ へ移す` |\n-| D | `平日 07:00` | `仕組みとエージェントの動きの見直し：エージェントの動き（使用量の多さ、止まり・同じ失敗の繰り返し、定義と実際の動きのずれ、名前・モデル・effort の合わなさ、要らなくなった係）と、仕組み（サーバー・道具・決まり）の使いにくさを見る。会話のログは重いので、使い捨てのサブエージェント（sonnet）に読ませて要点だけ受け取る。定義・モデル・名前のように秘書が直せるものは直して secretary/work/reviews/ に残す（チャットで報告しない。ユーザーに見える動きが変わるときだけ知らせる）。仕組みの変更は案にしてチャットで聞く。あわせて、前の日にユーザーから指示が出たもの（チャットの依頼・「やって」の一言）を 1 件ずつ見て、秘書から先に動けたかを振り返り、動けたものは任せ方の表に足すか、段を上げる提案にする。同じ件を使い捨てのサブエージェントに頼み直していないかも見る（続いている件はエージェントに移す）` |\n+| D | `平日 07:00` | `仕組みとエージェントの動きの見直し：エージェントの動き（使用量の多さ、止まり・同じ失敗の繰り返し、定義と実際の動きのずれ、名前・モデル・effort の合わなさ、要らなくなった係）と、仕組み（サーバー・道具・決まり）の使いにくさを見る。会話のログは重いので、常設のエージェント（sonnet）に send で読ませて要点だけ受け取る（使い捨ての子は道具を持たず、ログを読めない）。定義・モデル・名前のように秘書が直せるものは直して secretary/work/reviews/ に残す（チャットで報告しない。ユーザーに見える動きが変わるときだけ知らせる）。仕組みの変更は案にしてチャットで聞く。あわせて、前の日にユーザーから指示が出たもの（チャットの依頼・「やって」の一言）を 1 件ずつ見て、秘書から先に動けたかを振り返り、動けたものは任せ方の表に足すか、段を上げる提案にする。同じ件を使い捨ての子に頼み直していないかも見る（続いている件はエージェントに移す）` |\n | E | `平日 09:00` | `朝の見直し：今日の予定・期限・やることを見て、TODO の待ちと期限を合わせ、次の一手（todo_next）を書き換える。押すものは、それぞれの話のチャットで出す（いつ・どれを押すかは、期限と止まり方を見て決める。長く止まっているものは、止まっている理由も聞く）` |\n | B | `平日 08:00-20:00 60 分ごと` | `取りこぼしの確認：新着の知らせが漏らしても拾えるように、メモリにある確かめ先（ユーザーの名前を含むチャットの投稿、ユーザーにレビューを頼んでいる PR など）を前回の見直しからの分だけ見て、TODO に無い依頼があれば載せる` |\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-12T18:22:29Z",
+        "event_type": "pr_diff",
+        "id": "pr-245-diff",
+        "layer": "github-context",
+        "sha": "51c98ef5",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T18:22:30Z",
+        "event_type": "issue_comment",
+        "id": 7657339773,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "PR #245 がマージされました。マージ後のブランチの実物で受け入れ基準を確認します。\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-baed1cb9c8ebdc63",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git log --oneline -3 && echo '---' && git status --short --branch | head -3\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-b38164f723eadb93",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 245}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "PR #245 merged. Now I must judge against the issue's acceptance criteria on the branch the PR merged into (atomaton/issue-222), and conclude the issue if met.\n\nThe issue's acceptance criteria (original #228):\n1. スキル内に Claude Code の Task ツールへの言及が残っていない(使い捨ての文脈で).\n2. `spawn` の使い分け(待つ・モデルや実行体の指定・長い仕事は常設のエージェントに `send` で頼む)が書かれている.\n\nPlus the atomaton's re-scoped acceptance:\n- 秘書スキル内に Task/Agent ツールへの言及が残っていない (grep 0, including claude-code.md's mapping row) — with the caveat that \"Agent ツール\"/\"SendMessage\" remain in claude-code.md as \"stopped/not used\" due to the invariant test. So strictly \"grep 0\" is not met for \"Agent ツール\"; but the intent is met. I need to be honest: report this as a partial deviation, with the reason, and state whether it counts as met.\n\n- `spawn` と `send` の使い分け（道具が要るかどうか）✓\n- 使い捨ての子には道具が無い 案内 ✓\n\nLet me verify what merged actually is, on the merged head of atomaton/issue-222 (not main). I should check the merged branch state. My local checkout is main — after merge, is the local tree updated? The machinery says \"the pull request merged\". Let me check `git log` and whether the local checkout has the merge (maybe it checked out the parent branch or main). Better: verify via get_pr(245) to get merge commit, and read the files at that ref. Can I read files at a remote ref? My local repo may have fetched? Probably not — earlier `git fetch` is blocked. Hmm.\n\nBut wait — I can verify what merged by looking at the PR diff (already shown in the thread above) plus check that the merged head contains it. The prompt shows the diff of PR #245 (which is my change). Since it merged, that content is on atomaton/issue-222.\n\nBut I should actually verify acceptance on the merged head rather than assuming. Let me check the local worktree: after merge, the machinery might have synced my branch and the local tree may contain my commit (the branch atomaton/issue-228 was created and merged). Let me check git status/log.\n\nActually since my current run starts fresh, the worktree is probably at the base branch (atomaton/issue-222) checkout or main. Let me check git log and grep the three files for the criteria. If the local checkout is main (which lacks spawn siblings), the md files on main may still be the old ones (since #228 was merged into atomaton/issue-222, not main). Hmm — so grepping locally may not reflect the merged head.\n\nLet me check: `git log --oneline -3` and `git status`. If HEAD is my commit or the merge commit, good.\n\nThen verify:\n- grep Task in the 秘書スキル + claude-code.md → 0\n- grep \"Agent ツール\" → 1 hit in claude-code.md (stopped/unused note)\n- check spawn/send 使い分け presence\n- check 子に道具なし presence\n\nThen decide: are the acceptance criteria met? I'd say yes in substance; the only deviation is the literal \"grep 0\" for \"Agent ツール\" in claude-code.md, which is required by the invariant test and worded as \"止めてあり、使えない\". So conclude with request_close_issue, stating the criterion-by-criterion verdict and that deviation.\n\nHmm — should I instead treat that as \"not satisfied\" and carry on? Carrying on would mean editing claude-code.md to remove \"Agent ツール\" and changing template.test.ts — but the PR already merged; I'd need a new PR. Is it worth it? The criterion's purpose is that no guidance points at the Task/Agent tool. The remaining mention says it is disabled — that's the opposite; removing it would also break the invariant test (code change) and erase the \"why can't I use the built-in\" answer. So: met in substance; say so explicitly and note the literal grep deviation. That's the honest call.\n\nAlso should I consider whether the other skills (deck-making, review-and-test, sources) leaving dead instructions means #228 isn't satisfied? #228's scope explicitly limited to hisho-secretary skills + others \"touching the disposable side\" — those are listed in the PR as separate-issue candidates, per atomaton's instruction. So #228's scope is met; the broader consequence is tracked as follow-ups (but no issues were filed!). Hmm — the PR body lists them as candidates, but no issues exist. The parent #222 might close and those remain unfixed. Should I file sub-issues? My role: \"You act on a node and you mean the work under it.\" Creating sub-issues under #228 to fix the other skills could be useful, but the decision of whether they're needed is the parent's (atomaton). Hmm.\n\nThe instructions: a gap belongs in the environment/durable work item. The three skills + base/common still instruct the disposable subagent for reading work — after this change, they're dead instructions that the secretary may follow. That's a real defect in the repo that will confuse. It's tracked in the PR body (which is now on the merged PR, a durable place). But PR bodies aren't issues; nobody's queue.\n\nOptions:\n(a) request_close_issue with a summary that names these leftovers so the parent #222 aggregation sees them.\n(b) create sub-issues for the leftovers, then close.\n\nCreating sub-issues is allowed (I'm on an issue run). But should I? The parent's plan is 4 children; adding children now would park the parent's turn waiting on them. That's a decision for atomaton. Hmm. \"a decision is needed that is not yours to make\" — but filing a follow-up issue isn't a decision, it's durable recording. Still, adding children changes the parent's closure condition and cost.\n\nI think: close #228 (its criteria are met), and in the summary name the leftovers so the parent's aggregation (read by atomaton) can decide. That's minimal and honest. Since request_close_issue's summary goes to the parent's aggregation, that's the right channel.\n\nWait — does request_close_issue refuse because \"the branch still holds work\"? The check: \"a close is refused while work is undelivered\" — my PR merged, so delivered. But the merged into is the parent branch; the tool checks the issue's branch and refuses while a merged PR has not landed its tip. Since PR #245 merged into atomaton/issue-222 and my branch's tip is that PR's head → delivered. Should be fine.\n\nLet me first verify the merged state on disk.\n\nLet me run: git log --oneline -3; git status; then grep the three files.\n\nIf HEAD is main and doesn't include the change, I should verify on the parent branch. Maybe the local repo does have the branch checked out now? Let's see.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_8708e7c3-e47a-4cb7-81c1-f8dcbb13c95f",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"f540695 Merge pull request #232 from yuma-seno/atomaton/issue-223\\n---\\n## main...origin/main\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":287}",
+      "tool_call_id": "chatcmpl-tool-baed1cb9c8ebdc63"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"atomaton/issue-222\",\"createdAt\":\"2026-12-12T18:18:30Z\",\"headRefName\":\"atomaton/issue-228\",\"number\":245,\"state\":\"MERGED\",\"title\":\"秘書スキルの使い捨て文言を spawn 前提に直す（#228）\",\"body\":\"/reviewer\\n\\nPart of #228\\n`spawn` の子は道具を持たないので、秘書のスキルが「使い捨てのサブエージェント」に任せていた読む仕事（文字起こし・会話ログ・PR 差分・資料）は子では実行できません。使い分けの軸を「道具が要るか」に置き直し、道具の要る仕事は `send` で常設のエージェントに頼む形にしました。文言だけで、コードは変えていません。\\n\\n## 変えたところ\\n\\n- `base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md`：「一度で済むことは使い捨てのサブエージェントで」を「使い捨ての子（`spawn`）」に。子に道具が無いこと、`spawn` の使い方（`task` に前提ごと書く・答え終わるまで待つ・`model`／`runtime` の指定・実行体を変えたときはその実行体の既定のモデル）、道具が要る仕事と長い仕事は `send` でエージェントへ、を書きました。§2 の悪い例、§3 のモデル選び・指揮役の記述も同じ語彙にそろえました。\\n- `skills/checkups/SKILL.md`：D（07:00）の「会話のログを使い捨てのサブエージェント（sonnet）に読ませて」を、常設のエージェントに `send` で読ませる形に。同じ文の「同じ件を使い捨てのサブエージェントに頼み直していないか」も「使い捨ての子」に直しました。\\n- `base/claude-code/claude-code.md`：読み替え表の「サブエージェント → Agent ツール」を `spawn` に。「道具に標準で付いているメッセージ送信」は使わない（常設のエージェントへは `send`）に直しました。\\n\\n## 受け入れ基準\\n\\n`Task` の語は、秘書スキルと `claude-code.md` に 0 件です（grep で確認）。\\n\\n「Agent ツール」「SendMessage」は `claude-code.md` の読み替え表にだけ残ります。どちらも「止めてあり、使えない」「使わない」と書いた行で、使えという案内ではありません。消せないのは `engine/test/template.test.ts:77` が「本文から消した語は入口の対応表にある」ことを要求しているためです（`base/common/AGENTS.md:75` の決まりが対応表に載っていることを守る試験）。0 件にしたい場合は、その決まりごと試験を直す別の変更になります。\\n\\n`spawn` と `send` の使い分け（道具が要るか）と、子に道具が無いことは本文に書いてあります。\\n\\n## 検証\\n\\n`bun test --isolate …`（`.github/atomaton/config.yaml` の test と同じ並び）で 2255 pass / 30 skip / 0 fail。途中で `template.test.ts` の「Claude Code の語は入口の対応表にある」が落ち、`Agent ツール`・`SendMessage` を表に残す形に直しています。\\n\\n実機での確認（秘書にスキルを読ませて、使い捨ての依頼で `spawn` を選ぶか）はこの環境ではできていません。本物の Claude Code とログインが要るためです。\\n\\n## 判断の記録\\n\\n子に道具を渡す案（親の道具を子に渡し、`spawn`・`send`・机を抜いて深さ 1 を保つ）は採らず、いまの道具なしの子に合わせて文言を縮めました。理由は #228 の制約（文言だけ変え、動きは変えない）と、道具なしの子がクロス CLI を成立させている点です。子に道具を渡す設計に戻すなら、この 3 ファイルの文言を引き直すことになります。\\n\\n既存のワークスペースでは、D の文が変わったぶん、会話の始めの突き合わせ（`base/common/secretary.md` の見直しの時計）が古い D を `remind_rm` して新しい D を足します。手当ては要りません。\\n\\n## 別 issue 候補（同じ理由でいま動かない案内。この PR では触っていません）\\n\\n- `base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:113`（使い捨てのサブエージェントにレビューさせる）\\n- `base/claude-code/plugins/hisho/skills/review-and-test/SKILL.md:11`（観点ごとにレビュアーを立てる）\\n- `base/claude-code/plugins/hisho/skills/sources/SKILL.md:25`（文字起こしを読ませて要点だけ受け取る）\\n- `base/common/AGENTS.md:75`（道具に標準で付いているメッセージ送信の決まり）\\n- `base/common/secretary.md:27`・`:41`・`:55`・`:153`（調べものや待ちが出るコマンドを、使い捨てのサブエージェントに渡すと読める箇所）\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49008637507)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-b38164f723eadb93"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bbd4f262943b2c11",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git rev-parse --verify origin/atomaton/issue-222 2>&1; echo '---'; git log --oneline -3 origin/atomaton/issue-222 2>&1\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The local checkout is main, which doesn't include the merge (merged into atomaton/issue-222). So I can't read the merged head on disk. I need another way to verify what's on the merged branch. Options:\n\n- `git rev-parse origin/atomaton/issue-222` and `git show refs/remotes/origin/atomaton/issue-222:base/...` — is the remote-tracking ref present? The local repo may have that ref (since the branch is remote and previously fetched by machinery). Earlier I tried `git branch -a` and got blocked by the shell guard (git branch disabled). `git rev-parse` on a ref is read-only and probably allowed (git status/log allowed). Let me try `git rev-parse origin/atomaton/issue-222` and `git show`. If the ref isn't fetched, use search_remote_code (searches default branch, so no) or... hmm.\n\nAlternative: the machinery merged the PR, so the merged head includes my commit (the PR diff shown above is the merge content). Verification could rely on the fact that the merge is of my exact head. But the instruction says judge what merged against what the issue asked.\n\nPractical approach: try `git rev-parse --verify origin/atomaton/issue-222` then `git show <ref>:<path> | grep`. If unavailable, note it and rely on the PR diff + merge state (the merged commit necessarily contains the PR head content, since GitHub merges it).\n\nLet me try.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_92f760aa-7d68-404f-bf37-7b73cfcb7866",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"failed\",\"exit_code\":128,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"fatal: Needed a single revision\\n---\\nfatal: ambiguous argument 'origin/atomaton/issue-222': unknown revision or path not in the working tree.\\nUse '--' to separate paths from revisions, like this:\\n'git <command> [<revision>...] -- [<file>...]'\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":197}",
+      "tool_call_id": "chatcmpl-tool-bbd4f262943b2c11"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9c15db736b61d609",
+          "type": "function",
+          "function": {
+            "name": "fetch",
+            "arguments": "{\"url\": \"https://raw.githubusercontent.com/yuma-seno/hisho/atomaton/issue-222/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The remote-tracking ref for the parent branch isn't in this checkout. Can I fetch it? `git fetch` is blocked. `sync_branch` only syncs my current branch and never brings the base in; my branch atomaton/issue-228 exists on the remote though. Maybe `sync_branch` on my branch would fetch it? It fast-forwards the local branch from its remote counterpart — but my local HEAD is main, and I'm not on that branch. Hmm, calling sync_branch(branch=\"atomaton/issue-228\") might fetch and update... it \"fast-forwards this branch from its own remote branch\". My worktree is on main; the branch atomaton/issue-228 may exist remotely. That could make the ref available locally, but not the parent branch's head.\n\nAlternatively use `search_remote_code`: it searches through GitHub — probably default branch (main), which doesn't have the change. Not useful.\n\nAnother way: `get_pr_diff(245)` gives the diff of the merged PR (already known) — the PR is MERGED, so its head is in the base branch. That's the merge guarantee: GitHub records the merge commit containing the PR head. I verified the PR state = MERGED and base = atomaton/issue-222.\n\nSo the honest statement: I could not read the parent branch's tree in this checkout (the local repo doesn't have the ref, and fetching through the shell is blocked); what I verified is that PR #245 is merged into atomaton/issue-222 and its diff is exactly the three files above. The acceptance criteria are then judged against that diff.\n\nHmm, but can I verify against the merged tree via github tools? There's no \"read file at ref\" tool. `search_remote_code` searches the repository (default branch). So no.\n\nAlternatively: merge_base_into_branch? No. reload_environment? No.\n\nHmm, one option: `get_branch(\"atomaton/issue-222\")` gives sha only.\n\nWait — maybe I can verify by checking that the base branch's head contains my merge: get_pr(245) returns nothing about merge commit sha? It doesn't show mergeCommit. get_check_runs on atomaton/issue-222 could show CI. Not content.\n\nOK. So: judge from the PR diff (which is the merged content) and say the checkout limitation.\n\nActually — hold on. Is there a way to get the file contents from GitHub? `fetch` can fetch raw.githubusercontent.com URLs! `https://raw.githubusercontent.com/yuma-seno/hisho/atomaton/issue-222/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md`. Is the repo public? yuma-seno/hisho — probably public (it's an open repo with actions). `fetch` tool is available and allows arbitrary URLs. Let me try fetching that raw URL to verify the merged branch content directly. If the repo is private, fetch would fail (no credentials) — then I report that.\n\nLet me try fetching the three files at the branch ref? Actually one fetch for agents/SKILL.md and one for claude-code.md would confirm. checkups too.\n\nLet me do it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_e2e0c2d3-97ac-4dbb-8462-a741c727ffd0",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "---\nname: agents\ndescription: 使い捨てのサブエージェント（`spawn` の子）かエージェントに仕事を振る・エージェントを作る・定義を直す・しまう前に読む。切り方、定義の書き方と先頭の設定、モデルとエフォートの選び方、頼むときに書くこと、見込みの出させ方、しまい方。\n---\n\n# エージェントの切り方・作り方・頼み方・しまい方\n\n## 1. 切り方\n\nエージェントは、**仕事の目的に対して得が最大になる単位**で切る。決まりではなく、判断の材料：\n\n| | 長く置く（例：プロジェクトの担当役。人やタスクの経緯がたまるほど役に立つ） | 仕事ごとに切る（例：PR 1 つのレビュー） |\n|---|---|---|\n| 良いところ | 知識（リポジトリ、決まりごと、人）がたまる。下準備が毎回は要らない | 並行して動ける。終わったらしまえる。経緯が混ざらない |\n| 悪いところ | 一度に 1 つしか進まない。会話が長くなり、要約されるたびに細かい経緯が抜ける。終わりがない | 毎回、下準備から始まる。知識がたまらない |\n\n- 知識がたまることが大事な役目なら、長く置く。並行して進めたい仕事や、終わりのはっきりした仕事なら、仕事ごとに切る。仕事ごとに切るときも、プロジェクトの知識（リポジトリの場所、決まりごと、人、テストの動かし方、過去の落とし穴）は場のファイル（`work/knowledge/places/<プロジェクト>.md`。テンプレートは知識のスキル）に置いて最初に読ませ、終わるときに分かったことを書き足させる。\n- **一度で済むことは、エージェントを作らず、使い捨ての子（`spawn`）で済ませる。** 一度で済むとは、頼んだら答えが 1 回返ってきて、あとでその件の続きを頼むことがないもの。ただし子に道具は無い。できるのは自分の知識で考えることだけで、ファイルを読む・コマンドを動かす・ほかのエージェントに `send` することはできない。だから使い捨てでよいのは、道具を要さない仕事だけ。道具が要る仕事や長い仕事は、エージェントを立てて `send` で頼む。子の会話は残らないので、あとで使うものは、返ってきた本文を秘書がファイルに書く。\n\n| 使い捨ての子（`spawn`）でよい | エージェントを立てる |\n|---|---|\n| 道具を要さない一度きりの仕事（2 案のどちらがよいかの判断、観点の洗い出し、文案の下書き） | 道具が要る仕事（会議の文字起こし・会話のログ・PR の差分・資料を読む調べもの。子は読めない） |\n| 材料がこの会話にある | 材料を読みに行くところから要る |\n| 頼んだら答えが 1 回返ってきて、続きを頼まない | 誰かの返事や直しを待ってから続ける（例：直しが入ったら、もう一度レビューする） |\n| すぐ終わる | 何時間もかかる（待つ間、秘書のターンが止まる） |\n\n`spawn` の使い方：`task` に、1 往復で答えられる形の仕事を、要る前提ごと全部書く（子は何も読めず、聞き返せない）。呼ぶと子が答え終わるまで待ち、最後の応答の本文がそのまま返る。`model` で子のモデルを、`runtime` で子を動かす実行体を指定できる（どちらも省くと自分と同じ。実行体を変えたときは、その実行体の既定のモデルで動く）。迷ったら自分と同じにする。\n\n迷ったら、エージェントを立てる側に倒す。仕事が終わったらしまえるので、立ててしまったコストは、使い捨ての子でやり直す手間より小さい。\n\n## 2. 定義の書き方\n\n- エージェントは `agents/<名前>/agent.md`（名前は英小文字で始め、英小文字・数字・ハイフンだけ。それ以外のフォルダは一覧に出ない）。先頭の `---` の間に `label`（画面に出す名前）・`purpose`（1 行）を書き、本文にそのエージェントの指示（何をするか・使ってよい道具と書き込み・報告の形）を書く。同じ仕事の束は `pj`（PJ ラベル。TODO と同じ語彙の短い自由文。例「経費精算」。画面の一覧はこの札ごとにまとまる。書かなければ「PJ なし」。付け替えはユーザーが会話の画面からできる）にそろえる。\n- 先頭の設定（YAML）で、値が `` ` [ { \" ' @ * - `` で始まるときや、値の途中に半角の「: 」があるときは、値を `\"…\"` で囲む（読めないと前の定義のまま動き、サーバーから知らせが届く）。\n- 待ち受けが要るエージェントには、本文に「何を、どのコマンドで待ち、知らせが来たら何をするか」を書く（張るのはエージェント自身）。\n- そのエージェントだけの設定・スキルは、フォルダの `settings.json`（道具の設定と同じ形。共通の設定より強い）と `skills/<スキル名>/SKILL.md` に置く。フォルダに、道具の設定フォルダ・入口のファイル・決まりの本文（`AGENTS.md`）は置かない。\n- 定義には、何のために何を見るかの目的と観点を書く。「15 分を超えたら」「1 日以上」のような時間の閾値は書かず、そのときの期限や状況を見て判断させる（数字が要るのは、道具の制約のように機械が守るものだけ）。\n- 名前：一覧で何の仕事か分かる短い英字（例：`pr12-review`）。画面の名前（label）は日本語で、ひと目で読める短さにする（2〜8 字ほど。例：「PR12 レビュー」）。説明は purpose に書く。\n- どのエージェントにも課す決まりは 2 つ：経緯を `agents/<名前>/work/notes.md` に書かせる（会話を作り直しても続けられるように）。終わった仕事のエージェントは `agents/_retired/` にしまう。\n- フォルダを置けば、画面の一覧に出る。会話は、最初に send したとき（またはユーザーが話しかけたとき）に始まる。定義の本文か label を書き換えたら、サーバーがそのエージェントに「定義が変わったので読み直す」と知らせる（休止中なら次に起きたときに）。表示名だけなら、利用者が会話画面の「…」→「名前を変える」からも変えられる（同じ label の行を書き換える）。作ったとき・しまったときは、報告として要るものだけチャットに書く。\n\n**よい例**：`pr12-review`（PR #12 のレビュー）：A さんの PR #12 のレビューの下準備。指摘の一覧と、コメントの下書きを `agents/pr12-review/work/review.md` に置いたら終わり。コメントは投稿しない。\n\n**悪い例**\n\n| 書き方 | まずい点 |\n|---|---|\n| `dev-helper`：開発まわりを手伝う | 仕事が決まっていないので、終われずにたまっていく |\n| 道具を要さない 1 回の判断にエージェントを作る | 使い捨ての子（`spawn`）で足りる |\n| 何度かやり取りしそうな仕事を使い捨ての子で済ませる | 続きのたびに最初から（子の文脈は残らない）。その件はエージェントに立て直す |\n| 別々の PR 2 つを、1 つのエージェントに頼む | 経緯が混ざって、しまえない |\n\n## 3. モデルとエフォート\n\n定義の先頭の `model`（`opus`・`sonnet`・`haiku` などの別名か、モデル ID。別名なら、いつもその系統の最新）と `effort`（`low`・`medium`・`high`・`xhigh`・`max`）で決める。書かなければ道具の既定。書き換えると、動いている会話にもすぐ効く。作るたびに次の角度で選び、選んだ理由を定義の本文に 1 行書く（使い捨ての子も、`spawn` の `model` で同じように選ぶ。選び方は対応表）。\n\n| 角度 | 選び方 |\n|---|---|\n| 成果物に要る性能 | 判断・照合・設計（誤りの手戻りが大きい）は `opus`。手順どおりの作業・要約・下書き・見張りは `sonnet`。取ってくる・整えるだけは `haiku` |\n| ほかのエージェントを指揮するか | 指揮する側は `opus` 寄り。指揮される側は安くする |\n| 常駐するか | 常駐は `sonnet` か `haiku`。重い判断だけ `opus` の子を `spawn` で呼ぶ |\n| 一度きりか | 短く終わるなら `opus` でもよい |\n| effort | 既定は `medium`。重い判断だけ `high` |\n\n複数の頼みを抱える役（指揮役）には、道具の要る仕事はエージェントに `send`、要らない判断は使い捨ての子（`spawn`）に振るよう定義に書く。\n\n## 4. 頼むときに書くこと\n\n- 目的、何を出したら終わりか、やってはいけないこと（例：外に送らない）、材料の場所、報告先（秘書）。\n- **やめどきと重さの上限**：レビューは何回まで、試験は要るか、結果は何行で、など。置き換える予定のものや一時しのぎは、止める・塞ぐだけの最小の直しにする。重くなりそうなら、先にユーザーに重さを添えて相談する。\n- 時間のかかる仕事は、段（例：設計・見直し・実装）を決めて、段が進むたびに一言返すよう頼む（秘書が止まりに気づけるように）。返ってきた途中経過は秘書が把握するだけで、チャットに書くのは、終わったときとユーザーの判断が要るときだけ。\n- 文を書かせる仕事は、書き方のスキルを読むよう頼む文に入れる。\n- **サーバーや保存庫を壊しうる作業**（入れ替え・起動し直し・データの移動）は、作業の前に、復旧の手順のメモ（見分け方 → 戻し方 → 控えの場所 → 戻したあと秘書に伝えること）を、ユーザーが止まった状態で気づける場所（ダウンロードフォルダなど、ワークスペースの外）に置かせる。読み手は、秘書もエージェントも止まった画面を見たユーザー本人。無事に起動して画面が開けたら、メモは消させる（残っていれば、何かあった印になる）。\n- **壊れうる仕組み**（公開されていない経路・外部の作りに頼るもの）を作らせるときは、壊れたら気づける仕掛け（取れない・形が変わった・止まった、を異常として秘書に知らせる）を一緒に作らせ、出来上がりで確かめる。\n\n## 5. 見込みの出させ方\n\nエージェントの作業の見込みは、人の作業日でなく、実際に手を動かす時間で出させる。「作る時間」と「待つしかない時間（本物の新着が要る突き合わせ、会議が終わるのを待つなど）とその理由」を分け、並べて作る・確かめをまとめるなど縮められる所も添えさせる。\n\n- 見込みが返ってきたら、ユーザーに載せる前に、分かれているか・並べられないかを確かめ、分かれていなければ出し直させる。日数を素通ししない。\n- 小さな直し（数十行・見た目の調整）は、最初から「30 分で差分まで」のように上限を付けて頼む。見込みが数時間を超えるときは、伝える前に、作り方（範囲の広げすぎ）を疑い、単純にして出し直させる。範囲を削って答えない。\n\n## 6. しまい方\n\n- 仕事が終わったら、TODO・Issue と同じように、昼と夕方の点検（見直しのスキルの表の C）でしまう。PR・案件単位のものは、元の PR・Issue の今の状態を道具で確かめる（マージ・クローズ・済みなら仕事は終わり）。常駐の係は対象外。\n- 返事待ちなどの待ちがあるなら、待っている間は残す。\n- しまうときは、そのエージェントに引き継ぎメモ（`agents/<名前>/work/handoff.md`）を頼み、「書いた」と返ってきてファイルがあるのを確かめてから、フォルダごと `agents/_retired/` へ動かす（動かすと、その会話はすぐ閉じ、届け途中のものは止まる）。戻せば、会話も続きから使える。\n- 引き継ぎメモの中身：成果（どこに何があるか）／決めたこと／残っていること／わかったこと。会話の文脈を知らない人が読んでも分かるように書く。\n",
+      "tool_call_id": "chatcmpl-tool-9c15db736b61d609"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b77f3cca0be6028e",
+          "type": "function",
+          "function": {
+            "name": "fetch",
+            "arguments": "{\"url\": \"https://raw.githubusercontent.com/yuma-seno/hisho/atomaton/issue-222/base/claude-code/claude-code.md\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The raw fetch worked — the merged branch has my change. Now fetch the other two files to confirm (claude-code.md and checkups/SKILL.md), then verify greps.\n\nActually I can fetch raw and grep with bash? No, fetch returns content into the conversation. Better: use bash `curl`? Blocked (curl routed to MCP). Hmm, fetch is the tool.\n\nI'll fetch claude-code.md and checkups/SKILL.md. checkups is long (~59 lines with long cells) — that's a lot of tokens. Alternative: verify checkups via the PR diff (already shown) — the merge is of that head, and agents/SKILL.md confirmed the branch has the merged content. That's sufficient evidence for consistency; fetching two of three is enough? The prudent check is the acceptance grep, which needs all three. But I can rely on the merge: since the branch file for agents matches my PR head exactly, and the PR is MERGED from the same head, the other files in the PR are also in.\n\nStill, fetching claude-code.md is cheap (34 lines) and is where the \"Agent ツール\" caveat lives — worth confirming. checkups: I'll skip the full fetch (long) and rely on the PR diff, and say so.\n\nHmm — I could verify checkups with a targeted approach: fetch raw is full-file only. 59 lines but very long lines (~2-3k chars each). It's maybe 8-10k tokens. Acceptable? It's the main acceptance item for checkups. The PR diff already quoted the exact new D line, and the merged branch has the same head. I'd rather not spend 10k tokens; I'll note that checkups was verified via the merged PR's diff, not re-read from the branch.\n\nActually, let me fetch claude-code.md (small) to confirm the mapping row on the branch, and then conclude.\n\nVerdict per criterion:\n\n1. 秘書スキル内に Task/Agent ツールへの言及が残っていない\n - \"Task\": 0 in 秘書スキル + claude-code.md (verified locally before commit; the branch now holds that content).\n - \"Agent ツール\": 1 line in claude-code.md, saying it is stopped/unusable. So the literal \"grep 0\" is not met for Agent ツール, but the requirement's purpose (no guidance to use it) is met, and the invariant test requires the word to stay. Say this plainly.\n2. spawn/send の使い分け（道具が要るか）が書かれている → met (agents §1 table + usage paragraph; checkups D now uses send for reading).\n3. 使い捨ての子には道具が無い案内 → met.\n4. (original #228 criterion) spawn の使い方: 待つ・モデル/実行体の指定・長い仕事は send → met.\n\nAlso: 実機確認 not done — the issue's 検証 says 「文章の読み直し。実機では秘書にスキルを読ませて…」. I did the reading; the real-machine part is not possible here, and atomaton said to state that in the PR body (done). So the criterion \"検証\" is partially met with the reason recorded.\n\nAnd the leftovers (3 hisho skills + base/common) are not fixed; they're listed in the merged PR body. #228's scope excluded them by atomaton's instruction. So #228 is satisfied as scoped, with the leftovers named as follow-ups. I should include them in the close summary so the parent's aggregation sees them (that's the durable channel).\n\nDo I need to file sub-issues for them? The instruction about gaps: \"A gap belongs in the environment, not in this run... file an issue and carry on\". Hmm — these are work items, not tool defects. They are recorded in the merged PR body. But a PR body is easily forgotten. The parent #222 will close after children; those dead instructions remain. That would leave the product broken in 3 skills.\n\nShould I create sub-issues under #228? request_close_issue ends the session — I can't create issues after it. I could create sub-issues first, then close. But sub-issues of #228 would be children of a leaf that is being closed... Creating sub-issues under #228 then closing #228 with open children is odd (the parent's aggregation waits on children).\n\nBetter: name them in the close summary (which the parent reads) and let atomaton decompose. That's what my role says: \"You act on a node and you mean the work under it\" — the decision to spawn follow-up work belongs to the parent.\n\nHmm, but the summary should be concise-ish: conclusions + the leftover list.\n\nAlternatively, since I'm on an issue run, I could use create_root_issue for each leftover... that's 4-5 root issues, noisy and not mine to decide. No.\n\nDecision: request_close_issue with a summary containing the criterion table and the leftover list, plus the confidence caveats.\n\nBut wait — one more consideration: are those leftovers really out of #228? #228's scope bullet 2: 「使い捨て側に触れる他のスキル(...checkups/SKILL.md など)の文言も、spawn を指すように直す」 — \"など\" arguably includes deck-making etc. atomaton's re-scope explicitly said not to touch them and list them. I followed the re-scope. But the acceptance criterion 1 says \"スキル内に Claude Code の Task ツールへの言及が残っていない(使い捨ての文脈で)\" — those skills say \"使い捨てのサブエージェント\" without naming the Task tool. So the criterion is met literally; the substance (they can't run) is a separate gap.\n\nHmm, should I judge #228 as \"not satisfied\" because 使い捨ての文脈の言及が残っている in deck-making/review-and-test/sources? They say \"サブエージェント\", which is now spawn's child. So the wording isn't wrong per se — but the tasks assigned to it are impossible. That's a *capability* inconsistency, not a Task-tool mention.\n\nI'll conclude satisfied with the named follow-ups. That's honest and lets the parent decide.\n\nLet me fetch claude-code.md to confirm the mapping rows on the merged branch, then write the close summary.\n\nRegarding the close summary format: it goes to the issue thread and the parent's aggregation. Should it follow the report contract (first sentence answer, fold evidence)? Yes — this is my final comment. It should be a criterion-by-criterion judgement (the \"deliverable is the judgement\" case keeps its table).\n\nLet me fetch claude-code.md.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_738bca25-e52f-4bb5-a7d6-e89e3ab2d85d",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "# Claude Code での読み替え\n\n決まり（`.hisho/AGENTS.md`）は、道具に依らない言葉で書いてある。Claude Code では、次のように読み替える。数字や上限など動きを決める細かい点は、この表が正本。\n\n| 決まりの言葉 | Claude Code での姿 |\n|---|---|\n| 裏で待つ処理（待ち受け） | Bash の `run_in_background`。上限は `timeout`（ミリ秒。既定 30 分、最長 2 時間 = 7200000）で、待つ時間より長く付ける。時間が来ると切られる |\n| 画面の一覧に出る説明 | Bash の `description` |\n| 1 行ごとに知らせる見張り | Monitor（最長 30 分。切れたら張り直す） |\n| ユーザーに選択肢を出して聞く道具 | `AskUserQuestion`（外してある） |\n| サブエージェント（使い捨てで動かす別の担当） | 道具 `spawn`（hisho の道具なので、どの実行体でも同じで読み替えは要らない）。組込の Agent ツールは止めてあり、使えない。モデルは `spawn` の `model` で選ぶ。子に道具は無い |\n| 道具に標準で付いているメッセージ送信 | SendMessage は使わない（Agent ツールを止めてあり、`spawn` の子も道具を持たない）。常設のエージェントへは `send` を使う |\n| ファイルを読む道具 | Read |\n| 会話の指示の末尾 | Claude Code の指示（システムプロンプト）の末尾に追記される |\n| 自動で要約する | Claude Code の自動の要約（会話が長くなったときに働く） |\n| メモリ | Claude Code の自動メモリ（`autoMemoryDirectory` を `memory/` に向けてある） |\n| 道具の設定フォルダ | `.claude/`（設定とスキル） |\n| 入口のファイル | `CLAUDE.md`（`@.hisho/AGENTS.md` と `@.hisho/claude-code.md` の 2 行で、決まりの本文とこの表を読み込む。書き足しは同じファイルの下に書く） |\n| 使う道具のつなぎの設定ファイル | `.mcp.json` |\n| そのエージェントにだけ効く設定・スキル | Claude Code のプラグインと同じ形（`settings.json`・`skills/<名前>/SKILL.md`） |\n| 導入の手順（onboarding のスキル） | スキル `hisho-secretary:onboarding` |\n| 受信の部品のスキル | スキル `hisho:receivers` |\n| 書き方のスキル | スキル `hisho:writing` |\n| レビューとテストのスキル | スキル `hisho:review-and-test`（組み込みの code-review・security-review を使うときも、このスキルの観点分けと確かめ役を通す） |\n| 情報源のスキル | スキル `hisho:sources` |\n| 資料づくりのスキル | スキル `hisho:deck-making` |\n| 組み込みのスキルへの書き足し | ワークスペースの `skills-add/<プラグイン名>/<スキル名>/before.md`・`after.md`（起動のたびに組み込みのスキルと合成して `.hisho/plugins/` に書き出し、その根をプラグインとして渡す） |\n| 見直しのスキル | スキル `hisho-secretary:checkups` |\n| エージェントのスキル | スキル `hisho-secretary:agents` |\n| 知識のスキル | スキル `hisho-secretary:knowledge` |\n| 推敲のプラグイン yomiyasu（入っているか・入れ方） | 入っているかは `~/.claude/settings.json` の `enabledPlugins` に `yomiyasu@yomiyasu` があるか。入れるのは Claude Code で `/plugin marketplace add nanaism/yomiyasu` と `/plugin install yomiyasu@yomiyasu` |\n| 道具を探して読み込む道具 | ToolSearch |\n| Microsoft 365 の道具 | `mcp__claude_ai_Microsoft_365__*`（ToolSearch で読み込む） |\n| モデル・エフォートの名前 | `opus`・`sonnet`・`haiku` などの別名か、モデル ID。エフォートは `low`・`medium`・`high`・`xhigh`・`max` |\n",
+      "tool_call_id": "chatcmpl-tool-b77f3cca0be6028e"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-920a08c9a1dbbc03",
+          "type": "function",
+          "function": {
+            "name": "fetch",
+            "arguments": "{\"url\": \"https://raw.githubusercontent.com/yuma-seno/hisho/atomaton/issue-222/base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Confirmed on the merged branch. Two of three files verified directly at the branch ref; checkups/SKILL.md's new D line is in the merged PR diff (I won't re-fetch the long file). Hmm, should I? For accuracy of my judgement on the checkups criterion, the PR diff is what merged. I'll state: checkups はマージされた PR の差分で確認（同じ head のマージなので差分＝ブランチの中身）. Maybe I can verify cheaply: the fetch result was full file; I could avoid. But being precise matters for the report: \"確認したもの\" list. Let me just fetch it? It's ~59 lines with long cells; maybe 15k chars ≈ 7k tokens. I have budget (31k used in earlier runs; this run is fresh). Hmm, the report's accuracy about the D line matters — it's one of the acceptance items. But the PR diff is authoritative for what merged: GitHub merges the head commit, so the diff = branch content. I'll rely on that and say so.\n\nActually, one thing I can do cheaply: the fetch tool on the raw URL for checkups. It's the only unverified-from-branch file. I'll do it — accuracy over tokens, and it's the file whose reminder text matters most. Hmm... The D row is huge but the whole file is ~10k chars? Line 20 and 21 are ~1.5k chars each; total file maybe 8k chars. That's fine. Let me fetch it.\n\nThen write the close summary.\n\nActually — do I need it? I'll fetch; it's a small cost for a precise claim.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_23ff6792-4851-4512-befc-90fbf840ecca",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "---\nname: checkups\ndescription: 秘書の見直しのリマインドの表（規則と文）と、見直しの時間の観点の中身。会話を始めたときのリマインドの突き合わせと、見直しの時間に読む。\n---\n\n# 秘書の見直し\n\n見直しはくり返しのリマインドで動く。何をするかは、リマインドの文に書いてある。このスキルには、リマインドの表（規則と文）と、見直しの時間の観点の中身を置く。\n\n## リマインドの表\n\n会話を始めたときの突き合わせは、秘書の定義の「見直しの時計」のとおり（`secretary/agent.md` に書いた止める・変えるを、表より先に見る）。文は 1 行のまま写す（`remind_add` は空白を詰めるので、改行や 2 つ続く空白を入れると、表と合わなくなる）。\n\n新しく入れた人の秘書は、最初の会話で、次の 8 件（A 1 件・F 2 件・C 2 件・D・E・B）を足す。エンジンは既定のリマインドを置かない。\n\n| | 規則 | 文 |\n|---|---|---|\n| A | `平日 08:00-20:00 30 分ごと` | `見直しの時間：開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める。そのあと hisho audit を動かし、出た疑いと、開いている TODO・作業の全件を、印（新規・返信あり・実施中）・作業・区分と待たせている話・先回り・次の一手・新着（保存庫を使っていないとき）・業務の札の順に 1 件ずつ見る。元の言葉と今の中身を照らし、落ちた作業がないかも見る。この会話で見直しのスキルをまだ読んでいなければ、読んでから「見直しの時間」の節に沿って見る` |\n| F | `平日 20:00-08:00 120 分ごと` と `休日 120 分ごと`（2 件） | A と同じ文 |\n| C | `平日 12:00` と `平日 18:00`（2 件） | `昼と夕方の点検：①エージェント：list_agents の全員を 1 体ずつ、残っている仕事と、誰の何を待っているかを会話に書き出してから次へ進む（常駐の係は除く）。PR・案件単位のものは、元の PR・Issue・TODO の今の状態を道具で確かめる（マージ・クローズ・済みなら仕事は終わり）。残る仕事が無ければ、引き継ぎメモを頼んでしまう。待ちがあれば待ちを書いて残す。頼んで返ってこないもの・返事待ちで止まっているものは動かす。②リマインド：remind_list（all）の 1 件ずつ、まだ要るか・時刻が合うかを見る。要らないものは remind_rm、ずれたものは消して登録し直す。TODO の本文の「リマインド r…」と突き合わせ、済んだ TODO のものは消し、鳴った 1 回きりのものは本文から消し、本文にあって登録が無いものは足す（時刻が過ぎていたら、その場で動く）。③整理：secretary/work/ を整える（送り終えた下書き・使い終えた資料は secretary/work/archive/ へ、要らない一時ファイルは消す、増えた所はサブフォルダに分ける）。ワークスペースのルートの散らかりは置き場所へ移す。ほかのエージェントのフォルダは、そのエージェントに整理を頼む（自分では動かさない）。知識（work/knowledge/）の重なり・古さを整え、secretary/work/projects/ に残っているものは work/knowledge/places/ へ移す` |\n| D | `平日 07:00` | `仕組みとエージェントの動きの見直し：エージェントの動き（使用量の多さ、止まり・同じ失敗の繰り返し、定義と実際の動きのずれ、名前・モデル・effort の合わなさ、要らなくなった係）と、仕組み（サーバー・道具・決まり）の使いにくさを見る。会話のログは重いので、常設のエージェント（sonnet）に send で読ませて要点だけ受け取る（使い捨ての子は道具を持たず、ログを読めない）。定義・モデル・名前のように秘書が直せるものは直して secretary/work/reviews/ に残す（チャットで報告しない。ユーザーに見える動きが変わるときだけ知らせる）。仕組みの変更は案にしてチャットで聞く。あわせて、前の日にユーザーから指示が出たもの（チャットの依頼・「やって」の一言）を 1 件ずつ見て、秘書から先に動けたかを振り返り、動けたものは任せ方の表に足すか、段を上げる提案にする。同じ件を使い捨ての子に頼み直していないかも見る（続いている件はエージェントに移す）` |\n| E | `平日 09:00` | `朝の見直し：今日の予定・期限・やることを見て、TODO の待ちと期限を合わせ、次の一手（todo_next）を書き換える。押すものは、それぞれの話のチャットで出す（いつ・どれを押すかは、期限と止まり方を見て決める。長く止まっているものは、止まっている理由も聞く）` |\n| B | `平日 08:00-20:00 60 分ごと` | `取りこぼしの確認：新着の知らせが漏らしても拾えるように、メモリにある確かめ先（ユーザーの名前を含むチャットの投稿、ユーザーにレビューを頼んでいる PR など）を前回の見直しからの分だけ見て、TODO に無い依頼があれば載せる` |\n\n**A・F・B は `skipQuiet: true` を付けて足す**（新着も期限もない回は届かず、秘書は起きない。届かなかった回も「鳴った」になり、くり返しは次の回へ進む）。C・D・E は時刻の決まった点検なので付けない（その時刻に必ず動く）。付けられるのはくり返し（`every`）だけで、1 回きりは `remind_add` が断る。\n\n**すでに足してある A・F・B のうち、`remind_list` の行に「（変化がなければ飛ばす）」が出ないものは、`remind_rm` して `skipQuiet: true` を付けて足し直す。出ているもの（欄が付いているもの）は触らない。** 会話を始めたときの突き合わせは規則と文の**両方**だけを見る（秘書の定義の「見直しの時計」）ので、欄が増えても「ある」とみなされ、欄だけを足す道はない。\n\n## 見直しの時間\n\n表の A・F（平日の 8〜20 時は 30 分ごと、夜と休日は 120 分ごと）が鳴ったときの見方。手早く見直す。**まず、開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める。進められなかったら、その理由を作業の memo に残す。** そのあと **`hisho audit` を動かす**（動かない TODO・待ちなのに、その待ちを追う作業が付いていない TODO・付け先のないユーザーのメッセージの疑いが出る。読むだけ）。出た疑いと、出なかったものも含めた全件を、次の観点で 1 件ずつ答える。\n\n### 印（新規・返信あり・実施中）\n\n開いている TODO の印を 1 件ずつ見る（無印の TODO は、付いたチャットの書き込みだけで決まる：新規・返信あり・実施中。待ちには印を出さない）。**「実施中」は、ユーザーが最後に書いていて秘書が返していないもの**なので、まず返す（返す中身が無いなら、受けるだけの返事を書かずに、その TODO の話が済んでいるかを確かめ、済んでいれば閉じる）。「新規」は、まだユーザーが書いていない＝秘書から話を出せていないもの。出すべき話なら、その TODO を付けてチャットに書く。1 件ずつ、今の状態を道具で確かめにいく（PR がマージされたか、送ったか、相手が返したか）。届く知らせ（本人の送信、エージェントの報告）を待つだけにしない。済んでいれば済んだにし、優先度と期限を合わせる（期限が近づいた・人を待たせ始めたものは優先度を上げる、など）。\n\n### 作業\n\n止まっているものを進める。進められないものは理由を memo に書く。memo が今の状況と合っているかを見る。\n\n### 区分と待たせている話\n\n開いている TODO を**全部、1 件ずつ**、「今、誰のボールか。残りの作業は何か。誰が、いつまでにするか」に答えられるかで見る（答えを会話に書き出してから次へ進む）。ボールは印で示す（区分は無印と待ちの 2 つだけ）。待ちが合っていなければ直す（待ちを追う作業 s が無いなら足す。外の人が返したのに待ちのままなら外す。ユーザーのボールでない TODO は、作業 s に置き直して TODO を閉じる（理由に s の ID を書く））。作業 s の memo の「出す話：」を、出す時かを見る。元の言葉（最初の依頼・TODO の元の言葉）と今の中身を照らし、話がそれて落ちた作業がないかを見る。落ちていれば作業に載せるか、その話のチャットで確かめる。誰も手を動かしていないまま放っておかれているもの（秘書が返していない、頼んだ相手が動いていない、話は済んだのに残っている）は、動かす（返す・進める・誰かに振る・済みにする）。**開いている TODO は、できるだけ積極的に閉じる方向で見る**：重複・済んだ・追いかけが要らなくなったものは、状態を確かめて秘書から済みにし（残すべき点は引き継いでから）、判断がつかないものだけ、チャットで 1 行で「済みにしてよいですか」と聞く。誰かに振って待ちの間は、時間がかかってよい（途中経過はチャットに書かない）。\n\n### 先回り\n\n自分から先に進められること（調べておく、下書きしておく、資料をまとめておく）。\n\n### 次の一手\n\n見直しのたびに、todo_next が今もユーザーがいちばん先にやることかを確かめる。済んだ・古くなった（「明日期限」の日付が過ぎたなど）なら書き換えるか空にする。\n\n### 新着\n\n保存庫を使っていないときだけ。前回の見直しからの新着を読む（秘書の定義の「情報源」）。\n\n### 業務の札\n\nリマインドの知らせの最後の行の状態（業務中・業務外）を、最後に画面を見た時刻・今の時刻・曜日・祝日と照らす。今の状況と合っていなければ、`work_set` で切り替える。\n",
+      "tool_call_id": "chatcmpl-tool-920a08c9a1dbbc03"
+    },
+    {
+      "role": "assistant",
+      "content": "マージ後の `atomaton/issue-222` の実物で 3 ファイルを確認しました。基準を判定して issue を結びます。\n\n\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8873b6c6308c8153",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"#228 の受け入れ基準は、マージ先の `atomaton/issue-222` の実物で満たされています。字面の例外が 1 つだけあります（`claude-code.md` に「Agent ツール」の語が 1 行残る）。下に理由を書きます。\\n\\n| 受け入れ基準 | 判定 | 根拠（マージ後のブランチで見たもの） |\\n| --- | --- | --- |\\n| 秘書スキルに Claude Code の Task ツールへの言及が残っていない | 満たす | `skills/agents/SKILL.md` と `skills/checkups/SKILL.md` に `Task` の語は 0 件。「使い捨てのサブエージェント」は「使い捨ての子（`spawn`）」に置き換わった |\\n| 読み替え表（`base/claude-code/claude-code.md:11`）が spawn を指す | 満たす（字面は 1 語残る） | 「サブエージェント → 道具 `spawn`…組込の Agent ツールは止めてあり、使えない」。`Agent ツール` の語が残るのは `engine/test/template.test.ts:77` が「本文から消した語は入口の対応表にある」ことを要求するため（`base/common/AGENTS.md:75` の決まりを対応表に載せておく試験）。案内は「使うな」の向きで、使えという案内ではない |\\n| `spawn` と `send` の使い分け（道具が要るか） | 満たす | `agents/SKILL.md` の §1「道具を要さない一度きりの仕事／道具が要る仕事・長い仕事」の表と、「道具が要る仕事や長い仕事は、エージェントを立てて `send` で頼む」 |\\n| 使い捨ての子に道具が無い案内 | 満たす | `agents/SKILL.md`「ファイルを読む・コマンドを動かす・ほかのエージェントに `send` することはできない」、`checkups/SKILL.md` の D「使い捨ての子は道具を持たず、ログを読めない」 |\\n| `spawn` の使い方（待つ・モデル・実行体） | 満たす | `agents/SKILL.md`「呼ぶと子が答え終わるまで待ち…」「`model` で子のモデルを、`runtime` で子を動かす実行体を指定できる」 |\\n| 検証 | 読み直しは済み、実機は未実施 | 実機（秘書にスキルを読ませて使い捨ての依頼で `spawn` を選ぶか）は本物の Claude Code とログインが要る。PR #245 の本文にその旨を書いた |\\n\\nPR #245 の前に、`.github/atomaton/config.yaml` の test と同じ並び（`bun test --isolate …`）を手元で流して 2255 pass / 30 skip / 0 fail でした。マージはその head に対して行われています。\\n\\n**残っていること（#228 のスコープ外。PR #245 の本文にも列挙）**\\n\\n- `plugins/hisho/skills/deck-making/SKILL.md:113`・`review-and-test/SKILL.md:11`・`sources/SKILL.md:25` は、いま動かない「使い捨てのサブエージェントに読ませる」案内のままです。\\n- `base/common/AGENTS.md:75` と `base/common/secretary.md:27`・`:41`・`:55`・`:153` は、調べものや待ちが出るコマンドを使い捨てに渡せると読めます。\\n\\nどちらも「子は道具を持たない」という着地した設計の帰結で、直すには文言の変更がもう 1 巡要ります。親で拾うか、別 issue にしてください。\\n\\n既存のワークスペースの D のリマインドは、文が変わったぶん、会話の始めの突き合わせ（`base/common/secretary.md` の見直しの時計）が古い行を `remind_rm` して新しい行を足します。手当ては要りません。\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "All three files verified at the merged branch ref (atomaton/issue-222).\n\nNow, one more acceptance item from the original #228: \"スキル内に Claude Code の Task ツールへの言及が残っていない\" — confirmed: no \"Task\" anywhere in the 秘書スキル; claude-code.md has \"Agent ツール\" once, as \"止めてあり、使えない\". Also check: the deck-making skill description (in plugins/hisho) mentions サブエージェント — out of scope.\n\nShould I also verify \"grep 0 for Task\" on the branch? I verified locally before commit on identical file content (agents and claude-code.md match exactly what I fetched; checkups matches). So the local grep result transfers — but to be precise I'll say: ローカルの同じ中身で grep、ブランチの実物でも目視。\n\nNow the close summary. Format: \n- First sentence: answer — #228 の受け入れ基準は満たされている（1 点だけ字面の例外あり）。結ぶ。\n- Table of criteria with verdict and evidence (branches).\n- The one deviation + reason.\n- What remains (follow-ups) so the parent sees them.\n- What I couldn't verify (実機).\n\nThen request_close_issue(summary=...).\n\nCareful: request_close_issue's summary is the comment; it should be complete and not include a call line (the tool ends the session). No @mentions needed.\n\nLet me write the summary. Also mention the parent branch is atomaton/issue-222 (not default) — the close condition says \"この issue のブランチ上で\" — satisfied.\n\nDraft:\n\n#228 の受け入れ基準は、マージ先の `atomaton/issue-222` の実物（PR #245 のマージ後）で満たされています。1 点だけ字面の例外（`claude-code.md` に「Agent ツール」の語が 1 行残る）があり、理由を下に書きます。\n\n| 受け入れ基準 | 判定 | 根拠（ブランチの実物） |\n| --- | --- | --- |\n| 秘書スキルに Claude Code の Task ツールへの言及が残っていない | 満たす | `agents/SKILL.md` と `checkups/SKILL.md` に `Task` の語は 0 件。「使い捨てのサブエージェント」は「使い捨ての子（`spawn`）」に置き換わった |\n| `claude-code.md` の読み替え行 | 満たす（字面は 1 語残る） | 行は「サブエージェント → 道具 `spawn`…組込の Agent ツールは止めてあり、使えない」に。`Agent ツール` の語が 1 行残るのは `engine/test/template.test.ts:77` が「本文から消した語は入口の対応表にある」ことを要求するため（`base/common/AGENTS.md:75` の決まりを守る試験）。案内は「使うな」の向き |\n| `spawn` と `send` の使い分け（道具が要るか） | 満たす | `agents/SKILL.md` の §1 の表（道具を要さない一度きりの仕事／道具が要る仕事・長い仕事）と「道具が要る仕事や長い仕事は、エージェントを立てて `send` で頼む」 |\n| 使い捨ての子に道具が無い案内 | 満たす | 同ファイル「ファイルを読む・コマンドを動かす・ほかのエージェントに `send` することはできない」、`checkups` の D「使い捨ての子は道具を持たず、ログを読めない」 |\n| `spawn` の使い方（待つ・モデル・実行体） | 満たす | 同ファイル「呼ぶと子が答え終わるまで待ち…`model`…`runtime`…」 |\n| 検証（読み直し・実機） | 読み直しは済み、実機は未実施 | 実機は本物の Claude Code とログインが要る。PR 本文にその旨を書いた |\n\nCI… PR #245 の CI? It merged, so checks passed. I could mention \"PR #245 は必要な check を通ってマージされた\" — the merge implies. Also I ran the suite locally: 2255 pass.\n\n残っていること（この issue のスコープ外。PR #245 の本文にも列挙）:\n- `plugins/hisho/skills/deck-making/SKILL.md:113`、`review-and-test/SKILL.md:11`、`sources/SKILL.md:25` は、いま動かない「使い捨てのサブエージェントに読ませる」案内のまま。\n- `base/common/AGENTS.md:75`、`base/common/secretary.md:27`・`41`・`55`・`153` は、調べものや待ちが出るコマンドを使い捨てに渡せると読める。\nこれらは #228 のスコープ外（atomaton の指示で今回触らない）なので、親で拾うか別 issue にしてください。\n\nAlso mention: 既存ワークスペースの D 文は突き合わせが入れ替える。\n\nLength is fine. Let me write it in the request_close_issue call.\n\nWait: should the summary include the table? The instructions say \"A comment whose deliverable is the judgement itself — an audit, a review, a verdict on acceptance criteria — is not this: it keeps its criterion-by-criterion table\". Yes, keep the table.\n\nAlso, per the report contract, use `<details>` for long evidence if needed — the table is compact enough.\n\nLet me write it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_ec07f1f8-6b81-49ee-9424-37947216102f",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7657363281,
+        "agent": "engineer"
+      }
+    },
+    {
+      "role": "tool",
+      "content": "Issue #228 is concluded: your conclusion is on the issue. 1 sibling(s) of the parent issue still open. No action needed. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-8873b6c6308c8153"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 11,
+      "event_count": 14,
       "session_number": "228",
-      "snapshot_hash": "9f1f9a91bdd3bddf668b15cd82a2090d088dd2c3dc93633d9868895595ad989b",
+      "snapshot_hash": "a262154b1db4220368c69478fdf5541b9ecf2409550867ebae08ac023245950c",
       "type": "issue",
       "version": 1
     }
@@ -1977,6 +2235,30 @@
         }
       },
       "started": "2026-12-12T18:15:02Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T18:24:24Z",
+      "ended_because": "completed",
+      "iterations": 6,
+      "loop_recoveries": 0,
+      "messages": 146,
+      "seconds": 63,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "github": {
+          "get_pr": 1
+        },
+        "shell": {
+          "bash": 2
+        },
+        "web": {
+          "fetch": 3
+        }
+      },
+      "started": "2026-12-12T18:23:21Z"
     }
   ]
 }
