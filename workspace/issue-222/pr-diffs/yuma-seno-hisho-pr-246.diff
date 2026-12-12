@@ -1,0 +1,758 @@
+diff --git a/docs/antigravity-verification.md b/docs/antigravity-verification.md
+index 4149a02a..84bc028a 100644
+--- a/docs/antigravity-verification.md
++++ b/docs/antigravity-verification.md
+@@ -4,6 +4,8 @@
+ 
+ `agy` とサインイン済みのアカウントが要るので、pull request の checks では実行できません。**merge のあと、人が 1 回だけ実行してください。** 結果は #213 のコメントに貼ります（[結果の記録](#結果の記録)に貼り付け用の表があります）。
+ 
++確認 1〜3 は print モード（`agy -p`）の話です。hisho が使う stream モードで中継が載るかは、末尾の確認 4 で、中継（#229）が merge されたあとに確かめます。確認 4 の結果だけは #229 のコメントに貼ってください。
++
+ 3 つの確認は独立です。1 つ落ちても残りを続けてください。落ちた確認が効く先は、それぞれ別のリーフです。ただし確認 3 を判定できるのは、確認 1 の原因が残っていないときだけです。順番に流し、確認 1 の分岐を先に片付けます。
+ 
+ 以下は bash で書いています。Windows は Git Bash でそのまま流せます。PowerShell なら `export X=` を `$env:X =` に読み替えてください。置き場所の `<...>` は、その機械の絶対パスに置き換えます。
+@@ -289,6 +291,64 @@ cd "$B"; agy -p "agy-check の ping を 1 回呼んでください。" --output-
+ - A から呼べない → workspace のファイルが print モードで読まれていない。
+ - B からも呼べる → workspace のファイルがほかのワークスペースにも効いている。置き場所として当てにできません。
+ 
++## 確認 4：hisho の道具の中継（stream モード）
++
++確認 1〜3 は print モード（`agy -p`）で確かめました。hisho が動かすのは stream モード（`--input-format stream-json`）で、
++こちらで MCP が読まれるかは、hisho から 1 ターン流すまで分かりません。中継（#229）を入れたあとに、人が 1 回だけ確かめます。
++
++### 中継の形
++
++- hisho は、Antigravity のエージェントの会話を起こすときに、agy の global の設定を 2 つ書きます。どちらも冪等で、
++  利用者の項目は消しません。読めない（JSON が壊れている）ファイルは触らず、理由をエージェントの記録に残します。
++  - `~/.gemini/config/mcp_config.json`：MCP サーバ `workspace`。`command` は hisho の bun、`args` は
++    `<hisho の家>/current/engine/lib/adapters/antigravity/bridge.ts`（リポジトリから動かしているときは、その道）。
++    hisho の項目かどうかは、この `args` が bridge.ts を指しているかで見分けます（同じ名前 `workspace` の項目が
++    別物なら、上書きせずに理由を記録に残します）。
++  - `~/.gemini/antigravity-cli/settings.json`：`permissions.allow` に `mcp(workspace/*)`。MCP の道具は既定が Ask で、
++    headless では承認を取れないためです（確認 1）。
++- agy はそのコマンドを子のプロセスとして起こし、stdio で MCP を話します。その子（ブリッジ）は、env `HISHO_AGY_MCP`
++  が指すファイルからエンジンの中継の口（127.0.0.1 の TCP）を読み、道具の一覧と、道具の呼び出しだけをエンジンに写します。
++- agy が自分の env を MCP サーバの子に渡す見込みは高い（確認 1 でサーバを `bun …` と PATH の名前で起こして動いている）が、
++  hisho が足す `HISHO_AGY_MCP` が同じように渡るかは、**まだ実機で確かめていません。** ここが落ちると、ブリッジは口を見つけられません。
++
++### 手順
++
++1. hisho を起動し、Antigravity のエージェントを 1 つ選んで、Web 画面から 1 通送ります。
++   - 送る文：「list_agents という道具を 1 回だけ呼んで、返ってきた一覧をそのまま答えてください。」
++2. 会話の記録 `<ワークスペース>/agents/<名前>/antigravity/<会話 ID>.jsonl` の 1 行目（`init`）の `tools` を見ます。
++3. `send` を確かめます。送る文：「secretary に『中継の確認です』と send で送ってください。」
++4. 秘書の会話に `<workspace-message>` として届くことを確かめます。
++
++期待は、1 で一覧（`secretary | 秘書 | …` の行）が返り、2 の `tools` に `workspace` の道具（`send`・`list_agents` など）が
++並び、3 が「送った: 秘書」のような返事で終わり、4 で秘書の側に届いていることです。
++
++### 落ちたときの分岐
++
++- **`init.tools` に `workspace` の道具が無い** → stream モードでは MCP の設定が読まれていない。**中継は成立しません。**
++  出力を #229 に貼り、#229 を閉じてください（ブリッジを消すかは別に決めます）。
++- **道具は載っているが、呼ぶと断られる** → 許可。`agy` の `/permissions` を開き、`mcp(workspace/*)` が読まれているか、
++  `settings.json` にその 1 行があるかを見ます。
++- **道具が載らず、エージェントの記録に `hisho の道具の中継: HISHO_AGY_MCP が無い`** → agy が env を子に渡していません。
++  口を渡す別の方法（登録の `env` に書く、など）が要ります。#229 に書いてください。
++- **記録に `中継の口の場所（…）を読めない`** → エンジンの口が開いていません。hisho のサーバーの記録を見てください。
++- **記録に `エンジンの中継に繋がらない`** → 口はあるが繋がらない。別のプロセスが port を使っているか、環境が口を塞いでいます。
++
++確かめたあと、登録を消すなら `agy mcp remove workspace` と、`settings.json` の `permissions.allow` から
++`mcp(workspace/*)` の 1 行を消します（hisho は次に会話を起こすときにまた書きます）。
++
++## hishoHome の保護（確認 2 の結果、決まったこと）
++
++claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`current`）への書き込みをフックで断っています
++（`engine/lib/adapters/claude-code/version-guard.ts`）。agy の経路には、それに当たるものがありません。
++
++- 確認 2 の結果、`permissions.deny` は `--dangerously-skip-permissions` に勝ちませんでした。したがって、エージェント定義に
++  `skipPermissions: true` を書くと、**hishoHome への書き込みを止める手立ては無くなります。** 更新のたびに上書きされる所なので、
++  書き換えられると hisho が壊れます。
++- 既定（`skipPermissions` を書かない）では、hisho はフラグを渡しません。agy の許可の既定（ワークスペースの外は Ask）が
++  働きますが、headless（stream モード）では承認を取れないので、書けない見込みです（**実機では確かめていません**）。
++- hisho は `permissions.deny` を書きません（利用者が agy を対話で使う設定を、道具の中継の登録以上には触らないため）。
++
++
+ ## 結果の記録
+ 
+ #213 にコメントします。`agy --version` は docs のフラグ表に無いので、版は `agy help` の先頭（または `agy changelog`）から控えます。次の表を埋めて貼ってください。
+@@ -300,8 +360,9 @@ cd "$B"; agy -p "agy-check の ping を 1 回呼んでください。" --output-
+ | 確認 1（print モードの MCP） | 通った／落ちた（理由）／判定できない（サーバが起動しない・env が届かない） |
+ | 確認 2（deny とフラグ） | 通った／落ちた／判定できない（対照の結果） |
+ | 確認 3（workspace の設定） | 通った／落ちた／判定できない（確認 1 の原因が残っている） |
++| 確認 4（stream モードの中継） | 通った／落ちた（分岐のどれか）／まだ（#229 の merge 前） |
+ | 落ちた確認の出力 | stderr と応答の抜粋 |
+-| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録 |
++| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → stream モードで MCP が読まれなければ中継は成立しない（#229 を閉じる） |
+ 
+ ## 片付け
+ 
+diff --git a/engine/lib/adapters/antigravity/bridge.ts b/engine/lib/adapters/antigravity/bridge.ts
+new file mode 100644
+index 00000000..6455c443
+--- /dev/null
++++ b/engine/lib/adapters/antigravity/bridge.ts
+@@ -0,0 +1,128 @@
++#!/usr/bin/env bun
++// agy が mcp_config.json から起こす、道具の中継のブリッジ（エンジンとは別のプロセス）。
++// stdin/stdout で MCP（JSON-RPC 2.0 を 1 行 1 つ）を話し、道具の呼び出しだけをエンジンの中継の口
++// （relay.ts。127.0.0.1 の TCP）へ写す。名前と説明の一覧は、繋いだときにエンジンから受け取る。
++// 繋ぎ先は env HISHO_AGY_MCP が指すファイル（エンジンが会話を始めるときに書く。relay.ts を参照）。
++// 何も喋らずに落ちたときは、理由を stderr に 1 行残す（agy の stderr は hisho の記録に残る）。
++import { readFileSync } from "node:fs";
++import { connect, type Socket } from "node:net";
++import { StringDecoder } from "node:string_decoder";
++
++// 名乗る MCP の版。agy が求めた版がこの中にあれば、その版で返す
++const PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
++const SERVER_NAME = "workspace"; // 道具の名前空間（claude-code の mcp__workspace__<名前> と揃える）
++type Hello = { instructions?: string; tools: { name: string; description: string; inputSchema: unknown }[] };
++type Answer = { text: string; isError?: boolean };
++
++class RpcError extends Error {
++  constructor(
++    readonly code: number,
++    message: string,
++  ) {
++    super(message);
++  }
++}
++
++const die = (why: string): never => {
++  process.stderr.write(`hisho の道具の中継: ${why}\n`);
++  process.exit(1);
++};
++
++// 行に分ける（MCP の stdio と、エンジンとの口は、どちらも 1 行 1 つの JSON）
++async function* lines(r: AsyncIterable<Buffer | string>): AsyncGenerator<string> {
++  const dec = new StringDecoder("utf8");
++  let buf = "";
++  for await (const chunk of r) {
++    buf += typeof chunk === "string" ? chunk : dec.write(chunk);
++    for (;;) {
++      const nl = buf.indexOf("\n");
++      if (nl < 0) break;
++      yield buf.slice(0, nl);
++      buf = buf.slice(nl + 1);
++    }
++  }
++  if (buf.trim()) yield buf;
++}
++
++const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
++
++// エンジンが書いた口の場所を読む。agy は会話を始めた直後にこのプロセスを起こすので、listen が終わるまで少し待つ
++async function endpoint(file: string): Promise<number> {
++  for (let i = 0; i < 200; i++) {
++    try {
++      const o = JSON.parse(readFileSync(file, "utf8")) as { port?: unknown };
++      if (typeof o.port === "number" && o.port > 0) return o.port;
++    } catch {} // まだ書かれていない（ENOENT・書きかけ）
++    await sleep(50);
++  }
++  return die(`中継の口の場所（${file}）を読めない。hisho の会話が閉じているかもしれない`);
++}
++
++function dial(port: number): Promise<Socket> {
++  return new Promise((res, rej) => {
++    const s = connect({ host: "127.0.0.1", port }, () => res(s));
++    s.once("error", rej);
++  });
++}
++
++const file = process.env.HISHO_AGY_MCP ?? "";
++if (!file) die("HISHO_AGY_MCP が無い（hisho のエンジンから起こされていない）");
++
++const sock = await dial(await endpoint(file)).catch((e) => die(`エンジンの中継に繋がらない: ${String((e as Error)?.message ?? e)}`));
++sock.on("error", () => {}); // エンジンが閉じただけ。呼び出しの側で「切れた」として返す
++const fromEngine = lines(sock)[Symbol.asyncIterator]();
++const first = await fromEngine.next();
++if (first.done) die("中継の口が、道具の一覧を渡す前に閉じた");
++const hello = JSON.parse(String(first.value)) as Hello;
++
++// 道具の呼び出し 1 つ。エンジンには 1 つずつ聞く（向こうも繋ぎごとに順に返す）
++async function callTool(name: string, args: unknown): Promise<Answer> {
++  sock.write(`${JSON.stringify({ name, arguments: args })}\n`);
++  const r = await fromEngine.next();
++  if (r.done) throw new RpcError(-32603, "エンジンの中継が切れた（hisho の会話が閉じた）");
++  return JSON.parse(String(r.value)) as Answer;
++}
++
++async function handle(msg: any): Promise<unknown> {
++  switch (String(msg?.method ?? "")) {
++    case "initialize": {
++      const asked = String(msg.params?.protocolVersion ?? "");
++      return {
++        protocolVersion: PROTOCOLS.includes(asked) ? asked : PROTOCOLS[0],
++        capabilities: { tools: {} },
++        serverInfo: { name: SERVER_NAME, version: "1" },
++        ...(hello.instructions ? { instructions: hello.instructions } : {}),
++      };
++    }
++    case "ping":
++      return {};
++    case "tools/list":
++      return { tools: hello.tools };
++    case "tools/call": {
++      const r = await callTool(String(msg.params?.name ?? ""), msg.params?.arguments ?? {});
++      return { content: [{ type: "text", text: r.text }], ...(r.isError ? { isError: true } : {}) };
++    }
++    default:
++      throw new RpcError(-32601, `知らない method: ${String(msg?.method)}`);
++  }
++}
++
++const send = (m: unknown) => process.stdout.write(`${JSON.stringify(m)}\n`);
++
++for await (const line of lines(process.stdin)) {
++  if (!line.trim()) continue;
++  let msg: any;
++  try {
++    msg = JSON.parse(line);
++  } catch {
++    send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "JSON として読めない" } });
++    continue;
++  }
++  if (msg?.id === undefined || msg.id === null) continue; // 通知（initialized など）には返さない
++  try {
++    send({ jsonrpc: "2.0", id: msg.id, result: await handle(msg) });
++  } catch (e) {
++    const code = e instanceof RpcError ? e.code : -32603;
++    send({ jsonrpc: "2.0", id: msg.id, error: { code, message: String((e as Error)?.message ?? e) } });
++  }
++}
+diff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts
+index 1f7d8069..ebf56ec2 100644
+--- a/engine/lib/adapters/antigravity/driver.ts
++++ b/engine/lib/adapters/antigravity/driver.ts
+@@ -1,14 +1,22 @@
+ // Antigravity CLI（agy）で会話を動かす実行体（RuntimeDriver）。
+ // 1 会話 1 プロセスで agy を起こし、stdin に user イベントを書く。stdout の stream-json を核の出来事に訳す。
+ // 会話の写しは hisho 自前の JSONL（transcript.ts）に残し、次は --conversation で続きから開く。
+-// hisho の道具はまだ渡さない（stdin の stream に control が無いので、道具の中継は別のリーフ）
++// hisho の道具は、agy が global の mcp_config.json から起こす stdio のブリッジ（bridge.ts）に中継する（relay.ts）。
++// agy の stdin の stream-json に control は無いので、道具は agy の MCP の経路（別プロセス + 127.0.0.1 の TCP）で渡す
+ import { spawn } from "node:child_process";
++import { existsSync } from "node:fs";
++import { homedir } from "node:os";
++import { join } from "node:path";
+ import { StringDecoder } from "node:string_decoder";
++import { fileURLToPath } from "node:url";
+ import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from "../../core/ports.ts";
+ import { findAgy, type AgyResult } from "./agy-path.ts";
+ import { EFFORTS, MODEL_RE, type AntigravityConfig } from "./definition.ts";
++import { McpRelay } from "./relay.ts";
++import { registerTools, type Bridge } from "./registration.ts";
+ import { agyConversationIn, appendLine, findTranscript, newReadState, readTranscript as readConv, seenInTranscript, transcriptIn, type ReadState } from "./transcript.ts";
+ 
++
+ // ---------------- 画面に出す名前 ----------------
+ 
+ // モデルの slug を短く（gemini-4-hydrogen-high → Gemini 4 Hydrogen High）。知らない語は頭だけ大文字に
+@@ -58,6 +66,7 @@ class AgySession implements RuntimeSession {
+   private errText = "";
+   private connected = false;
+   private path: string;
++  private relay: McpRelay | null; // hisho の道具の中継の口（道具が無ければ開かない）
+   readonly events: AsyncIterable<RuntimeEvent>;
+ 
+   constructor(
+@@ -79,10 +88,14 @@ class AgySession implements RuntimeSession {
+     if (prev) args.push("--conversation", prev);
+     else if (spec.resume) host.log("前の会話の agy の ID が無いので、新しい会話として起こす");
+     // 既定では渡さない：渡すとすべての道具が承認なしで動き、hishoHome への書き込みを断る制約も無くなる。
+-    // 明示されたときだけ渡す（そのときの保護は、agy 側の deny ルールだけ。まだ書いていない）
++    // 明示されたときだけ渡す。agy の deny はこのフラグに勝たない（docs/antigravity-verification.md の確認 2）ので、
++    // このとき hishoHome を守る手立ては無い（docs に明記。claude-code の version-guard に当たるものは agy に無い）
+     if (cfg.skipPermissions === true) args.push("--dangerously-skip-permissions");
++    // 道具は、agy が mcp_config.json から起こすブリッジに中継する。口はこの会話のもので、その場所を env で渡す。
++    // agy が自分の env を MCP の子に渡すかは実機で未確認（確認 1 で PATH の bun が動いているので渡る見込み）
++    this.relay = spec.tools.length ? new McpRelay(spec.tools, spec.toolInstructions, (s) => host.log(s)) : null;
+     const found = find();
+-    const child = spawnFn(found.ok ? found.path : "agy", args, { cwd: spec.cwd, env: { ...process.env, ...os.tagEnv(spec.agent) }, stdio: ["pipe", "pipe", "pipe"], detached: os.detached, windowsHide: true });
++    const child = spawnFn(found.ok ? found.path : "agy", args, { cwd: spec.cwd, env: { ...process.env, ...os.tagEnv(spec.agent), ...(this.relay ? { HISHO_AGY_MCP: this.relay.file } : {}) }, stdio: ["pipe", "pipe", "pipe"], detached: os.detached, windowsHide: true });
+     this.child = child;
+     if (child.pid && !this.procs.add(child.pid)) host.log("agy をジョブに入れられなかった（閉じるときは、プロセスの親子をたどって止める）");
+     if (this.closed) this.procs.kill(); // 起こしている間に閉じられた
+@@ -161,6 +174,7 @@ class AgySession implements RuntimeSession {
+     if (this.closed) return;
+     this.killing = true;
+     this.procs.kill();
++    this.relay?.close();
+     const ids = this.turn;
+     this.turn = [];
+     this.awaiting = [];
+@@ -172,6 +186,7 @@ class AgySession implements RuntimeSession {
+   close() {
+     this.closed = true;
+     this.procs.kill();
++    this.relay?.close();
+     try {
+       this.child?.stdin?.end();
+     } catch {}
+@@ -179,6 +194,7 @@ class AgySession implements RuntimeSession {
+   }
+ 
+   private onExit(code: number | null) {
++    this.relay?.close(); // agy が終わったら、この会話の中継の口も閉じる
+     if (this.ended) return;
+     if (this.killing || this.closed) return this.finish();
+     if (code) {
+@@ -188,6 +204,7 @@ class AgySession implements RuntimeSession {
+     this.finish();
+   }
+   private fail(e: unknown) {
++    this.relay?.close();
+     this.put({ err: e });
+   }
+ 
+@@ -248,13 +265,24 @@ class AgySession implements RuntimeSession {
+ // ---------------- ドライバー ----------------
+ 
+ // エージェントの家（会話ファイルを探す順）と OS の口は組み立てる側（boot）が渡す
+-export type AntigravityDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => AgyResult };
++export type AntigravityDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => AgyResult; home?: () => string };
++
++// ブリッジを起こすコマンド。版の写し（<家>/current）があれば、更新で消えないその道を使う。
++// リポジトリから動かしているとき（current が無い）は、動いている bun と、このモジュールの隣の bridge.ts
++function bridgeCommand(hishoHome: string): Bridge {
++  const current = join(hishoHome, "current");
++  const bun = join(current, "bin", process.platform === "win32" ? "bun.exe" : "bun");
++  const bridge = join(current, "engine", "lib", "adapters", "antigravity", "bridge.ts");
++  if (existsSync(bun) && existsSync(bridge)) return { command: bun, args: [bridge] };
++  return { command: process.execPath, args: [fileURLToPath(new URL("./bridge.ts", import.meta.url))] };
++}
+ 
+ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
+   const spawnFn: SpawnFn = deps.spawn ?? ((cmd, args, o) => spawn(cmd, args, o));
+   const find = deps.find ?? (() => findAgy());
+   const reads = new Map<string, ReadState>(); // 会話 ID ごとの読み進み（バイト位置）
+   const pathOf = (id: string) => findTranscript(deps.homes(), id);
++  let registered: string | null = null; // 中継を登録した hishoHome（同じなら書き直さない）
+   return {
+     id: "antigravity",
+     preflight() {
+@@ -285,6 +313,15 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
+     },
+     release: (id) => void reads.delete(id),
+     start(spec, host) {
++      // 道具を渡すなら、agy が起こすブリッジを先に登録する（agy は起動のときに mcp_config.json を読む）
++      if (spec.tools.length && registered !== spec.hishoHome) {
++        try {
++          registerTools(deps.home?.() ?? homedir(), bridgeCommand(spec.hishoHome), (s) => host.log(s));
++          registered = spec.hishoHome;
++        } catch (e) {
++          host.log(`道具の中継を agy の設定に登録できない: ${String((e as Error)?.message ?? e)}`);
++        }
++      }
+       return new AgySession(spec, host, spawnFn, deps.os, find);
+     },
+     reap(saved) {
+@@ -292,7 +329,8 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
+       const cmd = saved.pid ? deps.os.cmdlineOf(saved.pid) : "";
+       if (saved.pid && cmd.includes("agy") && cmd.includes("--input-format")) deps.os.killTree(saved.pid);
+     },
+-    // agy に hisho のメモリの置き場所を教える口は無い（agy のメモリは agy 側が持つ）。道具を渡すリーフで決め直す
++    // agy に hisho のメモリの置き場所を教える口は無い（agy のメモリは agy 側が持つ）。道具は中継で渡すが、
++    // agy が hisho のメモリのファイルを読む口は agy 側に無いので、ここは空のまま
+     async attachMemory() {},
+   };
+ }
+diff --git a/engine/lib/adapters/antigravity/registration.ts b/engine/lib/adapters/antigravity/registration.ts
+new file mode 100644
+index 00000000..d785aabf
+--- /dev/null
++++ b/engine/lib/adapters/antigravity/registration.ts
+@@ -0,0 +1,60 @@
++// hisho の道具の中継（bridge.ts）を、agy の global の設定に登録する。冪等で、利用者の項目は消さない。
++// agy は MCP サーバを ~/.gemini/config/mcp_config.json から起こす（workspace ごとの .agents/mcp_config.json は
++// 効かなかった：docs/antigravity-verification.md の確認 3）。MCP の道具は既定が Ask で、headless では承認を
++// 取れないので、~/.gemini/antigravity-cli/settings.json の permissions.allow に mcp(workspace/*) も足す。
++// どちらのファイルも hisho だけのものではない（利用者が agy を対話で使う設定と共有する）。読めないファイル
++// （JSON が壊れている）は書き換えず、理由を log に残して諦める。
++import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
++import { dirname, join } from "node:path";
++
++export const SERVER = "workspace"; // 道具の名前空間（claude-code の mcp__workspace__<名前> と揃える）
++export const ALLOW = `mcp(${SERVER}/*)`;
++export type Bridge = { command: string; args: string[] };
++
++export const mcpConfigIn = (home: string) => join(home, ".gemini", "config", "mcp_config.json");
++export const settingsIn = (home: string) => join(home, ".gemini", "antigravity-cli", "settings.json");
++
++type Json = Record<string, any>;
++
++function readJson(path: string): Json | null {
++  if (!existsSync(path)) return {};
++  try {
++    const o = JSON.parse(readFileSync(path, "utf8"));
++    return o && typeof o === "object" && !Array.isArray(o) ? (o as Json) : null;
++  } catch {
++    return null;
++  }
++}
++
++function writeJson(path: string, o: Json) {
++  mkdirSync(dirname(path), { recursive: true });
++  writeFileSync(path, `${JSON.stringify(o, null, 2)}\n`);
++}
++
++// hisho が書いた項目か（この印が無い「workspace」は利用者のもの。上書きしない）
++const isBridge = (entry: any) => Array.isArray(entry?.args) && entry.args.some((a: unknown) => typeof a === "string" && a.replace(/\\/g, "/").endsWith("/antigravity/bridge.ts"));
++
++export function registerTools(home: string, bridge: Bridge, log: (s: string) => void) {
++  const mcpPath = mcpConfigIn(home);
++  const cfg = readJson(mcpPath);
++  if (!cfg) return log(`MCP の設定（${mcpPath}）を JSON として読めないので、道具の中継を登録しない`);
++  const servers: Json = cfg.mcpServers && typeof cfg.mcpServers === "object" ? cfg.mcpServers : (cfg.mcpServers = {});
++  const cur = servers[SERVER];
++  if (cur && !isBridge(cur)) return log(`MCP の設定（${mcpPath}）の「${SERVER}」は hisho のものではないので、道具の中継を登録しない（名前がぶつかっている）`);
++  // 利用者が足した欄（disabled など）は残す。hisho が決めるのは command と args だけ
++  const next = { ...(cur ?? {}), command: bridge.command, args: bridge.args };
++  if (!cur || JSON.stringify(cur) !== JSON.stringify(next)) {
++    servers[SERVER] = next;
++    writeJson(mcpPath, cfg);
++  }
++
++  const settingsPath = settingsIn(home);
++  const settings = readJson(settingsPath);
++  if (!settings) return log(`agy の設定（${settingsPath}）を JSON として読めないので、道具の許可を足さない（道具は承認待ちのまま断られる）`);
++  const perms: Json = settings.permissions && typeof settings.permissions === "object" ? settings.permissions : (settings.permissions = {});
++  const allow: unknown[] = Array.isArray(perms.allow) ? perms.allow : (perms.allow = []);
++  if (!allow.includes(ALLOW)) {
++    allow.push(ALLOW);
++    writeJson(settingsPath, settings);
++  }
++}
+diff --git a/engine/lib/adapters/antigravity/relay.ts b/engine/lib/adapters/antigravity/relay.ts
+new file mode 100644
+index 00000000..951423ce
+--- /dev/null
++++ b/engine/lib/adapters/antigravity/relay.ts
+@@ -0,0 +1,98 @@
++// agy（Antigravity CLI）が起こすブリッジ（bridge.ts）と、この会話の道具（ToolDef）をつなぐ中継の口。
++// agy は MCP サーバを mcp_config.json の command から別のプロセスとして起こし、stdio で話す（実機確認 1）。
++// そのプロセスはエンジンの道具を持てないので、127.0.0.1 の TCP でここへ繋ぎ、道具の一覧と、道具の呼び出しだけを写す。
++// 口は会話ごとに 1 つ開く。port は listen が終わるまで決まらない（start は同期で、agy の env はその場で決まる）ので、
++// 口の場所を書いた小さなファイルを env で渡し、ブリッジがそれを読んで繋ぎに来る。
++// どの会話の道具に写すかは、この口（を開いた会話）が決める：ブリッジ側からは選べない。
++// 守りは 127.0.0.1 と、0600 のファイルだけ。同じユーザーのプロセスはこれを読める（同じユーザーは信頼の内側）。
++import { randomBytes } from "node:crypto";
++import { unlinkSync, writeFileSync } from "node:fs";
++import { createServer, type Server, type Socket } from "node:net";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { StringDecoder } from "node:string_decoder";
++import { z } from "zod";
++import type { ToolDef } from "../../core/ports.ts";
++
++export type ToolAnswer = { text: string; isError?: boolean };
++type Described = { name: string; description: string; inputSchema: Record<string, unknown> };
++
++const text = (e: unknown) => String((e as Error)?.message ?? e);
++
++export class McpRelay {
++  readonly file: string; // エンジンが口の場所（port）を書くファイル。agy の env（HISHO_AGY_MCP）でブリッジに渡す
++  private server: Server;
++  private described: Described[];
++  private sockets = new Set<Socket>();
++  private queues = new WeakMap<Socket, Promise<void>>(); // 同じ繋ぎの呼び出しは、届いた順に 1 つずつ返す
++
++  constructor(
++    private tools: ToolDef[],
++    private instructions: string,
++    private log: (s: string) => void,
++  ) {
++    this.described = tools.map((t) => {
++      const inputSchema = z.toJSONSchema(t.input) as Record<string, unknown>;
++      delete inputSchema.$schema; // 道具 1 つの schema に draft の印は要らない（入力の形は勿論、そのまま agy が読む）
++      return { name: t.name, description: t.description, inputSchema };
++    });
++    this.file = join(tmpdir(), `hisho-agy-mcp-${process.pid}-${randomBytes(6).toString("hex")}.json`);
++    this.server = createServer((s) => this.serve(s));
++    this.server.on("error", (e) => this.log(`道具の中継の口を開けない: ${text(e)}`));
++    this.server.listen(0, "127.0.0.1", () => {
++      const a = this.server.address();
++      if (!a || typeof a === "string") return this.log("道具の中継の口の port が分からない");
++      try {
++        writeFileSync(this.file, JSON.stringify({ port: a.port }), { mode: 0o600 });
++      } catch (e) {
++        this.log(`道具の中継の口の場所を書けない（${this.file}）: ${text(e)}`);
++      }
++    });
++  }
++
++  close() {
++    this.server.close();
++    for (const s of this.sockets) s.destroy();
++    this.sockets.clear();
++    try {
++      unlinkSync(this.file);
++    } catch {} // 消えていればそれでよい（会話を閉じるのは何度でもよい）
++  }
++
++  // ブリッジが繋いできた: 最初に道具の一覧を渡し、そのあとは 1 行 1 つの呼び出しを待つ
++  private serve(sock: Socket) {
++    this.sockets.add(sock);
++    sock.on("close", () => this.sockets.delete(sock));
++    sock.on("error", () => {}); // 相手が落ちただけ。こちらは会話を続ける
++    const dec = new StringDecoder("utf8");
++    let buf = "";
++    sock.on("data", (d) => {
++      buf += typeof d === "string" ? d : dec.write(d);
++      for (;;) {
++        const nl = buf.indexOf("\n");
++        if (nl < 0) break;
++        const line = buf.slice(0, nl);
++        buf = buf.slice(nl + 1);
++        if (line.trim()) this.call(sock, line);
++      }
++    });
++    sock.write(`${JSON.stringify({ instructions: this.instructions, tools: this.described })}\n`);
++  }
++
++  private call(sock: Socket, line: string) {
++    const next = (this.queues.get(sock) ?? Promise.resolve()).then(() => this.answer(sock, line));
++    this.queues.set(sock, next);
++  }
++
++  private async answer(sock: Socket, line: string) {
++    let out: ToolAnswer;
++    try {
++      const req = JSON.parse(line) as { name?: unknown; arguments?: unknown };
++      const tool = this.tools.find((t) => t.name === req.name);
++      out = tool ? await tool.handle(req.arguments ?? {}) : { text: `道具がない: ${String(req.name)}`, isError: true };
++    } catch (e) {
++      out = { text: text(e), isError: true };
++    }
++    if (!sock.destroyed) sock.write(`${JSON.stringify(out)}\n`);
++  }
++}
+diff --git a/engine/test/antigravity.test.ts b/engine/test/antigravity.test.ts
+index f31484f1..653bdd75 100644
+--- a/engine/test/antigravity.test.ts
++++ b/engine/test/antigravity.test.ts
+@@ -2,14 +2,18 @@
+ // stream-json のやり取り（起こす引数・送信・出来事への写し・自前 JSONL の読み出し・再開）を確かめる
+ import "./preload.ts";
+ import { afterAll, describe, expect, test } from "bun:test";
+-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { spawn } from "node:child_process";
++import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { connect, type Socket } from "node:net";
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
++import { StringDecoder } from "node:string_decoder";
+ import { PassThrough } from "node:stream";
++import { z } from "zod";
+ import { findAgy } from "../lib/adapters/antigravity/agy-path.ts";
+ import { antigravityDefReader } from "../lib/adapters/antigravity/definition.ts";
+ import { antigravityDriver, effortLabel, modelLabel } from "../lib/adapters/antigravity/driver.ts";
+-import type { LaunchSpec, ProcessHost, RuntimeEvent, RuntimeHost, RuntimeSession } from "../lib/core/ports.ts";
++import type { LaunchSpec, ProcessHost, RuntimeEvent, RuntimeHost, RuntimeSession, ToolDef } from "../lib/core/ports.ts";
+ 
+ const root = mkdtempSync(join(tmpdir(), "aw-antigravity-"));
+ afterAll(() => rmSync(root, { recursive: true, force: true }));
+@@ -54,12 +58,13 @@ function fakeOs(killed: string[] = []) {
+   return os;
+ }
+ 
+-function mk(home: string) {
++function mk(home: string, userHome = join(root, `user-${++seq}`)) {
+   const made: FakeChild[] = [];
+-  const calls: { cmd: string; args: string[]; o: { cwd: string } }[] = [];
++  const calls: { cmd: string; args: string[]; o: { cwd: string; env: NodeJS.ProcessEnv } }[] = [];
+   const killed: string[] = [];
+   const d = antigravityDriver({
+     homes: () => [home],
++    home: () => userHome,
+     os: fakeOs(killed),
+     find: () => ({ ok: true, path: "/usr/local/bin/agy" }),
+     spawn: (cmd, args, o) => {
+@@ -335,3 +340,186 @@ describe("定義の読み方・表示名・置き場所", () => {
+     if (!miss.ok) expect(miss.message).toContain("HISHO_AGY");
+   });
+ });
++
++// 1 行ずつ読む（中継の口と、ブリッジの stdout の両方に使う）
++class LineReader {
++  private buf = "";
++  private dec = new StringDecoder("utf8");
++  private queued: string[] = [];
++  private waiting: ((l: string) => void)[] = [];
++  constructor(r: NodeJS.ReadableStream) {
++    r.on("data", (d) => {
++      this.buf += typeof d === "string" ? d : this.dec.write(d as Buffer);
++      for (;;) {
++        const nl = this.buf.indexOf("\n");
++        if (nl < 0) break;
++        const line = this.buf.slice(0, nl);
++        this.buf = this.buf.slice(nl + 1);
++        const w = this.waiting.shift();
++        if (w) w(line);
++        else this.queued.push(line);
++      }
++    });
++  }
++  next(): Promise<string> {
++    const line = this.queued.shift();
++    return line === undefined ? new Promise((r) => this.waiting.push(r)) : Promise.resolve(line);
++  }
++}
++
++// エンジンが口の場所を書くまで待つ（listen は start のあとに終わる）
++async function relayPort(file: string): Promise<number> {
++  for (let i = 0; i < 200; i++) {
++    try {
++      const o = JSON.parse(readFileSync(file, "utf8"));
++      if (typeof o.port === "number" && o.port > 0) return o.port;
++    } catch {}
++    await tick(10);
++  }
++  throw new Error(`中継の口が開かない: ${file}`);
++}
++
++function dial(port: number): Promise<Socket> {
++  return new Promise((res, rej) => {
++    const s = connect({ host: "127.0.0.1", port }, () => res(s));
++    s.once("error", rej);
++  });
++}
++
++// 試験で使う偽の道具（呼ばれた入力を seen に残す）
++function fakeTools(seen: { name: string; input: any }[]): ToolDef[] {
++  return [
++    {
++      name: "send",
++      description: "ほかのエージェントに伝える",
++      input: z.object({ to: z.string(), message: z.string() }),
++      handle: async (input) => {
++        seen.push({ name: "send", input });
++        return { text: `送った: ${input.to}` };
++      },
++    },
++    {
++      name: "list_agents",
++      description: "エージェントの一覧",
++      input: z.object({}),
++      handle: async () => {
++        seen.push({ name: "list_agents", input: {} });
++        return { text: "secretary | 秘書" };
++      },
++    },
++  ];
++}
++
++describe("道具の中継", () => {
++  test("道具を渡すと、agy の env に中継の口が載り、ブリッジからの呼び出しが ToolDef.handle に届く", async () => {
++    const seen: { name: string; input: any }[] = [];
++    const { d, calls, spec } = mk(homeOf());
++    const rt = d.start(spec({ tools: fakeTools(seen), toolInstructions: "道具の使い方" }), host());
++    const file = calls[0].o.env.HISHO_AGY_MCP ?? "";
++    expect(file).toContain("hisho-agy-mcp-");
++    const sock = await dial(await relayPort(file));
++    const lines = new LineReader(sock);
++
++    // 繋いだ合図と一緒に、道具の一覧と使い方が来る
++    const hello = JSON.parse(await lines.next());
++    expect(hello.instructions).toBe("道具の使い方");
++    expect(hello.tools.map((t: any) => t.name)).toEqual(["send", "list_agents"]);
++    expect(hello.tools[0].inputSchema).toEqual({
++      type: "object",
++      properties: { to: { type: "string" }, message: { type: "string" } },
++      required: ["to", "message"],
++      additionalProperties: false,
++    });
++
++    sock.write(`${JSON.stringify({ name: "send", arguments: { to: "secretary", message: "こんにちは" } })}\n`);
++    expect(JSON.parse(await lines.next())).toEqual({ text: "送った: secretary" });
++    expect(seen).toEqual([{ name: "send", input: { to: "secretary", message: "こんにちは" } }]);
++
++    // 知らない道具は、道具の側の断りとして返る（会話は止めない）
++    sock.write(`${JSON.stringify({ name: "nope", arguments: {} })}\n`);
++    expect(JSON.parse(await lines.next())).toMatchObject({ isError: true });
++    sock.destroy();
++    rt.close();
++  });
++
++  test("道具を渡さなければ、中継の口を開かないし、agy の設定にも書かない", () => {
++    const userHome = join(root, `user-${++seq}`);
++    const { d, calls, spec } = mk(homeOf(), userHome);
++    d.start(spec(), host()).close();
++    expect(calls[0].o.env.HISHO_AGY_MCP).toBeUndefined();
++    expect(existsSync(join(userHome, ".gemini"))).toBe(false);
++  });
++
++  test("agy の global の設定に中継を登録する。利用者の項目は消さず、何度起こしても 1 つ", () => {
++    const userHome = join(root, `user-${++seq}`);
++    const mcpPath = join(userHome, ".gemini", "config", "mcp_config.json");
++    const settingsPath = join(userHome, ".gemini", "antigravity-cli", "settings.json");
++    mkdirSync(join(userHome, ".gemini", "config"), { recursive: true });
++    mkdirSync(join(userHome, ".gemini", "antigravity-cli"), { recursive: true });
++    writeFileSync(mcpPath, JSON.stringify({ mcpServers: { mine: { command: "x", args: ["y"] } } }));
++    writeFileSync(settingsPath, JSON.stringify({ allowNonWorkspaceAccess: true, permissions: { allow: ["read_file(*)"] } }));
++
++    const seen: { name: string; input: any }[] = [];
++    const tools = fakeTools(seen);
++    const first = mk(homeOf(), userHome);
++    first.d.start(first.spec({ tools }), host()).close();
++    const second = mk(homeOf(), userHome);
++    second.d.start(second.spec({ tools, sessionId: "conv-2" }), host()).close();
++
++    const cfg = JSON.parse(readFileSync(mcpPath, "utf8"));
++    expect(Object.keys(cfg.mcpServers).sort()).toEqual(["mine", "workspace"]);
++    expect(cfg.mcpServers.mine).toEqual({ command: "x", args: ["y"] });
++    expect(String(cfg.mcpServers.workspace.args[0])).toContain(join("antigravity", "bridge.ts"));
++    expect(cfg.mcpServers.workspace.command).toBeTruthy();
++
++    // MCP の道具は既定が Ask で headless では承認を取れないので、許可を 1 本だけ足す
++    const st = JSON.parse(readFileSync(settingsPath, "utf8"));
++    expect(st.allowNonWorkspaceAccess).toBe(true);
++    expect(st.permissions.allow).toEqual(["read_file(*)", "mcp(workspace/*)"]);
++  });
++
++  test("「workspace」が利用者のサーバなら、上書きせずに理由を残す", () => {
++    const userHome = join(root, `user-${++seq}`);
++    const mcpPath = join(userHome, ".gemini", "config", "mcp_config.json");
++    mkdirSync(join(userHome, ".gemini", "config"), { recursive: true });
++    writeFileSync(mcpPath, JSON.stringify({ mcpServers: { workspace: { command: "mine", args: ["z"] } } }));
++    const logs: string[] = [];
++    const { d, spec } = mk(homeOf(), userHome);
++    d.start(spec({ tools: fakeTools([]) }), host(logs)).close();
++    expect(JSON.parse(readFileSync(mcpPath, "utf8")).mcpServers.workspace).toEqual({ command: "mine", args: ["z"] });
++    expect(logs.join("\n")).toContain("hisho のものではない");
++  });
++
++  test("ブリッジ（別のプロセス）が、MCP の initialize・tools/list・tools/call を中継する", async () => {
++    const seen: { name: string; input: any }[] = [];
++    const { d, calls, spec } = mk(homeOf());
++    const rt = d.start(spec({ tools: fakeTools(seen), toolInstructions: "使い方" }), host());
++    const file = String(calls[0].o.env.HISHO_AGY_MCP);
++    const bridge = join(import.meta.dir, "../lib/adapters/antigravity/bridge.ts");
++    const child = spawn(process.execPath, [bridge], { env: { ...process.env, HISHO_AGY_MCP: file }, stdio: ["pipe", "pipe", "pipe"] });
++    const out = new LineReader(child.stdout!);
++    const errs: string[] = [];
++    child.stderr?.on("data", (d) => errs.push(String(d)));
++    const rpc = async (m: unknown) => {
++      child.stdin!.write(`${JSON.stringify(m)}\n`);
++      return JSON.parse(await out.next());
++    };
++
++    expect((await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } } })).result).toMatchObject({
++      protocolVersion: "2025-06-18",
++      serverInfo: { name: "workspace" },
++      instructions: "使い方",
++    });
++    child.stdin!.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`); // 通知には返さない
++    expect((await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" })).result.tools.map((t: any) => t.name)).toEqual(["send", "list_agents"]);
++    expect(await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "send", arguments: { to: "secretary", message: "こんにちは" } } })).toEqual({
++      jsonrpc: "2.0",
++      id: 3,
++      result: { content: [{ type: "text", text: "送った: secretary" }] },
++    });
++    expect(seen).toEqual([{ name: "send", input: { to: "secretary", message: "こんにちは" } }]);
++    child.kill();
++    rt.close();
++    expect(errs.join("")).toBe("");
++  });
++});
