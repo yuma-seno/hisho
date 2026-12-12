@@ -11,6 +11,27 @@ index df995531..2e72c170 100644
  
  ```
  <ワークスペース>\
+diff --git a/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
+index 545e249f..8482e2db 100644
+--- a/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
++++ b/base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
+@@ -30,6 +30,7 @@ description: サブエージェントかエージェントに仕事を振る・
+ 
+ - エージェントは `agents/<名前>/agent.md`（名前は英小文字で始め、英小文字・数字・ハイフンだけ。それ以外のフォルダは一覧に出ない）。先頭の `---` の間に `label`（画面に出す名前）・`purpose`（1 行）を書き、本文にそのエージェントの指示（何をするか・使ってよい道具と書き込み・報告の形）を書く。同じ仕事の束は `pj`（PJ ラベル。TODO と同じ語彙の短い自由文。例「経費精算」。画面の一覧はこの札ごとにまとまる。書かなければ「PJ なし」。付け替えはユーザーが会話の画面からできる）にそろえる。
+ - 先頭の設定（YAML）で、値が `` ` [ { " ' @ * - `` で始まるときや、値の途中に半角の「: 」があるときは、値を `"…"` で囲む（読めないと前の定義のまま動き、サーバーから知らせが届く）。
++- 先頭の設定には `runtime`（そのエージェントを動かす実行体。`claude-code`・`antigravity`・`codex` のいずれか。書かなければ `claude-code`）を書ける。この PC の `runtime_status` で使える実行体を確かめ、その中から選ぶ。使えない実行体を書くと、そのエージェントは起きない（届け物を持ったまま待つ）。ユーザーが実行体を決めていないときは、使える実行体を示して選んでもらう。
+ - 待ち受けが要るエージェントには、本文に「何を、どのコマンドで待ち、知らせが来たら何をするか」を書く（張るのはエージェント自身）。
+ - そのエージェントだけの設定・スキルは、フォルダの `settings.json`（道具の設定と同じ形。共通の設定より強い）と `skills/<スキル名>/SKILL.md` に置く。フォルダに、道具の設定フォルダ・入口のファイル・決まりの本文（`AGENTS.md`）は置かない。
+ - 定義には、何のために何を見るかの目的と観点を書く。「15 分を超えたら」「1 日以上」のような時間の閾値は書かず、そのときの期限や状況を見て判断させる（数字が要るのは、道具の制約のように機械が守るものだけ）。
+@@ -52,6 +53,8 @@ description: サブエージェントかエージェントに仕事を振る・
+ 
+ 定義の先頭の `model`（`opus`・`sonnet`・`haiku` などの別名か、モデル ID。別名なら、いつもその系統の最新）と `effort`（`low`・`medium`・`high`・`xhigh`・`max`）で決める。書かなければ道具の既定。書き換えると、動いている会話にもすぐ効く。作るたびに次の角度で選び、選んだ理由を定義の本文に 1 行書く（使い捨てのサブエージェントも、モデルを同じように選ぶ。選び方は対応表）。
+ 
++**モデルの名前は実行体ごとに違う。** 上の別名（`opus`・`sonnet`・`haiku`）は、実行体が既定のもの（`runtime: claude-code`）のもの。ほかの実行体では、その実行体の受け付ける名前を書く（codex は `gpt-5.1-codex` のようなモデル ID、Antigravity はその実行体の選択肢）。間違った名前を書くと起動しない。分からなければ `model` を書かない（その実行体の既定で動く）。`effort`（`low`〜`max`）は実行体ごとに受け付ける値が違う（codex は `minimal`〜`high`）。`medium` は 3 つの実行体のどれでも通る。
++
+ | 角度 | 選び方 |
+ |---|---|
+ | 成果物に要る性能 | 判断・照合・設計（誤りの手戻りが大きい）は `opus`。手順どおりの作業・要約・下書き・見張りは `sonnet`。取ってくる・整えるだけは `haiku` |
 diff --git a/base/common/secretary.md b/base/common/secretary.md
 index 530f59a2..9157cdbc 100644
 --- a/base/common/secretary.md
@@ -76,6 +97,46 @@ index 7b24b203..dbd7b913 100644
    read(dir, meta) {
      let settings: Record<string, unknown> | undefined;
      const sFile = join(dir, "settings.json");
+diff --git a/engine/lib/adapters/claude-code/startup-check.ts b/engine/lib/adapters/claude-code/startup-check.ts
+index 421825b5..4d4d2cd4 100644
+--- a/engine/lib/adapters/claude-code/startup-check.ts
++++ b/engine/lib/adapters/claude-code/startup-check.ts
+@@ -56,22 +56,29 @@ export async function versionProblem(launch: ClaudeLaunch, sdk: string | null, r
+ }
+ 
+ const heldNote = (n: number) => (n > 0 ? `。新しい版の控えの会話 ${n} 件は、起動し直すと持っている届け物を失う` : "");
++// claude が無いときに [異常] を上げてよいか。need は boot/executables.ts の claudeNeeded が、使える実行体の一覧と claude-code を使うエージェントの有無から決める
++export type ClaudeNeed = { needed(): boolean };
+ // Claude Code（claude）が無いあいだ [異常] を上げ、見つかったら下げて、持っていた配達を起こす（reopen）。毎分呼んでよい（find は stat だけ。raise・resolve は同じ状態では何も出さない）。
+-// held：新しい版の控えの会話で、届け物を持っている数（起動し直すと失う。文に添える）
+-export function watchClaude(o: { find?: () => ClaudeResult; alerts: Alerts; reopen: () => void; held?: () => number }): void {
++// held：新しい版の控えの会話で、届け物を持っている数（起動し直すと失う。文に添える）。
++// need を渡すと、claude-code を使う筋が無い（ほかの実行体で間に合う）ときは [異常] を上げず、上げていれば下げる。必要かどうかにかかわらず、見つかったときの起こし（reopen）は同じ道で行う
++export function watchClaude(o: { find?: () => ClaudeResult; alerts: Alerts; reopen: () => void; held?: () => number; need?: ClaudeNeed }): void {
+   const cl = (o.find ?? findClaude)();
+   if (!cl.ok) {
+-    o.alerts.raise(CLAUDE_MISSING, `${cl.message}。見つかるまで会話は動かない（届いたものは持っていて、見つかったら届ける）。PATH を足したときは hisho restart${heldNote(o.held?.() ?? 0)}`);
++    if (o.need && !o.need.needed()) {
++      o.alerts.resolve(CLAUDE_MISSING); // いまは必要でない。上げていたときだけ下がる
++      return;
++    }
++    o.alerts.raise(CLAUDE_MISSING, `${cl.message}。見つかるまでこの実行体（claude-code）を使う会話は動かない（届いたものは持っていて、見つかったら届ける）。PATH を足したときは hisho restart${heldNote(o.held?.() ?? 0)}`);
+     return;
+   }
+   o.alerts.resolve(CLAUDE_MISSING, "Claude Code（claude）が見つかった。持っていたものを届ける");
+   o.reopen();
+ }
+ 
+-// 起動のとき：Claude Code が無ければ [異常] に出す（watchClaude）。あれば版を 1 回確かめ、古ければ log と tell（秘書への知らせ）に出す（待たない。失敗しても起動は続く）
+-export function reportClaude(o: { log: (m: string) => void; tell: (m: string) => unknown; alerts: Alerts; reopen: () => void; find?: () => ClaudeResult; run?: (l: ClaudeLaunch) => Promise<string | null>; sdkVersion?: string | null; held?: () => number }): Promise<void> {
++// 起動のとき：Claude Code が無ければ [異常] に出す（watchClaude。必要でなければ上げない）。あれば版を 1 回確かめ、古ければ log と tell（秘書への知らせ）に出す（待たない。失敗しても起動は続く）
++export function reportClaude(o: { log: (m: string) => void; tell: (m: string) => unknown; alerts: Alerts; reopen: () => void; find?: () => ClaudeResult; run?: (l: ClaudeLaunch) => Promise<string | null>; sdkVersion?: string | null; held?: () => number; need?: ClaudeNeed }): Promise<void> {
+   const cl = (o.find ?? findClaude)();
+-  watchClaude({ find: () => cl, alerts: o.alerts, reopen: o.reopen, held: o.held });
++  watchClaude({ find: () => cl, alerts: o.alerts, reopen: o.reopen, held: o.held, need: o.need });
+   if (!cl.ok) return Promise.resolve();
+   return versionProblem(cl.launch, o.sdkVersion === undefined ? sdkClaudeVersion() : o.sdkVersion, o.run, o.log)
+     .then((p) => {
 diff --git a/engine/lib/app/agents.ts b/engine/lib/app/agents.ts
 index eae5ecd6..b01d002e 100644
 --- a/engine/lib/app/agents.ts
@@ -328,10 +389,10 @@ index 1c6f0d45..7a96e973 100644
    };
 diff --git a/engine/lib/boot/executables.ts b/engine/lib/boot/executables.ts
 new file mode 100644
-index 00000000..eb217321
+index 00000000..bbf2b163
 --- /dev/null
 +++ b/engine/lib/boot/executables.ts
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,47 @@
 +// 使える実行体（Claude Code・Antigravity・Codex）の有無を 1 か所で判定する。PATH の stat と、Windows の shim を読むだけ（spawn しない）。
 +// 判定は各実行体の find（claude-path.ts・agy-path.ts・codex-path.ts）をそのまま使う：見つからないときの文も、driver が会話を止めるときと同じ文になる。
 +// id は runtime の名前（agent.md の runtime: と同じ）。起動のたび・毎分の見回りに呼んでよい（hisho status・init の聞き取り・秘書への状況渡しが使う）
@@ -340,6 +401,7 @@ index 00000000..eb217321
 +import { findAgy } from "../adapters/antigravity/agy-path.ts";
 +import { findClaude } from "../adapters/claude-code/claude-path.ts";
 +import { findCodex } from "../adapters/codex/codex-path.ts";
++import { DEFAULT_RUNTIME } from "../app/paths.ts";
 +
 +export type ExecutableId = "claude-code" | "antigravity" | "codex";
 +// 使える（path は起こすもの）か、見つからない（message は driver と同じ文）か
@@ -365,11 +427,18 @@ index 00000000..eb217321
 +  ];
 +}
 +
-+// hisho status に出す行（実行体ごとに 1 行）。1 つも使えなければ、現行どおり [異常] を 1 行足す
++// 使える実行体が 1 つも無いときは、現行どおり [異常] を 1 行足す
 +export function executableLines(list: Executable[]): string[] {
 +  const lines = list.map((e) => (e.ok ? `使える：${e.label} ${e.path}` : `見つからない：${e.label} ${e.message}`));
 +  if (!list.some((e) => e.ok)) lines.push("[異常] 使える実行体が 1 つも見つからない（Claude Code・Antigravity・Codex のどれも入っていない。会話が動かないので、どれかを入れて hisho restart）");
 +  return lines;
++}
++
++// claude-code を使う筋があるか（claude が無いときの [異常] を上げてよいか）。ほかに使える実行体があれば、claude が無くても会話は動くので上げない。
++// claude-code を使うエージェント（runtime を書いていないものを含む）がいれば、そのエージェントの話として上げる
++export function claudeNeeded(agents: { runtime?: string }[], list: Executable[]): boolean {
++  if (!list.some((e) => e.id !== "claude-code" && e.ok)) return true; // claude-code 以外が 1 つも使えないなら、claude が唯一の望み
++  return agents.some((a) => (a.runtime ?? DEFAULT_RUNTIME) === "claude-code");
 +}
 diff --git a/engine/lib/boot/init.ts b/engine/lib/boot/init.ts
 index e050c7ba..9a120480 100644
@@ -563,6 +632,38 @@ index e050c7ba..9a120480 100644
    } catch (e) {
      if (e instanceof InitStop) die(e.message);
      throw e;
+diff --git a/engine/lib/boot/server.ts b/engine/lib/boot/server.ts
+index 26c623e0..d5c17651 100644
+--- a/engine/lib/boot/server.ts
++++ b/engine/lib/boot/server.ts
+@@ -10,6 +10,7 @@ import { desk } from "../app/desk-instance.ts";
+ import { reportEntry } from "../adapters/claude-code/entry-check.ts";
+ import { reportClaude, watchClaude } from "../adapters/claude-code/startup-check.ts";
+ import { changed } from "../web/hub.ts";
++import { claudeNeeded, findExecutables } from "./executables.ts";
+ import { AGENTS_DIR, agentDir, DATA, NAME_RE, PAUSE_REQ, RESTART_REQ, ROOT, SECRETARY, SECRETARY_NOTICE, SERVER_PID, SERVER_READY, STOP_REQ } from "../app/paths.ts";
+ import { bindSelf, lowMemory, servicePid } from "../os/proc.ts";
+ import { flush, forget, isNewer, rec, retireFile, retryUnreadRecs, save, scrubFile, sessionUnreadNotes, type Saved } from "../app/record.ts";
+@@ -258,7 +259,9 @@ export function runServer(port: number, exitRestart: number) {
+   if (paused()) log("全エージェント停止中（Web 画面から止めたまま）で起動した。届け物は待ちに置いたまま。画面の「再開」で届ける");
+   setTurnCause(turnCauseHandler(alerts)); // 使用量の上限・ログイン切れ：画面の通知を 1 回出し、直ったら閉じる
+   const tellSec = (m: string) => agents.has(SECRETARY) && notify(SECRETARY, m);
+-  void reportClaude({ log, tell: tellSec, alerts, reopen: reopenBlocked, held: heldNewerCount }); // Claude Code（claude）が無いとき：[異常]（届いたものは持っていて、見つかったら届ける）。SDK の組より古いとき：server.log と秘書に知らせる（exe は Claude Code を抱えない。版の確かめは 1 回だけ。待たない）
++  // claude が無い [異常] は、claude-code を使う筋があるときだけ（ほかの実行体で間に合うなら、会話は動くので出さない）
++  const claudeNeed = { needed: () => claudeNeeded([...agents.values()], findExecutables()) };
++  void reportClaude({ log, tell: tellSec, alerts, reopen: reopenBlocked, held: heldNewerCount, need: claudeNeed }); // Claude Code（claude）が無く、必要なとき：[異常]（届いたものは持っていて、見つかったら届ける）。SDK の組より古いとき：server.log と秘書に知らせる（exe は Claude Code を抱えない。版の確かめは 1 回だけ。待たない）
+   reportEntry(ROOT, log, tellSec); // CLAUDE.md に @.hisho/AGENTS.md の行が無い・本文が無いとき：server.log と秘書に知らせる
+   writeFileSync(SERVER_READY, String(process.pid)); // 起動の最後：ここまで来たら使える状態（引き継ぎ元の見守り役・見守り役が見る印）
+   // 保存庫の見回り（新着の子・受信機の親）とリマインドの見回りを含め、SERVER_READY のあとに始める（入れ替えで古いサーバーが先に止まっているので重ならない）
+@@ -272,7 +275,7 @@ export function runServer(port: number, exitRestart: number) {
+     refreshUsage: () => void refreshUsage().catch(() => {}),
+     claudeTick: () => {
+       try {
+-        watchClaude({ alerts, reopen: reopenBlocked, held: heldNewerCount });
++        watchClaude({ alerts, reopen: reopenBlocked, held: heldNewerCount, need: claudeNeed });
+       } catch (e) {
+         log(`claude の見回りで例外: ${String(e).slice(0, 200)}`); // 見回りの例外でサーバーを落とさない
+       }
 diff --git a/engine/lib/boot/service.ts b/engine/lib/boot/service.ts
 index efd5c604..055aede0 100644
 --- a/engine/lib/boot/service.ts
@@ -755,12 +856,68 @@ index bb83a6fa..5fe5a922 100644
    test("settings.json が壊れている・{ ... } の形でないと、読めない定義として断る", () => {
      withDir((d) => {
        writeFileSync(join(d, "settings.json"), "{ oops");
+diff --git a/engine/test/claude-startup.test.ts b/engine/test/claude-startup.test.ts
+index 388e65ea..c0b66ff6 100644
+--- a/engine/test/claude-startup.test.ts
++++ b/engine/test/claude-startup.test.ts
+@@ -1,6 +1,7 @@
+ // exe は Claude Code を抱えない（m602 A）の試験：いつも findClaude() を通る・無いとき／古いときの知らせ。
+ // 本物の claude は起こさない（run・find・fs は差し替える）。時計は使わない
+ import { afterAll, describe, expect, test } from "bun:test";
++import { findExecutables, claudeNeeded } from "../lib/boot/executables.ts";
+ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+@@ -151,6 +152,23 @@ describe("見つからない間の見回り（watchClaude）", () => {
+     watchClaude({ find: MISSING, alerts: a.alerts, reopen });
+     expect(a.calls.at(-1)).toBe(`raise:${CLAUDE_MISSING}`);
+   });
++  test("need が要らないと言えば、[異常] を上げず、上げていたものは下げる。reopen は呼ばない（見つかっていないので、現行どおり）", () => {
++    const a = fakeAlerts();
++    let reopened = 0;
++    const reopen = () => void reopened++;
++    watchClaude({ find: MISSING, alerts: a.alerts, reopen }); // まず必要なときに上げる
++    expect(a.calls).toEqual([`raise:${CLAUDE_MISSING}`]);
++    watchClaude({ find: MISSING, alerts: a.alerts, reopen, need: { needed: () => false } });
++    expect(a.calls).toEqual([`raise:${CLAUDE_MISSING}`, `resolve:${CLAUDE_MISSING}`]);
++    expect(reopened).toBe(0);
++    watchClaude({ find: MISSING, alerts: a.alerts, reopen, need: { needed: () => false } }); // もう上がっていないので、何も出さない
++    expect(a.calls).toHaveLength(2);
++  });
++  test("need が要ると言えば、今までどおり上げる", () => {
++    const a = fakeAlerts();
++    watchClaude({ find: MISSING, alerts: a.alerts, reopen: () => {}, need: { needed: () => true } });
++    expect(a.calls).toEqual([`raise:${CLAUDE_MISSING}`]);
++  });
+ });
+ 
+ describe("起動のときの知らせ（reportClaude）", () => {
+@@ -196,6 +214,19 @@ describe("起動のときの知らせ（reportClaude）", () => {
+     expect(e.told).toEqual([]);
+     expect(e.logs.join("\n")).toContain("spawn 失敗");
+   });
++  test("claude が無くても、ほかの実行体があって claude-code を使うエージェントがいなければ [異常] を上げない（Codex だけの PC）", async () => {
++    // 本物の判定口（boot/executables.ts）で、Codex だけが使える状態を作る
++    const bin = mkdtempSync(join(tmpdir(), "aw-claude-need-"));
++    afterAll(() => rmSync(bin, { recursive: true, force: true }));
++    writeFileSync(join(bin, process.platform === "win32" ? "codex.exe" : "codex"), "x");
++    const env: Record<string, string | undefined> = { ...process.env, PATH: bin };
++    for (const k of ["HISHO_CLAUDE", "HISHO_AGY", "HISHO_CODEX"]) delete env[k];
++    const list = findExecutables(env, process.platform);
++    expect(list.filter((e) => e.ok).map((e) => e.id)).toEqual(["codex"]); // 準備の確認：codex だけ使える
++    const e = mkEnv(MISSING);
++    await reportClaude({ ...e.o, need: { needed: () => claudeNeeded([], list) } }); // エージェントは誰も claude-code を使わない
++    expect(e.a.calls).toEqual([]); // [異常] は出ない
++  });
+ });
+ 
+ describe("claude --version を動かす（runVersion）", () => {
 diff --git a/engine/test/executables.test.ts b/engine/test/executables.test.ts
 new file mode 100644
-index 00000000..fe51311c
+index 00000000..e971590a
 --- /dev/null
 +++ b/engine/test/executables.test.ts
-@@ -0,0 +1,125 @@
+@@ -0,0 +1,150 @@
 +// 実行体（Claude Code・Antigravity・Codex）の有無の判定（boot/executables.ts）と、hisho status に出る行。
 +// 判定には env・platform を渡すので、この PC に何が入っているかに左右されない。status は一時ワークスペースの子プロセスで動かす
 +import "./preload.ts";
@@ -768,7 +925,7 @@ index 00000000..fe51311c
 +import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 +import { tmpdir } from "node:os";
 +import { join } from "node:path";
-+import { executableLines, findExecutables } from "../lib/boot/executables.ts";
++import { claudeNeeded, executableLines, findExecutables, type Executable } from "../lib/boot/executables.ts";
 +
 +const MAIN = join(import.meta.dir, "..", "main.ts");
 +const root = mkdtempSync(join(tmpdir(), "aw-executables-test-"));
@@ -884,6 +1041,31 @@ index 00000000..fe51311c
 +    expect(r.out).not.toContain("見つからない：");
 +    expect(r.out).not.toContain("[異常]");
 +    expect(r.code).toBe(3);
++  });
++});
++
++describe("claude が無い [異常] を上げるか（claudeNeeded）", () => {
++  const usable = (id: string): Executable =>
++    ({ id, label: id, ok: true, path: `/x/${id}` }) as Executable;
++  const missing = (id: string): Executable => ({ id, label: id, ok: false, message: "見つからない" }) as Executable;
++  const CLAUDE = "claude-code" as const;
++
++  test("ほかに使える実行体があって、claude-code を使うエージェントがいなければ要らない（上げない）", () => {
++    const list = [missing(CLAUDE), usable("codex"), missing("antigravity")];
++    expect(claudeNeeded([], list)).toBe(false);
++    expect(claudeNeeded([{ runtime: "codex" }], list)).toBe(false);
++  });
++
++  test("claude-code を使うエージェント（runtime を書いていないものを含む）がいれば要る", () => {
++    const list = [missing(CLAUDE), usable("codex"), missing("antigravity")];
++    expect(claudeNeeded([{ runtime: "claude-code" }], list)).toBe(true);
++    expect(claudeNeeded([{ runtime: undefined }], list)).toBe(true); // 書かなければ既定の claude-code
++  });
++
++  test("claude-code 以外が 1 つも使えなければ、claude が唯一の望みなので要る（エージェントが誰でも）", () => {
++    const list = [missing(CLAUDE), missing("codex"), missing("antigravity")];
++    expect(claudeNeeded([], list)).toBe(true);
++    expect(claudeNeeded([{ runtime: "codex" }], list)).toBe(true);
 +  });
 +});
 diff --git a/engine/test/init.test.ts b/engine/test/init.test.ts
@@ -1305,9 +1487,18 @@ index 22242ff6..f527158a 100644
 +  });
 +});
 diff --git a/engine/test/template.test.ts b/engine/test/template.test.ts
-index 9b45fa80..b5d2bbbc 100644
+index 9b45fa80..0f3f737a 100644
 --- a/engine/test/template.test.ts
 +++ b/engine/test/template.test.ts
+@@ -29,7 +29,7 @@ const FORBIDDEN: [string, RegExp][] = [
+   ["ToolSearch", /ToolSearch/],
+   [".claude/", /\.claude\//],
+   ["CLAUDE.md", /CLAUDE\.md/],
+-  ["Claude（Claude Code・claude_ai など）", /claude/i],
++  ["Claude（Claude Code・claude_ai など。実行体の名前 claude-code は別）", /claude(?![-_a-z])/i],
+   ["自動メモリ", /自動メモリ/],
+   ["mcp__", /mcp__/],
+   [".mcp.json", /\.mcp\.json/],
 @@ -243,7 +243,7 @@ describe("道具に依らない層の文面", () => {
  
    test("定義の先頭の設定（エンジンが読む欄）は残っている", async () => {
