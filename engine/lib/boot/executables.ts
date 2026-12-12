@@ -1,0 +1,39 @@
+// 使える実行体（Claude Code・Antigravity・Codex）の有無を 1 か所で判定する。PATH の stat と、Windows の shim を読むだけ（spawn しない）。
+// 判定は各実行体の find（claude-path.ts・agy-path.ts・codex-path.ts）をそのまま使う：見つからないときの文も、driver が会話を止めるときと同じ文になる。
+// id は runtime の名前（agent.md の runtime: と同じ）。起動のたび・毎分の見回りに呼んでよい（hisho status・init の聞き取り・秘書への状況渡しが使う）
+// 置き場所が boot なのは、層の決まり（engine/test/boot.test.ts）で実行体の adapters を読めるのが boot だけだから（core・app は読めない）。
+// app（秘書へ渡す道具）から使うときは、ほかの口と同じく組み立て（boot）から渡す
+import { findAgy } from "../adapters/antigravity/agy-path.ts";
+import { findClaude } from "../adapters/claude-code/claude-path.ts";
+import { findCodex } from "../adapters/codex/codex-path.ts";
+
+export type ExecutableId = "claude-code" | "antigravity" | "codex";
+// 使える（path は起こすもの）か、見つからない（message は driver と同じ文）か
+export type Executable =
+  | { id: ExecutableId; label: string; ok: true; path: string }
+  | { id: ExecutableId; label: string; ok: false; message: string };
+
+// 表示名（hisho status の行と、秘書に渡す文で使う）
+const LABEL: Record<ExecutableId, string> = { "claude-code": "Claude Code（claude）", antigravity: "Antigravity CLI（agy）", codex: "Codex CLI（codex）" };
+
+const found = (id: ExecutableId, path: string): Executable => ({ id, label: LABEL[id], ok: true, path });
+const missing = (id: ExecutableId, message: string): Executable => ({ id, label: LABEL[id], ok: false, message });
+
+// 3 つの実行体を、秘書の既定（claude-code）から順に判定する。env・platform は試験のために渡せる
+export function findExecutables(env: Record<string, string | undefined> = process.env, platform: string = process.platform): Executable[] {
+  const claude = findClaude(env, platform);
+  const agy = findAgy(env, platform);
+  const codex = findCodex(env, platform);
+  return [
+    claude.ok ? found("claude-code", claude.launch.path) : missing("claude-code", claude.message),
+    agy.ok ? found("antigravity", agy.path) : missing("antigravity", agy.message),
+    codex.ok ? found("codex", codex.launch.path) : missing("codex", codex.message),
+  ];
+}
+
+// hisho status に出す行（実行体ごとに 1 行）。1 つも使えなければ、現行どおり [異常] を 1 行足す
+export function executableLines(list: Executable[]): string[] {
+  const lines = list.map((e) => (e.ok ? `使える：${e.label} ${e.path}` : `見つからない：${e.label} ${e.message}`));
+  if (!list.some((e) => e.ok)) lines.push("[異常] 使える実行体が 1 つも見つからない（Claude Code・Antigravity・Codex のどれも入っていない。会話が動かないので、どれかを入れて hisho restart）");
+  return lines;
+}
