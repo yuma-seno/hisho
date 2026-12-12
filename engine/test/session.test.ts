@@ -1652,6 +1652,18 @@ describe("実行体（claude-code）", () => {
     await until(() => s.id === next, "会話 ID が変わる");
     expect(disk("drv2").id).toBe(next);
   });
+  test("Claude Code のサブエージェントは訳さない：task_started・task_progress も、一覧の local_agent も画面に出ない（出るのは spawn の子だけ）。裏の処理の一覧は、これまでどおり出る", async () => {
+    mk("drv6");
+    const { s, q } = await start("drv6");
+    q.emit(state("running"));
+    await until(() => s.busy, "忙しい");
+    q.emit({ type: "system", subtype: "task_started", task_type: "local_agent", task_id: "a1", description: "SUB-a1", is_backgrounded: false, subagent_type: "general-purpose", tool_use_id: "x1" });
+    q.emit({ type: "system", subtype: "task_progress", task_id: "a1", usage: { tool_uses: 3, total_tokens: 900 } });
+    q.emit({ type: "system", subtype: "background_tasks_changed", tasks: [{ task_id: "a2", task_type: "local_agent", description: "SUB-a2" }, { task_id: "b1", task_type: "local_bash", description: "BASH" }] });
+    await until(() => s.tasks.length === 1, "裏の処理 1 行");
+    expect(s.tasks[0]).toMatchObject({ id: "b1", kind: "shell", label: "シェル" }); // 種類の表示名は実行体が付ける（画面は task_type を知らない）
+    expect(s.tasks.some((t) => t.kind === "agent")).toBe(false);
+  });
   test("許可の返事：断りは deny（取り消し・10 分の自動断り・しまうときも）、許可だけが allow。返事は decision で渡る", async () => {
     mk("drv4");
     const { s, q } = await start("drv4");

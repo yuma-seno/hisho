@@ -196,7 +196,8 @@ ${CLAUDE_NOTE}`, snapshot: true },
     } else if (m.type === "system" && m.subtype === "session_state_changed") {
       this.emit({ t: "state", busy: m.state !== "idle" });
     } else if (m.type === "system" && m.subtype === "background_tasks_changed") {
-      this.bgTasks = (m.tasks ?? []).map((t: any) => ({ id: String(t.task_id), type: String(t.task_type ?? ""), description: String(t.description ?? "").slice(0, 200), ambient: !!t.ambient }));
+      // サブエージェント（local_agent）の行は出さない：画面に出すサブエージェントは核の spawn の子だけ（二重の表現を避ける）
+      this.bgTasks = (m.tasks ?? []).filter((t: any) => t.task_type !== "local_agent").map((t: any) => ({ id: String(t.task_id), type: String(t.task_type ?? ""), description: String(t.description ?? "").slice(0, 200), ambient: !!t.ambient }));
       this.emitTasks();
     }
     // 実際に答えたモデル（切り替えたあとも、画面の表示を合わせる）。サブエージェントの返事は数えない
