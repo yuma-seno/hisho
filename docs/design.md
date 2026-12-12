@@ -270,19 +270,20 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
 
 TODO の説明（`body`）は HTML で書き、図は inline の `svg` で描く（mermaid は使わない）。色はテーマの変数からだけ取り、部品の `class` だけを使う。サーバー（`lib/core/desc-html.ts`）が許可リストに通してから画面に渡し、画面（`js/views/todo-dialog.js`）はそれをそのまま置く（画面ではスクリプトを動かさない）。保存した `todo.json` の `body` は変えない。
 
-- **色**：`--accent`（強調）・`--warn`（注意）・`--ok`（済み）・`--muted`（薄字）・`--text`（本文）・`--line`（罫線）。どれも `:root` と `[data-theme="dark"]` の両方にある既存の変数で、説明のために新しい変数は作らない。明るさを切り替えると、説明の中の色も変わる。
-- **部品**（`style.css`。class はこの一覧のものだけ通す）：
+- **色**：`--accent`（強調）・`--warn`（注意）・`--ok`（済み）・`--muted`（薄字）・`--text`（本文）・`--line`（罫線）。どれも `:root` と `[data-theme="dark"]` の両方にある既存の変数で、説明のために新しい変数は作らない。明るさを切り替えると、説明の中の色も変わる。アクセントは「次にすること」「今の段階」「今の状態」「リンク」に絞る。
+- **部品**（`style.css`。class はこの一覧のものだけ通す）。組み方（どの部品を選び、どれを省くか）は `base/common/secretary.md` の「説明の見本」と「部品を選ぶ表」：
 
 | class | 用途 | 形（HTML） |
 |---|---|---|
-| `desc-em` | 強調（`--accent`） | `<span class="desc-em">…</span>` |
+| `desc-action` | 次にすること（題名の行動と違うときだけ）。アクセントの縦線を伴う 1 行 | `<p class="desc-action">…</p>` |
+| `desc-em` | 強調（`--accent`）。流れの今の段階、状態の札にも使う | `<span class="desc-em">…</span>` |
 | `desc-note` | 注意（`--warn`） | `<span class="desc-note">…</span>` |
 | `desc-ok` | 済み（`--ok`） | `<span class="desc-ok">…</span>` |
 | `desc-muted` | 薄字（`--muted`） | `<span class="desc-muted">…</span>` |
-| `desc-flow`・`desc-step` | 流れの矢印。`desc-step` を横に並べ、間の → は CSS が描く | `<div class="desc-flow"><span class="desc-step">…</span><span class="desc-step">…</span></div>` |
-| `desc-time` | 時系列。左に線、項目ごとに点 | `<ol class="desc-time"><li>…</li></ol>` |
-| `desc-say`・`desc-say-who` | 人の発言のカード。話した人と文 | `<div class="desc-say"><span class="desc-say-who">秘書</span><p>…</p></div>` |
-| `desc-tag`（色の class と組にする） | 状態の札 | `<span class="desc-tag desc-ok">済み</span>` |
+| `desc-flow`・`desc-step` | 流れ。`desc-step` を横に並べ、間の → は CSS が描く。今の段階に `desc-em`、済んだ段階に `desc-muted` を付ける | `<div class="desc-flow"><span class="desc-step">…</span><span class="desc-step">…</span></div>` |
+| `desc-time` | 時系列。左に線、項目ごとに点。日付（`desc-muted`）は左の列にそろう | `<ol class="desc-time"><li><span class="desc-muted">11/25</span> …</li></ol>` |
+| `desc-say`・`desc-say-who` | 人の発言。本文より静かな面。話した人と文 | `<div class="desc-say"><span class="desc-say-who">秘書</span><p>…</p></div>` |
+| `desc-tag`（色の class と組にする） | 状態の札。ヘッダーに出ないことだけ、1〜2 個 | `<span class="desc-tag desc-ok">済み</span>` |
 | `desc-link` | リンクのボタン。外（http と https）はブラウザの別のタブ、この PC のファイルは押した先で開く | `<a class="desc-link" href="https://…">ラベル</a>` |
 | `desc-fig`・`desc-fill`・`desc-strong` | 図（`<svg>`）。線は文字の色、塗る図形は `desc-fill`、太い線は `desc-strong` | `<svg class="desc-fig" viewBox="…"><path d="…" /></svg>` |
 

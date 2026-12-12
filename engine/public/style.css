@@ -992,39 +992,51 @@ a.dlg-quote:hover { background: var(--active); }
 /* 説明の HTML（.desc。TODO の本文）。サーバー（lib/core/desc-html.ts）が許可リストに通してから画面が置く。
    使える class はここに書いたものだけ（サニタイズも同じ一覧で落とす）。色は変数からだけ取る：
    --accent（強調）・--warn（注意）・--ok（済み）・--muted（薄字）・--text（本文）・--line（罫線）。
-   style 属性と fill・stroke の直書きは落とすので、図の色もこの class からしか付かない。一覧は docs/design.md の画面の章 */
-.desc { font-size: 14.5px; line-height: 1.7; }
+   style 属性と fill・stroke の直書きは落とすので、図の色もこの class からしか付かない。一覧は docs/design.md の画面の章。
+   組み方は「全部の部品を並べる」ではなく「使う部品だけを選ぶ」。見本と選び方は base/common/secretary.md の「説明の見本」 */
+.desc { color: var(--text); font-size: 14px; line-height: 1.65; }
+.desc p, .desc ul, .desc ol, .desc div, .desc table, .desc pre { margin-top: 0; margin-bottom: 0; }
+.desc > * + * { margin-top: 10px; }
+.desc > :last-child { margin-bottom: 0; }
+/* 次にすること（題名の行動と違うときだけ）。アクセントの縦線で、本文でいちばん先に目に入る所にする */
+.desc .desc-action { padding: 1px 0 1px 12px; border-left: 3px solid var(--accent); color: var(--text); font-size: 15.5px; font-weight: 650; line-height: 1.55; }
+/* 強調は色だけ。アクセントは「次にすること」「今の段階」「今の状態」「リンク」に絞る */
 .desc .desc-em { color: var(--accent); }
 .desc .desc-note { color: var(--warn); }
 .desc .desc-ok { color: var(--ok); }
 .desc .desc-muted { color: var(--muted); }
-/* 状態の札：色の class と組にする（.desc-tag.desc-em など） */
-.desc .desc-tag { display: inline-block; padding: 0 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--text-2); font-size: 12.5px; font-weight: 600; line-height: 1.8; }
+/* 状態の札：本文の先頭に置く。色の class と組にする（.desc-tag.desc-em など）。ヘッダーに出ることには使わない */
+.desc .desc-tag { display: inline-block; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text-2); font-size: 12px; font-weight: 600; line-height: 1.75; }
 .desc .desc-tag.desc-em { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
 .desc .desc-tag.desc-note { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
 .desc .desc-tag.desc-ok { border-color: transparent; background: var(--ok-soft); color: var(--ok); }
 .desc .desc-tag.desc-muted { color: var(--muted); }
 /* リンクのボタン：<a class="desc-link" href="https://…">ラベル</a>。外はブラウザの別のタブ、この PC のファイルは押した先で開く。
-   形は .desc-step に合わせ、色は変数からだけ取る */
-.desc .desc-link { display: inline-block; margin: 1px 0; padding: 1px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--accent); font-size: 13.5px; font-weight: 600; line-height: 1.7; text-decoration: none; }
+   文に埋もれないよう、小さめの枠。色は変数からだけ取る */
+.desc .desc-link { display: inline-block; margin: 1px 0 1px 2px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--accent); font-size: 12.5px; font-weight: 600; line-height: 1.65; text-decoration: none; white-space: nowrap; }
 .desc .desc-link:hover { border-color: var(--accent); background: var(--accent-soft); }
 /* 外へのリンクだけ、別のタブで開く印を付ける（この PC のファイルのリンクは、画面が href を外すので付かない） */
 .desc .desc-link[href^="http"]::after { content: " ↗"; }
-/* 流れの矢印：.desc-step を横に並べ、間を CSS の → でつなぐ（矢印は書かない） */
-.desc .desc-flow { display: flex; flex-wrap: wrap; align-items: center; margin: 8px 0; }
-.desc .desc-step { padding: 2px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 13.5px; }
-.desc .desc-step + .desc-step { position: relative; margin-left: 30px; }
-.desc .desc-step + .desc-step::before { content: "→"; position: absolute; left: -26px; color: var(--muted); }
-/* 時系列：左に線、項目ごとに点 */
-.desc .desc-time { list-style: none; margin: 8px 0; padding: 0 0 0 20px; border-left: 2px solid var(--line); }
-.desc .desc-time > li { position: relative; margin: 0 0 8px; }
-.desc .desc-time > li:last-child { margin-bottom: 0; }
-.desc .desc-time > li::before { content: ""; position: absolute; left: -25px; top: .6em; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-/* 人の発言のカード */
-.desc .desc-say { margin: 8px 0; padding: 4px 12px; border-left: 3px solid var(--accent); border-radius: 0 9px 9px 0; background: var(--hover); }
-.desc .desc-say-who { display: block; font-size: 12px; font-weight: 650; color: var(--accent); }
+/* 流れ：段階を横に並べ、今の段階だけ desc-em（済んだ段階は desc-muted）。
+   矢印は札の外（右の余白）に置く。次の札が折り返しても、行頭に矢印だけが残らない */
+.desc .desc-flow { display: flex; flex-wrap: wrap; align-items: center; }
+.desc .desc-step { position: relative; padding: 1px 9px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text-2); font-size: 12.5px; line-height: 1.7; white-space: nowrap; }
+.desc .desc-step:not(:last-child) { margin-right: 26px; }
+.desc .desc-step:not(:last-child)::after { content: "→"; position: absolute; right: -22px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.desc .desc-step.desc-em { border-color: var(--accent); color: var(--accent); font-weight: 650; }
+/* 時系列：左に線、項目ごとに点。日付は左の列にそろえ、本文は同じ位置から始める */
+.desc .desc-time { list-style: none; padding: 0 0 0 20px; border-left: 2px solid var(--line); }
+.desc .desc-time > li { position: relative; padding-left: 56px; }
+.desc .desc-time > li + li { margin-top: 6px; }
+.desc .desc-time > li::before { content: ""; position: absolute; left: -23px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.desc .desc-time > li:last-child::before { background: var(--accent); }
+.desc .desc-time > li > .desc-muted:first-child { position: absolute; left: 0; top: 0; width: 48px; color: var(--muted); font-size: 12px; line-height: 1.95; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 人の発言：本文より静かな面。アクセントの線は使わない（次にすることの線と競う） */
+.desc .desc-say { padding: 2px 12px 4px; border-left: 2px solid var(--line); border-radius: 0 8px 8px 0; background: var(--hover); font-size: 13.5px; }
+.desc .desc-say-who { display: block; color: var(--muted); font-size: 11.5px; font-weight: 650; line-height: 1.6; }
+.desc .desc-say p { margin-top: 1px; }
 /* 図（inline の svg）：色は文字の色から。塗る図形には .desc-fill、太い線には .desc-strong を付ける */
-.desc .desc-fig { display: block; max-width: 100%; height: auto; margin: 10px 0; color: var(--text-2); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.desc .desc-fig { display: block; max-width: 100%; height: auto; color: var(--text-2); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .desc .desc-fig text { fill: currentColor; stroke: none; font: 12px/1.3 var(--font); }
 .desc .desc-fig .desc-fill { fill: currentColor; stroke: none; }
 .desc .desc-fig .desc-strong { stroke-width: 3; }
