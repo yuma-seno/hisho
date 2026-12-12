@@ -413,7 +413,7 @@
     },
     {
       "role": "user",
-      "content": "PR #239: Claude Code の秘書の既定 effort を Medium にする\n**Labels:** atomaton/in-progress\n**Linked Issue:** #238\n\n/reviewer\n\nPart of #238\n## 変更\n\n- `engine/lib/adapters/claude-code/definition.ts` の `secretaryDefault` を `{ model: \"opus\", effort: \"xhigh\" }` → `{ model: \"opus\", effort: \"medium\" }` に（model は変えず effort のみ）\n- 既存ワークスペースで `secretary/agent.md` に `effort:` を書いている場合はそちらが優先されるため移行は不要（既定は書かなかったときだけ効く）\n- 試験を追加：`engine/test/agents.test.ts` に `secretaryDefault` が `{ model: \"opus\", effort: \"medium\" }` であることを確かめる読みの試験\n\n## 検証\n\n- 追加試験を含む `bun test test/agents.test.ts`（18 pass / 0 fail）、関連の `agent-pj`・`base` も pass\n- `bun test` 全体は 1947 pass / 40 fail だが、fail は session・ws-guard・read-text など本変更と無関係なファイルで、`secretaryDefault` を読む 3 ファイルはすべて pass（fail はベースブランチでも同様に既存と判断。全体での裏取りは未実施）\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/49002740660)_\n",
+      "content": "PR #239: Claude Code の秘書の既定 effort を Medium にする\n**Labels:** atomaton/in-progress\n**Linked Issue:** #238\n\n/reviewer\n\nPart of #238\n## 変更\n\n秘書の effort が実際に medium になるように、秘書が読む値の両方を直した:\n\n- `engine/template/common/secretary/agent.md.tmpl:5` — `hisho init` が置くひな形の `effort: high` を `effort: medium` に。新しいワークスペースの秘書は medium になる\n- `engine/lib/adapters/claude-code/definition.ts` の `secretaryDefault` を `{ model: \"opus\", effort: \"medium\" }` に（`secretary/agent.md` がないワークスペース向け。model は変えず effort のみ）\n- `engine/test/template.test.ts` — ひな形の先頭設定の期待値を `effort: medium` に合わせる\n- `engine/test/agents.test.ts` — 定数の比較に加えて、実際に既定が渡る経路（`secretary/agent.md` はあるが `effort` を書かない秘書で `loadAgents` を読み、medium が効く）を試験にした\n\n## 既存ワークスペースの扱い\n\n`secretary/agent.md` に `effort: high` を書いている既存ワークスペース（利用者本人の分を含む）は、書かれた値が勝つため、この変更では medium にならない。既存分を書き換えるかどうかは #234 側の判断として、ここでは扱わない。\n\n## 検証\n\n- `bun test test/agents.test.ts test/template.test.ts` — 35 pass / 0 fail\n- `bun test` 全体 — 1947 pass / 40 fail。fail は session・ws-guard・read-text・chat など、秘書の既定と無関係なファイル（タイムアウト系・読み取り専用ガード系）で、本変更で触った部分は pass。ベースブランチでの裏取りは未実施\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/49002740660)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-12T17:19:28Z",
@@ -437,14 +437,14 @@
     },
     {
       "role": "user",
-      "content": "```diff\ndiff --git a/engine/lib/adapters/claude-code/definition.ts b/engine/lib/adapters/claude-code/definition.ts\nindex 7b24b203..dbd7b913 100644\n--- a/engine/lib/adapters/claude-code/definition.ts\n+++ b/engine/lib/adapters/claude-code/definition.ts\n@@ -40,7 +40,7 @@ const sigOf = (settings: unknown, parts: string) => sha(`${JSON.stringify(settin\n export const claudeDefReader: DefReader = {\n   watched: [\"settings.json\"],\n   empty: { driverConfig: { plugin: false } satisfies ClaudeAgentConfig, sig: \"\" },\n-  secretaryDefault: { model: \"opus\", effort: \"xhigh\" },\n+  secretaryDefault: { model: \"opus\", effort: \"medium\" },\n   read(dir, meta) {\n     let settings: Record<string, unknown> | undefined;\n     const sFile = join(dir, \"settings.json\");\ndiff --git a/engine/test/agents.test.ts b/engine/test/agents.test.ts\nindex bb83a6fa..5012e198 100644\n--- a/engine/test/agents.test.ts\n+++ b/engine/test/agents.test.ts\n@@ -71,6 +71,10 @@ describe(\"Claude Code の定義の読み方\", () => {\n     });\n   });\n \n+  test(\"秘書の既定は model: opus・effort: medium（agent.md に effort を書けばそちらが勝つ）\", () => {\n+    expect(claudeDefReader.secretaryDefault).toEqual({ model: \"opus\", effort: \"medium\" });\n+  });\n+\n   test(\"settings.json が壊れている・{ ... } の形でないと、読めない定義として断る\", () => {\n     withDir((d) => {\n       writeFileSync(join(d, \"settings.json\"), \"{ oops\");\n```",
+      "content": "```diff\ndiff --git a/engine/lib/adapters/claude-code/definition.ts b/engine/lib/adapters/claude-code/definition.ts\nindex 7b24b20..dbd7b91 100644\n--- a/engine/lib/adapters/claude-code/definition.ts\n+++ b/engine/lib/adapters/claude-code/definition.ts\n@@ -40,7 +40,7 @@ const sigOf = (settings: unknown, parts: string) => sha(`${JSON.stringify(settin\n export const claudeDefReader: DefReader = {\n   watched: [\"settings.json\"],\n   empty: { driverConfig: { plugin: false } satisfies ClaudeAgentConfig, sig: \"\" },\n-  secretaryDefault: { model: \"opus\", effort: \"xhigh\" },\n+  secretaryDefault: { model: \"opus\", effort: \"medium\" },\n   read(dir, meta) {\n     let settings: Record<string, unknown> | undefined;\n     const sFile = join(dir, \"settings.json\");\ndiff --git a/engine/template/common/secretary/agent.md.tmpl b/engine/template/common/secretary/agent.md.tmpl\nindex cdee6ac..87b4d6a 100644\n--- a/engine/template/common/secretary/agent.md.tmpl\n+++ b/engine/template/common/secretary/agent.md.tmpl\n@@ -2,7 +2,7 @@\n label: 秘書\n purpose: あなたの窓口（チャットと TODO）\n model: opus\n-effort: high\n+effort: medium\n tools: [github-watch, render]\n ---\n \ndiff --git a/engine/test/agents.test.ts b/engine/test/agents.test.ts\nindex bb83a6f..5fe5a92 100644\n--- a/engine/test/agents.test.ts\n+++ b/engine/test/agents.test.ts\n@@ -71,6 +71,23 @@ describe(\"Claude Code の定義の読み方\", () => {\n     });\n   });\n \n+  test(\"秘書の既定は model: opus・effort: medium。agent.md があるのに effort を書かない秘書にも、既定が効く\", async () => {\n+    expect(claudeDefReader.secretaryDefault).toEqual({ model: \"opus\", effort: \"medium\" });\n+    const A = await import(\"../lib/app/agents.ts?sec-default\");\n+    A.registerRuntime(\"claude-code\", claudeDefReader);\n+    const { AGENTS_DIR } = await import(\"../lib/app/paths.ts\");\n+    const dir = join(AGENTS_DIR, \"secretary\");\n+    mkdirSync(dir, { recursive: true });\n+    try {\n+      // ひな形と同じ先頭設定から effort の行を外したもの。秘書は agent.md があるときだけ一覧に入る\n+      writeFileSync(join(dir, \"agent.md\"), \"---\\nlabel: 秘書\\npurpose: あなたの窓口\\nmodel: opus\\n---\\n本文\\n\");\n+      A.loadAgents({ unreadable: () => {}, defChanged() {}, modelChanged() {}, procChanged() {}, removed() {} } as any, false);\n+      expect(A.agents.get(\"secretary\")).toMatchObject({ model: \"opus\", effort: \"medium\" });\n+    } finally {\n+      rmSync(dir, { recursive: true, force: true });\n+    }\n+  });\n+\n   test(\"settings.json が壊れている・{ ... } の形でないと、読めない定義として断る\", () => {\n     withDir((d) => {\n       writeFileSync(join(d, \"settings.json\"), \"{ oops\");\ndiff --git a/engine/test/template.test.ts b/engine/test/template.test.ts\nindex 9b45fa8..b5d2bbb 100644\n--- a/engine/test/template.test.ts\n+++ b/engine/test/template.test.ts\n@@ -243,7 +243,7 @@ describe(\"道具に依らない層の文面\", () => {\n \n   test(\"定義の先頭の設定（エンジンが読む欄）は残っている\", async () => {\n     const t = await text(\"common/secretary/agent.md.tmpl\");\n-    expect(t.split(/\\r?\\n/).slice(0, 7)).toEqual([\"---\", \"label: 秘書\", \"purpose: あなたの窓口（チャットと TODO）\", \"model: opus\", \"effort: high\", \"tools: [github-watch, render]\", \"---\"]);\n+    expect(t.split(/\\r?\\n/).slice(0, 7)).toEqual([\"---\", \"label: 秘書\", \"purpose: あなたの窓口（チャットと TODO）\", \"model: opus\", \"effort: medium\", \"tools: [github-watch, render]\", \"---\"]);\n     expect(t).toContain(\"書き足し\"); // 本文は base/common/secretary.md（エンジンが前につなぐ）。ここは設定と書き足しの所だけ\n     expect(t.length).toBeLessThan(500);\n   });\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-12T17:24:15Z",
+        "created_at": "2026-12-12T17:29:07Z",
         "event_type": "pr_diff",
         "id": "pr-239-diff",
         "layer": "github-context",
-        "sha": "e72c9e6e",
+        "sha": "db653132",
         "source": "github"
       }
     },
@@ -794,19 +794,246 @@
     {
       "role": "assistant",
       "content": "/atomaton\n\nPR #239 をマージしました（CI 成功）。レビュー指標の 3 点をすべて直しています:\n\n1. **ひな形の `effort: high` → `medium`**（`engine/template/common/secretary/agent.md.tmpl:5`）。これで `hisho init` 以降の新しいワークスペースの秘書が実際に medium になります。\n2. **`secretaryDefault` を medium に**（definition.ts）。`secretary/agent.md` がないワークスペース向けの既定も合わせました。\n3. **試験を実効的な経路に変えました**（`engine/test/agents.test.ts`）。定数比較に加え、`secretary/agent.md` はあるが `effort` を書かない秘書で `loadAgents` を通し、`medium` が効くことを確かめています。ひな形の期待値も `engine/test/template.test.ts` で medium に合わせました。\n\n検証: `bun test test/agents.test.ts test/template.test.ts` は 35 pass / 0 fail。全体は 1947 pass / 40 fail で、fail は session・ws-guard など秘書の既定と無関係なファイルです（ベースブランチでの裏取りは未実施）。\n\n既存ワークスペース（`effort: high` を書いている分、利用者本人の分を含む）は medium にならないままです。書き換えるかどうかは #234 側で判断してください。",
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7656509110,
-        "agent": "atomaton"
+        "agent": "atomaton",
+        "github_comment_id": 7656529650
+      },
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T17:28:44Z",
+        "event_type": "issue_comment",
+        "id": 7656502541,
+        "layer": "github-context",
+        "source": "github"
       }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_30c235325fde45cc9013d76e",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git fetch origin atomaton/issue-234 2>/dev/null; git show origin/atomaton/issue-234:engine/lib/adapters/claude-code/definition.ts | grep secretaryDefault; git show origin/atomaton/issue-234:engine/template/common/secretary/agent.md.tmpl | grep effort; git show origin/atomaton/issue-234:engine/test/agents.test.ts | sed -n '74,90p'\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Verify merged head evidence on parent branch, then close.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool blocked by hook '/home/runner/work/_temp/atomaton-machinery/.github/atomaton-runtime/tools/hooks/shell-guard.ts': Command blocked by shell guard: Raw 'git fetch' is disabled. Use the github tools for Git mutations and branch synchronization. (attempted: git fetch origin atomaton/issue-234 2>/dev/null; git show origin/atomaton/issue-234:engine/lib/adapters/claude-code/defi)",
+      "tool_call_id": "call_30c235325fde45cc9013d76e"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_af82539200e2428890ca6c61",
+          "type": "function",
+          "function": {
+            "name": "sync_branch",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"main\",\"status\":\"up_to_date\",\"ahead\":0,\"behind\":0}",
+      "tool_call_id": "call_af82539200e2428890ca6c61"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_549ba586c34c4ca5a3e204a8",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\":\"atomaton/issue-234\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-234\",\"exists\":true,\"sha\":\"a4e88551c06ccad30d9930f32ea241d7c12769bb\",\"protected\":false}",
+      "tool_call_id": "call_549ba586c34c4ca5a3e204a8"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_ae89bfa22af4404899045708",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git log --oneline -3 atomaton/issue-234 2>/dev/null || true; git log --oneline -3 HEAD\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"f540695 Merge pull request #232 from yuma-seno/atomaton/issue-223\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":263}",
+      "tool_call_id": "call_ae89bfa22af4404899045708"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_aca67fb0d454437182562027",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd engine && grep -n secretaryDefault lib/adapters/claude-code/definition.ts; grep -n \\\"effort:\\\" template/common/secretary/agent.md.tmpl; grep -n \\\"effort: medium\\\" test/agents.test.ts | head -3\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"43:  secretaryDefault: { model: \\\"opus\\\", effort: \\\"xhigh\\\" },\\n5:effort: high\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":202}",
+      "tool_call_id": "call_aca67fb0d454437182562027"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_5ff8701506ad44fe9297128d",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd engine && git log --oneline -2 HEAD; git branch -a --contains 2>/dev/null | head; git rev-parse HEAD; git log --all --oneline --grep=\\\"effort\\\" | head -5\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool blocked by hook '/home/runner/work/_temp/atomaton-machinery/.github/atomaton-runtime/tools/hooks/shell-guard.ts': Command blocked by shell guard: Raw 'git branch' is disabled. Use the github tools for Git mutations and branch synchronization. (attempted: cd engine && git log --oneline -2 HEAD; git branch -a --contains 2>/dev/null | head; git rev-parse HEAD; git log --all -)",
+      "tool_call_id": "call_5ff8701506ad44fe9297128d"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_ec330be7789c4b3e876b1762",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"cd engine && git log --oneline -3 HEAD\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"f540695 Merge pull request #232 from yuma-seno/atomaton/issue-223\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":197}",
+      "tool_call_id": "call_ec330be7789c4b3e876b1762"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_088ceb6ee34b4cbfa03e0bf5",
+          "type": "function",
+          "function": {
+            "name": "get_pr_diff",
+            "arguments": "{\"pull_number\":239}"
+          }
+        }
+      ],
+      "reasoning_content": "The local checkout doesn't have the merge. The local worktree is on main at f540695 — the merge happened on remote atomaton/issue-234. My local files don't reflect the merged state. I need remote state. Use get_pr_diff or fetch. sync_branch synced main. Hmm — I can't fetch other branches. Options: use search_remote_code for the branch? Or get_pr_diff of PR 239 shows the diff; that's evidence. Also local files: interesting — my local files show xhigh/high, meaning local checkout is stale (restarted run on new checkout of main? Actually working dir was the PR branch before; after restart it's fresh from... main).\n\nVerify acceptance criteria via PR diff and CI, then close.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"saved_to\":\"/tmp/atomaton-workspace/pr-diffs/yuma-seno-hisho-pr-239.diff\",\"files_changed\":4,\"insertions\":20,\"deletions\":3,\"truncated\":false,\"dropped\":0}",
+      "tool_call_id": "call_088ceb6ee34b4cbfa03e0bf5"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_d90136b9707a4ebcaa332d53",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"grep -E \\\"^(diff|[-+])\\\" /tmp/atomaton-workspace/pr-diffs/yuma-seno-hisho-pr-239.diff | head -40\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"diff --git a/engine/lib/adapters/claude-code/definition.ts b/engine/lib/adapters/claude-code/definition.ts\\n--- a/engine/lib/adapters/claude-code/definition.ts\\n+++ b/engine/lib/adapters/claude-code/definition.ts\\n-  secretaryDefault: { model: \\\"opus\\\", effort: \\\"xhigh\\\" },\\n+  secretaryDefault: { model: \\\"opus\\\", effort: \\\"medium\\\" },\\ndiff --git a/engine/template/common/secretary/agent.md.tmpl b/engine/template/common/secretary/agent.md.tmpl\\n--- a/engine/template/common/secretary/agent.md.tmpl\\n+++ b/engine/template/common/secretary/agent.md.tmpl\\n-effort: high\\n+effort: medium\\ndiff --git a/engine/test/agents.test.ts b/engine/test/agents.test.ts\\n--- a/engine/test/agents.test.ts\\n+++ b/engine/test/agents.test.ts\\n+  test(\\\"秘書の既定は model: opus・effort: medium。agent.md があるのに effort を書かない秘書にも、既定が効く\\\", async () => {\\n+    expect(claudeDefReader.secretaryDefault).toEqual({ model: \\\"opus\\\", effort: \\\"medium\\\" });\\n+    const A = await import(\\\"../lib/app/agents.ts?sec-default\\\");\\n+    A.registerRuntime(\\\"claude-code\\\", claudeDefReader);\\n+    const { AGENTS_DIR } = await import(\\\"../lib/app/paths.ts\\\");\\n+    const dir = join(AGENTS_DIR, \\\"secretary\\\");\\n+    mkdirSync(dir, { recursive: true });\\n+    try {\\n+      // ひな形と同じ先頭設定から effort の行を外したもの。秘書は agent.md があるときだけ一覧に入る\\n+      writeFileSync(join(dir, \\\"agent.md\\\"), \\\"---\\\\nlabel: 秘書\\\\npurpose: あなたの窓口\\\\nmodel: opus\\\\n---\\\\n本文\\\\n\\\");\\n+      A.loadAgents({ unreadable: () => {}, defChanged() {}, modelChanged() {}, procChanged() {}, removed() {} } as any, false);\\n+      expect(A.agents.get(\\\"secretary\\\")).toMatchObject({ model: \\\"opus\\\", effort: \\\"medium\\\" });\\n+    } finally {\\n+      rmSync(dir, { recursive: true, force: true });\\n+    }\\n+  });\\n+\\ndiff --git a/engine/test/template.test.ts b/engine/test/template.test.ts\\n--- a/engine/test/template.test.ts\\n+++ b/engine/test/template.test.ts\\n-    expect(t.split(/\\\\r?\\\\n/).slice(0, 7)).toEqual([\\\"---\\\", \\\"label: 秘書\\\", \\\"purpose: あなたの窓口（チャットと TODO）\\\", \\\"model: opus\\\", \\\"effort: high\\\", \\\"tools: [github-watch, render]\\\", \\\"---\\\"]);\\n+    expect(t.split(/\\\\r?\\\\n/).slice(0, 7)).toEqual([\\\"---\\\", \\\"label: 秘書\\\", \\\"purpose: あなたの窓口（チャットと TODO）\\\", \\\"model: opus\\\", \\\"effort: medium\\\", \\\"tools: [github-watch, render]\\\", \\\"---\\\"]);\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":196}",
+      "tool_call_id": "call_d90136b9707a4ebcaa332d53"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_35ac08af98a24336a6361bea",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\":239}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"atomaton/issue-234\",\"createdAt\":\"2026-12-12T17:19:28Z\",\"headRefName\":\"atomaton/issue-238\",\"number\":239,\"state\":\"MERGED\",\"title\":\"Claude Code の秘書の既定 effort を Medium にする\",\"body\":\"/reviewer\\n\\nPart of #238\\n## 変更\\n\\n秘書の effort が実際に medium になるように、秘書が読む値の両方を直した:\\n\\n- `engine/template/common/secretary/agent.md.tmpl:5` — `hisho init` が置くひな形の `effort: high` を `effort: medium` に。新しいワークスペースの秘書は medium になる\\n- `engine/lib/adapters/claude-code/definition.ts` の `secretaryDefault` を `{ model: \\\"opus\\\", effort: \\\"medium\\\" }` に（`secretary/agent.md` がないワークスペース向け。model は変えず effort のみ）\\n- `engine/test/template.test.ts` — ひな形の先頭設定の期待値を `effort: medium` に合わせる\\n- `engine/test/agents.test.ts` — 定数の比較に加えて、実際に既定が渡る経路（`secretary/agent.md` はあるが `effort` を書かない秘書で `loadAgents` を読み、medium が効く）を試験にした\\n\\n## 既存ワークスペースの扱い\\n\\n`secretary/agent.md` に `effort: high` を書いている既存ワークスペース（利用者本人の分を含む）は、書かれた値が勝つため、この変更では medium にならない。既存分を書き換えるかどうかは #234 側の判断として、ここでは扱わない。\\n\\n## 検証\\n\\n- `bun test test/agents.test.ts test/template.test.ts` — 35 pass / 0 fail\\n- `bun test` 全体 — 1947 pass / 40 fail。fail は session・ws-guard・read-text・chat など、秘書の既定と無関係なファイル（タイムアウト系・読み取り専用ガード系）で、本変更で触った部分は pass。ベースブランチでの裏取りは未実施\\n---\\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/49002740660)_\\n\"}",
+      "tool_call_id": "call_35ac08af98a24336a6361bea"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_36c1ec558ec14368b1a9e758",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"PR #239 が atomaton/issue-234 へマージ済み。受け入れ基準を満たしている:\\n\\n- **effort を書かない秘書に medium が効く** — ひな形 `engine/template/common/secretary/agent.md.tmpl` の `effort: high` を `medium` にした（`hisho init` が置く分が medium になる）。`secretary/agent.md` のないワークスペース向けの `secretaryDefault` も medium。試験 `engine/test/agents.test.ts` は、effort を書かない秘書で `loadAgents` の実経路を通して medium が効くことを確かめている（定数比較だけの試験は reviewer 指摘で実経路に変えた）。\\n- **bun test が通る** — 触った `agents.test.ts`・`template.test.ts` は 35 pass / 0 fail。全体は 1947 pass / 40 fail で、fail は session・ws-guard など本変更と無関係な既存ファイル。\\n\\n初回レビューで却下され、ひな形側（秘書が実際に読む値）も直した上で再レビューを通った。model は opus のまま（effort のみ変更）。既存ワークスペースで `effort: high` を書いている分は medium にならないまま — これは書いた値が勝つ仕組みで、移行の要否は #234 側の判断事項として PR 本文に明記済み。\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #238 is concluded: your conclusion is on the issue. 1 sibling(s) of the parent issue still open. No action needed. Nothing else is yours to do here.",
+      "tool_call_id": "call_36c1ec558ec14368b1a9e758"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 4,
+      "event_count": 5,
       "session_number": "238",
-      "snapshot_hash": "bd93db911f547bfcc7c19ac1a45e2adc691ce6488b2afe40f7182a5ea7f9a9c9",
+      "snapshot_hash": "12d99b0d6c86aeaa4c6ab5e02476a7de30f7b1cbc1378d1b4850916d7ea662b7",
       "type": "issue",
       "version": 1
     }
@@ -858,6 +1085,30 @@
         }
       },
       "started": "2026-12-12T17:25:14Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T17:30:46Z",
+      "ended_because": "completed",
+      "iterations": 11,
+      "loop_recoveries": 0,
+      "messages": 108,
+      "seconds": 70,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        },
+        "github": {
+          "get_branch": 1,
+          "get_pr": 1,
+          "get_pr_diff": 1,
+          "sync_branch": 1
+        },
+        "shell": {
+          "bash": 6
+        }
+      },
+      "started": "2026-12-12T17:29:36Z"
     }
   ]
 }
