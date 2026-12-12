@@ -178,6 +178,40 @@ describe("起こす・送る・出来事に訳す", () => {
     rt.close();
   });
 
+  test("同じターンに取り込んだ配送は、全部 turnEnd.ids に入る", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "1 通目", fromHuman: true });
+    rt.send({ id: "d-2", text: "2 通目", fromHuman: true });
+    const child = made[0];
+    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
+    child.emit(userStep(0));
+    child.emit(userStep(1));
+    child.emit(result());
+    await tick();
+    const ev = await take(rt, 5);
+    expect(ev.map((e) => e.t)).toEqual(["connected", "taken", "taken", "turnEnd", "state"]);
+    expect(ev[3]).toMatchObject({ t: "turnEnd", ok: true, ids: ["d-1", "d-2"] });
+    // 届いた印も 2 通とも残る（user_input の行に、それぞれの配送 ID を写している）
+    expect([...d.confirmDelivered("conv-1", ["d-1", "d-2"])].sort()).toEqual(["d-1", "d-2"]);
+    rt.close();
+  });
+
+  test("stdout のチャンクが文字の途中で切れても、本文が化けない", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const rt = d.start(spec(), host());
+    const line = `${JSON.stringify(textStep(1, "日本語の本文です", "DONE"))}\n`;
+    const bytes = Buffer.from(line, "utf8");
+    const cut = bytes.indexOf(Buffer.from("本", "utf8")) + 1; // 「本」の 3 バイトの途中で切る
+    made[0].stdout.write(bytes.subarray(0, cut));
+    await tick();
+    made[0].stdout.write(bytes.subarray(cut));
+    await tick();
+    const items = d.readTranscript("conv-1", undefined, { label: "ボブ", labelOf: (n: string) => n }).items;
+    expect(items.map((i) => i.text)).toEqual(["日本語の本文です"]);
+    rt.close();
+  });
+
   test("失敗した result は ok:false と理由。ids で、そのターンが取り込んだ配送を知らせる", async () => {
     const { d, made, spec } = mk(homeOf());
     const rt = d.start(spec(), host());

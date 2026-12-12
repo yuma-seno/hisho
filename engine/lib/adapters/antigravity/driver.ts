@@ -3,6 +3,7 @@
 // 会話の写しは hisho 自前の JSONL（transcript.ts）に残し、次は --conversation で続きから開く。
 // hisho の道具はまだ渡さない（stdin の stream に control が無いので、道具の中継は別のリーフ）
 import { spawn } from "node:child_process";
+import { StringDecoder } from "node:string_decoder";
 import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from "../../core/ports.ts";
 import { findAgy, type AgyResult } from "./agy-path.ts";
 import { EFFORTS, MODEL_RE, type AntigravityConfig } from "./definition.ts";
@@ -86,9 +87,12 @@ class AgySession implements RuntimeSession {
     if (child.pid && !this.procs.add(child.pid)) host.log("agy をジョブに入れられなかった（閉じるときは、プロセスの親子をたどって止める）");
     if (this.closed) this.procs.kill(); // 起こしている間に閉じられた
     else if (child.pid) host.onSpawn(child.pid);
+    // パイプのチャンクは文字の途中で切れる（日本語の 3 バイトが割れる）。StringDecoder が端数を持ち越すので、
+    // 化けた文字（U+FFFD）を自前の会話ファイルに書かない
+    const dec = new StringDecoder("utf8");
     let buf = "";
     child.stdout?.on("data", (d) => {
-      buf += typeof d === "string" ? d : String(d);
+      buf += typeof d === "string" ? d : dec.write(d);
       for (;;) {
         const nl = buf.indexOf("\n");
         if (nl < 0) break;
@@ -207,7 +211,7 @@ class AgySession implements RuntimeSession {
       const m = this.awaiting.shift();
       appendLine(this.path, o, m ? { at, id: m.id, text: m.text } : { at });
       if (m) {
-        this.turn = [m.id];
+        this.turn.push(m.id);
         this.emit({ t: "taken", ids: [m.id] });
       }
       return;
