@@ -171,6 +171,11 @@ describe("画面の部品と色（style.css・changes.js）", () => {
     expect(DESC_CSS, "流れの矢印は CSS が描き、次の札が折り返しても行頭に残らない").toMatch(/\.desc \.desc-step:not\(:last-child\)::after \{ content: "→"/);
   });
 
+  test("説明の本文のブロックの余白は、要素のリセットより優先度を上げずに消す（直下のブロックの間に 10px が付く）", () => {
+    expect(DESC_CSS, "リセットは :where で (0,1,0) にし、.desc > * + * と同じ優先度にする").toMatch(/\.desc :where\([^)]*\)\s*\{\s*margin: 0;?\s*\}/);
+    expect(DESC_CSS, "直下のブロックの間隔").toMatch(/\.desc > \* \+ \*\s*\{\s*margin-top: 10px;?\s*\}/);
+  });
+
   test("説明の色は変数からだけ取る（直の色を書かない）。light と dark の両方に、その変数がある", () => {
     expect(DESC_CSS).toContain("var(--accent)");
     expect(DESC_CSS).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);

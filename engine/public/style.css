@@ -995,9 +995,10 @@ a.dlg-quote:hover { background: var(--active); }
    style 属性と fill・stroke の直書きは落とすので、図の色もこの class からしか付かない。一覧は docs/design.md の画面の章。
    組み方は「全部の部品を並べる」ではなく「使う部品だけを選ぶ」。見本と選び方は base/common/secretary.md の「説明の見本」 */
 .desc { color: var(--text); font-size: 14px; line-height: 1.65; }
-.desc p, .desc ul, .desc ol, .desc div, .desc table, .desc pre { margin-top: 0; margin-bottom: 0; }
+/* 余白は「直下のブロックの間に 10px」の 1 本にする。要素のリセットは :where で優先度を 0 にし、
+   下の .desc > * + * が勝つようにする（.desc p と書くと (0,1,1) になり、直下の p で 10px が効かない） */
+.desc :where(p, ul, ol, div, table, pre, hr) { margin: 0; }
 .desc > * + * { margin-top: 10px; }
-.desc > :last-child { margin-bottom: 0; }
 /* 次にすること（題名の行動と違うときだけ）。アクセントの縦線で、本文でいちばん先に目に入る所にする */
 .desc .desc-action { padding: 1px 0 1px 12px; border-left: 3px solid var(--accent); color: var(--text); font-size: 15.5px; font-weight: 650; line-height: 1.55; }
 /* 強調は色だけ。アクセントは「次にすること」「今の段階」「今の状態」「リンク」に絞る */
