@@ -7,7 +7,7 @@ import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type Deli
 import { serverNote, wrap } from "../core/envelope.ts";
 import { Emitter } from "../core/events.ts";
 import { PermissionBook, type Pending } from "../core/permission.ts";
-import type { CoreEvent, RuntimeDriver } from "../core/ports.ts";
+import type { CoreEvent, RuntimeDriver, RuntimeHost } from "../core/ports.ts";
 import type { DefReader } from "../core/agent-types.ts";
 import { changed } from "../web/hub.ts";
 import { appHome } from "../os/app-home.ts";
@@ -192,6 +192,16 @@ export function retireSession(agent: string) {
 export const relay = (fromLabel: string, fromAgent: string, to: string, body: string, o: DeliverOpts = {}) => sessionFor(to).deliver(wrap(fromLabel, fromAgent, body), { from: fromAgent, ...o });
 // サーバーからの知らせを届ける
 export const notify = (to: string, body: string, o: DeliverOpts = {}) => sessionFor(to).deliver(serverNote(body), { kind: "notice", ...o });
+
+// 使い捨ての子（app/spawn.ts）の実行体の口。許可は親と同じ経路（カードは親の会話に出て、返事も 10 分の時間切れも親と同じに扱う）。
+// 子が起こしたプロセスの番号は控えない（session.json に載らない子は、残ってもサーバーの起動時の片付けが印の範囲で止める）
+export function childHost(parent: Sess): RuntimeHost {
+  return {
+    requestPermission: (req) => book.ask(parent, req),
+    log: (s) => log(`[${parent.agent}] 子: ${s}`),
+    onSpawn: () => {},
+  };
+}
 
 // ---------------- 全エージェントの停止・再開（Web 画面から） ----------------
 

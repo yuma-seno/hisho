@@ -7,6 +7,7 @@ import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { PassThrough } from "node:stream";
 import { fakeQuery, made, type FakeQuery } from "./fake-query.ts";
 
 // ---------------- 場所と偽物を決めてから、lib を読み込む ----------------
@@ -49,6 +50,9 @@ mock.module("@anthropic-ai/claude-agent-sdk", () => ({ ...sdk, query: fakeQuery 
 
 const S = await import("../lib/app/session.ts");
 const A = await import("../lib/app/agents.ts");
+const TC = await import("../lib/app/tool-context.ts");
+const AG = await import("../lib/adapters/antigravity/driver.ts");
+const AGD = await import("../lib/adapters/antigravity/definition.ts");
 const R = await import("../lib/app/record.ts");
 const T = await import("../lib/adapters/claude-code/transcript.ts");
 const E = await import("../lib/core/envelope.ts");
@@ -1747,5 +1751,164 @@ describe("押すと開く全文（画面の more の道）", () => {
     expect(r.result).toBeUndefined();
     expect("path" in r).toBe(false);
     expect(moreMsg("mv1", "nothing")).toMatchObject({ missing: "gone" });
+  });
+});
+
+// ---------------- 使い捨ての子（道具 spawn。app/spawn.ts）----------------
+// 子も本物のプロセスは起こさない：claude-code は偽の query()、antigravity は偽の子（stdin/stdout は PassThrough）。
+// 子の最終応答は、どちらの実行体も会話ファイルから読むので、claude-code の子の会話ファイルは試験が書く。
+
+class FakeAgy {
+  stdout = new PassThrough();
+  stderr = new PassThrough();
+  written: string[] = [];
+  stdin = { write: (s: string) => void this.written.push(s), end: () => {} };
+  pid = 4343;
+  private closes: ((code: number | null) => void)[] = [];
+  on(e: string, f: (a?: any) => void) {
+    if (e === "close") this.closes.push(f);
+  }
+  emit(line: object) {
+    this.stdout.write(`${JSON.stringify(line)}\n`);
+  }
+}
+
+describe("使い捨ての子（spawn）", () => {
+  const toolOf = (s: InstanceType<typeof S.Sess>, name: string) => TC.toolDefsFor(s).find((t) => t.name === name)!;
+  // 子の会話ファイル（claude-code）に、モデルの発言を 1 行足す。本物では SDK が書く
+  const say = (sid: string, text: string) => {
+    const file = transcriptPathOf(process.env.CLAUDE_CONFIG_DIR!, P.ROOT)(sid);
+    mkdirSync(dirname(file), { recursive: true });
+    appendFileSync(file, JSON.stringify({ type: "assistant", uuid: `c-${text}`, timestamp: new Date().toISOString(), message: { role: "assistant", model: "fake-model", content: [{ type: "text", text }] } }) + "\n");
+  };
+  const rowOf = (s: InstanceType<typeof S.Sess>) => s.tasks.find((t) => t.kind === "agent");
+  // その会話が起こした子の query（子の印は <エージェント>:child<番号>。番号は試験をまたいで増える）
+  const childQ = async (agent: string) => {
+    await until(() => made.some((q) => q.agent.startsWith(`${agent}:child`)), `${agent} の子の query`);
+    return made.filter((q) => q.agent.startsWith(`${agent}:child`)).at(-1)!;
+  };
+  // list_agents の一覧（名前の欄だけ。作業中の印は、親が忙しいかで変わる）
+  const namesListed = async (s: InstanceType<typeof S.Sess>) =>
+    (await toolOf(s, "list_agents").handle({})).text.split("\n").map((l) => l.split(" | ")[0]).join(",");
+
+  test("親から呼ぶと子の最終応答が結果になる。子は控え（session.json）にも list_agents にも出ず、画面には kind:agent の行が出て、終われば消える。子には道具を渡さない", async () => {
+    mk("g1");
+    const { s, q } = await start("g1");
+    const listed = await namesListed(s);
+    q.emit(state("running")); // spawn はターンの途中の道具
+    await until(() => s.busy, "親が作業中");
+    const p = toolOf(s, "spawn").handle({ task: "A と B のどちらがよいか" });
+    const cq = await childQ("g1");
+    // 子は親と同じ実行体で、道具なし・実行体側のサブエージェントもなし
+    expect(cq.options.allowedTools).toEqual([]);
+    expect(cq.options.disallowedTools).toEqual(["Agent", "ListAgents", "AskUserQuestion"]);
+    // 画面の行は、実行体の tasks ではなく app が親の一覧に出す（画面に渡す形＝view の snapshot まで通る）
+    const { snapshot } = await import("../lib/web/view.ts");
+    const onScreen = () => snapshot().find((a) => a.name === "g1")!.tasks;
+    await until(() => onScreen().some((t) => t.kind === "agent"), "画面の子の行");
+    expect(rowOf(s)).toMatchObject({ kind: "agent", label: "使い捨ての子", description: "A と B のどちらがよいか", fg: true, ambient: false });
+    expect(onScreen().find((t) => t.kind === "agent")).toMatchObject({ kind: "agent", label: "使い捨ての子", fg: true });
+    // 1 ターンだけ動き、最後の発言が道具の結果になる
+    await until(() => cq.received.length === 1, "子への入力");
+    expect(cq.received[0].message.content).toBe("A と B のどちらがよいか");
+    const cid = cq.options.sessionId;
+    cq.emit(init({ id: cid }));
+    say(cid, "A がよい（B は手間が多い）");
+    cq.emit(result({ id: cid }));
+    expect(await p).toEqual({ text: "A がよい（B は手間が多い）" });
+    // 終われば行は消え、子のプロセスは閉じ、控えにも一覧にも残らない
+    expect(rowOf(s)).toBeUndefined();
+    expect(onScreen()).toEqual([]);
+    expect(cq.closed).toBe(true);
+    expect(readFileSync(join(P.agentDir("g1"), "session.json"), "utf8")).not.toContain(cid);
+    expect(await namesListed(s)).toBe(listed); // 子は一覧に出ない（親と同じ顔ぶれ）
+    expect(listed).not.toContain("child");
+  });
+
+  test("runtime に antigravity を指すと、そのドライバーで子が動く（1 ターン・道具なし・親のモデルは渡さない）", async () => {
+    const agy: FakeAgy[] = [];
+    const args: string[][] = [];
+    const killed: string[] = [];
+    S.registerDriver(
+      AG.antigravityDriver({
+        homes: () => [P.agentDir("g2")],
+        os: { detached: true, tagEnv: (a) => ({ HISHO_TEST_PROC: `S/${a}` }), group: (a) => ({ add: () => true, kill: () => void killed.push(`group:${a}`) }), killTree() {}, cmdlineOf: () => "" },
+        find: () => ({ ok: true, path: "/fake/agy" }),
+        spawn: (_cmd, a) => {
+          const k = new FakeAgy();
+          agy.push(k);
+          args.push(a);
+          return k;
+        },
+      }),
+      AGD.antigravityDefReader,
+    );
+    mk("g2");
+    const { s, q } = await start("g2");
+    q.emit(state("running"));
+    await until(() => s.busy, "親が作業中");
+    const p = toolOf(s, "spawn").handle({ task: "短く答える: 1+1", runtime: "antigravity" });
+    await until(() => agy.length === 1, "agy を起こす");
+    expect(args[0]).toEqual(["--input-format", "stream-json", "--output-format", "stream-json"]); // 親のモデル・エフォート（claude のもの）は通じないので渡さない
+    await until(() => agy[0].written.length === 1, "子への入力");
+    expect(JSON.parse(agy[0].written[0])).toEqual({ event: "user", message: { content: "短く答える: 1+1" } });
+    agy[0].emit({ event: "init", conversation_id: "agy-1", init: {} });
+    agy[0].emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 0, state: "DONE", step_type: "user_input" } });
+    agy[0].emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response", text_delta: "2" } });
+    agy[0].emit({ event: "result", result: { conversation_id: "agy-1", status: "SUCCESS", usage: { input_tokens: 3, output_tokens: 1 } } });
+    expect(await p).toEqual({ text: "2" });
+    expect(killed.some((k) => k.startsWith("group:g2:child"))).toBe(true); // 1 ターンで閉じる
+  });
+
+  test("子を待っている間も、親の許可のカードは出せて返事も届く（10 分の見張りも張られる）。子の許可も親のカードとして出る", async () => {
+    mk("g3");
+    const { s, q } = await start("g3");
+    q.emit(state("running"));
+    await until(() => s.busy, "親が作業中");
+    const p = toolOf(s, "spawn").handle({ task: "x" });
+    const cq = await childQ("g3");
+    const timers = answerTimeouts.length;
+    const res = q.options.canUseTool("Bash", { command: "ls" }, { signal: new AbortController().signal });
+    expect(S.cardsOf(s)).toBe(1);
+    expect(answerTimeouts.length).toBe(timers + 1);
+    [...S.pending.values()].find((x) => x.sess === s)!.resolve({ decision: "allow" });
+    expect(await res).toEqual({ behavior: "allow", updatedInput: { command: "ls" } });
+    // 子の許可も親の会話のカードとして出る（許可は親と同じ）。10 分たてば同じように断る
+    const cres = cq.options.canUseTool("Bash", { command: "pwd" }, { signal: new AbortController().signal });
+    expect(S.cardsOf(s)).toBe(1);
+    answerTimeouts.at(-1)!();
+    expect(await cres).toMatchObject({ behavior: "deny", message: expect.stringContaining("10 分返事がない") });
+    const cid = cq.options.sessionId;
+    cq.emit(init({ id: cid }));
+    say(cid, "答え");
+    cq.emit(result({ id: cid }));
+    expect(await p).toEqual({ text: "答え" });
+    expect(S.cardsOf(s)).toBe(0);
+  });
+
+  test("親が閉じたら子も閉じ、道具は理由を返す（画面の行も消える）", async () => {
+    mk("g4");
+    const { s, q } = await start("g4");
+    q.emit(state("running"));
+    await until(() => s.busy, "親が作業中");
+    const p = toolOf(s, "spawn").handle({ task: "x" });
+    const cq = await childQ("g4");
+    await until(() => rowOf(s), "子の行");
+    s.close();
+    expect(await p).toEqual({ text: expect.stringContaining("返事の前に終わった"), isError: true });
+    expect(cq.closed).toBe(true);
+    expect(s.tasks).toEqual([]);
+  });
+
+  test("親が中断したら子も閉じる（ターンが終わるので、待っている子は要らない）", async () => {
+    mk("g5");
+    const { s, q } = await start("g5");
+    q.emit(state("running"));
+    await until(() => s.busy, "親が作業中");
+    const p = toolOf(s, "spawn").handle({ task: "x" });
+    const cq = await childQ("g5");
+    s.interrupt();
+    expect(await p).toMatchObject({ isError: true });
+    expect(cq.closed).toBe(true);
   });
 });

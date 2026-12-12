@@ -29,6 +29,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
   const logs: string[] = [];
   const reminds: [string, unknown][] = []; // リマインドの口に渡ってきた呼び出し
   const searched: string[][] = []; // 保存庫の検索の口に渡ってきた引数
+  const spawned: { task: string; runtime?: string; model?: string }[] = []; // spawn の口に渡ってきた依頼
   let changed = 0;
   const asked = { n: 0 }; // chat_post が「読んでいない書き込み」を聞いた回数
   const ctx: ToolContext = {
@@ -56,9 +57,10 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
     workTime: () => "11/23 18:40",
     changed: () => void changed++,
     log: (s) => void logs.push(s),
+    spawn: async (a) => (spawned.push(a), `子の答え: ${a.task}`),
   };
   const tools = Object.fromEntries(toolsFor(ctx, agent === "secretary").map((t) => [t.name, t]));
-  return { ctx, desk, dir, ws, state, sent, relayed, logs, reminds, searched, tools, asked, changed: () => changed };
+  return { ctx, desk, dir, ws, state, sent, relayed, logs, reminds, searched, spawned, tools, asked, changed: () => changed };
 }
 const WHY = { summary: "要約", detail: "詳細" };
 
@@ -74,14 +76,33 @@ describe("道具の定義", () => {
     }
     expect(Object.keys(tools).sort()).toEqual([...TOOL_NAMES].sort());
   });
-  test("秘書でない会話には send と list_agents だけ", () => {
-    expect(Object.keys(ctxOf("dev").tools).sort()).toEqual(["archive_search", "list_agents", "remind_add", "remind_list", "remind_rm", "send"]);
+  test("秘書でない会話にも、send・spawn・list_agents はある（机の道具は秘書だけ）", () => {
+    expect(Object.keys(ctxOf("dev").tools).sort()).toEqual(["archive_search", "list_agents", "remind_add", "remind_list", "remind_rm", "send", "spawn"]);
   });
   test("入力が形に合わなければ isError で断る（処理は走らない）", async () => {
     const { tools, relayed } = ctxOf();
     const r = await tools.send.handle({ to: 1 });
     expect(r.isError).toBe(true);
     expect(relayed).toEqual([]);
+  });
+  test("spawn：task は要り、空では断る。runtime・model は省ける。渡した依頼はそのまま口へ行き、返事が道具の結果になる", async () => {
+    const { tools, spawned } = ctxOf();
+    for (const bad of [{}, { task: "" }, { task: 1 }, { task: "x", runtime: "" }, { task: "x", model: "" }]) {
+      const r = await tools.spawn.handle(bad as any);
+      expect(r.isError).toBe(true);
+    }
+    expect(spawned).toEqual([]); // 形が合わないものは口へ行かない
+    expect(await tools.spawn.handle({ task: "二択で迷っている。A と B のどちらがよいか" })).toEqual({ text: "子の答え: 二択で迷っている。A と B のどちらがよいか" });
+    expect(await tools.spawn.handle({ task: "x", runtime: "antigravity", model: "gemini-4-hydrogen-high" })).toEqual({ text: "子の答え: x" });
+    expect(spawned).toEqual([
+      { task: "二択で迷っている。A と B のどちらがよいか" },
+      { task: "x", runtime: "antigravity", model: "gemini-4-hydrogen-high" },
+    ]);
+  });
+  test("spawn：口が投げた理由は isError の本文になる（失敗しても道具は落ちない）", async () => {
+    const { ctx } = ctxOf();
+    const [t] = toolsFor({ ...ctx, spawn: async () => { throw new Error("実行体がない: zz"); } }, false).filter((x) => x.name === "spawn");
+    expect(await t.handle({ task: "x" })).toEqual({ text: "実行体がない: zz", isError: true });
   });
 });
 
@@ -803,7 +824,7 @@ describe("リマインドと休みの日の道具（誰が呼べるか）", () =
     expect(Object.keys(ctxOf("dev").tools)).toContain("archive_search");
     expect(Object.keys(ctxOf("secretary").tools)).toContain("archive_search");
     for (const a of ["dev", "secretary"]) expect(Object.keys(ctxOf(a, { archive: false }).tools)).not.toContain("archive_search");
-    expect(Object.keys(ctxOf("dev", { archive: false }).tools).sort()).toEqual(["list_agents", "remind_add", "remind_list", "remind_rm", "send"]);
+    expect(Object.keys(ctxOf("dev", { archive: false }).tools).sort()).toEqual(["list_agents", "remind_add", "remind_list", "remind_rm", "send", "spawn"]);
   });
   test("archive_search：入力を hisho archive search の引数にして渡し、結果をそのまま返す。「--」で始まる語は断る", async () => {
     const { tools, searched } = ctxOf("dev");

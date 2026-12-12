@@ -8,6 +8,7 @@ import { SECRETARY, ROOT } from "./paths.ts";
 import { archivePort } from "./archive-search.ts";
 import { remindPort } from "./remind.ts";
 import { relay, sessions, type Sess } from "./session.ts";
+import { spawnChild } from "./spawn.ts";
 import { log } from "../core/util.ts";
 import { pushNotifier } from "../web/push-notifier.ts";
 import { setWork, work, workTime } from "./work.ts";
@@ -19,6 +20,7 @@ export function toolContextFor(self: Sess): ToolContext {
   return {
     self: { agent: self.agent, label: self.label },
     relay: (to, body) => relay(self.label, self.agent, to, body),
+    spawn: (a) => spawnChild(self, a),
     has: (a) => agents.has(a),
     names: () => [...agents.keys()],
     labelOf,

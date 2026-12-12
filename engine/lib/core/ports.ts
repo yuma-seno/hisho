@@ -43,6 +43,7 @@ export interface LaunchSpec {
   tools: ToolDef[];
   toolInstructions: string; // 道具の使い方の説明（核が作る。実行体は、自分の経路で道具と一緒に渡す）
   toolKits: { id: string; root: string }[]; // 使う道具（tools/<名前>/）とエンジンのスキル（base/claude-code/plugins/<名前>/）の名前と、このエンジンの版での根。Claude Code にはプラグインとして渡す
+  noSubagents?: boolean; // true なら、実行体が自前のサブエージェント機構を持っていても使わせない（spawn の子を深さ 1 に固定する）
   memoryDir: string;
   agentHome: string;
   hishoHome: string; // hisho の家（版のフォルダ versions・current を持つ所）。実行体は、会話の中からそこへの書き込みを断る
@@ -123,6 +124,9 @@ export interface ArchivePort {
 export interface ToolContext {
   self: { agent: string; label: string };
   relay(to: string, body: string): void;
+  // 使い捨ての子に 1 つの仕事を任せ、その最終応答の本文を返す（実物は app/spawn.ts）。子の会話は session.json にも一覧にも残らない。
+  // 起こせない・子のターンが失敗した・親が中断したときは理由を投げる（道具は isError にする）
+  spawn(a: { task: string; runtime?: string; model?: string }): Promise<string>;
   has(agent: string): boolean; // 定義があるか（send・request の宛先の確かめ）
   names(): string[]; // 定義のあるエージェント名（断る文に出す）
   labelOf(agent: string): string;

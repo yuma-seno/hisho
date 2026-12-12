@@ -88,7 +88,9 @@ ${CLAUDE_NOTE}`, snapshot: true },
         mcpServers: { workspace: workspaceMcp(spec.tools, spec.toolInstructions) },
         allowedTools: spec.tools.map((t) => `mcp__workspace__${t.name}`),
         hooks: withVersionGuard(undefined, spec.cwd, spec.hishoHome), // 版のフォルダ（hisho の家の versions・current）への Write・Edit を断る（更新のたびに上書きされるため）
-        disallowedTools: ["ListAgents", "AskUserQuestion"], // ユーザーへの質問は、秘書はチャット、ほかは秘書に送る
+        // ユーザーへの質問は、秘書はチャット、ほかは秘書に送る。noSubagents（spawn の子）は、実行体側のサブエージェント機構も止める
+        // （今の組込名は Agent。旧名の Task も SDK が Agent に読み替える）
+        disallowedTools: [...(spec.noSubagents ? ["Agent"] : []), "ListAgents", "AskUserQuestion"],
         perTaskStopAffordance: true, // 画面に裏の処理を 1 つずつ止めるボタンがある（「中断」はターンだけを止め、待ち受けは残す）
         canUseTool: async (tool: string, input: Record<string, unknown>, opts: any) => resultOf(await host.requestPermission(requestOf(tool, input, opts)), input),
         spawnClaudeCodeProcess: (o: any) => {
