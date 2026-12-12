@@ -1,0 +1,74 @@
+##
+ [CLI commands - Antigravity CLI | Google Antigravity Docs](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fcli%2Freference%2F&rut=c142473e3ad0593d60f194294becff4bd07c8bdf73225fe6dfc254b4d8d313dd)
+
+ [antigravity.google/docs/cli/reference/](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fcli%2Freference%2F&rut=c142473e3ad0593d60f194294becff4bd07c8bdf73225fe6dfc254b4d8d313dd)
+
+ [CLI commands Review tables listing all TUI slash commands, default keyboard shortcuts, command-line flags, command-line subcommands, and JSON configuration parameters.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fcli%2Freference%2F&rut=c142473e3ad0593d60f194294becff4bd07c8bdf73225fe6dfc254b4d8d313dd)
+
+##
+ [Agents command (/agents) - Antigravity CLI | Google Antigravity Docs](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fcli%2Fcommands%2Fagents%2F&rut=1a70a41d92de7dd6df5c831a9b9477f88c62d6839fc8ffc2447254aafefea812)
+
+ [antigravity.google/docs/cli/commands/agents/](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fcli%2Fcommands%2Fagents%2F&rut=1a70a41d92de7dd6df5c831a9b9477f88c62d6839fc8ffc2447254aafefea812)
+
+ [Browse, select, and switch between custom agents, or monitor active and completed background subagents directly inside an interactive TUI panel.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fcli%2Fcommands%2Fagents%2F&rut=1a70a41d92de7dd6df5c831a9b9477f88c62d6839fc8ffc2447254aafefea812)
+
+##
+ [agy CLI Cheat Sheet 2026 — 154 Antigravity Commands](//duckduckgo.com/l/?uddg=https%3A%2F%2Ftoolsbase.dev%2Fen%2Freference%2Fantigravity%2Dcli%2Dcommands&rut=ea67bc0ce9e711f2a1e16a3a9e0b02acd4e89f6eea860c958f5212e9655d8876)
+
+ [toolsbase.dev/en/reference/antigravity-cli-commands](//duckduckgo.com/l/?uddg=https%3A%2F%2Ftoolsbase.dev%2Fen%2Freference%2Fantigravity%2Dcli%2Dcommands&rut=ea67bc0ce9e711f2a1e16a3a9e0b02acd4e89f6eea860c958f5212e9655d8876)
+
+ [The Antigravity IDE is an editor (GUI) product, while the Antigravity CLI (agy) is a command-line tool that runs in the terminal. This page covers the CLI (agy) commands, flags, slash commands, and settings.](//duckduckgo.com/l/?uddg=https%3A%2F%2Ftoolsbase.dev%2Fen%2Freference%2Fantigravity%2Dcli%2Dcommands&rut=ea67bc0ce9e711f2a1e16a3a9e0b02acd4e89f6eea860c958f5212e9655d8876)
+
+##
+ [Antigravity CLI: Google's agy Agent, Explained (2026)](//duckduckgo.com/l/?uddg=https%3A%2F%2Faq.dev%2Fagents%2Fantigravity%2F&rut=be8bafa1dcc3b70d832bf0e1ea67d7507cfaa625840fad09541654f04a46981b)
+
+ [aq.dev/agents/antigravity/](//duckduckgo.com/l/?uddg=https%3A%2F%2Faq.dev%2Fagents%2Fantigravity%2F&rut=be8bafa1dcc3b70d832bf0e1ea67d7507cfaa625840fad09541654f04a46981b)
+
+ [Antigravity CLI (the agy CLI) is Google's terminal coding agent and the replacement for Gemini CLI, which stopped serving individual users on June 18, 2026.](//duckduckgo.com/l/?uddg=https%3A%2F%2Faq.dev%2Fagents%2Fantigravity%2F&rut=be8bafa1dcc3b70d832bf0e1ea67d7507cfaa625840fad09541654f04a46981b)
+
+##
+ [Use the Antigravity CLI with a Gemini Enterprise Agent Platform ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.cloud.google.com%2Fgemini%2Denterprise%2Dagent%2Dplatform%2Fnotebooks%2Fworkbench%2Finstances%2Fantigravity%2Dcli&rut=32c1bc4c33a1a764dcef7a3bfb46a7f423c398623bf5a4f832974a51fdc73311)
+
+ [docs.cloud.google.com/gemini-enterprise-agent-platform/notebooks/workbench/instances/antigravity-cli](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.cloud.google.com%2Fgemini%2Denterprise%2Dagent%2Dplatform%2Fnotebooks%2Fworkbench%2Finstances%2Fantigravity%2Dcli&rut=32c1bc4c33a1a764dcef7a3bfb46a7f423c398623bf5a4f832974a51fdc73311)
+
+ [This page describes how to use the Antigravity command line interface (CLI) with a Gemini Enterprise Agent Platform Workbench instance. This document is intended for data analysts, data scientists, and data developers who work with Agent Platform Workbench. This document assumes you have knowledge of how to write code in a notebook environment.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.cloud.google.com%2Fgemini%2Denterprise%2Dagent%2Dplatform%2Fnotebooks%2Fworkbench%2Finstances%2Fantigravit
+y%2Dcli&rut=32c1bc4c33a1a764dcef7a3bfb46a7f423c398623bf5a4f832974a51fdc73311)
+
+##
+ [Antigravity CLI (agy): Install, Commands & Setup (2026)](//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.codeagentswarm.com%2Fen%2Fguides%2Fhow%2Dto%2Duse%2Dantigravity%2Dcli&rut=00ab20fd198cca9a23df28e8fb230702b720dfb4867e58c10fbece07fc953f3a)
+
+ [www.codeagentswarm.com/en/guides/how-to-use-antigravity-cli](//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.codeagentswarm.com%2Fen%2Fguides%2Fhow%2Dto%2Duse%2Dantigravity%2Dcli&rut=00ab20fd198cca9a23df28e8fb230702b720dfb4867e58c10fbece07fc953f3a)
+
+ [Antigravity CLI is Google's official command-line coding agent, run with the agy command. It is the direct successor to Gemini CLI, which stopped serving free and Google AI Pro and Ultra accounts in June 2026. agy ships as a single compiled binary, offers Gemini, Claude and open-weight models in one terminal, and is multi-agent by default ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.codeagentswarm.com%2Fen%2Fguides%2Fhow%2Dto%2Duse%2Dantigravity%2Dcli&rut=00ab20fd198cca9a23df28e8fb230702b72
+0dfb4867e58c10fbece07fc953f3a)
+
+##
+ [How to Use Google's Antigravity CLI for AI Code Assistance](//duckduckgo.com/l/?uddg=https%3A%2F%2Frealpython.com%2Fantigravity%2Dcli%2F&rut=27c61ba43d2e18f2cd0def453c98f298a062b5b15fd487e2ff0a329507f06d43)
+
+ [realpython.com/antigravity-cli/](//duckduckgo.com/l/?uddg=https%3A%2F%2Frealpython.com%2Fantigravity%2Dcli%2F&rut=27c61ba43d2e18f2cd0def453c98f298a062b5b15fd487e2ff0a329507f06d43)
+
+ [Get started with Google's Antigravity CLI, a terminal-based AI coding agent, and use it to read, review, and refactor your Python code.](//duckduckgo.com/l/?uddg=https%3A%2F%2Frealpython.com%2Fantigravity%2Dcli%2F&rut=27c61ba43d2e18f2cd0def453c98f298a062b5b15fd487e2ff0a329507f06d43)
+
+##
+ [Antigravity CLI Cheat Sheet - ComputingForGeeks](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcomputingforgeeks.com%2Fantigravity%2Dcli%2Dcheat%2Dsheet%2F&rut=df0b9c175d87d106127dd068c077ac481a26a1691de973429472a9bbc08e9f69)
+
+ [computingforgeeks.com/antigravity-cli-cheat-sheet/](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcomputingforgeeks.com%2Fantigravity%2Dcli%2Dcheat%2Dsheet%2F&rut=df0b9c175d87d106127dd068c077ac481a26a1691de973429472a9bbc08e9f69)
+
+ [The Antigravity CLI is one binary, agy, and it carries Google's whole agentic coding stack into your terminal. It replaced the hosted Gemini CLI for personal accounts in June 2026, so if you signed in with a free, AI Pro, or AI Ultra account, this is the tool you land on now. This Antigravity CLI cheat sheet is the fast reference: every flag, every slash command, the subcommands, MCP wiring ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcomputingforgeeks.com%2Fantigravity%2Dcli%2Dcheat%2Dsheet%2F
+&rut=df0b9c175d87d106127dd068c077ac481a26a1691de973429472a9bbc08e9f69)
+
+##
+ [Accelerating Development with Antigravity CLI | Google Codelabs](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcodelabs.developers.google.com%2Fgenai%2Dfor%2Ddev%2Dantigravity%2Dcli&rut=483752ebdae86eaa90e957b9346380da153e09490292aba39fcb62bf3b6bfa5c)
+
+ [codelabs.developers.google.com/genai-for-dev-antigravity-cli](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcodelabs.developers.google.com%2Fgenai%2Dfor%2Ddev%2Dantigravity%2Dcli&rut=483752ebdae86eaa90e957b9346380da153e09490292aba39fcb62bf3b6bfa5c)
+
+ [The key benefit of Antigravity CLI is its ability to streamline development workflows by bringing the power of Gemini directly into the developer's command-line environment, reducing context switching and accelerating productivity.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcodelabs.developers.google.com%2Fgenai%2Dfor%2Ddev%2Dantigravity%2Dcli&rut=483752ebdae86eaa90e957b9346380da153e09490292aba39fcb62bf3b6bfa5c)
+
+##
+ [Antigravity CLI Install Guide and agy Command Reference](//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.layer3labs.io%2Fguides%2Fgoogle%2Dantigravity%2Dcli&rut=eec4b1355b8c9dae749976379f188c31a05d7fbc9bf552fa1f796980037a2c29)
+
+ [www.layer3labs.io/guides/google-antigravity-cli](//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.layer3labs.io%2Fguides%2Fgoogle%2Dantigravity%2Dcli&rut=eec4b1355b8c9dae749976379f188c31a05d7fbc9bf552fa1f796980037a2c29)
+
+ [Google launched the Antigravity command-line interface (CLI) as a standalone terminal agent under the binary name agy on May 19, 2026. Conversations started in the terminal open in the Antigravity 2.0 desktop app, so a CLI session can be picked up there.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.layer3labs.io%2Fguides%2Fgoogle%2Dantigravity%2Dcli&rut=eec4b1355b8c9dae749976379f188c31a05d7fbc9bf552fa1f796980037a2c29)
+
+ [Feedback](//duckduckgo.com/feedback.html)
