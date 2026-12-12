@@ -121,6 +121,17 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
 - `settings.json` と `skills\` などが変わったら、動いている会話は手すきになったときに閉じ、次は新しい設定で起こす。
 - 要約が起きる長さ（`autoCompactWindow`。トークン）は、エンジンが全員に既定の 20 万を渡す（エージェントの `settings.json` で上書きできる）。会話は呼び出しのたびに全部を読み直すので、長いまま続くと使用量の大半がその読み直しになる。
 
+### Antigravity（`agy`）の道具と `skipPermissions`
+
+Antigravity は SDK を使えないので、hisho の道具（`ToolDef`）はプロセスを越えて渡す（`lib/adapters/antigravity/mcp-endpoint.ts`・`mcp-bridge.ts`）。
+
+- 会話を起こすたびに、エンジンがランダムなトークン付きの端点を `127.0.0.1` に立て、控え（`<hisho の家>/antigravity-mcp/<ワークスペースの印>/<エージェント>.json`）に「トークン → エージェント」を書く。エンジンを起こし直すと控えを捨てて作り直す（古いトークンは通らない）。
+- `agy` が stdio で起こす橋（`bun engine/main.ts antigravity-mcp`）は、その控えのトークンを付けて端点に `tools/list`・`tools/call` を回し、答えを MCP の形にして返すだけ。道具の一覧は、その会話に渡した `ToolDef`（`toolsFor(ctx, withDesk)`。机の道具を持つのは秘書だけ）そのもの。
+- 橋も `agy` もエージェント名を名乗らない。エンジンはトークンから会話を引くので、名前を書けば別の会話の道具に届く形にはなっていない。
+- 登録は global（`~/.gemini/config/mcp_config.json`）だけが効く（workspace の `.agents/mcp_config.json` は効かない）。`mcpServers` の `hisho-bridge` を、antigravity の会話を最初に起こすときに冪等に書く。利用者が自分で入れた項目とほかのキーは触らない。起動コマンドは、版の写しから動いているときは `<hisho の家>/current` を指す（版で変わらない）ので、版を上げても登録を書き直さなくてよい。
+- `agy` の MCP の道具は既定が Ask で、headless では承認できない。道具が呼ばれないときは `~/.gemini/antigravity-cli/settings.json` の `permissions.allow` に `mcp(hisho-bridge/*)` を足す（許可の一覧は `agy` のもので、hisho は書かない）。
+- 定義（`agent.md`）に `skipPermissions: true` を書くと `--dangerously-skip-permissions` を渡す（既定では渡さない）。`agy` の `permissions.deny` はこのフラグに勝たないので、このとき**hisho の家（`hishoHome`）への書き込みを断る制約は効かない**。
+
 ## 4. session.json（サーバーが書く）
 
 ```json

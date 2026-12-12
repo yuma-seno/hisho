@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { findAgy } from "../lib/adapters/antigravity/agy-path.ts";
 import { antigravityDefReader } from "../lib/adapters/antigravity/definition.ts";
-import { antigravityDriver, effortLabel, modelLabel } from "../lib/adapters/antigravity/driver.ts";
+import { antigravityDriver, effortLabel, modelLabel, type AntigravityDeps } from "../lib/adapters/antigravity/driver.ts";
 import type { LaunchSpec, ProcessHost, RuntimeEvent, RuntimeHost, RuntimeSession } from "../lib/core/ports.ts";
 
 const root = mkdtempSync(join(tmpdir(), "aw-antigravity-"));
@@ -54,14 +54,15 @@ function fakeOs(killed: string[] = []) {
   return os;
 }
 
-function mk(home: string) {
+function mk(home: string, bridge?: AntigravityDeps["bridge"]) {
   const made: FakeChild[] = [];
-  const calls: { cmd: string; args: string[]; o: { cwd: string } }[] = [];
+  const calls: { cmd: string; args: string[]; o: { cwd: string; env: Record<string, string | undefined> } }[] = [];
   const killed: string[] = [];
   const d = antigravityDriver({
     homes: () => [home],
     os: fakeOs(killed),
     find: () => ({ ok: true, path: "/usr/local/bin/agy" }),
+    bridge,
     spawn: (cmd, args, o) => {
       const c = new FakeChild();
       made.push(c);
@@ -349,6 +350,29 @@ describe("定義の読み方・表示名・置き場所", () => {
     expect(calls.at(-1)!.args).not.toContain("--dangerously-skip-permissions");
     d.start(spec({ agent: "dave", sessionId: "conv-b", driverConfig: { skipPermissions: true } }), host()).close();
     expect(calls.at(-1)!.args).toContain("--dangerously-skip-permissions");
+  });
+
+  test("道具の中継：この会話の控えの場所を agy に渡し、閉じたら橋を閉じる", () => {
+    const opened: { agent: string; tools: number }[] = [];
+    const closed: string[] = [];
+    const rec = { HISHO_MCP_RECORD: "/tmp/antigravity-record.json" };
+    const bridge: AntigravityDeps["bridge"] = {
+      open: (a) => {
+        opened.push({ agent: a.agent, tools: a.tools.length });
+        return { env: rec, close: () => void closed.push(a.agent) };
+      },
+    };
+    const { d, calls, spec } = mk(homeOf(), bridge);
+    const rt = d.start(spec(), host());
+    expect(opened).toEqual([{ agent: "bob", tools: 0 }]);
+    expect(calls[0].o.env.HISHO_MCP_RECORD).toBe(rec.HISHO_MCP_RECORD);
+    rt.close();
+    rt.close();
+    expect(closed).toEqual(["bob"]);
+    // 橋を渡さなければ、控えの場所も渡さない（道具の中継をしない）
+    const plain = mk(homeOf());
+    plain.d.start(plain.spec(), host()).close();
+    expect(plain.calls[0].o.env.HISHO_MCP_RECORD).toBeUndefined();
   });
 
   test("readMarks・readMore は持たない（核はこの 2 つが無くても動く）", () => {
