@@ -12980,6 +12980,31 @@
     ]
   },
   {
+    "path": "sessions/issue-228/architect.json",
+    "agent": "architect",
+    "messages": 6,
+    "calls": 0,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": false,
+    "tools": {},
+    "acts": {},
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-12T16:02:08Z",
+        "ended_because": "failed",
+        "iterations": 0,
+        "loop_recoveries": 0,
+        "messages": 6,
+        "seconds": 7,
+        "server_calls": {},
+        "started": "2026-12-12T16:02:01Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-228/atomaton.json",
     "agent": "atomaton",
     "messages": 6,
