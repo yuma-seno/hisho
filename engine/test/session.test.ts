@@ -1799,9 +1799,10 @@ describe("使い捨ての子（spawn）", () => {
     await until(() => s.busy, "親が作業中");
     const p = toolOf(s, "spawn").handle({ task: "A と B のどちらがよいか" });
     const cq = await childQ("g1");
-    // 子は親と同じ実行体で、道具なし・実行体側のサブエージェントもなし
+    // 子は親と同じ実行体で、道具なし（核の道具も、実行体が自前で持つ Read・Write・Bash・Agent も）
     expect(cq.options.allowedTools).toEqual([]);
-    expect(cq.options.disallowedTools).toEqual(["Agent", "ListAgents", "AskUserQuestion"]);
+    expect(cq.options.tools).toEqual([]); // [] は組込の道具を全部止める（許可の一覧ではなく、使える道具の組を絞る側）
+    expect(cq.options.disallowedTools).toEqual(["ListAgents", "AskUserQuestion"]);
     // 画面の行は、実行体の tasks ではなく app が親の一覧に出す（画面に渡す形＝view の snapshot まで通る）
     const { snapshot } = await import("../lib/web/view.ts");
     const onScreen = () => snapshot().find((a) => a.name === "g1")!.tasks;
@@ -1860,7 +1861,7 @@ describe("使い捨ての子（spawn）", () => {
     expect(killed.some((k) => k.startsWith("group:g2:child"))).toBe(true); // 1 ターンで閉じる
   });
 
-  test("子を待っている間も、親の許可のカードは出せて返事も届く（10 分の見張りも張られる）。子の許可も親のカードとして出る", async () => {
+  test("子を待っている間も、親の許可のカードは出せて返事も届く（10 分の見張りも張られる）", async () => {
     mk("g3");
     const { s, q } = await start("g3");
     q.emit(state("running"));
@@ -1873,11 +1874,10 @@ describe("使い捨ての子（spawn）", () => {
     expect(answerTimeouts.length).toBe(timers + 1);
     [...S.pending.values()].find((x) => x.sess === s)!.resolve({ decision: "allow" });
     expect(await res).toEqual({ behavior: "allow", updatedInput: { command: "ls" } });
-    // 子の許可も親の会話のカードとして出る（許可は親と同じ）。10 分たてば同じように断る
-    const cres = cq.options.canUseTool("Bash", { command: "pwd" }, { signal: new AbortController().signal });
-    expect(S.cardsOf(s)).toBe(1);
+    // 10 分の見張りも、子を待つ間に同じように効く（返事が無ければ断る）
+    const later = q.options.canUseTool("Bash", { command: "pwd" }, { signal: new AbortController().signal });
     answerTimeouts.at(-1)!();
-    expect(await cres).toMatchObject({ behavior: "deny", message: expect.stringContaining("10 分返事がない") });
+    expect(await later).toMatchObject({ behavior: "deny", message: expect.stringContaining("10 分返事がない") });
     const cid = cq.options.sessionId;
     cq.emit(init({ id: cid }));
     say(cid, "答え");

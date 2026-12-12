@@ -193,7 +193,8 @@ export const relay = (fromLabel: string, fromAgent: string, to: string, body: st
 // サーバーからの知らせを届ける
 export const notify = (to: string, body: string, o: DeliverOpts = {}) => sessionFor(to).deliver(serverNote(body), { kind: "notice", ...o });
 
-// 使い捨ての子（app/spawn.ts）の実行体の口。許可は親と同じ経路（カードは親の会話に出て、返事も 10 分の時間切れも親と同じに扱う）。
+// 使い捨ての子（app/spawn.ts）の実行体の口。子には道具を渡していないので、ふつうは許可を聞いてこない。
+// 聞いてきたら親と同じ経路（カードは親の会話に出て、返事も 10 分の時間切れも親と同じに扱う）。
 // 子が起こしたプロセスの番号は控えない（session.json に載らない子は、残ってもサーバーの起動時の片付けが印の範囲で止める）
 export function childHost(parent: Sess): RuntimeHost {
   return {

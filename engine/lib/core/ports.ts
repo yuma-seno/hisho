@@ -43,7 +43,7 @@ export interface LaunchSpec {
   tools: ToolDef[];
   toolInstructions: string; // 道具の使い方の説明（核が作る。実行体は、自分の経路で道具と一緒に渡す）
   toolKits: { id: string; root: string }[]; // 使う道具（tools/<名前>/）とエンジンのスキル（base/claude-code/plugins/<名前>/）の名前と、このエンジンの版での根。Claude Code にはプラグインとして渡す
-  noSubagents?: boolean; // true なら、実行体が自前のサブエージェント機構を持っていても使わせない（spawn の子を深さ 1 に固定する）
+  noBuiltinTools?: boolean; // true なら、実行体が自前で持っている道具（Claude Code の Read・Write・Bash・Agent など）も使わせない（spawn の子：道具なし・1 往復だけ）
   memoryDir: string;
   agentHome: string;
   hishoHome: string; // hisho の家（版のフォルダ versions・current を持つ所）。実行体は、会話の中からそこへの書き込みを断る

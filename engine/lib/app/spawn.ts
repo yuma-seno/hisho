@@ -1,7 +1,7 @@
 // 道具 spawn の実物：使い捨ての子（サブエージェント）を 1 ターンだけ動かし、最終応答の本文を返す。
-// session.json に載せず、list_agents にも出ない（会話のファイルはエージェントの家に残るが、次に開くことはない）。
+// session.json に載せず、list_agents にも出ない（会話のファイルは実行体の置き場所に残るが、次に開くことはない）。
 // 画面の内訳は核の RuntimeEvent ではなく、親の一覧（Sess.setChildTask）に app が直接出す：この道は実行体に依らない。
-// 子の許可は親と同じ経路（session.ts の childHost）を通る。
+// 子には道具を渡さない（核の道具も、実行体が自前で持つ道具も）。許可を聞いてきたら親と同じ経路（session.ts の childHost）を通る。
 import { randomUUID } from "node:crypto";
 import { agents, labelOf } from "./agents.ts";
 import { childHost, driverOf, type Sess } from "./session.ts";
@@ -61,7 +61,7 @@ export async function spawnChild(parent: Sess, req: { task: string; runtime?: st
     memoryDir: memoryDir(ROOT),
     agentHome: agentDir(parent.agent),
     hishoHome: appHome("hisho"),
-    noSubagents: true, // 実行体側のサブエージェント機構（Claude Code の Task）も使わせない
+    noBuiltinTools: true, // 実行体が自前で持つ道具（Read・Write・Bash・サブエージェントの Agent も）を使わせない
   };
   // 画面の行（トークンは入れない：子の使用量はターンが終わったときにしか分からず、その時点で行は消える）
   const task = { id, title, kind: "agent" as const, foreground: true, countsForIdle: false, label: CHILD_LABEL, startedAt: Date.now(), model: spec.model };
