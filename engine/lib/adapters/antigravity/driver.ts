@@ -1,12 +1,14 @@
 // Antigravity CLI（agy）で会話を動かす実行体（RuntimeDriver）。
 // 1 会話 1 プロセスで agy を起こし、stdin に user イベントを書く。stdout の stream-json を核の出来事に訳す。
 // 会話の写しは hisho 自前の JSONL（transcript.ts）に残し、次は --conversation で続きから開く。
-// hisho の道具はまだ渡さない（stdin の stream に control が無いので、道具の中継は別のリーフ）
+// hisho の道具は、このプロセスの中ではなく、agy が stdio で起こす橋（mcp-bridge.ts）から localhost の端点（mcp-endpoint.ts）に届く。
+// 会話ごとのトークンで結び付けるので、agy や橋が名乗る名前では道具を選べない
 import { spawn } from "node:child_process";
 import { StringDecoder } from "node:string_decoder";
 import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from "../../core/ports.ts";
 import { findAgy, type AgyResult } from "./agy-path.ts";
 import { EFFORTS, MODEL_RE, type AntigravityConfig } from "./definition.ts";
+import type { AntigravityBridge, BridgeHandle } from "./mcp-endpoint.ts";
 import { agyConversationIn, appendLine, findTranscript, newReadState, readTranscript as readConv, seenInTranscript, transcriptIn, type ReadState } from "./transcript.ts";
 
 // ---------------- 画面に出す名前 ----------------
@@ -58,6 +60,8 @@ class AgySession implements RuntimeSession {
   private errText = "";
   private connected = false;
   private path: string;
+  private bridge: BridgeHandle | null;
+  private intro: string; // 新しい会話の 1 通目にだけ前置きする、役目と道具の使い方
   readonly events: AsyncIterable<RuntimeEvent>;
 
   constructor(
@@ -66,10 +70,13 @@ class AgySession implements RuntimeSession {
     spawnFn: SpawnFn,
     os: ProcessHost,
     find: () => AgyResult,
+    bring: AntigravityBridge | undefined,
   ) {
     const id = spec.sessionId ?? "";
     this.path = transcriptIn(spec.agentHome, id);
     this.procs = os.group(spec.agent);
+    // 道具の中継：この会話に結び付いた端点と控えをエンジンに立ててもらい、控えの場所を agy（と、agy が起こす橋）に渡す
+    this.bridge = bring?.open({ agent: spec.agent, tools: spec.tools }) ?? null;
     const cfg = (spec.driverConfig ?? {}) as AntigravityConfig;
     const args = ["--input-format", "stream-json", "--output-format", "stream-json"];
     if (spec.model) args.push("--model", spec.model);
@@ -78,11 +85,22 @@ class AgySession implements RuntimeSession {
     const prev = spec.resume ? agyConversationIn(this.path) : "";
     if (prev) args.push("--conversation", prev);
     else if (spec.resume) host.log("前の会話の agy の ID が無いので、新しい会話として起こす");
+    // 役目（spec.instructions）と道具の使い方（spec.toolInstructions）は、agy に渡す口が無い。
+    // system prompt の指定は無く、MCP の instructions をモデルが見せるかも分かっていない。会話の本文だけが確実に届くので、
+    // 新しい agy の会話（--conversation で続きを開かないとき）の 1 通目に 1 度だけ前置きする。
+    // 続きでは、前に同じ会話で届いているので前置きしない
+    this.intro = prev ? "" : [spec.instructions, spec.toolInstructions].filter((s) => s.trim()).join("\n\n");
     // 既定では渡さない：渡すとすべての道具が承認なしで動き、hishoHome への書き込みを断る制約も無くなる。
     // 明示されたときだけ渡す（そのときの保護は、agy 側の deny ルールだけ。まだ書いていない）
     if (cfg.skipPermissions === true) args.push("--dangerously-skip-permissions");
     const found = find();
-    const child = spawnFn(found.ok ? found.path : "agy", args, { cwd: spec.cwd, env: { ...process.env, ...os.tagEnv(spec.agent) }, stdio: ["pipe", "pipe", "pipe"], detached: os.detached, windowsHide: true });
+    let child: Spawned;
+    try {
+      child = spawnFn(found.ok ? found.path : "agy", args, { cwd: spec.cwd, env: { ...process.env, ...os.tagEnv(spec.agent), ...(this.bridge?.env ?? {}) }, stdio: ["pipe", "pipe", "pipe"], detached: os.detached, windowsHide: true });
+    } catch (e) {
+      this.releaseBridge(); // 起こせなかった会話のトークンを残さない
+      throw e;
+    }
     this.child = child;
     if (child.pid && !this.procs.add(child.pid)) host.log("agy をジョブに入れられなかった（閉じるときは、プロセスの親子をたどって止める）");
     if (this.closed) this.procs.kill(); // 起こしている間に閉じられた
@@ -146,17 +164,26 @@ class AgySession implements RuntimeSession {
   private finish() {
     if (this.ended) return;
     this.ended = true;
+    this.releaseBridge(); // 終わった会話のトークンは、残った agy や橋からも使えないようにする
     this.wake?.();
+  }
+  private releaseBridge() {
+    this.bridge?.close();
+    this.bridge = null;
   }
 
   send(m: { id: string; text: string; fromHuman: boolean }) {
     const stdin = this.child?.stdin;
     if (this.closed || !stdin) throw new Error("agy の会話が閉じている");
     this.awaiting.push({ id: m.id, text: m.text });
-    stdin.write(`${JSON.stringify({ event: "user", message: { content: m.text } })}\n`);
+    // 前置きは agy にだけ渡す（会話の写しには、届けた本文 m.text だけを残す）
+    const content = this.intro ? `${this.intro}\n\n---\n\n${m.text}` : m.text;
+    stdin.write(`${JSON.stringify({ event: "user", message: { content } })}\n`);
+    this.intro = "";
   }
 
-  // agy の stream 入力に control は無いので、プロセスを止める。次に送るときは --conversation で続きから起こす
+  // agy の stream 入力に control は無いので、プロセスを止める。次に送るときは --conversation で続きから起こす。
+  // 中断でターンが終わったことを、読み手にも分かるように会話ファイルに目印を書く（読みの切れ目で本文を確定させるため）
   async interrupt() {
     if (this.closed) return;
     this.killing = true;
@@ -164,6 +191,7 @@ class AgySession implements RuntimeSession {
     const ids = this.turn;
     this.turn = [];
     this.awaiting = [];
+    appendLine(this.path, { event: "hisho-turn-end" }, { at: Date.now() });
     this.emit({ t: "turnEnd", ok: false, interrupted: true, ...(ids.length ? { ids } : {}) });
     this.emit({ t: "state", busy: false });
     this.finish();
@@ -188,6 +216,7 @@ class AgySession implements RuntimeSession {
     this.finish();
   }
   private fail(e: unknown) {
+    this.releaseBridge();
     this.put({ err: e });
   }
 
@@ -247,8 +276,9 @@ class AgySession implements RuntimeSession {
 
 // ---------------- ドライバー ----------------
 
-// エージェントの家（会話ファイルを探す順）と OS の口は組み立てる側（boot）が渡す
-export type AntigravityDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => AgyResult };
+// エージェントの家（会話ファイルを探す順）と OS の口は組み立てる側（boot）が渡す。
+// bridge は、この会話の道具を見せるエンジン側の端点（mcp-endpoint.ts）。渡さなければ道具の中継はしない
+export type AntigravityDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => AgyResult; bridge?: AntigravityBridge };
 
 export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
   const spawnFn: SpawnFn = deps.spawn ?? ((cmd, args, o) => spawn(cmd, args, o));
@@ -285,14 +315,15 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
     },
     release: (id) => void reads.delete(id),
     start(spec, host) {
-      return new AgySession(spec, host, spawnFn, deps.os, find);
+      return new AgySession(spec, host, spawnFn, deps.os, find, deps.bridge);
     },
     reap(saved) {
       // 番号が使い回されていないことをコマンドラインで確かめる。agy のコマンドラインには hisho の会話 ID が無い（agy 自身の会話 ID だけ）ので、形で見る
       const cmd = saved.pid ? deps.os.cmdlineOf(saved.pid) : "";
       if (saved.pid && cmd.includes("agy") && cmd.includes("--input-format")) deps.os.killTree(saved.pid);
     },
-    // agy に hisho のメモリの置き場所を教える口は無い（agy のメモリは agy 側が持つ）。道具を渡すリーフで決め直す
+    // agy に hisho のメモリの置き場所を教える口は無い（agy のメモリは agy 側が持つ）。役目と道具の使い方は、
+    // 新しい会話の 1 通目に前置きして届ける（intro。メモリはこの経路にも載せていない）
     async attachMemory() {},
   };
 }

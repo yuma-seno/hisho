@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { findAgy } from "../lib/adapters/antigravity/agy-path.ts";
 import { antigravityDefReader } from "../lib/adapters/antigravity/definition.ts";
-import { antigravityDriver, effortLabel, modelLabel } from "../lib/adapters/antigravity/driver.ts";
+import { antigravityDriver, effortLabel, modelLabel, type AntigravityDeps } from "../lib/adapters/antigravity/driver.ts";
 import type { LaunchSpec, ProcessHost, RuntimeEvent, RuntimeHost, RuntimeSession } from "../lib/core/ports.ts";
 
 const root = mkdtempSync(join(tmpdir(), "aw-antigravity-"));
@@ -54,14 +54,15 @@ function fakeOs(killed: string[] = []) {
   return os;
 }
 
-function mk(home: string) {
+function mk(home: string, bridge?: AntigravityDeps["bridge"]) {
   const made: FakeChild[] = [];
-  const calls: { cmd: string; args: string[]; o: { cwd: string } }[] = [];
+  const calls: { cmd: string; args: string[]; o: { cwd: string; env: Record<string, string | undefined> } }[] = [];
   const killed: string[] = [];
   const d = antigravityDriver({
     homes: () => [home],
     os: fakeOs(killed),
     find: () => ({ ok: true, path: "/usr/local/bin/agy" }),
+    bridge,
     spawn: (cmd, args, o) => {
       const c = new FakeChild();
       made.push(c);
@@ -116,10 +117,41 @@ const result = (status = "SUCCESS", ok = true) => ({
 describe("起こす・送る・出来事に訳す", () => {
   test("起動の引数は仕様どおり。送信は stdin の user イベント", () => {
     const { d, made, calls, spec } = mk(homeOf());
-    const rt = d.start(spec(), host());
+    const rt = d.start(spec({ instructions: "", toolInstructions: "" }), host());
     expect(calls[0].cmd).toBe("/usr/local/bin/agy");
     expect(calls[0].args).toEqual(["--input-format", "stream-json", "--output-format", "stream-json", "--model", "gemini-4-hydrogen-high", "--effort", "high"]);
     expect(calls[0].o.cwd).toBe(root);
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    expect(JSON.parse(made[0].written[0])).toEqual({ event: "user", message: { content: "こんにちは" } });
+    rt.close();
+  });
+
+  test("新しい会話の 1 通目に、役目と道具の使い方を前置きする（2 通目からは本文だけ）", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const rt = d.start(spec({ instructions: "# あなたの役目: ボブ", toolInstructions: "send は相手を待たずにすぐ戻る" }), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    rt.send({ id: "d-2", text: "もう一度", fromHuman: true });
+    const content = made[0].written.map((w) => JSON.parse(w).message.content as string);
+    expect(content[0]).toContain("# あなたの役目: ボブ");
+    expect(content[0]).toContain("send は相手を待たずにすぐ戻る");
+    expect(content[0].endsWith("こんにちは")).toBe(true);
+    expect(content[1]).toBe("もう一度");
+    // 会話の写しに残るのは、届けた本文だけ（前置きは混ぜない）
+    const child = made[0];
+    child.emit({ event: "init", conversation_id: "agy-b", init: {} });
+    child.emit(userStep(0));
+    child.emit(userStep(1));
+    await tick();
+    expect(d.readTranscript("conv-1", undefined, { label: "ボブ", labelOf: (n) => n }).items.map((i) => i.text)).toEqual(["こんにちは", "もう一度"]);
+    rt.close();
+  });
+
+  test("続き（前の agy の会話を開く）では前置きしない", () => {
+    const home = join(root, "agents", "erin");
+    mkdirSync(join(home, "antigravity"), { recursive: true });
+    writeFileSync(join(home, "antigravity", "conv-7.jsonl"), `${JSON.stringify({ event: "init", conversation_id: "agy-7", init: {} })}\n`);
+    const { d, made, spec } = mk(home);
+    const rt = d.start(spec({ agent: "erin", sessionId: "conv-7", resume: true, instructions: "役目", toolInstructions: "道具" }), host());
     rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
     expect(JSON.parse(made[0].written[0])).toEqual({ event: "user", message: { content: "こんにちは" } });
     rt.close();
@@ -178,6 +210,115 @@ describe("起こす・送る・出来事に訳す", () => {
     rt.close();
   });
 
+  test("自前の JSONL：本文は result の response を採る（text_delta の連結は、それより短い）", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const view = { label: "ボブ", labelOf: (n: string) => n };
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
+    child.emit(userStep(0));
+    // 実機の stream は、本文の先頭しか text_delta に載せない（#213 の確認 5：全部連結しても result.response より短い）
+    child.emit(textStep(1, "今日は", "ACTIVE"));
+    child.emit(textStep(1, "いい天気", "ACTIVE"));
+    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response" } });
+    child.emit({ event: "result", result: { conversation_id: "agy-1", status: "SUCCESS", response: "今日はいい天気ですね。明日も晴れるといいです。" } });
+    await tick();
+    const items = d.readTranscript("conv-1", undefined, view).items;
+    expect(items.map((i) => [i.kind, i.text])).toEqual([
+      ["user", "こんにちは"],
+      ["assistant", "今日はいい天気ですね。明日も晴れるといいです。"],
+    ]);
+    rt.close();
+  });
+
+  test("自前の JSONL：result が来ないターン（中断）は、運転手の目印（hisho-turn-end）で確定する", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const view = { label: "ボブ", labelOf: (n: string) => n };
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
+    child.emit(userStep(0));
+    child.emit(textStep(1, "今日は", "ACTIVE"));
+    child.emit(textStep(1, "いい天気", "ACTIVE"));
+    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response" } });
+    await tick();
+    // 1 回目の読み：result は来ない。本文はまだ確定しない（pending は読みをまたぐ）
+    const first = d.readTranscript("conv-1", undefined, view);
+    expect(first.items.map((i) => i.kind)).toEqual(["user"]);
+    await rt.interrupt(); // 中断：目印の行が書かれる
+    await tick();
+    const second = d.readTranscript("conv-1", first.next, view);
+    expect(second.items.map((i) => [i.kind, i.text])).toEqual([["assistant", "今日はいい天気"]]);
+    rt.close();
+  });
+
+  test("自前の JSONL：DONE と result のあいだで読みが挟まっても、本文は result.response で確定する（見回しの読みの切り分け）", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const view = { label: "ボブ", labelOf: (n: string) => n };
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
+    child.emit(userStep(0));
+    child.emit(textStep(1, "今日は", "ACTIVE"));
+    child.emit(textStep(1, "いい天気", "ACTIVE"));
+    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response" } });
+    await tick();
+    // 1 回目の読み：見回し（catchUp）が DONE のあと、result の前に挟まる。ここでは本文を確定させない
+    const first = d.readTranscript("conv-1", undefined, view);
+    expect(first.items.map((i) => [i.kind, i.text])).toEqual([["user", "こんにちは"]]);
+    // result は次の読みで来る
+    child.emit({ event: "result", result: { conversation_id: "agy-1", status: "SUCCESS", response: "今日はいい天気ですね。明日も晴れるといいです。" } });
+    await tick();
+    const second = d.readTranscript("conv-1", first.next, view);
+    expect(second.items.map((i) => [i.kind, i.text])).toEqual([["assistant", "今日はいい天気ですね。明日も晴れるといいです。"]]);
+    rt.close();
+  });
+
+  test("自前の JSONL：DONE のあとに別の step（checkpoint）が挟まり、result がその後でも、本文は result.response で確定する", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const view = { label: "ボブ", labelOf: (n: string) => n };
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
+    child.emit(userStep(0));
+    child.emit(textStep(1, "今日はいい天気", "ACTIVE"));
+    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response" } });
+    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 2, state: "DONE", step_type: "checkpoint" } });
+    child.emit({ event: "result", result: { conversation_id: "agy-1", status: "SUCCESS", response: "今日はいい天気ですね。明日も晴れるといいです。" } });
+    await tick();
+    const items = d.readTranscript("conv-1", undefined, view).items;
+    expect(items.map((i) => [i.kind, i.text])).toEqual([
+      ["user", "こんにちは"],
+      ["assistant", "今日はいい天気ですね。明日も晴れるといいです。"],
+    ]);
+    rt.close();
+  });
+
+  test("自前の JSONL：中断の目印（hisho-turn-end）で、読みをまたいだ pending を確定させる", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const view = { label: "ボブ", labelOf: (n: string) => n };
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
+    child.emit(userStep(0));
+    child.emit(textStep(1, "今日は", "ACTIVE"));
+    child.emit(textStep(1, "いい天気", "ACTIVE"));
+    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response" } });
+    await tick();
+    const first = d.readTranscript("conv-1", undefined, view);
+    expect(first.items.map((i) => i.kind)).toEqual(["user"]); // 本文はまだ確定しない
+    await rt.interrupt(); // 中断：目印の行が書かれる
+    await tick();
+    const second = d.readTranscript("conv-1", first.next, view);
+    expect(second.items.map((i) => [i.kind, i.text])).toEqual([["assistant", "今日はいい天気"]]);
+    rt.close();
+  });
+
   test("同じターンに取り込んだ配送は、全部 turnEnd.ids に入る", async () => {
     const { d, made, spec } = mk(homeOf());
     const rt = d.start(spec(), host());
@@ -206,6 +347,8 @@ describe("起こす・送る・出来事に訳す", () => {
     made[0].stdout.write(bytes.subarray(0, cut));
     await tick();
     made[0].stdout.write(bytes.subarray(cut));
+    await tick();
+    await rt.interrupt(); // 目印で確定させる（pending は result や目印を待つ）
     await tick();
     const items = d.readTranscript("conv-1", undefined, { label: "ボブ", labelOf: (n: string) => n }).items;
     expect(items.map((i) => i.text)).toEqual(["日本語の本文です"]);
@@ -307,6 +450,29 @@ describe("定義の読み方・表示名・置き場所", () => {
     expect(calls.at(-1)!.args).not.toContain("--dangerously-skip-permissions");
     d.start(spec({ agent: "dave", sessionId: "conv-b", driverConfig: { skipPermissions: true } }), host()).close();
     expect(calls.at(-1)!.args).toContain("--dangerously-skip-permissions");
+  });
+
+  test("道具の中継：この会話の控えの場所を agy に渡し、閉じたら橋を閉じる", () => {
+    const opened: { agent: string; tools: number }[] = [];
+    const closed: string[] = [];
+    const rec = { HISHO_MCP_RECORD: "/tmp/antigravity-record.json" };
+    const bridge: AntigravityDeps["bridge"] = {
+      open: (a) => {
+        opened.push({ agent: a.agent, tools: a.tools.length });
+        return { env: rec, close: () => void closed.push(a.agent) };
+      },
+    };
+    const { d, calls, spec } = mk(homeOf(), bridge);
+    const rt = d.start(spec(), host());
+    expect(opened).toEqual([{ agent: "bob", tools: 0 }]);
+    expect(calls[0].o.env.HISHO_MCP_RECORD).toBe(rec.HISHO_MCP_RECORD);
+    rt.close();
+    rt.close();
+    expect(closed).toEqual(["bob"]);
+    // 橋を渡さなければ、控えの場所も渡さない（道具の中継をしない）
+    const plain = mk(homeOf());
+    plain.d.start(plain.spec(), host()).close();
+    expect(plain.calls[0].o.env.HISHO_MCP_RECORD).toBeUndefined();
   });
 
   test("readMarks・readMore は持たない（核はこの 2 つが無くても動く）", () => {

@@ -6,6 +6,7 @@
  *   hisho send <宛先> [本文…]    外の道具・スクリプトから、エージェントに依頼を送る（lib/boot/send-cmd.ts。data/send/ に置くだけで、届けるのはサーバーの見回り）
  *   hisho audit [机]    開いているチケット・TODO の点検（tools/review/audit.ts）
  *   hisho archive <login|image|health|supervise restart|supervise stop>   チャットの保存庫（lib/archive。設定のある PC だけ。ワークスペースは要らない）
+ *   hisho antigravity-mcp   Antigravity（agy）が stdio で起こす橋（lib/adapters/antigravity/mcp-bridge.ts。agy の mcp_config.json から来る。人が使わない）
  *   hisho update [--to <版>|--source <tar.gz>]  Release から入れ直す（入口 install/hisho.cjs が受ける。ここには来ない）
  *   hisho uninstall     止める・登録を外す（lib/boot/uninstall.ts）。版の写しの削除と案内は入口（install/uninstall.cjs）。ワークスペース・データは消さない
  * ワークスペースの場所：--workspace <dir> → 環境変数 HISHO_WORKSPACE → hisho init が覚えた場所
@@ -16,11 +17,15 @@ const argv = Bun.argv.slice(2);
 const [cmd = ""] = argv;
 const SERVER_CMDS = ["start", "stop", "restart", "status", "run", "supervise"];
 const WS_CMDS = [...SERVER_CMDS, "send"]; // ワークスペースが要るもの（send はサーバーを起こさず、待ち行列に置くだけ）
-const USAGE = "使い方: hisho init [dir] | start | stop | restart | status | run | send <宛先> [本文…] | audit | archive <名前> | update [--to <版>|--source <tar.gz>] | uninstall";
+const USAGE = "使い方: hisho init [dir] | start | stop | restart | status | run | send <宛先> [本文…] | audit | archive <名前> | antigravity-mcp | update [--to <版>|--source <tar.gz>] | uninstall";
 
 if (cmd === "init") {
   const { initCommand } = await import("./lib/boot/init.ts");
   await initCommand(argv.slice(1));
+} else if (cmd === "antigravity-mcp") {
+  // agy が起こす橋。ワークスペースも要らない（控えの場所は環境変数で受け取る）。stdin が閉じるまで戻らない
+  const { runAntigravityMcp } = await import("./lib/adapters/antigravity/mcp-bridge.ts");
+  await runAntigravityMcp();
 } else if (cmd === "audit") {
   await import("./tools/review/audit.ts"); // 机の場所はそちらで決める（ワークスペースが無くても、机を直接渡せば動く）
 } else if (cmd === "archive") {
