@@ -140,14 +140,14 @@ describe("道具の選び方（agent.md の tools 欄）", () => {
     return { A, ev, events, write, dir: (n: string) => join(AGENTS_DIR, n) };
   }
 
-  test("書かなければ既定（github-watch）。書けばその並び。空なら道具なし。procSig は tools で変わり、変わると procChanged が出る", async () => {
+  test("書かなければ既定（github-watch と render）。書けばその並び。空なら道具なし。procSig は tools で変わり、変わると procChanged が出る", async () => {
     const { A, ev, events, write, dir } = await setup("tools-read");
     try {
       write("tk-none", "---\nlabel: a\n---\n本文\n");
       write("tk-one", "---\nlabel: b\ntools: [github-watch]\n---\n本文\n");
       write("tk-empty", "---\nlabel: c\ntools: []\n---\n本文\n");
       A.loadAgents(ev, false);
-      expect(A.agents.get("tk-none")!.tools).toEqual(["github-watch"]);
+      expect(A.agents.get("tk-none")!.tools).toEqual(["github-watch", "render"]);
       expect(A.agents.get("tk-one")!.tools).toEqual(["github-watch"]);
       expect(A.agents.get("tk-empty")!.tools).toEqual([]);
       const before = A.agents.get("tk-none")!.procSig;
@@ -198,7 +198,7 @@ describe("道具の選び方（agent.md の tools 欄）", () => {
       const C = await import("../lib/app/agents.ts?tools-rec3");
       C.registerRuntime("claude-code", claudeDefReader);
       C.loadAgents(ev, false);
-      expect(C.agents.get("tk-rec")!.tools).toEqual(["github-watch"]);
+      expect(C.agents.get("tk-rec")!.tools).toEqual(["github-watch", "render"]);
     } finally {
       rmSync(dir("tk-rec"), { recursive: true, force: true });
     }

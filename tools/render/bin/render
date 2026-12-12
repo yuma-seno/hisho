@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# 道具の bin（Bash の PATH に入る）。bun は、この版の写しの bin/bun（hisho が置く）があればそれ、無ければ PATH のもの（リポジトリから動かす開発）
+d="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+b=bun
+for f in "$d/../../bin/bun" "$d/../../bin/bun.exe"; do [ -f "$f" ] && b="$f" && break; done
+exec "$b" "$d/src/cli.ts" "$@"

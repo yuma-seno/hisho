@@ -15,7 +15,7 @@ export const INCLUDE = [
   "install", // 入れ役（install.ps1・install.sh・setup.ts）と、hisho の入口（hisho.cjs・update.cjs・uninstall.cjs・stage.cjs・release.cjs）
   "engine", // サーバー・画面（public）・ひな形（template）・保存庫・hisho audit の部品
   "base", // 共通の決まり（common）とエンジンのスキル（claude-code/plugins）
-  "tools", // エージェントが選ぶ道具（github-watch）。Claude Code にプラグインとして渡す（tool-kits.ts）
+  "tools", // エージェントが選ぶ道具（github-watch・render）。Claude Code にプラグインとして渡す（tool-kits.ts）
 ];
 
 // 入れたものの中から外すもの（動きに使わない）。docs・dev・.github・README・bunfig.toml・.gitignore は、そもそも INCLUDE に無い

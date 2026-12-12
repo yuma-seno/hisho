@@ -118,14 +118,14 @@ Windows のときだけ要る段
 ```
 ---
 label: 秘書
-tools: [github-watch]
+tools: [github-watch, render]
 ---
 ```
 
-- 書かなければ、既定の `github-watch` が使えます（一覧は `package.json` の `hisho.tools`。`default: true` が既定）。`tools: []` なら道具なしです。
+- 書かなければ、既定の `github-watch`・`render` が使えます（一覧は `package.json` の `hisho.tools`。`default: true` が既定）。`tools: []` なら道具なしです。
 - 知らない名前は定義の誤りです（読めない定義として知らせ、前の定義のまま動かします）。エンジンに組み込まれて無くなった `clock`・`chat-archive` は、古い定義に書いてあっても黙って外れます。
 - 選んだ道具は、動いている版の `tools/<名前>/` が、その会話にだけ渡ります。コマンドはその会話の Bash の PATH に入り、スキルは `<名前>:<スキル>` で見えます。`tools:` を書き換えると、手すきのときに起こし直します。
-- ひな形の秘書は `tools: [github-watch]` です。
+- ひな形の秘書は `tools: [github-watch, render]` です。
 
 ## データの置き場所
 

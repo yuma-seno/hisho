@@ -33,12 +33,13 @@ describe("toolsOf", () => {
 
 describe("本物の一覧（package.json の hisho.tools）", () => {
   const real = (pkg as any).hisho.tools as ToolManifest;
-  test("既定は github-watch だけ。エンジンに組み込まれた clock・chat-archive は、古い定義に書いてあっても黙って外す（誤りにしない）", () => {
-    expect(toolsOf(undefined, real, "win32")).toEqual(["github-watch"]);
+  test("既定は github-watch と render。エンジンに組み込まれた clock・chat-archive は、古い定義に書いてあっても黙って外す（誤りにしない）", () => {
+    expect(toolsOf(undefined, real, "win32")).toEqual(["github-watch", "render"]);
     expect(toolsOf(["clock", "github-watch", "chat-archive"], real, "win32")).toEqual(["github-watch"]);
     expect(toolsOf(["clock", "chat-archive"], real, "linux")).toEqual([]);
     expect(() => toolsOf(["clock", "nope"], real, "linux")).toThrow("nope"); // 外すのは組み込まれた 2 つだけ
     expect(restoreTools(["clock", "github-watch", "chat-archive"], real, "win32")).toEqual(["github-watch"]);
+    expect(restoreTools(["render", "chat-archive"], real, "darwin")).toEqual(["render"]);
   });
   test("一覧の道具は、どれも tools/<名前>/ に実物（bin と skills）がある。根はこの版のフォルダの中", () => {
     for (const id of Object.keys(real)) {
@@ -47,11 +48,11 @@ describe("本物の一覧（package.json の hisho.tools）", () => {
     }
     expect(toolRoot("github-watch")).toBe(join(import.meta.dir, "..", "..", "tools", "github-watch"));
   });
-  test("秘書のひな形の tools 欄は github-watch だけ（どの OS でも）", () => {
+  test("秘書のひな形の tools 欄は github-watch と render（どの OS でも）", () => {
     const text = readFileSync(join(import.meta.dir, "..", "template", "common", "secretary", "agent.md.tmpl"), "utf8").replaceAll("\r\n", "\n");
     const head = text.slice(4, text.indexOf("\n---\n", 4));
     const meta: any = Bun.YAML.parse(head);
-    for (const os of ["win32", "darwin", "linux"]) expect(toolsOf(meta.tools, real, os)).toEqual(["github-watch"]);
+    for (const os of ["win32", "darwin", "linux"]) expect(toolsOf(meta.tools, real, os)).toEqual(["github-watch", "render"]);
   });
 });
 

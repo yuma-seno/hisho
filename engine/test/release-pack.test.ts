@@ -87,6 +87,9 @@ describe.skipIf(!hasGit)("tar.gz に詰めるもの", () => {
       "tools/github-watch/bin/gh-watch",
       "tools/github-watch/src/cli.ts",
       "tools/github-watch/skills/github-watch/SKILL.md",
+      "tools/render/bin/render",
+      "tools/render/src/cli.ts",
+      "tools/render/skills/render/SKILL.md",
     ];
     for (const f of must) expect(files).toContain(f);
   });
