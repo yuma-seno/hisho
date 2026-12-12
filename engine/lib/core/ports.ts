@@ -120,6 +120,21 @@ export interface ArchivePort {
   search(argv: string[]): Promise<string>;
 }
 
+// 実行体ごとの状況（道具 runtime_status の材料）。使えるかは boot の判定口（boot/executables.ts）、利用料は使用量の控え（app/spend.ts）が実物
+export type TokenCount = { input: number; output: number; cacheRead: number; cacheWrite: number };
+export type RuntimeRow = {
+  id: string; // 実行体の名前（agent.md の runtime: と同じ）
+  label: string; // 表示名（hisho status と同じ）
+  ok: boolean;
+  message?: string; // 見つからないときの理由（driver が会話を止めるときと同じ文）
+  day: TokenCount; // 今日の利用料
+  hour: TokenCount; // 直近 1 時間の利用料
+};
+export type RuntimeReport = {
+  rows: RuntimeRow[];
+  limits: { at: string; fiveHour: number | null; weekly: number | null } | null; // 利用枠の割合（%）。まだ取れていなければ null
+};
+
 export interface ToolContext {
   self: { agent: string; label: string };
   relay(to: string, body: string): void;
@@ -136,6 +151,7 @@ export interface ToolContext {
   work(): { on: boolean; since: string };
   setWork(on: boolean): boolean; // 切り替える。変わらなければ false
   workTime(iso: string): string; // 「11/15 18:40」
+  runtimeReport(): RuntimeReport; // 実行体ごとの接続状況と利用料（秘書にだけ渡す道具 runtime_status の材料）
   changed(): void; // 一覧が変わったかもしれない
   log(s: string): void;
 }

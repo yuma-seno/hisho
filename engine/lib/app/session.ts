@@ -1,7 +1,7 @@
 // 会話（1 エージェントに 1 本）をつなぐ所：核（core/delivery.ts の Sess）に、実行体（adapters/claude-code）・定義・記録・画面・通知をつなぐ。
 // 会話の中身（配達・失敗・閉じる判定）は核にある。ここは、会話を取り出す・作り直す・しまう・中継する・利用枠を取る
 import { randomUUID } from "node:crypto";
-import { agents, DEFAULT_RUNTIME, defHash, defRel, labelOf, registerRuntime, secretaryBaseOpenPath, type Agent } from "./agents.ts";
+import { agents, defHash, defRel, labelOf, registerRuntime, secretaryBaseOpenPath, type Agent } from "./agents.ts";
 import { memoryDir } from "../core/memory-dir.ts";
 import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type DeliveryEnv, type Task } from "../core/delivery.ts";
 import { serverNote, wrap } from "../core/envelope.ts";
@@ -12,7 +12,7 @@ import type { DefReader } from "../core/agent-types.ts";
 import { changed } from "../web/hub.ts";
 import { appHome } from "../os/app-home.ts";
 import { lowMemory } from "../os/proc.ts";
-import { agentDir, agentRel, ROOT, SECRETARY } from "./paths.ts";
+import { agentDir, agentRel, DEFAULT_RUNTIME, ROOT, SECRETARY } from "./paths.ts";
 import { paused, setPaused } from "./pause.ts";
 import { flush, isNewer, rec, save, saveSoon } from "./record.ts";
 import { recordLimits, recordUsage } from "./spend.ts";

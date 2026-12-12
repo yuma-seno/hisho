@@ -54,6 +54,8 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
     work: () => state,
     setWork: (on) => ((state.on === on ? false : ((state.on = on), true))),
     workTime: () => "11/23 18:40",
+    // 実行体ごとの状況は、この試験では空（道具の形と、渡す相手だけを見る。中身は runtime-status.test.ts）
+    runtimeReport: () => ({ rows: [], limits: null }),
     changed: () => void changed++,
     log: (s) => void logs.push(s),
   };

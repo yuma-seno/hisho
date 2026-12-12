@@ -11,6 +11,7 @@ import { relay, sessions, type Sess } from "./session.ts";
 import { log } from "../core/util.ts";
 import { pushNotifier } from "../web/push-notifier.ts";
 import { setWork, work, workTime } from "./work.ts";
+import { runtimeReport } from "./runtime-status.ts";
 
 export { TOOL_NAMES, toolInstructions };
 const notifier = pushNotifier(); // 机の通知を並べて送る。会話ごとに作らない
@@ -36,6 +37,7 @@ export function toolContextFor(self: Sess): ToolContext {
     work,
     setWork,
     workTime,
+    runtimeReport,
     changed,
     log,
   };
