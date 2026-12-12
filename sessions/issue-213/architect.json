@@ -68,10 +68,59 @@
     {
       "role": "assistant",
       "content": " **決定:** 初期スコープは最小アダプタ 1 リーフにします。許可は `--dangerously-skip-permissions` を既定とせず、起動時に agent ごとの allow ルールを書く方式にします。トランスクリプトは、hisho 自身が stream-json を会話ごとの自前 JSONL に追記して読みます。`agy` の保存形式には依存しません。なお、`agy` の MCP 対応は私の調べでは確認できておらず、下記の前提 A として先に確認が要ります。\n\n私は `ports.ts` の 1〜110 行しか読んでおらず、claude-code ドライバーの実装は読んでいません。`agy` の挙動は #213 の本文にある公式 docs の要約に頼っています。実機では確かめていません。\n\n### 1. 初期スコープ\n**最小面を 1 リーフで渡します。** 範囲は次のとおりです。\n- `preflight`、`checkDef`、`start`、`send`、`close`、`reap`、`attachMemory`。\n- model と effort は起動引数で渡し、`modelLabel` と `effortLabel` を付けます。\n- `connected` は `init` イベントから、`turnEnd` は `result` から作ります。\n- `usage` は `result` の usage を `TurnUsage` に写します。`usage()` の口（UsageWindow）は付けません。\n- `registerDriver` は `wire.ts` に追加します。\n- `interrupt` は `agy` に stream 入力の control がないため、プロセスを kill して `--conversation` で再開します。`setModel` と `setEffort` は定義せず、ターン間でプロセスを再起動して効かせます。\n- `readMarks` と `readMore` は付けません。両方とも省略可能な口なので、核はなくても動くはずですが、そこは engineer が確認してください。\n\n**許可:** 許可カードは作りません。理由は 2 つあります。\n- 公式 docs の要約では、ヘッドレスの `agy` は承認が取れないとソフト拒否して続行するだけで、hisho に確認を返す口がありません。\n- `--dangerously-skip-permissions` を既定にすると、`hishoHome` への書き込みを断る制約（`LaunchSpec.hishoHome`）が壊れます。\n\n代わりに、起動時に `permissions.allow` ルールを agent の cwd、memoryDir、hisho の道具だけに絞って書きます。`hishoHome` は deny にします。\n\n**ただし、書く先が `~/.gemini/antigravity-cli/settings.json` というグローバルの 1 本だと、agent ごとに分けられません。** agent 別または workspace 別の settings があるかを、engineer が最初に確かめてください。\n- ある場合は、それに書きます。\n- ない場合は、`--dangerously-skip-permissions` を明示のオプション（`driverConfig`）にして、既定は拒否にします。このとき docs に「hishoHome 保護なし」と書きます。\n\n### 2. トランスクリプト\n**自前の JSONL を持つ方式にします。** `agy` の保存形式は未確認で、バージョンで変わりうるので、読む実装は作りません。ドライバーが stream-json の各行を `<agentHome>/…/<会話ID>.jsonl` に追記します。`readTranscript` はその cursor（バイト位置）で読み、`step_update` の `user_input`、`agent_response`、`tool` を `Item` に写します。`hasConversation` はこのファイルの有無を見ます。\n\nこの方式の代償は、会話履歴を hisho 側が持つため `agy` 本体の履歴と二重になること、そして hisho 外で `agy` を使った分は画面に出ないことです。後者は許容します。\n\n### 前提 A（先に確認してほしいこと）\n`LaunchSpec.tools`（hisho の道具）と `toolInstructions` を `agy` にどう渡すかが、私の調べた範囲では分かりません。MCP の stdio か HTTP を `agy` が受けられなければ、この agent は hisho の道具（返信、リマインドなど）を呼べず、実用になりません。\n\nengineer は着手前に、`agy` の MCP 設定方法を公式 docs か実機で確かめてください。MCP が使えないなら、実装に進まず `/architect` に戻してください。その場合は道具の渡し方を決め直すことになり、この決定は部分的に変わります。\n\n### 後回しにすること\n- claude-code を名前で決め打ちしている箇所（`tool-kits.ts:42`、`base.ts:17`、`boot/server.ts` など）の一般化。`agy` 用のスキルの置き場が必要になった時点で別 issue にします。\n- 許可カード相当の機能。`agy` 側に承認を返す口ができるまで待ちます。\n\n### 分解の指示\nsub-issue は 2 つにします。\n1. 前提 A と、許可の settings が agent 別に書けるかの調査。回答は issue のコメントで足ります。\n2. 上記の最小アダプタの実装。1 の結果を待ってから着手します。\n\n/atomaton\n上の決定をもとに sub-issue 2 本に分解して、1 を engineer に渡してください。\n\n<details><summary>却下した案</summary>\n\n- **`--dangerously-skip-permissions` を既定にする:** `hishoHome` への書き込みを断る制約と両立しません。\n- **`agy` の会話保存形式を直接読む:** docs で形式が確認できておらず、バージョンで変わるリスクがあります。\n- **claude-code と同程度の面を最初から揃える:** 許可カードと interrupt の口が `agy` 側にありません。揃えようとすると、土台の確認が済む前に作り込むことになります。\n\n</details>",
+      "atoma_metadata": {
+        "agent": "architect",
+        "github_comment_id": 7650433982
+      },
       "reasoning_content": "\n",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #214**\n\n調査リーフ完了。engineer による報告が上のコメントにあり、2点の結論は次のとおり（すべて公式 docs と配布 JSON Schema が出典、実機確認は 0 件）。\n\n1. **MCP は使える。** stdio / Streamable HTTP とも `agy mcp add` または `~/.gemini/config/mcp_config.json`（全体）・`<workspace>/.agents/mcp_config.json`（workspace 単位）で登録。出典: https://antigravity.google/docs/mcp?tab=cli 。ただし hisho の道具はプロセス内の状態を掴んでおり（`engine/lib/app/tool-context.ts:18-42`）、外に出す口が無い — stdio MCP サーバとして中継する新仕組みが前提Aの実質要件。\n2. **許可 settings は agent 別に書けない。** `settings.json` は 1 本で `permissions` は Global スコープのみ。ただし deny ルールは全モードで効くため、`--dangerously-skip-permissions` を既定にしても `hishoHome` への書き込み拒否は保てる。architect の当初判断（「制約が壊れる」）の根拠は docs と合わない。agent 別の差はカスタム agent `.md`（`tools`・`mcpServers`・`commandExecutionPolicy`）で表現するのが正しい入り口（主エージェントでの `mcpServers` 効果は未検証）。\n\n親 #213 への持ち帰り（architect の判断待ち）: 設計に返す 3 点 — (a) allow ルールは全 agent 共通 1 本の冪等書き込みに変える、(b) `--dangerously-skip-permissions` と deny 併用の再判断、(c) 前提Aの修正と #215 のスコープ分割（会話開始・送信・turnEnd・再開に絞り、道具の中継サーバは別リーフ、実機での stdio MCP + print モード 1 回呼び確認を最初に置く）。コード変更なし、これで close。\n\nNo pull requests are linked to it.\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:13:31Z",
+        "event_type": "issue_comment",
+        "id": 7650545033,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #214). Re-invoking the parent's agent for aggregation.\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:13:33Z",
+        "event_type": "issue_comment",
+        "id": 7650545593,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "#214 の調査が戻りました。結論は「MCP は使えるが hisho の道具を外に出す口が無い」「許可 settings は agent 別に書けないが deny で hishoHome 保護は保てる」で、architect の当初決定に修正が要る点が 3 つあります。#215 はこの判断待ちです。\n\n/architect\n\n#214 の調査結果を受けて、Antigravity アダプタ（#215）の設計を修正してください。親 #213 の work です。\n\nengineer の調査（出典はすべて公式 docs と配布 JSON Schema、実機確認は 0 件）:\n\n<details><summary>#214 の報告の要旨</summary>\n\n1. **MCP は使える。** stdio / Streamable HTTP とも `agy mcp add` または `~/.gemini/config/mcp_config.json`（全体）・`<workspace>/.agents/mcp_config.json`（workspace 単位）で登録可。出典: https://antigravity.google/docs/mcp?tab=cli 。ただし hisho の道具はプロセス内の状態を掴んでおり（`engine/lib/app/tool-context.ts:18-42`）、外に出す口が無い — stdio MCP サーバとして中継する新仕組みが前提Aの実質要件になる。\n2. **許可 settings は agent 別に書けない。** `settings.json` は 1 本で `permissions` は Global スコープのみ。ただし deny ルールは全モード（`--dangerously-skip-permissions` 含む）で効くため、`hishoHome` への書き込み拒否は保てる。当初判断「`--dangerously-skip-permissions` 既定は制約を壊す」の根拠は docs と合わない。agent 別の差はカスタム agent `.md`（`tools`・`mcpServers`・`commandExecutionPolicy`）で表現するのが入り口（主エージェントでの `mcpServers` 効果は未検証）。\n\n</details>\n\n持ち帰られた判断待ちの 3 点:\n\n1. allow ルールを全 agent 共通 1 本の冪等書き込みに変えるか。\n2. `--dangerously-skip-permissions` と deny ルール併用を許すか（当初の既定拒否の判断を変えるか）。\n3. 前提Aの修正と #215 のスコープ分割 — 会話開始・送信・turnEnd・再開に絞り、道具の中継サーバ（hisho の道具を stdio MCP で外に出す仕組み）は別リーフ、最初に実機での stdio MCP + print モード 1 回呼び確認を置く。\n\n決まり次第、#215 のスコープを更新して engineer に渡します。\n\n\n---\n_Tokens: 62237 total (61532 prompt + 705 completion, 60736 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/48967413574) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T11:14:41Z",
+        "event_type": "issue_comment",
+        "id": 7650560953,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": " **決定:** 3 点とも調査結果を採ります。#215 は会話の骨格だけに絞り、hisho の道具を外に出す中継は別リーフに分けます。前提 A は「MCP は使える」までは確認できましたが、hisho の道具を外に出す口は新設が必要です。#214 の結論はすべて公式 docs が出典で、実機確認は 0 件です。そのため、最初のリーフで実機確認を置きます。\n\n### 1. allow ルール\nagent 別には書けないので、全 agent 共通の 1 本にします。冪等に書き込み、hisho が管理する範囲は印を付けた項目だけにします。利用者が自分で入れた項目は触りません。\n\n### 2. `--dangerously-skip-permissions` と deny の併用\n**併用を許し、deny を主な防御線にします。** 当初の「既定拒否」は、deny がこのフラグでも効くという前提が docs と合わなかったので撤回します。ただし deny が効くことも docs 上の話で、実機で確かめていません。\n\n- deny の内容は、`hishoHome` への書き込みと、他 agent の `agentHome` への書き込みです。\n- 実機確認で `hishoHome` への書き込みが deny されなかった場合、フラグ既定は取り下げます。その場合は `driverConfig` で明示したときだけ有効にし、docs に「hishoHome 保護なし」と書きます。\n- 許可の確認が取れないので、許可カードは引き続き作りません。\n\n### 3. #215 のスコープ分割\n**リーフ 1 は実機確認です。** 次の 3 つを、stub か実機で確かめます。\n- stdio MCP を登録した状態で、print モードで道具を 1 回呼べること。\n- deny ルールが `--dangerously-skip-permissions` でも効くこと。\n- `<workspace>/.agents/mcp_config.json` が workspace 単位で効くこと。\n\n私の判断では、この確認は実機の `agy` と認証が必要で、PR の checks には秘密が渡りません。**engineer は PR 内で確認せず、人が merge 後に実行する手順を書いてください。** 結果によっては、次のリーフ 2 以降の前提が変わります。\n\n**リーフ 2 は最小アダプタです。** 範囲は先の決定どおりに絞ります。\n- `preflight`、`checkDef`、`start`、`send`、`close`、`reap`、`attachMemory`、`registerDriver`。\n- model と effort の引数、`modelLabel` と `effortLabel`。\n- `connected` と `turnEnd` は stream-json から作ります。\n- `interrupt` は kill して再開します。\n- 自前 JSONL による `readTranscript` と `hasConversation`。\n\nhisho の道具は渡しません。したがって、この時点では hisho の道具を呼べない agent になります。\n\n**リーフ 3 は道具の中継です。** 次の 2 点を決めてから着手します。\n- hisho の道具を stdio MCP として外に出す仕組みを作ります。`tool-context.ts:18-42` が掴むプロセス内の状態への口を、プロセス間通信で用意することになります。これは新しい境界なので、`invariant-shape` を読んで設計するか、再度 architect に回してください。\n- `<workspace>/.agents/mcp_config.json` に agent ごとに登録します。\n\n### 私が確かめていないこと\n- `mcpServers` を持つカスタム agent の主エージェントへの効果は未検証です。\n- リーフ 1 の結果が悪ければ、リーフ 3 は設計し直しです。\n\n/atomaton\n上の決定で #215 のスコープを更新し、リーフ 1 を engineer に渡してください。リーフ 2 は 1 の merge 後、リーフ 3 は設計をもう一度 architect に回してから分けてください。",
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7650433982,
+        "github_comment_id": 7650583390,
         "agent": "architect"
       }
     }
@@ -79,11 +128,11 @@
   "metadata": {
     "github_context": {
       "agent": "architect",
-      "event_count": 3,
-      "snapshot_hash": "bdcd1dc0d0cef6053e1b0023bbaf73af51465b6bdd2013469d2bbaea587800a9",
-      "version": 1,
+      "event_count": 6,
+      "session_number": "213",
+      "snapshot_hash": "8ba0b621a3632632c424a463379147fdd797dace7e7d787c16e7eaa5ca6288a2",
       "type": "issue",
-      "session_number": "213"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -101,6 +150,17 @@
         }
       },
       "started": "2026-12-12T11:04:50Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T11:16:12Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 13,
+      "seconds": 14,
+      "server_calls": {},
+      "started": "2026-12-12T11:15:58Z"
     }
   ]
 }
