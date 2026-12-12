@@ -95,15 +95,16 @@ index 00000000..aaa27268
 +};
 diff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts
 new file mode 100644
-index 00000000..722db00d
+index 00000000..1f7d8069
 --- /dev/null
 +++ b/engine/lib/adapters/antigravity/driver.ts
-@@ -0,0 +1,294 @@
+@@ -0,0 +1,298 @@
 +// Antigravity CLI（agy）で会話を動かす実行体（RuntimeDriver）。
 +// 1 会話 1 プロセスで agy を起こし、stdin に user イベントを書く。stdout の stream-json を核の出来事に訳す。
 +// 会話の写しは hisho 自前の JSONL（transcript.ts）に残し、次は --conversation で続きから開く。
 +// hisho の道具はまだ渡さない（stdin の stream に control が無いので、道具の中継は別のリーフ）
 +import { spawn } from "node:child_process";
++import { StringDecoder } from "node:string_decoder";
 +import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from "../../core/ports.ts";
 +import { findAgy, type AgyResult } from "./agy-path.ts";
 +import { EFFORTS, MODEL_RE, type AntigravityConfig } from "./definition.ts";
@@ -187,9 +188,12 @@ index 00000000..722db00d
 +    if (child.pid && !this.procs.add(child.pid)) host.log("agy をジョブに入れられなかった（閉じるときは、プロセスの親子をたどって止める）");
 +    if (this.closed) this.procs.kill(); // 起こしている間に閉じられた
 +    else if (child.pid) host.onSpawn(child.pid);
++    // パイプのチャンクは文字の途中で切れる（日本語の 3 バイトが割れる）。StringDecoder が端数を持ち越すので、
++    // 化けた文字（U+FFFD）を自前の会話ファイルに書かない
++    const dec = new StringDecoder("utf8");
 +    let buf = "";
 +    child.stdout?.on("data", (d) => {
-+      buf += typeof d === "string" ? d : String(d);
++      buf += typeof d === "string" ? d : dec.write(d);
 +      for (;;) {
 +        const nl = buf.indexOf("\n");
 +        if (nl < 0) break;
@@ -308,7 +312,7 @@ index 00000000..722db00d
 +      const m = this.awaiting.shift();
 +      appendLine(this.path, o, m ? { at, id: m.id, text: m.text } : { at });
 +      if (m) {
-+        this.turn = [m.id];
++        this.turn.push(m.id);
 +        this.emit({ t: "taken", ids: [m.id] });
 +      }
 +      return;
@@ -601,10 +605,10 @@ index 1773ac7f..84ce516a 100644
  setSecretaryBase(() => baseText("common/secretary.md"), baseOpenPath("common/secretary.md")); // 秘書の定義の前につなぐ共通の部分（base/）
 diff --git a/engine/test/antigravity.test.ts b/engine/test/antigravity.test.ts
 new file mode 100644
-index 00000000..6ad334fb
+index 00000000..f31484f1
 --- /dev/null
 +++ b/engine/test/antigravity.test.ts
-@@ -0,0 +1,303 @@
+@@ -0,0 +1,337 @@
 +// Antigravity の実行体（adapters/antigravity）の試験。本物の agy は無い環境でも動くよう、子のプロセスは偽物にして、
 +// stream-json のやり取り（起こす引数・送信・出来事への写し・自前 JSONL の読み出し・再開）を確かめる
 +import "./preload.ts";
@@ -782,6 +786,40 @@ index 00000000..6ad334fb
 +    expect([...d.confirmDelivered("conv-1", ["d-1", "d-2", "d-3"])].sort()).toEqual(["d-1", "d-2"]);
 +    expect(d.hasConversation("conv-1")).toBe(true);
 +    expect(d.hasConversation("conv-2")).toBe(false);
++    rt.close();
++  });
++
++  test("同じターンに取り込んだ配送は、全部 turnEnd.ids に入る", async () => {
++    const { d, made, spec } = mk(homeOf());
++    const rt = d.start(spec(), host());
++    rt.send({ id: "d-1", text: "1 通目", fromHuman: true });
++    rt.send({ id: "d-2", text: "2 通目", fromHuman: true });
++    const child = made[0];
++    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
++    child.emit(userStep(0));
++    child.emit(userStep(1));
++    child.emit(result());
++    await tick();
++    const ev = await take(rt, 5);
++    expect(ev.map((e) => e.t)).toEqual(["connected", "taken", "taken", "turnEnd", "state"]);
++    expect(ev[3]).toMatchObject({ t: "turnEnd", ok: true, ids: ["d-1", "d-2"] });
++    // 届いた印も 2 通とも残る（user_input の行に、それぞれの配送 ID を写している）
++    expect([...d.confirmDelivered("conv-1", ["d-1", "d-2"])].sort()).toEqual(["d-1", "d-2"]);
++    rt.close();
++  });
++
++  test("stdout のチャンクが文字の途中で切れても、本文が化けない", async () => {
++    const { d, made, spec } = mk(homeOf());
++    const rt = d.start(spec(), host());
++    const line = `${JSON.stringify(textStep(1, "日本語の本文です", "DONE"))}\n`;
++    const bytes = Buffer.from(line, "utf8");
++    const cut = bytes.indexOf(Buffer.from("本", "utf8")) + 1; // 「本」の 3 バイトの途中で切る
++    made[0].stdout.write(bytes.subarray(0, cut));
++    await tick();
++    made[0].stdout.write(bytes.subarray(cut));
++    await tick();
++    const items = d.readTranscript("conv-1", undefined, { label: "ボブ", labelOf: (n: string) => n }).items;
++    expect(items.map((i) => i.text)).toEqual(["日本語の本文です"]);
 +    rt.close();
 +  });
 +
