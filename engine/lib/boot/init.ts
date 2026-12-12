@@ -1,7 +1,7 @@
 // hisho init [dir] ：ワークスペースを作る（ひな形を置く・記録の置き場を作る・場所を覚える・自動メモリ・自動起動）
 //   hisho init [dir] [--port 8790] [--no-autostart] [--runtime <実行体>] [--no-ask]
 // - 秘書の実行体（runtime）は、使える実行体（boot/executables.ts の findExecutables）から決める。1 つだけなら聞かずにそれ、複数なら番号で聞く（--runtime で指定・--no-ask で聞かない）。
-//   決めた名前は、置いたばかりの secretary/agent.md の先頭設定に runtime: として書き足す。ひな形は上書きしない＝既にある agent.md は触らない（README「更新で入れ替わるのは版と .hisho\ だけ」）
+//   決めた名前は、置いたばかりの secretary/agent.md の先頭設定に runtime: として書き足す（実行体が違うときは、ひな形の model:（Claude Code の名前）も消す）。ひな形は上書きしない＝既にある agent.md は触らない（README「更新で入れ替わるのは版と .hisho\ だけ」）
 // - ひな形は engine/template/ の層（common・claude-code・claude-code-<OS>）に分かれている。互いに重ならない（同じ置き先を 2 つの層に置かない。重なれば何も置かずに止める）。
 //   init は、選んだ層（common・実行体・実行体の OS 版）のファイルを「置き先の名前（.tmpl を外したもの）→ 中身」の 1 つの表にまとめてから置く。OS は init を動かしたときに選ぶ（引数 platform で差し替えられる）。
 //   OS だけで道具に依らない層（common-<OS>）は、要るときに足す（今は無い）
@@ -106,15 +106,42 @@ export function readInitConfig(file: string): Record<string, unknown> {
   return j as Record<string, unknown>;
 }
 
-// 先頭の設定（--- で囲んだ所）に runtime: を 1 行足した本文。すでに書いてあれば足さない（二重に書かない）。設定が無ければ何もしない
-function withRuntime(text: string, runtime: string): string {
+// 先頭の設定（--- で囲んだ所）。行と、閉じる --- の行番号。設定が無ければ null
+const frontMatter = (text: string) => {
   const lines = text.split("\n");
   const end = lines[0]?.trim() === "---" ? lines.findIndex((l, i) => i > 0 && l.trim() === "---") : -1;
-  if (end < 0) return text;
-  if (lines.slice(1, end).some((l) => /^runtime\s*:/.test(l))) return text;
-  lines.splice(end, 0, `runtime: ${runtime}`);
-  return lines.join("\n");
+  return end < 0 ? null : { lines, end, settings: lines.slice(1, end) };
+};
+// 先頭の設定の「名前: 値」の値（書いていなければ undefined）
+const settingOf = (settings: string[], name: string) => {
+  const line = settings.find((l) => new RegExp(`^${name}\\s*:`).test(l));
+  return line?.slice(line.indexOf(":") + 1).trim() || undefined;
+};
+
+// 置いたばかりの秘書の定義に、選んだ実行体を書いた本文。runtime: を 1 行足す
+// ひな形の model:（opus）は Claude Code の名前で、codex は -m、agy は --model にそのまま渡すので、実行体が違えば消す（opus はどちらの model でもない）。
+// effort（medium）は 3 つとも受け付けるので残す。すでに runtime: が書いてあればひな形の設定に任せる（二重に書かない）。設定が無ければ何もしない
+function withRuntime(text: string, runtime: string): string {
+  const fm = frontMatter(text);
+  if (!fm || settingOf(fm.settings, "runtime")) return text;
+  const kept = runtime === RUNTIME ? fm.settings : fm.settings.filter((l) => !/^model\s*:/.test(l));
+  fm.lines.splice(1, fm.end - 1, ...kept, `runtime: ${runtime}`);
+  return fm.lines.join("\n");
 }
+
+// init が先頭設定に書いた runtime:（無ければ undefined）
+const runtimeOf = (text: string) => {
+  const fm = frontMatter(text);
+  return fm && settingOf(fm.settings, "runtime");
+};
+
+// 今あるファイルがひな形と同じか。秘書の定義だけは init が先頭設定を書き換えるので、今あるファイルの runtime: で組み立て直してから比べる
+// （init が足した行を「利用者が直した」と取り違えて「ひな形と違う」と出さない）
+const sameAsTemplate = (to: string, template: Uint8Array, now: Buffer) => {
+  const runtime = to === SECRETARY_AGENT ? runtimeOf(now.toString("utf8")) : undefined;
+  if (!runtime) return Buffer.from(template).equals(now);
+  return Buffer.from(withRuntime(Buffer.from(template).toString("utf8"), runtime)).equals(now);
+};
 
 // 秘書の実行体（runtime）を決める。使えるのが 1 つなら聞かずにそれ、複数なら聞いて選ぶ。聞かないときは既定（claude-code）で、それも使えなければ決めない
 // 1 つも使えないときは、hisho status と同じ行（[異常] まで）を出して init はそのまま続ける（会話が動かないことだけ知らせる）
@@ -169,7 +196,7 @@ export async function init(o: InitOptions): Promise<InitResult> {
       } catch (e) {
         lines.push(`[警告] ${p.to} を読めなかった（OneDrive などの未ダウンロードのファイルかもしれない）ので、ひな形と比べられなかった（${e instanceof Error ? e.message : String(e)}）。上書きしていない`);
       }
-      if (now && !Buffer.from(bytes).equals(now)) differs.push(p.to);
+      if (now && !sameAsTemplate(p.to, bytes, now)) differs.push(p.to);
     } else {
       writeNew(to, bytes);
       placed.push(p.to);

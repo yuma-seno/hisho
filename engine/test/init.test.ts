@@ -8,6 +8,7 @@ import { templateFiles } from "../lib/boot/assets.ts";
 import { flagValue, homeConfigFile, isWorkspace, readHomeConfig, resolveWorkspace } from "../lib/boot/home.ts";
 import { entryProblem, reportEntry } from "../lib/adapters/claude-code/entry-check.ts";
 import { init, InitStop, layersFor, placements } from "../lib/boot/init.ts";
+import { codexDefReader } from "../lib/adapters/codex/definition.ts";
 
 const root = mkdtempSync(join(tmpdir(), "aw-init-test-"));
 const asRoot = typeof process.getuid === "function" && process.getuid() === 0; // root は chmod 000 でも読めるので、読めないファイルを作れない
@@ -182,6 +183,8 @@ const bin = (...names: string[]) => {
 };
 // 先頭の設定（1 つ目の --- から 2 つ目の --- まで）
 const settingsOf = (text: string) => text.slice(0, text.indexOf("---", 3));
+// 先頭の設定を YAML として読む（定義を読む側に渡す形）
+const yamlOf = (text: string) => Bun.YAML.parse(settingsOf(text).slice(4));
 
 describe("秘書の実行体（runtime）の聞き取り", () => {
   test("使える実行体が 1 つだけなら、聞かずにそれが secretary/agent.md の先頭設定に書かれる（ひな形の写しは置いたまま）", async () => {
@@ -192,7 +195,14 @@ describe("秘書の実行体（runtime）の聞き取り", () => {
     expect(asked).toBe(0); // 1 つだけなら聞かない
     const text = readWs(ws, AGENT_MD);
     expect(settingsOf(text)).toContain("runtime: codex");
-    expect(text.replace(/^runtime: codex\n/m, "")).toBe(templateAgentMd); // 足したのは runtime: の 1 行だけ
+    // ひな形の model:（opus）は Claude Code の名前。codex は -m にそのまま渡すので持ち込まない（effort は 3 つとも受け付けるので残る）
+    expect(settingsOf(text)).not.toContain("model:");
+    expect(settingsOf(text)).toContain("effort: medium");
+    expect(text.slice(text.indexOf("---", 3))).toBe(templateAgentMd.slice(templateAgentMd.indexOf("---", 3))); // 本文はひな形のまま
+    // 読んだ側でも、codex に model が渡らない
+    const c = codexDefReader.read(join(ws, "secretary"), yamlOf(text));
+    expect(c.model).toBeUndefined();
+    expect(c.effort).toBe("medium");
     expect(readFileSync(join(baseDir(ws, "3.0.0"), "secretary", "agent.md.tmpl"), "utf8")).toBe(templateAgentMd); // 写しには入れない
     expect(r.lines.join("\n")).toContain("秘書の実行体を codex にした");
   });
@@ -231,6 +241,7 @@ describe("秘書の実行体（runtime）の聞き取り", () => {
     a.env.PATH = bin("claude", "codex");
     const r = await init({ platform: process.platform, ws: a.ws, autostart: false, env: a.env }); // ask を渡さない＝聞かない
     expect(settingsOf(readWs(a.ws, AGENT_MD))).toContain("runtime: claude-code");
+    expect(settingsOf(readWs(a.ws, AGENT_MD))).toContain("model: opus"); // claude-code ならひな形の model はそのまま
     expect(r.lines.join("\n")).toContain("秘書の実行体を claude-code にした");
     // 既定が使えない（antigravity と codex だけ）のときは、黙って別の実行体にしない
     const b = fresh();
@@ -277,6 +288,17 @@ describe("秘書の実行体（runtime）の聞き取り", () => {
     const text = "---\nlabel: 秘書\nruntime: antigravity\n---\n\n本文\n";
     await init({ platform: process.platform, ws, autostart: false, env, files: [file("common/secretary/agent.md.tmpl", text)] });
     expect(readWs(ws, AGENT_MD)).toBe(text);
+  });
+
+  test("init が自分で足した runtime:（と消した model:）を、次の init は「ひな形と違う」と言わない。利用者が直したときだけ言う", async () => {
+    const { ws, env } = fresh();
+    env.PATH = bin("codex");
+    await init({ platform: process.platform, ws, autostart: false, env });
+    const again = await init({ platform: process.platform, ws, autostart: false, env });
+    expect(again.differs).not.toContain(AGENT_MD);
+    put(ws, AGENT_MD, `${readWs(ws, AGENT_MD)}\n自分の書き足し\n`);
+    const edited = await init({ platform: process.platform, ws, autostart: false, env });
+    expect(edited.differs).toContain(AGENT_MD);
   });
 });
 
