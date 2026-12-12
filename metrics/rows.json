@@ -10782,7 +10782,7 @@
   {
     "path": "sessions/issue-213/architect.json",
     "agent": "architect",
-    "messages": 8,
+    "messages": 13,
     "calls": 1,
     "failed": 0,
     "refused": 0,
@@ -10807,6 +10807,17 @@
           }
         },
         "started": "2026-12-12T11:04:50Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-12T11:16:12Z",
+        "ended_because": "completed",
+        "iterations": 1,
+        "loop_recoveries": 0,
+        "messages": 13,
+        "seconds": 14,
+        "server_calls": {},
+        "started": "2026-12-12T11:15:58Z"
       }
     ]
   },
