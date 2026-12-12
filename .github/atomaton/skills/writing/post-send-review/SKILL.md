@@ -1,23 +1,25 @@
 ---
 name: post-send-review
-description: Load when reviewing a document or message after it has been sent — after it went through a person's review. Turns the person's corrections and comments into generalized lessons; compare the sent version against the draft this run saved, or work from the comments alone when no draft survives. デザインでは japanese スキルと対になる送信後の学びの手順。
+description: Load when reviewing a document or message after it has been sent — after it went through a person's review. Turns the person's corrections and comments into generalized lessons; compare the sent version against the draft the creating run left behind, or work from the comments alone when no draft survives.
 ---
 
 # 送信後レビュー（post-send-review）
 
 人のレビューを経て送信された文書・メッセージを、送ったあとで読み返す手順。作成プロセスで受けた指摘と、人が送る前に手で直した差分から、次の文書に効く一般化した学びを取り出して残す。
 
-このrunが書いた版が送信前に残っていないと差分は取れない。手順1は省略できない前置きではなく手順そのものなので、スキルを読んだ時点で確実に実行すること。
+このrunは送信後のrunなので、下書き版は作成runが残したものから取得する。残し方が手順1。手順1で版が見つからなければ差分は取れないので、「送信版が取得できない場合」に進む。
 
-## 1. 送信前に下書き版を残す
+## 1. 下書き版を取得する
 
-送信の前に、このrunが書いた版をそのまま保存する。
+作成runが書いて残した版を、次の優先順で探す。
 
-- 保存先: `/tmp/atomaton-workspace/drafts/<日付>-<topic>.md`
-- `<日付>` は `YYYY-MM-DD`、`<topic>` は文書の主題を短く（例: `2025-07-01-joins-notice`）
-- 保存するのは**送信する版そのもの**。送信直前の最後の編集を終えてから保存する
+1. **投稿したコメント** — 作成runが本文として投稿したコメント。機構が版を保持しているので、最後に投稿したものが送信に最も近い版になる
+2. **`publish_draft` が積んだ orphan ブランチの blob** — 文書をドラフトとして公開していた場合。その文書の最新の blob が下書き版
+3. **`/tmp/atomaton-workspace` に残ったファイル** — `attachments/` の添付、`drafts/` の保存
 
-保存を忘れると、人が手で直した差分は取り出せない。取り出せない場合の手順は「送信版が取得できない場合」で扱う。忘れた原因は手順6の学びに含めること。
+探し始める前に、文書の主題と作成日時を確定させてから辿る。どれにも残っていなければ下書き版はない。
+
+執筆中のrunが送信前に `/tmp/atomaton-workspace/drafts/<日付>-<topic>.md` に版を残しておくと、手順1の3番目の経路が確実に取れる。保存するのは送信する版そのもので、送信直前の最後の編集を終えてから残す。この保存は執筆中のrunの仕事で、このスキルを読む送信後のrunではない。
 
 ## 2. 指摘を収集する
 
@@ -68,7 +70,7 @@ description: Load when reviewing a document or message after it has been sent �
 学びを、その内容に合う場所に反映する。
 
 - **文体の学び**（文末、語彙、構成の傾向）→ 既存の `japanese` スキルへの追記候補
-- **送信プロセス自体の学び**（下書き保存の漏れ、指摘収集の漏れ、送信先の情報取捨）→ このスキルの該当手順への追記候補
+- **送信プロセス自体の学び**（版が残らなかった原因、指摘収集の漏れ、送信先の情報取捨）→ このスキルの該当手順への追記候補
 
 どちらも通常の編集フロー（コミット → PR）で反映する。候補を書いたら反映先スキルの既存の節構成に合う位置に置くこと。
 
@@ -78,7 +80,7 @@ description: Load when reviewing a document or message after it has been sent �
 
 - 指摘として明示された内容だけを学びにする。直されたと推測される箇所を学びに足さない
 - 学びの信頼性が差分ありの場合より下がることを、学びの書き出しに一言添える
-- 手順6の送信プロセスの学びに「手順1の保存が効いていなかった原因と対策」を必ず入れる。次回からは手順1を確実に実行する
+- 手順6の送信プロセスの学びに「下書き版が残らなかった原因と対策」を必ず入れる。次の文書からは手順1のいずれかの経路で版が取れるようにする
 
 ## 秘匿情報を残さない規則
 
