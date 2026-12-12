@@ -4,6 +4,7 @@
 // （SDK は .js などで終わる指定を「executable（node）で動かす JS」として扱う。executable に node の場所を渡す）
 import { readFileSync, statSync } from "node:fs";
 import { posix, win32 } from "node:path";
+import { resolveShim } from "../../core/npm-shim.ts";
 
 export type ClaudeLaunch = { path: string; node?: string }; // node は path が JS のときの実行役
 export type ClaudeResult = { ok: true; launch: ClaudeLaunch } | { ok: false; message: string };
@@ -16,6 +17,8 @@ const isFile = (f: string) => {
   }
 };
 const JS = /\.(?:c|m)?js$/i;
+export { resolveShim }; // 互換：既存の import（claude-path.test.ts など）はこの名前で読む
+
 const HINT = "Claude Code（claude）を入れる（npm i -g @anthropic-ai/claude-code）か、環境変数 HISHO_CLAUDE に claude.exe か cli.js の場所を渡す";
 
 // PATH の中身（Windows は Path でも PATH でも）
@@ -31,29 +34,7 @@ function onPath(name: string, exts: string[], env: Record<string, string | undef
   return null;
 }
 
-// npm が作る shim（claude.cmd）から、本体のパスを引く。引けなければ null。
-// 形：`"%_prog%"  "%dp0%\node_modules\@anthropic-ai\claude-code\cli.js" %*`（node で動かす）か、本体の exe を直接呼ぶ行
-export function resolveShim(shim: string, platform: string = process.platform): { target: string; localNode?: string } | null {
-  const P = platform === "win32" ? win32 : posix;
-  let text: string;
-  try {
-    text = readFileSync(shim, "utf8");
-  } catch {
-    return null;
-  }
-  const dir = P.dirname(shim);
-  let target: string | null = null;
-  for (const m of text.matchAll(/"([^"\r\n]*(?:%~dp0|%dp0%)[^"\r\n]*)"/gi)) {
-    const rest = m[1].replace(/%~dp0|%dp0%/gi, "").replace(/^[\\/]+/, "");
-    if (!rest || /%/.test(rest)) continue; // 変数の入った行（%_prog% など）は本体ではない
-    const p = P.resolve(dir, rest.replace(/[\\/]/g, P.sep));
-    if (/(^|[\\/])node(\.exe)?$/i.test(p)) continue;
-    if ((/\.exe$/i.test(p) || JS.test(p)) && isFile(p)) target = p; // 最後に出てくるものが、実際に呼ぶもの
-  }
-  if (!target) return null;
-  const local = P.join(dir, "node.exe");
-  return { target, localNode: JS.test(target) && isFile(local) ? local : undefined };
-}
+// npm が作る shim（claude.cmd）から、本体のパスを引く。本体は core/npm-shim.ts の resolveShim（codex と共通）
 
 // 与えられた 1 つのパス（実在する）を、起こせる形にする
 function fromFile(file: string, env: Record<string, string | undefined>, platform: string): ClaudeResult {

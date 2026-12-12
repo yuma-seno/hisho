@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { StringDecoder } from "node:string_decoder";
 import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from "../../core/ports.ts";
 import { findCodex, type CodexResult } from "./codex-path.ts";
+
 import { EFFORTS, MODEL_RE, type CodexConfig } from "./definition.ts";
 import { appendLine, findTranscript, newReadState, readTranscript as readConv, seenInTranscript, threadIn, transcriptIn, type ReadState } from "./transcript.ts";
 
@@ -19,6 +20,9 @@ export type Spawned = {
   on(e: string, f: (a?: any) => void): unknown;
 };
 export type SpawnFn = (cmd: string, args: string[], o: { cwd: string; env: NodeJS.ProcessEnv; stdio: ["pipe", "pipe", "pipe"]; detached: boolean; windowsHide: boolean }) => Spawned;
+// Windows の npm shim は、本体が JS（bin/codex.js）なら node を実行役にして起こす。node が無いままの子は作れないので、 Spawned ではなく理由を返す
+export type Spawner = (launch: { path: string; node?: string }, args: string[], o: { cwd: string; env: NodeJS.ProcessEnv; stdio: ["pipe", "pipe", "pipe"]; detached: boolean; windowsHide: boolean }) => Spawned;
+
 
 // turn.completed.usage は、そのターン（プロセス）の分。TurnUsage には cumulative:false で写す（足し込みは核がする）
 function usageOf(u: any, model: string): TurnUsage | undefined {
@@ -58,7 +62,7 @@ class CodexSession implements RuntimeSession {
   constructor(
     private spec: LaunchSpec,
     private host: RuntimeHost,
-    private spawnFn: SpawnFn,
+    private spawnFn: Spawner,
     private os: ProcessHost,
     private find: () => CodexResult,
   ) {
@@ -126,20 +130,31 @@ class CodexSession implements RuntimeSession {
     return args;
   }
 
-  // 手すきなら、次の配送のためにプロセスを 1 本起こす
+  // 手すきなら、次の配送のためにプロセスを 1 本起こす。起こせなかった配送は、失敗の turnEnd に訳す
+  // （列から消したまま例外だけ返すと、核がその配送を inflight に残し、次の成功 turnEnd で「処理済み」にしてしまう）
   private run() {
     if (this.closed || this.ended || this.child || !this.queue.length) return;
     const m = this.queue.shift()!;
     this.writing = m;
     this.turnDone = false;
     const found = this.find();
-    const child = this.spawnFn(found.ok ? found.path : "codex", this.args(), {
-      cwd: this.spec.cwd,
-      env: { ...process.env, ...this.os.tagEnv(this.spec.agent) },
-      stdio: ["pipe", "pipe", "pipe"],
-      detached: this.os.detached,
-      windowsHide: true,
-    });
+    if (!found.ok) {
+      this.writing = null;
+      return this.onTurnEnd(false, found.message, undefined, [m.id]);
+    }
+    let child: Spawned;
+    try {
+      child = this.spawnFn(found.launch, this.args(), {
+        cwd: this.spec.cwd,
+        env: { ...process.env, ...this.os.tagEnv(this.spec.agent) },
+        stdio: ["pipe", "pipe", "pipe"],
+        detached: this.os.detached,
+        windowsHide: true,
+      });
+    } catch (e) {
+      this.writing = null;
+      return this.onTurnEnd(false, `codex を起こせなかった${whyOf(e)}`, undefined, [m.id]);
+    }
     this.child = child;
     if (child.pid && !this.procs.add(child.pid)) this.host.log("codex をジョブに入れられなかった（閉じるときは、プロセスの親子をたどって止める）");
     if (this.closed) this.procs.kill(); // 起こしている間に閉じられた
@@ -259,10 +274,10 @@ class CodexSession implements RuntimeSession {
     this.emit({ t: "taken", ids: [m.id] });
   }
 
-  private onTurnEnd(ok: boolean, message?: string, usage?: any) {
+  private onTurnEnd(ok: boolean, message?: string, usage?: any, extraIds?: string[]) {
     if (this.turnDone) return; // 1 プロセス 1 ターン。二重には出さない
     this.turnDone = true;
-    const ids = this.turn;
+    const ids = [...this.turn, ...(extraIds ?? [])];
     this.turn = [];
     const u = ok ? usageOf(usage, this.spec.model ?? "codex") : undefined;
     this.emit({ t: "turnEnd", ok, ...(message ? { message } : {}), ...(u ? { usage: u } : {}), ...(ids.length ? { ids } : {}) });
@@ -277,7 +292,9 @@ class CodexSession implements RuntimeSession {
 export type CodexDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => CodexResult };
 
 export function codexDriver(deps: CodexDeps): RuntimeDriver {
-  const spawnFn: SpawnFn = deps.spawn ?? ((cmd, args, o) => spawn(cmd, args, o));
+  const rawSpawn: SpawnFn = deps.spawn ?? ((cmd, args, o) => spawn(cmd, args, o));
+  // 本体が JS のときは node で起こす（Windows の npm shim から引いた bin/codex.js など）
+  const spawnFn: Spawner = (launch, args, o) => (launch.node ? rawSpawn(launch.node, [launch.path, ...args], o) : rawSpawn(launch.path, args, o));
   const find = deps.find ?? (() => findCodex());
   const reads = new Map<string, ReadState>(); // 会話 ID ごとの読み進み（バイト位置）
   const pathOf = (id: string) => findTranscript(deps.homes(), id);

@@ -62,7 +62,7 @@ function mk(home: string) {
   const d = codexDriver({
     homes: () => [home],
     os: fakeOs(killed),
-    find: () => ({ ok: true, path: "/usr/local/bin/codex" }),
+    find: () => ({ ok: true, launch: { path: "/usr/local/bin/codex" } }),
     spawn: (cmd, args, o) => {
       const c = new FakeChild();
       made.push(c);
@@ -329,6 +329,65 @@ describe("続き・止める", () => {
     d.reap({ pid: 2, sessionId: "conv-1" });
     expect(killed).toEqual(["tree:1"]);
   });
+
+  test("spawnFn が投げたら、その配送は失敗の turnEnd に訳す（列から消して例外だけ返さない）", async () => {
+    const home = join(root, "agents", "spawn-throw");
+    const killed: string[] = [];
+    let throwNext = true;
+    const d = codexDriver({
+      homes: () => [home],
+      os: fakeOs(killed),
+      find: () => ({ ok: true, launch: { path: "/usr/local/bin/codex" } }),
+      spawn: (cmd, args, o) => {
+        if (throwNext) throw new Error("EINVAL");
+        const c = new FakeChild();
+        made.push(c);
+        calls.push({ cmd, args, o });
+        return c;
+      },
+    });
+    const made: FakeChild[] = [];
+    const calls: { cmd: string; args: string[] }[] = [];
+    const { spec } = mk(home);
+    const rt = d.start(spec({ agent: "spawn-throw", sessionId: "conv-t" }), host());
+    rt.send({ id: "d-1", text: "1 通目", fromHuman: true });
+    await tick();
+    // 1 通目は spawn に失敗したので、その配送の失敗が流れる（ids に入り、取り込まれた印は出ない）
+    const ev = await take(rt, 1);
+    expect(ev[0]).toMatchObject({ t: "turnEnd", ok: false, ids: ["d-1"] });
+    if (ev[0].t === "turnEnd") expect(ev[0].message).toContain("EINVAL");
+    expect([...d.confirmDelivered("conv-t", ["d-1"])]).toEqual([]); // codex に届いていない
+    // 次の配送は、失敗が核に伝わったうえで普通に進む（inflight に残った文が「処理済み」にならない）
+    throwNext = false;
+    rt.send({ id: "d-2", text: "2 通目", fromHuman: true });
+    const c = made[0];
+    c.emit(started("th-t"));
+    c.emit(turnStarted());
+    c.emit(done());
+    await tick();
+    const ev2 = await take(rt, 4);
+    expect(ev2.map((e) => e.t)).toEqual(["state", "connected", "taken", "turnEnd"]);
+    expect(ev2[2]).toMatchObject({ t: "taken", ids: ["d-2"] });
+    rt.close();
+  });
+
+  test("find が ok:false を返したら、配送は失敗の turnEnd に訳す（例外は流さない）", async () => {
+    const home = join(root, "agents", "find-miss");
+    const d = codexDriver({ homes: () => [home], os: fakeOs(), find: () => ({ ok: false, message: "codex が見つからない。" }) });
+    const rt = d.start({
+      ...(mk(home).spec() as LaunchSpec),
+      agent: "find-miss",
+      sessionId: "conv-f",
+      agentHome: home,
+    }, host());
+    rt.send({ id: "d-1", text: "x", fromHuman: true });
+    await tick();
+    const ev = await take(rt, 1);
+    expect(ev[0]).toMatchObject({ t: "turnEnd", ok: false, ids: ["d-1"] });
+    if (ev[0].t === "turnEnd") expect(ev[0].message).toContain("codex が見つからない");
+    expect([...d.confirmDelivered("conv-f", ["d-1"])]).toEqual([]);
+    rt.close();
+  });
 });
 
 describe("定義の読み方・置き場所", () => {
@@ -382,12 +441,68 @@ describe("定義の読み方・置き場所", () => {
     mkdirSync(bin, { recursive: true });
     const exe = join(bin, process.platform === "win32" ? "codex.exe" : "codex");
     writeFileSync(exe, "x");
-    expect(findCodex({ PATH: bin }, process.platform)).toEqual({ ok: true, path: exe });
-    expect(findCodex({ PATH: join(root, "empty"), HISHO_CODEX: exe }, process.platform)).toEqual({ ok: true, path: exe });
+    expect(findCodex({ PATH: bin }, process.platform)).toEqual({ ok: true, launch: { path: exe } });
+    expect(findCodex({ PATH: join(root, "empty"), HISHO_CODEX: exe }, process.platform)).toEqual({ ok: true, launch: { path: exe } });
     const miss = findCodex({ PATH: join(root, "empty") }, process.platform);
     expect(miss.ok).toBe(false);
     if (!miss.ok) expect(miss.message).toContain("codex が見つからない");
     const d = codexDriver({ homes: () => [], os: fakeOs(), find: () => miss });
     expect(d.preflight()).toEqual({ ok: false, message: miss.ok ? "" : miss.message });
+  });
+
+  test("node で動かす本体（bin/codex.js）は、node を実行役にして起こす", () => {
+    const home = join(root, "agents", "js-launch");
+    const calls: { cmd: string; args: string[] }[] = [];
+    const d = codexDriver({
+      homes: () => [home],
+      os: fakeOs(),
+      find: () => ({ ok: true, launch: { path: "/usr/local/bin/codex.js", node: "/usr/bin/node" } }),
+      spawn: (cmd, args, o) => {
+        const c = new FakeChild();
+        calls.push({ cmd, args, o });
+        return c;
+      },
+    });
+    const rt = d.start(mk(home).spec({ sessionId: "conv-js" }), host());
+    rt.send({ id: "d-1", text: "x", fromHuman: true });
+    expect(calls[0].cmd).toBe("/usr/bin/node");
+    expect(calls[0].args[0]).toBe("/usr/local/bin/codex.js");
+    expect(calls[0].args[1]).toBe("exec");
+    rt.close();
+  });
+
+  test("Windows の npm shim（codex.cmd）は本体に引き、.cmd をそのまま返さない", () => {
+    if (process.platform !== "win32") return; // win32.join が /tmp のパスを壊すので、Windows の実機でだけ流す（claude-path.test.ts と同じ）
+    const shimOf = (pkg: string) =>
+      ["@ECHO off", "GOTO start", ":find_dp0", "SET dp0=%~dp0", "EXIT /b", ":start", "SETLOCAL", "CALL :find_dp0", "", 'IF EXIST "%dp0%\\node.exe" (', '  SET "_prog=%dp0%\\node.exe"', ") ELSE (", '  SET "_prog=node"', "  SET PATHEXT=%PATHEXT:;.JS;=;%", ")", "", `endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\\${pkg.replaceAll("/", "\\")}" %*`, ""].join("\r\n");
+    const envOf = (...dirs: string[]) => ({ Path: dirs.map((d) => join(root, d)).join(";") });
+    // npm の配置: codex.cmd（shim）→ bin/codex.js（node で動かす）。shim のフォルダの node.exe を実行役にする
+    mkdirSync(join(root, "w", "node_modules", "@openai", "codex", "bin"), { recursive: true });
+    writeFileSync(join(root, "w", "codex.cmd"), shimOf("node_modules/@openai/codex/bin/codex.js"));
+    writeFileSync(join(root, "w", "node_modules", "@openai", "codex", "bin", "codex.js"), "x");
+    writeFileSync(join(root, "w", "node.exe"), "x");
+    const r = findCodex(envOf("w"), "win32");
+    expect(r).toEqual({ ok: true, launch: { path: join(root, "w", "node_modules", "@openai", "codex", "bin", "codex.js"), node: join(root, "w", "node.exe") } });
+    // 本体が exe を直接呼ぶ shim なら、その exe（node は要らない）
+    mkdirSync(join(root, "e", "node_modules", "@openai", "codex", "bin"), { recursive: true });
+    writeFileSync(join(root, "e", "codex.cmd"), ["@ECHO off", "SETLOCAL", "CALL :find_dp0", "", `endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%dp0%\\node_modules\\@openai\\codex\\bin\\codex.exe"   %*`, ""].join("\r\n"));
+    writeFileSync(join(root, "e", "node_modules", "@openai", "codex", "bin", "codex.exe"), "x");
+    expect(findCodex(envOf("e"), "win32")).toEqual({ ok: true, launch: { path: join(root, "e", "node_modules", "@openai", "codex", "bin", "codex.exe") } });
+    // 本体が引けない shim は、バッチは起こせないと伝えて止まる（.cmd をそのまま返さない）
+    mkdirSync(join(root, "gone"), { recursive: true });
+    writeFileSync(join(root, "gone", "codex.cmd"), shimOf("node_modules/gone/bin/codex.js"));
+    const bad = findCodex(envOf("gone"), "win32");
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.message).toContain("HISHO_CODEX");
+    // node が無ければ、node を入れるように伝える
+    mkdirSync(join(root, "nonode", "node_modules", "@openai", "codex", "bin"), { recursive: true });
+    writeFileSync(join(root, "nonode", "codex.cmd"), shimOf("node_modules/@openai/codex/bin/codex.js"));
+    writeFileSync(join(root, "nonode", "node_modules", "@openai", "codex", "bin", "codex.js"), "x");
+    expect(findCodex(envOf("nonode"), "win32")).toMatchObject({ ok: false, message: expect.stringContaining("node が PATH に見つからない") });
+    // exe が先（同じフォルダに codex.exe と codex.cmd があれば exe）
+    mkdirSync(join(root, "both"), { recursive: true });
+    writeFileSync(join(root, "both", "codex.exe"), "x");
+    writeFileSync(join(root, "both", "codex.cmd"), shimOf("node_modules/@openai/codex/bin/codex.js"));
+    expect(findCodex(envOf("both"), "win32")).toEqual({ ok: true, launch: { path: join(root, "both", "codex.exe") } });
   });
 });
