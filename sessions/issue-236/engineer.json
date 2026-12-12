@@ -1391,6 +1391,10 @@
           }
         }
       ],
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7657799477
+      },
       "provider_items": [
         {
           "content": [
@@ -1405,11 +1409,7 @@
           "type": "reasoning"
         }
       ],
-      "finish_reason": "stop",
-      "atoma_metadata": {
-        "github_comment_id": 7657799477,
-        "agent": "engineer"
-      }
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -2690,16 +2690,841 @@
       "role": "tool",
       "content": "{\"number\":249,\"url\":\"https://github.com/yuma-seno/hisho/pull/249\",\"base\":\"atomaton/issue-234\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-b95d2e57a736773b"
+    },
+    {
+      "role": "user",
+      "content": "PR #249: init: 秘書の実行体を決めて secretary/agent.md の runtime: に書く\n**Labels:** atomaton/in-progress\n**Linked Issue:** #236\n\n/reviewer\n\nPart of #236\n## 変わること\n\n`hisho init` が、秘書に使う実行体（Claude Code・Antigravity・Codex）を決めて、置いた `secretary/agent.md` の先頭設定に `runtime: <名前>` として書きます。\n\n- 判定は #235 の `findExecutables`（`engine/lib/boot/executables.ts`）をそのまま使います（boot どうしなので直接 import）。\n- 使えるのが **1 つだけ**なら聞かずにそれ。**複数**なら番号で聞き（ラベルは判定の `label`）、1 番目＝既定の `claude-code` です（空 Enter は 1 番目、選択肢に無い答えは 1 番目で進めて、そう出します）。\n- `--runtime <実行体>` は判定を通さずその名前を書き、使える一覧に無い名前なら `die` で一覧を出して止まります（入っていない実行体を書くと秘書が動かないため）。\n- `--no-ask` は聞かずに既定の `claude-code`。それが使えなければ書きません（黙って別の実行体にしない）。端末でないとき（パイプ・CI）も同じです。\n- 使えるのが **0 個**のときは書かず、`hisho status` と同じ行（`executableLines`。`[異常]` まで）を出して init は完走します。\n\n```\n使える：Claude Code（claude） /tmp/x/bin/claude\n使える：Codex CLI（codex） /tmp/x/bin/codex …\n秘書の実行体を codex にした（secretary/agent.md の runtime:）\n```\n\n## 選ばなかった道（なぜそうしないか）\n\n- **既にある `secretary/agent.md` には書き足さない**（`runtime:` が書いてあっても無くても 1 文字も変えない）。ひな形を上書きしない原則（README「更新で入れ替わるのは版と `.hisho\\` だけ」）と、この Issue の制約「書き足しは置いた直後の agent.md に対してだけ」に従いました。書けないので、その場合**聞きもしません**（聞いても何も起きないため。Issue の「上書きせず聞くだけ」から外したのはこの点だけです）。\n- **聞き取りを `init()` の既定にはしない**。`init()` は試験と自動導入が直接呼ぶので、既定で端末を読むと止まります。端末の口（`askTerminal`）を渡すのは `initCommand` で、`--no-ask` のときだけ渡しません。\n- **ひな形の層は `claude-code` のまま**（`RUNTIME` は層の名前として残す）。層のファイルは今 `common`・`claude-code`・`claude-code-<OS>` しかなく、選んだ実行体で層を切り替えるのは別の仕事です。`agent.md.tmpl` と model・effort（各実行体の `secretaryDefault`）は触っていません。\n\n## 確かめたこと\n\n`bun test --isolate`（config.yaml の test と同じ除外つき）で、このブランチの木で **2281 pass / 0 fail / 30 skip**（2 回連続）。\n\n- `engine/test/init.test.ts` は **37 本**（既存 27 本 + 新 10 本）。新しい分: 1 つだけ／複数（選択肢のラベルと選んだ結果）／空 Enter・選択肢に無い答え／`--no-ask`（既定が使えないときも）／0 個で `[異常]` を出して完走／既存の `agent.md` を変えない（`runtime:` あり・なし）／`init()` の `runtime`／ひな形が `runtime:` を書いていれば二重に書かない／CLI の `--runtime`（成功と、使えない名前で止まる）。\n- 既存の init の試験がこの PC に入っている実行体に左右されないよう、`fresh()` の env から `PATH` と `HISHO_*` を外しました。実行体を置く試験は PATH を自分で作ります（`engine/test/executables.test.ts` と同じ作り）。\n- 子プロセスで実際に打った `hisho init`:\n  - `--runtime codex --no-ask` → `秘書の実行体を codex にした（secretary/agent.md の runtime:）`、`agent.md` の先頭設定に `runtime: codex`。\n  - `--runtime antigravity --no-ask`（claude と codex だけ入れた PATH）→ 終了コード 1、`実行体「antigravity」は使えない（使えるのは: claude-code・codex）`、何も置かない。\n\n`runtime:` を足すのは `writeNew`（`flag: \"wx\"`）で置いた直後の 1 ファイルだけで、`data/template-base/` の写しはひな形のままです（写しにも入れないことを試験で固定しています）。\n\n## 触ったところ\n\n- `engine/lib/boot/init.ts`：`withRuntime`（先頭設定に 1 行足す）・`decideRuntime`（判定と聞き取り）・`InitOptions` の `runtime`／`ask`・`initCommand` の `--runtime`／`--no-ask`／`askTerminal`\n- `engine/test/init.test.ts`：`fresh()` の env と、上の 10 本\n- `README.md`・`docs/usage.md`・`docs/design.md`：init が実行体を決めて書くこと、`--runtime`・`--no-ask`\n\n## 気づいたこと（この変更とは別）\n\nこのブランチの full run 1 回だけ、`engine/test/archive/guard.test.ts` の 2 本（「試験の置き場所」「プロセスの印」）が 5000ms の test timeout で落ちました。単体でも、`init.test.ts` と同時でも通り、その後の full run 2 回は 0 fail です。この 2 本は init を触らず、bun の子プロセスを起こすので、並列に走る full run の負荷での揺れと見ています（基線かどうかは確かめていません）。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49011663495)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T18:52:37Z",
+        "event_type": "pr_opened",
+        "id": "pr-249",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "`/engineer`\n\n`runtime:` は書けますが、選んだ実行体では秘書が動きません。置いた `secretary/agent.md` がひな形の `model: opus`（`engine/template/common/secretary/agent.md.tmpl:4`）をそのまま残し、codex・antigravity はその値を自分の model として起動に渡すためです。`opus` はどちらの実行体にも無いモデル名なので、この Issue が狙う「Codex しか入っていない PC で、その実行体で秘書が動く」が成り立ちません。\n\n直しは、`--runtime` か聞き取りで claude-code 以外を選んだときに、置いたばかりの `agent.md` から claude-code 用の `model:` を残さないことです。その実行体の `secretaryDefault` を書き、空なら行を消して実行体の既定に任せます。`effort: medium` は codex・antigravity のどちらも受け付けるので残せます。ひな形の `agent.md.tmpl` 自体は変えないので、Issue の「model・effort は触らない」制約とは両立します。試験は、codex を選んだときに置かれた `agent.md` の設定に `model:` が無いこと（または、その定義から作った起動指定の model が空になること）を 1 本足せば固定できます。\n\n<details><summary>根拠（読んだ場所と、確かめていないこと）</summary>\n\n- ひな形は `model: opus` / `effort: medium` を持ちます（`engine/template/common/secretary/agent.md.tmpl:4-5`）。`withRuntime`（`engine/lib/boot/init.ts:110`）は行を足すだけで、この 2 行はそのまま残ります。\n- 定義の読み取りは runtime ごとの reader に `model` を渡し（`engine/lib/app/agents.ts:144-145`）、codex の reader は `opus` を弾きません（`engine/lib/adapters/codex/definition.ts:15` の `MODEL_RE` が一致）。agy も同じです（`engine/lib/adapters/antigravity/definition.ts:13`）。\n- 起動では `spec.model` がそのまま引数になります（codex は `engine/lib/adapters/codex/driver.ts:124` の `-m opus`、antigravity は `engine/lib/adapters/antigravity/driver.ts:75` の `--model opus`）。\n- リポジトリ自身の codex 定義の例は model を書かず effort だけです（`engine/test/session.test.ts:1572`）。知らない model を渡したときの失敗の形は `docs/codex-verification.md:150` で控えることになっています。\n\ncodex・agy の実機はこの run では動かしていません。上の判断はコードと docs からで、`-m opus` が実際にどう失敗するかは見ていません。`bun test` も流していません（この run にシェルがありません）。提出された新しい試験は runtime の行だけを見ており、model の食い違いは検出しません。\n\n</details>\n\nブロックはしませんが、同じワークスペースに `hisho init` を打ち直すと、init 自身が足した `runtime:` の分だけ `secretary/agent.md` が「ひな形と違うもの」として出ます（`engine/lib/boot/init.ts:172,180`）。利用者は何も直していないのに直した扱いになるので、ついでに直せるなら直してください。\n\n\n---\n_Tokens: 1127872 total (1101490 prompt + 26382 completion, 1031018 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/49012814096) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T18:57:41Z",
+        "event_type": "pr_comment",
+        "id": 7657874012,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/README.md b/README.md\nindex df995531..2e72c170 100644\n--- a/README.md\n+++ b/README.md\n@@ -68,7 +68,7 @@ hisho start\n \n ## 入ると何が入るか\n \n-`hisho init` が、ワークスペースにひな形を置きます（まだ無いものだけ。今あるファイルは上書きしません）。あわせて、ログオン時の自動起動を登録し（要らなければ `--no-autostart`）、自動メモリの置き場所を決めます（ポートは `--port`）。\n+`hisho init` が、ワークスペースにひな形を置きます（まだ無いものだけ。今あるファイルは上書きしません）。あわせて、ログオン時の自動起動を登録し（要らなければ `--no-autostart`）、自動メモリの置き場所を決めます（ポートは `--port`）。秘書に使う実行体（Claude Code・Antigravity・Codex）は、この PC で使えるものが 1 つだけなら聞かずにそれ、複数ならその場で聞いて、`secretary\\agent.md` の `runtime:` に書きます（`--runtime <実行体>` で指定、`--no-ask` で聞かない）。すでにある `secretary\\agent.md` は触りません。\n \n ```\n <ワークスペース>\\\ndiff --git a/docs/design.md b/docs/design.md\nindex bc5c3611..991efd65 100644\n--- a/docs/design.md\n+++ b/docs/design.md\n@@ -56,7 +56,7 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `\n \n - **hisho**：GitHub の Release の資産で配る（`hisho.tar.gz`＝入れた後に使うものだけを固めたもの（一覧は `dev/release/pack.ts` の 1 か所）・入れ役 `install.ps1`・`install.sh`。ビルドはしない。npm には出さない）。根の `package.json` が 1 つで、`engine\\`・`tools\\`・`base\\`・`install\\` を載せる。版は `package.json` の `version` だけで、作り手が PR で上げると、Atomaton の deploy（`.github/atomaton/config.yaml`）がタグ `v<版>` と Release を作る（作り手の手順は `docs/development.md`）。利用者の手元では、入れ役が `hisho.tar.gz` を落とし、`bun.lock` の版の bun を取って（sha512 を確かめる）、`install\\setup.ts` で版のフォルダを作る（下の「版の写し・更新・戻し」）。node・npm・git は要らない。入口 `~/.local/bin/hisho`（Windows は `hisho.cmd` も）は、`<家>\\current\\bin\\bun(.exe)` で `<家>\\current\\install\\hisho.cjs` を動かし、それが `engine\\main.ts` を動かす。exe は作らない。Claude Code は抱えず、利用者の `claude` を使う（`driver.ts` はいつも `findClaude()`。環境変数 `HISHO_CLAUDE` があればその場所の `claude.exe`・`cli.js`、なければ PATH の `claude`。SDK 同梱の exe には落ちない。依存は `--omit=optional --ignore-scripts` で入れるので、SDK が抱える exe は入らない）。見つからなければ、`preflight` が配達の前で止め、届け物は捨てずに持つ（`Sess.blocked`。見つかったら `reopenBlocked` が起こす）。[異常]（`alerts` の `claude:missing`）を、起動時と毎分の見回りで上げ下げする（`startup-check.ts` の `watchClaude`。入れ方は `claude-path.ts` の HINT）。あわせて起動時に `claude --version` を 1 回だけ確かめ、SDK の組（SDK の `package.json` の `claudeCodeVersion`）より古ければ知らせる（止めない）。道具（`gh-watch`）の bin は、版の写しの `bin\\bun(.exe)` があればそれ、なければ PATH の `bun`（リポジトリから動かすとき）で動く。\n - **ひな形**（`engine\\template\\`）：`hisho init [dir]` が、ワークスペースにないファイルだけを置く（今あるものは上書きしない。ひな形と違えば知らせる）。ひな形は層に分けて持つ：`common\\`（道具に依らない：`secretary\\agent.md`＝設定と書き足しの所だけ）、`claude-code\\`（Claude Code 用：入口の `CLAUDE.md`）、`claude-code-<OS>\\`（その OS でだけ置くもの。今は `claude-code-win32\\secretary\\{settings.json,.mcp.json}`）。層は重ならない（置き先の名前が重なれば、init は何も置かずに止まる）。組み込みのスキルはひな形に置かず、版のフォルダの `base\\claude-code\\plugins\\hisho\\skills\\`（全員：`hisho:deck-making`・`hisho:receivers`・`hisho:writing`・`hisho:review-and-test`・`hisho:sources`）と `plugins\\hisho-secretary\\skills\\`（秘書だけ：`hisho-secretary:onboarding`・`hisho-secretary:scheduling`・`hisho-secretary:checkups`・`hisho-secretary:agents`・`hisho-secretary:knowledge`）から、会話ごとにプラグインとして渡す（`lib/app/tool-kits.ts`）。版の写しの中なので更新のたびに入れ替わり、ワークスペースには置かない。直したいときは、ワークスペースの `skills-add\\<プラグイン名>\\<スキル名>\\` に `before.md`・`after.md` を置く（起動のたびに、組み込みのスキルを写して前後に差し込み、`.hisho\\plugins\\<プラグイン名>\\` をプラグインとして渡す。`lib/boot/skill-adds.ts`。フォルダ名がプラグイン名になるので、名前は変えない）。決まりの本文と合成したスキルは、`<!-- if:条件 -->`〜`<!-- /if:条件 -->` で囲んだ段を、OS（`win32`・`darwin`・`linux`）と使っている機能（`archive`＝保存庫の設定がある・`receivers`＝受信の部品がある）で外して書く（`lib/core/sections.ts`。入れ子はできず、知らない条件名は誤り）。OS は init を動かしたときに選ぶ（引数で差し替えられる）。リポジトリの中のファイルは全部 `.tmpl` で終わる名前にし（リポジトリで Claude Code を使う人にきまりとして読まれないため）、置くときに `.tmpl` を外す。決まりの本文は、ひな形ではなくエンジンの `base\\`（`common\\AGENTS.md`・`common\\secretary.md`・`claude-code\\claude-code.md`）に持ち、起動のたびと init のとき、ワークスペースの `.hisho\\AGENTS.md`・`.hisho\\claude-code.md` へ、中身が違うときだけ（tmp に書いて rename）書く（1 行目に「上書きされる。書き足しは CLAUDE.md へ」）。秘書の本文は `base\\common\\secretary.md` ＋ `secretary\\agent.md` の本文（利用者の書き足しが後ろ。先頭の設定は `secretary\\agent.md`）で、base が変われば定義の変更として本人に知らせる。`CLAUDE.md` に `@.hisho/AGENTS.md` の行が無い（古い全文のもの）・あるのに本文が無い状態は、init とサーバーの起動で確かめ、server.log と秘書への知らせに出す。置いたときの写しは `data\\template-base\\<版>-<中身の短いハッシュ>\\`（層の名前を外し、`.tmpl` の名前のまま。版を上げなくても、ひな形の中身が変われば別の場所になる）。\n-- **`hisho init`** の流れ：ひな形を置く → `data\\config.json` に port（既定 8790。許可するホスト名 `allowHosts` も）→ 場所を覚える → 自動メモリ（3 章）→ 自動起動（8 章。`--no-autostart` で省く）。ワークスペースの場所は `--workspace <dir>` → `HISHO_WORKSPACE` → 覚えた場所の順で決まる。\n+- **`hisho init`** の流れ：ひな形を置く（置いたばかりの `secretary\\agent.md` に、秘書の実行体を `runtime:` として書く。使える実行体が 1 つならそれ、複数なら聞く。`--runtime <実行体>` で指定・`--no-ask` で聞かない。既にある `agent.md` は触らない）→ `data\\config.json` に port（既定 8790。許可するホスト名 `allowHosts` も）→ 場所を覚える → 自動メモリ（3 章）→ 自動起動（8 章。`--no-autostart` で省く）。ワークスペースの場所は `--workspace <dir>` → `HISHO_WORKSPACE` → 覚えた場所の順で決まる。\n - **道具**（`tools\\<名前>\\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`。この PC の HTML を PNG に撮る）。hisho と一緒に入る（別に入れる手順はない）。リマインド・休みの日・保存庫は、道具ではなくエンジンが持つ（ツール `remind_*`・`offday_*`・`archive_search`）。\n   - 道具は名前で呼ぶ。選んだ道具の `bin\\` が、その会話の Bash の PATH に載るので、版ごとにパスが変わっても定義には名前だけを書く。bun が要る（hisho を入れると同梱の bun が入る）。\n   - 道具はエージェントごとに選ぶ：`agent.md` の先頭の `tools: [github-watch, render]`。書かなければ `hisho.tools` の `default: true`。知らない名前は定義の誤り（読めない定義と同じ扱い）。OS に合わないもの（`os` に入っていない）と、エンジンに組み込まれて無くなった `clock`・`chat-archive`（古い定義に残っている）は黙って外す。\ndiff --git a/docs/usage.md b/docs/usage.md\nindex 6dd931ae..1d24abe3 100644\n--- a/docs/usage.md\n+++ b/docs/usage.md\n@@ -6,7 +6,7 @@\n \n | コマンド | 働き |\n |---|---|\n-| `hisho init [dir]` | ワークスペースを作る（`--port`・`--no-autostart`）。打ち直すと、新しいひな形との違いを知らせる |\n+| `hisho init [dir]` | ワークスペースを作る（`--port`・`--no-autostart`・`--runtime <実行体>`・`--no-ask`）。秘書に使う実行体を聞いて `secretary/agent.md` の `runtime:` に書く。打ち直すと、新しいひな形との違いを知らせる |\n | `hisho start` | サーバーを起こす（見守り役が起き、サーバーを子として動かす。タスクトレイにアイコンが出る） |\n | `hisho stop` | 止める |\n | `hisho restart` | 起こし直す。作業の途中だった会話には「続きをやる」が届く |\ndiff --git a/engine/lib/boot/init.ts b/engine/lib/boot/init.ts\nindex e050c7ba..3aef0e0d 100644\n--- a/engine/lib/boot/init.ts\n+++ b/engine/lib/boot/init.ts\n@@ -1,5 +1,7 @@\n // hisho init [dir] ：ワークスペースを作る（ひな形を置く・記録の置き場を作る・場所を覚える・自動メモリ・自動起動）\n-//   hisho init [dir] [--port 8790] [--no-autostart]\n+//   hisho init [dir] [--port 8790] [--no-autostart] [--runtime <実行体>] [--no-ask]\n+// - 秘書の実行体（runtime）は、使える実行体（boot/executables.ts の findExecutables）から決める。1 つだけなら聞かずにそれ、複数なら番号で聞く（--runtime で指定・--no-ask で聞かない）。\n+//   決めた名前は、置いたばかりの secretary/agent.md の先頭設定に runtime: として書き足す。ひな形は上書きしない＝既にある agent.md は触らない（README「更新で入れ替わるのは版と .hisho\\ だけ」）\n // - ひな形は engine/template/ の層（common・claude-code・claude-code-<OS>）に分かれている。互いに重ならない（同じ置き先を 2 つの層に置かない。重なれば何も置かずに止める）。\n //   init は、選んだ層（common・実行体・実行体の OS 版）のファイルを「置き先の名前（.tmpl を外したもの）→ 中身」の 1 つの表にまとめてから置く。OS は init を動かしたときに選ぶ（引数 platform で差し替えられる）。\n //   OS だけで道具に依らない層（common-<OS>）は、要るときに足す（今は無い）\n@@ -11,6 +13,7 @@\n import { createHash } from \"node:crypto\";\n import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from \"node:fs\";\n import { dirname, join, resolve } from \"node:path\";\n+import { createInterface } from \"node:readline/promises\";\n import pkg from \"../../../package.json\" with { type: \"json\" };\n import { baseContext, templateFiles, type TemplateFile } from \"./assets.ts\";\n import { autostartOn } from \"../os/autostart.ts\";\n@@ -24,6 +27,7 @@ import { flagValue, rememberWorkspace, resolveWorkspace } from \"./home.ts\";\n import { readText } from \"../core/read-text.ts\";\n import { CONFIG_VERSION, configIsNewer } from \"../app/config-form.ts\";\n import { die } from \"../core/util.ts\";\n+import { executableLines, findExecutables, type Executable } from \"./executables.ts\";\n \n export const VERSION: string = pkg.version;\n \n@@ -35,7 +39,11 @@ export type InitOptions = {\n   version?: string;\n   platform?: NodeJS.Platform; // OS の層を選ぶ（試験で差し替える。既定は動いている OS）\n   files?: TemplateFile[]; // ひな形の一覧（試験で差し替える。既定は engine/template/）\n+  runtime?: string; // 秘書の実行体（--runtime）。使える実行体の判定を通さず、これを書く\n+  ask?: Ask; // 実行体を聞く口（試験で差し替える）。渡さなければ聞かない＝--no-ask と同じ\n };\n+// 聞き取りの口：質問を出して、利用者の答え（1 行）を返す。答えが無ければ undefined（既定で進む）\n+export type Ask = (question: string) => string | undefined | Promise<string | undefined>;\n export type InitResult = { placed: string[]; differs: string[]; lines: string[] };\n \n const writeNew = (file: string, bytes: Uint8Array) => {\n@@ -43,7 +51,11 @@ const writeNew = (file: string, bytes: Uint8Array) => {\n   writeFileSync(file, bytes, { flag: \"wx\" }); // あれば失敗する（上書きしない）\n };\n \n-export const RUNTIME = \"claude-code\"; // 今の実行体。設定で選ぶ口は作らない（別の実行体は、層を足せば差し込める）\n+export const RUNTIME = \"claude-code\"; // ひな形の層の名前（common・実行体・実行体-OS）。層は今のところこれだけで、秘書の runtime: を選んでも層は変わらない\n+// 秘書の実行体（runtime:）の既定。app/paths.ts の DEFAULT_RUNTIME と同じ値（init はワークスペースが決まる前にも動くので、app 側は読まない）\n+const DEFAULT_SECRETARY_RUNTIME = \"claude-code\";\n+const SECRETARY_AGENT = \"secretary/agent.md\";\n+type Usable = Extract<Executable, { ok: true }>;\n export const layersFor = (platform: string) => [\"common\", RUNTIME, `${RUNTIME}-${platform}`];\n const stripTmpl = (rel: string) => (rel.endsWith(\".tmpl\") ? rel.slice(0, -\".tmpl\".length) : rel);\n \n@@ -94,6 +106,42 @@ export function readInitConfig(file: string): Record<string, unknown> {\n   return j as Record<string, unknown>;\n }\n \n+// 先頭の設定（--- で囲んだ所）に runtime: を 1 行足した本文。すでに書いてあれば足さない（二重に書かない）。設定が無ければ何もしない\n+function withRuntime(text: string, runtime: string): string {\n+  const lines = text.split(\"\\n\");\n+  const end = lines[0]?.trim() === \"---\" ? lines.findIndex((l, i) => i > 0 && l.trim() === \"---\") : -1;\n+  if (end < 0) return text;\n+  if (lines.slice(1, end).some((l) => /^runtime\\s*:/.test(l))) return text;\n+  lines.splice(end, 0, `runtime: ${runtime}`);\n+  return lines.join(\"\\n\");\n+}\n+\n+// 秘書の実行体（runtime）を決める。使えるのが 1 つなら聞かずにそれ、複数なら聞いて選ぶ。聞かないときは既定（claude-code）で、それも使えなければ決めない\n+// 1 つも使えないときは、hisho status と同じ行（[異常] まで）を出して init はそのまま続ける（会話が動かないことだけ知らせる）\n+async function decideRuntime(o: InitOptions, env: NodeJS.ProcessEnv, platform: NodeJS.Platform): Promise<{ runtime?: string; lines: string[] }> {\n+  if (o.runtime) return { runtime: o.runtime, lines: [] };\n+  const list = findExecutables(env, platform);\n+  const usable = list.filter((e): e is Usable => e.ok);\n+  if (usable.length === 0) return { lines: executableLines(list) };\n+  if (usable.length === 1) return { runtime: usable[0].id, lines: [] };\n+  const fallback = usable.find((e) => e.id === DEFAULT_SECRETARY_RUNTIME);\n+  if (!o.ask) {\n+    return fallback\n+      ? { runtime: fallback.id, lines: [] }\n+      : { lines: [`秘書の実行体を決めていない（聞いていないので既定の ${DEFAULT_SECRETARY_RUNTIME} を使うが、使える実行体に無い）。--runtime <実行体> で選ぶか、端末から hisho init を打ち直す`] };\n+  }\n+  const question = [\n+    \"秘書に使う実行体を選んでください（secretary/agent.md の runtime: に書きます）\",\n+    ...usable.map((e, i) => `  ${i + 1}) ${e.label}`),\n+    `番号で答えて Enter（空のまま Enter で ${usable[0].label}）: `,\n+  ].join(\"\\n\");\n+  const answer = ((await o.ask(question)) ?? \"\").trim();\n+  const n = Number(answer);\n+  const picked = answer === \"\" ? usable[0] : Number.isInteger(n) && n >= 1 && n <= usable.length ? usable[n - 1] : usable.find((e) => e.id === answer);\n+  if (picked) return { runtime: picked.id, lines: [] };\n+  return { runtime: usable[0].id, lines: [`答え（${answer}）は選択肢に無いので、${usable[0].label} にした`] };\n+}\n+\n export async function init(o: InitOptions): Promise<InitResult> {\n   const env = o.env ?? process.env;\n   const ws = resolve(o.ws);\n@@ -130,6 +178,19 @@ export async function init(o: InitOptions): Promise<InitResult> {\n   }\n   if (placed.length) lines.push(`ひな形を置いた: ${placed.join(\"・\")}`);\n   if (differs.length) lines.push(`ひな形と違うもの（上書きしていない。置いたときのひな形は ${base}）: ${differs.join(\"・\")}`);\n+\n+  // 秘書の実行体（runtime）。置いたばかりの agent.md にだけ書く（ひな形を上書きしない。既にある agent.md は 1 文字も変えない）\n+  if (placed.includes(SECRETARY_AGENT)) {\n+    const decided = await decideRuntime(o, env, platform);\n+    lines.push(...decided.lines);\n+    const file = join(ws, SECRETARY_AGENT);\n+    const text = readText(file);\n+    const next = decided.runtime ? withRuntime(text, decided.runtime) : text;\n+    if (next !== text) {\n+      writeFileSync(file, next);\n+      lines.push(`秘書の実行体を ${decided.runtime} にした（${SECRETARY_AGENT} の runtime:）`);\n+    }\n+  }\n   const ctx = baseContext(platform, ws); // 置き先の ws で文脈を決める（動いているワークスペースとは限らない）\n   const wrote = writeBase(ws, baseFiles(ctx)); // 決まりの本文（.hisho/）。エンジンのものなので、あれば中身を入れ替える\n   if (wrote.length) lines.push(`決まりの本文を書いた: ${wrote.join(\"・\")}（起動のたびに上書きされる。書き足しは CLAUDE.md へ）`);\n@@ -159,19 +220,35 @@ export async function init(o: InitOptions): Promise<InitResult> {\n   return { placed, differs, lines };\n }\n \n+// 端末に聞く口（--no-ask のときは渡さない）。端末でなければ聞かない（パイプ・CI では聞かずに既定で進む）\n+const askTerminal: Ask = async (question) => {\n+  if (!process.stdin.isTTY) return undefined;\n+  const rl = createInterface({ input: process.stdin, output: process.stdout });\n+  try {\n+    return await rl.question(question);\n+  } finally {\n+    rl.close();\n+  }\n+};\n+\n // hisho init の入口\n export async function initCommand(argv: string[]) {\n   const flags = new Set(argv.filter((a) => a.startsWith(\"--\") && !a.includes(\"=\")).map((a) => a.slice(2)));\n-  const valueOf = new Set([\"--port\", \"--workspace\"]);\n+  const valueOf = new Set([\"--port\", \"--workspace\", \"--runtime\"]);\n   const rest = argv.filter((a, i) => !a.startsWith(\"--\") && !valueOf.has(argv[i - 1]));\n   const dir = rest[0] || flagValue(argv, \"workspace\") || resolveWorkspace(argv);\n-  if (!dir) die(\"使い方: hisho init <ワークスペースにするフォルダ> [--port 8790] [--no-autostart]\");\n+  if (!dir) die(\"使い方: hisho init <ワークスペースにするフォルダ> [--port 8790] [--no-autostart] [--runtime <実行体>] [--no-ask]\");\n   const portText = flagValue(argv, \"port\");\n   const port = portText === undefined ? undefined : Number(portText);\n   if (port !== undefined && !(Number.isInteger(port) && port > 0 && port < 65536)) die(`ポートの番号が正しくない: ${portText}`);\n+  const runtime = flagValue(argv, \"runtime\");\n+  if (runtime !== undefined) {\n+    const usable = findExecutables().filter((e): e is Usable => e.ok); // 使える実行体だけを選ばせる（入っていない名前を書くと、秘書が動かない）\n+    if (!usable.some((e) => e.id === runtime)) die(`実行体「${runtime}」は使えない（使えるのは: ${usable.map((e) => e.id).join(\"・\") || \"なし。Claude Code・Antigravity・Codex のどれも見つからない\"}）`);\n+  }\n   let r: InitResult;\n   try {\n-    r = await init({ ws: dir, port, autostart: !flags.has(\"no-autostart\") });\n+    r = await init({ ws: dir, port, autostart: !flags.has(\"no-autostart\"), runtime, ask: flags.has(\"no-ask\") ? undefined : askTerminal });\n   } catch (e) {\n     if (e instanceof InitStop) die(e.message);\n     throw e;\ndiff --git a/engine/test/init.test.ts b/engine/test/init.test.ts\nindex 197cbf3e..af210733 100644\n--- a/engine/test/init.test.ts\n+++ b/engine/test/init.test.ts\n@@ -18,6 +18,8 @@ const fresh = () => {\n   const dir = join(root, `c${++n}`);\n   const env = { ...process.env, LOCALAPPDATA: join(dir, \"local\"), XDG_DATA_HOME: join(dir, \"local\"), CLAUDE_CONFIG_DIR: join(dir, \"claude\") };\n   delete env.HISHO_WORKSPACE;\n+  // 秘書の実行体（runtime）の聞き取りが、この PC に何が入っているかに左右されないように、PATH と HISHO_* は空にする（実行体を置く試験は、下で PATH を自分で作る）\n+  for (const k of Object.keys(env)) if (/^(path|hisho_(claude|agy|codex))$/i.test(k)) delete env[k];\n   return { ws: join(dir, \"ws\"), env };\n };\n const put = (ws: string, rel: string, text: string) => {\n@@ -169,6 +171,143 @@ const file = (rel: string, text: string) => ({ rel, bytes: async () => new TextE\n const OSES = [\"win32\", \"darwin\", \"linux\"] as const;\n const readWs = (ws: string, rel: string) => readFileSync(join(ws, rel), \"utf8\");\n const lastName = (p: string) => p.split(/[\\\\/]/).pop();\n+const AGENT_MD = \"secretary/agent.md\";\n+const templateAgentMd = readFileSync(join(import.meta.dir, \"..\", \"template\", \"common\", \"secretary\", \"agent.md.tmpl\"), \"utf8\");\n+// PATH に置く実行体のダミー（中身は読まれない。判定は stat だけ）。Windows は .exe を置く\n+const bin = (...names: string[]) => {\n+  const d = join(root, `bin${++n}`);\n+  mkdirSync(d, { recursive: true });\n+  for (const name of names) writeFileSync(join(d, process.platform === \"win32\" ? `${name}.exe` : name), \"x\");\n+  return d;\n+};\n+// 先頭の設定（1 つ目の --- から 2 つ目の --- まで）\n+const settingsOf = (text: string) => text.slice(0, text.indexOf(\"---\", 3));\n+\n+describe(\"秘書の実行体（runtime）の聞き取り\", () => {\n+  test(\"使える実行体が 1 つだけなら、聞かずにそれが secretary/agent.md の先頭設定に書かれる（ひな形の写しは置いたまま）\", async () => {\n+    const { ws, env } = fresh();\n+    env.PATH = bin(\"codex\");\n+    let asked = 0;\n+    const r = await init({ platform: process.platform, version: \"3.0.0\", ws, autostart: false, env, ask: () => (asked++, \"1\") });\n+    expect(asked).toBe(0); // 1 つだけなら聞かない\n+    const text = readWs(ws, AGENT_MD);\n+    expect(settingsOf(text)).toContain(\"runtime: codex\");\n+    expect(text.replace(/^runtime: codex\\n/m, \"\")).toBe(templateAgentMd); // 足したのは runtime: の 1 行だけ\n+    expect(readFileSync(join(baseDir(ws, \"3.0.0\"), \"secretary\", \"agent.md.tmpl\"), \"utf8\")).toBe(templateAgentMd); // 写しには入れない\n+    expect(r.lines.join(\"\\n\")).toContain(\"秘書の実行体を codex にした\");\n+  });\n+\n+  test(\"使える実行体が複数なら選択肢を出し、選んだ runtime を書く（ラベルは判定のもの）\", async () => {\n+    const { ws, env } = fresh();\n+    env.PATH = bin(\"claude\", \"agy\", \"codex\");\n+    let question = \"\";\n+    const ask = (q: string) => {\n+      question = q;\n+      return \"2\";\n+    };\n+    const r = await init({ platform: process.platform, ws, autostart: false, env, ask });\n+    expect(question).toContain(\"1) Claude Code（claude）\");\n+    expect(question).toContain(\"2) Antigravity CLI（agy）\");\n+    expect(question).toContain(\"3) Codex CLI（codex）\");\n+    expect(settingsOf(readWs(ws, AGENT_MD))).toContain(\"runtime: antigravity\");\n+    expect(r.lines.join(\"\\n\")).toContain(\"秘書の実行体を antigravity にした\");\n+  });\n+\n+  test(\"答えが空・選択肢に無いときは 1 番目（既定の claude-code）で進む。選択肢に無い答えは、そう出す\", async () => {\n+    for (const [answer, note] of [\n+      [\"\", false],\n+      [\"9\", true],\n+    ] as const) {\n+      const { ws, env } = fresh();\n+      env.PATH = bin(\"claude\", \"codex\");\n+      const r = await init({ platform: process.platform, ws, autostart: false, env, ask: () => answer });\n+      expect(settingsOf(readWs(ws, AGENT_MD))).toContain(\"runtime: claude-code\");\n+      expect(r.lines.join(\"\\n\").includes(\"選択肢に無い\"), answer).toBe(note);\n+    }\n+  });\n+\n+  test(\"聞かないとき（--no-ask）は、複数あっても既定の claude-code を書く。claude-code が使えなければ書かず、そう出す\", async () => {\n+    const a = fresh();\n+    a.env.PATH = bin(\"claude\", \"codex\");\n+    const r = await init({ platform: process.platform, ws: a.ws, autostart: false, env: a.env }); // ask を渡さない＝聞かない\n+    expect(settingsOf(readWs(a.ws, AGENT_MD))).toContain(\"runtime: claude-code\");\n+    expect(r.lines.join(\"\\n\")).toContain(\"秘書の実行体を claude-code にした\");\n+    // 既定が使えない（antigravity と codex だけ）のときは、黙って別の実行体にしない\n+    const b = fresh();\n+    b.env.PATH = bin(\"agy\", \"codex\");\n+    const r2 = await init({ platform: process.platform, ws: b.ws, autostart: false, env: b.env });\n+    expect(readWs(b.ws, AGENT_MD)).toBe(templateAgentMd);\n+    expect(r2.lines.join(\"\\n\")).toContain(\"秘書の実行体を決めていない\");\n+  });\n+\n+  test(\"使える実行体が 1 つも無ければ、runtime: は書かず、[異常] を知らせて init は完走する\", async () => {\n+    const { ws, env } = fresh(); // PATH を空にした env（実行体は 1 つも無い）\n+    const r = await init({ platform: process.platform, ws, autostart: false, env });\n+    expect(readWs(ws, AGENT_MD)).toBe(templateAgentMd);\n+    expect(r.lines.join(\"\\n\")).toContain(\"[異常] 使える実行体が 1 つも見つからない\");\n+    expect(existsSync(join(ws, \"data\", \"config.json\"))).toBe(true); // 止まらずに最後まで進んでいる\n+  });\n+\n+  test(\"既にある secretary/agent.md は、runtime: が書いてあっても無くても 1 文字も変えない（書けないので聞かない）\", async () => {\n+    for (const custom of [\"---\\nlabel: 秘書\\nruntime: codex\\n---\\n\\n書き足し\\n\", \"---\\nlabel: 秘書\\n---\\n\\n書き足し\\n\"]) {\n+      const { ws, env } = fresh();\n+      env.PATH = bin(\"claude\", \"codex\");\n+      put(ws, AGENT_MD, custom);\n+      let asked = 0;\n+      const r = await init({ platform: process.platform, ws, autostart: false, env, ask: () => (asked++, \"2\") });\n+      expect(readWs(ws, AGENT_MD)).toBe(custom);\n+      expect(asked).toBe(0);\n+      expect(r.lines.join(\"\\n\")).not.toContain(\"秘書の実行体を\");\n+    }\n+  });\n+\n+  test(\"--runtime で指定した実行体は、聞かずにそのまま書く\", async () => {\n+    const { ws, env } = fresh();\n+    env.PATH = bin(\"claude\", \"codex\");\n+    let asked = 0;\n+    const r = await init({ platform: process.platform, ws, autostart: false, env, runtime: \"codex\", ask: () => (asked++, \"1\") });\n+    expect(asked).toBe(0);\n+    expect(settingsOf(readWs(ws, AGENT_MD))).toContain(\"runtime: codex\");\n+    expect(r.lines.join(\"\\n\")).toContain(\"秘書の実行体を codex にした\");\n+  });\n+\n+  test(\"ひな形が runtime: を書いていれば、二重に書かない（選んだ実行体で上書きもしない）\", async () => {\n+    const { ws, env } = fresh();\n+    env.PATH = bin(\"codex\");\n+    const text = \"---\\nlabel: 秘書\\nruntime: antigravity\\n---\\n\\n本文\\n\";\n+    await init({ platform: process.platform, ws, autostart: false, env, files: [file(\"common/secretary/agent.md.tmpl\", text)] });\n+    expect(readWs(ws, AGENT_MD)).toBe(text);\n+  });\n+});\n+\n+// hisho init を子プロセスで動かす（--runtime・--no-ask の読み方と、止まり方を見る）。自動起動は登録しない\n+const MAIN = join(import.meta.dir, \"..\", \"main.ts\");\n+const cliInit = (args: string[], path: string) => {\n+  const d = join(root, `cli${++n}`);\n+  const env: Record<string, string | undefined> = { ...process.env };\n+  for (const k of Object.keys(env)) if (/^(path|hisho_|localappdata|xdg_data_home|claude_config_dir)$/i.test(k)) delete env[k];\n+  Object.assign(env, { PATH: path, LOCALAPPDATA: join(d, \"local\"), XDG_DATA_HOME: join(d, \"local\"), CLAUDE_CONFIG_DIR: join(d, \"claude\") });\n+  const ws = join(d, \"ws\");\n+  const r = Bun.spawnSync([process.execPath, MAIN, \"init\", ws, \"--no-autostart\", ...args], { env, stdout: \"pipe\", stderr: \"pipe\", windowsHide: true });\n+  return { code: r.exitCode, out: r.stdout.toString(), err: r.stderr.toString(), ws };\n+};\n+\n+describe(\"hisho init の --runtime と --no-ask\", () => {\n+  test(\"--runtime <実行体> は、聞かずにその実行体を書く（--no-ask と同じく、選択肢は出さない）\", () => {\n+    const r = cliInit([\"--runtime\", \"codex\", \"--no-ask\"], bin(\"claude\", \"codex\"));\n+    expect(r.err).toBe(\"\");\n+    expect(r.code).toBe(0);\n+    expect(readWs(r.ws, AGENT_MD)).toContain(\"runtime: codex\");\n+    expect(r.out).toContain(\"秘書の実行体を codex にした\");\n+  });\n+\n+  test(\"使える実行体に無い名前は、使える一覧を出して止まる（入っていない実行体を書くと秘書が動かない）\", () => {\n+    const r = cliInit([\"--runtime\", \"antigravity\", \"--no-ask\"], bin(\"claude\", \"codex\"));\n+    expect(r.code).toBe(1);\n+    expect(r.err).toContain(\"実行体「antigravity」は使えない（使えるのは: claude-code・codex）\");\n+    expect(existsSync(join(r.ws, AGENT_MD))).toBe(false); // 何も置いていない\n+  });\n+});\n \n describe(\"ひな形の層\", () => {\n   test(\"層は common・claude-code・claude-code-<OS> の順に選ぶ。実物のひな形は、どの OS でも置き先が重ならず、全部 .tmpl で、層の外にファイルがない\", () => {\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-12T18:58:16Z",
+        "event_type": "pr_diff",
+        "id": "pr-249-diff",
+        "layer": "github-context",
+        "sha": "a645aa4e",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "The reviewer raised a concrete defect. Let me check it in the code before changing anything.\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-95323d7f53ae13b7",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -n '1,60p' engine/lib/adapters/codex/definition.ts; echo \\\"=== agy definition\\\"; sed -n '1,60p' engine/lib/adapters/antigravity/definition.ts\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-849cbd787cba8e36",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -n '100,170p' engine/lib/app/agents.ts; echo \\\"=== registerDriver\\\"; grep -rn \\\"registerDriver\\\" engine/lib --include=*.ts | head\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The reviewer found a real defect: the placed `secretary/agent.md` keeps `model: opus` from the template, which codex/antigravity would pass as their model → secretary won't run. The issue's goal says \"その実行体で秘書が動く\".\n\nI need to verify the claim myself before implementing (the reviewer may be wrong). Let me read:\n- engine/lib/adapters/codex/definition.ts (MODEL_RE, secretaryDefault)\n- engine/lib/adapters/antigravity/definition.ts\n- how model reaches the driver (session/spec.model)\n- engine/lib/app/agents.ts how model is used\n\nThen implement: when the chosen runtime isn't claude-code, replace/remove the `model:` line — write that executable's `secretaryDefault.model` and drop the line if the default has no model; keep `effort`. But careful: `effort: medium` — reviewer says both accept it. Need to verify (does codex definition validate effort? does agy?).\n\nAlso the second point: re-init noise — init itself adds `runtime:` so the file becomes \"ひな形と違うもの\" on every re-init. Reviewer says non-blocking but nice to fix. I should consider fixing it: the `differs` compares placed file to template bytes. After adding runtime line, the placed file differs from template. So on second init, `differs` includes secretary/agent.md for a workspace init itself created. Fix: compare the placed content as init would write it (template + runtime line) against the existing file? Simpler: when deciding `differs`, for the placed SECRETARY_AGENT we could skip comparing... but we can't know the chosen runtime at the compare point (the decision happens after). Hmm.\n\nAlternative: compute the runtime decision *before* the placement loop, then when comparing an existing secretary/agent.md, compare against `withRuntime(template, runtime)`? That's more invasive.\n\nSimpler approach for the noise: on re-init, an existing agent.md that contains `runtime:` — we could compare the existing file to the template *ignoring the runtime line*. I.e. in the differs comparison for SECRETARY_AGENT, strip a `runtime:` line from the existing text before comparing bytes... but the existing text may have a `runtime:` the *user* wrote (deliberately) — then it'd still be counted as \"same\" which is arguably right (the runtime line is init's business).\n\nHmm, cleaner: treat \"the runtime line\" as init's own addition: when comparing, remove a `runtime:` line from both sides. Actually the template has no runtime line, so: compare `template` with `existingWithRuntimeLineRemoved`. But `withRuntime` inserts it; if the user chose a different runtime than the current line, we'd still call it same. Since we never touch an existing file, that's fine and suppresses the false \"differs\".\n\nWait — but should we? If the user manually edited the runtime line to something invalid, \"ひな形と違う\" isn't the right report anyway.\n\nLet me think about how much to do. The reviewer said \"ブロックしませんが… ついでに直せるなら直してください\". Since it's a genuine annoyance caused by my change (init's own write makes every re-init report a difference), I should fix it — it's my change's own fingerprint. Keep it small.\n\nImplementation plan:\n\n1. Move the runtime decision before the placement loop (so the comparison knows it). Actually we need the decision even when agent.md already exists? No — we don't write. Hmm, but for the comparison we need to know \"what init would have written\". We could use the existing file's own runtime line, i.e. strip any `runtime:` line from the existing text before comparing against the template. That avoids needing a decision at all.\n\nSo: in the placement loop, for a file that exists, compare `Buffer.from(bytes)` with the existing bytes; but for SECRETARY_AGENT, compare with the existing text minus a `runtime:` line (and, if I add model rewriting for non-claude-code runtimes, minus/with model too...). Getting complicated.\n\n2. Model fix. When the chosen runtime is not claude-code, the template's `model: opus` must not stay. Write the chosen executable's `secretaryDefault` model, and delete the line if the default has no model. Where does `secretaryDefault` live? In each adapter's definition.ts (claudeDefReader etc.), exposed via DefReader. Is there a boot-side way to get a runtime's secretaryDefault without app/paths.ts? The readers are registered in app (session.ts) at boot via wiring; `secretaryDefault` is part of DefReader (core/agent-types.ts). Boot can import adapters directly (boot may read adapters).\n\nHmm. How much machinery to add? Options:\n\n(a) In init, for non-claude-code runtimes, simply *remove* the `model:` line and keep `effort:` — relying on each driver's default model. Reviewer says \"その実行体の `secretaryDefault` を書き、空なら行を消して実行体の既定に任せます\". What does `secretaryDefault` look like for codex/agy? Let me read those definition files. If codex's secretaryDefault has model undefined, then removing the line = what the default says. If agy's has a model, write it.\n\nBut where does the app apply `secretaryDefault`? In agents.ts: `next.set(SECRETARY, fromRec(SECRETARY) ?? {..., runtime: DEFAULT_RUNTIME, ...d?.secretaryDefault, ...})` — that's only the fallback when there's no agent.md. When an agent.md exists with `model: opus`, the file wins. So exactly the reviewer's point: for codex, the file's model is used.\n\nLet me read the adapters' definition.ts for codex/antigravity to see secretaryDefault and model validation, and check whether `effort: medium` is accepted.\n\nThen decide the minimal correct implementation: probably add to boot a tiny table of per-runtime secretary defaults? That duplicates adapter knowledge in boot — but boot may import adapters (the layer rule allows boot reading adapters). So `init.ts` could import `codexDefReader.secretaryDefault` / `agyDefReader.secretaryDefault`? But then init imports adapter definitions — is that done anywhere in boot? service.ts imports claude-code entry-check. Let me check what's exported from each definition.ts and whether wiring.ts registers readers from a list in boot (then boot already knows their ids).\n\nLet me look at boot/wire.ts or wiring.ts for registerDriver calls — that's where the adapters are listed. If boot already imports all three definitions to register, then importing their secretaryDefault in init is consistent.\n\nSimplest and most in keeping: in `init()`, after placing, when runtime !== \"claude-code\", rewrite the front matter: drop the `model:` line (Claude Code 用の値なので) and keep everything else. Then the executable's own default applies... but for agy, does the app apply a default model when the file has none? Let's check: with no model in the file, `agents.ts` `toAgent` sets `model: t.model` = undefined → `spec.model` undefined → driver passes no `--model` → the CLI's own default. That's \"the executable's default\", not `secretaryDefault`. The issue's constraint says 秘書の既定は各実行体の secretaryDefault が効く現行の仕組みを変えない — meaning don't touch those. But does the current mechanism apply secretaryDefault when agent.md lacks model? Let me check agents.ts more carefully (lines 110-160) — maybe `read(dir, meta)` merges defaults.\n\nI need to read the code rather than speculate. Let me read:\n- engine/lib/app/agents.ts around 100-160\n- engine/lib/adapters/codex/definition.ts\n- engine/lib/adapters/antigravity/definition.ts\n- engine/lib/boot/wiring.ts (registerDriver)\n- engine/lib/app/session.ts agentSpec / how model/effort flow to driver\n- codex driver line ~124 `-m`\n\nLet me batch these reads.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_6d1b7c60-ec77-48b4-be84-d98699bb8c89",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"// Codex のエージェント定義の読み方：model・effort の検証と、起動の欄（yolo・sandbox）。\\n// codex には agent 別の許可 settings が無いので、agent ごとに変えられるのは、この定義の欄だけ\\nimport type { DefReader } from \\\"../../core/agent-types.ts\\\";\\nimport { sha } from \\\"../../core/util.ts\\\";\\n\\n// driver.ts が読む、起動の指定（LaunchSpec.driverConfig）\\nexport type CodexSandbox = \\\"read-only\\\" | \\\"workspace-write\\\" | \\\"danger-full-access\\\";\\nexport type CodexConfig = { yolo?: boolean; sandbox?: CodexSandbox };\\n\\nexport const EFFORTS = [\\\"minimal\\\", \\\"low\\\", \\\"medium\\\", \\\"high\\\"];\\nconst SANDBOXES: CodexSandbox[] = [\\\"read-only\\\", \\\"workspace-write\\\", \\\"danger-full-access\\\"];\\n// model は codex の model の名前（gpt-5-codex など）。書かなければ codex の今の設定\\nexport const MODEL_RE = /^[A-Za-z0-9._-]{1,80}$/;\\n\\nconst modelOf = (v: unknown) => (typeof v === \\\"string\\\" && MODEL_RE.test(v.trim()) ? v.trim() : undefined);\\nconst effortOf = (v: unknown) => (typeof v === \\\"string\\\" && EFFORTS.includes(v.trim().toLowerCase()) ? v.trim().toLowerCase() : undefined);\\nconst sandboxOf = (v: unknown): CodexSandbox | undefined => (typeof v === \\\"string\\\" && SANDBOXES.includes(v.trim() as CodexSandbox) ? (v.trim() as CodexSandbox) : undefined);\\n// --dangerously-bypass-approvals-and-sandbox を渡すか。既定（書かなければ）は渡さない\\nconst yoloOf = (v: unknown): boolean => v === true;\\nconst configOf = (yolo: boolean, sandbox?: CodexSandbox): CodexConfig => ({ ...(yolo ? { yolo: true as const } : {}), ...(sandbox ? { sandbox } : {}) });\\nconst sigOf = (c: CodexConfig) => sha(JSON.stringify(c));\\n\\nconst configIn = (driverConfig: unknown): CodexConfig => {\\n  const c = (driverConfig ?? {}) as CodexConfig;\\n  return configOf(yoloOf(c.yolo), sandboxOf(c.sandbox));\\n};\\n\\nexport const codexDefReader: DefReader = {\\n  watched: [], // agent.md のほかに読み直す定義のファイルは無い\\n  empty: { driverConfig: configOf(false), sig: sigOf(configOf(false)) },\\n  secretaryDefault: {}, // model・effort を書かなければ codex の既定\\n  read(_dir, meta) {\\n    const driverConfig = configOf(yoloOf(meta.yolo), sandboxOf(meta.sandbox));\\n    return { model: modelOf(meta.model), effort: effortOf(meta.effort), driverConfig, sig: sigOf(driverConfig) };\\n  },\\n  restore(_dir, saved) {\\n    const driverConfig = configIn(saved.driverConfig);\\n    return { driverConfig, sig: sigOf(driverConfig) };\\n  },\\n  persist(c) {\\n    return { driverConfig: configIn(c) };\\n  },\\n};\\n=== agy definition\\n// Antigravity のエージェント定義の読み方：model・effort の検証と既定、起動の欄（skipPermissions）。\\n// agy には agent 別の許可 settings が無い（#214 の調査）ので、agent ごとに変えられるのは、この定義の欄だけ\\nimport type { DefReader } from \\\"../../core/agent-types.ts\\\";\\nimport { sha } from \\\"../../core/util.ts\\\";\\n\\n// driver.ts が読む、起動の指定（LaunchSpec.driverConfig）\\nexport type AntigravityConfig = { skipPermissions?: boolean };\\n\\nexport const EFFORTS = [\\\"low\\\", \\\"medium\\\", \\\"high\\\", \\\"xhigh\\\", \\\"max\\\"];\\n// model は agy models が出す slug（gemini-4-hydrogen-high など）。書かなければ agy の今の設定\\nexport const MODEL_RE = /^[A-Za-z0-9._-]{1,80}$/;\\n\\nconst modelOf = (v: unknown) => (typeof v === \\\"string\\\" && MODEL_RE.test(v.trim()) ? v.trim() : undefined);\\nconst effortOf = (v: unknown) => (typeof v === \\\"string\\\" && EFFORTS.includes(v.trim().toLowerCase()) ? v.trim().toLowerCase() : undefined);\\n// --dangerously-skip-permissions を渡すか。既定（書かなければ）は渡さない\\nconst skipOf = (v: unknown): boolean => v === true;\\nconst configOf = (skip: boolean): AntigravityConfig => (skip ? { skipPermissions: true } : {});\\nconst sigOf = (c: AntigravityConfig) => sha(JSON.stringify(c));\\n\\nexport const antigravityDefReader: DefReader = {\\n  watched: [], // agent.md のほかに読み直す定義のファイルは無い\\n  empty: { driverConfig: configOf(false), sig: sigOf(configOf(false)) },\\n  secretaryDefault: {}, // model・effort を書かなければ agy の既定（agy models の今の選択）\\n  read(_dir, meta) {\\n    const driverConfig = configOf(skipOf(meta.skipPermissions));\\n    return { model: modelOf(meta.model), effort: effortOf(meta.effort), driverConfig, sig: sigOf(driverConfig) };\\n  },\\n  restore(_dir, saved) {\\n    const driverConfig = configOf(skipOf((saved.driverConfig as AntigravityConfig | undefined)?.skipPermissions));\\n    return { driverConfig, sig: sigOf(driverConfig) };\\n  },\\n  persist(c) {\\n    return { driverConfig: configOf(skipOf((c as AntigravityConfig | undefined)?.skipPermissions)) };\\n  },\\n};\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":195}",
+      "tool_call_id": "chatcmpl-tool-95323d7f53ae13b7"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"  try {\\n    const fileText = readFileSync(file, \\\"utf8\\\");\\n    bom = fileText.charCodeAt(0) === 0xfeff ? \\\"\\\\ufeff\\\" : \\\"\\\"; // メモ帳が付けた BOM は書き戻しても残す（setLabel と同じ）\\n    raw = stripBom(fileText);\\n  } catch {\\n    throw new Error(`定義（${defRel(name)}）が読めないので、PJ は付け替えられない`);\\n  }\\n  const next = withPj(raw, pj);\\n  if (next !== raw) writeFileSync(file, `${bom}${next}`);\\n  reloadDefs();\\n}\\n\\n// agent.md などを書き換えたあとの読み直し（呼ぶ側の列が、事件の扱い（DefEvents）つきで渡す）。\\n// 見回り（boot/server.ts の poll）も同じ読み直しをするので、渡されていなければ次の見回りで反映される\\nlet reloadDefs: () => void = () => {};\\nexport const setDefReload = (fn: () => void) => void (reloadDefs = fn);\\n\\n// 最後に読めた定義（session.json の控え。settings.json の中身も含む）から組み立てる。skills\\\\ などは今のフォルダのものを使う\\nfunction fromRec(name: string): Agent | undefined {\\n  const t = rec(name).def;\\n  if (!t) return undefined;\\n  const runtime = t.runtime ?? DEFAULT_RUNTIME;\\n  const reader = readers.get(runtime);\\n  if (!reader) return undefined;\\n  const c = reader.restore(agentDir(name), t);\\n  const tools = restoreTools(t.tools);\\n  return { name, label: t.label, pj: t.pj ?? \\\"\\\", purpose: t.purpose ?? \\\"\\\", body: t.body, runtime, model: t.model, effort: t.effort, tools, driverConfig: c.driverConfig, procSig: procSigOf(runtime, c.sig, tools) };\\n}\\n\\nfunction names(): string[] {\\n  const out = existsSync(join(agentDir(SECRETARY), \\\"agent.md\\\")) ? [SECRETARY] : [];\\n  try {\\n    for (const d of readdirSync(AGENTS_DIR, { withFileTypes: true }))\\n      if (d.isDirectory() && NAME_RE.test(d.name) && d.name !== SECRETARY && existsSync(join(AGENTS_DIR, d.name, \\\"agent.md\\\"))) out.push(d.name);\\n  } catch {}\\n  return out;\\n}\\n\\nfunction readOne(name: string): Agent {\\n  const dir = agentDir(name);\\n  const raw = readText(join(dir, \\\"agent.md\\\")).replace(/\\\\r\\\\n/g, \\\"\\\\n\\\");\\n  const m = raw.match(/^---\\\\n([\\\\s\\\\S]*?)\\\\n---\\\\n?([\\\\s\\\\S]*)$/);\\n  const meta: any = m ? (Bun.YAML.parse(m[1]) ?? {}) : {};\\n  if (typeof meta !== \\\"object\\\" || Array.isArray(meta)) throw new Error(\\\"先頭の設定が「名前: 値」の形になっていない\\\");\\n  const runtime = typeof meta.runtime === \\\"string\\\" && meta.runtime.trim() ? meta.runtime.trim() : DEFAULT_RUNTIME;\\n  const c = readerOf(runtime).read(dir, meta);\\n  const tools = toolsOf(meta.tools);\\n  return {\\n    name,\\n    label: cleanLabel(meta.label, name),\\n    pj: cleanPj(meta.pj),\\n    purpose: String(meta.purpose ?? \\\"\\\").slice(0, 200),\\n    body: withBase(name, (m ? m[2] : raw).trim()),\\n    runtime,\\n    model: c.model,\\n    effort: c.effort,\\n    tools,\\n    driverConfig: c.driverConfig,\\n    procSig: procSigOf(runtime, c.sig, tools),\\n  };\\n}\\n\\n// 画面から表示名（定義の label の行）を変える。書き換えるのは先頭の --- の囲みの中の label: の行だけで、ほかの行・本文には触れない。\\n// 読み直しと配信は見回し（boot/server.ts の poll → loadAgents → changed）に任せる：ここから直に loadAgents を呼ぶと、動いている会話への「定義が変わった」の知らせが届かない\\nexport function setLabel(name: string, raw: unknown) {\\n  const cur = agents.get(name);\\n  if (!cur) throw new Error(`${name} はいません`);\\n  const label = tidyLabel(raw);\\n  if (!label) throw new Error(\\\"名前が空です\\\");\\n  if ([...label].length > 40) throw new Error(\\\"名前が長すぎます（40 文字まで）\\\");\\n  if (label === cur.label) return;\\n=== registerDriver\\nengine/lib/boot/wire.ts:16:import { coreEvents, registerDriver } from \\\"../app/session.ts\\\";\\nengine/lib/boot/wire.ts:23:registerDriver(claudeDriver({ transcriptPath: transcriptPathOf(claude, ROOT), claudeDir: claude, os: processHost }), claudeDefReader);\\nengine/lib/boot/wire.ts:34:registerDriver(antigravityDriver({ homes: agentHomes, os: processHost }), antigravityDefReader);\\nengine/lib/boot/wire.ts:35:registerDriver(codexDriver({ homes: agentHomes, os: processHost }), codexDefReader);\\nengine/lib/app/session.ts:67:export function registerDriver(d: RuntimeDriver, reader: DefReader) {\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":183}",
+      "tool_call_id": "chatcmpl-tool-849cbd787cba8e36"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a3bbd83306aa1bd9",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -n \\\"model\\\" engine/lib/adapters/codex/driver.ts engine/lib/adapters/antigravity/driver.ts | head -20\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Confirmed the reviewer's finding:\n\n- `codexDefReader.read`: `model: modelOf(meta.model)` — `MODEL_RE = /^[A-Za-z0-9._-]{1,80}$/` matches \"opus\" → model = \"opus\" → codex gets `-m opus`.\n- `antigravityDefReader.read`: same, `--model opus`.\n- `secretaryDefault: {}` for both codex and agy — so their defaults are \"no model, no effort\" (CLI default). Meaning: when choosing codex/agy, the file should have neither model nor effort... but the reviewer says effort medium is fine for both (codex EFFORTS includes \"medium\"; agy EFFORTS includes \"medium\"). So effort: medium is accepted by both — but `secretaryDefault` is `{}` for them, meaning the *current mechanism's default* is no effort. However the template always writes `effort: medium`, and that's a valid value for both, so keeping it is harmless and arguably good (medium effort). The reviewer says keep effort.\n\nSo the fix: when the chosen runtime isn't claude-code, remove the `model:` line from the placed agent.md (Claude Code 用の `opus` は他では意味が無く、渡すと起動に失敗する). What about `secretaryDefault`? It's `{}` for both codex and agy, so \"write the default model; if empty, delete the line\" = delete the line for both. So the implementation: for non-claude-code runtimes, delete the `model:` line from the front matter.\n\nBut what if a future runtime has a secretaryDefault with a model? Where would init get it? Boot can import adapter definitions (`codexDefReader.secretaryDefault`). Hmm, but for now both are `{}`. The clean general rule using the real source of truth:\n\n```ts\n// runtime ごとの秘書の既定（各実行体の definition.ts）。ひな形は claude-code の値（model: opus / effort: medium）なので、\n// ほかの実行体を選んだときは、その実行体が読む値だけを残す\n```\n\nImplementation approach: I need the DefReader.secretaryDefault of the chosen runtime inside init (boot). Importing all three definition.ts files into init.ts would pull adapters/claude-code/definition.ts etc. — boot may read adapters, fine. But is there a lighter way? `secretaryDefault` is only used by agents.ts when there's no agent.md.\n\nOption A (simple, data-free): for runtime !== \"claude-code\", drop `model:`. Keep `effort:` only if the chosen runtime accepts it... For both codex and agy, \"medium\" is in EFFORTS. If a future runtime didn't accept it, the value would be dropped by `effortOf` (returns undefined) — silently ignored, no breakage. So dropping only `model:` is safe: unknown effort values are simply ignored by the readers (effortOf returns undefined), whereas model is only regex-validated, so `opus` passes the regex and reaches the CLI (that's the bug).\n\nSo the real hazard is model names: they pass a permissive regex and get passed to a different CLI. The durable fix: for a runtime other than claude-code, don't leave claude-code's `model:` behind.\n\nHow to know \"claude-code's value\"? Simplest honest rule: the template's front matter is written for claude-code (the layer's runtime = RUNTIME). When the chosen runtime differs from RUNTIME, remove `model:` (and, to be consistent, keep effort). Hmm — should I also remove `effort`? `medium` is accepted by all three; but is `effort` semantics right for codex? EFFORTS for codex: minimal/low/medium/high → medium ok. agy: low/medium/high/xhigh/max → medium ok. So keep effort (reviewer's read too).\n\nBut a cleaner rule that matches the reviewer's suggestion: use each runtime's `secretaryDefault` from its definition reader. Then for codex/agy (`{}`) → no model, no effort written → both are the CLI default. Then the \"effort: medium\" would be dropped too — the reviewer explicitly said effort can stay (\"`effort: medium` は codex・antigravity のどちらも受け付けるので残せます\"), and the issue's constraint says don't change the effort default (#238 made claude-code medium). If I dropped effort for codex, the secretary on codex would run at codex's default effort — a behaviour change of the \"既定\" mechanism the issue says not to touch? No... the file's effort is what the user gets. Hmm.\n\nDecision: minimal, defensible, one rule:\n- Keep the placed front matter as the template has it, except: when the chosen runtime is not the template's runtime (claude-code), drop the `model:` line, because that model name belongs to Claude Code and would be passed to a different CLI. Keep `effort:` — all three readers accept `medium`, and an unaccepted value is dropped by the readers anyway.\n\nAnd add a comment saying why (the trap: model passes the permissive MODEL_RE and reaches `-m`/`--model` of another CLI).\n\nHmm, but what if the user's chosen runtime is claude-code → keep model: opus (as now).\n\nWhat if a future executable wants a model? Then it'd need its secretaryDefault written — but that mechanism (agents.ts fallback) only applies when agent.md is missing entirely. Out of scope; my comment can point at that.\n\nNow, how does this interact with the `withRuntime` helper? Extend it into a \"the front matter init writes\" function:\n\n```ts\n// 置いたばかりの秘書の定義の先頭設定を、選んだ実行体に合わせる：\n// runtime: を 1 行足し、実行体が違えばひな形の model:（Claude Code の値）を消す\nfunction withRuntime(text: string, runtime: string): string\n```\nRename to `forRuntime`? Keep `withRuntime` but add model handling? The name would then be misleading. Let me rename to `settingsFor(text, runtime)`? Hmm. Name it `placeRuntime`? I'd go with:\n\n```ts\n// 置いたばかりの秘書の定義（先頭設定）を、選んだ実行体に合わせた本文にする。runtime: を 1 行足し、ひな形の model: は\n// Claude Code の値なので、ほかの実行体を選んだときは消す（codex は -m、agy は --model にそのまま渡してしまい、秘書が起動しない）。\n// すでに runtime: が書いてあれば何もしない（二重に書かない）。設定が無ければ何もしない\nfunction withRuntime(text: string, runtime: string): string {\n```\n\nImplementation: parse the front matter lines, collect indices. Rules:\n- if no front matter → return text.\n- if front matter already has runtime: → return text (don't touch; template owns it).\n- insert `runtime: ${runtime}` before closing `---`.\n- if runtime !== RUNTIME: remove lines matching /^model\\s*:/ in the front matter.\n\nWait, but if runtime !== RUNTIME we drop the model. What if the template's model were actually a codex model? The template is claude-code's (it's in the `common` layer used by all, but authored for claude-code: `model: opus`). Since the template is a single shared layer, the model there is Claude Code's. Comment explains.\n\nHmm, one subtlety: should `effort` stay for codex? Yes per above.\n\nNow — is `opus` really going to break codex hard? Reviewer says codex passes `-m opus`; presumably codex errors \"model not found\". We can't verify on this machine (no codex installed). Honesty: state in the PR that I verified by reading the readers/drivers and by a test asserting the placed settings has no `model:` for codex; the actual CLI failure isn't reproduced here. Good.\n\nLet me look at codex driver line ~124 and session spec to confirm model is passed, and also check `model` used in agy driver line 75. Quick grep.\n\nThen the second finding: re-init noise. My change adds a `runtime:` line to the placed agent.md, so on the next init the file differs from the template → \"ひな形と違うもの: secretary/agent.md\". Every workspace init created would report that forever. Fix options:\n\n(A) Compare for SECRETARY_AGENT against the template with the runtime line applied using... which runtime? The one already in the file. Simplest: when comparing an existing `secretary/agent.md`, ignore its `runtime:` line (and, symmetric with the model drop, ignore a missing `model:` line when the file's runtime isn't claude-code?). Hmm, model complicates: with codex chosen, the file lacks `model:` → differs from template.\n\nSo the comparison should be: \"the existing file equals what init would have written\". init's write = `withRuntime(template, existingRuntime)` where existingRuntime is the file's own runtime line... circular but well-defined: take the existing file's runtime; if it has one, compute `withRuntime(templateText, thatRuntime)` and compare with the existing text. That handles both runtime and model lines, exactly, with one rule: \"the file init itself wrote is not a difference\".\n\nBut careful: the existing file may have user edits in the body → still differs (correct). And if the user's file has no `runtime:` line (e.g. from an older init), then `withRuntime(template, ???)` isn't defined → compare raw bytes (as now) → differs only if the user changed something. Fine: for a file with no runtime line, we can't know; compare as today.\n\nHmm, but wait: an existing file with no runtime line that equals the template exactly → same as today (no difference) — good.\n\nLet me formalize: in the placement loop, when `to === SECRETARY_AGENT` and the file exists:\n```ts\nconst runtime = runtimeIn(existingText);           // 先頭設定の runtime:\nif (runtime) now = Buffer.from(withRuntime(templateText, runtime))  // init が書いたものと比べる\n```\nSo `differs` won't include it. This requires the template text at compare time (we have `bytes`).\n\nIs this over-engineering? The reviewer flagged it as non-blocking. It's my change's artifact, and reporting a user's file as \"changed\" when they didn't touch it is exactly the kind of noise that erodes the \"differs\" signal. I'll fix it with the small rule above.\n\nImplementation detail: `withRuntime` needs the template text (string) and the existing file's runtime. So:\n\n```ts\n// 既存の secretary/agent.md が「init が書いたもの」と同じか（runtime: を init が足すので、ひな形と直接は比べられない）\n```\nLet me restructure the loop minimally:\n\nCurrent loop:\n```ts\n  for (const p of table) {\n    const bytes = await p.bytes();\n    const to = join(ws, p.to);\n    if (existsSync(to)) {\n      let now: Buffer | null = null;\n      try { now = readFileSync(to); } catch (e) { ...警告... }\n      if (now && !Buffer.from(bytes).equals(now)) differs.push(p.to);\n    } else { writeNew(to, bytes); placed.push(p.to); }\n    if (keepBase) writeNew(join(base, p.src), bytes);\n  }\n```\n\nNew:\n```ts\n    if (existsSync(to)) {\n      let now: Buffer | null = null;\n      try { now = readFileSync(to); } catch (e) { ... }\n      if (now && !Buffer.from(placedBytes(p.to, bytes, now)).equals(now)) differs.push(p.to);\n```\nwith a helper:\n```ts\n// ひな形と今あるファイルを比べるための、置くはずだった中身。秘書の定義だけは、init が先頭設定に runtime: を足す（と、実行体が違えば model: を消す）ので、\n// 今あるファイルの runtime: で組み立て直してから比べる（利用者が何も直していないのに「ひな形と違う」と出さない）\nfunction wouldPlace(to: string, template: Uint8Array, now: Buffer): Uint8Array {\n  if (to !== SECRETARY_AGENT) return template;\n  const runtime = runtimeOf(now.toString(\"utf8\"));\n  return runtime ? Buffer.from(withRuntime(Buffer.from(template).toString(\"utf8\"), runtime)) : template;\n}\n```\nAnd `runtimeOf(text): string | undefined` reads the front matter's `runtime:`.\n\nHmm, this adds a function and a branch. Is there a simpler formulation? Alternative: define `withRuntime` to also be idempotent w.r.t. removing model, and compare `withRuntime(template, runtimeOf(now))`... yes that's what I have.\n\nSimpler alternative: strip init's own additions from BOTH sides before comparing: i.e. compare `strip(now)` vs `strip(template)` where strip removes `runtime:` lines and, when the file's runtime isn't claude-code, removes `model:` lines from the template. That's basically the same complexity.\n\nI'll go with `wouldPlace`. But hmm — do I need the model handling inside `withRuntime` for the comparison? Yes: for codex, init writes template minus model + runtime; the existing file equals that → comparison must reproduce it.\n\nLet me now write the code:\n\n```ts\n// 先頭の設定（--- で囲んだ所）の中の、名前が name の行\nconst settingsEnd = (lines: string[]) => (lines[0]?.trim() === \"---\" ? lines.findIndex((l, i) => i > 0 && l.trim() === \"---\") : -1);\nconst runtimeOf = (text: string) => { ... }\n```\n\nLet me write it concretely:\n\n```ts\n// 先頭の設定（--- で囲んだ所）の行の範囲。設定が無ければ null\nfunction frontMatter(text: string): { lines: string[]; from: number; to: number } | null {\n  const lines = text.split(\"\\n\");\n  if (lines[0]?.trim() !== \"---\") return null;\n  const to = lines.findIndex((l, i) => i > 0 && l.trim() === \"---\");\n  return to < 0 ? null : { lines, from: 1, to };\n}\nconst settingValue = (text: string, name: string) => {\n  const fm = frontMatter(text);\n  if (!fm) return undefined;\n  const line = fm.lines.slice(fm.from, fm.to).find((l) => new RegExp(`^${name}\\\\s*:`).test(l));\n  return line?.slice(line.indexOf(\":\") + 1).trim() || undefined;\n};\n\n// 置いたばかりの秘書の定義（先頭設定）を、選んだ実行体に合わせる。runtime: を 1 行足す。\n// ひな形の model: は Claude Code のもので、ほかの実行体はそれをそのまま -m／--model に渡して起動に失敗するので、実行体が違えば消す（effort は 3 つとも受け付けるので残す）。\n// すでに runtime: が書いてあれば、ひな形の設定に任せる（二重に書かない）。設定が無ければ何もしない\nfunction withRuntime(text: string, runtime: string): string {\n  const fm = frontMatter(text);\n  if (!fm) return text;\n  if (settingValue(text, \"runtime\")) return text;\n  const lines = fm.lines.slice();\n  const drop = runtime === RUNTIME ? [] : fm.lines.slice(fm.from, fm.to).filter((l) => /^model\\s*:/.test(l));\n  ...\n}\n```\nGetting long. Simpler with index removal:\n\n```ts\nfunction withRuntime(text: string, runtime: string): string {\n  const lines = text.split(\"\\n\");\n  const to = lines[0]?.trim() === \"---\" ? lines.findIndex((l, i) => i > 0 && l.trim() === \"---\") : -1;\n  if (to < 0) return text; // 先頭の設定が無い（ひな形が違う）→ 何もしない\n  const settings = lines.slice(1, to);\n  if (settings.some((l) => /^runtime\\s*:/.test(l))) return text; // ひな形が決めている → 二重に書かない\n  const kept = runtime === RUNTIME ? settings : settings.filter((l) => !/^model\\s*:/.test(l)); // Claude Code の model は他では通らない\n  lines.splice(1, to - 1, ...kept, `runtime: ${runtime}`);\n  return lines.join(\"\\n\");\n}\n```\n`splice(1, to-1, ...kept, runtimeLine)` replaces lines[1..to-1] with kept + runtime line, then the closing `---` stays at the end. \n\nAnd `runtimeOf`:\n```ts\n// 先頭設定の runtime:（無ければ undefined）\nfunction runtimeOf(text: string): string | undefined {\n  const lines = text.split(\"\\n\");\n  const to = lines[0]?.trim() === \"---\" ? lines.findIndex((l, i) => i > 0 && l.trim() === \"---\") : -1;\n  if (to < 0) return undefined;\n  const line = lines.slice(1, to).find((l) => /^runtime\\s*:/.test(l));\n  return line?.slice(line.indexOf(\":\") + 1).trim() || undefined;\n}\n```\nDuplicated front-matter scanning. Extract a tiny helper:\n\n```ts\n// 先頭の設定（--- で囲んだ所）の中の行（設定が無ければ空）\nconst settingsLines = (text: string) => {\n  const lines = text.split(\"\\n\");\n  const to = lines[0]?.trim() === \"---\" ? lines.findIndex((l, i) => i > 0 && l.trim() === \"---\") : -1;\n  return to < 0 ? [] : lines.slice(1, to);\n};\nconst valueOf = (lines: string[], name: string) => {\n  const line = lines.find((l) => new RegExp(`^${name}\\\\s*:`).test(l));\n  return line ? line.slice(line.indexOf(\":\") + 1).trim() || undefined : undefined;\n};\n```\nHmm, `valueOf` as a name conflicts with the local `valueOf` in initCommand — different scopes; but confusing. Name it `settingOf`.\n\nThen:\n```ts\nfunction withRuntime(text: string, runtime: string): string {\n  const lines = text.split(\"\\n\");\n  const to = ... // need the closing index again\n```\nFor splice I need the index. Let me make the helper return both:\n\n```ts\n// 先頭の設定（--- で囲んだ所）。行と、閉じる --- の行番号。設定が無ければ null\nconst frontMatter = (text: string) => {\n  const lines = text.split(\"\\n\");\n  const end = lines[0]?.trim() === \"---\" ? lines.findIndex((l, i) => i > 0 && l.trim() === \"---\") : -1;\n  return end < 0 ? null : { lines, end, settings: lines.slice(1, end) };\n};\nconst settingOf = (settings: string[], name: string) => {\n  const line = settings.find((l) => new RegExp(`^${name}\\\\s*:`).test(l));\n  return line?.slice(line.indexOf(\":\") + 1).trim() || undefined;\n};\n\n// 置いたばかりの秘書の定義に、選んだ実行体を書いた本文。…\nfunction withRuntime(text: string, runtime: string): string {\n  const fm = frontMatter(text);\n  if (!fm || settingOf(fm.settings, \"runtime\")) return text;\n  // ひな形の model: は Claude Code の名前（opus）で、codex・agy はそれをそのまま -m／--model に渡して起動に失敗する。effort は 3 つとも受け付けるので残す\n  const kept = runtime === RUNTIME ? fm.settings : fm.settings.filter((l) => !/^model\\s*:/.test(l));\n  fm.lines.splice(1, fm.end - 1, ...kept, `runtime: ${runtime}`);\n  return fm.lines.join(\"\\n\");\n}\n\n// 今ある secretary/agent.md の runtime:（init が足したもの。無ければ undefined）\nconst runtimeOf = (text: string) => { const fm = frontMatter(text); return fm ? settingOf(fm.settings, \"runtime\") : undefined; };\n```\n\nAnd `wouldPlace`:\n```ts\n// 今あるファイルと比べるための「置くはずだった中身」。秘書の定義だけは init が先頭設定を書き換えるので、今あるファイルの runtime: で組み立て直して比べる\n// （利用者が何も直していないファイルを「ひな形と違う」と出さない）\nconst sameAsTemplate = (to: string, template: Uint8Array, now: Buffer) => {\n  if (to !== SECRETARY_AGENT) return Buffer.from(template).equals(now);\n  const runtime = runtimeOf(now.toString(\"utf8\"));\n  return runtime ? Buffer.from(withRuntime(Buffer.from(template).toString(\"utf8\"), runtime)).equals(now) : Buffer.from(template).equals(now);\n};\n```\n\nThen in the loop: `if (now && !sameAsTemplate(p.to, bytes, now)) differs.push(p.to);`\n\nNow also: `writeFileSync(file, next)` where next = withRuntime(text, runtime) — and the \"did it change\" check remains.\n\nWait: careful about the `else` branch in init — if the file was placed and runtime is available, `withRuntime` may return the same text when the template already has a runtime → no write, no message. Fine.\n\nThird consideration: the ordering. `differs` is computed in the loop before the runtime decision; the comparison uses the *existing* file's runtime line — no decision needed. \n\nNow the test for the model fix:\n- codex chosen → placed settings has no `model:`, has `effort: medium` (template's), and `runtime: codex`.\n- The exact-text assertion in my first test (`text.replace(/^runtime: codex\\n/m, \"\") === templateAgentMd`) will now FAIL for codex because model is dropped. Must update: for codex: `text` should equal template with `model: opus\\n` removed and `runtime: codex` added. Write the assertion as:\n  `expect(text).toBe(templateAgentMd.replace(\"model: opus\\n\", \"\").replace(\"tools: [github-watch, render]\", \"tools: [github-watch, render]\\nruntime: codex\"))` — brittle. Better: assert settings contain runtime: codex, no `model:`, and `effort: medium`, plus body unchanged (`text.slice(text.indexOf(\"\\n---\", 3))` equals the template's tail). Let me do:\n\n```ts\nconst settings = settingsOf(text);\nexpect(settings).toContain(\"runtime: codex\");\nexpect(settings).not.toContain(\"model:\");           // Claude Code の opus は持ち込まない\nexpect(settings).toContain(\"effort: medium\");       // 3 つの実行体とも受け付ける\nexpect(text.slice(text.indexOf(\"---\", 3))).toBe(templateAgentMd.slice(templateAgentMd.indexOf(\"---\", 3))); // 本文はひな形のまま\n```\n\n- claude-code chosen (e.g. --no-ask default in a claude+codex PATH) → keeps `model: opus`. Add assertion to the --no-ask test: `expect(settingsOf(...)).toContain(\"model: opus\")`.\n\nAlso a test for the re-init noise fix:\n```ts\ntest(\"init が自分で足した runtime: を、次の init が「ひな形と違う」と言わない（利用者が直したときだけ言う）\", async () => {\n  const { ws, env } = fresh();\n  env.PATH = bin(\"codex\");\n  await init({ platform: process.platform, ws, autostart: false, env });\n  const r = await init({ platform: process.platform, ws, autostart: false, env });\n  expect(r.differs).not.toContain(AGENT_MD);\n  // 本文を利用者が書き足したら、そう言う\n  appendFileSync? -> put(ws, AGENT_MD, readWs(ws, AGENT_MD) + \"\\n書き足し\\n\");\n  const r2 = await init({...});\n  expect(r2.differs).toContain(AGENT_MD);\n});\n```\n\nAlso verify the model fix means the secretary could actually run on codex — I can approximately verify the definition reader path: `codexDefReader.read(dir, meta)`? Reading the agent.md with the reader requires YAML parse — could test via `readOne`? That's app-side (agents.ts) which boot tests can import? The test file could import codexDefReader + parse YAML in the test to assert `model === undefined`. That's a stronger end-to-end check of \"the runtime gets no bad model\". Let me add to the codex test:\n\n```ts\nimport { codexDefReader } from \"../lib/adapters/codex/definition.ts\";\n...\nconst meta = Bun.YAML.parse(settingsOf(text).replace(/^---\\n/, \"\")); // hmm settingsOf includes trailing\nconst c = codexDefReader.read(join(ws, \"secretary\"), meta);\nexpect(c.model).toBeUndefined();      // codex に opus を渡さない（-m opus で起動しない）\nexpect(c.effort).toBe(\"medium\");\n```\nThis directly proves the reviewer's concern is fixed at the reader level. And for claude-code, add `claudeDefReader.read(...)` model === \"opus\".\n\nHow to parse the front matter in the test: `Bun.YAML.parse(settingsOf(text).replace(/^---\\n/, \"\").replace(/\\n?$/, \"\"))`. `settingsOf` = text.slice(0, indexOf(\"---\",3)) → starts with \"---\\n\" and ends with \"\\n\" (right before closing ---). So:\n```ts\nconst meta = (text: string) => Bun.YAML.parse(settingsOf(text).slice(4));\n```\nsettingsOf returns \"...\\n\" ending with newline before closing \"---\"? text = \"---\\nlabel...\\ntools: [...]\\nruntime: codex\\n---\\n\\nbody\". indexOf(\"---\",3) finds the closing at position after \"\\n\". slice(0, idx) = \"---\\nlabel...\\nruntime: codex\\n\". slice(4) = \"label...\\nruntime: codex\\n\". YAML parse → object. \n\nNote: reading agents.ts (app) from a test is fine (init.test.ts already imports boot and adapters).\n\nHmm, wait: does `settingsOf` compute on the *placed* file? yes.\n\nNow, is importing `codexDefReader` in init.test.ts OK w.r.t. the layer rule test (boot.test.ts)? That test examines lib/ imports, not test files. Fine.\n\nLet me now also double check the reviewer's claim about how `model` reaches the driver: codex driver line ~124 and agy line ~75. Quick grep to confirm, and to be able to state it in the PR.\n\nLet me do that and then write the code.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_edd74aba-fd55-41fb-9dca-57c76580de64",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"engine/lib/adapters/codex/driver.ts:28:function usageOf(u: any, model: string): TurnUsage | undefined {\\nengine/lib/adapters/codex/driver.ts:33:  return { cumulative: false, byModel: { [model]: t } };\\nengine/lib/adapters/codex/driver.ts:124:    if (this.spec.model) args.push(\\\"-m\\\", this.spec.model);\\nengine/lib/adapters/codex/driver.ts:125:    if (this.spec.effort) args.push(\\\"-c\\\", `model_reasoning_effort=\\\"${this.spec.effort}\\\"`);\\nengine/lib/adapters/codex/driver.ts:253:        this.emit({ t: \\\"connected\\\", sessionId: this.spec.sessionId ?? \\\"\\\", ...(this.spec.model ? { model: this.spec.model } : {}) });\\nengine/lib/adapters/codex/driver.ts:282:    const u = ok ? usageOf(usage, this.spec.model ?? \\\"codex\\\") : undefined;\\nengine/lib/adapters/codex/driver.ts:308:      if (d.model !== undefined && !MODEL_RE.test(d.model)) return `model「${d.model}」の形が違う（codex の model の名前を書く）`;\\nengine/lib/adapters/antigravity/driver.ts:16:export function modelLabel(model: string): string {\\nengine/lib/adapters/antigravity/driver.ts:18:  for (const p of String(model ?? \\\"\\\").split(\\\"-\\\").filter(Boolean)) {\\nengine/lib/adapters/antigravity/driver.ts:38:function usageOf(u: any, model: string): TurnUsage | undefined {\\nengine/lib/adapters/antigravity/driver.ts:43:  return { cumulative: true, byModel: { [model]: t } };\\nengine/lib/adapters/antigravity/driver.ts:75:    if (spec.model) args.push(\\\"--model\\\", spec.model);\\nengine/lib/adapters/antigravity/driver.ts:223:      this.emit({ t: \\\"connected\\\", sessionId: this.spec.sessionId ?? \\\"\\\", ...(this.spec.model ? { model: this.spec.model } : {}) });\\nengine/lib/adapters/antigravity/driver.ts:229:    const usage = usageOf(r?.usage, this.spec.model ?? \\\"antigravity\\\");\\nengine/lib/adapters/antigravity/driver.ts:264:    modelLabel,\\nengine/lib/adapters/antigravity/driver.ts:267:      if (d.model !== undefined && !MODEL_RE.test(d.model)) return `model「${d.model}」の形が違う（agy models が出す slug を書く）`;\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":173}",
+      "tool_call_id": "chatcmpl-tool-a3bbd83306aa1bd9"
+    },
+    {
+      "role": "assistant",
+      "content": "The finding holds: `codex/driver.ts:124` passes `-m <model>` and `antigravity/driver.ts:75` passes `--model <model>`, while both readers accept the template's `opus` through their permissive `MODEL_RE`. Fixing it:\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bb555a6f26d57636",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"// 先頭の設定（--- で囲んだ所）。行と、閉じる --- の行番号。設定が無ければ null\\nconst frontMatter = (text: string) => {\\n  const lines = text.split(\\\"\\\\n\\\");\\n  const end = lines[0]?.trim() === \\\"---\\\" ? lines.findIndex((l, i) => i > 0 && l.trim() === \\\"---\\\") : -1;\\n  return end < 0 ? null : { lines, end, settings: lines.slice(1, end) };\\n};\\n// 先頭の設定の「名前: 値」の値（書いていなければ undefined）\\nconst settingOf = (settings: string[], name: string) => {\\n  const line = settings.find((l) => new RegExp(`^${name}\\\\\\\\s*:`).test(l));\\n  return line?.slice(line.indexOf(\\\":\\\") + 1).trim() || undefined;\\n};\\n\\n// 置いたばかりの秘書の定義に、選んだ実行体を書いた本文。runtime: を 1 行足す\\n// ひな形の model:（opus）は Claude Code の名前で、codex は -m、agy は --model にそのまま渡すので、実行体が違えば消す（opus はどちらの model でもない）。\\n// effort（medium）は 3 つとも受け付けるので残す。すでに runtime: が書いてあればひな形の設定に任せる（二重に書かない）。設定が無ければ何もしない\\nfunction withRuntime(text: string, runtime: string): string {\\n  const fm = frontMatter(text);\\n  if (!fm || settingOf(fm.settings, \\\"runtime\\\")) return text;\\n  const kept = runtime === RUNTIME ? fm.settings : fm.settings.filter((l) => !/^model\\\\s*:/.test(l));\\n  fm.lines.splice(1, fm.end - 1, ...kept, `runtime: ${runtime}`);\\n  return fm.lines.join(\\\"\\\\n\\\");\\n}\\n\\n// init が先頭設定に書いた runtime:（無ければ undefined）\\nconst runtimeOf = (text: string) => {\\n  const fm = frontMatter(text);\\n  return fm && settingOf(fm.settings, \\\"runtime\\\");\\n};\\n\\n// 今あるファイルがひな形と同じか。秘書の定義だけは init が先頭設定を書き換えるので、今あるファイルの runtime: で組み立て直してから比べる\\n// （init が足した行を「利用者が直した」と取り違えて「ひな形と違う」と出さない）\\nconst sameAsTemplate = (to: string, template: Uint8Array, now: Buffer) => {\\n  const runtime = to === SECRETARY_AGENT ? runtimeOf(now.toString(\\\"utf8\\\")) : undefined;\\n  const placed = runtime ? Buffer.from(withRuntime(Buffer.from(template).toString(\\\"utf8\\\"), runtime)) : template;\\n  return placed.equals(now);\\n};\\n\", \"old_string\": \"// 先頭の設定（--- で囲んだ所）に runtime: を 1 行足した本文。すでに書いてあれば足さない（二重に書かない）。設定が無ければ何もしない\\nfunction withRuntime(text: string, runtime: string): string {\\n  const lines = text.split(\\\"\\\\n\\\");\\n  const end = lines[0]?.trim() === \\\"---\\\" ? lines.findIndex((l, i) => i > 0 && l.trim() === \\\"---\\\") : -1;\\n  if (end < 0) return text;\\n  if (lines.slice(1, end).some((l) => /^runtime\\\\s*:/.test(l))) return text;\\n  lines.splice(end, 0, `runtime: ${runtime}`);\\n  return lines.join(\\\"\\\\n\\\");\\n}\\n\", \"path\": \"engine/lib/boot/init.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Confirmed: `codex/driver.ts:124` `-m <model>`, `antigravity/driver.ts:75` `--model <model>`. And the readers accept \"opus\" via MODEL_RE. So the reviewer is right.\n\nNow implement. Let me write the new init.ts pieces.\n\nAlso I should decide: should the model line be removed only when `runtime !== RUNTIME`, or should it consult each runtime's `secretaryDefault`? I'll do the simple rule with a comment, as reasoned.\n\nWrite the edits.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_afd62fb7-7700-4877-8d68-505d7bdb3711",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/lib/boot/init.ts.",
+      "tool_call_id": "chatcmpl-tool-bb555a6f26d57636"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8c5be875a56a4fe3",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"      if (now && !sameAsTemplate(p.to, bytes, now)) differs.push(p.to);\", \"old_string\": \"      if (now && !Buffer.from(bytes).equals(now)) differs.push(p.to);\", \"path\": \"engine/lib/boot/init.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/lib/boot/init.ts.",
+      "tool_call_id": "chatcmpl-tool-8c5be875a56a4fe3"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8aee01c7669e55af",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"//   決めた名前は、置いたばかりの secretary/agent.md の先頭設定に runtime: として書き足す（実行体が違うときは、ひな形の model:（Claude Code の名前）も消す）。ひな形は上書きしない＝既にある agent.md は触らない（README「更新で入れ替わるのは版と .hisho\\\\ だけ」）\", \"old_string\": \"//   決めた名前は、置いたばかりの secretary/agent.md の先頭設定に runtime: として書き足す。ひな形は上書きしない＝既にある agent.md は触らない（README「更新で入れ替わるのは版と .hisho\\\\ だけ」）\", \"path\": \"engine/lib/boot/init.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now check the `init()` comment about runtime and whether the message should mention the model removal. The report line `秘書の実行体を codex にした（secretary/agent.md の runtime:）` — for codex, model was dropped too. Should the line mention it? A user reading init output might want to know their model line was removed... but the file was just placed by init (they haven't seen it), so no surprise. Keep the line as is.\n\nAlso: `decided.runtime` may equal RUNTIME → model kept.\n\nNow, does the header comment need updating? Line: \"決めた名前は、置いたばかりの secretary/agent.md の先頭設定に runtime: として書き足す。\" Add \"（実行体が違うときは、ひな形の model: も消す）\". Let me update.\n\nThen tests: update the codex test and the --no-ask test, plus add the reader-level assertion and the re-init noise test.\n\nAlso need `appendFileSync`? I'll use `put()` to write the modified content (put writes with writeFileSync, fine).\n\nLet me now view the current test block to edit precisely.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_1f47fb74-71a4-45b2-99ab-e0171cb475d5",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/lib/boot/init.ts.",
+      "tool_call_id": "chatcmpl-tool-8aee01c7669e55af"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9703d42162a3890c",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -n '1,6p' engine/lib/boot/init.ts | cat -A | grep -n \\\"parameter\\\" ; sed -n '1,5p' engine/lib/boot/init.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Wait, my new_string ended with a stray `</parameter>`? Looking at the echoed call: new_string: \"//   決めた名前は、…（README「更新で入れ替わるのは版と .hisho\\ だけ」）</parameter>\". Hmm, the trailing `</parameter>` — did it get inserted into the file? Earlier edits behaved correctly, but here I see it right after the closing paren with no newline. Let me check the file.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_95668d2d-74c7-48dd-b174-ca0aba3413ec",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"// hisho init [dir] ：ワークスペースを作る（ひな形を置く・記録の置き場を作る・場所を覚える・自動メモリ・自動起動）\\n//   hisho init [dir] [--port 8790] [--no-autostart] [--runtime <実行体>] [--no-ask]\\n// - 秘書の実行体（runtime）は、使える実行体（boot/executables.ts の findExecutables）から決める。1 つだけなら聞かずにそれ、複数なら番号で聞く（--runtime で指定・--no-ask で聞かない）。\\n//   決めた名前は、置いたばかりの secretary/agent.md の先頭設定に runtime: として書き足す（実行体が違うときは、ひな形の model:（Claude Code の名前）も消す）。ひな形は上書きしない＝既にある agent.md は触らない（README「更新で入れ替わるのは版と .hisho\\\\ だけ」）\\n// - ひな形は engine/template/ の層（common・claude-code・claude-code-<OS>）に分かれている。互いに重ならない（同じ置き先を 2 つの層に置かない。重なれば何も置かずに止める）。\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":176}",
+      "tool_call_id": "chatcmpl-tool-9703d42162a3890c"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a8e9c70967ed08d2",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"describe(\\\"秘書の実行体（runtime）の聞き取り\\\", () => {\\n  test(\\\"使える実行体が 1 つだけなら、聞かずにそれが secretary/agent.md の先頭設定に書かれる（ひな形の写しは置いたまま）\\\", async () => {\\n    const { ws, env } = fresh();\\n    env.PATH = bin(\\\"codex\\\");\\n    let asked = 0;\\n    const r = await init({ platform: process.platform, version: \\\"3.0.0\\\", ws, autostart: false, env, ask: () => (asked++, \\\"1\\\") });\\n    expect(asked).toBe(0); // 1 つだけなら聞かない\\n    const text = readWs(ws, AGENT_MD);\\n    expect(settingsOf(text)).toContain(\\\"runtime: codex\\\");\\n    // ひな形の model:（opus）は Claude Code の名前。codex は -m にそのまま渡すので持ち込まない（effort は 3 つとも受け付けるので残る）\\n    expect(settingsOf(text)).not.toContain(\\\"model:\\\");\\n    expect(settingsOf(text)).toContain(\\\"effort: medium\\\");\\n    expect(text.slice(text.indexOf(\\\"---\\\", 3))).toBe(templateAgentMd.slice(templateAgentMd.indexOf(\\\"---\\\", 3))); // 本文はひな形のまま\\n    // 読んだ側でも、codex に model が渡らない\\n    const c = codexDefReader.read(join(ws, \\\"secretary\\\"), yamlOf(text));\\n    expect(c.model).toBeUndefined();\\n    expect(c.effort).toBe(\\\"medium\\\");\\n    expect(readFileSync(join(baseDir(ws, \\\"3.0.0\\\"), \\\"secretary\\\", \\\"agent.md.tmpl\\\"), \\\"utf8\\\")).toBe(templateAgentMd); // 写しには入れない\\n    expect(r.lines.join(\\\"\\\\n\\\")).toContain(\\\"秘書の実行体を codex にした\\\");\\n  });\", \"old_string\": \"describe(\\\"秘書の実行体（runtime）の聞き取り\\\", () => {\\n  test(\\\"使える実行体が 1 つだけなら、聞かずにそれが secretary/agent.md の先頭設定に書かれる（ひな形の写しは置いたまま）\\\", async () => {\\n    const { ws, env } = fresh();\\n    env.PATH = bin(\\\"codex\\\");\\n    let asked = 0;\\n    const r = await init({ platform: process.platform, version: \\\"3.0.0\\\", ws, autostart: false, env, ask: () => (asked++, \\\"1\\\") });\\n    expect(asked).toBe(0); // 1 つだけなら聞かない\\n    const text = readWs(ws, AGENT_MD);\\n    expect(settingsOf(text)).toContain(\\\"runtime: codex\\\");\\n    expect(text.replace(/^runtime: codex\\\\n/m, \\\"\\\")).toBe(templateAgentMd); // 足したのは runtime: の 1 行だけ\\n    expect(readFileSync(join(baseDir(ws, \\\"3.0.0\\\"), \\\"secretary\\\", \\\"agent.md.tmpl\\\"), \\\"utf8\\\")).toBe(templateAgentMd); // 写しには入れない\\n    expect(r.lines.join(\\\"\\\\n\\\")).toContain(\\\"秘書の実行体を codex にした\\\");\\n  });\", \"path\": \"engine/test/init.test.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Clean. Now update the tests.\n\n1. First test (codex only): change the exact-text assertion.\n2. Add the reader-level assertions (codex reader gives model undefined, effort medium) — needs importing `codexDefReader`.\n3. --no-ask test: assert `model: opus` kept for claude-code.\n4. New test: re-init doesn't report agent.md as differing; user edit does.\n\nLet me view the current first test and --no-ask test lines.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_21fc17af-ce58-4fde-9985-6870f8ca48d9",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/test/init.test.ts.",
+      "tool_call_id": "chatcmpl-tool-a8e9c70967ed08d2"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bc5b444ff0206331",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"import { init, InitStop, layersFor, placements } from \\\"../lib/boot/init.ts\\\";\\nimport { codexDefReader } from \\\"../lib/adapters/codex/definition.ts\\\";\", \"old_string\": \"import { init, InitStop, layersFor, placements } from \\\"../lib/boot/init.ts\\\";\", \"path\": \"engine/test/init.test.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now add the `yamlOf` helper and the `codexDefReader` import, and update the other tests. `yamlOf(text)` = Bun.YAML.parse(front matter body).\n\nAdd near helpers:\n```ts\n// 先頭の設定を YAML として読む（エージェントの定義を読む側に渡す形）\nconst yamlOf = (text: string) => Bun.YAML.parse(settingsOf(text).slice(4));\n```\nImport: `import { codexDefReader } from \"../lib/adapters/codex/definition.ts\";`\n\nAlso update the --no-ask test to assert model: opus remains for claude-code, and the \"ひな形が runtime: を書いていれば\" test — the template text there has no model, so unaffected.\n\nAnd the new re-init test.\n\nLet me apply these.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_b22642de-9ab2-4893-ae14-ce7417fe1f91",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/test/init.test.ts.",
+      "tool_call_id": "chatcmpl-tool-bc5b444ff0206331"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8bb693d33bf40881",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"// 先頭の設定（1 つ目の --- から 2 つ目の --- まで）\\nconst settingsOf = (text: string) => text.slice(0, text.indexOf(\\\"---\\\", 3));\\n// 先頭の設定を YAML として読む（定義を読む側に渡す形）\\nconst yamlOf = (text: string) => Bun.YAML.parse(settingsOf(text).slice(4));\", \"old_string\": \"// 先頭の設定（1 つ目の --- から 2 つ目の --- まで）\\nconst settingsOf = (text: string) => text.slice(0, text.indexOf(\\\"---\\\", 3));\", \"path\": \"engine/test/init.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/test/init.test.ts.",
+      "tool_call_id": "chatcmpl-tool-8bb693d33bf40881"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-af7e06e61a97e423",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"  test(\\\"聞かないとき（--no-ask）は、複数あっても既定の claude-code を書く。claude-code が使えなければ書かず、そう出す\\\", async () => {\\n    const a = fresh();\\n    a.env.PATH = bin(\\\"claude\\\", \\\"codex\\\");\\n    const r = await init({ platform: process.platform, ws: a.ws, autostart: false, env: a.env }); // ask を渡さない＝聞かない\\n    expect(settingsOf(readWs(a.ws, AGENT_MD))).toContain(\\\"runtime: claude-code\\\");\\n    expect(settingsOf(readWs(a.ws, AGENT_MD))).toContain(\\\"model: opus\\\"); // claude-code ならひな形の model はそのまま\\n    expect(r.lines.join(\\\"\\\\n\\\")).toContain(\\\"秘書の実行体を claude-code にした\\\");\", \"old_string\": \"  test(\\\"聞かないとき（--no-ask）は、複数あっても既定の claude-code を書く。claude-code が使えなければ書かず、そう出す\\\", async () => {\\n    const a = fresh();\\n    a.env.PATH = bin(\\\"claude\\\", \\\"codex\\\");\\n    const r = await init({ platform: process.platform, ws: a.ws, autostart: false, env: a.env }); // ask を渡さない＝聞かない\\n    expect(settingsOf(readWs(a.ws, AGENT_MD))).toContain(\\\"runtime: claude-code\\\");\\n    expect(r.lines.join(\\\"\\\\n\\\")).toContain(\\\"秘書の実行体を claude-code にした\\\");\", \"path\": \"engine/test/init.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/test/init.test.ts.",
+      "tool_call_id": "chatcmpl-tool-af7e06e61a97e423"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-831ae69cdb6e780d",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -n \\\"parameter\\\" engine/test/init.test.ts engine/lib/boot/init.ts; sed -n '236,250p' engine/test/init.test.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Oops — that edit's new_string was malformed at the end: I ended with `expect(r.lines.join(\"\\n\")).toContain(\"秘書の実行体を claude-code にした\");` and the new_string ended there without `</parameter>`? The echoed call shows new_string ending with `...claude-code にした\");` then `</parameter>` tag... but with a suspicious `\");</parameter>` sequence. Hmm, this time the display shows:\n\n```\n    expect(r.lines.join(\"\\n\")).toContain(\"秘書の実行体を claude-code にした\");</parameter>\n```\n\nWait, no — that's the closing tag for the parameter. The previous edits with this pattern were fine (I verified with cat -A and no \"parameter\" text). But let me check again for safety, and view the test region.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_a3d43abd-67ba-44de-9b4d-4fbbf8327596",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"    }\\n  });\\n\\n  test(\\\"聞かないとき（--no-ask）は、複数あっても既定の claude-code を書く。claude-code が使えなければ書かず、そう出す\\\", async () => {\\n    const a = fresh();\\n    a.env.PATH = bin(\\\"claude\\\", \\\"codex\\\");\\n    const r = await init({ platform: process.platform, ws: a.ws, autostart: false, env: a.env }); // ask を渡さない＝聞かない\\n    expect(settingsOf(readWs(a.ws, AGENT_MD))).toContain(\\\"runtime: claude-code\\\");\\n    expect(settingsOf(readWs(a.ws, AGENT_MD))).toContain(\\\"model: opus\\\"); // claude-code ならひな形の model はそのまま\\n    expect(r.lines.join(\\\"\\\\n\\\")).toContain(\\\"秘書の実行体を claude-code にした\\\");\\n    // 既定が使えない（antigravity と codex だけ）のときは、黙って別の実行体にしない\\n    const b = fresh();\\n    b.env.PATH = bin(\\\"agy\\\", \\\"codex\\\");\\n    const r2 = await init({ platform: process.platform, ws: b.ws, autostart: false, env: b.env });\\n    expect(readWs(b.ws, AGENT_MD)).toBe(templateAgentMd);\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":183}",
+      "tool_call_id": "chatcmpl-tool-831ae69cdb6e780d"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bb6d823cae4b6950",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"  test(\\\"ひな形が runtime: を書いていれば、二重に書かない（選んだ実行体で上書きもしない）\\\", async () => {\\n    const { ws, env } = fresh();\\n    env.PATH = bin(\\\"codex\\\");\\n    const text = \\\"---\\\\nlabel: 秘書\\\\nruntime: antigravity\\\\n---\\\\n\\\\n本文\\\\n\\\";\\n    await init({ platform: process.platform, ws, autostart: false, env, files: [file(\\\"common/secretary/agent.md.tmpl\\\", text)] });\\n    expect(readWs(ws, AGENT_MD)).toBe(text);\\n  });\\n\\n  test(\\\"init が自分で足した runtime:（と消した model:）を、次の init は「ひな形と違う」と言わない。利用者が直したときだけ言う\\\", async () => {\\n    const { ws, env } = fresh();\\n    env.PATH = bin(\\\"codex\\\");\\n    await init({ platform: process.platform, ws, autostart: false, env });\\n    const again = await init({ platform: process.platform, ws, autostart: false, env });\\n    expect(again.differs).not.toContain(AGENT_MD);\\n    put(ws, AGENT_MD, `${readWs(ws, AGENT_MD)}\\\\n自分の書き足し\\\\n`);\\n    const edited = await init({ platform: process.platform, ws, autostart: false, env });\\n    expect(edited.differs).toContain(AGENT_MD);\\n  });\\n});\", \"old_string\": \"  test(\\\"ひな形が runtime: を書いていれば、二重に書かない（選んだ実行体で上書きもしない）\\\", async () => {\\n    const { ws, env } = fresh();\\n    env.PATH = bin(\\\"codex\\\");\\n    const text = \\\"---\\\\nlabel: 秘書\\\\nruntime: antigravity\\\\n---\\\\n\\\\n本文\\\\n\\\";\\n    await init({ platform: process.platform, ws, autostart: false, env, files: [file(\\\"common/secretary/agent.md.tmpl\\\", text)] });\\n    expect(readWs(ws, AGENT_MD)).toBe(text);\\n  });\\n});\", \"path\": \"engine/test/init.test.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Good, no stray \"parameter\" text. Now add the re-init noise test. Insert after the \"ひな形が runtime: を書いていれば\" test (end of the runtime describe).\n\n```ts\n  test(\"init が自分で足した runtime:（と消した model:）を、次の init が「ひな形と違う」と言わない。利用者が直したときだけ言う\", async () => {\n    const { ws, env } = fresh();\n    env.PATH = bin(\"codex\");\n    await init({ platform: process.platform, ws, autostart: false, env });\n    const again = await init({ platform: process.platform, ws, autostart: false, env });\n    expect(again.differs).not.toContain(AGENT_MD);\n    put(ws, AGENT_MD, `${readWs(ws, AGENT_MD)}\\n自分の書き足し\\n`);\n    const edited = await init({ platform: process.platform, ws, autostart: false, env });\n    expect(edited.differs).toContain(AGENT_MD);\n  });\n```\n\nLet me apply, then run tests (executables.ts is currently in the worktree as an untracked temp file? No — I removed it, then restored it, then committed... wait: after restoring I committed (the file wasn't committed because... hmm! Let me check: I restored executables.ts to the worktree, committed with commit_and_push — did the temp file get committed?\n\nSequence: I removed it → `git status` clean-ish → commit_and_push. Then, after the commit, the branch is based on the base which HAS executables.ts. The restored copy was before the commit... Let me re-trace:\n\n1. `rm engine/lib/boot/executables.ts` (before commit) — yes, in the command with the full-suite run: `rm engine/lib/boot/executables.ts && git status --short` showed only the 5 modified files.\n2. Then I restored it (heredoc copy) to re-run tests. So at commit time it was PRESENT again as an untracked file!\n\nHmm wait, no: order was:\n- run full suite → then `rm engine/lib/boot/executables.ts && git status --short` (showed 5 modified, no untracked) \n- then the \"restore\" command (wrote it back)\n- then 3 more full runs\n- then `git status --short && git diff --stat` → showed only 5 modified files... Let me look: the output was \" M README.md ... 5 files changed\" — with `git status --short` not showing `?? engine/lib/boot/executables.ts`. \n\nHmm! That's because after `commit_and_push`? No, that was before the commit. Let me re-check the actual sequence:\n\na) rm + `git status --short` → 5 M files (this was the command \"bun test ... | grep; rm engine/lib/boot/executables.ts && git status --short\").\nb) Then I restored executables.ts (heredoc) — \"restored\" printed.\nc) 3 full runs (grep pass/fail).\nd) 3 more full runs.\ne) `rm engine/lib/boot/executables.ts && git status --short && git diff --stat` → output showed 5 M files, no `??`. Yes! Step (e) removed it again — I did remove it before committing. Good.\nf) commit_and_push.\ng) After commit: `ls engine/lib/boot/executables.ts` → exists (because the branch is based on issue-234). Correct.\n\nSo currently the worktree is on atomaton/issue-236 with executables.ts present as a tracked file from the base. \n\nNow apply the test edit and run the suite here (we can, since the base tree has everything).",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_3dfeb3a0-aa43-49ac-8c17-7bb389dd855b",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/test/init.test.ts.",
+      "tool_call_id": "chatcmpl-tool-bb6d823cae4b6950"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bdaefc6b42da32e8",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -n '/ひな形が runtime: を書いていれば/,/^});$/p' engine/test/init.test.ts | head -25\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Hmm, my old_string was wrong (I guessed a duplicated body that didn't exist) — but the tool said \"Replaced 1 occurrence(s)\"?! That means the old_string DID match... which implies the \"ひな形が runtime:\" test body actually was as I wrote in old_string?\n\nLet me check the file: my earlier version of that test was:\n```ts\n  test(\"ひな形が runtime: を書いていれば、二重に書かない（選んだ実行体で上書きもしない）\", async () => {\n    const { ws, env } = fresh();\n    env.PATH = bin(\"codex\");\n    const text = \"---\\nlabel: 秘書\\nruntime: antigravity\\n---\\n\\n本文\\n\";\n    await init({ platform: process.platform, ws, autostart: false, env, files: [file(\"common/secretary/agent.md.tmpl\", text)] });\n    expect(readWs(ws, AGENT_MD)).toBe(text);\n  });\n});\n```\nAnd my old_string had exactly that... but with `const r = await init(...)`? No — in old_string I wrote `await init({...})` without `const r =` and no \"そのままにした\" assertion, matching the current file. Good, so it matched and now the new test is appended. \n\nLet me verify the region and run the tests.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_bee0baf8-6a39-425d-88fd-6accb10a8024",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"  test(\\\"ひな形が runtime: を書いていれば、二重に書かない（選んだ実行体で上書きもしない）\\\", async () => {\\n    const { ws, env } = fresh();\\n    env.PATH = bin(\\\"codex\\\");\\n    const text = \\\"---\\\\nlabel: 秘書\\\\nruntime: antigravity\\\\n---\\\\n\\\\n本文\\\\n\\\";\\n    await init({ platform: process.platform, ws, autostart: false, env, files: [file(\\\"common/secretary/agent.md.tmpl\\\", text)] });\\n    expect(readWs(ws, AGENT_MD)).toBe(text);\\n  });\\n\\n  test(\\\"init が自分で足した runtime:（と消した model:）を、次の init は「ひな形と違う」と言わない。利用者が直したときだけ言う\\\", async () => {\\n    const { ws, env } = fresh();\\n    env.PATH = bin(\\\"codex\\\");\\n    await init({ platform: process.platform, ws, autostart: false, env });\\n    const again = await init({ platform: process.platform, ws, autostart: false, env });\\n    expect(again.differs).not.toContain(AGENT_MD);\\n    put(ws, AGENT_MD, `${readWs(ws, AGENT_MD)}\\\\n自分の書き足し\\\\n`);\\n    const edited = await init({ platform: process.platform, ws, autostart: false, env });\\n    expect(edited.differs).toContain(AGENT_MD);\\n  });\\n});\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":175}",
+      "tool_call_id": "chatcmpl-tool-bdaefc6b42da32e8"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8d615737249f373a",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test --isolate engine/test/init.test.ts 2>&1 | grep -E \\\"^\\\\(fail\\\\)|error:|^ *[0-9]+ (pass|fail)$|^Ran \\\" | head -20\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"(fail) init > 今あるファイルの中身を変えない（ひな形・設定）。ないものだけ足し、違うものは知らせる。.claude/settings.local.json には、ほかのキーを残して自動メモリの場所だけ入る [2.89ms]\\n(fail) init > 覚えていた場所と違う所に init したら、前と後を出す。同じ場所なら出さない [2.28ms]\\n(fail) init > 2 回目も何も変えない。置いたあとにユーザーが直したものも残る [2.50ms]\\n(fail) init > 写しは版ごと。同じ版の写しは作り直さない（置いたときの形を残す） [2.17ms]\\n(fail) init > 場所を覚える・ポートの設定は、指定したときとまだ無いときだけ書く（ほかの設定は残す） [2.22ms]\\n(fail) 秘書の実行体（runtime）の聞き取り > 既にある secretary/agent.md は、runtime: が書いてあっても無くても 1 文字も変えない（書けないので聞かない） [2.42ms]\\n(fail) 秘書の実行体（runtime）の聞き取り > init が自分で足した runtime:（と消した model:）を、次の init は「ひな形と違う」と言わない。利用者が直したときだけ言う [2.07ms]\\n(fail) ひな形の層 > すでにある .gitignore は上書きしない（違いとして知らせるだけ） [0.70ms]\\n(fail) 決まりの本文（.hisho/）と今ある CLAUDE.md > 今ある CLAUDE.md は書き換えない（取り込みが無い古い全文のものは、違いとして知らせ、[警告] で取り込みを足すよう知らせる）。.hisho/ は書かれる。何度打っても同じ [0.95ms]\\n(fail) 決まりの本文（.hisho/）と今ある CLAUDE.md > 取り込みは、行ぜんたいが @.hisho/AGENTS.md のときだけ（行の途中・別の文字が続く行・字下げは取り込みと見なさない） [0.98ms]\\n(fail) init > 今あるファイルの中身を変えない（ひな形・設定）。ないものだけ足し、違うものは知らせる。.claude/settings.local.json には、ほかのキーを残して自動メモリの場所だけ入る [2.89ms]\\n(fail) init > 覚えていた場所と違う所に init したら、前と後を出す。同じ場所なら出さない [2.28ms]\\n(fail) init > 2 回目も何も変えない。置いたあとにユーザーが直したものも残る [2.50ms]\\n(fail) init > 写しは版ごと。同じ版の写しは作り直さない（置いたときの形を残す） [2.17ms]\\n(fail) init > 場所を覚える・ポートの設定は、指定したときとまだ無いときだけ書く（ほかの設定は残す） [2.22ms]\\n(fail) 秘書の実行体（runtime）の聞き取り > 既にある secretary/agent.md は、runtime: が書いてあっても無くても 1 文字も変えない（書けないので聞かない） [2.42ms]\\n(fail) 秘書の実行体（runtime）の聞き取り > init が自分で足した runtime:（と消した model:）を、次の init は「ひな形と違う」と言わない。利用者が直したときだけ言う [2.07ms]\\n(fail) ひな形の層 > すでにある .gitignore は上書きしない（違いとして知らせるだけ） [0.70ms]\\n(fail) 決まりの本文（.hisho/）と今ある CLAUDE.md > 今ある CLAUDE.md は書き換えない（取り込みが無い古い全文のものは、違いとして知らせ、[警告] で取り込みを足すよう知らせる）。.hisho/ は書かれる。何度打っても同じ [0.95ms]\\n(fail) 決まりの本文（.hisho/）と今ある CLAUDE.md > 取り込みは、行ぜんたいが @.hisho/AGENTS.md のときだけ（行の途中・別の文字が続く行・字下げは取り込みと見なさない） [0.98ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":334}",
+      "tool_call_id": "chatcmpl-tool-8d615737249f373a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-ba716a0bf08c3146",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test --isolate engine/test/init.test.ts -t \\\"場所を覚える・ポート\\\" 2>&1 | head -30\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Massive failures — something broke. Let me see the actual error message.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_925163d8-d220-4fb6-939e-0346fa13fb6f",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"bun test v1.4.2 (744846f84)\\n\\nengine/test/init.test.ts:\\n138 | // 今あるファイルがひな形と同じか。秘書の定義だけは init が先頭設定を書き換えるので、今あるファイルの runtime: で組み立て直してから比べる\\n139 | // （init が足した行を「利用者が直した」と取り違えて「ひな形と違う」と出さない）\\n140 | const sameAsTemplate = (to: string, template: Uint8Array, now: Buffer) => {\\n141 |   const runtime = to === SECRETARY_AGENT ? runtimeOf(now.toString(\\\"utf8\\\")) : undefined;\\n142 |   const placed = runtime ? Buffer.from(withRuntime(Buffer.from(template).toString(\\\"utf8\\\"), runtime)) : template;\\n143 |   return placed.equals(now);\\n                      ^\\nTypeError: (runtime ? Buffer.from(withRuntime(Buffer.from(template).toString(\\\"utf8\\\"), runtime)) : template).equals is not a function. (In '(runtime ? Buffer.from(withRuntime(Buffer.from(template).toString(\\\"utf8\\\"), runtime)) : template).equals(now)', '(runtime ? Buffer.from(withRuntime(Buffer.from(template).toString(\\\"utf8\\\"), runtime)) : template).equals' is undefined)\\n      at <anonymous> (/home/runner/work/hisho/hisho/engine/lib/boot/init.ts:143:17)\\n      at init (/home/runner/work/hisho/hisho/engine/lib/boot/init.ts:199:19)\\n      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/init.test.ts:164:11)\\n(fail) init > 場所を覚える・ポートの設定は、指定したときとまだ無いときだけ書く（ほかの設定は残す） [5.61ms]\\n\\n 0 pass\\n 37 filtered out\\n 1 fail\\n 2 expect() calls\\nRan 1 test across 1 file. [26.00ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":211}",
+      "tool_call_id": "chatcmpl-tool-ba716a0bf08c3146"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b6712a1761189c29",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"const sameAsTemplate = (to: string, template: Uint8Array, now: Buffer) => {\\n  const runtime = to === SECRETARY_AGENT ? runtimeOf(now.toString(\\\"utf8\\\")) : undefined;\\n  if (!runtime) return Buffer.from(template).equals(now);\\n  return Buffer.from(withRuntime(Buffer.from(template).toString(\\\"utf8\\\"), runtime)).equals(now);\\n};\", \"old_string\": \"const sameAsTemplate = (to: string, template: Uint8Array, now: Buffer) => {\\n  const runtime = to === SECRETARY_AGENT ? runtimeOf(now.toString(\\\"utf8\\\")) : undefined;\\n  const placed = runtime ? Buffer.from(withRuntime(Buffer.from(template).toString(\\\"utf8\\\"), runtime)) : template;\\n  return placed.equals(now);\\n};\", \"path\": \"engine/lib/boot/init.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The fallback `: template` is a `Uint8Array`, which has no `.equals`. Fix: always wrap in Buffer:\n\n```ts\nconst sameAsTemplate = (to: string, template: Uint8Array, now: Buffer) => {\n  const runtime = to === SECRETARY_AGENT ? runtimeOf(now.toString(\"utf8\")) : undefined;\n  const placed = runtime ? withRuntime(Buffer.from(template).toString(\"utf8\"), runtime) : Buffer.from(template).toString(\"utf8\");\n  return Buffer.from(placed).equals(now);  // hmm, template may not be valid utf8? it is text\n};\n```\nTemplates are text (.tmpl files, read as bytes). Using toString(\"utf8\") round-trip is fine for text templates. But safer: compare bytes for the non-runtime case:\n\n```ts\nconst sameAsTemplate = (to: string, template: Uint8Array, now: Buffer) =>\n  (to === SECRETARY_AGENT ? runtimeOf(now.toString(\"utf8\")) : undefined) !== undefined\n    ? Buffer.from(withRuntime(Buffer.from(template).toString(\"utf8\"), runtimeOf(now.toString(\"utf8\"))!)).equals(now)\n    : Buffer.from(template).equals(now);\n```\nUgly. Cleaner:\n\n```ts\nconst sameAsTemplate = (to: string, template: Uint8Array, now: Buffer) => {\n  const runtime = to === SECRETARY_AGENT ? runtimeOf(now.toString(\"utf8\")) : undefined;\n  if (!runtime) return Buffer.from(template).equals(now);\n  return Buffer.from(withRuntime(Buffer.from(template).toString(\"utf8\"), runtime)).equals(now);\n};\n```\nGood.\n\nBun's Buffer.from(Uint8Array) copies — fine.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_3fae0b4b-d269-4b9f-80f6-26c8583ac7b5",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/lib/boot/init.ts.",
+      "tool_call_id": "chatcmpl-tool-b6712a1761189c29"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b36fcfc71692bf04",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test --isolate engine/test/init.test.ts 2>&1 | grep -E \\\"^\\\\(fail\\\\)|^ *[0-9]+ (pass|fail)$|^Ran \\\" | head -10\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\" 38 pass\\n 0 fail\\nRan 38 tests across 1 file. [363.00ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":546}",
+      "tool_call_id": "chatcmpl-tool-b36fcfc71692bf04"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9ebb4e2cf61ab85b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && T=$(mktemp -d) && mkdir -p $T/bin && printf x > $T/bin/codex && chmod +x $T/bin/codex && env -i PATH=$T/bin HOME=$T/home XDG_DATA_HOME=$T/local LOCALAPPDATA=$T/local CLAUDE_CONFIG_DIR=$T/claude $(command -v bun) engine/main.ts init $T/ws --no-autostart --no-ask 2>&1 | head -4; echo \\\"--- agent.md の先頭設定\\\"; sed -n '/^---$/,/^---$/p' $T/ws/secretary/agent.md | head -8; echo \\\"--- 2 回目\\\"; env -i PATH=$T/bin HOME=$T/home XDG_DATA_HOME=$T/local LOCALAPPDATA=$T/local CLAUDE_CONFIG_DIR=$T/claude $(command -v bun) engine/main.ts init $T/ws --no-autostart --no-ask 2>&1 | grep -E \\\"ひな形と違う|秘書の実行体\\\" ; echo \\\"(なければ違いの報告なし)\\\"\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "38 pass (37 + 1 new). Now let me verify by hand what init now writes for a codex-only workspace and for antigravity, using the CLI (real evidence for the report):\n\n```\nhisho init <ws> --no-autostart   (PATH with only codex) → agent.md settings: no model, runtime: codex, effort medium\n```\n\nLet me also verify the reviewer's scenario end-to-end-ish: read the definition with codexDefReader — the test does this. And print the meta model via a quick bun script for evidence.\n\nLet me run the CLI manual check and dump the front matter.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_5d4e622d-03f0-4b48-87c9-5fc3367e3ab8",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"ひな形を置いた: .gitignore・CLAUDE.md・secretary/agent.md\\n秘書の実行体を codex にした（secretary/agent.md の runtime:）\\n決まりの本文を書いた: .hisho/AGENTS.md・.hisho/claude-code.md（起動のたびに上書きされる。書き足しは CLAUDE.md へ）\\nワークスペース: /tmp/tmp.hoZP7KpCC2/ws\\n--- agent.md の先頭設定\\n---\\nlabel: 秘書\\npurpose: あなたの窓口（チャットと TODO）\\neffort: medium\\ntools: [github-watch, render]\\nruntime: codex\\n---\\n--- 2 回目\\n(なければ違いの報告なし)\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":262}",
+      "tool_call_id": "chatcmpl-tool-9ebb4e2cf61ab85b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b71aff965a22263d",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && cat > /tmp/atomaton-workspace/check-model.ts <<'EOF'\\n// 置いた agent.md を、各実行体の定義の読み方に通して、起動に渡る model・effort を見る（確認用の使い捨て）\\nimport { readFileSync } from \\\"node:fs\\\";\\nimport { codexDefReader } from \\\"./engine/lib/adapters/codex/definition.ts\\\";\\nimport { antigravityDefReader } from \\\"./engine/lib/adapters/antigravity/definition.ts\\\";\\nimport { claudeDefReader } from \\\"./engine/lib/adapters/claude-code/definition.ts\\\";\\n\\nconst file = process.argv[2];\\nconst raw = readFileSync(file, \\\"utf8\\\");\\nconst settings = raw.slice(4, raw.indexOf(\\\"\\\\n---\\\", 3));\\nconst meta = Bun.YAML.parse(settings);\\nconsole.log(\\\"meta:\\\", JSON.stringify(meta));\\nfor (const [name, r] of [[\\\"codex\\\", codexDefReader], [\\\"antigravity\\\", antigravityDefReader], [\\\"claude-code\\\", claudeDefReader]] as const) {\\n  const c = r.read(\\\"/tmp\\\", meta);\\n  console.log(`${name}: model=${JSON.stringify(c.model)} effort=${JSON.stringify(c.effort)}`);\\n}\\nEOF\\nT=$(mktemp -d); mkdir -p $T/bin; printf x > $T/bin/codex; chmod +x $T/bin/codex\\nenv -i PATH=$T/bin HOME=$T/home XDG_DATA_HOME=$T/local LOCALAPPDATA=$T/local CLAUDE_CONFIG_DIR=$T/claude $(command -v bun) engine/main.ts init $T/ws --no-autostart --no-ask >/dev/null 2>&1\\necho \\\"=== codex を選んだ agent.md\\\"; bun /tmp/atomaton-workspace/check-model.ts $T/ws/secretary/agent.md\\nT2=$(mktemp -d); mkdir -p $T2/bin; printf x > $T2/bin/claude; chmod +x $T2/bin/claude\\nenv -i PATH=$T2/bin HOME=$T2/home XDG_DATA_HOME=$T2/local LOCALAPPDATA=$T2/local CLAUDE_CONFIG_DIR=$T2/claude $(command -v bun) engine/main.ts init $T2/ws --no-autostart --no-ask >/dev/null 2>&1\\necho \\\"=== claude-code を選んだ agent.md\\\"; bun /tmp/atomaton-workspace/check-model.ts $T2/ws/secretary/agent.md\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Excellent: the codex-only init writes front matter with no `model:`, keeps `effort: medium`, adds `runtime: codex`. And the second init reports no difference.\n\nNow also verify the reader side end-to-end via a tiny script: parse the placed agent.md with codexDefReader and print model/effort; and for a claude-code-picked workspace, claudeDefReader gives model \"opus\".\n\nLet me write a scratch script in /tmp/atomaton-workspace.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_2a6614de-fcaf-4f8d-8e5a-77bfa061d28a",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"failed\",\"exit_code\":1,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"=== codex を選んだ agent.md\\n=== claude-code を選んだ agent.md\\n\",\"stderr\":\"error: Cannot find module './engine/lib/adapters/codex/definition.ts' from '/tmp/atomaton-workspace/check-model.ts'\\n\\nBun v1.4.2 (Linux x64)\\nerror: Cannot find module './engine/lib/adapters/codex/definition.ts' from '/tmp/atomaton-workspace/check-model.ts'\\n\\nBun v1.4.2 (Linux x64)\\n\",\"output_truncated\":false,\"execution_time_ms\":275}",
+      "tool_call_id": "chatcmpl-tool-b71aff965a22263d"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9fa8e4390046b73f",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -i 's#\\\"./engine/lib/#\\\"/home/runner/work/hisho/hisho/engine/lib/#g' /tmp/atomaton-workspace/check-model.ts && T=$(mktemp -d); mkdir -p $T/bin; printf x > $T/bin/codex; chmod +x $T/bin/codex\\nenv -i PATH=$T/bin HOME=$T/home XDG_DATA_HOME=$T/local LOCALAPPDATA=$T/local CLAUDE_CONFIG_DIR=$T/claude $(command -v bun) engine/main.ts init $T/ws --no-autostart --no-ask >/dev/null 2>&1\\necho \\\"=== codex を選んだ agent.md\\\"; bun /tmp/atomaton-workspace/check-model.ts $T/ws/secretary/agent.md\\nT2=$(mktemp -d); mkdir -p $T2/bin; printf x > $T2/bin/claude; chmod +x $T2/bin/claude\\nenv -i PATH=$T2/bin HOME=$T2/home XDG_DATA_HOME=$T2/local LOCALAPPDATA=$T2/local CLAUDE_CONFIG_DIR=$T2/claude $(command -v bun) engine/main.ts init $T2/ws --no-autostart --no-ask >/dev/null 2>&1\\necho \\\"=== claude-code を選んだ agent.md\\\"; bun /tmp/atomaton-workspace/check-model.ts $T2/ws/secretary/agent.md\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"=== codex を選んだ agent.md\\nmeta: {\\\"label\\\":\\\"秘書\\\",\\\"purpose\\\":\\\"あなたの窓口（チャットと TODO）\\\",\\\"effort\\\":\\\"medium\\\",\\\"tools\\\":[\\\"github-watch\\\",\\\"render\\\"],\\\"runtime\\\":\\\"codex\\\"}\\ncodex: model=undefined effort=\\\"medium\\\"\\nantigravity: model=undefined effort=\\\"medium\\\"\\nclaude-code: model=undefined effort=\\\"medium\\\"\\n=== claude-code を選んだ agent.md\\nmeta: {\\\"label\\\":\\\"秘書\\\",\\\"purpose\\\":\\\"あなたの窓口（チャットと TODO）\\\",\\\"model\\\":\\\"opus\\\",\\\"effort\\\":\\\"medium\\\",\\\"tools\\\":[\\\"github-watch\\\",\\\"render\\\"],\\\"runtime\\\":\\\"claude-code\\\"}\\ncodex: model=\\\"opus\\\" effort=\\\"medium\\\"\\nantigravity: model=\\\"opus\\\" effort=\\\"medium\\\"\\nclaude-code: model=\\\"opus\\\" effort=\\\"medium\\\"\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":291}",
+      "tool_call_id": "chatcmpl-tool-9fa8e4390046b73f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-81d90664a24fcdce",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && python3 - <<'EOF'\\nimport io\\np=\\\"docs/design.md\\\"\\ns=open(p,encoding=\\\"utf-8\\\").read()\\nold=\\\"秘書の実行体を `runtime:` として書く。使える実行体が 1 つならそれ、複数なら聞く。\\\"\\nnew=\\\"秘書の実行体を `runtime:` として書く。使える実行体が 1 つならそれ、複数なら聞く。Claude Code 以外を選んだときは、ひな形の `model:`（Claude Code の名前）は消す（codex は `-m`、agy は `--model` にそのまま渡すので、残すと起動しない）。\\\"\\nassert s.count(old)==1\\nopen(p,\\\"w\\\",encoding=\\\"utf-8\\\").write(s.replace(old,new))\\nprint(\\\"ok\\\")\\nEOF\\nawk 'NR==59' docs/design.md | head -c 700\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "This is exactly the evidence:\n- codex を選んだとき: codex reader → model undefined, effort medium → no `-m opus`.\n- claude-code を選んだとき: model \"opus\" (as before).\n\nNote the second block shows that reading a claude-code agent.md *as* codex would pass opus — which is why the fix matters.\n\nNow the docs: should the docs mention that model is dropped for other runtimes? The README sentence says \"…`secretary\\agent.md` の `runtime:` に書きます\". Add a short clause? Keep it brief — maybe in docs/design.md init flow: \"（実行体が違うときは、ひら形の model: は消す）\". Let me add to docs/design.md line 59 and leave README/usage as-is. Actually docs/usage.md might be the place a user looks. One short parenthetical in design.md is enough; the PR body explains.\n\nHmm, docs/design.md line 59 currently: \"ひな形を置く（置いたばかりの `secretary\\agent.md` に、秘書の実行体を `runtime:` として書く。…\". Add \"実行体が違えば、ひら形の `model:`（Claude Code の名前）は消す。\" \n\nLet me apply, then run the full suite, then commit and update the PR body.\n\nAlso update the header comment in init.ts? Already says it. Good.\n\nOne more check: the `diffs` fix changes behaviour for a file the *user* created with a `runtime:` line but otherwise identical to the template — now considered same. That's right.\n\nAnother edge: a user file with `runtime:` line and a `model:` line, runtime=codex, otherwise identical → `sameAsTemplate` builds template-minus-model+runtime → compared with the user's file which HAS model → differs (reported). Fine: user added model intentionally → it differs.\n\nLet me update design.md and run the full suite.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_fd2e4d59-b79b-4c96-88b3-d68f0aeffc0d",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"ok\\n- **`hisho init`** の流れ：ひな形を置く（置いたばかりの `secretary\\\\agent.md` に、秘書の実行体を `runtime:` として書く。使える実行体が 1 つならそれ、複数なら聞く。Claude Code 以外を選んだときは、ひな形の `model:`（Claude Code の名前）は消す（codex は `-m`、agy は `--model` にそのまま渡すので、残すと起動しない）。`--runtime <実行体>` で指定・`--no-ask` で聞かない。既にある `agent.md` は触らない）→ `data\\\\config.json` に port（既定 8790。許可するホスト名 `allowHosts` も）→ 場所を覚える → 自動メモリ（3 章）→ 自動起動（8 章。`--no-aut\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":197}",
+      "tool_call_id": "chatcmpl-tool-81d90664a24fcdce"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-98b88ae9fec6c1dc",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | grep -E \\\"^\\\\(fail\\\\)|^ *[0-9]+ (pass|fail)$|^Ran \\\" | tail -5\", \"timeout_seconds\": 900}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\" 2282 pass\\n 0 fail\\nRan 2312 tests across 125 files. [29.07s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":29282}",
+      "tool_call_id": "chatcmpl-tool-98b88ae9fec6c1dc"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a1ae9c2dbda7261a",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\": \"init: 実行体が違えばひな形の model: を残さない・init が足した行を「違う」と言わない\\n\\nレビューで見つかった 2 点を直した。\\n\\n1. ひな形の model:（opus）は Claude Code の名前で、定義の読み方は MODEL_RE が\\n   ゆるいので素通りし、codex は `-m opus`、agy は `--model opus` にそのまま渡して\\n   いた。秘書の実行体に codex・antigravity を選ぶと、この Issue が狙う「その実行体で\\n   秘書が動く」が成り立たない。置いたばかりの agent.md では、選んだ実行体が claude-code\\n   でなければ model: の行を消す（effort: medium は 3 つとも受け付けるので残す）。\\n   ひな形 .tmpl と secretaryDefault の仕組みは変えていない。\\n\\n2. init 自身が足した runtime:（と消した model:）を、次の init が\\n   「ひな形と違うもの」として出していた。今ある agent.md の runtime: で\\n   「init が置いたはずの中身」を組み立て直してから比べるようにして、利用者が\\n   何も直していないファイルを違いとして出さない（本文を書き足したときは今までどおり出す）。\\n\\n試験は 2 本足した（codex を選ぶと設定に model: が無く、codex の定義の読み方で\\nmodel が undefined・effort が medium／打ち直しても「ひな形と違う」と言わず、\\n書き足すと出る）。codex を選んだときの出力:\\n\\n  meta: {\\\"label\\\":\\\"秘書\\\",\\\"purpose\\\":\\\"…\\\",\\\"effort\\\":\\\"medium\\\",\\\"tools\\\":[…],\\\"runtime\\\":\\\"codex\\\"}\\n  codex: model=undefined effort=\\\"medium\\\"\\n\\nclaude-code を選んだときは今までどおり model=\\\"opus\\\"。\\n\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "2282 pass, 0 fail. \n\nAlso: does the same model problem affect `secretary/settings.json` or `.mcp.json` layers for other runtimes? Out of scope (the issue is runtime; layers stay claude-code). Not raising.\n\nNow — one more thought on the reviewer's point about the model: what if the user picks antigravity, and the template's `tools: [github-watch, render]` / claude-code-specific `settings.json` layer are still placed? Those are for the claude-code driver; agy/codex don't read them. Harmless but not my issue (layers).\n\nCommit and update the PR body.\n\nCommit message (why): \"init: Claude Code 以外を選んだら、ひな形の model: を持ち込まない\" + \"init が足した行を「ひな形と違う」と言わない\".\n\nLet me write it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_309cb971-fefc-4b84-8f55-d72aa4449931",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "chatcmpl-tool-a1ae9c2dbda7261a"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9220900a4f24427f",
+          "type": "function",
+          "function": {
+            "name": "update_pr",
+            "arguments": "{\"body\": \"## 変わること\\n\\n`hisho init` が、秘書に使う実行体（Claude Code・Antigravity・Codex）を決めて、置いた `secretary/agent.md` の先頭設定に `runtime: <名前>` として書きます。\\n\\n- 判定は #235 の `findExecutables`（`engine/lib/boot/executables.ts`）をそのまま使います（boot どうしなので直接 import）。\\n- 使えるのが **1 つだけ**なら聞かずにそれ。**複数**なら番号で聞き（ラベルは判定の `label`）、1 番目＝既定の `claude-code` です（空 Enter は 1 番目、選択肢に無い答えは 1 番目で進めて、そう出します）。\\n- `--runtime <実行体>` は判定を通さずその名前を書き、使える一覧に無い名前なら `die` で一覧を出して止まります（入っていない実行体を書くと秘書が動かないため）。\\n- `--no-ask` は聞かずに既定の `claude-code`。それが使えなければ書きません（黙って別の実行体にしない）。端末でないとき（パイプ・CI）も同じです。\\n- 使えるのが **0 個**のときは書かず、`hisho status` と同じ行（`executableLines`。`[異常]` まで）を出して init は完走します。\\n- **claude-code 以外を選んだときは、ひな形の `model:`（`opus`）を消します**。あれは Claude Code の名前で、定義の読み方は `MODEL_RE` がゆるいので素通りし、codex は `-m opus`（`engine/lib/adapters/codex/driver.ts:124`）・agy は `--model opus`（`engine/lib/adapters/antigravity/driver.ts:75`）にそのまま渡してしまい、その実行体では秘書が動きません。`effort: medium` は codex・agy の `EFFORTS` にも入っているので残します。ひな形 `.tmpl` と各実行体の `secretaryDefault` の仕組みは変えていません。\\n- init 自身が足した `runtime:`（と消した `model:`）は、打ち直しても「ひな形と違うもの」として出しません（今ある `agent.md` の `runtime:` で「init が置いたはずの中身」を組み立て直してから比べます）。本文を書き足したときは今までどおり出します。\\n\\n```\\nひな形を置いた: .gitignore・CLAUDE.md・secretary/agent.md\\n秘書の実行体を codex にした（secretary/agent.md の runtime:）\\n```\\n\\ncodex だけが入っている PC で init したときの先頭設定（`model:` が無い）:\\n\\n```\\n---\\nlabel: 秘書\\npurpose: あなたの窓口（チャットと TODO）\\neffort: medium\\ntools: [github-watch, render]\\nruntime: codex\\n---\\n```\\n\\n## 選ばなかった道（なぜそうしないか）\\n\\n- **既にある `secretary/agent.md` には書き足さない**（`runtime:` が書いてあっても無くても 1 文字も変えない）。ひな形を上書きしない原則（README「更新で入れ替わるのは版と `.hisho\\\\` だけ」）と、この Issue の制約「書き足しは置いた直後の agent.md に対してだけ」に従いました。書けないので、その場合**聞きもしません**（聞いても何も起きないため。Issue の「上書きせず聞くだけ」から外したのはこの点だけです）。\\n- **聞き取りを `init()` の既定にはしない**。`init()` は試験と自動導入が直接呼ぶので、既定で端末を読むと止まります。端末の口（`askTerminal`）を渡すのは `initCommand` で、`--no-ask` のときだけ渡しません。\\n- **`secretaryDefault` を読んで書き写すのではなく、`model:` の行を消す**。codex と antigravity の `secretaryDefault` はどちらも `{}`（model・effort を書かなければ実行体の既定）なので、いま書き写す値がありません。実行体ごとの既定を持ち込むのは、その既定が決まったときの仕事です。\\n- **ひな形の層は `claude-code` のまま**（`RUNTIME` は層の名前として残す）。層のファイルは今 `common`・`claude-code`・`claude-code-<OS>` しかなく、選んだ実行体で層を切り替えるのは別の仕事です。\\n\\n## 確かめたこと\\n\\n`bun test --isolate`（config.yaml の test と同じ除外つき）で、このブランチの木で **2282 pass / 0 fail / 30 skip**。\\n\\n- `engine/test/init.test.ts` は **38 本**（既存 27 本 + 新 11 本）。新しい分: 1 つだけ／複数（選択肢のラベルと選んだ結果）／空 Enter・選択肢に無い答え／`--no-ask`（既定が使えないときも）／0 個で `[異常]` を出して完走／既存の `agent.md` を変えない（`runtime:` あり・なし）／`init()` の `runtime`／ひな形が `runtime:` を書いていれば二重に書かない／打ち直しても「ひな形と違う」と言わない／CLI の `--runtime`（成功と、使えない名前で止まる）。\\n- model の持ち込みは、置いた `agent.md` の先頭設定を **codex の定義の読み方に通して**固定しています（`model` が `undefined`、`effort` が `medium`）。使い捨ての script で両方の実行体を選んだ結果を出しました:\\n  - codex を選んだ `agent.md` → `meta: {…\\\"effort\\\":\\\"medium\\\"…\\\"runtime\\\":\\\"codex\\\"}` / `codex: model=undefined effort=\\\"medium\\\"`\\n  - claude-code を選んだ `agent.md` → `meta: {…\\\"model\\\":\\\"opus\\\"…}` / `claude-code: model=\\\"opus\\\" effort=\\\"medium\\\"`\\n- 子プロセスで実際に打った `hisho init`:\\n  - `--runtime codex --no-ask` → `秘書の実行体を codex にした（secretary/agent.md の runtime:）`、先頭設定は上のとおり。\\n  - `--runtime antigravity --no-ask`（claude と codex だけ入れた PATH）→ 終了コード 1、`実行体「antigravity」は使えない（使えるのは: claude-code・codex）`、何も置かない。\\n  - 同じワークスペースで打ち直す → `ひな形と違うもの` の行が出ない（本文を書き足すと出る）。\\n- 既存の init の試験がこの PC に入っている実行体に左右されないよう、`fresh()` の env から `PATH` と `HISHO_*` を外しました。実行体を置く試験は PATH を自分で作ります（`engine/test/executables.test.ts` と同じ作り）。\\n\\n`runtime:` を足すのは `writeNew`（`flag: \\\"wx\\\"`）で置いた直後の 1 ファイルだけで、`data/template-base/` の写しはひな形のままです（写しにも入れないことを試験で固定しています）。\\n\\n## 確かめていないこと\\n\\n- **codex・agy の実機は動かしていません**。`-m opus` が実際にどう失敗するかは見ておらず、model の持ち込みは「定義の読み方 → ドライバーの引数」をコードで追った結果と、上の reader を通した試験で判断しています。\\n- このブランチの full run 1 回だけ、`engine/test/archive/guard.test.ts` の 2 本（「試験の置き場所」「プロセスの印」）が 5000ms の test timeout で落ちました。単体でも、`init.test.ts` と同時でも通り、その後の full run 3 回は 0 fail です。この 2 本は init を触らず、bun の子プロセスを起こすので、並列に走る full run の負荷での揺れと見ています（基線かどうかは確かめていません）。\\n\\n## 触ったところ\\n\\n- `engine/lib/boot/init.ts`：`frontMatter`・`settingOf`・`withRuntime`（`runtime:` を足し、実行体が違えば `model:` を消す）・`runtimeOf`・`sameAsTemplate`・`decideRuntime`・`InitOptions` の `runtime`／`ask`・`initCommand` の `--runtime`／`--no-ask`／`askTerminal`\\n- `engine/test/init.test.ts`：`fresh()` の env と、上の 11 本\\n- `README.md`・`docs/usage.md`・`docs/design.md`：init が実行体を決めて書くこと、`--runtime`・`--no-ask`、Claude Code 以外では `model:` を残さないこと\\n\", \"pull_number\": 249}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":249,\"url\":\"https://github.com/yuma-seno/hisho/pull/249\"}",
+      "tool_call_id": "chatcmpl-tool-9220900a4f24427f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-82dd8c21e089ca81",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 249}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Wait — `update_pr` says it keeps the reviewer line and dispatches? No, update_pr just replaces the body. It doesn't dispatch a validation. Per my role contract: after updating a PR following review fixes, I should ensure validation runs. The PR body has a reviewer line kept from before; the machinery's validation dispatch happens on create_pr or via check_merge_readiness when no run is started for the head commit.\n\nSince I pushed a new commit (a645aa4 → new commit) and updated the body, the reviewer needs to be re-dispatched. Per the contract: \"When the only thing missing is a CI run on the head commit, this dispatches CI and says so\". Let me call check_merge_readiness(249) to see the state and dispatch if needed.\n\nLet me do that.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_2707ec29-a37f-4b01-9f1f-04f7def19e49",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":249,\"ready\":true,\"blockers\":[],\"stacked_merge\":true,\"stacked_merge_note\":\"this pull request delivers #236, whose parent is #234, and it merges into atomaton/issue-234 — the branch that parent owns. That makes this a checkpoint inside the tree, not the merge that delivers the work: `merge.policy`, `merge.governed_paths` and `merge.gates` describe the delivery merge and were not applied here. The pull request that carries atomaton/issue-234 to the base branch is judged on that aggregate instead.\",\"required_checks\":[],\"checks\":[],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Ready to merge.\"}",
+      "tool_call_id": "chatcmpl-tool-82dd8c21e089ca81"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a3673c41ac817c67",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"atomaton/issue-236\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "`validation_dispatched: false` and no checks — nothing was scheduled for the new head commit. Per my contract, I should call check_merge_readiness (done) which \"dispatches a validation for a head commit nothing has started for\" — it says ci_dispatched: false, validation_dispatched: false, ready true. So nothing was scheduled? Hmm, the tool says it dispatches CI when the only thing missing is a CI run; here required_checks is empty (checkpoint PR into parent branch, no required checks) so nothing is needed.\n\nBut the reviewer needs to see the fixes. After the push, does the machinery auto-dispatch the reviewer? The contract says: \"If a review requests changes, inspect the current pull request and address only concrete findings, then validate, commit, and update the same pull request.\" It doesn't say to re-dispatch the reviewer myself — the PR's reviewer line means the reviewer is dispatched once CI passes. With no required checks... hmm.\n\nThe outcome table says the run ends with commit_and_push then create_pr for new work; for re-entry after a review requesting changes: \"inspect the current pull request and address only concrete findings, then validate, commit, and update the same pull request.\"\n\nSo my work is: fixed, committed, updated PR body. Should I end by calling `/reviewer` to get the fix reviewed? The closing message rules: a line with nothing but `/reviewer` dispatches the reviewer. Since the reviewer asked for changes and my fixes are on the branch, handing back to the reviewer is the natural hand-off. The PR body already carries `/<agent>` reviewer line... update_pr preserved it.\n\nGiven the machinery holds the PR for the reviewer after CI, but no CI run got dispatched for the new head, the safest is to end with a `/reviewer` line requesting the re-review of the fixes. That's one call, allowed (reviewer is in my colleagues list).\n\nHmm, but is it right to call reviewer when the PR's own reviewer line may already dispatch it? create_pr dispatched validation; update_pr doesn't. Let me check whether any check run exists for the head commit — `get_check_runs` for the branch. If CI is running on the new commit, the reviewer gets dispatched when it passes, and I shouldn't double-dispatch.\n\nLet me check the check runs on atomaton/issue-236.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_c4474119-030d-45c2-957d-7876fc484161",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "[]",
+      "tool_call_id": "chatcmpl-tool-a3673c41ac817c67"
+    },
+    {
+      "role": "assistant",
+      "content": "The review's two findings are fixed and pushed. Handing the pull request back for re-review:\n\n指摘の 2 点は直しました。codex・antigravity を選ぶと、置いた `secretary/agent.md` の先頭設定から `model:` が消えるので、その実行体に `opus` が渡ることはもうありません。打ち直しても「ひな形と違うもの」に出ません。\n\n- **model の持ち込み**: `engine/lib/boot/init.ts:126` の `withRuntime` が、選んだ実行体が claude-code でなければ `model:` の行を落として `runtime:` を足します（`effort: medium` は codex・agy の `EFFORTS` にも入っているので残す）。置いた `agent.md` の先頭設定を各実行体の定義の読み方に通した結果:\n  - codex を選んだ `agent.md` → `codex: model=undefined effort=\"medium\"`、`antigravity: model=undefined effort=\"medium\"`\n  - claude-code を選んだ `agent.md` → `claude-code: model=\"opus\" effort=\"medium\"`（今までどおり）\n  試験では codex を選んだときに `codexDefReader.read` の `model` が `undefined`・`effort` が `medium` になることを固定しました（`engine/test/init.test.ts:189`）。\n- **打ち直しの雑音**: `sameAsTemplate`（`engine/lib/boot/init.ts:140`）が、今ある `agent.md` の `runtime:` で「init が置いたはずの中身」を組み立て直してからひな形と比べます。同じワークスペースで打ち直すと `ひな形と違うもの` が出ず、本文を書き足すと今までどおり出ることを試験で固定しました（`engine/test/init.test.ts:280`）。\n- **検証**: `bun test --isolate`（config.yaml の test と同じ除外）で **2282 pass / 0 fail / 30 skip**。`init.test.ts` は 38 本（既存 27 + 新 11）。子プロセスで打った `hisho init`（codex だけの PATH）の先頭設定は `label`・`purpose`・`effort: medium`・`tools`・`runtime: codex` で、`model:` はありません。\n\n確かめていないのは、codex・agy の実機です。`-m opus` が実際にどう失敗するかは見ておらず、判断は「定義の読み方は `MODEL_RE` がゆるくて素通りする」「codex は `-m`、agy は `--model` にそのまま渡す」をコードで追ったことと、上の reader を通した試験によるものです。\n\n<details><summary>触った場所と、Issue の制約との両立</summary>\n\n- `engine/lib/boot/init.ts`：`frontMatter`・`settingOf`・`withRuntime`・`runtimeOf`・`sameAsTemplate` を足し、`init()` の比べ方と `runtime:` を書くところを差し替え。\n- `engine/test/init.test.ts`：codex の reader を通した model/effort の確認と、打ち直しの試験を追加。\n- ひな形 `engine/template/common/secretary/agent.md.tmpl` と、各実行体の `secretaryDefault`（`definition.ts`）は触っていません。`secretaryDefault` を書き写す形にしなかったのは、codex と antigravity の `secretaryDefault` がどちらも `{}`（model・effort を書かなければ実行体の既定）で、いま書き写す値が無いためです。Issue の「model・effort は触らない」制約とは、置いた 1 ファイルの先頭設定だけを実行体に合わせる形で両立させています。\n\n</details>\n\n/reviewer\n\nPR #249 の新しい head（`init: 実行体が違えばひな形の model: を残さない・init が足した行を「違う」と言わない`）を見てください。指摘の 2 点だけを直し、ほかの振る舞い（1 つだけ・複数・`--no-ask`・0 個・既存の `agent.md` を触らない）は変えていません。",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "No check runs at all — so nothing will dispatch the reviewer for this commit. I should hand the PR back to the reviewer with the fixes described.\n\nMy closing message: the answer (what I fixed, evidence), and end with `/reviewer` on its own line, request on the lines after.\n\nWait — careful. The rules: \"one agent, as a line holding nothing but `/` and the agent's name... The request goes on the lines after it\". And lead with the request itself, fold grounds into <details>.\n\nBut also: my report should answer what the reviewer asked (the two findings). The message will be posted as the comment on the PR, and the `/reviewer` line dispatches. So I write: short answer + evidence + then the `/reviewer` line at the end? \"Put the concrete request on the lines after it\" — the call line must be followed by the request. Hmm: \"one agent, as a line holding nothing but `/` and the agent's name, from the list below. The request goes on the lines after it — nothing but the name on the call's line\".\n\nSo the structure:\n```\n<my report: what changed, evidence>\n\n/reviewer\n\n両方直しました…（具体的な依頼）\n```\n\nHmm, \"Lead with the request itself — what to do, in the work's own words — and fold the grounds for it, the files and the constraints, inside a `<details>` block as above: two lines of ask, the detail one click away.\"\n\nSo after the `/reviewer` line: the ask (re-review the two fixes on PR #249), then a details block with grounds.\n\nAnd my main report above should be brief: the answer to the findings. Since the reviewer's message is what I'm answering, the comment is my report to them.\n\nLet me write it in Japanese (thread language).\n\nContent:\n- 指摘の 2 点は直しました（コミット ...）。\n- model: codex を選ぶと置いた agent.md の先頭設定から model: が消える（effort: medium は残す）。codex/agy の reader で読むと model=undefined / effort=\"medium\"、claude-code なら model=\"opus\" のまま。実機の codex・agy は動かして確認していない（-m opus がどう失敗するかは見ていない）。\n- 「ひな形と違う」: init が足した runtime:（と消した model:）を持つ agent.md は、`sameAsTemplate` で「init が置いたはずの中身」と比べるので出ない。本文を書き足すと出る（試験で固定）。\n- 試験: init.test.ts 38 本、full 2282 pass / 0 fail / 30 skip。\n- folders: the added/changed lines.\n\nThen `/reviewer` + ask.\n\nLet me be careful about length: keep the answer in prose with a couple of bullets, and the request short.\n\nAlso mention the one thing I did not do: no実機 for codex/agy.\n\nThe first sentence must be the answer: \"指摘の 2 点は直しました（`engine/lib/boot/init.ts`）。codex・antigravity を選ぶと、置いた `secretary/agent.md` の先頭設定から `model:` が消えるので、その実行体に `opus` は渡りません。\"\n\nThen evidence with numbers.\n\nThen the /reviewer call.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_482381f8-840a-4034-bcc9-448587506895",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7657956799,
+        "agent": "engineer"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 2,
-      "snapshot_hash": "c2c7f98c53037538bbeeef2a757361ae6a9953233e36e907862536e2fca5a2f1",
-      "version": 1,
+      "event_count": 5,
+      "session_number": "236",
+      "snapshot_hash": "8eb9448a79b1155c33d7af6c6157d8a7c4ab6280c2d7914631b8eb0966f370db",
       "type": "issue",
-      "session_number": "236"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -2733,6 +3558,30 @@
         }
       },
       "started": "2026-12-12T18:43:42Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-12T19:03:00Z",
+      "ended_because": "completed",
+      "iterations": 27,
+      "loop_recoveries": 0,
+      "messages": 248,
+      "seconds": 162,
+      "server_calls": {
+        "files": {
+          "edit": 9
+        },
+        "github": {
+          "check_merge_readiness": 1,
+          "commit_and_push": 1,
+          "get_check_runs": 1,
+          "update_pr": 1
+        },
+        "shell": {
+          "bash": 14
+        }
+      },
+      "started": "2026-12-12T19:00:18Z"
     }
   ]
 }
