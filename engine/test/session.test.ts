@@ -27,11 +27,8 @@ process.env.HISHO_CLAUDE = fakeClaude;
 
 const startTimeouts: (() => void)[] = []; // 起動の時間切れ（WS_START_TIMEOUT_MS の長さ）のタイマーの中身。張られた順
 const answerTimeouts: (() => void)[] = []; // 許可のカードの 10 分（600000）のタイマーの中身。張られた順
-let holdIdle = false; // true の間は、手すきで閉じるタイマー（100ms）を実際には動かさず、閉じる時間の競りを無くす（中身は idleTimeouts に控える）
-const idleTimeouts: (() => void)[] = [];
 const realSetTimeout = globalThis.setTimeout;
 globalThis.setTimeout = ((fn: any, ms?: number, ...a: any[]) => {
-  if (holdIdle && ms === 100) return idleTimeouts.push(fn), realSetTimeout(() => {}, 0); // 取り消せる（clearTimeout できる）空のタイマーを返す
   return ms === 599999 && startTimeouts.push(fn), ms === 600000 && answerTimeouts.push(fn), realSetTimeout(fn, ms, ...a);
 }) as any;
 
@@ -129,7 +126,6 @@ const closed = (s: InstanceType<typeof S.Sess>) => until(() => s.phase === "clos
 
 afterEach(() => {
   memLow = false;
-  holdIdle = false;
   for (const s of S.sessions.values()) if (!s.agent.startsWith("bt-") && s.agent !== "secretary") s.close(); // タイマー・待ちを残さない（起動時の立て直しの試験の分は、最後に閉じる）
 });
 afterAll(() => {
@@ -1656,34 +1652,6 @@ describe("実行体（claude-code）", () => {
     await until(() => s.id === next, "会話 ID が変わる");
     expect(disk("drv2").id).toBe(next);
   });
-  test("会話が待つサブエージェント（is_backgrounded:false）は一覧に出るが、数えない。終わり（task_updated・task_notification）・手すきで外れる", async () => {
-    mk("drv3");
-    holdIdle = true; // 負荷で時間がかかっても、手すきで閉じるタイマーに先を越されない
-    const { s, q } = await start("drv3");
-    const sub = (id: string, o: object = {}) => ({ type: "system", subtype: "task_started", task_type: "local_agent", task_id: id, description: "SUB-" + id, is_backgrounded: false, ...o });
-    q.emit(sub("a1"));
-    await until(() => s.tasks.length === 1, "待つサブエージェント");
-    expect(s.tasks[0]).toMatchObject({ id: "a1", kind: "agent", label: "サブエージェント", fg: true });
-    expect(s.bg).toBe(0);
-    q.emit(sub("a2", { parent_tool_use_id: "x", parent_task_id: "a1" })); // 中で起こしたもの：持たない
-    await settle();
-    expect(s.tasks.map((t) => t.id)).toEqual(["a1"]);
-    q.emit({ type: "system", subtype: "task_updated", task_id: "a1", patch: { status: "completed" } });
-    await until(() => s.tasks.length === 0, "終わりで外れる");
-    q.emit(sub("a3"));
-    await until(() => s.tasks.length === 1, "a3");
-    q.emit({ type: "system", subtype: "task_notification", task_id: "a3" });
-    await until(() => s.tasks.length === 0, "task_notification で外れる");
-    q.emit(sub("a4"));
-    await until(() => s.tasks.length === 1, "a4");
-    q.emit(state("running"));
-    q.emit(state("idle")); // 終わりの知らせを取りこぼしても、手すきなら残さない
-    await settle(); // 手すきで閉じるタイマーは止めてある：閉じると一覧は何であれ空になるので、閉じていないことを先に確かめる
-    expect(idleTimeouts.length).toBeGreaterThan(0); // 手すきで閉じるタイマーは張られた（止めたのは中身を動かさないだけ）
-    expect(s.phase).toBe("running");
-    expect(s.tasks).toEqual([]);
-    holdIdle = false;
-  });
   test("許可の返事：断りは deny（取り消し・10 分の自動断り・しまうときも）、許可だけが allow。返事は decision で渡る", async () => {
     mk("drv4");
     const { s, q } = await start("drv4");
@@ -1802,7 +1770,7 @@ describe("使い捨ての子（spawn）", () => {
     // 子は親と同じ実行体で、道具なし（核の道具も、実行体が自前で持つ Read・Write・Bash・Agent も）
     expect(cq.options.allowedTools).toEqual([]);
     expect(cq.options.tools).toEqual([]); // [] は組込の道具を全部止める（許可の一覧ではなく、使える道具の組を絞る側）
-    expect(cq.options.disallowedTools).toEqual(["ListAgents", "AskUserQuestion"]);
+    expect(cq.options.disallowedTools).toEqual(["ListAgents", "AskUserQuestion", "Agent"]);
     // 画面の行は、実行体の tasks ではなく app が親の一覧に出す（画面に渡す形＝view の snapshot まで通る）
     const { snapshot } = await import("../lib/web/view.ts");
     const onScreen = () => snapshot().find((a) => a.name === "g1")!.tasks;

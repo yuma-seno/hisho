@@ -90,8 +90,8 @@ export type RuntimeEvent =
 // resetsAt は上限が戻る時刻（エポック秒。返ってきたときだけ。通知を黙らせる期限に使う）
 // clears は、成功したターンで「使えると分かった」範囲（失敗の cause.scope と同じ文字。unknown を含む）、backText は [直った] の文（上限が解けた・ログインできるようになった）
 export type TurnCause = { kind: "limit" | "auth"; scope?: string; resetsAt?: number; text: string };
-// 画面に出す処理 1 つ。label は処理の種類の表示名（実行体が付ける。画面にそのまま出す。無ければ kind）、sub・tools はサブエージェントの内訳。startedAt はミリ秒
-export type BackgroundTask = { id: string; title: string; kind: "shell" | "agent" | "other"; foreground: boolean; countsForIdle: boolean; label?: string; sub?: string; startedAt?: number; model?: string; tools?: number; tokens?: number };
+// 画面に出す処理 1 つ。label は処理の種類の表示名（実行体が付ける。画面にそのまま出す。無ければ kind）、startedAt（ミリ秒）・model は使い捨ての子（spawn）が付ける
+export type BackgroundTask = { id: string; title: string; kind: "shell" | "agent" | "other"; foreground: boolean; countsForIdle: boolean; label?: string; startedAt?: number; model?: string };
 export type TurnUsage = { cumulative: boolean; byModel: Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number; reasoning?: number; cost?: number }> };
 export type UsageWindow = { id: string; usedPercent: number | null; resetsAt: string | null; windowMinutes?: number; label?: string };
 

@@ -47,7 +47,7 @@ describe("モデルの名前（実行体が付ける）", () => {
     expect(modelLabelOf(undefined, "gpt-x")).toBe("gpt-x");
     expect(modelLabelOf({ modelLabel: () => "短い名前" }, "")).toBe("");
   });
-  test("裏の処理：モデルのあるもの（サブエージェント）だけ modelLabel を添える", () => {
+  test("裏の処理：モデルのあるもの（使い捨ての子）だけ modelLabel を添える", () => {
     const drv = { modelLabel: (m: string) => `L:${m}` };
     const base: Task = { id: "1", kind: "agent", label: "サブエージェント", description: "d", ambient: false };
     expect(taskWire(drv, { ...base, model: "m1" })).toMatchObject({ model: "m1", modelLabel: "L:m1" });
