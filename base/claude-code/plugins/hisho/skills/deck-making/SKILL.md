@@ -82,14 +82,14 @@ description: 顧客や社内の相手に見せる資料（パワポなど）を�
   <div class="desc-card"><img src="secretary/work/問い合わせ/案C/1.png" alt="案C 現状を知る" /><b>C 現状を知る</b><span class="desc-muted">決めずに、いま起きていることを見せる</span></div>
   <div class="desc-card"><img src="secretary/work/問い合わせ/案D/1.png" alt="案D 反対を先に扱う" /><b>D 反対を先に扱う</b><span class="desc-muted">身構える点から先に答える</span></div>
 </div>
-<p><a class="desc-link" href="secretary/work/問い合わせ/4案.html">4案をタブで見る</a></p>
+<p><a class="desc-link" href="secretary/work/問い合わせ/4案.html">4案をタブで見る（アプリで開く）</a></p>
 ```
 
 - 画像は幅 1200px ほど、16:9。Todo では 2×2、狭い画面では 1 列になる。
 - 画像は、ページの HTML をブラウザで開いて撮る（道具が無ければ、ブラウザを起こす小さなスクリプトを書く。依存の `playwright-core` が使える）。撮れないときは画像を黙って省かず、撮れなかったことと理由を Todo に書く。撮る前に日本語フォントの読み込みを待つ（待たないと豆腐になる）。
 - `alt` は「案A 結論先出し」のように、案の名前。
 - おすすめの案の名前だけ `desc-em` で色を付ける。4 つとも色を付けると、どれがおすすめか分からない。
-- タブの HTML はこの PC のファイルなので、`desc-link` で開く。
+- タブの HTML はこの PC のファイル。`desc-link` で置くと、押したときは画面のダイアログにソースが出る（`.html` は文字のファイル扱い）。右上の「アプリで開く」でブラウザに開くので、リンクのラベルに「（アプリで開く）」と添える。
 
 ## 6. 観点の確かめ表
 

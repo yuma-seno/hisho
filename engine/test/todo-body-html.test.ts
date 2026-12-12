@@ -177,6 +177,14 @@ describe("画面の部品と色（style.css・changes.js）", () => {
     expect(DESC_CSS, "狭い画面は1列").toMatch(/@media \(max-width: 480px\) \{ \.desc \.desc-grid \{ grid-template-columns: 1fr; \} \}/);
   });
 
+  test("通す class は、決まりの文（秘書の指示と docs/design.md）がすべて名指ししている（部品を足したら書き足す）", () => {
+    const rule = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8");
+    const doc = readFileSync(new URL("../../docs/design.md", import.meta.url), "utf8");
+    for (const [name, text] of [["base/common/secretary.md", rule], ["docs/design.md", doc]] as const) {
+      for (const c of DESC_CLASSES) expect(text, `${name} が ${c} を挙げていない`).toContain(c);
+    }
+  });
+
   test("説明の本文のブロックの余白は、要素のリセットより優先度を上げずに消す（直下のブロックの間に 10px が付く）", () => {
     expect(DESC_CSS, "リセットは :where で (0,1,0) にし、.desc > * + * と同じ優先度にする").toMatch(/\.desc :where\([^)]*\)\s*\{\s*margin: 0;?\s*\}/);
     expect(DESC_CSS, "直下のブロックの間隔").toMatch(/\.desc > \* \+ \*\s*\{\s*margin-top: 10px;?\s*\}/);
