@@ -93,17 +93,21 @@ function toolPart(name: string, info: any): Part {
 // agent_response は ACTIVE で少しずつ来て DONE で終わるので、DONE の行まで溜めてから 1 行にする。
 // ただし実機では、溜めた text_delta を全部連結しても result.response より短かった（#213 の確認 5）ので、
 // ターンの最後の 1 本だけは result の response のほうが長ければそちらを本文にする（下の resultOf）
-export type ReadState = { offset: number; acc: Map<number, string> };
-export const newReadState = (offset = 0): ReadState => ({ offset, acc: new Map() });
+export type ReadState = { offset: number; acc: Map<number, string>; pending: Pending };
+export const newReadState = (offset = 0): ReadState => ({ offset, acc: new Map(), pending: { closed: null } });
 
-// 1 回の読みの中で、DONE で閉じたがまだ 1 行にしていない agent_response。DONE の次に来る result を待つ
-// （その response のほうが長ければ、そちらを本文にするため）。読み終えたら、待っている分も 1 行にする
+// DONE で閉じたがまだ項目にしていない agent_response。ターンの終わり（result の行）まで待つ。
+// 実機では text_delta の連結より result.response のほうが長いので、待つ間に読みが挟まっても、
+// 短い連結を項目にしてしまわないために、pending は読みをまたいで ReadState に持つ。
+// result が来たとき（resultOf）、または、そのターンが取り込めないと分かったとき（中断。運転手が turnEnd の
+// 目印として書く "hisho.turn" の行）に確定して項目にする。確定の行が無いまま新しいターンが始まったときは、
+// user_input の DONE で確定する（前のターンの本文はもう変わらない）
 type Pending = { closed: { idx: number; ts: string; text: string } | null };
 
 // 溜めた分を 1 行にして、待つのをやめる。空なら何も出さない（空行を画面に出さない）
-function flush(items: Item[], id: string, pending: Pending) {
-  const c = pending.closed;
-  pending.closed = null;
+function flush(items: Item[], id: string, st: ReadState) {
+  const c = st.pending.closed;
+  st.pending.closed = null;
   if (c?.text) items.push({ id: `${id}:a${c.idx}`, ts: c.ts, kind: "assistant", text: c.text });
 }
 
@@ -133,7 +137,6 @@ export function readTranscript(path: string, id: string, st: ReadState): Item[] 
   const end = buf.lastIndexOf(0x0a);
   if (end < 0) return items; // まだ書き終わっていない
   st.offset += end + 1;
-  const pending: Pending = { closed: null };
   for (const raw of buf.toString("utf8", 0, end + 1).split("\n")) {
     if (!raw.trim()) continue;
     let o: any;
@@ -142,20 +145,20 @@ export function readTranscript(path: string, id: string, st: ReadState): Item[] 
     } catch {
       continue;
     }
-    itemOf(o, id, st, pending, items);
+    itemOf(o, id, st, items);
   }
-  // ターンの終わり（result）が来ないまま読み終えたら、溜めた分をそのまま出す（中断したターンの本文を落とさない）
-  flush(items, id, pending);
   return items;
 }
 
-// 1 行を項目に足す。項目にならない行（書きかけ・まだ出さない本文）でも、それまでに閉じた分は先に出す
-function itemOf(o: any, id: string, st: ReadState, pending: Pending, items: Item[]) {
+// 1 行を項目に足す。agent_response 以外の step でも、pending は待つまま（読みの切れ目で確定しない）。
+// 確定するのは、result の行・中断の目印の行・次のターンの user_input の DONE のとき
+function itemOf(o: any, id: string, st: ReadState, items: Item[]) {
   if (o?.event === "result") {
-    resultOf(o, pending);
-    return flush(items, id, pending);
+    resultOf(o, st.pending);
+    return flush(items, id, st);
   }
-  if (o?.event !== "step_update") return flush(items, id, pending); // ターンの切れ目（init など）は、待っている分を出す
+  if (o?.event === "hisho-turn-end") return flush(items, id, st); // 中断：運転手がターンの終わりに書く目印
+  if (o?.event !== "step_update") return;
   const s = o.step_update ?? {};
   const ts = typeof o.hisho?.at === "number" ? new Date(o.hisho.at).toISOString() : new Date().toISOString();
   const idx = Number(s.step_index) || 0;
@@ -166,14 +169,14 @@ function itemOf(o: any, id: string, st: ReadState, pending: Pending, items: Item
     if (s.state !== "DONE") return; // まだ書きかけ
     const text = (st.acc.get(idx) ?? "").trim();
     st.acc.delete(idx);
-    flush(items, id, pending); // 前の agent_response は、この step が来た時点で締められている
-    pending.closed = text ? { idx, ts, text } : null;
+    flush(items, id, st); // 前の agent_response は、この step が来た時点で締められている
+    st.pending.closed = text ? { idx, ts, text } : null;
     return;
   }
-  flush(items, id, pending);
-  if (step === "user_input") {
-    // 本文は agy の step に無いので、送ったときに写した hisho.text から作る
-    if (s.state !== "DONE" || typeof o.hisho?.text !== "string") return;
+  // 次のターンが始まったら、前のターンの本文はもう確定させる（result が別の読みに来ても、この後ろには渡らない）
+  if (step === "user_input" && s.state === "DONE") {
+    flush(items, id, st);
+    if (typeof o.hisho?.text !== "string") return;
     items.push({ id: `${id}:u${idx}`, ts, ...partOf(o.hisho.text) });
     return;
   }

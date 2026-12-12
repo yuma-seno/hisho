@@ -182,7 +182,8 @@ class AgySession implements RuntimeSession {
     this.intro = "";
   }
 
-  // agy の stream 入力に control は無いので、プロセスを止める。次に送るときは --conversation で続きから起こす
+  // agy の stream 入力に control は無いので、プロセスを止める。次に送るときは --conversation で続きから起こす。
+  // 中断でターンが終わったことを、読み手にも分かるように会話ファイルに目印を書く（読みの切れ目で本文を確定させるため）
   async interrupt() {
     if (this.closed) return;
     this.killing = true;
@@ -190,6 +191,7 @@ class AgySession implements RuntimeSession {
     const ids = this.turn;
     this.turn = [];
     this.awaiting = [];
+    appendLine(this.path, { event: "hisho-turn-end" }, { at: Date.now() });
     this.emit({ t: "turnEnd", ok: false, interrupted: true, ...(ids.length ? { ids } : {}) });
     this.emit({ t: "state", busy: false });
     this.finish();

@@ -232,7 +232,7 @@ describe("起こす・送る・出来事に訳す", () => {
     rt.close();
   });
 
-  test("自前の JSONL：result が来ないターン（中断）は、溜めた text_delta の連結を本文にする", async () => {
+  test("自前の JSONL：result が来ないターン（中断）は、運転手の目印（hisho-turn-end）で確定する", async () => {
     const { d, made, spec } = mk(homeOf());
     const view = { label: "ボブ", labelOf: (n: string) => n };
     const rt = d.start(spec(), host());
@@ -243,12 +243,79 @@ describe("起こす・送る・出来事に訳す", () => {
     child.emit(textStep(1, "今日は", "ACTIVE"));
     child.emit(textStep(1, "いい天気", "ACTIVE"));
     child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response" } });
-    await tick(); // result は来ない（止められた）
+    await tick();
+    // 1 回目の読み：result は来ない。本文はまだ確定しない（pending は読みをまたぐ）
+    const first = d.readTranscript("conv-1", undefined, view);
+    expect(first.items.map((i) => i.kind)).toEqual(["user"]);
+    await rt.interrupt(); // 中断：目印の行が書かれる
+    await tick();
+    const second = d.readTranscript("conv-1", first.next, view);
+    expect(second.items.map((i) => [i.kind, i.text])).toEqual([["assistant", "今日はいい天気"]]);
+    rt.close();
+  });
+
+  test("自前の JSONL：DONE と result のあいだで読みが挟まっても、本文は result.response で確定する（見回しの読みの切り分け）", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const view = { label: "ボブ", labelOf: (n: string) => n };
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
+    child.emit(userStep(0));
+    child.emit(textStep(1, "今日は", "ACTIVE"));
+    child.emit(textStep(1, "いい天気", "ACTIVE"));
+    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response" } });
+    await tick();
+    // 1 回目の読み：見回し（catchUp）が DONE のあと、result の前に挟まる。ここでは本文を確定させない
+    const first = d.readTranscript("conv-1", undefined, view);
+    expect(first.items.map((i) => [i.kind, i.text])).toEqual([["user", "こんにちは"]]);
+    // result は次の読みで来る
+    child.emit({ event: "result", result: { conversation_id: "agy-1", status: "SUCCESS", response: "今日はいい天気ですね。明日も晴れるといいです。" } });
+    await tick();
+    const second = d.readTranscript("conv-1", first.next, view);
+    expect(second.items.map((i) => [i.kind, i.text])).toEqual([["assistant", "今日はいい天気ですね。明日も晴れるといいです。"]]);
+    rt.close();
+  });
+
+  test("自前の JSONL：DONE のあとに別の step（checkpoint）が挟まり、result がその後でも、本文は result.response で確定する", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const view = { label: "ボブ", labelOf: (n: string) => n };
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
+    child.emit(userStep(0));
+    child.emit(textStep(1, "今日はいい天気", "ACTIVE"));
+    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response" } });
+    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 2, state: "DONE", step_type: "checkpoint" } });
+    child.emit({ event: "result", result: { conversation_id: "agy-1", status: "SUCCESS", response: "今日はいい天気ですね。明日も晴れるといいです。" } });
+    await tick();
     const items = d.readTranscript("conv-1", undefined, view).items;
     expect(items.map((i) => [i.kind, i.text])).toEqual([
       ["user", "こんにちは"],
-      ["assistant", "今日はいい天気"],
+      ["assistant", "今日はいい天気ですね。明日も晴れるといいです。"],
     ]);
+    rt.close();
+  });
+
+  test("自前の JSONL：中断の目印（hisho-turn-end）で、読みをまたいだ pending を確定させる", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const view = { label: "ボブ", labelOf: (n: string) => n };
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
+    child.emit(userStep(0));
+    child.emit(textStep(1, "今日は", "ACTIVE"));
+    child.emit(textStep(1, "いい天気", "ACTIVE"));
+    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response" } });
+    await tick();
+    const first = d.readTranscript("conv-1", undefined, view);
+    expect(first.items.map((i) => i.kind)).toEqual(["user"]); // 本文はまだ確定しない
+    await rt.interrupt(); // 中断：目印の行が書かれる
+    await tick();
+    const second = d.readTranscript("conv-1", first.next, view);
+    expect(second.items.map((i) => [i.kind, i.text])).toEqual([["assistant", "今日はいい天気"]]);
     rt.close();
   });
 
@@ -280,6 +347,8 @@ describe("起こす・送る・出来事に訳す", () => {
     made[0].stdout.write(bytes.subarray(0, cut));
     await tick();
     made[0].stdout.write(bytes.subarray(cut));
+    await tick();
+    await rt.interrupt(); // 目印で確定させる（pending は result や目印を待つ）
     await tick();
     const items = d.readTranscript("conv-1", undefined, { label: "ボブ", labelOf: (n: string) => n }).items;
     expect(items.map((i) => i.text)).toEqual(["日本語の本文です"]);
