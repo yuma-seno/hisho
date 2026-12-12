@@ -15,18 +15,15 @@ export { coversOf, newDelivery };
 export type { Cover, Delivery, DeliverOpts, Kind };
 
 export type Phase = "closed" | "queued" | "starting" | "running";
-// 画面に出す処理 1 つ。kind は種類（agent がサブエージェント）、label は表示名。サブエージェントだけ、内訳（種類・モデル・始まった時刻・ツールの回数・トークン）と、会話が待っているか（fg）を付ける
-export type Task = { id: string; kind: BackgroundTask["kind"]; label: string; description: string; ambient: boolean; fg?: boolean; sub?: string; model?: string; startedAt?: number; tools?: number; tokens?: number };
+// 画面に出す処理 1 つ。kind は種類（agent が使い捨ての子）、label は表示名。会話が待っているか（fg）・モデル・始まった時刻は、使い捨ての子（spawn）が付ける
+export type Task = { id: string; kind: BackgroundTask["kind"]; label: string; description: string; ambient: boolean; fg?: boolean; model?: string; startedAt?: number };
 
 // 実行体（または app）が渡す BackgroundTask を、画面に出す形（Task）にする
 const taskOf = (t: BackgroundTask): Task => {
   const base: Task = { id: t.id, kind: t.kind, label: t.label ?? t.kind, description: t.title, ambient: !t.countsForIdle && !t.foreground };
   if (t.foreground) base.fg = true;
-  if (t.sub !== undefined) base.sub = t.sub;
   if (t.model !== undefined) base.model = t.model;
   if (t.startedAt !== undefined) base.startedAt = t.startedAt;
-  if (t.tools !== undefined) base.tools = t.tools;
-  if (t.tokens !== undefined) base.tokens = t.tokens;
   return base;
 };
 

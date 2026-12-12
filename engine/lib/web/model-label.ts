@@ -9,5 +9,5 @@ export const modelLabelOf = (drv: Namer, model: string): string => (model ? drv?
 // 努力の度合いも同じ（実行体が名前を付けなければ値のまま。空は空）
 export const effortLabelOf = (drv: Namer, effort: string): string => (effort ? drv?.effortLabel?.(effort) ?? effort : "");
 
-// 裏の処理（サブエージェントには内訳のモデルがある）に、画面に出すモデルの名前を添える
+// 画面に出す処理のうち、モデルのあるもの（使い捨ての子＝spawn）に、画面に出すモデルの名前を添える
 export const taskWire = (drv: Namer, t: Task) => (t.model ? { ...t, modelLabel: modelLabelOf(drv, t.model) } : t);

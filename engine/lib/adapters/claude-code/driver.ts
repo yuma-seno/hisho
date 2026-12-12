@@ -1,5 +1,6 @@
 // Claude Code（Agent SDK の query()）で会話を動かす実行体（RuntimeDriver）。
-// SDK のメッセージを、核が分かる出来事（RuntimeEvent）に訳す。サブエージェントの内訳・裏の処理の一覧・許可の求めもここで持つ
+// SDK のメッセージを、核が分かる出来事（RuntimeEvent）に訳す。裏の処理の一覧・許可の求めもここで持つ
+// サブエージェントは核の spawn（app/spawn.ts）が担う。Claude Code の Task（組込名は Agent）は disallowedTools で止めてあるので、ここでは訳さない
 import { query as sdkQuery, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -27,11 +28,10 @@ export type QueryFn = (a: { prompt: AsyncIterable<SDKUserMessage>; options?: any
 // 使う Claude Code は、いつも findClaude()（claude-path.ts。HISHO_CLAUDE があればそれ、なければ PATH の claude）。SDK 同梱の exe には落ちない（包みから外してある）
 
 type Item = { m: RuntimeEvent } | { err: unknown } | { done: true };
-type AgentInfo = { startedAt: number; goneAt?: number; sub?: string; toolUseId?: string; tools?: number; tokens?: number };
-type Fg = { id: string; description: string };
 
-// 裏の処理の種類（Claude Code の task_type）の表示名。知らないものはそのまま出す
-const TASK_LABEL: Record<string, string> = { local_bash: "シェル", monitor: "Monitor", monitor_mcp: "Monitor", local_agent: "サブエージェント", local_workflow: "ワークフロー", remote_agent: "リモート" };
+// 裏の処理の種類（Claude Code の task_type）の表示名。知らないものはそのまま出す。
+// サブエージェント（local_agent）は訳さない：画面に出すサブエージェントは spawn の子だけにする（二重の表現を避ける）
+const BG_LABEL: Record<string, string> = { local_bash: "シェル", monitor: "Monitor", monitor_mcp: "Monitor", local_workflow: "ワークフロー", remote_agent: "リモート" };
 
 // モデル ID を短く（claude-opus-5-5 → Opus 5.5）。別名（opus など）は頭を大文字に
 export function modelLabel(model: string): string {
@@ -52,12 +52,8 @@ class ClaudeSession implements RuntimeSession {
   private procs: ReturnType<ProcessHost["group"]> | null = null;
   private q: any;
   private sessionId: string;
-  // 裏の処理・サブエージェントの内訳
+  // 裏の処理（Monitor・裏の Bash など）の一覧
   private bgTasks: { id: string; type: string; description: string; ambient: boolean }[] = []; // SDK の「裏で動いているものの一覧」（毎回まるごと入れ替える）
-  private fgAgents = new Map<string, Fg>(); // 会話が終わるまで待つサブエージェント（一覧には入らないので、始まり〜終わりの知らせで持つ）
-  private agentInfo = new Map<string, AgentInfo>(); // サブエージェントの内訳（task_id ごと）
-  private agentModels = new Map<string, string>(); // Agent ツールの呼び出し（tool_use_id）→ モデル（指定か、実際に答えたもの）
-  private progressTimer: ReturnType<typeof setTimeout> | null = null;
   private causes = new TurnCauseReader(); // 失敗の原因（上限・ログイン切れ）と、成功で使えると分かった範囲
   readonly events: AsyncIterable<RuntimeEvent>;
   usage?: RuntimeSession["usage"];
@@ -88,7 +84,7 @@ ${CLAUDE_NOTE}`, snapshot: true },
         mcpServers: { workspace: workspaceMcp(spec.tools, spec.toolInstructions) },
         allowedTools: spec.tools.map((t) => `mcp__workspace__${t.name}`),
         hooks: withVersionGuard(undefined, spec.cwd, spec.hishoHome), // 版のフォルダ（hisho の家の versions・current）への Write・Edit を断る（更新のたびに上書きされるため）
-        disallowedTools: ["ListAgents", "AskUserQuestion"], // ユーザーへの質問は、秘書はチャット、ほかは秘書に送る
+        disallowedTools: ["ListAgents", "AskUserQuestion", "Agent"], // ユーザーへの質問は、秘書はチャット、ほかは秘書に送る。Agent（旧 Task）のサブエージェントは核の spawn に一本化する（同じものを 2 通りに見せない）
         // noBuiltinTools（spawn の子）：組込の道具を全部止める（[] で全部止まる。許可の一覧を絞るのは allowedTools ではなく tools の側）
         ...(spec.noBuiltinTools ? { tools: [] } : {}),
         perTaskStopAffordance: true, // 画面に裏の処理を 1 つずつ止めるボタンがある（「中断」はターンだけを止め、待ち受けは残す）
@@ -178,7 +174,6 @@ ${CLAUDE_NOTE}`, snapshot: true },
   }
   close() {
     this.closed = true;
-    if (this.progressTimer) clearTimeout(this.progressTimer), (this.progressTimer = null);
     this.procs?.kill();
     try {
       this.q?.close();
@@ -199,43 +194,11 @@ ${CLAUDE_NOTE}`, snapshot: true },
     if (m.type === "system" && m.subtype === "init") {
       this.emit({ t: "connected", sessionId: this.sessionId, ...(typeof m.model === "string" ? { model: m.model } : {}) });
     } else if (m.type === "system" && m.subtype === "session_state_changed") {
-      // 手すきなら、会話が待っているサブエージェントはもういない（終わりの知らせを取りこぼしても残さない）
-      if (m.state === "idle" && this.fgAgents.size) this.fgAgents.clear(), this.emitTasks();
       this.emit({ t: "state", busy: m.state !== "idle" });
     } else if (m.type === "system" && m.subtype === "background_tasks_changed") {
-      this.bgTasks = (m.tasks ?? []).map((t: any) => ({ id: String(t.task_id), type: String(t.task_type ?? ""), description: String(t.description ?? "").slice(0, 200), ambient: !!t.ambient }));
-      for (const t of m.tasks ?? []) if (t.subagent_type) this.infoOf(String(t.task_id)).sub = String(t.subagent_type);
+      // サブエージェント（local_agent）の行は出さない：画面に出すサブエージェントは核の spawn の子だけ（二重の表現を避ける）
+      this.bgTasks = (m.tasks ?? []).filter((t: any) => t.task_type !== "local_agent").map((t: any) => ({ id: String(t.task_id), type: String(t.task_type ?? ""), description: String(t.description ?? "").slice(0, 200), ambient: !!t.ambient }));
       this.emitTasks();
-    } else if (m.type === "system" && m.subtype === "task_started" && m.task_type === "local_agent") {
-      // サブエージェントが始まった。会話が待つほう（is_backgrounded:false）は一覧に入らないので、ここで持つ
-      // サブエージェントが中で起こしたもの（parent_task_id あり）は持たない：会話は待っておらず、起こした側の行が代わりになる
-      const id = String(m.task_id);
-      const i = this.infoOf(id);
-      if (m.subagent_type) i.sub = String(m.subagent_type);
-      if (m.tool_use_id) i.toolUseId = String(m.tool_use_id);
-      if (m.is_backgrounded === false && !m.parent_task_id) this.fgAgents.set(id, { id, description: String(m.description ?? "").slice(0, 200) });
-      this.emitTasks();
-    } else if (m.type === "system" && m.subtype === "task_updated") {
-      // 待つほうが終わった・裏へ回った（裏へ回ったものは一覧に入る）
-      const p = m.patch ?? {};
-      if (p.is_backgrounded === true || ["completed", "failed", "killed"].includes(p.status)) this.dropFg(String(m.task_id));
-    } else if (m.type === "system" && m.subtype === "task_notification") {
-      this.agentInfo.delete(String(m.task_id));
-      this.dropFg(String(m.task_id));
-    } else if (m.type === "system" && m.subtype === "task_progress") {
-      // 途中経過（ツールの回数・トークン）。頻繁に来るので、数秒に 1 回にまとめて知らせる
-      const i = this.agentInfo.get(String(m.task_id));
-      if (i && m.usage) {
-        i.tools = Number(m.usage.tool_uses) || 0;
-        i.tokens = Number(m.usage.total_tokens) || 0;
-        this.progressSoon();
-      }
-    }
-    // サブエージェントのモデル：Agent ツールで指定したもの。サブエージェントの返事が流れてきたら、実際に答えたもの
-    if (m.type === "assistant" && m.parent_tool_use_id && typeof m.message?.model === "string" && m.message.model !== "<synthetic>") {
-      if (this.agentModels.get(m.parent_tool_use_id) !== m.message.model) this.setAgentModel(m.parent_tool_use_id, m.message.model), this.progressSoon();
-    } else if (m.type === "assistant" && Array.isArray(m.message?.content)) {
-      for (const b of m.message.content) if (b?.type === "tool_use" && (b.name === "Agent" || b.name === "Task") && typeof b.input?.model === "string" && !this.agentModels.has(b.id)) this.setAgentModel(b.id, b.input.model);
     }
     // 実際に答えたモデル（切り替えたあとも、画面の表示を合わせる）。サブエージェントの返事は数えない
     if (m.type === "assistant" && !m.parent_tool_use_id && typeof m.message?.model === "string" && m.message.model !== "<synthetic>") this.emit({ t: "model", model: m.message.model });
@@ -260,44 +223,16 @@ ${CLAUDE_NOTE}`, snapshot: true },
     }
   }
 
-  // ---- サブエージェントの内訳 ----
-  private infoOf(id: string) {
-    let i = this.agentInfo.get(id);
-    if (!i) this.agentInfo.set(id, (i = { startedAt: Date.now() })); // 始まった時刻：初めて知った時刻（一覧と始まりの知らせは、どちらが先か決まっていない）
-    return i;
-  }
-  private dropFg(id: string) {
-    if (this.fgAgents.delete(id)) this.emitTasks();
-  }
-  private setAgentModel(toolUseId: string, model: string) {
-    this.agentModels.delete(toolUseId);
-    this.agentModels.set(toolUseId, model);
-    if (this.agentModels.size > 100) this.agentModels.delete(this.agentModels.keys().next().value!); // 古いものから捨てる
-  }
-  private progressSoon() {
-    this.progressTimer ??= setTimeout(() => ((this.progressTimer = null), this.emitTasks()), 3000);
-  }
-  // 核に渡す一覧：裏の一覧（今の順）に、会話が待っているサブエージェントを足し、サブエージェントには内訳を付ける。終わったものの内訳は捨てる
+  // 核に渡す一覧：裏で動いているもの（Monitor・裏の Bash など）。サブエージェントは spawn の子だけなので、ここでは出さない
   private emitTasks() {
-    const ids = new Set(this.bgTasks.map((t) => t.id));
-    const rows: { id: string; type: string; description: string; ambient: boolean; fg: boolean }[] = [
-      ...this.bgTasks.map((t) => ({ ...t, fg: false })),
-      ...[...this.fgAgents.values()].filter((t) => !ids.has(t.id)).map((t) => ({ id: t.id, type: "local_agent", description: t.description, ambient: false, fg: true })),
-    ];
-    const live = new Set(rows.map((t) => t.id));
-    // 一覧と知らせの順は決まっておらず、待つほうから裏へ回る間など、どちらの一覧にもない間がある。一覧から外れたと気づいてから 1 分は残す
-    const now = Date.now();
-    for (const [id, i] of this.agentInfo) {
-      if (live.has(id)) delete i.goneAt;
-      else if (now - (i.goneAt ??= now) > 60_000) this.agentInfo.delete(id);
-    }
-    const list: BackgroundTask[] = rows.map((t) => {
-      const base: BackgroundTask = { id: t.id, title: t.description, kind: t.type === "local_agent" ? "agent" : t.type === "local_bash" ? "shell" : "other", foreground: t.fg, countsForIdle: !t.fg && !t.ambient, label: TASK_LABEL[t.type] ?? t.type };
-      if (t.type !== "local_agent") return base;
-      const i = this.infoOf(t.id);
-      const model = i.toolUseId ? this.agentModels.get(i.toolUseId) : undefined;
-      return { ...base, sub: i.sub, model, startedAt: i.startedAt, tools: i.tools, tokens: i.tokens };
-    });
+    const list: BackgroundTask[] = this.bgTasks.map((t) => ({
+      id: t.id,
+      title: t.description,
+      kind: t.type === "local_bash" ? "shell" : "other",
+      foreground: false,
+      countsForIdle: !t.ambient,
+      label: BG_LABEL[t.type] ?? t.type,
+    }));
     this.emit({ t: "tasks", list });
   }
 }

@@ -237,12 +237,11 @@ function fillTasks(el, summary, tasks, label) {
   );
   el.open = keepOpen;
 }
-// サブエージェントの内訳（種類・モデル・経過時間・ツールの回数・トークン）。分からないものは出さない
+// 使い捨ての子（spawn）の内訳（モデル・経過時間）。分からないものは出さない
 function agentMeta(t) {
   const min = t.startedAt ? Math.max(0, Math.floor((Date.now() - t.startedAt) / 60_000)) : -1; // 端末の時計が遅れていても負にしない
   const ago = min < 0 ? "" : min < 1 ? "1 分未満" : min < 60 ? `${min} 分` : `${Math.floor(min / 60)} 時間 ${min % 60} 分`;
-  const tok = t.tokens ? (t.tokens >= 1e4 ? `${(t.tokens / 1e4).toFixed(1)} 万トークン` : `${t.tokens.toLocaleString()} トークン`) : "";
-  const items = [t.sub, t.modelLabel ?? "", ago, t.tools ? `ツール ${t.tools} 回` : "", tok].filter(Boolean).map((s) => h("span", { text: s }));
+  const items = [t.modelLabel ?? "", ago].filter(Boolean).map((s) => h("span", { text: s }));
   if (t.fg) items.push(h("span", { class: "task-wait", text: "会話は終わるまで待つ" }));
   const el = div("task-meta");
   items.forEach((s, i) => el.append(...(i ? [" · ", s] : [s])));
