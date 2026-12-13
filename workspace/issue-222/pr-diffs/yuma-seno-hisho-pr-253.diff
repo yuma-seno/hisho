@@ -1,0 +1,86 @@
+diff --git a/engine/lib/adapters/antigravity/registration.ts b/engine/lib/adapters/antigravity/registration.ts
+index 8b8c4b44..98e6ca0d 100644
+--- a/engine/lib/adapters/antigravity/registration.ts
++++ b/engine/lib/adapters/antigravity/registration.ts
+@@ -18,7 +18,8 @@ type Json = Record<string, any>;
+ 
+ // 設定を読む。無ければ空。読めないときは fail に理由を渡して null（呼び出し側は触らずに諦める）。
+ // 先頭の BOM は剥がす：PowerShell 5.1 の `Set-Content -Encoding UTF8` は BOM を書き、JSON.parse は
+-// それを受け付けない（実機で踏んだ。Windows の利用者の設定ファイルは BOM 付きになりうる）
++// それを受け付けない（実機で踏んだ。Windows の利用者の設定ファイルは BOM 付きになりうる）。
++// 空白だけのファイルは「項目が 1 つも無い」と同じなので {} として扱う（agy の片付けで 0 バイトになる。実機で踏んだ）
+ function readJson(path: string, fail: (why: string) => void): Json | null {
+   if (!existsSync(path)) return {};
+   let text = "";
+@@ -29,6 +30,7 @@ function readJson(path: string, fail: (why: string) => void): Json | null {
+     return null;
+   }
+   const body = text.replace(/^\uFEFF/, "");
++  if (!body.trim()) return {};
+   try {
+     const o = JSON.parse(body);
+     if (o && typeof o === "object" && !Array.isArray(o)) return o as Json;
+diff --git a/engine/test/antigravity-registration.test.ts b/engine/test/antigravity-registration.test.ts
+index 4d55c014..4a26bb3f 100644
+--- a/engine/test/antigravity-registration.test.ts
++++ b/engine/test/antigravity-registration.test.ts
+@@ -1,6 +1,7 @@
+ // 中継の登録（registration.ts）の読み書き。agy の設定は利用者のものなので、読めないときは触らない。
+-// 実機（#229）で、PowerShell 5.1 の `Set-Content -Encoding UTF8` が書いた BOM 付きの mcp_config.json を
+-// 読めずに登録が飛ばされた。その再現と、書き戻しが BOM 無しであることをここで押さえる
++// 実機（#229）で踏んだ 2 つを再現する：PowerShell 5.1 の `Set-Content -Encoding UTF8` が書いた BOM 付きの
++// mcp_config.json を読めずに登録が飛ばされたこと、agy の片付けで 0 バイトになった mcp_config.json を
++// 壊れていると扱って登録が飛ばされたこと
+ import "./preload.ts";
+ import { afterAll, describe, expect, test } from "bun:test";
+ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+@@ -42,6 +43,18 @@ describe("中継の登録", () => {
+     expect(st.permissions.allow).toEqual(["read_file(*)", "mcp(workspace/*)"]);
+   });
+ 
++  test("空白だけ（0 バイトを含む）の設定は、項目が無いのと同じに扱って登録する", () => {
++    for (const body of ["", "\n  \n"]) {
++      const home = fresh();
++      const mcpPath = mcpConfigIn(home);
++      writeFileSync(mcpPath, body); // agy の片付けで空になることがある（実機で踏んだ）
++      const logs: string[] = [];
++      registerTools(home, bridge, (s) => logs.push(s));
++      expect(logs).toEqual([]); // 空は壊れではないので、log に残さない
++      expect(JSON.parse(readFileSync(mcpPath, "utf8")).mcpServers.workspace).toEqual(bridge);
++    }
++  });
++
+   test("JSON として読めない設定は書き換えず、先頭の本文を添えて理由を残す", () => {
+     const home = fresh();
+     const mcpPath = mcpConfigIn(home);
+diff --git a/engine/test/archive/guard.test.ts b/engine/test/archive/guard.test.ts
+index cdaff6be..5d8bcc0a 100644
+--- a/engine/test/archive/guard.test.ts
++++ b/engine/test/archive/guard.test.ts
+@@ -90,16 +90,21 @@ describe("プロセスの印", () => {
+     }
+   });
+ 
++  // 本物の子プロセスを起こして ps に尋ねていたが、通しで流すとこの試験だけが返ってこなくなった（5 秒でも
++  // 30 秒でも。単独では 25 回流して 1 度も落ちない）。持ち主のコマンドラインを固定すれば、同じことを
++  // 子プロセス無しで確かめられる（1 つ前の試験と同じやり方）
+   test("同じ印を取る入口が複数あるときは、目印を配列で渡す（どれかに当たれば持ち主は生きている。別の入口の持ち主の印を、使い回しと取り違えて奪わない）", () => {
+     const p = join(DATA_DIR, "guard-test2.pid");
+-    // 持ち主：コマンドラインに目印（2 つ目の入口の名前）がある、生きているプロセス
+-    const owner = Bun.spawn([process.execPath, "-e", "setTimeout(() => {}, 30000)", "other-job.ts"], { stdout: "ignore", stderr: "ignore" });
++    const spy = spyOn(os, "commandLine").mockReturnValue("other-job.ts --wait"); // 2 つ目の入口の名前を含む
+     try {
+-      writeFileSync(p, String(owner.pid));
++      writeFileSync(p, String(process.ppid)); // 生きているが、collector.ts ではないプロセス
+       expect(acquire(p, ["collector.ts", "other-job.ts"])).toBe(false); // 2 つ目に当たる → 持ち主は生きている。譲る
+-      expect(holder(p)).toBe(owner.pid);
++      expect(holder(p)).toBe(process.ppid);
++      // 目印に当たらなければ pid の使い回しとみなして取り直す（配列を渡すことが、何にでも譲ることではない）
++      expect(acquire(p, ["collector.ts"])).toBe(true);
++      expect(holder(p)).toBe(process.pid);
+     } finally {
+-      owner.kill();
++      spy.mockRestore();
+       rmSync(p, { force: true });
+     }
+   });
