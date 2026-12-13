@@ -290,11 +290,11 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 
 ## All time
 
-308 sessions.
+309 sessions.
 
 **Ran to an end without a report:** 87 of 291 sessions whose last run the core recorded as `completed` — 29.9%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
-Neither figure covers 15 sessions with no run record at all — without one, neither question can be asked. Everything from before atoma recorded its runs is in there.
+Neither figure covers 16 sessions with no run record at all — without one, neither question can be asked. Everything from before atoma recorded its runs is in there.
 
 **541,257,913 tokens** over 333 runs that reported them, **99% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
 
@@ -303,16 +303,17 @@ Neither figure covers 15 sessions with no run record at all — without one, nei
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 1,000,100 | 3,300,011 | 12,266,063 | 17,885,547 | 541,257,913 |
-| messages per session | 94 | 218 | 307 | 355 | 34,218 |
+| messages per session | 94 | 218 | 307 | 355 | 34,272 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
-| `reviewer` | 107 | 34.7% |
-| `engineer` | 99 | 32.1% |
-| `atomaton` | 95 | 30.8% |
+| `reviewer` | 107 | 34.6% |
+| `engineer` | 99 | 32% |
+| `atomaton` | 95 | 30.7% |
 | `architect` | 3 | 1% |
 | `designer` | 3 | 1% |
 | `automaton` | 1 | 0.3% |
+| `engineerr` | 1 | 0.3% |
 
 **Refused** is the machinery saying no — a denylist, an allowlist, a hook. A guard working is not a tool breaking, and a reader cannot act on the two the same way, so they are counted apart. **Failed** is everything else that came back as an error, by string match, so it is an estimate.
 
