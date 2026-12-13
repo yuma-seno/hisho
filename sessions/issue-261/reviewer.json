@@ -18,7 +18,7 @@
     },
     {
       "role": "user",
-      "content": "PR #263: install.ps1: tar が失敗した理由をエラー文に載せる（stderr を捨てない）\n**Linked Issue:** #261\n\n/reviewer\n\nPart of #261\n## 何が変わるか\n\n`install/install.ps1` の `Expand-HishoTar` が tar の stderr を `2>&1` で受け取り、`$LASTEXITCODE -ne 0` のとき throw の文に載せる。これまで失敗の文は `hisho: cannot extract hisho.tar.gz (cut short? try again)` だけで、tar が言った理由は捨てていた。\n\n- 失敗時：`hisho: cannot extract hisho.tar.gz (cut short? try again): <tar 自身の出力>`（複数行は ` / ` で 1 行にまとめる）\n- 成功時：受け取った stderr は従来どおり stderr へ出す（黙って捨てない）\n- 展開手順・パス・tar の呼び方は変えていない\n- `install.ps1:147` の bun の展開も同じ関数を通るので一緒に直る\n- `2>&1` は stderr の各行をエラー記録にするので、`Expand-HishoTar` の中だけ `$ErrorActionPreference = 'Continue'` にした。`irm | iex` は利用者のセッションで走るため、そこが `Stop` だと tar の警告 1 行で入れ役が止まってしまう\n\n`install/install.sh` は触っていない。`tar -xzf … || hi_die …`（`install/install.sh:118`・`install/install.sh:126`）は stderr を捨てておらず、tar の出力はそのまま端末に出る。\n\n## 検証\n\n**根拠のテスト**：`engine/test/installer.test.ts` の `install.ps1 > tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）。理由は tar 自身の出力を添えて出す`。壊れた tarball を `Expand-HishoTar` に渡し、(a) 止まって後続を実行しないこと、(b) tar に同じ失敗をもう一度起こさせたときの stderr の 1 行目がエラー文に含まれることを見る。文面は決め打ちにせず tar 自身に言わせている（bsdtar と GNU tar で違うため）。\n\n- `bun test --isolate --path-ignore-patterns=…`（config.yaml の `test` と同じ）: **2302 pass / 30 skip / 0 fail**\n- secrets の走査（同じく config.yaml の `secrets`）: コミット前に流したので `0 commits`。PR の head での判定は CI に任せる\n\n<details><summary>手元（Linux・pwsh 7.6.10）で Expand-HishoTar を実際に動かした結果</summary>\n\n- tar でない中身 → `hisho: cannot extract hisho.tar.gz (cut short? try again): gzip: stdin: not in gzip format / tar: Child returned status 1 / tar: Error is not recoverable: exiting now`\n- 警告を出して成功する tar（絶対パスの項目を `-P` で固めたもの）→ 展開は成功（exit 0）し、`tar: Removing leading '/' from member names` は stderr に出た（捨てていない）\n- 呼び出し側を `$ErrorActionPreference = 'Stop'` にして同じ成功の展開 → 通った\n\n</details>\n\n**測れていないこと**：Windows PowerShell 5.1 と bsdtar では動かしていない（この環境は Linux）。`engine/test/installer.test.ts` の PowerShell の節は `powershell.exe` の無い機械では skip され、CI の runner も Linux なので、足した検査は CI では走らない（既存の PowerShell の節すべてと同じ扱い）。5.1 で `2>&1` の stderr が ErrorRecord になる点は、`\"$_\"` が文面になることを pwsh で確かめただけ。\n\n## 範囲\n\nrelease のバージョン番号は触っていない（親 issue #260 側の仕事）。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49088765391)_\n",
+      "content": "PR #263: install.ps1: tar が失敗した理由をエラー文に載せる（stderr を捨てない）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #261\n\n/reviewer\n\nPart of #261\n## 何が変わるか\n\n`install/install.ps1` の `Expand-HishoTar`（`install/install.ps1:79-91`）が tar の stderr を `2>&1` で受け取り、失敗したときは throw の文に載せる。これまで失敗の文は `hisho: cannot extract hisho.tar.gz (cut short? try again)` だけで、tar が言った理由は捨てていた。\n\n- 失敗時：`hisho: cannot extract hisho.tar.gz (cut short? try again): <tar 自身の出力>`（複数行は ` / ` で 1 行にまとめる。理由が何も出ないときは `tar said nothing`）\n- 成功時：受け取った stderr は 1 行ずつ stderr へ出す（黙って捨てない。行はまとめない）\n- 展開手順・パス・tar の呼び方は変えていない\n- 呼び出しは `install.ps1:145`（hisho.tar.gz）と `install.ps1:158`（bun）の 2 か所で、どちらも同じ関数を通る\n- `2>&1` は stderr の各行をエラー記録にするので、`Expand-HishoTar` の中だけ `$ErrorActionPreference = 'Continue'` にした。`irm | iex` は利用者のセッションで走るため、そこが `Stop` だと tar の警告 1 行で入れ役が止まってしまう\n\n`install/install.sh` は触っていない。`tar -xzf … || hi_die …`（`install/install.sh:118`・`install/install.sh:126`）は stderr を捨てておらず、tar の出力はそのまま端末に出る。\n\n## 検証\n\n**根拠のテスト**：`engine/test/installer.test.ts` の `install.ps1 > tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）。理由は tar 自身の出力を添えて出す`。壊れた tarball を `Expand-HishoTar` に渡し、(a) 止まって後続を実行しないこと、(b) tar に同じ失敗をもう一度起こさせたときの stderr の 1 行目がエラー文に含まれることを見る。文面は決め打ちにせず tar 自身に言わせている（bsdtar と GNU tar で違うため）。\n\n- `bun test --isolate --path-ignore-patterns=…`（config.yaml の `test` と同じ）: **2302 pass / 30 skip / 0 fail**\n- `MUT_DRY=1 bun dev/mutate/mutate.ts dev/mutate/cases/installer.ts`: **51 件すべて「壊す場所が 1 か所」**\n\n**変異試験（レビュー指摘の確認）**：`dev/mutate/cases/installer.ts` の `ps1：tar が失敗しても進む` の `from` を `if ($LASTEXITCODE -eq 0) {` に直した（ファイル内で 1 か所）。ただしこの機械（Linux）では PowerShell の試験が skip されるので、`bun dev/mutate/mutate.ts dev/mutate/cases/installer.ts \"tar が失敗\"` は **`生き残った`（1 件：落ちた 0・生き残り 1）** になる。これは `from` の不一致ではなく、`engine/test/installer.test.ts:34` の `psTest` が `powershell.exe` の無い機械で skip されるため（変更前の `from` でも同じ）。\n\n代わりに、変異を当てた写しを実際の pwsh（7.6.10）で動かし、試験の 2 つの expect が捕まえることを測った：\n\n<details><summary>変異を当てた install.ps1 と、当てていない install.ps1 で、試験と同じ 2 行を流した結果</summary>\n\n`Expand-HishoTar '<壊れた tarball>' '<dest>' 'hisho.tar.gz'` のあとに `Write-Output 'went-on'`。\n\n- 変異（`if ($LASTEXITCODE -eq 0) {` → `if ($true) {`）: **status 0・`went-on` が出る** → `expect(r.status).not.toBe(0)` と `expect(r.out).not.toContain(\"went-on\")` の両方が落ちる\n- 変異なし: **status 1・`went-on` は出ない**（throw した）\n\n</details>\n\n**手元（Linux・pwsh 7.6.10）で Expand-HishoTar を動かした測定**：\n\n- tar でない中身 → `hisho: cannot extract hisho.tar.gz (cut short? try again): gzip: stdin: not in gzip format / tar: Child returned status 1 / tar: Error is not recoverable: exiting now`\n- 警告を出して成功する tar（絶対パスの項目を `-P` で固めたもの）→ 展開は成功（exit 0）し、`tar: Removing leading '/' from member names` は stderr に 1 行ずつ出た（捨てていない）\n- 呼び出し側を `$ErrorActionPreference = 'Stop'` にして同じ成功の展開 → 通った\n- 長いエラー文は PowerShell が折り返して stderr に出す（上の文が 3 行に割れた）。そのため試験は空白の入り方を問わずに比べている（`expect(flat(r.err)).toContain(flat(reason))`）\n\n**測れていないこと**：\n\n- Windows PowerShell 5.1 と bsdtar では動かしていない（この環境は Linux）。5.1 で `2>&1` の stderr が ErrorRecord になり `\"$_\"` がその文面になる点は、pwsh で ErrorRecord の `ToString()` を確かめただけ\n- CI の runner は Linux なので、この検査は CI では走らない（`engine/test/installer.test.ts` の PowerShell の節すべてと同じ）。受け入れ基準「tar の出力がエラー文に載る」を CI で見たいなら、`checks` に Windows の job を足すのが別の仕事になる\n\n## 範囲\n\nrelease のバージョン番号は触っていない（親 issue #260 側の仕事）。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49088765391)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-13T08:49:37Z",
@@ -30,14 +30,14 @@
     },
     {
       "role": "user",
-      "content": "```diff\ndiff --git a/engine/test/installer.test.ts b/engine/test/installer.test.ts\nindex 0683c0fd..f25b1f02 100644\n--- a/engine/test/installer.test.ts\n+++ b/engine/test/installer.test.ts\n@@ -32,6 +32,8 @@ const SH = (() => {\n const PS = process.platform === \"win32\" ? Bun.which(\"powershell.exe\") ?? join(process.env.SystemRoot ?? \"C:\\\\Windows\", \"System32\", \"WindowsPowerShell\", \"v1.0\", \"powershell.exe\") : null;\n const shTest = SH ? test : test.skip;\n const psTest = PS && existsSync(PS) ? test : test.skip;\n+// install.ps1 が使うのと同じ tar（Windows の System32\\tar.exe は bsdtar）。tar 自身の文面を試験の中で作るのに使う\n+const TAR = join(process.env.SystemRoot ?? \"C:\\\\Windows\", \"System32\", \"tar.exe\");\n \n // 偽のコマンド（uname・ldd・sysctl）は、シェルの関数で差し替える（関数は PATH より先に使われる）。値は環境変数 FAKE_* で渡す\n const FAKES = [\n@@ -214,7 +216,7 @@ describe(\"install.ps1\", () => {\n     const wrong = \"sha512-\" + createHash(\"sha512\").update(\"hello hishp\").digest(\"base64\");\n     expect(ps(`Test-HishoSha512 '${f}' '${good}'\\nTest-HishoSha512 '${f}' '${wrong}'`).out.split(/\\r?\\n/)).toEqual([\"True\", \"False\"]);\n   });\n-  psTest(\"tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）\", () => {\n+  psTest(\"tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）。理由は tar 自身の出力を添えて出す\", () => {\n     const junk = join(fresh(\"junk\"), \"hisho.tar.gz\");\n     writeFileSync(junk, \"this is not a tarball\");\n     const r = ps(`Expand-HishoTar '${junk}' '${join(fresh(\"dest\"), \"src\")}' 'hisho.tar.gz'\n@@ -222,6 +224,18 @@ Write-Output 'went-on'`);\n     expect(r.status).not.toBe(0);\n     expect(r.err).toContain(\"cannot extract hisho.tar.gz\");\n     expect(r.out).not.toContain(\"went-on\");\n+    // 何と言うかは tar に決めさせる（bsdtar と GNU tar で文面が違うので、決め打ちにしない）。同じ失敗を tar にもう一度起こし、\n+    // その最初の 1 行がエラー文に含まれることを見る（含まれなければ、tar の stderr を捨てている）\n+    const dest = join(fresh(\"dest-said\"), \"src\");\n+    mkdirSync(dest, { recursive: true });\n+    const said = spawnSync(TAR, [\"-xzf\", junk, \"-C\", dest, \"--strip-components=1\"], { encoding: \"utf8\" });\n+    expect(said.status).not.toBe(0);\n+    const reason = (said.stderr ?? \"\")\n+      .split(/\\r?\\n/)\n+      .map((l) => l.trim())\n+      .find((l) => l);\n+    expect(reason).toBeTruthy();\n+    expect(r.err).toContain(reason!);\n   });\n   psTest(\"HTTP 404 の文は呼び出し側で変わる：hisho.tar.gz は「まだ版が出ていない」、それ以外は「無い」だけ。つながらないときは理由を出して止まる（プロキシは OS の設定に任せ、-Proxy は渡さない）\", async () => {\n     await with404(async (url) => {\ndiff --git a/install/install.ps1 b/install/install.ps1\nindex 7a5460e9..bc2cc9c1 100644\n--- a/install/install.ps1\n+++ b/install/install.ps1\n@@ -72,12 +72,22 @@ function Test-HishoSha512($File, $Want) {\n   return ($got -ceq $Want)\n }\n \n+# tar says why it failed on stderr and nowhere else, so it is captured here instead of being left to the console:\n+# when tar fails the reason is what the error message carries, and when it succeeds the lines are shown as before.\n+# $ErrorActionPreference is Continue inside this function only: 2>&1 turns every stderr line into an error record,\n+# and a warning on stderr must not end the install just because the caller's session has set Stop.\n function Expand-HishoTar($Tar, $Dest, $What) {\n   $exe = Join-Path $env:SystemRoot 'System32\\tar.exe'\n   if (-not (Test-Path -LiteralPath $exe)) { $exe = 'tar.exe' }\n   New-Item -ItemType Directory -Force -Path $Dest | Out-Null\n-  & $exe -xzf $Tar -C $Dest --strip-components=1\n-  if ($LASTEXITCODE -ne 0) { throw \"hisho: cannot extract $What (cut short? try again)\" }\n+  $ErrorActionPreference = 'Continue'\n+  $said = @(& $exe -xzf $Tar -C $Dest --strip-components=1 2>&1)\n+  $why = ($said | ForEach-Object { \"$_\".Trim() } | Where-Object { $_ }) -join ' / '\n+  if ($LASTEXITCODE -ne 0) {\n+    if (-not $why) { $why = 'tar said nothing' }\n+    throw \"hisho: cannot extract $What (cut short? try again): $why\"\n+  }\n+  if ($why) { $Host.UI.WriteErrorLine($why) }\n }\n \n # Send-HishoEnvironmentChange: tells open windows that the environment changed (WM_SETTINGCHANGE), so new terminals see the new PATH.\n```",
+      "content": "```diff\ndiff --git a/dev/mutate/cases/installer.ts b/dev/mutate/cases/installer.ts\nindex 2b5a1eaa..b8f247d0 100644\n--- a/dev/mutate/cases/installer.ts\n+++ b/dev/mutate/cases/installer.ts\n@@ -58,7 +58,7 @@ export default {\n     // 404 の文（呼び出し側で分ける）・tar の失敗・PATH を変えても窓へ知らせない\n     m(PS, \"ps1：404 の文を hisho.tar.gz 以外（bun など）にも「まだ版が出ていない」にする\", \"$NotFound = 'not found'\", \"$NotFound = 'no version has been published yet'\"),\n     m(SH, \"sh：404 の文を hisho.tar.gz 以外（bun など）にも「まだ版が出ていない」にする\", '\"${3:-not found} ($1)\"', '\"${3:-no version has been published yet} ($1)\"'),\n-    m(PS, \"ps1：tar が失敗しても進む\", \"if ($LASTEXITCODE -ne 0) { throw \\\"hisho: cannot extract $What\", \"if ($false) { throw \\\"hisho: cannot extract $What\"),\n+    m(PS, \"ps1：tar が失敗しても進む\", \"if ($LASTEXITCODE -eq 0) {\", \"if ($true) {\"),\n     m(PS, \"ps1：窓への知らせを、PATH を変えなかったときも送る\", \"if (Add-HishoPath) { Send-HishoEnvironmentChange }\", \"Add-HishoPath | Out-Null; Send-HishoEnvironmentChange\"),\n     m(SU, \"--bun の版を見ない（古い bun でも置く）\", \"if (given && versionOfBun(c, given) === lock.version) {\", \"if (given) {\"),\n     // bun install・依存\ndiff --git a/engine/test/installer.test.ts b/engine/test/installer.test.ts\nindex 0683c0fd..285c5963 100644\n--- a/engine/test/installer.test.ts\n+++ b/engine/test/installer.test.ts\n@@ -32,6 +32,8 @@ const SH = (() => {\n const PS = process.platform === \"win32\" ? Bun.which(\"powershell.exe\") ?? join(process.env.SystemRoot ?? \"C:\\\\Windows\", \"System32\", \"WindowsPowerShell\", \"v1.0\", \"powershell.exe\") : null;\n const shTest = SH ? test : test.skip;\n const psTest = PS && existsSync(PS) ? test : test.skip;\n+// install.ps1 が使うのと同じ tar（Windows の System32\\tar.exe は bsdtar）。tar 自身の文面を試験の中で作るのに使う\n+const TAR = join(process.env.SystemRoot ?? \"C:\\\\Windows\", \"System32\", \"tar.exe\");\n \n // 偽のコマンド（uname・ldd・sysctl）は、シェルの関数で差し替える（関数は PATH より先に使われる）。値は環境変数 FAKE_* で渡す\n const FAKES = [\n@@ -214,7 +216,7 @@ describe(\"install.ps1\", () => {\n     const wrong = \"sha512-\" + createHash(\"sha512\").update(\"hello hishp\").digest(\"base64\");\n     expect(ps(`Test-HishoSha512 '${f}' '${good}'\\nTest-HishoSha512 '${f}' '${wrong}'`).out.split(/\\r?\\n/)).toEqual([\"True\", \"False\"]);\n   });\n-  psTest(\"tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）\", () => {\n+  psTest(\"tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）。理由は tar 自身の出力を添えて出す\", () => {\n     const junk = join(fresh(\"junk\"), \"hisho.tar.gz\");\n     writeFileSync(junk, \"this is not a tarball\");\n     const r = ps(`Expand-HishoTar '${junk}' '${join(fresh(\"dest\"), \"src\")}' 'hisho.tar.gz'\n@@ -222,6 +224,20 @@ Write-Output 'went-on'`);\n     expect(r.status).not.toBe(0);\n     expect(r.err).toContain(\"cannot extract hisho.tar.gz\");\n     expect(r.out).not.toContain(\"went-on\");\n+    // 何と言うかは tar に決めさせる（bsdtar と GNU tar で文面が違うので、決め打ちにしない）。同じ失敗を tar にもう一度起こし、\n+    // その最初の 1 行がエラー文に含まれることを見る（含まれなければ、tar の stderr を捨てている）。\n+    // PowerShell は長いエラー文を折り返すことがあるので、空白の入り方は問わない\n+    const dest = join(fresh(\"dest-said\"), \"src\");\n+    mkdirSync(dest, { recursive: true });\n+    const said = spawnSync(TAR, [\"-xzf\", junk, \"-C\", dest, \"--strip-components=1\"], { encoding: \"utf8\" });\n+    expect(said.status).not.toBe(0);\n+    const reason = (said.stderr ?? \"\")\n+      .split(/\\r?\\n/)\n+      .map((l) => l.trim())\n+      .find((l) => l);\n+    expect(reason).toBeTruthy();\n+    const flat = (s: string) => s.replace(/\\s+/g, \" \");\n+    expect(flat(r.err)).toContain(flat(reason!));\n   });\n   psTest(\"HTTP 404 の文は呼び出し側で変わる：hisho.tar.gz は「まだ版が出ていない」、それ以外は「無い」だけ。つながらないときは理由を出して止まる（プロキシは OS の設定に任せ、-Proxy は渡さない）\", async () => {\n     await with404(async (url) => {\ndiff --git a/install/install.ps1 b/install/install.ps1\nindex 7a5460e9..b7052678 100644\n--- a/install/install.ps1\n+++ b/install/install.ps1\n@@ -72,12 +72,23 @@ function Test-HishoSha512($File, $Want) {\n   return ($got -ceq $Want)\n }\n \n+# tar says why it failed on stderr and nowhere else, so it is captured here instead of being left to the console:\n+# when tar fails the reason is part of the message, and when it succeeds the lines are shown on stderr as before.\n+# $ErrorActionPreference is Continue inside this function only: 2>&1 turns every stderr line into an error record,\n+# and a warning on stderr must not end the install just because the caller's session has set Stop.\n function Expand-HishoTar($Tar, $Dest, $What) {\n   $exe = Join-Path $env:SystemRoot 'System32\\tar.exe'\n   if (-not (Test-Path -LiteralPath $exe)) { $exe = 'tar.exe' }\n   New-Item -ItemType Directory -Force -Path $Dest | Out-Null\n-  & $exe -xzf $Tar -C $Dest --strip-components=1\n-  if ($LASTEXITCODE -ne 0) { throw \"hisho: cannot extract $What (cut short? try again)\" }\n+  $ErrorActionPreference = 'Continue'\n+  $lines = @(& $exe -xzf $Tar -C $Dest --strip-components=1 2>&1 | ForEach-Object { \"$_\".Trim() } | Where-Object { $_ })\n+  if ($LASTEXITCODE -eq 0) {\n+    foreach ($line in $lines) { $Host.UI.WriteErrorLine($line) }\n+    return\n+  }\n+  $why = $lines -join ' / '\n+  if (-not $why) { $why = 'tar said nothing' }\n+  throw \"hisho: cannot extract $What (cut short? try again): $why\"\n }\n \n # Send-HishoEnvironmentChange: tells open windows that the environment changed (WM_SETTINGCHANGE), so new terminals see the new PATH.\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-13T08:49:40Z",
+        "created_at": "2026-12-13T09:04:40Z",
         "event_type": "pr_diff",
         "id": "pr-263-diff",
         "layer": "github-context",
-        "sha": "3988a920",
+        "sha": "f87f7b06",
         "source": "github"
       }
     },
@@ -531,6 +531,10 @@
     {
       "role": "assistant",
       "content": "/engineer\n\nマージを止める欠陥が 1 つあります。`install/install.ps1` の `throw` を書き換えたのに、その throw を壊して確かめる変異試験の case を更新していないので、`dev/mutate` がこの HEAD で失敗します。\n\n## 直してほしいこと\n\n`dev/mutate/cases/installer.ts:61` の `from` は `if ($LASTEXITCODE -ne 0) { throw \"hisho: cannot extract $What` です。今の `install/install.ps1:86` は `if ($LASTEXITCODE -ne 0) {` で終わり、`throw` は `install/install.ps1:88` の別の行に移ったので、この文字列は `install.ps1` に 1 か所もありません。\n\n`dev/mutate/mutate.ts:90` は `from` が元のファイルにちょうど 1 か所あることを要求します。0 か所なら `壊す場所が 1 か所に決まらない（0 か所）` を出して `bad` を数え（`dev/mutate/mutate.ts:92`）、`dev/mutate/mutate.ts:150` で終了コード 1 にします。変更前は通っていた `bun dev/mutate/mutate.ts dev/mutate/cases/installer.ts` が、この PR の HEAD では失敗します。あわせて「ps1：tar が失敗しても進む」の壊しが当たらなくなり、`Expand-HishoTar` の throw を守る変異が 1 つ減ります。\n\ncase の `from`/`to` を今の形に合わせてください。`if ($LASTEXITCODE -ne 0) {` は `install/install.ps1:162` にもあるので、2 行にして 1 か所に決まるようにします（install.ps1 は LF です）。\n\n- from: `if ($LASTEXITCODE -ne 0) {\\n    if (-not $why)`\n- to: `if ($false) {\\n    if (-not $why)`\n\n壊したときに落ちることは `engine/test/installer.test.ts:224` の `expect(r.status).not.toBe(0)` と `engine/test/installer.test.ts:226` の `expect(r.out).not.toContain(\"went-on\")` が見ます。直したら `bun dev/mutate/mutate.ts dev/mutate/cases/installer.ts` で「落ちた」になることを確かめ、その結果を PR 本文に書いてください。\n\n## 止めてはいませんが、読み手が知っておくこと\n\n追加した検査は `powershell.exe` のある機械でしか走らず、Linux の CI では skip されます（`engine/test/installer.test.ts:34`）。受け入れ基準の「tar の出力がエラー文に載る」は、この PR のチェックでは確かめられていません。私はコードを読んで経路を確かめただけで、PowerShell も tar も動かしていません。Windows 実機では、PowerShell が長いエラー文を折り返して tar の 1 行目が `r.err` にそのまま入らない可能性が残ります（未確認）。\n\n成功時に複数行の stderr は ` / ` で 1 行にまとまるので、警告が 2 行以上のときの表示は「現状踏襲」ではありません。中身は落ちていないので止めはしませんが、そのまま残すなら PR 本文のその記述を実際の表示に合わせてください。\n\nPR 本文の `install.ps1:147`（bun の展開）は今 `install/install.ps1:157` です。\n\nCI の `atomaton-check` は head `3988a92` で success でした（`bun test` と secrets）。\n\n<details><summary>どう確かめたか</summary>\n\nこの run には shell がないので `bun dev/mutate` は流していません。grep で数えた結果です。`LASTEXITCODE -ne 0` は `dev/mutate/cases/installer.ts:61`・`install/install.ps1:86`・`:160`・`:162` の 4 行。case の `from` 全体（`{ throw \"hisho: cannot extract $What` を含む形）は `install/install.ps1` に 0 か所でした（`throw \"hisho: cannot extract ...` 自体は `install/install.ps1:88` にあるが、`{` の直後は改行）。`from` が 0 か所のときの扱いは `dev/mutate/mutate.ts:86-92`、終了コードは `dev/mutate/mutate.ts:150` を読みました。変異試験が repo の決まりとして必須かは docs に書かれておらず、`dev/mutate/README.md` と `dev/mutate/cases/installer.ts` の使用法の記載だけを根拠にしています。\n\n</details>",
+      "atoma_metadata": {
+        "agent": "reviewer",
+        "github_comment_id": 7669296195
+      },
       "provider_items": [
         {
           "content": [
@@ -545,9 +549,262 @@
           "type": "reasoning"
         }
       ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "レビュー指摘の止めていた 1 点は直り、新しい head `f87f7b0` で CI（`atomaton-check`）が success です。PR #263 の中身は今こうなっています。\n\n**直したこと**\n\n1. `dev/mutate/cases/installer.ts` の `ps1：tar が失敗しても進む` の `from` を `if ($LASTEXITCODE -eq 0) {` にした（`install.ps1` の中で 1 か所）。`MUT_DRY=1` で 51 件すべて「壊す場所が 1 か所」。\n2. 成功したときの tar の stderr を ` / ` で 1 行にまとめていたのをやめ、1 行ずつ stderr へ出す形にした（「表示は現状踏襲」と言える形にするため）。\n3. 試験の比較を空白無視にした。実際に pwsh で測ったところ、PowerShell は長いエラー文を 3 行に折り返して stderr に出すので、そのままだと tar の 1 行目が `r.err` に連続した文字列として入りません。\n\n**変異試験の結果**：`bun dev/mutate/mutate.ts dev/mutate/cases/installer.ts \"tar が失敗\"` は、この Linux の機械では `生き残った`（落ちた 0・生き残り 1）になります。`from` の不一致ではなく、`engine/test/installer.test.ts:34` の `psTest` が `powershell.exe` の無い機械で skip されるためで、変更前の `from` でも同じです。代わりに変異を当てた写しを pwsh 7.6.10 で動かし、試験の 2 つの expect が捕まえることを測りました。\n\n<details><summary>変異の確認と、測れていないこと</summary>\n\n- 変異（`if ($LASTEXITCODE -eq 0) {` → `if ($true) {`）: status 0・`went-on` が出る → `expect(r.status).not.toBe(0)` と `expect(r.out).not.toContain(\"went-on\")` の両方が落ちる\n- 変異なし: status 1・`went-on` は出ない（throw した）。エラー文は `hisho: cannot extract hisho.tar.gz (cut short? try again): gzip: stdin: not in gzip format / tar: Child returned status 1 / tar: Error is not recoverable: exiting now`\n- 成功して警告を出す tar（絶対パスの項目）→ exit 0、`tar: Removing leading '/' from member names` が stderr に 1 行ずつ出た。呼び出し側 `$ErrorActionPreference='Stop'` でも通った\n- `bun test`（config.yaml の `test` と同じ）: 2302 pass / 30 skip / 0 fail\n- 測れていない: Windows PowerShell 5.1 と bsdtar では動かしていない。CI の runner は Linux なので、この検査は CI では走らない（既存の PowerShell の節すべてと同じ）\n- PR 本文の行番号を直した（`install.ps1:79-91`・`:145`・`:158`）\n\n</details>\n\n/atomaton\n#263 を reviewer にもう一度渡してください。指摘はすべて直して push 済み（`f87f7b0`、`atomaton-check` success）、PR 本文も今の内容に更新済みです。パトロールか再ディスパッチで reviewer を起こしてもらえれば、そのままレビューが続きます。\n\n残る判断は親 issue #260 側です。受け入れ基準「tar の出力がエラー文に載る」を CI で見たいなら、`checks` に Windows の job を足すのが別の仕事になります（今の CI は Linux なので PowerShell の節は skip されます）。\n\n\n---\n_Tokens: 2871676 total (2847877 prompt + 23799 completion, 2737673 of the prompt cached)_\n_run by [engineer](https://github.com/yuma-seno/hisho/actions/runs/49089635914) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T09:01:44Z",
+        "event_type": "pr_comment",
+        "id": 7669399336,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "PR 本文は成功時 stderr を 1 行ずつ出す現状の実装（`install/install.ps1:86`）と一致済みで、CI（`atomaton-check`）は head で success です。レビュー再開を依頼します。\n\n/reviewer\nPR #263（`f87f7b0`）をもう一度レビューしてください。前回の指摘（変異 case の `from` 不一致・成功時 stderr の ` / ` まとめ・PR 本文の記述と行番号）はすべて直っており、`atomaton-check` は success、`bun dev/mutate` の case も 51 件すべて 1 か所に決まる状態です。\n\n<details><summary>エンジニア側が申告している検証状況</summary>\n\n- `bun test`: 2302 pass / 30 skip / 0 fail\n- 変異試験は Linux では psTest が skip されるため「生き残る」。代わりに変異を当てた install.ps1 を pwsh 7.6.10 で実行し、試験の 2 つの expect が変異を捕まえることを実測済み\n- 未確認: Windows PowerShell 5.1 + bsdtar 実機。CI は Linux のため PowerShell の検査は CI では走らない\n\n</details>\n\n指摘がなければマージをお願いします。\n\n\n---\n_Tokens: 164988 total (164130 prompt + 858 completion, 130560 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/49090370235) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T09:04:02Z",
+        "event_type": "pr_comment",
+        "id": 7669430691,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "Round 2. Let me look at the current diff and the files as they stand at `f87f7b0`.\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-91e54180de174dbc",
+          "type": "function",
+          "function": {
+            "name": "get_pr_diff",
+            "arguments": "{\"pull_number\": 263}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-8845e757c5c565bb",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"install/install.ps1:70-100\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "This is round 2 of my review. I need to check the new head f87f7b0 changes. Let me fetch the diff again and verify:\n\n1. mutate case fixed — `from` = `if ($LASTEXITCODE -eq 0) {` — unique in install.ps1? Need to check that `if ($LASTEXITCODE -eq 0) {` appears exactly once. Let's read install.ps1 now.\n2. Success path emits stderr line by line.\n3. Test comparison whitespace-insensitive.\n\nLet me fetch the diff and read the files.\n\nKey: verify the mutation `from` string is unique in the file. `if ($LASTEXITCODE -eq 0) {` — in new install.ps1 there should be one occurrence. Let me check the whole.\n\nAlso verify the mutation still catches: mutating `if ($LASTEXITCODE -eq 0) {` → `if ($true) {` means on tar failure, it takes success branch, writes stderr lines, returns → 'went-on' prints, status 0 → test fails. Caught. But wait: on tar failure, would it write the error lines and return? Yes. Good. But careful: if the mutation is `if ($LASTEXITCODE -eq 0) {` → `if ($true) {`, then for the success case nothing changes. Fine.\n\nHmm, but also: does that mutation get caught only when psTest runs (Windows)? Yes, and that's the pre-existing situation; the mutation harness on Linux skips psTest so the mutation \"survives\". Was this the case before the change? The engineer claims the old `from` also survived for the same reason. Let me verify: with the old mutation (replacing the throw check so it doesn't throw), the test `psTest(\"tar が失敗したら止まる...\")` is skipped on Linux → mutation survives. So yes, all PS mutations in this case file survive on Linux. So that's pre-existing, not a regression. Actually wait — does that mean the whole case file is only useful on Windows? Yes, pre-existing. Fine; not a blocker.\n\nBut the important thing: MUT_DRY applies → the `from` must be unique. Let me verify by reading install.ps1.\n\nAlso verify the test change (whitespace-insensitive) and that `expect(r.err)` check makes sense.\n\nAlso: is there a new issue with the success path — `foreach ($line in $said) { ... }` with `$ErrorActionPreference='Continue'`; `$Host.UI.WriteErrorLine`. Let me read.\n\nAlso check that the mutate case's `from` unique, and whether other cases referencing install.ps1 still match (they weren't touched).\n\nAlso: is there any new issue introduced by the fix (e.g., the test now uses `flat()` defined inside... ). Let me read the diff.\n\nLet me get the PR diff (saved to file) and read the relevant sections. Since the diff is small, I can use get_pr_diff and read.\n\nActually the diff isn't in this conversation for the new head (the prompt only has the summary text from the engineer/atomaton). So call get_pr_diff.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_ebcb9d9c-9c59-49af-b1e6-16b0957f6451",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"saved_to\":\"/tmp/atomaton-workspace/pr-diffs/yuma-seno-hisho-pr-263.diff\",\"files_changed\":3,\"insertions\":31,\"deletions\":4,\"truncated\":false,\"dropped\":0}",
+      "tool_call_id": "chatcmpl-tool-91e54180de174dbc"
+    },
+    {
+      "role": "tool",
+      "content": "install/install.ps1 lines 70-100 of 170\n\n70\t  for ($i = 0; $i -lt 64; $i++) { $bytes[$i] = [Convert]::ToByte($hex.Substring($i * 2, 2), 16) }\n71\t  $got = 'sha512-' + [Convert]::ToBase64String($bytes)\n72\t  return ($got -ceq $Want)\n73\t}\n74\t\n75\t# tar says why it failed on stderr and nowhere else, so it is captured here instead of being left to the console:\n76\t# when tar fails the reason is part of the message, and when it succeeds the lines are shown on stderr as before.\n77\t# $ErrorActionPreference is Continue inside this function only: 2>&1 turns every stderr line into an error record,\n78\t# and a warning on stderr must not end the install just because the caller's session has set Stop.\n79\tfunction Expand-HishoTar($Tar, $Dest, $What) {\n80\t  $exe = Join-Path $env:SystemRoot 'System32\\tar.exe'\n81\t  if (-not (Test-Path -LiteralPath $exe)) { $exe = 'tar.exe' }\n82\t  New-Item -ItemType Directory -Force -Path $Dest | Out-Null\n83\t  $ErrorActionPreference = 'Continue'\n84\t  $lines = @(& $exe -xzf $Tar -C $Dest --strip-components=1 2>&1 | ForEach-Object { \"$_\".Trim() } | Where-Object { $_ })\n85\t  if ($LASTEXITCODE -eq 0) {\n86\t    foreach ($line in $lines) { $Host.UI.WriteErrorLine($line) }\n87\t    return\n88\t  }\n89\t  $why = $lines -join ' / '\n90\t  if (-not $why) { $why = 'tar said nothing' }\n91\t  throw \"hisho: cannot extract $What (cut short? try again): $why\"\n92\t}\n93\t\n94\t# Send-HishoEnvironmentChange: tells open windows that the environment changed (WM_SETTINGCHANGE), so new terminals see the new PATH.\n95\t# Only the main flow calls this (tests that write a test registry key must not broadcast to real windows).\n96\tfunction Send-HishoEnvironmentChange {\n97\t  try {\n98\t    if (-not ('Hisho.Native' -as [type])) {\n99\t      Add-Type -Namespace 'Hisho' -Name 'Native' -MemberDefinition '[System.Runtime.InteropServices.DllImport(\"user32.dll\", CharSet = System.Runtime.InteropServices.CharSet.Auto, SetLastError = true)] public static extern System.IntPtr SendMessageTimeout(System.IntPtr hWnd, uint Msg, System.UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out System.UIntPtr lpdwResult);'\n100\t    }\n\n[70 more lines. Continue with read(path: \"install/install.ps1:101\"), or add offset: 101 to this call.]",
+      "tool_call_id": "chatcmpl-tool-8845e757c5c565bb"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a79cb3fdf99a2786",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"/tmp/atomaton-workspace/pr-diffs/yuma-seno-hisho-pr-263.diff\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now read the diff file for the test and mutate case changes.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_3ea21290-d11e-4998-be83-00a30a058e2f",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "/tmp/atomaton-workspace/pr-diffs/yuma-seno-hisho-pr-263.diff lines 1-86 of 86\n\n1\tdiff --git a/dev/mutate/cases/installer.ts b/dev/mutate/cases/installer.ts\n2\tindex 2b5a1eaa..b8f247d0 100644\n3\t--- a/dev/mutate/cases/installer.ts\n4\t+++ b/dev/mutate/cases/installer.ts\n5\t@@ -58,7 +58,7 @@ export default {\n6\t     // 404 の文（呼び出し側で分ける）・tar の失敗・PATH を変えても窓へ知らせない\n7\t     m(PS, \"ps1：404 の文を hisho.tar.gz 以外（bun など）にも「まだ版が出ていない」にする\", \"$NotFound = 'not found'\", \"$NotFound = 'no version has been published yet'\"),\n8\t     m(SH, \"sh：404 の文を hisho.tar.gz 以外（bun など）にも「まだ版が出ていない」にする\", '\"${3:-not found} ($1)\"', '\"${3:-no version has been published yet} ($1)\"'),\n9\t-    m(PS, \"ps1：tar が失敗しても進む\", \"if ($LASTEXITCODE -ne 0) { throw \\\"hisho: cannot extract $What\", \"if ($false) { throw \\\"hisho: cannot extract $What\"),\n10\t+    m(PS, \"ps1：tar が失敗しても進む\", \"if ($LASTEXITCODE -eq 0) {\", \"if ($true) {\"),\n11\t     m(PS, \"ps1：窓への知らせを、PATH を変えなかったときも送る\", \"if (Add-HishoPath) { Send-HishoEnvironmentChange }\", \"Add-HishoPath | Out-Null; Send-HishoEnvironmentChange\"),\n12\t     m(SU, \"--bun の版を見ない（古い bun でも置く）\", \"if (given && versionOfBun(c, given) === lock.version) {\", \"if (given) {\"),\n13\t     // bun install・依存\n14\tdiff --git a/engine/test/installer.test.ts b/engine/test/installer.test.ts\n15\tindex 0683c0fd..285c5963 100644\n16\t--- a/engine/test/installer.test.ts\n17\t+++ b/engine/test/installer.test.ts\n18\t@@ -32,6 +32,8 @@ const SH = (() => {\n19\t const PS = process.platform === \"win32\" ? Bun.which(\"powershell.exe\") ?? join(process.env.SystemRoot ?? \"C:\\\\Windows\", \"System32\", \"WindowsPowerShell\", \"v1.0\", \"powershell.exe\") : null;\n20\t const shTest = SH ? test : test.skip;\n21\t const psTest = PS && existsSync(PS) ? test : test.skip;\n22\t+// install.ps1 が使うのと同じ tar（Windows の System32\\tar.exe は bsdtar）。tar 自身の文面を試験の中で作るのに使う\n23\t+const TAR = join(process.env.SystemRoot ?? \"C:\\\\Windows\", \"System32\", \"tar.exe\");\n24\t \n25\t // 偽のコマンド（uname・ldd・sysctl）は、シェルの関数で差し替える（関数は PATH より先に使われる）。値は環境変数 FAKE_* で渡す\n26\t const FAKES = [\n27\t@@ -214,7 +216,7 @@ describe(\"install.ps1\", () => {\n28\t     const wrong = \"sha512-\" + createHash(\"sha512\").update(\"hello hishp\").digest(\"base64\");\n29\t     expect(ps(`Test-HishoSha512 '${f}' '${good}'\\nTest-HishoSha512 '${f}' '${wrong}'`).out.split(/\\r?\\n/)).toEqual([\"True\", \"False\"]);\n30\t   });\n31\t-  psTest(\"tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）\", () => {\n32\t+  psTest(\"tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）。理由は tar 自身の出力を添えて出す\", () => {\n33\t     const junk = join(fresh(\"junk\"), \"hisho.tar.gz\");\n34\t     writeFileSync(junk, \"this is not a tarball\");\n35\t     const r = ps(`Expand-HishoTar '${junk}' '${join(fresh(\"dest\"), \"src\")}' 'hisho.tar.gz'\n36\t@@ -222,6 +224,20 @@ Write-Output 'went-on'`);\n37\t     expect(r.status).not.toBe(0);\n38\t     expect(r.err).toContain(\"cannot extract hisho.tar.gz\");\n39\t     expect(r.out).not.toContain(\"went-on\");\n40\t+    // 何と言うかは tar に決めさせる（bsdtar と GNU tar で文面が違うので、決め打ちにしない）。同じ失敗を tar にもう一度起こし、\n41\t+    // その最初の 1 行がエラー文に含まれることを見る（含まれなければ、tar の stderr を捨てている）。\n42\t+    // PowerShell は長いエラー文を折り返すことがあるので、空白の入り方は問わない\n43\t+    const dest = join(fresh(\"dest-said\"), \"src\");\n44\t+    mkdirSync(dest, { recursive: true });\n45\t+    const said = spawnSync(TAR, [\"-xzf\", junk, \"-C\", dest, \"--strip-components=1\"], { encoding: \"utf8\" });\n46\t+    expect(said.status).not.toBe(0);\n47\t+    const reason = (said.stderr ?? \"\")\n48\t+      .split(/\\r?\\n/)\n49\t+      .map((l) => l.trim())\n50\t+      .find((l) => l);\n51\t+    expect(reason).toBeTruthy();\n52\t+    const flat = (s: string) => s.replace(/\\s+/g, \" \");\n53\t+    expect(flat(r.err)).toContain(flat(reason!));\n54\t   });\n55\t   psTest(\"HTTP 404 の文は呼び出し側で変わる：hisho.tar.gz は「まだ版が出ていない」、それ以外は「無い」だけ。つながらないときは理由を出して止まる（プロキシは OS の設定に任せ、-Proxy は渡さない）\", async () => {\n56\t     await with404(async (url) => {\n57\tdiff --git a/install/install.ps1 b/install/install.ps1\n58\tindex 7a5460e9..b7052678 100644\n59\t--- a/install/install.ps1\n60\t+++ b/install/install.ps1\n61\t@@ -72,12 +72,23 @@ function Test-HishoSha512($File, $Want) {\n62\t   return ($got -ceq $Want)\n63\t }\n64\t \n65\t+# tar says why it failed on stderr and nowhere else, so it is captured here instead of being left to the console:\n66\t+# when tar fails the reason is part of the message, and when it succeeds the lines are shown on stderr as before.\n67\t+# $ErrorActionPreference is Continue inside this function only: 2>&1 turns every stderr line into an error record,\n68\t+# and a warning on stderr must not end the install just because the caller's session has set Stop.\n69\t function Expand-HishoTar($Tar, $Dest, $What) {\n70\t   $exe = Join-Path $env:SystemRoot 'System32\\tar.exe'\n71\t   if (-not (Test-Path -LiteralPath $exe)) { $exe = 'tar.exe' }\n72\t   New-Item -ItemType Directory -Force -Path $Dest | Out-Null\n73\t-  & $exe -xzf $Tar -C $Dest --strip-components=1\n74\t-  if ($LASTEXITCODE -ne 0) { throw \"hisho: cannot extract $What (cut short? try again)\" }\n75\t+  $ErrorActionPreference = 'Continue'\n76\t+  $lines = @(& $exe -xzf $Tar -C $Dest --strip-components=1 2>&1 | ForEach-Object { \"$_\".Trim() } | Where-Object { $_ })\n77\t+  if ($LASTEXITCODE -eq 0) {\n78\t+    foreach ($line in $lines) { $Host.UI.WriteErrorLine($line) }\n79\t+    return\n80\t+  }\n81\t+  $why = $lines -join ' / '\n82\t+  if (-not $why) { $why = 'tar said nothing' }\n83\t+  throw \"hisho: cannot extract $What (cut short? try again): $why\"\n84\t }\n85\t \n86\t # Send-HishoEnvironmentChange: tells open windows that the environment changed (WM_SETTINGCHANGE), so new terminals see the new PATH.",
+      "tool_call_id": "chatcmpl-tool-a79cb3fdf99a2786"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a0d7733782094ebf",
+          "type": "function",
+          "function": {
+            "name": "grep",
+            "arguments": "{\"path\": \"install/install.ps1\", \"pattern\": \"LASTEXITCODE -eq 0|\\\\$Why|tar said nothing\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-b24fc7f01a1f844d",
+          "type": "function",
+          "function": {
+            "name": "grep",
+            "arguments": "{\"path\": \".\", \"pattern\": \"LASTEXITCODE -eq 0\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-ba32e3b9fb25f267",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 263}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-82e55291be59f196",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"f87f7b0\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now verify the mutation `from` uniqueness: `if ($LASTEXITCODE -eq 0) {` — must appear exactly once in install/install.ps1. Let me grep.\n\nAlso verify the whole diff: base file at line 74 was `if ($LASTEXITCODE -ne 0)`. Now `-eq 0`. Any other `-eq 0`? grep needed.\n\nAlso I should re-run the mandatory checks: nothing removed; no agent definitions; no generated output; no workflow; security-relevant? The change captures tar stderr into an error message. Not security relevant in the four shapes.\n\nOne new thing to check: line-by-line `$Host.UI.WriteErrorLine($line)` — fine.\n\nAlso potential concern: the success path now writes each line separately to stderr, preserving multiline. That's the fix.\n\nNow check uniqueness of the mutation from string.\n\nAlso: does the `-eq 0` mutation catch anything? On Windows. Fine.\n\nLet me greps:\n- `grep -n 'LASTEXITCODE -eq 0' install/install.ps1`\n- verify the mutate case count: `grep -c` style. Use grep tool.\n\nAlso verify test file changes still satisfy the \"ASCII only\" test for install.ps1 (comments ASCII). Yes.\n\nAlso verify no other repo references to the old mutate `from` string remain (e.g., docs). Not needed.\n\nAnother check: `MUT_DRY=1` claimed 51 items all unique. I can't run it, but I can check the specific new `from` appears exactly once. Also the engineer changed `from` to `if ($LASTEXITCODE -eq 0) {` — is that inside the `Expand-HishoTar` function only? Yes, line 85.\n\nLet me also double check the test: `flat()` defined after `reason`; fine. `TAR` const at module level.\n\nOne more: `mkdirSync`/`spawnSync` imports exist (verified earlier lines 6-7). Yes.\n\nNow, is there anything else merge-blocking? Let me consider the PR body claims updated. Let me fetch the current PR body to check the \"Opened by\" line still says engineer, and whether the body's described behavior matches (line numbers 79-91, 145, 158). Also check the test name in the body matches.\n\nThen run check_merge_readiness, then merge_pr.\n\nBut wait: base branch is `atomaton/issue-260` — a sub-issue branch. Merging this PR whose base is the parent's branch. Fine.\n\nBefore merging, verify the check runs on head f87f7b0 — the atomaton message says success. check_merge_readiness will tell.\n\nLet me also confirm no changes since: get_pr for head SHA.\n\nBatch: grep uniqueness, get_pr, get_check_runs(ref f87f7b0), check_merge_readiness(263).\n\nActually check_merge_readiness should be called \"once you have a verdict, not before\". I have most of the verdict but let me first confirm uniqueness. I'll batch grep + get_pr + get_check_runs now, then call readiness.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_b24e7f5a-790f-4514-b751-7cdedcca22bd",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "2 matching line(s) under install/install.ps1 (case-sensitive):\n\ninstall/install.ps1:85:  if ($LASTEXITCODE -eq 0) {\ninstall/install.ps1:90:  if (-not $why) { $why = 'tar said nothing' }",
+      "tool_call_id": "chatcmpl-tool-a0d7733782094ebf"
+    },
+    {
+      "role": "tool",
+      "content": "2 matching line(s) under . (node_modules and .git skipped; pass exclude: [] to search everything) (case-sensitive):\n\n./dev/mutate/cases/installer.ts:61:    m(PS, \"ps1：tar が失敗しても進む\", \"if ($LASTEXITCODE -eq 0) {\", \"if ($true) {\"),\n./install/install.ps1:85:  if ($LASTEXITCODE -eq 0) {",
+      "tool_call_id": "chatcmpl-tool-b24fc7f01a1f844d"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"atomaton/issue-260\",\"createdAt\":\"2026-12-13T08:49:37Z\",\"headRefName\":\"atomaton/issue-261\",\"number\":263,\"state\":\"OPEN\",\"title\":\"install.ps1: tar が失敗した理由をエラー文に載せる（stderr を捨てない）\",\"body\":\"/reviewer\\n\\nPart of #261\\n## 何が変わるか\\n\\n`install/install.ps1` の `Expand-HishoTar`（`install/install.ps1:79-91`）が tar の stderr を `2>&1` で受け取り、失敗したときは throw の文に載せる。これまで失敗の文は `hisho: cannot extract hisho.tar.gz (cut short? try again)` だけで、tar が言った理由は捨てていた。\\n\\n- 失敗時：`hisho: cannot extract hisho.tar.gz (cut short? try again): <tar 自身の出力>`（複数行は ` / ` で 1 行にまとめる。理由が何も出ないときは `tar said nothing`）\\n- 成功時：受け取った stderr は 1 行ずつ stderr へ出す（黙って捨てない。行はまとめない）\\n- 展開手順・パス・tar の呼び方は変えていない\\n- 呼び出しは `install.ps1:145`（hisho.tar.gz）と `install.ps1:158`（bun）の 2 か所で、どちらも同じ関数を通る\\n- `2>&1` は stderr の各行をエラー記録にするので、`Expand-HishoTar` の中だけ `$ErrorActionPreference = 'Continue'` にした。`irm | iex` は利用者のセッションで走るため、そこが `Stop` だと tar の警告 1 行で入れ役が止まってしまう\\n\\n`install/install.sh` は触っていない。`tar -xzf … || hi_die …`（`install/install.sh:118`・`install/install.sh:126`）は stderr を捨てておらず、tar の出力はそのまま端末に出る。\\n\\n## 検証\\n\\n**根拠のテスト**：`engine/test/installer.test.ts` の `install.ps1 > tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）。理由は tar 自身の出力を添えて出す`。壊れた tarball を `Expand-HishoTar` に渡し、(a) 止まって後続を実行しないこと、(b) tar に同じ失敗をもう一度起こさせたときの stderr の 1 行目がエラー文に含まれることを見る。文面は決め打ちにせず tar 自身に言わせている（bsdtar と GNU tar で違うため）。\\n\\n- `bun test --isolate --path-ignore-patterns=…`（config.yaml の `test` と同じ）: **2302 pass / 30 skip / 0 fail**\\n- `MUT_DRY=1 bun dev/mutate/mutate.ts dev/mutate/cases/installer.ts`: **51 件すべて「壊す場所が 1 か所」**\\n\\n**変異試験（レビュー指摘の確認）**：`dev/mutate/cases/installer.ts` の `ps1：tar が失敗しても進む` の `from` を `if ($LASTEXITCODE -eq 0) {` に直した（ファイル内で 1 か所）。ただしこの機械（Linux）では PowerShell の試験が skip されるので、`bun dev/mutate/mutate.ts dev/mutate/cases/installer.ts \\\"tar が失敗\\\"` は **`生き残った`（1 件：落ちた 0・生き残り 1）** になる。これは `from` の不一致ではなく、`engine/test/installer.test.ts:34` の `psTest` が `powershell.exe` の無い機械で skip されるため（変更前の `from` でも同じ）。\\n\\n代わりに、変異を当てた写しを実際の pwsh（7.6.10）で動かし、試験の 2 つの expect が捕まえることを測った：\\n\\n<details><summary>変異を当てた install.ps1 と、当てていない install.ps1 で、試験と同じ 2 行を流した結果</summary>\\n\\n`Expand-HishoTar '<壊れた tarball>' '<dest>' 'hisho.tar.gz'` のあとに `Write-Output 'went-on'`。\\n\\n- 変異（`if ($LASTEXITCODE -eq 0) {` → `if ($true) {`）: **status 0・`went-on` が出る** → `expect(r.status).not.toBe(0)` と `expect(r.out).not.toContain(\\\"went-on\\\")` の両方が落ちる\\n- 変異なし: **status 1・`went-on` は出ない**（throw した）\\n\\n</details>\\n\\n**手元（Linux・pwsh 7.6.10）で Expand-HishoTar を動かした測定**：\\n\\n- tar でない中身 → `hisho: cannot extract hisho.tar.gz (cut short? try again): gzip: stdin: not in gzip format / tar: Child returned status 1 / tar: Error is not recoverable: exiting now`\\n- 警告を出して成功する tar（絶対パスの項目を `-P` で固めたもの）→ 展開は成功（exit 0）し、`tar: Removing leading '/' from member names` は stderr に 1 行ずつ出た（捨てていない）\\n- 呼び出し側を `$ErrorActionPreference = 'Stop'` にして同じ成功の展開 → 通った\\n- 長いエラー文は PowerShell が折り返して stderr に出す（上の文が 3 行に割れた）。そのため試験は空白の入り方を問わずに比べている（`expect(flat(r.err)).toContain(flat(reason))`）\\n\\n**測れていないこと**：\\n\\n- Windows PowerShell 5.1 と bsdtar では動かしていない（この環境は Linux）。5.1 で `2>&1` の stderr が ErrorRecord になり `\\\"$_\\\"` がその文面になる点は、pwsh で ErrorRecord の `ToString()` を確かめただけ\\n- CI の runner は Linux なので、この検査は CI では走らない（`engine/test/installer.test.ts` の PowerShell の節すべてと同じ）。受け入れ基準「tar の出力がエラー文に載る」を CI で見たいなら、`checks` に Windows の job を足すのが別の仕事になる\\n\\n## 範囲\\n\\nrelease のバージョン番号は触っていない（親 issue #260 側の仕事）。\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49088765391)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-ba32e3b9fb25f267"
+    },
+    {
+      "role": "tool",
+      "content": "[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/yuma-seno/hisho/runs/151004499633\"}]",
+      "tool_call_id": "chatcmpl-tool-82e55291be59f196"
+    },
+    {
+      "role": "assistant",
+      "content": "Previous blocker is resolved: `if ($LASTEXITCODE -eq 0) {` is exactly one occurrence in `install/install.ps1` (line 85), so the mutation case applies again; the success path now writes each stderr line separately; the new assertion ignores whitespace. No new consumer of the changed message, nothing removed, no generated/workflow/agent-definition files touched. Checking merge readiness.\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bc922afc4318a49c",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 263}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Good:\n- `if ($LASTEXITCODE -eq 0) {` appears exactly once in install.ps1 (line 85), so the new mutation `from` is unique → MUT_DRY passes for that case (the other 50 unchanged ones were fine as of the previous dry run; the diff doesn't touch other strings). My previous blocker is resolved.\n- Head f87f7b0 has `atomaton-check` success.\n- PR body updated: it now says 成功時 1 行ずつ and 145/158 line numbers. Let me check: body says `install.ps1:145`（hisho.tar.gz）と `install.ps1:158`（bun）. Actual: line 145 `Expand-HishoTar $tgz $src 'hisho.tar.gz'`? Let me verify from the current file: earlier read at head f87f7b0 showed function ends line 92; Install-Hisho shifted by +1. Previously lines 144 and 157 → now 145 and 158. Body says 145 and 158. ✓. And `install/install.ps1:79-91` for the function (79-92 now, since throw at 91 and closing brace at 92). Body says 79-91 — throw is at 91. Minor: the closing brace is 92 but \"79-91\" covers the function body including the throw. Not worth blocking.\n\nNow check the mandatory review items once more for the new diff:\n- Nothing removed: only the old two lines replaced. Any named thing removed? No exported symbol, no config key, no file. The throw text changed — consumers? `engine/test/installer.test.ts` uses toContain(\"cannot extract hisho.tar.gz\") — still present. Any other consumer of the exact old message? Earlier grep found none (only install.sh has its own). Fine.\n- Agent definitions: no.\n- Generated output: no.\n- Workflow: no.\n- Security-relevant: no.\n\nNow verify test correctness once more for the changed success path: no test asserts that on success stderr appears? Actually, is there any test that runs a *successful* Expand-HishoTar and asserts nothing on stderr? Let me grep the test file for other Expand-HishoTar usage — only line 222. Fine.\n\nNow: potential new issue — the success path writes to stderr via `$Host.UI.WriteErrorLine`. On POSIX, tar extracting a release tarball normally prints nothing. Fine.\n\nAnother consideration: `Where-Object { $_ }` trims lines; leading whitespace stripped in the success path too (display slightly altered, but only whitespace). Not blocking.\n\nOne thing worth checking: with `$ErrorActionPreference = 'Continue'` inside the function, does the *mutation* `if ($true) {` cause the function to write error lines and return, and `Install-Hisho` to continue? Yes — that's the intended mutation.\n\nNow, is there any remaining blocker? I think not. So verdict: no defects; check merge readiness and merge if ready.\n\nLet me also quickly double check that the `$lines` capture doesn't swallow stdout in a way that breaks extraction (tar extracts to disk, not stdout) — fine.\n\nOne more thought on a subtle correctness risk in PS 5.1: `$Host.UI.WriteErrorLine()` in interoperability with `irm | iex` — fine.\n\nLet me now call check_merge_readiness(263).\n\nPotential blockers: base is atomaton/issue-260; branch may be behind/conflicting with parent. Merge policy auto; governed paths `.github/**` — this diff doesn't touch .github. Human-authored? PR opened by engineer (an agent using the shared identity? The machinery may consider it agent-authored). Let's see.\n\nCall check_merge_readiness.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_01afe8b4-49d6-4bb2-8ae7-6369afb5121a",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":263,\"ready\":true,\"blockers\":[],\"stacked_merge\":true,\"stacked_merge_note\":\"this pull request delivers #261, whose parent is #260, and it merges into atomaton/issue-260 — the branch that parent owns. That makes this a checkpoint inside the tree, not the merge that delivers the work: `merge.policy`, `merge.governed_paths` and `merge.gates` describe the delivery merge and were not applied here. The pull request that carries atomaton/issue-260 to the base branch is judged on that aggregate instead.\",\"required_checks\":[],\"checks\":[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\"}],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Ready to merge.\"}",
+      "tool_call_id": "chatcmpl-tool-bc922afc4318a49c"
+    },
+    {
+      "role": "assistant",
+      "content": "No defects. `check_merge_readiness` reports ready with no blockers, and I'm merging.\n\n前回止めていた 1 点は直っています。`dev/mutate/cases/installer.ts:61` の `from` は `if ($LASTEXITCODE -eq 0) {` になり、この文字列は `install/install.ps1:85` の 1 か所だけなので、変異 case はまた当たります（`dev/mutate/mutate.ts:90` の「ちょうど 1 か所」を満たす）。成功時の stderr も 1 行ずつ `$Host.UI.WriteErrorLine` へ出る形になり（`install/install.ps1:86`）、複数行の警告が 1 行に潰れなくなりました。試験の比較は空白を無視する形（`engine/test/installer.test.ts:238`）で、PWsh がエラー文を折り返す件も吸収しています。\n\n今回の差分で消えた名前は無く、`cannot extract hisho.tar.gz` を見るのは `engine/test/installer.test.ts:225` だけで、そこも `toContain` のまま通ります。`.github`・生成物・agent 定義・workflow には触れていません。\n\n受け入れ基準に対しては、失敗時に tar の出力がエラー文へ載る経路がコード上そうなっており（`install/install.ps1:89-91`）、それを確かめる検査が `engine/test/installer.test.ts:219` にあります。ただしこの検査は `powershell.exe` のある機械でしか走らず、Linux の CI では skip されます（`engine/test/installer.test.ts:34`）。私も PowerShell を動かしていないので、Windows PowerShell 5.1 と bsdtar での実測は未確認のままです。この点は CI に Windows の job を足すかどうかという別の判断で、この PR を止める理由ではありません。\n\n`check_merge_readiness` は blockers 無しで ready、head `f87f7b0` の `atomaton-check` は success です。マージします。\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a71419fdb873ee86",
+          "type": "function",
+          "function": {
+            "name": "merge_pr",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Ready. Merge.\n\nNote: `merge_pr` ends the session? It says \"On success this may merge the PR, close its linked issue, and dispatch follow-up work.\" The merge call is the outcome. Per instructions, the report goes in the call's own argument? No — merge_pr takes no arguments. The comment posted is my last message. Since merge_pr may end the session inside the call, I should write the answer before/with the call. The instruction: \"Some outcomes end the session inside a tool call... the answer goes in that call's own argument\". merge_pr has no argument for text, so the answer is my closing message: I should write the report text and make the merge call in the same message (the message text becomes the comment). Let me write the review verdict as the message with the merge_pr call in the same turn.\n\nReport: state it's ready and merged, acceptance criteria met, with the round's verification. Keep it brief. Mention what I verified vs couldn't (PS 5.1/Windows not exercised; CI skips PowerShell tests as pre-existing).\n\nI need to make sure the message contains the merge call in the same message. Let me do that.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_f5e6c521-3742-4a6a-ae87-c64ce6b26043",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"merged\":true,\"closed_issue\":null,\"parent_issue\":261,\"parent_outcome\":\"reinvoked\",\"reinvoked_agent\":\"engineer\",\"stacked_merge\":true,\"stacked_merge_note\":\"this pull request delivers #261, whose parent is #260, and it merges into atomaton/issue-260 — the branch that parent owns. That makes this a checkpoint inside the tree, not the merge that delivers the work: `merge.policy`, `merge.governed_paths` and `merge.gates` describe the delivery merge and were not applied here. The pull request that carries atomaton/issue-260 to the base branch is judged on that aggregate instead.\"}",
+      "tool_call_id": "chatcmpl-tool-a71419fdb873ee86"
+    },
+    {
+      "role": "assistant",
+      "content": "Merged (`#263` into `atomaton/issue-260`, a checkpoint inside the tree — the delivery merge is the parent's).\n\n`install.ps1` の `Expand-HishoTar` は、失敗時に tar 自身の出力をエラー文へ載せ（`install/install.ps1:89-91`）、成功時の stderr は 1 行ずつ出します（`install/install.ps1:86`）。展開手順・パス・tar の呼び方は変わっていません。`install/install.sh:118`・`:126` は元から stderr を捨てていないので、触らないという判断も正しいです。\n\n未確認として残るのは Windows PowerShell 5.1 + bsdtar の実機だけです。`engine/test/installer.test.ts:219` の検査は `powershell.exe` の無い機械で skip されるため、Linux の CI では走りません。受け入れ基準を CI で見たい場合は `checks` に Windows の job を足す仕事になりますが、それは親 issue #260 側の判断です。",
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7669296195,
+        "github_comment_id": 7669462250,
         "agent": "reviewer"
       }
     }
@@ -555,11 +812,11 @@
   "metadata": {
     "github_context": {
       "agent": "reviewer",
-      "event_count": 3,
-      "snapshot_hash": "f64d522694196ac3ea180583f6a2ba8823510947a0fe3d52f78cdba067cc15ca",
-      "version": 1,
+      "event_count": 5,
+      "session_number": "261",
+      "snapshot_hash": "da5e6f161a46ddafbb5e7afa865053352442f4c2f15de51c83e5574a48da967e",
       "type": "issue",
-      "session_number": "261"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -586,6 +843,29 @@
         }
       },
       "started": "2026-12-13T08:51:50Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-13T09:06:09Z",
+      "ended_because": "completed",
+      "iterations": 6,
+      "loop_recoveries": 0,
+      "messages": 56,
+      "seconds": 40,
+      "server_calls": {
+        "files_readonly": {
+          "grep": 2,
+          "read": 2
+        },
+        "github": {
+          "check_merge_readiness": 1,
+          "get_check_runs": 1,
+          "get_pr": 1,
+          "get_pr_diff": 1,
+          "merge_pr": 1
+        }
+      },
+      "started": "2026-12-13T09:05:29Z"
     }
   ]
 }
