@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #262: release/pack: 配布 tarball に非 ASCII パスが入ったら失敗する検査を足す\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #260\n\n## 背景\nIssue #260。Release の `hisho.tar.gz` に非 ASCII パス(`base/claude-code/plugins/hisho/skills/deck-making/assets/4案.html`)が含まれ、Windows の `tar.exe`(System32 の bsdtar)での展開が失敗している疑いがある(原因は未確定だが、配布物のパスを ASCII のみに寄せる防御は原因が何であれ Windows 環境での安全性を上げる)。\n\n## スコープ\n- `dev/release/pack.ts` に検査を足す: アーカイブに入れるパス(pathspec で集めた一覧)に ASCII 以外の文字が1つでもあれば、どのファイルが非 ASCII かを出して失敗する。既定で有効にする(逃し道は今回足さない)。\n- 試験: 非 ASCII のパスを入れたダミーで pack が失敗することを示すテストを、既存の pack のテストの流儀に合わせて足す。\n- 資産自体のリネーム(`4案.html` → `4plan.html` など)と参照側の修正(`base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:65` が `assets/4案.html` を参照)はこの issue では行わない。親 issue で原因確定後に別途決める。\n\n## 受け入れ基準\n- 非 ASCII パスを含む入力で pack が非ゼロで終わり、ファイル名がstderr に出る。\n- ASCII のみの入力では現状どおり pack が成功する。\n\n## 完了条件(クローズ条件)\nこの issue のブランチ上で pack の検査とテストが入った PR がマージされ、マージ後の HEAD で非 ASCII パスを含むアーカイブが作れないこと。PR 本文にテスト名を書く。\n\n## 制約\n- 検査は pack 側のみ。git archive の呼び方や pathspec の構成は変えない。\n- 警告ではなく失敗にする(配布物の品質として約束するため)。",
+      "content": "Issue #262: release/pack: 配布 tarball に非 ASCII パスが入ったら失敗する検査を足す\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #260\n\n## 背景\nIssue #260。Release の `hisho.tar.gz` に非 ASCII パス(`base/claude-code/plugins/hisho/skills/deck-making/assets/4案.html`)が含まれ、Windows の `tar.exe`(System32 の bsdtar)での展開が失敗している疑いがある(原因は未確定だが、配布物のパスを ASCII のみに寄せる防御は原因が何であれ Windows 環境での安全性を上げる)。\n\n## スコープ\n- `dev/release/pack.ts` に検査を足す: アーカイブに入れるパス(pathspec で集めた一覧)に ASCII 以外の文字が1つでもあれば、どのファイルが非 ASCII かを出して失敗する。既定で有効にする(逃し道は今回足さない)。\n- 試験: 非 ASCII のパスを入れたダミーで pack が失敗することを示すテストを、既存の pack のテストの流儀に合わせて足す。\n- 資産自体のリネーム(`4案.html` → `4plan.html` など)と参照側の修正(`base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:65` が `assets/4案.html` を参照)はこの issue では行わない。親 issue で原因確定後に別途決める。\n\n## 受け入れ基準\n- 非 ASCII パスを含む入力で pack が非ゼロで終わり、ファイル名がstderr に出る。\n- ASCII のみの入力では現状どおり pack が成功する。\n\n## 完了条件(クローズ条件)\nこの issue のブランチ上で pack の検査とテストが入った PR がマージされ、マージ後の HEAD で非 ASCII パスを含むアーカイブが作れないこと。PR 本文にテスト名を書く。\n\n## 制約\n- 検査は pack 側のみ。git archive の呼び方や pathspec の構成は変えない。\n- 警告ではなく失敗にする(配布物の品質として約束するため)。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-13T08:44:56Z",
@@ -1283,6 +1283,10 @@
     {
       "role": "assistant",
       "content": "/atomaton\n検査は動きますが、この木のままでは CI が緑になりません。issue の 2 つの条件（非 ASCII なら既定で失敗させる／ここでは資産をリネームしない）が両立しないためです。どちらを譲るかを決めてください。\n\n`atomaton/issue-262` に実装を積みました。PR は出していません。CI が赤のまま検証が私に戻るだけなので、判断が出てから base を取り込んで出します。\n\n## 実測したこと\n\n- CI と同じコマンド（`bun test --isolate …`）で 2305 pass・30 skip・1 fail でした。落ちるのは既存の `engine/test/release-pack.test.ts:121`「固めた tar.gz：…」だけで、このリポジトリがまだ `base/claude-code/plugins/hisho/skills/deck-making/assets/4案.html` を配ることが原因です。\n- `bun dev/release/pack.ts /tmp/x.tar.gz` は exit 1 で、stderr は `配布物のパスが ASCII でない（Windows の tar.exe が展開できない）：base/…/4案.html`。tar.gz は作られません。\n- 足した 5 本の試験はすべて通ります。ダミーのリポジトリで、非 ASCII 名なら落ち、`4plan.html` なら通って `hisho/base/assets/4plan.html` が tar に入ることを見ています。見るのは ref の中身で、作業ツリーではないことも確かめました（非 ASCII を消した後の HEAD は通り、消す前の ref は落ちる）。\n- 走らせていないものは 2 つあります。`dev/e2e/installer.test.ts`（docker 前提で CI の対象外）と `release.ts publish` です。どちらも `pack(...)` を呼ぶので同じ理由で落ちますが、これはコードを読んでの判断で、実行はしていません。原因（#260 の本体）の特定は範囲外のままです。\n\n## 決めてほしいこと\n\n推奨は、この issue で「配る資産」だけ ASCII にすることです。`base/.../deck-making/assets/4案.html` を `4plan.html` に変え、`SKILL.md:65` の `assets/4案.html` を直す 2 箇所で済みます。作業ディレクトリの名前（`secretary/work/<資料名>/4案.html`）は tar を通らないので日本語のまま残せます。`SKILL.md:67・85・133` と `tools/render/skills/render/SKILL.md:29・34` は作業ディレクトリの話なので触りません。\n\nもう一案は、親 #260 にリネームの子 issue を立て、それを先にマージしてからこの枝を再開する順序です。枝はそのまま使えます。\n\n答えがなければ推奨の 1 つ目で進めます。2 箇所の変更で、リネーム後の CI は緑になります。\n\n<details><summary>実装の中身・試験の名前・採らなかった道</summary>\n\n判定は `dev/release/pack.ts:42` の `/[^\\x00-\\x7f]/` です。`pack()` は固める前に一覧を取り、1 つでもあれば投げます。作りかけの tar.gz を残しません。\n\n一覧は `dev/release/pack.ts:47` の `archivedPaths` が作ります。`git ls-tree` は `:(exclude)` を扱えないので、空の木との `git diff` で数えています（基準は `git archive` と同じ ref・pathspec です）。\n\n`-z` が要ります。素朴に `git ls-files` や `ls-tree` を読むと、git は非 ASCII のパスを `\"base/…/4\\346\\241\\210.html\"` と引用符と 8 進のエスケープで返すため、検査をすり抜けます。既存の試験ヘルパー `packed()` も同じ理由で `-z` に直しました。\n\n新しく足した試験（`engine/test/release-pack.test.ts`）：\n\n- 「アーカイブに入る一覧は、pathspec で集めた一覧と同じ（空の木との diff で数えている）」\n- 「非 ASCII のパスが入っていたら pack は落ち、作りかけの tar.gz も残さない」\n- 「pack.ts は非 ASCII のパスを名指して非ゼロで終わる（stderr にファイル名）」\n- 「見るのは ref の中（作業ツリーではない）：非 ASCII を消した後の HEAD は通り、消す前の ref は落ちる」\n- 「ASCII だけなら今までどおり pack は通り、そのパスが tar.gz に入る」\n\n採らなかった道は 3 つです。逃し道（skip・環境変数での opt-out）は issue が禁じており、問題を隠すだけなので足していません。検査を CLI だけに置けば CI は緑になりますが、Release が使う `pack()` を素通りするので配布物の約束になりません。この issue でリネームもやることは明示的に範囲外とされているため、していません。\n\n</details>",
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7669337026
+      },
       "provider_items": [
         {
           "content": [
@@ -1297,21 +1301,379 @@
           "type": "reasoning"
         }
       ],
-      "finish_reason": "stop",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "親 issue #260 の追記を確認しました。原因が本人の Windows の実出力で確定しており、親は「資産名の ASCII 化（参照側含む）と配布物パスの ASCII 検査」を明示的に求めています。つまり「リネームは親で別途決める」という元のスコープ制約は、すでに親側で解決済みです。推奨案どおり、この issue で 2 箇所のリネームをやって CI を緑にするのが正しい順序で、別の子 issue を立てる必要はありません。\n\n/engineer\n`atomaton/issue-262` の枝に 2 箇所の変更を足して PR を出してください。\n\n- `base/claude-code/plugins/hisho/skills/deck-making/assets/4案.html` を `4plan.html` にリネーム（git mv）。\n- `base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:65` の参照 `assets/4案.html` を `assets/4plan.html` に直す。作業ディレクトリの日本語名（`secretary/work/<資料名>/4案.html`、`SKILL.md:67・85・133`、`tools/render/skills/render/SKILL.md:29・34`）は tar を通らないのでそのまま残す。\n- 検査・試験は実装済みのものをそのまま使う。追加の試験は不要。\n- 検証： `bun test --isolate …` が全緑（2305 pass で既存の `engine/test/release-pack.test.ts:121` も通る）こと、`bun dev/release/pack.ts /tmp/x.tar.gz` が tar.gz を作ること。PR 本文に試験名を書くこと。\n\n背景： #260 の追記で非 ASCII ファイル名が Windows の tar.exe で展開失敗する原因が確定しており、親は資産名の ASCII 化（参照側含む）と pack 検査の両方を求めています。元のスコープ制約（この issue でリネームしない）は親側の決定で解消済みなので、別の子 issue を立てずこの枝で閉じます。\n\n\n---\n_Tokens: 83368 total (81886 prompt + 1482 completion, 54208 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/49089425672) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
       "atoma_metadata": {
-        "github_comment_id": 7669265773,
-        "agent": "engineer"
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T08:53:42Z",
+        "event_type": "issue_comment",
+        "id": 7669294423,
+        "layer": "github-context",
+        "source": "github"
       }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a9ecc70a2888587f",
+          "type": "function",
+          "function": {
+            "name": "get_issue_comments",
+            "arguments": "{\"issue_number\": 262, \"to\": 3}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-9fde0db245fcb1ab",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git status --short && git log --oneline -1 && grep -rn \\\"deck-making\\\" --exclude-dir=node_modules --exclude-dir=.git . | grep -v '^./base/claude-code/plugins/hisho/skills/deck-making/' | head\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The parent decided: do the rename in this issue. Now:\n\n1. `git mv` the asset — but shell git mutations are blocked. The guard blocks raw git mutations; move via shell `mv`? The file system move is fine via shell `mv` (not git). Then commit_and_push stages it — git will detect the rename.\n\n2. Edit SKILL.md:65.\n\n3. Run tests, run pack to produce tar.gz.\n\n4. commit_and_push, create_pr with reviewer=\"reviewer\".\n\nLet me first check the current state: is the branch at the committed HEAD? Working tree clean? Let me check the parent's note — the issue thread says parent added a follow-up. Let me read the issue comments to confirm what the parent said (the message summarizes, but reading the issue thread is cheap and I should confirm the decision text). Actually my instruction says the parent follow-up determined the cause. I'll read the issue comments to be accurate for the PR body.\n\nLet me do: read issue #262 comments and #260 comments (maybe last ones). Use get_issue_comments.\n\nThen do the work.\n\nSteps:\n- Check `git status`, current branch.\n- `mv` the asset file.\n- Edit SKILL.md line 65.\n- Also check the asset's internal comment line 9 — it says \"このファイルを secretary/work/<資料名>/4案.html に写し\" — work dir name, keep. But does it reference its own filename? Line 9 in the asset: \"使い方：このファイルを secretary/work/<資料名>/4案.html に写し、{{...}} を埋める。\" — that's the work dir name, keep.\n\nHmm, but should the asset mention the new asset name? It doesn't reference `assets/4案.html`. Keep.\n\n- Also SKILL.md:67: \"ページ画像は `案A/1.png` のように、4案.html からの相対パスで置く。\" — refers to the work-dir copy (4案.html in the work dir), stays.\n\n- Check for other references to the asset path `assets/4案.html`: grep showed only SKILL.md:65. Good.\n\n- Check docs for references? grep earlier covered whole repo: results were tools/render SKILL.md, asset itself, deck-making SKILL.md lines 65,67,85,133, and my new test/pack files. So only SKILL.md:65.\n\nThen run:\n- `bun test --isolate ...` full suite → expect 2305 pass, 0 fail.\n- `bun dev/release/pack.ts /tmp/x.tar.gz` → creates tarball; verify no non-ASCII entry: `tar -tzf | grep -P '[^\\x00-\\x7f]'` → nothing.\n- Maybe also verify the tarball contains `hisho/base/.../4plan.html`.\n\nThen commit_and_push, create_pr(title, body, reviewer=\"reviewer\").\n\nNote: after rename, the file name in git is `4plan.html`. Let me verify test expectations don't depend on the old name (my tests use a dummy repo, fine).\n\nAlso: does any skill/test reference the deck-making asset by name (e.g. engine/tool-kits tests listing skill files)? The `must` list in release-pack.test.ts includes `base/claude-code/plugins/hisho/skills/writing/SKILL.md` only. Let me grep for \"deck-making\" to check for a test enumerating assets.\n\nLet me batch: read comments + grep + status.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_71c03f1f-ff98-402c-978e-424de721ee72",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"issue\":{\"number\":262,\"kind\":\"issue\",\"title\":\"release/pack: 配布 tarball に非 ASCII パスが入ったら失敗する検査を足す\",\"state\":\"OPEN\",\"total_comments\":7,\"parent\":{\"number\":260,\"title\":\"Windowsでinstall.ps1がcannot extract hisho.tar.gzで失敗する\",\"state\":\"open\"},\"children\":[],\"pull_requests\":[]},\"showing\":\"comment(s) 1-3 of 7; pass from/to to read the rest\",\"comments\":[{\"id\":\"IC_kwDOWCo1o88AAAAByR5ldw\",\"author\":{\"login\":\"github-actions\"},\"authorAssociation\":\"CONTRIBUTOR\",\"body\":\"Atomaton: `engineer` starting on this issue.\\n\",\"createdAt\":\"2026-12-13T08:45:08Z\",\"includesCreatedEdit\":true,\"isMinimized\":false,\"minimizedReason\":null,\"url\":\"https://github.com/yuma-seno/hisho/issues/262#issuecomment-7669179767\",\"viewerDidAuthor\":true,\"index\":1},{\"id\":\"IC_kwDOWCo1o88AAAAByR-1bQ\",\"author\":{\"login\":\"github-actions\"},\"authorAssociation\":\"CONTRIBUTOR\",\"body\":\"/atomaton\\n検査は動きますが、この木のままでは CI が緑になりません。issue の 2 つの条件（非 ASCII なら既定で失敗させる／ここでは資産をリネームしない）が両立しないためです。どちらを譲るかを決めてください。\\n\\n`atomaton/issue-262` に実装を積みました。PR は出していません。CI が赤のまま検証が私に戻るだけなので、判断が出てから base を取り込んで出します。\\n\\n## 実測したこと\\n\\n- CI と同じコマンド（`bun test --isolate …`）で 2305 pass・30 skip・1 fail でした。落ちるのは既存の `engine/test/release-pack.test.ts:121`「固めた tar.gz：…」だけで、このリポジトリがまだ `base/claude-code/plugins/hisho/skills/deck-making/assets/4案.html` を配ることが原因です。\\n- `bun dev/release/pack.ts /tmp/x.tar.gz` は exit 1 で、stderr は `配布物のパスが ASCII でない（Windows の tar.exe が展開できない）：base/…/4案.html`。tar.gz は作られません。\\n- 足した 5 本の試験はすべて通ります。ダミーのリポジトリで、非 ASCII 名なら落ち、`4plan.html` なら通って `hisho/base/assets/4plan.html` が tar に入ることを見ています。見るのは ref の中身で、作業ツリーではないことも確かめました（非 ASCII を消した後の HEAD は通り、消す前の ref は落ちる）。\\n- 走らせていないものは 2 つあります。`dev/e2e/installer.test.ts`（docker 前提で CI の対象外）と `release.ts publish` です。どちらも `pack(...)` を呼ぶので同じ理由で落ちますが、これはコードを読んでの判断で、実行はしていません。原因（#260 の本体）の特定は範囲外のままです。\\n\\n## 決めてほしいこと\\n\\n推奨は、この issue で「配る資産」だけ ASCII にすることです。`base/.../deck-making/assets/4案.html` を `4plan.html` に変え、`SKILL.md:65` の `assets/4案.html` を直す 2 箇所で済みます。作業ディレクトリの名前（`secretary/work/<資料名>/4案.html`）は tar を通らないので日本語のまま残せます。`SKILL.md:67・85・133` と `tools/render/skills/render/SKILL.md:29・34` は作業ディレクトリの話なので触りません。\\n\\nもう一案は、親 #260 にリネームの子 issue を立て、それを先にマージしてからこの枝を再開する順序です。枝はそのまま使えます。\\n\\n答えがなければ推奨の 1 つ目で進めます。2 箇所の変更で、リネーム後の CI は緑になります。\\n\\n<details><summary>実装の中身・試験の名前・採らなかった道</summary>\\n\\n判定は `dev/release/pack.ts:42` の `/[^\\\\x00-\\\\x7f]/` です。`pack()` は固める前に一覧を取り、1 つでもあれば投げます。作りかけの tar.gz を残しません。\\n\\n一覧は `dev/release/pack.ts:47` の `archivedPaths` が作ります。`git ls-tree` は `:(exclude)` を扱えないので、空の木との `git diff` で数えています（基準は `git archive` と同じ ref・pathspec です）。\\n\\n`-z` が要ります。素朴に `git ls-files` や `ls-tree` を読むと、git は非 ASCII のパスを `\\\"base/…/4\\\\346\\\\241\\\\210.html\\\"` と引用符と 8 進のエスケープで返すため、検査をすり抜けます。既存の試験ヘルパー `packed()` も同じ理由で `-z` に直しました。\\n\\n新しく足した試験（`engine/test/release-pack.test.ts`）：\\n\\n- 「アーカイブに入る一覧は、pathspec で集めた一覧と同じ（空の木との diff で数えている）」\\n- 「非 ASCII のパスが入っていたら pack は落ち、作りかけの tar.gz も残さない」\\n- 「pack.ts は非 ASCII のパスを名指して非ゼロで終わる（stderr にファイル名）」\\n- 「見るのは ref の中（作業ツリーではない）：非 ASCII を消した後の HEAD は通り、消す前の ref は落ちる」\\n- 「ASCII だけなら今までどおり pack は通り、そのパスが tar.gz に入る」\\n\\n採らなかった道は 3 つです。逃し道（skip・環境変数での opt-out）は issue が禁じており、問題を隠すだけなので足していません。検査を CLI だけに置けば CI は緑になりますが、Release が使う `pack()` を素通りするので配布物の約束になりません。この issue でリネームもやることは明示的に範囲外とされているため、していません。\\n\\n</details>\\n\\n\\n---\\n_Tokens: 2570490 tota\\n\\n[2559 of 2854 characters shown; 295 dropped from the end. Read the rest with from: 2, body_offset: 2559]\",\"createdAt\":\"2026-12-13T08:51:31Z\",\"includesCreatedEdit\":false,\"isMinimized\":false,\"minimizedReason\":null,\"url\":\"https://github.com/yuma-seno/hisho/issues/262#issuecomment-7669265773\",\"viewerDidAuthor\":true,\"index\":2},{\"id\":\"IC_kwDOWCo1o88AAAAByR_TDw\",\"author\":{\"login\":\"github-actions\"},\"authorAssociation\":\"CONTRIBUTOR\",\"body\":\"Atomaton: `atomaton` starting on this issue.\",\"createdAt\":\"2026-12-13T08:52:06Z\",\"includesCreatedEdit\":false,\"isMinimized\":false,\"minimizedReason\":null,\"url\":\"https://github.com/yuma-seno/hisho/issues/262#issuecomment-7669273359\",\"viewerDidAuthor\":true,\"index\":3}]}",
+      "tool_call_id": "chatcmpl-tool-a9ecc70a2888587f"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"52929fc release/pack: 詰めるパスが ASCII でなければ固める前に落とす\\n./base/claude-code/claude-code.md:26:| 資料づくりのスキル | スキル `hisho:deck-making` |\\n./README.md:103:- 組み込みのスキルに任せる。導入の聞き取り（onboarding）、予定の調整（scheduling）、秘書の見直し（checkups）、エージェントを立てる・しまう（agents）、人と場の知識（knowledge）、資料づくり（deck-making）、受信の部品（receivers）、人に送る文を書く（writing）、レビューと試験（review-and-test）、メール・チャット・文字起こしを読む（sources）の 10 つです。\\n./docs/design.md:58:- **ひな形**（`engine\\\\template\\\\`）：`hisho init [dir]` が、ワークスペースにないファイルだけを置く（今あるものは上書きしない。ひな形と違えば知らせる）。ひな形は層に分けて持つ：`common\\\\`（道具に依らない：`secretary\\\\agent.md`＝設定と書き足しの所だけ）、`claude-code\\\\`（Claude Code 用：入口の `CLAUDE.md`）、`claude-code-<OS>\\\\`（その OS でだけ置くもの。今は `claude-code-win32\\\\secretary\\\\{settings.json,.mcp.json}`）。層は重ならない（置き先の名前が重なれば、init は何も置かずに止まる）。組み込みのスキルはひな形に置かず、版のフォルダの `base\\\\claude-code\\\\plugins\\\\hisho\\\\skills\\\\`（全員：`hisho:deck-making`・`hisho:receivers`・`hisho:writing`・`hisho:review-and-test`・`hisho:sources`）と `plugins\\\\hisho-secretary\\\\skills\\\\`（秘書だけ：`hisho-secretary:onboarding`・`hisho-secretary:scheduling`・`hisho-secretary:checkups`・`hisho-secretary:agents`・`hisho-secretary:knowledge`）から、会話ごとにプラグインとして渡す（`lib/app/tool-kits.ts`）。版の写しの中なので更新のたびに入れ替わり、ワークスペースには置かない。直したいときは、ワークスペースの `skills-add\\\\<プラグイン名>\\\\<スキル名>\\\\` に `before.md`・`after.md` を置く（起動のたびに、組み込みのスキルを写して前後に差し込み、`.hisho\\\\plugins\\\\<プラグイン名>\\\\` をプラグインとして渡す。`lib/boot/skill-adds.ts`。フォルダ名がプラグイン名になるので、名前は変えない）。決まりの本文と合成したスキルは、`<!-- if:条件 -->`〜`<!-- /if:条件 -->` で囲んだ段を、OS（`win32`・`darwin`・`linux`）と使っている機能（`archive`＝保存庫の設定がある・`receivers`＝受信の部品がある）で外して書く（`lib/core/sections.ts`。入れ子はできず、知らない条件名は誤り）。OS は init を動かしたときに選ぶ（引数で差し替えられる）。リポジトリの中のファイルは全部 `.tmpl` で終わる名前にし（リポジトリで Claude Code を使う人にきまりとして読まれないため）、置くときに `.tmpl` を外す。決まりの本文は、ひな形ではなくエンジンの `base\\\\`（`common\\\\AGENTS.md`・`common\\\\secretary.md`・`claude-code\\\\claude-code.md`）に持ち、起動のたびと init のとき、ワークスペースの `.hisho\\\\AGENTS.md`・`.hisho\\\\claude-code.md` へ、中身が違うときだけ（tmp に書いて rename）書く（1 行目に「上書きされる。書き足しは CLAUDE.md へ」）。秘書の本文は `base\\\\common\\\\secretary.md` ＋ `secretary\\\\agent.md` の本文（利用者の書き足しが後ろ。先頭の設定は `secretary\\\\agent.md`）で、base が変われば定義の変更として本人に知らせる。`CLAUDE.md` に `@.hisho/AGENTS.md` の行が無い（古い全文のもの）・あるのに本文が無い状態は、init とサーバーの起動で確かめ、server.log と秘書への知らせに出す。置いたときの写しは `data\\\\template-base\\\\<版>-<中身の短いハッシュ>\\\\`（層の名前を外し、`.tmpl` の名前のまま。版を上げなくても、ひな形の中身が変われば別の場所になる）。\\n./engine/test/template.test.ts:58:      \\\"base/claude-code/plugins/hisho/skills/deck-making/SKILL.md\\\",\\n./engine/test/template.test.ts:77:    for (const w of [\\\"run_in_background\\\", \\\"Monitor\\\", \\\"AskUserQuestion\\\", \\\"SendMessage\\\", \\\"Agent ツール\\\", \\\"Bash\\\", \\\"Read\\\", \\\"ToolSearch\\\", \\\".claude/\\\", \\\"CLAUDE.md\\\", \\\"自動メモリ\\\", \\\"mcp__claude_ai_Microsoft_365__\\\", \\\".mcp.json\\\", \\\"timeout\\\", \\\"description\\\", \\\"hisho-secretary:onboarding\\\", \\\"hisho:receivers\\\", \\\"hisho:writing\\\", \\\"hisho:review-and-test\\\", \\\"hisho:sources\\\", \\\"hisho:deck-making\\\", \\\"hisho-secretary:checkups\\\", \\\"hisho-secretary:agents\\\", \\\"hisho-secretary:knowledge\\\"]) expect(t, w).toContain(w);\\n./engine/test/skill-adds.test.ts:32:    mkdirSync(join(ws, \\\"skills-add/hisho/deck-making\\\"), { recursive: true }); // 空のフォルダも同じ\\n./engine/test/skill-adds.test.ts:36:    expect(adds.get(\\\"hisho\\\")!.has(\\\"deck-making\\\")).toBe(false);\\n./engine/test/skill-adds.test.ts:67:    for (const skill of [\\\"deck-making\\\", \\\"receivers\\\", \\\"review-and-test\\\", \\\"sources\\\", \\\"writing\\\"])\\n./engine/test/skill-adds.test.ts:69:    expect(read(ws, `${SKILLS_OUT}/hisho/skills/deck-making/SKILL.md`)).toBe(builtin(\\\"hisho\\\", \\\"deck-making\\\")); // 書き足しの無いスキルはそのまま\\n./engine/test/tool-kits.test.ts:70:  test(\\\"プラグインの実物がある：hisho に deck-making・receivers・writing・review-and-test・sources、hisho-secretary に onboarding・scheduling・checkups・agents・knowledge。どれも frontmatter に name（フォルダ名と同じ）と description\\\", () => {\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":268}",
+      "tool_call_id": "chatcmpl-tool-9fde0db245fcb1ab"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8865190f280cc2e7",
+          "type": "function",
+          "function": {
+            "name": "get_issue_comments",
+            "arguments": "{\"issue_number\": 260, \"to\": 3}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-9e2ff6b4741942f3",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -rn \\\"assets/\\\" --include=*.ts engine/ dev/ | head\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "No test enumerates the assets filenames of deck-making except template.test.ts which lists some paths — let me check if template.test.ts lists the asset by name (line 58 shows SKILL.md). Let me grep for \"assets/\" in tests to be safe.\n\nNow do the rename and edit. `git mv` is blocked by the shell guard, but plain `mv` works and git detects the rename at commit time.\n\nLet me check parent #260's follow-up comment to quote the cause accurately in the PR body — the user's message says the cause is confirmed by the user's actual Windows output. Reading #260's comments would let me write an accurate PR body. Let me read them (3 comments).",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_4e3338a0-89d6-4106-94dc-79a3148d6b01",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"issue\":{\"number\":260,\"kind\":\"issue\",\"title\":\"Windowsでinstall.ps1がcannot extract hisho.tar.gzで失敗する\",\"state\":\"OPEN\",\"total_comments\":3,\"children\":[{\"number\":261,\"title\":\"install.ps1: Expand-HishoTar が tar の stderr を捨てているのを直し、失敗理由をエラー文に出す\",\"state\":\"open\"},{\"number\":262,\"title\":\"release/pack: 配布 tarball に非 ASCII パスが入ったら失敗する検査を足す\",\"state\":\"open\"}],\"pull_requests\":[]},\"showing\":\"all 3 comment(s)\",\"comments\":[{\"id\":\"IC_kwDOWCo1o88AAAAByR3nbg\",\"author\":{\"login\":\"yuma-seno\"},\"authorAssociation\":\"OWNER\",\"body\":\"/atomaton\",\"createdAt\":\"2026-12-13T08:42:41Z\",\"includesCreatedEdit\":false,\"isMinimized\":false,\"minimizedReason\":null,\"url\":\"https://github.com/yuma-seno/hisho/issues/260#issuecomment-7669147502\",\"viewerDidAuthor\":false,\"index\":1},{\"id\":\"IC_kwDOWCo1o88AAAAByR4bqg\",\"author\":{\"login\":\"github-actions\"},\"authorAssociation\":\"CONTRIBUTOR\",\"body\":\"Atomaton: claimed this turn.\",\"createdAt\":\"2026-12-13T08:43:43Z\",\"includesCreatedEdit\":false,\"isMinimized\":false,\"minimizedReason\":null,\"url\":\"https://github.com/yuma-seno/hisho/issues/260#issuecomment-7669160874\",\"viewerDidAuthor\":true,\"index\":2},{\"id\":\"IC_kwDOWCo1o88AAAAByR5pig\",\"author\":{\"login\":\"github-actions\"},\"authorAssociation\":\"CONTRIBUTOR\",\"body\":\"Atomaton: Launched sub-agent(s):\\n- #261→engineer\\n- #262→engineer\\n\\n---\\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/49088550292) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_\",\"createdAt\":\"2026-12-13T08:45:12Z\",\"includesCreatedEdit\":true,\"isMinimized\":false,\"minimizedReason\":null,\"url\":\"https://github.com/yuma-seno/hisho/issues/260#issuecomment-7669180810\",\"viewerDidAuthor\":true,\"index\":3}]}",
+      "tool_call_id": "chatcmpl-tool-8865190f280cc2e7"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"engine/test/release-pack.test.ts:148:    for (const f of [\\\"package.json\\\", \\\"bun.lock\\\", \\\"LICENSE\\\", \\\"install/setup.ts\\\", \\\"engine/main.ts\\\", \\\"tools/render/cli.ts\\\", \\\"base/common/AGENTS.md\\\", `base/assets/${name}`]) {\\nengine/test/release-pack.test.ts:174:    expect(g(\\\"rm\\\", \\\"-q\\\", \\\"base/assets/4案.html\\\").status).toBe(0);\\nengine/test/release-pack.test.ts:184:    expect(spawnSync(TAR, [\\\"-tzf\\\", out], { encoding: \\\"utf8\\\" }).stdout).toContain(\\\"hisho/base/assets/4plan.html\\\");\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":174}",
+      "tool_call_id": "chatcmpl-tool-9e2ff6b4741942f3"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-90eea9f4d12af6a6",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && mv \\\"base/claude-code/plugins/hisho/skills/deck-making/assets/4案.html\\\" \\\"base/claude-code/plugins/hisho/skills/deck-making/assets/4plan.html\\\" && ls base/claude-code/plugins/hisho/skills/deck-making/assets/ && git status --short && sed -n '65p' base/claude-code/plugins/hisho/skills/deck-making/SKILL.md\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-a8695d02d18bce11",
+          "type": "function",
+          "function": {
+            "name": "get_issue",
+            "arguments": "{\"issue_number\": 260}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The parent #260's thread doesn't show the cause confirmation comment — only 3 comments (claim + launch). The user's message says \"親 issue #260 の追記を確認しました\" — the \"追記\" may be an edit to the issue body rather than a comment. Let me re-read #260's body: earlier I fetched it and it said cause undetermined. Maybe it was edited. Let me re-fetch #260 body to see the current text (it may have been updated with the confirmed cause). That matters for the PR body accuracy.\n\nActually the user gave me the essential info: 原因が本人の Windows の実出力で確定、親は ASCII化 + 検査を明示的に求めている. I can write the PR body without quoting the exact output. But it'd be nice to check if the body was updated. Let me fetch #260 again quickly (cheap) — it's one call; I can batch with the mv.\n\nActually let me batch: get_issue 260 and run the mv + grep.\n\nLet me be careful with `mv` — need to make sure the file moves. Then check git status shows rename.\n\nDo:\n```\ncd /home/runner/work/hisho/hisho && mv \"base/claude-code/plugins/hisho/skills/deck-making/assets/4案.html\" \"base/claude-code/plugins/hisho/skills/deck-making/assets/4plan.html\" && ls base/claude-code/plugins/hisho/skills/deck-making/assets/ && git status --short\n```\nmv isn't a git mutation, should be allowed.\n\nAlso verify nothing else in the repo references the old asset path (already grepped: only SKILL.md:65).\n\nThen edit SKILL.md:65.\n\nAlso: the asset's own content line 9 mentions the work-dir copy name — keep. But hmm: should the *copied* name in the work dir stay Japanese? Parent said 参照側含む ASCII化 — \"資産名の ASCII 化（参照側含む）\" means rename the asset and fix references. The user's instruction says work-dir Japanese names stay. So keep.\n\nLet me run the mv and fetch the parent issue.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_67dfdf06-1108-4642-90a2-9cfadc09590f",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"4plan.html\\n D \\\"base/claude-code/plugins/hisho/skills/deck-making/assets/4\\\\346\\\\241\\\\210.html\\\"\\n?? base/claude-code/plugins/hisho/skills/deck-making/assets/4plan.html\\n`assets/4案.html` を `secretary/work/<資料名>/4案.html` に写し、`{{...}}` を埋める。案の数だけタブとパネルを増減する（`id` と `aria-controls` を合わせる）。\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":183}",
+      "tool_call_id": "chatcmpl-tool-90eea9f4d12af6a6"
+    },
+    {
+      "role": "tool",
+      "content": "{\"kind\":\"issue\",\"closedAt\":null,\"createdAt\":\"2026-12-13T08:42:38Z\",\"labels\":[{\"id\":\"LA_kwDOWCo1o88AAAADGJoFTQ\",\"name\":\"atomaton/in-progress\",\"description\":\"Issue is being worked on by an Atomaton agent\",\"color\":\"0366d6\"}],\"number\":260,\"state\":\"OPEN\",\"title\":\"Windowsでinstall.ps1がcannot extract hisho.tar.gzで失敗する\",\"body\":\"本人のWindowsで、hishoのインストールが次のエラーで失敗しました。\\n\\nhisho: cannot extract hisho.tar.gz (cut short? try again)\\n\\n確認済みの事実として、v0.8.1のhisho.tar.gzは正常にダウンロードでき、Linuxのtarでは展開でき、サイズも一致します。tar内の唯一の非ASCIIパスはbase/claude-code/plugins/hisho/skills/deck-making/assets/4案.htmlで、最近追加されたものです。ただし原因は未確定で、ダウンロード切断、長いパス、権限、ウイルス対策ソフトのロックなども候補です。\\n\\nまずExpand-HishoTarがtarのstderrを捨てている点を直し、失敗理由がエラー文に出るようにしてください。そのうえで原因を特定し、必要なら資産名のASCII化（参照側も含む）と、配布物のパスがASCIIのみであることのpack側検査まで検討してください。\\n\\n完了条件は、修正をリリースし、本人のWindowsで再実行してインストールが通ることです。\\n\\n追記（本人Windowsの実出力で原因確定）:\\n\\n```\\nbase/claude-code/plugins/hisho/skills/deck-making/assets/4譯・html: Invalid empty pathname: Unknown error\\ntar.exe: Error exit delayed from previous errors\\n```\\n\\n非ASCIIファイル名4案.htmlが文字化けして展開に失敗しています。資産名のASCII化（参照側含む）と、配布物パスのASCII検査を入れてください。\\n\",\"total_comments\":3,\"children\":[{\"number\":261,\"title\":\"install.ps1: Expand-HishoTar が tar の stderr を捨てているのを直し、失敗理由をエラー文に出す\",\"state\":\"open\"},{\"number\":262,\"title\":\"release/pack: 配布 tarball に非 ASCII パスが入ったら失敗する検査を足す\",\"state\":\"open\"}],\"pull_requests\":[]}",
+      "tool_call_id": "chatcmpl-tool-a8695d02d18bce11"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9c26bb0c12baeb0d",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"`assets/4plan.html` を `secretary/work/<資料名>/4案.html` に写し、`{{...}}` を埋める。\", \"old_string\": \"`assets/4案.html` を `secretary/work/<資料名>/4案.html` に写し、`{{...}}` を埋める。\", \"path\": \"base/claude-code/plugins/hisho/skills/deck-making/SKILL.md\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The parent's body now has the confirmation:\n\n```\nbase/claude-code/plugins/hisho/skills/deck-making/assets/4譯・html: Invalid empty pathname: Unknown error\ntar.exe: Error delayed from previous errors\n```\n→ non-ASCII filename mangled and extraction fails. Explicitly asks for both ASCII renaming (references included) and the pack-side ASCII check.\n\nNow fix SKILL.md:65 and check line 67 (\"4案.html からの相対パス\") — user says keep work-dir names. Line 65: change `assets/4案.html` → `assets/4plan.html`, keep `secretary/work/<資料名>/4案.html`.\n\nNew line 65:\n```\n`assets/4plan.html` を `secretary/work/<資料名>/4案.html` に写し、`{{...}}` を埋める。...\n```\n\nNow, hmm: is that coherent? The skill copies an ASCII-named asset to a Japanese-named file in the work dir — fine and intended.\n\nWait, one thing: the asset's internal comment (4plan.html line 9) says \"このファイルを secretary/work/<資料名>/4案.html に写し\" — consistent, keep.\n\nLet me apply the edit and then check for stale references to `assets/4案.html` anywhere (docs? README? base?). Earlier grep found only SKILL.md:65 among non-test files. Re-grep after edit for `assets/4案`.\n\nThen run tests + pack.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_d83a63e2-f415-45ef-9ec8-bd36d9260ebf",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in base/claude-code/plugins/hisho/skills/deck-making/SKILL.md.",
+      "tool_call_id": "chatcmpl-tool-9c26bb0c12baeb0d"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b7b4b705074333e8",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && echo \\\"--- 参照の残り（配る資産のパスとしての 4案.html）:\\\"; grep -rn \\\"assets/4案\\\\|assets/4plan\\\" --exclude-dir=node_modules --exclude-dir=.git . ; echo \\\"--- 作業ディレクトリ名としての 4案.html（残す）:\\\"; grep -rn \\\"4案\\\\.html\\\" --exclude-dir=node_modules --exclude-dir=.git . | grep -v 'assets/4' | grep -v '^./engine/test' | grep -v '^./dev/release'\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"--- 参照の残り（配る資産のパスとしての 4案.html）:\\n./base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:65:`assets/4plan.html` を `secretary/work/<資料名>/4案.html` に写し、`{{...}}` を埋める。案の数だけタブとパネルを増減する（`id` と `aria-controls` を合わせる）。\\n./engine/test/release-pack.test.ts:174:    expect(g(\\\"rm\\\", \\\"-q\\\", \\\"base/assets/4案.html\\\").status).toBe(0);\\n./engine/test/release-pack.test.ts:184:    expect(spawnSync(TAR, [\\\"-tzf\\\", out], { encoding: \\\"utf8\\\" }).stdout).toContain(\\\"hisho/base/assets/4plan.html\\\");\\n--- 作業ディレクトリ名としての 4案.html（残す）:\\n./tools/render/skills/render/SKILL.md:29:work/<資料名>/4案.html\\n./tools/render/skills/render/SKILL.md:34:`4案.html` からは `<img src=\\\"案A/1.png\\\">` で見える。画像を別の場所に撮ると、HTML を開いたときに枠だけが残る。\\n./base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:67:- ページ画像は `案A/1.png` のように、4案.html からの相対パスで置く。\\n./base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:85:<p><a class=\\\"desc-link\\\" href=\\\"secretary/work/問い合わせ/4案.html\\\">4案をタブで見る（アプリで開く）</a></p>\\n./base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:133:1 4 案のタブ（`secretary/work/<資料名>/4案.html`）と、Todo に貼った 4 枚の画像。\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":201}",
+      "tool_call_id": "chatcmpl-tool-b7b4b705074333e8"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bd6d0f2e6cf164b6",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git status --short && git diff -- base/claude-code/plugins/hisho/skills/deck-making/SKILL.md\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The remaining `4案.html` references are all work-dir names (kept intentionally). The only shipped-asset reference is now `assets/4plan.html` at SKILL.md:65.\n\nNow validation:\n1. `bun dev/release/pack.ts /tmp/x.tar.gz` → should succeed now and produce a tarball with no non-ASCII entries.\n2. Full CI-equivalent `bun test --isolate ...` → expect 2305 pass, 0 fail (2305 counted includes the failing one, so now 2306 pass? Earlier: 2305 pass + 1 fail = 2306 ran, 30 skip. Now expect 2306 pass, 0 fail).\n\nWait: earlier \"2305 pass, 30 skip, 1 fail, Ran 2336 tests\" → 2305+1+30=2336. Now the same 5 new tests exist (unchanged) so expect 2306 pass, 0 fail, 30 skip.\n\nNote: the tests are uncommitted but the rename changes what `pack(HEAD)` archives — HEAD is the previous commit (which still has 4案.html!). Uh oh: `archivedPaths(\"HEAD\", ROOT)` and `pack(out, \"HEAD\")` read the *committed* ref, and my rename is only in the working tree, not committed yet. So the test run now would still fail on HEAD's tree!\n\nRight — the tests pack HEAD (committed state). So I must commit the rename before the full test suite passes. Chicken-and-egg: commit_and_push commits and pushes; then run tests against the new HEAD. The role says validate then commit... but here validation depends on the commit because the test reads HEAD. That's fine — commit and then validate; if validation fails, fix and commit again.\n\nActually, careful: `commit_and_push` will make a commit; then tests read HEAD = new commit → pass. If they don't pass, I commit a fix. Slight order deviation is justified and worth noting in my report (\"tests read HEAD, so I ran the full suite after committing the rename\").\n\nAlternative: run the test suite after commit; that's what I'll do. But first do a quick sanity check of pack on the worktree? `pack` uses git archive with ref HEAD → uses committed tree, not worktree. So can't verify pack on the worktree state either. So: commit first, then validate.\n\nBefore committing, let me double check the diff of the two changes (rename + one line) and that no stray files are present (e.g. /tmp files aren't in repo). `git status --short` showed only the deletion+untracked new file; now SKILL.md modified too. Let me review the full status and diff of SKILL.md.\n\nThen commit_and_push with a message explaining why (the parent's cause confirmation; asset renamed, work-dir names stay).\n\nCommit message (why, not what):\n\n```\n配る資産の名前を ASCII にする（4案.html → 4plan.html）\n\n#260 の追記で、Windows の tar.exe が非 ASCII のパスを文字化けさせて展開に失敗することが本人の実出力で確定した（\"Invalid empty pathname\"）。tarball の中で唯一の非 ASCII パスがこの資産だった。\n\n作業ディレクトリに写すときの名前（secretary/work/<資料名>/4案.html）は tar を通らないので日本語のまま残す。変えるのは配る資産の名前と、それを指す SKILL.md の 1 行だけ。\n```\n\nThen create_pr with body including behaviour + verification + test names.\n\nLet me look at the diff first.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_5771023b-7386-4504-a7a1-c68ca9e665e4",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\" M base/claude-code/plugins/hisho/skills/deck-making/SKILL.md\\n D \\\"base/claude-code/plugins/hisho/skills/deck-making/assets/4\\\\346\\\\241\\\\210.html\\\"\\n?? base/claude-code/plugins/hisho/skills/deck-making/assets/4plan.html\\ndiff --git a/base/claude-code/plugins/hisho/skills/deck-making/SKILL.md b/base/claude-code/plugins/hisho/skills/deck-making/SKILL.md\\nindex 2c0a1f7..8bc168c 100644\\n--- a/base/claude-code/plugins/hisho/skills/deck-making/SKILL.md\\n+++ b/base/claude-code/plugins/hisho/skills/deck-making/SKILL.md\\n@@ -62,7 +62,7 @@ description: 顧客や社内の相手に見せる資料（パワポなど）を\\n \\n ## 4. 4案を並べる HTML（タブ）\\n \\n-`assets/4案.html` を `secretary/work/<資料名>/4案.html` に写し、`{{...}}` を埋める。案の数だけタブとパネルを増減する（`id` と `aria-controls` を合わせる）。\\n+`assets/4plan.html` を `secretary/work/<資料名>/4案.html` に写し、`{{...}}` を埋める。案の数だけタブとパネルを増減する（`id` と `aria-controls` を合わせる）。\\n \\n - ページ画像は `案A/1.png` のように、4案.html からの相対パスで置く。\\n - タブに「本命」「別案」の札と案の名前。おすすめの案のタブに `<span class=\\\"rec\\\">おすすめ</span>` を置く（開いたときにその案が出る）。\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":169}",
+      "tool_call_id": "chatcmpl-tool-bd6d0f2e6cf164b6"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9333c976ebbd35b1",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\": \"配る資産の名前を ASCII にする（4案.html → 4plan.html）\\n\\n#260 の追記で、Windows の tar.exe が非 ASCII のパスを文字化けさせて展開に失敗することが本人の実出力で確定した（\\\"Invalid empty pathname\\\"）。v0.8.1 の tarball の中で唯一の非 ASCII パスがこの資産だった。\\n\\n作業ディレクトリに写すときの名前（secretary/work/<資料名>/4案.html）は tar を通らないので日本語のまま残す。変えるのは配る資産の名前と、それを指す SKILL.md の 1 行だけ。\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "chatcmpl-tool-9333c976ebbd35b1"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8288f342b26aa0eb",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun dev/release/pack.ts /tmp/x.tar.gz; echo \\\"pack exit=$?\\\"; echo \\\"--- 非 ASCII のエントリ:\\\"; tar -tzf /tmp/x.tar.gz | grep -P '[^\\\\x00-\\\\x7f]' | head; echo \\\"(none above = clean)\\\"; echo \\\"--- 資産:\\\"; tar -tzf /tmp/x.tar.gz | grep '4plan'\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now validate against the new HEAD:\n1. `bun dev/release/pack.ts /tmp/x.tar.gz` → should succeed; check no non-ASCII entries in the tarball; check 4plan.html present.\n2. Full CI-equivalent test suite → expect 0 fail.\n\nRun both in one turn (independent? the tests run pack themselves; both fine in parallel... but bash calls in one message run in parallel? They're separate tool calls; fine but both are heavy. Let me batch them in a single bash command sequentially to avoid CPU contention affecting nothing much. Actually running 30s suite + pack in one command is fine.)\n\nLet me run: pack first, verify listing; then the full suite. Combined in one command, capturing summary.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_c31027e4-fd1a-4d96-ba34-5d4bab90130f",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"/tmp/x.tar.gz を作った\\npack exit=0\\n--- 非 ASCII のエントリ:\\n(none above = clean)\\n--- 資産:\\nhisho/base/claude-code/plugins/hisho/skills/deck-making/assets/4plan.html\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":548}",
+      "tool_call_id": "chatcmpl-tool-8288f342b26aa0eb"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-ae839dd490697fbb",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | tail -6\", \"timeout_seconds\": 1500}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\\n 2307 pass\\n 30 skip\\n 0 fail\\n 14310 expect() calls\\nRan 2337 tests across 126 files. [46.96s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":47139}",
+      "tool_call_id": "chatcmpl-tool-ae839dd490697fbb"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bee6389a775f18e7",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git status --short; echo \\\"(empty above = clean)\\\"; git log --oneline -2; git rev-parse HEAD; git rev-parse @{u}\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "All green: 2307 pass, 30 skip, 0 fail (2337 tests — one more than before because... earlier 2336; the difference: hmm, 2336 → 2337. Maybe a test is generated per tracked asset? Possibly template.test.ts enumerates plugin files? Or a test counts files. Interesting: earlier run was before the rename (2336). Now 2337. One extra test... maybe a test file or a data-driven test that enumerates skill files (e.g. tool-kits or skill-adds enumerating plugin skills, or a test that iterates over assets). Whatever — 0 fail is the point. Hmm, but let me not over-claim; the numbers are as measured.\n\nActually wait: could it be that \"Ran 2337 tests\" counts differently due to a test that generates one per file (e.g. each file in base/.../assets)? There's `engine/test/template.test.ts` maybe. Not important, but I should report accurately: \"2307 pass・30 skip・0 fail（2337 tests）\" and compare with \"before: 2305 pass・1 fail（2336）\". The +1 total is unexplained — should I investigate? It's a small discrepancy; a reader might wonder. Let me quickly check whether some test enumerates files (data-driven) — e.g. grep for `for (const f of readdirSync`. Cheap grep to explain the +1 so my report isn't fuzzy.\n\nActually, I recall: bun test's total counts include dynamically generated tests. If a test does `for (const asset of dir) test(...)`. Let me grep for a data-driven test over the deck-making assets.\n\nLet me check quickly: grep -rn \"readdirSync\" engine/test/*.ts | grep -i \"asset\\|skills\" — or simply accept and not mention numbers' exact delta. I'll mention \"2307 pass・30 skip・0 fail\". The prior run's numbers appear in the thread already; a +1 delta in total isn't worth chasing, but a wording that invites the question is bad. I'll just state the final run.\n\nHmm, still, being curious: maybe bun counts test.each-ish differently... Let me do one cheap grep to see if something enumerates asset files; if it does, the rename changed a filename only, not the count. The +1 may be a flaky self-enumerating test (e.g. a test that enumerates todos). Let me do a quick targeted check rather than speculate: grep for `test(` inside a loop over readdir in engine/test.\n\nI'll skip deep investigation but avoid claiming a delta. Actually, let me check one specific candidate: `engine/test/template.test.ts` line 58 lists skill paths — static. Hmm.\n\nWhatever the cause, final state is green. I'll report the final run only, and note the previous failing run's count (2305 pass / 1 fail) since it's relevant evidence.\n\nNow: create the PR. Body must include behaviour + verification + test names, and mention the rename.\n\nThe body should be in Japanese (thread language). Include:\n- What changed: pack check (ASCII guard, default, fails before writing), listing mechanism, tests, and the asset rename + SKILL.md:65.\n- Verification: measured commands and results.\n- Test names (5 new).\n- Notes: work-dir names stay Japanese; no escape hatch; what a person should check after merge (Windows install per #260 — that's the parent's completion condition; the check also means a future non-ASCII path fails the release).\n\nAlso the PR body should not include closing keywords or command lines (update_pr restrictions apply to update_pr, but create_pr body — the tool adds metadata; avoid \"Closes #N\" lines? create_pr says \"Atomaton adds issue traceability metadata automatically\". Avoid closing keywords to be safe.)\n\nLet me write the body.\n\nDraft body:\n\n```\n## 何を変えたか\n\n配布 tarball（hisho.tar.gz）に入るパスが ASCII だけでなければ、`pack()` が固める前に失敗するようにしました。逃し道はありません（通したければパスを ASCII に直す）。\n\n- `dev/release/pack.ts:57` の `pack()` が、固める前に一覧を取り、1 つでも非 ASCII があればそのファイル名を並べて投げます。tar.gz は作りかけも残しません。\n- 一覧は `dev/release/pack.ts:47` の `archivedPaths`。`git archive` と同じ ref・pathspec で数えます（`git ls-tree` は `:(exclude)` を扱えないため、空の木との `git diff`）。`-z` は必須で、付けないと git が非 ASCII のパスを引用符と 8 進のエスケープで返して検査をすり抜けます。\n- 配る資産の名前を ASCII にしました：`base/claude-code/plugins/hisho/skills/deck-making/assets/4案.html` → `4plan.html`、参照の `SKILL.md:65` も同じ名前に。作業ディレクトリに写すときの名前（`secretary/work/<資料名>/4案.html`）は tar を通らないので日本語のままです。\n- CLI（`bun dev/release/pack.ts`）は失敗の理由だけを stderr に出して exit 1 にしました（stack は出しません）。\n\n## 検証\n\n...\n```\n\nThen a table or list:\n- `bun dev/release/pack.ts /tmp/x.tar.gz` → exit 0、「/tmp/x.tar.gz を作った」。`tar -tzf` に非 ASCII のエントリは 0 件で、`hisho/base/.../assets/4plan.html` が入っています。\n- CI と同じ `bun test --isolate …` → 2307 pass・30 skip・0 fail（2337 tests）。リネーム前は既存の `engine/test/release-pack.test.ts:121` が非 ASCII パスで落ちていました（2305 pass・1 fail）。\n- 非 ASCII を含むダミーのリポジトリでは、CLI が exit 1 で stderr に `4案.html` を出し、tar.gz を作りません。\n\n## 足した試験（`engine/test/release-pack.test.ts`）\n\n- 名前 5 つ\n\n## 読む人に\n\n- この検査は Release の publish が使う `pack()` にあるので、v0.8.2 以降で非 ASCII のパスが混ざれば Release が作れません。\n- 実際の Windows での展開確認（#260 の完了条件）はこのPRでは測っていません。Linux の tar での展開は既存の試験が通っています。\n\nHmm, careful: \"v0.8.2 以降...\" — don't over-claim versions. Say \"次の Release から\".\n\nAlso don't say \"Linux の tar での展開は既存の試験が通っています\" — the test extracts the tarball with tar (line 124) and it passed in the full run. That's measured: the existing test 「固めた tar.gz：…」 extracts with tar and passed. OK, accurate.\n\nLet me now call create_pr with reviewer=\"reviewer\".\n\nTitle: \"release/pack: 非 ASCII パスの検査と、資産名の ASCII 化\" — concise. Maybe \"pack の非 ASCII パス検査と、資産名の ASCII 化\".\n\nLet me write and call. The result's `validation_dispatched` decides whether the session ends.\n\nAlso note: create_pr requires clean worktree and local/remote HEAD equality — committed & pushed ✓. Working tree clean? Let me verify quickly before create_pr (git status). Batch: can't batch status with create_pr meaningfully (dependency). Do the status check and create_pr in one turn? create_pr depends on cleanliness; risky. But status was clean before commit and the last commit included everything... Actually after commit, are there stray changes? No. But let me just check status + then create_pr in next turn? That costs a turn. I'll check status first (fast) then create_pr.\n\nActually the tool itself validates; if it refuses, I fix. But a refusal is a wasted call. A quick `git status --short && git log --oneline -1` is cheap; batch them together with nothing else, then create_pr. Hmm, two turns. Alternatively trust: the commit covered all changes, and I ran only read-only commands since (bun test writes nothing tracked; /tmp/x.tar.gz outside repo). Some tests may write into the repo? They use tmpdirs. `git status` check is prudent — let me do it in the same turn as nothing else, then PR. I'll accept the extra turn for safety.\n\nActually — I can do it: run `git status --short` and if clean, the very next turn creates the PR. Fine.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_30fd29ba-3529-40c1-b33e-acb12654233c",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"(empty above = clean)\\n8abd743 配る資産の名前を ASCII にする（4案.html → 4plan.html）\\n52929fc release/pack: 詰めるパスが ASCII でなければ固める前に落とす\\n8abd7432f7d97a0d15461c12fe84544ef5a8cbcb\\n8abd7432f7d97a0d15461c12fe84544ef5a8cbcb\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":171}",
+      "tool_call_id": "chatcmpl-tool-bee6389a775f18e7"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-acb53866411c21fb",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"reviewer\": \"reviewer\", \"title\": \"release/pack: 配布物の非 ASCII パスを固める前に落とし、資産名を ASCII にする\", \"body\": \"## 何を変えたか\\n\\n配布 tarball（`hisho.tar.gz`）に入るパスが ASCII だけでなければ、`pack()` が固める前に失敗するようにしました。警告ではなく失敗で、逃し道はありません（通したければパスを ASCII に直す）。あわせて、tarball の中で唯一の非 ASCII パスだった資産を ASCII 名にしました。\\n\\n- `dev/release/pack.ts:57` の `pack()` が、固める前に一覧を取り、1 つでも非 ASCII があればそのファイル名を並べて投げます。tar.gz は作りかけも残しません。\\n- 一覧は `dev/release/pack.ts:47` の `archivedPaths`。`git archive` と同じ ref・pathspec で数えます。`git ls-tree` は `:(exclude)` を扱えないため、空の木との `git diff` で一覧します。`-z` は必須で、付けないと git が非 ASCII のパスを引用符と 8 進のエスケープ（`\\\"base/…/4\\\\346\\\\241\\\\210.html\\\"`）で返し、検査をすり抜けます。\\n- 配る資産の名前を ASCII にしました：`base/claude-code/plugins/hisho/skills/deck-making/assets/4案.html` → `4plan.html`。参照の `base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:65` も `assets/4plan.html` に直しました。作業ディレクトリに写すときの名前（`secretary/work/<資料名>/4案.html`）は tar を通らないので日本語のままです（`SKILL.md:67・85・133` と `tools/render/skills/render/SKILL.md:29・34` は触っていません）。\\n- CLI は失敗の理由だけを stderr に出して exit 1 にしました（stack は出さない）。\\n\\n## 検証\\n\\n- `bun dev/release/pack.ts /tmp/x.tar.gz` → exit 0 で「/tmp/x.tar.gz を作った」。`tar -tzf` に非 ASCII のエントリは 0 件で、`hisho/base/claude-code/plugins/hisho/skills/deck-making/assets/4plan.html` が入っています。\\n- CI と同じ `bun test --isolate …` → 2307 pass・30 skip・0 fail（2337 tests）。リネーム前は既存の `engine/test/release-pack.test.ts:121`「固めた tar.gz：…」が非 ASCII パスで落ちていました（2305 pass・1 fail）。\\n- 非 ASCII を含むダミーのリポジトリでは、CLI が exit 1 で stderr に `4案.html` を出し、tar.gz を作りません。\\n\\n## 足した試験（`engine/test/release-pack.test.ts`）\\n\\n- 「アーカイブに入る一覧は、pathspec で集めた一覧と同じ（空の木との diff で数えている）」\\n- 「非 ASCII のパスが入っていたら pack は落ち、作りかけの tar.gz も残さない」\\n- 「pack.ts は非 ASCII のパスを名指して非ゼロで終わる（stderr にファイル名）」\\n- 「見るのは ref の中（作業ツリーではない）：非 ASCII を消した後の HEAD は通り、消す前の ref は落ちる」\\n- 「ASCII だけなら今までどおり pack は通り、そのパスが tar.gz に入る」\\n\\n既存の `packed()` ヘルパーも `-z` に直しました（引用符付きの名前を返していて、非 ASCII を比較できなかったため）。\\n\\n## 読む人に\\n\\n- 検査は Release の publish が使う `pack()` にあるので、次に非 ASCII のパスが混ざれば Release が作れません。これが意図した約束です。\\n- 本人の Windows での展開確認（#260 の完了条件）はこの PR では測っていません。Linux の `tar` での展開は既存の試験が通っています。\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":264,\"url\":\"https://github.com/yuma-seno/hisho/pull/264\",\"base\":\"atomaton/issue-260\",\"validation_dispatched\":true}",
+      "tool_call_id": "chatcmpl-tool-acb53866411c21fb"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 1,
-      "snapshot_hash": "3252313144cdee305dafe7c04719524c72477c145d49a7b9eac8a02492d82a81",
-      "version": 1,
+      "event_count": 2,
+      "session_number": "262",
+      "snapshot_hash": "35a5bc72cb4ce643cf8d330a01ad3601b581bea81f11e02d91dd9f042d995e0d",
       "type": "issue",
-      "session_number": "262"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -1337,6 +1699,30 @@
         }
       },
       "started": "2026-12-13T08:45:56Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-13T08:57:01Z",
+      "ended_because": "completed",
+      "iterations": 11,
+      "loop_recoveries": 0,
+      "messages": 115,
+      "seconds": 108,
+      "server_calls": {
+        "files": {
+          "edit": 1
+        },
+        "github": {
+          "commit_and_push": 1,
+          "create_pr": 1,
+          "get_issue": 1,
+          "get_issue_comments": 2
+        },
+        "shell": {
+          "bash": 8
+        }
+      },
+      "started": "2026-12-13T08:55:13Z"
     }
   ]
 }
