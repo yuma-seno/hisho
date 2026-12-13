@@ -1,0 +1,40 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #275: Codex に hisho の道具を渡す（MCP ブリッジ経由）\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #270\n\nPart of #270 (マルチプロバイダ対応の改善). Codex に hisho の道具が一切渡されていないのを、Antigravity と同じ MCP ブリッジ経由で渡せるようにする。\n\n## 背景（調査済みの所在）\n- `adapters/codex/driver.ts:4` のコメント「hisho の道具はまだ渡さない」。\n- Antigravity は `adapters/antigravity/mcp-endpoint.ts` の MCP ブリッジで道具を受け取る。Claude は plugin 形式（`base/claude-code/plugins/`）。\n- 道具の実体は `app/tool-kits.ts` が集める（skill root: `PACKAGE_ROOT/base/claude-code/plugins/<id>`）。\n\n## スコープ\n1. Codex の launch spec に MCP サーバ設定を渡し、Antigravity と同じブリッジで hisho の道具が使えるようにする。Codex CLI が MCP サーバ設定をどこに置くか（config.toml の mcp_servers など）は Codex adapter の既存の設定まわりのコードに合わせ、実装前に Codex CLI の仕様を確認してコメントに残すこと。\n2. 道具の渡し方の違い（plugin / MCP bridge / なし）を各 driver に明示し、`app/tool-kits.ts` と `boot/base.ts`（rule ファイル生成）がランタイムごとに正しい道具リストを出すようにする。\n\n## 制約\n- 対話で Codex が実際に道具を呼べるかの実機検証はできないので、設定ファイルの生成と起動引数の形をテストで検証する形にする。実機確認は人に残す（PR に「merged 後に実機確認すること」と書く）。\n\n## 受け入れ基準\n- `bun test` が通る。Codex の launch spec / 設定生成に MCP ブリッジのテストがある。\n- tool-kits がランタイムごとに正しい道具セットを返す（claude-code: plugin、antigravity/codex: MCP bridge）。\n\n## close 条件\n本 issue のブランチにマージされた PR の head で、上記テストが観測できること。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-275",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T13:08:55Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Codex adapter（`engine/lib/adapters/codex/`）と Antigravity の MCP ブリッジ（`engine/lib/adapters/antigravity/mcp-endpoint.ts`・`driver.ts`）を読み、道具の流れを確認しました。Antigravity では会話ごとに `bridge.open()` がトークン付きの控え（`HISHO_MCP_RECORD`）を渡し、agy が stdio で起こす橋から localhost 端点に届く形です。Codex 側は `codexDriver` が道具を一切渡していない（`driver.ts:4` のコメントどおり）ことが確認できました。\n\nこれは条件のそろった engineer-ready リーフです（担当 1 つ、受け入れ基準が観測可能、残る決定は Codex CLI の仕様確認という実装前の調査だけ）。分割せず `/engineer` に渡します。\n\n/engineer\n\nCodex に hisho の道具を MCP ブリッジ経由で渡す（issue #275）。\n\n**スコープ**\n1. `engine/lib/adapters/codex/driver.ts` の launch に、Antigravity と同じ MCP ブリッジ（`antigravityBridge` の `open()` が返す `HISHO_MCP_RECORD` 控え）を結び付ける。実装前に Codex CLI の MCP サーバ設定の仕様（`~/.codex/config.toml` の `[mcp_servers.*]`、`codex exec` での `-c` による上書きの可否など）を公式ドキュメントで確認し、採用した方式と理由を driver のコメントに残すこと。会話ごとのトークン（`HISHO_MCP_RECORD`）を Codex に届けるには、グローバル config.toml に書くのではなく起動引数（`-c mcp_servers.hisho-bridge.…`）で渡す形になる見込みだが、仕様確認の結果で決める。`deps` に bridge を Antigravity と同様に差し込める形にし、boot 側の組み立て（`engine/lib/boot/`）も直す。\n2. 道具の渡し方の違い（claude-code: plugin / antigravity・codex: MCP bridge / なし）を各 driver の先頭コメントに明示する。`engine/lib/app/tool-kits.ts` と `engine/lib/boot/skill-adds.ts`（rule ファイル生成）がランタイムごとに正しい道具リストを出すようにする（Codex は plugin を渡さないので、plugin 由来の道具リストを Codex に出さない）。\n\n**受け入れ基準**\n- `bun test` が通る。\n- Codex の launch spec / MCP 設定生成を検証するテストがある（起動引数または設定出力の形を assert）。\n- tool-kits がランタイムごとに正しい道具セットを返すことのテスト（claude-code: plugin、antigravity/codex: MCP bridge）。\n\n**制約**\n- Codex 実機での道具呼び出しは検証できないので、設定生成と引数の形のテストで止める。PR 本文に「merged 後に実機確認すること（Codex の対話で道具が呼べるか）」を明記すること。\n- 承認なしで書ける範囲を広げる引数（yolo 等）には触れない。既存の `CodexConfig` の読み方を壊さないこと。\n\n**近接の所在**： `engine/lib/adapters/codex/{driver,definition,codex-path,transcript}.ts`、`engine/lib/adapters/antigravity/{driver,mcp-endpoint}.ts`、`engine/lib/app/{session,tool-kits,tool-context}.ts`、`engine/lib/boot/{server,init,skill-adds}.ts`。テストは `engine/test/codex.test.ts`・`engine/test/antigravity.test.ts`・`engine/test/tool-kits.test.ts` が参考になる。\n\n**close 条件**： 本 issue のブランチにマージされた PR の head で、上記テストが観測できること。\n\n\n---\n_Tokens: 302869 total (300819 prompt + 2050 completion, 256448 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/49113545322) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 2 refused or errored tool calls._",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7672885686,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T13:11:21Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "61b0318a150d5766f4f09a815dcab811930294180fa3bb48c59640289054fe9c",
+      "event_count": 2,
+      "agent": "engineer"
+    }
+  }
+}
