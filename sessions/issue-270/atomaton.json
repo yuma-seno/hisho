@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #270: マルチプロバイダ（マルチエージェントツール）対応が微妙\n\n/atomaton\nAntigravity, Codexを使えるようにしたが、Claude Codeのみのツールだった名残がつらい。\nClaude Code以外の使用量が見れなかったり、エージェントごとに使用してるプロバイダが確認できなかったり、それいがいにも全体的にかなり微妙。\n\nマルチプロバイダを前提にした作りに直すべき部分を洗い出し、修正して。",
+      "content": "Issue #270: マルチプロバイダ（マルチエージェントツール）対応が微妙\n**Labels:** atomaton/in-progress\n\n/atomaton\nAntigravity, Codexを使えるようにしたが、Claude Codeのみのツールだった名残がつらい。\nClaude Code以外の使用量が見れなかったり、エージェントごとに使用してるプロバイダが確認できなかったり、それいがいにも全体的にかなり微妙。\n\nマルチプロバイダを前提にした作りに直すべき部分を洗い出し、修正して。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-13T13:04:09Z",
@@ -201,16 +201,125 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#273→atomaton\",\"#274→atomaton\",\"#275→atomaton\",\"#276→atomaton\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_836263afcacf402db4dac205"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #273**\n\n#273 の受け入れ基準は 3 つとも満たされています。PR #280 が `atomaton/issue-270` にマージされ、その head で基準を観測しました。\n\n- **`bun test` が通る** — `config.yaml` の test ジョブと同じコマンド（`bun test --isolate --path-ignore-patterns=…`）を PR の head で実行し、2314 pass / 0 fail（skip 30 は元から skip のもの）。\n- **Codex/Antigravity だけのエージェントが集計に現れる** — `engine/test/spend.test.ts`「割合の重み（cost を出さない実行体） > cost のない実行体だけのエージェントも、トークン数で重みを付けて rows・by に出す（0 で消えない）」。`spendDetail` の `rows`・`days[].by`・`hours[].by` に、cost 0 のエージェントがトークン数で残ります。cost を出す側が今までどおり cost で重み付けされることは、同じ describe の「cost を出す実行体は、今までどおり cost で重みを付ける（トークン数が多いだけでは重くならない）」で押さえています。\n- **Claude の利用枠表示は今までどおり** — `engine/test/usage.test.ts`「5 時間・週間・モデルごとの週を、画面に出す名前（label）付きで返す。5 時間と週間は一覧の下にも出す（main）」と、`engine/test/refresh-usage.test.ts` の「実行体が渡した window を、その id・label・割合のまま画面へ渡す」「five_hour・seven_day の id の枠があるときは、推移の控えにもその割合を残す」。ラベルは「5 時間・週間・週間 Opus・週間 Sonnet・週間 <モデル>」で、変更前の行と同じ名前です。\n\n確かめていないことが 2 つあります。ひとつは、親ブランチの tip（私のマージより後の `7031673`）で試験を走らせ直してはいないこと。この run のローカル複製は `main` だけで、ほかのブランチへ切り替える手段がありません。代わりに親ブランチ上の `engine/lib/app/spend.ts` と `engine/test/usage.test.ts` を読み、マージされた内容がそのまま載っていることは確かめました。もうひとつは、画面（`engine/public/js/usage.js`）を描画して見ていないこと。DOM を使う試験の仕組みがこのリポジトリに無いので、重みの式と行の組み立てを読んで確かめた範囲です。\n\n残る粗さとして、推移タブの「まだ控えがありません（起動し直したあとから溜まります）」は、利用枠を持たない実行体だけが動いている環境でも出続けます。控え（`spend.ts` の limits）が five_hour・seven_day の id の枠だけを持つ作りなので、この変更の前から同じでした。\n\nLinked pull requests:\n- #280 使用量・費用の集計と表示をランタイム非依存にする (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T13:23:42Z",
+        "event_type": "issue_comment",
+        "id": 7673089615,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #276**\n\n#276 の受け入れ基準は、サブ issue のブランチ `atomaton/issue-270` にマージされた head（`7031673`）で満たされています。main にはまだ入っていません（#270 が上へ届けたときに届きます）。\n\n- **`bun test` が通る**：CI と同じ形（`--isolate`・Windows 専用の 4 ファイルと e2e を除く）を、マージ後の head の木で流して **2310 pass / 40 skip / 1 fail**。落ちた 1 本は `engine/test/archive/dir-guard.test.ts` だけで、木を `/tmp` の下に置くと `C:/Users/…` が cwd 基準で「中」と判定されるため（同じファイルはリポジトリの木では通る）。この 1 本のほかに落ちたものはなく、PR #279・#280 の head の `atomaton-check` はどちらも success。\n- **md.js / fileview.ts の試験**：`engine/test/md-link.test.ts` に「本文のどこがファイルのパスか」を 6 本追加（`FILE_RE` を `md-link-logic.js` へ移したので、規則を直接呼んで測れる）、`engine/test/fileview.test.ts` の秘密の一覧に codex・antigravity の行を追加、`engine/test/push-vapid.test.ts` を新設（送り先へ出る VAPID の JWT の `sub` を読む）。\n- **codex の家がリンク検出と機秘 blocklist に載る**：リンク検出は `agents/taro/codex/0192.jsonl`・`secretary/codex/…`・`.codex/…`・`AGENTS.md` を拾い、機秘の判定は `~/.codex/history.jsonl`・`~/.codex/sessions/…` を断る。どちらもマージ後の木の試験が観測している（`ok 秘密：…\\.codex\\history.jsonl`・`ok 秘密：…\\.codex\\sessions\\2026\\01\\rollout-x.jsonl`・`ok 秘密でない：…\\.codex\\config.toml`）。秘密の一覧の節の NG は 0 件。\n\n**判断を 1 つ残しました。** issue の「`~/.codex/` 相当が未収録」に合わせて、断るのは実行体の家（`~/.codex`・`~/.gemini`）の分だけにし、hisho がエージェントの家に置く会話の写し（`agents/<名前>/codex/…`）は `.claude/projects` と同じく画面で開けるままにしています。写しも断るべきなら `engine/lib/web/fileview.ts:37` の `SEQS` に 1 行足す話で、この issue の受け入れ基準には含めていません。\n\n**確かめられなかったこと。** マージコミット `7031673` 自体には check run がありません（チェックは PR の head にしか走らない）。上の `bun test` の数値は、その head の木を `git archive` で取り出してこの環境で測ったもので、CI が観測したものではありません。`engine/test/fileview.test.ts` はプロジェクトの設定で CI の `test` ジョブから外れている（Windows の実物のジャンクションを使うため）ので、機秘の判定の試験は CI では走りません — その分は上のとおり手元で測っています。\n\nLinked pull requests:\n- #279 「claude」が一般を意味していた箇所を実態に合わせる（文中のパス・機秘の判定・VAPID の連絡先） (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T13:23:52Z",
+        "event_type": "issue_comment",
+        "id": 7673092215,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #274**\n\n#274 の受け入れ基準はすべて満たされています。PR #281（`atomaton/issue-274` → `atomaton/issue-270`）がマージされ、マージ先ブランチの head `0d508514` に、runtime 分岐のコードとテストが入っていることを確認しました。\n\n| 受け入れ基準 | 状態 | 根拠 |\n| --- | --- | --- |\n| `bun test` が通る | 満たす | コミット前の作業ツリーで `bun test --isolate`（CI と同じ除外指定）が 2318 pass / 0 fail。PR head `f2a2067a` の必須チェック `atomaton-check` も success |\n| init / runtime-setup / startup-check にランタイム分岐のテスト | 満たす | `engine/test/init.test.ts`（層の選択・codex/claude-code の生成物）、`engine/test/runtime-setup.test.ts`（新規）、`engine/test/claude-startup.test.ts`（版の確かめを claude-code のときだけ）、`engine/test/boot.test.ts`（env 規則）、`engine/test/executables.test.ts` |\n| 秘書 codex の init に claude-code 固有の層が書かれない | 満たす | codex で init した模擬ワークスペースの `placed` は `.gitignore` と `secretary/agent.md` だけ。`CLAUDE.md`・`.claude/`・`secretary/settings.json`・`secretary/.mcp.json`・`data/memory-dir.json` が無いことを試験で観測 |\n| 秘書 claude-code は現行どおりの生成物 | 満たす | 置かれる一覧（`CLAUDE.md`・`secretary/.mcp.json`・`secretary/settings.json` ほか）と `.claude/settings.local.json` の `autoMemoryDirectory` を試験で固定。既存の「今あるファイルを変えない」「2 回目も何も変えない」も無変更で通過 |\n| close 条件（本 issue のブランチにマージされた PR の head でテストが観測できる） | 満たす | `atomaton/issue-270` の head `0d508514` から `engine/test/runtime-setup.test.ts` と runtime を受ける `setupRuntimeMemory` を取得して確認 |\n\nスコープの 3 点も入っています。`boot/env.ts` は `Record<ExecutableId, EnvRule[]>`（規則を持つのは claude-code だけ、サーバー起こしは和＝挙動は不変）、`setupRuntimeMemory(ws, runtime, env)` は claude-code のときだけメモリの置き場所を書き、ひな形の層は秘書の `runtime:` と一致するときだけ選ばれます（`engine/template/` に層は足していません）。起動時の確かめは、claude の版の知らせと `CLAUDE.md` の入口の確かめが claude-code を使う筋があるときだけになり、バイナリの有無は 3 実行体を毎分そのまま見る形のままです。\n\n<details><summary>確かめられなかったこと</summary>\n\nマージ後の head で `bun test` を私自身は流していません。この run ではブランチを切り替えられないためで、根拠はコミット前の作業ツリーでの実行結果、PR head の必須チェック success、マージ先ブランチのファイル内容の 3 つです。\n\n</details>\n\nこの issue の外に残るものは 2 つあり、どちらも #270 側の判断です。`.hisho/claude-code.md` は runtime によらず init と起動のたびに書かれ、`CLAUDE.md` からしか読まれません。codex は `AGENTS.md` を読むが init はルートの `AGENTS.md` を置かないため、codex・antigravity の秘書に共通の決まりを届ける入口を層として足すかどうかは、この issue の「新仕様を捏造しない」制約の外側です。\n\nLinked pull requests:\n- #281 init・起動・環境構築を、選んだ秘書の実行体に合わせる (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T13:25:44Z",
+        "event_type": "issue_comment",
+        "id": 7673119929,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #275**\n\n#275 の受け入れ基準は、マージされた PR #282 の head（親ブランチ `atomaton/issue-270`）で満たされています。\n\n- **`bun test` が通り、Codex の MCP ブリッジのテストがある**：PR head の `atomaton-check` は success。手元でも CI と同じ引数（`--isolate` と除外指定）で 2315 pass / 0 fail を確認してから push しました。`engine/test/codex.test.ts` の「道具（MCP ブリッジ）」が、`-c` の並びと値、控えの場所が環境に載ること、`instructions` が橋に渡ること、道具の無い会話（spawn の子）は中継しないこと、close・interrupt で控えを閉じることを見ています。\n- **tool-kits がランタイムごとの道具セットを返す**：`engine/lib/app/tool-kits.ts` の `toolRouteOf` / `toolKitsFor` が claude-code → plugin、antigravity・codex → mcp、知らない実行体 → none を返し、`engine/test/tool-kits.test.ts` がそれを確かめています。根（スキル・道具のプラグイン）を選ぶのは `engine/lib/app/session.ts` の 1 か所だけになりました。\n\nclose 条件のとおり、テストはこのブランチがマージされた親の head に載っています（`atomaton/issue-275` はマージ後に消えています）。\n\n**人に残っていることが 2 つあります。**\n\n1. **実機確認（Codex の対話で道具が呼べるか）。** 本物の `codex` は CI にも作業環境にも無いので、MCP サーバが起こるか・`approve` で道具が承認なしに呼ばれるかは誰も見ていません。手順は `docs/codex-verification.md` の「確認 6：hisho の道具（MCP ブリッジ）」です（`list_agents` を呼ばせる → `send` で秘書に届くか → 呼ばれないときの `-c` と承認の切り分け）。\n2. **Codex には役目（`LaunchSpec.instructions`）がまだ届いていません。** 道具の使い方は MCP の `instructions` で届くようになりましたが、エージェントの定義本文は stdin に書く本文へ混ぜていないので、別のリーフが要ります（口をどうするかはこの PR では調べていません）。#270 で拾うならこの 1 件です。\n\nレビューで挙がった小さい 2 点は、受け入れ基準ではないのでこの PR では直していません。次にこの 2 ファイルを触る変更で一緒に直すのが安いと思います。\n\n- `engine/test/codex.test.ts:258` の偽の橋が `register` を持たず、`McpBridge` を満たしていません（このリポジトリに型検査が無いので今は何も落ちません）。\n- agy の会話が `register()` を呼ぶことを見る試験がありません（`engine/test/antigravity.test.ts` は橋を渡さずに起こしています）。\n\nLinked pull requests:\n- #282 Codex に hisho の道具を渡す（MCP ブリッジを Antigravity と共有） (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T13:28:30Z",
+        "event_type": "issue_comment",
+        "id": 7673160112,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #275). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T13:28:32Z",
+        "event_type": "issue_comment",
+        "id": 7673160699,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_37ed594d5165438291e900e7",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git status --short --branch && git log --oneline -8 atomaton/issue-270 2>/dev/null | head -12\"}"
+          }
+        }
+      ],
+      "reasoning_content": "All 4 children done, merged into atomaton/issue-270. Now deliver: create PR for this issue's branch. Check branch state first.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"## atomaton/issue-270...origin/atomaton/issue-270\\n282c278 Merge pull request #282 from yuma-seno/atomaton/issue-275\\n0d50851 Merge pull request #281 from yuma-seno/atomaton/issue-274\\n7031673 Merge pull request #280 from yuma-seno/atomaton/issue-273\\n389257e hisho の道具を Codex にも渡す（Antigravity と同じ MCP ブリッジを共有する）\\n3e0345a Merge pull request #279 from yuma-seno/atomaton/issue-276\\nf2a2067 init・起動・環境構築を、選んだ秘書の実行体に合わせる\\n3183a91 使用量・費用の集計と表示をランタイム非依存にする\\n19e8391 文中のパスの見分け・機秘の判定・VAPID の連絡先から、Claude Code だけを指す名前を外す\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":211}",
+      "tool_call_id": "call_37ed594d5165438291e900e7"
+    },
+    {
+      "role": "assistant",
+      "content": "4 つの子がすべて親ブランチにマージ済み（#280/#281/#282/#279 → `atomaton/issue-270`）。この issue の branch を main へ届ける PR を開きます。",
+      "tool_calls": [
+        {
+          "id": "call_9a0a14b270c54a74a0f035ce",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"マルチプロバイダ対応の改善（#270）。4 つの sub-issue の成果を統合:\\n\\n- **#273 → #280**: 使用量・費用の集計と表示をランタイム非依存に。cost を出さない実行体（Codex/Antigravity）がトークン数で重み付けされ usage UI に現れる。Claude の利用枠表示は不変。\\n- **#274 → #281**: init・起動・環境構築を選んだ秘書の実行体に合わせる。codex/antigravity 秘書に claude-code 固有の層（CLAUDE.md・.claude/ 等）を書かない。env 規則・memory setup・版の確かめをランタイム分岐化。\\n- **#275 → #282**: Codex に hisho の道具を渡す（Antigravity と同じ MCP ブリッジを共有）。tool-kits がランタイムごとに plugin / MCP bridge を返す。\\n- **#276 → #279**: 文中のパス検出・機秘 blocklist・VAPID 連絡先から「Claude Code だけを指す」名前を外す。\\n\\n**人に残す確認**（merged 後）: Codex の実機で MCP ブリッジ経由の道具呼び出しを確認（手順: `docs/codex-verification.md` の「確認 6」）。\\n\\nPart of #270\",\"reviewer\":\"reviewer\",\"title\":\"マルチプロバイダ対応を Claude Code 前提から選択した実行体に合わせる作りに直す\"}"
+          }
+        }
+      ],
+      "reasoning_content": "All four children merged into atomaton/issue-270. Now deliver this issue's branch: create_pr from atomaton/issue-270 to main, reviewer. Who reviews? Probably \"reviewer\" agent exists. Per config, reviewer required — use `reviewer`.",
+      "finish_reason": "tool_calls",
+      "atoma_metadata": {
+        "github_comment_id": 7673178215,
+        "agent": "atomaton"
+      }
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":285,\"url\":\"https://github.com/yuma-seno/hisho/pull/285\",\"base\":\"\",\"validation_dispatched\":true}",
+      "tool_call_id": "call_9a0a14b270c54a74a0f035ce"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 1,
-      "snapshot_hash": "3259792930b5bfc887263f2d476c4a289f7030005909a0aa68d3293e7c72ebdc",
-      "version": 1,
+      "event_count": 6,
+      "session_number": "270",
+      "snapshot_hash": "1e1c16b953a0f05ba1b9b4bd849e849bdaf5208bfacf8edd023d2f0daf581e6b",
       "type": "issue",
-      "session_number": "270"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -243,6 +352,24 @@
         }
       },
       "started": "2026-12-13T13:05:23Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-13T13:29:50Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 30,
+      "seconds": 23,
+      "server_calls": {
+        "github": {
+          "create_pr": 1
+        },
+        "shell": {
+          "bash": 1
+        }
+      },
+      "started": "2026-12-13T13:29:27Z"
     }
   ]
 }
