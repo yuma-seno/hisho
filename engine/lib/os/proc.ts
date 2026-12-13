@@ -166,7 +166,7 @@ export class ProcGroup {
   private pid = 0;
   constructor(readonly scope: string, readonly agent: string) {}
 
-  // Claude Code を起こしたらすぐ入れる（入れたあとに起こしたものも、まとめて止められる）
+  // 会話のプロセスを起こしたらすぐ入れる（入れたあとに起こしたものも、まとめて止められる）
   add(pid: number) {
     this.pid = pid;
     if (!WIN) return true;

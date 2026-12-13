@@ -1,11 +1,11 @@
 // 文中のファイルのリンク（public/js/md-link-logic.js・public/js/md.js・public/js/views/todo-dialog.js・public/style.css）：
 // 押したときに画面のダイアログで開くのは画像と文字のファイルだけで、Office・PDF・zip などは OS のアプリで開く。
 // 本文に書かれた画像のパスは、その場に絵として出す（チャットと TODO の説明は mdDiv、説明の HTML は mdHtml を通る）。
-// 行き先を決める md-link-logic.js は marked に依らないので、偽の DOM を立てずにそのまま呼べる。
+// どこがファイルのパスかと、行き先を決める md-link-logic.js は marked に依らないので、偽の DOM を立てずにそのまま呼べる。
 // md.js は /vendor の marked を読むので import できず、配線は字で見る（md-copy.test.ts と同じ）
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { IMAGE_EXT, linkTitle, shownInDialog } from "../public/js/md-link-logic.js";
+import { FILE_RE, IMAGE_EXT, linkTitle, looksFile, shownInDialog } from "../public/js/md-link-logic.js";
 
 const src = (p: string) => readFileSync(new URL(`../public/${p}`, import.meta.url), "utf8");
 const md = src("js/md.js");
@@ -44,6 +44,32 @@ describe("押したときの行き先", () => {
     const viewImage = src("../lib/web/fileview.ts");
     expect(viewImage).toContain("(png|jpe?g|webp|gif)");
     expect(IMAGE_EXT.source).toBe("\\.(png|jpe?g|webp|gif)$");
+  });
+});
+
+describe("本文のどこがファイルのパスか", () => {
+  const paths = (s: string) => s.match(FILE_RE) ?? [];
+  test("エージェントの家の下の会話ファイル（Claude Code・Codex・Antigravity）", () => {
+    for (const p of ["secretary/.claude/projects/x.jsonl", "secretary/antigravity/0192.jsonl", "agents/taro/codex/0192.jsonl", "agents/a/work/notes.md"])
+      expect(paths(`見た: ${p} です`), p).toEqual([p]);
+  });
+  test("実行体の家（.claude・.codex・.gemini）のファイルも対象", () => {
+    for (const p of [".claude/settings.json", ".codex/config.toml", ".codex/sessions/x.jsonl", ".gemini/config/mcp_config.json"]) expect(paths(`見た: ${p}`), p).toEqual([p]);
+  });
+  test("共通の入口のファイル（AGENTS.md・CLAUDE.md・README.md）", () => {
+    for (const p of ["AGENTS.md", "CLAUDE.md", "README.md"]) expect(paths(`${p} を読む`), p).toEqual([p]);
+  });
+  test("Windows の絶対パスと、ワークスペースの置き場所（secretary・agents・system）", () => {
+    for (const p of ["C:\\ws\\secretary\\報告.xlsx", "secretary/memo.md", "agents/taro/agent.md", "system/x.json"]) expect(paths(`見た: ${p}`), p).toEqual([p]);
+  });
+  test("拡張子の付いたものだけをリンクにする（文の途中の「agents/」などを拾わない）", () => {
+    expect(looksFile("agents/taro/codex/0192.jsonl")).toBe(true);
+    for (const s of ["secretary", "agents/", "agents と secretary の話", "notes.md を書いた"]) expect(looksFile(s), s).toBe(false);
+    expect(paths("agents と secretary の話")).toEqual([]);
+  });
+  test("md.js は見分けを md-link-logic.js から取る（同じ規則を 2 か所に書かない）", () => {
+    expect(md).toContain("FILE_RE, IMAGE_EXT, linkTitle, looksFile, shownInDialog");
+    expect(md).not.toContain("const FILE_RE");
   });
 });
 

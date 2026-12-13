@@ -1,5 +1,5 @@
 /**
- * ログオンしたときに、ワークスペースのサーバーを起こす（自動起動。hisho init が登録する）。サーバーはその人の Claude Code のログインで動くので、PC の起動時ではなくログオン時
+ * ログオンしたときに、ワークスペースのサーバーを起こす（自動起動。hisho init が登録する）。エージェントの実行体はその人のログインで動くので、PC の起動時ではなくログオン時
  * - Windows：タスク スケジューラに、自分がログオンしたときのタスク（autostart/win32.ts）
  * - Mac：~/Library/LaunchAgents に LaunchAgent（autostart/darwin.ts。試していない）
  * - Linux：ユーザー単位の systemd（autostart/linux.ts。試していない）

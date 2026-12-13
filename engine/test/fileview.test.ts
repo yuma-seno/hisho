@@ -286,7 +286,7 @@ const NET = "ネットワーク上のファイルは画面では開けない", B
     `C:\\ws\\local.settings.json`, `C:\\ws\\client_secret_123.apps.json`, `C:\\ws\\mcp.json`, `C:\\ws\\.mcp.json`, `C:\\ws\\terraform.tfstate`, `C:\\ws\\terraform.tfstate.backup`,
     `${U}\\.python_history`, `${U}\\AppData\\Roaming\\x\\ConsoleHost_history.txt`, `C:\\ws\\token.cache`, `C:\\ws\\msal.token.cache2`,
     `C:\\ws\\x.pem.`, `C:\\ws\\x.pem `, `${U}\\.ssh.\\x`, "C:/Users/u/.ssh/x", `${U}\\.ssh`,
-    `${U}\\.codex\\auth.json`, `${U}\\.gemini\\oauth_creds.json`, `${U}\\.gemini`, `${U}\\AppData\\Local\\github-copilot\\hosts.json`, `${U}\\AppData\\Roaming\\FileZilla\\recentservers.xml`,
+    `${U}\\.codex\\auth.json`, `${U}\\.codex\\history.jsonl`, `${U}\\.codex\\sessions\\2026\\01\\rollout-x.jsonl`, `${U}\\.gemini\\oauth_creds.json`, `${U}\\.gemini`, `${U}\\.gemini\\antigravity-cli\\settings.json`, `${U}\\AppData\\Local\\github-copilot\\hosts.json`, `${U}\\AppData\\Roaming\\FileZilla\\recentservers.xml`,
     `${U}\\.cargo\\credentials`, `${U}\\.cargo\\credentials.toml`, `${U}\\AppData\\Roaming\\NuGet\\NuGet.Config`, `${U}\\.m2\\settings.xml`, `${U}\\.vault-token`, `${U}\\.config\\git\\credentials`, `${U}\\.config\\rclone\\rclone.conf`, `${U}\\rclone.conf`,
     `C:\\ws\\.env.example.local`, `C:\\ws\\.env.examples`, `C:\\ws\\.ENV.production`, `C:\\ws\\k.pem.bak`, `C:\\ws\\k.key.old`, `C:\\ws\\k.pfx.orig`, `C:\\ws\\k.p12.backup`, `C:\\ws\\k.kdbx.tmp`, `C:\\ws\\k.ppk.copy`, `C:\\ws\\k.KEY.Old`, `C:\\ws\\.pem.old`,
     `${U}\\.python_history`, `${U}\\.node_repl_history`, `${U}\\AppData\\Roaming\\Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt`, `${U}\\x\\CONSOLEHOST_HISTORY.TXT`, `${U}\\.docker\\config.json`, `${U}\\AppData\\Roaming\\Microsoft\\Windows\\PowerShell\\PSReadLine\\x`,
@@ -299,6 +299,8 @@ const NET = "ネットワーク上のファイルは画面では開けない", B
     `${U}\\Documents\\credentials.md`, `${U}\\Documents\\mcp-notes.md`, `${U}\\.claude\\settings.json`, `${U}\\.claude\\projects\\x.jsonl`, `${U}\\.config\\x`, `C:\\ws\\.envelope`, `C:\\ws\\a.pemx`, `C:\\ws\\tokens.md`, `C:\\ws\\a.txt`,
     `C:\\ws\\.env.example`, `C:\\ws\\.env.sample`, `C:\\ws\\.env.template`, `C:\\ws\\app\\.ENV.Example`, `C:\\ws\\notes_history.md`, `C:\\ws\\my_history.txt`, `C:\\ws\\chat_history.json`, `${U}\\.docker\\contexts\\x.json`, `${U}\\.docker`, `${U}\\Documents\\PSReadLine\\x.md`, `${U}\\Documents\\PowerShell\\PSReadLine\\x.md`,
     `C:\\ws\\pem`, `C:\\ws\\key`, `C:\\ws\\a.b.bak`, `C:\\ws\\notes.key.md`,`C:\\ws\\notes.pem.md`, `C:\\ws\\key.old`, `C:\\ws\\x.old.md`, `C:\\ws\\x.pem.bak.old`, `C:\\ws\\x.tmp`, `C:\\ws\\pem.bak`, `${U}\\.codex\\config.toml`, `${U}\\.cargo\\config.toml`, `${U}\\.config\\git\\config`, `${U}\\AppData\\Roaming\\NuGet\\other.config`, `${U}\\.m2\\repository\\x.xml`, `${U}\\Documents\\vault-token.md`, `${U}\\Documents\\rclone.md`,
+    // hisho がエージェントの家に置く会話の写しは、Claude Code のもの（.claude\\projects）と同じく画面で開ける
+    `C:\\ws\\secretary\\codex\\0192.jsonl`, `C:\\ws\\agents\\a\\antigravity\\0192.jsonl`,
   ];
   for (const p of fine) check(`秘密でない：${p}`, V.isSecretPath(p) === false);
 }
