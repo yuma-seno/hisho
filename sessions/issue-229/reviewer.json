@@ -1739,7 +1739,7 @@
     },
     {
       "role": "user",
-      "content": "PR #256: 中継の指示文に agy の道具名（mcp_workspace_&lt;名前&gt;）の対応を添える\n**Linked Issue:** #229\n\n/reviewer\n\nPart of #229\n実機（#229）の最後の計測で、**中継は効いていて、道具もモデルに見えていた**ことが分かりました。足りなかったのは名前の対応です。この PR はその 1 点を埋め、docs の判定基準を実測に合わせて直します。\n\n## 分かったこと（実測）\n\nモデルに `call_mcp_tool` を名指しで呼ばせたときの返事（実機・そのまま）:\n\n> `call_mcp_tool` が存在しないため、呼び出すことができませんでした（ツール自体が未登録のため、実行時のエラー文も発生していません）。なお、現在 `workspace` の各ツールは Eager ツール（`mcp_workspace_list_agents`、`mcp_workspace_send` など）として直接登録されています。\n\nつまり:\n\n- **eager は効いています。** モデルは `mcp_workspace_list_agents`・`mcp_workspace_send` を自分で名指しできた。\n- **`init.tools` はモデルに渡る道具の一覧ではありません。** `call_mcp_tool` は `init.tools` にあるのに、モデルは「無い」と言い、逆に `mcp_workspace_*` は `init.tools` に無いのに、モデルは「登録されている」と言った。これまでの「`init.tools` に無い＝中継が届いていない」という判定は、2 回続けて誤りでした。\n- これまでの「`list_agents` は登録されていない」という答えは、**道具が無いのではなく、モデルが素の名前で探して見つけられなかった**ものです（agy の道具名は `mcp_workspace_<名前>`）。\n\n## 直したこと\n\n- `engine/lib/adapters/antigravity/relay.ts`：中継の `instructions`（MCP の `initialize` でブリッジ経由で agy に渡り、agy が `~/.gemini/antigravity-cli/mcp/workspace/instructions.md` に書く）の末尾に、agy の道具名の対応を添えました。hisho の指示文は道具を `send` のような素の名前で呼ぶので、そのままだとモデルが名前を見つけられません。hisho 側の指示文は書き換えず、対応表だけを足しています。\n- `docs/antigravity-verification.md`：確認 4 の手順と分岐を実測に合わせました。判定は `init.tools` ではなく、モデルに `mcp_workspace_<名前>` を名指しで呼ばせて返りを見る。schema のフォルダ（`~/.gemini/antigravity-cli/mcp/workspace/`）は「ブリッジが繋がった証拠」として残します。\n\n## 検証\n\n- `bun test --isolate`（config.yaml の test と同じ除外）で **2250 pass / 30 skip / 0 fail**。\n- 変えた試験は 2 本で、どちらも「指示文はそのまま渡し、末尾に `mcp_workspace_send` の対応が付く」ことを見ます:\n  - `engine/test/antigravity.test.ts` の中継試験（エンジン側で受け取る `instructions`）。\n  - 同じファイルのブリッジ往復試験（実プロセスのブリッジが返す `initialize.result.instructions`）。\n\n## 実機で確かめていないこと\n\n- この対応文を読んだモデルが、素の名前で頼まれても `mcp_workspace_<名前>` を呼ぶか。**次の 1 回で確かめます。**\n- `instructions` が agy の system prompt に載るかは未確認です（`instructions.md` に書かれることは実測済み）。載らなければ、この 1 文は効かないので、道具の `description` 側に同じことを書く形に変えます。\n\n## merge のあと、人に 1 回お願いしたいこと\n\n`atomaton/issue-222` を pull → `bun engine/main.ts stop` → `start` → 次の 2 通（名指しで確かめる回です）。\n\n```\nbun engine/main.ts send --workspace $WS test-agy 'mcp_workspace_list_agents を 1 回だけ呼んで、返ってきた一覧をそのまま答えてください。'\nbun engine/main.ts send --workspace $WS test-agy 'mcp_workspace_send で secretary に「中継の確認です」と送ってください。'\n```\n\n一覧が返り、秘書の会話に届けば **#229 の受け入れ基準 1・2 を満たします**。返事を #229 に貼ってください。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49079897287)_\n",
+      "content": "PR #256: 中継の指示文に agy の道具名（mcp_workspace_&lt;名前&gt;）の対応を添える\n**Labels:** atomaton/in-progress\n**Linked Issue:** #229\n\n/reviewer\n\nPart of #229\n実機（#229）の最後の計測で、**中継は効いていて、道具もモデルに見えていた**ことが分かりました。足りなかったのは名前の対応です。この PR はその 1 点を埋め、docs の判定基準を実測に合わせて直します。\n\n## 分かったこと（実測）\n\nモデルに `call_mcp_tool` を名指しで呼ばせたときの返事（実機・そのまま）:\n\n> `call_mcp_tool` が存在しないため、呼び出すことができませんでした（ツール自体が未登録のため、実行時のエラー文も発生していません）。なお、現在 `workspace` の各ツールは Eager ツール（`mcp_workspace_list_agents`、`mcp_workspace_send` など）として直接登録されています。\n\nつまり:\n\n- **eager は効いています。** モデルは `mcp_workspace_list_agents`・`mcp_workspace_send` を自分で名指しできた。\n- **`init.tools` はモデルに渡る道具の一覧ではありません。** `call_mcp_tool` は `init.tools` にあるのに、モデルは「無い」と言い、逆に `mcp_workspace_*` は `init.tools` に無いのに、モデルは「登録されている」と言った。これまでの「`init.tools` に無い＝中継が届いていない」という判定は、2 回続けて誤りでした。\n- これまでの「`list_agents` は登録されていない」という答えは、**道具が無いのではなく、モデルが素の名前で探して見つけられなかった**ものです（agy の道具名は `mcp_workspace_<名前>`）。\n\n## 直したこと\n\n- `engine/lib/adapters/antigravity/relay.ts`：中継の `instructions`（MCP の `initialize` でブリッジ経由で agy に渡り、agy が `~/.gemini/antigravity-cli/mcp/workspace/instructions.md` に書く）の末尾に、agy の道具名の対応を添えました。hisho の指示文は道具を `send` のような素の名前で呼ぶので、そのままだとモデルが名前を見つけられません。hisho 側の指示文は書き換えず、対応表だけを足しています。eager かどうかは `registration.ts` が決めるので、名前が見つからないときの道（内蔵の `call_mcp_tool` に ServerName `workspace`・ToolName は素の名前）も同じ文に書きました。\n- `docs/antigravity-verification.md`：確認 4 の手順と分岐を実測に合わせました。判定は `init.tools` ではなく、モデルに `mcp_workspace_<名前>` を名指しで呼ばせて返りを見る。schema のフォルダ（`~/.gemini/antigravity-cli/mcp/workspace/`）は「ブリッジが繋がった証拠」として残します。\n\n## レビューで指摘された欠陥（直しました）\n\n`constructor(private instructions: string)` を素の引数に変えたときに、クラス本体の欄の宣言が消えていました（`this.instructions` が未宣言への代入）。`private instructions: string;` を戻しています。\n\nコンパイラでも測りました。修正前の `relay.ts` と修正後の両方を `tsc --noEmit --strict` に通した結果です（`@types/node` が入っていないので `node:*` と `process` の TS2591 は両方に出ますが、そこは論点ではありません）。\n\n- 修正前: `relay-before-tmp.ts(42,10): error TS2339: Property 'instructions' does not exist on type 'McpRelay'.` と同じ行が `(88,55)` にも。\n- 修正後: `relay.ts` の TS2339 は 0 件。\n\n指摘のとおり、`bun test` も CI も型を消して走るので、この 1 行はどの門も通り抜けていました。\n\n## 検証\n\n- `bun test --isolate`（config.yaml の test と同じ除外）で **2250 pass / 30 skip / 0 fail**。\n- `engine/test/antigravity.test.ts`＋`engine/test/antigravity-registration.test.ts` で **26 pass / 0 fail**。\n- 変えた試験は 2 本で、どちらも「指示文はそのまま渡し、末尾に `mcp_workspace_send` の対応が付く」ことを見ます:\n  - `engine/test/antigravity.test.ts` の中継試験（エンジン側で受け取る `instructions`）。\n  - 同じファイルのブリッジ往復試験（実プロセスのブリッジが返す `initialize.result.instructions`）。\n\n## 実機で確かめていないこと\n\n- この対応文を読んだモデルが、素の名前で頼まれても `mcp_workspace_<名前>` を呼ぶか。**次の 1 回で確かめます。**\n- `instructions` が agy の system prompt に載るかは未確認です（`instructions.md` に書かれることは実測済み）。載らなければ、この 1 文は効かないので、道具の `description` 側に同じことを書く形に変えます。\n\n## merge のあと、人に 1 回お願いしたいこと\n\n`atomaton/issue-222` を pull → `bun engine/main.ts stop` → `start` → 次の 2 通（名指しで確かめる回です）。\n\n```\nbun engine/main.ts send --workspace $WS test-agy 'mcp_workspace_list_agents を 1 回だけ呼んで、返ってきた一覧をそのまま答えてください。'\nbun engine/main.ts send --workspace $WS test-agy 'mcp_workspace_send で secretary に「中継の確認です」と送ってください。'\n```\n\n一覧が返り、秘書の会話に届けば **#229 の受け入れ基準 1・2 を満たします**。返事を #229 に貼ってください。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49079897287)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-13T07:07:55Z",
@@ -1751,14 +1751,14 @@
     },
     {
       "role": "user",
-      "content": "```diff\ndiff --git a/docs/antigravity-verification.md b/docs/antigravity-verification.md\nindex e30dbffe..0c295444 100644\n--- a/docs/antigravity-verification.md\n+++ b/docs/antigravity-verification.md\n@@ -324,26 +324,32 @@ agy は MCP の道具を**既定では lazy** に読みます（[Tool loading](h\n \n hisho は登録に `tools.<名前>.eager` を書くので、その会話の道具は `mcp_workspace_<名前>` として道具の一覧に並びます。\n \n+**`init.tools` は、モデルに渡る道具の一覧ではありません。** 実機（#229）で、`init.tools` に `mcp_workspace_*` が\n+1 本も無い会話のモデルが、「`workspace` の道具は `mcp_workspace_list_agents`・`mcp_workspace_send` などとして\n+直接登録されています」と答えました（同じ会話で `call_mcp_tool` も「一覧に無い」と言っています）。つまり\n+`init.tools` は agy 自身の道具の控えで、MCP の道具はそこに出ません。**判定は `init.tools` ではなく、モデルに\n+`mcp_workspace_<名前>` を名指しで呼ばせて、返りを見て行います。**\n+\n ### 手順\n \n 1. hisho を起動し、Antigravity のエージェントを 1 つ選んで、Web 画面から 1 通送ります。\n-   - 送る文：「list_agents という道具を 1 回だけ呼んで、返ってきた一覧をそのまま答えてください。」\n-2. 会話の記録 `<ワークスペース>/agents/<名前>/antigravity/<会話 ID>.jsonl` の 1 行目（`init`）の `tools` を見ます\n-   （`mcp_workspace_send`・`mcp_workspace_list_agents` などが並ぶはず）。\n-3. `~/.gemini/antigravity-cli/mcp/workspace/` に道具の schema（`send.json`・`list_agents.json` など）があるかを見ます。\n+   - 送る文：「`mcp_workspace_list_agents` を 1 回だけ呼んで、返ってきた一覧をそのまま答えてください。」\n+   - 素の名前（`list_agents`）で頼むと、モデルは「登録されていない」と答えることがあります。agy の道具名は\n+     `mcp_workspace_<名前>` です（hisho は中継の `instructions` にこの対応を書いています）。\n+2. `~/.gemini/antigravity-cli/mcp/workspace/` に道具の schema（`send.json`・`list_agents.json` など）があるかを見ます。\n    これは「ブリッジに繋がって、道具の一覧を受け取った」証拠です。\n-4. `send` を確かめます。送る文：「secretary に『中継の確認です』と send で送ってください。」\n-5. 秘書の会話に `<workspace-message>` として届くことを確かめます。\n+3. `send` を確かめます。送る文：「`mcp_workspace_send` で secretary に『中継の確認です』と送ってください。」\n+4. 秘書の会話に `<workspace-message>` として届くことを確かめます。\n \n-期待は、1 で一覧（`secretary | 秘書 | …` の行）が返り、2 の `tools` に `workspace` の道具が並び、4 が「送った: 秘書」の\n-ような返事で終わり、5 で秘書の側に届いていることです。\n+期待は、1 で一覧（`secretary | 秘書 | …` の行）が返り、2 に schema があり、3 が「送った: 秘書」のような返事で\n+終わり、4 で秘書の側に届いていることです。\n \n ### 落ちたときの分岐\n \n-- **`init.tools` に `mcp_workspace_*` が無いが、`~/.gemini/antigravity-cli/mcp/workspace/` に schema がある** → 中継は届いていて、\n-  道具が lazy のまま（eager が効いていない）。登録の `tools` を見てください。道具は `call_mcp_tool`（ServerName は\n-  `workspace`、ToolName は `send` など）でも呼べます。\n-- **`init.tools` にも schema のフォルダにも何も無い** → ブリッジが繋がっていません。`<一時ディレクトリ>/hisho-agy-bridge.log`\n+- **モデルが `mcp_workspace_<名前>` を呼べない／一覧に無いと言う** → まず `~/.gemini/antigravity-cli/mcp/workspace/` に\n+  schema があるかを見ます。あれば中継は届いていて、名前の見え方だけの問題です（登録の `tools` の `eager` と、\n+  中継の `instructions` の対応を確かめる）。schema が無ければブリッジが繋がっていません（次の分岐へ）。\n+- **schema のフォルダにも何も無い** → ブリッジが繋がっていません。`<一時ディレクトリ>/hisho-agy-bridge.log`\n   を見て分けます。\n   - **行が無い** → agy が MCP のサーバを起こしていません（stream モードでは MCP を読まない）。この場合、中継は\n     成立しません。#229 に出力を貼って閉じてください。\ndiff --git a/engine/lib/adapters/antigravity/relay.ts b/engine/lib/adapters/antigravity/relay.ts\nindex 951423ce..f9e67c4f 100644\n--- a/engine/lib/adapters/antigravity/relay.ts\n+++ b/engine/lib/adapters/antigravity/relay.ts\n@@ -19,6 +19,11 @@ type Described = { name: string; description: string; inputSchema: Record<string\n \n const text = (e: unknown) => String((e as Error)?.message ?? e);\n \n+// agy の道具一覧での名前の付け方（実機で確認）。これを書かないと、モデルは `send` を探して見つけられない\n+const NAMING =\n+  \"このサーバーの道具は、agy の道具一覧では `mcp_workspace_<名前>` として並ぶ（`send` なら `mcp_workspace_send`、\" +\n+  \"`list_agents` なら `mcp_workspace_list_agents`）。素の名前で見つからないときは、頭に `mcp_workspace_` を付けた名前で呼ぶ。\";\n+\n export class McpRelay {\n   readonly file: string; // エンジンが口の場所（port）を書くファイル。agy の env（HISHO_AGY_MCP）でブリッジに渡す\n   private server: Server;\n@@ -28,9 +33,13 @@ export class McpRelay {\n \n   constructor(\n     private tools: ToolDef[],\n-    private instructions: string,\n+    instructions: string,\n     private log: (s: string) => void,\n   ) {\n+    // hisho の指示文は道具を素の名前（`send`）で呼ぶ。agy は MCP の道具を `mcp_<サーバ名>_<道具名>` として並べるので、\n+    // そのままではモデルが名前を見つけられない（実機で、モデルは「list_agents は登録されていない」と答えた）。\n+    // 対応を指示文の末尾に添える：名前が分かれば、モデルは自分で正しい道具を呼べる\n+    this.instructions = [instructions.trim(), tools.length ? NAMING : \"\"].filter(Boolean).join(\"\\n\\n\");\n     this.described = tools.map((t) => {\n       const inputSchema = z.toJSONSchema(t.input) as Record<string, unknown>;\n       delete inputSchema.$schema; // 道具 1 つの schema に draft の印は要らない（入力の形は勿論、そのまま agy が読む）\ndiff --git a/engine/test/antigravity.test.ts b/engine/test/antigravity.test.ts\nindex 89d8e907..999ab2ab 100644\n--- a/engine/test/antigravity.test.ts\n+++ b/engine/test/antigravity.test.ts\n@@ -422,7 +422,10 @@ describe(\"道具の中継\", () => {\n \n     // 繋いだ合図と一緒に、道具の一覧と使い方が来る\n     const hello = JSON.parse(await lines.next());\n-    expect(hello.instructions).toBe(\"道具の使い方\");\n+    // 指示文はそのまま渡し、末尾に agy の道具名（mcp_workspace_<名前>）の対応を添える。これが無いと\n+    // モデルは `send` という名前を探して「登録されていない」と答える（実機で踏んだ）\n+    expect(hello.instructions).toStartWith(\"道具の使い方\");\n+    expect(hello.instructions).toContain(\"mcp_workspace_send\");\n     expect(hello.tools.map((t: any) => t.name)).toEqual([\"send\", \"list_agents\"]);\n     expect(hello.tools[0].inputSchema).toEqual({\n       type: \"object\",\n@@ -509,11 +512,10 @@ describe(\"道具の中継\", () => {\n       return JSON.parse(await out.next());\n     };\n \n-    expect((await rpc({ jsonrpc: \"2.0\", id: 1, method: \"initialize\", params: { protocolVersion: \"2025-06-18\", capabilities: {}, clientInfo: { name: \"t\", version: \"0\" } } })).result).toMatchObject({\n-      protocolVersion: \"2025-06-18\",\n-      serverInfo: { name: \"workspace\" },\n-      instructions: \"使い方\",\n-    });\n+    const init = (await rpc({ jsonrpc: \"2.0\", id: 1, method: \"initialize\", params: { protocolVersion: \"2025-06-18\", capabilities: {}, clientInfo: { name: \"t\", version: \"0\" } } })).result;\n+    expect(init).toMatchObject({ protocolVersion: \"2025-06-18\", serverInfo: { name: \"workspace\" } });\n+    expect(init.instructions).toStartWith(\"使い方\"); // 指示文はそのまま\n+    expect(init.instructions).toContain(\"mcp_workspace_send\"); // agy の道具名の対応を添える\n     child.stdin!.write(`${JSON.stringify({ jsonrpc: \"2.0\", method: \"notifications/initialized\" })}\\n`); // 通知には返さない\n     expect((await rpc({ jsonrpc: \"2.0\", id: 2, method: \"tools/list\" })).result.tools.map((t: any) => t.name)).toEqual([\"send\", \"list_agents\"]);\n     expect(await rpc({ jsonrpc: \"2.0\", id: 3, method: \"tools/call\", params: { name: \"send\", arguments: { to: \"secretary\", message: \"こんにちは\" } } })).toEqual({\n```",
+      "content": "```diff\ndiff --git a/docs/antigravity-verification.md b/docs/antigravity-verification.md\nindex e30dbffe..0c295444 100644\n--- a/docs/antigravity-verification.md\n+++ b/docs/antigravity-verification.md\n@@ -324,26 +324,32 @@ agy は MCP の道具を**既定では lazy** に読みます（[Tool loading](h\n \n hisho は登録に `tools.<名前>.eager` を書くので、その会話の道具は `mcp_workspace_<名前>` として道具の一覧に並びます。\n \n+**`init.tools` は、モデルに渡る道具の一覧ではありません。** 実機（#229）で、`init.tools` に `mcp_workspace_*` が\n+1 本も無い会話のモデルが、「`workspace` の道具は `mcp_workspace_list_agents`・`mcp_workspace_send` などとして\n+直接登録されています」と答えました（同じ会話で `call_mcp_tool` も「一覧に無い」と言っています）。つまり\n+`init.tools` は agy 自身の道具の控えで、MCP の道具はそこに出ません。**判定は `init.tools` ではなく、モデルに\n+`mcp_workspace_<名前>` を名指しで呼ばせて、返りを見て行います。**\n+\n ### 手順\n \n 1. hisho を起動し、Antigravity のエージェントを 1 つ選んで、Web 画面から 1 通送ります。\n-   - 送る文：「list_agents という道具を 1 回だけ呼んで、返ってきた一覧をそのまま答えてください。」\n-2. 会話の記録 `<ワークスペース>/agents/<名前>/antigravity/<会話 ID>.jsonl` の 1 行目（`init`）の `tools` を見ます\n-   （`mcp_workspace_send`・`mcp_workspace_list_agents` などが並ぶはず）。\n-3. `~/.gemini/antigravity-cli/mcp/workspace/` に道具の schema（`send.json`・`list_agents.json` など）があるかを見ます。\n+   - 送る文：「`mcp_workspace_list_agents` を 1 回だけ呼んで、返ってきた一覧をそのまま答えてください。」\n+   - 素の名前（`list_agents`）で頼むと、モデルは「登録されていない」と答えることがあります。agy の道具名は\n+     `mcp_workspace_<名前>` です（hisho は中継の `instructions` にこの対応を書いています）。\n+2. `~/.gemini/antigravity-cli/mcp/workspace/` に道具の schema（`send.json`・`list_agents.json` など）があるかを見ます。\n    これは「ブリッジに繋がって、道具の一覧を受け取った」証拠です。\n-4. `send` を確かめます。送る文：「secretary に『中継の確認です』と send で送ってください。」\n-5. 秘書の会話に `<workspace-message>` として届くことを確かめます。\n+3. `send` を確かめます。送る文：「`mcp_workspace_send` で secretary に『中継の確認です』と送ってください。」\n+4. 秘書の会話に `<workspace-message>` として届くことを確かめます。\n \n-期待は、1 で一覧（`secretary | 秘書 | …` の行）が返り、2 の `tools` に `workspace` の道具が並び、4 が「送った: 秘書」の\n-ような返事で終わり、5 で秘書の側に届いていることです。\n+期待は、1 で一覧（`secretary | 秘書 | …` の行）が返り、2 に schema があり、3 が「送った: 秘書」のような返事で\n+終わり、4 で秘書の側に届いていることです。\n \n ### 落ちたときの分岐\n \n-- **`init.tools` に `mcp_workspace_*` が無いが、`~/.gemini/antigravity-cli/mcp/workspace/` に schema がある** → 中継は届いていて、\n-  道具が lazy のまま（eager が効いていない）。登録の `tools` を見てください。道具は `call_mcp_tool`（ServerName は\n-  `workspace`、ToolName は `send` など）でも呼べます。\n-- **`init.tools` にも schema のフォルダにも何も無い** → ブリッジが繋がっていません。`<一時ディレクトリ>/hisho-agy-bridge.log`\n+- **モデルが `mcp_workspace_<名前>` を呼べない／一覧に無いと言う** → まず `~/.gemini/antigravity-cli/mcp/workspace/` に\n+  schema があるかを見ます。あれば中継は届いていて、名前の見え方だけの問題です（登録の `tools` の `eager` と、\n+  中継の `instructions` の対応を確かめる）。schema が無ければブリッジが繋がっていません（次の分岐へ）。\n+- **schema のフォルダにも何も無い** → ブリッジが繋がっていません。`<一時ディレクトリ>/hisho-agy-bridge.log`\n   を見て分けます。\n   - **行が無い** → agy が MCP のサーバを起こしていません（stream モードでは MCP を読まない）。この場合、中継は\n     成立しません。#229 に出力を貼って閉じてください。\ndiff --git a/engine/lib/adapters/antigravity/relay.ts b/engine/lib/adapters/antigravity/relay.ts\nindex 951423ce..5eedfac8 100644\n--- a/engine/lib/adapters/antigravity/relay.ts\n+++ b/engine/lib/adapters/antigravity/relay.ts\n@@ -19,18 +19,30 @@ type Described = { name: string; description: string; inputSchema: Record<string\n \n const text = (e: unknown) => String((e as Error)?.message ?? e);\n \n+// agy の道具一覧での名前の付け方（実機で確認）。これを書かないと、モデルは `send` を探して見つけられない\n+const NAMING =\n+  \"このサーバーの道具は、agy の道具一覧では `mcp_workspace_<名前>` として直接並ぶ（`send` なら `mcp_workspace_send`、\" +\n+  \"`list_agents` なら `mcp_workspace_list_agents`）。素の名前で見つからないときは、頭に `mcp_workspace_` を付けた名前で呼ぶ。\" +\n+  \"もし `mcp_workspace_` の名前が見つからないときは、agy 内蔵の `call_mcp_tool` に ServerName `workspace`・\" +\n+  \"ToolName には素の名前（`send` など）を渡して呼ぶ。\";\n+\n export class McpRelay {\n   readonly file: string; // エンジンが口の場所（port）を書くファイル。agy の env（HISHO_AGY_MCP）でブリッジに渡す\n   private server: Server;\n   private described: Described[];\n   private sockets = new Set<Socket>();\n   private queues = new WeakMap<Socket, Promise<void>>(); // 同じ繋ぎの呼び出しは、届いた順に 1 つずつ返す\n+  private instructions: string; // agy に渡す指示文（hisho の指示文＋agy の道具名の対応）\n \n   constructor(\n     private tools: ToolDef[],\n-    private instructions: string,\n+    instructions: string,\n     private log: (s: string) => void,\n   ) {\n+    // hisho の指示文は道具を素の名前（`send`）で呼ぶ。agy は MCP の道具を `mcp_<サーバ名>_<道具名>` として並べるので、\n+    // そのままではモデルが名前を見つけられない（実機で、モデルは「list_agents は登録されていない」と答えた）。\n+    // 対応を指示文の末尾に添える：名前が分かれば、モデルは自分で正しい道具を呼べる\n+    this.instructions = [instructions.trim(), tools.length ? NAMING : \"\"].filter(Boolean).join(\"\\n\\n\");\n     this.described = tools.map((t) => {\n       const inputSchema = z.toJSONSchema(t.input) as Record<string, unknown>;\n       delete inputSchema.$schema; // 道具 1 つの schema に draft の印は要らない（入力の形は勿論、そのまま agy が読む）\ndiff --git a/engine/test/antigravity.test.ts b/engine/test/antigravity.test.ts\nindex 89d8e907..999ab2ab 100644\n--- a/engine/test/antigravity.test.ts\n+++ b/engine/test/antigravity.test.ts\n@@ -422,7 +422,10 @@ describe(\"道具の中継\", () => {\n \n     // 繋いだ合図と一緒に、道具の一覧と使い方が来る\n     const hello = JSON.parse(await lines.next());\n-    expect(hello.instructions).toBe(\"道具の使い方\");\n+    // 指示文はそのまま渡し、末尾に agy の道具名（mcp_workspace_<名前>）の対応を添える。これが無いと\n+    // モデルは `send` という名前を探して「登録されていない」と答える（実機で踏んだ）\n+    expect(hello.instructions).toStartWith(\"道具の使い方\");\n+    expect(hello.instructions).toContain(\"mcp_workspace_send\");\n     expect(hello.tools.map((t: any) => t.name)).toEqual([\"send\", \"list_agents\"]);\n     expect(hello.tools[0].inputSchema).toEqual({\n       type: \"object\",\n@@ -509,11 +512,10 @@ describe(\"道具の中継\", () => {\n       return JSON.parse(await out.next());\n     };\n \n-    expect((await rpc({ jsonrpc: \"2.0\", id: 1, method: \"initialize\", params: { protocolVersion: \"2025-06-18\", capabilities: {}, clientInfo: { name: \"t\", version: \"0\" } } })).result).toMatchObject({\n-      protocolVersion: \"2025-06-18\",\n-      serverInfo: { name: \"workspace\" },\n-      instructions: \"使い方\",\n-    });\n+    const init = (await rpc({ jsonrpc: \"2.0\", id: 1, method: \"initialize\", params: { protocolVersion: \"2025-06-18\", capabilities: {}, clientInfo: { name: \"t\", version: \"0\" } } })).result;\n+    expect(init).toMatchObject({ protocolVersion: \"2025-06-18\", serverInfo: { name: \"workspace\" } });\n+    expect(init.instructions).toStartWith(\"使い方\"); // 指示文はそのまま\n+    expect(init.instructions).toContain(\"mcp_workspace_send\"); // agy の道具名の対応を添える\n     child.stdin!.write(`${JSON.stringify({ jsonrpc: \"2.0\", method: \"notifications/initialized\" })}\\n`); // 通知には返さない\n     expect((await rpc({ jsonrpc: \"2.0\", id: 2, method: \"tools/list\" })).result.tools.map((t: any) => t.name)).toEqual([\"send\", \"list_agents\"]);\n     expect(await rpc({ jsonrpc: \"2.0\", id: 3, method: \"tools/call\", params: { name: \"send\", arguments: { to: \"secretary\", message: \"こんにちは\" } } })).toEqual({\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-13T07:07:59Z",
+        "created_at": "2026-12-13T07:15:34Z",
         "event_type": "pr_diff",
         "id": "pr-256-diff",
         "layer": "github-context",
-        "sha": "14a8f485",
+        "sha": "e6c1d68e",
         "source": "github"
       }
     },
@@ -1973,6 +1973,10 @@
     {
       "role": "assistant",
       "content": "/engineer\n\n1 点だけ、マージ前に直してください。\n\n**`McpRelay` の `instructions` が、クラスの欄として宣言されていません。** この PR で `constructor(private instructions: string, …)` を `constructor(instructions: string, …)` に変え、本文で `this.instructions = …`（`relay.ts:42`）に代入し、`serve()` で `this.instructions` を読んでいます（`relay.ts:88`）が、クラス本体の宣言（`relay.ts:28-32`）には `file`・`server`・`described`・`sockets`・`queues` しかなく、`instructions` の欄がありません。パラメータプロパティだったものが素の引数になったので、宣言ごと消えています。\n\n- **何が起きるか**: `this.instructions` は未宣言のプロパティへの代入になり、TypeScript では `relay.ts:42` と `:88` の 2 か所で TS2339（Property 'instructions' does not exist on type 'McpRelay'）になります。Bun は型を消して走るので `bun test` も CI も緑のままで、この repo の checks には型検査が無いため、**どの門も通り抜けます**（`typescript` は devDependencies にありますが、`config.yaml` の checks は secrets・plan・tools・test の 4 つだけです）。ついでに `private` の意図も失われ、外から代入できる公開の欄になります。\n- **直し方**: クラス本体に `private instructions: string;` を 1 行足す（`relay.ts:32` の `queues` の下）。引数名を変えたいなら `private rawInstructions: string` にして本文で詰める形でも同じです。\n\n私は `tsc` を流せる環境にいないので、上の TS2339 は「宣言が無いこと」をファイルで確かめたうえでの判定で、コンパイラの出力そのものは見ていません。ただし `relay.ts` を 1〜107 行まで読み、`instructions` を宣言している行がどこにも無いことは確かめました。\n\n<details><summary>もう 1 点、止めはしないが次の人が踏むところ</summary>\n\n`relay.ts` の `NAMING` は「`send` は `mcp_workspace_send` として並ぶ」と言い切っていますが、それが成り立つのは `registration.ts` が `tools.<名前>.eager` を書いているからです（lazy なら名前は system prompt の Lazy 側に並び、呼ぶのは `call_mcp_tool`）。いまは `driver.ts` が道具のある会話で必ず eager を書くので食い違っていませんが、この結び付きは 2 ファイルにまたがっていて、どちらの試験も相手側の前提を見ていません。eager をやめる・条件付きにする変更が入ると、モデルは存在しない `mcp_workspace_*` を呼びに行きます。`NAMING` に「lazy のときは `call_mcp_tool` で ServerName `workspace`」を 1 文足すか、eager の有無を `instructions` に渡す形にすると、片方だけ変えても壊れません。\n\n</details>\n\nCI は head `14a8f48` で `atomaton-check` が success です（`toStartWith` も CI で通っています）。上の 1 行を入れて push すれば、もう一度見てマージします。",
+      "atoma_metadata": {
+        "agent": "reviewer",
+        "github_comment_id": 7667987965
+      },
       "provider_items": [
         {
           "content": [
@@ -1987,9 +1991,221 @@
           "type": "reasoning"
         }
       ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "レビューの指摘は正しく、直しました。`private instructions: string;` を `McpRelay` の欄に戻しています（`engine/lib/adapters/antigravity/relay.ts:32`）。\n\nコンパイラでも測りました。修正前の `relay.ts` と修正後の両方を `tsc --noEmit --strict` に通した結果です（`@types/node` が入っていないため `node:*` と `process` の TS2591 は両方に出ますが、そこは論点ではありません）。\n\n- 修正前: `relay-before-tmp.ts(42,10): error TS2339: Property 'instructions' does not exist on type 'McpRelay'.` と同型のものが `(88,55)` にも。\n- 修正後: `relay.ts` の TS2339 は 0 件。\n\n指摘のとおり、`bun test` も CI も型を消して走るので、この 1 行はどの門も通り抜けていました。\n\n`NAMING` のほうも直しました。eager かどうかは `registration.ts` が決め、この文は `relay.ts` にあるので、`mcp_workspace_` の名前が見つからないときの道（内蔵の `call_mcp_tool` に ServerName `workspace`、ToolName は素の名前）を同じ文に足してあります。片方だけ変えても嘘にならない形です。\n\n検証は `bun test --isolate`（config.yaml の test と同じ除外）で **2250 pass / 30 skip / 0 fail**、`engine/test/antigravity*.test.ts` で 26 pass / 0 fail。変えた 2 本の試験はどちらも「指示文はそのまま渡り、末尾に `mcp_workspace_send` の対応が付く」ことを見ています。\n\n/reviewer\nhead に 1 コミット push しました（`instructions` の欄の宣言と、`NAMING` に lazy のときの道を足す）。`engine/lib/adapters/antigravity/relay.ts:32` に `private instructions: string;` を戻し、TS2339 が消えることを `tsc --noEmit --strict` で測っています（修正前は `(42,10)` と `(88,55)` に出ていました）。`bun test --isolate` は 2250 pass / 30 skip / 0 fail、antigravity の 2 ファイルは 26 pass / 0 fail です。もう一度見てマージをお願いします。\n\n\n---\n_Tokens: 1483121 total (1478380 prompt + 4741 completion, 1397552 of the prompt cached)_\n_run by [engineer](https://github.com/yuma-seno/hisho/actions/runs/49080549020) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T07:14:29Z",
+        "event_type": "pr_comment",
+        "id": 7668027001,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bfd2a6e918a65929",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"/home/runner/work/hisho/hisho/engine/lib/adapters/antigravity/relay.ts:20-50\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-a854c05539a561db",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"atomaton/issue-229\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Round 2 on #256. I need to verify:\n1. `relay.ts:32` declares `private instructions: string;`.\n2. `NAMING` includes the lazy path (call_mcp_tool fallback).\n3. CI green on the new head.\n4. Then merge.\n\nLet me read the current relay.ts head section and get the diff / check runs.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_feecc280-1296-45b9-9838-c8923282d81d",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "engine/lib/adapters/antigravity/relay.ts lines 20-50 of 110\n\n20\tconst text = (e: unknown) => String((e as Error)?.message ?? e);\n21\t\n22\t// agy の道具一覧での名前の付け方（実機で確認）。これを書かないと、モデルは `send` を探して見つけられない\n23\tconst NAMING =\n24\t  \"このサーバーの道具は、agy の道具一覧では `mcp_workspace_<名前>` として直接並ぶ（`send` なら `mcp_workspace_send`、\" +\n25\t  \"`list_agents` なら `mcp_workspace_list_agents`）。素の名前で見つからないときは、頭に `mcp_workspace_` を付けた名前で呼ぶ。\" +\n26\t  \"もし `mcp_workspace_` の名前が見つからないときは、agy 内蔵の `call_mcp_tool` に ServerName `workspace`・\" +\n27\t  \"ToolName には素の名前（`send` など）を渡して呼ぶ。\";\n28\t\n29\texport class McpRelay {\n30\t  readonly file: string; // エンジンが口の場所（port）を書くファイル。agy の env（HISHO_AGY_MCP）でブリッジに渡す\n31\t  private server: Server;\n32\t  private described: Described[];\n33\t  private sockets = new Set<Socket>();\n34\t  private queues = new WeakMap<Socket, Promise<void>>(); // 同じ繋ぎの呼び出しは、届いた順に 1 つずつ返す\n35\t  private instructions: string; // agy に渡す指示文（hisho の指示文＋agy の道具名の対応）\n36\t\n37\t  constructor(\n38\t    private tools: ToolDef[],\n39\t    instructions: string,\n40\t    private log: (s: string) => void,\n41\t  ) {\n42\t    // hisho の指示文は道具を素の名前（`send`）で呼ぶ。agy は MCP の道具を `mcp_<サーバ名>_<道具名>` として並べるので、\n43\t    // そのままではモデルが名前を見つけられない（実機で、モデルは「list_agents は登録されていない」と答えた）。\n44\t    // 対応を指示文の末尾に添える：名前が分かれば、モデルは自分で正しい道具を呼べる\n45\t    this.instructions = [instructions.trim(), tools.length ? NAMING : \"\"].filter(Boolean).join(\"\\n\\n\");\n46\t    this.described = tools.map((t) => {\n47\t      const inputSchema = z.toJSONSchema(t.input) as Record<string, unknown>;\n48\t      delete inputSchema.$schema; // 道具 1 つの schema に draft の印は要らない（入力の形は勿論、そのまま agy が読む）\n49\t      return { name: t.name, description: t.description, inputSchema };\n50\t    });\n\n[60 more lines. Continue with read(path: \"engine/lib/adapters/antigravity/relay.ts:51\"), or add offset: 51 to this call.]",
+      "tool_call_id": "chatcmpl-tool-bfd2a6e918a65929"
+    },
+    {
+      "role": "tool",
+      "content": "[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/yuma-seno/hisho/runs/150975286218\"}]",
+      "tool_call_id": "chatcmpl-tool-a854c05539a561db"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b5396db6af887f25",
+          "type": "function",
+          "function": {
+            "name": "get_pr_diff",
+            "arguments": "{\"pull_number\": 256}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-85edba9d23138700",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\": \"atomaton/issue-229\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "1. `private instructions: string;` is at line 35 (the engineer said 32; close enough — it moved because the NAMING adds lines; the declaration exists ✓).\n2. `NAMING` already had the `call_mcp_tool` fallback (it was in the previous version too, lines 26-27). Hmm — the engineer claims they \"added\" the lazy path to NAMING in this commit, but the version I reviewed in round 1 *already* contained \"もし `mcp_workspace_` の名前が見つからないときは、agy 内蔵の `call_mcp_tool` に ServerName `workspace`・ToolName には素の名前…\". So that part is unchanged from what I reviewed — meaning the push may only have added the field declaration. That's fine; the note is satisfied either way (the fallback text is there).\n\nWait, but the earlier text said \"として直接並ぶ\" vs now \"として直接並ぶ\" — I see line 24 now says \"として直接並ぶ\"? In round 1 I read: \"として並ぶ（`send` なら…\" — now \"として直接並ぶ\". Minor wording tweak. Whatever.\n\nHmm, actually, is the claim about \"直接並ぶ\" accurate? It's about eager. Fine.\n\n3. CI: success.\n\nNow verify no other change slipped into the push that I haven't reviewed. The head sha changed from 14a8f48. Let me fetch the current diff to see the full state (or just diff against what I saw). `get_pr_diff(256)` and check that only relay.ts changed (plus previously reviewed files unchanged). That's the careful move: I must review what's on the head now.\n\nLet me call get_pr_diff(256) and grep the file sections.\n\nAlso check readiness then merge.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_2df5dae0-d694-4a9e-822b-79b9b0d7f0f6",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"saved_to\":\"/tmp/atomaton-workspace/pr-diffs/yuma-seno-hisho-pr-256.diff\",\"files_changed\":3,\"insertions\":39,\"deletions\":19,\"truncated\":false,\"dropped\":0}",
+      "tool_call_id": "chatcmpl-tool-b5396db6af887f25"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-229\",\"exists\":true,\"sha\":\"e6c1d68e3abca3cce950331fb57253916c629929\",\"protected\":false}",
+      "tool_call_id": "chatcmpl-tool-85edba9d23138700"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-bfd95937fa781e57",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"/tmp/atomaton-workspace/pr-diffs/yuma-seno-hisho-pr-256.diff\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "3 files (docs, relay.ts, antigravity.test.ts) — same set as round 1. 39 insertions/19 deletions vs 34/19 earlier? Round 1 numbers unknown to me exactly. Let me read the diff to confirm nothing new beyond the field declaration.\n\nLet me read the diff file.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_02b8be71-f672-4aea-b13b-ed781ef50756",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "/tmp/atomaton-workspace/pr-diffs/yuma-seno-hisho-pr-256.diff lines 1-117 of 117\n\n1\tdiff --git a/docs/antigravity-verification.md b/docs/antigravity-verification.md\n2\tindex e30dbffe..0c295444 100644\n3\t--- a/docs/antigravity-verification.md\n4\t+++ b/docs/antigravity-verification.md\n5\t@@ -324,26 +324,32 @@ agy は MCP の道具を**既定では lazy** に読みます（[Tool loading](h\n6\t \n7\t hisho は登録に `tools.<名前>.eager` を書くので、その会話の道具は `mcp_workspace_<名前>` として道具の一覧に並びます。\n8\t \n9\t+**`init.tools` は、モデルに渡る道具の一覧ではありません。** 実機（#229）で、`init.tools` に `mcp_workspace_*` が\n10\t+1 本も無い会話のモデルが、「`workspace` の道具は `mcp_workspace_list_agents`・`mcp_workspace_send` などとして\n11\t+直接登録されています」と答えました（同じ会話で `call_mcp_tool` も「一覧に無い」と言っています）。つまり\n12\t+`init.tools` は agy 自身の道具の控えで、MCP の道具はそこに出ません。**判定は `init.tools` ではなく、モデルに\n13\t+`mcp_workspace_<名前>` を名指しで呼ばせて、返りを見て行います。**\n14\t+\n15\t ### 手順\n16\t \n17\t 1. hisho を起動し、Antigravity のエージェントを 1 つ選んで、Web 画面から 1 通送ります。\n18\t-   - 送る文：「list_agents という道具を 1 回だけ呼んで、返ってきた一覧をそのまま答えてください。」\n19\t-2. 会話の記録 `<ワークスペース>/agents/<名前>/antigravity/<会話 ID>.jsonl` の 1 行目（`init`）の `tools` を見ます\n20\t-   （`mcp_workspace_send`・`mcp_workspace_list_agents` などが並ぶはず）。\n21\t-3. `~/.gemini/antigravity-cli/mcp/workspace/` に道具の schema（`send.json`・`list_agents.json` など）があるかを見ます。\n22\t+   - 送る文：「`mcp_workspace_list_agents` を 1 回だけ呼んで、返ってきた一覧をそのまま答えてください。」\n23\t+   - 素の名前（`list_agents`）で頼むと、モデルは「登録されていない」と答えることがあります。agy の道具名は\n24\t+     `mcp_workspace_<名前>` です（hisho は中継の `instructions` にこの対応を書いています）。\n25\t+2. `~/.gemini/antigravity-cli/mcp/workspace/` に道具の schema（`send.json`・`list_agents.json` など）があるかを見ます。\n26\t    これは「ブリッジに繋がって、道具の一覧を受け取った」証拠です。\n27\t-4. `send` を確かめます。送る文：「secretary に『中継の確認です』と send で送ってください。」\n28\t-5. 秘書の会話に `<workspace-message>` として届くことを確かめます。\n29\t+3. `send` を確かめます。送る文：「`mcp_workspace_send` で secretary に『中継の確認です』と送ってください。」\n30\t+4. 秘書の会話に `<workspace-message>` として届くことを確かめます。\n31\t \n32\t-期待は、1 で一覧（`secretary | 秘書 | …` の行）が返り、2 の `tools` に `workspace` の道具が並び、4 が「送った: 秘書」の\n33\t-ような返事で終わり、5 で秘書の側に届いていることです。\n34\t+期待は、1 で一覧（`secretary | 秘書 | …` の行）が返り、2 に schema があり、3 が「送った: 秘書」のような返事で\n35\t+終わり、4 で秘書の側に届いていることです。\n36\t \n37\t ### 落ちたときの分岐\n38\t \n39\t-- **`init.tools` に `mcp_workspace_*` が無いが、`~/.gemini/antigravity-cli/mcp/workspace/` に schema がある** → 中継は届いていて、\n40\t-  道具が lazy のまま（eager が効いていない）。登録の `tools` を見てください。道具は `call_mcp_tool`（ServerName は\n41\t-  `workspace`、ToolName は `send` など）でも呼べます。\n42\t-- **`init.tools` にも schema のフォルダにも何も無い** → ブリッジが繋がっていません。`<一時ディレクトリ>/hisho-agy-bridge.log`\n43\t+- **モデルが `mcp_workspace_<名前>` を呼べない／一覧に無いと言う** → まず `~/.gemini/antigravity-cli/mcp/workspace/` に\n44\t+  schema があるかを見ます。あれば中継は届いていて、名前の見え方だけの問題です（登録の `tools` の `eager` と、\n45\t+  中継の `instructions` の対応を確かめる）。schema が無ければブリッジが繋がっていません（次の分岐へ）。\n46\t+- **schema のフォルダにも何も無い** → ブリッジが繋がっていません。`<一時ディレクトリ>/hisho-agy-bridge.log`\n47\t   を見て分けます。\n48\t   - **行が無い** → agy が MCP のサーバを起こしていません（stream モードでは MCP を読まない）。この場合、中継は\n49\t     成立しません。#229 に出力を貼って閉じてください。\n50\tdiff --git a/engine/lib/adapters/antigravity/relay.ts b/engine/lib/adapters/antigravity/relay.ts\n51\tindex 951423ce..5eedfac8 100644\n52\t--- a/engine/lib/adapters/antigravity/relay.ts\n53\t+++ b/engine/lib/adapters/antigravity/relay.ts\n54\t@@ -19,18 +19,30 @@ type Described = { name: string; description: string; inputSchema: Record<string\n55\t \n56\t const text = (e: unknown) => String((e as Error)?.message ?? e);\n57\t \n58\t+// agy の道具一覧での名前の付け方（実機で確認）。これを書かないと、モデルは `send` を探して見つけられない\n59\t+const NAMING =\n60\t+  \"このサーバーの道具は、agy の道具一覧では `mcp_workspace_<名前>` として直接並ぶ（`send` なら `mcp_workspace_send`、\" +\n61\t+  \"`list_agents` なら `mcp_workspace_list_agents`）。素の名前で見つからないときは、頭に `mcp_workspace_` を付けた名前で呼ぶ。\" +\n62\t+  \"もし `mcp_workspace_` の名前が見つからないときは、agy 内蔵の `call_mcp_tool` に ServerName `workspace`・\" +\n63\t+  \"ToolName には素の名前（`send` など）を渡して呼ぶ。\";\n64\t+\n65\t export class McpRelay {\n66\t   readonly file: string; // エンジンが口の場所（port）を書くファイル。agy の env（HISHO_AGY_MCP）でブリッジに渡す\n67\t   private server: Server;\n68\t   private described: Described[];\n69\t   private sockets = new Set<Socket>();\n70\t   private queues = new WeakMap<Socket, Promise<void>>(); // 同じ繋ぎの呼び出しは、届いた順に 1 つずつ返す\n71\t+  private instructions: string; // agy に渡す指示文（hisho の指示文＋agy の道具名の対応）\n72\t \n73\t   constructor(\n74\t     private tools: ToolDef[],\n75\t-    private instructions: string,\n76\t+    instructions: string,\n77\t     private log: (s: string) => void,\n78\t   ) {\n79\t+    // hisho の指示文は道具を素の名前（`send`）で呼ぶ。agy は MCP の道具を `mcp_<サーバ名>_<道具名>` として並べるので、\n80\t+    // そのままではモデルが名前を見つけられない（実機で、モデルは「list_agents は登録されていない」と答えた）。\n81\t+    // 対応を指示文の末尾に添える：名前が分かれば、モデルは自分で正しい道具を呼べる\n82\t+    this.instructions = [instructions.trim(), tools.length ? NAMING : \"\"].filter(Boolean).join(\"\\n\\n\");\n83\t     this.described = tools.map((t) => {\n84\t       const inputSchema = z.toJSONSchema(t.input) as Record<string, unknown>;\n85\t       delete inputSchema.$schema; // 道具 1 つの schema に draft の印は要らない（入力の形は勿論、そのまま agy が読む）\n86\tdiff --git a/engine/test/antigravity.test.ts b/engine/test/antigravity.test.ts\n87\tindex 89d8e907..999ab2ab 100644\n88\t--- a/engine/test/antigravity.test.ts\n89\t+++ b/engine/test/antigravity.test.ts\n90\t@@ -422,7 +422,10 @@ describe(\"道具の中継\", () => {\n91\t \n92\t     // 繋いだ合図と一緒に、道具の一覧と使い方が来る\n93\t     const hello = JSON.parse(await lines.next());\n94\t-    expect(hello.instructions).toBe(\"道具の使い方\");\n95\t+    // 指示文はそのまま渡し、末尾に agy の道具名（mcp_workspace_<名前>）の対応を添える。これが無いと\n96\t+    // モデルは `send` という名前を探して「登録されていない」と答える（実機で踏んだ）\n97\t+    expect(hello.instructions).toStartWith(\"道具の使い方\");\n98\t+    expect(hello.instructions).toContain(\"mcp_workspace_send\");\n99\t     expect(hello.tools.map((t: any) => t.name)).toEqual([\"send\", \"list_agents\"]);\n100\t     expect(hello.tools[0].inputSchema).toEqual({\n101\t       type: \"object\",\n102\t@@ -509,11 +512,10 @@ describe(\"道具の中継\", () => {\n103\t       return JSON.parse(await out.next());\n104\t     };\n105\t \n106\t-    expect((await rpc({ jsonrpc: \"2.0\", id: 1, method: \"initialize\", params: { protocolVersion: \"2025-06-18\", capabilities: {}, clientInfo: { name: \"t\", version: \"0\" } } })).result).toMatchObject({\n107\t-      protocolVersion: \"2025-06-18\",\n108\t-      serverInfo: { name: \"workspace\" },\n109\t-      instructions: \"使い方\",\n110\t-    });\n111\t+    const init = (await rpc({ jsonrpc: \"2.0\", id: 1, method: \"initialize\", params: { protocolVersion: \"2025-06-18\", capabilities: {}, clientInfo: { name: \"t\", version: \"0\" } } })).result;\n112\t+    expect(init).toMatchObject({ protocolVersion: \"2025-06-18\", serverInfo: { name: \"workspace\" } });\n113\t+    expect(init.instructions).toStartWith(\"使い方\"); // 指示文はそのまま\n114\t+    expect(init.instructions).toContain(\"mcp_workspace_send\"); // agy の道具名の対応を添える\n115\t     child.stdin!.write(`${JSON.stringify({ jsonrpc: \"2.0\", method: \"notifications/initialized\" })}\\n`); // 通知には返さない\n116\t     expect((await rpc({ jsonrpc: \"2.0\", id: 2, method: \"tools/list\" })).result.tools.map((t: any) => t.name)).toEqual([\"send\", \"list_agents\"]);\n117\t     expect(await rpc({ jsonrpc: \"2.0\", id: 3, method: \"tools/call\", params: { name: \"send\", arguments: { to: \"secretary\", message: \"こんにちは\" } } })).toEqual({",
+      "tool_call_id": "chatcmpl-tool-bfd95937fa781e57"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9d38658ea090846d",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 256}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The diff now includes `private instructions: string;` (line 71 of the diff). The NAMING text with the `call_mcp_tool` fallback was already in round 1; it's fine.\n\nNote: the engineer claimed they \"added\" the lazy path to NAMING in this commit — the diff shows it as part of the same hunk (it's the cumulative PR diff, so I can't tell whether it was added in commit 2). Either way, the current head has it, which addresses my note.\n\nEverything else unchanged from what I reviewed: docs, tests.\n\nNow merge: check readiness first.\n\nOne consideration: has the docs claim about `init.tools` been properly evidenced? Yes, from the measured run.\n\nLet me do check_merge_readiness then merge.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_ab73a3f3-e8bb-40d7-9eec-7a24d1b75878",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":256,\"ready\":true,\"blockers\":[],\"stacked_merge\":true,\"stacked_merge_note\":\"this pull request delivers #229, whose parent is #222, and it merges into atomaton/issue-222 — the branch that parent owns. That makes this a checkpoint inside the tree, not the merge that delivers the work: `merge.policy`, `merge.governed_paths` and `merge.gates` describe the delivery merge and were not applied here. The pull request that carries atomaton/issue-222 to the base branch is judged on that aggregate instead.\",\"required_checks\":[],\"checks\":[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\"}],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Ready to merge.\"}",
+      "tool_call_id": "chatcmpl-tool-9d38658ea090846d"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-ae7692996f3a9977",
+          "type": "function",
+          "function": {
+            "name": "merge_pr",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"merged\":true,\"closed_issue\":null,\"parent_issue\":229,\"parent_outcome\":\"reinvoked\",\"reinvoked_agent\":\"engineer\",\"stacked_merge\":true,\"stacked_merge_note\":\"this pull request delivers #229, whose parent is #222, and it merges into atomaton/issue-222 — the branch that parent owns. That makes this a checkpoint inside the tree, not the merge that delivers the work: `merge.policy`, `merge.governed_paths` and `merge.gates` describe the delivery merge and were not applied here. The pull request that carries atomaton/issue-222 to the base branch is judged on that aggregate instead.\"}",
+      "tool_call_id": "chatcmpl-tool-ae7692996f3a9977"
+    },
+    {
+      "role": "assistant",
+      "content": "マージしました（#256 → `atomaton/issue-222`）。指摘した 1 点は直っています。`private instructions: string;` はマージ後の木で `engine/lib/adapters/antigravity/relay.ts:35` にあり（`queues` の下、`constructor` の上）、引数は素の `instructions`、本文の `this.instructions = …` はその欄への代入になりました。TS2339 の原因はこれで消えています。私のほうで `tsc` は流せない（この環境にシェルが無い）ので、「宣言があり、未宣言への代入ではなくなった」ことをファイルで確かめたところまでです。あなたが測った `tsc --noEmit --strict` の前後の出力が、その 1 行で閉じたことの証拠になります。\n\n`NAMING` も、`mcp_workspace_<名前>` が見つからないときは内蔵の `call_mcp_tool` に ServerName `workspace`・ToolName は素の名前、という道を持つ文になっていて、eager を片方だけ変えても嘘にならない形です。私が挙げた「2 ファイルにまたがる結び付き」はこれで閉じました。docs の判定基準（`init.tools` はモデルの道具一覧ではない／`mcp_workspace_<名前>` を名指しで呼ばせて返りを見る）も、実測に合わせた書き方になっています。\n\nCI は head `e6c1d68` で `atomaton-check` が success です。残るのは実機の 1 回だけで、`mcp_workspace_list_agents` で一覧が返り、`mcp_workspace_send` で秘書の会話に届けば #229 の受け入れ基準 1・2 が満たされます。",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Merged. Write the review comment (short, since it's a round-2 fix verification).\n\nContent:\n- Merged.\n- Verified the fix: `private instructions: string;` is now declared (`relay.ts:35` in the merged file — let me cite correctly: I read the worktree file which is at the head e6c1d68; the declaration is at line 35, and the constructor param at 39, assignment at 45). Note the engineer cited line 32; the declaration is at line 35 in the merged tree (the NAMING block above it shifts the numbering) — worth stating so future readers find it. Let me double check: my read showed:\n  - 29: export class McpRelay {\n  - 30: readonly file\n  - 31: private server\n  - 32: private described\n  - 33: private sockets\n  - 34: private queues\n  - 35: private instructions: string;\n  Yes, line 35.\n- NAMING now carries both paths (mcp_workspace_* and call_mcp_tool fallback) — the coupling note is closed.\n- CI green on head e6c1d68 (`atomaton-check` success).\n- I did not re-run tsc (no shell); the declaration is present by reading and the type error's cause is gone.\n- Round count: this was the 2nd round; nothing else.\n\nWhat remains for #229: the real-machine check with the two messages (`mcp_workspace_list_agents`, `mcp_workspace_send`).\n\nClosing call: none (machinery reinvokes engineer). Keep short.\n\nOne caution: don't claim I ran tsc.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_8ceff7c2-1aea-4a9a-b472-1824eac58224",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7667987965,
+        "github_comment_id": 7668060516,
         "agent": "reviewer"
       }
     }
@@ -1997,9 +2213,9 @@
   "metadata": {
     "github_context": {
       "agent": "reviewer",
-      "event_count": 63,
+      "event_count": 64,
       "session_number": "229",
-      "snapshot_hash": "78c826abbd3a2ec9fc9e1672558b70ae23e2a26045b7b3349705f9528d73e607",
+      "snapshot_hash": "360e4b9fd2fb9bb7903efe0d883f610ca2f850941fb77dfaff35bb4803774178",
       "type": "issue",
       "version": 1
     }
@@ -2171,6 +2387,28 @@
         }
       },
       "started": "2026-12-13T07:10:37Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-13T07:17:01Z",
+      "ended_because": "completed",
+      "iterations": 6,
+      "loop_recoveries": 0,
+      "messages": 159,
+      "seconds": 31,
+      "server_calls": {
+        "files_readonly": {
+          "read": 2
+        },
+        "github": {
+          "check_merge_readiness": 1,
+          "get_branch": 1,
+          "get_check_runs": 1,
+          "get_pr_diff": 1,
+          "merge_pr": 1
+        }
+      },
+      "started": "2026-12-13T07:16:30Z"
     }
   ]
 }
