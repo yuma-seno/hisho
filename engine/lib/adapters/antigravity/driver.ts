@@ -4,12 +4,17 @@
 // hisho の道具は、このプロセスの中ではなく、agy が stdio で起こす橋（mcp-bridge.ts）から localhost の端点（mcp-endpoint.ts）に届く。
 // 会話ごとのトークンで結び付けるので、agy や橋が名乗る名前では道具を選べない
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
+import { fileURLToPath } from "node:url";
 import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from "../../core/ports.ts";
 import { findAgy, type AgyResult } from "./agy-path.ts";
 import { EFFORTS, MODEL_RE, type AntigravityConfig } from "./definition.ts";
 import type { AntigravityBridge, BridgeHandle } from "./mcp-endpoint.ts";
 import { agyConversationIn, appendLine, findTranscript, newReadState, readTranscript as readConv, seenInTranscript, transcriptIn, type ReadState } from "./transcript.ts";
+
 
 // ---------------- 画面に出す名前 ----------------
 
@@ -91,7 +96,8 @@ class AgySession implements RuntimeSession {
     // 続きでは、前に同じ会話で届いているので前置きしない
     this.intro = prev ? "" : [spec.instructions, spec.toolInstructions].filter((s) => s.trim()).join("\n\n");
     // 既定では渡さない：渡すとすべての道具が承認なしで動き、hishoHome への書き込みを断る制約も無くなる。
-    // 明示されたときだけ渡す（そのときの保護は、agy 側の deny ルールだけ。まだ書いていない）
+    // 明示されたときだけ渡す。agy の deny はこのフラグに勝たない（docs/antigravity-verification.md の確認 2）ので、
+    // このとき hishoHome を守る手立ては無い（docs に明記。claude-code の version-guard に当たるものは agy に無い）
     if (cfg.skipPermissions === true) args.push("--dangerously-skip-permissions");
     const found = find();
     let child: Spawned;
@@ -188,6 +194,7 @@ class AgySession implements RuntimeSession {
     if (this.closed) return;
     this.killing = true;
     this.procs.kill();
+    this.releaseBridge();
     const ids = this.turn;
     this.turn = [];
     this.awaiting = [];
@@ -200,6 +207,7 @@ class AgySession implements RuntimeSession {
   close() {
     this.closed = true;
     this.procs.kill();
+    this.releaseBridge();
     try {
       this.child?.stdin?.end();
     } catch {}
@@ -207,6 +215,7 @@ class AgySession implements RuntimeSession {
   }
 
   private onExit(code: number | null) {
+    this.releaseBridge(); // agy が終わったら、この会話の中継の口も閉じる
     if (this.ended) return;
     if (this.killing || this.closed) return this.finish();
     if (code) {

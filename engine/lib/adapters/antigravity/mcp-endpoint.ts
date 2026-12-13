@@ -42,8 +42,10 @@ function writeRegistration(path: string, entry: unknown) {
   if (existsSync(path)) {
     const text = readFileSync(path, "utf8");
     if (text.trim()) {
+      // 先頭の BOM は剥がす：PowerShell 5.1 の `Set-Content -Encoding UTF8` は BOM を書き、JSON.parse は
+      // それを受け付けない（実機で踏んだ。Windows の利用者の設定ファイルは BOM 付きになりうる）
       try {
-        cfg = JSON.parse(text);
+        cfg = JSON.parse(text.replace(/^\uFEFF/, ""));
       } catch {
         throw new Error(`JSON として読めないので触らない: ${path}`);
       }

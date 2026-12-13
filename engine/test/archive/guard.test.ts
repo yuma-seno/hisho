@@ -90,16 +90,21 @@ describe("プロセスの印", () => {
     }
   });
 
+  // 本物の子プロセスを起こして ps に尋ねていたが、通しで流すとこの試験だけが返ってこなくなった（5 秒でも
+  // 30 秒でも。単独では 25 回流して 1 度も落ちない）。持ち主のコマンドラインを固定すれば、同じことを
+  // 子プロセス無しで確かめられる（1 つ前の試験と同じやり方）
   test("同じ印を取る入口が複数あるときは、目印を配列で渡す（どれかに当たれば持ち主は生きている。別の入口の持ち主の印を、使い回しと取り違えて奪わない）", () => {
     const p = join(DATA_DIR, "guard-test2.pid");
-    // 持ち主：コマンドラインに目印（2 つ目の入口の名前）がある、生きているプロセス
-    const owner = Bun.spawn([process.execPath, "-e", "setTimeout(() => {}, 30000)", "other-job.ts"], { stdout: "ignore", stderr: "ignore" });
+    const spy = spyOn(os, "commandLine").mockReturnValue("other-job.ts --wait"); // 2 つ目の入口の名前を含む
     try {
-      writeFileSync(p, String(owner.pid));
+      writeFileSync(p, String(process.ppid)); // 生きているが、collector.ts ではないプロセス
       expect(acquire(p, ["collector.ts", "other-job.ts"])).toBe(false); // 2 つ目に当たる → 持ち主は生きている。譲る
-      expect(holder(p)).toBe(owner.pid);
+      expect(holder(p)).toBe(process.ppid);
+      // 目印に当たらなければ pid の使い回しとみなして取り直す（配列を渡すことが、何にでも譲ることではない）
+      expect(acquire(p, ["collector.ts"])).toBe(true);
+      expect(holder(p)).toBe(process.pid);
     } finally {
-      owner.kill();
+      spy.mockRestore();
       rmSync(p, { force: true });
     }
   });

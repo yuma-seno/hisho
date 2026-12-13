@@ -4,6 +4,8 @@
 
 `agy` とサインイン済みのアカウントが要るので、pull request の checks では実行できません。**merge のあと、人が 1 回だけ実行してください。** 結果は #213 のコメントに貼ります（[結果の記録](#結果の記録)に貼り付け用の表があります）。
 
+確認 1〜3 は print モード（`agy -p`）の話です。hisho が使う stream モードで中継が載るかは、末尾の確認 4 で、中継が merge されたあとに確かめます。確認 4 の結果はこの issue（#222）のコメントに貼ってください。
+
 3 つの確認は独立です。1 つ落ちても残りを続けてください。落ちた確認が効く先は、それぞれ別のリーフです。ただし確認 3 を判定できるのは、確認 1 の原因が残っていないときだけです。順番に流し、確認 1 の分岐を先に片付けます。
 
 以下は bash で書いています。Windows は Git Bash でそのまま流せます。PowerShell なら `export X=` を `$env:X =` に読み替えてください。置き場所の `<...>` は、その機械の絶対パスに置き換えます。
@@ -289,6 +291,43 @@ cd "$B"; agy -p "agy-check の ping を 1 回呼んでください。" --output-
 - A から呼べない → workspace のファイルが print モードで読まれていない。
 - B からも呼べる → workspace のファイルがほかのワークスペースにも効いている。置き場所として当てにできません。
 
+## 確認 4：hisho の道具の中継（stream モード）
+
+確認 1〜3 は print モード（`agy -p`）で確かめました。hisho が動かすのは stream モード（`--input-format stream-json`）で、
+こちらで MCP が読まれるかは、hisho から 1 ターン流すまで分かりません。中継（#229）を入れたあとに、人が 1 回だけ確かめます。
+
+### 中継の形（main に載っている実装。`mcp-endpoint.ts`・`mcp-bridge.ts`）
+
+- hisho は、Antigravity のエージェントの会話を最初に起こすときに、agy の global の設定に 1 項目を書きます。
+  冪等で、利用者の項目は消しません。読めない（JSON が壊れている）ファイルは触らず、理由をエージェントの記録に残します。
+  - `~/.gemini/config/mcp_config.json`：MCP サーバ `hisho-bridge`。`command` は hisho の bun、`args` は
+    `<hisho の家>/current/engine/main.ts` と `antigravity-mcp`（橋は `mcp-bridge.ts`。エンジンのサブコマンドとして起こる）。
+- agy はそのコマンドを子のプロセスとして起こし、stdio で MCP を話します。その子（橋）は、env `HISHO_MCP_RECORD`
+  が指す控え（トークンを含む JSON）を読み、エンジンの localhost の端点（`mcp-endpoint.ts`）に tools/list・tools/call
+  を回して、答えを MCP の形にして返すだけです。
+- 端点への呼び出しには、会話ごとに配られたランダムなトークンを `Authorization: Bearer` で付けます。Host は
+  127.0.0.1:<port> だけを受け付けます。控えは 0600 で置きます。どの会話の道具かは、エンジンがトークンから決めます。
+
+### 手順
+
+1. hisho を起動し、Antigravity のエージェントを 1 つ選んで、Web 画面から 1 通送ります。
+   - 送る文：「`hisho-bridge` の `send` を 1 回だけ呼んで、返ってきた答えをそのまま答えてください。」
+2. `send` を確かめます。送る文：「`hisho-bridge` の `send` で secretary に『中継の確認です』と送ってください。」
+3. 秘書の会話に `<workspace-message>` として届くことを確かめます。
+
+## hishoHome の保護（確認 2 の結果、決まったこと）
+
+claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`current`）への書き込みをフックで断っています
+（`engine/lib/adapters/claude-code/version-guard.ts`）。agy の経路には、それに当たるものがありません。
+
+- 確認 2 の結果、`permissions.deny` は `--dangerously-skip-permissions` に勝ちませんでした。したがって、エージェント定義に
+  `skipPermissions: true` を書くと、**hishoHome への書き込みを止める手立ては無くなります。** 更新のたびに上書きされる所なので、
+  書き換えられると hisho が壊れます。
+- 既定（`skipPermissions` を書かない）では、hisho はフラグを渡しません。agy の許可の既定（ワークスペースの外は Ask）が
+  働きますが、headless（stream モード）では承認を取れないので、書けない見込みです（**実機では確かめていません**）。
+- hisho は `permissions.deny` を書きません（利用者が agy を対話で使う設定を、道具の中継の登録以上には触らないため）。
+
+
 ## 結果の記録
 
 #213 にコメントします。`agy --version` は docs のフラグ表に無いので、版は `agy help` の先頭（または `agy changelog`）から控えます。次の表を埋めて貼ってください。
@@ -300,8 +339,9 @@ cd "$B"; agy -p "agy-check の ping を 1 回呼んでください。" --output-
 | 確認 1（print モードの MCP） | 通った／落ちた（理由）／判定できない（サーバが起動しない・env が届かない） |
 | 確認 2（deny とフラグ） | 通った／落ちた／判定できない（対照の結果） |
 | 確認 3（workspace の設定） | 通った／落ちた／判定できない（確認 1 の原因が残っている） |
+| 確認 4（stream モードの中継） | 通った／落ちた／まだ（#222 の merge 前） |
 | 落ちた確認の出力 | stderr と応答の抜粋 |
-| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録 |
+| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く） |
 
 ## 片付け
 
