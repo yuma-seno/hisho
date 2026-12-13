@@ -4,10 +4,10 @@
 import "./preload.ts";
 import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { EXCLUDE, INCLUDE, PREFIX, pack, pathspecs } from "../../dev/release/pack.ts";
+import { dirname, join, resolve } from "node:path";
+import { EXCLUDE, INCLUDE, PREFIX, archivedPaths, pack, pathspecs } from "../../dev/release/pack.ts";
 
 const ROOT = resolve(import.meta.dir, "..", "..");
 const TAR = process.platform === "win32" ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "tar";
@@ -16,8 +16,8 @@ const hasGit = git("rev-parse", "--git-dir").status === 0;
 const made: string[] = [];
 afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
-// 追跡しているファイルのうち、詰める一覧に当たるもの
-const packed = () => git("ls-files", ...pathspecs()).stdout.split("\n").filter(Boolean);
+// 追跡しているファイルのうち、詰める一覧に当たるもの。-z は必須：付けないと git は非 ASCII のパスを引用符と 8 進のエスケープで返す
+const packed = () => git("ls-files", "-z", ...pathspecs()).stdout.split("\0").filter(Boolean);
 
 describe("config.yaml：2 段の配線", () => {
   const cfg = Bun.YAML.parse(readFileSync(join(ROOT, ".github", "atomaton", "config.yaml"), "utf8")) as any;
@@ -114,6 +114,10 @@ describe.skipIf(!hasGit)("tar.gz に詰めるもの", () => {
     for (const p of [...INCLUDE, ...EXCLUDE.filter((e) => !e.startsWith("*"))]) expect(tracked.some((f) => f === p || f.startsWith(`${p}/`))).toBe(true);
   });
 
+  test("アーカイブに入る一覧は、pathspec で集めた一覧と同じ（空の木との diff で数えている）", () => {
+    expect(archivedPaths("HEAD", ROOT).sort()).toEqual(packed().sort());
+  });
+
   test("固めた tar.gz：頭が hisho/ で、入れ役が見る 5 つがあり、エンジンの入口が（外の部品を除いて）つながる", () => {
     const dir = mkdtempSync(join(tmpdir(), "release-pack-"));
     made.push(dir);
@@ -130,5 +134,53 @@ describe.skipIf(!hasGit)("tar.gz に詰めるもの", () => {
     const b = spawnSync(process.execPath, ["build", "engine/main.ts", "--target=bun", "--packages=external", `--outfile=${join(dir, "check.js")}`], { cwd: root, encoding: "utf8" });
     expect(b.stderr + b.stdout).not.toMatch(/Could not resolve|error:/);
     expect(b.status).toBe(0);
+  });
+});
+
+// 非 ASCII のパスは配布しない（Windows の tar.exe が展開できない。Issue #260・#262）。
+// ダミーのリポジトリを 1 つ作り、詰める一覧に当たるファイル名だけを変えて、通る場合と落ちる場合を見る。
+describe.skipIf(!hasGit)("非 ASCII のパス", () => {
+  const dummy = (name: string) => {
+    const dir = mkdtempSync(join(tmpdir(), "release-pack-"));
+    made.push(dir);
+    const repo = join(dir, "repo");
+    // 詰める一覧（INCLUDE）の名前はどれも実在させる：git archive は 1 つでも当たらない pathspec があると落ちる
+    for (const f of ["package.json", "bun.lock", "LICENSE", "install/setup.ts", "engine/main.ts", "tools/render/cli.ts", "base/common/AGENTS.md", `base/assets/${name}`]) {
+      mkdirSync(dirname(join(repo, f)), { recursive: true });
+      writeFileSync(join(repo, f), "");
+    }
+    const g = (...a: string[]) => spawnSync("git", ["-c", "user.email=t@example.com", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...a], { cwd: repo, encoding: "utf8" });
+    for (const a of [["init", "-q"], ["add", "-A"], ["commit", "-qm", "dummy"]]) expect(g(...a).status).toBe(0);
+    return { dir, repo, g };
+  };
+
+  test("非 ASCII のパスが入っていたら pack は落ち、作りかけの tar.gz も残さない", () => {
+    const { dir, repo } = dummy("4案.html");
+    const out = join(dir, "hisho.tar.gz");
+    expect(() => pack(out, "HEAD", repo)).toThrow(/4案\.html/);
+    expect(existsSync(out)).toBe(false);
+  });
+
+  test("pack.ts は非 ASCII のパスを名指して非ゼロで終わる（stderr にファイル名）", () => {
+    const { dir, repo } = dummy("4案.html");
+    const r = spawnSync(process.execPath, [join(ROOT, "dev", "release", "pack.ts"), join(dir, "hisho.tar.gz")], { cwd: repo, encoding: "utf8" });
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toContain("4案.html");
+  });
+
+  test("見るのは ref の中（作業ツリーではない）：非 ASCII を消した後の HEAD は通り、消す前の ref は落ちる", () => {
+    const { dir, repo, g } = dummy("4案.html");
+    const first = g("rev-parse", "HEAD").stdout.trim();
+    expect(g("rm", "-q", "base/assets/4案.html").status).toBe(0);
+    expect(g("commit", "-qm", "消した").status).toBe(0);
+    pack(join(dir, "head.tar.gz"), "HEAD", repo);
+    expect(() => pack(join(dir, "first.tar.gz"), first, repo)).toThrow(/4案\.html/);
+  });
+
+  test("ASCII だけなら今までどおり pack は通り、そのパスが tar.gz に入る", () => {
+    const { dir, repo } = dummy("4plan.html");
+    const out = join(dir, "hisho.tar.gz");
+    pack(out, "HEAD", repo);
+    expect(spawnSync(TAR, ["-tzf", out], { encoding: "utf8" }).stdout).toContain("hisho/base/assets/4plan.html");
   });
 });
