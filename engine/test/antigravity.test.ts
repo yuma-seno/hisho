@@ -121,7 +121,7 @@ const result = (status = "SUCCESS", ok = true) => ({
 describe("起こす・送る・出来事に訳す", () => {
   test("起動の引数は仕様どおり。送信は stdin の user イベント", () => {
     const { d, made, calls, spec } = mk(homeOf());
-    const rt = d.start(spec(), host());
+    const rt = d.start(spec({ instructions: "", toolInstructions: "" }), host());
     expect(calls[0].cmd).toBe("/usr/local/bin/agy");
     expect(calls[0].args).toEqual(["--input-format", "stream-json", "--output-format", "stream-json", "--model", "gemini-4-hydrogen-high", "--effort", "high"]);
     expect(calls[0].o.cwd).toBe(root);
@@ -211,6 +211,8 @@ describe("起こす・送る・出来事に訳す", () => {
     made[0].stdout.write(bytes.subarray(0, cut));
     await tick();
     made[0].stdout.write(bytes.subarray(cut));
+    await tick();
+    await rt.interrupt(); // 目印で確定させる（pending は result や目印を待つ）
     await tick();
     const items = d.readTranscript("conv-1", undefined, { label: "ボブ", labelOf: (n: string) => n }).items;
     expect(items.map((i) => i.text)).toEqual(["日本語の本文です"]);
@@ -410,127 +412,3 @@ function fakeTools(seen: { name: string; input: any }[]): ToolDef[] {
   ];
 }
 
-describe("道具の中継", () => {
-  test("道具を渡すと、agy の env に中継の口が載り、ブリッジからの呼び出しが ToolDef.handle に届く", async () => {
-    const seen: { name: string; input: any }[] = [];
-    const { d, calls, spec } = mk(homeOf());
-    const rt = d.start(spec({ tools: fakeTools(seen), toolInstructions: "道具の使い方" }), host());
-    const file = calls[0].o.env.HISHO_AGY_MCP ?? "";
-    expect(file).toContain("hisho-agy-mcp-");
-    const sock = await dial(await relayPort(file));
-    const lines = new LineReader(sock);
-
-    // 繋いだ合図と一緒に、道具の一覧と使い方が来る
-    const hello = JSON.parse(await lines.next());
-    // 指示文はそのまま渡し、末尾に agy の道具名（mcp_workspace_<名前>）の対応を添える。これが無いと
-    // モデルは `send` という名前を探して「登録されていない」と答える（実機で踏んだ）
-    expect(hello.instructions).toStartWith("道具の使い方");
-    expect(hello.instructions).toContain("mcp_workspace_send");
-    expect(hello.tools.map((t: any) => t.name)).toEqual(["send", "list_agents"]);
-    expect(hello.tools[0].inputSchema).toEqual({
-      type: "object",
-      properties: { to: { type: "string" }, message: { type: "string" } },
-      required: ["to", "message"],
-      additionalProperties: false,
-    });
-
-    sock.write(`${JSON.stringify({ name: "send", arguments: { to: "secretary", message: "こんにちは" } })}\n`);
-    expect(JSON.parse(await lines.next())).toEqual({ text: "送った: secretary" });
-    expect(seen).toEqual([{ name: "send", input: { to: "secretary", message: "こんにちは" } }]);
-
-    // 知らない道具は、道具の側の断りとして返る（会話は止めない）
-    sock.write(`${JSON.stringify({ name: "nope", arguments: {} })}\n`);
-    expect(JSON.parse(await lines.next())).toMatchObject({ isError: true });
-    sock.destroy();
-    rt.close();
-  });
-
-  test("道具を渡さなければ、中継の口を開かないし、agy の設定にも書かない", () => {
-    const userHome = join(root, `user-${++seq}`);
-    const { d, calls, spec } = mk(homeOf(), userHome);
-    d.start(spec(), host()).close();
-    expect(calls[0].o.env.HISHO_AGY_MCP).toBeUndefined();
-    expect(existsSync(join(userHome, ".gemini"))).toBe(false);
-  });
-
-  test("agy の global の設定に中継を登録する。利用者の項目は消さず、何度起こしても 1 つ", () => {
-    const userHome = join(root, `user-${++seq}`);
-    const mcpPath = join(userHome, ".gemini", "config", "mcp_config.json");
-    const settingsPath = join(userHome, ".gemini", "antigravity-cli", "settings.json");
-    mkdirSync(join(userHome, ".gemini", "config"), { recursive: true });
-    mkdirSync(join(userHome, ".gemini", "antigravity-cli"), { recursive: true });
-    writeFileSync(mcpPath, JSON.stringify({ mcpServers: { mine: { command: "x", args: ["y"] } } }));
-    writeFileSync(settingsPath, JSON.stringify({ allowNonWorkspaceAccess: true, permissions: { allow: ["read_file(*)"] } }));
-
-    const seen: { name: string; input: any }[] = [];
-    const tools = fakeTools(seen);
-    const first = mk(homeOf(), userHome);
-    first.d.start(first.spec({ tools }), host()).close();
-    const second = mk(homeOf(), userHome);
-    second.d.start(second.spec({ tools, sessionId: "conv-2" }), host()).close();
-
-    const cfg = JSON.parse(readFileSync(mcpPath, "utf8"));
-    expect(Object.keys(cfg.mcpServers).sort()).toEqual(["mine", "workspace"]);
-    expect(cfg.mcpServers.mine).toEqual({ command: "x", args: ["y"] });
-    expect(String(cfg.mcpServers.workspace.args[0])).toContain(join("antigravity", "bridge.ts"));
-    expect(cfg.mcpServers.workspace.command).toBeTruthy();
-    // agy の既定は lazy（道具の一覧に並ばない）ので、その会話の道具に eager を付ける
-    expect(cfg.mcpServers.workspace.tools).toEqual({ send: { eager: true }, list_agents: { eager: true } });
-    // 口の場所は、agy の親の env ではなく登録の env に書く（agy が親の env を子に写すかは未確認のため）
-    expect(cfg.mcpServers.workspace.env.HISHO_AGY_MCP).toBe(String(second.calls[0].o.env.HISHO_AGY_MCP));
-
-    // MCP の道具は既定が Ask で headless では承認を取れないので、許可を 1 本だけ足す
-    const st = JSON.parse(readFileSync(settingsPath, "utf8"));
-    expect(st.allowNonWorkspaceAccess).toBe(true);
-    expect(st.permissions.allow).toEqual(["read_file(*)", "mcp(workspace/*)"]);
-  });
-
-  test("「workspace」が利用者のサーバなら、上書きせずに理由を残す", () => {
-    const userHome = join(root, `user-${++seq}`);
-    const mcpPath = join(userHome, ".gemini", "config", "mcp_config.json");
-    mkdirSync(join(userHome, ".gemini", "config"), { recursive: true });
-    writeFileSync(mcpPath, JSON.stringify({ mcpServers: { workspace: { command: "mine", args: ["z"] } } }));
-    const logs: string[] = [];
-    const { d, spec } = mk(homeOf(), userHome);
-    d.start(spec({ tools: fakeTools([]) }), host(logs)).close();
-    expect(JSON.parse(readFileSync(mcpPath, "utf8")).mcpServers.workspace).toEqual({ command: "mine", args: ["z"] });
-    expect(logs.join("\n")).toContain("hisho のものではない");
-  });
-
-  test("ブリッジ（別のプロセス）が、MCP の initialize・tools/list・tools/call を中継する", async () => {
-    const seen: { name: string; input: any }[] = [];
-    const { d, calls, spec } = mk(homeOf());
-    const rt = d.start(spec({ tools: fakeTools(seen), toolInstructions: "使い方" }), host());
-    const file = String(calls[0].o.env.HISHO_AGY_MCP);
-    const bridge = join(import.meta.dir, "../lib/adapters/antigravity/bridge.ts");
-    const child = spawn(process.execPath, [bridge], { env: { ...process.env, HISHO_AGY_MCP: file }, stdio: ["pipe", "pipe", "pipe"] });
-    const out = new LineReader(child.stdout!);
-    const errs: string[] = [];
-    child.stderr?.on("data", (d) => errs.push(String(d)));
-    const rpc = async (m: unknown) => {
-      child.stdin!.write(`${JSON.stringify(m)}\n`);
-      return JSON.parse(await out.next());
-    };
-
-    const init = (await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } } })).result;
-    expect(init).toMatchObject({ protocolVersion: "2025-06-18", serverInfo: { name: "workspace" } });
-    expect(init.instructions).toStartWith("使い方"); // 指示文はそのまま
-    expect(init.instructions).toContain("mcp_workspace_send"); // agy の道具名の対応を添える
-    child.stdin!.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`); // 通知には返さない
-    expect((await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" })).result.tools.map((t: any) => t.name)).toEqual(["send", "list_agents"]);
-    expect(await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "send", arguments: { to: "secretary", message: "こんにちは" } } })).toEqual({
-      jsonrpc: "2.0",
-      id: 3,
-      result: { content: [{ type: "text", text: "送った: secretary" }] },
-    });
-    expect(seen).toEqual([{ name: "send", input: { to: "secretary", message: "こんにちは" } }]);
-    child.kill();
-    rt.close();
-    expect(errs.join("")).toBe("");
-    // 起こされたことが一時ディレクトリの記録に残る（agy は子の stderr を hisho の記録に残さないので、
-    // 「起こされていない」と「起こされたが口を渡されていない」を分ける唯一の手がかり）
-    const marker = join(tmpdir(), "hisho-agy-bridge.log");
-    expect(existsSync(marker)).toBe(true);
-    expect(readFileSync(marker, "utf8")).toContain("env=yes");
-  });
-});

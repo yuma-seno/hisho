@@ -4,12 +4,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { z } from "zod";
 import { PJ_MAX, TURN_LABEL, TURNS, WEIGHT_LABEL, WEIGHTS } from "./desk-types.ts";
-import { requestText } from "./desk-view.ts";
-import type { ToolContext, ToolDef } from "./ports.ts";
+import { fmt, requestText } from "./desk-view.ts";
+import type { RuntimeReport, TokenCount, ToolContext, ToolDef } from "./ports.ts";
 
 const SECRETARY = "secretary";
 const DESK_TOOLS = ["request", "work_set", "chat_post", "chat_tag", "chat_read", "todo_list", "todo_add", "todo_update", "todo_done", "todo_reopen", "todo_next", "task_add", "task_update", "task_done", "task_list", "ticket_list", "ticket_read", "offday_list", "offday_add", "offday_rm"];
-export const TOOL_NAMES = ["send", "spawn", "list_agents", "remind_add", "remind_list", "remind_rm", "archive_search", ...DESK_TOOLS];
+export const TOOL_NAMES = ["send", "spawn", "list_agents", "remind_add", "remind_list", "remind_rm", "archive_search", ...DESK_TOOLS, "runtime_status"];
 
 export const toolInstructions = (withDesk: boolean) =>
   "ワークスペースのほかのエージェント（秘書を含む）とやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。待つ・間隔の合図は、自分宛てのリマインド（remind_add）で受ける。" +
@@ -68,7 +68,32 @@ export function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {
     ...remindTools(ctx, withDesk),
     ...archiveTools(ctx),
   ];
-  return withDesk ? [...base, ...deskTools(ctx)] : base;
+  return withDesk ? [...base, ...deskTools(ctx), ...runtimeTools(ctx)] : base;
+}
+
+// 実行体ごとの状況（秘書だけ）。仕事を振る先（どの実行体に任せるか）を決める材料
+function runtimeTools(ctx: ToolContext): ToolDef[] {
+  return [
+    def(
+      "runtime_status",
+      "実行体（Claude Code・Antigravity・Codex）ごとに、使えるか・今日と直近 1 時間の利用料（トークン数）・利用枠の割合（5 時間・週間）を返す。仕事を振る先を決めるときに使う。金額は出ない。",
+      {},
+      () => runtimeReportText(ctx.runtimeReport()),
+    ),
+  ];
+}
+
+const commas = (n: number) => n.toLocaleString("ja-JP"); // 桁区切り（トークン数は 4 桁以上になる）
+const tokensText = (t: TokenCount) => `${commas(t.input + t.output)} トークン（入力 ${commas(t.input)}・出力 ${commas(t.output)}・キャッシュ ${commas(t.cacheRead + t.cacheWrite)}）`;
+
+// 実行体ごとの状況の文（道具 runtime_status の返り）。1 実行体 2 行（使えるか・今日と直近 1 時間の利用料）と、利用枠の 1 行
+function runtimeReportText(r: RuntimeReport): string {
+  const lines = r.rows.map((e) => `- [${e.id}] ${e.label}: ${e.ok ? "使える" : `見つからない（${e.message ?? "理由なし"}）`}\n  今日 ${tokensText(e.day)}／直近 1 時間 ${tokensText(e.hour)}`);
+  const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v)}%`);
+  const limits = r.limits
+    ? `利用枠: 5 時間 ${pct(r.limits.fiveHour)}・週間 ${pct(r.limits.weekly)}（${fmt(r.limits.at)} に取った値。実行体を問わず 1 つ）`
+    : "利用枠: まだ取れていない（会話が動いていれば、次に取れたときに出る）";
+  return [lines.length ? lines.join("\n") : "実行体が 1 つも無い（判定口が返した一覧が空）", limits].join("\n");
 }
 
 // terms を語の配列にする。文字列は空白で分ける。「["山田"]」のように配列を文字列にして渡された場合は、その配列として読む（読めなければ空白で分ける）。

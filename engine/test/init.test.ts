@@ -8,6 +8,7 @@ import { templateFiles } from "../lib/boot/assets.ts";
 import { flagValue, homeConfigFile, isWorkspace, readHomeConfig, resolveWorkspace } from "../lib/boot/home.ts";
 import { entryProblem, reportEntry } from "../lib/adapters/claude-code/entry-check.ts";
 import { init, InitStop, layersFor, placements } from "../lib/boot/init.ts";
+import { codexDefReader } from "../lib/adapters/codex/definition.ts";
 
 const root = mkdtempSync(join(tmpdir(), "aw-init-test-"));
 const asRoot = typeof process.getuid === "function" && process.getuid() === 0; // root は chmod 000 でも読めるので、読めないファイルを作れない
@@ -18,6 +19,8 @@ const fresh = () => {
   const dir = join(root, `c${++n}`);
   const env = { ...process.env, LOCALAPPDATA: join(dir, "local"), XDG_DATA_HOME: join(dir, "local"), CLAUDE_CONFIG_DIR: join(dir, "claude") };
   delete env.HISHO_WORKSPACE;
+  // 秘書の実行体（runtime）の聞き取りが、この PC に何が入っているかに左右されないように、PATH と HISHO_* は空にする（実行体を置く試験は、下で PATH を自分で作る）
+  for (const k of Object.keys(env)) if (/^(path|hisho_(claude|agy|codex))$/i.test(k)) delete env[k];
   return { ws: join(dir, "ws"), env };
 };
 const put = (ws: string, rel: string, text: string) => {
@@ -169,6 +172,164 @@ const file = (rel: string, text: string) => ({ rel, bytes: async () => new TextE
 const OSES = ["win32", "darwin", "linux"] as const;
 const readWs = (ws: string, rel: string) => readFileSync(join(ws, rel), "utf8");
 const lastName = (p: string) => p.split(/[\\/]/).pop();
+const AGENT_MD = "secretary/agent.md";
+const templateAgentMd = readFileSync(join(import.meta.dir, "..", "template", "common", "secretary", "agent.md.tmpl"), "utf8");
+// PATH に置く実行体のダミー（中身は読まれない。判定は stat だけ）。Windows は .exe を置く
+const bin = (...names: string[]) => {
+  const d = join(root, `bin${++n}`);
+  mkdirSync(d, { recursive: true });
+  for (const name of names) writeFileSync(join(d, process.platform === "win32" ? `${name}.exe` : name), "x");
+  return d;
+};
+// 先頭の設定（1 つ目の --- から 2 つ目の --- まで）
+const settingsOf = (text: string) => text.slice(0, text.indexOf("---", 3));
+// 先頭の設定を YAML として読む（定義を読む側に渡す形）
+const yamlOf = (text: string) => Bun.YAML.parse(settingsOf(text).slice(4));
+
+describe("秘書の実行体（runtime）の聞き取り", () => {
+  test("使える実行体が 1 つだけなら、聞かずにそれが secretary/agent.md の先頭設定に書かれる（ひな形の写しは置いたまま）", async () => {
+    const { ws, env } = fresh();
+    env.PATH = bin("codex");
+    let asked = 0;
+    const r = await init({ platform: process.platform, version: "3.0.0", ws, autostart: false, env, ask: () => (asked++, "1") });
+    expect(asked).toBe(0); // 1 つだけなら聞かない
+    const text = readWs(ws, AGENT_MD);
+    expect(settingsOf(text)).toContain("runtime: codex");
+    // ひな形の model:（opus）は Claude Code の名前。codex は -m にそのまま渡すので持ち込まない（effort は 3 つとも受け付けるので残る）
+    expect(settingsOf(text)).not.toContain("model:");
+    expect(settingsOf(text)).toContain("effort: medium");
+    expect(text.slice(text.indexOf("---", 3))).toBe(templateAgentMd.slice(templateAgentMd.indexOf("---", 3))); // 本文はひな形のまま
+    // 読んだ側でも、codex に model が渡らない
+    const c = codexDefReader.read(join(ws, "secretary"), yamlOf(text));
+    expect(c.model).toBeUndefined();
+    expect(c.effort).toBe("medium");
+    expect(readFileSync(join(baseDir(ws, "3.0.0"), "secretary", "agent.md.tmpl"), "utf8")).toBe(templateAgentMd); // 写しには入れない
+    expect(r.lines.join("\n")).toContain("秘書の実行体を codex にした");
+  });
+
+  test("使える実行体が複数なら選択肢を出し、選んだ runtime を書く（ラベルは判定のもの）", async () => {
+    const { ws, env } = fresh();
+    env.PATH = bin("claude", "agy", "codex");
+    let question = "";
+    const ask = (q: string) => {
+      question = q;
+      return "2";
+    };
+    const r = await init({ platform: process.platform, ws, autostart: false, env, ask });
+    expect(question).toContain("1) Claude Code（claude）");
+    expect(question).toContain("2) Antigravity CLI（agy）");
+    expect(question).toContain("3) Codex CLI（codex）");
+    expect(settingsOf(readWs(ws, AGENT_MD))).toContain("runtime: antigravity");
+    expect(r.lines.join("\n")).toContain("秘書の実行体を antigravity にした");
+  });
+
+  test("答えが空・選択肢に無いときは 1 番目（既定の claude-code）で進む。選択肢に無い答えは、そう出す", async () => {
+    for (const [answer, note] of [
+      ["", false],
+      ["9", true],
+    ] as const) {
+      const { ws, env } = fresh();
+      env.PATH = bin("claude", "codex");
+      const r = await init({ platform: process.platform, ws, autostart: false, env, ask: () => answer });
+      expect(settingsOf(readWs(ws, AGENT_MD))).toContain("runtime: claude-code");
+      expect(r.lines.join("\n").includes("選択肢に無い"), answer).toBe(note);
+    }
+  });
+
+  test("聞かないとき（--no-ask）は、複数あっても既定の claude-code を書く。claude-code が使えなければ書かず、そう出す", async () => {
+    const a = fresh();
+    a.env.PATH = bin("claude", "codex");
+    const r = await init({ platform: process.platform, ws: a.ws, autostart: false, env: a.env }); // ask を渡さない＝聞かない
+    expect(settingsOf(readWs(a.ws, AGENT_MD))).toContain("runtime: claude-code");
+    expect(settingsOf(readWs(a.ws, AGENT_MD))).toContain("model: opus"); // claude-code ならひな形の model はそのまま
+    expect(r.lines.join("\n")).toContain("秘書の実行体を claude-code にした");
+    // 既定が使えない（antigravity と codex だけ）のときは、黙って別の実行体にしない
+    const b = fresh();
+    b.env.PATH = bin("agy", "codex");
+    const r2 = await init({ platform: process.platform, ws: b.ws, autostart: false, env: b.env });
+    expect(readWs(b.ws, AGENT_MD)).toBe(templateAgentMd);
+    expect(r2.lines.join("\n")).toContain("秘書の実行体を決めていない");
+  });
+
+  test("使える実行体が 1 つも無ければ、runtime: は書かず、[異常] を知らせて init は完走する", async () => {
+    const { ws, env } = fresh(); // PATH を空にした env（実行体は 1 つも無い）
+    const r = await init({ platform: process.platform, ws, autostart: false, env });
+    expect(readWs(ws, AGENT_MD)).toBe(templateAgentMd);
+    expect(r.lines.join("\n")).toContain("[異常] 使える実行体が 1 つも見つからない");
+    expect(existsSync(join(ws, "data", "config.json"))).toBe(true); // 止まらずに最後まで進んでいる
+  });
+
+  test("既にある secretary/agent.md は、runtime: が書いてあっても無くても 1 文字も変えない（書けないので聞かない）", async () => {
+    for (const custom of ["---\nlabel: 秘書\nruntime: codex\n---\n\n書き足し\n", "---\nlabel: 秘書\n---\n\n書き足し\n"]) {
+      const { ws, env } = fresh();
+      env.PATH = bin("claude", "codex");
+      put(ws, AGENT_MD, custom);
+      let asked = 0;
+      const r = await init({ platform: process.platform, ws, autostart: false, env, ask: () => (asked++, "2") });
+      expect(readWs(ws, AGENT_MD)).toBe(custom);
+      expect(asked).toBe(0);
+      expect(r.lines.join("\n")).not.toContain("秘書の実行体を");
+    }
+  });
+
+  test("--runtime で指定した実行体は、聞かずにそのまま書く", async () => {
+    const { ws, env } = fresh();
+    env.PATH = bin("claude", "codex");
+    let asked = 0;
+    const r = await init({ platform: process.platform, ws, autostart: false, env, runtime: "codex", ask: () => (asked++, "1") });
+    expect(asked).toBe(0);
+    expect(settingsOf(readWs(ws, AGENT_MD))).toContain("runtime: codex");
+    expect(r.lines.join("\n")).toContain("秘書の実行体を codex にした");
+  });
+
+  test("ひな形が runtime: を書いていれば、二重に書かない（選んだ実行体で上書きもしない）", async () => {
+    const { ws, env } = fresh();
+    env.PATH = bin("codex");
+    const text = "---\nlabel: 秘書\nruntime: antigravity\n---\n\n本文\n";
+    await init({ platform: process.platform, ws, autostart: false, env, files: [file("common/secretary/agent.md.tmpl", text)] });
+    expect(readWs(ws, AGENT_MD)).toBe(text);
+  });
+
+  test("init が自分で足した runtime:（と消した model:）を、次の init は「ひな形と違う」と言わない。利用者が直したときだけ言う", async () => {
+    const { ws, env } = fresh();
+    env.PATH = bin("codex");
+    await init({ platform: process.platform, ws, autostart: false, env });
+    const again = await init({ platform: process.platform, ws, autostart: false, env });
+    expect(again.differs).not.toContain(AGENT_MD);
+    put(ws, AGENT_MD, `${readWs(ws, AGENT_MD)}\n自分の書き足し\n`);
+    const edited = await init({ platform: process.platform, ws, autostart: false, env });
+    expect(edited.differs).toContain(AGENT_MD);
+  });
+});
+
+// hisho init を子プロセスで動かす（--runtime・--no-ask の読み方と、止まり方を見る）。自動起動は登録しない
+const MAIN = join(import.meta.dir, "..", "main.ts");
+const cliInit = (args: string[], path: string) => {
+  const d = join(root, `cli${++n}`);
+  const env: Record<string, string | undefined> = { ...process.env };
+  for (const k of Object.keys(env)) if (/^(path|hisho_|localappdata|xdg_data_home|claude_config_dir)$/i.test(k)) delete env[k];
+  Object.assign(env, { PATH: path, LOCALAPPDATA: join(d, "local"), XDG_DATA_HOME: join(d, "local"), CLAUDE_CONFIG_DIR: join(d, "claude") });
+  const ws = join(d, "ws");
+  const r = Bun.spawnSync([process.execPath, MAIN, "init", ws, "--no-autostart", ...args], { env, stdout: "pipe", stderr: "pipe", windowsHide: true });
+  return { code: r.exitCode, out: r.stdout.toString(), err: r.stderr.toString(), ws };
+};
+
+describe("hisho init の --runtime と --no-ask", () => {
+  test("--runtime <実行体> は、聞かずにその実行体を書く（--no-ask と同じく、選択肢は出さない）", () => {
+    const r = cliInit(["--runtime", "codex", "--no-ask"], bin("claude", "codex"));
+    expect(r.err).toBe("");
+    expect(r.code).toBe(0);
+    expect(readWs(r.ws, AGENT_MD)).toContain("runtime: codex");
+    expect(r.out).toContain("秘書の実行体を codex にした");
+  });
+
+  test("使える実行体に無い名前は、使える一覧を出して止まる（入っていない実行体を書くと秘書が動かない）", () => {
+    const r = cliInit(["--runtime", "antigravity", "--no-ask"], bin("claude", "codex"));
+    expect(r.code).toBe(1);
+    expect(r.err).toContain("実行体「antigravity」は使えない（使えるのは: claude-code・codex）");
+    expect(existsSync(join(r.ws, AGENT_MD))).toBe(false); // 何も置いていない
+  });
+});
 
 describe("ひな形の層", () => {
   test("層は common・claude-code・claude-code-<OS> の順に選ぶ。実物のひな形は、どの OS でも置き先が重ならず、全部 .tmpl で、層の外にファイルがない", () => {

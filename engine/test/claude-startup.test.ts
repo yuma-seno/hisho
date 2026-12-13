@@ -1,6 +1,7 @@
 // exe は Claude Code を抱えない（m602 A）の試験：いつも findClaude() を通る・無いとき／古いときの知らせ。
 // 本物の claude は起こさない（run・find・fs は差し替える）。時計は使わない
 import { afterAll, describe, expect, test } from "bun:test";
+import { findExecutables, claudeNeeded } from "../lib/boot/executables.ts";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -151,6 +152,23 @@ describe("見つからない間の見回り（watchClaude）", () => {
     watchClaude({ find: MISSING, alerts: a.alerts, reopen });
     expect(a.calls.at(-1)).toBe(`raise:${CLAUDE_MISSING}`);
   });
+  test("need が要らないと言えば、[異常] を上げず、上げていたものは下げる。reopen は呼ばない（見つかっていないので、現行どおり）", () => {
+    const a = fakeAlerts();
+    let reopened = 0;
+    const reopen = () => void reopened++;
+    watchClaude({ find: MISSING, alerts: a.alerts, reopen }); // まず必要なときに上げる
+    expect(a.calls).toEqual([`raise:${CLAUDE_MISSING}`]);
+    watchClaude({ find: MISSING, alerts: a.alerts, reopen, need: { needed: () => false } });
+    expect(a.calls).toEqual([`raise:${CLAUDE_MISSING}`, `resolve:${CLAUDE_MISSING}`]);
+    expect(reopened).toBe(0);
+    watchClaude({ find: MISSING, alerts: a.alerts, reopen, need: { needed: () => false } }); // もう上がっていないので、何も出さない
+    expect(a.calls).toHaveLength(2);
+  });
+  test("need が要ると言えば、今までどおり上げる", () => {
+    const a = fakeAlerts();
+    watchClaude({ find: MISSING, alerts: a.alerts, reopen: () => {}, need: { needed: () => true } });
+    expect(a.calls).toEqual([`raise:${CLAUDE_MISSING}`]);
+  });
 });
 
 describe("起動のときの知らせ（reportClaude）", () => {
@@ -195,6 +213,19 @@ describe("起動のときの知らせ（reportClaude）", () => {
     await reportClaude(e.o);
     expect(e.told).toEqual([]);
     expect(e.logs.join("\n")).toContain("spawn 失敗");
+  });
+  test("claude が無くても、ほかの実行体があって claude-code を使うエージェントがいなければ [異常] を上げない（Codex だけの PC）", async () => {
+    // 本物の判定口（boot/executables.ts）で、Codex だけが使える状態を作る
+    const bin = mkdtempSync(join(tmpdir(), "aw-claude-need-"));
+    afterAll(() => rmSync(bin, { recursive: true, force: true }));
+    writeFileSync(join(bin, process.platform === "win32" ? "codex.exe" : "codex"), "x");
+    const env: Record<string, string | undefined> = { ...process.env, PATH: bin };
+    for (const k of ["HISHO_CLAUDE", "HISHO_AGY", "HISHO_CODEX"]) delete env[k];
+    const list = findExecutables(env, process.platform);
+    expect(list.filter((e) => e.ok).map((e) => e.id)).toEqual(["codex"]); // 準備の確認：codex だけ使える
+    const e = mkEnv(MISSING);
+    await reportClaude({ ...e.o, need: { needed: () => claudeNeeded([], list) } }); // エージェントは誰も claude-code を使わない
+    expect(e.a.calls).toEqual([]); // [異常] は出ない
   });
 });
 

@@ -40,7 +40,7 @@ const sigOf = (settings: unknown, parts: string) => sha(`${JSON.stringify(settin
 export const claudeDefReader: DefReader = {
   watched: ["settings.json"],
   empty: { driverConfig: { plugin: false } satisfies ClaudeAgentConfig, sig: "" },
-  secretaryDefault: { model: "opus", effort: "xhigh" },
+  secretaryDefault: { model: "opus", effort: "medium" },
   read(dir, meta) {
     let settings: Record<string, unknown> | undefined;
     const sFile = join(dir, "settings.json");

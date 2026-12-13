@@ -1552,20 +1552,28 @@ describe("定義の runtime", () => {
     expect(A.agents.get("rtx1")!.runtime).toBe("claude-code");
     const d = join(ws, "agents", "rtx2");
     mkdirSync(d, { recursive: true });
-    writeFileSync(join(d, "agent.md"), `---\nlabel: L-rtx2\nruntime: codex\n---\n本文\n`);
+    writeFileSync(join(d, "agent.md"), `---\nlabel: L-rtx2\nruntime: gemini-cli\n---\n本文\n`);
     A.loadAgents(ev, false);
     expect(A.agents.has("rtx2")).toBe(false); // 前の定義がないので、一覧に出ない
     A.loadAgents(ev, false);
     expect(seen.length).toBe(1);
     expect(seen[0]).toContain("rtx2|false|");
-    expect(seen[0]).toContain("runtime「codex」は使えない");
+    expect(seen[0]).toContain("runtime「gemini-cli」は使えない");
     // 前の定義があるものを、使えない runtime に書き換えると、前の定義のまま動かして知らせる
-    writeFileSync(join(ws, "agents", "rtx1", "agent.md"), `---\nlabel: L-rtx1\nruntime: codex\n---\n本文 rtx1\n`);
+    writeFileSync(join(ws, "agents", "rtx1", "agent.md"), `---\nlabel: L-rtx1\nruntime: gemini-cli\n---\n本文 rtx1\n`);
     A.loadAgents(ev, false);
     A.loadAgents(ev, false);
     expect(A.agents.get("rtx1")!.runtime).toBe("claude-code");
-    expect(A.agents.get("rtx1")!.defError).toContain("runtime「codex」は使えない");
+    expect(A.agents.get("rtx1")!.defError).toContain("runtime「gemini-cli」は使えない");
     expect(seen.filter((x) => x.startsWith("rtx1|true|")).length).toBe(1);
+    // 登録されている runtime（codex。boot/wire.ts が登録する）は、定義の誤りにならない
+    const c = join(ws, "agents", "rtx3");
+    mkdirSync(c, { recursive: true });
+    writeFileSync(join(c, "agent.md"), `---\nlabel: L-rtx3\nruntime: codex\neffort: high\n---\n本文 rtx3\n`);
+    A.loadAgents(ev, false);
+    expect(A.agents.get("rtx3")!.defError).toBeUndefined();
+    expect(A.agents.get("rtx3")!.runtime).toBe("codex");
+    expect(seen.some((x) => x.startsWith("rtx3|"))).toBe(false);
   });
 });
 
@@ -1832,7 +1840,8 @@ describe("使い捨ての子（spawn）", () => {
     await until(() => agy.length === 1, "agy を起こす");
     expect(args[0]).toEqual(["--input-format", "stream-json", "--output-format", "stream-json"]); // 親のモデル・エフォート（claude のもの）は通じないので渡さない
     await until(() => agy[0].written.length === 1, "子への入力");
-    expect(JSON.parse(agy[0].written[0])).toEqual({ event: "user", message: { content: "短く答える: 1+1" } });
+    // intro（役目と道具の案内の前置き）が 1 通目に混ざる。頼んだ本文は末尾にある
+    expect(JSON.parse(agy[0].written[0]).message.content).toEndWith("短く答える: 1+1");
     agy[0].emit({ event: "init", conversation_id: "agy-1", init: {} });
     agy[0].emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 0, state: "DONE", step_type: "user_input" } });
     agy[0].emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 1, state: "DONE", step_type: "agent_response", text_delta: "2" } });

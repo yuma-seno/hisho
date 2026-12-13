@@ -31,6 +31,7 @@ import { alive, killTree, servicePid, untagged } from "../os/proc.ts";
 import { log } from "../core/util.ts";
 import { pushStatusLine } from "../web/push.ts";
 import { archiveStatusLines } from "../app/archive-status.ts";
+import { executableLines, findExecutables } from "./executables.ts";
 import { holder } from "../archive/lib/lock.ts";
 import { DATA_DIR as ARCHIVE_HOME, SETTINGS_PATH as ARCHIVE_SETTINGS } from "../archive/lib/paths.ts";
 import type { Phase } from "../os/tray/menu.ts"; // 型だけ（トレイの本体は、見守り役が出すときに読み込む）
@@ -274,6 +275,7 @@ export async function runCommand(cmd: string) {
                 ? `見守り役だけ動いている（${sup}。サーバーを起こし直している途中か、起こせずにいる。ログ: ${LOG}）`
                 : "動いていない",
       );
+      for (const l of executableLines(findExecutables())) console.log(l); // 実行体ごとの使える／見つからない（1 つも無ければ [異常]。boot/executables.ts）
       for (const a of readAlerts(ALERTS_FILE)) {
         const quiet = a.quietUntil && Date.parse(a.quietUntil) > Date.now() ? `（通知は ${a.quietUntil.slice(0, 16).replace("T", " ")} UTC まで止めています）` : "";
         console.log(`[異常] ${a.msg}（${a.since.slice(0, 16).replace("T", " ")} UTC から）${quiet}`); // 上げたままの [異常]（直ったら消える）

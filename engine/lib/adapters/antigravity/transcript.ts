@@ -90,9 +90,26 @@ function toolPart(name: string, info: any): Part {
 }
 
 // 会話ファイルをどこまで読んだか（バイト位置）と、途中の text_delta の溜まり（step_index ごと）。
-// agent_response は ACTIVE で少しずつ来て DONE で終わるので、DONE の行まで溜めてから 1 行にする
-export type ReadState = { offset: number; acc: Map<number, string> };
-export const newReadState = (offset = 0): ReadState => ({ offset, acc: new Map() });
+// agent_response は ACTIVE で少しずつ来て DONE で終わるので、DONE の行まで溜めてから 1 行にする。
+// ただし実機では、溜めた text_delta を全部連結しても result.response より短かった（#213 の確認 5）ので、
+// ターンの最後の 1 本だけは result の response のほうが長ければそちらを本文にする（下の resultOf）
+export type ReadState = { offset: number; acc: Map<number, string>; pending: Pending };
+export const newReadState = (offset = 0): ReadState => ({ offset, acc: new Map(), pending: { closed: null } });
+
+// DONE で閉じたがまだ項目にしていない agent_response。ターンの終わり（result の行）まで待つ。
+// 実機では text_delta の連結より result.response のほうが長いので、待つ間に読みが挟まっても、
+// 短い連結を項目にしてしまわないために、pending は読みをまたいで ReadState に持つ。
+// result が来たとき（resultOf）、または、そのターンが取り込めないと分かったとき（中断。運転手が turnEnd の
+// 目印として書く "hisho.turn" の行）に確定して項目にする。確定の行が無いまま新しいターンが始まったときは、
+// user_input の DONE で確定する（前のターンの本文はもう変わらない）
+type Pending = { closed: { idx: number; ts: string; text: string } | null };
+
+// 溜めた分を 1 行にして、待つのをやめる。空なら何も出さない（空行を画面に出さない）
+function flush(items: Item[], id: string, st: ReadState) {
+  const c = st.pending.closed;
+  st.pending.closed = null;
+  if (c?.text) items.push({ id: `${id}:a${c.idx}`, ts: c.ts, kind: "assistant", text: c.text });
+}
 
 // 前回の続きから、改行で終わった行だけ読んで項目にする（書きかけの行は次回）。id は会話 ID（項目の id の頭に付ける）
 export function readTranscript(path: string, id: string, st: ReadState): Item[] {
@@ -128,34 +145,51 @@ export function readTranscript(path: string, id: string, st: ReadState): Item[] 
     } catch {
       continue;
     }
-    const item = itemOf(o, id, st);
-    if (item) items.push(item);
+    itemOf(o, id, st, items);
   }
   return items;
 }
 
-function itemOf(o: any, id: string, st: ReadState): Item | null {
-  if (o?.event !== "step_update") return null;
+// 1 行を項目に足す。agent_response 以外の step でも、pending は待つまま（読みの切れ目で確定しない）。
+// 確定するのは、result の行・中断の目印の行・次のターンの user_input の DONE のとき
+function itemOf(o: any, id: string, st: ReadState, items: Item[]) {
+  if (o?.event === "result") {
+    resultOf(o, st.pending);
+    return flush(items, id, st);
+  }
+  if (o?.event === "hisho-turn-end") return flush(items, id, st); // 中断：運転手がターンの終わりに書く目印
+  if (o?.event !== "step_update") return;
   const s = o.step_update ?? {};
   const ts = typeof o.hisho?.at === "number" ? new Date(o.hisho.at).toISOString() : new Date().toISOString();
   const idx = Number(s.step_index) || 0;
   const step = String(s.step_type ?? "");
-  if (step === "user_input") {
-    // 本文は agy の step に無いので、送ったときに写した hisho.text から作る
-    if (s.state !== "DONE" || typeof o.hisho?.text !== "string") return null;
-    return { id: `${id}:u${idx}`, ts, ...partOf(o.hisho.text) };
-  }
   if (step === "agent_response") {
     const add = typeof s.text_delta === "string" ? s.text_delta : "";
     if (add) st.acc.set(idx, (st.acc.get(idx) ?? "") + add);
-    if (s.state !== "DONE") return null;
+    if (s.state !== "DONE") return; // まだ書きかけ
     const text = (st.acc.get(idx) ?? "").trim();
     st.acc.delete(idx);
-    return text ? { id: `${id}:a${idx}`, ts, kind: "assistant", text } : null;
+    flush(items, id, st); // 前の agent_response は、この step が来た時点で締められている
+    st.pending.closed = text ? { idx, ts, text } : null;
+    return;
+  }
+  // 次のターンが始まったら、前のターンの本文はもう確定させる（result が別の読みに来ても、この後ろには渡らない）
+  if (step === "user_input" && s.state === "DONE") {
+    flush(items, id, st);
+    if (typeof o.hisho?.text !== "string") return;
+    items.push({ id: `${id}:u${idx}`, ts, ...partOf(o.hisho.text) });
+    return;
   }
   if (step === "tool" && s.state === "DONE") {
     const name = String(s.tool_info?.name ?? s.tool_name ?? "");
-    return { id: `${id}:t${idx}`, ts, ...toolPart(name, s.tool_info), tool: name };
+    items.push({ id: `${id}:t${idx}`, ts, ...toolPart(name, s.tool_info), tool: name });
   }
-  return null;
+}
+
+// ターンの終わりの行。最後の agent_response の本文は、result の response のほうが長ければそちらにする
+// （実機の agy では、step_update の text_delta を全部連結しても result.response より短かった。#213 の確認 5）
+function resultOf(o: any, pending: Pending) {
+  const r = o.result ?? {};
+  const full = String(r.status ?? "") === "SUCCESS" && typeof r.response === "string" ? r.response.trim() : "";
+  if (pending.closed && full.length > pending.closed.text.length) pending.closed.text = full;
 }

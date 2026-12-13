@@ -1,4 +1,4 @@
-// 使用量の控え（lib/app/spend.ts）の recordUsage：累計（cumulative）と、ターンごとの分（差分）の数え方。置き場所は一時フォルダ
+// 使用量の控え（lib/app/spend.ts）の recordUsage：累計（cumulative）と、ターンごとの分（差分）の数え方と、実行体ごとの分かれ。置き場所は一時フォルダ
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,41 +11,87 @@ mkdirSync(join(root, "data"), { recursive: true });
 const { DATA } = await import("../lib/app/paths.ts");
 if (!resolve(DATA).startsWith(resolve(tmpdir()))) throw new Error(`置き場所が一時フォルダでない（本物に書くので止める）: ${DATA}`);
 const S = await import("../lib/app/spend.ts");
+const { DEFAULT_RUNTIME } = await import("../lib/app/paths.ts");
 
 const u = (input: number, cumulative: boolean, model = "m") => ({ cumulative, byModel: { [model]: { input, output: 0, cacheRead: 0, cacheWrite: 0, cost: input / 100 } } });
 const NOW = new Date("2026-11-23T10:00:00");
-const total = (agent = "a") => S._store().days[S.dayOf(NOW)]?.[agent]?.input ?? 0;
+// 今日・その実行体の入力トークン（試験は 1 エージェントだけなので、実行体ごとの合計がそのままエージェントの分）
+const total = (runtime = DEFAULT_RUNTIME) => S.spendByRuntime(NOW).find((x) => x.runtime === runtime)?.day.input ?? 0;
 
 describe("使用量の控え（recordUsage）", () => {
   test("累計：新しく始めた会話は最初から足し、再開した会話は最初の累計を起点にするだけ。次からは差だけ足す。減ったら数え直しとみて、今の値をそのまま足す", () => {
     S._reset();
-    S.recordUsage("a", "s1", u(100, true), true, NOW);
+    S.recordUsage("a", DEFAULT_RUNTIME, "s1", u(100, true), true, NOW);
     expect(total()).toBe(100);
-    S.recordUsage("a", "s1", u(130, true), true, NOW);
+    S.recordUsage("a", DEFAULT_RUNTIME, "s1", u(130, true), true, NOW);
     expect(total()).toBe(130); // 差の 30 だけ
-    S.recordUsage("a", "s1", u(20, true), true, NOW);
+    S.recordUsage("a", DEFAULT_RUNTIME, "s1", u(20, true), true, NOW);
     expect(total()).toBe(150); // 減った：20 をそのまま足す
-    S.recordUsage("a", "s2", u(500, true), false, NOW); // 再開した会話の最初：起点だけ
+    S.recordUsage("a", DEFAULT_RUNTIME, "s2", u(500, true), false, NOW); // 再開した会話の最初：起点だけ
     expect(total()).toBe(150);
-    S.recordUsage("a", "s2", u(520, true), false, NOW);
+    S.recordUsage("a", DEFAULT_RUNTIME, "s2", u(520, true), false, NOW);
     expect(total()).toBe(170);
   });
 
   test("差分（cumulative が false）：渡された分をそのまま足し、会話ごとの控え（seen）は作らない。再開した会話でも最初から足す", () => {
     S._reset();
-    S.recordUsage("a", "s1", u(40, false), false, NOW);
-    S.recordUsage("a", "s1", u(40, false), false, NOW);
+    S.recordUsage("a", DEFAULT_RUNTIME, "s1", u(40, false), false, NOW);
+    S.recordUsage("a", DEFAULT_RUNTIME, "s1", u(40, false), false, NOW);
     expect(total()).toBe(80);
     expect(S._store().seen).toEqual({});
   });
 
   test("全部 0 の結果と、会話 ID のない結果は、見なかったことにする（起点を 0 にしないため）", () => {
     S._reset();
-    S.recordUsage("a", "s1", u(0, true), true, NOW);
-    S.recordUsage("a", "", u(10, true), true, NOW);
+    S.recordUsage("a", DEFAULT_RUNTIME, "s1", u(0, true), true, NOW);
+    S.recordUsage("a", DEFAULT_RUNTIME, "", u(10, true), true, NOW);
     expect(S._store().seen).toEqual({});
     expect(total()).toBe(0);
-    S.recordUsage("a", "s1", u(50, true), false, NOW); // 0 を起点にしていないので、ここが再開の最初（起点だけ）
+    S.recordUsage("a", DEFAULT_RUNTIME, "s1", u(50, true), false, NOW); // 0 を起点にしていないので、ここが再開の最初（起点だけ）
     expect(total()).toBe(0);
+  });
+});
+
+describe("実行体ごとの分かれ", () => {
+  test("実行体が違えば、同じエージェントの分でも別に足す（控えの鍵はエージェント名と実行体）", () => {
+    S._reset();
+    S.recordUsage("a", "claude-code", "s1", u(100, false), false, NOW);
+    S.recordUsage("a", "codex", "s2", u(30, false), false, NOW);
+    expect(S.spendByRuntime(NOW).map((x) => [x.runtime, x.day.input])).toEqual([
+      ["claude-code", 100],
+      ["codex", 30],
+    ]);
+    // 控え（spend.json）にも、実行体ごとの鍵で載る
+    expect(Object.keys(S._store().days[S.dayOf(NOW)]).sort()).toEqual(["a\u0000claude-code", "a\u0000codex"]);
+    // 画面（エージェントごと）は、同じエージェントの実行体をまとめる
+    expect(S.spendDetail(NOW).rows.map((r) => [r.agent, r.d7.input])).toEqual([["a", 130]]);
+  });
+
+  test("直近 1 時間は、その幅のきざみだけを実行体ごとに足す", () => {
+    S._reset();
+    S.recordUsage("a", "codex", "s1", u(10, false), false, NOW);
+    S.recordUsage("a", "codex", "s1", u(20, false), false, new Date(NOW.getTime() - 3 * 3600_000)); // 3 時間前：今日には入るが、直近 1 時間には入らない
+    const codex = () => S.spendByRuntime(NOW).find((x) => x.runtime === "codex")!;
+    expect(codex().day.input).toBe(30);
+    expect(codex().hour.input).toBe(10);
+  });
+
+  test("前の形の控え（実行体のない鍵）は、既定の実行体の分として読む", () => {
+    S._reset({ days: { [S.dayOf(NOW)]: { a: { cost: 1, input: 77, output: 0, cacheRead: 0, cacheWrite: 0 } } } });
+    expect(S.spendByRuntime(NOW)).toEqual([{ runtime: DEFAULT_RUNTIME, day: { input: 77, output: 0, cacheRead: 0, cacheWrite: 0 }, hour: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }]);
+    expect(S.spendDetail(NOW).rows.map((r) => r.agent)).toEqual(["a"]);
+  });
+
+  test("実行体ごとの合計に金額（cost）は入らない", () => {
+    S._reset();
+    S.recordUsage("a", "codex", "s1", u(100, false), false, NOW);
+    expect(Object.keys(S.spendByRuntime(NOW)[0].day)).toEqual(["input", "output", "cacheRead", "cacheWrite"]);
+  });
+
+  test("利用枠は、控えた最後の割合を返す（まだ取れていなければ null）", () => {
+    S._reset();
+    expect(S.lastLimits()).toBeNull();
+    S.recordLimits(12, null, NOW);
+    expect(S.lastLimits()).toEqual({ at: NOW.toISOString(), fiveHour: 12, weekly: null });
   });
 });
