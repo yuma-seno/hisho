@@ -8,8 +8,8 @@ import { findClaude } from "../adapters/claude-code/claude-path.ts";
 import { findCodex } from "../adapters/codex/codex-path.ts";
 
 // 秘書の実行体の既定（app/paths.ts の DEFAULT_RUNTIME と同じ値）。paths.ts は HISHO_WORKSPACE が決まっていないと読めないので、
-// init が通る boot 側ではここに書く（init.ts の DEFAULT_SECRETARY_RUNTIME も同じ値の写し）
-const DEFAULT_RUNTIME = "claude-code";
+// init が通る boot 側ではここに書く（boot の中ではここが 1 か所の写し。init の層・runtime-setup もここを見る）
+export const DEFAULT_RUNTIME = "claude-code";
 
 export type ExecutableId = "claude-code" | "antigravity" | "codex";
 // 使える（path は起こすもの）か、見つからない（message は driver と同じ文）か
@@ -42,9 +42,17 @@ export function executableLines(list: Executable[]): string[] {
   return lines;
 }
 
+// 秘書・エージェントが使う実行体（runtime: を書いていないものは既定の claude-code）。同じ名前は 1 つにまとめる
+export function runtimesInUse(agents: { runtime?: string }[]): string[] {
+  return [...new Set(agents.map((a) => a.runtime ?? DEFAULT_RUNTIME))];
+}
+
+// claude-code を使うエージェントがいるか（CLAUDE.md の入口の確かめのように、claude-code にだけ意味があるものに使う）
+export const usesClaude = (agents: { runtime?: string }[]) => runtimesInUse(agents).includes(DEFAULT_RUNTIME);
+
 // claude-code を使う筋があるか（claude が無いときの [異常] を上げてよいか）。ほかに使える実行体があれば、claude が無くても会話は動くので上げない。
 // claude-code を使うエージェント（runtime を書いていないものを含む）がいれば、そのエージェントの話として上げる
 export function claudeNeeded(agents: { runtime?: string }[], list: Executable[]): boolean {
   if (!list.some((e) => e.id !== "claude-code" && e.ok)) return true; // claude-code 以外が 1 つも使えないなら、claude が唯一の望み
-  return agents.some((a) => (a.runtime ?? DEFAULT_RUNTIME) === "claude-code");
+  return usesClaude(agents);
 }

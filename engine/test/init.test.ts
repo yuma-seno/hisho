@@ -302,6 +302,45 @@ describe("秘書の実行体（runtime）の聞き取り", () => {
   });
 });
 
+describe("秘書の実行体で選ぶひな形の層（claude-code の層は claude-code のときだけ）", () => {
+  test("秘書が codex なら、CLAUDE.md・.claude/・claude-code-<OS> の層（secretary/settings.json・secretary/.mcp.json）は置かない。common の層だけ置く", async () => {
+    const { ws, env } = fresh();
+    const r = await init({ platform: "win32", ws, autostart: false, env, runtime: "codex" });
+    expect(settingsOf(readWs(ws, AGENT_MD))).toContain("runtime: codex");
+    expect(r.placed).toEqual([".gitignore", "secretary/agent.md"]);
+    for (const rel of ["CLAUDE.md", ".claude", "secretary/settings.json", "secretary/.mcp.json"]) expect(existsSync(join(ws, rel)), rel).toBe(false);
+    expect(existsSync(join(ws, "data", "memory-dir.json"))).toBe(false); // 自動メモリの置き場所（claude-code の設定）も書かない
+    expect(r.lines.join("\n")).not.toContain("[警告]"); // 入口（CLAUDE.md）が無いことを咎めない
+  });
+
+  test("秘書が claude-code なら現行どおり：CLAUDE.md・OS の層の settings.json・自動メモリ（.claude/settings.local.json）が置かれる", async () => {
+    const { ws, env } = fresh();
+    const r = await init({ platform: "win32", ws, autostart: false, env, runtime: "claude-code" });
+    expect(settingsOf(readWs(ws, AGENT_MD))).toContain("runtime: claude-code");
+    expect(r.placed).toEqual([".gitignore", "CLAUDE.md", "secretary/.mcp.json", "secretary/agent.md", "secretary/settings.json"]);
+    expect(JSON.parse(readWs(ws, ".claude/settings.local.json")).autoMemoryDirectory).toBe(join(ws, "memory"));
+    expect(entryProblem(ws)).toBeNull();
+  });
+
+  test("もう agent.md があるワークスペースは、そこに書いてある runtime: で層を選ぶ（codex のワークスペースに、再 init で claude-code の層を足さない）", async () => {
+    const { ws, env } = fresh();
+    await init({ platform: "win32", ws, autostart: false, env, runtime: "codex" });
+    const again = await init({ platform: "win32", ws, autostart: false, env });
+    expect(again.placed).toEqual([]);
+    expect(again.differs).not.toContain(AGENT_MD);
+    expect(existsSync(join(ws, "CLAUDE.md"))).toBe(false);
+  });
+
+  test("runtime: の無い既存の agent.md は既定（claude-code）の層で進む（今までのワークスペースと同じ）", async () => {
+    const { ws, env } = fresh();
+    env.PATH = bin("codex");
+    put(ws, AGENT_MD, "---\nlabel: 秘書\n---\n\n自分の書き足し\n");
+    const r = await init({ platform: "win32", ws, autostart: false, env });
+    expect(r.placed).toContain("CLAUDE.md");
+    expect(r.placed).toContain("secretary/settings.json");
+  });
+});
+
 // hisho init を子プロセスで動かす（--runtime・--no-ask の読み方と、止まり方を見る）。自動起動は登録しない
 const MAIN = join(import.meta.dir, "..", "main.ts");
 const cliInit = (args: string[], path: string) => {
@@ -343,6 +382,15 @@ describe("ひな形の層", () => {
       expect(to, os).toContain("CLAUDE.md");
       expect(to, os).toContain("secretary/agent.md");
     }
+  });
+
+  test("層は秘書の実行体で選ぶ：claude-code の層は claude-code のときだけで、層の無い実行体（codex・antigravity）は common だけになる", () => {
+    const all = templateFiles();
+    expect(layersFor("win32", "codex")).toEqual(["common", "codex", "codex-win32"]);
+    const common = [".gitignore", "secretary/agent.md"];
+    expect(placements(all, "win32", "codex").map((p) => p.to)).toEqual(common);
+    expect(placements(all, "win32", "antigravity").map((p) => p.to)).toEqual(common);
+    expect(placements(all, "win32", "claude-code").map((p) => p.to)).toEqual([".gitignore", "CLAUDE.md", "secretary/.mcp.json", "secretary/agent.md", "secretary/settings.json"]);
   });
 
   test(".gitignore のひな形：空のワークスペースに置かれ、秘密・控え（data/・session.json など）を除ける。memory/ は除けない", async () => {
