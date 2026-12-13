@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import pkg from "../../package.json" with { type: "json" };
-import { engineSkillKits, restoreTools, skillRoot, toolRoot, toolsOf, type ToolManifest } from "../lib/app/tool-kits.ts";
+import { engineSkillKits, restoreTools, skillRoot, toolKitsFor, toolRoot, toolRouteOf, toolsOf, type ToolManifest } from "../lib/app/tool-kits.ts";
 
 const M: ToolManifest = { a: { default: true }, b: { default: true }, c: { os: ["win32"] } };
 
@@ -28,6 +28,20 @@ describe("toolsOf", () => {
     expect(restoreTools(undefined, M, "linux")).toEqual(["a", "b"]);
     expect(restoreTools(["a", "gone", "c"], M, "linux")).toEqual(["a"]);
     expect(restoreTools([], M, "linux")).toEqual([]);
+  });
+});
+
+describe("道具の渡し方（実行体ごと）", () => {
+  test("claude-code はプラグイン（エンジンのスキルと選んだ道具の根）、antigravity・codex は MCP ブリッジなので根は渡さない", () => {
+    expect(["claude-code", "antigravity", "codex"].map(toolRouteOf)).toEqual(["plugin", "mcp", "mcp"]);
+    expect(toolKitsFor("claude-code", false, ["github-watch"]).map((k) => k.id)).toEqual(["hisho", "github-watch"]);
+    expect(toolKitsFor("claude-code", true, []).map((k) => k.id)).toEqual(["hisho", "hisho-secretary"]);
+    expect(toolKitsFor("antigravity", true, ["github-watch", "render"])).toEqual([]);
+    expect(toolKitsFor("codex", false, ["github-watch"])).toEqual([]);
+  });
+  test("知らない実行体には渡さない（none）", () => {
+    expect(toolRouteOf("nope")).toBe("none");
+    expect(toolKitsFor("nope", false, ["github-watch"])).toEqual([]);
   });
 });
 

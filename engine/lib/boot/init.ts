@@ -2,8 +2,9 @@
 //   hisho init [dir] [--port 8790] [--no-autostart] [--runtime <実行体>] [--no-ask]
 // - 秘書の実行体（runtime）は、使える実行体（boot/executables.ts の findExecutables）から決める。1 つだけなら聞かずにそれ、複数なら番号で聞く（--runtime で指定・--no-ask で聞かない）。
 //   決めた名前は、置いたばかりの secretary/agent.md の先頭設定に runtime: として書き足す（実行体が違うときは、ひな形の model:（Claude Code の名前）も消す）。ひな形は上書きしない＝既にある agent.md は触らない（README「更新で入れ替わるのは版と .hisho\ だけ」）
-// - ひな形は engine/template/ の層（common・claude-code・claude-code-<OS>）に分かれている。互いに重ならない（同じ置き先を 2 つの層に置かない。重なれば何も置かずに止める）。
-//   init は、選んだ層（common・実行体・実行体の OS 版）のファイルを「置き先の名前（.tmpl を外したもの）→ 中身」の 1 つの表にまとめてから置く。OS は init を動かしたときに選ぶ（引数 platform で差し替えられる）。
+// - ひな形は engine/template/ の層（common・<実行体>・<実行体>-<OS>）に分かれている。互いに重ならない（同じ置き先を 2 つの層に置かない。重なれば何も置かずに止める）。
+//   init は、選んだ層（common・秘書の実行体・その OS 版）のファイルを「置き先の名前（.tmpl を外したもの）→ 中身」の 1 つの表にまとめてから置く。OS は init を動かしたときに選ぶ（引数 platform で差し替えられる）。
+//   実行体の層は、秘書の runtime: と一致するときだけ選ぶ（claude-code の層＝CLAUDE.md・.claude/ は、秘書が claude-code のときだけ置く）。層の無い実行体（今は codex・antigravity）は common だけ
 //   OS だけで道具に依らない層（common-<OS>）は、要るときに足す（今は無い）
 // - ひな形は、ワークスペースにないファイルだけを置く（今あるものは 1 つも上書きしない。ひな形と違えば知らせる）。ひな形の名前は全部 .tmpl で終わり、それを外した名前で置く
 // - 決まりの本文（.hisho/AGENTS.md・.hisho/claude-code.md）はひな形ではなく、エンジンが起動のたびに上書きする（base.ts）。init も 1 回書く。CLAUDE.md（ひな形）は、それを @ で取り込む 2 行と書き足しの所だけ。既にある CLAUDE.md に取り込みの行が無ければ（古い全文のもの）、[警告] で知らせる
@@ -27,7 +28,7 @@ import { flagValue, rememberWorkspace, resolveWorkspace } from "./home.ts";
 import { readText } from "../core/read-text.ts";
 import { CONFIG_VERSION, configIsNewer } from "../app/config-form.ts";
 import { die } from "../core/util.ts";
-import { executableLines, findExecutables, type Executable } from "./executables.ts";
+import { executableLines, findExecutables, DEFAULT_RUNTIME, type Executable } from "./executables.ts";
 
 export const VERSION: string = pkg.version;
 
@@ -51,18 +52,16 @@ const writeNew = (file: string, bytes: Uint8Array) => {
   writeFileSync(file, bytes, { flag: "wx" }); // あれば失敗する（上書きしない）
 };
 
-export const RUNTIME = "claude-code"; // ひな形の層の名前（common・実行体・実行体-OS）。層は今のところこれだけで、秘書の runtime: を選んでも層は変わらない
-// 秘書の実行体（runtime:）の既定。app/paths.ts の DEFAULT_RUNTIME と同じ値（init はワークスペースが決まる前にも動くので、app 側は読まない）
-const DEFAULT_SECRETARY_RUNTIME = "claude-code";
 const SECRETARY_AGENT = "secretary/agent.md";
 type Usable = Extract<Executable, { ok: true }>;
-export const layersFor = (platform: string) => ["common", RUNTIME, `${RUNTIME}-${platform}`];
+// ひな形の層：OS だけで道具に依らない common・秘書の実行体の層・その OS 版。層の無い実行体（今は codex・antigravity）は common だけが選ばれる
+export const layersFor = (platform: string, runtime: string = DEFAULT_RUNTIME) => ["common", runtime, `${runtime}-${platform}`];
 const stripTmpl = (rel: string) => (rel.endsWith(".tmpl") ? rel.slice(0, -".tmpl".length) : rel);
 
 export type Placement = { to: string; src: string; layer: string; bytes: () => Promise<Uint8Array> };
 // 層のファイルを、置き先の名前 → 中身の 1 つの表にまとめる（置き先の順）。選んだ層の中で同じ置き先が重なれば止める
-export function placements(files: TemplateFile[], platform: string): Placement[] {
-  const layers = layersFor(platform);
+export function placements(files: TemplateFile[], platform: string, runtime: string = DEFAULT_RUNTIME): Placement[] {
+  const layers = layersFor(platform, runtime);
   const table = new Map<string, Placement>();
   for (const f of files) {
     const i = f.rel.indexOf("/");
@@ -124,7 +123,7 @@ const settingOf = (settings: string[], name: string) => {
 function withRuntime(text: string, runtime: string): string {
   const fm = frontMatter(text);
   if (!fm || settingOf(fm.settings, "runtime")) return text;
-  const kept = runtime === RUNTIME ? fm.settings : fm.settings.filter((l) => !/^model\s*:/.test(l));
+  const kept = runtime === DEFAULT_RUNTIME ? fm.settings : fm.settings.filter((l) => !/^model\s*:/.test(l));
   fm.lines.splice(1, fm.end - 1, ...kept, `runtime: ${runtime}`);
   return fm.lines.join("\n");
 }
@@ -151,11 +150,11 @@ async function decideRuntime(o: InitOptions, env: NodeJS.ProcessEnv, platform: N
   const usable = list.filter((e): e is Usable => e.ok);
   if (usable.length === 0) return { lines: executableLines(list) };
   if (usable.length === 1) return { runtime: usable[0].id, lines: [] };
-  const fallback = usable.find((e) => e.id === DEFAULT_SECRETARY_RUNTIME);
+  const fallback = usable.find((e) => e.id === DEFAULT_RUNTIME);
   if (!o.ask) {
     return fallback
       ? { runtime: fallback.id, lines: [] }
-      : { lines: [`秘書の実行体を決めていない（聞いていないので既定の ${DEFAULT_SECRETARY_RUNTIME} を使うが、使える実行体に無い）。--runtime <実行体> で選ぶか、端末から hisho init を打ち直す`] };
+      : { lines: [`秘書の実行体を決めていない（聞いていないので既定の ${DEFAULT_RUNTIME} を使うが、使える実行体に無い）。--runtime <実行体> で選ぶか、端末から hisho init を打ち直す`] };
   }
   const question = [
     "秘書に使う実行体を選んでください（secretary/agent.md の runtime: に書きます）",
@@ -169,6 +168,26 @@ async function decideRuntime(o: InitOptions, env: NodeJS.ProcessEnv, platform: N
   return { runtime: usable[0].id, lines: [`答え（${answer}）は選択肢に無いので、${usable[0].label} にした`] };
 }
 
+// 秘書の実行体。ひな形の層を選ぶのと、置いた agent.md に書くのに要るので、ひな形を置く前に決める
+//   もう agent.md があるワークスペース：書いてある runtime: をそのまま使う（init は既にある agent.md を書き換えないので、聞かない）
+//   これから置くとき：使える実行体から決める（decideRuntime。--runtime・聞き取り）
+//   agent.md を置かない init（ひな形を差し替えた呼び出し）：決めない・聞かない（既定の層で進む）
+async function secretaryRuntime(o: InitOptions, env: NodeJS.ProcessEnv, platform: NodeJS.Platform, ws: string, files: TemplateFile[]): Promise<{ runtime?: string; lines: string[] }> {
+  const agentFile = join(ws, SECRETARY_AGENT);
+  if (existsSync(agentFile)) return { runtime: runtimeWrittenAt(agentFile) ?? DEFAULT_RUNTIME, lines: [] };
+  if (!files.some((f) => stripTmpl(f.rel) === `common/${SECRETARY_AGENT}`)) return { runtime: DEFAULT_RUNTIME, lines: [] };
+  return decideRuntime(o, env, platform);
+}
+
+// agent.md に書いてある runtime:（無ければ undefined）。読めないときも undefined（init は書かないので、決められなければ既定の層で進む）
+function runtimeWrittenAt(file: string): string | undefined {
+  try {
+    return runtimeOf(readText(file));
+  } catch {
+    return undefined;
+  }
+}
+
 export async function init(o: InitOptions): Promise<InitResult> {
   const env = o.env ?? process.env;
   const ws = resolve(o.ws);
@@ -180,9 +199,13 @@ export async function init(o: InitOptions): Promise<InitResult> {
   const cfgFile = join(ws, "data", "config.json");
   const cfg = readInitConfig(cfgFile); // 読めなければ、何も置く前に止まる
   mkdirSync(ws, { recursive: true });
+  const files = o.files ?? templateFiles();
 
+  // ひな形の層は秘書の実行体で選ぶので、置く前に実行体を決める（決め方は secretaryRuntime）
+  const decided = await secretaryRuntime(o, env, platform, ws, files);
+  const runtime = decided.runtime ?? DEFAULT_RUNTIME; // 決められなければ既定の層（common と claude-code）
   // ひな形（ないものだけ）と、その写し。先に表にまとめる（重なれば、何も置く前に止まる）
-  const table = placements(o.files ?? templateFiles(), platform);
+  const table = placements(files, platform, runtime);
   const base = join(ws, "data", "template-base", `${version}-${await contentHash(table)}`);
   const keepBase = !existsSync(base);
   for (const p of table) {
@@ -206,9 +229,8 @@ export async function init(o: InitOptions): Promise<InitResult> {
   if (placed.length) lines.push(`ひな形を置いた: ${placed.join("・")}`);
   if (differs.length) lines.push(`ひな形と違うもの（上書きしていない。置いたときのひな形は ${base}）: ${differs.join("・")}`);
 
-  // 秘書の実行体（runtime）。置いたばかりの agent.md にだけ書く（ひな形を上書きしない。既にある agent.md は 1 文字も変えない）
+  // 決めた実行体を、置いたばかりの agent.md にだけ書く（ひな形を上書きしない。既にある agent.md は 1 文字も変えない）
   if (placed.includes(SECRETARY_AGENT)) {
-    const decided = await decideRuntime(o, env, platform);
     lines.push(...decided.lines);
     const file = join(ws, SECRETARY_AGENT);
     const text = readText(file);
@@ -223,8 +245,11 @@ export async function init(o: InitOptions): Promise<InitResult> {
   if (wrote.length) lines.push(`決まりの本文を書いた: ${wrote.join("・")}（起動のたびに上書きされる。書き足しは CLAUDE.md へ）`);
   const composed = writeSkillAdds(ws, ctx); // 組み込みのスキルへの書き足し（skills-add/）。あれば合成して .hisho/plugins/ へ
   if (composed.length) lines.push(`スキルへの書き足しを合成した: ${composed.join("・")}（起動のたびに書き直される。置き場所は skills-add/）`);
-  const broken = entryProblem(ws);
-  if (broken) lines.push(`[警告] ${broken}`);
+  // 入口（CLAUDE.md）と決まりの本文の組は、claude-code のワークスペースでだけ確かめる（ほかの実行体は CLAUDE.md を読まない）
+  if (runtime === DEFAULT_RUNTIME) {
+    const broken = entryProblem(ws);
+    if (broken) lines.push(`[警告] ${broken}`);
+  }
 
   // 設定（ポート。ポートを指定したときと、まだ無いときだけ書く。ほかの設定は残す）。新しい版が書いた config.json（version が今より大きい）には書かない
   const newerCfg = configIsNewer(cfg);
@@ -240,7 +265,7 @@ export async function init(o: InitOptions): Promise<InitResult> {
   const prev = rememberWorkspace(ws, env);
   lines.push(`ワークスペース: ${ws}`);
   if (prev && !same(prev, ws)) lines.push(`覚えていた場所を切り替えた: ${prev} → ${ws}（hisho start が --workspace なしで使うのは、これからは新しい方。前のワークスペースは消していない）`);
-  lines.push(...setupRuntimeMemory(ws, env));
+  lines.push(...setupRuntimeMemory(ws, runtime, env));
 
   if (o.autostart) lines.push(`自動起動を登録した: ${autostartOn(ws, currentCommand)}`);
   else lines.push("自動起動は登録していない");

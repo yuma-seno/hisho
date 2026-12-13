@@ -4,8 +4,8 @@ import { $, copyText, div, esc, h, icon, iconBtn, toast } from "./util.js";
 import { send } from "./conn.js";
 import { copyForm, joinPath } from "./path.js";
 import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";
-// 本文に書かれた画像のパスを絵にするかどうかと、押したときの行き先（画像・文字のファイルは画面、ほかはアプリ）は md-link-logic.js
-import { IMAGE_EXT, linkTitle, shownInDialog } from "./md-link-logic.js";
+// 本文に書かれた画像のパスを絵にするかどうか・文中のファイルのパス・押したときの行き先（画像・文字のファイルは画面、ほかはアプリ）は md-link-logic.js
+import { FILE_RE, IMAGE_EXT, linkTitle, looksFile, shownInDialog } from "./md-link-logic.js";
 import { applyMarkRules } from "./md-mark-logic.js";
 import { anchorScroll, clampZoom, fitWidth, stepZoom, toggleZoom, wheelZoom, widthFor, zoomLabel } from "./img-zoom-logic.js";
 
@@ -179,9 +179,8 @@ function openSvg(svg) {
 }
 
 // ---------------- 文中のファイルのパス（押すと、画像と文字のファイルは画面で、ほかはアプリで開く） ----------------
+// どこがパスかは md-link-logic.js の FILE_RE（実行体の家・共通の入口のファイルを含む）
 
-const FILE_RE = /(?:[A-Za-z]:[\\/][^\s`'"<>|*?、。，「」（）()]+|(?:secretary|agents|system|\.claude)\/[^\s`'"<>|*?、。，「」（）()]+|\b(?:CLAUDE|README)\.md)\.?[A-Za-z0-9]*/g;
-const looksFile = (s) => /\.[A-Za-z0-9]{1,8}$/.test(s);
 export function linkFiles(root) {
   // コードの書式で書かれたパス
   for (const c of root.querySelectorAll("code")) {

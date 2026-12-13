@@ -296,20 +296,22 @@ cd "$B"; agy -p "agy-check の ping を 1 回呼んでください。" --output-
 確認 1〜3 は print モード（`agy -p`）で確かめました。hisho が動かすのは stream モード（`--input-format stream-json`）で、
 こちらで MCP が読まれるかは、hisho から 1 ターン流すまで分かりません。中継（#229）を入れたあとに、人が 1 回だけ確かめます。
 
-### 中継の形（main に載っている実装。`mcp-endpoint.ts`・`mcp-bridge.ts`）
+### 中継の形（main に載っている実装。`lib/mcp/endpoint.ts`・`lib/mcp/bridge.ts`）
 
 - hisho は、Antigravity のエージェントの会話を最初に起こすときに、agy の global の設定に 1 項目を書きます。
   冪等で、利用者の項目は消しません。読めない（JSON が壊れている）ファイルは触らず、理由をエージェントの記録に残します。
   - `~/.gemini/config/mcp_config.json`：MCP サーバ `hisho-bridge`。`command` は hisho の bun、`args` は
-    `<hisho の家>/current/engine/main.ts` と `antigravity-mcp`（橋は `mcp-bridge.ts`。エンジンのサブコマンドとして起こる）。
+    `<hisho の家>/current/engine/main.ts` と `mcp-bridge`（橋は `lib/mcp/bridge.ts`。エンジンのサブコマンドとして起こる。
+    Codex も同じ橋を使うが、登録ではなく起動引数（`-c mcp_servers.hisho-bridge.…`）で受け取る）。
   - `~/.gemini/antigravity-cli/settings.json`：`permissions.allow` に `mcp(hisho-bridge/*)` を 1 本。`mcp` の既定は Ask で
     headless では承認できないため、これが無いと道具は一覧に見えるのに呼ぶたびに `user denied permission` で拒否されます。
     `permissions`・`allow` が無ければ作り、利用者の規則・ほかのキー・字下げはそのまま残します（`permissions.deny` は書きません）。
   - 同じ `settings.json` の `trustedWorkspaces` に、agy を起こすワークスペースの**親フォルダ**を 1 つ。agy の trust の単位が
     親フォルダで、これが無いと trust 未決のまま手動の承認を求められ、headless では会話が始まりません（#269・#278）。
     利用者の項目はそのまま残し、同じ値があれば書きません。上の `permissions.allow` と同じ 1 回の書き換えにまとめています。
+    Codex はこの settings.json には触りません（許可は起動引数の `default_tools_approval_mode` で済ませます）。
 - agy はそのコマンドを子のプロセスとして起こし、stdio で MCP を話します。その子（橋）は、env `HISHO_MCP_RECORD`
-  が指す控え（トークンを含む JSON）を読み、エンジンの localhost の端点（`mcp-endpoint.ts`）に tools/list・tools/call
+  が指す控え（トークンを含む JSON）を読み、エンジンの localhost の端点（`lib/mcp/endpoint.ts`）に tools/list・tools/call
   を回して、答えを MCP の形にして返すだけです。
 - 端点への呼び出しには、会話ごとに配られたランダムなトークンを `Authorization: Bearer` で付けます。Host は
   127.0.0.1:<port> だけを受け付けます。控えは 0600 で置きます。どの会話の道具かは、エンジンがトークンから決めます。

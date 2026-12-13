@@ -1,5 +1,5 @@
-// 使用量：Claude Code の利用枠（サーバーが動いている会話から 5 分ごとに取る。/usage と同じ値）と、エージェントごとの使い方。
-// 一覧の下（PC は左の列の下 app.js、スマホはエージェントの画面の下 views/agents.js）には 5 時間・週間だけを出し、
+// 使用量：動いている会話の実行体が提供する利用枠（サーバーが 5 分ごとに取る。Claude Code なら /usage と同じ値）と、エージェントごとの使い方。
+// 一覧の下（PC は左の列の下 app.js、スマホはエージェントの画面の下 views/agents.js）には主な枠だけを出し、
 // 「くわしく」でダイアログ（#usage）を開く。ダイアログは「いま」（全部の枠と、エージェントごとの割合）と「推移」（枠の線と、エージェントごとの積み上げ棒）のタブ。
 // ダイアログの中身（usageDetail）は、開いている間だけサーバーに頼む（いつもの一覧には載せない。溜まると重いので）
 import { on, send } from "./conn.js";
@@ -25,11 +25,16 @@ function line(name, p, text, right, tip = "", cls = "") {
   // 名前は狭いと切れるので、title に全部入れる
   return h("div", { class: `lim-row ${cls}`, title: [name, tip].filter(Boolean).join("・") }, h("span", { class: "lim-name", text: name }), bar, h("b", { text }), h("span", { class: "lim-when", text: right }));
 }
-const win = (name, w) => (w && w.utilization != null ? line(name, w.utilization, pct(w.utilization), valid(w.resets_at) ? resetShort(w.resets_at) : "", valid(w.resets_at) ? resetFull(w.resets_at) : "", w.utilization >= 80 ? "hot" : "") : null);
-const mainWins = (u) => (u ? [win("5 時間", u.five_hour), win("週間", u.seven_day)].filter(Boolean) : []);
-const moreWins = (u) => (u ? [win("週間 Opus", u.seven_day_opus), win("週間 Sonnet", u.seven_day_sonnet), ...(u.model_scoped ?? []).map((m) => win(`週間 ${m.display_name}`, m))].filter(Boolean) : []);
+// 利用枠の行：実行体が渡した window を、その label（無ければ id）で並べる（Claude Code の 5 時間・週間も、ほかの実行体の枠も同じ形）
+const winsOf = (u) => (u?.windows ?? []).filter((w) => w.usedPercent != null);
+// 一覧の下の小さな箱に出す枠：実行体が main を付けた枠（Claude Code は 5 時間・週間）。付いていなければ先頭の 2 つ
+const boxWins = (list) => {
+  const m = list.filter((w) => w.main);
+  return m.length ? m : list.slice(0, 2);
+};
+const winRow = (w) => line(w.label ?? w.id, w.usedPercent, pct(w.usedPercent), valid(w.resetsAt) ? resetShort(w.resetsAt) : "", valid(w.resetsAt) ? resetFull(w.resetsAt) : "", w.usedPercent >= 80 ? "hot" : "");
 // 取れなかったときは、前の値が残っていても、そう書く（前の値のまま新しく見えないように）
-const noteOf = (u, main) => (!u ? "まだ取れていません（会話が動くと取れます）" : u.error ? `${u.error}${main.length ? "（前に取った値）" : ""}` : !main.length ? "利用枠の情報がありません" : "");
+const noteOf = (u, rows) => (!u ? "まだ取れていません（会話が動くと取れます）" : u.error ? `${u.error}${rows.length ? "（前に取った値）" : ""}` : !rows.length ? "利用枠の情報がありません" : "");
 const atText = (u) => (valid(u?.at) ? `取得 ${ago(u.at)}` : "");
 const note = (text) => h("div", { class: "lim-note", text });
 
@@ -37,13 +42,13 @@ const note = (text) => h("div", { class: "lim-note", text });
 
 export function usageBox() {
   const u = S.usage;
-  const main = mainWins(u);
-  const n = noteOf(u, main);
+  const wins = boxWins(winsOf(u));
+  const n = noteOf(u, wins);
   return h(
     "section",
     { class: "lim" },
     h("div", { class: "lim-h" }, h("span", { text: "使用量" }), atText(u) ? h("span", { class: "lim-at", text: atText(u) }) : null, h("button", { type: "button", class: "lim-open", text: "くわしく", onclick: openUsage })),
-    ...main,
+    ...wins.map(winRow),
     n ? note(n) : null,
   );
 }
@@ -118,23 +123,25 @@ const sub = (text, right = null) => h("div", { class: "u-h" }, h("span", { text 
 const loading = () => note(S.connected ? "読み込み中…" : "つながっていません");
 const tok = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(Math.round(n)));
 const tokens = (t) => t.input + t.output + t.cacheRead + t.cacheWrite;
+// エージェントごとの重み：集計（spend.ts）と同じ決め方。金額を出す実行体は金額、出さない実行体（Codex・Antigravity）はトークンの量
+const weight = (t) => (t.cost > 0 ? t.cost : tokens(t));
 const SPAN_MS = { h1: 3600e3, h24: 86400e3 };
 
 // いま：利用枠（全部の枠）と、エージェントごとの割合（1 時間・24 時間・7 日）
 function nowTab() {
   const u = S.usage;
-  const main = mainWins(u);
-  const n = noteOf(u, main);
-  const out = [sub("利用枠"), ...main, ...moreWins(u), n ? note(n) : null];
+  const wins = winsOf(u);
+  const n = noteOf(u, wins);
+  const out = [sub("利用枠"), ...wins.map(winRow), n ? note(n) : null];
   out.push(sub("エージェントごと", seg([["h1", "1 時間"], ["h24", "24 時間"], ["d7", "7 日"]], ui.span, (k) => (ui.span = k))));
   if (!D) return [...out, loading()];
-  const rows = D.rows.filter((r) => r[ui.span].cost > 0).sort((a, b) => b[ui.span].cost - a[ui.span].cost);
-  const total = rows.reduce((n, r) => n + r[ui.span].cost, 0);
+  const rows = D.rows.filter((r) => weight(r[ui.span]) > 0).sort((a, b) => weight(b[ui.span]) - weight(a[ui.span]));
+  const total = rows.reduce((n, r) => n + weight(r[ui.span]), 0);
   if (!total) out.push(note("この間に使ったエージェントはありません"));
-  else out.push(...rows.map((r) => line(labelOf(r.agent), (r[ui.span].cost / total) * 100, share((r[ui.span].cost / total) * 100), "", `${tok(tokens(r[ui.span]))} トークン`, "lim-ag")));
+  else out.push(...rows.map((r) => line(labelOf(r.agent), (weight(r[ui.span]) / total) * 100, share((weight(r[ui.span]) / total) * 100), (r.runtimes ?? []).join("・"), `${tok(tokens(r[ui.span]))} トークン`, "lim-ag")));
   // 数え始めがこの期間より後なら、そう書く（短い分しか数えていないのに、期間の全部に見えないように）
   const late = ui.span === "d7" ? D.since && D.since > D.days[0]?.d && mdOfKey(D.since) : D.slotsSince && Date.parse(D.slotsSince) > nowMs() - SPAN_MS[ui.span] && when(D.slotsSince);
-  out.push(note(`${late ? `${late} から数えている・` : ""}全体に対する割合（モデルの重さを付けた見積もり。サブエージェントの分は呼んだエージェントに入る）`));
+  out.push(note(`${late ? `${late} から数えている・` : ""}全体に対する割合（金額を出す実行体は金額の見積もり、出さない実行体はトークン数で重み付け。サブエージェントの分は呼んだエージェントに入る）`));
   return out;
 }
 
@@ -149,6 +156,8 @@ const s = (tag, attrs = {}, text) => {
 };
 export const GAP = 45 * 60e3; // 利用枠の控えがこれより空いたら、取れていなかったとして線を切る（サーバーは、変わらなくても 30 分ごとに控える）
 // 利用枠の線は色を付けず、線の形で分ける（色はエージェントの棒に使うので、同じ色が別のものを指さないように）
+// 控え（spend.ts の limits）は five_hour・seven_day の id の枠だけなので、このグラフは 5 時間・週間（Claude Code）のもの。
+// その枠を持たない実行体だけが動いているときは、控えが無いので「まだ控えがありません」と出る
 const SERIES = [["f", "5 時間", ""], ["w", "週間", "5 4"]];
 const OTHER = "var(--c-other)";
 const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
@@ -199,7 +208,7 @@ export function segments(limits, key, t0, t1) {
   return out;
 }
 
-// 利用枠の線（5 時間・週間。0〜100% の 1 本の軸）。値が変わった所で段になる。控えが空いた所は線を切る
+// 利用枠の線（five_hour・seven_day の控え。0〜100% の 1 本の軸）。値が変わった所で段になる。控えが空いた所は線を切る
 function limitsChart(W) {
   const t1 = nowMs();
   const t0 = t1 - (ui.trend === "24h" ? 86400e3 : 7 * 86400e3);
@@ -254,7 +263,7 @@ function limitsChart(W) {
 
 // エージェントごとの積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと）。色はエージェントに付ける（7 日の重い順に 4 つまで。並び替えで色が変わらないように）。ほかは「ほか」にまとめる
 export function stackBuckets(D, trend) {
-  const top = D.rows.filter((r) => r.d7.cost > 0 || r.h24.cost > 0).slice(0, 4).map((r) => r.agent);
+  const top = D.rows.filter((r) => weight(r.d7) > 0 || weight(r.h24) > 0).slice(0, 4).map((r) => r.agent);
   const list = trend === "24h" ? D.hours : D.days;
   const buckets = list.map((b) => {
     const parts = top.map((a) => [a, b.by[a] ?? 0]);

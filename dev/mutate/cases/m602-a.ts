@@ -29,7 +29,7 @@ export default {
     m(S, "見つかっても [異常] を下げない", "o.alerts.resolve(CLAUDE_MISSING,", "((..._a: unknown[]) => false)(CLAUDE_MISSING,"),
     m(S, "見つかっても、持っていた配達を起こさない", "  o.reopen();\n}", "}"),
     m(S, "見つからなくても、配達を起こす（見つかるまで待たない）", "    return;\n  }\n  o.alerts.resolve", "    o.reopen();\n    return;\n  }\n  o.alerts.resolve"),
-    m(S, "起動のとき：見つからなくても版の確かめを続ける", "  if (!cl.ok) return Promise.resolve();", "  if (false) return Promise.resolve();"),
+    m(S, "起動のとき：見つからなくても・要らなくても版の確かめを続ける", "  if (!cl.ok || (o.need && !o.need.needed())) return Promise.resolve();", "  if (false) return Promise.resolve();"),
     m(S, "版の確かめが投げると起動が止まる（捕まえない）", '    .catch((e) => o.log(`claude の版を確かめられなかった: ${e instanceof Error ? e.message : String(e)}`));', ""),
     m(S, "runVersion：node のとき cli.js を渡さない（引数の並びが違う）", "l.node ? [l.node, [l.path, \"--version\"]]", "l.node ? [l.node, [\"--version\", l.path]]"),
     m(Y, "配達：実行体の準備ができないとき、持たずに捨てる（giveUp に戻す）", '    if (!pre.ok) {\n      this.phase = "closed";', '    if (!pre.ok) {\n      this.phase = "closed";\n      this.giveUp(pre.message);\n      return;'),

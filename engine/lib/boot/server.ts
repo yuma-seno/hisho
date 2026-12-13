@@ -10,7 +10,7 @@ import { desk } from "../app/desk-instance.ts";
 import { reportEntry } from "../adapters/claude-code/entry-check.ts";
 import { reportClaude, watchClaude } from "../adapters/claude-code/startup-check.ts";
 import { changed } from "../web/hub.ts";
-import { claudeNeeded, findExecutables } from "./executables.ts";
+import { claudeNeeded, findExecutables, usesClaude } from "./executables.ts";
 import { AGENTS_DIR, agentDir, DATA, NAME_RE, PAUSE_REQ, RESTART_REQ, ROOT, SECRETARY, SECRETARY_NOTICE, SERVER_PID, SERVER_READY, STOP_REQ } from "../app/paths.ts";
 import { bindSelf, lowMemory, servicePid } from "../os/proc.ts";
 import { flush, forget, isNewer, rec, retireFile, retryUnreadRecs, save, scrubFile, sessionUnreadNotes, type Saved } from "../app/record.ts";
@@ -259,10 +259,11 @@ export function runServer(port: number, exitRestart: number) {
   if (paused()) log("全エージェント停止中（Web 画面から止めたまま）で起動した。届け物は待ちに置いたまま。画面の「再開」で届ける");
   setTurnCause(turnCauseHandler(alerts)); // 使用量の上限・ログイン切れ：画面の通知を 1 回出し、直ったら閉じる
   const tellSec = (m: string) => agents.has(SECRETARY) && notify(SECRETARY, m);
-  // claude が無い [異常] は、claude-code を使う筋があるときだけ（ほかの実行体で間に合うなら、会話は動くので出さない）
+  // claude が無い [異常] と版の知らせは、claude-code を使う筋があるときだけ（ほかの実行体で間に合うなら、会話は動くので出さない）
   const claudeNeed = { needed: () => claudeNeeded([...agents.values()], findExecutables()) };
-  void reportClaude({ log, tell: tellSec, alerts, reopen: reopenBlocked, held: heldNewerCount, need: claudeNeed }); // Claude Code（claude）が無く、必要なとき：[異常]（届いたものは持っていて、見つかったら届ける）。SDK の組より古いとき：server.log と秘書に知らせる（exe は Claude Code を抱えない。版の確かめは 1 回だけ。待たない）
-  reportEntry(ROOT, log, tellSec); // CLAUDE.md に @.hisho/AGENTS.md の行が無い・本文が無いとき：server.log と秘書に知らせる
+  void reportClaude({ log, tell: tellSec, alerts, reopen: reopenBlocked, held: heldNewerCount, need: claudeNeed }); // Claude Code（claude）が無く、必要なとき：[異常]（届いたものは持っていて、見つかったら届ける）。必要で、SDK の組より古いとき：server.log と秘書に知らせる（exe は Claude Code を抱えない。版の確かめは 1 回だけ。待たない）
+  // 入口（CLAUDE.md）の確かめは、claude-code を使うエージェントがいるときだけ（codex・antigravity は CLAUDE.md を読まない）
+  if (usesClaude([...agents.values()])) reportEntry(ROOT, log, tellSec); // CLAUDE.md に @.hisho/AGENTS.md の行が無い・本文が無いとき：server.log と秘書に知らせる
   writeFileSync(SERVER_READY, String(process.pid)); // 起動の最後：ここまで来たら使える状態（引き継ぎ元の見守り役・見守り役が見る印）
   // 保存庫の見回り（新着の子・受信機の親）とリマインドの見回りを含め、SERVER_READY のあとに始める（入れ替えで古いサーバーが先に止まっているので重ならない）
   patrol = wireAfterReady({

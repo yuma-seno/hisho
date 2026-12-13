@@ -28,6 +28,7 @@ export function snapshot() {
       label: a.label,
       pj: a.pj,
       purpose: a.purpose,
+      runtime: a.runtime, // 実行体（agent.md の runtime。書かなければ DEFAULT_RUNTIME に解決済み。画面の一覧・見出し・使用量の行に出す）
       model,
       modelLabel: modelLabelOf(driverOf(a.runtime), model),
       effort: a.effort ?? "",

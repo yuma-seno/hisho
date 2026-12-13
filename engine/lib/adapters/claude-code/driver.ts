@@ -1,5 +1,7 @@
 // Claude Code（Agent SDK の query()）で会話を動かす実行体（RuntimeDriver）。
 // SDK のメッセージを、核が分かる出来事（RuntimeEvent）に訳す。裏の処理の一覧・許可の求めもここで持つ
+// hisho の道具は SDK の in-process MCP サーバ（mcp.ts の workspaceMcp）で渡し、スキルと道具の根はプラグイン（LaunchSpec.toolKits）で渡す
+// （渡し方はプラグイン。Antigravity・Codex は lib/mcp/ の MCP ブリッジ越し。どれがどの実行体かは app/tool-kits.ts の toolRouteOf）
 // サブエージェントは核の spawn（app/spawn.ts）が担う。Claude Code の Task（組込名は Agent）は disallowedTools で止めてあるので、ここでは訳さない
 import { query as sdkQuery, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { spawn } from "node:child_process";

@@ -48,6 +48,16 @@ export const engineSkillKits = (isSecretary: boolean, ws: string = process.env.H
   return ids.map((id) => ({ id, root: composedRoot(ws, id) ?? skillRoot(id) }));
 };
 
+// 道具の渡し方（実行体ごと）。plugin は根（ツールの tools/<名前>/ と、エンジンのスキル base/claude-code/plugins/<名前>/）を
+// プラグインとして渡す。mcp は根を渡さず、ToolDef を MCP ブリッジ（lib/mcp/endpoint.ts・bridge.ts）越しに渡す。none は渡さない。
+// 根を読めるのはプラグインの口がある実行体だけなので、渡す根を選ぶのもここ 1 か所で決める（各 driver の先頭のコメントが、自分の渡し方を名乗る）
+export type ToolRoute = "plugin" | "mcp" | "none";
+export const toolRouteOf = (runtime: string): ToolRoute => (runtime === "claude-code" ? "plugin" : runtime === "antigravity" || runtime === "codex" ? "mcp" : "none");
+
+// この会話に渡す根（プラグインとして渡せる実行体だけ。MCP ブリッジの実行体は、根ではなく ToolDef を受け取る）
+export const toolKitsFor = (runtime: string, isSecretary: boolean, tools: string[], ws?: string): { id: string; root: string }[] =>
+  toolRouteOf(runtime) === "plugin" ? [...engineSkillKits(isSecretary, ws), ...tools.map((id) => ({ id, root: toolRoot(id) }))] : [];
+
 const composedRoot = (ws: string, id: string) => {
   if (!ws) return undefined;
   const root = join(ws, ".hisho", "plugins", id);
