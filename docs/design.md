@@ -130,7 +130,7 @@ Antigravity は SDK を使えないので、hisho の道具（`ToolDef`）はプ
 - 橋も `agy` もエージェント名を名乗らない。エンジンはトークンから会話を引くので、名前を書けば別の会話の道具に届く形にはなっていない。
 - エージェントの役目（会話の最初に渡す定義の本文）と道具の使い方は、agy に渡す口が無い（system prompt の指定が無く、MCP の `instructions` をモデルが見せるかも分かっていない）。会話の本文だけが確実に届くので、新しい会話の 1 通目に前置きして届ける（`--conversation` で続きを開くときは、前の会話で届いているので前置きしない）。
 - 登録は global（`~/.gemini/config/mcp_config.json`）だけが効く（workspace の `.agents/mcp_config.json` は効かない）。`mcpServers` の `hisho-bridge` を、antigravity の会話を最初に起こすときに冪等に書く。利用者が自分で入れた項目とほかのキーは触らない。起動コマンドは、版の写しから動いているときは `<hisho の家>/current` を指す（版で変わらない）ので、版を上げても登録を書き直さなくてよい。
-- `agy` の MCP の道具は既定が Ask で、headless では承認できない。道具が呼ばれないときは `~/.gemini/antigravity-cli/settings.json` の `permissions.allow` に `mcp(hisho-bridge/*)` を足す（許可の一覧は `agy` のもので、hisho は書かない）。
+- `agy` の MCP の道具は既定が Ask で、headless では承認できない。登録と同じく、antigravity の会話を最初に起こすときに `~/.gemini/antigravity-cli/settings.json` の `permissions.allow` にも `mcp(hisho-bridge/*)` を冪等に書く（`permissions`・`allow` が無ければ作り、利用者の規則・ほかのキー・字下げはそのまま。同じ中身なら書かない。読めないファイル・形の違うキーは触らず、理由を記録に残す）。許可の一覧は `agy` のものだが、この 1 本が無いと道具は一覧に見えるのに 1 つも呼べないので、hisho がこの 1 本だけは足す（`permissions.deny` は書かない）。
 - 定義（`agent.md`）に `skipPermissions: true` を書くと `--dangerously-skip-permissions` を渡す（既定では渡さない）。`agy` の `permissions.deny` はこのフラグに勝たないので、このとき**hisho の家（`hishoHome`）への書き込みを断る制約は効かない**。
 
 ## 4. session.json（サーバーが書く）

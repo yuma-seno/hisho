@@ -4,7 +4,7 @@
 
 `agy` とサインイン済みのアカウントが要るので、pull request の checks では実行できません。**merge のあと、人が 1 回だけ実行してください。** 結果は #213 のコメントに貼ります（[結果の記録](#結果の記録)に貼り付け用の表があります）。
 
-確認 1〜3 は print モード（`agy -p`）の話です。hisho が使う stream モードで中継が載るかは、末尾の確認 4 で、中継が merge されたあとに確かめます。確認 4 の結果はこの issue（#222）のコメントに貼ってください。
+確認 1〜3 は print モード（`agy -p`）の話です。hisho が使う stream モードで中継が載るかは、末尾の確認 4 で、中継が merge されたあとに確かめます。確認 4 の結果はこの issue（#222）のコメントに貼ってください。確認 5 は、起動したときに許可（`permissions.allow`）が足りているかの確認です（#271）。
 
 3 つの確認は独立です。1 つ落ちても残りを続けてください。落ちた確認が効く先は、それぞれ別のリーフです。ただし確認 3 を判定できるのは、確認 1 の原因が残っていないときだけです。順番に流し、確認 1 の分岐を先に片付けます。
 
@@ -302,6 +302,9 @@ cd "$B"; agy -p "agy-check の ping を 1 回呼んでください。" --output-
   冪等で、利用者の項目は消しません。読めない（JSON が壊れている）ファイルは触らず、理由をエージェントの記録に残します。
   - `~/.gemini/config/mcp_config.json`：MCP サーバ `hisho-bridge`。`command` は hisho の bun、`args` は
     `<hisho の家>/current/engine/main.ts` と `antigravity-mcp`（橋は `mcp-bridge.ts`。エンジンのサブコマンドとして起こる）。
+  - `~/.gemini/antigravity-cli/settings.json`：`permissions.allow` に `mcp(hisho-bridge/*)` を 1 本。`mcp` の既定は Ask で
+    headless では承認できないため、これが無いと道具は一覧に見えるのに呼ぶたびに `user denied permission` で拒否されます。
+    `permissions`・`allow` が無ければ作り、利用者の規則・ほかのキー・字下げはそのまま残します（`permissions.deny` は書きません）。
 - agy はそのコマンドを子のプロセスとして起こし、stdio で MCP を話します。その子（橋）は、env `HISHO_MCP_RECORD`
   が指す控え（トークンを含む JSON）を読み、エンジンの localhost の端点（`mcp-endpoint.ts`）に tools/list・tools/call
   を回して、答えを MCP の形にして返すだけです。
@@ -315,6 +318,37 @@ cd "$B"; agy -p "agy-check の ping を 1 回呼んでください。" --output-
 2. `send` を確かめます。送る文：「`hisho-bridge` の `send` で secretary に『中継の確認です』と送ってください。」
 3. 秘書の会話に `<workspace-message>` として届くことを確かめます。
 
+## 確認 5：起動したときに `permissions.allow` が足りているか
+
+確認 4 と同じく、人が 1 回だけ確かめます。`agy` の版や OS で `settings.json` の形が変わると、
+hisho が足した規則が読まれないことがあるためです（#271）。
+
+1. まだ `mcp(hisho-bridge/*)` が入っていないことを確かめます。ファイルが無ければ、そのままで構いません（hisho が作ります）。
+
+   ```sh
+   jq '.permissions.allow' ~/.gemini/antigravity-cli/settings.json
+   ```
+
+2. hisho を起動し、Antigravity のエージェントの会話を 1 つ起こします（Web 画面から 1 通送る）。
+3. `settings.json` を見ます。期待は、`mcp(hisho-bridge/*)` が 1 本だけ入っていて、前からあった規則とほかのキーは
+   そのままであることです。
+
+   ```sh
+   jq '.permissions.allow' ~/.gemini/antigravity-cli/settings.json
+   ls -l ~/.gemini/antigravity-cli/settings.json
+   ```
+
+4. もう一度 1 通送り、`settings.json` の更新時刻が動かないことを確かめます。hisho は同じ中身なら書きません。
+5. 確認 4 の手順でもう 1 回道具を呼び、`user denied permission for mcp(hisho-bridge/...)` が出ないことを確かめます。
+
+### 落ちたときの分岐
+
+- `mcp(hisho-bridge/*)` が入らない → エンジンの記録に「Antigravity の許可を書けなかった」の行が出ています。
+  理由（JSON として読めない・`permissions.allow` が配列でない）を直してから、もう一度起こします。
+- 規則は入っているのに拒否される → 規則の形（`action(target)`）か、agy が見ている `settings.json` の場所が違います。
+  `agy` の `/permissions` で規則が見えるかを確かめ、#213 に書いてください。hisho が書く先は
+  `~/.gemini/antigravity-cli/settings.json` です（`engine/lib/adapters/antigravity/mcp-endpoint.ts` の `settingsPath`）。
+
 ## hishoHome の保護（確認 2 の結果、決まったこと）
 
 claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`current`）への書き込みをフックで断っています
@@ -325,7 +359,7 @@ claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`cu
   書き換えられると hisho が壊れます。
 - 既定（`skipPermissions` を書かない）では、hisho はフラグを渡しません。agy の許可の既定（ワークスペースの外は Ask）が
   働きますが、headless（stream モード）では承認を取れないので、書けない見込みです（**実機では確かめていません**）。
-- hisho は `permissions.deny` を書きません（利用者が agy を対話で使う設定を、道具の中継の登録以上には触らないため）。
+- hisho は `permissions.deny` を書きません。`settings.json` に書くのは、道具の中継に要る `permissions.allow` の 1 本だけです（確認 4・確認 5）。
 
 
 ## 結果の記録
@@ -340,8 +374,9 @@ claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`cu
 | 確認 2（deny とフラグ） | 通った／落ちた／判定できない（対照の結果） |
 | 確認 3（workspace の設定） | 通った／落ちた／判定できない（確認 1 の原因が残っている） |
 | 確認 4（stream モードの中継） | 通った／落ちた／まだ（#222 の merge 前） |
+| 確認 5（起動時の `permissions.allow`） | 通った／落ちた（理由）／まだ（#271 の merge 前） |
 | 落ちた確認の出力 | stderr と応答の抜粋 |
-| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く） |
+| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く）／確認 5 → 規則が入るのに拒否されるなら、規則の形か `settings.json` の場所を疑う |
 
 ## 片付け
 
