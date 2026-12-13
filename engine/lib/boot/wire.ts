@@ -39,7 +39,7 @@ const agentHomes = () => {
 // 控えは同じ PC の別のワークスペースとぶつからないよう、ワークスペースのパスの要約ごとに置く。
 // 起動コマンドは、自動起動と同じく版で変わらない形（版の写しから動いていれば <家>/current）。agy はこれを mcp_config.json に、
 // codex は起動のたびに -c で受け取る
-const mcp = mcpBridge({ home: appHome("hisho"), scope: sha(ROOT), command: currentCommand("mcp-bridge"), log });
+const mcp = mcpBridge({ home: appHome("hisho"), scope: sha(ROOT), workspace: ROOT, command: currentCommand("mcp-bridge"), log });
 registerDriver(antigravityDriver({ homes: agentHomes, os: processHost, bridge: mcp }), antigravityDefReader);
 registerDriver(codexDriver({ homes: agentHomes, os: processHost, bridge: mcp }), codexDefReader);
 
