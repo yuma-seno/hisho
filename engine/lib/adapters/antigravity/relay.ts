@@ -19,6 +19,11 @@ type Described = { name: string; description: string; inputSchema: Record<string
 
 const text = (e: unknown) => String((e as Error)?.message ?? e);
 
+// agy の道具一覧での名前の付け方（実機で確認）。これを書かないと、モデルは `send` を探して見つけられない
+const NAMING =
+  "このサーバーの道具は、agy の道具一覧では `mcp_workspace_<名前>` として並ぶ（`send` なら `mcp_workspace_send`、" +
+  "`list_agents` なら `mcp_workspace_list_agents`）。素の名前で見つからないときは、頭に `mcp_workspace_` を付けた名前で呼ぶ。";
+
 export class McpRelay {
   readonly file: string; // エンジンが口の場所（port）を書くファイル。agy の env（HISHO_AGY_MCP）でブリッジに渡す
   private server: Server;
@@ -28,9 +33,13 @@ export class McpRelay {
 
   constructor(
     private tools: ToolDef[],
-    private instructions: string,
+    instructions: string,
     private log: (s: string) => void,
   ) {
+    // hisho の指示文は道具を素の名前（`send`）で呼ぶ。agy は MCP の道具を `mcp_<サーバ名>_<道具名>` として並べるので、
+    // そのままではモデルが名前を見つけられない（実機で、モデルは「list_agents は登録されていない」と答えた）。
+    // 対応を指示文の末尾に添える：名前が分かれば、モデルは自分で正しい道具を呼べる
+    this.instructions = [instructions.trim(), tools.length ? NAMING : ""].filter(Boolean).join("\n\n");
     this.described = tools.map((t) => {
       const inputSchema = z.toJSONSchema(t.input) as Record<string, unknown>;
       delete inputSchema.$schema; // 道具 1 つの schema に draft の印は要らない（入力の形は勿論、そのまま agy が読む）

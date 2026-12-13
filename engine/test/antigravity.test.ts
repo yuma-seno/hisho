@@ -422,7 +422,10 @@ describe("道具の中継", () => {
 
     // 繋いだ合図と一緒に、道具の一覧と使い方が来る
     const hello = JSON.parse(await lines.next());
-    expect(hello.instructions).toBe("道具の使い方");
+    // 指示文はそのまま渡し、末尾に agy の道具名（mcp_workspace_<名前>）の対応を添える。これが無いと
+    // モデルは `send` という名前を探して「登録されていない」と答える（実機で踏んだ）
+    expect(hello.instructions).toStartWith("道具の使い方");
+    expect(hello.instructions).toContain("mcp_workspace_send");
     expect(hello.tools.map((t: any) => t.name)).toEqual(["send", "list_agents"]);
     expect(hello.tools[0].inputSchema).toEqual({
       type: "object",
@@ -509,11 +512,10 @@ describe("道具の中継", () => {
       return JSON.parse(await out.next());
     };
 
-    expect((await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } } })).result).toMatchObject({
-      protocolVersion: "2025-06-18",
-      serverInfo: { name: "workspace" },
-      instructions: "使い方",
-    });
+    const init = (await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } } })).result;
+    expect(init).toMatchObject({ protocolVersion: "2025-06-18", serverInfo: { name: "workspace" } });
+    expect(init.instructions).toStartWith("使い方"); // 指示文はそのまま
+    expect(init.instructions).toContain("mcp_workspace_send"); // agy の道具名の対応を添える
     child.stdin!.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`); // 通知には返さない
     expect((await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" })).result.tools.map((t: any) => t.name)).toEqual(["send", "list_agents"]);
     expect(await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "send", arguments: { to: "secretary", message: "こんにちは" } } })).toEqual({

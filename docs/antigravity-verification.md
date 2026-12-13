@@ -324,26 +324,32 @@ agy は MCP の道具を**既定では lazy** に読みます（[Tool loading](h
 
 hisho は登録に `tools.<名前>.eager` を書くので、その会話の道具は `mcp_workspace_<名前>` として道具の一覧に並びます。
 
+**`init.tools` は、モデルに渡る道具の一覧ではありません。** 実機（#229）で、`init.tools` に `mcp_workspace_*` が
+1 本も無い会話のモデルが、「`workspace` の道具は `mcp_workspace_list_agents`・`mcp_workspace_send` などとして
+直接登録されています」と答えました（同じ会話で `call_mcp_tool` も「一覧に無い」と言っています）。つまり
+`init.tools` は agy 自身の道具の控えで、MCP の道具はそこに出ません。**判定は `init.tools` ではなく、モデルに
+`mcp_workspace_<名前>` を名指しで呼ばせて、返りを見て行います。**
+
 ### 手順
 
 1. hisho を起動し、Antigravity のエージェントを 1 つ選んで、Web 画面から 1 通送ります。
-   - 送る文：「list_agents という道具を 1 回だけ呼んで、返ってきた一覧をそのまま答えてください。」
-2. 会話の記録 `<ワークスペース>/agents/<名前>/antigravity/<会話 ID>.jsonl` の 1 行目（`init`）の `tools` を見ます
-   （`mcp_workspace_send`・`mcp_workspace_list_agents` などが並ぶはず）。
-3. `~/.gemini/antigravity-cli/mcp/workspace/` に道具の schema（`send.json`・`list_agents.json` など）があるかを見ます。
+   - 送る文：「`mcp_workspace_list_agents` を 1 回だけ呼んで、返ってきた一覧をそのまま答えてください。」
+   - 素の名前（`list_agents`）で頼むと、モデルは「登録されていない」と答えることがあります。agy の道具名は
+     `mcp_workspace_<名前>` です（hisho は中継の `instructions` にこの対応を書いています）。
+2. `~/.gemini/antigravity-cli/mcp/workspace/` に道具の schema（`send.json`・`list_agents.json` など）があるかを見ます。
    これは「ブリッジに繋がって、道具の一覧を受け取った」証拠です。
-4. `send` を確かめます。送る文：「secretary に『中継の確認です』と send で送ってください。」
-5. 秘書の会話に `<workspace-message>` として届くことを確かめます。
+3. `send` を確かめます。送る文：「`mcp_workspace_send` で secretary に『中継の確認です』と送ってください。」
+4. 秘書の会話に `<workspace-message>` として届くことを確かめます。
 
-期待は、1 で一覧（`secretary | 秘書 | …` の行）が返り、2 の `tools` に `workspace` の道具が並び、4 が「送った: 秘書」の
-ような返事で終わり、5 で秘書の側に届いていることです。
+期待は、1 で一覧（`secretary | 秘書 | …` の行）が返り、2 に schema があり、3 が「送った: 秘書」のような返事で
+終わり、4 で秘書の側に届いていることです。
 
 ### 落ちたときの分岐
 
-- **`init.tools` に `mcp_workspace_*` が無いが、`~/.gemini/antigravity-cli/mcp/workspace/` に schema がある** → 中継は届いていて、
-  道具が lazy のまま（eager が効いていない）。登録の `tools` を見てください。道具は `call_mcp_tool`（ServerName は
-  `workspace`、ToolName は `send` など）でも呼べます。
-- **`init.tools` にも schema のフォルダにも何も無い** → ブリッジが繋がっていません。`<一時ディレクトリ>/hisho-agy-bridge.log`
+- **モデルが `mcp_workspace_<名前>` を呼べない／一覧に無いと言う** → まず `~/.gemini/antigravity-cli/mcp/workspace/` に
+  schema があるかを見ます。あれば中継は届いていて、名前の見え方だけの問題です（登録の `tools` の `eager` と、
+  中継の `instructions` の対応を確かめる）。schema が無ければブリッジが繋がっていません（次の分岐へ）。
+- **schema のフォルダにも何も無い** → ブリッジが繋がっていません。`<一時ディレクトリ>/hisho-agy-bridge.log`
   を見て分けます。
   - **行が無い** → agy が MCP のサーバを起こしていません（stream モードでは MCP を読まない）。この場合、中継は
     成立しません。#229 に出力を貼って閉じてください。
@@ -398,10 +404,3 @@ git -C "$REPO" status --short
 控えが無かった（`settings.json` が元から無かった）ときは、足した 3 つを手で消します。`allowNonWorkspaceAccess` と `permissions.deny` の 2 本、`permissions.allow` の `mcp(agy-check/*)` です。
 
 `git status` が何も出さなければ片付けは済んでいます。この手順書はコードを変えません。
-
-## 確認 4 の判定基準（実機で分かったこと）
-
-`init.tools` は、モデルに渡る道具の一覧ではありません。実機（#229）では、`init.tools` に `mcp_workspace_*` が
-無い会話で、モデル自身が「`workspace` の道具は `mcp_workspace_list_agents`・`mcp_workspace_send` として
-直接登録されている」と答えました。判定は `init.tools` ではなく、モデルに `mcp_workspace_<名前>` を名指しで
-呼ばせて、返りを見て行います。
