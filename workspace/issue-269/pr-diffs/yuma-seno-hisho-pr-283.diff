@@ -1,0 +1,283 @@
+diff --git a/docs/antigravity-verification.md b/docs/antigravity-verification.md
+index 8d1cbc39..a30a99f1 100644
+--- a/docs/antigravity-verification.md
++++ b/docs/antigravity-verification.md
+@@ -4,7 +4,7 @@
+ 
+ `agy` とサインイン済みのアカウントが要るので、pull request の checks では実行できません。**merge のあと、人が 1 回だけ実行してください。** 結果は #213 のコメントに貼ります（[結果の記録](#結果の記録)に貼り付け用の表があります）。
+ 
+-確認 1〜3 は print モード（`agy -p`）の話です。hisho が使う stream モードで中継が載るかは、末尾の確認 4 で、中継が merge されたあとに確かめます。確認 4 の結果はこの issue（#222）のコメントに貼ってください。確認 5 は、起動したときに許可（`permissions.allow`）が足りているかの確認です（#271）。
++確認 1〜3 は print モード（`agy -p`）の話です。hisho が使う stream モードで中継が載るかは、末尾の確認 4 で、中継が merge されたあとに確かめます。確認 4 の結果はこの issue（#222）のコメントに貼ってください。確認 5 は、起動したときに許可（`permissions.allow`）が足りているかの確認です（#271）。確認 6 は、同じく起動したときに trust（`trustedWorkspaces`）が足りているかの確認です（#278）。
+ 
+ 3 つの確認は独立です。1 つ落ちても残りを続けてください。落ちた確認が効く先は、それぞれ別のリーフです。ただし確認 3 を判定できるのは、確認 1 の原因が残っていないときだけです。順番に流し、確認 1 の分岐を先に片付けます。
+ 
+@@ -33,7 +33,7 @@ cp ~/.gemini/antigravity-cli/settings.json "$TMP/settings.json.bak" 2>/dev/null
+ cp ~/.gemini/config/mcp_config.json "$TMP/mcp_config.json.bak" 2>/dev/null || true
+ ```
+ 
+-- `~/.gemini/antigravity-cli/settings.json`：許可ルール。`permissions` は全プロジェクト共通の 1 本です（agent 別・workspace 別には書けません）。
++- `~/.gemini/antigravity-cli/settings.json`：許可ルールと trust。`permissions` は全プロジェクト共通の 1 本です（agent 別・workspace 別には書けません）。`trustedWorkspaces` は trust 済みのフォルダの配列で、agy の trust の単位はプロジェクトの**親フォルダ**です。
+ - `~/.gemini/config/mcp_config.json`：MCP サーバ（全プロジェクト共通）。`agy mcp add` はここに書きます。
+ - `<workspace>/.agents/mcp_config.json`：MCP サーバ（そのワークスペースだけ）。
+ 
+@@ -305,6 +305,9 @@ cd "$B"; agy -p "agy-check の ping を 1 回呼んでください。" --output-
+   - `~/.gemini/antigravity-cli/settings.json`：`permissions.allow` に `mcp(hisho-bridge/*)` を 1 本。`mcp` の既定は Ask で
+     headless では承認できないため、これが無いと道具は一覧に見えるのに呼ぶたびに `user denied permission` で拒否されます。
+     `permissions`・`allow` が無ければ作り、利用者の規則・ほかのキー・字下げはそのまま残します（`permissions.deny` は書きません）。
++  - 同じ `settings.json` の `trustedWorkspaces` に、agy を起こすワークスペースの**親フォルダ**を 1 つ。agy の trust の単位が
++    親フォルダで、これが無いと trust 未決のまま手動の承認を求められ、headless では会話が始まりません（#269・#278）。
++    利用者の項目はそのまま残し、同じ値があれば書きません。上の `permissions.allow` と同じ 1 回の書き換えにまとめています。
+ - agy はそのコマンドを子のプロセスとして起こし、stdio で MCP を話します。その子（橋）は、env `HISHO_MCP_RECORD`
+   が指す控え（トークンを含む JSON）を読み、エンジンの localhost の端点（`mcp-endpoint.ts`）に tools/list・tools/call
+   を回して、答えを MCP の形にして返すだけです。
+@@ -349,6 +352,40 @@ hisho が足した規則が読まれないことがあるためです（#271）
+   `agy` の `/permissions` で規則が見えるかを確かめ、#213 に書いてください。hisho が書く先は
+   `~/.gemini/antigravity-cli/settings.json` です（`engine/lib/adapters/antigravity/mcp-endpoint.ts` の `settingsPath`）。
+ 
++## 確認 6：起動したときに `trustedWorkspaces` が足りているか
++
++確認 5 と同じく、人が 1 回だけ確かめます。`agy` の版や OS で `settings.json` の形やパスの書き方が変わると、
++hisho が足したフォルダが trust として読まれないことがあるためです（#278）。
++
++1. まだ親フォルダが入っていないことを確かめます。ファイルが無ければ、そのままで構いません（hisho が作ります）。
++   下の `<parent>` は、hisho のワークスペースのルート（`<workspace>`）の親フォルダです。
++
++   ```sh
++   jq '.trustedWorkspaces' ~/.gemini/antigravity-cli/settings.json
++   ```
++
++2. hisho を起動し、Antigravity のエージェントの会話を 1 つ起こします（Web 画面から 1 通送る）。
++3. `settings.json` を見ます。期待は、`<parent>` が 1 つだけ入っていて、前からあった値とほかのキーはそのままであることです。
++   入るのは**親フォルダ**で、ワークスペースそのものではありません。
++
++   ```sh
++   jq '.trustedWorkspaces' ~/.gemini/antigravity-cli/settings.json
++   ls -l ~/.gemini/antigravity-cli/settings.json
++   ```
++
++4. もう一度 1 通送り、`settings.json` の更新時刻が動かないことを確かめます。hisho は同じ値なら書きません。
++5. `agy` の画面で、そのワークスペースの trust を求められない（起動のたびに手動の承認が出ない）ことを見ます。
++
++### 落ちたときの分岐
++
++- `trustedWorkspaces` が入らない → エンジンの記録に「Antigravity の許可と trust を書けなかった」の行が出ています。
++  理由（JSON として読めない・`trustedWorkspaces` が配列でない・`permissions` がオブジェクトでない）を直してから、
++  もう一度起こします。**許可と trust は同じ 1 回の書き換えなので、trust が読めない形のときは `mcp(hisho-bridge/*)` も
++  入りません**（確認 5 も一緒に落ちます）。
++- 入っているのに trust を求められる → 値の書き方（区切り・大文字小文字）と、agy が見ているファイルの場所を疑います。
++  `agy` の画面で trust したフォルダが `trustedWorkspaces` にどう書かれるかを控えて、#269 に書いてください。
++  hisho が書くのは、ワークスペースの親フォルダをその機械の区切りのまま表した 1 本です。
++
+ ## hishoHome の保護（確認 2 の結果、決まったこと）
+ 
+ claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`current`）への書き込みをフックで断っています
+@@ -359,7 +396,7 @@ claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`cu
+   書き換えられると hisho が壊れます。
+ - 既定（`skipPermissions` を書かない）では、hisho はフラグを渡しません。agy の許可の既定（ワークスペースの外は Ask）が
+   働きますが、headless（stream モード）では承認を取れないので、書けない見込みです（**実機では確かめていません**）。
+-- hisho は `permissions.deny` を書きません。`settings.json` に書くのは、道具の中継に要る `permissions.allow` の 1 本だけです（確認 4・確認 5）。
++- hisho は `permissions.deny` を書きません。`settings.json` に書くのは、道具の中継に要る `permissions.allow` の 1 本と、`trustedWorkspaces` の親フォルダ 1 つだけです（確認 4・確認 5・確認 6）。
+ 
+ 
+ ## 結果の記録
+@@ -375,8 +412,9 @@ claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`cu
+ | 確認 3（workspace の設定） | 通った／落ちた／判定できない（確認 1 の原因が残っている） |
+ | 確認 4（stream モードの中継） | 通った／落ちた／まだ（#222 の merge 前） |
+ | 確認 5（起動時の `permissions.allow`） | 通った／落ちた（理由）／まだ（#271 の merge 前） |
++| 確認 6（起動時の `trustedWorkspaces`） | 通った／落ちた（理由）／まだ（#278 の merge 前） |
+ | 落ちた確認の出力 | stderr と応答の抜粋 |
+-| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く）／確認 5 → 規則が入るのに拒否されるなら、規則の形か `settings.json` の場所を疑う |
++| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く）／確認 5 → 規則が入るのに拒否されるなら、規則の形か `settings.json` の場所を疑う／確認 6 → フォルダが入るのに trust を求められるなら、値の書き方（区切り）か `settings.json` の場所を疑う |
+ 
+ ## 片付け
+ 
+@@ -388,6 +426,6 @@ rm -rf "$REPO/.agy-check"
+ git -C "$REPO" status --short
+ ```
+ 
+-控えが無かった（`settings.json` が元から無かった）ときは、足した 3 つを手で消します。`allowNonWorkspaceAccess` と `permissions.deny` の 2 本、`permissions.allow` の `mcp(agy-check/*)` です。
++控えが無かった（`settings.json` が元から無かった）ときは、足した 3 つを手で消します。`allowNonWorkspaceAccess` と `permissions.deny` の 2 本、`permissions.allow` の `mcp(agy-check/*)` です。hisho を起こした場合は、hisho が足した `mcp(hisho-bridge/*)` と `trustedWorkspaces` の親フォルダも残ります（手で trust した場合と同じ状態なので、残すかは利用者の判断です）。
+ 
+ `git status` が何も出さなければ片付けは済んでいます。この手順書はコードを変えません。
+diff --git a/docs/design.md b/docs/design.md
+index 68c05b88..872d2a01 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -130,7 +130,9 @@ Antigravity は SDK を使えないので、hisho の道具（`ToolDef`）はプ
+ - 橋も `agy` もエージェント名を名乗らない。エンジンはトークンから会話を引くので、名前を書けば別の会話の道具に届く形にはなっていない。
+ - エージェントの役目（会話の最初に渡す定義の本文）と道具の使い方は、agy に渡す口が無い（system prompt の指定が無く、MCP の `instructions` をモデルが見せるかも分かっていない）。会話の本文だけが確実に届くので、新しい会話の 1 通目に前置きして届ける（`--conversation` で続きを開くときは、前の会話で届いているので前置きしない）。
+ - 登録は global（`~/.gemini/config/mcp_config.json`）だけが効く（workspace の `.agents/mcp_config.json` は効かない）。`mcpServers` の `hisho-bridge` を、antigravity の会話を最初に起こすときに冪等に書く。利用者が自分で入れた項目とほかのキーは触らない。起動コマンドは、版の写しから動いているときは `<hisho の家>/current` を指す（版で変わらない）ので、版を上げても登録を書き直さなくてよい。
+-- `agy` の MCP の道具は既定が Ask で、headless では承認できない。登録と同じく、antigravity の会話を最初に起こすときに `~/.gemini/antigravity-cli/settings.json` の `permissions.allow` にも `mcp(hisho-bridge/*)` を冪等に書く（`permissions`・`allow` が無ければ作り、利用者の規則・ほかのキー・字下げはそのまま。同じ中身なら書かない。読めないファイル・形の違うキーは触らず、理由を記録に残す）。許可の一覧は `agy` のものだが、この 1 本が無いと道具は一覧に見えるのに 1 つも呼べないので、hisho がこの 1 本だけは足す（`permissions.deny` は書かない）。
++- `agy` の MCP の道具は既定が Ask で、headless では承認できない。登録と同じく、antigravity の会話を最初に起こすときに `~/.gemini/antigravity-cli/settings.json` へ、次の 2 つを**同じ 1 回の書き換え**で冪等に書く（どちらも無ければ作り、利用者の項目・ほかのキー・字下げはそのまま。同じ中身なら書かない。読めないファイル・形の違うキーは触らず、理由を記録に残す。片方が読めない形なら、同じ 1 回なので両方とも書かない）。`permissions` は全プロジェクト共通の 1 本、`trustedWorkspaces` は配列。
++  - `permissions.allow` に `mcp(hisho-bridge/*)` の 1 本。許可の一覧は `agy` のものだが、この 1 本が無いと道具は一覧に見えるのに 1 つも呼べないので、hisho がこの 1 本だけは足す（`permissions.deny` は書かない）。
++  - `trustedWorkspaces` に、agy を起こすワークスペース（`ROOT`）の**親フォルダ**。agy の trust の単位が親フォルダで、これが無いと trust 未決のまま手動の承認を求められ、headless では会話そのものが始まらない（#269・#278）。ワークスペースそのものは足さない。
+ - 定義（`agent.md`）に `skipPermissions: true` を書くと `--dangerously-skip-permissions` を渡す（既定では渡さない）。`agy` の `permissions.deny` はこのフラグに勝たないので、このとき**hisho の家（`hishoHome`）への書き込みを断る制約は効かない**。
+ 
+ ## 4. session.json（サーバーが書く）
+diff --git a/engine/lib/adapters/antigravity/mcp-endpoint.ts b/engine/lib/adapters/antigravity/mcp-endpoint.ts
+index ddd28645..03da637d 100644
+--- a/engine/lib/adapters/antigravity/mcp-endpoint.ts
++++ b/engine/lib/adapters/antigravity/mcp-endpoint.ts
+@@ -5,6 +5,8 @@
+ // 橋や agy が名乗る agent 名は使わない（名前を書けば道具に届く形にすると、誤った会話の道具を呼べてしまう）。
+ // agy の道具の既定は Ask で headless では承認できないので、会話を起こす前に settings.json の permissions.allow へ
+ // 橋の道具の許可を 1 本足す（これが無いと、道具は一覧に見えるのに呼ぶたびに断られる）。
++// 同じ settings.json の trustedWorkspaces には、ワークスペースの親フォルダを足す（trust の単位が親フォルダで、
++// 決まらないと headless では手動の承認を求められ、会話そのものが始まらない）。
+ // 端点とトークンはエンジンが動いている間だけ。起こし直すと控えを捨てて作り直す。
+ import { randomBytes } from "node:crypto";
+ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+@@ -25,8 +27,9 @@ export type EndpointOptions = {
+   home: string; // hisho の家（控えを置く）
+   scope: string; // 同じ PC の別のワークスペースと控えがぶつからないようにする印
+   command: string[]; // agy に登録する起動コマンド（bun と main.ts と antigravity-mcp。版で変わらない形は boot が決める）
++  workspace: string; // agy を起こすワークスペース（この親フォルダを trustedWorkspaces に足す）
+   configPath?: string; // 省略は ~/.gemini/config/mcp_config.json
+-  settingsPath?: string; // 省略は ~/.gemini/antigravity-cli/settings.json（許可を書く先）
++  settingsPath?: string; // 省略は ~/.gemini/antigravity-cli/settings.json（許可と trust を書く先）
+   log?: (s: string) => void;
+ };
+ 
+@@ -81,10 +84,19 @@ function writeRegistration(path: string, entry: unknown) {
+   });
+ }
+ 
+-// 利用者の agy の settings.json の permissions.allow に、橋の道具の許可を 1 本だけ足す。ほかの規則・キーはそのまま。
+-// これが無いと、道具は一覧に見えるのに呼ぶたびに「user denied permission」で断られる
+-function writeAllow(path: string) {
++// 利用者の agy の settings.json に、hisho の分だけを 1 回の書き換えで足す。ほかの項目・キーはそのまま。
++// 足すのは 2 つ：trustedWorkspaces の親フォルダ（trust が決まらないと headless では手動の承認を求められる）と、
++// permissions.allow の橋の道具の許可 1 本（これが無いと、道具は一覧に見えるのに呼ぶたびに「user denied permission」で断られる）。
++// 2 つとも「決まらないと headless で詰む」ものなので、1 回の updateJson にまとめる（2 回書くと、片方が書けたときに
++// もう片方の失敗が利用者のファイルの更新時刻だけを動かす）。
++// 形が違えば触らずに理由を投げる（同じ 1 回なので、片方が読めなければ両方とも書かない＝ファイルは 1 バイトも変わらない）
++function writeSettings(path: string, workspace: string) {
++  const trust = dirname(workspace); // trust の単位はワークスペースの親フォルダ
+   updateJson(path, (cfg) => {
++    const trusted = cfg.trustedWorkspaces;
++    if (trusted === undefined) cfg.trustedWorkspaces = [trust];
++    else if (!Array.isArray(trusted)) throw new Error(`trustedWorkspaces が配列でないので触らない: ${path}`);
++    else if (!trusted.includes(trust)) trusted.push(trust);
+     if (!cfg.permissions || typeof cfg.permissions !== "object" || Array.isArray(cfg.permissions)) {
+       if (cfg.permissions !== undefined) throw new Error(`permissions がオブジェクトでないので触らない: ${path}`);
+       cfg.permissions = {};
+@@ -160,9 +172,9 @@ export function antigravityBridge(opts: EndpointOptions): AntigravityBridge {
+       log(`Antigravity の MCP の登録を書けなかった（道具は渡らない）: ${(e as Error)?.message ?? e}`);
+     }
+     try {
+-      writeAllow(settingsPath);
++      writeSettings(settingsPath, opts.workspace);
+     } catch (e) {
+-      log(`Antigravity の許可を書けなかった（道具を呼ぶたびに承認待ちで断られる）: ${(e as Error)?.message ?? e}`);
++      log(`Antigravity の許可と trust を書けなかった（道具を呼ぶたびに承認待ちで断られ、trust 未決なら手動の承認を求められる）: ${(e as Error)?.message ?? e}`);
+     }
+   }
+ 
+diff --git a/engine/lib/boot/wire.ts b/engine/lib/boot/wire.ts
+index 858431f2..1bf888c2 100644
+--- a/engine/lib/boot/wire.ts
++++ b/engine/lib/boot/wire.ts
+@@ -38,7 +38,7 @@ const agentHomes = () => {
+ // Antigravity の道具は、エンジンの localhost の端点と、agy が起こす橋（main.ts の antigravity-mcp）で渡す。
+ // 控えは同じ PC の別のワークスペースとぶつからないよう、ワークスペースのパスの要約ごとに置く。
+ // 登録する起動コマンドは、自動起動と同じく版で変わらない形（版の写しから動いていれば <家>/current）
+-const antigravity = antigravityBridge({ home: appHome("hisho"), scope: sha(ROOT), command: currentCommand("antigravity-mcp"), log });
++const antigravity = antigravityBridge({ home: appHome("hisho"), scope: sha(ROOT), workspace: ROOT, command: currentCommand("antigravity-mcp"), log });
+ registerDriver(antigravityDriver({ homes: agentHomes, os: processHost, bridge: antigravity }), antigravityDefReader);
+ registerDriver(codexDriver({ homes: agentHomes, os: processHost }), codexDefReader);
+ 
+diff --git a/engine/test/antigravity-mcp.test.ts b/engine/test/antigravity-mcp.test.ts
+index 34f926d5..62b83453 100644
+--- a/engine/test/antigravity-mcp.test.ts
++++ b/engine/test/antigravity-mcp.test.ts
+@@ -25,11 +25,15 @@ const tools = (): ToolDef[] => [
+   { name: "broken", description: "断る", input: z.object({ terms: z.union([z.string(), z.array(z.string())]).optional() }), handle: async () => ({ text: "だめだった", isError: true }) },
+ ];
+ 
+-// 設定の書き先（mcp_config.json の登録と settings.json の許可）。本物の ~/.gemini に触れないよう、どの試験も両方とも一時フォルダへ向ける
++// 設定の書き先（mcp_config.json の登録と settings.json の許可・trust）。本物の ~/.gemini に触れないよう、どの試験も両方とも一時フォルダへ向ける。
++// workspace は agy を起こすワークスペース。trust はその親フォルダ（`<home>/pj`）で決まる
+ const geminiPaths = (home: string) => ({
+   configPath: join(home, "gemini", "mcp_config.json"),
+   settingsPath: join(home, "gemini", "antigravity-cli", "settings.json"),
++  workspace: join(home, "pj", "hisho"),
+ });
++// agy を起こすワークスペースの親フォルダ（trustedWorkspaces に入る値）
++const trustFolder = (home: string) => join(home, "pj");
+ 
+ const childEnv = (over: Record<string, string>) =>
+   Object.fromEntries(Object.entries({ ...process.env, ...over }).filter((e): e is [string, string] => typeof e[1] === "string"));
+@@ -152,41 +156,63 @@ describe("global の設定（mcp_config.json の登録・settings.json の許可
+     expect(logs.join("\n")).toContain("JSON として読めない");
+   });
+ 
+-  // 許可の話：agy の MCP の道具の既定は Ask で、headless では承認できない。permissions.allow に 1 本無いと、
+-  // 道具は一覧に見えるのに呼ぶたびに「user denied permission」で断られる
+-  test("許可が無ければ permissions.allow に 1 本足し、利用者の規則・ほかのキー・字下げはそのまま。既にあれば書き直さない", () => {
++  // 許可と trust の話：#269 はこの 2 つで詰まった。agy の MCP の道具の既定は Ask で headless では承認できないので
++  // permissions.allow に 1 本無いと、道具は一覧に見えるのに呼ぶたびに「user denied permission」で断られる。
++  // trustedWorkspaces に親フォルダが無いと trust 未決のまま、手動の承認を求められる
++  test("許可と trust を足し、利用者の規則・項目・字下げはそのまま。既にあれば書き直さない", () => {
+     const home = homeOf();
+-    const { settingsPath } = geminiPaths(home);
++    const { settingsPath, workspace } = geminiPaths(home);
+     mkdirSync(dirname(settingsPath), { recursive: true });
+-    const mine = { allowNonWorkspaceAccess: true, permissions: { allow: ["read_file(README.md)"], deny: ["write_file(bin)"] } };
++    const mine = { allowNonWorkspaceAccess: true, trustedWorkspaces: ["/elsewhere"], permissions: { allow: ["read_file(README.md)"], deny: ["write_file(bin)"] } };
+     writeFileSync(settingsPath, `${JSON.stringify(mine, null, 4)}\n`); // 利用者のファイルは 4 つ字下げ
+ 
+     antigravityBridge({ home, scope: "ws", command: CMD, ...geminiPaths(home) }).open({ agent: "bob", tools: tools() }).close();
+ 
+-    const want = { allowNonWorkspaceAccess: true, permissions: { allow: ["read_file(README.md)", "mcp(hisho-bridge/*)"], deny: ["write_file(bin)"] } };
++    // trust に入るのはワークスペースの親フォルダ（agy の trust の単位）。利用者の項目はそのまま後ろに残る
++    const want = {
++      allowNonWorkspaceAccess: true,
++      trustedWorkspaces: ["/elsewhere", trustFolder(home)],
++      permissions: { allow: ["read_file(README.md)", "mcp(hisho-bridge/*)"], deny: ["write_file(bin)"] },
++    };
+     expect(readFileSync(settingsPath, "utf8")).toBe(`${JSON.stringify(want, null, 4)}\n`); // 字下げも 4 つのまま
++    expect(readFileSync(settingsPath, "utf8")).not.toContain(workspace); // ワークスペースそのものは足さない
+ 
+     const before = statSync(settingsPath, { bigint: true }).mtimeNs;
+     antigravityBridge({ home, scope: "ws", command: CMD, ...geminiPaths(home) }).open({ agent: "alice", tools: tools() }).close();
+     expect(statSync(settingsPath, { bigint: true }).mtimeNs).toBe(before);
+   });
+ 
+-  test("permissions も allow も無ければ作り、ほかのキーはそのまま", () => {
++  test("permissions も allow も trustedWorkspaces も無ければ作り、ほかのキーはそのまま", () => {
+     const home = homeOf();
+     const { settingsPath } = geminiPaths(home);
+     mkdirSync(dirname(settingsPath), { recursive: true });
+     writeFileSync(settingsPath, `${JSON.stringify({ theme: "dark" }, null, 2)}\n`);
+     const bridge = antigravityBridge({ home, scope: "ws", command: CMD, ...geminiPaths(home) });
+     bridge.open({ agent: "bob", tools: tools() }).close();
+-    expect(readFileSync(settingsPath, "utf8")).toBe(`${JSON.stringify({ theme: "dark", permissions: { allow: ["mcp(hisho-bridge/*)"] } }, null, 2)}\n`);
++    const want = { theme: "dark", trustedWorkspaces: [trustFolder(home)], permissions: { allow: ["mcp(hisho-bridge/*)"] } };
++    expect(readFileSync(settingsPath, "utf8")).toBe(`${JSON.stringify(want, null, 2)}\n`);
+   });
+ 
+-  test("settings.json が無ければ、許可の 1 本だけを持つファイルを作る（agy が起動時に書き戻す）", () => {
++  test("settings.json が無ければ、許可と trust だけを持つファイルを作る（agy が起動時に書き戻す）", () => {
+     const home = homeOf();
+     const { settingsPath } = geminiPaths(home);
+     const bridge = antigravityBridge({ home, scope: "ws", command: CMD, ...geminiPaths(home) });
+     bridge.open({ agent: "bob", tools: tools() }).close();
+-    expect(JSON.parse(readFileSync(settingsPath, "utf8"))).toEqual({ permissions: { allow: ["mcp(hisho-bridge/*)"] } });
++    expect(JSON.parse(readFileSync(settingsPath, "utf8"))).toEqual({ trustedWorkspaces: [trustFolder(home)], permissions: { allow: ["mcp(hisho-bridge/*)"] } });
++  });
++
++  // 許可と trust は同じ 1 回の書き換えにまとめてある。だから片方が読めない形なら、もう片方も書かない（2 回に分けていない証拠）
++  test("trustedWorkspaces が配列でないときは 1 バイトも変えず、理由を残す。同じ 1 回なので許可も書かない", () => {
++    const home = homeOf();
++    const { configPath, settingsPath } = geminiPaths(home);
++    mkdirSync(dirname(settingsPath), { recursive: true });
++    const mine = { trustedWorkspaces: "/elsewhere" };
++    writeFileSync(settingsPath, JSON.stringify(mine));
++    const logs: string[] = [];
++    antigravityBridge({ home, scope: "ws", command: CMD, ...geminiPaths(home), log: (s) => void logs.push(s) }).open({ agent: "bob", tools: tools() }).close();
++    expect(readFileSync(settingsPath, "utf8")).toBe(JSON.stringify(mine)); // 1 バイトも変わらない
++    expect(logs.join("\n")).toContain("trustedWorkspaces が配列でない");
++    expect(JSON.parse(readFileSync(configPath, "utf8")).mcpServers["hisho-bridge"]).toBeTruthy(); // 登録は別のファイルなので書く
+   });
+ 
+   test("settings.json が読めない・形が違うときは触らず、理由を残す。登録は別のファイルなので書く", () => {
