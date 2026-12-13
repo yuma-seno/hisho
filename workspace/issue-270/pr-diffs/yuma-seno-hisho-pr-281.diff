@@ -1,0 +1,484 @@
+diff --git a/dev/mutate/cases/m602-a.ts b/dev/mutate/cases/m602-a.ts
+index d4162afb..6beeb223 100644
+--- a/dev/mutate/cases/m602-a.ts
++++ b/dev/mutate/cases/m602-a.ts
+@@ -29,7 +29,7 @@ export default {
+     m(S, "見つかっても [異常] を下げない", "o.alerts.resolve(CLAUDE_MISSING,", "((..._a: unknown[]) => false)(CLAUDE_MISSING,"),
+     m(S, "見つかっても、持っていた配達を起こさない", "  o.reopen();\n}", "}"),
+     m(S, "見つからなくても、配達を起こす（見つかるまで待たない）", "    return;\n  }\n  o.alerts.resolve", "    o.reopen();\n    return;\n  }\n  o.alerts.resolve"),
+-    m(S, "起動のとき：見つからなくても版の確かめを続ける", "  if (!cl.ok) return Promise.resolve();", "  if (false) return Promise.resolve();"),
++    m(S, "起動のとき：見つからなくても・要らなくても版の確かめを続ける", "  if (!cl.ok || (o.need && !o.need.needed())) return Promise.resolve();", "  if (false) return Promise.resolve();"),
+     m(S, "版の確かめが投げると起動が止まる（捕まえない）", '    .catch((e) => o.log(`claude の版を確かめられなかった: ${e instanceof Error ? e.message : String(e)}`));', ""),
+     m(S, "runVersion：node のとき cli.js を渡さない（引数の並びが違う）", "l.node ? [l.node, [l.path, \"--version\"]]", "l.node ? [l.node, [\"--version\", l.path]]"),
+     m(Y, "配達：実行体の準備ができないとき、持たずに捨てる（giveUp に戻す）", '    if (!pre.ok) {\n      this.phase = "closed";', '    if (!pre.ok) {\n      this.phase = "closed";\n      this.giveUp(pre.message);\n      return;'),
+diff --git a/docs/design.md b/docs/design.md
+index 03c74604..57b69ecc 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -55,7 +55,7 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
+ どちらも「本体は触れず、版で入れ替わる。写したもの・設定はあなたのもの」の形。入れ方は根の `README.md`、更新・戻し方は `docs/usage.md`。
+ 
+ - **hisho**：GitHub の Release の資産で配る（`hisho.tar.gz`＝入れた後に使うものだけを固めたもの（一覧は `dev/release/pack.ts` の 1 か所）・入れ役 `install.ps1`・`install.sh`。ビルドはしない。npm には出さない）。根の `package.json` が 1 つで、`engine\`・`tools\`・`base\`・`install\` を載せる。版は `package.json` の `version` だけで、作り手が PR で上げると、Atomaton の deploy（`.github/atomaton/config.yaml`）がタグ `v<版>` と Release を作る（作り手の手順は `docs/development.md`）。利用者の手元では、入れ役が `hisho.tar.gz` を落とし、`bun.lock` の版の bun を取って（sha512 を確かめる）、`install\setup.ts` で版のフォルダを作る（下の「版の写し・更新・戻し」）。node・npm・git は要らない。入口 `~/.local/bin/hisho`（Windows は `hisho.cmd` も）は、`<家>\current\bin\bun(.exe)` で `<家>\current\install\hisho.cjs` を動かし、それが `engine\main.ts` を動かす。exe は作らない。Claude Code は抱えず、利用者の `claude` を使う（`driver.ts` はいつも `findClaude()`。環境変数 `HISHO_CLAUDE` があればその場所の `claude.exe`・`cli.js`、なければ PATH の `claude`。SDK 同梱の exe には落ちない。依存は `--omit=optional --ignore-scripts` で入れるので、SDK が抱える exe は入らない）。見つからなければ、`preflight` が配達の前で止め、届け物は捨てずに持つ（`Sess.blocked`。見つかったら `reopenBlocked` が起こす）。[異常]（`alerts` の `claude:missing`）を、起動時と毎分の見回りで上げ下げする（`startup-check.ts` の `watchClaude`。入れ方は `claude-path.ts` の HINT）。あわせて起動時に `claude --version` を 1 回だけ確かめ、SDK の組（SDK の `package.json` の `claudeCodeVersion`）より古ければ知らせる（止めない）。道具（`gh-watch`）の bin は、版の写しの `bin\bun(.exe)` があればそれ、なければ PATH の `bun`（リポジトリから動かすとき）で動く。
+-- **ひな形**（`engine\template\`）：`hisho init [dir]` が、ワークスペースにないファイルだけを置く（今あるものは上書きしない。ひな形と違えば知らせる）。ひな形は層に分けて持つ：`common\`（道具に依らない：`secretary\agent.md`＝設定と書き足しの所だけ）、`claude-code\`（Claude Code 用：入口の `CLAUDE.md`）、`claude-code-<OS>\`（その OS でだけ置くもの。今は `claude-code-win32\secretary\{settings.json,.mcp.json}`）。層は重ならない（置き先の名前が重なれば、init は何も置かずに止まる）。組み込みのスキルはひな形に置かず、版のフォルダの `base\claude-code\plugins\hisho\skills\`（全員：`hisho:deck-making`・`hisho:receivers`・`hisho:writing`・`hisho:review-and-test`・`hisho:sources`）と `plugins\hisho-secretary\skills\`（秘書だけ：`hisho-secretary:onboarding`・`hisho-secretary:scheduling`・`hisho-secretary:checkups`・`hisho-secretary:agents`・`hisho-secretary:knowledge`）から、会話ごとにプラグインとして渡す（`lib/app/tool-kits.ts`）。版の写しの中なので更新のたびに入れ替わり、ワークスペースには置かない。直したいときは、ワークスペースの `skills-add\<プラグイン名>\<スキル名>\` に `before.md`・`after.md` を置く（起動のたびに、組み込みのスキルを写して前後に差し込み、`.hisho\plugins\<プラグイン名>\` をプラグインとして渡す。`lib/boot/skill-adds.ts`。フォルダ名がプラグイン名になるので、名前は変えない）。決まりの本文と合成したスキルは、`<!-- if:条件 -->`〜`<!-- /if:条件 -->` で囲んだ段を、OS（`win32`・`darwin`・`linux`）と使っている機能（`archive`＝保存庫の設定がある・`receivers`＝受信の部品がある）で外して書く（`lib/core/sections.ts`。入れ子はできず、知らない条件名は誤り）。OS は init を動かしたときに選ぶ（引数で差し替えられる）。リポジトリの中のファイルは全部 `.tmpl` で終わる名前にし（リポジトリで Claude Code を使う人にきまりとして読まれないため）、置くときに `.tmpl` を外す。決まりの本文は、ひな形ではなくエンジンの `base\`（`common\AGENTS.md`・`common\secretary.md`・`claude-code\claude-code.md`）に持ち、起動のたびと init のとき、ワークスペースの `.hisho\AGENTS.md`・`.hisho\claude-code.md` へ、中身が違うときだけ（tmp に書いて rename）書く（1 行目に「上書きされる。書き足しは CLAUDE.md へ」）。秘書の本文は `base\common\secretary.md` ＋ `secretary\agent.md` の本文（利用者の書き足しが後ろ。先頭の設定は `secretary\agent.md`）で、base が変われば定義の変更として本人に知らせる。`CLAUDE.md` に `@.hisho/AGENTS.md` の行が無い（古い全文のもの）・あるのに本文が無い状態は、init とサーバーの起動で確かめ、server.log と秘書への知らせに出す。置いたときの写しは `data\template-base\<版>-<中身の短いハッシュ>\`（層の名前を外し、`.tmpl` の名前のまま。版を上げなくても、ひな形の中身が変われば別の場所になる）。
++- **ひな形**（`engine\template\`）：`hisho init [dir]` が、ワークスペースにないファイルだけを置く（今あるものは上書きしない。ひな形と違えば知らせる）。ひな形は層に分けて持つ：`common\`（道具に依らない：`secretary\agent.md`＝設定と書き足しの所だけ）、`claude-code\`（Claude Code 用：入口の `CLAUDE.md`）、`claude-code-<OS>\`（その OS でだけ置くもの。今は `claude-code-win32\secretary\{settings.json,.mcp.json}`）。実行体の層は、秘書の `runtime:` がその実行体のときだけ選ぶ（`claude-code\` の層を置くのは、秘書が claude-code のときだけ。層を持たない実行体＝今の `codex`・`antigravity` は `common\` だけ）。層は重ならない（置き先の名前が重なれば、init は何も置かずに止まる）。組み込みのスキルはひな形に置かず、版のフォルダの `base\claude-code\plugins\hisho\skills\`（全員：`hisho:deck-making`・`hisho:receivers`・`hisho:writing`・`hisho:review-and-test`・`hisho:sources`）と `plugins\hisho-secretary\skills\`（秘書だけ：`hisho-secretary:onboarding`・`hisho-secretary:scheduling`・`hisho-secretary:checkups`・`hisho-secretary:agents`・`hisho-secretary:knowledge`）から、会話ごとにプラグインとして渡す（`lib/app/tool-kits.ts`）。版の写しの中なので更新のたびに入れ替わり、ワークスペースには置かない。直したいときは、ワークスペースの `skills-add\<プラグイン名>\<スキル名>\` に `before.md`・`after.md` を置く（起動のたびに、組み込みのスキルを写して前後に差し込み、`.hisho\plugins\<プラグイン名>\` をプラグインとして渡す。`lib/boot/skill-adds.ts`。フォルダ名がプラグイン名になるので、名前は変えない）。決まりの本文と合成したスキルは、`<!-- if:条件 -->`〜`<!-- /if:条件 -->` で囲んだ段を、OS（`win32`・`darwin`・`linux`）と使っている機能（`archive`＝保存庫の設定がある・`receivers`＝受信の部品がある）で外して書く（`lib/core/sections.ts`。入れ子はできず、知らない条件名は誤り）。OS は init を動かしたときに選ぶ（引数で差し替えられる）。リポジトリの中のファイルは全部 `.tmpl` で終わる名前にし（リポジトリで Claude Code を使う人にきまりとして読まれないため）、置くときに `.tmpl` を外す。決まりの本文は、ひな形ではなくエンジンの `base\`（`common\AGENTS.md`・`common\secretary.md`・`claude-code\claude-code.md`）に持ち、起動のたびと init のとき、ワークスペースの `.hisho\AGENTS.md`・`.hisho\claude-code.md` へ、中身が違うときだけ（tmp に書いて rename）書く（1 行目に「上書きされる。書き足しは CLAUDE.md へ」）。秘書の本文は `base\common\secretary.md` ＋ `secretary\agent.md` の本文（利用者の書き足しが後ろ。先頭の設定は `secretary\agent.md`）で、base が変われば定義の変更として本人に知らせる。`CLAUDE.md` に `@.hisho/AGENTS.md` の行が無い（古い全文のもの）・あるのに本文が無い状態は、init とサーバーの起動で確かめ（claude-code を使うワークスペースでだけ。ほかの実行体は `CLAUDE.md` を読まない）、server.log と秘書への知らせに出す。置いたときの写しは `data\template-base\<版>-<中身の短いハッシュ>\`（層の名前を外し、`.tmpl` の名前のまま。版を上げなくても、ひな形の中身が変われば別の場所になる）。
+ - **`hisho init`** の流れ：ひな形を置く（置いたばかりの `secretary\agent.md` に、秘書の実行体を `runtime:` として書く。使える実行体が 1 つならそれ、複数なら聞く。Claude Code 以外を選んだときは、ひな形の `model:`（Claude Code の名前）は消す（codex は `-m`、agy は `--model` にそのまま渡すので、残すと起動しない）。`--runtime <実行体>` で指定・`--no-ask` で聞かない。既にある `agent.md` は触らない）→ `data\config.json` に port（既定 8790。許可するホスト名 `allowHosts` も）→ 場所を覚える → 自動メモリ（3 章）→ 自動起動（8 章。`--no-autostart` で省く）。ワークスペースの場所は `--workspace <dir>` → `HISHO_WORKSPACE` → 覚えた場所の順で決まる。
+ - **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`。この PC の HTML を PNG に撮る）。hisho と一緒に入る（別に入れる手順はない）。リマインド・休みの日・保存庫は、道具ではなくエンジンが持つ（ツール `remind_*`・`offday_*`・`archive_search`）。
+   - 道具は名前で呼ぶ。選んだ道具の `bin\` が、その会話の Bash の PATH に載るので、版ごとにパスが変わっても定義には名前だけを書く。bun が要る（hisho を入れると同梱の bun が入る）。
+diff --git a/docs/usage.md b/docs/usage.md
+index 1d24abe3..19c915ff 100644
+--- a/docs/usage.md
++++ b/docs/usage.md
+@@ -77,7 +77,7 @@ hisho update --to <版>
+ 決まりは 2 層です。
+ 
+ - `.hisho/`（`AGENTS.md`・`claude-code.md`）は、hisho が起動のたびに書く共通の決まりです。直しても戻ります。
+-- 自分の書き足しは、`init` が置く `CLAUDE.md`（先頭の 2 行の取り込みの下）と、`secretary/agent.md`（先頭の設定の下）に書きます。秘書の本文は、hisho の共通の本文のあとに、`secretary/agent.md` の本文がつながります。
++- 自分の書き足しは、`init` が置く `CLAUDE.md`（先頭の 2 行の取り込みの下）と、`secretary/agent.md`（先頭の設定の下）に書きます（`CLAUDE.md` は、秘書の実行体が `claude-code` のときだけ置きます。ほかの実行体の入口のファイルは今はありません）。秘書の本文は、hisho の共通の本文のあとに、`secretary/agent.md` の本文がつながります。
+ - 秘書の共通の本文が新しい版で変わると、定義の変更として秘書に知らせます。
+ 
+ 版のフォルダ（`%LOCALAPPDATA%\hisho\versions`）の中は、更新のたびに入れ替わるので、エージェントが書き換えても残りません。動きを変えたいときは、ワークスペースの `CLAUDE.md`・`secretary/agent.md` への書き足しか、組み込みのスキルへの書き足し（下）で足してください。
+diff --git a/engine/lib/adapters/claude-code/startup-check.ts b/engine/lib/adapters/claude-code/startup-check.ts
+index 4d4d2cd4..9797f3f0 100644
+--- a/engine/lib/adapters/claude-code/startup-check.ts
++++ b/engine/lib/adapters/claude-code/startup-check.ts
+@@ -75,11 +75,12 @@ export function watchClaude(o: { find?: () => ClaudeResult; alerts: Alerts; reop
+   o.reopen();
+ }
+ 
+-// 起動のとき：Claude Code が無ければ [異常] に出す（watchClaude。必要でなければ上げない）。あれば版を 1 回確かめ、古ければ log と tell（秘書への知らせ）に出す（待たない。失敗しても起動は続く）
++// 起動のとき：Claude Code が無ければ [異常] に出す（watchClaude。必要でなければ上げない）。必要で（claude-code を使う筋があり）あれば版を 1 回確かめ、古ければ log と tell（秘書への知らせ）に出す（待たない。失敗しても起動は続く）
++// 版の監視を持つのは claude-code だけ。ほかの実行体は、起動のたびのバイナリの有無（boot/executables.ts の findExecutables）だけでよい
+ export function reportClaude(o: { log: (m: string) => void; tell: (m: string) => unknown; alerts: Alerts; reopen: () => void; find?: () => ClaudeResult; run?: (l: ClaudeLaunch) => Promise<string | null>; sdkVersion?: string | null; held?: () => number; need?: ClaudeNeed }): Promise<void> {
+   const cl = (o.find ?? findClaude)();
+   watchClaude({ find: () => cl, alerts: o.alerts, reopen: o.reopen, held: o.held, need: o.need });
+-  if (!cl.ok) return Promise.resolve();
++  if (!cl.ok || (o.need && !o.need.needed())) return Promise.resolve();
+   return versionProblem(cl.launch, o.sdkVersion === undefined ? sdkClaudeVersion() : o.sdkVersion, o.run, o.log)
+     .then((p) => {
+       if (!p) return;
+diff --git a/engine/lib/boot/env.ts b/engine/lib/boot/env.ts
+index e00f70c7..40c5aa0a 100644
+--- a/engine/lib/boot/env.ts
++++ b/engine/lib/boot/env.ts
+@@ -1,7 +1,17 @@
+-// 使う実行体（今は Claude Code）が親から引き継ぐ環境変数を外す規則を集めて、サーバー（hisho）を起こす側（service.ts）に渡す。
++// 実行体ごとに、親から引き継いだ環境変数を外す規則を集めて、サーバー（hisho）を起こす側（service.ts）に渡す。
+ // 実行体の登録（wire.ts）は画面・会話を読み込むので、起こすだけの側は読まない。そのため規則の一覧はここに置く（実行体を足すときは、ここにも足す）
+ import { claudeEnvRule } from "../adapters/claude-code/env.ts";
+ import { cleanEnvBy, type EnvRule } from "../core/env.ts";
++import type { ExecutableId } from "./executables.ts";
+ 
+-export const RUNTIME_ENV_RULES: EnvRule[] = [claudeEnvRule];
+-export const cleanEnv = (src: Record<string, string | undefined> = process.env) => cleanEnvBy(src, RUNTIME_ENV_RULES);
++// 実行体ごとの規則。親の変数を外す必要があるのは今のところ claude-code だけ（codex・antigravity は、親の変数をそのまま子に渡す）
++export const RUNTIME_ENV_RULES: Record<ExecutableId, EnvRule[]> = {
++  "claude-code": [claudeEnvRule],
++  antigravity: [],
++  codex: [],
++};
++
++// サーバーは 1 つのプロセスからどの実行体の会話も起こすので、子に渡る環境変数は実行体によらず同じ。外すのは全実行体の規則の和
++const ALL_RULES = Object.values(RUNTIME_ENV_RULES).flat();
++
++export const cleanEnv = (src: Record<string, string | undefined> = process.env) => cleanEnvBy(src, ALL_RULES);
+diff --git a/engine/lib/boot/executables.ts b/engine/lib/boot/executables.ts
+index d9f96dbe..81c18c16 100644
+--- a/engine/lib/boot/executables.ts
++++ b/engine/lib/boot/executables.ts
+@@ -8,8 +8,8 @@ import { findClaude } from "../adapters/claude-code/claude-path.ts";
+ import { findCodex } from "../adapters/codex/codex-path.ts";
+ 
+ // 秘書の実行体の既定（app/paths.ts の DEFAULT_RUNTIME と同じ値）。paths.ts は HISHO_WORKSPACE が決まっていないと読めないので、
+-// init が通る boot 側ではここに書く（init.ts の DEFAULT_SECRETARY_RUNTIME も同じ値の写し）
+-const DEFAULT_RUNTIME = "claude-code";
++// init が通る boot 側ではここに書く（boot の中ではここが 1 か所の写し。init の層・runtime-setup もここを見る）
++export const DEFAULT_RUNTIME = "claude-code";
+ 
+ export type ExecutableId = "claude-code" | "antigravity" | "codex";
+ // 使える（path は起こすもの）か、見つからない（message は driver と同じ文）か
+@@ -42,9 +42,17 @@ export function executableLines(list: Executable[]): string[] {
+   return lines;
+ }
+ 
++// 秘書・エージェントが使う実行体（runtime: を書いていないものは既定の claude-code）。同じ名前は 1 つにまとめる
++export function runtimesInUse(agents: { runtime?: string }[]): string[] {
++  return [...new Set(agents.map((a) => a.runtime ?? DEFAULT_RUNTIME))];
++}
++
++// claude-code を使うエージェントがいるか（CLAUDE.md の入口の確かめのように、claude-code にだけ意味があるものに使う）
++export const usesClaude = (agents: { runtime?: string }[]) => runtimesInUse(agents).includes(DEFAULT_RUNTIME);
++
+ // claude-code を使う筋があるか（claude が無いときの [異常] を上げてよいか）。ほかに使える実行体があれば、claude が無くても会話は動くので上げない。
+ // claude-code を使うエージェント（runtime を書いていないものを含む）がいれば、そのエージェントの話として上げる
+ export function claudeNeeded(agents: { runtime?: string }[], list: Executable[]): boolean {
+   if (!list.some((e) => e.id !== "claude-code" && e.ok)) return true; // claude-code 以外が 1 つも使えないなら、claude が唯一の望み
+-  return agents.some((a) => (a.runtime ?? DEFAULT_RUNTIME) === "claude-code");
++  return usesClaude(agents);
+ }
+diff --git a/engine/lib/boot/init.ts b/engine/lib/boot/init.ts
+index 9a120480..5734b35f 100644
+--- a/engine/lib/boot/init.ts
++++ b/engine/lib/boot/init.ts
+@@ -2,8 +2,9 @@
+ //   hisho init [dir] [--port 8790] [--no-autostart] [--runtime <実行体>] [--no-ask]
+ // - 秘書の実行体（runtime）は、使える実行体（boot/executables.ts の findExecutables）から決める。1 つだけなら聞かずにそれ、複数なら番号で聞く（--runtime で指定・--no-ask で聞かない）。
+ //   決めた名前は、置いたばかりの secretary/agent.md の先頭設定に runtime: として書き足す（実行体が違うときは、ひな形の model:（Claude Code の名前）も消す）。ひな形は上書きしない＝既にある agent.md は触らない（README「更新で入れ替わるのは版と .hisho\ だけ」）
+-// - ひな形は engine/template/ の層（common・claude-code・claude-code-<OS>）に分かれている。互いに重ならない（同じ置き先を 2 つの層に置かない。重なれば何も置かずに止める）。
+-//   init は、選んだ層（common・実行体・実行体の OS 版）のファイルを「置き先の名前（.tmpl を外したもの）→ 中身」の 1 つの表にまとめてから置く。OS は init を動かしたときに選ぶ（引数 platform で差し替えられる）。
++// - ひな形は engine/template/ の層（common・<実行体>・<実行体>-<OS>）に分かれている。互いに重ならない（同じ置き先を 2 つの層に置かない。重なれば何も置かずに止める）。
++//   init は、選んだ層（common・秘書の実行体・その OS 版）のファイルを「置き先の名前（.tmpl を外したもの）→ 中身」の 1 つの表にまとめてから置く。OS は init を動かしたときに選ぶ（引数 platform で差し替えられる）。
++//   実行体の層は、秘書の runtime: と一致するときだけ選ぶ（claude-code の層＝CLAUDE.md・.claude/ は、秘書が claude-code のときだけ置く）。層の無い実行体（今は codex・antigravity）は common だけ
+ //   OS だけで道具に依らない層（common-<OS>）は、要るときに足す（今は無い）
+ // - ひな形は、ワークスペースにないファイルだけを置く（今あるものは 1 つも上書きしない。ひな形と違えば知らせる）。ひな形の名前は全部 .tmpl で終わり、それを外した名前で置く
+ // - 決まりの本文（.hisho/AGENTS.md・.hisho/claude-code.md）はひな形ではなく、エンジンが起動のたびに上書きする（base.ts）。init も 1 回書く。CLAUDE.md（ひな形）は、それを @ で取り込む 2 行と書き足しの所だけ。既にある CLAUDE.md に取り込みの行が無ければ（古い全文のもの）、[警告] で知らせる
+@@ -27,7 +28,7 @@ import { flagValue, rememberWorkspace, resolveWorkspace } from "./home.ts";
+ import { readText } from "../core/read-text.ts";
+ import { CONFIG_VERSION, configIsNewer } from "../app/config-form.ts";
+ import { die } from "../core/util.ts";
+-import { executableLines, findExecutables, type Executable } from "./executables.ts";
++import { executableLines, findExecutables, DEFAULT_RUNTIME, type Executable } from "./executables.ts";
+ 
+ export const VERSION: string = pkg.version;
+ 
+@@ -51,18 +52,16 @@ const writeNew = (file: string, bytes: Uint8Array) => {
+   writeFileSync(file, bytes, { flag: "wx" }); // あれば失敗する（上書きしない）
+ };
+ 
+-export const RUNTIME = "claude-code"; // ひな形の層の名前（common・実行体・実行体-OS）。層は今のところこれだけで、秘書の runtime: を選んでも層は変わらない
+-// 秘書の実行体（runtime:）の既定。app/paths.ts の DEFAULT_RUNTIME と同じ値（init はワークスペースが決まる前にも動くので、app 側は読まない）
+-const DEFAULT_SECRETARY_RUNTIME = "claude-code";
+ const SECRETARY_AGENT = "secretary/agent.md";
+ type Usable = Extract<Executable, { ok: true }>;
+-export const layersFor = (platform: string) => ["common", RUNTIME, `${RUNTIME}-${platform}`];
++// ひな形の層：OS だけで道具に依らない common・秘書の実行体の層・その OS 版。層の無い実行体（今は codex・antigravity）は common だけが選ばれる
++export const layersFor = (platform: string, runtime: string = DEFAULT_RUNTIME) => ["common", runtime, `${runtime}-${platform}`];
+ const stripTmpl = (rel: string) => (rel.endsWith(".tmpl") ? rel.slice(0, -".tmpl".length) : rel);
+ 
+ export type Placement = { to: string; src: string; layer: string; bytes: () => Promise<Uint8Array> };
+ // 層のファイルを、置き先の名前 → 中身の 1 つの表にまとめる（置き先の順）。選んだ層の中で同じ置き先が重なれば止める
+-export function placements(files: TemplateFile[], platform: string): Placement[] {
+-  const layers = layersFor(platform);
++export function placements(files: TemplateFile[], platform: string, runtime: string = DEFAULT_RUNTIME): Placement[] {
++  const layers = layersFor(platform, runtime);
+   const table = new Map<string, Placement>();
+   for (const f of files) {
+     const i = f.rel.indexOf("/");
+@@ -124,7 +123,7 @@ const settingOf = (settings: string[], name: string) => {
+ function withRuntime(text: string, runtime: string): string {
+   const fm = frontMatter(text);
+   if (!fm || settingOf(fm.settings, "runtime")) return text;
+-  const kept = runtime === RUNTIME ? fm.settings : fm.settings.filter((l) => !/^model\s*:/.test(l));
++  const kept = runtime === DEFAULT_RUNTIME ? fm.settings : fm.settings.filter((l) => !/^model\s*:/.test(l));
+   fm.lines.splice(1, fm.end - 1, ...kept, `runtime: ${runtime}`);
+   return fm.lines.join("\n");
+ }
+@@ -151,11 +150,11 @@ async function decideRuntime(o: InitOptions, env: NodeJS.ProcessEnv, platform: N
+   const usable = list.filter((e): e is Usable => e.ok);
+   if (usable.length === 0) return { lines: executableLines(list) };
+   if (usable.length === 1) return { runtime: usable[0].id, lines: [] };
+-  const fallback = usable.find((e) => e.id === DEFAULT_SECRETARY_RUNTIME);
++  const fallback = usable.find((e) => e.id === DEFAULT_RUNTIME);
+   if (!o.ask) {
+     return fallback
+       ? { runtime: fallback.id, lines: [] }
+-      : { lines: [`秘書の実行体を決めていない（聞いていないので既定の ${DEFAULT_SECRETARY_RUNTIME} を使うが、使える実行体に無い）。--runtime <実行体> で選ぶか、端末から hisho init を打ち直す`] };
++      : { lines: [`秘書の実行体を決めていない（聞いていないので既定の ${DEFAULT_RUNTIME} を使うが、使える実行体に無い）。--runtime <実行体> で選ぶか、端末から hisho init を打ち直す`] };
+   }
+   const question = [
+     "秘書に使う実行体を選んでください（secretary/agent.md の runtime: に書きます）",
+@@ -169,6 +168,26 @@ async function decideRuntime(o: InitOptions, env: NodeJS.ProcessEnv, platform: N
+   return { runtime: usable[0].id, lines: [`答え（${answer}）は選択肢に無いので、${usable[0].label} にした`] };
+ }
+ 
++// 秘書の実行体。ひな形の層を選ぶのと、置いた agent.md に書くのに要るので、ひな形を置く前に決める
++//   もう agent.md があるワークスペース：書いてある runtime: をそのまま使う（init は既にある agent.md を書き換えないので、聞かない）
++//   これから置くとき：使える実行体から決める（decideRuntime。--runtime・聞き取り）
++//   agent.md を置かない init（ひな形を差し替えた呼び出し）：決めない・聞かない（既定の層で進む）
++async function secretaryRuntime(o: InitOptions, env: NodeJS.ProcessEnv, platform: NodeJS.Platform, ws: string, files: TemplateFile[]): Promise<{ runtime?: string; lines: string[] }> {
++  const agentFile = join(ws, SECRETARY_AGENT);
++  if (existsSync(agentFile)) return { runtime: runtimeWrittenAt(agentFile) ?? DEFAULT_RUNTIME, lines: [] };
++  if (!files.some((f) => stripTmpl(f.rel) === `common/${SECRETARY_AGENT}`)) return { runtime: DEFAULT_RUNTIME, lines: [] };
++  return decideRuntime(o, env, platform);
++}
++
++// agent.md に書いてある runtime:（無ければ undefined）。読めないときも undefined（init は書かないので、決められなければ既定の層で進む）
++function runtimeWrittenAt(file: string): string | undefined {
++  try {
++    return runtimeOf(readText(file));
++  } catch {
++    return undefined;
++  }
++}
++
+ export async function init(o: InitOptions): Promise<InitResult> {
+   const env = o.env ?? process.env;
+   const ws = resolve(o.ws);
+@@ -180,9 +199,13 @@ export async function init(o: InitOptions): Promise<InitResult> {
+   const cfgFile = join(ws, "data", "config.json");
+   const cfg = readInitConfig(cfgFile); // 読めなければ、何も置く前に止まる
+   mkdirSync(ws, { recursive: true });
++  const files = o.files ?? templateFiles();
+ 
++  // ひな形の層は秘書の実行体で選ぶので、置く前に実行体を決める（決め方は secretaryRuntime）
++  const decided = await secretaryRuntime(o, env, platform, ws, files);
++  const runtime = decided.runtime ?? DEFAULT_RUNTIME; // 決められなければ既定の層（common と claude-code）
+   // ひな形（ないものだけ）と、その写し。先に表にまとめる（重なれば、何も置く前に止まる）
+-  const table = placements(o.files ?? templateFiles(), platform);
++  const table = placements(files, platform, runtime);
+   const base = join(ws, "data", "template-base", `${version}-${await contentHash(table)}`);
+   const keepBase = !existsSync(base);
+   for (const p of table) {
+@@ -206,9 +229,8 @@ export async function init(o: InitOptions): Promise<InitResult> {
+   if (placed.length) lines.push(`ひな形を置いた: ${placed.join("・")}`);
+   if (differs.length) lines.push(`ひな形と違うもの（上書きしていない。置いたときのひな形は ${base}）: ${differs.join("・")}`);
+ 
+-  // 秘書の実行体（runtime）。置いたばかりの agent.md にだけ書く（ひな形を上書きしない。既にある agent.md は 1 文字も変えない）
++  // 決めた実行体を、置いたばかりの agent.md にだけ書く（ひな形を上書きしない。既にある agent.md は 1 文字も変えない）
+   if (placed.includes(SECRETARY_AGENT)) {
+-    const decided = await decideRuntime(o, env, platform);
+     lines.push(...decided.lines);
+     const file = join(ws, SECRETARY_AGENT);
+     const text = readText(file);
+@@ -223,8 +245,11 @@ export async function init(o: InitOptions): Promise<InitResult> {
+   if (wrote.length) lines.push(`決まりの本文を書いた: ${wrote.join("・")}（起動のたびに上書きされる。書き足しは CLAUDE.md へ）`);
+   const composed = writeSkillAdds(ws, ctx); // 組み込みのスキルへの書き足し（skills-add/）。あれば合成して .hisho/plugins/ へ
+   if (composed.length) lines.push(`スキルへの書き足しを合成した: ${composed.join("・")}（起動のたびに書き直される。置き場所は skills-add/）`);
+-  const broken = entryProblem(ws);
+-  if (broken) lines.push(`[警告] ${broken}`);
++  // 入口（CLAUDE.md）と決まりの本文の組は、claude-code のワークスペースでだけ確かめる（ほかの実行体は CLAUDE.md を読まない）
++  if (runtime === DEFAULT_RUNTIME) {
++    const broken = entryProblem(ws);
++    if (broken) lines.push(`[警告] ${broken}`);
++  }
+ 
+   // 設定（ポート。ポートを指定したときと、まだ無いときだけ書く。ほかの設定は残す）。新しい版が書いた config.json（version が今より大きい）には書かない
+   const newerCfg = configIsNewer(cfg);
+@@ -240,7 +265,7 @@ export async function init(o: InitOptions): Promise<InitResult> {
+   const prev = rememberWorkspace(ws, env);
+   lines.push(`ワークスペース: ${ws}`);
+   if (prev && !same(prev, ws)) lines.push(`覚えていた場所を切り替えた: ${prev} → ${ws}（hisho start が --workspace なしで使うのは、これからは新しい方。前のワークスペースは消していない）`);
+-  lines.push(...setupRuntimeMemory(ws, env));
++  lines.push(...setupRuntimeMemory(ws, runtime, env));
+ 
+   if (o.autostart) lines.push(`自動起動を登録した: ${autostartOn(ws, currentCommand)}`);
+   else lines.push("自動起動は登録していない");
+diff --git a/engine/lib/boot/runtime-setup.ts b/engine/lib/boot/runtime-setup.ts
+index 6a5c2ee6..a86d27d5 100644
+--- a/engine/lib/boot/runtime-setup.ts
++++ b/engine/lib/boot/runtime-setup.ts
+@@ -1,5 +1,8 @@
+-// hisho init が実行体（今は Claude Code）に対してする設定（メモリの置き場所）。init.ts は実行体を直接読まず、組み立てる側（boot）のここを通す
++// hisho init が、選んだ実行体（秘書の runtime:）に対してする設定（メモリの置き場所）。init.ts は実行体を直接読まず、組み立てる側（boot）のここを通す
++// メモリの置き場所を実行体に教える口があるのは、今のところ claude-code だけ（.claude/settings.local.json の autoMemoryDirectory）。
++// codex・antigravity にはその口が無い（driver の attachMemory が空なのと同じ）ので、何もしない
+ import { claudeDir } from "../adapters/claude-code/claude-home.ts";
+ import { setupMemory } from "../adapters/claude-code/memory.ts";
+ 
+-export const setupRuntimeMemory = (ws: string, env: Record<string, string | undefined> = process.env): string[] => setupMemory(ws, claudeDir(env));
++export const setupRuntimeMemory = (ws: string, runtime: string, env: Record<string, string | undefined> = process.env): string[] =>
++  runtime === "claude-code" ? setupMemory(ws, claudeDir(env)) : [];
+diff --git a/engine/lib/boot/server.ts b/engine/lib/boot/server.ts
+index d5c17651..8d8b801e 100644
+--- a/engine/lib/boot/server.ts
++++ b/engine/lib/boot/server.ts
+@@ -10,7 +10,7 @@ import { desk } from "../app/desk-instance.ts";
+ import { reportEntry } from "../adapters/claude-code/entry-check.ts";
+ import { reportClaude, watchClaude } from "../adapters/claude-code/startup-check.ts";
+ import { changed } from "../web/hub.ts";
+-import { claudeNeeded, findExecutables } from "./executables.ts";
++import { claudeNeeded, findExecutables, usesClaude } from "./executables.ts";
+ import { AGENTS_DIR, agentDir, DATA, NAME_RE, PAUSE_REQ, RESTART_REQ, ROOT, SECRETARY, SECRETARY_NOTICE, SERVER_PID, SERVER_READY, STOP_REQ } from "../app/paths.ts";
+ import { bindSelf, lowMemory, servicePid } from "../os/proc.ts";
+ import { flush, forget, isNewer, rec, retireFile, retryUnreadRecs, save, scrubFile, sessionUnreadNotes, type Saved } from "../app/record.ts";
+@@ -259,10 +259,11 @@ export function runServer(port: number, exitRestart: number) {
+   if (paused()) log("全エージェント停止中（Web 画面から止めたまま）で起動した。届け物は待ちに置いたまま。画面の「再開」で届ける");
+   setTurnCause(turnCauseHandler(alerts)); // 使用量の上限・ログイン切れ：画面の通知を 1 回出し、直ったら閉じる
+   const tellSec = (m: string) => agents.has(SECRETARY) && notify(SECRETARY, m);
+-  // claude が無い [異常] は、claude-code を使う筋があるときだけ（ほかの実行体で間に合うなら、会話は動くので出さない）
++  // claude が無い [異常] と版の知らせは、claude-code を使う筋があるときだけ（ほかの実行体で間に合うなら、会話は動くので出さない）
+   const claudeNeed = { needed: () => claudeNeeded([...agents.values()], findExecutables()) };
+-  void reportClaude({ log, tell: tellSec, alerts, reopen: reopenBlocked, held: heldNewerCount, need: claudeNeed }); // Claude Code（claude）が無く、必要なとき：[異常]（届いたものは持っていて、見つかったら届ける）。SDK の組より古いとき：server.log と秘書に知らせる（exe は Claude Code を抱えない。版の確かめは 1 回だけ。待たない）
+-  reportEntry(ROOT, log, tellSec); // CLAUDE.md に @.hisho/AGENTS.md の行が無い・本文が無いとき：server.log と秘書に知らせる
++  void reportClaude({ log, tell: tellSec, alerts, reopen: reopenBlocked, held: heldNewerCount, need: claudeNeed }); // Claude Code（claude）が無く、必要なとき：[異常]（届いたものは持っていて、見つかったら届ける）。必要で、SDK の組より古いとき：server.log と秘書に知らせる（exe は Claude Code を抱えない。版の確かめは 1 回だけ。待たない）
++  // 入口（CLAUDE.md）の確かめは、claude-code を使うエージェントがいるときだけ（codex・antigravity は CLAUDE.md を読まない）
++  if (usesClaude([...agents.values()])) reportEntry(ROOT, log, tellSec); // CLAUDE.md に @.hisho/AGENTS.md の行が無い・本文が無いとき：server.log と秘書に知らせる
+   writeFileSync(SERVER_READY, String(process.pid)); // 起動の最後：ここまで来たら使える状態（引き継ぎ元の見守り役・見守り役が見る印）
+   // 保存庫の見回り（新着の子・受信機の親）とリマインドの見回りを含め、SERVER_READY のあとに始める（入れ替えで古いサーバーが先に止まっているので重ならない）
+   patrol = wireAfterReady({
+diff --git a/engine/test/boot.test.ts b/engine/test/boot.test.ts
+index 2304babd..3d8f78c9 100644
+--- a/engine/test/boot.test.ts
++++ b/engine/test/boot.test.ts
+@@ -7,6 +7,7 @@ import { currentCommandFor, selfCommand } from "../lib/boot/self-cmd.ts";
+ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { SCOPE, killWorkspace, processHost } from "../lib/boot/os-host.ts";
++import { RUNTIME_ENV_RULES, cleanEnv } from "../lib/boot/env.ts";
+ import { TAG_ENV, inScope, tagOf } from "../lib/os/proc.ts";
+ 
+ describe("自分を起こす命令（boot/self-cmd.ts）", () => {
+@@ -53,6 +54,18 @@ describe("プロセスの印の範囲（boot/os-host.ts）", () => {
+   });
+ });
+ 
++describe("サーバーを起こす環境変数（boot/env.ts）", () => {
++  test("規則は実行体ごと。親から引き継いだ変数を外す規則を持つのは claude-code だけで、codex・antigravity は持たない", () => {
++    expect(Object.keys(RUNTIME_ENV_RULES).sort()).toEqual(["antigravity", "claude-code", "codex"]);
++    expect(RUNTIME_ENV_RULES["claude-code"]).toHaveLength(1);
++    expect(RUNTIME_ENV_RULES.codex).toEqual([]);
++    expect(RUNTIME_ENV_RULES.antigravity).toEqual([]);
++  });
++  test("サーバーの環境変数は、全実行体の規則の和で外す（規則を持つのは claude-code だけなので、今はその分だけ）", () => {
++    expect(cleanEnv({ CLAUDECODE: "1", CLAUDE_AGENT_SDK_VERSION: "1", CLAUDE_CODE_USE_BEDROCK: "1", PATH: "/bin" })).toEqual({ CLAUDE_CODE_USE_BEDROCK: "1", PATH: "/bin" });
++  });
++});
++
+ // ---------------- 層の import の向き ----------------
+ // lib/ 直下の層（core・os・remind・adapters・app・archive・web・boot）が、どの層を読んでよいか。表にない向きは禁止（docs/design.md の層の図と同じ）。
+ //   core               core だけ
+diff --git a/engine/test/claude-startup.test.ts b/engine/test/claude-startup.test.ts
+index c0b66ff6..a552dc33 100644
+--- a/engine/test/claude-startup.test.ts
++++ b/engine/test/claude-startup.test.ts
+@@ -227,6 +227,15 @@ describe("起動のときの知らせ（reportClaude）", () => {
+     await reportClaude({ ...e.o, need: { needed: () => claudeNeeded([], list) } }); // エージェントは誰も claude-code を使わない
+     expect(e.a.calls).toEqual([]); // [異常] は出ない
+   });
++
++  test("claude が見つかっていても、claude-code を使う筋が無ければ版を確かめない（ほかの実行体で動く PC に、claude の版の知らせを出さない）", async () => {
++    let ran = 0;
++    const e = mkEnv(FOUND, async () => (ran++, "1.0.0")); // 古い版を返す。確かめていれば知らせが出る
++    await reportClaude({ ...e.o, need: { needed: () => false } });
++    expect(ran).toBe(0);
++    expect(e.told).toEqual([]);
++    expect(e.a.calls).toEqual([]); // 見つかっているので [異常] も出さない
++  });
+ });
+ 
+ describe("claude --version を動かす（runVersion）", () => {
+diff --git a/engine/test/executables.test.ts b/engine/test/executables.test.ts
+index e971590a..8eca2302 100644
+--- a/engine/test/executables.test.ts
++++ b/engine/test/executables.test.ts
+@@ -5,7 +5,7 @@ import { afterAll, describe, expect, test } from "bun:test";
+ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+-import { claudeNeeded, executableLines, findExecutables, type Executable } from "../lib/boot/executables.ts";
++import { claudeNeeded, executableLines, findExecutables, runtimesInUse, usesClaude, type Executable } from "../lib/boot/executables.ts";
+ 
+ const MAIN = join(import.meta.dir, "..", "main.ts");
+ const root = mkdtempSync(join(tmpdir(), "aw-executables-test-"));
+@@ -147,4 +147,11 @@ describe("claude が無い [異常] を上げるか（claudeNeeded）", () => {
+     expect(claudeNeeded([], list)).toBe(true);
+     expect(claudeNeeded([{ runtime: "codex" }], list)).toBe(true);
+   });
++
++  test("使う実行体（runtimesInUse）は runtime: から集め、書いていないものは既定の claude-code。claude-code を使うか（usesClaude）はそこから決まる", () => {
++    expect(runtimesInUse([])).toEqual([]);
++    expect(runtimesInUse([{ runtime: "codex" }, { runtime: "codex" }, { runtime: undefined }])).toEqual(["codex", "claude-code"]);
++    expect(usesClaude([{ runtime: "codex" }, { runtime: "antigravity" }])).toBe(false);
++    expect(usesClaude([{ runtime: "codex" }, { runtime: undefined }])).toBe(true); // 書かなければ既定の claude-code
++  });
+ });
+diff --git a/engine/test/init.test.ts b/engine/test/init.test.ts
+index bb08566a..aaf1d7e0 100644
+--- a/engine/test/init.test.ts
++++ b/engine/test/init.test.ts
+@@ -302,6 +302,45 @@ describe("秘書の実行体（runtime）の聞き取り", () => {
+   });
+ });
+ 
++describe("秘書の実行体で選ぶひな形の層（claude-code の層は claude-code のときだけ）", () => {
++  test("秘書が codex なら、CLAUDE.md・.claude/・claude-code-<OS> の層（secretary/settings.json・secretary/.mcp.json）は置かない。common の層だけ置く", async () => {
++    const { ws, env } = fresh();
++    const r = await init({ platform: "win32", ws, autostart: false, env, runtime: "codex" });
++    expect(settingsOf(readWs(ws, AGENT_MD))).toContain("runtime: codex");
++    expect(r.placed).toEqual([".gitignore", "secretary/agent.md"]);
++    for (const rel of ["CLAUDE.md", ".claude", "secretary/settings.json", "secretary/.mcp.json"]) expect(existsSync(join(ws, rel)), rel).toBe(false);
++    expect(existsSync(join(ws, "data", "memory-dir.json"))).toBe(false); // 自動メモリの置き場所（claude-code の設定）も書かない
++    expect(r.lines.join("\n")).not.toContain("[警告]"); // 入口（CLAUDE.md）が無いことを咎めない
++  });
++
++  test("秘書が claude-code なら現行どおり：CLAUDE.md・OS の層の settings.json・自動メモリ（.claude/settings.local.json）が置かれる", async () => {
++    const { ws, env } = fresh();
++    const r = await init({ platform: "win32", ws, autostart: false, env, runtime: "claude-code" });
++    expect(settingsOf(readWs(ws, AGENT_MD))).toContain("runtime: claude-code");
++    expect(r.placed).toEqual([".gitignore", "CLAUDE.md", "secretary/.mcp.json", "secretary/agent.md", "secretary/settings.json"]);
++    expect(JSON.parse(readWs(ws, ".claude/settings.local.json")).autoMemoryDirectory).toBe(join(ws, "memory"));
++    expect(entryProblem(ws)).toBeNull();
++  });
++
++  test("もう agent.md があるワークスペースは、そこに書いてある runtime: で層を選ぶ（codex のワークスペースに、再 init で claude-code の層を足さない）", async () => {
++    const { ws, env } = fresh();
++    await init({ platform: "win32", ws, autostart: false, env, runtime: "codex" });
++    const again = await init({ platform: "win32", ws, autostart: false, env });
++    expect(again.placed).toEqual([]);
++    expect(again.differs).not.toContain(AGENT_MD);
++    expect(existsSync(join(ws, "CLAUDE.md"))).toBe(false);
++  });
++
++  test("runtime: の無い既存の agent.md は既定（claude-code）の層で進む（今までのワークスペースと同じ）", async () => {
++    const { ws, env } = fresh();
++    env.PATH = bin("codex");
++    put(ws, AGENT_MD, "---\nlabel: 秘書\n---\n\n自分の書き足し\n");
++    const r = await init({ platform: "win32", ws, autostart: false, env });
++    expect(r.placed).toContain("CLAUDE.md");
++    expect(r.placed).toContain("secretary/settings.json");
++  });
++});
++
+ // hisho init を子プロセスで動かす（--runtime・--no-ask の読み方と、止まり方を見る）。自動起動は登録しない
+ const MAIN = join(import.meta.dir, "..", "main.ts");
+ const cliInit = (args: string[], path: string) => {
+@@ -345,6 +384,15 @@ describe("ひな形の層", () => {
+     }
+   });
+ 
++  test("層は秘書の実行体で選ぶ：claude-code の層は claude-code のときだけで、層の無い実行体（codex・antigravity）は common だけになる", () => {
++    const all = templateFiles();
++    expect(layersFor("win32", "codex")).toEqual(["common", "codex", "codex-win32"]);
++    const common = [".gitignore", "secretary/agent.md"];
++    expect(placements(all, "win32", "codex").map((p) => p.to)).toEqual(common);
++    expect(placements(all, "win32", "antigravity").map((p) => p.to)).toEqual(common);
++    expect(placements(all, "win32", "claude-code").map((p) => p.to)).toEqual([".gitignore", "CLAUDE.md", "secretary/.mcp.json", "secretary/agent.md", "secretary/settings.json"]);
++  });
++
+   test(".gitignore のひな形：空のワークスペースに置かれ、秘密・控え（data/・session.json など）を除ける。memory/ は除けない", async () => {
+     const { ws, env } = fresh();
+     mkdirSync(ws, { recursive: true });
+diff --git a/engine/test/runtime-setup.test.ts b/engine/test/runtime-setup.test.ts
+new file mode 100644
+index 00000000..2c606730
+--- /dev/null
++++ b/engine/test/runtime-setup.test.ts
+@@ -0,0 +1,29 @@
++// hisho init が、選んだ実行体（秘書の runtime:）に対してする設定（boot/runtime-setup.ts）の試験。一時フォルダの中だけで動かす
++// メモリの置き場所を実行体に教える口があるのは claude-code だけ（.claude/settings.local.json）。codex・antigravity には何もしない
++import { afterAll, describe, expect, test } from "bun:test";
++import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { setupRuntimeMemory } from "../lib/boot/runtime-setup.ts";
++
++const root = mkdtempSync(join(tmpdir(), "aw-runtime-setup-"));
++afterAll(() => rmSync(root, { recursive: true, force: true }));
++
++describe("実行体ごとの init の設定（runtime-setup.ts）", () => {
++  test("claude-code：ワークスペースのメモリの置き場所を .claude/settings.local.json に書き、したことを文で返す", () => {
++    const ws = join(root, "claude");
++    const out = setupRuntimeMemory(ws, "claude-code", { CLAUDE_CONFIG_DIR: join(root, "claude-home") });
++    expect(JSON.parse(readFileSync(join(ws, ".claude", "settings.local.json"), "utf8")).autoMemoryDirectory).toBe(join(ws, "memory"));
++    expect(out.join("\n")).toContain("メモリの置き場所を設定した");
++  });
++
++  test("codex・antigravity：教える口が無いので、何も書かず、何も言わない（claude-code の設定を作らない）", () => {
++    for (const runtime of ["codex", "antigravity"]) {
++      const ws = join(root, runtime);
++      expect(setupRuntimeMemory(ws, runtime, {})).toEqual([]);
++      expect(existsSync(join(ws, ".claude")), runtime).toBe(false);
++      expect(existsSync(join(ws, "data")), runtime).toBe(false);
++      expect(existsSync(join(ws, "memory")), runtime).toBe(false);
++    }
++  });
++});
