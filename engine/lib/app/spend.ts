@@ -2,7 +2,8 @@
 // エージェントごと：出どころは実行体が渡す使用量（TurnUsage）。Claude Code の結果（result）の modelUsage は、会話ごとの累計（cumulative）で、再開した会話は控えてあった累計から続く。累計は、
 // その会話で前に見た累計との差を、そのエージェント・その実行体の、その日（days）と、その 10 分（slots）に足す。控えは data/spend.json（入れ直しても消さない）。
 // 実行体ごと：鍵はエージェント名と実行体（runtime）の組。前の形（実行体のない記録）は既定の実行体の分として読む（古い分は KEEP_DAYS の日が巡って消える）。
-// 割合の重みには、Claude Code の見積もり（costUSD。モデルごとの単価で重みを付けたもの）を使う。金額は画面に出さない（サブスクなので）。
+// 割合の重みには、金額（cost）を出す実行体はその見積もり（Claude Code の costUSD。モデルごとの単価で重みを付けたもの）、
+// 出さない実行体（Codex・Antigravity）はトークン数を使う。金額は画面に出さない（サブスクなので）
 // modelUsage にはサブエージェント（Task）の分も入るので、呼んだエージェントに入る。
 // 利用枠：サーバーが 5 分ごとに取る値（session.ts の refreshUsage）を、変わったとき（変わらなくても 30 分ごと）に limits に控える。
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -23,11 +24,15 @@ export const SLOT = 10 * 60_000; // 細かい控えのきざみ（1 時間・24 
 const KEEP_SLOTS_MS = 26 * 3600_000; // 細かい控えを持つ長さ（24 時間と、時をまたいだ分）
 const KEEP_LIMITS_MS = 8 * 86400_000; // 利用枠の控えを持つ長さ（7 日の推移と、日をまたいだ分）
 export const LIMIT_EVERY = 30 * 60_000; // 利用枠が変わらなくても控える間隔（取れていた印。画面は、これより大きく空いた所で線を切る）
-const KEEP_SEEN_DAYS = 31; // 会話ごとの累計の控え（Claude Code が会話ファイルを消すのは 30 日）
+const KEEP_SEEN_DAYS = 31; // 会話ごとの累計の控え（累計を差し分けるのに要る。会話が消えても、この日が巡れば忘れる）
 
 const zero = (): Tally => ({ cost: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
 const zeroTokens = (): Tokens => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
+// 割合の重み：金額を出す実行体はその見積もり、出さない実行体（Codex・Antigravity）はトークンの量。
+// cost を捏造しないので、cost の無い実行体が重み 0 で集計から消えることはない。
+// 同じグラフに金額とトークン数が混ざる（単位が違う）が、片方を 0 として消すよりは、その実行体の分が見える方を取る
+const weightOf = (t: Tally) => (t.cost > 0 ? t.cost : t.input + t.output + t.cacheRead + t.cacheWrite);
 export const dayOf = (d = new Date()) => d.toLocaleDateString("sv-SE"); // PC の時計の日付（YYYY-MM-DD）
 const slotOf = (t: number) => Math.floor(t / SLOT) * SLOT;
 
@@ -148,7 +153,7 @@ export function spendDetail(now = new Date()) {
       const agent = keyParts(key).agent;
       const r = row(agent);
       for (const k of KEYS) r.d7[k] += x[k];
-      days[i].by[agent] = (days[i].by[agent] ?? 0) + x.cost;
+      days[i].by[agent] = (days[i].by[agent] ?? 0) + weightOf(x);
     }
   });
   const h0 = new Date(now);
@@ -161,14 +166,14 @@ export function spendDetail(now = new Date()) {
       const r = row(keyParts(key).agent);
       if (s + SLOT > t - 3600_000) for (const k of KEYS) r.h1[k] += x[k];
       if (s + SLOT > t - 86400_000) for (const k of KEYS) r.h24[k] += x[k];
-      if (hour) hour.by[r.agent] = (hour.by[r.agent] ?? 0) + x.cost;
+      if (hour) hour.by[r.agent] = (hour.by[r.agent] ?? 0) + weightOf(x);
     }
   }
   return {
     now: now.toISOString(),
     since: Object.keys(store.days).sort()[0] ?? dayOf(now),
     slotsSince: store.slotsFrom,
-    rows: [...rows.values()].sort((a, b) => b.d7.cost - a.d7.cost || b.h24.cost - a.h24.cost),
+    rows: [...rows.values()].sort((a, b) => weightOf(b.d7) - weightOf(a.d7) || weightOf(b.h24) - weightOf(a.h24)),
     hours,
     days,
     limits: store.limits.filter((l) => Date.parse(l.at) >= t - 7 * 86400_000 - LIMIT_EVERY * 2), // 7 日の左端まで線が届くように、その前の 1 点も渡す

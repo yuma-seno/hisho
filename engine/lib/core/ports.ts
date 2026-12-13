@@ -74,7 +74,7 @@ export interface RuntimeSession {
   setEffort?(e?: string): Promise<void>;
   stopTask?(id: string): Promise<void>;
   close(): void; // 同期。戻る前に子の木を止め、以後は取り込まず書かない。何度呼んでもよい。呼んだあと events は必ず終わる
-  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // 動いている会話から取る。usage の口はこれ 1 つ
+  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // 動いている会話から取る。usage の口はこれ 1 つ（利用枠を持たない実行体は、この口を実装しない）
 }
 
 export type RuntimeEvent =
@@ -92,8 +92,14 @@ export type RuntimeEvent =
 export type TurnCause = { kind: "limit" | "auth"; scope?: string; resetsAt?: number; text: string };
 // 画面に出す処理 1 つ。label は処理の種類の表示名（実行体が付ける。画面にそのまま出す。無ければ kind）、startedAt（ミリ秒）・model は使い捨ての子（spawn）が付ける
 export type BackgroundTask = { id: string; title: string; kind: "shell" | "agent" | "other"; foreground: boolean; countsForIdle: boolean; label?: string; startedAt?: number; model?: string };
+// 実行体が渡す使用量。cumulative は、会話ごとの累計（true）か、このターンの分（false）か。
+// cost は金額の見積もり（Claude Code がモデルの単価で付ける）。サブスクなので画面には出さず、割合の重みにだけ使う。
+// 金額を出さない実行体（Codex・Antigravity）があるので optional。無い分は 0 のまま控え、重みはトークン数で付ける（金額を捏造しない）
 export type TurnUsage = { cumulative: boolean; byModel: Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number; reasoning?: number; cost?: number }> };
-export type UsageWindow = { id: string; usedPercent: number | null; resetsAt: string | null; windowMinutes?: number; label?: string };
+// 利用枠の 1 つ。id・label・並びは実行体が決める（Claude Code は five_hour・seven_day・seven_day_opus・seven_day_sonnet・model:*）。
+// 画面は label（無ければ id）をそのまま行の名前にする。main は一覧の下の小さな箱にも出す枠（Claude Code は 5 時間・週間）。
+// 利用枠を持たない実行体（Codex・Antigravity）は windows を空で返す（取れなかったのとは別。画面は「情報がない」と出す）
+export type UsageWindow = { id: string; label?: string; usedPercent: number | null; resetsAt: string | null; windowMinutes?: number; main?: boolean };
 
 // ---------------- 道具・許可 ----------------
 

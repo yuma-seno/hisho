@@ -95,3 +95,28 @@ describe("実行体ごとの分かれ", () => {
     expect(S.lastLimits()).toEqual({ at: NOW.toISOString(), fiveHour: 12, weekly: null });
   });
 });
+
+describe("割合の重み（cost を出さない実行体）", () => {
+  // Codex・Antigravity は金額を出さない（TurnUsage に cost が無い）。金額を捏造せず、トークンの量で重みを付ける
+  const tokened = (input: number) => ({ cumulative: false, byModel: { gpt: { input, output: 0, cacheRead: 0, cacheWrite: 0 } } });
+  const costed = (input: number, cost: number) => ({ cumulative: false, byModel: { m: { input, output: 0, cacheRead: 0, cacheWrite: 0, cost } } });
+
+  test("cost のない実行体だけのエージェントも、トークン数で重みを付けて rows・by に出す（0 で消えない）", () => {
+    S._reset();
+    S.recordUsage("cx", "codex", "s1", tokened(1000), false, NOW);
+    const d = S.spendDetail(NOW);
+    expect(d.rows.map((r) => [r.agent, r.d7.cost])).toEqual([["cx", 0]]); // 金額は足さない（捏造しない）
+    expect(d.rows[0].d7.input).toBe(1000);
+    expect(d.days.at(-1)!.by).toEqual({ cx: 1000 }); // 推移の棒もトークン数で積む
+    expect(d.hours.at(-1)!.by).toEqual({ cx: 1000 });
+  });
+
+  test("cost を出す実行体は、今までどおり cost で重みを付ける（トークン数が多いだけでは重くならない）", () => {
+    S._reset();
+    S.recordUsage("cx", "codex", "s1", tokened(1000), false, NOW);
+    S.recordUsage("cl", "claude-code", "s2", costed(100, 2000), false, NOW);
+    const d = S.spendDetail(NOW);
+    expect(d.rows.map((r) => r.agent)).toEqual(["cl", "cx"]); // 2000（cost）> 1000（トークン）
+    expect(d.days.at(-1)!.by).toEqual({ cl: 2000, cx: 1000 });
+  });
+});

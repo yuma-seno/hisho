@@ -7,7 +7,7 @@ export const S = {
   connected: false,
   agents: [], // 秘書とエージェント（会話の状態つき）
   desk: null, // 秘書の机 { todos, next, changes, works, todoChat }
-  usage: null, // Claude Code の利用枠
+  usage: null, // 動いている会話の実行体が提供する利用枠（window の形は実行体ごと。持たない実行体もある）
   pushKey: "",
   pushDevices: 0,
   saveError: "",
