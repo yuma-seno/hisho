@@ -117,6 +117,7 @@ describe("割合の重み（cost を出さない実行体）", () => {
     S.recordUsage("cl", "claude-code", "s2", costed(100, 2000), false, NOW);
     const d = S.spendDetail(NOW);
     expect(d.rows.map((r) => r.agent)).toEqual(["cl", "cx"]); // 2000（cost）> 1000（トークン）
+    expect(d.rows.map((r) => r.runtimes)).toEqual([["claude-code"], ["codex"]]); // どちらの重みか（金額かトークンか）を行から分かるように、実行体も渡す
     expect(d.days.at(-1)!.by).toEqual({ cl: 2000, cx: 1000 });
   });
 });

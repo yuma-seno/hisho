@@ -31,6 +31,9 @@ describe("画面は Claude Code の言葉を知らない", () => {
   test("一覧（snapshot）には effortLabel が載る", () => {
     expect(readFileSync(join(import.meta.dir, "../lib/web/view.ts"), "utf8")).toContain("effortLabel: effortLabelOf(");
   });
+  test("一覧（snapshot）には実行体（runtime）が載る。画面はそれを一覧の行・見出しに出す", () => {
+    expect(readFileSync(join(import.meta.dir, "../lib/web/view.ts"), "utf8")).toContain("runtime: a.runtime");
+  });
 });
 
 describe("モデルの名前（実行体が付ける）", () => {

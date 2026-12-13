@@ -61,7 +61,7 @@ function row(a) {
     h(
       "span",
       { class: "ag-main" },
-      h("span", { class: "ag-line1" }, h("b", { text: a.name === SECRETARY ? `${a.label}（会話）` : a.label }), h("span", { class: `ag-state st-${dotOf(a)}`, text: act }), h("time", { text: ago(a.lastTs) })),
+      h("span", { class: "ag-line1" }, h("b", { text: a.name === SECRETARY ? `${a.label}（会話）` : a.label }), a.runtime ? h("span", { class: "ag-runtime", text: a.runtime }) : null, h("span", { class: `ag-state st-${dotOf(a)}`, text: act }), h("time", { text: ago(a.lastTs) })),
       h("span", { class: "ag-line2" }, h("span", { class: "ag-prev", text: previewOf(a) }), n ? h("span", { class: "badge alert", text: String(n) }) : null),
     ),
   );

@@ -109,7 +109,7 @@ export function previewOf(a) {
   if (l.kind === "peer-out") return `→ ${l.to}: ${plain(l.text)}`;
   return plain(l.text);
 }
-// モデルの名前の短い形・努力の度合いの名前はサーバー（実行体）が付ける（modelLabel・effortLabel）。ここは並べるだけ
+// モデルの名前の短い形・努力の度合いの名前・実行体はサーバー（実行体）が付ける（modelLabel・effortLabel・runtime）。ここは並べるだけ
 export function modelText(a) {
-  return [a?.modelLabel, a?.effortLabel].filter(Boolean).join(" · ");
+  return [a?.runtime, a?.modelLabel, a?.effortLabel].filter(Boolean).join(" · ");
 }

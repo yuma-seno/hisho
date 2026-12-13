@@ -138,7 +138,7 @@ function nowTab() {
   const rows = D.rows.filter((r) => weight(r[ui.span]) > 0).sort((a, b) => weight(b[ui.span]) - weight(a[ui.span]));
   const total = rows.reduce((n, r) => n + weight(r[ui.span]), 0);
   if (!total) out.push(note("この間に使ったエージェントはありません"));
-  else out.push(...rows.map((r) => line(labelOf(r.agent), (weight(r[ui.span]) / total) * 100, share((weight(r[ui.span]) / total) * 100), "", `${tok(tokens(r[ui.span]))} トークン`, "lim-ag")));
+  else out.push(...rows.map((r) => line(labelOf(r.agent), (weight(r[ui.span]) / total) * 100, share((weight(r[ui.span]) / total) * 100), (r.runtimes ?? []).join("・"), `${tok(tokens(r[ui.span]))} トークン`, "lim-ag")));
   // 数え始めがこの期間より後なら、そう書く（短い分しか数えていないのに、期間の全部に見えないように）
   const late = ui.span === "d7" ? D.since && D.since > D.days[0]?.d && mdOfKey(D.since) : D.slotsSince && Date.parse(D.slotsSince) > nowMs() - SPAN_MS[ui.span] && when(D.slotsSince);
   out.push(note(`${late ? `${late} から数えている・` : ""}全体に対する割合（金額を出す実行体は金額の見積もり、出さない実行体はトークン数で重み付け。サブエージェントの分は呼んだエージェントに入る）`));

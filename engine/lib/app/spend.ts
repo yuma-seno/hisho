@@ -136,10 +136,11 @@ function prune(now: Date) {
 // 画面はエージェントごとなので、同じエージェントの実行体が変わった分はまとめる（実行体ごとに見たいときは spendByRuntime）
 export function spendDetail(now = new Date()) {
   const t = now.getTime();
-  const rows = new Map<string, { agent: string; h1: Tally; h24: Tally; d7: Tally }>();
-  const row = (agent: string) => {
+  const rows = new Map<string, { agent: string; runtimes: string[]; h1: Tally; h24: Tally; d7: Tally }>();
+  const row = (agent: string, runtime: string) => {
     let r = rows.get(agent);
-    if (!r) rows.set(agent, (r = { agent, h1: zero(), h24: zero(), d7: zero() }));
+    if (!r) rows.set(agent, (r = { agent, runtimes: [], h1: zero(), h24: zero(), d7: zero() }));
+    if (!r.runtimes.includes(runtime)) r.runtimes.push(runtime); // どの実行体の重みか（金額かトークンか）を行から分かるように
     return r;
   };
   const dayList = Array.from({ length: 7 }, (_, i) => {
@@ -151,7 +152,7 @@ export function spendDetail(now = new Date()) {
   dayList.forEach((d, i) => {
     for (const [key, x] of Object.entries(store.days[d] ?? {})) {
       const agent = keyParts(key).agent;
-      const r = row(agent);
+      const r = row(agent, keyParts(key).runtime);
       for (const k of KEYS) r.d7[k] += x[k];
       days[i].by[agent] = (days[i].by[agent] ?? 0) + weightOf(x);
     }
@@ -163,7 +164,7 @@ export function spendDetail(now = new Date()) {
     const s = Number(slotKey);
     const hour = hours.find((x) => s >= x.t && s < x.t + 3600_000);
     for (const [key, x] of Object.entries(bySlot)) {
-      const r = row(keyParts(key).agent);
+      const r = row(keyParts(key).agent, keyParts(key).runtime);
       if (s + SLOT > t - 3600_000) for (const k of KEYS) r.h1[k] += x[k];
       if (s + SLOT > t - 86400_000) for (const k of KEYS) r.h24[k] += x[k];
       if (hour) hour.by[r.agent] = (hour.by[r.agent] ?? 0) + weightOf(x);
@@ -173,7 +174,7 @@ export function spendDetail(now = new Date()) {
     now: now.toISOString(),
     since: Object.keys(store.days).sort()[0] ?? dayOf(now),
     slotsSince: store.slotsFrom,
-    rows: [...rows.values()].sort((a, b) => weightOf(b.d7) - weightOf(a.d7) || weightOf(b.h24) - weightOf(a.h24)),
+    rows: [...rows.values()].map((r) => ({ ...r, runtimes: [...r.runtimes].sort() })).sort((a, b) => weightOf(b.d7) - weightOf(a.d7) || weightOf(b.h24) - weightOf(a.h24)),
     hours,
     days,
     limits: store.limits.filter((l) => Date.parse(l.at) >= t - 7 * 86400_000 - LIMIT_EVERY * 2), // 7 日の左端まで線が届くように、その前の 1 点も渡す
