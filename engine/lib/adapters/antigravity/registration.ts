@@ -18,7 +18,8 @@ type Json = Record<string, any>;
 
 // 設定を読む。無ければ空。読めないときは fail に理由を渡して null（呼び出し側は触らずに諦める）。
 // 先頭の BOM は剥がす：PowerShell 5.1 の `Set-Content -Encoding UTF8` は BOM を書き、JSON.parse は
-// それを受け付けない（実機で踏んだ。Windows の利用者の設定ファイルは BOM 付きになりうる）
+// それを受け付けない（実機で踏んだ。Windows の利用者の設定ファイルは BOM 付きになりうる）。
+// 空白だけのファイルは「項目が 1 つも無い」と同じなので {} として扱う（agy の片付けで 0 バイトになる。実機で踏んだ）
 function readJson(path: string, fail: (why: string) => void): Json | null {
   if (!existsSync(path)) return {};
   let text = "";
@@ -29,6 +30,7 @@ function readJson(path: string, fail: (why: string) => void): Json | null {
     return null;
   }
   const body = text.replace(/^\uFEFF/, "");
+  if (!body.trim()) return {};
   try {
     const o = JSON.parse(body);
     if (o && typeof o === "object" && !Array.isArray(o)) return o as Json;
