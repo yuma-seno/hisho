@@ -1,6 +1,7 @@
 // 中継の登録（registration.ts）の読み書き。agy の設定は利用者のものなので、読めないときは触らない。
-// 実機（#229）で、PowerShell 5.1 の `Set-Content -Encoding UTF8` が書いた BOM 付きの mcp_config.json を
-// 読めずに登録が飛ばされた。その再現と、書き戻しが BOM 無しであることをここで押さえる
+// 実機（#229）で踏んだ 2 つを再現する：PowerShell 5.1 の `Set-Content -Encoding UTF8` が書いた BOM 付きの
+// mcp_config.json を読めずに登録が飛ばされたこと、agy の片付けで 0 バイトになった mcp_config.json を
+// 壊れていると扱って登録が飛ばされたこと
 import "./preload.ts";
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -40,6 +41,18 @@ describe("中継の登録", () => {
     const st = JSON.parse(readFileSync(settingsIn(home), "utf8"));
     expect(st.allowNonWorkspaceAccess).toBe(true);
     expect(st.permissions.allow).toEqual(["read_file(*)", "mcp(workspace/*)"]);
+  });
+
+  test("空白だけ（0 バイトを含む）の設定は、項目が無いのと同じに扱って登録する", () => {
+    for (const body of ["", "\n  \n"]) {
+      const home = fresh();
+      const mcpPath = mcpConfigIn(home);
+      writeFileSync(mcpPath, body); // agy の片付けで空になることがある（実機で踏んだ）
+      const logs: string[] = [];
+      registerTools(home, bridge, (s) => logs.push(s));
+      expect(logs).toEqual([]); // 空は壊れではないので、log に残さない
+      expect(JSON.parse(readFileSync(mcpPath, "utf8")).mcpServers.workspace).toEqual(bridge);
+    }
   });
 
   test("JSON として読めない設定は書き換えず、先頭の本文を添えて理由を残す", () => {
