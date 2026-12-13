@@ -72,6 +72,13 @@ describe("中継の登録", () => {
     expect(JSON.parse(readFileSync(mcpPath, "utf8")).mcpServers.workspace.tools).toBeUndefined();
   });
 
+  test("口の場所は登録の env に書く（agy は登録の env を子に注入する。親の env を写すかは未確認）", () => {
+    const home = fresh();
+    const mcpPath = mcpConfigIn(home);
+    registerTools(home, { ...bridge, env: { HISHO_AGY_MCP: "/tmp/中継の口.json" } }, () => {});
+    expect(JSON.parse(readFileSync(mcpPath, "utf8")).mcpServers.workspace.env).toEqual({ HISHO_AGY_MCP: "/tmp/中継の口.json" });
+  });
+
   test("JSON として読めない設定は書き換えず、先頭の本文を添えて理由を残す", () => {
     const home = fresh();
     const mcpPath = mcpConfigIn(home);

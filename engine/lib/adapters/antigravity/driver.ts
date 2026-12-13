@@ -75,6 +75,7 @@ class AgySession implements RuntimeSession {
     spawnFn: SpawnFn,
     os: ProcessHost,
     find: () => AgyResult,
+    relay: McpRelay | null, // 中継の口は、登録に場所を書くために、起こす前に start() が開く
   ) {
     const id = spec.sessionId ?? "";
     this.path = transcriptIn(spec.agentHome, id);
@@ -91,9 +92,9 @@ class AgySession implements RuntimeSession {
     // 明示されたときだけ渡す。agy の deny はこのフラグに勝たない（docs/antigravity-verification.md の確認 2）ので、
     // このとき hishoHome を守る手立ては無い（docs に明記。claude-code の version-guard に当たるものは agy に無い）
     if (cfg.skipPermissions === true) args.push("--dangerously-skip-permissions");
-    // 道具は、agy が mcp_config.json から起こすブリッジに中継する。口はこの会話のもので、その場所を env で渡す。
-    // agy が自分の env を MCP の子に渡すかは実機で未確認（確認 1 で PATH の bun が動いているので渡る見込み）
-    this.relay = spec.tools.length ? new McpRelay(spec.tools, spec.toolInstructions, (s) => host.log(s)) : null;
+    // 道具は、agy が mcp_config.json から起こすブリッジに中継する。口はこの会話のもの（start() が開く）。
+    // agy 自身の env にも場所を入れておくが、頼りは登録の env（agy が親の env を子に写すかは未確認）
+    this.relay = relay;
     const found = find();
     const child = spawnFn(found.ok ? found.path : "agy", args, { cwd: spec.cwd, env: { ...process.env, ...os.tagEnv(spec.agent), ...(this.relay ? { HISHO_AGY_MCP: this.relay.file } : {}) }, stdio: ["pipe", "pipe", "pipe"], detached: os.detached, windowsHide: true });
     this.child = child;
@@ -313,16 +314,19 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
     },
     release: (id) => void reads.delete(id),
     start(spec, host) {
-      // 道具を渡すなら、agy が起こすブリッジを先に登録する（agy は起動のときに mcp_config.json を読む）。
-      // 道具の一覧は会話ごとに違うので、会話を起こすたびに書く（同じ中身なら registerTools が書かない）
-      if (spec.tools.length) {
-        try {
-          registerTools(deps.home?.() ?? homedir(), bridgeCommand(spec.hishoHome, spec.tools.map((t) => t.name)), (s) => host.log(s));
-        } catch (e) {
-          host.log(`道具の中継を agy の設定に登録できない: ${String((e as Error)?.message ?? e)}`);
-        }
+      if (!spec.tools.length) return new AgySession(spec, host, spawnFn, deps.os, find, null);
+      // 道具を渡すなら、中継の口を先に開いてから、agy が起こすブリッジを登録する（agy は起動のときに
+      // mcp_config.json を読む）。口の場所は、agy の親の env ではなく登録の env に書く（agy は登録の env を
+      // 子に注入する、と仕様にある）。道具の一覧は会話ごとに違うので、会話を起こすたびに書く
+      // （同じ中身なら registerTools は書かない）
+      const relay = new McpRelay(spec.tools, spec.toolInstructions, (s) => host.log(s));
+      try {
+        const env = { HISHO_AGY_MCP: relay.file };
+        registerTools(deps.home?.() ?? homedir(), { ...bridgeCommand(spec.hishoHome, spec.tools.map((t) => t.name)), env }, (s) => host.log(s));
+      } catch (e) {
+        host.log(`道具の中継を agy の設定に登録できない: ${String((e as Error)?.message ?? e)}`);
       }
-      return new AgySession(spec, host, spawnFn, deps.os, find);
+      return new AgySession(spec, host, spawnFn, deps.os, find, relay);
     },
     reap(saved) {
       // 番号が使い回されていないことをコマンドラインで確かめる。agy のコマンドラインには hisho の会話 ID が無い（agy 自身の会話 ID だけ）ので、形で見る

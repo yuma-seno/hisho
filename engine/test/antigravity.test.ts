@@ -473,6 +473,8 @@ describe("道具の中継", () => {
     expect(cfg.mcpServers.workspace.command).toBeTruthy();
     // agy の既定は lazy（道具の一覧に並ばない）ので、その会話の道具に eager を付ける
     expect(cfg.mcpServers.workspace.tools).toEqual({ send: { eager: true }, list_agents: { eager: true } });
+    // 口の場所は、agy の親の env ではなく登録の env に書く（agy が親の env を子に写すかは未確認のため）
+    expect(cfg.mcpServers.workspace.env.HISHO_AGY_MCP).toBe(String(second.calls[0].o.env.HISHO_AGY_MCP));
 
     // MCP の道具は既定が Ask で headless では承認を取れないので、許可を 1 本だけ足す
     const st = JSON.parse(readFileSync(settingsPath, "utf8"));
@@ -523,5 +525,10 @@ describe("道具の中継", () => {
     child.kill();
     rt.close();
     expect(errs.join("")).toBe("");
+    // 起こされたことが一時ディレクトリの記録に残る（agy は子の stderr を hisho の記録に残さないので、
+    // 「起こされていない」と「起こされたが口を渡されていない」を分ける唯一の手がかり）
+    const marker = join(tmpdir(), "hisho-agy-bridge.log");
+    expect(existsSync(marker)).toBe(true);
+    expect(readFileSync(marker, "utf8")).toContain("env=yes");
   });
 });

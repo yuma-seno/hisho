@@ -4,8 +4,10 @@
 // （relay.ts。127.0.0.1 の TCP）へ写す。名前と説明の一覧は、繋いだときにエンジンから受け取る。
 // 繋ぎ先は env HISHO_AGY_MCP が指すファイル（エンジンが会話を始めるときに書く。relay.ts を参照）。
 // 何も喋らずに落ちたときは、理由を stderr に 1 行残す（agy の stderr は hisho の記録に残る）。
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { connect, type Socket } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 
 // 名乗る MCP の版。agy が求めた版がこの中にあれば、その版で返す
@@ -64,6 +66,13 @@ function dial(port: number): Promise<Socket> {
     s.once("error", rej);
   });
 }
+
+// 起こされたことを 1 行残す。agy は子の stderr を hisho の記録に残さない（実機で、何も出ないまま道具が
+// 載らない状態になった）。これがあると「起こされていない」と「起こされたが口を渡されていない」を後から分けられる。
+// 置き場所は OS の一時ディレクトリ（利用者のワークスペースには何も書かない）
+try {
+  appendFileSync(join(tmpdir(), "hisho-agy-bridge.log"), `${new Date().toISOString()} pid=${process.pid} env=${process.env.HISHO_AGY_MCP ? "yes" : "no"}\n`);
+} catch {} // 記録できなくても中継は続ける
 
 const file = process.env.HISHO_AGY_MCP ?? "";
 if (!file) die("HISHO_AGY_MCP が無い（hisho のエンジンから起こされていない）");
