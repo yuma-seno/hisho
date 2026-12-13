@@ -225,7 +225,8 @@ Write-Output 'went-on'`);
     expect(r.err).toContain("cannot extract hisho.tar.gz");
     expect(r.out).not.toContain("went-on");
     // 何と言うかは tar に決めさせる（bsdtar と GNU tar で文面が違うので、決め打ちにしない）。同じ失敗を tar にもう一度起こし、
-    // その最初の 1 行がエラー文に含まれることを見る（含まれなければ、tar の stderr を捨てている）
+    // その最初の 1 行がエラー文に含まれることを見る（含まれなければ、tar の stderr を捨てている）。
+    // PowerShell は長いエラー文を折り返すことがあるので、空白の入り方は問わない
     const dest = join(fresh("dest-said"), "src");
     mkdirSync(dest, { recursive: true });
     const said = spawnSync(TAR, ["-xzf", junk, "-C", dest, "--strip-components=1"], { encoding: "utf8" });
@@ -235,7 +236,8 @@ Write-Output 'went-on'`);
       .map((l) => l.trim())
       .find((l) => l);
     expect(reason).toBeTruthy();
-    expect(r.err).toContain(reason!);
+    const flat = (s: string) => s.replace(/\s+/g, " ");
+    expect(flat(r.err)).toContain(flat(reason!));
   });
   psTest("HTTP 404 の文は呼び出し側で変わる：hisho.tar.gz は「まだ版が出ていない」、それ以外は「無い」だけ。つながらないときは理由を出して止まる（プロキシは OS の設定に任せ、-Proxy は渡さない）", async () => {
     await with404(async (url) => {

@@ -73,7 +73,7 @@ function Test-HishoSha512($File, $Want) {
 }
 
 # tar says why it failed on stderr and nowhere else, so it is captured here instead of being left to the console:
-# when tar fails the reason is what the error message carries, and when it succeeds the lines are shown as before.
+# when tar fails the reason is part of the message, and when it succeeds the lines are shown on stderr as before.
 # $ErrorActionPreference is Continue inside this function only: 2>&1 turns every stderr line into an error record,
 # and a warning on stderr must not end the install just because the caller's session has set Stop.
 function Expand-HishoTar($Tar, $Dest, $What) {
@@ -81,13 +81,14 @@ function Expand-HishoTar($Tar, $Dest, $What) {
   if (-not (Test-Path -LiteralPath $exe)) { $exe = 'tar.exe' }
   New-Item -ItemType Directory -Force -Path $Dest | Out-Null
   $ErrorActionPreference = 'Continue'
-  $said = @(& $exe -xzf $Tar -C $Dest --strip-components=1 2>&1)
-  $why = ($said | ForEach-Object { "$_".Trim() } | Where-Object { $_ }) -join ' / '
-  if ($LASTEXITCODE -ne 0) {
-    if (-not $why) { $why = 'tar said nothing' }
-    throw "hisho: cannot extract $What (cut short? try again): $why"
+  $lines = @(& $exe -xzf $Tar -C $Dest --strip-components=1 2>&1 | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+  if ($LASTEXITCODE -eq 0) {
+    foreach ($line in $lines) { $Host.UI.WriteErrorLine($line) }
+    return
   }
-  if ($why) { $Host.UI.WriteErrorLine($why) }
+  $why = $lines -join ' / '
+  if (-not $why) { $why = 'tar said nothing' }
+  throw "hisho: cannot extract $What (cut short? try again): $why"
 }
 
 # Send-HishoEnvironmentChange: tells open windows that the environment changed (WM_SETTINGCHANGE), so new terminals see the new PATH.
