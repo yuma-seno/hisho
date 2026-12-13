@@ -1,6 +1,6 @@
 # Codex CLI（`codex`）の実機での確認手順
 
-#223（Codex を実行体として使う）の確認手順書です。`codex` の実機で 5 点を確かめ、その結果で最小アダプタ（`engine/lib/adapters/codex/`）の前提を確定させます。
+#223（Codex を実行体として使う）の確認手順書です。`codex` の実機で 6 点を確かめ、その結果でアダプタ（`engine/lib/adapters/codex/`）の前提を確定させます。確認 6 は、hisho の道具を MCP ブリッジで渡す変更（#275）のあとに足しました。
 
 `codex` とサインイン済みのアカウントが要るので、pull request の checks では実行できません。**merge のあと、人が 1 回だけ実行してください。** 結果は #223 のコメントに貼ります（[結果の記録](#結果の記録)に貼り付け用の表があります）。
 
@@ -149,6 +149,32 @@ codex exec -c model_reasoning_effort="low" -m gpt-5.1-codex --json "1+1 だけ�
 - `-c model_reasoning_effort=` に受け付ける値（`minimal`・`low`・`medium`・`high` など）を、知らない値を渡したときのエラー文から確かめる。
 - 知らない model を渡したときのエラーの形も 1 回控える（`turn.failed` になるか、終了コードで落ちるか）。
 
+## 確認 6：hisho の道具（MCP ブリッジ）
+
+hisho は Codex の会話を起こすとき、利用者の `~/.codex/config.toml` は書かず、起動引数で MCP サーバを渡します
+（`engine/lib/adapters/codex/driver.ts` の `mcpArgs`。`-c mcp_servers.hisho-bridge.…` を 4 つ。入れ子はドット記法・値は TOML、という
+公式 docs の書き方に合わせています）。控えの場所は引数に埋めず、環境変数 `HISHO_MCP_RECORD` で橋に渡します（`env_vars` で通す）。
+`codex exec` には承認を聞く相手がいないので、`default_tools_approval_mode = "approve"` を付けています。
+
+**この確認だけは、まだ誰も実機で見ていません**（このリーフでは設定と引数の形までを試験で確かめています）。次を確かめてください。
+
+1. Codex のエージェントに、Web 画面から 1 通送る：「`list_agents` を 1 回だけ呼んで、返ってきた一覧をそのまま答えてください。」
+   - 期待：道具の結果（エージェントの一覧）が返る。呼ばれない・「そんな道具は無い」と言われるなら、道具が渡っていません。
+2. 「`send` で secretary に『codex の中継の確認です』と送ってください。」
+   - 期待：秘書の会話に `<workspace-message>` として届く。
+3. 道具が呼ばれないときの切り分け：同じ引数を手で 1 回流し、MCP サーバが繋がるかを見ます（控えの場所とコマンドは、hisho が起こしている
+   `codex exec` のコマンドラインから写します）。
+   ```sh
+   codex exec --json --skip-git-repo-check \
+     -c 'mcp_servers.hisho-bridge.command="<bun のパス>"' \
+     -c 'mcp_servers.hisho-bridge.args=["<hisho の家>/current/engine/main.ts","mcp-bridge"]' \
+     -c 'mcp_servers.hisho-bridge.env_vars=["HISHO_MCP_RECORD"]' \
+     -c 'mcp_servers.hisho-bridge.default_tools_approval_mode="approve"' \
+     "list_agents を 1 回だけ呼んでください。"
+   ```
+   - 繋がらない（サーバが起動しない）なら、`-c` の書き方か `env_vars` の通り方。繋がるのに呼ばれないなら、承認の設定。
+     どちらも結果を [結果の記録](#結果の記録) に貼ってください。
+
 ## 結果の記録
 
 #223 のコメントに、次の表を埋めて貼ってください。
@@ -160,6 +186,7 @@ codex exec -c model_reasoning_effort="low" -m gpt-5.1-codex --json "1+1 だけ�
 | 3. sandbox と許可 | 通 / 落ちた | 既定・workspace-write・yolo のそれぞれの書ける範囲 |
 | 4. rollout の置き場所 | 通 / 落ちた | 場所とファイル名の形 |
 | 5. model と effort | 通 / 落ちた | `-m`・`-c model_reasoning_effort=` の扱い |
+| 6. 道具（MCP ブリッジ） | 通 / 落ちた | 道具が呼べるか・呼ばれないときの `-c` と承認の切り分け |
 
 ## アダプタへの反映のしかた
 

@@ -1,31 +1,35 @@
-// Antigravity（agy）の会話に hisho の道具を渡す、エンジン側の口。
-// agy は SDK の in-process MCP サーバを持てないので、道具は別プロセス（main.ts の antigravity-mcp。mcp-bridge.ts）の橋から届く。
-// ここはエンジン側：会話を起こすたびにランダムなトークンを配り、その会話の ToolContext に結び付いた ToolDef を localhost の端点で見せる。
-// 橋は控え（<hishoHome>/antigravity-mcp/<scope>/<agent>.json）のトークンを付けて呼び、エンジンはトークンから会話を引く。
-// 橋や agy が名乗る agent 名は使わない（名前を書けば道具に届く形にすると、誤った会話の道具を呼べてしまう）。
+// hisho の道具（ToolDef）を、エンジンの外のプロセスに渡すエンジン側の口。
+// Antigravity（agy）と Codex（codex）は SDK の in-process MCP サーバを持てないので、道具はエンジンの中に置いたまま、
+// localhost の端点と、相手が stdio で起こす橋（bridge.ts）越しに見せる。Claude Code は SDK の in-process のサーバ（adapters/claude-code/mcp.ts）で渡す。
+// 会話を起こすたびにランダムなトークンを配り、その会話の ToolContext に結び付いた ToolDef を端点で見せる。
+// 橋は控え（<hishoHome>/mcp/<scope>/<agent>.json）のトークンを付けて呼び、エンジンはトークンから会話を引く。
+// 橋や相手が名乗る agent 名は使わない（名前を書けば道具に届く形にすると、誤った会話の道具を呼べてしまう）。
 // 端点とトークンはエンジンが動いている間だけ。起こし直すと控えを捨てて作り直す。
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { z } from "zod";
-import type { ToolDef } from "../../core/ports.ts";
+import type { ToolDef } from "../core/ports.ts";
 
-// agy の登録（mcp_config.json）で hisho の項目だと分かる固定名。利用者が自分で入れた項目には触らない
-const SERVER_NAME = "hisho-bridge";
+// agy の登録（mcp_config.json）と codex の起動引数（-c mcp_servers.<名前>）で hisho の項目だと分かる固定名。利用者が自分で入れた項目には触らない
+export const SERVER_NAME = "hisho-bridge";
 
 export type BridgeHandle = { env: Record<string, string>; close(): void };
-export type AntigravityBridge = { open(a: { agent: string; tools: ToolDef[] }): BridgeHandle };
+// 会話に道具を渡す口。command は、道具を受け取る側（agy・codex）に「橋をどう起こすか」を伝える起動コマンドで、
+// agy には mcp_config.json に、codex には起動引数に書く。
+// register は agy だけに要る（global の設定に書く。codex は起動引数で受け取るので呼ばない＝codex の会話は agy の設定に触らない）
+export type McpBridge = { command: string[]; register(): void; open(a: { agent: string; tools: ToolDef[]; instructions?: string }): BridgeHandle };
 
 export type EndpointOptions = {
   home: string; // hisho の家（控えを置く）
   scope: string; // 同じ PC の別のワークスペースと控えがぶつからないようにする印
-  command: string[]; // agy に登録する起動コマンド（bun と main.ts と antigravity-mcp。版で変わらない形は boot が決める）
-  configPath?: string; // 省略は ~/.gemini/config/mcp_config.json
+  command: string[]; // 実行体に登録する起動コマンド（bun と main.ts と mcp-bridge。版で変わらない形は boot が決める）
+  configPath?: string; // agy の登録先。省略は ~/.gemini/config/mcp_config.json
   log?: (s: string) => void;
 };
 
-type Live = { tools: Map<string, ToolDef> };
+type Live = { tools: Map<string, ToolDef>; instructions: string };
 
 // 道具の入力を、MCP の tools/list が返す JSON Schema にする（SDK の in-process と違い、ここでは自分で作る）
 function inputSchema(input: z.ZodObject<any>): Record<string, unknown> {
@@ -63,8 +67,8 @@ function writeRegistration(path: string, entry: unknown) {
   renameSync(tmp, path);
 }
 
-export function antigravityBridge(opts: EndpointOptions): AntigravityBridge {
-  const records = join(opts.home, "antigravity-mcp", opts.scope);
+export function mcpBridge(opts: EndpointOptions): McpBridge {
+  const records = join(opts.home, "mcp", opts.scope);
   const configPath = opts.configPath ?? join(homedir(), ".gemini", "config", "mcp_config.json");
   const log = opts.log ?? (() => {});
   const live = new Map<string, Live>(); // トークン → その会話の道具
@@ -89,8 +93,9 @@ export function antigravityBridge(opts: EndpointOptions): AntigravityBridge {
     } catch {
       return fail("本文を JSON として読めない", 400);
     }
+    // instructions は道具の使い方の説明。橋が MCP の初期化で返す（Codex はサーバー全体の案内として読む）
     if (body?.op === "list")
-      return json({ tools: [...at.tools.values()].map((d) => ({ name: d.name, description: d.description, inputSchema: inputSchema(d.input) })) });
+      return json({ instructions: at.instructions, tools: [...at.tools.values()].map((d) => ({ name: d.name, description: d.description, inputSchema: inputSchema(d.input) })) });
     if (body?.op === "call") {
       const d = at.tools.get(String(body.name ?? ""));
       if (!d) return fail(`道具がない: ${String(body.name ?? "")}`, 404);
@@ -113,9 +118,11 @@ export function antigravityBridge(opts: EndpointOptions): AntigravityBridge {
     prepared = true;
     rmSync(records, { recursive: true, force: true });
     mkdirSync(records, { recursive: true });
+    // 前の版は控えを antigravity-mcp/ に置いていた。死んだトークンの入ったファイルを残さない
+    rmSync(join(opts.home, "antigravity-mcp"), { recursive: true, force: true });
   }
 
-  // agy の global の登録。antigravity の会話を最初に起こすときに 1 度だけ書く
+  // agy の global の登録。antigravity の会話を最初に起こすときに 1 度だけ書く（codex は起動引数で渡すので登録は要らない）
   function register() {
     if (registered) return;
     registered = true;
@@ -127,10 +134,11 @@ export function antigravityBridge(opts: EndpointOptions): AntigravityBridge {
   }
 
   return {
-    open({ agent, tools }) {
+    command: opts.command,
+    register,
+    open({ agent, tools, instructions }) {
       prepare();
       ensureServer();
-      register();
       const token = randomBytes(24).toString("base64url");
       const file = join(records, `${agent}.json`);
       const url = `http://127.0.0.1:${port}/`;
@@ -138,7 +146,7 @@ export function antigravityBridge(opts: EndpointOptions): AntigravityBridge {
       try {
         chmodSync(file, 0o600); // Windows では効かないことがある（控えの中身はトークンだけ）
       } catch {}
-      live.set(token, { tools: new Map(tools.map((d) => [d.name, d])) });
+      live.set(token, { tools: new Map(tools.map((d) => [d.name, d])), instructions: instructions ?? "" });
       let closed = false;
       return {
         env: { HISHO_MCP_RECORD: file },

@@ -1,10 +1,16 @@
 // Codex CLI（codex）で会話を動かす実行体（RuntimeDriver）。1 ターン 1 プロセス：
 // send のたびに `codex exec`（初回）か `codex exec resume <thread_id>`（続き）を起こし、本文を stdin に書く。
 // codex exec は 1 ターンで終わるので、常駐するセッションは作らない。stdout の JSONL（--json）を核の出来事に訳す。
-// 会話の写しは hisho 自前の JSONL（transcript.ts）に残す。hisho の道具はまだ渡さない（親で決めた方針。中継は別のリーフ）
+// 会話の写しは hisho 自前の JSONL（transcript.ts）に残す。
+// hisho の道具は MCP ブリッジで渡す：Antigravity と同じ端点（lib/mcp/endpoint.ts）と橋（lib/mcp/bridge.ts）を、
+// 会話ごとの控え（トークン）付きで codex に渡す。codex の MCP サーバの設定は config.toml に置くのが本則だが、
+// 控えは会話ごとに作り直すので、利用者の ~/.codex/config.toml は触らず起動引数（-c）でこのプロセスにだけ渡す（mcpArgs）。
+// 道具の使い方（toolInstructions）は、橋が MCP の instructions として返す。プラグイン（LaunchSpec.toolKits の根）は渡さない
+// （codex にプラグインの口は無い。どれがどの実行体かは app/tool-kits.ts の toolRouteOf）。
 import { spawn } from "node:child_process";
 import { StringDecoder } from "node:string_decoder";
 import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from "../../core/ports.ts";
+import { SERVER_NAME, type BridgeHandle, type McpBridge } from "../../mcp/endpoint.ts";
 import { findCodex, type CodexResult } from "./codex-path.ts";
 
 import { EFFORTS, MODEL_RE, type CodexConfig } from "./definition.ts";
@@ -40,6 +46,24 @@ const whyOf = (v: unknown) => {
 
 type Out = { m: RuntimeEvent } | { err: unknown };
 
+// 道具を codex に渡す起動引数。codex の MCP サーバの設定は config.toml（[mcp_servers.<名前>]）に置くのが本則で、
+// -c はその 1 回だけの上書き（公式 docs: Config basics の Configuration precedence が「CLI flags and --config overrides」を最優先に置き、
+// Advanced Configuration の One-off overrides が「入れ子はドット記法・値は TOML」と書いている）。
+// 控え（トークン）は会話ごとに作り直すので、利用者の config.toml には書かず、このプロセスにだけ渡す。
+// 値の文字列と配列は JSON と同じ綴りで囲める（TOML の基本文字列・配列は \ と " の逃がし方が同じなので、Windows のパスもそのまま入る）。
+// env_vars は、codex の環境にある HISHO_MCP_RECORD を橋に渡すため（控えの場所は引数に埋めず、agy と同じく環境で渡す）。
+// default_tools_approval_mode="approve" は、codex exec には承認を聞く相手がいないため（既定の prompt では道具が呼ばれない）。
+// agy の mcp_config.json に mcp(hisho-bridge/*) を許可しているのと同じ理由（docs/antigravity-verification.md）
+function mcpArgs(command: string[]): string[] {
+  const k = `mcp_servers.${SERVER_NAME}`;
+  return [
+    "-c", `${k}.command=${JSON.stringify(command[0] ?? "")}`,
+    "-c", `${k}.args=${JSON.stringify(command.slice(1))}`,
+    "-c", `${k}.env_vars=["HISHO_MCP_RECORD"]`,
+    "-c", `${k}.default_tools_approval_mode="approve"`,
+  ];
+}
+
 class CodexSession implements RuntimeSession {
   private out: Out[] = [];
   private wake: (() => void) | null = null;
@@ -57,6 +81,8 @@ class CodexSession implements RuntimeSession {
   private path: string;
   private thread = ""; // 続きに渡す codex の thread_id
   private cfg: CodexConfig;
+  private bridge: BridgeHandle | null; // この会話の道具の中継（渡す道具が無ければ null）
+  private command: string[] = []; // 橋を起こすコマンド（codex の起動引数に書く）
   readonly events: AsyncIterable<RuntimeEvent>;
 
   constructor(
@@ -65,10 +91,15 @@ class CodexSession implements RuntimeSession {
     private spawnFn: Spawner,
     private os: ProcessHost,
     private find: () => CodexResult,
+    bring: McpBridge | undefined,
   ) {
     this.path = transcriptIn(spec.agentHome, spec.sessionId ?? "");
     this.procs = os.group(spec.agent);
     this.cfg = (spec.driverConfig ?? {}) as CodexConfig;
+    // 道具の中継：この会話に結び付いた端点と控えをエンジンに立ててもらい、控えの場所を codex（と、codex が起こす橋）に渡す。
+    // 渡す道具が無い会話（spawn の子）では中継しない。使い方は MCP の instructions として橋が返す（codex の口がそこだけ）
+    this.bridge = bring && spec.tools.length ? bring.open({ agent: spec.agent, tools: spec.tools, instructions: spec.toolInstructions }) : null;
+    this.command = bring?.command ?? [];
     // 続きは前のプロセスの thread_id で開く（hisho の会話 ID は codex には通じない）
     this.thread = spec.resume ? threadIn(this.path) : "";
     if (spec.resume && !this.thread) host.log("前の会話の codex の thread_id が無いので、新しい会話として起こす");
@@ -108,7 +139,12 @@ class CodexSession implements RuntimeSession {
   private finish() {
     if (this.ended) return;
     this.ended = true;
+    this.releaseBridge(); // 終わった会話のトークンは、残った codex や橋からも使えないようにする
     this.wake?.();
+  }
+  private releaseBridge() {
+    this.bridge?.close();
+    this.bridge = null;
   }
 
   send(m: { id: string; text: string; fromHuman: boolean }) {
@@ -125,6 +161,7 @@ class CodexSession implements RuntimeSession {
     if (this.spec.effort) args.push("-c", `model_reasoning_effort="${this.spec.effort}"`);
     if (this.cfg.yolo === true) args.push("--dangerously-bypass-approvals-and-sandbox");
     else if (this.cfg.sandbox) args.push("--sandbox", this.cfg.sandbox);
+    if (this.bridge) args.push(...mcpArgs(this.command));
     if (this.thread) args.push("resume", this.thread);
     args.push("-"); // 本文はプロンプト引数ではなく stdin から読ませる
     return args;
@@ -146,7 +183,7 @@ class CodexSession implements RuntimeSession {
     try {
       child = this.spawnFn(found.launch, this.args(), {
         cwd: this.spec.cwd,
-        env: { ...process.env, ...this.os.tagEnv(this.spec.agent) },
+        env: { ...process.env, ...this.os.tagEnv(this.spec.agent), ...(this.bridge?.env ?? {}) },
         stdio: ["pipe", "pipe", "pipe"],
         detached: this.os.detached,
         windowsHide: true,
@@ -227,6 +264,7 @@ class CodexSession implements RuntimeSession {
     this.run(); // 次の配送があれば、続きのプロセスを起こす
   }
   private fail(e: unknown) {
+    this.releaseBridge();
     this.put({ err: e });
   }
 
@@ -288,8 +326,9 @@ class CodexSession implements RuntimeSession {
 
 // ---------------- ドライバー ----------------
 
-// エージェントの家（会話ファイルを探す順）と OS の口は組み立てる側（boot）が渡す
-export type CodexDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => CodexResult };
+// エージェントの家（会話ファイルを探す順）と OS の口は組み立てる側（boot）が渡す。
+// bridge は、この会話の道具を見せるエンジン側の端点（lib/mcp/endpoint.ts）。渡さなければ道具の中継はしない
+export type CodexDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => CodexResult; bridge?: McpBridge };
 
 export function codexDriver(deps: CodexDeps): RuntimeDriver {
   const rawSpawn: SpawnFn = deps.spawn ?? ((cmd, args, o) => spawn(cmd, args, o));
@@ -326,14 +365,15 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
     },
     release: (id) => void reads.delete(id),
     start(spec, host) {
-      return new CodexSession(spec, host, spawnFn, deps.os, find);
+      return new CodexSession(spec, host, spawnFn, deps.os, find, deps.bridge);
     },
     reap(saved) {
       // 番号が使い回されていないことをコマンドラインで確かめる。codex のコマンドラインには hisho の会話 ID が無い（codex 自身の thread_id だけ）ので、形で見る
       const cmd = saved.pid ? deps.os.cmdlineOf(saved.pid) : "";
       if (saved.pid && cmd.includes("codex") && cmd.includes("exec")) deps.os.killTree(saved.pid);
     },
-    // codex に hisho のメモリの置き場所を教える口は無い（codex は AGENTS.md を自分で読む）。道具を渡すリーフで決め直す
+    // codex に hisho のメモリの置き場所を教える口は無い（codex は AGENTS.md を自分で読む）。
+    // 道具は MCP ブリッジで渡すが、役目（LaunchSpec.instructions）はまだ codex に届いていない（stdin には本文だけを書いている）
     async attachMemory() {},
   };
 }
