@@ -307,7 +307,7 @@ const MAIN = join(import.meta.dir, "..", "main.ts");
 const cliInit = (args: string[], path: string) => {
   const d = join(root, `cli${++n}`);
   const env: Record<string, string | undefined> = { ...process.env };
-  for (const k of Object.keys(env)) if (/^(path|hisho_|localappdata|xdg_data_home|claude_config_dir)$/i.test(k)) delete env[k];
+  for (const k of Object.keys(env)) if (/^(path|hisho_.*|localappdata|xdg_data_home|claude_config_dir)$/i.test(k)) delete env[k];
   Object.assign(env, { PATH: path, LOCALAPPDATA: join(d, "local"), XDG_DATA_HOME: join(d, "local"), CLAUDE_CONFIG_DIR: join(d, "claude") });
   const ws = join(d, "ws");
   const r = Bun.spawnSync([process.execPath, MAIN, "init", ws, "--no-autostart", ...args], { env, stdout: "pipe", stderr: "pipe", windowsHide: true });
