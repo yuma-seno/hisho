@@ -1,0 +1,74 @@
+##
+ [Agent settings | Google Antigravity Docs](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fagent%2Dsettings%2F&rut=e85acd7768ae7094d44b570ba419c9744767d3d26144ae4a9d261c6dcec2121e)
+
+ [antigravity.google/docs/agent-settings/](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fagent%2Dsettings%2F&rut=e85acd7768ae7094d44b570ba419c9744767d3d26144ae4a9d261c6dcec2121e)
+
+ [Configure how the Antigravity agent executes terminal commands, modifies files, and uses the terminal sandbox across the desktop application and CLI.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fagent%2Dsettings%2F&rut=e85acd7768ae7094d44b570ba419c9744767d3d26144ae4a9d261c6dcec2121e)
+
+##
+ [Permissions | Google Antigravity Docs](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fpermissions%2F%3Fapp%3Dantigravity&rut=fe7553a224a665465cfe42bc640ff0d6e2c4a0a36796054681cebb9cd7f870f7)
+
+ [antigravity.google/docs/permissions/?app=antigravity](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fpermissions%2F%3Fapp%3Dantigravity&rut=fe7553a224a665465cfe42bc640ff0d6e2c4a0a36796054681cebb9cd7f870f7)
+
+ [For operations not covered by an explicit rule, Antigravity CLI evaluates your active execution mode (--mode or agentMode in settings.json) and toolPermission policy:](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fpermissions%2F%3Fapp%3Dantigravity&rut=fe7553a224a665465cfe42bc640ff0d6e2c4a0a36796054681cebb9cd7f870f7)
+
+##
+ [Antigravity CLI permissions guide: reduce approval prompts while ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgist.github.com%2Fosolmaz%2F816184f9e7d005bc5f6cf61e992374dc&rut=cb013a3252732072bfb7863973c343b007763b22bb60d9a8c07445a1c37c2c91)
+
+ [gist.github.com/osolmaz/816184f9e7d005bc5f6cf61e992374dc](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgist.github.com%2Fosolmaz%2F816184f9e7d005bc5f6cf61e992374dc&rut=cb013a3252732072bfb7863973c343b007763b22bb60d9a8c07445a1c37c2c91)
+
+ [allowNonWorkspaceAccess — set to true if you want the agent to read and edit files outside the current workspace without prompting on every external path (still subject to deny rules). trustedWorkspaces — list the parent folder where your projects live (for example, "/home/you/repos") so the CLI stops asking whether to trust each repo.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgist.github.com%2Fosolmaz%2F816184f9e7d005bc5f6cf61e992374dc&rut=cb013a3252732072bfb7863973c343b007763b22bb60d9a8c07445a
+1c37c2c91)
+
+##
+ [Antigravity CLI workspace permission vs. .env permission](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdiscuss.ai.google.dev%2Ft%2Fantigravity%2Dcli%2Dworkspace%2Dpermission%2Dvs%2Denv%2Dpermission%2F174516&rut=4fab158114dd367a1f19f757275444271227d0c291522420957617054ab45478)
+
+ [discuss.ai.google.dev/t/antigravity-cli-workspace-permission-vs-env-permission/174516](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdiscuss.ai.google.dev%2Ft%2Fantigravity%2Dcli%2Dworkspace%2Dpermission%2Dvs%2Denv%2Dpermission%2F174516&rut=4fab158114dd367a1f19f757275444271227d0c291522420957617054ab45478)
+
+ [Antigravity CLI grants the workspace read and write access, but also sets read_file(.env) to "ask" and write_file(.env) to "ask". However, Gemini assumes .env is within the workspace and reads it directly without requesting permission. expected results: Even if the workspace has full access, .env read/write permission should still be requested.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdiscuss.ai.google.dev%2Ft%2Fantigravity%2Dcli%2Dworkspace%2Dpermission%2Dvs%2Denv%2Dpermission%2F174516&rut=4fa
+b158114dd367a1f19f757275444271227d0c291522420957617054ab45478)
+
+##
+ [Permissions config is ignored · Issue #814 · google-antigravity ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Fgoogle%2Dantigravity%2Fantigravity%2Dcli%2Fissues%2F814&rut=1e237ac096536213e1b903cfd3aa21e0826cbd1be4097952054ce5406c2ad7d2)
+
+ [github.com/google-antigravity/antigravity-cli/issues/814](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Fgoogle%2Dantigravity%2Fantigravity%2Dcli%2Fissues%2F814&rut=1e237ac096536213e1b903cfd3aa21e0826cbd1be4097952054ce5406c2ad7d2)
+
+ [Permissions Structure: The allow list must be nested inside a "permissions": { ... } object rather than placed at the top level of settings.json. Trusted Workspaces: Setting "trustedWorkspaces": [] marks your active project folder as untrusted, which overrides rules and forces manual confirmation prompts.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Fgoogle%2Dantigravity%2Fantigravity%2Dcli%2Fissues%2F814&rut=1e237ac096536213e1b903cfd3aa21e0826cbd1be4097952054ce5406c2ad7d2)
+
+##
+ [Agent Permissions in Antigravity - Medium](//duckduckgo.com/l/?uddg=https%3A%2F%2Fmedium.com%2Fgoogle%2Dcloud%2Fagent%2Dpermissions%2Din%2Dantigravity%2Dda9d326e63f4&rut=591a389a38181de41111d5768d9d2085787e93b9fc671a0cc4c8175c00972092)
+
+ [medium.com/google-cloud/agent-permissions-in-antigravity-da9d326e63f4](//duckduckgo.com/l/?uddg=https%3A%2F%2Fmedium.com%2Fgoogle%2Dcloud%2Fagent%2Dpermissions%2Din%2Dantigravity%2Dda9d326e63f4&rut=591a389a38181de41111d5768d9d2085787e93b9fc671a0cc4c8175c00972092)
+
+ [Before looking at the permission settings in detail, it's important to note that the permissions in AGY are organized in a hierarchy: Global (user) permissions. Project (workspace) permissions.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fmedium.com%2Fgoogle%2Dcloud%2Fagent%2Dpermissions%2Din%2Dantigravity%2Dda9d326e63f4&rut=591a389a38181de41111d5768d9d2085787e93b9fc671a0cc4c8175c00972092)
+
+##
+ [[Feature Request]: Support a committed repository-level settings and ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Fgoogle%2Dantigravity%2Fantigravity%2Dcli%2Fissues%2F1925&rut=ba369eb167cf262c9c8a5c678d86855cdcfe061ec478a7297bf17dfa5ef55ec7)
+
+ [github.com/google-antigravity/antigravity-cli/issues/1925](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Fgoogle%2Dantigravity%2Fantigravity%2Dcli%2Fissues%2F1925&rut=ba369eb167cf262c9c8a5c678d86855cdcfe061ec478a7297bf17dfa5ef55ec7)
+
+ [Other coding agents solve this with a committed, trust-gated repo config file — for example .claude/settings.json in Claude Code and .codex/config.toml in Codex CLI — so a teammate gets a working, consistent setup after a single workspace-trust confirmation.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Fgoogle%2Dantigravity%2Fantigravity%2Dcli%2Fissues%2F1925&rut=ba369eb167cf262c9c8a5c678d86855cdcfe061ec478a7297bf17dfa5ef55ec7)
+
+##
+ [agy Permissions: Antigravity CLI allow, ask, deny Rules](//duckduckgo.com/l/?uddg=https%3A%2F%2Fagenticcontrolplane.com%2Fblog%2Fantigravity%2Dpermissions%2Dreference&rut=f277d62e4e452229c24f91b1d1058030c19cf8108ccd937dde8fd6060f79d337)
+
+ [agenticcontrolplane.com/blog/antigravity-permissions-reference](//duckduckgo.com/l/?uddg=https%3A%2F%2Fagenticcontrolplane.com%2Fblog%2Fantigravity%2Dpermissions%2Dreference&rut=f277d62e4e452229c24f91b1d1058030c19cf8108ccd937dde8fd6060f79d337)
+
+ [agy permissions are three lists in the Antigravity CLI settings file, allow, ask and deny, each holding action (target) rules such as command (git) or write_file (src/). Deny beats ask beats allow. Workspace files are allowed by default; commands outside the sandbox, MCP tools and URLs ask.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fagenticcontrolplane.com%2Fblog%2Fantigravity%2Dpermissions%2Dreference&rut=f277d62e4e452229c24f91b1d1058030c19cf8108ccd937dde8fd6060f79d337)
+
+##
+ [Repo-Level Agent Permissions for Google Antigravity - Medium](//duckduckgo.com/l/?uddg=https%3A%2F%2Fmedium.com%2Fgoogle%2Dcloud%2Fstop%2Dclicking%2Dyes%2Dshipping%2Dan%2Dagent%2Dpermission%2Dpolicy%2Dinside%2Dthe%2Drepository%2Dwith%2Dgoogle%2Deb434885ec00&rut=353b5aac9c633c43b48ebc38008abddb06693dc1c742b67f59a51eb28ebee6d3)
+
+ [medium.com/google-cloud/stop-clicking-yes-shipping-an-agent-permission-policy-inside-the-repository-with-google-eb434885ec00](//duckduckgo.com/l/?uddg=https%3A%2F%2Fmedium.com%2Fgoogle%2Dcloud%2Fstop%2Dclicking%2Dyes%2Dshipping%2Dan%2Dagent%2Dpermission%2Dpolicy%2Dinside%2Dthe%2Drepository%2Dwith%2Dgoogle%2Deb434885ec00&rut=353b5aac9c633c43b48ebc38008abddb06693dc1c742b67f59a51eb28ebee6d3)
+
+ [Claude Code solved this with .claude/settings.json, a permissions block checked into the repo and merged with the user's global settings. Antigravity has no equivalent setting yet.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fmedium.com%2Fgoogle%2Dcloud%2Fstop%2Dclicking%2Dyes%2Dshipping%2Dan%2Dagent%2Dpermission%2Dpolicy%2Dinside%2Dthe%2Drepository%2Dwith%2Dgoogle%2Deb434885ec00&rut=353b5aac9c633c43b48ebc38008abddb06693dc1c742b67f59a51eb28ebee6d3)
+
+##
+ [Per-session CLI flag or env var for allowNonWorkspaceAccess](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdiscuss.ai.google.dev%2Ft%2Fper%2Dsession%2Dcli%2Dflag%2Dor%2Denv%2Dvar%2Dfor%2Dallownonworkspaceaccess%2F177813&rut=4f85e40eb108962de28f1e951874ad52c6edfb9d9bd7f139e2f049756caf9793)
+
+ [discuss.ai.google.dev/t/per-session-cli-flag-or-env-var-for-allownonworkspaceaccess/177813](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdiscuss.ai.google.dev%2Ft%2Fper%2Dsession%2Dcli%2Dflag%2Dor%2Denv%2Dvar%2Dfor%2Dallownonworkspaceaccess%2F177813&rut=4f85e40eb108962de28f1e951874ad52c6edfb9d9bd7f139e2f049756caf9793)
+
+ [Prior Art Other agent CLIs support runtime confinement without modifying global user state: Codex CLI: codex exec --sandbox workspace-write Claude Code: claude --permission-mode dontAsk This addition would allow antigravity-cli to safely run in automated evaluation harnesses and CI/CD pipelines out of the box.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdiscuss.ai.google.dev%2Ft%2Fper%2Dsession%2Dcli%2Dflag%2Dor%2Denv%2Dvar%2Dfor%2Dallownonworkspaceaccess%2F177813&rut=4f85e40eb108962de28f1e951874a
+d52c6edfb9d9bd7f139e2f049756caf9793)
+
+ [Feedback](//duckduckgo.com/feedback.html)

@@ -1,0 +1,75 @@
+##
+ [Configuration Reference | ChatGPT Learn](//duckduckgo.com/l/?uddg=https%3A%2F%2Flearn.chatgpt.com%2Fdocs%2Fconfig%2Dfile%2Fconfig%2Dreference&rut=462977913643809f09965afbb4941e09927b48bc73f734b89430d46c420ddf12)
+
+ [learn.chatgpt.com/docs/config-file/config-reference](//duckduckgo.com/l/?uddg=https%3A%2F%2Flearn.chatgpt.com%2Fdocs%2Fconfig%2Dfile%2Fconfig%2Dreference&rut=462977913643809f09965afbb4941e09927b48bc73f734b89430d46c420ddf12)
+
+ [Project entries with trust_level = "untrusted" in user-level ~/.codex/config.toml remain supported. See Migrate from the retired untrusted approval policy for examples and approval tradeoffs.](//duckduckgo.com/l/?uddg=https%3A%2F%2Flearn.chatgpt.com%2Fdocs%2Fconfig%2Dfile%2Fconfig%2Dreference&rut=462977913643809f09965afbb4941e09927b48bc73f734b89430d46c420ddf12)
+
+##
+ [How to stop Codex from always asking for approval?](//duckduckgo.com/l/?uddg=https%3A%2F%2Fstackoverflow.com%2Fquestions%2F79891423%2Fhow%2Dto%2Dstop%2Dcodex%2Dfrom%2Dalways%2Dasking%2Dfor%2Dapproval&rut=dae165ebdb67ea48272377c298bd24f14e786ad45471f1ecc0e60d3995654ffe)
+
+ [stackoverflow.com/questions/79891423/how-to-stop-codex-from-always-asking-for-approval](//duckduckgo.com/l/?uddg=https%3A%2F%2Fstackoverflow.com%2Fquestions%2F79891423%2Fhow%2Dto%2Dstop%2Dcodex%2Dfrom%2Dalways%2Dasking%2Dfor%2Dapproval&rut=dae165ebdb67ea48272377c298bd24f14e786ad45471f1ecc0e60d3995654ffe)
+
+ [OpenAI's Codex keeps asking for approval before making changes to files in the current workspace - for every single file change. In config.toml I set approval_policy = &quot;on-failure&quot;](//duckduckgo.com/l/?uddg=https%3A%2F%2Fstackoverflow.com%2Fquestions%2F79891423%2Fhow%2Dto%2Dstop%2Dcodex%2Dfrom%2Dalways%2Dasking%2Dfor%2Dapproval&rut=dae165ebdb67ea48272377c298bd24f14e786ad45471f1ecc0e60d3995654ffe)
+
+##
+ [approval_policy — Codex config — Codex Insider](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcodexinsider.com%2Fconfig%2Fapproval%2Dpolicy%2F&rut=dfe603688ea436ce8fb6975c4b840e38bc8bbf9539d15ccc16faad1297e4b404)
+
+ [codexinsider.com/config/approval-policy/](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcodexinsider.com%2Fconfig%2Fapproval%2Dpolicy%2F&rut=dfe603688ea436ce8fb6975c4b840e38bc8bbf9539d15ccc16faad1297e4b404)
+
+ [Config /Approvals & sandbox config.toml key approval_policy default: unset (config-sample notes on-request as the shipped default) Published Jul 15, 2026 · Verified against the official config docs What it does Sets when Codex pauses to ask before running a command.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcodexinsider.com%2Fconfig%2Fapproval%2Dpolicy%2F&rut=dfe603688ea436ce8fb6975c4b840e38bc8bbf9539d15ccc16faad1297e4b404)
+
+##
+ [Codex approval policy and sandbox modes, explained](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgethandup.dev%2Fblog%2Fcodex%2Dapproval%2Dand%2Dsandbox%2Dsettings&rut=274fd7779e59b4174b89cd0317848a1a8e494bb3b7bb21e7a3b5f27c38b10d2b)
+
+ [gethandup.dev/blog/codex-approval-and-sandbox-settings](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgethandup.dev%2Fblog%2Fcodex%2Dapproval%2Dand%2Dsandbox%2Dsettings&rut=274fd7779e59b4174b89cd0317848a1a8e494bb3b7bb21e7a3b5f27c38b10d2b)
+
+ [Set approval_policy and sandbox_mode in Codex CLI with two config.toml examples: edit a workspace with on-request approvals or review files read-only without prompts.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgethandup.dev%2Fblog%2Fcodex%2Dapproval%2Dand%2Dsandbox%2Dsettings&rut=274fd7779e59b4174b89cd0317848a1a8e494bb3b7bb21e7a3b5f27c38b10d2b)
+
+##
+ [Codex config.toml Sandbox and Approval Permissions Troubleshooting ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Faigcdev.com%2Fen%2Farticles%2Fcodex%2Dconfig%2Dtoml%2Dsandbox%2Dpermissions%2Dtroubleshooting&rut=d52b88bff93447d7f1c68c8802fb837f60e9d469a36335269f512e6c388e229d)
+
+ [aigcdev.com/en/articles/codex-config-toml-sandbox-permissions-troubleshooting](//duckduckgo.com/l/?uddg=https%3A%2F%2Faigcdev.com%2Fen%2Farticles%2Fcodex%2Dconfig%2Dtoml%2Dsandbox%2Dpermissions%2Dtroubleshooting&rut=d52b88bff93447d7f1c68c8802fb837f60e9d469a36335269f512e6c388e229d)
+
+ [When Codex ignores your config.toml, blocks writes inside your own repository, or fails before a command even runs, the root cause almost always sits in one of four layers: config precedence and project trust, 2026 breaking config.toml syntax changes, mismatched sandbox_mode / approval_policy / network rules, or the OS-native sandbox engine (macOS Seatbelt, Linux/WSL2 bubblewrap, or Windows ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Faigcdev.com%2Fen%2Farticles%2Fcodex%2Dconfig%2Dtoml%2Dsandbo
+x%2Dpermissions%2Dtroubleshooting&rut=d52b88bff93447d7f1c68c8802fb837f60e9d469a36335269f512e6c388e229d)
+
+##
+ [Agent approvals & security | ChatGPT Learn](//duckduckgo.com/l/?uddg=https%3A%2F%2Flearn.chatgpt.com%2Fdocs%2Fagent%2Dapprovals%2Dsecurity&rut=b67f6ae096ea3acf1c7ac237aac3eab10d038cec3c6b39cb727881dd62caa38f)
+
+ [learn.chatgpt.com/docs/agent-approvals-security](//duckduckgo.com/l/?uddg=https%3A%2F%2Flearn.chatgpt.com%2Fdocs%2Fagent%2Dapprovals%2Dsecurity&rut=b67f6ae096ea3acf1c7ac237aac3eab10d038cec3c6b39cb727881dd62caa38f)
+
+ [Or run codex --sandbox read-only --ask-for-approval on-request. With on-request, commands allowed by the sandbox can run without approval, read accessible files, and use network access if enabled. To preserve the stricter command-approval rule, omit an explicit approval_policy and add a project entry to your user-level ~/.codex/config.toml:](//duckduckgo.com/l/?uddg=https%3A%2F%2Flearn.chatgpt.com%2Fdocs%2Fagent%2Dapprovals%2Dsecurity&rut=b67f6ae096ea3acf1c7ac237aac3eab10d038cec3c6b39cb727881d
+d62caa38f)
+
+##
+ [Codex config.toml security settings explained: sandbox_mode, approval ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fagents.paxtechnologyservices.com%2Farticles%2Fcodex%2Dconfig%2Dtoml%2Dsecurity%2Dsettings.html&rut=f3ba65d334cfe070ce5b586492a8dcc27990af703a87ccacfe8c7cf4885a3c25)
+
+ [agents.paxtechnologyservices.com/articles/codex-config-toml-security-settings.html](//duckduckgo.com/l/?uddg=https%3A%2F%2Fagents.paxtechnologyservices.com%2Farticles%2Fcodex%2Dconfig%2Dtoml%2Dsecurity%2Dsettings.html&rut=f3ba65d334cfe070ce5b586492a8dcc27990af703a87ccacfe8c7cf4885a3c25)
+
+ [Approval policies The setting is approval_policy, or --ask-for-approval (-a). Values you will meet: on-request: commands the sandbox allows run without asking. Codex asks to edit outside the workspace or to run commands that need network access. never: no approval prompts.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fagents.paxtechnologyservices.com%2Farticles%2Fcodex%2Dconfig%2Dtoml%2Dsecurity%2Dsettings.html&rut=f3ba65d334cfe070ce5b586492a8dcc27990af703a87ccacfe8c7cf4885a3c25)
+
+##
+ [Codex config.toml reference — Codex Insider](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcodexinsider.com%2Fconfig%2F&rut=85fbb117022eeee9bbb04e96e51556dd76631f15f38bc6a22e76aaf8c847a9a3)
+
+ [codexinsider.com/config/](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcodexinsider.com%2Fconfig%2F&rut=85fbb117022eeee9bbb04e96e51556dd76631f15f38bc6a22e76aaf8c847a9a3)
+
+ [Every Codex config.toml setting explained in plain English — 31 keys and recipes with defaults, gotchas, and working examples, verified against the official docs.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcodexinsider.com%2Fconfig%2F&rut=85fbb117022eeee9bbb04e96e51556dd76631f15f38bc6a22e76aaf8c847a9a3)
+
+##
+ [Codex CLI config.toml Guide 2026 · Majestic Labs](//duckduckgo.com/l/?uddg=https%3A%2F%2Fmajesticlabs.dev%2Fblog%2F202607%2Fcodex%2Dcli%2Dconfiguration%2Dguide&rut=4552049cbeeb2814d671e492cea3ec87a59a891e62cf3debdab5581e4274deab)
+
+ [majesticlabs.dev/blog/202607/codex-cli-configuration-guide](//duckduckgo.com/l/?uddg=https%3A%2F%2Fmajesticlabs.dev%2Fblog%2F202607%2Fcodex%2Dcli%2Dconfiguration%2Dguide&rut=4552049cbeeb2814d671e492cea3ec87a59a891e62cf3debdab5581e4274deab)
+
+ [This gives Codex permission to work inside the current workspace while keeping network access off unless you enable it for a specific task. sandbox_mode controls what Codex can technically do; approval_policy controls when it must ask first. Treat them as separate controls. If you only need installation, login, and first-run examples, start with the Codex CLI Developer Guide. This article ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fmajesticlabs.dev%2Fblog%2F202607%2Fcodex%2Dcli%2Dconfiguration
+%2Dguide&rut=4552049cbeeb2814d671e492cea3ec87a59a891e62cf3debdab5581e4274deab)
+
+##
+ [How to Change Approval Mode and Sandbox in Codex CLI](//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.syncdev.com%2Fblogs%2Fcodex%2Dapproval%2Dmodes%2Dsandbox&rut=894831b6a017af33528d9e8ba3aed49d06a6af4dad6082e76d239909d6ebe2fd)
+
+ [www.syncdev.com/blogs/codex-approval-modes-sandbox](//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.syncdev.com%2Fblogs%2Fcodex%2Dapproval%2Dmodes%2Dsandbox&rut=894831b6a017af33528d9e8ba3aed49d06a6af4dad6082e76d239909d6ebe2fd)
+
+ [Short answer first. To change the approval mode in Codex CLI during a session, type /permissions and pick a preset. To set it at launch, pass --sandbox and --ask-for-approval (-a). To make it stick, put sandbox_mode and approval_policy in ~/.codex/config.toml. The rest of this guide explains what each value actually permits, which older flags no longer exist, and which combination fits a ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.syncdev.com%2Fblogs%2Fcodex%2Dapproval%2Dmodes%2Dsandbox&ru
+t=894831b6a017af33528d9e8ba3aed49d06a6af4dad6082e76d239909d6ebe2fd)
+
+ [Feedback](//duckduckgo.com/feedback.html)

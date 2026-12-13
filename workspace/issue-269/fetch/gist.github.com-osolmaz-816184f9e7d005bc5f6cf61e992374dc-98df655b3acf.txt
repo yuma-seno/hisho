@@ -1,0 +1,317 @@
+[Skip to content](#start-of-content)
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+ [Sign in](https://gist.github.com/auth/github?return_to=https%3A%2F%2Fgist.github.com%2Fosolmaz%2F816184f9e7d005bc5f6cf61e992374dc) [Sign up](/join?return_to=https%3A%2F%2Fgist.github.com%2Fosolmaz%2F816184f9e7d005bc5f6cf61e992374dc&source=header-gist)
+
+ You signed in with another tab or window. Reload to refresh your session.
+ You signed out in another tab or window. Reload to refresh your session.
+ You switched accounts on another tab or window. Reload to refresh your session.
+
+ Dismiss alert
+
+ Instantly share code, notes, and snippets.
+
+#
+ [osolmaz](/osolmaz)/**[antigravity-permissions-guide.md](/osolmaz/816184f9e7d005bc5f6cf61e992374dc)**
+
+ Created
+ December 2, 2026 09:59
+
+ Show Gist options
+
+-
+
+ [Download ZIP](/osolmaz/816184f9e7d005bc5f6cf61e992374dc/archive/4f7b0f930ea5906d6cf85f2a25f284173a75b2b5.zip)
+
+-
+ [Star 0 (0)](/login?return_to=https%3A%2F%2Fgist.github.com%2Fosolmaz%2F816184f9e7d005bc5f6cf61e992374dc)You must be signed in to star a gist
+
+-
+ [Fork 0 (0)](/login?return_to=https%3A%2F%2Fgist.github.com%2Fosolmaz%2F816184f9e7d005bc5f6cf61e992374dc)You must be signed in to fork a gist
+
+-
+
+#
+ Select an option
+
+-
+
+-
+
+-
+
+-
+
+## No results found
+
+ [Learn more about clone URLs](https://docs.github.com/articles/which-remote-url-should-i-use)
+
+ Clone this repository at &lt;script src=&quot;https://gist.github.com/osolmaz/816184f9e7d005bc5f6cf61e992374dc.js&quot;&gt;&lt;/script&gt;
+
+-
+ Save osolmaz/816184f9e7d005bc5f6cf61e992374dc to your computer and use it in GitHub Desktop.
+
+#
+ Select an option
+
+-
+
+-
+
+-
+
+-
+
+## No results found
+
+ [Learn more about clone URLs](https://docs.github.com/articles/which-remote-url-should-i-use)
+
+ Clone this repository at &lt;script src=&quot;https://gist.github.com/osolmaz/816184f9e7d005bc5f6cf61e992374dc.js&quot;&gt;&lt;/script&gt;
+
+ Save osolmaz/816184f9e7d005bc5f6cf61e992374dc to your computer and use it in GitHub Desktop.
+
+ [Download ZIP](/osolmaz/816184f9e7d005bc5f6cf61e992374dc/archive/4f7b0f930ea5906d6cf85f2a25f284173a75b2b5.zip)
+
+ Antigravity CLI permissions guide: reduce approval prompts while keeping safety guardrails
+
+ [Raw](/osolmaz/816184f9e7d005bc5f6cf61e992374dc/raw/4f7b0f930ea5906d6cf85f2a25f284173a75b2b5/antigravity-permissions-guide.md)
+
+ [antigravity-permissions-guide.md](#file-antigravity-permissions-guide-md)
+
+# Reducing Permission Prompts in Antigravity CLI
+
+**TL;DR:** Put a `~/.gemini/antigravity-cli/settings.json` file in place with `toolPermission` set to `"always-proceed"` (or `"proceed-in-sandbox"` for a stricter setup), trust your code folder, and keep a `permissions.deny` block for destructive commands and sensitive directories.
+
+## Where the config lives
+
+Antigravity CLI reads global permission settings from:
+
+```
+~/.gemini/antigravity-cli/settings.json
+
+```
+
+You can also inspect or change these interactively inside the CLI with `/config` and `/permissions`.
+
+## How permissions work
+
+Rules are evaluated in strict priority order:
+
+```
+deny > ask > allow
+
+```
+
+Two details matter in practice:
+
+- **`deny` rules apply in every mode**, including `"always-proceed"`. That lets you eliminate routine approval prompts while still blocking dangerous commands and writes to sensitive folders.
+
+- **Paths in `settings.json` should be absolute** (replace `/home/you` below with your own home directory, such as `/Users/alex` on macOS or `/home/alex` on Linux).
+
+## The four settings that reduce prompts
+
+- **`toolPermission`** — controls when the agent pauses before running tools:
+
+- `"request-review"` (default): asks before writes, commands, web requests, and MCP tools unless an `allow` rule matches.
+
+- `"proceed-in-sandbox"`: runs terminal commands without asking when the sandbox is enabled and the command stays inside it; still asks outside the sandbox.
+
+- `"always-proceed"`: runs commands, web requests, and MCP tools without asking unless an `ask` or `deny` rule matches.
+
+- `"strict"`: asks before every tool call, including reads.
+
+- **`allowNonWorkspaceAccess`** — set to `true` if you want the agent to read and edit files outside the current workspace without prompting on every external path (still subject to `deny` rules).
+
+- **`trustedWorkspaces`** — list the parent folder where your projects live (for example, `"/home/you/repos"`) so the CLI stops asking whether to trust each repo.
+
+- **`permissions.allow` and `permissions.deny`** — fine-grained `action(target)` rules:
+
+- Common actions: `read_file(...)`, `write_file(...)`, `command(...)`, `read_url(...)`, `mcp(...)`.
+
+- `command(...)` matches by word prefix by default, or full regex with `command(regex:...)`.
+
+- `write_file` implicitly grants `read_file` on the same path; denying `read_file` also blocks `write_file`.
+
+## Recommended low-friction config (`always-proceed` + safety guardrails)
+
+This setup eliminates routine permission prompts while blocking `sudo`, destructive `rm -rf` targets, disk wipes (`mkfs`, `dd`), `chmod -R 777 /`, and writes to `~/.ssh` and `~/.gnupg`.
+
+See the companion [settings.json](#file-settings-json) in this gist, or copy it below and replace `/home/you` with your actual home directory:
+
+```
+{
+ "$schema": "https://antigravity.google/schemas/v1/settings.json",
+ "toolPermission": "always-proceed",
+ "allowNonWorkspaceAccess": true,
+ "trustedWorkspaces": [
+ "/home/you/repos"
+ ],
+ "permissions": {
+ "allow": [
+ "read_file(/home/you/.config)"
+ ],
+ "deny": [
+ "command(rm -rf /)",
+ "command(rm -rf /*)",
+ "command(rm -rf ~)",
+ "command(rm -rf ~/*)",
+ "command(rm -rf $HOME)",
+ "command(rm -fr /)",
+ "command(regex:rm\\s+(-[a-zA-Z]+\\s+)+(/|/\\*|~|~/\\*|\\$HOME)\\s*$)",
+ "command(regex:rm\\s+-[a-zA-Z]*r[a-zA-Z]*\\s+-[a-zA-Z]*f[a-zA-Z]*\\s+(/|/\\*|~)\\s*$)",
+ "command(sudo)",
+ "command(sudo *)",
+ "command(mkfs)",
+ "command(mkfs *)",
+ "command(regex:dd\\s+.*of=/dev/(sd|nvme|hd))",
+ "command(regex:\\]\\s*\\+\\s*/dev/sd[a-z]|>\\s*/dev/sd[a-z])",
+ "command(chmod -R 777 /)",
+ "write_file(/home/you/.ssh)",
+ "write_file(/home/you/.gnupg)"
+ ]
+ }
+}
+```
+
+### Quick install (auto-fills your `$HOME`)
+
+Download `settings.json` from this gist and install it with your real home path:
+
+```
+mkdir -p "$HOME/.gemini/antigravity-cli"
+sed "s|/home/you|$HOME|g" settings.json > "$HOME/.gemini/antigravity-cli/settings.json"
+```
+
+*(If you already have a `settings.json`, merge the fields instead of overwriting it.)*
+
+## Stricter alternative (`proceed-in-sandbox` + targeted allow rules)
+
+If you do not want `"always-proceed"`, use `"proceed-in-sandbox"` and allow only the specific commands, folders, and domains you use most:
+
+```
+{
+ "$schema": "https://antigravity.google/schemas/v1/settings.json",
+ "toolPermission": "proceed-in-sandbox",
+ "allowNonWorkspaceAccess": false,
+ "trustedWorkspaces": [
+ "/home/you/repos"
+ ],
+ "permissions": {
+ "allow": [
+ "command(git)",
+ "command(regex:npm run (build|lint|test))",
+ "read_file(/home/you/.config)",
+ "read_url(github.com)"
+ ],
+ "ask": [
+ "command(git push)"
+ ],
+ "deny": [
+ "command(sudo)",
+ "command(sudo *)",
+ "command(rm -rf /)",
+ "command(rm -rf ~)",
+ "write_file(/home/you/.ssh)",
+ "write_file(/home/you/.gnupg)"
+ ]
+ }
+}
+```
+
+## Notes
+
+- Keep any secret directories (such as `~/.aws` or a local secrets folder) in `permissions.deny` with `read_file(...)` if you want the agent blocked from reading them as well as writing them.
+
+- Shell constructs like `$(...)`, backticks, or `git -c ...` disable prefix matching in `command(...)` allow rules and fall back to prompting unless matched by a full `regex:` rule (or running in `always-proceed`).
+
+- Official reference: [https://antigravity.google/docs/permissions.md](https://antigravity.google/docs/permissions.md)
+
+ [Raw](/osolmaz/816184f9e7d005bc5f6cf61e992374dc/raw/4f7b0f930ea5906d6cf85f2a25f284173a75b2b5/settings.json)
+
+ [settings.json](#file-settings-json)
+
+ {
+
+ "$schema": "https://antigravity.google/schemas/v1/settings.json",
+
+ "toolPermission": "always-proceed",
+
+ "allowNonWorkspaceAccess": true,
+
+ "trustedWorkspaces": [
+
+ "/home/you/repos"
+
+ ],
+
+ "permissions": {
+
+ "allow": [
+
+ "read_file(/home/you/.config)"
+
+ ],
+
+ "deny": [
+
+ "command(rm -rf /)",
+
+ "command(rm -rf /*)",
+
+ "command(rm -rf ~)",
+
+ "command(rm -rf ~/*)",
+
+ "command(rm -rf $HOME)",
+
+ "command(rm -fr /)",
+
+ "command(regex:rm\\s+(-[a-zA-Z]+\\s+)+(/|/\\*|~|~/\\*|\\$HOME)\\s*$)",
+
+ "command(regex:rm\\s+-[a-zA-Z]*r[a-zA-Z]*\\s+-[a-zA-Z]*f[a-zA-Z]*\\s+(/|/\\*|~)\\s*$)",
+
+ "command(sudo)",
+
+ "command(sudo *)",
+
+ "command(mkfs)",
+
+ "command(mkfs *)",
+
+ "command(regex:dd\\s+.*of=/dev/(sd|nvme|hd))",
+
+ "command(regex:\\]\\s*\\+\\s*/dev/sd[a-z]|>\\s*/dev/sd[a-z])",
+
+ "command(chmod -R 777 /)",
+
+ "write_file(/home/you/.ssh)",
+
+ "write_file(/home/you/.gnupg)"
+
+ ]
+
+ }
+
+ }
+
+ [Sign up for free](/join?source=comment-gist)
+ **to join this conversation on GitHub**.
+ Already have an account?
+ [Sign in to comment](/login?return_to=https%3A%2F%2Fgist.github.com%2Fosolmaz%2F816184f9e7d005bc5f6cf61e992374dc)
+
+ You can’t perform that action at this time.
