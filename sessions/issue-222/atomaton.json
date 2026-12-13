@@ -389,12 +389,12 @@
           }
         }
       ],
-      "reasoning_content": "Create sub-issues per architect's plan and launch. Child 4 is \"別枠\" — separate scope; architect said separate. I should create children 1-3 now, maybe 4 too but it's a separate change — dependencies: 2 depends on 1, 3 depends on 1 (or 2?). Architect ordering: 1 first, then 2, 3. Child 4 depends on nothing but is separate scope — could launch now too. But keep it pending? Architect said 別枠 (separate track). It can run independently. I'll create all four and launch 1 and 4; 2 and 3 depend on 1.\n\nActually dependency check: 2 deletes Task translation — architect said do after confirming 1 works. 3 rewrites skill text referencing spawn — depends on 1. Launch 1 and 4 together.\n\nWrite sub-issue bodies with close conditions, scope, acceptance criteria, validation.",
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7653612008,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7653612008
+      },
+      "reasoning_content": "Create sub-issues per architect's plan and launch. Child 4 is \"別枠\" — separate scope; architect said separate. I should create children 1-3 now, maybe 4 too but it's a separate change — dependencies: 2 depends on 1, 3 depends on 1 (or 2?). Architect ordering: 1 first, then 2, 3. Child 4 depends on nothing but is separate scope — could launch now too. But keep it pending? Architect said 別枠 (separate track). It can run independently. I'll create all four and launch 1 and 4; 2 and 3 depend on 1.\n\nActually dependency check: 2 deletes Task translation — architect said do after confirming 1 works. 3 rewrites skill text referencing spawn — depends on 1. Launch 1 and 4 together.\n\nWrite sub-issue bodies with close conditions, scope, acceptance criteria, validation.",
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
@@ -434,14 +434,129 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#226→atomaton\",\"#229→atomaton\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_983cea31729b45f0aab80967"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #226**\n\n#226 の受け入れ基準は、すべて満たされています。マージ先の `atomaton/issue-222` の head（`8fc8a00`）の実物で確かめ、この issue を閉じます。\n\n| 受け入れ基準 | 判定 | 根拠 |\n| --- | --- | --- |\n| 親の会話から `spawn` を呼ぶと、子の最終応答の本文が道具の結果として返る | 満たす | `engine/lib/app/spawn.ts`（マージ済み）が 1 ターン動かし、`driver.readTranscript` の最後の `assistant` 項目を返す。試験は `engine/test/session.test.ts` の「使い捨ての子（spawn）」1 本目 |\n| 起こした子は `list_agents` の一覧と `session.json` に出ない | 満たす | 子は `Sess` を作らず `rec` にも書かないので、`list_agents` は定義の一覧のまま。同じ試験が `session.json` の本文に子の会話 ID が無いことと、一覧の顔ぶれが変わらないことを見ている |\n| `runtime` に別の実行体を指すと、そのドライバーで子が動く（Claude Code → Antigravity） | 満たす | 同じファイルの 2 本目。agy の偽の子を起こし、`stream-json` の起動引数・送った本文・返る本文・1 ターンで閉じることを見ている |\n| 子の実行中、親の画面に `kind: \"agent\"` の `BackgroundTask` が出て、終了で消える | 満たす | `Sess.setChildTask` が実行体の一覧とは別に持ち、`view.ts` の `snapshot` まで通ることを 1 本目で見ている。終了後は空 |\n| 既存のテストが壊れない | 満たす | マージ前の head と同じ内容の手元で、CI と同じ並び（`bun test --isolate --path-ignore-patterns=…`）が 2240 pass / 30 skip / 0 fail。`atomaton-check` もこの head で成功 |\n| Task の無効化の可否と根拠がコメントに残っている | 満たす | 下記 |\n\n**SDK で Task ツールだけを止められるか → 止められる。** `disallowedTools` は「モデルの文脈から取り除かれ、ほかの allowed に関わらず使えない」（`node_modules/@anthropic-ai/claude-agent-sdk/sdk.d.ts:1684-1688`）。今の組込名は `Agent`（`BUILTIN_TOOL_NAMES` にあり、`Task` は無い）で、`LEGACY_TOOL_NAME_ALIASES` を実際に読み出したところ `{ Task: \"Agent\", … }` だったので、`\"Task\"` と書いても `Agent` に読み替えられる。したがって後続の #227 は「画面の訳だけ消して Task は許す」に弱めずに進められます。\n\nただし子ではこの口を使っていません。組込の道具ごと止めるほうが確実で小さいからです：`LaunchSpec.noBuiltinTools`（`engine/lib/core/ports.ts:46`）→ claude-code の `options.tools = []`（`engine/lib/adapters/claude-code/driver.ts:92-93`）。SDK の宣言では `allowedTools` は自動許可の一覧で、使える道具の組を絞るのは `tools` の側、`[]` は「組込の道具を全部止める」（同 `1660-1665`・`1713-1723`）。`Agent` も組込なので、サブエージェントの口も同時に閉じ、深さは 1 に固定されます。着手時の `noSubagents` はこれに吸収して消しました。親の許可のカードと 10 分の時間切れは、子を待っている間も効きます（`engine/test/session.test.ts` の 3 本目）。\n\n**確かめていないこと**\n- 実機の claude で子の `system/init` の `tools` が空になること。本物の claude とログインが要り、この環境には無い。確かめたのは `tools: []` が query に渡るところまで。手元で見るなら、秘書から `spawn` を 1 回呼び、子の起動の `system/init` に `Bash`・`Read` が並ばないことと本文が返るの 1 点。\n- agy の子は `noBuiltinTools` を読みません（この口を実装しているのは claude-code だけ）。agy は headless で承認の取れない道具を soft deny にするので、子が道具を動かす経路は既定ではありません（`docs/antigravity-verification.md:79`）。中継を足す #229 で一緒に扱う話です。\n\n**決めて残したこと**：子の `BackgroundTask` にトークンは入れていません。子の使用量はターンが終わったときにしか分からず、その時点で行が消えるので、入れても画面に出る瞬間がないためです（残すなら別の判断になります）。\n\n残りは #227（Claude Code の Task 訳と `delivery.ts` の縮小）・#228（秘書スキルと `base/common/AGENTS.md` の文言）・#229（agy に道具の中継）。\n\nLinked pull requests:\n- #231 spawn 道具と使い捨ての子の会話（#226） (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T15:18:07Z",
+        "event_type": "issue_comment",
+        "id": 7654107719,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #227**\n\nPR #233 が `atomaton/issue-222` にマージされ、issue の受け入れ基準 3 つはマージ後の head（`b78562e`）で満たされています。デフォルトブランチ（`main`）にはまだ入っていません。これは親 #222 が届ける順序どおりです。\n\n| 受け入れ基準 | 判定 | 根拠（マージ後の head で見たもの） |\n| --- | --- | --- |\n| `driver.ts` から `agentInfo`・`fgAgents`・`TASK_LABEL` が消えている | 満たす | `engine/lib/adapters/claude-code/driver.ts` の全文で 3 つの名前は 0 件。`BG_LABEL`（`local_bash` → シェル などの表示名）は残り、`disallowedTools` は `[\"ListAgents\",\"AskUserQuestion\",\"Agent\"]` |\n| `spawn` 由来の `BackgroundTask` だけが画面に出る | 満たす（実機の目視だけ未） | `background_tasks_changed` から `local_agent` の行を落とし（`driver.ts:199`）、`task_started`・`task_updated`・`task_notification`・`task_progress` の訳は無い。spawn の行は `setChildTask`→`taskOf` の道だけ（`delivery.ts:560`） |\n| `engine/test/` の claude-code ドライバー関係のテストが通る | 満たす | CI と同じ並び（`bun test --isolate --path-ignore-patterns=…`）が、親ブランチ 8fc8a00 にこの変更を載せた木で 2240 pass / 30 skip / 0 fail |\n\n`sub`・`tools`・`tokens` は供給元（`driver.ts` の内訳づくり）ごと消えたので、`BackgroundTask`（`ports.ts`）と `Task`（`delivery.ts`）と画面（`chat.js` の `agentMeta`）からも落としました。`model`・`startedAt` は spawn の子が付けるので残っています。`docs/design.md:252` の画面の記述も、`spawn` の子だけ・`task_*` は訳さない形に直しました。\n\n**確かめていないこと。** issue の「検証」にある実機の目視（本物の claude で秘書に `spawn` を使わせ、画面の内訳に二重の表示が出ないこと）は、この環境に claude とログインが無いため見ていません。見たのは偽の query に渡る options と、偽の SDK メッセージで動く試験までです。`disallowedTools` の `Agent` がモデルの文脈から本当に Task を消すことも、SDK の宣言（`sdk.d.ts`）と名前の対応表までで、起動しての確認はしていません。この 2 つは実機で一度見る価値があります。\n\n**未検証のまま残る影響。** 組込のサブエージェントは止まったので、#228（秘書スキルの文言）が着地するまで秘書は `spawn` を指示されておらず、サブエージェントを使う手段がありません。親 #222 が決めた順序どおりで、この issue の範囲外です。\n\nLinked pull requests:\n- #233 Claude Code の Task 訳を消し、サブエージェントを spawn に一本化する (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T15:44:28Z",
+        "event_type": "issue_comment",
+        "id": 7654727874,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #228**\n\n#228 の受け入れ基準は、マージ先の `atomaton/issue-222` の実物で満たされています。字面の例外が 1 つだけあります（`claude-code.md` に「Agent ツール」の語が 1 行残る）。下に理由を書きます。\n\n| 受け入れ基準 | 判定 | 根拠（マージ後のブランチで見たもの） |\n| --- | --- | --- |\n| 秘書スキルに Claude Code の Task ツールへの言及が残っていない | 満たす | `skills/agents/SKILL.md` と `skills/checkups/SKILL.md` に `Task` の語は 0 件。「使い捨てのサブエージェント」は「使い捨ての子（`spawn`）」に置き換わった |\n| 読み替え表（`base/claude-code/claude-code.md:11`）が spawn を指す | 満たす（字面は 1 語残る） | 「サブエージェント → 道具 `spawn`…組込の Agent ツールは止めてあり、使えない」。`Agent ツール` の語が残るのは `engine/test/template.test.ts:77` が「本文から消した語は入口の対応表にある」ことを要求するため（`base/common/AGENTS.md:75` の決まりを対応表に載せておく試験）。案内は「使うな」の向きで、使えという案内ではない |\n| `spawn` と `send` の使い分け（道具が要るか） | 満たす | `agents/SKILL.md` の §1「道具を要さない一度きりの仕事／道具が要る仕事・長い仕事」の表と、「道具が要る仕事や長い仕事は、エージェントを立てて `send` で頼む」 |\n| 使い捨ての子に道具が無い案内 | 満たす | `agents/SKILL.md`「ファイルを読む・コマンドを動かす・ほかのエージェントに `send` することはできない」、`checkups/SKILL.md` の D「使い捨ての子は道具を持たず、ログを読めない」 |\n| `spawn` の使い方（待つ・モデル・実行体） | 満たす | `agents/SKILL.md`「呼ぶと子が答え終わるまで待ち…」「`model` で子のモデルを、`runtime` で子を動かす実行体を指定できる」 |\n| 検証 | 読み直しは済み、実機は未実施 | 実機（秘書にスキルを読ませて使い捨ての依頼で `spawn` を選ぶか）は本物の Claude Code とログインが要る。PR #245 の本文にその旨を書いた |\n\nPR #245 の前に、`.github/atomaton/config.yaml` の test と同じ並び（`bun test --isolate …`）を手元で流して 2255 pass / 30 skip / 0 fail でした。マージはその head に対して行われています。\n\n**残っていること（#228 のスコープ外。PR #245 の本文にも列挙）**\n\n- `plugins/hisho/skills/deck-making/SKILL.md:113`・`review-and-test/SKILL.md:11`・`sources/SKILL.md:25` は、いま動かない「使い捨てのサブエージェントに読ませる」案内のままです。\n- `base/common/AGENTS.md:75` と `base/common/secretary.md:27`・`:41`・`:55`・`:153` は、調べものや待ちが出るコマンドを使い捨てに渡せると読めます。\n\nどちらも「子は道具を持たない」という着地した設計の帰結で、直すには文言の変更がもう 1 巡要ります。親で拾うか、別 issue にしてください。\n\n既存のワークスペースの D のリマインドは、文が変わったぶん、会話の始めの突き合わせ（`base/common/secretary.md` の見直しの時計）が古い行を `remind_rm` して新しい行を足します。手当ては要りません。\n\nLinked pull requests:\n- #245 秘書スキルの使い捨て文言を spawn 前提に直す（#228） (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-12T18:24:06Z",
+        "event_type": "issue_comment",
+        "id": 7657363991,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #229**\n\n受け入れ基準 1・2 を実機で観測できたので閉じます。\n\n| 受け入れ基準 | 結果 |\n| --- | --- |\n| Antigravity の会話から `list_agents` が一覧を返す | 満たした。`mcp_workspace_list_agents` の呼び出しに `secretary | 秘書 | あなたの窓口（チャットと TODO） | PJ なし | closed` と `test-agy | … | running（作業中）` の 2 行が返った |\n| Antigravity の会話から `send` が相手の会話に届く | 満たした。`mcp_workspace_send` が hisho の `send` に届き、道具の応答 `送った: 秘書` がそのまま返った（秘書は `closed` なので配達は次に起こしたとき） |\n| `engine/test/` の antigravity のテストが通る | 満たした。`bun test --isolate`（config.yaml の test と同じ除外）で 2250 pass / 30 skip / 0 fail、antigravity 26 本 |\n\n経路: agy が global の `mcp_config.json` の `workspace` から `bridge.ts` を起こし（口の場所は登録の `env.HISHO_AGY_MCP` で渡す）、ブリッジがエンジンの中継（127.0.0.1）に繋ぎ、道具は `tools.<名前>.eager` で `mcp_workspace_<名前>` としてモデルの道具一覧に並ぶ。中継の `instructions` に agy の道具名との対応を書いてあるので、hisho の素の名前からも辿れる。\n\n途中で潰した欠陥: 設定の BOM、空ファイル（0 バイト）、既定の lazy、`HISHO_AGY_MCP` の渡し方、レビューで見つかった `McpRelay.instructions` の未宣言（tsc で TS2339 を測って確認）。判定を 2 回誤らせたのは `init.tools` を「モデルの道具一覧」と読んだことで、実際は agy 自身の道具の控えだった。この教訓は docs の確認 4 に残した（判定は `mcp_workspace_<名前>` を名指しで呼ばせて返りを見る）。\n\n#222 の配信までに残っているもの: (1) `main` 側の別実装 `engine/lib/adapters/antigravity/mcp-endpoint.ts` は BOM と空ファイルの穴を持ったまま、(2) docs 確認 4 に「中継が載った枝で行う」の 1 行、(3) レビュアーが挙げた 3 点（会話終了後に登録の `env` が古い口を指したまま残る／`hisho-agy-bridge.log` の試験が共有ファイルの存在しか見ない／`start()` が relay を開いたあとの例外で口が残る）。いずれもこの受け入れ基準には効かない。\n\nLinked pull requests:\n- #246 Antigravity ドライバーに hisho の道具の中継を足す (done)\n- #251 中継の登録が BOM 付きの agy の設定を読めないのを直す (done)\n- #253 空の mcp_config.json を「項目が無い」として扱い、中継の登録を止めない (done)\n- #254 agy の道具を eager で登録し、会話の道具一覧に並ぶようにする (done)\n- #255 中継の口を登録の env で渡し、ブリッジが起こされたことを記録する (done)\n- #256 中継の指示文に agy の道具名（mcp_workspace_&lt;名前&gt;）の対応を添える (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T07:29:58Z",
+        "event_type": "issue_comment",
+        "id": 7668217532,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "4 つの子 issue がすべて着地しました。親 #222 のブランチ `atomaton/issue-222` を PR として届けます。",
+      "tool_calls": [
+        {
+          "id": "call_d0f2e1dbcdad46f79a9b5acb",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git log --oneline -5 atomaton/issue-222 2>/dev/null; git status -sb | head -3; gh pr list --state open 2>/dev/null || true\"}"
+          }
+        }
+      ],
+      "reasoning_content": "All 4 children are closed. Re-entry: verify, then deliver — create_pr for issue-222 branch. Also children reported leftover items (skill texts in hisho plugins, AGENTS.md wording) — decide whether to include or follow up. Keep scope: create PR.",
+      "finish_reason": "tool_calls",
+      "atoma_metadata": {
+        "github_comment_id": 7668293481,
+        "agent": "atomaton"
+      }
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool blocked by hook '/home/runner/work/_temp/atomaton-machinery/.github/atomaton-runtime/tools/hooks/shell-guard.ts': Command blocked by shell guard: gh CLI is disabled. Use the github tools -- create_pr, create_sub_issue, merge_pr and the rest -- for GitHub operations. (attempted: git log --oneline -5 atomaton/issue-222 2>/dev/null; git status -sb | head -3; gh pr list --state open 2>/dev/null || tr)",
+      "tool_call_id": "call_d0f2e1dbcdad46f79a9b5acb"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_5c7b16b4c23b4ddab2438a6d",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git log --oneline -5 && git status -sb | head -3\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"3c5111f Merge pull request #256 from yuma-seno/atomaton/issue-229\\ne6c1d68 instructions の欄を宣言し、lazy のときの呼び方も添える\\n14a8f48 中継の指示文に agy の道具名（mcp_workspace_<名前>）の対応を添える\\n6c13e83 確認 4 の判定基準を直す（init.tools はモデルの道具一覧ではない）\\n972e360 Merge pull request #255 from yuma-seno/atomaton/issue-229\\n## atomaton/issue-222...origin/atomaton/issue-222\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":384}",
+      "tool_call_id": "call_5c7b16b4c23b4ddab2438a6d"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_f4da9dee1b2a4abdb6a507af",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"異なるエージェント CLI 同士でもエージェント間のやり取りができるようにする。使い捨てのサブエージェントを Claude Code の Task ツールから hisho 自前の道具 `spawn` に引き上げ、Antigravity にも道具の中継を足す。\\n\\n**主な変更**\\n\\n- 使い捨ての子を起こす道具 `spawn({ task, runtime?, model? })`（`engine/lib/core/tools.ts`・`engine/lib/app/spawn.ts`）。子は `session.json` にも `list_agents` にも出ない一時の会話で、1 ターン動いて最終応答を返す。親と同じ作業ディレクトリ・許可。子に道具は渡さず、深さは 1 固定。子の実行中は親の画面に `kind: \\\"agent\\\"` の `BackgroundTask` が出る。\\n- `LaunchSpec.noBuiltinTools` で子の組込の道具を全部止める。Claude Code のサブエージェント（組込 `Agent` ツール）も一緒に閉じる。\\n- Claude Code ドライバーの Task 訳（`agentInfo`・`fgAgents`・`TASK_LABEL`、`task_*` イベントの訳）を削除し、`BackgroundTask` から `sub`・`tools`・`tokens` を落として画面の内訳を `spawn` 由来だけに一本化。\\n- 秘書スキルの使い捨て文言を `spawn` 前提に置き換え（`agents/SKILL.md`・`checkups/SKILL.md`・入口の読み替え表）。\\n- Antigravity ドライバーに hisho の道具の中継（`send`・`list_agents` など）を足した。agy が MCP ブリッジ経由で `mcp_workspace_<名前>` として道具を呼べる。\\n\\n**確かめたこと**（各子 issue の報告より）\\n\\n- テスト: 2255 pass / 30 skip / 0 fail（CI と同じ並び。各 PR の head で実施）\\n- クロス CLI の子（Claude Code → Antigravity）はテストで確認。実機の claude での目視（子の `system/init` の `tools` が空、画面の内訳に二重表示が出ない、秘書が `spawn` を選ぶか）はこの環境に claude とログインが無いため未実施。マージ後に 1 回見る価値がある点は各子 issue の報告に記載。\\n\\n**この PR の後に残ること**（別 issue を立てる価値の判断は人へ）\\n\\n- `plugins/hisho` 側のスキル（deck-making・review-and-test・sources）と `base/common/AGENTS.md`・`secretary.md` の「使い捨てに調べものを渡せる」と読める文言は、子が道具を持たない設計の帰結としてまだ旧い。\\n- `main` 側の別実装 `engine/lib/adapters/antigravity/mcp-endpoint.ts` は BOM・空ファイルの穴を持ったまま。\\n- レビューで挙がった中継の 3 点（登録の `env` が会話終了後に古い口を指す・`hisho-agy-bridge.log` の試験が共有ファイルの存在しか見ない・`start()` が relay 開いたあとの例外で口が残る）。\\n\\nPart of #222\",\"reviewer\":\"reviewer\",\"title\":\"エージェント間のやり取りを実行体に依らない形にする（spawn・中継）\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":257,\"url\":\"https://github.com/yuma-seno/hisho/pull/257\",\"base\":\"\",\"validation_dispatched\":true}",
+      "tool_call_id": "call_f4da9dee1b2a4abdb6a507af"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 2,
+      "event_count": 6,
       "session_number": "222",
-      "snapshot_hash": "98bc7259d6f602f397d827f226ef9a2da1c45633d66b810da5663623863a48fe",
+      "snapshot_hash": "a3b5c04f40be122e2c15a1d7c783ab2f02c887c4c86cd955dd3de7a5c0fa7cef",
       "type": "issue",
       "version": 1
     }
@@ -485,6 +600,24 @@
         }
       },
       "started": "2026-12-12T14:49:22Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-13T07:36:00Z",
+      "ended_because": "completed",
+      "iterations": 3,
+      "loop_recoveries": 0,
+      "messages": 55,
+      "seconds": 32,
+      "server_calls": {
+        "github": {
+          "create_pr": 1
+        },
+        "shell": {
+          "bash": 2
+        }
+      },
+      "started": "2026-12-13T07:35:28Z"
     }
   ]
 }
