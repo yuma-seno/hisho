@@ -55,6 +55,23 @@ describe("中継の登録", () => {
     }
   });
 
+  test("会話の道具を eager で登録する（agy の既定は lazy で、道具の一覧に並ばない）。前の会話の名前は残さない", () => {
+    const home = fresh();
+    const mcpPath = mcpConfigIn(home);
+    const eager = (names: string[]) => ({ ...bridge, tools: names });
+    registerTools(home, eager(["send", "list_agents"]), () => {});
+    expect(JSON.parse(readFileSync(mcpPath, "utf8")).mcpServers.workspace.tools).toEqual({
+      send: { eager: true },
+      list_agents: { eager: true },
+    });
+    // 次の会話の道具が減ったら、前の会話の名前は残さない（居ない道具を一覧に出さない）
+    registerTools(home, eager(["send"]), () => {});
+    expect(JSON.parse(readFileSync(mcpPath, "utf8")).mcpServers.workspace.tools).toEqual({ send: { eager: true } });
+    // 道具を渡さない会話では tools を書かない
+    registerTools(home, bridge, () => {});
+    expect(JSON.parse(readFileSync(mcpPath, "utf8")).mcpServers.workspace.tools).toBeUndefined();
+  });
+
   test("JSON として読めない設定は書き換えず、先頭の本文を添えて理由を残す", () => {
     const home = fresh();
     const mcpPath = mcpConfigIn(home);

@@ -303,7 +303,8 @@ cd "$B"; agy -p "agy-check の ping を 1 回呼んでください。" --output-
   - `~/.gemini/config/mcp_config.json`：MCP サーバ `workspace`。`command` は hisho の bun、`args` は
     `<hisho の家>/current/engine/lib/adapters/antigravity/bridge.ts`（リポジトリから動かしているときは、その道）。
     hisho の項目かどうかは、この `args` が bridge.ts を指しているかで見分けます（同じ名前 `workspace` の項目が
-    別物なら、上書きせずに理由を記録に残します）。
+    別物なら、上書きせずに理由を記録に残します）。`tools` には、その会話の道具を `eager` で並べます（下の
+    「道具の読み込み方」）。
   - `~/.gemini/antigravity-cli/settings.json`：`permissions.allow` に `mcp(workspace/*)`。MCP の道具は既定が Ask で、
     headless では承認を取れないためです（確認 1）。
 - agy はそのコマンドを子のプロセスとして起こし、stdio で MCP を話します。その子（ブリッジ）は、env `HISHO_AGY_MCP`
@@ -311,27 +312,41 @@ cd "$B"; agy -p "agy-check の ping を 1 回呼んでください。" --output-
 - agy が自分の env を MCP サーバの子に渡す見込みは高い（確認 1 でサーバを `bun …` と PATH の名前で起こして動いている）が、
   hisho が足す `HISHO_AGY_MCP` が同じように渡るかは、**まだ実機で確かめていません。** ここが落ちると、ブリッジは口を見つけられません。
 
+### 道具の読み込み方（lazy と eager）
+
+agy は MCP の道具を**既定では lazy** に読みます（[Tool loading](https://antigravity.google/docs/mcp)）。lazy では、道具の
+名前だけが system prompt に並び、入出力の schema は `~/.gemini/antigravity-cli/mcp/<サーバ名>/<道具名>.json` に書かれ、
+呼ぶときは agy 内蔵の `call_mcp_tool` を通します。つまり **`init.tools` に MCP の道具が並ばないのは、既定では正常**です
+（並ぶのは agy 自身の道具だけ。`call_mcp_tool` や `list_resources` は agy 側の道具です）。
+
+hisho は登録に `tools.<名前>.eager` を書くので、その会話の道具は `mcp_workspace_<名前>` として道具の一覧に並びます。
+
 ### 手順
 
 1. hisho を起動し、Antigravity のエージェントを 1 つ選んで、Web 画面から 1 通送ります。
    - 送る文：「list_agents という道具を 1 回だけ呼んで、返ってきた一覧をそのまま答えてください。」
-2. 会話の記録 `<ワークスペース>/agents/<名前>/antigravity/<会話 ID>.jsonl` の 1 行目（`init`）の `tools` を見ます。
-3. `send` を確かめます。送る文：「secretary に『中継の確認です』と send で送ってください。」
-4. 秘書の会話に `<workspace-message>` として届くことを確かめます。
+2. 会話の記録 `<ワークスペース>/agents/<名前>/antigravity/<会話 ID>.jsonl` の 1 行目（`init`）の `tools` を見ます
+   （`mcp_workspace_send`・`mcp_workspace_list_agents` などが並ぶはず）。
+3. `~/.gemini/antigravity-cli/mcp/workspace/` に道具の schema（`send.json`・`list_agents.json` など）があるかを見ます。
+   これは「ブリッジに繋がって、道具の一覧を受け取った」証拠です。
+4. `send` を確かめます。送る文：「secretary に『中継の確認です』と send で送ってください。」
+5. 秘書の会話に `<workspace-message>` として届くことを確かめます。
 
-期待は、1 で一覧（`secretary | 秘書 | …` の行）が返り、2 の `tools` に `workspace` の道具（`send`・`list_agents` など）が
-並び、3 が「送った: 秘書」のような返事で終わり、4 で秘書の側に届いていることです。
+期待は、1 で一覧（`secretary | 秘書 | …` の行）が返り、2 の `tools` に `workspace` の道具が並び、4 が「送った: 秘書」の
+ような返事で終わり、5 で秘書の側に届いていることです。
 
 ### 落ちたときの分岐
 
-- **`init.tools` に `workspace` の道具が無い** → stream モードでは MCP の設定が読まれていない。**中継は成立しません。**
-  出力を #229 に貼り、#229 を閉じてください（ブリッジを消すかは別に決めます）。
+- **`init.tools` に `mcp_workspace_*` が無いが、`~/.gemini/antigravity-cli/mcp/workspace/` に schema がある** → 中継は届いていて、
+  道具が lazy のまま（eager が効いていない）。登録の `tools` を見てください。道具は `call_mcp_tool`（ServerName は
+  `workspace`、ToolName は `send` など）でも呼べます。
+- **`init.tools` にも schema のフォルダにも何も無い** → ブリッジが繋がっていません。次の 3 つを順に見ます。
+  - エージェントの記録に `hisho の道具の中継: HISHO_AGY_MCP が無い` → agy が env を子に渡していません。口を渡す別の方法
+    （登録の `env` に書く、など）が要ります。#229 に書いてください。
+  - 記録に `中継の口の場所（…）を読めない` → エンジンの口が開いていません。hisho のサーバーの記録を見てください。
+  - 記録に `エンジンの中継に繋がらない` → 口はあるが繋がらない。別のプロセスが port を使っているか、環境が口を塞いでいます。
 - **道具は載っているが、呼ぶと断られる** → 許可。`agy` の `/permissions` を開き、`mcp(workspace/*)` が読まれているか、
   `settings.json` にその 1 行があるかを見ます。
-- **道具が載らず、エージェントの記録に `hisho の道具の中継: HISHO_AGY_MCP が無い`** → agy が env を子に渡していません。
-  口を渡す別の方法（登録の `env` に書く、など）が要ります。#229 に書いてください。
-- **記録に `中継の口の場所（…）を読めない`** → エンジンの口が開いていません。hisho のサーバーの記録を見てください。
-- **記録に `エンジンの中継に繋がらない`** → 口はあるが繋がらない。別のプロセスが port を使っているか、環境が口を塞いでいます。
 
 確かめたあと、登録を消すなら `agy mcp remove workspace` と、`settings.json` の `permissions.allow` から
 `mcp(workspace/*)` の 1 行を消します（hisho は次に会話を起こすときにまた書きます）。
@@ -362,7 +377,7 @@ claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`cu
 | 確認 3（workspace の設定） | 通った／落ちた／判定できない（確認 1 の原因が残っている） |
 | 確認 4（stream モードの中継） | 通った／落ちた（分岐のどれか）／まだ（#229 の merge 前） |
 | 落ちた確認の出力 | stderr と応答の抜粋 |
-| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → stream モードで MCP が読まれなければ中継は成立しない（#229 を閉じる） |
+| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → ブリッジに繋がった証拠（`~/.gemini/antigravity-cli/mcp/workspace/`）も無ければ中継は成立しない（#229 を閉じる） |
 
 ## 片付け
 
