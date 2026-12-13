@@ -7,7 +7,7 @@ import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type Deli
 import { serverNote, wrap } from "../core/envelope.ts";
 import { Emitter } from "../core/events.ts";
 import { PermissionBook, type Pending } from "../core/permission.ts";
-import type { CoreEvent, RuntimeDriver, RuntimeHost } from "../core/ports.ts";
+import type { CoreEvent, RuntimeDriver, RuntimeHost, UsageWindow } from "../core/ports.ts";
 import type { DefReader } from "../core/agent-types.ts";
 import { changed } from "../web/hub.ts";
 import { appHome } from "../os/app-home.ts";
@@ -231,27 +231,30 @@ export function resumeAgents(): boolean {
 
 // ---------------- 利用枠 ----------------
 
-// 利用枠（5 時間・週・モデルごとの週）。動いている会話から 5 分ごとに取る
-type Win = { utilization: number | null; resets_at: string | null } | null | undefined;
-export let usage: { at: string; five_hour?: Win; seven_day?: Win; seven_day_opus?: Win; seven_day_sonnet?: Win; model_scoped?: { display_name: string; utilization: number | null; resets_at: string | null }[]; error?: string } | null = null;
+// 動いている会話の実行体が渡す利用枠（5 分ごとに取る）。枠の id・label・並びは実行体が決める（Claude Code は 5 時間・週間・モデルごとの週）。
+// 画面（usage.js）は windows をそのまま並べる。利用枠を持たない実行体（Codex・Antigravity）は windows が空で返る。
+// 推移のグラフ（spend.ts の limits）には、five_hour・seven_day の id の枠だけを控える（その id を持つ実行体の分だけ）
+export let usage: { at: string; windows?: UsageWindow[]; error?: string } | null = null;
 let usageAt = 0;
 export async function refreshUsage(force = false) {
   if (!force && Date.now() - usageAt < 5 * 60 * 1000) return;
   const s = sessions.get(SECRETARY)?.rt ? sessions.get(SECRETARY) : [...sessions.values()].find((x) => x.rt && x.phase === "running");
   const rt = s?.rt;
-  if (!rt?.usage) return;
+  if (!rt) return;
+  if (!rt.usage) {
+    // 利用枠を持たない実行体（Codex・Antigravity）。「取れなかった」ではなく「枠が無い」と分かる形にしておく（変わらないなら触らない）
+    if (usage?.windows?.length !== 0) (usage = { at: new Date().toISOString(), windows: [] }), changed();
+    return;
+  }
   usageAt = Date.now();
   try {
     const r = await rt.usage();
-    if (r.unavailable) usage = { at: new Date().toISOString(), error: r.unavailable };
+    const at = new Date().toISOString();
+    if (r.unavailable) usage = { at, error: r.unavailable };
     else {
-      const w = (id: string): Win => {
-        const x = r.windows.find((y) => y.id === id);
-        return x ? { utilization: x.usedPercent, resets_at: x.resetsAt } : undefined;
-      };
-      const scoped = r.windows.filter((y) => y.id.startsWith("model:")).map((y) => ({ display_name: y.label ?? y.id.slice(6), utilization: y.usedPercent, resets_at: y.resetsAt }));
-      usage = { at: new Date().toISOString(), five_hour: w("five_hour"), seven_day: w("seven_day"), seven_day_opus: w("seven_day_opus"), seven_day_sonnet: w("seven_day_sonnet"), model_scoped: scoped.length ? scoped : undefined };
-      recordLimits(w("five_hour")?.utilization, w("seven_day")?.utilization); // 推移のグラフ用に控える
+      usage = { at, windows: r.windows };
+      const of = (id: string) => r.windows.find((x) => x.id === id)?.usedPercent ?? null;
+      recordLimits(of("five_hour"), of("seven_day")); // 推移のグラフ用に控える（無い枠は null）
     }
   } catch (e) {
     usage = { ...(usage ?? {}), at: new Date().toISOString(), error: `利用枠を取れなかった: ${String(e).slice(0, 80)}` };
