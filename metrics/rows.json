@@ -14950,7 +14950,7 @@
   {
     "path": "sessions/issue-229/engineer.json",
     "agent": "engineer",
-    "messages": 195,
+    "messages": 199,
     "calls": 62,
     "failed": 1,
     "refused": 0,
@@ -15333,6 +15333,17 @@
           }
         },
         "started": "2026-12-13T07:13:09Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-13T07:18:08Z",
+        "ended_because": "completed",
+        "iterations": 1,
+        "loop_recoveries": 0,
+        "messages": 199,
+        "seconds": 9,
+        "server_calls": {},
+        "started": "2026-12-13T07:17:59Z"
       }
     ]
   },
