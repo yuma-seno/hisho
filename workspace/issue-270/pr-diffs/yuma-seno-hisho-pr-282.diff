@@ -1,0 +1,947 @@
+diff --git a/docs/antigravity-verification.md b/docs/antigravity-verification.md
+index 3aa39c12..f3789ef2 100644
+--- a/docs/antigravity-verification.md
++++ b/docs/antigravity-verification.md
+@@ -296,14 +296,15 @@ cd "$B"; agy -p "agy-check の ping を 1 回呼んでください。" --output-
+ 確認 1〜3 は print モード（`agy -p`）で確かめました。hisho が動かすのは stream モード（`--input-format stream-json`）で、
+ こちらで MCP が読まれるかは、hisho から 1 ターン流すまで分かりません。中継（#229）を入れたあとに、人が 1 回だけ確かめます。
+ 
+-### 中継の形（main に載っている実装。`mcp-endpoint.ts`・`mcp-bridge.ts`）
++### 中継の形（main に載っている実装。`lib/mcp/endpoint.ts`・`lib/mcp/bridge.ts`）
+ 
+ - hisho は、Antigravity のエージェントの会話を最初に起こすときに、agy の global の設定に 1 項目を書きます。
+   冪等で、利用者の項目は消しません。読めない（JSON が壊れている）ファイルは触らず、理由をエージェントの記録に残します。
+   - `~/.gemini/config/mcp_config.json`：MCP サーバ `hisho-bridge`。`command` は hisho の bun、`args` は
+-    `<hisho の家>/current/engine/main.ts` と `antigravity-mcp`（橋は `mcp-bridge.ts`。エンジンのサブコマンドとして起こる）。
++    `<hisho の家>/current/engine/main.ts` と `mcp-bridge`（橋は `lib/mcp/bridge.ts`。エンジンのサブコマンドとして起こる。
++    Codex も同じ橋を使うが、登録ではなく起動引数（`-c mcp_servers.hisho-bridge.…`）で受け取る）。
+ - agy はそのコマンドを子のプロセスとして起こし、stdio で MCP を話します。その子（橋）は、env `HISHO_MCP_RECORD`
+-  が指す控え（トークンを含む JSON）を読み、エンジンの localhost の端点（`mcp-endpoint.ts`）に tools/list・tools/call
++  が指す控え（トークンを含む JSON）を読み、エンジンの localhost の端点（`lib/mcp/endpoint.ts`）に tools/list・tools/call
+   を回して、答えを MCP の形にして返すだけです。
+ - 端点への呼び出しには、会話ごとに配られたランダムなトークンを `Authorization: Bearer` で付けます。Host は
+   127.0.0.1:<port> だけを受け付けます。控えは 0600 で置きます。どの会話の道具かは、エンジンがトークンから決めます。
+diff --git a/docs/codex-verification.md b/docs/codex-verification.md
+index 242c1d99..acab18a7 100644
+--- a/docs/codex-verification.md
++++ b/docs/codex-verification.md
+@@ -1,6 +1,6 @@
+ # Codex CLI（`codex`）の実機での確認手順
+ 
+-#223（Codex を実行体として使う）の確認手順書です。`codex` の実機で 5 点を確かめ、その結果で最小アダプタ（`engine/lib/adapters/codex/`）の前提を確定させます。
++#223（Codex を実行体として使う）の確認手順書です。`codex` の実機で 6 点を確かめ、その結果でアダプタ（`engine/lib/adapters/codex/`）の前提を確定させます。確認 6 は、hisho の道具を MCP ブリッジで渡す変更（#275）のあとに足しました。
+ 
+ `codex` とサインイン済みのアカウントが要るので、pull request の checks では実行できません。**merge のあと、人が 1 回だけ実行してください。** 結果は #223 のコメントに貼ります（[結果の記録](#結果の記録)に貼り付け用の表があります）。
+ 
+@@ -149,6 +149,32 @@ codex exec -c model_reasoning_effort="low" -m gpt-5.1-codex --json "1+1 だけ
+ - `-c model_reasoning_effort=` に受け付ける値（`minimal`・`low`・`medium`・`high` など）を、知らない値を渡したときのエラー文から確かめる。
+ - 知らない model を渡したときのエラーの形も 1 回控える（`turn.failed` になるか、終了コードで落ちるか）。
+ 
++## 確認 6：hisho の道具（MCP ブリッジ）
++
++hisho は Codex の会話を起こすとき、利用者の `~/.codex/config.toml` は書かず、起動引数で MCP サーバを渡します
++（`engine/lib/adapters/codex/driver.ts` の `mcpArgs`。`-c mcp_servers.hisho-bridge.…` を 4 つ。入れ子はドット記法・値は TOML、という
++公式 docs の書き方に合わせています）。控えの場所は引数に埋めず、環境変数 `HISHO_MCP_RECORD` で橋に渡します（`env_vars` で通す）。
++`codex exec` には承認を聞く相手がいないので、`default_tools_approval_mode = "approve"` を付けています。
++
++**この確認だけは、まだ誰も実機で見ていません**（このリーフでは設定と引数の形までを試験で確かめています）。次を確かめてください。
++
++1. Codex のエージェントに、Web 画面から 1 通送る：「`list_agents` を 1 回だけ呼んで、返ってきた一覧をそのまま答えてください。」
++   - 期待：道具の結果（エージェントの一覧）が返る。呼ばれない・「そんな道具は無い」と言われるなら、道具が渡っていません。
++2. 「`send` で secretary に『codex の中継の確認です』と送ってください。」
++   - 期待：秘書の会話に `<workspace-message>` として届く。
++3. 道具が呼ばれないときの切り分け：同じ引数を手で 1 回流し、MCP サーバが繋がるかを見ます（控えの場所とコマンドは、hisho が起こしている
++   `codex exec` のコマンドラインから写します）。
++   ```sh
++   codex exec --json --skip-git-repo-check \
++     -c 'mcp_servers.hisho-bridge.command="<bun のパス>"' \
++     -c 'mcp_servers.hisho-bridge.args=["<hisho の家>/current/engine/main.ts","mcp-bridge"]' \
++     -c 'mcp_servers.hisho-bridge.env_vars=["HISHO_MCP_RECORD"]' \
++     -c 'mcp_servers.hisho-bridge.default_tools_approval_mode="approve"' \
++     "list_agents を 1 回だけ呼んでください。"
++   ```
++   - 繋がらない（サーバが起動しない）なら、`-c` の書き方か `env_vars` の通り方。繋がるのに呼ばれないなら、承認の設定。
++     どちらも結果を [結果の記録](#結果の記録) に貼ってください。
++
+ ## 結果の記録
+ 
+ #223 のコメントに、次の表を埋めて貼ってください。
+@@ -160,6 +186,7 @@ codex exec -c model_reasoning_effort="low" -m gpt-5.1-codex --json "1+1 だけ
+ | 3. sandbox と許可 | 通 / 落ちた | 既定・workspace-write・yolo のそれぞれの書ける範囲 |
+ | 4. rollout の置き場所 | 通 / 落ちた | 場所とファイル名の形 |
+ | 5. model と effort | 通 / 落ちた | `-m`・`-c model_reasoning_effort=` の扱い |
++| 6. 道具（MCP ブリッジ） | 通 / 落ちた | 道具が呼べるか・呼ばれないときの `-c` と承認の切り分け |
+ 
+ ## アダプタへの反映のしかた
+ 
+diff --git a/docs/design.md b/docs/design.md
+index 1ced7a04..e7549a37 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -121,13 +121,16 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
+ - `settings.json` と `skills\` などが変わったら、動いている会話は手すきになったときに閉じ、次は新しい設定で起こす。
+ - 要約が起きる長さ（`autoCompactWindow`。トークン）は、エンジンが全員に既定の 20 万を渡す（エージェントの `settings.json` で上書きできる）。会話は呼び出しのたびに全部を読み直すので、長いまま続くと使用量の大半がその読み直しになる。
+ 
+-### Antigravity（`agy`）の道具と `skipPermissions`
++### Antigravity（`agy`）・Codex（`codex`）の道具と `skipPermissions`
+ 
+-Antigravity は SDK を使えないので、hisho の道具（`ToolDef`）はプロセスを越えて渡す（`lib/adapters/antigravity/mcp-endpoint.ts`・`mcp-bridge.ts`）。
++Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef`）はプロセスを越えて渡す（`lib/mcp/endpoint.ts`・`lib/mcp/bridge.ts`）。
++どちらの実行体にどの口で渡すかは `lib/app/tool-kits.ts` の `toolRouteOf` が決める（Claude Code は plugin、この 2 つは MCP ブリッジ）。
+ 
+-- 会話を起こすたびに、エンジンがランダムなトークン付きの端点を `127.0.0.1` に立て、控え（`<hisho の家>/antigravity-mcp/<ワークスペースの印>/<エージェント>.json`）に「トークン → エージェント」を書く。エンジンを起こし直すと控えを捨てて作り直す（古いトークンは通らない）。
+-- `agy` が stdio で起こす橋（`bun engine/main.ts antigravity-mcp`）は、その控えのトークンを付けて端点に `tools/list`・`tools/call` を回し、答えを MCP の形にして返すだけ。道具の一覧は、その会話に渡した `ToolDef`（`toolsFor(ctx, withDesk)`。机の道具を持つのは秘書だけ）そのもの。
+-- 橋も `agy` もエージェント名を名乗らない。エンジンはトークンから会話を引くので、名前を書けば別の会話の道具に届く形にはなっていない。
++- 会話を起こすたびに、エンジンがランダムなトークン付きの端点を `127.0.0.1` に立て、控え（`<hisho の家>/mcp/<ワークスペースの印>/<エージェント>.json`）に「トークン → エージェント」を書く。エンジンを起こし直すと控えを捨てて作り直す（古いトークンは通らない）。
++- 相手が stdio で起こす橋（`bun engine/main.ts mcp-bridge`）は、その控えのトークンを付けて端点に `tools/list`・`tools/call` を回し、答えを MCP の形にして返すだけ。道具の一覧は、その会話に渡した `ToolDef`（`toolsFor(ctx, withDesk)`。机の道具を持つのは秘書だけ）そのもの。
++- 橋も相手もエージェント名を名乗らない。エンジンはトークンから会話を引くので、名前を書けば別の会話の道具に届く形にはなっていない。
++- `agy` は橋の起動コマンドを global の `mcp_config.json` に 1 回書いて受け取る（antigravity の会話を起こすときだけ書く。codex の会話は agy の設定に触らない）。`codex` は設定を `~/.codex/config.toml` に置くのが本則だが、控えは会話ごとに作り直すので、利用者の設定は触らず起動引数（`-c mcp_servers.hisho-bridge.…`）でそのプロセスにだけ渡す。`codex exec` には承認を聞く相手がいないので、`default_tools_approval_mode = "approve"` を付ける（agy の `permissions.allow` の `mcp(hisho-bridge/*)` と同じ理由）。
++- Codex は、橋が MCP の `instructions` として返す道具の使い方（`toolInstructions`）を読む（公式 docs の Model Context Protocol）。agy は、それが見せるか分からないので本文の前置きで届けている。
+ - エージェントの役目（会話の最初に渡す定義の本文）と道具の使い方は、agy に渡す口が無い（system prompt の指定が無く、MCP の `instructions` をモデルが見せるかも分かっていない）。会話の本文だけが確実に届くので、新しい会話の 1 通目に前置きして届ける（`--conversation` で続きを開くときは、前の会話で届いているので前置きしない）。
+ - 登録は global（`~/.gemini/config/mcp_config.json`）だけが効く（workspace の `.agents/mcp_config.json` は効かない）。`mcpServers` の `hisho-bridge` を、antigravity の会話を最初に起こすときに冪等に書く。利用者が自分で入れた項目とほかのキーは触らない。起動コマンドは、版の写しから動いているときは `<hisho の家>/current` を指す（版で変わらない）ので、版を上げても登録を書き直さなくてよい。
+ - `agy` の MCP の道具は既定が Ask で、headless では承認できない。道具が呼ばれないときは `~/.gemini/antigravity-cli/settings.json` の `permissions.allow` に `mcp(hisho-bridge/*)` を足す（許可の一覧は `agy` のもので、hisho は書かない）。
+diff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts
+index c4301c1e..5f2cf4de 100644
+--- a/engine/lib/adapters/antigravity/driver.ts
++++ b/engine/lib/adapters/antigravity/driver.ts
+@@ -1,7 +1,8 @@
+ // Antigravity CLI（agy）で会話を動かす実行体（RuntimeDriver）。
+ // 1 会話 1 プロセスで agy を起こし、stdin に user イベントを書く。stdout の stream-json を核の出来事に訳す。
+ // 会話の写しは hisho 自前の JSONL（transcript.ts）に残し、次は --conversation で続きから開く。
+-// hisho の道具は、このプロセスの中ではなく、agy が stdio で起こす橋（mcp-bridge.ts）から localhost の端点（mcp-endpoint.ts）に届く。
++// hisho の道具は、このプロセスの中ではなく、agy が stdio で起こす橋（lib/mcp/bridge.ts）から localhost の端点（lib/mcp/endpoint.ts）に届く
++// （渡し方は MCP ブリッジ。プラグイン（LaunchSpec.toolKits の根）は agy に渡す口が無いので渡さない。どれがどの実行体かは app/tool-kits.ts の toolRouteOf）。
+ // 会話ごとのトークンで結び付けるので、agy や橋が名乗る名前では道具を選べない
+ import { spawn } from "node:child_process";
+ import { existsSync } from "node:fs";
+@@ -10,9 +11,9 @@ import { join } from "node:path";
+ import { StringDecoder } from "node:string_decoder";
+ import { fileURLToPath } from "node:url";
+ import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from "../../core/ports.ts";
++import type { BridgeHandle, McpBridge } from "../../mcp/endpoint.ts";
+ import { findAgy, type AgyResult } from "./agy-path.ts";
+ import { EFFORTS, MODEL_RE, type AntigravityConfig } from "./definition.ts";
+-import type { AntigravityBridge, BridgeHandle } from "./mcp-endpoint.ts";
+ import { agyConversationIn, appendLine, findTranscript, newReadState, readTranscript as readConv, seenInTranscript, transcriptIn, type ReadState } from "./transcript.ts";
+ 
+ 
+@@ -75,12 +76,15 @@ class AgySession implements RuntimeSession {
+     spawnFn: SpawnFn,
+     os: ProcessHost,
+     find: () => AgyResult,
+-    bring: AntigravityBridge | undefined,
++    bring: McpBridge | undefined,
+   ) {
+     const id = spec.sessionId ?? "";
+     this.path = transcriptIn(spec.agentHome, id);
+     this.procs = os.group(spec.agent);
+-    // 道具の中継：この会話に結び付いた端点と控えをエンジンに立ててもらい、控えの場所を agy（と、agy が起こす橋）に渡す
++    // 道具の中継：この会話に結び付いた端点と控えをエンジンに立ててもらい、控えの場所を agy（と、agy が起こす橋）に渡す。
++    // agy は橋の起動コマンドを global の設定から読むので、起こす前に 1 度書いてもらう（codex は起動引数で受け取るので要らない）
++    bring?.register();
++    // 道具の使い方は本文の前置きで届けるので、MCP の instructions には載せない（agy がそれを見せるか分からず、二重になる）
+     this.bridge = bring?.open({ agent: spec.agent, tools: spec.tools }) ?? null;
+     const cfg = (spec.driverConfig ?? {}) as AntigravityConfig;
+     const args = ["--input-format", "stream-json", "--output-format", "stream-json"];
+@@ -286,8 +290,8 @@ class AgySession implements RuntimeSession {
+ // ---------------- ドライバー ----------------
+ 
+ // エージェントの家（会話ファイルを探す順）と OS の口は組み立てる側（boot）が渡す。
+-// bridge は、この会話の道具を見せるエンジン側の端点（mcp-endpoint.ts）。渡さなければ道具の中継はしない
+-export type AntigravityDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => AgyResult; bridge?: AntigravityBridge };
++// bridge は、この会話の道具を見せるエンジン側の端点（lib/mcp/endpoint.ts）。渡さなければ道具の中継はしない
++export type AntigravityDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => AgyResult; bridge?: McpBridge };
+ 
+ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
+   const spawnFn: SpawnFn = deps.spawn ?? ((cmd, args, o) => spawn(cmd, args, o));
+diff --git a/engine/lib/adapters/claude-code/driver.ts b/engine/lib/adapters/claude-code/driver.ts
+index 4f74be2b..117f0d8b 100644
+--- a/engine/lib/adapters/claude-code/driver.ts
++++ b/engine/lib/adapters/claude-code/driver.ts
+@@ -1,5 +1,7 @@
+ // Claude Code（Agent SDK の query()）で会話を動かす実行体（RuntimeDriver）。
+ // SDK のメッセージを、核が分かる出来事（RuntimeEvent）に訳す。裏の処理の一覧・許可の求めもここで持つ
++// hisho の道具は SDK の in-process MCP サーバ（mcp.ts の workspaceMcp）で渡し、スキルと道具の根はプラグイン（LaunchSpec.toolKits）で渡す
++// （渡し方はプラグイン。Antigravity・Codex は lib/mcp/ の MCP ブリッジ越し。どれがどの実行体かは app/tool-kits.ts の toolRouteOf）
+ // サブエージェントは核の spawn（app/spawn.ts）が担う。Claude Code の Task（組込名は Agent）は disallowedTools で止めてあるので、ここでは訳さない
+ import { query as sdkQuery, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+ import { spawn } from "node:child_process";
+diff --git a/engine/lib/adapters/codex/driver.ts b/engine/lib/adapters/codex/driver.ts
+index e407efb2..01a323cf 100644
+--- a/engine/lib/adapters/codex/driver.ts
++++ b/engine/lib/adapters/codex/driver.ts
+@@ -1,10 +1,16 @@
+ // Codex CLI（codex）で会話を動かす実行体（RuntimeDriver）。1 ターン 1 プロセス：
+ // send のたびに `codex exec`（初回）か `codex exec resume <thread_id>`（続き）を起こし、本文を stdin に書く。
+ // codex exec は 1 ターンで終わるので、常駐するセッションは作らない。stdout の JSONL（--json）を核の出来事に訳す。
+-// 会話の写しは hisho 自前の JSONL（transcript.ts）に残す。hisho の道具はまだ渡さない（親で決めた方針。中継は別のリーフ）
++// 会話の写しは hisho 自前の JSONL（transcript.ts）に残す。
++// hisho の道具は MCP ブリッジで渡す：Antigravity と同じ端点（lib/mcp/endpoint.ts）と橋（lib/mcp/bridge.ts）を、
++// 会話ごとの控え（トークン）付きで codex に渡す。codex の MCP サーバの設定は config.toml に置くのが本則だが、
++// 控えは会話ごとに作り直すので、利用者の ~/.codex/config.toml は触らず起動引数（-c）でこのプロセスにだけ渡す（mcpArgs）。
++// 道具の使い方（toolInstructions）は、橋が MCP の instructions として返す。プラグイン（LaunchSpec.toolKits の根）は渡さない
++// （codex にプラグインの口は無い。どれがどの実行体かは app/tool-kits.ts の toolRouteOf）。
+ import { spawn } from "node:child_process";
+ import { StringDecoder } from "node:string_decoder";
+ import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from "../../core/ports.ts";
++import { SERVER_NAME, type BridgeHandle, type McpBridge } from "../../mcp/endpoint.ts";
+ import { findCodex, type CodexResult } from "./codex-path.ts";
+ 
+ import { EFFORTS, MODEL_RE, type CodexConfig } from "./definition.ts";
+@@ -40,6 +46,24 @@ const whyOf = (v: unknown) => {
+ 
+ type Out = { m: RuntimeEvent } | { err: unknown };
+ 
++// 道具を codex に渡す起動引数。codex の MCP サーバの設定は config.toml（[mcp_servers.<名前>]）に置くのが本則で、
++// -c はその 1 回だけの上書き（公式 docs: Config basics の Configuration precedence が「CLI flags and --config overrides」を最優先に置き、
++// Advanced Configuration の One-off overrides が「入れ子はドット記法・値は TOML」と書いている）。
++// 控え（トークン）は会話ごとに作り直すので、利用者の config.toml には書かず、このプロセスにだけ渡す。
++// 値の文字列と配列は JSON と同じ綴りで囲める（TOML の基本文字列・配列は \ と " の逃がし方が同じなので、Windows のパスもそのまま入る）。
++// env_vars は、codex の環境にある HISHO_MCP_RECORD を橋に渡すため（控えの場所は引数に埋めず、agy と同じく環境で渡す）。
++// default_tools_approval_mode="approve" は、codex exec には承認を聞く相手がいないため（既定の prompt では道具が呼ばれない）。
++// agy の mcp_config.json に mcp(hisho-bridge/*) を許可しているのと同じ理由（docs/antigravity-verification.md）
++function mcpArgs(command: string[]): string[] {
++  const k = `mcp_servers.${SERVER_NAME}`;
++  return [
++    "-c", `${k}.command=${JSON.stringify(command[0] ?? "")}`,
++    "-c", `${k}.args=${JSON.stringify(command.slice(1))}`,
++    "-c", `${k}.env_vars=["HISHO_MCP_RECORD"]`,
++    "-c", `${k}.default_tools_approval_mode="approve"`,
++  ];
++}
++
+ class CodexSession implements RuntimeSession {
+   private out: Out[] = [];
+   private wake: (() => void) | null = null;
+@@ -57,6 +81,8 @@ class CodexSession implements RuntimeSession {
+   private path: string;
+   private thread = ""; // 続きに渡す codex の thread_id
+   private cfg: CodexConfig;
++  private bridge: BridgeHandle | null; // この会話の道具の中継（渡す道具が無ければ null）
++  private command: string[] = []; // 橋を起こすコマンド（codex の起動引数に書く）
+   readonly events: AsyncIterable<RuntimeEvent>;
+ 
+   constructor(
+@@ -65,10 +91,15 @@ class CodexSession implements RuntimeSession {
+     private spawnFn: Spawner,
+     private os: ProcessHost,
+     private find: () => CodexResult,
++    bring: McpBridge | undefined,
+   ) {
+     this.path = transcriptIn(spec.agentHome, spec.sessionId ?? "");
+     this.procs = os.group(spec.agent);
+     this.cfg = (spec.driverConfig ?? {}) as CodexConfig;
++    // 道具の中継：この会話に結び付いた端点と控えをエンジンに立ててもらい、控えの場所を codex（と、codex が起こす橋）に渡す。
++    // 渡す道具が無い会話（spawn の子）では中継しない。使い方は MCP の instructions として橋が返す（codex の口がそこだけ）
++    this.bridge = bring && spec.tools.length ? bring.open({ agent: spec.agent, tools: spec.tools, instructions: spec.toolInstructions }) : null;
++    this.command = bring?.command ?? [];
+     // 続きは前のプロセスの thread_id で開く（hisho の会話 ID は codex には通じない）
+     this.thread = spec.resume ? threadIn(this.path) : "";
+     if (spec.resume && !this.thread) host.log("前の会話の codex の thread_id が無いので、新しい会話として起こす");
+@@ -108,8 +139,13 @@ class CodexSession implements RuntimeSession {
+   private finish() {
+     if (this.ended) return;
+     this.ended = true;
++    this.releaseBridge(); // 終わった会話のトークンは、残った codex や橋からも使えないようにする
+     this.wake?.();
+   }
++  private releaseBridge() {
++    this.bridge?.close();
++    this.bridge = null;
++  }
+ 
+   send(m: { id: string; text: string; fromHuman: boolean }) {
+     if (this.closed || this.ended) throw new Error("codex の会話が閉じている");
+@@ -125,6 +161,7 @@ class CodexSession implements RuntimeSession {
+     if (this.spec.effort) args.push("-c", `model_reasoning_effort="${this.spec.effort}"`);
+     if (this.cfg.yolo === true) args.push("--dangerously-bypass-approvals-and-sandbox");
+     else if (this.cfg.sandbox) args.push("--sandbox", this.cfg.sandbox);
++    if (this.bridge) args.push(...mcpArgs(this.command));
+     if (this.thread) args.push("resume", this.thread);
+     args.push("-"); // 本文はプロンプト引数ではなく stdin から読ませる
+     return args;
+@@ -146,7 +183,7 @@ class CodexSession implements RuntimeSession {
+     try {
+       child = this.spawnFn(found.launch, this.args(), {
+         cwd: this.spec.cwd,
+-        env: { ...process.env, ...this.os.tagEnv(this.spec.agent) },
++        env: { ...process.env, ...this.os.tagEnv(this.spec.agent), ...(this.bridge?.env ?? {}) },
+         stdio: ["pipe", "pipe", "pipe"],
+         detached: this.os.detached,
+         windowsHide: true,
+@@ -227,6 +264,7 @@ class CodexSession implements RuntimeSession {
+     this.run(); // 次の配送があれば、続きのプロセスを起こす
+   }
+   private fail(e: unknown) {
++    this.releaseBridge();
+     this.put({ err: e });
+   }
+ 
+@@ -288,8 +326,9 @@ class CodexSession implements RuntimeSession {
+ 
+ // ---------------- ドライバー ----------------
+ 
+-// エージェントの家（会話ファイルを探す順）と OS の口は組み立てる側（boot）が渡す
+-export type CodexDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => CodexResult };
++// エージェントの家（会話ファイルを探す順）と OS の口は組み立てる側（boot）が渡す。
++// bridge は、この会話の道具を見せるエンジン側の端点（lib/mcp/endpoint.ts）。渡さなければ道具の中継はしない
++export type CodexDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => CodexResult; bridge?: McpBridge };
+ 
+ export function codexDriver(deps: CodexDeps): RuntimeDriver {
+   const rawSpawn: SpawnFn = deps.spawn ?? ((cmd, args, o) => spawn(cmd, args, o));
+@@ -326,14 +365,15 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
+     },
+     release: (id) => void reads.delete(id),
+     start(spec, host) {
+-      return new CodexSession(spec, host, spawnFn, deps.os, find);
++      return new CodexSession(spec, host, spawnFn, deps.os, find, deps.bridge);
+     },
+     reap(saved) {
+       // 番号が使い回されていないことをコマンドラインで確かめる。codex のコマンドラインには hisho の会話 ID が無い（codex 自身の thread_id だけ）ので、形で見る
+       const cmd = saved.pid ? deps.os.cmdlineOf(saved.pid) : "";
+       if (saved.pid && cmd.includes("codex") && cmd.includes("exec")) deps.os.killTree(saved.pid);
+     },
+-    // codex に hisho のメモリの置き場所を教える口は無い（codex は AGENTS.md を自分で読む）。道具を渡すリーフで決め直す
++    // codex に hisho のメモリの置き場所を教える口は無い（codex は AGENTS.md を自分で読む）。
++    // 道具は MCP ブリッジで渡すが、役目（LaunchSpec.instructions）はまだ codex に届いていない（stdin には本文だけを書いている）
+     async attachMemory() {},
+   };
+ }
+diff --git a/engine/lib/app/session.ts b/engine/lib/app/session.ts
+index 6260d8ba..32958dbd 100644
+--- a/engine/lib/app/session.ts
++++ b/engine/lib/app/session.ts
+@@ -17,7 +17,7 @@ import { paused, setPaused } from "./pause.ts";
+ import { flush, isNewer, rec, save, saveSoon } from "./record.ts";
+ import { recordLimits, recordUsage } from "./spend.ts";
+ import { toolDefsFor, toolInstructions } from "./tool-context.ts";
+-import { engineSkillKits, toolRoot } from "./tool-kits.ts";
++import { toolKitsFor } from "./tool-kits.ts";
+ import { log } from "../core/util.ts";
+ import { pushNotifier } from "../web/push-notifier.ts";
+ 
+@@ -100,6 +100,7 @@ const env: DeliveryEnv = {
+   paused,
+   launchSpec: (s) => {
+     const def = agents.get(s.agent)!; // open() で、定義があることを確かめてある
++    const runtime = def.runtime ?? DEFAULT_RUNTIME;
+     return {
+       cwd: ROOT,
+       instructions: appendFor(s, def),
+@@ -107,7 +108,8 @@ const env: DeliveryEnv = {
+       effort: def.effort,
+       tools: toolDefsFor(s),
+       toolInstructions: toolInstructions(s.agent === SECRETARY),
+-      toolKits: [...engineSkillKits(s.agent === SECRETARY), ...def.tools.map((id) => ({ id, root: toolRoot(id) }))],
++      // 渡す根（スキル・道具）は、プラグインの口がある実行体だけ。Antigravity・Codex は道具を MCP ブリッジで受け取る
++      toolKits: toolKitsFor(runtime, s.agent === SECRETARY, def.tools),
+       memoryDir: memoryDir(ROOT),
+       agentHome: agentDir(s.agent),
+       hishoHome: appHome("hisho"),
+diff --git a/engine/lib/app/tool-kits.ts b/engine/lib/app/tool-kits.ts
+index 1cfad651..1b725edf 100644
+--- a/engine/lib/app/tool-kits.ts
++++ b/engine/lib/app/tool-kits.ts
+@@ -48,6 +48,16 @@ export const engineSkillKits = (isSecretary: boolean, ws: string = process.env.H
+   return ids.map((id) => ({ id, root: composedRoot(ws, id) ?? skillRoot(id) }));
+ };
+ 
++// 道具の渡し方（実行体ごと）。plugin は根（ツールの tools/<名前>/ と、エンジンのスキル base/claude-code/plugins/<名前>/）を
++// プラグインとして渡す。mcp は根を渡さず、ToolDef を MCP ブリッジ（lib/mcp/endpoint.ts・bridge.ts）越しに渡す。none は渡さない。
++// 根を読めるのはプラグインの口がある実行体だけなので、渡す根を選ぶのもここ 1 か所で決める（各 driver の先頭のコメントが、自分の渡し方を名乗る）
++export type ToolRoute = "plugin" | "mcp" | "none";
++export const toolRouteOf = (runtime: string): ToolRoute => (runtime === "claude-code" ? "plugin" : runtime === "antigravity" || runtime === "codex" ? "mcp" : "none");
++
++// この会話に渡す根（プラグインとして渡せる実行体だけ。MCP ブリッジの実行体は、根ではなく ToolDef を受け取る）
++export const toolKitsFor = (runtime: string, isSecretary: boolean, tools: string[], ws?: string): { id: string; root: string }[] =>
++  toolRouteOf(runtime) === "plugin" ? [...engineSkillKits(isSecretary, ws), ...tools.map((id) => ({ id, root: toolRoot(id) }))] : [];
++
+ const composedRoot = (ws: string, id: string) => {
+   if (!ws) return undefined;
+   const root = join(ws, ".hisho", "plugins", id);
+diff --git a/engine/lib/boot/wire.ts b/engine/lib/boot/wire.ts
+index 858431f2..fbb77525 100644
+--- a/engine/lib/boot/wire.ts
++++ b/engine/lib/boot/wire.ts
+@@ -4,7 +4,6 @@ import { readdirSync } from "node:fs";
+ import { join } from "node:path";
+ import { antigravityDefReader } from "../adapters/antigravity/definition.ts";
+ import { antigravityDriver } from "../adapters/antigravity/driver.ts";
+-import { antigravityBridge } from "../adapters/antigravity/mcp-endpoint.ts";
+ import { claudeDefReader } from "../adapters/claude-code/definition.ts";
+ import { claudeDriver } from "../adapters/claude-code/driver.ts";
+ import { claudeDir, transcriptPathOf } from "../adapters/claude-code/claude-home.ts";
+@@ -17,6 +16,7 @@ import { AGENTS_DIR, ROOT, SECRETARY } from "../app/paths.ts";
+ import { coreEvents, registerDriver } from "../app/session.ts";
+ import { appHome } from "../os/app-home.ts";
+ import { log, sha } from "../core/util.ts";
++import { mcpBridge } from "../mcp/endpoint.ts";
+ import { bridge } from "../web/bridge.ts";
+ import { findExecutables } from "./executables.ts";
+ import { processHost } from "./os-host.ts";
+@@ -35,12 +35,13 @@ const agentHomes = () => {
+   } catch {}
+   return homes;
+ };
+-// Antigravity の道具は、エンジンの localhost の端点と、agy が起こす橋（main.ts の antigravity-mcp）で渡す。
++// Antigravity・Codex の道具は、エンジンの localhost の端点（lib/mcp/endpoint.ts）と、相手が起こす橋（main.ts の mcp-bridge）で渡す。
+ // 控えは同じ PC の別のワークスペースとぶつからないよう、ワークスペースのパスの要約ごとに置く。
+-// 登録する起動コマンドは、自動起動と同じく版で変わらない形（版の写しから動いていれば <家>/current）
+-const antigravity = antigravityBridge({ home: appHome("hisho"), scope: sha(ROOT), command: currentCommand("antigravity-mcp"), log });
+-registerDriver(antigravityDriver({ homes: agentHomes, os: processHost, bridge: antigravity }), antigravityDefReader);
+-registerDriver(codexDriver({ homes: agentHomes, os: processHost }), codexDefReader);
++// 起動コマンドは、自動起動と同じく版で変わらない形（版の写しから動いていれば <家>/current）。agy はこれを mcp_config.json に、
++// codex は起動のたびに -c で受け取る
++const mcp = mcpBridge({ home: appHome("hisho"), scope: sha(ROOT), command: currentCommand("mcp-bridge"), log });
++registerDriver(antigravityDriver({ homes: agentHomes, os: processHost, bridge: mcp }), antigravityDefReader);
++registerDriver(codexDriver({ homes: agentHomes, os: processHost, bridge: mcp }), codexDefReader);
+ 
+ bridge(coreEvents, { broadcast, changed });
+ setSecretaryBase(() => baseText("common/secretary.md"), baseOpenPath("common/secretary.md")); // 秘書の定義の前につなぐ共通の部分（base/）
+diff --git a/engine/lib/adapters/antigravity/mcp-bridge.ts b/engine/lib/mcp/bridge.ts
+similarity index 65%
+rename from engine/lib/adapters/antigravity/mcp-bridge.ts
+rename to engine/lib/mcp/bridge.ts
+index 96b39bb8..6ca4c988 100644
+--- a/engine/lib/adapters/antigravity/mcp-bridge.ts
++++ b/engine/lib/mcp/bridge.ts
+@@ -1,6 +1,8 @@
+-// agy が stdio で起こす MCP サーバ（bun engine/main.ts antigravity-mcp）。状態は持たない。
++// 実行体（agy・codex）が stdio で起こす MCP サーバ（hisho mcp-bridge）。状態は持たない。
+ // 控え（環境変数 HISHO_MCP_RECORD。エンジンが会話を起こすときに渡す）のトークンを付けて、
+ // エンジンの localhost の端点に tools/list・tools/call を回し、答えを MCP の形にして返すだけ。
++// 道具の使い方（instructions）は MCP の初期化で 1 回しか返せないので、先に 1 度引いてサーバーに持たせる
++// （Codex はこれをサーバー全体の案内として読む。公式 docs の Model Context Protocol）。
+ // agent の名前は名乗らない：どの会話の道具かは、エンジンがトークンから決める。
+ import { readFileSync } from "node:fs";
+ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+@@ -10,17 +12,17 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprot
+ // エンジンが道具の処理を終えるまでの待ち。道具（保存庫の検索など）は数秒かかることがある
+ const TIMEOUT_MS = 120_000;
+ 
+-type Record = { url: string; token: string };
++type Stored = { url: string; token: string };
+ 
+ type Listed = { name: string; description: string; inputSchema: Record<string, unknown> };
+ 
+-export async function runAntigravityMcp(env: NodeJS.ProcessEnv = process.env): Promise<void> {
++export async function runMcpBridge(env: NodeJS.ProcessEnv = process.env): Promise<void> {
+   const file = env.HISHO_MCP_RECORD;
+   if (!file) {
+-    console.error("HISHO_MCP_RECORD が無い。agy の会話からではなく直接起こされた（道具は渡せない）");
++    console.error("HISHO_MCP_RECORD が無い。会話からではなく直接起こされた（道具は渡せない）");
+     process.exit(2);
+   }
+-  let rec: Record;
++  let rec: Stored;
+   try {
+     rec = JSON.parse(readFileSync(file, "utf8"));
+   } catch (e) {
+@@ -44,13 +46,19 @@ export async function runAntigravityMcp(env: NodeJS.ProcessEnv = process.env): P
+     return o;
+   }
+ 
+-  const server = new Server({ name: "hisho-bridge", version: "1" }, { capabilities: { tools: {} } });
++  // instructions は初期化で 1 回しか返せないので、先に引いておく。引けなくても（トークンが古いなど）橋は起こし、
++  // 一覧・呼び出しのときにエンジンの断りをそのまま返す（ここで落とすと、理由が相手に届かない）
++  let instructions = "";
++  try {
++    instructions = String((await ask({ op: "list" })).instructions ?? "");
++  } catch {}
++  const server = new Server({ name: "hisho-bridge", version: "1" }, { capabilities: { tools: {} }, ...(instructions ? { instructions } : {}) });
+   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: (await ask({ op: "list" })).tools as Listed[] }));
+   server.setRequestHandler(CallToolRequestSchema, async (req) => {
+     const r = await ask({ op: "call", name: req.params.name, input: req.params.arguments ?? {} });
+     return { content: [{ type: "text" as const, text: String(r?.text ?? "") }], ...(r?.isError ? { isError: true } : {}) };
+   });
+-  // agy が stdin を閉じたら（会話が終わったら）、橋も終わる（agy より長く居座らない）
++  // 相手が stdin を閉じたら（会話が終わったら）、橋も終わる（相手より長く居座らない）
+   process.stdin.on("end", () => process.exit(0));
+   await server.connect(new StdioServerTransport());
+   // stdin が閉じるまで動かす
+diff --git a/engine/lib/adapters/antigravity/mcp-endpoint.ts b/engine/lib/mcp/endpoint.ts
+similarity index 68%
+rename from engine/lib/adapters/antigravity/mcp-endpoint.ts
+rename to engine/lib/mcp/endpoint.ts
+index 2d4092c9..07b8381e 100644
+--- a/engine/lib/adapters/antigravity/mcp-endpoint.ts
++++ b/engine/lib/mcp/endpoint.ts
+@@ -1,31 +1,35 @@
+-// Antigravity（agy）の会話に hisho の道具を渡す、エンジン側の口。
+-// agy は SDK の in-process MCP サーバを持てないので、道具は別プロセス（main.ts の antigravity-mcp。mcp-bridge.ts）の橋から届く。
+-// ここはエンジン側：会話を起こすたびにランダムなトークンを配り、その会話の ToolContext に結び付いた ToolDef を localhost の端点で見せる。
+-// 橋は控え（<hishoHome>/antigravity-mcp/<scope>/<agent>.json）のトークンを付けて呼び、エンジンはトークンから会話を引く。
+-// 橋や agy が名乗る agent 名は使わない（名前を書けば道具に届く形にすると、誤った会話の道具を呼べてしまう）。
++// hisho の道具（ToolDef）を、エンジンの外のプロセスに渡すエンジン側の口。
++// Antigravity（agy）と Codex（codex）は SDK の in-process MCP サーバを持てないので、道具はエンジンの中に置いたまま、
++// localhost の端点と、相手が stdio で起こす橋（bridge.ts）越しに見せる。Claude Code は SDK の in-process のサーバ（adapters/claude-code/mcp.ts）で渡す。
++// 会話を起こすたびにランダムなトークンを配り、その会話の ToolContext に結び付いた ToolDef を端点で見せる。
++// 橋は控え（<hishoHome>/mcp/<scope>/<agent>.json）のトークンを付けて呼び、エンジンはトークンから会話を引く。
++// 橋や相手が名乗る agent 名は使わない（名前を書けば道具に届く形にすると、誤った会話の道具を呼べてしまう）。
+ // 端点とトークンはエンジンが動いている間だけ。起こし直すと控えを捨てて作り直す。
+ import { randomBytes } from "node:crypto";
+ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+ import { homedir } from "node:os";
+ import { dirname, join } from "node:path";
+ import { z } from "zod";
+-import type { ToolDef } from "../../core/ports.ts";
++import type { ToolDef } from "../core/ports.ts";
+ 
+-// agy の登録（mcp_config.json）で hisho の項目だと分かる固定名。利用者が自分で入れた項目には触らない
+-const SERVER_NAME = "hisho-bridge";
++// agy の登録（mcp_config.json）と codex の起動引数（-c mcp_servers.<名前>）で hisho の項目だと分かる固定名。利用者が自分で入れた項目には触らない
++export const SERVER_NAME = "hisho-bridge";
+ 
+ export type BridgeHandle = { env: Record<string, string>; close(): void };
+-export type AntigravityBridge = { open(a: { agent: string; tools: ToolDef[] }): BridgeHandle };
++// 会話に道具を渡す口。command は、道具を受け取る側（agy・codex）に「橋をどう起こすか」を伝える起動コマンドで、
++// agy には mcp_config.json に、codex には起動引数に書く。
++// register は agy だけに要る（global の設定に書く。codex は起動引数で受け取るので呼ばない＝codex の会話は agy の設定に触らない）
++export type McpBridge = { command: string[]; register(): void; open(a: { agent: string; tools: ToolDef[]; instructions?: string }): BridgeHandle };
+ 
+ export type EndpointOptions = {
+   home: string; // hisho の家（控えを置く）
+   scope: string; // 同じ PC の別のワークスペースと控えがぶつからないようにする印
+-  command: string[]; // agy に登録する起動コマンド（bun と main.ts と antigravity-mcp。版で変わらない形は boot が決める）
+-  configPath?: string; // 省略は ~/.gemini/config/mcp_config.json
++  command: string[]; // 実行体に登録する起動コマンド（bun と main.ts と mcp-bridge。版で変わらない形は boot が決める）
++  configPath?: string; // agy の登録先。省略は ~/.gemini/config/mcp_config.json
+   log?: (s: string) => void;
+ };
+ 
+-type Live = { tools: Map<string, ToolDef> };
++type Live = { tools: Map<string, ToolDef>; instructions: string };
+ 
+ // 道具の入力を、MCP の tools/list が返す JSON Schema にする（SDK の in-process と違い、ここでは自分で作る）
+ function inputSchema(input: z.ZodObject<any>): Record<string, unknown> {
+@@ -63,8 +67,8 @@ function writeRegistration(path: string, entry: unknown) {
+   renameSync(tmp, path);
+ }
+ 
+-export function antigravityBridge(opts: EndpointOptions): AntigravityBridge {
+-  const records = join(opts.home, "antigravity-mcp", opts.scope);
++export function mcpBridge(opts: EndpointOptions): McpBridge {
++  const records = join(opts.home, "mcp", opts.scope);
+   const configPath = opts.configPath ?? join(homedir(), ".gemini", "config", "mcp_config.json");
+   const log = opts.log ?? (() => {});
+   const live = new Map<string, Live>(); // トークン → その会話の道具
+@@ -89,8 +93,9 @@ export function antigravityBridge(opts: EndpointOptions): AntigravityBridge {
+     } catch {
+       return fail("本文を JSON として読めない", 400);
+     }
++    // instructions は道具の使い方の説明。橋が MCP の初期化で返す（Codex はサーバー全体の案内として読む）
+     if (body?.op === "list")
+-      return json({ tools: [...at.tools.values()].map((d) => ({ name: d.name, description: d.description, inputSchema: inputSchema(d.input) })) });
++      return json({ instructions: at.instructions, tools: [...at.tools.values()].map((d) => ({ name: d.name, description: d.description, inputSchema: inputSchema(d.input) })) });
+     if (body?.op === "call") {
+       const d = at.tools.get(String(body.name ?? ""));
+       if (!d) return fail(`道具がない: ${String(body.name ?? "")}`, 404);
+@@ -113,9 +118,11 @@ export function antigravityBridge(opts: EndpointOptions): AntigravityBridge {
+     prepared = true;
+     rmSync(records, { recursive: true, force: true });
+     mkdirSync(records, { recursive: true });
++    // 前の版は控えを antigravity-mcp/ に置いていた。死んだトークンの入ったファイルを残さない
++    rmSync(join(opts.home, "antigravity-mcp"), { recursive: true, force: true });
+   }
+ 
+-  // agy の global の登録。antigravity の会話を最初に起こすときに 1 度だけ書く
++  // agy の global の登録。antigravity の会話を最初に起こすときに 1 度だけ書く（codex は起動引数で渡すので登録は要らない）
+   function register() {
+     if (registered) return;
+     registered = true;
+@@ -127,10 +134,11 @@ export function antigravityBridge(opts: EndpointOptions): AntigravityBridge {
+   }
+ 
+   return {
+-    open({ agent, tools }) {
++    command: opts.command,
++    register,
++    open({ agent, tools, instructions }) {
+       prepare();
+       ensureServer();
+-      register();
+       const token = randomBytes(24).toString("base64url");
+       const file = join(records, `${agent}.json`);
+       const url = `http://127.0.0.1:${port}/`;
+@@ -138,7 +146,7 @@ export function antigravityBridge(opts: EndpointOptions): AntigravityBridge {
+       try {
+         chmodSync(file, 0o600); // Windows では効かないことがある（控えの中身はトークンだけ）
+       } catch {}
+-      live.set(token, { tools: new Map(tools.map((d) => [d.name, d])) });
++      live.set(token, { tools: new Map(tools.map((d) => [d.name, d])), instructions: instructions ?? "" });
+       let closed = false;
+       return {
+         env: { HISHO_MCP_RECORD: file },
+diff --git a/engine/main.ts b/engine/main.ts
+index 143c02ea..ed99f57c 100755
+--- a/engine/main.ts
++++ b/engine/main.ts
+@@ -6,7 +6,7 @@
+  *   hisho send <宛先> [本文…]    外の道具・スクリプトから、エージェントに依頼を送る（lib/boot/send-cmd.ts。data/send/ に置くだけで、届けるのはサーバーの見回り）
+  *   hisho audit [机]    開いているチケット・TODO の点検（tools/review/audit.ts）
+  *   hisho archive <login|image|health|supervise restart|supervise stop>   チャットの保存庫（lib/archive。設定のある PC だけ。ワークスペースは要らない）
+- *   hisho antigravity-mcp   Antigravity（agy）が stdio で起こす橋（lib/adapters/antigravity/mcp-bridge.ts。agy の mcp_config.json から来る。人が使わない）
++ *   hisho mcp-bridge     Antigravity（agy）と Codex（codex）が stdio で起こす橋（lib/mcp/bridge.ts。agy の mcp_config.json と codex の起動引数から来る。人が使わない）
+  *   hisho update [--to <版>|--source <tar.gz>]  Release から入れ直す（入口 install/hisho.cjs が受ける。ここには来ない）
+  *   hisho uninstall     止める・登録を外す（lib/boot/uninstall.ts）。版の写しの削除と案内は入口（install/uninstall.cjs）。ワークスペース・データは消さない
+  * ワークスペースの場所：--workspace <dir> → 環境変数 HISHO_WORKSPACE → hisho init が覚えた場所
+@@ -17,15 +17,16 @@ const argv = Bun.argv.slice(2);
+ const [cmd = ""] = argv;
+ const SERVER_CMDS = ["start", "stop", "restart", "status", "run", "supervise"];
+ const WS_CMDS = [...SERVER_CMDS, "send"]; // ワークスペースが要るもの（send はサーバーを起こさず、待ち行列に置くだけ）
+-const USAGE = "使い方: hisho init [dir] | start | stop | restart | status | run | send <宛先> [本文…] | audit | archive <名前> | antigravity-mcp | update [--to <版>|--source <tar.gz>] | uninstall";
++const USAGE = "使い方: hisho init [dir] | start | stop | restart | status | run | send <宛先> [本文…] | audit | archive <名前> | mcp-bridge | update [--to <版>|--source <tar.gz>] | uninstall";
+ 
+ if (cmd === "init") {
+   const { initCommand } = await import("./lib/boot/init.ts");
+   await initCommand(argv.slice(1));
+-} else if (cmd === "antigravity-mcp") {
+-  // agy が起こす橋。ワークスペースも要らない（控えの場所は環境変数で受け取る）。stdin が閉じるまで戻らない
+-  const { runAntigravityMcp } = await import("./lib/adapters/antigravity/mcp-bridge.ts");
+-  await runAntigravityMcp();
++} else if (cmd === "mcp-bridge" || cmd === "antigravity-mcp") {
++  // agy・codex が起こす橋。ワークスペースも要らない（控えの場所は環境変数で受け取る）。stdin が閉じるまで戻らない。
++  // antigravity-mcp は前の版が mcp_config.json に書いた名前：利用者の設定は hisho の手の外にあり、antigravity の会話を起こすまで書き換わらない
++  const { runMcpBridge } = await import("./lib/mcp/bridge.ts");
++  await runMcpBridge();
+ } else if (cmd === "audit") {
+   await import("./tools/review/audit.ts"); // 机の場所はそちらで決める（ワークスペースが無くても、机を直接渡せば動く）
+ } else if (cmd === "archive") {
+diff --git a/engine/test/antigravity-mcp.test.ts b/engine/test/antigravity-mcp.test.ts
+index 440b581d..8356982c 100644
+--- a/engine/test/antigravity-mcp.test.ts
++++ b/engine/test/antigravity-mcp.test.ts
+@@ -1,5 +1,5 @@
+-// Antigravity の道具の中継（adapters/antigravity の mcp-endpoint と mcp-bridge）の試験。
+-// 橋は本物のプロセスとして起こし（main.ts の antigravity-mcp）、MCP のクライアント（SDK の stdio）で話す。
++// 道具の中継（lib/mcp の endpoint と bridge）の試験。Antigravity と Codex が使う。
++// 橋は本物のプロセスとして起こし（main.ts の mcp-bridge）、MCP のクライアント（SDK の stdio）で話す。
+ // 端点・控え・登録はすべて一時フォルダへ向ける（本物の ~/.gemini と hisho の家には触れない）
+ import "./preload.ts";
+ import { afterAll, describe, expect, test } from "bun:test";
+@@ -9,12 +9,12 @@ import { join } from "node:path";
+ import { z } from "zod";
+ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+-import { antigravityBridge } from "../lib/adapters/antigravity/mcp-endpoint.ts";
++import { mcpBridge } from "../lib/mcp/endpoint.ts";
+ import type { ToolDef } from "../lib/core/ports.ts";
+ 
+ const MAIN = join(import.meta.dir, "..", "main.ts");
+-const CMD = [process.execPath, MAIN, "antigravity-mcp"]; // agy に登録される起動コマンド（本物は boot が版に応じて決める）
+-const root = mkdtempSync(join(tmpdir(), "aw-antigravity-mcp-"));
++const CMD = [process.execPath, MAIN, "mcp-bridge"]; // agy に登録し、codex に -c で渡す起動コマンド（本物は boot が版に応じて決める）
++const root = mkdtempSync(join(tmpdir(), "aw-mcp-bridge-"));
+ afterAll(() => rmSync(root, { recursive: true, force: true }));
+ let seq = 0;
+ const homeOf = () => join(root, `hisho-${++seq}`);
+@@ -31,14 +31,14 @@ const childEnv = (over: Record<string, string>) =>
+ // 橋（別プロセス）を起こしてつなぐ。stderr は親に流さない（MCP の出力と混ぜない）
+ async function connect(recordPath: string) {
+   const client = new Client({ name: "hisho-test", version: "1" });
+-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [MAIN, "antigravity-mcp"], env: childEnv({ HISHO_MCP_RECORD: recordPath }), stderr: "pipe" }));
++  await client.connect(new StdioClientTransport({ command: process.execPath, args: [MAIN, "mcp-bridge"], env: childEnv({ HISHO_MCP_RECORD: recordPath }), stderr: "pipe" }));
+   return client;
+ }
+ 
+ describe("橋とエンジンの端点", () => {
+   test("tools/list は渡した道具の一覧を返し、tools/call はエンジン側の handle に届く", async () => {
+     const home = homeOf();
+-    const bridge = antigravityBridge({ home, scope: "ws", command: CMD, configPath: join(home, "gemini", "mcp_config.json") });
++    const bridge = mcpBridge({ home, scope: "ws", command: CMD, configPath: join(home, "gemini", "mcp_config.json") });
+     const h = bridge.open({ agent: "bob", tools: tools() });
+     const client = await connect(h.env.HISHO_MCP_RECORD);
+     const list = await client.listTools();
+@@ -60,9 +60,19 @@ describe("橋とエンジンの端点", () => {
+     expect(existsSync(h.env.HISHO_MCP_RECORD)).toBe(false); // 閉じた会話の控えは残さない
+   }, 20000);
+ 
++  test("道具の使い方（instructions）は、MCP の初期化で橋が返す（Codex はこれをサーバー全体の案内として読む）", async () => {
++    const home = homeOf();
++    const bridge = mcpBridge({ home, scope: "ws", command: CMD, configPath: join(home, "gemini", "mcp_config.json") });
++    const h = bridge.open({ agent: "bob", tools: tools(), instructions: "道具の使い方の説明" });
++    const client = await connect(h.env.HISHO_MCP_RECORD);
++    expect(client.getInstructions()).toBe("道具の使い方の説明");
++    await client.close();
++    h.close();
++  }, 20000);
++
+   test("違うトークンの橋は道具を呼べない", async () => {
+     const home = homeOf();
+-    const bridge = antigravityBridge({ home, scope: "ws", command: CMD, configPath: join(home, "gemini", "mcp_config.json") });
++    const bridge = mcpBridge({ home, scope: "ws", command: CMD, configPath: join(home, "gemini", "mcp_config.json") });
+     const h = bridge.open({ agent: "bob", tools: tools() });
+     const rec = JSON.parse(readFileSync(h.env.HISHO_MCP_RECORD, "utf8"));
+     writeFileSync(h.env.HISHO_MCP_RECORD, JSON.stringify({ ...rec, token: "0".repeat(32) }));
+@@ -74,10 +84,10 @@ describe("橋とエンジンの端点", () => {
+   test("エンジンを起こし直すとトークンが変わり、前のトークンは通らない", async () => {
+     const home = homeOf();
+     const configPath = join(home, "gemini", "mcp_config.json");
+-    const first = antigravityBridge({ home, scope: "ws", command: CMD, configPath });
++    const first = mcpBridge({ home, scope: "ws", command: CMD, configPath });
+     const a = first.open({ agent: "bob", tools: tools() });
+     const old = JSON.parse(readFileSync(a.env.HISHO_MCP_RECORD, "utf8"));
+-    const second = antigravityBridge({ home, scope: "ws", command: CMD, configPath }); // エンジンの起こし直し（控えを捨てる）
++    const second = mcpBridge({ home, scope: "ws", command: CMD, configPath }); // エンジンの起こし直し（控えを捨てる）
+     const b = second.open({ agent: "bob", tools: tools() });
+     const fresh = JSON.parse(readFileSync(b.env.HISHO_MCP_RECORD, "utf8"));
+     expect(fresh.token).not.toBe(old.token);
+@@ -93,7 +103,7 @@ describe("橋とエンジンの端点", () => {
+ 
+   test("会話が違えば、控えのトークンで返る道具も違う", async () => {
+     const home = homeOf();
+-    const bridge = antigravityBridge({ home, scope: "ws", command: CMD, configPath: join(home, "gemini", "mcp_config.json") });
++    const bridge = mcpBridge({ home, scope: "ws", command: CMD, configPath: join(home, "gemini", "mcp_config.json") });
+     const all = tools();
+     const bob = bridge.open({ agent: "bob", tools: [all[0]] });
+     const alice = bridge.open({ agent: "alice", tools: [all[1]] });
+@@ -109,28 +119,37 @@ describe("橋とエンジンの端点", () => {
+   });
+ 
+   test("控えの場所が無ければ、橋は理由を出して起動しない", () => {
+-    const r = Bun.spawnSync([process.execPath, MAIN, "antigravity-mcp"], { env: childEnv({}), stdin: "ignore", stdout: "pipe", stderr: "pipe" });
++    const r = Bun.spawnSync([process.execPath, MAIN, "mcp-bridge"], { env: childEnv({}), stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+     expect(r.exitCode).toBe(2);
+     expect(r.stderr.toString()).toContain("HISHO_MCP_RECORD");
+   }, 20000);
+ });
+ 
+ describe("global の登録（mcp_config.json）", () => {
++  test("登録は明示的に呼ぶ（codex の会話は、agy の設定に触らない）", () => {
++    const home = homeOf();
++    const configPath = join(home, "gemini", "mcp_config.json");
++    const bridge = mcpBridge({ home, scope: "ws", command: CMD, configPath });
++    bridge.open({ agent: "bob", tools: tools() }).close();
++    expect(existsSync(configPath)).toBe(false);
++  });
++
+   test("hisho の項目だけを書き、利用者の項目とキーはそのまま。同じ中身なら書き直さない", () => {
+     const home = homeOf();
+     const configPath = join(home, "gemini", "mcp_config.json");
+     mkdirSync(join(home, "gemini"), { recursive: true });
+     writeFileSync(configPath, `${JSON.stringify({ mcpServers: { mine: { command: "x", args: ["y"] } }, other: 1 }, null, 2)}\n`);
+-    const bridge = antigravityBridge({ home, scope: "ws", command: CMD, configPath });
+-    bridge.open({ agent: "bob", tools: tools() }).close();
++    const bridge = mcpBridge({ home, scope: "ws", command: CMD, configPath });
++    bridge.register();
+ 
+     const cfg = JSON.parse(readFileSync(configPath, "utf8"));
+     expect(cfg.other).toBe(1);
+     expect(cfg.mcpServers.mine).toEqual({ command: "x", args: ["y"] });
+-    expect(cfg.mcpServers["hisho-bridge"]).toEqual({ command: process.execPath, args: [MAIN, "antigravity-mcp"] });
++    expect(cfg.mcpServers["hisho-bridge"]).toEqual({ command: process.execPath, args: [MAIN, "mcp-bridge"] });
+ 
++    // エンジンを起こし直しても（registered が消えても）、同じ中身なら書かない
+     const before = statSync(configPath, { bigint: true }).mtimeNs;
+-    bridge.open({ agent: "alice", tools: tools() }).close();
++    mcpBridge({ home, scope: "ws", command: CMD, configPath }).register();
+     expect(statSync(configPath, { bigint: true }).mtimeNs).toBe(before);
+   });
+ 
+@@ -140,8 +159,8 @@ describe("global の登録（mcp_config.json）", () => {
+     mkdirSync(join(home, "gemini"), { recursive: true });
+     writeFileSync(configPath, "{ 壊れている");
+     const logs: string[] = [];
+-    const bridge = antigravityBridge({ home, scope: "ws", command: CMD, configPath, log: (s) => void logs.push(s) });
+-    bridge.open({ agent: "bob", tools: tools() }).close();
++    const bridge = mcpBridge({ home, scope: "ws", command: CMD, configPath, log: (s) => void logs.push(s) });
++    bridge.register();
+     expect(readFileSync(configPath, "utf8")).toBe("{ 壊れている");
+     expect(logs.join("\n")).toContain("JSON として読めない");
+   });
+diff --git a/engine/test/boot.test.ts b/engine/test/boot.test.ts
+index 2304babd..d28cb256 100644
+--- a/engine/test/boot.test.ts
++++ b/engine/test/boot.test.ts
+@@ -54,10 +54,11 @@ describe("プロセスの印の範囲（boot/os-host.ts）", () => {
+ });
+ 
+ // ---------------- 層の import の向き ----------------
+-// lib/ 直下の層（core・os・remind・adapters・app・archive・web・boot）が、どの層を読んでよいか。表にない向きは禁止（docs/design.md の層の図と同じ）。
++// lib/ 直下の層（core・os・remind・adapters・mcp・app・archive・web・boot）が、どの層を読んでよいか。表にない向きは禁止（docs/design.md の層の図と同じ）。
+ //   core               core だけ
+ //   os                 os と core/util.ts（置き場所・実行体の命令・画面のファイルは引数で受ける）
+-//   adapters/<実行体>   core と自分のフォルダ
++//   adapters/<実行体>   core・mcp と自分のフォルダ
++//   mcp                core だけ（道具の中継。実行体から道具を渡す端点と橋で、core の ToolDef を外のプロセスに見せる）
+ //   remind             os・remind と core/form.ts（データの形の番号の判定だけ。lib のほかの部品は読まない。node:fs だけ読む）（リマインドの表と見回りの中身。届け先・知らせ・時刻は引数で受ける）
+ //   archive            archive と core/form.ts（同じ）だけ（チャットの保存庫。OS の呼び出しも自分の lib/os で持つ）
+ //   app                core・os・remind・app・archive（adapters・boot・web は読まない。web は下の既知の負債だけ）
+@@ -83,13 +84,14 @@ const layerOf = (r: string) => {
+ const ALLOWED: Record<string, (to: string) => boolean> = {
+   core: (to) => layerOf(to) === "core",
+   os: (to) => layerOf(to) === "os" || to === "core/util.ts",
++  mcp: (to) => layerOf(to) === "core",
+   remind: (to) => ["os", "remind"].includes(layerOf(to)) || to === "core/form.ts",
+   archive: (to) => layerOf(to) === "archive" || to === "core/form.ts",
+   app: (to) => ["core", "os", "remind", "app", "archive"].includes(layerOf(to)),
+   web: (to) => ["core", "app", "web"].includes(layerOf(to)),
+   boot: () => true,
+ };
+-const allowed = (from: string, to: string) => (from.startsWith("adapters/") ? ["core", layerOf(from)].includes(layerOf(to)) : ALLOWED[layerOf(from)](to));
++const allowed = (from: string, to: string) => (from.startsWith("adapters/") ? ["core", "mcp", layerOf(from)].includes(layerOf(to)) : ALLOWED[layerOf(from)](to));
+ 
+ // 既知の負債（直す段取りは docs の arch-review の B1・B2・C1）。直したらここからも消す（古い項目があると下の試験が落ちる）
+ const DEBT = [
+@@ -107,7 +109,7 @@ const edges = ts(LIB).flatMap((f) => importsOf(f).map((t) => ({ from: rel(f), to
+ describe("層の import の向き", () => {
+   test("lib/ 直下は層のフォルダだけ（平らなファイルを残さない）", () => {
+     expect(readdirSync(LIB).filter((n) => !statSync(join(LIB, n)).isDirectory())).toEqual([]);
+-    expect(readdirSync(LIB).sort()).toEqual(["adapters", "app", "archive", "boot", "core", "os", "remind", "web"]);
++    expect(readdirSync(LIB).sort()).toEqual(["adapters", "app", "archive", "boot", "core", "mcp", "os", "remind", "web"]);
+   });
+   test("どの import も、表で許された向きか、既知の負債のどちらか", () => {
+     const bad = edges.filter((e) => !allowed(e.from, e.to) && !DEBT.includes(`${e.from} → ${e.to}`)).map((e) => `${e.from} → ${e.to}`);
+diff --git a/engine/test/codex.test.ts b/engine/test/codex.test.ts
+index bdb7ae77..2dc11b91 100644
+--- a/engine/test/codex.test.ts
++++ b/engine/test/codex.test.ts
+@@ -6,10 +6,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import { PassThrough } from "node:stream";
++import { z } from "zod";
+ import { findCodex } from "../lib/adapters/codex/codex-path.ts";
+ import { codexDefReader } from "../lib/adapters/codex/definition.ts";
+ import { codexDriver } from "../lib/adapters/codex/driver.ts";
+-import type { LaunchSpec, ProcessHost, RuntimeEvent, RuntimeHost, RuntimeSession } from "../lib/core/ports.ts";
++import type { LaunchSpec, ProcessHost, RuntimeEvent, RuntimeHost, RuntimeSession, ToolDef } from "../lib/core/ports.ts";
++import type { McpBridge } from "../lib/mcp/endpoint.ts";
+ 
+ const root = mkdtempSync(join(tmpdir(), "aw-codex-"));
+ afterAll(() => rmSync(root, { recursive: true, force: true }));
+@@ -55,14 +57,15 @@ function fakeOs(killed: string[] = []) {
+   return os;
+ }
+ 
+-function mk(home: string) {
++function mk(home: string, bridge?: McpBridge) {
+   const made: FakeChild[] = [];
+-  const calls: { cmd: string; args: string[]; o: { cwd: string } }[] = [];
++  const calls: { cmd: string; args: string[]; o: { cwd: string; env: NodeJS.ProcessEnv } }[] = [];
+   const killed: string[] = [];
+   const d = codexDriver({
+     homes: () => [home],
+     os: fakeOs(killed),
+     find: () => ({ ok: true, launch: { path: "/usr/local/bin/codex" } }),
++    ...(bridge ? { bridge } : {}),
+     spawn: (cmd, args, o) => {
+       const c = new FakeChild();
+       made.push(c);
+@@ -249,6 +252,82 @@ describe("起こす・送る・出来事に訳す", () => {
+   });
+ });
+ 
++describe("道具（MCP ブリッジ）", () => {
++  const tool = (name: string): ToolDef => ({ name, description: `${name} の説明`, input: z.object({}), handle: async () => ({ text: "" }) });
++  // 偽の橋：開いた会話（渡した道具と使い方）と、閉じられた会話を控える
++  const fakeBridge = (opened: { agent: string; tools: ToolDef[]; instructions?: string }[], closed: string[]): McpBridge => ({
++    command: ["/usr/bin/bun", "/eng/main.ts", "mcp-bridge"],
++    open({ agent, tools, instructions }) {
++      opened.push({ agent, tools, instructions });
++      return { env: { HISHO_MCP_RECORD: `/mcp/${agent}.json` }, close: () => void closed.push(agent) };
++    },
++  });
++  // codex に渡す MCP サーバの設定（-c の組）。控えの場所は引数ではなく環境で渡す
++  const MCP = [
++    "-c", 'mcp_servers.hisho-bridge.command="/usr/bin/bun"',
++    "-c", 'mcp_servers.hisho-bridge.args=["/eng/main.ts","mcp-bridge"]',
++    "-c", 'mcp_servers.hisho-bridge.env_vars=["HISHO_MCP_RECORD"]',
++    "-c", 'mcp_servers.hisho-bridge.default_tools_approval_mode="approve"',
++  ];
++
++  test("道具は MCP サーバとして起動引数で渡す。控えの場所は環境、使い方は MCP の instructions に載せる", () => {
++    const opened: { agent: string; tools: ToolDef[]; instructions?: string }[] = [];
++    const closed: string[] = [];
++    const { d, calls, spec } = mk(homeOf(), fakeBridge(opened, closed));
++    const rt = d.start(spec({ tools: [tool("send"), tool("todo_add")], toolInstructions: "道具の使い方の説明" }), host());
++    rt.send({ id: "d-1", text: "x", fromHuman: true });
++    expect(opened.length).toBe(1); // 会話で 1 回だけ開く
++    expect(opened[0].agent).toBe("bob");
++    expect(opened[0].tools.map((t) => t.name)).toEqual(["send", "todo_add"]);
++    expect(opened[0].instructions).toBe("道具の使い方の説明");
++    expect(calls[0].args).toEqual(["exec", "--json", "--skip-git-repo-check", "-m", "gpt-5-codex", "-c", 'model_reasoning_effort="high"', ...MCP, "-"]);
++    expect(calls[0].o.env.HISHO_MCP_RECORD).toBe("/mcp/bob.json"); // 橋は控えの場所を環境で受け取る
++    rt.close();
++    expect(closed).toEqual(["bob"]); // 終わった会話のトークンは残さない
++  });
++
++  test("続きのターンも、同じ控え・同じ MCP の設定で起こす（控えは会話で 1 つ、プロセスはターンごと）", async () => {
++    const opened: { agent: string; tools: ToolDef[]; instructions?: string }[] = [];
++    const closed: string[] = [];
++    const { d, made, calls, spec } = mk(homeOf(), fakeBridge(opened, closed));
++    const rt = d.start(spec({ tools: [tool("send")] }), host());
++    rt.send({ id: "d-1", text: "1 通目", fromHuman: true });
++    const first = made[0];
++    first.emit(started());
++    first.emit(turnStarted());
++    first.emit(done());
++    await tick();
++    first.exit(0);
++    rt.send({ id: "d-2", text: "2 通目", fromHuman: true });
++    expect(opened.length).toBe(1);
++    expect(calls.length).toBe(2);
++    expect(calls[1].args.join(" ")).toContain('mcp_servers.hisho-bridge.env_vars=["HISHO_MCP_RECORD"]');
++    expect(calls[1].args.slice(-3)).toEqual(["resume", "th-1", "-"]);
++    expect(calls[1].o.env.HISHO_MCP_RECORD).toBe("/mcp/bob.json");
++    rt.close();
++  });
++
++  test("渡す道具が無い会話（spawn の子）は中継しない", () => {
++    const opened: { agent: string; tools: ToolDef[]; instructions?: string }[] = [];
++    const { d, calls, spec } = mk(homeOf(), fakeBridge(opened, []));
++    const rt = d.start(spec(), host()); // tools: []
++    rt.send({ id: "d-1", text: "x", fromHuman: true });
++    expect(opened).toEqual([]);
++    expect(calls[0].args).toEqual(["exec", "--json", "--skip-git-repo-check", "-m", "gpt-5-codex", "-c", 'model_reasoning_effort="high"', "-"]);
++    expect(calls[0].o.env.HISHO_MCP_RECORD).toBeUndefined();
++    rt.close();
++  });
++
++  test("中断でも控えを閉じる（残った codex や橋から道具を呼べない）", async () => {
++    const closed: string[] = [];
++    const { d, spec } = mk(homeOf(), fakeBridge([], closed));
++    const rt = d.start(spec({ tools: [tool("send")] }), host());
++    rt.send({ id: "d-1", text: "x", fromHuman: true });
++    await rt.interrupt();
++    expect(closed).toEqual(["bob"]);
++  });
++});
++
+ describe("続き・止める", () => {
+   test("続きは、前の会話ファイルの thread_id を resume に渡す。無ければ新しい会話として起こし、log に書く", () => {
+     const home = join(root, "agents", "carol");
+diff --git a/engine/test/tool-kits.test.ts b/engine/test/tool-kits.test.ts
+index bfa0a9e6..079c9928 100644
+--- a/engine/test/tool-kits.test.ts
++++ b/engine/test/tool-kits.test.ts
+@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
+ import { existsSync, readFileSync } from "node:fs";
+ import { join } from "node:path";
+ import pkg from "../../package.json" with { type: "json" };
+-import { engineSkillKits, restoreTools, skillRoot, toolRoot, toolsOf, type ToolManifest } from "../lib/app/tool-kits.ts";
++import { engineSkillKits, restoreTools, skillRoot, toolKitsFor, toolRoot, toolRouteOf, toolsOf, type ToolManifest } from "../lib/app/tool-kits.ts";
+ 
+ const M: ToolManifest = { a: { default: true }, b: { default: true }, c: { os: ["win32"] } };
+ 
+@@ -31,6 +31,20 @@ describe("toolsOf", () => {
+   });
+ });
+ 
++describe("道具の渡し方（実行体ごと）", () => {
++  test("claude-code はプラグイン（エンジンのスキルと選んだ道具の根）、antigravity・codex は MCP ブリッジなので根は渡さない", () => {
++    expect(["claude-code", "antigravity", "codex"].map(toolRouteOf)).toEqual(["plugin", "mcp", "mcp"]);
++    expect(toolKitsFor("claude-code", false, ["github-watch"]).map((k) => k.id)).toEqual(["hisho", "github-watch"]);
++    expect(toolKitsFor("claude-code", true, []).map((k) => k.id)).toEqual(["hisho", "hisho-secretary"]);
++    expect(toolKitsFor("antigravity", true, ["github-watch", "render"])).toEqual([]);
++    expect(toolKitsFor("codex", false, ["github-watch"])).toEqual([]);
++  });
++  test("知らない実行体には渡さない（none）", () => {
++    expect(toolRouteOf("nope")).toBe("none");
++    expect(toolKitsFor("nope", false, ["github-watch"])).toEqual([]);
++  });
++});
++
+ describe("本物の一覧（package.json の hisho.tools）", () => {
+   const real = (pkg as any).hisho.tools as ToolManifest;
+   test("既定は github-watch と render。エンジンに組み込まれた clock・chat-archive は、古い定義に書いてあっても黙って外す（誤りにしない）", () => {
