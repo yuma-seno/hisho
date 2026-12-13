@@ -38,7 +38,7 @@ const agentHomes = () => {
 // Antigravity の道具は、エンジンの localhost の端点と、agy が起こす橋（main.ts の antigravity-mcp）で渡す。
 // 控えは同じ PC の別のワークスペースとぶつからないよう、ワークスペースのパスの要約ごとに置く。
 // 登録する起動コマンドは、自動起動と同じく版で変わらない形（版の写しから動いていれば <家>/current）
-const antigravity = antigravityBridge({ home: appHome("hisho"), scope: sha(ROOT), command: currentCommand("antigravity-mcp"), log });
+const antigravity = antigravityBridge({ home: appHome("hisho"), scope: sha(ROOT), workspace: ROOT, command: currentCommand("antigravity-mcp"), log });
 registerDriver(antigravityDriver({ homes: agentHomes, os: processHost, bridge: antigravity }), antigravityDefReader);
 registerDriver(codexDriver({ homes: agentHomes, os: processHost }), codexDefReader);
 
