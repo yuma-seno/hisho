@@ -471,6 +471,8 @@ describe("道具の中継", () => {
     expect(cfg.mcpServers.mine).toEqual({ command: "x", args: ["y"] });
     expect(String(cfg.mcpServers.workspace.args[0])).toContain(join("antigravity", "bridge.ts"));
     expect(cfg.mcpServers.workspace.command).toBeTruthy();
+    // agy の既定は lazy（道具の一覧に並ばない）ので、その会話の道具に eager を付ける
+    expect(cfg.mcpServers.workspace.tools).toEqual({ send: { eager: true }, list_agents: { eager: true } });
 
     // MCP の道具は既定が Ask で headless では承認を取れないので、許可を 1 本だけ足す
     const st = JSON.parse(readFileSync(settingsPath, "utf8"));

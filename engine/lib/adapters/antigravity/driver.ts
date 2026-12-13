@@ -269,12 +269,13 @@ export type AntigravityDeps = { homes: () => string[]; os: ProcessHost; spawn?: 
 
 // ブリッジを起こすコマンド。版の写し（<家>/current）があれば、更新で消えないその道を使う。
 // リポジトリから動かしているとき（current が無い）は、動いている bun と、このモジュールの隣の bridge.ts
-function bridgeCommand(hishoHome: string): Bridge {
+// tools はその会話の道具の名前（登録で eager を付ける。agy の既定は lazy で、道具の一覧に並ばない）
+function bridgeCommand(hishoHome: string, tools: string[]): Bridge {
   const current = join(hishoHome, "current");
   const bun = join(current, "bin", process.platform === "win32" ? "bun.exe" : "bun");
   const bridge = join(current, "engine", "lib", "adapters", "antigravity", "bridge.ts");
-  if (existsSync(bun) && existsSync(bridge)) return { command: bun, args: [bridge] };
-  return { command: process.execPath, args: [fileURLToPath(new URL("./bridge.ts", import.meta.url))] };
+  if (existsSync(bun) && existsSync(bridge)) return { command: bun, args: [bridge], tools };
+  return { command: process.execPath, args: [fileURLToPath(new URL("./bridge.ts", import.meta.url))], tools };
 }
 
 export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
@@ -282,7 +283,6 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
   const find = deps.find ?? (() => findAgy());
   const reads = new Map<string, ReadState>(); // 会話 ID ごとの読み進み（バイト位置）
   const pathOf = (id: string) => findTranscript(deps.homes(), id);
-  let registered: string | null = null; // 中継を登録した hishoHome（同じなら書き直さない）
   return {
     id: "antigravity",
     preflight() {
@@ -313,11 +313,11 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
     },
     release: (id) => void reads.delete(id),
     start(spec, host) {
-      // 道具を渡すなら、agy が起こすブリッジを先に登録する（agy は起動のときに mcp_config.json を読む）
-      if (spec.tools.length && registered !== spec.hishoHome) {
+      // 道具を渡すなら、agy が起こすブリッジを先に登録する（agy は起動のときに mcp_config.json を読む）。
+      // 道具の一覧は会話ごとに違うので、会話を起こすたびに書く（同じ中身なら registerTools が書かない）
+      if (spec.tools.length) {
         try {
-          registerTools(deps.home?.() ?? homedir(), bridgeCommand(spec.hishoHome), (s) => host.log(s));
-          registered = spec.hishoHome;
+          registerTools(deps.home?.() ?? homedir(), bridgeCommand(spec.hishoHome, spec.tools.map((t) => t.name)), (s) => host.log(s));
         } catch (e) {
           host.log(`道具の中継を agy の設定に登録できない: ${String((e as Error)?.message ?? e)}`);
         }

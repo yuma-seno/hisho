@@ -4,12 +4,15 @@
 // 取れないので、~/.gemini/antigravity-cli/settings.json の permissions.allow に mcp(workspace/*) も足す。
 // どちらのファイルも hisho だけのものではない（利用者が agy を対話で使う設定と共有する）。読めないファイルは
 // 書き換えず、理由を log に残して諦める。
+// 道具は既定では lazy で読まれる（agy は道具名だけを system prompt に並べ、呼ぶときは内蔵の call_mcp_tool を
+// 通す）。それだと会話の道具一覧には並ばないので、その会話の道具に eager を付けて、名前と入力を先に登録する
+// （docs/antigravity-verification.md の確認 4）。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 export const SERVER = "workspace"; // 道具の名前空間（claude-code の mcp__workspace__<名前> と揃える）
 export const ALLOW = `mcp(${SERVER}/*)`;
-export type Bridge = { command: string; args: string[] };
+export type Bridge = { command: string; args: string[]; tools?: string[] }; // tools は、その会話の道具の名前
 
 export const mcpConfigIn = (home: string) => join(home, ".gemini", "config", "mcp_config.json");
 export const settingsIn = (home: string) => join(home, ".gemini", "antigravity-cli", "settings.json");
@@ -57,8 +60,11 @@ export function registerTools(home: string, bridge: Bridge, log: (s: string) => 
   const servers: Json = cfg.mcpServers && typeof cfg.mcpServers === "object" ? cfg.mcpServers : (cfg.mcpServers = {});
   const cur = servers[SERVER];
   if (cur && !isBridge(cur)) return log(`MCP の設定（${mcpPath}）の「${SERVER}」は hisho のものではないので、道具の中継を登録しない（名前がぶつかっている）`);
-  // 利用者が足した欄（disabled など）は残す。hisho が決めるのは command と args だけ
-  const next = { ...(cur ?? {}), command: bridge.command, args: bridge.args };
+  // 利用者が足した欄（disabled など）は残す。hisho が決めるのは command と args と tools だけ
+  const next: Json = { ...(cur ?? {}), command: bridge.command, args: bridge.args };
+  // 道具は既定で lazy。会話の道具一覧に並べるため、その会話の道具だけを eager にする（前の会話の名前は残さない）
+  if (bridge.tools?.length) next.tools = Object.fromEntries(bridge.tools.map((n) => [n, { eager: true }]));
+  else delete next.tools;
   if (!cur || JSON.stringify(cur) !== JSON.stringify(next)) {
     servers[SERVER] = next;
     writeJson(mcpPath, cfg);
