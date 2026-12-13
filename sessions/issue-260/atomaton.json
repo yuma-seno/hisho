@@ -339,7 +339,7 @@
     },
     {
       "role": "user",
-      "content": "PR #265: install.ps1 の tar 失敗理由を出す + 配布 tarball から非 ASCII パスを落とす (#260)\n**Labels:** atomaton/in-progress\n**Linked Issue:** #260\n\n/reviewer\n\nPart of #260\n## 何を直すか\n\nWindows で `install.ps1` が `hisho: cannot extract hisho.tar.gz (cut short? try again)` で失敗する問題(#260)への対応。実出力の文字化け(`4譯・html: Invalid empty pathname`)から、非 ASCII の資産名 `4案.html` が Windows の System32 tar.exe で展開に失敗していることが確定しています。\n\n1. **stderr を捨てない**(#261 / PR #263): `install/install.ps1` の `Expand-HishoTar` が tar の stderr を捨てていて失敗理由が分からない状態だったのを直し、tar 自身の出力をエラー文に載せます。検査は `engine/test/installer.test.ts:219`。\n2. **配布物のパスを ASCII に限定**(#262 / PR #264): `dev/release/pack.ts` が、固める前にパス一覧を検査し、非 ASCII のパスがあればファイル名を出して非ゼロで落ちます。既存の非 ASCII 資産は `4案.html` → `4plan.html` に改名し、`deck-making/SKILL.md` の参照も直しました。\n\n## 確かめたこと\n\n- PR head の CI(`atomaton-check`)は success。\n- 全試験 2307 pass / 30 skip / 0 fail(`bun test --isolate`、CI と同じ形)。\n- 非 ASCII パスを含む木での pack は exit 1・stderr に `4案.html` を出すこと、ASCII のみの木では tarball に非 ASCII エントリが 0 件であることを手元で確認。\n- 壊れた tarball を pwsh で渡すと、tar 自身の stderr(`gzip: stdin: not in gzip format` 等)がエラー文に乗ることを確認。\n\n## 残ること(この PR ではできない)\n\n- Windows 実機での再実行によるインストール確認。これは #260 の完了条件で、検査は Linux runner の CI では走りません(PowerShell 5.1 + bsdtar での実測はリリース後の本人確認に委ねます)。\n- リリース(バージョン更新・Release 資産の添付)はこの PR のマージ後に行います。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/49090955919)_\n",
+      "content": "PR #265: install.ps1 の tar 失敗理由を出す + 配布 tarball から非 ASCII パスを落とす (#260)\n**Linked Issue:** #260\n\n/reviewer\n\nPart of #260\n## 何を直すか\n\nWindows で `install.ps1` が `hisho: cannot extract hisho.tar.gz (cut short? try again)` で失敗する問題(#260)への対応。実出力の文字化け(`4譯・html: Invalid empty pathname`)から、非 ASCII の資産名 `4案.html` が Windows の System32 tar.exe で展開に失敗していることが確定しています。\n\n1. **stderr を捨てない**(#261 / PR #263): `install/install.ps1` の `Expand-HishoTar` が tar の stderr を捨てていて失敗理由が分からない状態だったのを直し、tar 自身の出力をエラー文に載せます。検査は `engine/test/installer.test.ts:219`。\n2. **配布物のパスを ASCII に限定**(#262 / PR #264): `dev/release/pack.ts` が、固める前にパス一覧を検査し、非 ASCII のパスがあればファイル名を出して非ゼロで落ちます。既存の非 ASCII 資産は `4案.html` → `4plan.html` に改名し、`deck-making/SKILL.md` の参照も直しました。\n\n## 確かめたこと\n\n- PR head の CI(`atomaton-check`)は success。\n- 全試験 2307 pass / 30 skip / 0 fail(`bun test --isolate`、CI と同じ形)。\n- 非 ASCII パスを含む木での pack は exit 1・stderr に `4案.html` を出すこと、ASCII のみの木では tarball に非 ASCII エントリが 0 件であることを手元で確認。\n- 壊れた tarball を pwsh で渡すと、tar 自身の stderr(`gzip: stdin: not in gzip format` 等)がエラー文に乗ることを確認。\n\n## 残ること(この PR ではできない)\n\n- Windows 実機での再実行によるインストール確認。これは #260 の完了条件で、検査は Linux runner の CI では走りません(PowerShell 5.1 + bsdtar での実測はリリース後の本人確認に委ねます)。\n- リリース(バージョン更新・Release 資産の添付)はこの PR のマージ後に行います。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/49090955919)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-13T09:09:50Z",
@@ -351,7 +351,7 @@
     },
     {
       "role": "user",
-      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-13T09:14:41Z",
@@ -366,7 +366,7 @@
       "content": "```diff\ndiff --git a/base/claude-code/plugins/hisho/skills/deck-making/SKILL.md b/base/claude-code/plugins/hisho/skills/deck-making/SKILL.md\nindex 2c0a1f72..8bc168cc 100644\n--- a/base/claude-code/plugins/hisho/skills/deck-making/SKILL.md\n+++ b/base/claude-code/plugins/hisho/skills/deck-making/SKILL.md\n@@ -62,7 +62,7 @@ description: 顧客や社内の相手に見せる資料（パワポなど）を\n \n ## 4. 4案を並べる HTML（タブ）\n \n-`assets/4案.html` を `secretary/work/<資料名>/4案.html` に写し、`{{...}}` を埋める。案の数だけタブとパネルを増減する（`id` と `aria-controls` を合わせる）。\n+`assets/4plan.html` を `secretary/work/<資料名>/4案.html` に写し、`{{...}}` を埋める。案の数だけタブとパネルを増減する（`id` と `aria-controls` を合わせる）。\n \n - ページ画像は `案A/1.png` のように、4案.html からの相対パスで置く。\n - タブに「本命」「別案」の札と案の名前。おすすめの案のタブに `<span class=\"rec\">おすすめ</span>` を置く（開いたときにその案が出る）。\ndiff --git \"a/base/claude-code/plugins/hisho/skills/deck-making/assets/4\\346\\241\\210.html\" b/base/claude-code/plugins/hisho/skills/deck-making/assets/4plan.html\nsimilarity index 100%\nrename from \"base/claude-code/plugins/hisho/skills/deck-making/assets/4\\346\\241\\210.html\"\nrename to base/claude-code/plugins/hisho/skills/deck-making/assets/4plan.html\ndiff --git a/dev/mutate/cases/installer.ts b/dev/mutate/cases/installer.ts\nindex 2b5a1eaa..b8f247d0 100644\n--- a/dev/mutate/cases/installer.ts\n+++ b/dev/mutate/cases/installer.ts\n@@ -58,7 +58,7 @@ export default {\n     // 404 の文（呼び出し側で分ける）・tar の失敗・PATH を変えても窓へ知らせない\n     m(PS, \"ps1：404 の文を hisho.tar.gz 以外（bun など）にも「まだ版が出ていない」にする\", \"$NotFound = 'not found'\", \"$NotFound = 'no version has been published yet'\"),\n     m(SH, \"sh：404 の文を hisho.tar.gz 以外（bun など）にも「まだ版が出ていない」にする\", '\"${3:-not found} ($1)\"', '\"${3:-no version has been published yet} ($1)\"'),\n-    m(PS, \"ps1：tar が失敗しても進む\", \"if ($LASTEXITCODE -ne 0) { throw \\\"hisho: cannot extract $What\", \"if ($false) { throw \\\"hisho: cannot extract $What\"),\n+    m(PS, \"ps1：tar が失敗しても進む\", \"if ($LASTEXITCODE -eq 0) {\", \"if ($true) {\"),\n     m(PS, \"ps1：窓への知らせを、PATH を変えなかったときも送る\", \"if (Add-HishoPath) { Send-HishoEnvironmentChange }\", \"Add-HishoPath | Out-Null; Send-HishoEnvironmentChange\"),\n     m(SU, \"--bun の版を見ない（古い bun でも置く）\", \"if (given && versionOfBun(c, given) === lock.version) {\", \"if (given) {\"),\n     // bun install・依存\ndiff --git a/dev/release/pack.ts b/dev/release/pack.ts\nindex 3a732b36..c972858b 100644\n--- a/dev/release/pack.ts\n+++ b/dev/release/pack.ts\n@@ -2,6 +2,7 @@\n //   bun dev/release/pack.ts <出力の .tar.gz> [コミット（既定は HEAD）]\n // 入れた後にエンジンが読むものだけを、`hisho/` を頭に付けて git archive で固める（git archive は index の実行権をそのまま持つ）。\n // 入れ役 install.ps1・install.sh は、入れるときに tar.gz の中の install/setup.ts・bun.lock を読む（入れ役自身も Release の資産として別に添える）。\n+// 詰めるパスが ASCII だけでなければ、固める前に失敗する（archivedPaths の下の説明）。\n import { spawnSync } from \"node:child_process\";\n import { resolve } from \"node:path\";\n \n@@ -35,7 +36,27 @@ export const pathspecs = () => [\"--\", ...INCLUDE, ...EXCLUDE.map((e) => `:(exclu\n // git archive の引数（試験が見る）\n export const archiveArgs = (out: string, ref = \"HEAD\") => [\"archive\", \"--format=tar.gz\", `--prefix=${PREFIX}`, \"-o\", out, ref, ...pathspecs()];\n \n+// 配布物のパスは ASCII だけにする。Windows の tar.exe（System32 の bsdtar）は非 ASCII のパスを展開できず、\n+// 入れた人の PC で install.ps1 が落ちる（Issue #260）。警告ではなく失敗にするのは、配布物の品質として約束するため。\n+// 逃し道は無い：通したければ、パスを ASCII に直す。\n+const nonAsciiPaths = (paths: string[]) => paths.filter((p) => /[^\\x00-\\x7f]/.test(p));\n+\n+// アーカイブに入るパス。git archive と同じ ref と pathspec で数える（ls-tree は :(exclude) を扱えないので、空の木との diff で一覧する）。\n+// -z は必須：付けないと git は非 ASCII のパスを 8 進のエスケープで引用符に包み、検査をすり抜ける\n+// （`base/.../4案.html` が \"base/.../4\\346\\241\\210.html\" になる）。\n+export function archivedPaths(ref = \"HEAD\", cwd = ROOT): string[] {\n+  const git = (args: string[], input?: string) => spawnSync(\"git\", args, { cwd, encoding: \"utf8\", input, maxBuffer: 16 * 1024 * 1024 });\n+  const reason = (r: ReturnType<typeof git>) => (r.stderr || String(r.error ?? \"\")).trim();\n+  const empty = git([\"hash-object\", \"-t\", \"tree\", \"--stdin\"], \"\");\n+  if (empty.status !== 0) throw new Error(`空の木を求められない：${reason(empty)}`);\n+  const list = git([\"diff\", \"--name-only\", \"-z\", empty.stdout.trim(), ref, ...pathspecs()]);\n+  if (list.status !== 0) throw new Error(`詰めるパスを読めない：${reason(list)}`);\n+  return list.stdout.split(\"\\0\").filter(Boolean);\n+}\n+\n export function pack(out: string, ref = \"HEAD\", cwd = ROOT): void {\n+  const bad = nonAsciiPaths(archivedPaths(ref, cwd));\n+  if (bad.length) throw new Error(`配布物のパスが ASCII でない（Windows の tar.exe が展開できない）：${bad.join(\"、\")}`);\n   const r = spawnSync(\"git\", archiveArgs(resolve(out), ref), { cwd, encoding: \"utf8\" });\n   if (r.status !== 0) throw new Error(`git archive が通らない：${(r.stderr || String(r.error ?? \"\")).trim()}`);\n }\n@@ -46,6 +67,11 @@ if (import.meta.main) {\n     console.error(\"使い方: bun dev/release/pack.ts <出力の .tar.gz> [コミット]\");\n     process.exit(1);\n   }\n-  pack(out, ref || \"HEAD\", process.cwd());\n+  try {\n+    pack(out, ref || \"HEAD\", process.cwd());\n+  } catch (e: any) {\n+    console.error(e instanceof Error ? e.message : String(e)); // ファイル名を stderr に出す（stack は出さない）\n+    process.exit(1);\n+  }\n   console.log(`${out} を作った`);\n }\ndiff --git a/engine/test/installer.test.ts b/engine/test/installer.test.ts\nindex 0683c0fd..285c5963 100644\n--- a/engine/test/installer.test.ts\n+++ b/engine/test/installer.test.ts\n@@ -32,6 +32,8 @@ const SH = (() => {\n const PS = process.platform === \"win32\" ? Bun.which(\"powershell.exe\") ?? join(process.env.SystemRoot ?? \"C:\\\\Windows\", \"System32\", \"WindowsPowerShell\", \"v1.0\", \"powershell.exe\") : null;\n const shTest = SH ? test : test.skip;\n const psTest = PS && existsSync(PS) ? test : test.skip;\n+// install.ps1 が使うのと同じ tar（Windows の System32\\tar.exe は bsdtar）。tar 自身の文面を試験の中で作るのに使う\n+const TAR = join(process.env.SystemRoot ?? \"C:\\\\Windows\", \"System32\", \"tar.exe\");\n \n // 偽のコマンド（uname・ldd・sysctl）は、シェルの関数で差し替える（関数は PATH より先に使われる）。値は環境変数 FAKE_* で渡す\n const FAKES = [\n@@ -214,7 +216,7 @@ describe(\"install.ps1\", () => {\n     const wrong = \"sha512-\" + createHash(\"sha512\").update(\"hello hishp\").digest(\"base64\");\n     expect(ps(`Test-HishoSha512 '${f}' '${good}'\\nTest-HishoSha512 '${f}' '${wrong}'`).out.split(/\\r?\\n/)).toEqual([\"True\", \"False\"]);\n   });\n-  psTest(\"tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）\", () => {\n+  psTest(\"tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）。理由は tar 自身の出力を添えて出す\", () => {\n     const junk = join(fresh(\"junk\"), \"hisho.tar.gz\");\n     writeFileSync(junk, \"this is not a tarball\");\n     const r = ps(`Expand-HishoTar '${junk}' '${join(fresh(\"dest\"), \"src\")}' 'hisho.tar.gz'\n@@ -222,6 +224,20 @@ Write-Output 'went-on'`);\n     expect(r.status).not.toBe(0);\n     expect(r.err).toContain(\"cannot extract hisho.tar.gz\");\n     expect(r.out).not.toContain(\"went-on\");\n+    // 何と言うかは tar に決めさせる（bsdtar と GNU tar で文面が違うので、決め打ちにしない）。同じ失敗を tar にもう一度起こし、\n+    // その最初の 1 行がエラー文に含まれることを見る（含まれなければ、tar の stderr を捨てている）。\n+    // PowerShell は長いエラー文を折り返すことがあるので、空白の入り方は問わない\n+    const dest = join(fresh(\"dest-said\"), \"src\");\n+    mkdirSync(dest, { recursive: true });\n+    const said = spawnSync(TAR, [\"-xzf\", junk, \"-C\", dest, \"--strip-components=1\"], { encoding: \"utf8\" });\n+    expect(said.status).not.toBe(0);\n+    const reason = (said.stderr ?? \"\")\n+      .split(/\\r?\\n/)\n+      .map((l) => l.trim())\n+      .find((l) => l);\n+    expect(reason).toBeTruthy();\n+    const flat = (s: string) => s.replace(/\\s+/g, \" \");\n+    expect(flat(r.err)).toContain(flat(reason!));\n   });\n   psTest(\"HTTP 404 の文は呼び出し側で変わる：hisho.tar.gz は「まだ版が出ていない」、それ以外は「無い」だけ。つながらないときは理由を出して止まる（プロキシは OS の設定に任せ、-Proxy は渡さない）\", async () => {\n     await with404(async (url) => {\ndiff --git a/engine/test/release-pack.test.ts b/engine/test/release-pack.test.ts\nindex 121bf0e7..f7984470 100644\n--- a/engine/test/release-pack.test.ts\n+++ b/engine/test/release-pack.test.ts\n@@ -4,10 +4,10 @@\n import \"./preload.ts\";\n import { afterAll, describe, expect, test } from \"bun:test\";\n import { spawnSync } from \"node:child_process\";\n-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from \"node:fs\";\n+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from \"node:fs\";\n import { tmpdir } from \"node:os\";\n-import { join, resolve } from \"node:path\";\n-import { EXCLUDE, INCLUDE, PREFIX, pack, pathspecs } from \"../../dev/release/pack.ts\";\n+import { dirname, join, resolve } from \"node:path\";\n+import { EXCLUDE, INCLUDE, PREFIX, archivedPaths, pack, pathspecs } from \"../../dev/release/pack.ts\";\n \n const ROOT = resolve(import.meta.dir, \"..\", \"..\");\n const TAR = process.platform === \"win32\" ? join(process.env.SystemRoot ?? \"C:\\\\Windows\", \"System32\", \"tar.exe\") : \"tar\";\n@@ -16,8 +16,8 @@ const hasGit = git(\"rev-parse\", \"--git-dir\").status === 0;\n const made: string[] = [];\n afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));\n \n-// 追跡しているファイルのうち、詰める一覧に当たるもの\n-const packed = () => git(\"ls-files\", ...pathspecs()).stdout.split(\"\\n\").filter(Boolean);\n+// 追跡しているファイルのうち、詰める一覧に当たるもの。-z は必須：付けないと git は非 ASCII のパスを引用符と 8 進のエスケープで返す\n+const packed = () => git(\"ls-files\", \"-z\", ...pathspecs()).stdout.split(\"\\0\").filter(Boolean);\n \n describe(\"config.yaml：2 段の配線\", () => {\n   const cfg = Bun.YAML.parse(readFileSync(join(ROOT, \".github\", \"atomaton\", \"config.yaml\"), \"utf8\")) as any;\n@@ -114,6 +114,10 @@ describe.skipIf(!hasGit)(\"tar.gz に詰めるもの\", () => {\n     for (const p of [...INCLUDE, ...EXCLUDE.filter((e) => !e.startsWith(\"*\"))]) expect(tracked.some((f) => f === p || f.startsWith(`${p}/`))).toBe(true);\n   });\n \n+  test(\"アーカイブに入る一覧は、pathspec で集めた一覧と同じ（空の木との diff で数えている）\", () => {\n+    expect(archivedPaths(\"HEAD\", ROOT).sort()).toEqual(packed().sort());\n+  });\n+\n   test(\"固めた tar.gz：頭が hisho/ で、入れ役が見る 5 つがあり、エンジンの入口が（外の部品を除いて）つながる\", () => {\n     const dir = mkdtempSync(join(tmpdir(), \"release-pack-\"));\n     made.push(dir);\n@@ -132,3 +136,51 @@ describe.skipIf(!hasGit)(\"tar.gz に詰めるもの\", () => {\n     expect(b.status).toBe(0);\n   });\n });\n+\n+// 非 ASCII のパスは配布しない（Windows の tar.exe が展開できない。Issue #260・#262）。\n+// ダミーのリポジトリを 1 つ作り、詰める一覧に当たるファイル名だけを変えて、通る場合と落ちる場合を見る。\n+describe.skipIf(!hasGit)(\"非 ASCII のパス\", () => {\n+  const dummy = (name: string) => {\n+    const dir = mkdtempSync(join(tmpdir(), \"release-pack-\"));\n+    made.push(dir);\n+    const repo = join(dir, \"repo\");\n+    // 詰める一覧（INCLUDE）の名前はどれも実在させる：git archive は 1 つでも当たらない pathspec があると落ちる\n+    for (const f of [\"package.json\", \"bun.lock\", \"LICENSE\", \"install/setup.ts\", \"engine/main.ts\", \"tools/render/cli.ts\", \"base/common/AGENTS.md\", `base/assets/${name}`]) {\n+      mkdirSync(dirname(join(repo, f)), { recursive: true });\n+      writeFileSync(join(repo, f), \"\");\n+    }\n+    const g = (...a: string[]) => spawnSync(\"git\", [\"-c\", \"user.email=t@example.com\", \"-c\", \"user.name=t\", \"-c\", \"commit.gpgsign=false\", ...a], { cwd: repo, encoding: \"utf8\" });\n+    for (const a of [[\"init\", \"-q\"], [\"add\", \"-A\"], [\"commit\", \"-qm\", \"dummy\"]]) expect(g(...a).status).toBe(0);\n+    return { dir, repo, g };\n+  };\n+\n+  test(\"非 ASCII のパスが入っていたら pack は落ち、作りかけの tar.gz も残さない\", () => {\n+    const { dir, repo } = dummy(\"4案.html\");\n+    const out = join(dir, \"hisho.tar.gz\");\n+    expect(() => pack(out, \"HEAD\", repo)).toThrow(/4案\\.html/);\n+    expect(existsSync(out)).toBe(false);\n+  });\n+\n+  test(\"pack.ts は非 ASCII のパスを名指して非ゼロで終わる（stderr にファイル名）\", () => {\n+    const { dir, repo } = dummy(\"4案.html\");\n+    const r = spawnSync(process.execPath, [join(ROOT, \"dev\", \"release\", \"pack.ts\"), join(dir, \"hisho.tar.gz\")], { cwd: repo, encoding: \"utf8\" });\n+    expect(r.status).not.toBe(0);\n+    expect(r.stderr).toContain(\"4案.html\");\n+  });\n+\n+  test(\"見るのは ref の中（作業ツリーではない）：非 ASCII を消した後の HEAD は通り、消す前の ref は落ちる\", () => {\n+    const { dir, repo, g } = dummy(\"4案.html\");\n+    const first = g(\"rev-parse\", \"HEAD\").stdout.trim();\n+    expect(g(\"rm\", \"-q\", \"base/assets/4案.html\").status).toBe(0);\n+    expect(g(\"commit\", \"-qm\", \"消した\").status).toBe(0);\n+    pack(join(dir, \"head.tar.gz\"), \"HEAD\", repo);\n+    expect(() => pack(join(dir, \"first.tar.gz\"), first, repo)).toThrow(/4案\\.html/);\n+  });\n+\n+  test(\"ASCII だけなら今までどおり pack は通り、そのパスが tar.gz に入る\", () => {\n+    const { dir, repo } = dummy(\"4plan.html\");\n+    const out = join(dir, \"hisho.tar.gz\");\n+    pack(out, \"HEAD\", repo);\n+    expect(spawnSync(TAR, [\"-tzf\", out], { encoding: \"utf8\" }).stdout).toContain(\"hisho/base/assets/4plan.html\");\n+  });\n+});\ndiff --git a/install/install.ps1 b/install/install.ps1\nindex 7a5460e9..b7052678 100644\n--- a/install/install.ps1\n+++ b/install/install.ps1\n@@ -72,12 +72,23 @@ function Test-HishoSha512($File, $Want) {\n   return ($got -ceq $Want)\n }\n \n+# tar says why it failed on stderr and nowhere else, so it is captured here instead of being left to the console:\n+# when tar fails the reason is part of the message, and when it succeeds the lines are shown on stderr as before.\n+# $ErrorActionPreference is Continue inside this function only: 2>&1 turns every stderr line into an error record,\n+# and a warning on stderr must not end the install just because the caller's session has set Stop.\n function Expand-HishoTar($Tar, $Dest, $What) {\n   $exe = Join-Path $env:SystemRoot 'System32\\tar.exe'\n   if (-not (Test-Path -LiteralPath $exe)) { $exe = 'tar.exe' }\n   New-Item -ItemType Directory -Force -Path $Dest | Out-Null\n-  & $exe -xzf $Tar -C $Dest --strip-components=1\n-  if ($LASTEXITCODE -ne 0) { throw \"hisho: cannot extract $What (cut short? try again)\" }\n+  $ErrorActionPreference = 'Continue'\n+  $lines = @(& $exe -xzf $Tar -C $Dest --strip-components=1 2>&1 | ForEach-Object { \"$_\".Trim() } | Where-Object { $_ })\n+  if ($LASTEXITCODE -eq 0) {\n+    foreach ($line in $lines) { $Host.UI.WriteErrorLine($line) }\n+    return\n+  }\n+  $why = $lines -join ' / '\n+  if (-not $why) { $why = 'tar said nothing' }\n+  throw \"hisho: cannot extract $What (cut short? try again): $why\"\n }\n \n # Send-HishoEnvironmentChange: tells open windows that the environment changed (WM_SETTINGCHANGE), so new terminals see the new PATH.\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-13T09:14:59Z",
+        "created_at": "2026-12-13T09:15:33Z",
         "event_type": "pr_diff",
         "id": "pr-265-diff",
         "layer": "github-context",
@@ -442,11 +442,11 @@
           }
         }
       ],
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7669595000,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7669595000
+      },
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
@@ -547,14 +547,172 @@
       "role": "tool",
       "content": "{\"number\":266,\"url\":\"https://github.com/yuma-seno/hisho/pull/266\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "call_cd16857f34e34cf88c3890e6"
+    },
+    {
+      "role": "user",
+      "content": "PR #266: 版を 0.8.2 に上げて Issue #260 の修正を配る\n**Labels:** atomaton/in-progress\n**Linked Issue:** #260\n\n/reviewer\n\nPart of #260\n## 何をするか\n\n`package.json` の `version` を 0.8.1 → 0.8.2 に上げます。docs/development.md の決まりどおり、マージで deploy がタグ `v0.8.2` と Release を作り、`hisho.tar.gz`・`install.ps1`・`install.sh` が添付されます。\n\n## 目的\n\nIssue #260。Windows で install.ps1 が非 ASCII パス(`4案.html`)の展開に失敗する不具合の修正(PR #265、main `5670944`)を利用者に届けるためのリリースです。完了条件は本人の Windows で v0.8.2 のインストールが通ることで、Release 作成後に @yuma-seno に再実行を頼みます。\n\n## 確かめたこと\n\n- main が `5670944`(PR #265 のマージ)に更新されていることを確認。修正本体はここに載っており、この PR は版の数字だけを変えます。\n- `docs/development.md:7` の版の上げ方に沿っている(根の package.json の version を PR で上げるだけ)。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/49091520195)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T09:16:04Z",
+        "event_type": "pr_opened",
+        "id": "pr-266",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T09:19:45Z",
+        "event_type": "issue_comment",
+        "id": 7669644022,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/package.json b/package.json\nindex 4c89a6e6..9d470ab4 100644\n--- a/package.json\n+++ b/package.json\n@@ -1,6 +1,6 @@\n {\n   \"name\": \"hisho\",\n-  \"version\": \"0.8.1\",\n+  \"version\": \"0.8.2\",\n   \"description\": \"hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り・HTML の撮影）\",\n   \"author\": \"yuma-seno\",\n   \"license\": \"MIT\",\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-13T09:20:02Z",
+        "event_type": "pr_diff",
+        "id": "pr-266-diff",
+        "layer": "github-context",
+        "sha": "98ac8ce2",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "PR #266 は main にマージされました（`merged: true`、親 #260 の atomaton が再開しています）。差分は `package.json` の版 1 行だけで、`docs/development.md:7` の決まりどおりです。\n\n#260 の受け入れ基準の状態:\n\n- **tar が失敗したとき、エラー文に tar 自身の出力が入る** — main に載っています（#261 / PR #263、`install/install.ps1:84-91`）。\n- **配布物のパスが ASCII だけ** — main に載っています（#262 / PR #264、`dev/release/pack.ts:58` が固める前に落ちる。`publish` もこの `pack` を通ります）。\n- **リリース** — このマージで deploy が `v0.8.2` を打ちます。ただし `hisho.tar.gz`・`install.ps1`・`install.sh` が付いた Release は、マージ後に走る deploy の release 段（`dev/release/release.ts:64-105`）が緑になってからです。落ちたら下書きとタグを消して再実行する決まりです（`docs/development.md:9`）。\n- **本人の Windows で v0.8.2 のインストールが通る** — まだ満たしていません。Release が出た後に実際の Windows で再実行してもらう必要があり、この run からは確認できません。親 #260 が公開後に本人へ頼む段取りです。\n\n<details><summary>中身の確認と、確かめられなかったこと</summary>\n\n- 版を書いてある場所は `package.json:3` だけでした。リポジトリ全体を `0.8.1`/`0.8.2` で検索して残るのは vendored の mermaid の無関係な文字列だけです。`bun.lock` の `workspaces` は `name` だけで `version` を持たないので、manifest とロックは食い違いません。\n- head（`atomaton/issue-260`）の `atomaton-check` は success。`config.yaml` の `checks.jobs` は `secrets` と `test`（`bun test --isolate …`）の 2 本です。\n- `tag` 段は `v0.8.2` のタグが無く、最新 Release が `v0.8.1` なので、より大きい版として通ります（`dev/release/release.ts:43-61`）。\n- この run にはシェルが無いため、`bun test` も `release.ts` も自分では流していません。上の「success」は GitHub の check run の結論で、リリース段の成否はマージ後の Actions が決めます。\n</details>\n\n\n---\n_Tokens: 568414 total (562585 prompt + 5829 completion, 544412 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/49091838498) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 1 refused or errored tool call._",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T09:20:02Z",
+        "event_type": "pr_comment",
+        "id": 7669647908,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_9ada6f973088420c99f83956",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\":\"v0.8.2\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "[{\"name\":\"plan-deploy\",\"status\":\"in_progress\",\"conclusion\":null,\"html_url\":\"https://github.com/yuma-seno/hisho/actions/runs/49092051404/job/151010574099\"},{\"name\":\"dispatch-new-tags\",\"status\":\"in_progress\",\"conclusion\":null,\"html_url\":\"https://github.com/yuma-seno/hisho/actions/runs/49091995967/job/151010535606\"},{\"name\":\"deploy (tag)\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/yuma-seno/hisho/actions/runs/49091995967/job/151010460190\"},{\"name\":\"run\",\"status\":\"in_progress\",\"conclusion\":null,\"html_url\":\"https://github.com/yuma-seno/hisho/actions/runs/49092002142/job/151010420807\"},{\"name\":\"plan-deploy\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/yuma-seno/hisho/actions/runs/49091995967/job/151010403353\"}]",
+      "tool_call_id": "call_9ada6f973088420c99f83956"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_6a78d5bdf1f647ab97aa1766",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"sleep 90\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":90179}",
+      "tool_call_id": "call_6a78d5bdf1f647ab97aa1766"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_3fc67254d67f43529d65f298",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\":\"v0.8.2\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "[{\"name\":\"dispatch-new-tags\",\"status\":\"completed\",\"conclusion\":\"skipped\",\"html_url\":\"https://github.com/yuma-seno/hisho/actions/runs/49092051404/job/151010775162\"},{\"name\":\"deploy (release)\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/yuma-seno/hisho/actions/runs/49092051404/job/151010680207\"},{\"name\":\"plan-deploy\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/yuma-seno/hisho/actions/runs/49092051404/job/151010574099\"},{\"name\":\"dispatch-new-tags\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/yuma-seno/hisho/actions/runs/49091995967/job/151010535606\"},{\"name\":\"deploy (tag)\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/yuma-seno/hisho/actions/runs/49091995967/job/151010460190\"},{\"name\":\"run\",\"status\":\"in_progress\",\"conclusion\":null,\"html_url\":\"https://github.com/yuma-seno/hisho/actions/runs/49092002142/job/151010420807\"},{\"name\":\"plan-deploy\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/yuma-seno/hisho/actions/runs/49091995967/job/151010403353\"}]",
+      "tool_call_id": "call_3fc67254d67f43529d65f298"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_f2aecc147116494a84c9607b",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"curl -s https://api.github.com/repos/yuma-seno/hisho/releases/latest | grep -E '\\\"tag_name\\\"|\\\"name\\\":' | head -5; curl -s https://api.github.com/repos/yuma-seno/hisho/releases/latest | grep browser_download_url\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool blocked by hook '/home/runner/work/_temp/atomaton-machinery/.github/atomaton-runtime/tools/hooks/shell-guard.ts': Command blocked by shell guard: curl is disabled. Use fetch, which returns the page as text. (attempted: curl -s https://api.github.com/repos/yuma-seno/hisho/releases/latest | grep -E '\"tag_name\"|\"name\":' | head -5; curl -s h)",
+      "tool_call_id": "call_f2aecc147116494a84c9607b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_599078f55c9e4100bf17d800",
+          "type": "function",
+          "function": {
+            "name": "fetch",
+            "arguments": "{\"url\":\"https://api.github.com/repos/yuma-seno/hisho/releases/latest\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\n  \"url\": \"https://api.github.com/repos/yuma-seno/hisho/releases/480253865\",\n  \"assets_url\": \"https://api.github.com/repos/yuma-seno/hisho/releases/480253865/assets\",\n  \"upload_url\": \"https://uploads.github.com/repos/yuma-seno/hisho/releases/480253865/assets{?name,label}\",\n  \"html_url\": \"https://github.com/yuma-seno/hisho/releases/tag/v0.8.2\",\n  \"id\": 480253865,\n  \"author\": {\n    \"login\": \"github-actions[bot]\",\n    \"id\": 41898282,\n    \"node_id\": \"MDM6Qm90NDE4OTgyODI=\",\n    \"avatar_url\": \"https://avatars.githubusercontent.com/in/15368?v=4\",\n    \"gravatar_id\": \"\",\n    \"url\": \"https://api.github.com/users/github-actions%5Bbot%5D\",\n    \"html_url\": \"https://github.com/apps/github-actions\",\n    \"followers_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/followers\",\n    \"following_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}\",\n    \"gists_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}\",\n    \"starred_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}\",\n    \"subscriptions_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/subscriptions\",\n    \"organizations_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/orgs\",\n    \"repos_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/repos\",\n    \"events_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}\",\n    \"received_events_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/received_events\",\n    \"type\": \"Bot\",\n    \"user_view_type\": \"public\",\n    \"site_admin\": false\n  },\n  \"node_id\": \"RE_kwDOWCo1o84coBep\",\n  \"tag_name\": \"v0.8.2\",\n  \"target_commitish\": \"main\",\n  \"name\": \"v0.8.2\",\n  \"draft\": false,\n  \"immutable\": false,\n  \"prerelease\": false,\n  \"created_at\": \"2026-12-13T09:19:39Z\",\n  \"updated_at\": \"2026-12-13T09:20:55Z\",\n  \"published_at\": \"2026-12-13T09:20:55Z\",\n  \"assets\": [\n    {\n      \"url\": \"https://api.github.com/repos/yuma-seno/hisho/releases/assets/873902219\",\n      \"id\": 873902219,\n      \"node_id\": \"RA_kwDOWCo1o840FrCL\",\n      \"name\": \"hisho.tar.gz\",\n      \"label\": \"\",\n      \"uploader\": {\n        \"login\": \"github-actions[bot]\",\n        \"id\": 41898282,\n        \"node_id\": \"MDM6Qm90NDE4OTgyODI=\",\n        \"avatar_url\": \"https://avatars.githubusercontent.com/in/15368?v=4\",\n        \"gravatar_id\": \"\",\n        \"url\": \"https://api.github.com/users/github-actions%5Bbot%5D\",\n        \"html_url\": \"https://github.com/apps/github-actions\",\n        \"followers_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/followers\",\n        \"following_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}\",\n        \"gists_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}\",\n        \"starred_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}\",\n        \"subscriptions_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/subscriptions\",\n        \"organizations_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/orgs\",\n        \"repos_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/repos\",\n        \"events_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}\",\n        \"received_events_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/received_events\",\n        \"type\": \"Bot\",\n        \"user_view_type\": \"public\",\n        \"site_admin\": false\n      },\n      \"content_type\": \"application/x-gtar\",\n      \"state\": \"uploaded\",\n      \"size\": 2481632,\n      \"digest\": \"sha256:5d1217425ec50fc6743c38e60ce2022afd8052122ba3149c3ee1f36e73c472dc\",\n      \"download_count\": 0,\n      \"created_at\": \"2026-12-13T09:20:54Z\",\n      \"updated_at\": \"2026-12-13T09:20:55Z\",\n      \"browser_download_url\": \"https://github.com/yuma-seno/hisho/releases/download/v0.8.2/hisho.tar.gz\"\n    },\n    {\n      \"url\": \"https://api.github.com/repos/yuma-seno/hisho/releases/assets/873902217\",\n      \"id\": 873902217,\n      \"node_id\": \"RA_kwDOWCo1o840FrCJ\",\n      \"name\": \"install.ps1\",\n      \"label\": \"\",\n      \"uploader\": {\n        \"login\": \"github-actions[bot]\",\n        \"id\": 41898282,\n        \"node_id\": \"MDM6Qm90NDE4OTgyODI=\",\n        \"avatar_url\": \"https://avatars.githubusercontent.com/in/15368?v=4\",\n        \"gravatar_id\": \"\",\n        \"url\": \"https://api.github.com/users/github-actions%5Bbot%5D\",\n        \"html_url\": \"https://github.com/apps/github-actions\",\n        \"followers_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/followers\",\n        \"following_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}\",\n        \"gists_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}\",\n        \"starred_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}\",\n        \"subscriptions_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/subscriptions\",\n        \"organizations_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/orgs\",\n        \"repos_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/repos\",\n        \"events_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}\",\n        \"received_events_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/received_events\",\n        \"type\": \"Bot\",\n        \"user_view_type\": \"public\",\n        \"site_admin\": false\n      },\n      \"content_type\": \"application/x-powershell\",\n      \"state\": \"uploaded\",\n      \"size\": 9150,\n      \"digest\": \"sha256:80e7f148de3e8b30223653d5831cb87f810095d5acf39d6233a0ce0167db0a6f\",\n      \"download_count\": 0,\n      \"created_at\": \"2026-12-13T09:20:54Z\",\n      \"updated_at\": \"2026-12-13T09:20:55Z\",\n      \"browser_download_url\": \"https://github.com/yuma-seno/hisho/releases/download/v0.8.2/install.ps1\"\n    },\n    {\n      \"url\": \"https://api.github.com/repos/yuma-seno/hisho/releases/assets/873902213\",\n      \"id\": 873902213,\n      \"node_id\": \"RA_kwDOWCo1o840FrCF\",\n      \"name\": \"install.sh\",\n      \"label\": \"\",\n      \"uploader\": {\n        \"login\": \"github-actions[bot]\",\n        \"id\": 41898282,\n        \"node_id\": \"MDM6Qm90NDE4OTgyODI=\",\n        \"avatar_url\": \"https://avatars.githubusercontent.com/in/15368?v=4\",\n        \"gravatar_id\": \"\",\n        \"url\": \"https://api.github.com/users/github-actions%5Bbot%5D\",\n        \"html_url\": \"https://github.com/apps/github-actions\",\n        \"followers_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/followers\",\n        \"following_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}\",\n        \"gists_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}\",\n        \"starred_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}\",\n        \"subscriptions_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/subscriptions\",\n        \"organizations_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/orgs\",\n        \"repos_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/repos\",\n        \"events_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}\",\n        \"received_events_url\": \"https://api.github.com/users/github-actions%5Bbot%5D/received_events\",\n        \"type\": \"Bot\",\n        \"user_view_type\": \"public\",\n        \"site_admin\": false\n      },\n      \"content_type\": \"application/x-shellscript\",\n      \"state\": \"uploaded\",\n      \"size\": 6042,\n      \"digest\": \"sha256:8069bfea4612e5b89dbbb4a45be2d36501e4423fbc08488c0b8ede622246931c\",\n      \"download_count\": 0,\n      \"created_at\": \"2026-12-13T09:20:54Z\",\n      \"updated_at\": \"2026-12-13T09:20:55Z\",\n      \"browser_download_url\": \"https://github.com/yuma-seno/hisho/releases/download/v0.8.2/install.sh\"\n    }\n  ],\n  \"tarball_url\": \"https://api.github.com/repos/yuma-seno/hisho/tarball/v0.8.2\",\n  \"zipball_url\": \"https://api.github.com/repos/yuma-seno/hisho/zipball/v0.8.2\",\n\n\n[Showing the first 7881 of 8489 characters. The whole response is saved at /tmp/atomaton-workspace/fetch/api.github.com-repos-yuma-seno-hisho-releases-latest-25eb407086ef.txt, 152 lines: continue with read(path: \"/tmp/atomaton-workspace/fetch/api.github.com-repos-yuma-seno-hisho-releases-latest-25eb407086ef.txt:150\"), or read from near the end of the file when the end is what you want.]",
+      "tool_call_id": "call_599078f55c9e4100bf17d800"
+    },
+    {
+      "role": "assistant",
+      "content": "修正の配布が完了しました。Release **v0.8.2** が発行され、`hisho.tar.gz`・`install.ps1`・`install.sh` が添付されています(deploy (release) は success)。残る完了条件は「本人の Windows で再実行してインストールが通ること」だけなので、@yuma-seno にお願いします。\n\n<details><summary>ここまでに確定したこと</summary>\n\n- **原因**： 非 ASCII の資産名 `base/claude-code/plugins/hisho/skills/deck-making/assets/4案.html` が、Windows の System32 tar.exe で展開に失敗する(実出力 `4譯・html: Invalid empty pathname`)。\n- **修正 1**(#261 / PR #263): `install/install.ps1` の `Expand-HishoTar` が tar の stderr を捨てていたのを直し、失敗理由がエラー文に載るようになった。\n- **修正 2**(#262 / PR #264): 資産を `4plan.html` に改名(参照側の `deck-making/SKILL.md` も追随)、`dev/release/pack.ts` が固める前に非 ASCII パスを名指して落ちる検査を追加。今後配布物に非 ASCII パスが入ることはできない。\n- **配布**： PR #266 で版を 0.8.2 に上げてマージ、deploy がタグ `v0.8.2` を打ち Release を発行した。CI(`atomaton-check`)は success。\n\n</details>\n\n**お願い**: お手元の Windows で v0.8.2 のインストールを再実行してください。通ればこの Issue の完了条件を満たします。万一落ちた場合は、今の `install.ps1` は tar 自身の stderr をエラー文に載せるので、出力に実際の失敗理由が出ます — その文をこの Issue に貼ってもらえれば次の調査に入ります。\n\n@yuma-seno Windows での再実行をお願いします。結果が通ればこの Issue を閉じて構いません。",
+      "reasoning_content": "Release v0.8.2 published with all three assets. Verify no non-ASCII paths in tarball? Could fetch tarball but heavy; pack check guarantees it. Now the remaining criterion is the user's Windows re-run — hand to @yuma-seno. End with a mention as the call.",
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7669683138,
+        "agent": "atomaton"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 9,
+      "event_count": 13,
       "session_number": "260",
-      "snapshot_hash": "767841623b06858328fc0c158f29a339b40284cfa93a2bf9f8538aa6f3b7868a",
+      "snapshot_hash": "909d36fd807647164c20781c3e7fa12de626d79272d3d34ab184a8c163675636",
       "type": "issue",
       "version": 1
     }
@@ -623,6 +781,27 @@
         }
       },
       "started": "2026-12-13T09:15:27Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-13T09:22:35Z",
+      "ended_because": "completed",
+      "iterations": 6,
+      "loop_recoveries": 0,
+      "messages": 70,
+      "seconds": 120,
+      "server_calls": {
+        "github": {
+          "get_check_runs": 2
+        },
+        "shell": {
+          "bash": 2
+        },
+        "web": {
+          "fetch": 1
+        }
+      },
+      "started": "2026-12-13T09:20:35Z"
     }
   ]
 }
