@@ -1,0 +1,7 @@
+[31;1mException: [0m/home/runner/work/hisho/hisho/install/install.ps1:91[0m
+[31;1m[0m[36;1mLine |[0m
+[31;1m[0m[36;1m[36;1m  91 | [0m   [36;1mthrow "hisho: cannot extract $What (cut short? try again): $why"[0m
+[31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m     | [31;1m   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m[31;1m[31;1m[36;1m     | [31;1mhisho: cannot extract hisho.tar.gz (cut short? try again): gzip: stdin:[0m
+[31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m[31;1m[31;1m[36;1m[31;1m[36;1m     | [31;1mnot in gzip format / tar: Child returned status 1 / tar: Error is not[0m
+[31;1m[0m[36;1m[36;1m[0m[36;1m[0m[36;1m[31;1m[31;1m[36;1m[31;1m[36;1m[31;1m[36;1m     | [31;1mrecoverable: exiting now[0m
