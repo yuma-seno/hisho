@@ -67,10 +67,11 @@ describe("サーバーを起こす環境変数（boot/env.ts）", () => {
 });
 
 // ---------------- 層の import の向き ----------------
-// lib/ 直下の層（core・os・remind・adapters・app・archive・web・boot）が、どの層を読んでよいか。表にない向きは禁止（docs/design.md の層の図と同じ）。
+// lib/ 直下の層（core・os・remind・adapters・mcp・app・archive・web・boot）が、どの層を読んでよいか。表にない向きは禁止（docs/design.md の層の図と同じ）。
 //   core               core だけ
 //   os                 os と core/util.ts（置き場所・実行体の命令・画面のファイルは引数で受ける）
-//   adapters/<実行体>   core と自分のフォルダ
+//   adapters/<実行体>   core・mcp と自分のフォルダ
+//   mcp                core だけ（道具の中継。実行体から道具を渡す端点と橋で、core の ToolDef を外のプロセスに見せる）
 //   remind             os・remind と core/form.ts（データの形の番号の判定だけ。lib のほかの部品は読まない。node:fs だけ読む）（リマインドの表と見回りの中身。届け先・知らせ・時刻は引数で受ける）
 //   archive            archive と core/form.ts（同じ）だけ（チャットの保存庫。OS の呼び出しも自分の lib/os で持つ）
 //   app                core・os・remind・app・archive（adapters・boot・web は読まない。web は下の既知の負債だけ）
@@ -96,13 +97,14 @@ const layerOf = (r: string) => {
 const ALLOWED: Record<string, (to: string) => boolean> = {
   core: (to) => layerOf(to) === "core",
   os: (to) => layerOf(to) === "os" || to === "core/util.ts",
+  mcp: (to) => layerOf(to) === "core",
   remind: (to) => ["os", "remind"].includes(layerOf(to)) || to === "core/form.ts",
   archive: (to) => layerOf(to) === "archive" || to === "core/form.ts",
   app: (to) => ["core", "os", "remind", "app", "archive"].includes(layerOf(to)),
   web: (to) => ["core", "app", "web"].includes(layerOf(to)),
   boot: () => true,
 };
-const allowed = (from: string, to: string) => (from.startsWith("adapters/") ? ["core", layerOf(from)].includes(layerOf(to)) : ALLOWED[layerOf(from)](to));
+const allowed = (from: string, to: string) => (from.startsWith("adapters/") ? ["core", "mcp", layerOf(from)].includes(layerOf(to)) : ALLOWED[layerOf(from)](to));
 
 // 既知の負債（直す段取りは docs の arch-review の B1・B2・C1）。直したらここからも消す（古い項目があると下の試験が落ちる）
 const DEBT = [
@@ -120,7 +122,7 @@ const edges = ts(LIB).flatMap((f) => importsOf(f).map((t) => ({ from: rel(f), to
 describe("層の import の向き", () => {
   test("lib/ 直下は層のフォルダだけ（平らなファイルを残さない）", () => {
     expect(readdirSync(LIB).filter((n) => !statSync(join(LIB, n)).isDirectory())).toEqual([]);
-    expect(readdirSync(LIB).sort()).toEqual(["adapters", "app", "archive", "boot", "core", "os", "remind", "web"]);
+    expect(readdirSync(LIB).sort()).toEqual(["adapters", "app", "archive", "boot", "core", "mcp", "os", "remind", "web"]);
   });
   test("どの import も、表で許された向きか、既知の負債のどちらか", () => {
     const bad = edges.filter((e) => !allowed(e.from, e.to) && !DEBT.includes(`${e.from} → ${e.to}`)).map((e) => `${e.from} → ${e.to}`);

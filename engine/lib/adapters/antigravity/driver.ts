@@ -1,7 +1,8 @@
 // Antigravity CLI（agy）で会話を動かす実行体（RuntimeDriver）。
 // 1 会話 1 プロセスで agy を起こし、stdin に user イベントを書く。stdout の stream-json を核の出来事に訳す。
 // 会話の写しは hisho 自前の JSONL（transcript.ts）に残し、次は --conversation で続きから開く。
-// hisho の道具は、このプロセスの中ではなく、agy が stdio で起こす橋（mcp-bridge.ts）から localhost の端点（mcp-endpoint.ts）に届く。
+// hisho の道具は、このプロセスの中ではなく、agy が stdio で起こす橋（lib/mcp/bridge.ts）から localhost の端点（lib/mcp/endpoint.ts）に届く
+// （渡し方は MCP ブリッジ。プラグイン（LaunchSpec.toolKits の根）は agy に渡す口が無いので渡さない。どれがどの実行体かは app/tool-kits.ts の toolRouteOf）。
 // 会話ごとのトークンで結び付けるので、agy や橋が名乗る名前では道具を選べない
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -10,9 +11,9 @@ import { join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { fileURLToPath } from "node:url";
 import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from "../../core/ports.ts";
+import type { BridgeHandle, McpBridge } from "../../mcp/endpoint.ts";
 import { findAgy, type AgyResult } from "./agy-path.ts";
 import { EFFORTS, MODEL_RE, type AntigravityConfig } from "./definition.ts";
-import type { AntigravityBridge, BridgeHandle } from "./mcp-endpoint.ts";
 import { agyConversationIn, appendLine, findTranscript, newReadState, readTranscript as readConv, seenInTranscript, transcriptIn, type ReadState } from "./transcript.ts";
 
 
@@ -75,12 +76,15 @@ class AgySession implements RuntimeSession {
     spawnFn: SpawnFn,
     os: ProcessHost,
     find: () => AgyResult,
-    bring: AntigravityBridge | undefined,
+    bring: McpBridge | undefined,
   ) {
     const id = spec.sessionId ?? "";
     this.path = transcriptIn(spec.agentHome, id);
     this.procs = os.group(spec.agent);
-    // 道具の中継：この会話に結び付いた端点と控えをエンジンに立ててもらい、控えの場所を agy（と、agy が起こす橋）に渡す
+    // 道具の中継：この会話に結び付いた端点と控えをエンジンに立ててもらい、控えの場所を agy（と、agy が起こす橋）に渡す。
+    // agy は橋の起動コマンドを global の設定から読むので、起こす前に 1 度書いてもらう（codex は起動引数で受け取るので要らない）
+    bring?.register();
+    // 道具の使い方は本文の前置きで届けるので、MCP の instructions には載せない（agy がそれを見せるか分からず、二重になる）
     this.bridge = bring?.open({ agent: spec.agent, tools: spec.tools }) ?? null;
     const cfg = (spec.driverConfig ?? {}) as AntigravityConfig;
     const args = ["--input-format", "stream-json", "--output-format", "stream-json"];
@@ -286,8 +290,8 @@ class AgySession implements RuntimeSession {
 // ---------------- ドライバー ----------------
 
 // エージェントの家（会話ファイルを探す順）と OS の口は組み立てる側（boot）が渡す。
-// bridge は、この会話の道具を見せるエンジン側の端点（mcp-endpoint.ts）。渡さなければ道具の中継はしない
-export type AntigravityDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => AgyResult; bridge?: AntigravityBridge };
+// bridge は、この会話の道具を見せるエンジン側の端点（lib/mcp/endpoint.ts）。渡さなければ道具の中継はしない
+export type AntigravityDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => AgyResult; bridge?: McpBridge };
 
 export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
   const spawnFn: SpawnFn = deps.spawn ?? ((cmd, args, o) => spawn(cmd, args, o));

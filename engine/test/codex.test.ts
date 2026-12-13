@@ -6,10 +6,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
+import { z } from "zod";
 import { findCodex } from "../lib/adapters/codex/codex-path.ts";
 import { codexDefReader } from "../lib/adapters/codex/definition.ts";
 import { codexDriver } from "../lib/adapters/codex/driver.ts";
-import type { LaunchSpec, ProcessHost, RuntimeEvent, RuntimeHost, RuntimeSession } from "../lib/core/ports.ts";
+import type { LaunchSpec, ProcessHost, RuntimeEvent, RuntimeHost, RuntimeSession, ToolDef } from "../lib/core/ports.ts";
+import type { McpBridge } from "../lib/mcp/endpoint.ts";
 
 const root = mkdtempSync(join(tmpdir(), "aw-codex-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -55,14 +57,15 @@ function fakeOs(killed: string[] = []) {
   return os;
 }
 
-function mk(home: string) {
+function mk(home: string, bridge?: McpBridge) {
   const made: FakeChild[] = [];
-  const calls: { cmd: string; args: string[]; o: { cwd: string } }[] = [];
+  const calls: { cmd: string; args: string[]; o: { cwd: string; env: NodeJS.ProcessEnv } }[] = [];
   const killed: string[] = [];
   const d = codexDriver({
     homes: () => [home],
     os: fakeOs(killed),
     find: () => ({ ok: true, launch: { path: "/usr/local/bin/codex" } }),
+    ...(bridge ? { bridge } : {}),
     spawn: (cmd, args, o) => {
       const c = new FakeChild();
       made.push(c);
@@ -246,6 +249,82 @@ describe("起こす・送る・出来事に訳す", () => {
     const items = d.readTranscript("conv-1", undefined, { label: "ボブ", labelOf: (n: string) => n }).items;
     expect(items.map((i) => i.text)).toEqual(["x", "日本語の本文です"]); // 送った本文も同じファイルに残る
     rt.close();
+  });
+});
+
+describe("道具（MCP ブリッジ）", () => {
+  const tool = (name: string): ToolDef => ({ name, description: `${name} の説明`, input: z.object({}), handle: async () => ({ text: "" }) });
+  // 偽の橋：開いた会話（渡した道具と使い方）と、閉じられた会話を控える
+  const fakeBridge = (opened: { agent: string; tools: ToolDef[]; instructions?: string }[], closed: string[]): McpBridge => ({
+    command: ["/usr/bin/bun", "/eng/main.ts", "mcp-bridge"],
+    open({ agent, tools, instructions }) {
+      opened.push({ agent, tools, instructions });
+      return { env: { HISHO_MCP_RECORD: `/mcp/${agent}.json` }, close: () => void closed.push(agent) };
+    },
+  });
+  // codex に渡す MCP サーバの設定（-c の組）。控えの場所は引数ではなく環境で渡す
+  const MCP = [
+    "-c", 'mcp_servers.hisho-bridge.command="/usr/bin/bun"',
+    "-c", 'mcp_servers.hisho-bridge.args=["/eng/main.ts","mcp-bridge"]',
+    "-c", 'mcp_servers.hisho-bridge.env_vars=["HISHO_MCP_RECORD"]',
+    "-c", 'mcp_servers.hisho-bridge.default_tools_approval_mode="approve"',
+  ];
+
+  test("道具は MCP サーバとして起動引数で渡す。控えの場所は環境、使い方は MCP の instructions に載せる", () => {
+    const opened: { agent: string; tools: ToolDef[]; instructions?: string }[] = [];
+    const closed: string[] = [];
+    const { d, calls, spec } = mk(homeOf(), fakeBridge(opened, closed));
+    const rt = d.start(spec({ tools: [tool("send"), tool("todo_add")], toolInstructions: "道具の使い方の説明" }), host());
+    rt.send({ id: "d-1", text: "x", fromHuman: true });
+    expect(opened.length).toBe(1); // 会話で 1 回だけ開く
+    expect(opened[0].agent).toBe("bob");
+    expect(opened[0].tools.map((t) => t.name)).toEqual(["send", "todo_add"]);
+    expect(opened[0].instructions).toBe("道具の使い方の説明");
+    expect(calls[0].args).toEqual(["exec", "--json", "--skip-git-repo-check", "-m", "gpt-5-codex", "-c", 'model_reasoning_effort="high"', ...MCP, "-"]);
+    expect(calls[0].o.env.HISHO_MCP_RECORD).toBe("/mcp/bob.json"); // 橋は控えの場所を環境で受け取る
+    rt.close();
+    expect(closed).toEqual(["bob"]); // 終わった会話のトークンは残さない
+  });
+
+  test("続きのターンも、同じ控え・同じ MCP の設定で起こす（控えは会話で 1 つ、プロセスはターンごと）", async () => {
+    const opened: { agent: string; tools: ToolDef[]; instructions?: string }[] = [];
+    const closed: string[] = [];
+    const { d, made, calls, spec } = mk(homeOf(), fakeBridge(opened, closed));
+    const rt = d.start(spec({ tools: [tool("send")] }), host());
+    rt.send({ id: "d-1", text: "1 通目", fromHuman: true });
+    const first = made[0];
+    first.emit(started());
+    first.emit(turnStarted());
+    first.emit(done());
+    await tick();
+    first.exit(0);
+    rt.send({ id: "d-2", text: "2 通目", fromHuman: true });
+    expect(opened.length).toBe(1);
+    expect(calls.length).toBe(2);
+    expect(calls[1].args.join(" ")).toContain('mcp_servers.hisho-bridge.env_vars=["HISHO_MCP_RECORD"]');
+    expect(calls[1].args.slice(-3)).toEqual(["resume", "th-1", "-"]);
+    expect(calls[1].o.env.HISHO_MCP_RECORD).toBe("/mcp/bob.json");
+    rt.close();
+  });
+
+  test("渡す道具が無い会話（spawn の子）は中継しない", () => {
+    const opened: { agent: string; tools: ToolDef[]; instructions?: string }[] = [];
+    const { d, calls, spec } = mk(homeOf(), fakeBridge(opened, []));
+    const rt = d.start(spec(), host()); // tools: []
+    rt.send({ id: "d-1", text: "x", fromHuman: true });
+    expect(opened).toEqual([]);
+    expect(calls[0].args).toEqual(["exec", "--json", "--skip-git-repo-check", "-m", "gpt-5-codex", "-c", 'model_reasoning_effort="high"', "-"]);
+    expect(calls[0].o.env.HISHO_MCP_RECORD).toBeUndefined();
+    rt.close();
+  });
+
+  test("中断でも控えを閉じる（残った codex や橋から道具を呼べない）", async () => {
+    const closed: string[] = [];
+    const { d, spec } = mk(homeOf(), fakeBridge([], closed));
+    const rt = d.start(spec({ tools: [tool("send")] }), host());
+    rt.send({ id: "d-1", text: "x", fromHuman: true });
+    await rt.interrupt();
+    expect(closed).toEqual(["bob"]);
   });
 });
 

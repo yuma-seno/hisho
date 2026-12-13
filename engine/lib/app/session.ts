@@ -17,7 +17,7 @@ import { paused, setPaused } from "./pause.ts";
 import { flush, isNewer, rec, save, saveSoon } from "./record.ts";
 import { recordLimits, recordUsage } from "./spend.ts";
 import { toolDefsFor, toolInstructions } from "./tool-context.ts";
-import { engineSkillKits, toolRoot } from "./tool-kits.ts";
+import { toolKitsFor } from "./tool-kits.ts";
 import { log } from "../core/util.ts";
 import { pushNotifier } from "../web/push-notifier.ts";
 
@@ -100,6 +100,7 @@ const env: DeliveryEnv = {
   paused,
   launchSpec: (s) => {
     const def = agents.get(s.agent)!; // open() で、定義があることを確かめてある
+    const runtime = def.runtime ?? DEFAULT_RUNTIME;
     return {
       cwd: ROOT,
       instructions: appendFor(s, def),
@@ -107,7 +108,8 @@ const env: DeliveryEnv = {
       effort: def.effort,
       tools: toolDefsFor(s),
       toolInstructions: toolInstructions(s.agent === SECRETARY),
-      toolKits: [...engineSkillKits(s.agent === SECRETARY), ...def.tools.map((id) => ({ id, root: toolRoot(id) }))],
+      // 渡す根（スキル・道具）は、プラグインの口がある実行体だけ。Antigravity・Codex は道具を MCP ブリッジで受け取る
+      toolKits: toolKitsFor(runtime, s.agent === SECRETARY, def.tools),
       memoryDir: memoryDir(ROOT),
       agentHome: agentDir(s.agent),
       hishoHome: appHome("hisho"),
