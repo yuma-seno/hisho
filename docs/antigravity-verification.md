@@ -398,3 +398,10 @@ git -C "$REPO" status --short
 控えが無かった（`settings.json` が元から無かった）ときは、足した 3 つを手で消します。`allowNonWorkspaceAccess` と `permissions.deny` の 2 本、`permissions.allow` の `mcp(agy-check/*)` です。
 
 `git status` が何も出さなければ片付けは済んでいます。この手順書はコードを変えません。
+
+## 確認 4 の判定基準（実機で分かったこと）
+
+`init.tools` は、モデルに渡る道具の一覧ではありません。実機（#229）では、`init.tools` に `mcp_workspace_*` が
+無い会話で、モデル自身が「`workspace` の道具は `mcp_workspace_list_agents`・`mcp_workspace_send` として
+直接登録されている」と答えました。判定は `init.tools` ではなく、モデルに `mcp_workspace_<名前>` を名指しで
+呼ばせて、返りを見て行います。
