@@ -12,7 +12,8 @@ import { dirname, join } from "node:path";
 
 export const SERVER = "workspace"; // 道具の名前空間（claude-code の mcp__workspace__<名前> と揃える）
 export const ALLOW = `mcp(${SERVER}/*)`;
-export type Bridge = { command: string; args: string[]; tools?: string[] }; // tools は、その会話の道具の名前
+// tools は、その会話の道具の名前。env は、その会話のブリッジに渡す口（agy は登録の env を子に注入する）
+export type Bridge = { command: string; args: string[]; tools?: string[]; env?: Record<string, string> };
 
 export const mcpConfigIn = (home: string) => join(home, ".gemini", "config", "mcp_config.json");
 export const settingsIn = (home: string) => join(home, ".gemini", "antigravity-cli", "settings.json");
@@ -60,11 +61,14 @@ export function registerTools(home: string, bridge: Bridge, log: (s: string) => 
   const servers: Json = cfg.mcpServers && typeof cfg.mcpServers === "object" ? cfg.mcpServers : (cfg.mcpServers = {});
   const cur = servers[SERVER];
   if (cur && !isBridge(cur)) return log(`MCP の設定（${mcpPath}）の「${SERVER}」は hisho のものではないので、道具の中継を登録しない（名前がぶつかっている）`);
-  // 利用者が足した欄（disabled など）は残す。hisho が決めるのは command と args と tools だけ
+  // 利用者が足した欄（disabled など）は残す。hisho が決めるのは command と args と tools と env（口の場所だけ）
   const next: Json = { ...(cur ?? {}), command: bridge.command, args: bridge.args };
   // 道具は既定で lazy。会話の道具一覧に並べるため、その会話の道具だけを eager にする（前の会話の名前は残さない）
   if (bridge.tools?.length) next.tools = Object.fromEntries(bridge.tools.map((n) => [n, { eager: true }]));
   else delete next.tools;
+  // 口の場所は、agy の親の env ではなく登録の env で渡す（agy が自分の env を子に写すかは未確認のまま。
+  // 登録の env は agy が子に注入する、と仕様に書かれている）。利用者の env は残す
+  if (bridge.env) next.env = { ...(cur?.env && typeof cur.env === "object" ? cur.env : {}), ...bridge.env };
   if (!cur || JSON.stringify(cur) !== JSON.stringify(next)) {
     servers[SERVER] = next;
     writeJson(mcpPath, cfg);

@@ -309,8 +309,11 @@ cd "$B"; agy -p "agy-check の ping を 1 回呼んでください。" --output-
     headless では承認を取れないためです（確認 1）。
 - agy はそのコマンドを子のプロセスとして起こし、stdio で MCP を話します。その子（ブリッジ）は、env `HISHO_AGY_MCP`
   が指すファイルからエンジンの中継の口（127.0.0.1 の TCP）を読み、道具の一覧と、道具の呼び出しだけをエンジンに写します。
-- agy が自分の env を MCP サーバの子に渡す見込みは高い（確認 1 でサーバを `bun …` と PATH の名前で起こして動いている）が、
-  hisho が足す `HISHO_AGY_MCP` が同じように渡るかは、**まだ実機で確かめていません。** ここが落ちると、ブリッジは口を見つけられません。
+- 口の場所は、**登録の `env` に書きます**（`mcpServers.workspace.env.HISHO_AGY_MCP`）。agy は登録の `env` を子に
+  注入する、と仕様に書かれています。agy が自分の env を子に写すかは未確認なので、そちらには頼りません。
+- ブリッジは、起こされたときに 1 行を `<OS の一時ディレクトリ>/hisho-agy-bridge.log` に残します
+  （`<時刻> pid=<pid> env=yes|no`）。agy は子の stderr を hisho の記録に残さないので、これが「起こされていない」と
+  「起こされたが口を渡されていない」を分ける唯一の手がかりです。
 
 ### 道具の読み込み方（lazy と eager）
 
@@ -340,11 +343,14 @@ hisho は登録に `tools.<名前>.eager` を書くので、その会話の道�
 - **`init.tools` に `mcp_workspace_*` が無いが、`~/.gemini/antigravity-cli/mcp/workspace/` に schema がある** → 中継は届いていて、
   道具が lazy のまま（eager が効いていない）。登録の `tools` を見てください。道具は `call_mcp_tool`（ServerName は
   `workspace`、ToolName は `send` など）でも呼べます。
-- **`init.tools` にも schema のフォルダにも何も無い** → ブリッジが繋がっていません。次の 3 つを順に見ます。
-  - エージェントの記録に `hisho の道具の中継: HISHO_AGY_MCP が無い` → agy が env を子に渡していません。口を渡す別の方法
-    （登録の `env` に書く、など）が要ります。#229 に書いてください。
-  - 記録に `中継の口の場所（…）を読めない` → エンジンの口が開いていません。hisho のサーバーの記録を見てください。
-  - 記録に `エンジンの中継に繋がらない` → 口はあるが繋がらない。別のプロセスが port を使っているか、環境が口を塞いでいます。
+- **`init.tools` にも schema のフォルダにも何も無い** → ブリッジが繋がっていません。`<一時ディレクトリ>/hisho-agy-bridge.log`
+  を見て分けます。
+  - **行が無い** → agy が MCP のサーバを起こしていません（stream モードでは MCP を読まない）。この場合、中継は
+    成立しません。#229 に出力を貼って閉じてください。
+  - **`env=no` がある** → 起こされてはいるが、口を渡されていません。登録の `env` が読まれているか
+    （`mcp_config.json` の `workspace.env.HISHO_AGY_MCP`）を見てください。
+  - **`env=yes` がある** → 起こされて口も渡っているのに繋がらない。エンジンの記録（`server.log`）の
+    `hisho の道具の中継:` の行を見てください（口が閉じている・port が塞がっている等）。
 - **道具は載っているが、呼ぶと断られる** → 許可。`agy` の `/permissions` を開き、`mcp(workspace/*)` が読まれているか、
   `settings.json` にその 1 行があるかを見ます。
 
