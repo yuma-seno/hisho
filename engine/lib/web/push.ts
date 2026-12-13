@@ -11,7 +11,7 @@ export type PushSub = { endpoint: string; keys: { p256dh: string; auth: string }
 type Store = { vapid: { publicKey: string; privateJwk: any }; subs: PushSub[] };
 
 const FILE = join(DATA, "push.json");
-const SUBJECT = "mailto:claude-workspace@example.invalid"; // VAPID の連絡先（必須だが、ここでは使われない。本人のアドレスは外に出さない）
+const SUBJECT = "https://github.com/yuma-seno/hisho"; // VAPID の連絡先（RFC 8292 が求める連絡先。本人のアドレスは外に出さないので、hisho の頁にする）
 
 const b64u = (b: Buffer | Uint8Array) => Buffer.from(b).toString("base64url");
 const unb64u = (s: string) => Buffer.from(s, "base64url");

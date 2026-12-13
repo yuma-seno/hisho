@@ -1,4 +1,4 @@
-// 会話（1 エージェントに 1 本）をつなぐ所：核（core/delivery.ts の Sess）に、実行体（adapters/claude-code）・定義・記録・画面・通知をつなぐ。
+// 会話（1 エージェントに 1 本）をつなぐ所：核（core/delivery.ts の Sess）に、実行体（adapters。どれを使うかはエージェントの runtime が決める）・定義・記録・画面・通知をつなぐ。
 // 会話の中身（配達・失敗・閉じる判定）は核にある。ここは、会話を取り出す・作り直す・しまう・中継する・利用枠を取る
 import { randomUUID } from "node:crypto";
 import { agents, defHash, defRel, labelOf, registerRuntime, secretaryBaseOpenPath, type Agent } from "./agents.ts";
@@ -259,7 +259,7 @@ export async function refreshUsage(force = false) {
   changed();
 }
 
-// 前のサーバーが残した Claude Code を止める（起動時。Windows はジョブが止めているので、たいてい何もいない）
+// 前のサーバーが残した実行体のプロセスを止める（起動時。Windows はジョブが止めているので、たいてい何もいない）
 export function killLeftover(agent: string) {
   const r = rec(agent);
   driverOf(r.runtime)?.reap({ pid: r.pid, sessionId: r.id }); // 残したのは、その会話を作った実行体

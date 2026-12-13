@@ -34,7 +34,7 @@ const segsOf = (p: string) =>
 // 段の並び（どこかに続けて現れれば断る。部分文字列では比べない）
 const SEQS = [
   ".ssh", ".gnupg", "appdata/roaming/gnupg", ".aws", ".azure", ".azd", ".kube", ".docker/config.json", ".fx", ".terraform.d", "appdata/roaming/gcloud",
-  ".codex/auth.json", ".gemini", "github-copilot", "filezilla", ".cargo/credentials", ".cargo/credentials.toml", "nuget/nuget.config", ".m2/settings.xml", ".config/git/credentials",
+  ".codex/auth.json", ".codex/sessions", ".gemini", "github-copilot", "filezilla", ".cargo/credentials", ".cargo/credentials.toml", "nuget/nuget.config", ".m2/settings.xml", ".config/git/credentials",
   "github cli", "devtunnels", "microsoft/credentials", "microsoft/protect", "microsoft/vault", "microsoft/usersecrets",
   "tokenbroker", "oneauth", "identitycache", ".identityservice", "user data", "mozilla/firefox/profiles", "dbeaverdata", "storageexplorer",
   "appdata/roaming/mysql", "windows/powershell/psreadline", "appdata/local/chat-archive", "appdata/local/hisho/chat-archive",
@@ -51,6 +51,11 @@ const ENV_SAMPLE = /^\.env\.(example|sample|template)$/; // 見本は鍵が入�
 const BACKUP_EXTS = new Set(["bak", "old", "orig", "backup", "tmp", "copy"]); // x.pem.old のように、写しの印の 1 つ前が鍵の拡張子なら断る
 const EXTS = new Set(["pem", "key", "pfx", "p12", "p8", "ppk", "jks", "keystore", "kdbx", "ovpn", "tfvars"]);
 
+// 打った文の履歴を家に残す実行体（Claude Code・Codex の history.jsonl。Antigravity の家 .gemini は丸ごと断る）
+// 断らないもの：.codex/config.toml（鍵は隣の auth.json にあり、そちらは断る）と、hisho がエージェントの家に置く会話の写し
+// （secretary/codex/… は .claude/projects と同じく画面で開ける。実行体の家の写しは断る）
+const HISTORY_HOMES = new Set([".claude", ".codex"]);
+
 export function isSecretPath(p: string): boolean {
   const segs = segsOf(p);
   for (const seq of SEQS) for (let i = 0; i + seq.length <= segs.length; i++) if (seq.every((s, k) => segs[i + k] === s)) return true;
@@ -59,7 +64,7 @@ export function isSecretPath(p: string): boolean {
   if (NAMES.has(name) || (NAME_STARTS.some((s) => name.startsWith(s)) && !ENV_SAMPLE.test(name)) || NAME_HAS.some((s) => name.includes(s))) return true;
   if ((name.startsWith(".") && name.includes("_history")) || name === "consolehost_history.txt") return true; // .python_history・PowerShell の履歴。notes_history.md などは通す
   if (name.endsWith(".env") || (name.startsWith("client_secret") && name.includes(".json"))) return true;
-  if (name === "history.jsonl" && segs.at(-2) === ".claude") return true;
+  if (name === "history.jsonl" && HISTORY_HOMES.has(segs.at(-2) ?? "")) return true;
   const parts = name.split(".");
   const last = parts.at(-1)!;
   return (parts.length >= 2 && EXTS.has(last)) || (parts.length >= 3 && BACKUP_EXTS.has(last) && EXTS.has(parts.at(-2)!)); // x.pem・x.pem.old は断る。notes.key.md は通す
