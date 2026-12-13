@@ -21,8 +21,10 @@ const text = (e: unknown) => String((e as Error)?.message ?? e);
 
 // agy の道具一覧での名前の付け方（実機で確認）。これを書かないと、モデルは `send` を探して見つけられない
 const NAMING =
-  "このサーバーの道具は、agy の道具一覧では `mcp_workspace_<名前>` として並ぶ（`send` なら `mcp_workspace_send`、" +
-  "`list_agents` なら `mcp_workspace_list_agents`）。素の名前で見つからないときは、頭に `mcp_workspace_` を付けた名前で呼ぶ。";
+  "このサーバーの道具は、agy の道具一覧では `mcp_workspace_<名前>` として直接並ぶ（`send` なら `mcp_workspace_send`、" +
+  "`list_agents` なら `mcp_workspace_list_agents`）。素の名前で見つからないときは、頭に `mcp_workspace_` を付けた名前で呼ぶ。" +
+  "もし `mcp_workspace_` の名前が見つからないときは、agy 内蔵の `call_mcp_tool` に ServerName `workspace`・" +
+  "ToolName には素の名前（`send` など）を渡して呼ぶ。";
 
 export class McpRelay {
   readonly file: string; // エンジンが口の場所（port）を書くファイル。agy の env（HISHO_AGY_MCP）でブリッジに渡す
@@ -30,6 +32,7 @@ export class McpRelay {
   private described: Described[];
   private sockets = new Set<Socket>();
   private queues = new WeakMap<Socket, Promise<void>>(); // 同じ繋ぎの呼び出しは、届いた順に 1 つずつ返す
+  private instructions: string; // agy に渡す指示文（hisho の指示文＋agy の道具名の対応）
 
   constructor(
     private tools: ToolDef[],
