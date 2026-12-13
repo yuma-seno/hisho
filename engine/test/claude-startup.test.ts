@@ -227,6 +227,15 @@ describe("起動のときの知らせ（reportClaude）", () => {
     await reportClaude({ ...e.o, need: { needed: () => claudeNeeded([], list) } }); // エージェントは誰も claude-code を使わない
     expect(e.a.calls).toEqual([]); // [異常] は出ない
   });
+
+  test("claude が見つかっていても、claude-code を使う筋が無ければ版を確かめない（ほかの実行体で動く PC に、claude の版の知らせを出さない）", async () => {
+    let ran = 0;
+    const e = mkEnv(FOUND, async () => (ran++, "1.0.0")); // 古い版を返す。確かめていれば知らせが出る
+    await reportClaude({ ...e.o, need: { needed: () => false } });
+    expect(ran).toBe(0);
+    expect(e.told).toEqual([]);
+    expect(e.a.calls).toEqual([]); // 見つかっているので [異常] も出さない
+  });
 });
 
 describe("claude --version を動かす（runVersion）", () => {

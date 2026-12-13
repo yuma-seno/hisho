@@ -7,6 +7,7 @@ import { currentCommandFor, selfCommand } from "../lib/boot/self-cmd.ts";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { SCOPE, killWorkspace, processHost } from "../lib/boot/os-host.ts";
+import { RUNTIME_ENV_RULES, cleanEnv } from "../lib/boot/env.ts";
 import { TAG_ENV, inScope, tagOf } from "../lib/os/proc.ts";
 
 describe("自分を起こす命令（boot/self-cmd.ts）", () => {
@@ -50,6 +51,18 @@ describe("プロセスの印の範囲（boot/os-host.ts）", () => {
     expect(inScope("abc", tagOf("abc", "x"))).toBe(true);
     expect(inScope("abc", tagOf("abd", "x"))).toBe(false);
     expect(inScope("abc", "abcd/x")).toBe(false);
+  });
+});
+
+describe("サーバーを起こす環境変数（boot/env.ts）", () => {
+  test("規則は実行体ごと。親から引き継いだ変数を外す規則を持つのは claude-code だけで、codex・antigravity は持たない", () => {
+    expect(Object.keys(RUNTIME_ENV_RULES).sort()).toEqual(["antigravity", "claude-code", "codex"]);
+    expect(RUNTIME_ENV_RULES["claude-code"]).toHaveLength(1);
+    expect(RUNTIME_ENV_RULES.codex).toEqual([]);
+    expect(RUNTIME_ENV_RULES.antigravity).toEqual([]);
+  });
+  test("サーバーの環境変数は、全実行体の規則の和で外す（規則を持つのは claude-code だけなので、今はその分だけ）", () => {
+    expect(cleanEnv({ CLAUDECODE: "1", CLAUDE_AGENT_SDK_VERSION: "1", CLAUDE_CODE_USE_BEDROCK: "1", PATH: "/bin" })).toEqual({ CLAUDE_CODE_USE_BEDROCK: "1", PATH: "/bin" });
   });
 });
 

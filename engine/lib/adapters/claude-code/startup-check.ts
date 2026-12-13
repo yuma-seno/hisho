@@ -75,11 +75,12 @@ export function watchClaude(o: { find?: () => ClaudeResult; alerts: Alerts; reop
   o.reopen();
 }
 
-// 起動のとき：Claude Code が無ければ [異常] に出す（watchClaude。必要でなければ上げない）。あれば版を 1 回確かめ、古ければ log と tell（秘書への知らせ）に出す（待たない。失敗しても起動は続く）
+// 起動のとき：Claude Code が無ければ [異常] に出す（watchClaude。必要でなければ上げない）。必要で（claude-code を使う筋があり）あれば版を 1 回確かめ、古ければ log と tell（秘書への知らせ）に出す（待たない。失敗しても起動は続く）
+// 版の監視を持つのは claude-code だけ。ほかの実行体は、起動のたびのバイナリの有無（boot/executables.ts の findExecutables）だけでよい
 export function reportClaude(o: { log: (m: string) => void; tell: (m: string) => unknown; alerts: Alerts; reopen: () => void; find?: () => ClaudeResult; run?: (l: ClaudeLaunch) => Promise<string | null>; sdkVersion?: string | null; held?: () => number; need?: ClaudeNeed }): Promise<void> {
   const cl = (o.find ?? findClaude)();
   watchClaude({ find: () => cl, alerts: o.alerts, reopen: o.reopen, held: o.held, need: o.need });
-  if (!cl.ok) return Promise.resolve();
+  if (!cl.ok || (o.need && !o.need.needed())) return Promise.resolve();
   return versionProblem(cl.launch, o.sdkVersion === undefined ? sdkClaudeVersion() : o.sdkVersion, o.run, o.log)
     .then((p) => {
       if (!p) return;

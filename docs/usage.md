@@ -77,7 +77,7 @@ hisho update --to <版>
 決まりは 2 層です。
 
 - `.hisho/`（`AGENTS.md`・`claude-code.md`）は、hisho が起動のたびに書く共通の決まりです。直しても戻ります。
-- 自分の書き足しは、`init` が置く `CLAUDE.md`（先頭の 2 行の取り込みの下）と、`secretary/agent.md`（先頭の設定の下）に書きます。秘書の本文は、hisho の共通の本文のあとに、`secretary/agent.md` の本文がつながります。
+- 自分の書き足しは、`init` が置く `CLAUDE.md`（先頭の 2 行の取り込みの下）と、`secretary/agent.md`（先頭の設定の下）に書きます（`CLAUDE.md` は、秘書の実行体が `claude-code` のときだけ置きます。ほかの実行体の入口のファイルは今はありません）。秘書の本文は、hisho の共通の本文のあとに、`secretary/agent.md` の本文がつながります。
 - 秘書の共通の本文が新しい版で変わると、定義の変更として秘書に知らせます。
 
 版のフォルダ（`%LOCALAPPDATA%\hisho\versions`）の中は、更新のたびに入れ替わるので、エージェントが書き換えても残りません。動きを変えたいときは、ワークスペースの `CLAUDE.md`・`secretary/agent.md` への書き足しか、組み込みのスキルへの書き足し（下）で足してください。
