@@ -6,7 +6,10 @@
 import { findAgy } from "../adapters/antigravity/agy-path.ts";
 import { findClaude } from "../adapters/claude-code/claude-path.ts";
 import { findCodex } from "../adapters/codex/codex-path.ts";
-import { DEFAULT_RUNTIME } from "../app/paths.ts";
+
+// 秘書の実行体の既定（app/paths.ts の DEFAULT_RUNTIME と同じ値）。paths.ts は HISHO_WORKSPACE が決まっていないと読めないので、
+// init が通る boot 側ではここに書く（init.ts の DEFAULT_SECRETARY_RUNTIME も同じ値の写し）
+const DEFAULT_RUNTIME = "claude-code";
 
 export type ExecutableId = "claude-code" | "antigravity" | "codex";
 // 使える（path は起こすもの）か、見つからない（message は driver と同じ文）か
