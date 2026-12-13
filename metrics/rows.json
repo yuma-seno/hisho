@@ -14373,12 +14373,12 @@
   {
     "path": "sessions/issue-229/engineer.json",
     "agent": "engineer",
-    "messages": 231,
+    "messages": 256,
     "calls": 101,
     "failed": 6,
     "refused": 0,
     "skills": [],
-    "reported": false,
+    "reported": true,
     "tools": {
       "bash": 69,
       "get_check_runs": 4,
@@ -14620,6 +14620,17 @@
           }
         },
         "started": "2026-12-13T04:47:26Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-13T04:55:59Z",
+        "ended_because": "completed",
+        "iterations": 1,
+        "loop_recoveries": 0,
+        "messages": 256,
+        "seconds": 9,
+        "server_calls": {},
+        "started": "2026-12-13T04:55:50Z"
       }
     ]
   },
