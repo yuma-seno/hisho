@@ -62,7 +62,7 @@ description: 顧客や社内の相手に見せる資料（パワポなど）を�
 
 ## 4. 4案を並べる HTML（タブ）
 
-`assets/4案.html` を `secretary/work/<資料名>/4案.html` に写し、`{{...}}` を埋める。案の数だけタブとパネルを増減する（`id` と `aria-controls` を合わせる）。
+`assets/4plan.html` を `secretary/work/<資料名>/4案.html` に写し、`{{...}}` を埋める。案の数だけタブとパネルを増減する（`id` と `aria-controls` を合わせる）。
 
 - ページ画像は `案A/1.png` のように、4案.html からの相対パスで置く。
 - タブに「本命」「別案」の札と案の名前。おすすめの案のタブに `<span class="rec">おすすめ</span>` を置く（開いたときにその案が出る）。
