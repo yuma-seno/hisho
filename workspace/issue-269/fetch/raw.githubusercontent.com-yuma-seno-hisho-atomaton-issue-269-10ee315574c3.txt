@@ -25,11 +25,15 @@ const tools = (): ToolDef[] => [
   { name: "broken", description: "断る", input: z.object({ terms: z.union([z.string(), z.array(z.string())]).optional() }), handle: async () => ({ text: "だめだった", isError: true }) },
 ];
 
-// 設定の書き先（mcp_config.json の登録と settings.json の許可）。本物の ~/.gemini に触れないよう、どの試験も両方とも一時フォルダへ向ける
+// 設定の書き先（mcp_config.json の登録と settings.json の許可・trust）。本物の ~/.gemini に触れないよう、どの試験も両方とも一時フォルダへ向ける。
+// workspace は agy を起こすワークスペース。trust はその親フォルダ（`<home>/pj`）で決まる
 const geminiPaths = (home: string) => ({
   configPath: join(home, "gemini", "mcp_config.json"),
   settingsPath: join(home, "gemini", "antigravity-cli", "settings.json"),
+  workspace: join(home, "pj", "hisho"),
 });
+// agy を起こすワークスペースの親フォルダ（trustedWorkspaces に入る値）
+const trustFolder = (home: string) => join(home, "pj");
 
 const childEnv = (over: Record<string, string>) =>
   Object.fromEntries(Object.entries({ ...process.env, ...over }).filter((e): e is [string, string] => typeof e[1] === "string"));
@@ -152,41 +156,63 @@ describe("global の設定（mcp_config.json の登録・settings.json の許可
     expect(logs.join("\n")).toContain("JSON として読めない");
   });
 
-  // 許可の話：agy の MCP の道具の既定は Ask で、headless では承認できない。permissions.allow に 1 本無いと、
-  // 道具は一覧に見えるのに呼ぶたびに「user denied permission」で断られる
-  test("許可が無ければ permissions.allow に 1 本足し、利用者の規則・ほかのキー・字下げはそのまま。既にあれば書き直さない", () => {
+  // 許可と trust の話：#269 はこの 2 つで詰まった。agy の MCP の道具の既定は Ask で headless では承認できないので
+  // permissions.allow に 1 本無いと、道具は一覧に見えるのに呼ぶたびに「user denied permission」で断られる。
+  // trustedWorkspaces に親フォルダが無いと trust 未決のまま、手動の承認を求められる
+  test("許可と trust を足し、利用者の規則・項目・字下げはそのまま。既にあれば書き直さない", () => {
     const home = homeOf();
-    const { settingsPath } = geminiPaths(home);
+    const { settingsPath, workspace } = geminiPaths(home);
     mkdirSync(dirname(settingsPath), { recursive: true });
-    const mine = { allowNonWorkspaceAccess: true, permissions: { allow: ["read_file(README.md)"], deny: ["write_file(bin)"] } };
+    const mine = { allowNonWorkspaceAccess: true, trustedWorkspaces: ["/elsewhere"], permissions: { allow: ["read_file(README.md)"], deny: ["write_file(bin)"] } };
     writeFileSync(settingsPath, `${JSON.stringify(mine, null, 4)}\n`); // 利用者のファイルは 4 つ字下げ
 
     antigravityBridge({ home, scope: "ws", command: CMD, ...geminiPaths(home) }).open({ agent: "bob", tools: tools() }).close();
 
-    const want = { allowNonWorkspaceAccess: true, permissions: { allow: ["read_file(README.md)", "mcp(hisho-bridge/*)"], deny: ["write_file(bin)"] } };
+    // trust に入るのはワークスペースの親フォルダ（agy の trust の単位）。利用者の項目はそのまま後ろに残る
+    const want = {
+      allowNonWorkspaceAccess: true,
+      trustedWorkspaces: ["/elsewhere", trustFolder(home)],
+      permissions: { allow: ["read_file(README.md)", "mcp(hisho-bridge/*)"], deny: ["write_file(bin)"] },
+    };
     expect(readFileSync(settingsPath, "utf8")).toBe(`${JSON.stringify(want, null, 4)}\n`); // 字下げも 4 つのまま
+    expect(readFileSync(settingsPath, "utf8")).not.toContain(workspace); // ワークスペースそのものは足さない
 
     const before = statSync(settingsPath, { bigint: true }).mtimeNs;
     antigravityBridge({ home, scope: "ws", command: CMD, ...geminiPaths(home) }).open({ agent: "alice", tools: tools() }).close();
     expect(statSync(settingsPath, { bigint: true }).mtimeNs).toBe(before);
   });
 
-  test("permissions も allow も無ければ作り、ほかのキーはそのまま", () => {
+  test("permissions も allow も trustedWorkspaces も無ければ作り、ほかのキーはそのまま", () => {
     const home = homeOf();
     const { settingsPath } = geminiPaths(home);
     mkdirSync(dirname(settingsPath), { recursive: true });
     writeFileSync(settingsPath, `${JSON.stringify({ theme: "dark" }, null, 2)}\n`);
     const bridge = antigravityBridge({ home, scope: "ws", command: CMD, ...geminiPaths(home) });
     bridge.open({ agent: "bob", tools: tools() }).close();
-    expect(readFileSync(settingsPath, "utf8")).toBe(`${JSON.stringify({ theme: "dark", permissions: { allow: ["mcp(hisho-bridge/*)"] } }, null, 2)}\n`);
+    const want = { theme: "dark", trustedWorkspaces: [trustFolder(home)], permissions: { allow: ["mcp(hisho-bridge/*)"] } };
+    expect(readFileSync(settingsPath, "utf8")).toBe(`${JSON.stringify(want, null, 2)}\n`);
   });
 
-  test("settings.json が無ければ、許可の 1 本だけを持つファイルを作る（agy が起動時に書き戻す）", () => {
+  test("settings.json が無ければ、許可と trust だけを持つファイルを作る（agy が起動時に書き戻す）", () => {
     const home = homeOf();
     const { settingsPath } = geminiPaths(home);
     const bridge = antigravityBridge({ home, scope: "ws", command: CMD, ...geminiPaths(home) });
     bridge.open({ agent: "bob", tools: tools() }).close();
-    expect(JSON.parse(readFileSync(settingsPath, "utf8"))).toEqual({ permissions: { allow: ["mcp(hisho-bridge/*)"] } });
+    expect(JSON.parse(readFileSync(settingsPath, "utf8"))).toEqual({ trustedWorkspaces: [trustFolder(home)], permissions: { allow: ["mcp(hisho-bridge/*)"] } });
+  });
+
+  // 許可と trust は同じ 1 回の書き換えにまとめてある。だから片方が読めない形なら、もう片方も書かない（2 回に分けていない証拠）
+  test("trustedWorkspaces が配列でないときは 1 バイトも変えず、理由を残す。同じ 1 回なので許可も書かない", () => {
+    const home = homeOf();
+    const { configPath, settingsPath } = geminiPaths(home);
+    mkdirSync(dirname(settingsPath), { recursive: true });
+    const mine = { trustedWorkspaces: "/elsewhere" };
+    writeFileSync(settingsPath, JSON.stringify(mine));
+    const logs: string[] = [];
+    antigravityBridge({ home, scope: "ws", command: CMD, ...geminiPaths(home), log: (s) => void logs.push(s) }).open({ agent: "bob", tools: tools() }).close();
+    expect(readFileSync(settingsPath, "utf8")).toBe(JSON.stringify(mine)); // 1 バイトも変わらない
+    expect(logs.join("\n")).toContain("trustedWorkspaces が配列でない");
+    expect(JSON.parse(readFileSync(configPath, "utf8")).mcpServers["hisho-bridge"]).toBeTruthy(); // 登録は別のファイルなので書く
   });
 
   test("settings.json が読めない・形が違うときは触らず、理由を残す。登録は別のファイルなので書く", () => {
