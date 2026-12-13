@@ -5,6 +5,8 @@
 // 橋や agy が名乗る agent 名は使わない（名前を書けば道具に届く形にすると、誤った会話の道具を呼べてしまう）。
 // agy の道具の既定は Ask で headless では承認できないので、会話を起こす前に settings.json の permissions.allow へ
 // 橋の道具の許可を 1 本足す（これが無いと、道具は一覧に見えるのに呼ぶたびに断られる）。
+// 同じ settings.json の trustedWorkspaces には、ワークスペースの親フォルダを足す（trust の単位が親フォルダで、
+// 決まらないと headless では手動の承認を求められ、会話そのものが始まらない）。
 // 端点とトークンはエンジンが動いている間だけ。起こし直すと控えを捨てて作り直す。
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -25,8 +27,9 @@ export type EndpointOptions = {
   home: string; // hisho の家（控えを置く）
   scope: string; // 同じ PC の別のワークスペースと控えがぶつからないようにする印
   command: string[]; // agy に登録する起動コマンド（bun と main.ts と antigravity-mcp。版で変わらない形は boot が決める）
+  workspace: string; // agy を起こすワークスペース（この親フォルダを trustedWorkspaces に足す）
   configPath?: string; // 省略は ~/.gemini/config/mcp_config.json
-  settingsPath?: string; // 省略は ~/.gemini/antigravity-cli/settings.json（許可を書く先）
+  settingsPath?: string; // 省略は ~/.gemini/antigravity-cli/settings.json（許可と trust を書く先）
   log?: (s: string) => void;
 };
 
@@ -81,10 +84,19 @@ function writeRegistration(path: string, entry: unknown) {
   });
 }
 
-// 利用者の agy の settings.json の permissions.allow に、橋の道具の許可を 1 本だけ足す。ほかの規則・キーはそのまま。
-// これが無いと、道具は一覧に見えるのに呼ぶたびに「user denied permission」で断られる
-function writeAllow(path: string) {
+// 利用者の agy の settings.json に、hisho の分だけを 1 回の書き換えで足す。ほかの項目・キーはそのまま。
+// 足すのは 2 つ：trustedWorkspaces の親フォルダ（trust が決まらないと headless では手動の承認を求められる）と、
+// permissions.allow の橋の道具の許可 1 本（これが無いと、道具は一覧に見えるのに呼ぶたびに「user denied permission」で断られる）。
+// 2 つとも「決まらないと headless で詰む」ものなので、1 回の updateJson にまとめる（2 回書くと、片方が書けたときに
+// もう片方の失敗が利用者のファイルの更新時刻だけを動かす）。
+// 形が違えば触らずに理由を投げる（同じ 1 回なので、片方が読めなければ両方とも書かない＝ファイルは 1 バイトも変わらない）
+function writeSettings(path: string, workspace: string) {
+  const trust = dirname(workspace); // trust の単位はワークスペースの親フォルダ
   updateJson(path, (cfg) => {
+    const trusted = cfg.trustedWorkspaces;
+    if (trusted === undefined) cfg.trustedWorkspaces = [trust];
+    else if (!Array.isArray(trusted)) throw new Error(`trustedWorkspaces が配列でないので触らない: ${path}`);
+    else if (!trusted.includes(trust)) trusted.push(trust);
     if (!cfg.permissions || typeof cfg.permissions !== "object" || Array.isArray(cfg.permissions)) {
       if (cfg.permissions !== undefined) throw new Error(`permissions がオブジェクトでないので触らない: ${path}`);
       cfg.permissions = {};
@@ -160,9 +172,9 @@ export function antigravityBridge(opts: EndpointOptions): AntigravityBridge {
       log(`Antigravity の MCP の登録を書けなかった（道具は渡らない）: ${(e as Error)?.message ?? e}`);
     }
     try {
-      writeAllow(settingsPath);
+      writeSettings(settingsPath, opts.workspace);
     } catch (e) {
-      log(`Antigravity の許可を書けなかった（道具を呼ぶたびに承認待ちで断られる）: ${(e as Error)?.message ?? e}`);
+      log(`Antigravity の許可と trust を書けなかった（道具を呼ぶたびに承認待ちで断られ、trust 未決なら手動の承認を求められる）: ${(e as Error)?.message ?? e}`);
     }
   }
 
