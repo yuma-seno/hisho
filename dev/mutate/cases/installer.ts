@@ -58,7 +58,7 @@ export default {
     // 404 の文（呼び出し側で分ける）・tar の失敗・PATH を変えても窓へ知らせない
     m(PS, "ps1：404 の文を hisho.tar.gz 以外（bun など）にも「まだ版が出ていない」にする", "$NotFound = 'not found'", "$NotFound = 'no version has been published yet'"),
     m(SH, "sh：404 の文を hisho.tar.gz 以外（bun など）にも「まだ版が出ていない」にする", '"${3:-not found} ($1)"', '"${3:-no version has been published yet} ($1)"'),
-    m(PS, "ps1：tar が失敗しても進む", "if ($LASTEXITCODE -ne 0) { throw \"hisho: cannot extract $What", "if ($false) { throw \"hisho: cannot extract $What"),
+    m(PS, "ps1：tar が失敗しても進む", "if ($LASTEXITCODE -eq 0) {", "if ($true) {"),
     m(PS, "ps1：窓への知らせを、PATH を変えなかったときも送る", "if (Add-HishoPath) { Send-HishoEnvironmentChange }", "Add-HishoPath | Out-Null; Send-HishoEnvironmentChange"),
     m(SU, "--bun の版を見ない（古い bun でも置く）", "if (given && versionOfBun(c, given) === lock.version) {", "if (given) {"),
     // bun install・依存

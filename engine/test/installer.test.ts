@@ -32,6 +32,8 @@ const SH = (() => {
 const PS = process.platform === "win32" ? Bun.which("powershell.exe") ?? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe") : null;
 const shTest = SH ? test : test.skip;
 const psTest = PS && existsSync(PS) ? test : test.skip;
+// install.ps1 が使うのと同じ tar（Windows の System32\tar.exe は bsdtar）。tar 自身の文面を試験の中で作るのに使う
+const TAR = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
 
 // 偽のコマンド（uname・ldd・sysctl）は、シェルの関数で差し替える（関数は PATH より先に使われる）。値は環境変数 FAKE_* で渡す
 const FAKES = [
@@ -214,7 +216,7 @@ describe("install.ps1", () => {
     const wrong = "sha512-" + createHash("sha512").update("hello hishp").digest("base64");
     expect(ps(`Test-HishoSha512 '${f}' '${good}'\nTest-HishoSha512 '${f}' '${wrong}'`).out.split(/\r?\n/)).toEqual(["True", "False"]);
   });
-  psTest("tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）", () => {
+  psTest("tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）。理由は tar 自身の出力を添えて出す", () => {
     const junk = join(fresh("junk"), "hisho.tar.gz");
     writeFileSync(junk, "this is not a tarball");
     const r = ps(`Expand-HishoTar '${junk}' '${join(fresh("dest"), "src")}' 'hisho.tar.gz'
@@ -222,6 +224,20 @@ Write-Output 'went-on'`);
     expect(r.status).not.toBe(0);
     expect(r.err).toContain("cannot extract hisho.tar.gz");
     expect(r.out).not.toContain("went-on");
+    // 何と言うかは tar に決めさせる（bsdtar と GNU tar で文面が違うので、決め打ちにしない）。同じ失敗を tar にもう一度起こし、
+    // その最初の 1 行がエラー文に含まれることを見る（含まれなければ、tar の stderr を捨てている）。
+    // PowerShell は長いエラー文を折り返すことがあるので、空白の入り方は問わない
+    const dest = join(fresh("dest-said"), "src");
+    mkdirSync(dest, { recursive: true });
+    const said = spawnSync(TAR, ["-xzf", junk, "-C", dest, "--strip-components=1"], { encoding: "utf8" });
+    expect(said.status).not.toBe(0);
+    const reason = (said.stderr ?? "")
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .find((l) => l);
+    expect(reason).toBeTruthy();
+    const flat = (s: string) => s.replace(/\s+/g, " ");
+    expect(flat(r.err)).toContain(flat(reason!));
   });
   psTest("HTTP 404 の文は呼び出し側で変わる：hisho.tar.gz は「まだ版が出ていない」、それ以外は「無い」だけ。つながらないときは理由を出して止まる（プロキシは OS の設定に任せ、-Proxy は渡さない）", async () => {
     await with404(async (url) => {
