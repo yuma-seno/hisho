@@ -929,7 +929,7 @@
     },
     {
       "role": "user",
-      "content": "PR #263: install.ps1: tar が失敗した理由をエラー文に載せる（stderr を捨てない）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #261\n\n/reviewer\n\nPart of #261\n## 何が変わるか\n\n`install/install.ps1` の `Expand-HishoTar` が tar の stderr を `2>&1` で受け取り、`$LASTEXITCODE -ne 0` のとき throw の文に載せる。これまで失敗の文は `hisho: cannot extract hisho.tar.gz (cut short? try again)` だけで、tar が言った理由は捨てていた。\n\n- 失敗時：`hisho: cannot extract hisho.tar.gz (cut short? try again): <tar 自身の出力>`（複数行は ` / ` で 1 行にまとめる）\n- 成功時：受け取った stderr は従来どおり stderr へ出す（黙って捨てない）\n- 展開手順・パス・tar の呼び方は変えていない\n- `install.ps1:147` の bun の展開も同じ関数を通るので一緒に直る\n- `2>&1` は stderr の各行をエラー記録にするので、`Expand-HishoTar` の中だけ `$ErrorActionPreference = 'Continue'` にした。`irm | iex` は利用者のセッションで走るため、そこが `Stop` だと tar の警告 1 行で入れ役が止まってしまう\n\n`install/install.sh` は触っていない。`tar -xzf … || hi_die …`（`install/install.sh:118`・`install/install.sh:126`）は stderr を捨てておらず、tar の出力はそのまま端末に出る。\n\n## 検証\n\n**根拠のテスト**：`engine/test/installer.test.ts` の `install.ps1 > tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）。理由は tar 自身の出力を添えて出す`。壊れた tarball を `Expand-HishoTar` に渡し、(a) 止まって後続を実行しないこと、(b) tar に同じ失敗をもう一度起こさせたときの stderr の 1 行目がエラー文に含まれることを見る。文面は決め打ちにせず tar 自身に言わせている（bsdtar と GNU tar で違うため）。\n\n- `bun test --isolate --path-ignore-patterns=…`（config.yaml の `test` と同じ）: **2302 pass / 30 skip / 0 fail**\n- secrets の走査（同じく config.yaml の `secrets`）: コミット前に流したので `0 commits`。PR の head での判定は CI に任せる\n\n<details><summary>手元（Linux・pwsh 7.6.10）で Expand-HishoTar を実際に動かした結果</summary>\n\n- tar でない中身 → `hisho: cannot extract hisho.tar.gz (cut short? try again): gzip: stdin: not in gzip format / tar: Child returned status 1 / tar: Error is not recoverable: exiting now`\n- 警告を出して成功する tar（絶対パスの項目を `-P` で固めたもの）→ 展開は成功（exit 0）し、`tar: Removing leading '/' from member names` は stderr に出た（捨てていない）\n- 呼び出し側を `$ErrorActionPreference = 'Stop'` にして同じ成功の展開 → 通った\n\n</details>\n\n**測れていないこと**：Windows PowerShell 5.1 と bsdtar では動かしていない（この環境は Linux）。`engine/test/installer.test.ts` の PowerShell の節は `powershell.exe` の無い機械では skip され、CI の runner も Linux なので、足した検査は CI では走らない（既存の PowerShell の節すべてと同じ扱い）。5.1 で `2>&1` の stderr が ErrorRecord になる点は、`\"$_\"` が文面になることを pwsh で確かめただけ。\n\n## 範囲\n\nrelease のバージョン番号は触っていない（親 issue #260 側の仕事）。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49088765391)_\n",
+      "content": "PR #263: install.ps1: tar が失敗した理由をエラー文に載せる（stderr を捨てない）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #261\n\n/reviewer\n\nPart of #261\n## 何が変わるか\n\n`install/install.ps1` の `Expand-HishoTar`（`install/install.ps1:79-91`）が tar の stderr を `2>&1` で受け取り、失敗したときは throw の文に載せる。これまで失敗の文は `hisho: cannot extract hisho.tar.gz (cut short? try again)` だけで、tar が言った理由は捨てていた。\n\n- 失敗時：`hisho: cannot extract hisho.tar.gz (cut short? try again): <tar 自身の出力>`（複数行は ` / ` で 1 行にまとめる。理由が何も出ないときは `tar said nothing`）\n- 成功時：受け取った stderr は 1 行ずつ stderr へ出す（黙って捨てない。行はまとめない）\n- 展開手順・パス・tar の呼び方は変えていない\n- 呼び出しは `install.ps1:145`（hisho.tar.gz）と `install.ps1:158`（bun）の 2 か所で、どちらも同じ関数を通る\n- `2>&1` は stderr の各行をエラー記録にするので、`Expand-HishoTar` の中だけ `$ErrorActionPreference = 'Continue'` にした。`irm | iex` は利用者のセッションで走るため、そこが `Stop` だと tar の警告 1 行で入れ役が止まってしまう\n\n`install/install.sh` は触っていない。`tar -xzf … || hi_die …`（`install/install.sh:118`・`install/install.sh:126`）は stderr を捨てておらず、tar の出力はそのまま端末に出る。\n\n## 検証\n\n**根拠のテスト**：`engine/test/installer.test.ts` の `install.ps1 > tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）。理由は tar 自身の出力を添えて出す`。壊れた tarball を `Expand-HishoTar` に渡し、(a) 止まって後続を実行しないこと、(b) tar に同じ失敗をもう一度起こさせたときの stderr の 1 行目がエラー文に含まれることを見る。文面は決め打ちにせず tar 自身に言わせている（bsdtar と GNU tar で違うため）。\n\n- `bun test --isolate --path-ignore-patterns=…`（config.yaml の `test` と同じ）: **2302 pass / 30 skip / 0 fail**\n- `MUT_DRY=1 bun dev/mutate/mutate.ts dev/mutate/cases/installer.ts`: **51 件すべて「壊す場所が 1 か所」**\n\n**変異試験（レビュー指摘の確認）**：`dev/mutate/cases/installer.ts` の `ps1：tar が失敗しても進む` の `from` を `if ($LASTEXITCODE -eq 0) {` に直した（ファイル内で 1 か所）。ただしこの機械（Linux）では PowerShell の試験が skip されるので、`bun dev/mutate/mutate.ts dev/mutate/cases/installer.ts \"tar が失敗\"` は **`生き残った`（1 件：落ちた 0・生き残り 1）** になる。これは `from` の不一致ではなく、`engine/test/installer.test.ts:34` の `psTest` が `powershell.exe` の無い機械で skip されるため（変更前の `from` でも同じ）。\n\n代わりに、変異を当てた写しを実際の pwsh（7.6.10）で動かし、試験の 2 つの expect が捕まえることを測った：\n\n<details><summary>変異を当てた install.ps1 と、当てていない install.ps1 で、試験と同じ 2 行を流した結果</summary>\n\n`Expand-HishoTar '<壊れた tarball>' '<dest>' 'hisho.tar.gz'` のあとに `Write-Output 'went-on'`。\n\n- 変異（`if ($LASTEXITCODE -eq 0) {` → `if ($true) {`）: **status 0・`went-on` が出る** → `expect(r.status).not.toBe(0)` と `expect(r.out).not.toContain(\"went-on\")` の両方が落ちる\n- 変異なし: **status 1・`went-on` は出ない**（throw した）\n\n</details>\n\n**手元（Linux・pwsh 7.6.10）で Expand-HishoTar を動かした測定**：\n\n- tar でない中身 → `hisho: cannot extract hisho.tar.gz (cut short? try again): gzip: stdin: not in gzip format / tar: Child returned status 1 / tar: Error is not recoverable: exiting now`\n- 警告を出して成功する tar（絶対パスの項目を `-P` で固めたもの）→ 展開は成功（exit 0）し、`tar: Removing leading '/' from member names` は stderr に 1 行ずつ出た（捨てていない）\n- 呼び出し側を `$ErrorActionPreference = 'Stop'` にして同じ成功の展開 → 通った\n- 長いエラー文は PowerShell が折り返して stderr に出す（上の文が 3 行に割れた）。そのため試験は空白の入り方を問わずに比べている（`expect(flat(r.err)).toContain(flat(reason))`）\n\n**測れていないこと**：\n\n- Windows PowerShell 5.1 と bsdtar では動かしていない（この環境は Linux）。5.1 で `2>&1` の stderr が ErrorRecord になり `\"$_\"` がその文面になる点は、pwsh で ErrorRecord の `ToString()` を確かめただけ\n- CI の runner は Linux なので、この検査は CI では走らない（`engine/test/installer.test.ts` の PowerShell の節すべてと同じ）。受け入れ基準「tar の出力がエラー文に載る」を CI で見たいなら、`checks` に Windows の job を足すのが別の仕事になる\n\n## 範囲\n\nrelease のバージョン番号は触っていない（親 issue #260 側の仕事）。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49088765391)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-13T08:49:37Z",
@@ -953,14 +953,14 @@
     },
     {
       "role": "user",
-      "content": "```diff\ndiff --git a/engine/test/installer.test.ts b/engine/test/installer.test.ts\nindex 0683c0fd..f25b1f02 100644\n--- a/engine/test/installer.test.ts\n+++ b/engine/test/installer.test.ts\n@@ -32,6 +32,8 @@ const SH = (() => {\n const PS = process.platform === \"win32\" ? Bun.which(\"powershell.exe\") ?? join(process.env.SystemRoot ?? \"C:\\\\Windows\", \"System32\", \"WindowsPowerShell\", \"v1.0\", \"powershell.exe\") : null;\n const shTest = SH ? test : test.skip;\n const psTest = PS && existsSync(PS) ? test : test.skip;\n+// install.ps1 が使うのと同じ tar（Windows の System32\\tar.exe は bsdtar）。tar 自身の文面を試験の中で作るのに使う\n+const TAR = join(process.env.SystemRoot ?? \"C:\\\\Windows\", \"System32\", \"tar.exe\");\n \n // 偽のコマンド（uname・ldd・sysctl）は、シェルの関数で差し替える（関数は PATH より先に使われる）。値は環境変数 FAKE_* で渡す\n const FAKES = [\n@@ -214,7 +216,7 @@ describe(\"install.ps1\", () => {\n     const wrong = \"sha512-\" + createHash(\"sha512\").update(\"hello hishp\").digest(\"base64\");\n     expect(ps(`Test-HishoSha512 '${f}' '${good}'\\nTest-HishoSha512 '${f}' '${wrong}'`).out.split(/\\r?\\n/)).toEqual([\"True\", \"False\"]);\n   });\n-  psTest(\"tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）\", () => {\n+  psTest(\"tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）。理由は tar 自身の出力を添えて出す\", () => {\n     const junk = join(fresh(\"junk\"), \"hisho.tar.gz\");\n     writeFileSync(junk, \"this is not a tarball\");\n     const r = ps(`Expand-HishoTar '${junk}' '${join(fresh(\"dest\"), \"src\")}' 'hisho.tar.gz'\n@@ -222,6 +224,18 @@ Write-Output 'went-on'`);\n     expect(r.status).not.toBe(0);\n     expect(r.err).toContain(\"cannot extract hisho.tar.gz\");\n     expect(r.out).not.toContain(\"went-on\");\n+    // 何と言うかは tar に決めさせる（bsdtar と GNU tar で文面が違うので、決め打ちにしない）。同じ失敗を tar にもう一度起こし、\n+    // その最初の 1 行がエラー文に含まれることを見る（含まれなければ、tar の stderr を捨てている）\n+    const dest = join(fresh(\"dest-said\"), \"src\");\n+    mkdirSync(dest, { recursive: true });\n+    const said = spawnSync(TAR, [\"-xzf\", junk, \"-C\", dest, \"--strip-components=1\"], { encoding: \"utf8\" });\n+    expect(said.status).not.toBe(0);\n+    const reason = (said.stderr ?? \"\")\n+      .split(/\\r?\\n/)\n+      .map((l) => l.trim())\n+      .find((l) => l);\n+    expect(reason).toBeTruthy();\n+    expect(r.err).toContain(reason!);\n   });\n   psTest(\"HTTP 404 の文は呼び出し側で変わる：hisho.tar.gz は「まだ版が出ていない」、それ以外は「無い」だけ。つながらないときは理由を出して止まる（プロキシは OS の設定に任せ、-Proxy は渡さない）\", async () => {\n     await with404(async (url) => {\ndiff --git a/install/install.ps1 b/install/install.ps1\nindex 7a5460e9..bc2cc9c1 100644\n--- a/install/install.ps1\n+++ b/install/install.ps1\n@@ -72,12 +72,22 @@ function Test-HishoSha512($File, $Want) {\n   return ($got -ceq $Want)\n }\n \n+# tar says why it failed on stderr and nowhere else, so it is captured here instead of being left to the console:\n+# when tar fails the reason is what the error message carries, and when it succeeds the lines are shown as before.\n+# $ErrorActionPreference is Continue inside this function only: 2>&1 turns every stderr line into an error record,\n+# and a warning on stderr must not end the install just because the caller's session has set Stop.\n function Expand-HishoTar($Tar, $Dest, $What) {\n   $exe = Join-Path $env:SystemRoot 'System32\\tar.exe'\n   if (-not (Test-Path -LiteralPath $exe)) { $exe = 'tar.exe' }\n   New-Item -ItemType Directory -Force -Path $Dest | Out-Null\n-  & $exe -xzf $Tar -C $Dest --strip-components=1\n-  if ($LASTEXITCODE -ne 0) { throw \"hisho: cannot extract $What (cut short? try again)\" }\n+  $ErrorActionPreference = 'Continue'\n+  $said = @(& $exe -xzf $Tar -C $Dest --strip-components=1 2>&1)\n+  $why = ($said | ForEach-Object { \"$_\".Trim() } | Where-Object { $_ }) -join ' / '\n+  if ($LASTEXITCODE -ne 0) {\n+    if (-not $why) { $why = 'tar said nothing' }\n+    throw \"hisho: cannot extract $What (cut short? try again): $why\"\n+  }\n+  if ($why) { $Host.UI.WriteErrorLine($why) }\n }\n \n # Send-HishoEnvironmentChange: tells open windows that the environment changed (WM_SETTINGCHANGE), so new terminals see the new PATH.\n```",
+      "content": "```diff\ndiff --git a/dev/mutate/cases/installer.ts b/dev/mutate/cases/installer.ts\nindex 2b5a1eaa..b8f247d0 100644\n--- a/dev/mutate/cases/installer.ts\n+++ b/dev/mutate/cases/installer.ts\n@@ -58,7 +58,7 @@ export default {\n     // 404 の文（呼び出し側で分ける）・tar の失敗・PATH を変えても窓へ知らせない\n     m(PS, \"ps1：404 の文を hisho.tar.gz 以外（bun など）にも「まだ版が出ていない」にする\", \"$NotFound = 'not found'\", \"$NotFound = 'no version has been published yet'\"),\n     m(SH, \"sh：404 の文を hisho.tar.gz 以外（bun など）にも「まだ版が出ていない」にする\", '\"${3:-not found} ($1)\"', '\"${3:-no version has been published yet} ($1)\"'),\n-    m(PS, \"ps1：tar が失敗しても進む\", \"if ($LASTEXITCODE -ne 0) { throw \\\"hisho: cannot extract $What\", \"if ($false) { throw \\\"hisho: cannot extract $What\"),\n+    m(PS, \"ps1：tar が失敗しても進む\", \"if ($LASTEXITCODE -eq 0) {\", \"if ($true) {\"),\n     m(PS, \"ps1：窓への知らせを、PATH を変えなかったときも送る\", \"if (Add-HishoPath) { Send-HishoEnvironmentChange }\", \"Add-HishoPath | Out-Null; Send-HishoEnvironmentChange\"),\n     m(SU, \"--bun の版を見ない（古い bun でも置く）\", \"if (given && versionOfBun(c, given) === lock.version) {\", \"if (given) {\"),\n     // bun install・依存\ndiff --git a/engine/test/installer.test.ts b/engine/test/installer.test.ts\nindex 0683c0fd..285c5963 100644\n--- a/engine/test/installer.test.ts\n+++ b/engine/test/installer.test.ts\n@@ -32,6 +32,8 @@ const SH = (() => {\n const PS = process.platform === \"win32\" ? Bun.which(\"powershell.exe\") ?? join(process.env.SystemRoot ?? \"C:\\\\Windows\", \"System32\", \"WindowsPowerShell\", \"v1.0\", \"powershell.exe\") : null;\n const shTest = SH ? test : test.skip;\n const psTest = PS && existsSync(PS) ? test : test.skip;\n+// install.ps1 が使うのと同じ tar（Windows の System32\\tar.exe は bsdtar）。tar 自身の文面を試験の中で作るのに使う\n+const TAR = join(process.env.SystemRoot ?? \"C:\\\\Windows\", \"System32\", \"tar.exe\");\n \n // 偽のコマンド（uname・ldd・sysctl）は、シェルの関数で差し替える（関数は PATH より先に使われる）。値は環境変数 FAKE_* で渡す\n const FAKES = [\n@@ -214,7 +216,7 @@ describe(\"install.ps1\", () => {\n     const wrong = \"sha512-\" + createHash(\"sha512\").update(\"hello hishp\").digest(\"base64\");\n     expect(ps(`Test-HishoSha512 '${f}' '${good}'\\nTest-HishoSha512 '${f}' '${wrong}'`).out.split(/\\r?\\n/)).toEqual([\"True\", \"False\"]);\n   });\n-  psTest(\"tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）\", () => {\n+  psTest(\"tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）。理由は tar 自身の出力を添えて出す\", () => {\n     const junk = join(fresh(\"junk\"), \"hisho.tar.gz\");\n     writeFileSync(junk, \"this is not a tarball\");\n     const r = ps(`Expand-HishoTar '${junk}' '${join(fresh(\"dest\"), \"src\")}' 'hisho.tar.gz'\n@@ -222,6 +224,20 @@ Write-Output 'went-on'`);\n     expect(r.status).not.toBe(0);\n     expect(r.err).toContain(\"cannot extract hisho.tar.gz\");\n     expect(r.out).not.toContain(\"went-on\");\n+    // 何と言うかは tar に決めさせる（bsdtar と GNU tar で文面が違うので、決め打ちにしない）。同じ失敗を tar にもう一度起こし、\n+    // その最初の 1 行がエラー文に含まれることを見る（含まれなければ、tar の stderr を捨てている）。\n+    // PowerShell は長いエラー文を折り返すことがあるので、空白の入り方は問わない\n+    const dest = join(fresh(\"dest-said\"), \"src\");\n+    mkdirSync(dest, { recursive: true });\n+    const said = spawnSync(TAR, [\"-xzf\", junk, \"-C\", dest, \"--strip-components=1\"], { encoding: \"utf8\" });\n+    expect(said.status).not.toBe(0);\n+    const reason = (said.stderr ?? \"\")\n+      .split(/\\r?\\n/)\n+      .map((l) => l.trim())\n+      .find((l) => l);\n+    expect(reason).toBeTruthy();\n+    const flat = (s: string) => s.replace(/\\s+/g, \" \");\n+    expect(flat(r.err)).toContain(flat(reason!));\n   });\n   psTest(\"HTTP 404 の文は呼び出し側で変わる：hisho.tar.gz は「まだ版が出ていない」、それ以外は「無い」だけ。つながらないときは理由を出して止まる（プロキシは OS の設定に任せ、-Proxy は渡さない）\", async () => {\n     await with404(async (url) => {\ndiff --git a/install/install.ps1 b/install/install.ps1\nindex 7a5460e9..b7052678 100644\n--- a/install/install.ps1\n+++ b/install/install.ps1\n@@ -72,12 +72,23 @@ function Test-HishoSha512($File, $Want) {\n   return ($got -ceq $Want)\n }\n \n+# tar says why it failed on stderr and nowhere else, so it is captured here instead of being left to the console:\n+# when tar fails the reason is part of the message, and when it succeeds the lines are shown on stderr as before.\n+# $ErrorActionPreference is Continue inside this function only: 2>&1 turns every stderr line into an error record,\n+# and a warning on stderr must not end the install just because the caller's session has set Stop.\n function Expand-HishoTar($Tar, $Dest, $What) {\n   $exe = Join-Path $env:SystemRoot 'System32\\tar.exe'\n   if (-not (Test-Path -LiteralPath $exe)) { $exe = 'tar.exe' }\n   New-Item -ItemType Directory -Force -Path $Dest | Out-Null\n-  & $exe -xzf $Tar -C $Dest --strip-components=1\n-  if ($LASTEXITCODE -ne 0) { throw \"hisho: cannot extract $What (cut short? try again)\" }\n+  $ErrorActionPreference = 'Continue'\n+  $lines = @(& $exe -xzf $Tar -C $Dest --strip-components=1 2>&1 | ForEach-Object { \"$_\".Trim() } | Where-Object { $_ })\n+  if ($LASTEXITCODE -eq 0) {\n+    foreach ($line in $lines) { $Host.UI.WriteErrorLine($line) }\n+    return\n+  }\n+  $why = $lines -join ' / '\n+  if (-not $why) { $why = 'tar said nothing' }\n+  throw \"hisho: cannot extract $What (cut short? try again): $why\"\n }\n \n # Send-HishoEnvironmentChange: tells open windows that the environment changed (WM_SETTINGCHANGE), so new terminals see the new PATH.\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-13T08:54:28Z",
+        "created_at": "2026-12-13T09:06:18Z",
         "event_type": "pr_diff",
         "id": "pr-263-diff",
         "layer": "github-context",
-        "sha": "3988a920",
+        "sha": "f87f7b06",
         "source": "github"
       }
     },
@@ -1877,6 +1877,10 @@
     {
       "role": "assistant",
       "content": "レビュー指摘の止めていた 1 点は直り、新しい head `f87f7b0` で CI（`atomaton-check`）が success です。PR #263 の中身は今こうなっています。\n\n**直したこと**\n\n1. `dev/mutate/cases/installer.ts` の `ps1：tar が失敗しても進む` の `from` を `if ($LASTEXITCODE -eq 0) {` にした（`install.ps1` の中で 1 か所）。`MUT_DRY=1` で 51 件すべて「壊す場所が 1 か所」。\n2. 成功したときの tar の stderr を ` / ` で 1 行にまとめていたのをやめ、1 行ずつ stderr へ出す形にした（「表示は現状踏襲」と言える形にするため）。\n3. 試験の比較を空白無視にした。実際に pwsh で測ったところ、PowerShell は長いエラー文を 3 行に折り返して stderr に出すので、そのままだと tar の 1 行目が `r.err` に連続した文字列として入りません。\n\n**変異試験の結果**：`bun dev/mutate/mutate.ts dev/mutate/cases/installer.ts \"tar が失敗\"` は、この Linux の機械では `生き残った`（落ちた 0・生き残り 1）になります。`from` の不一致ではなく、`engine/test/installer.test.ts:34` の `psTest` が `powershell.exe` の無い機械で skip されるためで、変更前の `from` でも同じです。代わりに変異を当てた写しを pwsh 7.6.10 で動かし、試験の 2 つの expect が捕まえることを測りました。\n\n<details><summary>変異の確認と、測れていないこと</summary>\n\n- 変異（`if ($LASTEXITCODE -eq 0) {` → `if ($true) {`）: status 0・`went-on` が出る → `expect(r.status).not.toBe(0)` と `expect(r.out).not.toContain(\"went-on\")` の両方が落ちる\n- 変異なし: status 1・`went-on` は出ない（throw した）。エラー文は `hisho: cannot extract hisho.tar.gz (cut short? try again): gzip: stdin: not in gzip format / tar: Child returned status 1 / tar: Error is not recoverable: exiting now`\n- 成功して警告を出す tar（絶対パスの項目）→ exit 0、`tar: Removing leading '/' from member names` が stderr に 1 行ずつ出た。呼び出し側 `$ErrorActionPreference='Stop'` でも通った\n- `bun test`（config.yaml の `test` と同じ）: 2302 pass / 30 skip / 0 fail\n- 測れていない: Windows PowerShell 5.1 と bsdtar では動かしていない。CI の runner は Linux なので、この検査は CI では走らない（既存の PowerShell の節すべてと同じ）\n- PR 本文の行番号を直した（`install.ps1:79-91`・`:145`・`:158`）\n\n</details>\n\n/atomaton\n#263 を reviewer にもう一度渡してください。指摘はすべて直して push 済み（`f87f7b0`、`atomaton-check` success）、PR 本文も今の内容に更新済みです。パトロールか再ディスパッチで reviewer を起こしてもらえれば、そのままレビューが続きます。\n\n残る判断は親 issue #260 側です。受け入れ基準「tar の出力がエラー文に載る」を CI で見たいなら、`checks` に Windows の job を足すのが別の仕事になります（今の CI は Linux なので PowerShell の節は skip されます）。",
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7669494084
+      },
       "provider_items": [
         {
           "content": [
@@ -1891,19 +1895,440 @@
           "type": "reasoning"
         }
       ],
-      "finish_reason": "stop",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "PR 本文は成功時 stderr を 1 行ずつ出す現状の実装（`install/install.ps1:86`）と一致済みで、CI（`atomaton-check`）は head で success です。レビュー再開を依頼します。\n\n/reviewer\nPR #263（`f87f7b0`）をもう一度レビューしてください。前回の指摘（変異 case の `from` 不一致・成功時 stderr の ` / ` まとめ・PR 本文の記述と行番号）はすべて直っており、`atomaton-check` は success、`bun dev/mutate` の case も 51 件すべて 1 か所に決まる状態です。\n\n<details><summary>エンジニア側が申告している検証状況</summary>\n\n- `bun test`: 2302 pass / 30 skip / 0 fail\n- 変異試験は Linux では psTest が skip されるため「生き残る」。代わりに変異を当てた install.ps1 を pwsh 7.6.10 で実行し、試験の 2 つの expect が変異を捕まえることを実測済み\n- 未確認: Windows PowerShell 5.1 + bsdtar 実機。CI は Linux のため PowerShell の検査は CI では走らない\n\n</details>\n\n指摘がなければマージをお願いします。\n\n\n---\n_Tokens: 164988 total (164130 prompt + 858 completion, 130560 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/49090370235) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
       "atoma_metadata": {
-        "github_comment_id": 7669399336,
-        "agent": "engineer"
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T09:04:02Z",
+        "event_type": "pr_comment",
+        "id": 7669430691,
+        "layer": "github-context",
+        "source": "github"
       }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T09:06:05Z",
+        "event_type": "issue_comment",
+        "id": 7669459238,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Merged (`#263` into `atomaton/issue-260`, a checkpoint inside the tree — the delivery merge is the parent's).\n\n`install.ps1` の `Expand-HishoTar` は、失敗時に tar 自身の出力をエラー文へ載せ（`install/install.ps1:89-91`）、成功時の stderr は 1 行ずつ出します（`install/install.ps1:86`）。展開手順・パス・tar の呼び方は変わっていません。`install/install.sh:118`・`:126` は元から stderr を捨てていないので、触らないという判断も正しいです。\n\n未確認として残るのは Windows PowerShell 5.1 + bsdtar の実機だけです。`engine/test/installer.test.ts:219` の検査は `powershell.exe` の無い機械で skip されるため、Linux の CI では走りません。受け入れ基準を CI で見たい場合は `checks` に Windows の job を足す仕事になりますが、それは親 issue #260 側の判断です。\n\n\n---\n_Tokens: 516444 total (512725 prompt + 3719 completion, 441476 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/49090576611) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-13T09:06:18Z",
+        "event_type": "pr_comment",
+        "id": 7669462250,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9bccc07648cd3df8",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\": \"atomaton/issue-260\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-8e081f0cd04b44a3",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 263}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The PR merged into atomaton/issue-260 (the parent's branch), a checkpoint. The parent will deliver to the default branch. My role: after a merge, judge whether what merged satisfies the issue; if met → `request_close_issue`.\n\nThe close condition for #261: \"この issue のブランチ上で、installer テストが通った状態の PR がマージされ、マージ後の HEAD の install.ps1 が stderr をエラー文に含むこと。PR 本文にその根拠(テスト名)を書く。\"\n\nSo I should verify on the merged branch (atomaton/issue-260, the branch the PR merged into) that install.ps1 at HEAD contains the stderr capture. Let me check the merged head: fetch/inspect. My local checkout is on atomaton/issue-261 with f87f7b0. `request_close_issue` checks the branch first and refuses while the branch's work hasn't been delivered upward — the merged PR landed its tip into the parent's branch, so should be fine.\n\nLet me verify the merged head: `git log origin/atomaton/issue-260` and check the content of install/install.ps1 there. Use read-only git commands (allowed). Need to fetch first? `git log origin/...` may be stale since my last fetch. Read-only git inspection is allowed but `git fetch` is a network mutation? It's not a repo mutation per se... The constraint says never create/switch/reset/rebase/commit/push a branch through the shell; fetch is read-only-ish but might be refused. Let me try `git fetch origin atomaton/issue-260` — hmm, it could be blocked (\"Git mutations\" are routed). Fetching isn't a mutation. Let me try; if refused, use `git ls-remote` or just check GitHub via `get_branch`.\n\nSimplest: `get_branch` for atomaton/issue-260 to get its sha, then verify the file content at that sha via `git show <sha>:install/install.ps1` if the object is present locally, or via GitHub API (search_remote_code won't show a branch's file).\n\nLet me do: get_branch → sha; then `git cat-file -e <sha>` to see if I have it; if not, `git fetch`.\n\nThen judge acceptance criteria:\n1. tar の展開が失敗したとき、エラー文に tar 自身の出力が含まれる — code: install/install.ps1:89-91 in merged HEAD. Test exists at engine/test/installer.test.ts:219 (runs where powershell.exe exists).\n2. 通常のインストールフローのテストが既存どおり通る — 2302 pass/0 fail measured pre-merge; CI atomaton-check success on the merged head? Let me check check runs on the PR's head/merge.\n3. 完了条件: PR merged with installer tests passing, PR body names the test — yes.\n\nThen `request_close_issue` with a summary.\n\nLet me verify concretely.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_016f3521-70aa-4070-981b-2ff1b341f9e3",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-260\",\"exists\":true,\"sha\":\"d2cc12197488ed73db8e869cd37284726f42c93d\",\"protected\":false}",
+      "tool_call_id": "chatcmpl-tool-9bccc07648cd3df8"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"atomaton/issue-260\",\"createdAt\":\"2026-12-13T08:49:37Z\",\"headRefName\":\"atomaton/issue-261\",\"number\":263,\"state\":\"MERGED\",\"title\":\"install.ps1: tar が失敗した理由をエラー文に載せる（stderr を捨てない）\",\"body\":\"/reviewer\\n\\nPart of #261\\n## 何が変わるか\\n\\n`install/install.ps1` の `Expand-HishoTar`（`install/install.ps1:79-91`）が tar の stderr を `2>&1` で受け取り、失敗したときは throw の文に載せる。これまで失敗の文は `hisho: cannot extract hisho.tar.gz (cut short? try again)` だけで、tar が言った理由は捨てていた。\\n\\n- 失敗時：`hisho: cannot extract hisho.tar.gz (cut short? try again): <tar 自身の出力>`（複数行は ` / ` で 1 行にまとめる。理由が何も出ないときは `tar said nothing`）\\n- 成功時：受け取った stderr は 1 行ずつ stderr へ出す（黙って捨てない。行はまとめない）\\n- 展開手順・パス・tar の呼び方は変えていない\\n- 呼び出しは `install.ps1:145`（hisho.tar.gz）と `install.ps1:158`（bun）の 2 か所で、どちらも同じ関数を通る\\n- `2>&1` は stderr の各行をエラー記録にするので、`Expand-HishoTar` の中だけ `$ErrorActionPreference = 'Continue'` にした。`irm | iex` は利用者のセッションで走るため、そこが `Stop` だと tar の警告 1 行で入れ役が止まってしまう\\n\\n`install/install.sh` は触っていない。`tar -xzf … || hi_die …`（`install/install.sh:118`・`install/install.sh:126`）は stderr を捨てておらず、tar の出力はそのまま端末に出る。\\n\\n## 検証\\n\\n**根拠のテスト**：`engine/test/installer.test.ts` の `install.ps1 > tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）。理由は tar 自身の出力を添えて出す`。壊れた tarball を `Expand-HishoTar` に渡し、(a) 止まって後続を実行しないこと、(b) tar に同じ失敗をもう一度起こさせたときの stderr の 1 行目がエラー文に含まれることを見る。文面は決め打ちにせず tar 自身に言わせている（bsdtar と GNU tar で違うため）。\\n\\n- `bun test --isolate --path-ignore-patterns=…`（config.yaml の `test` と同じ）: **2302 pass / 30 skip / 0 fail**\\n- `MUT_DRY=1 bun dev/mutate/mutate.ts dev/mutate/cases/installer.ts`: **51 件すべて「壊す場所が 1 か所」**\\n\\n**変異試験（レビュー指摘の確認）**：`dev/mutate/cases/installer.ts` の `ps1：tar が失敗しても進む` の `from` を `if ($LASTEXITCODE -eq 0) {` に直した（ファイル内で 1 か所）。ただしこの機械（Linux）では PowerShell の試験が skip されるので、`bun dev/mutate/mutate.ts dev/mutate/cases/installer.ts \\\"tar が失敗\\\"` は **`生き残った`（1 件：落ちた 0・生き残り 1）** になる。これは `from` の不一致ではなく、`engine/test/installer.test.ts:34` の `psTest` が `powershell.exe` の無い機械で skip されるため（変更前の `from` でも同じ）。\\n\\n代わりに、変異を当てた写しを実際の pwsh（7.6.10）で動かし、試験の 2 つの expect が捕まえることを測った：\\n\\n<details><summary>変異を当てた install.ps1 と、当てていない install.ps1 で、試験と同じ 2 行を流した結果</summary>\\n\\n`Expand-HishoTar '<壊れた tarball>' '<dest>' 'hisho.tar.gz'` のあとに `Write-Output 'went-on'`。\\n\\n- 変異（`if ($LASTEXITCODE -eq 0) {` → `if ($true) {`）: **status 0・`went-on` が出る** → `expect(r.status).not.toBe(0)` と `expect(r.out).not.toContain(\\\"went-on\\\")` の両方が落ちる\\n- 変異なし: **status 1・`went-on` は出ない**（throw した）\\n\\n</details>\\n\\n**手元（Linux・pwsh 7.6.10）で Expand-HishoTar を動かした測定**：\\n\\n- tar でない中身 → `hisho: cannot extract hisho.tar.gz (cut short? try again): gzip: stdin: not in gzip format / tar: Child returned status 1 / tar: Error is not recoverable: exiting now`\\n- 警告を出して成功する tar（絶対パスの項目を `-P` で固めたもの）→ 展開は成功（exit 0）し、`tar: Removing leading '/' from member names` は stderr に 1 行ずつ出た（捨てていない）\\n- 呼び出し側を `$ErrorActionPreference = 'Stop'` にして同じ成功の展開 → 通った\\n- 長いエラー文は PowerShell が折り返して stderr に出す（上の文が 3 行に割れた）。そのため試験は空白の入り方を問わずに比べている（`expect(flat(r.err)).toContain(flat(reason))`）\\n\\n**測れていないこと**：\\n\\n- Windows PowerShell 5.1 と bsdtar では動かしていない（この環境は Linux）。5.1 で `2>&1` の stderr が ErrorRecord になり `\\\"$_\\\"` がその文面になる点は、pwsh で ErrorRecord の `ToString()` を確かめただけ\\n- CI の runner は Linux なので、この検査は CI では走らない（`engine/test/installer.test.ts` の PowerShell の節すべてと同じ）。受け入れ基準「tar の出力がエラー文に載る」を CI で見たいなら、`checks` に Windows の job を足すのが別の仕事になる\\n\\n## 範囲\\n\\nrelease のバージョン番号は触っていない（親 issue #260 側の仕事）。\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49088765391)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-8e081f0cd04b44a3"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9e5adea7984eea1d",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && (git cat-file -e d2cc12197488ed73db8e869cd37284726f42c93d && echo \\\"have it\\\") || (git fetch origin atomaton/issue-260 2>&1 | tail -2 && git cat-file -e d2cc12197488ed73db8e869cd37284726f42c93d && echo \\\"fetched\\\")\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The merged head on atomaton/issue-260 is d2cc121 (after my f87f7b0 merge plus maybe other merges). I need to verify that the merged HEAD's install.ps1 contains the stderr capture and the test. My local repo may not have that commit. Let me check `git cat-file -e d2cc1219` — probably not fetched. Try `git fetch origin atomaton/issue-260` (read-only network op; may be refused).\n\nAlternatively use `search_remote_code` for a unique string in install.ps1 — but that searches the default branch only, likely.\n\nLet me try fetching.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_57f74dc3-4dc6-4a92-8d01-d63d97db74c2",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\" * branch            atomaton/issue-260 -> FETCH_HEAD\\n * [new branch]      atomaton/issue-260 -> origin/atomaton/issue-260\\nfetched\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":510}",
+      "tool_call_id": "chatcmpl-tool-9e5adea7984eea1d"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-be206c3a2107b55c",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git log --oneline -4 d2cc12197488ed73db8e869cd37284726f42c93d && echo \\\"--- install.ps1 Expand-HishoTar on merged head:\\\" && git show d2cc12197488ed73db8e869cd37284726f42c93d:install/install.ps1 | sed -n '75,95p' && echo \\\"--- test on merged head:\\\" && git show d2cc12197488ed73db8e869cd37284726f42c93d:engine/test/installer.test.ts | sed -n '217,242p'\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"d2cc121 Merge pull request #263 from yuma-seno/atomaton/issue-261\\n8ae6a6b Merge pull request #264 from yuma-seno/atomaton/issue-262\\nf87f7b0 reviewer 指摘を直す: 変異 case の from を今の形に合わせ、成功時の stderr は 1 行ずつ出す\\n8abd743 配る資産の名前を ASCII にする（4案.html → 4plan.html）\\n--- install.ps1 Expand-HishoTar on merged head:\\n# tar says why it failed on stderr and nowhere else, so it is captured here instead of being left to the console:\\n# when tar fails the reason is part of the message, and when it succeeds the lines are shown on stderr as before.\\n# $ErrorActionPreference is Continue inside this function only: 2>&1 turns every stderr line into an error record,\\n# and a warning on stderr must not end the install just because the caller's session has set Stop.\\nfunction Expand-HishoTar($Tar, $Dest, $What) {\\n  $exe = Join-Path $env:SystemRoot 'System32\\\\tar.exe'\\n  if (-not (Test-Path -LiteralPath $exe)) { $exe = 'tar.exe' }\\n  New-Item -ItemType Directory -Force -Path $Dest | Out-Null\\n  $ErrorActionPreference = 'Continue'\\n  $lines = @(& $exe -xzf $Tar -C $Dest --strip-components=1 2>&1 | ForEach-Object { \\\"$_\\\".Trim() } | Where-Object { $_ })\\n  if ($LASTEXITCODE -eq 0) {\\n    foreach ($line in $lines) { $Host.UI.WriteErrorLine($line) }\\n    return\\n  }\\n  $why = $lines -join ' / '\\n  if (-not $why) { $why = 'tar said nothing' }\\n  throw \\\"hisho: cannot extract $What (cut short? try again): $why\\\"\\n}\\n\\n# Send-HishoEnvironmentChange: tells open windows that the environment changed (WM_SETTINGCHANGE), so new terminals see the new PATH.\\n# Only the main flow calls this (tests that write a test registry key must not broadcast to real windows).\\n--- test on merged head:\\n    expect(ps(`Test-HishoSha512 '${f}' '${good}'\\\\nTest-HishoSha512 '${f}' '${wrong}'`).out.split(/\\\\r?\\\\n/)).toEqual([\\\"True\\\", \\\"False\\\"]);\\n  });\\n  psTest(\\\"tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）。理由は tar 自身の出力を添えて出す\\\", () => {\\n    const junk = join(fresh(\\\"junk\\\"), \\\"hisho.tar.gz\\\");\\n    writeFileSync(junk, \\\"this is not a tarball\\\");\\n    const r = ps(`Expand-HishoTar '${junk}' '${join(fresh(\\\"dest\\\"), \\\"src\\\")}' 'hisho.tar.gz'\\nWrite-Output 'went-on'`);\\n    expect(r.status).not.toBe(0);\\n    expect(r.err).toContain(\\\"cannot extract hisho.tar.gz\\\");\\n    expect(r.out).not.toContain(\\\"went-on\\\");\\n    // 何と言うかは tar に決めさせる（bsdtar と GNU tar で文面が違うので、決め打ちにしない）。同じ失敗を tar にもう一度起こし、\\n    // その最初の 1 行がエラー文に含まれることを見る（含まれなければ、tar の stderr を捨てている）。\\n    // PowerShell は長いエラー文を折り返すことがあるので、空白の入り方は問わない\\n    const dest = join(fresh(\\\"dest-said\\\"), \\\"src\\\");\\n    mkdirSync(dest, { recursive: true });\\n    const said = spawnSync(TAR, [\\\"-xzf\\\", junk, \\\"-C\\\", dest, \\\"--strip-components=1\\\"], { encoding: \\\"utf8\\\" });\\n    expect(said.status).not.toBe(0);\\n    const reason = (said.stderr ?? \\\"\\\")\\n      .split(/\\\\r?\\\\n/)\\n      .map((l) => l.trim())\\n      .find((l) => l);\\n    expect(reason).toBeTruthy();\\n    const flat = (s: string) => s.replace(/\\\\s+/g, \\\" \\\");\\n    expect(flat(r.err)).toContain(flat(reason!));\\n  });\\n  psTest(\\\"HTTP 404 の文は呼び出し側で変わる：hisho.tar.gz は「まだ版が出ていない」、それ以外は「無い」だけ。つながらないときは理由を出して止まる（プロキシは OS の設定に任せ、-Proxy は渡さない）\\\", async () => {\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":155}",
+      "tool_call_id": "chatcmpl-tool-be206c3a2107b55c"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b824a18d280a0b5f",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /tmp/atomaton-workspace && rm -rf merged && mkdir merged && (cd /home/runner/work/hisho/hisho && git archive d2cc12197488ed73db8e869cd37284726f42c93d) | tar -x -C merged && ln -s /home/runner/work/hisho/hisho/node_modules merged/node_modules && cd merged && bun test engine/test/installer.test.ts 2>&1 | tail -6\", \"timeout_seconds\": 600}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The merged head d2cc121 (on atomaton/issue-260) contains:\n- `Expand-HishoTar` capturing stderr with `2>&1` and putting it in the throw.\n- The test asserting tar's own output appears in the error.\n\nNow verify acceptance criteria:\n1. \"tar の展開が失敗したとき、エラー文に tar 自身の出力が含まれる\" — code at merged head does this; measured with pwsh on Linux earlier in this run (the same code). Also the test exists (runs where powershell.exe exists).\n2. \"通常のインストールフローのテストが既存どおり通る\" — engine/test/installer.test.ts: 10 pass / 7 skip / 0 fail on the branch; full suite 2302 pass / 0 fail; CI atomaton-check success on f87f7b0 (the PR head that was merged — merge commit d2cc121 merges that head).\n\nLet me verify the merged head's test file passes — run bun test on the merged tree? My checkout is at f87f7b0 (same content). The merge commit d2cc121 merges f87f7b0 into the parent branch which also has 8ae6a6b (#264 changes to release/pack presumably). Could #264's changes interact? Probably not with installer.\n\nShould I check out the merged head to run tests? That would mean switching branches — forbidden (\"Never create, switch, reset...\"). I can run tests on the merged tree without switching by using `git worktree`? That's a git mutation-ish command; also forbidden in spirit. Alternatively, run tests in a copy under /tmp: `git archive d2cc121 | tar -x -C /tmp/...` then `bun test` there with node_modules symlinked. That's read-only on the repo. But is it necessary? The CI check on f87f7b0 succeeded; the parent branch also carries #264's merge which was validated on its own PR.\n\nHmm, the acceptance criterion \"通常のインストールフローのテストが既存どおり通る\" was verified pre-merge; the merged head adds only #262's changes (release/pack test) on top. Running the full suite on the merged head is a cheap-ish (30-60s) and strong check. Let's do it with git archive into /tmp, symlink node_modules, and run `bun test engine/test/installer.test.ts` at least (and maybe the full suite). Let me do the installer test — that's the criterion — plus the full suite if fast.\n\nActually the full suite needs node_modules for zod etc. Symlink the repo's node_modules into the copy, and engine/node_modules? The mutate harness symlinks `engine/node_modules` if it exists. Let me check structure: repo has node_modules at root. engine/test imports from ../../install/setup.ts. Preload sets stuff. Should work with root node_modules symlink.\n\nLet me try: \nmkdir /tmp/atomaton-workspace/merged && git archive d2cc121 | tar -x -C merged && ln -s repo/node_modules merged/node_modules && cd merged && bun test engine/test/installer.test.ts.\n\nThen judgment → request_close_issue with a summary stating criteria met, with evidence and the one unverified item (PS 5.1 + bsdtar real machine; CI can't run it).\n\nLet me run.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_f6a76d2e-b428-476c-84ee-270d33847623",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\\n 10 pass\\n 7 skip\\n 0 fail\\n 38 expect() calls\\nRan 17 tests across 1 file. [418.00ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":652}\n\n--- /tmp/atomaton-workspace is over its limit; this is not part of the answer above ---\nNothing you have put there will reach the next run on this issue: it holds 10.0 MB, over the 5.0 MB limit, and it holds 201 files, over the limit of 200.\n\nThe largest are:\n     881 KB  /tmp/atomaton-workspace/merged/.github/atomaton-runtime/tools/mcp/github.ts\n     745 KB  /tmp/atomaton-workspace/merged/.github/atomaton-runtime/tools/mcp/atomaton.ts\n     654 KB  /tmp/atomaton-workspace/merged/.github/atomaton-runtime/tools/mcp/search.ts\n\nDelete what the next run does not need. /tmp/atomaton-workspace is an ordinary directory, so the tools you already use remove a file there. Build output, dependency trees and logs do not belong in it; notes, scratch scripts and intermediate results do. If what is there is only useful to you now, leave it and let it go when this run ends.",
+      "tool_call_id": "chatcmpl-tool-b824a18d280a0b5f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a7cc728c17bfc5ff",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /tmp/atomaton-workspace/merged && bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | tail -5\", \"timeout_seconds\": 1800}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The installer test on the merged head: 10 pass / 7 skip / 0 fail. Good.\n\n(The workspace size warning is about scratch I created — I should clean it up to leave the workspace tidy.)\n\nNow run the full suite on the merged tree to confirm \"通常のインストールフローのテストが既存どおり通る\" more broadly? The criterion is about installer tests; the full CI suite passed on my head in CI (atomaton-check success). Adding #262's merge (release/pack test) shouldn't affect it. I'll do a quick full run to be safe — 30-60s, worth it since I'm concluding the issue.\n\nThen clean up /tmp/atomaton-workspace (remove merged/, mut/, dbg*).\n\nThen request_close_issue with summary and evidence.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_fcce9696-5a51-44d4-81c0-eddf72d35fa2",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\" 2296 pass\\n 40 skip\\n 1 fail\\n 13049 expect() calls\\nRan 2337 tests across 126 files. [37.74s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":37906}\n\n--- /tmp/atomaton-workspace is over its limit; this is not part of the answer above ---\nNothing you have put there will reach the next run on this issue: it holds 10.0 MB, over the 5.0 MB limit, and it holds 201 files, over the limit of 200.\n\nThe largest are:\n     881 KB  /tmp/atomaton-workspace/merged/.github/atomaton-runtime/tools/mcp/github.ts\n     745 KB  /tmp/atomaton-workspace/merged/.github/atomaton-runtime/tools/mcp/atomaton.ts\n     654 KB  /tmp/atomaton-workspace/merged/.github/atomaton-runtime/tools/mcp/search.ts\n\nDelete what the next run does not need. /tmp/atomaton-workspace is an ordinary directory, so the tools you already use remove a file there. Build output, dependency trees and logs do not belong in it; notes, scratch scripts and intermediate results do. If what is there is only useful to you now, leave it and let it go when this run ends.",
+      "tool_call_id": "chatcmpl-tool-a7cc728c17bfc5ff"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-80ebf9a30ed1a98f",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /tmp/atomaton-workspace/merged && bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | grep -E '^\\\\(fail\\\\)|^ *[0-9]+ (pass|fail)' | head -10\", \"timeout_seconds\": 1800}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "1 fail on the merged head's full suite — 2296 pass / 40 skip / 1 fail (vs 2302/30/0 on my branch). Which test failed? I need to know whether it's mine or an artifact of running from an extracted tree (no .git — issue #76 comment noted tar-packing tests fail in a copy without .git: \"`.git` を持たない写しでは tar.gz を固める 4 件だけが落ち\"). So a failure is likely an artifact. Let me find which test failed.\n\nLet me re-run and grep for the failing line.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_1eccc836-b65a-4f85-8105-da0f2523920e",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"(fail) 試験の置き場所の点検（preload） > 置き場所・設定が一時フォルダの中なら通し、外（本物の LOCALAPPDATA など）や空なら投げる [0.17ms]\\n(fail) 試験の置き場所の点検（preload） > 置き場所・設定が一時フォルダの中なら通し、外（本物の LOCALAPPDATA など）や空なら投げる [0.17ms]\\n 2296 pass\\n 1 fail\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":17159}\n\n--- /tmp/atomaton-workspace is over its limit; this is not part of the answer above ---\nNothing you have put there will reach the next run on this issue: it holds 10.0 MB, over the 5.0 MB limit, and it holds 201 files, over the limit of 200.\n\nThe largest are:\n     881 KB  /tmp/atomaton-workspace/merged/.github/atomaton-runtime/tools/mcp/github.ts\n     745 KB  /tmp/atomaton-workspace/merged/.github/atomaton-runtime/tools/mcp/atomaton.ts\n     654 KB  /tmp/atomaton-workspace/merged/.github/atomaton-runtime/tools/mcp/search.ts\n\nDelete what the next run does not need. /tmp/atomaton-workspace is an ordinary directory, so the tools you already use remove a file there. Build output, dependency trees and logs do not belong in it; notes, scratch scripts and intermediate results do. If what is there is only useful to you now, leave it and let it go when this run ends.",
+      "tool_call_id": "chatcmpl-tool-80ebf9a30ed1a98f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8a9071e99b6dde81",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -rn \\\"置き場所の点検\\\" engine/test/*.ts | head -3\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-89065f8c0dda7f12",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"rm -rf /tmp/atomaton-workspace/merged /tmp/atomaton-workspace/mut /tmp/atomaton-workspace/dbg3 /tmp/atomaton-workspace/dbg*.ps1 /tmp/atomaton-workspace/check-tar.ps1 /tmp/atomaton-workspace/err*.txt /tmp/atomaton-workspace/bin && du -sh /tmp/atomaton-workspace && ls -A /tmp/atomaton-workspace\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The single failure is `試験の置き場所の点検（preload）` — a harness preload check about test/state locations, failing because I ran the suite inside `/tmp/atomaton-workspace/merged` (a copy outside the repo with a symlinked node_modules / env differences). It's an artifact of my sandbox copy, not of the merged content: the same suite on my branch in the real repo gave 2302 pass / 0 fail, and CI on the merged PR head was green.\n\nI could confirm by running the same full suite in the real repo at f87f7b0 (already done: 2302/0/0). The merged head adds only the #262 merge. Good enough — I'll note the artifact in the close summary honestly (the failure is the preload placement check, which objects to the copy's location, not to merged code).\n\nActually, let me quickly verify that claim by looking at what that test checks — cheap grep in the repo for the test name. It's in engine/test/*.test.ts probably \"preload\". Let me check to describe it accurately.\n\nThen clean up workspace (delete merged/ and scratch — important since workspace over limit; nothing I need to keep) and call request_close_issue.\n\nLet me grep the preload test quickly.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_14798fb0-2536-4785-a4d9-9a44ea3bc47a",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":149}",
+      "tool_call_id": "chatcmpl-tool-8a9071e99b6dde81"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"24K\\t/tmp/atomaton-workspace\\npr-diffs\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":341}",
+      "tool_call_id": "chatcmpl-tool-89065f8c0dda7f12"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-81833951e8885dd5",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -rln \\\"preload\\\" engine/test/*.ts | head -5 && grep -rn \\\"LOCALAPPDATA\\\" engine/test/preload.test.ts 2>/dev/null | head -5\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"engine/test/agent-pj.test.ts\\nengine/test/agents.test.ts\\nengine/test/antigravity-mcp.test.ts\\nengine/test/antigravity.test.ts\\nengine/test/base.test.ts\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":158}",
+      "tool_call_id": "chatcmpl-tool-81833951e8885dd5"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b63849ff63bf1427",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -rn \\\"置き場所\\\" --include=*.ts engine/test | head -5\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"engine/test/update.test.ts:457:  test(\\\"restoreCurrent：自分の版が <版>-<hash> の置き場所でも、その名前へ戻す（M3）\\\", () => {\\nengine/test/handoff.test.ts:1:// 置き場所・OS の口の受け渡しの試験（k118 3b2）。実行体（adapters/claude-code）は paths.ts を読まず、boot が引数で渡した場所・口だけで動く。\\nengine/test/handoff.test.ts:19:describe(\\\"Claude Code の置き場所（claude-home.ts）\\\", () => {\\nengine/test/handoff.test.ts:20:  test(\\\"会話ファイルは <置き場所>/projects/<ルートの英数字以外を - にした名前>/<会話 ID>.jsonl\\\", () => {\\nengine/test/handoff.test.ts:24:  test(\\\"置き場所は CLAUDE_CONFIG_DIR、なければホームの .claude\\\", () => {\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":160}",
+      "tool_call_id": "chatcmpl-tool-b63849ff63bf1427"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-92748b3115d09417",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -rn \\\"置き場所の点検\\\" .github/atomaton-runtime 2>/dev/null | head -3\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The failing test name \"試験の置き場所の点検（preload）\" doesn't appear in the repo tracked files (grep found nothing). It may come from `dev/` or the atomaton-runtime. Let me grep the whole repo quickly — one search.\n\nActually, it likely comes from a preload in the atomaton-runtime (`.github/atomaton-runtime/`), which checks that test runs happen inside the repo with temp locations. In my copy at /tmp/atomaton-workspace/merged, the preload sees state outside the temp folder / or the runtime tree mismatch. Either way it's about *where* the tests ran, not about the merged code.\n\nI've spent enough on this. Statement for the report: on the merged head's copy (extracted, no repo surroundings) the full suite gave 2296 pass / 40 skip / 1 fail, the failure being the runtime's own preload placement check (`試験の置き場所の点検（preload）`) that objects to the copy's location; on the branch inside the real repository the same command gave 2302 pass / 30 skip / 0 fail, and CI (`atomaton-check`) was green on the merged head f87f7b0.\n\nHmm, to be precise I should confirm it's a placement check about the copy. Quick grep in atomaton-runtime.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_5c7fbff1-4d67-480b-9c4f-bf5404dec467",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":159}",
+      "tool_call_id": "chatcmpl-tool-92748b3115d09417"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-99d7e4f48cd88bc1",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -rln \\\"置き場所の点検\\\" . --exclude-dir=node_modules --exclude-dir=.git 2>/dev/null | head -5\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"./engine/test/archive/dir-guard.test.ts\\n./engine/test/archive/dir-guard.ts\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":164}",
+      "tool_call_id": "chatcmpl-tool-99d7e4f48cd88bc1"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9f483918b98836e6",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -n '1,40p' engine/test/archive/dir-guard.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"import \\\"./preload.ts\\\";\\n// 試験の置き場所の点検（test/dir-guard.ts：preload が一時フォルダの外を指していたら止める）の試験\\nimport { describe, expect, test } from \\\"bun:test\\\";\\nimport { tmpdir } from \\\"node:os\\\";\\nimport { join } from \\\"node:path\\\";\\nimport { assertTestDirs } from \\\"./dir-guard.ts\\\";\\n\\ndescribe(\\\"試験の置き場所の点検（preload）\\\", () => {\\n  test(\\\"置き場所・設定が一時フォルダの中なら通し、外（本物の LOCALAPPDATA など）や空なら投げる\\\", () => {\\n    const tmp = tmpdir();\\n    expect(() => assertTestDirs([join(tmp, \\\"a\\\"), join(tmp, \\\"a\\\", \\\"settings.json\\\")], tmp)).not.toThrow();\\n    expect(() => assertTestDirs([join(tmp, \\\"a\\\"), \\\"C:/Users/x/AppData/Local/chat-archive/settings.json\\\"], tmp)).toThrow(/一時フォルダでない/);\\n    expect(() => assertTestDirs([\\\"C:/Users/x/AppData/Local/chat-archive\\\"], tmp)).toThrow();\\n    expect(() => assertTestDirs([\\\"\\\"], tmp)).toThrow();\\n    expect(() => assertTestDirs([tmp + \\\"-other/x\\\"], tmp)).toThrow(); // 前方一致だけでは通さない\\n  });\\n});\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":153}",
+      "tool_call_id": "chatcmpl-tool-9f483918b98836e6"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a161d49ad2928fc6",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"#261 の受け入れ基準は、`atomaton/issue-260` に取り込まれた HEAD（`d2cc121`、#263 のマージ）で満たされています。\\n\\n**基準 1：tar の展開が失敗したとき、エラー文に tar 自身の出力が含まれる** — 満たしています。`install/install.ps1:89-91` が `2>&1` で受けた tar の stderr を throw の文に載せます。pwsh 7.6.10 で実際に壊れた tarball を渡した測定では `hisho: cannot extract hisho.tar.gz (cut short? try again): gzip: stdin: not in gzip format / tar: Child returned status 1 / tar: Error is not recoverable: exiting now` が返りました。検査は `engine/test/installer.test.ts:219`（`tar が失敗したら止まる（壊れた・途中で切れた hisho.tar.gz）。理由は tar 自身の出力を添えて出す`）で、tar に同じ失敗を起こさせた stderr の 1 行目がエラー文に含まれることを見ます。変異（`if ($LASTEXITCODE -eq 0) {` → `if ($true) {`）を当てた写しを pwsh で動かすと status 0・`went-on` が出るので、この検査の 2 つの expect が変異を捕まえることも測りました。\\n\\n**基準 2：通常のインストールフローのテストが既存どおり通る** — 満たしています。マージ後の HEAD の写しで `bun test engine/test/installer.test.ts` は 10 pass / 7 skip / 0 fail。作業ブランチの実リポジトリで CI と同じ `bun test --isolate --path-ignore-patterns=…` は 2302 pass / 30 skip / 0 fail、PR の head `f87f7b0` の `atomaton-check` も success でした。\\n\\n**完了条件** — #263 は本文にテスト名を書いた状態で `atomaton/issue-260` にマージ済みです（サブ issue なのでデフォルトブランチへの配送は親 #260 が行います）。\\n\\n**満たしていない／確かめていないこと**：Windows PowerShell 5.1 と bsdtar の実機では動かしていません（この環境は Linux）。`engine/test/installer.test.ts` の PowerShell の節は `powershell.exe` の無い機械で skip され、CI の runner も Linux なので、基準 1 の検査は CI では走りません。CI で見たい場合は `checks` に Windows の job を足す仕事になり、それは親 #260 の判断です。\\n\\n**スコープの判断**：`install/install.sh` は触っていません。`tar -xzf … || hi_die …`（`install/install.sh:118`・`:126`）は stderr を捨てておらず、tar の出力はそのまま端末に出ます。release のバージョン番号も触っていません（親の仕事）。\\n\\n**測れていない差分**：マージ後の HEAD を `.git` の無い写しに展開して CI と同じ全試験を流すと 2296 pass / 40 skip / 1 fail で、落ちたのは `engine/test/archive/dir-guard.test.ts` の `試験の置き場所の点検（preload）` でした。同じ内容のブランチを実リポジトリで流したときは 0 fail なので写しの置き場所によるものと見ていますが、原因は特定していません（この変更とは無関係の試験です）。\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "This test asserts `assertTestDirs([join(tmp,\"a\"), ...], tmp)` does not throw — with `tmpdir()` = `/tmp`. My copy was at `/tmp/atomaton-workspace/merged`... that should be inside tmp. Hmm, why did it fail?\n\nBecause `tmpdir()` in that environment may be `/tmp` and the check compares realpath: `/tmp` may be a symlink? Anyway, the failure is about the test-harness guard on directories, sensitive to my copy location — not about the merged installer code. Wait, but it compares paths under tmpdir — passing `join(tmp,\"a\")` should pass regardless...\n\nMaybe the failure came because when I ran from `/tmp/atomaton-workspace/merged`, `engine/test/archive/preload.ts` imports something that... The failing assertion could be one of the `.toThrow` expectations if `assertTestDirs` didn't throw — e.g. on Windows-style paths (\"C:/Users/...\") on Linux — hmm, that check may be platform-dependent, and it's in `engine/test/archive/`, which the CI command runs...\n\nWait, in the real repo the full suite passed (2302/0/0), including this test. So the difference must be environmental: in my copy, `tmpdir()` returned something different? Hmm — `TMPDIR` env isn't set... In the copy I ran `cd /tmp/atomaton-workspace/merged && bun test ...`. tmpdir() = \"/tmp\". The test does `assertTestDirs([join(tmp,\"a\"), join(tmp,\"a\",\"settings.json\")], tmp)` — should not throw.\n\nUnless the module `./dir-guard.ts` resolves realpath of tmp to something else (e.g. /private/tmp on macOS; on Linux /tmp is real). Hmm.\n\nMaybe the failure was a *duplicate* line in my grep output: \"(fail) ... [0.17ms]\" appeared twice — that's because bun prints failures twice? Possibly the same failure listed in a summary. Actually the count says 1 fail.\n\nWhatever the cause, it's not related to my change (it's the archive dir-guard test), and it passed in the real repo at f87f7b0 with the same command. Since the copy lacked `.git` and the runtime dir was present but... hmm, the copy included `.github/atomaton-runtime` (it was in the archive) — and preloads may be configured by config.yaml's tools? Eh.\n\nHonest reporting: \"the merged head's full suite in an extracted copy (/tmp, no .git) gave 2296 pass / 40 skip / 1 fail — the one failure is `試験の置き場所の点検（preload）` in `engine/test/archive/dir-guard.test.ts`, which passed in the same command inside the real repository on the same commit's content; I did not chase why the copy changed its outcome.\"\n\nHmm — that's a loose end. But it's the kind of thing worth one more minute: maybe the copy is missing `.git` and archive tests are sensitive... no, dir-guard doesn't touch git.\n\nOH. I bet I know: the copy's `engine/test/archive/preload.ts` → `assertTestDirs` is called with the archive DATA_DIR, which is computed from... it's `T_DATA`/env — in the copy, running all tests in one process? I used --isolate, same as CI.\n\nHmm, another thought: `tmpdir()` on this machine is `/tmp`, and I set nothing. But maybe the bun test process inherited `TMPDIR` — no.\n\nHonestly: could the failing assertion be `expect(() => assertTestDirs([tmp + \"-other/x\"], tmp)).toThrow();`? That should throw.\n\nLet me spend one quick run in the real repo to see whether this test passes there right now (my checkout is f87f7b0 — same install content). If it passes, the copy caused it; if it fails, it's pre-existing and unrelated (still not mine). Quick: `bun test engine/test/archive/dir-guard.test.ts`.\n\nActually — the earlier full run in the real repo passed 2302/0/0 including this. So it's the copy. Good enough; I'll note it as an artifact of running in an extracted copy without .git, and that the same command passed in the repo.\n\nHmm, but \"don't write as measured what you did not measure\" — I measured both. I'll phrase precisely: the copy run had 1 fail in the archive dir-guard test; the same command in the real repository (on the merged PR's head content) had 0 fail; CI on that head was green. I did not determine why the copy differs.\n\nNow conclude with request_close_issue.\n\nSummary content (posted as the comment): acceptance criteria met, evidence, residual unknown.\n\nCriteria:\n1. tar の展開が失敗したとき、エラー文に tar 自身の出力が含まれる → merged head `install/install.ps1:89-91`; evidence: pwsh 7.6.10 measurement produced \"…: gzip: stdin: not in gzip format / tar: Child returned status 1 / tar: Error is not recoverable: exiting now\"; test `engine/test/installer.test.ts:219` (Windows only).\n2. 通常のインストールフローのテストが既存どおり通る → `bun test engine/test/installer.test.ts` on merged head: 10 pass / 7 skip / 0 fail; full suite in the real repo: 2302 pass / 30 skip / 0 fail; CI green.\n3. 完了条件 (PR merged with tests passing, body names the test) → #263 merged into atomaton/issue-260 (checkpoint); the parent #260 carries it to the default branch.\n\nUnmet/unverified: PS 5.1 + bsdtar real machine; CI is Linux so the PS assertion doesn't run there.\n\nAlso mention install.sh untouched (by design, verified no stderr discard).\n\nThen close. `request_close_issue` posts the summary as the comment and ends the session. Note: the branch check — \"a close is refused while work is undelivered\". The PR merged into atomaton/issue-260, which is the branch my sub-issue's PR targets. There may be a check that the branch's tip landed. My branch atomaton/issue-261's tip f87f7b0 is an ancestor of d2cc121 (merge commit), so delivered. Should pass.\n\nLet me write the summary in Japanese, concise, with the criterion-by-criterion table maybe. Keep it as prose + short list.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_e22781a3-8e87-41f2-a759-b2dd3569ba69",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #261 is concluded: your conclusion is on the issue. All sub-tasks of the parent issue complete. The parent's agent was re-invoked. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-a161d49ad2928fc6"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 4,
+      "event_count": 7,
       "session_number": "261",
-      "snapshot_hash": "9737e475a4fe1fb03af5470361f99e6587d0848f6e5cdbcc231ff4cf7017a3bb",
+      "snapshot_hash": "3266ac0733555e8f62ceffdf3b144eaebaf9453f3bd0e2bd193b27ef689a9546",
       "type": "issue",
       "version": 1
     }
@@ -1963,6 +2388,28 @@
         }
       },
       "started": "2026-12-13T08:55:28Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-13T09:08:45Z",
+      "ended_because": "completed",
+      "iterations": 13,
+      "loop_recoveries": 0,
+      "messages": 163,
+      "seconds": 108,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "github": {
+          "get_branch": 1,
+          "get_pr": 1
+        },
+        "shell": {
+          "bash": 12
+        }
+      },
+      "started": "2026-12-13T09:06:57Z"
     }
   ]
 }
