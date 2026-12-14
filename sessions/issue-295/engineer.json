@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #295: subagents 軸: Antigravity/Codex の会話での子の発言分離を確かめ、達成させる\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #290\n\n**Sub-issue of:** #290。**依存:** 「capabilities 型…」のマージ後に着手。\n\narchitect 決定の「subagents 軸」を達成させる作業。**まず CLI が子の発言を区別できる出力をしているかを確かめる調査から始める。**\n\n## スコープ\n1. 調査: Antigravity と Codex の会話ファイル／出力にサブエージェント・サイドチェーン相当の情報があるかを確認する。Claude Code は `claude-code/transcript.ts:131,350` でサイドチェーン行を本体から分けているが、agy・codex には相当処理がない（architect 未確認）。\n   - CLI に無ければ `gaps.subagents` を `by:\"cli\"` で確定させて閉じる。\n2. 取れるなら、対応アダプタの transcript 処理に分離を実装し、`capabilities.subagents` を `\"separated\"` に上げる。\n\n## 拘束\n- UI のサブエージェント欄（spawn の子専用）は変更しない。この軸で変わるのは会話表示の分離処理のみ。\n- `gaps` を消すか `by:\"cli\"` で確定するまで閉じない。\n\n## 受け入れ基準\n- 調査結果が本Issueのコメントに記録されている。\n- 取れる場合は分離が実装され、テストが通る。取れない場合は `gaps.subagents = { by:\"cli\", text:… }` で宣言し、テストが通る。\n\n## 完了条件（close条件）\n本Issueのブランチ上で: 調査の記録と、それに基づく `subagents` 軸の最終値への確定が PR ヘッドで確認できたとき、作成者が閉じる。",
+      "content": "Issue #295: subagents 軸: Antigravity/Codex の会話での子の発言分離を確かめ、達成させる\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #290\n\n**Sub-issue of:** #290。**依存:** 「capabilities 型…」のマージ後に着手。\n\narchitect 決定の「subagents 軸」を達成させる作業。**まず CLI が子の発言を区別できる出力をしているかを確かめる調査から始める。**\n\n## スコープ\n1. 調査: Antigravity と Codex の会話ファイル／出力にサブエージェント・サイドチェーン相当の情報があるかを確認する。Claude Code は `claude-code/transcript.ts:131,350` でサイドチェーン行を本体から分けているが、agy・codex には相当処理がない（architect 未確認）。\n   - CLI に無ければ `gaps.subagents` を `by:\"cli\"` で確定させて閉じる。\n2. 取れるなら、対応アダプタの transcript 処理に分離を実装し、`capabilities.subagents` を `\"separated\"` に上げる。\n\n## 拘束\n- UI のサブエージェント欄（spawn の子専用）は変更しない。この軸で変わるのは会話表示の分離処理のみ。\n- `gaps` を消すか `by:\"cli\"` で確定するまで閉じない。\n\n## 受け入れ基準\n- 調査結果が本Issueのコメントに記録されている。\n- 取れる場合は分離が実装され、テストが通る。取れない場合は `gaps.subagents = { by:\"cli\", text:… }` で宣言し、テストが通る。\n\n## 完了条件（close条件）\n本Issueのブランチ上で: 調査の記録と、それに基づく `subagents` 軸の最終値への確定が PR ヘッドで確認できたとき、作成者が閉じる。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-14T04:38:37Z",
@@ -2190,6 +2190,10 @@
           }
         }
       ],
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7688224879
+      },
       "provider_items": [
         {
           "content": [
@@ -2204,11 +2208,7 @@
           "type": "reasoning"
         }
       ],
-      "finish_reason": "stop",
-      "atoma_metadata": {
-        "github_comment_id": 7688110302,
-        "agent": "engineer"
-      }
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -2933,16 +2933,115 @@
       "role": "tool",
       "content": "{\"number\":301,\"url\":\"https://github.com/yuma-seno/hisho/pull/301\",\"base\":\"atomaton/issue-290\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-b8b21034fbe4d757"
+    },
+    {
+      "role": "user",
+      "content": "PR #301: subagents 軸: agy・codex は子の発言を親の出力に載せないので separated に確定する（#295）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #295\n\n/reviewer\n\nPart of #295\n## 何をしたか\n\n`subagents` 軸の最終値を決め、両アダプタで確定させました。\n\n- **Antigravity**: `subagents: \"separated\"`（`gaps.subagents` を削除）\n- **Codex**: `subagents: \"separated\"`（`gaps.subagents` を削除）\n\n決め手は「子（サブエージェント）の発言は、そもそも親の出力に載らない」ことです。載らない以上、会話ファイルで本体と混ざりようがなく、分離する処理を足す必要はありません。会話表示は今のままで正しく、UI のサブエージェント欄（spawn の子専用）には触れていません。\n\n## 根拠\n\n<details><summary>agy と codex の出力のどこに子の情報があり、どこに子の本文が無いか</summary>\n\n- Antigravity（`agy --input-format/--output-format stream-json`）\n  - 子を起こした歩は `step_update` の 1 歩として親に来ます。`step_type` は `subagent`（1.3.3 は ACTIVE が `tool` で DONE が `subagent`）、`subagent_info.subagents[]` に `type_name`・`role`・`conversation_id`・`log_uri` が入ります（公式 docs の step_update の表）。\n  - 子が終わると、中身の無い `system_message` が 1 歩来ます。\n  - 子の `agent_response` は親の stream に来ません（子は別の conversation で走ります。実機の行を載せた cheatsheet が \"The subagent's steps are not in the parent stream\" と明記）。\n  - → hisho の会話ファイルには子の本文が入りません。`step_type` が `subagent`・`system_message` の行を項目にしないのはそのためです。\n- Codex（`codex exec --json`）\n  - 親に来るのは `collab_tool_call`（`tool: \"spawn_agent\"`。`sender_thread_id`・`receiver_thread_ids`・`prompt`）と `sub_agent_activity`（`kind` だけ）です。\n  - item は `should_process_notification` で `thread_id`（親）と `turn_id`（送ったターン）が一致するものだけが exec の出力になります（openai/codex `cc02805fc5` の `codex-rs/exec/src/lib.rs`）。子は別の thread なので、子の `agent_message` は exec の出力に来ません。\n  - → `itemOf` がこの 2 つを項目にしないのは、子の本文と取り違えないためです。\n\n</details>\n\n## 検証\n\n- `bun test engine/test/capabilities.test.ts engine/test/antigravity.test.ts engine/test/codex.test.ts` → 47 pass / 0 fail\n- required check と同じ引数の全体（config.yaml の `test` と同じ除外指定）: `bun test --isolate --path-ignore-patterns=…` → 2351 pass / 30 skip / 0 fail\n- 足した 2 本の試験が効くことは、`subagent` の歩を assistant の行に、`collab_tool_call` を assistant の行にする一時的な変更で、それぞれ落ちることで確かめました（変更は戻してあります）。\n\n## 確かめられなかったこと\n\n- この実行環境では `agy` を起こせません（shell guard が \"agy CLI is disabled: it belongs to atoma's antigravity provider\" で止めます）。`codex` も入っていません。上の根拠は実機の出力をここで測ったものではなく、公式 docs・実機の行を載せた cheatsheet・openai/codex のソースから組み立てたものです。実機で 1 回確かめるなら、`agy` に `invoke_subagent` を 1 回走らせ、親の stream に子の `agent_response` が混ざらないことを見るのが最短です。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49214979876)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T04:58:25Z",
+        "event_type": "pr_opened",
+        "id": "pr-301",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T05:03:40Z",
+        "event_type": "issue_comment",
+        "id": 7688199131,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts\nindex 554b26d0..9fbcf21a 100644\n--- a/engine/lib/adapters/antigravity/driver.ts\n+++ b/engine/lib/adapters/antigravity/driver.ts\n@@ -300,15 +300,15 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {\n   const pathOf = (id: string) => findTranscript(deps.homes(), id);\n   return {\n     id: \"antigravity\",\n-    // #290 の暫定表。agy が実モデルや子の発言を出力に載せているかは確かめていないので、その 2 軸は by を hisho のまま置く\n+    // 子の発言は親の stream に載らない（agy は子を起こした歩と、子が終わった合図だけを出す）ので、会話表示には混ざらない。\n+    // 分ける処理は要らない（transcript.ts の itemOf の注記）。ほかの軸の理由は gaps のとおり\n     capabilities: {\n       model: \"requested\",\n-      subagents: \"unseparated\",\n+      subagents: \"separated\",\n       permission: \"preapproved\",\n       usage: { tokens: true, cost: false },\n       gaps: {\n         model: { by: \"hisho\", text: \"要求したモデルをそのまま返している（agy が実モデルを出力に載せるかは未確認。#294 で確かめる）\" },\n-        subagents: { by: \"hisho\", text: \"会話ファイルで子の発言を本体と分けていない（agy が分けられる形で出すかは未確認。#295 で確かめる）\" },\n         permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。子への継承は #296 で確かめる\" },\n         usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\" },\n       },\ndiff --git a/engine/lib/adapters/antigravity/transcript.ts b/engine/lib/adapters/antigravity/transcript.ts\nindex 9c05af11..c5472c2b 100644\n--- a/engine/lib/adapters/antigravity/transcript.ts\n+++ b/engine/lib/adapters/antigravity/transcript.ts\n@@ -152,6 +152,12 @@ export function readTranscript(path: string, id: string, st: ReadState): Item[]\n \n // 1 行を項目に足す。agent_response 以外の step でも、pending は待つまま（読みの切れ目で確定しない）。\n // 確定するのは、result の行・中断の目印の行・次のターンの user_input の DONE のとき\n+//\n+// 子（サブエージェント）の工程はこのファイルに載らないので、外す処理は要らない。agy は子を起こした歩を\n+// subagent_info 付きの 1 歩（step_type \"subagent\"。子ごとの conversation_id と log_uri を持つ）として親の\n+// stream に出し、子が終わったときは中身の無い system_message を出すだけで、子の agent_response は親に\n+// 流さない（子は別の会話で走り、その歩は親の stream に来ない）。だから \"subagent\"・\"system_message\" は\n+// 項目にしない。子の本文を本体の本文と取り違えることはない\n function itemOf(o: any, id: string, st: ReadState, items: Item[]) {\n   if (o?.event === \"result\") {\n     resultOf(o, st.pending);\ndiff --git a/engine/lib/adapters/codex/driver.ts b/engine/lib/adapters/codex/driver.ts\nindex cd9e4eec..525e385a 100644\n--- a/engine/lib/adapters/codex/driver.ts\n+++ b/engine/lib/adapters/codex/driver.ts\n@@ -339,15 +339,15 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {\n   const pathOf = (id: string) => findTranscript(deps.homes(), id);\n   return {\n     id: \"codex\",\n-    // #290 の暫定表。codex が実モデルや子の発言を出力に載せているかは確かめていないので、その 2 軸は by を hisho のまま置く\n+    // 子の発言は codex exec の出力に載らない（親の thread の item だけが出る）ので、会話表示には混ざらない。\n+    // 分ける処理は要らない（transcript.ts の itemOf の注記）。ほかの軸の理由は gaps のとおり\n     capabilities: {\n       model: \"requested\",\n-      subagents: \"unseparated\",\n+      subagents: \"separated\",\n       permission: \"preapproved\",\n       usage: { tokens: true, cost: false },\n       gaps: {\n         model: { by: \"hisho\", text: \"要求したモデルをそのまま返している（codex が実モデルを出力に載せるかは未確認。#294 で確かめる）\" },\n-        subagents: { by: \"hisho\", text: \"会話ファイルで子の発言を本体と分けていない（codex が分けられる形で出すかは未確認。#295 で確かめる）\" },\n         permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\"approve\\\" と yolo・sandbox の設定で通す\" },\n         usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\" },\n       },\ndiff --git a/engine/lib/adapters/codex/transcript.ts b/engine/lib/adapters/codex/transcript.ts\nindex 8a4ff506..530b5d80 100644\n--- a/engine/lib/adapters/codex/transcript.ts\n+++ b/engine/lib/adapters/codex/transcript.ts\n@@ -129,6 +129,10 @@ export function readTranscript(path: string, id: string, st: ReadState): Item[]\n   return items;\n }\n \n+// 子（サブエージェント）の行はこのファイルに載らないので、外す処理は要らない。codex exec は、送ったターンの\n+// 親の thread の item だけを出す（子は別の thread で走り、その item は exec の出力に来ない）。親に来るのは、\n+// 子を起こしたことを示す collab_tool_call（spawn_agent）と、子の動きの sub_agent_activity で、どちらも子の\n+// 本文ではない（前者は起こした記録、後者は種類だけ）。だからこの 2 つは項目にしない\n function itemOf(o: any, id: string): Item | null {\n   const ts = typeof o?.hisho?.at === \"number\" ? new Date(o.hisho.at).toISOString() : new Date().toISOString();\n   const pos = Number(o?.hisho?.pos) || 0;\ndiff --git a/engine/test/antigravity.test.ts b/engine/test/antigravity.test.ts\nindex 4ab85956..72bf064e 100644\n--- a/engine/test/antigravity.test.ts\n+++ b/engine/test/antigravity.test.ts\n@@ -183,6 +183,37 @@ describe(\"起こす・送る・出来事に訳す\", () => {\n     rt.close();\n   });\n \n+  test(\"子（サブエージェント）の歩と、子が終わった合図は、本体の項目にしない\", async () => {\n+    const { d, made, spec } = mk(homeOf());\n+    const rt = d.start(spec(), host());\n+    const child = made[0];\n+    rt.send({ id: \"d-1\", text: \"調べて\", fromHuman: true });\n+    child.emit({ event: \"init\", conversation_id: \"agy-1\", init: {} });\n+    child.emit(userStep(0));\n+    // 子を起こした歩（agy 1.3.1 は最初から subagent、1.3.3 は DONE で subagent になる）と、子が終わったときの空の system_message\n+    child.emit({\n+      event: \"step_update\",\n+      step_update: {\n+        conversation_id: \"agy-1\",\n+        step_index: 1,\n+        state: \"DONE\",\n+        step_type: \"subagent\",\n+        tool_name: \"invoke_subagent\",\n+        subagent_info: { subagents: [{ type_name: \"research\", role: \"Alpha\", conversation_id: \"agy-child-1\", log_uri: \"file:///tmp/child/transcript.jsonl\" }] },\n+      },\n+    });\n+    child.emit({ event: \"step_update\", step_update: { conversation_id: \"agy-1\", step_index: 2, state: \"DONE\", step_type: \"system_message\" } });\n+    child.emit(textStep(3, \"子の報告では、こうでした\", \"DONE\"));\n+    child.emit(result());\n+    await tick();\n+    const view = { label: \"ボブ\", labelOf: (n: string) => n };\n+    // 子の本文が本体の assistant の行になることはない（本文は親の応答だけ）\n+    const items = d.readTranscript(\"conv-1\", undefined, view).items;\n+    expect(items.filter((i) => i.kind === \"assistant\").map((i) => i.text)).toEqual([\"子の報告では、こうでした\"]);\n+    expect(items.filter((i) => i.kind === \"user\").map((i) => i.text)).toEqual([\"調べて\"]);\n+    rt.close();\n+  });\n+\n   test(\"同じターンに取り込んだ配送は、全部 turnEnd.ids に入る\", async () => {\n     const { d, made, spec } = mk(homeOf());\n     const rt = d.start(spec(), host());\ndiff --git a/engine/test/capabilities.test.ts b/engine/test/capabilities.test.ts\nindex 396afe9c..53d8f0ca 100644\n--- a/engine/test/capabilities.test.ts\n+++ b/engine/test/capabilities.test.ts\n@@ -65,11 +65,11 @@ describe(\"実行体の能力の申告\", () => {\n     const line = (id: string) => lines.find((l) => l.startsWith(`[実行体] ${id}:`));\n     expect(line(\"claude-code\")).toContain(\"model=actual subagents=separated permission=interactive usage=tokens:あり/cost:あり\");\n     expect(line(\"claude-code\")).toContain(\"未達なし\");\n-    // agy・codex の model・subagents は CLI が出すか未確認なので by は hisho、permission・usage は CLI の制約なので by は cli\n+    // agy・codex は子の発言を親の出力に載せないので subagents は最上位（分ける処理は要らない）。model は CLI が出すか未確認なので by は hisho、permission・usage は CLI の制約なので by は cli\n     for (const id of [\"antigravity\", \"codex\"]) {\n-      expect(line(id)).toContain(\"model=requested subagents=unseparated permission=preapproved usage=tokens:あり/cost:なし\");\n+      expect(line(id)).toContain(\"model=requested subagents=separated permission=preapproved usage=tokens:あり/cost:なし\");\n       expect(line(id)).toContain(\"未達 model（hisho:\");\n-      expect(line(id)).toContain(\"subagents（hisho:\");\n+      expect(line(id)).not.toContain(\"subagents（\");\n       expect(line(id)).toContain(\"permission（cli:\");\n       expect(line(id)).toContain(\"usage（cli:\");\n     }\ndiff --git a/engine/test/codex.test.ts b/engine/test/codex.test.ts\nindex 2dc11b91..f3b2e4d7 100644\n--- a/engine/test/codex.test.ts\n+++ b/engine/test/codex.test.ts\n@@ -178,6 +178,31 @@ describe(\"起こす・送る・出来事に訳す\", () => {\n     rt.close();\n   });\n \n+  test(\"子（サブエージェント）の行は、本体の項目にしない\", async () => {\n+    const { d, made, spec } = mk(homeOf());\n+    const rt = d.start(spec(), host());\n+    rt.send({ id: \"d-1\", text: \"調べて\", fromHuman: true });\n+    const child = made[0];\n+    child.emit(started());\n+    child.emit(turnStarted());\n+    // 子を起こした記録（collab_tool_call の spawn_agent）と、そのあとの子の動き。どちらも親の thread に来るが、子の本文ではない\n+    child.emit({\n+      type: \"item.completed\",\n+      item: { id: \"item_2\", type: \"collab_tool_call\", tool: \"spawn_agent\", sender_thread_id: \"th-1\", receiver_thread_ids: [\"th-child\"], prompt: null, agents_states: {}, status: \"completed\" },\n+    });\n+    child.emit({ type: \"item.completed\", item: { id: \"item_3\", type: \"sub_agent_activity\", kind: \"completed\" } });\n+    child.emit(said(\"子の報告では、こうでした\"));\n+    child.emit(done());\n+    await tick();\n+    const view = { label: \"ボブ\", labelOf: (n: string) => n };\n+    // 子の本文が本体の assistant の行になることはない（本文は親の応答だけ）\n+    const items = d.readTranscript(\"conv-1\", undefined, view).items;\n+    expect(items.filter((i) => i.kind === \"assistant\").map((i) => i.text)).toEqual([\"子の報告では、こうでした\"]);\n+    expect(items.filter((i) => i.kind === \"user\").map((i) => i.text)).toEqual([\"調べて\"]);\n+    child.exit(0);\n+    rt.close();\n+  });\n+\n   test(\"2 通目は次のプロセス。1 本目が終わるまでは起こさず、控えた thread_id で続きを開く\", async () => {\n     const { d, made, calls, spec } = mk(homeOf());\n     const rt = d.start(spec(), host());\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-14T05:04:06Z",
+        "event_type": "pr_diff",
+        "id": "pr-301-diff",
+        "layer": "github-context",
+        "sha": "7df78976",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "PR #301 を `atomaton/issue-290` にマージしました。`separated` への確定は、この型の意味に照らして正しいと判断しています。\n\n**なぜ `separated` が正しいか。** このリポジトリでの `separated` は「子の発言が本体の会話表示に混ざらない」という意味でした。Claude Code はサイドチェーン行を表示から落としており（`engine/lib/adapters/claude-code/transcript.ts:131,350`）、サブエージェント欄も `spawn` の子専用で Claude Code の Task は止めてあります（`docs/design.md:269`）。agy・codex は子の本文が親の stream に来ないので、表示される結果は Claude Code と同じになります。`unseparated` にすると「子の発言が本体に混ざっている」という偽りの宣言になるため、2 値のうち `separated` が正直な側です。\n\n**削除の確認。** `gaps.subagents` を読むのは `engine/lib/app/session.ts:69-89` の汎用の `weakAxes`／`registerDriver` と `engine/test/capabilities.test.ts` だけで、ほかに消費者はありませんでした。`gaps` は `engine/lib/core/ports.ts:20` で任意のままなので、2 つの entry を消しても型・登録検査・ログのどれも壊れません。agy・codex の `unseparated` を前提にした記述も、残っているのは偽ドライバの試験だけです。\n\n残るリスクを 1 つ書いておきます。両ドライバは受け取った stdout の行を無条件に会話ファイルへ写しており（`engine/lib/adapters/antigravity/driver.ts:254,261`、`engine/lib/adapters/codex/driver.ts:287,299`）、子の行を除く処理はありません。つまり分離は「CLI が子の行を親の stream に出さない」ことだけに依存しています。足した 2 本の試験が固定するのは hisho の写し方であって CLI の挙動ではなく、実機での確認は残ります（PR 本文もそう書いています）。agy の版が変わって子の歩を親に出すようになれば、子の本文が親の発言として表示されます。\n\n<details><summary>確認の過程と、受け入れ基準についての 1 点</summary>\n\n- 差分は 7 ファイルで、生成物・workflow・エージェント定義・`tools.servers`・資格情報には触れていません。\n- 最初の `check_merge_readiness` は `mergeability-unknown` を返しました。再確認では ready になり、required check（`atomaton-check`）は success でした。\n- 受け入れ基準の「調査結果が本Issueのコメントに記録されている」について、#295 には調査のコメントがありません。記録は PR 本文と、差分に足された `transcript.ts` の注記にあります。完了条件は PR ヘッドで確認できることを求めているので閉じる判断はできますが、Issue だけを読む人には調査内容が見えません。\n\n</details>\n\n\n---\n_Tokens: 733786 total (709974 prompt + 23812 completion, 661352 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/49216150273) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md) · [dashboard](https://github.com/yuma-seno/hisho/blob/atomaton-dashboard/index.html)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T05:04:06Z",
+        "event_type": "pr_comment",
+        "id": 7688206857,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-92a8881240bb7c40",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git branch --show-current && git log --oneline -3 && grep -n \\\"subagents:\\\" engine/lib/adapters/antigravity/driver.ts engine/lib/adapters/codex/driver.ts && grep -c \\\"subagents（\\\" engine/test/capabilities.test.ts\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-88a3c8d63c5f004f",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 301}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The PR merged. Now I must judge whether what merged satisfies what the issue asked for, and conclude the issue (request_close_issue) if satisfied.\n\nAcceptance criteria:\n1. 調査結果が本Issueのコメントに記録されている — the investigation result must be recorded in a comment on THIS issue. The reviewer noted #295 has no investigation comment. My report (the previous run's closing message) — wait, did the previous run's report go onto #295? The machinery posts my last message as a comment on the issue. In the previous run, the last message was the create_pr... hmm, actually create_pr dispatched validation and the session ended, so no comment? Looking at the thread: the issue #295 has only 1 comment (Atomaton: engineer starting). The PR #301 body carried the investigation. So acceptance criterion 1 is arguably NOT satisfied yet — but *I* can satisfy it now by writing the investigation into my closing comment on #295. That's exactly what my report is: it becomes a comment on the issue. So I should include the investigation record in this comment, then close.\n\n2. 取れる場合は分離が実装され、テストが通る／取れない場合は gaps.subagents = {by:\"cli\"} — my case was a third: the CLI doesn't put the child's utterances in the parent output, so no separation code needed, and subagents = separated with no gap. The reviewer (who merged) explicitly endorsed this: \"削除の確認... `separated` が正しい\". So the criterion is satisfied as interpreted and endorsed.\n\nClose condition: \"本Issueのブランチ上で: 調査の記録と、それに基づく subagents 軸の最終値への確定が PR ヘッドで確認できたとき、作成者が閉じる。\" — the PR merged to the parent branch, and the record + final value are on the head. But wait: request_close_issue \"checks the branch first and refuses while the branch's work has not been delivered upward\". The sub-issue's work landed in atomaton/issue-290 (the parent branch), not the default branch. The instructions say: \"a close condition is written over the branch its work lands on, which for a sub-issue is its parent's, never the default branch\" — and \"Your work reaches the default branch only when that parent delivers, so a close condition written over the default branch cannot be met from here.\"\n\nThe tool checks \"the issue's branch\" and refuses while a merged PR has not landed its tip. My branch atomaton/issue-295 merged into atomaton/issue-290. Will request_close_issue see that? It should — the PR merged, so the branch's commits are in the parent branch (or at least the PR merged). Let's try it; if refused, I'd need to handle.\n\nBefore that: should I verify what merged on the branch satisfies? Let me check the merged head has the final values. I can read the parent branch? My local checkout — what branch am I on? The run may have checked out something. Let me check git status/log and grep the merged content on origin/atomaton/issue-290 (may not be fetched locally). I could use get_pr(301) to confirm merged, and maybe get_branch to see the parent branch head SHA. To check content, `git show origin/atomaton/issue-290:...` — the local remote ref may be stale (fetched when commit_and_push cut the branch from it, before the merge). Hmm.\n\nActually the diff in the prompt is the merged diff; and the reviewer merged it. I can verify the local worktree: my checkout might still be on atomaton/issue-295 with the final content. That's equivalent to the merged head if the merge was a merge commit of the PR head.\n\nLet me quickly check: git status/branch, git log to confirm the branch tip, and grep capabilities in the two drivers. Then also verify the tests still pass at the merged head? The PR's CI validated. Running the full suite again is redundant; but a quick focused run is cheap. Maybe unnecessary — but a \"what I measured\" claim is good. The important verification: what merged satisfies the issue → check the final values in the merged head.\n\nAlso should I create a comment with the investigation record? My closing message is posted as the comment on #295 (request_close_issue posts my summary as the comment it ends on). So the summary must carry the investigation record — it's the acceptance criterion. Good: write the investigation inside the summary, plus the conclusion.\n\nNote the reviewer flagged exactly that gap; satisfying it now is right.\n\nLet me verify state quickly.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_8702e049-cfb0-4751-88d9-3df38998b7f4",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"failed\",\"exit_code\":1,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"main\\n2c79834 Merge pull request #288 from yuma-seno/release/v0.8.4\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":190}",
+      "tool_call_id": "chatcmpl-tool-92a8881240bb7c40"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"atomaton/issue-290\",\"createdAt\":\"2026-12-14T04:58:25Z\",\"headRefName\":\"atomaton/issue-295\",\"number\":301,\"state\":\"MERGED\",\"title\":\"subagents 軸: agy・codex は子の発言を親の出力に載せないので separated に確定する（#295）\",\"body\":\"/reviewer\\n\\nPart of #295\\n## 何をしたか\\n\\n`subagents` 軸の最終値を決め、両アダプタで確定させました。\\n\\n- **Antigravity**: `subagents: \\\"separated\\\"`（`gaps.subagents` を削除）\\n- **Codex**: `subagents: \\\"separated\\\"`（`gaps.subagents` を削除）\\n\\n決め手は「子（サブエージェント）の発言は、そもそも親の出力に載らない」ことです。載らない以上、会話ファイルで本体と混ざりようがなく、分離する処理を足す必要はありません。会話表示は今のままで正しく、UI のサブエージェント欄（spawn の子専用）には触れていません。\\n\\n## 根拠\\n\\n<details><summary>agy と codex の出力のどこに子の情報があり、どこに子の本文が無いか</summary>\\n\\n- Antigravity（`agy --input-format/--output-format stream-json`）\\n  - 子を起こした歩は `step_update` の 1 歩として親に来ます。`step_type` は `subagent`（1.3.3 は ACTIVE が `tool` で DONE が `subagent`）、`subagent_info.subagents[]` に `type_name`・`role`・`conversation_id`・`log_uri` が入ります（公式 docs の step_update の表）。\\n  - 子が終わると、中身の無い `system_message` が 1 歩来ます。\\n  - 子の `agent_response` は親の stream に来ません（子は別の conversation で走ります。実機の行を載せた cheatsheet が \\\"The subagent's steps are not in the parent stream\\\" と明記）。\\n  - → hisho の会話ファイルには子の本文が入りません。`step_type` が `subagent`・`system_message` の行を項目にしないのはそのためです。\\n- Codex（`codex exec --json`）\\n  - 親に来るのは `collab_tool_call`（`tool: \\\"spawn_agent\\\"`。`sender_thread_id`・`receiver_thread_ids`・`prompt`）と `sub_agent_activity`（`kind` だけ）です。\\n  - item は `should_process_notification` で `thread_id`（親）と `turn_id`（送ったターン）が一致するものだけが exec の出力になります（openai/codex `cc02805fc5` の `codex-rs/exec/src/lib.rs`）。子は別の thread なので、子の `agent_message` は exec の出力に来ません。\\n  - → `itemOf` がこの 2 つを項目にしないのは、子の本文と取り違えないためです。\\n\\n</details>\\n\\n## 検証\\n\\n- `bun test engine/test/capabilities.test.ts engine/test/antigravity.test.ts engine/test/codex.test.ts` → 47 pass / 0 fail\\n- required check と同じ引数の全体（config.yaml の `test` と同じ除外指定）: `bun test --isolate --path-ignore-patterns=…` → 2351 pass / 30 skip / 0 fail\\n- 足した 2 本の試験が効くことは、`subagent` の歩を assistant の行に、`collab_tool_call` を assistant の行にする一時的な変更で、それぞれ落ちることで確かめました（変更は戻してあります）。\\n\\n## 確かめられなかったこと\\n\\n- この実行環境では `agy` を起こせません（shell guard が \\\"agy CLI is disabled: it belongs to atoma's antigravity provider\\\" で止めます）。`codex` も入っていません。上の根拠は実機の出力をここで測ったものではなく、公式 docs・実機の行を載せた cheatsheet・openai/codex のソースから組み立てたものです。実機で 1 回確かめるなら、`agy` に `invoke_subagent` を 1 回走らせ、親の stream に子の `agent_response` が混ざらないことを見るのが最短です。\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49214979876)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-88a3c8d63c5f004f"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 1,
-      "snapshot_hash": "cc3ef7f3f59f8d0674270119533c0ef53fed49bd2b166675573e1d47cf7d2927",
-      "version": 1,
+      "event_count": 5,
+      "session_number": "295",
+      "snapshot_hash": "3efc6153f14ff80327bdc1e1e43448b7152b5606cab5ab58d23e4fbd87cd5984",
       "type": "issue",
-      "session_number": "295"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -2975,6 +3074,24 @@
         }
       },
       "started": "2026-12-14T04:50:21Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T05:05:00Z",
+      "ended_because": "context_limit",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 202,
+      "seconds": 16,
+      "server_calls": {
+        "github": {
+          "get_pr": 1
+        },
+        "shell": {
+          "bash": 1
+        }
+      },
+      "started": "2026-12-14T05:04:44Z"
     }
   ]
 }
