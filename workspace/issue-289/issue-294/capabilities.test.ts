@@ -1,0 +1,103 @@
+// 実行体の能力の申告（core/ports.ts の RuntimeCapabilities）と、登録の関所（app/session.ts の registerDriver）の試験（#290）。
+// 3 つの実行体を最小の依存で組み、同じ検査を通す。新しい実行体を足すときのチェックリストでもある。CLI は起こさず、登録とログだけを見る
+import "./preload.ts";
+import { describe, expect, spyOn, test } from "bun:test";
+import { antigravityDefReader } from "../lib/adapters/antigravity/definition.ts";
+import { antigravityDriver } from "../lib/adapters/antigravity/driver.ts";
+import { claudeDefReader } from "../lib/adapters/claude-code/definition.ts";
+import { claudeDriver } from "../lib/adapters/claude-code/driver.ts";
+import { codexDefReader } from "../lib/adapters/codex/definition.ts";
+import { codexDriver } from "../lib/adapters/codex/driver.ts";
+import { driverOf, registerDriver } from "../lib/app/session.ts";
+import type { ProcessHost, RuntimeCapabilities, RuntimeDriver } from "../lib/core/ports.ts";
+
+// 実行体は起こさない（見るのは登録の検査だけ）。CLI の探索も失敗で固定する
+const os: ProcessHost = { detached: true, tagEnv: () => ({}), group: () => ({ add: () => true, kill() {} }), killTree() {}, cmdlineOf: () => "" };
+const find = () => ({ ok: false as const, message: "この試験では実行体を起こさない" });
+
+const real = () => [
+  { id: "claude-code", reader: claudeDefReader, driver: claudeDriver({ transcriptPath: (id) => `/nonexistent/${id}.jsonl`, claudeDir: "/nonexistent", os, find }) },
+  { id: "antigravity", reader: antigravityDefReader, driver: antigravityDriver({ homes: () => [], os, find }) },
+  { id: "codex", reader: codexDefReader, driver: codexDriver({ homes: () => [], os, find }) },
+];
+
+// log（core/util.ts）は日時を添えて console.log に書く。日時を落として行だけを控える（session.test.ts と同じ見方）
+function capture(fn: () => void): string[] {
+  const lines: string[] = [];
+  const spy = spyOn(console, "log").mockImplementation((...a: unknown[]) => void lines.push(a.slice(1).join(" ")));
+  try {
+    fn();
+  } finally {
+    spy.mockRestore();
+  }
+  return lines;
+}
+
+// 新しい実行体と同じ形（4 軸とも最上位でない）の偽物。gaps だけを差し替えて検査を見る
+const CAPS = (over: Partial<RuntimeCapabilities> = {}): RuntimeCapabilities => ({
+  model: "requested",
+  subagents: "unseparated",
+  permission: "preapproved",
+  usage: { tokens: true, cost: false },
+  ...over,
+});
+
+const fake = (id: string, capabilities: RuntimeCapabilities): RuntimeDriver => ({
+  id,
+  capabilities,
+  preflight: () => ({ ok: true }),
+  checkDef: () => null,
+  hasConversation: () => false,
+  confirmDelivered: () => new Set<string>(),
+  readTranscript: () => ({ items: [], next: "0" }),
+  start: () => {
+    throw new Error("この試験では起こさない");
+  },
+  reap: () => {},
+  attachMemory: async () => {},
+});
+
+describe("実行体の能力の申告", () => {
+  test("3 つの実行体は登録を通り、軸と未達の理由が 1 行ずつログに出る", () => {
+    const lines = capture(() => {
+      for (const d of real()) registerDriver(d.driver, d.reader);
+    });
+    const line = (id: string) => lines.find((l) => l.startsWith(`[実行体] ${id}:`));
+    expect(line("claude-code")).toContain("model=actual subagents=separated permission=interactive usage=tokens:あり/cost:あり");
+    expect(line("claude-code")).toContain("未達なし");
+    // agy・codex の model は実モデルが CLI の出力に無いので by は cli（#294）。subagents は CLI が出すか未確認なので by は hisho、
+    // permission・usage は CLI の制約なので by は cli
+    for (const id of ["antigravity", "codex"]) {
+      expect(line(id)).toContain("model=requested subagents=unseparated permission=preapproved usage=tokens:あり/cost:なし");
+      expect(line(id)).toContain("未達 model（cli:");
+      expect(line(id)).toContain("subagents（hisho:");
+      expect(line(id)).toContain("permission（cli:");
+      expect(line(id)).toContain("usage（cli:");
+    }
+  });
+
+  test("最上位でない軸に理由が無ければ登録を断り、登録もしない", () => {
+    const d = fake("fake-weak", CAPS());
+    const lines = capture(() => {
+      expect(() => registerDriver(d, claudeDefReader)).toThrow("実行体「fake-weak」の capabilities が最上位でないのに、その理由（gaps）が無い: model・subagents・permission・usage");
+      // 理由は軸ごと。書いてある軸以外は、やはり断る
+      expect(() => registerDriver(fake("fake-partial", CAPS({ gaps: { model: { by: "cli", text: "実モデルを出さない" } } })), claudeDefReader)).toThrow(": subagents・permission・usage");
+    });
+    expect(driverOf("fake-weak")).toBeUndefined();
+    expect(driverOf("fake-partial")).toBeUndefined();
+    expect(lines).toEqual([]); // 断った実行体のログは出ない
+  });
+
+  test("理由を書けば、最上位でない軸のままでも登録できる", () => {
+    const gaps: RuntimeCapabilities["gaps"] = {
+      model: { by: "cli", text: "実モデルを出さない" },
+      subagents: { by: "hisho", text: "まだ分けていない" },
+      permission: { by: "cli", text: "カードを出せない" },
+      usage: { by: "cli", text: "金額を出さない" },
+    };
+    const d = fake("fake-gapped", CAPS({ gaps }));
+    const lines = capture(() => registerDriver(d, claudeDefReader));
+    expect(driverOf("fake-gapped")).toBe(d);
+    expect(lines.find((l) => l.startsWith("[実行体] fake-gapped:"))).toContain("未達 model（cli: 実モデルを出さない） subagents（hisho: まだ分けていない）");
+  });
+});
