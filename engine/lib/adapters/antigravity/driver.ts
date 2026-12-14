@@ -300,16 +300,16 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
   const pathOf = (id: string) => findTranscript(deps.homes(), id);
   return {
     id: "antigravity",
-    // #294 の調査：agy の docs（Headless mode）と、この環境の agy 1.5.30 の --help・changelog を読んだ（未サインインなので実行はしていない）。
-    // stream-json の init は --model を指定したときだけ model を載せ、値は指定のエコーになる。実モデルを答えるのは `agy -p /model` の別呼び出しだけ
+    // 子の発言は親の stream に載らない（agy は子を起こした歩と、子が終わった合図だけを出す）ので、会話表示には混ざらない。
+    // 分ける処理は要らない（transcript.ts の itemOf の注記）。model は会話の出力に実モデルが無く（docs で確認。未サインインなので
+    // 実行はしていない）、`agy -p /model` の別呼び出しでしか分からない。ほかの軸の理由は gaps のとおり
     capabilities: {
       model: "requested",
-      subagents: "unseparated",
+      subagents: "separated",
       permission: "preapproved",
       usage: { tokens: true, cost: false },
       gaps: {
         model: { by: "hisho", text: "agy は会話の出力に実モデルを載せない（init の model は --model を指定したときだけ、指定値が返る）。実モデルは `agy -p /model` の別呼び出しでしか分からず、まだ実装していない（実装するかは #290 で決める）" },
-        subagents: { by: "hisho", text: "会話ファイルで子の発言を本体と分けていない（agy が分けられる形で出すかは未確認。#295 で確かめる）" },
         permission: { by: "cli", text: "headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。子への継承は #296 で確かめる" },
         usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）" },
       },
