@@ -339,15 +339,15 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
   const pathOf = (id: string) => findTranscript(deps.homes(), id);
   return {
     id: "codex",
-    // #294 で codex exec --json の出力を調べた：モデルの欄は無い（thread.started は thread_id だけ、turn.completed は usage だけ）。
-    // 子の発言を本体と分けられるかは未確認なので、その軸は by を hisho のまま置く（#295）
+    // #294 の調査：codex のソース（codex-rs/exec/src/exec_events.rs・protocol.rs）を読んだ（この環境に codex は無く、実行はしていない）。
+    // codex exec --json のイベントにモデルの欄は無い。実モデルはロールアウトの TurnContextItem に残るが、アダプタはそれを読まない（transcript.ts）
     capabilities: {
       model: "requested",
       subagents: "unseparated",
       permission: "preapproved",
       usage: { tokens: true, cost: false },
       gaps: {
-        model: { by: "cli", text: "実モデルを出力に載せない（codex exec --json の thread.started は thread_id だけ、turn.completed は usage だけで、モデルの欄が無い）" },
+        model: { by: "hisho", text: "codex exec --json のイベントに実モデルが無い（thread.started は thread_id だけ、turn.completed は usage だけ）。実モデルはロールアウトの TurnContextItem に残るが、アダプタはそれを読んでいない（読むかは #290 で決める。ロールアウトが書かれるかは未確認）" },
         subagents: { by: "hisho", text: "会話ファイルで子の発言を本体と分けていない（codex が分けられる形で出すかは未確認。#295 で確かめる）" },
         permission: { by: "cli", text: "headless には承認を聞く相手がいないので、default_tools_approval_mode=\"approve\" と yolo・sandbox の設定で通す" },
         usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）" },

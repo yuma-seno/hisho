@@ -65,11 +65,12 @@ describe("実行体の能力の申告", () => {
     const line = (id: string) => lines.find((l) => l.startsWith(`[実行体] ${id}:`));
     expect(line("claude-code")).toContain("model=actual subagents=separated permission=interactive usage=tokens:あり/cost:あり");
     expect(line("claude-code")).toContain("未達なし");
-    // agy・codex の model は実モデルが CLI の出力に無いので by は cli（#294）。subagents は CLI が出すか未確認なので by は hisho、
+    // agy・codex の model は、会話の出力に実モデルが無いことを #294 で docs とソースから確かめた。実モデルを読む経路
+    // （agy -p /model・codex のロールアウト）はまだ実装していないので by は hisho。subagents も未確認なので hisho、
     // permission・usage は CLI の制約なので by は cli
     for (const id of ["antigravity", "codex"]) {
       expect(line(id)).toContain("model=requested subagents=unseparated permission=preapproved usage=tokens:あり/cost:なし");
-      expect(line(id)).toContain("未達 model（cli:");
+      expect(line(id)).toContain("未達 model（hisho:");
       expect(line(id)).toContain("subagents（hisho:");
       expect(line(id)).toContain("permission（cli:");
       expect(line(id)).toContain("usage（cli:");
