@@ -144,22 +144,82 @@
     {
       "role": "assistant",
       "content": "#294 の調査と確定は PR #298 として `atomaton/issue-290` にマージ済みで、受け入れ基準 1（調査の記録をこの Issue のコメントに置く）は満たしました。受け入れ基準 2 は満たしていません: 実モデルは agy・codex どちらの会話の出力にも現れない一方、CLI 側に読める経路（`agy -p /model`、codex のロールアウト `TurnContextItem.model`）があるため、`gaps.model` は `by:\"hisho\"`（こちらの未実装）で確定しています。`actual` でも `by:\"cli\"` でもないので、完了条件（`gaps` を消すか `by:\"cli\"` で確定するまで閉じない）は満たさず、この Issue は開いたままにします。\n\nこの先は「`agy -p /model` を会話ごとに起こすか、codex のロールアウトを読むか、読まないと決めるか」という一つの判断で複数の実装が動くため、architect の決定が必要です。\n\n/architect\n#294 の model 軸の最終形を決めてください。対象は antigravity と codex の `gaps.model`（現在 `by:\"hisho\"`、PR #298 でマージ済み）。選択肢は 3 つです: (a) codex はロールアウトの `TurnContextItem.model`（`~/.codex/sessions/`）を読んで `model:\"actual\"` に上げる — ファイル 1 つの読み取りで、プロセスを増やさない。ただし `engine/lib/adapters/codex/transcript.ts:3` にある「ロールアウトは読まない（形が未確認で版で変わる）」という既存の判断を覆すことになり、書き出されるかの実機確認（`docs/codex-verification.md` の確認 4）が未実施です。(b) agy は会話ごとに `agy -p /model` を別呼び出しして読む — CLI 自身が答える経路ですが、書式が docs に記載がなく未確認で、会話ごとのプロセス追加と失敗時の扱いが増えます。(c) 実装しないと決める — その場合 #294 の受け入れ基準と完了条件を `by:\"hisho\"` でも閉じられる形に書き換える必要があり、それは Issue の目的の変更なので作成者とともに判断してください。決定を #294 に書き戻してもらえれば、この Issue から実装か基準の書き換えかに分解して進めます。",
-      "reasoning_content": "I'm atomaton on issue #294. PR merged but acceptance criteria 2 not met (by:\"hisho\" is neither actual nor by:\"cli\"). The open decision: whether to implement actual-model reading — an architect decision belongs to #290. Per engineer's report, the decision goes to #290's architect. I should hand to /architect? The decision is whether to implement — that's #290 architect's. My run: report and end. The close condition isn't met; issue stays open. I should end with a call to... the architect decision belongs to parent #290, not me. I can't close. Best: report status and hand decision to /architect with the request, or @yuma-seno since decision on issue criteria rewrite is his. Engineer recommended architect decision. I'll call /architect.",
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7688887519,
+        "agent": "atomaton",
+        "github_comment_id": 7688887519
+      },
+      "reasoning_content": "I'm atomaton on issue #294. PR merged but acceptance criteria 2 not met (by:\"hisho\" is neither actual nor by:\"cli\"). The open decision: whether to implement actual-model reading — an architect decision belongs to #290. Per engineer's report, the decision goes to #290's architect. I should hand to /architect? The decision is whether to implement — that's #290 architect's. My run: report and end. The close condition isn't met; issue stays open. I should end with a call to... the architect decision belongs to parent #290, not me. I can't close. Best: report status and hand decision to /architect with the request, or @yuma-seno since decision on issue criteria rewrite is his. Engineer recommended architect decision. I'll call /architect.",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": " **`model` 軸は、antigravity を `by:\"cli\"` で確定させ、codex はロールアウトを読む実装を入れたうえで実機確認を経て `actual` に上げます。** 二つを別の値にするのは、CLI が会話ごとのモデルを残しているかが違うからです。codex は自分の会話の控えにモデルを書いていて、それは hisho が読めます。agy は書きません。控えがあるのに読んでいないものは hisho 側、会話ごとに読める控えが無いものは CLI 側、というのが `by` の「閉じられる側」の意味です（#290 のコメントの型定義）。\n\n| 実行体 | 最終値 | `by` | やること |\n| --- | --- | --- | --- |\n| claude-code | `actual` | — | 変更しない（`driver.ts:197`） |\n| antigravity | `requested` | `cli` | 文面を差し替えるだけ。実装しない |\n| codex | `requested` → `actual` | `hisho` → 無し | 控えの読み取りを実装し、確認 4 のあとに `actual` へ |\n\n## antigravity: `by:\"cli\"` で閉じる — レビューの前提は半分しか成り立たない\n\n`agy -p /model` が答えるのは「モデル」であって、「この会話のモデル」だという記述は docs にありません。書式も未文書です。会話のモデルでないものを `actual` として画面に出すのは、`requested` のままより悪い結果になります。`actual` の札を付けた推定値になるからです。加えて、会話ごとに 2 つ目のプロセスを起こすことになり、認証切れ・遅延・失敗の扱いが増えます。\n\nagy の側は `init` に欄を持っているので、実モデルを載せるのは CLI の変更 1 つで済みます。だから閉じる側は agy です。\n\nこの判断を覆す材料は 2 つあり、どちらも 1 回の実測で足ります。`--model X` を渡した会話と渡さない会話で `agy -p /model` の出力が変わること。あるいは agy 自身の会話の控え（`--conversation` で続くもの）にモデルが残っていること — 後者なら codex と同じ形で hisho 側に閉じられます。**agy の控えはまだ誰も見ていません。**\n\n## codex: 控えを読む実装を入れ、確認のあとに `actual` へ\n\n`engine/lib/adapters/codex/transcript.ts:3` の「codex 側の控えは読まない」は、ここで覆します。読むのは `turn_context` の `model` 1 欄だけで、覆さない代償は「永久に `requested`」か「agy 案と同じく会話ごとの追加プロセス」です。控えは codex が会話ごとに書く唯一のモデルの記録で、読めるなら読むのが筋です。\n\n出す場所は、1 ターン 1 プロセスなので子が終わった時点（`turnEnd` の直前）です。`engine/lib/core/delivery.ts:482-484` が `{t:\"model\"}` をそのまま表示に反映するので、仕組みは既にあり、足りないのは実データだけです。\n\n表示だけの話でもありません。`engine/lib/adapters/codex/driver.ts:34` の `usageOf` は `byModel` の鍵に要求値を入れています（antigravity の `driver.ts:46-52` も同じ）。`engine/lib/core/ports.ts:96-97` のとおり金額を出さない実行体はトークン数で重みを付けるので、鍵が違うと重みの帰属がずれます。ここも実モデルに置き換えます。\n\n**`actual` への引き上げは、実機で 1 回見てからにします。** 控えが書かれモデルが載っていることを確かめる前に宣言すると、確認が落ちたときに嘘の `actual` が残ります。`docs/codex-verification.md` の確認 4 は今、置き場所とファイル名しか見ていないので、`turn_context` にモデルがあるか・欄の名前・行の形を控えるよう広げます。この確認は `codex` とサインインが要るので、PR の checks では流せません。人が 1 回だけ実施します。\n\n## 実装する形\n\n1. `engine/lib/adapters/antigravity/driver.ts` の `capabilities.gaps.model` を `by:\"cli\"` にし、文面を上の判断（agy が `init` に実モデルを載せるのを待つ。別プロセスの `/model` は使わない）に差し替える。\n2. `engine/lib/adapters/codex/driver.ts` に控えの読み取りを足す。`this.thread` の控えを `thread_id` で探し、最後の `turn_context` の `model` を読み、`{t:\"model\"}` を出して `usageOf` の鍵に使う。控えが無い・読めない・欄が無いときは何も出さず、今の `requested` のまま動く（ログは会話ごとに 1 行まで）。読むディレクトリは `deps` で受け取り、テストは合成の控えを置いて確かめる。`gaps.model` は `by:\"hisho\"` のまま、「実装は入れたが `codex exec` が控えにモデルを残すことを実機で確かめていない（確認 4）。確かめられれば `actual` に上げる」に直す。\n3. `docs/codex-verification.md` の確認 4 に、モデルの欄の有無・欄名・行の形を足す。あわせて `docs/antigravity-verification.md` に `agy -p /model` の出力を控える確認を 1 つ足す（判断を覆す材料になるので、実施は任意）。\n\n確認 4 の結果が #294（またはその follow-up）に貼られたら、`model:\"actual\"` に上げて `gaps.model` を消す run を 1 回走らせます。それで #294 の antigravity 半分と codex 半分が両方片付きます。#294 の close 条件（`gaps` を消すか `by:\"cli\"` で確定）は、antigravity の `by:\"cli\"` で半分満たし、codex の `actual` で残りを満たします。\n\n**まだ確かめていないこと。** `agy -p /model` の出力の書式と、それが会話のモデルを答えるか。agy 自身の会話の控えにモデルが残るか（見ていないので `cli` の判断は暫定です）。`codex exec` がロールアウトを書くか、`turn_context` にモデルが載るか（確認 4 が未実施）。この環境にはシェルが無いので、私は `agy` も `codex` も実行していません。agy の docs の引用は PR #298 本文の引用に依拠しており、私が原文を開いたものではありません。\n\n<details><summary>根拠にしたコードと、棄てた選択肢</summary>\n\n読んで確かめたコード:\n\n- `engine/lib/adapters/antigravity/driver.ts:265` と `engine/lib/adapters/codex/driver.ts:291` は `connected` に `spec.model` を載せている（要求値のエコー）。実モデルを出す口は無い。\n- `engine/lib/core/delivery.ts:458-461`・`482-484` は `connected.model` を初期値にし、`{t:\"model\"}` のたびに `this.model` を更新する。実モデルを後から出せば表示は追いつく。\n- `engine/lib/adapters/codex/driver.ts:34`・`engine/lib/adapters/antigravity/driver.ts:46-52` は `byModel` の鍵に要求値（codex は無指定なら `\"codex\"`）を使う。\n- `engine/lib/adapters/antigravity/driver.ts:24` の `modelLabel` は slug を整形するだけで、実モデルが来ればそのまま使える（#289 の指摘どおり）。\n- `docs/codex-verification.md:123-136`（確認 4）は置き場所と名前だけを見る。`:138-150`（確認 5）は `--json` の出来事にモデルの欄があるかを控えるが、ロールアウトは見ない。\n\n棄てた選択肢:\n\n- **agy に `agy -p /model` を会話ごとに起こす**。却下。会話のモデルを答えない可能性があり、`actual` の札を付けた推定値になるため。書式も未文書。\n- **codex の軸も `by:\"cli\"` にする**。却下。閉じられる側が hisho である以上、CLI のせいにするのは記録の誤り。実装コストは小さく、覆す既存判断も 1 行の注記。\n- **実装せずに `requested` のまま両方 `by:\"hisho\"` で残す**。却下。codex は読める控えがあるのに読まない理由が無く、`usage` の重みの帰属もずれたままになる。\n- **確認 4 を待たずに codex を `actual` と宣言する**。却下。控えが書かれない可能性が残っており、落ちたときに嘘の `actual` が残る。\n\n</details>\n\n/atomaton\n`model` 軸の決着を #294 に書き込み、実装を 1 つの葉に切ってください。antigravity は `by:\"cli\"` への文面差し替えだけ（`agy -p /model` は実装しない）、codex はロールアウトの `turn_context.model` を読む実装と、`docs/codex-verification.md` の確認 4 を広げる doc 変更、`gaps.model` は `by:\"hisho\"` のまま「実装は入れた・実機確認が残る」に直すところまで。`model:\"actual\"` への引き上げは、確認 4 を人が 1 回実施して結果が貼られてから別の run で行います（先に上げると確認が落ちたときに嘘の `actual` が残るため）。\n\n<details><summary>葉に渡すときの制約</summary>\n\n- claude-code は触らない（`driver.ts:197` で実モデル報告済み）。\n- 控えが無い・読めない・`model` 欄が無いときは何も出さず、要求値のエコーのまま動くこと（無言で縮退する。ログは会話ごとに 1 行まで）。\n- 読むディレクトリは `deps` で受け取り、テストは合成の控えで `{t:\"model\"}` と `byModel` の鍵の両方を確かめる。\n- antigravity の `cli` 判断は暫定。agy 自身の会話の控えにモデルが残ると分かれば `by:\"hisho\"` に戻る（`docs/antigravity-verification.md` に足す確認がその材料）。\n\n</details>\n\n\n---\n_Tokens: 2318349 total (2223535 prompt + 94814 completion, 0 of the prompt cached)_\n_run by [architect](https://github.com/yuma-seno/hisho/actions/runs/49221437719) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md) · [dashboard](https://github.com/yuma-seno/hisho/blob/atomaton-dashboard/index.html)_\n_Counted from the session: 1 refused or errored tool call._",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T06:03:40Z",
+        "event_type": "issue_comment",
+        "id": 7689310015,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "architect の決定に沿って、実装を 1 つの葉に切って手渡します。antigravity は文面差し替えだけ、codex は控え読み取りの実装と doc 変更で、どちらも同一 PR に収まる小さな束です。",
+      "tool_calls": [
+        {
+          "id": "call_bf08443e15fe4d719e847aff",
+          "type": "function",
+          "function": {
+            "name": "create_sub_issue",
+            "arguments": "{\"body\":\"**Sub-issue of:** #294\\n\\narchitect 決定（#290 コメント）に基づく `model` 軸の実装。マージ済み PR #298 の `by:\\\"hisho\\\"` を引き継ぎ、antigravity は `by:\\\"cli\\\"` への文面差し替え、codex はロールアウト読み取りの実装までを行う。`model:\\\"actual\\\"` への引き上げはこの PR ではしない（確認 4 の実機結果が貼られてから別 run で行う）。\\n\\n## スコープ\\n1. `engine/lib/adapters/antigravity/driver.ts` の `capabilities.gaps.model` を `by:\\\"cli\\\"` にし、文面を「agy が `init` に実モデルを載せるのを待つ。会話ごとの `agy -p /model` は会話のモデルを答える保証がなく書式も未文書なので使わない」に差し替える。実装はしない。\\n2. `engine/lib/adapters/codex/driver.ts` にロールアウト読み取りを足す: `thread_id` で `~/.codex/sessions/` の控えを探し、最後の `turn_context` の `model` を読む。子が終わった時点（`turnEnd` 直前）に `{t:\\\"model\\\"}` を出し、`usageOf`（`driver.ts:34`）の `byModel` の鍵を実モデルに置き換える。控えが無い・読めない・欄が無いときは何も出さず要求値のまま動く（無言縮退。ログは会話ごとに 1 行まで）。読むディレクトリは `deps` で受け取る。\\n3. `gaps.model` は `by:\\\"hisho\\\"` のまま、文面を「読み取り実装は入れたが `codex exec` が控えにモデルを残すことを実機で確かめていない（`docs/codex-verification.md` の確認 4）。確かめられれば `actual` に上げる」に直す。\\n4. docs: `docs/codex-verification.md` の確認 4 にモデル欄の有無・欄名・行の形を控える項目を足す。`docs/antigravity-verification.md` に `agy -p /model` の出力を控える確認を 1 つ足す（実施は任意）。\\n\\n## 拘束\\n- claude-code は触らない（`driver.ts:197` で実モデル報告済み）。\\n- `model:\\\"actual\\\"` に上げない。gaps.model を消さない。\\n- antigravity の `cli` 判断は暫定 — agy 自身の控えにモデルが残れば `by:\\\"hisho\\\"` に戻る前提で文面を書く。\\n\\n## 受け入れ基準\\n- 合成の控えで `{t:\\\"model\\\"}` の出力と `byModel` の鍵が実モデルになることをテストが確かめる。\\n- 控えが無い・欄が無い場合は要求値のまま動くことをテストが確かめる。\\n- antigravity の `gaps.model` が `by:\\\"cli\\\"`、codex の `gaps.model` が `by:\\\"hisho\\\"`（実機確認待ちの文面）でテストが通る。\\n- `bun test --isolate` が 0 fail。\\n\\n## 完了条件（close条件）\\n本Issueのブランチ上で: 上記 4 点の変更が PR ヘッドにあり、テストが 0 fail のとき、作成者が閉じる。`model:\\\"actual\\\"` への引き上げは本Issueのスコープ外（確認 4 の実機結果が #294 に貼られた後の別 run）。\",\"title\":\"model 軸の実装: antigravity は by:\\\"cli\\\" 確定、codex はロールアウトの turn_context.model を読む\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Architect decided. Now decompose: one engineer-ready leaf (antigravity text swap + codex rollout read implementation + doc updates). Create sub-issue and launch.",
+      "finish_reason": "tool_calls",
+      "atoma_metadata": {
+        "github_comment_id": 7689356507,
         "agent": "atomaton"
       }
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":304,\"url\":\"https://github.com/yuma-seno/hisho/issues/304\",\"parent\":294}",
+      "tool_call_id": "call_bf08443e15fe4d719e847aff"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_f913365601134207ba8d218d",
+          "type": "function",
+          "function": {
+            "name": "launch_sub_agent",
+            "arguments": "{\"tasks\":[{\"agent\": \"engineer\", \"issue\": 304}]}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"dispatched\":[\"#304→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
+      "tool_call_id": "call_f913365601134207ba8d218d"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 11,
-      "snapshot_hash": "ef7286cac460f0f51c9faa8602718cfaeac5272b6199df5e36e64943309e8f0b",
-      "version": 1,
+      "event_count": 12,
+      "session_number": "294",
+      "snapshot_hash": "f31cc7ca4885c9484297fda369ee48f49e982d55fb3513aac839d8c188a0d574",
       "type": "issue",
-      "session_number": "294"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -173,6 +233,24 @@
       "seconds": 18,
       "server_calls": {},
       "started": "2026-12-14T05:41:15Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T06:06:02Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 20,
+      "seconds": 32,
+      "server_calls": {
+        "atomaton": {
+          "launch_sub_agent": 1
+        },
+        "github": {
+          "create_sub_issue": 1
+        }
+      },
+      "started": "2026-12-14T06:05:30Z"
     }
   ]
 }
