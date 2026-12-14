@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #289: Antigravityでの使い勝手の悪さの改善\n\n/atomaton\n使用量の推移とか、現在の内訳が見れない。\nエージェント画面でモデルに「Antigravity」と出てしまい、実際のモデル（Hydrogen）とかが見れない。\nサブエージェントの挙動がおかしい。Claude Codeみたいにエージェント画面上部に出てこないのと、サブエージェント側のツール許可が通っていないらしくコマンド拒否の通知が来る。\n\nそもそもの前提を見直したいんだけど、hishoは別にClaude Codeがメインで、ほかのCLIプロバイダも一応使える、とかではない。\nどのCLIプロバイダもまったく同じように使えるようにしたうえで動かしてほしい。（必要なら内部的にOrcaとか使ってもいいかも、、。）\n\nまだ実装に入らないで、まず相談から。",
+      "content": "Issue #289: Antigravityでの使い勝手の悪さの改善\n**Labels:** atomaton/waiting-for-person\n\n/atomaton\n使用量の推移とか、現在の内訳が見れない。\nエージェント画面でモデルに「Antigravity」と出てしまい、実際のモデル（Hydrogen）とかが見れない。\nサブエージェントの挙動がおかしい。Claude Codeみたいにエージェント画面上部に出てこないのと、サブエージェント側のツール許可が通っていないらしくコマンド拒否の通知が来る。\n\nそもそもの前提を見直したいんだけど、hishoは別にClaude Codeがメインで、ほかのCLIプロバイダも一応使える、とかではない。\nどのCLIプロバイダもまったく同じように使えるようにしたうえで動かしてほしい。（必要なら内部的にOrcaとか使ってもいいかも、、。）\n\nまだ実装に入らないで、まず相談から。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-14T03:32:32Z",
@@ -76,22 +76,95 @@
     {
       "role": "assistant",
       "content": "相談として回答します。実装には入りません。コードを調査した結果、「どのCLIプロバイダもまったく同じように使える」という前提に対して、抽象化の土台はすでにあり、壊れているのはその上の3箇所、という構図が見えました。\n\n## 現状の構造\n\nすでに全プロバイダ共通の抽象層 `RuntimeDriver`（engine/lib/core/ports.ts:14）があり、Claude Code / Antigravity / Codex の3アダプタがこれを実装し、engine/lib/boot/wire.ts で登録される形です。つまり「Claude Codeがメインで他はおまけ」という構造はコード上はもう存在しません。「Orca」的な正規化レイヤも不要ではなく、正規化自体は`TurnUsage`型や`PermissionRequest`型として既にports.tsにあります。問題は、各アダプタがその契約を**埋める深さが違う**ことです。\n\n## 3つの症状とそれぞれの実態\n\n1. **モデル表示が「Antigravity」になる** — Claude CodeだけがSDKから実際のモデルを取得して `connected` イベントで報告しています（adapters/claude-code/driver.ts:197）。AntigravityとCodexは**要求したモデル名をそのままエコーバックするだけ**です（adapters/antigravity/driver.ts:265）。つまりUIは正常で、ドライバが本当のモデルを知らないのが原因。「Hydrogen」の整形ラベルはすでに driver.ts:22 にあり、実モデルが取れればそのまま使えます。\n\n2. **サブエージェントが上部に出ない** — サイドチェーン判定はClaude Code専用です（adapters/claude-code/transcript.ts:131, 350）。Antigravity/Codexのトランスクリプト解析には相当する処理がなく、サブエージェントのターンが主エージェントに混ざるか、検出自体がされていません。Antigravityのトランスクリプト形式を調べてサブエージェントを識別する必要があります。\n\n3. **サブエージェントのツール許可が通らない** — 権限フロー自体は正規化されていますが、AntigravityはSDKを持たないため設定で回避していて（`trustedWorkspaces` 書き込み＋`--dangerously-skip-permissions`、adapters/antigravity/driver.ts:105）、**サブエージェントにはこの設定が継承されていない**のが拒否通知の原因と思われます。許可を「UIカード経由」に寄せるか「メインと同じ設定をサブにも適用」するかは要判断です。\n\n4. **使用量の推移・内訳が見れない** — これは未調査です。上記のドライバ層とは別に、サードパーティのセッションストアを読む「使用量取り込み」経路がある可能性があり、そちらが原因なら話が別になります。次回この点だけ切り出して調査する価値があります。\n\n## 相談としての提案\n\n「全プロバイダ完全同等」を規格として書き下すなら、`RuntimeDriver`契約を**機能マトリクス**にするのが筋だと思います。各ドライバが「実モデル報告／サブエージェント識別／権限フロー／使用量報告」の各能力を明示し、UIは能力の有無で表示を変える。そうすると「Antigravityでだけ壊れる」が「Antigravityはまだ能力Xを実装していない」に変わり、追加プロバイダの実装チェックリストにもなります。全部の能力を全プロバイダが即座に揃えるのは非現実的（特にAntigravityはSDKがなくトランスクリプト解析頼み）なので、「同等に見せる」より「同等の契約を宣言し、未達を可視化する」方が到達しやすいと考えます。\n\n次の一手としては、①上記3つの修正をアダプタ単位のサブタスクに切り出す、④の使用量取り込み経路を先に調査する、のどちらからでも始められます。どちらにするか、規格の位置づけ（能力マトリクス案で良いか）も含めてご判断ください。\n\n@yuma-seno",
-      "reasoning_content": "The user asked to discuss, not implement. Findings: abstraction already exists (RuntimeDriver), but gaps: Antigravity echoes requested model back as its \"connected model\" (so UI shows \"Antigravity\"? actually modelLabel), no sidechain handling for non-Claude, permissions handled differently (Antigravity uses --dangerously-skip-permissions / trustedWorkspaces, so sub-agent permission requests don't reach UI → command-denied notifications). Usage ingestion path not traced — usage graphs issue may be ingestion. The ask is a consultation → answer in comment, leave open, end with @yuma-seno.",
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7686700574,
+        "agent": "atomaton",
+        "github_comment_id": 7686700574
+      },
+      "reasoning_content": "The user asked to discuss, not implement. Findings: abstraction already exists (RuntimeDriver), but gaps: Antigravity echoes requested model back as its \"connected model\" (so UI shows \"Antigravity\"? actually modelLabel), no sidechain handling for non-Claude, permissions handled differently (Antigravity uses --dangerously-skip-permissions / trustedWorkspaces, so sub-agent permission requests don't reach UI → command-denied notifications). Usage ingestion path not traced — usage graphs issue may be ingestion. The ask is a consultation → answer in comment, leave open, end with @yuma-seno.",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\n相談としての提案にある根本の見直しから始めて、その下で機能ごとの内容は調査と実装を進めよう。",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-14T04:22:16Z",
+        "event_type": "issue_comment",
+        "id": 7687494606,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "前提の見直しは「能力マトリクスとして契約を定義する」という設計判断なので `architect` に渡し、その判断に依存しない使用量取り込みの調査は並行で進めます。まず子Issueを作成します。",
+      "tool_calls": [
+        {
+          "id": "call_0fc32efef5fe48f288091030",
+          "type": "function",
+          "function": {
+            "name": "create_sub_issue",
+            "arguments": "{\"body\":\"## 背景\\nIssue #289。hishoにはすでに全プロバイダ共通の抽象層 `RuntimeDriver`（engine/lib/core/ports.ts:14）があり、Claude Code / Antigravity / Codex が実装しているが、各アダプタが契約を埋める深さが違うため、Antigravityでのみ使い勝手が崩れている。\\n\\n目的は「Claude Codeがメインで他はおまけ」から「どのCLIプロバイダも同等に使える」への規格変更。提案されている方針は**機能マトリクス**: 各ドライバが「実モデル報告／サブエージェント識別／権限フロー／使用量報告」等の能力を明示し、UIは能力の有無で表示を変える。未達の能力は「壊れている」ではなく「未実装」として可視化する。\\n\\n## 決定してほしいこと\\n1. `RuntimeDriver` 契約に能力（capability）をどう表現するか — capability宣言の型・粒度、宣言しない場合のデフォルト（fail=壊れ vs 未実装表示）。\\n2. UI側の契約: 能力がない場合に各画面（モデル表示、エージェント画面のサブエージェント欄、権限カード、使用量内訳）で何を表示するか。\\n3. 新規プロバイダ追加時のチェックリストとしての位置づけ（wire.ts 登録時に何を強制/警告するか）。\\n4. 既存3アダプタの現状能力の区分け（どれが未達かの暫定表）。\\n\\n## 既知の事実（親Issue #289での調査結果）\\n- 実モデル報告: Claude Codeのみ（adapters/claude-code/driver.ts:197）。Antigravity/Codexは要求モデルのエコーバック（adapters/antigravity/driver.ts:265, codex/driver.ts:291）。\\n- サブエージェント/サイドチェーン識別: Claude Codeのみ（adapters/claude-code/transcript.ts:131, 350）。他アダプタには相当処理がない。\\n- 権限: 正規化フローは ports.ts:54,169–174, engine/lib/core/permission.ts:39。Antigravityは設定回避（trustedWorkspaces + --dangerously-skip-permissions, adapters/antigravity/driver.ts:105）でサブエージェントに継承されず拒否通知が来る。\\n- 「Orca」的内部正規化レイヤは現状存在しない。正規化は TurnUsage / PermissionRequest 型で済んでいる。\\n- 使用量取り込み経路は未調査（別の子Issueで並行調査中。結果はこの決定にフィードバックされる）。\\n\\n## 完了条件\\n決定が ports.ts の変更方針（差分の形）として書き残されていること。コードは書かない。後続の実装サブタスク（モデル報告／サブエージェント識別／権限フロー）はこの決定に従って切り出される。\",\"title\":\"RuntimeDriver契約の再定義: プロバイダ能力マトリクスの設計\"}"
+          }
+        },
+        {
+          "id": "call_c54e5f01222e4e498ea2c1fb",
+          "type": "function",
+          "function": {
+            "name": "create_sub_issue",
+            "arguments": "{\"body\":\"## 背景\\n親Issue #289 の症状1「使用量の推移とか、現在の内訳が見れない」。runtime driver層（`RuntimeDriver`）は調べ済みだが、ダッシュボードがサードパーティのセッションストアから使用量を**読み取る「取り込み」経路**は未調査であり、この症状の原因がそちらにある可能性が高い。\\n\\n## やること\\n1. 使用量の取り込み経路を特定する: ダッシュボード（集計・推移・内訳のUI）がどのデータソースから使用量を取得しているか。engine/lib 配下の ingestion / usage / stats / dashboard 関連コードを追う。\\n2. Antigravity（`agy`）のセッションストアの形式を調査し、Claude Code / Codex との差分を明らかにする。Antigravityの使用量データが取り込み経路で落ちている箇所を特定する。\\n3. 「推移」「現在の内訳」それぞれについて、データが無いのか／有るが集計されていないのか／UIが絞り込んでいるのか、を切り分ける。\\n\\n## 前提\\n- 関連先: RuntimeDriver は engine/lib/core/ports.ts（TurnUsage型）、アダプタは engine/lib/adapters/{claude-code,antigravity,codex}/。ただし取り込み経路は adapters 配下外にUI読み取り系コードがある可能性。\\n- この調査の結果は、親Issueで進行中の「RuntimeDriver能力マトリクス」設計に「使用量報告」能力の定義としてフィードバックされる。実装はしない（調査と報告のみ）。\\n\\n## 完了条件\\n- 取り込み経路のファイルとデータフローが特定・報告されていること。\\n- Antigravityで推移・内訳が見えない原因が、データ欠落／集計漏れ／UI絞り込みのどれか特定されて報告されていること。\\n- 修正に必要な最小差分の見当（どのファイルに何が足りないか）が報告されていること。\",\"title\":\"使用量取り込み経路の調査（推移・内訳がAntigravityで見えない原因特定）\"}"
+          }
+        }
+      ],
+      "reasoning_content": "The person approved: start with the fundamental rethink (capability matrix spec) then per-feature investigation and implementation. So: decompose. The \"root rethink\" is an architecture decision — capability matrix contract for RuntimeDriver. That's a decision that moves several parts → architect. Then feature work depends on it.\n\nPlan: create sub-issues:\n1. Architect: define capability matrix contract (block the others? The concrete fixes depend on it loosely).\n2. Usage ingestion investigation (issue symptom 4) — independent of the matrix decision? Partially; it's an investigation leaf → engineer or atomaton.\n3-5. Model reporting, sub-agent detection, permission flow — these depend on the contract.\n\nI should create sub-issues. The architect one first; others can be created but launch only the architect and the independent usage investigation. Actually the usage investigation results might also feed design... but it's fine to run in parallel.\n\nWait — architect isn't in launch_sub_agent? It is (agent names include architect). create_sub_issue then launch_sub_agent for architect + usage investigation.\n\nLet me write sub-issues with context.",
+      "finish_reason": "tool_calls",
+      "atoma_metadata": {
+        "github_comment_id": 7687538778,
         "agent": "atomaton"
       }
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":290,\"url\":\"https://github.com/yuma-seno/hisho/issues/290\",\"parent\":289}",
+      "tool_call_id": "call_0fc32efef5fe48f288091030"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":291,\"url\":\"https://github.com/yuma-seno/hisho/issues/291\",\"parent\":289}",
+      "tool_call_id": "call_c54e5f01222e4e498ea2c1fb"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_c2227e5e033047f9b645fb8c",
+          "type": "function",
+          "function": {
+            "name": "launch_sub_agent",
+            "arguments": "{\"tasks\":[{\"agent\": \"architect\", \"issue\": 290}, {\"agent\": \"atomaton\", \"issue\": 291}]}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"dispatched\":[\"#290→architect\",\"#291→atomaton\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
+      "tool_call_id": "call_c2227e5e033047f9b645fb8c"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 1,
-      "snapshot_hash": "cc03f22f2ccde66f1faf281286e3f1dc380fe2627c3bfb90e656d86ed155b8ae",
-      "version": 1,
+      "event_count": 2,
+      "session_number": "289",
+      "snapshot_hash": "af99f4de3036dd599cc4ad85e32594676ddf244a83babdff475c95c1fb824000",
       "type": "issue",
-      "session_number": "289"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -113,6 +186,24 @@
         }
       },
       "started": "2026-12-14T03:33:43Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T04:24:48Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 16,
+      "seconds": 73,
+      "server_calls": {
+        "atomaton": {
+          "launch_sub_agent": 1
+        },
+        "github": {
+          "create_sub_issue": 2
+        }
+      },
+      "started": "2026-12-14T04:23:35Z"
     }
   ]
 }
