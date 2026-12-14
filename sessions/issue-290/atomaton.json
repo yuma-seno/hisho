@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #290: RuntimeDriver契約の再定義: プロバイダ能力マトリクスの設計\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #289\n\n## 背景\nIssue #289。hishoにはすでに全プロバイダ共通の抽象層 `RuntimeDriver`（engine/lib/core/ports.ts:14）があり、Claude Code / Antigravity / Codex が実装しているが、各アダプタが契約を埋める深さが違うため、Antigravityでのみ使い勝手が崩れている。\n\n目的は「Claude Codeがメインで他はおまけ」から「どのCLIプロバイダも同等に使える」への規格変更。提案されている方針は**機能マトリクス**: 各ドライバが「実モデル報告／サブエージェント識別／権限フロー／使用量報告」等の能力を明示し、UIは能力の有無で表示を変える。未達の能力は「壊れている」ではなく「未実装」として可視化する。\n\n## 決定してほしいこと\n1. `RuntimeDriver` 契約に能力（capability）をどう表現するか — capability宣言の型・粒度、宣言しない場合のデフォルト（fail=壊れ vs 未実装表示）。\n2. UI側の契約: 能力がない場合に各画面（モデル表示、エージェント画面のサブエージェント欄、権限カード、使用量内訳）で何を表示するか。\n3. 新規プロバイダ追加時のチェックリストとしての位置づけ（wire.ts 登録時に何を強制/警告するか）。\n4. 既存3アダプタの現状能力の区分け（どれが未達かの暫定表）。\n\n## 既知の事実（親Issue #289での調査結果）\n- 実モデル報告: Claude Codeのみ（adapters/claude-code/driver.ts:197）。Antigravity/Codexは要求モデルのエコーバック（adapters/antigravity/driver.ts:265, codex/driver.ts:291）。\n- サブエージェント/サイドチェーン識別: Claude Codeのみ（adapters/claude-code/transcript.ts:131, 350）。他アダプタには相当処理がない。\n- 権限: 正規化フローは ports.ts:54,169–174, engine/lib/core/permission.ts:39。Antigravityは設定回避（trustedWorkspaces + --dangerously-skip-permissions, adapters/antigravity/driver.ts:105）でサブエージェントに継承されず拒否通知が来る。\n- 「Orca」的内部正規化レイヤは現状存在しない。正規化は TurnUsage / PermissionRequest 型で済んでいる。\n- 使用量取り込み経路は未調査（別の子Issueで並行調査中。結果はこの決定にフィードバックされる）。\n\n## 完了条件\n決定が ports.ts の変更方針（差分の形）として書き残されていること。コードは書かない。後続の実装サブタスク（モデル報告／サブエージェント識別／権限フロー）はこの決定に従って切り出される。",
+      "content": "Issue #290: RuntimeDriver契約の再定義: プロバイダ能力マトリクスの設計\n**Labels:** atomaton/waiting-for-person, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #289\n\n## 背景\nIssue #289。hishoにはすでに全プロバイダ共通の抽象層 `RuntimeDriver`（engine/lib/core/ports.ts:14）があり、Claude Code / Antigravity / Codex が実装しているが、各アダプタが契約を埋める深さが違うため、Antigravityでのみ使い勝手が崩れている。\n\n目的は「Claude Codeがメインで他はおまけ」から「どのCLIプロバイダも同等に使える」への規格変更。提案されている方針は**機能マトリクス**: 各ドライバが「実モデル報告／サブエージェント識別／権限フロー／使用量報告」等の能力を明示し、UIは能力の有無で表示を変える。未達の能力は「壊れている」ではなく「未実装」として可視化する。\n\n## 決定してほしいこと\n1. `RuntimeDriver` 契約に能力（capability）をどう表現するか — capability宣言の型・粒度、宣言しない場合のデフォルト（fail=壊れ vs 未実装表示）。\n2. UI側の契約: 能力がない場合に各画面（モデル表示、エージェント画面のサブエージェント欄、権限カード、使用量内訳）で何を表示するか。\n3. 新規プロバイダ追加時のチェックリストとしての位置づけ（wire.ts 登録時に何を強制/警告するか）。\n4. 既存3アダプタの現状能力の区分け（どれが未達かの暫定表）。\n\n## 既知の事実（親Issue #289での調査結果）\n- 実モデル報告: Claude Codeのみ（adapters/claude-code/driver.ts:197）。Antigravity/Codexは要求モデルのエコーバック（adapters/antigravity/driver.ts:265, codex/driver.ts:291）。\n- サブエージェント/サイドチェーン識別: Claude Codeのみ（adapters/claude-code/transcript.ts:131, 350）。他アダプタには相当処理がない。\n- 権限: 正規化フローは ports.ts:54,169–174, engine/lib/core/permission.ts:39。Antigravityは設定回避（trustedWorkspaces + --dangerously-skip-permissions, adapters/antigravity/driver.ts:105）でサブエージェントに継承されず拒否通知が来る。\n- 「Orca」的内部正規化レイヤは現状存在しない。正規化は TurnUsage / PermissionRequest 型で済んでいる。\n- 使用量取り込み経路は未調査（別の子Issueで並行調査中。結果はこの決定にフィードバックされる）。\n\n## 完了条件\n決定が ports.ts の変更方針（差分の形）として書き残されていること。コードは書かない。後続の実装サブタスク（モデル報告／サブエージェント識別／権限フロー）はこの決定に従って切り出される。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-14T04:24:16Z",
@@ -353,7 +353,7 @@
     },
     {
       "role": "user",
-      "content": "Atomaton: All sub-tasks completed (last: #308). Re-invoking the parent's agent for aggregation.",
+      "content": "Atomaton: All sub-tasks completed (last: #308). Re-invoking the parent's agent for aggregation.\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-14T07:14:54Z",
@@ -440,20 +440,145 @@
     {
       "role": "assistant",
       "content": "#290 の集約状況です。全実装サブタスクの成果が親ブランチ `atomaton/issue-290` に揃い、実装側は完了しています。残る1点は #296 の実機確認で、これはあなたの判断を待っています。\n\n**配達済み（`atomaton/issue-290` ヘッドに反映済み）**\n- #292 → PR #297: `RuntimeCapabilities` 型（必須 `capabilities`）と3アダプタの宣言、`registerDriver` の gaps 検査、`capabilities.test.ts`。挙動変更なし、テスト 2349 pass / 0 fail。\n- #293 → PR #300: UI の caps・札・軸ごとの表示・gaps 表示（`engine/lib/web/caps.ts` 新規）。claude-code の権限カードは回帰なし。文言が設計表から2点動いています（「（指定）」はモデル名直後、claude-code 単独時の重み注記は「金額の見積もり」）— PR 本文に理由あり。\n- #294/#304 → PR #298/#307: model 軸確定。agy は実モデルを出力に載せないので `by:\"cli\"`、codex は控えの `turn_context` から実モデルを読む。\n- #295 → PR #301: subagents 軸確定。両CLIとも子の発言が親の出力に載らないため `separated` に確定（想定外の第3の結果。`by:\"cli\"` ではなく gaps 削除）。リスク: CLI が将来子の歩を親に流すと子の本文が親の発言として表示される。\n- #296 の PR #299: permission 軸は暫定 `by:\"cli\"` で確定済み。\n- #308 → PR #310: 依頼どおり #303 の確認7コマンドブロックを運ぼうとした結果、**#309 が同じ内容をすでに `atomaton/issue-290` に入れていた**ため差分ゼロになり、PR は閉じられました（#305 の衝突は解消済み）。\n\n**残っていること（1点）**\n- #296 は開いたままです。`by:\"cli\"` 確定の根拠が実測ではなく記録からの推定で、エンジニアが `docs/antigravity-verification.md` の確認7をそのまま流せるコマンドブロックにしていて、MCP の規則（`mcp(hisho-bridge/...)`) が子に効くかは実機でしか確かめられません。実測で `user denied permission for command(...)` だけなら #296 はそのまま閉じてよく、`mcp(hisho-bridge/...)` の拒否が出るなら継承の穴なので実装に戻します。\n\n@yuma-seno 確認7のコマンドブロック（#296 のコメントにあります）を実機で1回流して、4（`grep denied` の結果）と5（settings.json の grep）の出力を #296 に貼ってください。それで #296 が閉じるか実装に戻るかが決まり、#290 全体が締まります。",
-      "reasoning_content": "PR #310 is empty/closed (abandoned) — fine, because #309 already landed the same content into atomaton/issue-290. So #308's outcome satisfied. All sub-issues now closed except #296, which waits on a person (実機確認). Nothing more to dispatch. #290's own delivery: this issue's 完了条件 was \"決定が ports.ts の変更方針として書き残されていること。コードは書かない。\" — the decision was written by architect, and the implementation sub-tasks have landed on atomaton/issue-290. #290's own deliverable (the decision) is done, but #296 child is open waiting on the person, so I can't close #290? The close condition of #290 is the decision written — arguably met. But #296 is open waiting for the person's実機確認; aggregation re-invokes when all children closed. Currently I'm re-invoked because all *completed* sub-tasks done. #296 is open with waiting-for-person label — I shouldn't close #290 while a child is open. Best: report status and hand to the person? The person is waiting on #296's実機確認 anyway. End with @yuma-seno mention asking to run the確認7 block and paste outputs — that's the actionable call. Actually the closing message calls at most one thing. @yuma-seno is appropriate since #296 is blocked on them.",
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7690780608,
-        "agent": "atomaton"
+        "agent": "atomaton",
+        "github_comment_id": 7694977962
+      },
+      "reasoning_content": "PR #310 is empty/closed (abandoned) — fine, because #309 already landed the same content into atomaton/issue-290. So #308's outcome satisfied. All sub-issues now closed except #296, which waits on a person (実機確認). Nothing more to dispatch. #290's own delivery: this issue's 完了条件 was \"決定が ports.ts の変更方針として書き残されていること。コードは書かない。\" — the decision was written by architect, and the implementation sub-tasks have landed on atomaton/issue-290. #290's own deliverable (the decision) is done, but #296 child is open waiting on the person, so I can't close #290? The close condition of #290 is the decision written — arguably met. But #296 is open waiting for the person's実機確認; aggregation re-invokes when all children closed. Currently I'm re-invoked because all *completed* sub-tasks done. #296 is open with waiting-for-person label — I shouldn't close #290 while a child is open. Best: report status and hand to the person? The person is waiting on #296's実機確認 anyway. End with @yuma-seno mention asking to run the確認7 block and paste outputs — that's the actionable call. Actually the closing message calls at most one thing. @yuma-seno is appropriate since #296 is blocked on them.",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\n#296の実機確認は、マージされてリリースされないとローカルに落として試せません。順番を逆にしてください。まずこの親ブランチの集約PRをmainへ出してマージし、リリースまで進めてください。#296の確認7はリリース後に本人が実機で流します。",
+      "atoma_metadata": {
+        "author": "yuma-seno",
+        "created_at": "2026-12-14T10:08:04Z",
+        "event_type": "issue_comment",
+        "id": 7694918333,
+        "layer": "github-context",
+        "source": "github"
       }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_14bb66d9841f4c1fbe8c3201",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\":\"atomaton/issue-290\"}"
+          }
+        },
+        {
+          "id": "call_af43517b46f4493b8f61d734",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\":290}"
+          }
+        }
+      ],
+      "reasoning_content": "User wants: create aggregation PR from atomaton/issue-290 → main, merge, release. First check merge readiness of issue-290 branch. The aggregation PR is for issue #290 itself — I can create_pr with reviewer. #296 is waiting-for-person; that's fine, it stays open.\n\nCheck branch state first.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-290\",\"exists\":true,\"sha\":\"fdb0af076dd2cdb178dc15fbdcd34bd5a9a6c3ec\",\"protected\":false}",
+      "tool_call_id": "call_14bb66d9841f4c1fbe8c3201"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool 'check_merge_readiness' on MCP server 'github' reported an error: Error: gh pr view 290 --repo yuma-seno/hisho: GraphQL: Could not resolve to a PullRequest with the number of 290. (repository.pullRequest)",
+      "tool_call_id": "call_af43517b46f4493b8f61d734"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_2291a05e5ffc4a6facd3f7f2",
+          "type": "function",
+          "function": {
+            "name": "merge_base_into_branch",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"up_to_date\",\"branch\":\"atomaton/issue-290\",\"base\":\"main\",\"base_sha\":\"2c798344213d324f7ffb8222d004ebc0bcd97e55\"}",
+      "tool_call_id": "call_2291a05e5ffc4a6facd3f7f2"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_e0f4e3599d5c46b295f3ecb7",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git status && git log --oneline -3 origin/atomaton/issue-290 2>/dev/null | head\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"On branch atomaton/issue-290\\nYour branch is up to date with 'origin/atomaton/issue-290'.\\n\\nnothing to commit, working tree clean\\nfdb0af0 Merge pull request #309 from yuma-seno/atomaton/issue-296\\ncac09a6 atomaton/issue-290 を取り込み、確認 7 の衝突を解く（#305 / #296）\\nb50d93f Merge pull request #303 from yuma-seno/atomaton/issue-302\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":184}",
+      "tool_call_id": "call_e0f4e3599d5c46b295f3ecb7"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_3c408e5644764a9093e723cd",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"## 何を運ぶか\\n\\nRuntimeDriver 契約の再定義（#290）の集約。親 #289 の「どのCLIプロバイダも同等に使える」への規格変更の第一段で、architect 決定（#290 スレッド）に基づく実装サブタスク #292・#293・#294・#295・#296・#308 の成果をすべて含む。\\n\\n- **capabilities 型と宣言**（#297）: `RuntimeDriver` に必須 `readonly capabilities: RuntimeCapabilities`。4軸（model / subagents / permission / usage）+ 未達理由 `gaps`。`registerDriver` が最上位でない軸に理由が無ければ拒否し、起動時に軸と gaps を1行ずつログに出す。新プロバイダのチェックリストは `engine/test/capabilities.test.ts`。\\n- **UI**（#300）: 一覧行に `caps`・札、`modelText` に「（指定）」、`unseparated` の見出し注記、`preapproved` では権限カードを出さず「許可：事前設定」、使用量の重み注記、設定画面に gaps（`by` が cli か hisho かで見分けられる）。\\n- **model 軸確定**（#298・#307）: antigravity は実モデルを出力に載せないため `gaps.model = { by:\\\"cli\\\" }`、codex は控えの `turn_context` から実モデルを読む。\\n- **subagents 軸確定**（#301）: agy・codex とも子の発言が親の出力に載らないため `separated` に確定。\\n- **permission 軸**（#299）: 暫定 `gaps.permission = { by:\\\"cli\\\" }`。実機確認（確認7）はリリース後に本人が実施し、`mcp(hisho-bridge/...)` の拒否が出たら継承の穴として実装に戻す（#296 は開いたまま）。\\n- **docs**（#309）: 確認7の手順を、そのまま流せるコマンドブロックに。\\n\\n## 検証\\n\\n- 全子 PR が `atomaton/issue-290` にマージ済み。マージ後のテストは #292 報告で 2349 pass / 30 skip / 0 fail、#293 で 2361 pass、#308（#309 取り込み後の木）で 2365 pass / 30 skip / 0 fail。\\n- 確認していないこと: `model`・`subagents`・`permission` 軸の `by:\\\"cli\\\"` 確定は CLI 出力の記録・公式ドキュメントに基づく推定で、実機出力は見ていない（#294・#295・#296 の報告どおり）。実機確認は #296 の手順（`docs/antigravity-verification.md` の確認7）でリリース後に行う。\\n\\nCloses #290\",\"reviewer\":\"reviewer\",\"title\":\"RuntimeDriver の capabilities 契約とUI表示、各軸の確定（#290 集約）\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool 'create_pr' on MCP server 'github' reported an error: Error: This pull request body contains \"Closes #290\", which GitHub acts on: merging would close whatever issue that names, without going through the path that cleans up labels and tells a parent its child is done. Remove it and try again. To close an issue, call request_close_issue; to link this work to the issue it belongs to, do nothing -- that link is added for you.",
+      "tool_call_id": "call_3c408e5644764a9093e723cd"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_2dd697f23bdc48a6a1ac6be3",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"## 何を運ぶか\\n\\nRuntimeDriver 契約の再定義（#290）の集約。親 #289 の「どのCLIプロバイダも同等に使える」への規格変更の第一段で、architect 決定（#290 スレッド）に基づく実装サブタスク #292・#293・#294・#295・#296・#308 の成果をすべて含む。\\n\\n- **capabilities 型と宣言**（#297）: `RuntimeDriver` に必須 `readonly capabilities: RuntimeCapabilities`。4軸（model / subagents / permission / usage）+ 未達理由 `gaps`。`registerDriver` が最上位でない軸に理由が無ければ拒否し、起動時に軸と gaps を1行ずつログに出す。新プロバイダのチェックリストは `engine/test/capabilities.test.ts`。\\n- **UI**（#300）: 一覧行に `caps`・札、`modelText` に「（指定）」、`unseparated` の見出し注記、`preapproved` では権限カードを出さず「許可：事前設定」、使用量の重み注記、設定画面に gaps（`by` が cli か hisho かで見分けられる）。\\n- **model 軸確定**（#298・#307）: antigravity は実モデルを出力に載せないため `gaps.model = { by:\\\"cli\\\" }`、codex は控えの `turn_context` から実モデルを読む。\\n- **subagents 軸確定**（#301）: agy・codex とも子の発言が親の出力に載らないため `separated` に確定。\\n- **permission 軸**（#299）: 暫定 `gaps.permission = { by:\\\"cli\\\" }`。実機確認（確認7）はリリース後に本人が実施し、`mcp(hisho-bridge/...)` の拒否が出たら継承の穴として実装に戻す（#296 は開いたまま）。\\n- **docs**（#309）: 確認7の手順を、そのまま流せるコマンドブロックに。\\n\\n## 検証\\n\\n- 全子 PR が `atomaton/issue-290` にマージ済み。マージ後のテストは #292 報告で 2349 pass / 30 skip / 0 fail、#293 で 2361 pass、#308（#309 取り込み後の木）で 2365 pass / 30 skip / 0 fail。\\n- 確認していないこと: `model`・`subagents`・`permission` 軸の `by:\\\"cli\\\"` 確定は CLI 出力の記録・公式ドキュメントに基づく推定で、実機出力は見ていない（#294・#295・#296 の報告どおり）。実機確認は #296 の手順（`docs/antigravity-verification.md` の確認7）でリリース後に行う。\\n\\nPart of #290\",\"reviewer\":\"reviewer\",\"title\":\"RuntimeDriver の capabilities 契約とUI表示、各軸の確定（#290 集約）\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":311,\"url\":\"https://github.com/yuma-seno/hisho/pull/311\",\"base\":\"\",\"validation_dispatched\":true}",
+      "tool_call_id": "call_2dd697f23bdc48a6a1ac6be3"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 8,
+      "event_count": 9,
       "session_number": "290",
-      "snapshot_hash": "805e9b814ec79ac3d1db8fa4473d39edd51fe82dff37916232eff0a162896a97",
+      "snapshot_hash": "925a81e84a74b792ea97e195725c6453e8e94608010f2b8092eca714705a54c4",
       "type": "issue",
       "version": 1
     }
@@ -530,6 +655,27 @@
         }
       },
       "started": "2026-12-14T07:15:50Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T10:10:25Z",
+      "ended_because": "completed",
+      "iterations": 5,
+      "loop_recoveries": 0,
+      "messages": 56,
+      "seconds": 51,
+      "server_calls": {
+        "github": {
+          "check_merge_readiness": 1,
+          "create_pr": 2,
+          "get_branch": 1,
+          "merge_base_into_branch": 1
+        },
+        "shell": {
+          "bash": 1
+        }
+      },
+      "started": "2026-12-14T10:09:34Z"
     }
   ]
 }
