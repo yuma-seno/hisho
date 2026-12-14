@@ -1,0 +1,71 @@
+##
+ [Headless mode - Antigravity CLI | Google Antigravity Docs](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fcli%2Fheadless%2F&rut=9830be99240b3d88c7c4f4ef568f84d9e0df90083017000acecd9c68203c7f98)
+
+ [antigravity.google/docs/cli/headless/](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fcli%2Fheadless%2F&rut=9830be99240b3d88c7c4f4ef568f84d9e0df90083017000acecd9c68203c7f98)
+
+ [Set --output-format stream-json to emit one JSON object per line (NDJSON) as the run progresses. Use this format to observe tool calls and token usage in real time. ... The stream begins with one init event, followed by any number of step_update events, and ends with one result event (the cwd and tools array are abbreviated in the following ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fcli%2Fheadless%2F&rut=9830be99240b3d88c7c4f4ef568f84d9e0df90083017000acecd9c68203c7f98)
+
+##
+ [untether/docs/reference/runners/antigravity/stream-json ... - GitHub](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Flittlebearapps%2Funtether%2Fblob%2Fmaster%2Fdocs%2Freference%2Frunners%2Fantigravity%2Fstream%2Djson%2Dcheatsheet.md&rut=f9a503cf06064b1de9ae99767b80501aa40567cd6d2bcbc6e66ee015a3289589)
+
+ [github.com/littlebearapps/untether/blob/master/docs/reference/runners/antigravity/stream-json-cheatsheet.md](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Flittlebearapps%2Funtether%2Fblob%2Fmaster%2Fdocs%2Freference%2Frunners%2Fantigravity%2Fstream%2Djson%2Dcheatsheet.md&rut=f9a503cf06064b1de9ae99767b80501aa40567cd6d2bcbc6e66ee015a3289589)
+
+ [Antigravity CLI stream-json cheatsheet agy --output-format stream-json writes one JSON object per line to stdout. Every line has an event field: init, step_update, result or command_result. The examples below are real lines from agy 1.3.1, 1.3.2 and 1.3.3, with paths and ids shortened and the tool list cut.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2Flittlebearapps%2Funtether%2Fblob%2Fmaster%2Fdocs%2Freference%2Frunners%2Fantigravity%2Fstream%2Djson%2Dcheatsheet.md&rut=f9a503cf06064b1de9ae99767b80501aa40567cd6d2bcbc6e66ee015a3289589)
+
+##
+ [Antigravity CLI stream-json cheatsheet (Untether)](//duckduckgo.com/l/?uddg=https%3A%2F%2Flittlebearapps.com%2Fhelp%2Funtether%2Fantigravity%2Dstream%2Djson%2Dcheatsheet%2F&rut=54b4b80143845a143cf103f1daa05fcf62d07c9f93134ceffb64c43a74cad9e5)
+
+ [littlebearapps.com/help/untether/antigravity-stream-json-cheatsheet/](//duckduckgo.com/l/?uddg=https%3A%2F%2Flittlebearapps.com%2Fhelp%2Funtether%2Fantigravity%2Dstream%2Djson%2Dcheatsheet%2F&rut=54b4b80143845a143cf103f1daa05fcf62d07c9f93134ceffb64c43a74cad9e5)
+
+ [agy --output-format stream-json writes one JSON object per line to stdout. Every line has an event field: init, step_update, result or command_result.](//duckduckgo.com/l/?uddg=https%3A%2F%2Flittlebearapps.com%2Fhelp%2Funtether%2Fantigravity%2Dstream%2Djson%2Dcheatsheet%2F&rut=54b4b80143845a143cf103f1daa05fcf62d07c9f93134ceffb64c43a74cad9e5)
+
+##
+ [antigravity-protocol/docs/stream-json.md at main · 2BAB ... - GitHub](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2F2BAB%2Fantigravity%2Dprotocol%2Fblob%2Fmain%2Fdocs%2Fstream%2Djson.md&rut=ce9db08ff8d022ba38dda0732ed1dc00ad2fb7e2dffd8b433c90971b81dfc14d)
+
+ [github.com/2BAB/antigravity-protocol/blob/main/docs/stream-json.md](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2F2BAB%2Fantigravity%2Dprotocol%2Fblob%2Fmain%2Fdocs%2Fstream%2Djson.md&rut=ce9db08ff8d022ba38dda0732ed1dc00ad2fb7e2dffd8b433c90971b81dfc14d)
+
+ [The accurate approach is to sum usage from every step_update with step_type=agent_response and state=DONE. The result.usage delta is a fallback when no per-step records were emitted. A second detail: input_tokens is sometimes already net of cache reads (cache_read_tokens > input_tokens, and total = input + output).](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgithub.com%2F2BAB%2Fantigravity%2Dprotocol%2Fblob%2Fmain%2Fdocs%2Fstream%2Djson.md&rut=ce9db08ff8d022ba38dda0732ed1dc00ad2fb7e2dffd8b433c90971b81dfc14d)
+
+##
+ [CLI commands - Antigravity CLI | Google Antigravity Docs](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fcli%2Freference%2F&rut=1d24eb0dce39c6b7526a06d405eeb07fe39445da2007cacce56746a228c3c545)
+
+ [antigravity.google/docs/cli/reference/](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fcli%2Freference%2F&rut=1d24eb0dce39c6b7526a06d405eeb07fe39445da2007cacce56746a228c3c545)
+
+ [CLI commands Review tables listing all TUI slash commands, default keyboard shortcuts, command-line flags, command-line subcommands, and JSON configuration parameters.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravity.google%2Fdocs%2Fcli%2Freference%2F&rut=1d24eb0dce39c6b7526a06d405eeb07fe39445da2007cacce56746a228c3c545)
+
+##
+ [Driving Antigravity CLI with stream-json Input | Antigravity Lab](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravitylab.net%2Fen%2Farticles%2Fintegrations%2Fantigravity%2Dcli%2Dstream%2Djson%2Dinput%2Dbatch%2Dsession%2Dsplit&rut=1bc295e751f9348efcf389fb9970f7239bb632398fa7017d4bcd5d4cfe65c5e9)
+
+ [antigravitylab.net/en/articles/integrations/antigravity-cli-stream-json-input-batch-session-split](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravitylab.net%2Fen%2Farticles%2Fintegrations%2Fantigravity%2Dcli%2Dstream%2Djson%2Dinput%2Dbatch%2Dsession%2Dsplit&rut=1bc295e751f9348efcf389fb9970f7239bb632398fa7017d4bcd5d4cfe65c5e9)
+
+ [Driving Antigravity CLI with stream-json Input: Where to Split the Conversation The print mode now accepts --input-format stream-json, letting an external driver hold one session open and feed it jobs one at a time. I measured how much a single conversation carries across 24 jobs, found that a byte budget splits work in the wrong place, and worked out how to choose the split boundary instead.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravitylab.net%2Fen%2Farticles%2Fintegrations%2Fantigravity%2Dcli%2Dstream%2Djson%2Dinput%2Dbatch%2Dsession%2Dsplit&rut=1bc295e751f9348efcf389fb9970f7239bb632398fa7017d4bcd5d4cfe65c5e9)
+
+##
+ [Antigravity CLI Cheat Sheet - ComputingForGeeks](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcomputingforgeeks.com%2Fantigravity%2Dcli%2Dcheat%2Dsheet%2F&rut=d4cf43f66cddadf4fca50d08f87a52e35530ba9c33106b34e56155c9c70786b6)
+
+ [computingforgeeks.com/antigravity-cli-cheat-sheet/](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcomputingforgeeks.com%2Fantigravity%2Dcli%2Dcheat%2Dsheet%2F&rut=d4cf43f66cddadf4fca50d08f87a52e35530ba9c33106b34e56155c9c70786b6)
+
+ [Every Antigravity CLI command in one place: agy flags, headless mode, slash commands, MCP servers, plugins, and settings, tested on Ubuntu.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcomputingforgeeks.com%2Fantigravity%2Dcli%2Dcheat%2Dsheet%2F&rut=d4cf43f66cddadf4fca50d08f87a52e35530ba9c33106b34e56155c9c70786b6)
+
+##
+ [What's new in Antigravity 1.1.8 — usage](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgetusage.app%2Fblog%2Fupdates%2Fantigravity%2F1%2D1%2D8%2F&rut=61660c535a27d4fd73c27d1284575f9baf16d5763131784ca65f05e775e338c8)
+
+ [getusage.app/blog/updates/antigravity/1-1-8/](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgetusage.app%2Fblog%2Fupdates%2Fantigravity%2F1%2D1%2D8%2F&rut=61660c535a27d4fd73c27d1284575f9baf16d5763131784ca65f05e775e338c8)
+
+ [Added the stream-json output format: a strongly-typed NDJSON event stream that emits typed init, step_update, and terminal result events with a stable, closed-vocabulary step_type discriminator, so consumers receive progress incrementally instead of waiting for the whole run to finish.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fgetusage.app%2Fblog%2Fupdates%2Fantigravity%2F1%2D1%2D8%2F&rut=61660c535a27d4fd73c27d1284575f9baf16d5763131784ca65f05e775e338c8)
+
+##
+ [Rody Davis on X: "@antigravity CLI v1.1.7 - v1.1.9 is packed with ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fx.com%2Frodydavis%2Fstatus%2F2083241388523839699&rut=426d373c242eef5dba3907629b2fd75226049d442539e0e951a7f8349085dfad)
+
+ [x.com/rodydavis/status/2083241388523839699](//duckduckgo.com/l/?uddg=https%3A%2F%2Fx.com%2Frodydavis%2Fstatus%2F2083241388523839699&rut=426d373c242eef5dba3907629b2fd75226049d442539e0e951a7f8349085dfad)
+
+ [[Improvement]: Added the `stream-json` output format: a strongly-typed NDJSON event stream that emits typed `init`, `step_update`, and terminal `result` events with a stable, closed-vocabulary `step_type` discriminator, so consumers receive progress incrementally instead of waiting for the whole run to finish.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fx.com%2Frodydavis%2Fstatus%2F2083241388523839699&rut=426d373c242eef5dba3907629b2fd75226049d442539e0e951a7f8349085dfad)
+
+##
+ [Piping Antigravity CLI's JSON Lines Output Into My Own Script ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravitylab.net%2Fen%2Farticles%2Fintegrations%2Fantigravity%2Dcli%2Djson%2Dlines%2Dstreaming%2Dconsume%2Dpartial%2Dline%2Dpitfalls&rut=33211cf6086107aced40f56882501f7a9e38c5f3cb4c4c7fba77b170cabf4373)
+
+ [antigravitylab.net/en/articles/integrations/antigravity-cli-json-lines-streaming-consume-partial-line-pitfalls](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravitylab.net%2Fen%2Farticles%2Fintegrations%2Fantigravity%2Dcli%2Djson%2Dlines%2Dstreaming%2Dconsume%2Dpartial%2Dline%2Dpitfalls&rut=33211cf6086107aced40f56882501f7a9e38c5f3cb4c4c7fba77b170cabf4373)
+
+ [Separate from its human-friendly display, the Antigravity CLI can emit a machine-readable stream of events. The flag name varies by version (check agy --help), but it's usually JSON Lines (NDJSON) — one JSON object per line. Events like agent_started, tool_call, and agent_completed stream out a line at a time as the agent progresses.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fantigravitylab.net%2Fen%2Farticles%2Fintegrations%2Fantigravity%2Dcli%2Djson%2Dlines%2Dstreaming%2Dconsume%2Dpartial%2Dline%2Dpitfalls&rut=33211cf6086107aced40f56882501f7a9e38c5f3cb4c4c7fba77b170cabf4373)
+
+ [Feedback](//duckduckgo.com/feedback.html)

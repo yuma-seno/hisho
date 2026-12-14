@@ -1,0 +1,71 @@
+##
+ [codex exec JSONL Reference: Every Event Type and the Complete Output ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcodex.danielvaughan.com%2F2026%2F04%2F08%2Fcodex%2Dexec%2Djsonl%2Dreference%2F&rut=5c1f1facae93007bfdf7196934cab675b4615701e124eb247400ce9855905394)
+
+ [codex.danielvaughan.com/2026/04/08/codex-exec-jsonl-reference/](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcodex.danielvaughan.com%2F2026%2F04%2F08%2Fcodex%2Dexec%2Djsonl%2Dreference%2F&rut=5c1f1facae93007bfdf7196934cab675b4615701e124eb247400ce9855905394)
+
+ [The codex exec subcommand is the gateway to running Codex CLI in scripts, pipelines, and automation workflows. Pass --json and stdout becomes a machine-readable JSONL (newline-delimited JSON) stream — one event per state change, parseable by jq, language SDKs, or any line-oriented consumer [^1].](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcodex.danielvaughan.com%2F2026%2F04%2F08%2Fcodex%2Dexec%2Djsonl%2Dreference%2F&rut=5c1f1facae93007bfdf7196934cab675b4615701e124eb247400ce9855905394)
+
+##
+ [Codex exec --json event cheatsheet - takopi](//duckduckgo.com/l/?uddg=https%3A%2F%2Ftakopi.dev%2Freference%2Frunners%2Fcodex%2Fexec%2Djson%2Dcheatsheet%2F&rut=395b4fa500cc128b8b406aaaeab33230af3bf27c25fb2aaf810aa850c982f337)
+
+ [takopi.dev/reference/runners/codex/exec-json-cheatsheet/](//duckduckgo.com/l/?uddg=https%3A%2F%2Ftakopi.dev%2Freference%2Frunners%2Fcodex%2Fexec%2Djson%2Dcheatsheet%2F&rut=395b4fa500cc128b8b406aaaeab33230af3bf27c25fb2aaf810aa850c982f337)
+
+ [Codex exec --json event cheatsheet codex exec --json writes one JSON object per line (JSONL) to stdout. Each line is a top-level thread event with a type field. Below: required + commonly emitted fields for every line type plus a full-line example for each shape that can be emitted.](//duckduckgo.com/l/?uddg=https%3A%2F%2Ftakopi.dev%2Freference%2Frunners%2Fcodex%2Fexec%2Djson%2Dcheatsheet%2F&rut=395b4fa500cc128b8b406aaaeab33230af3bf27c25fb2aaf810aa850c982f337)
+
+##
+ [Codex exec --json event cheatsheet (Untether)](//duckduckgo.com/l/?uddg=https%3A%2F%2Flittlebearapps.com%2Fhelp%2Funtether%2Fexec%2Djson%2Dcheatsheet%2F&rut=3964001d251d3b25622a29c12699c191783b54848effbb608940ce97dac16ce2)
+
+ [littlebearapps.com/help/untether/exec-json-cheatsheet/](//duckduckgo.com/l/?uddg=https%3A%2F%2Flittlebearapps.com%2Fhelp%2Funtether%2Fexec%2Djson%2Dcheatsheet%2F&rut=3964001d251d3b25622a29c12699c191783b54848effbb608940ce97dac16ce2)
+
+ [codex exec --json writes one JSON object per line (JSONL) to stdout. Each line is a top-level thread event with a type field.](//duckduckgo.com/l/?uddg=https%3A%2F%2Flittlebearapps.com%2Fhelp%2Funtether%2Fexec%2Djson%2Dcheatsheet%2F&rut=3964001d251d3b25622a29c12699c191783b54848effbb608940ce97dac16ce2)
+
+##
+ [Reading the codex exec --json Stream: What the Phase Field and the ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcodex.danielvaughan.com%2F2026%2F12%2F12%2Fcodex%2Dexec%2Djson%2Dstream%2Dagent%2Dmessage%2Dphase%2Dsubagent%2Dspawn%2Devents%2Dsource%2Dreading%2F&rut=cc83ff49fc7d144d1200564c2ce71db64b4b79d2fc0063b8849338624800981d)
+
+ [codex.danielvaughan.com/2026/12/12/codex-exec-json-stream-agent-message-phase-subagent-spawn-events-source-reading/](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcodex.danielvaughan.com%2F2026%2F12%2F12%2Fcodex%2Dexec%2Djson%2Dstream%2Dagent%2Dmessage%2Dphase%2Dsubagent%2Dspawn%2Devents%2Dsource%2Dreading%2F&rut=cc83ff49fc7d144d1200564c2ce71db64b4b79d2fc0063b8849338624800981d)
+
+ [The backlog idea for this article described "message phases" as markers for whether the agent is reasoning, using a tool, or writing output, and promised a GitHub Actions parser, a cost model from subagent events, and an OpenTelemetry comparison. The source says something narrower. phase is an optional field on one kind of item, it classifies assistant text rather than the agent's ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fcodex.danielvaughan.com%2F2026%2F12%2F12%2Fcodex%2Dexec%2Djson%2Dstream%2Dagent%2Dmessage%2Dphase%2Dsubagent%2Dspawn%2Devents%2Dsource%2Dreading%2F&rut=cc83ff49fc7d144d1200564c2ce71db64b4b79d2fc0063b8849338624800981d)
+
+##
+ [codex exec: all flags, --json, resume and CI · Lizard](//duckduckgo.com/l/?uddg=https%3A%2F%2Flizard.build%2Fblog%2Fcodex%2Dexec&rut=8cef694fb403903270712f660c3a063408fb13ea0cf6e8c4c475ba5b2ac04d8c)
+
+ [lizard.build/blog/codex-exec](//duckduckgo.com/l/?uddg=https%3A%2F%2Flizard.build%2Fblog%2Fcodex%2Dexec&rut=8cef694fb403903270712f660c3a063408fb13ea0cf6e8c4c475ba5b2ac04d8c)
+
+ [codex exec (short form codex e) runs OpenAI's Codex CLI without the interactive terminal interface: codex exec "your prompt" executes one task, prints Codex's final message to stdout and exits. Progress goes to stderr, so the answer can be piped or saved; add --json for JSONL events or -o to write the last message to a file. Everything below is checked against Codex CLI 0.172.0.](//duckduckgo.com/l/?uddg=https%3A%2F%2Flizard.build%2Fblog%2Fcodex%2Dexec&rut=8cef694fb403903270712f660c3a063408fb13ea0cf6e8c4c475ba5b2ac04d8c)
+
+##
+ [Execution & Artifacts | leonardsellem/codex-specialized-subagents ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdeepwiki.com%2Fleonardsellem%2Fcodex%2Dspecialized%2Dsubagents%2F8%2Dexecution%2Dand%2Dartifacts&rut=4bc1ce46b4c263e423e31c7202397df64fbd9e482bebb8c2e64f861436591cb0)
+
+ [deepwiki.com/leonardsellem/codex-specialized-subagents/8-execution-and-artifacts](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdeepwiki.com%2Fleonardsellem%2Fcodex%2Dspecialized%2Dsubagents%2F8%2Dexecution%2Dand%2Dartifacts&rut=4bc1ce46b4c263e423e31c7202397df64fbd9e482bebb8c2e64f861436591cb0)
+
+ [This page explains how sub-agents are executed and how execution artifacts are generated and stored. It covers the core execution mechanism via codex exec process spawning, the run directory structure, artifact file types, and how artifacts enable debugging and traceability.](//duckduckgo.com/l/?uddg=https%3A%2F%2Fdeepwiki.com%2Fleonardsellem%2Fcodex%2Dspecialized%2Dsubagents%2F8%2Dexecution%2Dand%2Dartifacts&rut=4bc1ce46b4c263e423e31c7202397df64fbd9e482bebb8c2e64f861436591cb0)
+
+##
+ [Codex to Untether event mapping - Little Bear Apps](//duckduckgo.com/l/?uddg=https%3A%2F%2Flittlebearapps.com%2Fhelp%2Funtether%2Fcodex%2Duntether%2Devents%2F&rut=be832410c7605ed3d1322a0fb68820e4540f15a0881c05f35c7a0a60479f66de)
+
+ [littlebearapps.com/help/untether/codex-untether-events/](//duckduckgo.com/l/?uddg=https%3A%2F%2Flittlebearapps.com%2Fhelp%2Funtether%2Fcodex%2Duntether%2Devents%2F&rut=be832410c7605ed3d1322a0fb68820e4540f15a0881c05f35c7a0a60479f66de)
+
+ [This document describes how Codex exec --json events are translated to Untether's normalised event model.](//duckduckgo.com/l/?uddg=https%3A%2F%2Flittlebearapps.com%2Fhelp%2Funtether%2Fcodex%2Duntether%2Devents%2F&rut=be832410c7605ed3d1322a0fb68820e4540f15a0881c05f35c7a0a60479f66de)
+
+##
+ [Advanced Configuration | ChatGPT Learn](//duckduckgo.com/l/?uddg=https%3A%2F%2Flearn.chatgpt.com%2Fdocs%2Fconfig%2Dfile%2Fconfig%2Dadvanced&rut=b04b4061c1c8de32160aa581122941aadb0f45b3c494e0ffde0e37167c89221a)
+
+ [learn.chatgpt.com/docs/config-file/config-advanced](//duckduckgo.com/l/?uddg=https%3A%2F%2Flearn.chatgpt.com%2Fdocs%2Fconfig%2Dfile%2Fconfig%2Dadvanced&rut=b04b4061c1c8de32160aa581122941aadb0f45b3c494e0ffde0e37167c89221a)
+
+ [If a single layer contains both hooks.json and inline [hooks], Codex loads both and warns. Prefer one representation per layer. For the current event list, input fields, output behavior, and limitations, see Hooks. Agent roles ([agents] in config.toml) For subagent role configuration ([agents] in config.toml), see Subagents. Project root detection Codex discovers project configuration (for ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Flearn.chatgpt.com%2Fdocs%2Fconfig%2Dfile%2Fconfig%2Dadvanced&rut=b04b4061c1c8de32160aa581122941aadb0f45b3c494e0ffde0e37167c89221a)
+
+##
+ [Codex -> Takopi event mapping - takopi](//duckduckgo.com/l/?uddg=https%3A%2F%2Ftakopi.dev%2Freference%2Frunners%2Fcodex%2Ftakopi%2Devents%2F&rut=26fab8b51865608917124d76f5d27d6281edcae24d41c33fbe5b2a053cd5edfb)
+
+ [takopi.dev/reference/runners/codex/takopi-events/](//duckduckgo.com/l/?uddg=https%3A%2F%2Ftakopi.dev%2Freference%2Frunners%2Fcodex%2Ftakopi%2Devents%2F&rut=26fab8b51865608917124d76f5d27d6281edcae24d41c33fbe5b2a053cd5edfb)
+
+ [Codex -> Takopi event mapping This document describes how Codex exec --json events are translated to Takopi's normalized event model. Authoritative source: The schema definitions are in src/takopi/schemas/codex.py and the translation logic is in src/takopi/runners/codex.py. When in doubt, refer to the code. The 3-event Takopi schema The Takopi event model uses 3 event types. The action event ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Ftakopi.dev%2Freference%2Frunners%2Fcodex%2Ftakopi%2Devents%2F&rut=26fab8b51865608917124d76f5d27d6281edcae24d41c33fbe5b2a053cd5edfb)
+
+##
+ [Codex Subagents (Multi-Agent): Agent Roles, CSV Batch & Config Guide ...](//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.morphllm.com%2Fcodex%2Dmulti%2Dagent&rut=b217c50def77634954cfa079bf344752163db61cd88dc759d537758b14ea4274)
+
+ [www.morphllm.com/codex-multi-agent](//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.morphllm.com%2Fcodex%2Dmulti%2Dagent&rut=b217c50def77634954cfa079bf344752163db61cd88dc759d537758b14ea4274)
+
+ [Codex subagents (formerly multi-agent) are on by default in current Codex releases. Spawn specialized agents in parallel, define custom agents in .](//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.morphllm.com%2Fcodex%2Dmulti%2Dagent&rut=b217c50def77634954cfa079bf344752163db61cd88dc759d537758b14ea4274)
+
+ [Feedback](//duckduckgo.com/feedback.html)
