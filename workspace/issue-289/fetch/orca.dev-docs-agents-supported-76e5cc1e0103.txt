@@ -1,0 +1,176 @@
+[Orca](https://orca.dev)
+
+[181.6k](https://github.com/stablyai/orca)
+
+[Plugins](https://orca.dev/plugins)[Download](https://orca.dev/download)
+
+Start Here
+
+[What is Orca?](/docs)[Install](/docs/install)[Your first 3-agent session](/docs/first-session)[Migrate from Conductor](/docs/migrate-from-conductor)[Worktrees](/docs/model/worktrees)[Multi-repo projects & task folders](/docs/model/multi-repo-projects)[orca.yaml & .worktreeinclude](/docs/model/orca-yaml)[Environment variables & secrets](/docs/model/secrets-and-environment)[Tabs, panes & split layouts](/docs/model/tabs-panes-splits)[Agents & sessions](/docs/model/agents-sessions)[Session restore](/docs/model/session-restore)[Quick Open & Jump Palette](/docs/model/quick-open)
+
+[Supported agents](/docs/agents/supported)[Claude Code in Orca](/docs/agents/claude-code)[How to use GLM-5.2 in Orca ADE](/docs/agents/glm-agent)[Codex in Orca](/docs/agents/codex)[Cursor CLI in Orca](/docs/agents/cursor-cli)[Hot-swap Codex accounts](/docs/agents/codex-hot-swap)[Antigravity CLI setup](/docs/agents/antigravity)[Antigravity accounts](/docs/agents/antigravity-accounts)[Hermes Agent setup](/docs/agents/hermes)[Chat UI (native chat)](/docs/agents/native-chat)[MCP servers](/docs/agents/mcp-servers)[Agent session history](/docs/agents/session-history)[Agent hibernation](/docs/agents/hibernation)[Usage & rate-limit tracking](/docs/agents/usage-tracking)[Agent hooks & memory](/docs/agents/hooks-memory)
+
+[Diff viewer](/docs/review/diff-viewer)[Annotate AI Diff](/docs/review/annotate-ai-diff)[Attribution](/docs/review/attribution)[Commit & push from Orca](/docs/review/commit-push)[Hosted reviews, issues & Actions](/docs/review/github)[Linear items drawer](/docs/review/linear)[Jira items drawer](/docs/review/jira)
+
+[Monaco editor & autosave](/docs/editing/monaco)[Rich markdown editor](/docs/editing/markdown)[HTML, Mermaid, PDF & image viewers](/docs/editing/viewers)[File explorer & external drag-drop](/docs/editing/file-explorer)
+
+[Per-worktree browser](/docs/browser/overview)[Design Mode](/docs/browser/design-mode)[Browser-use profiles](/docs/browser/profiles)
+
+Bots
+
+[Bots quickstart](/docs/bots)[Bot use cases](/docs/bots/use-cases)[Bot connectors](/docs/bots/connectors)[Import a bot](/docs/bots/import)[Bot security](/docs/bots/security)Terminal
+
+[Terminal](/docs/terminal)Remote & SSH
+
+[Ways to run Orca](/docs/ways-to-run)[SSH worktrees](/docs/ssh)[Remote Orca Servers](/docs/remote-servers)[WSL Hosts](/docs/wsl-hosts)CLI & Automation
+
+[Orca CLI overview](/docs/cli/overview)[Orca CLI reference](/docs/cli/reference)[Orchestration](/docs/cli/orchestration)[Scheduled automations](/docs/cli/automations)[Computer use](/docs/cli/computer-use)[Worktree checkpoints](/docs/cli/worktree-checkpoints)[Orca skills registry & MCP](/docs/cli/skills)
+
+Mobile
+
+[Mobile companion](/docs/mobile)[Install Orca Mobile on Android](/docs/android-apk)Notifications & Inbox
+
+[Notifications & Inbox](/docs/notifications)[Agents feed](/docs/activity)[Race three agents on the same task](/docs/recipes/parallel-agents)[Review an AI diff line-by-line](/docs/recipes/review-ai-diff)[Jump between 10 worktrees](/docs/recipes/jump-worktrees)[Fix a UI bug with Design Mode](/docs/recipes/design-mode-fix)[Work on a remote machine over SSH](/docs/recipes/remote-worktrees)
+
+Settings Reference
+
+[Settings reference](/docs/settings)[Managed Configuration (MDM)](/docs/managed-configuration)Privacy & Telemetry
+
+[Privacy & Telemetry](/docs/telemetry)Troubleshooting & FAQ
+
+[Troubleshooting & FAQ](/docs/troubleshooting)[Troubleshooting GitHub errors](/docs/github-errors)
+
+# Supported agents
+
+Explore all coding CLI agents preconfigured in Orca, including Claude Code, Codex, Antigravity, Gemini, Grok, DeepSeek Harness, Qoder, and ZCode.
+
+Orca works with **any CLI agent** — the agent combobox just launches a process in a terminal. The following ship preconfigured in the built-in agent picker with one-click launch/setup; deeper hooks, status, usage tracking, structured chat, and account switching are noted where supported.
+
+Permission safety
+
+The defaults below pass each agent's permission-bypass flag for new launches. A worktree is an
+isolated checkout, not a security sandbox: the agent can still access files and network resources
+available to its process. Choose **Manual** in **Settings → Agents → Agent Permissions** unless
+you intentionally trust the agent and the task.
+
+## [Permissions default](#permissions-default)
+
+For new launches, Orca pre-fills each supported CLI's permission-bypass flag — `--dangerously-skip-permissions` for Claude, `--dangerously-bypass-approvals-and-sandbox` for Codex, `--yolo` for Gemini / Cursor / Crush / Kimi / Muse / Rovo Dev / Hermes / GitHub Copilot / Command Code, `--mode yolo` for ZCode, plus the equivalent flag for every other agent that exposes one. These flags allow an agent to act without confirming every shell command; review the trust boundary before using them.
+
+Use **Settings → Agents → Agent Permissions** when you want to switch all uncustomized terminal-agent launches between **Yolo** and **Manual**. Set the default for new Claude and Codex terminal and structured-chat sessions there as well; an existing chat keeps its own mode. If you already overrode a specific agent's launch arguments or environment, Orca leaves that agent alone so the global switch doesn't erase your custom command.
+
+To restore prompts for one agent only, edit that agent's default arguments or environment in Settings. Orca treats a non-empty custom value as an explicit override and opts that agent out of future permission-mode migrations.
+
+If an agent's CLI is installed outside `PATH`, expand its row in **Settings → Agents** and enter the executable's full path in **Command**. Orca lists the agent as installed once that path exists on the host that runs the workspace.
+
+AgentNotesDocs
+
+Claude CodeDeep integration: usage, hot-swap, hooks, per-account folders, structured chat[Anthropic](https://docs.anthropic.com/claude/docs/claude-code)
+
+Claude Agent TeamsDisabled by default — enable under Settings → Agents to launch via `orca claude-teams` with native panes for each teammate[Anthropic](https://code.claude.com/docs/en/agent-teams)
+
+CodexDeep integration: usage, hot-swap, structured chat[OpenAI](https://github.com/openai/codex)
+
+Muse CodeDeep integration: hooks, status, usage, session history; macOS/Linux, trusts the workspace at launch[Meta](https://dev.meta.ai/docs/muse-code)
+
+GrokAuto-setup, structured chat, usage[xAI](https://x.ai/cli)
+
+GitHub Copilot CLIAuto-setup, structured chat, usage[GitHub](https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli)
+
+OpenCodeAuto-setup, status, account profiles, structured chat (OpenCode 2 supported)[OpenCode](https://opencode.ai/docs/cli/)
+
+PiAuto-setup, hooks, status, structured chat; background helpers shown as rows[Pi](https://pi.dev)
+
+OMPAuto-setup, hooks, status, structured chat; background helpers shown as rows[OMP](https://omp.sh)
+
+Prime AgentAuto-setup, hooks, status, session history[Prime Intellect](https://github.com/PrimeIntellect-ai/prime-agent)
+
+Antigravity[Setup](/docs/agents/antigravity), hooks, status, usage, structured chat, [account switching](/docs/agents/antigravity-accounts), local [supervised workers](/docs/cli/orchestration); IDE and 2.0 conversations can continue in a new CLI conversation[Google](https://antigravity.google/docs/getting-started?tab=cli)
+
+GeminiAuto-setup, hooks, status, usage, structured chat[Google](https://github.com/google-gemini/gemini-cli)
+
+AnteAuto-setup, status[Ante](https://github.com/AntigmaLabs/ante-preview)
+
+AiderAuto-setup[Aider](https://aider.chat/docs/)
+
+GooseAuto-setup, structured chat[Block](https://goose-docs.ai/docs/quickstart/)
+
+AmpAuto-setup[Amp](https://ampcode.com/manual#install)
+
+KilocodeAuto-setup, structured chat[Kilo](https://kilo.ai/docs/cli)
+
+KiroAuto-setup, status, session history, structured chat[Kiro](https://kiro.dev/docs/cli/)
+
+Charm CrushAuto-setup, status[Charm](https://github.com/charmbracelet/crush)
+
+AuggieAuto-setup, structured chat[Augment](https://docs.augmentcode.com/cli/overview)
+
+AutohandAuto-setup[Autohand](https://github.com/autohandai/code-cli)
+
+ClineAuto-setup[Cline](https://docs.cline.bot/cline-cli/overview)
+
+CodeBuddyAuto-setup, hooks, status, session history; `npm install -g @tencent-ai/codebuddy-code`[CodeBuddy](https://www.codebuddy.ai/cli)
+
+CodebuffAuto-setup[Codebuff](https://www.codebuff.com/docs/help/quick-start)
+
+FreebuffAuto-setup, status[Freebuff](https://freebuff.com/cli)
+
+Command CodeAuto-setup, status[Command Code](https://commandcode.ai/docs/quickstart)
+
+DeepSeek HarnessNative Chat UI and Bots via official `@deepseek-ai/dsh` (`dsh --profile acp`); optional terminal mode via `@deepseek-harness-tui/dsh-tui` with hooks, status, questions, resume[DeepSeek Harness](https://deepseek-harness.github.io/deepseek-harness/)
+
+ReasonixAuto-setup via the installed `reasonix` executable (npm `reasonix`, Node 22+); DeepSeek-native agent[Reasonix](https://github.com/esengine/DeepSeek-Reasonix)
+
+ZCodeDeep integration: hooks, status, session resume, usage, supervised workers; needs a `zcode` CLI that ships the TUI (see note below)[Z.ai](https://zcode.z.ai/en/docs)
+
+ContinueAuto-setup[Continue](https://docs.continue.dev/cli/quickstart)
+
+Cursor CLIDeep integration, structured chat, usage[Cursor](https://cursor.com/cli)
+
+DevinAuto-setup, account profiles[Devin](https://devin.ai/cli)
+
+Droid (Factory)Auto-setup, hooks, status, structured chat[Factory](https://docs.factory.ai/cli/getting-started/quickstart)
+
+KimiAuto-setup, structured chat, usage[Moonshot](https://www.kimi.com/code/docs/en/kimi-code-cli/getting-started.html)
+
+Mistral VibeAuto-setup[Mistral](https://github.com/mistralai/mistral-vibe)
+
+MiniMaxAuto-setup, usage tracking, rate-limit tracking[MiniMax](https://agent.minimax.io/download)
+
+Qoder CLIAuto-setup, hooks, status, workspace trust, session resume, supervised workers; includes Qoder CLI CN[Qoder](https://docs.qoder.com/cli/overview)
+
+Qwen CodeAuto-setup via the installed `qwen` executable; structured chat, bots, supervised workers[Qwen](https://github.com/QwenLM/qwen-code)
+
+Rovo DevAuto-setup, detected via `acli`[Atlassian](https://support.atlassian.com/rovo/docs/install-and-run-rovo-dev-cli-on-your-device/)
+
+HermesAuto-setup, structured chat[Nous](https://hermes-agent.nousresearch.com/docs/)
+
+OpenClawAuto-setup[OpenClaw](https://github.com/openclaw/openclaw)
+
+TraeAuto-setup via `traecli` (TRAE CN CLI)[Trae](https://www.trae.ai/)
+
+## [ZCode: pick a CLI that ships the TUI](#zcode-pick-a-cli-that-ships-the-tui)
+
+Orca drives ZCode through the `zcode` terminal CLI, so `zcode` on your `PATH` has to be a build that
+includes ZCode's TUI.
+
+The ZCode **desktop app** bundles the agent runtime without it. Pointing `zcode` at
+`/Applications/ZCode.app/Contents/Resources/glm/zcode.cjs` starts, then fails to open a session with:
+
+```
+Cannot find package '@zcode/tui' imported from .../zcode.cjs
+```
+
+Orca's hooks still install correctly in that state, so the symptom looks like a broken integration when
+it is really a CLI that cannot render a session. Use a `zcode` that carries the TUI — build the CLI from
+[zai-org/ZCode](https://github.com/zai-org/ZCode) (`apps/zcode-cli`), or install a distribution that
+packages the runtime together with the TUI.
+
+Check what you have with `zcode --version`, and confirm `zcode` opens a session outside Orca before
+reporting a harness problem.
+
+[Edit this page on GitHub](https://github.com/stablyai/orca/blob/main/docs/site/content/docs/agents/supported.mdx)[View raw Markdown](/docs/raw/agents/supported)
+
+On this pageEdit on GitHubCopy as MarkdownView raw Markdown
+
+[Permissions default](#permissions-default)[ZCode: pick a CLI that ships the TUI](#zcode-pick-a-cli-that-ships-the-tui)
