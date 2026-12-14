@@ -159,7 +159,7 @@ const s = (tag, attrs = {}, text) => {
 export const GAP = 45 * 60e3; // 利用枠の控えがこれより空いたら、取れていなかったとして線を切る（サーバーは、変わらなくても 30 分ごとに控える）
 // 利用枠の線は色を付けず、線の形で分ける（色はエージェントの棒に使うので、同じ色が別のものを指さないように）
 // 控え（spend.ts の limits）は five_hour・seven_day の id の枠だけなので、このグラフは 5 時間・週間（Claude Code）のもの。
-// その枠を持たない実行体（Antigravity・Codex）だけが動いているときは、控えが無いので「まだ控えがありません」ではなく、その理由（quotaNote）を出す
+// その枠を持たない実行体（Codex）だけが動いているときは、控えが無いので「まだ控えがありません」ではなく、その理由（quotaNote）を出す
 const SERIES = [["f", "5 時間", ""], ["w", "週間", "5 4"]];
 const OTHER = "var(--c-other)";
 const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];

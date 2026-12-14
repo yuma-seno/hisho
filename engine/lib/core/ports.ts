@@ -86,7 +86,7 @@ export interface RuntimeSession {
   setEffort?(e?: string): Promise<void>;
   stopTask?(id: string): Promise<void>;
   close(): void; // 同期。戻る前に子の木を止め、以後は取り込まず書かない。何度呼んでもよい。呼んだあと events は必ず終わる
-  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // 動いている会話から取る。usage の口はこれ 1 つ（利用枠を持たない実行体は、この口を実装しない。いまは Claude Code だけ）
+  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // 動いている会話から取る。usage の口はこれ 1 つ（利用枠を持たない実行体は、この口を実装しない。いまは Claude Code と Antigravity）
 }
 
 export type RuntimeEvent =
@@ -110,8 +110,7 @@ export type BackgroundTask = { id: string; title: string; kind: "shell" | "agent
 export type TurnUsage = { cumulative: boolean; byModel: Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number; reasoning?: number; cost?: number }> };
 // 利用枠の 1 つ。id・label・並びは実行体が決める（Claude Code は five_hour・seven_day・seven_day_opus・seven_day_sonnet・model:*）。
 // 画面は label（無ければ id）をそのまま行の名前にする。main は一覧の下の小さな箱にも出す枠（Claude Code は 5 時間・週間）。
-// 利用枠を持たない実行体（Codex・Antigravity）は windows を空で返す（取れなかったのとは別。画面は「情報がない」と出す）。
-// agy 自身は `agy -p /usage` に利用枠を答える（hisho はまだ口を作っていない）ので、Antigravity の「枠が無い」は実行体の側ではなく hisho の未実装
+// 利用枠を持たない実行体（Codex）は windows を空で返す（取れなかったのとは別。画面は「情報がない」と出す）
 export type UsageWindow = { id: string; label?: string; usedPercent: number | null; resetsAt: string | null; windowMinutes?: number; main?: boolean };
 
 // ---------------- 道具・許可 ----------------
