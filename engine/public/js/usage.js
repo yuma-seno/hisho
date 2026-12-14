@@ -131,7 +131,8 @@ const SPAN_MS = { h1: 3600e3, h24: 86400e3 };
 function nowTab() {
   const u = S.usage;
   const wins = winsOf(u);
-  const n = noteOf(u, wins);
+  // 利用枠を報告しない実行体だけが動いているとき（quotaNote）、「まだ取れていません（会話が動くと取れます）」は嘘になる（取れない）。サーバーの文に差し替える
+  const n = wins.length ? noteOf(u, wins) : D?.quotaNote || noteOf(u, wins);
   const out = [sub("利用枠"), ...wins.map(winRow), n ? note(n) : null];
   out.push(sub("エージェントごと", seg([["h1", "1 時間"], ["h24", "24 時間"], ["d7", "7 日"]], ui.span, (k) => (ui.span = k))));
   if (!D) return [...out, loading()];
@@ -158,7 +159,7 @@ const s = (tag, attrs = {}, text) => {
 export const GAP = 45 * 60e3; // 利用枠の控えがこれより空いたら、取れていなかったとして線を切る（サーバーは、変わらなくても 30 分ごとに控える）
 // 利用枠の線は色を付けず、線の形で分ける（色はエージェントの棒に使うので、同じ色が別のものを指さないように）
 // 控え（spend.ts の limits）は five_hour・seven_day の id の枠だけなので、このグラフは 5 時間・週間（Claude Code）のもの。
-// その枠を持たない実行体だけが動いているときは、控えが無いので「まだ控えがありません」と出る
+// その枠を持たない実行体（Antigravity・Codex）だけが動いているときは、控えが無いので「まだ控えがありません」ではなく、その理由（quotaNote）を出す
 const SERIES = [["f", "5 時間", ""], ["w", "週間", "5 4"]];
 const OTHER = "var(--c-other)";
 const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
@@ -217,7 +218,8 @@ function limitsChart(W) {
   const x = (t) => L + (pw * (t - t0)) / (t1 - t0);
   const y = (v) => T + ph * (1 - Math.min(100, Math.max(0, v)) / 100);
   const segs = Object.fromEntries(SERIES.map(([key]) => [key, segments(D.limits, key, t0, t1)]));
-  if (!SERIES.some(([key]) => segs[key].length)) return note("まだ控えがありません（起動し直したあとから溜まります）");
+  // 控えは 5 時間・週間の枠を持つ実行体の分だけ溜まる。持たない実行体しか動いていないときは、溜まらない理由をサーバーの文で出す
+  if (!SERIES.some(([key]) => segs[key].length)) return note(D?.quotaNote || "まだ控えがありません（起動し直したあとから溜まります）");
   const svg = s("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: "u-svg", role: "img", "aria-label": "利用枠の推移" });
   for (const g of [0, 50, 100]) {
     svg.append(s("line", { x1: L, x2: L + pw, y1: y(g), y2: y(g), class: "u-grid" }));

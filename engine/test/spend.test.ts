@@ -50,6 +50,21 @@ describe("使用量の控え（recordUsage）", () => {
     S.recordUsage("a", DEFAULT_RUNTIME, "s1", u(50, true), false, NOW); // 0 を起点にしていないので、ここが再開の最初（起点だけ）
     expect(total()).toBe(0);
   });
+
+  // 実機の Antigravity（agy 1.5.30）で測った形：result.usage は会話ごとの累計で、プロセスを閉じて `--conversation` で再開しても続きから増える
+  // （4 ターンで 400/800/1200/1600。docs/antigravity-verification.md の確認 9）。再開を挟んでも、足すのは増えた分だけ
+  test("Antigravity の累計（会話ごと・再開しても続く）でも、足すのは増えた分だけ", () => {
+    S._reset();
+    const agy = (input: number) => ({ cumulative: true, byModel: { antigravity: { input, output: input / 20, cacheRead: input * 2, cacheWrite: 0 } } });
+    S.recordUsage("a", "antigravity", "s1", agy(400), true, NOW); // 新しい会話の 1 ターン目：そのまま足す
+    expect(total("antigravity")).toBe(400);
+    S.recordUsage("a", "antigravity", "s1", agy(800), true, NOW); // 同じプロセスの 2 ターン目：差の 400
+    expect(total("antigravity")).toBe(800);
+    S.recordUsage("a", "antigravity", "s1", agy(1200), false, NOW); // 閉じて再開した 3 ターン目：累計は続く。差の 400
+    expect(total("antigravity")).toBe(1200);
+    S.recordUsage("a", "antigravity", "s1", agy(1600), false, NOW);
+    expect(total("antigravity")).toBe(1600);
+  });
 });
 
 describe("実行体ごとの分かれ", () => {

@@ -44,3 +44,9 @@ export function weightNoteOf(runtimes: string[], drv: (id: string) => Decl | und
   if (!known.length || (cost > 0 && cost < known.length)) return "金額を出す実行体は金額の見積もり、出さない実行体はトークン数で重み付け";
   return cost ? "金額の見積もり" : "トークン数で重み付け";
 }
+
+// 利用枠（5 時間・週間）を報告できる会話が動いているか（canReport）で、空の枠に出す文を決める。
+// 報告できないとき、空の枠を「まだ取れていません」「起動し直したあとから溜まります」と出すと、溜まらないものを待たせることになる
+// （Antigravity と Codex は usage の口を持たないので、その実行体だけが動いていると枠は永久に空になる）
+export const quotaNoteOf = (canReport: boolean): string =>
+  canReport ? "" : "利用枠（5 時間・週間）を報告する実行体が動いていない。推移はトークン数だけで出している（報告する実行体が動き出せば、その線が増える）";

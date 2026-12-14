@@ -10,7 +10,7 @@ import { userActions } from "../app/user-actions.ts";
 import { log } from "../core/util.ts";
 import { REF_LOOKUP_MAX } from "../../public/js/protocol.js";
 import { admit } from "./gate.ts";
-import { weightNoteOf } from "./caps.ts";
+import { quotaNoteOf, weightNoteOf } from "./caps.ts";
 import { changed } from "./hub.ts";
 import { type Cmd, openInApp } from "./openfile.ts";
 import { addSub, pushAll, removeSub } from "./push.ts";
@@ -101,7 +101,10 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
       // 使用量のダイアログの中身（エージェントごとの割合・推移、利用枠の推移）。開いている間だけ画面が頼む。読むだけ
       const d = spendDetail();
       // 重み（金額かトークン数か）の注記は、行に出ている実行体の申告から作る（画面はどちらで重みを付けたかを決めない）
-      reply({ type: "usageDetail", ...d, weightNote: weightNoteOf(d.rows.flatMap((r) => r.runtimes), driverOf) });
+      const runtimes = d.rows.flatMap((r) => r.runtimes);
+      // 利用枠を取れるのは usage の口を持つ実行体（いまは Claude Code）の会話が動いているときだけ。無いときに画面が「起動し直したあとから溜まります」と出さないよう、文を付ける
+      const canReportQuota = [...sessions.values()].some((s) => !!s.rt?.usage);
+      reply({ type: "usageDetail", ...d, weightNote: weightNoteOf(runtimes, driverOf), quotaNote: quotaNoteOf(canReportQuota) });
       break;
     }
     case "chatSend": {
