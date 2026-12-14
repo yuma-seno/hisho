@@ -45,7 +45,7 @@
       "content": "```diff\ndiff --git a/docs/antigravity-verification.md b/docs/antigravity-verification.md\nindex 5297be70..31bd417f 100644\n--- a/docs/antigravity-verification.md\n+++ b/docs/antigravity-verification.md\n@@ -467,6 +467,67 @@ agy --model gemini-4-hydrogen-high -p /model\n   違えば、指定したモデルを答えています（その会話に限らず使えるかは、`/model` を会話の途中で切り替えて確かめます）。\n - 結果は #294 に貼ってください。会話ごとのモデルが答えると分かったら、`gaps.model` を `by:\"hisho\"` に戻し、`actual` に上げるかは #294 で決めます。\n \n+## 確認 9：使用量（`result.usage` と、利用枠の `/usage`）\n+\n+#313（使用量の推移・内訳が見えない）の確認です。#291 は「実機の `result` の形と `usageOf` の鍵名がずれていて、\n+`turnEnd` に usage が付かない」という**条件付きの仮説**を残しました。実機で測った結果、**この仮説は成り立ちません**。\n+\n+### 測ったこと（1.5.30・Linux）\n+\n+`-p`（1 ターン）でも `--input-format stream-json`（複数ターン）でも、1 ターンごとに `result` が 1 行出て、\n+その `usage` は**会話ごとの累計**です。\n+\n+```sh\n+agy -p \"say hi\" --output-format stream-json | grep '\"event\":\"result\"'\n+```\n+\n+1 ターン目と 2 ターン目（同じプロセス。2 通目は stdin の `user` イベントで送る）:\n+\n+```json\n+{\"event\":\"result\",\"result\":{\"conversation_id\":\"…\",\"status\":\"SUCCESS\",\"response\":\"hello\\n\",\"duration_seconds\":0.0175,\"num_turns\":1,\"usage\":{\"input_tokens\":400,\"output_tokens\":34,\"thinking_tokens\":12,\"cache_read_tokens\":800,\"total_tokens\":434}}}\n+{\"event\":\"result\",\"result\":{\"conversation_id\":\"…\",\"status\":\"SUCCESS\",\"response\":\"hello\\n\",\"duration_seconds\":5.0155,\"num_turns\":2,\"usage\":{\"input_tokens\":800,\"output_tokens\":68,\"thinking_tokens\":24,\"cache_read_tokens\":1600,\"total_tokens\":868}}}\n+```\n+\n+プロセスを閉じて `--conversation <id>` で再開すると、累計は**続きから**増えます（3・4 ターン目で 1200・1600）。\n+鍵は `input_tokens`・`output_tokens`・`thinking_tokens`・`cache_read_tokens`・`total_tokens` の 5 つで、\n+`input_tokens` は `cache_read_tokens` を**含みません**（`total_tokens` も同じ）。\n+\n+### ここから決まること\n+\n+- `engine/lib/adapters/antigravity/driver.ts` の `usageOf` は、この 5 つの鍵をそのまま読み、`cumulative: true` で写します。\n+  **鍵名も累計の扱いも実機と一致しており、直す所はありません**（#291 の最小差分の見当は外れ）。\n+- 集計（`engine/lib/app/spend.ts` の `recordUsage`）は累計の差を取るので、再開を挟んでも二重に数えません。\n+  試験は `engine/test/antigravity.test.ts`（実機の行をそのまま流す）と `engine/test/spend.test.ts`（4 ターン分の累計）にあります。\n+\n+### 利用枠（5 時間・週間）\n+\n+`agy` は利用枠も答えます（hisho はまだ取っていません。`usage` の口は Claude Code だけ）。\n+\n+```sh\n+agy -p \"/usage\" --output-format json          # 1 つの JSON\n+agy -p \"/usage\" --output-format stream-json   # command_result と result の 2 行\n+```\n+\n+サインインしていないと `Error: Please sign in to view account usage`、LLM ゲートウェイ経由だと\n+`no quota summary is available for this account` で、`data.groups` は空のままでした。\n+\n+```json\n+{\"conversation_id\":\"\",\"status\":\"SUCCESS\",\"response\":\"\",\"duration_seconds\":0,\"num_turns\":0,\"usage\":{…},\"command\":{\"name\":\"usage\",\"data\":{\"groups\":[]}}}\n+```\n+\n+### アカウントのある実機で控えてほしいこと\n+\n+`groups` の中身（枠の名前・割合・戻る時刻の鍵）は、サインインしたアカウントでしか出ません。次を実行して、\n+`groups` の 1 要素をそのまま貼ってください（個人の情報が入るなら、鍵の名前と形だけ分かれば足ります）。\n+\n+```sh\n+agy -p \"/usage\" --output-format json | python3 -m json.tool\n+```\n+\n+形が分かれば、`usage()` の口を Antigravity にも実装して、推移のグラフ（5 時間・週間の線）と「いま」の枠を\n+Claude Code と同じように出せます。それまでは、画面は「利用枠を報告する実行体が動いていない」と出します\n+（`engine/lib/web/caps.ts` の `quotaNoteOf`）。\n+\n ## hishoHome の保護（確認 2 の結果、決まったこと）\n \n claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`current`）への書き込みをフックで断っています\n@@ -496,6 +557,7 @@ claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`cu\n | 確認 6（起動時の `trustedWorkspaces`） | 通った／落ちた（理由）／まだ（#278 の merge 前） |\n | 確認 7（子への事前設定の継承） | 継承されている（断られない）／されていない（断られた道具の名前）／まだ（#296 の merge 前） |\n | 確認 8（`agy -p /model` の出力・任意） | 控えた（出力と、会話ごとのモデルか既定か）／実施しない |\n+| 確認 9（使用量） | `result.usage` の 5 つの鍵と、会話ごとの累計（実測済み。1.5.30）／`/usage` の `groups` の中身（アカウントのある実機で控える） |\n | 落ちた確認の出力 | stderr と応答の抜粋 |\n | そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く）／確認 5 → 規則が入るのに拒否されるなら、規則の形か `settings.json` の場所を疑う／確認 6 → フォルダが入るのに trust を求められるなら、値の書き方（区切り）か `settings.json` の場所を疑う／確認 7 → `mcp(hisho-bridge/…)` が断られるなら継承の穴として #296 に書き、`command(…)` だけが断られるなら `by:\"cli\"` で確定／確認 8 → 会話ごとのモデルを答えるなら `gaps.model` を `by:\"hisho\"` に戻してよい（#294） |\n \ndiff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts\nindex f7b9e315..50576e13 100644\n--- a/engine/lib/adapters/antigravity/driver.ts\n+++ b/engine/lib/adapters/antigravity/driver.ts\n@@ -311,7 +311,7 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {\n       gaps: {\n         model: { by: \"cli\", text: \"agy が init に実モデルを載せるのを待つ。会話ごとの `agy -p /model` は、その会話のモデルを答える保証がなく書式も未文書なので使わない（agy 自身の控えにモデルが残ることが分かれば、これを by:\\\"hisho\\\" に戻して読む）\" },\n         permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。agy は子に許可の範囲と sandbox の設定を継承する（agy の docs）が、MCP の許可規則が子に届くかは未確認（docs/antigravity-verification.md の確認 7）\" },\n-        usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\" },\n+        usage: { by: \"cli\", text: \"金額は報告せず、ターンごとの累計トークン数は result.usage（input_tokens・output_tokens・cache_read_tokens・thinking_tokens）に載る。実機 1.5.30 で確認済み（docs/antigravity-verification.md の確認 9）。利用枠（5 時間・週間）は agy が `agy -p /usage` で答えるが、hisho はまだ取っていない（usage の口が無い）\" },\n       },\n     },\n     preflight() {\ndiff --git a/engine/lib/adapters/codex/driver.ts b/engine/lib/adapters/codex/driver.ts\nindex d0e49244..092d2c3c 100644\n--- a/engine/lib/adapters/codex/driver.ts\n+++ b/engine/lib/adapters/codex/driver.ts\n@@ -374,7 +374,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {\n       gaps: {\n         model: { by: \"hisho\", text: \"読み取りの実装は入れた（codex 自身の控えの turn_context を読む。rollout.ts）が、codex exec が控えにモデルを残すことを実機で確かめていない（docs/codex-verification.md の確認 4）。確かめられれば actual に上げる\" },\n         permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\"approve\\\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す\" },\n-        usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\" },\n+        usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（turn.completed.usage の input_tokens・output_tokens・cached_input_tokens・reasoning_output_tokens。利用枠は報告しない）\" },\n       },\n     },\n     preflight() {\ndiff --git a/engine/lib/app/session.ts b/engine/lib/app/session.ts\nindex d214329a..94213fde 100644\n--- a/engine/lib/app/session.ts\n+++ b/engine/lib/app/session.ts\n@@ -254,7 +254,7 @@ export function resumeAgents(): boolean {\n // ---------------- 利用枠 ----------------\n \n // 動いている会話の実行体が渡す利用枠（5 分ごとに取る）。枠の id・label・並びは実行体が決める（Claude Code は 5 時間・週間・モデルごとの週）。\n-// 画面（usage.js）は windows をそのまま並べる。利用枠を持たない実行体（Codex・Antigravity）は windows が空で返る。\n+// 画面（usage.js）は windows をそのまま並べる。利用枠を持たない実行体（Codex。Antigravity も、agy が `agy -p /usage` に答えるのに hisho がまだ取っていない）は windows が空で返る。\n // 推移のグラフ（spend.ts の limits）には、five_hour・seven_day の id の枠だけを控える（その id を持つ実行体の分だけ）\n export let usage: { at: string; windows?: UsageWindow[]; error?: string } | null = null;\n let usageAt = 0;\n@@ -264,7 +264,8 @@ export async function refreshUsage(force = false) {\n   const rt = s?.rt;\n   if (!rt) return;\n   if (!rt.usage) {\n-    // 利用枠を持たない実行体（Codex・Antigravity）。「取れなかった」ではなく「枠が無い」と分かる形にしておく（変わらないなら触らない）\n+    // 利用枠を持たない実行体（Codex・Antigravity）。「取れなかった」ではなく「枠が無い」と分かる形にしておく（変わらないなら触らない）。\n+    // 画面はこのとき「まだ取れていません」ではなく、誰も報告しないことを書く（web/caps.ts の quotaNoteOf）\n     if (usage?.windows?.length !== 0) (usage = { at: new Date().toISOString(), windows: [] }), changed();\n     return;\n   }\ndiff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts\nindex c42cf6ac..423783b7 100644\n--- a/engine/lib/core/ports.ts\n+++ b/engine/lib/core/ports.ts\n@@ -86,7 +86,7 @@ export interface RuntimeSession {\n   setEffort?(e?: string): Promise<void>;\n   stopTask?(id: string): Promise<void>;\n   close(): void; // 同期。戻る前に子の木を止め、以後は取り込まず書かない。何度呼んでもよい。呼んだあと events は必ず終わる\n-  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // 動いている会話から取る。usage の口はこれ 1 つ（利用枠を持たない実行体は、この口を実装しない）\n+  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // 動いている会話から取る。usage の口はこれ 1 つ（利用枠を持たない実行体は、この口を実装しない。いまは Claude Code だけ）\n }\n \n export type RuntimeEvent =\n@@ -110,7 +110,8 @@ export type BackgroundTask = { id: string; title: string; kind: \"shell\" | \"agent\n export type TurnUsage = { cumulative: boolean; byModel: Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number; reasoning?: number; cost?: number }> };\n // 利用枠の 1 つ。id・label・並びは実行体が決める（Claude Code は five_hour・seven_day・seven_day_opus・seven_day_sonnet・model:*）。\n // 画面は label（無ければ id）をそのまま行の名前にする。main は一覧の下の小さな箱にも出す枠（Claude Code は 5 時間・週間）。\n-// 利用枠を持たない実行体（Codex・Antigravity）は windows を空で返す（取れなかったのとは別。画面は「情報がない」と出す）\n+// 利用枠を持たない実行体（Codex・Antigravity）は windows を空で返す（取れなかったのとは別。画面は「情報がない」と出す）。\n+// agy 自身は `agy -p /usage` に利用枠を答える（hisho はまだ口を作っていない）ので、Antigravity の「枠が無い」は実行体の側ではなく hisho の未実装\n export type UsageWindow = { id: string; label?: string; usedPercent: number | null; resetsAt: string | null; windowMinutes?: number; main?: boolean };\n \n // ---------------- 道具・許可 ----------------\ndiff --git a/engine/lib/web/caps.ts b/engine/lib/web/caps.ts\nindex 219e42d2..356690e5 100644\n--- a/engine/lib/web/caps.ts\n+++ b/engine/lib/web/caps.ts\n@@ -44,3 +44,9 @@ export function weightNoteOf(runtimes: string[], drv: (id: string) => Decl | und\n   if (!known.length || (cost > 0 && cost < known.length)) return \"金額を出す実行体は金額の見積もり、出さない実行体はトークン数で重み付け\";\n   return cost ? \"金額の見積もり\" : \"トークン数で重み付け\";\n }\n+\n+// 利用枠（5 時間・週間）を報告できる会話が動いているか（canReport）で、空の枠に出す文を決める。\n+// 報告できないとき、空の枠を「まだ取れていません」「起動し直したあとから溜まります」と出すと、溜まらないものを待たせることになる\n+// （Antigravity と Codex は usage の口を持たないので、その実行体だけが動いていると枠は永久に空になる）\n+export const quotaNoteOf = (canReport: boolean): string =>\n+  canReport ? \"\" : \"利用枠（5 時間・週間）を報告する実行体が動いていない。推移はトークン数だけで出している（報告する実行体が動き出せば、その線が増える）\";\ndiff --git a/engine/lib/web/ws.ts b/engine/lib/web/ws.ts\nindex 4b54e574..90084245 100644\n--- a/engine/lib/web/ws.ts\n+++ b/engine/lib/web/ws.ts\n@@ -10,7 +10,7 @@ import { userActions } from \"../app/user-actions.ts\";\n import { log } from \"../core/util.ts\";\n import { REF_LOOKUP_MAX } from \"../../public/js/protocol.js\";\n import { admit } from \"./gate.ts\";\n-import { weightNoteOf } from \"./caps.ts\";\n+import { quotaNoteOf, weightNoteOf } from \"./caps.ts\";\n import { changed } from \"./hub.ts\";\n import { type Cmd, openInApp } from \"./openfile.ts\";\n import { addSub, pushAll, removeSub } from \"./push.ts\";\n@@ -101,7 +101,10 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {\n       // 使用量のダイアログの中身（エージェントごとの割合・推移、利用枠の推移）。開いている間だけ画面が頼む。読むだけ\n       const d = spendDetail();\n       // 重み（金額かトークン数か）の注記は、行に出ている実行体の申告から作る（画面はどちらで重みを付けたかを決めない）\n-      reply({ type: \"usageDetail\", ...d, weightNote: weightNoteOf(d.rows.flatMap((r) => r.runtimes), driverOf) });\n+      const runtimes = d.rows.flatMap((r) => r.runtimes);\n+      // 利用枠を取れるのは usage の口を持つ実行体（いまは Claude Code）の会話が動いているときだけ。無いときに画面が「起動し直したあとから溜まります」と出さないよう、文を付ける\n+      const canReportQuota = [...sessions.values()].some((s) => !!s.rt?.usage);\n+      reply({ type: \"usageDetail\", ...d, weightNote: weightNoteOf(runtimes, driverOf), quotaNote: quotaNoteOf(canReportQuota) });\n       break;\n     }\n     case \"chatSend\": {\ndiff --git a/engine/public/js/usage.js b/engine/public/js/usage.js\nindex fbede357..e4cc53b1 100644\n--- a/engine/public/js/usage.js\n+++ b/engine/public/js/usage.js\n@@ -131,7 +131,8 @@ const SPAN_MS = { h1: 3600e3, h24: 86400e3 };\n function nowTab() {\n   const u = S.usage;\n   const wins = winsOf(u);\n-  const n = noteOf(u, wins);\n+  // 利用枠を報告しない実行体だけが動いているとき（quotaNote）、「まだ取れていません（会話が動くと取れます）」は嘘になる（取れない）。サーバーの文に差し替える\n+  const n = wins.length ? noteOf(u, wins) : D?.quotaNote || noteOf(u, wins);\n   const out = [sub(\"利用枠\"), ...wins.map(winRow), n ? note(n) : null];\n   out.push(sub(\"エージェントごと\", seg([[\"h1\", \"1 時間\"], [\"h24\", \"24 時間\"], [\"d7\", \"7 日\"]], ui.span, (k) => (ui.span = k))));\n   if (!D) return [...out, loading()];\n@@ -158,7 +159,7 @@ const s = (tag, attrs = {}, text) => {\n export const GAP = 45 * 60e3; // 利用枠の控えがこれより空いたら、取れていなかったとして線を切る（サーバーは、変わらなくても 30 分ごとに控える）\n // 利用枠の線は色を付けず、線の形で分ける（色はエージェントの棒に使うので、同じ色が別のものを指さないように）\n // 控え（spend.ts の limits）は five_hour・seven_day の id の枠だけなので、このグラフは 5 時間・週間（Claude Code）のもの。\n-// その枠を持たない実行体だけが動いているときは、控えが無いので「まだ控えがありません」と出る\n+// その枠を持たない実行体（Antigravity・Codex）だけが動いているときは、控えが無いので「まだ控えがありません」ではなく、その理由（quotaNote）を出す\n const SERIES = [[\"f\", \"5 時間\", \"\"], [\"w\", \"週間\", \"5 4\"]];\n const OTHER = \"var(--c-other)\";\n const COLORS = [\"var(--c1)\", \"var(--c2)\", \"var(--c3)\", \"var(--c4)\"];\n@@ -217,7 +218,8 @@ function limitsChart(W) {\n   const x = (t) => L + (pw * (t - t0)) / (t1 - t0);\n   const y = (v) => T + ph * (1 - Math.min(100, Math.max(0, v)) / 100);\n   const segs = Object.fromEntries(SERIES.map(([key]) => [key, segments(D.limits, key, t0, t1)]));\n-  if (!SERIES.some(([key]) => segs[key].length)) return note(\"まだ控えがありません（起動し直したあとから溜まります）\");\n+  // 控えは 5 時間・週間の枠を持つ実行体の分だけ溜まる。持たない実行体しか動いていないときは、溜まらない理由をサーバーの文で出す\n+  if (!SERIES.some(([key]) => segs[key].length)) return note(D?.quotaNote || \"まだ控えがありません（起動し直したあとから溜まります）\");\n   const svg = s(\"svg\", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: \"u-svg\", role: \"img\", \"aria-label\": \"利用枠の推移\" });\n   for (const g of [0, 50, 100]) {\n     svg.append(s(\"line\", { x1: L, x2: L + pw, y1: y(g), y2: y(g), class: \"u-grid\" }));\ndiff --git a/engine/test/antigravity.test.ts b/engine/test/antigravity.test.ts\nindex 06458f02..1c619582 100644\n--- a/engine/test/antigravity.test.ts\n+++ b/engine/test/antigravity.test.ts\n@@ -41,6 +41,10 @@ class FakeChild {\n   emit(line: object) {\n     this.stdout.write(`${JSON.stringify(line)}\\n`);\n   }\n+  // 実機が返した行を、組み直さずにそのまま流す（鍵の綴りまで固定するため）\n+  emitRaw(line: string) {\n+    this.stdout.write(`${line}\\n`);\n+  }\n   exit(code: number | null = 0) {\n     for (const f of this.closes) f(code);\n   }\n@@ -152,6 +156,39 @@ describe(\"起こす・送る・出来事に訳す\", () => {\n     rt.close();\n   });\n \n+  // 実機の agy 1.5.30 が返した result の行（`agy -p \"say hi\" --output-format stream-json` の出力そのまま。値だけ 2 ターン分）。\n+  // usage の鍵の綴りと「会話ごとの累計」が、こちらの読み方（usageOf）と一致することを固定する。\n+  // #291 の「鍵名が実機とずれていて usage が落ちる」という仮説は、この行で否定された（docs/antigravity-verification.md の確認 9）\n+  const REAL_RESULT_1 =\n+    '{\"event\":\"result\",\"result\":{\"conversation_id\":\"agy-1\",\"status\":\"SUCCESS\",\"response\":\"hello\\\\n\",\"duration_seconds\":0.017524276,\"num_turns\":1,\"usage\":{\"input_tokens\":400,\"output_tokens\":34,\"thinking_tokens\":12,\"cache_read_tokens\":800,\"total_tokens\":434}}}';\n+  const REAL_RESULT_2 =\n+    '{\"event\":\"result\",\"result\":{\"conversation_id\":\"agy-1\",\"status\":\"SUCCESS\",\"response\":\"hello\\\\n\",\"duration_seconds\":5.015540889,\"num_turns\":2,\"usage\":{\"input_tokens\":800,\"output_tokens\":68,\"thinking_tokens\":24,\"cache_read_tokens\":1600,\"total_tokens\":868}}}';\n+\n+  test(\"実機 agy 1.5.30 の result をそのまま読む：usage の鍵が合い、会話ごとの累計として写る\", async () => {\n+    const { d, made, spec } = mk(homeOf());\n+    const rt = d.start(spec(), host());\n+    rt.send({ id: \"d-1\", text: \"1+1\", fromHuman: true });\n+    const child = made[0];\n+    child.emit({ event: \"init\", conversation_id: \"agy-1\", init: {} });\n+    child.emit(userStep(0));\n+    child.emitRaw(REAL_RESULT_1);\n+    rt.send({ id: \"d-2\", text: \"もう一度\", fromHuman: true });\n+    child.emit(userStep(2));\n+    child.emitRaw(REAL_RESULT_2);\n+    // 2 ターン目の turnEnd が来たら止める（来ない場合に待ち続けない）\n+    const all: RuntimeEvent[] = [];\n+    for await (const e of rt.events) {\n+      all.push(e);\n+      if (all.filter((x) => x.t === \"turnEnd\").length === 2) break;\n+    }\n+    const got = all.filter((e) => e.t === \"turnEnd\");\n+    expect(got).toEqual([\n+      { t: \"turnEnd\", ok: true, ids: [\"d-1\"], usage: { cumulative: true, byModel: { \"gemini-4-hydrogen-high\": { input: 400, output: 34, cacheRead: 800, cacheWrite: 0, reasoning: 12 } } } },\n+      { t: \"turnEnd\", ok: true, ids: [\"d-2\"], usage: { cumulative: true, byModel: { \"gemini-4-hydrogen-high\": { input: 800, output: 68, cacheRead: 1600, cacheWrite: 0, reasoning: 24 } } } },\n+    ]);\n+    rt.close();\n+  });\n+\n   test(\"自前の JSONL：送った本文と応答・道具の行が、会話 ID で読める項目になる\", async () => {\n     const { d, made, spec } = mk(homeOf());\n     const rt = d.start(spec(), host());\ndiff --git a/engine/test/caps-ui.test.ts b/engine/test/caps-ui.test.ts\nindex 73de58ef..5a461204 100644\n--- a/engine/test/caps-ui.test.ts\n+++ b/engine/test/caps-ui.test.ts\n@@ -13,7 +13,7 @@ import { codexDefReader } from \"../lib/adapters/codex/definition.ts\";\n import { codexDriver } from \"../lib/adapters/codex/driver.ts\";\n import { registerDriver } from \"../lib/app/session.ts\";\n import type { ProcessHost } from \"../lib/core/ports.ts\";\n-import { capsOf, runtimesWire, weightNoteOf } from \"../lib/web/caps.ts\";\n+import { capsOf, quotaNoteOf, runtimesWire, weightNoteOf } from \"../lib/web/caps.ts\";\n import { sessionsMsg } from \"../lib/web/view.ts\";\n \n const os: ProcessHost = { detached: true, tagEnv: () => ({}), group: () => ({ add: () => true, kill() {} }), killTree() {}, cmdlineOf: () => \"\" };\n@@ -120,3 +120,19 @@ describe(\"使用量の内訳の重み（cost の有無）\", () => {\n     expect(usage).toContain(\"利用枠の情報がありません\");\n   });\n });\n+\n+describe(\"利用枠（5 時間・週間）を報告する実行体が動いているか\", () => {\n+  test(\"報告できるときは何も足さない（今までどおり枠の線を出す）\", () => {\n+    expect(quotaNoteOf(true)).toBe(\"\");\n+  });\n+  test(\"報告できないときは、溜まらないことを書く（「まだ取れていません」「起動し直したあとから溜まります」の代わり）\", () => {\n+    expect(quotaNoteOf(false)).toContain(\"利用枠（5 時間・週間）を報告する実行体が動いていない\");\n+    expect(quotaNoteOf(false)).toContain(\"トークン数だけ\");\n+  });\n+  test(\"空の枠に出す文は、画面ではなくサーバーが決める（画面は D.quotaNote をそのまま出す）\", () => {\n+    const usage = src(\"public/js/usage.js\");\n+    expect(usage).toContain(\"D?.quotaNote ||\");\n+    // 嘘になる 2 つの文は、quotaNote が無いときだけ出る（報告する実行体が動いているとき）\n+    expect(usage).toMatch(/note\\(D\\?\\.quotaNote \\|\\| \"まだ控えがありません（起動し直したあとから溜まります）\"\\)/);\n+  });\n+});\ndiff --git a/engine/test/spend.test.ts b/engine/test/spend.test.ts\nindex 59f1beaf..e2d04b33 100644\n--- a/engine/test/spend.test.ts\n+++ b/engine/test/spend.test.ts\n@@ -50,6 +50,21 @@ describe(\"使用量の控え（recordUsage）\", () => {\n     S.recordUsage(\"a\", DEFAULT_RUNTIME, \"s1\", u(50, true), false, NOW); // 0 を起点にしていないので、ここが再開の最初（起点だけ）\n     expect(total()).toBe(0);\n   });\n+\n+  // 実機の Antigravity（agy 1.5.30）で測った形：result.usage は会話ごとの累計で、プロセスを閉じて `--conversation` で再開しても続きから増える\n+  // （4 ターンで 400/800/1200/1600。docs/antigravity-verification.md の確認 9）。再開を挟んでも、足すのは増えた分だけ\n+  test(\"Antigravity の累計（会話ごと・再開しても続く）でも、足すのは増えた分だけ\", () => {\n+    S._reset();\n+    const agy = (input: number) => ({ cumulative: true, byModel: { antigravity: { input, output: input / 20, cacheRead: input * 2, cacheWrite: 0 } } });\n+    S.recordUsage(\"a\", \"antigravity\", \"s1\", agy(400), true, NOW); // 新しい会話の 1 ターン目：そのまま足す\n+    expect(total(\"antigravity\")).toBe(400);\n+    S.recordUsage(\"a\", \"antigravity\", \"s1\", agy(800), true, NOW); // 同じプロセスの 2 ターン目：差の 400\n+    expect(total(\"antigravity\")).toBe(800);\n+    S.recordUsage(\"a\", \"antigravity\", \"s1\", agy(1200), false, NOW); // 閉じて再開した 3 ターン目：累計は続く。差の 400\n+    expect(total(\"antigravity\")).toBe(1200);\n+    S.recordUsage(\"a\", \"antigravity\", \"s1\", agy(1600), false, NOW);\n+    expect(total(\"antigravity\")).toBe(1600);\n+  });\n });\n \n describe(\"実行体ごとの分かれ\", () => {\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-14T11:50:36Z",
+        "created_at": "2026-12-14T11:57:24Z",
         "event_type": "pr_diff",
         "id": "pr-314-diff",
         "layer": "github-context",
@@ -1054,6 +1054,10 @@
     {
       "role": "assistant",
       "content": "マージしました。差分に現れない側を読んだ範囲では、マージを止める欠陥はありませんでした。\n\n**確かめたこと**（差分に含まれないファイル）\n\n- `Sess.rt` は `teardown` のたびに null に戻る（`engine/lib/core/delivery.ts:683`）ので、`ws.ts:106` の「動いている会話があるか」は閉じた会話を数えません。\n- Claude Code の `usage` は SDK が `usage_EXPERIMENTAL_…` を持つときだけ生える（`engine/lib/adapters/claude-code/driver.ts:111`）。この口の有無で判定する形は、既存の `refreshUsage`（`engine/lib/app/session.ts:261`）と同じ材料です。\n- 画面の `D` は `usageDetail` の電文そのもの（`engine/public/js/usage.js:83`）で、`D?.quotaNote` は届きます。`wins.length ? … : D?.quotaNote || …` は `||` が先に結合するので意図どおりです。\n- 足した 3 本の試験は、読む限り落ちません。`recordUsage` は初回 400、差 400、`fresh=false` の再開でも差 400 を足す経路になっており（`engine/lib/app/spend.ts:88-93`）、antigravity の試験が流す行は `usageOf` の鍵と同じです。\n\n**止めなかったが気づいたこと**（次の変更の材料）\n\n`ws.ts:106` は全セッションの中に `rt.usage` を持つものがあるかで判定しますが、実際に枠を取るのは `refreshUsage` が選ぶ会話（秘書の会話、無ければ動いている会話）です。秘書が Antigravity・別のエージェントが Claude Code で両方動いているときは、`quotaNote` が消えて「まだ控えがありません（起動し直したあとから溜まります）」に戻ります。判定を `refreshUsage` の選び方に合わせると揃います。\n\n**確かめられなかったこと**\n\nこの run にはシェルがないので `bun test --isolate` は流していません。2372 pass は報告の値で、私は試験と本体を読んで経路を突き合わせただけです。CI の必須チェック `atomaton-check` は head で success、`check_merge_readiness` は blocker なしでした。",
+      "atoma_metadata": {
+        "agent": "reviewer",
+        "github_comment_id": 7697956861
+      },
       "provider_items": [
         {
           "content": [
@@ -1068,9 +1072,267 @@
           "type": "reasoning"
         }
       ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T11:56:25Z",
+        "event_type": "issue_comment",
+        "id": 7697947673,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "PR #315: 利用枠を取る相手の選び方を 1 つにまとめ、画面の文と実際を揃える\n**Linked Issue:** #313\n\n/reviewer\n\nPart of #313\n## 何を直したか\n\n#314 のレビューで挙がった点です。`ws.ts` は「どの会話か `rt.usage` を持つか」で利用枠の文を決めていましたが、`refreshUsage` は**秘書の会話（無ければ動いている会話）からしか枠を取りません**。秘書が Antigravity・ほかのエージェントが Claude Code のとき、実際には枠を取っていないのに文が消え、`まだ控えがありません（起動し直したあとから溜まります）` に戻っていました。\n\n- `engine/lib/app/session.ts`: 枠を取る相手の選び方を `quotaSession()` に 1 つだけ置き、`refreshUsage` はそれを使う。\n- `engine/lib/web/ws.ts`: 画面に付ける `quotaNote` の判定も `quotaSession()` にする。**選び方が 1 つなので、文と実際が食い違わない。**\n\n## 検証\n\n- `engine/test/refresh-usage.test.ts`: 秘書の実行体が枠を持たなければ、ほかの会話が持っていても取らない（＝文が出る）。秘書の会話が起きていなければ、動いている会話から探す。\n- `bun test --isolate`（`config.yaml` の test ジョブと同じ除外）: **2374 pass / 30 skip / 0 fail**。\n\n## 残したこと（この PR では変えない）\n\n`refreshUsage` の選び方は「秘書の会話が優先」のままです。秘書が Antigravity・ほかが Claude Code という構成では、Claude Code の会話が動いていても枠を取りに行きません（文は正直に出ますが、推移の線は増えません）。「枠を報告できる会話を優先する」に変えると取れるようになりますが、`usage` の出どころが変わる挙動の変更なので、必要かどうかを含めて別に決めるのがよいと考えました。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49280594355)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T11:58:52Z",
+        "event_type": "pr_opened",
+        "id": "pr-315",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/engine/lib/app/session.ts b/engine/lib/app/session.ts\nindex 94213fde..d44529df 100644\n--- a/engine/lib/app/session.ts\n+++ b/engine/lib/app/session.ts\n@@ -258,10 +258,14 @@ export function resumeAgents(): boolean {\n // 推移のグラフ（spend.ts の limits）には、five_hour・seven_day の id の枠だけを控える（その id を持つ実行体の分だけ）\n export let usage: { at: string; windows?: UsageWindow[]; error?: string } | null = null;\n let usageAt = 0;\n+// 利用枠を取る相手：秘書の会話（起きていれば）、無ければ動いている会話の 1 つ。取れるかどうかは、その会話の実行体が usage の口を持つかで決まる。\n+// 画面に出す「報告する実行体が動いていない」の判定も、この 1 つを使う（別々に選ぶと、秘書が Antigravity・ほかが Claude Code のときに食い違う）\n+export function quotaSession(): Sess | undefined {\n+  return sessions.get(SECRETARY)?.rt ? sessions.get(SECRETARY) : [...sessions.values()].find((x) => x.rt && x.phase === \"running\");\n+}\n export async function refreshUsage(force = false) {\n   if (!force && Date.now() - usageAt < 5 * 60 * 1000) return;\n-  const s = sessions.get(SECRETARY)?.rt ? sessions.get(SECRETARY) : [...sessions.values()].find((x) => x.rt && x.phase === \"running\");\n-  const rt = s?.rt;\n+  const rt = quotaSession()?.rt;\n   if (!rt) return;\n   if (!rt.usage) {\n     // 利用枠を持たない実行体（Codex・Antigravity）。「取れなかった」ではなく「枠が無い」と分かる形にしておく（変わらないなら触らない）。\ndiff --git a/engine/lib/web/ws.ts b/engine/lib/web/ws.ts\nindex 90084245..bb95ae33 100644\n--- a/engine/lib/web/ws.ts\n+++ b/engine/lib/web/ws.ts\n@@ -3,7 +3,7 @@ import type { ServerWebSocket } from \"bun\";\n import { agents, labelOf, setLabel, setPj } from \"../app/agents.ts\";\n import { desk } from \"../app/desk-instance.ts\";\n import { SECRETARY } from \"../app/paths.ts\";\n-import { driverOf, notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions } from \"../app/session.ts\";\n+import { driverOf, notify, pauseAgents, pending, quotaSession, rebuildSession, resumeAgents, sessionFor, sessions } from \"../app/session.ts\";\n import { spendDetail } from \"../app/spend.ts\";\n import { seenNow, setWork, work, workTime } from \"../app/work.ts\";\n import { userActions } from \"../app/user-actions.ts\";\n@@ -102,8 +102,9 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {\n       const d = spendDetail();\n       // 重み（金額かトークン数か）の注記は、行に出ている実行体の申告から作る（画面はどちらで重みを付けたかを決めない）\n       const runtimes = d.rows.flatMap((r) => r.runtimes);\n-      // 利用枠を取れるのは usage の口を持つ実行体（いまは Claude Code）の会話が動いているときだけ。無いときに画面が「起動し直したあとから溜まります」と出さないよう、文を付ける\n-      const canReportQuota = [...sessions.values()].some((s) => !!s.rt?.usage);\n+      // 利用枠を取れるのは usage の口を持つ実行体（いまは Claude Code）の会話が動いているときだけ。無いときに画面が「起動し直したあとから溜まります」と出さないよう、文を付ける。\n+      // 相手の選び方は refreshUsage と同じ（quotaSession）。別々に選ぶと、秘書が Antigravity・ほかが Claude Code のときに文と実際が食い違う\n+      const canReportQuota = !!quotaSession()?.rt?.usage;\n       reply({ type: \"usageDetail\", ...d, weightNote: weightNoteOf(runtimes, driverOf), quotaNote: quotaNoteOf(canReportQuota) });\n       break;\n     }\ndiff --git a/engine/test/refresh-usage.test.ts b/engine/test/refresh-usage.test.ts\nindex d6e92a32..78d27b75 100644\n--- a/engine/test/refresh-usage.test.ts\n+++ b/engine/test/refresh-usage.test.ts\n@@ -25,6 +25,23 @@ const live = (usage?: () => Promise<any>) => {\n };\n \n describe(\"利用枠（refreshUsage）\", () => {\n+  // 画面の「利用枠を報告する実行体が動いていない」という文（web/caps.ts の quotaNoteOf）は、refreshUsage が枠を取る相手をそのまま見る。\n+  // 別々に選ぶと、秘書が Antigravity・ほかの会話が Claude Code のときに、文と実際（枠が取られていない）が食い違う（#314 のレビュー）\n+  test(\"枠を取る相手は秘書の会話。秘書の実行体が枠を持たなければ、ほかの会話が持っていても取らない（文と実際が揃う）\", () => {\n+    keep(\"secretary\");\n+    keep(\"bob\");\n+    S.sessions.set(\"secretary\", { phase: \"running\", rt: {} } as any); // 枠を持たない実行体（Antigravity）\n+    S.sessions.set(\"bob\", { phase: \"running\", rt: { usage: async () => ({ windows: [] }) } } as any); // 枠を持つ実行体（Claude Code）\n+    expect(S.quotaSession()?.rt?.usage).toBeUndefined();\n+  });\n+  test(\"秘書の会話が起きていなければ、動いている会話から探す\", () => {\n+    keep(\"secretary\");\n+    keep(\"bob\");\n+    S.sessions.set(\"secretary\", { phase: \"idle\", rt: undefined } as any);\n+    S.sessions.set(\"bob\", { phase: \"running\", rt: { usage: async () => ({ windows: [] }) } } as any);\n+    expect(S.quotaSession()?.rt?.usage).toBeDefined();\n+  });\n+\n   test(\"実行体が渡した window を、その id・label・割合のまま画面へ渡す（Claude の枠に組み替えない）\", async () => {\n     live(async () => ({ windows: [{ id: \"monthly\", label: \"今月\", usedPercent: 30, resetsAt: null }] }));\n     await S.refreshUsage(true);\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-14T11:58:56Z",
+        "event_type": "pr_diff",
+        "id": "pr-315-diff",
+        "layer": "github-context",
+        "sha": "354b45c8",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8350fcae4e5e45a7",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-b46b7cb9d94aaa2c",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"engine/test/refresh-usage.test.ts\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-98a0498da3987044",
+          "type": "function",
+          "function": {
+            "name": "grep",
+            "arguments": "{\"path\": \"engine/lib/web/ws.ts\", \"pattern\": \"sessions\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now I'm reviewing PR #315, which is a follow-up fixing the observation I made in #314. The context now includes a directive: \"Decide whether what merged satisfies what this issue asked for\" — but wait, the current node is PR #315 (the run is on PR #315 — the message begins with the machinery note about #314 merged, then the PR #315 body with /reviewer). So this run reviews PR #315.\n\nActually careful: the message says \"PR #315: 利用枠を取る相手の選び方を 1 つにまとめ... /reviewer\". The first line is the machinery telling me the previous PR merged and to decide whether the issue is satisfied. But the run's node is PR #315? Let me determine: I have `merge_pr` which merges \"the pull request this run is on\". The prompt includes the PR #315 body and diff, suggesting this run is reviewing PR #315.\n\nHmm — the top note says \"Atomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for...\" That's the standard post-merge instruction for issue #313. Then \"PR #315: ... /reviewer\" — so #315 is a new PR linked to #313, and I've been dispatched as reviewer on it.\n\nSo my job: review PR #315's diff. Also possibly the merged-state question. But which is the run's node? The tools: `get_pr` with no number uses the run's PR. Let me check with `get_pr` (no number? it says omit only on a pull request run). Let me call get_pr with no number to see whether this run is on a PR and which.\n\nLet me get context: PR #315 metadata, its reviews/comments (round count), and the diff (given above, small).\n\nThe diff: \n- session.ts: extract `quotaSession()`.\n- ws.ts: use it.\n- test: refresh-usage.test.ts new tests.\n\nConcerns:\n1. `quotaSession()` is exported from session.ts and used by ws.ts. Fine.\n2. The new test file `refresh-usage.test.ts` — does it have a `keep(...)` helper? The diff adds tests using `keep(\"secretary\")` and `S.sessions.set(...)`. Is `keep` defined in that file? The diff context shows only `live` helper at line ~25. `keep` must exist in the file already — need to read the file. If `keep` doesn't exist, the test fails (TS error → runtime error). Let me read `engine/test/refresh-usage.test.ts`.\n3. Does `S.sessions` exist as an export? session.ts exports `sessions` ✓. But in the test, `S` is the imported module (namespace). `S.sessions.set(...)` ✓.\n4. Test: `S.sessions.set(\"secretary\", { phase: \"running\", rt: {} } as any)`. `quotaSession()` returns `sessions.get(SECRETARY)?.rt ? sessions.get(SECRETARY) : ...`. SECRETARY is \"secretary\" presumably. With rt = {} (truthy), returns the secretary session → `?.rt?.usage` is undefined → expect undefined ✓.\n5. Second test: secretary phase \"idle\", rt undefined → first branch false → find running with rt → bob ✓.\n6. `keep()` presumably clears sessions and registers cleanup. Need to check.\n\nPotential issue: `quotaSession()` uses `sessions.get(SECRETARY)` twice; fine.\n\nAnother: the diff's test relies on `rt: undefined` in the object → `s.rt` undefined → falsy ✓.\n\nPotential real issue: `ws.ts` still imports `sessions`? The diff changed the import line to add `quotaSession` but kept `sessions` — is `sessions` still used elsewhere in ws.ts? If not, it's an unused import (lint? TS noUnusedLocals?). Let me check whether `sessions` is used elsewhere in ws.ts. If unused, `bun test` wouldn't fail, but `tsc` with noUnusedLocals might. CI only runs the secrets scan and bun test, so no typecheck. Still, an unused import is minor. Let me grep ws.ts for `sessions`.\n\nLet me read the relevant files:\n- engine/test/refresh-usage.test.ts (full)\n- engine/lib/web/ws.ts grep for sessions\n- engine/lib/app/session.ts around quotaSession (already seen in diff)\n- Check `SECRETARY` value.\n\nAlso count rounds for #315: no comments/reviews probably (fresh PR). The diff is tiny.\n\nAlso: is `quotaSession` semantically right? It returns a Sess with `rt` — but note `refreshUsage` uses `quotaSession()?.rt`; same as before ✓.\n\nAnother thought: `quotaSession()` returns `sessions.get(SECRETARY)` if it has `rt`, but `refreshUsage`'s previous code had the same behavior. ✓ no behavior change.\n\nNow the bigger question: does the new test leave global state that breaks other tests in the file? `keep` helper presumably handles deletion. Let me read the file.\n\nAlso check: is there a test isolation concern — `S.sessions` is a module-level Map also used by other tests; `keep` probably deletes on afterEach.\n\nLet me read.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_04c13340-1d74-4b35-889a-39a2d775afd7",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"main\",\"createdAt\":\"2026-12-14T11:58:52Z\",\"headRefName\":\"atomaton/issue-313\",\"number\":315,\"state\":\"OPEN\",\"title\":\"利用枠を取る相手の選び方を 1 つにまとめ、画面の文と実際を揃える\",\"body\":\"/reviewer\\n\\nPart of #313\\n## 何を直したか\\n\\n#314 のレビューで挙がった点です。`ws.ts` は「どの会話か `rt.usage` を持つか」で利用枠の文を決めていましたが、`refreshUsage` は**秘書の会話（無ければ動いている会話）からしか枠を取りません**。秘書が Antigravity・ほかのエージェントが Claude Code のとき、実際には枠を取っていないのに文が消え、`まだ控えがありません（起動し直したあとから溜まります）` に戻っていました。\\n\\n- `engine/lib/app/session.ts`: 枠を取る相手の選び方を `quotaSession()` に 1 つだけ置き、`refreshUsage` はそれを使う。\\n- `engine/lib/web/ws.ts`: 画面に付ける `quotaNote` の判定も `quotaSession()` にする。**選び方が 1 つなので、文と実際が食い違わない。**\\n\\n## 検証\\n\\n- `engine/test/refresh-usage.test.ts`: 秘書の実行体が枠を持たなければ、ほかの会話が持っていても取らない（＝文が出る）。秘書の会話が起きていなければ、動いている会話から探す。\\n- `bun test --isolate`（`config.yaml` の test ジョブと同じ除外）: **2374 pass / 30 skip / 0 fail**。\\n\\n## 残したこと（この PR では変えない）\\n\\n`refreshUsage` の選び方は「秘書の会話が優先」のままです。秘書が Antigravity・ほかが Claude Code という構成では、Claude Code の会話が動いていても枠を取りに行きません（文は正直に出ますが、推移の線は増えません）。「枠を報告できる会話を優先する」に変えると取れるようになりますが、`usage` の出どころが変わる挙動の変更なので、必要かどうかを含めて別に決めるのがよいと考えました。\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49280594355)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-8350fcae4e5e45a7"
+    },
+    {
+      "role": "tool",
+      "content": "engine/test/refresh-usage.test.ts lines 1-69 of 69\n\n1\t// 利用枠（lib/app/session.ts の refreshUsage）：実行体が渡した window をそのまま画面へ渡す（Claude 専用の形に組み替えない）。\n2\t// 推移の控え（spend.ts の limits）には、five_hour・seven_day の id の枠があるときだけその割合を残す。\n3\t// 動いている会話が要るので、sessions（エージェント → 会話）に偽の会話を入れて確かめる。終わったら元に戻す（同じプロセスのほかの試験に触れない）\n4\timport { afterEach, describe, expect, test } from \"bun:test\";\n5\t\n6\tconst S = await import(\"../lib/app/session.ts\");\n7\tconst SP = await import(\"../lib/app/spend.ts\");\n8\t\n9\tconst saved = new Map<string, unknown>();\n10\tconst keep = (name: string) => {\n11\t  if (!saved.has(name)) saved.set(name, S.sessions.get(name));\n12\t};\n13\tafterEach(() => {\n14\t  for (const [name, sess] of saved) {\n15\t    if (sess) S.sessions.set(name, sess as any);\n16\t    else S.sessions.delete(name);\n17\t  }\n18\t  saved.clear();\n19\t});\n20\t\n21\t// 利用枠を返す（返さない）会話を、秘書の所に置く\n22\tconst live = (usage?: () => Promise<any>) => {\n23\t  keep(\"secretary\");\n24\t  S.sessions.set(\"secretary\", { phase: \"running\", rt: usage ? { usage } : {} } as any);\n25\t};\n26\t\n27\tdescribe(\"利用枠（refreshUsage）\", () => {\n28\t  // 画面の「利用枠を報告する実行体が動いていない」という文（web/caps.ts の quotaNoteOf）は、refreshUsage が枠を取る相手をそのまま見る。\n29\t  // 別々に選ぶと、秘書が Antigravity・ほかの会話が Claude Code のときに、文と実際（枠が取られていない）が食い違う（#314 のレビュー）\n30\t  test(\"枠を取る相手は秘書の会話。秘書の実行体が枠を持たなければ、ほかの会話が持っていても取らない（文と実際が揃う）\", () => {\n31\t    keep(\"secretary\");\n32\t    keep(\"bob\");\n33\t    S.sessions.set(\"secretary\", { phase: \"running\", rt: {} } as any); // 枠を持たない実行体（Antigravity）\n34\t    S.sessions.set(\"bob\", { phase: \"running\", rt: { usage: async () => ({ windows: [] }) } } as any); // 枠を持つ実行体（Claude Code）\n35\t    expect(S.quotaSession()?.rt?.usage).toBeUndefined();\n36\t  });\n37\t  test(\"秘書の会話が起きていなければ、動いている会話から探す\", () => {\n38\t    keep(\"secretary\");\n39\t    keep(\"bob\");\n40\t    S.sessions.set(\"secretary\", { phase: \"idle\", rt: undefined } as any);\n41\t    S.sessions.set(\"bob\", { phase: \"running\", rt: { usage: async () => ({ windows: [] }) } } as any);\n42\t    expect(S.quotaSession()?.rt?.usage).toBeDefined();\n43\t  });\n44\t\n45\t  test(\"実行体が渡した window を、その id・label・割合のまま画面へ渡す（Claude の枠に組み替えない）\", async () => {\n46\t    live(async () => ({ windows: [{ id: \"monthly\", label: \"今月\", usedPercent: 30, resetsAt: null }] }));\n47\t    await S.refreshUsage(true);\n48\t    expect(S.usage?.windows).toEqual([{ id: \"monthly\", label: \"今月\", usedPercent: 30, resetsAt: null }]);\n49\t    expect(S.usage?.error).toBeUndefined();\n50\t  });\n51\t\n52\t  test(\"five_hour・seven_day の id の枠があるときは、推移の控えにもその割合を残す\", async () => {\n53\t    SP._reset();\n54\t    live(async () => ({\n55\t      windows: [\n56\t        { id: \"five_hour\", usedPercent: 12, resetsAt: null },\n57\t        { id: \"seven_day\", usedPercent: 34, resetsAt: null },\n58\t      ],\n59\t    }));\n60\t    await S.refreshUsage(true);\n61\t    expect(SP.lastLimits()).toEqual({ at: expect.any(String), fiveHour: 12, weekly: 34 });\n62\t  });\n63\t\n64\t  test(\"利用枠を持たない実行体（Codex など）は、取れなかったのではなく空の windows にする\", async () => {\n65\t    live();\n66\t    await S.refreshUsage(true);\n67\t    expect(S.usage).toEqual({ at: expect.any(String), windows: [] });\n68\t  });\n69\t});",
+      "tool_call_id": "chatcmpl-tool-b46b7cb9d94aaa2c"
+    },
+    {
+      "role": "tool",
+      "content": "4 matching line(s) under engine/lib/web/ws.ts (case-sensitive):\n\nengine/lib/web/ws.ts:6:import { driverOf, notify, pauseAgents, pending, quotaSession, rebuildSession, resumeAgents, sessionFor, sessions } from \"../app/session.ts\";\nengine/lib/web/ws.ts:178:      sessions.get(key)?.interrupt();\nengine/lib/web/ws.ts:182:      sessions.get(key)?.compact();\nengine/lib/web/ws.ts:185:      sessions.get(key)?.stopTask(msg.taskId);",
+      "tool_call_id": "chatcmpl-tool-98a0498da3987044"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8524ba70c9f0805c",
+          "type": "function",
+          "function": {
+            "name": "grep",
+            "arguments": "{\"path\": \"engine/lib\", \"pattern\": \"SECRETARY =|rt\\\\.usage|phase === \\\"running\\\"\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-bd541cfcc651a013",
+          "type": "function",
+          "function": {
+            "name": "get_pr_reviews",
+            "arguments": "{\"pull_number\": 315}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-8a9e70febbf2d3d4",
+          "type": "function",
+          "function": {
+            "name": "list_pr_review_comments",
+            "arguments": "{\"pull_number\": 315}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-b65a3feb63616cee",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\": \"atomaton/issue-313\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "`sessions` is still used in ws.ts (interrupt/compact/stopTask), so the import stays valid ✓.\n\nThe test file: `keep` handles restore; the new tests set sessions and afterEach restores ✓. But note `saved` map: `keep(\"secretary\")` stores current session (could be undefined) → afterEach deletes ✓.\n\nPotential problem: the new tests don't restore `S.usage`? They don't call refreshUsage, so fine.\n\nAnother potential problem: bun test ordering — the new tests set sessions but `afterEach` restores ✓.\n\nType: `S.sessions.set(\"secretary\", {...} as any)` ✓.\n\n`S.quotaSession` — exported ✓.\n\nNow: `quotaSession()` returns `Sess | undefined`; in the test it's used with `?.rt?.usage` ✓.\n\nPotential issue: `SECRETARY` constant — is it \"secretary\"? In session.ts: `import { ..., SECRETARY } from \"./paths.ts\"`. The test hardcodes \"secretary\". Let me verify SECRETARY === \"secretary\". If it's something else (e.g., \"hisho\" or \"secretary\" — likely \"secretary\"), the first new test would still pass trivially? Let's see: if SECRETARY ≠ \"secretary\", then `sessions.get(SECRETARY)` is undefined (no session with that key set in this test) → falls to find running → bob (has usage) → expect undefined fails. So the test's correctness depends on SECRETARY = \"secretary\". Let me verify in paths.ts.\n\nAlso verify `phase` type: `Phase = \"closed\" | \"idle\" | \"running\"` presumably. The second test sets secretary phase \"idle\" with rt undefined; find(x => x.rt && x.phase === \"running\") → bob ✓.\n\nLet me check paths.ts SECRETARY.\n\nAlso: does the run have prior review rounds? PR #315 is brand new (created 11:58); check reviews/comments — likely 0. Let me check get_pr_reviews / list_pr_review_comments and get_issue_comments(315)? For a PR, get_pr_reviews + list_pr_review_comments; thread comments would come in context (the diff body). Let me check.\n\nAlso I need to answer the issue-satisfaction question for #313 in this run? The instruction at the top says: \"After a pull request you opened has merged, you are started again on the issue, and the question you are here to answer is whether what merged satisfies what the issue asked for\". But this run is on PR #315 (a review run), and the message also carries that instruction. Hmm, the message is a mixture: \"Atomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for... PR #315: ... /reviewer\".\n\nThe machinery note refers to PR #314 merging (parent issue #313 got reinvoked → engineer produced #315). But my node now appears to be PR #315 since /reviewer dispatched me onto it. Actually wait — the top paragraph might be the standard prefix when the *parent* issue got a new PR. The current run is likely the reviewer on PR #315.\n\nHmm, but if the run's node were issue #313, `get_pr` with no number would fail (issue run). It returned #315 — so this run is on PR #315. ✓ (get_pr returned PR 315 without a number, meaning it used the run's node.)\n\nSo: review #315. If no defects and ready → merge_pr. Then the machinery will handle the issue.\n\nWait — careful. `merge_pr` \"Merge the pull request this run is on ... Then continues Atomaton's issue handoff.\" OK.\n\nBut also: the first paragraph asks me to judge whether what merged (PR #314) satisfies #313. Hmm, if this run's node is PR #315, that instruction is the generic post-merge text attached because #313 had a merged PR. The reviewer's own contract says: after a PR I opened merged, decide whether the issue is satisfied. But I'm on #315's review, and #315 is the remaining piece. Since #315 fixes the last observation, reviewing and merging it is what advances #313. The issue-acceptance judgment belongs to the atomaton/issue owner once all work lands — but if I'm asked here, I should state in my report whether #313's acceptance is met after #315 merges. Let me look at #313's acceptance criteria — the issue body: \"#289の元の不満の1つです。#291は調査のみで原因は条件付きの仮説のままで、mainのusageOfは未修正です。原因を確定させて、使用量の推移・内訳が見える形に直してください。\" No formal criteria list. So: cause determined (measured, doc 確認 9) ✓; trend/breakdown visible (pipeline verified end-to-end; the misleading empty quota panel replaced with an honest note) ✓ — with the caveat that the quota *line* for Antigravity is still not implemented (explicitly out of scope, documented, needs a signed-in account).\n\nBut the acceptance judgment is the issue owner's? No — as reviewer, my contract table only has PR outcomes. The extra paragraph asks the question to the run. Hmm, this creates ambiguity: do I end by merging #315 and reporting, or by concluding #313?\n\nThe run is on PR #315 (get_pr proves the node). My role is the PR quality gate. The outcome I can reach: merge #315 (if clean) and write the review; and in that report, answer whether #313's ask is met (the machinery explicitly asks me). But I should not \"conclude the issue\" — closing the issue is done by merge_pr's handoff? `closed_issue` was null last time and parent_outcome was \"reinvoked engineer\". This time, if merging #315 and the issue's work is complete, the machinery may close #313.\n\nLet me focus: review #315, decide, and in the report answer the criteria question.\n\nNow, is there any defect in #315?\n\n1. `quotaSession()` — behavior preserved. ✓\n2. `ws.ts` uses `!!quotaSession()?.rt?.usage` ✓.\n3. Tests: need `SECRETARY === \"secretary\"` confirmation.\n\nAlso consider: `quotaSession()` exported but is it the best place (session.ts) — fine.\n\nAnother check: does `session.ts` still use `Sess` type import? Yes.\n\nPotential subtle bug: `quotaSession()` is called in ws.ts on every usageDetail request; `sessions.get(SECRETARY)` twice — no side effects ✓.\n\nAnother: naming — `quotaSession` used in `refreshUsage`; the comment says \"秘書の会話（起きていれば）\" — but the condition is `rt` truthy, not phase. Fine, matches previous behavior.\n\nNow, the test's first case: secretary session with rt {} → `quotaSession()` returns the secretary (rt truthy) → `rt.usage` undefined ✓. So expect undefined ✓.\n\nSecond: secretary with rt: undefined → falls through to running sessions: iterate sessions.values() — map order: \"secretary\" was set first (idle, rt undefined → skipped), \"bob\" → matches ✓.\n\nBut careful: the sessions Map might contain other sessions from other tests in the same file? Each test's afterEach restores; but other tests in this file (`live`) set only secretary. Within this test, `sessions` might still hold leftover sessions from *other test files* — no, `--isolate` runs files separately; within the file, prior tests' afterEach restored. But there could be other sessions in the map from `sessions` used by... the module under test only. If some other test file in the same process left entries... with --isolate each file gets its own process. But `bun test` without isolate? CI uses --isolate. Also the file itself never adds others. But note: the second test's `find` could pick up a leftover session from a *previous test in the same file* that was restored — restored means set back to its original or deleted. OK.\n\nHmm, one more: in the second test, if the map also contains other entries (e.g., from the module's own use during import), `find` returns the first running one with rt, which may not be bob. Only if some other session with rt and running exists. In an isolated file, no.\n\nFine.\n\nNow the SECRETARY constant. Let me check paths.ts.\n\nAlso check whether `quotaSession` should be `export function quotaSession(): Sess | undefined` — `Sess` is imported as a value+type in session.ts ✓.\n\nLet me also check the PR's claim \"2374 pass\" — can't verify.\n\nLet me check SECRETARY and any other usage of `refreshUsage` selection to ensure nothing else needs updating (e.g., a second place selecting the session for usage). grep for `rt && x.phase` and `rt.usage` across engine.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_1bf7f0dd-5a62-4403-a42b-cb3d84885b8e",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "14 matching line(s) under engine/lib (case-sensitive):\n\nengine/lib/remind/store.ts:16:export const SECRETARY = \"secretary\";\nengine/lib/web/view.ts:27:    const model = (phase === \"running\" && s!.model) || a.model || \"\";\nengine/lib/web/view.ts:46:      tasks: phase === \"running\" ? s!.tasks.map((t) => taskWire(drv, t)) : [], // サブエージェントには内訳（種類・モデル・始まった時刻など）も付く\nengine/lib/app/session.ts:264:  return sessions.get(SECRETARY)?.rt ? sessions.get(SECRETARY) : [...sessions.values()].find((x) => x.rt && x.phase === \"running\");\nengine/lib/app/session.ts:270:  if (!rt.usage) {\nengine/lib/app/session.ts:278:    const r = await rt.usage();\nengine/lib/app/paths.ts:23:export const SECRETARY = \"secretary\";\nengine/lib/core/delivery.ts:197:    if (!this.env.paused() && this.rt && (this.phase === \"starting\" || this.phase === \"running\")) this.push(d);\nengine/lib/core/delivery.ts:300:    if (this.phase === \"starting\" || this.phase === \"running\") return;\nengine/lib/core/delivery.ts:618:    const closable = () => this.phase === \"running\" && !this.busy && !this.env.cards.count(this) && (!this.bg || this.defStale);\nengine/lib/core/tools.ts:10:const SECRETARY = \"secretary\";\nengine/lib/os/tray/menu.ts:26:export const statusLine = (phase: Phase, since: number, now = Date.now()) => (phase === \"running\" ? `● 動作中（稼働 ${uptime(now - since)}）` : PHASE_LABEL[phase]);\nengine/lib/os/tray/menu.ts:51:  const up = phase === \"running\";\nengine/lib/os/tray/tray.ts:93:    if (phase === \"running\") agents = (await fetchAgents(url)) ?? agents;",
+      "tool_call_id": "chatcmpl-tool-8524ba70c9f0805c"
+    },
+    {
+      "role": "tool",
+      "content": "{\"total\":0,\"omitted\":0,\"reviews\":[]}",
+      "tool_call_id": "chatcmpl-tool-bd541cfcc651a013"
+    },
+    {
+      "role": "tool",
+      "content": "{\"total\":0,\"omitted\":0,\"comments\":[]}",
+      "tool_call_id": "chatcmpl-tool-8a9e70febbf2d3d4"
+    },
+    {
+      "role": "tool",
+      "content": "[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\",\"html_url\":\"https://github.com/yuma-seno/hisho/runs/151624425242\"}]",
+      "tool_call_id": "chatcmpl-tool-b65a3feb63616cee"
+    },
+    {
+      "role": "assistant",
+      "content": "No prior rounds on #315. The extraction preserves `refreshUsage`'s selection exactly, `SECRETARY` is `\"secretary\"` so the new tests target the real key, `sessions` stays used elsewhere in `ws.ts`, and the fake sessions are restored in `afterEach`. Checking readiness.\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8258acbd09cd6764",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 315}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "SECRETARY = \"secretary\" ✓. Tests use \"secretary\" ✓.\n\nNo prior review rounds on #315 (0 reviews, 0 comments).\n\nRequired check `atomaton-check` succeeded.\n\nNow, one thing to verify: the new test asserts `S.quotaSession()?.rt?.usage` on a fake `rt: {}`. TypeScript: `S.quotaSession()` returns `Sess | undefined`; `Sess.rt` is `RuntimeSession | null`; `?.rt?.usage` ✓. Fine.\n\nAnother check: does the test's first case leave `S.usage` untouched? yes.\n\nIs there a risk that `keep(\"bob\")` on a map without \"bob\" stores undefined and afterEach deletes ✓.\n\nNow, one deeper question: is `quotaSession()` exported for use by ws.ts (a web module importing an app module — allowed? boot.test.ts checks layer imports: web may import app? Let's check boot.test.ts layer rules: \"lib/ 直下の層（core・os・remind・adapters・mcp・app・archive・web・boot）が、どの層を読んでよいか\" — ws.ts already imports from ../app/session.ts ✓ (driverOf, notify, ...). So fine.\n\nNow: is there a concern that `quotaSession()` in ws.ts is called on the secretary's session when the secretary's rt is running on Antigravity → canReport false → quotaNote shown ✓ (the fix).\n\nWait — one more scenario: secretary has rt on Antigravity (running), and *nothing* else. `refreshUsage` sets `usage = {windows: []}` only when `usage?.windows?.length !== 0`. If `usage` is null (initial), `undefined !== 0` → true → sets `{at, windows: []}` ✓.\n\nNow `quotaNote` shown ✓.\n\nAnother thought: the PR's \"残したこと\" (out of scope: refreshUsage preferring the secretary means a Claude Code agent's quota isn't fetched when the secretary is Antigravity). Is that a problem for #313's goal (\"推移・内訳が見える\")? The 推移 tab in that mixed setup: no quota lines, but the token bars show. Given the user's setup is antigravity (probably the secretary), the quota lines can't be fetched anyway until the `/usage` parsing is implemented. So it's a documented limitation, not a defect of this PR.\n\nDoes the mixed case matter for the issue acceptance? The honest note is the deliverable here. Fine.\n\nSo: no defects in #315. Let me double-check the diff for anything else: the session.ts diff adds the function and keeps the rest. `refreshUsage` now `const rt = quotaSession()?.rt;`.\n\nHmm — behavior nuance: previously `const s = ...; const rt = s?.rt;` — same. ✓\n\nws.ts: import line updated ✓; `sessions` still used ✓.\n\nTest file: the diff adds two tests inside the describe ✓.\n\nOne possible issue: the new tests hardcode `\"secretary\"` rather than importing SECRETARY; if SECRETARY ever changes, the test silently breaks. Not a blocker.\n\nAnother possible issue: `expect(S.quotaSession()?.rt?.usage).toBeUndefined()` — the test's title says \"文が出る\" but only checks quotaSession; the mapping to the note is covered by caps-ui.test.ts (`quotaNoteOf(false)`). Fine.\n\nNow let me check whether there's a test elsewhere that asserts `refreshUsage`'s session selection indirectly (e.g., a ws test) — the websocket tests are excluded. Fine.\n\nLet me also check the mandatory checks: nothing removed; no agent defs; no generated output; no workflow; no security-relevant line.\n\nGenerated output: none.\n\nSo: verdict no defects → check_merge_readiness → merge.\n\nBut hold on — before merging, is there anything about the issue-satisfaction question I should factor? The machinery says: \"the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for.\" The node is #315 though. Hmm, this is the standard post-merge instruction appended when a PR for the issue merged. But since the run's node is #315 (an open PR), the reviewer contract's outcome table applies: I review #315 → merge.\n\nHowever, there's a subtlety: the machinery's instruction says the run is on the issue #313 and should decide satisfaction. But get_pr() returned PR 315. Which is authoritative? `get_pr` with no number works \"only on a pull request run\" — and it returned #315, so this run's node is PR #315. So I'm the reviewer.\n\nHmm wait, but actually, could `get_pr` with no number resolve to \"the pull request that closes it\" on an issue run? The description says: \"Omit only on a pull request run, to use the pull request this run is reviewing; on an issue run, pass the number of the pull request that closes it.\" So omitting on an issue run — ambiguous; but it returned 315 rather than erroring, so we're on a PR run. Also the message includes the diff and `/reviewer` line, which is the PR-under-review shape.\n\nBut the top paragraph then is confusing: \"the pull request for this issue merged\" — that's #314's merge (the parent-level note). Fine.\n\nSo: review #315, merge it, and in the report also state whether #313's acceptance is met (since the thread will read it on #313? No — the comment goes on PR #315). Hmm, the comment is posted on the node (PR #315). I'll mention the issue-level judgment briefly since the machinery asked, but the primary content is the review.\n\nActually, let me reconsider: maybe the machinery intends this run to be the reviewer on #315 and the header is just the standard \"PR merged\" notice for the parent. My comment goes on #315. I'll write a short review report stating the verdict and merging; then, since the machinery explicitly asks about acceptance, I'll add one or two sentences on #313's criteria (met after this lands, with the quota lines still out of scope).\n\nHmm, but careful: is it my place to \"conclude the issue\"? Conclusion happens via merge_pr's handoff presumably (parent_outcome). If merge_pr says parent_outcome \"closed\" or similar, the issue is concluded. Let me just merge and see.\n\nBefore merging: check_merge_readiness.\n\nLet me also double-check that merging #315 doesn't need the base branch update. check_merge_readiness will tell.\n\nOne more check I should do as a diligent reviewer: does `quotaSession()`'s export create a circular import problem? ws.ts already imports session.ts ✓.\n\nAnd: is `quotaSession` maybe better named/placed? Fine.\n\nLet me run check_merge_readiness.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_0a9a0a0f-2023-40fb-b49f-6c24482f8d08",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":315,\"ready\":true,\"blockers\":[],\"stacked_merge\":false,\"required_checks\":[\"atomaton-check\"],\"checks\":[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\"}],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Ready to merge.\"}",
+      "tool_call_id": "chatcmpl-tool-8258acbd09cd6764"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8d9cbdfd05931011",
+          "type": "function",
+          "function": {
+            "name": "merge_pr",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Ready. Merge.\n\nThen report. Let me merge.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_d6051d22-4579-4b84-ac5d-98c2a684c4c3",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"merged\":true,\"closed_issue\":null,\"parent_issue\":313,\"parent_outcome\":\"reinvoked\",\"reinvoked_agent\":\"engineer\",\"stacked_merge\":false}",
+      "tool_call_id": "chatcmpl-tool-8d9cbdfd05931011"
+    },
+    {
+      "role": "assistant",
+      "content": "マージしました。差分に現れない側を読んだ範囲で、止める欠陥はありません。`quotaSession()` は `refreshUsage` の選び方をそのまま 1 か所に移しただけで、`ws.ts` の判定も同じ関数を見るようになったので、#314 で指摘した「文と実際の食い違い」は解消しています。\n\n**差分の外で確かめたこと**\n\n- 新しい 2 本の試験が置く鍵は本物です。`SECRETARY` は `\"secretary\"`（`engine/lib/app/paths.ts:23`）なので、秘書の会話として実際に引かれます。\n- `ws.ts` の `sessions` は import から消えていません。中断・要約・裏の処理の停止で今も使っています（`engine/lib/web/ws.ts:178`・`182`・`185`）。\n- 偽の会話は `afterEach` で元に戻ります（`engine/test/refresh-usage.test.ts:13-19`）。同じファイルのほかの試験に漏れません。\n- 閉じた会話は数えません。`teardown` が毎回 `rt` を null にする（`engine/lib/core/delivery.ts:683`）ので、`quotaSession()` が死んだ会話を返すことはありません。\n\n**#313 の完了条件について**\n\n原因の確定は満たしています。実機 1.5.30 で `result.usage` の鍵と累計を測り、`usageOf` の仮説を否定したうえで、driver → `recordUsage` → `spendDetail` → 画面までの経路が通ることを確認し、`docs/antigravity-verification.md` の確認 9 に残しています。「推移・内訳が見える形」も満たしています。内訳と推移はトークン数で出て、永久に埋まらない利用枠の空欄は、埋まらない理由を書く形に変わりました。\n\n満たしていないのは利用枠（5 時間・週間）の線そのものです。Antigravity の `usage()` は未実装で、`agy -p /usage` の `groups` の中身がサインインしたアカウントでしか出ないため、形が分かるまで作れません。加えて、秘書が Antigravity・ほかが Claude Code の構成では、枠を取りに行く相手が秘書のままなので Claude Code の枠は取りません（#315 の本文が「残したこと」として挙げている点です）。どちらも文は正直に出るので、見えないものが見えるように偽装はしていません。\n\n**確かめられなかったこと**\n\nこの run にシェルはないので `bun test --isolate` は流していません。2374 pass は報告の値で、私は差分と周辺のファイルを読んで突き合わせただけです。必須チェック `atomaton-check` は head で success、`check_merge_readiness` は blocker なしでした。",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Merged. parent_outcome \"reinvoked engineer\" again — meaning the machinery dispatched engineer on #313 again. Hmm, that's the machinery deciding there's more to do on #313 (or it's the standard handoff where engineer aggregates/reports). closed_issue null.\n\nNow my report. It goes on PR #315. Should it also answer the issue-satisfaction question? The top instruction asked me to decide whether what merged satisfies #313. Since the machinery reinvoked engineer on #313, that agent will handle the issue conclusion. Still, I should state my judgment on the acceptance criteria — the thread asks for it. But careful: my comment is on the PR; the issue-level decision belongs to the agent now dispatched. I'll state the judgment briefly and cleanly: met with the one documented exception.\n\nLet me write the report in Japanese, first sentence = answer.\n\nContent:\n- Merged #315. No blocking defects.\n- What I checked outside the diff: SECRETARY constant \"secretary\" (engine/lib/app/paths.ts:23) so the new tests hit the real key; `sessions` still used in ws.ts (lines 178/182/185) so the import stays valid; `quotaSession` reproduces the old selection exactly (delivery's teardown nulls rt, so closed sessions aren't counted); the two new tests restore the map in afterEach so they don't leak into the rest of the file; behavior change: none for refreshUsage, only ws.ts's predicate now matches.\n- Issue #313 acceptance: cause determined by measurement (docs 確認 9), trend/breakdown path verified (driver → recordUsage → spendDetail → UI), and the misleading empty quota panel now says why. Not met / out of scope: the 5h/weekly quota line for Antigravity itself is not implemented (needs signed-in account to learn groups shape), and in a mixed setup the secretary's runtime wins so a Claude Code agent's quota isn't fetched. Both are stated in the PR and docs.\n- What I couldn't verify: didn't run bun test (no shell in this run); 2374 pass is the report's figure; CI atomaton-check success on the head.\n\nDo I need a directive line? The machinery already reinvoked engineer on #313 (parent_outcome). Writing `/engineer` would be a second call? Actually the closing-message call rules: at most one call. The merge already dispatched. My message is the report. If I add `/engineer` that would dispatch another engineer run on the issue — the machinery already did. Don't.\n\nHmm — but wait: the machinery's reinvocation is separate from my comment; the run ends with my comment. If I add no directive line, the machinery tells @yuma-seno nothing is running... but the machinery already reinvoked engineer for the parent issue. Adding no line is correct: \"an outcome that needs no further work carries no such line\" — but work may still be needed on #313 (engineer reinvoked). That's machinery-side; I shouldn't double-dispatch.\n\nWrite the report.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_bdea9fc1-4558-4d83-857c-234a069285be",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7697956861,
+        "github_comment_id": 7698108354,
         "agent": "reviewer"
       }
     }
@@ -1078,11 +1340,11 @@
   "metadata": {
     "github_context": {
       "agent": "reviewer",
-      "event_count": 4,
-      "snapshot_hash": "0c04929bcf7ff5611ef0a3b8b36f0d9c27e0299635ae06ce5bea26d51bb07bc9",
-      "version": 1,
+      "event_count": 7,
+      "session_number": "313",
+      "snapshot_hash": "5c551a7be7d3b1c6d0fe1340bc809a1421e9aa0e3bcd1d124a6d8e11207df745",
       "type": "issue",
-      "session_number": "313"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -1111,6 +1373,30 @@
         }
       },
       "started": "2026-12-14T11:53:50Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T12:02:37Z",
+      "ended_because": "completed",
+      "iterations": 5,
+      "loop_recoveries": 0,
+      "messages": 91,
+      "seconds": 58,
+      "server_calls": {
+        "files_readonly": {
+          "grep": 2,
+          "read": 1
+        },
+        "github": {
+          "check_merge_readiness": 1,
+          "get_check_runs": 1,
+          "get_pr": 1,
+          "get_pr_reviews": 1,
+          "list_pr_review_comments": 1,
+          "merge_pr": 1
+        }
+      },
+      "started": "2026-12-14T12:01:39Z"
     }
   ]
 }
