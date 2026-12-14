@@ -1,0 +1,40 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #313: 使用量の推移・内訳が見れない問題を直す\n\n#289の元の不満の1つです。#291は調査のみで原因は条件付きの仮説のままで、mainのusageOfは未修正です。原因を確定させて、使用量の推移・内訳が見える形に直してください。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-313",
+        "author": "yuma-seno",
+        "created_at": "2026-12-14T11:26:10Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/engineer",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7697188015,
+        "author": "yuma-seno",
+        "created_at": "2026-12-14T11:26:13Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "b140258d4402fd9910f216397be7c89b65aaac5f3b48fac285e1ba1c5e94da9b",
+      "event_count": 2,
+      "agent": "engineer"
+    }
+  }
+}
