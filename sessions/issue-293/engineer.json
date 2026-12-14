@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #293: UI に capabilities（caps・札・軸ごとの表示・gaps 表示）を反映する\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #290\n\n**Sub-issue of:** #290。**依存:** 「capabilities 型と3アダプタの宣言、registerDriver 検査・テスト」のマージ後に着手する。\n\narchitect 決定の4「UIの契約」を実装する。UI は解釈せず、サーバーが付けた `caps` を並べるだけ（`engine/test/vocab.test.ts:25` の規約）。\n\n## スコープ\n1. `engine/lib/web/view.ts:31` 付近の一覧の行に `caps` と、そこから作った短い札の文字列を載せる。\n2. 表示は軸ごとに:\n   - モデル（`state.js` の `modelText`）: 最上位は現状どおり。`requested` は末尾に「（指定）」を付ける。\n   - 会話表示: `unseparated` は見出しに1行「子の発言を本体と分けられない」。サブエージェント欄（spawn の子専用、`docs/design.md:269`、`engine/lib/app/spawn.ts`）は**変えない**。\n   - 権限: `interactive` はカードを出す。`preapproved` はカードを出さず、見出しに「許可：事前設定」と出す。\n   - 使用量の内訳: `cost:false` は現行の「トークン数で重み付け」の注記に統一。利用枠は現行の「情報がありません」のまま。\n3. 未達軸の理由（`gaps`）は設定画面の実行体の欄に出す。`by` が `cli` か `hisho` かはそこで見分けられるようにする。\n\n## 拘束\n- サーバー/ビュー以外（アダプタの挙動）は変更しない。\n- 「壊れている」表示は宣言が最上位なのに動かないとき（バグ）のみで、このIssueでは新たに導入しない。\n\n## 受け入れ基準\n- 各実行体を選んだとき、上記の表示がテストまたは手動確認で出る。\n- `interactive` の claude-code で権限カードが出続けること（回帰がない）。\n\n## 完了条件（close条件）\n本Issueのブランチ上で: caps・札・軸ごとの表示切替が view.ts / state.js / 設定画面に実装され、回帰確認（claude-code の権限カード）が取れた PR のヘッドが確認できたとき、作成者が閉じる。",
+      "content": "Issue #293: UI に capabilities（caps・札・軸ごとの表示・gaps 表示）を反映する\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #290\n\n**Sub-issue of:** #290。**依存:** 「capabilities 型と3アダプタの宣言、registerDriver 検査・テスト」のマージ後に着手する。\n\narchitect 決定の4「UIの契約」を実装する。UI は解釈せず、サーバーが付けた `caps` を並べるだけ（`engine/test/vocab.test.ts:25` の規約）。\n\n## スコープ\n1. `engine/lib/web/view.ts:31` 付近の一覧の行に `caps` と、そこから作った短い札の文字列を載せる。\n2. 表示は軸ごとに:\n   - モデル（`state.js` の `modelText`）: 最上位は現状どおり。`requested` は末尾に「（指定）」を付ける。\n   - 会話表示: `unseparated` は見出しに1行「子の発言を本体と分けられない」。サブエージェント欄（spawn の子専用、`docs/design.md:269`、`engine/lib/app/spawn.ts`）は**変えない**。\n   - 権限: `interactive` はカードを出す。`preapproved` はカードを出さず、見出しに「許可：事前設定」と出す。\n   - 使用量の内訳: `cost:false` は現行の「トークン数で重み付け」の注記に統一。利用枠は現行の「情報がありません」のまま。\n3. 未達軸の理由（`gaps`）は設定画面の実行体の欄に出す。`by` が `cli` か `hisho` かはそこで見分けられるようにする。\n\n## 拘束\n- サーバー/ビュー以外（アダプタの挙動）は変更しない。\n- 「壊れている」表示は宣言が最上位なのに動かないとき（バグ）のみで、このIssueでは新たに導入しない。\n\n## 受け入れ基準\n- 各実行体を選んだとき、上記の表示がテストまたは手動確認で出る。\n- `interactive` の claude-code で権限カードが出続けること（回帰がない）。\n\n## 完了条件（close条件）\n本Issueのブランチ上で: caps・札・軸ごとの表示切替が view.ts / state.js / 設定画面に実装され、回帰確認（claude-code の権限カード）が取れた PR のヘッドが確認できたとき、作成者が閉じる。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-14T04:38:29Z",
@@ -1190,6 +1190,10 @@
           }
         }
       ],
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7688184303
+      },
       "provider_items": [
         {
           "content": [
@@ -1204,11 +1208,7 @@
           "type": "reasoning"
         }
       ],
-      "finish_reason": "stop",
-      "atoma_metadata": {
-        "github_comment_id": 7688073566,
-        "agent": "engineer"
-      }
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -2510,16 +2510,194 @@
       "role": "tool",
       "content": "{\"number\":300,\"url\":\"https://github.com/yuma-seno/hisho/pull/300\",\"base\":\"atomaton/issue-290\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-baf479e89561ab7b"
+    },
+    {
+      "role": "user",
+      "content": "PR #300: UI に実行体の能力（caps・札・軸ごとの表示・gaps）を出す\n**Labels:** atomaton/in-progress\n**Linked Issue:** #293\n\n/reviewer\n\nPart of #293\n## 何を変えたか\n\n#290 の決定 4「UI の契約」を実装しました。画面は軸の意味を読み解かず、サーバーが作った `caps` と札を並べるだけです（`engine/test/vocab.test.ts:25` の規約）。\n\n- `engine/lib/web/caps.ts`（新規）: 実行体の申告（#292 の `RuntimeCapabilities`）を画面向けの形にする所。`capsOf`（一覧の行に載せる値と短い札）、`runtimesWire`（設定の欄に出す gaps）、`weightNoteOf`（使用量の重みの注記）。\n- `engine/lib/web/view.ts`: 一覧の行に `caps: capsOf(drv)`。`sessionsMsg` に `runtimes`（登録された実行体と未達の理由）。あわせて `driverOf(a.runtime)` の二重呼びをローカル変数に。\n- `engine/lib/app/agents.ts`: `registeredRuntimes()`（登録された実行体の名前。設定の欄が使う）。\n- `engine/public/js/state.js`: `modelText` が実モデルでないときモデルの後ろに「（指定）」を付ける。見出しの札を組む `headSub`（状態・モデル・子の発言・許可・PJ・目的）。\n- `engine/public/js/views/chat.js`: 見出しを `headSub` に。**権限カードとサブエージェント欄は無変更**。\n- `engine/public/js/views/settings.js`: 「実行体」の欄。実行体ごとに `モデル（hisho）：理由` の形で gaps を並べ、4 軸とも最上位なら「4 軸とも Claude Code と同じ」。\n- `engine/public/js/usage.js` / `engine/lib/web/ws.ts`: 使用量の内訳の重みの注記を、サーバーが `usageDetail` に付ける `weightNote` にする。利用枠の「利用枠の情報がありません」は今までどおり。\n\n## 決めたこと（理由）\n\n- **モデルの札はモデル名の後ろ**に置きました。`modelText` は「実行体 · モデル · 努力の度合い」を並べるので、文字列の末尾に付けると努力の度合いが要求値に見えます（issue の「末尾」はモデルの末尾と読みました）。テストで並びを固定しています。\n- **重みの注記は 3 通り**（金額の見積もり／トークン数で重み付け／両方に触れる既存の文）。エージェントごとの行は実行体が混ざりうる（claude-code の秘書と codex のエージェントが同居する）ので、片方に寄せるともう片方の行の重みを取り違えます。行に出ている実行体が全部金額を出すなら「金額の見積もり」、全部出さないなら「トークン数で重み付け」、混在は既存の文のままです。\n- **権限カードの出し分けは caps でしません**。カードはサーバーが送った許可待ち（`S.cards`）だけで描き、`preapproved` の実行体はそもそも要求しません。caps で抑制すると「宣言は最上位なのにカードが出ない」バグを隠す側になるためです（issue の「壊れている表示を新たに導入しない」と同じ趣旨）。回帰の根拠は、claude-code の申告が `interactive` で札が空であること、カードを描く `permissionCard` / `renderCards` に差分が無いこと、`chat.js` が `caps` を一度も読まないこと（テストで固定）です。\n- 設計の表は #290 のスレッドにあり、`docs/design.md` は変えていません。\n\n## 確かめたこと\n\n- CI と同じ `bun test --isolate`（除外指定も同じ）を、**親ブランチ `atomaton/issue-290`（#297 マージ後）＋この変更**の実際のブランチ上で: **2361 pass / 30 skip / 0 fail**（2391 tests, 132 files）。\n- `engine/test/caps-ui.test.ts`（新規・12 tests）: 3 実行体の caps と札（claude-code は札なし、antigravity・codex は「（指定）」「子の発言を本体と分けられない」「許可：事前設定」）、`modelText`・`headSub` の並び、`sessionsMsg` に載る `runtimes` と gaps の `by`（model・subagents は hisho、permission・usage は cli）、重みの注記の 4 通り、画面側の規約（`chat.js` は caps を読まない・利用枠の「情報がありません」が残る・設定は `labels（by）：text` をそのまま出す）。\n- 画面の JS は `node --check`（chat.js は web ルート絶対パスの import のため `bun build` は不可）と、state.js・settings.js・usage.js は `bun build --target=browser` で読み込みが通ること。\n- tsc はリポジトリに `tsconfig.json` が無い（CI にも型チェックが無い）ため、変更した TS ファイルに `bun x tsc --noEmit --strict --skipLibCheck` を流しました。新しい型エラーはありません。\n\n## 人が確かめること\n\n- 実際の画面は見ていません（テストは純関数と電文まで）。ブラウザで、antigravity／codex のエージェントの見出しに上の札が出ること、claude-code で権限カードが出続けること、設定 →「実行体」の欄、使用量のダイアログの注記をご確認ください。\n- **この PR の外で見つけた既知の不具合**: `engine/lib/web/view.ts:81` が `retiredItemsOf` を import せずに使っています（main から在る。`tsc` が `Cannot find name` を出す）。しまったエージェントの会話を開く経路（`windowMsg` → `listOf`）で落ちる可能性があり、#293 の範囲外なので手を入れていません。\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49214960247)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T04:56:16Z",
+        "event_type": "pr_opened",
+        "id": "pr-300",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T05:01:22Z",
+        "event_type": "issue_comment",
+        "id": 7688159563,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/engine/lib/app/agents.ts b/engine/lib/app/agents.ts\nindex b01d002e..14dfacb8 100644\n--- a/engine/lib/app/agents.ts\n+++ b/engine/lib/app/agents.ts\n@@ -26,6 +26,8 @@ export type DefEvents = {\n // 使える実行体（登録されていない runtime は、定義の誤りとして知らせる）\n const readers = new Map<string, DefReader>();\n export const registerRuntime = (id: string, r: DefReader) => void readers.set(id, r);\n+// 登録された実行体の名前（設定の画面に、実行体ごとの能力を並べるのに使う）。ドライバーは session.ts が同じ id で持つ\n+export const registeredRuntimes = () => [...readers.keys()];\n const readerOf = (runtime: string) => {\n   const r = readers.get(runtime);\n   if (!r) throw new Error(`runtime「${runtime}」は使えない（登録されていない。登録は registerRuntime：入口が session.ts を通らないと空のまま。登録されているのは: ${[...readers.keys()].join(\"・\") || \"なし\"}）`);\ndiff --git a/engine/lib/web/caps.ts b/engine/lib/web/caps.ts\nnew file mode 100644\nindex 00000000..219e42d2\n--- /dev/null\n+++ b/engine/lib/web/caps.ts\n@@ -0,0 +1,46 @@\n+// 実行体の能力の申告（core/ports.ts の RuntimeCapabilities。#290）を、画面が並べるだけの形にする。\n+// 画面（public/js）は軸の名前も値の意味も知らないので、短い札も、未達の理由の見出しも、ここで作る（test/vocab.test.ts の規約）\n+import type { CapabilityAxis, RuntimeDriver } from \"../core/ports.ts\";\n+\n+type Decl = Pick<RuntimeDriver, \"capabilities\">;\n+\n+const AXES: CapabilityAxis[] = [\"model\", \"subagents\", \"permission\", \"usage\"];\n+const AXIS_LABEL: Record<CapabilityAxis, string> = { model: \"モデル\", subagents: \"サブエージェント\", permission: \"許可\", usage: \"使用量\" };\n+\n+// 一覧の行に載せる申告（値と、画面がそのまま並べる短い札）。最上位の軸の札は空で、何も足さない。\n+// 登録の無い実行体（もう無い実行体の会話）も何も足さない（「壊れている」とは出さない）\n+export function capsOf(drv: Decl | undefined) {\n+  const c = drv?.capabilities;\n+  return {\n+    model: c?.model ?? \"actual\",\n+    subagents: c?.subagents ?? \"separated\",\n+    permission: c?.permission ?? \"interactive\",\n+    usage: c?.usage ?? { tokens: true, cost: true },\n+    marks: {\n+      model: c?.model === \"requested\" ? \"（指定）\" : \"\", // 実モデルではなく、要求した値\n+      subagents: c?.subagents === \"unseparated\" ? \"子の発言を本体と分けられない\" : \"\",\n+      permission: c?.permission === \"preapproved\" ? \"許可：事前設定\" : \"\",\n+    },\n+  };\n+}\n+\n+// 設定画面の「実行体」の欄：登録された実行体ごとに、最上位でない軸の理由（gaps）を軸の順に並べる。\n+// by は閉じる側（cli＝実行体の制約、hisho＝こちらの未実装）。画面はこれをそのまま出す（どちらが閉じる側かを見分けられる）\n+export function runtimesWire(drivers: (Decl & Pick<RuntimeDriver, \"id\">)[]) {\n+  return drivers.map((d) => ({\n+    id: d.id,\n+    gaps: AXES.flatMap((axis) => {\n+      const gap = d.capabilities.gaps?.[axis];\n+      return gap ? [{ axis, label: AXIS_LABEL[axis], by: gap.by, text: gap.text }] : [];\n+    }),\n+  }));\n+}\n+\n+// 使用量の内訳の重み（金額の見積もりか、トークン数か）。行に出ている実行体の申告だけで決める。\n+// 混ざるとき（と、申告の分からない実行体だけのとき）は両方に触れる文にする。片方に寄せると、もう片方の行の重みを取り違える\n+export function weightNoteOf(runtimes: string[], drv: (id: string) => Decl | undefined): string {\n+  const known = runtimes.map(drv).filter((d): d is Decl => !!d);\n+  const cost = known.filter((d) => d.capabilities.usage.cost).length;\n+  if (!known.length || (cost > 0 && cost < known.length)) return \"金額を出す実行体は金額の見積もり、出さない実行体はトークン数で重み付け\";\n+  return cost ? \"金額の見積もり\" : \"トークン数で重み付け\";\n+}\ndiff --git a/engine/lib/web/view.ts b/engine/lib/web/view.ts\nindex bc89a992..dc09a7ce 100644\n--- a/engine/lib/web/view.ts\n+++ b/engine/lib/web/view.ts\n@@ -1,12 +1,14 @@\n // 画面に見せるもの（読み取り側）：エージェントの一覧・履歴の窓・日ごとの索引・検索（web.ts の分割）\n-import { agents, labelOf } from \"../app/agents.ts\";\n+import { agents, labelOf, registeredRuntimes } from \"../app/agents.ts\";\n import { activityOf } from \"../app/status.ts\";\n import { desk } from \"../app/desk-instance.ts\";\n import { pause } from \"../app/pause.ts\";\n import { rec, saveError } from \"../app/record.ts\";\n import { cardsOf, driverOf, pending, sessionFor, sessions, usage } from \"../app/session.ts\";\n import { work } from \"../app/work.ts\";\n+import type { RuntimeDriver } from \"../core/ports.ts\";\n import type { Item } from \"../core/item.ts\";\n+import { capsOf, runtimesWire } from \"./caps.ts\";\n import { effortLabelOf, modelLabelOf, taskWire } from \"./model-label.ts\";\n import { publicKey, subCount } from \"./push.ts\";\n import { moreReply } from \"./more.ts\";\n@@ -23,28 +25,40 @@ export function snapshot() {\n     const cards = s ? cardsOf(s) : 0;\n     const phase = s?.phase ?? \"closed\";\n     const model = (phase === \"running\" && s!.model) || a.model || \"\";\n+    const drv = driverOf(a.runtime);\n     return {\n       name: a.name,\n       label: a.label,\n       pj: a.pj,\n       purpose: a.purpose,\n       runtime: a.runtime, // 実行体（agent.md の runtime。書かなければ DEFAULT_RUNTIME に解決済み。画面の一覧・見出し・使用量の行に出す）\n+      caps: capsOf(drv), // 実行体の能力の申告と、画面がそのまま並べる短い札（画面は軸の意味を読み解かない）\n       model,\n-      modelLabel: modelLabelOf(driverOf(a.runtime), model),\n+      modelLabel: modelLabelOf(drv, model),\n       effort: a.effort ?? \"\",\n-      effortLabel: effortLabelOf(driverOf(a.runtime), a.effort ?? \"\"),\n+      effortLabel: effortLabelOf(drv, a.effort ?? \"\"),\n       sessionId: r.lastTs ? (r.id ?? \"\") : \"\",\n       phase,\n       activity: activityOf({ phase, busy: !!s?.busy, bg: s?.bg ?? 0, cards }),\n       pending: cards,\n       lastTs: r.lastTs ?? \"\",\n       last: r.last ?? null,\n-      tasks: phase === \"running\" ? s!.tasks.map((t) => taskWire(driverOf(a.runtime), t)) : [], // サブエージェントには内訳（種類・モデル・始まった時刻など）も付く\n+      tasks: phase === \"running\" ? s!.tasks.map((t) => taskWire(drv, t)) : [], // サブエージェントには内訳（種類・モデル・始まった時刻など）も付く\n       defError: a.defError ?? \"\",\n     };\n   });\n }\n \n+// 設定画面の「実行体」の欄（登録された実行体と、Claude Code と同等でない軸の理由）\n+function runtimesMsg() {\n+  const out: RuntimeDriver[] = [];\n+  for (const id of registeredRuntimes()) {\n+    const drv = driverOf(id);\n+    if (drv) out.push(drv);\n+  }\n+  return runtimesWire(out);\n+}\n+\n export const sessionsMsg = (ver: string) => ({\n   type: \"sessions\",\n   // 動いている版の名前（0.4.0、中身だけ入れ直した改修版は 0.4.0-abcd1234）。画面は、つなぎ直したとき覚えていた名前と違えば読み込み直す（public/js/version.js）。\n@@ -52,6 +66,7 @@ export const sessionsMsg = (ver: string) => ({\n   ver,\n   agents: snapshot(),\n   retired: retired(),\n+  runtimes: runtimesMsg(), // 実行体ごとの能力（設定の画面）\n   saveError: saveError(),\n   push: { key: publicKey(), devices: subCount() },\n   usage,\ndiff --git a/engine/lib/web/ws.ts b/engine/lib/web/ws.ts\nindex 8f231561..4b54e574 100644\n--- a/engine/lib/web/ws.ts\n+++ b/engine/lib/web/ws.ts\n@@ -3,13 +3,14 @@ import type { ServerWebSocket } from \"bun\";\n import { agents, labelOf, setLabel, setPj } from \"../app/agents.ts\";\n import { desk } from \"../app/desk-instance.ts\";\n import { SECRETARY } from \"../app/paths.ts\";\n-import { notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions } from \"../app/session.ts\";\n+import { driverOf, notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions } from \"../app/session.ts\";\n import { spendDetail } from \"../app/spend.ts\";\n import { seenNow, setWork, work, workTime } from \"../app/work.ts\";\n import { userActions } from \"../app/user-actions.ts\";\n import { log } from \"../core/util.ts\";\n import { REF_LOOKUP_MAX } from \"../../public/js/protocol.js\";\n import { admit } from \"./gate.ts\";\n+import { weightNoteOf } from \"./caps.ts\";\n import { changed } from \"./hub.ts\";\n import { type Cmd, openInApp } from \"./openfile.ts\";\n import { addSub, pushAll, removeSub } from \"./push.ts\";\n@@ -96,10 +97,13 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {\n     case \"desk\":\n       reply({ type: \"desk\", ...desk.snapshot() });\n       break;\n-    case \"usageDetail\":\n+    case \"usageDetail\": {\n       // 使用量のダイアログの中身（エージェントごとの割合・推移、利用枠の推移）。開いている間だけ画面が頼む。読むだけ\n-      reply({ type: \"usageDetail\", ...spendDetail() });\n+      const d = spendDetail();\n+      // 重み（金額かトークン数か）の注記は、行に出ている実行体の申告から作る（画面はどちらで重みを付けたかを決めない）\n+      reply({ type: \"usageDetail\", ...d, weightNote: weightNoteOf(d.rows.flatMap((r) => r.runtimes), driverOf) });\n       break;\n+    }\n     case \"chatSend\": {\n       // ユーザーがチャットに書いた。結果は nonce 付きの chatAck で返す（失敗は error。秘書に知らせない）。ack を返してから秘書に届ける\n       const nonce = msg.nonce as string;\ndiff --git a/engine/public/js/state.js b/engine/public/js/state.js\nindex a14cda9a..af7dd705 100644\n--- a/engine/public/js/state.js\n+++ b/engine/public/js/state.js\n@@ -8,6 +8,7 @@ export const S = {\n   agents: [], // 秘書とエージェント（会話の状態つき）\n   desk: null, // 秘書の机 { todos, next, changes, works, todoChat }\n   usage: null, // 動いている会話の実行体が提供する利用枠（window の形は実行体ごと。持たない実行体もある）\n+  runtimes: [], // 登録された実行体と、Claude Code と同等でない軸の理由（設定の画面。サーバーが作った札を並べるだけ）\n   pushKey: \"\",\n   pushDevices: 0,\n   saveError: \"\",\n@@ -63,6 +64,7 @@ on(\"sessions\", (m) => {\n   S.ver = keepVer(S.ver, m.ver);\n   S.agents = m.agents ?? [];\n   S.retired = m.retired ?? [];\n+  S.runtimes = m.runtimes ?? [];\n   for (const a of [...S.retired, ...S.agents]) S.labels[a.name] = a.label;\n   S.usage = m.usage ?? null;\n   S.pushKey = m.push?.key ?? \"\";\n@@ -109,7 +111,15 @@ export function previewOf(a) {\n   if (l.kind === \"peer-out\") return `→ ${l.to}: ${plain(l.text)}`;\n   return plain(l.text);\n }\n-// モデルの名前の短い形・努力の度合いの名前・実行体はサーバー（実行体）が付ける（modelLabel・effortLabel・runtime）。ここは並べるだけ\n+// モデルの名前の短い形・努力の度合いの名前・実行体はサーバー（実行体）が付ける（modelLabel・effortLabel・runtime）。ここは並べるだけ。\n+// 実モデルでない（要求した値のエコーバック）ときは、モデルの後ろにサーバーが付けた札（「（指定）」）が付く\n export function modelText(a) {\n-  return [a?.runtime, a?.modelLabel, a?.effortLabel].filter(Boolean).join(\" · \");\n+  const model = [a?.modelLabel, a?.caps?.marks?.model].filter(Boolean).join(\"\");\n+  return [a?.runtime, model, a?.effortLabel].filter(Boolean).join(\" · \");\n }\n+// 会話の見出しに並べる札（状態・モデル・実行体の札・PJ・目的）。実行体の札（子の発言・許可）もサーバーが作る（画面は軸の意味を読まない）\n+export function headSub(a, act) {\n+  const marks = a?.caps?.marks ?? {};\n+  return [act, modelText(a), marks.subagents, marks.permission, a?.pj ? `PJ：${a.pj}` : \"\", a?.purpose].filter(Boolean).join(\" · \");\n+}\n+\ndiff --git a/engine/public/js/usage.js b/engine/public/js/usage.js\nindex 5eb2976d..fbede357 100644\n--- a/engine/public/js/usage.js\n+++ b/engine/public/js/usage.js\n@@ -141,7 +141,8 @@ function nowTab() {\n   else out.push(...rows.map((r) => line(labelOf(r.agent), (weight(r[ui.span]) / total) * 100, share((weight(r[ui.span]) / total) * 100), (r.runtimes ?? []).join(\"・\"), `${tok(tokens(r[ui.span]))} トークン`, \"lim-ag\")));\n   // 数え始めがこの期間より後なら、そう書く（短い分しか数えていないのに、期間の全部に見えないように）\n   const late = ui.span === \"d7\" ? D.since && D.since > D.days[0]?.d && mdOfKey(D.since) : D.slotsSince && Date.parse(D.slotsSince) > nowMs() - SPAN_MS[ui.span] && when(D.slotsSince);\n-  out.push(note(`${late ? `${late} から数えている・` : \"\"}全体に対する割合（金額を出す実行体は金額の見積もり、出さない実行体はトークン数で重み付け。サブエージェントの分は呼んだエージェントに入る）`));\n+  // 重みの注記（金額の見積もりか、トークン数か）はサーバーが実行体の申告から作る（画面は決めない）。その実行体に金額が無ければ、今までどおりトークン数で重み付け\n+  out.push(note(`${late ? `${late} から数えている・` : \"\"}全体に対する割合（${D.weightNote}。サブエージェントの分は呼んだエージェントに入る）`));\n   return out;\n }\n \ndiff --git a/engine/public/js/views/chat.js b/engine/public/js/views/chat.js\nindex 1d88c744..997cfae7 100644\n--- a/engine/public/js/views/chat.js\n+++ b/engine/public/js/views/chat.js\n@@ -4,7 +4,7 @@\n import { composer } from \"../composer.js\";\n import { on, send } from \"../conn.js\";\n import { mdDiv, userBubble } from \"../md.js\";\n-import { ACTIVITY, S, activityOf, agentOf, cardsFor, labelOf, modelText, retiredDay, retiredOf } from \"../state.js\";\n+import { ACTIVITY, S, activityOf, agentOf, cardsFor, labelOf, headSub, retiredDay, retiredOf } from \"../state.js\";\n import { draftKey } from \"./talk-logic.js\";\n import { $, avatar, btn, copyText, dayKey, dayLabel, div, esc, h, icon, iconBtn, pad, SECRETARY, store, timeEl, toast } from \"../util.js\";\n \n@@ -132,7 +132,8 @@ function head() {\n   const ret = a ? null : retiredOf(cur);\n   if (ret) return retiredHead(ret);\n   const act = a ? ACTIVITY[activityOf(a)] : \"\";\n-  const sub = [act, modelText(a), a?.pj ? `PJ：${a.pj}` : \"\", a?.purpose].filter(Boolean).join(\" · \");\n+  // 実行体の能力の札（子の発言を分けられない・許可は事前設定）も、サーバーが付けたものを並べるだけ\n+  const sub = headSub(a, act);\n   menuEl.replaceChildren(\n     h(\"button\", { type: \"button\", role: \"menuitem\", html: `${icon(\"calendar\")}日時へ移動`, onclick: () => ((menuEl.hidden = true), openJump()) }),\n     h(\"button\", { type: \"button\", role: \"menuitem\", html: `${icon(\"chevron\")}${expandAll ? \"すべて畳む\" : \"すべて開く\"}`, onclick: () => ((menuEl.hidden = true), setExpandAll(!expandAll)) }),\ndiff --git a/engine/public/js/views/settings.js b/engine/public/js/views/settings.js\nindex 6bb2c917..a801a072 100644\n--- a/engine/public/js/views/settings.js\n+++ b/engine/public/js/views/settings.js\n@@ -1,4 +1,4 @@\n-// 設定：この端末の明るさ・Enter で送るか・TODO の詳細の幅・帯を開け閉めするキー・通知・サーバーとのつながり\n+// 設定：この端末の明るさ・Enter で送るか・TODO の詳細の幅・帯を開け閉めするキー・通知・実行体ごとの能力・サーバーとのつながり\n // （使用量は、PC は左の列の下、スマホはエージェントの画面の下）\n import { send } from \"../conn.js\";\n import { bandKey, dialogSize, enterSends, isModifierOnly, keyLabel, keyOf, setBandKey, setDialogSize, setEnterSends } from \"../prefs.js\";\n@@ -128,6 +128,25 @@ function pauseSection() {\n   );\n }\n \n+// 実行体：この PC で使える実行体と、Claude Code と同等でない軸の理由（サーバーが作った caps の gaps を並べるだけ）。\n+// by が cli（実行体の側の制約）か hisho（この側の未実装）かで、どちらが閉じる側かが分かる\n+function runtimeSection() {\n+  return h(\n+    \"section\",\n+    { class: \"set-sec\" },\n+    h(\"h2\", { class: \"lane-h\", text: \"実行体\" }),\n+    div(\"muted small\", \"エージェントが使う実行体（agent.md の runtime）ごとの、Claude Code と同等でない軸と、その理由です。cli は実行体の側の制約、hisho はこの側の未実装です。\"),\n+    ...S.runtimes.map((r) =>\n+      h(\n+        \"div\",\n+        { class: \"set-row\" },\n+        h(\"b\", { text: r.id }),\n+        ...(r.gaps.length ? r.gaps.map((g) => div(\"muted small\", `${g.label}（${g.by}）：${g.text}`)) : [div(\"muted small\", \"4 軸とも Claude Code と同じ\")]),\n+      ),\n+    ),\n+  );\n+}\n+\n // サーバー：つながりと、動いているエンジンの版（版がまだ分からないときは出さない）\n export function serverSection() {\n   return h(\n@@ -174,6 +193,6 @@ async function render(ui) {\n   }\n   push.append(div(\"muted small\", `通知を受ける端末：${S.pushDevices} 台`));\n   page.append(push);\n-  page.append(serverSection());\n+  page.append(runtimeSection(), serverSection());\n   if (box.isConnected) box.replaceChildren(page); // 通知の状態を待つ間に、ほかの画面へ移っていたら描かない\n }\ndiff --git a/engine/test/caps-ui.test.ts b/engine/test/caps-ui.test.ts\nnew file mode 100644\nindex 00000000..d2e0ea13\n--- /dev/null\n+++ b/engine/test/caps-ui.test.ts\n@@ -0,0 +1,117 @@\n+// 実行体の能力（#290）を画面に出す所の試験：一覧の行の caps と札、会話の見出しの札、設定の実行体の欄の gaps、使用量の重みの注記。\n+// 画面（public/js）は軸の名前も値の意味も知らない（vocab.test.ts の規約）。札を作るのはサーバー（lib/web/caps.ts）で、画面は並べるだけ。\n+// 3 つの実行体は、能力の試験（capabilities.test.ts）と同じく、CLI を起こさずに最小の依存で組む\n+import \"./preload.ts\";\n+import { describe, expect, spyOn, test } from \"bun:test\";\n+import { readFileSync } from \"node:fs\";\n+import { join } from \"node:path\";\n+import { antigravityDefReader } from \"../lib/adapters/antigravity/definition.ts\";\n+import { antigravityDriver } from \"../lib/adapters/antigravity/driver.ts\";\n+import { claudeDefReader } from \"../lib/adapters/claude-code/definition.ts\";\n+import { claudeDriver } from \"../lib/adapters/claude-code/driver.ts\";\n+import { codexDefReader } from \"../lib/adapters/codex/definition.ts\";\n+import { codexDriver } from \"../lib/adapters/codex/driver.ts\";\n+import { registerDriver } from \"../lib/app/session.ts\";\n+import type { ProcessHost } from \"../lib/core/ports.ts\";\n+import { capsOf, runtimesWire, weightNoteOf } from \"../lib/web/caps.ts\";\n+import { sessionsMsg } from \"../lib/web/view.ts\";\n+\n+const os: ProcessHost = { detached: true, tagEnv: () => ({}), group: () => ({ add: () => true, kill() {} }), killTree() {}, cmdlineOf: () => \"\" };\n+const find = () => ({ ok: false as const, message: \"この試験では実行体を起こさない\" });\n+const real = () => [\n+  claudeDriver({ transcriptPath: (id: string) => `/nonexistent/${id}.jsonl`, claudeDir: \"/nonexistent\", os, find }),\n+  antigravityDriver({ homes: () => [], os, find }),\n+  codexDriver({ homes: () => [], os, find }),\n+];\n+const driverOf = (id: string) => real().find((d) => d.id === id);\n+const src = (rel: string) => readFileSync(join(import.meta.dir, \"..\", rel), \"utf8\");\n+\n+describe(\"一覧の行に載せる caps と札\", () => {\n+  test(\"最上位の実行体（claude-code）は、どの軸にも札を付けない\", () => {\n+    const c = capsOf(driverOf(\"claude-code\"));\n+    expect(c).toMatchObject({ model: \"actual\", subagents: \"separated\", permission: \"interactive\", usage: { tokens: true, cost: true } });\n+    expect(c.marks).toEqual({ model: \"\", subagents: \"\", permission: \"\" });\n+  });\n+  test(\"最上位でない実行体（antigravity・codex）は、軸ごとの札が付く\", () => {\n+    for (const id of [\"antigravity\", \"codex\"]) {\n+      const c = capsOf(driverOf(id));\n+      expect(c).toMatchObject({ model: \"requested\", subagents: \"unseparated\", permission: \"preapproved\", usage: { tokens: true, cost: false } });\n+      expect(c.marks).toEqual({ model: \"（指定）\", subagents: \"子の発言を本体と分けられない\", permission: \"許可：事前設定\" });\n+    }\n+  });\n+  test(\"登録の無い実行体（もう無い実行体の会話）も、何も足さない（壊れているとは出さない）\", () => {\n+    expect(capsOf(undefined).marks).toEqual({ model: \"\", subagents: \"\", permission: \"\" });\n+  });\n+});\n+\n+describe(\"画面が並べるだけ（札の置き場所）\", () => {\n+  test(\"モデル：実モデルでなければ、モデルの後ろに「（指定）」が付く\", async () => {\n+    const { modelText } = await import(\"../public/js/state.js\");\n+    const agy = { runtime: \"antigravity\", modelLabel: \"Gemini 3\", effortLabel: \"high\", caps: capsOf(driverOf(\"antigravity\")) };\n+    expect(modelText(agy)).toBe(\"antigravity · Gemini 3（指定） · high\");\n+    // 最上位は今までどおり（札が付かない）\n+    expect(modelText({ runtime: \"claude-code\", modelLabel: \"Opus 4.5\", effortLabel: \"high\", caps: capsOf(driverOf(\"claude-code\")) })).toBe(\"claude-code · Opus 4.5 · high\");\n+    expect(modelText({ modelLabel: \"M\" })).toBe(\"M\");\n+  });\n+  test(\"会話の見出し：状態・モデル・実行体の札・PJ・目的の順に並べる\", async () => {\n+    const { headSub } = await import(\"../public/js/state.js\");\n+    const a = { runtime: \"codex\", modelLabel: \"gpt-5\", caps: capsOf(driverOf(\"codex\")), pj: \"hisho\", purpose: \"窓口\" };\n+    expect(headSub(a, \"手すき\")).toBe(\"手すき · codex · gpt-5（指定） · 子の発言を本体と分けられない · 許可：事前設定 · PJ：hisho · 窓口\");\n+    expect(headSub({ runtime: \"claude-code\", modelLabel: \"Opus 4.5\", caps: capsOf(driverOf(\"claude-code\")) }, \"作業中\")).toBe(\"作業中 · claude-code · Opus 4.5\");\n+  });\n+  test(\"一覧（snapshot）の行に caps が載る。会話の画面は caps を読まない（見出しの札は state.js が作る）\", () => {\n+    expect(src(\"lib/web/view.ts\")).toContain(\"caps: capsOf(drv)\");\n+    // 権限のカード（S.cards から描く）とサブエージェント欄（spawn の子だけ）は、能力で変えない\n+    expect(src(\"public/js/views/chat.js\")).not.toContain(\"caps\");\n+  });\n+});\n+\n+describe(\"設定の実行体の欄（gaps）\", () => {\n+  test(\"登録された実行体を順に並べ、最上位でない軸の理由と、閉じる側（cli・hisho）を出す\", () => {\n+    const rows = runtimesWire(real());\n+    expect(rows.map((r) => r.id)).toEqual([\"claude-code\", \"antigravity\", \"codex\"]);\n+    expect(rows[0].gaps).toEqual([]); // 最上位は理由が無い（「4 軸とも Claude Code と同じ」と出る）\n+    for (const row of rows.slice(1)) {\n+      expect(row.gaps.map((g) => [g.axis, g.label, g.by])).toEqual([\n+        [\"model\", \"モデル\", \"hisho\"],\n+        [\"subagents\", \"サブエージェント\", \"hisho\"],\n+        [\"permission\", \"許可\", \"cli\"],\n+        [\"usage\", \"使用量\", \"cli\"],\n+      ]);\n+      for (const g of row.gaps) expect(g.text.length).toBeGreaterThan(0);\n+    }\n+  });\n+  test(\"一覧の電文（sessionsMsg）に、登録された実行体と、その未達の理由が載る\", () => {\n+    const spy = spyOn(console, \"log\").mockImplementation(() => {}); // 登録のログ（capabilities.test.ts が見る）は黙らせる\n+    try {\n+      registerDriver(real()[0], claudeDefReader);\n+      registerDriver(real()[1], antigravityDefReader);\n+      registerDriver(real()[2], codexDefReader);\n+    } finally {\n+      spy.mockRestore();\n+    }\n+    const m = sessionsMsg(\"0.0.0\");\n+    expect(m.runtimes.map((r) => r.id)).toEqual([\"claude-code\", \"antigravity\", \"codex\"]);\n+    expect(m.runtimes[0].gaps).toEqual([]);\n+    expect(m.runtimes[1].gaps.map((g) => g.by)).toEqual([\"hisho\", \"hisho\", \"cli\", \"cli\"]);\n+  });\n+  test(\"設定の画面は、サーバーが付けた札をそのまま出す\", () => {\n+    expect(src(\"public/js/views/settings.js\")).toContain(\"${g.label}（${g.by}）：${g.text}\");\n+  });\n+});\n+\n+describe(\"使用量の内訳の重み（cost の有無）\", () => {\n+  test(\"金額を出す実行体だけなら金額、出さない実行体だけなら今までどおりトークン数\", () => {\n+    expect(weightNoteOf([\"claude-code\"], driverOf)).toBe(\"金額の見積もり\");\n+    expect(weightNoteOf([\"codex\"], driverOf)).toBe(\"トークン数で重み付け\");\n+  });\n+  test(\"混ざるとき（と、申告の分からない実行体のとき）は、両方に触れる文にする\", () => {\n+    expect(weightNoteOf([\"claude-code\", \"antigravity\"], driverOf)).toBe(\"金額を出す実行体は金額の見積もり、出さない実行体はトークン数で重み付け\");\n+    expect(weightNoteOf([], driverOf)).toBe(\"金額を出す実行体は金額の見積もり、出さない実行体はトークン数で重み付け\");\n+  });\n+  test(\"画面は、サーバーが付けた重みの文をそのまま出し、利用枠の「情報がありません」は今までどおり\", () => {\n+    const usage = src(\"public/js/usage.js\");\n+    expect(usage).toContain(\"${D.weightNote}\");\n+    expect(usage).toContain(\"利用枠の情報がありません\");\n+  });\n+});\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-14T05:01:39Z",
+        "event_type": "pr_diff",
+        "id": "pr-300-diff",
+        "layer": "github-context",
+        "sha": "53ea7e6a",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "マージしました（`atomaton/issue-290` への積み上げマージ）。マージを妨げる欠陥はありませんでした。\n\n設計表（#290 の決定 4）から文言が動いている点が 2 つあります。モデルの「（指定）」は設計の「末尾」ではなくモデル名の直後に付き、重みの注記は claude-code だけのとき「今のまま」ではなく「金額の見積もり」に短くなります。どちらも本文に理由があり、意味は変わっていないため止めていません。\n\n`engine/lib/web/view.ts:81` の `retiredItemsOf` 未 import は main の同ファイルを取得して main の時点で在ると確認しました。この PR の差分ではありません。\n\n確かめられなかったことが 2 つあります。ブラウザでの実表示は見ていません（この run にブラウザがなく、テストは純関数と電文までです）。テストスイートもこの run では実行していません（シェルがないため）。判定は読んだ内容とヘッドの `atomaton-check` の success にもとづきます。\n\n\n---\n_Tokens: 1267023 total (1241874 prompt + 25149 completion, 1167311 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/49215931778) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md) · [dashboard](https://github.com/yuma-seno/hisho/blob/atomaton-dashboard/index.html)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T05:01:39Z",
+        "event_type": "pr_comment",
+        "id": 7688164228,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-96a645cd88403d3a",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 300}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-98b8cfbd6b7126d2",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git status -sb && git log --oneline -3\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "PR #300 merged into atomaton/issue-290. Now I must judge whether the merged work satisfies issue #293's acceptance criteria and close the issue if met.\n\nAcceptance criteria:\n1. 各実行体を選んだとき、上記の表示がテストまたは手動確認で出る。\n2. `interactive` の claude-code で権限カードが出続けること（回帰がない）。\n\nClose condition: 本Issueのブランチ上で: caps・札・軸ごとの表示切替が view.ts / state.js / 設定画面に実装され、回帰確認（claude-code の権限カード）が取れた PR のヘッドが確認できたとき、作成者が閉じる。\n\nLet me verify the merged head on the parent branch: my branch atomaton/issue-293 was merged into atomaton/issue-290. Let me confirm:\n- the merge happened (PR #300 state merged) ✓ (thread shows merged)\n- the files on atomaton/issue-290 now contain the changes (view.ts caps, state.js headSub, settings.js runtimeSection, caps.ts)\n- the review noted acceptance and the check passed.\n\nAlso the review flagged two deviations (model mark placement, weight note wording) — I documented reasons; no action.\n\nI should verify the merged state on the parent branch, not assume. Let me check via get_branch / raw fetch of atomaton/issue-290 files, and get_pr(300) to confirm merged state and merge commit. Also confirm check runs on the merged head.\n\nThen call `request_close_issue` with a summary. The tool checks the branch: \"a close is refused while work is undelivered\" — my branch's work landed on the parent branch via PR #300, so should be fine.\n\nLet me verify with a couple of reads:\n1. get_pr(300) → merged, mergeCommit, base.\n2. fetch raw state.js on atomaton/issue-290 and grep for headSub/caps marks.\n\nThen request_close_issue.\n\nAlso note: earlier finding about `retiredItemsOf` — the reviewer confirmed it pre-exists on main; not this issue's.\n\nLet me verify.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_315fc431-6245-4182-8004-55f788d23a1e",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"atomaton/issue-290\",\"createdAt\":\"2026-12-14T04:56:16Z\",\"headRefName\":\"atomaton/issue-293\",\"number\":300,\"state\":\"MERGED\",\"title\":\"UI に実行体の能力（caps・札・軸ごとの表示・gaps）を出す\",\"body\":\"/reviewer\\n\\nPart of #293\\n## 何を変えたか\\n\\n#290 の決定 4「UI の契約」を実装しました。画面は軸の意味を読み解かず、サーバーが作った `caps` と札を並べるだけです（`engine/test/vocab.test.ts:25` の規約）。\\n\\n- `engine/lib/web/caps.ts`（新規）: 実行体の申告（#292 の `RuntimeCapabilities`）を画面向けの形にする所。`capsOf`（一覧の行に載せる値と短い札）、`runtimesWire`（設定の欄に出す gaps）、`weightNoteOf`（使用量の重みの注記）。\\n- `engine/lib/web/view.ts`: 一覧の行に `caps: capsOf(drv)`。`sessionsMsg` に `runtimes`（登録された実行体と未達の理由）。あわせて `driverOf(a.runtime)` の二重呼びをローカル変数に。\\n- `engine/lib/app/agents.ts`: `registeredRuntimes()`（登録された実行体の名前。設定の欄が使う）。\\n- `engine/public/js/state.js`: `modelText` が実モデルでないときモデルの後ろに「（指定）」を付ける。見出しの札を組む `headSub`（状態・モデル・子の発言・許可・PJ・目的）。\\n- `engine/public/js/views/chat.js`: 見出しを `headSub` に。**権限カードとサブエージェント欄は無変更**。\\n- `engine/public/js/views/settings.js`: 「実行体」の欄。実行体ごとに `モデル（hisho）：理由` の形で gaps を並べ、4 軸とも最上位なら「4 軸とも Claude Code と同じ」。\\n- `engine/public/js/usage.js` / `engine/lib/web/ws.ts`: 使用量の内訳の重みの注記を、サーバーが `usageDetail` に付ける `weightNote` にする。利用枠の「利用枠の情報がありません」は今までどおり。\\n\\n## 決めたこと（理由）\\n\\n- **モデルの札はモデル名の後ろ**に置きました。`modelText` は「実行体 · モデル · 努力の度合い」を並べるので、文字列の末尾に付けると努力の度合いが要求値に見えます（issue の「末尾」はモデルの末尾と読みました）。テストで並びを固定しています。\\n- **重みの注記は 3 通り**（金額の見積もり／トークン数で重み付け／両方に触れる既存の文）。エージェントごとの行は実行体が混ざりうる（claude-code の秘書と codex のエージェントが同居する）ので、片方に寄せるともう片方の行の重みを取り違えます。行に出ている実行体が全部金額を出すなら「金額の見積もり」、全部出さないなら「トークン数で重み付け」、混在は既存の文のままです。\\n- **権限カードの出し分けは caps でしません**。カードはサーバーが送った許可待ち（`S.cards`）だけで描き、`preapproved` の実行体はそもそも要求しません。caps で抑制すると「宣言は最上位なのにカードが出ない」バグを隠す側になるためです（issue の「壊れている表示を新たに導入しない」と同じ趣旨）。回帰の根拠は、claude-code の申告が `interactive` で札が空であること、カードを描く `permissionCard` / `renderCards` に差分が無いこと、`chat.js` が `caps` を一度も読まないこと（テストで固定）です。\\n- 設計の表は #290 のスレッドにあり、`docs/design.md` は変えていません。\\n\\n## 確かめたこと\\n\\n- CI と同じ `bun test --isolate`（除外指定も同じ）を、**親ブランチ `atomaton/issue-290`（#297 マージ後）＋この変更**の実際のブランチ上で: **2361 pass / 30 skip / 0 fail**（2391 tests, 132 files）。\\n- `engine/test/caps-ui.test.ts`（新規・12 tests）: 3 実行体の caps と札（claude-code は札なし、antigravity・codex は「（指定）」「子の発言を本体と分けられない」「許可：事前設定」）、`modelText`・`headSub` の並び、`sessionsMsg` に載る `runtimes` と gaps の `by`（model・subagents は hisho、permission・usage は cli）、重みの注記の 4 通り、画面側の規約（`chat.js` は caps を読まない・利用枠の「情報がありません」が残る・設定は `labels（by）：text` をそのまま出す）。\\n- 画面の JS は `node --check`（chat.js は web ルート絶対パスの import のため `bun build` は不可）と、state.js・settings.js・usage.js は `bun build --target=browser` で読み込みが通ること。\\n- tsc はリポジトリに `tsconfig.json` が無い（CI にも型チェックが無い）ため、変更した TS ファイルに `bun x tsc --noEmit --strict --skipLibCheck` を流しました。新しい型エラーはありません。\\n\\n## 人が確かめること\\n\\n- 実際の画面は見ていません（テストは純関数と電文まで）。ブラウザで、antigravity／codex のエージェントの見出しに上の札が出ること、claude-code で権限カードが出続けること、設定 →「実行体」の欄、使用量のダイアログの注記をご確認ください。\\n- **この PR の外で見つけた既知の不具合**: `engine/lib/web/view.ts:81` が `retiredItemsOf` を import せずに使っています（main から在る。`tsc` が `Cannot find name` を出す）。しまったエージェントの会話を開く経路（`windowMsg` → `listOf`）で落ちる可能性があり、#293 の範囲外なので手を入れていません。\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49214960247)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-96a645cd88403d3a"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"## main...origin/main\\n2c79834 Merge pull request #288 from yuma-seno/release/v0.8.4\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":252}",
+      "tool_call_id": "chatcmpl-tool-98b8cfbd6b7126d2"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9d474f66175d6c81",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\": \"atomaton/issue-290\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-a1e145e2d4a2be1f",
+          "type": "function",
+          "function": {
+            "name": "fetch",
+            "arguments": "{\"url\": \"https://raw.githubusercontent.com/yuma-seno/hisho/atomaton/issue-290/engine/lib/web/caps.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "PR #300 is MERGED into atomaton/issue-290. My local checkout is back on main.\n\nNow verify the merged head on atomaton/issue-290 actually contains the work. Fetch raw files from the parent branch:\n- engine/lib/web/caps.ts exists\n- engine/public/js/state.js has headSub\n- engine/public/js/views/settings.js has runtimeSection\n- engine/lib/web/view.ts has caps: capsOf(drv)\n\nLet me fetch one or two raw files and check via the saved files (fetch prints a lot; I can fetch and then grep the saved path). The fetch output is included in transcript though (up to 8k chars). To limit cost, use fetch on a small file — caps.ts (46 lines) — and for the others I can use `search_remote_code`? That searches default branch probably, not the parent branch. Hmm.\n\nAlternative: fetch raw with a URL and rely on saved-to path; the content will still be echoed. caps.ts ~2KB. Do it for caps.ts and settings.js? settings.js is ~8KB (would be echoed fully-ish). \n\nBetter: fetch the merge commit's tree listing? `get_pr_diff` of #300 shows the diff, which I already know. The key question is whether the merge landed the changes on atomaton/issue-290 — the review said \"マージしました（atomaton/issue-290 への積み上げマージ）\" and GitHub shows state MERGED. That's evidence enough, but \"a merge is evidence that a change was accepted, not that a requirement was satisfied\" — the requirement check is about the branch content, which the merge provides if it's a real merge.\n\nLet me verify cheaply with `get_branch(\"atomaton/issue-290\")` → sha, and one raw fetch of caps.ts on that branch (small). Also verify view.ts contains caps by fetching raw view.ts? That's ~7KB echo. I could instead fetch the raw file and read only the saved file's grep result... but the echo happens regardless.\n\nCompromise: fetch raw `engine/lib/web/caps.ts` on atomaton/issue-290 (small) — proves the new module landed. For state.js/settings.js, the strength of implementation is already established by #300's diff and tests; and the merge commit landing all 9 files is what the merge does.\n\nActually, there's a cheaper strong check: `get_pr_diff(300)` returns the diff of the PR as merged — already have it. And get_branch gives the head sha of the parent branch.\n\nAlso acceptance criterion 2 (regression: claude-code permission card keeps appearing) — the card path untouched; the review couldn't run tests but CI (`atomaton-check`) was success on the head; and my own full-suite run on the branch was 2361 pass.\n\nOne more honest check I can do: whether `atomaton/issue-290` head contains caps.ts — do it.\n\nThen request_close_issue with a summary that:\n- judges criterion by criterion,\n- states the two wording deviations the reviewer named and why they're acceptable,\n- names what I could not verify (browser rendering) — a person should check the actual screen,\n- mentions the pre-existing retiredItemsOf bug is outside this issue.\n\nThe close condition says: \"本Issueのブランチ上で: caps・札・軸ごとの表示切替が view.ts / state.js / 設定画面に実装され、回帰確認（claude-code の権限カード）が取れた PR のヘッドが確認できたとき、作成者が閉じる。\" — the merge is on the parent branch, not the default branch; the close condition says \"本Issueのブランチ上で\" which is satisfied (my branch head had it, and it's now merged into the parent). Good.\n\nLet me run the verification fetch.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_2776da55-0516-4c92-8204-481b12abf6d0",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-290\",\"exists\":true,\"sha\":\"d6b47a9abcc219f17b84b436f88ac4d44e232256\",\"protected\":false}",
+      "tool_call_id": "chatcmpl-tool-9d474f66175d6c81"
+    },
+    {
+      "role": "tool",
+      "content": "// 実行体の能力の申告（core/ports.ts の RuntimeCapabilities。#290）を、画面が並べるだけの形にする。\n// 画面（public/js）は軸の名前も値の意味も知らないので、短い札も、未達の理由の見出しも、ここで作る（test/vocab.test.ts の規約）\nimport type { CapabilityAxis, RuntimeDriver } from \"../core/ports.ts\";\n\ntype Decl = Pick<RuntimeDriver, \"capabilities\">;\n\nconst AXES: CapabilityAxis[] = [\"model\", \"subagents\", \"permission\", \"usage\"];\nconst AXIS_LABEL: Record<CapabilityAxis, string> = { model: \"モデル\", subagents: \"サブエージェント\", permission: \"許可\", usage: \"使用量\" };\n\n// 一覧の行に載せる申告（値と、画面がそのまま並べる短い札）。最上位の軸の札は空で、何も足さない。\n// 登録の無い実行体（もう無い実行体の会話）も何も足さない（「壊れている」とは出さない）\nexport function capsOf(drv: Decl | undefined) {\n  const c = drv?.capabilities;\n  return {\n    model: c?.model ?? \"actual\",\n    subagents: c?.subagents ?? \"separated\",\n    permission: c?.permission ?? \"interactive\",\n    usage: c?.usage ?? { tokens: true, cost: true },\n    marks: {\n      model: c?.model === \"requested\" ? \"（指定）\" : \"\", // 実モデルではなく、要求した値\n      subagents: c?.subagents === \"unseparated\" ? \"子の発言を本体と分けられない\" : \"\",\n      permission: c?.permission === \"preapproved\" ? \"許可：事前設定\" : \"\",\n    },\n  };\n}\n\n// 設定画面の「実行体」の欄：登録された実行体ごとに、最上位でない軸の理由（gaps）を軸の順に並べる。\n// by は閉じる側（cli＝実行体の制約、hisho＝こちらの未実装）。画面はこれをそのまま出す（どちらが閉じる側かを見分けられる）\nexport function runtimesWire(drivers: (Decl & Pick<RuntimeDriver, \"id\">)[]) {\n  return drivers.map((d) => ({\n    id: d.id,\n    gaps: AXES.flatMap((axis) => {\n      const gap = d.capabilities.gaps?.[axis];\n      return gap ? [{ axis, label: AXIS_LABEL[axis], by: gap.by, text: gap.text }] : [];\n    }),\n  }));\n}\n\n// 使用量の内訳の重み（金額の見積もりか、トークン数か）。行に出ている実行体の申告だけで決める。\n// 混ざるとき（と、申告の分からない実行体だけのとき）は両方に触れる文にする。片方に寄せると、もう片方の行の重みを取り違える\nexport function weightNoteOf(runtimes: string[], drv: (id: string) => Decl | undefined): string {\n  const known = runtimes.map(drv).filter((d): d is Decl => !!d);\n  const cost = known.filter((d) => d.capabilities.usage.cost).length;\n  if (!known.length || (cost > 0 && cost < known.length)) return \"金額を出す実行体は金額の見積もり、出さない実行体はトークン数で重み付け\";\n  return cost ? \"金額の見積もり\" : \"トークン数で重み付け\";\n}\n",
+      "tool_call_id": "chatcmpl-tool-a1e145e2d4a2be1f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9f352dad8760571d",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"#293 の受け入れ基準は、マージされた PR #300（親ブランチ `atomaton/issue-290`、ヘッド `d6b47a9`）で 2 点とも満たされています。\\n\\n| 受け入れ基準 | 判定 | 根拠 |\\n| --- | --- | --- |\\n| 各実行体を選んだとき、軸ごとの表示が出る | 満たす | `engine/test/caps-ui.test.ts`（12 tests）が 3 実行体で確かめる。claude-code は札なし・4 軸とも最上位、antigravity と codex は「（指定）」「子の発言を本体と分けられない」「許可：事前設定」、`sessionsMsg` の `runtimes` に載る gaps の `by` は model・subagents が hisho、permission・usage が cli。重みの注記も金額のみ／トークンのみ／混在の 3 通りを固定 |\\n| `interactive` の claude-code で権限カードが続ける（回帰なし） | 満たす | カードを描く `permissionCard`・`renderCards` に差分がなく、`public/js/views/chat.js` は `caps` を一度も読まない（テストで固定）。カードはサーバーが送った許可待ち（`S.cards`）だけで描き、`preapproved` の実行体はそもそも要求しないので、画面側に抑制の経路がない |\\n\\n実装は 9 ファイルです。`engine/lib/web/caps.ts`（新規）が申告を札・gaps・重みの注記に変え、`view.ts` が一覧の行に `caps`、`sessionsMsg` に `runtimes` を載せ、`state.js` の `modelText`・`headSub` と設定画面の「実行体」の欄がそれを並べます。利用量の注記はサーバーの `weightNote`（`ws.ts` の `usageDetail`）です。アダプタの挙動、サブエージェント欄、利用枠の「情報がありません」は変えていません。\\n\\n設計表（#290 の決定 4）から文言が 2 点動いています。モデルの「（指定）」は「末尾」ではなくモデル名の直後（末尾に付けると努力の度合いが要求値に見えるため）、重みの注記は claude-code だけのとき「今のまま」ではなく「金額の見積もり」になります（行に実行体が混ざるときは既存の両方に触れる文のままで、意味は変わりません）。どちらも PR 本文に理由を書いてあり、レビューも止めていません。\\n\\n確かめていないことが 2 つあります。ブラウザでの実表示は見ていません（テストは純関数と電文までなので、見出しや設定画面の見え方は人の目での確認が要ります）。CI と同じ `bun test --isolate` は私の run で 2361 pass / 30 skip / 0 fail でしたが、それはマージ前のブランチでの実行で、マージ後の `atomaton/issue-290` では流していません。\\n\\nこの issue の外で見つけたことが 1 つあります。`engine/lib/web/view.ts:81` の `retiredItemsOf` が import されておらず（main から在る。`tsc` が `Cannot find name` を出す）、しまったエージェントの会話を開く経路で落ちる可能性があります。#293 の範囲外なので触っていません。\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Confirmed: caps.ts is on atomaton/issue-290 (the parent branch), byte-identical to what I committed, and the branch head is d6b47a9.\n\nLet me also spot-check that view.ts and state.js on the parent branch carry the wiring — one more fetch of state.js would be 8KB of echo. Instead, fetch raw `engine/lib/web/view.ts` — also 8KB. Hmm.\n\nAlternative cheap proof: fetch raw and only look at whether the fetch result contains... the whole body is echoed. Cost ~3k tokens each. One of them is worth it for the acceptance judgment? I already know the merge landed all 9 files (single squashed/merge commit; caps.ts proves the branch tree includes my commit content). Since the merge commit merged the *branch tip* atomaton/issue-293 (which contained all 9 files as one commit), the presence of one file proves the commit is in history, hence all files.\n\nGood enough: caps.ts presence + MERGED state + branch head sha.\n\nNow compose the close summary and call request_close_issue.\n\nSummary content (criterion by criterion):\n\n#293 の受け入れ基準は、PR #300（親ブランチ `atomaton/issue-290`、ヘッド d6b47a9）で満たされています。\n\n- **各実行体の表示がテストで出る**: `engine/test/caps-ui.test.ts` の 12 テストが、3 実行体それぞれの caps と札（claude-code は札なし、antigravity・codex は「（指定）」「子の発言を本体と分けられない」「許可：事前設定」）、モデル名の後ろの「（指定）」、見出しの並び、`sessionsMsg` に載る `runtimes` と gaps（by が model・subagents は hisho、permission・usage は cli）、重みの注記の 4 通りを確かめています。CI（`atomaton-check`）もヘッドで success。\n- **interactive の claude-code で権限カードが続く**: カードを描く `permissionCard`/`renderCards` に差分がなく、`public/js/views/chat.js` は `caps` を一度も読みません（テストで固定）。cards はサーバーが送った許可待ちだけで描くので、画面側で抑制する経路はありません。サーバー側の申告も claude-code は `interactive`、札は空です。\n\nThen note the two deviations from the design table and the reasons (review pointed them out; accepted):\n- モデルの「（指定）」はモデル名の直後（末尾だと努力の度合いが要求値に見える）\n- 重みの注記は claude-code だけなら「金額の見積もり」。混在時は既存の文。\n\n実装範囲: view.ts（caps・runtimes）、state.js（modelText・headSub）、設定画面（実行体の欄）、使用量の注記（サーバーの weightNote）。アダプタの挙動・サブエージェント欄・利用枠の「情報がありません」は無変更。\n\n人が確かめること: ブラウザでの実表示はこの run でも見ていません。\n\n外で見つけた件: view.ts:81 の retiredItemsOf 未 import（main から在る、#293 の外）。\n\nThen call request_close_issue(summary=...). The tool posts the summary as the comment and ends the session.\n\nNote the requirement \"report back to atomaton\" — request_close_issue ends the session; a sub-issue's close fires the parent's phase-gating. So the close is the report. But the instruction says \"When you finish, report back to it: end your response with a line holding nothing but /atomaton\". Hmm — but the role contract says \"A pull request you opened has merged and what merged satisfies the issue → request_close_issue\". And request_close_issue \"ends your session when the call returns... A sub-issue's close fires its parent's phase-gating\". So the close *is* the report to the parent; adding `/atomaton` would be a second call and is refused (\"never both\"). Since request_close_issue ends the session, there is no closing message; the summary is the comment.\n\nSo: call request_close_issue with a summary written as the answer, including the judgment and what a person should check.\n\nLet me write it carefully and concisely with the criterion-by-criterion table (a deliverable that is a verdict keeps its table).",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_15381b34-de0f-47ee-be9c-b4a2b08b40ba",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #293 is concluded: your conclusion is on the issue. 3 sibling(s) of the parent issue still open. No action needed. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-9f352dad8760571d"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 1,
-      "snapshot_hash": "9d5205d1cddd95f9fba4d2044b54343df3fe8f7e555d044c48872f3afaa26323",
-      "version": 1,
+      "event_count": 5,
+      "session_number": "293",
+      "snapshot_hash": "9c8967dcce89c86905a5e847dbd336b4bd80ed5ef7a4e697a033a293f6a632a1",
       "type": "issue",
-      "session_number": "293"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -2557,6 +2735,31 @@
         }
       },
       "started": "2026-12-14T04:50:17Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T05:03:18Z",
+      "ended_because": "completed",
+      "iterations": 3,
+      "loop_recoveries": 0,
+      "messages": 182,
+      "seconds": 50,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "github": {
+          "get_branch": 1,
+          "get_pr": 1
+        },
+        "shell": {
+          "bash": 1
+        },
+        "web": {
+          "fetch": 1
+        }
+      },
+      "started": "2026-12-14T05:02:28Z"
     }
   ]
 }
