@@ -35,8 +35,8 @@ describe("一覧の行に載せる caps と札", () => {
   test("最上位でない実行体（antigravity・codex）は、軸ごとの札が付く", () => {
     for (const id of ["antigravity", "codex"]) {
       const c = capsOf(driverOf(id));
-      expect(c).toMatchObject({ model: "requested", subagents: "unseparated", permission: "preapproved", usage: { tokens: true, cost: false } });
-      expect(c.marks).toEqual({ model: "（指定）", subagents: "子の発言を本体と分けられない", permission: "許可：事前設定" });
+      expect(c).toMatchObject({ model: "requested", subagents: "separated", permission: "preapproved", usage: { tokens: true, cost: false } });
+      expect(c.marks).toEqual({ model: "（指定）", subagents: "", permission: "許可：事前設定" });
     }
   });
   test("登録の無い実行体（もう無い実行体の会話）も、何も足さない（壊れているとは出さない）", () => {
@@ -56,7 +56,7 @@ describe("画面が並べるだけ（札の置き場所）", () => {
   test("会話の見出し：状態・モデル・実行体の札・PJ・目的の順に並べる", async () => {
     const { headSub } = await import("../public/js/state.js");
     const a = { runtime: "codex", modelLabel: "gpt-5", caps: capsOf(driverOf("codex")), pj: "hisho", purpose: "窓口" };
-    expect(headSub(a, "手すき")).toBe("手すき · codex · gpt-5（指定） · 子の発言を本体と分けられない · 許可：事前設定 · PJ：hisho · 窓口");
+    expect(headSub(a, "手すき")).toBe("手すき · codex · gpt-5（指定） · 許可：事前設定 · PJ：hisho · 窓口");
     expect(headSub({ runtime: "claude-code", modelLabel: "Opus 4.5", caps: capsOf(driverOf("claude-code")) }, "作業中")).toBe("作業中 · claude-code · Opus 4.5");
   });
   test("一覧（snapshot）の行に caps が載る。会話の画面は caps を読まない（見出しの札は state.js が作る）", () => {
@@ -74,7 +74,6 @@ describe("設定の実行体の欄（gaps）", () => {
     for (const row of rows.slice(1)) {
       expect(row.gaps.map((g) => [g.axis, g.label, g.by])).toEqual([
         ["model", "モデル", "hisho"],
-        ["subagents", "サブエージェント", "hisho"],
         ["permission", "許可", "cli"],
         ["usage", "使用量", "cli"],
       ]);
@@ -93,7 +92,7 @@ describe("設定の実行体の欄（gaps）", () => {
     const m = sessionsMsg("0.0.0");
     expect(m.runtimes.map((r) => r.id)).toEqual(["claude-code", "antigravity", "codex"]);
     expect(m.runtimes[0].gaps).toEqual([]);
-    expect(m.runtimes[1].gaps.map((g) => g.by)).toEqual(["hisho", "hisho", "cli", "cli"]);
+    expect(m.runtimes[1].gaps.map((g) => g.by)).toEqual(["hisho", "cli", "cli"]);
   });
   test("設定の画面は、サーバーが付けた札をそのまま出す", () => {
     expect(src("public/js/views/settings.js")).toContain("${g.label}（${g.by}）：${g.text}");

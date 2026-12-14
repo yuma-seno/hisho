@@ -348,7 +348,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
       usage: { tokens: true, cost: false },
       gaps: {
         model: { by: "hisho", text: "要求したモデルをそのまま返している（codex が実モデルを出力に載せるかは未確認。#294 で確かめる）" },
-        permission: { by: "cli", text: "headless には承認を聞く相手がいないので、default_tools_approval_mode=\"approve\" と yolo・sandbox の設定で通す" },
+        permission: { by: "cli", text: "headless には承認を聞く相手がいないので、default_tools_approval_mode=\"approve\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す" },
         usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）" },
       },
     },

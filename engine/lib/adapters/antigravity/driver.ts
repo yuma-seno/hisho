@@ -309,7 +309,7 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
       usage: { tokens: true, cost: false },
       gaps: {
         model: { by: "hisho", text: "要求したモデルをそのまま返している（agy が実モデルを出力に載せるかは未確認。#294 で確かめる）" },
-        permission: { by: "cli", text: "headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。子への継承は #296 で確かめる" },
+        permission: { by: "cli", text: "headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。agy は子に許可の範囲と sandbox の設定を継承する（agy の docs）が、MCP の許可規則が子に届くかは未確認（docs/antigravity-verification.md の確認 7）" },
         usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）" },
       },
     },

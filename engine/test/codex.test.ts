@@ -327,6 +327,9 @@ describe("道具（MCP ブリッジ）", () => {
     expect(opened.length).toBe(1);
     expect(calls.length).toBe(2);
     expect(calls[1].args.join(" ")).toContain('mcp_servers.hisho-bridge.env_vars=["HISHO_MCP_RECORD"]');
+    // 許可の事前設定（承認を聞く相手がいないので approve）も、続きのプロセスに同じように載る。
+    // codex の許可は設定ファイルではなくそのプロセスの引数で渡すので、載せ忘れると、そのターンの道具が呼べない
+    expect(calls[1].args.join(" ")).toContain('mcp_servers.hisho-bridge.default_tools_approval_mode="approve"');
     expect(calls[1].args.slice(-3)).toEqual(["resume", "th-1", "-"]);
     expect(calls[1].o.env.HISHO_MCP_RECORD).toBe("/mcp/bob.json");
     rt.close();
