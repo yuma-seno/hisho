@@ -141,7 +141,8 @@ function nowTab() {
   else out.push(...rows.map((r) => line(labelOf(r.agent), (weight(r[ui.span]) / total) * 100, share((weight(r[ui.span]) / total) * 100), (r.runtimes ?? []).join("・"), `${tok(tokens(r[ui.span]))} トークン`, "lim-ag")));
   // 数え始めがこの期間より後なら、そう書く（短い分しか数えていないのに、期間の全部に見えないように）
   const late = ui.span === "d7" ? D.since && D.since > D.days[0]?.d && mdOfKey(D.since) : D.slotsSince && Date.parse(D.slotsSince) > nowMs() - SPAN_MS[ui.span] && when(D.slotsSince);
-  out.push(note(`${late ? `${late} から数えている・` : ""}全体に対する割合（金額を出す実行体は金額の見積もり、出さない実行体はトークン数で重み付け。サブエージェントの分は呼んだエージェントに入る）`));
+  // 重みの注記（金額の見積もりか、トークン数か）はサーバーが実行体の申告から作る（画面は決めない）。その実行体に金額が無ければ、今までどおりトークン数で重み付け
+  out.push(note(`${late ? `${late} から数えている・` : ""}全体に対する割合（${D.weightNote}。サブエージェントの分は呼んだエージェントに入る）`));
   return out;
 }
 
