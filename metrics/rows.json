@@ -23019,6 +23019,57 @@
     ]
   },
   {
+    "path": "sessions/issue-313/designer.json",
+    "agent": "designer",
+    "messages": 147,
+    "calls": 63,
+    "failed": 3,
+    "refused": 0,
+    "skills": [
+      "vector-design",
+      "visual-design",
+      "japanese"
+    ],
+    "reported": true,
+    "tools": {
+      "read": 26,
+      "load_skill": 3,
+      "bash": 31,
+      "write": 2,
+      "publish_draft": 1
+    },
+    "acts": {
+      "other": 17,
+      "search": 5,
+      "open": 3,
+      "edit": 6
+    },
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-14T18:34:06Z",
+        "ended_because": "completed",
+        "iterations": 47,
+        "loop_recoveries": 0,
+        "messages": 147,
+        "seconds": 611,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "read": 26,
+            "write": 2
+          },
+          "shell": {
+            "bash": 31
+          }
+        },
+        "started": "2026-12-14T18:23:55Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-313/engineer.json",
     "agent": "engineer",
     "messages": 300,
