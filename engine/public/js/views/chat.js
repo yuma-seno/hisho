@@ -4,7 +4,7 @@
 import { composer } from "../composer.js";
 import { on, send } from "../conn.js";
 import { mdDiv, userBubble } from "../md.js";
-import { ACTIVITY, S, activityOf, agentOf, cardsFor, labelOf, modelText, retiredDay, retiredOf } from "../state.js";
+import { ACTIVITY, S, activityOf, agentOf, cardsFor, labelOf, headSub, retiredDay, retiredOf } from "../state.js";
 import { draftKey } from "./talk-logic.js";
 import { $, avatar, btn, copyText, dayKey, dayLabel, div, esc, h, icon, iconBtn, pad, SECRETARY, store, timeEl, toast } from "../util.js";
 
@@ -132,7 +132,8 @@ function head() {
   const ret = a ? null : retiredOf(cur);
   if (ret) return retiredHead(ret);
   const act = a ? ACTIVITY[activityOf(a)] : "";
-  const sub = [act, modelText(a), a?.pj ? `PJ：${a.pj}` : "", a?.purpose].filter(Boolean).join(" · ");
+  // 実行体の能力の札（子の発言を分けられない・許可は事前設定）も、サーバーが付けたものを並べるだけ
+  const sub = headSub(a, act);
   menuEl.replaceChildren(
     h("button", { type: "button", role: "menuitem", html: `${icon("calendar")}日時へ移動`, onclick: () => ((menuEl.hidden = true), openJump()) }),
     h("button", { type: "button", role: "menuitem", html: `${icon("chevron")}${expandAll ? "すべて畳む" : "すべて開く"}`, onclick: () => ((menuEl.hidden = true), setExpandAll(!expandAll)) }),

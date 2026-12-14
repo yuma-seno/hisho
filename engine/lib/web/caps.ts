@@ -1,0 +1,46 @@
+// 実行体の能力の申告（core/ports.ts の RuntimeCapabilities。#290）を、画面が並べるだけの形にする。
+// 画面（public/js）は軸の名前も値の意味も知らないので、短い札も、未達の理由の見出しも、ここで作る（test/vocab.test.ts の規約）
+import type { CapabilityAxis, RuntimeDriver } from "../core/ports.ts";
+
+type Decl = Pick<RuntimeDriver, "capabilities">;
+
+const AXES: CapabilityAxis[] = ["model", "subagents", "permission", "usage"];
+const AXIS_LABEL: Record<CapabilityAxis, string> = { model: "モデル", subagents: "サブエージェント", permission: "許可", usage: "使用量" };
+
+// 一覧の行に載せる申告（値と、画面がそのまま並べる短い札）。最上位の軸の札は空で、何も足さない。
+// 登録の無い実行体（もう無い実行体の会話）も何も足さない（「壊れている」とは出さない）
+export function capsOf(drv: Decl | undefined) {
+  const c = drv?.capabilities;
+  return {
+    model: c?.model ?? "actual",
+    subagents: c?.subagents ?? "separated",
+    permission: c?.permission ?? "interactive",
+    usage: c?.usage ?? { tokens: true, cost: true },
+    marks: {
+      model: c?.model === "requested" ? "（指定）" : "", // 実モデルではなく、要求した値
+      subagents: c?.subagents === "unseparated" ? "子の発言を本体と分けられない" : "",
+      permission: c?.permission === "preapproved" ? "許可：事前設定" : "",
+    },
+  };
+}
+
+// 設定画面の「実行体」の欄：登録された実行体ごとに、最上位でない軸の理由（gaps）を軸の順に並べる。
+// by は閉じる側（cli＝実行体の制約、hisho＝こちらの未実装）。画面はこれをそのまま出す（どちらが閉じる側かを見分けられる）
+export function runtimesWire(drivers: (Decl & Pick<RuntimeDriver, "id">)[]) {
+  return drivers.map((d) => ({
+    id: d.id,
+    gaps: AXES.flatMap((axis) => {
+      const gap = d.capabilities.gaps?.[axis];
+      return gap ? [{ axis, label: AXIS_LABEL[axis], by: gap.by, text: gap.text }] : [];
+    }),
+  }));
+}
+
+// 使用量の内訳の重み（金額の見積もりか、トークン数か）。行に出ている実行体の申告だけで決める。
+// 混ざるとき（と、申告の分からない実行体だけのとき）は両方に触れる文にする。片方に寄せると、もう片方の行の重みを取り違える
+export function weightNoteOf(runtimes: string[], drv: (id: string) => Decl | undefined): string {
+  const known = runtimes.map(drv).filter((d): d is Decl => !!d);
+  const cost = known.filter((d) => d.capabilities.usage.cost).length;
+  if (!known.length || (cost > 0 && cost < known.length)) return "金額を出す実行体は金額の見積もり、出さない実行体はトークン数で重み付け";
+  return cost ? "金額の見積もり" : "トークン数で重み付け";
+}
