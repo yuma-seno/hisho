@@ -80,6 +80,12 @@ describe("説明の HTML のサニタイズ（サーバー）", () => {
     expect(sanitizeDesc('<img src="secretary/a&amp;b.png">'), "img の src は、& を含む値を丸ごと断る（従来どおり）").toBe("<img />");
   });
 
+  test("引用（blockquote）も通す（説明の中の引用に、右上のコピーのボタンが出る）", () => {
+    expect(sanitizeDesc("<blockquote><p>引用</p></blockquote>")).toBe("<blockquote><p>引用</p></blockquote>");
+    expect(sanitizeDesc("<blockquote>未閉じ")).toBe("<blockquote>未閉じ</blockquote>");
+    expect(plainDesc("<blockquote>引用</blockquote><p>本文</p>"), "一覧の 1 行では、引用の前後を空白で区切る").toBe("引用 本文");
+  });
+
   test("a は閉じるタグを書くタグ（開いたままなら最後で閉じる）。img は 1 つで閉じる", () => {
     expect(sanitizeDesc('<a href="secretary/a.md">未閉じ')).toBe('<a href="secretary/a.md">未閉じ</a>');
     expect(sanitizeDesc('<img src="secretary/a.png">')).toBe('<img src="secretary/a.png" />');

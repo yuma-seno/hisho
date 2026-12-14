@@ -587,6 +587,11 @@ details.day-sec[open] > summary::before { transform: rotate(90deg); }
 .md th, .md td { border: 1px solid var(--line); padding: 5px 10px; vertical-align: top; min-width: 4em; }
 .md th { background: var(--bg); text-align: left; }
 .md blockquote { margin: .5em 0; padding: .1em .9em; border-left: 3px solid var(--line); color: var(--text-2); }
+/* ダイアログで開く .html（md.js の openFile。class は file-html）は文書なので、見出しを文書の大きさで出す。
+   チャットと TODO の .md は、本文と同じ大きさにそろえてある（見出しを立てると読みにくいため） */
+.md.file-html h1 { font-size: 1.5em; }
+.md.file-html h2 { font-size: 1.28em; }
+.md.file-html h3 { font-size: 1.12em; }
 /* 引用・コードブロックの右上のコピーのボタン（md.js が付ける）。枠の外（wrapper）に置くので、コードが横に流れてもボタンは流れない。
    中の余白は wrapper を通して外へ抜けるので、端の 1 つ目・最後の子の余白だけ前と同じく 0 にする */
 .md-copy { position: relative; }

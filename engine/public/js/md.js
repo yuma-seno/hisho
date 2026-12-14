@@ -33,7 +33,8 @@ export function md(el, text, base = "", fresh = false, quiet = false) {
 export const mdDiv = (text, cls = "", base = "", fresh = false, quiet = false) => md(div(`md ${cls}`), text, base, fresh, quiet);
 
 // 説明の HTML（サーバーがサニタイズしたもの）を、文と同じ扱いにする：画像はサーバーから読み、ファイルのパスへのリンクは押した先で開く。
-// 中身はサーバーがタグと属性を絞ってあるので、ここでは行き先の書き換えだけをする（Markdown には通さない。linkFiles もしない）
+// 中身はサーバーがタグと属性を絞ってあるので、ここでは行き先の書き換えだけをする（Markdown には通さない。linkFiles もしない）。
+// ダイアログで開く .html も、サーバーが同じ仕組み（lib/core/file-html.ts）でサニタイズしたものをここに渡す
 export function mdHtml(text, cls = "", base = "") {
   const t = document.createElement("template"); // 中の画像は、置き場所を直すまで読みにいかない（md と同じ）
   t.innerHTML = text ?? "";
@@ -41,6 +42,7 @@ export function mdHtml(text, cls = "", base = "") {
   const el = div(`md ${cls}`);
   el.replaceChildren(t.content);
   linkAnchors(el, base);
+  addCopyButtons(el); // 説明の HTML も、コードブロックと引用に右上のコピーを付ける（md と同じ）
   return el;
 }
 
@@ -282,7 +284,11 @@ export async function openFile(path) {
     $("fileTitle").textContent = rel;
     $("file").dataset.path = rel;
     if (abs) $("file").dataset.abs = abs;
-    $("fileBody").replaceChildren(/\.(md|markdown)$/i.test(rel) ? mdDiv(text, "", rel.replace(/[^/]*$/, ""), true) : h("pre", { class: "file-pre", text }));
+    const dir = rel.replace(/[^/]*$/, "");
+    // .html は、サーバーが許可リストに通した HTML（lib/core/file-html.ts）を、文と同じ書き換え（mdHtml）で描く
+    if (/\.html?$/i.test(rel)) $("fileBody").replaceChildren(mdHtml(text, "file-html", dir));
+    else if (/\.(md|markdown)$/i.test(rel)) $("fileBody").replaceChildren(mdDiv(text, "", dir, true));
+    else $("fileBody").replaceChildren(h("pre", { class: "file-pre", text }));
   } catch (err) {
     $("fileBody").replaceChildren(div("empty", `開けませんでした：${err?.message ?? err}`));
   }

@@ -2,6 +2,7 @@
 // 合言葉は使わない。要求がこの画面自身のページから来たか（Host・Origin・Sec-Fetch-Site）で絞る
 import { readConfig } from "../app/config.ts";
 import { pending } from "../app/session.ts";
+import { isHtmlFile, sanitizeFileHtml } from "../core/file-html.ts";
 import { imageHeaders, viewFile, viewImage } from "./fileview.ts";
 import { clients, onSnapshot } from "./hub.ts";
 import { type Cmd } from "./openfile.ts";
@@ -67,7 +68,10 @@ export function startWeb(port: number, publicFile: (rel: string) => Blob | null,
           return bytes ? new Response(bytes, { headers }) : new Response("画像を読めなかった（OneDrive などクラウドの未ダウンロードのファイルかもしれない。しばらくしてから、もう一度開く）", { status: 404, headers: head });
         }
         const f = await viewFile(u.searchParams.get("p") ?? "", viewDeps);
-        return "err" in f ? new Response(f.err, { status: 404, headers: head }) : new Response(f.text, { headers: { ...head, "X-Path": encodeURIComponent(f.rel), "X-Abs": encodeURIComponent(f.abs) } });
+        if ("err" in f) return new Response(f.err, { status: 404, headers: head });
+        // .html は画面がダイアログの見本として描くので、生のまま渡さず、サーバーの許可リストに通してから渡す（画面ではスクリプトを動かさない）
+        const text = isHtmlFile(f.rel) ? sanitizeFileHtml(f.text) : f.text;
+        return new Response(text, { headers: { ...head, "X-Path": encodeURIComponent(f.rel), "X-Abs": encodeURIComponent(f.abs) } });
       }
       return new Response("not found", { status: 404 });
     },
