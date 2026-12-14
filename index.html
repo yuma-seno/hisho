@@ -137,7 +137,7 @@
       <h1>Issue trees</h1>
     </div>
     <div class="bar-meta">
-      Updated 05:42 UTC · run <b>#580</b><br>
+      Updated 05:42 UTC · run <b>#196</b><br>
       1 trees · 130 issues · 128 pull requests
     </div>
   </div>
@@ -146,8 +146,8 @@
 <main class="wrap">
   <div class="summary">
     <span class="count all">All <span class="n">130</span></span>
-    <span class="count"><span class="pip" style="background:var(--need)"></span>Needs you <span class="n">0</span></span>
-    <span class="count"><span class="pip" style="background:var(--run)"></span>Running <span class="n">1</span></span>
+    <span class="count"><span class="pip" style="background:var(--need)"></span>Needs you <span class="n">1</span></span>
+    <span class="count"><span class="pip" style="background:var(--run)"></span>Running <span class="n">0</span></span>
     <span class="count"><span class="pip" style="background:var(--open)"></span>Open <span class="n">0</span></span>
     <span class="count"><span class="pip" style="background:#A2AAB6"></span>Done <span class="n">74</span></span>
   </div>
@@ -157,7 +157,7 @@
       <details class="node" open>
         <summary class="row root">
           <span class="caret"></span>
-          <span class="state running"><span class="pip" style="background:var(--run)"></span>running</span>
+          <span class="state needs"><span class="pip" style="background:var(--need)"></span>needs you</span>
           <span class="issue"><span class="num">#289</span><span class="ttl">Antigravityでの使い勝手の悪さの改善</span></span>
           <span class="prog"><span class="meter"><i style="flex:1;background:var(--run-bar)"></i><i style="flex:1;background:var(--done-bar)"></i></span><span class="t">1/2</span></span>
           <span class="prs"><span class="none">—</span></span>
@@ -167,25 +167,17 @@
 <details class="node" open>
             <summary class="row">
               <span class="caret"></span>
-              <span class="state running"><span class="pip" style="background:var(--run)"></span>running</span>
+              <span class="state needs"><span class="pip" style="background:var(--need)"></span>needs you</span>
               <span class="issue"><span class="num">#290</span><span class="ttl">RuntimeDriver契約の再定義: プロバイダ能力マトリクスの設計</span></span>
-              <span class="prog"><span class="meter"><i style="flex:2;background:var(--run-bar)"></i><i style="flex:3;background:var(--done-bar)"></i></span><span class="t">3/5</span></span>
+              <span class="prog"><span class="meter"><i style="flex:1;background:var(--need-bar)"></i><i style="flex:1;background:var(--run-bar)"></i><i style="flex:3;background:var(--done-bar)"></i></span><span class="t">3/5</span></span>
               <span class="prs"><span class="none">—</span></span>
               <span class="age">24m</span>
             </summary>
             <div class="children">
-          <div class="row">
-            <span class="caret"></span>
-            <span class="state running"><span class="pip" style="background:var(--run)"></span>running</span>
-            <span class="issue"><span class="num">#294</span><span class="ttl">model 軸: Antigravity/Codex の実モデル報告を確かめ、達成させる</span></span>
-            <span class="prog"></span>
-            <span class="prs"><span class="prs"><span class="pr merged"><span class="mark">✓</span><span class="n">#298</span>merged</span></span></span>
-            <span class="age">1m</span>
-          </div>
 <details class="node" open>
             <summary class="row">
               <span class="caret"></span>
-              <span class="state running"><span class="pip" style="background:var(--run)"></span>running</span>
+              <span class="state needs"><span class="pip" style="background:var(--need)"></span>needs you</span>
               <span class="issue"><span class="num">#296</span><span class="ttl">permission 軸: Antigravity の事前設定のサブエージェントへの継承を達成させる</span></span>
               <span class="prog"><span class="meter"><i style="flex:1;background:var(--open-bar)"></i></span><span class="t">0/1</span></span>
               <span class="prs"><span class="prs"><span class="pr merged"><span class="mark">✓</span><span class="n">#299</span>merged</span></span></span>
@@ -202,13 +194,21 @@
           </div>
             </div>
           </details>
+          <div class="row">
+            <span class="caret"></span>
+            <span class="state running"><span class="pip" style="background:var(--run)"></span>running</span>
+            <span class="issue"><span class="num">#294</span><span class="ttl">model 軸: Antigravity/Codex の実モデル報告を確かめ、達成させる</span></span>
+            <span class="prog"></span>
+            <span class="prs"><span class="prs"><span class="pr merged"><span class="mark">✓</span><span class="n">#298</span>merged</span></span></span>
+            <span class="age">1m</span>
+          </div>
           <div class="row done">
             <span class="caret"></span>
             <span class="state done"><span class="pip" style="background:#A2AAB6"></span>done</span>
             <span class="issue"><span class="num">#295</span><span class="ttl">subagents 軸: Antigravity/Codex の会話での子の発言分離を確かめ、達成させる</span></span>
             <span class="prog"></span>
             <span class="prs"><span class="prs"><span class="pr merged"><span class="mark">✓</span><span class="n">#301</span>merged</span></span></span>
-            <span class="age">23m</span>
+            <span class="age">24m</span>
           </div>
           <div class="row done">
             <span class="caret"></span>
@@ -216,7 +216,7 @@
             <span class="issue"><span class="num">#293</span><span class="ttl">UI に capabilities（caps・札・軸ごとの表示・gaps 表示）を反映する</span></span>
             <span class="prog"></span>
             <span class="prs"><span class="prs"><span class="pr merged"><span class="mark">✓</span><span class="n">#300</span>merged</span></span></span>
-            <span class="age">38m</span>
+            <span class="age">39m</span>
           </div>
           <div class="row done">
             <span class="caret"></span>
