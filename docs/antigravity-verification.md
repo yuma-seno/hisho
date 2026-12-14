@@ -501,32 +501,38 @@ agy -p "say hi" --output-format stream-json | grep '"event":"result"'
 
 ### 利用枠（5 時間・週間）
 
-`agy` は利用枠も答えます（hisho はまだ取っていません。`usage` の口は Claude Code だけ）。
+`agy` は利用枠も答えます。hisho はこの口を Antigravity にも実装しました（下の「実装」）。
 
 ```sh
 agy -p "/usage" --output-format json          # 1 つの JSON
 agy -p "/usage" --output-format stream-json   # command_result と result の 2 行
 ```
 
-サインインしていないと `Error: Please sign in to view account usage`、LLM ゲートウェイ経由だと
-`no quota summary is available for this account` で、`data.groups` は空のままでした。
+サインインしていないと、`agy usage`（サブコマンド）は `Error: Please sign in to view account usage` を出して止まり、
+`-p "/usage"` は `result` だけを返します（`command` は付きません）。LLM ゲートウェイ経由では
+`no quota summary is available for this account` でした。どれも「取れなかった理由」として画面に出ます。
+
+### アカウントのある実機で測った `groups` の中身
+
+サインインしたアカウントでは、`groups` に群（モデルの family）ごとの枠が入ります。実機で測った形:
 
 ```json
-{"conversation_id":"","status":"SUCCESS","response":"","duration_seconds":0,"num_turns":0,"usage":{…},"command":{"name":"usage","data":{"groups":[]}}}
+{"status":"SUCCESS","command":{"name":"usage","data":{"groups":[
+  {"name":"Gemini Models","buckets":[
+    {"id":"gemini-weekly","name":"Weekly Limit Remaining","window":"weekly","remaining_fraction":0.9682…,"reset_time":"2026-12-19T11:28:00Z"},
+    {"id":"gemini-5h","name":"Five Hour Limit Remaining","window":"5h","remaining_fraction":0.9293…,"reset_time":"2026-12-14T15:26:10Z"}]},
+  {"name":"Claude and GPT models","buckets":[
+    {"id":"3p-weekly","name":"Weekly Limit Remaining","window":"weekly","remaining_fraction":1},
+    {"id":"3p-5h","name":"Five Hour Limit Remaining","window":"5h","remaining_fraction":1}]}]}}}
 ```
 
-### アカウントのある実機で控えてほしいこと
+- 値は**残りの割合**（`remaining_fraction`）です。hisho の画面と推移の控えは「使った割合」なので、`(1 - remaining_fraction) × 100` に直します（0.9293… → 7.1%）。
+- 同じ `window`（`5h`・`weekly`）が群ごとに 1 本ずつあります。推移の控え（`spend.ts` の limits）は `five_hour`・`seven_day` の 2 本しか持たないので、**一番きつい（残りが少ない）枠**をその 2 つの id にし、ほかは agy の id（`3p-weekly` など）のまま出します。線は「次に止まる枠」を指します。
+- `reset_time` は枠が減っていないときは付きません（上の `3p-*`）。
+- サインインしていないと、`command` の無い `result` だけが返ります: `{"status":"ERROR","error":"authentication failed or timed out"}`。これはそのまま画面に出します（利用者が直せる文なので）。
 
-`groups` の中身（枠の名前・割合・戻る時刻の鍵）は、サインインしたアカウントでしか出ません。次を実行して、
-`groups` の 1 要素をそのまま貼ってください（個人の情報が入るなら、鍵の名前と形だけ分かれば足ります）。
-
-```sh
-agy -p "/usage" --output-format json | python3 -m json.tool
-```
-
-形が分かれば、`usage()` の口を Antigravity にも実装して、推移のグラフ（5 時間・週間の線）と「いま」の枠を
-Claude Code と同じように出せます。それまでは、画面は「利用枠を報告する実行体が動いていない」と出します
-（`engine/lib/web/caps.ts` の `quotaNoteOf`）。
+実装は `engine/lib/adapters/antigravity/driver.ts` の `quotaOf` と `AgySession.usage()` で、`agy -p "/usage" --output-format json` を会話とは別に 1 回だけ起こします（会話は作られません: `conversation_id` は空）。
+試験は `engine/test/antigravity.test.ts` に、上の出力をそのまま流すものが 4 本あります（写し方・サインインしていないとき・枠が空のとき・形が読めないとき）。
 
 ## hishoHome の保護（確認 2 の結果、決まったこと）
 
@@ -557,7 +563,7 @@ claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`cu
 | 確認 6（起動時の `trustedWorkspaces`） | 通った／落ちた（理由）／まだ（#278 の merge 前） |
 | 確認 7（子への事前設定の継承） | 継承されている（断られない）／されていない（断られた道具の名前）／まだ（#296 の merge 前） |
 | 確認 8（`agy -p /model` の出力・任意） | 控えた（出力と、会話ごとのモデルか既定か）／実施しない |
-| 確認 9（使用量） | `result.usage` の 5 つの鍵と、会話ごとの累計（実測済み。1.5.30）／`/usage` の `groups` の中身（アカウントのある実機で控える） |
+| 確認 9（使用量） | `result.usage` の 5 つの鍵と会話ごとの累計、`/usage` の `groups` の形（実測済み。1.5.30。hisho の実装もこれに合わせた） |
 | 落ちた確認の出力 | stderr と応答の抜粋 |
 | そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く）／確認 5 → 規則が入るのに拒否されるなら、規則の形か `settings.json` の場所を疑う／確認 6 → フォルダが入るのに trust を求められるなら、値の書き方（区切り）か `settings.json` の場所を疑う／確認 7 → `mcp(hisho-bridge/…)` が断られるなら継承の穴として #296 に書き、`command(…)` だけが断られるなら `by:"cli"` で確定／確認 8 → 会話ごとのモデルを答えるなら `gaps.model` を `by:"hisho"` に戻してよい（#294） |
 

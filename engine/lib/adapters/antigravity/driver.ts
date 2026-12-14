@@ -10,7 +10,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { fileURLToPath } from "node:url";
-import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from "../../core/ports.ts";
+import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage, UsageWindow } from "../../core/ports.ts";
 import type { BridgeHandle, McpBridge } from "../../mcp/endpoint.ts";
 import { findAgy, type AgyResult } from "./agy-path.ts";
 import { EFFORTS, MODEL_RE, type AntigravityConfig } from "./definition.ts";
@@ -39,6 +39,7 @@ export type Spawned = {
   stdout: { on(e: string, f: (chunk: any) => void): unknown } | null;
   stderr?: { on(e: string, f: (chunk: any) => void): unknown } | null;
   on(e: string, f: (a?: any) => void): unknown;
+  kill?(): unknown; // 利用枠を読む 1 回だけの子を、時間切れで止める
 };
 export type SpawnFn = (cmd: string, args: string[], o: { cwd: string; env: NodeJS.ProcessEnv; stdio: ["pipe", "pipe", "pipe"]; detached: boolean; windowsHide: boolean }) => Spawned;
 
@@ -49,6 +50,104 @@ function usageOf(u: any, model: string): TurnUsage | undefined {
   const t = { input: num(u.input_tokens), output: num(u.output_tokens), cacheRead: num(u.cache_read_tokens), cacheWrite: 0, reasoning: num(u.thinking_tokens) };
   if (!t.input && !t.output && !t.cacheRead) return undefined;
   return { cumulative: true, byModel: { [model]: t } };
+}
+
+// ---------------- 利用枠（5 時間・週間） ----------------
+
+const QUOTA_TIMEOUT_MS = 20_000; // `agy -p "/usage"` は 1 秒未満で終わる。返らないときは諦める（次の 5 分でまた来る）
+// agy の枠の名前。window は agy が決める値（5h・weekly）。id は推移のグラフ（spend.ts の limits）が控える five_hour・seven_day に合わせる
+const QUOTA_WINDOWS: Record<string, { label: string; id: string; minutes: number }> = {
+  "5h": { label: "5 時間", id: "five_hour", minutes: 5 * 60 },
+  weekly: { label: "週間", id: "seven_day", minutes: 7 * 24 * 60 },
+};
+
+// `agy -p "/usage" --output-format json` の JSON → 画面に出す利用枠。実機 1.5.30 で測った形（docs/antigravity-verification.md の確認 9）:
+//   command.data.groups[] = { name, buckets[] = { id, name, window: "5h"|"weekly", remaining_fraction, reset_time? } }
+// 値は「残りの割合」なので、画面と推移の控えが使う「使った割合」に直す。
+// 同じ window が群ごとに 1 本ずつある（Gemini Models・Claude and GPT models）が、推移の控えは five_hour・seven_day の 2 本しか持たない。
+// 一番きつい（残りが少ない）枠をその id にして、ほかは自分の id のまま出す：線は「次に止まる枠」を指す
+export function quotaOf(o: any): { windows: UsageWindow[]; unavailable?: string } {
+  // サインインしていない・枠が無いときは、`result` だけが ERROR で返る（実機で測った: {"status":"ERROR","error":"authentication failed or timed out"}）。
+  // agy の言い分をそのまま見せる（利用者はそれで直せる）
+  if (o?.status === "ERROR" || (typeof o?.error === "string" && o.error)) return { windows: [], unavailable: String(o?.error || "agy が利用枠を返さなかった") };
+  const data = o?.command?.data;
+  if (!data || typeof data !== "object" || !Array.isArray(data.groups)) return { windows: [], unavailable: "利用枠の形を読めなかった" };
+  const rows = (data.groups as any[]).flatMap((g) =>
+    (Array.isArray(g?.buckets) ? g.buckets : [])
+      .filter((b: any) => b && typeof b === "object" && QUOTA_WINDOWS[String(b.window)] && typeof b.remaining_fraction === "number" && Number.isFinite(b.remaining_fraction))
+      .map((b: any) => ({
+        group: String(g?.name ?? ""),
+        id: String(b.id ?? ""),
+        window: String(b.window),
+        used: Math.round((1 - Math.min(1, Math.max(0, b.remaining_fraction))) * 1000) / 10, // 使った割合（%）
+        resetsAt: typeof b.reset_time === "string" && b.reset_time ? b.reset_time : null,
+      })),
+  );
+  const tightest = new Map<string, (typeof rows)[number]>();
+  for (const r of rows) if (!tightest.has(r.window) || r.used > tightest.get(r.window)!.used) tightest.set(r.window, r);
+  const windows = rows.map((r) => {
+    const w = QUOTA_WINDOWS[r.window];
+    const main = tightest.get(r.window) === r;
+    return {
+      id: main ? w.id : r.id || `${r.window}:${r.group}`,
+      label: r.group ? `${w.label}（${r.group}）` : w.label,
+      usedPercent: r.used,
+      resetsAt: r.resetsAt,
+      windowMinutes: w.minutes,
+      ...(main ? { main } : {}),
+    };
+  });
+  // 5 時間 → 週間の順（agy は群ごとに週間・5 時間の順で返す）
+  windows.sort((a, b) => (a.windowMinutes ?? 0) - (b.windowMinutes ?? 0));
+  return { windows };
+}
+
+// 会話とは別に `agy -p "/usage" --output-format json` を 1 回だけ起こして、利用枠を読む。
+// 会話を作らない（実機で conversation_id は空）ので、会話の状態には触らない
+function readQuota(a: { spawnFn: SpawnFn; cmd: string; cwd: string; env: NodeJS.ProcessEnv }): Promise<{ windows: UsageWindow[]; unavailable?: string }> {
+  return new Promise((resolve) => {
+    let out = "";
+    let err = "";
+    let done = false;
+    let child: Spawned;
+    const fin = (r: { windows: UsageWindow[]; unavailable?: string }) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(r);
+    };
+    const timer = setTimeout(() => {
+      try {
+        child?.kill?.();
+      } catch {}
+      fin({ windows: [], unavailable: "利用枠を取れなかった（agy が答えない）" });
+    }, QUOTA_TIMEOUT_MS);
+    try {
+      child = a.spawnFn(a.cmd, ["-p", "/usage", "--output-format", "json"], { cwd: a.cwd, env: a.env, stdio: ["pipe", "pipe", "pipe"], detached: false, windowsHide: true });
+    } catch (e) {
+      return fin({ windows: [], unavailable: `利用枠を取れなかった: ${String(e).slice(0, 120)}` });
+    }
+    try {
+      child.stdin?.end(); // 本文は引数で渡す（stdin は要らない）
+    } catch {}
+    child.stdout?.on("data", (d) => (out += String(d)));
+    child.stderr?.on("data", (d) => (err += String(d)));
+    child.on("error", (e) => fin({ windows: [], unavailable: `利用枠を取れなかった: ${String(e).slice(0, 120)}` }));
+    child.on("close", () => {
+      const text = out.trim();
+      if (!text) return fin({ windows: [], unavailable: `利用枠を取れなかった: ${(err.trim() || "agy が何も返さない").slice(0, 200)}` });
+      let o: any;
+      try {
+        o = JSON.parse(text);
+      } catch {
+        return fin({ windows: [], unavailable: `利用枠を取れなかった: ${text.slice(0, 200)}` });
+      }
+      const r = quotaOf(o);
+      // 枠を読めなかったときは、agy が書いた理由（サインインしていない・枠が無い）をそのまま見せる
+      if (!r.windows.length) return fin({ windows: [], unavailable: r.unavailable ?? (err.trim().slice(0, 200) || "利用枠の情報が無い") });
+      fin(r);
+    });
+  });
 }
 
 type Out = { m: RuntimeEvent } | { err: unknown } | { done: true };
@@ -67,20 +166,22 @@ class AgySession implements RuntimeSession {
   private connected = false;
   private path: string;
   private bridge: BridgeHandle | null;
+  private tagEnv: ProcessHost["tagEnv"];
   private intro: string; // 新しい会話の 1 通目にだけ前置きする、役目と道具の使い方
   readonly events: AsyncIterable<RuntimeEvent>;
 
   constructor(
     private spec: LaunchSpec,
     private host: RuntimeHost,
-    spawnFn: SpawnFn,
+    private spawnFn: SpawnFn,
     os: ProcessHost,
-    find: () => AgyResult,
+    private find: () => AgyResult,
     bring: McpBridge | undefined,
   ) {
     const id = spec.sessionId ?? "";
     this.path = transcriptIn(spec.agentHome, id);
     this.procs = os.group(spec.agent);
+    this.tagEnv = os.tagEnv;
     // 道具の中継：この会話に結び付いた端点と控えをエンジンに立ててもらい、控えの場所を agy（と、agy が起こす橋）に渡す。
     // agy は橋の起動コマンドを global の設定から読むので、起こす前に 1 度書いてもらう（codex は起動引数で受け取るので要らない）
     bring?.register();
@@ -208,6 +309,13 @@ class AgySession implements RuntimeSession {
     this.finish();
   }
 
+  // 利用枠（5 時間・週間）。agy の `/usage` に、会話を作らずに答えてもらう（5 分おきに 1 度）。
+  // 会話のジョブには入れない：時間切れで止めるのはこの 1 回の子だけで、会話の agy は止めない
+  usage() {
+    const found = this.find();
+    return readQuota({ spawnFn: this.spawnFn, cmd: found.ok ? found.path : "agy", cwd: this.spec.cwd, env: { ...process.env, ...this.tagEnv(this.spec.agent) } });
+  }
+
   close() {
     this.closed = true;
     this.procs.kill();
@@ -311,7 +419,7 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
       gaps: {
         model: { by: "cli", text: "agy が init に実モデルを載せるのを待つ。会話ごとの `agy -p /model` は、その会話のモデルを答える保証がなく書式も未文書なので使わない（agy 自身の控えにモデルが残ることが分かれば、これを by:\"hisho\" に戻して読む）" },
         permission: { by: "cli", text: "headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。agy は子に許可の範囲と sandbox の設定を継承する（agy の docs）が、MCP の許可規則が子に届くかは未確認（docs/antigravity-verification.md の確認 7）" },
-        usage: { by: "cli", text: "金額は報告せず、ターンごとの累計トークン数は result.usage（input_tokens・output_tokens・cache_read_tokens・thinking_tokens）に載る。実機 1.5.30 で確認済み（docs/antigravity-verification.md の確認 9）。利用枠（5 時間・週間）は agy が `agy -p /usage` で答えるが、hisho はまだ取っていない（usage の口が無い）" },
+        usage: { by: "cli", text: "金額は報告しない（トークン数と利用枠は取る）。ターンごとの累計は result.usage（input_tokens・output_tokens・cache_read_tokens・thinking_tokens）、利用枠（5 時間・週間）は `agy -p /usage` の groups から取る。実機 1.5.30 で確認済み（docs/antigravity-verification.md の確認 9）" },
       },
     },
     preflight() {

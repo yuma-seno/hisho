@@ -156,6 +156,11 @@ describe("起こす・送る・出来事に訳す", () => {
     rt.close();
   });
 
+  // 実機 1.5.30 が `agy -p "/usage" --output-format json` に返した出力（アカウントのある実機で測った。長い description と応答の本文は短くした）。
+  // 枠は「残りの割合」（remaining_fraction）で返る
+  const USAGE_JSON =
+    '{"conversation_id":"","status":"SUCCESS","response":"Gemini Models weekly 97%","duration_seconds":0,"num_turns":0,"usage":{"input_tokens":0,"output_tokens":0,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":0},"command":{"name":"usage","data":{"description":"Within each group, models share a weekly limit and a 5-hour limit.","groups":[{"name":"Gemini Models","description":"Models within this group: Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Hydrogen","buckets":[{"id":"gemini-weekly","name":"Weekly Limit Remaining","description":"You have used some of your weekly limit, it will fully refresh in 4 days, 22 hours.","window":"weekly","remaining_fraction":0.9682348370552063,"reset_time":"2026-12-19T11:28:00Z"},{"id":"gemini-5h","name":"Five Hour Limit Remaining","window":"5h","remaining_fraction":0.9293850660324097,"reset_time":"2026-12-14T15:26:10Z"}]},{"name":"Claude and GPT models","description":"Models within this group: Claude Opus 5.5, Claude Sonnet 5.5","buckets":[{"id":"3p-weekly","name":"Weekly Limit Remaining","window":"weekly","remaining_fraction":1},{"id":"3p-5h","name":"Five Hour Limit Remaining","window":"5h","remaining_fraction":1}]}]}}}';
+
   // 実機の agy 1.5.30 が返した result の行（`agy -p "say hi" --output-format stream-json` の出力そのまま。値だけ 2 ターン分）。
   // usage の鍵の綴りと「会話ごとの累計」が、こちらの読み方（usageOf）と一致することを固定する。
   // #291 の「鍵名が実機とずれていて usage が落ちる」という仮説は、この行で否定された（docs/antigravity-verification.md の確認 9）
@@ -186,6 +191,66 @@ describe("起こす・送る・出来事に訳す", () => {
       { t: "turnEnd", ok: true, ids: ["d-1"], usage: { cumulative: true, byModel: { "gemini-4-hydrogen-high": { input: 400, output: 34, cacheRead: 800, cacheWrite: 0, reasoning: 12 } } } },
       { t: "turnEnd", ok: true, ids: ["d-2"], usage: { cumulative: true, byModel: { "gemini-4-hydrogen-high": { input: 800, output: 68, cacheRead: 1600, cacheWrite: 0, reasoning: 24 } } } },
     ]);
+    rt.close();
+  });
+
+  // 利用枠は、会話のプロセスとは別に `agy -p "/usage" --output-format json` を 1 回だけ起こして読む
+  test("実機の /usage を、5 時間・週間の 4 本に写す（残りの割合を使った割合に直し、きつい方に five_hour・seven_day を付ける）", async () => {
+    const { d, made, calls, spec } = mk(homeOf());
+    const rt = d.start(spec(), host());
+    const pending = rt.usage!();
+    await tick();
+    expect(calls[1].args).toEqual(["-p", "/usage", "--output-format", "json"]);
+    made[1].emitRaw(USAGE_JSON);
+    made[1].exit(0);
+    expect(await pending).toEqual({
+      windows: [
+        { id: "five_hour", label: "5 時間（Gemini Models）", usedPercent: 7.1, resetsAt: "2026-12-14T15:26:10Z", windowMinutes: 300, main: true },
+        { id: "3p-5h", label: "5 時間（Claude and GPT models）", usedPercent: 0, resetsAt: null, windowMinutes: 300 },
+        { id: "seven_day", label: "週間（Gemini Models）", usedPercent: 3.2, resetsAt: "2026-12-19T11:28:00Z", windowMinutes: 10080, main: true },
+        { id: "3p-weekly", label: "週間（Claude and GPT models）", usedPercent: 0, resetsAt: null, windowMinutes: 10080 },
+      ],
+    });
+    rt.close();
+  });
+
+  test("サインインしていない agy は、その理由をそのまま返す（枠を 0 として出さない）", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const rt = d.start(spec(), host());
+    const pending = rt.usage!();
+    await tick();
+    made[1].stderr.write("Error: Please sign in to view account usage\n");
+    made[1].exit(1);
+    const r = await pending;
+    expect(r.windows).toEqual([]);
+    expect(r.unavailable).toContain("Please sign in");
+    rt.close();
+  });
+
+  // 実機（サインインしていない agy 1.5.30）が返した行。`result` だけが ERROR で来る
+  test("利用枠を取れなかったときの agy の理由を、そのまま見せる", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const rt = d.start(spec(), host());
+    const pending = rt.usage!();
+    await tick();
+    made[1].emitRaw('{"conversation_id":"","status":"ERROR","response":"","error":"authentication failed or timed out","duration_seconds":0,"num_turns":0,"usage":{"input_tokens":0,"output_tokens":0,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":0},"finished_reason":"error"}');
+    made[1].exit(0);
+    const r = await pending;
+    expect(r.windows).toEqual([]);
+    expect(r.unavailable).toBe("authentication failed or timed out");
+    rt.close();
+  });
+
+  test("枠が空のとき（アカウントが枠を持たない）は、窓を出さずに理由を返す", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const rt = d.start(spec(), host());
+    const pending = rt.usage!();
+    await tick();
+    made[1].emitRaw('{"status":"SUCCESS","command":{"name":"usage","data":{"groups":[]}}}');
+    made[1].exit(0);
+    const r = await pending;
+    expect(r.windows).toEqual([]);
+    expect(r.unavailable).toBe("利用枠の情報が無い");
     rt.close();
   });
 
