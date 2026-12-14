@@ -1,0 +1,370 @@
+{
+  "url": "https://api.github.com/repos/yuma-seno/hisho/compare/atomaton/issue-290...atomaton/issue-296",
+  "html_url": "https://github.com/yuma-seno/hisho/compare/atomaton/issue-290...atomaton/issue-296",
+  "permalink_url": "https://github.com/yuma-seno/hisho/compare/yuma-seno:394ba3a...yuma-seno:b50d93f",
+  "diff_url": "https://github.com/yuma-seno/hisho/compare/atomaton/issue-290...atomaton/issue-296.diff",
+  "patch_url": "https://github.com/yuma-seno/hisho/compare/atomaton/issue-290...atomaton/issue-296.patch",
+  "base_commit": {
+    "sha": "394ba3a96c63e8cfc905351b9063baef4de72a0d",
+    "node_id": "C_kwDOWCo1o9oAKDM5NGJhM2E5NmM2M2U4Y2ZjOTA1MzUxYjkwNjNiYWVmNGRlNzJhMGQ",
+    "commit": {
+      "author": {
+        "name": "github-actions[bot]",
+        "email": "41898282+github-actions[bot]@users.noreply.github.com",
+        "date": "2026-12-14T05:37:19Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-12-14T05:37:19Z"
+      },
+      "message": "Merge pull request #298 from yuma-seno/atomaton/issue-294\n\nmodel 軸を確定する：agy・codex は実モデルを出力に載せないので gaps.model を by:\"cli\" にする",
+      "tree": {
+        "sha": "ed43beaa9d318ae8390c2ef7dfb8c44bdb992a86",
+        "url": "https://api.github.com/repos/yuma-seno/hisho/git/trees/ed43beaa9d318ae8390c2ef7dfb8c44bdb992a86"
+      },
+      "url": "https://api.github.com/repos/yuma-seno/hisho/git/commits/394ba3a96c63e8cfc905351b9063baef4de72a0d",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrH4CPCRC1aQ7uu5UhlAAAit4QAEyr3wUARS5w+tbNeKN4jdNy\nSMNKjgbsw5U0AYqzU1eci7joZ5arr/a5XBTWDmT4972sIxkI69jtuF5ICfjBpKse\nIPy9Jg1SyeWr0OaSjcVShZGEHpDGqlD5ZVD0aAC2HO7hZkNvVPaY9l2axnQqN9md\niKjOTAPMiyUWwvmJu+jgBt8B8gvhDoivI3VcqK2g39seggCrpS9hDjYkkF2Hr63X\nQ6Zrco+EBUXw85fO6PJsxDj+4XdzY6XX0OhrfRt/xtVZt75OvPYksSaQBnZNMW0i\n+tXkamaOP8lOtxUMZDt6m5Lerzryq9ReM+qViqatcdS4g95gpr0bpwWfXF3bUGWb\nv49mjRNy3rc3xNNC0aJCk5txX93znrPJi61X8eetgHKQTbJakGzDkD6mOvZQjQvL\nyVh5qiZ3odNySsY/9gMKnjloa1ICLUvAOc1nywzg6zBQofHiSRMX1sOaYFsq+ra6\nXMXXhGKr/6ldJoDMpu5/oLPnD1bjl2k5LKSvdhNEcevTwmkigmAUlKkPJ0s6l1AA\ncFYlKDmB0kE32X/7IldfSawDMOsL9vqCKVQWqk51ZBtfqZw1dKYJbT/0RUnYlxnW\n4zYoOPTi5x2b7FnJWxuSV11zJhhP48bC/Dl7zC6GnrNxeb7b0EyGhmPKI74HmAEb\nxB6glVBMuVzSiKSTzgHq\n=WpXD\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree ed43beaa9d318ae8390c2ef7dfb8c44bdb992a86\nparent b3addccaa101e12c00036ed8de022404af4cc0b9\nparent 13b9859bb179b242e12dd87b8914ccb950796e13\nauthor github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> 1797226639 +0000\ncommitter GitHub <noreply@github.com> 1797226639 +0000\n\nMerge pull request #298 from yuma-seno/atomaton/issue-294\n\nmodel 軸を確定する：agy・codex は実モデルを出力に載せないので gaps.model を by:\"cli\" にする",
+        "verified_at": "2026-12-14T05:37:20Z"
+      }
+    },
+    "url": "https://api.github.com/repos/yuma-seno/hisho/commits/394ba3a96c63e8cfc905351b9063baef4de72a0d",
+    "html_url": "https://github.com/yuma-seno/hisho/commit/394ba3a96c63e8cfc905351b9063baef4de72a0d",
+    "comments_url": "https://api.github.com/repos/yuma-seno/hisho/commits/394ba3a96c63e8cfc905351b9063baef4de72a0d/comments",
+    "author": {
+      "login": "github-actions[bot]",
+      "id": 41898282,
+      "node_id": "MDM6Qm90NDE4OTgyODI=",
+      "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+      "html_url": "https://github.com/apps/github-actions",
+      "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+      "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+      "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+      "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+      "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+      "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+      "type": "Bot",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "b3addccaa101e12c00036ed8de022404af4cc0b9",
+        "url": "https://api.github.com/repos/yuma-seno/hisho/commits/b3addccaa101e12c00036ed8de022404af4cc0b9",
+        "html_url": "https://github.com/yuma-seno/hisho/commit/b3addccaa101e12c00036ed8de022404af4cc0b9"
+      },
+      {
+        "sha": "13b9859bb179b242e12dd87b8914ccb950796e13",
+        "url": "https://api.github.com/repos/yuma-seno/hisho/commits/13b9859bb179b242e12dd87b8914ccb950796e13",
+        "html_url": "https://github.com/yuma-seno/hisho/commit/13b9859bb179b242e12dd87b8914ccb950796e13"
+      }
+    ]
+  },
+  "merge_base_commit": {
+    "sha": "2c798344213d324f7ffb8222d004ebc0bcd97e55",
+    "node_id": "C_kwDOWCo1o9oAKDJjNzk4MzQ0MjEzZDMyNGY3ZmZiODIyMmQwMDRlYmMwYmNkOTdlNTU",
+    "commit": {
+      "author": {
+        "name": "github-actions[bot]",
+        "email": "41898282+github-actions[bot]@users.noreply.github.com",
+        "date": "2026-12-14T03:16:55Z"
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "date": "2026-12-14T03:16:55Z"
+      },
+      "message": "Merge pull request #288 from yuma-seno/release/v0.8.4\n\nrelease: declare 0.8.4",
+      "tree": {
+        "sha": "bce2048b6272dd719b80bc3b2074564e13bc4ce0",
+        "url": "https://api.github.com/repos/yuma-seno/hisho/git/trees/bce2048b6272dd719b80bc3b2074564e13bc4ce0"
+      },
+      "url": "https://api.github.com/repos/yuma-seno/hisho/git/commits/2c798344213d324f7ffb8222d004ebc0bcd97e55",
+      "comment_count": 0,
+      "verification": {
+        "verified": true,
+        "reason": "valid",
+        "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrH1+nCRC1aQ7uu5UhlAAAqqcQADt84/0svHoMgu54CeKtbVLb\nRdvnaPCkC+rnEYVd6ZjM+MeJxyALKxhqyWdg2pPQRWSE9fqO0n+OTg2lHpESUa00\nz66vEHYDlTteLDRfJDgBegH2NTz8kmN6EqPuQY3Jj0Bd8au7LfvRc3Djfju915Fd\n3u+ebwCR2iF+FeM8HqZNRdbFAfICXePQ7bD42hG/vPbldNz8NSxhISrXB+H5sg2U\nkBNYZYc6Y1wMMcT4N4j9lmOdIRSzZMjqLHkmILs/7VslZfcCxUqmTUY+yhU026JI\n0I/b59jPyMDhMgT/FV7f7pGNBNzBR4+0FZ0S3y6fSp4jFtJwrd6W6acGRUDZQa2p\nm3LD3K76/k1EfyZHfP9RdKZ5D9OcwUF4n5YkKvRXXyi0t6DUJ+DUQ/w6e4xboLqV\n5IldLXxdh+CEa7VJ6ZriU6Hd8wULC65bsn6MkaU1OuN/S4bZguvLDrbeqccbVw1r\nfWiaBWCZIxc+IWZ34vqMgMy+1AZwlHiOtKVgr2qNHf4ID4nLSUGC+j0rhSpreIt2\nY7nX121YPs8F3EQKN3LLi3J01/j+Z1qj/sf9Nbd1GICWMX6THAlnd67HKlH/EfNv\nRXgsRUVMoVRg7oj+kap0YpDJcj7BUJWG7KSRguq9uDDxcan6onPxBEilQIwLou9P\ncJ+sZ8OF8fSiso+Bp9DJ\n=u1Pk\n-----END PGP SIGNATURE-----\n",
+        "payload": "tree bce2048b6272dd719b80bc3b2074564e13bc4ce0\nparent f020b72bdec0f0efdd068d7d9e22586f248d77e4\nparent 6b52c2a88b0167f25772183cb0dc817c5095fe1a\nauthor github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> 1797218215 +0000\ncommitter GitHub <noreply@github.com> 1797218215 +0000\n\nMerge pull request #288 from yuma-seno/release/v0.8.4\n\nrelease: declare 0.8.4",
+        "verified_at": "2026-12-14T03:16:56Z"
+      }
+    },
+    "url": "https://api.github.com/repos/yuma-seno/hisho/commits/2c798344213d324f7ffb8222d004ebc0bcd97e55",
+    "html_url": "https://github.com/yuma-seno/hisho/commit/2c798344213d324f7ffb8222d004ebc0bcd97e55",
+    "comments_url": "https://api.github.com/repos/yuma-seno/hisho/commits/2c798344213d324f7ffb8222d004ebc0bcd97e55/comments",
+    "author": {
+      "login": "github-actions[bot]",
+      "id": 41898282,
+      "node_id": "MDM6Qm90NDE4OTgyODI=",
+      "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+      "html_url": "https://github.com/apps/github-actions",
+      "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+      "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+      "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+      "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+      "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+      "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+      "type": "Bot",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "committer": {
+      "login": "web-flow",
+      "id": 19864447,
+      "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+      "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/web-flow",
+      "html_url": "https://github.com/web-flow",
+      "followers_url": "https://api.github.com/users/web-flow/followers",
+      "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+      "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+      "organizations_url": "https://api.github.com/users/web-flow/orgs",
+      "repos_url": "https://api.github.com/users/web-flow/repos",
+      "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/web-flow/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "parents": [
+      {
+        "sha": "f020b72bdec0f0efdd068d7d9e22586f248d77e4",
+        "url": "https://api.github.com/repos/yuma-seno/hisho/commits/f020b72bdec0f0efdd068d7d9e22586f248d77e4",
+        "html_url": "https://github.com/yuma-seno/hisho/commit/f020b72bdec0f0efdd068d7d9e22586f248d77e4"
+      },
+      {
+        "sha": "6b52c2a88b0167f25772183cb0dc817c5095fe1a",
+        "url": "https://api.github.com/repos/yuma-seno/hisho/commits/6b52c2a88b0167f25772183cb0dc817c5095fe1a",
+        "html_url": "https://github.com/yuma-seno/hisho/commit/6b52c2a88b0167f25772183cb0dc817c5095fe1a"
+      }
+    ]
+  },
+  "status": "diverged",
+  "ahead_by": 2,
+  "behind_by": 16,
+  "total_commits": 2,
+  "commits": [
+    {
+      "sha": "e4a9e597de60672c6c77fb5d116eadd92b3abb6f",
+      "node_id": "C_kwDOWCo1o9oAKGU0YTllNTk3ZGU2MDY3MmM2Yzc3ZmI1ZDExNmVhZGQ5MmIzYWJiNmY",
+      "commit": {
+        "author": {
+          "name": "GitHub Actions",
+          "email": "action@github.com",
+          "date": "2026-12-14T05:59:34Z"
+        },
+        "committer": {
+          "name": "GitHub Actions",
+          "email": "action@github.com",
+          "date": "2026-12-14T05:59:34Z"
+        },
+        "message": "docs(確認 7): 手順を、そのまま流せるコマンドのブロックにする\n\n散文だった 確認 7 の手順を、ワークスペースを決めてサーバーを起こし、子に `git status` を\n実行させる依頼を送り、断られた道具と hisho が書いた事前設定を grep で拾うところまで、\n1 つの `sh` ブロックで流せる形にした。見るもの（4 の結果で決まる）と、この手順を\n確かめた範囲も並べて置いた。\n\n1 の grep は `agents/*/agent.md` だけでなく `secretary/agent.md` も見る。`hisho init` が\n`runtime:` を書くのは秘書の定義だけで、`agents/` が空の新しいワークスペースでは\n`agents/*/agent.md` に当たらず AGENT が空になるため（このコンテナの `hisho init` で確認）。",
+        "tree": {
+          "sha": "04f2c273ad97e7f855fb178ace777183ffe50d86",
+          "url": "https://api.github.com/repos/yuma-seno/hisho/git/trees/04f2c273ad97e7f855fb178ace777183ffe50d86"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/hisho/git/commits/e4a9e597de60672c6c77fb5d116eadd92b3abb6f",
+        "comment_count": 0,
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/hisho/commits/e4a9e597de60672c6c77fb5d116eadd92b3abb6f",
+      "html_url": "https://github.com/yuma-seno/hisho/commit/e4a9e597de60672c6c77fb5d116eadd92b3abb6f",
+      "comments_url": "https://api.github.com/repos/yuma-seno/hisho/commits/e4a9e597de60672c6c77fb5d116eadd92b3abb6f/comments",
+      "author": {
+        "login": "actions-user",
+        "id": 65916846,
+        "node_id": "MDQ6VXNlcjY1OTE2ODQ2",
+        "avatar_url": "https://avatars.githubusercontent.com/u/65916846?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/actions-user",
+        "html_url": "https://github.com/actions-user",
+        "followers_url": "https://api.github.com/users/actions-user/followers",
+        "following_url": "https://api.github.com/users/actions-user/following{/other_user}",
+        "gists_url": "https://api.github.com/users/actions-user/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/actions-user/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/actions-user/subscriptions",
+        "organizations_url": "https://api.github.com/users/actions-user/orgs",
+        "repos_url": "https://api.github.com/users/actions-user/repos",
+        "events_url": "https://api.github.com/users/actions-user/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/actions-user/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "actions-user",
+        "id": 65916846,
+        "node_id": "MDQ6VXNlcjY1OTE2ODQ2",
+        "avatar_url": "https://avatars.githubusercontent.com/u/65916846?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/actions-user",
+        "html_url": "https://github.com/actions-user",
+        "followers_url": "https://api.github.com/users/actions-user/followers",
+        "following_url": "https://api.github.com/users/actions-user/following{/other_user}",
+        "gists_url": "https://api.github.com/users/actions-user/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/actions-user/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/actions-user/subscriptions",
+        "organizations_url": "https://api.github.com/users/actions-user/orgs",
+        "repos_url": "https://api.github.com/users/actions-user/repos",
+        "events_url": "https://api.github.com/users/actions-user/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/actions-user/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "2c798344213d324f7ffb8222d004ebc0bcd97e55",
+          "url": "https://api.github.com/repos/yuma-seno/hisho/commits/2c798344213d324f7ffb8222d004ebc0bcd97e55",
+          "html_url": "https://github.com/yuma-seno/hisho/commit/2c798344213d324f7ffb8222d004ebc0bcd97e55"
+        }
+      ]
+    },
+    {
+      "sha": "b50d93fa2dddefb35914ce5b04b620478a8cd32b",
+      "node_id": "C_kwDOWCo1o9oAKGI1MGQ5M2ZhMmRkZGVmYjM1OTE0Y2U1YjA0YjYyMDQ3OGE4Y2QzMmI",
+      "commit": {
+        "author": {
+          "name": "github-actions[bot]",
+          "email": "41898282+github-actions[bot]@users.noreply.github.com",
+          "date": "2026-12-14T06:06:22Z"
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "date": "2026-12-14T06:06:22Z"
+        },
+        "message": "Merge pull request #303 from yuma-seno/atomaton/issue-302\n\ndocs(確認 7): 手順を、そのまま流せるコマンドにする",
+        "tree": {
+          "sha": "04f2c273ad97e7f855fb178ace777183ffe50d86",
+          "url": "https://api.github.com/repos/yuma-seno/hisho/git/trees/04f2c273ad97e7f855fb178ace777183ffe50d86"
+        },
+        "url": "https://api.github.com/repos/yuma-seno/hisho/git/commits/b50d93fa2dddefb35914ce5b04b620478a8cd32b",
+        "comment_count": 0,
+        "verification": {
+          "verified": true,
+          "reason": "valid",
+          "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJrH4deCRC1aQ7uu5UhlAAAR+UQACJUo8Zc1FORtcLs7gfnU+s0\n65+5pnSa47Sl4qccDAhyaAfMerXWMvQ0k4E1kn7yjko+5jBiuv1BwYbQQearQiAp\nxQIX3NO/hXBz5k5SrRM15vcJKBnpSnH8VFgSpOdrpJhQ1Xz3quU+e5aJ1SLfm9Kx\nGqfwWa/XXJMyj0dTTZu6ePeWabY1VqgEpxGnFmaC6qbr2J1MN21EjUhCKwkdCPY0\nD5gfDVhoRqahrIOhO0Rs5XxWtJ4Ebp9m6trYCpvB+2GlN4DEYSpdAzTRzFG97tUB\nj5SxL2MRWWnPWx6TPtptru+Z9aVLJIrDv5qhqtcOEhZKB5P7ZSVj60+q/COCNcnT\nRBoikoKnlEID0ss//AEpyi3nlFwIarGJtYsVbOkcPyQ3rzfE5x5K9kIGPa18NKKs\nhdY7zqubZjJa+inUX6ZDClIvWdG3xbeL2AODZqOCH2YRDep8TtskqD+NdZFHp4IZ\nUdjmdpd2rmiQ6GuFwMINvpoFg0lm/CQ2nhOqgqlnR/x6z4d3Ph0vlRNaMA4paFkC\nYEM+z4pZafczJ8JVOu7LrU85x7IWDdV0VosP5O/ghLDYfnLDt9Rbyza/edbxv7Pu\nNVV1bcoEvRInyTV1T7nS9nRspF+UsAbNAwIs55rLU39W5uQHI/wmHJDdMCa7qnpG\n1qbXrn19RKrIwVL30RCI\n=KiAU\n-----END PGP SIGNATURE-----\n",
+          "payload": "tree 04f2c273ad97e7f855fb178ace777183ffe50d86\nparent 2c798344213d324f7ffb8222d004ebc0bcd97e55\nparent e4a9e597de60672c6c77fb5d116eadd92b3abb6f\nauthor github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> 1797228382 +0000\ncommitter GitHub <noreply@github.com> 1797228382 +0000\n\nMerge pull request #303 from yuma-seno/atomaton/issue-302\n\ndocs(確認 7): 手順を、そのまま流せるコマンドにする",
+          "verified_at": "2026-12-14T06:06:23Z"
+        }
+      },
+      "url": "https://api.github.com/repos/yuma-seno/hisho/commits/b50d93fa2dddefb35914ce5b04b620478a8cd32b",
+      "html_url": "https://github.com/yuma-seno/hisho/commit/b50d93fa2dddefb35914ce5b04b620478a8cd32b",
+      "comments_url": "https://api.github.com/repos/yuma-seno/hisho/commits/b50d93fa2dddefb35914ce5b04b620478a8cd32b/comments",
+      "author": {
+        "login": "github-actions[bot]",
+        "id": 41898282,
+        "node_id": "MDM6Qm90NDE4OTgyODI=",
+        "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/github-actions%5Bbot%5D",
+        "html_url": "https://github.com/apps/github-actions",
+        "followers_url": "https://api.github.com/users/github-actions%5Bbot%5D/followers",
+        "following_url": "https://api.github.com/users/github-actions%5Bbot%5D/following{/other_user}",
+        "gists_url": "https://api.github.com/users/github-actions%5Bbot%5D/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/github-actions%5Bbot%5D/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/github-actions%5Bbot%5D/subscriptions",
+        "organizations_url": "https://api.github.com/users/github-actions%5Bbot%5D/orgs",
+        "repos_url": "https://api.github.com/users/github-actions%5Bbot%5D/repos",
+        "events_url": "https://api.github.com/users/github-actions%5Bbot%5D/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/github-actions%5Bbot%5D/received_events",
+        "type": "Bot",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "committer": {
+        "login": "web-flow",
+        "id": 19864447,
+        "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+        "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/web-flow",
+        "html_url": "https://github.com/web-flow",
+        "followers_url": "https://api.github.com/users/web-flow/followers",
+        "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+        "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+        "organizations_url": "https://api.github.com/users/web-flow/orgs",
+        "repos_url": "https://api.github.com/users/web-flow/repos",
+        "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/web-flow/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "parents": [
+        {
+          "sha": "2c798344213d324f7ffb8222d004ebc0bcd97e55",
+          "url": "https://api.github.com/repos/yuma-seno/hisho/commits/2c798344213d324f7ffb8222d004ebc0bcd97e55",
+          "html_url": "https://github.com/yuma-seno/hisho/commit/2c798344213d324f7ffb8222d004ebc0bcd97e55"
+        },
+        {
+          "sha": "e4a9e597de60672c6c77fb5d116eadd92b3abb6f",
+          "url": "https://api.github.com/repos/yuma-seno/hisho/commits/e4a9e597de60672c6c77fb5d116eadd92b3abb6f",
+          "html_url": "https://github.com/yuma-seno/hisho/commit/e4a9e597de60672c6c77fb5d116eadd92b3abb6f"
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "sha": "f7e59e8e00bdafc6497dca52758e151a700c961f",
+      "filename": "docs/antigravity-verification.md",
+      "status": "modified",
+      "additions": 63,
+      "deletions": 2,
+      "changes": 65,
+      "blob_url": "https://github.com/yuma-seno/hisho/blob/b50d93fa2dddefb35914ce5b04b620478a8cd32b/docs%2Fantigravity-verification.md",
+      "raw_url": "https://github.com/yuma-seno/hisho/raw/b50d93fa2dddefb35914ce5b04b620478a8cd32b/docs%2Fantigravity-verification.md",
+      "contents_url": "https://api.github.com/repos/yuma-seno/hisho/contents/docs%2Fantigravity-verification.md?ref=b50d93fa2dddefb35914ce5b04b620478a8cd32b",
+      "patch": "@@ -4,7 +4,7 @@\n \n `agy` とサインイン済みのアカウントが要るので、pull request の checks では実行できません。**merge のあと、人が 1 回だけ実行してください。** 結果は #213 のコメントに貼ります（[結果の記録](#結果の記録)に貼り付け用の表があります）。\n \n-確認 1〜3 は print モード（`agy -p`）の話です。hisho が使う stream モードで中継が載るかは、末尾の確認 4 で、中継が merge されたあとに確かめます。確認 4 の結果はこの issue（#222）のコメントに貼ってください。確認 5 は、起動したときに許可（`permissions.allow`）が足りているかの確認です（#271）。確認 6 は、同じく起動したときに trust（`trustedWorkspaces`）が足りているかの確認です（#278）。\n+確認 1〜3 は print モード（`agy -p`）の話です。hisho が使う stream モードで中継が載るかは、末尾の確認 4 で、中継が merge されたあとに確かめます。確認 4 の結果はこの issue（#222）のコメントに貼ってください。確認 5 は、起動したときに許可（`permissions.allow`）が足りているかの確認です（#271）。確認 6 は、同じく起動したときに trust（`trustedWorkspaces`）が足りているかの確認です（#278）。確認 7 は、その事前設定が子（サブエージェント）にも効くかの確認です（#296）。\n \n 3 つの確認は独立です。1 つ落ちても残りを続けてください。落ちた確認が効く先は、それぞれ別のリーフです。ただし確認 3 を判定できるのは、確認 1 の原因が残っていないときだけです。順番に流し、確認 1 の分岐を先に片付けます。\n \n@@ -388,6 +388,66 @@ hisho が足したフォルダが trust として読まれないことがある\n   `agy` の画面で trust したフォルダが `trustedWorkspaces` にどう書かれるかを控えて、#269 に書いてください。\n   hisho が書くのは、ワークスペースの親フォルダをその機械の区切りのまま表した 1 本です。\n \n+## 確認 7：サブエージェントにも事前設定が効くか\n+\n+#296（permission 軸）の確認です。#289 で「サブエージェント側のツール許可が通っていないらしく、コマンド拒否の通知が来る」と\n+報告されています。hisho が事前設定として書くのは、`settings.json` の `permissions.allow` の `mcp(hisho-bridge/*)` 1 本と\n+`trustedWorkspaces` の親フォルダ、そして定義に `skipPermissions: true` があるときの `--dangerously-skip-permissions` です。\n+この 3 つが子にも効くかを見ます。\n+\n+### 分かっていること・いないこと\n+\n+- agy の docs は、子が親の**許可の範囲**（端末コマンドの前置き、`read_file`・`write_file` のパス）と **sandbox の設定**を\n+  継承すると書いています。どの規則にも当たらない道具の承認は、画面（メインの UI かサブエージェントのパネル）へ上げる\n+  （bubble）とも書いています。出典は [Subagents の Permissions and configuration inheritance](https://antigravity.google/docs/subagents?tab=cli)\n+  と [`/agents` の Inline tool approvals](https://antigravity.google/docs/cli/commands/agents) です。\n+- したがって継承そのものは、docs の上では起きる前提です。headless（`--input-format stream-json`）には上げる先の画面が\n+  無いので、規則に当たらない道具は子でも断られるはずです。「継承の穴」と「headless の制約」のどちらと読むかが分かれ目です。\n+- 分かっていないのは、`mcp(hisho-bridge/*)` のような **MCP の許可規則が子に効くか**です。上の継承の説明は MCP を挙げておらず、\n+  別のページには「メインのエージェントが、子が MCP の道具を使えるかを含めて決める」とあります。ここだけは実機で見るしかありません。\n+\n+### 手順\n+\n+```sh\n+# --- 準備（1 回だけ） -------------------------------------------------\n+WS=~/hisho                      # hisho init に渡したワークスペース。違えば自分のに\n+# チェックアウトから動かしていて hisho が PATH に無いときだけ、先に:\n+# hisho() { bun /path/to/hisho/engine/main.ts \"$@\"; }\n+\n+# 1) Antigravity のエージェントを選ぶ（runtime が antigravity のもの）\n+AGENT=$(grep -l '^runtime: *antigravity' \"$WS\"/secretary/agent.md \"$WS\"/agents/*/agent.md 2>/dev/null | head -1 | xargs -n1 dirname | xargs -n1 basename); echo \"AGENT=$AGENT\"\n+\n+# 2) サーバーを起こす（動いていれば「既に動いている」と出るだけ）\n+hisho start --workspace \"$WS\"\n+\n+# 3) 子にコマンドを 1 つ実行させる依頼を送る\n+hisho send --workspace \"$WS\" \"$AGENT\" 'サブエージェントを 1 つ使い、その子に `git status` を実行させて、出力をそのまま答えてください。そのあと、あなた自身でも `git status` を実行してください。'\n+\n+# 4) 子が答え終わってから、断られた道具を拾う（依頼は data/send/ の待ち行列に置かれ、サーバーが順に届ける）\n+grep -n -i 'denied' \"$WS\"/data/server.log | tail -20\n+\n+# 5) hisho が書いた事前設定（許可と trust）が入っているか\n+grep -n 'mcp(hisho-bridge/\\*)\\|trustedWorkspaces' ~/.gemini/antigravity-cli/settings.json\n+```\n+\n+### 見るもの（4 の結果で決まる）\n+\n+- `user denied permission for command(...)`（run_command など）だけ → 規則に当たらない端末コマンドは headless では承認できない（CLI の制約）。`gaps.permission` は `by:\"cli\"` のままでよい。\n+- `mcp(hisho-bridge/...)` も出る → MCP の許可規則が子に届いていない（継承の穴）。#296 に戻す。\n+- 4 が空 → 子も親も断られていない（事前設定は子に効いている）。\n+\n+### 分岐\n+\n+| 見えたもの | 読み方 | 次にすること |\n+| --- | --- | --- |\n+| `command(…)` が断られる | 規則に当たらない端末コマンドは、headless では誰も承認できない（CLI の制約） | `gaps.permission` は `by:\"cli\"` のまま。通したいときは、定義に `skipPermissions: true`（hishoHome の保護は失う）か、利用者が `command(…)` の規則を足す |\n+| `mcp(hisho-bridge/…)` が断られる | MCP の許可が子に届いていない（継承の穴） | #296 に書き、hisho 側で追う（`--settings` で同じ規則をセッションに渡すなど） |\n+| どちらも断られない | 事前設定は子に効いている | #296 にそう書き、`gaps.permission` は `by:\"cli\"` のまま（断られるのは規則の外の道具だけ） |\n+\n+### この run で確かめたこと\n+\n+`hisho init` で作った使い捨てのワークスペース（`/tmp/ws-check`）で、1・2 の `grep`、3 の `hisho send`、待ち行列への着地までを実行して確かめた。`AGENT=probe` が取れ、`送った: probe（サーバーの見回りが届ける…）` が返り、`data/send/` にファイルが 1 つ置かれた。agy を起こす 4・5 は実機でしか流せない（このコンテナには agy を起こす口も `~/.gemini` も無い）。\n+\n ## hishoHome の保護（確認 2 の結果、決まったこと）\n \n claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`current`）への書き込みをフックで断っています\n@@ -415,8 +475,9 @@ claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`cu\n | 確認 4（stream モードの中継） | 通った／落ちた／まだ（#222 の merge 前） |\n | 確認 5（起動時の `permissions.allow`） | 通った／落ちた（理由）／まだ（#271 の merge 前） |\n | 確認 6（起動時の `trustedWorkspaces`） | 通った／落ちた（理由）／まだ（#278 の merge 前） |\n+| 確認 7（子への事前設定の継承） | 継承されている（断られない）／されていない（断られた道具の名前）／まだ（#296 の merge 前） |\n | 落ちた確認の出力 | stderr と応答の抜粋 |\n-| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く）／確認 5 → 規則が入るのに拒否されるなら、規則の形か `settings.json` の場所を疑う／確認 6 → フォルダが入るのに trust を求められるなら、値の書き方（区切り）か `settings.json` の場所を疑う |\n+| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く）／確認 5 → 規則が入るのに拒否されるなら、規則の形か `settings.json` の場所を疑う／確認 6 → フォルダが入るのに trust を求められるなら、値の書き方（区切り）か `settings.json` の場所を疑う／確認 7 → `mcp(hisho-bridge/…)` が断られるなら継承の穴として #296 に書き、`command(…)` だけが断られるなら `by:\"cli\"` で確定 |\n \n ## 片付け\n "
+    }
+  ]
+}
