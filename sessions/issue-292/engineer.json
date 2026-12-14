@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #292: RuntimeDriver の capabilities 型と3アダプタの宣言、registerDriver 検査・テストを追加する（挙動変更なし）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #290\n\n**Sub-issue of:** #290（RuntimeDriver 契約の再定義）／親Issue #289\n\narchitect の決定（#290 スレッドのコメント「`RuntimeDriver` に必須の `capabilities` を足す…」）のうち、**挙動を一切変えない**基盤部分を実装する。UI表示・軸ごとの機能達成は兄弟Issueが担当する。\n\n## スコープ\n1. `engine/lib/core/ports.ts` に型を足す:\n   - `type CapabilityAxis = \"model\" | \"subagents\" | \"permission\" | \"usage\"`\n   - `interface RuntimeCapabilities { model: \"actual\" | \"requested\"; subagents: \"separated\" | \"unseparated\"; permission: \"interactive\" | \"preapproved\"; usage: { tokens: boolean; cost: boolean }; gaps?: Partial<Record<CapabilityAxis, { by: \"cli\" | \"hisho\"; text: string }>> }`\n   - `RuntimeDriver` に必須 `readonly capabilities: RuntimeCapabilities` を追加（省略不可＝コンパイルで強制）\n2. 3アダプタ（`adapters/claude-code`, `adapters/antigravity`, `adapters/codex`）に `capabilities` を宣言する。値は**現状どおり**（claude-code: actual/separated/interactive/tokens+cost、antigravity・codex: requested/unseparated/preapproved/tokensのみ）。`gaps` は現状の未達に理由を書く。agy の model・subagents は「CLIが実際に出すか未確認」なので暫定 `by:\"hisho\"`、text に未確認であることを書く（後続Issueが確定させる）。\n3. `engine/lib/app/session.ts` の `registerDriver`（:67 付近）に検査を追加: 最上位でない軸に `gaps` が無ければ投げる。起動時に各実行体の軸と gaps を1行ずつ `log` に出す。\n4. `engine/test` に、3ドライバを最小依存で組み、同じ検査を通すテストを追加（新プロバイダのチェックリスト）。文書には書かない。\n\n## 拘束\n- このIssueでは挙動・UIを変えない。`view.ts`/`state.js` への変更は禁止。\n- `delivery.test.ts` と `delivery-settle.test.ts` の偽ドライバは `capabilities` が必要になる。`RuntimeDriver` を型に使う他のテストは grep で確認して直す（architect は grep しただけで全列挙はしていない）。\n- `usage` 軸は `usage?` メソッドの有無で利用枠を決める現行の仕組みを維持（二重宣言しない）。#291 の結果が出るまではこの形で固定。\n- 設計の根拠・棄てた案は #290 の architect コメントを参照。\n\n## 受け入れ基準\n- `tsc` / 既存テストが通る。\n- `registerDriver` が gaps 無しの非最上位宣言を拒否することを示すテストが通る。\n- 3ドライバが検査を通って起動する（軸と gaps がログに出る）。\n\n## 完了条件（close条件）\n本Issueのブランチ上で: (a) 型・宣言・検査・テストがコミット済みで既存テスト含め緑、(b) `view.ts`/`state.js`/各アダプタの動作コードに差分がない（capabilities 宣言は除く）、の2点が PR のヘッドで確認できたとき、作成者が閉じる。",
+      "content": "Issue #292: RuntimeDriver の capabilities 型と3アダプタの宣言、registerDriver 検査・テストを追加する（挙動変更なし）\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #290\n\n**Sub-issue of:** #290（RuntimeDriver 契約の再定義）／親Issue #289\n\narchitect の決定（#290 スレッドのコメント「`RuntimeDriver` に必須の `capabilities` を足す…」）のうち、**挙動を一切変えない**基盤部分を実装する。UI表示・軸ごとの機能達成は兄弟Issueが担当する。\n\n## スコープ\n1. `engine/lib/core/ports.ts` に型を足す:\n   - `type CapabilityAxis = \"model\" | \"subagents\" | \"permission\" | \"usage\"`\n   - `interface RuntimeCapabilities { model: \"actual\" | \"requested\"; subagents: \"separated\" | \"unseparated\"; permission: \"interactive\" | \"preapproved\"; usage: { tokens: boolean; cost: boolean }; gaps?: Partial<Record<CapabilityAxis, { by: \"cli\" | \"hisho\"; text: string }>> }`\n   - `RuntimeDriver` に必須 `readonly capabilities: RuntimeCapabilities` を追加（省略不可＝コンパイルで強制）\n2. 3アダプタ（`adapters/claude-code`, `adapters/antigravity`, `adapters/codex`）に `capabilities` を宣言する。値は**現状どおり**（claude-code: actual/separated/interactive/tokens+cost、antigravity・codex: requested/unseparated/preapproved/tokensのみ）。`gaps` は現状の未達に理由を書く。agy の model・subagents は「CLIが実際に出すか未確認」なので暫定 `by:\"hisho\"`、text に未確認であることを書く（後続Issueが確定させる）。\n3. `engine/lib/app/session.ts` の `registerDriver`（:67 付近）に検査を追加: 最上位でない軸に `gaps` が無ければ投げる。起動時に各実行体の軸と gaps を1行ずつ `log` に出す。\n4. `engine/test` に、3ドライバを最小依存で組み、同じ検査を通すテストを追加（新プロバイダのチェックリスト）。文書には書かない。\n\n## 拘束\n- このIssueでは挙動・UIを変えない。`view.ts`/`state.js` への変更は禁止。\n- `delivery.test.ts` と `delivery-settle.test.ts` の偽ドライバは `capabilities` が必要になる。`RuntimeDriver` を型に使う他のテストは grep で確認して直す（architect は grep しただけで全列挙はしていない）。\n- `usage` 軸は `usage?` メソッドの有無で利用枠を決める現行の仕組みを維持（二重宣言しない）。#291 の結果が出るまではこの形で固定。\n- 設計の根拠・棄てた案は #290 の architect コメントを参照。\n\n## 受け入れ基準\n- `tsc` / 既存テストが通る。\n- `registerDriver` が gaps 無しの非最上位宣言を拒否することを示すテストが通る。\n- 3ドライバが検査を通って起動する（軸と gaps がログに出る）。\n\n## 完了条件（close条件）\n本Issueのブランチ上で: (a) 型・宣言・検査・テストがコミット済みで既存テスト含め緑、(b) `view.ts`/`state.js`/各アダプタの動作コードに差分がない（capabilities 宣言は除く）、の2点が PR のヘッドで確認できたとき、作成者が閉じる。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-14T04:38:25Z",
@@ -1129,11 +1129,11 @@
           }
         }
       ],
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7687841524,
-        "agent": "engineer"
-      }
+        "agent": "engineer",
+        "github_comment_id": 7687935527
+      },
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -1460,16 +1460,181 @@
       "role": "tool",
       "content": "{\"number\":297,\"url\":\"https://github.com/yuma-seno/hisho/pull/297\",\"base\":\"atomaton/issue-290\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-8a95a4fd4aa9962e"
+    },
+    {
+      "role": "user",
+      "content": "PR #297: 実行体の capabilities を必須にし、登録時に未達の理由を確かめる（挙動変更なし）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #292\n\n/reviewer\n\nPart of #292\n## 何を変えたか\n\n`RuntimeDriver` に必須の `capabilities` を足し、3 つの実行体が現状の能力を申告するようにしました。**表示も挙動も変えていません**（`web/view.ts`・`public/js/state.js`・各アダプタの動作コードは無変更。アダプタの差分は `capabilities` ブロックの追加だけです）。\n\n- `engine/lib/core/ports.ts`: `CapabilityAxis`・`RuntimeCapabilities` を追加し、`RuntimeDriver.capabilities` を必須にしました。4 軸は `model`（actual / requested）・`subagents`（separated / unseparated）・`permission`（interactive / preapproved）・`usage`（tokens・cost。利用枠は従来どおり `usage?` の有無で決め、二重に宣言しません）。最上位でない軸には `gaps`（`by: \"cli\" | \"hisho\"` と理由）を書かせます。\n- `engine/lib/app/session.ts`: `registerDriver` が、最上位でない軸に理由（`gaps[軸].text`）が無ければ**登録を断る**ようにしました。通った実行体は、軸と未達の理由を起動のたびに 1 行ログに出します（`[実行体] codex: model=requested … / 未達 model（hisho: …） …`）。\n- 3 アダプタの申告は #290 の暫定表どおりです。claude-code は 4 軸とも最上位で `gaps` なし、antigravity・codex は requested / unseparated / preapproved / tokens のみで、4 軸すべてに理由を書いています。`model`・`subagents` は CLI が実際にそう出力するか確かめていないので `by: \"hisho\"` のまま（#294・#295 で確定）、`permission`・`usage` は `by: \"cli\"`（`usage` は #291 の結果で確定）です。\n- `engine/test/capabilities.test.ts`（新規）: 3 実行体を最小の依存で組んで同じ検査を通し、ログの行まで確かめます。あわせて、(a) 理由の無い非最上位の申告が 4 軸ぶん断られること、(b) 理由が別の軸にしか無ければその軸の分だけ断ること、(c) 理由を書けば通ること、を確かめます。新しい実行体を足すときのチェックリストを兼ねます。\n- `engine/test/delivery.test.ts`・`delivery-settle.test.ts` の偽ドライバに `capabilities`（4 軸とも最上位）を足しました。`RuntimeDriver` を型に使うテストは grep で探して、この 2 つだけでした。\n\n## 確かめたこと\n\n- CI と同じ形の `bun test --isolate`（Edge を起こす試験と e2e を除く除外指定も同じ）: **2349 pass / 30 skip / 0 fail**（2379 tests, 131 files）。\n- 型: リポジトリに `tsconfig.json` が無く、`tsc` を流すチェックも CI に無いため、`bun x tsc --noEmit --strict --skipLibCheck …` を変更した 8 ファイルに対して流しました。出たのは変更前から在る 3 件だけで、今回の差分による新しい型エラーはありません（`engine/lib/os/proc.ts:106` の Bun の型、`delivery.test.ts:124` と `delivery-settle.test.ts:85` の `launchSpec` に `hishoHome` が無い件）。\n\n## 人が確かめること\n\n- 実機の起動ログに `[実行体] claude-code: …` / `[実行体] antigravity: …` / `[実行体] codex: …` の 3 行が出ること（この PR のテストは `registerDriver` を直接呼んで確かめており、`boot/wire.ts` を通した起動は確かめていません）。\n- antigravity・codex の `gaps.model`・`gaps.subagents` の `by: \"hisho\"` は未確認の暫定です。CLI が実モデルや子の発言を出力に載せると分かれば、#294・#295 で値と `by` を書き換えます（型は変わりません）。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49213752922)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T04:42:31Z",
+        "event_type": "pr_opened",
+        "id": "pr-297",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T04:46:35Z",
+        "event_type": "issue_comment",
+        "id": 7687910923,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts\nindex 5f2cf4de..554b26d0 100644\n--- a/engine/lib/adapters/antigravity/driver.ts\n+++ b/engine/lib/adapters/antigravity/driver.ts\n@@ -300,6 +300,19 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {\n   const pathOf = (id: string) => findTranscript(deps.homes(), id);\n   return {\n     id: \"antigravity\",\n+    // #290 の暫定表。agy が実モデルや子の発言を出力に載せているかは確かめていないので、その 2 軸は by を hisho のまま置く\n+    capabilities: {\n+      model: \"requested\",\n+      subagents: \"unseparated\",\n+      permission: \"preapproved\",\n+      usage: { tokens: true, cost: false },\n+      gaps: {\n+        model: { by: \"hisho\", text: \"要求したモデルをそのまま返している（agy が実モデルを出力に載せるかは未確認。#294 で確かめる）\" },\n+        subagents: { by: \"hisho\", text: \"会話ファイルで子の発言を本体と分けていない（agy が分けられる形で出すかは未確認。#295 で確かめる）\" },\n+        permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。子への継承は #296 で確かめる\" },\n+        usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\" },\n+      },\n+    },\n     preflight() {\n       const r = find();\n       return r.ok ? { ok: true } : { ok: false, message: r.message };\ndiff --git a/engine/lib/adapters/claude-code/driver.ts b/engine/lib/adapters/claude-code/driver.ts\nindex 117f0d8b..f3754994 100644\n--- a/engine/lib/adapters/claude-code/driver.ts\n+++ b/engine/lib/adapters/claude-code/driver.ts\n@@ -267,6 +267,8 @@ export function claudeDriver(deps: ClaudeDeps): RuntimeDriver {\n   const marks = new Map<string, Marks>();\n   return {\n     id: \"claude-code\",\n+    // 4 軸とも最上位（実モデルを報告・子の発言を分ける・許可のカードを出す・トークンと金額を持つ）ので gaps は無い\n+    capabilities: { model: \"actual\", subagents: \"separated\", permission: \"interactive\", usage: { tokens: true, cost: true } },\n     preflight() {\n       const cl = find();\n       return !cl.ok ? { ok: false, message: cl.message } : { ok: true };\ndiff --git a/engine/lib/adapters/codex/driver.ts b/engine/lib/adapters/codex/driver.ts\nindex 01a323cf..cd9e4eec 100644\n--- a/engine/lib/adapters/codex/driver.ts\n+++ b/engine/lib/adapters/codex/driver.ts\n@@ -339,6 +339,19 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {\n   const pathOf = (id: string) => findTranscript(deps.homes(), id);\n   return {\n     id: \"codex\",\n+    // #290 の暫定表。codex が実モデルや子の発言を出力に載せているかは確かめていないので、その 2 軸は by を hisho のまま置く\n+    capabilities: {\n+      model: \"requested\",\n+      subagents: \"unseparated\",\n+      permission: \"preapproved\",\n+      usage: { tokens: true, cost: false },\n+      gaps: {\n+        model: { by: \"hisho\", text: \"要求したモデルをそのまま返している（codex が実モデルを出力に載せるかは未確認。#294 で確かめる）\" },\n+        subagents: { by: \"hisho\", text: \"会話ファイルで子の発言を本体と分けていない（codex が分けられる形で出すかは未確認。#295 で確かめる）\" },\n+        permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\"approve\\\" と yolo・sandbox の設定で通す\" },\n+        usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\" },\n+      },\n+    },\n     preflight() {\n       const r = find();\n       return r.ok ? { ok: true } : { ok: false, message: r.message };\ndiff --git a/engine/lib/app/session.ts b/engine/lib/app/session.ts\nindex 2b156020..d214329a 100644\n--- a/engine/lib/app/session.ts\n+++ b/engine/lib/app/session.ts\n@@ -7,7 +7,7 @@ import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type Deli\n import { serverNote, wrap } from \"../core/envelope.ts\";\n import { Emitter } from \"../core/events.ts\";\n import { PermissionBook, type Pending } from \"../core/permission.ts\";\n-import type { CoreEvent, RuntimeDriver, RuntimeHost, UsageWindow } from \"../core/ports.ts\";\n+import type { CapabilityAxis, CoreEvent, RuntimeCapabilities, RuntimeDriver, RuntimeHost, UsageWindow } from \"../core/ports.ts\";\n import type { DefReader } from \"../core/agent-types.ts\";\n import { changed } from \"../web/hub.ts\";\n import { appHome } from \"../os/app-home.ts\";\n@@ -64,9 +64,29 @@ function appendFor(s: Sess, def: Agent) {\n \n // 使える実行体（定義の読み方と対で登録する）。会話は、作った実行体（控えの runtime）のドライバーで確かめる。省略は既定（claude-code）\n const drivers = new Map<string, RuntimeDriver>();\n+\n+// 能力の軸のうち最上位（Claude Code と同じ）でないものと、その申告された理由。値の良し悪しは各実行体の申告どおりで、ここでは最上位だけを知る\n+function weakAxes(c: RuntimeCapabilities) {\n+  const weak: CapabilityAxis[] = [];\n+  if (c.model !== \"actual\") weak.push(\"model\");\n+  if (c.subagents !== \"separated\") weak.push(\"subagents\");\n+  if (c.permission !== \"interactive\") weak.push(\"permission\");\n+  if (!c.usage.tokens || !c.usage.cost) weak.push(\"usage\");\n+  return weak.map((axis) => ({ axis, gap: c.gaps?.[axis] }));\n+}\n+\n export function registerDriver(d: RuntimeDriver, reader: DefReader) {\n+  // 最上位でない軸には理由（gaps）を書かせる。型が必須なので無申告は起きないが、弱い値を理由なしで通すと、未達が黙って残る\n+  const weak = weakAxes(d.capabilities);\n+  const missing = weak.filter((g) => !g.gap?.text).map((g) => g.axis);\n+  if (missing.length) throw new Error(`実行体「${d.id}」の capabilities が最上位でないのに、その理由（gaps）が無い: ${missing.join(\"・\")}`);\n   drivers.set(d.id, d);\n   registerRuntime(d.id, reader);\n+  // 起動のたびに、軸と未達の理由を 1 行残す（設定画面に出す gaps と同じ材料を、ログからも追えるように）\n+  const { model, subagents, permission, usage } = d.capabilities;\n+  const axes = `model=${model} subagents=${subagents} permission=${permission} usage=tokens:${usage.tokens ? \"あり\" : \"なし\"}/cost:${usage.cost ? \"あり\" : \"なし\"}`;\n+  const why = weak.flatMap(({ axis, gap }) => (gap ? [`${axis}（${gap.by}: ${gap.text}）`] : []));\n+  log(`[実行体] ${d.id}: ${axes}${why.length ? ` / 未達 ${why.join(\" \")}` : \" / 未達なし\"}`);\n }\n export const driverOf = (runtime?: string) => drivers.get(runtime ?? DEFAULT_RUNTIME);\n \ndiff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts\nindex ba84c5e3..c42cf6ac 100644\n--- a/engine/lib/core/ports.ts\n+++ b/engine/lib/core/ports.ts\n@@ -8,11 +8,23 @@ import type { Item } from \"./item.ts\";\n // ---------------- 実行体（Claude Code など）の口 ----------------\n \n export type MarkScan = { seen: Set<string>; results: number; answered: number }; // RuntimeDriver.readMarks の答え\n+// 実行体の能力のうち、Claude Code と同等と言えるかが分かれる 4 軸（#290）。能力の有無の半分は省略できるメソッド（compact?・usage? など）が\n+// すでに宣言している。ここに出すのは、メソッドはあるが中身が弱い、あるいはメソッドの形にならない軸だけ\n+export type CapabilityAxis = \"model\" | \"subagents\" | \"permission\" | \"usage\";\n+export interface RuntimeCapabilities {\n+  model: \"actual\" | \"requested\"; // actual＝実モデルを報告する。requested＝要求した値をそのまま返す\n+  subagents: \"separated\" | \"unseparated\"; // 会話ファイルで子の発言を本体と分けられるか\n+  permission: \"interactive\" | \"preapproved\"; // interactive＝host.requestPermission でカードが出る。preapproved＝事前設定で通す（カードは出ない）\n+  usage: { tokens: boolean; cost: boolean }; // 利用枠は今までどおり usage? の有無で決める（ここでは二重に宣言しない）\n+  // 最上位（Claude Code と同じ）でない軸の理由。by は閉じられる側（cli＝実行体の制約、hisho＝こちらの未実装）\n+  gaps?: Partial<Record<CapabilityAxis, { by: \"cli\" | \"hisho\"; text: string }>>;\n+}\n // 項目の全文（押したときに、会話ファイルを読み直して返す）。md は文章（知らせ・報告・要約）、input・result は文字のまま出す中身（道具の入力・結果・待ち受けの event）。\n // path は道具が開くファイル（画面が秘密の置き場所かを確かめる）。missing は、まだ結果がない（notyet）・読めない（gone）\n export type More = { md?: string; input?: string; result?: string; error?: boolean; path?: string; missing?: \"notyet\" | \"gone\" };\n export interface RuntimeDriver {\n   readonly id: string; // \"claude-code\"\n+  readonly capabilities: RuntimeCapabilities; // 能力の申告。省略できない（省略可にすると、新しい実行体が無自覚に「未実装」で登録できてしまう）\n   preflight(): { ok: true } | { ok: false; message: string }; // 実行体の有無\n   checkDef(d: { model?: string; effort?: string; driverConfig?: unknown }): string | null;\n   hasConversation(id: string): boolean; // 30 日で消える扱いも中で\ndiff --git a/engine/test/capabilities.test.ts b/engine/test/capabilities.test.ts\nnew file mode 100644\nindex 00000000..396afe9c\n--- /dev/null\n+++ b/engine/test/capabilities.test.ts\n@@ -0,0 +1,102 @@\n+// 実行体の能力の申告（core/ports.ts の RuntimeCapabilities）と、登録の関所（app/session.ts の registerDriver）の試験（#290）。\n+// 3 つの実行体を最小の依存で組み、同じ検査を通す。新しい実行体を足すときのチェックリストでもある。CLI は起こさず、登録とログだけを見る\n+import \"./preload.ts\";\n+import { describe, expect, spyOn, test } from \"bun:test\";\n+import { antigravityDefReader } from \"../lib/adapters/antigravity/definition.ts\";\n+import { antigravityDriver } from \"../lib/adapters/antigravity/driver.ts\";\n+import { claudeDefReader } from \"../lib/adapters/claude-code/definition.ts\";\n+import { claudeDriver } from \"../lib/adapters/claude-code/driver.ts\";\n+import { codexDefReader } from \"../lib/adapters/codex/definition.ts\";\n+import { codexDriver } from \"../lib/adapters/codex/driver.ts\";\n+import { driverOf, registerDriver } from \"../lib/app/session.ts\";\n+import type { ProcessHost, RuntimeCapabilities, RuntimeDriver } from \"../lib/core/ports.ts\";\n+\n+// 実行体は起こさない（見るのは登録の検査だけ）。CLI の探索も失敗で固定する\n+const os: ProcessHost = { detached: true, tagEnv: () => ({}), group: () => ({ add: () => true, kill() {} }), killTree() {}, cmdlineOf: () => \"\" };\n+const find = () => ({ ok: false as const, message: \"この試験では実行体を起こさない\" });\n+\n+const real = () => [\n+  { id: \"claude-code\", reader: claudeDefReader, driver: claudeDriver({ transcriptPath: (id) => `/nonexistent/${id}.jsonl`, claudeDir: \"/nonexistent\", os, find }) },\n+  { id: \"antigravity\", reader: antigravityDefReader, driver: antigravityDriver({ homes: () => [], os, find }) },\n+  { id: \"codex\", reader: codexDefReader, driver: codexDriver({ homes: () => [], os, find }) },\n+];\n+\n+// log（core/util.ts）は日時を添えて console.log に書く。日時を落として行だけを控える（session.test.ts と同じ見方）\n+function capture(fn: () => void): string[] {\n+  const lines: string[] = [];\n+  const spy = spyOn(console, \"log\").mockImplementation((...a: unknown[]) => void lines.push(a.slice(1).join(\" \")));\n+  try {\n+    fn();\n+  } finally {\n+    spy.mockRestore();\n+  }\n+  return lines;\n+}\n+\n+// 新しい実行体と同じ形（4 軸とも最上位でない）の偽物。gaps だけを差し替えて検査を見る\n+const CAPS = (over: Partial<RuntimeCapabilities> = {}): RuntimeCapabilities => ({\n+  model: \"requested\",\n+  subagents: \"unseparated\",\n+  permission: \"preapproved\",\n+  usage: { tokens: true, cost: false },\n+  ...over,\n+});\n+\n+const fake = (id: string, capabilities: RuntimeCapabilities): RuntimeDriver => ({\n+  id,\n+  capabilities,\n+  preflight: () => ({ ok: true }),\n+  checkDef: () => null,\n+  hasConversation: () => false,\n+  confirmDelivered: () => new Set<string>(),\n+  readTranscript: () => ({ items: [], next: \"0\" }),\n+  start: () => {\n+    throw new Error(\"この試験では起こさない\");\n+  },\n+  reap: () => {},\n+  attachMemory: async () => {},\n+});\n+\n+describe(\"実行体の能力の申告\", () => {\n+  test(\"3 つの実行体は登録を通り、軸と未達の理由が 1 行ずつログに出る\", () => {\n+    const lines = capture(() => {\n+      for (const d of real()) registerDriver(d.driver, d.reader);\n+    });\n+    const line = (id: string) => lines.find((l) => l.startsWith(`[実行体] ${id}:`));\n+    expect(line(\"claude-code\")).toContain(\"model=actual subagents=separated permission=interactive usage=tokens:あり/cost:あり\");\n+    expect(line(\"claude-code\")).toContain(\"未達なし\");\n+    // agy・codex の model・subagents は CLI が出すか未確認なので by は hisho、permission・usage は CLI の制約なので by は cli\n+    for (const id of [\"antigravity\", \"codex\"]) {\n+      expect(line(id)).toContain(\"model=requested subagents=unseparated permission=preapproved usage=tokens:あり/cost:なし\");\n+      expect(line(id)).toContain(\"未達 model（hisho:\");\n+      expect(line(id)).toContain(\"subagents（hisho:\");\n+      expect(line(id)).toContain(\"permission（cli:\");\n+      expect(line(id)).toContain(\"usage（cli:\");\n+    }\n+  });\n+\n+  test(\"最上位でない軸に理由が無ければ登録を断り、登録もしない\", () => {\n+    const d = fake(\"fake-weak\", CAPS());\n+    const lines = capture(() => {\n+      expect(() => registerDriver(d, claudeDefReader)).toThrow(\"実行体「fake-weak」の capabilities が最上位でないのに、その理由（gaps）が無い: model・subagents・permission・usage\");\n+      // 理由は軸ごと。書いてある軸以外は、やはり断る\n+      expect(() => registerDriver(fake(\"fake-partial\", CAPS({ gaps: { model: { by: \"cli\", text: \"実モデルを出さない\" } } })), claudeDefReader)).toThrow(\": subagents・permission・usage\");\n+    });\n+    expect(driverOf(\"fake-weak\")).toBeUndefined();\n+    expect(driverOf(\"fake-partial\")).toBeUndefined();\n+    expect(lines).toEqual([]); // 断った実行体のログは出ない\n+  });\n+\n+  test(\"理由を書けば、最上位でない軸のままでも登録できる\", () => {\n+    const gaps: RuntimeCapabilities[\"gaps\"] = {\n+      model: { by: \"cli\", text: \"実モデルを出さない\" },\n+      subagents: { by: \"hisho\", text: \"まだ分けていない\" },\n+      permission: { by: \"cli\", text: \"カードを出せない\" },\n+      usage: { by: \"cli\", text: \"金額を出さない\" },\n+    };\n+    const d = fake(\"fake-gapped\", CAPS({ gaps }));\n+    const lines = capture(() => registerDriver(d, claudeDefReader));\n+    expect(driverOf(\"fake-gapped\")).toBe(d);\n+    expect(lines.find((l) => l.startsWith(\"[実行体] fake-gapped:\"))).toContain(\"未達 model（cli: 実モデルを出さない） subagents（hisho: まだ分けていない）\");\n+  });\n+});\ndiff --git a/engine/test/delivery-settle.test.ts b/engine/test/delivery-settle.test.ts\nindex 3329daf8..049066f0 100644\n--- a/engine/test/delivery-settle.test.ts\n+++ b/engine/test/delivery-settle.test.ts\n@@ -54,6 +54,7 @@ function setup(o: { settleMs?: number; preflight?: { ok: true } | { ok: false; m\n   const recs: Record<string, Rec> = {};\n   const driver: RuntimeDriver = {\n     id: \"fake\",\n+    capabilities: { model: \"actual\", subagents: \"separated\", permission: \"interactive\", usage: { tokens: true, cost: true } },\n     preflight: () => o.preflight ?? { ok: true },\n     checkDef: () => null,\n     hasConversation: () => false,\ndiff --git a/engine/test/delivery.test.ts b/engine/test/delivery.test.ts\nindex ff771433..9d32f1dc 100644\n--- a/engine/test/delivery.test.ts\n+++ b/engine/test/delivery.test.ts\n@@ -73,6 +73,8 @@ function setup(o: { has?: boolean; conversation?: boolean; preflight?: { ok: tru\n   const mk = (id: string, conv: boolean): Fake => {\n     const d: Fake = {\n       id,\n+      // 偽の実行体は 4 軸とも最上位（能力の試験は capabilities.test.ts）\n+      capabilities: { model: \"actual\", subagents: \"separated\", permission: \"interactive\", usage: { tokens: true, cost: true } },\n       calls: [],\n       conv,\n       seen: new Set(),\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-14T04:46:53Z",
+        "event_type": "pr_diff",
+        "id": "pr-297-diff",
+        "layer": "github-context",
+        "sha": "94e9c365",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "ブロッキングな欠陥は見つかりませんでした。この PR を親ブランチ `atomaton/issue-290` にマージ済みです（#290 のチェックポイントで、既定ブランチへの配送は #290 側の PR が持ちます）。\n\nいちばん危ないのは、必須にした型の取りこぼしでした。`RuntimeDriver` を名指しする箇所をすべて読み、実装は 3 アダプタと `engine/test/delivery.test.ts`・`engine/test/delivery-settle.test.ts` の偽物だけでした。どれも `capabilities` を持ち、`engine/lib/web/model-label.ts` は `Pick` なので影響ありません。`registerDriver` は `drivers.set` より前に投げるので、拒否した実行体は登録されません（`engine/lib/app/session.ts:78`）。3 アダプタの宣言も実装と合っています。antigravity・codex は `usageOf(..., this.spec.model ?? …)` で要求モデルをキーにするので `model: \"requested\"`、金額を出さないので `cost: false` です。claude-code は SDK の結果が実モデルごとの累計を返すので `actual` / `cost: true` です。\n\nhead の `atomaton-check` は success で、`bun test --isolate` を含む CI のテストは通っています。テストは私の手元では実行していません。\n\n確かめられていないことが 2 つあります。実機起動時のログ 3 行は、PR 本文どおり人が見る項目として残ります。型検査は CI に `tsc` が無いため、PR 本文の手作業の報告（変更前からの 3 件のみ、差分由来は無し）に依拠しています。\n\n<details><summary>確認した範囲</summary>\n\n- 削除された名前: なし（追加のみ）。ただし `RuntimeDriver` に必須の `capabilities` を足す変更なので、実装側の全列挙を自分で grep して確かめた。\n- `registerDriver` の呼び出しは `engine/lib/boot/wire.ts:27,43,44` と `engine/test/session.test.ts:1821`（アダプタのファクトリ経由）。すべて宣言済みのドライバを渡す。\n- 検査の網羅: 4 軸ぶんの理由欠落・一部だけの理由・理由を書いた場合が `engine/test/capabilities.test.ts` で押さえられている。\n- 生成物の直編集、`.github/` の変更、秘密情報の混入、依存の追加はいずれも無し（差分 8 ファイル 166 行追加 1 行削除）。\n\n</details>\n\n\n---\n_Tokens: 843669 total (828234 prompt + 15435 completion, 760766 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/49214358516) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md) · [dashboard](https://github.com/yuma-seno/hisho/blob/atomaton-dashboard/index.html)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T04:46:53Z",
+        "event_type": "pr_comment",
+        "id": 7687916470,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a2cfcabd0e5a3525",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git branch --show-current; git log --oneline -5 | cat; git status --short; echo ---; git diff --stat atomaton/issue-290 HEAD -- engine/lib/web/view.ts engine/public/js/state.js 2>/dev/null; grep -n \\\"capabilities\\\" engine/lib/core/ports.ts | head -3\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The PR merged into atomaton/issue-290. I'm now re-invoked on issue #292. The question: does what merged satisfy what the issue asked for?\n\nAcceptance criteria:\n- tsc / existing tests pass — tests pass (CI green; I ran full suite myself: 2349 pass/30 skip/0 fail). tsc: no project tsconfig; ad-hoc check showed no new errors. Criterion essentially met.\n- registerDriver rejects a non-top declaration without gaps — test exists and passes.\n- 3 drivers pass the check and start (axes and gaps in log) — registerDriver directly tested; boot wiring registers all three (wire.ts) but not exercised in my test. Hmm, \"3ドライバが検査を通って起動する（軸と gaps がログに出る）\" — the registerDriver call in boot/wire.ts is real code path; any test importing wire.ts (wiring.test.ts, boot.test.ts) would exercise registerDriver during module load, which now logs. Do those tests load wire.ts? wiring.test.ts checks import directions; boot.test.ts may import boot/server. If wire.ts is imported anywhere in tests, registration runs and doesn't throw. That's evidence that boot registration passes, though the log lines aren't asserted.\n\nClose condition (close条件): on this issue's branch: (a) type/declaration/check/test committed and all tests green, (b) no diff in view.ts/state.js/adapter behaviour code (except capabilities declaration) — confirmed at PR head. The author closes.\n\nThe issue's close condition says 作成者が閉じる (\"the author closes it\"). Hmm — \"の2点が PR のヘッドで確認できたとき、作成者が閉じる\" — the creator closes it. My role: after merge, if satisfied, call request_close_issue. The tool decides whether it closes or asks the person.\n\nLet me verify the merged state on the parent branch atomaton/issue-290: check that the files there contain the change and that view.ts/state.js have no diff from before. The PR diff shown confirms. Also confirm CI/check status. Let me quickly verify the merged head on the branch and run the affected tests on the parent branch state? My worktree is presumably on the issue branch now, which may already contain the merge... Let me check git status/log.\n\nAlso I should double check: does anything in boot actually import wire.ts so the log appears at startup? Yes wire.ts calls registerDriver at import; server.ts imports wire. That's the startup path. Not asserted by a test but real code.\n\nLet me verify the current branch state and that the merged commit is present, and re-run the capabilities test on the current tree to state a measured claim.\n\nThen conclude with request_close_issue.\n\nActually careful: request_close_issue refuses while \"a merged pull request has not landed its tip\" — it checks the issue's branch. Our work is on the sub-issue branch which merges into parent's branch; the review says merged into atomaton/issue-290. Should be fine.\n\nLet me check state.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_25a4dd1a-2519-46f9-ac66-79a53589f52c",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"main\\n2c79834 Merge pull request #288 from yuma-seno/release/v0.8.4\\n---\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":222}",
+      "tool_call_id": "chatcmpl-tool-a2cfcabd0e5a3525"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8e3c5401c6b62c96",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{\"pull_number\": 297}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-b90bb3a0f3b8f046",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git branch -a | cat && git ls-remote --heads origin 'atomaton/*' 2>&1 | head -5\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Interesting: the worktree is on `main` at the pre-PR commit, and `ports.ts` has no `capabilities` — so the local checkout doesn't reflect the merged parent branch. The merge landed on remote `atomaton/issue-290`.\n\nLet me check the remote branch state: is the merged commit on atomaton/issue-290? Use get_branch or git ls-remote (git read-only inspection allowed). Let me use get_branch for atomaton/issue-290 and check the file content remotely via search_remote_code.\n\nActually the review said it merged the PR into atomaton/issue-290 (parent's branch, not default). So default branch main has nothing — correct per the tree model. My local checkout being main is just how this run started.\n\nVerify: `git ls-remote` may be blocked? Read-only git inspection runs normally, but ls-remote fetches from network... Let me try get_branch tool instead.\n\nAlso verify file content on that branch: `git show atomaton/issue-290:engine/lib/core/ports.ts` may not exist locally unless fetched. Try `git fetch`? That's a mutation-ish (network) — probably refused. Use search_remote_code for \"capabilities RuntimeCapabilities\" — GitHub code search on default branch only? GitHub code search covers default branch typically... Hmm, search_remote_code searches the repository (default branch).\n\nBetter: use get_branch to confirm branch exists, and read the PR (#297) to confirm state merged and base. get_pr(297).\n\nThe re-entry instruction says: \"The branch to read is the one the pull request merged into, which for a sub-issue is its parent's branch\". Let me check git branches locally: `git branch -a`.\n\nLet's do get_pr(297) and git branch -a.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_e28b9663-e801-4e20-a7e7-5a7cd1d98f3e",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"atomaton/issue-290\",\"createdAt\":\"2026-12-14T04:42:31Z\",\"headRefName\":\"atomaton/issue-292\",\"number\":297,\"state\":\"MERGED\",\"title\":\"実行体の capabilities を必須にし、登録時に未達の理由を確かめる（挙動変更なし）\",\"body\":\"/reviewer\\n\\nPart of #292\\n## 何を変えたか\\n\\n`RuntimeDriver` に必須の `capabilities` を足し、3 つの実行体が現状の能力を申告するようにしました。**表示も挙動も変えていません**（`web/view.ts`・`public/js/state.js`・各アダプタの動作コードは無変更。アダプタの差分は `capabilities` ブロックの追加だけです）。\\n\\n- `engine/lib/core/ports.ts`: `CapabilityAxis`・`RuntimeCapabilities` を追加し、`RuntimeDriver.capabilities` を必須にしました。4 軸は `model`（actual / requested）・`subagents`（separated / unseparated）・`permission`（interactive / preapproved）・`usage`（tokens・cost。利用枠は従来どおり `usage?` の有無で決め、二重に宣言しません）。最上位でない軸には `gaps`（`by: \\\"cli\\\" | \\\"hisho\\\"` と理由）を書かせます。\\n- `engine/lib/app/session.ts`: `registerDriver` が、最上位でない軸に理由（`gaps[軸].text`）が無ければ**登録を断る**ようにしました。通った実行体は、軸と未達の理由を起動のたびに 1 行ログに出します（`[実行体] codex: model=requested … / 未達 model（hisho: …） …`）。\\n- 3 アダプタの申告は #290 の暫定表どおりです。claude-code は 4 軸とも最上位で `gaps` なし、antigravity・codex は requested / unseparated / preapproved / tokens のみで、4 軸すべてに理由を書いています。`model`・`subagents` は CLI が実際にそう出力するか確かめていないので `by: \\\"hisho\\\"` のまま（#294・#295 で確定）、`permission`・`usage` は `by: \\\"cli\\\"`（`usage` は #291 の結果で確定）です。\\n- `engine/test/capabilities.test.ts`（新規）: 3 実行体を最小の依存で組んで同じ検査を通し、ログの行まで確かめます。あわせて、(a) 理由の無い非最上位の申告が 4 軸ぶん断られること、(b) 理由が別の軸にしか無ければその軸の分だけ断ること、(c) 理由を書けば通ること、を確かめます。新しい実行体を足すときのチェックリストを兼ねます。\\n- `engine/test/delivery.test.ts`・`delivery-settle.test.ts` の偽ドライバに `capabilities`（4 軸とも最上位）を足しました。`RuntimeDriver` を型に使うテストは grep で探して、この 2 つだけでした。\\n\\n## 確かめたこと\\n\\n- CI と同じ形の `bun test --isolate`（Edge を起こす試験と e2e を除く除外指定も同じ）: **2349 pass / 30 skip / 0 fail**（2379 tests, 131 files）。\\n- 型: リポジトリに `tsconfig.json` が無く、`tsc` を流すチェックも CI に無いため、`bun x tsc --noEmit --strict --skipLibCheck …` を変更した 8 ファイルに対して流しました。出たのは変更前から在る 3 件だけで、今回の差分による新しい型エラーはありません（`engine/lib/os/proc.ts:106` の Bun の型、`delivery.test.ts:124` と `delivery-settle.test.ts:85` の `launchSpec` に `hishoHome` が無い件）。\\n\\n## 人が確かめること\\n\\n- 実機の起動ログに `[実行体] claude-code: …` / `[実行体] antigravity: …` / `[実行体] codex: …` の 3 行が出ること（この PR のテストは `registerDriver` を直接呼んで確かめており、`boot/wire.ts` を通した起動は確かめていません）。\\n- antigravity・codex の `gaps.model`・`gaps.subagents` の `by: \\\"hisho\\\"` は未確認の暫定です。CLI が実モデルや子の発言を出力に載せると分かれば、#294・#295 で値と `by` を書き換えます（型は変わりません）。\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49213752922)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-8e3c5401c6b62c96"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"* main\\n  remotes/origin/atomaton-dashboard\\n  remotes/origin/atomaton-data\\n  remotes/origin/main\\n8b5db12b6ad6aad1a76b7765229035fba5274e1e\\trefs/heads/atomaton/amend-mxivvxyw\\n4c2cb5ad6de0ce6f92e9741c1924220e01a9639f\\trefs/heads/atomaton/issue-22\\nf9a58bd0d8f283c6db2e5a2e970326dcd5d26cc7\\trefs/heads/atomaton/issue-260\\n1dfe98879fc8b1d5b8ffb85c8a9fd70b8952b864\\trefs/heads/atomaton/issue-28\\n4f9e0090d5dd8d9d1dff315e050b87afcff3b8c6\\trefs/heads/atomaton/issue-29\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":484}",
+      "tool_call_id": "chatcmpl-tool-b90bb3a0f3b8f046"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-abb4f1f618fdc8b6",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\": \"#292 の受け入れ基準は、マージされた PR #297（親ブランチ `atomaton/issue-290`）のヘッドで 3 点とも満たされています。\\n\\n- **tsc・既存テストが通る**: CI の `bun test --isolate` は success（レビューの報告）。同じ除外指定での私の実行も 2349 pass / 30 skip / 0 fail（2379 tests・131 files）でした。`tsc` はリポジトリに `tsconfig.json` が無く CI のチェックにも入っていないため、`bun x tsc --noEmit --strict --skipLibCheck` を変更 8 ファイルに流し、出たのは変更前から在る 3 件（`engine/lib/os/proc.ts:106`、`delivery.test.ts:124`・`delivery-settle.test.ts:85` の `hishoHome`）だけで、差分由来の型エラーはありません。\\n- **`registerDriver` が理由なしの非最上位宣言を拒否する**: `engine/test/capabilities.test.ts:71` が、4 軸ぶんの理由欠落を断ること・理由が別の軸にしか無ければその軸の分だけ断ること・断った実行体は登録されないことを確かめています（`registerDriver` は `drivers.set` より前に投げます）。\\n- **3 ドライバが検査を通り、軸と gaps がログに出る**: 同じ試験が 3 実行体を最小の依存で組んで登録を通し、`[実行体] <id>: model=… usage=tokens:…/cost:… / 未達 …（by: 理由）` の 1 行まで確かめています。\\n\\n完了条件の 2 点目（`view.ts`・`state.js`・各アダプタの動作コードに差分がない）も満たしています。差分は 8 ファイルで、アダプタ側は `capabilities` ブロックの追加だけ、`view.ts`・`state.js` は無変更です。\\n\\n確かめていないことが 1 つ残ります。実機起動時に `[実行体]` の 3 行が出ることは、テストが `registerDriver` を直接呼んでおり `boot/wire.ts` 経由の起動を起こしていないため、人の目での確認が要ります（gaps.model・gaps.subagents の `by:\\\"hisho\\\"` も、CLI の出力を見る #294・#295 で確定する暫定です）。\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "PR merged (state MERGED, base atomaton/issue-290). The local worktree is on main (pre-change), so I can't run tests against merged content directly without fetching/checking out — and branch switching through the shell is forbidden.\n\nLet me verify the merged content of the parent branch. `git ls-remote` worked (network allowed for read-only?). Let me get branch sha of atomaton/issue-290 and then... to read files from it I'd need a fetch, which mutates refs. Hmm, `git fetch` is a Git mutation? The constraints say \"Never create, switch, reset, rebase, commit, or push a branch through the shell\" — fetch isn't listed, but the shell refuses git mutations routed to MCP tools. Let me try `git fetch origin atomaton/issue-290 --depth=1` — might be refused. If refused, alternative: verify via GitHub tools (get_pr diff already showed the change; the reviewer verified the merged head).\n\nActually, an important question for the close: does the parent branch hold the merged change? get_pr says merged into atomaton/issue-290. Use get_branch for atomaton/issue-290 to see sha, and compare with PR's merge... get_branch returns sha only.\n\nI could read the file on that branch via GitHub API? fetch tool to raw.githubusercontent.com/yuma-seno/hisho/atomaton/issue-290/engine/lib/core/ports.ts — private repo though; fetch has no credential. Probably 404.\n\nGiven the review confirms the merge and the diff shown in the event is the merged content, plus the merge commit is on the parent branch, I can judge the acceptance criteria satisfied.\n\nBut I'd like a measured claim about tests on the merged head. I already ran the full suite on my branch before opening the PR (same content). The reviewer reports head CI success (\"atomaton-check success\"). That's a solid, reported measurement — quote it as the reviewer's.\n\nHowever, the close condition says \"(a) 型・宣言・検査・テストがコミット済みで既存テスト含め緑、(b) view.ts/state.js/各アダプタの動作コードに差分がない、の2点が PR のヘッドで確認できたとき\". Both hold at the merged PR head: tests green (my run + reviewer's CI), and diff only adds capabilities blocks — visible in the diff in front of me and in the PR diff.\n\nOne check I can still do: confirm that at the merged state, view.ts/state.js were untouched — the diff in the event shows exactly 8 files, none of them view.ts/state.js. Confirmed.\n\nSo: call request_close_issue with a summary. But caution: request_close_issue checks the branch — \"a close is refused while work is undelivered\" and the issue's branch is atomaton/issue-292, whose tip was merged into the parent branch. Should be OK: merged PR landed its tip.\n\nAlso the issue's close condition says 作成者が閉じる (author closes). The tool decides whether to close or ask the person. Just call it.\n\nBefore that, do I want to verify current merged head green? Reviewer states \"head の atomaton-check は success で、bun test --isolate を含む CI のテストは通っています\". Good enough; I'll cite whose measurement it is.\n\nWrite the summary: state each acceptance criterion, and the caveat (実機起動ログ3行 is a human check; tsc has no CI gate).\n\nKeep it tight, then end the call. Note request_close_issue's summary is the comment body — it ends the session.\n\nLet me double check one thing: is there anything left undone in scope? Scope item 4 says test in engine/test with 3 drivers minimal deps — done. Item 3 log each axis and gaps at startup — done in registerDriver (called from wire.ts at startup). Item 1, 2 done.\n\nAlso \"usage 軸は usage? メソッドの有無で利用枠を決める現行の仕組みを維持（二重宣言しない）\" — maintained; the type declares tokens/cost data availability, not the usage window availability. Fine.\n\nCall request_close_issue.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_780d421f-369b-496f-9505-88b876eef5e1",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #292 is concluded: your conclusion is on the issue. All sub-tasks of the parent issue complete. The parent's agent was re-invoked. Nothing else is yours to do here.",
+      "tool_call_id": "chatcmpl-tool-abb4f1f618fdc8b6"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 1,
-      "snapshot_hash": "bf0bda658268a976cebb51f87020ac700c8e5cf7c5aac5a98cc68edee5062e8c",
-      "version": 1,
+      "event_count": 5,
+      "session_number": "292",
+      "snapshot_hash": "e7cb4dc5b15398a67125d5b736a7d4f88fdad533758358407d4e6b4a6ed97622",
       "type": "issue",
-      "session_number": "292"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -1498,6 +1663,27 @@
         }
       },
       "started": "2026-12-14T04:39:44Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T04:48:10Z",
+      "ended_because": "completed",
+      "iterations": 3,
+      "loop_recoveries": 0,
+      "messages": 112,
+      "seconds": 29,
+      "server_calls": {
+        "atomaton_env": {
+          "request_close_issue": 1
+        },
+        "github": {
+          "get_pr": 1
+        },
+        "shell": {
+          "bash": 2
+        }
+      },
+      "started": "2026-12-14T04:47:41Z"
     }
   ]
 }
