@@ -1,19 +1,20 @@
-// TODO の説明（body）の HTML：画面に渡す前に、サーバーでここを通す（画面はスクリプトを動かさない）。
-// 通すのは、説明の部品（style.css の .desc-*。一覧は docs/design.md の画面の章）を書くのに要るタグと属性だけ。
+// HTML を、画面に渡す前にサーバーで通す許可リストのサニタイザ（画面はスクリプトを動かさない）。
+// 使うのは 2 つ：TODO の説明（body。説明の部品 style.css の .desc-* を書くのに要るタグと属性だけ）と、
+// ダイアログで開く .html（lib/core/file-html.ts。文書の骨格）。タグ・属性・class の一覧を差し替えて使う。
 // script・on で始まる属性・style・色の直書き（fill・stroke・色の名前）は落とす。保存した todo.json の body は触らない。
 // img の src は、この PC のファイルのパスだけ通す（説明の画像）。a の href は、それに加えて http と https の URL を通す
 // （説明のリンク。押すとブラウザの別のタブで開く。画面の js/md.js の linkAnchors がそうする）
 
 // 説明に使えるタグ。図は inline の svg で描く（mermaid は使わない）
 const TAGS = new Set([
-  "div", "span", "p", "ul", "ol", "li", "b", "strong", "em", "i", "code", "pre", "br", "hr",
+  "div", "span", "p", "ul", "ol", "li", "blockquote", "b", "strong", "em", "i", "code", "pre", "br", "hr",
   "table", "thead", "tbody", "tr", "th", "td",
   "svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan", "defs", "marker",
   "img", "a",
 ]);
 // 閉じるタグを書くタグ。図形（path・rect など）は 1 つで閉じる
 const PAIRED = new Set([
-  "div", "span", "p", "ul", "ol", "li", "b", "strong", "em", "i", "code", "pre",
+  "div", "span", "p", "ul", "ol", "li", "blockquote", "b", "strong", "em", "i", "code", "pre",
   "table", "thead", "tbody", "tr", "th", "td",
   "svg", "g", "defs", "marker", "text", "tspan", "a",
 ]);
@@ -34,6 +35,11 @@ export const DESC_CLASSES = new Set([
   "desc-grid", "desc-card",
   "desc-fig", "desc-fill", "desc-strong", "desc-link",
 ]);
+
+// 許可リストひと組。tags にないタグはタグだけ落として中の文字は残し、classes が null なら class を落とす（属性は attrs だけ通す）
+export type Rule = { tags: Set<string>; paired: Set<string>; attrs: Set<string>; classes: Set<string> | null };
+// TODO の説明（body）：説明の部品（.desc-*）の class だけ通す
+const DESC: Rule = { tags: TAGS, paired: PAIRED, attrs: ATTRS, classes: DESC_CLASSES };
 
 type Tag = { end: number; name: string; attrs: string; close: boolean };
 
@@ -110,14 +116,14 @@ function hrefOf(v: string): string | null {
 const hrefValue = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 // 通す属性だけを、元の書き方（viewBox の大文字小文字）のまま並べる。inSvg は svg の中か（id を通すか）
-function attrsOf(text: string, tag: string, inSvg: boolean): string {
+function attrsOf(text: string, tag: string, inSvg: boolean, rule: Rule): string {
   const out: string[] = [];
   const seen = new Set<string>();
   for (const m of text.matchAll(/([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
     const name = m[1].toLowerCase();
     const value = m[2] ?? m[3] ?? m[4] ?? "";
     if (name === "class") {
-      const keep = value.split(/\s+/).filter((c) => DESC_CLASSES.has(c));
+      const keep = rule.classes ? value.split(/\s+/).filter((c) => rule.classes!.has(c)) : [];
       if (keep.length && !seen.has("class")) {
         seen.add("class");
         out.push(`class="${keep.join(" ")}"`);
@@ -135,7 +141,7 @@ function attrsOf(text: string, tag: string, inSvg: boolean): string {
     } else if (SVG_ONLY.has(name) && inSvg && /^[A-Za-z][\w-]*$/.test(value) && !seen.has(name)) {
       seen.add(name);
       out.push(`${m[1]}="${value}"`);
-    } else if (ATTRS.has(name) && !seen.has(name)) {
+    } else if (rule.attrs.has(name) && !seen.has(name)) {
       seen.add(name);
       out.push(`${m[1]}="${attrValue(value)}"`);
     }
@@ -143,9 +149,9 @@ function attrsOf(text: string, tag: string, inSvg: boolean): string {
   return out.length ? ` ${out.join(" ")}` : "";
 }
 
-// 説明の HTML を、許可リストのタグ・属性・class だけに通す。知らないタグはタグだけ落として中身（文字）は残す。
+// 許可リスト（rule）に通す。知らないタグはタグだけ落として中身（文字）は残す。
 // 対応の取れない閉じタグは落とし、開いたままのタグは最後で閉じる（説明がダイアログの外へあふれないように）
-export function sanitizeDesc(src: unknown): string {
+export function sanitizeHtml(src: unknown, rule: Rule): string {
   const s = String(src ?? "");
   const lower = s.toLowerCase();
   const out: string[] = [];
@@ -176,7 +182,7 @@ export function sanitizeDesc(src: unknown): string {
     }
     i = t.end;
     if (t.close) {
-      if (PAIRED.has(t.name) && stack.at(-1) === t.name) {
+      if (rule.paired.has(t.name) && stack.at(-1) === t.name) {
         stack.pop();
         out.push(`</${t.name}>`);
       }
@@ -188,22 +194,25 @@ export function sanitizeDesc(src: unknown): string {
       i = g < 0 ? s.length : g + 1;
       continue;
     }
-    if (!TAGS.has(t.name)) continue;
+    if (!rule.tags.has(t.name)) continue;
     // HTML では <div/> も開いたタグとして読まれる。閉じるタグを書くタグは、必ず開いて閉じる
-    const self = !PAIRED.has(t.name);
-    out.push(`<${t.name}${attrsOf(t.attrs, t.name, stack.includes("svg"))}${self ? " /" : ""}>`);
+    const self = !rule.paired.has(t.name);
+    out.push(`<${t.name}${attrsOf(t.attrs, t.name, stack.includes("svg"), rule)}${self ? " /" : ""}>`);
     if (!self) stack.push(t.name);
   }
   while (stack.length) out.push(`</${stack.pop()}>`);
   return out.join("");
 }
 
+// TODO の説明（body）の HTML を、説明の部品の一覧に通す
+export const sanitizeDesc = (src: unknown): string => sanitizeHtml(src, DESC);
+
 // 説明を HTML として描くか（タグがあれば HTML、なければ今までどおり Markdown）。「<https://…>」はタグにしない
 export const isDescHtml = (body: string) => /<\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?\/?>/i.test(body);
 
 const ENTITY: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
 // かたまり（段落・行・セル）の境は空白にする。行の中のタグ（span など）は詰める（「なぜ：<span>期限</span>」を「なぜ： 期限」にしない）
-const BLOCK_TAG = /<\/?(?:div|p|ul|ol|li|table|thead|tbody|tr|th|td|br|hr|pre)\b[^<>]*>/gi;
+const BLOCK_TAG = /<\/?(?:div|p|ul|ol|li|blockquote|table|thead|tbody|tr|th|td|br|hr|pre)\b[^<>]*>/gi;
 const ANY_TAG = /<\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?\/?>/gi;
 // 一覧の 1 行に出す文字（図の中の文字とタグを落とし、実体参照を戻して、空白を 1 つに畳む）
 export const plainDesc = (html: string) =>
