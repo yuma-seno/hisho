@@ -1,3 +1,0 @@
-engine/lib/os/proc.ts(106,64): error TS2322: Type 'bigint | Pointer' is not assignable to type 'Pointer | null'.
-  Type 'bigint' is not assignable to type 'Pointer'.
-    Type 'bigint' is not assignable to type 'number'.
