@@ -1,0 +1,7 @@
+2026-12-14T11:42:36.725Z [実行体] claude-code: model=actual subagents=separated permission=interactive usage=tokens:あり/cost:あり / 未達なし
+2026-12-14T11:42:36.726Z [実行体] antigravity: model=requested subagents=separated permission=preapproved usage=tokens:あり/cost:なし / 未達 model（cli: agy が init に実モデルを載せるのを待つ。会話ごとの `agy -p /model` は、その会話のモデルを答える保証がなく書式も未文書なので使わない（agy 自身の控えにモデルが残ることが分かれば、これを by:"hisho" に戻して読む）） permission（cli: headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。agy は子に許可の範囲と sandbox の設定を継承する（agy の docs）が、MCP の許可規則が子に届くかは未確認（docs/antigravity-verification.md の確認 7）） usage（cli: 金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する））
+2026-12-14T11:42:36.726Z [実行体] codex: model=requested subagents=separated permission=preapproved usage=tokens:あり/cost:なし / 未達 model（hisho: 読み取りの実装は入れた（codex 自身の控えの turn_context を読む。rollout.ts）が、codex exec が控えにモデルを残すことを実機で確かめていない（docs/codex-verification.md の確認 4）。確かめられれば actual に上げる） permission（cli: headless には承認を聞く相手がいないので、default_tools_approval_mode="approve" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す） usage（cli: 金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する））
+2026-12-14T11:42:36.728Z Web 画面: http://127.0.0.1:8795/（http://127.0.0.1:8795/）
+2026-12-14T11:42:36.728Z エンジンの場所: /home/runner/work/hisho/hisho
+2026-12-14T11:42:36.743Z Antigravity の MCP の登録を書けなかった（道具は渡らない）: EACCES: permission denied, mkdir '/home/runner/.gemini'
+2026-12-14T11:42:36.743Z Antigravity の許可と trust を書けなかった（道具を呼ぶたびに承認待ちで断られ、trust 未決なら手動の承認を求められる）: EACCES: permission denied, mkdir '/home/runner/.gemini'

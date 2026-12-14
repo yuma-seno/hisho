@@ -1,0 +1,6 @@
+#!/bin/sh
+export HOME=/tmp/agyhome
+export AGY_LLM_GATEWAY_URL=http://127.0.0.1:8801
+export AGY_LLM_GATEWAY_API_KEY=dummy
+export AGY_LLM_GATEWAY_WIRE_PROTOCOL=openai
+exec /home/runner/work/_temp/antigravity-bin/agy "$@"

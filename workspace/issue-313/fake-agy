@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /home/runner/.bun/bin/bun /tmp/atomaton-workspace/fake-agy.ts "$@"
