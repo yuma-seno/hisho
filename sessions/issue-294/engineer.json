@@ -1340,7 +1340,7 @@
     },
     {
       "role": "user",
-      "content": "PR #298: model 軸を確定する：agy・codex は実モデルを出力に載せないので gaps.model を by:\"cli\" にする\n**Labels:** atomaton/waiting-for-person\n**Linked Issue:** #294\n\n/reviewer\n\nPart of #294\nAntigravity と Codex はどちらも実モデルを出力に載せないので、`capabilities.model` は `\"requested\"`（要求値のエコーバック）のまま据え置き、`gaps.model` を暫定の `by:\"hisho\"` から `by:\"cli\"` に確定させました。`by` は「どちら側で閉じられるか」なので、`hisho`（こちらの未実装）ではなく CLI の出力の制約であることが、この変更の内容です。\n\n## 調査（#294）\n\n| | 出力に実モデルが出るか | 根拠 |\n| --- | --- | --- |\n| antigravity | 出ない。`init.model` は `--model` を指定したときだけ、指定値が返る | [公式 docs（Headless mode）](https://antigravity.google/docs/cli/headless) の `init` の欄 |\n| codex | 出ない。イベントにモデルの欄が無い | `openai/codex` main の `codex-rs/exec/src/exec_events.rs` と `event_processor_with_jsonl_output.rs` |\n| claude-code | 出る（変更しない） | `adapters/claude-code/driver.ts:197` |\n\n`agy` の docs は `init` の欄を「`model` | string | Model in use, when overridden」と書き、その前で「`model` と `agent` は `--model` / `--agent` を渡したときだけ現れる」と断っています。つまり値は指定のエコーバックで、指定が無ければ欄そのものが無いので、**実モデルは分かりません**。`result` と `step_update` にもモデルの欄はありません。\n\ncodex は `codex exec --json` の `ThreadEvent` が `thread.started`（`thread_id` だけ）・`turn.started`・`turn.completed`（`usage` だけ）・`turn.failed`・`item.*` で、モデルを持つ型がありません。内部の `SessionConfiguredEvent`（モデルを持つ）は jsonl 出力の実装が `thread.started` に写すときに捨てています。セッションのロールアウトの `SessionMeta` にも `model_provider` はあっても `model` はありません。\n\n<details><summary>確かめ方と、確かめられなかったこと</summary>\n\n**agy（実機）** — この環境に `agy` のバイナリはありました（`/home/runner/work/_temp/antigravity-bin/agy`、`agy --help` と `agy changelog` が動く＝1.5.30）。ただし未サインインで、`HOME` を書き込み可能な場所にしても print モードは認証で止まります:\n\n```\nAuthentication required. Please visit the URL to log in: …\nError: authentication timed out.\nerror: authentication failed or timed out\n{\"event\":\"result\",\"result\":{\"conversation_id\":\"\",\"status\":\"ERROR\",\"response\":\"\",\"error\":\"authentication failed or timed out\",…}}\n```\n\n`init` は出ないので、**init の実物は見ていません**。上の判断は docs の記述に拠っています。\n\n**agy の別の道** — `agy -p /model` は CLI 自身が答えるコマンドで、docs も「stream-json の中では使えないので、`agy -p /model` を独立したコマンドとして流せ」と書いています。ただしこれは会話の出力ではなく、(1) 会話ごとに agy をもう 1 回起こす、(2) 出力は「text report」で書式が文書化されておらず、この環境では実行して確かめられない、という 2 点があります。書式を知らないまま解析を書くのは当て推量になるので採らず、`by:\"cli\"`（会話の出力に実モデルが無い）で確定させました。この道を採るなら別の変更になります。\n\n**codex（実機なし）** — `command -v codex` は空で、この環境に codex は入っていません。上の判断は CLI のソース（main）に拠っています。\n\n</details>\n\n## 変更\n\n- `engine/lib/adapters/antigravity/driver.ts`: `gaps.model` を `by:\"cli\"` にし、`init.model` が指定値のエコーであることを書きました。コメントに、実モデルが会話の出力に現れないことと `agy -p /model` が唯一の道であることを残しています。\n- `engine/lib/adapters/codex/driver.ts`: `gaps.model` を `by:\"cli\"` にし、`thread.started` と `turn.completed` にモデルの欄が無いことを書きました。\n- `engine/test/capabilities.test.ts`: 未達の理由の `by` の期待を `model（hisho:` → `model（cli:` に変えました。`subagents` は #295 で確かめるまで `hisho` のままです。\n\n挙動（どのイベントを出し、何を表示するか）は変えていません。変えたのは申告とその理由だけです。\n\n## 検証\n\n- `bun test --isolate` を `.github/atomaton/config.yaml` の `test` と同じ除外指定で流し、**2349 pass / 30 skip / 0 fail**（2379 tests・131 files）。#292 のマージ時と同じ数です。\n- `antigravity.test.ts`・`codex.test.ts`・`capabilities.test.ts` の 45 テストも個別に通過。\n- `tsc`（`--noEmit --strict --skipLibCheck --allowImportingTsExtensions`）を変更した 3 ファイルに流し、この 3 ファイルに新しいエラーは出ていません。出たのは変更前から在る `engine/lib/os/proc.ts:106`（bigint/Pointer）と `desk.ts`・`desk-changes.ts` の lib ターゲット由来のものです（リポジトリに `tsconfig.json` はありません）。\n</details>\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49214970303)_\n",
+      "content": "PR #298: model 軸を確定する：agy・codex は実モデルを出力に載せないので gaps.model を by:\"cli\" にする\n**Labels:** atomaton/in-progress\n**Linked Issue:** #294\n\n/reviewer\n\nPart of #294\n`gaps.model` の `by` は `\"hisho\"`（こちらの未実装）で、`model` 軸は `actual` になりません。実モデルを読む経路は agy にも codex にも CLI 側にあり、まだ実装していないのは hisho 側だからです。レビューの 4 点を反映し、あわせて親ブランチ（`atomaton/issue-290`）を取り込んで `subagents` の確定（#295）と画面（#293）に追随しました。\n\n> タイトルは最初のコミット時点のもので「`by:\"cli\"` にする」と残っていますが、中身は `by:\"hisho\"` です（`update_pr` は本文しか変えられません）。\n\n## 調査（#294）\n\n| | 会話の出力に実モデルがあるか | 実モデルが読める場所 | 根拠 |\n| --- | --- | --- | --- |\n| antigravity | 無い。`init.model` は `--model` を指定したときだけ現れ、値は指定のエコー | `agy -p /model` の別呼び出し（CLI 自身が答える） | 公式 docs（Headless mode） |\n| codex | 無い。`thread.started` は `thread_id` だけ、`turn.completed` は `usage` だけ | ロールアウトの `TurnContextItem.model`（`~/.codex/sessions/`） | `openai/codex` main の `codex-rs/exec/src/exec_events.rs`・`codex-rs/protocol/src/protocol.rs` |\n| claude-code | ある（`engine/lib/adapters/claude-code/driver.ts:197`） | — | 変更しない |\n\n`engine/lib/adapters/codex/transcript.ts:3` が「codex 側の会話の控え（`~/.codex/sessions/`）は読まない（形が未確認で、版で変わる）」と書いており、codex の実モデルを読まないのは今のところ hisho の選択です。`agy -p /model` を会話ごとに起こすか、ロールアウトを読むかは #290 の architect が決めることなので、この PR は値と記録を正確にするところまでにしています。\n\n<details><summary>根拠にした原文（docs の引用と codex のソース）</summary>\n\nagy の docs（https://antigravity.google/docs/cli/headless）:\n\n- 「The `init` payload records the run configuration. `model` and `agent` appear only when set with `--model` or `--agent`」、「`model` | string | Model in use, when overridden」\n- 「Slash commands that the CLI can respond to directly (such as `/model` and `/usage`) produce a text report rather than a standard event stream.」\n- エラー文の案内:「`/model` is answered by the CLI itself and is unavailable with `--input-format stream-json; run it as its own --print /model invocation」\n- よくある間違いの欄:「Run `agy -p /model` as an entirely separate, standalone command.」\n\ncodex の main のソース:\n\n- `codex-rs/exec/src/exec_events.rs`: `ThreadEvent` は `thread.started`（`thread_id` のみ）・`turn.started`・`turn.completed`（`usage` のみ）・`turn.failed`・`item.*`・`error`。モデルの欄を持つ型はありません。\n- `codex-rs/exec/src/event_processor_with_jsonl_output.rs`: 内部の `SessionConfiguredEvent` を `thread.started` に写すときにモデルを捨てています。\n- `codex-rs/protocol/src/protocol.rs`: `SessionMeta` に `model` はありません（`model_provider` だけ）。`TurnContextItem` は `pub model: String` を持ち、「Persist once per real user turn…」と書かれています（前の版の根拠はここを外していました）。\n\n</details>\n\n## レビューで直した 4 点\n\n1. `by` を `hisho` に（`engine/lib/core/ports.ts:19` の定義: cli＝実行体の制約、hisho＝こちらの未実装）。gap の文面も「会話の出力に実モデルが無い」から「実モデルを読む経路をまだ実装していない（実装するかは #290 で決める）」に変えました。\n2. codex の根拠を訂正しました。`SessionMeta` に `model` が無いことは「codex がモデルを残さない」ことの証拠になりません。成り立つのは「`codex exec --json` のイベントにモデルの欄が無い」と「アダプタは `~/.codex/sessions/` を読まない（`engine/lib/adapters/codex/transcript.ts:3`）」までで、そう書き直しました。ロールアウトが実際に書かれるかは `docs/codex-verification.md` の確認 4 が未実施なので未確認として書いています。\n3. コメントから「調べた」を外し、読んだもの（docs・ソース）と、実行はしていないこと（agy は未サインイン、codex は未インストール）が分かる書き方にしました。\n4. 調査の記録はこの本文に全文を置きました。**#294 へのコメントはこの run からは残せません** — この run は PR 上にいて、他の issue にコメントを書く道具を持たないためです。記録は `/tmp/atomaton-workspace/issue-294/issue-comment.md` に置いたので、マージ後に #294 上で走る run がそのままコメントにします。\n\n## 親ブランチの取り込み\n\n`atomaton/issue-290` が進んでいたため `merge_base_into_branch` で取り込み、3 ファイルの衝突を解きました。衝突はどれも同じ形で、`subagents` の確定（#295: 子の発言は親の出力に載らないので分ける処理は要らない）と、こちらの `model` の理由を両方残しています。\n\nあわせて `engine/test/caps-ui.test.ts` の `subagents` の期待 4 件を `separated` に直しました。#295 の取り込みで古くなっていたもので、親ブランチのままでも 4 件落ちます（こちらの変更とは別の失敗です）。この PR で直さないとこの枝の CI が赤いままなので、ここで直しました。\n\n## 検証\n\n- `bun test --isolate` を `.github/atomaton/config.yaml` の `test` と同じ除外指定で流し、**2363 pass / 30 skip / 0 fail**（2393 tests・132 files）。親ブランチの取り込みでテストが増えたため、前の版の 2379 より 14 件多い数です。\n- `tsc`（`--noEmit --strict --skipLibCheck --allowImportingTsExtensions`）で、こちらの変更した `antigravity/driver.ts`・`codex/driver.ts`・`capabilities.test.ts` に新しいエラーは出ていません。`caps-ui.test.ts` には `../public/js/state.js` の型宣言が無いという TS7016 が 2 件（49・57 行）出ますが、これは #293 のコードで、こちらの変更とは別です。\n- この枝（`atomaton/issue-290` 向け）には必須チェックが登録されておらず、`check_merge_readiness` は `required_checks: []` で ready を返します（CI の dispatch も起きていません）。\n\n## 確かめていないこと\n\n- `agy -p /model` の出力の書式と、それが個々の会話のモデルを答えるのか既定のモデルを答えるのか（未サインインで実行できず、docs にも書式の記載がありません）。\n- agy の `init` の実物（未サインインで `init` が出ず、`result` の ERROR だけを見ています）。\n- codex が `codex exec --json` の起動でロールアウトを書くか（`docs/codex-verification.md` の確認 4 が未実施）。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49214970303)_\n",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-14T04:55:32Z",
@@ -1364,14 +1364,14 @@
     },
     {
       "role": "user",
-      "content": "```diff\ndiff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts\nindex 554b26d0..f7c06870 100644\n--- a/engine/lib/adapters/antigravity/driver.ts\n+++ b/engine/lib/adapters/antigravity/driver.ts\n@@ -300,14 +300,15 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {\n   const pathOf = (id: string) => findTranscript(deps.homes(), id);\n   return {\n     id: \"antigravity\",\n-    // #290 の暫定表。agy が実モデルや子の発言を出力に載せているかは確かめていないので、その 2 軸は by を hisho のまま置く\n+    // #294 で stream-json の出力を調べた：実モデルは載らない（init の model は --model を指定したときだけ、指定値が返る）。\n+    // CLI が選択中のモデルを答えるのは `agy -p /model` の別呼び出しだけで、会話の出力には現れない\n     capabilities: {\n       model: \"requested\",\n       subagents: \"unseparated\",\n       permission: \"preapproved\",\n       usage: { tokens: true, cost: false },\n       gaps: {\n-        model: { by: \"hisho\", text: \"要求したモデルをそのまま返している（agy が実モデルを出力に載せるかは未確認。#294 で確かめる）\" },\n+        model: { by: \"cli\", text: \"実モデルを出力に載せない（init の model は --model を指定したときだけ、指定値が返る。指定が無ければ載らない）\" },\n         subagents: { by: \"hisho\", text: \"会話ファイルで子の発言を本体と分けていない（agy が分けられる形で出すかは未確認。#295 で確かめる）\" },\n         permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。子への継承は #296 で確かめる\" },\n         usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\" },\ndiff --git a/engine/lib/adapters/codex/driver.ts b/engine/lib/adapters/codex/driver.ts\nindex cd9e4eec..e4c4ce40 100644\n--- a/engine/lib/adapters/codex/driver.ts\n+++ b/engine/lib/adapters/codex/driver.ts\n@@ -339,14 +339,15 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {\n   const pathOf = (id: string) => findTranscript(deps.homes(), id);\n   return {\n     id: \"codex\",\n-    // #290 の暫定表。codex が実モデルや子の発言を出力に載せているかは確かめていないので、その 2 軸は by を hisho のまま置く\n+    // #294 で codex exec --json の出力を調べた：モデルの欄は無い（thread.started は thread_id だけ、turn.completed は usage だけ）。\n+    // 子の発言を本体と分けられるかは未確認なので、その軸は by を hisho のまま置く（#295）\n     capabilities: {\n       model: \"requested\",\n       subagents: \"unseparated\",\n       permission: \"preapproved\",\n       usage: { tokens: true, cost: false },\n       gaps: {\n-        model: { by: \"hisho\", text: \"要求したモデルをそのまま返している（codex が実モデルを出力に載せるかは未確認。#294 で確かめる）\" },\n+        model: { by: \"cli\", text: \"実モデルを出力に載せない（codex exec --json の thread.started は thread_id だけ、turn.completed は usage だけで、モデルの欄が無い）\" },\n         subagents: { by: \"hisho\", text: \"会話ファイルで子の発言を本体と分けていない（codex が分けられる形で出すかは未確認。#295 で確かめる）\" },\n         permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\"approve\\\" と yolo・sandbox の設定で通す\" },\n         usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\" },\ndiff --git a/engine/test/capabilities.test.ts b/engine/test/capabilities.test.ts\nindex 396afe9c..f50d1a77 100644\n--- a/engine/test/capabilities.test.ts\n+++ b/engine/test/capabilities.test.ts\n@@ -65,10 +65,11 @@ describe(\"実行体の能力の申告\", () => {\n     const line = (id: string) => lines.find((l) => l.startsWith(`[実行体] ${id}:`));\n     expect(line(\"claude-code\")).toContain(\"model=actual subagents=separated permission=interactive usage=tokens:あり/cost:あり\");\n     expect(line(\"claude-code\")).toContain(\"未達なし\");\n-    // agy・codex の model・subagents は CLI が出すか未確認なので by は hisho、permission・usage は CLI の制約なので by は cli\n+    // agy・codex の model は実モデルが CLI の出力に無いので by は cli（#294）。subagents は CLI が出すか未確認なので by は hisho、\n+    // permission・usage は CLI の制約なので by は cli\n     for (const id of [\"antigravity\", \"codex\"]) {\n       expect(line(id)).toContain(\"model=requested subagents=unseparated permission=preapproved usage=tokens:あり/cost:なし\");\n-      expect(line(id)).toContain(\"未達 model（hisho:\");\n+      expect(line(id)).toContain(\"未達 model（cli:\");\n       expect(line(id)).toContain(\"subagents（hisho:\");\n       expect(line(id)).toContain(\"permission（cli:\");\n       expect(line(id)).toContain(\"usage（cli:\");\n```",
+      "content": "```diff\ndiff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts\nindex 9fbcf21a..d01983ab 100644\n--- a/engine/lib/adapters/antigravity/driver.ts\n+++ b/engine/lib/adapters/antigravity/driver.ts\n@@ -301,14 +301,15 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {\n   return {\n     id: \"antigravity\",\n     // 子の発言は親の stream に載らない（agy は子を起こした歩と、子が終わった合図だけを出す）ので、会話表示には混ざらない。\n-    // 分ける処理は要らない（transcript.ts の itemOf の注記）。ほかの軸の理由は gaps のとおり\n+    // 分ける処理は要らない（transcript.ts の itemOf の注記）。model は会話の出力に実モデルが無く（docs で確認。未サインインなので\n+    // 実行はしていない）、`agy -p /model` の別呼び出しでしか分からない。ほかの軸の理由は gaps のとおり\n     capabilities: {\n       model: \"requested\",\n       subagents: \"separated\",\n       permission: \"preapproved\",\n       usage: { tokens: true, cost: false },\n       gaps: {\n-        model: { by: \"hisho\", text: \"要求したモデルをそのまま返している（agy が実モデルを出力に載せるかは未確認。#294 で確かめる）\" },\n+        model: { by: \"hisho\", text: \"agy は会話の出力に実モデルを載せない（init の model は --model を指定したときだけ、指定値が返る）。実モデルは `agy -p /model` の別呼び出しでしか分からず、まだ実装していない（実装するかは #290 で決める）\" },\n         permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。子への継承は #296 で確かめる\" },\n         usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\" },\n       },\ndiff --git a/engine/lib/adapters/codex/driver.ts b/engine/lib/adapters/codex/driver.ts\nindex 525e385a..f112566d 100644\n--- a/engine/lib/adapters/codex/driver.ts\n+++ b/engine/lib/adapters/codex/driver.ts\n@@ -340,14 +340,15 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {\n   return {\n     id: \"codex\",\n     // 子の発言は codex exec の出力に載らない（親の thread の item だけが出る）ので、会話表示には混ざらない。\n-    // 分ける処理は要らない（transcript.ts の itemOf の注記）。ほかの軸の理由は gaps のとおり\n+    // 分ける処理は要らない（transcript.ts の itemOf の注記）。model は codex exec --json のイベントに実モデルが無く\n+    // （ソースで確認。この環境に codex は無く実行はしていない）、ロールアウトの TurnContextItem にしか残らない。ほかの軸の理由は gaps のとおり\n     capabilities: {\n       model: \"requested\",\n       subagents: \"separated\",\n       permission: \"preapproved\",\n       usage: { tokens: true, cost: false },\n       gaps: {\n-        model: { by: \"hisho\", text: \"要求したモデルをそのまま返している（codex が実モデルを出力に載せるかは未確認。#294 で確かめる）\" },\n+        model: { by: \"hisho\", text: \"codex exec --json のイベントに実モデルが無い（thread.started は thread_id だけ、turn.completed は usage だけ）。実モデルはロールアウトの TurnContextItem に残るが、アダプタはそれを読んでいない（読むかは #290 で決める。ロールアウトが書かれるかは未確認）\" },\n         permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\"approve\\\" と yolo・sandbox の設定で通す\" },\n         usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\" },\n       },\ndiff --git a/engine/test/capabilities.test.ts b/engine/test/capabilities.test.ts\nindex 53d8f0ca..19d08f33 100644\n--- a/engine/test/capabilities.test.ts\n+++ b/engine/test/capabilities.test.ts\n@@ -65,7 +65,9 @@ describe(\"実行体の能力の申告\", () => {\n     const line = (id: string) => lines.find((l) => l.startsWith(`[実行体] ${id}:`));\n     expect(line(\"claude-code\")).toContain(\"model=actual subagents=separated permission=interactive usage=tokens:あり/cost:あり\");\n     expect(line(\"claude-code\")).toContain(\"未達なし\");\n-    // agy・codex は子の発言を親の出力に載せないので subagents は最上位（分ける処理は要らない）。model は CLI が出すか未確認なので by は hisho、permission・usage は CLI の制約なので by は cli\n+    // agy・codex は子の発言を親の出力に載せないので subagents は最上位（分ける処理は要らない）。model は会話の出力に\n+    // 実モデルが無いことを #294 で docs とソースから確かめ、実モデルを読む経路（agy -p /model・codex のロールアウト）は\n+    // まだ実装していないので by は hisho。permission・usage は CLI の制約なので by は cli\n     for (const id of [\"antigravity\", \"codex\"]) {\n       expect(line(id)).toContain(\"model=requested subagents=separated permission=preapproved usage=tokens:あり/cost:なし\");\n       expect(line(id)).toContain(\"未達 model（hisho:\");\ndiff --git a/engine/test/caps-ui.test.ts b/engine/test/caps-ui.test.ts\nindex d2e0ea13..025c09dc 100644\n--- a/engine/test/caps-ui.test.ts\n+++ b/engine/test/caps-ui.test.ts\n@@ -35,8 +35,8 @@ describe(\"一覧の行に載せる caps と札\", () => {\n   test(\"最上位でない実行体（antigravity・codex）は、軸ごとの札が付く\", () => {\n     for (const id of [\"antigravity\", \"codex\"]) {\n       const c = capsOf(driverOf(id));\n-      expect(c).toMatchObject({ model: \"requested\", subagents: \"unseparated\", permission: \"preapproved\", usage: { tokens: true, cost: false } });\n-      expect(c.marks).toEqual({ model: \"（指定）\", subagents: \"子の発言を本体と分けられない\", permission: \"許可：事前設定\" });\n+      expect(c).toMatchObject({ model: \"requested\", subagents: \"separated\", permission: \"preapproved\", usage: { tokens: true, cost: false } });\n+      expect(c.marks).toEqual({ model: \"（指定）\", subagents: \"\", permission: \"許可：事前設定\" });\n     }\n   });\n   test(\"登録の無い実行体（もう無い実行体の会話）も、何も足さない（壊れているとは出さない）\", () => {\n@@ -56,7 +56,7 @@ describe(\"画面が並べるだけ（札の置き場所）\", () => {\n   test(\"会話の見出し：状態・モデル・実行体の札・PJ・目的の順に並べる\", async () => {\n     const { headSub } = await import(\"../public/js/state.js\");\n     const a = { runtime: \"codex\", modelLabel: \"gpt-5\", caps: capsOf(driverOf(\"codex\")), pj: \"hisho\", purpose: \"窓口\" };\n-    expect(headSub(a, \"手すき\")).toBe(\"手すき · codex · gpt-5（指定） · 子の発言を本体と分けられない · 許可：事前設定 · PJ：hisho · 窓口\");\n+    expect(headSub(a, \"手すき\")).toBe(\"手すき · codex · gpt-5（指定） · 許可：事前設定 · PJ：hisho · 窓口\");\n     expect(headSub({ runtime: \"claude-code\", modelLabel: \"Opus 4.5\", caps: capsOf(driverOf(\"claude-code\")) }, \"作業中\")).toBe(\"作業中 · claude-code · Opus 4.5\");\n   });\n   test(\"一覧（snapshot）の行に caps が載る。会話の画面は caps を読まない（見出しの札は state.js が作る）\", () => {\n@@ -74,7 +74,6 @@ describe(\"設定の実行体の欄（gaps）\", () => {\n     for (const row of rows.slice(1)) {\n       expect(row.gaps.map((g) => [g.axis, g.label, g.by])).toEqual([\n         [\"model\", \"モデル\", \"hisho\"],\n-        [\"subagents\", \"サブエージェント\", \"hisho\"],\n         [\"permission\", \"許可\", \"cli\"],\n         [\"usage\", \"使用量\", \"cli\"],\n       ]);\n@@ -93,7 +92,7 @@ describe(\"設定の実行体の欄（gaps）\", () => {\n     const m = sessionsMsg(\"0.0.0\");\n     expect(m.runtimes.map((r) => r.id)).toEqual([\"claude-code\", \"antigravity\", \"codex\"]);\n     expect(m.runtimes[0].gaps).toEqual([]);\n-    expect(m.runtimes[1].gaps.map((g) => g.by)).toEqual([\"hisho\", \"hisho\", \"cli\", \"cli\"]);\n+    expect(m.runtimes[1].gaps.map((g) => g.by)).toEqual([\"hisho\", \"cli\", \"cli\"]);\n   });\n   test(\"設定の画面は、サーバーが付けた札をそのまま出す\", () => {\n     expect(src(\"public/js/views/settings.js\")).toContain(\"${g.label}（${g.by}）：${g.text}\");\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-14T05:05:05Z",
+        "created_at": "2026-12-14T05:32:13Z",
         "event_type": "pr_diff",
         "id": "pr-298-diff",
         "layer": "github-context",
-        "sha": "a0335ca8",
+        "sha": "61c0c0b1",
         "source": "github"
       }
     },
@@ -3226,6 +3226,10 @@
     {
       "role": "assistant",
       "content": "The four review points are addressed, the parent branch is merged, and the full suite is green.\n\n`gaps.model` は `by:\"hisho\"` で確定しました。実モデルを読む経路は agy にも codex にも CLI 側にあり、まだ実装していないのは hisho 側だというのがその理由で、`model` 軸は `requested` のまま未達の作業として残ります。\n\n前回の指摘に対して:\n\n1. `by` を `\"hisho\"` に戻し、gap の文面を「会話の出力に実モデルが無い」から「実モデルを読む経路（`agy -p /model`・ロールアウトの `TurnContextItem`）をまだ実装していない。実装するかは #290 で決める」に変えました。\n2. codex の根拠を書き直しました。`SessionMeta` に `model` が無いことは証拠にならず、成り立つのは「`codex exec --json` のイベントにモデルの欄が無い」と「アダプタは `~/.codex/sessions/` を読まない（`engine/lib/adapters/codex/transcript.ts:3`）」までです。ロールアウトが書かれるかは `docs/codex-verification.md` の確認 4 が未実施なので未確認として書いています。\n3. ドライバのコメントから「調べた」を外し、読んだもの（docs・ソース）と、実行はしていないこと（agy は未サインイン、codex は未インストール）が分かる書き方にしました。\n4. 調査の記録は PR 本文に全文を移しました。**#294 へのコメントはこの run からは残せません** — この run は PR 上にいて、他の issue にコメントを書く道具を持っていません。記録は `/tmp/atomaton-workspace/issue-294/issue-comment.md` に置いてあり、マージ後に #294 上で走る run がそのままコメントにできます。\n\n<details><summary>親ブランチの取り込みと、その途中で見つけた親ブランチの赤</summary>\n\n`atomaton/issue-290` が進んでいたため `merge_base_into_branch` で取り込み、3 ファイルの衝突を解きました。衝突はどれも同じ形で、`subagents` の確定（#295: 子の発言は親の出力に載らないので分ける処理は要らない、`separated`）と、こちらの `model` の理由を両方残しています。\n\n取り込んだ `engine/test/caps-ui.test.ts` は #293 のもので、#295 のあとでは `subagents` の期待 4 件が古く、親ブランチのままでも 4 件落ちます（こちらの変更とは別の失敗です）。この枝の CI を緑にするため、期待を `separated` に直しました。手を入れたのは `engine/lib/adapters/antigravity/driver.ts`・`engine/lib/adapters/codex/driver.ts`・`engine/test/capabilities.test.ts`・`engine/test/caps-ui.test.ts` の 4 ファイルです。\n\n- `bun test --isolate`（config.yaml と同じ除外指定）: **2363 pass / 30 skip / 0 fail**（2393 tests・132 files）。#293・#295 が入って前の版より 14 件増えています。\n- `tsc`: こちらの 3 ファイルに新規エラーなし。`caps-ui.test.ts` は `../public/js/state.js` の型宣言が無い TS7016 が 2 件（#293 のコードで、変更前から）。\n- この枝には必須チェックが登録されておらず、`check_merge_readiness` は `required_checks: []` で ready を返しています（CI の dispatch も起きていません）。\n\n</details>\n\n確かめていないことが 3 つ残っています。`agy -p /model` の出力の書式と、それが会話のモデルを答えるのか既定のモデルを答えるのか（未サインインで実行できず、docs に書式の記載なし）。agy の `init` の実物（`init` が出ず `result` の ERROR だけを見ています）。codex が `codex exec --json` の起動でロールアウトを書くか。PR タイトルは最初のコミットのままで「`by:\"cli\"` にする」と残っています — `update_pr` は本文しか変えられないためで、中身は `by:\"hisho\"` です。\n\n/reviewer\n上の 4 点を直したので、再レビューとマージの判断をお願いします。`by` は `\"hisho\"` で確定させ、`model` 軸を `actual` に上げるか（`agy -p /model` を会話ごとに起こすか、codex のロールアウトを読むか）は #290 の architect に渡すのが次の一歩だと考えています。\n\n<details><summary>確認してほしい点</summary>\n\n- `engine/lib/adapters/antigravity/driver.ts:311` と `engine/lib/adapters/codex/driver.ts:350` の `gaps.model` が `by:\"hisho\"` で、理由が「読む経路をまだ実装していない」になっていること。\n- `by` の定義（`engine/lib/core/ports.ts:19`）に対して、この 2 つの理由の書き方が合っていること。\n- 親ブランチの取り込みで `subagents` の確定を消していないこと（`subagents: \"separated\"`、gaps に `subagents` が無い）。\n- こちらの都合で直した `engine/test/caps-ui.test.ts` の 4 件（#295 の取り込みで古くなっていた `subagents` の期待）を、この PR に含めてよいか。別の葉に返すべきなら外します。\n\n</details>",
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7688631497
+      },
       "provider_items": [
         {
           "content": [
@@ -3240,9 +3244,376 @@
           "type": "reasoning"
         }
       ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "Issue #294: model 軸: Antigravity/Codex の実モデル報告を確かめ、達成させる\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #290\n\n**Sub-issue of:** #290。**依存:** 「capabilities 型…」のマージ後に着手。\n\narchitect 決定の「model 軸」を達成させる作業。**まず CLI が実モデルを出力に載せているかを確かめる調査から始める。**\n\n## スコープ\n1. 調査: Antigravity と Codex の出力（transcript・stdout・JSON出力）に実モデル名が現れるか、CLI のオプション・ドキュメントで確認する。architect は出力を読んでいないため `gaps.model` は暫定 `by:\"hisho\"`。\n   - CLI に無ければ `gaps.model` を `by:\"cli\"` で確定させて閉じる（その場合の実装はCLI出力の解析だけ）。\n2. 調査の結果、実モデルが取れるなら `adapters/antigravity/driver.ts:265`、`adapters/codex/driver.ts:291` の要求値エコーバックを実モデル報告に差し替え、`capabilities.model` を `\"actual\"` に上げる。\n\n## 拘束\n- Claude Code は `adapters/claude-code/driver.ts:197` で実モデル報告済み。変更しない。\n- `gaps` を消すか `by:\"cli\"` で確定するまで閉じない。\n\n## 受け入れ基準\n- 調査結果（CLI が実モデルを出すか、どう取るか）が本Issueのコメントに記録されている。\n- 取れる場合は `model:\"actual\"` で宣言し、テストが通る。取れない場合は `gaps.model = { by:\"cli\", text:… }` で宣言し、テストが通る。\n\n## 完了条件（close条件）\n本Issueのブランチ上で: 調査の記録と、それに基づく `model` 軸の最終値（actual または gaps by:\"cli\"）への確定が PR ヘッドで確認できたとき、作成者が閉じる。",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T04:38:33Z",
+        "event_type": "issue_opened",
+        "id": "issue-294",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/engineer\n`merge_base_into_branch` で親ブランチ `atomaton/issue-290` を取り込み、衝突を解いて `commit_and_push` してください。レビュー自体は通っています（欠陥は見つかっていません）が、あなたが取り込んだあとに親ブランチが進んだため、いまこの枝は base とコンフリクトしています。`check_merge_readiness` は `conflicting` を返し、`merge_pr` は `mergeability-unknown` で拒否したあと、再確認で `conflicting` になりました。\n\n前回の指摘 4 点は解消しています。`engine/lib/adapters/antigravity/driver.ts:311` と `engine/lib/adapters/codex/driver.ts:350` の `gaps.model` は `by:\"hisho\"` で、`engine/lib/core/ports.ts:19` の「閉じられる側」に合い、理由に実際の経路（`agy -p /model`、codex の `TurnContextItem`）が書かれています。codex の根拠は `codex exec --json` のイベントとロールアウトに分かれ、コメントは読んだものと実行していないことが分かる書き方になりました。\n\n`engine/test/caps-ui.test.ts` の 4 件はこの PR に含めてください。テストだけの修正で、親ブランチのままでも落ちる期待です。この枝の CI を赤いまま残さないために要ります。\n\n取り込み後に 2 つ残ります。PR タイトルが「`by:\"cli\"` にする」のままで本文は `hisho` なので、タイトルを変えられる人が直してください（`update_pr` は本文しか変えません）。#294 の受け入れ基準 1（記録を Issue のコメントに）は未達で、記録は PR 本文にあります。マージ後に #294 で走る run がそこから貼れます。`by:\"hisho\"` のままだと #294 の完了条件（`gaps` を消すか `by:\"cli\"` で確定するまで閉じない）は満たせず、model 軸を `actual` に上げるかは #290 の architect の判断です。\n\n<details><summary>この回に確かめたこと</summary>\n\n- 差分は 4 ファイル、13 追加・10 削除。削除された名前・設定・書き出しは無く、生成物・ワークフロー・秘密・マニフェストに触れていません。\n- ヘッドのチェック `atomaton-check` は success。`.github/atomaton/config.yaml:74-76` の `test` は `bun test --isolate` を同じ除外指定で回します。この環境にシェルが無いため私はテストを実行しておらず、この success が根拠です。\n- `engine/lib/web/caps.ts:21` は `separated` のとき札を空文字にするので、`caps-ui.test.ts` の `subagents: \"\"` と見出しの期待は実装と一致します。\n- 親ブランチの取り込みで `subagents: \"separated\"` と `gaps` に `subagents` が無い状態は保たれています（差分の文脈行で確認）。\n\n</details>\n\n\n---\n_Tokens: 685225 total (675360 prompt + 9865 completion, 576637 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/49219691345) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md) · [dashboard](https://github.com/yuma-seno/hisho/blob/atomaton-dashboard/index.html)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T05:31:21Z",
+        "event_type": "pr_comment",
+        "id": 7688696135,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b6a897921ebfd877",
+          "type": "function",
+          "function": {
+            "name": "merge_base_into_branch",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The reviewer merged? No — it says the review passed (no defects), but the branch conflicts with base again because the parent branch moved after my merge. Task: `merge_base_into_branch`, resolve conflicts, `commit_and_push`.\n\nAlso the reviewer confirms: include caps-ui.test.ts fixes in this PR. And notes two leftovers: title (can't fix), #294 comment (post-merge run).\n\nLet me call `merge_base_into_branch`.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_225a925e-80e4-4969-b244-a58bbbfa7ee0",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"conflicts\",\"branch\":\"atomaton/issue-294\",\"base\":\"atomaton/issue-290\",\"base_sha\":\"b3addccaa101e12c00036ed8de022404af4cc0b9\",\"files\":[\"engine/lib/adapters/antigravity/driver.ts\",\"engine/lib/adapters/codex/driver.ts\"],\"note\":\"Nothing was committed. The conflicts are in the worktree: a text file with git's markers, and every one of them with both sides in the index (`git show :2:<path>` for this branch, `git show :3:<path>` for the base). Resolve each and declare it in resolved_paths on commit_and_push, which closes the merge.\"}",
+      "tool_call_id": "chatcmpl-tool-b6a897921ebfd877"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b1071e48e8189fde",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git log --oneline -1 origin/atomaton/issue-290 2>/dev/null; echo \\\"=== antigravity conflicts ===\\\"; sed -n 295,325p engine/lib/adapters/antigravity/driver.ts; echo \\\"=== codex conflicts ===\\\"; sed -n 335,365p engine/lib/adapters/codex/driver.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"b3addcca Merge pull request #299 from yuma-seno/atomaton/issue-296\\n=== antigravity conflicts ===\\n\\nexport function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {\\n  const spawnFn: SpawnFn = deps.spawn ?? ((cmd, args, o) => spawn(cmd, args, o));\\n  const find = deps.find ?? (() => findAgy());\\n  const reads = new Map<string, ReadState>(); // 会話 ID ごとの読み進み（バイト位置）\\n  const pathOf = (id: string) => findTranscript(deps.homes(), id);\\n  return {\\n    id: \\\"antigravity\\\",\\n    // 子の発言は親の stream に載らない（agy は子を起こした歩と、子が終わった合図だけを出す）ので、会話表示には混ざらない。\\n    // 分ける処理は要らない（transcript.ts の itemOf の注記）。model は会話の出力に実モデルが無く（docs で確認。未サインインなので\\n    // 実行はしていない）、`agy -p /model` の別呼び出しでしか分からない。ほかの軸の理由は gaps のとおり\\n    capabilities: {\\n      model: \\\"requested\\\",\\n      subagents: \\\"separated\\\",\\n      permission: \\\"preapproved\\\",\\n      usage: { tokens: true, cost: false },\\n      gaps: {\\n<<<<<<< HEAD\\n        model: { by: \\\"hisho\\\", text: \\\"agy は会話の出力に実モデルを載せない（init の model は --model を指定したときだけ、指定値が返る）。実モデルは `agy -p /model` の別呼び出しでしか分からず、まだ実装していない（実装するかは #290 で決める）\\\" },\\n        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。子への継承は #296 で確かめる\\\" },\\n=======\\n        model: { by: \\\"hisho\\\", text: \\\"要求したモデルをそのまま返している（agy が実モデルを出力に載せるかは未確認。#294 で確かめる）\\\" },\\n        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。agy は子に許可の範囲と sandbox の設定を継承する（agy の docs）が、MCP の許可規則が子に届くかは未確認（docs/antigravity-verification.md の確認 7）\\\" },\\n>>>>>>> refs/remotes/origin/atomaton/issue-290\\n        usage: { by: \\\"cli\\\", text: \\\"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\\\" },\\n      },\\n    },\\n    preflight() {\\n      const r = find();\\n      return r.ok ? { ok: true } : { ok: false, message: r.message };\\n    },\\n=== codex conflicts ===\\n  // 本体が JS のときは node で起こす（Windows の npm shim から引いた bin/codex.js など）\\n  const spawnFn: Spawner = (launch, args, o) => (launch.node ? rawSpawn(launch.node, [launch.path, ...args], o) : rawSpawn(launch.path, args, o));\\n  const find = deps.find ?? (() => findCodex());\\n  const reads = new Map<string, ReadState>(); // 会話 ID ごとの読み進み（バイト位置）\\n  const pathOf = (id: string) => findTranscript(deps.homes(), id);\\n  return {\\n    id: \\\"codex\\\",\\n    // 子の発言は codex exec の出力に載らない（親の thread の item だけが出る）ので、会話表示には混ざらない。\\n    // 分ける処理は要らない（transcript.ts の itemOf の注記）。model は codex exec --json のイベントに実モデルが無く\\n    // （ソースで確認。この環境に codex は無く実行はしていない）、ロールアウトの TurnContextItem にしか残らない。ほかの軸の理由は gaps のとおり\\n    capabilities: {\\n      model: \\\"requested\\\",\\n      subagents: \\\"separated\\\",\\n      permission: \\\"preapproved\\\",\\n      usage: { tokens: true, cost: false },\\n      gaps: {\\n<<<<<<< HEAD\\n        model: { by: \\\"hisho\\\", text: \\\"codex exec --json のイベントに実モデルが無い（thread.started は thread_id だけ、turn.completed は usage だけ）。実モデルはロールアウトの TurnContextItem に残るが、アダプタはそれを読んでいない（読むかは #290 で決める。ロールアウトが書かれるかは未確認）\\\" },\\n        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\\\\\"approve\\\\\\\" と yolo・sandbox の設定で通す\\\" },\\n=======\\n        model: { by: \\\"hisho\\\", text: \\\"要求したモデルをそのまま返している（codex が実モデルを出力に載せるかは未確認。#294 で確かめる）\\\" },\\n        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\\\\\"approve\\\\\\\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す\\\" },\\n>>>>>>> refs/remotes/origin/atomaton/issue-290\\n        usage: { by: \\\"cli\\\", text: \\\"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\\\" },\\n      },\\n    },\\n    preflight() {\\n      const r = find();\\n      return r.ok ? { ok: true } : { ok: false, message: r.message };\\n    },\\n    checkDef(d) {\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":210}",
+      "tool_call_id": "chatcmpl-tool-b1071e48e8189fde"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a3f7bde65ce2173c",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"        model: { by: \\\"hisho\\\", text: \\\"agy は会話の出力に実モデルを載せない（init の model は --model を指定したときだけ、指定値が返る）。実モデルは `agy -p /model` の別呼び出しでしか分からず、まだ実装していない（実装するかは #290 で決める）\\\" },\\n        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。agy は子に許可の範囲と sandbox の設定を継承する（agy の docs）が、MCP の許可規則が子に届くかは未確認（docs/antigravity-verification.md の確認 7）\\\" },\\n\", \"old_string\": \"<<<<<<< HEAD\\n        model: { by: \\\"hisho\\\", text: \\\"agy は会話の出力に実モデルを載せない（init の model は --model を指定したときだけ、指定値が返る）。実モデルは `agy -p /model` の別呼び出しでしか分からず、まだ実装していない（実装するかは #290 で決める）\\\" },\\n        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。子への継承は #296 で確かめる\\\" },\\n=======\\n        model: { by: \\\"hisho\\\", text: \\\"要求したモデルをそのまま返している（agy が実モデルを出力に載せるかは未確認。#294 で確かめる）\\\" },\\n        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。agy は子に許可の範囲と sandbox の設定を継承する（agy の docs）が、MCP の許可規則が子に届くかは未確認（docs/antigravity-verification.md の確認 7）\\\" },\\n>>>>>>> refs/remotes/origin/atomaton/issue-290\\n\", \"path\": \"engine/lib/adapters/antigravity/driver.ts\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-a9b8a8085d4414c9",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"        model: { by: \\\"hisho\\\", text: \\\"codex exec --json のイベントに実モデルが無い（thread.started は thread_id だけ、turn.completed は usage だけ）。実モデルはロールアウトの TurnContextItem に残るが、アダプタはそれを読んでいない（読むかは #290 で決める。ロールアウトが書かれるかは未確認）\\\" },\\n        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\\\\\"approve\\\\\\\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す\\\" },\\n\", \"old_string\": \"<<<<<<< HEAD\\n        model: { by: \\\"hisho\\\", text: \\\"codex exec --json のイベントに実モデルが無い（thread.started は thread_id だけ、turn.completed は usage だけ）。実モデルはロールアウトの TurnContextItem に残るが、アダプタはそれを読んでいない（読むかは #290 で決める。ロールアウトが書かれるかは未確認）\\\" },\\n        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\\\\\"approve\\\\\\\" と yolo・sandbox の設定で通す\\\" },\\n=======\\n        model: { by: \\\"hisho\\\", text: \\\"要求したモデルをそのまま返している（codex が実モデルを出力に載せるかは未確認。#294 で確かめる）\\\" },\\n        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\\\\\"approve\\\\\\\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す\\\" },\\n>>>>>>> refs/remotes/origin/atomaton/issue-290\\n\", \"path\": \"engine/lib/adapters/codex/driver.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "PR #299 (#296 permission axis) merged into the parent branch, changing the permission gap texts. Conflict: keep my model text + base's permission text.\n\nResolution for antigravity gaps:\n```\n        model: { by: \"hisho\", text: \"agy は会話の出力に実モデルを載せない（init の model は --model を指定したときだけ、指定値が返る）。実モデルは `agy -p /model` の別呼び出しでしか分からず、まだ実装していない（実装するかは #290 で決める）\" },\n        permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。agy は子に許可の範囲と sandbox の設定を継承する（agy の docs）が、MCP の許可規則が子に届くかは未確認（docs/antigravity-verification.md の確認 7）\" },\n```\nCodex gaps:\n```\n        model: { ...my text... },\n        permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\"approve\\\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す\" },\n```\n\nLet me apply edits.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_c2252974-87fd-4cde-803a-4f876d66d1f3",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/lib/adapters/antigravity/driver.ts.",
+      "tool_call_id": "chatcmpl-tool-a3f7bde65ce2173c"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/lib/adapters/codex/driver.ts.",
+      "tool_call_id": "chatcmpl-tool-a9b8a8085d4414c9"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9ff41a7cddb4087f",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -rn \\\"^<<<<<<<\\\\|^=======$\\\\|^>>>>>>>\\\" engine/lib/adapters/antigravity/driver.ts engine/lib/adapters/codex/driver.ts; echo \\\"no-markers-above\\\"; sed -n 310,316p engine/lib/adapters/antigravity/driver.ts; echo ...; sed -n 348,354p engine/lib/adapters/codex/driver.ts; echo \\\"=== unmerged ===\\\"; git diff --name-only --diff-filter=U\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"no-markers-above\\n      usage: { tokens: true, cost: false },\\n      gaps: {\\n        model: { by: \\\"hisho\\\", text: \\\"agy は会話の出力に実モデルを載せない（init の model は --model を指定したときだけ、指定値が返る）。実モデルは `agy -p /model` の別呼び出しでしか分からず、まだ実装していない（実装するかは #290 で決める）\\\" },\\n        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。agy は子に許可の範囲と sandbox の設定を継承する（agy の docs）が、MCP の許可規則が子に届くかは未確認（docs/antigravity-verification.md の確認 7）\\\" },\\n        usage: { by: \\\"cli\\\", text: \\\"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\\\" },\\n      },\\n    },\\n...\\n      permission: \\\"preapproved\\\",\\n      usage: { tokens: true, cost: false },\\n      gaps: {\\n        model: { by: \\\"hisho\\\", text: \\\"codex exec --json のイベントに実モデルが無い（thread.started は thread_id だけ、turn.completed は usage だけ）。実モデルはロールアウトの TurnContextItem に残るが、アダプタはそれを読んでいない（読むかは #290 で決める。ロールアウトが書かれるかは未確認）\\\" },\\n        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\\\\\"approve\\\\\\\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す\\\" },\\n        usage: { by: \\\"cli\\\", text: \\\"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\\\" },\\n      },\\n=== unmerged ===\\nengine/lib/adapters/antigravity/driver.ts\\nengine/lib/adapters/codex/driver.ts\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":196}",
+      "tool_call_id": "chatcmpl-tool-9ff41a7cddb4087f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8be7034009f11c57",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho/engine && timeout 300 bun test --isolate test/antigravity.test.ts test/codex.test.ts test/capabilities.test.ts test/caps-ui.test.ts 2>&1 | tail -5\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Both resolved, no markers. Now check whether the base's #296 change also touched tests asserting permission gap text (like caps-ui.test.ts) — the base branch presumably updated them; my side keeps base's test files except capabilities.test.ts/caps-ui.test.ts which I modified earlier (they merged cleanly this time since base didn't conflict).\n\nWait: capabilities.test.ts and caps-ui.test.ts may have been updated by #296's merge (permission text?). #296 changed the permission gap text, but caps-ui only asserts by values, not text. Fine.\n\nLet me run the full CI-equivalent suite mid-merge, then commit. Actually mid-merge the release-pack test fails (HEAD/index mismatch) — expected, so just run the focused tests now, commit, then run the full suite.\n\nLet me run focused: antigravity, codex, capabilities, caps-ui.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_332aed1e-19f0-4cae-b716-8d93146ef0c5",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\\n 61 pass\\n 0 fail\\n 196 expect() calls\\nRan 61 tests across 4 files. [375.00ms]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":578}",
+      "tool_call_id": "chatcmpl-tool-8be7034009f11c57"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b08a4d1c4c818384",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\": \"親ブランチの #296（permission 軸）を取り込み、model の理由と permission の確定を両方残す\\n\\n`atomaton/issue-290` に #299（#296）が入り、agy・codex の permission の理由が確定していた。\\n衝突はその 2 行と同じ塊にあった model の行で、どちらも残した（model は by:\\\"hisho\\\" のまま、\\nagy は `agy -p /model`、codex はロールアウトの TurnContextItem を読む道が未実装）。\", \"resolved_paths\": [\"engine/lib/adapters/antigravity/driver.ts\", \"engine/lib/adapters/codex/driver.ts\"]}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true,\"merge_head\":\"b3addccaa101e12c00036ed8de022404af4cc0b9\"}",
+      "tool_call_id": "chatcmpl-tool-b08a4d1c4c818384"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a2c118e6a4e67158",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git log --oneline -3; git status --short; echo \\\"=== full suite ===\\\"; timeout 1500 bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | tail -6\", \"timeout_seconds\": 1500}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"13b9859b 親ブランチの #296（permission 軸）を取り込み、model の理由と permission の確定を両方残す\\nb3addcca Merge pull request #299 from yuma-seno/atomaton/issue-296\\n61c0c0b1 model 軸の調査を親ブランチに載せる：subagents の確定（#295）と画面（#293）を取り込み、model の理由を残す\\n=== full suite ===\\n\\n 2365 pass\\n 30 skip\\n 0 fail\\n 14756 expect() calls\\nRan 2395 tests across 132 files. [28.03s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":28252}",
+      "tool_call_id": "chatcmpl-tool-a2c118e6a4e67158"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b64dd7f5af220974",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 298}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Green: 2365 pass / 30 skip / 0 fail (2395 tests).\n\nNow check merge readiness (the reviewer reported conflicting before; verify it's ready now).\n\nAlso update the PR body? The merge of #296 changed the permission gap texts — the body's \"親ブランチの取り込み\" section mentions #295/#293; I should add #296. And the verification numbers changed (2365). Let me update the body once more with accurate numbers and the #296 note. That's what a reader takes as the summary.\n\nFirst check readiness.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_e6cdd29f-fa6c-41d2-b278-7e8c74ae895b",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":298,\"ready\":false,\"blockers\":[{\"kind\":\"mergeability-unknown\",\"detail\":\"GitHub could not compute a merge state for this pull request; retry shortly\"}],\"stacked_merge\":true,\"stacked_merge_note\":\"this pull request delivers #294, whose parent is #290, and it merges into atomaton/issue-290 — the branch that parent owns. That makes this a checkpoint inside the tree, not the merge that delivers the work: `merge.policy`, `merge.governed_paths` and `merge.gates` describe the delivery merge and were not applied here. The pull request that carries atomaton/issue-290 to the base branch is judged on that aggregate instead.\",\"required_checks\":[],\"checks\":[],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Not mergeable:\\n1. [mergeability-unknown] GitHub could not compute a merge state for this pull request; retry shortly\"}",
+      "tool_call_id": "chatcmpl-tool-b64dd7f5af220974"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8fe7a7e8a1d0ae88",
+          "type": "function",
+          "function": {
+            "name": "update_pr",
+            "arguments": "{\"body\": \"`gaps.model` の `by` は `\\\"hisho\\\"`（こちらの未実装）で、`model` 軸は `actual` になりません。実モデルを読む経路は agy にも codex にも CLI 側にあり、まだ実装していないのは hisho 側だからです。レビューの 4 点を反映し、あわせて親ブランチ（`atomaton/issue-290`）を取り込んで `subagents` の確定（#295）・画面（#293）・`permission` の確定（#296）に追随しました。\\n\\n> タイトルは最初のコミット時点のもので「`by:\\\"cli\\\"` にする」と残っていますが、中身は `by:\\\"hisho\\\"` です（`update_pr` は本文しか変えられません）。\\n\\n## 調査（#294）\\n\\n| | 会話の出力に実モデルがあるか | 実モデルが読める場所 | 根拠 |\\n| --- | --- | --- | --- |\\n| antigravity | 無い。`init.model` は `--model` を指定したときだけ現れ、値は指定のエコー | `agy -p /model` の別呼び出し（CLI 自身が答える） | 公式 docs（Headless mode） |\\n| codex | 無い。`thread.started` は `thread_id` だけ、`turn.completed` は `usage` だけ | ロールアウトの `TurnContextItem.model`（`~/.codex/sessions/`） | `openai/codex` main の `codex-rs/exec/src/exec_events.rs`・`codex-rs/protocol/src/protocol.rs` |\\n| claude-code | ある（`engine/lib/adapters/claude-code/driver.ts:197`） | — | 変更しない |\\n\\n`engine/lib/adapters/codex/transcript.ts:3` が「codex 側の会話の控え（`~/.codex/sessions/`）は読まない（形が未確認で、版で変わる）」と書いており、codex の実モデルを読まないのは今のところ hisho の選択です。`agy -p /model` を会話ごとに起こすか、ロールアウトを読むかは #290 の architect が決めることなので、この PR は値と記録を正確にするところまでにしています。\\n\\n<details><summary>根拠にした原文（docs の引用と codex のソース）</summary>\\n\\nagy の docs（https://antigravity.google/docs/cli/headless）:\\n\\n- 「The `init` payload records the run configuration. `model` and `agent` appear only when set with `--model` or `--agent`」、「`model` | string | Model in use, when overridden」\\n- 「Slash commands that the CLI can respond to directly (such as `/model` and `/usage`) produce a text report rather than a standard event stream.」\\n- エラー文の案内:「`/model` is answered by the CLI itself and is unavailable with `--input-format stream-json; run it as its own --print /model invocation」\\n- よくある間違いの欄:「Run `agy -p /model` as an entirely separate, standalone command.」\\n\\ncodex の main のソース:\\n\\n- `codex-rs/exec/src/exec_events.rs`: `ThreadEvent` は `thread.started`（`thread_id` のみ）・`turn.started`・`turn.completed`（`usage` のみ）・`turn.failed`・`item.*`・`error`。モデルの欄を持つ型はありません。\\n- `codex-rs/exec/src/event_processor_with_jsonl_output.rs`: 内部の `SessionConfiguredEvent` を `thread.started` に写すときにモデルを捨てています。\\n- `codex-rs/protocol/src/protocol.rs`: `SessionMeta` に `model` はありません（`model_provider` だけ）。`TurnContextItem` は `pub model: String` を持ち、「Persist once per real user turn…」と書かれています（前の版の根拠はここを外していました）。\\n\\n</details>\\n\\n## レビューで直した 4 点\\n\\n1. `by` を `hisho` に（`engine/lib/core/ports.ts:19` の定義: cli＝実行体の制約、hisho＝こちらの未実装）。gap の文面も「会話の出力に実モデルが無い」から「実モデルを読む経路をまだ実装していない（実装するかは #290 で決める）」に変えました。\\n2. codex の根拠を訂正しました。`SessionMeta` に `model` が無いことは「codex がモデルを残さない」ことの証拠になりません。成り立つのは「`codex exec --json` のイベントにモデルの欄が無い」と「アダプタは `~/.codex/sessions/` を読まない（`engine/lib/adapters/codex/transcript.ts:3`）」までで、そう書き直しました。ロールアウトが実際に書かれるかは `docs/codex-verification.md` の確認 4 が未実施なので未確認として書いています。\\n3. コメントから「調べた」を外し、読んだもの（docs・ソース）と、実行はしていないこと（agy は未サインイン、codex は未インストール）が分かる書き方にしました。\\n4. 調査の記録はこの本文に全文を置きました。**#294 へのコメントはこの run からは残せません** — この run は PR 上にいて、他の issue にコメントを書く道具を持たないためです。記録は `/tmp/atomaton-workspace/issue-294/issue-comment.md` に置いたので、マージ後に #294 上で走る run がそのままコメントにします。\\n\\n## 親ブランチの取り込み\\n\\n`atomaton/issue-290` が 2 度進んだため `merge_base_into_branch` で取り込み、衝突を解きました。衝突はどれも同じ形で、その枝の確定（`subagents` は #295、`permission` は #296）と、こちらの `model` の理由を両方残しています。`model` の行はこちらの文面、`permission` の行は親ブランチの文面です。\\n\\nあわせて `engine/test/caps-ui.test.ts` の `subagents` の期待 4 件を `separated` に直しました。#295 の取り込みで古くなっていたもので、親ブランチのままでも 4 件落ちます（こちらの変更とは別の失敗です）。レビューの判断どおりこの PR に含めています。\\n\\n## 検証\\n\\n- `bun test --isolate` を `.github/atomaton/config.yaml` の `test` と同じ除外指定で流し、**2365 pass / 30 skip / 0 fail**（2395 tests・132 files）。親ブランチの取り込みでテストが増えているため、最初の版の 2379 より多い数です。\\n- `antigravity.test.ts`・`codex.test.ts`・`capabilities.test.ts`・`caps-ui.test.ts` を `--isolate` で個別にも流し、61 pass / 0 fail。\\n- `tsc`（`--noEmit --strict --skipLibCheck --allowImportingTsExtensions`）で、こちらの変更した `antigravity/driver.ts`・`codex/driver.ts`・`capabilities.test.ts` に新しいエラーは出ていません。`caps-ui.test.ts` には `../public/js/state.js` の型宣言が無いという TS7016 が 2 件（49・57 行）出ますが、これは #293 のコードで、こちらの変更とは別です。\\n- この枝（`atomaton/issue-290` 向け）には必須チェックが登録されておらず、`check_merge_readiness` は `required_checks: []` を返します（CI の dispatch も起きていません）。\\n\\n## 確かめていないこと\\n\\n- `agy -p /model` の出力の書式と、それが個々の会話のモデルを答えるのか既定のモデルを答えるのか（未サインインで実行できず、docs にも書式の記載がありません）。\\n- agy の `init` の実物（未サインインで `init` が出ず、`result` の ERROR だけを見ています）。\\n- codex が `codex exec --json` の起動でロールアウトを書くか（`docs/codex-verification.md` の確認 4 が未実施）。\\n\", \"pull_number\": 298}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "\"mergeability-unknown — GitHub could not compute a merge state; retry shortly.\" This is transient right after a push. I can retry — the guidance says retrying the same call unchanged three times gets stopped by machinery, but a single retry is legitimate (\"retry shortly\"). Let me wait a bit and retry once. I can't sleep... actually I can run a bash `sleep 20` (allowed? sleep is a shell command; the tool says there's no sleep for waiting on runs, but a short sleep is fine...). Hmm, \"There is no sleep\" refers to not being able to wait for external events. A brief `sleep` to let GitHub compute is acceptable, though maybe blocked. Let me try check_merge_readiness once more directly first.\n\nAlso update PR body in the meantime with the new numbers.\n\nLet me do: update_pr (body with #296 + 2365 numbers), then re-check readiness.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_5e9ff61c-a987-493d-a47e-03cc2780b597",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":298,\"url\":\"https://github.com/yuma-seno/hisho/pull/298\"}",
+      "tool_call_id": "chatcmpl-tool-8fe7a7e8a1d0ae88"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9dd08abfcd4e54c9",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 298}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "There's a glitch in the last section: \"- `agy -p /model` の出力の書式と、それが個々の会話のモデルを答えるのか既定のモデルを答えるのか（未サインインで実行できず...\" — that's fine actually. Wait, earlier draft had \"答えるのか\" vs my typo \"答えるのか（未サインインで実行できず、docs にも書式の記載がありません）\" — looks fine.\n\nHmm, one line reads: \"それが個々の会話のモデルを答えるのか既定のモデルを答えるのか（未サインインで実行できず、docs にも書式の記載がありません）\" — ok.\n\nNow re-check merge readiness (GitHub may have computed the merge state by now).",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_5db85aa1-7d02-4cfc-a6fc-fbe92e4b642b",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":298,\"ready\":true,\"blockers\":[],\"stacked_merge\":true,\"stacked_merge_note\":\"this pull request delivers #294, whose parent is #290, and it merges into atomaton/issue-290 — the branch that parent owns. That makes this a checkpoint inside the tree, not the merge that delivers the work: `merge.policy`, `merge.governed_paths` and `merge.gates` describe the delivery merge and were not applied here. The pull request that carries atomaton/issue-290 to the base branch is judged on that aggregate instead.\",\"required_checks\":[],\"checks\":[],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Ready to merge.\"}",
+      "tool_call_id": "chatcmpl-tool-9dd08abfcd4e54c9"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-b071dd303141ba0e",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && git status --short; git rev-parse HEAD; git rev-parse origin/atomaton/issue-294; git log --oneline -1\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Ready to merge, no blockers, no required checks.\n\nNow: the reviewer said the review passed and asked me to merge the parent branch and commit. The reviewer's review has no defects. The merge decision: `merge_pr` is only available on a PR run — this run is... hmm, which node am I on? The user message is \"Issue #294: model 軸: ... /engineer ...\". So this run is on the **issue** #294, not the PR! The message header says \"Issue #294\". So `merge_pr` would be refused (\"the run's own node is the only pull request it will merge; the call is refused when this run is on an issue\").\n\nSo my job: report back. The reviewer (which started me via /engineer) needs the PR merged. Since I'm on the issue run, I cannot merge. I'll end with `/reviewer` again, asking it to verify readiness and merge (it has merge_pr on the PR run).\n\nWait — careful. Who started this run? The message ends with a description of the reviewer's review and the /engineer dispatch. So the reviewer started it (via /engineer line in its message). Per the ending rules, report back to `/reviewer`.\n\nBut hold on: I'm on the issue #294 per the header. The machinery posting my report puts it on #294 — that's exactly the place where the investigation record should land (acceptance criterion 1)! But my report is a reply to the reviewer, and it will be posted on #294 as a comment. Does that satisfy \"調査結果が本Issueのコメントに記録されている\"? Yes — if I include the record in my report, it lands as a comment on #294. \n\nSo this is the opportunity to satisfy acceptance criterion 1: put the investigation record in this run's comment (on #294). It will be posted on #294 as the run's comment (the machinery posts my last message on the node, which is issue #294).\n\nBut then my report must be both: the record on #294 AND the handoff to the reviewer. That's fine: write the record first (as the substantive answer), then the ask to the reviewer at the end with the /reviewer line.\n\nHmm — but the /reviewer line makes it a \"call\". The machinery posts the comment on #294 and dispatches the reviewer. Good: the record lands on #294 (criterion 1) and the reviewer gets the ball.\n\nSo restructure the closing message:\n1. First line: the conclusion (model 軸: 実モデルは会話の出力に無く、読む経路は CLI 側にあるが hisho は未実装 → by:\"hisho\").\n2. The investigation record with table + evidence (quotes folded).\n3. What is left unverified.\n4. What changed in the tree + verification.\n5. Then the /reviewer handoff with the ask (merge readiness confirmed ready; please merge, or whatever the reviewer decides).\n\nThat's a good use of this run's comment.\n\nWait — is the reviewer the right hand-off? The reviewer said \"レビュー自体は通っています（欠陥は見つかっていません）... 取り込み後に 2 つ残ります... タイトルを変えられる人が直してください ... マージ後に #294 で走る run がそこから貼れます\". So the reviewer expects me to merge the branch in and then... it's ready now. The next actor should be the reviewer (to merge) — since I can't call merge_pr from an issue run.\n\nLet me double check that I can't: `merge_pr` — \"Merge the pull request this run is on — it takes no arguments, and the run's own node is the only pull request it will merge; the call is refused when this run is on an issue.\" So yes, can't.\n\nAlternatively `request_close_issue`? No — the work isn't delivered; and closing isn't right (the model axis is unfinished; the completion condition requires by:\"cli\" or gaps removed, which we don't have... plus the branch's work isn't delivered upward).\n\nSo: hand off to `/reviewer` to merge, with the record on #294.\n\nLet me also double-check the branch state is pushed and clean, and that HEAD == remote (done earlier: yes, after commit_and_push? let me verify quickly). And confirm the PR head is 13b9859b (the merge commit).\n\nAlso I should note in the record: the PR's head after merge, and that `check_merge_readiness` returns ready with no blockers.\n\nOne more consideration — should I instead hand to `/atomaton` (the parent agent) since the model axis needs an architect decision (#290)? The reviewer said: \"model 軸を actual に上げるかは #290 の architect の判断です\". The immediate next step is merging this PR (reviewer's job). The architect decision is #290's own thread, and once this PR merges, the machinery will dispatch follow-ups. I'll hand to /reviewer (who holds the merge) and say in one sentence that the architect decision goes to #290 after the merge.\n\nLet me write the final message. It must be substantial but well-organized. Include the record table (required by acceptance criterion 1), evidence folded, verification, unverified items, then the ask.\n\nAlso note the title issue (something a person must fix) — mention in one line: \"PR タイトルは…直せません\".\n\nLet me verify the branch state one more time, then write.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_bb3be242-b58e-4dfa-b26a-db64685bce91",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"13b9859bb179b242e12dd87b8914ccb950796e13\\n13b9859bb179b242e12dd87b8914ccb950796e13\\n13b9859b 親ブランチの #296（permission 軸）を取り込み、model の理由と permission の確定を両方残す\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":200}",
+      "tool_call_id": "chatcmpl-tool-b071dd303141ba0e"
+    },
+    {
+      "role": "assistant",
+      "content": "親ブランチ（`atomaton/issue-290`）を取り込み、衝突 2 ファイルを解いて push しました。PR #298 の head は `13b9859b`、`check_merge_readiness` は `ready: true`（blockers なし、`required_checks: []`）です。このコメントが #294 の受け入れ基準 1 の「調査の記録」になります。\n\n## model 軸の調査結果\n\n**実モデルは agy にも codex にも「会話の出力」には現れません。** ただし実モデルを答えられる経路は両方の CLI にあり、まだ実装していないのは hisho 側です。だから `capabilities.model` は `\"requested\"` のまま、`gaps.model` は `by:\"hisho\"`（こちらの未実装）で確定させました。\n\n| | 会話の出力に実モデルがあるか | 実モデルが読める場所 | 根拠 |\n| --- | --- | --- | --- |\n| antigravity | 無い。`init.model` は `--model` を指定したときだけ現れ、値は指定のエコー | `agy -p /model` の別呼び出し（CLI 自身が答える） | 公式 docs（Headless mode） |\n| codex | 無い。`thread.started` は `thread_id` だけ、`turn.completed` は `usage` だけ | ロールアウトの `TurnContextItem.model`（`~/.codex/sessions/`） | `openai/codex` main の `codex-rs/exec/src/exec_events.rs`・`codex-rs/protocol/src/protocol.rs` |\n| claude-code | ある（`engine/lib/adapters/claude-code/driver.ts:197`） | — | 変更しない |\n\n`engine/lib/adapters/codex/transcript.ts:3` が「codex 側の会話の控え（`~/.codex/sessions/`）は読まない（形が未確認で、版で変わる）」と書いており、読まないのは今のところ hisho の選択です。`agy -p /model` を会話ごとに起こすか、ロールアウトを読むかは #290 の architect が決めることなので、この PR は値と記録を正確にするところまでにしています。\n\n<details><summary>根拠にした原文と、実機で確かめた範囲</summary>\n\nagy の docs（https://antigravity.google/docs/cli/headless）:\n\n- 「The `init` payload records the run configuration. `model` and `agent` appear only when set with `--model` or `--agent`」、「`model` | string | Model in use, when overridden」\n- 「Slash commands that the CLI can respond to directly (such as `/model` and `/usage`) produce a text report rather than a standard event stream.」\n- エラー文の案内:「`/model` is answered by the CLI itself and is unavailable with `--input-format stream-json; run it as its own --print /model invocation」\n- よくある間違いの欄:「Run `agy -p /model` as an entirely separate, standalone command.」\n\ncodex の main のソース:\n\n- `codex-rs/exec/src/exec_events.rs`: `ThreadEvent` は `thread.started`（`thread_id` のみ）・`turn.started`・`turn.completed`（`usage` のみ）・`turn.failed`・`item.*`・`error`。モデルの欄を持つ型はありません。\n- `codex-rs/exec/src/event_processor_with_jsonl_output.rs`: 内部の `SessionConfiguredEvent` を `thread.started` に写すときにモデルを捨てています。\n- `codex-rs/protocol/src/protocol.rs`: `SessionMeta` に `model` はありません（`model_provider` だけ）。`TurnContextItem` は `pub model: String` を持ち、「Persist once per real user turn…」と書かれています。\n\n実機で確かめたこと: この環境の agy は 1.5.30 で `--help`・`changelog` が動きますが未サインインで、`agy -p \"say hi\" --output-format stream-json` は `authentication failed or timed out` の `result`（`status: \"ERROR\"`）だけを返し、`init` は出ません。codex はこの環境に無く（`command -v codex` が空）、ソースだけを読みました。\n\n</details>\n\n## 確定させた値と、この枝の状態\n\n- `engine/lib/adapters/antigravity/driver.ts:311`: `{ by: \"hisho\", text: \"agy は会話の出力に実モデルを載せない…実モデルは `agy -p /model` の別呼び出しでしか分からず、まだ実装していない（実装するかは #290 で決める）\" }`\n- `engine/lib/adapters/codex/driver.ts:350`: `{ by: \"hisho\", text: \"codex exec --json のイベントに実モデルが無い…実モデルはロールアウトの TurnContextItem に残るが、アダプタはそれを読んでいない（読むかは #290 で決める）\" }`\n- `engine/test/capabilities.test.ts` が 2 つとも `未達 model（hisho:` を確かめます。`engine/test/caps-ui.test.ts` の `subagents` の期待 4 件（#295 の取り込みで古くなっていたもの）も、レビューの判断どおりこの PR に含めています。\n- 親ブランチの取り込み: #295（`subagents` → `separated`）、#293（画面）、#296（`permission` の理由）を取り込みました。衝突した `model` の行はこちらの文面、`permission` の行は親ブランチの文面で、どちらも残しています。\n\n検証は `bun test --isolate`（`.github/atomaton/config.yaml` の `test` と同じ除外指定）で **2365 pass / 30 skip / 0 fail**（2395 tests・132 files）、4 ファイルの個別実行でも 61 pass / 0 fail です。\n\n残るのは 2 つです。PR タイトルが最初のコミットのまま「`by:\"cli\"` にする」で、中身は `by:\"hisho\"` です（`update_pr` は本文しか変えられないので、直せる人が直してください）。そして `model` 軸を `actual` に上げるかどうかは、`agy -p /model` を会話ごとに起こすか codex のロールアウトを読むかの判断として #290 に残ります。`by:\"hisho\"` のままなので、#294 の完了条件（`gaps` を消すか `by:\"cli\"` で確定するまで閉じない）はまだ満たしていません。\n\n確かめていないことが 3 つあります。`agy -p /model` の出力の書式と、それが個々の会話のモデルを答えるのか既定のモデルを答えるのか（未サインインで実行できず、docs にも書式の記載がありません）。agy の `init` の実物。codex が `codex exec --json` の起動でロールアウトを書くか（`docs/codex-verification.md` の確認 4 が未実施）。\n\n/reviewer\n`check_merge_readiness` が `ready: true`（blockers なし）を返しているので、この PR のマージ判断をお願いします。取り込み後の head は `13b9859b`、`git status` は clean で、リモートと一致しています。\n\n<details><summary>この回にやったこと</summary>\n\n- `merge_base_into_branch` で `atomaton/issue-290`（`b3addcca`、#296/#299 を含む）を取り込み、`engine/lib/adapters/antigravity/driver.ts` と `engine/lib/adapters/codex/driver.ts` の衝突 2 件を解きました。`resolved_paths` にその 2 つを渡して `commit_and_push`（マージコミット `13b9859b`）。\n- マージ後に `bun test --isolate`（config.yaml と同じ除外指定）を回して 2365 pass / 30 skip / 0 fail、`antigravity`・`codex`・`capabilities`・`caps-ui` の 4 ファイルを `--isolate` で個別に回して 61 pass / 0 fail。\n- `check_merge_readiness` は最初 `mergeability-unknown`（push 直後で GitHub がマージ状態を計算できていない）でしたが、再確認で `ready: true` になりました。\n- この run は #294 上の run なので `merge_pr` は呼べません（自分の node が PR のときだけマージできます）。\n\n</details>",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Clean, pushed, HEAD == remote. `check_merge_readiness` → ready: true, no blockers.\n\nNow write the final message: the investigation record (for #294) + handoff to /reviewer.\n\nStructure:\n- Opening: 親ブランチを取り込み、PR は ready（blockers なし）。あわせて model 軸の調査結果をここに記録する（受け入れ基準 1）。\n  Hmm, the first sentence should be the answer. What is \"the answer\" here? The run's job was: merge base + commit, and the record belongs on #294. I'd open with: \"親ブランチを取り込み、`check_merge_readiness` は ready（blockers なし）、PR の head は 13b9859b です。\" Then the record.\n\n- 調査の記録 (table + what's where + evidence fold + unverified).\n- 確定した値: by:\"hisho\", model:\"requested\", テスト.\n- 検証 numbers.\n- 残る 2 つ: title, architect decision.\n- /reviewer handoff: please merge (ready), and after merge the #290 architect decides whether to implement `agy -p /model`/rollout reading.\n\nLength: moderate. Fold the raw quotes.\n\nLet me write it.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_e9df9de0-8acd-4e25-a36e-0aaea9f8f980",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7688631497,
+        "github_comment_id": 7688766067,
         "agent": "engineer"
       }
     }
@@ -3250,9 +3621,9 @@
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 4,
+      "event_count": 5,
       "session_number": "294",
-      "snapshot_hash": "a8f8680b74b91390fd2aa1cd2116bbd70854eb1fddb9cbadf92537b328301657",
+      "snapshot_hash": "f831fc61fec72138dec0e4debfaa17b61c4e3de91eac1c662e5a91377c45e2f2",
       "type": "issue",
       "version": 1
     }
@@ -3333,6 +3704,30 @@
         }
       },
       "started": "2026-12-14T05:13:41Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T05:34:53Z",
+      "ended_because": "completed",
+      "iterations": 12,
+      "loop_recoveries": 0,
+      "messages": 254,
+      "seconds": 98,
+      "server_calls": {
+        "files": {
+          "edit": 2
+        },
+        "github": {
+          "check_merge_readiness": 2,
+          "commit_and_push": 1,
+          "merge_base_into_branch": 1,
+          "update_pr": 1
+        },
+        "shell": {
+          "bash": 5
+        }
+      },
+      "started": "2026-12-14T05:33:15Z"
     }
   ]
 }
