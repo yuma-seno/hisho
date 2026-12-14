@@ -127,13 +127,14 @@ function prune(now: Date) {
 
 // 使用量のダイアログに渡す（開いたときに画面が頼む。いつもの一覧には載せない）
 //   rows：エージェントごとの、直近 1 時間（h1）・24 時間（h24）・7 日（d7。今日を含む 7 日）の合計。7 日の重い順
-//   hours：直近 24 時間の、1 時間ごとのエージェントごとの重さ（古い順。t はその時の始まり。最後が今の時）
-//   days：直近 7 日の、日ごとのエージェントごとの重さ（古い順。最後が今日）
+//   runtimeRows：実行体（動かしている CLI のツール）ごとの、直近 1 時間・24 時間・7 日の合計（エージェントをまたいだ分）
+//   hours：直近 24 時間の、1 時間ごとのエージェントごと（by）と実行体ごと（byRuntime）の重さ（古い順。t はその時の始まり。最後が今の時）
+//   days：直近 7 日の、日ごとのエージェントごと（by）と実行体ごと（byRuntime）の重さ（古い順。最後が今日）
 //   limits：直近 7 日の利用枠の控え（古い順）
 //   since：日ごとの控えの最初の日。slotsSince：細かい控えを取り始めた時刻（1 時間・24 時間は、ここから数えている）
 //   now：この時刻で数えた（画面は、グラフの右端をこれにする。見ている端末の時計がずれていても合うように）
 // 1 時間・24 時間は 10 分きざみなので、今の 10 分を含む（1 時間なら 60〜70 分の）合計になる
-// 画面はエージェントごとなので、同じエージェントの実行体が変わった分はまとめる（実行体ごとに見たいときは spendByRuntime）
+// 画面のエージェントごとでは、同じエージェントの実行体が変わった分はまとめる。実行体ごとに見たいときは runtimeRows（画面は「実行体ごと」と、積み上げ棒の切り替えで使う）
 export function spendDetail(now = new Date()) {
   const t = now.getTime();
   const rows = new Map<string, { agent: string; runtimes: string[]; h1: Tally; h24: Tally; d7: Tally }>();
@@ -143,31 +144,41 @@ export function spendDetail(now = new Date()) {
     if (!r.runtimes.includes(runtime)) r.runtimes.push(runtime); // どの実行体の重みか（金額かトークンか）を行から分かるように
     return r;
   };
+  // 実行体（動かしている CLI のツール）ごとの同じ合計。エージェントをまたいで、どのツールがどれだけ使ったかを出す
+  const rtRows = new Map<string, { runtime: string; h1: Tally; h24: Tally; d7: Tally }>();
+  const rtRow = (runtime: string) => {
+    let r = rtRows.get(runtime);
+    if (!r) rtRows.set(runtime, (r = { runtime, h1: zero(), h24: zero(), d7: zero() }));
+    return r;
+  };
   const dayList = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now);
     d.setDate(d.getDate() - (6 - i));
     return dayOf(d);
   });
-  const days = dayList.map((d) => ({ d, by: {} as Record<string, number> }));
+  const days = dayList.map((d) => ({ d, by: {} as Record<string, number>, byRuntime: {} as Record<string, number> }));
   dayList.forEach((d, i) => {
     for (const [key, x] of Object.entries(store.days[d] ?? {})) {
-      const agent = keyParts(key).agent;
-      const r = row(agent, keyParts(key).runtime);
-      for (const k of KEYS) r.d7[k] += x[k];
+      const { agent, runtime } = keyParts(key);
+      for (const k of KEYS) row(agent, runtime).d7[k] += x[k];
+      for (const k of KEYS) rtRow(runtime).d7[k] += x[k];
       days[i].by[agent] = (days[i].by[agent] ?? 0) + weightOf(x);
+      days[i].byRuntime[runtime] = (days[i].byRuntime[runtime] ?? 0) + weightOf(x);
     }
   });
   const h0 = new Date(now);
   h0.setMinutes(0, 0, 0);
-  const hours = Array.from({ length: 24 }, (_, i) => ({ t: h0.getTime() - (23 - i) * 3600_000, by: {} as Record<string, number> }));
+  const hours = Array.from({ length: 24 }, (_, i) => ({ t: h0.getTime() - (23 - i) * 3600_000, by: {} as Record<string, number>, byRuntime: {} as Record<string, number> }));
   for (const [slotKey, bySlot] of Object.entries(store.slots)) {
     const s = Number(slotKey);
     const hour = hours.find((x) => s >= x.t && s < x.t + 3600_000);
     for (const [key, x] of Object.entries(bySlot)) {
-      const r = row(keyParts(key).agent, keyParts(key).runtime);
-      if (s + SLOT > t - 3600_000) for (const k of KEYS) r.h1[k] += x[k];
-      if (s + SLOT > t - 86400_000) for (const k of KEYS) r.h24[k] += x[k];
-      if (hour) hour.by[r.agent] = (hour.by[r.agent] ?? 0) + weightOf(x);
+      const { agent, runtime } = keyParts(key);
+      const r = row(agent, runtime);
+      const rr = rtRow(runtime);
+      if (s + SLOT > t - 3600_000) for (const k of KEYS) (r.h1[k] += x[k]), (rr.h1[k] += x[k]);
+      if (s + SLOT > t - 86400_000) for (const k of KEYS) (r.h24[k] += x[k]), (rr.h24[k] += x[k]);
+      if (hour) (hour.by[agent] = (hour.by[agent] ?? 0) + weightOf(x)), (hour.byRuntime[runtime] = (hour.byRuntime[runtime] ?? 0) + weightOf(x));
     }
   }
   return {
@@ -175,6 +186,8 @@ export function spendDetail(now = new Date()) {
     since: Object.keys(store.days).sort()[0] ?? dayOf(now),
     slotsSince: store.slotsFrom,
     rows: [...rows.values()].map((r) => ({ ...r, runtimes: [...r.runtimes].sort() })).sort((a, b) => weightOf(b.d7) - weightOf(a.d7) || weightOf(b.h24) - weightOf(a.h24)),
+    // 実行体ごとの同じ合計（エージェントをまたいだ分）。画面の「実行体ごと」と、積み上げ棒の切り替えが使う
+    runtimeRows: [...rtRows.values()].sort((a, b) => weightOf(b.d7) - weightOf(a.d7) || weightOf(b.h24) - weightOf(a.h24)),
     hours,
     days,
     limits: store.limits.filter((l) => Date.parse(l.at) >= t - 7 * 86400_000 - LIMIT_EVERY * 2), // 7 日の左端まで線が届くように、その前の 1 点も渡す

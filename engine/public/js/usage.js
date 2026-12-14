@@ -1,8 +1,9 @@
 // 使用量：動いている会話の実行体が提供する利用枠（サーバーが 5 分ごとに取る。Claude Code なら /usage と同じ値）と、エージェントごとの使い方。
 // 一覧の下（PC は左の列の下 app.js、スマホはエージェントの画面の下 views/agents.js）には主な枠だけを出し、
-// 「くわしく」でダイアログ（#usage）を開く。ダイアログは「いま」（全部の枠と、エージェントごとの割合）と「推移」（枠の線と、エージェントごとの積み上げ棒）のタブ。
+// 「くわしく」でダイアログ（#usage）を開く。ダイアログは「いま」（全部の枠と、エージェントごと・実行体ごとの割合）と「推移」（枠の線と、エージェント／実行体ごとの積み上げ棒）のタブ。
 // ダイアログの中身（usageDetail）は、開いている間だけサーバーに頼む（いつもの一覧には載せない。溜まると重いので）
 import { on, send } from "./conn.js";
+import { stackBuckets, tokens, weight } from "./usage-stack.js";
 import { S, labelOf, onState } from "./state.js";
 import { $, ago, dayKey, h, hhmm, icon } from "./util.js";
 
@@ -57,7 +58,7 @@ export const usageKey = () => JSON.stringify([S.usage, atText(S.usage)]);
 
 // ---------------- ダイアログ ----------------
 
-const ui = { tab: "now", span: "h24", trend: "24h" }; // 選んだタブ・期間（この画面を開いている間だけ覚える）
+const ui = { tab: "now", span: "h24", trend: "24h", by: "agent" }; // 選んだタブ・期間・積み上げの単位（この画面を開いている間だけ覚える）
 let D = null; // サーバーから届いた中身（usageDetail）
 let timer = null;
 let drawn = ""; // 描いた中身の鍵（同じなら描き直さない。指を置いた所の吹き出しを消さないように）
@@ -122,9 +123,6 @@ const seg = (opts, cur, set) => h("div", { class: "u-seg" }, ...opts.map(([k, na
 const sub = (text, right = null) => h("div", { class: "u-h" }, h("span", { text }), right);
 const loading = () => note(S.connected ? "読み込み中…" : "つながっていません");
 const tok = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(Math.round(n)));
-const tokens = (t) => t.input + t.output + t.cacheRead + t.cacheWrite;
-// エージェントごとの重み：集計（spend.ts）と同じ決め方。金額を出す実行体は金額、出さない実行体（Codex・Antigravity）はトークンの量
-const weight = (t) => (t.cost > 0 ? t.cost : tokens(t));
 const SPAN_MS = { h1: 3600e3, h24: 86400e3 };
 
 // いま：利用枠（全部の枠）と、エージェントごとの割合（1 時間・24 時間・7 日）
@@ -144,6 +142,12 @@ function nowTab() {
   const late = ui.span === "d7" ? D.since && D.since > D.days[0]?.d && mdOfKey(D.since) : D.slotsSince && Date.parse(D.slotsSince) > nowMs() - SPAN_MS[ui.span] && when(D.slotsSince);
   // 重みの注記（金額の見積もりか、トークン数か）はサーバーが実行体の申告から作る（画面は決めない）。その実行体に金額が無ければ、今までどおりトークン数で重み付け
   out.push(note(`${late ? `${late} から数えている・` : ""}全体に対する割合（${D.weightNote}。サブエージェントの分は呼んだエージェントに入る）`));
+  // 実行体（動かしている CLI のツール）ごとの割合。エージェントをまたいで、どのツールがどれだけ使ったか。期間は上の選びと同じ
+  out.push(sub("実行体ごと"));
+  const rtRows = (D.runtimeRows ?? []).filter((r) => weight(r[ui.span]) > 0).sort((a, b) => weight(b[ui.span]) - weight(a[ui.span]));
+  const rtTotal = rtRows.reduce((n, r) => n + weight(r[ui.span]), 0);
+  if (!rtTotal) out.push(note("この間に使った実行体はありません"));
+  else out.push(...rtRows.map((r) => line(r.runtime, (weight(r[ui.span]) / rtTotal) * 100, share((weight(r[ui.span]) / rtTotal) * 100), "", `${tok(tokens(r[ui.span]))} トークン`, "lim-ag")));
   return out;
 }
 
@@ -171,7 +175,10 @@ function trendTab(width) {
   const out = [h("div", { class: "u-right" }, seg([["24h", "24 時間"], ["7d", "7 日"]], ui.trend, (k) => (ui.trend = k)))];
   if (!D) return [...out, loading()];
   out.push(sub("利用枠"), limitsChart(W));
-  out.push(sub(ui.trend === "24h" ? "エージェントごと（1 時間ごと）" : "エージェントごと（1 日ごと）"), ...agentsChart(W));
+  const who = ui.by === "runtime" ? "実行体" : "エージェント";
+  // 積み上げの単位：エージェント（誰が使ったか）か、実行体（どのツールが使ったか）。選び直すと、見出しの文も入れ替わる
+  const unit = seg([["agent", "エージェント"], ["runtime", "実行体"]], ui.by, (k) => (ui.by = k));
+  out.push(sub(ui.trend === "24h" ? `${who}ごと（1 時間ごと）` : `${who}ごと（1 日ごと）`, unit), ...agentsChart(W));
   return out;
 }
 
@@ -265,31 +272,23 @@ function limitsChart(W) {
   return box;
 }
 
-// エージェントごとの積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと）。色はエージェントに付ける（7 日の重い順に 4 つまで。並び替えで色が変わらないように）。ほかは「ほか」にまとめる
-export function stackBuckets(D, trend) {
-  const top = D.rows.filter((r) => weight(r.d7) > 0 || weight(r.h24) > 0).slice(0, 4).map((r) => r.agent);
-  const list = trend === "24h" ? D.hours : D.days;
-  const buckets = list.map((b) => {
-    const parts = top.map((a) => [a, b.by[a] ?? 0]);
-    const other = Object.entries(b.by).filter(([a]) => !top.includes(a)).reduce((n, [, v]) => n + v, 0);
-    return { label: trend === "24h" ? `${new Date(b.t).getHours()}時` : mdOfKey(b.d), parts: [...parts, ["", other]], total: parts.reduce((n, [, v]) => n + v, 0) + other };
-  });
-  return { top, buckets };
-}
-
 function agentsChart(W) {
-  const { top, buckets } = stackBuckets(D, ui.trend);
+  const by = ui.by === "runtime" ? "runtime" : "agent";
+  const who = by === "runtime" ? "実行体" : "エージェント";
+  // 実行体は id をそのまま出す（設定の画面と同じ呼び方。名前を付けるのはサーバーの仕事）
+  const nameOf = (a) => (by === "runtime" ? a : labelOf(a));
+  const { top, buckets } = stackBuckets(D, ui.trend, by);
   const colorOf = (a) => COLORS[top.indexOf(a)] ?? OTHER;
   const all = buckets.reduce((n, b) => n + b.total, 0);
-  if (!all) return [note("この間に使ったエージェントはありません")];
+  if (!all) return [note(`この間に使った${who}はありません`)];
   const hasOther = buckets.some((b) => b.parts.at(-1)[1] > 0);
-  const legend = h("div", { class: "u-leg" }, ...top.map((a) => h("span", {}, h("i", { style: `background:${colorOf(a)}` }), labelOf(a))), hasOther ? h("span", {}, h("i", { style: `background:${OTHER}` }), "ほか") : null);
+  const legend = h("div", { class: "u-leg" }, ...top.map((a) => h("span", {}, h("i", { style: `background:${colorOf(a)}` }), nameOf(a))), hasOther ? h("span", {}, h("i", { style: `background:${OTHER}` }), "ほか") : null);
   const L = 4, R = 4, pw = W - L - R, ph = H - T - B;
   const n = buckets.length;
   const slot = pw / n;
   const bw = Math.max(3, slot - (n > 12 ? 3 : Math.min(24, slot * 0.4)));
   const max = Math.max(...buckets.map((b) => b.total));
-  const svg = s("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: "u-svg", role: "img", "aria-label": "エージェントごとの推移" });
+  const svg = s("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: "u-svg", role: "img", "aria-label": `${who}ごとの推移` });
   svg.append(s("line", { x1: L, x2: L + pw, y1: T + ph, y2: T + ph, class: "u-grid" }));
   const box = h("div", { class: "u-chart" });
   const last = ui.trend === "24h" ? "今" : "今日";
@@ -311,7 +310,7 @@ function agentsChart(W) {
     const i = Math.floor((e.clientX - svg.getBoundingClientRect().left - L) / slot);
     const b = buckets[i];
     if (!b) return hideTip(box);
-    const lines = b.total ? b.parts.filter(([, v]) => v > 0).sort((p, q) => q[1] - p[1]).map(([a, v]) => `${a ? labelOf(a) : "ほか"} ${share((v / b.total) * 100)}`) : ["使っていない"];
+    const lines = b.total ? b.parts.filter(([, v]) => v > 0).sort((p, q) => q[1] - p[1]).map(([a, v]) => `${a ? nameOf(a) : "ほか"} ${share((v / b.total) * 100)}`) : ["使っていない"];
     tipAt(box, L + i * slot + slot / 2 + leftIn(svg, box), [`${b.label}${i === n - 1 ? `（${last}）` : ""}・期間の ${share((b.total / all) * 100)}`, ...lines]);
   };
   svg.addEventListener("pointermove", show);
