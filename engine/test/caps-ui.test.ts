@@ -71,14 +71,19 @@ describe("設定の実行体の欄（gaps）", () => {
     const rows = runtimesWire(real());
     expect(rows.map((r) => r.id)).toEqual(["claude-code", "antigravity", "codex"]);
     expect(rows[0].gaps).toEqual([]); // 最上位は理由が無い（「4 軸とも Claude Code と同じ」と出る）
-    for (const row of rows.slice(1)) {
-      expect(row.gaps.map((g) => [g.axis, g.label, g.by])).toEqual([
-        ["model", "モデル", "hisho"],
-        ["permission", "許可", "cli"],
-        ["usage", "使用量", "cli"],
-      ]);
-      for (const g of row.gaps) expect(g.text.length).toBeGreaterThan(0);
-    }
+    // model の閉じる側は 2 つで違う：agy は会話の出力に実モデルを持たない（cli）。codex は控えを読む実装が入ったが、
+    // 控えにモデルが残ることを実機で確かめていない（hisho）
+    expect(rows[1].gaps.map((g) => [g.axis, g.label, g.by])).toEqual([
+      ["model", "モデル", "cli"],
+      ["permission", "許可", "cli"],
+      ["usage", "使用量", "cli"],
+    ]);
+    expect(rows[2].gaps.map((g) => [g.axis, g.label, g.by])).toEqual([
+      ["model", "モデル", "hisho"],
+      ["permission", "許可", "cli"],
+      ["usage", "使用量", "cli"],
+    ]);
+    for (const row of rows.slice(1)) for (const g of row.gaps) expect(g.text.length).toBeGreaterThan(0);
   });
   test("一覧の電文（sessionsMsg）に、登録された実行体と、その未達の理由が載る", () => {
     const spy = spyOn(console, "log").mockImplementation(() => {}); // 登録のログ（capabilities.test.ts が見る）は黙らせる
@@ -92,7 +97,8 @@ describe("設定の実行体の欄（gaps）", () => {
     const m = sessionsMsg("0.0.0");
     expect(m.runtimes.map((r) => r.id)).toEqual(["claude-code", "antigravity", "codex"]);
     expect(m.runtimes[0].gaps).toEqual([]);
-    expect(m.runtimes[1].gaps.map((g) => g.by)).toEqual(["hisho", "cli", "cli"]);
+    expect(m.runtimes[1].gaps.map((g) => g.by)).toEqual(["cli", "cli", "cli"]); // antigravity：model は agy が init に載せるのを待つ
+    expect(m.runtimes[2].gaps.map((g) => g.by)).toEqual(["hisho", "cli", "cli"]); // codex：控えの読み取りは入れたが実機で未確認
   });
   test("設定の画面は、サーバーが付けた札をそのまま出す", () => {
     expect(src("public/js/views/settings.js")).toContain("${g.label}（${g.by}）：${g.text}");

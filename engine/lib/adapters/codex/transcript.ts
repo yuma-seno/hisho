@@ -1,6 +1,6 @@
 // hisho が持つ Codex の会話ファイル（<agentHome>/codex/<会話ID>.jsonl）。
 // codex exec --json が出す出来事を 1 行ずつ写し、hisho が要る欄（時刻・届けた配送の ID と本文）を足す。
-// codex 側の会話の控え（~/.codex/sessions/）は読まない（形が未確認で、版で変わる）
+// codex 側の会話の控え（~/.codex/sessions/）は会話の表示には使わない（rollout.ts が実モデルを読むだけ。形は未確認で、版で変わる）
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { unescapeBody } from "../../core/envelope.ts";
