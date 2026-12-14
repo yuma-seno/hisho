@@ -1377,7 +1377,7 @@
       "content": "```diff\ndiff --git a/docs/antigravity-verification.md b/docs/antigravity-verification.md\nindex 31bd417f..c90101b2 100644\n--- a/docs/antigravity-verification.md\n+++ b/docs/antigravity-verification.md\n@@ -501,32 +501,38 @@ agy -p \"say hi\" --output-format stream-json | grep '\"event\":\"result\"'\n \n ### 利用枠（5 時間・週間）\n \n-`agy` は利用枠も答えます（hisho はまだ取っていません。`usage` の口は Claude Code だけ）。\n+`agy` は利用枠も答えます。hisho はこの口を Antigravity にも実装しました（下の「実装」）。\n \n ```sh\n agy -p \"/usage\" --output-format json          # 1 つの JSON\n agy -p \"/usage\" --output-format stream-json   # command_result と result の 2 行\n ```\n \n-サインインしていないと `Error: Please sign in to view account usage`、LLM ゲートウェイ経由だと\n-`no quota summary is available for this account` で、`data.groups` は空のままでした。\n+サインインしていないと、`agy usage`（サブコマンド）は `Error: Please sign in to view account usage` を出して止まり、\n+`-p \"/usage\"` は `result` だけを返します（`command` は付きません）。LLM ゲートウェイ経由では\n+`no quota summary is available for this account` でした。どれも「取れなかった理由」として画面に出ます。\n \n-```json\n-{\"conversation_id\":\"\",\"status\":\"SUCCESS\",\"response\":\"\",\"duration_seconds\":0,\"num_turns\":0,\"usage\":{…},\"command\":{\"name\":\"usage\",\"data\":{\"groups\":[]}}}\n-```\n-\n-### アカウントのある実機で控えてほしいこと\n+### アカウントのある実機で測った `groups` の中身\n \n-`groups` の中身（枠の名前・割合・戻る時刻の鍵）は、サインインしたアカウントでしか出ません。次を実行して、\n-`groups` の 1 要素をそのまま貼ってください（個人の情報が入るなら、鍵の名前と形だけ分かれば足ります）。\n+サインインしたアカウントでは、`groups` に群（モデルの family）ごとの枠が入ります。実機で測った形:\n \n-```sh\n-agy -p \"/usage\" --output-format json | python3 -m json.tool\n+```json\n+{\"status\":\"SUCCESS\",\"command\":{\"name\":\"usage\",\"data\":{\"groups\":[\n+  {\"name\":\"Gemini Models\",\"buckets\":[\n+    {\"id\":\"gemini-weekly\",\"name\":\"Weekly Limit Remaining\",\"window\":\"weekly\",\"remaining_fraction\":0.9682…,\"reset_time\":\"2026-12-19T11:28:00Z\"},\n+    {\"id\":\"gemini-5h\",\"name\":\"Five Hour Limit Remaining\",\"window\":\"5h\",\"remaining_fraction\":0.9293…,\"reset_time\":\"2026-12-14T15:26:10Z\"}]},\n+  {\"name\":\"Claude and GPT models\",\"buckets\":[\n+    {\"id\":\"3p-weekly\",\"name\":\"Weekly Limit Remaining\",\"window\":\"weekly\",\"remaining_fraction\":1},\n+    {\"id\":\"3p-5h\",\"name\":\"Five Hour Limit Remaining\",\"window\":\"5h\",\"remaining_fraction\":1}]}]}}}\n ```\n \n-形が分かれば、`usage()` の口を Antigravity にも実装して、推移のグラフ（5 時間・週間の線）と「いま」の枠を\n-Claude Code と同じように出せます。それまでは、画面は「利用枠を報告する実行体が動いていない」と出します\n-（`engine/lib/web/caps.ts` の `quotaNoteOf`）。\n+- 値は**残りの割合**（`remaining_fraction`）です。hisho の画面と推移の控えは「使った割合」なので、`(1 - remaining_fraction) × 100` に直します（0.9293… → 7.1%）。\n+- 同じ `window`（`5h`・`weekly`）が群ごとに 1 本ずつあります。推移の控え（`spend.ts` の limits）は `five_hour`・`seven_day` の 2 本しか持たないので、**一番きつい（残りが少ない）枠**をその 2 つの id にし、ほかは agy の id（`3p-weekly` など）のまま出します。線は「次に止まる枠」を指します。\n+- `reset_time` は枠が減っていないときは付きません（上の `3p-*`）。\n+- サインインしていないと、`command` の無い `result` だけが返ります: `{\"status\":\"ERROR\",\"error\":\"authentication failed or timed out\"}`。これはそのまま画面に出します（利用者が直せる文なので）。\n+\n+実装は `engine/lib/adapters/antigravity/driver.ts` の `quotaOf` と `AgySession.usage()` で、`agy -p \"/usage\" --output-format json` を会話とは別に 1 回だけ起こします（会話は作られません: `conversation_id` は空）。\n+試験は `engine/test/antigravity.test.ts` に、上の出力をそのまま流すものが 4 本あります（写し方・サインインしていないとき・枠が空のとき・形が読めないとき）。\n \n ## hishoHome の保護（確認 2 の結果、決まったこと）\n \n@@ -557,7 +563,7 @@ claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`cu\n | 確認 6（起動時の `trustedWorkspaces`） | 通った／落ちた（理由）／まだ（#278 の merge 前） |\n | 確認 7（子への事前設定の継承） | 継承されている（断られない）／されていない（断られた道具の名前）／まだ（#296 の merge 前） |\n | 確認 8（`agy -p /model` の出力・任意） | 控えた（出力と、会話ごとのモデルか既定か）／実施しない |\n-| 確認 9（使用量） | `result.usage` の 5 つの鍵と、会話ごとの累計（実測済み。1.5.30）／`/usage` の `groups` の中身（アカウントのある実機で控える） |\n+| 確認 9（使用量） | `result.usage` の 5 つの鍵と会話ごとの累計、`/usage` の `groups` の形（実測済み。1.5.30。hisho の実装もこれに合わせた） |\n | 落ちた確認の出力 | stderr と応答の抜粋 |\n | そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く）／確認 5 → 規則が入るのに拒否されるなら、規則の形か `settings.json` の場所を疑う／確認 6 → フォルダが入るのに trust を求められるなら、値の書き方（区切り）か `settings.json` の場所を疑う／確認 7 → `mcp(hisho-bridge/…)` が断られるなら継承の穴として #296 に書き、`command(…)` だけが断られるなら `by:\"cli\"` で確定／確認 8 → 会話ごとのモデルを答えるなら `gaps.model` を `by:\"hisho\"` に戻してよい（#294） |\n \ndiff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts\nindex 50576e13..e9cb5b12 100644\n--- a/engine/lib/adapters/antigravity/driver.ts\n+++ b/engine/lib/adapters/antigravity/driver.ts\n@@ -10,7 +10,7 @@ import { homedir } from \"node:os\";\n import { join } from \"node:path\";\n import { StringDecoder } from \"node:string_decoder\";\n import { fileURLToPath } from \"node:url\";\n-import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from \"../../core/ports.ts\";\n+import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage, UsageWindow } from \"../../core/ports.ts\";\n import type { BridgeHandle, McpBridge } from \"../../mcp/endpoint.ts\";\n import { findAgy, type AgyResult } from \"./agy-path.ts\";\n import { EFFORTS, MODEL_RE, type AntigravityConfig } from \"./definition.ts\";\n@@ -39,6 +39,7 @@ export type Spawned = {\n   stdout: { on(e: string, f: (chunk: any) => void): unknown } | null;\n   stderr?: { on(e: string, f: (chunk: any) => void): unknown } | null;\n   on(e: string, f: (a?: any) => void): unknown;\n+  kill?(): unknown; // 利用枠を読む 1 回だけの子を、時間切れで止める\n };\n export type SpawnFn = (cmd: string, args: string[], o: { cwd: string; env: NodeJS.ProcessEnv; stdio: [\"pipe\", \"pipe\", \"pipe\"]; detached: boolean; windowsHide: boolean }) => Spawned;\n \n@@ -51,6 +52,104 @@ function usageOf(u: any, model: string): TurnUsage | undefined {\n   return { cumulative: true, byModel: { [model]: t } };\n }\n \n+// ---------------- 利用枠（5 時間・週間） ----------------\n+\n+const QUOTA_TIMEOUT_MS = 20_000; // `agy -p \"/usage\"` は 1 秒未満で終わる。返らないときは諦める（次の 5 分でまた来る）\n+// agy の枠の名前。window は agy が決める値（5h・weekly）。id は推移のグラフ（spend.ts の limits）が控える five_hour・seven_day に合わせる\n+const QUOTA_WINDOWS: Record<string, { label: string; id: string; minutes: number }> = {\n+  \"5h\": { label: \"5 時間\", id: \"five_hour\", minutes: 5 * 60 },\n+  weekly: { label: \"週間\", id: \"seven_day\", minutes: 7 * 24 * 60 },\n+};\n+\n+// `agy -p \"/usage\" --output-format json` の JSON → 画面に出す利用枠。実機 1.5.30 で測った形（docs/antigravity-verification.md の確認 9）:\n+//   command.data.groups[] = { name, buckets[] = { id, name, window: \"5h\"|\"weekly\", remaining_fraction, reset_time? } }\n+// 値は「残りの割合」なので、画面と推移の控えが使う「使った割合」に直す。\n+// 同じ window が群ごとに 1 本ずつある（Gemini Models・Claude and GPT models）が、推移の控えは five_hour・seven_day の 2 本しか持たない。\n+// 一番きつい（残りが少ない）枠をその id にして、ほかは自分の id のまま出す：線は「次に止まる枠」を指す\n+export function quotaOf(o: any): { windows: UsageWindow[]; unavailable?: string } {\n+  // サインインしていない・枠が無いときは、`result` だけが ERROR で返る（実機で測った: {\"status\":\"ERROR\",\"error\":\"authentication failed or timed out\"}）。\n+  // agy の言い分をそのまま見せる（利用者はそれで直せる）\n+  if (o?.status === \"ERROR\" || (typeof o?.error === \"string\" && o.error)) return { windows: [], unavailable: String(o?.error || \"agy が利用枠を返さなかった\") };\n+  const data = o?.command?.data;\n+  if (!data || typeof data !== \"object\" || !Array.isArray(data.groups)) return { windows: [], unavailable: \"利用枠の形を読めなかった\" };\n+  const rows = (data.groups as any[]).flatMap((g) =>\n+    (Array.isArray(g?.buckets) ? g.buckets : [])\n+      .filter((b: any) => b && typeof b === \"object\" && QUOTA_WINDOWS[String(b.window)] && typeof b.remaining_fraction === \"number\" && Number.isFinite(b.remaining_fraction))\n+      .map((b: any) => ({\n+        group: String(g?.name ?? \"\"),\n+        id: String(b.id ?? \"\"),\n+        window: String(b.window),\n+        used: Math.round((1 - Math.min(1, Math.max(0, b.remaining_fraction))) * 1000) / 10, // 使った割合（%）\n+        resetsAt: typeof b.reset_time === \"string\" && b.reset_time ? b.reset_time : null,\n+      })),\n+  );\n+  const tightest = new Map<string, (typeof rows)[number]>();\n+  for (const r of rows) if (!tightest.has(r.window) || r.used > tightest.get(r.window)!.used) tightest.set(r.window, r);\n+  const windows = rows.map((r) => {\n+    const w = QUOTA_WINDOWS[r.window];\n+    const main = tightest.get(r.window) === r;\n+    return {\n+      id: main ? w.id : r.id || `${r.window}:${r.group}`,\n+      label: r.group ? `${w.label}（${r.group}）` : w.label,\n+      usedPercent: r.used,\n+      resetsAt: r.resetsAt,\n+      windowMinutes: w.minutes,\n+      ...(main ? { main } : {}),\n+    };\n+  });\n+  // 5 時間 → 週間の順（agy は群ごとに週間・5 時間の順で返す）\n+  windows.sort((a, b) => (a.windowMinutes ?? 0) - (b.windowMinutes ?? 0));\n+  return { windows };\n+}\n+\n+// 会話とは別に `agy -p \"/usage\" --output-format json` を 1 回だけ起こして、利用枠を読む。\n+// 会話を作らない（実機で conversation_id は空）ので、会話の状態には触らない\n+function readQuota(a: { spawnFn: SpawnFn; cmd: string; cwd: string; env: NodeJS.ProcessEnv }): Promise<{ windows: UsageWindow[]; unavailable?: string }> {\n+  return new Promise((resolve) => {\n+    let out = \"\";\n+    let err = \"\";\n+    let done = false;\n+    let child: Spawned;\n+    const fin = (r: { windows: UsageWindow[]; unavailable?: string }) => {\n+      if (done) return;\n+      done = true;\n+      clearTimeout(timer);\n+      resolve(r);\n+    };\n+    const timer = setTimeout(() => {\n+      try {\n+        child?.kill?.();\n+      } catch {}\n+      fin({ windows: [], unavailable: \"利用枠を取れなかった（agy が答えない）\" });\n+    }, QUOTA_TIMEOUT_MS);\n+    try {\n+      child = a.spawnFn(a.cmd, [\"-p\", \"/usage\", \"--output-format\", \"json\"], { cwd: a.cwd, env: a.env, stdio: [\"pipe\", \"pipe\", \"pipe\"], detached: false, windowsHide: true });\n+    } catch (e) {\n+      return fin({ windows: [], unavailable: `利用枠を取れなかった: ${String(e).slice(0, 120)}` });\n+    }\n+    try {\n+      child.stdin?.end(); // 本文は引数で渡す（stdin は要らない）\n+    } catch {}\n+    child.stdout?.on(\"data\", (d) => (out += String(d)));\n+    child.stderr?.on(\"data\", (d) => (err += String(d)));\n+    child.on(\"error\", (e) => fin({ windows: [], unavailable: `利用枠を取れなかった: ${String(e).slice(0, 120)}` }));\n+    child.on(\"close\", () => {\n+      const text = out.trim();\n+      if (!text) return fin({ windows: [], unavailable: `利用枠を取れなかった: ${(err.trim() || \"agy が何も返さない\").slice(0, 200)}` });\n+      let o: any;\n+      try {\n+        o = JSON.parse(text);\n+      } catch {\n+        return fin({ windows: [], unavailable: `利用枠を取れなかった: ${text.slice(0, 200)}` });\n+      }\n+      const r = quotaOf(o);\n+      // 枠を読めなかったときは、agy が書いた理由（サインインしていない・枠が無い）をそのまま見せる\n+      if (!r.windows.length) return fin({ windows: [], unavailable: r.unavailable ?? (err.trim().slice(0, 200) || \"利用枠の情報が無い\") });\n+      fin(r);\n+    });\n+  });\n+}\n+\n type Out = { m: RuntimeEvent } | { err: unknown } | { done: true };\n \n class AgySession implements RuntimeSession {\n@@ -67,20 +166,22 @@ class AgySession implements RuntimeSession {\n   private connected = false;\n   private path: string;\n   private bridge: BridgeHandle | null;\n+  private tagEnv: ProcessHost[\"tagEnv\"];\n   private intro: string; // 新しい会話の 1 通目にだけ前置きする、役目と道具の使い方\n   readonly events: AsyncIterable<RuntimeEvent>;\n \n   constructor(\n     private spec: LaunchSpec,\n     private host: RuntimeHost,\n-    spawnFn: SpawnFn,\n+    private spawnFn: SpawnFn,\n     os: ProcessHost,\n-    find: () => AgyResult,\n+    private find: () => AgyResult,\n     bring: McpBridge | undefined,\n   ) {\n     const id = spec.sessionId ?? \"\";\n     this.path = transcriptIn(spec.agentHome, id);\n     this.procs = os.group(spec.agent);\n+    this.tagEnv = os.tagEnv;\n     // 道具の中継：この会話に結び付いた端点と控えをエンジンに立ててもらい、控えの場所を agy（と、agy が起こす橋）に渡す。\n     // agy は橋の起動コマンドを global の設定から読むので、起こす前に 1 度書いてもらう（codex は起動引数で受け取るので要らない）\n     bring?.register();\n@@ -208,6 +309,13 @@ class AgySession implements RuntimeSession {\n     this.finish();\n   }\n \n+  // 利用枠（5 時間・週間）。agy の `/usage` に、会話を作らずに答えてもらう（5 分おきに 1 度）。\n+  // 会話のジョブには入れない：時間切れで止めるのはこの 1 回の子だけで、会話の agy は止めない\n+  usage() {\n+    const found = this.find();\n+    return readQuota({ spawnFn: this.spawnFn, cmd: found.ok ? found.path : \"agy\", cwd: this.spec.cwd, env: { ...process.env, ...this.tagEnv(this.spec.agent) } });\n+  }\n+\n   close() {\n     this.closed = true;\n     this.procs.kill();\n@@ -311,7 +419,7 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {\n       gaps: {\n         model: { by: \"cli\", text: \"agy が init に実モデルを載せるのを待つ。会話ごとの `agy -p /model` は、その会話のモデルを答える保証がなく書式も未文書なので使わない（agy 自身の控えにモデルが残ることが分かれば、これを by:\\\"hisho\\\" に戻して読む）\" },\n         permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。agy は子に許可の範囲と sandbox の設定を継承する（agy の docs）が、MCP の許可規則が子に届くかは未確認（docs/antigravity-verification.md の確認 7）\" },\n-        usage: { by: \"cli\", text: \"金額は報告せず、ターンごとの累計トークン数は result.usage（input_tokens・output_tokens・cache_read_tokens・thinking_tokens）に載る。実機 1.5.30 で確認済み（docs/antigravity-verification.md の確認 9）。利用枠（5 時間・週間）は agy が `agy -p /usage` で答えるが、hisho はまだ取っていない（usage の口が無い）\" },\n+        usage: { by: \"cli\", text: \"金額は報告しない（トークン数と利用枠は取る）。ターンごとの累計は result.usage（input_tokens・output_tokens・cache_read_tokens・thinking_tokens）、利用枠（5 時間・週間）は `agy -p /usage` の groups から取る。実機 1.5.30 で確認済み（docs/antigravity-verification.md の確認 9）\" },\n       },\n     },\n     preflight() {\ndiff --git a/engine/lib/app/session.ts b/engine/lib/app/session.ts\nindex d44529df..990d610c 100644\n--- a/engine/lib/app/session.ts\n+++ b/engine/lib/app/session.ts\n@@ -254,7 +254,7 @@ export function resumeAgents(): boolean {\n // ---------------- 利用枠 ----------------\n \n // 動いている会話の実行体が渡す利用枠（5 分ごとに取る）。枠の id・label・並びは実行体が決める（Claude Code は 5 時間・週間・モデルごとの週）。\n-// 画面（usage.js）は windows をそのまま並べる。利用枠を持たない実行体（Codex。Antigravity も、agy が `agy -p /usage` に答えるのに hisho がまだ取っていない）は windows が空で返る。\n+// 画面（usage.js）は windows をそのまま並べる。利用枠を持たない実行体（Codex）は windows が空で返る。\n // 推移のグラフ（spend.ts の limits）には、five_hour・seven_day の id の枠だけを控える（その id を持つ実行体の分だけ）\n export let usage: { at: string; windows?: UsageWindow[]; error?: string } | null = null;\n let usageAt = 0;\n@@ -268,7 +268,7 @@ export async function refreshUsage(force = false) {\n   const rt = quotaSession()?.rt;\n   if (!rt) return;\n   if (!rt.usage) {\n-    // 利用枠を持たない実行体（Codex・Antigravity）。「取れなかった」ではなく「枠が無い」と分かる形にしておく（変わらないなら触らない）。\n+    // 利用枠を持たない実行体（Codex）。「取れなかった」ではなく「枠が無い」と分かる形にしておく（変わらないなら触らない）。\n     // 画面はこのとき「まだ取れていません」ではなく、誰も報告しないことを書く（web/caps.ts の quotaNoteOf）\n     if (usage?.windows?.length !== 0) (usage = { at: new Date().toISOString(), windows: [] }), changed();\n     return;\ndiff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts\nindex 423783b7..ef25bb90 100644\n--- a/engine/lib/core/ports.ts\n+++ b/engine/lib/core/ports.ts\n@@ -86,7 +86,7 @@ export interface RuntimeSession {\n   setEffort?(e?: string): Promise<void>;\n   stopTask?(id: string): Promise<void>;\n   close(): void; // 同期。戻る前に子の木を止め、以後は取り込まず書かない。何度呼んでもよい。呼んだあと events は必ず終わる\n-  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // 動いている会話から取る。usage の口はこれ 1 つ（利用枠を持たない実行体は、この口を実装しない。いまは Claude Code だけ）\n+  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // 動いている会話から取る。usage の口はこれ 1 つ（利用枠を持たない実行体は、この口を実装しない。いまは Claude Code と Antigravity）\n }\n \n export type RuntimeEvent =\n@@ -110,8 +110,7 @@ export type BackgroundTask = { id: string; title: string; kind: \"shell\" | \"agent\n export type TurnUsage = { cumulative: boolean; byModel: Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number; reasoning?: number; cost?: number }> };\n // 利用枠の 1 つ。id・label・並びは実行体が決める（Claude Code は five_hour・seven_day・seven_day_opus・seven_day_sonnet・model:*）。\n // 画面は label（無ければ id）をそのまま行の名前にする。main は一覧の下の小さな箱にも出す枠（Claude Code は 5 時間・週間）。\n-// 利用枠を持たない実行体（Codex・Antigravity）は windows を空で返す（取れなかったのとは別。画面は「情報がない」と出す）。\n-// agy 自身は `agy -p /usage` に利用枠を答える（hisho はまだ口を作っていない）ので、Antigravity の「枠が無い」は実行体の側ではなく hisho の未実装\n+// 利用枠を持たない実行体（Codex）は windows を空で返す（取れなかったのとは別。画面は「情報がない」と出す）\n export type UsageWindow = { id: string; label?: string; usedPercent: number | null; resetsAt: string | null; windowMinutes?: number; main?: boolean };\n \n // ---------------- 道具・許可 ----------------\ndiff --git a/engine/lib/web/caps.ts b/engine/lib/web/caps.ts\nindex 356690e5..4d7ad4dc 100644\n--- a/engine/lib/web/caps.ts\n+++ b/engine/lib/web/caps.ts\n@@ -47,6 +47,6 @@ export function weightNoteOf(runtimes: string[], drv: (id: string) => Decl | und\n \n // 利用枠（5 時間・週間）を報告できる会話が動いているか（canReport）で、空の枠に出す文を決める。\n // 報告できないとき、空の枠を「まだ取れていません」「起動し直したあとから溜まります」と出すと、溜まらないものを待たせることになる\n-// （Antigravity と Codex は usage の口を持たないので、その実行体だけが動いていると枠は永久に空になる）\n+// （Codex は usage の口を持たないので、その実行体だけが動いていると枠は永久に空になる）\n export const quotaNoteOf = (canReport: boolean): string =>\n   canReport ? \"\" : \"利用枠（5 時間・週間）を報告する実行体が動いていない。推移はトークン数だけで出している（報告する実行体が動き出せば、その線が増える）\";\ndiff --git a/engine/public/js/usage.js b/engine/public/js/usage.js\nindex e4cc53b1..020c512d 100644\n--- a/engine/public/js/usage.js\n+++ b/engine/public/js/usage.js\n@@ -159,7 +159,7 @@ const s = (tag, attrs = {}, text) => {\n export const GAP = 45 * 60e3; // 利用枠の控えがこれより空いたら、取れていなかったとして線を切る（サーバーは、変わらなくても 30 分ごとに控える）\n // 利用枠の線は色を付けず、線の形で分ける（色はエージェントの棒に使うので、同じ色が別のものを指さないように）\n // 控え（spend.ts の limits）は five_hour・seven_day の id の枠だけなので、このグラフは 5 時間・週間（Claude Code）のもの。\n-// その枠を持たない実行体（Antigravity・Codex）だけが動いているときは、控えが無いので「まだ控えがありません」ではなく、その理由（quotaNote）を出す\n+// その枠を持たない実行体（Codex）だけが動いているときは、控えが無いので「まだ控えがありません」ではなく、その理由（quotaNote）を出す\n const SERIES = [[\"f\", \"5 時間\", \"\"], [\"w\", \"週間\", \"5 4\"]];\n const OTHER = \"var(--c-other)\";\n const COLORS = [\"var(--c1)\", \"var(--c2)\", \"var(--c3)\", \"var(--c4)\"];\ndiff --git a/engine/test/antigravity.test.ts b/engine/test/antigravity.test.ts\nindex 1c619582..e3f61f97 100644\n--- a/engine/test/antigravity.test.ts\n+++ b/engine/test/antigravity.test.ts\n@@ -156,6 +156,11 @@ describe(\"起こす・送る・出来事に訳す\", () => {\n     rt.close();\n   });\n \n+  // 実機 1.5.30 が `agy -p \"/usage\" --output-format json` に返した出力（アカウントのある実機で測った。長い description と応答の本文は短くした）。\n+  // 枠は「残りの割合」（remaining_fraction）で返る\n+  const USAGE_JSON =\n+    '{\"conversation_id\":\"\",\"status\":\"SUCCESS\",\"response\":\"Gemini Models weekly 97%\",\"duration_seconds\":0,\"num_turns\":0,\"usage\":{\"input_tokens\":0,\"output_tokens\":0,\"thinking_tokens\":0,\"cache_read_tokens\":0,\"total_tokens\":0},\"command\":{\"name\":\"usage\",\"data\":{\"description\":\"Within each group, models share a weekly limit and a 5-hour limit.\",\"groups\":[{\"name\":\"Gemini Models\",\"description\":\"Models within this group: Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Hydrogen\",\"buckets\":[{\"id\":\"gemini-weekly\",\"name\":\"Weekly Limit Remaining\",\"description\":\"You have used some of your weekly limit, it will fully refresh in 4 days, 22 hours.\",\"window\":\"weekly\",\"remaining_fraction\":0.9682348370552063,\"reset_time\":\"2026-12-19T11:28:00Z\"},{\"id\":\"gemini-5h\",\"name\":\"Five Hour Limit Remaining\",\"window\":\"5h\",\"remaining_fraction\":0.9293850660324097,\"reset_time\":\"2026-12-14T15:26:10Z\"}]},{\"name\":\"Claude and GPT models\",\"description\":\"Models within this group: Claude Opus 5.5, Claude Sonnet 5.5\",\"buckets\":[{\"id\":\"3p-weekly\",\"name\":\"Weekly Limit Remaining\",\"window\":\"weekly\",\"remaining_fraction\":1},{\"id\":\"3p-5h\",\"name\":\"Five Hour Limit Remaining\",\"window\":\"5h\",\"remaining_fraction\":1}]}]}}}';\n+\n   // 実機の agy 1.5.30 が返した result の行（`agy -p \"say hi\" --output-format stream-json` の出力そのまま。値だけ 2 ターン分）。\n   // usage の鍵の綴りと「会話ごとの累計」が、こちらの読み方（usageOf）と一致することを固定する。\n   // #291 の「鍵名が実機とずれていて usage が落ちる」という仮説は、この行で否定された（docs/antigravity-verification.md の確認 9）\n@@ -189,6 +194,66 @@ describe(\"起こす・送る・出来事に訳す\", () => {\n     rt.close();\n   });\n \n+  // 利用枠は、会話のプロセスとは別に `agy -p \"/usage\" --output-format json` を 1 回だけ起こして読む\n+  test(\"実機の /usage を、5 時間・週間の 4 本に写す（残りの割合を使った割合に直し、きつい方に five_hour・seven_day を付ける）\", async () => {\n+    const { d, made, calls, spec } = mk(homeOf());\n+    const rt = d.start(spec(), host());\n+    const pending = rt.usage!();\n+    await tick();\n+    expect(calls[1].args).toEqual([\"-p\", \"/usage\", \"--output-format\", \"json\"]);\n+    made[1].emitRaw(USAGE_JSON);\n+    made[1].exit(0);\n+    expect(await pending).toEqual({\n+      windows: [\n+        { id: \"five_hour\", label: \"5 時間（Gemini Models）\", usedPercent: 7.1, resetsAt: \"2026-12-14T15:26:10Z\", windowMinutes: 300, main: true },\n+        { id: \"3p-5h\", label: \"5 時間（Claude and GPT models）\", usedPercent: 0, resetsAt: null, windowMinutes: 300 },\n+        { id: \"seven_day\", label: \"週間（Gemini Models）\", usedPercent: 3.2, resetsAt: \"2026-12-19T11:28:00Z\", windowMinutes: 10080, main: true },\n+        { id: \"3p-weekly\", label: \"週間（Claude and GPT models）\", usedPercent: 0, resetsAt: null, windowMinutes: 10080 },\n+      ],\n+    });\n+    rt.close();\n+  });\n+\n+  test(\"サインインしていない agy は、その理由をそのまま返す（枠を 0 として出さない）\", async () => {\n+    const { d, made, spec } = mk(homeOf());\n+    const rt = d.start(spec(), host());\n+    const pending = rt.usage!();\n+    await tick();\n+    made[1].stderr.write(\"Error: Please sign in to view account usage\\n\");\n+    made[1].exit(1);\n+    const r = await pending;\n+    expect(r.windows).toEqual([]);\n+    expect(r.unavailable).toContain(\"Please sign in\");\n+    rt.close();\n+  });\n+\n+  // 実機（サインインしていない agy 1.5.30）が返した行。`result` だけが ERROR で来る\n+  test(\"利用枠を取れなかったときの agy の理由を、そのまま見せる\", async () => {\n+    const { d, made, spec } = mk(homeOf());\n+    const rt = d.start(spec(), host());\n+    const pending = rt.usage!();\n+    await tick();\n+    made[1].emitRaw('{\"conversation_id\":\"\",\"status\":\"ERROR\",\"response\":\"\",\"error\":\"authentication failed or timed out\",\"duration_seconds\":0,\"num_turns\":0,\"usage\":{\"input_tokens\":0,\"output_tokens\":0,\"thinking_tokens\":0,\"cache_read_tokens\":0,\"total_tokens\":0},\"finished_reason\":\"error\"}');\n+    made[1].exit(0);\n+    const r = await pending;\n+    expect(r.windows).toEqual([]);\n+    expect(r.unavailable).toBe(\"authentication failed or timed out\");\n+    rt.close();\n+  });\n+\n+  test(\"枠が空のとき（アカウントが枠を持たない）は、窓を出さずに理由を返す\", async () => {\n+    const { d, made, spec } = mk(homeOf());\n+    const rt = d.start(spec(), host());\n+    const pending = rt.usage!();\n+    await tick();\n+    made[1].emitRaw('{\"status\":\"SUCCESS\",\"command\":{\"name\":\"usage\",\"data\":{\"groups\":[]}}}');\n+    made[1].exit(0);\n+    const r = await pending;\n+    expect(r.windows).toEqual([]);\n+    expect(r.unavailable).toBe(\"利用枠の情報が無い\");\n+    rt.close();\n+  });\n+\n   test(\"自前の JSONL：送った本文と応答・道具の行が、会話 ID で読める項目になる\", async () => {\n     const { d, made, spec } = mk(homeOf());\n     const rt = d.start(spec(), host());\n```",
       "atoma_metadata": {
         "author": "github",
-        "created_at": "2026-12-14T13:33:24Z",
+        "created_at": "2026-12-14T13:40:16Z",
         "event_type": "pr_diff",
         "id": "pr-316-diff",
         "layer": "github-context",
@@ -1661,6 +1661,10 @@
     {
       "role": "assistant",
       "content": "マージしました。止める欠陥はありません。写し方は、いただいた実出力（`groups` の 2 群・4 枠）と一致しています。\n\n**差分の外で確かめたこと**\n\n- `quotaOf` の出力を実データで追いました。`remaining_fraction` 0.9293… → 7.1、0.9682… → 3.2、`1` の 2 枠 → 0、`five_hour` と `seven_day` は残りが少ない Gemini の 2 枠、`3p-*` は agy の id のまま、`windowMinutes` の並べ替えで 5 時間 2 本 → 週間 2 本。試験が固定している配列とそのまま一致します。\n- `tagEnv` は `ProcessHost` のオブジェクトに載ったアロー関数（`engine/lib/boot/os-host.ts:15`）なので、`os` から取り出して持っても `this` は変わりません。\n- `agy -p /usage` は 5 分に 1 回までです。`refreshUsage` は `usageAt` を await の前に更新するので、`engine/lib/boot/wiring.ts:22` の 60 秒ごとの呼び出しでも毎分は起きません。\n- 向きが揃っています。Claude Code の `usedPercent` は `utilization`（使った割合、`engine/lib/adapters/claude-code/usage.ts:19`）、Antigravity は `(1 - remaining_fraction)` で、どちらも「使った割合」です。\n- `readQuota` は reject しません。時間切れ・起動失敗・読めない出力のどれも `unavailable` に落ち、`done` の番人在庫で遅れて来る `close` が二重に解決しません。\n\n**止めなかったが見つけたこと**（次の変更の材料）\n\n`engine/public/js/usage.js:161` は今も「このグラフは 5 時間・週間（Claude Code）のもの」と書いています。すぐ下の行は Antigravity を外すよう直っているのに、この行だけ残りました。いまは Antigravity の一番きつい枠も同じ線に入るので、記述が実態と食い違います。\n\n推移の線には実行体の区別がありません（`spend.ts` の `limits` は `f`・`w` の 2 本だけ）。Claude Code と Antigravity を切り替えて使うと、同じ線が別々のアカウントの割合をつないで見えます。どちらの枠かは PR と docs が説明していますが、画面の線は名乗っていません。\n\n**確かめられなかったこと**\n\nこの run にシェルはないので `bun test --isolate` は流していません。2378 pass は報告の値で、私はコードと実出力を突き合わせただけです。サインインしたアカウントで数字が画面に出るところは、この環境では見られません。写し方は実出力で固定できていますが、最後の目視（くわしく → いま／推移）は人の確認が要ります。\n\n必須チェック `atomaton-check` は head で success、`check_merge_readiness` は blocker なしでした。これで #313 の「原因の確定」と「推移・内訳が見える形」は満たされ、利用枠（5 時間・週間）の線も Antigravity で出るようになりました。",
+      "atoma_metadata": {
+        "agent": "reviewer",
+        "github_comment_id": 7700830069
+      },
       "provider_items": [
         {
           "content": [
@@ -1675,9 +1679,206 @@
           "type": "reasoning"
         }
       ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "\nAtomaton: the pull request for this issue merged. Decide whether what merged satisfies what this issue asked for. Say which acceptance criteria are met and which are not; conclude the issue when they are met, and carry on with the work when they are not.\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T13:39:02Z",
+        "event_type": "issue_comment",
+        "id": 7700816359,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "PR #317: 推移の線の注記を、Antigravity の枠も載る実態に合わせる\n**Linked Issue:** #313\n\n/reviewer\n\nPart of #313\n## 何を直したか\n\n`engine/public/js/usage.js` の、推移のグラフに付けた注記だけの変更です。#316 で Antigravity の利用枠が同じ線に載るようになったのに、注記は「このグラフは 5 時間・週間（Claude Code）のもの」のままでした。**振る舞いは変わりません。**\n\n- 線が描くのは `five_hour`・`seven_day` の 2 本だけで、それを出すのは Claude Code と Antigravity（Antigravity は群ごとのうち一番きつい枠をその id にしている）と書きました。\n- 控え（`spend.ts` の `limits`）は実行体を持たないので、実行体を切り替えて使うと同じ線が両方の割合をつなぐ、という限界も同じ所に書きました（レビューで挙がった 2 点目の、いまの形の説明）。\n\n## 検証\n\n- `bun test --isolate`（`config.yaml` の test ジョブと同じ除外）: 2408 tests / **0 fail**（30 skip は Windows・Edge の試験）。\n- 対象はコメント 3 行のみで、`engine/public/js/usage.js` の処理は 1 行も変えていません。\n\n## 残っている判断（この PR では決めない）\n\n推移の線に実行体の区別がありません。Claude Code と Antigravity を切り替えて使うと同じ線が混ざるので、実行体ごとに分けるか、線に実行体を名乗らせるかは、画面の設計として決める必要があります（`spend.ts` の `limits` を実行体ごとに持つ変更になります）。注記で説明するに留めました。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49299358493)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T13:41:15Z",
+        "event_type": "pr_opened",
+        "id": "pr-317",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/engine/public/js/usage.js b/engine/public/js/usage.js\nindex 020c512d..cc9cdf4c 100644\n--- a/engine/public/js/usage.js\n+++ b/engine/public/js/usage.js\n@@ -158,7 +158,8 @@ const s = (tag, attrs = {}, text) => {\n };\n export const GAP = 45 * 60e3; // 利用枠の控えがこれより空いたら、取れていなかったとして線を切る（サーバーは、変わらなくても 30 分ごとに控える）\n // 利用枠の線は色を付けず、線の形で分ける（色はエージェントの棒に使うので、同じ色が別のものを指さないように）\n-// 控え（spend.ts の limits）は five_hour・seven_day の id の枠だけなので、このグラフは 5 時間・週間（Claude Code）のもの。\n+// 控え（spend.ts の limits）が持つのは five_hour・seven_day の 2 本だけなので、このグラフは 5 時間・週間の枠だけを描く（Claude Code と Antigravity。\n+// Antigravity は群ごとの枠のうち一番きついものをその id にしている）。控えは実行体を持たないので、実行体を切り替えて使うと、同じ線が両方の割合をつなぐ\n // その枠を持たない実行体（Codex）だけが動いているときは、控えが無いので「まだ控えがありません」ではなく、その理由（quotaNote）を出す\n const SERIES = [[\"f\", \"5 時間\", \"\"], [\"w\", \"週間\", \"5 4\"]];\n const OTHER = \"var(--c-other)\";\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-14T13:41:20Z",
+        "event_type": "pr_diff",
+        "id": "pr-317-diff",
+        "layer": "github-context",
+        "sha": "3b0978b5",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-81ae90d9c995da20",
+          "type": "function",
+          "function": {
+            "name": "get_pr",
+            "arguments": "{}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-8ab0fe891a0a9874",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"path\": \"engine/public/js/usage.js:155-168\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-b85c27292d449d98",
+          "type": "function",
+          "function": {
+            "name": "grep",
+            "arguments": "{\"path\": \"engine\", \"pattern\": \"このグラフは|Claude Code）のもの\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-b8f2a4242dd7a22a",
+          "type": "function",
+          "function": {
+            "name": "get_pr_reviews",
+            "arguments": "{\"pull_number\": 317}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-8c47fed67c1fe483",
+          "type": "function",
+          "function": {
+            "name": "list_pr_review_comments",
+            "arguments": "{\"pull_number\": 317}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "PR #317: comment-only change in usage.js (3 lines). Review it.\n\nCheck:\n- The comment now says \"Claude Code と Antigravity\" — correct.\n- Does any test assert the old comment text? caps-ui.test.ts asserts `usage` contains \"D?.quotaNote ||\" and the regex for the \"まだ控えがありません\" note; and `expect(usage).toContain(\"利用枠の情報がありません\")`. The comment change doesn't affect those.\n\nBut — could a test assert the exact old comment string \"このグラフは 5 時間・週間（Claude Code）のもの\"? Let me grep tests for \"Claude Code）のもの\" or \"このグラフは\".\n\nAlso check the comment's accuracy: `spend.ts` limits holds `f`/`w` — yes. \"Antigravity は群ごとの枠のうち一番きついものをその id にしている\" ✓.\n\nAny behavior change? No — comment only. The diff shows only comment lines changed (3 lines: 2 replaced into 2 new + 1 added). Let me confirm no code line changed: the hunk shows only `//` lines ✓.\n\nPotential issue: comment wrapping/style consistent with the file ✓.\n\nIs there any repo rule about comment line length? No.\n\nSo: no defects → check readiness → merge.\n\nBut also: the machinery asks whether what merged satisfies #313. After #316 merged and #317 merges, the issue's asks are met. The remaining judgment (splitting the trend line by runtime) is a design decision — the engineer explicitly left it. Is that a decision that belongs to a person? The PR says \"残っている判断（この PR では決めない）\". As reviewer, I could point out that the decision belongs to the user; but it's already stated on the thread.\n\nHmm, this raises a question: should I, as the reviewer of #317, just merge? Yes — comment-only, no defects.\n\nHowever — should I consider that #317 is exactly the small finding I raised in #316, and the remaining \"mixed runtime\" limitation is now documented but not fixed. The issue #313's goal was \"推移・内訳が見える\" — met. The mixed-runtime series is a design question nobody asked for.\n\nOne consideration: is there a risk that #317's merge triggers another cycle? It shouldn't.\n\nLet me verify quickly:\n1. grep tests for the old comment text.\n2. Confirm the current usage.js lines 158-165 match.\n3. check_merge_readiness.\n\nAlso confirm no prior review rounds on #317.\n\nLet me batch: read usage.js:150-170, grep tests for \"このグラフは\", get_pr_reviews/list_pr_review_comments on #317, get_pr (no number) to confirm node.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_5d4caa18-d279-40a7-a93a-caea05e0687f",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"baseRefName\":\"main\",\"createdAt\":\"2026-12-14T13:41:15Z\",\"headRefName\":\"atomaton/issue-313\",\"number\":317,\"state\":\"OPEN\",\"title\":\"推移の線の注記を、Antigravity の枠も載る実態に合わせる\",\"body\":\"/reviewer\\n\\nPart of #313\\n## 何を直したか\\n\\n`engine/public/js/usage.js` の、推移のグラフに付けた注記だけの変更です。#316 で Antigravity の利用枠が同じ線に載るようになったのに、注記は「このグラフは 5 時間・週間（Claude Code）のもの」のままでした。**振る舞いは変わりません。**\\n\\n- 線が描くのは `five_hour`・`seven_day` の 2 本だけで、それを出すのは Claude Code と Antigravity（Antigravity は群ごとのうち一番きつい枠をその id にしている）と書きました。\\n- 控え（`spend.ts` の `limits`）は実行体を持たないので、実行体を切り替えて使うと同じ線が両方の割合をつなぐ、という限界も同じ所に書きました（レビューで挙がった 2 点目の、いまの形の説明）。\\n\\n## 検証\\n\\n- `bun test --isolate`（`config.yaml` の test ジョブと同じ除外）: 2408 tests / **0 fail**（30 skip は Windows・Edge の試験）。\\n- 対象はコメント 3 行のみで、`engine/public/js/usage.js` の処理は 1 行も変えていません。\\n\\n## 残っている判断（この PR では決めない）\\n\\n推移の線に実行体の区別がありません。Claude Code と Antigravity を切り替えて使うと同じ線が混ざるので、実行体ごとに分けるか、線に実行体を名乗らせるかは、画面の設計として決める必要があります（`spend.ts` の `limits` を実行体ごとに持つ変更になります）。注記で説明するに留めました。\\n\\n---\\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49299358493)_\\n\"}",
+      "tool_call_id": "chatcmpl-tool-81ae90d9c995da20"
+    },
+    {
+      "role": "tool",
+      "content": "engine/public/js/usage.js lines 155-168 of 323\n\n155\t  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));\n156\t  if (text != null) e.textContent = text;\n157\t  return e;\n158\t};\n159\texport const GAP = 45 * 60e3; // 利用枠の控えがこれより空いたら、取れていなかったとして線を切る（サーバーは、変わらなくても 30 分ごとに控える）\n160\t// 利用枠の線は色を付けず、線の形で分ける（色はエージェントの棒に使うので、同じ色が別のものを指さないように）\n161\t// 控え（spend.ts の limits）が持つのは five_hour・seven_day の 2 本だけなので、このグラフは 5 時間・週間の枠だけを描く（Claude Code と Antigravity。\n162\t// Antigravity は群ごとの枠のうち一番きついものをその id にしている）。控えは実行体を持たないので、実行体を切り替えて使うと、同じ線が両方の割合をつなぐ\n163\t// その枠を持たない実行体（Codex）だけが動いているときは、控えが無いので「まだ控えがありません」ではなく、その理由（quotaNote）を出す\n164\tconst SERIES = [[\"f\", \"5 時間\", \"\"], [\"w\", \"週間\", \"5 4\"]];\n165\tconst OTHER = \"var(--c-other)\";\n166\tconst COLORS = [\"var(--c1)\", \"var(--c2)\", \"var(--c3)\", \"var(--c4)\"];\n167\tconst H = 150, T = 10, B = 20; // グラフの高さ・上下の余白（幅は箱に合わせる。文字の大きさが PC とスマホで変わらないように）\n168\t\n\n[155 more lines. Continue with read(path: \"engine/public/js/usage.js:169\"), or add offset: 169 to this call.]",
+      "tool_call_id": "chatcmpl-tool-8ab0fe891a0a9874"
+    },
+    {
+      "role": "tool",
+      "content": "1 matching line(s) under engine (case-sensitive):\n\nengine/public/js/usage.js:161:// 控え（spend.ts の limits）が持つのは five_hour・seven_day の 2 本だけなので、このグラフは 5 時間・週間の枠だけを描く（Claude Code と Antigravity。",
+      "tool_call_id": "chatcmpl-tool-b85c27292d449d98"
+    },
+    {
+      "role": "tool",
+      "content": "{\"total\":0,\"omitted\":0,\"reviews\":[]}",
+      "tool_call_id": "chatcmpl-tool-b8f2a4242dd7a22a"
+    },
+    {
+      "role": "tool",
+      "content": "{\"total\":0,\"omitted\":0,\"comments\":[]}",
+      "tool_call_id": "chatcmpl-tool-8c47fed67c1fe483"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9316d900776b3efd",
+          "type": "function",
+          "function": {
+            "name": "check_merge_readiness",
+            "arguments": "{\"pull_number\": 317}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Comment-only change; no test asserts the old string; no other file references it.\n\nQuick accuracy check of the new comment:\n- \"控え（spend.ts の limits）が持つのは five_hour・seven_day の 2 本だけ\" ✓ (`Limit = {at, f, w}` — the store holds f and w). Yes.\n- \"このグラフは 5 時間・週間の枠だけを描く（Claude Code と Antigravity。Antigravity は群ごとの枠のうち一番きついものをその id にしている）\" ✓.\n- \"控えは実行体を持たないので、実行体を切り替えて使うと、同じ線が両方の割合をつなぐ\" ✓ — accurate.\n- Line 163 says \"その枠を持たない実行体（Codex）だけが動いているときは…\" ✓ correct now.\n\nNo defects. Check readiness → merge.\n\nOne thought: the comment is a 3-line comment; fine.\n\nAlso: does anything else still claim Claude-Code-only for the graph? I grepped \"このグラフは\" — only this. What about `spend.ts`'s comment: \"利用枠：サーバーが 5 分ごとに取る値…を、変わったとき…に limits に控える\" generic ✓. And `session.ts:258`: \"推移のグラフ（spend.ts の limits）には、five_hour・seven_day の id の枠だけを控える（その id を持つ実行体の分だけ）\" ✓ generic.\n\nNow check readiness.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_d3987fc7-28a7-4c3f-809a-a8001e873a1f",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":317,\"ready\":true,\"blockers\":[],\"stacked_merge\":false,\"required_checks\":[\"atomaton-check\"],\"checks\":[{\"name\":\"atomaton-check\",\"status\":\"completed\",\"conclusion\":\"success\"}],\"ci_dispatched\":false,\"validation_dispatched\":false,\"summary\":\"Ready to merge.\"}",
+      "tool_call_id": "chatcmpl-tool-9316d900776b3efd"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-89d46ba3a85e4adc",
+          "type": "function",
+          "function": {
+            "name": "merge_pr",
+            "arguments": "{}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"merged\":true,\"closed_issue\":null,\"parent_issue\":313,\"parent_outcome\":\"reinvoked\",\"reinvoked_agent\":\"engineer\",\"stacked_merge\":false}",
+      "tool_call_id": "chatcmpl-tool-89d46ba3a85e4adc"
+    },
+    {
+      "role": "assistant",
+      "content": "マージしました。コメント 3 行だけの変更で、振る舞いは変わらず、止める欠陥もありません。\n\n中身は実態に合っています。控え（`spend.ts` の `limits`）が持つのは `f`・`w` の 2 本だけで、その 2 つの id を埋めるのは Claude Code と Antigravity（Antigravity は群ごとのうち一番きつい枠）という説明は、#316 で入った `quotaOf` の写し方と一致します。実行体を切り替えると同じ線が混ざる、という限界も、線を定義しているその場（`engine/public/js/usage.js:161-162`）に書かれました。すぐ下の「Codex だけが動いているとき」の行も、いまも正しいままです。\n\n**確かめたこと**\n\n- 古い文言を前提にしているものが残っていないこと。`engine` 全体で「このグラフは」を検索して当たるのは書き換えたこの行だけです。`engine/lib/app/session.ts:258` の控えの説明は元から実行体を名指ししていません。\n- 処理の行が動いていないこと。差分は `//` の行だけで、`SERIES`・`segments`・`limitsChart` は変わりません。`caps-ui.test.ts` が読んでいる `usage.js` の文字列（`D?.quotaNote ||`、`利用枠の情報がありません`）も無傷です。\n\n**#313 の完了条件**\n\n満たしています。原因は実機で確定し（`docs/antigravity-verification.md` の確認 9）、内訳と推移はトークン数で出て、利用枠（5 時間・週間）の線も Antigravity で出るようになりました。残っているのは「線がどの実行体の枠か名乗らない」という設計の判断で、これはエージェントの作業ではなく、画面をどうするかの決定です。\n\n**確かめられなかったこと**\n\nこの run にシェルはないので `bun test --isolate` は流していません。2408 tests / 0 fail は報告の値です。サインインしたアカウントで数字が画面に出る最後の目視は、人の確認が要ります。",
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Merged. Now the report. Also the machinery keeps reinvoking engineer on #313 — parent_outcome reinvoked engineer. This is the third PR; the machinery's handoff keeps sending engineer to #313. Should I, in my report, address the issue-satisfaction question? The prompt asks: decide whether what merged satisfies #313, conclude the issue when met, carry on when not.\n\nI'm the reviewer on PR #317; my outcome is merge (done). But the header explicitly asks for the acceptance verdict. Since the machinery dispatched engineer on #313 (not me), and my node is the PR, the most useful thing is: state the verdict clearly in my comment — criteria met, with the one open design decision named (which is a person's call, not more engineer work).\n\nHmm, but should I end with a call? The available callables: /engineer, /atomaton, @yuma-seno. I merged; the machinery reinvoked engineer on #313. If I also write `/engineer`, that's a second dispatch (and my message must hold at most one call — a directive line is one call; the machinery's own reinvocation isn't mine to control but adding one may duplicate). The reviewer contract: for the merge case, no directive line. I'll write no directive line.\n\nBut the machinery's reinvocation of engineer on #313 keeps happening — that's its own loop; engineer will presumably report and conclude. Not mine.\n\nReport content:\n- First sentence: merged; comment-only change, no behavior change; no defects.\n- The comment now matches: limits holds f/w only; both runtimes feed those ids; Antigravity's tightest bucket; the mixing limitation is recorded where the series is defined (usage.js:161-162).\n- Checked: no test or other file asserts the old wording (grep for \"このグラフは\" hits only this line); the other comments about limits (session.ts:258) are already runtime-neutral; the neighbouring line (163) about Codex is still true.\n- Acceptance for #313: met — cause determined by measurement (確認 9), trend/breakdown visible with tokens, and now the 5h/weekly lines for Antigravity; the remaining item is a design decision (split the series by runtime or label it), which is the user's to make, not more engineering.\n- What I couldn't verify: didn't run the suite (no shell); the 2408-test figure is the report's; the signed-in end-to-end visual check still needs the person.\n\nKeep it fairly short — this is a 3-line comment PR.\n\nAlso I should be careful not to overstate. Fine.\n\nNote: no directive line. But the machinery will tell @yuma-seno that nothing is running? Actually the machinery says it \"tells the person this work belongs to that nothing is running\" only when I end by calling nobody... but the machinery already reinvoked engineer on the parent (#313) — so something is running. Hmm, the note \"When you end by calling nobody, it also mentions the person this work belongs to... That is the machinery's call, made only because you made none\". That's about the node. It's fine either way.\n\nWrite the report.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_49efd3c5-88cd-4ca4-b768-6f8f8ddc5871",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
       "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7700830069,
+        "github_comment_id": 7700993858,
         "agent": "reviewer"
       }
     }
@@ -1685,9 +1886,9 @@
   "metadata": {
     "github_context": {
       "agent": "reviewer",
-      "event_count": 11,
+      "event_count": 14,
       "session_number": "313",
-      "snapshot_hash": "0fb3cc5092b169aaffcfeddfea2b74525dcf78dc1cdac6f442d3356a1f76df1d",
+      "snapshot_hash": "efca3642a243fdf65868645d3c38832e5b31b530d82828e6d6b4f9129f4e3ede",
       "type": "issue",
       "version": 1
     }
@@ -1766,6 +1967,29 @@
         }
       },
       "started": "2026-12-14T13:36:33Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T13:45:19Z",
+      "ended_because": "completed",
+      "iterations": 4,
+      "loop_recoveries": 0,
+      "messages": 130,
+      "seconds": 39,
+      "server_calls": {
+        "files_readonly": {
+          "grep": 1,
+          "read": 1
+        },
+        "github": {
+          "check_merge_readiness": 1,
+          "get_pr": 1,
+          "get_pr_reviews": 1,
+          "list_pr_review_comments": 1,
+          "merge_pr": 1
+        }
+      },
+      "started": "2026-12-14T13:44:40Z"
     }
   ]
 }
