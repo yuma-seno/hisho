@@ -300,6 +300,19 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
   const pathOf = (id: string) => findTranscript(deps.homes(), id);
   return {
     id: "antigravity",
+    // #290 の暫定表。agy が実モデルや子の発言を出力に載せているかは確かめていないので、その 2 軸は by を hisho のまま置く
+    capabilities: {
+      model: "requested",
+      subagents: "unseparated",
+      permission: "preapproved",
+      usage: { tokens: true, cost: false },
+      gaps: {
+        model: { by: "hisho", text: "要求したモデルをそのまま返している（agy が実モデルを出力に載せるかは未確認。#294 で確かめる）" },
+        subagents: { by: "hisho", text: "会話ファイルで子の発言を本体と分けていない（agy が分けられる形で出すかは未確認。#295 で確かめる）" },
+        permission: { by: "cli", text: "headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。子への継承は #296 で確かめる" },
+        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）" },
+      },
+    },
     preflight() {
       const r = find();
       return r.ok ? { ok: true } : { ok: false, message: r.message };

@@ -7,7 +7,7 @@ import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type Deli
 import { serverNote, wrap } from "../core/envelope.ts";
 import { Emitter } from "../core/events.ts";
 import { PermissionBook, type Pending } from "../core/permission.ts";
-import type { CoreEvent, RuntimeDriver, RuntimeHost, UsageWindow } from "../core/ports.ts";
+import type { CapabilityAxis, CoreEvent, RuntimeCapabilities, RuntimeDriver, RuntimeHost, UsageWindow } from "../core/ports.ts";
 import type { DefReader } from "../core/agent-types.ts";
 import { changed } from "../web/hub.ts";
 import { appHome } from "../os/app-home.ts";
@@ -64,9 +64,29 @@ function appendFor(s: Sess, def: Agent) {
 
 // 使える実行体（定義の読み方と対で登録する）。会話は、作った実行体（控えの runtime）のドライバーで確かめる。省略は既定（claude-code）
 const drivers = new Map<string, RuntimeDriver>();
+
+// 能力の軸のうち最上位（Claude Code と同じ）でないものと、その申告された理由。値の良し悪しは各実行体の申告どおりで、ここでは最上位だけを知る
+function weakAxes(c: RuntimeCapabilities) {
+  const weak: CapabilityAxis[] = [];
+  if (c.model !== "actual") weak.push("model");
+  if (c.subagents !== "separated") weak.push("subagents");
+  if (c.permission !== "interactive") weak.push("permission");
+  if (!c.usage.tokens || !c.usage.cost) weak.push("usage");
+  return weak.map((axis) => ({ axis, gap: c.gaps?.[axis] }));
+}
+
 export function registerDriver(d: RuntimeDriver, reader: DefReader) {
+  // 最上位でない軸には理由（gaps）を書かせる。型が必須なので無申告は起きないが、弱い値を理由なしで通すと、未達が黙って残る
+  const weak = weakAxes(d.capabilities);
+  const missing = weak.filter((g) => !g.gap?.text).map((g) => g.axis);
+  if (missing.length) throw new Error(`実行体「${d.id}」の capabilities が最上位でないのに、その理由（gaps）が無い: ${missing.join("・")}`);
   drivers.set(d.id, d);
   registerRuntime(d.id, reader);
+  // 起動のたびに、軸と未達の理由を 1 行残す（設定画面に出す gaps と同じ材料を、ログからも追えるように）
+  const { model, subagents, permission, usage } = d.capabilities;
+  const axes = `model=${model} subagents=${subagents} permission=${permission} usage=tokens:${usage.tokens ? "あり" : "なし"}/cost:${usage.cost ? "あり" : "なし"}`;
+  const why = weak.flatMap(({ axis, gap }) => (gap ? [`${axis}（${gap.by}: ${gap.text}）`] : []));
+  log(`[実行体] ${d.id}: ${axes}${why.length ? ` / 未達 ${why.join(" ")}` : " / 未達なし"}`);
 }
 export const driverOf = (runtime?: string) => drivers.get(runtime ?? DEFAULT_RUNTIME);
 
