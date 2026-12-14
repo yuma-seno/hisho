@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #291: 使用量取り込み経路の調査（推移・内訳がAntigravityで見えない原因特定）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #289\n\n## 背景\n親Issue #289 の症状1「使用量の推移とか、現在の内訳が見れない」。runtime driver層（`RuntimeDriver`）は調べ済みだが、ダッシュボードがサードパーティのセッションストアから使用量を**読み取る「取り込み」経路**は未調査であり、この症状の原因がそちらにある可能性が高い。\n\n## やること\n1. 使用量の取り込み経路を特定する: ダッシュボード（集計・推移・内訳のUI）がどのデータソースから使用量を取得しているか。engine/lib 配下の ingestion / usage / stats / dashboard 関連コードを追う。\n2. Antigravity（`agy`）のセッションストアの形式を調査し、Claude Code / Codex との差分を明らかにする。Antigravityの使用量データが取り込み経路で落ちている箇所を特定する。\n3. 「推移」「現在の内訳」それぞれについて、データが無いのか／有るが集計されていないのか／UIが絞り込んでいるのか、を切り分ける。\n\n## 前提\n- 関連先: RuntimeDriver は engine/lib/core/ports.ts（TurnUsage型）、アダプタは engine/lib/adapters/{claude-code,antigravity,codex}/。ただし取り込み経路は adapters 配下外にUI読み取り系コードがある可能性。\n- この調査の結果は、親Issueで進行中の「RuntimeDriver能力マトリクス」設計に「使用量報告」能力の定義としてフィードバックされる。実装はしない（調査と報告のみ）。\n\n## 完了条件\n- 取り込み経路のファイルとデータフローが特定・報告されていること。\n- Antigravityで推移・内訳が見えない原因が、データ欠落／集計漏れ／UI絞り込みのどれか特定されて報告されていること。\n- 修正に必要な最小差分の見当（どのファイルに何が足りないか）が報告されていること。",
+      "content": "Issue #291: 使用量取り込み経路の調査（推移・内訳がAntigravityで見えない原因特定）\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #289\n\n## 背景\n親Issue #289 の症状1「使用量の推移とか、現在の内訳が見れない」。runtime driver層（`RuntimeDriver`）は調べ済みだが、ダッシュボードがサードパーティのセッションストアから使用量を**読み取る「取り込み」経路**は未調査であり、この症状の原因がそちらにある可能性が高い。\n\n## やること\n1. 使用量の取り込み経路を特定する: ダッシュボード（集計・推移・内訳のUI）がどのデータソースから使用量を取得しているか。engine/lib 配下の ingestion / usage / stats / dashboard 関連コードを追う。\n2. Antigravity（`agy`）のセッションストアの形式を調査し、Claude Code / Codex との差分を明らかにする。Antigravityの使用量データが取り込み経路で落ちている箇所を特定する。\n3. 「推移」「現在の内訳」それぞれについて、データが無いのか／有るが集計されていないのか／UIが絞り込んでいるのか、を切り分ける。\n\n## 前提\n- 関連先: RuntimeDriver は engine/lib/core/ports.ts（TurnUsage型）、アダプタは engine/lib/adapters/{claude-code,antigravity,codex}/。ただし取り込み経路は adapters 配下外にUI読み取り系コードがある可能性。\n- この調査の結果は、親Issueで進行中の「RuntimeDriver能力マトリクス」設計に「使用量報告」能力の定義としてフィードバックされる。実装はしない（調査と報告のみ）。\n\n## 完了条件\n- 取り込み経路のファイルとデータフローが特定・報告されていること。\n- Antigravityで推移・内訳が見えない原因が、データ欠落／集計漏れ／UI絞り込みのどれか特定されて報告されていること。\n- 修正に必要な最小差分の見当（どのファイルに何が足りないか）が報告されていること。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-14T04:24:21Z",
@@ -498,22 +498,50 @@
     {
       "role": "assistant",
       "content": "調査が終わりました。取り込み経路は特定でき、推移・内訳が見えないのは**集計やUIの絞り込みではなく、データが取り込まれていない（データ欠落）**と切り分けられました。捜査の結果を以下にまとめます。\n\n## 取り込み経路（データフロー全体）\n\nUIはサードパーティのセッションストアを直接読んでいません。使用量はすべて実行体ドライバが流す `turnEnd` イベントから集計されます。\n\n1. ドライバがターン終了時に `turnEnd` イベントで `usage`（`TurnUsage` 型、ports.ts:84）を添える\n2. core/delivery.ts:489 が `usage` を受け取り、`env.recordUsage` を呼ぶ\n3. app/spend.ts の `recordUsage`（spend.ts:75）が、エージェント名＋実行体を鍵に日ごと（days）・10分ごと（slots）の集計として `data/spend.json` に控える\n4. 「いま」「推移」ダイアログは画面が `usageDetail` を要求し（usage.js:65）、engine/lib/web/ws.ts:99 が `spendDetail()`（spend.ts:137）の結果を返す。UI（engine/public/js/usage.js）は実行体を区別せず、集計（spendDetail）も鍵の実行体部分を無視してエージェントごとにまとめる\n\n利用枠の線（5時間・週間の推移）は別経路で、session.ts の `refreshUsage` が5分ごとに `rt.usage()` を呼び、`recordLimits` が控える。`usage()` 口は Claude Code だけが実装しており（claude-code/usage.ts）、Antigravity・Codex は実装しない設計です（ports.ts:77、session.ts:237 のコメント）。\n\n## 原因の切り分け\n\nAntigravityドライバの取り込みは 1 点に集約されます。driver.ts:269-271 で `onResult` が agy の `result` イベントから `r.usage` を読み、`usageOf`（driver.ts:46）が `input_tokens` / `output_tokens` / `cache_read_tokens` / `thinking_tokens` という鍵で `TurnUsage` に写しています。ここで `usageOf` が `undefined` を返すと `turnEnd` に `usage` が付かず、recordUsage は呼ばれません（delivery.ts:489 は `e.usage` があるときだけ呼ぶ）。集計・UIはどちらも実行体非依存なので、Antigravity の分だけ集計から消えるのはこの一点だけが説明になります。\n\n切り分け結果：**データ欠落（取り込みで落ちている）**。推移も内訳も同じ控え（spend.json）から出ているので、days/slots に Antigravity の分が書かれていないことの両方を一度に説明します。集計漏れ・UI絞り込みは該当しませんでした。\n\n## 確かめられたこと・確かめられなかったこと\n\n- ドライバ経路自体は動きます。テスト（engine/test/antigravity.test.ts:133）で、`result` に usage が入る場合は `turnEnd` に累計付きの `TurnUsage` が載ることが確認されています。\n- 確かめられなかったのは、**実際の agy の `result` が `usage` をどの鍵名で持つか**です。docs/antigravity-verification.md には usage についての記述がなく、テストは手作りのフェイクを使っています。この環境の `agy` はシェルガードが禁止しているため実機での確認はできませんでした。\n- 確認方法は 1 手です：Antigravity で動かした会話の控え（エージェントの家に hisho 自前で残る JSONL、driver.ts:261 の `appendLine` が agy の出力をそのまま写している）に `\"usage\"` と `input_tokens` の鍵があるかを見る。無ければ、実機の `result` の形に合わせて driver.ts:46-52 の `usageOf` の鍵名・参照位置を直すのが最小差分です。\n\n## 修正に必要な最小差分の見当\n\n- 内訳・推移の修復：engine/lib/adapters/antigravity/driver.ts の `usageOf`（実機の `result` の形に合わせた鍵名・参照位置の修正）のみ。集計・UI・recordUsage 側の変更は不要です。\n- 利用枠の線はAntigravityには原理的にありません。`usage()` 口を実装しない設計（ports.ts:77）で、画面は「利用枠の情報がありません」と出すのが現仕様です。これは不具合ではなく、親Issue #290 の能力マトリクスでは「利用枠取得：不可（トークン累計のみ可）」として明示すべき能力差です。\n- 加えて、Antigravity は金額（cost）を出さないため、エージェントごとの重みはトークン数になります（spend.ts:35、意図済み）。Claude Code と混ざると単位が異なる点もマトリクスに載せると親切です。\n\n## 親Issueへのフィードバック（#290 用）\n\n「使用量報告」能力は 2 つに分かれることを示せました。①ターン使用量（`TurnUsage`。全実行体が `turnEnd` で報告する契約。Antigravity は契約上は持つが、実データの鍵名が合っているかが未検証）と、②利用枠（`usage()` 口。Claude Code のみ。他は能力として持たない）。①は「契約はあるが実装の正しさが未確認」という第三の状態なので、マトリクスでは「確認済み」ではなく「要実機検証」と書くのが正確です。\n\n/atomaton\n\n#291 の調査が完了しました。取り込み経路は driver → `turnEnd` イベント → delivery.ts:489 → app/spend.ts の recordUsage → data/spend.json → ws.ts の `usageDetail` → usage.js で、UIがサードパーティのセッションストアを直接読む経路はありませんでした。推移・内訳が見えない原因は**データ欠落**と切り分け済みです：Antigravityドライバの `usageOf`（engine/lib/adapters/antigravity/driver.ts:46、onResult は同 269 行目）が agy の `result.usage` を `input_tokens` 等の鍵名で読んでおり、ここが実機の形とずれていると `turnEnd` に usage が付かず集計が一切積まれません。集計・UI側は実行体非依存で問題ありません。修正最小差分は同 driver の `usageOf` の鍵名修正のみで、確認方法は Antigravity 会話の控え JSONL に実機の `result` の形が残っているのでそれを見れば 1 手です（この環境では agy がシェルガードで禁止され、実機検証はできませんでした）。なお利用枠の線は `usage()` 口が Claude Code のみの実装という現仕様で、#290 のマトリクスには「利用枠：不可／ターン使用量：契約あり・要実機検証」「cost 不在でトークン重み」としてフィードバックしてください。",
-      "reasoning_content": "Write the report. First sentence = answer. Then ingestion path, cause classification, minimal fix, unknowns, and note for parent's capability matrix feedback. End with /atomaton line.",
-      "finish_reason": "stop",
       "atoma_metadata": {
-        "github_comment_id": 7687622377,
+        "agent": "atomaton",
+        "github_comment_id": 7687622377
+      },
+      "reasoning_content": "Write the report. First sentence = answer. Then ingestion path, cause classification, minimal fix, unknowns, and note for parent's capability matrix feedback. End with /atomaton line.",
+      "finish_reason": "stop"
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "調査が完了したので、結果を報告して閉じます。要求されていた3点（取り込み経路の特定、原因の切り分け、最小差分の見当）はすべて確定しています。実装はしない前提の調査Issueなので、子の報告として親へ戻すのが正しい終わり方です。",
+      "tool_calls": [
+        {
+          "id": "call_dcf5381d113048cd9734bbe5",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"使用量取り込み経路の調査が完了しました。結論：UIがサードパーティのセッションストアを直接読む経路は存在せず、使用量はすべてドライバの `turnEnd` イベントから集計されます（driver → engine/lib/core/delivery.ts:489 → engine/lib/app/spend.ts の recordUsage → data/spend.json → engine/lib/web/ws.ts の usageDetail → engine/public/js/usage.js）。推移・内訳がAntigravityで見えない原因は**データ欠落**です：engine/lib/adapters/antigravity/driver.ts:46 の `usageOf` が agy の `result.usage` を `input_tokens` 等の鍵名で読んでおり、実機の `result` の形とずれていると `turnEnd` に usage が付かず、集計が一切積まれません。集計（spendDetail）もUI（usage.js）も実行体非依存なので、集計漏れ・UI絞り込みは原因に該当しません。修正の最小差分は同 driver の `usageOf` の鍵名・参照位置の修正のみ。実機の `result` の形は、Antigravity 会話の控え JSONL（driver.ts:261 が agy の出力をそのまま写す）を見れば 1 手で確認できますが、この環境では agy がシェルガードで禁止されているため実機検証はできていません。補足：利用枠の線（5時間・週間）は `usage()` 口が Claude Code のみの実装という現仕様（engine/lib/core/ports.ts:77）で、不具合ではなく能力差。親Issue #290 の能力マトリクスには「利用枠：不可／ターン使用量：契約あり・要実機検証」「cost 不在でトークン重み（spend.ts:35）」としてフィードバックしてください。\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls",
+      "atoma_metadata": {
+        "github_comment_id": 7687657232,
         "agent": "atomaton"
       }
+    },
+    {
+      "role": "tool",
+      "content": "Issue #291 is concluded: your conclusion is on the issue. 1 sibling(s) of the parent issue still open. No action needed. Nothing else is yours to do here.",
+      "tool_call_id": "call_dcf5381d113048cd9734bbe5"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
       "event_count": 1,
-      "snapshot_hash": "29213d6a8787aa82c7f2bb264b448252f200ab3e26768a8aa2e4604d504dddcb",
-      "version": 1,
+      "session_number": "291",
+      "snapshot_hash": "3db61360686bef6c57f2f29bbfa2938a9795a793613ed4b85315fe7e3ea74147",
       "type": "issue",
-      "session_number": "291"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -538,6 +566,21 @@
         }
       },
       "started": "2026-12-14T04:25:45Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T04:32:02Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 55,
+      "seconds": 37,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
+        }
+      },
+      "started": "2026-12-14T04:31:25Z"
     }
   ]
 }
