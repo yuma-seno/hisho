@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #313: 使用量の推移・内訳が見れない問題を直す\n**Labels:** atomaton/waiting-for-person\n\n#289の元の不満の1つです。#291は調査のみで原因は条件付きの仮説のままで、mainのusageOfは未修正です。原因を確定させて、使用量の推移・内訳が見える形に直してください。",
+      "content": "Issue #313: 使用量の推移・内訳が見れない問題を直す\n**Labels:** atomaton/in-progress\n\n#289の元の不満の1つです。#291は調査のみで原因は条件付きの仮説のままで、mainのusageOfは未修正です。原因を確定させて、使用量の推移・内訳が見える形に直してください。",
       "atoma_metadata": {
         "author": "yuma-seno",
         "created_at": "2026-12-14T11:26:10Z",
@@ -398,12 +398,12 @@
           }
         }
       ],
-      "reasoning_content": "The user wants: usage dialog with a runtime filter dropdown (including \"すべて\") applied to trend graphs too, plus a dedicated comparison screen. They ask to try building it. As atomaton, this is a design prototyping request — previous turns were /engineer doing mockups. But now user addressed /atomaton. This is a prototype/visual work — hand to /engineer with scope. The work: mock up dropdown filter \"すべて/antigravity/claude-code/codex\" on usage dialog affecting both now lists and trend charts, plus a comparison view. Server changes may be needed for comparison (agent×runtime breakdown? no — comparing runtimes side by side). Build mockups and show images, like previous rounds.",
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7708538231,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7708538231
+      },
+      "reasoning_content": "The user wants: usage dialog with a runtime filter dropdown (including \"すべて\") applied to trend graphs too, plus a dedicated comparison screen. They ask to try building it. As atomaton, this is a design prototyping request — previous turns were /engineer doing mockups. But now user addressed /atomaton. This is a prototype/visual work — hand to /engineer with scope. The work: mock up dropdown filter \"すべて/antigravity/claude-code/codex\" on usage dialog affecting both now lists and trend charts, plus a comparison view. Server changes may be needed for comparison (agent×runtime breakdown? no — comparing runtimes side by side). Build mockups and show images, like previous rounds.",
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
@@ -428,16 +428,54 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#324→atomaton\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_3394874d21de4c9ca953a520"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #324**\n\n第 2 ラウンドの試作を撮り、`business-docs` の usage/313/ に publish しました（撮影後、usage.js は HEAD に戻し、作業ツリーは空です）。\n\n## プルダウンの絞り込み（案 d）\n\n「エージェントごと」の見出しの右（推移は「エージェント｜実行体」の隣）に、実行体を選ぶプルダウンを置いた。選ぶと「いま」の行と「推移」の積み上げ棒が、その実行体の分だけに絞られる。\n\n![d-all](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/d-all.png)\n![d-claude](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/d-claude.png)\n![d-agy](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/d-agy.png)\n\nスマホ幅。絞ると「実行体ごと」の節がその実行体 1 行になるので、縦に長くならない利点もある。\n\n![d-agy-phone](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/d-agy-phone.png)\n\n推移も同じプルダウンで絞れる（実行体の軸でも、エージェントの軸でも）。\n\n![d-trend-all](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/d-trend-all.png)\n![d-trend-claude](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/d-trend-claude.png)\n\n**実行体が 1 つしか無いときのプルダウン**：2 通りを撮った。出すと選択肢が「すべて」と 1 実行体だけで動きが無く、出さないと既存の見た目そのままで済む。出さないほう（下の画像）を推す。\n\n![d-one-open](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/d-one-open.png)\n![d-one-hidden](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/d-one-hidden.png)\n\n## 比較画面（3 候補を撮った）\n\n**候補 1（案 b）：実行体ごとに 1 列の表**。「比べる」タブで、1 時間・24 時間・7 日の合計と割合を並べる。数字で正確に比べられるのが強み。\n\n![e-cmp](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/e-cmp.png)\n![e-cmp-phone](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/e-cmp-phone.png)\n\n**候補 2（案 a ＋ c）：積み上げ棒を並べる／線を重ねる**。上は期間ごとに実行体の分を積んだ棒 3 本、下は 24 時間の推移を実行体ごとの線で重ねる。割合の粗い比べ方と、いつどちらが重かったかが 1 つの画面で見られるのが強み。\n\n![f-cmp](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/f-cmp.png)\n![f-cmp-phone](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/f-cmp-phone.png)\n\n## 既存データで足りるか・足らないか\n\n- **足りる**：推移の絞り込み（`hours[].byRuntime`・`days[].byRuntime` が鍵）、比較の表（`runtimeRows` の h1・h24・d7 の合計）、実行体ごとの推移の線（同じく `hours[].byRuntime`）。この 3 つは #318 までの形でそのまま作れる。\n- **足らない**：「いま」のエージェントの行を実行体で絞る分。`rows[]` はエージェントごとの合計に実行体の一覧（`runtimes`）を添えるだけで、**エージェント×実行体ごとの量を持っていない**。試作では見本の配分（秘書＝claude-code 62%・antigravity 38%）で代用した。実装するなら `rows[].byRuntime`（エージェント×実行体の合計）を spendDetail に足すのが直球で、実装時に決める点はそこ。\n\n## 実行体が 1 つのときの見え方\n\nプルダウンを出さない案（d-one-hidden）なら、#318 までの見た目と全く同じになり、既存の利用者に変化を強いない。絞り込みは、実行体が 2 つ以上見えるときだけ出すのが自然。\n\n作業ツリーは空（`git status` で未変更を確認済み）。撮影だけのフォント差し替え・CSS はアプリのファイルに入れていない。実装は選ばれた案を次の PR にする形で、この issue では扱わない。\n\nNo pull requests are linked to it.\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T18:10:06Z",
+        "event_type": "issue_comment",
+        "id": 7709071178,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #324). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T18:10:10Z",
+        "event_type": "issue_comment",
+        "id": 7709073240,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "試作ができました。#324 で実機のコードで描いた画像を撮り、`business-docs` に publish しています。依頼の「右上からツールを選ぶプルダウン＋比較画面」はどちらも形になりました。\n\n## プルダウンの絞り込み\n\n「エージェントごと」の見出しの右（推移は「エージェント｜実行体」の隣）に「すべて／antigravity／claude-code／…」を置きました。選ぶと「いま」の行と「推移」の積み上げ棒がその実行体の分だけに絞られます。Claude Code だけの構成では、プルダウンを出さなければ #318 までの見た目と全く同じです（出すか出さないか両方撮って比べました。出さないほうを推します）。\n\n- ![絞り込み：すべて](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/d-all.png) → [絞った状態](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/d-agy.png)・[推移を絞った状態](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/d-trend-claude.png)\n\n## 比較画面\n\n2 通り撮りました。\n\n1. **表で比べる**：実行体ごとに 1 時間・24 時間・7 日の合計と割合を 1 列に並べる。数字で正確に比べたいとき向き。[画像](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/e-cmp.png)\n2. **棒と線で比べる**：上に期間ごとの実行体別の積み上げ棒、下に 24 時間の推移を実行体ごとの線で重ねる。「いつどちらが重かったか」まで 1 画面で見られる。[画像](https://raw.githubusercontent.com/yuma-seno/hisho/business-docs/usage/313/f-cmp.png)\n\n## データで足りるか\n\n推移の絞り込み・比較の表・実行体ごとの推移の線は、#318 で足ったデータで**そのまま作れます**。足りないのは 1 つだけで、「いま」のエージェントの行を実行体で絞る分です（エージェント×実行体ごとの量を控えが持っていない。試作では見本の配分で代用しています）。これを足すには `spendDetail` に `rows[].byRuntime` を追加するのが直球で、サーバー側の変更はそこだけです。\n\n## 決めていただきたいこと\n\n1. **比較画面の形**：表（候補 1）か、棒＋線（候補 2）か、両方か。私は推移と一緒に見たい場面が多そうなので候補 2 を推します。\n2. **プルダウンを出す条件**：実行体が 2 つ以上見えるときだけ出す、でよいか。\n3. **「いま」の絞り込み**のために `rows[].byRuntime` を足してよいか（サーバー変更はこれだけです）。\n\n決まればその形を実装の PR にします。\n\n@yuma-seno",
+      "reasoning_content": "Prototype done; need to present decision to yuma. Deliver report and ask them to choose. This is a design decision — end with @yuma-seno call.",
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7709129816,
+        "agent": "atomaton"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 31,
-      "snapshot_hash": "c6a87cb370dd14c8c106773bb63ab8985e5e4cbc54f193585cb5e6eab20e2b98",
-      "version": 1,
+      "event_count": 33,
+      "session_number": "313",
+      "snapshot_hash": "3b142bed619b395ddd60141c0f9ce7641213ea42aec8bbfbae3157619774443f",
       "type": "issue",
-      "session_number": "313"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -458,6 +496,17 @@
         }
       },
       "started": "2026-12-14T17:50:52Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T18:11:55Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 41,
+      "seconds": 19,
+      "server_calls": {},
+      "started": "2026-12-14T18:11:36Z"
     }
   ]
 }
