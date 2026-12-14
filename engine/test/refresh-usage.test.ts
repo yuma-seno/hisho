@@ -25,6 +25,23 @@ const live = (usage?: () => Promise<any>) => {
 };
 
 describe("利用枠（refreshUsage）", () => {
+  // 画面の「利用枠を報告する実行体が動いていない」という文（web/caps.ts の quotaNoteOf）は、refreshUsage が枠を取る相手をそのまま見る。
+  // 別々に選ぶと、秘書が Antigravity・ほかの会話が Claude Code のときに、文と実際（枠が取られていない）が食い違う（#314 のレビュー）
+  test("枠を取る相手は秘書の会話。秘書の実行体が枠を持たなければ、ほかの会話が持っていても取らない（文と実際が揃う）", () => {
+    keep("secretary");
+    keep("bob");
+    S.sessions.set("secretary", { phase: "running", rt: {} } as any); // 枠を持たない実行体（Antigravity）
+    S.sessions.set("bob", { phase: "running", rt: { usage: async () => ({ windows: [] }) } } as any); // 枠を持つ実行体（Claude Code）
+    expect(S.quotaSession()?.rt?.usage).toBeUndefined();
+  });
+  test("秘書の会話が起きていなければ、動いている会話から探す", () => {
+    keep("secretary");
+    keep("bob");
+    S.sessions.set("secretary", { phase: "idle", rt: undefined } as any);
+    S.sessions.set("bob", { phase: "running", rt: { usage: async () => ({ windows: [] }) } } as any);
+    expect(S.quotaSession()?.rt?.usage).toBeDefined();
+  });
+
   test("実行体が渡した window を、その id・label・割合のまま画面へ渡す（Claude の枠に組み替えない）", async () => {
     live(async () => ({ windows: [{ id: "monthly", label: "今月", usedPercent: 30, resetsAt: null }] }));
     await S.refreshUsage(true);
