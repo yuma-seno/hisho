@@ -20718,14 +20718,14 @@
   {
     "path": "sessions/issue-296/engineer.json",
     "agent": "engineer",
-    "messages": 172,
+    "messages": 174,
     "calls": 99,
     "failed": 1,
     "refused": 2,
     "skills": [
       "web-search"
     ],
-    "reported": false,
+    "reported": true,
     "tools": {
       "get_issue": 3,
       "bash": 44,
@@ -20802,6 +20802,17 @@
           }
         },
         "started": "2026-12-14T05:03:06Z"
+      },
+      {
+        "compactions": 0,
+        "ended": "2026-12-14T05:13:53Z",
+        "ended_because": "completed",
+        "iterations": 1,
+        "loop_recoveries": 0,
+        "messages": 174,
+        "seconds": 8,
+        "server_calls": {},
+        "started": "2026-12-14T05:13:45Z"
       }
     ]
   },
