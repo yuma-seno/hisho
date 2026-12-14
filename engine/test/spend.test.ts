@@ -126,6 +126,25 @@ describe("割合の重み（cost を出さない実行体）", () => {
     expect(d.hours.at(-1)!.by).toEqual({ cx: 1000 });
   });
 
+  // 「どのツールがどれだけ使ったか」を出すため、同じ合計を実行体ごとにも渡す（エージェントをまたいだ分）
+  test("実行体ごと：同じ実行体の複数エージェントは 1 行にまとまり、推移の棒も byRuntime で実行体ごとに積める", () => {
+    S._reset();
+    S.recordUsage("a", "antigravity", "s1", tokened(600), false, NOW);
+    S.recordUsage("b", "antigravity", "s2", tokened(400), false, NOW);
+    S.recordUsage("c", "claude-code", "s3", tokened(500), false, NOW);
+    const d = S.spendDetail(NOW);
+    // エージェントごとは 3 行のまま（今までどおり）
+    expect(d.rows.map((r) => r.agent)).toEqual(["a", "c", "b"]);
+    // 実行体ごとは 2 行。合計は同じで、内訳だけが実行体で分かれる
+    expect(d.runtimeRows.map((r) => [r.runtime, r.d7.input, r.h24.input])).toEqual([
+      ["antigravity", 1000, 1000],
+      ["claude-code", 500, 500],
+    ]);
+    expect(d.days.at(-1)!.by).toEqual({ a: 600, b: 400, c: 500 });
+    expect(d.days.at(-1)!.byRuntime).toEqual({ antigravity: 1000, "claude-code": 500 });
+    expect(d.hours.at(-1)!.byRuntime).toEqual({ antigravity: 1000, "claude-code": 500 });
+  });
+
   test("cost を出す実行体は、今までどおり cost で重みを付ける（トークン数が多いだけでは重くならない）", () => {
     S._reset();
     S.recordUsage("cx", "codex", "s1", tokened(1000), false, NOW);
