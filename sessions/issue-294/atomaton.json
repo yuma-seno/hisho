@@ -180,12 +180,12 @@
           }
         }
       ],
-      "reasoning_content": "Architect decided. Now decompose: one engineer-ready leaf (antigravity text swap + codex rollout read implementation + doc updates). Create sub-issue and launch.",
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7689356507,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7689356507
+      },
+      "reasoning_content": "Architect decided. Now decompose: one engineer-ready leaf (antigravity text swap + codex rollout read implementation + doc updates). Create sub-issue and launch.",
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
@@ -210,14 +210,85 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#304→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_f913365601134207ba8d218d"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #304**\n\n**#304 の受け入れ基準は 4 点とも満たしています。** PR #307 が `atomaton/issue-294` にマージされ、マージ後の枝は `0017b55`、PR ヘッド `9343a63` の `atomaton-check` は success です。4 点の変更はどれもその枝に入っており、Issue のスコープ外とされた `model:\"actual\"` への引き上げはしていません。\n\n| 受け入れ基準 | 確かめたこと |\n| --- | --- |\n| 合成の控えで `{t:\"model\"}` と `byModel` の鍵が実モデルになる | `engine/test/codex.test.ts` の試験が、`turn_context` を 2 行持つ控えで、最後の行のモデルが `model` の出来事と `usage.byModel` の鍵の両方になることを確かめています |\n| 控えが無い・欄が無いときは要求値のまま動く | 同じファイルの 2 本目の試験が、`turn_context` の無い控えで `model` を出さず、`byModel` の鍵が要求値のまま、ログが 2 ターンで 1 行だけになることを確かめています。控えが 1 つも無い場合は既存の試験が鍵を要求値で見ています |\n| antigravity が `by:\"cli\"`、codex が `by:\"hisho\"`（実機確認待ちの文面） | `engine/lib/adapters/antigravity/driver.ts` と `engine/lib/adapters/codex/driver.ts` の `gaps.model`。期待を直した `engine/test/capabilities.test.ts` と `engine/test/caps-ui.test.ts` が通っています |\n| `bun test --isolate` が 0 fail | 着手時に手元で 2367 pass / 30 skip / 0 fail（2397 tests・132 files）。マージされたヘッドの `atomaton-check` も success です |\n\n`claude-code` の driver は差分に含まれておらず、`gaps.model` はどちらも消していません。控えの読み取りは `engine/lib/adapters/codex/rollout.ts` に置き、読むディレクトリは `CodexDeps.sessions`（既定 `~/.codex/sessions`）で受け取る形にしました。\n\n**残っているのは実機での確認だけです。** `codex exec` が控えの `turn_context` に `model` を残すか（`docs/codex-verification.md` の確認 4）と、`agy -p /model` が何を答えるか（`docs/antigravity-verification.md` の確認 8）は、この環境に codex も agy も無いため流せていません。どちらの結果も #294 に貼られる前提で、`capabilities.model` を `actual` に上げるのはそのあとの別 run です。確認 4 で `model` が無ければ、`docs/codex-verification.md` に書いた分岐どおり `gaps.model` の文面を「控えにも実モデルが残らない」に書き換える必要があります。\n\n<details><summary>この結論の根拠にしたもの</summary>\n\n- `get_branch(\"atomaton/issue-294\")` → `{\"exists\":true,\"sha\":\"0017b557510d15df5316316683e00ec646a11c3d\"}`（PR マージ前は `394ba3a`）。\n- `get_check_runs(\"9343a63\")` → `atomaton-check` が `conclusion: \"success\"`。\n- マージ後の枝の `engine/lib/adapters/codex/rollout.ts` を読んで、着手時に書いたものと同じ内容（`modelInRollout` と `lastTurnContextModel`、`payload.model` と行直下の `model` の両方を受ける形）が入っていることを確かめました。\n- `gaps` の `by` と docs の変更は、このスレッドに出ているマージ済みの差分で確認しています。\n- 控えが 1 つも無いときの無言縮退は、`engine/test/codex.test.ts` の既存の「thread.started → connected…」の試験が `byModel` の鍵を `gpt-5-codex`（要求値）で見ている箇所が担っています。\n\n</details>\n\nLinked pull requests:\n- #307 model 軸: codex は控えの turn_context から実モデルを読み、antigravity は by:\"cli\" で確定する (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T06:45:53Z",
+        "event_type": "issue_comment",
+        "id": 7690133798,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #304). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T06:45:55Z",
+        "event_type": "issue_comment",
+        "id": 7690134647,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_9bdc1004d4604de6ba7cd55a",
+          "type": "function",
+          "function": {
+            "name": "get_branch",
+            "arguments": "{\"branch\":\"atomaton/issue-294\"}"
+          }
+        },
+        {
+          "id": "call_8bb7d22f65a34ca89246bce2",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\":\"0017b557510d15df5316316683e00ec646a11c3d\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Check merged PR #307 on issue-294 branch. The report says work delivered. Remaining: 実機確認 4 and agy confirm 8 — need a person with codex/agy installed. That's a person ask. First verify state briefly? We could verify via get_branch/check_runs, but the engineer already verified. Aggregate: acceptance criteria 1 met earlier, criterion 2 partially — codex pending actual, antigravity done by:\"cli\". Close condition partially satisfied? The issue #294 close condition: gaps eliminated or by:\"cli\" — antigravity now by:\"cli\", codex pending real-machine verification. The remaining step requires the person to run verification. Hand to @yuma-seno with request.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"branch\":\"atomaton/issue-294\",\"exists\":true,\"sha\":\"0017b557510d15df5316316683e00ec646a11c3d\",\"protected\":false}",
+      "tool_call_id": "call_9bdc1004d4604de6ba7cd55a"
+    },
+    {
+      "role": "tool",
+      "content": "[]",
+      "tool_call_id": "call_8bb7d22f65a34ca89246bce2"
+    },
+    {
+      "role": "assistant",
+      "content": "#304 の実装は PR #307 として `atomaton/issue-294` にマージ済みで、枝は `0017b55` に進んでいます。codex は控えの `turn_context` から実モデルを読む実装が入り、antigravity は `gaps.model` が `by:\"cli\"` で確定しました。受け入れ基準の 4 点はいずれも子の報告どおり満たされており、テストは 2367 pass / 0 fail、PR ヘッドの `atomaton-check` は success です。\n\n**#294 の残りは、この環境では実行できない実機確認 1 つです。** `capabilities.model` を `actual` に上げる前提として、`codex exec` が控えの `turn_context` に `model` を残すかを `docs/codex-verification.md` の確認 4 で 1 回確かめる必要があります。この環境に codex も agy も無いため、どの run も流せません。結果次第の分岐は docs に書かれています: `model` があれば `actual` に上げて `gaps.model` を消し codex 半分も完了、無ければ `gaps.model` の文面を「控えにも残らない」に書き換えます。あわせて（任意）`docs/antigravity-verification.md` の確認 8 で `agy -p /model` の出力を控えると、antigravity の暫定の `by:\"cli\"` 判断を覆す材料になります。\n\n完了条件はまだ満たしていません（codex 半分の確定が残る）ので、#294 は開いたままにします。\n\n@yuma-seno — codex が入った実機で `docs/codex-verification.md` の確認 4（控えの `turn_context` にモデルが残るか・欄名・行の形）を 1 回実施し、結果をこの Issue に貼ってもらえますか。貼られた結果をもとに、`capabilities.model` を `actual` に上げて `gaps.model` を消す run を走らせます（モデルが無ければ文面書き換えのほうを走らせます）。任意ですが `docs/antigravity-verification.md` の確認 8 も同じ機会に控えると antigravity 側の判断が暫定でなくなります。",
+      "reasoning_content": "Branch at 0017b55; check runs for that sha empty (PR head 9343a63 had success). #304 is delivered. Remaining: the confirmation-4 live check on a person's machine, and the `actual` raise. The child asked those results be posted to #294. Issue #294 can't close (its close condition: gaps eliminated or by:\"cli\" confirmed — antigravity half is by:\"cli\" now, codex half needs actual after confirmation 4). So remaining work depends on a human running codex/agy on a real machine — that's a decision/person action. I should post status and call @yuma-seno to run 確認 4 (and optional 確認 8), since no agent can.",
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7690169540,
+        "agent": "atomaton"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 12,
+      "event_count": 14,
       "session_number": "294",
-      "snapshot_hash": "f31cc7ca4885c9484297fda369ee48f49e982d55fb3513aac839d8c188a0d574",
+      "snapshot_hash": "02987d0bcd80ac685dee8db36da4a3abbf1bad0011e00135f39a4c1f4393b31a",
       "type": "issue",
       "version": 1
     }
@@ -251,6 +322,22 @@
         }
       },
       "started": "2026-12-14T06:05:30Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T06:47:29Z",
+      "ended_because": "completed",
+      "iterations": 2,
+      "loop_recoveries": 0,
+      "messages": 27,
+      "seconds": 25,
+      "server_calls": {
+        "github": {
+          "get_branch": 1,
+          "get_check_runs": 1
+        }
+      },
+      "started": "2026-12-14T06:47:04Z"
     }
   ]
 }
