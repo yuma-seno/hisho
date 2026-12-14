@@ -137,6 +137,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
   - `permissions.allow` に `mcp(hisho-bridge/*)` の 1 本。許可の一覧は `agy` のものだが、この 1 本が無いと道具は一覧に見えるのに 1 つも呼べないので、hisho がこの 1 本だけは足す（`permissions.deny` は書かない）。
   - `trustedWorkspaces` に、agy を起こすワークスペース（`ROOT`）の**親フォルダ**。agy の trust の単位が親フォルダで、これが無いと trust 未決のまま手動の承認を求められ、headless では会話そのものが始まらない（#269・#278）。ワークスペースそのものは足さない。
 - 定義（`agent.md`）に `skipPermissions: true` を書くと `--dangerously-skip-permissions` を渡す（既定では渡さない）。`agy` の `permissions.deny` はこのフラグに勝たないので、このとき**hisho の家（`hishoHome`）への書き込みを断る制約は効かない**。
+- `agy` の子（サブエージェント）は、親の許可の範囲（端末コマンドの前置き・`read_file`・`write_file` のパス）と sandbox の設定を継承する（agy の docs: Subagents の Permissions and configuration inheritance）。どの規則にも当たらない道具の承認は画面へ上げる作りなので、画面の無い headless では子でも断られる。hisho 側でできるのは、会話を起こす前に global の設定を書き終えておくことまでで、道具が通るかは規則がそれを覆っているかで決まる（#296。実機では `antigravity-verification.md` の確認 7）。
 
 ## 4. session.json（サーバーが書く）
 
