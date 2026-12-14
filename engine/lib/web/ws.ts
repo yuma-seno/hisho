@@ -3,13 +3,14 @@ import type { ServerWebSocket } from "bun";
 import { agents, labelOf, setLabel, setPj } from "../app/agents.ts";
 import { desk } from "../app/desk-instance.ts";
 import { SECRETARY } from "../app/paths.ts";
-import { notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions } from "../app/session.ts";
+import { driverOf, notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions } from "../app/session.ts";
 import { spendDetail } from "../app/spend.ts";
 import { seenNow, setWork, work, workTime } from "../app/work.ts";
 import { userActions } from "../app/user-actions.ts";
 import { log } from "../core/util.ts";
 import { REF_LOOKUP_MAX } from "../../public/js/protocol.js";
 import { admit } from "./gate.ts";
+import { weightNoteOf } from "./caps.ts";
 import { changed } from "./hub.ts";
 import { type Cmd, openInApp } from "./openfile.ts";
 import { addSub, pushAll, removeSub } from "./push.ts";
@@ -96,10 +97,13 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
     case "desk":
       reply({ type: "desk", ...desk.snapshot() });
       break;
-    case "usageDetail":
+    case "usageDetail": {
       // 使用量のダイアログの中身（エージェントごとの割合・推移、利用枠の推移）。開いている間だけ画面が頼む。読むだけ
-      reply({ type: "usageDetail", ...spendDetail() });
+      const d = spendDetail();
+      // 重み（金額かトークン数か）の注記は、行に出ている実行体の申告から作る（画面はどちらで重みを付けたかを決めない）
+      reply({ type: "usageDetail", ...d, weightNote: weightNoteOf(d.rows.flatMap((r) => r.runtimes), driverOf) });
       break;
+    }
     case "chatSend": {
       // ユーザーがチャットに書いた。結果は nonce 付きの chatAck で返す（失敗は error。秘書に知らせない）。ack を返してから秘書に届ける
       const nonce = msg.nonce as string;

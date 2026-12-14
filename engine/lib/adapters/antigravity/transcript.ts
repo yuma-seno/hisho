@@ -152,6 +152,12 @@ export function readTranscript(path: string, id: string, st: ReadState): Item[] 
 
 // 1 行を項目に足す。agent_response 以外の step でも、pending は待つまま（読みの切れ目で確定しない）。
 // 確定するのは、result の行・中断の目印の行・次のターンの user_input の DONE のとき
+//
+// 子（サブエージェント）の工程はこのファイルに載らないので、外す処理は要らない。agy は子を起こした歩を
+// subagent_info 付きの 1 歩（step_type "subagent"。子ごとの conversation_id と log_uri を持つ）として親の
+// stream に出し、子が終わったときは中身の無い system_message を出すだけで、子の agent_response は親に
+// 流さない（子は別の会話で走り、その歩は親の stream に来ない）。だから "subagent"・"system_message" は
+// 項目にしない。子の本文を本体の本文と取り違えることはない
 function itemOf(o: any, id: string, st: ReadState, items: Item[]) {
   if (o?.event === "result") {
     resultOf(o, st.pending);
