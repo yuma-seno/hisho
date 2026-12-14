@@ -1,12 +1,14 @@
 // 画面に見せるもの（読み取り側）：エージェントの一覧・履歴の窓・日ごとの索引・検索（web.ts の分割）
-import { agents, labelOf } from "../app/agents.ts";
+import { agents, labelOf, registeredRuntimes } from "../app/agents.ts";
 import { activityOf } from "../app/status.ts";
 import { desk } from "../app/desk-instance.ts";
 import { pause } from "../app/pause.ts";
 import { rec, saveError } from "../app/record.ts";
 import { cardsOf, driverOf, pending, sessionFor, sessions, usage } from "../app/session.ts";
 import { work } from "../app/work.ts";
+import type { RuntimeDriver } from "../core/ports.ts";
 import type { Item } from "../core/item.ts";
+import { capsOf, runtimesWire } from "./caps.ts";
 import { effortLabelOf, modelLabelOf, taskWire } from "./model-label.ts";
 import { publicKey, subCount } from "./push.ts";
 import { moreReply } from "./more.ts";
@@ -23,26 +25,38 @@ export function snapshot() {
     const cards = s ? cardsOf(s) : 0;
     const phase = s?.phase ?? "closed";
     const model = (phase === "running" && s!.model) || a.model || "";
+    const drv = driverOf(a.runtime);
     return {
       name: a.name,
       label: a.label,
       pj: a.pj,
       purpose: a.purpose,
       runtime: a.runtime, // 実行体（agent.md の runtime。書かなければ DEFAULT_RUNTIME に解決済み。画面の一覧・見出し・使用量の行に出す）
+      caps: capsOf(drv), // 実行体の能力の申告と、画面がそのまま並べる短い札（画面は軸の意味を読み解かない）
       model,
-      modelLabel: modelLabelOf(driverOf(a.runtime), model),
+      modelLabel: modelLabelOf(drv, model),
       effort: a.effort ?? "",
-      effortLabel: effortLabelOf(driverOf(a.runtime), a.effort ?? ""),
+      effortLabel: effortLabelOf(drv, a.effort ?? ""),
       sessionId: r.lastTs ? (r.id ?? "") : "",
       phase,
       activity: activityOf({ phase, busy: !!s?.busy, bg: s?.bg ?? 0, cards }),
       pending: cards,
       lastTs: r.lastTs ?? "",
       last: r.last ?? null,
-      tasks: phase === "running" ? s!.tasks.map((t) => taskWire(driverOf(a.runtime), t)) : [], // サブエージェントには内訳（種類・モデル・始まった時刻など）も付く
+      tasks: phase === "running" ? s!.tasks.map((t) => taskWire(drv, t)) : [], // サブエージェントには内訳（種類・モデル・始まった時刻など）も付く
       defError: a.defError ?? "",
     };
   });
+}
+
+// 設定画面の「実行体」の欄（登録された実行体と、Claude Code と同等でない軸の理由）
+function runtimesMsg() {
+  const out: RuntimeDriver[] = [];
+  for (const id of registeredRuntimes()) {
+    const drv = driverOf(id);
+    if (drv) out.push(drv);
+  }
+  return runtimesWire(out);
 }
 
 export const sessionsMsg = (ver: string) => ({
@@ -52,6 +66,7 @@ export const sessionsMsg = (ver: string) => ({
   ver,
   agents: snapshot(),
   retired: retired(),
+  runtimes: runtimesMsg(), // 実行体ごとの能力（設定の画面）
   saveError: saveError(),
   push: { key: publicKey(), devices: subCount() },
   usage,

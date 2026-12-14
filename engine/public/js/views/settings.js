@@ -1,4 +1,4 @@
-// 設定：この端末の明るさ・Enter で送るか・TODO の詳細の幅・帯を開け閉めするキー・通知・サーバーとのつながり
+// 設定：この端末の明るさ・Enter で送るか・TODO の詳細の幅・帯を開け閉めするキー・通知・実行体ごとの能力・サーバーとのつながり
 // （使用量は、PC は左の列の下、スマホはエージェントの画面の下）
 import { send } from "../conn.js";
 import { bandKey, dialogSize, enterSends, isModifierOnly, keyLabel, keyOf, setBandKey, setDialogSize, setEnterSends } from "../prefs.js";
@@ -128,6 +128,25 @@ function pauseSection() {
   );
 }
 
+// 実行体：この PC で使える実行体と、Claude Code と同等でない軸の理由（サーバーが作った caps の gaps を並べるだけ）。
+// by が cli（実行体の側の制約）か hisho（この側の未実装）かで、どちらが閉じる側かが分かる
+function runtimeSection() {
+  return h(
+    "section",
+    { class: "set-sec" },
+    h("h2", { class: "lane-h", text: "実行体" }),
+    div("muted small", "エージェントが使う実行体（agent.md の runtime）ごとの、Claude Code と同等でない軸と、その理由です。cli は実行体の側の制約、hisho はこの側の未実装です。"),
+    ...S.runtimes.map((r) =>
+      h(
+        "div",
+        { class: "set-row" },
+        h("b", { text: r.id }),
+        ...(r.gaps.length ? r.gaps.map((g) => div("muted small", `${g.label}（${g.by}）：${g.text}`)) : [div("muted small", "4 軸とも Claude Code と同じ")]),
+      ),
+    ),
+  );
+}
+
 // サーバー：つながりと、動いているエンジンの版（版がまだ分からないときは出さない）
 export function serverSection() {
   return h(
@@ -174,6 +193,6 @@ async function render(ui) {
   }
   push.append(div("muted small", `通知を受ける端末：${S.pushDevices} 台`));
   page.append(push);
-  page.append(serverSection());
+  page.append(runtimeSection(), serverSection());
   if (box.isConnected) box.replaceChildren(page); // 通知の状態を待つ間に、ほかの画面へ移っていたら描かない
 }

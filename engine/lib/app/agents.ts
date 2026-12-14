@@ -26,6 +26,8 @@ export type DefEvents = {
 // 使える実行体（登録されていない runtime は、定義の誤りとして知らせる）
 const readers = new Map<string, DefReader>();
 export const registerRuntime = (id: string, r: DefReader) => void readers.set(id, r);
+// 登録された実行体の名前（設定の画面に、実行体ごとの能力を並べるのに使う）。ドライバーは session.ts が同じ id で持つ
+export const registeredRuntimes = () => [...readers.keys()];
 const readerOf = (runtime: string) => {
   const r = readers.get(runtime);
   if (!r) throw new Error(`runtime「${runtime}」は使えない（登録されていない。登録は registerRuntime：入口が session.ts を通らないと空のまま。登録されているのは: ${[...readers.keys()].join("・") || "なし"}）`);

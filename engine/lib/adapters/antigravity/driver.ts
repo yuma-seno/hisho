@@ -300,15 +300,15 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
   const pathOf = (id: string) => findTranscript(deps.homes(), id);
   return {
     id: "antigravity",
-    // #290 の暫定表。agy が実モデルや子の発言を出力に載せているかは確かめていないので、その 2 軸は by を hisho のまま置く
+    // 子の発言は親の stream に載らない（agy は子を起こした歩と、子が終わった合図だけを出す）ので、会話表示には混ざらない。
+    // 分ける処理は要らない（transcript.ts の itemOf の注記）。ほかの軸の理由は gaps のとおり
     capabilities: {
       model: "requested",
-      subagents: "unseparated",
+      subagents: "separated",
       permission: "preapproved",
       usage: { tokens: true, cost: false },
       gaps: {
         model: { by: "hisho", text: "要求したモデルをそのまま返している（agy が実モデルを出力に載せるかは未確認。#294 で確かめる）" },
-        subagents: { by: "hisho", text: "会話ファイルで子の発言を本体と分けていない（agy が分けられる形で出すかは未確認。#295 で確かめる）" },
         permission: { by: "cli", text: "headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。agy は子に許可の範囲と sandbox の設定を継承する（agy の docs）が、MCP の許可規則が子に届くかは未確認（docs/antigravity-verification.md の確認 7）" },
         usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）" },
       },

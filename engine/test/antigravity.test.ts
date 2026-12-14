@@ -185,6 +185,37 @@ describe("起こす・送る・出来事に訳す", () => {
     rt.close();
   });
 
+  test("子（サブエージェント）の歩と、子が終わった合図は、本体の項目にしない", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const rt = d.start(spec(), host());
+    const child = made[0];
+    rt.send({ id: "d-1", text: "調べて", fromHuman: true });
+    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
+    child.emit(userStep(0));
+    // 子を起こした歩（agy 1.3.1 は最初から subagent、1.3.3 は DONE で subagent になる）と、子が終わったときの空の system_message
+    child.emit({
+      event: "step_update",
+      step_update: {
+        conversation_id: "agy-1",
+        step_index: 1,
+        state: "DONE",
+        step_type: "subagent",
+        tool_name: "invoke_subagent",
+        subagent_info: { subagents: [{ type_name: "research", role: "Alpha", conversation_id: "agy-child-1", log_uri: "file:///tmp/child/transcript.jsonl" }] },
+      },
+    });
+    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 2, state: "DONE", step_type: "system_message" } });
+    child.emit(textStep(3, "子の報告では、こうでした", "DONE"));
+    child.emit(result());
+    await tick();
+    const view = { label: "ボブ", labelOf: (n: string) => n };
+    // 子の本文が本体の assistant の行になることはない（本文は親の応答だけ）
+    const items = d.readTranscript("conv-1", undefined, view).items;
+    expect(items.filter((i) => i.kind === "assistant").map((i) => i.text)).toEqual(["子の報告では、こうでした"]);
+    expect(items.filter((i) => i.kind === "user").map((i) => i.text)).toEqual(["調べて"]);
+    rt.close();
+  });
+
   test("同じターンに取り込んだ配送は、全部 turnEnd.ids に入る", async () => {
     const { d, made, spec } = mk(homeOf());
     const rt = d.start(spec(), host());

@@ -339,15 +339,15 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
   const pathOf = (id: string) => findTranscript(deps.homes(), id);
   return {
     id: "codex",
-    // #290 の暫定表。codex が実モデルや子の発言を出力に載せているかは確かめていないので、その 2 軸は by を hisho のまま置く
+    // 子の発言は codex exec の出力に載らない（親の thread の item だけが出る）ので、会話表示には混ざらない。
+    // 分ける処理は要らない（transcript.ts の itemOf の注記）。ほかの軸の理由は gaps のとおり
     capabilities: {
       model: "requested",
-      subagents: "unseparated",
+      subagents: "separated",
       permission: "preapproved",
       usage: { tokens: true, cost: false },
       gaps: {
         model: { by: "hisho", text: "要求したモデルをそのまま返している（codex が実モデルを出力に載せるかは未確認。#294 で確かめる）" },
-        subagents: { by: "hisho", text: "会話ファイルで子の発言を本体と分けていない（codex が分けられる形で出すかは未確認。#295 で確かめる）" },
         permission: { by: "cli", text: "headless には承認を聞く相手がいないので、default_tools_approval_mode=\"approve\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す" },
         usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）" },
       },

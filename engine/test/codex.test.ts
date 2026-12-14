@@ -178,6 +178,31 @@ describe("起こす・送る・出来事に訳す", () => {
     rt.close();
   });
 
+  test("子（サブエージェント）の行は、本体の項目にしない", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "調べて", fromHuman: true });
+    const child = made[0];
+    child.emit(started());
+    child.emit(turnStarted());
+    // 子を起こした記録（collab_tool_call の spawn_agent）と、そのあとの子の動き。どちらも親の thread に来るが、子の本文ではない
+    child.emit({
+      type: "item.completed",
+      item: { id: "item_2", type: "collab_tool_call", tool: "spawn_agent", sender_thread_id: "th-1", receiver_thread_ids: ["th-child"], prompt: null, agents_states: {}, status: "completed" },
+    });
+    child.emit({ type: "item.completed", item: { id: "item_3", type: "sub_agent_activity", kind: "completed" } });
+    child.emit(said("子の報告では、こうでした"));
+    child.emit(done());
+    await tick();
+    const view = { label: "ボブ", labelOf: (n: string) => n };
+    // 子の本文が本体の assistant の行になることはない（本文は親の応答だけ）
+    const items = d.readTranscript("conv-1", undefined, view).items;
+    expect(items.filter((i) => i.kind === "assistant").map((i) => i.text)).toEqual(["子の報告では、こうでした"]);
+    expect(items.filter((i) => i.kind === "user").map((i) => i.text)).toEqual(["調べて"]);
+    child.exit(0);
+    rt.close();
+  });
+
   test("2 通目は次のプロセス。1 本目が終わるまでは起こさず、控えた thread_id で続きを開く", async () => {
     const { d, made, calls, spec } = mk(homeOf());
     const rt = d.start(spec(), host());
