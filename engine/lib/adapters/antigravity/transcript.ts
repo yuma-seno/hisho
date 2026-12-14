@@ -169,7 +169,6 @@ function itemOf(o: any, id: string, st: ReadState, items: Item[]) {
   const ts = typeof o.hisho?.at === "number" ? new Date(o.hisho.at).toISOString() : new Date().toISOString();
   const idx = Number(s.step_index) || 0;
   const step = String(s.step_type ?? "");
-  if (step === "subagent") { items.push({ id: `${id}:s${idx}`, ts, kind: "assistant", text: "child" } as Item); return; }
   if (step === "agent_response") {
     const add = typeof s.text_delta === "string" ? s.text_delta : "";
     if (add) st.acc.set(idx, (st.acc.get(idx) ?? "") + add);
