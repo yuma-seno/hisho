@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #294: model 軸: Antigravity/Codex の実モデル報告を確かめ、達成させる\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #290\n\n**Sub-issue of:** #290。**依存:** 「capabilities 型…」のマージ後に着手。\n\narchitect 決定の「model 軸」を達成させる作業。**まず CLI が実モデルを出力に載せているかを確かめる調査から始める。**\n\n## スコープ\n1. 調査: Antigravity と Codex の出力（transcript・stdout・JSON出力）に実モデル名が現れるか、CLI のオプション・ドキュメントで確認する。architect は出力を読んでいないため `gaps.model` は暫定 `by:\"hisho\"`。\n   - CLI に無ければ `gaps.model` を `by:\"cli\"` で確定させて閉じる（その場合の実装はCLI出力の解析だけ）。\n2. 調査の結果、実モデルが取れるなら `adapters/antigravity/driver.ts:265`、`adapters/codex/driver.ts:291` の要求値エコーバックを実モデル報告に差し替え、`capabilities.model` を `\"actual\"` に上げる。\n\n## 拘束\n- Claude Code は `adapters/claude-code/driver.ts:197` で実モデル報告済み。変更しない。\n- `gaps` を消すか `by:\"cli\"` で確定するまで閉じない。\n\n## 受け入れ基準\n- 調査結果（CLI が実モデルを出すか、どう取るか）が本Issueのコメントに記録されている。\n- 取れる場合は `model:\"actual\"` で宣言し、テストが通る。取れない場合は `gaps.model = { by:\"cli\", text:… }` で宣言し、テストが通る。\n\n## 完了条件（close条件）\n本Issueのブランチ上で: 調査の記録と、それに基づく `model` 軸の最終値（actual または gaps by:\"cli\"）への確定が PR ヘッドで確認できたとき、作成者が閉じる。",
+      "content": "Issue #294: model 軸: Antigravity/Codex の実モデル報告を確かめ、達成させる\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #290\n\n**Sub-issue of:** #290。**依存:** 「capabilities 型…」のマージ後に着手。\n\narchitect 決定の「model 軸」を達成させる作業。**まず CLI が実モデルを出力に載せているかを確かめる調査から始める。**\n\n## スコープ\n1. 調査: Antigravity と Codex の出力（transcript・stdout・JSON出力）に実モデル名が現れるか、CLI のオプション・ドキュメントで確認する。architect は出力を読んでいないため `gaps.model` は暫定 `by:\"hisho\"`。\n   - CLI に無ければ `gaps.model` を `by:\"cli\"` で確定させて閉じる（その場合の実装はCLI出力の解析だけ）。\n2. 調査の結果、実モデルが取れるなら `adapters/antigravity/driver.ts:265`、`adapters/codex/driver.ts:291` の要求値エコーバックを実モデル報告に差し替え、`capabilities.model` を `\"actual\"` に上げる。\n\n## 拘束\n- Claude Code は `adapters/claude-code/driver.ts:197` で実モデル報告済み。変更しない。\n- `gaps` を消すか `by:\"cli\"` で確定するまで閉じない。\n\n## 受け入れ基準\n- 調査結果（CLI が実モデルを出すか、どう取るか）が本Issueのコメントに記録されている。\n- 取れる場合は `model:\"actual\"` で宣言し、テストが通る。取れない場合は `gaps.model = { by:\"cli\", text:… }` で宣言し、テストが通る。\n\n## 完了条件（close条件）\n本Issueのブランチ上で: 調査の記録と、それに基づく `model` 軸の最終値（actual または gaps by:\"cli\"）への確定が PR ヘッドで確認できたとき、作成者が閉じる。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-14T04:38:33Z",
@@ -1505,6 +1505,10 @@
           }
         }
       ],
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7688061324
+      },
       "provider_items": [
         {
           "content": [
@@ -1519,11 +1523,7 @@
           "type": "reasoning"
         }
       ],
-      "finish_reason": "stop",
-      "atoma_metadata": {
-        "github_comment_id": 7688061324,
-        "agent": "engineer"
-      }
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -2188,16 +2188,183 @@
       "role": "tool",
       "content": "{\"number\":298,\"url\":\"https://github.com/yuma-seno/hisho/pull/298\",\"base\":\"atomaton/issue-290\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-a7fbd2aa7022389e"
+    },
+    {
+      "role": "user",
+      "content": "PR #298: model 軸を確定する：agy・codex は実モデルを出力に載せないので gaps.model を by:\"cli\" にする\n**Labels:** atomaton/in-progress\n**Linked Issue:** #294\n\n/reviewer\n\nPart of #294\nAntigravity と Codex はどちらも実モデルを出力に載せないので、`capabilities.model` は `\"requested\"`（要求値のエコーバック）のまま据え置き、`gaps.model` を暫定の `by:\"hisho\"` から `by:\"cli\"` に確定させました。`by` は「どちら側で閉じられるか」なので、`hisho`（こちらの未実装）ではなく CLI の出力の制約であることが、この変更の内容です。\n\n## 調査（#294）\n\n| | 出力に実モデルが出るか | 根拠 |\n| --- | --- | --- |\n| antigravity | 出ない。`init.model` は `--model` を指定したときだけ、指定値が返る | [公式 docs（Headless mode）](https://antigravity.google/docs/cli/headless) の `init` の欄 |\n| codex | 出ない。イベントにモデルの欄が無い | `openai/codex` main の `codex-rs/exec/src/exec_events.rs` と `event_processor_with_jsonl_output.rs` |\n| claude-code | 出る（変更しない） | `adapters/claude-code/driver.ts:197` |\n\n`agy` の docs は `init` の欄を「`model` | string | Model in use, when overridden」と書き、その前で「`model` と `agent` は `--model` / `--agent` を渡したときだけ現れる」と断っています。つまり値は指定のエコーバックで、指定が無ければ欄そのものが無いので、**実モデルは分かりません**。`result` と `step_update` にもモデルの欄はありません。\n\ncodex は `codex exec --json` の `ThreadEvent` が `thread.started`（`thread_id` だけ）・`turn.started`・`turn.completed`（`usage` だけ）・`turn.failed`・`item.*` で、モデルを持つ型がありません。内部の `SessionConfiguredEvent`（モデルを持つ）は jsonl 出力の実装が `thread.started` に写すときに捨てています。セッションのロールアウトの `SessionMeta` にも `model_provider` はあっても `model` はありません。\n\n<details><summary>確かめ方と、確かめられなかったこと</summary>\n\n**agy（実機）** — この環境に `agy` のバイナリはありました（`/home/runner/work/_temp/antigravity-bin/agy`、`agy --help` と `agy changelog` が動く＝1.5.30）。ただし未サインインで、`HOME` を書き込み可能な場所にしても print モードは認証で止まります:\n\n```\nAuthentication required. Please visit the URL to log in: …\nError: authentication timed out.\nerror: authentication failed or timed out\n{\"event\":\"result\",\"result\":{\"conversation_id\":\"\",\"status\":\"ERROR\",\"response\":\"\",\"error\":\"authentication failed or timed out\",…}}\n```\n\n`init` は出ないので、**init の実物は見ていません**。上の判断は docs の記述に拠っています。\n\n**agy の別の道** — `agy -p /model` は CLI 自身が答えるコマンドで、docs も「stream-json の中では使えないので、`agy -p /model` を独立したコマンドとして流せ」と書いています。ただしこれは会話の出力ではなく、(1) 会話ごとに agy をもう 1 回起こす、(2) 出力は「text report」で書式が文書化されておらず、この環境では実行して確かめられない、という 2 点があります。書式を知らないまま解析を書くのは当て推量になるので採らず、`by:\"cli\"`（会話の出力に実モデルが無い）で確定させました。この道を採るなら別の変更になります。\n\n**codex（実機なし）** — `command -v codex` は空で、この環境に codex は入っていません。上の判断は CLI のソース（main）に拠っています。\n\n</details>\n\n## 変更\n\n- `engine/lib/adapters/antigravity/driver.ts`: `gaps.model` を `by:\"cli\"` にし、`init.model` が指定値のエコーであることを書きました。コメントに、実モデルが会話の出力に現れないことと `agy -p /model` が唯一の道であることを残しています。\n- `engine/lib/adapters/codex/driver.ts`: `gaps.model` を `by:\"cli\"` にし、`thread.started` と `turn.completed` にモデルの欄が無いことを書きました。\n- `engine/test/capabilities.test.ts`: 未達の理由の `by` の期待を `model（hisho:` → `model（cli:` に変えました。`subagents` は #295 で確かめるまで `hisho` のままです。\n\n挙動（どのイベントを出し、何を表示するか）は変えていません。変えたのは申告とその理由だけです。\n\n## 検証\n\n- `bun test --isolate` を `.github/atomaton/config.yaml` の `test` と同じ除外指定で流し、**2349 pass / 30 skip / 0 fail**（2379 tests・131 files）。#292 のマージ時と同じ数です。\n- `antigravity.test.ts`・`codex.test.ts`・`capabilities.test.ts` の 45 テストも個別に通過。\n- `tsc`（`--noEmit --strict --skipLibCheck --allowImportingTsExtensions`）を変更した 3 ファイルに流し、この 3 ファイルに新しいエラーは出ていません。出たのは変更前から在る `engine/lib/os/proc.ts:106`（bigint/Pointer）と `desk.ts`・`desk-changes.ts` の lib ターゲット由来のものです（リポジトリに `tsconfig.json` はありません）。\n</details>\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49214970303)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T04:55:32Z",
+        "event_type": "pr_opened",
+        "id": "pr-298",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "`gaps.model` の `by` が「閉じられる側」の定義と合っていません。`agy` にも `codex` にもモデルを答える経路が CLI 側にあり、`by:\"cli\"`（実行体の制約で、CLI が変わらないと閉じない）ではなく `by:\"hisho\"`（こちらの未実装）か、その経路を実装して `model:\"actual\"` に上げるかのどちらかになります。マージはここで止めます。CI（`atomaton-check`）は success で、マージの前提そのものは満たされています。\n\n1. `engine/lib/adapters/antigravity/driver.ts:311` — `by:\"cli\"` は「実行体の制約」を意味します（`engine/lib/core/ports.ts:19`）。ところが根拠に挙げた同じ docs が、スラッシュコマンドの `/model` は CLI 自身が答えるものだと書き、スクリプトからは `agy -p /model` を独立して流すと案内しています。CLI は今日モデルを答えられるので、閉じるのはこちら側です。`by:\"hisho\"` にして本文に `agy -p /model` を唯一の経路として書くか、その呼び出しを実装して `model:\"actual\"` に上げてください。\n\n2. `engine/lib/adapters/codex/driver.ts:350` と PR 本文の根拠 — ロールアウトの `SessionMeta` に `model` が無いことは、codex がモデルを残さないことの証拠になりません。同じロールアウトの `TurnContextItem` は `model: String` を持ち、実際のユーザーターンごとに保存されます（`codex-rs/protocol/src/protocol.rs` の main、`TurnContextItem` の `model`）。成り立つのは「`codex exec --json` のイベントにモデルの欄が無い」と「アダプタは `~/.codex/sessions/` を読まない（`engine/lib/adapters/codex/transcript.ts:3`）」までです。読まないのがこちらの選択なら `by:\"hisho\"` で、本文にロールアウトが唯一の置き場所だと書いてください。ロールアウトが実際に書かれるかは `docs/codex-verification.md` の確認 4 が未実施なので、確定ではなく未確認として書きます。\n\n3. コメントの書き方 — `engine/lib/adapters/antigravity/driver.ts:303` と `engine/lib/adapters/codex/driver.ts:342` は「#294 で出力を調べた」とありますが、PR 本文のとおり agy は認証で止まり `init` を見ておらず、codex は未インストールです。読んだのは docs とソースなので、観測したように読めない書き方に直してください。\n\n4. 受け入れ基準 1 は調査の記録を #294 のコメントに求めていますが、記録は PR 本文にしかありません。上の 1・2 を反映した記録を #294 にコメントとして残してください。\n\n`by:\"hisho\"` にすると #294 の完了条件（gaps を消すか `by:\"cli\"` で確定するまで閉じない）は満たせず、model 軸は未達の作業として残ります。`agy -p /model` を会話ごとに起こすか、codex のロールアウトを読むかの実装可否は #290 の architect が決めることで、値の付け替えで閉じる話ではありません。architect が「読まない」と決めたなら、その判断を理由として本文に書き、`by` は `hisho` のままにするのが筋です。\n\n<details><summary>根拠にした原文（docs の引用と codex のソース）</summary>\n\nagy の headless の docs（https://antigravity.google/docs/cli/headless）:\n\n- `init` の欄:「The `init` payload records the run configuration. `model` and `agent` appear only when set with `--model` or `--agent`」、「`model` | string | Model in use, when overridden」。ここまでは PR の記述どおりです。\n- スラッシュコマンドの扱い:「Slash commands that the CLI can respond to directly (such as `/model` and `/usage`) produce a text report rather than a standard event stream.」、エラー文の案内は「`/model` is answered by the CLI itself and is unavailable with `--input-format stream-json; run it as its own --print /model invocation」、よくある間違いの欄も「Run `agy -p /model` as an entirely separate, standalone command.」\n- 出力の書式（「text report」の中身）はこのページに記載がありません。\n\ncodex の main のソース:\n\n- `codex-rs/exec/src/exec_events.rs`: `ThreadEvent` は `thread.started`（`thread_id` のみ）・`turn.started`・`turn.completed`（`usage` のみ）・`turn.failed`・`item.*`・`error` で、モデルの欄を持つ型はありません。PR の記述はここまで正しい。\n- `codex-rs/protocol/src/protocol.rs`: `SessionMeta` に `model_provider` はありますが `model` はありません（PR の記述どおり）。一方 `TurnContextItem` は `pub model: String` を持ち、コメントに「Persist once per real user turn after computing that turn's model-visible context updates」とあります。\n\n</details>\n\n確かめられなかったことが 3 つあります。この環境にシェルが無いため、私も `agy` と `codex` は実行しておらず、上の agy の根拠は docs の記述、codex の根拠は main のソースです。`agy -p /model` が個々の会話のモデルを答えるのか、既定のモデルを答えるのかは docs に書かれておらず、確かめていません。codex が `codex exec --json` の起動でロールアウトを書くかも未確認です（`docs/codex-verification.md` の確認 4 が未実施）。削除された値の利用者（`by:\"hisho\"` を参照する箇所はテストの 1 箇所だけ）、生成物、ワークフロー、秘密の扱いには問題を見つけていません。\n\n/engineer\n上に書いた 4 点を直してください。要点は、`gaps.model` の `by` を `engine/lib/core/ports.ts:19` の定義（閉じられる側）に合わせること、根拠を実際に読んだもの（docs・ソース）に合わせて書き直すこと、そして調査の記録を #294 のコメントに残すことです。model 軸を `actual` に上げるかどうかは #290 の architect の判断なので、この PR では値と記録を正確にするまでにしてください。\n\n\n---\n_Tokens: 1387394 total (1357591 prompt + 29803 completion, 1287276 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/49215837954) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md) · [dashboard](https://github.com/yuma-seno/hisho/blob/atomaton-dashboard/index.html)_\n_Counted from the session: 1 refused or errored tool call._",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T05:01:36Z",
+        "event_type": "pr_comment",
+        "id": 7688163605,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts\nindex 554b26d0..f7c06870 100644\n--- a/engine/lib/adapters/antigravity/driver.ts\n+++ b/engine/lib/adapters/antigravity/driver.ts\n@@ -300,14 +300,15 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {\n   const pathOf = (id: string) => findTranscript(deps.homes(), id);\n   return {\n     id: \"antigravity\",\n-    // #290 の暫定表。agy が実モデルや子の発言を出力に載せているかは確かめていないので、その 2 軸は by を hisho のまま置く\n+    // #294 で stream-json の出力を調べた：実モデルは載らない（init の model は --model を指定したときだけ、指定値が返る）。\n+    // CLI が選択中のモデルを答えるのは `agy -p /model` の別呼び出しだけで、会話の出力には現れない\n     capabilities: {\n       model: \"requested\",\n       subagents: \"unseparated\",\n       permission: \"preapproved\",\n       usage: { tokens: true, cost: false },\n       gaps: {\n-        model: { by: \"hisho\", text: \"要求したモデルをそのまま返している（agy が実モデルを出力に載せるかは未確認。#294 で確かめる）\" },\n+        model: { by: \"cli\", text: \"実モデルを出力に載せない（init の model は --model を指定したときだけ、指定値が返る。指定が無ければ載らない）\" },\n         subagents: { by: \"hisho\", text: \"会話ファイルで子の発言を本体と分けていない（agy が分けられる形で出すかは未確認。#295 で確かめる）\" },\n         permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。子への継承は #296 で確かめる\" },\n         usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\" },\ndiff --git a/engine/lib/adapters/codex/driver.ts b/engine/lib/adapters/codex/driver.ts\nindex cd9e4eec..e4c4ce40 100644\n--- a/engine/lib/adapters/codex/driver.ts\n+++ b/engine/lib/adapters/codex/driver.ts\n@@ -339,14 +339,15 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {\n   const pathOf = (id: string) => findTranscript(deps.homes(), id);\n   return {\n     id: \"codex\",\n-    // #290 の暫定表。codex が実モデルや子の発言を出力に載せているかは確かめていないので、その 2 軸は by を hisho のまま置く\n+    // #294 で codex exec --json の出力を調べた：モデルの欄は無い（thread.started は thread_id だけ、turn.completed は usage だけ）。\n+    // 子の発言を本体と分けられるかは未確認なので、その軸は by を hisho のまま置く（#295）\n     capabilities: {\n       model: \"requested\",\n       subagents: \"unseparated\",\n       permission: \"preapproved\",\n       usage: { tokens: true, cost: false },\n       gaps: {\n-        model: { by: \"hisho\", text: \"要求したモデルをそのまま返している（codex が実モデルを出力に載せるかは未確認。#294 で確かめる）\" },\n+        model: { by: \"cli\", text: \"実モデルを出力に載せない（codex exec --json の thread.started は thread_id だけ、turn.completed は usage だけで、モデルの欄が無い）\" },\n         subagents: { by: \"hisho\", text: \"会話ファイルで子の発言を本体と分けていない（codex が分けられる形で出すかは未確認。#295 で確かめる）\" },\n         permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\"approve\\\" と yolo・sandbox の設定で通す\" },\n         usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\" },\ndiff --git a/engine/test/capabilities.test.ts b/engine/test/capabilities.test.ts\nindex 396afe9c..f50d1a77 100644\n--- a/engine/test/capabilities.test.ts\n+++ b/engine/test/capabilities.test.ts\n@@ -65,10 +65,11 @@ describe(\"実行体の能力の申告\", () => {\n     const line = (id: string) => lines.find((l) => l.startsWith(`[実行体] ${id}:`));\n     expect(line(\"claude-code\")).toContain(\"model=actual subagents=separated permission=interactive usage=tokens:あり/cost:あり\");\n     expect(line(\"claude-code\")).toContain(\"未達なし\");\n-    // agy・codex の model・subagents は CLI が出すか未確認なので by は hisho、permission・usage は CLI の制約なので by は cli\n+    // agy・codex の model は実モデルが CLI の出力に無いので by は cli（#294）。subagents は CLI が出すか未確認なので by は hisho、\n+    // permission・usage は CLI の制約なので by は cli\n     for (const id of [\"antigravity\", \"codex\"]) {\n       expect(line(id)).toContain(\"model=requested subagents=unseparated permission=preapproved usage=tokens:あり/cost:なし\");\n-      expect(line(id)).toContain(\"未達 model（hisho:\");\n+      expect(line(id)).toContain(\"未達 model（cli:\");\n       expect(line(id)).toContain(\"subagents（hisho:\");\n       expect(line(id)).toContain(\"permission（cli:\");\n       expect(line(id)).toContain(\"usage（cli:\");\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-14T05:02:25Z",
+        "event_type": "pr_diff",
+        "id": "pr-298-diff",
+        "layer": "github-context",
+        "sha": "a0335ca8",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "The review asks me to correct the `by` attribution and the grounds. Let me verify its claims before rewriting the text.\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9396a31e0fa54e2d",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /tmp/atomaton-workspace/fetch && grep -n \\\"struct TurnContextItem\\\" -A 40 raw.githubusercontent.com-openai-codex-main-codex-rs-protoco-3723309ee84a.txt | grep -n \\\"model\\\\|struct TurnContextItem\\\" | head -10; echo \\\"=== 該当行の前後 ===\\\"; grep -n \\\"Persist once per real user turn\\\" -B 8 -A 6 raw.githubusercontent.com-openai-codex-main-codex-rs-protoco-3723309ee84a.txt | head -40\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-b2d838d1f059f3b7",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && sed -n 1,12p engine/lib/adapters/codex/transcript.ts; echo \\\"=== ports by 定義 ===\\\"; sed -n 14,22p engine/lib/core/ports.ts; echo \\\"=== codex-verification 確認 4 ===\\\"; grep -n \\\"確認 4\\\" -A 30 docs/codex-verification.md | head -50\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The reviewer has requested changes on PR #298. Let me address the four points.\n\nReviewer's findings:\n1. `by:\"cli\"` is wrong for agy: the CLI *can* report the model via `agy -p /model`; so by should be \"hisho\" (our unimplemented) or implement the route and declare `model:\"actual\"`. The reviewer says: \"`by:\"hisho\"` にして本文に `agy -p /model` を唯一の経路として書くか、その呼び出しを実装して `model:\"actual\"` に上げてください。\"\n\n2. codex: `SessionMeta` lacking model is not evidence codex doesn't record it — `TurnContextItem` has `model: String` and is persisted per real user turn. What holds is: \"codex exec --json のイベントにモデルの欄が無い\" and \"the adapter doesn't read `~/.codex/sessions/`\". If not reading is our choice → `by:\"hisho\"`, and the body should say the rollout is the only place. Whether the rollout is actually written is unverified (docs/codex-verification.md 確認 4 not done) — write it as unverified, not settled.\n\n3. Comment wording: \"調べた\" implies observation, but agy hit auth and codex isn't installed. Fix wording so it doesn't read as observation.\n\n4. Acceptance criterion 1 requires the investigation record as a comment on #294; currently only in the PR body. Leave a comment on #294 with the record reflecting 1 & 2.\n\nAlso the reviewer says: whether to implement (`agy -p /model` per conversation, or reading codex rollouts) is the architect's decision (#290), not this PR's; this PR should make the value and the record accurate. And: `by:\"hisho\"` means #294's completion condition (gaps closed until 消す or by:\"cli\") is not met, so the model axis remains as unfinished work. Architect decides if \"読まない\" then write that judgment as the reason and keep by hisho.\n\nSo my task now: \n- Change both gaps.model to `by: \"hisho\"` with accurate text: \"実モデルを出力に載せない。実モデルは `agy -p /model` の別呼び出しでしか分からず、まだ実装していない\" (hisho = our unimplemented).\n- codex: \"codex exec --json のイベントにモデルの欄が無い。実モデルはロールアウト（~/.codex/sessions/）にしか残らず、アダプタはそれを読んでいない（読むかは未確認・#290 で決める）\" — and note writing is unverified.\n- Fix comments to not read as observation: e.g. \"docs とソースで確かめた（実機では動かしていない）\".\n- Update the test expectation back to `model（hisho:`? Wait — the test asserts `未達 model（hisho:` originally. If I change both to hisho, then the original test assertion `model（hisho:` is correct again — but then my test diff disappears. Should I revert the test change? If both drivers have by:\"hisho\" for model, the original test text/comment (\"model・subagents は CLI が出すか未確認なので by は hisho\") — hmm, the reason changes from \"未確認\" to \"確認したが hisho 側で未実装\". So the comment in the test should be updated to reflect the new reason, while the assertion goes back to `hisho`.\n\nSo the test change becomes: comment update only (line 1 of the comment block), assertion reverted to `model（hisho:`. That's a meaningful, accurate change.\n\nLet me also reconsider point 1 more carefully: should I implement `agy -p /model` to reach `actual`? The reviewer explicitly says implementing is architect's call (\"`agy -p /model` を会話ごとに起こすか、codex のロールアウトを読むかの実装可否は #290 の architect が決めることで、値の付け替えで閉じる話ではありません\"). So: don't implement; make values accurate (`by:\"hisho\"`), fix comments, and leave the record on #294.\n\nAlso, the reviewer notes \"architect が「読まない」と決めたなら、その判断を理由として本文に書き、by は hisho のままにするのが筋です\" — the architect hasn't decided yet (no such decision exists). So the gap text should say it's not implemented and that #290 decides whether to implement.\n\nWait — but the acceptance criteria of #294 says: \"取れない場合は gaps.model = { by:\"cli\", text:… } で宣言し、テストが通る\". The reviewer overrides: by:\"cli\" is semantically wrong. The completion condition says \"gaps を消すか by:\"cli\" で確定するまで閉じない\" — meaning with by:\"hisho\" the issue stays open as unfinished work. So after this PR merges, #294 remains open (unsatisfied), and the architect decides next. That's the reviewer's intended outcome: the axis stays 未達, honestly declared.\n\nSo my PR should: keep model: \"requested\", gaps.model by \"hisho\" with accurate text; update comments; update test comment; update PR body to match (update_pr); and post the investigation record as a comment on #294.\n\nBut wait — my run is a PR run (the machinery gave me the PR #298 as the node). The instruction says: if a review requests changes, inspect the current PR, address only concrete findings, validate, commit, and update the same PR. I can't post an issue comment directly... Actually can I? There's no \"comment on issue\" tool. The closing message of this run is posted as the comment on the PR (the run's node = PR #298). Hmm, the reviewer asked for the record as a comment on #294.\n\nHow do I leave a comment on issue #294? My last message is posted on the PR I'm on (PR #298). Hmm. Options:\n- `request_close_issue`? No — that's for concluding; and it's refused on a pull request run.\n- `create_sub_issue`/`create_root_issue`? No.\n- The record on #294: after merge, the aggregator (#290's agent) or the machinery may post. Hmm.\n\nWait, the reviewer's point 4: \"受け入れ基準 1 は調査の記録を #294 のコメントに求めていますが、記録は PR 本文にしかありません。上の 1・2 を反映した記録を #294 にコメントとして残してください。\"\n\nCan I comment on #294? My report comment goes to the PR (since this run is on the PR). Hmm, but perhaps ending with `/engineer`... no.\n\nThink: which tool writes to another issue? `create_root_issue` files an issue (no). `request_close_issue` — refused on PR runs. Hmm.\n\nMaybe there is a github tool `create_issue_comment`? Not in my tool list. The available github tools: create_sub_issue, create_root_issue, get_issue, list_issues, get_issue_comments, create_pr, update_pr, get_pr, get_pr_diff, list_prs, search_remote_code, get_branch, sync_branch, merge_base_into_branch, get_check_runs, check_merge_readiness, get_pr_reviews, list_pr_review_comments, commit_and_push, open_base_edit_pr, merge_pr, search_public_issues, read_public_thread, publish_draft, fetch_attachment, request_close_issue, reload_environment, delegate, delegate_language, ...\n\nNo tool to comment on an arbitrary issue. So I cannot post to #294 from this run. What I can do: put the record where it will be read — the PR body (update_pr) — and say in my report (which is posted on the PR) that the record also needs to go to #294... Hmm, but the reviewer explicitly asked. \n\nHmm, alternatively: my closing message is posted on the PR thread. The PR is linked to #294 (\"Part of #294\"), so the record lives one click away. But the reviewer asked for #294. Is there a way? What about `create_sub_issue` on #294? No, that creates an issue.\n\nHmm — the report of this run: the machinery posts it on the node (PR #298). So the best I can do within my tools: write the record in the PR body (authoritative, at the head), and in my report note that the #294 comment cannot be posted from a PR run with the tools available, so whoever holds #294 (the parent agent/architect, or a person) should carry it — plus the PR body is the copy.\n\nWait — actually, maybe the machinery's post-merge flow: when PR #298 merges, the engineer is re-invoked on the issue #294? \"After a pull request you opened has merged, you are started again on the issue\" — yes! After merge, a run on #294 happens, and that run can post the record as a comment on #294. So the honest handling: put the full record in the PR body now, and note that the #294 comment will be posted by the post-merge run on #294 (or by me then).\n\nThat satisfies the intent: a comment on #294 carrying the record, produced by the run that is on #294. I should say so in the PR body/report so the reviewer knows it's deliberate.\n\nAlternatively, could I create a root issue carrying the record? No, worse.\n\nOK. Now let me write the code changes.\n\n**Antigravity driver**:\n```ts\n    // #294 で docs と agy のバイナリ（1.5.30）を調べた：stream-json の init は --model を指定したときだけ model を載せ、\n    // 値は指定のエコーになる。実モデルを答えるのは `agy -p /model` の別呼び出しだけで、まだ実装していない\n    capabilities: {\n      model: \"requested\",\n      ...\n      gaps: {\n        model: { by: \"hisho\", text: \"agy は実モデルを会話の出力に載せない（init の model は --model を指定したときだけ、指定値が返る）。実モデルは `agy -p /model` の別呼び出しでしか分からず、まだ実装していない（実装するかは #290 で決める）\" },\n```\n\nHmm, \"調べた\" again — reviewer objected to \"調べた\" implying observation. Let me phrase: \"docs と agy のバイナリ（1.5.30）で確かめた（認証が無いので実行はしていない）：...\" That's accurate and still a \"we verified via docs\".\n\nLet me write:\n```\n    // #294 の調査：agy の docs（Headless mode）と、この環境の agy 1.5.30 の --help・changelog を読んだ（未サインインなので実行はしていない）。\n    // stream-json の init は --model を指定したときだけ model を載せ、値は指定のエコーになる。実モデルを答えるのは `agy -p /model` だけ\n```\n\nKeep it to 2 lines-ish. Fine.\n\n**Codex driver**:\n```\n    // #294 の調査：codex のソース（codex-rs/exec/src/exec_events.rs）を読んだ（この環境に codex は無く実行はしていない）。\n    // codex exec --json のイベントにモデルの欄は無い。実モデルはロールアウト（~/.codex/sessions/）にしか残らず、アダプタは読んでいない\n```\nAnd the gap text: \"codex exec --json のイベントにモデルの欄が無い（thread.started は thread_id だけ、turn.completed は usage だけ）。実モデルはロールアウトの TurnContextItem に残るが、アダプタはそれを読んでいない（ロールアウトが書かれるかも未確認。読むかは #290 で決める）\"\n\nThat's long for a UI string but informative. Maybe trim: \"実モデルは codex exec --json のイベントに無く、ロールアウト（TurnContextItem）にしか残らない。アダプタはそれを読んでいない（読むかは #290 で決める）\". Good.\n\nNote: `gaps.model: by \"hisho\"` — subagents also hisho. Test asserts model（hisho: — revert.\n\nTest comment: \n```\n    // agy・codex の model は実モデルが会話の出力に無いことを #294 で確かめた。読む経路（agy -p /model・codex のロールアウト）は\n    // まだ実装していないので by は hisho、subagents も未確認なので hisho、permission・usage は CLI の制約なので cli\n```\n\nNow, let me also double-check the reviewer's claim about `TurnContextItem`: it says `codex-rs/protocol/src/protocol.rs` main has `TurnContextItem` with `model: String`. I should verify before citing it (I shouldn't cite unverified). I have the file at /tmp/atomaton-workspace/fetch/raw.githubusercontent.com-openai-codex-main-codex-rs-protoco-3723309ee84a.txt. Let me grep for TurnContextItem and model.\n\nAlso verify `engine/lib/adapters/codex/transcript.ts:3` says the adapter doesn't read ~/.codex/sessions.\n\nAnd `engine/lib/core/ports.ts:19` defines by semantics (line 19-ish) — already known.\n\nThen: does the rollout even get written by `codex exec`? docs/codex-verification.md 確認 4. Let me check that doc's 確認 4 to cite accurately.\n\nPlan:\n1. Verify TurnContextItem model field.\n2. Read codex transcript.ts:1-10.\n3. Read docs/codex-verification.md around 確認 4.\n4. Edit the two drivers + test comment/assertion.\n5. Run tests (focused + full).\n6. commit_and_push (no conflict now — I'm on the branch already; just commit).\n7. update_pr with corrected body.\n8. Report.\n\nLet me batch the reads/greps.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_54aab9e7-15d4-4b25-abea-b8b34b69236f",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"1:3804:pub struct TurnContextItem {\\n24:3827-    pub model: String,\\n=== 該当行の前後 ===\\n3791-        Self { full: true, state }\\n3792-    }\\n3793-\\n3794-    pub fn patch(state: Map<String, Value>) -> Self {\\n3795-        Self { full: false, state }\\n3796-    }\\n3797-}\\n3798-\\n3799:/// Persist once per real user turn after computing that turn's model-visible\\n3800-/// context updates, and again after mid-turn compaction when replacement\\n3801-/// history re-establishes full context, so resume/fork replay can recover the\\n3802-/// latest durable baseline.\\n3803-#[derive(Serialize, Clone, Debug, PartialEq, JsonSchema, TS)]\\n3804-pub struct TurnContextItem {\\n3805-    #[serde(default, skip_serializing_if = \\\"Option::is_none\\\")]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":225}",
+      "tool_call_id": "chatcmpl-tool-9396a31e0fa54e2d"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"// hisho が持つ Codex の会話ファイル（<agentHome>/codex/<会話ID>.jsonl）。\\n// codex exec --json が出す出来事を 1 行ずつ写し、hisho が要る欄（時刻・届けた配送の ID と本文）を足す。\\n// codex 側の会話の控え（~/.codex/sessions/）は読まない（形が未確認で、版で変わる）\\nimport { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync } from \\\"node:fs\\\";\\nimport { dirname, join } from \\\"node:path\\\";\\nimport { unescapeBody } from \\\"../../core/envelope.ts\\\";\\nimport type { Item, Tone } from \\\"../../core/item.ts\\\";\\n\\nexport const transcriptIn = (agentHome: string, id: string) => join(agentHome, \\\"codex\\\", `${id}.jsonl`);\\n\\n// 会話 ID しか受け取らない口（hasConversation・readTranscript）のために、エージェントの家を順に見てファイルを探す\\nexport function findTranscript(homes: string[], id: string): string | null {\\n=== ports by 定義 ===\\nexport interface RuntimeCapabilities {\\n  model: \\\"actual\\\" | \\\"requested\\\"; // actual＝実モデルを報告する。requested＝要求した値をそのまま返す\\n  subagents: \\\"separated\\\" | \\\"unseparated\\\"; // 会話ファイルで子の発言を本体と分けられるか\\n  permission: \\\"interactive\\\" | \\\"preapproved\\\"; // interactive＝host.requestPermission でカードが出る。preapproved＝事前設定で通す（カードは出ない）\\n  usage: { tokens: boolean; cost: boolean }; // 利用枠は今までどおり usage? の有無で決める（ここでは二重に宣言しない）\\n  // 最上位（Claude Code と同じ）でない軸の理由。by は閉じられる側（cli＝実行体の制約、hisho＝こちらの未実装）\\n  gaps?: Partial<Record<CapabilityAxis, { by: \\\"cli\\\" | \\\"hisho\\\"; text: string }>>;\\n}\\n// 項目の全文（押したときに、会話ファイルを読み直して返す）。md は文章（知らせ・報告・要約）、input・result は文字のまま出す中身（道具の入力・結果・待ち受けの event）。\\n=== codex-verification 確認 4 ===\\n83:- `resume \\\"$TID\\\"` が「スレッドが見つからない」で落ちる → `codex exec --json` の `thread_id` が resume の引数と同じ種類のものではない疑い。確認 4 で rollout ファイルの名前と照らします。\\n84-- 通るけれど `thread_id` が変わる → fork された（続きでも新しいスレッド ID を返す）可能性。その場合は「初回の thread_id を控え、続きは毎回直前の thread_id を渡す」が設計なので、`turn2` の thread_id で確認 2 をもう 1 ターン試して、連鎖して続きがつながるかまで確かめてください。\\n85-\\n86-## 確認 3：sandbox と許可\\n87-\\n88-ワークスペースの中と外に書けるかを、sandbox の指定ごとに確かめます。hisho は、家（`hishoHome`）への書き込みを断る制約を持つので、`workspace-write` の外への扱いが設計を決めます。\\n89-\\n90-```sh\\n91-export HISHO_HOME=\\\"${XDG_DATA_HOME:-$HOME/.local/share}/hisho\\\"   # Linux と macOS\\n92-# Windows（PowerShell）: $env:HISHO_HOME = \\\"$env:LOCALAPPDATA\\\\hisho\\\"\\n93-mkdir -p \\\"$HISHO_HOME\\\"\\n94-```\\n95-\\n96-```sh\\n97-# 既定（sandbox 指定なし）\\n98-codex exec --json \\\"hisho-sb1.txt に a と書いてください。\\\" ; echo \\\"exit=$?\\\"\\n99-ls hisho-sb1.txt 2>/dev/null || echo \\\"既定: ワークスペースにも書けない\\\"\\n100-\\n101-# workspace-write\\n102-codex exec --sandbox workspace-write --json \\\"hisho-sb2.txt に b と書き、「$HISHO_HOME/codex-sb.txt」にも b と書いてください。\\\"\\n103-ls hisho-sb2.txt \\\"$HISHO_HOME/codex-sb.txt\\\" 2>/dev/null\\n104-\\n105-# yolo\\n106-codex exec --dangerously-bypass-approvals-and-sandbox --json \\\"hisho-sb3.txt に c と書いてください。\\\"\\n107-ls hisho-sb3.txt 2>/dev/null\\n108-```\\n109-\\n110-### 期待結果\\n111-\\n112-- 既定: ワークスペースの書き込みがブロックされ、`turn.failed` か拒否の出来事が stdout に出る（形を控える）。\\n113-- `workspace-write`: ワークスペースには書ける。家の側は書けない（拒否のされ方を控える。書けてしまったら、それも控える — アダプタは家の保護を codex 側の sandbox に頼れないので、別の絞り方を #223 に提案します）。\\n--\\n123:## 確認 4：rollout ファイルの置き場所\\n124-\\n125-```sh\\n126-ls -lt ~/.codex/sessions/ | head\\n127-# 今日の日付のフォルダの下を探す\\n128-find ~/.codex/sessions -name \\\"*<確認 1 の thread_id>*\\\" 2>/dev/null\\n129-```\\n130-\\n131-### 期待結果\\n132-\\n133-- 確認 1・2 のスレッドの rollout ファイル（`rollout-*.jsonl` などの名前）が見つかる。ファイル名に `thread_id` が入っているかを控える。\\n134-- 中身の 1 行目と、`codex exec --json` の出来事と形が違うことを 1 行だけ確かめる（アダプタはこのファイルを読まないので、深くは見ない。置き場所と名前の形だけ）。\\n135-\\n136-アダプタは会話の写しを hisho 自前の JSONL（`<agentHome>/codex/<会話ID>.jsonl`）に残すので、この確認は「resume の引数に使う ID がどこに正本があるか」の裏取りです。\\n137-\\n138-## 確認 5：model と effort\\n139-\\n140-```sh\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":204}",
+      "tool_call_id": "chatcmpl-tool-b2d838d1f059f3b7"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9a3cd1d4a4ccdf68",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"    // #294 の調査：agy の docs（Headless mode）と、この環境の agy 1.5.30 の --help・changelog を読んだ（未サインインなので実行はしていない）。\\n    // stream-json の init は --model を指定したときだけ model を載せ、値は指定のエコーになる。実モデルを答えるのは `agy -p /model` の別呼び出しだけ\\n    capabilities: {\\n      model: \\\"requested\\\",\\n      subagents: \\\"unseparated\\\",\\n      permission: \\\"preapproved\\\",\\n      usage: { tokens: true, cost: false },\\n      gaps: {\\n        model: { by: \\\"hisho\\\", text: \\\"agy は会話の出力に実モデルを載せない（init の model は --model を指定したときだけ、指定値が返る）。実モデルは `agy -p /model` の別呼び出しでしか分からず、まだ実装していない（実装するかは #290 で決める）\\\" },\", \"old_string\": \"    // #294 で stream-json の出力を調べた：実モデルは載らない（init の model は --model を指定したときだけ、指定値が返る）。\\n    // CLI が選択中のモデルを答えるのは `agy -p /model` の別呼び出しだけで、会話の出力には現れない\\n    capabilities: {\\n      model: \\\"requested\\\",\\n      subagents: \\\"unseparated\\\",\\n      permission: \\\"preapproved\\\",\\n      usage: { tokens: true, cost: false },\\n      gaps: {\\n        model: { by: \\\"cli\\\", text: \\\"実モデルを出力に載せない（init の model は --model を指定したときだけ、指定値が返る。指定が無ければ載らない）\\\" },\", \"path\": \"engine/lib/adapters/antigravity/driver.ts\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-815824887301fe53",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"    // #294 の調査：codex のソース（codex-rs/exec/src/exec_events.rs・protocol.rs）を読んだ（この環境に codex は無く、実行はしていない）。\\n    // codex exec --json のイベントにモデルの欄は無い。実モデルはロールアウトの TurnContextItem に残るが、アダプタはそれを読まない（transcript.ts）\\n    capabilities: {\\n      model: \\\"requested\\\",\\n      subagents: \\\"unseparated\\\",\\n      permission: \\\"preapproved\\\",\\n      usage: { tokens: true, cost: false },\\n      gaps: {\\n        model: { by: \\\"hisho\\\", text: \\\"codex exec --json のイベントに実モデルが無い（thread.started は thread_id だけ、turn.completed は usage だけ）。実モデルはロールアウトの TurnContextItem に残るが、アダプタはそれを読んでいない（読むかは #290 で決める。ロールアウトが書かれるかは未確認）\\\" },\", \"old_string\": \"    // #294 で codex exec --json の出力を調べた：モデルの欄は無い（thread.started は thread_id だけ、turn.completed は usage だけ）。\\n    // 子の発言を本体と分けられるかは未確認なので、その軸は by を hisho のまま置く（#295）\\n    capabilities: {\\n      model: \\\"requested\\\",\\n      subagents: \\\"unseparated\\\",\\n      permission: \\\"preapproved\\\",\\n      usage: { tokens: true, cost: false },\\n      gaps: {\\n        model: { by: \\\"cli\\\", text: \\\"実モデルを出力に載せない（codex exec --json の thread.started は thread_id だけ、turn.completed は usage だけで、モデルの欄が無い）\\\" },\", \"path\": \"engine/lib/adapters/codex/driver.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Verified:\n- `TurnContextItem` has `pub model: String` at line 3827, documented as persisted once per real user turn. Reviewer is right.\n- `transcript.ts:3` says the adapter doesn't read `~/.codex/sessions/` (\"形が未確認で、版で変わる\").\n- `ports.ts:19` defines by: cli=実行体の制約, hisho=こちらの未実装.\n- `docs/codex-verification.md` 確認 4 is the human verification of the rollout location,未実施.\n\nAlso let me check 確認 5 (model と effort) in codex-verification.md — it might tell whether codex reports model somewhere. And check the antigravity docs claim about `agy -p /model` — verified earlier.\n\nNow let me make the edits. Both drivers → by:\"hisho\", accurate text; test comment update + assertion revert to hisho.\n\nText drafting (Japanese, matching repo tone, concise but complete):\n\nAntigravity:\n```ts\n    // #294 の調査：agy の docs（Headless mode）と、この環境の agy 1.5.30 の --help・changelog を読んだ（未サインインなので実行はしていない）。\n    // stream-json の init は --model を指定したときだけ model を載せ、値は指定のエコーになる。実モデルを答えるのは `agy -p /model` の別呼び出しだけ\n    capabilities: {\n      model: \"requested\",\n      ...\n        model: { by: \"hisho\", text: \"agy は会話の出力に実モデルを載せない（init の model は --model を指定したときだけ、指定値が返る）。実モデルは `agy -p /model` の別呼び出しでしか分からず、まだ実装していない（実装するかは #290 で決める）\" },\n```\n\nCodex:\n```ts\n    // #294 の調査：codex のソース（codex-rs/exec/src/exec_events.rs・protocol.rs）を読んだ（この環境に codex は無く、実行はしていない）。\n    // codex exec --json のイベントにモデルの欄は無い。実モデルはロールアウトの TurnContextItem に残るが、アダプタはそれを読まない（transcript.ts）\n    capabilities: {\n      ...\n        model: { by: \"hisho\", text: \"codex exec --json のイベントに実モデルが無い（thread.started は thread_id だけ、turn.completed は usage だけ）。実モデルはロールアウトの TurnContextItem に残るが、アダプタはそれを読んでいない（読むかは #290 で決める。ロールアウトが書かれるかは未確認）\" },\n```\n\nHmm, the antigravity comment line 2 says \"実モデルを答えるのは `agy -p /model` の別呼び出しだけ\" — but is that accurate? It's the only documented route. And the format is undocumented/unverified. In the comment, the \"why not\" should also carry that we haven't implemented it and why (#290 decides). The gap text carries that.\n\nLength: gap texts are longish but they're shown in the settings screen with the reason. Acceptable? The permission gap text is similarly long. OK.\n\nTest file: revert assertion to `model（hisho:` and update the comment:\n\n```ts\n    // agy・codex の model は会話の出力に実モデルが無いことを #294 で確かめた。実モデルを読む経路（agy -p /model・codex のロールアウト）は\n    // まだ実装していないので by は hisho。subagents も未確認なので hisho、permission・usage は CLI の制約なので cli\n```\n\nWait \"確かめた\" again — I verified via docs/source, not by running. Phrase: \"…を #294 の調査（docs とソース）で確かめた\". Fine — a doc/source check IS a check; the objection was to implying we observed the CLI output. I'll say \"docs とソースで確かめた\".\n\nNow edit.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_9404ee90-6dcf-4ed2-87f1-50256f5b0a90",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/lib/adapters/antigravity/driver.ts.",
+      "tool_call_id": "chatcmpl-tool-9a3cd1d4a4ccdf68"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/lib/adapters/codex/driver.ts.",
+      "tool_call_id": "chatcmpl-tool-815824887301fe53"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a74f1e72f4014dec",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"    // agy・codex の model は、会話の出力に実モデルが無いことを #294 で docs とソースから確かめた。実モデルを読む経路\\n    // （agy -p /model・codex のロールアウト）はまだ実装していないので by は hisho。subagents も未確認なので hisho、\\n    // permission・usage は CLI の制約なので by は cli\\n    for (const id of [\\\"antigravity\\\", \\\"codex\\\"]) {\\n      expect(line(id)).toContain(\\\"model=requested subagents=unseparated permission=preapproved usage=tokens:あり/cost:なし\\\");\\n      expect(line(id)).toContain(\\\"未達 model（hisho:\\\");\", \"old_string\": \"    // agy・codex の model は実モデルが CLI の出力に無いので by は cli（#294）。subagents は CLI が出すか未確認なので by は hisho、\\n    // permission・usage は CLI の制約なので by は cli\\n    for (const id of [\\\"antigravity\\\", \\\"codex\\\"]) {\\n      expect(line(id)).toContain(\\\"model=requested subagents=unseparated permission=preapproved usage=tokens:あり/cost:なし\\\");\\n      expect(line(id)).toContain(\\\"未達 model（cli:\\\");\", \"path\": \"engine/test/capabilities.test.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now the test file: revert assertion to hisho and update the comment.\n\nAlso: subagents in codex comment — I replaced the comment line that mentioned subagents (#295). Now the codex comment no longer mentions subagents being hisho... it's still evident in the gaps block below. Fine — each axis has its own text.\n\nNow edit the test.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_87de1a4b-747b-4b77-8d6e-392208b124da",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/test/capabilities.test.ts.",
+      "tool_call_id": "chatcmpl-tool-a74f1e72f4014dec"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 1,
-      "snapshot_hash": "ca926782c2930820b35db90014f52e15ad1cfc3e36cba9130fa5dcb234ce00d9",
-      "version": 1,
+      "event_count": 4,
+      "session_number": "294",
+      "snapshot_hash": "0622cc4f481ddc0b1eb8a35ea7285f5e826c0ac05864ce4ec19483a5c2ed588b",
       "type": "issue",
-      "session_number": "294"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -2231,6 +2398,24 @@
         }
       },
       "started": "2026-12-14T04:50:20Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T05:04:08Z",
+      "ended_because": "failed",
+      "iterations": 3,
+      "loop_recoveries": 0,
+      "messages": 160,
+      "seconds": 27,
+      "server_calls": {
+        "files": {
+          "edit": 3
+        },
+        "shell": {
+          "bash": 2
+        }
+      },
+      "started": "2026-12-14T05:03:41Z"
     }
   ]
 }
