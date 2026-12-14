@@ -8,11 +8,23 @@ import type { Item } from "./item.ts";
 // ---------------- 実行体（Claude Code など）の口 ----------------
 
 export type MarkScan = { seen: Set<string>; results: number; answered: number }; // RuntimeDriver.readMarks の答え
+// 実行体の能力のうち、Claude Code と同等と言えるかが分かれる 4 軸（#290）。能力の有無の半分は省略できるメソッド（compact?・usage? など）が
+// すでに宣言している。ここに出すのは、メソッドはあるが中身が弱い、あるいはメソッドの形にならない軸だけ
+export type CapabilityAxis = "model" | "subagents" | "permission" | "usage";
+export interface RuntimeCapabilities {
+  model: "actual" | "requested"; // actual＝実モデルを報告する。requested＝要求した値をそのまま返す
+  subagents: "separated" | "unseparated"; // 会話ファイルで子の発言を本体と分けられるか
+  permission: "interactive" | "preapproved"; // interactive＝host.requestPermission でカードが出る。preapproved＝事前設定で通す（カードは出ない）
+  usage: { tokens: boolean; cost: boolean }; // 利用枠は今までどおり usage? の有無で決める（ここでは二重に宣言しない）
+  // 最上位（Claude Code と同じ）でない軸の理由。by は閉じられる側（cli＝実行体の制約、hisho＝こちらの未実装）
+  gaps?: Partial<Record<CapabilityAxis, { by: "cli" | "hisho"; text: string }>>;
+}
 // 項目の全文（押したときに、会話ファイルを読み直して返す）。md は文章（知らせ・報告・要約）、input・result は文字のまま出す中身（道具の入力・結果・待ち受けの event）。
 // path は道具が開くファイル（画面が秘密の置き場所かを確かめる）。missing は、まだ結果がない（notyet）・読めない（gone）
 export type More = { md?: string; input?: string; result?: string; error?: boolean; path?: string; missing?: "notyet" | "gone" };
 export interface RuntimeDriver {
   readonly id: string; // "claude-code"
+  readonly capabilities: RuntimeCapabilities; // 能力の申告。省略できない（省略可にすると、新しい実行体が無自覚に「未実装」で登録できてしまう）
   preflight(): { ok: true } | { ok: false; message: string }; // 実行体の有無
   checkDef(d: { model?: string; effort?: string; driverConfig?: unknown }): string | null;
   hasConversation(id: string): boolean; // 30 日で消える扱いも中で

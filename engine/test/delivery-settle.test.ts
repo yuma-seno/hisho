@@ -54,6 +54,7 @@ function setup(o: { settleMs?: number; preflight?: { ok: true } | { ok: false; m
   const recs: Record<string, Rec> = {};
   const driver: RuntimeDriver = {
     id: "fake",
+    capabilities: { model: "actual", subagents: "separated", permission: "interactive", usage: { tokens: true, cost: true } },
     preflight: () => o.preflight ?? { ok: true },
     checkDef: () => null,
     hasConversation: () => false,
