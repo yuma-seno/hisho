@@ -446,7 +446,7 @@ grep -n 'mcp(hisho-bridge/\*)\|trustedWorkspaces' ~/.gemini/antigravity-cli/sett
 
 ### この run で確かめたこと
 
-`hisho init` で作った使い捨てのワークスペース（`/tmp/ws-check`）で、1・2 の `grep`、3 の `hisho send`、待ち行列への着地までを実行して確かめた。`AGENT=probe` が取れ、`送った: probe（サーバーの見回りが届ける…）` が返り、`data/send/` にファイルが 1 つ置かれた。agy を起こす 4・5 は実機でしか流せない（このコンテナには agy を起こす口も `~/.gemini` も無い）。
+`hisho init --no-ask --no-autostart /tmp/ws-296` で作った使い捨てのワークスペースに `runtime: antigravity` の `agents/probe/agent.md` を置き、1 の `grep` が `AGENT=probe` を返すこと、3 の `hisho send` が `送った: probe（サーバーの見回りが届ける…）` を返して `data/send/` に 1 つ置かれることを実行して確かめました。`hisho init` 直後は秘書が `runtime: claude-code` なので 1 は空になります（Antigravity のエージェントが要ります）。2・4・5 は実機でしか流せません（このコンテナには agy を起こす口も `~/.gemini` も無い）。
 
 ## hishoHome の保護（確認 2 の結果、決まったこと）
 
