@@ -1,0 +1,407 @@
+diff --git a/docs/design.md b/docs/design.md
+index d90fb39d..ac156fd6 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -280,7 +280,8 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+ - やりとりの画面（タイムライン）・費用の表示・通知の履歴はなくした。
+ - 待ち受けは 127.0.0.1 だけ。受けるのは、Host が `127.0.0.1`・`localhost`（この PC）か、`data\config.json` の `allowHosts`（許可するホスト名）に書いたもので、Origin が Host と同じもの。合言葉は使わない。
+ - 文中のファイルのパス・リンク（`public/js/md.js`。本文のどこがパスかと、押した先の決め方は `public/js/md-link-logic.js` の `FILE_RE`・`shownInDialog`）：画像（png・jpg・webp・gif）と文字のファイル（md・txt・csv・json・ts・py など）は画面のファイル表示で開き、それ以外（Office・PDF・zip などと、知らない拡張子）は既定のアプリで開く（`lib/web/openfile.ts`。開けなかったときだけ toast で知らせる）。地の文に書かれた画像のパスは、その場に小さな絵として出す（押すと画面のファイル表示で大きく開く。`![…](パス)` は元から絵で、こちらは全幅のまま）。本文はチャットも TODO の詳細（本文・メモ・関連メッセージ）も `mdDiv` を通り、TODO の説明が HTML のときは `mdHtml`（同じ `localImages` と `linkAnchors`）を通るので、どちらも同じ規則で出る
+-- 画面でファイルを開く（`GET /api/file?p=<パス>`。実装は `lib/web/fileview.ts`、画面側は `public/js/path.js`・`md.js`）：開けるのは、この PC のどこのファイルでもよい（ワークスペースの外も。画面は、この PC の中（localhost）で使う前提）。文字のファイルは 2MB まで・NUL を含まないもの、画像は 10MB まで。相対パスはワークスペースから解き、`..` で外へ出てもよい。返す `rel` は、中なら相対、外なら実体のパスを `/` 区切りにした `C:/…`（画面は題名と、md の中の相対リンクの起点に使う。起点が `C:/…` のときは、ドライブの根を越える `..` を捨てる）。しまったエージェントへの読み替え（`moved`）は、ワークスペースの中のパスにだけ効く。
++- 画面でファイルを開く（`GET /api/file?p=<パス>`。実装は `lib/web/fileview.ts` と `lib/web/http.ts`、画面側は `public/js/path.js`・`md.js`）：開けるのは、この PC のどこのファイルでもよい（ワークスペースの外も。画面は、この PC の中（localhost）で使う前提）。文字のファイルは 2MB まで・NUL を含まないもの、画像は 10MB まで。相対パスはワークスペースから解き、`..` で外へ出てもよい。返す `rel` は、中なら相対、外なら実体のパスを `/` 区切りにした `C:/…`（画面は題名と、md の中の相対リンクの起点に使う。起点が `C:/…` のときは、ドライブの根を越える `..` を捨てる）。しまったエージェントへの読み替え（`moved`）は、ワークスペースの中のパスにだけ効く。
++  - `.html`・`.htm` は、ダイアログの中で HTML として描く（コードとしては出さない）。生の HTML を画面に置かない決まり（TODO の説明と同じ）に従い、応答を作るときにサーバーで許可リストに通す（`lib/core/file-html.ts`。仕組みは `lib/core/desc-html.ts` と同じで、通すタグ・属性・class だけが違う）。通すのは文書の骨格（見出し `h1`〜`h6`・`blockquote`・表・定義リスト・`details`・inline の `svg` など）で、`script`・`style` は中身ごと、`on` で始まる属性・`class`・色の直書きは落とし、`style` 属性は通す（その要素の見た目だけを変え、画面のほかへは漏れない）。`img` の `src` と `a` の `href` の決まりは説明と同じで、画面は `mdHtml` の `localImages`・`linkAnchors` を通す（配信の口は増やさない）。
+   - 断る（実装した順）：fs に触る前に、NUL を含むパス・UNC・デバイスのパス（`\\h\s`・`//h/s`・`/\h\s`・`\\?\…`・`\\.\…`。ほかの PC へ SMB で取りにいき、資格情報が流れるのを防ぐ。返事は「ネットワーク上のファイルは画面では開けない」。デバイスのパスは今までの断り）・ドライブからの相対（`C:foo`）・ADS（ドライブの `:` より後ろに `:` があるもの。`x.pem::$DATA`）・Windows 以外の `/proc`・`/sys`・`/dev`（段の根にあるもの。環境変数や鍵が読め、読むと止まる）を断る。次に、秘密の置き場所の判定を、解いただけのパス（`moved` の後）にかける（fs の前）。次に、`realpath`（ネイティブ）で実体を求め、失敗したら読まない。実体が UNC（割り当てたネットワークドライブ）・`/proc` などなら断る。最後に、秘密の判定を実体のパスにかける（ジャンクション・シンボリックリンク越しの読み取りを防ぐ）。中か外かは `relative` で決める（前方一致にしない。`claude-workspace-archive` は `claude-workspace` の外）。外のパスの `rel` は実体のパス。stat・読み込みは非同期（遅いドライブでサーバー全体が止まらないように）。画像は、実体がワークスペースの外なら（外を指すジャンクションを含む）`Cache-Control: no-store`、中なら `private, no-cache`（`imageHeaders`）。
+   - 秘密の判定：パスを `\` で段に分け、小文字にして比べる（部分文字列では比べない。環境変数で開いた絶対パスにもしない。どのプロファイル・写しの場所でも効くように、段の並びで比べる）。段の並び（`.ssh`・`.aws`・`.azure`・`.kube`・`.docker\config.json`・`.codex\auth.json`・`.codex\sessions`・`.gemini`・`github-copilot`・`filezilla`・`.cargo\credentials`・`nuget\nuget.config`・`.m2\settings.xml`・`GitHub CLI`・`DevTunnels`・`Microsoft\Credentials`・ブラウザのプロファイル（`User Data`）・`.claude\ide` など）、段の頭の一致（`Packages\Microsoft.AAD.BrokerPlugin_…`）、ファイル名（`.env`・`.env.*`（`.env.example`・`.env.sample`・`.env.template` は通す）・`.npmrc`・`.netrc`・`.vault-token`・`rclone.conf`・`.claude.json*`・実行体の家（`.claude`・`.codex`）の `history.jsonl`・`id_rsa*`・`.` で始まる `*_history*`・`ConsoleHost_history.txt` など）、拡張子（ファイル名の最後が `pem`・`key`・`pfx`・`p12`・`kdbx` など。最後が `bak`・`old`・`orig`・`backup`・`tmp`・`copy` で、その 1 つ前が鍵の拡張子のもの（`x.pem.old`）も断る。`notes.key.md` は通す）。一覧はコードの定数（`lib/web/fileview.ts` の `SEQS` ほか）で、設定ファイルにはしない（入れ直しで直る）。断りの返事は「秘密のファイルなので、画面では開けない」（404）。試験は `engine/test/fileview.test.ts`（Windows では実物のジャンクション・8.3 名も通す）。
+   - 防がないもの：一覧は置き場所の断りで、写し・改名・ハードリンクは防がない（秘密を別の名前の場所へ写されたら読める）。realpath から読むまでの間に差し替えられる競合も防がない。ローカルのリンクが UNC を指すと、realpath がそこへつなぎにいく（リンクを作るには権限が要る）。Windows 以外の秘密の置き場所（Mac のキーチェーンなど）は、一覧に入れていない。
+@@ -305,10 +306,10 @@ TODO の説明（`body`）は HTML で書き、図は inline の `svg` で描く
+ | `desc-say`・`desc-say-who` | 人の発言。本文より静かな面。話した人と文 | `<div class="desc-say"><span class="desc-say-who">秘書</span><p>…</p></div>` |
+ | `desc-grid`・`desc-card` | 資料の4案の見比べ。1ページ目の画像を 2×2 に並べ、画像の下に案の名前と1行の解釈。狭い画面では1列 | `<div class="desc-grid"><div class="desc-card"><img src="secretary/work/…/案A/1.png" alt="案A 結論先出し"><b>A 結論先出し</b><span class="desc-muted">…</span></div>…</div>` |
+ | `desc-tag`（色の class と組にする） | 状態の札。ヘッダーに出ないことだけ、1〜2 個 | `<span class="desc-tag desc-ok">済み</span>` |
+-| `desc-link` | リンクのボタン。外（http と https）はブラウザの別のタブ。この PC の画像と文字のファイル（`.html`・`.csv` など）はダイアログに中身が出る（そのあと「アプリで開く」で OS のアプリ）。それ以外のファイルは OS のアプリで開く | `<a class="desc-link" href="https://…">ラベル</a>` |
++| `desc-link` | リンクのボタン。外（http と https）はブラウザの別のタブ。この PC の画像と文字のファイル（`.html`・`.csv` など）はダイアログで開く（`.html` は HTML として描き、`.csv` などは中身の文字。そのあと「アプリで開く」で OS のアプリ）。それ以外のファイルは OS のアプリで開く | `<a class="desc-link" href="https://…">ラベル</a>` |
+ | `desc-fig`・`desc-fill`・`desc-strong` | 図（`<svg>`）。線は文字の色、塗る図形は `desc-fill`、太い線は `desc-strong` | `<svg class="desc-fig" viewBox="…"><path d="…" /></svg>` |
+ 
+-- **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker`）・`img`・`a`。属性は `class` と、svg の幾何（`d`・`points`・`x`・`y`・`width`・`height`・`viewBox`・`transform`・`marker-*`・`ref*` など）・線の太さ・破線・文字の寄せ（`text-anchor`）と、svg の中だけで通す marker の `id`、それに `img` の `src`・`alt` と `a` の `href`。`src` に書けるのはこの PC のファイルのパスだけで（ワークスペースからの相対 `secretary/図.png` とドライブからの絶対 `C:/…`）、外を指すもの（`https:`・`//ホスト`・`\\ホスト`）は落とす。`href` は、それに加えて http と https の URL を通す（外への出口はこの 2 つだけ。`javascript:`・`data:`・`//ホスト`・`\\ホスト` は落とす）。判定は実体参照を解いた後の値で行い（`&#58;` は `:`、`&colon;` も同じ）、書き出すときに `&` を `&amp;` に直すので、判定した文字とブラウザが読む文字が一致する（`&colon;` で書いた `javascript:` も、解いた後のスキームで落ちる。URL のクエリの `&` は通る）。`src` は今までどおり `&` を含む値を丸ごと断る（名前に `&` を含むファイルは説明の画像に置けない）。`script`・`style`・`on` で始まる属性・`fill`・`stroke` は落とし、`script` と `style` は中身ごと落とす。知らないタグはタグだけ落として文字は残す。
++- **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`blockquote`（引用。コードブロックと同じく、右上に「コピー」のボタンが付く）・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker`）・`img`・`a`。属性は `class` と、svg の幾何（`d`・`points`・`x`・`y`・`width`・`height`・`viewBox`・`transform`・`marker-*`・`ref*` など）・線の太さ・破線・文字の寄せ（`text-anchor`）と、svg の中だけで通す marker の `id`、それに `img` の `src`・`alt` と `a` の `href`。`src` に書けるのはこの PC のファイルのパスだけで（ワークスペースからの相対 `secretary/図.png` とドライブからの絶対 `C:/…`）、外を指すもの（`https:`・`//ホスト`・`\\ホスト`）は落とす。`href` は、それに加えて http と https の URL を通す（外への出口はこの 2 つだけ。`javascript:`・`data:`・`//ホスト`・`\\ホスト` は落とす）。判定は実体参照を解いた後の値で行い（`&#58;` は `:`、`&colon;` も同じ）、書き出すときに `&` を `&amp;` に直すので、判定した文字とブラウザが読む文字が一致する（`&colon;` で書いた `javascript:` も、解いた後のスキームで落ちる。URL のクエリの `&` は通る）。`src` は今までどおり `&` を含む値を丸ごと断る（名前に `&` を含むファイルは説明の画像に置けない）。`script`・`style`・`on` で始まる属性・`fill`・`stroke` は落とし、`script` と `style` は中身ごと落とす。知らないタグはタグだけ落として文字は残す。
+ - **説明の中の画像とリンク**：`img` の `src` は、画面（`js/md.js` の `mdHtml`）が Markdown の画像と同じ書き換え（`localImages`）で `/api/file?p=…` にする。`a` の `href` は、文中のリンクと同じ扱い（`linkAnchors`）を受ける：http と https の URL は別のタブ（`target="_blank"`・`rel="noopener noreferrer"`）で開き、この PC のファイルのパスは `href` を外して `.file-link` にして、押すと文中のパスと同じく開く（画像と文字のファイルは画面、Office・PDF などはアプリ）。配信の口は増やさず、`/api/file` の断り（秘密の置き場所など）がそのまま効く。
+ - **移行**：タグを含む本文だけを HTML として描き、含まない古い本文（Markdown）は今までどおり Markdown として描く。サーバーが `bodyHtml`（サニタイズ済み）を添えたときだけ HTML になる。`snapshot` の `body` は、HTML のときは一覧の 1 行に出す文字（タグを落としたもの）になる。
+ - 変化の一覧は、本文の前 → 後を出さない（`changes.js` の `bodyDiff` と `redpen.js` の `penBody` を外した）。本文の差はサーバーも画面に渡さない（記録 `changes.jsonl` には残る）。
+diff --git a/engine/lib/core/desc-html.ts b/engine/lib/core/desc-html.ts
+index df3e8259..6af68b57 100644
+--- a/engine/lib/core/desc-html.ts
++++ b/engine/lib/core/desc-html.ts
+@@ -1,19 +1,20 @@
+-// TODO の説明（body）の HTML：画面に渡す前に、サーバーでここを通す（画面はスクリプトを動かさない）。
+-// 通すのは、説明の部品（style.css の .desc-*。一覧は docs/design.md の画面の章）を書くのに要るタグと属性だけ。
++// HTML を、画面に渡す前にサーバーで通す許可リストのサニタイザ（画面はスクリプトを動かさない）。
++// 使うのは 2 つ：TODO の説明（body。説明の部品 style.css の .desc-* を書くのに要るタグと属性だけ）と、
++// ダイアログで開く .html（lib/core/file-html.ts。文書の骨格）。タグ・属性・class の一覧を差し替えて使う。
+ // script・on で始まる属性・style・色の直書き（fill・stroke・色の名前）は落とす。保存した todo.json の body は触らない。
+ // img の src は、この PC のファイルのパスだけ通す（説明の画像）。a の href は、それに加えて http と https の URL を通す
+ // （説明のリンク。押すとブラウザの別のタブで開く。画面の js/md.js の linkAnchors がそうする）
+ 
+ // 説明に使えるタグ。図は inline の svg で描く（mermaid は使わない）
+ const TAGS = new Set([
+-  "div", "span", "p", "ul", "ol", "li", "b", "strong", "em", "i", "code", "pre", "br", "hr",
++  "div", "span", "p", "ul", "ol", "li", "blockquote", "b", "strong", "em", "i", "code", "pre", "br", "hr",
+   "table", "thead", "tbody", "tr", "th", "td",
+   "svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan", "defs", "marker",
+   "img", "a",
+ ]);
+ // 閉じるタグを書くタグ。図形（path・rect など）は 1 つで閉じる
+ const PAIRED = new Set([
+-  "div", "span", "p", "ul", "ol", "li", "b", "strong", "em", "i", "code", "pre",
++  "div", "span", "p", "ul", "ol", "li", "blockquote", "b", "strong", "em", "i", "code", "pre",
+   "table", "thead", "tbody", "tr", "th", "td",
+   "svg", "g", "defs", "marker", "text", "tspan", "a",
+ ]);
+@@ -35,6 +36,11 @@ export const DESC_CLASSES = new Set([
+   "desc-fig", "desc-fill", "desc-strong", "desc-link",
+ ]);
+ 
++// 許可リストひと組。tags にないタグはタグだけ落として中の文字は残し、classes が null なら class を落とす（属性は attrs だけ通す）
++export type Rule = { tags: Set<string>; paired: Set<string>; attrs: Set<string>; classes: Set<string> | null };
++// TODO の説明（body）：説明の部品（.desc-*）の class だけ通す
++const DESC: Rule = { tags: TAGS, paired: PAIRED, attrs: ATTRS, classes: DESC_CLASSES };
++
+ type Tag = { end: number; name: string; attrs: string; close: boolean };
+ 
+ // 位置 i の "<" からタグを読む。タグでなければ null（「1 < 2」の "<" はタグにしない）
+@@ -110,14 +116,14 @@ function hrefOf(v: string): string | null {
+ const hrefValue = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+ 
+ // 通す属性だけを、元の書き方（viewBox の大文字小文字）のまま並べる。inSvg は svg の中か（id を通すか）
+-function attrsOf(text: string, tag: string, inSvg: boolean): string {
++function attrsOf(text: string, tag: string, inSvg: boolean, rule: Rule): string {
+   const out: string[] = [];
+   const seen = new Set<string>();
+   for (const m of text.matchAll(/([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
+     const name = m[1].toLowerCase();
+     const value = m[2] ?? m[3] ?? m[4] ?? "";
+     if (name === "class") {
+-      const keep = value.split(/\s+/).filter((c) => DESC_CLASSES.has(c));
++      const keep = rule.classes ? value.split(/\s+/).filter((c) => rule.classes!.has(c)) : [];
+       if (keep.length && !seen.has("class")) {
+         seen.add("class");
+         out.push(`class="${keep.join(" ")}"`);
+@@ -135,7 +141,7 @@ function attrsOf(text: string, tag: string, inSvg: boolean): string {
+     } else if (SVG_ONLY.has(name) && inSvg && /^[A-Za-z][\w-]*$/.test(value) && !seen.has(name)) {
+       seen.add(name);
+       out.push(`${m[1]}="${value}"`);
+-    } else if (ATTRS.has(name) && !seen.has(name)) {
++    } else if (rule.attrs.has(name) && !seen.has(name)) {
+       seen.add(name);
+       out.push(`${m[1]}="${attrValue(value)}"`);
+     }
+@@ -143,9 +149,9 @@ function attrsOf(text: string, tag: string, inSvg: boolean): string {
+   return out.length ? ` ${out.join(" ")}` : "";
+ }
+ 
+-// 説明の HTML を、許可リストのタグ・属性・class だけに通す。知らないタグはタグだけ落として中身（文字）は残す。
++// 許可リスト（rule）に通す。知らないタグはタグだけ落として中身（文字）は残す。
+ // 対応の取れない閉じタグは落とし、開いたままのタグは最後で閉じる（説明がダイアログの外へあふれないように）
+-export function sanitizeDesc(src: unknown): string {
++export function sanitizeHtml(src: unknown, rule: Rule): string {
+   const s = String(src ?? "");
+   const lower = s.toLowerCase();
+   const out: string[] = [];
+@@ -176,7 +182,7 @@ export function sanitizeDesc(src: unknown): string {
+     }
+     i = t.end;
+     if (t.close) {
+-      if (PAIRED.has(t.name) && stack.at(-1) === t.name) {
++      if (rule.paired.has(t.name) && stack.at(-1) === t.name) {
+         stack.pop();
+         out.push(`</${t.name}>`);
+       }
+@@ -188,22 +194,25 @@ export function sanitizeDesc(src: unknown): string {
+       i = g < 0 ? s.length : g + 1;
+       continue;
+     }
+-    if (!TAGS.has(t.name)) continue;
++    if (!rule.tags.has(t.name)) continue;
+     // HTML では <div/> も開いたタグとして読まれる。閉じるタグを書くタグは、必ず開いて閉じる
+-    const self = !PAIRED.has(t.name);
+-    out.push(`<${t.name}${attrsOf(t.attrs, t.name, stack.includes("svg"))}${self ? " /" : ""}>`);
++    const self = !rule.paired.has(t.name);
++    out.push(`<${t.name}${attrsOf(t.attrs, t.name, stack.includes("svg"), rule)}${self ? " /" : ""}>`);
+     if (!self) stack.push(t.name);
+   }
+   while (stack.length) out.push(`</${stack.pop()}>`);
+   return out.join("");
+ }
+ 
++// TODO の説明（body）の HTML を、説明の部品の一覧に通す
++export const sanitizeDesc = (src: unknown): string => sanitizeHtml(src, DESC);
++
+ // 説明を HTML として描くか（タグがあれば HTML、なければ今までどおり Markdown）。「<https://…>」はタグにしない
+ export const isDescHtml = (body: string) => /<\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?\/?>/i.test(body);
+ 
+ const ENTITY: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
+ // かたまり（段落・行・セル）の境は空白にする。行の中のタグ（span など）は詰める（「なぜ：<span>期限</span>」を「なぜ： 期限」にしない）
+-const BLOCK_TAG = /<\/?(?:div|p|ul|ol|li|table|thead|tbody|tr|th|td|br|hr|pre)\b[^<>]*>/gi;
++const BLOCK_TAG = /<\/?(?:div|p|ul|ol|li|blockquote|table|thead|tbody|tr|th|td|br|hr|pre)\b[^<>]*>/gi;
+ const ANY_TAG = /<\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?\/?>/gi;
+ // 一覧の 1 行に出す文字（図の中の文字とタグを落とし、実体参照を戻して、空白を 1 つに畳む）
+ export const plainDesc = (html: string) =>
+diff --git a/engine/lib/core/file-html.ts b/engine/lib/core/file-html.ts
+new file mode 100644
+index 00000000..4e639973
+--- /dev/null
++++ b/engine/lib/core/file-html.ts
+@@ -0,0 +1,44 @@
++// ダイアログで開く .html の見本。TODO の説明と同じく、画面に渡す前にサーバーで許可リストに通す（画面ではスクリプトを動かさない）。
++// サニタイザの仕組みは lib/core/desc-html.ts のものを使い、通すタグ・属性・class だけを差し替える。
++// 説明の部品（.desc-*）ではなく、文書の骨格（見出し・引用・表・定義リスト・図）を通す。
++// class は通さない（開いた文書の CSS が、画面の class を借りられないように）。style の要素は落とす：画面はダイアログを閉じても
++// 中身を DOM に残す（md.js の openFile）ので、通すと開いた文書の CSS が閉じたあとも画面全体に効き続ける。
++// style 属性は通す（その要素の見た目だけを変え、中身が入れ替われば消える）。
++// img の src と a の href の決まりは説明と同じ（この PC のパスと、http と https。判定は desc-html.ts の localSrc・hrefOf）。
++import { type Rule, sanitizeHtml } from "./desc-html.ts";
++
++const TAGS = new Set([
++  "div", "span", "p", "section", "article", "header", "footer", "main", "nav", "aside",
++  "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "figure", "figcaption", "details", "summary",
++  "ul", "ol", "li", "dl", "dt", "dd",
++  "b", "strong", "em", "i", "u", "s", "small", "sub", "sup", "mark", "abbr", "cite", "q", "time", "del", "ins", "kbd", "samp", "var",
++  "code", "pre", "br", "hr",
++  "table", "caption", "colgroup", "col", "thead", "tbody", "tfoot", "tr", "th", "td",
++  "svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan", "defs", "marker",
++  "img", "a",
++]);
++// 閉じるタグを書くタグ。1 つで閉じるタグ（br・hr・col・img と図形）は入らない
++const PAIRED = new Set([
++  "div", "span", "p", "section", "article", "header", "footer", "main", "nav", "aside",
++  "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "figure", "figcaption", "details", "summary",
++  "ul", "ol", "li", "dl", "dt", "dd",
++  "b", "strong", "em", "i", "u", "s", "small", "sub", "sup", "mark", "abbr", "cite", "q", "time", "del", "ins", "kbd", "samp", "var",
++  "code", "pre",
++  "table", "caption", "colgroup", "thead", "tbody", "tfoot", "tr", "th", "td",
++  "svg", "g", "defs", "marker", "text", "tspan", "a",
++]);
++// 通す属性：svg の幾何と線（説明と同じ）に、文書の骨格を書くのに要るもの（表の結合・番号の起点・寄せ・日付・畳みの初期状態）と、
++// style 属性（その要素の見た目だけ）を足す
++const ATTRS = new Set([
++  "d", "points", "x", "y", "x1", "x2", "y1", "y2", "cx", "cy", "r", "rx", "ry", "width", "height",
++  "viewbox", "transform", "preserveaspectratio", "stroke-width", "stroke-dasharray", "text-anchor",
++  "marker-start", "marker-mid", "marker-end", "refx", "refy", "orient", "markerwidth", "markerheight", "markerunits",
++  "colspan", "rowspan", "span", "start", "align", "valign", "datetime", "open", "style",
++]);
++
++const FILE: Rule = { tags: TAGS, paired: PAIRED, attrs: ATTRS, classes: null };
++
++// 画面が HTML として描く拡張子（画面の js/md.js の openFile と同じ決め方）。この 2 つだけ、応答をサニタイズして渡す
++export const isHtmlFile = (rel: string) => /\.html?$/i.test(rel);
++
++export const sanitizeFileHtml = (src: unknown): string => sanitizeHtml(src, FILE);
+diff --git a/engine/lib/web/http.ts b/engine/lib/web/http.ts
+index 3b6ccf3b..5c183cc1 100644
+--- a/engine/lib/web/http.ts
++++ b/engine/lib/web/http.ts
+@@ -2,6 +2,7 @@
+ // 合言葉は使わない。要求がこの画面自身のページから来たか（Host・Origin・Sec-Fetch-Site）で絞る
+ import { readConfig } from "../app/config.ts";
+ import { pending } from "../app/session.ts";
++import { isHtmlFile, sanitizeFileHtml } from "../core/file-html.ts";
+ import { imageHeaders, viewFile, viewImage } from "./fileview.ts";
+ import { clients, onSnapshot } from "./hub.ts";
+ import { type Cmd } from "./openfile.ts";
+@@ -67,7 +68,10 @@ export function startWeb(port: number, publicFile: (rel: string) => Blob | null,
+           return bytes ? new Response(bytes, { headers }) : new Response("画像を読めなかった（OneDrive などクラウドの未ダウンロードのファイルかもしれない。しばらくしてから、もう一度開く）", { status: 404, headers: head });
+         }
+         const f = await viewFile(u.searchParams.get("p") ?? "", viewDeps);
+-        return "err" in f ? new Response(f.err, { status: 404, headers: head }) : new Response(f.text, { headers: { ...head, "X-Path": encodeURIComponent(f.rel), "X-Abs": encodeURIComponent(f.abs) } });
++        if ("err" in f) return new Response(f.err, { status: 404, headers: head });
++        // .html は画面がダイアログの見本として描くので、生のまま渡さず、サーバーの許可リストに通してから渡す（画面ではスクリプトを動かさない）
++        const text = isHtmlFile(f.rel) ? sanitizeFileHtml(f.text) : f.text;
++        return new Response(text, { headers: { ...head, "X-Path": encodeURIComponent(f.rel), "X-Abs": encodeURIComponent(f.abs) } });
+       }
+       return new Response("not found", { status: 404 });
+     },
+diff --git a/engine/public/js/md.js b/engine/public/js/md.js
+index 38b6d075..ccfa1cfa 100644
+--- a/engine/public/js/md.js
++++ b/engine/public/js/md.js
+@@ -33,7 +33,8 @@ export function md(el, text, base = "", fresh = false, quiet = false) {
+ export const mdDiv = (text, cls = "", base = "", fresh = false, quiet = false) => md(div(`md ${cls}`), text, base, fresh, quiet);
+ 
+ // 説明の HTML（サーバーがサニタイズしたもの）を、文と同じ扱いにする：画像はサーバーから読み、ファイルのパスへのリンクは押した先で開く。
+-// 中身はサーバーがタグと属性を絞ってあるので、ここでは行き先の書き換えだけをする（Markdown には通さない。linkFiles もしない）
++// 中身はサーバーがタグと属性を絞ってあるので、ここでは行き先の書き換えだけをする（Markdown には通さない。linkFiles もしない）。
++// ダイアログで開く .html も、サーバーが同じ仕組み（lib/core/file-html.ts）でサニタイズしたものをここに渡す
+ export function mdHtml(text, cls = "", base = "") {
+   const t = document.createElement("template"); // 中の画像は、置き場所を直すまで読みにいかない（md と同じ）
+   t.innerHTML = text ?? "";
+@@ -41,6 +42,7 @@ export function mdHtml(text, cls = "", base = "") {
+   const el = div(`md ${cls}`);
+   el.replaceChildren(t.content);
+   linkAnchors(el, base);
++  addCopyButtons(el); // 説明の HTML も、コードブロックと引用に右上のコピーを付ける（md と同じ）
+   return el;
+ }
+ 
+@@ -282,7 +284,11 @@ export async function openFile(path) {
+     $("fileTitle").textContent = rel;
+     $("file").dataset.path = rel;
+     if (abs) $("file").dataset.abs = abs;
+-    $("fileBody").replaceChildren(/\.(md|markdown)$/i.test(rel) ? mdDiv(text, "", rel.replace(/[^/]*$/, ""), true) : h("pre", { class: "file-pre", text }));
++    const dir = rel.replace(/[^/]*$/, "");
++    // .html は、サーバーが許可リストに通した HTML（lib/core/file-html.ts）を、文と同じ書き換え（mdHtml）で描く
++    if (/\.html?$/i.test(rel)) $("fileBody").replaceChildren(mdHtml(text, "file-html", dir));
++    else if (/\.(md|markdown)$/i.test(rel)) $("fileBody").replaceChildren(mdDiv(text, "", dir, true));
++    else $("fileBody").replaceChildren(h("pre", { class: "file-pre", text }));
+   } catch (err) {
+     $("fileBody").replaceChildren(div("empty", `開けませんでした：${err?.message ?? err}`));
+   }
+diff --git a/engine/public/style.css b/engine/public/style.css
+index 3f9d21dc..ca8cc1e0 100644
+--- a/engine/public/style.css
++++ b/engine/public/style.css
+@@ -587,6 +587,11 @@ details.day-sec[open] > summary::before { transform: rotate(90deg); }
+ .md th, .md td { border: 1px solid var(--line); padding: 5px 10px; vertical-align: top; min-width: 4em; }
+ .md th { background: var(--bg); text-align: left; }
+ .md blockquote { margin: .5em 0; padding: .1em .9em; border-left: 3px solid var(--line); color: var(--text-2); }
++/* ダイアログで開く .html（md.js の openFile。class は file-html）は文書なので、見出しを文書の大きさで出す。
++   チャットと TODO の .md は、本文と同じ大きさにそろえてある（見出しを立てると読みにくいため） */
++.md.file-html h1 { font-size: 1.5em; }
++.md.file-html h2 { font-size: 1.28em; }
++.md.file-html h3 { font-size: 1.12em; }
+ /* 引用・コードブロックの右上のコピーのボタン（md.js が付ける）。枠の外（wrapper）に置くので、コードが横に流れてもボタンは流れない。
+    中の余白は wrapper を通して外へ抜けるので、端の 1 つ目・最後の子の余白だけ前と同じく 0 にする */
+ .md-copy { position: relative; }
+diff --git a/engine/test/file-html.test.ts b/engine/test/file-html.test.ts
+new file mode 100644
+index 00000000..58e972c0
+--- /dev/null
++++ b/engine/test/file-html.test.ts
+@@ -0,0 +1,91 @@
++// ダイアログで開く .html の見本：サーバーのサニタイズ（lib/core/file-html.ts）・配信の口（lib/web/http.ts）・画面の描き方（public/js/md.js の openFile）。
++// 許可リストの仕組みは TODO の説明と同じ（lib/core/desc-html.ts）で、通すタグ・属性・class だけが違う。
++// md.js は /vendor の marked を読むので import できず、配線と見た目は字で見る（md-copy.test.ts と同じ）
++import { describe, expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { isHtmlFile, sanitizeFileHtml } from "../lib/core/file-html.ts";
++
++const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
++const md = src("public/js/md.js");
++const http = src("lib/web/http.ts");
++const css = src("public/style.css");
++const between = (s: string, from: string, to: string) => s.slice(s.indexOf(from), s.indexOf(to));
++const openFile = between(md, "export async function openFile", "// 画像は img 要素で読むので");
++
++describe(".html のサニタイズ（サーバー）", () => {
++  test("文書の骨格（見出し・引用・表・定義リスト・図）はそのまま描く", () => {
++    const html = '<h1>題</h1><blockquote><p>引用</p></blockquote><dl><dt>語</dt><dd>説明</dd></dl>';
++    expect(sanitizeFileHtml(html)).toBe(html);
++    expect(sanitizeFileHtml('<table><caption>表</caption><thead><tr><th colspan="2">見出し</th></tr></thead><tbody><tr><td>a</td><td>b</td></tr></tbody></table>')).toBe(
++      '<table><caption>表</caption><thead><tr><th colspan="2">見出し</th></tr></thead><tbody><tr><td>a</td><td>b</td></tr></tbody></table>',
++    );
++  });
++
++  test("文書まるごとを渡しても、ダイアログに置くのは body の中身だけ（html・head・body のタグは落とす）", () => {
++    const page = '<!doctype html><html><head><meta charset="utf-8"><title>報告</title></head><body><h1>見出し</h1><p>本文</p></body></html>';
++    expect(sanitizeFileHtml(page)).toBe("<h1>見出し</h1><p>本文</p>");
++  });
++
++  test("script と style は中身ごと落とす（スクリプトは動かさず、開いた文書の CSS は画面全体に効かせない）", () => {
++    const html = sanitizeFileHtml("<p>前</p><script>alert(1)</script><style>body{display:none}</style><p>後</p>");
++    expect(html).toBe("<p>前</p><p>後</p>");
++    expect(html).not.toContain("alert");
++    expect(html).not.toContain("display");
++  });
++
++  test("on で始まる属性は落とし、style 属性は通す（その要素の見た目だけを変え、ほかへは漏れない）", () => {
++    expect(sanitizeFileHtml('<p style="color:red" onclick="alert(1)" onmouseover="x()">本文</p>')).toBe('<p style="color:red">本文</p>');
++  });
++
++  test("class は通さない（開いた文書が、画面の class を借りられないように）", () => {
++    expect(sanitizeFileHtml('<div class="desc-flow dlg-close icon-btn">x</div>')).toBe("<div>x</div>");
++  });
++
++  test("表の結合・寄せ・幅と、番号の起点・日付・畳みの初期状態は通す（骨格が崩れないように）", () => {
++    // 値のない属性（open）も、ほかの属性と同じく name="value" の形で書き出す（open="" は開いた状態として読まれる）
++    expect(sanitizeFileHtml('<ol start="3"><li>三</li></ol><time datetime="2026-01-01">元日</time><details open><summary>詳細</summary>中身</details>')).toBe(
++      '<ol start="3"><li>三</li></ol><time datetime="2026-01-01">元日</time><details open=""><summary>詳細</summary>中身</details>',
++    );
++    expect(sanitizeFileHtml('<td align="right" width="40" valign="top">a</td>')).toBe('<td align="right" width="40" valign="top">a</td>');
++  });
++
++  test("img の src と a の href は説明と同じ決まり（この PC のパスと、http と https だけ。ほかは落とす）", () => {
++    expect(sanitizeFileHtml('<img src="secretary/図.png" alt="図">')).toBe('<img src="secretary/図.png" alt="図" />');
++    expect(sanitizeFileHtml('<img src="https://example.com/x.png">'), "外の画像は読まない").toBe("<img />");
++    expect(sanitizeFileHtml('<a href="https://example.com/">外</a><a href="secretary/報告.xlsx">中</a><a href="javascript:alert(1)">危</a>')).toBe(
++      '<a href="https://example.com/">外</a><a href="secretary/報告.xlsx">中</a><a>危</a>',
++    );
++  });
++
++  test("説明の部品（desc-*）は通さない（説明の見た目を、開いた文書に持ち込ませない）", () => {
++    expect(sanitizeFileHtml('<div class="desc-flow"><span class="desc-step">設計</span></div>')).toBe("<div><span>設計</span></div>");
++  });
++
++  test("画面が HTML として描くのは .html と .htm だけ（openFile と同じ決め方）", () => {
++    expect([isHtmlFile("secretary/報告.html"), isHtmlFile("C:/tmp/報告.HTM"), isHtmlFile("secretary/報告.md"), isHtmlFile("secretary/報告.html.md")]).toEqual([
++      true,
++      true,
++      false,
++      false,
++    ]);
++  });
++});
++
++describe("配信の口と画面の配線", () => {
++  test("/api/file は、.html のときだけサニタイズしてから渡す（ほかのファイルは今までどおり生の文字）", () => {
++    expect(http).toContain('import { isHtmlFile, sanitizeFileHtml } from "../core/file-html.ts";');
++    expect(http).toContain("const text = isHtmlFile(f.rel) ? sanitizeFileHtml(f.text) : f.text;");
++  });
++
++  test("画面の openFile は、.html を Markdown ではなく mdHtml（文と同じ書き換え）で描く", () => {
++    expect(openFile).toContain('if (/\\.html?$/i.test(rel)) $("fileBody").replaceChildren(mdHtml(text, "file-html", dir));');
++    expect(openFile, "起点は開いたファイルのフォルダ（中の相対の画像が /api/file で読める）").toContain('const dir = rel.replace(/[^/]*$/, "");');
++    expect(openFile, "Markdown と、そのほかの文字のファイルは今までどおり").toContain('else if (/\\.(md|markdown)$/i.test(rel)) $("fileBody").replaceChildren(mdDiv(text, "", dir, true));');
++    expect(openFile).toContain('else $("fileBody").replaceChildren(h("pre", { class: "file-pre", text }));');
++  });
++
++  test("文書の見出しは、文書の大きさで出す（チャットと TODO の .md の見出しは本文と同じ大きさにそろえてある）", () => {
++    expect(css).toContain(".md.file-html h1 { font-size: 1.5em; }");
++    expect(css).toContain(".md h1, .md h2, .md h3, .md h4 { font-size: 1em;");
++  });
++});
+diff --git a/engine/test/md-copy.test.ts b/engine/test/md-copy.test.ts
+index 78db8d06..16f4059b 100644
+--- a/engine/test/md-copy.test.ts
++++ b/engine/test/md-copy.test.ts
+@@ -11,6 +11,7 @@ const md = src("js/md.js");
+ const css = src("style.css");
+ const util = src("js/util.js");
+ const mdBody = md.slice(md.indexOf("export function md("), md.indexOf("export const mdDiv"));
++const mdHtmlBody = md.slice(md.indexOf("export function mdHtml("), md.indexOf("// リンク・画像の行き先"));
+ const addButtons = md.slice(md.indexOf("引用・コードブロックのコピー"), md.indexOf("// ---------------- 図"));
+ 
+ // 偽の DOM：組む側が使う分（textContent・children・matches・closest・cloneNode・querySelectorAll・remove・replaceWith）だけ。
+@@ -152,6 +153,10 @@ describe("ボタン", () => {
+     expect(md).toContain('import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";');
+     expect(md).toContain("marked.use({ gfm: true, breaks: true, renderer: { html:");
+   });
++  test("TODO の説明（サニタイズ済みの HTML を置く mdHtml）でも、コードブロックと引用に同じボタンを付ける", () => {
++    expect(mdHtmlBody).toContain("addCopyButtons(el)");
++    expect(mdHtmlBody, "行き先の書き換えが済んだ DOM に付ける（md と同じ順）").toMatch(/linkAnchors\(el, base\);\s+addCopyButtons\(el\);/);
++  });
+   test("mermaid の図になる pre には付けない（描画で図に置き換わる）", () => {
+     expect(addButtons).toContain('el.querySelector("code.language-mermaid")');
+   });
+diff --git a/engine/test/todo-body-html.test.ts b/engine/test/todo-body-html.test.ts
+index 6462e092..8a745d7b 100644
+--- a/engine/test/todo-body-html.test.ts
++++ b/engine/test/todo-body-html.test.ts
+@@ -80,6 +80,12 @@ describe("説明の HTML のサニタイズ（サーバー）", () => {
+     expect(sanitizeDesc('<img src="secretary/a&amp;b.png">'), "img の src は、& を含む値を丸ごと断る（従来どおり）").toBe("<img />");
+   });
+ 
++  test("引用（blockquote）も通す（説明の中の引用に、右上のコピーのボタンが出る）", () => {
++    expect(sanitizeDesc("<blockquote><p>引用</p></blockquote>")).toBe("<blockquote><p>引用</p></blockquote>");
++    expect(sanitizeDesc("<blockquote>未閉じ")).toBe("<blockquote>未閉じ</blockquote>");
++    expect(plainDesc("<blockquote>引用</blockquote><p>本文</p>"), "一覧の 1 行では、引用の前後を空白で区切る").toBe("引用 本文");
++  });
++
+   test("a は閉じるタグを書くタグ（開いたままなら最後で閉じる）。img は 1 つで閉じる", () => {
+     expect(sanitizeDesc('<a href="secretary/a.md">未閉じ')).toBe('<a href="secretary/a.md">未閉じ</a>');
+     expect(sanitizeDesc('<img src="secretary/a.png">')).toBe('<img src="secretary/a.png" />');
