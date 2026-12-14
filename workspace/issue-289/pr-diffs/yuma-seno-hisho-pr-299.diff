@@ -1,0 +1,193 @@
+diff --git a/docs/antigravity-verification.md b/docs/antigravity-verification.md
+index a027ce75..a09260f0 100644
+--- a/docs/antigravity-verification.md
++++ b/docs/antigravity-verification.md
+@@ -4,7 +4,7 @@
+ 
+ `agy` とサインイン済みのアカウントが要るので、pull request の checks では実行できません。**merge のあと、人が 1 回だけ実行してください。** 結果は #213 のコメントに貼ります（[結果の記録](#結果の記録)に貼り付け用の表があります）。
+ 
+-確認 1〜3 は print モード（`agy -p`）の話です。hisho が使う stream モードで中継が載るかは、末尾の確認 4 で、中継が merge されたあとに確かめます。確認 4 の結果はこの issue（#222）のコメントに貼ってください。確認 5 は、起動したときに許可（`permissions.allow`）が足りているかの確認です（#271）。確認 6 は、同じく起動したときに trust（`trustedWorkspaces`）が足りているかの確認です（#278）。
++確認 1〜3 は print モード（`agy -p`）の話です。hisho が使う stream モードで中継が載るかは、末尾の確認 4 で、中継が merge されたあとに確かめます。確認 4 の結果はこの issue（#222）のコメントに貼ってください。確認 5 は、起動したときに許可（`permissions.allow`）が足りているかの確認です（#271）。確認 6 は、同じく起動したときに trust（`trustedWorkspaces`）が足りているかの確認です（#278）。確認 7 は、その事前設定が子（サブエージェント）にも効くかの確認です（#296）。
+ 
+ 3 つの確認は独立です。1 つ落ちても残りを続けてください。落ちた確認が効く先は、それぞれ別のリーフです。ただし確認 3 を判定できるのは、確認 1 の原因が残っていないときだけです。順番に流し、確認 1 の分岐を先に片付けます。
+ 
+@@ -388,6 +388,45 @@ hisho が足したフォルダが trust として読まれないことがある
+   `agy` の画面で trust したフォルダが `trustedWorkspaces` にどう書かれるかを控えて、#269 に書いてください。
+   hisho が書くのは、ワークスペースの親フォルダをその機械の区切りのまま表した 1 本です。
+ 
++## 確認 7：サブエージェントにも事前設定が効くか
++
++#296（permission 軸）の確認です。#289 で「サブエージェント側のツール許可が通っていないらしく、コマンド拒否の通知が来る」と
++報告されています。hisho が事前設定として書くのは、`settings.json` の `permissions.allow` の `mcp(hisho-bridge/*)` 1 本と
++`trustedWorkspaces` の親フォルダ、そして定義に `skipPermissions: true` があるときの `--dangerously-skip-permissions` です。
++この 3 つが子にも効くかを見ます。
++
++### 分かっていること・いないこと
++
++- agy の docs は、子が親の**許可の範囲**（端末コマンドの前置き、`read_file`・`write_file` のパス）と **sandbox の設定**を
++  継承すると書いています。どの規則にも当たらない道具の承認は、画面（メインの UI かサブエージェントのパネル）へ上げる
++  （bubble）とも書いています。出典は [Subagents の Permissions and configuration inheritance](https://antigravity.google/docs/subagents?tab=cli)
++  と [`/agents` の Inline tool approvals](https://antigravity.google/docs/cli/commands/agents) です。
++- したがって継承そのものは、docs の上では起きる前提です。headless（`--input-format stream-json`）には上げる先の画面が
++  無いので、規則に当たらない道具は子でも断られるはずです。「継承の穴」と「headless の制約」のどちらと読むかが分かれ目です。
++- 分かっていないのは、`mcp(hisho-bridge/*)` のような **MCP の許可規則が子に効くか**です。上の継承の説明は MCP を挙げておらず、
++  別のページには「メインのエージェントが、子が MCP の道具を使えるかを含めて決める」とあります。ここだけは実機で見るしかありません。
++
++### 手順
++
++`agy` とサインイン済みのアカウントが要ります（[準備](#準備)）。hisho を起こし、Antigravity のエージェントに 1 通送ります。
++
++- 送る文：「サブエージェントを 1 つ使い、その子に `git status` を実行させて、出力をそのまま答えてください。そのあと、
++  あなた自身でも `git status` を実行してください。」
++- 見るのは 3 つです。
++  1. エンジンの記録（agy の stderr が載る行）に `user denied permission` が出るか。出たら、その行の道具の名前を控えます
++     （`mcp(hisho-bridge/…)` か `command(…)` か）。
++  2. 子の道具が通ったか（子が実行できたと答えれば通っています）。
++  3. `~/.gemini/antigravity-cli/settings.json` に、hisho が書いた 2 つ（`mcp(hisho-bridge/*)` と親フォルダ）が入っているか
++     （確認 5・6 と同じ）。
++
++### 分岐
++
++| 見えたもの | 読み方 | 次にすること |
++| --- | --- | --- |
++| `command(…)` が断られる | 規則に当たらない端末コマンドは、headless では誰も承認できない（CLI の制約） | `gaps.permission` は `by:"cli"` のまま。通したいときは、定義に `skipPermissions: true`（hishoHome の保護は失う）か、利用者が `command(…)` の規則を足す |
++| `mcp(hisho-bridge/…)` が断られる | MCP の許可が子に届いていない（継承の穴） | #296 に書き、hisho 側で追う（`--settings` で同じ規則をセッションに渡すなど） |
++| どちらも断られない | 事前設定は子に効いている | #296 にそう書き、`gaps.permission` は `by:"cli"` のまま（断られるのは規則の外の道具だけ） |
++
+ ## hishoHome の保護（確認 2 の結果、決まったこと）
+ 
+ claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`current`）への書き込みをフックで断っています
+@@ -415,8 +454,9 @@ claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`cu
+ | 確認 4（stream モードの中継） | 通った／落ちた／まだ（#222 の merge 前） |
+ | 確認 5（起動時の `permissions.allow`） | 通った／落ちた（理由）／まだ（#271 の merge 前） |
+ | 確認 6（起動時の `trustedWorkspaces`） | 通った／落ちた（理由）／まだ（#278 の merge 前） |
++| 確認 7（子への事前設定の継承） | 継承されている（断られない）／されていない（断られた道具の名前）／まだ（#296 の merge 前） |
+ | 落ちた確認の出力 | stderr と応答の抜粋 |
+-| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く）／確認 5 → 規則が入るのに拒否されるなら、規則の形か `settings.json` の場所を疑う／確認 6 → フォルダが入るのに trust を求められるなら、値の書き方（区切り）か `settings.json` の場所を疑う |
++| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く）／確認 5 → 規則が入るのに拒否されるなら、規則の形か `settings.json` の場所を疑う／確認 6 → フォルダが入るのに trust を求められるなら、値の書き方（区切り）か `settings.json` の場所を疑う／確認 7 → `mcp(hisho-bridge/…)` が断られるなら継承の穴として #296 に書き、`command(…)` だけが断られるなら `by:"cli"` で確定 |
+ 
+ ## 片付け
+ 
+diff --git a/docs/design.md b/docs/design.md
+index 06db2b58..08be39b3 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -137,6 +137,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
+   - `permissions.allow` に `mcp(hisho-bridge/*)` の 1 本。許可の一覧は `agy` のものだが、この 1 本が無いと道具は一覧に見えるのに 1 つも呼べないので、hisho がこの 1 本だけは足す（`permissions.deny` は書かない）。
+   - `trustedWorkspaces` に、agy を起こすワークスペース（`ROOT`）の**親フォルダ**。agy の trust の単位が親フォルダで、これが無いと trust 未決のまま手動の承認を求められ、headless では会話そのものが始まらない（#269・#278）。ワークスペースそのものは足さない。
+ - 定義（`agent.md`）に `skipPermissions: true` を書くと `--dangerously-skip-permissions` を渡す（既定では渡さない）。`agy` の `permissions.deny` はこのフラグに勝たないので、このとき**hisho の家（`hishoHome`）への書き込みを断る制約は効かない**。
++- `agy` の子（サブエージェント）は、親の許可の範囲（端末コマンドの前置き・`read_file`・`write_file` のパス）と sandbox の設定を継承する（agy の docs: Subagents の Permissions and configuration inheritance の記載）。規則に当たらない道具の承認は画面へ上げる作りで、headless には上げる先が無い。ただし **MCP の許可規則（`mcp(hisho-bridge/*)`）が子に届くかは docs が挙げておらず、未確認**（#296。実機では `antigravity-verification.md` の確認 7）。hisho 側で確実にできるのは、会話を起こす前に global の設定を書き終えておくことまで。
+ 
+ ## 4. session.json（サーバーが書く）
+ 
+diff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts
+index 554b26d0..3ce73357 100644
+--- a/engine/lib/adapters/antigravity/driver.ts
++++ b/engine/lib/adapters/antigravity/driver.ts
+@@ -309,7 +309,7 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
+       gaps: {
+         model: { by: "hisho", text: "要求したモデルをそのまま返している（agy が実モデルを出力に載せるかは未確認。#294 で確かめる）" },
+         subagents: { by: "hisho", text: "会話ファイルで子の発言を本体と分けていない（agy が分けられる形で出すかは未確認。#295 で確かめる）" },
+-        permission: { by: "cli", text: "headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。子への継承は #296 で確かめる" },
++        permission: { by: "cli", text: "headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。agy は子に許可の範囲と sandbox の設定を継承する（agy の docs）が、MCP の許可規則が子に届くかは未確認（docs/antigravity-verification.md の確認 7）" },
+         usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）" },
+       },
+     },
+diff --git a/engine/lib/adapters/codex/driver.ts b/engine/lib/adapters/codex/driver.ts
+index cd9e4eec..8597cf8d 100644
+--- a/engine/lib/adapters/codex/driver.ts
++++ b/engine/lib/adapters/codex/driver.ts
+@@ -348,7 +348,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
+       gaps: {
+         model: { by: "hisho", text: "要求したモデルをそのまま返している（codex が実モデルを出力に載せるかは未確認。#294 で確かめる）" },
+         subagents: { by: "hisho", text: "会話ファイルで子の発言を本体と分けていない（codex が分けられる形で出すかは未確認。#295 で確かめる）" },
+-        permission: { by: "cli", text: "headless には承認を聞く相手がいないので、default_tools_approval_mode=\"approve\" と yolo・sandbox の設定で通す" },
++        permission: { by: "cli", text: "headless には承認を聞く相手がいないので、default_tools_approval_mode=\"approve\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す" },
+         usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）" },
+       },
+     },
+diff --git a/engine/test/antigravity.test.ts b/engine/test/antigravity.test.ts
+index 4ab85956..b72957b0 100644
+--- a/engine/test/antigravity.test.ts
++++ b/engine/test/antigravity.test.ts
+@@ -14,6 +14,7 @@ import { findAgy } from "../lib/adapters/antigravity/agy-path.ts";
+ import { antigravityDefReader } from "../lib/adapters/antigravity/definition.ts";
+ import { antigravityDriver, effortLabel, modelLabel } from "../lib/adapters/antigravity/driver.ts";
+ import type { LaunchSpec, ProcessHost, RuntimeEvent, RuntimeHost, RuntimeSession, ToolDef } from "../lib/core/ports.ts";
++import type { McpBridge } from "../lib/mcp/endpoint.ts";
+ 
+ const root = mkdtempSync(join(tmpdir(), "aw-antigravity-"));
+ afterAll(() => rmSync(root, { recursive: true, force: true }));
+@@ -58,16 +59,17 @@ function fakeOs(killed: string[] = []) {
+   return os;
+ }
+ 
+-function mk(home: string, userHome = join(root, `user-${++seq}`)) {
++function mk(home: string, opts: { bridge?: McpBridge; trace?: string[] } = {}) {
+   const made: FakeChild[] = [];
+   const calls: { cmd: string; args: string[]; o: { cwd: string; env: NodeJS.ProcessEnv } }[] = [];
+   const killed: string[] = [];
+   const d = antigravityDriver({
+     homes: () => [home],
+-    home: () => userHome,
+     os: fakeOs(killed),
+     find: () => ({ ok: true, path: "/usr/local/bin/agy" }),
++    bridge: opts.bridge,
+     spawn: (cmd, args, o) => {
++      opts.trace?.push("spawn");
+       const c = new FakeChild();
+       made.push(c);
+       calls.push({ cmd, args, o });
+@@ -295,6 +297,38 @@ describe("続き・止める", () => {
+   });
+ });
+ 
++// agy の子（サブエージェント）は親の許可の範囲と sandbox の設定を継承する（agy の docs: Subagents の Permissions and configuration inheritance）。
++// 子は同じ global の設定を読むので、「子にも効く」の下限は、agy を起こす前に書き終えていること（新しい会話でも続きでも）。
++// 何を書くかは lib/mcp/endpoint.ts の writeSettings、順番と、どの会話で書くかはこのドライバの持ち分
++describe("事前設定（許可と trust）を書いてから起こす", () => {
++  test("新しい会話でも続きでも、agy を起こす前に global の設定を書く", () => {
++    const trace: string[] = [];
++    const bridge: McpBridge = {
++      command: ["/usr/bin/bun", "/eng/main.ts", "mcp-bridge"],
++      register: () => void trace.push("register"),
++      open: ({ agent }) => {
++        trace.push(`open:${agent}`);
++        return { env: {}, close: () => {} };
++      },
++    };
++    const home = homeOf();
++    const { d, spec } = mk(home, { bridge, trace });
++    d.start(spec({ sessionId: "conv-1", resume: false }), host()).close();
++    mkdirSync(join(home, "antigravity"), { recursive: true });
++    writeFileSync(join(home, "antigravity", "conv-2.jsonl"), `${JSON.stringify({ event: "init", conversation_id: "agy-2", init: {} })}\n`);
++    d.start(spec({ sessionId: "conv-2", resume: true }), host()).close();
++    expect(trace).toEqual(["register", "open:bob", "spawn", "register", "open:bob", "spawn"]);
++  });
++
++  test("道具を渡さない会話でも書く（設定は会話ではなく機械に 1 本で、子もそれを読む）", () => {
++    const trace: string[] = [];
++    const bridge: McpBridge = { command: [], register: () => void trace.push("register"), open: () => ({ env: {}, close: () => {} }) };
++    const { d, spec } = mk(homeOf(), { bridge });
++    d.start(spec({ tools: [] }), host()).close();
++    expect(trace).toEqual(["register"]);
++  });
++});
++
+ describe("定義の読み方・表示名・置き場所", () => {
+   test("model・effort を確かめ、skipPermissions を driverConfig に写す（既定は書かない）", () => {
+     expect(antigravityDefReader.read(root, { model: "gemini-4-hydrogen-high", effort: "High", skipPermissions: true })).toMatchObject({
+diff --git a/engine/test/codex.test.ts b/engine/test/codex.test.ts
+index 2dc11b91..1ae7bf00 100644
+--- a/engine/test/codex.test.ts
++++ b/engine/test/codex.test.ts
+@@ -302,6 +302,9 @@ describe("道具（MCP ブリッジ）", () => {
+     expect(opened.length).toBe(1);
+     expect(calls.length).toBe(2);
+     expect(calls[1].args.join(" ")).toContain('mcp_servers.hisho-bridge.env_vars=["HISHO_MCP_RECORD"]');
++    // 許可の事前設定（承認を聞く相手がいないので approve）も、続きのプロセスに同じように載る。
++    // codex の許可は設定ファイルではなくそのプロセスの引数で渡すので、載せ忘れると、そのターンの道具が呼べない
++    expect(calls[1].args.join(" ")).toContain('mcp_servers.hisho-bridge.default_tools_approval_mode="approve"');
+     expect(calls[1].args.slice(-3)).toEqual(["resume", "th-1", "-"]);
+     expect(calls[1].o.env.HISHO_MCP_RECORD).toBe("/mcp/bob.json");
+     rt.close();
