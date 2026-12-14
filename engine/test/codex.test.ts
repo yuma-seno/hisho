@@ -64,6 +64,7 @@ function mk(home: string, bridge?: McpBridge) {
   const d = codexDriver({
     homes: () => [home],
     os: fakeOs(killed),
+    sessions: () => join(home, "sessions"), // 本物の ~/.codex/sessions を読まない（試験ごとの家の下）
     find: () => ({ ok: true, launch: { path: "/usr/local/bin/codex" } }),
     ...(bridge ? { bridge } : {}),
     spawn: (cmd, args, o) => {
@@ -102,6 +103,14 @@ async function take(rt: RuntimeSession, n: number): Promise<RuntimeEvent[]> {
     out.push(r.value);
   }
   return out;
+}
+
+// codex 自身の控え（~/.codex/sessions/<年>/<月>/<日>/rollout-<日時>-<thread_id>.jsonl）の合成。
+// アダプタは thread_id を名前に含むファイルを探し、最後の turn_context の model を読む
+function rollout(home: string, thread: string, lines: object[]) {
+  const dir = join(home, "sessions", "2026", "12", "14");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `rollout-2026-12-14T00-00-00-${thread}.jsonl`), `${lines.map((l) => JSON.stringify(l)).join("\n")}\n`);
 }
 
 const started = (thread = "th-1") => ({ type: "thread.started", thread_id: thread });
@@ -144,6 +153,61 @@ describe("起こす・送る・出来事に訳す", () => {
     rt.close();
   });
 
+  test("控えの最後の turn_context から実モデルを読み、turnEnd の直前に model を出して usage の鍵を実モデルにする", async () => {
+    const home = homeOf();
+    rollout(home, "th-1", [
+      { type: "session_meta", payload: { id: "th-1" } },
+      { type: "turn_context", payload: { model: "gpt-5.1-codex-max" } },
+      { type: "turn_context", payload: { model: "gpt-5.1-codex-mini" } }, // 最後の 1 つ（走ったモデル）を採る
+    ]);
+    const { d, made, spec } = mk(home);
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit(started());
+    child.emit(turnStarted());
+    child.emit(said("こちらこそ"));
+    child.emit(done());
+    await tick();
+    expect(await take(rt, 5)).toEqual([
+      { t: "connected", sessionId: "conv-1", model: "gpt-5-codex" }, // 起こしたときは要求値
+      { t: "taken", ids: ["d-1"] },
+      { t: "model", model: "gpt-5.1-codex-mini" }, // 実モデル（-m で指定した値ではない）
+      { t: "turnEnd", ok: true, ids: ["d-1"], usage: { cumulative: false, byModel: { "gpt-5.1-codex-mini": { input: 1200, output: 300, cacheRead: 800, cacheWrite: 0, reasoning: 120 } } } },
+      { t: "state", busy: false },
+    ]);
+    child.exit(0);
+    rt.close();
+  });
+
+  test("控えが無い・欄が無いときは model を出さず、要求したモデルのまま報告する（ログは会話ごとに 1 行まで）", async () => {
+    const home = homeOf();
+    rollout(home, "th-1", [{ type: "session_meta", payload: { id: "th-1" } }]); // turn_context が無い控え
+    const logs: string[] = [];
+    const { d, made, spec } = mk(home);
+    const rt = d.start(spec(), host(logs));
+    rt.send({ id: "d-1", text: "1 回目", fromHuman: true });
+    const first = made[0];
+    first.emit(started());
+    first.emit(turnStarted());
+    first.emit(said("はい"));
+    first.emit(done());
+    first.exit(0);
+    rt.send({ id: "d-2", text: "2 回目", fromHuman: true });
+    const second = made[1];
+    second.emit(started());
+    second.emit(turnStarted());
+    second.emit(said("はい"));
+    second.emit(done());
+    await tick();
+    const events = await take(rt, 7);
+    expect(events.filter((e) => e.t === "model")).toEqual([]); // 実モデルが分からないので何も出さない
+    expect(events.flatMap((e) => (e.t === "turnEnd" && e.usage ? Object.keys(e.usage.byModel) : []))).toEqual(["gpt-5-codex", "gpt-5-codex"]); // 要求値のまま
+    expect(logs.filter((l) => l.includes("実モデルを読めない")).length).toBe(1); // 2 ターン目は出さない
+    second.exit(0);
+    rt.close();
+  });
+
   test("自前の JSONL：送った本文と応答が、会話 ID で読める項目になる", async () => {
     const { d, made, spec } = mk(homeOf());
     const rt = d.start(spec(), host());
@@ -175,6 +239,31 @@ describe("起こす・送る・出来事に訳す", () => {
     expect([...d.confirmDelivered("conv-1", ["d-1", "d-2", "d-3"])].sort()).toEqual(["d-1", "d-2"]);
     expect(d.hasConversation("conv-1")).toBe(true);
     expect(d.hasConversation("conv-2")).toBe(false);
+    rt.close();
+  });
+
+  test("子（サブエージェント）の行は、本体の項目にしない", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "調べて", fromHuman: true });
+    const child = made[0];
+    child.emit(started());
+    child.emit(turnStarted());
+    // 子を起こした記録（collab_tool_call の spawn_agent）と、そのあとの子の動き。どちらも親の thread に来るが、子の本文ではない
+    child.emit({
+      type: "item.completed",
+      item: { id: "item_2", type: "collab_tool_call", tool: "spawn_agent", sender_thread_id: "th-1", receiver_thread_ids: ["th-child"], prompt: null, agents_states: {}, status: "completed" },
+    });
+    child.emit({ type: "item.completed", item: { id: "item_3", type: "sub_agent_activity", kind: "completed" } });
+    child.emit(said("子の報告では、こうでした"));
+    child.emit(done());
+    await tick();
+    const view = { label: "ボブ", labelOf: (n: string) => n };
+    // 子の本文が本体の assistant の行になることはない（本文は親の応答だけ）
+    const items = d.readTranscript("conv-1", undefined, view).items;
+    expect(items.filter((i) => i.kind === "assistant").map((i) => i.text)).toEqual(["子の報告では、こうでした"]);
+    expect(items.filter((i) => i.kind === "user").map((i) => i.text)).toEqual(["調べて"]);
+    child.exit(0);
     rt.close();
   });
 
@@ -302,6 +391,9 @@ describe("道具（MCP ブリッジ）", () => {
     expect(opened.length).toBe(1);
     expect(calls.length).toBe(2);
     expect(calls[1].args.join(" ")).toContain('mcp_servers.hisho-bridge.env_vars=["HISHO_MCP_RECORD"]');
+    // 許可の事前設定（承認を聞く相手がいないので approve）も、続きのプロセスに同じように載る。
+    // codex の許可は設定ファイルではなくそのプロセスの引数で渡すので、載せ忘れると、そのターンの道具が呼べない
+    expect(calls[1].args.join(" ")).toContain('mcp_servers.hisho-bridge.default_tools_approval_mode="approve"');
     expect(calls[1].args.slice(-3)).toEqual(["resume", "th-1", "-"]);
     expect(calls[1].o.env.HISHO_MCP_RECORD).toBe("/mcp/bob.json");
     rt.close();

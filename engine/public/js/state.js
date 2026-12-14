@@ -8,6 +8,7 @@ export const S = {
   agents: [], // 秘書とエージェント（会話の状態つき）
   desk: null, // 秘書の机 { todos, next, changes, works, todoChat }
   usage: null, // 動いている会話の実行体が提供する利用枠（window の形は実行体ごと。持たない実行体もある）
+  runtimes: [], // 登録された実行体と、Claude Code と同等でない軸の理由（設定の画面。サーバーが作った札を並べるだけ）
   pushKey: "",
   pushDevices: 0,
   saveError: "",
@@ -63,6 +64,7 @@ on("sessions", (m) => {
   S.ver = keepVer(S.ver, m.ver);
   S.agents = m.agents ?? [];
   S.retired = m.retired ?? [];
+  S.runtimes = m.runtimes ?? [];
   for (const a of [...S.retired, ...S.agents]) S.labels[a.name] = a.label;
   S.usage = m.usage ?? null;
   S.pushKey = m.push?.key ?? "";
@@ -109,7 +111,15 @@ export function previewOf(a) {
   if (l.kind === "peer-out") return `→ ${l.to}: ${plain(l.text)}`;
   return plain(l.text);
 }
-// モデルの名前の短い形・努力の度合いの名前・実行体はサーバー（実行体）が付ける（modelLabel・effortLabel・runtime）。ここは並べるだけ
+// モデルの名前の短い形・努力の度合いの名前・実行体はサーバー（実行体）が付ける（modelLabel・effortLabel・runtime）。ここは並べるだけ。
+// 実モデルでない（要求した値のエコーバック）ときは、モデルの後ろにサーバーが付けた札（「（指定）」）が付く
 export function modelText(a) {
-  return [a?.runtime, a?.modelLabel, a?.effortLabel].filter(Boolean).join(" · ");
+  const model = [a?.modelLabel, a?.caps?.marks?.model].filter(Boolean).join("");
+  return [a?.runtime, model, a?.effortLabel].filter(Boolean).join(" · ");
 }
+// 会話の見出しに並べる札（状態・モデル・実行体の札・PJ・目的）。実行体の札（子の発言・許可）もサーバーが作る（画面は軸の意味を読まない）
+export function headSub(a, act) {
+  const marks = a?.caps?.marks ?? {};
+  return [act, modelText(a), marks.subagents, marks.permission, a?.pj ? `PJ：${a.pj}` : "", a?.purpose].filter(Boolean).join(" · ");
+}
+

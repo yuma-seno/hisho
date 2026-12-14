@@ -1,6 +1,6 @@
 // hisho が持つ Codex の会話ファイル（<agentHome>/codex/<会話ID>.jsonl）。
 // codex exec --json が出す出来事を 1 行ずつ写し、hisho が要る欄（時刻・届けた配送の ID と本文）を足す。
-// codex 側の会話の控え（~/.codex/sessions/）は読まない（形が未確認で、版で変わる）
+// codex 側の会話の控え（~/.codex/sessions/）は会話の表示には使わない（rollout.ts が実モデルを読むだけ。形は未確認で、版で変わる）
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { unescapeBody } from "../../core/envelope.ts";
@@ -129,6 +129,10 @@ export function readTranscript(path: string, id: string, st: ReadState): Item[] 
   return items;
 }
 
+// 子（サブエージェント）の行はこのファイルに載らないので、外す処理は要らない。codex exec は、送ったターンの
+// 親の thread の item だけを出す（子は別の thread で走り、その item は exec の出力に来ない）。親に来るのは、
+// 子を起こしたことを示す collab_tool_call（spawn_agent）と、子の動きの sub_agent_activity で、どちらも子の
+// 本文ではない（前者は起こした記録、後者は種類だけ）。だからこの 2 つは項目にしない
 function itemOf(o: any, id: string): Item | null {
   const ts = typeof o?.hisho?.at === "number" ? new Date(o.hisho.at).toISOString() : new Date().toISOString();
   const pos = Number(o?.hisho?.pos) || 0;

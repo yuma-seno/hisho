@@ -4,7 +4,7 @@
 
 `agy` とサインイン済みのアカウントが要るので、pull request の checks では実行できません。**merge のあと、人が 1 回だけ実行してください。** 結果は #213 のコメントに貼ります（[結果の記録](#結果の記録)に貼り付け用の表があります）。
 
-確認 1〜3 は print モード（`agy -p`）の話です。hisho が使う stream モードで中継が載るかは、末尾の確認 4 で、中継が merge されたあとに確かめます。確認 4 の結果はこの issue（#222）のコメントに貼ってください。確認 5 は、起動したときに許可（`permissions.allow`）が足りているかの確認です（#271）。確認 6 は、同じく起動したときに trust（`trustedWorkspaces`）が足りているかの確認です（#278）。
+確認 1〜3 は print モード（`agy -p`）の話です。hisho が使う stream モードで中継が載るかは、末尾の確認 4 で、中継が merge されたあとに確かめます。確認 4 の結果はこの issue（#222）のコメントに貼ってください。確認 5 は、起動したときに許可（`permissions.allow`）が足りているかの確認です（#271）。確認 6 は、同じく起動したときに trust（`trustedWorkspaces`）が足りているかの確認です（#278）。確認 7 は、その事前設定が子（サブエージェント）にも効くかの確認です（#296）。確認 8 は、`agy -p /model` が何を答えるかの控えです（任意。#294）。
 
 3 つの確認は独立です。1 つ落ちても残りを続けてください。落ちた確認が効く先は、それぞれ別のリーフです。ただし確認 3 を判定できるのは、確認 1 の原因が残っていないときだけです。順番に流し、確認 1 の分岐を先に片付けます。
 
@@ -388,6 +388,85 @@ hisho が足したフォルダが trust として読まれないことがある�
   `agy` の画面で trust したフォルダが `trustedWorkspaces` にどう書かれるかを控えて、#269 に書いてください。
   hisho が書くのは、ワークスペースの親フォルダをその機械の区切りのまま表した 1 本です。
 
+## 確認 7：サブエージェントにも事前設定が効くか
+
+#296（permission 軸）の確認です。#289 で「サブエージェント側のツール許可が通っていないらしく、コマンド拒否の通知が来る」と
+報告されています。hisho が事前設定として書くのは、`settings.json` の `permissions.allow` の `mcp(hisho-bridge/*)` 1 本と
+`trustedWorkspaces` の親フォルダ、そして定義に `skipPermissions: true` があるときの `--dangerously-skip-permissions` です。
+この 3 つが子にも効くかを見ます。
+
+### 分かっていること・いないこと
+
+- agy の docs は、子が親の**許可の範囲**（端末コマンドの前置き、`read_file`・`write_file` のパス）と **sandbox の設定**を
+  継承すると書いています。どの規則にも当たらない道具の承認は、画面（メインの UI かサブエージェントのパネル）へ上げる
+  （bubble）とも書いています。出典は [Subagents の Permissions and configuration inheritance](https://antigravity.google/docs/subagents?tab=cli)
+  と [`/agents` の Inline tool approvals](https://antigravity.google/docs/cli/commands/agents) です。
+- したがって継承そのものは、docs の上では起きる前提です。headless（`--input-format stream-json`）には上げる先の画面が
+  無いので、規則に当たらない道具は子でも断られるはずです。「継承の穴」と「headless の制約」のどちらと読むかが分かれ目です。
+- 分かっていないのは、`mcp(hisho-bridge/*)` のような **MCP の許可規則が子に効くか**です。上の継承の説明は MCP を挙げておらず、
+  別のページには「メインのエージェントが、子が MCP の道具を使えるかを含めて決める」とあります。ここだけは実機で見るしかありません。
+
+### 手順
+
+```sh
+# --- 準備（1 回だけ） -------------------------------------------------
+WS=~/hisho                      # hisho init に渡したワークスペース。違えば自分のに
+# チェックアウトから動かしていて hisho が PATH に無いときだけ、先に:
+# hisho() { bun /path/to/hisho/engine/main.ts "$@"; }
+
+# 1) Antigravity のエージェントを選ぶ（runtime が antigravity のもの）
+AGENT=$(grep -l '^runtime: *antigravity' "$WS"/secretary/agent.md "$WS"/agents/*/agent.md 2>/dev/null | head -1 | xargs -n1 dirname | xargs -n1 basename); echo "AGENT=$AGENT"
+
+# 2) サーバーを起こす（動いていれば「既に動いている」と出るだけ）
+hisho start --workspace "$WS"
+
+# 3) 子にコマンドを 1 つ実行させる依頼を送る
+hisho send --workspace "$WS" "$AGENT" 'サブエージェントを 1 つ使い、その子に `git status` を実行させて、出力をそのまま答えてください。そのあと、あなた自身でも `git status` を実行してください。'
+
+# 4) 子が答え終わってから、断られた道具を拾う（依頼は data/send/ の待ち行列に置かれ、サーバーが順に届ける）
+grep -n -i 'denied' "$WS"/data/server.log | tail -20
+
+# 5) hisho が書いた事前設定（許可と trust）が入っているか
+grep -n 'mcp(hisho-bridge/\*)\|trustedWorkspaces' ~/.gemini/antigravity-cli/settings.json
+```
+
+### 見るもの（4 の結果で決まる）
+
+- `user denied permission for command(...)`（run_command など）だけ → 規則に当たらない端末コマンドは headless では承認できない（CLI の制約）。`gaps.permission` は `by:"cli"` のままでよい。
+- `mcp(hisho-bridge/...)` も出る → MCP の許可規則が子に届いていない（継承の穴）。#296 に戻す。
+- 4 が空 → 子も親も断られていない（事前設定は子に効いている）。
+
+### 分岐
+
+| 見えたもの | 読み方 | 次にすること |
+| --- | --- | --- |
+| `command(…)` が断られる | 規則に当たらない端末コマンドは、headless では誰も承認できない（CLI の制約） | `gaps.permission` は `by:"cli"` のまま。通したいときは、定義に `skipPermissions: true`（hishoHome の保護は失う）か、利用者が `command(…)` の規則を足す |
+| `mcp(hisho-bridge/…)` が断られる | MCP の許可が子に届いていない（継承の穴） | #296 に書き、hisho 側で追う（`--settings` で同じ規則をセッションに渡すなど） |
+| どちらも断られない | 事前設定は子に効いている | #296 にそう書き、`gaps.permission` は `by:"cli"` のまま（断られるのは規則の外の道具だけ） |
+
+### この run で確かめたこと
+
+`hisho init --no-ask --no-autostart /tmp/ws-296` で作った使い捨てのワークスペースに `runtime: antigravity` の `agents/probe/agent.md` を置き、1 の `grep` が `AGENT=probe` を返すこと、3 の `hisho send` が `送った: probe（サーバーの見回りが届ける…）` を返して `data/send/` に 1 つ置かれることを実行して確かめました。`hisho init` 直後は秘書が `runtime: claude-code` なので 1 は空になります（Antigravity のエージェントが要ります）。2・4・5 は実機でしか流せません（このコンテナには agy を起こす口も `~/.gemini` も無い）。
+
+## 確認 8：`agy -p /model` が何を答えるか（任意）
+
+#294（model 軸）の裏取りです。hisho は agy の会話の出力から実モデルを取れないので、`gaps.model` は `by:"cli"`（agy が `init` に
+実モデルを載せるのを待つ）で確定させています。その判断は「会話ごとに `agy -p /model` を起こしても、その会話のモデルを答えない
+かもしれない」ことに寄っています。書式も docs に載っていないので、**実行は任意**です。会話ごとのモデルが答えると分かれば、
+`gaps.model` を `by:"hisho"` に戻して読む道が残ります。
+
+```sh
+agy -p /model
+agy --model gemini-4-hydrogen-high -p /model
+```
+
+### 期待結果
+
+- 出力の書式をそのまま控えます（1 行か、表か、JSON か）。
+- 2 つの答えが同じか違うかを見ます。同じなら、答えているのは既定のモデルで、その会話のモデルではありません（hisho は使えません）。
+  違えば、指定したモデルを答えています（その会話に限らず使えるかは、`/model` を会話の途中で切り替えて確かめます）。
+- 結果は #294 に貼ってください。会話ごとのモデルが答えると分かったら、`gaps.model` を `by:"hisho"` に戻し、`actual` に上げるかは #294 で決めます。
+
 ## hishoHome の保護（確認 2 の結果、決まったこと）
 
 claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`current`）への書き込みをフックで断っています
@@ -415,8 +494,10 @@ claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`cu
 | 確認 4（stream モードの中継） | 通った／落ちた／まだ（#222 の merge 前） |
 | 確認 5（起動時の `permissions.allow`） | 通った／落ちた（理由）／まだ（#271 の merge 前） |
 | 確認 6（起動時の `trustedWorkspaces`） | 通った／落ちた（理由）／まだ（#278 の merge 前） |
+| 確認 7（子への事前設定の継承） | 継承されている（断られない）／されていない（断られた道具の名前）／まだ（#296 の merge 前） |
+| 確認 8（`agy -p /model` の出力・任意） | 控えた（出力と、会話ごとのモデルか既定か）／実施しない |
 | 落ちた確認の出力 | stderr と応答の抜粋 |
-| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く）／確認 5 → 規則が入るのに拒否されるなら、規則の形か `settings.json` の場所を疑う／確認 6 → フォルダが入るのに trust を求められるなら、値の書き方（区切り）か `settings.json` の場所を疑う |
+| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く）／確認 5 → 規則が入るのに拒否されるなら、規則の形か `settings.json` の場所を疑う／確認 6 → フォルダが入るのに trust を求められるなら、値の書き方（区切り）か `settings.json` の場所を疑う／確認 7 → `mcp(hisho-bridge/…)` が断られるなら継承の穴として #296 に書き、`command(…)` だけが断られるなら `by:"cli"` で確定／確認 8 → 会話ごとのモデルを答えるなら `gaps.model` を `by:"hisho"` に戻してよい（#294） |
 
 ## 片付け
 

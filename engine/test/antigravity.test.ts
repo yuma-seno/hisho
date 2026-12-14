@@ -14,6 +14,7 @@ import { findAgy } from "../lib/adapters/antigravity/agy-path.ts";
 import { antigravityDefReader } from "../lib/adapters/antigravity/definition.ts";
 import { antigravityDriver, effortLabel, modelLabel } from "../lib/adapters/antigravity/driver.ts";
 import type { LaunchSpec, ProcessHost, RuntimeEvent, RuntimeHost, RuntimeSession, ToolDef } from "../lib/core/ports.ts";
+import type { McpBridge } from "../lib/mcp/endpoint.ts";
 
 const root = mkdtempSync(join(tmpdir(), "aw-antigravity-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -58,16 +59,17 @@ function fakeOs(killed: string[] = []) {
   return os;
 }
 
-function mk(home: string, userHome = join(root, `user-${++seq}`)) {
+function mk(home: string, opts: { bridge?: McpBridge; trace?: string[] } = {}) {
   const made: FakeChild[] = [];
   const calls: { cmd: string; args: string[]; o: { cwd: string; env: NodeJS.ProcessEnv } }[] = [];
   const killed: string[] = [];
   const d = antigravityDriver({
     homes: () => [home],
-    home: () => userHome,
     os: fakeOs(killed),
     find: () => ({ ok: true, path: "/usr/local/bin/agy" }),
+    bridge: opts.bridge,
     spawn: (cmd, args, o) => {
+      opts.trace?.push("spawn");
       const c = new FakeChild();
       made.push(c);
       calls.push({ cmd, args, o });
@@ -183,6 +185,37 @@ describe("起こす・送る・出来事に訳す", () => {
     rt.close();
   });
 
+  test("子（サブエージェント）の歩と、子が終わった合図は、本体の項目にしない", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const rt = d.start(spec(), host());
+    const child = made[0];
+    rt.send({ id: "d-1", text: "調べて", fromHuman: true });
+    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
+    child.emit(userStep(0));
+    // 子を起こした歩（agy 1.3.1 は最初から subagent、1.3.3 は DONE で subagent になる）と、子が終わったときの空の system_message
+    child.emit({
+      event: "step_update",
+      step_update: {
+        conversation_id: "agy-1",
+        step_index: 1,
+        state: "DONE",
+        step_type: "subagent",
+        tool_name: "invoke_subagent",
+        subagent_info: { subagents: [{ type_name: "research", role: "Alpha", conversation_id: "agy-child-1", log_uri: "file:///tmp/child/transcript.jsonl" }] },
+      },
+    });
+    child.emit({ event: "step_update", step_update: { conversation_id: "agy-1", step_index: 2, state: "DONE", step_type: "system_message" } });
+    child.emit(textStep(3, "子の報告では、こうでした", "DONE"));
+    child.emit(result());
+    await tick();
+    const view = { label: "ボブ", labelOf: (n: string) => n };
+    // 子の本文が本体の assistant の行になることはない（本文は親の応答だけ）
+    const items = d.readTranscript("conv-1", undefined, view).items;
+    expect(items.filter((i) => i.kind === "assistant").map((i) => i.text)).toEqual(["子の報告では、こうでした"]);
+    expect(items.filter((i) => i.kind === "user").map((i) => i.text)).toEqual(["調べて"]);
+    rt.close();
+  });
+
   test("同じターンに取り込んだ配送は、全部 turnEnd.ids に入る", async () => {
     const { d, made, spec } = mk(homeOf());
     const rt = d.start(spec(), host());
@@ -292,6 +325,38 @@ describe("続き・止める", () => {
     d.reap({ pid: 1, sessionId: "conv-1" });
     d.reap({ pid: 2, sessionId: "conv-1" });
     expect(killed).toEqual(["tree:1"]);
+  });
+});
+
+// agy の子（サブエージェント）は親の許可の範囲と sandbox の設定を継承する（agy の docs: Subagents の Permissions and configuration inheritance）。
+// 子は同じ global の設定を読むので、「子にも効く」の下限は、agy を起こす前に書き終えていること（新しい会話でも続きでも）。
+// 何を書くかは lib/mcp/endpoint.ts の writeSettings、順番と、どの会話で書くかはこのドライバの持ち分
+describe("事前設定（許可と trust）を書いてから起こす", () => {
+  test("新しい会話でも続きでも、agy を起こす前に global の設定を書く", () => {
+    const trace: string[] = [];
+    const bridge: McpBridge = {
+      command: ["/usr/bin/bun", "/eng/main.ts", "mcp-bridge"],
+      register: () => void trace.push("register"),
+      open: ({ agent }) => {
+        trace.push(`open:${agent}`);
+        return { env: {}, close: () => {} };
+      },
+    };
+    const home = homeOf();
+    const { d, spec } = mk(home, { bridge, trace });
+    d.start(spec({ sessionId: "conv-1", resume: false }), host()).close();
+    mkdirSync(join(home, "antigravity"), { recursive: true });
+    writeFileSync(join(home, "antigravity", "conv-2.jsonl"), `${JSON.stringify({ event: "init", conversation_id: "agy-2", init: {} })}\n`);
+    d.start(spec({ sessionId: "conv-2", resume: true }), host()).close();
+    expect(trace).toEqual(["register", "open:bob", "spawn", "register", "open:bob", "spawn"]);
+  });
+
+  test("道具を渡さない会話でも書く（設定は会話ではなく機械に 1 本で、子もそれを読む）", () => {
+    const trace: string[] = [];
+    const bridge: McpBridge = { command: [], register: () => void trace.push("register"), open: () => ({ env: {}, close: () => {} }) };
+    const { d, spec } = mk(homeOf(), { bridge });
+    d.start(spec({ tools: [] }), host()).close();
+    expect(trace).toEqual(["register"]);
   });
 });
 
