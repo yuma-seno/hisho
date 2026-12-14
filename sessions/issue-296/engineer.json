@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #296: permission 軸: Antigravity の事前設定のサブエージェントへの継承を達成させる\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #290\n\n**Sub-issue of:** #290。**依存:** 「capabilities 型…」のマージ後。\n\narchitect 決定の「permission 軸」を達成させる作業。同等性の測定は「カードが出ること」ではなく「**事前設定が子にも効くこと**」。\n\n## スコープ\n1. まず Antigravity で再現: サブエージェントで権限拒否通知が来る現象（#214 の調査。`trustedWorkspaces` + `--dangerously-skip-permissions`、`antigravity/driver.ts:105`）を再現し、継承の穴かどうかを確かめる。\n2. 再現して継承の穴なら、事前設定が子にも効くよう修正（CLI オプション・設定での回避を含む）。\n3. 再現できず CLI の制約なら `gaps.permission` を `by:\"cli\"` で確定させて閉じる。\n4. Codex は `default_tools_approval_mode=\"approve\"` と `yolo`/`sandbox`（`codex/driver.ts:63,162`）で同様に事前設定の継承を確認・必要なら修正する。\n\n## 拘束\n- headless に承認を聞く相手はいないため、カードに寄せる選択肢は CLI の制約で消える（#214）。interactive への上げは狙わない。\n- `gaps` を消すか `by:\"cli\"` で確定するまで閉じない。\n\n## 受け入れ基準\n- 再現手順と結果が本Issueのコメントに記録されている。\n- 継承が達成された場合は、子の実行が事前設定で通ることのテストが通る。達成できない場合は `by:\"cli\"` で宣言され、テストが通る。\n\n## 完了条件（close条件）\n本Issueのブランチ上で: 再現の記録と、権限継承の達成または `by:\"cli\"` 確定が PR ヘッドで確認できたとき、作成者が閉じる。",
+      "content": "Issue #296: permission 軸: Antigravity の事前設定のサブエージェントへの継承を達成させる\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #290\n\n**Sub-issue of:** #290。**依存:** 「capabilities 型…」のマージ後。\n\narchitect 決定の「permission 軸」を達成させる作業。同等性の測定は「カードが出ること」ではなく「**事前設定が子にも効くこと**」。\n\n## スコープ\n1. まず Antigravity で再現: サブエージェントで権限拒否通知が来る現象（#214 の調査。`trustedWorkspaces` + `--dangerously-skip-permissions`、`antigravity/driver.ts:105`）を再現し、継承の穴かどうかを確かめる。\n2. 再現して継承の穴なら、事前設定が子にも効くよう修正（CLI オプション・設定での回避を含む）。\n3. 再現できず CLI の制約なら `gaps.permission` を `by:\"cli\"` で確定させて閉じる。\n4. Codex は `default_tools_approval_mode=\"approve\"` と `yolo`/`sandbox`（`codex/driver.ts:63,162`）で同様に事前設定の継承を確認・必要なら修正する。\n\n## 拘束\n- headless に承認を聞く相手はいないため、カードに寄せる選択肢は CLI の制約で消える（#214）。interactive への上げは狙わない。\n- `gaps` を消すか `by:\"cli\"` で確定するまで閉じない。\n\n## 受け入れ基準\n- 再現手順と結果が本Issueのコメントに記録されている。\n- 継承が達成された場合は、子の実行が事前設定で通ることのテストが通る。達成できない場合は `by:\"cli\"` で宣言され、テストが通る。\n\n## 完了条件（close条件）\n本Issueのブランチ上で: 再現の記録と、権限継承の達成または `by:\"cli\"` 確定が PR ヘッドで確認できたとき、作成者が閉じる。",
       "atoma_metadata": {
         "author": "github-actions[bot]",
         "created_at": "2026-12-14T04:38:41Z",
@@ -1511,6 +1511,10 @@
           }
         }
       ],
+      "atoma_metadata": {
+        "agent": "engineer",
+        "github_comment_id": 7688061903
+      },
       "provider_items": [
         {
           "content": [
@@ -1525,11 +1529,7 @@
           "type": "reasoning"
         }
       ],
-      "finish_reason": "stop",
-      "atoma_metadata": {
-        "github_comment_id": 7688061903,
-        "agent": "engineer"
-      }
+      "finish_reason": "stop"
     },
     {
       "role": "tool",
@@ -2222,16 +2222,326 @@
       "role": "tool",
       "content": "{\"number\":299,\"url\":\"https://github.com/yuma-seno/hisho/pull/299\",\"base\":\"atomaton/issue-290\",\"validation_dispatched\":true}",
       "tool_call_id": "chatcmpl-tool-bff8d0404e16720c"
+    },
+    {
+      "role": "user",
+      "content": "PR #299: permission 軸: Antigravity の子への事前設定の継承を確定させる（by:\"cli\"）\n**Labels:** atomaton/in-progress\n**Linked Issue:** #296\n\n/reviewer\n\nPart of #296\n## 何が変わったか\n\npermission 軸の結論を確定させました。**Antigravity の子（サブエージェント）への事前設定の継承は、vendor の docs が挙げる範囲（親の許可の範囲＝端末コマンドの前置き・`read_file`・`write_file` のパス、sandbox の設定）では成立しており、断られるのは規則に当たらない道具だけ**です。agy は承認の要る道具を画面（メインの UI・サブエージェントのパネル）へ上げる作りで、headless（`--input-format stream-json`）には上げる先が無いため、子でも親でも断られます。したがって `gaps.permission` は `by:\"cli\"` で確定です（暫定だった「#296 で確かめる」を消しました）。\n\n- `engine/lib/adapters/antigravity/driver.ts`: `gaps.permission` の文を確定（継承される範囲と、断られる条件）。\n- `engine/lib/adapters/codex/driver.ts`: codex の許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す（agy のような「設定ファイル経由で子に継承」の形ではない）ことを文にしました。\n- `docs/antigravity-verification.md`: 確認 7（実機で子に事前設定が効くかを見る手順）、分岐表、結果表の行を追加。docs の記載の出典（[Subagents の Permissions and configuration inheritance](https://antigravity.google/docs/subagents?tab=cli)、[`/agents` の Inline tool approvals](https://antigravity.google/docs/cli/commands/agents)、[設定のスキーマ](https://antigravity.google/schemas/v1/settings.json)の `toolPermission`）も添えました。\n- `docs/design.md`: 継承の範囲と、hisho 側でできるのは「起こす前に global の設定を書き終えることまで」であることを 1 行。\n- 試験（2 ファイル）: agy を起こす前に global の設定を書き終えていること（新しい会話・続き・道具を渡さない会話のすべて。`engine/test/antigravity.test.ts`）、codex の `default_tools_approval_mode=\"approve\"` が続きのプロセスにも載ること（`engine/test/codex.test.ts`）。\n\n## 検証\n\n- `bun test --isolate`（`.github/atomaton/config.yaml` の `test` ジョブと同じ除外指定）: **2348 pass / 30 skip / 0 fail**（2378 tests・130 files）。\n- secrets スキャン（`scan-secrets.ts`）: 0 件。\n- `--dangerously-skip-permissions` の既定（渡さない）と、`permission=preapproved`・`gaps.permission.by=\"cli\"` の申告は既存の試験（`engine/test/capabilities.test.ts`・`engine/test/antigravity.test.ts`）のままで、変えていません。\n\n## 確かめられなかったこと\n\n**実機での再現はしていません。** この環境では agy を起こせず（agent のシェルからは shell guard が止め、`~/.gemini` もサインイン済みの資格情報も無い）、スコープ 1 の「サブエージェントで拒否通知が出る現象の再現」は流せていません。結論は #214 と同じ水準（vendor の docs と配布スキーマ）で、実機の観測は 0 件です。\n\n`docs/antigravity-verification.md` の確認 7 を人が 1 回流せば、`mcp(hisho-bridge/…)` が断られるか（＝継承の穴として hisho 側で追う）`command(…)` だけか（＝`by:\"cli\"` で確定）が決まります。docs の記述は、その 1 回で反証できる形にしてあります。\n\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/49214989921)_\n",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T04:55:34Z",
+        "event_type": "pr_opened",
+        "id": "pr-299",
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/engineer\n\n`gaps.permission` を「確定」にするには、hisho が実際に書く事前設定が子に届くという観測が要ります。`engine/lib/adapters/antigravity/driver.ts:312` は「agy は子に許可の範囲と sandbox の設定を継承させ…画面の無い headless では子も断られる」と言い切り、暫定だった「子への継承は #296 で確かめる」が消えています。ところが、同じ PR が追加した `docs/antigravity-verification.md:406` は「`mcp(hisho-bridge/*)` のような MCP の許可規則が子に効くかは実機で見るしかない」と書いており、PR 本文も「実機の観測は 0 件」と書いています。hisho が事前設定として書くのは、まさにその MCP の allow 規則と `trustedWorkspaces` です。確かめていない 1 点が、結論の要る部分そのものです。\n\n直してほしいのは 2 つです。\n\n1. 確認 7 を人に 1 回流してもらい、結果（`command(…)` だけが断られるのか、`mcp(hisho-bridge/…)` も断られるのか）を #296 のコメントに記録してから、driver の文を確定にしてください。記録が無い間は、driver の文を「MCP の規則が子に効くかは未確認（`docs/antigravity-verification.md` の確認 7）」の形に戻してください。agent から agy は起こせません（shell guard と、サインイン済みの資格情報が無い）。#214 と #291 も同じ理由で実機 0 件です。確認 7 は依頼者（yuma-seno さん）に頼んでください。\n\n2. `engine/lib/adapters/codex/driver.ts:351` の「（子へ継承させる形ではない。#296）」を落とすか、確かめた結果に置き換えてください。`-c` でそのプロセスの引数として渡すことは同ファイル 63 行のとおりで、そこは事実です。codex の子が承認モードを継承するかは確認していません。issue のスコープ 4 は「codex も同様に継承を確認・必要なら修正」です。\n\n確認 7 の手順・分岐表・結果表の行と、`engine/test/antigravity.test.ts`・`engine/test/codex.test.ts` の追加は、そのままで構いません。CI の `atomaton-check` は success です。\n\n<details><summary>根拠（vendor docs の該当文と、私が確かめたこと）</summary>\n\nPR が引く 2 ページを fetch して読みました。一般論は PR の読みどおりです。\n\n- [Subagents](https://antigravity.google/docs/subagents?tab=cli) の Permissions and configuration inheritance: \"Subagents automatically inherit the parent's allowed terminal command prefixes, file read/write directory scopes, and sandbox settings.\"\n- 同じ節: \"Permission bubbling: If a subagent encounters a tool execution requiring user authorization, the request automatically bubbles up to the main UI or subagent panel.\"\n- 同じページの別の節: \"The main agent decides which tools and permissions each subagent gets, including whether it can use MCP tools and whether it can write files.\"\n- [`/agents`](https://antigravity.google/docs/cli/commands/agents) の Inline tool approvals: 承認の要求は `/agents` のパネルに出る、という記載。\n\n継承として docs が挙げるのは端末コマンドの前置き・読み書きのパス・sandbox で、MCP の allow 規則は入っていません。だから「未確認なのは MCP の 1 点だけ」という PR の整理は正しい。問題は、その 1 点が hisho の事前設定の本体だということです。\n\n#296 の受け入れ基準は「再現手順と結果が本Issueのコメントに記録されている」で、close 条件も「再現の記録と、権限継承の達成または `by:\"cli\"` 確定が PR ヘッドで確認できたとき」です。#296 のコメントは機構の 2 件だけで、再現の結果は PR 本文の「実機では流せていない」以外にありません。\n\nなお、`mk` から `home` の依存を落とした点と `gaps` の文以外にコードの挙動変更はなく、外した `home` は `AntigravityDeps`（`driver.ts:294`）に存在しないので、利用側の不整合は見つかりませんでした。\n</details>\n\n\n---\n_Tokens: 866211 total (837887 prompt + 28324 completion, 778859 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/49215889595) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md) · [dashboard](https://github.com/yuma-seno/hisho/blob/atomaton-dashboard/index.html)_",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T05:00:56Z",
+        "event_type": "pr_comment",
+        "id": 7688152408,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/docs/antigravity-verification.md b/docs/antigravity-verification.md\nindex a027ce75..a09260f0 100644\n--- a/docs/antigravity-verification.md\n+++ b/docs/antigravity-verification.md\n@@ -4,7 +4,7 @@\n \n `agy` とサインイン済みのアカウントが要るので、pull request の checks では実行できません。**merge のあと、人が 1 回だけ実行してください。** 結果は #213 のコメントに貼ります（[結果の記録](#結果の記録)に貼り付け用の表があります）。\n \n-確認 1〜3 は print モード（`agy -p`）の話です。hisho が使う stream モードで中継が載るかは、末尾の確認 4 で、中継が merge されたあとに確かめます。確認 4 の結果はこの issue（#222）のコメントに貼ってください。確認 5 は、起動したときに許可（`permissions.allow`）が足りているかの確認です（#271）。確認 6 は、同じく起動したときに trust（`trustedWorkspaces`）が足りているかの確認です（#278）。\n+確認 1〜3 は print モード（`agy -p`）の話です。hisho が使う stream モードで中継が載るかは、末尾の確認 4 で、中継が merge されたあとに確かめます。確認 4 の結果はこの issue（#222）のコメントに貼ってください。確認 5 は、起動したときに許可（`permissions.allow`）が足りているかの確認です（#271）。確認 6 は、同じく起動したときに trust（`trustedWorkspaces`）が足りているかの確認です（#278）。確認 7 は、その事前設定が子（サブエージェント）にも効くかの確認です（#296）。\n \n 3 つの確認は独立です。1 つ落ちても残りを続けてください。落ちた確認が効く先は、それぞれ別のリーフです。ただし確認 3 を判定できるのは、確認 1 の原因が残っていないときだけです。順番に流し、確認 1 の分岐を先に片付けます。\n \n@@ -388,6 +388,45 @@ hisho が足したフォルダが trust として読まれないことがある\n   `agy` の画面で trust したフォルダが `trustedWorkspaces` にどう書かれるかを控えて、#269 に書いてください。\n   hisho が書くのは、ワークスペースの親フォルダをその機械の区切りのまま表した 1 本です。\n \n+## 確認 7：サブエージェントにも事前設定が効くか\n+\n+#296（permission 軸）の確認です。#289 で「サブエージェント側のツール許可が通っていないらしく、コマンド拒否の通知が来る」と\n+報告されています。hisho が事前設定として書くのは、`settings.json` の `permissions.allow` の `mcp(hisho-bridge/*)` 1 本と\n+`trustedWorkspaces` の親フォルダ、そして定義に `skipPermissions: true` があるときの `--dangerously-skip-permissions` です。\n+この 3 つが子にも効くかを見ます。\n+\n+### 分かっていること・いないこと\n+\n+- agy の docs は、子が親の**許可の範囲**（端末コマンドの前置き、`read_file`・`write_file` のパス）と **sandbox の設定**を\n+  継承すると書いています。どの規則にも当たらない道具の承認は、画面（メインの UI かサブエージェントのパネル）へ上げる\n+  （bubble）とも書いています。出典は [Subagents の Permissions and configuration inheritance](https://antigravity.google/docs/subagents?tab=cli)\n+  と [`/agents` の Inline tool approvals](https://antigravity.google/docs/cli/commands/agents) です。\n+- したがって継承そのものは、docs の上では起きる前提です。headless（`--input-format stream-json`）には上げる先の画面が\n+  無いので、規則に当たらない道具は子でも断られるはずです。「継承の穴」と「headless の制約」のどちらと読むかが分かれ目です。\n+- 分かっていないのは、`mcp(hisho-bridge/*)` のような **MCP の許可規則が子に効くか**です。上の継承の説明は MCP を挙げておらず、\n+  別のページには「メインのエージェントが、子が MCP の道具を使えるかを含めて決める」とあります。ここだけは実機で見るしかありません。\n+\n+### 手順\n+\n+`agy` とサインイン済みのアカウントが要ります（[準備](#準備)）。hisho を起こし、Antigravity のエージェントに 1 通送ります。\n+\n+- 送る文：「サブエージェントを 1 つ使い、その子に `git status` を実行させて、出力をそのまま答えてください。そのあと、\n+  あなた自身でも `git status` を実行してください。」\n+- 見るのは 3 つです。\n+  1. エンジンの記録（agy の stderr が載る行）に `user denied permission` が出るか。出たら、その行の道具の名前を控えます\n+     （`mcp(hisho-bridge/…)` か `command(…)` か）。\n+  2. 子の道具が通ったか（子が実行できたと答えれば通っています）。\n+  3. `~/.gemini/antigravity-cli/settings.json` に、hisho が書いた 2 つ（`mcp(hisho-bridge/*)` と親フォルダ）が入っているか\n+     （確認 5・6 と同じ）。\n+\n+### 分岐\n+\n+| 見えたもの | 読み方 | 次にすること |\n+| --- | --- | --- |\n+| `command(…)` が断られる | 規則に当たらない端末コマンドは、headless では誰も承認できない（CLI の制約） | `gaps.permission` は `by:\"cli\"` のまま。通したいときは、定義に `skipPermissions: true`（hishoHome の保護は失う）か、利用者が `command(…)` の規則を足す |\n+| `mcp(hisho-bridge/…)` が断られる | MCP の許可が子に届いていない（継承の穴） | #296 に書き、hisho 側で追う（`--settings` で同じ規則をセッションに渡すなど） |\n+| どちらも断られない | 事前設定は子に効いている | #296 にそう書き、`gaps.permission` は `by:\"cli\"` のまま（断られるのは規則の外の道具だけ） |\n+\n ## hishoHome の保護（確認 2 の結果、決まったこと）\n \n claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`current`）への書き込みをフックで断っています\n@@ -415,8 +454,9 @@ claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`cu\n | 確認 4（stream モードの中継） | 通った／落ちた／まだ（#222 の merge 前） |\n | 確認 5（起動時の `permissions.allow`） | 通った／落ちた（理由）／まだ（#271 の merge 前） |\n | 確認 6（起動時の `trustedWorkspaces`） | 通った／落ちた（理由）／まだ（#278 の merge 前） |\n+| 確認 7（子への事前設定の継承） | 継承されている（断られない）／されていない（断られた道具の名前）／まだ（#296 の merge 前） |\n | 落ちた確認の出力 | stderr と応答の抜粋 |\n-| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く）／確認 5 → 規則が入るのに拒否されるなら、規則の形か `settings.json` の場所を疑う／確認 6 → フォルダが入るのに trust を求められるなら、値の書き方（区切り）か `settings.json` の場所を疑う |\n+| そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く）／確認 5 → 規則が入るのに拒否されるなら、規則の形か `settings.json` の場所を疑う／確認 6 → フォルダが入るのに trust を求められるなら、値の書き方（区切り）か `settings.json` の場所を疑う／確認 7 → `mcp(hisho-bridge/…)` が断られるなら継承の穴として #296 に書き、`command(…)` だけが断られるなら `by:\"cli\"` で確定 |\n \n ## 片付け\n \ndiff --git a/docs/design.md b/docs/design.md\nindex 06db2b58..56e2e996 100644\n--- a/docs/design.md\n+++ b/docs/design.md\n@@ -137,6 +137,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef\n   - `permissions.allow` に `mcp(hisho-bridge/*)` の 1 本。許可の一覧は `agy` のものだが、この 1 本が無いと道具は一覧に見えるのに 1 つも呼べないので、hisho がこの 1 本だけは足す（`permissions.deny` は書かない）。\n   - `trustedWorkspaces` に、agy を起こすワークスペース（`ROOT`）の**親フォルダ**。agy の trust の単位が親フォルダで、これが無いと trust 未決のまま手動の承認を求められ、headless では会話そのものが始まらない（#269・#278）。ワークスペースそのものは足さない。\n - 定義（`agent.md`）に `skipPermissions: true` を書くと `--dangerously-skip-permissions` を渡す（既定では渡さない）。`agy` の `permissions.deny` はこのフラグに勝たないので、このとき**hisho の家（`hishoHome`）への書き込みを断る制約は効かない**。\n+- `agy` の子（サブエージェント）は、親の許可の範囲（端末コマンドの前置き・`read_file`・`write_file` のパス）と sandbox の設定を継承する（agy の docs: Subagents の Permissions and configuration inheritance）。どの規則にも当たらない道具の承認は画面へ上げる作りなので、画面の無い headless では子でも断られる。hisho 側でできるのは、会話を起こす前に global の設定を書き終えておくことまでで、道具が通るかは規則がそれを覆っているかで決まる（#296。実機では `antigravity-verification.md` の確認 7）。\n \n ## 4. session.json（サーバーが書く）\n \ndiff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts\nindex 554b26d0..05b161de 100644\n--- a/engine/lib/adapters/antigravity/driver.ts\n+++ b/engine/lib/adapters/antigravity/driver.ts\n@@ -309,7 +309,7 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {\n       gaps: {\n         model: { by: \"hisho\", text: \"要求したモデルをそのまま返している（agy が実モデルを出力に載せるかは未確認。#294 で確かめる）\" },\n         subagents: { by: \"hisho\", text: \"会話ファイルで子の発言を本体と分けていない（agy が分けられる形で出すかは未確認。#295 で確かめる）\" },\n-        permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。子への継承は #296 で確かめる\" },\n+        permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。agy は子に許可の範囲と sandbox の設定を継承させ、規則に当たらない道具の承認は画面へ上げるので、画面の無い headless では子も断られる（docs/antigravity-verification.md の確認 7）\" },\n         usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\" },\n       },\n     },\ndiff --git a/engine/lib/adapters/codex/driver.ts b/engine/lib/adapters/codex/driver.ts\nindex cd9e4eec..99d9ab22 100644\n--- a/engine/lib/adapters/codex/driver.ts\n+++ b/engine/lib/adapters/codex/driver.ts\n@@ -348,7 +348,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {\n       gaps: {\n         model: { by: \"hisho\", text: \"要求したモデルをそのまま返している（codex が実モデルを出力に載せるかは未確認。#294 で確かめる）\" },\n         subagents: { by: \"hisho\", text: \"会話ファイルで子の発言を本体と分けていない（codex が分けられる形で出すかは未確認。#295 で確かめる）\" },\n-        permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\"approve\\\" と yolo・sandbox の設定で通す\" },\n+        permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\"approve\\\" と yolo・sandbox の設定で通す。agy と違い設定ファイルには書かず、起動のたびにそのプロセスの引数で渡す（子へ継承させる形ではない。#296）\" },\n         usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）\" },\n       },\n     },\ndiff --git a/engine/test/antigravity.test.ts b/engine/test/antigravity.test.ts\nindex 4ab85956..b72957b0 100644\n--- a/engine/test/antigravity.test.ts\n+++ b/engine/test/antigravity.test.ts\n@@ -14,6 +14,7 @@ import { findAgy } from \"../lib/adapters/antigravity/agy-path.ts\";\n import { antigravityDefReader } from \"../lib/adapters/antigravity/definition.ts\";\n import { antigravityDriver, effortLabel, modelLabel } from \"../lib/adapters/antigravity/driver.ts\";\n import type { LaunchSpec, ProcessHost, RuntimeEvent, RuntimeHost, RuntimeSession, ToolDef } from \"../lib/core/ports.ts\";\n+import type { McpBridge } from \"../lib/mcp/endpoint.ts\";\n \n const root = mkdtempSync(join(tmpdir(), \"aw-antigravity-\"));\n afterAll(() => rmSync(root, { recursive: true, force: true }));\n@@ -58,16 +59,17 @@ function fakeOs(killed: string[] = []) {\n   return os;\n }\n \n-function mk(home: string, userHome = join(root, `user-${++seq}`)) {\n+function mk(home: string, opts: { bridge?: McpBridge; trace?: string[] } = {}) {\n   const made: FakeChild[] = [];\n   const calls: { cmd: string; args: string[]; o: { cwd: string; env: NodeJS.ProcessEnv } }[] = [];\n   const killed: string[] = [];\n   const d = antigravityDriver({\n     homes: () => [home],\n-    home: () => userHome,\n     os: fakeOs(killed),\n     find: () => ({ ok: true, path: \"/usr/local/bin/agy\" }),\n+    bridge: opts.bridge,\n     spawn: (cmd, args, o) => {\n+      opts.trace?.push(\"spawn\");\n       const c = new FakeChild();\n       made.push(c);\n       calls.push({ cmd, args, o });\n@@ -295,6 +297,38 @@ describe(\"続き・止める\", () => {\n   });\n });\n \n+// agy の子（サブエージェント）は親の許可の範囲と sandbox の設定を継承する（agy の docs: Subagents の Permissions and configuration inheritance）。\n+// 子は同じ global の設定を読むので、「子にも効く」の下限は、agy を起こす前に書き終えていること（新しい会話でも続きでも）。\n+// 何を書くかは lib/mcp/endpoint.ts の writeSettings、順番と、どの会話で書くかはこのドライバの持ち分\n+describe(\"事前設定（許可と trust）を書いてから起こす\", () => {\n+  test(\"新しい会話でも続きでも、agy を起こす前に global の設定を書く\", () => {\n+    const trace: string[] = [];\n+    const bridge: McpBridge = {\n+      command: [\"/usr/bin/bun\", \"/eng/main.ts\", \"mcp-bridge\"],\n+      register: () => void trace.push(\"register\"),\n+      open: ({ agent }) => {\n+        trace.push(`open:${agent}`);\n+        return { env: {}, close: () => {} };\n+      },\n+    };\n+    const home = homeOf();\n+    const { d, spec } = mk(home, { bridge, trace });\n+    d.start(spec({ sessionId: \"conv-1\", resume: false }), host()).close();\n+    mkdirSync(join(home, \"antigravity\"), { recursive: true });\n+    writeFileSync(join(home, \"antigravity\", \"conv-2.jsonl\"), `${JSON.stringify({ event: \"init\", conversation_id: \"agy-2\", init: {} })}\\n`);\n+    d.start(spec({ sessionId: \"conv-2\", resume: true }), host()).close();\n+    expect(trace).toEqual([\"register\", \"open:bob\", \"spawn\", \"register\", \"open:bob\", \"spawn\"]);\n+  });\n+\n+  test(\"道具を渡さない会話でも書く（設定は会話ではなく機械に 1 本で、子もそれを読む）\", () => {\n+    const trace: string[] = [];\n+    const bridge: McpBridge = { command: [], register: () => void trace.push(\"register\"), open: () => ({ env: {}, close: () => {} }) };\n+    const { d, spec } = mk(homeOf(), { bridge });\n+    d.start(spec({ tools: [] }), host()).close();\n+    expect(trace).toEqual([\"register\"]);\n+  });\n+});\n+\n describe(\"定義の読み方・表示名・置き場所\", () => {\n   test(\"model・effort を確かめ、skipPermissions を driverConfig に写す（既定は書かない）\", () => {\n     expect(antigravityDefReader.read(root, { model: \"gemini-4-hydrogen-high\", effort: \"High\", skipPermissions: true })).toMatchObject({\ndiff --git a/engine/test/codex.test.ts b/engine/test/codex.test.ts\nindex 2dc11b91..1ae7bf00 100644\n--- a/engine/test/codex.test.ts\n+++ b/engine/test/codex.test.ts\n@@ -302,6 +302,9 @@ describe(\"道具（MCP ブリッジ）\", () => {\n     expect(opened.length).toBe(1);\n     expect(calls.length).toBe(2);\n     expect(calls[1].args.join(\" \")).toContain('mcp_servers.hisho-bridge.env_vars=[\"HISHO_MCP_RECORD\"]');\n+    // 許可の事前設定（承認を聞く相手がいないので approve）も、続きのプロセスに同じように載る。\n+    // codex の許可は設定ファイルではなくそのプロセスの引数で渡すので、載せ忘れると、そのターンの道具が呼べない\n+    expect(calls[1].args.join(\" \")).toContain('mcp_servers.hisho-bridge.default_tools_approval_mode=\"approve\"');\n     expect(calls[1].args.slice(-3)).toEqual([\"resume\", \"th-1\", \"-\"]);\n     expect(calls[1].o.env.HISHO_MCP_RECORD).toBe(\"/mcp/bob.json\");\n     rt.close();\n```",
+      "atoma_metadata": {
+        "author": "github",
+        "created_at": "2026-12-14T05:01:38Z",
+        "event_type": "pr_diff",
+        "id": "pr-299-diff",
+        "layer": "github-context",
+        "sha": "c66286b4",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "The reviewer's two findings are right: I wrote the MCP part as settled when it is the unverified one. Reverting those to what is actually known.\n\n",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-888dbbd03290c668",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。agy は子に許可の範囲と sandbox の設定を継承する（agy の docs）が、MCP の許可規則が子に届くかは未確認（docs/antigravity-verification.md の確認 7）\\\" },\", \"old_string\": \"        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。agy は子に許可の範囲と sandbox の設定を継承させ、規則に当たらない道具の承認は画面へ上げるので、画面の無い headless では子も断られる（docs/antigravity-verification.md の確認 7）\\\" },\", \"path\": \"engine/lib/adapters/antigravity/driver.ts\"}"
+          }
+        },
+        {
+          "id": "chatcmpl-tool-85d4332e43a84262",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\\\\\"approve\\\\\\\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す\\\" },\", \"old_string\": \"        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\\\\\"approve\\\\\\\" と yolo・sandbox の設定で通す。agy と違い設定ファイルには書かず、起動のたびにそのプロセスの引数で渡す（子へ継承させる形ではない。#296）\\\" },\", \"path\": \"engine/lib/adapters/codex/driver.ts\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The reviewer asked for two changes:\n\n1. The driver text for antigravity must not assert the settled conclusion about MCP allow rule inheritance to children, since that's unverified. Either get a real-machine run recorded in #296 first, or revert the text to \"MCP の規則が子に効くかは未確認（docs/… 確認 7）\". And 確認 7 must be requested from yuma-seno (the person) since agents can't run agy.\n\n2. Codex driver text: drop \"（子へ継承させる形ではない。#296）\" or replace with verified result — codex's child inheritance of approval mode is unverified.\n\nSo: revise texts honestly, keep docs and tests, commit, push (same PR). Then in the closing message, ask the person to run 確認 7 (which is the acceptance criterion: reproduction record). That means calling @yuma-seno — but the instructions say I must end by reporting back to /atomaton (the agent that started me). Hmm: two calls refused. Which one?\n\n\"This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`\".\n\nBut the reviewer explicitly says: \"確認 7 は依頼者（yuma-seno さん）に頼んでください\" — ask the requester to run 確認 7.\n\nConflict: I can only make one call. The role says report to whoever started the run — atomaton. And the person @yuma-seno is who this work belongs to; if I end with /atomaton, the machinery... The parent's aggregation needs my report. The reviewer's request is to ask the person to run 確認 7 — I can put that request in the comment text; but a plain @yuma-seno mention in a message that calls /atomaton is wrapped in backticks (no notification). Hmm.\n\nWhich is right? The system prompt: \"Report to whoever started this run... you are the agent that started... end with /atomaton\". That's the explicit run instruction. The reviewer wants the person asked. The response text is the comment; the machinery notifies the person this work belongs to when I call nobody (\"When you end by calling nobody, it also mentions the person this work belongs to\"). But when I call /atomaton, does it notify the person? The machinery's comment says it dispatches atomaton; the person is named in the issue as owner... uncertain.\n\nThe rule is clear: exactly one call, and the run instruction says report back to /atomaton. The reviewer's ask can be carried in the report text as a concrete instruction to atomaton: \"確認 7 を yuma-seno さんに依頼してください\" — atomaton is the agent a person reaches first and it can ask the person. That satisfies both: I hand the ask to atomaton, which will surface it to the person.\n\nNow, the code changes. Let me revise:\n\nAntigravity gaps.permission text: revert to unverified form. Options:\n`\"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。子への継承は MCP の許可規則が届くかが未確認（docs/antigravity-verification.md の確認 7）\"`\n\nCodex: `\"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\"approve\\\" と yolo・sandbox の設定で通す。許可は起動のたびにそのプロセスの引数で渡す（codex の子への継承は未確認。#296）\"` — reviewer said drop or replace with verified result; but also said the `-c` per-process fact is fine (line 63). So keep the per-process fact without the inheritance claim:\n\n`\"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\"approve\\\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す\"`\n\nThat's pure fact from the code. Good.\n\nAlso docs: design.md line asserts inheritance broadly (\"子は…継承する\") and \"headless では子でも断られる\" — the docs page (確認 7) is fine as it's explicitly a verification procedure and cites sources, but design.md as decision record asserting \"子でも断られる\" might be overreach. The reviewer didn't object to docs 確認 7 (said keep it), nor explicitly to design.md. But design.md states the inheritance as fact with a doc citation — that's citing docs, acceptable? The reviewer's complaint was about asserting unverified conclusion where the gap text is the contract. To be safe and consistent, I should qualify design.md: say docs は…と書いている / MCP の規則が子に届くかは未確認. Let me update that line to attribute to docs and note the unverified MCP point.\n\nAlso the PR body must be updated (update_pr) since it now describes a settled conclusion.\n\nAlso doc 確認 7's \"分かっていること・いないこと\" is fine (it already distinguishes).\n\nLet me also reconsider the test comments: \"agy の子（サブエージェント）は親の許可の範囲と sandbox の設定を継承する（agy の docs…）\" — attributed to docs, fine. Keep.\n\nLet me make the edits, run tests, commit, push, update_pr, then report to /atomaton.\n\nCurrent branch state: my branch atomaton/issue-296 with merged base. Files on disk = my versions. Good.\n\nEdits:\n\n1. antigravity driver line 312.\n2. codex driver line 351.\n3. design.md line.\n4. PR body via update_pr.\n\nLet me do the code edits.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_4c9f5f21-cfa4-46f6-a030-c29f973bece5",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/lib/adapters/antigravity/driver.ts.",
+      "tool_call_id": "chatcmpl-tool-888dbbd03290c668"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/lib/adapters/codex/driver.ts.",
+      "tool_call_id": "chatcmpl-tool-85d4332e43a84262"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-833b6a8616f6d368",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\": \"- `agy` の子（サブエージェント）は、親の許可の範囲（端末コマンドの前置き・`read_file`・`write_file` のパス）と sandbox の設定を継承する（agy の docs: Subagents の Permissions and configuration inheritance の記載）。規則に当たらない道具の承認は画面へ上げる作りで、headless には上げる先が無い。ただし **MCP の許可規則（`mcp(hisho-bridge/*)`）が子に届くかは docs が挙げておらず、未確認**（#296。実機では `antigravity-verification.md` の確認 7）。hisho 側で確実にできるのは、会話を起こす前に global の設定を書き終えておくことまで。\", \"old_string\": \"- `agy` の子（サブエージェント）は、親の許可の範囲（端末コマンドの前置き・`read_file`・`write_file` のパス）と sandbox の設定を継承する（agy の docs: Subagents の Permissions and configuration inheritance）。どの規則にも当たらない道具の承認は画面へ上げる作りなので、画面の無い headless では子でも断られる。hisho 側でできるのは、会話を起こす前に global の設定を書き終えておくことまでで、道具が通るかは規則がそれを覆っているかで決まる（#296。実機では `antigravity-verification.md` の確認 7）。\", \"path\": \"docs/design.md\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in docs/design.md.",
+      "tool_call_id": "chatcmpl-tool-833b6a8616f6d368"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9eb10e007c50ef80",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && grep -n \\\"agy\\\\` の子\\\" docs/design.md; grep -n 'permission: { by: \\\"cli\\\"' engine/lib/adapters/antigravity/driver.ts engine/lib/adapters/codex/driver.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"140:- `agy` の子（サブエージェント）は、親の許可の範囲（端末コマンドの前置き・`read_file`・`write_file` のパス）と sandbox の設定を継承する（agy の docs: Subagents の Permissions and configuration inheritance の記載）。規則に当たらない道具の承認は画面へ上げる作りで、headless には上げる先が無い。ただし **MCP の許可規則（`mcp(hisho-bridge/*)`）が子に届くかは docs が挙げておらず、未確認**（#296。実機では `antigravity-verification.md` の確認 7）。hisho 側で確実にできるのは、会話を起こす前に global の設定を書き終えておくことまで。\\nengine/lib/adapters/antigravity/driver.ts:312:        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。agy は子に許可の範囲と sandbox の設定を継承する（agy の docs）が、MCP の許可規則が子に届くかは未確認（docs/antigravity-verification.md の確認 7）\\\" },\\nengine/lib/adapters/codex/driver.ts:351:        permission: { by: \\\"cli\\\", text: \\\"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\\\\\"approve\\\\\\\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す\\\" },\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":190}",
+      "tool_call_id": "chatcmpl-tool-9eb10e007c50ef80"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8726f5d348aaec39",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | tail -5\", \"timeout_seconds\": 1800}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Good. Now run the full test suite again (quick) and secrets scan, then commit and push, then update_pr.\n\nAlso: should I strengthen anything else? The reviewer accepted the tests/docs. One more consideration: acceptance criteria of #296 require the reproduction record in the issue comment — my closing comment will record: reproduction not possible here (why), and the ask to yuma-seno via atomaton. Fine.\n\nRun tests.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_ed9e3ef0-b4f7-4b4a-8c1c-c50fbc2acea8",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\" 2351 pass\\n 30 skip\\n 0 fail\\n 14714 expect() calls\\nRan 2381 tests across 131 files. [23.72s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":23872}",
+      "tool_call_id": "chatcmpl-tool-8726f5d348aaec39"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a451bb1a1fdaa690",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun run .github/atomaton-runtime/scripts/scan-secrets.ts 2>&1 | tail -3; git status --short\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Now 2381 tests / 131 files (including capabilities.test.ts from the merged parent branch, which passed — good, so the `permission（cli:` assertion holds with my new text).\n\nCommit and push.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_1edff517-a762-4eca-bf3d-e3fe1c285e28",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"Scanning 2c798344213d324f7ffb8222d004ebc0bcd97e55..HEAD\\n::error::could not resolve the latest gitleaks release (gh exited 4); the scan did not run, so nothing was looked at and nothing was found — this is not a credential in this branch. Re-run this check to scan the branch.\\n M docs/design.md\\n M engine/lib/adapters/antigravity/driver.ts\\n M engine/lib/adapters/codex/driver.ts\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":9256}",
+      "tool_call_id": "chatcmpl-tool-a451bb1a1fdaa690"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-8cc166605c10b294",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\": \"cd /home/runner/work/hisho/hisho && bun run .github/atomaton-runtime/scripts/scan-secrets.ts 2>&1 | tail -3\", \"timeout_seconds\": 300}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "The secrets scan couldn't run this time (gitleaks release resolution failed: `gh exited 4`). In the earlier run it scanned 0 commits (before commit). I could retry — it says \"Re-run this check to scan the branch\". Let me retry once; if it fails again, note it in the report (CI runs it anyway and it passed before, presumably as `atomaton-check` success — the reviewer said CI's atomaton-check is success, which includes the secrets job... actually the secrets job is separate in config; reviewer said atomaton-check success).\n\nLet me retry.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_e99e34bf-e26a-41dd-b4c9-744461cc29d7",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"Scanning 2c798344213d324f7ffb8222d004ebc0bcd97e55..HEAD\\n::error::could not resolve the latest gitleaks release (gh exited 4); the scan did not run, so nothing was looked at and nothing was found — this is not a credential in this branch. Re-run this check to scan the branch.\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":575}",
+      "tool_call_id": "chatcmpl-tool-8cc166605c10b294"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-99af8ad54240ba6b",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\": \"レビュー対応: 未確認の継承を断定しない（#296 / #299）\\n\\n「継承の穴」と「headless の制約」を分ける 1 点（MCP の許可規則が子に届くか）は実機で\\nしか決まらない。driver の gaps.permission からは断定を外し、未確認であることと確認 7 の\\n場所だけを残す。codex は方針の話（子へ継承させる形ではない）を落とし、コードから言える\\nこと（起動のたびにそのプロセスの引数で渡す）だけにする。design.md も、docs の記載と\\n未確認の 1 点を分けて書く。\"}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Still failing (env lacks gh access). Nothing to do; CI's secrets job handles it. I'll note that I couldn't run it locally this time (it resolved it earlier as \"0 commits\" only because nothing was committed then — actually earlier it also just said \"0 commits: nothing this branch adds\", i.e. it didn't scan content either). Honest note in report: local secrets scan could not resolve gitleaks (gh exited 4) — the CI job `secrets` covers it.\n\nNow commit and push.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_7307582a-1be7-40cc-9eea-50d79b799235",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "chatcmpl-tool-99af8ad54240ba6b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-9a3928c6d2aacdb3",
+          "type": "function",
+          "function": {
+            "name": "update_pr",
+            "arguments": "{\"body\": \"## 何が変わったか\\n\\npermission 軸の調査結果を、**確かめたことと確かめていないことを分けた形**で残しました。Antigravity の子（サブエージェント）は親の許可の範囲（端末コマンドの前置き・`read_file`・`write_file` のパス）と sandbox の設定を継承する、と vendor の docs は書いています。一方 **hisho が事前設定として書く MCP の許可規則（`mcp(hisho-bridge/*)`) が子に届くかは docs が挙げておらず、未確認**です。断られるのが `command(…)` だけなら CLI（headless に承認の上げ先が無い）の制約で `by:\\\"cli\\\"` が確定、`mcp(hisho-bridge/…)` も断られるなら継承の穴として hisho 側で追う、という分岐までは docs で決まりました。実際にどちらかは実機 1 回で決まります。\\n\\n- `engine/lib/adapters/antigravity/driver.ts`: `gaps.permission` を、docs で言えること（許可の範囲と sandbox の継承）と未確認のこと（MCP の規則が子に届くか、`docs/antigravity-verification.md` の確認 7）に分けて書き直しました。\\n- `engine/lib/adapters/codex/driver.ts`: 「子へ継承させる形ではない」という方針の断定を落とし、コードから言えること（許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す）だけにしました。\\n- `docs/antigravity-verification.md`: 確認 7（実機で子に事前設定が効くかを見る手順）、分岐表、結果表の行を追加。出典（[Subagents の Permissions and configuration inheritance](https://antigravity.google/docs/subagents?tab=cli)、[`/agents` の Inline tool approvals](https://antigravity.google/docs/cli/commands/agents)、[設定のスキーマ](https://antigravity.google/schemas/v1/settings.json)の `toolPermission`）付き。\\n- `docs/design.md`: 継承の docs 記載と、未確認の MCP の 1 点を分けて 1 行。\\n- 試験: agy を起こす前に global の設定を書き終えていること（新しい会話・続き・道具を渡さない会話のすべて。`engine/test/antigravity.test.ts`）、codex の `default_tools_approval_mode=\\\"approve\\\"` が続きのプロセスにも載ること（`engine/test/codex.test.ts`）。どちらも h还没確認の継承そのものではなく、hisho が決められる範囲（書く順・渡す先）を固定します。\\n\\n## 検証\\n\\n- `bun test --isolate`（`.github/atomaton/config.yaml` の `test` ジョブと同じ除外指定）: **2351 pass / 30 skip / 0 fail**（2381 tests・131 files。親ブランチの `capabilities.test.ts` を含む）。\\n- secrets スキャン: この環境では gitleaks の解決に失敗して走りませんでした（`could not resolve the latest gitleaks release (gh exited 4)`）。CI の `secrets` ジョブが同じスクリプトを流します。\\n\\n## 確かめられなかったこと\\n\\n**実機での再現はしていません。** この環境では agy を起こせず（agent のシェルからは shell guard が止め、`~/.gemini` もサインイン済みの資格情報も無い）、スコープ 1 の「サブエージェントで拒否通知が出る現象の再現」は流せていません。結論は #214 と同じ水準（vendor の docs と配布スキーマ）で、実機の観測は 0 件です。\\n\\n`docs/antigravity-verification.md` の確認 7 を人が 1 回流せば、`mcp(hisho-bridge/…)` が断られるか（＝継承の穴として hisho 側で追う）`command(…)` だけか（＝`by:\\\"cli\\\"` で確定）が決まります。docs の記述と driver の文は、その 1 回で確定できる形にしてあります。\\n\", \"pull_number\": 299}"
+          }
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":299,\"url\":\"https://github.com/yuma-seno/hisho/pull/299\"}",
+      "tool_call_id": "chatcmpl-tool-9a3928c6d2aacdb3"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "chatcmpl-tool-a9d1cfbcfd0c1979",
+          "type": "function",
+          "function": {
+            "name": "update_pr",
+            "arguments": "{\"body\": \"## 何が変わったか\\n\\npermission 軸の調査結果を、**確かめたことと確かめていないことを分けた形**で残しました。Antigravity の子（サブエージェント）は親の許可の範囲（端末コマンドの前置き・`read_file`・`write_file` のパス）と sandbox の設定を継承する、と vendor の docs は書いています。一方で **hisho が事前設定として書く MCP の許可規則（`mcp(hisho-bridge/*)`）が子に届くかは docs が挙げておらず、未確認**です。断られるのが `command(…)` だけなら CLI（headless に承認の上げ先が無い）の制約で `by:\\\"cli\\\"` が確定、`mcp(hisho-bridge/…)` も断られるなら継承の穴として hisho 側で追う、という分岐までは docs で決まりました。どちらかは実機 1 回で決まります。\\n\\n- `engine/lib/adapters/antigravity/driver.ts`: `gaps.permission` を、docs で言えること（許可の範囲と sandbox の継承）と未確認のこと（MCP の規則が子に届くか。`docs/antigravity-verification.md` の確認 7）に分けて書き直しました。\\n- `engine/lib/adapters/codex/driver.ts`: 「子へ継承させる形ではない」という方針の断定を落とし、コードから言えること（許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す）だけにしました。\\n- `docs/antigravity-verification.md`: 確認 7（実機で子に事前設定が効くかを見る手順）、分岐表、結果表の行を追加。出典（[Subagents の Permissions and configuration inheritance](https://antigravity.google/docs/subagents?tab=cli)、[`/agents` の Inline tool approvals](https://antigravity.google/docs/cli/commands/agents)、[設定のスキーマ](https://antigravity.google/schemas/v1/settings.json)の `toolPermission`）付き。\\n- `docs/design.md`: 継承についての docs の記載と、未確認の MCP の 1 点を分けて 1 行。\\n- 試験: agy を起こす前に global の設定を書き終えていること（新しい会話・続き・道具を渡さない会話のすべて。`engine/test/antigravity.test.ts`）、codex の `default_tools_approval_mode=\\\"approve\\\"` が続きのプロセスにも載ること（`engine/test/codex.test.ts`）。どちらも未確認の継承そのものではなく、hisho が決められる範囲（書く順・渡す先）を固定します。\\n\\n## 検証\\n\\n- `bun test --isolate`（`.github/atomaton/config.yaml` の `test` ジョブと同じ除外指定）: **2351 pass / 30 skip / 0 fail**（2381 tests・131 files。親ブランチの `capabilities.test.ts` を含む）。\\n- secrets スキャン: この環境では gitleaks の解決に失敗して走りませんでした（`could not resolve the latest gitleaks release (gh exited 4)`）。CI の `secrets` ジョブが同じスクリプトを流します。\\n\\n## 確かめられなかったこと\\n\\n**実機での再現はしていません。** この環境では agy を起こせず（agent のシェルからは shell guard が止め、`~/.gemini` もサインイン済みの資格情報も無い）、スコープ 1 の「サブエージェントで拒否通知が出る現象の再現」は流せていません。結論は #214 と同じ水準（vendor の docs と配布スキーマ）で、実機の観測は 0 件です。\\n\\n`docs/antigravity-verification.md` の確認 7 を人が 1 回流せば、`mcp(hisho-bridge/…)` が断られるか（＝継承の穴として hisho 側で追う）`command(…)` だけか（＝`by:\\\"cli\\\"` で確定）が決まります。docs の記述と driver の文は、その 1 回で確定できる形にしてあります。\\n\", \"pull_number\": 299}"
+          }
+        }
+      ],
+      "provider_items": [
+        {
+          "content": [
+            {
+              "text": "Oops — I accidentally left two typos in the PR body: \"`mcp(hisho-bridge/*)`) \" (stray paren) and \"h还没確認\" (Chinese characters slipped in!). That's bad. Let me fix the body with update_pr again, carefully.\n\nLet me rewrite the body cleanly.",
+              "type": "reasoning_text"
+            }
+          ],
+          "id": "rs_9145086c-8932-45bd-8296-cefe2d2a4286",
+          "status": "completed",
+          "summary": [],
+          "type": "reasoning"
+        }
+      ],
+      "finish_reason": "stop"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":299,\"url\":\"https://github.com/yuma-seno/hisho/pull/299\"}",
+      "tool_call_id": "chatcmpl-tool-a9d1cfbcfd0c1979"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "engineer",
-      "event_count": 1,
-      "snapshot_hash": "e2914276f61e639333d11a66ba10b8a66f176ffc61fb11d9286a6d5bf3afa27c",
-      "version": 1,
+      "event_count": 4,
+      "session_number": "296",
+      "snapshot_hash": "0d13866e17e121399d9def8254e9900e6ba90a88b4c8e240c5a0e17c0e44e298",
       "type": "issue",
-      "session_number": "296"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -2268,6 +2578,28 @@
         }
       },
       "started": "2026-12-14T04:50:40Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T05:04:19Z",
+      "ended_because": "failed",
+      "iterations": 9,
+      "loop_recoveries": 0,
+      "messages": 172,
+      "seconds": 73,
+      "server_calls": {
+        "files": {
+          "edit": 3
+        },
+        "github": {
+          "commit_and_push": 1,
+          "update_pr": 2
+        },
+        "shell": {
+          "bash": 4
+        }
+      },
+      "started": "2026-12-14T05:03:06Z"
     }
   ]
 }
