@@ -374,7 +374,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
       gaps: {
         model: { by: "hisho", text: "読み取りの実装は入れた（codex 自身の控えの turn_context を読む。rollout.ts）が、codex exec が控えにモデルを残すことを実機で確かめていない（docs/codex-verification.md の確認 4）。確かめられれば actual に上げる" },
         permission: { by: "cli", text: "headless には承認を聞く相手がいないので、default_tools_approval_mode=\"approve\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す" },
-        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）" },
+        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（turn.completed.usage の input_tokens・output_tokens・cached_input_tokens・reasoning_output_tokens。利用枠は報告しない）" },
       },
     },
     preflight() {

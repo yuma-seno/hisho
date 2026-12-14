@@ -254,7 +254,7 @@ export function resumeAgents(): boolean {
 // ---------------- 利用枠 ----------------
 
 // 動いている会話の実行体が渡す利用枠（5 分ごとに取る）。枠の id・label・並びは実行体が決める（Claude Code は 5 時間・週間・モデルごとの週）。
-// 画面（usage.js）は windows をそのまま並べる。利用枠を持たない実行体（Codex・Antigravity）は windows が空で返る。
+// 画面（usage.js）は windows をそのまま並べる。利用枠を持たない実行体（Codex。Antigravity も、agy が `agy -p /usage` に答えるのに hisho がまだ取っていない）は windows が空で返る。
 // 推移のグラフ（spend.ts の limits）には、five_hour・seven_day の id の枠だけを控える（その id を持つ実行体の分だけ）
 export let usage: { at: string; windows?: UsageWindow[]; error?: string } | null = null;
 let usageAt = 0;
@@ -264,7 +264,8 @@ export async function refreshUsage(force = false) {
   const rt = s?.rt;
   if (!rt) return;
   if (!rt.usage) {
-    // 利用枠を持たない実行体（Codex・Antigravity）。「取れなかった」ではなく「枠が無い」と分かる形にしておく（変わらないなら触らない）
+    // 利用枠を持たない実行体（Codex・Antigravity）。「取れなかった」ではなく「枠が無い」と分かる形にしておく（変わらないなら触らない）。
+    // 画面はこのとき「まだ取れていません」ではなく、誰も報告しないことを書く（web/caps.ts の quotaNoteOf）
     if (usage?.windows?.length !== 0) (usage = { at: new Date().toISOString(), windows: [] }), changed();
     return;
   }

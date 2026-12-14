@@ -467,6 +467,67 @@ agy --model gemini-4-hydrogen-high -p /model
   違えば、指定したモデルを答えています（その会話に限らず使えるかは、`/model` を会話の途中で切り替えて確かめます）。
 - 結果は #294 に貼ってください。会話ごとのモデルが答えると分かったら、`gaps.model` を `by:"hisho"` に戻し、`actual` に上げるかは #294 で決めます。
 
+## 確認 9：使用量（`result.usage` と、利用枠の `/usage`）
+
+#313（使用量の推移・内訳が見えない）の確認です。#291 は「実機の `result` の形と `usageOf` の鍵名がずれていて、
+`turnEnd` に usage が付かない」という**条件付きの仮説**を残しました。実機で測った結果、**この仮説は成り立ちません**。
+
+### 測ったこと（1.5.30・Linux）
+
+`-p`（1 ターン）でも `--input-format stream-json`（複数ターン）でも、1 ターンごとに `result` が 1 行出て、
+その `usage` は**会話ごとの累計**です。
+
+```sh
+agy -p "say hi" --output-format stream-json | grep '"event":"result"'
+```
+
+1 ターン目と 2 ターン目（同じプロセス。2 通目は stdin の `user` イベントで送る）:
+
+```json
+{"event":"result","result":{"conversation_id":"…","status":"SUCCESS","response":"hello\n","duration_seconds":0.0175,"num_turns":1,"usage":{"input_tokens":400,"output_tokens":34,"thinking_tokens":12,"cache_read_tokens":800,"total_tokens":434}}}
+{"event":"result","result":{"conversation_id":"…","status":"SUCCESS","response":"hello\n","duration_seconds":5.0155,"num_turns":2,"usage":{"input_tokens":800,"output_tokens":68,"thinking_tokens":24,"cache_read_tokens":1600,"total_tokens":868}}}
+```
+
+プロセスを閉じて `--conversation <id>` で再開すると、累計は**続きから**増えます（3・4 ターン目で 1200・1600）。
+鍵は `input_tokens`・`output_tokens`・`thinking_tokens`・`cache_read_tokens`・`total_tokens` の 5 つで、
+`input_tokens` は `cache_read_tokens` を**含みません**（`total_tokens` も同じ）。
+
+### ここから決まること
+
+- `engine/lib/adapters/antigravity/driver.ts` の `usageOf` は、この 5 つの鍵をそのまま読み、`cumulative: true` で写します。
+  **鍵名も累計の扱いも実機と一致しており、直す所はありません**（#291 の最小差分の見当は外れ）。
+- 集計（`engine/lib/app/spend.ts` の `recordUsage`）は累計の差を取るので、再開を挟んでも二重に数えません。
+  試験は `engine/test/antigravity.test.ts`（実機の行をそのまま流す）と `engine/test/spend.test.ts`（4 ターン分の累計）にあります。
+
+### 利用枠（5 時間・週間）
+
+`agy` は利用枠も答えます（hisho はまだ取っていません。`usage` の口は Claude Code だけ）。
+
+```sh
+agy -p "/usage" --output-format json          # 1 つの JSON
+agy -p "/usage" --output-format stream-json   # command_result と result の 2 行
+```
+
+サインインしていないと `Error: Please sign in to view account usage`、LLM ゲートウェイ経由だと
+`no quota summary is available for this account` で、`data.groups` は空のままでした。
+
+```json
+{"conversation_id":"","status":"SUCCESS","response":"","duration_seconds":0,"num_turns":0,"usage":{…},"command":{"name":"usage","data":{"groups":[]}}}
+```
+
+### アカウントのある実機で控えてほしいこと
+
+`groups` の中身（枠の名前・割合・戻る時刻の鍵）は、サインインしたアカウントでしか出ません。次を実行して、
+`groups` の 1 要素をそのまま貼ってください（個人の情報が入るなら、鍵の名前と形だけ分かれば足ります）。
+
+```sh
+agy -p "/usage" --output-format json | python3 -m json.tool
+```
+
+形が分かれば、`usage()` の口を Antigravity にも実装して、推移のグラフ（5 時間・週間の線）と「いま」の枠を
+Claude Code と同じように出せます。それまでは、画面は「利用枠を報告する実行体が動いていない」と出します
+（`engine/lib/web/caps.ts` の `quotaNoteOf`）。
+
 ## hishoHome の保護（確認 2 の結果、決まったこと）
 
 claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`current`）への書き込みをフックで断っています
@@ -496,6 +557,7 @@ claude-code の経路は、版のフォルダ（`hishoHome` の `versions`・`cu
 | 確認 6（起動時の `trustedWorkspaces`） | 通った／落ちた（理由）／まだ（#278 の merge 前） |
 | 確認 7（子への事前設定の継承） | 継承されている（断られない）／されていない（断られた道具の名前）／まだ（#296 の merge 前） |
 | 確認 8（`agy -p /model` の出力・任意） | 控えた（出力と、会話ごとのモデルか既定か）／実施しない |
+| 確認 9（使用量） | `result.usage` の 5 つの鍵と、会話ごとの累計（実測済み。1.5.30）／`/usage` の `groups` の中身（アカウントのある実機で控える） |
 | 落ちた確認の出力 | stderr と応答の抜粋 |
 | そこから決まること | 確認 1 → print モードが MCP を読まないと確定したときだけリーフ 3 の設計やり直し／確認 2 → フラグを既定にしない・「hishoHome 保護なし」／確認 3 → global 登録／確認 4 → 橋に繋がらなければ中継は成立しない（#222 にそう書く）／確認 5 → 規則が入るのに拒否されるなら、規則の形か `settings.json` の場所を疑う／確認 6 → フォルダが入るのに trust を求められるなら、値の書き方（区切り）か `settings.json` の場所を疑う／確認 7 → `mcp(hisho-bridge/…)` が断られるなら継承の穴として #296 に書き、`command(…)` だけが断られるなら `by:"cli"` で確定／確認 8 → 会話ごとのモデルを答えるなら `gaps.model` を `by:"hisho"` に戻してよい（#294） |
 

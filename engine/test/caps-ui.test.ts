@@ -13,7 +13,7 @@ import { codexDefReader } from "../lib/adapters/codex/definition.ts";
 import { codexDriver } from "../lib/adapters/codex/driver.ts";
 import { registerDriver } from "../lib/app/session.ts";
 import type { ProcessHost } from "../lib/core/ports.ts";
-import { capsOf, runtimesWire, weightNoteOf } from "../lib/web/caps.ts";
+import { capsOf, quotaNoteOf, runtimesWire, weightNoteOf } from "../lib/web/caps.ts";
 import { sessionsMsg } from "../lib/web/view.ts";
 
 const os: ProcessHost = { detached: true, tagEnv: () => ({}), group: () => ({ add: () => true, kill() {} }), killTree() {}, cmdlineOf: () => "" };
@@ -118,5 +118,21 @@ describe("使用量の内訳の重み（cost の有無）", () => {
     const usage = src("public/js/usage.js");
     expect(usage).toContain("${D.weightNote}");
     expect(usage).toContain("利用枠の情報がありません");
+  });
+});
+
+describe("利用枠（5 時間・週間）を報告する実行体が動いているか", () => {
+  test("報告できるときは何も足さない（今までどおり枠の線を出す）", () => {
+    expect(quotaNoteOf(true)).toBe("");
+  });
+  test("報告できないときは、溜まらないことを書く（「まだ取れていません」「起動し直したあとから溜まります」の代わり）", () => {
+    expect(quotaNoteOf(false)).toContain("利用枠（5 時間・週間）を報告する実行体が動いていない");
+    expect(quotaNoteOf(false)).toContain("トークン数だけ");
+  });
+  test("空の枠に出す文は、画面ではなくサーバーが決める（画面は D.quotaNote をそのまま出す）", () => {
+    const usage = src("public/js/usage.js");
+    expect(usage).toContain("D?.quotaNote ||");
+    // 嘘になる 2 つの文は、quotaNote が無いときだけ出る（報告する実行体が動いているとき）
+    expect(usage).toMatch(/note\(D\?\.quotaNote \|\| "まだ控えがありません（起動し直したあとから溜まります）"\)/);
   });
 });

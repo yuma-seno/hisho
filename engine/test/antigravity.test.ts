@@ -41,6 +41,10 @@ class FakeChild {
   emit(line: object) {
     this.stdout.write(`${JSON.stringify(line)}\n`);
   }
+  // 実機が返した行を、組み直さずにそのまま流す（鍵の綴りまで固定するため）
+  emitRaw(line: string) {
+    this.stdout.write(`${line}\n`);
+  }
   exit(code: number | null = 0) {
     for (const f of this.closes) f(code);
   }
@@ -148,6 +152,39 @@ describe("起こす・送る・出来事に訳す", () => {
       { t: "taken", ids: ["d-1"] },
       { t: "turnEnd", ok: true, ids: ["d-1"], usage: { cumulative: true, byModel: { "gemini-4-hydrogen-high": { input: 10, output: 4, cacheRead: 3, cacheWrite: 0, reasoning: 2 } } } },
       { t: "state", busy: false },
+    ]);
+    rt.close();
+  });
+
+  // 実機の agy 1.5.30 が返した result の行（`agy -p "say hi" --output-format stream-json` の出力そのまま。値だけ 2 ターン分）。
+  // usage の鍵の綴りと「会話ごとの累計」が、こちらの読み方（usageOf）と一致することを固定する。
+  // #291 の「鍵名が実機とずれていて usage が落ちる」という仮説は、この行で否定された（docs/antigravity-verification.md の確認 9）
+  const REAL_RESULT_1 =
+    '{"event":"result","result":{"conversation_id":"agy-1","status":"SUCCESS","response":"hello\\n","duration_seconds":0.017524276,"num_turns":1,"usage":{"input_tokens":400,"output_tokens":34,"thinking_tokens":12,"cache_read_tokens":800,"total_tokens":434}}}';
+  const REAL_RESULT_2 =
+    '{"event":"result","result":{"conversation_id":"agy-1","status":"SUCCESS","response":"hello\\n","duration_seconds":5.015540889,"num_turns":2,"usage":{"input_tokens":800,"output_tokens":68,"thinking_tokens":24,"cache_read_tokens":1600,"total_tokens":868}}}';
+
+  test("実機 agy 1.5.30 の result をそのまま読む：usage の鍵が合い、会話ごとの累計として写る", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "1+1", fromHuman: true });
+    const child = made[0];
+    child.emit({ event: "init", conversation_id: "agy-1", init: {} });
+    child.emit(userStep(0));
+    child.emitRaw(REAL_RESULT_1);
+    rt.send({ id: "d-2", text: "もう一度", fromHuman: true });
+    child.emit(userStep(2));
+    child.emitRaw(REAL_RESULT_2);
+    // 2 ターン目の turnEnd が来たら止める（来ない場合に待ち続けない）
+    const all: RuntimeEvent[] = [];
+    for await (const e of rt.events) {
+      all.push(e);
+      if (all.filter((x) => x.t === "turnEnd").length === 2) break;
+    }
+    const got = all.filter((e) => e.t === "turnEnd");
+    expect(got).toEqual([
+      { t: "turnEnd", ok: true, ids: ["d-1"], usage: { cumulative: true, byModel: { "gemini-4-hydrogen-high": { input: 400, output: 34, cacheRead: 800, cacheWrite: 0, reasoning: 12 } } } },
+      { t: "turnEnd", ok: true, ids: ["d-2"], usage: { cumulative: true, byModel: { "gemini-4-hydrogen-high": { input: 800, output: 68, cacheRead: 1600, cacheWrite: 0, reasoning: 24 } } } },
     ]);
     rt.close();
   });
