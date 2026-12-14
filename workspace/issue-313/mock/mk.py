@@ -69,7 +69,7 @@ def rows_block(expr_rows, empty_text, name_of):
 
 # ---------------- base ----------------
 if variant == "base":
-    s0 = rep(head, UI_OLD, UI_OLD + MOCK)
+    s0 = rep(head, UI_OLD, UI_OLD + MOCK).replace("atText(S.usage)", "atText(MOCK ? MOCK_USAGE : S.usage)")
     s0 = s0.replace("  const u = S.usage;\n  const wins = winsOf(u);", "  const u = MOCK ? MOCK_USAGE : S.usage;\n  const wins = winsOf(u);")
     p.write_text(s0)
     print("base: ok")
@@ -77,6 +77,7 @@ if variant == "base":
 
 s = head
 s = rep(s, UI_OLD, UI_OLD + MOCK)
+s = s.replace("atText(S.usage)", "atText(MOCK ? MOCK_USAGE : S.usage)")
 
 # ---------------- A：軸をタブ列の右に（両方のタブで同じ軸を見る）----------------
 if variant == "a":
@@ -163,6 +164,35 @@ function breakTab() {
 """
     )
     s = replace_fn(s, "nowTab", "// ---------------- 推移 ----------------", now)
+
+# ---------------- B'：いまは利用枠＋エージェントのまま、実行体を独立タブに ----------------
+if variant == "b2":
+    s = rep(
+        s,
+        TABS_OLD,
+        """  const tabs = h("div", { class: "tabs", role: "tablist" }, ...[["now", "いま"], ["rt", "実行体"], ["trend", "推移"]].map(([k, name]) => h("button", { type: "button", role: "tab", class: ui.tab === k ? "on" : "", "aria-selected": String(ui.tab === k), text: name, onclick: () => ((ui.tab = k), render()) })));""",
+    )
+    s = rep(
+        s,
+        'body.append(...(ui.tab === "now" ? nowTab() : trendTab(drawnW)).filter(Boolean));',
+        'body.append(...(ui.tab === "now" ? nowTab() : ui.tab === "rt" ? rtTab() : trendTab(drawnW)).filter(Boolean));',
+    )
+    s = s.replace("  const u = S.usage;\n  const wins = winsOf(u);", "  const u = MOCK ? MOCK_USAGE : S.usage;\n  const wins = winsOf(u);")
+    s = s.replace(WEIGHT_NOTE.replace("  out.push(note(`${late ? `${late} から数えている・` : \"\"}全体に対する割合（${D.weightNote}。サブエージェントの分は呼んだエージェントに入る）`));", ""), "")
+    # いまタブから実行体の節を外す（実行体は独立したタブで見る）
+    i = s.index("  // 実行体（動かしている CLI のツール）ごとの割合")
+    j = s.index("  return out;\n}", i)
+    s = s[:i] + s[j:]
+    s = s.replace("  out.push(note(`${late ? `${late} から数えている・` : \"\"}全体に対する割合（${D.weightNote}。サブエージェントの分は呼んだエージェントに入る）`));", "  out.push(note(NOTE_AG));")
+    rtt = (
+        "// 実行体（どのツールが使ったか）。エージェントをまたいだ合計を、期間を選んで見る\nfunction rtTab() {\n  const out = [h(\"div\", { class: \"u-right\" }, "
+        + SPAN_SEG
+        + ")];\n  out.unshift(sub(\"実行体ごと\"));\n  if (!D) return [...out, loading()];\n"
+        + rows_block("D.runtimeRows ?? []", "この間に使った実行体はありません", "r.runtime")
+        + "  out.push(note(NOTE_RT));\n  return out;\n}\n\n"
+    )
+    k = s.index("// ---------------- 推移 ----------------")
+    s = s[:k] + rtt + s[k:]
 
 # ---------------- C：1 枚に積む（色は実行体。切り替えなし）----------------
 if variant == "c":
