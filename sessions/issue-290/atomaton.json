@@ -77,12 +77,12 @@
           }
         }
       ],
-      "reasoning_content": "Create sub-issues per the architect decision: task 1 (types/declarations/validation/test), task 2 (UI), task 3a model reporting investigation+impl, 3b subagent separation investigation+impl, 3c permission inheritance, 3d usage waits on #291. Tasks 3a-3c dependent on 1 and 2? They depend on types (task 1) and UI (task 2) for the display parts. But each can be cut as separate children; launch task 1 now, keep others pending until 1 lands? Task 2 depends on task 1. So launch task 1 only; keep 2,3 pending.\n\nClose conditions needed in each body. Branch: children branch from parent's branch (#290's branch).\n\nLet me create 5 sub-issues, then launch task 1.",
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7687779788,
-        "agent": "atomaton"
-      }
+        "agent": "atomaton",
+        "github_comment_id": 7687779788
+      },
+      "reasoning_content": "Create sub-issues per the architect decision: task 1 (types/declarations/validation/test), task 2 (UI), task 3a model reporting investigation+impl, 3b subagent separation investigation+impl, 3c permission inheritance, 3d usage waits on #291. Tasks 3a-3c dependent on 1 and 2? They depend on types (task 1) and UI (task 2) for the display parts. But each can be cut as separate children; launch task 1 now, keep others pending until 1 lands? Task 2 depends on task 1. So launch task 1 only; keep 2,3 pending.\n\nClose conditions needed in each body. Branch: children branch from parent's branch (#290's branch).\n\nLet me create 5 sub-issues, then launch task 1.",
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
@@ -127,16 +127,69 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#292→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_8979316ffced44af9eeb3cce"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #292**\n\n#292 の受け入れ基準は、マージされた PR #297（親ブランチ `atomaton/issue-290`）のヘッドで 3 点とも満たされています。\n\n- **tsc・既存テストが通る**: CI の `bun test --isolate` は success（レビューの報告）。同じ除外指定での私の実行も 2349 pass / 30 skip / 0 fail（2379 tests・131 files）でした。`tsc` はリポジトリに `tsconfig.json` が無く CI のチェックにも入っていないため、`bun x tsc --noEmit --strict --skipLibCheck` を変更 8 ファイルに流し、出たのは変更前から在る 3 件（`engine/lib/os/proc.ts:106`、`delivery.test.ts:124`・`delivery-settle.test.ts:85` の `hishoHome`）だけで、差分由来の型エラーはありません。\n- **`registerDriver` が理由なしの非最上位宣言を拒否する**: `engine/test/capabilities.test.ts:71` が、4 軸ぶんの理由欠落を断ること・理由が別の軸にしか無ければその軸の分だけ断ること・断った実行体は登録されないことを確かめています（`registerDriver` は `drivers.set` より前に投げます）。\n- **3 ドライバが検査を通り、軸と gaps がログに出る**: 同じ試験が 3 実行体を最小の依存で組んで登録を通し、`[実行体] <id>: model=… usage=tokens:…/cost:… / 未達 …（by: 理由）` の 1 行まで確かめています。\n\n完了条件の 2 点目（`view.ts`・`state.js`・各アダプタの動作コードに差分がない）も満たしています。差分は 8 ファイルで、アダプタ側は `capabilities` ブロックの追加だけ、`view.ts`・`state.js` は無変更です。\n\n確かめていないことが 1 つ残ります。実機起動時に `[実行体]` の 3 行が出ることは、テストが `registerDriver` を直接呼んでおり `boot/wire.ts` 経由の起動を起こしていないため、人の目での確認が要ります（gaps.model・gaps.subagents の `by:\"hisho\"` も、CLI の出力を見る #294・#295 で確定する暫定です）。\n\nLinked pull requests:\n- #297 実行体の capabilities を必須にし、登録時に未達の理由を確かめる（挙動変更なし） (done)\n\n</details>",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T04:47:59Z",
+        "event_type": "issue_comment",
+        "id": 7687936289,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #292). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-14T04:48:06Z",
+        "event_type": "issue_comment",
+        "id": 7687938399,
+        "layer": "github-context",
+        "source": "github"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "content": "#292 が完了したので、依存が満たされた #293〜296 をまとめて起動します。",
+      "tool_calls": [
+        {
+          "id": "call_34d56e8f82b64afbab70060d",
+          "type": "function",
+          "function": {
+            "name": "launch_sub_agent",
+            "arguments": "{\"tasks\":[{\"agent\": \"engineer\", \"issue\": 293}, {\"agent\": \"engineer\", \"issue\": 294}, {\"agent\": \"engineer\", \"issue\": 295}, {\"agent\": \"engineer\", \"issue\": 296}]}"
+          }
+        }
+      ],
+      "reasoning_content": "#292 done; siblings #293–296 now unblocked (they depend on #292's merge). Launch them all now.",
+      "finish_reason": "tool_calls",
+      "atoma_metadata": {
+        "github_comment_id": 7687965278,
+        "agent": "atomaton"
+      }
+    },
+    {
+      "role": "tool",
+      "content": "{\"dispatched\":[\"#293→engineer\",\"#294→engineer\",\"#295→engineer\",\"#296→engineer\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
+      "tool_call_id": "call_34d56e8f82b64afbab70060d"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 2,
-      "snapshot_hash": "c0a98e9d696da8cb6db1e8f835a6397a0d92f3eb9af1e8066d0028a0af9d755f",
-      "version": 1,
+      "event_count": 4,
+      "session_number": "290",
+      "snapshot_hash": "879041513cea7fe152fda018d6fbc532695ec12a0ea23941e1c73b02685a0bad",
       "type": "issue",
-      "session_number": "290"
+      "version": 1
     }
   },
   "atoma_runs": [
@@ -157,6 +210,21 @@
         }
       },
       "started": "2026-12-14T04:37:29Z"
+    },
+    {
+      "compactions": 0,
+      "ended": "2026-12-14T04:49:44Z",
+      "ended_because": "completed",
+      "iterations": 1,
+      "loop_recoveries": 0,
+      "messages": 17,
+      "seconds": 30,
+      "server_calls": {
+        "atomaton": {
+          "launch_sub_agent": 1
+        }
+      },
+      "started": "2026-12-14T04:49:14Z"
     }
   ]
 }
