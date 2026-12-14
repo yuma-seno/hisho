@@ -8,12 +8,15 @@
 // 道具の使い方（toolInstructions）は、橋が MCP の instructions として返す。プラグイン（LaunchSpec.toolKits の根）は渡さない
 // （codex にプラグインの口は無い。どれがどの実行体かは app/tool-kits.ts の toolRouteOf）。
 import { spawn } from "node:child_process";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from "../../core/ports.ts";
 import { SERVER_NAME, type BridgeHandle, type McpBridge } from "../../mcp/endpoint.ts";
 import { findCodex, type CodexResult } from "./codex-path.ts";
 
 import { EFFORTS, MODEL_RE, type CodexConfig } from "./definition.ts";
+import { modelInRollout } from "./rollout.ts";
 import { appendLine, findTranscript, newReadState, readTranscript as readConv, seenInTranscript, threadIn, transcriptIn, type ReadState } from "./transcript.ts";
 
 // ---------------- 子のプロセス（試験で差し替える） ----------------
@@ -78,6 +81,7 @@ class CodexSession implements RuntimeSession {
   private turnDone = false; // 今のプロセスがターンの終わりを出した
   private errText = "";
   private connected = false;
+  private rolloutLogged = false; // 控えから実モデルを読めなかったことを、この会話で 1 行だけ残した
   private path: string;
   private thread = ""; // 続きに渡す codex の thread_id
   private cfg: CodexConfig;
@@ -92,6 +96,7 @@ class CodexSession implements RuntimeSession {
     private os: ProcessHost,
     private find: () => CodexResult,
     bring: McpBridge | undefined,
+    private sessions: () => string, // codex 自身の控え（~/.codex/sessions）の置き場所。実モデルをここから読む
   ) {
     this.path = transcriptIn(spec.agentHome, spec.sessionId ?? "");
     this.procs = os.group(spec.agent);
@@ -317,38 +322,57 @@ class CodexSession implements RuntimeSession {
     this.turnDone = true;
     const ids = [...this.turn, ...(extraIds ?? [])];
     this.turn = [];
-    const u = ok ? usageOf(usage, this.spec.model ?? "codex") : undefined;
+    // 控えから実モデルが読めたら、要求値ではなくそれを画面と使用量の鍵に使う（turnEnd より先に出す）
+    const model = ok ? this.actualModel() : "";
+    if (model) this.emit({ t: "model", model });
+    const u = ok ? usageOf(usage, model || this.spec.model || "codex") : undefined;
     this.emit({ t: "turnEnd", ok, ...(message ? { message } : {}), ...(u ? { usage: u } : {}), ...(ids.length ? { ids } : {}) });
     // 続けて書いたもの（次のターンの配送）が残っていれば、まだ手すきではない
     if (!this.queue.length) this.emit({ t: "state", busy: false });
+  }
+
+  // 実際に走ったモデル。codex exec --json のイベントには実モデルが無いので、codex 自身の控えを thread_id で引く。
+  // 読めなければ空を返し、呼び側は要求したモデルのまま動く（無言縮退。ログは会話ごとに 1 行まで）
+  private actualModel(): string {
+    if (!this.thread) return ""; // 控えは thread_id で探す（まだ thread.started が来ていない）
+    const model = modelInRollout(this.sessions(), this.thread);
+    if (model) return model;
+    if (!this.rolloutLogged) {
+      this.rolloutLogged = true;
+      this.host.log("codex の控えから実モデルを読めないので、要求したモデルのまま報告する（docs/codex-verification.md の確認 4）");
+    }
+    return "";
   }
 }
 
 // ---------------- ドライバー ----------------
 
 // エージェントの家（会話ファイルを探す順）と OS の口は組み立てる側（boot）が渡す。
-// bridge は、この会話の道具を見せるエンジン側の端点（lib/mcp/endpoint.ts）。渡さなければ道具の中継はしない
-export type CodexDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => CodexResult; bridge?: McpBridge };
+// bridge は、この会話の道具を見せるエンジン側の端点（lib/mcp/endpoint.ts）。渡さなければ道具の中継はしない。
+// sessions は codex 自身の控えの置き場所（既定 ~/.codex/sessions）。実モデルはそこからしか読めない
+export type CodexDeps = { homes: () => string[]; os: ProcessHost; spawn?: SpawnFn; find?: () => CodexResult; bridge?: McpBridge; sessions?: () => string };
 
 export function codexDriver(deps: CodexDeps): RuntimeDriver {
   const rawSpawn: SpawnFn = deps.spawn ?? ((cmd, args, o) => spawn(cmd, args, o));
   // 本体が JS のときは node で起こす（Windows の npm shim から引いた bin/codex.js など）
   const spawnFn: Spawner = (launch, args, o) => (launch.node ? rawSpawn(launch.node, [launch.path, ...args], o) : rawSpawn(launch.path, args, o));
   const find = deps.find ?? (() => findCodex());
+  const sessions = deps.sessions ?? (() => join(homedir(), ".codex", "sessions"));
   const reads = new Map<string, ReadState>(); // 会話 ID ごとの読み進み（バイト位置）
   const pathOf = (id: string) => findTranscript(deps.homes(), id);
   return {
     id: "codex",
     // 子の発言は codex exec の出力に載らない（親の thread の item だけが出る）ので、会話表示には混ざらない。
     // 分ける処理は要らない（transcript.ts の itemOf の注記）。model は codex exec --json のイベントに実モデルが無く
-    // （ソースで確認。この環境に codex は無く実行はしていない）、ロールアウトの TurnContextItem にしか残らない。ほかの軸の理由は gaps のとおり
+    // （ソースで確認。この環境に codex は無く実行はしていない）、codex 自身の控えの turn_context にだけ残る。アダプタはそれを読む
+    // （rollout.ts）が、codex exec が控えを書くことは実機で確かめていないので requested のまま。ほかの軸の理由は gaps のとおり
     capabilities: {
       model: "requested",
       subagents: "separated",
       permission: "preapproved",
       usage: { tokens: true, cost: false },
       gaps: {
-        model: { by: "hisho", text: "codex exec --json のイベントに実モデルが無い（thread.started は thread_id だけ、turn.completed は usage だけ）。実モデルはロールアウトの TurnContextItem に残るが、アダプタはそれを読んでいない（読むかは #290 で決める。ロールアウトが書かれるかは未確認）" },
+        model: { by: "hisho", text: "読み取りの実装は入れた（codex 自身の控えの turn_context を読む。rollout.ts）が、codex exec が控えにモデルを残すことを実機で確かめていない（docs/codex-verification.md の確認 4）。確かめられれば actual に上げる" },
         permission: { by: "cli", text: "headless には承認を聞く相手がいないので、default_tools_approval_mode=\"approve\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す" },
         usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）" },
       },
@@ -379,7 +403,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
     },
     release: (id) => void reads.delete(id),
     start(spec, host) {
-      return new CodexSession(spec, host, spawnFn, deps.os, find, deps.bridge);
+      return new CodexSession(spec, host, spawnFn, deps.os, find, deps.bridge, sessions);
     },
     reap(saved) {
       // 番号が使い回されていないことをコマンドラインで確かめる。codex のコマンドラインには hisho の会話 ID が無い（codex 自身の thread_id だけ）ので、形で見る

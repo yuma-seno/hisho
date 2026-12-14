@@ -12,7 +12,7 @@ import { capsOf, runtimesWire } from "./caps.ts";
 import { effortLabelOf, modelLabelOf, taskWire } from "./model-label.ts";
 import { publicKey, subCount } from "./push.ts";
 import { moreReply } from "./more.ts";
-import { isRetired, retired, retiredMoreOf } from "./retired.ts";
+import { isRetired, retired, retiredItemsOf, retiredMoreOf } from "./retired.ts";
 import { hitText } from "./search-hit.ts";
 import { cardWire } from "./bridge.ts";
 

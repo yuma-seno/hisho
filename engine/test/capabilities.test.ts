@@ -65,16 +65,17 @@ describe("実行体の能力の申告", () => {
     const line = (id: string) => lines.find((l) => l.startsWith(`[実行体] ${id}:`));
     expect(line("claude-code")).toContain("model=actual subagents=separated permission=interactive usage=tokens:あり/cost:あり");
     expect(line("claude-code")).toContain("未達なし");
-    // agy・codex は子の発言を親の出力に載せないので subagents は最上位（分ける処理は要らない）。model は会話の出力に
-    // 実モデルが無いことを #294 で docs とソースから確かめ、実モデルを読む経路（agy -p /model・codex のロールアウト）は
-    // まだ実装していないので by は hisho。permission・usage は CLI の制約なので by は cli
+    // agy・codex は子の発言を親の出力に載せないので subagents は最上位（分ける処理は要らない）。model はどちらも会話の出力に
+    // 実モデルが無いが、閉じる側は 2 つで違う：agy は会話ごとのモデルを答えられる経路が無い（cli。#294 で確定）、codex は
+    // 控えを読む実装を入れたが、控えにモデルが残ることを実機で確かめていない（hisho）。permission・usage は CLI の制約
     for (const id of ["antigravity", "codex"]) {
       expect(line(id)).toContain("model=requested subagents=separated permission=preapproved usage=tokens:あり/cost:なし");
-      expect(line(id)).toContain("未達 model（hisho:");
       expect(line(id)).not.toContain("subagents（");
       expect(line(id)).toContain("permission（cli:");
       expect(line(id)).toContain("usage（cli:");
     }
+    expect(line("antigravity")).toContain("未達 model（cli:");
+    expect(line("codex")).toContain("未達 model（hisho:");
   });
 
   test("最上位でない軸に理由が無ければ登録を断り、登録もしない", () => {

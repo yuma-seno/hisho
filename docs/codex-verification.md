@@ -131,9 +131,18 @@ find ~/.codex/sessions -name "*<確認 1 の thread_id>*" 2>/dev/null
 ### 期待結果
 
 - 確認 1・2 のスレッドの rollout ファイル（`rollout-*.jsonl` などの名前）が見つかる。ファイル名に `thread_id` が入っているかを控える。
-- 中身の 1 行目と、`codex exec --json` の出来事と形が違うことを 1 行だけ確かめる（アダプタはこのファイルを読まないので、深くは見ない。置き場所と名前の形だけ）。
+- `turn_context` の行があるか、あれば `model` の欄名と入れ子（`payload` の下か、行の直下か）、値が `-m` で指定したモデルと一致するかを控える。
+
+  ```sh
+  grep -m1 '"turn_context"' ~/.codex/sessions/<見つけたファイル> | cut -c1-400
+  ```
+
+- 中身の 1 行目と、`codex exec --json` の出来事と形が違うことを 1 行だけ確かめる（深くは見ない。置き場所と名前の形だけ）。
 
 アダプタは会話の写しを hisho 自前の JSONL（`<agentHome>/codex/<会話ID>.jsonl`）に残すので、この確認は「resume の引数に使う ID がどこに正本があるか」の裏取りです。
+あわせて**実モデルをどこから読むか**の裏取りでもあります。アダプタ（`engine/lib/adapters/codex/rollout.ts`）は、この控えの最後の `turn_context` の `model` を読んで
+`{t:"model"}` と使用量の鍵に使いますが、`codex exec` が控えにモデルを残すことはまだ実機で確かめていません。読めないときは要求したモデルのまま報告します
+（`capabilities.model` は `requested` のまま）。
 
 ## 確認 5：model と effort
 
@@ -184,7 +193,7 @@ hisho は Codex の会話を起こすとき、利用者の `~/.codex/config.toml
 | 1. JSONL の出来事の形 | 通 / 落ちた | `type` の一覧と各形・usage の欄名 |
 | 2. resume | 通 / 落ちた | thread_id が続くか・オプションの位置・stdin の渡し |
 | 3. sandbox と許可 | 通 / 落ちた | 既定・workspace-write・yolo のそれぞれの書ける範囲 |
-| 4. rollout の置き場所 | 通 / 落ちた | 場所とファイル名の形 |
+| 4. rollout の置き場所 | 通 / 落ちた | 場所とファイル名の形・`turn_context` の有無と `model` の欄名・入れ子 |
 | 5. model と effort | 通 / 落ちた | `-m`・`-c model_reasoning_effort=` の扱い |
 | 6. 道具（MCP ブリッジ） | 通 / 落ちた | 道具が呼べるか・呼ばれないときの `-c` と承認の切り分け |
 
@@ -194,3 +203,4 @@ hisho は Codex の会話を起こすとき、利用者の `~/.codex/config.toml
 - 確認 3 で家の側が `workspace-write` でも書けてしまったら、`--add-dir` や config 上書きで書ける先を絞るか、既定を read-only にする案を #223 に出します。決めは親（atomaton）が行います。
 - 確認 2 でオプションの位置が前提と違ったら、起こす引数の順の書き直しを #223 の子で行います。
 - 確認 5 で effort が `-c` で効かなかったら、定義の `effort` 欄は「読むが渡さない」に落とします。
+- 確認 4 で `turn_context` に `model` があったら、`engine/lib/adapters/codex/rollout.ts` の読み取りをその形に合わせ、`capabilities.model` を `actual` に上げます（#294）。`model` が無ければ、`gaps.model` の文面を「控えにも実モデルが残らない」に書き換えます（`by` は `"cli"`）。
