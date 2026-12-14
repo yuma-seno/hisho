@@ -3,7 +3,7 @@ import type { ServerWebSocket } from "bun";
 import { agents, labelOf, setLabel, setPj } from "../app/agents.ts";
 import { desk } from "../app/desk-instance.ts";
 import { SECRETARY } from "../app/paths.ts";
-import { driverOf, notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions } from "../app/session.ts";
+import { driverOf, notify, pauseAgents, pending, quotaSession, rebuildSession, resumeAgents, sessionFor, sessions } from "../app/session.ts";
 import { spendDetail } from "../app/spend.ts";
 import { seenNow, setWork, work, workTime } from "../app/work.ts";
 import { userActions } from "../app/user-actions.ts";
@@ -102,8 +102,9 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
       const d = spendDetail();
       // 重み（金額かトークン数か）の注記は、行に出ている実行体の申告から作る（画面はどちらで重みを付けたかを決めない）
       const runtimes = d.rows.flatMap((r) => r.runtimes);
-      // 利用枠を取れるのは usage の口を持つ実行体（いまは Claude Code）の会話が動いているときだけ。無いときに画面が「起動し直したあとから溜まります」と出さないよう、文を付ける
-      const canReportQuota = [...sessions.values()].some((s) => !!s.rt?.usage);
+      // 利用枠を取れるのは usage の口を持つ実行体（いまは Claude Code）の会話が動いているときだけ。無いときに画面が「起動し直したあとから溜まります」と出さないよう、文を付ける。
+      // 相手の選び方は refreshUsage と同じ（quotaSession）。別々に選ぶと、秘書が Antigravity・ほかが Claude Code のときに文と実際が食い違う
+      const canReportQuota = !!quotaSession()?.rt?.usage;
       reply({ type: "usageDetail", ...d, weightNote: weightNoteOf(runtimes, driverOf), quotaNote: quotaNoteOf(canReportQuota) });
       break;
     }

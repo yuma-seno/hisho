@@ -258,10 +258,14 @@ export function resumeAgents(): boolean {
 // 推移のグラフ（spend.ts の limits）には、five_hour・seven_day の id の枠だけを控える（その id を持つ実行体の分だけ）
 export let usage: { at: string; windows?: UsageWindow[]; error?: string } | null = null;
 let usageAt = 0;
+// 利用枠を取る相手：秘書の会話（起きていれば）、無ければ動いている会話の 1 つ。取れるかどうかは、その会話の実行体が usage の口を持つかで決まる。
+// 画面に出す「報告する実行体が動いていない」の判定も、この 1 つを使う（別々に選ぶと、秘書が Antigravity・ほかが Claude Code のときに食い違う）
+export function quotaSession(): Sess | undefined {
+  return sessions.get(SECRETARY)?.rt ? sessions.get(SECRETARY) : [...sessions.values()].find((x) => x.rt && x.phase === "running");
+}
 export async function refreshUsage(force = false) {
   if (!force && Date.now() - usageAt < 5 * 60 * 1000) return;
-  const s = sessions.get(SECRETARY)?.rt ? sessions.get(SECRETARY) : [...sessions.values()].find((x) => x.rt && x.phase === "running");
-  const rt = s?.rt;
+  const rt = quotaSession()?.rt;
   if (!rt) return;
   if (!rt.usage) {
     // 利用枠を持たない実行体（Codex・Antigravity）。「取れなかった」ではなく「枠が無い」と分かる形にしておく（変わらないなら触らない）。
