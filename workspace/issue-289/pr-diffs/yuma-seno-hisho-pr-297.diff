@@ -1,0 +1,265 @@
+diff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts
+index 5f2cf4de..554b26d0 100644
+--- a/engine/lib/adapters/antigravity/driver.ts
++++ b/engine/lib/adapters/antigravity/driver.ts
+@@ -300,6 +300,19 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
+   const pathOf = (id: string) => findTranscript(deps.homes(), id);
+   return {
+     id: "antigravity",
++    // #290 の暫定表。agy が実モデルや子の発言を出力に載せているかは確かめていないので、その 2 軸は by を hisho のまま置く
++    capabilities: {
++      model: "requested",
++      subagents: "unseparated",
++      permission: "preapproved",
++      usage: { tokens: true, cost: false },
++      gaps: {
++        model: { by: "hisho", text: "要求したモデルをそのまま返している（agy が実モデルを出力に載せるかは未確認。#294 で確かめる）" },
++        subagents: { by: "hisho", text: "会話ファイルで子の発言を本体と分けていない（agy が分けられる形で出すかは未確認。#295 で確かめる）" },
++        permission: { by: "cli", text: "headless には承認を聞く相手がいないので、事前設定（permissions.allow・trustedWorkspaces・skipPermissions）で通す。子への継承は #296 で確かめる" },
++        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）" },
++      },
++    },
+     preflight() {
+       const r = find();
+       return r.ok ? { ok: true } : { ok: false, message: r.message };
+diff --git a/engine/lib/adapters/claude-code/driver.ts b/engine/lib/adapters/claude-code/driver.ts
+index 117f0d8b..f3754994 100644
+--- a/engine/lib/adapters/claude-code/driver.ts
++++ b/engine/lib/adapters/claude-code/driver.ts
+@@ -267,6 +267,8 @@ export function claudeDriver(deps: ClaudeDeps): RuntimeDriver {
+   const marks = new Map<string, Marks>();
+   return {
+     id: "claude-code",
++    // 4 軸とも最上位（実モデルを報告・子の発言を分ける・許可のカードを出す・トークンと金額を持つ）ので gaps は無い
++    capabilities: { model: "actual", subagents: "separated", permission: "interactive", usage: { tokens: true, cost: true } },
+     preflight() {
+       const cl = find();
+       return !cl.ok ? { ok: false, message: cl.message } : { ok: true };
+diff --git a/engine/lib/adapters/codex/driver.ts b/engine/lib/adapters/codex/driver.ts
+index 01a323cf..cd9e4eec 100644
+--- a/engine/lib/adapters/codex/driver.ts
++++ b/engine/lib/adapters/codex/driver.ts
+@@ -339,6 +339,19 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
+   const pathOf = (id: string) => findTranscript(deps.homes(), id);
+   return {
+     id: "codex",
++    // #290 の暫定表。codex が実モデルや子の発言を出力に載せているかは確かめていないので、その 2 軸は by を hisho のまま置く
++    capabilities: {
++      model: "requested",
++      subagents: "unseparated",
++      permission: "preapproved",
++      usage: { tokens: true, cost: false },
++      gaps: {
++        model: { by: "hisho", text: "要求したモデルをそのまま返している（codex が実モデルを出力に載せるかは未確認。#294 で確かめる）" },
++        subagents: { by: "hisho", text: "会話ファイルで子の発言を本体と分けていない（codex が分けられる形で出すかは未確認。#295 で確かめる）" },
++        permission: { by: "cli", text: "headless には承認を聞く相手がいないので、default_tools_approval_mode=\"approve\" と yolo・sandbox の設定で通す" },
++        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（#291 の結果で確定する）" },
++      },
++    },
+     preflight() {
+       const r = find();
+       return r.ok ? { ok: true } : { ok: false, message: r.message };
+diff --git a/engine/lib/app/session.ts b/engine/lib/app/session.ts
+index 2b156020..d214329a 100644
+--- a/engine/lib/app/session.ts
++++ b/engine/lib/app/session.ts
+@@ -7,7 +7,7 @@ import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type Deli
+ import { serverNote, wrap } from "../core/envelope.ts";
+ import { Emitter } from "../core/events.ts";
+ import { PermissionBook, type Pending } from "../core/permission.ts";
+-import type { CoreEvent, RuntimeDriver, RuntimeHost, UsageWindow } from "../core/ports.ts";
++import type { CapabilityAxis, CoreEvent, RuntimeCapabilities, RuntimeDriver, RuntimeHost, UsageWindow } from "../core/ports.ts";
+ import type { DefReader } from "../core/agent-types.ts";
+ import { changed } from "../web/hub.ts";
+ import { appHome } from "../os/app-home.ts";
+@@ -64,9 +64,29 @@ function appendFor(s: Sess, def: Agent) {
+ 
+ // 使える実行体（定義の読み方と対で登録する）。会話は、作った実行体（控えの runtime）のドライバーで確かめる。省略は既定（claude-code）
+ const drivers = new Map<string, RuntimeDriver>();
++
++// 能力の軸のうち最上位（Claude Code と同じ）でないものと、その申告された理由。値の良し悪しは各実行体の申告どおりで、ここでは最上位だけを知る
++function weakAxes(c: RuntimeCapabilities) {
++  const weak: CapabilityAxis[] = [];
++  if (c.model !== "actual") weak.push("model");
++  if (c.subagents !== "separated") weak.push("subagents");
++  if (c.permission !== "interactive") weak.push("permission");
++  if (!c.usage.tokens || !c.usage.cost) weak.push("usage");
++  return weak.map((axis) => ({ axis, gap: c.gaps?.[axis] }));
++}
++
+ export function registerDriver(d: RuntimeDriver, reader: DefReader) {
++  // 最上位でない軸には理由（gaps）を書かせる。型が必須なので無申告は起きないが、弱い値を理由なしで通すと、未達が黙って残る
++  const weak = weakAxes(d.capabilities);
++  const missing = weak.filter((g) => !g.gap?.text).map((g) => g.axis);
++  if (missing.length) throw new Error(`実行体「${d.id}」の capabilities が最上位でないのに、その理由（gaps）が無い: ${missing.join("・")}`);
+   drivers.set(d.id, d);
+   registerRuntime(d.id, reader);
++  // 起動のたびに、軸と未達の理由を 1 行残す（設定画面に出す gaps と同じ材料を、ログからも追えるように）
++  const { model, subagents, permission, usage } = d.capabilities;
++  const axes = `model=${model} subagents=${subagents} permission=${permission} usage=tokens:${usage.tokens ? "あり" : "なし"}/cost:${usage.cost ? "あり" : "なし"}`;
++  const why = weak.flatMap(({ axis, gap }) => (gap ? [`${axis}（${gap.by}: ${gap.text}）`] : []));
++  log(`[実行体] ${d.id}: ${axes}${why.length ? ` / 未達 ${why.join(" ")}` : " / 未達なし"}`);
+ }
+ export const driverOf = (runtime?: string) => drivers.get(runtime ?? DEFAULT_RUNTIME);
+ 
+diff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts
+index ba84c5e3..c42cf6ac 100644
+--- a/engine/lib/core/ports.ts
++++ b/engine/lib/core/ports.ts
+@@ -8,11 +8,23 @@ import type { Item } from "./item.ts";
+ // ---------------- 実行体（Claude Code など）の口 ----------------
+ 
+ export type MarkScan = { seen: Set<string>; results: number; answered: number }; // RuntimeDriver.readMarks の答え
++// 実行体の能力のうち、Claude Code と同等と言えるかが分かれる 4 軸（#290）。能力の有無の半分は省略できるメソッド（compact?・usage? など）が
++// すでに宣言している。ここに出すのは、メソッドはあるが中身が弱い、あるいはメソッドの形にならない軸だけ
++export type CapabilityAxis = "model" | "subagents" | "permission" | "usage";
++export interface RuntimeCapabilities {
++  model: "actual" | "requested"; // actual＝実モデルを報告する。requested＝要求した値をそのまま返す
++  subagents: "separated" | "unseparated"; // 会話ファイルで子の発言を本体と分けられるか
++  permission: "interactive" | "preapproved"; // interactive＝host.requestPermission でカードが出る。preapproved＝事前設定で通す（カードは出ない）
++  usage: { tokens: boolean; cost: boolean }; // 利用枠は今までどおり usage? の有無で決める（ここでは二重に宣言しない）
++  // 最上位（Claude Code と同じ）でない軸の理由。by は閉じられる側（cli＝実行体の制約、hisho＝こちらの未実装）
++  gaps?: Partial<Record<CapabilityAxis, { by: "cli" | "hisho"; text: string }>>;
++}
+ // 項目の全文（押したときに、会話ファイルを読み直して返す）。md は文章（知らせ・報告・要約）、input・result は文字のまま出す中身（道具の入力・結果・待ち受けの event）。
+ // path は道具が開くファイル（画面が秘密の置き場所かを確かめる）。missing は、まだ結果がない（notyet）・読めない（gone）
+ export type More = { md?: string; input?: string; result?: string; error?: boolean; path?: string; missing?: "notyet" | "gone" };
+ export interface RuntimeDriver {
+   readonly id: string; // "claude-code"
++  readonly capabilities: RuntimeCapabilities; // 能力の申告。省略できない（省略可にすると、新しい実行体が無自覚に「未実装」で登録できてしまう）
+   preflight(): { ok: true } | { ok: false; message: string }; // 実行体の有無
+   checkDef(d: { model?: string; effort?: string; driverConfig?: unknown }): string | null;
+   hasConversation(id: string): boolean; // 30 日で消える扱いも中で
+diff --git a/engine/test/capabilities.test.ts b/engine/test/capabilities.test.ts
+new file mode 100644
+index 00000000..396afe9c
+--- /dev/null
++++ b/engine/test/capabilities.test.ts
+@@ -0,0 +1,102 @@
++// 実行体の能力の申告（core/ports.ts の RuntimeCapabilities）と、登録の関所（app/session.ts の registerDriver）の試験（#290）。
++// 3 つの実行体を最小の依存で組み、同じ検査を通す。新しい実行体を足すときのチェックリストでもある。CLI は起こさず、登録とログだけを見る
++import "./preload.ts";
++import { describe, expect, spyOn, test } from "bun:test";
++import { antigravityDefReader } from "../lib/adapters/antigravity/definition.ts";
++import { antigravityDriver } from "../lib/adapters/antigravity/driver.ts";
++import { claudeDefReader } from "../lib/adapters/claude-code/definition.ts";
++import { claudeDriver } from "../lib/adapters/claude-code/driver.ts";
++import { codexDefReader } from "../lib/adapters/codex/definition.ts";
++import { codexDriver } from "../lib/adapters/codex/driver.ts";
++import { driverOf, registerDriver } from "../lib/app/session.ts";
++import type { ProcessHost, RuntimeCapabilities, RuntimeDriver } from "../lib/core/ports.ts";
++
++// 実行体は起こさない（見るのは登録の検査だけ）。CLI の探索も失敗で固定する
++const os: ProcessHost = { detached: true, tagEnv: () => ({}), group: () => ({ add: () => true, kill() {} }), killTree() {}, cmdlineOf: () => "" };
++const find = () => ({ ok: false as const, message: "この試験では実行体を起こさない" });
++
++const real = () => [
++  { id: "claude-code", reader: claudeDefReader, driver: claudeDriver({ transcriptPath: (id) => `/nonexistent/${id}.jsonl`, claudeDir: "/nonexistent", os, find }) },
++  { id: "antigravity", reader: antigravityDefReader, driver: antigravityDriver({ homes: () => [], os, find }) },
++  { id: "codex", reader: codexDefReader, driver: codexDriver({ homes: () => [], os, find }) },
++];
++
++// log（core/util.ts）は日時を添えて console.log に書く。日時を落として行だけを控える（session.test.ts と同じ見方）
++function capture(fn: () => void): string[] {
++  const lines: string[] = [];
++  const spy = spyOn(console, "log").mockImplementation((...a: unknown[]) => void lines.push(a.slice(1).join(" ")));
++  try {
++    fn();
++  } finally {
++    spy.mockRestore();
++  }
++  return lines;
++}
++
++// 新しい実行体と同じ形（4 軸とも最上位でない）の偽物。gaps だけを差し替えて検査を見る
++const CAPS = (over: Partial<RuntimeCapabilities> = {}): RuntimeCapabilities => ({
++  model: "requested",
++  subagents: "unseparated",
++  permission: "preapproved",
++  usage: { tokens: true, cost: false },
++  ...over,
++});
++
++const fake = (id: string, capabilities: RuntimeCapabilities): RuntimeDriver => ({
++  id,
++  capabilities,
++  preflight: () => ({ ok: true }),
++  checkDef: () => null,
++  hasConversation: () => false,
++  confirmDelivered: () => new Set<string>(),
++  readTranscript: () => ({ items: [], next: "0" }),
++  start: () => {
++    throw new Error("この試験では起こさない");
++  },
++  reap: () => {},
++  attachMemory: async () => {},
++});
++
++describe("実行体の能力の申告", () => {
++  test("3 つの実行体は登録を通り、軸と未達の理由が 1 行ずつログに出る", () => {
++    const lines = capture(() => {
++      for (const d of real()) registerDriver(d.driver, d.reader);
++    });
++    const line = (id: string) => lines.find((l) => l.startsWith(`[実行体] ${id}:`));
++    expect(line("claude-code")).toContain("model=actual subagents=separated permission=interactive usage=tokens:あり/cost:あり");
++    expect(line("claude-code")).toContain("未達なし");
++    // agy・codex の model・subagents は CLI が出すか未確認なので by は hisho、permission・usage は CLI の制約なので by は cli
++    for (const id of ["antigravity", "codex"]) {
++      expect(line(id)).toContain("model=requested subagents=unseparated permission=preapproved usage=tokens:あり/cost:なし");
++      expect(line(id)).toContain("未達 model（hisho:");
++      expect(line(id)).toContain("subagents（hisho:");
++      expect(line(id)).toContain("permission（cli:");
++      expect(line(id)).toContain("usage（cli:");
++    }
++  });
++
++  test("最上位でない軸に理由が無ければ登録を断り、登録もしない", () => {
++    const d = fake("fake-weak", CAPS());
++    const lines = capture(() => {
++      expect(() => registerDriver(d, claudeDefReader)).toThrow("実行体「fake-weak」の capabilities が最上位でないのに、その理由（gaps）が無い: model・subagents・permission・usage");
++      // 理由は軸ごと。書いてある軸以外は、やはり断る
++      expect(() => registerDriver(fake("fake-partial", CAPS({ gaps: { model: { by: "cli", text: "実モデルを出さない" } } })), claudeDefReader)).toThrow(": subagents・permission・usage");
++    });
++    expect(driverOf("fake-weak")).toBeUndefined();
++    expect(driverOf("fake-partial")).toBeUndefined();
++    expect(lines).toEqual([]); // 断った実行体のログは出ない
++  });
++
++  test("理由を書けば、最上位でない軸のままでも登録できる", () => {
++    const gaps: RuntimeCapabilities["gaps"] = {
++      model: { by: "cli", text: "実モデルを出さない" },
++      subagents: { by: "hisho", text: "まだ分けていない" },
++      permission: { by: "cli", text: "カードを出せない" },
++      usage: { by: "cli", text: "金額を出さない" },
++    };
++    const d = fake("fake-gapped", CAPS({ gaps }));
++    const lines = capture(() => registerDriver(d, claudeDefReader));
++    expect(driverOf("fake-gapped")).toBe(d);
++    expect(lines.find((l) => l.startsWith("[実行体] fake-gapped:"))).toContain("未達 model（cli: 実モデルを出さない） subagents（hisho: まだ分けていない）");
++  });
++});
+diff --git a/engine/test/delivery-settle.test.ts b/engine/test/delivery-settle.test.ts
+index 3329daf8..049066f0 100644
+--- a/engine/test/delivery-settle.test.ts
++++ b/engine/test/delivery-settle.test.ts
+@@ -54,6 +54,7 @@ function setup(o: { settleMs?: number; preflight?: { ok: true } | { ok: false; m
+   const recs: Record<string, Rec> = {};
+   const driver: RuntimeDriver = {
+     id: "fake",
++    capabilities: { model: "actual", subagents: "separated", permission: "interactive", usage: { tokens: true, cost: true } },
+     preflight: () => o.preflight ?? { ok: true },
+     checkDef: () => null,
+     hasConversation: () => false,
+diff --git a/engine/test/delivery.test.ts b/engine/test/delivery.test.ts
+index ff771433..9d32f1dc 100644
+--- a/engine/test/delivery.test.ts
++++ b/engine/test/delivery.test.ts
+@@ -73,6 +73,8 @@ function setup(o: { has?: boolean; conversation?: boolean; preflight?: { ok: tru
+   const mk = (id: string, conv: boolean): Fake => {
+     const d: Fake = {
+       id,
++      // 偽の実行体は 4 軸とも最上位（能力の試験は capabilities.test.ts）
++      capabilities: { model: "actual", subagents: "separated", permission: "interactive", usage: { tokens: true, cost: true } },
+       calls: [],
+       conv,
+       seen: new Set(),
