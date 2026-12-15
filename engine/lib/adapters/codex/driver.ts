@@ -37,7 +37,17 @@ export type Spawner = (launch: { path: string; node?: string }, args: string[], 
 function usageOf(u: any, model: string): TurnUsage | undefined {
   if (!u || typeof u !== "object") return undefined;
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
-  const t = { input: num(u.input_tokens), output: num(u.output_tokens), cacheRead: num(u.cached_input_tokens), cacheWrite: num(u.cache_write_input_tokens), reasoning: num(u.reasoning_output_tokens) };
+  // OpenAI の usage では input_tokens が cached_input_tokens の内数を含む（実測 codex-cli 0.177.4: total_tokens = input_tokens + output_tokens。
+  // docs/codex-verification.md の確認 7）。Claude Code と同じ「input は非キャッシュの入力」に揃えて、
+  // spend.ts の重み（input + output + cacheRead + cacheWrite）が同じトークンを 2 回数えないようにする（#333）。
+  // cache_write_input_tokens は実測で 0 で、内数かどうか確かめられていない。input に含む（OpenAI API の prompt_tokens と同じ扱い）として写さない
+  const t = {
+    input: num(u.input_tokens) - num(u.cached_input_tokens),
+    output: num(u.output_tokens),
+    cacheRead: num(u.cached_input_tokens),
+    cacheWrite: 0,
+    reasoning: num(u.reasoning_output_tokens),
+  };
   if (!t.input && !t.output && !t.cacheRead && !t.cacheWrite) return undefined;
   return { cumulative: false, byModel: { [model]: t } };
 }
@@ -379,7 +389,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
       gaps: {
         model: { by: "hisho", text: "読み取りの実装は入れた（codex 自身の控えの turn_context を読む。rollout.ts）が、codex exec が控えにモデルを残すことを実機で確かめていない（docs/codex-verification.md の確認 4）。確かめられれば actual に上げる" },
         permission: { by: "cli", text: "headless には承認を聞く相手がいないので、default_tools_approval_mode=\"approve\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す" },
-        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（turn.completed.usage の input_tokens・output_tokens・cached_input_tokens・reasoning_output_tokens を読む）。利用枠（rate limits）は codex exec --json の出来事に乗らない（実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）。会話の控え（rollout）の event_msg/token_count の rate_limits にだけ残るが、hisho はまだそこを読んでいない（#331）" },
+        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける。turn.completed.usage の input_tokens は cached_input_tokens を含む内数（実測: codex-cli 0.177.4、docs/codex-verification.md の確認 7）なので、非キャッシュの入力に直して写す（input + output が total_tokens と一致する）。cache_write_input_tokens は内数か未確認のため写さない。利用枠（rate limits）は codex exec --json の出来事に乗らない。会話の控え（rollout）の event_msg/token_count の rate_limits にだけ残るが、hisho はまだそこを読んでいない（#331）" },
       },
     },
     preflight() {

@@ -30,6 +30,7 @@ const zero = (): Tally => ({ cost: 0, input: 0, output: 0, cacheRead: 0, cacheWr
 const zeroTokens = (): Tokens => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
 // 割合の重み：金額を出す実行体はその見積もり、出さない実行体（Codex・Antigravity）はトークンの量。
+// input はどの実行体でも非キャッシュの入力（Codex の usage は input_tokens が cached を含む内数なので、アダプタが直して写す。#333）
 // cost を捏造しないので、cost の無い実行体が重み 0 で集計から消えることはない。
 // 同じグラフに金額とトークン数が混ざる（単位が違う）が、片方を 0 として消すよりは、その実行体の分が見える方を取る
 const weightOf = (t: Tally) => (t.cost > 0 ? t.cost : t.input + t.output + t.cacheRead + t.cacheWrite);
