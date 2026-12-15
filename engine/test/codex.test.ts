@@ -133,7 +133,7 @@ describe("起こす・送る・出来事に訳す", () => {
     rt.close();
   });
 
-  test("thread.started → connected、最初の行 → taken、turn.completed → turnEnd と usage。usage はそのターンの分", async () => {
+  test("thread.started → connected、最初の行 → taken、turn.completed → turnEnd と usage。usage はそのターンの分。input_tokens は cached の内数なので非キャッシュ分に直す（#333）", async () => {
     const { d, made, spec } = mk(homeOf());
     const rt = d.start(spec(), host());
     rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
@@ -146,15 +146,16 @@ describe("起こす・送る・出来事に訳す", () => {
     expect(await take(rt, 4)).toEqual([
       { t: "connected", sessionId: "conv-1", model: "gpt-5-codex" },
       { t: "taken", ids: ["d-1"] },
-      { t: "turnEnd", ok: true, ids: ["d-1"], usage: { cumulative: false, byModel: { "gpt-5-codex": { input: 1200, output: 300, cacheRead: 800, cacheWrite: 0, reasoning: 120 } } } },
+      { t: "turnEnd", ok: true, ids: ["d-1"], usage: { cumulative: false, byModel: { "gpt-5-codex": { input: 400, output: 300, cacheRead: 800, cacheWrite: 0, reasoning: 120 } } } }, // input 400 = 1200 − 800（cached の内数）
       { t: "state", busy: false },
     ]);
     child.exit(0); // ターンが終わればプロセスも終わる
     rt.close();
   });
 
-  // 実測（docs/codex-verification.md の確認 7）の turn.completed.usage には cache_write_input_tokens もある。落とすと重みが減る
-  test("turn.completed の cache_write_input_tokens も cacheWrite として写す", async () => {
+  // 実測（docs/codex-verification.md の確認 7、codex-cli 0.177.4）の形：input_tokens 13518、cached_input_tokens 10496、total_tokens 13523。
+  // total = input + output なので cached は input の内数。重み（input + output + cacheRead）は total_tokens と一致しなければならない（#333）
+  test("実測の usage で、重みの合計が total_tokens と一致する（cached を二重に数えない）", async () => {
     const { d, made, spec } = mk(homeOf());
     const rt = d.start(spec(), host());
     rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
@@ -162,10 +163,12 @@ describe("起こす・送る・出来事に訳す", () => {
     child.emit(started());
     child.emit(turnStarted());
     child.emit(said("2"));
-    child.emit(done({ input_tokens: 13518, cached_input_tokens: 10496, cache_write_input_tokens: 2000, output_tokens: 5, reasoning_output_tokens: 0 }));
+    child.emit(done({ input_tokens: 13518, cached_input_tokens: 10496, cache_write_input_tokens: 0, output_tokens: 5, reasoning_output_tokens: 0 }));
     await tick();
     const events = await take(rt, 4);
-    expect(events.flatMap((e) => (e.t === "turnEnd" && e.usage ? [e.usage.byModel["gpt-5-codex"].cacheWrite] : []))).toEqual([2000]);
+    const u = events.find((e) => e.t === "turnEnd")!.usage!.byModel["gpt-5-codex"];
+    expect(u).toEqual({ input: 3022, output: 5, cacheRead: 10496, cacheWrite: 0, reasoning: 0 });
+    expect(u.input + u.output + u.cacheRead).toBe(13523); // total_tokens と一致
     child.exit(0);
     rt.close();
   });
@@ -190,7 +193,7 @@ describe("起こす・送る・出来事に訳す", () => {
       { t: "connected", sessionId: "conv-1", model: "gpt-5-codex" }, // 起こしたときは要求値
       { t: "taken", ids: ["d-1"] },
       { t: "model", model: "gpt-5.1-codex-mini" }, // 実モデル（-m で指定した値ではない）
-      { t: "turnEnd", ok: true, ids: ["d-1"], usage: { cumulative: false, byModel: { "gpt-5.1-codex-mini": { input: 1200, output: 300, cacheRead: 800, cacheWrite: 0, reasoning: 120 } } } },
+      { t: "turnEnd", ok: true, ids: ["d-1"], usage: { cumulative: false, byModel: { "gpt-5.1-codex-mini": { input: 400, output: 300, cacheRead: 800, cacheWrite: 0, reasoning: 120 } } } },
       { t: "state", busy: false },
     ]);
     child.exit(0);
