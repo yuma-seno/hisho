@@ -6,7 +6,8 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import type { ToolDef } from "../core/ports.ts";
 
-export const SERVER_NAME = "workspace";
+// "workspace" は Claude Code 2.1.341 以降で予約名（黙って捨てられ、道具が秘書に見えない）。使わないこと
+export const SERVER_NAME = "hisho";
 
 export type McpServerHttp = {
   type: "http";

@@ -272,7 +272,7 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
     await collectUntil(rt.events, (l) => l.some((e) => e.t === "connected"));
     expect(seenMcp).toHaveLength(1);
     expect(seenMcp[0].type).toBe("http");
-    expect(seenMcp[0].name).toBe("workspace");
+    expect(seenMcp[0].name).toBe("hisho");
     expect(seenMcp[0].url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/mcp\//);
     rt.close();
     endpoint.close();
