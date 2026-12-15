@@ -13,7 +13,7 @@ import { codexDefReader } from "../lib/adapters/codex/definition.ts";
 import { codexDriver } from "../lib/adapters/codex/driver.ts";
 import { registerDriver } from "../lib/app/session.ts";
 import type { ProcessHost } from "../lib/core/ports.ts";
-import { capsOf, quotaNoteOf, runtimesWire, weightNoteOf } from "../lib/web/caps.ts";
+import { capsOf, quotaNoteOf, runtimesWire, usageNoteOf, weightNoteOf } from "../lib/web/caps.ts";
 import { sessionsMsg } from "../lib/web/view.ts";
 
 const os: ProcessHost = { detached: true, tagEnv: () => ({}), group: () => ({ add: () => true, kill() {} }), killTree() {}, cmdlineOf: () => "" };
@@ -121,10 +121,28 @@ describe("使用量の内訳の重み（cost の有無）", () => {
     expect(weightNoteOf(["claude-code", "antigravity"], driverOf)).toBe("金額を出す実行体は金額の見積もり、出さない実行体はトークン数で重み付け");
     expect(weightNoteOf([], driverOf)).toBe("金額を出す実行体は金額の見積もり、出さない実行体はトークン数で重み付け");
   });
-  test("画面は、サーバーが付けた重みの文をそのまま出し、利用枠の「情報がありません」は今までどおり", () => {
+  test("画面は、サーバーが付けた重みの文をそのまま出し、実行体ごとの枠の文もサーバーの note をそのまま出す", () => {
     const usage = src("public/js/usage.js");
     expect(usage).toContain("${D.weightNote}");
-    expect(usage).toContain("利用枠の情報がありません");
+    expect(usage).toContain("live?.note"); // #329：実行体ごとの枠が空のときの文（画面は組み立てない）
+  });
+});
+
+describe("実行体ごとの利用枠が空のときの文（#329）", () => {
+  test("取れているときは何も足さない（枠の行をそのまま出す）", () => {
+    expect(usageNoteOf({ windows: [{ usedPercent: 42 }], reports: "yes" })).toBe("");
+  });
+  test("hisho がまだ読んでいない（notyet）・経路が無い（never）は、その旨を出す（0% とは出さない）", () => {
+    expect(usageNoteOf({ windows: [], reports: "notyet" })).toBe("利用枠はまだ取っていない（hisho の未実装）");
+    expect(usageNoteOf({ windows: [], reports: "never" })).toBe("この実行体には利用枠を取る経路がない");
+  });
+  test("読もうとして取れなかったときは、実行体が言った理由をそのまま出す", () => {
+    expect(usageNoteOf({ windows: [], reports: "yes", error: "authentication failed or timed out" })).toBe("authentication failed or timed out");
+    expect(usageNoteOf({ windows: [{ usedPercent: 42 }], reports: "yes", error: "取れなかった" })).toBe("取れなかった（前に取った値）");
+    expect(usageNoteOf({ windows: [], reports: "yes" })).toBe("利用枠の情報がありません");
+  });
+  test("一覧の電文（sessionsMsg）の usage.runtimes に、その文が載る", () => {
+    expect(src("lib/web/view.ts")).toContain("note: usageNoteOf(r)");
   });
 });
 
@@ -140,6 +158,6 @@ describe("利用枠（5 時間・週間）を報告する実行体が動いて�
     const usage = src("public/js/usage.js");
     expect(usage).toContain("D?.quotaNote ||");
     // 嘘になる 2 つの文は、quotaNote が無いときだけ出る（報告する実行体が動いているとき）
-    expect(usage).toMatch(/note\(D\?\.quotaNote \|\| "まだ控えがありません（起動し直したあとから溜まります）"\)/);
+    expect(usage).toMatch(/note\(D\?\.quotaNote \|\| noSeries\(\)\)/);
   });
 });

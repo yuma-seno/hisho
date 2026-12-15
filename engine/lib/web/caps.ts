@@ -51,3 +51,13 @@ export function weightNoteOf(runtimes: string[], drv: (id: string) => Decl | und
 // （3 実行体とも usage の口を持つ。Codex は控え（rollout）の token_count から読む。実行体ごとの有無は usage.runtimes の reports）
 export const quotaNoteOf = (canReport: boolean): string =>
   canReport ? "" : "利用枠（5 時間・週間）を報告する実行体が動いていない。推移はトークン数だけで出している（報告する実行体が動き出せば、その線が増える）";
+
+// 実行体ごとの利用枠が空のときの文（#329。画面はこれをそのまま出す。design の「利用枠が出ないとき、画面に出す文」）。
+// 取れているときは空。読もうとして取れなかったとき（error）は、実行体が言った理由をそのまま出す
+// reports は session.ts の 3 つ：yes（枠を返す）・notyet（hisho がまだ読んでいない）・never（その実行体に取る経路が無い）
+export function usageNoteOf(r: { windows: { usedPercent: number | null }[]; reports: "yes" | "notyet" | "never"; error?: string }): string {
+  if (r.windows.some((w) => w.usedPercent != null)) return r.error ? `${r.error}（前に取った値）` : "";
+  if (r.reports === "notyet") return "利用枠はまだ取っていない（hisho の未実装）";
+  if (r.reports === "never") return "この実行体には利用枠を取る経路がない";
+  return r.error || "利用枠の情報がありません";
+}
