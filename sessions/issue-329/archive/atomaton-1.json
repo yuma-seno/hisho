@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #329: 使用量ダイアログに実行体のプルダウンと「すべて」の比較画面を実装する（UI）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #313\n\n#313 の UI の実装。デザイン（案 A）は #313 のスレッドで確定済みで、モックは `business-docs` の usage/313/providers/（a-all-now.svg が主。a-one-now・a-all-trend・a-one-trend・a-menu・a-all-now-wide・b-table・c-share が揃い・比較用）にある。サーバー側のデータ（#328: 実行体の表示名の札・rows[].byRuntime・実行体ごとの利用枠）のマージ後に着手する。\n\n## やること\n\n1. **プルダウン**: 使用量ダイアログの閉じるボタンの左に「すべて／実行体…」の select を置く。実行体が 2 つ以上あるときだけ出す（1 つのときは今までの見た目のまま）。選んだ実行体の色を select に付ける（絞っていることが分かるように）。\n2. **実行体を選んだとき**: 今までどおりの「いま」（枠とエージェントごと）と「推移」（枠の線とエージェントの積み上げ）を、その実行体の分だけに絞って出す。「エージェント｜実行体」の切り替え（#318 で足した ui.by）は要らなくなるので落とす。\n3. **「すべて」= 比較画面**: 実行体ごとの行（枠の残り・割合・戻る時刻）を 1 行ずつ、実行体ごとの割合（1 時間・24 時間・7 日）、推移は実行体ごとの積み上げ棒。エージェントごとは出さない（比較の軸を 1 つに）。一番上に「いま一番きついのはどれか」の 1 行。枠を持たない実行体は #328 の実測に合わせた文言（hisho 未実装なら「まだ取れていない」、取れない経路ならその旨）で、枠を 0% と出さない。\n4. スマホ幅（375px）で select と閉じるが同じ行に収まること。\n\n## 制約\n\n- 画面に実行体名を直書きしない（vocab.test.ts の規約）。表示名は #328 の札を使う。\n- `bun test --isolate` を通す。usage-stack・caps-ui の既存の試験は、ui.by を落とす分を含めて書き直す。\n\n## 受け入れ基準\n\n- 実行体を切り替えると「いま」「推移」がその実行体の分に絞られる。実機のワークスペースで開いて確認する（前回のラウンドと同じ方法: /tmp に控えを置いて Chrome で操作）。\n- 「すべて」で比較画面が出る。実行体の枠の残り・割合・推移が見える。\n\n## 終了条件\n\nこの issue のブランチへの pull request がマージされ、#313 の依頼（プロバイダの切り替えでダイアログ全体を見る）が満たされていること。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-329",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-15T01:32:14Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "be40cfe1b90b09b31fc8430f4ec177209fedba195daa2aabf237cad383d15fb0",
+      "event_count": 1,
+      "agent": "atomaton"
+    }
+  }
+}
