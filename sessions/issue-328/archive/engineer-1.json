@@ -1,0 +1,40 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #328: Codex の使用量取得と、実行体ごとの使用量データ（表示名・rows[].byRuntime・実行体ごとの利用枠）を実装する\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #313\n\n#313 のサーバー側の実装。デザイン（案 A）は #313 のスレッドで確定済み: ダイアログの閉じるボタンの左に実行体のプルダウン（すべて／Claude Code／Antigravity／Codex）、「すべて」は比較画面、それ以外は既存の画面を実行体の分で。UI はこの子が終わったあとに別の子が作る。\n\n## やること\n\n1. **Codex の使用量の口を実装する。** まず `codex exec --json`（サインイン済みの実機）で、出来事に利用枠（rate limits）やトークン使用量が乗るかを確かめる。docs/codex-verification.md の「結果の記録」の表に実測を記入すること。\n   - 乗るなら: `RuntimeSession.usage()` を codex ドライバに実装し、`gaps.usage` を実測に合わせて直す。turn.usage も `result`/`turn.completed` から正しく取れているか確認する。\n   - 乗らないなら: 利用者が自分で直せないものだから、UI 側の「まだ取れていない（hisho の未実装）」ではなく「この実行体は利用枠を報告しない（取れない経路）」になる文言に変わることを、gaps とコメントで明示する。この場合も枠以外（トークン使用量）が取れるならそちらは直す。\n2. **実行体ごとのデータを spendDetail に足す。** デザイン確定案に必要な分:\n   - `rows[].byRuntime`（エージェント×実行体ごとの重み。「いま」のエージェントの行を実行体で絞る分）。\n   - 実行体ごとの推移の積み上げに足る分は #318 の `byRuntime` で足っている。足りなければ増やす。\n3. **実行体の表示名をサーバーが送る。** `claude-code` → `Claude Code` のような札。vocab.test.ts の規約（画面に実行体名を直書きしない）に従う。実行体の一覧は動いている・控えにあるものから。\n4. **利用枠を実行体ごとに取れるようにする検討。** いま `refreshUsage` は quotaSession() の 1 会話からだけ取る。「すべて」の比較画面は実行体ごとの枠を並べたい。実行体ごとに `usage()` を呼ぶ形（動いている会話の口を使う。同じ実行体の複数会話は 1 つでよい）に変え、`usage` の形を実行体ごとの配列に拡張する。`limits` の控えにも実行体を足す。既存の 5 時間・週間の線は破壊しない（#314〜#317 の quotaNote の文も実測に合わせて直す）。\n\n## 制約\n\n- `bun test --isolate` を通す。既存の試験（spend・antigravity・caps-ui・refresh-usage・usage-stack）を壊さない。\n- 実行体が 1 つしか無い環境では UI からプルダウンが出ないので、サーバーは実行体が 1 つのときも既存の形を壊さず返す（後方互換のためでなく、この画面の仕様として）。\n- 実機の codex が要る測定は、この環境で codex CLI が使えない場合は `docs/codex-verification.md` に控えの指示を書き、人が貼る形にする。それで詰まる工程は #313 の親に戻して報告する。\n\n## 受け入れ基準\n\n- Codex の枠が取れるかの実測が記録されている（取れる/取れないのどちらかが確定している）。\n- `spendDetail` が `rows[].byRuntime` と実行体の表示名の札を返す。試験で固定されている。\n- `usage` の形が実行体ごとに拡張され、Claude Code・Antigravity・（取れれば）Codex の枠が並ぶ。試験で固定されている。\n\n## 終了条件\n\nこの issue のブランチへの pull request がマージされ、親 #313 の UI の子がこの形の上に作れる状態になっていること。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-328",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-15T01:31:54Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "この issue はエンジニア-ready の葉として書かれています（デザインは親 #313 で確定済み、受け入れ基準も試験で固定できる形）。実装は `engineer` に渡します。この環境に `codex` CLI は無い（`command -v codex` が見つからない）ので、利用枠の実測は issue の定めどおり控えの指示を `docs/codex-verification.md` に足す形になります。\n\n以下を渡して終わります。\n\n/engineer\n\n#328 のサーバー側実装を 1 つの PR で行う。親 #313 で案 A のデザインは確定済み。UI 子（#329）はこの形の上に作る。\n\n**スコープ（4 点）**\n\n1. **Codex の使用量の口。** この環境に codex CLI は無い（確認済み: `command -v codex` が空）。実測ができないので、issue の制約どおり `docs/codex-verification.md` に「利用枠（rate limits）が `codex exec --json` の出来事に乗るかを確認 1 の実測で確かめ、結果を表に記入する」控えの指示を足す（人が貼る形）。コード側は現状（`RuntimeSession.usage()` を codex ドライバに実装しない）を保ち、`engine/lib/adapters/codex/driver.ts:377` の `gaps.usage` の文を「利用枠は報告しない」から「この実行体は利用枠を報告しない（`codex exec --json` の出来事に利用枠が乗らない経路。実測待ち: docs/codex-verification.md）」趣旨に直す。トークン使用量（turn.completed.usage）は既に取れているので触らない。\n2. **`spendDetail` に `rows[].byRuntime`。** `engine/lib/app/spend.ts:138` の `spendDetail` で、エージェントごとの行（rows）に実行体別の重み（`Record<runtime, number>`、weightOf と同じ重み）を足す。推移の `byRuntime` は #318 で足っているので触らない。\n3. **実行体の表示名をサーバーが送る。** `engine/lib/web/caps.ts` の `runtimesWire` の戻りに表示名（`claude-code` → `Claude Code` 等）を足す。実行体の一覧は動いている・控えにあるものから（`engine/lib/boot/executables.ts:21` の LABEL を参照に、web 層でハードコードしない形にする。vocab.test.ts の「画面に実行体名を直書きしない」規約に従う）。実行体が 1 つの環境でも既存の形を壊さず返す（この画面の仕様として）。\n4. **利用枠を実行体ごとに取る。** `engine/lib/app/session.ts:266` の `refreshUsage` を、実行体ごとに 1 会話の `usage()` を呼ぶ形に変える（秘書優先の現行の選び方を実行体ごとに適用。同じ実行体の複数会話は 1 つ）。`usage` の形を実行体ごとの配列に拡張する（単一実行体の環境では既存の形を壊さない。破壊的変更ではなく配列拡張の設計は親で確定済み）。`engine/lib/app/spend.ts` の `limits`（Limit 型）にも実行体を足す。既存の five_hour・seven_day の 5 時間・週間の線と `recordLimits` の呼び手は壊さない。`engine/lib/web/caps.ts` の `quotaNoteOf` と `engine/lib/web/ws.ts:107` の `canReportQuota` の判定を実行体ごとの実態に合わせる。\n\n**制約**\n\n- `bun test --isolate` を通す。既存の spend・antigravity・caps-ui・refresh-usage・usage-stack 試験を壊さない（refresh-usage.test.ts は `S.usage` の形に直接依存しているので、拡張に合わせて試験を直してよいが、意味は保つ）。\n- 控え（spend.json）の旧形（runtime のない limits・usage）は、既存の keyParts と同じ方針で旧データを読めるようにする（後方互換のためでなく、入れ直しても消さないという控えの約束）。\n\n**検証**\n\n- `bun test --isolate` 全緑。新規試験で `rows[].byRuntime`・表示名の札・実行体ごとの `usage` の形を固定する。\n- codex の利用枠の実測はこの PR では確定しない（実機が要る）。PR 本文と `docs/codex-verification.md` に、merge 後に人が 1 回実行して貼ることを明記すること。\n\n**受け入れ基準（issue より）**\n\n- Codex の枠が取れるかの実測は実機待ちとして、取れる/取れないのどちらでも対応できる実装・文言・控え指示が揃っていること。\n- `spendDetail` が `rows[].byRuntime` と実行体の表示名の札を返し、試験で固定されていること。\n- `usage` の形が実行体ごとに拡張され、Claude Code・Antigravity・（取れれば）Codex の枠が並ぶ形が試験で固定されていること。\n\n\n---\n_Tokens: 712051 total (707827 prompt + 4224 completion, 629615 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/49439125459) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 1 refused or errored tool call._",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7720111196,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-15T01:36:09Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "12039e4e171b8e6136b27b5c4945ec1a386408ad294ea5fe0ec62ad95bf3e457",
+      "event_count": 2,
+      "agent": "engineer"
+    }
+  }
+}
