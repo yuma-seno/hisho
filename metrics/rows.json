@@ -24227,8 +24227,8 @@
   {
     "path": "sessions/issue-328/reviewer.json",
     "agent": "reviewer",
-    "messages": 95,
-    "calls": 47,
+    "messages": 116,
+    "calls": 56,
     "failed": 1,
     "refused": 0,
     "skills": [
@@ -24237,18 +24237,18 @@
     "reported": true,
     "tools": {
       "get_pr_diff": 2,
-      "get_pr": 1,
-      "read": 20,
-      "grep": 11,
+      "get_pr": 2,
+      "read": 21,
+      "grep": 14,
       "glob": 1,
-      "get_issue": 2,
-      "get_check_runs": 2,
+      "get_issue": 3,
+      "get_check_runs": 3,
       "get_pr_reviews": 1,
       "list_pr_review_comments": 1,
       "get_issue_comments": 3,
       "load_skill": 1,
-      "check_merge_readiness": 1,
-      "merge_pr": 1
+      "check_merge_readiness": 2,
+      "merge_pr": 2
     },
     "acts": {},
     "runs": [
@@ -24295,6 +24295,29 @@
             "check_merge_readiness": 1,
             "get_check_runs": 1,
             "get_pr_diff": 1,
+            "merge_pr": 1
+          }
+        },
+        "loop_recoveries": 0
+      },
+      {
+        "started": "2026-12-15T04:13:52Z",
+        "ended": "2026-12-15T04:16:04Z",
+        "seconds": 132,
+        "ended_because": "completed",
+        "messages": 116,
+        "compactions": 0,
+        "iterations": 6,
+        "server_calls": {
+          "files_readonly": {
+            "grep": 3,
+            "read": 1
+          },
+          "github": {
+            "check_merge_readiness": 1,
+            "get_check_runs": 1,
+            "get_issue": 1,
+            "get_pr": 1,
             "merge_pr": 1
           }
         },
