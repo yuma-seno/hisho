@@ -1,5 +1,6 @@
 // 画面に見せるもの（読み取り側）：エージェントの一覧・履歴の窓・日ごとの索引・検索（web.ts の分割）
 import { agents, labelOf, registeredRuntimes } from "../app/agents.ts";
+import { autoApprove } from "../app/config.ts";
 import { activityOf } from "../app/status.ts";
 import { desk } from "../app/desk-instance.ts";
 import { pause } from "../app/pause.ts";
@@ -73,6 +74,7 @@ export const sessionsMsg = (ver: string) => ({
   usage: usage && { ...usage, runtimes: usage.runtimes?.map((r) => ({ ...r, note: usageNoteOf(r) })) },
   work: { on: work().on, since: work().since }, // 見出しの札。lastSeen は 1 分ごとに変わるので配らない
   pause: { ...pause() }, // 全エージェント停止中（見出しの札・設定の画面）
+  autoApprove: autoApprove(), // 実行体の操作確認をすべて自動で許可するか（設定の画面。既定 true）
 });
 // この電文を一覧の配り役（hub.ts の onSnapshot）へ渡すのは、版を受け取る組み立て側（web/http.ts の startWeb）
 

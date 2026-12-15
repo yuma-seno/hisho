@@ -20,10 +20,12 @@ export const isOlder = (a: number[], b: number[]) => {
   return false;
 };
 
-// 依存の Agent SDK が組にしている Claude Code の版（SDK の package.json の claudeCodeVersion）。読めなければ null（確かめない）
+// 依存の ACP アダプタ（@agentclientprotocol/claude-agent-acp）が組にしている Claude Code の版（@anthropic-ai/claude-agent-sdk の package.json の claudeCodeVersion）。読めなければ null（確かめない）
 export function sdkClaudeVersion(): string | null {
   try {
-    let dir = dirname(createRequire(import.meta.url).resolve("@anthropic-ai/claude-agent-sdk"));
+    const acpPkg = createRequire(import.meta.url).resolve("@agentclientprotocol/claude-agent-acp/package.json");
+    const acpReq = createRequire(acpPkg);
+    let dir = dirname(acpReq.resolve("@anthropic-ai/claude-agent-sdk"));
     for (let i = 0; i < 4; i++, dir = dirname(dir)) {
       const f = join(dir, "package.json");
       if (!existsSync(f)) continue;

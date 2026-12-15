@@ -1,0 +1,280 @@
+// 共通 ACP ランタイム（lib/acp/client.ts・permission.ts・tasks.ts・quota.ts）の単体・結合試験。
+// ACP SDK の AgentApp をインメモリで動かし、外部プロセスを起こさずに
+// session/new・session/resume・subagent_update・tool_call・許可カード・autoApprove・quota/status・transcript を確かめる。
+import "./preload.ts";
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { AgentApp } from "@agentclientprotocol/sdk/unstable";
+import { z } from "zod";
+import { acpDriver, type AcpProfile } from "../lib/acp/client.ts";
+import { createMcpEndpoint } from "../lib/mcp/endpoint.ts";
+import type { LaunchSpec, PermissionRequest, ProcessHost, RuntimeEvent, RuntimeHost } from "../lib/core/ports.ts";
+
+const root = mkdtempSync(join(tmpdir(), "aw-acp-test-"));
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+const os: ProcessHost = {
+  detached: true,
+  tagEnv: (a) => ({ HISHO_TEST_PROC: `S/${a}` }),
+  group: () => ({ add: () => true, kill() {} }),
+  killTree() {},
+  cmdlineOf: () => "",
+};
+
+function testProfile(over: Partial<AcpProfile> = {}): AcpProfile {
+  return {
+    id: "claude-code",
+    label: "Test ACP",
+    capabilities: { model: "actual", subagents: "separated", permission: "interactive", usage: { tokens: true, cost: false } },
+    preflight: () => ({ ok: true }),
+    modelLabel: (m) => m,
+    effortLabel: (e) => e,
+    checkDef: () => null,
+    launch: (spec, mcpServers) => ({
+      command: "fake",
+      args: [],
+      env: {},
+      newSessionParams: { cwd: spec.cwd, mcpServers, systemPrompt: { mode: "append", content: [{ type: "text", text: spec.instructions }] } },
+      resumeSessionParams: { sessionId: spec.sessionId, cwd: spec.cwd, mcpServers },
+    }),
+    reap: () => {},
+    attachMemory: async () => {},
+    ...over,
+  };
+}
+
+const mkSpec = (home: string, over: Partial<LaunchSpec> = {}): LaunchSpec => ({
+  agent: "bob",
+  sessionId: "sess-1",
+  resume: false,
+  title: "テスト",
+  cwd: root,
+  instructions: "指示文",
+  tools: [],
+  toolInstructions: "",
+  toolKits: [],
+  autoApprove: true,
+  memoryDir: join(root, "memory"),
+  agentHome: home,
+  hishoHome: join(root, "hisho"),
+  ...over,
+});
+
+async function collectUntil(it: AsyncIterable<RuntimeEvent>, pred: (evs: RuntimeEvent[]) => boolean, ms = 3000): Promise<RuntimeEvent[]> {
+  const out: RuntimeEvent[] = [];
+  const iter = it[Symbol.asyncIterator]();
+  const deadline = Date.now() + ms;
+  while (!pred(out)) {
+    const left = Math.max(1, deadline - Date.now());
+    const next = await Promise.race([
+      iter.next(),
+      new Promise<never>((_, rej) => setTimeout(() => rej(new Error(`タイムアウト: これまで=${JSON.stringify(out)}`)), left)),
+    ]);
+    if (next.done) break;
+    out.push(next.value);
+  }
+  return out;
+}
+
+describe("ACP 共通ドライバー（lib/acp）", () => {
+  test("session/new・ストリーミング応答・tool_call・subagent_update・usage・transcript 書き出しが連動する", async () => {
+    const home = join(root, "h1");
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: { loadSession: true } }))
+      .onRequest("session/new", () => ({ sessionId: "acp-uuid-1", models: { currentModelId: "model-a" } }))
+      .onRequest("quota/status" as any, () => ({
+        pools: [{ poolId: "plan", label: "Plan usage", meters: [{ meterId: "five_hour", usedPercent: 30, window: "PT5H" }] }],
+      }))
+      .onRequest("session/prompt", async (ctx) => {
+        await ctx.client.notify("session/update", {
+          sessionId: ctx.params.sessionId,
+          update: {
+            sessionUpdate: "subagent_update",
+            sessionId: "sub-1",
+            title: "コード調査",
+            state: { state: "running" },
+          } as any,
+        });
+        await ctx.client.notify("session/update", {
+          sessionId: ctx.params.sessionId,
+          update: {
+            sessionUpdate: "agent_message_chunk",
+            content: { type: "text", text: "こんにちは " },
+            messageId: "m1",
+          },
+        });
+        await ctx.client.notify("session/update", {
+          sessionId: ctx.params.sessionId,
+          update: {
+            sessionUpdate: "tool_call",
+            toolCallId: "tc-1",
+            name: "Bash",
+            rawInput: { command: "echo ok" },
+            status: "in_progress",
+            kind: "execute",
+            title: "Run echo",
+          } as any,
+        });
+        await ctx.client.notify("session/update", {
+          sessionId: ctx.params.sessionId,
+          update: {
+            sessionUpdate: "tool_call_update",
+            toolCallId: "tc-1",
+            status: "completed",
+            rawOutput: "ok\n",
+          },
+        });
+        await ctx.client.notify("session/update", {
+          sessionId: ctx.params.sessionId,
+          update: {
+            sessionUpdate: "subagent_update",
+            sessionId: "sub-1",
+            state: { state: "idle" },
+          } as any,
+        });
+        await ctx.client.notify("session/update", {
+          sessionId: ctx.params.sessionId,
+          update: {
+            sessionUpdate: "agent_message_chunk",
+            content: { type: "text", text: "完了です。" },
+            messageId: "m2",
+          },
+        });
+        return { stopReason: "end_turn", usage: { inputTokens: 100, outputTokens: 25, cachedReadTokens: 10 } };
+      });
+
+    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
+    const rt = d.start(mkSpec(home), host);
+
+    rt.send({ id: "d-1", text: "調べて", fromHuman: true });
+    const evs = await collectUntil(rt.events, (list) => list.some((e) => e.t === "turnEnd") && list.some((e) => e.t === "state" && !e.busy));
+
+    expect(evs.some((e) => e.t === "connected" && e.sessionId === "acp-uuid-1" && e.model === "model-a")).toBe(true);
+    expect(evs.some((e) => e.t === "tasks" && e.list.some((t) => t.kind === "agent" && t.title === "コード調査"))).toBe(true);
+    expect(evs.some((e) => e.t === "tasks" && e.list.length === 0)).toBe(true);
+    const te = evs.find((e): e is Extract<RuntimeEvent, { t: "turnEnd" }> => e.t === "turnEnd")!;
+    expect(te.ok).toBe(true);
+    expect(te.usage).toEqual({ cumulative: false, byModel: { "model-a": { input: 100, output: 25, cacheRead: 10, cacheWrite: 0 } } });
+
+    const q = await rt.usage!();
+    expect(q.windows[0]).toMatchObject({ id: "five_hour", usedPercent: 30 });
+
+    const tx = d.readTranscript("acp-uuid-1", undefined, { label: "ボブ", labelOf: (x) => x });
+    expect(tx.items.map((i) => [i.kind, i.text])).toEqual([
+      ["user", "調べて"],
+      ["assistant", "こんにちは "],
+      ["tool", "Bash: echo ok"],
+      ["assistant", "完了です。"],
+    ]);
+    expect(tx.items[0].ack).toEqual(["d-1"]);
+    const more = d.readMore!("acp-uuid-1", tx.items[2]);
+    expect(more).toMatchObject({ input: "command: echo ok", result: "ok\n" });
+
+    expect(d.hasConversation("acp-uuid-1")).toBe(true);
+    expect([...d.confirmDelivered("acp-uuid-1", ["d-1", "d-2"])]).toEqual(["d-1"]);
+    rt.close();
+  });
+
+  test("autoApprove 既定オンでは許可カードを出さず自動許可し、オフに切り替えると対話カードを出す", async () => {
+    const home = join(root, "h2");
+    let asked: PermissionRequest[] = [];
+    const results: string[] = [];
+
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => ({ sessionId: "acp-perm-1" }))
+      .onRequest("session/prompt", async (ctx) => {
+        const res = await ctx.client.request("session/request_permission", {
+          sessionId: ctx.params.sessionId,
+          toolCall: { toolCallId: "t1", title: "Run rm", kind: "execute", rawInput: { command: "rm -rf tmp" } },
+          options: [
+            { optionId: "allow-once", name: "Allow", kind: "allow_once" },
+            { optionId: "deny-once", name: "Deny", kind: "reject_once" },
+          ],
+        });
+        results.push((res.outcome as any).optionId);
+        return { stopReason: "end_turn" };
+      });
+
+    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const host: RuntimeHost = {
+      requestPermission: async (req) => {
+        asked.push(req);
+        return { decision: "deny" };
+      },
+      log() {},
+      onSpawn() {},
+    };
+    const rt = d.start(mkSpec(home, { autoApprove: true }), host);
+
+    rt.send({ id: "d1", text: "1 回目", fromHuman: true });
+    await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd" && e.ids?.includes("d1")));
+    expect(asked).toHaveLength(0);
+    expect(results[0]).toBe("allow-once");
+
+    await rt.setAutoApprove!(false);
+    rt.send({ id: "d2", text: "2 回目", fromHuman: true });
+    await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd" && e.ids?.includes("d2")));
+    expect(asked).toHaveLength(1);
+    expect(asked[0].extra?.text).toContain("rm -rf tmp");
+    expect(results[1]).toBe("deny-once");
+
+    rt.close();
+  });
+
+  test("resume 指定時に session/resume が失敗したら自動で session/new にフォールバックする", async () => {
+    const home = join(root, "h3");
+    let newCalled = 0;
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/resume" as any, () => {
+        throw new Error("not found");
+      })
+      .onRequest("session/new", () => {
+        newCalled++;
+        return { sessionId: "fresh-id" };
+      });
+
+    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const logs: string[] = [];
+    const rt = d.start(mkSpec(home, { sessionId: "old-id", resume: true }), {
+      requestPermission: async () => ({ decision: "allow" }),
+      log: (s) => logs.push(s),
+      onSpawn() {},
+    });
+    const evs = await collectUntil(rt.events, (l) => l.some((e) => e.t === "connected"));
+    expect(newCalled).toBe(1);
+    expect(evs.find((e) => e.t === "connected")).toMatchObject({ sessionId: "fresh-id" });
+    expect(logs.some((l) => l.includes("session/resume できなかった"))).toBe(true);
+    rt.close();
+  });
+
+  test("McpEndpoint（HTTP）が LaunchSpec.tools を mcpServers として session/new に渡す", async () => {
+    const home = join(root, "h4");
+    const endpoint = createMcpEndpoint();
+    let seenMcp: any[] = [];
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", (ctx) => {
+        seenMcp = ctx.params.mcpServers ?? [];
+        return { sessionId: "s-mcp" };
+      });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, mcp: endpoint, transport: () => ({ stream: app, close() {} }) });
+    const rt = d.start(
+      mkSpec(home, {
+        tools: [{ name: "ping", description: "pong", input: z.object({}), handle: async () => ({ text: "pong" }) }],
+      }),
+      { requestPermission: async () => ({ decision: "allow" }), log() {}, onSpawn() {} },
+    );
+    await collectUntil(rt.events, (l) => l.some((e) => e.t === "connected"));
+    expect(seenMcp).toHaveLength(1);
+    expect(seenMcp[0].type).toBe("http");
+    expect(seenMcp[0].name).toBe("workspace");
+    expect(seenMcp[0].url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/mcp\//);
+    rt.close();
+    endpoint.close();
+  });
+});

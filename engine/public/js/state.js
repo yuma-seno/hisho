@@ -15,6 +15,7 @@ export const S = {
   ver: "", // 動いているエンジンの版（設定の画面。つながりが切れても消さない）
   work: null, // 業務中・業務外 { on, since }（見出しの札）
   pause: null, // 全エージェント停止中 { on, since }（見出しの札・設定の画面）
+  autoApprove: true, // 実行体の操作確認をすべて自動で許可するか（設定の画面）
   cards: new Map(), // 許可のカード（ID → 中身）
   retired: [], // しまったエージェント（agents/_retired/。画面で読むだけ）。しまった新しい順
   labels: {}, // エージェント名 → 画面の名前（しまわれたあとも使う）
@@ -72,6 +73,7 @@ on("sessions", (m) => {
   S.saveError = m.saveError ?? "";
   S.work = m.work ?? null;
   S.pause = m.pause ?? null;
+  S.autoApprove = m.autoApprove !== false;
   changed({ sessions: true });
 });
 on("desk", (m) => {

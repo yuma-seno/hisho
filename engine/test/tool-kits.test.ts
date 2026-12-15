@@ -32,12 +32,12 @@ describe("toolsOf", () => {
 });
 
 describe("道具の渡し方（実行体ごと）", () => {
-  test("claude-code はプラグイン（エンジンのスキルと選んだ道具の根）、antigravity・codex は MCP ブリッジなので根は渡さない", () => {
-    expect(["claude-code", "antigravity", "codex"].map(toolRouteOf)).toEqual(["plugin", "mcp", "mcp"]);
+  test("claude-code はプラグイン、antigravity・codex は ACP 経路で全員にスキルと道具の根を渡す", () => {
+    expect(["claude-code", "antigravity", "codex"].map(toolRouteOf)).toEqual(["plugin", "acp", "acp"]);
     expect(toolKitsFor("claude-code", false, ["github-watch"]).map((k) => k.id)).toEqual(["hisho", "github-watch"]);
     expect(toolKitsFor("claude-code", true, []).map((k) => k.id)).toEqual(["hisho", "hisho-secretary"]);
-    expect(toolKitsFor("antigravity", true, ["github-watch", "render"])).toEqual([]);
-    expect(toolKitsFor("codex", false, ["github-watch"])).toEqual([]);
+    expect(toolKitsFor("antigravity", true, ["github-watch", "render"]).map((k) => k.id)).toEqual(["hisho", "hisho-secretary", "github-watch", "render"]);
+    expect(toolKitsFor("codex", false, ["github-watch"]).map((k) => k.id)).toEqual(["hisho", "github-watch"]);
   });
   test("知らない実行体には渡さない（none）", () => {
     expect(toolRouteOf("nope")).toBe("none");

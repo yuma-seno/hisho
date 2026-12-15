@@ -19,7 +19,7 @@ import { sessionsMsg } from "../lib/web/view.ts";
 const os: ProcessHost = { detached: true, tagEnv: () => ({}), group: () => ({ add: () => true, kill() {} }), killTree() {}, cmdlineOf: () => "" };
 const find = () => ({ ok: false as const, message: "この試験では実行体を起こさない" });
 const real = () => [
-  claudeDriver({ transcriptPath: (id: string) => `/nonexistent/${id}.jsonl`, claudeDir: "/nonexistent", os, find }),
+  claudeDriver({ homes: () => [], claudeDir: "/nonexistent", os, find }),
   antigravityDriver({ homes: () => [], os, find }),
   codexDriver({ homes: () => [], os, find }),
 ];
@@ -32,11 +32,11 @@ describe("一覧の行に載せる caps と札", () => {
     expect(c).toMatchObject({ model: "actual", subagents: "separated", permission: "interactive", usage: { tokens: true, cost: true } });
     expect(c.marks).toEqual({ model: "", subagents: "", permission: "" });
   });
-  test("最上位でない実行体（antigravity・codex）は、軸ごとの札が付く", () => {
+  test("ACP 統一後の antigravity・codex は model=actual / permission=interactive になり、金額見積もり（usage.cost）だけ出さない", () => {
     for (const id of ["antigravity", "codex"]) {
       const c = capsOf(driverOf(id));
-      expect(c).toMatchObject({ model: "requested", subagents: "separated", permission: "preapproved", usage: { tokens: true, cost: false } });
-      expect(c.marks).toEqual({ model: "（指定）", subagents: "", permission: "許可：事前設定" });
+      expect(c).toMatchObject({ model: "actual", subagents: "separated", permission: "interactive", usage: { tokens: true, cost: false } });
+      expect(c.marks).toEqual({ model: "", subagents: "", permission: "" });
     }
   });
   test("登録の無い実行体（もう無い実行体の会話）も、何も足さない（壊れているとは出さない）", () => {
@@ -47,16 +47,17 @@ describe("一覧の行に載せる caps と札", () => {
 describe("画面が並べるだけ（札の置き場所）", () => {
   test("モデル：実モデルでなければ、モデルの後ろに「（指定）」が付く", async () => {
     const { modelText } = await import("../public/js/state.js");
-    const agy = { runtime: "antigravity", modelLabel: "Gemini 3", effortLabel: "high", caps: capsOf(driverOf("antigravity")) };
-    expect(modelText(agy)).toBe("antigravity · Gemini 3（指定） · high");
-    // 最上位は今までどおり（札が付かない）
+    const reqOnly = capsOf({ capabilities: { model: "requested", subagents: "separated", permission: "preapproved", usage: { tokens: true, cost: false } } });
+    expect(modelText({ runtime: "antigravity", modelLabel: "Gemini 3", effortLabel: "high", caps: reqOnly })).toBe("antigravity · Gemini 3（指定） · high");
     expect(modelText({ runtime: "claude-code", modelLabel: "Opus 4.5", effortLabel: "high", caps: capsOf(driverOf("claude-code")) })).toBe("claude-code · Opus 4.5 · high");
     expect(modelText({ modelLabel: "M" })).toBe("M");
   });
   test("会話の見出し：状態・モデル・実行体の札・PJ・目的の順に並べる", async () => {
     const { headSub } = await import("../public/js/state.js");
     const a = { runtime: "codex", modelLabel: "gpt-5", caps: capsOf(driverOf("codex")), pj: "hisho", purpose: "窓口" };
-    expect(headSub(a, "手すき")).toBe("手すき · codex · gpt-5（指定） · 許可：事前設定 · PJ：hisho · 窓口");
+    expect(headSub(a, "手すき")).toBe("手すき · codex · gpt-5 · PJ：hisho · 窓口");
+    const reqCaps = capsOf({ capabilities: { model: "requested", subagents: "separated", permission: "preapproved", usage: { tokens: true, cost: false } } });
+    expect(headSub({ runtime: "codex", modelLabel: "gpt-5", caps: reqCaps, pj: "hisho", purpose: "窓口" }, "手すき")).toBe("手すき · codex · gpt-5（指定） · 許可：事前設定 · PJ：hisho · 窓口");
     expect(headSub({ runtime: "claude-code", modelLabel: "Opus 4.5", caps: capsOf(driverOf("claude-code")) }, "作業中")).toBe("作業中 · claude-code · Opus 4.5");
   });
   test("一覧（snapshot）の行に caps が載る。会話の画面は caps を読まない（見出しの札は state.js が作る）", () => {
@@ -77,18 +78,8 @@ describe("設定の実行体の欄（gaps）", () => {
       ["codex", "Codex"],
     ]);
     expect(rows[0].gaps).toEqual([]); // 最上位は理由が無い（「4 軸とも Claude Code と同じ」と出る）
-    // model の閉じる側は 2 つで違う：agy は会話の出力に実モデルを持たない（cli）。codex は控えを読む実装が入ったが、
-    // 控えにモデルが残ることを実機で確かめていない（hisho）
-    expect(rows[1].gaps.map((g) => [g.axis, g.label, g.by])).toEqual([
-      ["model", "モデル", "cli"],
-      ["permission", "許可", "cli"],
-      ["usage", "使用量", "cli"],
-    ]);
-    expect(rows[2].gaps.map((g) => [g.axis, g.label, g.by])).toEqual([
-      ["model", "モデル", "hisho"],
-      ["permission", "許可", "cli"],
-      ["usage", "使用量", "cli"],
-    ]);
+    expect(rows[1].gaps.map((g) => [g.axis, g.label, g.by])).toEqual([["usage", "使用量", "cli"]]);
+    expect(rows[2].gaps.map((g) => [g.axis, g.label, g.by])).toEqual([["usage", "使用量", "cli"]]);
     for (const row of rows.slice(1)) for (const g of row.gaps) expect(g.text.length).toBeGreaterThan(0);
   });
   test("一覧の電文（sessionsMsg）に、登録された実行体と、その未達の理由が載る", () => {
@@ -104,8 +95,8 @@ describe("設定の実行体の欄（gaps）", () => {
     expect(m.runtimes.map((r) => r.id)).toEqual(["claude-code", "antigravity", "codex"]);
     expect(m.runtimes.map((r) => r.label)).toEqual(["Claude Code", "Antigravity", "Codex"]); // 画面に出す札も、一覧の電文に載る
     expect(m.runtimes[0].gaps).toEqual([]);
-    expect(m.runtimes[1].gaps.map((g) => g.by)).toEqual(["cli", "cli", "cli"]); // antigravity：model は agy が init に載せるのを待つ
-    expect(m.runtimes[2].gaps.map((g) => g.by)).toEqual(["hisho", "cli", "cli"]); // codex：控えの読み取りは入れたが実機で未確認
+    expect(m.runtimes[1].gaps.map((g) => g.by)).toEqual(["cli"]);
+    expect(m.runtimes[2].gaps.map((g) => g.by)).toEqual(["cli"]);
   });
   test("設定の画面は、サーバーが付けた札をそのまま出す", () => {
     expect(src("public/js/views/settings.js")).toContain("${g.label}（${g.by}）：${g.text}");
