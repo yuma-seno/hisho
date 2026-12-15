@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #313: 使用量の推移・内訳が見れない問題を直す\n**Labels:** atomaton/waiting-for-person\n\n#289の元の不満の1つです。#291は調査のみで原因は条件付きの仮説のままで、mainのusageOfは未修正です。原因を確定させて、使用量の推移・内訳が見える形に直してください。",
+      "content": "Issue #313: 使用量の推移・内訳が見れない問題を直す\n**Labels:** atomaton/in-progress\n\n#289の元の不満の1つです。#291は調査のみで原因は条件付きの仮説のままで、mainのusageOfは未修正です。原因を確定させて、使用量の推移・内訳が見える形に直してください。",
       "atoma_metadata": {
         "source": "github",
         "layer": "github-context",
@@ -544,12 +544,12 @@
           }
         }
       ],
-      "reasoning_content": "Design approved (plan A). Now implement: Codex usage reading + provider dropdown UI. Decompose into sub-issues and dispatch engineer.\n\nKey pieces:\n1. Codex quota reading: first verify whether `codex exec --json` events carry rate limits — but user says implement; engineer can investigate on real machine. Leaf: implement Codex usage() port if data available; otherwise honest unavailable message.\n2. Provider selector UI: header pulldown (All/Claude Code/Antigravity/Codex), All = comparison screen, per-provider = existing views filtered; runtime display names from server (labels); \"all\" quota across runtimes; rows[].byRuntime for filtered agent rows; per-runtime limits lines.\n\nTwo sub-issues, mostly independent but share server data changes. Better: one for server data + Codex driver, one for UI. UI depends on server interface → sequential. Create two sub-issues, launch server one now.",
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
-        "github_comment_id": 7720037344,
+        "github_comment_id": 7724627783,
         "agent": "atomaton"
-      }
+      },
+      "reasoning_content": "Design approved (plan A). Now implement: Codex usage reading + provider dropdown UI. Decompose into sub-issues and dispatch engineer.\n\nKey pieces:\n1. Codex quota reading: first verify whether `codex exec --json` events carry rate limits — but user says implement; engineer can investigate on real machine. Leaf: implement Codex usage() port if data available; otherwise honest unavailable message.\n2. Provider selector UI: header pulldown (All/Claude Code/Antigravity/Codex), All = comparison screen, per-provider = existing views filtered; runtime display names from server (labels); \"all\" quota across runtimes; rows[].byRuntime for filtered agent rows; per-runtime limits lines.\n\nTwo sub-issues, mostly independent but share server data changes. Better: one for server data + Codex driver, one for UI. UI depends on server interface → sequential. Create two sub-issues, launch server one now.",
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
@@ -593,14 +593,82 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#328→atomaton\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_6cbf8687309c4929bbb4ef99"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #328**\n\n#328 の受け入れ基準 3 つとも満たしたので閉じます。\n\n1. **Codex の枠の実測が記録されている**: 実測（codex-cli 0.177.4、2026-12-15）では利用枠は `codex exec --json` の出来事に乗らず、会話の控え（rollout）の `event_msg`/`token_count` の `payload.rate_limits` にだけ残る。`docs/codex-verification.md` の確認 7 と結果の記録の 7 行目に記録済み。\n2. **`spendDetail` が `rows[].byRuntime` と表示名の札を返す**: PR #330（main）。`engine/lib/app/spend.ts` の `byRuntime`・`runtimeLabels`、`RuntimeDriver.label`。試験は `engine/test/spend.test.ts`。\n3. **`usage` が実行体ごとに拡張されている**: PR #330 で `usage.runtimes[]`（`reports` は yes / notyet / never）と `limitsAll`、PR #331/#335 で Codex の `usage()` が控えの `rate_limits` から窓を作る（`window_minutes` から id を写す。300 → `five_hour`、10080 → `seven_day`、30 日窓は 2 本の線に当たらないので控えない）。試験は `engine/test/refresh-usage.test.ts`・`codex.test.ts`・`capabilities.test.ts`。\n\n未確認のまま残るのは 1 つだけ: 実機で使用量のダイアログに Codex の枠が出ること（この環境に codex が無く、#329 の画面もまだ無いため）。#329 と合わせて実機で確認します。\n\n#329（UI の子）への引き継ぎ: サーバー側の受け口（`usage.runtimes[]`・`limits`/`limitsAll`・`runtimeLabels`）は main にそろっています。#331 の報告にある決めごと 1 つ — 30 日窓だけのプラン（free）では推移の控えが溜まらないので、`usage.js` の「まだ控えがありません」の文を実態に合わせるか — は #329 の画面と一緒に決めてください。\n\nLinked pull requests:\n- #330 使用量ダイアログのサーバー側：実行体ごとの重み・表示名・利用枠を返す (done)\n- #332 Codex の枠の実測（確認 7）を記録し、控えにだけ残る形に文言を合わせる (done)\n\n</details>",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7724587725,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-15T05:24:34Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #328). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7724588839,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-15T05:24:38Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_f7a7a19ee2a64c0ea0ce9ccd",
+          "type": "function",
+          "function": {
+            "name": "get_issue",
+            "arguments": "{\"issue_number\":329}"
+          }
+        }
+      ],
+      "reasoning_content": "#328 done; #329 pending — launch it.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"kind\":\"issue\",\"closedAt\":null,\"createdAt\":\"2026-12-15T01:32:14Z\",\"labels\":[{\"id\":\"LA_kwDOWCo1o88AAAADGTnd7w\",\"name\":\"atomaton/sub-issue\",\"description\":\"Child delivery task managed by Atomaton\",\"color\":\"8250df\"}],\"number\":329,\"state\":\"OPEN\",\"title\":\"使用量ダイアログに実行体のプルダウンと「すべて」の比較画面を実装する（UI）\",\"body\":\"#313 の UI の実装。デザイン（案 A）は #313 のスレッドで確定済みで、モックは `business-docs` の usage/313/providers/（a-all-now.svg が主。a-one-now・a-all-trend・a-one-trend・a-menu・a-all-now-wide・b-table・c-share が揃い・比較用）にある。サーバー側のデータ（#328: 実行体の表示名の札・rows[].byRuntime・実行体ごとの利用枠）のマージ後に着手する。\\n\\n## やること\\n\\n1. **プルダウン**: 使用量ダイアログの閉じるボタンの左に「すべて／実行体…」の select を置く。実行体が 2 つ以上あるときだけ出す（1 つのときは今までの見た目のまま）。選んだ実行体の色を select に付ける（絞っていることが分かるように）。\\n2. **実行体を選んだとき**: 今までどおりの「いま」（枠とエージェントごと）と「推移」（枠の線とエージェントの積み上げ）を、その実行体の分だけに絞って出す。「エージェント｜実行体」の切り替え（#318 で足した ui.by）は要らなくなるので落とす。\\n3. **「すべて」= 比較画面**: 実行体ごとの行（枠の残り・割合・戻る時刻）を 1 行ずつ、実行体ごとの割合（1 時間・24 時間・7 日）、推移は実行体ごとの積み上げ棒。エージェントごとは出さない（比較の軸を 1 つに）。一番上に「いま一番きついのはどれか」の 1 行。枠を持たない実行体は #328 の実測に合わせた文言（hisho 未実装なら「まだ取れていない」、取れない経路ならその旨）で、枠を 0% と出さない。\\n4. スマホ幅（375px）で select と閉じるが同じ行に収まること。\\n\\n## 制約\\n\\n- 画面に実行体名を直書きしない（vocab.test.ts の規約）。表示名は #328 の札を使う。\\n- `bun test --isolate` を通す。usage-stack・caps-ui の既存の試験は、ui.by を落とす分を含めて書き直す。\\n\\n## 受け入れ基準\\n\\n- 実行体を切り替えると「いま」「推移」がその実行体の分に絞られる。実機のワークスペースで開いて確認する（前回のラウンドと同じ方法: /tmp に控えを置いて Chrome で操作）。\\n- 「すべて」で比較画面が出る。実行体の枠の残り・割合・推移が見える。\\n\\n## 終了条件\\n\\nこの issue のブランチへの pull request がマージされ、#313 の依頼（プロバイダの切り替えでダイアログ全体を見る）が満たされていること。\",\"total_comments\":0,\"parent\":{\"number\":313,\"title\":\"使用量の推移・内訳が見れない問題を直す\",\"state\":\"open\"},\"children\":[],\"pull_requests\":[]}",
+      "tool_call_id": "call_f7a7a19ee2a64c0ea0ce9ccd"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_9f6889c942084342b718bd4c",
+          "type": "function",
+          "function": {
+            "name": "launch_sub_agent",
+            "arguments": "{\"tasks\":[{\"agent\": \"atomaton\", \"issue\": 329}]}"
+          }
+        }
+      ],
+      "reasoning_content": "#329 not launched yet, dependencies now satisfied (#328 merged into main). Launch it.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"dispatched\":[\"#329→atomaton\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
+      "tool_call_id": "call_9f6889c942084342b718bd4c"
     }
   ],
   "metadata": {
     "github_context": {
       "agent": "atomaton",
-      "event_count": 38,
+      "event_count": 40,
       "session_number": "313",
-      "snapshot_hash": "2cba711323a60db6ff067df56bca42bd555e295fa54396303afc7ad53ed954cd",
+      "snapshot_hash": "eb5e2ac82ac2d2288516bc1a3a9b67848a3ba83177ae96c581a07d7521594d5a",
       "type": "issue",
       "version": 1
     }
@@ -649,6 +717,24 @@
         },
         "github": {
           "create_sub_issue": 2
+        }
+      },
+      "loop_recoveries": 0
+    },
+    {
+      "started": "2026-12-15T05:26:14Z",
+      "ended": "2026-12-15T05:26:40Z",
+      "seconds": 26,
+      "ended_because": "completed",
+      "messages": 60,
+      "compactions": 0,
+      "iterations": 2,
+      "server_calls": {
+        "atomaton": {
+          "launch_sub_agent": 1
+        },
+        "github": {
+          "get_issue": 1
         }
       },
       "loop_recoveries": 0
