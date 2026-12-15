@@ -37,8 +37,8 @@ export type Spawner = (launch: { path: string; node?: string }, args: string[], 
 function usageOf(u: any, model: string): TurnUsage | undefined {
   if (!u || typeof u !== "object") return undefined;
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
-  const t = { input: num(u.input_tokens), output: num(u.output_tokens), cacheRead: num(u.cached_input_tokens), cacheWrite: 0, reasoning: num(u.reasoning_output_tokens) };
-  if (!t.input && !t.output && !t.cacheRead) return undefined;
+  const t = { input: num(u.input_tokens), output: num(u.output_tokens), cacheRead: num(u.cached_input_tokens), cacheWrite: num(u.cache_write_input_tokens), reasoning: num(u.reasoning_output_tokens) };
+  if (!t.input && !t.output && !t.cacheRead && !t.cacheWrite) return undefined;
   return { cumulative: false, byModel: { [model]: t } };
 }
 
@@ -363,8 +363,9 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
   return {
     id: "codex",
     label: "Codex",
-    // 利用枠はまだ読んでいない（codex exec --json の出来事に乗るかを実機で確かめていない。docs/codex-verification.md の確認 7）。
-    // 乗らないと分かったら "never" にする（利用者が直せる話ではなくなる。画面の文も変わる）
+    // 利用枠は codex exec --json の出来事に乗らず、会話の控え（rollout）の event_msg/token_count の rate_limits にだけ残る
+    // （実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）。経路はあるので "never"（この実行体に枠を返す経路が無い）
+    // ではなく、hisho がまだ読んでいない "notyet"。控えから読む実装は #331
     quota: "notyet",
     // 子の発言は codex exec の出力に載らない（親の thread の item だけが出る）ので、会話表示には混ざらない。
     // 分ける処理は要らない（transcript.ts の itemOf の注記）。model は codex exec --json のイベントに実モデルが無く
@@ -378,7 +379,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
       gaps: {
         model: { by: "hisho", text: "読み取りの実装は入れた（codex 自身の控えの turn_context を読む。rollout.ts）が、codex exec が控えにモデルを残すことを実機で確かめていない（docs/codex-verification.md の確認 4）。確かめられれば actual に上げる" },
         permission: { by: "cli", text: "headless には承認を聞く相手がいないので、default_tools_approval_mode=\"approve\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す" },
-        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（turn.completed.usage の input_tokens・output_tokens・cached_input_tokens・reasoning_output_tokens を読む）。利用枠（rate limits）はまだ取っていない：codex exec --json の出来事に枠が乗るかを実機で確かめていない（docs/codex-verification.md の確認 7）。乗れば usage() を実装し、乗らなければ、この実行体は枠を報告しない経路になる" },
+        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（turn.completed.usage の input_tokens・output_tokens・cached_input_tokens・reasoning_output_tokens を読む）。利用枠（rate limits）は codex exec --json の出来事に乗らない（実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）。会話の控え（rollout）の event_msg/token_count の rate_limits にだけ残るが、hisho はまだそこを読んでいない（#331）" },
       },
     },
     preflight() {

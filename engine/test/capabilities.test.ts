@@ -68,7 +68,9 @@ describe("実行体の能力の申告", () => {
     ]);
   });
   // 利用枠を読む口（RuntimeSession.usage）を持たない実行体は、その理由を名乗る。画面はこれで「まだ取れていない（hisho の宿題）」と
-  // 「この実行体は報告しない（経路が無い）」を書き分ける（session.ts の usage.runtimes[].reports）
+  // 「この実行体は報告しない（経路が無い）」を書き分ける（session.ts の usage.runtimes[].reports）。
+  // Codex は notyet のまま: 枠は codex exec --json の出来事には乗らないが、会話の控えの token_count に残る（実測。確認 7）。
+  // 経路はあるので never（報告しない実行体）ではなく、控えから読む実装（#331）を待つ宿題
   test("利用枠を読まない実行体は、その理由（quota）を名乗る（Codex はいま、まだ読んでいない）", () => {
     expect(real().map((r) => [r.driver.id, r.driver.quota])).toEqual([
       ["claude-code", undefined],
