@@ -132,6 +132,8 @@ function prune(now: Date) {
 //   runtimeRows：実行体（動かしている CLI のツール）ごとの、直近 1 時間・24 時間・7 日の合計（エージェントをまたいだ分）
 //   hours：直近 24 時間の、1 時間ごとのエージェントごと（by）と実行体ごと（byRuntime）の重さ（古い順。t はその時の始まり。最後が今の時）
 //   days：直近 7 日の、日ごとのエージェントごと（by）と実行体ごと（byRuntime）の重さ（古い順。最後が今日）
+//   byRuntimeAgent（hours・days の各きざみ）：実行体を選んだときの積み上げ棒が使う、実行体の中のエージェントごとの重さ。
+//     エージェント×実行体の合計（rows[].byRuntime）は期間の合計しか無いので、きざみごとの分はここに持つ
 //   limits：直近 7 日の利用枠の控えのうち、画面が「いま」の枠として出している実行体（primary）の分だけ（古い順）。
 //     利用枠の線は 1 本なので、2 つの実行体の控えを 1 本につなぐと行き来する嘘の線になる（画面はこの 1 系列だけを描く）
 //   limitsAll：同じ控えの全実行体の分（古い順。runtime は、その枠を返した実行体）。実行体ごとの線を描く画面（#329）が使う
@@ -166,7 +168,7 @@ export function spendDetail(labelOf: (runtime: string) => string, primary?: stri
     d.setDate(d.getDate() - (6 - i));
     return dayOf(d);
   });
-  const days = dayList.map((d) => ({ d, by: {} as Record<string, number>, byRuntime: {} as Record<string, number> }));
+  const days = dayList.map((d) => ({ d, by: {} as Record<string, number>, byRuntime: {} as Record<string, number>, byRuntimeAgent: {} as Record<string, Record<string, number>> }));
   dayList.forEach((d, i) => {
     for (const [key, x] of Object.entries(store.days[d] ?? {})) {
       const { agent, runtime } = keyParts(key);
@@ -176,11 +178,13 @@ export function spendDetail(labelOf: (runtime: string) => string, primary?: stri
       for (const k of KEYS) rtRow(runtime).d7[k] += x[k];
       days[i].by[agent] = (days[i].by[agent] ?? 0) + weightOf(x);
       days[i].byRuntime[runtime] = (days[i].byRuntime[runtime] ?? 0) + weightOf(x);
+      const inRt = (days[i].byRuntimeAgent[runtime] ??= {});
+      inRt[agent] = (inRt[agent] ?? 0) + weightOf(x);
     }
   });
   const h0 = new Date(now);
   h0.setMinutes(0, 0, 0);
-  const hours = Array.from({ length: 24 }, (_, i) => ({ t: h0.getTime() - (23 - i) * 3600_000, by: {} as Record<string, number>, byRuntime: {} as Record<string, number> }));
+  const hours = Array.from({ length: 24 }, (_, i) => ({ t: h0.getTime() - (23 - i) * 3600_000, by: {} as Record<string, number>, byRuntime: {} as Record<string, number>, byRuntimeAgent: {} as Record<string, Record<string, number>> }));
   for (const [slotKey, bySlot] of Object.entries(store.slots)) {
     const s = Number(slotKey);
     const hour = hours.find((x) => s >= x.t && s < x.t + 3600_000);
@@ -194,7 +198,11 @@ export function spendDetail(labelOf: (runtime: string) => string, primary?: stri
       if (h24) r.byRuntime[runtime].h24 += weightOf(x);
       if (h1) for (const k of KEYS) (r.h1[k] += x[k]), (rr.h1[k] += x[k]);
       if (h24) for (const k of KEYS) (r.h24[k] += x[k]), (rr.h24[k] += x[k]);
-      if (hour) (hour.by[agent] = (hour.by[agent] ?? 0) + weightOf(x)), (hour.byRuntime[runtime] = (hour.byRuntime[runtime] ?? 0) + weightOf(x));
+      if (!hour) continue;
+      hour.by[agent] = (hour.by[agent] ?? 0) + weightOf(x);
+      hour.byRuntime[runtime] = (hour.byRuntime[runtime] ?? 0) + weightOf(x);
+      const inRt = (hour.byRuntimeAgent[runtime] ??= {});
+      inRt[agent] = (inRt[agent] ?? 0) + weightOf(x);
     }
   }
   const list = [...rows.values()].map((r) => ({ ...r, runtimes: [...r.runtimes].sort() })).sort((a, b) => weightOf(b.d7) - weightOf(a.d7) || weightOf(b.h24) - weightOf(a.h24));

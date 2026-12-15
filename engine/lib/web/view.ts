@@ -8,7 +8,7 @@ import { cardsOf, driverOf, pending, sessionFor, sessions, usage } from "../app/
 import { work } from "../app/work.ts";
 import type { RuntimeDriver } from "../core/ports.ts";
 import type { Item } from "../core/item.ts";
-import { capsOf, runtimesWire } from "./caps.ts";
+import { capsOf, runtimesWire, usageNoteOf } from "./caps.ts";
 import { effortLabelOf, modelLabelOf, taskWire } from "./model-label.ts";
 import { publicKey, subCount } from "./push.ts";
 import { moreReply } from "./more.ts";
@@ -69,7 +69,8 @@ export const sessionsMsg = (ver: string) => ({
   runtimes: runtimesMsg(), // 実行体ごとの能力（設定の画面）
   saveError: saveError(),
   push: { key: publicKey(), devices: subCount() },
-  usage,
+  // 使用量のダイアログは、実行体ごとの枠が空のときの文もサーバーから受け取る（#329。画面はそれをそのまま出す）
+  usage: usage && { ...usage, runtimes: usage.runtimes?.map((r) => ({ ...r, note: usageNoteOf(r) })) },
   work: { on: work().on, since: work().since }, // 見出しの札。lastSeen は 1 分ごとに変わるので配らない
   pause: { ...pause() }, // 全エージェント停止中（見出しの札・設定の画面）
 });

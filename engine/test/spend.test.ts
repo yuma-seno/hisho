@@ -204,6 +204,10 @@ describe("割合の重み（cost を出さない実行体）", () => {
     expect(d.days.at(-1)!.by).toEqual({ a: 600, b: 400, c: 500 });
     expect(d.days.at(-1)!.byRuntime).toEqual({ antigravity: 1000, "claude-code": 500 });
     expect(d.hours.at(-1)!.byRuntime).toEqual({ antigravity: 1000, "claude-code": 500 });
+    // 実行体を選んだときの積み上げ棒は、実行体の中のエージェントごとの重み（#329）。期間の合計は rows[].byRuntime にあるが、
+    // きざみごとの分はここにしか無い（2 つの実行体の控えを、エージェントの合計から按分すると嘘になる）
+    expect(d.days.at(-1)!.byRuntimeAgent).toEqual({ antigravity: { a: 600, b: 400 }, "claude-code": { c: 500 } });
+    expect(d.hours.at(-1)!.byRuntimeAgent).toEqual({ antigravity: { a: 600, b: 400 }, "claude-code": { c: 500 } });
   });
 
   test("cost を出す実行体は、今までどおり cost で重みを付ける（トークン数が多いだけでは重くならない）", () => {

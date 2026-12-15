@@ -1,9 +1,13 @@
 // 使用量：動いている会話の実行体が提供する利用枠（サーバーが 5 分ごとに取る。Claude Code なら /usage と同じ値）と、エージェントごとの使い方。
 // 一覧の下（PC は左の列の下 app.js、スマホはエージェントの画面の下 views/agents.js）には主な枠だけを出し、
-// 「くわしく」でダイアログ（#usage）を開く。ダイアログは「いま」（全部の枠と、エージェントごと・実行体ごとの割合）と「推移」（枠の線と、エージェント／実行体ごとの積み上げ棒）のタブ。
+// 「くわしく」でダイアログ（#usage）を開く。ダイアログの右上の「実行体」で、すべて（比較）か 1 つの実行体かを選ぶ（#329）。
+// 1 つの実行体を選ぶと、「いま」（枠とエージェントごと）と「推移」（枠の線とエージェントの積み上げ）がその実行体の分だけになる。
+// 「すべて」は比較画面：実行体ごとの枠・割合・積み上げ棒を並べ、エージェントごとは出さない（比較の軸を 1 つに）。
+// 実行体が 1 つしか無いときは選ばせない（今までの見た目のまま）。実行体の名前も、枠が空のときの文も、サーバーが付ける（test/vocab.test.ts）
 // ダイアログの中身（usageDetail）は、開いている間だけサーバーに頼む（いつもの一覧には載せない。溜まると重いので）
 import { on, send } from "./conn.js";
-import { stackBuckets, tokens, weight } from "./usage-stack.js";
+import { stackByAgent, stackByRuntime } from "./usage-stack.js";
+import { amountOf, left, runtimeList, sharesByRuntime, tightest } from "./usage-runtimes.js";
 import { S, labelOf, onState } from "./state.js";
 import { $, ago, dayKey, h, hhmm, icon } from "./util.js";
 
@@ -58,12 +62,53 @@ export const usageKey = () => JSON.stringify([S.usage, atText(S.usage)]);
 
 // ---------------- ダイアログ ----------------
 
-const ui = { tab: "now", span: "h24", trend: "24h", by: "agent" }; // 選んだタブ・期間・積み上げの単位（この画面を開いている間だけ覚える）
+// 選んだタブ・期間（この画面を開いている間だけ覚える）。rt は選んだ実行体（"" は「すべて」＝比較画面）
+const ui = { tab: "now", span: "h24", trend: "24h", rt: "" };
 let D = null; // サーバーから届いた中身（usageDetail）
 let timer = null;
 let drawn = ""; // 描いた中身の鍵（同じなら描き直さない。指を置いた所の吹き出しを消さないように）
 const dlg = () => $("usage");
 const ask = () => send({ type: "usageDetail" });
+
+const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
+const OTHER = "var(--c-other)";
+// ダイアログに並べる実行体（登録の順）。使用量の記録の無い実行体は並ばない（design「実行体が入っていない → 一覧に出さない」）
+const rtIds = () => runtimeList(D, S.usage?.runtimes ?? [], S.runtimes.map((r) => r.id));
+// 選んでいる実行体（"" は「すべて」）。1 つしか無いときは、その実行体を選んだのと同じ（select は出さない）
+const selOf = (ids) => (ids.length < 2 ? ids[0] ?? "" : ids.includes(ui.rt) ? ui.rt : "");
+// 実行体の色：登録の順で決める（選び直しても、select と棒の色が入れ替わらないように）
+const rtColor = (id) => {
+  const i = S.runtimes.findIndex((r) => r.id === id);
+  return COLORS[(i < 0 ? rtIds().indexOf(id) : i) % COLORS.length] ?? OTHER;
+};
+// 実行体の表示名はサーバーの札（D.runtimeLabels・S.runtimes）。画面に名前は書かない（test/vocab.test.ts）
+const rtLabel = (id) => D?.runtimeLabels?.[id] ?? S.runtimes.find((r) => r.id === id)?.label ?? id;
+// 動いている会話の実行体の枠（S.usage.runtimes）。枠が空のときの文（note）もサーバーが付ける（#328）
+const liveOf = (id) => S.usage?.runtimes?.find((r) => r.runtime === id);
+const quotaText = (live) => live?.note ?? (live ? "" : "いま動いている会話がないので、利用枠は取れていない");
+// 利用枠の控え（推移の線）がまだ無いときの文。quotaNote（枠を取れない理由）があれば、そちらを出す
+const noSeries = () => "まだ控えがありません（起動し直したあとから溜まります）";
+const seriesEmptyText = (id) => quotaText(liveOf(id)) || noSeries();
+
+// 上の帯：すべて／実行体の select。2 つ以上あるときだけ出す（1 つなら今までの見た目）。
+// 選んでいる実行体の色を付ける（絞っていることが分かるように）
+function syncPick(ids, sel) {
+  const wrap = $("usageRt");
+  wrap.hidden = ids.length < 2;
+  if (wrap.hidden) return;
+  const el = $("usageRtSel");
+  const opts = [["", "すべて"], ...ids.map((id) => [id, rtLabel(id)])];
+  const key = opts.map(([v, t]) => `${v}\u0000${t}`).join("\u0001");
+  if (el.dataset.opts !== key) {
+    // 選択肢が変わったときだけ組み直す（開いている select を閉じないように）
+    el.replaceChildren(...opts.map(([v, t]) => h("option", { value: v, text: t })));
+    el.dataset.opts = key;
+  }
+  el.value = sel;
+  el.classList.toggle("on", !!sel);
+  el.style.setProperty("--rt", sel ? rtColor(sel) : "var(--line)");
+}
+$("usageRtSel").onchange = (e) => ((ui.rt = e.target.value), render());
 
 export function openUsage() {
   if (!dlg().open) dlg().showModal();
@@ -109,45 +154,79 @@ function render(force = true) {
   const key = JSON.stringify([D && { ...D, now: undefined }, S.usage, S.connected, ui]);
   if (!force && key === drawn) return;
   drawn = key;
+  const ids = rtIds();
+  const sel = selOf(ids); // 実行体を 1 つ選んでいれば、その実行体の分だけを出す
+  syncPick(ids, sel);
   const tabs = h("div", { class: "tabs", role: "tablist" }, ...[["now", "いま"], ["trend", "推移"]].map(([k, name]) => h("button", { type: "button", role: "tab", class: ui.tab === k ? "on" : "", "aria-selected": String(ui.tab === k), text: name, onclick: () => ((ui.tab = k), render()) })));
   const old = $("usageBody").querySelector(".u-body");
   const keep = old?.dataset.tab === ui.tab ? old.scrollTop : 0; // 同じタブなら、読んでいた所を保つ
   const body = h("div", { class: "u-body", data: { tab: ui.tab } });
   $("usageBody").replaceChildren(tabs, body);
   drawnW = body.clientWidth;
-  body.append(...(ui.tab === "now" ? nowTab() : trendTab(drawnW)).filter(Boolean));
+  const content = ui.tab === "now" ? (sel ? nowOne(sel) : nowAll(ids)) : sel ? trendOne(sel, drawnW) : trendAll(ids, drawnW);
+  body.append(...content.filter(Boolean));
   body.scrollTop = keep;
 }
 
 const seg = (opts, cur, set) => h("div", { class: "u-seg" }, ...opts.map(([k, name]) => h("button", { type: "button", class: k === cur ? "on" : "", "aria-pressed": String(k === cur), text: name, onclick: () => (set(k), render()) })));
 const sub = (text, right = null) => h("div", { class: "u-h" }, h("span", { text }), right);
 const loading = () => note(S.connected ? "読み込み中…" : "つながっていません");
-const tok = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(Math.round(n)));
 const SPAN_MS = { h1: 3600e3, h24: 86400e3 };
+const SPANS = [["h1", "1 時間"], ["h24", "24 時間"], ["d7", "7 日"]];
+// 数え始めがこの期間より後なら、そう書く（短い分しか数えていないのに、期間の全部に見えないように）
+const lateOf = (span) => (span === "d7" ? D.since && D.since > D.days[0]?.d && mdOfKey(D.since) : D.slotsSince && Date.parse(D.slotsSince) > nowMs() - SPAN_MS[span] && when(D.slotsSince));
+// 実行体の見出し（比較画面。色の点＋サーバーの札）
+const rtHead = (id) => h("div", { class: "u-rt-h" }, h("i", { style: `background:${rtColor(id)}` }), h("span", { text: rtLabel(id) }));
 
-// いま：利用枠（全部の枠）と、エージェントごとの割合（1 時間・24 時間・7 日）
-function nowTab() {
-  const u = S.usage;
-  const wins = winsOf(u);
-  // 利用枠を報告しない実行体だけが動いているとき（quotaNote）、「まだ取れていません（会話が動くと取れます）」は嘘になる（取れない）。サーバーの文に差し替える
-  const n = wins.length ? noteOf(u, wins) : D?.quotaNote || noteOf(u, wins);
-  const out = [sub("利用枠"), ...wins.map(winRow), n ? note(n) : null];
-  out.push(sub("エージェントごと", seg([["h1", "1 時間"], ["h24", "24 時間"], ["d7", "7 日"]], ui.span, (k) => (ui.span = k))));
+// ---------------- いま ----------------
+
+// 実行体を選んだとき：その実行体の枠と、その実行体の分のエージェントごとの割合
+function nowOne(id) {
+  const live = liveOf(id);
+  const wins = winsOf(live);
+  const out = [sub("利用枠"), ...wins.map(winRow), wins.length ? null : note(quotaText(live))];
+  out.push(sub("エージェントごと", seg(SPANS, ui.span, (k) => (ui.span = k))));
   if (!D) return [...out, loading()];
-  const rows = D.rows.filter((r) => weight(r[ui.span]) > 0).sort((a, b) => weight(b[ui.span]) - weight(a[ui.span]));
-  const total = rows.reduce((n, r) => n + weight(r[ui.span]), 0);
+  // 行の合計（h1・h24・d7）は実行体をまたいだ合計なので、その実行体の分（rows[].byRuntime）で割合を出す
+  const w = (r) => r.byRuntime?.[id]?.[ui.span] ?? 0;
+  const rows = D.rows.filter((r) => w(r) > 0).sort((a, b) => w(b) - w(a));
+  const total = rows.reduce((n, r) => n + w(r), 0);
   if (!total) out.push(note("この間に使ったエージェントはありません"));
-  else out.push(...rows.map((r) => line(labelOf(r.agent), (weight(r[ui.span]) / total) * 100, share((weight(r[ui.span]) / total) * 100), (r.runtimes ?? []).join("・"), `${tok(tokens(r[ui.span]))} トークン`, "lim-ag")));
-  // 数え始めがこの期間より後なら、そう書く（短い分しか数えていないのに、期間の全部に見えないように）
-  const late = ui.span === "d7" ? D.since && D.since > D.days[0]?.d && mdOfKey(D.since) : D.slotsSince && Date.parse(D.slotsSince) > nowMs() - SPAN_MS[ui.span] && when(D.slotsSince);
-  // 重みの注記（金額の見積もりか、トークン数か）はサーバーが実行体の申告から作る（画面は決めない）。その実行体に金額が無ければ、今までどおりトークン数で重み付け
-  out.push(note(`${late ? `${late} から数えている・` : ""}全体に対する割合（${D.weightNote}。サブエージェントの分は呼んだエージェントに入る）`));
-  // 実行体（動かしている CLI のツール）ごとの割合。エージェントをまたいで、どのツールがどれだけ使ったか。期間は上の選びと同じ
-  out.push(sub("実行体ごと"));
-  const rtRows = (D.runtimeRows ?? []).filter((r) => weight(r[ui.span]) > 0).sort((a, b) => weight(b[ui.span]) - weight(a[ui.span]));
-  const rtTotal = rtRows.reduce((n, r) => n + weight(r[ui.span]), 0);
-  if (!rtTotal) out.push(note("この間に使った実行体はありません"));
-  else out.push(...rtRows.map((r) => line(r.runtime, (weight(r[ui.span]) / rtTotal) * 100, share((weight(r[ui.span]) / rtTotal) * 100), "", `${tok(tokens(r[ui.span]))} トークン`, "lim-ag")));
+  else out.push(...rows.map((r) => line(labelOf(r.agent), (w(r) / total) * 100, share((w(r) / total) * 100), "", "", "lim-ag")));
+  const late = lateOf(ui.span);
+  out.push(note(`${late ? `${late} から数えている・` : ""}${rtLabel(id)} の分だけを数えている`));
+  return out;
+}
+
+// 「いま一番きついのはどれか」の 1 行（比較画面の先頭）。残りがいちばん少ない枠を、実行体をまたいで選ぶ
+function topLine(t) {
+  const at = (x) => `${rtLabel(x.runtime)} の ${x.window.label ?? x.window.id}`;
+  const reset = valid(t.top.window.resetsAt) ? `${resetShort(t.top.window.resetsAt)} に戻る` : "戻る時刻はまだ分からない";
+  const next = t.next ? `（${at(t.next)} は残り ${left(t.next.window.usedPercent)}）` : "";
+  return h("div", { class: "u-top" }, h("div", { class: "u-top-h", text: `いま一番きついのは ${at(t.top)}` }), h("div", { class: "u-top-sub", text: `残り ${left(t.top.window.usedPercent)}・${reset}${next}` }));
+}
+
+// 「すべて」：実行体ごとの枠と割合を並べる。エージェントごとは出さない（比較の軸を 1 つに）
+function nowAll(ids) {
+  const lives = ids.map((id) => ({ runtime: id, windows: liveOf(id)?.windows ?? [] }));
+  const t = tightest(lives);
+  const out = t ? [topLine(t)] : [];
+  out.push(sub("利用枠"));
+  if (!ids.length) out.push(note("まだ使用量の記録がありません"));
+  for (const id of ids) {
+    const live = liveOf(id);
+    const wins = winsOf(live);
+    out.push(rtHead(id));
+    if (wins.length) out.push(...wins.map(winRow));
+    else out.push(note(quotaText(live))); // 枠を持たない実行体は、0% の行を出さずに理由を書く
+  }
+  out.push(sub("使用量", seg(SPANS, ui.span, (k) => (ui.span = k))));
+  if (!D) return [...out, loading()];
+  const shares = sharesByRuntime(D, ui.span);
+  if (!shares.length) out.push(note("この間に使った実行体はありません"));
+  else out.push(...shares.map((x) => line(rtLabel(x.runtime), x.pct, share(x.pct), amountOf(x.tally), "", "lim-ag")));
+  const late = lateOf(ui.span);
+  out.push(note(`${late ? `${late} から数えている・` : ""}重み：${D.weightNote}。サブエージェントの分は呼んだエージェントに入る`));
   return out;
 }
 
@@ -161,28 +240,9 @@ const s = (tag, attrs = {}, text) => {
   return e;
 };
 export const GAP = 45 * 60e3; // 利用枠の控えがこれより空いたら、取れていなかったとして線を切る（サーバーは、変わらなくても 30 分ごとに控える）
-// 利用枠の線は色を付けず、線の形で分ける（色はエージェントの棒に使うので、同じ色が別のものを指さないように）
-// 控え（spend.ts の limits）が持つのは five_hour・seven_day の 2 本だけなので、このグラフは 5 時間・週間の枠だけを描く（Claude Code と Antigravity。
-// Antigravity は群ごとの枠のうち一番きついものをその id にしている）。控えは実行体ごとにあるが、サーバーは「いま枠を出している実行体」
-// （S.usage.runtime）の系列だけを limits で渡すので、この線は 1 つの実行体の割合をつなぐ（実行体ごとの控えは limitsAll に分けてある）
-// その窓を推移の控えに持たない実行体（Codex は控えの rate_limits から読むが、30 日の窓だけのプランでは
-// five_hour・seven_day に当たらない）だけが動いているときは、控えが無いので「まだ控えがありません」ではなく、その理由（quotaNote）を出す
 const SERIES = [["f", "5 時間", ""], ["w", "週間", "5 4"]];
-const OTHER = "var(--c-other)";
-const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
 const H = 150, T = 10, B = 20; // グラフの高さ・上下の余白（幅は箱に合わせる。文字の大きさが PC とスマホで変わらないように）
-
-function trendTab(width) {
-  const W = Math.max(260, Math.floor(width) || 320);
-  const out = [h("div", { class: "u-right" }, seg([["24h", "24 時間"], ["7d", "7 日"]], ui.trend, (k) => (ui.trend = k)))];
-  if (!D) return [...out, loading()];
-  out.push(sub("利用枠"), limitsChart(W));
-  const who = ui.by === "runtime" ? "実行体" : "エージェント";
-  // 積み上げの単位：エージェント（誰が使ったか）か、実行体（どのツールが使ったか）。選び直すと、見出しの文も入れ替わる
-  const unit = seg([["agent", "エージェント"], ["runtime", "実行体"]], ui.by, (k) => (ui.by = k));
-  out.push(sub(ui.trend === "24h" ? `${who}ごと（1 時間ごと）` : `${who}ごと（1 日ごと）`, unit), ...agentsChart(W));
-  return out;
-}
+const chartW = (width) => Math.max(260, Math.floor(width) || 320);
 
 // 吹き出し（指を置いた所の値）。グラフの箱の中に置き、はみ出さないように左右を寄せる
 function tipAt(box, x, lines) {
@@ -220,16 +280,17 @@ export function segments(limits, key, t0, t1) {
   return out;
 }
 
-// 利用枠の線（five_hour・seven_day の控え。0〜100% の 1 本の軸）。値が変わった所で段になる。控えが空いた所は線を切る
-function limitsChart(W) {
+// 利用枠の線（five_hour・seven_day の控え。0〜100% の 1 本の軸）。値が変わった所で段になる。控えが空いた所は線を切る。
+// 控えは実行体ごとに別々なので、比較画面は実行体ごとに 1 枚ずつ描く（2 つの実行体の線を 1 枚につなぐと、行き来する嘘の線になる）
+function limitsChart(W, limits, { legend = false, empty = noSeries() } = {}) {
   const t1 = nowMs();
   const t0 = t1 - (ui.trend === "24h" ? 86400e3 : 7 * 86400e3);
   const L = 34, R = 78, pw = W - L - R, ph = H - T - B;
   const x = (t) => L + (pw * (t - t0)) / (t1 - t0);
   const y = (v) => T + ph * (1 - Math.min(100, Math.max(0, v)) / 100);
-  const segs = Object.fromEntries(SERIES.map(([key]) => [key, segments(D.limits, key, t0, t1)]));
+  const segs = Object.fromEntries(SERIES.map(([key]) => [key, segments(limits, key, t0, t1)]));
   // 控えは 5 時間・週間の枠を持つ実行体の分だけ溜まる。持たない実行体しか動いていないときは、溜まらない理由をサーバーの文で出す
-  if (!SERIES.some(([key]) => segs[key].length)) return note(D?.quotaNote || "まだ控えがありません（起動し直したあとから溜まります）");
+  if (!SERIES.some(([key]) => segs[key].length)) return note(empty);
   const svg = s("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: "u-svg", role: "img", "aria-label": "利用枠の推移" });
   for (const g of [0, 50, 100]) {
     svg.append(s("line", { x1: L, x2: L + pw, y1: y(g), y2: y(g), class: "u-grid" }));
@@ -257,7 +318,7 @@ function limitsChart(W) {
   }
   const cross = s("line", { y1: T, y2: T + ph, class: "u-cross", visibility: "hidden" });
   svg.append(cross);
-  const box = h("div", { class: "u-chart" }, h("div", { class: "u-leg" }, ...SERIES.map(([, name, dash]) => h("span", {}, h("i", { class: dash ? "u-leg-line dashed" : "u-leg-line" }), name))), svg);
+  const box = h("div", { class: "u-chart" }, legend ? h("div", { class: "u-leg" }, ...SERIES.map(([, name, dash]) => h("span", {}, h("i", { class: dash ? "u-leg-line dashed" : "u-leg-line" }), name))) : null, svg);
   const valueAt = (key, t) => segs[key].find((g) => g.from <= t && t <= g.to)?.v;
   const off = () => (cross.setAttribute("visibility", "hidden"), hideTip(box));
   // 指を置いた所（PC はマウス、スマホは触れた所）の時刻と値
@@ -274,13 +335,8 @@ function limitsChart(W) {
   return box;
 }
 
-function agentsChart(W) {
-  const by = ui.by === "runtime" ? "runtime" : "agent";
-  const who = by === "runtime" ? "実行体" : "エージェント";
-  // 実行体は id をそのまま出す（設定の画面と同じ呼び方。名前を付けるのはサーバーの仕事）
-  const nameOf = (a) => (by === "runtime" ? a : labelOf(a));
-  const { top, buckets } = stackBuckets(D, ui.trend, by);
-  const colorOf = (a) => COLORS[top.indexOf(a)] ?? OTHER;
+// 積み上げ棒（実行体ごと・エージェントごとで同じ形）。top・buckets は usage-stack.js が組み立て、ここは色と高さを付ける
+function stackChart(W, who, { top, buckets }, nameOf, colorOf = (a) => COLORS[top.indexOf(a)] ?? OTHER) {
   const all = buckets.reduce((n, b) => n + b.total, 0);
   if (!all) return [note(`この間に使った${who}はありません`)];
   const hasOther = buckets.some((b) => b.parts.at(-1)[1] > 0);
@@ -319,6 +375,36 @@ function agentsChart(W) {
   svg.addEventListener("pointerdown", show);
   svg.addEventListener("pointerleave", (e) => e.pointerType !== "touch" && hideTip(box));
   box.append(svg);
-  const late = ui.trend === "24h" ? D.slotsSince && Date.parse(D.slotsSince) > nowMs() - 86400e3 && when(D.slotsSince) : D.since && D.since > D.days[0]?.d && mdOfKey(D.since);
+  const late = lateOf(ui.trend === "24h" ? "h24" : "d7");
   return [legend, box, late ? note(`${late} から数えている（それより前は空）`) : null];
+}
+
+// 実行体を選んだときの推移：その実行体の枠の線と、その実行体の中のエージェントごとの積み上げ
+function trendOne(id, width) {
+  const W = chartW(width);
+  const out = [h("div", { class: "u-right" }, seg([["24h", "24 時間"], ["7d", "7 日"]], ui.trend, (k) => (ui.trend = k)))];
+  if (!D) return [...out, loading()];
+  out.push(sub("利用枠"), limitsChart(W, (D.limitsAll ?? []).filter((l) => l.runtime === id), { legend: true, empty: seriesEmptyText(id) }));
+  out.push(sub(ui.trend === "24h" ? "エージェントごと（1 時間ごと）" : "エージェントごと（1 日ごと）"), ...stackChart(W, "エージェント", stackByAgent(D, ui.trend, id), labelOf));
+  return out;
+}
+
+// 「すべて」の推移：実行体ごとに枠の線を並べ、使用量は実行体ごとに積む
+function trendAll(ids, width) {
+  const W = chartW(width);
+  const out = [h("div", { class: "u-right" }, seg([["24h", "24 時間"], ["7d", "7 日"]], ui.trend, (k) => (ui.trend = k)))];
+  if (!D) return [...out, loading()];
+  out.push(sub("利用枠の推移"));
+  if (!D.limitsAll?.length) out.push(note(D?.quotaNote || noSeries()));
+  else {
+    for (const id of ids) {
+      out.push(rtHead(id));
+      const limits = D.limitsAll.filter((l) => l.runtime === id);
+      out.push(limits.length ? limitsChart(W, limits) : note(seriesEmptyText(id)));
+    }
+    out.push(note(`5 時間（実線）・週間（破線）。控えが ${GAP / 60e3} 分空くと線が切れる`));
+  }
+  out.push(sub(ui.trend === "24h" ? "使用量（1 時間ごと）" : "使用量（1 日ごと）"), ...stackChart(W, "実行体", stackByRuntime(D, ui.trend), rtLabel, rtColor));
+  out.push(note(`高さはその時間の重み（${D.weightNote}）`));
+  return out;
 }

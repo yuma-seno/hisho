@@ -636,6 +636,23 @@ details.day-sec[open] > summary::before { transform: rotate(90deg); }
 /* 使用量のダイアログ：見出しとタブは止めて、中身だけがスクロールする */
 .usage-dlg { width: min(600px, 94vw); }
 .usage-dlg[open] { display: flex; flex-direction: column; }
+/* 実行体のプルダウン（#329）：閉じるボタンの左。2 つ以上あるときだけ出し、選ぶとその実行体の色を付ける（絞っていることが分かるように）。
+   1 つしか無いときは hidden（今までの見た目）。題名は縮んで、select と × は同じ行に残る */
+.u-rt { display: flex; align-items: center; gap: 6px; flex: none; min-width: 0; font-size: 12px; color: var(--muted); }
+.u-rt[hidden] { display: none; }
+.u-rt select { font: inherit; font-size: 12.5px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; max-width: 12em; cursor: pointer; }
+.u-rt select.on { color: var(--rt); border-color: var(--rt); background: var(--active); font-weight: 600; }
+@media (max-width: 480px) {
+  #usage .u-rt-l { display: none; } /* 375px では「実行体」の札を落として、select と × を同じ行に残す */
+  #usage .u-rt select { max-width: 9.5em; }
+}
+/* 比較画面（#329）：「いま一番きついのはどれか」の帯と、実行体ごとの見出し（色の点＋サーバーの札） */
+.u-top { background: var(--accent-soft); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; }
+.u-top-h { font-weight: 650; }
+.u-top-sub { color: var(--text-2); font-size: 12.5px; }
+.u-rt-h { display: flex; align-items: center; gap: 7px; font-weight: 650; margin-top: 8px; }
+.u-rt-h i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.u-body > .u-rt-h + .lim-row { margin-top: 0; }
 #usageBody { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .u-body { overflow-y: auto; scrollbar-gutter: stable; min-height: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; padding: 10px 0 4px; }
 .u-body .lim-row { grid-template-columns: 8em 1fr 3.6em 4.2em; }
