@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { effortLabel, modelLabel } from "../lib/adapters/claude-code/driver.ts";
-import { Converter } from "../lib/adapters/claude-code/transcript.ts";
+import { entryToItems } from "../lib/core/transcript.ts";
 import { effortLabelOf, modelLabelOf, taskWire } from "../lib/web/model-label.ts";
 import type { Task } from "../lib/core/delivery.ts";
 
@@ -72,11 +72,14 @@ describe("努力の度合いの名前（実行体が付ける）", () => {
   });
 });
 
-describe("道具の名前（会話ファイルの読み取りが接頭辞を外す）", () => {
+describe("道具の名前（共通トランスクリプトが接頭辞を外す）", () => {
   test("tool には mcp__workspace__ を付けない", () => {
-    const c = new Converter("秘書", (n) => n);
-    const line = JSON.stringify({ type: "assistant", uuid: "u1", timestamp: "2026-11-23T00:00:00Z", message: { content: [{ type: "tool_use", id: "t1", name: "mcp__workspace__list_agents", input: {} }, { type: "tool_use", id: "t2", name: "Bash", input: { command: "ls" } }] } });
-    const items = c.convert(JSON.parse(line));
+    const view = { label: "秘書", labelOf: (n: string) => n };
+    const ts = "2026-11-23T00:00:00Z";
+    const items = [
+      ...entryToItems({ k: "t", id: "t1", ts, tool: "mcp__workspace__list_agents", summary: "list_agents: {}" }, undefined, view),
+      ...entryToItems({ k: "t", id: "t2", ts, tool: "Bash", summary: "Bash: ls" }, undefined, view),
+    ];
     expect(items.map((i) => i.tool)).toEqual(["list_agents", "Bash"]);
   });
 });

@@ -60,7 +60,7 @@ export interface LaunchSpec {
   tools: ToolDef[];
   toolInstructions: string; // 道具の使い方の説明（核が作る。実行体は、自分の経路で道具と一緒に渡す）
   toolKits: { id: string; root: string }[]; // 使う道具（tools/<名前>/）とエンジンのスキル（base/claude-code/plugins/<名前>/）の名前と、このエンジンの版での根。Claude Code にはプラグインとして渡す
-  noBuiltinTools?: boolean; // true なら、実行体が自前で持っている道具（Claude Code の Read・Write・Bash・Agent など）も使わせない（spawn の子：道具なし・1 往復だけ）
+  autoApprove?: boolean; // ワークスペース設定の「すべて許可」（既定 true）
   memoryDir: string;
   agentHome: string;
   hishoHome: string; // hisho の家（版のフォルダ versions・current を持つ所）。実行体は、会話の中からそこへの書き込みを断る
@@ -89,15 +89,17 @@ export interface RuntimeSession {
   compact?(): Promise<void>; // 会話を要約させる（手動のコンパクション）。持たない実行体は、核が「対応していない」と知らせる
   setModel?(m?: string): Promise<void>; // 次のターンから効く
   setEffort?(e?: string): Promise<void>;
+  setAutoApprove?(on: boolean): Promise<void>;
   stopTask?(id: string): Promise<void>;
   close(): void; // 同期。戻る前に子の木を止め、以後は取り込まず書かない。何度呼んでもよい。呼んだあと events は必ず終わる
-  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // 動いている会話から取る。usage の口はこれ 1 つ（利用枠を持たない実行体は、この口を実装しない。いまは Claude Code と Antigravity）
+  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // 動いている会話から取る。usage の口はこれ 1 つ
 }
 
 export type RuntimeEvent =
   | { t: "connected"; sessionId: string; model?: string } // 1 会話で 1 回だけ。控えと違う ID なら sessionChanged と同じに扱う
   | { t: "state"; busy: boolean }
   | { t: "taken"; ids: string[] }
+  | { t: "transcript" }
   | { t: "turnEnd"; ok: boolean; interrupted?: boolean; message?: string; usage?: TurnUsage; ids?: string[]; cause?: TurnCause; clears?: string[]; backText?: { limit: string; auth: string } } // ids：このターンが取り込んだ配送（失敗の印を付ける相手。分からなければ省く）。cause・clears・backText は実行体が付けてよい（付けなくてよい）
   | { t: "tasks"; list: BackgroundTask[] }
   | { t: "model"; model: string }
@@ -162,9 +164,6 @@ export type RuntimeReport = {
 export interface ToolContext {
   self: { agent: string; label: string };
   relay(to: string, body: string): void;
-  // 使い捨ての子に 1 つの仕事を任せ、その最終応答の本文を返す（実物は app/spawn.ts）。子の会話は session.json にも一覧にも残らない。
-  // 起こせない・子のターンが失敗した・親が中断したときは理由を投げる（道具は isError にする）
-  spawn(a: { task: string; runtime?: string; model?: string }): Promise<string>;
   has(agent: string): boolean; // 定義があるか（send・request の宛先の確かめ）
   names(): string[]; // 定義のあるエージェント名（断る文に出す）
   labelOf(agent: string): string;

@@ -2,12 +2,13 @@
 // 会話の中身（配達・失敗・閉じる判定）は核にある。ここは、会話を取り出す・作り直す・しまう・中継する・利用枠を取る
 import { randomUUID } from "node:crypto";
 import { agents, defHash, defRel, labelOf, registerRuntime, secretaryBaseOpenPath, type Agent } from "./agents.ts";
+import { autoApprove, setAutoApproveValue } from "./config.ts";
 import { memoryDir } from "../core/memory-dir.ts";
 import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type DeliveryEnv, type Task } from "../core/delivery.ts";
 import { serverNote, wrap } from "../core/envelope.ts";
 import { Emitter } from "../core/events.ts";
 import { PermissionBook, type Pending } from "../core/permission.ts";
-import type { CapabilityAxis, CoreEvent, RuntimeCapabilities, RuntimeDriver, RuntimeHost, UsageWindow } from "../core/ports.ts";
+import type { CapabilityAxis, CoreEvent, RuntimeCapabilities, RuntimeDriver, UsageWindow } from "../core/ports.ts";
 import type { DefReader } from "../core/agent-types.ts";
 import { changed } from "../web/hub.ts";
 import { appHome } from "../os/app-home.ts";
@@ -128,8 +129,9 @@ const env: DeliveryEnv = {
       effort: def.effort,
       tools: toolDefsFor(s),
       toolInstructions: toolInstructions(s.agent === SECRETARY),
-      // 渡す根（スキル・道具）は、プラグインの口がある実行体だけ。Antigravity・Codex は道具を MCP ブリッジで受け取る
+      // 渡す根（スキル・道具）は全実行体共通（Claude Code はプラグイン＋PATH、Antigravity・Codex は PATH＋additionalDirectories）
       toolKits: toolKitsFor(runtime, s.agent === SECRETARY, def.tools),
+      autoApprove: autoApprove(),
       memoryDir: memoryDir(ROOT),
       agentHome: agentDir(s.agent),
       hishoHome: appHome("hisho"),
@@ -215,15 +217,12 @@ export const relay = (fromLabel: string, fromAgent: string, to: string, body: st
 // サーバーからの知らせを届ける
 export const notify = (to: string, body: string, o: DeliverOpts = {}) => sessionFor(to).deliver(serverNote(body), { kind: "notice", ...o });
 
-// 使い捨ての子（app/spawn.ts）の実行体の口。子には道具を渡していないので、ふつうは許可を聞いてこない。
-// 聞いてきたら親と同じ経路（カードは親の会話に出て、返事も 10 分の時間切れも親と同じに扱う）。
-// 子が起こしたプロセスの番号は控えない（session.json に載らない子は、残ってもサーバーの起動時の片付けが印の範囲で止める）
-export function childHost(parent: Sess): RuntimeHost {
-  return {
-    requestPermission: (req) => book.ask(parent, req),
-    log: (s) => log(`[${parent.agent}] 子: ${s}`),
-    onSpawn: () => {},
-  };
+export function setAutoApprove(on: boolean): boolean {
+  if (!setAutoApproveValue(on)) return false;
+  for (const s of sessions.values()) s.setAutoApprove(on);
+  log(`[設定] すべて自動許可: ${on ? "オン" : "オフ"}`);
+  changed();
+  return true;
 }
 
 // ---------------- 全エージェントの停止・再開（Web 画面から） ----------------

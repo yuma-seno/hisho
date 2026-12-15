@@ -1,0 +1,731 @@
+// 3 つの実行体（Claude Code・Antigravity・Codex）に共通の ACP（Agent Client Protocol）クライアント実装。
+// 子プロセスの起動・Streamable HTTP MCP の接続・session/new と session/resume・session/prompt の待ち行列・
+// session/update の共通トランスクリプト書き出し・サブエージェント表示（tasks）・許可カード・使用量/利用枠を 1 か所で担う。
+import { spawn, type ChildProcess } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { delimiter, join } from "node:path";
+import { appendEntry, createTranscriptOps, transcriptIn } from "../core/transcript.ts";
+import type {
+  LaunchSpec,
+  ProcessHost,
+  RuntimeDriver,
+  RuntimeEvent,
+  RuntimeHost,
+  RuntimeSession,
+  TurnUsage,
+  UsageWindow,
+} from "../core/ports.ts";
+import type { McpEndpoint, McpHandle, McpServerHttp } from "../mcp/endpoint.ts";
+import { ClientApp, ndJsonStream, type AgentApp, type ClientConnection, type Stream } from "@agentclientprotocol/sdk/unstable";
+import pkg from "../../../package.json" with { type: "json" };
+import { handleAcpPermission, type WriteGuard } from "./permission.ts";
+import { parseAcpTurnError, windowsFromQuotaStatus } from "./quota.ts";
+import { AcpTaskTracker, type ToolSubagentDetector } from "./tasks.ts";
+
+export type AcpLaunchConfig = {
+  command: string;
+  args: string[];
+  env: NodeJS.ProcessEnv;
+  newSessionParams: Record<string, unknown>;
+  resumeSessionParams?: Record<string, unknown>;
+  hasQuotaMethod?: boolean;
+  initialMode?: string;
+  initialConfigOptions?: { configId: string; value: string }[];
+  backText?: { limit: string; auth: string };
+  accountScopes?: string[];
+  modelScopes?: (model: string) => string[];
+  cumulativeUsage?: boolean; // PromptResponse.usage / cost がプロセス内累計か（claude-agent-acp は true）
+};
+
+export interface AcpProfile {
+  id: string;
+  label: string;
+  capabilities: RuntimeDriver["capabilities"];
+  preflight(): { ok: true } | { ok: false; message: string };
+  modelLabel(m: string): string;
+  effortLabel(e: string): string;
+  checkDef(a: { model?: string; effort?: string }): string | null;
+  launch(spec: LaunchSpec, mcpServers: McpServerHttp[]): AcpLaunchConfig;
+  modeFor?(spec: LaunchSpec, autoApprove: boolean): { mode?: string; configId?: string; value?: string };
+  detectToolSubagent?: ToolSubagentDetector;
+  readQuota?(spec: LaunchSpec, host: RuntimeHost): Promise<{ windows: UsageWindow[]; unavailable?: string }>;
+  guardWrite?: (spec: LaunchSpec) => WriteGuard;
+  reap(saved: { pid?: number; sessionId?: string }, os: ProcessHost): void;
+  attachMemory(ws: string): Promise<void>;
+}
+
+export type AcpTransportFactory = (cfg: AcpLaunchConfig, spec: LaunchSpec, host: RuntimeHost, procs: ReturnType<ProcessHost["group"]>) => {
+  stream: Stream | AgentApp;
+  close(): void;
+};
+
+type QueuedPrompt = { id: string; text: string; fromHuman: boolean };
+type OutItem = { m: RuntimeEvent } | { err: unknown } | { done: true };
+
+type ToolCallState = {
+  id: string;
+  name: string;
+  rawInput?: Record<string, unknown>;
+  title?: string;
+  kind?: string;
+  status?: string;
+  content?: unknown;
+  rawOutput?: unknown;
+  flushed?: boolean;
+};
+
+function spawnToStream(
+  cfg: AcpLaunchConfig,
+  spec: LaunchSpec,
+  host: RuntimeHost,
+  procs: ReturnType<ProcessHost["group"]>,
+  os: ProcessHost,
+): { stream: Stream; close(): void } {
+  const bins = spec.toolKits.map((k) => join(k.root, "bin"));
+  let env = cfg.env;
+  if (bins.length) {
+    const key = Object.keys(env).find((k) => k.toLowerCase() === "path") ?? "PATH";
+    env = { ...env, [key]: [...bins, env[key] ?? ""].filter(Boolean).join(delimiter) };
+  }
+  const child: ChildProcess = spawn(cfg.command, cfg.args, {
+    cwd: spec.cwd,
+    env,
+    stdio: ["pipe", "pipe", "pipe"],
+    detached: os.detached,
+    windowsHide: true,
+  });
+  if (child.pid) {
+    if (!procs.add(child.pid)) host.log(`${spec.agent} のプロセスをジョブに入れられなかった`);
+    host.onSpawn(child.pid);
+  }
+  child.stderr?.on("data", (d) => {
+    const t = String(d).trim();
+    if (t) host.log(t.slice(0, 500));
+  });
+
+  const stdin = child.stdin!;
+  const stdout = child.stdout!;
+
+  const output = new WritableStream<Uint8Array>({
+    write(chunk) {
+      if (stdin.destroyed || !stdin.writable) return;
+      return new Promise<void>((resolve, reject) => {
+        stdin.write(chunk, (err) => (err ? reject(err) : resolve()));
+      });
+    },
+    close() {
+      if (!stdin.destroyed) stdin.end();
+    },
+    abort() {
+      if (!stdin.destroyed) stdin.destroy();
+    },
+  });
+
+  const input = new ReadableStream<Uint8Array>({
+    start(controller) {
+      stdout.on("data", (d: Buffer | Uint8Array | string) => {
+        try {
+          controller.enqueue(typeof d === "string" ? Buffer.from(d) : new Uint8Array(d));
+        } catch {}
+      });
+      stdout.on("end", () => {
+        try {
+          controller.close();
+        } catch {}
+      });
+      stdout.on("error", (err) => {
+        try {
+          controller.error(err);
+        } catch {}
+      });
+      child.on("error", (err) => {
+        try {
+          controller.error(err);
+        } catch {}
+      });
+    },
+    cancel() {
+      stdout.destroy();
+    },
+  });
+
+  return {
+    stream: ndJsonStream(output, input),
+    close() {
+      try {
+        stdin.end();
+      } catch {}
+      try {
+        child.kill();
+      } catch {}
+    },
+  };
+}
+
+function summarizeInput(name: string, input: any): string {
+  if (!input || typeof input !== "object") return typeof input === "string" ? input : "";
+  const pick = input.command ?? input.CommandLine ?? input.file_path ?? input.path ?? input.TargetFile ?? input.pattern ?? input.query ?? input.url ?? input.skill ?? input.description ?? input.summary ?? input.text ?? input.title;
+  const s = typeof pick === "string" ? pick : JSON.stringify(input);
+  return `${name.replace(/^mcp__workspace__/, "")}: ${s.replace(/\s+/g, " ").slice(0, 160)}`;
+}
+
+function formatInputText(input: any): string {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return input === undefined ? "" : JSON.stringify(input);
+  return Object.entries(input)
+    .map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`)
+    .join("\n");
+}
+
+function extractToolContent(content: unknown, rawOutput: unknown): string {
+  if (Array.isArray(content)) {
+    const parts = content
+      .map((item: any) => {
+        if (item?.type === "content" && item.content) {
+          if (item.content.type === "text") return String(item.content.text ?? "");
+          if (item.content.type === "image") return "（画像）";
+        }
+        if (item?.type === "diff") return `${item.path ?? ""}\n--- 前\n${item.oldText ?? ""}\n+++ 後\n${item.newText ?? ""}`;
+        if (item?.type === "terminal") return `terminal: ${item.terminalId ?? ""}`;
+        return "";
+      })
+      .filter(Boolean);
+    if (parts.length) return parts.join("\n");
+  }
+  if (typeof rawOutput === "string") return rawOutput;
+  if (rawOutput && typeof rawOutput === "object") {
+    if (typeof (rawOutput as any).stdout === "string" || typeof (rawOutput as any).stderr === "string") {
+      return [String((rawOutput as any).stdout ?? ""), String((rawOutput as any).stderr ?? "")].filter(Boolean).join("\n");
+    }
+    return JSON.stringify(rawOutput, null, 2);
+  }
+  return "";
+}
+
+function extractPathFromInput(input: any): string | undefined {
+  const p = input?.file_path ?? input?.path ?? input?.TargetFile ?? input?.notebook_path;
+  return typeof p === "string" ? p : undefined;
+}
+
+export class AcpSession implements RuntimeSession {
+  private out: OutItem[] = [];
+  private wake: (() => void) | null = null;
+  private ended = false;
+  private closed = false;
+  private procs: ReturnType<ProcessHost["group"]>;
+  private mcpHandle: McpHandle | null = null;
+  private conn: ClientConnection | null = null;
+  private stopTransport: (() => void) | null = null;
+  private sessionId: string;
+  private currentModel = "";
+  private autoApprove: boolean;
+  private pendingPrompts: QueuedPrompt[] = [];
+  private runningPrompt = false;
+  private replaying = false;
+  private ready = false;
+  private textBuf = "";
+  private textId = "";
+  private toolCalls = new Map<string, ToolCallState>();
+  private tasks: AcpTaskTracker;
+  private latestCostAmount = 0;
+  private reportedCostAmount = 0;
+  private prevModelUsage: Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number; reasoning: number }> = {};
+  private launchCfg: AcpLaunchConfig | null = null;
+  readonly events: AsyncIterable<RuntimeEvent>;
+  usage?: RuntimeSession["usage"];
+
+  constructor(
+    private profile: AcpProfile,
+    private spec: LaunchSpec,
+    private host: RuntimeHost,
+    private os: ProcessHost,
+    mcp: McpEndpoint | undefined,
+    private transportFactory?: AcpTransportFactory,
+  ) {
+    this.sessionId = spec.sessionId ?? randomUUID();
+    this.autoApprove = spec.autoApprove !== false;
+    this.procs = os.group(spec.agent);
+    this.tasks = new AcpTaskTracker(profile.detectToolSubagent);
+
+    if (mcp && spec.tools.length > 0) {
+      this.mcpHandle = mcp.open({ agent: spec.agent, tools: spec.tools, instructions: spec.toolInstructions || undefined });
+    }
+
+    if (profile.readQuota || profile.capabilities.usage.tokens) {
+      this.usage = () => this.fetchUsage();
+    }
+
+    const self = this;
+    this.events = {
+      [Symbol.asyncIterator]() {
+        return {
+          async next(): Promise<IteratorResult<RuntimeEvent>> {
+            for (;;) {
+              const it = self.out.shift();
+              if (it) {
+                if ("m" in it) return { value: it.m, done: false };
+                if ("err" in it) throw it.err;
+                return { value: undefined, done: true };
+              }
+              if (self.ended) return { value: undefined, done: true };
+              await new Promise<void>((r) => (self.wake = r));
+              self.wake = null;
+            }
+          },
+          async return(): Promise<IteratorResult<RuntimeEvent>> {
+            return { value: undefined, done: true };
+          },
+        };
+      },
+    };
+
+    void this.boot();
+  }
+
+  private put(it: OutItem) {
+    if (this.ended) return;
+    this.out.push(it);
+    if ("err" in it || "done" in it) this.ended = true;
+    this.wake?.();
+  }
+  private emit(m: RuntimeEvent) {
+    this.put({ m });
+  }
+
+  private transcriptFile() {
+    return transcriptIn(this.spec.agentHome, this.sessionId);
+  }
+
+  private flushAssistant() {
+    if (!this.textBuf.trim()) {
+      this.textBuf = "";
+      this.textId = "";
+      return;
+    }
+    const id = this.textId || randomUUID();
+    appendEntry(this.transcriptFile(), { k: "a", id, ts: new Date().toISOString(), text: this.textBuf });
+    this.textBuf = "";
+    this.textId = "";
+    this.emit({ t: "transcript" });
+  }
+
+  private flushToolCall(st: ToolCallState) {
+    if (st.flushed) return;
+    st.flushed = true;
+    this.flushAssistant();
+    const rawName = st.name || st.title || st.kind || "tool";
+    const short = rawName.replace(/^mcp__workspace__/, "");
+    const inputObj = st.rawInput;
+    const isSend = short === "send" && inputObj && typeof inputObj.to === "string";
+    appendEntry(this.transcriptFile(), {
+      k: "t",
+      id: st.id,
+      ts: new Date().toISOString(),
+      tool: rawName,
+      summary: summarizeInput(rawName, inputObj ?? st.title ?? ""),
+      ...(isSend ? { peerTo: String(inputObj!.to), peerMsg: String(inputObj!.message ?? "") } : {}),
+      ...(inputObj ? { input: formatInputText(inputObj) } : {}),
+      ...(st.content || st.rawOutput ? { result: extractToolContent(st.content, st.rawOutput) } : {}),
+      ...(st.status === "failed" ? { error: true } : {}),
+      ...(extractPathFromInput(inputObj) ? { path: extractPathFromInput(inputObj) } : {}),
+    });
+    this.emit({ t: "transcript" });
+  }
+
+  private onSessionUpdate(update: any) {
+    if (!update || typeof update !== "object" || this.replaying) return;
+    const taskList = this.tasks.feed(update);
+    if (taskList) this.emit({ t: "tasks", list: taskList });
+
+    switch (update.sessionUpdate) {
+      case "agent_message_chunk": {
+        if (update.content?.type === "text" && typeof update.content.text === "string") {
+          if (!this.textId) this.textId = String(update.messageId ?? randomUUID());
+          this.textBuf += update.content.text;
+        }
+        break;
+      }
+      case "tool_call":
+      case "tool_call_update": {
+        const id = String(update.toolCallId ?? "");
+        if (!id) break;
+        const prev = this.toolCalls.get(id) ?? { id, name: "" };
+        const claudeName = update._meta?.claudeCode?.toolName;
+        const next: ToolCallState = {
+          ...prev,
+          name: String(update.name ?? claudeName ?? prev.name ?? update.title ?? update.kind ?? "tool"),
+          rawInput: update.rawInput ?? update.args ?? prev.rawInput,
+          title: update.title ?? prev.title,
+          kind: update.kind ?? prev.kind,
+          status: update.status ?? prev.status,
+          content: update.content ?? prev.content,
+          rawOutput: update.rawOutput ?? prev.rawOutput,
+        };
+        this.toolCalls.set(id, next);
+        if (this.toolCalls.size > 500) this.toolCalls.delete(this.toolCalls.keys().next().value!);
+        if (next.status === "completed" || next.status === "failed") this.flushToolCall(next);
+        break;
+      }
+      case "config_option_update": {
+        const opts = Array.isArray(update.configOptions) ? update.configOptions : [];
+        const modelOpt = opts.find((c: any) => c?.category === "model" && typeof c.currentValue === "string");
+        if (modelOpt && modelOpt.currentValue !== this.currentModel) {
+          this.currentModel = modelOpt.currentValue;
+          this.emit({ t: "model", model: this.currentModel });
+        }
+        break;
+      }
+      case "session_info_update": {
+        const m = update?._meta?.antigravity?.model;
+        if (typeof m === "string" && m && m !== this.currentModel) {
+          this.currentModel = m;
+          this.emit({ t: "model", model: m });
+        }
+        break;
+      }
+      case "usage_update": {
+        const amt = update?.cost?.amount;
+        if (typeof amt === "number" && Number.isFinite(amt)) {
+          this.latestCostAmount = amt;
+        }
+        const m = update?._meta?.["_claude/model"] ?? update?._meta?.antigravity?.model;
+        if (typeof m === "string" && m && m !== this.currentModel) {
+          this.currentModel = m;
+          this.emit({ t: "model", model: m });
+        }
+        break;
+      }
+    }
+  }
+
+  private async boot() {
+    try {
+      const mcpServers = this.mcpHandle ? [this.mcpHandle.server] : [];
+      const cfg = this.profile.launch(this.spec, mcpServers);
+      this.launchCfg = cfg;
+      const transport = this.transportFactory ? this.transportFactory(cfg, this.spec, this.host, this.procs) : spawnToStream(cfg, this.spec, this.host, this.procs, this.os);
+      this.stopTransport = transport.close;
+      if (this.closed) {
+        transport.close();
+        this.put({ done: true });
+        return;
+      }
+
+      const guard = this.profile.guardWrite?.(this.spec);
+      const app = new ClientApp({ name: "hisho-acp-client" })
+        .onRequest("session/request_permission", async (ctx) => {
+          return await handleAcpPermission(ctx.params, ctx.signal, {
+            autoApprove: this.autoApprove,
+            host: this.host,
+            guardWrite: guard,
+          });
+        })
+        .onNotification("session/update", (ctx) => {
+          this.onSessionUpdate(ctx.params.update);
+        });
+
+      const conn = app.connect(transport.stream as any);
+      this.conn = conn;
+      conn.closed.then(() => {
+        if (!this.closed) this.put({ done: true });
+      });
+
+      await conn.agent.request("initialize", {
+        protocolVersion: 1,
+        clientCapabilities: {
+          fs: { readTextFile: false, writeTextFile: false },
+          terminal: false,
+          subagents: { native: {} },
+        } as any,
+        clientInfo: { name: "hisho", version: String(pkg.version ?? "0.1.0") },
+      });
+
+      let sessRes: any;
+      if (this.spec.resume && cfg.resumeSessionParams) {
+        try {
+          this.replaying = true;
+          sessRes = await conn.agent.request("session/resume" as any, cfg.resumeSessionParams);
+        } catch {
+          this.replaying = false;
+          this.host.log(`[${this.profile.id}] session/resume できなかったため新規会話で開始`);
+          sessRes = await conn.agent.request("session/new", cfg.newSessionParams as any);
+        } finally {
+          this.replaying = false;
+        }
+      } else {
+        sessRes = await conn.agent.request("session/new", cfg.newSessionParams as any);
+      }
+
+      if (typeof sessRes?.sessionId === "string" && sessRes.sessionId) {
+        this.sessionId = sessRes.sessionId;
+      }
+
+      const modelFromRes =
+        (typeof sessRes?.models?.currentModelId === "string" && sessRes.models.currentModelId) ||
+        (Array.isArray(sessRes?.configOptions) ? sessRes.configOptions.find((c: any) => c?.category === "model")?.currentValue : "") ||
+        this.spec.model ||
+        "";
+      this.currentModel = String(modelFromRes);
+
+      if (cfg.initialMode) {
+        await this.applyMode(cfg.initialMode).catch(() => {});
+      }
+      for (const opt of cfg.initialConfigOptions ?? []) {
+        await conn.agent.request("session/set_config_option", { sessionId: this.sessionId, configId: opt.configId, value: opt.value }).catch(() => {});
+      }
+
+      this.ready = true;
+      this.emit({ t: "connected", sessionId: this.sessionId, ...(this.currentModel ? { model: this.currentModel } : {}) });
+      void this.drainPrompts();
+    } catch (err) {
+      if (!this.closed) this.put({ err });
+    }
+  }
+
+  private async applyMode(modeId: string) {
+    if (!this.conn) return;
+    try {
+      await this.conn.agent.request("session/set_config_option", { sessionId: this.sessionId, configId: "mode", value: modeId });
+    } catch {
+      await this.conn.agent.request("session/set_mode", { sessionId: this.sessionId, modeId });
+    }
+  }
+
+  send(m: { id: string; text: string; fromHuman: boolean }) {
+    if (this.closed || this.ended) throw new Error(`${this.profile.label} の会話が閉じている`);
+    this.pendingPrompts.push(m);
+    if (this.ready && !this.runningPrompt) void this.drainPrompts();
+  }
+
+  private async drainPrompts() {
+    if (this.runningPrompt || !this.ready || !this.conn || this.closed) return;
+    this.runningPrompt = true;
+    try {
+      while (this.pendingPrompts.length && !this.closed && this.conn) {
+        const m = this.pendingPrompts.shift()!;
+        appendEntry(this.transcriptFile(), { k: "u", id: randomUUID(), ts: new Date().toISOString(), text: m.text, dId: m.id });
+        this.emit({ t: "taken", ids: [m.id] });
+        this.emit({ t: "transcript" });
+        this.emit({ t: "state", busy: true });
+
+        try {
+          const res: any = await this.conn.agent.request("session/prompt", {
+            sessionId: this.sessionId,
+            prompt: [{ type: "text", text: m.text }],
+          });
+          this.flushAssistant();
+          for (const st of this.toolCalls.values()) if (!st.flushed) this.flushToolCall(st);
+          const remainingTasks = this.tasks.clearAll();
+          if (remainingTasks) this.emit({ t: "tasks", list: remainingTasks });
+
+          const cancelled = res?.stopReason === "cancelled";
+          const usage = this.extractTurnUsage(res);
+          const clears = !cancelled && this.launchCfg?.accountScopes ? [...this.launchCfg.accountScopes, ...(this.currentModel && this.launchCfg.modelScopes ? this.launchCfg.modelScopes(this.currentModel) : [])] : undefined;
+          this.emit({
+            t: "turnEnd",
+            ok: !cancelled,
+            ...(cancelled ? { interrupted: true } : {}),
+            ...(usage ? { usage } : {}),
+            ids: [m.id],
+            ...(clears ? { clears } : {}),
+            ...(this.launchCfg?.backText ? { backText: this.launchCfg.backText } : {}),
+          });
+        } catch (err) {
+          this.flushAssistant();
+          const remainingTasks = this.tasks.clearAll();
+          if (remainingTasks) this.emit({ t: "tasks", list: remainingTasks });
+          const parsed = parseAcpTurnError(err, this.profile.label);
+          this.emit({
+            t: "turnEnd",
+            ok: false,
+            interrupted: parsed.interrupted,
+            message: parsed.message,
+            ids: [m.id],
+            ...(parsed.cause ? { cause: parsed.cause } : {}),
+          });
+        }
+      }
+    } finally {
+      this.runningPrompt = false;
+      if (!this.closed) this.emit({ t: "state", busy: false });
+    }
+  }
+
+  private extractTurnUsage(res: any): TurnUsage | undefined {
+    const rawByModel: Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number; reasoning: number }> = {};
+    const quotaModels = res?._meta?.quota?.model_usage;
+    if (Array.isArray(quotaModels) && quotaModels.length) {
+      for (const entry of quotaModels) {
+        const model = String(entry?.model ?? (this.currentModel || "unknown"));
+        const tc = entry?.token_count ?? {};
+        rawByModel[model] = {
+          input: Number(tc.inputTokens ?? 0) || 0,
+          output: Number(tc.outputTokens ?? 0) || 0,
+          cacheRead: Number(tc.cachedInputTokens ?? 0) || 0,
+          cacheWrite: Number(tc.cachedWriteTokens ?? 0) || 0,
+          reasoning: Number(tc.reasoningOutputTokens ?? 0) || 0,
+        };
+      }
+    } else if (res?.usage && typeof res.usage === "object") {
+      const u = res.usage;
+      const model = this.currentModel || this.spec.model || this.profile.id;
+      rawByModel[model] = {
+        input: Number(u.inputTokens ?? 0) || 0,
+        output: Number(u.outputTokens ?? 0) || 0,
+        cacheRead: Number(u.cachedReadTokens ?? 0) || 0,
+        cacheWrite: Number(u.cachedWriteTokens ?? 0) || 0,
+        reasoning: Number(u.thoughtTokens ?? 0) || 0,
+      };
+    }
+
+    const byModel: TurnUsage["byModel"] = {};
+    const isCum = !!this.launchCfg?.cumulativeUsage;
+    for (const [model, cur] of Object.entries(rawByModel)) {
+      const prev = isCum ? this.prevModelUsage[model] : undefined;
+      if (isCum) this.prevModelUsage[model] = cur;
+      const rewound = prev && (cur.input < prev.input || cur.output < prev.output || cur.cacheRead < prev.cacheRead || cur.cacheWrite < prev.cacheWrite);
+      const d = !prev || rewound
+        ? cur
+        : {
+            input: cur.input - prev.input,
+            output: cur.output - prev.output,
+            cacheRead: cur.cacheRead - prev.cacheRead,
+            cacheWrite: cur.cacheWrite - prev.cacheWrite,
+            reasoning: Math.max(0, cur.reasoning - prev.reasoning),
+          };
+      if (d.input || d.output || d.cacheRead || d.cacheWrite) {
+        byModel[model] = {
+          input: d.input,
+          output: d.output,
+          cacheRead: d.cacheRead,
+          cacheWrite: d.cacheWrite,
+          ...(d.reasoning ? { reasoning: d.reasoning } : {}),
+        };
+      }
+    }
+
+    // cost（claude-agent-acp は total_cost_usd をプロセス内累計で送る）
+    if (this.latestCostAmount > 0 && Object.keys(byModel).length) {
+      const deltaCost = isCum
+        ? (this.latestCostAmount < this.reportedCostAmount ? this.latestCostAmount : this.latestCostAmount - this.reportedCostAmount)
+        : this.latestCostAmount;
+      this.reportedCostAmount = this.latestCostAmount;
+      if (!isCum) this.latestCostAmount = 0;
+      if (deltaCost > 0) {
+        const firstKey = Object.keys(byModel)[0];
+        byModel[firstKey].cost = deltaCost;
+      }
+    }
+
+    return Object.keys(byModel).length ? { cumulative: false, byModel } : undefined;
+  }
+
+  async interrupt() {
+    this.pendingPrompts = [];
+    if (!this.conn || this.closed) return;
+    await this.conn.agent.notify("session/cancel", { sessionId: this.sessionId }).catch(() => {});
+  }
+
+  async compact() {
+    this.send({ id: randomUUID(), text: "/compact", fromHuman: false });
+  }
+
+  async setModel(m?: string) {
+    if (!this.conn || !m) return;
+    try {
+      await this.conn.agent.request("session/set_config_option", { sessionId: this.sessionId, configId: "model", value: m });
+    } catch {
+      await this.conn.agent.request("session/set_model" as any, { sessionId: this.sessionId, modelId: m });
+    }
+    this.currentModel = m;
+    this.emit({ t: "model", model: m });
+  }
+
+  async setEffort(e?: string) {
+    if (!this.conn || !e) return;
+    try {
+      await this.conn.agent.request("session/set_config_option", { sessionId: this.sessionId, configId: "effort", value: e });
+    } catch {
+      await this.conn.agent.request("session/set_config_option", { sessionId: this.sessionId, configId: "thought_level", value: e }).catch(() => {});
+    }
+  }
+
+  async setAutoApprove(on: boolean) {
+    this.autoApprove = on;
+    const m = this.profile.modeFor?.(this.spec, on);
+    if (!m || !this.conn || !this.ready) return;
+    if (m.configId && m.value) {
+      await this.conn.agent.request("session/set_config_option", { sessionId: this.sessionId, configId: m.configId, value: m.value }).catch(() => {});
+    } else if (m.mode) {
+      await this.applyMode(m.mode).catch(() => {});
+    }
+  }
+
+  private async fetchUsage(): Promise<{ windows: UsageWindow[]; unavailable?: string }> {
+    if (this.launchCfg?.hasQuotaMethod === false && this.profile.readQuota) {
+      return this.profile.readQuota(this.spec, this.host);
+    }
+    if (!this.conn) return { windows: [], unavailable: "接続されていない" };
+    try {
+      const res = await this.conn.agent.request("quota/status" as any, {});
+      return windowsFromQuotaStatus(res);
+    } catch (e: any) {
+      if (e?.code === -32601 && this.profile.readQuota) {
+        return this.profile.readQuota(this.spec, this.host);
+      }
+      return { windows: [], unavailable: String(e?.message ?? "利用枠を取れなかった").slice(0, 120) };
+    }
+  }
+
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    try {
+      if (this.conn && this.ready) void this.conn.agent.request("session/close" as any, { sessionId: this.sessionId }).catch(() => {});
+    } catch {}
+    try {
+      this.conn?.close();
+    } catch {}
+    try {
+      this.stopTransport?.();
+    } catch {}
+    this.procs.kill();
+    try {
+      this.mcpHandle?.close();
+    } catch {}
+    this.mcpHandle = null;
+    this.put({ done: true });
+  }
+}
+
+export type AcpDriverDeps = {
+  homes: () => string[];
+  os: ProcessHost;
+  mcp?: McpEndpoint;
+  transport?: AcpTransportFactory;
+  transcriptOps?: Pick<RuntimeDriver, "hasConversation" | "confirmDelivered" | "readMarks" | "readTranscript" | "readMore" | "release">;
+};
+
+export function acpDriver(profile: AcpProfile, deps: AcpDriverDeps): RuntimeDriver {
+  // 共通トランスクリプトストア（core/transcript.ts）を使う
+  const tx = deps.transcriptOps ?? createTranscriptOps(deps.homes);
+  return {
+    id: profile.id,
+    label: profile.label,
+    capabilities: profile.capabilities,
+    preflight: () => profile.preflight(),
+    modelLabel: (m) => profile.modelLabel(m),
+    effortLabel: (e) => profile.effortLabel(e),
+    checkDef: (a) => profile.checkDef(a),
+    hasConversation: tx.hasConversation,
+    confirmDelivered: tx.confirmDelivered,
+    readMarks: tx.readMarks,
+    readTranscript: tx.readTranscript,
+    readMore: tx.readMore,
+    release: tx.release,
+    start(spec, host) {
+      return new AcpSession(profile, spec, host, deps.os, deps.mcp, deps.transport);
+    },
+    reap: (saved) => profile.reap(saved, deps.os),
+    attachMemory: (ws) => profile.attachMemory(ws),
+  };
+}

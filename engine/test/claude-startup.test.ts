@@ -5,21 +5,20 @@ import { findExecutables, claudeNeeded } from "../lib/boot/executables.ts";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { claudeDriver } from "../lib/adapters/claude-code/driver.ts";
+import { AgentApp } from "@agentclientprotocol/sdk/unstable";
+import { claudeDriver, claudeProfile } from "../lib/adapters/claude-code/driver.ts";
 import { CLAUDE_MISSING, isOlder, parseVersion, reportClaude, runVersion, sdkClaudeVersion, versionProblem, watchClaude } from "../lib/adapters/claude-code/startup-check.ts";
 import type { LaunchSpec, ProcessHost, RuntimeHost } from "../lib/core/ports.ts";
 import { TAG_ENV } from "../lib/os/proc.ts";
-import { FakeQuery } from "./fake-query.ts";
 
 const root = mkdtempSync(join(tmpdir(), "aw-claude-startup-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const os: ProcessHost = { detached: true, tagEnv: (a) => ({ [TAG_ENV]: `S/${a}` }), group: () => ({ add: () => true, kill() {} }), killTree() {}, cmdlineOf: () => "" };
 const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
-const spec = (agent: string): LaunchSpec => ({ agent, resume: false, title: "t", cwd: root, instructions: "i", tools: [], toolInstructions: "", toolKits: [], memoryDir: join(root, "memory"), agentHome: join(root, "a") });
+  const spec = (agent: string): LaunchSpec => ({ agent, resume: false, title: "t", cwd: root, instructions: "i", tools: [], toolInstructions: "", toolKits: [], memoryDir: join(root, "memory"), agentHome: join(root, "a"), hishoHome: root });
 
 describe("driver：いつも findClaude() を通る", () => {
-  // PATH に偽の claude だけがある環境で、HISHO_CLAUDE なしでも、その claude を指定して起こす（SDK 同梱の exe に落ちない）
   const withEnv = <T>(env: Record<string, string | undefined>, fn: () => T): T => {
     const saved: Record<string, string | undefined> = {};
     for (const k of Object.keys(env)) {
@@ -40,16 +39,24 @@ describe("driver：いつも findClaude() を通る", () => {
   mkdirSync(bin, { recursive: true });
   const exe = join(bin, process.platform === "win32" ? "claude.exe" : "claude");
   writeFileSync(exe, "x");
-  const made: FakeQuery[] = [];
-  const mk = (find?: any) => claudeDriver({ query: (a) => (made.push(new FakeQuery(a.options, a.prompt)), made.at(-1)), transcriptPath: () => "", claudeDir: root, os, ...(find ? { find } : {}) });
+  const noopAgent = () => new AgentApp().onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} })).onRequest("session/new", () => ({ sessionId: "s-1" }));
+  const mk = (find?: any) =>
+    claudeDriver({
+      homes: () => [root],
+      claudeDir: root,
+      os,
+      ...(find ? { find } : {}),
+      transport: () => ({ stream: noopAgent(), close() {} }),
+    });
 
-  test("HISHO_CLAUDE がなくても、PATH の claude を pathToClaudeCodeExecutable に渡す", () => {
+  test("HISHO_CLAUDE がなくても、PATH の claude を CLAUDE_CODE_EXECUTABLE に渡す", () => {
     withEnv({ HISHO_CLAUDE: undefined, PATH: bin }, () => {
       const d = mk();
       expect(d.preflight()).toEqual({ ok: true });
+      const cfg = claudeProfile({ claudeDir: root, os }).launch(spec("bob"), []);
+      expect(cfg.env.CLAUDE_CODE_EXECUTABLE).toBe(exe);
       d.start(spec("bob"), host).close();
     });
-    expect(made.at(-1)!.options.pathToClaudeCodeExecutable).toBe(exe);
   });
   test("claude が PATH にも無ければ、preflight が止める（理由に入れ方を含む）。同梱の exe は探さない", () => {
     const empty = join(root, "empty");
@@ -61,9 +68,9 @@ describe("driver：いつも findClaude() を通る", () => {
     });
   });
   test("node の cli.js のときは、executable に node も渡す", () => {
-    const d = mk(() => ({ ok: true, launch: { path: "/x/cli.js", node: "/n/node" } }));
-    d.start(spec("bob"), host).close();
-    expect(made.at(-1)!.options).toMatchObject({ pathToClaudeCodeExecutable: "/x/cli.js", executable: "/n/node" });
+    const cfg = claudeProfile({ claudeDir: root, os, find: () => ({ ok: true, launch: { path: "/x/cli.js", node: "/n/node" } }) }).launch(spec("bob"), []);
+    expect(cfg.env.CLAUDE_CODE_EXECUTABLE).toBe("/x/cli.js");
+    expect((cfg.newSessionParams._meta as any).claudeCode.options.executable).toBe("/n/node");
   });
 });
 

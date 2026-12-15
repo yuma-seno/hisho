@@ -5,10 +5,14 @@
   "author": "yuma-seno",
   "license": "MIT",
   "homepage": "https://github.com/yuma-seno/hisho#readme",
-  "bugs": { "url": "https://github.com/yuma-seno/hisho/issues" },
+  "bugs": {
+    "url": "https://github.com/yuma-seno/hisho/issues"
+  },
   "type": "module",
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "0.3.319",
+    "@agentclientprotocol/claude-agent-acp": "^0.117.1",
+    "@agentclientprotocol/codex-acp": "^2.15.0",
+    "@agentclientprotocol/sdk": "^2.15.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "bun": "1.4.2",
     "playwright-core": "1.65.1",
@@ -21,8 +25,12 @@
   },
   "hisho": {
     "tools": {
-      "github-watch": { "default": true },
-      "render": { "default": true }
+      "github-watch": {
+        "default": true
+      },
+      "render": {
+        "default": true
+      }
     }
   },
   "repository": {

@@ -37,6 +37,7 @@ export const TO_SERVER = {
   chatRead: { fields: { id: "string" } },
   workSet: { fields: { on: "boolean" } },
   pauseSet: { fields: { on: "boolean" } }, // 全エージェントの停止（on=true）・再開。サーバーは止めない（見出しの札・設定の画面）
+  autoApproveSet: { fields: { on: "boolean" } }, // 実行体の操作をすべて自動許可する設定（既定 true）
   seen: { fields: {} },
   pushSubscribe: { fields: { sub: "any", ua: "any", test: "any" } },
   pushUnsubscribe: { fields: { endpoint: "string" } },

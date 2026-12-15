@@ -16,7 +16,7 @@ const os: ProcessHost = { detached: true, tagEnv: () => ({}), group: () => ({ ad
 const find = () => ({ ok: false as const, message: "この試験では実行体を起こさない" });
 
 const real = () => [
-  { id: "claude-code", reader: claudeDefReader, driver: claudeDriver({ transcriptPath: (id) => `/nonexistent/${id}.jsonl`, claudeDir: "/nonexistent", os, find }) },
+  { id: "claude-code", reader: claudeDefReader, driver: claudeDriver({ homes: () => [], claudeDir: "/nonexistent", os, find }) },
   { id: "antigravity", reader: antigravityDefReader, driver: antigravityDriver({ homes: () => [], os, find }) },
   { id: "codex", reader: codexDefReader, driver: codexDriver({ homes: () => [], os, find }) },
 ];
@@ -67,15 +67,12 @@ describe("実行体の能力の申告", () => {
       ["codex", "Codex"],
     ]);
   });
-  // 利用枠を読む口（RuntimeSession.usage）を持たない実行体は、その理由を名乗る。画面はこれで「まだ取れていない（hisho の宿題）」と
-  // 「この実行体は報告しない（経路が無い）」を書き分ける（session.ts の usage.runtimes[].reports）。
-  // Codex は notyet のまま: 枠は codex exec --json の出来事には乗らないが、会話の控えの token_count に残る（実測。確認 7）。
-  // 経路はあるので never（報告しない実行体）ではなく、控えから読む実装（#331）を待つ宿題
-  test("利用枠を読まない実行体は、その理由（quota）を名乗る（Codex はいま、まだ読んでいない）", () => {
+  // 3 つの実行体すべてが ACP / /usage 経由で利用枠を取れる（quota 未実装理由を持つものは無い）
+  test("全実行体が利用枠の報告経路を持つ（quota は undefined）", () => {
     expect(real().map((r) => [r.driver.id, r.driver.quota])).toEqual([
       ["claude-code", undefined],
       ["antigravity", undefined],
-      ["codex", "notyet"],
+      ["codex", undefined],
     ]);
   });
   test("3 つの実行体は登録を通り、軸と未達の理由が 1 行ずつログに出る", () => {
@@ -85,17 +82,13 @@ describe("実行体の能力の申告", () => {
     const line = (id: string) => lines.find((l) => l.startsWith(`[実行体] ${id}:`));
     expect(line("claude-code")).toContain("model=actual subagents=separated permission=interactive usage=tokens:あり/cost:あり");
     expect(line("claude-code")).toContain("未達なし");
-    // agy・codex は子の発言を親の出力に載せないので subagents は最上位（分ける処理は要らない）。model はどちらも会話の出力に
-    // 実モデルが無いが、閉じる側は 2 つで違う：agy は会話ごとのモデルを答えられる経路が無い（cli。#294 で確定）、codex は
-    // 控えを読む実装を入れたが、控えにモデルが残ることを実機で確かめていない（hisho）。permission・usage は CLI の制約
     for (const id of ["antigravity", "codex"]) {
-      expect(line(id)).toContain("model=requested subagents=separated permission=preapproved usage=tokens:あり/cost:なし");
+      expect(line(id)).toContain("model=actual subagents=separated permission=interactive usage=tokens:あり/cost:なし");
+      expect(line(id)).not.toContain("model（");
+      expect(line(id)).not.toContain("permission（");
       expect(line(id)).not.toContain("subagents（");
-      expect(line(id)).toContain("permission（cli:");
       expect(line(id)).toContain("usage（cli:");
     }
-    expect(line("antigravity")).toContain("未達 model（cli:");
-    expect(line("codex")).toContain("未達 model（hisho:");
   });
 
   test("最上位でない軸に理由が無ければ登録を断り、登録もしない", () => {

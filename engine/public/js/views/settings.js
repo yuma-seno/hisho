@@ -128,6 +128,18 @@ function pauseSection() {
   );
 }
 
+// 実行体の操作をすべて自動許可するか（既定オン）。オフにすると、危険・編集操作のたびにこの画面へ許可カードが出る
+function autoApproveSection() {
+  const on = S.autoApprove !== false;
+  return h(
+    "section",
+    { class: "set-sec" },
+    h("h2", { class: "lane-h", text: "実行体の操作許可" }),
+    div("set-row", on ? "すべての実行体（Claude Code・Antigravity・Codex）の操作を自動で許可しています（既定オン）。" : "編集やコマンド実行などのたびに、会話画面で許可カードを出して確認します。"),
+    seg("すべて自動で許可", [[false, "都度確認（カード）"], [true, "すべて自動許可"]], on, (v) => void send({ type: "autoApproveSet", on: v })),
+  );
+}
+
 // 実行体：この PC で使える実行体と、Claude Code と同等でない軸の理由（サーバーが作った caps の gaps を並べるだけ）。
 // by が cli（実行体の側の制約）か hisho（この側の未実装）かで、どちらが閉じる側かが分かる
 function runtimeSection() {
@@ -179,7 +191,7 @@ async function render(ui) {
   const page = div("page settings");
   if (window.wsTheme) page.append(themeSection());
   page.append(enterSection(), widthSection(), bandKeySection());
-  page.append(pauseSection());
+  page.append(pauseSection(), autoApproveSection());
   // 通知
   const push = h("section", { class: "set-sec" }, h("h2", { class: "lane-h", text: "この端末の通知" }));
   if (!pushSupported()) {

@@ -3,7 +3,7 @@ import type { ServerWebSocket } from "bun";
 import { agents, labelOf, setLabel, setPj } from "../app/agents.ts";
 import { desk } from "../app/desk-instance.ts";
 import { SECRETARY } from "../app/paths.ts";
-import { canReportQuota, driverOf, notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions, usage } from "../app/session.ts";
+import { canReportQuota, driverOf, notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions, setAutoApprove, usage } from "../app/session.ts";
 import { spendDetail } from "../app/spend.ts";
 import { seenNow, setWork, work, workTime } from "../app/work.ts";
 import { userActions } from "../app/user-actions.ts";
@@ -210,6 +210,9 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
       else resumeAgents();
       break;
     }
+    case "autoApproveSet":
+      setAutoApprove(msg.on);
+      break;
     case "seen":
       // 画面が前に出ている（1 分ごと）。最後に画面を見た時刻として控える
       seenNow();

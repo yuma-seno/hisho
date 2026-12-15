@@ -456,7 +456,7 @@ export class Sess {
         if (e.sessionId && e.sessionId !== this.id) this.switchId(e.sessionId);
         break;
       case "connected":
-        if (e.sessionId && e.sessionId !== this.id) this.switchId(e.sessionId);
+        if (e.sessionId && e.sessionId !== this.id) this.switchId(e.sessionId, this.phase === "starting" && !this.rec.lastTs);
         this.connectedNow();
         if (e.model && e.model !== this.model) this.model = e.model;
         env.onConnected();
@@ -465,6 +465,9 @@ export class Sess {
           this.ensureDefNotice(); // 起動中に定義が変わっていた
         }
         this.changed();
+        break;
+      case "transcript":
+        this.catchUp();
         break;
       case "state":
         if (this.phase === "starting") this.connectedNow(); // つながったことを知らせる前に来たときも、つながったとみなす
@@ -579,8 +582,8 @@ export class Sess {
     }
   }
 
-  private switchId(id: string) {
-    this.env.log(`[${this.agent}] 会話 ID が変わった: ${this.id} → ${id}`);
+  private switchId(id: string, silent = false) {
+    if (!silent) this.env.log(`[${this.agent}] 会話 ID が変わった: ${this.id} → ${id}`);
     const viewing = !!this.items;
     this.drop(); // 前の ID の読み進みの控えを捨てる
     this.id = id;
@@ -590,7 +593,7 @@ export class Sess {
     r.lastTs = r.last = undefined;
     this.env.save(this.agent);
     if (viewing) this.ensureItems();
-    this.notice("会話 ID が変わった（/clear など）。ここから新しい会話");
+    if (!silent) this.notice("会話 ID が変わった（/clear など）。ここから新しい会話");
   }
 
   private setBusy(b: boolean) {
@@ -700,6 +703,10 @@ export class Sess {
   interrupt() {
     this.stopChildren("中断"); // ターンが終わるので、待っている子は要らない
     this.rt?.interrupt().catch(() => {});
+  }
+
+  setAutoApprove(on: boolean) {
+    this.rt?.setAutoApprove?.(on).catch(() => {});
   }
 
   // 会話を要約させる（画面の「要約」ボタンから）。手すきでも押せる：長くなって挙動がおかしくなったときの復帰に使う。

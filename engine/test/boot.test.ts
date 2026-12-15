@@ -98,13 +98,14 @@ const ALLOWED: Record<string, (to: string) => boolean> = {
   core: (to) => layerOf(to) === "core",
   os: (to) => layerOf(to) === "os" || to === "core/util.ts",
   mcp: (to) => layerOf(to) === "core",
+  acp: (to) => ["core", "mcp", "acp"].includes(layerOf(to)),
   remind: (to) => ["os", "remind"].includes(layerOf(to)) || to === "core/form.ts",
   archive: (to) => layerOf(to) === "archive" || to === "core/form.ts",
   app: (to) => ["core", "os", "remind", "app", "archive"].includes(layerOf(to)),
   web: (to) => ["core", "app", "web"].includes(layerOf(to)),
   boot: () => true,
 };
-const allowed = (from: string, to: string) => (from.startsWith("adapters/") ? ["core", "mcp", layerOf(from)].includes(layerOf(to)) : ALLOWED[layerOf(from)](to));
+const allowed = (from: string, to: string) => (from.startsWith("adapters/") ? ["core", "mcp", "acp", layerOf(from)].includes(layerOf(to)) : ALLOWED[layerOf(from)](to));
 
 // 既知の負債（直す段取りは docs の arch-review の B1・B2・C1）。直したらここからも消す（古い項目があると下の試験が落ちる）
 const DEBT = [
@@ -122,7 +123,7 @@ const edges = ts(LIB).flatMap((f) => importsOf(f).map((t) => ({ from: rel(f), to
 describe("層の import の向き", () => {
   test("lib/ 直下は層のフォルダだけ（平らなファイルを残さない）", () => {
     expect(readdirSync(LIB).filter((n) => !statSync(join(LIB, n)).isDirectory())).toEqual([]);
-    expect(readdirSync(LIB).sort()).toEqual(["adapters", "app", "archive", "boot", "core", "mcp", "os", "remind", "web"]);
+    expect(readdirSync(LIB).sort()).toEqual(["acp", "adapters", "app", "archive", "boot", "core", "mcp", "os", "remind", "web"]);
   });
   test("どの import も、表で許された向きか、既知の負債のどちらか", () => {
     const bad = edges.filter((e) => !allowed(e.from, e.to) && !DEBT.includes(`${e.from} → ${e.to}`)).map((e) => `${e.from} → ${e.to}`);
