@@ -3,7 +3,7 @@
 // 画面の読み込み（readTranscript・readMore）・配達確認（confirmDelivered）・未読チャット確認（readMarks）をすべて共通で扱う。
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { unescapeBody } from "./envelope.ts";
+import { PEER_NOTE, unescapeBody } from "./envelope.ts";
 import type { Item, Tone } from "./item.ts";
 import type { MarkScan, More, RuntimeDriver } from "./ports.ts";
 
@@ -115,7 +115,7 @@ function parseUserText(raw: string): Part | null {
   if (!s) return null;
   const w = s.match(WRAP_RE);
   if (w) {
-    const body = unescapeBody(w[2]);
+    const body = unescapeBody(w[2].endsWith(`\n\n${PEER_NOTE}`) ? w[2].slice(0, -PEER_NOTE.length - 2) : w[2]);
     if (w[1] === "サーバー") {
       const lines = body.split("\n");
       const head = lines[0].slice(0, 120);
