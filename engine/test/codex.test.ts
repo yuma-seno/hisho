@@ -153,6 +153,23 @@ describe("起こす・送る・出来事に訳す", () => {
     rt.close();
   });
 
+  // 実測（docs/codex-verification.md の確認 7）の turn.completed.usage には cache_write_input_tokens もある。落とすと重みが減る
+  test("turn.completed の cache_write_input_tokens も cacheWrite として写す", async () => {
+    const { d, made, spec } = mk(homeOf());
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit(started());
+    child.emit(turnStarted());
+    child.emit(said("2"));
+    child.emit(done({ input_tokens: 13518, cached_input_tokens: 10496, cache_write_input_tokens: 2000, output_tokens: 5, reasoning_output_tokens: 0 }));
+    await tick();
+    const events = await take(rt, 4);
+    expect(events.flatMap((e) => (e.t === "turnEnd" && e.usage ? [e.usage.byModel["gpt-5-codex"].cacheWrite] : []))).toEqual([2000]);
+    child.exit(0);
+    rt.close();
+  });
+
   test("控えの最後の turn_context から実モデルを読み、turnEnd の直前に model を出して usage の鍵を実モデルにする", async () => {
     const home = homeOf();
     rollout(home, "th-1", [
