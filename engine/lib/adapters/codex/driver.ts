@@ -11,12 +11,12 @@ import { spawn } from "node:child_process";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
-import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from "../../core/ports.ts";
+import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage, UsageWindow } from "../../core/ports.ts";
 import { SERVER_NAME, type BridgeHandle, type McpBridge } from "../../mcp/endpoint.ts";
 import { findCodex, type CodexResult } from "./codex-path.ts";
 
 import { EFFORTS, MODEL_RE, type CodexConfig } from "./definition.ts";
-import { modelInRollout } from "./rollout.ts";
+import { modelInRollout, rateLimitsInRollout } from "./rollout.ts";
 import { appendLine, findTranscript, newReadState, readTranscript as readConv, seenInTranscript, threadIn, transcriptIn, type ReadState } from "./transcript.ts";
 
 // ---------------- 子のプロセス（試験で差し替える） ----------------
@@ -353,6 +353,39 @@ class CodexSession implements RuntimeSession {
     }
     return "";
   }
+
+  // 利用枠（rate limits）。`codex exec --json` の出来事には乗らず、会話の控え（rollout）の event_msg/token_count にだけ残る
+  // （実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）ので、actualModel と同じく控えを thread_id で引く。
+  // 控えがまだ無い・rate_limits が無いときは窓を空で返す（「取れなかった」ではなく「まだ無い」。枠は会話が 1 ターン動くと書かれる）
+  usage(): Promise<{ windows: UsageWindow[] }> {
+    return Promise.resolve(this.usageWindows());
+  }
+  private usageWindows(): { windows: UsageWindow[] } {
+    if (!this.thread) return { windows: [] };
+    const rl = rateLimitsInRollout(this.sessions(), this.thread);
+    if (!rl) return { windows: [] };
+    // 枠の id は window_minutes から写す。推移の控え（app/spend.ts の recordLimits）は five_hour・seven_day の
+    // id だけを控えるので、その窓（300 分・10080 分）だけをその id にする。ほかの窓（free プランの 30 日など）は
+    // その id のまま（window_<分>）出す。30 日の値を週間の線に載せると嘘の線になるので、推移には控えない
+    // （3 本目の線は #329 の画面が 30 日の線を描くと決めたときに、spend.ts の Limit から足す）
+    const idOf = (minutes: number) => (minutes === 300 ? "five_hour" : minutes === 10080 ? "seven_day" : `window_${minutes}`);
+    const labelOf = (minutes: number) => (minutes === 300 ? "5 時間" : minutes === 10080 ? "7 日" : minutes === 43200 ? "30 日" : `${minutes} 分`);
+    const windowOf = (w: any): UsageWindow | null => {
+      const minutes = typeof w?.window_minutes === "number" && Number.isFinite(w.window_minutes) ? w.window_minutes : null;
+      const used = typeof w?.used_percent === "number" && Number.isFinite(w.used_percent) ? w.used_percent : null;
+      if (minutes === null && used === null) return null;
+      return {
+        id: minutes !== null ? idOf(minutes) : "codex",
+        label: minutes !== null ? labelOf(minutes) : undefined,
+        usedPercent: used,
+        // resets_at は UNIX 秒（実測）。ISO に直して出す
+        resetsAt: typeof w?.resets_at === "number" && Number.isFinite(w.resets_at) ? new Date(w.resets_at * 1000).toISOString() : null,
+        windowMinutes: minutes ?? undefined,
+      };
+    };
+    const windows = [windowOf(rl.primary), windowOf(rl.secondary)].filter((w): w is UsageWindow => !!w && (w.usedPercent !== null || w.resetsAt !== null));
+    return { windows };
+  }
 }
 
 // ---------------- ドライバー ----------------
@@ -374,9 +407,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
     id: "codex",
     label: "Codex",
     // 利用枠は codex exec --json の出来事に乗らず、会話の控え（rollout）の event_msg/token_count の rate_limits にだけ残る
-    // （実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）。経路はあるので "never"（この実行体に枠を返す経路が無い）
-    // ではなく、hisho がまだ読んでいない "notyet"。控えから読む実装は #331
-    quota: "notyet",
+    // （実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）。読む口（RuntimeSession.usage）があるので quota は名乗らない
     // 子の発言は codex exec の出力に載らない（親の thread の item だけが出る）ので、会話表示には混ざらない。
     // 分ける処理は要らない（transcript.ts の itemOf の注記）。model は codex exec --json のイベントに実モデルが無く
     // （ソースで確認。この環境に codex は無く実行はしていない）、codex 自身の控えの turn_context にだけ残る。アダプタはそれを読む
@@ -389,7 +420,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
       gaps: {
         model: { by: "hisho", text: "読み取りの実装は入れた（codex 自身の控えの turn_context を読む。rollout.ts）が、codex exec が控えにモデルを残すことを実機で確かめていない（docs/codex-verification.md の確認 4）。確かめられれば actual に上げる" },
         permission: { by: "cli", text: "headless には承認を聞く相手がいないので、default_tools_approval_mode=\"approve\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す" },
-        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける。turn.completed.usage の input_tokens は cached_input_tokens を含む内数（実測: codex-cli 0.177.4、docs/codex-verification.md の確認 7）なので、非キャッシュの入力に直して写す（input + output が total_tokens と一致する）。cache_write_input_tokens は内数か未確認のため写さない。利用枠（rate limits）は codex exec --json の出来事に乗らない。会話の控え（rollout）の event_msg/token_count の rate_limits にだけ残るが、hisho はまだそこを読んでいない（#331）" },
+        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける。turn.completed.usage の input_tokens は cached_input_tokens を含む内数（実測: codex-cli 0.177.4、docs/codex-verification.md の確認 7）なので、非キャッシュの入力に直して写す（input + output が total_tokens と一致する）。cache_write_input_tokens は内数か未確認のため写さない。利用枠（rate limits）は codex exec --json の出来事に乗らず（実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）、会話の控え（rollout）の event_msg/token_count の rate_limits から読む（rollout.ts・実装 #331）。控えに rate_limits が無い（会話がまだ 1 ターンも動いていない）ときは窓を空で返す" },
       },
     },
     preflight() {

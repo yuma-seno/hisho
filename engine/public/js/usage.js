@@ -165,7 +165,8 @@ export const GAP = 45 * 60e3; // 利用枠の控えがこれより空いたら�
 // 控え（spend.ts の limits）が持つのは five_hour・seven_day の 2 本だけなので、このグラフは 5 時間・週間の枠だけを描く（Claude Code と Antigravity。
 // Antigravity は群ごとの枠のうち一番きついものをその id にしている）。控えは実行体ごとにあるが、サーバーは「いま枠を出している実行体」
 // （S.usage.runtime）の系列だけを limits で渡すので、この線は 1 つの実行体の割合をつなぐ（実行体ごとの控えは limitsAll に分けてある）
-// その枠を持たない実行体（Codex）だけが動いているときは、控えが無いので「まだ控えがありません」ではなく、その理由（quotaNote）を出す
+// その窓を推移の控えに持たない実行体（Codex は控えの rate_limits から読むが、30 日の窓だけのプランでは
+// five_hour・seven_day に当たらない）だけが動いているときは、控えが無いので「まだ控えがありません」ではなく、その理由（quotaNote）を出す
 const SERIES = [["f", "5 時間", ""], ["w", "週間", "5 4"]];
 const OTHER = "var(--c-other)";
 const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];

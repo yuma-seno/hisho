@@ -228,6 +228,63 @@ describe("起こす・送る・出来事に訳す", () => {
     rt.close();
   });
 
+  // 利用枠（rate limits）は codex exec --json の出来事には乗らず、控えの event_msg/token_count にだけ残る（実測。確認 7）。
+  // 実測の形（free プランの 1 ターン）をそのまま置いて読む口（usage()）を確かめる
+  test("控えの token_count の rate_limits を usage() で読む。primary が窓になり、secondary: null は窓を出さない", async () => {
+    const home = homeOf();
+    // 実測（docs/codex-verification.md の確認 7、codex-cli 0.177.4）の行の形。free プランは primary が 30 日（43200 分）で secondary は null
+    rollout(home, "th-1", [
+      { type: "session_meta", payload: { id: "th-1" } },
+      { timestamp: "2026-12-15T00:00:00.000Z", type: "event_msg", payload: { type: "token_count", info: { total_token_usage: {} }, rate_limits: { limit_id: "codex", limit_name: null, primary: { used_percent: 4.0, window_minutes: 43200, resets_at: 1799846272 }, secondary: null, credits: { has_credits: false, unlimited: false, balance: null }, individual_limit: null, spend_control_reached: null, plan_type: "free", rate_limit_reached_type: null } } },
+    ]);
+    const { d, made, spec } = mk(home);
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit(started()); // thread_id が決まってから控えを引く
+    await tick();
+    expect(await rt.usage!()).toEqual({
+      windows: [{ id: "window_43200", label: "30 日", usedPercent: 4, resetsAt: new Date(1799846272 * 1000).toISOString(), windowMinutes: 43200 }],
+    });
+    child.exit(0);
+    rt.close();
+  });
+
+  test("rate_limits に 5 時間と 7 日の窓があるプランでは、推移の控えが読む id（five_hour・seven_day）で出す", async () => {
+    const home = homeOf();
+    rollout(home, "th-1", [
+      { type: "session_meta", payload: { id: "th-1" } },
+      { type: "event_msg", payload: { type: "token_count", rate_limits: { primary: { used_percent: 12.5, window_minutes: 300, resets_at: 1799800000 }, secondary: { used_percent: 3.2, window_minutes: 10080, resets_at: 1799900000 } } } },
+    ]);
+    const { d, made, spec } = mk(home);
+    const rt = d.start(spec(), host());
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit(started());
+    await tick();
+    expect((await rt.usage!()).windows.map((w) => [w.id, w.label, w.usedPercent])).toEqual([
+      ["five_hour", "5 時間", 12.5],
+      ["seven_day", "7 日", 3.2],
+    ]);
+    child.exit(0);
+    rt.close();
+  });
+
+  test("控えが無い・rate_limits が無い・thread がまだ無いときは、窓を空で返す（「取れなかった」ではなく「まだ無い」）", async () => {
+    const home = homeOf();
+    rollout(home, "th-1", [{ type: "session_meta", payload: { id: "th-1" } }]); // token_count の無い控え
+    const { d, made, spec } = mk(home);
+    const rt = d.start(spec(), host());
+    expect(await rt.usage!()).toEqual({ windows: [] }); // まだ thread.started が来ていない
+    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
+    const child = made[0];
+    child.emit(started());
+    await tick();
+    expect(await rt.usage!()).toEqual({ windows: [] }); // 控えに rate_limits が無い
+    child.exit(0);
+    rt.close();
+  });
+
   test("自前の JSONL：送った本文と応答が、会話 ID で読める項目になる", async () => {
     const { d, made, spec } = mk(homeOf());
     const rt = d.start(spec(), host());

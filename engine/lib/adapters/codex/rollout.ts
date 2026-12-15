@@ -19,6 +19,17 @@ export function modelInRollout(sessions: string, threadId: string): string {
   return "";
 }
 
+// 同じ探し方で、利用枠（rate limits）を読む。読むのは最後の event_msg/token_count の payload.rate_limits
+// （実測: codex-cli 0.177.4、docs/codex-verification.md の確認 7。`codex exec --json` の出来事には乗らない）。無ければ null
+export function rateLimitsInRollout(sessions: string, threadId: string): any | null {
+  const files = rolloutFiles(sessions, threadId, DEPTH, []).sort();
+  for (let i = files.length - 1; i >= 0; i--) {
+    const rl = lastTokenCountRateLimits(files[i]);
+    if (rl) return rl;
+  }
+  return null;
+}
+
 function rolloutFiles(dir: string, id: string, depth: number, out: string[]): string[] {
   let names: string[];
   try {
@@ -64,4 +75,29 @@ function lastTurnContextModel(path: string): string {
     if (typeof model === "string" && model) return model;
   }
   return "";
+}
+
+// JSONL を後ろから見て、最初に見つかった event_msg/token_count の payload.rate_limits。実測の行は
+// {"timestamp":"…","type":"event_msg","payload":{"type":"token_count","info":{…},"rate_limits":{…}}} の形
+function lastTokenCountRateLimits(path: string): any | null {
+  let text = "";
+  try {
+    text = readFileSync(path, "utf8");
+  } catch {
+    return null;
+  }
+  const lines = text.split("\n");
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (!lines[i].includes("token_count")) continue;
+    let o: any;
+    try {
+      o = JSON.parse(lines[i]);
+    } catch {
+      continue;
+    }
+    if (o?.type !== "event_msg" || o.payload?.type !== "token_count") continue;
+    const rl = o.payload.rate_limits;
+    if (rl && typeof rl === "object") return rl;
+  }
+  return null;
 }
