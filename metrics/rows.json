@@ -24519,7 +24519,7 @@
   {
     "path": "sessions/issue-329/engineer.json",
     "agent": "engineer",
-    "messages": 24,
+    "messages": 27,
     "calls": 5,
     "failed": 1,
     "refused": 0,
@@ -24572,6 +24572,17 @@
         "messages": 24,
         "compactions": 0,
         "iterations": 4,
+        "server_calls": {},
+        "loop_recoveries": 0
+      },
+      {
+        "started": "2026-12-15T10:26:39Z",
+        "ended": "2026-12-15T10:26:57Z",
+        "seconds": 18,
+        "ended_because": "completed",
+        "messages": 27,
+        "compactions": 0,
+        "iterations": 6,
         "server_calls": {},
         "loop_recoveries": 0
       }
