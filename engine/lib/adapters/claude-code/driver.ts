@@ -267,6 +267,7 @@ export function claudeDriver(deps: ClaudeDeps): RuntimeDriver {
   const marks = new Map<string, Marks>();
   return {
     id: "claude-code",
+    label: "Claude Code",
     // 4 軸とも最上位（実モデルを報告・子の発言を分ける・許可のカードを出す・トークンと金額を持つ）ので gaps は無い
     capabilities: { model: "actual", subagents: "separated", permission: "interactive", usage: { tokens: true, cost: true } },
     preflight() {

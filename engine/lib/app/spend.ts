@@ -5,7 +5,7 @@
 // 割合の重みには、金額（cost）を出す実行体はその見積もり（Claude Code の costUSD。モデルごとの単価で重みを付けたもの）、
 // 出さない実行体（Codex・Antigravity）はトークン数を使う。金額は画面に出さない（サブスクなので）
 // modelUsage にはサブエージェント（Task）の分も入るので、呼んだエージェントに入る。
-// 利用枠：サーバーが 5 分ごとに取る値（session.ts の refreshUsage）を、変わったとき（変わらなくても 30 分ごと）に limits に控える。
+// 利用枠：サーバーが 5 分ごとに取る値（session.ts の refreshUsage）を、実行体ごとに、変わったとき（変わらなくても 30 分ごと）に limits に控える。
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TurnUsage } from "../core/ports.ts";
@@ -15,7 +15,7 @@ import { log } from "../core/util.ts";
 export type Tally = { cost: number; input: number; output: number; cacheRead: number; cacheWrite: number };
 // 金額（cost）を除いた分。秘書に渡す道具（runtime_status）には金額を出さない
 export type Tokens = Omit<Tally, "cost">;
-type Limit = { at: string; f: number | null; w: number | null }; // f は 5 時間、w は週間の割合（%）
+type Limit = { at: string; runtime?: string; f: number | null; w: number | null }; // f は 5 時間、w は週間の割合（%）。runtime の無い古い控えは既定の実行体の分
 type Store = { days: Record<string, Record<string, Tally>>; slots: Record<string, Record<string, Tally>>; slotsFrom: string; limits: Limit[]; seen: Record<string, { at: string; models: Record<string, Tally> }> };
 const KEYS: (keyof Tally)[] = ["cost", "input", "output", "cacheRead", "cacheWrite"];
 const FILE = join(DATA, "spend.json");
@@ -102,12 +102,13 @@ export function recordUsage(agent: string, runtime: string, sessionId: string, u
   saveSoon();
 }
 
-// 利用枠を取れたら呼ぶ（割合は 0〜100。取れなかった枠は null）。前と同じ値なら、30 分たつまで控えない
-export function recordLimits(f: unknown, w: unknown, now = new Date()) {
+// 利用枠を取れたら呼ぶ（割合は 0〜100。取れなかった枠は null）。runtime は、その枠を返した会話の実行体。
+// 前と同じ値なら、その実行体の分は 30 分たつまで控えない（実行体ごとに、控えの線を別々に持つ）
+export function recordLimits(runtime: string, f: unknown, w: unknown, now = new Date()) {
   const v = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : null);
-  const row: Limit = { at: now.toISOString(), f: v(f), w: v(w) };
+  const row: Limit = { at: now.toISOString(), runtime, f: v(f), w: v(w) };
   if (row.f === null && row.w === null) return;
-  const last = store.limits.at(-1);
+  const last = store.limits.findLast((l) => (l.runtime ?? DEFAULT_RUNTIME) === runtime);
   if (last && last.f === row.f && last.w === row.w && now.getTime() - Date.parse(last.at) < LIMIT_EVERY) return;
   store.limits.push(row);
   prune(now);
@@ -126,22 +127,30 @@ function prune(now: Date) {
 }
 
 // 使用量のダイアログに渡す（開いたときに画面が頼む。いつもの一覧には載せない）
-//   rows：エージェントごとの、直近 1 時間（h1）・24 時間（h24）・7 日（d7。今日を含む 7 日）の合計。7 日の重い順
+//   rows：エージェントごとの、直近 1 時間（h1）・24 時間（h24）・7 日（d7。今日を含む 7 日）の合計と、実行体ごとの重み（byRuntime）。7 日の重い順
 //   runtimeRows：実行体（動かしている CLI のツール）ごとの、直近 1 時間・24 時間・7 日の合計（エージェントをまたいだ分）
 //   hours：直近 24 時間の、1 時間ごとのエージェントごと（by）と実行体ごと（byRuntime）の重さ（古い順。t はその時の始まり。最後が今の時）
 //   days：直近 7 日の、日ごとのエージェントごと（by）と実行体ごと（byRuntime）の重さ（古い順。最後が今日）
-//   limits：直近 7 日の利用枠の控え（古い順）
+//   limits：直近 7 日の利用枠の控えのうち、画面が「いま」の枠として出している実行体（primary）の分だけ（古い順）。
+//     利用枠の線は 1 本なので、2 つの実行体の控えを 1 本につなぐと行き来する嘘の線になる（画面はこの 1 系列だけを描く）
+//   limitsAll：同じ控えの全実行体の分（古い順。runtime は、その枠を返した実行体）。実行体ごとの線を描く画面（#329）が使う
+//   runtimeLabels：rows・runtimeRows・limits に出てくる実行体の表示名（id → "Claude Code"）。画面は id ではなくこれを出す
 //   since：日ごとの控えの最初の日。slotsSince：細かい控えを取り始めた時刻（1 時間・24 時間は、ここから数えている）
 //   now：この時刻で数えた（画面は、グラフの右端をこれにする。見ている端末の時計がずれていても合うように）
 // 1 時間・24 時間は 10 分きざみなので、今の 10 分を含む（1 時間なら 60〜70 分の）合計になる
-// 画面のエージェントごとでは、同じエージェントの実行体が変わった分はまとめる。実行体ごとに見たいときは runtimeRows（画面は「実行体ごと」と、積み上げ棒の切り替えで使う）
-export function spendDetail(now = new Date()) {
+// 画面のエージェントごとでは、同じエージェントの実行体が変わった分はまとめる。実行体で絞るときは、その行の byRuntime を使う
+// （エージェント×実行体の重み。runtimeRows はエージェントをまたいだ分なので、行の内訳には使えない）
+// labelOf：実行体の表示名（web 層が driverOf の label から作って渡す。app から adapters は読めない）
+// primary：画面が「いま」の枠として出している実行体（session.ts の usage.runtime）。無ければ、最後に控えた実行体の系列を返す
+// （起動したばかりでまだ取れていないときも、前の版から続く 1 本の線を出せる）
+export function spendDetail(labelOf: (runtime: string) => string, primary?: string, now = new Date()) {
   const t = now.getTime();
-  const rows = new Map<string, { agent: string; runtimes: string[]; h1: Tally; h24: Tally; d7: Tally }>();
+  const rows = new Map<string, { agent: string; runtimes: string[]; h1: Tally; h24: Tally; d7: Tally; byRuntime: Record<string, { h1: number; h24: number; d7: number }> }>();
   const row = (agent: string, runtime: string) => {
     let r = rows.get(agent);
-    if (!r) rows.set(agent, (r = { agent, runtimes: [], h1: zero(), h24: zero(), d7: zero() }));
+    if (!r) rows.set(agent, (r = { agent, runtimes: [], h1: zero(), h24: zero(), d7: zero(), byRuntime: {} }));
     if (!r.runtimes.includes(runtime)) r.runtimes.push(runtime); // どの実行体の重みか（金額かトークンか）を行から分かるように
+    r.byRuntime[runtime] ??= { h1: 0, h24: 0, d7: 0 }; // エージェント×実行体の重み（実行体で絞ったときの、その行の分）
     return r;
   };
   // 実行体（動かしている CLI のツール）ごとの同じ合計。エージェントをまたいで、どのツールがどれだけ使ったかを出す
@@ -160,7 +169,9 @@ export function spendDetail(now = new Date()) {
   dayList.forEach((d, i) => {
     for (const [key, x] of Object.entries(store.days[d] ?? {})) {
       const { agent, runtime } = keyParts(key);
-      for (const k of KEYS) row(agent, runtime).d7[k] += x[k];
+      const r = row(agent, runtime);
+      for (const k of KEYS) r.d7[k] += x[k];
+      r.byRuntime[runtime].d7 += weightOf(x);
       for (const k of KEYS) rtRow(runtime).d7[k] += x[k];
       days[i].by[agent] = (days[i].by[agent] ?? 0) + weightOf(x);
       days[i].byRuntime[runtime] = (days[i].byRuntime[runtime] ?? 0) + weightOf(x);
@@ -176,21 +187,33 @@ export function spendDetail(now = new Date()) {
       const { agent, runtime } = keyParts(key);
       const r = row(agent, runtime);
       const rr = rtRow(runtime);
-      if (s + SLOT > t - 3600_000) for (const k of KEYS) (r.h1[k] += x[k]), (rr.h1[k] += x[k]);
-      if (s + SLOT > t - 86400_000) for (const k of KEYS) (r.h24[k] += x[k]), (rr.h24[k] += x[k]);
+      const h1 = s + SLOT > t - 3600_000;
+      const h24 = s + SLOT > t - 86400_000;
+      if (h1) r.byRuntime[runtime].h1 += weightOf(x);
+      if (h24) r.byRuntime[runtime].h24 += weightOf(x);
+      if (h1) for (const k of KEYS) (r.h1[k] += x[k]), (rr.h1[k] += x[k]);
+      if (h24) for (const k of KEYS) (r.h24[k] += x[k]), (rr.h24[k] += x[k]);
       if (hour) (hour.by[agent] = (hour.by[agent] ?? 0) + weightOf(x)), (hour.byRuntime[runtime] = (hour.byRuntime[runtime] ?? 0) + weightOf(x));
     }
   }
+  const list = [...rows.values()].map((r) => ({ ...r, runtimes: [...r.runtimes].sort() })).sort((a, b) => weightOf(b.d7) - weightOf(a.d7) || weightOf(b.h24) - weightOf(a.h24));
+  // 控えに出てくる実行体（行・実行体ごとの行・利用枠の控え）の表示名。画面は id ではなくこれを出す
+  const ids = [...new Set([...list.flatMap((r) => r.runtimes), ...rtRows.keys(), ...store.limits.map((l) => l.runtime ?? DEFAULT_RUNTIME)])].sort();
+  // 7 日の左端まで線が届くように、その前の 1 点も残す。runtime の無い古い控えは既定の実行体の分として読む
+  const limitsAll = store.limits.filter((l) => Date.parse(l.at) >= t - 7 * 86400_000 - LIMIT_EVERY * 2).map((l) => ({ ...l, runtime: l.runtime ?? DEFAULT_RUNTIME }));
+  const one = primary ?? limitsAll.at(-1)?.runtime ?? DEFAULT_RUNTIME;
   return {
     now: now.toISOString(),
     since: Object.keys(store.days).sort()[0] ?? dayOf(now),
     slotsSince: store.slotsFrom,
-    rows: [...rows.values()].map((r) => ({ ...r, runtimes: [...r.runtimes].sort() })).sort((a, b) => weightOf(b.d7) - weightOf(a.d7) || weightOf(b.h24) - weightOf(a.h24)),
+    rows: list,
     // 実行体ごとの同じ合計（エージェントをまたいだ分）。画面の「実行体ごと」と、積み上げ棒の切り替えが使う
     runtimeRows: [...rtRows.values()].sort((a, b) => weightOf(b.d7) - weightOf(a.d7) || weightOf(b.h24) - weightOf(a.h24)),
+    runtimeLabels: Object.fromEntries(ids.map((id) => [id, labelOf(id)])),
     hours,
     days,
-    limits: store.limits.filter((l) => Date.parse(l.at) >= t - 7 * 86400_000 - LIMIT_EVERY * 2), // 7 日の左端まで線が届くように、その前の 1 点も渡す
+    limits: limitsAll.filter((l) => l.runtime === one),
+    limitsAll,
   };
 }
 
@@ -216,10 +239,10 @@ export function spendByRuntime(now = new Date()): { runtime: string; day: Tokens
   return [...out.values()];
 }
 
-// 直近に控えた利用枠の割合（5 時間・週間。%）。まだ取れていなければ null
+// 直近に控えた利用枠の割合（5 時間・週間。%）。まだ取れていなければ null。runtime は、その値を返した実行体（最後に控えた 1 行）
 export function lastLimits() {
   const l = store.limits.at(-1);
-  return l ? { at: l.at, fiveHour: l.f, weekly: l.w } : null;
+  return l ? { at: l.at, runtime: l.runtime ?? DEFAULT_RUNTIME, fiveHour: l.f, weekly: l.w } : null;
 }
 
 // 試験用：控えを差し替える・見る

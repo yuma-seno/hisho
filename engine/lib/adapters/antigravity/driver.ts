@@ -408,6 +408,7 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
   const pathOf = (id: string) => findTranscript(deps.homes(), id);
   return {
     id: "antigravity",
+    label: "Antigravity",
     // 子の発言は親の stream に載らない（agy は子を起こした歩と、子が終わった合図だけを出す）ので、会話表示には混ざらない。
     // 分ける処理は要らない（transcript.ts の itemOf の注記）。model は会話の出力に実モデルが無く（docs で確認。未サインインなので
     // 実行はしていない）、`agy -p /model` の別呼び出しは会話のモデルを答える保証も書式も無いので使わない。ほかの軸の理由は gaps のとおり

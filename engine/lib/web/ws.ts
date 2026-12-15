@@ -3,7 +3,7 @@ import type { ServerWebSocket } from "bun";
 import { agents, labelOf, setLabel, setPj } from "../app/agents.ts";
 import { desk } from "../app/desk-instance.ts";
 import { SECRETARY } from "../app/paths.ts";
-import { driverOf, notify, pauseAgents, pending, quotaSession, rebuildSession, resumeAgents, sessionFor, sessions } from "../app/session.ts";
+import { canReportQuota, driverOf, notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions, usage } from "../app/session.ts";
 import { spendDetail } from "../app/spend.ts";
 import { seenNow, setWork, work, workTime } from "../app/work.ts";
 import { userActions } from "../app/user-actions.ts";
@@ -99,13 +99,14 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
       break;
     case "usageDetail": {
       // 使用量のダイアログの中身（エージェントごとの割合・推移、利用枠の推移）。開いている間だけ画面が頼む。読むだけ
-      const d = spendDetail();
+      // 実行体の表示名は、登録されたドライバーの label を渡す（画面に実行体名を直書きしない。test/vocab.test.ts の規約）。
+      // 利用枠の線は 1 本なので、いま枠を出している実行体（usage.runtime）の系列だけを渡す
+      const d = spendDetail((id) => driverOf(id)?.label ?? id, usage?.runtime);
       // 重み（金額かトークン数か）の注記は、行に出ている実行体の申告から作る（画面はどちらで重みを付けたかを決めない）
       const runtimes = d.rows.flatMap((r) => r.runtimes);
-      // 利用枠を取れるのは usage の口を持つ実行体（いまは Claude Code）の会話が動いているときだけ。無いときに画面が「起動し直したあとから溜まります」と出さないよう、文を付ける。
-      // 相手の選び方は refreshUsage と同じ（quotaSession）。別々に選ぶと、秘書が Antigravity・ほかが Claude Code のときに文と実際が食い違う
-      const canReportQuota = !!quotaSession()?.rt?.usage;
-      reply({ type: "usageDetail", ...d, weightNote: weightNoteOf(runtimes, driverOf), quotaNote: quotaNoteOf(canReportQuota) });
+      // 利用枠を報告できる実行体が 1 つでも動いているか（refreshUsage が聞く相手と同じ選び方）。無いときに画面が
+      // 「起動し直したあとから溜まります」と出さないよう、文を付ける。実行体ごとの有無は usage.runtimes の reports
+      reply({ type: "usageDetail", ...d, weightNote: weightNoteOf(runtimes, driverOf), quotaNote: quotaNoteOf(canReportQuota()) });
       break;
     }
     case "chatSend": {

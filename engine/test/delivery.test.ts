@@ -73,6 +73,7 @@ function setup(o: { has?: boolean; conversation?: boolean; preflight?: { ok: tru
   const mk = (id: string, conv: boolean): Fake => {
     const d: Fake = {
       id,
+      label: id,
       // 偽の実行体は 4 軸とも最上位（能力の試験は capabilities.test.ts）
       capabilities: { model: "actual", subagents: "separated", permission: "interactive", usage: { tokens: true, cost: true } },
       calls: [],

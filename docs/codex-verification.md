@@ -1,10 +1,10 @@
 # Codex CLI（`codex`）の実機での確認手順
 
-#223（Codex を実行体として使う）の確認手順書です。`codex` の実機で 6 点を確かめ、その結果でアダプタ（`engine/lib/adapters/codex/`）の前提を確定させます。確認 6 は、hisho の道具を MCP ブリッジで渡す変更（#275）のあとに足しました。
+#223（Codex を実行体として使う）の確認手順書です。`codex` の実機で 7 点を確かめ、その結果でアダプタ（`engine/lib/adapters/codex/`）の前提を確定させます。確認 6 は、hisho の道具を MCP ブリッジで渡す変更（#275）のあとに足しました。
 
 `codex` とサインイン済みのアカウントが要るので、pull request の checks では実行できません。**merge のあと、人が 1 回だけ実行してください。** 結果は #223 のコメントに貼ります（[結果の記録](#結果の記録)に貼り付け用の表があります）。
 
-5 つの確認は互いにあまり依存しませんが、確認 2（resume）は確認 1 で出した `thread_id` を使うので、1 → 2 の順に流します。落ちた確認が効く先は別の前提です。1 つ落ちても残りを続けてください。
+確認どうしはあまり依存しませんが、確認 2（resume）は確認 1 で出した `thread_id` を使うので、1 → 2 の順に流します。落ちた確認が効く先は別の前提です。1 つ落ちても残りを続けてください。
 
 以下は bash で書いています。Windows は Git Bash でそのまま流せます。PowerShell なら `export X=` を `$env:X =` に読み替えてください。
 
@@ -184,6 +184,46 @@ hisho は Codex の会話を起こすとき、利用者の `~/.codex/config.toml
    - 繋がらない（サーバが起動しない）なら、`-c` の書き方か `env_vars` の通り方。繋がるのに呼ばれないなら、承認の設定。
      どちらも結果を [結果の記録](#結果の記録) に貼ってください。
 
+## 確認 7：利用枠（rate limits）が出来事に乗るか
+
+hisho は実行体ごとに利用枠（5 時間・週間）を取ります。Claude Code と Antigravity は `usage()` の口を持っていますが、Codex はまだ持っていません
+（`engine/lib/adapters/codex/driver.ts` の `capabilities.gaps.usage`）。`codex exec --json` の出来事に枠が乗るかを、ここで確かめます。
+乗る・乗らないのどちらでも、hisho の側の対応が決まります（[結果で変わること](#結果で変わること)）。
+
+```sh
+codex exec --json "1+1 だけ答えてください。" > "$TMP/turn-usage.jsonl" 2> "$TMP/turn-usage.stderr"
+
+# 出来事に利用枠らしい欄があるか（あれば、その行をそのまま控える）
+grep -iE 'rate|limit|quota|reset' "$TMP/turn-usage.jsonl" | head -20
+
+# turn.completed の usage（トークン数。こちらはアダプタが実装済み）
+grep turn.completed "$TMP/turn-usage.jsonl" | jq .usage
+
+# 会話の控え（rollout）に、利用枠らしい欄が残るか
+grep -rhoiE '"?[a-z_]*(rate_?limit|quota)[a-z_]*"?' ~/.codex/sessions/ 2>/dev/null | sort -u | head
+```
+
+### 期待結果
+
+- 出来事（`turn.completed` など）に利用枠（使った割合・残り・戻る時刻）が乗っていれば、その欄の名前と形（入れ子）をそのまま控える。
+  **乗るかどうかはまだ分かっていません**（公式 docs の `codex exec` の節に枠の型が無い）。`grep` が何も出さないなら、それも結果です。
+- 出来事には乗らず、会話の控え（rollout の `rollout-*.jsonl`）にだけ残るなら、その場所と欄名を控える。
+- `turn.completed.usage` の欄（`input_tokens`・`cached_input_tokens`・`output_tokens`・`reasoning_output_tokens`）は、確認 1 と同じ形で出るはず
+  （hisho はここを `TurnUsage` に写している。`engine/lib/adapters/codex/driver.ts` の `usageOf`。出ない欄があれば、それも控える）。
+
+### 結果で変わること
+
+- **乗る**：`engine/lib/adapters/codex/driver.ts` に `RuntimeSession.usage()` を実装し、控えた欄から `UsageWindow[]`（`five_hour`・`seven_day` の id）を作る。
+  `capabilities.gaps.usage` から「利用枠はまだ取っていない」を消し、`quota`（読めない理由）も消す（`usage()` があれば使わない）。
+  取れた枠は、ほかの実行体と同じく `spend.ts` の limits に実行体つきで控えられる。
+- **乗らない**：`usage()` は実装しない（取れない経路なので、利用者が直せない）。`engine/lib/adapters/codex/driver.ts` の `quota` を
+  `"notyet"` から `"never"` にし（「hisho の宿題」ではなく「この実行体に枠を返す経路が無い」の意味になる）、`gaps.usage` の文面を
+  「この実行体は利用枠を報告しない（`codex exec --json` の出来事に枠が乗らない）」に直す。`by` は `"cli"` のまま。
+  使用量のダイアログは、`usage.runtimes[].reports` が `"notyet"` なら「まだ取れていない（hisho がまだ読んでいない。確認 7 待ち）」、
+  `"never"` なら「この実行体は利用枠を報告しない」と出す（画面は #329）。
+- **控えにだけ残る**：出来事からは取れないので、まずは「乗らない」と同じ扱いにし、控えを読む案を別の issue にする
+  （rollout を読むのは `engine/lib/adapters/codex/rollout.ts` の仕事なので、そこに足せる）。
+
 ## 結果の記録
 
 #223 のコメントに、次の表を埋めて貼ってください。
@@ -196,6 +236,7 @@ hisho は Codex の会話を起こすとき、利用者の `~/.codex/config.toml
 | 4. rollout の置き場所 | 通 / 落ちた | 場所とファイル名の形・`turn_context` の有無と `model` の欄名・入れ子 |
 | 5. model と effort | 通 / 落ちた | `-m`・`-c model_reasoning_effort=` の扱い |
 | 6. 道具（MCP ブリッジ） | 通 / 落ちた | 道具が呼べるか・呼ばれないときの `-c` と承認の切り分け |
+| 7. 利用枠（rate limits） | 通 / 落ちた | 出来事に乗るか（乗るなら欄名と形）・乗らないならその旨・控え（rollout）にだけ残るならその場所と欄名 |
 
 ## アダプタへの反映のしかた
 

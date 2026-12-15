@@ -26,9 +26,10 @@ export function capsOf(drv: Decl | undefined) {
 
 // 設定画面の「実行体」の欄：登録された実行体ごとに、最上位でない軸の理由（gaps）を軸の順に並べる。
 // by は閉じる側（cli＝実行体の制約、hisho＝こちらの未実装）。画面はこれをそのまま出す（どちらが閉じる側かを見分けられる）
-export function runtimesWire(drivers: (Decl & Pick<RuntimeDriver, "id">)[]) {
+export function runtimesWire(drivers: (Decl & Pick<RuntimeDriver, "id" | "label">)[]) {
   return drivers.map((d) => ({
     id: d.id,
+    label: d.label, // 画面に出す表示名（"Claude Code"）。画面は id ではなくこれを出す（test/vocab.test.ts の規約）
     gaps: AXES.flatMap((axis) => {
       const gap = d.capabilities.gaps?.[axis];
       return gap ? [{ axis, label: AXIS_LABEL[axis], by: gap.by, text: gap.text }] : [];
@@ -46,7 +47,7 @@ export function weightNoteOf(runtimes: string[], drv: (id: string) => Decl | und
 }
 
 // 利用枠（5 時間・週間）を報告できる会話が動いているか（canReport）で、空の枠に出す文を決める。
-// 報告できないとき、空の枠を「まだ取れていません」「起動し直したあとから溜まります」と出すと、溜まらないものを待たせることになる
-// （Codex は usage の口を持たないので、その実行体だけが動いていると枠は永久に空になる）
+// 報告できる実行体が 1 つも動いていないとき、空の枠を「まだ取れていません」「起動し直したあとから溜まります」と出すと、溜まらないものを待たせることになる
+// （Codex は usage の口を持たないので、その実行体だけが動いていると枠は永久に空になる。実行体ごとの有無は usage.runtimes の reports）
 export const quotaNoteOf = (canReport: boolean): string =>
   canReport ? "" : "利用枠（5 時間・週間）を報告する実行体が動いていない。推移はトークン数だけで出している（報告する実行体が動き出せば、その線が増える）";

@@ -59,7 +59,7 @@ const runtimeTool = () => toolsOf(ctxOf(() => R.runtimeReport(NOW))).runtime_sta
 describe("秘書の道具 runtime_status", () => {
   test("実行体ごとに、使えるか・今日と直近 1 時間の利用料・利用枠の割合を返す（金額は出ない）", async () => {
     S._reset();
-    S.recordLimits(12, 34, NOW);
+    S.recordLimits("claude-code", 12, 34, NOW);
     S.recordUsage("secretary", "claude-code", "s1", turn(1000, totalCost), false, NOW);
     S.recordUsage("secretary", "claude-code", "s1", turn(400, 0), false, NOW);
     S.recordUsage("dev", "codex", "s2", turn(200, 0), false, NOW);
@@ -75,6 +75,7 @@ describe("秘書の道具 runtime_status", () => {
     expect(r.text).toContain("直近 1 時間 1,400 トークン");
     expect(r.text).toContain("今日 200 トークン"); // codex：別のエージェントの分も、実行体ごとにまとまる
     expect(r.text).toContain("利用枠: 5 時間 12%・週間 34%");
+    expect(r.text).toContain("claude-code の分"); // どの実行体の枠か（実行体ごとに控えるので、1 つとは限らない）
     expect(r.text).not.toContain(String(totalCost)); // 金額は渡さない
     expect(r.text).not.toMatch(/円|コスト|金額/);
   });

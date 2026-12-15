@@ -91,7 +91,7 @@ function runtimeReportText(r: RuntimeReport): string {
   const lines = r.rows.map((e) => `- [${e.id}] ${e.label}: ${e.ok ? "使える" : `見つからない（${e.message ?? "理由なし"}）`}\n  今日 ${tokensText(e.day)}／直近 1 時間 ${tokensText(e.hour)}`);
   const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v)}%`);
   const limits = r.limits
-    ? `利用枠: 5 時間 ${pct(r.limits.fiveHour)}・週間 ${pct(r.limits.weekly)}（${fmt(r.limits.at)} に取った値。実行体を問わず 1 つ）`
+    ? `利用枠: 5 時間 ${pct(r.limits.fiveHour)}・週間 ${pct(r.limits.weekly)}（${fmt(r.limits.at)} に取った値。${r.limits.runtime} の分）`
     : "利用枠: まだ取れていない（会話が動いていれば、次に取れたときに出る）";
   return [lines.length ? lines.join("\n") : "実行体が 1 つも無い（判定口が返した一覧が空）", limits].join("\n");
 }

@@ -44,6 +44,7 @@ const CAPS = (over: Partial<RuntimeCapabilities> = {}): RuntimeCapabilities => (
 
 const fake = (id: string, capabilities: RuntimeCapabilities): RuntimeDriver => ({
   id,
+  label: id,
   capabilities,
   preflight: () => ({ ok: true }),
   checkDef: () => null,
@@ -58,6 +59,23 @@ const fake = (id: string, capabilities: RuntimeCapabilities): RuntimeDriver => (
 });
 
 describe("実行体の能力の申告", () => {
+  // 画面（設定・使用量のダイアログ）は実行体の名前を持たない。実行体が名乗る表示名を、そのまま出す
+  test("実行体は表示名（label）を名乗る。新しい実行体を足すときは、ここにも名前を書く", () => {
+    expect(real().map((r) => [r.driver.id, r.driver.label])).toEqual([
+      ["claude-code", "Claude Code"],
+      ["antigravity", "Antigravity"],
+      ["codex", "Codex"],
+    ]);
+  });
+  // 利用枠を読む口（RuntimeSession.usage）を持たない実行体は、その理由を名乗る。画面はこれで「まだ取れていない（hisho の宿題）」と
+  // 「この実行体は報告しない（経路が無い）」を書き分ける（session.ts の usage.runtimes[].reports）
+  test("利用枠を読まない実行体は、その理由（quota）を名乗る（Codex はいま、まだ読んでいない）", () => {
+    expect(real().map((r) => [r.driver.id, r.driver.quota])).toEqual([
+      ["claude-code", undefined],
+      ["antigravity", undefined],
+      ["codex", "notyet"],
+    ]);
+  });
   test("3 つの実行体は登録を通り、軸と未達の理由が 1 行ずつログに出る", () => {
     const lines = capture(() => {
       for (const d of real()) registerDriver(d.driver, d.reader);

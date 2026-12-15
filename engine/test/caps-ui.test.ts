@@ -70,6 +70,12 @@ describe("設定の実行体の欄（gaps）", () => {
   test("登録された実行体を順に並べ、最上位でない軸の理由と、閉じる側（cli・hisho）を出す", () => {
     const rows = runtimesWire(real());
     expect(rows.map((r) => r.id)).toEqual(["claude-code", "antigravity", "codex"]);
+    // 表示名は実行体（driver）が名乗る。画面は id ではなくこれを出す（使用量のダイアログのプルダウンも同じ札を使う）
+    expect(rows.map((r) => [r.id, r.label])).toEqual([
+      ["claude-code", "Claude Code"],
+      ["antigravity", "Antigravity"],
+      ["codex", "Codex"],
+    ]);
     expect(rows[0].gaps).toEqual([]); // 最上位は理由が無い（「4 軸とも Claude Code と同じ」と出る）
     // model の閉じる側は 2 つで違う：agy は会話の出力に実モデルを持たない（cli）。codex は控えを読む実装が入ったが、
     // 控えにモデルが残ることを実機で確かめていない（hisho）
@@ -96,6 +102,7 @@ describe("設定の実行体の欄（gaps）", () => {
     }
     const m = sessionsMsg("0.0.0");
     expect(m.runtimes.map((r) => r.id)).toEqual(["claude-code", "antigravity", "codex"]);
+    expect(m.runtimes.map((r) => r.label)).toEqual(["Claude Code", "Antigravity", "Codex"]); // 画面に出す札も、一覧の電文に載る
     expect(m.runtimes[0].gaps).toEqual([]);
     expect(m.runtimes[1].gaps.map((g) => g.by)).toEqual(["cli", "cli", "cli"]); // antigravity：model は agy が init に載せるのを待つ
     expect(m.runtimes[2].gaps.map((g) => g.by)).toEqual(["hisho", "cli", "cli"]); // codex：控えの読み取りは入れたが実機で未確認
