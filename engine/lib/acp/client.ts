@@ -166,7 +166,7 @@ function summarizeInput(name: string, input: any): string {
   if (!input || typeof input !== "object") return typeof input === "string" ? input : "";
   const pick = input.command ?? input.CommandLine ?? input.file_path ?? input.path ?? input.TargetFile ?? input.pattern ?? input.query ?? input.url ?? input.skill ?? input.description ?? input.summary ?? input.text ?? input.title;
   const s = typeof pick === "string" ? pick : JSON.stringify(input);
-  return `${name.replace(/^mcp__workspace__/, "")}: ${s.replace(/\s+/g, " ").slice(0, 160)}`;
+  return `${name.replace(/^mcp__(?:hisho|workspace)__/, "")}: ${s.replace(/\s+/g, " ").slice(0, 160)}`;
 }
 
 function formatInputText(input: any): string {
@@ -313,7 +313,7 @@ export class AcpSession implements RuntimeSession {
     st.flushed = true;
     this.flushAssistant();
     const rawName = st.name || st.title || st.kind || "tool";
-    const short = rawName.replace(/^mcp__workspace__/, "");
+    const short = rawName.replace(/^mcp__(?:hisho|workspace)__/, "");
     const inputObj = st.rawInput;
     const isSend = short === "send" && inputObj && typeof inputObj.to === "string";
     appendEntry(this.transcriptFile(), {

@@ -144,7 +144,7 @@ function parseMore(s?: string): { at: Pos; n?: number } | null {
   return { at: { start: +m[1], len: +m[2] }, n: m[3] === undefined ? undefined : +m[3] };
 }
 
-export const stripMcpPrefix = (name: string) => name.replace(/^mcp__workspace__/, "");
+export const stripMcpPrefix = (name: string) => name.replace(/^mcp__(?:hisho|workspace)__/, "");
 
 export function entryToItems(o: TranscriptEntry, at: Pos | undefined, view: { label: string; labelOf: (name: string) => string }): Item[] {
   if (o.k === "u") {
