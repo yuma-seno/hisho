@@ -17,7 +17,8 @@ export type Executable =
   | { id: ExecutableId; label: string; ok: true; path: string }
   | { id: ExecutableId; label: string; ok: false; message: string };
 
-// 表示名（hisho status の行と、秘書に渡す文で使う）
+// 表示名（hisho status の行と、秘書に渡す文で使う）。コマンド名を添えた長い形。
+// 画面に出す短い表示名は、実行体（driver）が label として名乗る（こちらは boot の文だけで、web は読めない。二重に見えるが読み手が違う）
 const LABEL: Record<ExecutableId, string> = { "claude-code": "Claude Code（claude）", antigravity: "Antigravity CLI（agy）", codex: "Codex CLI（codex）" };
 
 const found = (id: ExecutableId, path: string): Executable => ({ id, label: LABEL[id], ok: true, path });

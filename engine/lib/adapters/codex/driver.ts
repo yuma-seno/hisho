@@ -362,6 +362,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
   const pathOf = (id: string) => findTranscript(deps.homes(), id);
   return {
     id: "codex",
+    label: "Codex",
     // 子の発言は codex exec の出力に載らない（親の thread の item だけが出る）ので、会話表示には混ざらない。
     // 分ける処理は要らない（transcript.ts の itemOf の注記）。model は codex exec --json のイベントに実モデルが無く
     // （ソースで確認。この環境に codex は無く実行はしていない）、codex 自身の控えの turn_context にだけ残る。アダプタはそれを読む
@@ -374,7 +375,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
       gaps: {
         model: { by: "hisho", text: "読み取りの実装は入れた（codex 自身の控えの turn_context を読む。rollout.ts）が、codex exec が控えにモデルを残すことを実機で確かめていない（docs/codex-verification.md の確認 4）。確かめられれば actual に上げる" },
         permission: { by: "cli", text: "headless には承認を聞く相手がいないので、default_tools_approval_mode=\"approve\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す" },
-        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（turn.completed.usage の input_tokens・output_tokens・cached_input_tokens・reasoning_output_tokens。利用枠は報告しない）" },
+        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（turn.completed.usage の input_tokens・output_tokens・cached_input_tokens・reasoning_output_tokens を読む）。利用枠（rate limits）はまだ取っていない：codex exec --json の出来事に枠が乗るかを実機で確かめていない（docs/codex-verification.md の確認 7）。乗れば usage() を実装し、乗らなければ、この実行体は枠を報告しない経路になる" },
       },
     },
     preflight() {

@@ -24,6 +24,7 @@ export interface RuntimeCapabilities {
 export type More = { md?: string; input?: string; result?: string; error?: boolean; path?: string; missing?: "notyet" | "gone" };
 export interface RuntimeDriver {
   readonly id: string; // "claude-code"
+  readonly label: string; // 画面に出す実行体の表示名（"Claude Code"）。画面はこれをそのまま出す（test/vocab.test.ts の規約）
   readonly capabilities: RuntimeCapabilities; // 能力の申告。省略できない（省略可にすると、新しい実行体が無自覚に「未実装」で登録できてしまう）
   preflight(): { ok: true } | { ok: false; message: string }; // 実行体の有無
   checkDef(d: { model?: string; effort?: string; driverConfig?: unknown }): string | null;
@@ -151,7 +152,7 @@ export type RuntimeRow = {
 };
 export type RuntimeReport = {
   rows: RuntimeRow[];
-  limits: { at: string; fiveHour: number | null; weekly: number | null } | null; // 利用枠の割合（%）。まだ取れていなければ null
+  limits: { at: string; runtime: string; fiveHour: number | null; weekly: number | null } | null; // 利用枠の割合（%）。まだ取れていなければ null。runtime は、その値を最後に返した実行体
 };
 
 export interface ToolContext {

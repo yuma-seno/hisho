@@ -15,6 +15,10 @@ const { DEFAULT_RUNTIME } = await import("../lib/app/paths.ts");
 
 const u = (input: number, cumulative: boolean, model = "m") => ({ cumulative, byModel: { [model]: { input, output: 0, cacheRead: 0, cacheWrite: 0, cost: input / 100 } } });
 const NOW = new Date("2026-11-23T10:00:00");
+// 実行体の表示名。spend.ts は adapters（実行体）を読めないので、web 層が driverOf の label から作って渡す。試験では同じ形をここで作る
+const LABELS: Record<string, string> = { "claude-code": "Claude Code", antigravity: "Antigravity", codex: "Codex" };
+const labels = (id: string) => LABELS[id] ?? id;
+const detail = (now = NOW) => S.spendDetail(labels, now);
 // 今日・その実行体の入力トークン（試験は 1 エージェントだけなので、実行体ごとの合計がそのままエージェントの分）
 const total = (runtime = DEFAULT_RUNTIME) => S.spendByRuntime(NOW).find((x) => x.runtime === runtime)?.day.input ?? 0;
 
@@ -79,7 +83,30 @@ describe("実行体ごとの分かれ", () => {
     // 控え（spend.json）にも、実行体ごとの鍵で載る
     expect(Object.keys(S._store().days[S.dayOf(NOW)]).sort()).toEqual(["a\u0000claude-code", "a\u0000codex"]);
     // 画面（エージェントごと）は、同じエージェントの実行体をまとめる
-    expect(S.spendDetail(NOW).rows.map((r) => [r.agent, r.d7.input])).toEqual([["a", 130]]);
+    expect(detail().rows.map((r) => [r.agent, r.d7.input])).toEqual([["a", 130]]);
+  });
+
+  // 使用量のダイアログで実行体を選ぶと、「いま」のエージェントの行をその実行体の分だけで出す。行の合計（h1・h24・d7）は
+  // 実行体をまたいだ合計なので、絞るにはエージェント×実行体の重みが要る（#313 の試作で足りないと言われた分）
+  test("エージェント×実行体の重み（rows[].byRuntime）と、実行体の表示名（runtimeLabels）を返す", () => {
+    S._reset();
+    const tok = (input: number) => ({ cumulative: false, byModel: { gpt: { input, output: 0, cacheRead: 0, cacheWrite: 0 } } }); // 金額を出さない実行体
+    S.recordUsage("a", "claude-code", "s1", { cumulative: false, byModel: { m: { input: 100, output: 0, cacheRead: 0, cacheWrite: 0, cost: 2000 } } }, false, NOW);
+    S.recordUsage("a", "codex", "s2", tok(1000), false, NOW);
+    S.recordUsage("b", "codex", "s3", tok(500), false, NOW);
+    const d = detail();
+    const a = d.rows.find((r) => r.agent === "a")!;
+    // 重みは weightOf と同じ（金額を出す実行体は金額、出さない実行体はトークン数）。期間ごとに分ける
+    expect(a.byRuntime).toEqual({
+      "claude-code": { h1: 2000, h24: 2000, d7: 2000 },
+      codex: { h1: 1000, h24: 1000, d7: 1000 },
+    });
+    expect(d.rows.find((r) => r.agent === "b")!.byRuntime).toEqual({ codex: { h1: 500, h24: 500, d7: 500 } });
+    // 画面は id ではなくこの札を出す（実行体の名前を画面に直書きしない）
+    expect(d.runtimeLabels).toEqual({ "claude-code": "Claude Code", codex: "Codex" });
+    // 表示名の分からない実行体（もう無い実行体の控え）は id のまま
+    S.recordUsage("c", "retired", "s4", tok(10), false, NOW);
+    expect(detail().runtimeLabels.retired).toBe("retired");
   });
 
   test("直近 1 時間は、その幅のきざみだけを実行体ごとに足す", () => {
@@ -94,7 +121,7 @@ describe("実行体ごとの分かれ", () => {
   test("前の形の控え（実行体のない鍵）は、既定の実行体の分として読む", () => {
     S._reset({ days: { [S.dayOf(NOW)]: { a: { cost: 1, input: 77, output: 0, cacheRead: 0, cacheWrite: 0 } } } });
     expect(S.spendByRuntime(NOW)).toEqual([{ runtime: DEFAULT_RUNTIME, day: { input: 77, output: 0, cacheRead: 0, cacheWrite: 0 }, hour: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }]);
-    expect(S.spendDetail(NOW).rows.map((r) => r.agent)).toEqual(["a"]);
+    expect(detail().rows.map((r) => r.agent)).toEqual(["a"]);
   });
 
   test("実行体ごとの合計に金額（cost）は入らない", () => {
@@ -103,11 +130,27 @@ describe("実行体ごとの分かれ", () => {
     expect(Object.keys(S.spendByRuntime(NOW)[0].day)).toEqual(["input", "output", "cacheRead", "cacheWrite"]);
   });
 
-  test("利用枠は、控えた最後の割合を返す（まだ取れていなければ null）", () => {
+  test("利用枠は、控えた最後の割合を返す（まだ取れていなければ null）。実行体ごとに控え、前の形（実行体のない控え）は既定の実行体の分として読む", () => {
     S._reset();
     expect(S.lastLimits()).toBeNull();
-    S.recordLimits(12, null, NOW);
-    expect(S.lastLimits()).toEqual({ at: NOW.toISOString(), fiveHour: 12, weekly: null });
+    S.recordLimits("claude-code", 12, null, NOW);
+    expect(S.lastLimits()).toEqual({ at: NOW.toISOString(), runtime: "claude-code", fiveHour: 12, weekly: null });
+    // 前の形の控え（runtime が無い）は既定の実行体の分として読む（前の版が書いた控えも、そのまま読める）
+    S._reset({ limits: [{ at: NOW.toISOString(), f: 10, w: 20 }] });
+    expect(S.lastLimits()).toEqual({ at: NOW.toISOString(), runtime: DEFAULT_RUNTIME, fiveHour: 10, weekly: 20 });
+    expect(detail().limits).toEqual([{ at: NOW.toISOString(), runtime: DEFAULT_RUNTIME, f: 10, w: 20 }]);
+  });
+
+  test("利用枠は実行体ごとに控える（同じ値でも、その実行体の前の控えから 30 分たてば控える。別の実行体の控えとは混ぜない）", () => {
+    S._reset();
+    const later = new Date(NOW.getTime() + 10 * 60_000);
+    S.recordLimits("claude-code", 12, 34, NOW);
+    S.recordLimits("antigravity", 50, 60, later); // 別の実行体の分：控える
+    S.recordLimits("claude-code", 12, 34, later); // 同じ実行体・同じ値・30 分以内：控えない
+    expect(S._store().limits.map((l) => [l.runtime, l.f, l.w])).toEqual([
+      ["claude-code", 12, 34],
+      ["antigravity", 50, 60],
+    ]);
   });
 });
 
@@ -119,7 +162,7 @@ describe("割合の重み（cost を出さない実行体）", () => {
   test("cost のない実行体だけのエージェントも、トークン数で重みを付けて rows・by に出す（0 で消えない）", () => {
     S._reset();
     S.recordUsage("cx", "codex", "s1", tokened(1000), false, NOW);
-    const d = S.spendDetail(NOW);
+    const d = detail();
     expect(d.rows.map((r) => [r.agent, r.d7.cost])).toEqual([["cx", 0]]); // 金額は足さない（捏造しない）
     expect(d.rows[0].d7.input).toBe(1000);
     expect(d.days.at(-1)!.by).toEqual({ cx: 1000 }); // 推移の棒もトークン数で積む
@@ -132,7 +175,7 @@ describe("割合の重み（cost を出さない実行体）", () => {
     S.recordUsage("a", "antigravity", "s1", tokened(600), false, NOW);
     S.recordUsage("b", "antigravity", "s2", tokened(400), false, NOW);
     S.recordUsage("c", "claude-code", "s3", tokened(500), false, NOW);
-    const d = S.spendDetail(NOW);
+    const d = detail();
     // エージェントごとは 3 行のまま（今までどおり）
     expect(d.rows.map((r) => r.agent)).toEqual(["a", "c", "b"]);
     // 実行体ごとは 2 行。合計は同じで、内訳だけが実行体で分かれる
@@ -149,7 +192,7 @@ describe("割合の重み（cost を出さない実行体）", () => {
     S._reset();
     S.recordUsage("cx", "codex", "s1", tokened(1000), false, NOW);
     S.recordUsage("cl", "claude-code", "s2", costed(100, 2000), false, NOW);
-    const d = S.spendDetail(NOW);
+    const d = detail();
     expect(d.rows.map((r) => r.agent)).toEqual(["cl", "cx"]); // 2000（cost）> 1000（トークン）
     expect(d.rows.map((r) => r.runtimes)).toEqual([["claude-code"], ["codex"]]); // どちらの重みか（金額かトークンか）を行から分かるように、実行体も渡す
     expect(d.days.at(-1)!.by).toEqual({ cl: 2000, cx: 1000 });
