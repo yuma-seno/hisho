@@ -186,8 +186,8 @@ hisho は Codex の会話を起こすとき、利用者の `~/.codex/config.toml
 
 ## 確認 7：利用枠（rate limits）が出来事に乗るか、控えにだけ残るか
 
-hisho は実行体ごとに利用枠を取ります。Claude Code と Antigravity は `usage()` の口を持っていますが、Codex はまだ持っていません
-（`engine/lib/adapters/codex/driver.ts` の `capabilities.gaps.usage`）。`codex exec --json` の出来事に枠が乗るかを、ここで確かめます。
+hisho は実行体ごとに利用枠を取ります。Claude Code と Antigravity は CLI から、Codex は控え（rollout）の token_count の
+rate_limits から読みます（#331 で実装。#331 の前は Codex は口を持っていませんでした）。`codex exec --json` の出来事に枠が乗るかを、ここで確かめます。
 
 **2026-12-15 に codex-cli 0.177.4（サインイン済み）で実測しました。出来事には乗らず、会話の控え（rollout）にだけ残ります。**
 結果は下の「実測」の節と[結果の記録](#結果の記録)にあります。codex の版が上がったら、同じ手順で流し直してください。
