@@ -347,7 +347,10 @@ class CodexSession implements RuntimeSession {
   // 利用枠（rate limits）。`codex exec --json` の出来事には乗らず、会話の控え（rollout）の event_msg/token_count にだけ残る
   // （実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）ので、actualModel と同じく控えを thread_id で引く。
   // 控えがまだ無い・rate_limits が無いときは窓を空で返す（「取れなかった」ではなく「まだ無い」。枠は会話が 1 ターン動くと書かれる）
-  usage(): { windows: UsageWindow[] } {
+  usage(): Promise<{ windows: UsageWindow[] }> {
+    return Promise.resolve(this.usageWindows());
+  }
+  private usageWindows(): { windows: UsageWindow[] } {
     if (!this.thread) return { windows: [] };
     const rl = rateLimitsInRollout(this.sessions(), this.thread);
     if (!rl) return { windows: [] };

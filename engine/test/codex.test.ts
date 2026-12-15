@@ -240,7 +240,7 @@ describe("起こす・送る・出来事に訳す", () => {
     const child = made[0];
     child.emit(started()); // thread_id が決まってから控えを引く
     await tick();
-    expect(rt.usage!()).toEqual({
+    expect(await rt.usage!()).toEqual({
       windows: [{ id: "window_43200", label: "30 日", usedPercent: 4, resetsAt: new Date(1799846272 * 1000).toISOString(), windowMinutes: 43200 }],
     });
     child.exit(0);
@@ -259,7 +259,7 @@ describe("起こす・送る・出来事に訳す", () => {
     const child = made[0];
     child.emit(started());
     await tick();
-    expect(rt.usage!().windows.map((w) => [w.id, w.label, w.usedPercent])).toEqual([
+    expect((await rt.usage!()).windows.map((w) => [w.id, w.label, w.usedPercent])).toEqual([
       ["five_hour", "5 時間", 12.5],
       ["seven_day", "7 日", 3.2],
     ]);
@@ -272,12 +272,12 @@ describe("起こす・送る・出来事に訳す", () => {
     rollout(home, "th-1", [{ type: "session_meta", payload: { id: "th-1" } }]); // token_count の無い控え
     const { d, made, spec } = mk(home);
     const rt = d.start(spec(), host());
-    expect(rt.usage!()).toEqual({ windows: [] }); // まだ thread.started が来ていない
+    expect(await rt.usage!()).toEqual({ windows: [] }); // まだ thread.started が来ていない
     rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
     const child = made[0];
     child.emit(started());
     await tick();
-    expect(rt.usage!()).toEqual({ windows: [] }); // 控えに rate_limits が無い
+    expect(await rt.usage!()).toEqual({ windows: [] }); // 控えに rate_limits が無い
     child.exit(0);
     rt.close();
   });

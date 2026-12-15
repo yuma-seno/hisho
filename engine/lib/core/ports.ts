@@ -91,7 +91,7 @@ export interface RuntimeSession {
   setEffort?(e?: string): Promise<void>;
   stopTask?(id: string): Promise<void>;
   close(): void; // 同期。戻る前に子の木を止め、以後は取り込まず書かない。何度呼んでもよい。呼んだあと events は必ず終わる
-  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // 動いている会話から取る。usage の口はこれ 1 つ（利用枠を持たない実行体は、この口を実装しない。いまは Claude Code と Antigravity）
+  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // 動いている会話から取る。usage の口はこれ 1 つ（利用枠を持たない実行体は、この口を実装しない。いまは 3 実行体とも実装する: Claude Code・Antigravity は CLI から、Codex は控え（rollout）の token_count の rate_limits から）
 }
 
 export type RuntimeEvent =

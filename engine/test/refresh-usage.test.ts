@@ -39,7 +39,7 @@ describe("利用枠（refreshUsage）", () => {
   test("実行体ごとに 1 会話から取る。秘書の会話をその実行体の分として優先し、枠を持たない実行体は理由つき（reports）で載せる", async () => {
     put("secretary", "claude-code", async () => ({ windows: [{ id: "five_hour", usedPercent: 12, resetsAt: null }] }));
     put("bob", "claude-code", async () => ({ windows: [{ id: "five_hour", usedPercent: 99, resetsAt: null }] })); // 同じ実行体：使わない
-    put("carol", "codex"); // 枠を持たない実行体
+    put("carol", "codex"); // usage の口の無い会話（driver を登録していない）
     await S.refreshUsage(true);
     expect(S.usage?.runtimes?.map((r) => r.runtime).sort()).toEqual(["claude-code", "codex"]);
     expect(S.usage?.runtimes?.find((r) => r.runtime === "claude-code")).toEqual({
@@ -93,10 +93,10 @@ describe("利用枠（refreshUsage）", () => {
     ]);
   });
 
-  test("利用枠を持たない実行体（Codex など）は、取れなかったのではなく空の windows にする", async () => {
+  test("usage の口の無い会話（driver を登録していない codex）は、取れなかったのではなく空の windows にする", async () => {
     put("secretary", "codex");
     await S.refreshUsage(true);
-    // Codex は「hisho がまだ読んでいない」（notyet）と名乗る（コマンドの出来事に枠が乗るかを実機で確かめていない）
+    // usage の口が無いので、driver が名乗る理由（quota。無ければ notyet）が reports に載る
     expect(S.usage).toEqual({ at: expect.any(String), runtime: "codex", windows: [], runtimes: [{ runtime: "codex", windows: [], reports: "notyet" }] });
   });
 
