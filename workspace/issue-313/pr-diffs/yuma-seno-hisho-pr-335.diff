@@ -1,0 +1,229 @@
+diff --git a/docs/design.md b/docs/design.md
+index ef5a857c..9fbfb31c 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -266,7 +266,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+ 
+ - TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（重さ・優先度・期限・更新の種類）。ただし TODO は 1 段にして、左から優先度のリング・印（区分）・題名、右に PJ・期限・重さ・番号を決まった幅の欄で置き（題名だけが伸びる）、説明文を出さない。重さはリングの隣に並べず右の欄へ回す（左に 3 つ並べると題名がその分だけ狭くなる）。スマホの TODO は、リング・印・題名・番号を 1 段目、PJ・期限・重さを 2 段目に回す（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。無印は、形ではなく色で示す：期限が過ぎた・今日・明日のものは左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、無印の TODO だけ（待ちの期限は相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。
+ - PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すとその段の画面（`#/todo`・`#/agents`）へ行き、右端の矢印を押すと開け閉めする（この端末に覚える。既定は開く。矢印は `aria-expanded` を持ち、開閉に追従する）。TODO の段は無印の TODO を上から 5 件出し、残りは「ほか N 件」で、押すたびにその場で 5 件ずつ増え（画面へは飛ばない）、全件出ると消える。行は平らな行。タブと段の並びが長くなったら、その並び（`.rail-mid`）だけがスクロールし、使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。
+-- 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、主な枠（Claude Code は 5 時間と週間。ほかの実行体は、あればその枠）だけを固定して出す（一覧だけがスクロールする）。値はサーバーが、動いている会話の実行体ごとに（同じ実行体の複数の会話は 1 つから）5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。枠の名前・並び・割合は実行体が渡すもので、画面はそれを並べるだけ（利用枠を持たない実行体では「利用枠の情報がありません」と出る）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合と実行体（どのツールが使ったか）ごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁。重みは金額を出す実行体は金額、出さない実行体はトークン数で、混ざっても 0 で消えない。実行体ごとはエージェントをまたいだ合計で、名前は実行体の id をそのまま出す）、「推移」は利用枠の線（5 時間・週間。控えを持つ枠のある実行体だけ）と、積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。エージェント／実行体を切り替えられ、色はその単位に付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（実行体ごとに。値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。
++- 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、主な枠（Claude Code は 5 時間と週間。ほかの実行体は、あればその枠）だけを固定して出す（一覧だけがスクロールする）。値はサーバーが、動いている会話の実行体ごとに（同じ実行体の複数の会話は 1 つから）5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。枠の名前・並び・割合は実行体が渡すもので、画面はそれを並べるだけ（利用枠を持たない実行体では「利用枠の情報がありません」と出る）。Codex の枠は `codex exec --json` の出来事には乗らず、会話の控え（rollout）の token_count の rate_limits から読む（30 日の窓は、5 時間・週間の推移の線には載せない）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合と実行体（どのツールが使ったか）ごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁。重みは金額を出す実行体は金額、出さない実行体はトークン数で、混ざっても 0 で消えない。実行体ごとはエージェントをまたいだ合計で、名前は実行体の id をそのまま出す）、「推移」は利用枠の線（5 時間・週間。控えを持つ枠のある実行体だけ）と、積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。エージェント／実行体を切り替えられ、色はその単位に付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（実行体ごとに。値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。
+ - 会話の見出しの下：「サブエージェント n 件（裏 n・待つ n）」と「裏の処理 n 件」の 2 つの枠（ないものは出さない。既定は閉じる）。サブエージェントは `spawn` の子だけで、行の 2 行目にモデル・経過時間を出す（分からないものは出さない）。Claude Code の Task（組込名は `Agent`）は `disallowedTools` で止めてあり、`task_started`・`task_updated`・`task_notification`・`task_progress` は訳さない（サブエージェントの表現を `spawn` に一本化する。2 通りに見せない）。裏の処理は SDK の一覧（`background_tasks_changed`）から。表示名（シェル・Monitor・ワークフロー・リモート）は実行体が付ける（画面は `task_type` を知らない）。止めるボタンは裏で動いているものだけ（待つものは会話の「中断」で止める）。トレイの「裏 n 件」は、待つサブエージェントを数えない。
+ - `spawn` の子（`app/spawn.ts`）：行は実行体の出来事ではなく app が親の一覧に `kind: "agent"` として出す（実行体に依らない）。ターンが終われば消える。止めるボタンは出さない（待つものなので、会話の「中断」で止まる）。トークンは入れない（子の使用量はターンが終わったときにしか分からず、その時点で行は消える）。子に道具は渡さない（`tools: []` に加え、`noBuiltinTools` で実行体自前の道具も止める。読むのは claude-code ドライバーだけ。codex は 1 ターン 1 プロセスで道具の定義を渡す口が無く、antigravity は会話ごとの控えに道具が結び付くので、子の控えは別の口になる。この 2 つでの「道具なし・深さ 1」は、子が実行体の道具の経路に乗らないことで成り立っている）
+ - しまったもの（`agents\_retired\`）：一覧（PC は左の列も）の最後に「しまったもの」で畳み、しまった新しい順に、名前・しまった日・PJ・目的（2 行まで）を出す（アイコンの色を落とし、状態の点は出さない）。押すと、目的・しまった日・フォルダと、引き継ぎメモ（`work\handoff.md`）を整形して出す（`#/retired/<名前>`）。会話は見出しの「会話を見る」から、見るだけで開く（入力欄の代わりに、引き継ぎメモへの案内。サーバーは会話ファイルを読むだけで、会話は起こさない）。戻すボタンは置かない（戻すのは秘書）。引き継ぎメモの中のパスは、しまう前の場所（`agents/<名前>/…`）を指しているので、そこになく、しまった先にあれば、画面で開くファイルはそちらを出す（同じ名前のエージェントが動いていれば移さない）。同じ名前のエージェントがいれば（戻した・作り直した。定義が読めなくても）、そちらだけを出す。開いている会話のエージェントがしまわれた・戻されたら、画面は会話を取り直す（サーバーの一覧の番号が違うため）。
+diff --git a/engine/lib/adapters/codex/driver.ts b/engine/lib/adapters/codex/driver.ts
+index c575339c..8e784299 100644
+--- a/engine/lib/adapters/codex/driver.ts
++++ b/engine/lib/adapters/codex/driver.ts
+@@ -11,12 +11,12 @@ import { spawn } from "node:child_process";
+ import { homedir } from "node:os";
+ import { join } from "node:path";
+ import { StringDecoder } from "node:string_decoder";
+-import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from "../../core/ports.ts";
++import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage, UsageWindow } from "../../core/ports.ts";
+ import { SERVER_NAME, type BridgeHandle, type McpBridge } from "../../mcp/endpoint.ts";
+ import { findCodex, type CodexResult } from "./codex-path.ts";
+ 
+ import { EFFORTS, MODEL_RE, type CodexConfig } from "./definition.ts";
+-import { modelInRollout } from "./rollout.ts";
++import { modelInRollout, rateLimitsInRollout } from "./rollout.ts";
+ import { appendLine, findTranscript, newReadState, readTranscript as readConv, seenInTranscript, threadIn, transcriptIn, type ReadState } from "./transcript.ts";
+ 
+ // ---------------- 子のプロセス（試験で差し替える） ----------------
+@@ -343,6 +343,36 @@ class CodexSession implements RuntimeSession {
+     }
+     return "";
+   }
++
++  // 利用枠（rate limits）。`codex exec --json` の出来事には乗らず、会話の控え（rollout）の event_msg/token_count にだけ残る
++  // （実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）ので、actualModel と同じく控えを thread_id で引く。
++  // 控えがまだ無い・rate_limits が無いときは窓を空で返す（「取れなかった」ではなく「まだ無い」。枠は会話が 1 ターン動くと書かれる）
++  usage(): { windows: UsageWindow[] } {
++    if (!this.thread) return { windows: [] };
++    const rl = rateLimitsInRollout(this.sessions(), this.thread);
++    if (!rl) return { windows: [] };
++    // 枠の id は window_minutes から写す。推移の控え（app/spend.ts の recordLimits）は five_hour・seven_day の
++    // id だけを控えるので、その窓（300 分・10080 分）だけをその id にする。ほかの窓（free プランの 30 日など）は
++    // その id のまま（window_<分>）出す。30 日の値を週間の線に載せると嘘の線になるので、推移には控えない
++    // （3 本目の線は #329 の画面が 30 日の線を描くと決めたときに、spend.ts の Limit から足す）
++    const idOf = (minutes: number) => (minutes === 300 ? "five_hour" : minutes === 10080 ? "seven_day" : `window_${minutes}`);
++    const labelOf = (minutes: number) => (minutes === 300 ? "5 時間" : minutes === 10080 ? "7 日" : minutes === 43200 ? "30 日" : `${minutes} 分`);
++    const windowOf = (w: any): UsageWindow | null => {
++      const minutes = typeof w?.window_minutes === "number" && Number.isFinite(w.window_minutes) ? w.window_minutes : null;
++      const used = typeof w?.used_percent === "number" && Number.isFinite(w.used_percent) ? w.used_percent : null;
++      if (minutes === null && used === null) return null;
++      return {
++        id: minutes !== null ? idOf(minutes) : "codex",
++        label: minutes !== null ? labelOf(minutes) : undefined,
++        usedPercent: used,
++        // resets_at は UNIX 秒（実測）。ISO に直して出す
++        resetsAt: typeof w?.resets_at === "number" && Number.isFinite(w.resets_at) ? new Date(w.resets_at * 1000).toISOString() : null,
++        windowMinutes: minutes ?? undefined,
++      };
++    };
++    const windows = [windowOf(rl.primary), windowOf(rl.secondary)].filter((w): w is UsageWindow => !!w && (w.usedPercent !== null || w.resetsAt !== null));
++    return { windows };
++  }
+ }
+ 
+ // ---------------- ドライバー ----------------
+@@ -364,9 +394,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
+     id: "codex",
+     label: "Codex",
+     // 利用枠は codex exec --json の出来事に乗らず、会話の控え（rollout）の event_msg/token_count の rate_limits にだけ残る
+-    // （実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）。経路はあるので "never"（この実行体に枠を返す経路が無い）
+-    // ではなく、hisho がまだ読んでいない "notyet"。控えから読む実装は #331
+-    quota: "notyet",
++    // （実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）。読む口（RuntimeSession.usage）があるので quota は名乗らない
+     // 子の発言は codex exec の出力に載らない（親の thread の item だけが出る）ので、会話表示には混ざらない。
+     // 分ける処理は要らない（transcript.ts の itemOf の注記）。model は codex exec --json のイベントに実モデルが無く
+     // （ソースで確認。この環境に codex は無く実行はしていない）、codex 自身の控えの turn_context にだけ残る。アダプタはそれを読む
+@@ -379,7 +407,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
+       gaps: {
+         model: { by: "hisho", text: "読み取りの実装は入れた（codex 自身の控えの turn_context を読む。rollout.ts）が、codex exec が控えにモデルを残すことを実機で確かめていない（docs/codex-verification.md の確認 4）。確かめられれば actual に上げる" },
+         permission: { by: "cli", text: "headless には承認を聞く相手がいないので、default_tools_approval_mode=\"approve\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す" },
+-        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（turn.completed.usage の input_tokens・output_tokens・cached_input_tokens・reasoning_output_tokens を読む）。利用枠（rate limits）は codex exec --json の出来事に乗らない（実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）。会話の控え（rollout）の event_msg/token_count の rate_limits にだけ残るが、hisho はまだそこを読んでいない（#331）" },
++        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（turn.completed.usage の input_tokens・output_tokens・cached_input_tokens・cache_write_input_tokens・reasoning_output_tokens を読む）。利用枠（rate limits）は codex exec --json の出来事に乗らず（実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）、会話の控え（rollout）の event_msg/token_count の rate_limits から読む（rollout.ts・実装 #331）。控えに rate_limits が無い（会話がまだ 1 ターンも動いていない）ときは窓を空で返す" },
+       },
+     },
+     preflight() {
+diff --git a/engine/lib/adapters/codex/rollout.ts b/engine/lib/adapters/codex/rollout.ts
+index 67672874..c3590533 100644
+--- a/engine/lib/adapters/codex/rollout.ts
++++ b/engine/lib/adapters/codex/rollout.ts
+@@ -19,6 +19,17 @@ export function modelInRollout(sessions: string, threadId: string): string {
+   return "";
+ }
+ 
++// 同じ探し方で、利用枠（rate limits）を読む。読むのは最後の event_msg/token_count の payload.rate_limits
++// （実測: codex-cli 0.177.4、docs/codex-verification.md の確認 7。`codex exec --json` の出来事には乗らない）。無ければ null
++export function rateLimitsInRollout(sessions: string, threadId: string): any | null {
++  const files = rolloutFiles(sessions, threadId, DEPTH, []).sort();
++  for (let i = files.length - 1; i >= 0; i--) {
++    const rl = lastTokenCountRateLimits(files[i]);
++    if (rl) return rl;
++  }
++  return null;
++}
++
+ function rolloutFiles(dir: string, id: string, depth: number, out: string[]): string[] {
+   let names: string[];
+   try {
+@@ -65,3 +76,28 @@ function lastTurnContextModel(path: string): string {
+   }
+   return "";
+ }
++
++// JSONL を後ろから見て、最初に見つかった event_msg/token_count の payload.rate_limits。実測の行は
++// {"timestamp":"…","type":"event_msg","payload":{"type":"token_count","info":{…},"rate_limits":{…}}} の形
++function lastTokenCountRateLimits(path: string): any | null {
++  let text = "";
++  try {
++    text = readFileSync(path, "utf8");
++  } catch {
++    return null;
++  }
++  const lines = text.split("\n");
++  for (let i = lines.length - 1; i >= 0; i--) {
++    if (!lines[i].includes("token_count")) continue;
++    let o: any;
++    try {
++      o = JSON.parse(lines[i]);
++    } catch {
++      continue;
++    }
++    if (o?.type !== "event_msg" || o.payload?.type !== "token_count") continue;
++    const rl = o.payload.rate_limits;
++    if (rl && typeof rl === "object") return rl;
++  }
++  return null;
++}
+diff --git a/engine/test/capabilities.test.ts b/engine/test/capabilities.test.ts
+index 1d2e59a2..1cf20b89 100644
+--- a/engine/test/capabilities.test.ts
++++ b/engine/test/capabilities.test.ts
+@@ -69,13 +69,12 @@ describe("実行体の能力の申告", () => {
+   });
+   // 利用枠を読む口（RuntimeSession.usage）を持たない実行体は、その理由を名乗る。画面はこれで「まだ取れていない（hisho の宿題）」と
+   // 「この実行体は報告しない（経路が無い）」を書き分ける（session.ts の usage.runtimes[].reports）。
+-  // Codex は notyet のまま: 枠は codex exec --json の出来事には乗らないが、会話の控えの token_count に残る（実測。確認 7）。
+-  // 経路はあるので never（報告しない実行体）ではなく、控えから読む実装（#331）を待つ宿題
+-  test("利用枠を読まない実行体は、その理由（quota）を名乗る（Codex はいま、まだ読んでいない）", () => {
++  // Codex は控え（rollout）の token_count から読む口を実装した（#331）ので、理由を名乗らない（session.ts は usage の口の有無で分ける）
++  test("利用枠を読まない実行体だけが、その理由（quota）を名乗る", () => {
+     expect(real().map((r) => [r.driver.id, r.driver.quota])).toEqual([
+       ["claude-code", undefined],
+       ["antigravity", undefined],
+-      ["codex", "notyet"],
++      ["codex", undefined],
+     ]);
+   });
+   test("3 つの実行体は登録を通り、軸と未達の理由が 1 行ずつログに出る", () => {
+diff --git a/engine/test/codex.test.ts b/engine/test/codex.test.ts
+index 9afb85a6..bf460465 100644
+--- a/engine/test/codex.test.ts
++++ b/engine/test/codex.test.ts
+@@ -225,6 +225,63 @@ describe("起こす・送る・出来事に訳す", () => {
+     rt.close();
+   });
+ 
++  // 利用枠（rate limits）は codex exec --json の出来事には乗らず、控えの event_msg/token_count にだけ残る（実測。確認 7）。
++  // 実測の形（free プランの 1 ターン）をそのまま置いて読む口（usage()）を確かめる
++  test("控えの token_count の rate_limits を usage() で読む。primary が窓になり、secondary: null は窓を出さない", async () => {
++    const home = homeOf();
++    // 実測（docs/codex-verification.md の確認 7、codex-cli 0.177.4）の行の形。free プランは primary が 30 日（43200 分）で secondary は null
++    rollout(home, "th-1", [
++      { type: "session_meta", payload: { id: "th-1" } },
++      { timestamp: "2026-12-15T00:00:00.000Z", type: "event_msg", payload: { type: "token_count", info: { total_token_usage: {} }, rate_limits: { limit_id: "codex", limit_name: null, primary: { used_percent: 4.0, window_minutes: 43200, resets_at: 1799846272 }, secondary: null, credits: { has_credits: false, unlimited: false, balance: null }, individual_limit: null, spend_control_reached: null, plan_type: "free", rate_limit_reached_type: null } } },
++    ]);
++    const { d, made, spec } = mk(home);
++    const rt = d.start(spec(), host());
++    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
++    const child = made[0];
++    child.emit(started()); // thread_id が決まってから控えを引く
++    await tick();
++    expect(rt.usage!()).toEqual({
++      windows: [{ id: "window_43200", label: "30 日", usedPercent: 4, resetsAt: new Date(1799846272 * 1000).toISOString(), windowMinutes: 43200 }],
++    });
++    child.exit(0);
++    rt.close();
++  });
++
++  test("rate_limits に 5 時間と 7 日の窓があるプランでは、推移の控えが読む id（five_hour・seven_day）で出す", async () => {
++    const home = homeOf();
++    rollout(home, "th-1", [
++      { type: "session_meta", payload: { id: "th-1" } },
++      { type: "event_msg", payload: { type: "token_count", rate_limits: { primary: { used_percent: 12.5, window_minutes: 300, resets_at: 1799800000 }, secondary: { used_percent: 3.2, window_minutes: 10080, resets_at: 1799900000 } } } },
++    ]);
++    const { d, made, spec } = mk(home);
++    const rt = d.start(spec(), host());
++    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
++    const child = made[0];
++    child.emit(started());
++    await tick();
++    expect(rt.usage!().windows.map((w) => [w.id, w.label, w.usedPercent])).toEqual([
++      ["five_hour", "5 時間", 12.5],
++      ["seven_day", "7 日", 3.2],
++    ]);
++    child.exit(0);
++    rt.close();
++  });
++
++  test("控えが無い・rate_limits が無い・thread がまだ無いときは、窓を空で返す（「取れなかった」ではなく「まだ無い」）", async () => {
++    const home = homeOf();
++    rollout(home, "th-1", [{ type: "session_meta", payload: { id: "th-1" } }]); // token_count の無い控え
++    const { d, made, spec } = mk(home);
++    const rt = d.start(spec(), host());
++    expect(rt.usage!()).toEqual({ windows: [] }); // まだ thread.started が来ていない
++    rt.send({ id: "d-1", text: "こんにちは", fromHuman: true });
++    const child = made[0];
++    child.emit(started());
++    await tick();
++    expect(rt.usage!()).toEqual({ windows: [] }); // 控えに rate_limits が無い
++    child.exit(0);
++    rt.close();
++  });
++
+   test("自前の JSONL：送った本文と応答が、会話 ID で読める項目になる", async () => {
+     const { d, made, spec } = mk(homeOf());
+     const rt = d.start(spec(), host());
