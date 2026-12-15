@@ -1,0 +1,795 @@
+diff --git a/docs/codex-verification.md b/docs/codex-verification.md
+index d1554145..8e63a8f1 100644
+--- a/docs/codex-verification.md
++++ b/docs/codex-verification.md
+@@ -1,10 +1,10 @@
+ # Codex CLI（`codex`）の実機での確認手順
+ 
+-#223（Codex を実行体として使う）の確認手順書です。`codex` の実機で 6 点を確かめ、その結果でアダプタ（`engine/lib/adapters/codex/`）の前提を確定させます。確認 6 は、hisho の道具を MCP ブリッジで渡す変更（#275）のあとに足しました。
++#223（Codex を実行体として使う）の確認手順書です。`codex` の実機で 7 点を確かめ、その結果でアダプタ（`engine/lib/adapters/codex/`）の前提を確定させます。確認 6 は、hisho の道具を MCP ブリッジで渡す変更（#275）のあとに足しました。
+ 
+ `codex` とサインイン済みのアカウントが要るので、pull request の checks では実行できません。**merge のあと、人が 1 回だけ実行してください。** 結果は #223 のコメントに貼ります（[結果の記録](#結果の記録)に貼り付け用の表があります）。
+ 
+-5 つの確認は互いにあまり依存しませんが、確認 2（resume）は確認 1 で出した `thread_id` を使うので、1 → 2 の順に流します。落ちた確認が効く先は別の前提です。1 つ落ちても残りを続けてください。
++確認どうしはあまり依存しませんが、確認 2（resume）は確認 1 で出した `thread_id` を使うので、1 → 2 の順に流します。落ちた確認が効く先は別の前提です。1 つ落ちても残りを続けてください。
+ 
+ 以下は bash で書いています。Windows は Git Bash でそのまま流せます。PowerShell なら `export X=` を `$env:X =` に読み替えてください。
+ 
+@@ -184,6 +184,43 @@ hisho は Codex の会話を起こすとき、利用者の `~/.codex/config.toml
+    - 繋がらない（サーバが起動しない）なら、`-c` の書き方か `env_vars` の通り方。繋がるのに呼ばれないなら、承認の設定。
+      どちらも結果を [結果の記録](#結果の記録) に貼ってください。
+ 
++## 確認 7：利用枠（rate limits）が出来事に乗るか
++
++hisho は実行体ごとに利用枠（5 時間・週間）を取ります。Claude Code と Antigravity は `usage()` の口を持っていますが、Codex はまだ持っていません
++（`engine/lib/adapters/codex/driver.ts` の `capabilities.gaps.usage`）。`codex exec --json` の出来事に枠が乗るかを、ここで確かめます。
++乗る・乗らないのどちらでも、hisho の側の対応が決まります（[結果で変わること](#結果で変わること)）。
++
++```sh
++codex exec --json "1+1 だけ答えてください。" > "$TMP/turn-usage.jsonl" 2> "$TMP/turn-usage.stderr"
++
++# 出来事に利用枠らしい欄があるか（あれば、その行をそのまま控える）
++grep -iE 'rate|limit|quota|reset' "$TMP/turn-usage.jsonl" | head -20
++
++# turn.completed の usage（トークン数。こちらはアダプタが実装済み）
++grep turn.completed "$TMP/turn-usage.jsonl" | jq .usage
++
++# 会話の控え（rollout）に、利用枠らしい欄が残るか
++grep -rhoiE '"?[a-z_]*(rate_?limit|quota)[a-z_]*"?' ~/.codex/sessions/ 2>/dev/null | sort -u | head
++```
++
++### 期待結果
++
++- 出来事（`turn.completed` など）に利用枠（使った割合・残り・戻る時刻）が乗っていれば、その欄の名前と形（入れ子）をそのまま控える。
++  **乗るかどうかはまだ分かっていません**（公式 docs の `codex exec` の節に枠の型が無い）。`grep` が何も出さないなら、それも結果です。
++- 出来事には乗らず、会話の控え（rollout の `rollout-*.jsonl`）にだけ残るなら、その場所と欄名を控える。
++- `turn.completed.usage` の欄（`input_tokens`・`cached_input_tokens`・`output_tokens`・`reasoning_output_tokens`）は、確認 1 と同じ形で出るはず
++  （hisho はここを `TurnUsage` に写している。`engine/lib/adapters/codex/driver.ts` の `usageOf`。出ない欄があれば、それも控える）。
++
++### 結果で変わること
++
++- **乗る**：`engine/lib/adapters/codex/driver.ts` に `RuntimeSession.usage()` を実装し、控えた欄から `UsageWindow[]`（`five_hour`・`seven_day` の id）を作る。
++  `capabilities.gaps.usage` から「利用枠はまだ取っていない」を消す（取れた枠は、ほかの実行体と同じく `spend.ts` の limits に実行体つきで控えられる）。
++- **乗らない**：`usage()` は実装しない（取れない経路なので、利用者が直せない）。`gaps.usage` の文面を「この実行体は利用枠を報告しない
++  （`codex exec --json` の出来事に枠が乗らない）」に直し、`by` は `"cli"` のままにする。使用量のダイアログは、その実行体の枠を
++  「まだ取れていない」ではなく「報告しない」と出す（実行体ごとの `usage.runtimes` の `reports`。画面は #329）。
++- **控えにだけ残る**：出来事からは取れないので、まずは「乗らない」と同じ扱いにし、控えを読む案を別の issue にする
++  （rollout を読むのは `engine/lib/adapters/codex/rollout.ts` の仕事なので、そこに足せる）。
++
+ ## 結果の記録
+ 
+ #223 のコメントに、次の表を埋めて貼ってください。
+@@ -196,6 +233,7 @@ hisho は Codex の会話を起こすとき、利用者の `~/.codex/config.toml
+ | 4. rollout の置き場所 | 通 / 落ちた | 場所とファイル名の形・`turn_context` の有無と `model` の欄名・入れ子 |
+ | 5. model と effort | 通 / 落ちた | `-m`・`-c model_reasoning_effort=` の扱い |
+ | 6. 道具（MCP ブリッジ） | 通 / 落ちた | 道具が呼べるか・呼ばれないときの `-c` と承認の切り分け |
++| 7. 利用枠（rate limits） | 通 / 落ちた | 出来事に乗るか（乗るなら欄名と形）・乗らないならその旨・控え（rollout）にだけ残るならその場所と欄名 |
+ 
+ ## アダプタへの反映のしかた
+ 
+diff --git a/docs/design.md b/docs/design.md
+index ac156fd6..ef5a857c 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -266,7 +266,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+ 
+ - TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（重さ・優先度・期限・更新の種類）。ただし TODO は 1 段にして、左から優先度のリング・印（区分）・題名、右に PJ・期限・重さ・番号を決まった幅の欄で置き（題名だけが伸びる）、説明文を出さない。重さはリングの隣に並べず右の欄へ回す（左に 3 つ並べると題名がその分だけ狭くなる）。スマホの TODO は、リング・印・題名・番号を 1 段目、PJ・期限・重さを 2 段目に回す（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。無印は、形ではなく色で示す：期限が過ぎた・今日・明日のものは左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、無印の TODO だけ（待ちの期限は相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。
+ - PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すとその段の画面（`#/todo`・`#/agents`）へ行き、右端の矢印を押すと開け閉めする（この端末に覚える。既定は開く。矢印は `aria-expanded` を持ち、開閉に追従する）。TODO の段は無印の TODO を上から 5 件出し、残りは「ほか N 件」で、押すたびにその場で 5 件ずつ増え（画面へは飛ばない）、全件出ると消える。行は平らな行。タブと段の並びが長くなったら、その並び（`.rail-mid`）だけがスクロールし、使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。
+-- 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、主な枠（Claude Code は 5 時間と週間。ほかの実行体は、あればその枠）だけを固定して出す（一覧だけがスクロールする）。値はサーバーが動いている会話の実行体から 5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。枠の名前・並び・割合は実行体が渡すもので、画面はそれを並べるだけ（利用枠を持たない実行体では「利用枠の情報がありません」と出る）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合と実行体（どのツールが使ったか）ごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁。重みは金額を出す実行体は金額、出さない実行体はトークン数で、混ざっても 0 で消えない。実行体ごとはエージェントをまたいだ合計で、名前は実行体の id をそのまま出す）、「推移」は利用枠の線（5 時間・週間。控えを持つ枠のある実行体だけ）と、積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。エージェント／実行体を切り替えられ、色はその単位に付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。
++- 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、主な枠（Claude Code は 5 時間と週間。ほかの実行体は、あればその枠）だけを固定して出す（一覧だけがスクロールする）。値はサーバーが、動いている会話の実行体ごとに（同じ実行体の複数の会話は 1 つから）5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。枠の名前・並び・割合は実行体が渡すもので、画面はそれを並べるだけ（利用枠を持たない実行体では「利用枠の情報がありません」と出る）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合と実行体（どのツールが使ったか）ごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁。重みは金額を出す実行体は金額、出さない実行体はトークン数で、混ざっても 0 で消えない。実行体ごとはエージェントをまたいだ合計で、名前は実行体の id をそのまま出す）、「推移」は利用枠の線（5 時間・週間。控えを持つ枠のある実行体だけ）と、積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。エージェント／実行体を切り替えられ、色はその単位に付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（実行体ごとに。値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。
+ - 会話の見出しの下：「サブエージェント n 件（裏 n・待つ n）」と「裏の処理 n 件」の 2 つの枠（ないものは出さない。既定は閉じる）。サブエージェントは `spawn` の子だけで、行の 2 行目にモデル・経過時間を出す（分からないものは出さない）。Claude Code の Task（組込名は `Agent`）は `disallowedTools` で止めてあり、`task_started`・`task_updated`・`task_notification`・`task_progress` は訳さない（サブエージェントの表現を `spawn` に一本化する。2 通りに見せない）。裏の処理は SDK の一覧（`background_tasks_changed`）から。表示名（シェル・Monitor・ワークフロー・リモート）は実行体が付ける（画面は `task_type` を知らない）。止めるボタンは裏で動いているものだけ（待つものは会話の「中断」で止める）。トレイの「裏 n 件」は、待つサブエージェントを数えない。
+ - `spawn` の子（`app/spawn.ts`）：行は実行体の出来事ではなく app が親の一覧に `kind: "agent"` として出す（実行体に依らない）。ターンが終われば消える。止めるボタンは出さない（待つものなので、会話の「中断」で止まる）。トークンは入れない（子の使用量はターンが終わったときにしか分からず、その時点で行は消える）。子に道具は渡さない（`tools: []` に加え、`noBuiltinTools` で実行体自前の道具も止める。読むのは claude-code ドライバーだけ。codex は 1 ターン 1 プロセスで道具の定義を渡す口が無く、antigravity は会話ごとの控えに道具が結び付くので、子の控えは別の口になる。この 2 つでの「道具なし・深さ 1」は、子が実行体の道具の経路に乗らないことで成り立っている）
+ - しまったもの（`agents\_retired\`）：一覧（PC は左の列も）の最後に「しまったもの」で畳み、しまった新しい順に、名前・しまった日・PJ・目的（2 行まで）を出す（アイコンの色を落とし、状態の点は出さない）。押すと、目的・しまった日・フォルダと、引き継ぎメモ（`work\handoff.md`）を整形して出す（`#/retired/<名前>`）。会話は見出しの「会話を見る」から、見るだけで開く（入力欄の代わりに、引き継ぎメモへの案内。サーバーは会話ファイルを読むだけで、会話は起こさない）。戻すボタンは置かない（戻すのは秘書）。引き継ぎメモの中のパスは、しまう前の場所（`agents/<名前>/…`）を指しているので、そこになく、しまった先にあれば、画面で開くファイルはそちらを出す（同じ名前のエージェントが動いていれば移さない）。同じ名前のエージェントがいれば（戻した・作り直した。定義が読めなくても）、そちらだけを出す。開いている会話のエージェントがしまわれた・戻されたら、画面は会話を取り直す（サーバーの一覧の番号が違うため）。
+diff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts
+index e9cb5b12..1efd90ea 100644
+--- a/engine/lib/adapters/antigravity/driver.ts
++++ b/engine/lib/adapters/antigravity/driver.ts
+@@ -408,6 +408,7 @@ export function antigravityDriver(deps: AntigravityDeps): RuntimeDriver {
+   const pathOf = (id: string) => findTranscript(deps.homes(), id);
+   return {
+     id: "antigravity",
++    label: "Antigravity",
+     // 子の発言は親の stream に載らない（agy は子を起こした歩と、子が終わった合図だけを出す）ので、会話表示には混ざらない。
+     // 分ける処理は要らない（transcript.ts の itemOf の注記）。model は会話の出力に実モデルが無く（docs で確認。未サインインなので
+     // 実行はしていない）、`agy -p /model` の別呼び出しは会話のモデルを答える保証も書式も無いので使わない。ほかの軸の理由は gaps のとおり
+diff --git a/engine/lib/adapters/claude-code/driver.ts b/engine/lib/adapters/claude-code/driver.ts
+index f3754994..f4ea45cc 100644
+--- a/engine/lib/adapters/claude-code/driver.ts
++++ b/engine/lib/adapters/claude-code/driver.ts
+@@ -267,6 +267,7 @@ export function claudeDriver(deps: ClaudeDeps): RuntimeDriver {
+   const marks = new Map<string, Marks>();
+   return {
+     id: "claude-code",
++    label: "Claude Code",
+     // 4 軸とも最上位（実モデルを報告・子の発言を分ける・許可のカードを出す・トークンと金額を持つ）ので gaps は無い
+     capabilities: { model: "actual", subagents: "separated", permission: "interactive", usage: { tokens: true, cost: true } },
+     preflight() {
+diff --git a/engine/lib/adapters/codex/driver.ts b/engine/lib/adapters/codex/driver.ts
+index 092d2c3c..e52b88b5 100644
+--- a/engine/lib/adapters/codex/driver.ts
++++ b/engine/lib/adapters/codex/driver.ts
+@@ -362,6 +362,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
+   const pathOf = (id: string) => findTranscript(deps.homes(), id);
+   return {
+     id: "codex",
++    label: "Codex",
+     // 子の発言は codex exec の出力に載らない（親の thread の item だけが出る）ので、会話表示には混ざらない。
+     // 分ける処理は要らない（transcript.ts の itemOf の注記）。model は codex exec --json のイベントに実モデルが無く
+     // （ソースで確認。この環境に codex は無く実行はしていない）、codex 自身の控えの turn_context にだけ残る。アダプタはそれを読む
+@@ -374,7 +375,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
+       gaps: {
+         model: { by: "hisho", text: "読み取りの実装は入れた（codex 自身の控えの turn_context を読む。rollout.ts）が、codex exec が控えにモデルを残すことを実機で確かめていない（docs/codex-verification.md の確認 4）。確かめられれば actual に上げる" },
+         permission: { by: "cli", text: "headless には承認を聞く相手がいないので、default_tools_approval_mode=\"approve\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す" },
+-        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（turn.completed.usage の input_tokens・output_tokens・cached_input_tokens・reasoning_output_tokens。利用枠は報告しない）" },
++        usage: { by: "cli", text: "金額を報告しないので、トークン数だけで重みを付ける（turn.completed.usage の input_tokens・output_tokens・cached_input_tokens・reasoning_output_tokens を読む）。利用枠（rate limits）はまだ取っていない：codex exec --json の出来事に枠が乗るかを実機で確かめていない（docs/codex-verification.md の確認 7）。乗れば usage() を実装し、乗らなければ、この実行体は枠を報告しない経路になる" },
+       },
+     },
+     preflight() {
+diff --git a/engine/lib/app/session.ts b/engine/lib/app/session.ts
+index 990d610c..941a215c 100644
+--- a/engine/lib/app/session.ts
++++ b/engine/lib/app/session.ts
+@@ -253,39 +253,63 @@ export function resumeAgents(): boolean {
+ 
+ // ---------------- 利用枠 ----------------
+ 
+-// 動いている会話の実行体が渡す利用枠（5 分ごとに取る）。枠の id・label・並びは実行体が決める（Claude Code は 5 時間・週間・モデルごとの週）。
+-// 画面（usage.js）は windows をそのまま並べる。利用枠を持たない実行体（Codex）は windows が空で返る。
+-// 推移のグラフ（spend.ts の limits）には、five_hour・seven_day の id の枠だけを控える（その id を持つ実行体の分だけ）
+-export let usage: { at: string; windows?: UsageWindow[]; error?: string } | null = null;
++// 動いている会話の実行体ごとの利用枠（5 分ごとに取る）。枠の id・label・並びは実行体が決める（Claude Code は 5 時間・週間・モデルごとの週）。
++// 画面（usage.js）は windows をそのまま並べる。利用枠を持たない実行体（Codex）は windows が空で reports が false（取れなかったのと区別する）。
++// runtimes は、いま動いている会話のある実行体の分（同じ実行体の複数会話は 1 つにまとめる）。windows・error は、そのうち秘書の会話
++// （無ければ動いている会話の 1 つ）の実行体の分で、前からの形（1 実行体の環境の画面）をそのまま読めるように残す
++export type RuntimeUsage = { runtime: string; windows: UsageWindow[]; reports: boolean; error?: string };
++export let usage: { at: string; windows?: UsageWindow[]; error?: string; runtimes?: RuntimeUsage[] } | null = null;
+ let usageAt = 0;
+-// 利用枠を取る相手：秘書の会話（起きていれば）、無ければ動いている会話の 1 つ。取れるかどうかは、その会話の実行体が usage の口を持つかで決まる。
+-// 画面に出す「報告する実行体が動いていない」の判定も、この 1 つを使う（別々に選ぶと、秘書が Antigravity・ほかが Claude Code のときに食い違う）
++
++const runtimeOf = (s: Sess) => s.rec.runtime ?? DEFAULT_RUNTIME;
++// 利用枠を聞く会話を、実行体ごとに 1 つ選ぶ。秘書の会話（起きていれば）をその実行体の分として優先し、ほかの実行体は動いている会話から 1 つ
++// （同じ実行体の複数会話は 1 つでよい）。枠を取れるかは、その会話の実行体が usage の口を持つかで決まる
++export function quotaSessions(): { runtime: string; sess: Sess }[] {
++  const out = new Map<string, Sess>();
++  for (const s of sessions.values()) if (s.rt && s.phase === "running" && !out.has(runtimeOf(s))) out.set(runtimeOf(s), s);
++  const secre = sessions.get(SECRETARY);
++  if (secre?.rt) out.set(runtimeOf(secre), secre);
++  return [...out].map(([runtime, sess]) => ({ runtime, sess }));
++}
++// 前からの窓口：秘書の会話（起きていれば）、無ければ動いている会話の 1 つ。前からの形（windows・error）に置く実行体を決めるのに使う
++// （実行体ごとの選びは quotaSessions。こちらはその中の 1 つを返すので、両者が食い違うことはない）
+ export function quotaSession(): Sess | undefined {
+   return sessions.get(SECRETARY)?.rt ? sessions.get(SECRETARY) : [...sessions.values()].find((x) => x.rt && x.phase === "running");
+ }
++// 利用枠を報告できる（usage の口を持つ）実行体が動いているか。空の枠に出す文（web/caps.ts の quotaNoteOf）に使う
++export const canReportQuota = () => quotaSessions().some((x) => !!x.sess.rt?.usage);
+ export async function refreshUsage(force = false) {
+   if (!force && Date.now() - usageAt < 5 * 60 * 1000) return;
+-  const rt = quotaSession()?.rt;
+-  if (!rt) return;
+-  if (!rt.usage) {
+-    // 利用枠を持たない実行体（Codex）。「取れなかった」ではなく「枠が無い」と分かる形にしておく（変わらないなら触らない）。
+-    // 画面はこのとき「まだ取れていません」ではなく、誰も報告しないことを書く（web/caps.ts の quotaNoteOf）
+-    if (usage?.windows?.length !== 0) (usage = { at: new Date().toISOString(), windows: [] }), changed();
+-    return;
+-  }
++  const live = quotaSessions();
++  if (!live.length) return;
+   usageAt = Date.now();
+-  try {
+-    const r = await rt.usage();
+-    const at = new Date().toISOString();
+-    if (r.unavailable) usage = { at, error: r.unavailable };
+-    else {
+-      usage = { at, windows: r.windows };
+-      const of = (id: string) => r.windows.find((x) => x.id === id)?.usedPercent ?? null;
+-      recordLimits(of("five_hour"), of("seven_day")); // 推移のグラフ用に控える（無い枠は null）
++  const at = new Date().toISOString();
++  const runtimes: RuntimeUsage[] = [];
++  for (const { runtime, sess } of live) {
++    const rt = sess.rt!;
++    // 利用枠を持たない実行体（Codex）。「取れなかった」ではなく「報告する口が無い」と分かる形にする
++    if (!rt.usage) {
++      runtimes.push({ runtime, windows: [], reports: false });
++      continue;
++    }
++    try {
++      const r = await rt.usage();
++      if (r.unavailable) runtimes.push({ runtime, windows: [], reports: true, error: r.unavailable });
++      else {
++        runtimes.push({ runtime, windows: r.windows, reports: true });
++        const of = (id: string) => r.windows.find((x) => x.id === id)?.usedPercent ?? null;
++        recordLimits(runtime, of("five_hour"), of("seven_day")); // 推移のグラフ用に、実行体ごとに控える（無い枠は null）
++      }
++    } catch (e) {
++      // 取れなかったときは、前に取れた値を残す（画面は「前に取った値」と添えて出す。なかったことにしない）
++      const prev = usage?.runtimes?.find((x) => x.runtime === runtime);
++      runtimes.push({ runtime, windows: prev?.windows ?? [], reports: true, error: `利用枠を取れなかった: ${String(e).slice(0, 80)}` });
+     }
+-  } catch (e) {
+-    usage = { ...(usage ?? {}), at: new Date().toISOString(), error: `利用枠を取れなかった: ${String(e).slice(0, 80)}` };
+   }
++  // 前からの形（windows・error）には、秘書の会話の実行体の分を置く（1 実行体の環境の画面が、そのまま読める）
++  const q = quotaSession();
++  const primary = runtimes.find((x) => x.runtime === (q ? runtimeOf(q) : "")) ?? runtimes[0];
++  usage = { at, windows: primary?.windows ?? [], ...(primary?.error ? { error: primary.error } : {}), runtimes };
+   changed();
+ }
+ 
+diff --git a/engine/lib/app/spend.ts b/engine/lib/app/spend.ts
+index 9a0bf8c4..4ace8b35 100644
+--- a/engine/lib/app/spend.ts
++++ b/engine/lib/app/spend.ts
+@@ -5,7 +5,7 @@
+ // 割合の重みには、金額（cost）を出す実行体はその見積もり（Claude Code の costUSD。モデルごとの単価で重みを付けたもの）、
+ // 出さない実行体（Codex・Antigravity）はトークン数を使う。金額は画面に出さない（サブスクなので）
+ // modelUsage にはサブエージェント（Task）の分も入るので、呼んだエージェントに入る。
+-// 利用枠：サーバーが 5 分ごとに取る値（session.ts の refreshUsage）を、変わったとき（変わらなくても 30 分ごと）に limits に控える。
++// 利用枠：サーバーが 5 分ごとに取る値（session.ts の refreshUsage）を、実行体ごとに、変わったとき（変わらなくても 30 分ごと）に limits に控える。
+ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+ import { join } from "node:path";
+ import type { TurnUsage } from "../core/ports.ts";
+@@ -15,7 +15,7 @@ import { log } from "../core/util.ts";
+ export type Tally = { cost: number; input: number; output: number; cacheRead: number; cacheWrite: number };
+ // 金額（cost）を除いた分。秘書に渡す道具（runtime_status）には金額を出さない
+ export type Tokens = Omit<Tally, "cost">;
+-type Limit = { at: string; f: number | null; w: number | null }; // f は 5 時間、w は週間の割合（%）
++type Limit = { at: string; runtime?: string; f: number | null; w: number | null }; // f は 5 時間、w は週間の割合（%）。runtime の無い古い控えは既定の実行体の分
+ type Store = { days: Record<string, Record<string, Tally>>; slots: Record<string, Record<string, Tally>>; slotsFrom: string; limits: Limit[]; seen: Record<string, { at: string; models: Record<string, Tally> }> };
+ const KEYS: (keyof Tally)[] = ["cost", "input", "output", "cacheRead", "cacheWrite"];
+ const FILE = join(DATA, "spend.json");
+@@ -102,12 +102,13 @@ export function recordUsage(agent: string, runtime: string, sessionId: string, u
+   saveSoon();
+ }
+ 
+-// 利用枠を取れたら呼ぶ（割合は 0〜100。取れなかった枠は null）。前と同じ値なら、30 分たつまで控えない
+-export function recordLimits(f: unknown, w: unknown, now = new Date()) {
++// 利用枠を取れたら呼ぶ（割合は 0〜100。取れなかった枠は null）。runtime は、その枠を返した会話の実行体。
++// 前と同じ値なら、その実行体の分は 30 分たつまで控えない（実行体ごとに、控えの線を別々に持つ）
++export function recordLimits(runtime: string, f: unknown, w: unknown, now = new Date()) {
+   const v = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : null);
+-  const row: Limit = { at: now.toISOString(), f: v(f), w: v(w) };
++  const row: Limit = { at: now.toISOString(), runtime, f: v(f), w: v(w) };
+   if (row.f === null && row.w === null) return;
+-  const last = store.limits.at(-1);
++  const last = store.limits.findLast((l) => (l.runtime ?? DEFAULT_RUNTIME) === runtime);
+   if (last && last.f === row.f && last.w === row.w && now.getTime() - Date.parse(last.at) < LIMIT_EVERY) return;
+   store.limits.push(row);
+   prune(now);
+@@ -126,22 +127,26 @@ function prune(now: Date) {
+ }
+ 
+ // 使用量のダイアログに渡す（開いたときに画面が頼む。いつもの一覧には載せない）
+-//   rows：エージェントごとの、直近 1 時間（h1）・24 時間（h24）・7 日（d7。今日を含む 7 日）の合計。7 日の重い順
++//   rows：エージェントごとの、直近 1 時間（h1）・24 時間（h24）・7 日（d7。今日を含む 7 日）の合計と、実行体ごとの重み（byRuntime）。7 日の重い順
+ //   runtimeRows：実行体（動かしている CLI のツール）ごとの、直近 1 時間・24 時間・7 日の合計（エージェントをまたいだ分）
+ //   hours：直近 24 時間の、1 時間ごとのエージェントごと（by）と実行体ごと（byRuntime）の重さ（古い順。t はその時の始まり。最後が今の時）
+ //   days：直近 7 日の、日ごとのエージェントごと（by）と実行体ごと（byRuntime）の重さ（古い順。最後が今日）
+-//   limits：直近 7 日の利用枠の控え（古い順）
++//   limits：直近 7 日の利用枠の控え（古い順。runtime は、その枠を返した実行体）
++//   runtimeLabels：rows・runtimeRows・limits に出てくる実行体の表示名（id → "Claude Code"）。画面は id ではなくこれを出す
+ //   since：日ごとの控えの最初の日。slotsSince：細かい控えを取り始めた時刻（1 時間・24 時間は、ここから数えている）
+ //   now：この時刻で数えた（画面は、グラフの右端をこれにする。見ている端末の時計がずれていても合うように）
+ // 1 時間・24 時間は 10 分きざみなので、今の 10 分を含む（1 時間なら 60〜70 分の）合計になる
+-// 画面のエージェントごとでは、同じエージェントの実行体が変わった分はまとめる。実行体ごとに見たいときは runtimeRows（画面は「実行体ごと」と、積み上げ棒の切り替えで使う）
+-export function spendDetail(now = new Date()) {
++// 画面のエージェントごとでは、同じエージェントの実行体が変わった分はまとめる。実行体で絞るときは、その行の byRuntime を使う
++// （エージェント×実行体の重み。runtimeRows はエージェントをまたいだ分なので、行の内訳には使えない）
++// labelOf：実行体の表示名（web 層が driverOf の label から作って渡す。app から adapters は読めない）
++export function spendDetail(labelOf: (runtime: string) => string, now = new Date()) {
+   const t = now.getTime();
+-  const rows = new Map<string, { agent: string; runtimes: string[]; h1: Tally; h24: Tally; d7: Tally }>();
++  const rows = new Map<string, { agent: string; runtimes: string[]; h1: Tally; h24: Tally; d7: Tally; byRuntime: Record<string, { h1: number; h24: number; d7: number }> }>();
+   const row = (agent: string, runtime: string) => {
+     let r = rows.get(agent);
+-    if (!r) rows.set(agent, (r = { agent, runtimes: [], h1: zero(), h24: zero(), d7: zero() }));
++    if (!r) rows.set(agent, (r = { agent, runtimes: [], h1: zero(), h24: zero(), d7: zero(), byRuntime: {} }));
+     if (!r.runtimes.includes(runtime)) r.runtimes.push(runtime); // どの実行体の重みか（金額かトークンか）を行から分かるように
++    r.byRuntime[runtime] ??= { h1: 0, h24: 0, d7: 0 }; // エージェント×実行体の重み（実行体で絞ったときの、その行の分）
+     return r;
+   };
+   // 実行体（動かしている CLI のツール）ごとの同じ合計。エージェントをまたいで、どのツールがどれだけ使ったかを出す
+@@ -160,7 +165,9 @@ export function spendDetail(now = new Date()) {
+   dayList.forEach((d, i) => {
+     for (const [key, x] of Object.entries(store.days[d] ?? {})) {
+       const { agent, runtime } = keyParts(key);
+-      for (const k of KEYS) row(agent, runtime).d7[k] += x[k];
++      const r = row(agent, runtime);
++      for (const k of KEYS) r.d7[k] += x[k];
++      r.byRuntime[runtime].d7 += weightOf(x);
+       for (const k of KEYS) rtRow(runtime).d7[k] += x[k];
+       days[i].by[agent] = (days[i].by[agent] ?? 0) + weightOf(x);
+       days[i].byRuntime[runtime] = (days[i].byRuntime[runtime] ?? 0) + weightOf(x);
+@@ -176,21 +183,30 @@ export function spendDetail(now = new Date()) {
+       const { agent, runtime } = keyParts(key);
+       const r = row(agent, runtime);
+       const rr = rtRow(runtime);
+-      if (s + SLOT > t - 3600_000) for (const k of KEYS) (r.h1[k] += x[k]), (rr.h1[k] += x[k]);
+-      if (s + SLOT > t - 86400_000) for (const k of KEYS) (r.h24[k] += x[k]), (rr.h24[k] += x[k]);
++      const h1 = s + SLOT > t - 3600_000;
++      const h24 = s + SLOT > t - 86400_000;
++      if (h1) r.byRuntime[runtime].h1 += weightOf(x);
++      if (h24) r.byRuntime[runtime].h24 += weightOf(x);
++      if (h1) for (const k of KEYS) (r.h1[k] += x[k]), (rr.h1[k] += x[k]);
++      if (h24) for (const k of KEYS) (r.h24[k] += x[k]), (rr.h24[k] += x[k]);
+       if (hour) (hour.by[agent] = (hour.by[agent] ?? 0) + weightOf(x)), (hour.byRuntime[runtime] = (hour.byRuntime[runtime] ?? 0) + weightOf(x));
+     }
+   }
++  const list = [...rows.values()].map((r) => ({ ...r, runtimes: [...r.runtimes].sort() })).sort((a, b) => weightOf(b.d7) - weightOf(a.d7) || weightOf(b.h24) - weightOf(a.h24));
++  // 控えに出てくる実行体（行・実行体ごとの行・利用枠の控え）の表示名。画面は id ではなくこれを出す
++  const ids = [...new Set([...list.flatMap((r) => r.runtimes), ...rtRows.keys(), ...store.limits.map((l) => l.runtime ?? DEFAULT_RUNTIME)])].sort();
+   return {
+     now: now.toISOString(),
+     since: Object.keys(store.days).sort()[0] ?? dayOf(now),
+     slotsSince: store.slotsFrom,
+-    rows: [...rows.values()].map((r) => ({ ...r, runtimes: [...r.runtimes].sort() })).sort((a, b) => weightOf(b.d7) - weightOf(a.d7) || weightOf(b.h24) - weightOf(a.h24)),
++    rows: list,
+     // 実行体ごとの同じ合計（エージェントをまたいだ分）。画面の「実行体ごと」と、積み上げ棒の切り替えが使う
+     runtimeRows: [...rtRows.values()].sort((a, b) => weightOf(b.d7) - weightOf(a.d7) || weightOf(b.h24) - weightOf(a.h24)),
++    runtimeLabels: Object.fromEntries(ids.map((id) => [id, labelOf(id)])),
+     hours,
+     days,
+-    limits: store.limits.filter((l) => Date.parse(l.at) >= t - 7 * 86400_000 - LIMIT_EVERY * 2), // 7 日の左端まで線が届くように、その前の 1 点も渡す
++    // 7 日の左端まで線が届くように、その前の 1 点も渡す。runtime の無い古い控えは既定の実行体の分として返す
++    limits: store.limits.filter((l) => Date.parse(l.at) >= t - 7 * 86400_000 - LIMIT_EVERY * 2).map((l) => ({ ...l, runtime: l.runtime ?? DEFAULT_RUNTIME })),
+   };
+ }
+ 
+@@ -216,10 +232,10 @@ export function spendByRuntime(now = new Date()): { runtime: string; day: Tokens
+   return [...out.values()];
+ }
+ 
+-// 直近に控えた利用枠の割合（5 時間・週間。%）。まだ取れていなければ null
++// 直近に控えた利用枠の割合（5 時間・週間。%）。まだ取れていなければ null。runtime は、その値を返した実行体（最後に控えた 1 行）
+ export function lastLimits() {
+   const l = store.limits.at(-1);
+-  return l ? { at: l.at, fiveHour: l.f, weekly: l.w } : null;
++  return l ? { at: l.at, runtime: l.runtime ?? DEFAULT_RUNTIME, fiveHour: l.f, weekly: l.w } : null;
+ }
+ 
+ // 試験用：控えを差し替える・見る
+diff --git a/engine/lib/boot/executables.ts b/engine/lib/boot/executables.ts
+index 81c18c16..44802fcb 100644
+--- a/engine/lib/boot/executables.ts
++++ b/engine/lib/boot/executables.ts
+@@ -17,7 +17,8 @@ export type Executable =
+   | { id: ExecutableId; label: string; ok: true; path: string }
+   | { id: ExecutableId; label: string; ok: false; message: string };
+ 
+-// 表示名（hisho status の行と、秘書に渡す文で使う）
++// 表示名（hisho status の行と、秘書に渡す文で使う）。コマンド名を添えた長い形。
++// 画面に出す短い表示名は、実行体（driver）が label として名乗る（こちらは boot の文だけで、web は読めない。二重に見えるが読み手が違う）
+ const LABEL: Record<ExecutableId, string> = { "claude-code": "Claude Code（claude）", antigravity: "Antigravity CLI（agy）", codex: "Codex CLI（codex）" };
+ 
+ const found = (id: ExecutableId, path: string): Executable => ({ id, label: LABEL[id], ok: true, path });
+diff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts
+index ef25bb90..25ba16be 100644
+--- a/engine/lib/core/ports.ts
++++ b/engine/lib/core/ports.ts
+@@ -24,6 +24,7 @@ export interface RuntimeCapabilities {
+ export type More = { md?: string; input?: string; result?: string; error?: boolean; path?: string; missing?: "notyet" | "gone" };
+ export interface RuntimeDriver {
+   readonly id: string; // "claude-code"
++  readonly label: string; // 画面に出す実行体の表示名（"Claude Code"）。画面はこれをそのまま出す（test/vocab.test.ts の規約）
+   readonly capabilities: RuntimeCapabilities; // 能力の申告。省略できない（省略可にすると、新しい実行体が無自覚に「未実装」で登録できてしまう）
+   preflight(): { ok: true } | { ok: false; message: string }; // 実行体の有無
+   checkDef(d: { model?: string; effort?: string; driverConfig?: unknown }): string | null;
+@@ -151,7 +152,7 @@ export type RuntimeRow = {
+ };
+ export type RuntimeReport = {
+   rows: RuntimeRow[];
+-  limits: { at: string; fiveHour: number | null; weekly: number | null } | null; // 利用枠の割合（%）。まだ取れていなければ null
++  limits: { at: string; runtime: string; fiveHour: number | null; weekly: number | null } | null; // 利用枠の割合（%）。まだ取れていなければ null。runtime は、その値を最後に返した実行体
+ };
+ 
+ export interface ToolContext {
+diff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts
+index 8112ece9..711cd988 100644
+--- a/engine/lib/core/tools.ts
++++ b/engine/lib/core/tools.ts
+@@ -91,7 +91,7 @@ function runtimeReportText(r: RuntimeReport): string {
+   const lines = r.rows.map((e) => `- [${e.id}] ${e.label}: ${e.ok ? "使える" : `見つからない（${e.message ?? "理由なし"}）`}\n  今日 ${tokensText(e.day)}／直近 1 時間 ${tokensText(e.hour)}`);
+   const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v)}%`);
+   const limits = r.limits
+-    ? `利用枠: 5 時間 ${pct(r.limits.fiveHour)}・週間 ${pct(r.limits.weekly)}（${fmt(r.limits.at)} に取った値。実行体を問わず 1 つ）`
++    ? `利用枠: 5 時間 ${pct(r.limits.fiveHour)}・週間 ${pct(r.limits.weekly)}（${fmt(r.limits.at)} に取った値。${r.limits.runtime} の分）`
+     : "利用枠: まだ取れていない（会話が動いていれば、次に取れたときに出る）";
+   return [lines.length ? lines.join("\n") : "実行体が 1 つも無い（判定口が返した一覧が空）", limits].join("\n");
+ }
+diff --git a/engine/lib/web/caps.ts b/engine/lib/web/caps.ts
+index 4d7ad4dc..21310933 100644
+--- a/engine/lib/web/caps.ts
++++ b/engine/lib/web/caps.ts
+@@ -26,9 +26,10 @@ export function capsOf(drv: Decl | undefined) {
+ 
+ // 設定画面の「実行体」の欄：登録された実行体ごとに、最上位でない軸の理由（gaps）を軸の順に並べる。
+ // by は閉じる側（cli＝実行体の制約、hisho＝こちらの未実装）。画面はこれをそのまま出す（どちらが閉じる側かを見分けられる）
+-export function runtimesWire(drivers: (Decl & Pick<RuntimeDriver, "id">)[]) {
++export function runtimesWire(drivers: (Decl & Pick<RuntimeDriver, "id" | "label">)[]) {
+   return drivers.map((d) => ({
+     id: d.id,
++    label: d.label, // 画面に出す表示名（"Claude Code"）。画面は id ではなくこれを出す（test/vocab.test.ts の規約）
+     gaps: AXES.flatMap((axis) => {
+       const gap = d.capabilities.gaps?.[axis];
+       return gap ? [{ axis, label: AXIS_LABEL[axis], by: gap.by, text: gap.text }] : [];
+@@ -46,7 +47,7 @@ export function weightNoteOf(runtimes: string[], drv: (id: string) => Decl | und
+ }
+ 
+ // 利用枠（5 時間・週間）を報告できる会話が動いているか（canReport）で、空の枠に出す文を決める。
+-// 報告できないとき、空の枠を「まだ取れていません」「起動し直したあとから溜まります」と出すと、溜まらないものを待たせることになる
+-// （Codex は usage の口を持たないので、その実行体だけが動いていると枠は永久に空になる）
++// 報告できる実行体が 1 つも動いていないとき、空の枠を「まだ取れていません」「起動し直したあとから溜まります」と出すと、溜まらないものを待たせることになる
++// （Codex は usage の口を持たないので、その実行体だけが動いていると枠は永久に空になる。実行体ごとの有無は usage.runtimes の reports）
+ export const quotaNoteOf = (canReport: boolean): string =>
+   canReport ? "" : "利用枠（5 時間・週間）を報告する実行体が動いていない。推移はトークン数だけで出している（報告する実行体が動き出せば、その線が増える）";
+diff --git a/engine/lib/web/ws.ts b/engine/lib/web/ws.ts
+index bb95ae33..b851e1f0 100644
+--- a/engine/lib/web/ws.ts
++++ b/engine/lib/web/ws.ts
+@@ -3,7 +3,7 @@ import type { ServerWebSocket } from "bun";
+ import { agents, labelOf, setLabel, setPj } from "../app/agents.ts";
+ import { desk } from "../app/desk-instance.ts";
+ import { SECRETARY } from "../app/paths.ts";
+-import { driverOf, notify, pauseAgents, pending, quotaSession, rebuildSession, resumeAgents, sessionFor, sessions } from "../app/session.ts";
++import { canReportQuota, driverOf, notify, pauseAgents, pending, rebuildSession, resumeAgents, sessionFor, sessions } from "../app/session.ts";
+ import { spendDetail } from "../app/spend.ts";
+ import { seenNow, setWork, work, workTime } from "../app/work.ts";
+ import { userActions } from "../app/user-actions.ts";
+@@ -99,13 +99,13 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
+       break;
+     case "usageDetail": {
+       // 使用量のダイアログの中身（エージェントごとの割合・推移、利用枠の推移）。開いている間だけ画面が頼む。読むだけ
+-      const d = spendDetail();
++      // 実行体の表示名は、登録されたドライバーの label を渡す（画面に実行体名を直書きしない。test/vocab.test.ts の規約）
++      const d = spendDetail((id) => driverOf(id)?.label ?? id);
+       // 重み（金額かトークン数か）の注記は、行に出ている実行体の申告から作る（画面はどちらで重みを付けたかを決めない）
+       const runtimes = d.rows.flatMap((r) => r.runtimes);
+-      // 利用枠を取れるのは usage の口を持つ実行体（いまは Claude Code）の会話が動いているときだけ。無いときに画面が「起動し直したあとから溜まります」と出さないよう、文を付ける。
+-      // 相手の選び方は refreshUsage と同じ（quotaSession）。別々に選ぶと、秘書が Antigravity・ほかが Claude Code のときに文と実際が食い違う
+-      const canReportQuota = !!quotaSession()?.rt?.usage;
+-      reply({ type: "usageDetail", ...d, weightNote: weightNoteOf(runtimes, driverOf), quotaNote: quotaNoteOf(canReportQuota) });
++      // 利用枠を報告できる実行体が 1 つでも動いているか（refreshUsage が聞く相手と同じ選び方）。無いときに画面が
++      // 「起動し直したあとから溜まります」と出さないよう、文を付ける。実行体ごとの有無は usage.runtimes の reports
++      reply({ type: "usageDetail", ...d, weightNote: weightNoteOf(runtimes, driverOf), quotaNote: quotaNoteOf(canReportQuota()) });
+       break;
+     }
+     case "chatSend": {
+diff --git a/engine/test/capabilities.test.ts b/engine/test/capabilities.test.ts
+index c3ffe464..e595d885 100644
+--- a/engine/test/capabilities.test.ts
++++ b/engine/test/capabilities.test.ts
+@@ -44,6 +44,7 @@ const CAPS = (over: Partial<RuntimeCapabilities> = {}): RuntimeCapabilities => (
+ 
+ const fake = (id: string, capabilities: RuntimeCapabilities): RuntimeDriver => ({
+   id,
++  label: id,
+   capabilities,
+   preflight: () => ({ ok: true }),
+   checkDef: () => null,
+@@ -58,6 +59,14 @@ const fake = (id: string, capabilities: RuntimeCapabilities): RuntimeDriver => (
+ });
+ 
+ describe("実行体の能力の申告", () => {
++  // 画面（設定・使用量のダイアログ）は実行体の名前を持たない。実行体が名乗る表示名を、そのまま出す
++  test("実行体は表示名（label）を名乗る。新しい実行体を足すときは、ここにも名前を書く", () => {
++    expect(real().map((r) => [r.driver.id, r.driver.label])).toEqual([
++      ["claude-code", "Claude Code"],
++      ["antigravity", "Antigravity"],
++      ["codex", "Codex"],
++    ]);
++  });
+   test("3 つの実行体は登録を通り、軸と未達の理由が 1 行ずつログに出る", () => {
+     const lines = capture(() => {
+       for (const d of real()) registerDriver(d.driver, d.reader);
+diff --git a/engine/test/caps-ui.test.ts b/engine/test/caps-ui.test.ts
+index 5a461204..48d8fd00 100644
+--- a/engine/test/caps-ui.test.ts
++++ b/engine/test/caps-ui.test.ts
+@@ -70,6 +70,12 @@ describe("設定の実行体の欄（gaps）", () => {
+   test("登録された実行体を順に並べ、最上位でない軸の理由と、閉じる側（cli・hisho）を出す", () => {
+     const rows = runtimesWire(real());
+     expect(rows.map((r) => r.id)).toEqual(["claude-code", "antigravity", "codex"]);
++    // 表示名は実行体（driver）が名乗る。画面は id ではなくこれを出す（使用量のダイアログのプルダウンも同じ札を使う）
++    expect(rows.map((r) => [r.id, r.label])).toEqual([
++      ["claude-code", "Claude Code"],
++      ["antigravity", "Antigravity"],
++      ["codex", "Codex"],
++    ]);
+     expect(rows[0].gaps).toEqual([]); // 最上位は理由が無い（「4 軸とも Claude Code と同じ」と出る）
+     // model の閉じる側は 2 つで違う：agy は会話の出力に実モデルを持たない（cli）。codex は控えを読む実装が入ったが、
+     // 控えにモデルが残ることを実機で確かめていない（hisho）
+@@ -96,6 +102,7 @@ describe("設定の実行体の欄（gaps）", () => {
+     }
+     const m = sessionsMsg("0.0.0");
+     expect(m.runtimes.map((r) => r.id)).toEqual(["claude-code", "antigravity", "codex"]);
++    expect(m.runtimes.map((r) => r.label)).toEqual(["Claude Code", "Antigravity", "Codex"]); // 画面に出す札も、一覧の電文に載る
+     expect(m.runtimes[0].gaps).toEqual([]);
+     expect(m.runtimes[1].gaps.map((g) => g.by)).toEqual(["cli", "cli", "cli"]); // antigravity：model は agy が init に載せるのを待つ
+     expect(m.runtimes[2].gaps.map((g) => g.by)).toEqual(["hisho", "cli", "cli"]); // codex：控えの読み取りは入れたが実機で未確認
+diff --git a/engine/test/delivery-settle.test.ts b/engine/test/delivery-settle.test.ts
+index 049066f0..ab1129d8 100644
+--- a/engine/test/delivery-settle.test.ts
++++ b/engine/test/delivery-settle.test.ts
+@@ -54,6 +54,7 @@ function setup(o: { settleMs?: number; preflight?: { ok: true } | { ok: false; m
+   const recs: Record<string, Rec> = {};
+   const driver: RuntimeDriver = {
+     id: "fake",
++    label: "Fake",
+     capabilities: { model: "actual", subagents: "separated", permission: "interactive", usage: { tokens: true, cost: true } },
+     preflight: () => o.preflight ?? { ok: true },
+     checkDef: () => null,
+diff --git a/engine/test/delivery.test.ts b/engine/test/delivery.test.ts
+index 9d32f1dc..5154c894 100644
+--- a/engine/test/delivery.test.ts
++++ b/engine/test/delivery.test.ts
+@@ -73,6 +73,7 @@ function setup(o: { has?: boolean; conversation?: boolean; preflight?: { ok: tru
+   const mk = (id: string, conv: boolean): Fake => {
+     const d: Fake = {
+       id,
++      label: id,
+       // 偽の実行体は 4 軸とも最上位（能力の試験は capabilities.test.ts）
+       capabilities: { model: "actual", subagents: "separated", permission: "interactive", usage: { tokens: true, cost: true } },
+       calls: [],
+diff --git a/engine/test/refresh-usage.test.ts b/engine/test/refresh-usage.test.ts
+index 78d27b75..98e478d6 100644
+--- a/engine/test/refresh-usage.test.ts
++++ b/engine/test/refresh-usage.test.ts
+@@ -1,5 +1,5 @@
+-// 利用枠（lib/app/session.ts の refreshUsage）：実行体が渡した window をそのまま画面へ渡す（Claude 専用の形に組み替えない）。
+-// 推移の控え（spend.ts の limits）には、five_hour・seven_day の id の枠があるときだけその割合を残す。
++// 利用枠（lib/app/session.ts の refreshUsage）：実行体ごとに 1 会話から取り、実行体が渡した window をそのまま画面へ渡す（Claude 専用の形に組み替えない）。
++// 推移の控え（spend.ts の limits）には、five_hour・seven_day の id の枠があるときだけ、その実行体の分として割合を残す。
+ // 動いている会話が要るので、sessions（エージェント → 会話）に偽の会話を入れて確かめる。終わったら元に戻す（同じプロセスのほかの試験に触れない）
+ import { afterEach, describe, expect, test } from "bun:test";
+ 
+@@ -18,52 +18,91 @@ afterEach(() => {
+   saved.clear();
+ });
+ 
+-// 利用枠を返す（返さない）会話を、秘書の所に置く
+-const live = (usage?: () => Promise<any>) => {
+-  keep("secretary");
+-  S.sessions.set("secretary", { phase: "running", rt: usage ? { usage } : {} } as any);
++// 会話を置く。runtime は、その会話を動かしている実行体（控えの runtime）。usage を渡さなければ「枠を持たない実行体」
++const put = (name: string, runtime: string, usage?: () => Promise<any>, phase = "running") => {
++  keep(name);
++  S.sessions.set(name, { phase, rt: usage ? { usage } : {}, rec: { runtime } } as any);
+ };
+ 
+ describe("利用枠（refreshUsage）", () => {
+-  // 画面の「利用枠を報告する実行体が動いていない」という文（web/caps.ts の quotaNoteOf）は、refreshUsage が枠を取る相手をそのまま見る。
+-  // 別々に選ぶと、秘書が Antigravity・ほかの会話が Claude Code のときに、文と実際（枠が取られていない）が食い違う（#314 のレビュー）
+-  test("枠を取る相手は秘書の会話。秘書の実行体が枠を持たなければ、ほかの会話が持っていても取らない（文と実際が揃う）", () => {
+-    keep("secretary");
+-    keep("bob");
+-    S.sessions.set("secretary", { phase: "running", rt: {} } as any); // 枠を持たない実行体（Antigravity）
+-    S.sessions.set("bob", { phase: "running", rt: { usage: async () => ({ windows: [] }) } } as any); // 枠を持つ実行体（Claude Code）
+-    expect(S.quotaSession()?.rt?.usage).toBeUndefined();
+-  });
+   test("秘書の会話が起きていなければ、動いている会話から探す", () => {
+-    keep("secretary");
+-    keep("bob");
+-    S.sessions.set("secretary", { phase: "idle", rt: undefined } as any);
+-    S.sessions.set("bob", { phase: "running", rt: { usage: async () => ({ windows: [] }) } } as any);
++    put("secretary", "codex", undefined, "idle");
++    S.sessions.get("secretary")!.rt = null;
++    put("bob", "claude-code", async () => ({ windows: [] }));
+     expect(S.quotaSession()?.rt?.usage).toBeDefined();
+   });
+ 
++  // 実行体ごとに 1 会話（同じ実行体の複数会話は 1 つ。秘書の会話を優先）。利用枠を持たない実行体も、動いていれば一覧に載せる
++  test("実行体ごとに 1 会話から取る。秘書の会話をその実行体の分として優先し、枠を持たない実行体は reports:false で載せる", async () => {
++    put("secretary", "claude-code", async () => ({ windows: [{ id: "five_hour", usedPercent: 12, resetsAt: null }] }));
++    put("bob", "claude-code", async () => ({ windows: [{ id: "five_hour", usedPercent: 99, resetsAt: null }] })); // 同じ実行体：使わない
++    put("carol", "codex"); // 枠を持たない実行体
++    await S.refreshUsage(true);
++    expect(S.usage?.runtimes?.map((r) => r.runtime).sort()).toEqual(["claude-code", "codex"]);
++    expect(S.usage?.runtimes?.find((r) => r.runtime === "claude-code")).toEqual({
++      runtime: "claude-code",
++      reports: true,
++      windows: [{ id: "five_hour", usedPercent: 12, resetsAt: null }],
++    });
++    expect(S.usage?.runtimes?.find((r) => r.runtime === "codex")).toEqual({ runtime: "codex", reports: false, windows: [] });
++    // 前からの形（windows）にも、秘書の会話の実行体の分が入る（1 実行体の環境の画面がそのまま読める）
++    expect(S.usage?.windows).toEqual([{ id: "five_hour", usedPercent: 12, resetsAt: null }]);
++  });
++
+   test("実行体が渡した window を、その id・label・割合のまま画面へ渡す（Claude の枠に組み替えない）", async () => {
+-    live(async () => ({ windows: [{ id: "monthly", label: "今月", usedPercent: 30, resetsAt: null }] }));
++    put("secretary", "claude-code", async () => ({ windows: [{ id: "monthly", label: "今月", usedPercent: 30, resetsAt: null }] }));
+     await S.refreshUsage(true);
+     expect(S.usage?.windows).toEqual([{ id: "monthly", label: "今月", usedPercent: 30, resetsAt: null }]);
+     expect(S.usage?.error).toBeUndefined();
+   });
+ 
+-  test("five_hour・seven_day の id の枠があるときは、推移の控えにもその割合を残す", async () => {
++  test("five_hour・seven_day の id の枠があるときは、推移の控えにもその割合を実行体の分として残す", async () => {
++    SP._reset();
++    put("secretary", "claude-code", async () => ({
++      windows: [
++        { id: "five_hour", usedPercent: 12, resetsAt: null },
++        { id: "seven_day", usedPercent: 34, resetsAt: null },
++      ],
++    }));
++    await S.refreshUsage(true);
++    expect(SP.lastLimits()).toEqual({ at: expect.any(String), runtime: "claude-code", fiveHour: 12, weekly: 34 });
++  });
++
++  test("推移の控えは実行体ごとに残る（Claude Code と Antigravity の枠が、別の線として控えられる）", async () => {
+     SP._reset();
+-    live(async () => ({
++    put("secretary", "claude-code", async () => ({
+       windows: [
+         { id: "five_hour", usedPercent: 12, resetsAt: null },
+         { id: "seven_day", usedPercent: 34, resetsAt: null },
+       ],
+     }));
++    put("bob", "antigravity", async () => ({
++      windows: [
++        { id: "five_hour", usedPercent: 56, resetsAt: null },
++        { id: "seven_day", usedPercent: 78, resetsAt: null },
++      ],
++    }));
+     await S.refreshUsage(true);
+-    expect(SP.lastLimits()).toEqual({ at: expect.any(String), fiveHour: 12, weekly: 34 });
++    expect(SP._store().limits.map((l) => [l.runtime, l.f, l.w])).toEqual([
++      ["claude-code", 12, 34],
++      ["antigravity", 56, 78],
++    ]);
+   });
+ 
+   test("利用枠を持たない実行体（Codex など）は、取れなかったのではなく空の windows にする", async () => {
+-    live();
++    put("secretary", "codex");
+     await S.refreshUsage(true);
+-    expect(S.usage).toEqual({ at: expect.any(String), windows: [] });
++    expect(S.usage).toEqual({ at: expect.any(String), windows: [], runtimes: [{ runtime: "codex", windows: [], reports: false }] });
++  });
++
++  test("画面の文の判定（canReportQuota）は、実行体ごとの実態：枠を報告する実行体が 1 つでも動いていれば報告できる", () => {
++    put("secretary", "antigravity"); // 枠を持たない実行体
++    put("bob", "claude-code", async () => ({ windows: [] }));
++    expect(S.canReportQuota()).toBe(true);
++  });
++
++  test("枠を報告する実行体が 1 つも動いていなければ、報告できない（空の枠に溜まると書かない）", () => {
++    put("secretary", "codex");
++    expect(S.canReportQuota()).toBe(false);
+   });
+ });
+diff --git a/engine/test/runtime-status.test.ts b/engine/test/runtime-status.test.ts
+index 4c121657..40d948c9 100644
+--- a/engine/test/runtime-status.test.ts
++++ b/engine/test/runtime-status.test.ts
+@@ -59,7 +59,7 @@ const runtimeTool = () => toolsOf(ctxOf(() => R.runtimeReport(NOW))).runtime_sta
+ describe("秘書の道具 runtime_status", () => {
+   test("実行体ごとに、使えるか・今日と直近 1 時間の利用料・利用枠の割合を返す（金額は出ない）", async () => {
+     S._reset();
+-    S.recordLimits(12, 34, NOW);
++    S.recordLimits("claude-code", 12, 34, NOW);
+     S.recordUsage("secretary", "claude-code", "s1", turn(1000, totalCost), false, NOW);
+     S.recordUsage("secretary", "claude-code", "s1", turn(400, 0), false, NOW);
+     S.recordUsage("dev", "codex", "s2", turn(200, 0), false, NOW);
+@@ -75,6 +75,7 @@ describe("秘書の道具 runtime_status", () => {
+     expect(r.text).toContain("直近 1 時間 1,400 トークン");
+     expect(r.text).toContain("今日 200 トークン"); // codex：別のエージェントの分も、実行体ごとにまとまる
+     expect(r.text).toContain("利用枠: 5 時間 12%・週間 34%");
++    expect(r.text).toContain("claude-code の分"); // どの実行体の枠か（実行体ごとに控えるので、1 つとは限らない）
+     expect(r.text).not.toContain(String(totalCost)); // 金額は渡さない
+     expect(r.text).not.toMatch(/円|コスト|金額/);
+   });
+diff --git a/engine/test/spend.test.ts b/engine/test/spend.test.ts
+index 810736d2..1e947e26 100644
+--- a/engine/test/spend.test.ts
++++ b/engine/test/spend.test.ts
+@@ -15,6 +15,10 @@ const { DEFAULT_RUNTIME } = await import("../lib/app/paths.ts");
+ 
+ const u = (input: number, cumulative: boolean, model = "m") => ({ cumulative, byModel: { [model]: { input, output: 0, cacheRead: 0, cacheWrite: 0, cost: input / 100 } } });
+ const NOW = new Date("2026-11-23T10:00:00");
++// 実行体の表示名。spend.ts は adapters（実行体）を読めないので、web 層が driverOf の label から作って渡す。試験では同じ形をここで作る
++const LABELS: Record<string, string> = { "claude-code": "Claude Code", antigravity: "Antigravity", codex: "Codex" };
++const labels = (id: string) => LABELS[id] ?? id;
++const detail = (now = NOW) => S.spendDetail(labels, now);
+ // 今日・その実行体の入力トークン（試験は 1 エージェントだけなので、実行体ごとの合計がそのままエージェントの分）
+ const total = (runtime = DEFAULT_RUNTIME) => S.spendByRuntime(NOW).find((x) => x.runtime === runtime)?.day.input ?? 0;
+ 
+@@ -79,7 +83,30 @@ describe("実行体ごとの分かれ", () => {
+     // 控え（spend.json）にも、実行体ごとの鍵で載る
+     expect(Object.keys(S._store().days[S.dayOf(NOW)]).sort()).toEqual(["a\u0000claude-code", "a\u0000codex"]);
+     // 画面（エージェントごと）は、同じエージェントの実行体をまとめる
+-    expect(S.spendDetail(NOW).rows.map((r) => [r.agent, r.d7.input])).toEqual([["a", 130]]);
++    expect(detail().rows.map((r) => [r.agent, r.d7.input])).toEqual([["a", 130]]);
++  });
++
++  // 使用量のダイアログで実行体を選ぶと、「いま」のエージェントの行をその実行体の分だけで出す。行の合計（h1・h24・d7）は
++  // 実行体をまたいだ合計なので、絞るにはエージェント×実行体の重みが要る（#313 の試作で足りないと言われた分）
++  test("エージェント×実行体の重み（rows[].byRuntime）と、実行体の表示名（runtimeLabels）を返す", () => {
++    S._reset();
++    const tok = (input: number) => ({ cumulative: false, byModel: { gpt: { input, output: 0, cacheRead: 0, cacheWrite: 0 } } }); // 金額を出さない実行体
++    S.recordUsage("a", "claude-code", "s1", { cumulative: false, byModel: { m: { input: 100, output: 0, cacheRead: 0, cacheWrite: 0, cost: 2000 } } }, false, NOW);
++    S.recordUsage("a", "codex", "s2", tok(1000), false, NOW);
++    S.recordUsage("b", "codex", "s3", tok(500), false, NOW);
++    const d = detail();
++    const a = d.rows.find((r) => r.agent === "a")!;
++    // 重みは weightOf と同じ（金額を出す実行体は金額、出さない実行体はトークン数）。期間ごとに分ける
++    expect(a.byRuntime).toEqual({
++      "claude-code": { h1: 2000, h24: 2000, d7: 2000 },
++      codex: { h1: 1000, h24: 1000, d7: 1000 },
++    });
++    expect(d.rows.find((r) => r.agent === "b")!.byRuntime).toEqual({ codex: { h1: 500, h24: 500, d7: 500 } });
++    // 画面は id ではなくこの札を出す（実行体の名前を画面に直書きしない）
++    expect(d.runtimeLabels).toEqual({ "claude-code": "Claude Code", codex: "Codex" });
++    // 表示名の分からない実行体（もう無い実行体の控え）は id のまま
++    S.recordUsage("c", "retired", "s4", tok(10), false, NOW);
++    expect(detail().runtimeLabels.retired).toBe("retired");
+   });
+ 
+   test("直近 1 時間は、その幅のきざみだけを実行体ごとに足す", () => {
+@@ -94,7 +121,7 @@ describe("実行体ごとの分かれ", () => {
+   test("前の形の控え（実行体のない鍵）は、既定の実行体の分として読む", () => {
+     S._reset({ days: { [S.dayOf(NOW)]: { a: { cost: 1, input: 77, output: 0, cacheRead: 0, cacheWrite: 0 } } } });
+     expect(S.spendByRuntime(NOW)).toEqual([{ runtime: DEFAULT_RUNTIME, day: { input: 77, output: 0, cacheRead: 0, cacheWrite: 0 }, hour: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }]);
+-    expect(S.spendDetail(NOW).rows.map((r) => r.agent)).toEqual(["a"]);
++    expect(detail().rows.map((r) => r.agent)).toEqual(["a"]);
+   });
+ 
+   test("実行体ごとの合計に金額（cost）は入らない", () => {
+@@ -103,11 +130,27 @@ describe("実行体ごとの分かれ", () => {
+     expect(Object.keys(S.spendByRuntime(NOW)[0].day)).toEqual(["input", "output", "cacheRead", "cacheWrite"]);
+   });
+ 
+-  test("利用枠は、控えた最後の割合を返す（まだ取れていなければ null）", () => {
++  test("利用枠は、控えた最後の割合を返す（まだ取れていなければ null）。実行体ごとに控え、前の形（実行体のない控え）は既定の実行体の分として読む", () => {
+     S._reset();
+     expect(S.lastLimits()).toBeNull();
+-    S.recordLimits(12, null, NOW);
+-    expect(S.lastLimits()).toEqual({ at: NOW.toISOString(), fiveHour: 12, weekly: null });
++    S.recordLimits("claude-code", 12, null, NOW);
++    expect(S.lastLimits()).toEqual({ at: NOW.toISOString(), runtime: "claude-code", fiveHour: 12, weekly: null });
++    // 前の形の控え（runtime が無い）は既定の実行体の分として読む（前の版が書いた控えも、そのまま読める）
++    S._reset({ limits: [{ at: NOW.toISOString(), f: 10, w: 20 }] });
++    expect(S.lastLimits()).toEqual({ at: NOW.toISOString(), runtime: DEFAULT_RUNTIME, fiveHour: 10, weekly: 20 });
++    expect(detail().limits).toEqual([{ at: NOW.toISOString(), runtime: DEFAULT_RUNTIME, f: 10, w: 20 }]);
++  });
++
++  test("利用枠は実行体ごとに控える（同じ値でも、その実行体の前の控えから 30 分たてば控える。別の実行体の控えとは混ぜない）", () => {
++    S._reset();
++    const later = new Date(NOW.getTime() + 10 * 60_000);
++    S.recordLimits("claude-code", 12, 34, NOW);
++    S.recordLimits("antigravity", 50, 60, later); // 別の実行体の分：控える
++    S.recordLimits("claude-code", 12, 34, later); // 同じ実行体・同じ値・30 分以内：控えない
++    expect(S._store().limits.map((l) => [l.runtime, l.f, l.w])).toEqual([
++      ["claude-code", 12, 34],
++      ["antigravity", 50, 60],
++    ]);
+   });
+ });
+ 
+@@ -119,7 +162,7 @@ describe("割合の重み（cost を出さない実行体）", () => {
+   test("cost のない実行体だけのエージェントも、トークン数で重みを付けて rows・by に出す（0 で消えない）", () => {
+     S._reset();
+     S.recordUsage("cx", "codex", "s1", tokened(1000), false, NOW);
+-    const d = S.spendDetail(NOW);
++    const d = detail();
+     expect(d.rows.map((r) => [r.agent, r.d7.cost])).toEqual([["cx", 0]]); // 金額は足さない（捏造しない）
+     expect(d.rows[0].d7.input).toBe(1000);
+     expect(d.days.at(-1)!.by).toEqual({ cx: 1000 }); // 推移の棒もトークン数で積む
+@@ -132,7 +175,7 @@ describe("割合の重み（cost を出さない実行体）", () => {
+     S.recordUsage("a", "antigravity", "s1", tokened(600), false, NOW);
+     S.recordUsage("b", "antigravity", "s2", tokened(400), false, NOW);
+     S.recordUsage("c", "claude-code", "s3", tokened(500), false, NOW);
+-    const d = S.spendDetail(NOW);
++    const d = detail();
+     // エージェントごとは 3 行のまま（今までどおり）
+     expect(d.rows.map((r) => r.agent)).toEqual(["a", "c", "b"]);
+     // 実行体ごとは 2 行。合計は同じで、内訳だけが実行体で分かれる
+@@ -149,7 +192,7 @@ describe("割合の重み（cost を出さない実行体）", () => {
+     S._reset();
+     S.recordUsage("cx", "codex", "s1", tokened(1000), false, NOW);
+     S.recordUsage("cl", "claude-code", "s2", costed(100, 2000), false, NOW);
+-    const d = S.spendDetail(NOW);
++    const d = detail();
+     expect(d.rows.map((r) => r.agent)).toEqual(["cl", "cx"]); // 2000（cost）> 1000（トークン）
+     expect(d.rows.map((r) => r.runtimes)).toEqual([["claude-code"], ["codex"]]); // どちらの重みか（金額かトークンか）を行から分かるように、実行体も渡す
+     expect(d.days.at(-1)!.by).toEqual({ cl: 2000, cx: 1000 });
