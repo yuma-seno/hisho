@@ -6,7 +6,7 @@
     },
     {
       "role": "user",
-      "content": "Issue #331: Codex の利用枠を、会話の控え（rollout）の token_count から読んで usage() にする\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #328\n\n#328 の実測（`docs/codex-verification.md` の確認 7、2026-12-15、codex-cli 0.177.4）で、Codex の利用枠（rate limits）は **`codex exec --json` の出来事には乗らず、会話の控え（rollout）にだけ残る**と分かりました。#328 では「hisho がまだ読んでいない（`quota: \"notyet\"`）」として置き、この issue で控えから読む実装をします。\n\n## 実測で分かっていること\n\n- `codex exec --json` の stdout（4 行）に `rate_limits` / `quota` の欄は無い。`turn.completed.usage` は `input_tokens`・`cached_input_tokens`・`cache_write_input_tokens`・`output_tokens`・`reasoning_output_tokens`（いまの `usageOf` が読んでいる欄と一致。`cache_write_input_tokens` は読んでいない）。\n- 控え `~/.codex/sessions/<年>/<月>/<日>/rollout-<日時>-<thread_id>.jsonl` の `type: \"event_msg\"` / `payload.type: \"token_count\"` に `payload.rate_limits` がある:\n\n```json\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":{…},\n \"rate_limits\":{\"limit_id\":\"codex\",\"limit_name\":null,\n  \"primary\":{\"used_percent\":4.0,\"window_minutes\":43200,\"resets_at\":1799846272},\n  \"secondary\":null,\n  \"credits\":{\"has_credits\":false,\"unlimited\":false,\"balance\":null},\n  \"individual_limit\":null,\"spend_control_reached\":null,\n  \"plan_type\":\"free\",\"rate_limit_reached_type\":null}}}\n```\n\n- free プランの 1 ターン実行では `secondary` は `null`、`primary.window_minutes` は 43200（30 日）。`resets_at` は UNIX 秒。\n\n## やること\n\n1. `engine/lib/adapters/codex/rollout.ts` に、`modelInRollout` と同じ探し方（thread_id を含む新しい控えを後ろから読む）で `rateLimitsInRollout(sessions, threadId)` を足す。読むのは最後の `type === \"event_msg\"` かつ `payload.type === \"token_count\"` の `payload.rate_limits`。無ければ `null`。\n2. codex ドライバのセッションに `RuntimeSession.usage()` を実装する（`actualModel()` と同じく `this.sessions()` と `this.thread` を使う）。`primary` / `secondary` を `UsageWindow[]` に写す: `usedPercent` は `used_percent`、`resetsAt` は `resets_at`（UNIX 秒）から ISO へ、`label` は `window_minutes` から（300 → 5 時間、10080 → 7 日、43200 → 30 日、ほかは分で出す）。`secondary: null` は窓を出さない。控えがまだ無い・`rate_limits` が無いときは `{ windows: [] }`（「取れなかった」ではなく「まだ無い」）。\n3. `engine/lib/adapters/codex/driver.ts` の `quota: \"notyet\"` を消し、`gaps.usage` の文面を実測どおり（イベントには乗らない・控えから読む）に直す。\n4. **決めること**（実装前に決めて、決めた理由をコードのコメントと PR 本文に書く）: 枠の id と、推移の控え（`engine/lib/app/spend.ts` の `recordLimits`）にどう載せるか。`recordLimits` はいま `five_hour`・`seven_day` の id だけを控えるので、`primary` が 30 日（43200 分）の plan では 5 時間・週間の線に当たらない。`window_minutes` で `five_hour`・`seven_day` に写すか、控えの id を実行体ごとに増やすか、`primary`・`secondary` のまま 5 時間・週間の線には載せないか。決めた形は #329（比較画面の「推移」）の前提になるので、`docs/design.md` の利用枠の節にも 1 行足す。\n5. 試験（実機なし）: 実測の形をそのまま置いた偽の rollout を一時フォルダに書き、`rate_limits` の読み取り・`usage()` の窓（`secondary: null` のとき 1 本）・控えが無いときの空を固定する。`engine/test/capabilities.test.ts` の codex の `quota` の期待（`notyet`）は、この issue で消す。\n\n## 受け入れ基準\n\n- 試験で、実測の形の rollout から `primary.used_percent` が `UsageWindow` として読めること、`secondary: null` と控えが無いときに窓が空で返ることが固定されている。\n- `bun test --isolate` が通る。\n- Codex の会話が動いている環境で、使用量のダイアログの実行体ごとの欄に Codex の枠が出る（#329 の画面。実機が要る確認）。\n\n## 参考\n\n- 実測の生データ: #328 のコメント、`docs/codex-verification.md` の確認 7（実測の節）と結果の記録。\n- 控えの探し方の手本: `engine/lib/adapters/codex/rollout.ts` の `modelInRollout` と `engine/test/codex.test.ts` の控えの試験。\n- 実行体ごとの利用枠の受け口は #328 で入っている（`usage.runtimes[]`・`reports` の 3 値・`limitsAll`）。\n",
+      "content": "Issue #331: Codex の利用枠を、会話の控え（rollout）の token_count から読んで usage() にする\n**Labels:** atomaton/in-progress, atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #328\n\n#328 の実測（`docs/codex-verification.md` の確認 7、2026-12-15、codex-cli 0.177.4）で、Codex の利用枠（rate limits）は **`codex exec --json` の出来事には乗らず、会話の控え（rollout）にだけ残る**と分かりました。#328 では「hisho がまだ読んでいない（`quota: \"notyet\"`）」として置き、この issue で控えから読む実装をします。\n\n## 実測で分かっていること\n\n- `codex exec --json` の stdout（4 行）に `rate_limits` / `quota` の欄は無い。`turn.completed.usage` は `input_tokens`・`cached_input_tokens`・`cache_write_input_tokens`・`output_tokens`・`reasoning_output_tokens`（いまの `usageOf` が読んでいる欄と一致。`cache_write_input_tokens` は読んでいない）。\n- 控え `~/.codex/sessions/<年>/<月>/<日>/rollout-<日時>-<thread_id>.jsonl` の `type: \"event_msg\"` / `payload.type: \"token_count\"` に `payload.rate_limits` がある:\n\n```json\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":{…},\n \"rate_limits\":{\"limit_id\":\"codex\",\"limit_name\":null,\n  \"primary\":{\"used_percent\":4.0,\"window_minutes\":43200,\"resets_at\":1799846272},\n  \"secondary\":null,\n  \"credits\":{\"has_credits\":false,\"unlimited\":false,\"balance\":null},\n  \"individual_limit\":null,\"spend_control_reached\":null,\n  \"plan_type\":\"free\",\"rate_limit_reached_type\":null}}}\n```\n\n- free プランの 1 ターン実行では `secondary` は `null`、`primary.window_minutes` は 43200（30 日）。`resets_at` は UNIX 秒。\n\n## やること\n\n1. `engine/lib/adapters/codex/rollout.ts` に、`modelInRollout` と同じ探し方（thread_id を含む新しい控えを後ろから読む）で `rateLimitsInRollout(sessions, threadId)` を足す。読むのは最後の `type === \"event_msg\"` かつ `payload.type === \"token_count\"` の `payload.rate_limits`。無ければ `null`。\n2. codex ドライバのセッションに `RuntimeSession.usage()` を実装する（`actualModel()` と同じく `this.sessions()` と `this.thread` を使う）。`primary` / `secondary` を `UsageWindow[]` に写す: `usedPercent` は `used_percent`、`resetsAt` は `resets_at`（UNIX 秒）から ISO へ、`label` は `window_minutes` から（300 → 5 時間、10080 → 7 日、43200 → 30 日、ほかは分で出す）。`secondary: null` は窓を出さない。控えがまだ無い・`rate_limits` が無いときは `{ windows: [] }`（「取れなかった」ではなく「まだ無い」）。\n3. `engine/lib/adapters/codex/driver.ts` の `quota: \"notyet\"` を消し、`gaps.usage` の文面を実測どおり（イベントには乗らない・控えから読む）に直す。\n4. **決めること**（実装前に決めて、決めた理由をコードのコメントと PR 本文に書く）: 枠の id と、推移の控え（`engine/lib/app/spend.ts` の `recordLimits`）にどう載せるか。`recordLimits` はいま `five_hour`・`seven_day` の id だけを控えるので、`primary` が 30 日（43200 分）の plan では 5 時間・週間の線に当たらない。`window_minutes` で `five_hour`・`seven_day` に写すか、控えの id を実行体ごとに増やすか、`primary`・`secondary` のまま 5 時間・週間の線には載せないか。決めた形は #329（比較画面の「推移」）の前提になるので、`docs/design.md` の利用枠の節にも 1 行足す。\n5. 試験（実機なし）: 実測の形をそのまま置いた偽の rollout を一時フォルダに書き、`rate_limits` の読み取り・`usage()` の窓（`secondary: null` のとき 1 本）・控えが無いときの空を固定する。`engine/test/capabilities.test.ts` の codex の `quota` の期待（`notyet`）は、この issue で消す。\n\n## 受け入れ基準\n\n- 試験で、実測の形の rollout から `primary.used_percent` が `UsageWindow` として読めること、`secondary: null` と控えが無いときに窓が空で返ることが固定されている。\n- `bun test --isolate` が通る。\n- Codex の会話が動いている環境で、使用量のダイアログの実行体ごとの欄に Codex の枠が出る（#329 の画面。実機が要る確認）。\n\n## 参考\n\n- 実測の生データ: #328 のコメント、`docs/codex-verification.md` の確認 7（実測の節）と結果の記録。\n- 控えの探し方の手本: `engine/lib/adapters/codex/rollout.ts` の `modelInRollout` と `engine/test/codex.test.ts` の控えの試験。\n- 実行体ごとの利用枠の受け口は #328 で入っている（`usage.runtimes[]`・`reports` の 3 値・`limitsAll`）。\n",
       "atoma_metadata": {
         "source": "github",
         "layer": "github-context",
@@ -972,11 +972,11 @@
           }
         }
       ],
-      "finish_reason": "tool_calls",
       "atoma_metadata": {
         "github_comment_id": 7723849812,
         "agent": "atomaton"
-      }
+      },
+      "finish_reason": "tool_calls"
     },
     {
       "role": "tool",
@@ -1001,13 +1001,570 @@
       "role": "tool",
       "content": "{\"number\":335,\"url\":\"https://github.com/yuma-seno/hisho/pull/335\",\"base\":\"\",\"validation_dispatched\":true}",
       "tool_call_id": "call_2ee9e16d837642c4ac6cc80c"
+    },
+    {
+      "role": "user",
+      "content": "PR #335: Codex の利用枠を会話の控え（rollout）の token_count から読む\n**Labels:** atomaton/in-progress\n**Linked Issue:** #331\n\n/reviewer\n\nPart of #331\n#331 の実装。Codex の利用枠（rate limits）を、`codex exec --json` の出来事ではなく会話の控え（rollout）の `event_msg`/`token_count` から読むようにします（実測: codex-cli 0.177.4、`docs/codex-verification.md` の確認 7）。\n\n## 変更\n\n1. `engine/lib/adapters/codex/rollout.ts` に `rateLimitsInRollout(sessions, threadId)` を足しました。`modelInRollout` と同じ探し方（thread_id を含む新しい控えを後ろから読む）で、最後の `type === \"event_msg\"` かつ `payload.type === \"token_count\"` の `payload.rate_limits` を返します。無ければ `null`。\n2. `engine/lib/adapters/codex/driver.ts` の `CodexSession` に `usage()` を実装しました（`actualModel()` と同じく `this.sessions()` と `this.thread` を使う）。`primary`・`secondary` を `UsageWindow[]` に写します。`usedPercent` は `used_percent`、`resetsAt` は `resets_at`（UNIX 秒）から ISO へ、`label` は `window_minutes` から（300 → 5 時間、10080 → 7 日、43200 → 30 日、ほかは分）。`secondary: null` は窓を出しません。控えがまだ無い・`rate_limits` が無いときは `{ windows: [] }` を返します（「取れなかった」ではなく「まだ無い」）。\n3. `driver.ts` の `quota: \"notyet\"` を消し、`gaps.usage` の文面を実測どおり（イベントには乗らない・控えから読む）に直しました。`engine/test/capabilities.test.ts` の codex の `quota` の期待も更新しています。\n4. `docs/design.md` の利用枠の節に、Codex の枠の読み方を 1 行足しました。\n\n## 決めたこと: 枠の id と推移の控えへの載せ方\n\n`UsageWindow` の `id` は `window_minutes` から写します。300 分 → `five_hour`、10080 分 → `seven_day`、それ以外は `window_<分>`（free プランの 43200 → `window_43200`）。\n\n推移の控え（`engine/lib/app/spend.ts` の `recordLimits`）は `session.ts:303` が `of(\"five_hour\")` / `of(\"seven_day\")` で拾うので、id を上のように写せば 5 時間・週間の窓を持つプランでは自動で控えに乗ります（呼び出し側は変えません）。free プランの 30 日窓は 2 本の線のどちらにも当たらないので控えません。30 日の値を週間の線に載せると嘘の線になります。3 本目の線は `spend.ts` の `Limit`・`usage.js` の `SERIES`・#329 のデザインに波及するので、#329 が 30 日の線を描くと決めたときに足します。30 日の窓も `usage.runtimes[]` の「いま」にはそのまま出るので、比較画面では窓の残りは見えます。\n\n## 試験（実機なし）\n\n`engine/test/codex.test.ts` に 3 件足しました。実測の形（free プランの 1 ターン）をそのまま置いた偽の rollout を試験ごとの家に書き、次を固定しています。\n\n- `rate_limits` の読み取り: `primary.used_percent` が `UsageWindow` として読める（`secondary: null` のとき窓は 1 本）\n- 5 時間・7 日の窓があるプランでは `five_hour`・`seven_day` の id で出る（推移の控えが読む id）\n- 控えが無い・`rate_limits` が無い・thread がまだ無いときは窓が空で返る\n\n`bun test --isolate`（CI と同じ ignore 指定つき）で 2411 pass / 0 fail です。`engine/` フォルダの中から動かすと `desk-rules.test.ts` の 1 件が相対パスの都合で失敗しますが、CI と同じリポジトリのルートからの実行では失敗しません（この変更の前から同じ）。\n\n## 実機が要る確認（受け入れ基準の 3 つめ）\n\nCodex の会話が動いている環境で、使用量のダイアログの実行体ごとの欄に Codex の枠が出ること。これは #329 の画面での確認です。\n---\n_Opened by [`atomaton`](https://github.com/yuma-seno/hisho/actions/runs/49462362388)_\n",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "pr_opened",
+        "id": "pr-335",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-15T04:46:16Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\n\n`CodexSession.usage()` が口の型と合っていません。実装（`engine/lib/adapters/codex/driver.ts:350`）は素の `{ windows }` を返しますが、`RuntimeSession.usage` は `Promise<{ windows: UsageWindow[]; unavailable?: string }>` です（`engine/lib/core/ports.ts:94`。`ports.ts:1` も `usage` を非同期の口に数えています）。`CodexSession` は `RuntimeSession` を `implements` している（`driver.ts:70`）ので、型検査では戻り値が `Promise` に代入できません。リポジトリは `tsc` を回しておらず CI は `bun test` だけなので緑のままですが、契約違反です。\n\n直すこと: `usage()` を `async` にして `Promise` を返し、試験の `rt.usage!()` を `await rt.usage!()` にしてください（`engine/test/codex.test.ts:243`・`:262`・`:275`・`:280`）。`engine/lib/app/session.ts:298` はすでに `await` しているので動きは変わりません。Antigravity の試験（`engine/test/antigravity.test.ts:201`）が `const pending = rt.usage!()` → `await pending` で比べているのと同じ形です。\n\n`quota: \"notyet\"` を消したのに、「Codex は利用枠の口を持たない」と書いたままの箇所が残っています。`engine/lib/core/ports.ts:94` の「いまは Claude Code と Antigravity」、`engine/lib/web/caps.ts:51` の「Codex は usage の口を持たないので、その実行体だけが動いていると枠は永久に空になる」、`engine/public/js/usage.js:168` の同じ主旨の注記、`docs/codex-verification.md:189-190` の「Codex はまだ持っていません」です。`engine/test/refresh-usage.test.ts:96-99` も Codex を「枠を持たない実行体」の例にしています。いずれも「Codex は控えの token_count の rate_limits から読み、まだ無ければ空で返す」に直してください。\n\n30 日の窓しかないプランでは `recordLimits` に何も残らないため、秘書の会話が Codex の環境では `engine/public/js/usage.js:231` の「まだ控えがありません（起動し直したあとから溜まります）」が事実と合いません（`canReportQuota()` が真になるため）。#329 で文を分けるかを決めてください。\n\n受け入れ基準の 3 つめ（実機で使用量のダイアログに Codex の枠が出ること）は、この環境に codex が無く、#329 の画面もまだ無いので確かめていません。\n\n\n---\n_Tokens: 2548673 total (2509696 prompt + 38977 completion, 2408449 of the prompt cached)_\n_run by [reviewer](https://github.com/yuma-seno/hisho/actions/runs/49465945387) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 1 refused or errored tool call._",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "pr_comment",
+        "id": 7724024616,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-15T04:55:42Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/docs/design.md b/docs/design.md\nindex ef5a857c..9fbfb31c 100644\n--- a/docs/design.md\n+++ b/docs/design.md\n@@ -266,7 +266,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時\n \n - TODO・変化・作業の一覧は、どれも同じ表の行にそろえる（同じ画面に違う形を置かない）。区分ごとに 1 つの箱で、行は細い線で区切る。行の中は、左に ID か時刻（済んだ TODO は済んだ日、作業は「s3」）、まん中に題名、右に例外だけ（重さ・優先度・期限・更新の種類）。ただし TODO は 1 段にして、左から優先度のリング・印（区分）・題名、右に PJ・期限・重さ・番号を決まった幅の欄で置き（題名だけが伸びる）、説明文を出さない。重さはリングの隣に並べず右の欄へ回す（左に 3 つ並べると題名がその分だけ狭くなる）。スマホの TODO は、リング・印・題名・番号を 1 段目、PJ・期限・重さを 2 段目に回す（右に積むと題名が細く切れ、行の高さもばらつくため）。収まらなければ 2 行にするが、置き場所は変えない（更新は要約、TODO は最後のメッセージの抜粋を 2 行目に）。どの行にも付くもの（「秘書から」・「秘書：」）は書かず、あなたがしたものだけ「あなた」と書く。無印は、形ではなく色で示す：期限が過ぎた・今日・明日のものは左の赤い線と赤い期限。種類の札は、TODO と更新の履歴で同じ形・言葉・色（新しい・変更・移動・済んだ・消した（古い記録のためだけに残す））。TODO の区分ごとに変えてよいのは、左の線・期限の色・済んだの見た目（灰色の取り消し線・細字）だけで、題名の太さと行数（2 行まで）・期限の札の形・ID と点の位置（1 行目にそろえる）は、どの区分・変化の一覧でも同じにする。期限に色を付けるのは、無印の TODO だけ（待ちの期限は相手の都合）。過ぎた・今日・明日は赤、3 日以内は黄。\n - PC は左の列（チャット・TODO・エージェント・使用量・つながり）、スマホは下のタブ。左の列は、TODO の段とエージェントの段がアコーディオンで、見出しの行を押すとその段の画面（`#/todo`・`#/agents`）へ行き、右端の矢印を押すと開け閉めする（この端末に覚える。既定は開く。矢印は `aria-expanded` を持ち、開閉に追従する）。TODO の段は無印の TODO を上から 5 件出し、残りは「ほか N 件」で、押すたびにその場で 5 件ずつ増え（画面へは飛ばない）、全件出ると消える。行は平らな行。タブと段の並びが長くなったら、その並び（`.rail-mid`）だけがスクロールし、使用量とつながりは下に残る。メニューは、チャット・TODO・エージェントの 3 つ。数を出すのは、エージェントの許可の確認の待ちと、チャットの未読（`snapshot.chatUnread`：既読の位置より新しい、TODO に付いていない秘書の書き込みの数。TODO に付いたものは TODO の印で見えるので数えない。TODO と変化に未読の数はない）。ブラウザのタブの題名の「(n)」は、その許可の確認の待ち。左の列の幅は、右端の境目のドラッグか左右の矢印キーで 240〜480px に変えられ（既定 288px。ダブルクリックで戻す）、この端末に覚える。\n-- 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、主な枠（Claude Code は 5 時間と週間。ほかの実行体は、あればその枠）だけを固定して出す（一覧だけがスクロールする）。値はサーバーが、動いている会話の実行体ごとに（同じ実行体の複数の会話は 1 つから）5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。枠の名前・並び・割合は実行体が渡すもので、画面はそれを並べるだけ（利用枠を持たない実行体では「利用枠の情報がありません」と出る）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合と実行体（どのツールが使ったか）ごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁。重みは金額を出す実行体は金額、出さない実行体はトークン数で、混ざっても 0 で消えない。実行体ごとはエージェントをまたいだ合計で、名前は実行体の id をそのまま出す）、「推移」は利用枠の線（5 時間・週間。控えを持つ枠のある実行体だけ）と、積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。エージェント／実行体を切り替えられ、色はその単位に付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（実行体ごとに。値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。\n+- 使用量（全体の利用枠）：PC は左の列の下、スマホはエージェントの画面の下に、主な枠（Claude Code は 5 時間と週間。ほかの実行体は、あればその枠）だけを固定して出す（一覧だけがスクロールする）。値はサーバーが、動いている会話の実行体ごとに（同じ実行体の複数の会話は 1 つから）5 分ごとに取る（会話が 1 本も動いていなければ、最後に取った値のまま）。枠の名前・並び・割合は実行体が渡すもので、画面はそれを並べるだけ（利用枠を持たない実行体では「利用枠の情報がありません」と出る）。Codex の枠は `codex exec --json` の出来事には乗らず、会話の控え（rollout）の token_count の rate_limits から読む（30 日の窓は、5 時間・週間の推移の線には載せない）。「くわしく」でダイアログを開く。「いま」はほかの枠（モデルごとの週）と、エージェントごとの割合と実行体（どのツールが使ったか）ごとの割合（直近 1 時間・24 時間・7 日。小数 1 桁。重みは金額を出す実行体は金額、出さない実行体はトークン数で、混ざっても 0 で消えない。実行体ごとはエージェントをまたいだ合計で、名前は実行体の id をそのまま出す）、「推移」は利用枠の線（5 時間・週間。控えを持つ枠のある実行体だけ）と、積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと。エージェント／実行体を切り替えられ、色はその単位に付け、7 日の重い順に 4 つまで。ほかは「ほか」）。中身は開いている間だけ画面が頼む（`usageDetail`。いつもの一覧には載せない）。控えは `data/spend.json`：日ごとの合計（8 日）、10 分ごとの合計（26 時間）、利用枠（実行体ごとに。値が変わったとき・変わらなくても 30 分ごと。8 日）。利用枠の線は、控えが 45 分より空いた所で切る（取れていなかった間）。\n - 会話の見出しの下：「サブエージェント n 件（裏 n・待つ n）」と「裏の処理 n 件」の 2 つの枠（ないものは出さない。既定は閉じる）。サブエージェントは `spawn` の子だけで、行の 2 行目にモデル・経過時間を出す（分からないものは出さない）。Claude Code の Task（組込名は `Agent`）は `disallowedTools` で止めてあり、`task_started`・`task_updated`・`task_notification`・`task_progress` は訳さない（サブエージェントの表現を `spawn` に一本化する。2 通りに見せない）。裏の処理は SDK の一覧（`background_tasks_changed`）から。表示名（シェル・Monitor・ワークフロー・リモート）は実行体が付ける（画面は `task_type` を知らない）。止めるボタンは裏で動いているものだけ（待つものは会話の「中断」で止める）。トレイの「裏 n 件」は、待つサブエージェントを数えない。\n - `spawn` の子（`app/spawn.ts`）：行は実行体の出来事ではなく app が親の一覧に `kind: \"agent\"` として出す（実行体に依らない）。ターンが終われば消える。止めるボタンは出さない（待つものなので、会話の「中断」で止まる）。トークンは入れない（子の使用量はターンが終わったときにしか分からず、その時点で行は消える）。子に道具は渡さない（`tools: []` に加え、`noBuiltinTools` で実行体自前の道具も止める。読むのは claude-code ドライバーだけ。codex は 1 ターン 1 プロセスで道具の定義を渡す口が無く、antigravity は会話ごとの控えに道具が結び付くので、子の控えは別の口になる。この 2 つでの「道具なし・深さ 1」は、子が実行体の道具の経路に乗らないことで成り立っている）\n - しまったもの（`agents\\_retired\\`）：一覧（PC は左の列も）の最後に「しまったもの」で畳み、しまった新しい順に、名前・しまった日・PJ・目的（2 行まで）を出す（アイコンの色を落とし、状態の点は出さない）。押すと、目的・しまった日・フォルダと、引き継ぎメモ（`work\\handoff.md`）を整形して出す（`#/retired/<名前>`）。会話は見出しの「会話を見る」から、見るだけで開く（入力欄の代わりに、引き継ぎメモへの案内。サーバーは会話ファイルを読むだけで、会話は起こさない）。戻すボタンは置かない（戻すのは秘書）。引き継ぎメモの中のパスは、しまう前の場所（`agents/<名前>/…`）を指しているので、そこになく、しまった先にあれば、画面で開くファイルはそちらを出す（同じ名前のエージェントが動いていれば移さない）。同じ名前のエージェントがいれば（戻した・作り直した。定義が読めなくても）、そちらだけを出す。開いている会話のエージェントがしまわれた・戻されたら、画面は会話を取り直す（サーバーの一覧の番号が違うため）。\ndiff --git a/engine/lib/adapters/codex/driver.ts b/engine/lib/adapters/codex/driver.ts\nindex c575339c..8e784299 100644\n--- a/engine/lib/adapters/codex/driver.ts\n+++ b/engine/lib/adapters/codex/driver.ts\n@@ -11,12 +11,12 @@ import { spawn } from \"node:child_process\";\n import { homedir } from \"node:os\";\n import { join } from \"node:path\";\n import { StringDecoder } from \"node:string_decoder\";\n-import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage } from \"../../core/ports.ts\";\n+import type { LaunchSpec, ProcessHost, RuntimeDriver, RuntimeEvent, RuntimeHost, RuntimeSession, TurnUsage, UsageWindow } from \"../../core/ports.ts\";\n import { SERVER_NAME, type BridgeHandle, type McpBridge } from \"../../mcp/endpoint.ts\";\n import { findCodex, type CodexResult } from \"./codex-path.ts\";\n \n import { EFFORTS, MODEL_RE, type CodexConfig } from \"./definition.ts\";\n-import { modelInRollout } from \"./rollout.ts\";\n+import { modelInRollout, rateLimitsInRollout } from \"./rollout.ts\";\n import { appendLine, findTranscript, newReadState, readTranscript as readConv, seenInTranscript, threadIn, transcriptIn, type ReadState } from \"./transcript.ts\";\n \n // ---------------- 子のプロセス（試験で差し替える） ----------------\n@@ -343,6 +343,36 @@ class CodexSession implements RuntimeSession {\n     }\n     return \"\";\n   }\n+\n+  // 利用枠（rate limits）。`codex exec --json` の出来事には乗らず、会話の控え（rollout）の event_msg/token_count にだけ残る\n+  // （実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）ので、actualModel と同じく控えを thread_id で引く。\n+  // 控えがまだ無い・rate_limits が無いときは窓を空で返す（「取れなかった」ではなく「まだ無い」。枠は会話が 1 ターン動くと書かれる）\n+  usage(): { windows: UsageWindow[] } {\n+    if (!this.thread) return { windows: [] };\n+    const rl = rateLimitsInRollout(this.sessions(), this.thread);\n+    if (!rl) return { windows: [] };\n+    // 枠の id は window_minutes から写す。推移の控え（app/spend.ts の recordLimits）は five_hour・seven_day の\n+    // id だけを控えるので、その窓（300 分・10080 分）だけをその id にする。ほかの窓（free プランの 30 日など）は\n+    // その id のまま（window_<分>）出す。30 日の値を週間の線に載せると嘘の線になるので、推移には控えない\n+    // （3 本目の線は #329 の画面が 30 日の線を描くと決めたときに、spend.ts の Limit から足す）\n+    const idOf = (minutes: number) => (minutes === 300 ? \"five_hour\" : minutes === 10080 ? \"seven_day\" : `window_${minutes}`);\n+    const labelOf = (minutes: number) => (minutes === 300 ? \"5 時間\" : minutes === 10080 ? \"7 日\" : minutes === 43200 ? \"30 日\" : `${minutes} 分`);\n+    const windowOf = (w: any): UsageWindow | null => {\n+      const minutes = typeof w?.window_minutes === \"number\" && Number.isFinite(w.window_minutes) ? w.window_minutes : null;\n+      const used = typeof w?.used_percent === \"number\" && Number.isFinite(w.used_percent) ? w.used_percent : null;\n+      if (minutes === null && used === null) return null;\n+      return {\n+        id: minutes !== null ? idOf(minutes) : \"codex\",\n+        label: minutes !== null ? labelOf(minutes) : undefined,\n+        usedPercent: used,\n+        // resets_at は UNIX 秒（実測）。ISO に直して出す\n+        resetsAt: typeof w?.resets_at === \"number\" && Number.isFinite(w.resets_at) ? new Date(w.resets_at * 1000).toISOString() : null,\n+        windowMinutes: minutes ?? undefined,\n+      };\n+    };\n+    const windows = [windowOf(rl.primary), windowOf(rl.secondary)].filter((w): w is UsageWindow => !!w && (w.usedPercent !== null || w.resetsAt !== null));\n+    return { windows };\n+  }\n }\n \n // ---------------- ドライバー ----------------\n@@ -364,9 +394,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {\n     id: \"codex\",\n     label: \"Codex\",\n     // 利用枠は codex exec --json の出来事に乗らず、会話の控え（rollout）の event_msg/token_count の rate_limits にだけ残る\n-    // （実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）。経路はあるので \"never\"（この実行体に枠を返す経路が無い）\n-    // ではなく、hisho がまだ読んでいない \"notyet\"。控えから読む実装は #331\n-    quota: \"notyet\",\n+    // （実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）。読む口（RuntimeSession.usage）があるので quota は名乗らない\n     // 子の発言は codex exec の出力に載らない（親の thread の item だけが出る）ので、会話表示には混ざらない。\n     // 分ける処理は要らない（transcript.ts の itemOf の注記）。model は codex exec --json のイベントに実モデルが無く\n     // （ソースで確認。この環境に codex は無く実行はしていない）、codex 自身の控えの turn_context にだけ残る。アダプタはそれを読む\n@@ -379,7 +407,7 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {\n       gaps: {\n         model: { by: \"hisho\", text: \"読み取りの実装は入れた（codex 自身の控えの turn_context を読む。rollout.ts）が、codex exec が控えにモデルを残すことを実機で確かめていない（docs/codex-verification.md の確認 4）。確かめられれば actual に上げる\" },\n         permission: { by: \"cli\", text: \"headless には承認を聞く相手がいないので、default_tools_approval_mode=\\\"approve\\\" と yolo・sandbox の設定で通す。許可は設定ファイルではなく、起動のたびにそのプロセスの引数で渡す\" },\n-        usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（turn.completed.usage の input_tokens・output_tokens・cached_input_tokens・reasoning_output_tokens を読む）。利用枠（rate limits）は codex exec --json の出来事に乗らない（実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）。会話の控え（rollout）の event_msg/token_count の rate_limits にだけ残るが、hisho はまだそこを読んでいない（#331）\" },\n+        usage: { by: \"cli\", text: \"金額を報告しないので、トークン数だけで重みを付ける（turn.completed.usage の input_tokens・output_tokens・cached_input_tokens・cache_write_input_tokens・reasoning_output_tokens を読む）。利用枠（rate limits）は codex exec --json の出来事に乗らず（実測: codex-cli 0.177.4。docs/codex-verification.md の確認 7）、会話の控え（rollout）の event_msg/token_count の rate_limits から読む（rollout.ts・実装 #331）。控えに rate_limits が無い（会話がまだ 1 ターンも動いていない）ときは窓を空で返す\" },\n       },\n     },\n     preflight() {\ndiff --git a/engine/lib/adapters/codex/rollout.ts b/engine/lib/adapters/codex/rollout.ts\nindex 67672874..c3590533 100644\n--- a/engine/lib/adapters/codex/rollout.ts\n+++ b/engine/lib/adapters/codex/rollout.ts\n@@ -19,6 +19,17 @@ export function modelInRollout(sessions: string, threadId: string): string {\n   return \"\";\n }\n \n+// 同じ探し方で、利用枠（rate limits）を読む。読むのは最後の event_msg/token_count の payload.rate_limits\n+// （実測: codex-cli 0.177.4、docs/codex-verification.md の確認 7。`codex exec --json` の出来事には乗らない）。無ければ null\n+export function rateLimitsInRollout(sessions: string, threadId: string): any | null {\n+  const files = rolloutFiles(sessions, threadId, DEPTH, []).sort();\n+  for (let i = files.length - 1; i >= 0; i--) {\n+    const rl = lastTokenCountRateLimits(files[i]);\n+    if (rl) return rl;\n+  }\n+  return null;\n+}\n+\n function rolloutFiles(dir: string, id: string, depth: number, out: string[]): string[] {\n   let names: string[];\n   try {\n@@ -65,3 +76,28 @@ function lastTurnContextModel(path: string): string {\n   }\n   return \"\";\n }\n+\n+// JSONL を後ろから見て、最初に見つかった event_msg/token_count の payload.rate_limits。実測の行は\n+// {\"timestamp\":\"…\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":{…},\"rate_limits\":{…}}} の形\n+function lastTokenCountRateLimits(path: string): any | null {\n+  let text = \"\";\n+  try {\n+    text = readFileSync(path, \"utf8\");\n+  } catch {\n+    return null;\n+  }\n+  const lines = text.split(\"\\n\");\n+  for (let i = lines.length - 1; i >= 0; i--) {\n+    if (!lines[i].includes(\"token_count\")) continue;\n+    let o: any;\n+    try {\n+      o = JSON.parse(lines[i]);\n+    } catch {\n+      continue;\n+    }\n+    if (o?.type !== \"event_msg\" || o.payload?.type !== \"token_count\") continue;\n+    const rl = o.payload.rate_limits;\n+    if (rl && typeof rl === \"object\") return rl;\n+  }\n+  return null;\n+}\ndiff --git a/engine/test/capabilities.test.ts b/engine/test/capabilities.test.ts\nindex 1d2e59a2..1cf20b89 100644\n--- a/engine/test/capabilities.test.ts\n+++ b/engine/test/capabilities.test.ts\n@@ -69,13 +69,12 @@ describe(\"実行体の能力の申告\", () => {\n   });\n   // 利用枠を読む口（RuntimeSession.usage）を持たない実行体は、その理由を名乗る。画面はこれで「まだ取れていない（hisho の宿題）」と\n   // 「この実行体は報告しない（経路が無い）」を書き分ける（session.ts の usage.runtimes[].reports）。\n-  // Codex は notyet のまま: 枠は codex exec --json の出来事には乗らないが、会話の控えの token_count に残る（実測。確認 7）。\n-  // 経路はあるので never（報告しない実行体）ではなく、控えから読む実装（#331）を待つ宿題\n-  test(\"利用枠を読まない実行体は、その理由（quota）を名乗る（Codex はいま、まだ読んでいない）\", () => {\n+  // Codex は控え（rollout）の token_count から読む口を実装した（#331）ので、理由を名乗らない（session.ts は usage の口の有無で分ける）\n+  test(\"利用枠を読まない実行体だけが、その理由（quota）を名乗る\", () => {\n     expect(real().map((r) => [r.driver.id, r.driver.quota])).toEqual([\n       [\"claude-code\", undefined],\n       [\"antigravity\", undefined],\n-      [\"codex\", \"notyet\"],\n+      [\"codex\", undefined],\n     ]);\n   });\n   test(\"3 つの実行体は登録を通り、軸と未達の理由が 1 行ずつログに出る\", () => {\ndiff --git a/engine/test/codex.test.ts b/engine/test/codex.test.ts\nindex 9afb85a6..bf460465 100644\n--- a/engine/test/codex.test.ts\n+++ b/engine/test/codex.test.ts\n@@ -225,6 +225,63 @@ describe(\"起こす・送る・出来事に訳す\", () => {\n     rt.close();\n   });\n \n+  // 利用枠（rate limits）は codex exec --json の出来事には乗らず、控えの event_msg/token_count にだけ残る（実測。確認 7）。\n+  // 実測の形（free プランの 1 ターン）をそのまま置いて読む口（usage()）を確かめる\n+  test(\"控えの token_count の rate_limits を usage() で読む。primary が窓になり、secondary: null は窓を出さない\", async () => {\n+    const home = homeOf();\n+    // 実測（docs/codex-verification.md の確認 7、codex-cli 0.177.4）の行の形。free プランは primary が 30 日（43200 分）で secondary は null\n+    rollout(home, \"th-1\", [\n+      { type: \"session_meta\", payload: { id: \"th-1\" } },\n+      { timestamp: \"2026-12-15T00:00:00.000Z\", type: \"event_msg\", payload: { type: \"token_count\", info: { total_token_usage: {} }, rate_limits: { limit_id: \"codex\", limit_name: null, primary: { used_percent: 4.0, window_minutes: 43200, resets_at: 1799846272 }, secondary: null, credits: { has_credits: false, unlimited: false, balance: null }, individual_limit: null, spend_control_reached: null, plan_type: \"free\", rate_limit_reached_type: null } } },\n+    ]);\n+    const { d, made, spec } = mk(home);\n+    const rt = d.start(spec(), host());\n+    rt.send({ id: \"d-1\", text: \"こんにちは\", fromHuman: true });\n+    const child = made[0];\n+    child.emit(started()); // thread_id が決まってから控えを引く\n+    await tick();\n+    expect(rt.usage!()).toEqual({\n+      windows: [{ id: \"window_43200\", label: \"30 日\", usedPercent: 4, resetsAt: new Date(1799846272 * 1000).toISOString(), windowMinutes: 43200 }],\n+    });\n+    child.exit(0);\n+    rt.close();\n+  });\n+\n+  test(\"rate_limits に 5 時間と 7 日の窓があるプランでは、推移の控えが読む id（five_hour・seven_day）で出す\", async () => {\n+    const home = homeOf();\n+    rollout(home, \"th-1\", [\n+      { type: \"session_meta\", payload: { id: \"th-1\" } },\n+      { type: \"event_msg\", payload: { type: \"token_count\", rate_limits: { primary: { used_percent: 12.5, window_minutes: 300, resets_at: 1799800000 }, secondary: { used_percent: 3.2, window_minutes: 10080, resets_at: 1799900000 } } } },\n+    ]);\n+    const { d, made, spec } = mk(home);\n+    const rt = d.start(spec(), host());\n+    rt.send({ id: \"d-1\", text: \"こんにちは\", fromHuman: true });\n+    const child = made[0];\n+    child.emit(started());\n+    await tick();\n+    expect(rt.usage!().windows.map((w) => [w.id, w.label, w.usedPercent])).toEqual([\n+      [\"five_hour\", \"5 時間\", 12.5],\n+      [\"seven_day\", \"7 日\", 3.2],\n+    ]);\n+    child.exit(0);\n+    rt.close();\n+  });\n+\n+  test(\"控えが無い・rate_limits が無い・thread がまだ無いときは、窓を空で返す（「取れなかった」ではなく「まだ無い」）\", async () => {\n+    const home = homeOf();\n+    rollout(home, \"th-1\", [{ type: \"session_meta\", payload: { id: \"th-1\" } }]); // token_count の無い控え\n+    const { d, made, spec } = mk(home);\n+    const rt = d.start(spec(), host());\n+    expect(rt.usage!()).toEqual({ windows: [] }); // まだ thread.started が来ていない\n+    rt.send({ id: \"d-1\", text: \"こんにちは\", fromHuman: true });\n+    const child = made[0];\n+    child.emit(started());\n+    await tick();\n+    expect(rt.usage!()).toEqual({ windows: [] }); // 控えに rate_limits が無い\n+    child.exit(0);\n+    rt.close();\n+  });\n+\n   test(\"自前の JSONL：送った本文と応答が、会話 ID で読める項目になる\", async () => {\n     const { d, made, spec } = mk(homeOf());\n     const rt = d.start(spec(), host());\n```",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "pr_diff",
+        "id": "pr-335-diff",
+        "author": "github",
+        "created_at": "2026-12-15T04:56:40Z",
+        "sha": "da65049d"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_76c657738d9646bea1afdbd0",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"  // 控えがまだ無い・rate_limits が無いときは窓を空で返す（「取れなかった」ではなく「まだ無い」。枠は会話が 1 ターン動くと書かれる）\\n  usage(): Promise<{ windows: UsageWindow[] }> {\\n    return Promise.resolve(this.usageWindows());\\n  }\\n  private usageWindows(): { windows: UsageWindow[] } {\",\"old_string\":\"  // 控えがまだ無い・rate_limits が無いときは窓を空で返す（「取れなかった」ではなく「まだ無い」。枠は会話が 1 ターン動くと書かれる）\\n  usage(): { windows: UsageWindow[] } {\",\"path\":\"engine/lib/adapters/codex/driver.ts\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Reviewer found: usage() must return Promise. Fix driver, tests, and stale comments in ports.ts, caps.ts, usage.js, codex-verification.md, refresh-usage.test.ts. The usage.js:231 note question is #329's decision — note it but don't fix (out of scope; reviewer said #329 should decide). Let me make edits.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/lib/adapters/codex/driver.ts.",
+      "tool_call_id": "call_76c657738d9646bea1afdbd0"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_183bf05f316a4062957b4980",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"grep -n \\\"rt.usage!()\\\" engine/test/codex.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"243:    expect(rt.usage!()).toEqual({\\n262:    expect(rt.usage!().windows.map((w) => [w.id, w.label, w.usedPercent])).toEqual([\\n275:    expect(rt.usage!()).toEqual({ windows: [] }); // まだ thread.started が来ていない\\n280:    expect(rt.usage!()).toEqual({ windows: [] }); // 控えに rate_limits が無い\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":216}",
+      "tool_call_id": "call_183bf05f316a4062957b4980"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_3fec066b157d4e588d198bdd",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"    expect(await rt.usage!()).toEqual({\\n      windows: [{ id: \\\"window_43200\\\", label: \\\"30 日\\\", usedPercent: 4, resetsAt: new Date(1799846272 * 1000).toISOString(), windowMinutes: 43200 }],\\n    });\",\"old_string\":\"    expect(rt.usage!()).toEqual({\\n      windows: [{ id: \\\"window_43200\\\", label: \\\"30 日\\\", usedPercent: 4, resetsAt: new Date(1799846272 * 1000).toISOString(), windowMinutes: 43200 }],\\n    });\",\"path\":\"engine/test/codex.test.ts\"}"
+          }
+        },
+        {
+          "id": "call_c6b7e8f8e75a49cd8bda33fb",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"    expect((await rt.usage!()).windows.map((w) => [w.id, w.label, w.usedPercent])).toEqual([\",\"old_string\":\"    expect(rt.usage!().windows.map((w) => [w.id, w.label, w.usedPercent])).toEqual([\",\"path\":\"engine/test/codex.test.ts\"}"
+          }
+        },
+        {
+          "id": "call_ef573b7b206f4464bba98dfe",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"    expect(await rt.usage!()).toEqual({ windows: [] }); // まだ thread.started が来ていない\",\"old_string\":\"    expect(rt.usage!()).toEqual({ windows: [] }); // まだ thread.started が来ていない\",\"path\":\"engine/test/codex.test.ts\"}"
+          }
+        },
+        {
+          "id": "call_7b6b4ec1e65c4935aac617d9",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"    expect(await rt.usage!()).toEqual({ windows: [] }); // 控えに rate_limits が無い\",\"old_string\":\"    expect(rt.usage!()).toEqual({ windows: [] }); // 控えに rate_limits が無い\",\"path\":\"engine/test/codex.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/test/codex.test.ts.",
+      "tool_call_id": "call_3fec066b157d4e588d198bdd"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/test/codex.test.ts.",
+      "tool_call_id": "call_c6b7e8f8e75a49cd8bda33fb"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/test/codex.test.ts.",
+      "tool_call_id": "call_ef573b7b206f4464bba98dfe"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/test/codex.test.ts.",
+      "tool_call_id": "call_7b6b4ec1e65c4935aac617d9"
+    },
+    {
+      "role": "assistant",
+      "content": "次に、審査で指摘のあった「Codex は枠の口を持たない」の残りを直します。",
+      "tool_calls": [
+        {
+          "id": "call_f5e131acf3714bc9830176ef",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":10,\"offset\":90,\"path\":\"engine/lib/core/ports.ts\"}"
+          }
+        },
+        {
+          "id": "call_a94a710765cc4c5785192097",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":12,\"offset\":46,\"path\":\"engine/lib/web/caps.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "engine/lib/core/ports.ts lines 90-99 of 232\n\n90\t  setModel?(m?: string): Promise<void>; // 次のターンから効く\n91\t  setEffort?(e?: string): Promise<void>;\n92\t  stopTask?(id: string): Promise<void>;\n93\t  close(): void; // 同期。戻る前に子の木を止め、以後は取り込まず書かない。何度呼んでもよい。呼んだあと events は必ず終わる\n94\t  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // 動いている会話から取る。usage の口はこれ 1 つ（利用枠を持たない実行体は、この口を実装しない。いまは Claude Code と Antigravity）\n95\t}\n96\t\n97\texport type RuntimeEvent =\n98\t  | { t: \"connected\"; sessionId: string; model?: string } // 1 会話で 1 回だけ。控えと違う ID なら sessionChanged と同じに扱う\n99\t  | { t: \"state\"; busy: boolean }\n\n[133 more lines. Continue with read(path: \"engine/lib/core/ports.ts:100\"), or add offset: 100 to this call.]",
+      "tool_call_id": "call_f5e131acf3714bc9830176ef"
+    },
+    {
+      "role": "tool",
+      "content": "engine/lib/web/caps.ts lines 46-53 of 53\n\n46\t  return cost ? \"金額の見積もり\" : \"トークン数で重み付け\";\n47\t}\n48\t\n49\t// 利用枠（5 時間・週間）を報告できる会話が動いているか（canReport）で、空の枠に出す文を決める。\n50\t// 報告できる実行体が 1 つも動いていないとき、空の枠を「まだ取れていません」「起動し直したあとから溜まります」と出すと、溜まらないものを待たせることになる\n51\t// （Codex は usage の口を持たないので、その実行体だけが動いていると枠は永久に空になる。実行体ごとの有無は usage.runtimes の reports）\n52\texport const quotaNoteOf = (canReport: boolean): string =>\n53\t  canReport ? \"\" : \"利用枠（5 時間・週間）を報告する実行体が動いていない。推移はトークン数だけで出している（報告する実行体が動き出せば、その線が増える）\";",
+      "tool_call_id": "call_a94a710765cc4c5785192097"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_723e8d5147674b81a5177f6a",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // 動いている会話から取る。usage の口はこれ 1 つ（利用枠を持たない実行体は、この口を実装しない。いまは 3 実行体とも実装する: Claude Code・Antigravity は CLI から、Codex は控え（rollout）の token_count の rate_limits から）\",\"old_string\":\"  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // 動いている会話から取る。usage の口はこれ 1 つ（利用枠を持たない実行体は、この口を実装しない。いまは Claude Code と Antigravity）\",\"path\":\"engine/lib/core/ports.ts\"}"
+          }
+        },
+        {
+          "id": "call_2bf4050da26a49e6875a577f",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"// 利用枠（5 時間・週間）を報告できる会話が動いているか（canReport）で、空の枠に出す文を決める。\\n// 報告できる実行体が 1 つも動いていないとき、空の枠を「まだ取れていません」「起動し直したあとから溜まります」と出すと、溜まらないものを待たせることになる\\n// （3 実行体とも usage の口を持つ。Codex は控え（rollout）の token_count から読む。実行体ごとの有無は usage.runtimes の reports）\",\"old_string\":\"// 利用枠（5 時間・週間）を報告できる会話が動いているか（canReport）で、空の枠に出す文を決める。\\n// 報告できる実行体が 1 つも動いていないとき、空の枠を「まだ取れていません」「起動し直したあとから溜まります」と出すと、溜まらないものを待たせることになる\\n// （Codex は usage の口を持たないので、その実行体だけが動いていると枠は永久に空になる。実行体ごとの有無は usage.runtimes の reports）\",\"path\":\"engine/lib/web/caps.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/lib/core/ports.ts.",
+      "tool_call_id": "call_723e8d5147674b81a5177f6a"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/lib/web/caps.ts.",
+      "tool_call_id": "call_2bf4050da26a49e6875a577f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_dc52296529a6463b82edfc17",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":8,\"offset\":163,\"path\":\"engine/public/js/usage.js\"}"
+          }
+        },
+        {
+          "id": "call_8a19715e651f48108ff4bae9",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":10,\"offset\":185,\"path\":\"docs/codex-verification.md\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "engine/public/js/usage.js lines 163-170 of 323\n\n163\texport const GAP = 45 * 60e3; // 利用枠の控えがこれより空いたら、取れていなかったとして線を切る（サーバーは、変わらなくても 30 分ごとに控える）\n164\t// 利用枠の線は色を付けず、線の形で分ける（色はエージェントの棒に使うので、同じ色が別のものを指さないように）\n165\t// 控え（spend.ts の limits）が持つのは five_hour・seven_day の 2 本だけなので、このグラフは 5 時間・週間の枠だけを描く（Claude Code と Antigravity。\n166\t// Antigravity は群ごとの枠のうち一番きついものをその id にしている）。控えは実行体ごとにあるが、サーバーは「いま枠を出している実行体」\n167\t// （S.usage.runtime）の系列だけを limits で渡すので、この線は 1 つの実行体の割合をつなぐ（実行体ごとの控えは limitsAll に分けてある）\n168\t// その枠を持たない実行体（Codex）だけが動いているときは、控えが無いので「まだ控えがありません」ではなく、その理由（quotaNote）を出す\n169\tconst SERIES = [[\"f\", \"5 時間\", \"\"], [\"w\", \"週間\", \"5 4\"]];\n170\tconst OTHER = \"var(--c-other)\";\n\n[153 more lines. Continue with read(path: \"engine/public/js/usage.js:171\"), or add offset: 171 to this call.]",
+      "tool_call_id": "call_dc52296529a6463b82edfc17"
+    },
+    {
+      "role": "tool",
+      "content": "docs/codex-verification.md lines 185-194 of 270\n\n185\t     どちらも結果を [結果の記録](#結果の記録) に貼ってください。\n186\t\n187\t## 確認 7：利用枠（rate limits）が出来事に乗るか、控えにだけ残るか\n188\t\n189\thisho は実行体ごとに利用枠を取ります。Claude Code と Antigravity は `usage()` の口を持っていますが、Codex はまだ持っていません\n190\t（`engine/lib/adapters/codex/driver.ts` の `capabilities.gaps.usage`）。`codex exec --json` の出来事に枠が乗るかを、ここで確かめます。\n191\t\n192\t**2026-12-15 に codex-cli 0.177.4（サインイン済み）で実測しました。出来事には乗らず、会話の控え（rollout）にだけ残ります。**\n193\t結果は下の「実測」の節と[結果の記録](#結果の記録)にあります。codex の版が上がったら、同じ手順で流し直してください。\n194\t\n\n[76 more lines. Continue with read(path: \"docs/codex-verification.md:195\"), or add offset: 195 to this call.]",
+      "tool_call_id": "call_8a19715e651f48108ff4bae9"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_4669c31ddcfd4704bdc44621",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"// その窓を推移の控えに持たない実行体（Codex は控えの rate_limits から読むが、30 日の窓だけのプランでは\\n// five_hour・seven_day に当たらない）だけが動いているときは、控えが無いので「まだ控えがありません」ではなく、その理由（quotaNote）を出す\",\"old_string\":\"// その枠を持たない実行体（Codex）だけが動いているときは、控えが無いので「まだ控えがありません」ではなく、その理由（quotaNote）を出す\",\"path\":\"engine/public/js/usage.js\"}"
+          }
+        },
+        {
+          "id": "call_c610768556364b819a736c71",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"hisho は実行体ごとに利用枠を取ります。Claude Code と Antigravity は CLI から、Codex は控え（rollout）の token_count の\\nrate_limits から読みます（#331 で実装。#331 の前は Codex は口を持っていませんでした）。`codex exec --json` の出来事に枠が乗るかを、ここで確かめます。\",\"old_string\":\"hisho は実行体ごとに利用枠を取ります。Claude Code と Antigravity は `usage()` の口を持っていますが、Codex はまだ持っていません\\n（`engine/lib/adapters/codex/driver.ts` の `capabilities.gaps.usage`）。`codex exec --json` の出来事に枠が乗るかを、ここで確かめます。\",\"path\":\"docs/codex-verification.md\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/public/js/usage.js.",
+      "tool_call_id": "call_4669c31ddcfd4704bdc44621"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in docs/codex-verification.md.",
+      "tool_call_id": "call_c610768556364b819a736c71"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_3d1ec838d06e403992c55c72",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":25,\"offset\":88,\"path\":\"engine/test/refresh-usage.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "engine/test/refresh-usage.test.ts lines 88-112 of 125\n\n88\t    }));\n89\t    await S.refreshUsage(true);\n90\t    expect(SP._store().limits.map((l) => [l.runtime, l.f, l.w])).toEqual([\n91\t      [\"claude-code\", 12, 34],\n92\t      [\"antigravity\", 56, 78],\n93\t    ]);\n94\t  });\n95\t\n96\t  test(\"利用枠を持たない実行体（Codex など）は、取れなかったのではなく空の windows にする\", async () => {\n97\t    put(\"secretary\", \"codex\");\n98\t    await S.refreshUsage(true);\n99\t    // Codex は「hisho がまだ読んでいない」（notyet）と名乗る（コマンドの出来事に枠が乗るかを実機で確かめていない）\n100\t    expect(S.usage).toEqual({ at: expect.any(String), runtime: \"codex\", windows: [], runtimes: [{ runtime: \"codex\", windows: [], reports: \"notyet\" }] });\n101\t  });\n102\t\n103\t  // 「まだ読んでいない」（hisho の宿題）と「この実行体には枠を返す経路が無い」（利用者が直せない）は、画面の文が変わる。\n104\t  // 実行体（driver）が quota で名乗り、名乗らなければ notyet（hisho の側の宿題）として扱う\n105\t  test(\"枠を読まない実行体の理由は、実行体が名乗る（名乗らなければ notyet、実測で経路が無ければ never）\", async () => {\n106\t    put(\"secretary\", \"codex\"); // driver を登録していない：まだ読んでいない扱い\n107\t    await S.refreshUsage(true);\n108\t    expect(S.usage?.runtimes?.[0]?.reports).toBe(\"notyet\");\n109\t    S.registerDriver(fake(\"no-quota\", \"never\"), {} as any); // 実測で「枠を返す経路が無い」と分かった実行体\n110\t    put(\"carol\", \"no-quota\");\n111\t    await S.refreshUsage(true);\n112\t    expect(S.usage?.runtimes?.find((r) => r.runtime === \"no-quota\")?.reports).toBe(\"never\");\n\n[13 more lines. Continue with read(path: \"engine/test/refresh-usage.test.ts:113\"), or add offset: 113 to this call.]",
+      "tool_call_id": "call_3d1ec838d06e403992c55c72"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_e76edea88ba149c1a5113723",
+          "type": "function",
+          "function": {
+            "name": "read",
+            "arguments": "{\"limit\":30,\"offset\":20,\"path\":\"engine/test/refresh-usage.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "engine/test/refresh-usage.test.ts lines 20-49 of 125\n\n20\t\n21\t// 利用枠の口を持たない実行体（driver）。quota は、その理由（notyet・never）\n22\tconst fake = (id: string, quota: \"notyet\" | \"never\") =>\n23\t  ({ id, label: id, quota, capabilities: { model: \"actual\", subagents: \"separated\", permission: \"interactive\", usage: { tokens: true, cost: false }, gaps: { usage: { by: \"cli\", text: \"金額を出さない\" } } }, preflight: () => ({ ok: true }), checkDef: () => null, hasConversation: () => false }) as any;\n24\t// 会話を置く。runtime は、その会話を動かしている実行体（控えの runtime）。usage を渡さなければ「枠を持たない実行体」\n25\tconst put = (name: string, runtime: string, usage?: () => Promise<any>, phase = \"running\") => {\n26\t  keep(name);\n27\t  S.sessions.set(name, { phase, rt: usage ? { usage } : {}, rec: { runtime } } as any);\n28\t};\n29\t\n30\tdescribe(\"利用枠（refreshUsage）\", () => {\n31\t  test(\"秘書の会話が起きていなければ、動いている会話から探す\", () => {\n32\t    put(\"secretary\", \"codex\", undefined, \"idle\");\n33\t    S.sessions.get(\"secretary\")!.rt = null;\n34\t    put(\"bob\", \"claude-code\", async () => ({ windows: [] }));\n35\t    expect(S.quotaSession()?.rt?.usage).toBeDefined();\n36\t  });\n37\t\n38\t  // 実行体ごとに 1 会話（同じ実行体の複数会話は 1 つ。秘書の会話を優先）。利用枠を持たない実行体も、動いていれば一覧に載せる\n39\t  test(\"実行体ごとに 1 会話から取る。秘書の会話をその実行体の分として優先し、枠を持たない実行体は理由つき（reports）で載せる\", async () => {\n40\t    put(\"secretary\", \"claude-code\", async () => ({ windows: [{ id: \"five_hour\", usedPercent: 12, resetsAt: null }] }));\n41\t    put(\"bob\", \"claude-code\", async () => ({ windows: [{ id: \"five_hour\", usedPercent: 99, resetsAt: null }] })); // 同じ実行体：使わない\n42\t    put(\"carol\", \"codex\"); // 枠を持たない実行体\n43\t    await S.refreshUsage(true);\n44\t    expect(S.usage?.runtimes?.map((r) => r.runtime).sort()).toEqual([\"claude-code\", \"codex\"]);\n45\t    expect(S.usage?.runtimes?.find((r) => r.runtime === \"claude-code\")).toEqual({\n46\t      runtime: \"claude-code\",\n47\t      reports: \"yes\",\n48\t      windows: [{ id: \"five_hour\", usedPercent: 12, resetsAt: null }],\n49\t    });\n\n[76 more lines. Continue with read(path: \"engine/test/refresh-usage.test.ts:50\"), or add offset: 50 to this call.]",
+      "tool_call_id": "call_e76edea88ba149c1a5113723"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_382c26cf4fe9426bb1f6dc3c",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"  test(\\\"usage の口の無い会話（driver を登録していない codex）は、取れなかったのではなく空の windows にする\\\", async () => {\\n    put(\\\"secretary\\\", \\\"codex\\\");\\n    await S.refreshUsage(true);\\n    // usage の口が無いので、driver が名乗る理由（quota。無ければ notyet）が reports に載る\\n    expect(S.usage).toEqual({ at: expect.any(String), runtime: \\\"codex\\\", windows: [], runtimes: [{ runtime: \\\"codex\\\", windows: [], reports: \\\"notyet\\\" }] });\\n  });\",\"old_string\":\"  test(\\\"利用枠を持たない実行体（Codex など）は、取れなかったのではなく空の windows にする\\\", async () => {\\n    put(\\\"secretary\\\", \\\"codex\\\");\\n    await S.refreshUsage(true);\\n    // Codex は「hisho がまだ読んでいない」（notyet）と名乗る（コマンドの出来事に枠が乗るかを実機で確かめていない）\\n    expect(S.usage).toEqual({ at: expect.any(String), runtime: \\\"codex\\\", windows: [], runtimes: [{ runtime: \\\"codex\\\", windows: [], reports: \\\"notyet\\\" }] });\\n  });\",\"path\":\"engine/test/refresh-usage.test.ts\"}"
+          }
+        },
+        {
+          "id": "call_9e192166d92543d090b9e10b",
+          "type": "function",
+          "function": {
+            "name": "edit",
+            "arguments": "{\"new_string\":\"    put(\\\"carol\\\", \\\"codex\\\"); // usage の口の無い会話（driver を登録していない）\",\"old_string\":\"    put(\\\"carol\\\", \\\"codex\\\"); // 枠を持たない実行体\",\"path\":\"engine/test/refresh-usage.test.ts\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/test/refresh-usage.test.ts.",
+      "tool_call_id": "call_382c26cf4fe9426bb1f6dc3c"
+    },
+    {
+      "role": "tool",
+      "content": "Replaced 1 occurrence(s) in engine/test/refresh-usage.test.ts.",
+      "tool_call_id": "call_9e192166d92543d090b9e10b"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_2b2d9cb7f5234c418626955f",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts' 2>&1 | tail -6\",\"timeout_seconds\":900}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\\n 2411 pass\\n 30 skip\\n 0 fail\\n 14918 expect() calls\\nRan 2441 tests across 134 files. [25.68s]\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":25875}",
+      "tool_call_id": "call_2b2d9cb7f5234c418626955f"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_a2818e88cdb44aed8e290751",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"bun x tsc --noEmit -p engine 2>&1 | head -20\",\"timeout_seconds\":300}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"error TS5081: Cannot find a tsconfig.json file at the current directory: /home/runner/work/hisho/hisho/engine/tsconfig.json.\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":198}",
+      "tool_call_id": "call_a2818e88cdb44aed8e290751"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_ecbe69ec4f604621afabd598",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"ls *.json engine/*.json 2>/dev/null; grep -rn \\\"tsc\\\" package.json .github/atomaton/config.yaml 2>/dev/null | head\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"package.json\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":168}",
+      "tool_call_id": "call_ecbe69ec4f604621afabd598"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_f8cf595be00b429491d16f7d",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"bun x tsc --noEmit --strict --target es2022 --module esnext --moduleResolution bundler --allowImportingTsExtensions --skipLibCheck engine/lib/adapters/codex/driver.ts engine/lib/adapters/codex/rollout.ts 2>&1 | head -20\",\"timeout_seconds\":300}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"engine/lib/adapters/codex/codex-path.ts(4,40): error TS2591: Cannot find name 'node:fs'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.\\nengine/lib/adapters/codex/codex-path.ts(5,30): error TS2591: Cannot find name 'node:path'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.\\nengine/lib/adapters/codex/codex-path.ts(62,69): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.\\nengine/lib/adapters/codex/codex-path.ts(62,101): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.\\nengine/lib/adapters/codex/driver.ts(10,23): error TS2591: Cannot find name 'node:child_process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.\\nengine/lib/adapters/codex/driver.ts(11,25): error TS2591: Cannot find name 'node:os'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.\\nengine/lib/adapters/codex/driver.ts(12,22): error TS2591: Cannot find name 'node:path'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.\\nengine/lib/adapters/codex/driver.ts(13,31): error TS2591: Cannot find name 'node:string_decoder'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.\\nengine/lib/adapters/codex/driver.ts(31,76): error TS2503: Cannot find namespace 'NodeJS'.\\nengine/lib/adapters/codex/driver.ts(33,104): error TS2503: Cannot find namespace 'NodeJS'.\\nengine/lib/adapters/codex/driver.ts(191,19): error TS2591: Cannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.\\nengine/lib/adapters/codex/rollout.ts(5,53): error TS2591: Cannot find name 'node:fs'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.\\nengine/lib/adapters/codex/rollout.ts(6,22): error TS2591: Cannot find name 'node:path'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.\\nengine/lib/adapters/codex/transcript.ts(4,110): error TS2591: Cannot find name 'node:fs'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.\\nengine/lib/adapters/codex/transcript.ts(5,31): error TS2591: Cannot find name 'node:path'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.\\nengine/lib/adapters/codex/transcript.ts(103,12): error TS2591: Cannot find name 'Buffer'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.\\nengine/lib/adapters/codex/transcript.ts(107,13): error TS2591: Cannot find name 'Buffer'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.\\nengine/lib/core/desk-changes.ts(23,47): error TS2550: Property 'toSorted' does not exist on type 'Change[]'. Do you need to change your target library? Try changing the 'lib' compiler option to 'es2023' or later.\\nengine/lib/core/desk-changes.ts(23,57): error TS7006: Parameter 'a' implicitly has an 'any' type.\\nengine/lib/core/desk-changes.ts(23,60): error TS7006: Parameter 'b' implicitly has an 'any' type.\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":271}",
+      "tool_call_id": "call_f8cf595be00b429491d16f7d"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_e8f70edb9a534875af376a88",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"bun x tsc --noEmit --strict --target es2023 --lib es2023,dom --types node --module esnext --moduleResolution bundler --allowImportingTsExtensions --skipLibCheck engine/lib/adapters/codex/driver.ts 2>&1 | grep -v \\\"node_modules\\\" | head -10\",\"timeout_seconds\":300}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"engine/lib/mcp/endpoint.ts(123,33): error TS2868: Cannot find name 'Bun'. Do you need to install type definitions for Bun? Try `npm i --save-dev @types/bun` and then add 'bun' to the types field in your tsconfig.\\nengine/lib/mcp/endpoint.ts(157,14): error TS2868: Cannot find name 'Bun'. Do you need to install type definitions for Bun? Try `npm i --save-dev @types/bun` and then add 'bun' to the types field in your tsconfig.\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":316}",
+      "tool_call_id": "call_e8f70edb9a534875af376a88"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_9133e4f4a2c8409da353e202",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"bun x tsc --noEmit --strict --target es2023 --lib es2023,dom --types bun --module esnext --moduleResolution bundler --allowImportingTsExtensions --skipLibCheck engine/lib/adapters/codex/driver.ts 2>&1 | head -10\",\"timeout_seconds\":300}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":346}",
+      "tool_call_id": "call_9133e4f4a2c8409da353e202"
+    },
+    {
+      "role": "assistant",
+      "content": "型検査も通りました（`tsc --noEmit` で codex の driver.ts を起点に依存の分まで。エラー 0）。コミットして PR を更新します。",
+      "tool_calls": [
+        {
+          "id": "call_7e6d68c8611541beb0f8ac74",
+          "type": "function",
+          "function": {
+            "name": "commit_and_push",
+            "arguments": "{\"message\":\"usage() を Promise を返す口に合わせ、Codex が枠の口を持たないと書いた残りを直す (#331)\\n\\n- CodexSession.usage() を Promise<{ windows }> を返す形に（RuntimeSession.usage の契約どおり。読み取り本体は usageWindows() に分けた）。試験は await する\\n- ports.ts・caps.ts・usage.js・codex-verification.md・refresh-usage.test.ts の「Codex は usage の口を持たない（notyet）」の記述を、控え（rollout）の token_count から読む実装に合わせて直す\\n- tsc --noEmit（bun types で codex の依存分）でエラー 0 を確かめた\"}"
+          }
+        }
+      ],
+      "reasoning_content": "Type check passes. Note this ad-hoc tsc isn't the project's real config, but driver.ts type-checks now. Commit.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\":true,\"committed\":true,\"pushed\":true}",
+      "tool_call_id": "call_7e6d68c8611541beb0f8ac74"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_a878640bb6204aa19f479ab3",
+          "type": "function",
+          "function": {
+            "name": "update_pr",
+            "arguments": "{\"body\":\"#331 の実装。Codex の利用枠（rate limits）を、`codex exec --json` の出来事ではなく会話の控え（rollout）の `event_msg`/`token_count` から読むようにします（実測: codex-cli 0.177.4、`docs/codex-verification.md` の確認 7）。\\n\\n## 変更\\n\\n1. `engine/lib/adapters/codex/rollout.ts` に `rateLimitsInRollout(sessions, threadId)` を足しました。`modelInRollout` と同じ探し方（thread_id を含む新しい控えを後ろから読む）で、最後の `type === \\\"event_msg\\\"` かつ `payload.type === \\\"token_count\\\"` の `payload.rate_limits` を返します。無ければ `null`。\\n2. `engine/lib/adapters/codex/driver.ts` の `CodexSession` に `usage()` を実装しました（`actualModel()` と同じく `this.sessions()` と `this.thread` を使う）。`RuntimeSession.usage` の契約どおり `Promise<{ windows: UsageWindow[]; unavailable?: string }>` を返します（読み取り本体は `usageWindows()` に分けました）。`primary`・`secondary` を `UsageWindow[]` に写します。`usedPercent` は `used_percent`、`resetsAt` は `resets_at`（UNIX 秒）から ISO へ、`label` は `window_minutes` から（300 → 5 時間、10080 → 7 日、43200 → 30 日、ほかは分）。`secondary: null` は窓を出しません。控えがまだ無い・`rate_limits` が無いときは `{ windows: [] }` を返します（「取れなかった」ではなく「まだ無い」）。\\n3. `driver.ts` の `quota: \\\"notyet\\\"` を消し、`gaps.usage` の文面を実測どおり（イベントには乗らない・控えから読む）に直しました。Codex が「枠の口を持たない」と書いたままだった箇所も直しています: `engine/lib/core/ports.ts:94`・`engine/lib/web/caps.ts:51`・`engine/public/js/usage.js:168`・`docs/codex-verification.md:189`・`engine/test/refresh-usage.test.ts`。\\n4. `docs/design.md` の利用枠の節に、Codex の枠の読み方を 1 行足しました。\\n\\n## 決めたこと: 枠の id と推移の控えへの載せ方\\n\\n`UsageWindow` の `id` は `window_minutes` から写します。300 分 → `five_hour`、10080 分 → `seven_day`、それ以外は `window_<分>`（free プランの 43200 → `window_43200`）。\\n\\n推移の控え（`engine/lib/app/spend.ts` の `recordLimits`）は `session.ts` が `of(\\\"five_hour\\\")` / `of(\\\"seven_day\\\")` で拾うので、id を上のように写せば 5 時間・週間の窓を持つプランでは自動で控えに乗ります（呼び出し側は変えません）。free プランの 30 日窓は 2 本の線のどちらにも当たらないので控えません。30 日の値を週間の線に載せると嘘の線になります。3 本目の線は `spend.ts` の `Limit`・`usage.js` の `SERIES`・#329 のデザインに波及するので、#329 が 30 日の線を描くと決めたときに足します。30 日の窓も `usage.runtimes[]` の「いま」にはそのまま出るので、比較画面では窓の残りは見えます。\\n\\n審査でもらった点に 1 つ残っています: 30 日の窓しかないプランでは `recordLimits` に何も残らないため、Codex の会話だけが動いていると `usage.js` の「まだ控えがありません（起動し直したあとから溜まります）」が事実と合わなくなります。`canReportQuota()` が真（Codex も口を持つ）になるためです。文を分けるかは #329 の画面の仕事（`usage.js:231` は #329 で書き直る所）なので、#329 で決めます。\\n\\n## 試験（実機なし）\\n\\n`engine/test/codex.test.ts` に 3 件足しました。実測の形（free プランの 1 ターン）をそのまま置いた偽の rollout を試験ごとの家に書き、次を固定しています。\\n\\n- `rate_limits` の読み取り: `primary.used_percent` が `UsageWindow` として読める（`secondary: null` のとき窓は 1 本）\\n- 5 時間・7 日の窓があるプランでは `five_hour`・`seven_day` の id で出る（推移の控えが読む id）\\n- 控えが無い・`rate_limits` が無い・thread がまだ無いときは窓が空で返る\\n\\n`bun test --isolate`（CI と同じ ignore 指定つき）で 2411 pass / 0 fail です。`tsc --noEmit`（bun types で codex の依存分）でもエラー 0 でした。\\n\\n## 実機が要る確認（受け入れ基準の 3 つめ）\\n\\nCodex の会話が動いている環境で、使用量のダイアログの実行体ごとの欄に Codex の枠が出ること。この環境に codex が無く、#329 の画面もまだ無いので確かめられていません。\",\"pull_number\":335}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"number\":335,\"url\":\"https://github.com/yuma-seno/hisho/pull/335\"}",
+      "tool_call_id": "call_a878640bb6204aa19f479ab3"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_8305615fc52c4f0b893bf280",
+          "type": "function",
+          "function": {
+            "name": "get_check_runs",
+            "arguments": "{\"ref\":\"atomaton/issue-331\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "[]",
+      "tool_call_id": "call_8305615fc52c4f0b893bf280"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_ba5716a281694b558e5edc1e",
+          "type": "function",
+          "function": {
+            "name": "bash",
+            "arguments": "{\"command\":\"git branch --show-current\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "{\"status\":\"completed\",\"exit_code\":0,\"working_directory\":\"/home/runner/work/hisho/hisho\",\"stdout\":\"atomaton/issue-331\\n\",\"stderr\":\"\",\"output_truncated\":false,\"execution_time_ms\":149}",
+      "tool_call_id": "call_ba5716a281694b558e5edc1e"
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_bab911f6e84e4ea8a673103c",
+          "type": "function",
+          "function": {
+            "name": "create_pr",
+            "arguments": "{\"body\":\"#331 の実装。Codex の利用枠（rate limits）を、`codex exec --json` の出来事ではなく会話の控え（rollout）の `event_msg`/`token_count` から読むようにします（実測: codex-cli 0.177.4、`docs/codex-verification.md` の確認 7）。\\n\\n## 変更\\n\\n1. `engine/lib/adapters/codex/rollout.ts` に `rateLimitsInRollout(sessions, threadId)` を足しました。`modelInRollout` と同じ探し方（thread_id を含む新しい控えを後ろから読む）で、最後の `type === \\\"event_msg\\\"` かつ `payload.type === \\\"token_count\\\"` の `payload.rate_limits` を返します。無ければ `null`。\\n2. `engine/lib/adapters/codex/driver.ts` の `CodexSession` に `usage()` を実装しました（`actualModel()` と同じく `this.sessions()` と `this.thread` を使う）。`RuntimeSession.usage` の契約どおり `Promise<{ windows: UsageWindow[]; unavailable?: string }>` を返します（読み取り本体は `usageWindows()` に分けました）。`primary`・`secondary` を `UsageWindow[]` に写します。`usedPercent` は `used_percent`、`resetsAt` は `resets_at`（UNIX 秒）から ISO へ、`label` は `window_minutes` から（300 → 5 時間、10080 → 7 日、43200 → 30 日、ほかは分）。`secondary: null` は窓を出しません。控えがまだ無い・`rate_limits` が無いときは `{ windows: [] }` を返します（「取れなかった」ではなく「まだ無い」）。\\n3. `driver.ts` の `quota: \\\"notyet\\\"` を消し、`gaps.usage` の文面を実測どおり（イベントには乗らない・控えから読む）に直しました。Codex が「枠の口を持たない」と書いたままだった箇所も直しています: `engine/lib/core/ports.ts:94`・`engine/lib/web/caps.ts:51`・`engine/public/js/usage.js:168`・`docs/codex-verification.md:189`・`engine/test/refresh-usage.test.ts`。\\n4. `docs/design.md` の利用枠の節に、Codex の枠の読み方を 1 行足しました。\\n\\n## 決めたこと: 枠の id と推移の控えへの載せ方\\n\\n`UsageWindow` の `id` は `window_minutes` から写します。300 分 → `five_hour`、10080 分 → `seven_day`、それ以外は `window_<分>`（free プランの 43200 → `window_43200`）。\\n\\n推移の控え（`engine/lib/app/spend.ts` の `recordLimits`）は `session.ts` が `of(\\\"five_hour\\\")` / `of(\\\"seven_day\\\")` で拾うので、id を上のように写せば 5 時間・週間の窓を持つプランでは自動で控えに乗ります（呼び出し側は変えません）。free プランの 30 日窓は 2 本の線のどちらにも当たらないので控えません。30 日の値を週間の線に載せると嘘の線になります。3 本目の線は `spend.ts` の `Limit`・`usage.js` の `SERIES`・#329 のデザインに波及するので、#329 が 30 日の線を描くと決めたときに足します。30 日の窓も `usage.runtimes[]` の「いま」にはそのまま出るので、比較画面では窓の残りは見えます。\\n\\n審査でもらった点に 1 つ残っています: 30 日の窓しかないプランでは `recordLimits` に何も残らないため、Codex の会話だけが動いていると `usage.js` の「まだ控えがありません（起動し直したあとから溜まります）」が事実と合わなくなります。`canReportQuota()` が真（Codex も口を持つ）になるためです。文を分けるかは #329 の画面の仕事（`usage.js:231` は #329 で書き直る所）なので、#329 で決めます。\\n\\n## 試験（実機なし）\\n\\n`engine/test/codex.test.ts` に 3 件足しました。実測の形（free プランの 1 ターン）をそのまま置いた偽の rollout を試験ごとの家に書き、次を固定しています。\\n\\n- `rate_limits` の読み取り: `primary.used_percent` が `UsageWindow` として読める（`secondary: null` のとき窓は 1 本）\\n- 5 時間・7 日の窓があるプランでは `five_hour`・`seven_day` の id で出る（推移の控えが読む id）\\n- 控えが無い・`rate_limits` が無い・thread がまだ無いときは窓が空で返る\\n\\n`bun test --isolate`（CI と同じ ignore 指定つき）で 2411 pass / 0 fail です。`tsc --noEmit`（bun types で codex の依存分）でもエラー 0 でした。\\n\\n## 実機が要る確認（受け入れ基準の 3 つめ）\\n\\nCodex の会話が動いている環境で、使用量のダイアログの実行体ごとの欄に Codex の枠が出ること。この環境に codex が無く、#329 の画面もまだ無いので確かめられていません。\",\"reviewer\":\"reviewer\",\"title\":\"Codex の利用枠を会話の控え（rollout）の token_count から読む\"}"
+          }
+        }
+      ],
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Error: Tool 'create_pr' on MCP server 'github' reported an error: Error: create_pr is for an issue run, and this run is on a pull request — a leaf of the work tree, which reviews or fixes one pull request and adds nothing below it. Use commit_and_push to push a fix onto this pull request's branch, or merge_pr to merge it once its review passes.",
+      "tool_call_id": "call_bab911f6e84e4ea8a673103c"
+    },
+    {
+      "role": "assistant",
+      "content": "PR #335 に修正を push しました。審査でもらった点はすべて直してあります。\n\n- **`usage()` を `Promise` を返す口に合わせました**: `engine/lib/adapters/codex/driver.ts` の `CodexSession.usage()` は `Promise<{ windows: UsageWindow[] }>` を返します（読み取り本体は `usageWindows()` に分けました）。試験の 4 か所も `await rt.usage!()` に変えました。`tsc --noEmit`（bun types で codex の依存分）でエラー 0 を確かめています。\n- **「Codex は枠の口を持たない」の残りを直しました**: `engine/lib/core/ports.ts:94`・`engine/lib/web/caps.ts:51`・`engine/public/js/usage.js:168`・`docs/codex-verification.md:189`・`engine/test/refresh-usage.test.ts`（試験の題と注釈）を、控えの token_count から読む実装に合わせて書き換えました。\n- **試験**: `bun test --isolate`（CI と同じ ignore 指定つき）で 2411 pass / 0 fail です。\n\n審査の最後の 1 点（30 日の窓しかないプランで「まだ控えがありません」の文が事実と合わなくなること）は、`usage.js:231` が #329 の画面で書き直る箇所なので #329 で決めます。PR 本文にも書きました。\n\n確かめられていないこと: 受け入れ基準の 3 つめ（実機で使用量のダイアログに Codex の枠が出ること）は、この環境に codex が無く #329 の画面もまだ無いので未確認です。\n\n/atomaton\n\nPR #335 に審査への対応を push しました（上のとおり）。CI が動いています。CI が緑になり、reviewer の審査が通ればマージしてください。実機での確認（使用量のダイアログに Codex の枠が出ること）は #329 の画面と一緒にするのがよさそうです。",
+      "finish_reason": "stop",
+      "atoma_metadata": {
+        "github_comment_id": 7724134262,
+        "agent": "atomaton"
+      }
     }
   ],
   "metadata": {
     "github_context": {
       "version": 1,
-      "snapshot_hash": "7a992aef321833d5f691a3f261459eb5da0b8de4b331eea07fae88eb2c51e981",
-      "event_count": 1,
+      "snapshot_hash": "61b222b7bff0df0cc2f1c83348438270d3604c3fe4a026aed143d4b88a536ae7",
+      "event_count": 4,
       "agent": "atomaton",
       "type": "issue",
       "session_number": "331"
@@ -1035,6 +1592,31 @@
         },
         "shell": {
           "bash": 13
+        }
+      },
+      "loop_recoveries": 0
+    },
+    {
+      "started": "2026-12-15T04:57:55Z",
+      "ended": "2026-12-15T05:01:33Z",
+      "seconds": 218,
+      "ended_because": "completed",
+      "messages": 158,
+      "compactions": 0,
+      "iterations": 22,
+      "server_calls": {
+        "files": {
+          "edit": 11,
+          "read": 6
+        },
+        "github": {
+          "commit_and_push": 1,
+          "create_pr": 1,
+          "get_check_runs": 1,
+          "update_pr": 1
+        },
+        "shell": {
+          "bash": 8
         }
       },
       "loop_recoveries": 0
