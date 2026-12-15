@@ -1,0 +1,813 @@
+diff --git a/engine/lib/app/spend.ts b/engine/lib/app/spend.ts
+index 8a218481..c303bf30 100644
+--- a/engine/lib/app/spend.ts
++++ b/engine/lib/app/spend.ts
+@@ -132,6 +132,8 @@ function prune(now: Date) {
+ //   runtimeRows：実行体（動かしている CLI のツール）ごとの、直近 1 時間・24 時間・7 日の合計（エージェントをまたいだ分）
+ //   hours：直近 24 時間の、1 時間ごとのエージェントごと（by）と実行体ごと（byRuntime）の重さ（古い順。t はその時の始まり。最後が今の時）
+ //   days：直近 7 日の、日ごとのエージェントごと（by）と実行体ごと（byRuntime）の重さ（古い順。最後が今日）
++//   byRuntimeAgent（hours・days の各きざみ）：実行体を選んだときの積み上げ棒が使う、実行体の中のエージェントごとの重さ。
++//     エージェント×実行体の合計（rows[].byRuntime）は期間の合計しか無いので、きざみごとの分はここに持つ
+ //   limits：直近 7 日の利用枠の控えのうち、画面が「いま」の枠として出している実行体（primary）の分だけ（古い順）。
+ //     利用枠の線は 1 本なので、2 つの実行体の控えを 1 本につなぐと行き来する嘘の線になる（画面はこの 1 系列だけを描く）
+ //   limitsAll：同じ控えの全実行体の分（古い順。runtime は、その枠を返した実行体）。実行体ごとの線を描く画面（#329）が使う
+@@ -166,7 +168,7 @@ export function spendDetail(labelOf: (runtime: string) => string, primary?: stri
+     d.setDate(d.getDate() - (6 - i));
+     return dayOf(d);
+   });
+-  const days = dayList.map((d) => ({ d, by: {} as Record<string, number>, byRuntime: {} as Record<string, number> }));
++  const days = dayList.map((d) => ({ d, by: {} as Record<string, number>, byRuntime: {} as Record<string, number>, byRuntimeAgent: {} as Record<string, Record<string, number>> }));
+   dayList.forEach((d, i) => {
+     for (const [key, x] of Object.entries(store.days[d] ?? {})) {
+       const { agent, runtime } = keyParts(key);
+@@ -176,11 +178,13 @@ export function spendDetail(labelOf: (runtime: string) => string, primary?: stri
+       for (const k of KEYS) rtRow(runtime).d7[k] += x[k];
+       days[i].by[agent] = (days[i].by[agent] ?? 0) + weightOf(x);
+       days[i].byRuntime[runtime] = (days[i].byRuntime[runtime] ?? 0) + weightOf(x);
++      const inRt = (days[i].byRuntimeAgent[runtime] ??= {});
++      inRt[agent] = (inRt[agent] ?? 0) + weightOf(x);
+     }
+   });
+   const h0 = new Date(now);
+   h0.setMinutes(0, 0, 0);
+-  const hours = Array.from({ length: 24 }, (_, i) => ({ t: h0.getTime() - (23 - i) * 3600_000, by: {} as Record<string, number>, byRuntime: {} as Record<string, number> }));
++  const hours = Array.from({ length: 24 }, (_, i) => ({ t: h0.getTime() - (23 - i) * 3600_000, by: {} as Record<string, number>, byRuntime: {} as Record<string, number>, byRuntimeAgent: {} as Record<string, Record<string, number>> }));
+   for (const [slotKey, bySlot] of Object.entries(store.slots)) {
+     const s = Number(slotKey);
+     const hour = hours.find((x) => s >= x.t && s < x.t + 3600_000);
+@@ -194,7 +198,11 @@ export function spendDetail(labelOf: (runtime: string) => string, primary?: stri
+       if (h24) r.byRuntime[runtime].h24 += weightOf(x);
+       if (h1) for (const k of KEYS) (r.h1[k] += x[k]), (rr.h1[k] += x[k]);
+       if (h24) for (const k of KEYS) (r.h24[k] += x[k]), (rr.h24[k] += x[k]);
+-      if (hour) (hour.by[agent] = (hour.by[agent] ?? 0) + weightOf(x)), (hour.byRuntime[runtime] = (hour.byRuntime[runtime] ?? 0) + weightOf(x));
++      if (!hour) continue;
++      hour.by[agent] = (hour.by[agent] ?? 0) + weightOf(x);
++      hour.byRuntime[runtime] = (hour.byRuntime[runtime] ?? 0) + weightOf(x);
++      const inRt = (hour.byRuntimeAgent[runtime] ??= {});
++      inRt[agent] = (inRt[agent] ?? 0) + weightOf(x);
+     }
+   }
+   const list = [...rows.values()].map((r) => ({ ...r, runtimes: [...r.runtimes].sort() })).sort((a, b) => weightOf(b.d7) - weightOf(a.d7) || weightOf(b.h24) - weightOf(a.h24));
+diff --git a/engine/lib/web/caps.ts b/engine/lib/web/caps.ts
+index f78e7f02..03f79331 100644
+--- a/engine/lib/web/caps.ts
++++ b/engine/lib/web/caps.ts
+@@ -51,3 +51,13 @@ export function weightNoteOf(runtimes: string[], drv: (id: string) => Decl | und
+ // （3 実行体とも usage の口を持つ。Codex は控え（rollout）の token_count から読む。実行体ごとの有無は usage.runtimes の reports）
+ export const quotaNoteOf = (canReport: boolean): string =>
+   canReport ? "" : "利用枠（5 時間・週間）を報告する実行体が動いていない。推移はトークン数だけで出している（報告する実行体が動き出せば、その線が増える）";
++
++// 実行体ごとの利用枠が空のときの文（#329。画面はこれをそのまま出す。design の「利用枠が出ないとき、画面に出す文」）。
++// 取れているときは空。読もうとして取れなかったとき（error）は、実行体が言った理由をそのまま出す
++// reports は session.ts の 3 つ：yes（枠を返す）・notyet（hisho がまだ読んでいない）・never（その実行体に取る経路が無い）
++export function usageNoteOf(r: { windows: { usedPercent: number | null }[]; reports: "yes" | "notyet" | "never"; error?: string }): string {
++  if (r.windows.some((w) => w.usedPercent != null)) return r.error ? `${r.error}（前に取った値）` : "";
++  if (r.reports === "notyet") return "利用枠はまだ取っていない（hisho の未実装）";
++  if (r.reports === "never") return "この実行体には利用枠を取る経路がない";
++  return r.error || "利用枠の情報がありません";
++}
+diff --git a/engine/lib/web/view.ts b/engine/lib/web/view.ts
+index 784788ce..f5e59a88 100644
+--- a/engine/lib/web/view.ts
++++ b/engine/lib/web/view.ts
+@@ -8,7 +8,7 @@ import { cardsOf, driverOf, pending, sessionFor, sessions, usage } from "../app/
+ import { work } from "../app/work.ts";
+ import type { RuntimeDriver } from "../core/ports.ts";
+ import type { Item } from "../core/item.ts";
+-import { capsOf, runtimesWire } from "./caps.ts";
++import { capsOf, runtimesWire, usageNoteOf } from "./caps.ts";
+ import { effortLabelOf, modelLabelOf, taskWire } from "./model-label.ts";
+ import { publicKey, subCount } from "./push.ts";
+ import { moreReply } from "./more.ts";
+@@ -69,7 +69,8 @@ export const sessionsMsg = (ver: string) => ({
+   runtimes: runtimesMsg(), // 実行体ごとの能力（設定の画面）
+   saveError: saveError(),
+   push: { key: publicKey(), devices: subCount() },
+-  usage,
++  // 使用量のダイアログは、実行体ごとの枠が空のときの文もサーバーから受け取る（#329。画面はそれをそのまま出す）
++  usage: usage && { ...usage, runtimes: usage.runtimes?.map((r) => ({ ...r, note: usageNoteOf(r) })) },
+   work: { on: work().on, since: work().since }, // 見出しの札。lastSeen は 1 分ごとに変わるので配らない
+   pause: { ...pause() }, // 全エージェント停止中（見出しの札・設定の画面）
+ });
+diff --git a/engine/public/index.html b/engine/public/index.html
+index 81efaf88..f28e842b 100644
+--- a/engine/public/index.html
++++ b/engine/public/index.html
+@@ -109,6 +109,10 @@ <h1 id="title"></h1>
+     <div class="dlg-head">
+       <strong>使用量</strong>
+       <span id="usageAt" class="lim-at"></span>
++      <label id="usageRt" class="u-rt" hidden>
++        <span class="u-rt-l">実行体</span>
++        <select id="usageRtSel" aria-label="実行体"></select>
++      </label>
+       <button id="usageClose" type="button" class="icon-btn dlg-close" title="閉じる" aria-label="閉じる"></button>
+     </div>
+     <div id="usageBody"></div>
+diff --git a/engine/public/js/usage-runtimes.js b/engine/public/js/usage-runtimes.js
+new file mode 100644
+index 00000000..7ad0899d
+--- /dev/null
++++ b/engine/public/js/usage-runtimes.js
+@@ -0,0 +1,44 @@
++// 使用量ダイアログの「実行体」の軸（#329）：どの実行体を並べるか、実行体ごとの割合、いま一番きつい枠。
++// DOM も状態も触らない（画面 usage.js が並べるだけ）。枠が空のときの文はサーバーが付ける（S.usage.runtimes[].note）
++import { tokens, weight } from "./usage-stack.js";
++
++// ダイアログに並べる実行体の id：使用量の控え（runtimeRows）・利用枠の控え（limitsAll）・いま動いている会話（live）の
++// どれかに出てくる実行体。記録の無い実行体は並ばない（design 「実行体が入っていない → 一覧に出さない」）。
++// 並びは登録の順（order。S.runtimes の id）。知らない実行体は後ろに id の順で置く（色と select の並びを毎回同じにする）
++export function runtimeList(D, live = [], order = []) {
++  const ids = new Set();
++  for (const r of D?.runtimeRows ?? []) ids.add(r.runtime);
++  for (const l of D?.limitsAll ?? []) ids.add(l.runtime);
++  for (const l of live) ids.add(l.runtime);
++  const rank = (id) => {
++    const i = order.indexOf(id);
++    return i < 0 ? order.length : i;
++  };
++  return [...ids].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
++}
++
++// 実行体ごとの割合：期間（h1・h24・d7）の重み、全体に対する %、その期間の量（金額かトークン数）。重い順
++export function sharesByRuntime(D, span) {
++  const rows = (D?.runtimeRows ?? []).map((r) => ({ runtime: r.runtime, weight: weight(r[span]), tally: r[span] }));
++  const total = rows.reduce((n, r) => n + r.weight, 0);
++  return rows
++    .filter((r) => r.weight > 0)
++    .map((r) => ({ ...r, pct: (r.weight / total) * 100 }))
++    .sort((a, b) => b.weight - a.weight);
++}
++
++// いま一番きつい枠：動いている実行体の枠（割合の分かっているもの）のうち、いちばん使われているもの。次点も返す。
++// 同じ値なら並びの先（登録の順）を採る（並びが毎回変わらないように）
++export function tightest(live) {
++  const all = [];
++  for (const r of live) for (const w of r.windows ?? []) if (w.usedPercent != null) all.push({ runtime: r.runtime, window: w });
++  all.sort((a, b) => b.window.usedPercent - a.window.usedPercent);
++  return all.length ? { top: all[0], next: all[1] ?? null } : null;
++}
++
++// 残りの割合（%）。枠は整数で届くが、残りは小数 1 桁まで出す（92% → 8.0%）。100 を超える枠でも負にしない
++export const left = (used) => `${Math.max(0, 100 - used).toFixed(1)}%`;
++
++const tok = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(Math.round(n)));
++// その期間の量：金額を出す実行体は $、出さない実行体はトークン数（重みと同じ単位。比較の行の右に出す）
++export const amountOf = (t) => (t.cost > 0 ? `$${t.cost.toFixed(2)}` : tok(tokens(t)));
+diff --git a/engine/public/js/usage-stack.js b/engine/public/js/usage-stack.js
+index c80b5e76..71568bd7 100644
+--- a/engine/public/js/usage-stack.js
++++ b/engine/public/js/usage-stack.js
+@@ -1,23 +1,47 @@
+-// 使用量の積み上げ棒の段（DOM も状態も触らない純粋な所）。エージェント（誰が使ったか）と実行体（どのツールが使ったか）を、同じ形に組み立てる。
++// 使用量の積み上げ棒の段（DOM も状態も触らない純粋な所）。ダイアログは 2 つの積み方をする（#329）。
++// 「すべて」（実行体をくらべる）は実行体ごとに積み、実行体を選ぶと、その実行体の中をエージェントごとに積む。
+ // 画面（usage.js）は、返ってきた段に色と高さを付けるだけ。試験から直接呼べるように、別のファイルにしてある
+ export const tokens = (t) => t.input + t.output + t.cacheRead + t.cacheWrite;
+ // 重み：集計（spend.ts）と同じ決め方。金額を出す実行体は金額、出さない実行体（Codex・Antigravity）はトークンの量
+ export const weight = (t) => (t.cost > 0 ? t.cost : tokens(t));
+ 
+ const mdOfKey = (k) => `${Number(k.slice(5, 7))}/${Number(k.slice(8, 10))}`; // YYYY-MM-DD → M/D
++const slots = (D, trend) => (trend === "24h" ? D.hours : D.days) ?? [];
++const spanOf = (trend) => (trend === "24h" ? "h24" : "d7");
++const labelOf = (b, trend) => (trend === "24h" ? `${new Date(b.t).getHours()}時` : mdOfKey(b.d));
+ 
+-// 積み上げ棒（24 時間は 1 時間ごと、7 日は日ごと）。重い順に 4 つまで。ほかは「ほか」にまとめる（並び替えで色が変わらないように）。
+-// 控え（spend.ts の spendDetail）は、エージェントごと（rows・hours[].by・days[].by）と、実行体ごと（runtimeRows・hours[].byRuntime・days[].byRuntime）を持つ
+-export function stackBuckets(D, trend, by = "agent") {
+-  const rows = (by === "runtime" ? D.runtimeRows : D.rows) ?? [];
+-  const nameOf = (r) => (by === "runtime" ? r.runtime : r.agent);
+-  const key = by === "runtime" ? "byRuntime" : "by";
+-  const top = rows.filter((r) => weight(r.d7) > 0 || weight(r.h24) > 0).slice(0, 4).map(nameOf);
+-  const list = trend === "24h" ? D.hours : D.days;
+-  const buckets = list.map((b) => {
+-    const parts = top.map((a) => [a, (b[key] ?? {})[a] ?? 0]);
+-    const other = Object.entries(b[key] ?? {}).filter(([a]) => !top.includes(a)).reduce((n, [, v]) => n + v, 0);
+-    return { label: trend === "24h" ? `${new Date(b.t).getHours()}時` : mdOfKey(b.d), parts: [...parts, ["", other]], total: parts.reduce((n, [, v]) => n + v, 0) + other };
++// 段を組む：top（重い順に 4 つまで）と、きざみごとの parts（[[名前, 重み], …, ["", ほか]]）。
++// mapOf は、そのきざみの「名前 → 重み」の表（実行体ごとなら byRuntime、実行体の中のエージェントなら byRuntimeAgent[実行体]）
++function stack(D, trend, top, mapOf) {
++  const buckets = slots(D, trend).map((b) => {
++    const m = mapOf(b) ?? {};
++    const parts = top.map((k) => [k, m[k] ?? 0]);
++    const other = Object.entries(m)
++      .filter(([k]) => !top.includes(k))
++      .reduce((n, [, v]) => n + v, 0);
++    return { label: labelOf(b, trend), parts: [...parts, ["", other]], total: parts.reduce((n, [, v]) => n + v, 0) + other };
+   });
+   return { top, buckets };
+ }
++// 重い順の名前（期間の合計で選ぶ。並びが変わると色も入れ替わるので、選ぶのは期間ごとの合計から）
++const heaviest = (list, weightOf, span) =>
++  list
++    .map((x) => [x, weightOf(x, span)])
++    .filter(([, w]) => w > 0)
++    .sort(([, a], [, b]) => b - a)
++    .slice(0, 4)
++    .map(([x]) => x);
++
++// 実行体ごと（「すべて」の比較画面）。エージェントをまたいだ、どのツールがどれだけ使ったか
++export function stackByRuntime(D, trend) {
++  const span = spanOf(trend);
++  const top = heaviest(D.runtimeRows ?? [], (r, s) => weight(r[s]), span).map((r) => r.runtime);
++  return stack(D, trend, top, (b) => b.byRuntime);
++}
++
++// 実行体を選んだとき：その実行体の重みだけを、エージェントごとに積む（エージェント×実行体の、きざみごとの分）
++export function stackByAgent(D, trend, runtime) {
++  const span = spanOf(trend);
++  const top = heaviest(D.rows ?? [], (r, s) => r.byRuntime?.[runtime]?.[s] ?? 0, span).map((r) => r.agent);
++  return stack(D, trend, top, (b) => b.byRuntimeAgent?.[runtime]);
++}
+diff --git a/engine/public/js/usage.js b/engine/public/js/usage.js
+index 1e906aa4..bc4d2d08 100644
+--- a/engine/public/js/usage.js
++++ b/engine/public/js/usage.js
+@@ -1,9 +1,13 @@
+ // 使用量：動いている会話の実行体が提供する利用枠（サーバーが 5 分ごとに取る。Claude Code なら /usage と同じ値）と、エージェントごとの使い方。
+ // 一覧の下（PC は左の列の下 app.js、スマホはエージェントの画面の下 views/agents.js）には主な枠だけを出し、
+-// 「くわしく」でダイアログ（#usage）を開く。ダイアログは「いま」（全部の枠と、エージェントごと・実行体ごとの割合）と「推移」（枠の線と、エージェント／実行体ごとの積み上げ棒）のタブ。
++// 「くわしく」でダイアログ（#usage）を開く。ダイアログの右上の「実行体」で、すべて（比較）か 1 つの実行体かを選ぶ（#329）。
++// 1 つの実行体を選ぶと、「いま」（枠とエージェントごと）と「推移」（枠の線とエージェントの積み上げ）がその実行体の分だけになる。
++// 「すべて」は比較画面：実行体ごとの枠・割合・積み上げ棒を並べ、エージェントごとは出さない（比較の軸を 1 つに）。
++// 実行体が 1 つしか無いときは選ばせない（今までの見た目のまま）。実行体の名前も、枠が空のときの文も、サーバーが付ける（test/vocab.test.ts）
+ // ダイアログの中身（usageDetail）は、開いている間だけサーバーに頼む（いつもの一覧には載せない。溜まると重いので）
+ import { on, send } from "./conn.js";
+-import { stackBuckets, tokens, weight } from "./usage-stack.js";
++import { stackByAgent, stackByRuntime } from "./usage-stack.js";
++import { amountOf, left, runtimeList, sharesByRuntime, tightest } from "./usage-runtimes.js";
+ import { S, labelOf, onState } from "./state.js";
+ import { $, ago, dayKey, h, hhmm, icon } from "./util.js";
+ 
+@@ -58,13 +62,54 @@ export const usageKey = () => JSON.stringify([S.usage, atText(S.usage)]);
+ 
+ // ---------------- ダイアログ ----------------
+ 
+-const ui = { tab: "now", span: "h24", trend: "24h", by: "agent" }; // 選んだタブ・期間・積み上げの単位（この画面を開いている間だけ覚える）
++// 選んだタブ・期間（この画面を開いている間だけ覚える）。rt は選んだ実行体（"" は「すべて」＝比較画面）
++const ui = { tab: "now", span: "h24", trend: "24h", rt: "" };
+ let D = null; // サーバーから届いた中身（usageDetail）
+ let timer = null;
+ let drawn = ""; // 描いた中身の鍵（同じなら描き直さない。指を置いた所の吹き出しを消さないように）
+ const dlg = () => $("usage");
+ const ask = () => send({ type: "usageDetail" });
+ 
++const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
++const OTHER = "var(--c-other)";
++// ダイアログに並べる実行体（登録の順）。使用量の記録の無い実行体は並ばない（design「実行体が入っていない → 一覧に出さない」）
++const rtIds = () => runtimeList(D, S.usage?.runtimes ?? [], S.runtimes.map((r) => r.id));
++// 選んでいる実行体（"" は「すべて」）。1 つしか無いときは、その実行体を選んだのと同じ（select は出さない）
++const selOf = (ids) => (ids.length < 2 ? ids[0] ?? "" : ids.includes(ui.rt) ? ui.rt : "");
++// 実行体の色：登録の順で決める（選び直しても、select と棒の色が入れ替わらないように）
++const rtColor = (id) => {
++  const i = S.runtimes.findIndex((r) => r.id === id);
++  return COLORS[(i < 0 ? rtIds().indexOf(id) : i) % COLORS.length] ?? OTHER;
++};
++// 実行体の表示名はサーバーの札（D.runtimeLabels・S.runtimes）。画面に名前は書かない（test/vocab.test.ts）
++const rtLabel = (id) => D?.runtimeLabels?.[id] ?? S.runtimes.find((r) => r.id === id)?.label ?? id;
++// 動いている会話の実行体の枠（S.usage.runtimes）。枠が空のときの文（note）もサーバーが付ける（#328）
++const liveOf = (id) => S.usage?.runtimes?.find((r) => r.runtime === id);
++const quotaText = (live) => live?.note ?? (live ? "" : "いま動いている会話がないので、利用枠は取れていない");
++// 利用枠の控え（推移の線）がまだ無いときの文。quotaNote（枠を取れない理由）があれば、そちらを出す
++const noSeries = () => "まだ控えがありません（起動し直したあとから溜まります）";
++const seriesEmptyText = (id) => quotaText(liveOf(id)) || noSeries();
++
++// 上の帯：すべて／実行体の select。2 つ以上あるときだけ出す（1 つなら今までの見た目）。
++// 選んでいる実行体の色を付ける（絞っていることが分かるように）
++function syncPick(ids, sel) {
++  const wrap = $("usageRt");
++  wrap.hidden = ids.length < 2;
++  if (wrap.hidden) return;
++  const el = $("usageRtSel");
++  const opts = [["", "すべて"], ...ids.map((id) => [id, rtLabel(id)])];
++  const key = opts.map(([v, t]) => `${v}\u0000${t}`).join("\u0001");
++  if (el.dataset.opts !== key) {
++    // 選択肢が変わったときだけ組み直す（開いている select を閉じないように）
++    el.replaceChildren(...opts.map(([v, t]) => h("option", { value: v, text: t })));
++    el.dataset.opts = key;
++  }
++  el.value = sel;
++  el.classList.toggle("on", !!sel);
++  el.style.setProperty("--rt", sel ? rtColor(sel) : "var(--line)");
++}
++$("usageRtSel").onchange = (e) => ((ui.rt = e.target.value), render());
++
+ export function openUsage() {
+   if (!dlg().open) dlg().showModal();
+   ask();
+@@ -109,45 +154,79 @@ function render(force = true) {
+   const key = JSON.stringify([D && { ...D, now: undefined }, S.usage, S.connected, ui]);
+   if (!force && key === drawn) return;
+   drawn = key;
++  const ids = rtIds();
++  const sel = selOf(ids); // 実行体を 1 つ選んでいれば、その実行体の分だけを出す
++  syncPick(ids, sel);
+   const tabs = h("div", { class: "tabs", role: "tablist" }, ...[["now", "いま"], ["trend", "推移"]].map(([k, name]) => h("button", { type: "button", role: "tab", class: ui.tab === k ? "on" : "", "aria-selected": String(ui.tab === k), text: name, onclick: () => ((ui.tab = k), render()) })));
+   const old = $("usageBody").querySelector(".u-body");
+   const keep = old?.dataset.tab === ui.tab ? old.scrollTop : 0; // 同じタブなら、読んでいた所を保つ
+   const body = h("div", { class: "u-body", data: { tab: ui.tab } });
+   $("usageBody").replaceChildren(tabs, body);
+   drawnW = body.clientWidth;
+-  body.append(...(ui.tab === "now" ? nowTab() : trendTab(drawnW)).filter(Boolean));
++  const content = ui.tab === "now" ? (sel ? nowOne(sel) : nowAll(ids)) : sel ? trendOne(sel, drawnW) : trendAll(ids, drawnW);
++  body.append(...content.filter(Boolean));
+   body.scrollTop = keep;
+ }
+ 
+ const seg = (opts, cur, set) => h("div", { class: "u-seg" }, ...opts.map(([k, name]) => h("button", { type: "button", class: k === cur ? "on" : "", "aria-pressed": String(k === cur), text: name, onclick: () => (set(k), render()) })));
+ const sub = (text, right = null) => h("div", { class: "u-h" }, h("span", { text }), right);
+ const loading = () => note(S.connected ? "読み込み中…" : "つながっていません");
+-const tok = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(Math.round(n)));
+ const SPAN_MS = { h1: 3600e3, h24: 86400e3 };
++const SPANS = [["h1", "1 時間"], ["h24", "24 時間"], ["d7", "7 日"]];
++// 数え始めがこの期間より後なら、そう書く（短い分しか数えていないのに、期間の全部に見えないように）
++const lateOf = (span) => (span === "d7" ? D.since && D.since > D.days[0]?.d && mdOfKey(D.since) : D.slotsSince && Date.parse(D.slotsSince) > nowMs() - SPAN_MS[span] && when(D.slotsSince));
++// 実行体の見出し（比較画面。色の点＋サーバーの札）
++const rtHead = (id) => h("div", { class: "u-rt-h" }, h("i", { style: `background:${rtColor(id)}` }), h("span", { text: rtLabel(id) }));
+ 
+-// いま：利用枠（全部の枠）と、エージェントごとの割合（1 時間・24 時間・7 日）
+-function nowTab() {
+-  const u = S.usage;
+-  const wins = winsOf(u);
+-  // 利用枠を報告しない実行体だけが動いているとき（quotaNote）、「まだ取れていません（会話が動くと取れます）」は嘘になる（取れない）。サーバーの文に差し替える
+-  const n = wins.length ? noteOf(u, wins) : D?.quotaNote || noteOf(u, wins);
+-  const out = [sub("利用枠"), ...wins.map(winRow), n ? note(n) : null];
+-  out.push(sub("エージェントごと", seg([["h1", "1 時間"], ["h24", "24 時間"], ["d7", "7 日"]], ui.span, (k) => (ui.span = k))));
++// ---------------- いま ----------------
++
++// 実行体を選んだとき：その実行体の枠と、その実行体の分のエージェントごとの割合
++function nowOne(id) {
++  const live = liveOf(id);
++  const wins = winsOf(live);
++  const out = [sub("利用枠"), ...wins.map(winRow), wins.length ? null : note(quotaText(live))];
++  out.push(sub("エージェントごと", seg(SPANS, ui.span, (k) => (ui.span = k))));
+   if (!D) return [...out, loading()];
+-  const rows = D.rows.filter((r) => weight(r[ui.span]) > 0).sort((a, b) => weight(b[ui.span]) - weight(a[ui.span]));
+-  const total = rows.reduce((n, r) => n + weight(r[ui.span]), 0);
++  // 行の合計（h1・h24・d7）は実行体をまたいだ合計なので、その実行体の分（rows[].byRuntime）で割合を出す
++  const w = (r) => r.byRuntime?.[id]?.[ui.span] ?? 0;
++  const rows = D.rows.filter((r) => w(r) > 0).sort((a, b) => w(b) - w(a));
++  const total = rows.reduce((n, r) => n + w(r), 0);
+   if (!total) out.push(note("この間に使ったエージェントはありません"));
+-  else out.push(...rows.map((r) => line(labelOf(r.agent), (weight(r[ui.span]) / total) * 100, share((weight(r[ui.span]) / total) * 100), (r.runtimes ?? []).join("・"), `${tok(tokens(r[ui.span]))} トークン`, "lim-ag")));
+-  // 数え始めがこの期間より後なら、そう書く（短い分しか数えていないのに、期間の全部に見えないように）
+-  const late = ui.span === "d7" ? D.since && D.since > D.days[0]?.d && mdOfKey(D.since) : D.slotsSince && Date.parse(D.slotsSince) > nowMs() - SPAN_MS[ui.span] && when(D.slotsSince);
+-  // 重みの注記（金額の見積もりか、トークン数か）はサーバーが実行体の申告から作る（画面は決めない）。その実行体に金額が無ければ、今までどおりトークン数で重み付け
+-  out.push(note(`${late ? `${late} から数えている・` : ""}全体に対する割合（${D.weightNote}。サブエージェントの分は呼んだエージェントに入る）`));
+-  // 実行体（動かしている CLI のツール）ごとの割合。エージェントをまたいで、どのツールがどれだけ使ったか。期間は上の選びと同じ
+-  out.push(sub("実行体ごと"));
+-  const rtRows = (D.runtimeRows ?? []).filter((r) => weight(r[ui.span]) > 0).sort((a, b) => weight(b[ui.span]) - weight(a[ui.span]));
+-  const rtTotal = rtRows.reduce((n, r) => n + weight(r[ui.span]), 0);
+-  if (!rtTotal) out.push(note("この間に使った実行体はありません"));
+-  else out.push(...rtRows.map((r) => line(r.runtime, (weight(r[ui.span]) / rtTotal) * 100, share((weight(r[ui.span]) / rtTotal) * 100), "", `${tok(tokens(r[ui.span]))} トークン`, "lim-ag")));
++  else out.push(...rows.map((r) => line(labelOf(r.agent), (w(r) / total) * 100, share((w(r) / total) * 100), "", "", "lim-ag")));
++  const late = lateOf(ui.span);
++  out.push(note(`${late ? `${late} から数えている・` : ""}${rtLabel(id)} の分だけを数えている`));
++  return out;
++}
++
++// 「いま一番きついのはどれか」の 1 行（比較画面の先頭）。残りがいちばん少ない枠を、実行体をまたいで選ぶ
++function topLine(t) {
++  const at = (x) => `${rtLabel(x.runtime)} の ${x.window.label ?? x.window.id}`;
++  const reset = valid(t.top.window.resetsAt) ? `${resetShort(t.top.window.resetsAt)} に戻る` : "戻る時刻はまだ分からない";
++  const next = t.next ? `（${at(t.next)} は残り ${left(t.next.window.usedPercent)}）` : "";
++  return h("div", { class: "u-top" }, h("div", { class: "u-top-h", text: `いま一番きついのは ${at(t.top)}` }), h("div", { class: "u-top-sub", text: `残り ${left(t.top.window.usedPercent)}・${reset}${next}` }));
++}
++
++// 「すべて」：実行体ごとの枠と割合を並べる。エージェントごとは出さない（比較の軸を 1 つに）
++function nowAll(ids) {
++  const lives = ids.map((id) => ({ runtime: id, windows: liveOf(id)?.windows ?? [] }));
++  const t = tightest(lives);
++  const out = t ? [topLine(t)] : [];
++  out.push(sub("利用枠"));
++  if (!ids.length) out.push(note("まだ使用量の記録がありません"));
++  for (const id of ids) {
++    const live = liveOf(id);
++    const wins = winsOf(live);
++    out.push(rtHead(id));
++    if (wins.length) out.push(...wins.map(winRow));
++    else out.push(note(quotaText(live))); // 枠を持たない実行体は、0% の行を出さずに理由を書く
++  }
++  out.push(sub("使用量", seg(SPANS, ui.span, (k) => (ui.span = k))));
++  if (!D) return [...out, loading()];
++  const shares = sharesByRuntime(D, ui.span);
++  if (!shares.length) out.push(note("この間に使った実行体はありません"));
++  else out.push(...shares.map((x) => line(rtLabel(x.runtime), x.pct, share(x.pct), amountOf(x.tally), "", "lim-ag")));
++  const late = lateOf(ui.span);
++  out.push(note(`${late ? `${late} から数えている・` : ""}重み：${D.weightNote}。サブエージェントの分は呼んだエージェントに入る`));
+   return out;
+ }
+ 
+@@ -161,28 +240,9 @@ const s = (tag, attrs = {}, text) => {
+   return e;
+ };
+ export const GAP = 45 * 60e3; // 利用枠の控えがこれより空いたら、取れていなかったとして線を切る（サーバーは、変わらなくても 30 分ごとに控える）
+-// 利用枠の線は色を付けず、線の形で分ける（色はエージェントの棒に使うので、同じ色が別のものを指さないように）
+-// 控え（spend.ts の limits）が持つのは five_hour・seven_day の 2 本だけなので、このグラフは 5 時間・週間の枠だけを描く（Claude Code と Antigravity。
+-// Antigravity は群ごとの枠のうち一番きついものをその id にしている）。控えは実行体ごとにあるが、サーバーは「いま枠を出している実行体」
+-// （S.usage.runtime）の系列だけを limits で渡すので、この線は 1 つの実行体の割合をつなぐ（実行体ごとの控えは limitsAll に分けてある）
+-// その窓を推移の控えに持たない実行体（Codex は控えの rate_limits から読むが、30 日の窓だけのプランでは
+-// five_hour・seven_day に当たらない）だけが動いているときは、控えが無いので「まだ控えがありません」ではなく、その理由（quotaNote）を出す
+ const SERIES = [["f", "5 時間", ""], ["w", "週間", "5 4"]];
+-const OTHER = "var(--c-other)";
+-const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
+ const H = 150, T = 10, B = 20; // グラフの高さ・上下の余白（幅は箱に合わせる。文字の大きさが PC とスマホで変わらないように）
+-
+-function trendTab(width) {
+-  const W = Math.max(260, Math.floor(width) || 320);
+-  const out = [h("div", { class: "u-right" }, seg([["24h", "24 時間"], ["7d", "7 日"]], ui.trend, (k) => (ui.trend = k)))];
+-  if (!D) return [...out, loading()];
+-  out.push(sub("利用枠"), limitsChart(W));
+-  const who = ui.by === "runtime" ? "実行体" : "エージェント";
+-  // 積み上げの単位：エージェント（誰が使ったか）か、実行体（どのツールが使ったか）。選び直すと、見出しの文も入れ替わる
+-  const unit = seg([["agent", "エージェント"], ["runtime", "実行体"]], ui.by, (k) => (ui.by = k));
+-  out.push(sub(ui.trend === "24h" ? `${who}ごと（1 時間ごと）` : `${who}ごと（1 日ごと）`, unit), ...agentsChart(W));
+-  return out;
+-}
++const chartW = (width) => Math.max(260, Math.floor(width) || 320);
+ 
+ // 吹き出し（指を置いた所の値）。グラフの箱の中に置き、はみ出さないように左右を寄せる
+ function tipAt(box, x, lines) {
+@@ -220,16 +280,17 @@ export function segments(limits, key, t0, t1) {
+   return out;
+ }
+ 
+-// 利用枠の線（five_hour・seven_day の控え。0〜100% の 1 本の軸）。値が変わった所で段になる。控えが空いた所は線を切る
+-function limitsChart(W) {
++// 利用枠の線（five_hour・seven_day の控え。0〜100% の 1 本の軸）。値が変わった所で段になる。控えが空いた所は線を切る。
++// 控えは実行体ごとに別々なので、比較画面は実行体ごとに 1 枚ずつ描く（2 つの実行体の線を 1 枚につなぐと、行き来する嘘の線になる）
++function limitsChart(W, limits, { legend = false, empty = noSeries() } = {}) {
+   const t1 = nowMs();
+   const t0 = t1 - (ui.trend === "24h" ? 86400e3 : 7 * 86400e3);
+   const L = 34, R = 78, pw = W - L - R, ph = H - T - B;
+   const x = (t) => L + (pw * (t - t0)) / (t1 - t0);
+   const y = (v) => T + ph * (1 - Math.min(100, Math.max(0, v)) / 100);
+-  const segs = Object.fromEntries(SERIES.map(([key]) => [key, segments(D.limits, key, t0, t1)]));
++  const segs = Object.fromEntries(SERIES.map(([key]) => [key, segments(limits, key, t0, t1)]));
+   // 控えは 5 時間・週間の枠を持つ実行体の分だけ溜まる。持たない実行体しか動いていないときは、溜まらない理由をサーバーの文で出す
+-  if (!SERIES.some(([key]) => segs[key].length)) return note(D?.quotaNote || "まだ控えがありません（起動し直したあとから溜まります）");
++  if (!SERIES.some(([key]) => segs[key].length)) return note(empty);
+   const svg = s("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: "u-svg", role: "img", "aria-label": "利用枠の推移" });
+   for (const g of [0, 50, 100]) {
+     svg.append(s("line", { x1: L, x2: L + pw, y1: y(g), y2: y(g), class: "u-grid" }));
+@@ -257,7 +318,7 @@ function limitsChart(W) {
+   }
+   const cross = s("line", { y1: T, y2: T + ph, class: "u-cross", visibility: "hidden" });
+   svg.append(cross);
+-  const box = h("div", { class: "u-chart" }, h("div", { class: "u-leg" }, ...SERIES.map(([, name, dash]) => h("span", {}, h("i", { class: dash ? "u-leg-line dashed" : "u-leg-line" }), name))), svg);
++  const box = h("div", { class: "u-chart" }, legend ? h("div", { class: "u-leg" }, ...SERIES.map(([, name, dash]) => h("span", {}, h("i", { class: dash ? "u-leg-line dashed" : "u-leg-line" }), name))) : null, svg);
+   const valueAt = (key, t) => segs[key].find((g) => g.from <= t && t <= g.to)?.v;
+   const off = () => (cross.setAttribute("visibility", "hidden"), hideTip(box));
+   // 指を置いた所（PC はマウス、スマホは触れた所）の時刻と値
+@@ -274,13 +335,8 @@ function limitsChart(W) {
+   return box;
+ }
+ 
+-function agentsChart(W) {
+-  const by = ui.by === "runtime" ? "runtime" : "agent";
+-  const who = by === "runtime" ? "実行体" : "エージェント";
+-  // 実行体は id をそのまま出す（設定の画面と同じ呼び方。名前を付けるのはサーバーの仕事）
+-  const nameOf = (a) => (by === "runtime" ? a : labelOf(a));
+-  const { top, buckets } = stackBuckets(D, ui.trend, by);
+-  const colorOf = (a) => COLORS[top.indexOf(a)] ?? OTHER;
++// 積み上げ棒（実行体ごと・エージェントごとで同じ形）。top・buckets は usage-stack.js が組み立て、ここは色と高さを付ける
++function stackChart(W, who, { top, buckets }, nameOf, colorOf = (a) => COLORS[top.indexOf(a)] ?? OTHER) {
+   const all = buckets.reduce((n, b) => n + b.total, 0);
+   if (!all) return [note(`この間に使った${who}はありません`)];
+   const hasOther = buckets.some((b) => b.parts.at(-1)[1] > 0);
+@@ -319,6 +375,36 @@ function agentsChart(W) {
+   svg.addEventListener("pointerdown", show);
+   svg.addEventListener("pointerleave", (e) => e.pointerType !== "touch" && hideTip(box));
+   box.append(svg);
+-  const late = ui.trend === "24h" ? D.slotsSince && Date.parse(D.slotsSince) > nowMs() - 86400e3 && when(D.slotsSince) : D.since && D.since > D.days[0]?.d && mdOfKey(D.since);
++  const late = lateOf(ui.trend === "24h" ? "h24" : "d7");
+   return [legend, box, late ? note(`${late} から数えている（それより前は空）`) : null];
+ }
++
++// 実行体を選んだときの推移：その実行体の枠の線と、その実行体の中のエージェントごとの積み上げ
++function trendOne(id, width) {
++  const W = chartW(width);
++  const out = [h("div", { class: "u-right" }, seg([["24h", "24 時間"], ["7d", "7 日"]], ui.trend, (k) => (ui.trend = k)))];
++  if (!D) return [...out, loading()];
++  out.push(sub("利用枠"), limitsChart(W, (D.limitsAll ?? []).filter((l) => l.runtime === id), { legend: true, empty: seriesEmptyText(id) }));
++  out.push(sub(ui.trend === "24h" ? "エージェントごと（1 時間ごと）" : "エージェントごと（1 日ごと）"), ...stackChart(W, "エージェント", stackByAgent(D, ui.trend, id), labelOf));
++  return out;
++}
++
++// 「すべて」の推移：実行体ごとに枠の線を並べ、使用量は実行体ごとに積む
++function trendAll(ids, width) {
++  const W = chartW(width);
++  const out = [h("div", { class: "u-right" }, seg([["24h", "24 時間"], ["7d", "7 日"]], ui.trend, (k) => (ui.trend = k)))];
++  if (!D) return [...out, loading()];
++  out.push(sub("利用枠の推移"));
++  if (!D.limitsAll?.length) out.push(note(D?.quotaNote || noSeries()));
++  else {
++    for (const id of ids) {
++      out.push(rtHead(id));
++      const limits = D.limitsAll.filter((l) => l.runtime === id);
++      out.push(limits.length ? limitsChart(W, limits) : note(seriesEmptyText(id)));
++    }
++    out.push(note(`5 時間（実線）・週間（破線）。控えが ${GAP / 60e3} 分空くと線が切れる`));
++  }
++  out.push(sub(ui.trend === "24h" ? "使用量（1 時間ごと）" : "使用量（1 日ごと）"), ...stackChart(W, "実行体", stackByRuntime(D, ui.trend), rtLabel, rtColor));
++  out.push(note(`高さはその時間の重み（${D.weightNote}）`));
++  return out;
++}
+diff --git a/engine/public/style.css b/engine/public/style.css
+index ca8cc1e0..c1b4793d 100644
+--- a/engine/public/style.css
++++ b/engine/public/style.css
+@@ -636,6 +636,23 @@ details.day-sec[open] > summary::before { transform: rotate(90deg); }
+ /* 使用量のダイアログ：見出しとタブは止めて、中身だけがスクロールする */
+ .usage-dlg { width: min(600px, 94vw); }
+ .usage-dlg[open] { display: flex; flex-direction: column; }
++/* 実行体のプルダウン（#329）：閉じるボタンの左。2 つ以上あるときだけ出し、選ぶとその実行体の色を付ける（絞っていることが分かるように）。
++   1 つしか無いときは hidden（今までの見た目）。題名は縮んで、select と × は同じ行に残る */
++.u-rt { display: flex; align-items: center; gap: 6px; flex: none; min-width: 0; font-size: 12px; color: var(--muted); }
++.u-rt[hidden] { display: none; }
++.u-rt select { font: inherit; font-size: 12.5px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; max-width: 12em; cursor: pointer; }
++.u-rt select.on { color: var(--rt); border-color: var(--rt); background: var(--active); font-weight: 600; }
++@media (max-width: 480px) {
++  #usage .u-rt-l { display: none; } /* 375px では「実行体」の札を落として、select と × を同じ行に残す */
++  #usage .u-rt select { max-width: 9.5em; }
++}
++/* 比較画面（#329）：「いま一番きついのはどれか」の帯と、実行体ごとの見出し（色の点＋サーバーの札） */
++.u-top { background: var(--accent-soft); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; }
++.u-top-h { font-weight: 650; }
++.u-top-sub { color: var(--text-2); font-size: 12.5px; }
++.u-rt-h { display: flex; align-items: center; gap: 7px; font-weight: 650; margin-top: 8px; }
++.u-rt-h i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
++.u-body > .u-rt-h + .lim-row { margin-top: 0; }
+ #usageBody { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+ .u-body { overflow-y: auto; scrollbar-gutter: stable; min-height: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; padding: 10px 0 4px; }
+ .u-body .lim-row { grid-template-columns: 8em 1fr 3.6em 4.2em; }
+diff --git a/engine/test/caps-ui.test.ts b/engine/test/caps-ui.test.ts
+index 48d8fd00..373873e6 100644
+--- a/engine/test/caps-ui.test.ts
++++ b/engine/test/caps-ui.test.ts
+@@ -13,7 +13,7 @@ import { codexDefReader } from "../lib/adapters/codex/definition.ts";
+ import { codexDriver } from "../lib/adapters/codex/driver.ts";
+ import { registerDriver } from "../lib/app/session.ts";
+ import type { ProcessHost } from "../lib/core/ports.ts";
+-import { capsOf, quotaNoteOf, runtimesWire, weightNoteOf } from "../lib/web/caps.ts";
++import { capsOf, quotaNoteOf, runtimesWire, usageNoteOf, weightNoteOf } from "../lib/web/caps.ts";
+ import { sessionsMsg } from "../lib/web/view.ts";
+ 
+ const os: ProcessHost = { detached: true, tagEnv: () => ({}), group: () => ({ add: () => true, kill() {} }), killTree() {}, cmdlineOf: () => "" };
+@@ -121,10 +121,28 @@ describe("使用量の内訳の重み（cost の有無）", () => {
+     expect(weightNoteOf(["claude-code", "antigravity"], driverOf)).toBe("金額を出す実行体は金額の見積もり、出さない実行体はトークン数で重み付け");
+     expect(weightNoteOf([], driverOf)).toBe("金額を出す実行体は金額の見積もり、出さない実行体はトークン数で重み付け");
+   });
+-  test("画面は、サーバーが付けた重みの文をそのまま出し、利用枠の「情報がありません」は今までどおり", () => {
++  test("画面は、サーバーが付けた重みの文をそのまま出し、実行体ごとの枠の文もサーバーの note をそのまま出す", () => {
+     const usage = src("public/js/usage.js");
+     expect(usage).toContain("${D.weightNote}");
+-    expect(usage).toContain("利用枠の情報がありません");
++    expect(usage).toContain("live?.note"); // #329：実行体ごとの枠が空のときの文（画面は組み立てない）
++  });
++});
++
++describe("実行体ごとの利用枠が空のときの文（#329）", () => {
++  test("取れているときは何も足さない（枠の行をそのまま出す）", () => {
++    expect(usageNoteOf({ windows: [{ usedPercent: 42 }], reports: "yes" })).toBe("");
++  });
++  test("hisho がまだ読んでいない（notyet）・経路が無い（never）は、その旨を出す（0% とは出さない）", () => {
++    expect(usageNoteOf({ windows: [], reports: "notyet" })).toBe("利用枠はまだ取っていない（hisho の未実装）");
++    expect(usageNoteOf({ windows: [], reports: "never" })).toBe("この実行体には利用枠を取る経路がない");
++  });
++  test("読もうとして取れなかったときは、実行体が言った理由をそのまま出す", () => {
++    expect(usageNoteOf({ windows: [], reports: "yes", error: "authentication failed or timed out" })).toBe("authentication failed or timed out");
++    expect(usageNoteOf({ windows: [{ usedPercent: 42 }], reports: "yes", error: "取れなかった" })).toBe("取れなかった（前に取った値）");
++    expect(usageNoteOf({ windows: [], reports: "yes" })).toBe("利用枠の情報がありません");
++  });
++  test("一覧の電文（sessionsMsg）の usage.runtimes に、その文が載る", () => {
++    expect(src("lib/web/view.ts")).toContain("note: usageNoteOf(r)");
+   });
+ });
+ 
+@@ -140,6 +158,6 @@ describe("利用枠（5 時間・週間）を報告する実行体が動いて
+     const usage = src("public/js/usage.js");
+     expect(usage).toContain("D?.quotaNote ||");
+     // 嘘になる 2 つの文は、quotaNote が無いときだけ出る（報告する実行体が動いているとき）
+-    expect(usage).toMatch(/note\(D\?\.quotaNote \|\| "まだ控えがありません（起動し直したあとから溜まります）"\)/);
++    expect(usage).toMatch(/note\(D\?\.quotaNote \|\| noSeries\(\)\)/);
+   });
+ });
+diff --git a/engine/test/spend.test.ts b/engine/test/spend.test.ts
+index 10dcc0fe..0648de62 100644
+--- a/engine/test/spend.test.ts
++++ b/engine/test/spend.test.ts
+@@ -204,6 +204,10 @@ describe("割合の重み（cost を出さない実行体）", () => {
+     expect(d.days.at(-1)!.by).toEqual({ a: 600, b: 400, c: 500 });
+     expect(d.days.at(-1)!.byRuntime).toEqual({ antigravity: 1000, "claude-code": 500 });
+     expect(d.hours.at(-1)!.byRuntime).toEqual({ antigravity: 1000, "claude-code": 500 });
++    // 実行体を選んだときの積み上げ棒は、実行体の中のエージェントごとの重み（#329）。期間の合計は rows[].byRuntime にあるが、
++    // きざみごとの分はここにしか無い（2 つの実行体の控えを、エージェントの合計から按分すると嘘になる）
++    expect(d.days.at(-1)!.byRuntimeAgent).toEqual({ antigravity: { a: 600, b: 400 }, "claude-code": { c: 500 } });
++    expect(d.hours.at(-1)!.byRuntimeAgent).toEqual({ antigravity: { a: 600, b: 400 }, "claude-code": { c: 500 } });
+   });
+ 
+   test("cost を出す実行体は、今までどおり cost で重みを付ける（トークン数が多いだけでは重くならない）", () => {
+diff --git a/engine/test/usage-runtimes.test.ts b/engine/test/usage-runtimes.test.ts
+new file mode 100644
+index 00000000..23e7a81a
+--- /dev/null
++++ b/engine/test/usage-runtimes.test.ts
+@@ -0,0 +1,71 @@
++// 使用量ダイアログの「実行体」の軸（public/js/usage-runtimes.js）：並べる実行体・実行体ごとの割合・いま一番きつい枠（#329）。
++// ここも DOM を組まないので、画面（usage.js）を開かずに直接呼べる
++import { describe, expect, test } from "bun:test";
++import { amountOf, left, runtimeList, sharesByRuntime, tightest } from "../public/js/usage-runtimes.js";
++
++const T = (input: number, cost = 0) => ({ cost, input, output: 0, cacheRead: 0, cacheWrite: 0 });
++const D = {
++  runtimeRows: [
++    { runtime: "antigravity", h1: T(0), h24: T(600), d7: T(1000) },
++    { runtime: "claude-code", h1: T(100, 50), h24: T(100, 50), d7: T(100, 50) },
++  ],
++  limitsAll: [{ at: "2026-12-14T10:00:00Z", runtime: "codex", f: 10, w: null }],
++};
++const win = (id: string, usedPercent: number, resetsAt = "2026-12-14T18:04:00Z") => ({ id, label: id, usedPercent, resetsAt });
++
++describe("並べる実行体", () => {
++  test("使用量の控え・利用枠の控え・動いている会話のどれかに出てくる実行体を、登録の順に並べる", () => {
++    expect(runtimeList(D, [{ runtime: "codex", windows: [] }], ["claude-code", "antigravity", "codex"])).toEqual(["claude-code", "antigravity", "codex"]);
++  });
++
++  test("登録に無い実行体は後ろに、id の順で置く（色と select の並びを毎回同じにする）", () => {
++    expect(runtimeList(D, [{ runtime: "zeta", windows: [] }, { runtime: "alpha", windows: [] }], ["claude-code"])).toEqual(["claude-code", "alpha", "antigravity", "codex", "zeta"]);
++  });
++
++  test("記録の無い実行体は並ばない（design：実行体が入っていない → 一覧に出さない）", () => {
++    expect(runtimeList({ runtimeRows: [], limitsAll: [] }, [], ["claude-code", "codex"])).toEqual([]);
++  });
++});
++
++describe("実行体ごとの割合", () => {
++  test("期間の重みと、全体に対する %（重い順）。量は行の右に出すため、金額かトークン数のまま返す", () => {
++    const rows = sharesByRuntime(D, "d7");
++    expect(rows.map((r) => [r.runtime, r.weight, r.pct])).toEqual([
++      ["antigravity", 1000, 1000 / 1.05e3 * 100],
++      ["claude-code", 50, (50 / 1.05e3) * 100],
++    ]);
++    expect(amountOf(rows[0].tally)).toBe("1k"); // 金額を出さない実行体はトークン数
++    expect(amountOf({ cost: 0, input: 12_400_000, output: 0, cacheRead: 0, cacheWrite: 0 })).toBe("12.4M");
++    expect(amountOf(rows[1].tally)).toBe("$50.00"); // 金額を出す実行体は金額
++  });
++
++  test("その期間に使っていない実行体は出さない（0% の行を作らない）", () => {
++    expect(sharesByRuntime(D, "h1").map((r) => r.runtime)).toEqual(["claude-code"]);
++    expect(sharesByRuntime({ runtimeRows: [] }, "d7")).toEqual([]);
++  });
++});
++
++describe("いま一番きつい枠", () => {
++  test("実行体をまたいで、いちばん使われている枠を選ぶ。次点も返す（「（…は残り x%）」に使う）", () => {
++    const t = tightest([
++      { runtime: "claude-code", windows: [win("five_hour", 92), win("seven_day", 35.6)] },
++      { runtime: "antigravity", windows: [win("five_hour", 88.4), win("seven_day", 3.2)] },
++      { runtime: "codex", windows: [] }, // 枠を持たない実行体は候補に入らない
++    ]);
++    expect(t!.top.runtime).toBe("claude-code");
++    expect(t!.top.window.usedPercent).toBe(92);
++    expect(t!.next!.runtime).toBe("antigravity");
++    expect(t!.next!.window.usedPercent).toBe(88.4);
++  });
++
++  test("枠が 1 つも無ければ null（帯を出さない）。割合の分からない枠は候補にしない", () => {
++    expect(tightest([{ runtime: "codex", windows: [] }])).toBeNull();
++    expect(tightest([{ runtime: "codex", windows: [{ id: "five_hour", usedPercent: null }] }])).toBeNull();
++  });
++
++  test("残りは小数 1 桁で出す（92% → 8.0%）。100 を超える枠でも負にしない", () => {
++    expect(left(92)).toBe("8.0%");
++    expect(left(11.6)).toBe("88.4%");
++    expect(left(120)).toBe("0.0%");
++  });
++});
+diff --git a/engine/test/usage-stack.test.ts b/engine/test/usage-stack.test.ts
+index 53926481..7157e7d8 100644
+--- a/engine/test/usage-stack.test.ts
++++ b/engine/test/usage-stack.test.ts
+@@ -1,67 +1,92 @@
+-// 使用量の推移の積み上げ棒（public/js/usage-stack.js）：エージェント（誰が使ったか）と実行体（どのツールが使ったか）を、同じ形で積む。
++// 使用量の推移の積み上げ棒（public/js/usage-stack.js）：ダイアログの 2 つの積み方（#329）。
++// 「すべて」は実行体ごと（どのツールが使ったか）に積み、実行体を選ぶと、その実行体の中をエージェントごとに積む。
+ // 画面は、返ってきた段に色と高さを付けるだけ（DOM を組まないので、ここから直接呼べる）
+ import { describe, expect, test } from "bun:test";
+-import { stackBuckets } from "../public/js/usage-stack.js";
++import { stackByAgent, stackByRuntime } from "../public/js/usage-stack.js";
+ 
+ const T = (input: number, cost = 0) => ({ cost, input, output: 0, cacheRead: 0, cacheWrite: 0 });
+-// spendDetail が返す形（エージェントごとの rows・by と、実行体ごとの runtimeRows・byRuntime）
++// spendDetail が返す形（エージェントごとの rows・by と、実行体ごとの runtimeRows・byRuntime・byRuntimeAgent）
+ const D = {
+   // rows・runtimeRows は spendDetail が重い順に並べて返す（画面は並べ替えない）
+   rows: [
+-    { agent: "a", runtimes: ["antigravity"], d7: T(300), h24: T(300) },
+-    { agent: "b", runtimes: ["antigravity"], d7: T(200), h24: T(200) },
+-    { agent: "秘書", runtimes: ["claude-code"], d7: T(100, 50), h24: T(100, 50) },
++    { agent: "a", runtimes: ["antigravity"], d7: T(300), h24: T(200), byRuntime: { antigravity: { h1: 200, h24: 200, d7: 300 } } },
++    { agent: "b", runtimes: ["antigravity"], d7: T(200), h24: T(100), byRuntime: { antigravity: { h1: 100, h24: 100, d7: 200 } } },
++    { agent: "秘書", runtimes: ["claude-code"], d7: T(100, 50), h24: T(100, 50), byRuntime: { "claude-code": { h1: 50, h24: 50, d7: 50 } } },
+   ],
+   runtimeRows: [
+-    { runtime: "antigravity", d7: T(500), h24: T(500) },
++    { runtime: "antigravity", d7: T(500), h24: T(300) },
+     { runtime: "claude-code", d7: T(100, 50), h24: T(100, 50) },
+   ],
+   days: [
+-    { d: "2026-12-13", by: { 秘書: 50, a: 300 }, byRuntime: { "claude-code": 50, antigravity: 300 } },
+-    { d: "2026-12-14", by: { b: 200 }, byRuntime: { antigravity: 200 } },
++    { d: "2026-12-13", by: { 秘書: 50, a: 300 }, byRuntime: { "claude-code": 50, antigravity: 300 }, byRuntimeAgent: { antigravity: { a: 300 }, "claude-code": { 秘書: 50 } } },
++    { d: "2026-12-14", by: { b: 200 }, byRuntime: { antigravity: 200 }, byRuntimeAgent: { antigravity: { b: 200 } } },
++  ],
++  hours: [
++    { t: new Date("2026-12-14T10:00:00").getTime(), by: { a: 300, b: 100 }, byRuntime: { antigravity: 300, "claude-code": 100 }, byRuntimeAgent: { antigravity: { a: 300 }, "claude-code": { 秘書: 100 } } },
+   ],
+-  hours: [{ t: new Date("2026-12-14T10:00:00").getTime(), by: { a: 300 }, byRuntime: { antigravity: 300 } }],
+ };
+ 
+-describe("推移の積み上げ棒", () => {
+-  test("エージェントごと：日ごとの by を、重い順の 4 つまで積む（今までどおり）", () => {
+-    const { top, buckets } = stackBuckets(D, "7d");
+-    expect(top).toEqual(["a", "b", "秘書"]);
+-    expect(buckets.map((b) => b.label)).toEqual(["12/13", "12/14"]);
+-    expect(buckets[0].parts).toEqual([["a", 300], ["b", 0], ["秘書", 50], ["", 0]]);
+-    expect(buckets[0].total).toBe(350);
+-    expect(buckets[1].total).toBe(200);
+-  });
+-
+-  test("実行体ごと：同じ日を byRuntime で積み、ツールの id をそのまま段の名前にする（どのツールが使ったかが分かる）", () => {
+-    const { top, buckets } = stackBuckets(D, "7d", "runtime");
++describe("推移の積み上げ棒（すべて：実行体ごと）", () => {
++  test("同じ日を byRuntime で積み、実行体の id をそのまま段の名前にする（どのツールが使ったかが分かる）", () => {
++    const { top, buckets } = stackByRuntime(D, "7d");
+     expect(top).toEqual(["antigravity", "claude-code"]); // 7 日の重い順
++    expect(buckets.map((b) => b.label)).toEqual(["12/13", "12/14"]);
+     expect(buckets[0].parts).toEqual([["antigravity", 300], ["claude-code", 50], ["", 0]]);
+-    expect(buckets[0].total).toBe(350); // エージェントごとの合計と同じ（分け方だけが違う）
++    expect(buckets[0].total).toBe(350);
+     expect(buckets[1].parts).toEqual([["antigravity", 200], ["claude-code", 0], ["", 0]]);
+   });
+ 
+-  test("実行体ごと：24 時間は時ごとの byRuntime を積む", () => {
+-    const { top, buckets } = stackBuckets(D, "24h", "runtime");
++  test("24 時間は時ごとの byRuntime を積む", () => {
++    const { top, buckets } = stackByRuntime(D, "24h");
+     expect(buckets.map((b) => b.label)).toEqual(["10時"]);
+-    expect(buckets[0].parts).toEqual([["antigravity", 300], ["claude-code", 0], ["", 0]]);
++    expect(buckets[0].parts).toEqual([["antigravity", 300], ["claude-code", 100], ["", 0]]);
+     expect(top).toEqual(["antigravity", "claude-code"]);
+   });
+ 
+-  test("4 つを超えたら「ほか」にまとめる（エージェントでも実行体でも同じ）", () => {
++  test("4 つを超えたら「ほか」にまとめる", () => {
+     const many = {
+       runtimeRows: ["r1", "r2", "r3", "r4", "r5"].map((runtime, i) => ({ runtime, d7: T(500 - i * 100), h24: T(500 - i * 100) })),
+       days: [{ d: "2026-12-14", byRuntime: { r1: 500, r2: 400, r3: 300, r4: 200, r5: 100 } }],
+     };
+-    const { top, buckets } = stackBuckets(many, "7d", "runtime");
++    const { top, buckets } = stackByRuntime(many, "7d");
+     expect(top).toEqual(["r1", "r2", "r3", "r4"]);
+     expect(buckets[0].parts.at(-1)).toEqual(["", 100]); // r5 は「ほか」
+     expect(buckets[0].total).toBe(1500);
+   });
+ 
+   test("控えに実行体ごとの分が無い（古い控え）ときは、空の棒にする（落ちない）", () => {
+-    const { top, buckets } = stackBuckets({ rows: [], days: [{ d: "2026-12-14", by: {} }] }, "7d", "runtime");
++    const { top, buckets } = stackByRuntime({ rows: [], days: [{ d: "2026-12-14", by: {} }] }, "7d");
+     expect(top).toEqual([]);
+     expect(buckets[0].total).toBe(0);
+   });
+ });
++
++describe("推移の積み上げ棒（実行体を選んだとき：その実行体の中のエージェントごと）", () => {
++  test("選んだ実行体の重みだけを、エージェントごとに積む（ほかの実行体の分は段に入れない）", () => {
++    const { top, buckets } = stackByAgent(D, "7d", "antigravity");
++    expect(top).toEqual(["a", "b"]); // その実行体の 7 日の重い順（秘書は claude-code の分だけなので入らない）
++    expect(buckets[0].parts).toEqual([["a", 300], ["b", 0], ["", 0]]);
++    expect(buckets[0].total).toBe(300); // 実行体ごとの合計と同じ（分け方だけが違う）
++    expect(buckets[1].parts).toEqual([["a", 0], ["b", 200], ["", 0]]);
++  });
++
++  test("実行体を選ぶと、その実行体を使っていないエージェントは段に出ない", () => {
++    const { top, buckets } = stackByAgent(D, "7d", "claude-code");
++    expect(top).toEqual(["秘書"]);
++    expect(buckets[0].parts).toEqual([["秘書", 50], ["", 0]]);
++    expect(buckets[1].total).toBe(0);
++  });
++
++  test("24 時間も、その実行体の時ごとの分（byRuntimeAgent）で積む", () => {
++    const { top, buckets } = stackByAgent(D, "24h", "antigravity");
++    expect(buckets.map((b) => b.label)).toEqual(["10時"]);
++    expect(buckets[0].parts).toEqual([["a", 300], ["b", 0], ["", 0]]); // b の分は 10 時には無い
++    expect(top).toEqual(["a", "b"]);
++  });
++
++  test("その実行体の記録が無ければ、空の棒にする（0% の棒をでっち上げない）", () => {
++    const { top, buckets } = stackByAgent(D, "7d", "codex");
++    expect(top).toEqual([]);
++    expect(buckets.every((b) => b.total === 0)).toBe(true);
++  });
++});
