@@ -18,7 +18,8 @@ const NOW = new Date("2026-11-23T10:00:00");
 // 実行体の表示名。spend.ts は adapters（実行体）を読めないので、web 層が driverOf の label から作って渡す。試験では同じ形をここで作る
 const LABELS: Record<string, string> = { "claude-code": "Claude Code", antigravity: "Antigravity", codex: "Codex" };
 const labels = (id: string) => LABELS[id] ?? id;
-const detail = (now = NOW) => S.spendDetail(labels, now);
+// primary は、画面が「いま」の枠として出している実行体（session.ts の usage.runtime）
+const detail = (primary?: string, now = NOW) => S.spendDetail(labels, primary, now);
 // 今日・その実行体の入力トークン（試験は 1 エージェントだけなので、実行体ごとの合計がそのままエージェントの分）
 const total = (runtime = DEFAULT_RUNTIME) => S.spendByRuntime(NOW).find((x) => x.runtime === runtime)?.day.input ?? 0;
 
@@ -151,6 +152,23 @@ describe("実行体ごとの分かれ", () => {
       ["claude-code", 12, 34],
       ["antigravity", 50, 60],
     ]);
+  });
+
+  // 利用枠の線は画面に 1 本しかない。2 つの実行体の控えを 1 本につなぐと、12% → 50% → 12% と行き来する嘘の線になるので、
+  // サーバーは「いま枠を出している実行体」の系列だけを limits で渡し、全実行体の分は limitsAll に分けて渡す（#330 のレビュー）
+  test("利用枠の控えは、画面が出している実行体（primary）の系列だけを limits で返す。全実行体の分は limitsAll", () => {
+    S._reset();
+    S.recordLimits("claude-code", 12, 34, NOW);
+    S.recordLimits("antigravity", 50, 60, new Date(NOW.getTime() + 10 * 60_000));
+    expect(detail("claude-code").limits.map((l) => [l.runtime, l.f, l.w])).toEqual([["claude-code", 12, 34]]);
+    expect(detail("antigravity").limits.map((l) => [l.runtime, l.f, l.w])).toEqual([["antigravity", 50, 60]]);
+    // 全実行体の分は、古い順のまま（実行体ごとの線を描く画面が使う）
+    expect(detail("claude-code").limitsAll.map((l) => [l.runtime, l.f, l.w])).toEqual([
+      ["claude-code", 12, 34],
+      ["antigravity", 50, 60],
+    ]);
+    // まだ何も取れていない（起動したばかりで primary が無い）ときは、最後に控えた実行体の系列＝前の版から続く 1 本の線
+    expect(detail().limits.map((l) => l.runtime)).toEqual(["antigravity"]);
   });
 });
 

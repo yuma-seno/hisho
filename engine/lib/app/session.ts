@@ -254,11 +254,12 @@ export function resumeAgents(): boolean {
 // ---------------- 利用枠 ----------------
 
 // 動いている会話の実行体ごとの利用枠（5 分ごとに取る）。枠の id・label・並びは実行体が決める（Claude Code は 5 時間・週間・モデルごとの週）。
-// 画面（usage.js）は windows をそのまま並べる。利用枠を持たない実行体（Codex）は windows が空で reports が false（取れなかったのと区別する）。
+// 画面（usage.js）は windows をそのまま並べる。reports は「枠がなぜ出ないか」まで分かる 3 つ：取れた（yes）・hisho がまだ読んでいない
+// （notyet。実行体が名乗る。core/ports.ts の quota）・この実行体に枠を返す経路が無い（never）。取れなかった（error）とも別。
 // runtimes は、いま動いている会話のある実行体の分（同じ実行体の複数会話は 1 つにまとめる）。windows・error は、そのうち秘書の会話
-// （無ければ動いている会話の 1 つ）の実行体の分で、前からの形（1 実行体の環境の画面）をそのまま読めるように残す
-export type RuntimeUsage = { runtime: string; windows: UsageWindow[]; reports: boolean; error?: string };
-export let usage: { at: string; windows?: UsageWindow[]; error?: string; runtimes?: RuntimeUsage[] } | null = null;
+// （無ければ動いている会話の 1 つ）の実行体の分で、前からの形（1 実行体の環境の画面）をそのまま読めるように残す。runtime はその実行体
+export type RuntimeUsage = { runtime: string; windows: UsageWindow[]; reports: "yes" | "notyet" | "never"; error?: string };
+export let usage: { at: string; runtime?: string; windows?: UsageWindow[]; error?: string; runtimes?: RuntimeUsage[] } | null = null;
 let usageAt = 0;
 
 const runtimeOf = (s: Sess) => s.rec.runtime ?? DEFAULT_RUNTIME;
@@ -287,29 +288,31 @@ export async function refreshUsage(force = false) {
   const runtimes: RuntimeUsage[] = [];
   for (const { runtime, sess } of live) {
     const rt = sess.rt!;
-    // 利用枠を持たない実行体（Codex）。「取れなかった」ではなく「報告する口が無い」と分かる形にする
+    // 利用枠を聞く口を持たない実行体（Codex）。「取れなかった」ではなく、まだ読んでいない（notyet）か、経路が無い（never）か。
+    // どちらかは実行体（driver）が名乗る（core/ports.ts の quota）。名乗らなければ notyet（hisho の側の宿題）として扱う
     if (!rt.usage) {
-      runtimes.push({ runtime, windows: [], reports: false });
+      runtimes.push({ runtime, windows: [], reports: driverOf(runtime)?.quota ?? "notyet" });
       continue;
     }
     try {
       const r = await rt.usage();
-      if (r.unavailable) runtimes.push({ runtime, windows: [], reports: true, error: r.unavailable });
+      if (r.unavailable) runtimes.push({ runtime, windows: [], reports: "yes", error: r.unavailable });
       else {
-        runtimes.push({ runtime, windows: r.windows, reports: true });
+        runtimes.push({ runtime, windows: r.windows, reports: "yes" });
         const of = (id: string) => r.windows.find((x) => x.id === id)?.usedPercent ?? null;
         recordLimits(runtime, of("five_hour"), of("seven_day")); // 推移のグラフ用に、実行体ごとに控える（無い枠は null）
       }
     } catch (e) {
       // 取れなかったときは、前に取れた値を残す（画面は「前に取った値」と添えて出す。なかったことにしない）
       const prev = usage?.runtimes?.find((x) => x.runtime === runtime);
-      runtimes.push({ runtime, windows: prev?.windows ?? [], reports: true, error: `利用枠を取れなかった: ${String(e).slice(0, 80)}` });
+      runtimes.push({ runtime, windows: prev?.windows ?? [], reports: "yes", error: `利用枠を取れなかった: ${String(e).slice(0, 80)}` });
     }
   }
-  // 前からの形（windows・error）には、秘書の会話の実行体の分を置く（1 実行体の環境の画面が、そのまま読める）
+  // 前からの形（windows・error）には、秘書の会話の実行体の分を置く（1 実行体の環境の画面が、そのまま読める）。
+  // runtime はその実行体で、推移の線（spend.ts の limits）がどの実行体の系列を渡すかもこれで決まる
   const q = quotaSession();
   const primary = runtimes.find((x) => x.runtime === (q ? runtimeOf(q) : "")) ?? runtimes[0];
-  usage = { at, windows: primary?.windows ?? [], ...(primary?.error ? { error: primary.error } : {}), runtimes };
+  usage = { at, runtime: primary?.runtime, windows: primary?.windows ?? [], ...(primary?.error ? { error: primary.error } : {}), runtimes };
   changed();
 }
 

@@ -214,10 +214,13 @@ grep -rhoiE '"?[a-z_]*(rate_?limit|quota)[a-z_]*"?' ~/.codex/sessions/ 2>/dev/nu
 ### 結果で変わること
 
 - **乗る**：`engine/lib/adapters/codex/driver.ts` に `RuntimeSession.usage()` を実装し、控えた欄から `UsageWindow[]`（`five_hour`・`seven_day` の id）を作る。
-  `capabilities.gaps.usage` から「利用枠はまだ取っていない」を消す（取れた枠は、ほかの実行体と同じく `spend.ts` の limits に実行体つきで控えられる）。
-- **乗らない**：`usage()` は実装しない（取れない経路なので、利用者が直せない）。`gaps.usage` の文面を「この実行体は利用枠を報告しない
-  （`codex exec --json` の出来事に枠が乗らない）」に直し、`by` は `"cli"` のままにする。使用量のダイアログは、その実行体の枠を
-  「まだ取れていない」ではなく「報告しない」と出す（実行体ごとの `usage.runtimes` の `reports`。画面は #329）。
+  `capabilities.gaps.usage` から「利用枠はまだ取っていない」を消し、`quota`（読めない理由）も消す（`usage()` があれば使わない）。
+  取れた枠は、ほかの実行体と同じく `spend.ts` の limits に実行体つきで控えられる。
+- **乗らない**：`usage()` は実装しない（取れない経路なので、利用者が直せない）。`engine/lib/adapters/codex/driver.ts` の `quota` を
+  `"notyet"` から `"never"` にし（「hisho の宿題」ではなく「この実行体に枠を返す経路が無い」の意味になる）、`gaps.usage` の文面を
+  「この実行体は利用枠を報告しない（`codex exec --json` の出来事に枠が乗らない）」に直す。`by` は `"cli"` のまま。
+  使用量のダイアログは、`usage.runtimes[].reports` が `"notyet"` なら「まだ取れていない（hisho がまだ読んでいない。確認 7 待ち）」、
+  `"never"` なら「この実行体は利用枠を報告しない」と出す（画面は #329）。
 - **控えにだけ残る**：出来事からは取れないので、まずは「乗らない」と同じ扱いにし、控えを読む案を別の issue にする
   （rollout を読むのは `engine/lib/adapters/codex/rollout.ts` の仕事なので、そこに足せる）。
 

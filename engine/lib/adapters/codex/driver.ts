@@ -363,6 +363,9 @@ export function codexDriver(deps: CodexDeps): RuntimeDriver {
   return {
     id: "codex",
     label: "Codex",
+    // 利用枠はまだ読んでいない（codex exec --json の出来事に乗るかを実機で確かめていない。docs/codex-verification.md の確認 7）。
+    // 乗らないと分かったら "never" にする（利用者が直せる話ではなくなる。画面の文も変わる）
+    quota: "notyet",
     // 子の発言は codex exec の出力に載らない（親の thread の item だけが出る）ので、会話表示には混ざらない。
     // 分ける処理は要らない（transcript.ts の itemOf の注記）。model は codex exec --json のイベントに実モデルが無く
     // （ソースで確認。この環境に codex は無く実行はしていない）、codex 自身の控えの turn_context にだけ残る。アダプタはそれを読む

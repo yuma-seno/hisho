@@ -131,7 +131,9 @@ function prune(now: Date) {
 //   runtimeRows：実行体（動かしている CLI のツール）ごとの、直近 1 時間・24 時間・7 日の合計（エージェントをまたいだ分）
 //   hours：直近 24 時間の、1 時間ごとのエージェントごと（by）と実行体ごと（byRuntime）の重さ（古い順。t はその時の始まり。最後が今の時）
 //   days：直近 7 日の、日ごとのエージェントごと（by）と実行体ごと（byRuntime）の重さ（古い順。最後が今日）
-//   limits：直近 7 日の利用枠の控え（古い順。runtime は、その枠を返した実行体）
+//   limits：直近 7 日の利用枠の控えのうち、画面が「いま」の枠として出している実行体（primary）の分だけ（古い順）。
+//     利用枠の線は 1 本なので、2 つの実行体の控えを 1 本につなぐと行き来する嘘の線になる（画面はこの 1 系列だけを描く）
+//   limitsAll：同じ控えの全実行体の分（古い順。runtime は、その枠を返した実行体）。実行体ごとの線を描く画面（#329）が使う
 //   runtimeLabels：rows・runtimeRows・limits に出てくる実行体の表示名（id → "Claude Code"）。画面は id ではなくこれを出す
 //   since：日ごとの控えの最初の日。slotsSince：細かい控えを取り始めた時刻（1 時間・24 時間は、ここから数えている）
 //   now：この時刻で数えた（画面は、グラフの右端をこれにする。見ている端末の時計がずれていても合うように）
@@ -139,7 +141,9 @@ function prune(now: Date) {
 // 画面のエージェントごとでは、同じエージェントの実行体が変わった分はまとめる。実行体で絞るときは、その行の byRuntime を使う
 // （エージェント×実行体の重み。runtimeRows はエージェントをまたいだ分なので、行の内訳には使えない）
 // labelOf：実行体の表示名（web 層が driverOf の label から作って渡す。app から adapters は読めない）
-export function spendDetail(labelOf: (runtime: string) => string, now = new Date()) {
+// primary：画面が「いま」の枠として出している実行体（session.ts の usage.runtime）。無ければ、最後に控えた実行体の系列を返す
+// （起動したばかりでまだ取れていないときも、前の版から続く 1 本の線を出せる）
+export function spendDetail(labelOf: (runtime: string) => string, primary?: string, now = new Date()) {
   const t = now.getTime();
   const rows = new Map<string, { agent: string; runtimes: string[]; h1: Tally; h24: Tally; d7: Tally; byRuntime: Record<string, { h1: number; h24: number; d7: number }> }>();
   const row = (agent: string, runtime: string) => {
@@ -195,6 +199,9 @@ export function spendDetail(labelOf: (runtime: string) => string, now = new Date
   const list = [...rows.values()].map((r) => ({ ...r, runtimes: [...r.runtimes].sort() })).sort((a, b) => weightOf(b.d7) - weightOf(a.d7) || weightOf(b.h24) - weightOf(a.h24));
   // 控えに出てくる実行体（行・実行体ごとの行・利用枠の控え）の表示名。画面は id ではなくこれを出す
   const ids = [...new Set([...list.flatMap((r) => r.runtimes), ...rtRows.keys(), ...store.limits.map((l) => l.runtime ?? DEFAULT_RUNTIME)])].sort();
+  // 7 日の左端まで線が届くように、その前の 1 点も残す。runtime の無い古い控えは既定の実行体の分として読む
+  const limitsAll = store.limits.filter((l) => Date.parse(l.at) >= t - 7 * 86400_000 - LIMIT_EVERY * 2).map((l) => ({ ...l, runtime: l.runtime ?? DEFAULT_RUNTIME }));
+  const one = primary ?? limitsAll.at(-1)?.runtime ?? DEFAULT_RUNTIME;
   return {
     now: now.toISOString(),
     since: Object.keys(store.days).sort()[0] ?? dayOf(now),
@@ -205,8 +212,8 @@ export function spendDetail(labelOf: (runtime: string) => string, now = new Date
     runtimeLabels: Object.fromEntries(ids.map((id) => [id, labelOf(id)])),
     hours,
     days,
-    // 7 日の左端まで線が届くように、その前の 1 点も渡す。runtime の無い古い控えは既定の実行体の分として返す
-    limits: store.limits.filter((l) => Date.parse(l.at) >= t - 7 * 86400_000 - LIMIT_EVERY * 2).map((l) => ({ ...l, runtime: l.runtime ?? DEFAULT_RUNTIME })),
+    limits: limitsAll.filter((l) => l.runtime === one),
+    limitsAll,
   };
 }
 
