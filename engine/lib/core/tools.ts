@@ -12,7 +12,7 @@ const DESK_TOOLS = ["request", "work_set", "chat_post", "chat_tag", "chat_read",
 export const TOOL_NAMES = ["send", "list_agents", "remind_add", "remind_list", "remind_rm", "archive_search", ...DESK_TOOLS, "runtime_status"];
 
 export const toolInstructions = (withDesk: boolean) =>
-  "ワークスペースのほかの常設エージェント（秘書を含む）とやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。単発のサブエージェントは各自の実行体自身の機能を使う。待つ・間隔の合図は、自分宛てのリマインド（remind_add）で受ける。" +
+  "ワークスペースのほかの常設エージェント（秘書を含む）とやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。会話への通常のレスポンスは他のエージェントに届かず意味がないので、伝えるときは必ずこの send ツールを使う（send は MCP ツールで、`hisho send` CLI は使わない）。単発のサブエージェントは各自の実行体自身の機能を使う。待つ・間隔の合図は、自分宛てのリマインド（remind_add）で受ける。" +
   (withDesk ? "秘書には、チャット（chat_*）・TODO（todo_*）・作業（task_*）の道具もある。ユーザーが見るのは TODO・作業（画面のタブ）・チャットで、会話に書いた文は見ない。ユーザーへの返事・連絡・相談はチャット（chat_post）に書く。" : "");
 
 // 道具 1 つ。f が投げたら、その文を isError で返す。入力は input で確かめてから f に渡す（SDK 側でも確かめるが、道具に依らず核で確かめる）
@@ -39,7 +39,7 @@ export function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {
   const base: ToolDef[] = [
     def(
       "send",
-      'ほかのエージェントに伝える。to はエージェント名（agents/ のフォルダ名。秘書は "secretary"）。相手の会話が閉じていても、開き直して届ける。返事への返事は要らない。',
+      'ほかのエージェントに伝える。to はエージェント名（agents/ のフォルダ名。秘書は "secretary"）。相手の会話が閉じていても、開き直して届ける。返事への返事は要らない。通常のレスポンス（会話への出力）は相手に届かないので、返事も必ずこの send ツールで送る。これは MCP ツールで、`hisho send` CLI は使わない。',
       { to: z.string(), message: z.string() },
       (a) => {
         if (!ctx.has(a.to)) throw new Error(`エージェントがない: ${a.to}（いるもの: ${ctx.names().join(", ")}）`);
