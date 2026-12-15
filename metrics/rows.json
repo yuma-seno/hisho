@@ -24519,12 +24519,12 @@
   {
     "path": "sessions/issue-329/engineer.json",
     "agent": "engineer",
-    "messages": 18,
+    "messages": 24,
     "calls": 5,
     "failed": 1,
     "refused": 0,
     "skills": [],
-    "reported": false,
+    "reported": true,
     "tools": {
       "bash": 2,
       "list_prs": 1,
@@ -24562,6 +24562,17 @@
             "bash": 2
           }
         },
+        "loop_recoveries": 0
+      },
+      {
+        "started": "2026-12-15T10:22:44Z",
+        "ended": "2026-12-15T10:23:00Z",
+        "seconds": 16,
+        "ended_because": "completed",
+        "messages": 24,
+        "compactions": 0,
+        "iterations": 4,
+        "server_calls": {},
         "loop_recoveries": 0
       }
     ]
