@@ -460,7 +460,7 @@
       "role": "assistant",
       "content": "この issue はエンジニア-ready の葉として書かれています（デザインは親 #313 で確定済み、受け入れ基準も試験で固定できる形）。実装は `engineer` に渡します。この環境に `codex` CLI は無い（`command -v codex` が見つからない）ので、利用枠の実測は issue の定めどおり控えの指示を `docs/codex-verification.md` に足す形になります。\n\n以下を渡して終わります。\n\n/engineer\n\n#328 のサーバー側実装を 1 つの PR で行う。親 #313 で案 A のデザインは確定済み。UI 子（#329）はこの形の上に作る。\n\n**スコープ（4 点）**\n\n1. **Codex の使用量の口。** この環境に codex CLI は無い（確認済み: `command -v codex` が空）。実測ができないので、issue の制約どおり `docs/codex-verification.md` に「利用枠（rate limits）が `codex exec --json` の出来事に乗るかを確認 1 の実測で確かめ、結果を表に記入する」控えの指示を足す（人が貼る形）。コード側は現状（`RuntimeSession.usage()` を codex ドライバに実装しない）を保ち、`engine/lib/adapters/codex/driver.ts:377` の `gaps.usage` の文を「利用枠は報告しない」から「この実行体は利用枠を報告しない（`codex exec --json` の出来事に利用枠が乗らない経路。実測待ち: docs/codex-verification.md）」趣旨に直す。トークン使用量（turn.completed.usage）は既に取れているので触らない。\n2. **`spendDetail` に `rows[].byRuntime`。** `engine/lib/app/spend.ts:138` の `spendDetail` で、エージェントごとの行（rows）に実行体別の重み（`Record<runtime, number>`、weightOf と同じ重み）を足す。推移の `byRuntime` は #318 で足っているので触らない。\n3. **実行体の表示名をサーバーが送る。** `engine/lib/web/caps.ts` の `runtimesWire` の戻りに表示名（`claude-code` → `Claude Code` 等）を足す。実行体の一覧は動いている・控えにあるものから（`engine/lib/boot/executables.ts:21` の LABEL を参照に、web 層でハードコードしない形にする。vocab.test.ts の「画面に実行体名を直書きしない」規約に従う）。実行体が 1 つの環境でも既存の形を壊さず返す（この画面の仕様として）。\n4. **利用枠を実行体ごとに取る。** `engine/lib/app/session.ts:266` の `refreshUsage` を、実行体ごとに 1 会話の `usage()` を呼ぶ形に変える（秘書優先の現行の選び方を実行体ごとに適用。同じ実行体の複数会話は 1 つ）。`usage` の形を実行体ごとの配列に拡張する（単一実行体の環境では既存の形を壊さない。破壊的変更ではなく配列拡張の設計は親で確定済み）。`engine/lib/app/spend.ts` の `limits`（Limit 型）にも実行体を足す。既存の five_hour・seven_day の 5 時間・週間の線と `recordLimits` の呼び手は壊さない。`engine/lib/web/caps.ts` の `quotaNoteOf` と `engine/lib/web/ws.ts:107` の `canReportQuota` の判定を実行体ごとの実態に合わせる。\n\n**制約**\n\n- `bun test --isolate` を通す。既存の spend・antigravity・caps-ui・refresh-usage・usage-stack 試験を壊さない（refresh-usage.test.ts は `S.usage` の形に直接依存しているので、拡張に合わせて試験を直してよいが、意味は保つ）。\n- 控え（spend.json）の旧形（runtime のない limits・usage）は、既存の keyParts と同じ方針で旧データを読めるようにする（後方互換のためでなく、入れ直しても消さないという控えの約束）。\n\n**検証**\n\n- `bun test --isolate` 全緑。新規試験で `rows[].byRuntime`・表示名の札・実行体ごとの `usage` の形を固定する。\n- codex の利用枠の実測はこの PR では確定しない（実機が要る）。PR 本文と `docs/codex-verification.md` に、merge 後に人が 1 回実行して貼ることを明記すること。\n\n**受け入れ基準（issue より）**\n\n- Codex の枠が取れるかの実測は実機待ちとして、取れる/取れないのどちらでも対応できる実装・文言・控え指示が揃っていること。\n- `spendDetail` が `rows[].byRuntime` と実行体の表示名の札を返し、試験で固定されていること。\n- `usage` の形が実行体ごとに拡張され、Claude Code・Antigravity・（取れれば）Codex の枠が並ぶ形が試験で固定されていること。",
       "atoma_metadata": {
-        "github_comment_id": 7723332162,
+        "github_comment_id": 7724586996,
         "agent": "atomaton"
       },
       "reasoning_content": "Now I have a good picture. This is a substantial implementation task. The issue is dispatched to me (as an agent — likely atomaton role? Actually the run was started by atomaton, and I'm... the prompt says \"You are `atomaton`\" — my role is the coordinator agent. But the task is a sub-issue #328, an engineer-ready leaf with detailed spec. My role table says: \"The current issue is already an engineer-ready leaf | hand it to /engineer\". But wait — there's a key constraint: this issue requires running codex CLI on a real machine with sign-in, which isn't available here. The issue anticipates this: write instructions in docs/codex-verification.md for a person to paste.\n\nAlso there's a design decision: whether Codex reports rate limits. Per official docs known at #223 time, `codex exec --json` events include turn.completed with usage but no rate limits. The issue says: check with real codex; if not available, document the fallback instructions and change the wording to \"この実行体は利用枠を報告しない（取れない経路）\". Since codex isn't available in this environment (command -v codex returned nothing), the plan is:\n\n1. Update gaps.usage text for codex to say rate limits not reported via this path (pending real-machine verification), with wording change in caps.ts quotaNoteOf? Actually quotaNote is generic. The gaps text change is what's asked.\n2. Add rows[].byRuntime to spendDetail.\n3. Runtime display names: server sends labels. Currently view.ts runtimesMsg -> runtimesWire returns {id, gaps}. Add label. LABEL exists in boot/executables.ts: \"Claude Code（claude）\" etc. But vocab rule: screen shouldn't hardcode runtime names; server sends them. Add label to runtimesWire per driver — drivers have id; maybe each driver has a label? Check RuntimeDriver type for a label/displayName. Probably simplest: add `label` in runtimesWire from a map... but \"実行体の一覧は動いている・控えにあるものから\" — list of runtimes from agents active/retired. Hmm, runtimesWire currently uses registeredRuntimes. The issue says display names like claude-code → Claude Code.\n\n4. Per-runtime usage: extend refreshUsage to call usage() per runtime (one session per runtime), return usage as per-runtime array, add runtime to limits records.\n\nThis is a real engineering leaf. My role: hand to /engineer with scope. But wait — should I do it myself? The role says code that changes behavior goes to engineer. This is a leaf; dispatch to /engineer.\n\nBut first — the codex real-machine measurement can't be done here. The engineer will implement per instructions and write the fallback doc instructions. That's within the leaf.\n\nActually, wait: should I check whether codex CLI exists? Already did: `command -v codex` returned nothing. So measurement impossible here; doc fallback path as the issue prescribes.\n\nOne decision: the shape of the extended `usage` (per-runtime array). The issue gives the design: \"usage の形を実行体ごとの配列に拡張する\" — decided. limits add runtime. quotas note text updates (#314–#317 quotaNote text adjusted to actual measurement — meaning keep the five-hour/weekly lines intact).\n\nI'm the coordinator (atomaton role). The current issue is an engineer-ready leaf → hand to /engineer. My closing: /engineer line with scope.\n\nActually — hold on. Re-read: \"This run was started by the `atomaton` agent... end with /atomaton\". So I'm a sub-agent whose role contract is at the bottom... The role section says \"You are the agent a person reaches first\" — the atomaton role. So I dispatch to engineer and report back to /atomaton? But if I dispatch /engineer via closing message, the run ends and engineer is dispatched; atomaton (parent) waits on me. Hmm — but a closing message calls at most one thing. If I end with /engineer, engineer starts on this issue; when it finishes, presumably the machinery re-invokes me or the parent. That's the standard flow: hand off to /engineer.\n\nLet me write the engineer handoff with full scope, acceptance criteria, constraints, validation, and end with /engineer.",
@@ -677,13 +677,61 @@
       "role": "tool",
       "content": "{\"dispatched\":[\"#331→atomaton\"],\"failed\":[],\"complete\":true,\"note\":\"Every sub-agent is running. This session ends here, and resumes when all sub-issues are closed.\"}",
       "tool_call_id": "call_52f956dcef7e40b1aa8965c3"
+    },
+    {
+      "role": "user",
+      "content": "<details><summary>Report</summary>\n\n**Sub-issue #331**\n\nCodex の利用枠を会話の控え（rollout）の token_count から読む実装が PR #335 でマージされました。\n\n- 受け入れ基準の 1・2 は満たされています: 実測の形の rollout から `primary.used_percent` を `UsageWindow` として読み、`secondary: null` と控えが無いときに窓が空で返ることを `engine/test/codex.test.ts` の 3 件で固定（`bun test --isolate` は 2411 pass / 0 fail、CI 緑）。`rateLimitsInRollout` は `modelInRollout` と同じ探し方で、`usage()` は `RuntimeSession.usage` の契約どおり `Promise` を返します。\n- 3 つめ（実機で使用量のダイアログに Codex の枠が出ること）は未確認です: この環境に codex が無く、#329 の画面もまだ無いため。#329 と合わせて実機で確認します。\n- 決めごと（項目 4）: `UsageWindow` の id は `window_minutes` から写す（300 → `five_hour`、10080 → `seven_day`、ほかは `window_<分>`）。推移の控え（`recordLimits`）は呼び出し側を変えず、5 時間・週間の窓を持つプランでは自動で控えに乗る。free プランの 30 日窓は 2 本の線に当たらないので控えない（30 日の値を週間の線に載せると嘘の線になる。3 本目の線は #329 が 30 日の線を描くと決めたときに `spend.ts` の `Limit` から足す）。#329 の前提として、30 日の窓だけのプランでは推移の控えが溜まらず、「まだ控えがありません」の文（`usage.js:231`）が事実と合わなくなるので、#329 で文を分けるかを決めてください。\n- `docs/design.md` の利用枠の節に Codex の枠の読み方を 1 行足してあります。\n\nLinked pull requests:\n- #335 Codex の利用枠を会話の控え（rollout）の token_count から読む (done)\n\n</details>",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7724554798,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-15T05:22:51Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: All sub-tasks completed (last: #331). Re-invoking the parent's agent for aggregation.",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 7724555803,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-15T05:22:54Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_39e8a664f44d460d8552441c",
+          "type": "function",
+          "function": {
+            "name": "request_close_issue",
+            "arguments": "{\"summary\":\"#328 の受け入れ基準 3 つとも満たしたので閉じます。\\n\\n1. **Codex の枠の実測が記録されている**: 実測（codex-cli 0.177.4、2026-12-15）では利用枠は `codex exec --json` の出来事に乗らず、会話の控え（rollout）の `event_msg`/`token_count` の `payload.rate_limits` にだけ残る。`docs/codex-verification.md` の確認 7 と結果の記録の 7 行目に記録済み。\\n2. **`spendDetail` が `rows[].byRuntime` と表示名の札を返す**: PR #330（main）。`engine/lib/app/spend.ts` の `byRuntime`・`runtimeLabels`、`RuntimeDriver.label`。試験は `engine/test/spend.test.ts`。\\n3. **`usage` が実行体ごとに拡張されている**: PR #330 で `usage.runtimes[]`（`reports` は yes / notyet / never）と `limitsAll`、PR #331/#335 で Codex の `usage()` が控えの `rate_limits` から窓を作る（`window_minutes` から id を写す。300 → `five_hour`、10080 → `seven_day`、30 日窓は 2 本の線に当たらないので控えない）。試験は `engine/test/refresh-usage.test.ts`・`codex.test.ts`・`capabilities.test.ts`。\\n\\n未確認のまま残るのは 1 つだけ: 実機で使用量のダイアログに Codex の枠が出ること（この環境に codex が無く、#329 の画面もまだ無いため）。#329 と合わせて実機で確認します。\\n\\n#329（UI の子）への引き継ぎ: サーバー側の受け口（`usage.runtimes[]`・`limits`/`limitsAll`・`runtimeLabels`）は main にそろっています。#331 の報告にある決めごと 1 つ — 30 日窓だけのプラン（free）では推移の控えが溜まらないので、`usage.js` の「まだ控えがありません」の文を実態に合わせるか — は #329 の画面と一緒に決めてください。\"}"
+          }
+        }
+      ],
+      "reasoning_content": "All children done. Issue #328's acceptance criteria met, #331 merged. Close the issue.",
+      "finish_reason": "tool_calls"
+    },
+    {
+      "role": "tool",
+      "content": "Issue #328 is concluded: your conclusion is on the issue. All sub-tasks of the parent issue complete. The parent's agent was re-invoked. Nothing else is yours to do here.",
+      "tool_call_id": "call_39e8a664f44d460d8552441c"
     }
   ],
   "metadata": {
     "github_context": {
       "version": 1,
-      "snapshot_hash": "4e0593eafdc3926194c7cb319e48fef47d350e41d7b65819982d37c7f7b49a58",
-      "event_count": 15,
+      "snapshot_hash": "d90ab1d9443ddb4fa31e5aca44c9436196c3f1642dd00b6fc14e49c40591cd22",
+      "event_count": 17,
       "agent": "atomaton",
       "type": "issue",
       "session_number": "328"
@@ -725,6 +773,21 @@
         },
         "github": {
           "get_issue": 1
+        }
+      },
+      "loop_recoveries": 0
+    },
+    {
+      "started": "2026-12-15T05:24:15Z",
+      "ended": "2026-12-15T05:24:41Z",
+      "seconds": 26,
+      "ended_because": "completed",
+      "messages": 70,
+      "compactions": 0,
+      "iterations": 1,
+      "server_calls": {
+        "atomaton": {
+          "request_close_issue": 1
         }
       },
       "loop_recoveries": 0
