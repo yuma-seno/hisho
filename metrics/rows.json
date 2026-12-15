@@ -22539,6 +22539,57 @@
     ]
   },
   {
+    "path": "sessions/issue-313/archive/designer-1.json",
+    "agent": "designer",
+    "messages": 149,
+    "calls": 63,
+    "failed": 3,
+    "refused": 0,
+    "skills": [
+      "vector-design",
+      "visual-design",
+      "japanese"
+    ],
+    "reported": true,
+    "tools": {
+      "read": 26,
+      "load_skill": 3,
+      "bash": 31,
+      "write": 2,
+      "publish_draft": 1
+    },
+    "acts": {
+      "other": 17,
+      "search": 5,
+      "open": 3,
+      "edit": 6
+    },
+    "runs": [
+      {
+        "compactions": 0,
+        "ended": "2026-12-14T18:34:06Z",
+        "ended_because": "completed",
+        "iterations": 47,
+        "loop_recoveries": 0,
+        "messages": 147,
+        "seconds": 611,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "read": 26,
+            "write": 2
+          },
+          "shell": {
+            "bash": 31
+          }
+        },
+        "started": "2026-12-14T18:23:55Z"
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-313/archive/engineer-1.json",
     "agent": "engineer",
     "messages": 3,
@@ -23021,28 +23072,27 @@
   {
     "path": "sessions/issue-313/designer.json",
     "agent": "designer",
-    "messages": 147,
-    "calls": 63,
-    "failed": 3,
-    "refused": 0,
+    "messages": 90,
+    "calls": 44,
+    "failed": 0,
+    "refused": 1,
     "skills": [
-      "vector-design",
-      "visual-design",
-      "japanese"
+      "japanese",
+      "web-search"
     ],
     "reported": true,
     "tools": {
-      "read": 26,
-      "load_skill": 3,
-      "bash": 31,
-      "write": 2,
-      "publish_draft": 1
+      "bash": 30,
+      "publish_draft": 2,
+      "load_skill": 2,
+      "search_issues": 1,
+      "fetch": 3,
+      "read": 6
     },
     "acts": {
-      "other": 17,
-      "search": 5,
-      "open": 3,
-      "edit": 6
+      "edit": 3,
+      "other": 26,
+      "open": 1
     },
     "runs": [
       {
@@ -23066,6 +23116,33 @@
           }
         },
         "started": "2026-12-14T18:23:55Z"
+      },
+      {
+        "started": "2026-12-15T01:04:47Z",
+        "ended": "2026-12-15T01:15:13Z",
+        "seconds": 626,
+        "ended_because": "completed",
+        "messages": 90,
+        "compactions": 1,
+        "iterations": 38,
+        "server_calls": {
+          "attachments": {
+            "publish_draft": 1
+          },
+          "files": {
+            "read": 6
+          },
+          "search": {
+            "search_issues": 1
+          },
+          "shell": {
+            "bash": 29
+          },
+          "web": {
+            "fetch": 3
+          }
+        },
+        "loop_recoveries": 0
       }
     ]
   },
