@@ -191,7 +191,7 @@ function allNow(w, dh) {
     const wins = WIN[p.id];
     s += dot(cx, y + 7, p.color);
     s += t(cx + 14, y + 11, p.name, { size: 12, weight: 600, fill: C.text2 });
-    if (!wins.length) s += t(right, y + 11, "利用枠を報告しない（トークンだけ）", { size: 11.5, fill: C.muted, anchor: "end" });
+    if (!wins.length) s += t(right, y + 11, "利用枠はまだ取っていない（未実装）", { size: 11.5, fill: C.muted, anchor: "end" });
     y += 26;
     for (const [name, pct, when] of wins) {
       s += row(cx, y, cw, name, pct, `${pct}%`, when, { hot: pct >= 80 });
@@ -363,7 +363,7 @@ function table(w, dh) {
     s += L(cx, y - 8, right, y - 8, { stroke: C.line2 });
   }
   y += 4;
-  s += t(cx, y + 4, "枠は「使った割合」。— は報告がない。", { size: 11, fill: C.muted });
+  s += t(cx, y + 4, "枠は「使った割合」。— はまだ取れていない所。", { size: 11, fill: C.muted });
   y += 22;
   s += t(cx, y + 4, "24 時間は重みの量（Claude Code は金額、ほかはトークン数）。", { size: 11, fill: C.muted });
   return frame(w, dh, s);
@@ -403,19 +403,74 @@ function share(w, dh) {
     y += 22;
   }
   s += t(cx + 14, y + 10, "Codex", { size: 12, fill: C.text2 });
-  s += t(right, y + 10, "枠を報告しない", { size: 11, fill: C.muted, anchor: "end" });
+  s += t(right, y + 10, "枠はまだ取れない（未実装）", { size: 11, fill: C.muted, anchor: "end" });
   return frame(w, dh, s);
+}
+
+// ===== 案 A：Codex を選んだとき（枠がまだ取れない実行体）=====
+function oneCodex(w, dh) {
+  const dw = Math.min(600, w * 0.94), x0 = (w - dw) / 2;
+  const d = dialog(x0, 20, dw, dh, { tab: "いま", provider: "Codex", filtered: true });
+  let s = d.svg;
+  const { cx, cw, right } = d;
+  let y = d.bodyTop + 6;
+  s += sectionHead(cx, y, "利用枠");
+  y += 14;
+  s += R(cx, y, cw, 48, { rx: 9, fill: C.soft });
+  s += t(cx + 12, y + 20, "まだ取れていない（hisho の未実装）", { size: 12.5, weight: 600 });
+  s += t(cx + 12, y + 37, "Codex 自身は枠を出すが、hisho がまだ読んでいない。", { size: 11.5, fill: C.text2 });
+  y += 62;
+  s += sectionHead(cx, y, "エージェントごと");
+  s += seg(right, y - 9, ["1 時間", "24 時間", "7 日"], "24 時間");
+  y += 22;
+  s += row(cx, y, cw, "実装", 100.0, "100.0%", "");
+  y += 26;
+  s += t(cx, y + 4, "使用量（トークン数）は数えている。", { size: 11.5, fill: C.muted });
+  return frame(w, dh, s);
+}
+
+// ===== 枠が出ないときの 3 つの文（状態の対応表）=====
+function states(w) {
+  const dw = Math.min(600, w * 0.94), x0 = (w - dw) / 2, cx = x0 + 16, cw = dw - 32;
+  const H = 320, h = 360;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="${FONT}">`;
+  s += `<rect width="${w}" height="${h}" fill="${C.bg}"/>`;
+  s += R(x0, 20, dw, H, { rx: 14, fill: C.surface, stroke: C.line });
+  let y = 46;
+  s += t(cx, y, "利用枠が出ないとき、画面に出す文", { size: 15, weight: 700 });
+  y += 20;
+  s += t(cx, y, "文はサーバーが決める。画面はそのまま出す。", { size: 11.5, fill: C.muted });
+  y += 20;
+  const items = [
+    ["実行体が入っていない", ["一覧に出さない。", "その実行体の使用量の記録も無いので、そもそも並ばない。"]],
+    ["入っているが、hisho がまだ枠を読んでいない", ["「利用枠はまだ取っていない（hisho の未実装）」", "取れる見込みがあるかを、先に確かめる。"]],
+    ["読もうとして取れなかった", ["実行体が言った理由をそのまま出す。", "例：「authentication failed or timed out」"]],
+  ];
+  for (const [head, lines] of items) {
+    const bh = 20 + lines.length * 17;
+    s += L(cx, y - 6, cx, y - 6 + bh, { stroke: C.line2, sw: 2 });
+    s += t(cx + 12, y + 4, head, { size: 12, weight: 600, fill: C.text2 });
+    let yy = y + 21;
+    for (const ln of lines) { s += t(cx + 12, yy, ln, { size: 11.5, fill: C.muted }); yy += 17; }
+    y = yy + 16;
+  }
+  y += 4;
+  s += t(cx, y, "「この実行体は枠を持たない」という 4 つ目は、", { size: 11, fill: C.muted });
+  s += t(cx, y + 15, "いまのところ当てはまる実行体が無い（Codex がそうかは未確認）。", { size: 11, fill: C.muted });
+  return s + "</svg>";
 }
 
 const out = {
   "a-all-now": allNow(420, 600),
-  "a-all-now-wide": allNow(900, 640),
+  "a-all-now-wide": allNow(900, 620),
   "a-all-trend": allTrend(420, 620),
   "a-one-now": oneNow(420, 330),
   "a-one-trend": oneTrend(420, 500),
   "a-menu": menu(420, 380),
   "b-table": table(420, 340),
   "c-share": share(420, 420),
+  "a-one-codex": oneCodex(420, 300),
+  "states": states(420),
 };
 for (const [name, svg] of Object.entries(out)) writeFileSync(`/tmp/atomaton-workspace/design/${name}.svg`, svg);
 console.log("wrote", Object.keys(out).join(" "));
