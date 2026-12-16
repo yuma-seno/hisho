@@ -1,14 +1,24 @@
+<p align="center">
+  <img src="docs/images/hero.svg" alt="hisho：秘書と、秘書が増やすエージェント" width="100%">
+</p>
+
 # hisho
+
+秘書 1 人と、秘書が増やすエージェントが、それぞれ 1 本の会話を持って動くワークスペースです。会話を動かす実行体は、Claude Code・Codex・Antigravity のどれか 1 つあれば足ります。
 
 [![最新版](https://img.shields.io/github/v/release/yuma-seno/hisho?sort=semver&label=%E6%9C%80%E6%96%B0%E7%89%88)](https://github.com/yuma-seno/hisho/releases)
 [![ライセンス](https://img.shields.io/github/license/yuma-seno/hisho?label=%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9)](LICENSE)
-[![前提](https://img.shields.io/badge/%E5%89%8D%E6%8F%90-Claude_Code-D97757?logo=anthropic&logoColor=white)](https://claude.com/product/claude-code)
-[![実行体](https://img.shields.io/badge/%E5%AE%9F%E8%A1%8C%E4%BD%93-bun-8A5B00?logo=bun&logoColor=white)](https://github.com/oven-sh/bun)
-[![OS](https://img.shields.io/badge/OS-Windows%E3%83%BBmacOS%E3%83%BBLinux-555555)](#入れる)
+[![実行体](https://img.shields.io/badge/%E5%AE%9F%E8%A1%8C%E4%BD%93-Claude_Code%EF%BD%A5Codex%EF%BD%A5Antigravity-555555)](docs/runtimes.md)
+[![OS](https://img.shields.io/badge/OS-Windows%E3%83%BBmacOS%E3%83%BBLinux-555555)](#3-ステップで始める)
 
-秘書 1 人と、秘書が増やすエージェントが、それぞれ 1 本の会話を持って動くワークスペースです。
+## 何ができるか
 
-Claude Code を前提にしたアプリです。会話は Agent SDK から Claude Code を 1 エージェント 1 プロセスで動かすので、hisho は Claude Code を同梱せず、この PC の `claude`（PATH にあるもの）を使います。
+- 秘書と話す。画面のチャットがあなたとの接点で、返事・報告・相談はそこに来ます。秘書は TODO（あなたのボール）と作業（秘書の手元）を常に最新に保ちます。
+- 仕事を配る。秘書は自分では手を動かさず、仕事のエージェントか使い捨てのサブエージェントに渡します。エージェントは 1 人 1 本の会話を持ち、足りなければ秘書が自分で立てます。
+- いろいろなアプリを見張らせる。チャット・メール・予定表・GitHub の通知などの新着を保存庫が PC の中に貯め、秘書に知らせます。読むだけで、送信・既読は付けません。
+- GitHub の Issue・PR を見張らせる。あなたのコメント・承認・マージを裏で待ち、変化をエージェントに返します。
+- 資料の案を画像で見比べる。この PC の HTML を指定した幅で撮って PNG にします。
+- 思い出させる。「30 分後に」「平日 9 時に」のような合図で、リマインドを会話へ届けます。
 
 ## 画面
 
@@ -23,15 +33,32 @@ Claude Code を前提にしたアプリです。会話は Agent SDK から Claud
   <img src="docs/images/screen-agents.png" alt="エージェントの一覧" width="49%">
 </p>
 
-## 入れる
+## 3 ステップで始める
 
-先に Claude Code を入れ、`claude` を 1 回動かしてログインしておきます。
-
+```mermaid
+flowchart LR
+  A["① 実行体を 1 つ入れてログイン<br/>Claude Code / Codex / Antigravity"] --> B["② 入れ役を動かす<br/>install.ps1 / install.sh"]
+  B --> C["③ hisho init &lt;フォルダ&gt;"]
+  C --> D["hisho start"]
+  D --> E["ブラウザで<br/>127.0.0.1:8790"]
+  D -.->|うまく動いたか確かめる| S["hisho status"]
 ```
-npm i -g @anthropic-ai/claude-code
-```
 
-次に hisho を入れます。Windows 10 / 11・Mac・Linux で動きます（確認済みは Windows。Linux は入れて動くところまで容器で、Mac は未確認です。保存庫も Mac・Linux 向けの実装がありましたが、実機では未確認です）。
+実行体（Claude Code・Codex・Antigravity のどれか 1 つ）を入れてログインし、入れ役を動かして、`hisho init <フォルダ>`、`hisho start` の順に進むと、ブラウザの `127.0.0.1:8790` で開きます。動いているかは `hisho status` で確かめられます。
+
+### ① 実行体を 1 つ入れてログインする
+
+どれか 1 つで構いません（Claude Code が必須ではありません）。入れたら、その CLI を 1 回動かしてサインインしておきます（hisho にはログイン処理がありません）。
+
+| 実行体 | コマンド | 入れ方 |
+|---|---|---|
+| Claude Code | `claude` | `npm i -g @anthropic-ai/claude-code`（node が要ります） |
+| Codex | `codex` | `npm install -g @openai/codex`（node が要ります） |
+| Antigravity | `agy` | [公式の案内](https://antigravity.google/docs/cli/)に従います |
+
+各実行体の利用は、それぞれの提供元の規約に従い、各自の責任で行います。比べ方・見つからないとき・実行体ごとの注意は [docs/runtimes.md](docs/runtimes.md) にあります。
+
+### ② hisho を入れる
 
 Windows（PowerShell）：
 
@@ -45,76 +72,78 @@ Mac・Linux：
 curl -fsSL https://github.com/yuma-seno/hisho/releases/latest/download/install.sh | sh
 ```
 
-hisho の導入には node・npm・git は要りません（入れ役が bun を取ります）。ただし上の Claude Code を npm で入れるには node が要ります。実行ファイル（exe）はありません。ネットワークで bun と依存を取るので、数分かかります。
+hisho 自体の導入に node・npm・git は要りません（入れ役が bun を取ります）。実行ファイル（exe）はありません。ネットワークで bun と依存を取るので、数分かかります。会社で `irm | iex` を禁じられているとき、プロキシの下、PATH の通し方は [docs/install.md](docs/install.md) を見てください。
 
-新しい端末で：
+動作を確かめた OS は Windows です。Linux は入れて動くところまで容器で確かめ、Mac は未確認です。
+
+### ③ 初期化して起動する
 
 ```
 hisho init <ワークスペースにするフォルダ>
 hisho start
+hisho status
 ```
 
-`hisho status` が「動いている」を返したら、ブラウザで http://127.0.0.1:8790/ を開きます。Claude Code でこのワークスペースを一度「信頼」しておいてください（しないと `.claude` の許可が効きません）。
+`hisho init` は、ワークスペースにひな形を置きます（今あるファイルは上書きしません）。秘書に使う実行体は、この PC で使えるものが 1 つだけなら聞かずにそれ、複数ならその場で番号で聞かれ、`secretary/agent.md` の `runtime:` に書かれます。決め打ちするときは `hisho init <フォルダ> --runtime codex` のように指定します（`--no-ask` で聞きません）。ほかに、ログオン時の自動起動を登録し（要らなければ `--no-autostart`）、ポートは `--port` で変えられます（既定 8790）。
 
-画面は、この PC の中だけで使う前提です。画面を通じて PC のファイルが読めるため、外に公開するのはセキュリティのリスクが非常に大きいです。
+`hisho status` が「動いている」を返したら、ブラウザで http://127.0.0.1:8790/ を開きます。`hisho status` は、実行体ごとに `使える：…` か `見つからない：…`（入れ方つき）を 1 行ずつ出します。
 
-入れるときの注意：
+**Codex だけ入れた場合：** 上の①で `codex` を入れてサインインし、②のあと `hisho init <フォルダ>` を打てば、使える実行体が Codex だけなので聞かれずに `runtime: codex` が書かれます。そのまま `hisho start`、`hisho status`、画面を開く、と進めます。Codex を選ぶと、次の点が Claude Code と変わります。
 
-- `irm | iex` を禁じる会社では、Release から `install.ps1` を落とし、中を見てから `powershell -ExecutionPolicy Bypass -File install.ps1` で動かします。
-- 入口は `~/.local/bin/hisho` です。Windows は PATH に足します。Mac・Linux は、PATH に無いときに足す 1 行が出るので、自分のシェルの設定に書いてください。
-- プロキシの下では、Windows の入れ役は OS のプロキシ設定を使います。Mac・Linux の入れ役と、bun が依存を取るところ・`hisho update` は、環境変数 `HTTPS_PROXY` を設定してから動かします。
-- ディスクは、版の写し 1 つが約 175MB（bun を含む）で、動いている版と 1 つ前の 2 つまで残すので合計 350MB ほどです（動いている古い版があると、そのぶん一時的に増えます）。
-- Claude Code・Agent SDK は、Anthropic の規約（https://code.claude.com/docs/en/legal-and-compliance）に従って、各自の責任で使います。
+- ワークスペースの入口の `CLAUDE.md` は作られません。
+- ひな形の `model:`（Claude のモデル名）は消えます。
+- 自動メモリの置き場所を実行体に教える設定はありません（Claude Code だけです）。
 
-## 入ると何が入るか
+Claude Code を選んだときは、このワークスペースを Claude Code で一度「信頼」しておいてください（しないと `.claude` の許可が効きません）。Codex・Antigravity でフォルダの信頼の手作業が要るかどうかは、確かめていません（未確認）。
 
-`hisho init` が、ワークスペースにひな形を置きます（まだ無いものだけ。今あるファイルは上書きしません）。あわせて、ログオン時の自動起動を登録し（要らなければ `--no-autostart`）、自動メモリの置き場所を決めます（ポートは `--port`）。秘書に使う実行体（Claude Code・Antigravity・Codex）は、この PC で使えるものが 1 つだけなら聞かずにそれ、複数ならその場で聞いて、`secretary\agent.md` の `runtime:` に書きます（`--runtime <実行体>` で指定、`--no-ask` で聞かない）。すでにある `secretary\agent.md` は触りません。
+## 最初に話しかけること・基本のコマンド
 
+画面のチャットで、秘書に「何をしてほしいか」をそのまま書きます（例：「今週の経費精算の締め切りを TODO に入れて」）。最初は、導入の聞き取り（onboarding）が秘書から始まります。
+
+| コマンド | 働き |
+|---|---|
+| `hisho init [フォルダ]` | ワークスペースにひな形を置く |
+| `hisho start` | 起動する |
+| `hisho stop` | 止める |
+| `hisho status` | 動いているか・使える実行体を見る |
+| `hisho update` | Release から入れ直す（新版は秘書が知らせ、聞いてから入れ替えます） |
+
+そのほかのコマンド（`restart`・`send`・`audit`・`archive`・`uninstall` など）と環境変数は [docs/usage.md](docs/usage.md) にあります。
+
+## 全体像
+
+```mermaid
+flowchart TB
+  YOU(["あなた"]) <--> UI["画面（チャット・TODO）"]
+  UI <--> SEC["秘書"]
+  SEC --> AG1["エージェント A<br/>（1 人 1 会話）"]
+  SEC --> AG2["エージェント B<br/>（1 人 1 会話）"]
+  ARC[("保存庫<br/>読む先：GitHub・チャット・メール")] -->|新着を知らせる| SEC
+  CLK["時計（リマインド）"] -->|時刻に会話へ届ける| SEC
+  SEC --- RT["実行体<br/>Claude Code / Codex / Antigravity"]
+  AG1 --- RT
+  AG2 --- RT
 ```
-<ワークスペース>\
-├─ CLAUDE.md      Claude Code の入口。書き足しはここ
-├─ .hisho\        共通の決まり（起動のたびに書き直される）
-├─ .claude\       全員共通の設定とスキル
-├─ .mcp.json      全員共通の MCP（任意）
-├─ secretary\     秘書（agent.md・settings.json・desk\・work\）
-├─ agents\        秘書が増やしたエージェント（1 フォルダ 1 人）
-├─ memory\        自動メモリ
-├─ receivers\     保存庫の受信の部品（自分で足す）
-└─ data\          エンジンの記録（設定・ログ・控え）
-```
 
-`secretary\desk\` に、チャット・TODO・作業が入ります。ワークスペースの場所は、`--workspace <dir>` → 環境変数 `HISHO_WORKSPACE` → `hisho init` が覚えた場所、の順で決まります。エンジンの記録は `<ワークスペース>/data/` にあります。
+あなたは画面で秘書と話し、秘書が必要に応じてエージェントを増やします。エージェントはそれぞれ 1 本の会話を持ちます。保存庫が読む先（GitHub・チャット・メール）の新着を秘書に知らせ、時計が時刻にリマインドを会話へ届けます。各会話は、Claude Code・Codex・Antigravity のどれで動かすかを選びます。
 
-エンジンの本体はワークスペースに入らず、外の家（`%LOCALAPPDATA%\hisho`。Mac・Linux は `~/.local/share/hisho`）に版として入ります。家には、版の写し（`versions\`）・リマインドの表（`clock\`）・保存庫（`chat-archive\`）も置きます。
+秘書の目的は、あなたの仕事を減らすことです。元の言葉を落とさず、できるところまで進めておすすめを付け、あなたには判断と承認だけを残します。
 
-更新で入れ替わるのは版と `.hisho\` だけです。書き足し（`CLAUDE.md`・`secretary\agent.md`）と記録（`secretary\desk\`・`memory\`）はあなたのもので、更新でも外しても消しません。
+## 安全上の注意
 
-## できること
+画面は、この PC の中だけで使う前提です（待ち受けは `127.0.0.1`）。画面を通じて PC のファイルが読めるため、外に公開するのはセキュリティのリスクが非常に大きいです。
 
-- 秘書と話す。画面のチャットがあなたとの接点で、返事・報告・相談はそこに来ます。秘書は TODO（あなたのボール）と作業（秘書の手元）を常に最新に保ち、TODO の変化は画面の一覧で確かめられます。
-- 仕事を配る。秘書は自分では手を動かさず、仕事のエージェントか使い捨てのサブエージェントに渡します。エージェントは `agents\<名前>\` に 1 人 1 フォルダで、それぞれ 1 本の会話を持ちます。足りなければ秘書が自分で立てます。
-- いろいろなアプリを見張らせる。チャットの保存庫が、読む先（チャット・メール・予定表・GitHub の通知など）の新着をあなたの PC の DB に貯め、サーバーが 1 分ごとに見て秘書に知らせます。あなたの名前が出た新着・あなたが送った新着・指定した場所・レビュー依頼はすぐ、ほかは平日の昼 15 分ごと・夜と休み 60 分ごとにまとめて届きます。読むだけで、送信・リアクション・既読は付けません。
-- 読む先を足す。同梱は GitHub（`gh` の通知）と WebSocket の見本だけです。Teams・Slack などは `receivers\adapters\<名前>\index.ts` に部品を置いて足します。貯めた本文は外のサービスに送らず、検索（`archive_search`）も PC の中で済みます。
-- GitHub の Issue・PR を見張らせる。道具 `github-watch` の `gh-watch` が、あなたのコメント・承認・マージを裏で待ち、変化を拾ってエージェントに返します。「やったら知らせて」と頼まなくて済みます。
-- 資料の案を画像で見比べる。道具 `render` の `render` が、この PC の HTML を指定した幅で撮って PNG にします。資料の案を並べて選んでもらうとき、ブラウザで開いた絵をそのまま使えます。
-- 思い出させる。リマインド（`remind_*`）と休みの日（`offday_*`）は、サーバーが 1 分ごとに見て会話へ届けます。「30 分後に」「平日 9 時に」のような待つ・間隔の合図も、ここで受けます。
-- 通知を止める。業務外の間は、画面の札か秘書の `work_set` でチャットの通知を止めます（書き込みは止めません。`urgent` は通ります）。
-- 決まりを書き換える。共通の決まり（`.hisho\`）は更新で入れ替わり、書き足し（`CLAUDE.md`・`secretary\agent.md`）は残ります。道具は `agent.md` の `tools:` でエージェントごとに選びます。仕事の束は `pj:`（PJ ラベル）でそろえられ、エージェントの一覧がその札ごとにまとまります（付け替えは会話の画面から）。
-- 組み込みのスキルに任せる。導入の聞き取り（onboarding）、予定の調整（scheduling）、秘書の見直し（checkups）、エージェントを立てる・しまう（agents）、人と場の知識（knowledge）、資料づくり（deck-making）、受信の部品（receivers）、人に送る文を書く（writing）、レビューと試験（review-and-test）、メール・チャット・文字起こしを読む（sources）の 10 つです。
+## もっと知りたいとき
 
-## 考え方
-
-- 秘書の目的は、あなたの仕事を減らすこと。渡す情報は具体的に、読む負担がいちばん小さい形にします。だから秘書は手を動かさず、配る・決める・聞くだけをします。
-- 元の言葉を落とさない。依頼が要約や言い換えで消えるのを、注意ではなく仕組みで防ぎます（人に頼むときは、元の言葉と元の場所が必須です）。
-- 0 から決めさせない。できるところまで進めておすすめを付け、あなたには判断と承認だけを残します。
-- 本体は触れず、版で入れ替わる。写したもの・設定はあなたのものです。保存庫は読むだけで、貯めた本文を外に送りません。
-
-## 詳しく
-
-- コマンド、更新と戻し、データの置き場所、外す、カスタマイズ、道具の選び方、Microsoft 365：[docs/usage.md](docs/usage.md)
-- 設計：[docs/design.md](docs/design.md)
-- 保存庫の最初にやること・異常の手順・リスク：[engine/lib/archive/README.md](engine/lib/archive/README.md)
-- 作り手（版の上げ方・deploy・試験）：[docs/development.md](docs/development.md)
+| 知りたいこと | 行き先 |
+|---|---|
+| 導入の詳細（プロキシ・PATH・自動起動・外す） | [docs/install.md](docs/install.md) |
+| 実行体の選び方・入れ方・見つからないとき | [docs/runtimes.md](docs/runtimes.md) |
+| 日常の使い方（コマンド・画面・更新と戻し） | [docs/usage.md](docs/usage.md) |
+| カスタマイズ（決まり・スキル・道具・保存庫に読む先を足す） | [docs/customize.md](docs/customize.md) |
+| 仕組み（会話・机・版の入れ替わり） | [docs/how-it-works.md](docs/how-it-works.md) |
+| 保存庫の最初にやること・異常の手順 | [engine/lib/archive/README.md](engine/lib/archive/README.md) |
+| 作り手向け（版の上げ方・試験・設計） | [docs/dev/README.md](docs/dev/README.md) |
 
 ## ライセンス
 
