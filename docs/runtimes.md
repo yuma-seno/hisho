@@ -107,9 +107,9 @@ flowchart TD
   Q -- 渡さない --> N{"使える実行体の数"}
   N -- 0 --> Z["決めずに進み、<br/>見つからない旨を出す"]
   N -- 1 --> ONE["それを書く（聞かない）"]
-  N -- 複数 --> T{"聞けるか<br/>（端末で、--no-ask でない）"}
-  T -- はい --> ASK["番号で聞く<br/>（空 Enter は先頭の候補）"]
-  T -- いいえ --> DEF{"claude-code が<br/>使えるか"}
+  N -- 複数 --> T{"--no-ask を付けたか"}
+  T -- 付けていない --> ASK["番号で聞く<br/>（端末でなければ答えは空として扱い、<br/>使える先頭の実行体になる）"]
+  T -- 付けた --> DEF{"claude-code が<br/>使えるか"}
   DEF -- 使える --> CC["claude-code を書く"]
   DEF -- 使えない --> Z
   W --> R["secretary/agent.md の runtime:"]
@@ -119,14 +119,14 @@ flowchart TD
   K --> R
 ```
 
-*図の説明：`hisho init` が秘書の実行体を決める流れ。agent.md の有無、`--runtime` の指定、使える数、聞けるかどうかで分かれ、`runtime:` に書かれる。*
+*図の説明：`hisho init` が秘書の実行体を決める流れ。agent.md の有無、`--runtime` の指定、使える数、`--no-ask` の有無で分かれ、`runtime:` に書かれる。*
 
 文章で書くと、次のとおりです。
 
 1. `secretary/agent.md` がすでにあれば、書いてある `runtime:` を使います。聞きません。
 2. `--runtime` を渡したときは、その実行体が使えれば書きます。使えなければエラーで止まります（入っていない名前を書くと秘書が動かないためです）。
-3. 渡さないときは、使える実行体の数で決まります。1 つならそれです。複数なら、端末では番号で聞きます（空のまま Enter なら、使える先頭のものです。順は Claude Code・Antigravity・Codex）。端末でないとき・`--no-ask` のときは、`claude-code` が使えればそれです。
-4. 1 つも使えないとき、複数あって `claude-code` が使えないのに聞かないときは、`runtime:` を決めずに進みます。`runtime:` が無い秘書は `claude-code` で動くので、そのままでは動きません。見つからない旨の行が出るので、`--runtime` で選ぶか、端末で `hisho init` を打ち直します。
+3. 渡さないときは、使える実行体の数で決まります。1 つならそれです。複数で `--no-ask` を付けていなければ、端末では番号で聞きます（空のまま Enter なら、使える先頭のものです。順は Claude Code・Antigravity・Codex）。端末でない所（パイプや CI）では聞かずに答えが空として扱われ、同じく使える先頭の実行体が書かれます。`--no-ask` を付けたときだけ、聞かずに `claude-code` が使えればそれを書きます。
+4. 1 つも使えないとき、複数あって `--no-ask` を付け、`claude-code` が使えないときは、`runtime:` を決めずに進みます。`runtime:` が無い秘書は `claude-code` で動くので、そのままでは動きません。見つからない旨の行が出るので、`--runtime` で選ぶか、`--no-ask` なしで `hisho init` を打ち直します。
 
 **後から変える**：`secretary/agent.md`（またはエージェントの `agents/<名前>/agent.md`）の先頭の `runtime:` を書き換えます。`init` は既にある `agent.md` を書き換えないので、自分で直します。Claude Code から変えるときは、ひな形の `model:`（Claude の名前）も消してください。Codex は `-m`、Antigravity は `--model` に値をそのまま渡します。`CLAUDE.md` が既にあっても、Claude Code 以外の秘書は読みません。
 
