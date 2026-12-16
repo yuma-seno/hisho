@@ -1,4 +1,4 @@
-// タスクトレイのアイコン（Windows・Mac・Linux。npm の systray2）。見守り役が起こし、見守り役が終わると消える。設計は design.md の「見守り役」。
+// タスクトレイのアイコン（Windows・Mac・Linux。npm の systray2）。見守り役が起こし、見守り役が終わると消える。設計は docs/dev/design.md の「見守り役」。
 // - この tray.ts は、頼みを受けて動かす側：メニューの操作（頼みのファイルを置く・消す）・アイコンの書き出し・サーバーからの読み取り・状態の持ち方。
 //   メニューの中身は tray-menu.ts（純粋）、systray2 に出す部分は tray-systray.ts（backend）。
 // - アイコンの右下の印で、サーバーの状態を見せる（動作中・一時停止・起こし直し中・落ちた。絵は tray-icon.ts が描く）。

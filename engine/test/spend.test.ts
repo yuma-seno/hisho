@@ -57,7 +57,7 @@ describe("使用量の控え（recordUsage）", () => {
   });
 
   // 実機の Antigravity（agy 1.5.30）で測った形：result.usage は会話ごとの累計で、プロセスを閉じて `--conversation` で再開しても続きから増える
-  // （4 ターンで 400/800/1200/1600。docs/antigravity-verification.md の確認 9）。再開を挟んでも、足すのは増えた分だけ
+  // （4 ターンで 400/800/1200/1600。docs/dev/verification/antigravity.md の確認 9）。再開を挟んでも、足すのは増えた分だけ
   test("Antigravity の累計（会話ごと・再開しても続く）でも、足すのは増えた分だけ", () => {
     S._reset();
     const agy = (input: number) => ({ cumulative: true, byModel: { antigravity: { input, output: input / 20, cacheRead: input * 2, cacheWrite: 0 } } });

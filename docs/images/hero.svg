@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" role="img" aria-label="hisho：秘書と、秘書が増やすエージェント">
+  <title>hisho：秘書と、秘書が増やすエージェント</title>
+  <rect width="1280" height="400" fill="#1b1b1f"/>
+  <!-- wordmark "hisho": letters are paths so no font is needed -->
+  <g fill="none" stroke="#f7f7f5" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M80 110 V250 M80 200 Q80 170 115 170 Q150 170 150 205 V250"/>
+    <path d="M190 170 V250"/>
+    <path d="M290 190 Q282 170 258 170 Q232 170 232 195 Q232 210 260 210 Q290 214 290 232 Q290 250 262 250 Q238 250 230 230"/>
+    <path d="M330 110 V250 M330 200 Q330 170 365 170 Q400 170 400 205 V250"/>
+    <ellipse cx="470" cy="210" rx="38" ry="40"/>
+  </g>
+  <circle cx="190" cy="126" r="9" fill="#f7f7f5"/>
+  <text x="80" y="316" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#c9c9d0">Your secretary, and the agents it raises.</text>
+  <!-- secretary (accent) with three agents, one conversation each -->
+  <g fill="none" stroke="#f7f7f5" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M936 206 L856 276 M960 214 V276 M984 206 L1064 276"/>
+    <circle cx="840" cy="304" r="32"/>
+    <circle cx="960" cy="304" r="32"/>
+    <circle cx="1080" cy="304" r="32"/>
+  </g>
+  <circle cx="960" cy="160" r="56" fill="#f0a63a"/>
+</svg>

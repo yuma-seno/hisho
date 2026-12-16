@@ -183,10 +183,10 @@ describe("画面の部品と色（style.css・changes.js）", () => {
     expect(DESC_CSS, "狭い画面は1列").toMatch(/@media \(max-width: 480px\) \{ \.desc \.desc-grid \{ grid-template-columns: 1fr; \} \}/);
   });
 
-  test("通す class は、決まりの文（秘書の指示と docs/design.md）がすべて名指ししている（部品を足したら書き足す）", () => {
+  test("通す class は、決まりの文（秘書の指示と docs/dev/design.md）がすべて名指ししている（部品を足したら書き足す）", () => {
     const rule = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8");
-    const doc = readFileSync(new URL("../../docs/design.md", import.meta.url), "utf8");
-    for (const [name, text] of [["base/common/secretary.md", rule], ["docs/design.md", doc]] as const) {
+    const doc = readFileSync(new URL("../../docs/dev/design.md", import.meta.url), "utf8");
+    for (const [name, text] of [["base/common/secretary.md", rule], ["docs/dev/design.md", doc]] as const) {
       for (const c of DESC_CLASSES) expect(text, `${name} が ${c} を挙げていない`).toContain(c);
     }
   });

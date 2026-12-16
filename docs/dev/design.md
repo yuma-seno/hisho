@@ -11,8 +11,8 @@
 ```
 <ワークスペース>\
 ├─ .hisho\                 エンジンが起動のたびに上書きする共通の決まり（base/ の写し）：AGENTS.md（道具に依らない本文）・claude-code.md（中立の語と道具の対応表）
-├─ CLAUDE.md               Claude Code の入口（`@.hisho/AGENTS.md` と `@.hisho/claude-code.md` の 2 行＋書き足し。利用者のもの）
-├─ .claude\                全員共通の設定・スキル（Claude Code がプロジェクトとして読む）
+├─ CLAUDE.md               Claude Code の入口（秘書が `claude-code` のときだけ。`@.hisho/AGENTS.md` と `@.hisho/claude-code.md` の 2 行＋書き足し。利用者のもの）
+├─ .claude\                全員共通の設定・スキル（Claude Code 用。Claude Code がプロジェクトとして読む）
 ├─ .mcp.json               全員共通の MCP（任意）
 ├─ secretary\              秘書
 │  ├─ agent.md             定義
@@ -32,7 +32,7 @@
 ```
 
 - ワークスペースの中にエンジンのコードは置かない（`receivers\.core` はエンジンへのジャンクションで、中身は版のフォルダ）。作り直しても `data\` は消えない。
-- 作業フォルダは全員ワークスペースのルート。共通の `CLAUDE.md`（`@.hisho/AGENTS.md` で本文を、`@.hisho/claude-code.md` で対応表を取り込む）・`.claude\`・`.mcp.json` はプロジェクトとして読まれる。ワークスペースは、Claude Code で一度「信頼」しておく（しないと `.claude\settings.json` の許可が無視される）。
+- 作業フォルダは全員ワークスペースのルート。共通の `CLAUDE.md`（`@.hisho/AGENTS.md` で本文を、`@.hisho/claude-code.md` で対応表を取り込む）・`.claude\`・`.mcp.json` はプロジェクトとして読まれる。以上は Claude Code を使うときの読まれ方で、codex・agy の読み方は 3 章の「Antigravity・Codex の道具と `skipPermissions`」にある。ワークスペースは、Claude Code で一度「信頼」しておく（しないと `.claude\settings.json` の許可が無視される）。
 - エージェントのフォルダには `.claude`・`CLAUDE.md`・`AGENTS.md`（決まりの本文）を置かない。Claude Code は、触ったファイルのあるフォルダの `.claude`（スキル）と `CLAUDE.md` を自動で拾うため、秘書がエージェントのフォルダを触ると、そのエージェントのスキル・きまりが秘書に混ざる。エージェントごとの設定・スキルは、エンジンがそのエージェントにだけ渡す（3 章）。
 - エージェント名は `^[a-z][a-z0-9-]*$`。`_` で始まるフォルダは読まない。
 
@@ -54,7 +54,7 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
 
 どちらも「本体は触れず、版で入れ替わる。写したもの・設定はあなたのもの」の形。入れ方は根の `README.md`、更新・戻し方は `docs/usage.md`。
 
-- **hisho**：GitHub の Release の資産で配る（`hisho.tar.gz`＝入れた後に使うものだけを固めたもの（一覧は `dev/release/pack.ts` の 1 か所）・入れ役 `install.ps1`・`install.sh`。ビルドはしない。npm には出さない）。根の `package.json` が 1 つで、`engine\`・`tools\`・`base\`・`install\` を載せる。版は `package.json` の `version` だけで、作り手が PR で上げると、Atomaton の deploy（`.github/atomaton/config.yaml`）がタグ `v<版>` と Release を作る（作り手の手順は `docs/development.md`）。利用者の手元では、入れ役が `hisho.tar.gz` を落とし、`bun.lock` の版の bun を取って（sha512 を確かめる）、`install\setup.ts` で版のフォルダを作る（下の「版の写し・更新・戻し」）。node・npm・git は要らない。入口 `~/.local/bin/hisho`（Windows は `hisho.cmd` も）は、`<家>\current\bin\bun(.exe)` で `<家>\current\install\hisho.cjs` を動かし、それが `engine\main.ts` を動かす。exe は作らない。Claude Code は抱えず、利用者の `claude` を使う（`driver.ts` はいつも `findClaude()`。環境変数 `HISHO_CLAUDE` があればその場所の `claude.exe`・`cli.js`、なければ PATH の `claude`。SDK 同梱の exe には落ちない。依存は `--omit=optional --ignore-scripts` で入れるので、SDK が抱える exe は入らない）。見つからなければ、`preflight` が配達の前で止め、届け物は捨てずに持つ（`Sess.blocked`。見つかったら `reopenBlocked` が起こす）。[異常]（`alerts` の `claude:missing`）を、起動時と毎分の見回りで上げ下げする（`startup-check.ts` の `watchClaude`。入れ方は `claude-path.ts` の HINT）。あわせて起動時に `claude --version` を 1 回だけ確かめ、SDK の組（SDK の `package.json` の `claudeCodeVersion`）より古ければ知らせる（止めない）。道具（`gh-watch`）の bin は、版の写しの `bin\bun(.exe)` があればそれ、なければ PATH の `bun`（リポジトリから動かすとき）で動く。
+- **hisho**：GitHub の Release の資産で配る（`hisho.tar.gz`＝入れた後に使うものだけを固めたもの（一覧は `dev/release/pack.ts` の 1 か所）・入れ役 `install.ps1`・`install.sh`。ビルドはしない。npm には出さない）。根の `package.json` が 1 つで、`engine\`・`tools\`・`base\`・`install\` を載せる。版は `package.json` の `version` だけで、作り手が PR で上げると、Atomaton の deploy（`.github/atomaton/config.yaml`）がタグ `v<版>` と Release を作る（作り手の手順は `docs/dev/release.md`）。利用者の手元では、入れ役が `hisho.tar.gz` を落とし、`bun.lock` の版の bun を取って（sha512 を確かめる）、`install\setup.ts` で版のフォルダを作る（下の「版の写し・更新・戻し」）。node・npm・git は要らない。入口 `~/.local/bin/hisho`（Windows は `hisho.cmd` も）は、`<家>\current\bin\bun(.exe)` で `<家>\current\install\hisho.cjs` を動かし、それが `engine\main.ts` を動かす。exe は作らない。Claude Code は抱えず、利用者の `claude` を使う（`driver.ts` はいつも `findClaude()`。環境変数 `HISHO_CLAUDE` があればその場所の `claude.exe`・`cli.js`、なければ PATH の `claude`。SDK 同梱の exe には落ちない。依存は `--omit=optional --ignore-scripts` で入れるので、SDK が抱える exe は入らない）。見つからなければ、`preflight` が配達の前で止め、届け物は捨てずに持つ（`Sess.blocked`。見つかったら `reopenBlocked` が起こす）。[異常]（`alerts` の `claude:missing`）を、起動時と毎分の見回りで上げ下げする（`startup-check.ts` の `watchClaude`。入れ方は `claude-path.ts` の HINT）。あわせて起動時に `claude --version` を 1 回だけ確かめ、SDK の組（SDK の `package.json` の `claudeCodeVersion`）より古ければ知らせる（止めない）。道具（`gh-watch`）の bin は、版の写しの `bin\bun(.exe)` があればそれ、なければ PATH の `bun`（リポジトリから動かすとき）で動く。
 - **ひな形**（`engine\template\`）：`hisho init [dir]` が、ワークスペースにないファイルだけを置く（今あるものは上書きしない。ひな形と違えば知らせる）。ひな形は層に分けて持つ：`common\`（道具に依らない：`secretary\agent.md`＝設定と書き足しの所だけ）、`claude-code\`（Claude Code 用：入口の `CLAUDE.md`）、`claude-code-<OS>\`（その OS でだけ置くもの。今は `claude-code-win32\secretary\{settings.json,.mcp.json}`）。実行体の層は、秘書の `runtime:` がその実行体のときだけ選ぶ（`claude-code\` の層を置くのは、秘書が claude-code のときだけ。層を持たない実行体＝今の `codex`・`antigravity` は `common\` だけ）。層は重ならない（置き先の名前が重なれば、init は何も置かずに止まる）。組み込みのスキルはひな形に置かず、版のフォルダの `base\claude-code\plugins\hisho\skills\`（全員：`hisho:deck-making`・`hisho:receivers`・`hisho:writing`・`hisho:review-and-test`・`hisho:sources`）と `plugins\hisho-secretary\skills\`（秘書だけ：`hisho-secretary:onboarding`・`hisho-secretary:scheduling`・`hisho-secretary:checkups`・`hisho-secretary:agents`・`hisho-secretary:knowledge`）から、会話ごとにプラグインとして渡す（`lib/app/tool-kits.ts`）。版の写しの中なので更新のたびに入れ替わり、ワークスペースには置かない。直したいときは、ワークスペースの `skills-add\<プラグイン名>\<スキル名>\` に `before.md`・`after.md` を置く（起動のたびに、組み込みのスキルを写して前後に差し込み、`.hisho\plugins\<プラグイン名>\` をプラグインとして渡す。`lib/boot/skill-adds.ts`。フォルダ名がプラグイン名になるので、名前は変えない）。決まりの本文と合成したスキルは、`<!-- if:条件 -->`〜`<!-- /if:条件 -->` で囲んだ段を、OS（`win32`・`darwin`・`linux`）と使っている機能（`archive`＝保存庫の設定がある・`receivers`＝受信の部品がある）で外して書く（`lib/core/sections.ts`。入れ子はできず、知らない条件名は誤り）。OS は init を動かしたときに選ぶ（引数で差し替えられる）。リポジトリの中のファイルは全部 `.tmpl` で終わる名前にし（リポジトリで Claude Code を使う人にきまりとして読まれないため）、置くときに `.tmpl` を外す。決まりの本文は、ひな形ではなくエンジンの `base\`（`common\AGENTS.md`・`common\secretary.md`・`claude-code\claude-code.md`）に持ち、起動のたびと init のとき、ワークスペースの `.hisho\AGENTS.md`・`.hisho\claude-code.md` へ、中身が違うときだけ（tmp に書いて rename）書く（1 行目に「上書きされる。書き足しは CLAUDE.md へ」）。秘書の本文は `base\common\secretary.md` ＋ `secretary\agent.md` の本文（利用者の書き足しが後ろ。先頭の設定は `secretary\agent.md`）で、base が変われば定義の変更として本人に知らせる。`CLAUDE.md` に `@.hisho/AGENTS.md` の行が無い（古い全文のもの）・あるのに本文が無い状態は、init とサーバーの起動で確かめ（claude-code を使うワークスペースでだけ。ほかの実行体は `CLAUDE.md` を読まない）、server.log と秘書への知らせに出す。置いたときの写しは `data\template-base\<版>-<中身の短いハッシュ>\`（層の名前を外し、`.tmpl` の名前のまま。版を上げなくても、ひな形の中身が変われば別の場所になる）。
 - **`hisho init`** の流れ：ひな形を置く（置いたばかりの `secretary\agent.md` に、秘書の実行体を `runtime:` として書く。使える実行体が 1 つならそれ、複数なら聞く。Claude Code 以外を選んだときは、ひな形の `model:`（Claude Code の名前）は消す（codex は `-m`、agy は `--model` にそのまま渡すので、残すと起動しない）。`--runtime <実行体>` で指定・`--no-ask` で聞かない。既にある `agent.md` は触らない）→ `data\config.json` に port（既定 8790。許可するホスト名 `allowHosts` も）→ 場所を覚える → 自動メモリ（3 章）→ 自動起動（8 章。`--no-autostart` で省く）。ワークスペースの場所は `--workspace <dir>` → `HISHO_WORKSPACE` → 覚えた場所の順で決まる。
 - **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`。この PC の HTML を PNG に撮る）。hisho と一緒に入る（別に入れる手順はない）。リマインド・休みの日・保存庫は、道具ではなくエンジンが持つ（ツール `remind_*`・`offday_*`・`archive_search`）。
@@ -102,6 +102,8 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
 
 ## 3. 設定・スキル・プラグイン・MCP・メモリ
 
+次の表は Claude Code の読み方。codex・agy の道具・許可の渡し方は、表のあとの「Antigravity（`agy`）・Codex（`codex`）の道具と `skipPermissions`」にある。
+
 | 段 | 置き場所 | 読ませ方 |
 |---|---|---|
 | ホーム | `~/.claude\settings.json`・`skills\`・`CLAUDE.md`・プラグイン・`~/.claude.json` の MCP | 普段どおり読まれる（`settingSources: ["user", "project", "local"]`） |
@@ -123,21 +125,16 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
 
 ### Antigravity（`agy`）・Codex（`codex`）の道具と `skipPermissions`
 
-Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef`）はプロセスを越えて渡す（`lib/mcp/endpoint.ts`・`lib/mcp/bridge.ts`）。
-どちらの実行体にどの口で渡すかは `lib/app/tool-kits.ts` の `toolRouteOf` が決める（Claude Code は plugin、この 2 つは MCP ブリッジ）。
+Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef`）はプロセスを越えて渡す（`lib/mcp/endpoint.ts`）。
+どちらの実行体にどの口で渡すかは `lib/app/tool-kits.ts` の `toolRouteOf` が決める（Claude Code は plugin、この 2 つは ACP の `mcpServers`）。
 
-- 会話を起こすたびに、エンジンがランダムなトークン付きの端点を `127.0.0.1` に立て、控え（`<hisho の家>/mcp/<ワークスペースの印>/<エージェント>.json`）に「トークン → エージェント」を書く。エンジンを起こし直すと控えを捨てて作り直す（古いトークンは通らない）。
-- 相手が stdio で起こす橋（`bun engine/main.ts mcp-bridge`）は、その控えのトークンを付けて端点に `tools/list`・`tools/call` を回し、答えを MCP の形にして返すだけ。道具の一覧は、その会話に渡した `ToolDef`（`toolsFor(ctx, withDesk)`。机の道具を持つのは秘書だけ）そのもの。
-- 橋も相手もエージェント名を名乗らない。エンジンはトークンから会話を引くので、名前を書けば別の会話の道具に届く形にはなっていない。
-- `agy` は橋の起動コマンドを global の `mcp_config.json` に 1 回書いて受け取る（antigravity の会話を起こすときだけ書く。codex の会話は agy の設定に触らない）。`codex` は設定を `~/.codex/config.toml` に置くのが本則だが、控えは会話ごとに作り直すので、利用者の設定は触らず起動引数（`-c mcp_servers.hisho-bridge.…`）でそのプロセスにだけ渡す。`codex exec` には承認を聞く相手がいないので、`default_tools_approval_mode = "approve"` を付ける（agy の `permissions.allow` の `mcp(hisho-bridge/*)` と同じ理由）。
-- Codex は、橋が MCP の `instructions` として返す道具の使い方（`toolInstructions`）を読む（公式 docs の Model Context Protocol）。agy は、それが見せるか分からないので本文の前置きで届けている。
-- エージェントの役目（会話の最初に渡す定義の本文）と道具の使い方は、agy に渡す口が無い（system prompt の指定が無く、MCP の `instructions` をモデルが見せるかも分かっていない）。会話の本文だけが確実に届くので、新しい会話の 1 通目に前置きして届ける（`--conversation` で続きを開くときは、前の会話で届いているので前置きしない）。
-- 登録は global（`~/.gemini/config/mcp_config.json`）だけが効く（workspace の `.agents/mcp_config.json` は効かない）。`mcpServers` の `hisho-bridge` を、antigravity の会話を最初に起こすときに冪等に書く。利用者が自分で入れた項目とほかのキーは触らない。起動コマンドは、版の写しから動いているときは `<hisho の家>/current` を指す（版で変わらない）ので、版を上げても登録を書き直さなくてよい。
-- `agy` の MCP の道具は既定が Ask で、headless では承認できない。登録と同じく、antigravity の会話を最初に起こすときに `~/.gemini/antigravity-cli/settings.json` へ、次の 2 つを**同じ 1 回の書き換え**で冪等に書く（どちらも無ければ作り、利用者の項目・ほかのキー・字下げはそのまま。同じ中身なら書かない。読めないファイル・形の違うキーは触らず、理由を記録に残す。片方が読めない形なら、同じ 1 回なので両方とも書かない）。`permissions` は全プロジェクト共通の 1 本、`trustedWorkspaces` は配列。
-  - `permissions.allow` に `mcp(hisho-bridge/*)` の 1 本。許可の一覧は `agy` のものだが、この 1 本が無いと道具は一覧に見えるのに 1 つも呼べないので、hisho がこの 1 本だけは足す（`permissions.deny` は書かない）。
-  - `trustedWorkspaces` に、agy を起こすワークスペース（`ROOT`）の**親フォルダ**。agy の trust の単位が親フォルダで、これが無いと trust 未決のまま手動の承認を求められ、headless では会話そのものが始まらない（#269・#278）。ワークスペースそのものは足さない。
-- 定義（`agent.md`）に `skipPermissions: true` を書くと `--dangerously-skip-permissions` を渡す（既定では渡さない）。`agy` の `permissions.deny` はこのフラグに勝たないので、このとき**hisho の家（`hishoHome`）への書き込みを断る制約は効かない**。
-- `agy` の子（サブエージェント）は、親の許可の範囲（端末コマンドの前置き・`read_file`・`write_file` のパス）と sandbox の設定を継承する（agy の docs: Subagents の Permissions and configuration inheritance の記載）。規則に当たらない道具の承認は画面へ上げる作りで、headless には上げる先が無い。ただし **MCP の許可規則（`mcp(hisho-bridge/*)`）が子に届くかは docs が挙げておらず、未確認**（#296。実機では `antigravity-verification.md` の確認 7）。hisho 側で確実にできるのは、会話を起こす前に global の設定を書き終えておくことまで。
+- 会話を起こすたびに、エンジンが `127.0.0.1` の端点に、その会話だけの経路（URL の鍵 `/mcp/<鍵>` とランダムな Bearer トークン）を開く（`McpEndpoint.open`）。経路はメモリ上にだけあり、ファイルには書かない。会話を閉じると経路も閉じる。
+- 経路の情報は、ACP の `session/new`・`session/resume` の `mcpServers`（`type: "http"`、`Authorization: Bearer …` 付き）としてそのまま相手に渡す。道具の一覧は、その会話に渡した `ToolDef`（`toolsFor(ctx, withDesk)`。机の道具を持つのは秘書だけ）そのもの。
+- 相手もエージェント名を名乗らない。エンジンは鍵とトークンから会話を引くので、名前を書けば別の会話の道具に届く形にはなっていない。
+- `agy` も `codex` も、相手の設定ファイル（`~/.gemini/` や `~/.codex/config.toml` など）には触らない。道具の渡し方は上の `mcpServers` だけ。
+- 道具の使い方（`toolInstructions`）は、端点が MCP の `instructions` として返す。
+- エージェントの役目（定義の本文）は、`session/new` の system prompt の追記として渡す（agy は `_meta.antigravity.systemPrompt.append`、codex は `systemPrompt`（`mode: "append"`））。
+- 定義（`agent.md`）に `skipPermissions: true` を書くと、agy に `--dangerously-skip-permissions` を渡す（既定では渡さない）。
 
 ## 4. session.json（サーバーが書く）
 
@@ -161,7 +158,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
 - `busy`：作業中だったか。次の起動で「続きをやる」を届ける。
 - `tasks`：裏の処理。サーバーが落ちたら消えたと知らせる。
 - サーバーが起動したら、秘書に「会話が閉じて見張りも消えていることがある。list_agents で閉じているものを確かめ、見張りが要るものには send で見張りを張り直すよう頼む」を届ける（`lib/boot/server.ts`）。閉じていた会話は、話しかけられるまで起きないため。どれが見張り役かはサーバーは持たない（定義に「常駐」を持たせない）。
-- `pid`：Claude Code のプロセス番号。次の起動で、前のサーバーが残したものを止める（コマンドラインに会話 ID があるものだけ）。
+- `pid`：実行体（Claude Code・Antigravity・Codex）のプロセス番号。次の起動で、前のサーバーが残したものを止める（コマンドラインに会話 ID があるものだけ）。
 - しまわれた（フォルダごと移された）エージェントの `session.json` は書かない（フォルダを作り直さない）。移った先（`agents\_retired\<名前>\session.json`）からは、届け途中・作業中の控えを外す（送り主には知らせ済み。戻したあとに届け直さない）。サーバーが止まっている間にしまわれたものは、次の起動で送り主に知らせてから外す。
 - `retiredAt`：しまわれた時刻。しまわれたのをサーバーが見つけたときに、移った先の控えに書く（画面の「しまったもの」に出す）。移った先の控えが別の会話のもの（前にしまった同じ名前のフォルダが残っている）なら書かない。戻したら外す（サーバーが止まっている間に戻したものは、起動時に外す）。ないもの（サーバーが止まっている間にしまった・この版より前）は、控えかフォルダの更新時刻で代える（起動時の片付けで控えを書き直すときは、その更新時刻を先に書いておく）。
 - しまわれたエージェントの名前を出すときは、控えを手元に持たずに読む（持つと、戻したときに空の控えで上書きして、会話 ID が消える）。
@@ -170,7 +167,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
 
 ## 5. プロセス
 
-会話 1 本の Claude Code と、それが起こしたもの（裏の処理・MCP など）を、まとめて止める。止めないと、親が先に終わった裏の処理が残り続ける。
+会話 1 本の実行体と、それが起こしたもの（裏の処理・MCP など）を、まとめて止める。止めないと、親が先に終わった裏の処理が残り続ける。
 
 | | 会話を閉じる | サーバーが落ちる |
 |---|---|---|
@@ -185,7 +182,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
 - `hisho stop`・`hisho restart`・一時停止は `data\` の頼みのファイル（`stop.request`・`restart.request`・`pause.request`）で伝える。会話の中から `hisho restart` しても、頼むだけですぐ戻る。止める頼みは頼んだ側（`stop`）が消す。見守り役は、それがあればサーバーを起こさない（起動の間に頼まれた `stop` を落とさない）。
 - `hisho send <宛先> [本文…]` は、外の道具・端末のスクリプトからエージェントに依頼を送る（`lib/boot/send-cmd.ts`・`lib/app/send-queue.ts`）。サーバーへは HTTP を挟まず、`data\send\` に 1 通 1 ファイル（`{ id, to, body, at }`。名前順が届ける順、書き込みは一時ファイル + rename）を置くだけ。届けるのはサーバーの見回り（`poll`。1.5 秒ごと）で、名前順に読んで消してから `<workspace-message from="外" agent="">` の囲みで渡す（消す前に届けると、途中で落ちたときに二重になる）。止まっている間に置かれたものは、次の起動の見回りで届く。宛先の定義がないもの・読めないファイルは、秘書に知らせて消す。送り主は「外」で、画面からの書き込み（ユーザー本人の言葉）としては届けない（承認にならない）。
 - pid ファイルの番号は、コマンドラインが `hisho run`・`hisho supervise`（実体は `<bun> main.ts run`・`<bun> main.ts supervise`）のときだけ信じる（PC の再起動などで番号が使い回されていても、ほかのプロセスを止めない）。
-- 見守り役は、会話の印・Claude Code の変数を外した環境で起こす（会話の中から `start` しても、会話のプロセスとして止められないように）。
+- 見守り役は、会話の印・実行体が引き継がせる変数を外した環境で起こす（会話の中から `start` しても、会話のプロセスとして止められないように）。
 - 見守り役は、タスクトレイにアイコンを出す（`lib/os/tray/tray.ts`。メニューの中身は `lib/os/tray/menu.ts`、systray2 に出す部分は `lib/os/tray/systray.ts`）。アイコンの右下の印で状態を出す：動作中（緑の ✓）・一時停止（灰の ‖）・起動中と起こし直し中（黄の …）・落ちた（赤の !）。絵は `lib/os/tray/icon.ts` が描いて `data\tray\` に置く（16〜32 の実寸で読めることを確かめた）。
   - メニュー（npm の `systray2`。トレイ用の実行ファイルを同梱。Windows・Mac・Linux とも同じ）：状態の行（押せない。稼働時間も）／エージェントごとの行（押せない。「● 秘書（作業中）」「◎ 裏で処理中」「◆ 返事待ち」「○ 待機中」「－ 休止」。裏の処理（待ち受け）があれば「（裏で処理中・1 件）」「（作業中・裏 2 件）」と件数を添える（説明は画面で見る）。並びは画面と同じで、秘書を名前で上に固定し、区切りのあとに残りを最後に会話が動いた時刻の新しい順。10 秒ごとに `/api/sessions` から読み直す。止まっている間は全員「休止」）／画面を開く・ログを開く（文字のファイルとして：Windows はメモ帳、Mac は `open -t`、Linux は `xdg-open`）・ワークスペースのフォルダを開く／一時停止・再開・起こし直す・終了。一時停止・起こし直す・終了は、`stop`・`restart` と同じく頼みのファイルを置くだけ。止まっている間は、画面を開くものは押せない。
   - systray2 は作ったあとに項目を足せないので、エージェントの行は固定の 2 つと残りの 40 の枠を作っておき、使わない枠は隠す。アイコンは状態が変わったら差し替える（Windows は .ico、Mac・Linux は PNG）。
@@ -316,7 +313,7 @@ TODO の説明（`body`）は HTML で書き、図は inline の `svg` で描く
 
 ## 8. 自動起動
 
-ログオンしたときに `hisho start --workspace <ワークスペース>` を動かす（PC の起動時ではない。サーバーはその人の Claude Code のログインで動くため）。`hisho init` が登録する（`--no-autostart` で省く）。実装は `engine/lib/os/autostart.ts`（OS を選ぶだけ）と `engine/lib/os/autostart/` の OS ごとのファイル（`win32.ts`・`darwin.ts`・`linux.ts`）。名前は `hisho-<ワークスペースのパスの要約値 8 桁>`（同じ PC に複数あっても重ならない）。
+ログオンしたときに `hisho start --workspace <ワークスペース>` を動かす（PC の起動時ではない。サーバーはその人の実行体のログインで動くため）。`hisho init` が登録する（`--no-autostart` で省く）。実装は `engine/lib/os/autostart.ts`（OS を選ぶだけ）と `engine/lib/os/autostart/` の OS ごとのファイル（`win32.ts`・`darwin.ts`・`linux.ts`）。名前は `hisho-<ワークスペースのパスの要約値 8 桁>`（同じ PC に複数あっても重ならない）。
 
 | OS | 登録先 | 備考 |
 |---|---|---|

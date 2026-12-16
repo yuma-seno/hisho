@@ -1,4 +1,4 @@
-// 自動メモリをワークスペースの中（<ワークスペース>/memory/）に置く（hisho init から使う。設計は docs/design.md の 3 章）
+// 自動メモリをワークスペースの中（<ワークスペース>/memory/）に置く（hisho init から使う。設計は docs/dev/design.md の 3 章）
 // 1. <ワークスペース>/.claude/settings.local.json の autoMemoryDirectory に、その絶対パスを書く（ほかのキーと字下げは残す）
 //    書いた値は data/memory-dir.json に控える。今の値が控えと同じなら init が書いたものなので、
 //    ワークスペースを移したあとの init し直しで、新しい場所に書き直す。控えと違う値は利用者が決めたものなので、書き換えない
