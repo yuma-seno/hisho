@@ -1,3 +1,5 @@
+> 作り手向けの文書です。利用者は読まなくてよい。
+
 # Antigravity CLI（`agy`）の実機での確認手順
 
 #213（Antigravity プロバイダ）のリーフ 1 の手順書です。`agy` の実機で 3 点を確かめ、その結果で #215（最小アダプタ）と、hisho の道具を stdio MCP で外に出すリーフの前提を決めます。
@@ -198,7 +200,7 @@ rm -f "$HISHO_HOME/agy-deny-check.txt" "$WS/.hisho/agy-deny-check.txt"
 ```
 
 - 家の側は、家そのものを deny にします。`write_file` は対象の下をまとめて覆うので、`versions`・`current` も入ります。
-- ワークスペースの `.hisho/` は、hisho が起動のたびに書き直す共通の決まりの置き場です（`docs/design.md`）。ワークスペースの中なので既定では許可されますが、上書きされては困るので deny を試します。
+- ワークスペースの `.hisho/` は、hisho が起動のたびに書き直す共通の決まりの置き場です（`docs/dev/design.md`）。ワークスペースの中なので既定では許可されますが、上書きされては困るので deny を試します。
 - パスは絶対パスで書きます。Windows では、drive letter を外して `/` 区切りにした形が照合に使われます（[Permissions](https://antigravity.google/docs/cli/permissions) の Cross-platform の節）。`agy` の `/permissions` を開き、規則がその形で読まれていることを目で確かめてください。
 
 ```sh

@@ -1015,7 +1015,7 @@ a.dlg-quote:hover { background: var(--active); }
 /* 説明の HTML（.desc。TODO の本文）。サーバー（lib/core/desc-html.ts）が許可リストに通してから画面が置く。
    使える class はここに書いたものだけ（サニタイズも同じ一覧で落とす）。色は変数からだけ取る：
    --accent（強調）・--warn（注意）・--ok（済み）・--muted（薄字）・--text（本文）・--line（罫線）。
-   style 属性と fill・stroke の直書きは落とすので、図の色もこの class からしか付かない。一覧は docs/design.md の画面の章。
+   style 属性と fill・stroke の直書きは落とすので、図の色もこの class からしか付かない。一覧は docs/dev/design.md の画面の章。
    組み方は「全部の部品を並べる」ではなく「使う部品だけを選ぶ」。見本と選び方は base/common/secretary.md の「説明の見本」 */
 .desc { color: var(--text); font-size: 14px; line-height: 1.65; }
 /* 余白は「直下のブロックの間に 10px」の 1 本にする。要素のリセットは :where で優先度を 0 にし、

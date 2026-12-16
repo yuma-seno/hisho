@@ -67,7 +67,7 @@ describe("サーバーを起こす環境変数（boot/env.ts）", () => {
 });
 
 // ---------------- 層の import の向き ----------------
-// lib/ 直下の層（core・os・remind・adapters・mcp・app・archive・web・boot）が、どの層を読んでよいか。表にない向きは禁止（docs/design.md の層の図と同じ）。
+// lib/ 直下の層（core・os・remind・adapters・mcp・app・archive・web・boot）が、どの層を読んでよいか。表にない向きは禁止（docs/dev/design.md の層の図と同じ）。
 //   core               core だけ
 //   os                 os と core/util.ts（置き場所・実行体の命令・画面のファイルは引数で受ける）
 //   adapters/<実行体>   core・mcp と自分のフォルダ

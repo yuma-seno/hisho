@@ -1,5 +1,5 @@
 /**
- * 秘書とエージェントのワークスペースのサーバーの動かし方（hisho start | stop | restart | status | run。main.ts から呼ぶ）。設計は docs/design.md。
+ * 秘書とエージェントのワークスペースのサーバーの動かし方（hisho start | stop | restart | status | run。main.ts から呼ぶ）。設計は docs/dev/design.md。
  *   hisho start    裏で起動する（見守り役が起き、見守り役がサーバーを起こす）。一時停止中・落ちて止まっているときは再開する
  *   hisho stop     止める（作業の途中だった会話には、次の start で「続きをやる」を届け、届け途中だったものは届け直す）
  *   hisho restart  起こし直す（会話の中から実行してよい）

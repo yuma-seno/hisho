@@ -15,5 +15,5 @@ function moved(f: { abs: string; rel: string }) {
   return existsSync(abs) ? { abs, rel } : f;
 }
 
-// 画面でファイルを開く（PC のどこでも。秘密の置き場所・UNC・デバイスのパスなどは断る。解き方と断りは fileview.ts。画面は同じ PC の中で使う前提。design.md の 7 節）
+// 画面でファイルを開く（PC のどこでも。秘密の置き場所・UNC・デバイスのパスなどは断る。解き方と断りは fileview.ts。画面は同じ PC の中で使う前提。docs/dev/design.md の 7 節）
 export const viewDeps: Deps = { root: ROOT, realpath, stat, readFile, moved };
