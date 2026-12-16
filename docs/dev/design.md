@@ -125,21 +125,16 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
 
 ### Antigravity（`agy`）・Codex（`codex`）の道具と `skipPermissions`
 
-Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef`）はプロセスを越えて渡す（`lib/mcp/endpoint.ts`・`lib/mcp/bridge.ts`）。
-`ToolDef` は、どの実行体にも `lib/mcp/endpoint.ts` の MCP 端点で渡す。`lib/app/tool-kits.ts` の `toolRouteOf` が決めるのは、スキルと `tools/` の道具（コマンド＋SKILL.md）の根の渡し方で、Claude Code は plugin＋PATH、この 2 つは `additionalDirectories`＋PATH。
+Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef`）はプロセスを越えて渡す（`lib/mcp/endpoint.ts`）。
+どちらの実行体にどの口で渡すかは `lib/app/tool-kits.ts` の `toolRouteOf` が決める（Claude Code は plugin、この 2 つは ACP の `mcpServers`）。
 
-- 会話を起こすたびに、エンジンがランダムなトークン付きの端点を `127.0.0.1` に立て、控え（`<hisho の家>/mcp/<ワークスペースの印>/<エージェント>.json`）に「トークン → エージェント」を書く。エンジンを起こし直すと控えを捨てて作り直す（古いトークンは通らない）。
-- 相手が stdio で起こす橋（`bun engine/main.ts mcp-bridge`）は、その控えのトークンを付けて端点に `tools/list`・`tools/call` を回し、答えを MCP の形にして返すだけ。道具の一覧は、その会話に渡した `ToolDef`（`toolsFor(ctx, withDesk)`。机の道具を持つのは秘書だけ）そのもの。
-- 橋も相手もエージェント名を名乗らない。エンジンはトークンから会話を引くので、名前を書けば別の会話の道具に届く形にはなっていない。
-- `agy` は橋の起動コマンドを global の `mcp_config.json` に 1 回書いて受け取る（antigravity の会話を起こすときだけ書く。codex の会話は agy の設定に触らない）。`codex` は設定を `~/.codex/config.toml` に置くのが本則だが、控えは会話ごとに作り直すので、利用者の設定は触らず起動引数（`-c mcp_servers.hisho-bridge.…`）でそのプロセスにだけ渡す。`codex exec` には承認を聞く相手がいないので、`default_tools_approval_mode = "approve"` を付ける（agy の `permissions.allow` の `mcp(hisho-bridge/*)` と同じ理由）。
-- Codex は、橋が MCP の `instructions` として返す道具の使い方（`toolInstructions`）を読む（公式 docs の Model Context Protocol）。agy は、それが見せるか分からないので本文の前置きで届けている。
-- エージェントの役目（会話の最初に渡す定義の本文）と道具の使い方は、agy に渡す口が無い（system prompt の指定が無く、MCP の `instructions` をモデルが見せるかも分かっていない）。会話の本文だけが確実に届くので、新しい会話の 1 通目に前置きして届ける（`--conversation` で続きを開くときは、前の会話で届いているので前置きしない）。
-- 登録は global（`~/.gemini/config/mcp_config.json`）だけが効く（workspace の `.agents/mcp_config.json` は効かない）。`mcpServers` の `hisho-bridge` を、antigravity の会話を最初に起こすときに冪等に書く。利用者が自分で入れた項目とほかのキーは触らない。起動コマンドは、版の写しから動いているときは `<hisho の家>/current` を指す（版で変わらない）ので、版を上げても登録を書き直さなくてよい。
-- `agy` の MCP の道具は既定が Ask で、headless では承認できない。登録と同じく、antigravity の会話を最初に起こすときに `~/.gemini/antigravity-cli/settings.json` へ、次の 2 つを**同じ 1 回の書き換え**で冪等に書く（どちらも無ければ作り、利用者の項目・ほかのキー・字下げはそのまま。同じ中身なら書かない。読めないファイル・形の違うキーは触らず、理由を記録に残す。片方が読めない形なら、同じ 1 回なので両方とも書かない）。`permissions` は全プロジェクト共通の 1 本、`trustedWorkspaces` は配列。
-  - `permissions.allow` に `mcp(hisho-bridge/*)` の 1 本。許可の一覧は `agy` のものだが、この 1 本が無いと道具は一覧に見えるのに 1 つも呼べないので、hisho がこの 1 本だけは足す（`permissions.deny` は書かない）。
-  - `trustedWorkspaces` に、agy を起こすワークスペース（`ROOT`）の**親フォルダ**。agy の trust の単位が親フォルダで、これが無いと trust 未決のまま手動の承認を求められ、headless では会話そのものが始まらない（#269・#278）。ワークスペースそのものは足さない。
-- 定義（`agent.md`）に `skipPermissions: true` を書くと `--dangerously-skip-permissions` を渡す（既定では渡さない）。`agy` の `permissions.deny` はこのフラグに勝たないので、このとき**hisho の家（`hishoHome`）への書き込みを断る制約は効かない**。
-- `agy` の子（サブエージェント）は、親の許可の範囲（端末コマンドの前置き・`read_file`・`write_file` のパス）と sandbox の設定を継承する（agy の docs: Subagents の Permissions and configuration inheritance の記載）。規則に当たらない道具の承認は画面へ上げる作りで、headless には上げる先が無い。ただし **MCP の許可規則（`mcp(hisho-bridge/*)`）が子に届くかは docs が挙げておらず、未確認**（#296。実機では `docs/dev/verification/antigravity.md` の確認 7）。hisho 側で確実にできるのは、会話を起こす前に global の設定を書き終えておくことまで。
+- 会話を起こすたびに、エンジンが `127.0.0.1` の端点に、その会話だけの経路（URL の鍵 `/mcp/<鍵>` とランダムな Bearer トークン）を開く（`McpEndpoint.open`）。経路はメモリ上にだけあり、ファイルには書かない。会話を閉じると経路も閉じる。
+- 経路の情報は、ACP の `session/new`・`session/resume` の `mcpServers`（`type: "http"`、`Authorization: Bearer …` 付き）としてそのまま相手に渡す。道具の一覧は、その会話に渡した `ToolDef`（`toolsFor(ctx, withDesk)`。机の道具を持つのは秘書だけ）そのもの。
+- 相手もエージェント名を名乗らない。エンジンは鍵とトークンから会話を引くので、名前を書けば別の会話の道具に届く形にはなっていない。
+- `agy` も `codex` も、相手の設定ファイル（`~/.gemini/` や `~/.codex/config.toml` など）には触らない。道具の渡し方は上の `mcpServers` だけ。
+- 道具の使い方（`toolInstructions`）は、端点が MCP の `instructions` として返す。
+- エージェントの役目（定義の本文）は、`session/new` の system prompt の追記として渡す（agy は `_meta.antigravity.systemPrompt.append`、codex は `systemPrompt`（`mode: "append"`））。
+- 定義（`agent.md`）に `skipPermissions: true` を書くと、agy に `--dangerously-skip-permissions` を渡す（既定では渡さない）。
 
 ## 4. session.json（サーバーが書く）
 
