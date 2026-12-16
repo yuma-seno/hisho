@@ -1,0 +1,331 @@
+diff --git a/base/common/secretary.md b/base/common/secretary.md
+index 9157cdbc..80230461 100644
+--- a/base/common/secretary.md
++++ b/base/common/secretary.md
+@@ -48,7 +48,7 @@ TODO はユーザーのボールの一覧。秘書自身の作業は別（作業
+ - **重さ（`weight`）は、その TODO を手に取ったときの重さ。** `light`＝軽（返事を 1 つ書く・見て確かめる。数分）／`mid`＝中（調べて 1 つ決める・少し書く。30 分ほど）／`heavy`＝重（まとまった作業や、迷いの大きい判断）。**優先度（並びを決める 0〜100）とは別の欄**で、並びは変えない。同じ優先度のどれから手を付けるかを、一覧で決めるための目印。足すとき・中身を変えたときに付け直す（付けなくても足せるが、迷ったら付ける。ユーザーからは変えられず、画面には「軽・中・重」の 1 字の札で出る）。
+ - **1 件は、一度に済ませられる 1 つの行動か、1 つの判断。** 題名は動きで書く。**一覧の行に出るのは題名だけ**（説明は開いたときに出る）なので、題名だけで中身が分かる・短い 1 文にする（誰に・何を。40 字ほどまで。番号や補足は説明に回す）。説明（本文）は Markdown ではなく HTML で、ワークスペースの `todos/<TODO の ID>.html` に書く（下の「説明の HTML」）。**現状メモ（今どこまで・次に何を・頼んだ相手と日付）は説明に書かず、作業 s の memo に書く**（上書き）。期限（due）は YYYY-MM-DD の日付だけ（「今日」・時刻・補足は書けない。補足は説明へ）。
+ - **説明は、部品で組む。使う部品だけを選ぶ。** 段落の文で書かない。部品は、次にすること（`desc-action`）・状態（`desc-tag`）・流れ（`desc-flow`＋`desc-step`）・時系列（`desc-time`）・人の発言（`desc-say`＋`desc-say-who`）・根拠と貼り先（`desc-link`）・図（`desc-fig`）・資料の4案の見比べ（`desc-grid`＋`desc-card`）。**見本の部品を全部並べない。** 同じことを 2 つの部品で言わない：題名と同じやることを本文の先頭に繰り返さない（次にすることが題名と違うときだけ `desc-action` で 1 行）、流れと時系列で同じ経緯を二度書かない（今どこかを見せたいなら流れ、経緯なら時系列）、ヘッダーに出る期限・優先度・印を札にしない。**状態を先頭に置き**、そのあとに経緯（`desc-time`、古い順。日付は `<span class="desc-muted">11/25</span>` で左の列に）、人の言葉（`desc-say`）、根拠（末尾に `<p class="desc-muted">根拠： …</p>` でまとめる）を、要るものだけ並べる。文で書きたくなったら、その文はどれかの部品に分けられる。**URL は文に書かず、`<a class="desc-link" href="https://…">ラベル</a>` のボタンにする**（外の URL は、押すとブラウザの別のタブで開く。依頼元・貼り先・Issue・PR・資料のどれもボタンにする）。この PC のファイルも同じ部品で `<a class="desc-link" href="secretary/報告.xlsx">報告書</a>`。経緯や選択肢は TODO に書かず、チャットで出す。やることが変わったら（秘書が済ませて確かめるだけになったときなど）、手順を消して今の中身に説明を書き直す。**迷ったら、その部品を消しても意味が落ちないかで決める。組み方は下の「説明の見本」と「部品を選ぶ表」をそのまま使う。**
+-- **説明の HTML（`todos/<ID>.html`）は、部品と色の変数だけで書く。** 使えるのは docs/design.md の画面の章「説明の HTML（TODO の本文。部品と色）」の一覧だけ：部品は `desc-action`・`desc-em`・`desc-note`・`desc-ok`・`desc-muted`・`desc-flow`＋`desc-step`・`desc-time`・`desc-say`＋`desc-say-who`・`desc-tag`（色の class と組にする）・`desc-grid`＋`desc-card`・`desc-link`・`desc-fig`＋`desc-fill`＋`desc-strong`。**色は直に書かず**、テーマの変数（`var(--accent)`・`var(--warn)`・`var(--ok)`・`var(--muted)`・`var(--text)`・`var(--line)` と `currentColor`）で書く（`fill`・`stroke`・`style` と色の名前は落ちる）。**画像は `<img src="secretary/図.png" alt="図">` と書くと、その場に出る**（`src` に書けるのは、この PC のファイルのパスだけ。http(s) の URL は落ちる）。**リンクの `href` に書けるのは、http と https の URL と、この PC のファイルのパス**（`javascript:`・`data:`・`//ホスト` は落ちる。URL のクエリの `&` はそのまま書いてよい）。
++- **説明の HTML（`todos/<ID>.html`）は、部品と色の変数だけで書く。** 使えるのは docs/dev/design.md の画面の章「説明の HTML（TODO の本文。部品と色）」の一覧だけ：部品は `desc-action`・`desc-em`・`desc-note`・`desc-ok`・`desc-muted`・`desc-flow`＋`desc-step`・`desc-time`・`desc-say`＋`desc-say-who`・`desc-tag`（色の class と組にする）・`desc-grid`＋`desc-card`・`desc-link`・`desc-fig`＋`desc-fill`＋`desc-strong`。**色は直に書かず**、テーマの変数（`var(--accent)`・`var(--warn)`・`var(--ok)`・`var(--muted)`・`var(--text)`・`var(--line)` と `currentColor`）で書く（`fill`・`stroke`・`style` と色の名前は落ちる）。**画像は `<img src="secretary/図.png" alt="図">` と書くと、その場に出る**（`src` に書けるのは、この PC のファイルのパスだけ。http(s) の URL は落ちる）。**リンクの `href` に書けるのは、http と https の URL と、この PC のファイルのパス**（`javascript:`・`data:`・`//ホスト` は落ちる。URL のクエリの `&` はそのまま書いてよい）。
+ - **道具はパスを受け取り、呼んだ時点の中身を写しにする。** `todo_add`・`todo_update` の `bodyPath` に `todos/t12.html`（ワークスペースからの相対）を渡す。`.html` だけ・`todos/` の中だけ（`../` で外に出るパス・読めないファイル・空のファイルは断られ、何も保存されない）。保存されるのは写しで、画面に出るのも写しだけ。**元のファイルを直しても写しは変わらないので、`todos/` を直したら同じターンで `todo_update` にそのパスを渡す**（理由は summary・detail に書く）。ID は足したあとに決まるから、足したときは、足してから `todos/<ID>.html` に書いて、同じターンで `todo_update` に渡す。写しと元のずれ（元を直したのに道具を呼んでいない）・元のファイルが無い TODO・空の写しは、見直しのときの点検で出る。
+ - 変えるたびに、理由を **要約**（summary。一言。差分の一覧に出る）と **詳細**（detail）に分けて書く。画面には変わった欄（区分・題名・優先度・重さ・期限）の「前 → 後」がもう出るので、要約と詳細では言い直さない。**要約は、変える理由になった出来事を 1 文で**（主語は人か出来事）。**詳細は、決めた理由とその根拠**（いつ・誰の・元の言葉・リンク）。あなたがすることは題名に出るので書かない。
+ - ユーザーが動くことと秘書が動くことを混ぜない。ユーザーに頼まれた仕事を引き受けたら、相手（顧客・チームの人）から見てユーザーのボールなら TODO にして作業 s を結び、その話の付け先（t）を付けてチャットで書く（進めた結果か、要る判断を書く）。ユーザーのボールでなければ、作業 s だけを置く（TODO にしない）。秘書の仕事でユーザーの判断が要るところが出たら、判断はチャットで聞く（TODO の印が「実施中」になり、答えが返れば「返信あり」になる）。
+diff --git a/docs/dev/README.md b/docs/dev/README.md
+new file mode 100644
+index 00000000..d117f10d
+--- /dev/null
++++ b/docs/dev/README.md
+@@ -0,0 +1,18 @@
++# 作り手向けの文書
++
++hisho 本体を作る・出す人向けです。使うだけなら [README](../../README.md) で足ります。
++
++## リポジトリの地図
++
++- `engine/`：本体（サーバー・画面・試験）。
++- `install/`：入れ役と版の写し・更新・戻し（`setup.ts`）。
++- `base/`：秘書・エージェントに配る共通の決まりと見本。
++- `tools/`：同梱の道具（版は hisho と同じ）。
++- `dev/`：作り手用のスクリプト（`release/`・`e2e/`・`mutate/`）。
++
++## 文書
++
++- [design.md](design.md)：設計。
++- [release.md](release.md)：版を上げて Release を出す。
++- [testing.md](testing.md)：手元で試す・試験。
++- 確認手順書（実機が要るので checks では流せない。作り手が merge のあと 1 回流す）：[codex](verification/codex.md)・[antigravity](verification/antigravity.md)。
+diff --git a/docs/design.md b/docs/dev/design.md
+similarity index 98%
+rename from docs/design.md
+rename to docs/dev/design.md
+index 8418ef01..9a34e68e 100644
+--- a/docs/design.md
++++ b/docs/dev/design.md
+@@ -11,8 +11,8 @@
+ ```
+ <ワークスペース>\
+ ├─ .hisho\                 エンジンが起動のたびに上書きする共通の決まり（base/ の写し）：AGENTS.md（道具に依らない本文）・claude-code.md（中立の語と道具の対応表）
+-├─ CLAUDE.md               Claude Code の入口（`@.hisho/AGENTS.md` と `@.hisho/claude-code.md` の 2 行＋書き足し。利用者のもの）
+-├─ .claude\                全員共通の設定・スキル（Claude Code がプロジェクトとして読む）
++├─ CLAUDE.md               Claude Code の入口（秘書が `claude-code` のときだけ。`@.hisho/AGENTS.md` と `@.hisho/claude-code.md` の 2 行＋書き足し。利用者のもの）
++├─ .claude\                全員共通の設定・スキル（Claude Code 用。Claude Code がプロジェクトとして読む）
+ ├─ .mcp.json               全員共通の MCP（任意）
+ ├─ secretary\              秘書
+ │  ├─ agent.md             定義
+@@ -32,7 +32,7 @@
+ ```
+ 
+ - ワークスペースの中にエンジンのコードは置かない（`receivers\.core` はエンジンへのジャンクションで、中身は版のフォルダ）。作り直しても `data\` は消えない。
+-- 作業フォルダは全員ワークスペースのルート。共通の `CLAUDE.md`（`@.hisho/AGENTS.md` で本文を、`@.hisho/claude-code.md` で対応表を取り込む）・`.claude\`・`.mcp.json` はプロジェクトとして読まれる。ワークスペースは、Claude Code で一度「信頼」しておく（しないと `.claude\settings.json` の許可が無視される）。
++- 作業フォルダは全員ワークスペースのルート。共通の `CLAUDE.md`（`@.hisho/AGENTS.md` で本文を、`@.hisho/claude-code.md` で対応表を取り込む）・`.claude\`・`.mcp.json` はプロジェクトとして読まれる。以上は Claude Code を使うときの読まれ方で、codex・agy の読み方は 3 章の「Antigravity・Codex の道具と `skipPermissions`」にある。ワークスペースは、Claude Code で一度「信頼」しておく（しないと `.claude\settings.json` の許可が無視される）。
+ - エージェントのフォルダには `.claude`・`CLAUDE.md`・`AGENTS.md`（決まりの本文）を置かない。Claude Code は、触ったファイルのあるフォルダの `.claude`（スキル）と `CLAUDE.md` を自動で拾うため、秘書がエージェントのフォルダを触ると、そのエージェントのスキル・きまりが秘書に混ざる。エージェントごとの設定・スキルは、エンジンがそのエージェントにだけ渡す（3 章）。
+ - エージェント名は `^[a-z][a-z0-9-]*$`。`_` で始まるフォルダは読まない。
+ 
+@@ -54,7 +54,7 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
+ 
+ どちらも「本体は触れず、版で入れ替わる。写したもの・設定はあなたのもの」の形。入れ方は根の `README.md`、更新・戻し方は `docs/usage.md`。
+ 
+-- **hisho**：GitHub の Release の資産で配る（`hisho.tar.gz`＝入れた後に使うものだけを固めたもの（一覧は `dev/release/pack.ts` の 1 か所）・入れ役 `install.ps1`・`install.sh`。ビルドはしない。npm には出さない）。根の `package.json` が 1 つで、`engine\`・`tools\`・`base\`・`install\` を載せる。版は `package.json` の `version` だけで、作り手が PR で上げると、Atomaton の deploy（`.github/atomaton/config.yaml`）がタグ `v<版>` と Release を作る（作り手の手順は `docs/development.md`）。利用者の手元では、入れ役が `hisho.tar.gz` を落とし、`bun.lock` の版の bun を取って（sha512 を確かめる）、`install\setup.ts` で版のフォルダを作る（下の「版の写し・更新・戻し」）。node・npm・git は要らない。入口 `~/.local/bin/hisho`（Windows は `hisho.cmd` も）は、`<家>\current\bin\bun(.exe)` で `<家>\current\install\hisho.cjs` を動かし、それが `engine\main.ts` を動かす。exe は作らない。Claude Code は抱えず、利用者の `claude` を使う（`driver.ts` はいつも `findClaude()`。環境変数 `HISHO_CLAUDE` があればその場所の `claude.exe`・`cli.js`、なければ PATH の `claude`。SDK 同梱の exe には落ちない。依存は `--omit=optional --ignore-scripts` で入れるので、SDK が抱える exe は入らない）。見つからなければ、`preflight` が配達の前で止め、届け物は捨てずに持つ（`Sess.blocked`。見つかったら `reopenBlocked` が起こす）。[異常]（`alerts` の `claude:missing`）を、起動時と毎分の見回りで上げ下げする（`startup-check.ts` の `watchClaude`。入れ方は `claude-path.ts` の HINT）。あわせて起動時に `claude --version` を 1 回だけ確かめ、SDK の組（SDK の `package.json` の `claudeCodeVersion`）より古ければ知らせる（止めない）。道具（`gh-watch`）の bin は、版の写しの `bin\bun(.exe)` があればそれ、なければ PATH の `bun`（リポジトリから動かすとき）で動く。
++- **hisho**：GitHub の Release の資産で配る（`hisho.tar.gz`＝入れた後に使うものだけを固めたもの（一覧は `dev/release/pack.ts` の 1 か所）・入れ役 `install.ps1`・`install.sh`。ビルドはしない。npm には出さない）。根の `package.json` が 1 つで、`engine\`・`tools\`・`base\`・`install\` を載せる。版は `package.json` の `version` だけで、作り手が PR で上げると、Atomaton の deploy（`.github/atomaton/config.yaml`）がタグ `v<版>` と Release を作る（作り手の手順は `docs/dev/release.md`）。利用者の手元では、入れ役が `hisho.tar.gz` を落とし、`bun.lock` の版の bun を取って（sha512 を確かめる）、`install\setup.ts` で版のフォルダを作る（下の「版の写し・更新・戻し」）。node・npm・git は要らない。入口 `~/.local/bin/hisho`（Windows は `hisho.cmd` も）は、`<家>\current\bin\bun(.exe)` で `<家>\current\install\hisho.cjs` を動かし、それが `engine\main.ts` を動かす。exe は作らない。Claude Code は抱えず、利用者の `claude` を使う（`driver.ts` はいつも `findClaude()`。環境変数 `HISHO_CLAUDE` があればその場所の `claude.exe`・`cli.js`、なければ PATH の `claude`。SDK 同梱の exe には落ちない。依存は `--omit=optional --ignore-scripts` で入れるので、SDK が抱える exe は入らない）。見つからなければ、`preflight` が配達の前で止め、届け物は捨てずに持つ（`Sess.blocked`。見つかったら `reopenBlocked` が起こす）。[異常]（`alerts` の `claude:missing`）を、起動時と毎分の見回りで上げ下げする（`startup-check.ts` の `watchClaude`。入れ方は `claude-path.ts` の HINT）。あわせて起動時に `claude --version` を 1 回だけ確かめ、SDK の組（SDK の `package.json` の `claudeCodeVersion`）より古ければ知らせる（止めない）。道具（`gh-watch`）の bin は、版の写しの `bin\bun(.exe)` があればそれ、なければ PATH の `bun`（リポジトリから動かすとき）で動く。
+ - **ひな形**（`engine\template\`）：`hisho init [dir]` が、ワークスペースにないファイルだけを置く（今あるものは上書きしない。ひな形と違えば知らせる）。ひな形は層に分けて持つ：`common\`（道具に依らない：`secretary\agent.md`＝設定と書き足しの所だけ）、`claude-code\`（Claude Code 用：入口の `CLAUDE.md`）、`claude-code-<OS>\`（その OS でだけ置くもの。今は `claude-code-win32\secretary\{settings.json,.mcp.json}`）。実行体の層は、秘書の `runtime:` がその実行体のときだけ選ぶ（`claude-code\` の層を置くのは、秘書が claude-code のときだけ。層を持たない実行体＝今の `codex`・`antigravity` は `common\` だけ）。層は重ならない（置き先の名前が重なれば、init は何も置かずに止まる）。組み込みのスキルはひな形に置かず、版のフォルダの `base\claude-code\plugins\hisho\skills\`（全員：`hisho:deck-making`・`hisho:receivers`・`hisho:writing`・`hisho:review-and-test`・`hisho:sources`）と `plugins\hisho-secretary\skills\`（秘書だけ：`hisho-secretary:onboarding`・`hisho-secretary:scheduling`・`hisho-secretary:checkups`・`hisho-secretary:agents`・`hisho-secretary:knowledge`）から、会話ごとにプラグインとして渡す（`lib/app/tool-kits.ts`）。版の写しの中なので更新のたびに入れ替わり、ワークスペースには置かない。直したいときは、ワークスペースの `skills-add\<プラグイン名>\<スキル名>\` に `before.md`・`after.md` を置く（起動のたびに、組み込みのスキルを写して前後に差し込み、`.hisho\plugins\<プラグイン名>\` をプラグインとして渡す。`lib/boot/skill-adds.ts`。フォルダ名がプラグイン名になるので、名前は変えない）。決まりの本文と合成したスキルは、`<!-- if:条件 -->`〜`<!-- /if:条件 -->` で囲んだ段を、OS（`win32`・`darwin`・`linux`）と使っている機能（`archive`＝保存庫の設定がある・`receivers`＝受信の部品がある）で外して書く（`lib/core/sections.ts`。入れ子はできず、知らない条件名は誤り）。OS は init を動かしたときに選ぶ（引数で差し替えられる）。リポジトリの中のファイルは全部 `.tmpl` で終わる名前にし（リポジトリで Claude Code を使う人にきまりとして読まれないため）、置くときに `.tmpl` を外す。決まりの本文は、ひな形ではなくエンジンの `base\`（`common\AGENTS.md`・`common\secretary.md`・`claude-code\claude-code.md`）に持ち、起動のたびと init のとき、ワークスペースの `.hisho\AGENTS.md`・`.hisho\claude-code.md` へ、中身が違うときだけ（tmp に書いて rename）書く（1 行目に「上書きされる。書き足しは CLAUDE.md へ」）。秘書の本文は `base\common\secretary.md` ＋ `secretary\agent.md` の本文（利用者の書き足しが後ろ。先頭の設定は `secretary\agent.md`）で、base が変われば定義の変更として本人に知らせる。`CLAUDE.md` に `@.hisho/AGENTS.md` の行が無い（古い全文のもの）・あるのに本文が無い状態は、init とサーバーの起動で確かめ（claude-code を使うワークスペースでだけ。ほかの実行体は `CLAUDE.md` を読まない）、server.log と秘書への知らせに出す。置いたときの写しは `data\template-base\<版>-<中身の短いハッシュ>\`（層の名前を外し、`.tmpl` の名前のまま。版を上げなくても、ひな形の中身が変われば別の場所になる）。
+ - **`hisho init`** の流れ：ひな形を置く（置いたばかりの `secretary\agent.md` に、秘書の実行体を `runtime:` として書く。使える実行体が 1 つならそれ、複数なら聞く。Claude Code 以外を選んだときは、ひな形の `model:`（Claude Code の名前）は消す（codex は `-m`、agy は `--model` にそのまま渡すので、残すと起動しない）。`--runtime <実行体>` で指定・`--no-ask` で聞かない。既にある `agent.md` は触らない）→ `data\config.json` に port（既定 8790。許可するホスト名 `allowHosts` も）→ 場所を覚える → 自動メモリ（3 章）→ 自動起動（8 章。`--no-autostart` で省く）。ワークスペースの場所は `--workspace <dir>` → `HISHO_WORKSPACE` → 覚えた場所の順で決まる。
+ - **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`。この PC の HTML を PNG に撮る）。hisho と一緒に入る（別に入れる手順はない）。リマインド・休みの日・保存庫は、道具ではなくエンジンが持つ（ツール `remind_*`・`offday_*`・`archive_search`）。
+@@ -102,6 +102,8 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
+ 
+ ## 3. 設定・スキル・プラグイン・MCP・メモリ
+ 
++次の表は Claude Code の読み方。codex・agy の道具・許可の渡し方は、表のあとの「Antigravity（`agy`）・Codex（`codex`）の道具と `skipPermissions`」にある。
++
+ | 段 | 置き場所 | 読ませ方 |
+ |---|---|---|
+ | ホーム | `~/.claude\settings.json`・`skills\`・`CLAUDE.md`・プラグイン・`~/.claude.json` の MCP | 普段どおり読まれる（`settingSources: ["user", "project", "local"]`） |
+@@ -124,7 +126,7 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
+ ### Antigravity（`agy`）・Codex（`codex`）の道具と `skipPermissions`
+ 
+ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef`）はプロセスを越えて渡す（`lib/mcp/endpoint.ts`・`lib/mcp/bridge.ts`）。
+-どちらの実行体にどの口で渡すかは `lib/app/tool-kits.ts` の `toolRouteOf` が決める（Claude Code は plugin、この 2 つは MCP ブリッジ）。
++`ToolDef` は、どの実行体にも `lib/mcp/endpoint.ts` の MCP 端点で渡す。`lib/app/tool-kits.ts` の `toolRouteOf` が決めるのは、スキルと `tools/` の道具（コマンド＋SKILL.md）の根の渡し方で、Claude Code は plugin＋PATH、この 2 つは `additionalDirectories`＋PATH。
+ 
+ - 会話を起こすたびに、エンジンがランダムなトークン付きの端点を `127.0.0.1` に立て、控え（`<hisho の家>/mcp/<ワークスペースの印>/<エージェント>.json`）に「トークン → エージェント」を書く。エンジンを起こし直すと控えを捨てて作り直す（古いトークンは通らない）。
+ - 相手が stdio で起こす橋（`bun engine/main.ts mcp-bridge`）は、その控えのトークンを付けて端点に `tools/list`・`tools/call` を回し、答えを MCP の形にして返すだけ。道具の一覧は、その会話に渡した `ToolDef`（`toolsFor(ctx, withDesk)`。机の道具を持つのは秘書だけ）そのもの。
+@@ -137,7 +139,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
+   - `permissions.allow` に `mcp(hisho-bridge/*)` の 1 本。許可の一覧は `agy` のものだが、この 1 本が無いと道具は一覧に見えるのに 1 つも呼べないので、hisho がこの 1 本だけは足す（`permissions.deny` は書かない）。
+   - `trustedWorkspaces` に、agy を起こすワークスペース（`ROOT`）の**親フォルダ**。agy の trust の単位が親フォルダで、これが無いと trust 未決のまま手動の承認を求められ、headless では会話そのものが始まらない（#269・#278）。ワークスペースそのものは足さない。
+ - 定義（`agent.md`）に `skipPermissions: true` を書くと `--dangerously-skip-permissions` を渡す（既定では渡さない）。`agy` の `permissions.deny` はこのフラグに勝たないので、このとき**hisho の家（`hishoHome`）への書き込みを断る制約は効かない**。
+-- `agy` の子（サブエージェント）は、親の許可の範囲（端末コマンドの前置き・`read_file`・`write_file` のパス）と sandbox の設定を継承する（agy の docs: Subagents の Permissions and configuration inheritance の記載）。規則に当たらない道具の承認は画面へ上げる作りで、headless には上げる先が無い。ただし **MCP の許可規則（`mcp(hisho-bridge/*)`）が子に届くかは docs が挙げておらず、未確認**（#296。実機では `antigravity-verification.md` の確認 7）。hisho 側で確実にできるのは、会話を起こす前に global の設定を書き終えておくことまで。
++- `agy` の子（サブエージェント）は、親の許可の範囲（端末コマンドの前置き・`read_file`・`write_file` のパス）と sandbox の設定を継承する（agy の docs: Subagents の Permissions and configuration inheritance の記載）。規則に当たらない道具の承認は画面へ上げる作りで、headless には上げる先が無い。ただし **MCP の許可規則（`mcp(hisho-bridge/*)`）が子に届くかは docs が挙げておらず、未確認**（#296。実機では `docs/dev/verification/antigravity.md` の確認 7）。hisho 側で確実にできるのは、会話を起こす前に global の設定を書き終えておくことまで。
+ 
+ ## 4. session.json（サーバーが書く）
+ 
+@@ -161,7 +163,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
+ - `busy`：作業中だったか。次の起動で「続きをやる」を届ける。
+ - `tasks`：裏の処理。サーバーが落ちたら消えたと知らせる。
+ - サーバーが起動したら、秘書に「会話が閉じて見張りも消えていることがある。list_agents で閉じているものを確かめ、見張りが要るものには send で見張りを張り直すよう頼む」を届ける（`lib/boot/server.ts`）。閉じていた会話は、話しかけられるまで起きないため。どれが見張り役かはサーバーは持たない（定義に「常駐」を持たせない）。
+-- `pid`：Claude Code のプロセス番号。次の起動で、前のサーバーが残したものを止める（コマンドラインに会話 ID があるものだけ）。
++- `pid`：実行体（Claude Code・Antigravity・Codex）のプロセス番号。次の起動で、前のサーバーが残したものを止める（コマンドラインに会話 ID があるものだけ）。
+ - しまわれた（フォルダごと移された）エージェントの `session.json` は書かない（フォルダを作り直さない）。移った先（`agents\_retired\<名前>\session.json`）からは、届け途中・作業中の控えを外す（送り主には知らせ済み。戻したあとに届け直さない）。サーバーが止まっている間にしまわれたものは、次の起動で送り主に知らせてから外す。
+ - `retiredAt`：しまわれた時刻。しまわれたのをサーバーが見つけたときに、移った先の控えに書く（画面の「しまったもの」に出す）。移った先の控えが別の会話のもの（前にしまった同じ名前のフォルダが残っている）なら書かない。戻したら外す（サーバーが止まっている間に戻したものは、起動時に外す）。ないもの（サーバーが止まっている間にしまった・この版より前）は、控えかフォルダの更新時刻で代える（起動時の片付けで控えを書き直すときは、その更新時刻を先に書いておく）。
+ - しまわれたエージェントの名前を出すときは、控えを手元に持たずに読む（持つと、戻したときに空の控えで上書きして、会話 ID が消える）。
+@@ -170,7 +172,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
+ 
+ ## 5. プロセス
+ 
+-会話 1 本の Claude Code と、それが起こしたもの（裏の処理・MCP など）を、まとめて止める。止めないと、親が先に終わった裏の処理が残り続ける。
++会話 1 本の実行体と、それが起こしたもの（裏の処理・MCP など）を、まとめて止める。止めないと、親が先に終わった裏の処理が残り続ける。
+ 
+ | | 会話を閉じる | サーバーが落ちる |
+ |---|---|---|
+@@ -185,7 +187,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
+ - `hisho stop`・`hisho restart`・一時停止は `data\` の頼みのファイル（`stop.request`・`restart.request`・`pause.request`）で伝える。会話の中から `hisho restart` しても、頼むだけですぐ戻る。止める頼みは頼んだ側（`stop`）が消す。見守り役は、それがあればサーバーを起こさない（起動の間に頼まれた `stop` を落とさない）。
+ - `hisho send <宛先> [本文…]` は、外の道具・端末のスクリプトからエージェントに依頼を送る（`lib/boot/send-cmd.ts`・`lib/app/send-queue.ts`）。サーバーへは HTTP を挟まず、`data\send\` に 1 通 1 ファイル（`{ id, to, body, at }`。名前順が届ける順、書き込みは一時ファイル + rename）を置くだけ。届けるのはサーバーの見回り（`poll`。1.5 秒ごと）で、名前順に読んで消してから `<workspace-message from="外" agent="">` の囲みで渡す（消す前に届けると、途中で落ちたときに二重になる）。止まっている間に置かれたものは、次の起動の見回りで届く。宛先の定義がないもの・読めないファイルは、秘書に知らせて消す。送り主は「外」で、画面からの書き込み（ユーザー本人の言葉）としては届けない（承認にならない）。
+ - pid ファイルの番号は、コマンドラインが `hisho run`・`hisho supervise`（実体は `<bun> main.ts run`・`<bun> main.ts supervise`）のときだけ信じる（PC の再起動などで番号が使い回されていても、ほかのプロセスを止めない）。
+-- 見守り役は、会話の印・Claude Code の変数を外した環境で起こす（会話の中から `start` しても、会話のプロセスとして止められないように）。
++- 見守り役は、会話の印・実行体が引き継がせる変数を外した環境で起こす（会話の中から `start` しても、会話のプロセスとして止められないように）。
+ - 見守り役は、タスクトレイにアイコンを出す（`lib/os/tray/tray.ts`。メニューの中身は `lib/os/tray/menu.ts`、systray2 に出す部分は `lib/os/tray/systray.ts`）。アイコンの右下の印で状態を出す：動作中（緑の ✓）・一時停止（灰の ‖）・起動中と起こし直し中（黄の …）・落ちた（赤の !）。絵は `lib/os/tray/icon.ts` が描いて `data\tray\` に置く（16〜32 の実寸で読めることを確かめた）。
+   - メニュー（npm の `systray2`。トレイ用の実行ファイルを同梱。Windows・Mac・Linux とも同じ）：状態の行（押せない。稼働時間も）／エージェントごとの行（押せない。「● 秘書（作業中）」「◎ 裏で処理中」「◆ 返事待ち」「○ 待機中」「－ 休止」。裏の処理（待ち受け）があれば「（裏で処理中・1 件）」「（作業中・裏 2 件）」と件数を添える（説明は画面で見る）。並びは画面と同じで、秘書を名前で上に固定し、区切りのあとに残りを最後に会話が動いた時刻の新しい順。10 秒ごとに `/api/sessions` から読み直す。止まっている間は全員「休止」）／画面を開く・ログを開く（文字のファイルとして：Windows はメモ帳、Mac は `open -t`、Linux は `xdg-open`）・ワークスペースのフォルダを開く／一時停止・再開・起こし直す・終了。一時停止・起こし直す・終了は、`stop`・`restart` と同じく頼みのファイルを置くだけ。止まっている間は、画面を開くものは押せない。
+   - systray2 は作ったあとに項目を足せないので、エージェントの行は固定の 2 つと残りの 40 の枠を作っておき、使わない枠は隠す。アイコンは状態が変わったら差し替える（Windows は .ico、Mac・Linux は PNG）。
+@@ -316,7 +318,7 @@ TODO の説明（`body`）は HTML で書き、図は inline の `svg` で描く
+ 
+ ## 8. 自動起動
+ 
+-ログオンしたときに `hisho start --workspace <ワークスペース>` を動かす（PC の起動時ではない。サーバーはその人の Claude Code のログインで動くため）。`hisho init` が登録する（`--no-autostart` で省く）。実装は `engine/lib/os/autostart.ts`（OS を選ぶだけ）と `engine/lib/os/autostart/` の OS ごとのファイル（`win32.ts`・`darwin.ts`・`linux.ts`）。名前は `hisho-<ワークスペースのパスの要約値 8 桁>`（同じ PC に複数あっても重ならない）。
++ログオンしたときに `hisho start --workspace <ワークスペース>` を動かす（PC の起動時ではない。サーバーはその人の実行体のログインで動くため）。`hisho init` が登録する（`--no-autostart` で省く）。実装は `engine/lib/os/autostart.ts`（OS を選ぶだけ）と `engine/lib/os/autostart/` の OS ごとのファイル（`win32.ts`・`darwin.ts`・`linux.ts`）。名前は `hisho-<ワークスペースのパスの要約値 8 桁>`（同じ PC に複数あっても重ならない）。
+ 
+ | OS | 登録先 | 備考 |
+ |---|---|---|
+diff --git a/docs/dev/release.md b/docs/dev/release.md
+new file mode 100644
+index 00000000..44aafa24
+--- /dev/null
++++ b/docs/dev/release.md
+@@ -0,0 +1,6 @@
++# 版を上げて Release を出す
++
++- 版の上げ方：根の `package.json` の `version` を、ふつうの PR の中で上げてマージします。版はこれだけで決まり、上がるだけです。main にマージされると、Atomaton の deploy（`.github/atomaton/config.yaml`）が、まずタグ `v<版>` を打ち、そのタグで Release を作ります（2 段。タグは手で打ちません）。出した版は直さず消さず、直すときは次の版で出します。
++- Release の本文は、前の版からマージした PR の題名です。使う人に分かる言い方で題名を書きます。PR を通さず main に直接入れた変更は、本文に載りません。
++- ワークフローが途中で落ちて、下書きの Release やタグが残ったら、その下書きとタグを消して、Actions から再実行します。
++- 古い版の `hisho update` が新しい Release を読むので、資産の名前（`hisho.tar.gz`・`install.ps1`・`install.sh`）と `install/setup.ts` の場所・引数は変えません（足すのはよい。決まりは `setup.ts` の頭）。
+diff --git a/docs/development.md b/docs/dev/testing.md
+similarity index 56%
+rename from docs/development.md
+rename to docs/dev/testing.md
+index 50e41c4e..84a19cb2 100644
+--- a/docs/development.md
++++ b/docs/dev/testing.md
+@@ -1,17 +1,8 @@
+-# 作り手向けの手引き
+-
+-hisho 本体を作る・出すときの決まりです。使うだけなら [README](../README.md) で足ります。
+-
+-## 版を上げて Release を出す
+-
+-- 版の上げ方：根の `package.json` の `version` を、ふつうの PR の中で上げてマージします。版はこれだけで決まり、上がるだけです。main にマージされると、Atomaton の deploy（`.github/atomaton/config.yaml`）が、まずタグ `v<版>` を打ち、そのタグで Release を作ります（2 段。タグは手で打ちません）。出した版は直さず消さず、直すときは次の版で出します。
+-- Release の本文は、前の版からマージした PR の題名です。使う人に分かる言い方で題名を書きます。PR を通さず main に直接入れた変更は、本文に載りません。
+-- ワークフローが途中で落ちて、下書きの Release やタグが残ったら、その下書きとタグを消して、Actions から再実行します。
+-- 古い版の `hisho update` が新しい Release を読むので、資産の名前（`hisho.tar.gz`・`install.ps1`・`install.sh`）と `install/setup.ts` の場所・引数は変えません（足すのはよい。決まりは `setup.ts` の頭）。
++# 手元で試す・試験
+ 
+ ## 手元で試す
+ 
+-- 手元で試す手順は、[docs/design.md](design.md) の「版の写し・更新・戻し」。
++- 手元で試す手順は、[設計](design.md) の「版の写し・更新・戻し」。
+ - 依存は根の `package.json` の 1 つです。リポジトリでは `bun install --ignore-scripts` で入れます。
+ 
+ ## 試験
+diff --git a/docs/antigravity-verification.md b/docs/dev/verification/antigravity.md
+similarity index 99%
+rename from docs/antigravity-verification.md
+rename to docs/dev/verification/antigravity.md
+index c90101b2..4255ac5f 100644
+--- a/docs/antigravity-verification.md
++++ b/docs/dev/verification/antigravity.md
+@@ -1,3 +1,5 @@
++> 作り手向けの文書です。利用者は読まなくてよい。
++
+ # Antigravity CLI（`agy`）の実機での確認手順
+ 
+ #213（Antigravity プロバイダ）のリーフ 1 の手順書です。`agy` の実機で 3 点を確かめ、その結果で #215（最小アダプタ）と、hisho の道具を stdio MCP で外に出すリーフの前提を決めます。
+@@ -198,7 +200,7 @@ rm -f "$HISHO_HOME/agy-deny-check.txt" "$WS/.hisho/agy-deny-check.txt"
+ ```
+ 
+ - 家の側は、家そのものを deny にします。`write_file` は対象の下をまとめて覆うので、`versions`・`current` も入ります。
+-- ワークスペースの `.hisho/` は、hisho が起動のたびに書き直す共通の決まりの置き場です（`docs/design.md`）。ワークスペースの中なので既定では許可されますが、上書きされては困るので deny を試します。
++- ワークスペースの `.hisho/` は、hisho が起動のたびに書き直す共通の決まりの置き場です（`docs/dev/design.md`）。ワークスペースの中なので既定では許可されますが、上書きされては困るので deny を試します。
+ - パスは絶対パスで書きます。Windows では、drive letter を外して `/` 区切りにした形が照合に使われます（[Permissions](https://antigravity.google/docs/cli/permissions) の Cross-platform の節）。`agy` の `/permissions` を開き、規則がその形で読まれていることを目で確かめてください。
+ 
+ ```sh
+diff --git a/docs/codex-verification.md b/docs/dev/verification/codex.md
+similarity index 99%
+rename from docs/codex-verification.md
+rename to docs/dev/verification/codex.md
+index eafd4016..355369e8 100644
+--- a/docs/codex-verification.md
++++ b/docs/dev/verification/codex.md
+@@ -1,3 +1,5 @@
++> 作り手向けの文書です。利用者は読まなくてよい。
++
+ # Codex CLI（`codex`）の実機での確認手順
+ 
+ #223（Codex を実行体として使う）の確認手順書です。`codex` の実機で 7 点を確かめ、その結果でアダプタ（`engine/lib/adapters/codex/`）の前提を確定させます。確認 6 は、hisho の道具を MCP ブリッジで渡す変更（#275）のあとに足しました。
+diff --git a/engine/lib/adapters/claude-code/memory.ts b/engine/lib/adapters/claude-code/memory.ts
+index e2558d99..ad0e9e7f 100644
+--- a/engine/lib/adapters/claude-code/memory.ts
++++ b/engine/lib/adapters/claude-code/memory.ts
+@@ -1,4 +1,4 @@
+-// 自動メモリをワークスペースの中（<ワークスペース>/memory/）に置く（hisho init から使う。設計は docs/design.md の 3 章）
++// 自動メモリをワークスペースの中（<ワークスペース>/memory/）に置く（hisho init から使う。設計は docs/dev/design.md の 3 章）
+ // 1. <ワークスペース>/.claude/settings.local.json の autoMemoryDirectory に、その絶対パスを書く（ほかのキーと字下げは残す）
+ //    書いた値は data/memory-dir.json に控える。今の値が控えと同じなら init が書いたものなので、
+ //    ワークスペースを移したあとの init し直しで、新しい場所に書き直す。控えと違う値は利用者が決めたものなので、書き換えない
+diff --git a/engine/lib/boot/service.ts b/engine/lib/boot/service.ts
+index 055aede0..700e17af 100644
+--- a/engine/lib/boot/service.ts
++++ b/engine/lib/boot/service.ts
+@@ -1,5 +1,5 @@
+ /**
+- * 秘書とエージェントのワークスペースのサーバーの動かし方（hisho start | stop | restart | status | run。main.ts から呼ぶ）。設計は docs/design.md。
++ * 秘書とエージェントのワークスペースのサーバーの動かし方（hisho start | stop | restart | status | run。main.ts から呼ぶ）。設計は docs/dev/design.md。
+  *   hisho start    裏で起動する（見守り役が起き、見守り役がサーバーを起こす）。一時停止中・落ちて止まっているときは再開する
+  *   hisho stop     止める（作業の途中だった会話には、次の start で「続きをやる」を届け、届け途中だったものは届け直す）
+  *   hisho restart  起こし直す（会話の中から実行してよい）
+diff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts
+index a7e7717b..c77f5be5 100644
+--- a/engine/lib/core/tools.ts
++++ b/engine/lib/core/tools.ts
+@@ -162,7 +162,7 @@ function remindTools(ctx: ToolContext, withDesk: boolean): ToolDef[] {
+   ];
+ }
+ 
+-// TODO の説明は、本文ではなくワークスペースの `todos/<ID>.html` に書く（部品と色は docs/design.md の「説明の HTML」）。
++// TODO の説明は、本文ではなくワークスペースの `todos/<ID>.html` に書く（部品と色は docs/dev/design.md の「説明の HTML」）。
+ // 道具はパスだけを受け取り、呼んだ時点の中身を写しにして保存する（元のファイルは編集しない。画面に出るのは写しだけ）。
+ // パスの確かめは、ほかの道具の入力と同じく、呼ばれたときにここで断る（todos/ の外・.html でない・読めない・空）。
+ // 写しの元のパス（bodyFile）も返す：点検（tools/review/audit.ts）が写しと元のずれを見るのに使う
+@@ -309,7 +309,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
+     ),
+     def(
+       "todo_add",
+-      "TODO を 1 件足す。1 件は、ユーザーのボールの、一度に済ませられる 1 つの行動か 1 つの判断。相手（顧客・チームの人）から見てユーザーのボールでない秘書の作業は、TODO にせず task_add だけで足す。title は動きで書く（例「A さんの PR #12 をレビューしてマージする」）。一覧の行は題名しか出さない（説明は開いた人だけが見る）ので、題名はそれだけで中身が分かる短い 1 文にする（誰に・何を、動きで。40 字ほどまで）。説明（本文）は bodyPath に、ワークスペースの todos/ に書いた HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る。中身は docs/design.md の「説明の HTML」の部品と色の変数だけで書く）。呼んだ時点の中身を写しにして保存するので、あとでファイルを直したら、同じターンで todo_update にパスを渡す（画面に出るのは写しだけ）。ID は足したあとに決まるから、説明は足してから todos/<ID>.html に書く。quote・link（元の言葉と場所）は必須で、空だと足せない（TODO を開くと説明の上に出る）。pj は案件の札で、案件の TODO には付ける（ユーザーは一覧を PJ ごとに切り替えて見られる）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
++      "TODO を 1 件足す。1 件は、ユーザーのボールの、一度に済ませられる 1 つの行動か 1 つの判断。相手（顧客・チームの人）から見てユーザーのボールでない秘書の作業は、TODO にせず task_add だけで足す。title は動きで書く（例「A さんの PR #12 をレビューしてマージする」）。一覧の行は題名しか出さない（説明は開いた人だけが見る）ので、題名はそれだけで中身が分かる短い 1 文にする（誰に・何を、動きで。40 字ほどまで）。説明（本文）は bodyPath に、ワークスペースの todos/ に書いた HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る。中身は docs/dev/design.md の「説明の HTML」の部品と色の変数だけで書く）。呼んだ時点の中身を写しにして保存するので、あとでファイルを直したら、同じターンで todo_update にパスを渡す（画面に出るのは写しだけ）。ID は足したあとに決まるから、説明は足してから todos/<ID>.html に書く。quote・link（元の言葉と場所）は必須で、空だと足せない（TODO を開くと説明の上に出る）。pj は案件の札で、案件の TODO には付ける（ユーザーは一覧を PJ ごとに切り替えて見られる）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
+       { turn: turn.optional(), title: z.string(), priority, weight: weight.optional(), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD。例 2026-11-12）。「今日」・曜日・時刻・文は断られる（曜日は画面が付ける。時刻や補足は説明に）"), pj, bodyPath: z.string().optional().describe("説明の HTML のパス（ワークスペースからの相対で todos/t12.html。.html だけ、todos/ の外は断る）。呼んだ時点の中身を写しにする。説明がなければ省く"), quote, link, mirror, ...why },
+       (a) => {
+         const { bodyPath, ...t } = a;
+diff --git a/engine/lib/os/tray/tray.ts b/engine/lib/os/tray/tray.ts
+index bb68d73b..307f1dc6 100644
+--- a/engine/lib/os/tray/tray.ts
++++ b/engine/lib/os/tray/tray.ts
+@@ -1,4 +1,4 @@
+-// タスクトレイのアイコン（Windows・Mac・Linux。npm の systray2）。見守り役が起こし、見守り役が終わると消える。設計は design.md の「見守り役」。
++// タスクトレイのアイコン（Windows・Mac・Linux。npm の systray2）。見守り役が起こし、見守り役が終わると消える。設計は docs/dev/design.md の「見守り役」。
+ // - この tray.ts は、頼みを受けて動かす側：メニューの操作（頼みのファイルを置く・消す）・アイコンの書き出し・サーバーからの読み取り・状態の持ち方。
+ //   メニューの中身は tray-menu.ts（純粋）、systray2 に出す部分は tray-systray.ts（backend）。
+ // - アイコンの右下の印で、サーバーの状態を見せる（動作中・一時停止・起こし直し中・落ちた。絵は tray-icon.ts が描く）。
+diff --git a/engine/lib/web/viewdeps.ts b/engine/lib/web/viewdeps.ts
+index 5cdab3f8..4d7dba23 100644
+--- a/engine/lib/web/viewdeps.ts
++++ b/engine/lib/web/viewdeps.ts
+@@ -15,5 +15,5 @@ function moved(f: { abs: string; rel: string }) {
+   return existsSync(abs) ? { abs, rel } : f;
+ }
+ 
+-// 画面でファイルを開く（PC のどこでも。秘密の置き場所・UNC・デバイスのパスなどは断る。解き方と断りは fileview.ts。画面は同じ PC の中で使う前提。design.md の 7 節）
++// 画面でファイルを開く（PC のどこでも。秘密の置き場所・UNC・デバイスのパスなどは断る。解き方と断りは fileview.ts。画面は同じ PC の中で使う前提。docs/dev/design.md の 7 節）
+ export const viewDeps: Deps = { root: ROOT, realpath, stat, readFile, moved };
+diff --git a/engine/public/style.css b/engine/public/style.css
+index c1b4793d..b023488d 100644
+--- a/engine/public/style.css
++++ b/engine/public/style.css
+@@ -1015,7 +1015,7 @@ a.dlg-quote:hover { background: var(--active); }
+ /* 説明の HTML（.desc。TODO の本文）。サーバー（lib/core/desc-html.ts）が許可リストに通してから画面が置く。
+    使える class はここに書いたものだけ（サニタイズも同じ一覧で落とす）。色は変数からだけ取る：
+    --accent（強調）・--warn（注意）・--ok（済み）・--muted（薄字）・--text（本文）・--line（罫線）。
+-   style 属性と fill・stroke の直書きは落とすので、図の色もこの class からしか付かない。一覧は docs/design.md の画面の章。
++   style 属性と fill・stroke の直書きは落とすので、図の色もこの class からしか付かない。一覧は docs/dev/design.md の画面の章。
+    組み方は「全部の部品を並べる」ではなく「使う部品だけを選ぶ」。見本と選び方は base/common/secretary.md の「説明の見本」 */
+ .desc { color: var(--text); font-size: 14px; line-height: 1.65; }
+ /* 余白は「直下のブロックの間に 10px」の 1 本にする。要素のリセットは :where で優先度を 0 にし、
+diff --git a/engine/test/boot.test.ts b/engine/test/boot.test.ts
+index 9909f6e1..17fee2bf 100644
+--- a/engine/test/boot.test.ts
++++ b/engine/test/boot.test.ts
+@@ -67,7 +67,7 @@ describe("サーバーを起こす環境変数（boot/env.ts）", () => {
+ });
+ 
+ // ---------------- 層の import の向き ----------------
+-// lib/ 直下の層（core・os・remind・adapters・mcp・app・archive・web・boot）が、どの層を読んでよいか。表にない向きは禁止（docs/design.md の層の図と同じ）。
++// lib/ 直下の層（core・os・remind・adapters・mcp・app・archive・web・boot）が、どの層を読んでよいか。表にない向きは禁止（docs/dev/design.md の層の図と同じ）。
+ //   core               core だけ
+ //   os                 os と core/util.ts（置き場所・実行体の命令・画面のファイルは引数で受ける）
+ //   adapters/<実行体>   core・mcp と自分のフォルダ
+diff --git a/engine/test/spend.test.ts b/engine/test/spend.test.ts
+index 0648de62..f01d10de 100644
+--- a/engine/test/spend.test.ts
++++ b/engine/test/spend.test.ts
+@@ -57,7 +57,7 @@ describe("使用量の控え（recordUsage）", () => {
+   });
+ 
+   // 実機の Antigravity（agy 1.5.30）で測った形：result.usage は会話ごとの累計で、プロセスを閉じて `--conversation` で再開しても続きから増える
+-  // （4 ターンで 400/800/1200/1600。docs/antigravity-verification.md の確認 9）。再開を挟んでも、足すのは増えた分だけ
++  // （4 ターンで 400/800/1200/1600。docs/dev/verification/antigravity.md の確認 9）。再開を挟んでも、足すのは増えた分だけ
+   test("Antigravity の累計（会話ごと・再開しても続く）でも、足すのは増えた分だけ", () => {
+     S._reset();
+     const agy = (input: number) => ({ cumulative: true, byModel: { antigravity: { input, output: input / 20, cacheRead: input * 2, cacheWrite: 0 } } });
+diff --git a/engine/test/todo-body-html.test.ts b/engine/test/todo-body-html.test.ts
+index 8a745d7b..14978716 100644
+--- a/engine/test/todo-body-html.test.ts
++++ b/engine/test/todo-body-html.test.ts
+@@ -183,10 +183,10 @@ describe("画面の部品と色（style.css・changes.js）", () => {
+     expect(DESC_CSS, "狭い画面は1列").toMatch(/@media \(max-width: 480px\) \{ \.desc \.desc-grid \{ grid-template-columns: 1fr; \} \}/);
+   });
+ 
+-  test("通す class は、決まりの文（秘書の指示と docs/design.md）がすべて名指ししている（部品を足したら書き足す）", () => {
++  test("通す class は、決まりの文（秘書の指示と docs/dev/design.md）がすべて名指ししている（部品を足したら書き足す）", () => {
+     const rule = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8");
+-    const doc = readFileSync(new URL("../../docs/design.md", import.meta.url), "utf8");
+-    for (const [name, text] of [["base/common/secretary.md", rule], ["docs/design.md", doc]] as const) {
++    const doc = readFileSync(new URL("../../docs/dev/design.md", import.meta.url), "utf8");
++    for (const [name, text] of [["base/common/secretary.md", rule], ["docs/dev/design.md", doc]] as const) {
+       for (const c of DESC_CLASSES) expect(text, `${name} が ${c} を挙げていない`).toContain(c);
+     }
+   });
