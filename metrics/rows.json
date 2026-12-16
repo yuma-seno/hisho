@@ -25934,6 +25934,41 @@
     ]
   },
   {
+    "path": "sessions/issue-355/reviewer.json",
+    "agent": "reviewer",
+    "messages": 16,
+    "calls": 5,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": true,
+    "tools": {
+      "glob": 2,
+      "grep": 1,
+      "read": 2
+    },
+    "acts": {},
+    "runs": [
+      {
+        "started": "2026-12-16T03:07:18Z",
+        "ended": "2026-12-16T03:07:36Z",
+        "seconds": 18,
+        "ended_because": "completed",
+        "messages": 16,
+        "compactions": 0,
+        "iterations": 4,
+        "server_calls": {
+          "files_readonly": {
+            "glob": 2,
+            "grep": 1,
+            "read": 2
+          }
+        },
+        "loop_recoveries": 0
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-356/engineer.json",
     "agent": "engineer",
     "messages": 59,
