@@ -10,10 +10,10 @@ A session appears in a dated window only if it recorded when its runs ended. Ses
 
 | window | runs | gave up | median seconds | longest | median round trips | median seconds each |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Last 7 days | 824 | 1.7% | 95 | 6,191 | 10 | 9.2 |
-| Last 30 days | 985 | 1.9% | 99 | 6,191 | 11 | 9.4 |
-| Last year | 985 | 1.9% | 99 | 6,191 | 11 | 9.4 |
-| All time | 985 | 1.9% | 99 | 6,191 | 11 | 9.4 |
+| Last 7 days | 825 | 1.7% | 95 | 6,191 | 10 | 9.2 |
+| Last 30 days | 986 | 1.9% | 99 | 6,191 | 11 | 9.3 |
+| Last year | 986 | 1.9% | 99 | 6,191 | 11 | 9.3 |
+| All time | 986 | 1.9% | 99 | 6,191 | 11 | 9.3 |
 
 **Gave up** is every ending that is not `completed` — a ceiling reached, a person asking, a provider hanging up, a loop cut short. Each one is a mechanism deciding the run should not continue, which is worth watching whether or not it was right.
 
@@ -21,32 +21,32 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 | ended because | runs |
 | --- | ---: |
-| `completed` | 966 |
+| `completed` | 967 |
 | `failed` | 16 |
 | `stopped` | 2 |
 | `context_limit` | 1 |
 
 ## Last 7 days
 
-322 sessions.
+323 sessions.
 
-**Ran to an end without a report:** 96 of 316 sessions whose last run the core recorded as `completed` — 30.4%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
+**Ran to an end without a report:** 96 of 317 sessions whose last run the core recorded as `completed` — 30.3%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
-**639,209,167 tokens** over 373 runs that reported them, **99.1% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
+**639,469,788 tokens** over 374 runs that reported them, **99.1% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
 
 **93.2% of that prompt was served from cache**, over the runs whose provider reported it. A cached prompt token costs a fraction of a fresh one, so this is most of what separates the counts above from the bill — and it is the figure that moves when what gets resent changes.
 
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| tokens per run | 901,453 | 3,407,299 | 15,220,824 | 27,016,300 | 639,209,167 |
-| messages per session | 105 | 220 | 355 | 1,458 | 39,420 |
+| tokens per run | 901,453 | 3,407,299 | 15,220,824 | 27,016,300 | 639,469,788 |
+| messages per session | 103 | 220 | 355 | 1,458 | 39,434 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
-| `engineer` | 114 | 35.4% |
-| `reviewer` | 105 | 32.6% |
-| `atomaton` | 94 | 29.2% |
-| `architect` | 5 | 1.6% |
+| `engineer` | 114 | 35.3% |
+| `reviewer` | 106 | 32.8% |
+| `atomaton` | 94 | 29.1% |
+| `architect` | 5 | 1.5% |
 | `designer` | 4 | 1.2% |
 
 **Refused** is the machinery saying no — a denylist, an allowlist, a hook. A guard working is not a tool breaking, and a reader cannot act on the two the same way, so they are counted apart. **Failed** is everything else that came back as an error, by string match, so it is an estimate.
@@ -55,7 +55,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | --- | ---: | ---: | ---: | ---: |
 | `bash` | 8,712 | 246 | 128 | 2.8% |
 | `read` | 3,581 | 33 | 0 | 0.9% |
-| `grep` | 1,967 | 11 | 0 | 0.6% |
+| `grep` | 1,971 | 11 | 0 | 0.6% |
 | `edit` | 1,509 | 28 | 0 | 1.9% |
 | `fetch` | 371 | 27 | 0 | 7.3% |
 | `get_issue_comments` | 321 | 1 | 1 | 0.3% |
@@ -117,24 +117,24 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 
 ## Last 30 days
 
-405 sessions.
+406 sessions.
 
-**Ran to an end without a report:** 112 of 399 sessions whose last run the core recorded as `completed` — 28.1%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
+**Ran to an end without a report:** 112 of 400 sessions whose last run the core recorded as `completed` — 28%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
-**750,053,196 tokens** over 457 runs that reported them, **99.1% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
+**750,313,817 tokens** over 458 runs that reported them, **99.1% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
 
 **92.8% of that prompt was served from cache**, over the runs whose provider reported it. A cached prompt token costs a fraction of a fresh one, so this is most of what separates the counts above from the bill — and it is the figure that moves when what gets resent changes.
 
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| tokens per run | 898,748 | 3,316,329 | 14,086,999 | 27,016,300 | 750,053,196 |
-| messages per session | 97 | 218 | 350 | 1,458 | 47,714 |
+| tokens per run | 898,748 | 3,316,329 | 14,086,999 | 27,016,300 | 750,313,817 |
+| messages per session | 97 | 218 | 350 | 1,458 | 47,728 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
-| `reviewer` | 141 | 34.8% |
-| `engineer` | 130 | 32.1% |
-| `atomaton` | 125 | 30.9% |
+| `reviewer` | 142 | 35% |
+| `engineer` | 130 | 32% |
+| `atomaton` | 125 | 30.8% |
 | `architect` | 5 | 1.2% |
 | `designer` | 4 | 1% |
 
@@ -144,7 +144,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | --- | ---: | ---: | ---: | ---: |
 | `bash` | 10,220 | 307 | 169 | 3% |
 | `read` | 4,479 | 44 | 1 | 1% |
-| `grep` | 2,572 | 19 | 1 | 0.7% |
+| `grep` | 2,576 | 19 | 1 | 0.7% |
 | `edit` | 1,782 | 34 | 0 | 1.9% |
 | `fetch` | 448 | 35 | 0 | 7.8% |
 | `get_issue_comments` | 385 | 1 | 1 | 0.3% |
@@ -208,24 +208,24 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 
 ## Last year
 
-405 sessions.
+406 sessions.
 
-**Ran to an end without a report:** 112 of 399 sessions whose last run the core recorded as `completed` — 28.1%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
+**Ran to an end without a report:** 112 of 400 sessions whose last run the core recorded as `completed` — 28%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
-**750,053,196 tokens** over 457 runs that reported them, **99.1% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
+**750,313,817 tokens** over 458 runs that reported them, **99.1% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
 
 **92.8% of that prompt was served from cache**, over the runs whose provider reported it. A cached prompt token costs a fraction of a fresh one, so this is most of what separates the counts above from the bill — and it is the figure that moves when what gets resent changes.
 
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| tokens per run | 898,748 | 3,316,329 | 14,086,999 | 27,016,300 | 750,053,196 |
-| messages per session | 97 | 218 | 350 | 1,458 | 47,714 |
+| tokens per run | 898,748 | 3,316,329 | 14,086,999 | 27,016,300 | 750,313,817 |
+| messages per session | 97 | 218 | 350 | 1,458 | 47,728 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
-| `reviewer` | 141 | 34.8% |
-| `engineer` | 130 | 32.1% |
-| `atomaton` | 125 | 30.9% |
+| `reviewer` | 142 | 35% |
+| `engineer` | 130 | 32% |
+| `atomaton` | 125 | 30.8% |
 | `architect` | 5 | 1.2% |
 | `designer` | 4 | 1% |
 
@@ -235,7 +235,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | --- | ---: | ---: | ---: | ---: |
 | `bash` | 10,220 | 307 | 169 | 3% |
 | `read` | 4,479 | 44 | 1 | 1% |
-| `grep` | 2,572 | 19 | 1 | 0.7% |
+| `grep` | 2,576 | 19 | 1 | 0.7% |
 | `edit` | 1,782 | 34 | 0 | 1.9% |
 | `fetch` | 448 | 35 | 0 | 7.8% |
 | `get_issue_comments` | 385 | 1 | 1 | 0.3% |
@@ -299,26 +299,26 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 
 ## All time
 
-426 sessions.
+427 sessions.
 
-**Ran to an end without a report:** 112 of 399 sessions whose last run the core recorded as `completed` — 28.1%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
+**Ran to an end without a report:** 112 of 400 sessions whose last run the core recorded as `completed` — 28%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
 Neither figure covers 21 sessions with no run record at all — without one, neither question can be asked. Everything from before atoma recorded its runs is in there.
 
-**750,053,196 tokens** over 457 runs that reported them, **99.1% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
+**750,313,817 tokens** over 458 runs that reported them, **99.1% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
 
 **92.8% of that prompt was served from cache**, over the runs whose provider reported it. A cached prompt token costs a fraction of a fresh one, so this is most of what separates the counts above from the bill — and it is the figure that moves when what gets resent changes.
 
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| tokens per run | 898,748 | 3,316,329 | 14,086,999 | 27,016,300 | 750,053,196 |
-| messages per session | 92 | 218 | 350 | 1,458 | 47,835 |
+| tokens per run | 898,748 | 3,316,329 | 14,086,999 | 27,016,300 | 750,313,817 |
+| messages per session | 92 | 218 | 350 | 1,458 | 47,849 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
-| `engineer` | 146 | 34.3% |
-| `reviewer` | 142 | 33.3% |
-| `atomaton` | 126 | 29.6% |
+| `engineer` | 146 | 34.2% |
+| `reviewer` | 143 | 33.5% |
+| `atomaton` | 126 | 29.5% |
 | `architect` | 5 | 1.2% |
 | `designer` | 5 | 1.2% |
 | `automaton` | 1 | 0.2% |
@@ -330,7 +330,7 @@ Neither figure covers 21 sessions with no run record at all — without one, nei
 | --- | ---: | ---: | ---: | ---: |
 | `bash` | 10,220 | 307 | 169 | 3% |
 | `read` | 4,479 | 44 | 1 | 1% |
-| `grep` | 2,572 | 19 | 1 | 0.7% |
+| `grep` | 2,576 | 19 | 1 | 0.7% |
 | `edit` | 1,782 | 34 | 0 | 1.9% |
 | `fetch` | 448 | 35 | 0 | 7.8% |
 | `get_issue_comments` | 385 | 1 | 1 | 0.3% |
