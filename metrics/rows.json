@@ -26962,6 +26962,45 @@
     ]
   },
   {
+    "path": "sessions/issue-375/reviewer.json",
+    "agent": "reviewer",
+    "messages": 18,
+    "calls": 4,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": true,
+    "tools": {
+      "get_pr_diff": 1,
+      "grep": 1,
+      "check_merge_readiness": 1,
+      "merge_pr": 1
+    },
+    "acts": {},
+    "runs": [
+      {
+        "started": "2026-12-17T11:39:12Z",
+        "ended": "2026-12-17T11:39:39Z",
+        "seconds": 27,
+        "ended_because": "completed",
+        "messages": 18,
+        "compactions": 0,
+        "iterations": 5,
+        "server_calls": {
+          "files_readonly": {
+            "grep": 1
+          },
+          "github": {
+            "check_merge_readiness": 1,
+            "get_pr_diff": 1,
+            "merge_pr": 1
+          }
+        },
+        "loop_recoveries": 0
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-376/engineer.json",
     "agent": "engineer",
     "messages": 36,
