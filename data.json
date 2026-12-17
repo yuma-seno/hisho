@@ -1,8 +1,22 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T04:40:01.433Z",
+  "generatedAt": "2026-12-17T09:01:20.650Z",
   "issues": [
+    {
+      "number": 368,
+      "title": "Restore the local changes v0.45.2 overwrote",
+      "url": "https://github.com/yuma-seno/hisho/issues/368",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T09:00:50Z",
+      "prs": []
+    },
     {
       "number": 364,
       "title": "Restore the local changes v0.45.0 overwrote",
