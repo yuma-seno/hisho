@@ -45,6 +45,10 @@ class FakeSession implements RuntimeSession {
     if (this.calls++ === this.throwAt) throw new Error("会話が閉じている");
     this.sent.push(m);
   }
+  withdrawn: string[] = [];
+  withdraw(id: string) {
+    this.withdrawn.push(id);
+  }
   async interrupt() {}
   close() {
     this.closed++;
@@ -368,31 +372,17 @@ describe("秘書が書く前の確かめ（takeUnseenChat）", () => {
     return { a, rt, ids: rt.sent.map((m) => m.id) };
   }
 
-  test("渡したが印の出ていないチャットの書き込みを、m と届けた文で返す。断りの結果をモデルが受け取るまでは、同じ書き込みでも返し続ける。受け取ったあとは通す", async () => {
-    const { a } = await working(["m1", "m2"]);
-    const both = [{ m: "m1", text: "ユーザーから m1：本文m1" }, { m: "m2", text: "ユーザーから m2：本文m2" }];
-    expect(a.s.takeUnseenChat()).toEqual(both);
-    // 並べて呼んだ 2 本目（モデルはまだ断りの結果を受け取っていない）も断る
-    expect(a.s.takeUnseenChat()).toEqual(both);
-    a.driver.results = 6; // 断りのツール結果が会話に出た
-    expect(a.s.takeUnseenChat()).toEqual(both); // 結果だけでは、モデルはまだ次に進んでいない
-    a.driver.answered = 6; // モデルが結果を受け取って次に発言した
-    expect(a.s.takeUnseenChat()).toEqual([]);
-    // 断ったあとに届いた別の書き込みは、また断る
+  test("渡したが印の出ていないチャットの書き込みを、m と届けた文で 1 回だけ返す。返したものは taken が立ち、実行体の待ち行列から取り下げる。同じ書き込みでの 2 回目は通る", async () => {
+    const { a, rt, ids } = await working(["m1", "m2"]);
+    expect(a.s.takeUnseenChat()).toEqual([{ m: "m1", text: "ユーザーから m1：本文m1" }, { m: "m2", text: "ユーザーから m2：本文m2" }]);
+    expect(rt.withdrawn).toEqual(ids);
+    expect(a.s.inflight.map((d) => d.taken)).toEqual([true, true]);
+    expect(a.s.rec.pending?.map((d) => d.taken)).toEqual([true, true]);
+    expect(a.s.takeUnseenChat()).toEqual([]); // 並べて呼んだ 2 本目・断りを受け取ったあとの呼びは、読まずに通る
+    // 断ったあとに届いた別の書き込みは、また 1 回断る
     a.s.deliver("ユーザーから m3：本文m3", { user: true, chat: "m3" });
     expect(a.s.takeUnseenChat().map((u) => u.m)).toEqual(["m3"]);
-    expect(a.s.takeUnseenChat().map((u) => u.m)).toEqual(["m3"]);
-    a.driver.answered = 7;
     expect(a.s.takeUnseenChat()).toEqual([]);
-    a.s.close();
-  });
-
-  test("断る前から会話に出ていた発言（answered が断った時点以下）では、受け取ったとみなさない", async () => {
-    const { a } = await working(["m1"]);
-    a.driver.answered = 2; // 断る前の発言
-    expect(a.s.takeUnseenChat().map((u) => u.m)).toEqual(["m1"]);
-    a.driver.answered = 5; // 断った時点のツール結果の数と同じ＝断ったあとの発言はまだない
-    expect(a.s.takeUnseenChat().map((u) => u.m)).toEqual(["m1"]);
     a.s.close();
   });
 
@@ -429,24 +419,21 @@ describe("秘書が書く前の確かめ（takeUnseenChat）", () => {
     a.driver.calls.length = 0;
     expect(a.s.takeUnseenChat()).toEqual([]);
     expect(a.driver.calls).toEqual(["readMarks id-1 0"]);
-    // 手すきのあとの新しい書き込みは、新しく断る（前の断りの控えを引きずらない）
+    // 手すきのあとの新しい書き込みは、新しく断る
     a.s.deliver("ユーザーから m2：本文m2", { user: true, chat: "m2" });
-    a.driver.answered = 99;
     expect(a.s.takeUnseenChat().map((u) => u.m)).toEqual(["m2"]);
     a.s.close();
   });
 
-  test("断った直後に落ちて届け直したら、もう一度断る（落ちる前の断りで、確かめから外さない）", async () => {
+  test("断った直後に落ちたら、断った書き込みは取り込み済み（taken）として扱い、新しい会話でもう一度断らない", async () => {
     const { a, rt } = await working(["m1"]);
     expect(a.s.takeUnseenChat().map((u) => u.m)).toEqual(["m1"]);
-    a.driver.answered = 99; // 会話ファイルの数え直しで、断った時点より新しい数になる
     rt.end();
     await until(() => a.s.phase === "closed", "落ちる");
     a.s.open(); // 5 秒待たずに、起こし直しの中身を手で呼ぶ
     a.sessions[1].emit({ t: "connected", sessionId: "id-1" });
     await until(() => a.s.phase === "running", "つながる");
-    expect(a.s.inflight.map((d) => d.chat)).toEqual(["m1"]); // 同じ書き込みの届け直し
-    expect(a.s.takeUnseenChat().map((u) => u.m)).toEqual(["m1"]);
+    expect(a.s.takeUnseenChat()).toEqual([]);
     a.s.close();
   });
 
@@ -457,7 +444,6 @@ describe("秘書が書く前の確かめ（takeUnseenChat）", () => {
     a.driver.marks = new Set();
     expect(a.s.takeUnseenChat().map((u) => u.m)).toEqual(["m1"]); // 読めない間に断った控えは付かない
     delete (a.driver as Partial<Fake>).readMarks;
-    a.driver.answered = 99;
     a.s.deliver("ユーザーから m2：本文m2", { user: true, chat: "m2" });
     expect(a.s.takeUnseenChat()).toEqual([]);
     a.s.close();

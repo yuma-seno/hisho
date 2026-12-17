@@ -96,6 +96,11 @@ export class FakeQuery implements RuntimeSession {
     this.received.push({ uuid: m.id, message: { role: "user", content: m.text }, ...(m.fromHuman ? { origin: { kind: "human" } } : {}) });
   }
 
+  withdraw(id: string) {
+    const at = this.received.findIndex((m) => m.uuid === id);
+    if (at >= 0) this.received.splice(at, 1);
+  }
+
   async interrupt() {}
   async setModel() {}
   async setEffort() {}
