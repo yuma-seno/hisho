@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:51:09.384Z",
-  "runNumber": "724",
+  "generatedAt": "2026-12-17T11:52:10.837Z",
+  "runNumber": "722",
   "issues": [
     {
       "number": 383,
@@ -11,6 +11,30 @@
       "state": "running",
       "parent": null,
       "children": [
+        {
+          "number": 391,
+          "title": "B: 「中断」でターン中の書き込みが失われる不具合を直す",
+          "url": "https://github.com/yuma-seno/hisho/issues/391",
+          "state": "running",
+          "parent": 383,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:51:10Z",
+          "prs": [
+            {
+              "number": 393,
+              "title": "「中断」でターン中の書き込みが失われる不具合を直す",
+              "url": "https://github.com/yuma-seno/hisho/pull/393",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T11:52:06Z"
+            }
+          ]
+        },
         {
           "number": 390,
           "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
@@ -31,31 +55,7 @@
               "state": "OPEN",
               "draft": false,
               "checks": "FAILURE",
-              "updatedAt": "2026-12-17T11:51:07Z"
-            }
-          ]
-        },
-        {
-          "number": 391,
-          "title": "B: 「中断」でターン中の書き込みが失われる不具合を直す",
-          "url": "https://github.com/yuma-seno/hisho/issues/391",
-          "state": "running",
-          "parent": 383,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:47:30Z",
-          "prs": [
-            {
-              "number": 393,
-              "title": "「中断」でターン中の書き込みが失われる不具合を直す",
-              "url": "https://github.com/yuma-seno/hisho/pull/393",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:51:09Z"
+              "updatedAt": "2026-12-17T11:51:50Z"
             }
           ]
         },
@@ -87,7 +87,7 @@
           "state": "OPEN",
           "draft": false,
           "checks": "FAILURE",
-          "updatedAt": "2026-12-17T11:51:07Z"
+          "updatedAt": "2026-12-17T11:51:50Z"
         }
       ]
     },
@@ -109,7 +109,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T11:48:01Z",
+          "updatedAt": "2026-12-17T11:51:12Z",
           "prs": [
             {
               "number": 394,
@@ -118,7 +118,7 @@
               "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:51:11Z"
+              "updatedAt": "2026-12-17T11:52:12Z"
             }
           ]
         },
