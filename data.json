@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T10:32:59.483Z",
-  "runNumber": "694",
+  "generatedAt": "2026-12-17T10:33:03.012Z",
+  "runNumber": "695",
   "issues": [
     {
       "number": 371,
@@ -15,14 +15,14 @@
           "number": 373,
           "title": "HTML ファイルをダイアログでサニタイズせず、スクリプトの動かない iframe で元の形のまま描く",
           "url": "https://github.com/yuma-seno/hisho/issues/373",
-          "state": "open",
+          "state": "running",
           "parent": 371,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T10:31:54Z",
+          "updatedAt": "2026-12-17T10:33:02Z",
           "prs": []
         }
       ],
