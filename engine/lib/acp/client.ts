@@ -496,6 +496,11 @@ export class AcpSession implements RuntimeSession {
     if (this.ready && !this.runningPrompt) void this.drainPrompts();
   }
 
+  withdraw(id: string) {
+    const at = this.pendingPrompts.findIndex((m) => m.id === id);
+    if (at >= 0) this.pendingPrompts.splice(at, 1);
+  }
+
   private async drainPrompts() {
     if (this.runningPrompt || !this.ready || !this.conn || this.closed) return;
     this.runningPrompt = true;

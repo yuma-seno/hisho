@@ -34,6 +34,7 @@ class Fake implements RuntimeSession {
     }),
   };
   send() {}
+  withdraw() {}
   async interrupt() {}
   close() {
     this.end();

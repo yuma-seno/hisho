@@ -85,6 +85,7 @@ export interface ProcessHost {
 export interface RuntimeSession {
   events: AsyncIterable<RuntimeEvent>;
   send(m: { id: string; text: string; fromHuman: boolean }): void; // 受け付けて列に積むだけ。取り込みは taken
+  withdraw(id: string): void; // send で積んだが、まだ取り込んでいないものを待ち行列から取り下げる（取り込んだあと・無いものは何もしない）
   interrupt(): Promise<void>;
   compact?(): Promise<void>; // 会話を要約させる（手動のコンパクション）。持たない実行体は、核が「対応していない」と知らせる
   setModel?(m?: string): Promise<void>; // 次のターンから効く
@@ -172,7 +173,7 @@ export interface ToolContext {
   workspace: string; // ワークスペースの場所（TODO の説明を置く `todos/` の親。道具がパスを写しにするときに読む）
   remind: RemindPort;
   archive: ArchivePort;
-  takeUnseenChat(): { m: string; text: string }[]; // 会話に渡したが、モデルがまだ読んでいないユーザーのチャットの書き込み（m は ID、text は届けた文）。返したものは、次からは返さない（1 件につき 1 回まで）。確かめられなければ空
+  takeUnseenChat(): { m: string; text: string }[]; // 会話に渡したが、モデルがまだ読んでいないユーザーのチャットの書き込み（m は ID、text は届けた文）。返したものは taken を立てて取り下げるので、次からは返さない（1 件につき 1 回）。確かめられなければ空
   notifier: Notifier;
   work(): { on: boolean; since: string };
   setWork(on: boolean): boolean; // 切り替える。変わらなければ false
