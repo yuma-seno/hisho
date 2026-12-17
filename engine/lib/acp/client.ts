@@ -225,6 +225,10 @@ export class AcpSession implements RuntimeSession {
   private textBuf = "";
   private textId = "";
   private toolCalls = new Map<string, ToolCallState>();
+  // subagent_update で名乗った子のセッション ID。これ宛ての発言・ツール呼び出しは秘書の会話ファイルに書かない。
+  private childSessions = new Set<string>();
+  // 子宛ての更新を子のセッション ID ごとに保持する（Agent ツールの行への結び付けは後続で行う）。
+  private childUpdates = new Map<string, any[]>();
   private tasks: AcpTaskTracker;
   private latestCostAmount = 0;
   private reportedCostAmount = 0;
@@ -331,10 +335,26 @@ export class AcpSession implements RuntimeSession {
     this.emit({ t: "transcript" });
   }
 
-  private onSessionUpdate(update: any) {
+  private onSessionUpdate(update: any, sessionId?: string) {
     if (!update || typeof update !== "object" || this.replaying) return;
     const taskList = this.tasks.feed(update);
     if (taskList) this.emit({ t: "tasks", list: taskList });
+
+    if (update.sessionUpdate === "subagent_update" && typeof update.sessionId === "string" && update.sessionId) {
+      this.childSessions.add(update.sessionId);
+    }
+    if (
+      sessionId &&
+      sessionId !== this.sessionId &&
+      this.childSessions.has(sessionId) &&
+      (update.sessionUpdate === "tool_call" || update.sessionUpdate === "tool_call_update" || update.sessionUpdate === "agent_message_chunk")
+    ) {
+      const list = this.childUpdates.get(sessionId) ?? [];
+      list.push(update);
+      if (list.length > 500) list.shift();
+      this.childUpdates.set(sessionId, list);
+      return;
+    }
 
     switch (update.sessionUpdate) {
       case "agent_message_chunk": {
@@ -420,7 +440,7 @@ export class AcpSession implements RuntimeSession {
           });
         })
         .onNotification("session/update", (ctx) => {
-          this.onSessionUpdate(ctx.params.update);
+          this.onSessionUpdate(ctx.params.update, ctx.params.sessionId);
         });
 
       const conn = app.connect(transport.stream as any);
