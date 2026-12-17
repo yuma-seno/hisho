@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:55:10.453Z",
-  "runNumber": "728",
+  "generatedAt": "2026-12-17T11:55:45.653Z",
+  "runNumber": "729",
   "issues": [
     {
       "number": 384,
@@ -15,14 +15,14 @@
           "number": 389,
           "title": "履歴でサブエージェントの依頼と結果を 1 行にまとめ、終了通知の行を足す（transcript.ts / chat.js）※#2の後",
           "url": "https://github.com/yuma-seno/hisho/issues/389",
-          "state": "open",
+          "state": "running",
           "parent": 384,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T11:54:28Z",
+          "updatedAt": "2026-12-17T11:55:44Z",
           "prs": []
         },
         {
@@ -111,8 +111,8 @@
               "url": "https://github.com/yuma-seno/hisho/pull/395",
               "state": "OPEN",
               "draft": false,
-              "checks": "FAILURE",
-              "updatedAt": "2026-12-17T11:54:02Z"
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T11:55:31Z"
             }
           ]
         },
@@ -167,8 +167,8 @@
           "url": "https://github.com/yuma-seno/hisho/pull/395",
           "state": "OPEN",
           "draft": false,
-          "checks": "FAILURE",
-          "updatedAt": "2026-12-17T11:54:02Z"
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T11:55:31Z"
         }
       ]
     },
