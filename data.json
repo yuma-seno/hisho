@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:10:00.522Z",
-  "runNumber": "707",
+  "generatedAt": "2026-12-17T11:10:26.768Z",
+  "runNumber": "708",
   "issues": [
     {
       "number": 371,
@@ -61,6 +61,30 @@
       "parent": null,
       "children": [
         {
+          "number": 377,
+          "title": "置き場所の規則を docs/dev/README.md に書く",
+          "url": "https://github.com/yuma-seno/hisho/issues/377",
+          "state": "running",
+          "parent": 375,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:10:14Z",
+          "prs": [
+            {
+              "number": 378,
+              "title": "置き場所の規則を docs/dev/README.md に書く",
+              "url": "https://github.com/yuma-seno/hisho/pull/378",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T11:10:12Z"
+            }
+          ]
+        },
+        {
           "number": 376,
           "title": "変異試験の case の掃除（dev/mutate/cases/）",
           "url": "https://github.com/yuma-seno/hisho/issues/376",
@@ -80,31 +104,7 @@
               "state": "OPEN",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-17T10:58:54Z"
-            }
-          ]
-        },
-        {
-          "number": 377,
-          "title": "置き場所の規則を docs/dev/README.md に書く",
-          "url": "https://github.com/yuma-seno/hisho/issues/377",
-          "state": "running",
-          "parent": 375,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T10:54:19Z",
-          "prs": [
-            {
-              "number": 378,
-              "title": "置き場所の規則を docs/dev/README.md に書く",
-              "url": "https://github.com/yuma-seno/hisho/pull/378",
-              "state": "OPEN",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:09:30Z"
+              "updatedAt": "2026-12-17T11:10:23Z"
             }
           ]
         }
