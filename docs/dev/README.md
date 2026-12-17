@@ -10,6 +10,14 @@ hisho 本体を作る・出す人向けです。使うだけなら [README](../.
 - `tools/`：同梱の道具（版は hisho と同じ）。
 - `dev/`：作り手用のスクリプト（`release/`・`e2e/`・`mutate/`）。
 
+新しいファイルの置き場所：
+
+- 試験は `engine/test/` に置く。保存庫の試験は `engine/test/archive/` に置く。
+- 変異試験の case は `dev/mutate/cases/` に置く。
+- 使う人向けの文書は `docs/`、作り手向けの文書は `docs/dev/` に置く。
+- 画像は `docs/images/` に置く。
+- 一時ファイルはリポジトリに置かない。
+
 ## 文書
 
 - [design.md](design.md)：設計。
