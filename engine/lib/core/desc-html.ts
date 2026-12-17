@@ -1,6 +1,5 @@
 // HTML を、画面に渡す前にサーバーで通す許可リストのサニタイザ（画面はスクリプトを動かさない）。
-// 使うのは 2 つ：TODO の説明（body。説明の部品 style.css の .desc-* を書くのに要るタグと属性だけ）と、
-// ダイアログで開く .html（lib/core/file-html.ts。文書の骨格）。タグ・属性・class の一覧を差し替えて使う。
+// TODO の説明（body。説明の部品 style.css の .desc-* を書くのに要るタグと属性だけ）に使う。
 // script・on で始まる属性・style・色の直書き（fill・stroke・色の名前）は落とす。保存した todo.json の body は触らない。
 // img の src は、この PC のファイルのパスだけ通す（説明の画像）。a の href は、それに加えて http と https の URL を通す
 // （説明のリンク。押すとブラウザの別のタブで開く。画面の js/md.js の linkAnchors がそうする）
