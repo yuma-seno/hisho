@@ -1,9 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:39:58.935Z",
-  "runNumber": "714",
+  "generatedAt": "2026-12-17T11:40:16.066Z",
+  "runNumber": "715",
   "issues": [
+    {
+      "number": 384,
+      "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
+      "url": "https://github.com/yuma-seno/hisho/issues/384",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T11:40:15Z",
+      "prs": []
+    },
     {
       "number": 383,
       "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
@@ -90,20 +104,6 @@
           "updatedAt": "2026-12-17T11:39:49Z"
         }
       ]
-    },
-    {
-      "number": 384,
-      "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
-      "url": "https://github.com/yuma-seno/hisho/issues/384",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T11:38:55Z",
-      "prs": []
     },
     {
       "number": 369,
