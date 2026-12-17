@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T10:53:01.631Z",
-  "runNumber": "704",
+  "generatedAt": "2026-12-17T10:53:34.305Z",
+  "runNumber": "702",
   "issues": [
     {
       "number": 371,
@@ -22,7 +22,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T10:52:56Z",
+          "updatedAt": "2026-12-17T10:53:32Z",
           "prs": [
             {
               "number": 374,
@@ -62,7 +62,17 @@
             "total": 0
           },
           "updatedAt": "2026-12-17T10:53:00Z",
-          "prs": []
+          "prs": [
+            {
+              "number": 378,
+              "title": "置き場所の規則を docs/dev/README.md に書く",
+              "url": "https://github.com/yuma-seno/hisho/pull/378",
+              "state": "OPEN",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T10:53:37Z"
+            }
+          ]
         },
         {
           "number": 376,
