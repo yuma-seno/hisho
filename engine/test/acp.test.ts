@@ -225,6 +225,38 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
     rt.close();
   });
 
+  test("interrupt はターン中に積まれた書き込みを捨てず、中断のあとに次のプロンプトとして届ける", async () => {
+    const home = join(root, "h-int");
+    const prompts: string[] = [];
+    let release: () => void = () => {};
+    const cancelled = new Promise<void>((r) => (release = r));
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => ({ sessionId: "acp-int-1" }))
+      .onNotification("session/cancel" as any, () => release())
+      .onRequest("session/prompt", async (ctx) => {
+        prompts.push((ctx.params.prompt as any)[0].text);
+        if (prompts.length === 1) {
+          await cancelled;
+          return { stopReason: "cancelled" };
+        }
+        return { stopReason: "end_turn" };
+      });
+
+    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const rt = d.start(mkSpec(home), { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} });
+
+    rt.send({ id: "i1", text: "1 通目", fromHuman: true });
+    await collectUntil(rt.events, (l) => l.some((e) => e.t === "taken" && e.ids.includes("i1")));
+    rt.send({ id: "i2", text: "ターン中に打った", fromHuman: true });
+    await rt.interrupt();
+    const evs = await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd" && e.ids?.includes("i2")));
+
+    expect(evs.find((e) => e.t === "turnEnd" && e.ids?.includes("i1"))).toMatchObject({ ok: false, interrupted: true });
+    expect(prompts).toEqual(["1 通目", "ターン中に打った"]);
+    rt.close();
+  });
+
   test("resume 指定時に session/resume が失敗したら自動で session/new にフォールバックする", async () => {
     const home = join(root, "h3");
     let newCalled = 0;
