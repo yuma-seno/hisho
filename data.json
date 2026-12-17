@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:10:26.768Z",
-  "runNumber": "708",
+  "generatedAt": "2026-12-17T11:11:26.475Z",
+  "runNumber": "706",
   "issues": [
     {
       "number": 371,
@@ -40,16 +40,16 @@
         "done": 1,
         "total": 1
       },
-      "updatedAt": "2026-12-17T10:55:13Z",
+      "updatedAt": "2026-12-17T11:10:47Z",
       "prs": [
         {
           "number": 379,
           "title": "HTML ファイルをダイアログでサニタイズせず、スクリプトの動かない iframe で描く (#371)",
           "url": "https://github.com/yuma-seno/hisho/pull/379",
-          "state": "OPEN",
+          "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-17T11:09:57Z"
+          "updatedAt": "2026-12-17T11:11:08Z"
         }
       ]
     },
@@ -60,6 +60,30 @@
       "state": "running",
       "parent": null,
       "children": [
+        {
+          "number": 376,
+          "title": "変異試験の case の掃除（dev/mutate/cases/）",
+          "url": "https://github.com/yuma-seno/hisho/issues/376",
+          "state": "running",
+          "parent": 375,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:11:08Z",
+          "prs": [
+            {
+              "number": 380,
+              "title": "変異試験の case の掃除（dev/mutate/cases/）",
+              "url": "https://github.com/yuma-seno/hisho/pull/380",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T11:11:28Z"
+            }
+          ]
+        },
         {
           "number": 377,
           "title": "置き場所の規則を docs/dev/README.md に書く",
@@ -80,31 +104,7 @@
               "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:10:12Z"
-            }
-          ]
-        },
-        {
-          "number": 376,
-          "title": "変異試験の case の掃除（dev/mutate/cases/）",
-          "url": "https://github.com/yuma-seno/hisho/issues/376",
-          "state": "running",
-          "parent": 375,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T10:59:42Z",
-          "prs": [
-            {
-              "number": 380,
-              "title": "変異試験の case の掃除（dev/mutate/cases/）",
-              "url": "https://github.com/yuma-seno/hisho/pull/380",
-              "state": "OPEN",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:10:23Z"
+              "updatedAt": "2026-12-17T11:11:22Z"
             }
           ]
         }
