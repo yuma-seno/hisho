@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T10:40:22.691Z",
+  "generatedAt": "2026-12-17T10:41:43.128Z",
   "runNumber": "698",
   "issues": [
     {
@@ -31,7 +31,7 @@
               "state": "OPEN",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-17T10:40:20Z"
+              "updatedAt": "2026-12-17T10:41:41Z"
             }
           ]
         }
@@ -41,6 +41,20 @@
         "total": 1
       },
       "updatedAt": "2026-12-17T10:32:37Z",
+      "prs": []
+    },
+    {
+      "number": 375,
+      "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
+      "url": "https://github.com/yuma-seno/hisho/issues/375",
+      "state": "open",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T10:41:38Z",
       "prs": []
     },
     {
