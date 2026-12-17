@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T12:11:01.533Z",
+  "generatedAt": "2026-12-17T12:12:13.716Z",
   "runNumber": "738",
   "issues": [
     {
@@ -106,14 +106,14 @@
           "number": 392,
           "title": "C: ユーザーの書き込みで忙しい会話を割り込む（ACP session/cancel）",
           "url": "https://github.com/yuma-seno/hisho/issues/392",
-          "state": "running",
+          "state": "done",
           "parent": 383,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T12:11:00Z",
+          "updatedAt": "2026-12-17T12:12:11Z",
           "prs": [
             {
               "number": 397,
@@ -176,10 +176,10 @@
         }
       ],
       "progress": {
-        "done": 2,
+        "done": 3,
         "total": 3
       },
-      "updatedAt": "2026-12-17T12:02:44Z",
+      "updatedAt": "2026-12-17T12:11:31Z",
       "prs": [
         {
           "number": 395,
