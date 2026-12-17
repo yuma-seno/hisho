@@ -1,9 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:17:59.363Z",
-  "runNumber": "235",
+  "generatedAt": "2026-12-17T11:32:06.748Z",
+  "runNumber": "70",
   "issues": [
+    {
+      "number": 383,
+      "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/383",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T11:32:05Z",
+      "prs": []
+    },
     {
       "number": 369,
       "title": "秘書が形の説明で render・dataviz などのスキルを使わない",
@@ -125,6 +139,20 @@
           "updatedAt": "2026-12-17T11:15:55Z"
         }
       ]
+    },
+    {
+      "number": 384,
+      "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
+      "url": "https://github.com/yuma-seno/hisho/issues/384",
+      "state": "open",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T11:26:58Z",
+      "prs": []
     },
     {
       "number": 371,
