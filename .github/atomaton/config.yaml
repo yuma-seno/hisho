@@ -3,7 +3,7 @@
 # Every setting is explained in docs/, one entry per key. The comments here name
 # what a key is; the entry says why, and where the key goes is indexed here:
 #
-#   https://github.com/yuma-seno/atomaton/blob/main/docs/config/reference.md
+#   https://github.com/yuma-seno/atomaton/blob/main/docs/reference/config.md
 #
 # Grouped by who consumes the value. Nothing here says where a file lives --
 # .github/atomaton/README.md has that, and why.
@@ -17,11 +17,7 @@ base_branch: ""
 
 # Run before checks, before deployments, and before an agent starts.
 environment:
-  # The repository's own tests come from this manifest's dependencies (zod and
-  # more); without this every run starts without node_modules and `bun test` or
-  # the mutation harness (dev/mutate) cannot load them.
-  setup_commands:
-    - bun install --frozen-lockfile
+  setup_commands: []
   # Rebuilds of the environment one piece of work may ask for. The refusal goes
   # to the agent, which carries on -- unlike the counters under `chain`.
   max_reloads: 3
@@ -56,24 +52,6 @@ checks:
     - name: secrets
       commands:
         - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
-    # bun test（#50 で足した）。分離実行（--isolate）にしないと、bun test 既定の
-    # 「全ファイル同一プロセス」のせいで engine/test/archive/ の全ファイルが
-    # preload 段の DATA_DIR の不一致で落ち、archive の試験がそもそも流れない
-    # （DATA_DIR は engine/lib/archive/lib/paths.ts:8 でモジュール読み込み時に
-    # 一度だけ env から計算される）。
-    # 除外しているのは：
-    # - Edge を実際に起こす試験（ws-guard・websocket・ws-hold・fileview。Linux の
-    #   容器に Edge が無いので通らない。Mac の実機での確認は Issue #103 の残り）
-    # - dev/e2e/installer.test.ts（docker 前提の通し試験。1 本ずつ数十秒かかるので
-    #   普段の bun test には入れない。同ファイル先頭に流し方の記載あり。
-    #   **/installer.test.ts と書くと数秒で終わる engine/test/installer.test.ts の
-    #   部品の試験まで外れるので、e2e の方だけを指す）。
-    # Windows 専用だった stage・autostart・guard・core-link・structure・
-    # hisho-current・parts-patrol の各試験は、POSIX の実装で直って外した
-    # （Issue #120）。skip や修正で減らせば、除外は外してよい。
-    - name: test
-      commands:
-        - bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'
     # - name: test-macos
     #   runs_on: macos-latest
     #   commands: ["bun test"]
@@ -103,18 +81,11 @@ checks:
 #
 # That is a change from declared order, which is what these lists used to run in.
 # When this release arrives, a list whose order was load-bearing has to say so with
-# `wave` in the same change — see docs/pipeline/reference.md, "Migrating a
-# repository to waves".
+# `wave` in the same change — see docs/reference/pipeline-entries.md.
 deploy:
   # Ships when a change lands on a branch. `branches` is how you say which; leave it
   # out and it means the default branch.
-  # hisho の Release は 2 段で出す。コマンドの中身は dev/release/release.ts。
-  # 1 段目：main へのマージで、package.json の version のタグ v<版> を打つ（あれば何もしない。版の形の確かめと、最新の Release より小さい版の拒否もここ）。
-  # GITHUB_TOKEN で打ったタグでは次の workflow が動かないので、この run が打ったタグは、deploy が見つけて 2 段目を動かし直す（dispatch_new_tags.ts）。
-  on_merge:
-    - name: tag
-      branches: [main]
-      commands: ["bun dev/release/release.ts tag"]
+  on_merge: []
   # on_merge:
   #   - name: staging
   #     branches: [develop]
@@ -126,12 +97,7 @@ deploy:
   # `branches` here says which branch the tag has to point INTO — a tag names a
   # commit, not a branch, and a commit that is not on your release branch is one
   # nobody reviewed. Leave it out and it means the default branch, as above.
-  # 2 段目：そのタグで、hisho.tar.gz（入れるものだけ。dev/release/pack.ts）を固めて Release を出す。
-  on_tag:
-    - name: release
-      tags: ["v*"]
-      branches: [main]
-      commands: ["bun dev/release/release.ts publish"]
+  on_tag: []
   # on_tag:
   #   - name: production
   #     tags: ["v*"]
@@ -170,13 +136,7 @@ merge:
 #            opens one follow-up issue naming each of them, with its old content and
 #            where it still is. That pull request does not merge itself while the work
 #            is outstanding, so the restoring commits land on it before it lands.
-#   pr-agent the same, and `agents.on_update_conflict` names the agent the follow-up is
-#            started on -- on the update pull request, because that is the branch those
-#            commits go on. This template ships that mode and that name together, and
-#            they are read as a pair; `pr` and `issue` start nobody and leave the issue
-#            for a person.
-#
-# `pr` and `pr-agent` need the ATOMATON_UPDATE_TOKEN secret, which the update itself
+# `pr` needs the ATOMATON_UPDATE_TOKEN secret, which the update itself
 # needs anyway. Without it nothing is started and the machinery writes the notice
 # after all, headed by a warning that says why: neither that nor a refused dispatch
 # is a reason for the scheduled run to fail.
@@ -192,7 +152,7 @@ merge:
 # starts noticing only the releases whose notes carry the mark
 # `<!-- atomaton:adopt -->` -- to keep noticing every release, set this to `all`.
 update:
-  on_new_release: pr-agent
+  on_new_release: pr
   detection_scope:
     # One of `marked` or `all`.
     #
@@ -212,7 +172,7 @@ update:
     # cannot be read stops the run with an error rather than reading as "nothing is
     # marked" -- a watch that silently stopped for as long as the API was blipping
     # would say nothing about having done so.
-    all
+    marked
 
 
 # When a chain of runs stops and asks a person.
@@ -267,12 +227,6 @@ agents:
   # whether to act on; the rest name a run that always happens.
   on_agent_issue: atomaton
 
-  # Started on the update pull request whose overwrite replaced paths this repository
-  # had written, with the follow-up issue that names them. Required when
-  # `update.on_new_release` is `pr-agent` -- the shipped value above is that mode, so
-  # the name ships beside it: the two are checked as a pair.
-  on_update_conflict: engineer
-
 
 # What an agent can reach, and under what watch.
 #
@@ -288,7 +242,7 @@ tools:
   #
   # A name Atomaton does not ship is added. A name it does ship is overridden field by
   # field, so raising one timeout does not mean copying an argv. The shipped set is
-  # listed in .github/atomaton/README.md and in docs/tools/reference.md; it is not here
+  # listed in .github/atomaton/README.md and in docs/reference/tools.md; it is not here
   # because deleting one breaks a run, and an agent only starts the servers its own
   # `mcp_servers` names.
   servers: {}
