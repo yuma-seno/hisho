@@ -27357,6 +27357,54 @@
     ]
   },
   {
+    "path": "sessions/issue-383/architect.json",
+    "agent": "architect",
+    "messages": 60,
+    "calls": 28,
+    "failed": 1,
+    "refused": 0,
+    "skills": [
+      "japanese"
+    ],
+    "reported": true,
+    "tools": {
+      "load_skill": 1,
+      "search_code": 2,
+      "delegate_readonly_large": 3,
+      "search_issues": 1,
+      "grep": 14,
+      "read": 6,
+      "glob": 1
+    },
+    "acts": {},
+    "runs": [
+      {
+        "started": "2026-12-17T11:32:24Z",
+        "ended": "2026-12-17T11:38:46Z",
+        "seconds": 382,
+        "ended_because": "completed",
+        "messages": 60,
+        "compactions": 0,
+        "iterations": 24,
+        "server_calls": {
+          "delegate_readonly": {
+            "delegate_readonly_large": 3
+          },
+          "files_readonly": {
+            "glob": 1,
+            "grep": 14,
+            "read": 6
+          },
+          "search": {
+            "search_code": 2,
+            "search_issues": 1
+          }
+        },
+        "loop_recoveries": 0
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-384/architect.json",
     "agent": "architect",
     "messages": 94,
