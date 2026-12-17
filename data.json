@@ -1,9 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T10:26:31.032Z",
-  "runNumber": "691",
+  "generatedAt": "2026-12-17T10:26:54.264Z",
+  "runNumber": "68",
   "issues": [
+    {
+      "number": 371,
+      "title": "HTML ファイルをダイアログで開いても、ちゃんとレンダリングされない",
+      "url": "https://github.com/yuma-seno/hisho/issues/371",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T10:26:53Z",
+      "prs": []
+    },
     {
       "number": 369,
       "title": "秘書が形の説明で render・dataviz などのスキルを使わない",
@@ -31,20 +45,6 @@
         "total": 1
       },
       "updatedAt": "2026-12-17T10:26:30Z",
-      "prs": []
-    },
-    {
-      "number": 371,
-      "title": "HTML ファイルをダイアログで開いても、ちゃんとレンダリングされない",
-      "url": "https://github.com/yuma-seno/hisho/issues/371",
-      "state": "open",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T10:25:35Z",
       "prs": []
     },
     {
