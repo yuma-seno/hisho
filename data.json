@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:54:06.701Z",
-  "runNumber": "728",
+  "generatedAt": "2026-12-17T11:54:04.275Z",
+  "runNumber": "727",
   "issues": [
     {
       "number": 384,
@@ -82,7 +82,7 @@
         "done": 1,
         "total": 4
       },
-      "updatedAt": "2026-12-17T11:54:06Z",
+      "updatedAt": "2026-12-17T11:52:58Z",
       "prs": []
     },
     {
