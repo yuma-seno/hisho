@@ -27978,16 +27978,16 @@
   {
     "path": "sessions/issue-390/engineer.json",
     "agent": "engineer",
-    "messages": 42,
-    "calls": 19,
+    "messages": 50,
+    "calls": 20,
     "failed": 1,
     "refused": 1,
     "skills": [],
-    "reported": false,
+    "reported": true,
     "tools": {
       "read": 4,
       "bash": 12,
-      "commit_and_push": 1,
+      "commit_and_push": 2,
       "create_pr": 2
     },
     "acts": {
@@ -28013,6 +28013,21 @@
           },
           "shell": {
             "bash": 12
+          }
+        },
+        "loop_recoveries": 0
+      },
+      {
+        "started": "2026-12-17T11:54:20Z",
+        "ended": "2026-12-17T11:55:40Z",
+        "seconds": 80,
+        "ended_because": "completed",
+        "messages": 50,
+        "compactions": 0,
+        "iterations": 8,
+        "server_calls": {
+          "github": {
+            "commit_and_push": 1
           }
         },
         "loop_recoveries": 0
