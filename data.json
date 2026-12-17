@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:16:49.467Z",
+  "generatedAt": "2026-12-17T11:17:59.363Z",
   "runNumber": "235",
   "issues": [
     {
@@ -40,8 +40,18 @@
         "done": 1,
         "total": 1
       },
-      "updatedAt": "2026-12-17T11:16:48Z",
-      "prs": []
+      "updatedAt": "2026-12-17T11:17:58Z",
+      "prs": [
+        {
+          "number": 382,
+          "title": "秘書の本文に「形は図か画像で見せる」節を足し、render スキルの説明を広げる",
+          "url": "https://github.com/yuma-seno/hisho/pull/382",
+          "state": "OPEN",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T11:17:18Z"
+        }
+      ]
     },
     {
       "number": 375,
