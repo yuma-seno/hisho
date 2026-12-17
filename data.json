@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:45:00.205Z",
+  "generatedAt": "2026-12-17T11:47:31.642Z",
+  "runNumber": "721",
   "issues": [
     {
       "number": 383,
@@ -10,20 +11,6 @@
       "state": "running",
       "parent": null,
       "children": [
-        {
-          "number": 390,
-          "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
-          "url": "https://github.com/yuma-seno/hisho/issues/390",
-          "state": "running",
-          "parent": 383,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:44:55Z",
-          "prs": []
-        },
         {
           "number": 391,
           "title": "B: 「中断」でターン中の書き込みが失われる不具合を直す",
@@ -35,8 +22,42 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T11:44:50Z",
-          "prs": []
+          "updatedAt": "2026-12-17T11:47:30Z",
+          "prs": [
+            {
+              "number": 393,
+              "title": "「中断」でターン中の書き込みが失われる不具合を直す",
+              "url": "https://github.com/yuma-seno/hisho/pull/393",
+              "state": "OPEN",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T11:46:46Z"
+            }
+          ]
+        },
+        {
+          "number": 390,
+          "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
+          "url": "https://github.com/yuma-seno/hisho/issues/390",
+          "state": "running",
+          "parent": 383,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:47:14Z",
+          "prs": [
+            {
+              "number": 395,
+              "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
+              "url": "https://github.com/yuma-seno/hisho/pull/395",
+              "state": "OPEN",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T11:47:11Z"
+            }
+          ]
         },
         {
           "number": 392,
@@ -58,7 +79,17 @@
         "total": 3
       },
       "updatedAt": "2026-12-17T11:43:10Z",
-      "prs": []
+      "prs": [
+        {
+          "number": 395,
+          "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
+          "url": "https://github.com/yuma-seno/hisho/pull/395",
+          "state": "OPEN",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T11:47:11Z"
+        }
+      ]
     },
     {
       "number": 384,
@@ -78,8 +109,18 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T11:43:46Z",
-          "prs": []
+          "updatedAt": "2026-12-17T11:47:10Z",
+          "prs": [
+            {
+              "number": 394,
+              "title": "子宛ての session/update を秘書の会話ファイルから外す",
+              "url": "https://github.com/yuma-seno/hisho/pull/394",
+              "state": "OPEN",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T11:47:08Z"
+            }
+          ]
         },
         {
           "number": 389,
