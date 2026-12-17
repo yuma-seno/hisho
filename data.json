@@ -1,9 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T10:41:43.128Z",
-  "runNumber": "698",
+  "generatedAt": "2026-12-17T10:43:05.466Z",
+  "runNumber": "69",
   "issues": [
+    {
+      "number": 375,
+      "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
+      "url": "https://github.com/yuma-seno/hisho/issues/375",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T10:43:04Z",
+      "prs": []
+    },
     {
       "number": 371,
       "title": "HTML ファイルをダイアログで開いても、ちゃんとレンダリングされない",
@@ -31,7 +45,7 @@
               "state": "OPEN",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-17T10:41:41Z"
+              "updatedAt": "2026-12-17T10:41:54Z"
             }
           ]
         }
@@ -41,20 +55,6 @@
         "total": 1
       },
       "updatedAt": "2026-12-17T10:32:37Z",
-      "prs": []
-    },
-    {
-      "number": 375,
-      "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
-      "url": "https://github.com/yuma-seno/hisho/issues/375",
-      "state": "open",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T10:41:38Z",
       "prs": []
     },
     {
