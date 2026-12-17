@@ -1,9 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:41:27.200Z",
-  "runNumber": "714",
+  "generatedAt": "2026-12-17T11:41:39.338Z",
+  "runNumber": "717",
   "issues": [
+    {
+      "number": 383,
+      "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/383",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T11:41:38Z",
+      "prs": []
+    },
     {
       "number": 375,
       "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
@@ -196,20 +210,6 @@
           "updatedAt": "2026-12-17T11:41:23Z"
         }
       ]
-    },
-    {
-      "number": 383,
-      "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/383",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T11:39:45Z",
-      "prs": []
     },
     {
       "number": 385,
