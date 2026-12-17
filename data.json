@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:58:03.402Z",
+  "generatedAt": "2026-12-17T11:59:45.047Z",
   "runNumber": "730",
   "issues": [
     {
@@ -22,8 +22,18 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T11:55:44Z",
-          "prs": []
+          "updatedAt": "2026-12-17T11:59:07Z",
+          "prs": [
+            {
+              "number": 396,
+              "title": "履歴で、サブエージェントへの依頼を依頼と結果の 1 行にし、裏の子の終了を通知行で知らせる",
+              "url": "https://github.com/yuma-seno/hisho/pull/396",
+              "state": "OPEN",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T11:59:05Z"
+            }
+          ]
         },
         {
           "number": 388,
@@ -103,16 +113,16 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T11:48:12Z",
+          "updatedAt": "2026-12-17T11:58:39Z",
           "prs": [
             {
               "number": 395,
               "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
               "url": "https://github.com/yuma-seno/hisho/pull/395",
-              "state": "OPEN",
+              "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:58:01Z"
+              "updatedAt": "2026-12-17T11:59:41Z"
             }
           ]
         },
@@ -165,10 +175,10 @@
           "number": 395,
           "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
           "url": "https://github.com/yuma-seno/hisho/pull/395",
-          "state": "OPEN",
+          "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-17T11:58:01Z"
+          "updatedAt": "2026-12-17T11:59:41Z"
         }
       ]
     },
