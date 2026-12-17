@@ -1,6 +1,6 @@
 ---
 name: render
-description: この PC の HTML ファイルを開いて PNG に撮るときの手順。資料の案やページの画像を作り、Todo に貼って見比べたいときに使う。コマンドは render。
+description: この PC の HTML ファイルを開いて PNG に撮るときの手順。資料の案やページの画像を作り、Todo に貼って見比べたいとき、形を説明する図・画面の見本を PNG にして、チャットや Todo に貼るときに使う。コマンドは render。
 ---
 
 # HTML を PNG に撮る
@@ -20,6 +20,10 @@ render <入力HTML> <出力PNG> [--width <px>] [--scale <倍>]
 - 撮る前に `document.fonts.ready` を待つので、Web フォントが入れ替わる途中の絵は写らない。
 - ブラウザは、その PC に入っているもの（Windows は Edge、macOS は Chrome・Edge・Chromium、Linux は chromium・chrome）を headless で起こす。ブラウザは同梱しない。
 - 置き場所が違って見つからないときは、環境変数 `HISHO_BROWSER` にブラウザの実行ファイルのパスを書く。
+
+## チャットへの貼り方
+
+`![説明](secretary/work/figs/名前.png)`（パスが `secretary/` で始まるときだけ画面に出る。生の `<img>` は文字のまま出る）。
 
 ## 置き場所
 
