@@ -1,3 +1,0 @@
-壊す場所が 1 か所に決まらない（0 か所）：engine/lib/app/receiver.ts receiver：親が今の版なら .core の見回りをしない
-壊す場所が 1 か所に決まらない（2 か所）：engine/lib/app/parts-patrol.ts 見回り：直っても異常を下げない
-dry：10 件を確かめた（だめ 2 件）

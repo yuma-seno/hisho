@@ -1,3 +1,0 @@
-壊す場所が 1 か所に決まらない（0 か所）：engine/lib/adapters/claude-code/driver.ts driver：見つけた claude を SDK に渡さない
-壊す場所が 1 か所に決まらない（0 か所）：engine/lib/adapters/claude-code/driver.ts driver：node で動かす claude のとき executable を渡さない
-dry：20 件を確かめた（だめ 2 件）

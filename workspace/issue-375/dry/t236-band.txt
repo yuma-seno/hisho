@@ -1,2 +1,0 @@
-壊す場所が 1 か所に決まらない（2 か所）：engine/public/js/views/todo-tags.js 帯の色：列の順で塗る
-dry：6 件を確かめた（だめ 1 件）

@@ -1,4 +1,0 @@
-壊す場所が 1 か所に決まらない（0 か所）：engine/public/js/views/talk-logic.js 日の区切り：最初の 1 回しか入れない
-壊す場所が 1 か所に決まらない（0 か所）：engine/public/js/views/talk-logic.js 控え：送り直しに控え以外のキーも混ぜる
-壊す場所が 1 か所に決まらない（2 か所）：engine/public/js/views/turns.js 優先度：100 を超えても通す
-dry：50 件を確かめた（だめ 3 件）
