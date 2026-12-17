@@ -1,9 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:39:00.182Z",
-  "runNumber": "713",
+  "generatedAt": "2026-12-17T11:39:32.456Z",
+  "runNumber": "70",
   "issues": [
+    {
+      "number": 383,
+      "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/383",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T11:39:31Z",
+      "prs": []
+    },
     {
       "number": 384,
       "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
@@ -16,20 +30,6 @@
         "total": 0
       },
       "updatedAt": "2026-12-17T11:38:55Z",
-      "prs": []
-    },
-    {
-      "number": 383,
-      "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/383",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T11:38:54Z",
       "prs": []
     },
     {
@@ -147,10 +147,10 @@
           "number": 381,
           "title": "フォルダ整理：変異試験 case の掃除と置き場所の規則",
           "url": "https://github.com/yuma-seno/hisho/pull/381",
-          "state": "OPEN",
+          "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-17T11:38:58Z"
+          "updatedAt": "2026-12-17T11:39:31Z"
         }
       ]
     },
