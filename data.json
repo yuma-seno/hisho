@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:48:01.935Z",
-  "runNumber": "719",
+  "generatedAt": "2026-12-17T11:48:14.121Z",
+  "runNumber": "720",
   "issues": [
     {
       "number": 383,
@@ -11,6 +11,30 @@
       "state": "running",
       "parent": null,
       "children": [
+        {
+          "number": 390,
+          "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
+          "url": "https://github.com/yuma-seno/hisho/issues/390",
+          "state": "running",
+          "parent": 383,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:48:12Z",
+          "prs": [
+            {
+              "number": 395,
+              "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
+              "url": "https://github.com/yuma-seno/hisho/pull/395",
+              "state": "OPEN",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T11:47:11Z"
+            }
+          ]
+        },
         {
           "number": 391,
           "title": "B: 「中断」でターン中の書き込みが失われる不具合を直す",
@@ -32,30 +56,6 @@
               "draft": false,
               "checks": "PENDING",
               "updatedAt": "2026-12-17T11:46:46Z"
-            }
-          ]
-        },
-        {
-          "number": 390,
-          "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
-          "url": "https://github.com/yuma-seno/hisho/issues/390",
-          "state": "running",
-          "parent": 383,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:47:14Z",
-          "prs": [
-            {
-              "number": 395,
-              "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
-              "url": "https://github.com/yuma-seno/hisho/pull/395",
-              "state": "OPEN",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:47:11Z"
             }
           ]
         },
