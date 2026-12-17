@@ -34,7 +34,6 @@ export const mdDiv = (text, cls = "", base = "", fresh = false, quiet = false) =
 
 // 説明の HTML（サーバーがサニタイズしたもの）を、文と同じ扱いにする：画像はサーバーから読み、ファイルのパスへのリンクは押した先で開く。
 // 中身はサーバーがタグと属性を絞ってあるので、ここでは行き先の書き換えだけをする（Markdown には通さない。linkFiles もしない）。
-// ダイアログで開く .html も、サーバーが同じ仕組み（lib/core/file-html.ts）でサニタイズしたものをここに渡す
 export function mdHtml(text, cls = "", base = "") {
   const t = document.createElement("template"); // 中の画像は、置き場所を直すまで読みにいかない（md と同じ）
   t.innerHTML = text ?? "";
@@ -247,6 +246,45 @@ document.addEventListener(
   true,
 );
 
+// iframe の中のリンクは、中で移らせない：http/https は別タブ、ファイルは openLink（ダイアログ・アプリ）、ほかは何もしない
+function rewriteFrameLinks(doc) {
+  const prefix = "/api/view/";
+  for (const a of doc.querySelectorAll("a[href]")) {
+    if (a.getAttribute("href").startsWith("#")) continue;
+    let u;
+    try {
+      u = new URL(a.href);
+    } catch {
+      continue;
+    }
+    if (u.protocol === "http:" || u.protocol === "https:") {
+      if (u.origin !== location.origin) {
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        continue;
+      }
+      if (u.pathname.startsWith(prefix)) {
+        a.addEventListener("click", (e) => {
+          e.preventDefault();
+          openLink(decodeURIComponent(u.pathname.slice(prefix.length)));
+        });
+        continue;
+      }
+    }
+    a.addEventListener("click", (e) => e.preventDefault());
+  }
+}
+function htmlFrame(rel) {
+  const src = `/api/view/${rel.split("/").map(encodeURIComponent).join("/")}`;
+  const f = h("iframe", { class: "file-frame", sandbox: "allow-same-origin", src });
+  f.addEventListener("load", () => {
+    try {
+      rewriteFrameLinks(f.contentDocument);
+    } catch {}
+  });
+  return f;
+}
+
 export async function openFile(path) {
   $("fileTitle").textContent = path;
   $("file").dataset.path = path;
@@ -285,8 +323,8 @@ export async function openFile(path) {
     $("file").dataset.path = rel;
     if (abs) $("file").dataset.abs = abs;
     const dir = rel.replace(/[^/]*$/, "");
-    // .html は、サーバーが許可リストに通した HTML（lib/core/file-html.ts）を、文と同じ書き換え（mdHtml）で描く
-    if (/\.html?$/i.test(rel)) $("fileBody").replaceChildren(mdHtml(text, "file-html", dir));
+    // .html は直さずに、スクリプトの動かない iframe（スクリプトは許さない）で描く。相対パスの画像・CSS は /api/view の隣のファイルとして読まれる
+    if (/\.html?$/i.test(rel)) $("fileBody").replaceChildren(htmlFrame(rel));
     else if (/\.(md|markdown)$/i.test(rel)) $("fileBody").replaceChildren(mdDiv(text, "", dir, true));
     else $("fileBody").replaceChildren(h("pre", { class: "file-pre", text }));
   } catch (err) {

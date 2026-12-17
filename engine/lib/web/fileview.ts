@@ -161,6 +161,26 @@ export async function viewImage(raw: string, d: Deps): Promise<{ abs: string; ty
   }
 }
 
+// .html・.css・フォントも、/api/view で隣のファイルとして返す（HTML をそのまま iframe で描くため）。画像は viewImage。上限 10MB。開けなければ null
+const ASSET_TYPES: Record<string, string> = { html: "text/html; charset=utf-8", htm: "text/html; charset=utf-8", css: "text/css; charset=utf-8", woff: "font/woff", woff2: "font/woff2", ttf: "font/ttf", otf: "font/otf" };
+export async function viewAsset(raw: string, d: Deps): Promise<{ abs: string; type: string; etag: string; inside: boolean; doc: boolean } | null> {
+  const ext = raw.trim().match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase() ?? "";
+  if (!(ext in ASSET_TYPES)) {
+    const img = await viewImage(raw, d);
+    return img && { ...img, doc: false };
+  }
+  const r = await resolveReal(raw, d);
+  if ("err" in r) return null;
+  try {
+    const st = await d.stat(r.abs);
+    if (!st.isFile() || st.size > MAX_IMAGE) return null;
+    const realRoot = await d.realpath(d.root).catch(() => d.root);
+    return { abs: r.abs, type: ASSET_TYPES[ext], etag: `"${Math.floor(st.mtimeMs)}-${st.size}"`, inside: isInsideRel(relative(realRoot, r.abs)), doc: ext === "html" || ext === "htm" || ext === "css" };
+  } catch {
+    return null;
+  }
+}
+
 // 画像の返事のヘッダー。中の画像は端末に控えてよい（同じ URL で読み直すときは版を確かめる）。外の画像は控えさせない。
 // X-Abs は実体の絶対パス（画面は img 要素で読むので、ヘッダーで渡す。「パスをコピー」と「アプリで開く」が使う）
 export function imageHeaders(img: { abs: string; type: string; etag: string; inside: boolean }, base: Record<string, string>): Record<string, string> {

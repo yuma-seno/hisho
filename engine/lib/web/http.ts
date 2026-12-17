@@ -2,8 +2,7 @@
 // 合言葉は使わない。要求がこの画面自身のページから来たか（Host・Origin・Sec-Fetch-Site）で絞る
 import { readConfig } from "../app/config.ts";
 import { pending } from "../app/session.ts";
-import { isHtmlFile, sanitizeFileHtml } from "../core/file-html.ts";
-import { imageHeaders, viewFile, viewImage } from "./fileview.ts";
+import { imageHeaders, viewAsset, viewFile, viewImage } from "./fileview.ts";
 import { clients, onSnapshot } from "./hub.ts";
 import { type Cmd } from "./openfile.ts";
 import { staticFile } from "./static.ts";
@@ -17,6 +16,9 @@ const SECURITY_HEADERS = {
   "Referrer-Policy": "no-referrer",
   "Cache-Control": "no-store",
 };
+// /api/view（HTML をスクリプトなしの iframe でそのまま描く受け口）だけの CSP。共通のものは frame-ancestors 'none' で、iframe に入れられない。script-src は書かない（default-src 'none' と sandbox で止める）
+const VIEW_CSP = "sandbox allow-same-origin; default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'";
+const { "Content-Security-Policy": _csp, ...VIEW_BASE } = SECURITY_HEADERS;
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...SECURITY_HEADERS } });
 
 // publicFile は画面のファイルの読み出し（boot/assets.ts。web は boot を読まないので、組み立てる側が渡す）
@@ -69,9 +71,18 @@ export function startWeb(port: number, publicFile: (rel: string) => Blob | null,
         }
         const f = await viewFile(u.searchParams.get("p") ?? "", viewDeps);
         if ("err" in f) return new Response(f.err, { status: 404, headers: head });
-        // .html は画面がダイアログの見本として描くので、生のまま渡さず、サーバーの許可リストに通してから渡す（画面ではスクリプトを動かさない）
-        const text = isHtmlFile(f.rel) ? sanitizeFileHtml(f.text) : f.text;
-        return new Response(text, { headers: { ...head, "X-Path": encodeURIComponent(f.rel), "X-Abs": encodeURIComponent(f.abs) } });
+        return new Response(f.text, { headers: { ...head, "X-Path": encodeURIComponent(f.rel), "X-Abs": encodeURIComponent(f.abs) } });
+      }
+      if (u.pathname.startsWith("/api/view/") && (req.method === "GET" || req.method === "HEAD")) {
+        let p = "";
+        try {
+          p = decodeURIComponent(u.pathname.slice("/api/view/".length));
+        } catch {}
+        const a = p ? await viewAsset(p, viewDeps) : null;
+        const bytes = a ? await Bun.file(a.abs).arrayBuffer().catch(() => null) : null;
+        if (!a || !bytes) return new Response("not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", ...VIEW_BASE } });
+        const headers = a.doc ? { "Content-Type": a.type, ...VIEW_BASE, "Content-Security-Policy": VIEW_CSP } : imageHeaders(a, VIEW_BASE);
+        return new Response(req.method === "HEAD" ? null : bytes, { headers });
       }
       return new Response("not found", { status: 404 });
     },
