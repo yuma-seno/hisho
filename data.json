@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:50:40.064Z",
-  "runNumber": "723",
+  "generatedAt": "2026-12-17T11:51:09.384Z",
+  "runNumber": "724",
   "issues": [
     {
       "number": 383,
@@ -31,7 +31,7 @@
               "state": "OPEN",
               "draft": false,
               "checks": "FAILURE",
-              "updatedAt": "2026-12-17T11:50:00Z"
+              "updatedAt": "2026-12-17T11:51:07Z"
             }
           ]
         },
@@ -52,10 +52,10 @@
               "number": 393,
               "title": "「中断」でターン中の書き込みが失われる不具合を直す",
               "url": "https://github.com/yuma-seno/hisho/pull/393",
-              "state": "OPEN",
+              "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:50:35Z"
+              "updatedAt": "2026-12-17T11:51:09Z"
             }
           ]
         },
@@ -87,7 +87,7 @@
           "state": "OPEN",
           "draft": false,
           "checks": "FAILURE",
-          "updatedAt": "2026-12-17T11:50:00Z"
+          "updatedAt": "2026-12-17T11:51:07Z"
         }
       ]
     },
@@ -115,10 +115,10 @@
               "number": 394,
               "title": "子宛ての session/update を秘書の会話ファイルから外す",
               "url": "https://github.com/yuma-seno/hisho/pull/394",
-              "state": "OPEN",
+              "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:50:38Z"
+              "updatedAt": "2026-12-17T11:51:11Z"
             }
           ]
         },
