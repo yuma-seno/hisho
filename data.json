@@ -1,86 +1,9 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:40:34.977Z",
-  "runNumber": "713",
+  "generatedAt": "2026-12-17T11:41:14.196Z",
+  "runNumber": "716",
   "issues": [
-    {
-      "number": 369,
-      "title": "秘書が形の説明で render・dataviz などのスキルを使わない",
-      "url": "https://github.com/yuma-seno/hisho/issues/369",
-      "state": "running",
-      "parent": null,
-      "children": [
-        {
-          "number": 370,
-          "title": "秘書の本文に「形は図か画像で見せる」節を足し、render スキルの説明を広げる",
-          "url": "https://github.com/yuma-seno/hisho/issues/370",
-          "state": "done",
-          "parent": 369,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T10:35:55Z",
-          "prs": [
-            {
-              "number": 372,
-              "title": "秘書の本文に「形は図か画像で見せる」節を足し、render スキルの説明を広げる",
-              "url": "https://github.com/yuma-seno/hisho/pull/372",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-17T10:34:26Z"
-            }
-          ]
-        }
-      ],
-      "progress": {
-        "done": 1,
-        "total": 1
-      },
-      "updatedAt": "2026-12-17T11:40:30Z",
-      "prs": [
-        {
-          "number": 382,
-          "title": "秘書の本文に「形は図か画像で見せる」節を足し、render スキルの説明を広げる",
-          "url": "https://github.com/yuma-seno/hisho/pull/382",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-17T11:40:28Z"
-        }
-      ]
-    },
-    {
-      "number": 384,
-      "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
-      "url": "https://github.com/yuma-seno/hisho/issues/384",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T11:40:15Z",
-      "prs": []
-    },
-    {
-      "number": 383,
-      "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/383",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T11:39:45Z",
-      "prs": []
-    },
     {
       "number": 375,
       "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
@@ -141,7 +64,7 @@
         "done": 2,
         "total": 2
       },
-      "updatedAt": "2026-12-17T11:39:34Z",
+      "updatedAt": "2026-12-17T11:41:13Z",
       "prs": [
         {
           "number": 381,
@@ -153,6 +76,140 @@
           "updatedAt": "2026-12-17T11:40:31Z"
         }
       ]
+    },
+    {
+      "number": 384,
+      "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
+      "url": "https://github.com/yuma-seno/hisho/issues/384",
+      "state": "running",
+      "parent": null,
+      "children": [
+        {
+          "number": 387,
+          "title": "子宛ての session/update を秘書の会話ファイルから外す（client.ts）",
+          "url": "https://github.com/yuma-seno/hisho/issues/387",
+          "state": "open",
+          "parent": 384,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:41:05Z",
+          "prs": []
+        },
+        {
+          "number": 389,
+          "title": "履歴でサブエージェントの依頼と結果を 1 行にまとめ、終了通知の行を足す（transcript.ts / chat.js）※#2の後",
+          "url": "https://github.com/yuma-seno/hisho/issues/389",
+          "state": "open",
+          "parent": 384,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:40:55Z",
+          "prs": []
+        },
+        {
+          "number": 388,
+          "title": "上部のサブエージェント一覧を直す（tasks.ts / delivery.ts）※#1の記録が前提",
+          "url": "https://github.com/yuma-seno/hisho/issues/388",
+          "state": "open",
+          "parent": 384,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:40:50Z",
+          "prs": []
+        },
+        {
+          "number": 386,
+          "title": "実際の通信の記録：サブエージェント起動時の session/update を宛先付きで取る（人の作業）",
+          "url": "https://github.com/yuma-seno/hisho/issues/386",
+          "state": "open",
+          "parent": 384,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:40:40Z",
+          "prs": []
+        }
+      ],
+      "progress": {
+        "done": 0,
+        "total": 4
+      },
+      "updatedAt": "2026-12-17T11:41:06Z",
+      "prs": []
+    },
+    {
+      "number": 369,
+      "title": "秘書が形の説明で render・dataviz などのスキルを使わない",
+      "url": "https://github.com/yuma-seno/hisho/issues/369",
+      "state": "running",
+      "parent": null,
+      "children": [
+        {
+          "number": 370,
+          "title": "秘書の本文に「形は図か画像で見せる」節を足し、render スキルの説明を広げる",
+          "url": "https://github.com/yuma-seno/hisho/issues/370",
+          "state": "done",
+          "parent": 369,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T10:35:55Z",
+          "prs": [
+            {
+              "number": 372,
+              "title": "秘書の本文に「形は図か画像で見せる」節を足し、render スキルの説明を広げる",
+              "url": "https://github.com/yuma-seno/hisho/pull/372",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T10:34:26Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 1,
+        "total": 1
+      },
+      "updatedAt": "2026-12-17T11:40:30Z",
+      "prs": [
+        {
+          "number": 382,
+          "title": "秘書の本文に「形は図か画像で見せる」節を足し、render スキルの説明を広げる",
+          "url": "https://github.com/yuma-seno/hisho/pull/382",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T11:40:46Z"
+        }
+      ]
+    },
+    {
+      "number": 383,
+      "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/383",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T11:39:45Z",
+      "prs": []
     },
     {
       "number": 385,
