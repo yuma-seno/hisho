@@ -619,8 +619,8 @@ export class AcpSession implements RuntimeSession {
     return Object.keys(byModel).length ? { cumulative: false, byModel } : undefined;
   }
 
+  // 取り消すのは動いているターンだけ。待ち行列は捨てない（捨てると、ターン中に打った書き込みが知らせなく失われる）
   async interrupt() {
-    this.pendingPrompts = [];
     if (!this.conn || this.closed) return;
     await this.conn.agent.notify("session/cancel", { sessionId: this.sessionId }).catch(() => {});
   }
