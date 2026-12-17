@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:32:37.365Z",
+  "generatedAt": "2026-12-17T11:38:43.727Z",
   "runNumber": "71",
   "issues": [
     {
@@ -15,7 +15,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-17T11:32:36Z",
+      "updatedAt": "2026-12-17T11:38:42Z",
       "prs": []
     },
     {
@@ -153,6 +153,20 @@
           "updatedAt": "2026-12-17T11:15:55Z"
         }
       ]
+    },
+    {
+      "number": 385,
+      "title": "Atomaton: workflow runs are stuck in the queue",
+      "url": "https://github.com/yuma-seno/hisho/issues/385",
+      "state": "open",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T11:35:27Z",
+      "prs": []
     },
     {
       "number": 371,
