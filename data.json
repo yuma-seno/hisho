@@ -1,8 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T09:01:20.650Z",
+  "generatedAt": "2026-12-17T10:18:50.598Z",
+  "runNumber": "67",
   "issues": [
+    {
+      "number": 369,
+      "title": "秘書が形の説明で render・dataviz などのスキルを使わない",
+      "url": "https://github.com/yuma-seno/hisho/issues/369",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T10:18:49Z",
+      "prs": []
+    },
     {
       "number": 368,
       "title": "Restore the local changes v0.45.2 overwrote",
