@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T12:02:08.986Z",
-  "runNumber": "733",
+  "generatedAt": "2026-12-17T12:02:45.311Z",
+  "runNumber": "732",
   "issues": [
     {
       "number": 383,
@@ -78,7 +78,7 @@
         "done": 2,
         "total": 3
       },
-      "updatedAt": "2026-12-17T12:02:04Z",
+      "updatedAt": "2026-12-17T12:02:44Z",
       "prs": [
         {
           "number": 395,
@@ -115,10 +115,10 @@
               "number": 396,
               "title": "履歴で、サブエージェントへの依頼を依頼と結果の 1 行にし、裏の子の終了を通知行で知らせる",
               "url": "https://github.com/yuma-seno/hisho/pull/396",
-              "state": "OPEN",
+              "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-17T12:02:06Z"
+              "updatedAt": "2026-12-17T12:02:47Z"
             }
           ]
         },
