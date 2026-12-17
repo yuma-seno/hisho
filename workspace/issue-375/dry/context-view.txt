@@ -1,0 +1,18 @@
+ファイルが無い engine/lib/adapters/claude-code/transcript.ts：engine/lib/adapters/claude-code/transcript.ts 1 報告：作業中に届いた <agent-message> を知らせにしない
+ファイルが無い engine/lib/adapters/claude-code/transcript.ts：engine/lib/adapters/claude-code/transcript.ts 1 知らせ：1 行目が長くて切れても全文にしない
+ファイルが無い engine/lib/adapters/claude-code/transcript.ts：engine/lib/adapters/claude-code/transcript.ts 2 報告：返し以外の isMeta も出す
+ファイルが無い engine/lib/adapters/claude-code/transcript.ts：engine/lib/adapters/claude-code/transcript.ts 2 報告：isMeta を全部読み飛ばす
+ファイルが無い engine/lib/adapters/claude-code/transcript.ts：engine/lib/adapters/claude-code/transcript.ts 2 報告：閉じタグを行頭に限らない（後ろの定型文が入る）
+ファイルが無い engine/lib/adapters/claude-code/transcript.ts：engine/lib/adapters/claude-code/transcript.ts 3 結果：tool_use_id を見ずに最初の結果を取る
+ファイルが無い engine/lib/adapters/claude-code/transcript.ts：engine/lib/adapters/claude-code/transcript.ts 4 上限：ちょうどの字数も切る
+ファイルが無い engine/lib/adapters/claude-code/transcript.ts：engine/lib/adapters/claude-code/transcript.ts 5 uuid：行が項目のものか確かめない
+ファイルが無い engine/lib/adapters/claude-code/transcript.ts：engine/lib/adapters/claude-code/transcript.ts 5 秘密：MultiEdit を断りの対象から外す
+ファイルが無い engine/lib/adapters/claude-code/transcript.ts：engine/lib/adapters/claude-code/transcript.ts 5 秘密：Write を断りの対象から外す
+ファイルが無い engine/lib/adapters/claude-code/transcript.ts：engine/lib/adapters/claude-code/transcript.ts 5 秘密：Grep の探す場所を見ない
+ファイルが無い engine/lib/adapters/claude-code/transcript.ts：engine/lib/adapters/claude-code/transcript.ts 6 場所：開始を 1 ずらす
+ファイルが無い engine/lib/adapters/claude-code/transcript.ts：engine/lib/adapters/claude-code/transcript.ts 6 場所：長さを 1 ずらす
+ファイルが無い engine/lib/adapters/claude-code/transcript.ts：engine/lib/adapters/claude-code/transcript.ts 6 知らせ：開いた本文に 1 行目が残る
+ファイルが無い engine/lib/adapters/claude-code/transcript.ts：engine/lib/adapters/claude-code/transcript.ts 6 報告：開いた本文に 1 行目が残る
+ファイルが無い engine/lib/adapters/claude-code/transcript.ts：engine/lib/adapters/claude-code/transcript.ts 8 id のない queued：照らし合わせの id が convert と食い違う
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/adapters/claude-code/driver.ts 9 差分読み：Converter を毎回作り直す
+dry：4 件を確かめた（だめ 17 件）

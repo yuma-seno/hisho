@@ -1,0 +1,26 @@
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts 読み取り：assistant.error を読まない
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts 読み取り：サブエージェント（parent_tool_use_id 付き）の error も数える
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts 読み取り：rejected だけでも上限の原因にする
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts 読み取り：billing_error もログイン切れにする
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts 読み取り：account_on_hold もログイン切れにする
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts 読み取り：oauth_org_not_allowed をログイン切れにしない
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts 読み取り：rejected でない rate_limit_event（allowed_warning など）の範囲・時刻も取る
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts 読み取り：範囲が返らないとき答えたモデルの範囲にしない
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts 読み取り：ターンの終わりに error を捨てない
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts 状態：end で rejected を捨てる（2 ターン目に別の key が出る）
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts 状態：allowed の event が来ても rejected を残す
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts 状態：init の model の文字を範囲に使う
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts 状態：<synthetic> も答えたモデルに数える
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts resetsAt：rate_limit_event から取らない
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts resetsAt：文に渡さない
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts resetsAt：原因（quiet の期限）に載せない
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts clears：sonnet の成功でも opus の範囲を閉じる（全部の範囲を閉じる）
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts clears：答えたモデルの範囲（model:<モデル>）を入れない
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts clears：共通の範囲（five_hour など）を入れない
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts clears：unknown（範囲が分からなかった失敗）を閉じない
+ファイルが無い engine/lib/adapters/claude-code/turn-cause.ts：engine/lib/adapters/claude-code/turn-cause.ts clears：[直った] の文を渡さない
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/adapters/claude-code/driver.ts driver：成功のターンに clears を渡さない
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/adapters/claude-code/driver.ts driver：成功のターンに [直った] の文を渡さない
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/adapters/claude-code/driver.ts driver：失敗のターンに cause を渡さない
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/adapters/claude-code/driver.ts driver：メッセージを原因の読み取りに流さない
+dry：33 件を確かめた（だめ 25 件）

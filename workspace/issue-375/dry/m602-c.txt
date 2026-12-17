@@ -1,0 +1,4 @@
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/core/desk.ts 机：移す控えの名前に番号を入れない
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/core/desk.ts 机：読み取り専用でも、壊れた chat-read.json を退ける
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/core/desk.ts 机：読み取り専用でも、壊れたチケットを退ける
+dry：19 件を確かめた（だめ 3 件）

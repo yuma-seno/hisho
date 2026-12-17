@@ -1,0 +1,2 @@
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/core/desk-view.ts TODO の ok.priority：値が無いものを読めないとする
+dry：6 件を確かめた（だめ 1 件）

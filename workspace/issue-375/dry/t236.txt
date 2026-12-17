@@ -1,0 +1,4 @@
+壊す場所が 1 か所に決まらない（0 か所）：engine/public/js/views/talk-logic.js nextIntent：探し始めても飛び先にしない
+壊す場所が 1 か所に決まらない（0 か所）：engine/public/js/views/talk-logic.js inflightHas：控えがなくても自分のものとする
+壊す場所が 1 か所に決まらない（0 か所）：engine/public/js/views/talk-logic.js inflightHas：自分のものでも違うとする
+dry：38 件を確かめた（だめ 3 件）

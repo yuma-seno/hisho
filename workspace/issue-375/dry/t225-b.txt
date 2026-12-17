@@ -1,0 +1,6 @@
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/core/tools.ts 休みの日の道具が、秘書以外にも出る
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/remind/ops.ts 読めない表にも書く（足す・消す）
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/remind/store.ts 知らない欄を通す（項目）
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/remind/store.ts 知らない欄を通す（一番上）
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/remind/store.ts JSON が壊れていても空にして通す
+dry：58 件を確かめた（だめ 5 件）

@@ -1,0 +1,5 @@
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/core/desk.ts 写し方：元の TODO を写さない
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/core/desk.ts 写し方：詳細の欄の TODO より元の TODO を優先する
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/core/desk.ts 写し方：詳細の欄の TODO に元の TODO も足す
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/core/desk.ts 写し方：引用を理由に、消えた TODO を渡された付け先にも通す
+dry：22 件を確かめた（だめ 4 件）

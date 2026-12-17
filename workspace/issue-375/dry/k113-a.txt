@@ -1,0 +1,5 @@
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/core/desk.ts 保存：期限直しの保存を読み取り専用でも流す
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/core/desk.ts 検証：todo_add で mirror を確かめない
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/core/desk.ts 検証：todo_add で理由を確かめない
+壊す場所が 1 か所に決まらない（0 か所）：engine/lib/core/desk.ts 検証：todo_update で期限を確かめない
+dry：41 件を確かめた（だめ 4 件）
