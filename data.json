@@ -1,8 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T12:18:34.619Z",
-  "runNumber": "741",
+  "generatedAt": "2026-12-17T12:19:39.013Z",
   "issues": [
     {
       "number": 384,
@@ -99,7 +98,7 @@
       "number": 383,
       "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
       "url": "https://github.com/yuma-seno/hisho/issues/383",
-      "state": "running",
+      "state": "done",
       "parent": null,
       "children": [
         {
@@ -179,7 +178,7 @@
         "done": 3,
         "total": 3
       },
-      "updatedAt": "2026-12-17T12:18:34Z",
+      "updatedAt": "2026-12-17T12:19:26Z",
       "prs": [
         {
           "number": 398,
