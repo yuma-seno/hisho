@@ -1,20 +1,21 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T10:24:54.158Z",
+  "generatedAt": "2026-12-17T10:25:08.777Z",
+  "runNumber": "691",
   "issues": [
     {
       "number": 369,
       "title": "秘書が形の説明で render・dataviz などのスキルを使わない",
       "url": "https://github.com/yuma-seno/hisho/issues/369",
-      "state": "done",
+      "state": "running",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-17T10:24:39Z",
+      "updatedAt": "2026-12-17T10:25:07Z",
       "prs": []
     },
     {
