@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:43:12.192Z",
-  "runNumber": "717",
+  "generatedAt": "2026-12-17T11:43:47.210Z",
+  "runNumber": "719",
   "issues": [
     {
       "number": 383,
@@ -72,14 +72,14 @@
           "number": 387,
           "title": "子宛ての session/update を秘書の会話ファイルから外す（client.ts）",
           "url": "https://github.com/yuma-seno/hisho/issues/387",
-          "state": "open",
+          "state": "running",
           "parent": 384,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T11:41:05Z",
+          "updatedAt": "2026-12-17T11:43:46Z",
           "prs": []
         },
         {
