@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:44:51.152Z",
-  "runNumber": "721",
+  "generatedAt": "2026-12-17T11:44:56.170Z",
+  "runNumber": "720",
   "issues": [
     {
       "number": 383,
@@ -11,6 +11,20 @@
       "state": "running",
       "parent": null,
       "children": [
+        {
+          "number": 390,
+          "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
+          "url": "https://github.com/yuma-seno/hisho/issues/390",
+          "state": "running",
+          "parent": 383,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:44:55Z",
+          "prs": []
+        },
         {
           "number": 391,
           "title": "B: 「中断」でターン中の書き込みが失われる不具合を直す",
@@ -23,20 +37,6 @@
             "total": 0
           },
           "updatedAt": "2026-12-17T11:44:50Z",
-          "prs": []
-        },
-        {
-          "number": 390,
-          "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
-          "url": "https://github.com/yuma-seno/hisho/issues/390",
-          "state": "open",
-          "parent": 383,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:42:21Z",
           "prs": []
         },
         {
