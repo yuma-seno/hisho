@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T12:12:43.131Z",
+  "generatedAt": "2026-12-17T12:13:58.519Z",
   "runNumber": "739",
   "issues": [
     {
@@ -179,8 +179,17 @@
         "done": 3,
         "total": 3
       },
-      "updatedAt": "2026-12-17T12:12:42Z",
+      "updatedAt": "2026-12-17T12:13:57Z",
       "prs": [
+        {
+          "number": 398,
+          "title": "ユーザーの書き込みの再配信・未読ガードの不具合を直し、書き込みを割り込みにする (#383)",
+          "url": "https://github.com/yuma-seno/hisho/pull/398",
+          "state": "OPEN",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T12:13:13Z"
+        },
         {
           "number": 395,
           "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
