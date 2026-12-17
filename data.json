@@ -1,9 +1,100 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T12:04:01.635Z",
+  "generatedAt": "2026-12-17T12:05:21.547Z",
   "runNumber": "735",
   "issues": [
+    {
+      "number": 384,
+      "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
+      "url": "https://github.com/yuma-seno/hisho/issues/384",
+      "state": "running",
+      "parent": null,
+      "children": [
+        {
+          "number": 388,
+          "title": "上部のサブエージェント一覧を直す（tasks.ts / delivery.ts）※#1の記録が前提",
+          "url": "https://github.com/yuma-seno/hisho/issues/388",
+          "state": "open",
+          "parent": 384,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:40:50Z",
+          "prs": []
+        },
+        {
+          "number": 386,
+          "title": "実際の通信の記録：サブエージェント起動時の session/update を宛先付きで取る（人の作業）",
+          "url": "https://github.com/yuma-seno/hisho/issues/386",
+          "state": "open",
+          "parent": 384,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:40:40Z",
+          "prs": []
+        },
+        {
+          "number": 389,
+          "title": "履歴でサブエージェントの依頼と結果を 1 行にまとめ、終了通知の行を足す（transcript.ts / chat.js）※#2の後",
+          "url": "https://github.com/yuma-seno/hisho/issues/389",
+          "state": "done",
+          "parent": 384,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T12:05:19Z",
+          "prs": [
+            {
+              "number": 396,
+              "title": "履歴で、サブエージェントへの依頼を依頼と結果の 1 行にし、裏の子の終了を通知行で知らせる",
+              "url": "https://github.com/yuma-seno/hisho/pull/396",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T12:03:55Z"
+            }
+          ]
+        },
+        {
+          "number": 387,
+          "title": "子宛ての session/update を秘書の会話ファイルから外す（client.ts）",
+          "url": "https://github.com/yuma-seno/hisho/issues/387",
+          "state": "done",
+          "parent": 384,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:53:38Z",
+          "prs": [
+            {
+              "number": 394,
+              "title": "子宛ての session/update を秘書の会話ファイルから外す",
+              "url": "https://github.com/yuma-seno/hisho/pull/394",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T11:52:12Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 2,
+        "total": 4
+      },
+      "updatedAt": "2026-12-17T12:04:35Z",
+      "prs": []
+    },
     {
       "number": 383,
       "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
@@ -92,108 +183,17 @@
       ]
     },
     {
-      "number": 384,
-      "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
-      "url": "https://github.com/yuma-seno/hisho/issues/384",
-      "state": "running",
-      "parent": null,
-      "children": [
-        {
-          "number": 389,
-          "title": "履歴でサブエージェントの依頼と結果を 1 行にまとめ、終了通知の行を足す（transcript.ts / chat.js）※#2の後",
-          "url": "https://github.com/yuma-seno/hisho/issues/389",
-          "state": "running",
-          "parent": 384,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T12:04:00Z",
-          "prs": [
-            {
-              "number": 396,
-              "title": "履歴で、サブエージェントへの依頼を依頼と結果の 1 行にし、裏の子の終了を通知行で知らせる",
-              "url": "https://github.com/yuma-seno/hisho/pull/396",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-17T12:03:55Z"
-            }
-          ]
-        },
-        {
-          "number": 388,
-          "title": "上部のサブエージェント一覧を直す（tasks.ts / delivery.ts）※#1の記録が前提",
-          "url": "https://github.com/yuma-seno/hisho/issues/388",
-          "state": "open",
-          "parent": 384,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:40:50Z",
-          "prs": []
-        },
-        {
-          "number": 386,
-          "title": "実際の通信の記録：サブエージェント起動時の session/update を宛先付きで取る（人の作業）",
-          "url": "https://github.com/yuma-seno/hisho/issues/386",
-          "state": "open",
-          "parent": 384,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:40:40Z",
-          "prs": []
-        },
-        {
-          "number": 387,
-          "title": "子宛ての session/update を秘書の会話ファイルから外す（client.ts）",
-          "url": "https://github.com/yuma-seno/hisho/issues/387",
-          "state": "done",
-          "parent": 384,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:53:38Z",
-          "prs": [
-            {
-              "number": 394,
-              "title": "子宛ての session/update を秘書の会話ファイルから外す",
-              "url": "https://github.com/yuma-seno/hisho/pull/394",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:52:12Z"
-            }
-          ]
-        }
-      ],
-      "progress": {
-        "done": 1,
-        "total": 4
-      },
-      "updatedAt": "2026-12-17T11:55:09Z",
-      "prs": []
-    },
-    {
       "number": 385,
       "title": "Atomaton: workflow runs are stuck in the queue",
       "url": "https://github.com/yuma-seno/hisho/issues/385",
-      "state": "open",
+      "state": "done",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-17T11:35:27Z",
+      "updatedAt": "2026-12-17T12:05:05Z",
       "prs": []
     },
     {
