@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T10:35:56.913Z",
-  "runNumber": "696",
+  "generatedAt": "2026-12-17T10:36:34.532Z",
+  "runNumber": "697",
   "issues": [
     {
       "number": 369,
@@ -40,7 +40,7 @@
         "done": 1,
         "total": 1
       },
-      "updatedAt": "2026-12-17T10:35:11Z",
+      "updatedAt": "2026-12-17T10:36:33Z",
       "prs": []
     },
     {
@@ -62,7 +62,17 @@
             "total": 0
           },
           "updatedAt": "2026-12-17T10:33:02Z",
-          "prs": []
+          "prs": [
+            {
+              "number": 374,
+              "title": "HTML ファイルをサニタイズせず、スクリプトの動かない iframe で描く",
+              "url": "https://github.com/yuma-seno/hisho/pull/374",
+              "state": "OPEN",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T10:36:40Z"
+            }
+          ]
         }
       ],
       "progress": {
