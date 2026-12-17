@@ -1,52 +1,9 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T10:52:32.284Z",
-  "runNumber": "703",
+  "generatedAt": "2026-12-17T10:53:01.631Z",
+  "runNumber": "704",
   "issues": [
-    {
-      "number": 375,
-      "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
-      "url": "https://github.com/yuma-seno/hisho/issues/375",
-      "state": "running",
-      "parent": null,
-      "children": [
-        {
-          "number": 376,
-          "title": "変異試験の case の掃除（dev/mutate/cases/）",
-          "url": "https://github.com/yuma-seno/hisho/issues/376",
-          "state": "running",
-          "parent": 375,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T10:52:31Z",
-          "prs": []
-        },
-        {
-          "number": 377,
-          "title": "置き場所の規則を docs/dev/README.md に書く",
-          "url": "https://github.com/yuma-seno/hisho/issues/377",
-          "state": "open",
-          "parent": 375,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T10:50:51Z",
-          "prs": []
-        }
-      ],
-      "progress": {
-        "done": 0,
-        "total": 2
-      },
-      "updatedAt": "2026-12-17T10:51:28Z",
-      "prs": []
-    },
     {
       "number": 371,
       "title": "HTML ファイルをダイアログで開いても、ちゃんとレンダリングされない",
@@ -58,14 +15,14 @@
           "number": 373,
           "title": "HTML ファイルをダイアログでサニタイズせず、スクリプトの動かない iframe で元の形のまま描く",
           "url": "https://github.com/yuma-seno/hisho/issues/373",
-          "state": "running",
+          "state": "done",
           "parent": 371,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T10:52:26Z",
+          "updatedAt": "2026-12-17T10:52:56Z",
           "prs": [
             {
               "number": 374,
@@ -80,10 +37,53 @@
         }
       ],
       "progress": {
-        "done": 0,
+        "done": 1,
         "total": 1
       },
-      "updatedAt": "2026-12-17T10:32:37Z",
+      "updatedAt": "2026-12-17T10:52:51Z",
+      "prs": []
+    },
+    {
+      "number": 375,
+      "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
+      "url": "https://github.com/yuma-seno/hisho/issues/375",
+      "state": "running",
+      "parent": null,
+      "children": [
+        {
+          "number": 377,
+          "title": "置き場所の規則を docs/dev/README.md に書く",
+          "url": "https://github.com/yuma-seno/hisho/issues/377",
+          "state": "running",
+          "parent": 375,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T10:53:00Z",
+          "prs": []
+        },
+        {
+          "number": 376,
+          "title": "変異試験の case の掃除（dev/mutate/cases/）",
+          "url": "https://github.com/yuma-seno/hisho/issues/376",
+          "state": "running",
+          "parent": 375,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T10:52:31Z",
+          "prs": []
+        }
+      ],
+      "progress": {
+        "done": 0,
+        "total": 2
+      },
+      "updatedAt": "2026-12-17T10:51:28Z",
       "prs": []
     },
     {
