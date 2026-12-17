@@ -1,9 +1,66 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:42:27.470Z",
-  "runNumber": "716",
+  "generatedAt": "2026-12-17T11:42:51.165Z",
+  "runNumber": "718",
   "issues": [
+    {
+      "number": 383,
+      "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/383",
+      "state": "running",
+      "parent": null,
+      "children": [
+        {
+          "number": 391,
+          "title": "B: 「中断」でターン中の書き込みが失われる不具合を直す",
+          "url": "https://github.com/yuma-seno/hisho/issues/391",
+          "state": "open",
+          "parent": 383,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:42:26Z",
+          "prs": []
+        },
+        {
+          "number": 390,
+          "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
+          "url": "https://github.com/yuma-seno/hisho/issues/390",
+          "state": "open",
+          "parent": 383,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:42:21Z",
+          "prs": []
+        },
+        {
+          "number": 392,
+          "title": "C: ユーザーの書き込みで忙しい会話を割り込む（ACP session/cancel）",
+          "url": "https://github.com/yuma-seno/hisho/issues/392",
+          "state": "open",
+          "parent": 383,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:42:11Z",
+          "prs": []
+        }
+      ],
+      "progress": {
+        "done": 0,
+        "total": 3
+      },
+      "updatedAt": "2026-12-17T11:42:27Z",
+      "prs": []
+    },
     {
       "number": 384,
       "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
@@ -76,63 +133,6 @@
       "prs": []
     },
     {
-      "number": 383,
-      "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/383",
-      "state": "running",
-      "parent": null,
-      "children": [
-        {
-          "number": 391,
-          "title": "B: 「中断」でターン中の書き込みが失われる不具合を直す",
-          "url": "https://github.com/yuma-seno/hisho/issues/391",
-          "state": "open",
-          "parent": 383,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:42:26Z",
-          "prs": []
-        },
-        {
-          "number": 390,
-          "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
-          "url": "https://github.com/yuma-seno/hisho/issues/390",
-          "state": "open",
-          "parent": 383,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:42:21Z",
-          "prs": []
-        },
-        {
-          "number": 392,
-          "title": "C: ユーザーの書き込みで忙しい会話を割り込む（ACP session/cancel）",
-          "url": "https://github.com/yuma-seno/hisho/issues/392",
-          "state": "open",
-          "parent": 383,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:42:11Z",
-          "prs": []
-        }
-      ],
-      "progress": {
-        "done": 0,
-        "total": 3
-      },
-      "updatedAt": "2026-12-17T11:41:38Z",
-      "prs": []
-    },
-    {
       "number": 385,
       "title": "Atomaton: workflow runs are stuck in the queue",
       "url": "https://github.com/yuma-seno/hisho/issues/385",
@@ -145,6 +145,55 @@
       },
       "updatedAt": "2026-12-17T11:35:27Z",
       "prs": []
+    },
+    {
+      "number": 369,
+      "title": "秘書が形の説明で render・dataviz などのスキルを使わない",
+      "url": "https://github.com/yuma-seno/hisho/issues/369",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 370,
+          "title": "秘書の本文に「形は図か画像で見せる」節を足し、render スキルの説明を広げる",
+          "url": "https://github.com/yuma-seno/hisho/issues/370",
+          "state": "done",
+          "parent": 369,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T10:35:55Z",
+          "prs": [
+            {
+              "number": 372,
+              "title": "秘書の本文に「形は図か画像で見せる」節を足し、render スキルの説明を広げる",
+              "url": "https://github.com/yuma-seno/hisho/pull/372",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T10:34:26Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 1,
+        "total": 1
+      },
+      "updatedAt": "2026-12-17T11:42:49Z",
+      "prs": [
+        {
+          "number": 382,
+          "title": "秘書の本文に「形は図か画像で見せる」節を足し、render スキルの説明を広げる",
+          "url": "https://github.com/yuma-seno/hisho/pull/382",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T11:41:23Z"
+        }
+      ]
     },
     {
       "number": 375,
@@ -216,55 +265,6 @@
           "draft": false,
           "checks": "PENDING",
           "updatedAt": "2026-12-17T11:40:31Z"
-        }
-      ]
-    },
-    {
-      "number": 369,
-      "title": "秘書が形の説明で render・dataviz などのスキルを使わない",
-      "url": "https://github.com/yuma-seno/hisho/issues/369",
-      "state": "done",
-      "parent": null,
-      "children": [
-        {
-          "number": 370,
-          "title": "秘書の本文に「形は図か画像で見せる」節を足し、render スキルの説明を広げる",
-          "url": "https://github.com/yuma-seno/hisho/issues/370",
-          "state": "done",
-          "parent": 369,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T10:35:55Z",
-          "prs": [
-            {
-              "number": 372,
-              "title": "秘書の本文に「形は図か画像で見せる」節を足し、render スキルの説明を広げる",
-              "url": "https://github.com/yuma-seno/hisho/pull/372",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-17T10:34:26Z"
-            }
-          ]
-        }
-      ],
-      "progress": {
-        "done": 1,
-        "total": 1
-      },
-      "updatedAt": "2026-12-17T11:42:15Z",
-      "prs": [
-        {
-          "number": 382,
-          "title": "秘書の本文に「形は図か画像で見せる」節を足し、render スキルの説明を広げる",
-          "url": "https://github.com/yuma-seno/hisho/pull/382",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-17T11:41:23Z"
         }
       ]
     },
