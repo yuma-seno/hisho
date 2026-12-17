@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:15:23.514Z",
+  "generatedAt": "2026-12-17T11:16:39.908Z",
   "runNumber": "712",
   "issues": [
     {
@@ -64,8 +64,18 @@
         "done": 2,
         "total": 2
       },
-      "updatedAt": "2026-12-17T11:15:22Z",
-      "prs": []
+      "updatedAt": "2026-12-17T11:16:39Z",
+      "prs": [
+        {
+          "number": 381,
+          "title": "フォルダ整理：変異試験 case の掃除と置き場所の規則",
+          "url": "https://github.com/yuma-seno/hisho/pull/381",
+          "state": "OPEN",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T11:15:55Z"
+        }
+      ]
     },
     {
       "number": 369,
