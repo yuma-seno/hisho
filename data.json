@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T10:52:26.817Z",
-  "runNumber": "702",
+  "generatedAt": "2026-12-17T10:52:32.284Z",
+  "runNumber": "703",
   "issues": [
     {
       "number": 375,
@@ -11,6 +11,20 @@
       "state": "running",
       "parent": null,
       "children": [
+        {
+          "number": 376,
+          "title": "変異試験の case の掃除（dev/mutate/cases/）",
+          "url": "https://github.com/yuma-seno/hisho/issues/376",
+          "state": "running",
+          "parent": 375,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T10:52:31Z",
+          "prs": []
+        },
         {
           "number": 377,
           "title": "置き場所の規則を docs/dev/README.md に書く",
@@ -23,20 +37,6 @@
             "total": 0
           },
           "updatedAt": "2026-12-17T10:50:51Z",
-          "prs": []
-        },
-        {
-          "number": 376,
-          "title": "変異試験の case の掃除（dev/mutate/cases/）",
-          "url": "https://github.com/yuma-seno/hisho/issues/376",
-          "state": "open",
-          "parent": 375,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T10:50:46Z",
           "prs": []
         }
       ],
