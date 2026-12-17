@@ -1,9 +1,96 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:59:58.019Z",
+  "generatedAt": "2026-12-17T12:01:10.192Z",
   "runNumber": "731",
   "issues": [
+    {
+      "number": 383,
+      "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/383",
+      "state": "running",
+      "parent": null,
+      "children": [
+        {
+          "number": 392,
+          "title": "C: ユーザーの書き込みで忙しい会話を割り込む（ACP session/cancel）",
+          "url": "https://github.com/yuma-seno/hisho/issues/392",
+          "state": "open",
+          "parent": 383,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:42:11Z",
+          "prs": []
+        },
+        {
+          "number": 390,
+          "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
+          "url": "https://github.com/yuma-seno/hisho/issues/390",
+          "state": "done",
+          "parent": 383,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T12:01:08Z",
+          "prs": [
+            {
+              "number": 395,
+              "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
+              "url": "https://github.com/yuma-seno/hisho/pull/395",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T11:59:41Z"
+            }
+          ]
+        },
+        {
+          "number": 391,
+          "title": "B: 「中断」でターン中の書き込みが失われる不具合を直す",
+          "url": "https://github.com/yuma-seno/hisho/issues/391",
+          "state": "done",
+          "parent": 383,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:53:45Z",
+          "prs": [
+            {
+              "number": 393,
+              "title": "「中断」でターン中の書き込みが失われる不具合を直す",
+              "url": "https://github.com/yuma-seno/hisho/pull/393",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T11:52:06Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 2,
+        "total": 3
+      },
+      "updatedAt": "2026-12-17T12:00:26Z",
+      "prs": [
+        {
+          "number": 395,
+          "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
+          "url": "https://github.com/yuma-seno/hisho/pull/395",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T11:59:41Z"
+        }
+      ]
+    },
     {
       "number": 384,
       "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
@@ -94,93 +181,6 @@
       },
       "updatedAt": "2026-12-17T11:55:09Z",
       "prs": []
-    },
-    {
-      "number": 383,
-      "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/383",
-      "state": "running",
-      "parent": null,
-      "children": [
-        {
-          "number": 390,
-          "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
-          "url": "https://github.com/yuma-seno/hisho/issues/390",
-          "state": "running",
-          "parent": 383,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:59:57Z",
-          "prs": [
-            {
-              "number": 395,
-              "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
-              "url": "https://github.com/yuma-seno/hisho/pull/395",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:59:41Z"
-            }
-          ]
-        },
-        {
-          "number": 392,
-          "title": "C: ユーザーの書き込みで忙しい会話を割り込む（ACP session/cancel）",
-          "url": "https://github.com/yuma-seno/hisho/issues/392",
-          "state": "open",
-          "parent": 383,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:42:11Z",
-          "prs": []
-        },
-        {
-          "number": 391,
-          "title": "B: 「中断」でターン中の書き込みが失われる不具合を直す",
-          "url": "https://github.com/yuma-seno/hisho/issues/391",
-          "state": "done",
-          "parent": 383,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:53:45Z",
-          "prs": [
-            {
-              "number": 393,
-              "title": "「中断」でターン中の書き込みが失われる不具合を直す",
-              "url": "https://github.com/yuma-seno/hisho/pull/393",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:52:06Z"
-            }
-          ]
-        }
-      ],
-      "progress": {
-        "done": 1,
-        "total": 3
-      },
-      "updatedAt": "2026-12-17T11:52:48Z",
-      "prs": [
-        {
-          "number": 395,
-          "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
-          "url": "https://github.com/yuma-seno/hisho/pull/395",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-17T11:59:41Z"
-        }
-      ]
     },
     {
       "number": 385,
