@@ -1,96 +1,9 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T11:41:39.338Z",
-  "runNumber": "717",
+  "generatedAt": "2026-12-17T11:41:52.374Z",
+  "runNumber": "715",
   "issues": [
-    {
-      "number": 383,
-      "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/383",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T11:41:38Z",
-      "prs": []
-    },
-    {
-      "number": 375,
-      "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
-      "url": "https://github.com/yuma-seno/hisho/issues/375",
-      "state": "running",
-      "parent": null,
-      "children": [
-        {
-          "number": 376,
-          "title": "変異試験の case の掃除（dev/mutate/cases/）",
-          "url": "https://github.com/yuma-seno/hisho/issues/376",
-          "state": "done",
-          "parent": 375,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:14:55Z",
-          "prs": [
-            {
-              "number": 380,
-              "title": "変異試験の case の掃除（dev/mutate/cases/）",
-              "url": "https://github.com/yuma-seno/hisho/pull/380",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:12:08Z"
-            }
-          ]
-        },
-        {
-          "number": 377,
-          "title": "置き場所の規則を docs/dev/README.md に書く",
-          "url": "https://github.com/yuma-seno/hisho/issues/377",
-          "state": "done",
-          "parent": 375,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:13:44Z",
-          "prs": [
-            {
-              "number": 378,
-              "title": "置き場所の規則を docs/dev/README.md に書く",
-              "url": "https://github.com/yuma-seno/hisho/pull/378",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-17T11:11:22Z"
-            }
-          ]
-        }
-      ],
-      "progress": {
-        "done": 2,
-        "total": 2
-      },
-      "updatedAt": "2026-12-17T11:41:13Z",
-      "prs": [
-        {
-          "number": 381,
-          "title": "フォルダ整理：変異試験 case の掃除と置き場所の規則",
-          "url": "https://github.com/yuma-seno/hisho/pull/381",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-17T11:40:31Z"
-        }
-      ]
-    },
     {
       "number": 384,
       "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
@@ -159,7 +72,7 @@
         "done": 0,
         "total": 4
       },
-      "updatedAt": "2026-12-17T11:41:06Z",
+      "updatedAt": "2026-12-17T11:41:50Z",
       "prs": []
     },
     {
@@ -198,7 +111,7 @@
         "done": 1,
         "total": 1
       },
-      "updatedAt": "2026-12-17T11:40:30Z",
+      "updatedAt": "2026-12-17T11:41:49Z",
       "prs": [
         {
           "number": 382,
@@ -210,6 +123,93 @@
           "updatedAt": "2026-12-17T11:41:23Z"
         }
       ]
+    },
+    {
+      "number": 375,
+      "title": "フォルダ整理：一時ファイルの削除と、構成の見直し",
+      "url": "https://github.com/yuma-seno/hisho/issues/375",
+      "state": "running",
+      "parent": null,
+      "children": [
+        {
+          "number": 376,
+          "title": "変異試験の case の掃除（dev/mutate/cases/）",
+          "url": "https://github.com/yuma-seno/hisho/issues/376",
+          "state": "done",
+          "parent": 375,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:14:55Z",
+          "prs": [
+            {
+              "number": 380,
+              "title": "変異試験の case の掃除（dev/mutate/cases/）",
+              "url": "https://github.com/yuma-seno/hisho/pull/380",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T11:12:08Z"
+            }
+          ]
+        },
+        {
+          "number": 377,
+          "title": "置き場所の規則を docs/dev/README.md に書く",
+          "url": "https://github.com/yuma-seno/hisho/issues/377",
+          "state": "done",
+          "parent": 375,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-17T11:13:44Z",
+          "prs": [
+            {
+              "number": 378,
+              "title": "置き場所の規則を docs/dev/README.md に書く",
+              "url": "https://github.com/yuma-seno/hisho/pull/378",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-17T11:11:22Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 2,
+        "total": 2
+      },
+      "updatedAt": "2026-12-17T11:41:43Z",
+      "prs": [
+        {
+          "number": 381,
+          "title": "フォルダ整理：変異試験 case の掃除と置き場所の規則",
+          "url": "https://github.com/yuma-seno/hisho/pull/381",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-17T11:40:31Z"
+        }
+      ]
+    },
+    {
+      "number": 383,
+      "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/383",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T11:41:38Z",
+      "prs": []
     },
     {
       "number": 385,
