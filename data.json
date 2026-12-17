@@ -1,0 +1,3759 @@
+{
+  "schemaVersion": 1,
+  "repo": "yuma-seno/hisho",
+  "generatedAt": "2026-12-17T04:38:13.184Z",
+  "issues": [
+    {
+      "number": 364,
+      "title": "Restore the local changes v0.45.0 overwrote",
+      "url": "https://github.com/yuma-seno/hisho/issues/364",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T04:38:05Z",
+      "prs": []
+    },
+    {
+      "number": 366,
+      "title": "Restore the local changes v0.45.1 overwrote",
+      "url": "https://github.com/yuma-seno/hisho/issues/366",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-17T04:38:03Z",
+      "prs": []
+    },
+    {
+      "number": 347,
+      "title": "docs: ドキュメント体系をゼロから作り直す（全面刷新）",
+      "url": "https://github.com/yuma-seno/hisho/issues/347",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 360,
+          "title": "docs: 仕上げ（リンク検査・旧記述の残り確認・作業用ファイル削除）",
+          "url": "https://github.com/yuma-seno/hisho/issues/360",
+          "state": "done",
+          "parent": 347,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-16T03:26:06Z",
+          "prs": [
+            {
+              "number": 361,
+              "title": "docs: 仕上げ（リンク検査・旧記述の確認・作業用ファイル削除）",
+              "url": "https://github.com/yuma-seno/hisho/pull/361",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-16T03:24:25Z"
+            }
+          ]
+        },
+        {
+          "number": 355,
+          "title": "docs: 利用者向け docs 6 ページを書く（install/runtimes/usage/customize/how-it-works/README）",
+          "url": "https://github.com/yuma-seno/hisho/issues/355",
+          "state": "done",
+          "parent": 347,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-16T03:15:55Z",
+          "prs": [
+            {
+              "number": 359,
+              "title": "docs: 利用者向け docs 6 ページを書く（#355）",
+              "url": "https://github.com/yuma-seno/hisho/pull/359",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-16T03:14:27Z"
+            }
+          ]
+        },
+        {
+          "number": 354,
+          "title": "docs: README.md を LP として書き直す",
+          "url": "https://github.com/yuma-seno/hisho/issues/354",
+          "state": "done",
+          "parent": 347,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-16T03:10:10Z",
+          "prs": [
+            {
+              "number": 357,
+              "title": "docs: README.md を LP として書き直す",
+              "url": "https://github.com/yuma-seno/hisho/pull/357",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-16T03:08:31Z"
+            }
+          ]
+        },
+        {
+          "number": 356,
+          "title": "docs: docs/dev/design.md の stdio 橋の記述を現行コードに合わせる",
+          "url": "https://github.com/yuma-seno/hisho/issues/356",
+          "state": "done",
+          "parent": 347,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-16T03:07:26Z",
+          "prs": [
+            {
+              "number": 358,
+              "title": "docs: design.md の stdio 橋の記述を現行コードに合わせる",
+              "url": "https://github.com/yuma-seno/hisho/pull/358",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-16T03:05:22Z"
+            }
+          ]
+        },
+        {
+          "number": 351,
+          "title": "docs: 開発者向け docs を docs/dev/ へ移し、参照を直す",
+          "url": "https://github.com/yuma-seno/hisho/issues/351",
+          "state": "done",
+          "parent": 347,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-16T02:56:32Z",
+          "prs": [
+            {
+              "number": 352,
+              "title": "docs: 開発者向け docs を docs/dev/ へ移し、参照を直す",
+              "url": "https://github.com/yuma-seno/hisho/pull/352",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-16T02:55:14Z"
+            }
+          ]
+        },
+        {
+          "number": 350,
+          "title": "docs: 図を作る（hero.svg と Mermaid D1〜D4）",
+          "url": "https://github.com/yuma-seno/hisho/issues/350",
+          "state": "done",
+          "parent": 347,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-16T02:51:11Z",
+          "prs": [
+            {
+              "number": 353,
+              "title": "docs: hero.svg と Mermaid 図 D1〜D4 を作る（#350）",
+              "url": "https://github.com/yuma-seno/hisho/pull/353",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-16T02:49:33Z"
+            }
+          ]
+        },
+        {
+          "number": 348,
+          "title": "docs: 最新コードと照合した事実表と、新しい目次案・旧→新対応表を作る",
+          "url": "https://github.com/yuma-seno/hisho/issues/348",
+          "state": "done",
+          "parent": 347,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-16T02:31:41Z",
+          "prs": [
+            {
+              "number": 349,
+              "title": "docs: 事実表・新目次案・図一覧・旧→新対応表を docs/_plan.md に作る（#348）",
+              "url": "https://github.com/yuma-seno/hisho/pull/349",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-16T02:26:57Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 7,
+        "total": 7
+      },
+      "updatedAt": "2026-12-16T09:51:18Z",
+      "prs": [
+        {
+          "number": 362,
+          "title": "docs: ドキュメント体系をゼロから作り直す（#347）",
+          "url": "https://github.com/yuma-seno/hisho/pull/362",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-16T03:32:05Z"
+        },
+        {
+          "number": 358,
+          "title": "docs: design.md の stdio 橋の記述を現行コードに合わせる",
+          "url": "https://github.com/yuma-seno/hisho/pull/358",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-16T03:05:22Z"
+        }
+      ]
+    },
+    {
+      "number": 340,
+      "title": "ACP対応後、Claude Codeで動かなくなった。",
+      "url": "https://github.com/yuma-seno/hisho/issues/340",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-16T02:13:47Z",
+      "prs": [
+        {
+          "number": 341,
+          "title": "秘書が hisho の道具を使えない問題：MCP サーバー名を hisho にする",
+          "url": "https://github.com/yuma-seno/hisho/pull/341",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-15T14:25:43Z"
+        }
+      ]
+    },
+    {
+      "number": 343,
+      "title": "エージェント間メッセージ・チャット返信案内に「通常のレスポンスでは届かない（ツールで送信が必要）」旨を明記する",
+      "url": "https://github.com/yuma-seno/hisho/issues/343",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-16T02:13:31Z",
+      "prs": [
+        {
+          "number": 344,
+          "title": "エージェント間メッセージ・チャット返信に「通常のレスポンスでは届かない」旨を明記",
+          "url": "https://github.com/yuma-seno/hisho/pull/344",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-15T14:46:24Z"
+        }
+      ]
+    },
+    {
+      "number": 346,
+      "title": "Restore the local changes v0.44.1 overwrote",
+      "url": "https://github.com/yuma-seno/hisho/issues/346",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-16T01:57:52Z",
+      "prs": []
+    },
+    {
+      "number": 313,
+      "title": "使用量の推移・内訳が見れない問題を直す",
+      "url": "https://github.com/yuma-seno/hisho/issues/313",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 329,
+          "title": "使用量ダイアログに実行体のプルダウンと「すべて」の比較画面を実装する（UI）",
+          "url": "https://github.com/yuma-seno/hisho/issues/329",
+          "state": "done",
+          "parent": 313,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-15T10:35:38Z",
+          "prs": [
+            {
+              "number": 338,
+              "title": "使用量ダイアログに実行体のプルダウンと「すべて」の比較画面を足す（#329）",
+              "url": "https://github.com/yuma-seno/hisho/pull/338",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-15T10:22:29Z"
+            }
+          ]
+        },
+        {
+          "number": 328,
+          "title": "Codex の使用量取得と、実行体ごとの使用量データ（表示名・rows[].byRuntime・実行体ごとの利用枠）を実装する",
+          "url": "https://github.com/yuma-seno/hisho/issues/328",
+          "state": "done",
+          "parent": 313,
+          "children": [
+            {
+              "number": 331,
+              "title": "Codex の利用枠を、会話の控え（rollout）の token_count から読んで usage() にする",
+              "url": "https://github.com/yuma-seno/hisho/issues/331",
+              "state": "done",
+              "parent": 328,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-15T05:23:41Z",
+              "prs": [
+                {
+                  "number": 335,
+                  "title": "Codex の利用枠を会話の控え（rollout）の token_count から読む",
+                  "url": "https://github.com/yuma-seno/hisho/pull/335",
+                  "state": "MERGED",
+                  "draft": false,
+                  "checks": "PENDING",
+                  "updatedAt": "2026-12-15T05:21:02Z"
+                }
+              ]
+            }
+          ],
+          "progress": {
+            "done": 1,
+            "total": 1
+          },
+          "updatedAt": "2026-12-15T05:25:20Z",
+          "prs": [
+            {
+              "number": 332,
+              "title": "Codex の枠の実測（確認 7）を記録し、控えにだけ残る形に文言を合わせる",
+              "url": "https://github.com/yuma-seno/hisho/pull/332",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-15T04:16:56Z"
+            },
+            {
+              "number": 330,
+              "title": "使用量ダイアログのサーバー側：実行体ごとの重み・表示名・利用枠を返す",
+              "url": "https://github.com/yuma-seno/hisho/pull/330",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-15T02:19:43Z"
+            }
+          ]
+        },
+        {
+          "number": 324,
+          "title": "使用量ダイアログに実行体のプルダウン絞り込みと比較画面の試作を作る",
+          "url": "https://github.com/yuma-seno/hisho/issues/324",
+          "state": "done",
+          "parent": 313,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-14T18:10:57Z",
+          "prs": []
+        }
+      ],
+      "progress": {
+        "done": 3,
+        "total": 3
+      },
+      "updatedAt": "2026-12-15T10:40:28Z",
+      "prs": [
+        {
+          "number": 318,
+          "title": "使用量を実行体（どのツールが使ったか）ごとにも出す：いまの割合と推移の積み上げ",
+          "url": "https://github.com/yuma-seno/hisho/pull/318",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-14T14:03:57Z"
+        },
+        {
+          "number": 317,
+          "title": "推移の線の注記を、Antigravity の枠も載る実態に合わせる",
+          "url": "https://github.com/yuma-seno/hisho/pull/317",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-14T13:46:07Z"
+        },
+        {
+          "number": 316,
+          "title": "Antigravity の利用枠（5 時間・週間）を agy の /usage から取る",
+          "url": "https://github.com/yuma-seno/hisho/pull/316",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-14T13:40:16Z"
+        },
+        {
+          "number": 315,
+          "title": "利用枠を取る相手の選び方を 1 つにまとめ、画面の文と実際を揃える",
+          "url": "https://github.com/yuma-seno/hisho/pull/315",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-14T12:03:24Z"
+        },
+        {
+          "number": 314,
+          "title": "Antigravity の使用量：原因を実機で確定し、利用枠を持たない実行体の空欄を正直に出す",
+          "url": "https://github.com/yuma-seno/hisho/pull/314",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-14T11:57:24Z"
+        }
+      ]
+    },
+    {
+      "number": 333,
+      "title": "Codex のトークン数の重みが、キャッシュ分を二重に数えている（input_tokens が cached を含む）",
+      "url": "https://github.com/yuma-seno/hisho/issues/333",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-15T04:40:10Z",
+      "prs": [
+        {
+          "number": 334,
+          "title": "Codex の使用量：input_tokens は cached の内数なので非キャッシュ分に直して写す",
+          "url": "https://github.com/yuma-seno/hisho/pull/334",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-15T04:39:19Z"
+        }
+      ]
+    },
+    {
+      "number": 327,
+      "title": "Restore the local changes v0.44.0 overwrote",
+      "url": "https://github.com/yuma-seno/hisho/issues/327",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-15T01:46:30Z",
+      "prs": []
+    },
+    {
+      "number": 305,
+      "title": "サブイシューの base ブランチが、親ブランチの配送済みの内容を欠いたまま作り直される",
+      "url": "https://github.com/yuma-seno/hisho/issues/305",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-14T17:43:51Z",
+      "prs": []
+    },
+    {
+      "number": 321,
+      "title": "htmlをダイアログで開いた時、プレビューされない",
+      "url": "https://github.com/yuma-seno/hisho/issues/321",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-14T15:43:38Z",
+      "prs": [
+        {
+          "number": 323,
+          "title": "ファイルダイアログで .html をプレビューし、TODO 説明の引用にもコピーを付ける",
+          "url": "https://github.com/yuma-seno/hisho/pull/323",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-14T15:31:36Z"
+        }
+      ]
+    },
+    {
+      "number": 320,
+      "title": "資料づくりのスキルに、デザインの理論と「印象・話の向き先」を入れたい",
+      "url": "https://github.com/yuma-seno/hisho/issues/320",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-14T15:23:07Z",
+      "prs": [
+        {
+          "number": 322,
+          "title": "資料づくりに、デザインの基本と「印象・話の向き先・幼稚さ」の観点を入れる",
+          "url": "https://github.com/yuma-seno/hisho/pull/322",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-14T15:17:20Z"
+        }
+      ]
+    },
+    {
+      "number": 289,
+      "title": "Antigravityでの使い勝手の悪さの改善",
+      "url": "https://github.com/yuma-seno/hisho/issues/289",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 290,
+          "title": "RuntimeDriver契約の再定義: プロバイダ能力マトリクスの設計",
+          "url": "https://github.com/yuma-seno/hisho/issues/290",
+          "state": "done",
+          "parent": 289,
+          "children": [
+            {
+              "number": 308,
+              "title": "#302 の確認7手順の修正を atomaton/issue-290 に届ける（#305 の衝突を解消）",
+              "url": "https://github.com/yuma-seno/hisho/issues/308",
+              "state": "done",
+              "parent": 290,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-14T17:44:19Z",
+              "prs": [
+                {
+                  "number": 310,
+                  "title": "docs(確認 7): 手順を、そのまま流せるコマンドにする（atomaton/issue-290 へ）",
+                  "url": "https://github.com/yuma-seno/hisho/pull/310",
+                  "state": "CLOSED",
+                  "draft": false,
+                  "checks": "PENDING",
+                  "updatedAt": "2026-12-14T07:14:30Z"
+                }
+              ]
+            },
+            {
+              "number": 294,
+              "title": "model 軸: Antigravity/Codex の実モデル報告を確かめ、達成させる",
+              "url": "https://github.com/yuma-seno/hisho/issues/294",
+              "state": "done",
+              "parent": 290,
+              "children": [
+                {
+                  "number": 304,
+                  "title": "model 軸の実装: antigravity は by:\"cli\" 確定、codex はロールアウトの turn_context.model を読む",
+                  "url": "https://github.com/yuma-seno/hisho/issues/304",
+                  "state": "done",
+                  "parent": 294,
+                  "children": [],
+                  "progress": {
+                    "done": 0,
+                    "total": 0
+                  },
+                  "updatedAt": "2026-12-14T06:46:33Z",
+                  "prs": [
+                    {
+                      "number": 307,
+                      "title": "model 軸: codex は控えの turn_context から実モデルを読み、antigravity は by:\"cli\" で確定する",
+                      "url": "https://github.com/yuma-seno/hisho/pull/307",
+                      "state": "MERGED",
+                      "draft": false,
+                      "checks": "PENDING",
+                      "updatedAt": "2026-12-14T06:45:24Z"
+                    }
+                  ]
+                }
+              ],
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "updatedAt": "2026-12-14T17:43:54Z",
+              "prs": [
+                {
+                  "number": 298,
+                  "title": "model 軸を確定する：agy・codex は実モデルを出力に載せないので gaps.model を by:\"cli\" にする",
+                  "url": "https://github.com/yuma-seno/hisho/pull/298",
+                  "state": "MERGED",
+                  "draft": false,
+                  "checks": "PENDING",
+                  "updatedAt": "2026-12-14T05:38:17Z"
+                }
+              ]
+            },
+            {
+              "number": 296,
+              "title": "permission 軸: Antigravity の事前設定のサブエージェントへの継承を達成させる",
+              "url": "https://github.com/yuma-seno/hisho/issues/296",
+              "state": "done",
+              "parent": 290,
+              "children": [
+                {
+                  "number": 302,
+                  "title": "確認 7 の手順を、そのまま流せるコマンドにする（docs/antigravity-verification.md）",
+                  "url": "https://github.com/yuma-seno/hisho/issues/302",
+                  "state": "done",
+                  "parent": 296,
+                  "children": [],
+                  "progress": {
+                    "done": 0,
+                    "total": 0
+                  },
+                  "updatedAt": "2026-12-14T06:08:28Z",
+                  "prs": [
+                    {
+                      "number": 303,
+                      "title": "docs(確認 7): 手順を、そのまま流せるコマンドにする",
+                      "url": "https://github.com/yuma-seno/hisho/pull/303",
+                      "state": "MERGED",
+                      "draft": false,
+                      "checks": "PENDING",
+                      "updatedAt": "2026-12-14T06:07:28Z"
+                    }
+                  ]
+                }
+              ],
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "updatedAt": "2026-12-14T17:43:53Z",
+              "prs": [
+                {
+                  "number": 309,
+                  "title": "issue-296 を atomaton/issue-290 に追いつかせる（確認 7 の手順差し替えを保つ）",
+                  "url": "https://github.com/yuma-seno/hisho/pull/309",
+                  "state": "MERGED",
+                  "draft": false,
+                  "checks": "PENDING",
+                  "updatedAt": "2026-12-14T06:58:43Z"
+                },
+                {
+                  "number": 299,
+                  "title": "permission 軸: Antigravity の子への事前設定の継承を確定させる（by:\"cli\"）",
+                  "url": "https://github.com/yuma-seno/hisho/pull/299",
+                  "state": "MERGED",
+                  "draft": false,
+                  "checks": "PENDING",
+                  "updatedAt": "2026-12-14T05:31:39Z"
+                }
+              ]
+            },
+            {
+              "number": 295,
+              "title": "subagents 軸: Antigravity/Codex の会話での子の発言分離を確かめ、達成させる",
+              "url": "https://github.com/yuma-seno/hisho/issues/295",
+              "state": "done",
+              "parent": 290,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-14T05:18:55Z",
+              "prs": [
+                {
+                  "number": 301,
+                  "title": "subagents 軸: agy・codex は子の発言を親の出力に載せないので separated に確定する（#295）",
+                  "url": "https://github.com/yuma-seno/hisho/pull/301",
+                  "state": "MERGED",
+                  "draft": false,
+                  "checks": "PENDING",
+                  "updatedAt": "2026-12-14T05:04:55Z"
+                }
+              ]
+            },
+            {
+              "number": 293,
+              "title": "UI に capabilities（caps・札・軸ごとの表示・gaps 表示）を反映する",
+              "url": "https://github.com/yuma-seno/hisho/issues/293",
+              "state": "done",
+              "parent": 290,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-14T05:03:58Z",
+              "prs": [
+                {
+                  "number": 300,
+                  "title": "UI に実行体の能力（caps・札・軸ごとの表示・gaps）を出す",
+                  "url": "https://github.com/yuma-seno/hisho/pull/300",
+                  "state": "MERGED",
+                  "draft": false,
+                  "checks": "PENDING",
+                  "updatedAt": "2026-12-14T05:02:16Z"
+                }
+              ]
+            },
+            {
+              "number": 292,
+              "title": "RuntimeDriver の capabilities 型と3アダプタの宣言、registerDriver 検査・テストを追加する（挙動変更なし）",
+              "url": "https://github.com/yuma-seno/hisho/issues/292",
+              "state": "done",
+              "parent": 290,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-14T04:48:49Z",
+              "prs": [
+                {
+                  "number": 297,
+                  "title": "実行体の capabilities を必須にし、登録時に未達の理由を確かめる（挙動変更なし）",
+                  "url": "https://github.com/yuma-seno/hisho/pull/297",
+                  "state": "MERGED",
+                  "draft": false,
+                  "checks": "PENDING",
+                  "updatedAt": "2026-12-14T04:47:31Z"
+                }
+              ]
+            }
+          ],
+          "progress": {
+            "done": 6,
+            "total": 6
+          },
+          "updatedAt": "2026-12-14T10:56:09Z",
+          "prs": [
+            {
+              "number": 311,
+              "title": "RuntimeDriver の capabilities 契約とUI表示、各軸の確定（#290 集約）",
+              "url": "https://github.com/yuma-seno/hisho/pull/311",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-14T10:53:54Z"
+            }
+          ]
+        },
+        {
+          "number": 291,
+          "title": "使用量取り込み経路の調査（推移・内訳がAntigravityで見えない原因特定）",
+          "url": "https://github.com/yuma-seno/hisho/issues/291",
+          "state": "done",
+          "parent": 289,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-14T04:32:33Z",
+          "prs": []
+        }
+      ],
+      "progress": {
+        "done": 2,
+        "total": 2
+      },
+      "updatedAt": "2026-12-14T14:48:39Z",
+      "prs": []
+    },
+    {
+      "number": 306,
+      "title": "stackedBaseFor: 親ブランチが消えていると、子は base 先端から切られて親のマージ済みの成果が見えない木で走る",
+      "url": "https://github.com/yuma-seno/hisho/issues/306",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-14T06:50:36Z",
+      "prs": []
+    },
+    {
+      "number": 269,
+      "title": "Antigravityでローカルの処理を実行時、以下のような",
+      "url": "https://github.com/yuma-seno/hisho/issues/269",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 278,
+          "title": "Antigravity: agy の trustedWorkspaces にワークスペースの親フォルダを起動時に冪等に足す",
+          "url": "https://github.com/yuma-seno/hisho/issues/278",
+          "state": "done",
+          "parent": 269,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-13T13:28:27Z",
+          "prs": [
+            {
+              "number": 283,
+              "title": "Antigravity: agy の trustedWorkspaces にワークスペースの親フォルダを起動時に冪等に足す",
+              "url": "https://github.com/yuma-seno/hisho/pull/283",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-13T13:27:16Z"
+            }
+          ]
+        },
+        {
+          "number": 271,
+          "title": "Antigravity: agy の permissions.allow に mcp(hisho-bridge/*) を起動時に冪等に書く",
+          "url": "https://github.com/yuma-seno/hisho/issues/271",
+          "state": "done",
+          "parent": 269,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-13T13:15:55Z",
+          "prs": [
+            {
+              "number": 277,
+              "title": "Antigravity: 会話を起こすときに agy の permissions.allow へ mcp(hisho-bridge/*) を足す",
+              "url": "https://github.com/yuma-seno/hisho/pull/277",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-13T13:15:06Z"
+            }
+          ]
+        },
+        {
+          "number": 272,
+          "title": "調査: Antigravity の trust と Claude Code / Codex の権限設定の自動化可否",
+          "url": "https://github.com/yuma-seno/hisho/issues/272",
+          "state": "done",
+          "parent": 269,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-13T13:08:42Z",
+          "prs": []
+        }
+      ],
+      "progress": {
+        "done": 3,
+        "total": 3
+      },
+      "updatedAt": "2026-12-14T03:27:42Z",
+      "prs": [
+        {
+          "number": 284,
+          "title": "Antigravity: 起動時に agy の permissions.allow と trustedWorkspaces を冪等に足す",
+          "url": "https://github.com/yuma-seno/hisho/pull/284",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-13T13:39:22Z"
+        }
+      ]
+    },
+    {
+      "number": 270,
+      "title": "マルチプロバイダ（マルチエージェントツール）対応が微妙",
+      "url": "https://github.com/yuma-seno/hisho/issues/270",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 275,
+          "title": "Codex に hisho の道具を渡す（MCP ブリッジ経由）",
+          "url": "https://github.com/yuma-seno/hisho/issues/275",
+          "state": "done",
+          "parent": 270,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-13T13:29:10Z",
+          "prs": [
+            {
+              "number": 282,
+              "title": "Codex に hisho の道具を渡す（MCP ブリッジを Antigravity と共有）",
+              "url": "https://github.com/yuma-seno/hisho/pull/282",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-13T13:28:02Z"
+            }
+          ]
+        },
+        {
+          "number": 274,
+          "title": "起動・init・環境構築を選択ランタイムに応じて一般化する",
+          "url": "https://github.com/yuma-seno/hisho/issues/274",
+          "state": "done",
+          "parent": 270,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-13T13:26:36Z",
+          "prs": [
+            {
+              "number": 281,
+              "title": "init・起動・環境構築を、選んだ秘書の実行体に合わせる",
+              "url": "https://github.com/yuma-seno/hisho/pull/281",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-13T13:25:22Z"
+            }
+          ]
+        },
+        {
+          "number": 276,
+          "title": "「claude」という名前・文言が一般を意味している箇所を実態に合わせる",
+          "url": "https://github.com/yuma-seno/hisho/issues/276",
+          "state": "done",
+          "parent": 270,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-13T13:24:51Z",
+          "prs": [
+            {
+              "number": 279,
+              "title": "「claude」が一般を意味していた箇所を実態に合わせる（文中のパス・機秘の判定・VAPID の連絡先）",
+              "url": "https://github.com/yuma-seno/hisho/pull/279",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-13T13:22:28Z"
+            }
+          ]
+        },
+        {
+          "number": 273,
+          "title": "使用量・費用の集計と表示をマルチランタイム対応にする",
+          "url": "https://github.com/yuma-seno/hisho/issues/273",
+          "state": "done",
+          "parent": 270,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-13T13:24:40Z",
+          "prs": [
+            {
+              "number": 280,
+              "title": "使用量・費用の集計と表示をランタイム非依存にする",
+              "url": "https://github.com/yuma-seno/hisho/pull/280",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-13T13:23:00Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 4,
+        "total": 4
+      },
+      "updatedAt": "2026-12-13T14:24:59Z",
+      "prs": [
+        {
+          "number": 285,
+          "title": "マルチプロバイダ対応を Claude Code 前提から選択した実行体に合わせる作りに直す",
+          "url": "https://github.com/yuma-seno/hisho/pull/285",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-13T14:19:06Z"
+        }
+      ]
+    },
+    {
+      "number": 260,
+      "title": "Windowsでinstall.ps1がcannot extract hisho.tar.gzで失敗する",
+      "url": "https://github.com/yuma-seno/hisho/issues/260",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 261,
+          "title": "install.ps1: Expand-HishoTar が tar の stderr を捨てているのを直し、失敗理由をエラー文に出す",
+          "url": "https://github.com/yuma-seno/hisho/issues/261",
+          "state": "done",
+          "parent": 260,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-13T09:09:18Z",
+          "prs": [
+            {
+              "number": 263,
+              "title": "install.ps1: tar が失敗した理由をエラー文に載せる（stderr を捨てない）",
+              "url": "https://github.com/yuma-seno/hisho/pull/263",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-13T09:06:49Z"
+            }
+          ]
+        },
+        {
+          "number": 262,
+          "title": "release/pack: 配布 tarball に非 ASCII パスが入ったら失敗する検査を足す",
+          "url": "https://github.com/yuma-seno/hisho/issues/262",
+          "state": "done",
+          "parent": 260,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-13T09:03:24Z",
+          "prs": [
+            {
+              "number": 264,
+              "title": "release/pack: 配布物の非 ASCII パスを固める前に落とし、資産名を ASCII にする",
+              "url": "https://github.com/yuma-seno/hisho/pull/264",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-13T09:02:06Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 2,
+        "total": 2
+      },
+      "updatedAt": "2026-12-13T12:18:24Z",
+      "prs": [
+        {
+          "number": 268,
+          "title": "版を 0.8.3 に上げて hisho init の修正を配る",
+          "url": "https://github.com/yuma-seno/hisho/pull/268",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-13T12:01:47Z"
+        },
+        {
+          "number": 267,
+          "title": "hisho init が初回に必ず落ちる(app/paths.ts の import 連鎖)を直す",
+          "url": "https://github.com/yuma-seno/hisho/pull/267",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-13T11:58:14Z"
+        },
+        {
+          "number": 266,
+          "title": "版を 0.8.2 に上げて Issue #260 の修正を配る",
+          "url": "https://github.com/yuma-seno/hisho/pull/266",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-13T09:20:38Z"
+        },
+        {
+          "number": 265,
+          "title": "install.ps1 の tar 失敗理由を出す + 配布 tarball から非 ASCII パスを落とす (#260)",
+          "url": "https://github.com/yuma-seno/hisho/pull/265",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-13T09:15:33Z"
+        }
+      ]
+    },
+    {
+      "number": 222,
+      "title": "異なるエージェントツール同士でやり取りできるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/222",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 229,
+          "title": "Antigravity ドライバーに道具の中継を足す",
+          "url": "https://github.com/yuma-seno/hisho/issues/229",
+          "state": "done",
+          "parent": 222,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-13T07:30:33Z",
+          "prs": [
+            {
+              "number": 256,
+              "title": "中継の指示文に agy の道具名（mcp_workspace_&lt;名前&gt;）の対応を添える",
+              "url": "https://github.com/yuma-seno/hisho/pull/256",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-13T07:17:43Z"
+            },
+            {
+              "number": 255,
+              "title": "中継の口を登録の env で渡し、ブリッジが起こされたことを記録する",
+              "url": "https://github.com/yuma-seno/hisho/pull/255",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-13T05:28:58Z"
+            },
+            {
+              "number": 254,
+              "title": "agy の道具を eager で登録し、会話の道具一覧に並ぶようにする",
+              "url": "https://github.com/yuma-seno/hisho/pull/254",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-13T04:55:38Z"
+            },
+            {
+              "number": 253,
+              "title": "空の mcp_config.json を「項目が無い」として扱い、中継の登録を止めない",
+              "url": "https://github.com/yuma-seno/hisho/pull/253",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-13T04:00:21Z"
+            },
+            {
+              "number": 251,
+              "title": "中継の登録が BOM 付きの agy の設定を読めないのを直す",
+              "url": "https://github.com/yuma-seno/hisho/pull/251",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-12T19:47:49Z"
+            },
+            {
+              "number": 246,
+              "title": "Antigravity ドライバーに hisho の道具の中継を足す",
+              "url": "https://github.com/yuma-seno/hisho/pull/246",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-12T18:30:32Z"
+            }
+          ]
+        },
+        {
+          "number": 228,
+          "title": "秘書スキルのサブエージェント文言を spawn 前提に直す",
+          "url": "https://github.com/yuma-seno/hisho/issues/228",
+          "state": "done",
+          "parent": 222,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-12T18:24:57Z",
+          "prs": [
+            {
+              "number": 245,
+              "title": "秘書スキルの使い捨て文言を spawn 前提に直す（#228）",
+              "url": "https://github.com/yuma-seno/hisho/pull/245",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-12T18:23:54Z"
+            }
+          ]
+        },
+        {
+          "number": 227,
+          "title": "Claude Code ドライバーのサブエージェント訳の削除",
+          "url": "https://github.com/yuma-seno/hisho/issues/227",
+          "state": "done",
+          "parent": 222,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-12T15:45:15Z",
+          "prs": [
+            {
+              "number": 233,
+              "title": "Claude Code の Task 訳を消し、サブエージェントを spawn に一本化する",
+              "url": "https://github.com/yuma-seno/hisho/pull/233",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-12T15:43:31Z"
+            }
+          ]
+        },
+        {
+          "number": 226,
+          "title": "spawn 道具と使い捨て会話の実装",
+          "url": "https://github.com/yuma-seno/hisho/issues/226",
+          "state": "done",
+          "parent": 222,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-12T15:19:09Z",
+          "prs": [
+            {
+              "number": 231,
+              "title": "spawn 道具と使い捨ての子の会話（#226）",
+              "url": "https://github.com/yuma-seno/hisho/pull/231",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-12T15:17:28Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 4,
+        "total": 4
+      },
+      "updatedAt": "2026-12-13T08:14:55Z",
+      "prs": [
+        {
+          "number": 257,
+          "title": "エージェント間のやり取りを実行体に依らない形にする（spawn・中継）",
+          "url": "https://github.com/yuma-seno/hisho/pull/257",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-13T08:11:14Z"
+        }
+      ]
+    },
+    {
+      "number": 234,
+      "title": "どれか一つのツールしか入っていなくても動くようにしたい",
+      "url": "https://github.com/yuma-seno/hisho/issues/234",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 236,
+          "title": "hisho init での秘書の利用プロバイダの聞き取り",
+          "url": "https://github.com/yuma-seno/hisho/issues/236",
+          "state": "done",
+          "parent": 234,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-12T19:09:00Z",
+          "prs": [
+            {
+              "number": 249,
+              "title": "init: 秘書の実行体を決めて secretary/agent.md の runtime: に書く",
+              "url": "https://github.com/yuma-seno/hisho/pull/249",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-12T19:07:59Z"
+            }
+          ]
+        },
+        {
+          "number": 237,
+          "title": "秘書への実行体ごとの接続状況・利用料の受け渡し（使用量に応じた振り分けの材料）",
+          "url": "https://github.com/yuma-seno/hisho/issues/237",
+          "state": "done",
+          "parent": 234,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-12T18:17:31Z",
+          "prs": [
+            {
+              "number": 241,
+              "title": "秘書に実行体ごとの利用量を渡す道具 runtime_status と、実行体ごとの使用量の控え",
+              "url": "https://github.com/yuma-seno/hisho/pull/241",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-12T18:16:27Z"
+            }
+          ]
+        },
+        {
+          "number": 238,
+          "title": "Claude Code の秘書の既定 effort を Medium にする",
+          "url": "https://github.com/yuma-seno/hisho/issues/238",
+          "state": "done",
+          "parent": 234,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-12T17:31:20Z",
+          "prs": [
+            {
+              "number": 239,
+              "title": "Claude Code の秘書の既定 effort を Medium にする",
+              "url": "https://github.com/yuma-seno/hisho/pull/239",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-12T17:29:50Z"
+            }
+          ]
+        },
+        {
+          "number": 235,
+          "title": "プロバイダの接続判定と確認コマンド（status への実行体ごとの有無の出力）",
+          "url": "https://github.com/yuma-seno/hisho/issues/235",
+          "state": "done",
+          "parent": 234,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-12T17:30:31Z",
+          "prs": [
+            {
+              "number": 240,
+              "title": "実行体ごとの有無を判定する口を作り、hisho status に出す",
+              "url": "https://github.com/yuma-seno/hisho/pull/240",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-12T17:29:04Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 4,
+        "total": 4
+      },
+      "updatedAt": "2026-12-12T20:05:43Z",
+      "prs": [
+        {
+          "number": 250,
+          "title": "どれか 1 つの実行体しか入っていなくても動くようにする",
+          "url": "https://github.com/yuma-seno/hisho/pull/250",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-12T20:00:54Z"
+        }
+      ]
+    },
+    {
+      "number": 213,
+      "title": "Antigravity プロバイダを使えるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/213",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 244,
+          "title": "Antigravity: hisho の道具を stdio MCP で外に出す橋（agent トークン結合・global 冪等登録）",
+          "url": "https://github.com/yuma-seno/hisho/issues/244",
+          "state": "done",
+          "parent": 213,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-12T18:41:38Z",
+          "prs": [
+            {
+              "number": 247,
+              "title": "Antigravity: 道具を stdio MCP の橋で渡す（トークンで会話に結ぶ・global 登録は冪等）",
+              "url": "https://github.com/yuma-seno/hisho/pull/247",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-12T18:40:53Z"
+            }
+          ]
+        },
+        {
+          "number": 242,
+          "title": "Antigravity: text_delta が差分しか来ないため読み直しで本文が欠ける",
+          "url": "https://github.com/yuma-seno/hisho/issues/242",
+          "state": "done",
+          "parent": 213,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-12T18:04:57Z",
+          "prs": [
+            {
+              "number": 243,
+              "title": "Antigravity: 本文は ACTIVE の text_delta の連結で決まることを試験で固定する",
+              "url": "https://github.com/yuma-seno/hisho/pull/243",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-12T18:04:12Z"
+            }
+          ]
+        },
+        {
+          "number": 215,
+          "title": "Antigravity: 最小実行体アダプタの実装（antigravity ドライバー）",
+          "url": "https://github.com/yuma-seno/hisho/issues/215",
+          "state": "done",
+          "parent": 213,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-12T12:03:00Z",
+          "prs": [
+            {
+              "number": 218,
+              "title": "Antigravity: 最小実行体アダプタ（agy を stream-json で動かす）",
+              "url": "https://github.com/yuma-seno/hisho/pull/218",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-12T12:02:07Z"
+            }
+          ]
+        },
+        {
+          "number": 216,
+          "title": "Antigravity: agy 実機確認の手順書（MCP・deny・workspace 設定）",
+          "url": "https://github.com/yuma-seno/hisho/issues/216",
+          "state": "done",
+          "parent": 213,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-12T11:35:26Z",
+          "prs": [
+            {
+              "number": 217,
+              "title": "agy 実機確認の手順書（MCP・deny・workspace 設定）",
+              "url": "https://github.com/yuma-seno/hisho/pull/217",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-12T11:34:58Z"
+            }
+          ]
+        },
+        {
+          "number": 214,
+          "title": "Antigravity: agy の MCP 対応と許可 settings の agent 別指定の調査",
+          "url": "https://github.com/yuma-seno/hisho/issues/214",
+          "state": "done",
+          "parent": 213,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-12T11:14:04Z",
+          "prs": []
+        }
+      ],
+      "progress": {
+        "done": 5,
+        "total": 5
+      },
+      "updatedAt": "2026-12-12T19:11:44Z",
+      "prs": [
+        {
+          "number": 248,
+          "title": "Antigravity プロバイダ（最小アダプタ + 道具の橋）",
+          "url": "https://github.com/yuma-seno/hisho/pull/248",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-12T19:07:57Z"
+        },
+        {
+          "number": 219,
+          "title": "Antigravity プロバイダ（最小アダプタ）",
+          "url": "https://github.com/yuma-seno/hisho/pull/219",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-12T12:25:20Z"
+        }
+      ]
+    },
+    {
+      "number": 221,
+      "title": "Codex を使えるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/221",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 223,
+          "title": "Codex を実行体（runtime）として使えるようにする（アダプタ追加）",
+          "url": "https://github.com/yuma-seno/hisho/issues/223",
+          "state": "done",
+          "parent": 221,
+          "children": [
+            {
+              "number": 225,
+              "title": "Codex: 最小実行体アダプタの実装（codex ドライバー）",
+              "url": "https://github.com/yuma-seno/hisho/issues/225",
+              "state": "done",
+              "parent": 223,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-12T15:06:27Z",
+              "prs": [
+                {
+                  "number": 230,
+                  "title": "Codex: 最小実行体アダプタ（codex ドライバー）",
+                  "url": "https://github.com/yuma-seno/hisho/pull/230",
+                  "state": "MERGED",
+                  "draft": false,
+                  "checks": "PENDING",
+                  "updatedAt": "2026-12-12T15:04:09Z"
+                }
+              ]
+            }
+          ],
+          "progress": {
+            "done": 1,
+            "total": 1
+          },
+          "updatedAt": "2026-12-12T15:38:07Z",
+          "prs": [
+            {
+              "number": 232,
+              "title": "Codex を実行体（runtime）として使えるようにする（アダプタ追加）",
+              "url": "https://github.com/yuma-seno/hisho/pull/232",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-12T15:37:22Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 1,
+        "total": 1
+      },
+      "updatedAt": "2026-12-12T17:07:42Z",
+      "prs": []
+    },
+    {
+      "number": 220,
+      "title": "手動コンパクションのボタンを用意する",
+      "url": "https://github.com/yuma-seno/hisho/issues/220",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-12T15:09:07Z",
+      "prs": [
+        {
+          "number": 224,
+          "title": "エージェントの会話に「要約」ボタン（手動のコンパクション）を足す",
+          "url": "https://github.com/yuma-seno/hisho/pull/224",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-12T14:55:12Z"
+        }
+      ]
+    },
+    {
+      "number": 202,
+      "title": "説明HTMLの見せ方を改善し、資料は4案をタブで見比べられるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/202",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-12T07:40:29Z",
+      "prs": [
+        {
+          "number": 211,
+          "title": "deck-making の画像撮影手順を render 道具に向ける",
+          "url": "https://github.com/yuma-seno/hisho/pull/211",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-12T07:30:54Z"
+        },
+        {
+          "number": 208,
+          "title": "資料を4案で作り、タブで見比べられるようにする（#202 の後半）",
+          "url": "https://github.com/yuma-seno/hisho/pull/208",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-12T07:19:43Z"
+        },
+        {
+          "number": 204,
+          "title": "TODO の説明 HTML を、使う部品だけを選ぶ組み方に直す",
+          "url": "https://github.com/yuma-seno/hisho/pull/204",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-12T06:07:54Z"
+        }
+      ]
+    },
+    {
+      "number": 209,
+      "title": "HTML を PNG に撮る道具が無く、Todo に資料の4案の画像を貼れない",
+      "url": "https://github.com/yuma-seno/hisho/issues/209",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-12T06:49:40Z",
+      "prs": [
+        {
+          "number": 210,
+          "title": "道具 render：この PC の HTML を指定した幅で PNG に撮る",
+          "url": "https://github.com/yuma-seno/hisho/pull/210",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-12T06:48:46Z"
+        }
+      ]
+    },
+    {
+      "number": 203,
+      "title": "送信後に指摘と手直しの差分を確認してスキルに残す",
+      "url": "https://github.com/yuma-seno/hisho/issues/203",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 205,
+          "title": "送信後レビューのスキル（post-send-review）を書く",
+          "url": "https://github.com/yuma-seno/hisho/issues/205",
+          "state": "done",
+          "parent": 203,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-12T05:20:57Z",
+          "prs": [
+            {
+              "number": 206,
+              "title": "送信後レビューのスキル（post-send-review）を追加",
+              "url": "https://github.com/yuma-seno/hisho/pull/206",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-12T05:20:47Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 1,
+        "total": 1
+      },
+      "updatedAt": "2026-12-12T05:55:28Z",
+      "prs": [
+        {
+          "number": 207,
+          "title": "送信後レビューのスキル（post-send-review）を追加",
+          "url": "https://github.com/yuma-seno/hisho/pull/207",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-12T05:50:39Z"
+        }
+      ]
+    },
+    {
+      "number": 200,
+      "title": "PC での左メニューで、Todoとエージェントのアコーディオンの挙動を変える",
+      "url": "https://github.com/yuma-seno/hisho/issues/200",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-11T19:05:58Z",
+      "prs": [
+        {
+          "number": 201,
+          "title": "左メニューの段：見出しの行で画面へ、矢印で開け閉め（PC）",
+          "url": "https://github.com/yuma-seno/hisho/pull/201",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-11T19:02:30Z"
+        }
+      ]
+    },
+    {
+      "number": 196,
+      "title": "スマホで to do 一覧の画面が崩れる",
+      "url": "https://github.com/yuma-seno/hisho/issues/196",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-11T18:18:32Z",
+      "prs": [
+        {
+          "number": 197,
+          "title": "スマホの TODO 一覧の崩れを直し、切り替えの「なし」を左端に (#196)",
+          "url": "https://github.com/yuma-seno/hisho/pull/197",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-11T18:14:22Z"
+        }
+      ]
+    },
+    {
+      "number": 187,
+      "title": "Todo一覧を見やすくする",
+      "url": "https://github.com/yuma-seno/hisho/issues/187",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 188,
+          "title": "Todo一覧の見直し: 行レイアウト・印の色・優先度リング・PJ表示・ダイアログの待ち",
+          "url": "https://github.com/yuma-seno/hisho/issues/188",
+          "state": "done",
+          "parent": 187,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-11T15:06:06Z",
+          "prs": [
+            {
+              "number": 191,
+              "title": "Todo一覧の見直し: 1 段の行・印の色・優先度リング・PJ 表示・実施中への改名・待ちの日時",
+              "url": "https://github.com/yuma-seno/hisho/pull/191",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-11T15:05:14Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 1,
+        "total": 1
+      },
+      "updatedAt": "2026-12-11T15:15:44Z",
+      "prs": [
+        {
+          "number": 192,
+          "title": "Todo一覧の見直し: 行レイアウト・印の色・優先度リング・PJ表示・ダイアログの待ち",
+          "url": "https://github.com/yuma-seno/hisho/pull/192",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-11T15:13:07Z"
+        }
+      ]
+    },
+    {
+      "number": 189,
+      "title": "attach_file が必ず 404 で失敗し、issue に画像を添付できない（uploads.github.com が受け付けない）",
+      "url": "https://github.com/yuma-seno/hisho/issues/189",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-11T11:24:11Z",
+      "prs": []
+    },
+    {
+      "number": 185,
+      "title": "アプリを開き直すとスクロールがなぜか中途半端なところに移動する",
+      "url": "https://github.com/yuma-seno/hisho/issues/185",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-11T07:28:56Z",
+      "prs": [
+        {
+          "number": 186,
+          "title": "チャットを開き直したときに、未読の線へスクロールを飛ばさない",
+          "url": "https://github.com/yuma-seno/hisho/pull/186",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-11T07:07:01Z"
+        }
+      ]
+    },
+    {
+      "number": 183,
+      "title": "guard.test.ts の「プロセスの印」が CI でまれに落ちる（ps の空の出力を「自分のものでない」と読む経路がある）",
+      "url": "https://github.com/yuma-seno/hisho/issues/183",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-11T04:22:57Z",
+      "prs": [
+        {
+          "number": 184,
+          "title": "ps が成功して空を返したとき、錠の持ち主を「他人」と読まないようにする",
+          "url": "https://github.com/yuma-seno/hisho/pull/184",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-11T04:19:45Z"
+        }
+      ]
+    },
+    {
+      "number": 178,
+      "title": "チャット画面でTodo毎の折りたたみを行った時のラベルの表示をそのままにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/178",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-11T03:57:46Z",
+      "prs": [
+        {
+          "number": 180,
+          "title": "チャットの帯を畳んでも見出し（題名・ID・区分）を残す",
+          "url": "https://github.com/yuma-seno/hisho/pull/180",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-11T03:20:36Z"
+        }
+      ]
+    },
+    {
+      "number": 177,
+      "title": "Todo一覧のグルーピングの区分にグルーピングなしを足したい",
+      "url": "https://github.com/yuma-seno/hisho/issues/177",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-11T03:57:38Z",
+      "prs": [
+        {
+          "number": 181,
+          "title": "一覧の上の帯を、収まらない幅では折り返す",
+          "url": "https://github.com/yuma-seno/hisho/pull/181",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-11T03:19:44Z"
+        },
+        {
+          "number": 179,
+          "title": "TODO 一覧の見方に「なし」を足す",
+          "url": "https://github.com/yuma-seno/hisho/pull/179",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-11T03:13:16Z"
+        }
+      ]
+    },
+    {
+      "number": 142,
+      "title": "PR のタイトルだけが作られる経路で 1 文字が U+FFFD に化ける（#116 で発生）",
+      "url": "https://github.com/yuma-seno/hisho/issues/142",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-11T02:21:16Z",
+      "prs": []
+    },
+    {
+      "number": 158,
+      "title": "Todoの考え方について",
+      "url": "https://github.com/yuma-seno/hisho/issues/158",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 167,
+          "title": "「区分ごと・PJごと」切り替えを右に寄せ、切り替えの形を質問して決める",
+          "url": "https://github.com/yuma-seno/hisho/issues/167",
+          "state": "done",
+          "parent": 158,
+          "children": [
+            {
+              "number": 173,
+              "title": "「印なし」の説明と印の付き方の注記を事実に合わせ、design.md の古いボタン名を直す",
+              "url": "https://github.com/yuma-seno/hisho/issues/173",
+              "state": "done",
+              "parent": 167,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-11T01:55:11Z",
+              "prs": []
+            }
+          ],
+          "progress": {
+            "done": 1,
+            "total": 1
+          },
+          "updatedAt": "2026-12-11T01:07:33Z",
+          "prs": [
+            {
+              "number": 172,
+              "title": "TODO の切り替えを「印ごと」にし、区分の中を選んだ見方で組み直す（#167）",
+              "url": "https://github.com/yuma-seno/hisho/pull/172",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-11T01:04:37Z"
+            }
+          ]
+        },
+        {
+          "number": 164,
+          "title": "TODO一覧の行を組み直す（PJ表示・印と番号を左上バッジ・説明文を外す）",
+          "url": "https://github.com/yuma-seno/hisho/issues/164",
+          "state": "done",
+          "parent": 158,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-10T18:41:06Z",
+          "prs": [
+            {
+              "number": 171,
+              "title": "TODO一覧の行を組み直す（左上の札・PJ表示・説明文を外す）",
+              "url": "https://github.com/yuma-seno/hisho/pull/171",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-10T18:39:19Z"
+            }
+          ]
+        },
+        {
+          "number": 165,
+          "title": "左バーのTODO段：「ほか〇〇件」で表示を増やす・アコーディオンをエージェント段に揃える",
+          "url": "https://github.com/yuma-seno/hisho/issues/165",
+          "state": "done",
+          "parent": 158,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-10T18:34:42Z",
+          "prs": [
+            {
+              "number": 169,
+              "title": "左の列の TODO 段：「ほか N 件」をその場で 5 件ずつ増やし、見出しをエージェント段と同じ形にそろえる",
+              "url": "https://github.com/yuma-seno/hisho/pull/169",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-10T18:32:48Z"
+            }
+          ]
+        },
+        {
+          "number": 166,
+          "title": "区分 waiting の表示名を「人待ち」から「待ち」に変える",
+          "url": "https://github.com/yuma-seno/hisho/issues/166",
+          "state": "done",
+          "parent": 158,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-10T18:22:19Z",
+          "prs": [
+            {
+              "number": 170,
+              "title": "区分 waiting の表示名を「待ち」に変える",
+              "url": "https://github.com/yuma-seno/hisho/pull/170",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "FAILURE",
+              "updatedAt": "2026-12-10T18:20:17Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 4,
+        "total": 4
+      },
+      "updatedAt": "2026-12-11T01:55:12Z",
+      "prs": [
+        {
+          "number": 174,
+          "title": "Todo一覧の行と左バーのTODO段を組み直す（PJ表示・印のバッジ化・待ちへの改名・切り替えの統一）",
+          "url": "https://github.com/yuma-seno/hisho/pull/174",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-11T01:47:37Z"
+        }
+      ]
+    },
+    {
+      "number": 161,
+      "title": "Todoの説明の HTML が見づらすぎる",
+      "url": "https://github.com/yuma-seno/hisho/issues/161",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-11T00:53:25Z",
+      "prs": [
+        {
+          "number": 168,
+          "title": "TODO の説明：URL をリンクのボタンにし、説明を部品で組むよう指示と見本を直す",
+          "url": "https://github.com/yuma-seno/hisho/pull/168",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T18:14:45Z"
+        }
+      ]
+    },
+    {
+      "number": 157,
+      "title": "無印の to do を「無印」として表示したくない",
+      "url": "https://github.com/yuma-seno/hisho/issues/157",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-10T18:09:55Z",
+      "prs": [
+        {
+          "number": 162,
+          "title": "TODO 一覧の「無印」を「あなたのTODO」にし、人待ちを赤にする",
+          "url": "https://github.com/yuma-seno/hisho/pull/162",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T18:05:28Z"
+        }
+      ]
+    },
+    {
+      "number": 156,
+      "title": "チャットのTodoごとの帯の折り畳みがうまくできていない",
+      "url": "https://github.com/yuma-seno/hisho/issues/156",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-10T18:09:53Z",
+      "prs": [
+        {
+          "number": 160,
+          "title": "チャットの帯を畳むと、その帯のメッセージが隠れ、開け閉めで見ている位置が動かない",
+          "url": "https://github.com/yuma-seno/hisho/pull/160",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T18:03:05Z"
+        }
+      ]
+    },
+    {
+      "number": 159,
+      "title": "docs/development.md の試験の通し方（同一プロセス）が、この環境では 16 件落ちる",
+      "url": "https://github.com/yuma-seno/hisho/issues/159",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-10T18:09:42Z",
+      "prs": [
+        {
+          "number": 163,
+          "title": "docs/development.md の試験の通しを config.yaml の test（--isolate）にそろえる",
+          "url": "https://github.com/yuma-seno/hisho/pull/163",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T18:08:21Z"
+        }
+      ]
+    },
+    {
+      "number": 100,
+      "title": "送る文を引用ブロックで出し、コピーしたら本文だけが貼られるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/100",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-10T17:59:56Z",
+      "prs": [
+        {
+          "number": 116,
+          "title": "送る文を引用ブロックで出し、引用の選択コピーは本文だけにする",
+          "url": "https://github.com/yuma-seno/hisho/pull/116",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T10:55:32Z"
+        }
+      ]
+    },
+    {
+      "number": 98,
+      "title": "TODO の重さ札を足し、優先度を画面で選べるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/98",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-10T17:59:47Z",
+      "prs": [
+        {
+          "number": 128,
+          "title": "TODO に重さ（軽・中・重）と、画面から選ぶ優先度",
+          "url": "https://github.com/yuma-seno/hisho/pull/128",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T02:30:24Z"
+        }
+      ]
+    },
+    {
+      "number": 99,
+      "title": "ファイルのリンクは押したらアプリで開き、画像はその場で見せる",
+      "url": "https://github.com/yuma-seno/hisho/issues/99",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-10T17:59:46Z",
+      "prs": [
+        {
+          "number": 152,
+          "title": "説明の HTML でも、画像のパスとファイルへのリンクを同じ経路で開く",
+          "url": "https://github.com/yuma-seno/hisho/pull/152",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T13:56:38Z"
+        },
+        {
+          "number": 122,
+          "title": "ファイルのリンクは種類で行き先を分け、画像のパスはその場に絵にする",
+          "url": "https://github.com/yuma-seno/hisho/pull/122",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T02:20:37Z"
+        }
+      ]
+    },
+    {
+      "number": 103,
+      "title": "Mac で起動できるようにする（保存庫・自動起動）",
+      "url": "https://github.com/yuma-seno/hisho/issues/103",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 120,
+          "title": "保存庫とエンジンを Mac・Linux で動くようにする（POSIX 実装・例外・テスト）",
+          "url": "https://github.com/yuma-seno/hisho/issues/120",
+          "state": "done",
+          "parent": 103,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-10T02:34:24Z",
+          "prs": [
+            {
+              "number": 135,
+              "title": "保存庫とエンジンを Mac・Linux で動くようにする（POSIX 実装・例外・試験）",
+              "url": "https://github.com/yuma-seno/hisho/pull/135",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-10T02:31:57Z"
+            }
+          ]
+        },
+        {
+          "number": 121,
+          "title": "OneDrive などの未ダウンロードのファイルを読めるようにする（自動起動直後の起動経路）",
+          "url": "https://github.com/yuma-seno/hisho/issues/121",
+          "state": "done",
+          "parent": 103,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-09T18:12:46Z",
+          "prs": [
+            {
+              "number": 141,
+              "title": "未ダウンロードのファイル（OneDrive など）があっても起動を落とさず、空で上書きしない",
+              "url": "https://github.com/yuma-seno/hisho/pull/141",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-09T18:11:36Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 2,
+        "total": 2
+      },
+      "updatedAt": "2026-12-10T17:29:08Z",
+      "prs": [
+        {
+          "number": 146,
+          "title": "Mac・Linux で起動できるようにする（保存庫の POSIX 実装・例外・テスト、未ダウンロードのファイルの読み）",
+          "url": "https://github.com/yuma-seno/hisho/pull/146",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T16:24:55Z"
+        }
+      ]
+    },
+    {
+      "number": 97,
+      "title": "TODO とエージェントに PJ ラベルを付けて、PJ ごとにまとめる",
+      "url": "https://github.com/yuma-seno/hisho/issues/97",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 112,
+          "title": "エージェント定義に PJ ラベルを足し、画面から付け替え、一覧を PJ ごとに畱む",
+          "url": "https://github.com/yuma-seno/hisho/issues/112",
+          "state": "done",
+          "parent": 97,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-10T16:07:20Z",
+          "prs": [
+            {
+              "number": 132,
+              "title": "エージェント定義に PJ ラベルを足し、一覧を PJ ごとに畳んで、画面から付け替えられるようにする",
+              "url": "https://github.com/yuma-seno/hisho/pull/132",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-10T16:05:36Z"
+            }
+          ]
+        },
+        {
+          "number": 111,
+          "title": "TODO に PJ 札を足し、一覧を区分ごと・PJ ごとで切り替えられるようにする",
+          "url": "https://github.com/yuma-seno/hisho/issues/111",
+          "state": "done",
+          "parent": 97,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-10T02:18:35Z",
+          "prs": [
+            {
+              "number": 127,
+              "title": "TODO に PJ（案件）の札を付け、一覧を PJ ごとにもまとめられるようにする",
+              "url": "https://github.com/yuma-seno/hisho/pull/127",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-10T02:17:26Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 2,
+        "total": 2
+      },
+      "updatedAt": "2026-12-10T17:29:01Z",
+      "prs": [
+        {
+          "number": 154,
+          "title": "TODO とエージェントに PJ ラベルを付けて、PJ ごとにまとめる",
+          "url": "https://github.com/yuma-seno/hisho/pull/154",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T17:02:52Z"
+        }
+      ]
+    },
+    {
+      "number": 150,
+      "title": "PR のレビューが PR で始まっても、merge_pr は「この run は issue にいる」と断る（#116）",
+      "url": "https://github.com/yuma-seno/hisho/issues/150",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-10T14:19:54Z",
+      "prs": []
+    },
+    {
+      "number": 110,
+      "title": "チャットの付け先を、メッセージの範囲でまとめて付けられるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/110",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-10T13:31:23Z",
+      "prs": [
+        {
+          "number": 118,
+          "title": "chat_tag：id〜to の範囲に付け先をまとめて足せるようにする",
+          "url": "https://github.com/yuma-seno/hisho/pull/118",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T02:22:51Z"
+        }
+      ]
+    },
+    {
+      "number": 108,
+      "title": "外から依頼を送るコマンド（hisho send）を足す",
+      "url": "https://github.com/yuma-seno/hisho/issues/108",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-10T13:31:17Z",
+      "prs": [
+        {
+          "number": 133,
+          "title": "外から依頼を送る hisho send を足す",
+          "url": "https://github.com/yuma-seno/hisho/pull/133",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T02:24:36Z"
+        }
+      ]
+    },
+    {
+      "number": 107,
+      "title": "組み込みスキルと決まりの本文に、書き足しと出し分けの口を作る",
+      "url": "https://github.com/yuma-seno/hisho/issues/107",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-10T13:31:14Z",
+      "prs": [
+        {
+          "number": 134,
+          "title": "組み込みスキルと決まりの本文に、書き足しと出し分けの口を作る",
+          "url": "https://github.com/yuma-seno/hisho/pull/134",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T02:28:15Z"
+        }
+      ]
+    },
+    {
+      "number": 106,
+      "title": "改修版を入れ直したら、開いている画面を読み直す",
+      "url": "https://github.com/yuma-seno/hisho/issues/106",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-10T13:31:04Z",
+      "prs": [
+        {
+          "number": 125,
+          "title": "画面に配る版を、動いている版の写しの名前にする",
+          "url": "https://github.com/yuma-seno/hisho/pull/125",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T02:14:43Z"
+        }
+      ]
+    },
+    {
+      "number": 105,
+      "title": "画面からエージェントの表示名を変える",
+      "url": "https://github.com/yuma-seno/hisho/issues/105",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-10T13:30:57Z",
+      "prs": [
+        {
+          "number": 138,
+          "title": "画面の「…」からエージェントの表示名を変える（定義の label 行だけ）",
+          "url": "https://github.com/yuma-seno/hisho/pull/138",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-09T18:05:36Z"
+        }
+      ]
+    },
+    {
+      "number": 104,
+      "title": "チャットの帯の折りたたみと、端末ごとの設定を足す",
+      "url": "https://github.com/yuma-seno/hisho/issues/104",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 114,
+          "title": "設定に端末ごとの項目を足す（Enter で送る・ダイアログの幅・帯のキー）。⌘+, で開く",
+          "url": "https://github.com/yuma-seno/hisho/issues/114",
+          "state": "done",
+          "parent": 104,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-10T02:23:37Z",
+          "prs": [
+            {
+              "number": 126,
+              "title": "設定に端末ごとの 3 つの項目（Enter で送る・TODO の詳細の幅・帯のキー）と ⌘+, を足す",
+              "url": "https://github.com/yuma-seno/hisho/pull/126",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-10T02:17:43Z"
+            }
+          ]
+        },
+        {
+          "number": 113,
+          "title": "チャットの TODO の帯を畳めるようにする（1 本ずつ・⌥B でまとめて・新着と飛び先は自動で開く）",
+          "url": "https://github.com/yuma-seno/hisho/issues/113",
+          "state": "done",
+          "parent": 104,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-10T02:20:43Z",
+          "prs": [
+            {
+              "number": 129,
+              "title": "チャットの TODO の帯を畳めるようにする（1 本ずつ・⌥B・新着と飛び先は自動で開く）",
+              "url": "https://github.com/yuma-seno/hisho/pull/129",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-10T02:18:27Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 2,
+        "total": 2
+      },
+      "updatedAt": "2026-12-10T13:30:55Z",
+      "prs": [
+        {
+          "number": 145,
+          "title": "チャットの帯の折りたたみと、端末ごとの設定（#104）",
+          "url": "https://github.com/yuma-seno/hisho/pull/145",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T02:40:24Z"
+        }
+      ]
+    },
+    {
+      "number": 102,
+      "title": "使用量を減らす（指示から会話 ID を外す・変化のない見直しを飛ばす）",
+      "url": "https://github.com/yuma-seno/hisho/issues/102",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 130,
+          "title": "指示の末尾から会話 ID を外す（決まりの本文の説明も直す）",
+          "url": "https://github.com/yuma-seno/hisho/issues/130",
+          "state": "done",
+          "parent": 102,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-10T02:21:27Z",
+          "prs": [
+            {
+              "number": 137,
+              "title": "会話の指示から会話 ID を外し、決まりの本文の説明を合わせる",
+              "url": "https://github.com/yuma-seno/hisho/pull/137",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-10T02:20:10Z"
+            }
+          ]
+        },
+        {
+          "number": 131,
+          "title": "リマインドに「変化がなければ飛ばす」を足す（秘書の見直しのリマインドで使う）",
+          "url": "https://github.com/yuma-seno/hisho/issues/131",
+          "state": "done",
+          "parent": 102,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-09T18:30:54Z",
+          "prs": [
+            {
+              "number": 140,
+              "title": "リマインドに「変化がなければ飛ばす」（skipQuiet）を足す",
+              "url": "https://github.com/yuma-seno/hisho/pull/140",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-09T18:29:25Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 2,
+        "total": 2
+      },
+      "updatedAt": "2026-12-10T13:30:48Z",
+      "prs": [
+        {
+          "number": 144,
+          "title": "使用量を減らす：指示から会話 ID を外す・リマインドに「変化がなければ飛ばす」を足す",
+          "url": "https://github.com/yuma-seno/hisho/pull/144",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T02:28:26Z"
+        }
+      ]
+    },
+    {
+      "number": 101,
+      "title": "Markdown の表示を直す（「~」1 つの取り消し線・緑のマーカー）",
+      "url": "https://github.com/yuma-seno/hisho/issues/101",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-10T13:30:44Z",
+      "prs": [
+        {
+          "number": 124,
+          "title": "Markdown の表示を直す：1 つの「~」は字のまま・==語== は緑の印",
+          "url": "https://github.com/yuma-seno/hisho/pull/124",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T02:15:26Z"
+        }
+      ]
+    },
+    {
+      "number": 96,
+      "title": "TODO の区分を 2 つにして、TODO の印とチャットの未読を書き込みから出す",
+      "url": "https://github.com/yuma-seno/hisho/issues/96",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-10T13:30:39Z",
+      "prs": [
+        {
+          "number": 139,
+          "title": "機の区分を 2 つ（無印・人待ち）に減らし、ボールは書き込みから出る印で見せる",
+          "url": "https://github.com/yuma-seno/hisho/pull/139",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-09T18:12:15Z"
+        }
+      ]
+    },
+    {
+      "number": 95,
+      "title": "TODO の説明を、テーマの色と部品で書ける HTML にする",
+      "url": "https://github.com/yuma-seno/hisho/issues/95",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 117,
+          "title": "TODO の説明を todos/ ���ファイルに書かせ、道具はパスを受け取って写しを保存する",
+          "url": "https://github.com/yuma-seno/hisho/issues/117",
+          "state": "done",
+          "parent": 95,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-10T02:46:47Z",
+          "prs": [
+            {
+              "number": 147,
+              "title": "TODO の説明を todos/ の HTML にし、道具はパスを受け取って��しを保存する",
+              "url": "https://github.com/yuma-seno/hisho/pull/147",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-10T02:45:26Z"
+            }
+          ]
+        },
+        {
+          "number": 115,
+          "title": "TODO の説明の部品と色を決め、画面で HTML（SVG）として描く",
+          "url": "https://github.com/yuma-seno/hisho/issues/115",
+          "state": "done",
+          "parent": 95,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-10T02:23:11Z",
+          "prs": [
+            {
+              "number": 136,
+              "title": "TODO の説明を、テーマの色と部品だけで書ける HTML（inline SVG 入り）にする",
+              "url": "https://github.com/yuma-seno/hisho/pull/136",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-10T02:21:49Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 2,
+        "total": 2
+      },
+      "updatedAt": "2026-12-10T13:30:34Z",
+      "prs": [
+        {
+          "number": 148,
+          "title": "TODO の説明を todos/ の HTML にし、道具はパスを受け取って写しを保存する",
+          "url": "https://github.com/yuma-seno/hisho/pull/148",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T03:04:33Z"
+        }
+      ]
+    },
+    {
+      "number": 109,
+      "title": "秘書が人と場の知識を work/knowledge/ にためる",
+      "url": "https://github.com/yuma-seno/hisho/issues/109",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-10T11:34:14Z",
+      "prs": [
+        {
+          "number": 119,
+          "title": "秘書の人と場の知識を work/knowledge/ に分ける",
+          "url": "https://github.com/yuma-seno/hisho/pull/119",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-10T11:15:15Z"
+        }
+      ]
+    },
+    {
+      "number": 91,
+      "title": "見直しのリマインドで、進められるものを先に進めるようにしたい",
+      "url": "https://github.com/yuma-seno/hisho/issues/91",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 92,
+          "title": "見直しの文 A の先頭に「秘書側で進められるものを 1 つ以上進める」を置き、進めなかった回の理由を memo に残す",
+          "url": "https://github.com/yuma-seno/hisho/issues/92",
+          "state": "done",
+          "parent": 91,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-09T04:52:48Z",
+          "prs": [
+            {
+              "number": 93,
+              "title": "見直しの文 A の先頭に「秘書側で進められるものを 1 つ以上進める」を置く",
+              "url": "https://github.com/yuma-seno/hisho/pull/93",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-09T04:50:59Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 1,
+        "total": 1
+      },
+      "updatedAt": "2026-12-09T05:02:29Z",
+      "prs": [
+        {
+          "number": 94,
+          "title": "見直しの文 A の先頭に「秘書側で進められるものを 1 つ以上進める」を置く",
+          "url": "https://github.com/yuma-seno/hisho/pull/94",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-09T04:57:54Z"
+        }
+      ]
+    },
+    {
+      "number": 85,
+      "title": "前の話が終わったわけでも長い待ちに入ったわけでもないのに次の話を始めてしまう。",
+      "url": "https://github.com/yuma-seno/hisho/issues/85",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-08T11:28:55Z",
+      "prs": [
+        {
+          "number": 86,
+          "title": "秘書定義: ユーザーの動きを待つ話は知らせだけでは区切れないことを明記",
+          "url": "https://github.com/yuma-seno/hisho/pull/86",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-08T11:16:22Z"
+        }
+      ]
+    },
+    {
+      "number": 75,
+      "title": "返信の提案機能を実装したい",
+      "url": "https://github.com/yuma-seno/hisho/issues/75",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-08T09:59:41Z",
+      "prs": [
+        {
+          "number": 79,
+          "title": "チャットの返信の案（suggestions）を秘書のメッセージに付ける",
+          "url": "https://github.com/yuma-seno/hisho/pull/79",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-08T09:51:27Z"
+        }
+      ]
+    },
+    {
+      "number": 80,
+      "title": "エージェントをしまった時の通知を消す",
+      "url": "https://github.com/yuma-seno/hisho/issues/80",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-08T09:13:40Z",
+      "prs": [
+        {
+          "number": 83,
+          "title": "エージェントをしまったときの「しまわれました」バナー通知を消す",
+          "url": "https://github.com/yuma-seno/hisho/pull/83",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-08T09:02:57Z"
+        }
+      ]
+    },
+    {
+      "number": 76,
+      "title": "ファイルを直接開きたい",
+      "url": "https://github.com/yuma-seno/hisho/issues/76",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 77,
+          "title": "ファイルダイアログ：パスのコピーをフルパスに・「アプリで開く」ボタン",
+          "url": "https://github.com/yuma-seno/hisho/issues/77",
+          "state": "done",
+          "parent": 76,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-08T08:58:29Z",
+          "prs": [
+            {
+              "number": 81,
+              "title": "画面の「パスをコピー」をフルパスにし、「アプリで開く」を足す",
+              "url": "https://github.com/yuma-seno/hisho/pull/81",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-08T08:52:40Z"
+            }
+          ]
+        },
+        {
+          "number": 78,
+          "title": "ダイアログの見出し：題名が長いとボタンが次の行に落ちるのを直す（全ダイアログ見直し）",
+          "url": "https://github.com/yuma-seno/hisho/issues/78",
+          "state": "done",
+          "parent": 76,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-08T08:56:35Z",
+          "prs": [
+            {
+              "number": 82,
+              "title": "ダイアログの見出し：題名が長くても操作（×・パスをコピー）を同じ段の右端に残す",
+              "url": "https://github.com/yuma-seno/hisho/pull/82",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-08T08:54:48Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 2,
+        "total": 2
+      },
+      "updatedAt": "2026-12-08T09:13:39Z",
+      "prs": [
+        {
+          "number": 84,
+          "title": "ファイルを直接開く（パスのコピーをフルパスに・「アプリで開く」・ダイアログの見出しの行ずれの直し）",
+          "url": "https://github.com/yuma-seno/hisho/pull/84",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-08T09:06:21Z"
+        }
+      ]
+    },
+    {
+      "number": 72,
+      "title": "顧客向けの資料は、ビジネス文書の語で書くようにしたい",
+      "url": "https://github.com/yuma-seno/hisho/issues/72",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-08T01:50:47Z",
+      "prs": [
+        {
+          "number": 73,
+          "title": "資料づくりの決まりに顧客向けの語の格を足し、確かめ表に「語の格」を追加する",
+          "url": "https://github.com/yuma-seno/hisho/pull/73",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-08T01:46:04Z"
+        }
+      ]
+    },
+    {
+      "number": 69,
+      "title": "秘書が、開いている問いを理由に次の話を出さずに止まりやすい",
+      "url": "https://github.com/yuma-seno/hisho/issues/69",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-08T01:13:26Z",
+      "prs": [
+        {
+          "number": 70,
+          "title": "秘書: 返事待ちで止まるのを「答えようとしている間だけ」に限定",
+          "url": "https://github.com/yuma-seno/hisho/pull/70",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-08T01:11:10Z"
+        }
+      ]
+    },
+    {
+      "number": 63,
+      "title": "コピー機能を実装したい",
+      "url": "https://github.com/yuma-seno/hisho/issues/63",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-07T09:18:18Z",
+      "prs": [
+        {
+          "number": 66,
+          "title": "Markdown の引用とコードブロックにコピーのボタンを付ける",
+          "url": "https://github.com/yuma-seno/hisho/pull/66",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-07T09:12:11Z"
+        }
+      ]
+    },
+    {
+      "number": 61,
+      "title": "資料づくりのスキルの観点に「自然さ」を足したい",
+      "url": "https://github.com/yuma-seno/hisho/issues/61",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-07T09:05:31Z",
+      "prs": [
+        {
+          "number": 65,
+          "title": "資料づくりの確かめ表に「自然さ」の観点を足す",
+          "url": "https://github.com/yuma-seno/hisho/pull/65",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-07T09:02:02Z"
+        }
+      ]
+    },
+    {
+      "number": 62,
+      "title": "試験の例の人名を作り例に替える",
+      "url": "https://github.com/yuma-seno/hisho/issues/62",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-07T09:05:21Z",
+      "prs": [
+        {
+          "number": 64,
+          "title": "例の人名を「江原 太郎」から「山田 太郎」へ替える",
+          "url": "https://github.com/yuma-seno/hisho/pull/64",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-07T09:01:01Z"
+        }
+      ]
+    },
+    {
+      "number": 43,
+      "title": "秘書がサブエージェントを使いすぎる",
+      "url": "https://github.com/yuma-seno/hisho/issues/43",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-04T15:03:33Z",
+      "prs": [
+        {
+          "number": 52,
+          "title": "秘書: 続きのある仕事をサブエージェントで済ませない（エージェントを立てる側に寄せる）",
+          "url": "https://github.com/yuma-seno/hisho/pull/52",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-04T14:58:40Z"
+        }
+      ]
+    },
+    {
+      "number": 50,
+      "title": "判断：bun test を checks に足すか・環境依存で落ちる既存の失敗をどう扱うか",
+      "url": "https://github.com/yuma-seno/hisho/issues/50",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-04T15:02:51Z",
+      "prs": [
+        {
+          "number": 53,
+          "title": "checks に bun test を足す（--isolate＋既存の失敗ファイルの除外）",
+          "url": "https://github.com/yuma-seno/hisho/pull/53",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-04T15:00:35Z"
+        }
+      ]
+    },
+    {
+      "number": 38,
+      "title": "設定画面にバージョンを表示",
+      "url": "https://github.com/yuma-seno/hisho/issues/38",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-04T15:00:14Z",
+      "prs": [
+        {
+          "number": 54,
+          "title": "設定画面にエンジンの版を出す",
+          "url": "https://github.com/yuma-seno/hisho/pull/54",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-04T14:57:03Z"
+        }
+      ]
+    },
+    {
+      "number": 42,
+      "title": "エージェントの一時停止機能が欲しい",
+      "url": "https://github.com/yuma-seno/hisho/issues/42",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 44,
+          "title": "Web UI から全エージェントを一時停止・再開できるようにする（Issue #42）",
+          "url": "https://github.com/yuma-seno/hisho/issues/44",
+          "state": "done",
+          "parent": 42,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-04T14:23:52Z",
+          "prs": [
+            {
+              "number": 48,
+              "title": "全エージェント停止（Web 画面から止める・再開する）",
+              "url": "https://github.com/yuma-seno/hisho/pull/48",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-04T14:19:00Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 1,
+        "total": 1
+      },
+      "updatedAt": "2026-12-04T14:35:42Z",
+      "prs": [
+        {
+          "number": 51,
+          "title": "Web UI から全エージェントを一時停止・再開できるようにする",
+          "url": "https://github.com/yuma-seno/hisho/pull/51",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-04T14:33:36Z"
+        }
+      ]
+    },
+    {
+      "number": 41,
+      "title": "使用量を使い果たした時の通知が鬱陶しい",
+      "url": "https://github.com/yuma-seno/hisho/issues/41",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-04T14:34:39Z",
+      "prs": [
+        {
+          "number": 47,
+          "title": "使用量の上限の通知を、同じ上限の間は 1 回だけにする",
+          "url": "https://github.com/yuma-seno/hisho/pull/47",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-04T14:16:32Z"
+        }
+      ]
+    },
+    {
+      "number": 39,
+      "title": "アップデートしたらシステムトレイのアイコンが消える",
+      "url": "https://github.com/yuma-seno/hisho/issues/39",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-04T14:34:27Z",
+      "prs": [
+        {
+          "number": 45,
+          "title": "トレイの補助プロセスを、アップデートでパスが変わらない場所から起こす",
+          "url": "https://github.com/yuma-seno/hisho/pull/45",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-04T14:08:49Z"
+        }
+      ]
+    },
+    {
+      "number": 46,
+      "title": "bun test を全体で回すと、失敗を出したまま終了コード 0 で終わる",
+      "url": "https://github.com/yuma-seno/hisho/issues/46",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-04T14:17:49Z",
+      "prs": [
+        {
+          "number": 49,
+          "title": "試験：bun test 全体のとき、失敗があっても終了コード 0 になるのを直す",
+          "url": "https://github.com/yuma-seno/hisho/pull/49",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-04T14:15:51Z"
+        }
+      ]
+    },
+    {
+      "number": 40,
+      "title": "使用量を使い果たして時の通知が鬱陶しい",
+      "url": "https://github.com/yuma-seno/hisho/issues/40",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-04T13:42:13Z",
+      "prs": []
+    },
+    {
+      "number": 25,
+      "title": "factory-fixed: issue #22 の恒久直しは上流 yuma-seno/atomaton へ — runner setup で XDG config 配下を先行作成、pushBranch の無言 dispatch 警告の取り込みを含む",
+      "url": "https://github.com/yuma-seno/hisho/issues/25",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-04T01:56:27Z",
+      "prs": []
+    },
+    {
+      "number": 29,
+      "title": "grep reports “0 matching line(s)” for a pattern that does match, then says 26 more lines exist",
+      "url": "https://github.com/yuma-seno/hisho/issues/29",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-04T01:56:23Z",
+      "prs": [
+        {
+          "number": 31,
+          "title": "files tool: never answer a matching grep with an empty body and a 0-count",
+          "url": "https://github.com/yuma-seno/hisho/pull/31",
+          "state": "CLOSED",
+          "draft": false,
+          "checks": "FAILURE",
+          "updatedAt": "2026-12-04T01:56:23Z"
+        }
+      ]
+    },
+    {
+      "number": 34,
+      "title": "grep reports \"0 matching line(s)\" and a truncation marker in the same answer",
+      "url": "https://github.com/yuma-seno/hisho/issues/34",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-04T01:56:20Z",
+      "prs": []
+    },
+    {
+      "number": 28,
+      "title": "update_pr が gh の設定ディレクトリの権限で失敗する（tool cache の ACL マスクが ---）",
+      "url": "https://github.com/yuma-seno/hisho/issues/28",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-04T01:56:18Z",
+      "prs": [
+        {
+          "number": 30,
+          "title": "Repair the shared gh config tree under the tool cache on every run",
+          "url": "https://github.com/yuma-seno/hisho/pull/30",
+          "state": "CLOSED",
+          "draft": false,
+          "checks": "FAILURE",
+          "updatedAt": "2026-12-04T01:56:19Z"
+        }
+      ]
+    },
+    {
+      "number": 22,
+      "title": "gh 設定への permission denied で GitHub 系ツールが全滅し、commit_and_push あとの検証 dispatch が無警告で飛ぶ",
+      "url": "https://github.com/yuma-seno/hisho/issues/22",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-04T01:56:17Z",
+      "prs": [
+        {
+          "number": 23,
+          "title": "Fix #22: gh 設定ディレクトリを両 UID から使えるままにし、push あとの検証 dispatch の無言スキップに警告を置く",
+          "url": "https://github.com/yuma-seno/hisho/pull/23",
+          "state": "CLOSED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-04T01:56:17Z"
+        }
+      ]
+    },
+    {
+      "number": 16,
+      "title": "ダイアログの改善",
+      "url": "https://github.com/yuma-seno/hisho/issues/16",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 18,
+          "title": "画像ダイアログ（#file）の拡大縮小（−・倍率・＋・wheel・ダブルクリック・100% に戻す）",
+          "url": "https://github.com/yuma-seno/hisho/issues/18",
+          "state": "done",
+          "parent": 16,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-03T05:44:51Z",
+          "prs": [
+            {
+              "number": 21,
+              "title": "画像の窓（#file）で画像を拡大縮小できるようにする（−・倍率・＋・Ctrl+wheel・ダブルクリック・キー）",
+              "url": "https://github.com/yuma-seno/hisho/pull/21",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "FAILURE",
+              "updatedAt": "2026-12-03T05:43:31Z"
+            }
+          ]
+        },
+        {
+          "number": 17,
+          "title": "ダイアログの閉じ方をそろえる（右上に ×・外タップで閉じる・Esc はそのまま）",
+          "url": "https://github.com/yuma-seno/hisho/issues/17",
+          "state": "done",
+          "parent": 16,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-02T04:46:24Z",
+          "prs": [
+            {
+              "number": 19,
+              "title": "ダイアログの閉じ方をそろえる（× は右上・外タップで閉じる）",
+              "url": "https://github.com/yuma-seno/hisho/pull/19",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "FAILURE",
+              "updatedAt": "2026-12-02T04:44:41Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 2,
+        "total": 2
+      },
+      "updatedAt": "2026-12-03T06:17:09Z",
+      "prs": [
+        {
+          "number": 33,
+          "title": "ダイアログの改善: 閉じ方をそろえ、画像を拡大縮小できるようにする",
+          "url": "https://github.com/yuma-seno/hisho/pull/33",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-03T06:06:13Z"
+        }
+      ]
+    },
+    {
+      "number": 11,
+      "title": "ユーザーのメッセージの末尾に、メモリに残す一言を足したい",
+      "url": "https://github.com/yuma-seno/hisho/issues/11",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-03T05:33:40Z",
+      "prs": [
+        {
+          "number": 13,
+          "title": "メッセージの末尾の行に「メモリに残すこと」の一文を足す（#11）",
+          "url": "https://github.com/yuma-seno/hisho/pull/13",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-02T09:06:37Z"
+        }
+      ]
+    },
+    {
+      "number": 14,
+      "title": "READMEのリッチ化",
+      "url": "https://github.com/yuma-seno/hisho/issues/14",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-03T05:33:27Z",
+      "prs": [
+        {
+          "number": 20,
+          "title": "README をリッチにする（バッジとスクショ）",
+          "url": "https://github.com/yuma-seno/hisho/pull/20",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "FAILURE",
+          "updatedAt": "2026-12-03T05:28:49Z"
+        }
+      ]
+    },
+    {
+      "number": 26,
+      "title": "todo-tags.js の render（案 A・B・C 群）が呼ばれず残っている（#10 書き直しの残り）＋ talk.js の送り元の枠を守る試験がない",
+      "url": "https://github.com/yuma-seno/hisho/issues/26",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-02T09:40:46Z",
+      "prs": [
+        {
+          "number": 27,
+          "title": "todo-tags.js の案 A・B・C の残りを消す＋送り元の枠の呼び出し側を試験で守る",
+          "url": "https://github.com/yuma-seno/hisho/pull/27",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "FAILURE",
+          "updatedAt": "2026-12-02T09:36:24Z"
+        }
+      ]
+    },
+    {
+      "number": 12,
+      "title": "変異試験 rel015「枠：同じ TODO の札も上に重ねる」が現在の todo-tags.js と合わない（from が 0 か所）",
+      "url": "https://github.com/yuma-seno/hisho/issues/12",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-02T09:06:49Z",
+      "prs": [
+        {
+          "number": 15,
+          "title": "rel015「枠：同じ TODO の札も上に重ねる」を startsBand に差し替え（＋setup_commands に bun install）",
+          "url": "https://github.com/yuma-seno/hisho/pull/15",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "FAILURE",
+          "updatedAt": "2026-12-02T09:02:34Z"
+        }
+      ]
+    },
+    {
+      "number": 9,
+      "title": "onboarding スキルのサービス接続を、保存庫の受信部品を使う形にする",
+      "url": "https://github.com/yuma-seno/hisho/issues/9",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-02T03:36:08Z",
+      "prs": [
+        {
+          "number": 10,
+          "title": "onboarding スキルの接続案内を、保存庫の受信部品を基本にする形に変える",
+          "url": "https://github.com/yuma-seno/hisho/pull/10",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "FAILURE",
+          "updatedAt": "2026-12-02T02:19:47Z"
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "title": "リポジトリのREADMEを改善",
+      "url": "https://github.com/yuma-seno/hisho/issues/7",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-02T00:56:18Z",
+      "prs": [
+        {
+          "number": 8,
+          "title": "README を導入から始まる構成に組み直し、作り手向けの内容を docs/development.md へ移す",
+          "url": "https://github.com/yuma-seno/hisho/pull/8",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "FAILURE",
+          "updatedAt": "2026-12-02T00:19:56Z"
+        }
+      ]
+    },
+    {
+      "number": 1,
+      "title": "動作確認",
+      "url": "https://github.com/yuma-seno/hisho/issues/1",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-01T15:56:51Z",
+      "prs": [
+        {
+          "number": 2,
+          "title": "Release の build を、依存を入れた木の外から動かす（deploy (release) の失敗を直す）",
+          "url": "https://github.com/yuma-seno/hisho/pull/2",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "FAILURE",
+          "updatedAt": "2026-12-01T12:49:59Z"
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "title": "秘書の決まりが場面ごとに書かれていて、少し違う場面だと効かない",
+      "url": "https://github.com/yuma-seno/hisho/issues/4",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-01T14:49:19Z",
+      "prs": []
+    }
+  ]
+}
