@@ -178,6 +178,37 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
     rt.close();
   });
 
+  test("子のセッション宛ての tool_call・発言は秘書の会話ファイルに書かず、親宛てだけが書かれる", async () => {
+    const home = join(root, "h-child");
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => ({ sessionId: "acp-parent" }))
+      .onRequest("session/prompt", async (ctx) => {
+        const n = (sessionId: string, update: any) => ctx.client.notify("session/update", { sessionId, update });
+        await n("acp-parent", { sessionUpdate: "subagent_update", sessionId: "sub-9", title: "待つ子", state: { state: "running" } });
+        await n("sub-9", { sessionUpdate: "tool_call", toolCallId: "child-1", name: "Bash", rawInput: { command: "sleep 30" }, status: "in_progress" });
+        await n("sub-9", { sessionUpdate: "tool_call_update", toolCallId: "child-1", status: "completed", rawOutput: "" });
+        await n("sub-9", { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "子の発言" }, messageId: "c1" });
+        await n("acp-parent", { sessionUpdate: "tool_call", toolCallId: "p-1", name: "Bash", rawInput: { command: "echo ok" }, status: "completed", kind: "execute", title: "Run echo", rawOutput: "ok" });
+        await n("acp-parent", { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "親の発言" }, messageId: "p2" });
+        return { stopReason: "end_turn" };
+      });
+
+    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
+    const rt = d.start(mkSpec(home), host);
+    rt.send({ id: "c-1", text: "待って", fromHuman: true });
+    await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd"));
+
+    const tx = d.readTranscript("acp-parent", undefined, { label: "ボブ", labelOf: (x) => x });
+    expect(tx.items.map((i) => [i.kind, i.text])).toEqual([
+      ["user", "待って"],
+      ["tool", "Bash: echo ok"],
+      ["assistant", "親の発言"],
+    ]);
+    rt.close();
+  });
+
   test("autoApprove 既定オンでは許可カードを出さず自動許可し、オフに切り替えると対話カードを出す", async () => {
     const home = join(root, "h2");
     let asked: PermissionRequest[] = [];
