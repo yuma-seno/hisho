@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-18T02:32:29.777Z",
+  "generatedAt": "2026-12-18T02:33:42.080Z",
   "runNumber": "749",
   "issues": [
     {
@@ -11,30 +11,6 @@
       "state": "needs",
       "parent": null,
       "children": [
-        {
-          "number": 388,
-          "title": "上部のサブエージェント一覧を直す（tasks.ts / delivery.ts）※#1の記録が前提",
-          "url": "https://github.com/yuma-seno/hisho/issues/388",
-          "state": "running",
-          "parent": 384,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-18T02:32:28Z",
-          "prs": [
-            {
-              "number": 405,
-              "title": "裏の子を親のターン終了後も保持し、通知ターンを状態に反映する",
-              "url": "https://github.com/yuma-seno/hisho/pull/405",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-18T02:32:03Z"
-            }
-          ]
-        },
         {
           "number": 386,
           "title": "実際の通信の記録：サブエージェント起動時の session/update を宛先付きで取る（人の作業）",
@@ -48,6 +24,30 @@
           },
           "updatedAt": "2026-12-18T02:15:27Z",
           "prs": []
+        },
+        {
+          "number": 388,
+          "title": "上部のサブエージェント一覧を直す（tasks.ts / delivery.ts）※#1の記録が前提",
+          "url": "https://github.com/yuma-seno/hisho/issues/388",
+          "state": "done",
+          "parent": 384,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-18T02:33:39Z",
+          "prs": [
+            {
+              "number": 405,
+              "title": "裏の子を親のターン終了後も保持し、通知ターンを状態に反映する",
+              "url": "https://github.com/yuma-seno/hisho/pull/405",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-18T02:32:03Z"
+            }
+          ]
         },
         {
           "number": 389,
@@ -99,10 +99,10 @@
         }
       ],
       "progress": {
-        "done": 2,
+        "done": 3,
         "total": 4
       },
-      "updatedAt": "2026-12-17T12:07:04Z",
+      "updatedAt": "2026-12-18T02:32:58Z",
       "prs": []
     },
     {
