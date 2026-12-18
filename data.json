@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-18T02:06:34.083Z",
-  "runNumber": "745",
+  "generatedAt": "2026-12-18T02:17:09.399Z",
+  "runNumber": "242",
   "issues": [
     {
       "number": 402,
@@ -39,14 +39,14 @@
           "number": 388,
           "title": "上部のサブエージェント一覧を直す（tasks.ts / delivery.ts）※#1の記録が前提",
           "url": "https://github.com/yuma-seno/hisho/issues/388",
-          "state": "open",
+          "state": "running",
           "parent": 384,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T11:40:50Z",
+          "updatedAt": "2026-12-18T02:17:08Z",
           "prs": []
         },
         {
@@ -60,7 +60,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-17T11:40:40Z",
+          "updatedAt": "2026-12-18T02:15:27Z",
           "prs": []
         },
         {
