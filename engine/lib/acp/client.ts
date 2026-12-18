@@ -132,7 +132,6 @@ function spawnToStream(
       });
     },
     close() {
-    clearTimeout(this.notifyTimer);
       if (!stdin.destroyed) stdin.end();
     },
     abort() {
@@ -882,6 +881,7 @@ export class AcpSession implements RuntimeSession {
   close() {
     if (this.closed) return;
     this.closed = true;
+    clearTimeout(this.notifyTimer);
     try {
       if (this.conn && this.ready) void this.conn.agent.request("session/close" as any, { sessionId: this.sessionId }).catch(() => {});
     } catch {}
