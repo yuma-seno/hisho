@@ -1,8 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-18T02:33:42.080Z",
-  "runNumber": "749",
+  "generatedAt": "2026-12-18T03:01:14.881Z",
   "issues": [
     {
       "number": 384,
@@ -15,14 +14,14 @@
           "number": 386,
           "title": "実際の通信の記録：サブエージェント起動時の session/update を宛先付きで取る（人の作業）",
           "url": "https://github.com/yuma-seno/hisho/issues/386",
-          "state": "open",
+          "state": "done",
           "parent": 384,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-18T02:15:27Z",
+          "updatedAt": "2026-12-18T03:01:02Z",
           "prs": []
         },
         {
@@ -99,7 +98,7 @@
         }
       ],
       "progress": {
-        "done": 3,
+        "done": 4,
         "total": 4
       },
       "updatedAt": "2026-12-18T02:32:58Z",
