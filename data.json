@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-17T22:01:12.531Z",
+  "generatedAt": "2026-12-18T01:48:03.425Z",
+  "runNumber": "72",
   "issues": [
     {
       "number": 384,
@@ -92,6 +93,20 @@
         "total": 4
       },
       "updatedAt": "2026-12-17T12:07:04Z",
+      "prs": []
+    },
+    {
+      "number": 402,
+      "title": "保存庫の GitHub 受信が、ユーザー本人の書き込み（Issue・PR へのコメント）を秘書に知らせない",
+      "url": "https://github.com/yuma-seno/hisho/issues/402",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-18T01:48:02Z",
       "prs": []
     },
     {
