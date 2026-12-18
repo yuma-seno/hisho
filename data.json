@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-18T02:30:34.983Z",
+  "generatedAt": "2026-12-18T02:32:07.043Z",
   "runNumber": "748",
   "issues": [
     {
@@ -22,16 +22,16 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-18T02:22:05Z",
+          "updatedAt": "2026-12-18T02:31:08Z",
           "prs": [
             {
               "number": 405,
               "title": "裏の子を親のターン終了後も保持し、通知ターンを状態に反映する",
               "url": "https://github.com/yuma-seno/hisho/pull/405",
-              "state": "OPEN",
+              "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-18T02:30:33Z"
+              "updatedAt": "2026-12-18T02:32:03Z"
             }
           ]
         },
