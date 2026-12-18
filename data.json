@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-18T02:03:21.768Z",
+  "generatedAt": "2026-12-18T02:05:11.459Z",
   "runNumber": "744",
   "issues": [
     {
@@ -106,16 +106,16 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-18T02:00:05Z",
+      "updatedAt": "2026-12-18T02:04:08Z",
       "prs": [
         {
           "number": 403,
           "title": "GitHub 受信：本人のコメントを検索で拾い「○○が送信」で知らせる（#402）",
           "url": "https://github.com/yuma-seno/hisho/pull/403",
-          "state": "OPEN",
+          "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-18T02:03:19Z"
+          "updatedAt": "2026-12-18T02:05:07Z"
         }
       ]
     },
