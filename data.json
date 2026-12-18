@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-18T03:01:14.881Z",
+  "generatedAt": "2026-12-18T19:11:34.370Z",
   "issues": [
     {
       "number": 384,
       "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
       "url": "https://github.com/yuma-seno/hisho/issues/384",
-      "state": "needs",
+      "state": "done",
       "parent": null,
       "children": [
         {
@@ -101,7 +101,7 @@
         "done": 4,
         "total": 4
       },
-      "updatedAt": "2026-12-18T02:32:58Z",
+      "updatedAt": "2026-12-18T19:11:34Z",
       "prs": []
     },
     {
