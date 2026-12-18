@@ -252,6 +252,37 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
     rt.close();
   });
 
+  test("裏の子は親のターンが終わっても一覧に残って手すきに数えられ、通知で始まるターンも busy・turnEnd に出る", async () => {
+    const home = join(root, "h-bg");
+    let notify: ((sessionId: string, update: any) => Promise<void>) | undefined;
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => ({ sessionId: "acp-bg" }))
+      .onRequest("session/prompt", async (ctx) => {
+        const n = (sessionId: string, update: any) => ctx.client.notify("session/update", { sessionId, update });
+        notify = n;
+        await n("acp-bg", { sessionUpdate: "subagent_update", sessionId: "sub-bg", title: "裏の子", state: { state: "running" } });
+        return { stopReason: "end_turn" };
+      });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
+    const rt = d.start(mkSpec(home), host);
+    rt.send({ id: "bg-1", text: "裏で動かして", fromHuman: true });
+    const evs = await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd") && l.some((e) => e.t === "state" && !e.busy));
+    const lists = evs.filter((e): e is Extract<RuntimeEvent, { t: "tasks" }> => e.t === "tasks").map((e) => e.list);
+    expect(lists.at(-1)).toMatchObject([{ id: "sub-bg", foreground: false, countsForIdle: true }]);
+
+    // 子の完了 → 通知で始まるターン（hisho の session/prompt を通らない）
+    await notify!("acp-bg", { sessionUpdate: "subagent_update", sessionId: "sub-bg", state: { state: "idle" } });
+    await notify!("acp-bg", { sessionUpdate: "usage_update", used: 1, size: 2, _meta: { "_claude/origin": { kind: "task-notification" } } });
+    await notify!("acp-bg", { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "終わりました" }, messageId: "n1" });
+    const more = await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd"), 5000);
+    const order = more.map((e) => (e.t === "state" ? `state:${e.busy}` : e.t)).filter((x) => x.startsWith("state") || x === "tasks" || x === "turnEnd");
+    expect(order).toEqual(["tasks", "state:true", "turnEnd"]);
+    expect(more.find((e): e is Extract<RuntimeEvent, { t: "tasks" }> => e.t === "tasks")!.list).toEqual([]);
+    rt.close();
+  });
+
   test("autoApprove 既定オンでは許可カードを出さず自動許可し、オフに切り替えると対話カードを出す", async () => {
     const home = join(root, "h2");
     let asked: PermissionRequest[] = [];
