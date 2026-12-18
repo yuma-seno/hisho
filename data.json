@@ -1,33 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-18T02:17:09.399Z",
-  "runNumber": "242",
+  "generatedAt": "2026-12-18T02:20:08.074Z",
   "issues": [
-    {
-      "number": 402,
-      "title": "保存庫の GitHub 受信が、ユーザー本人の書き込み（Issue・PR へのコメント）を秘書に知らせない",
-      "url": "https://github.com/yuma-seno/hisho/issues/402",
-      "state": "needs",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-18T02:06:33Z",
-      "prs": [
-        {
-          "number": 403,
-          "title": "GitHub 受信：本人のコメントを検索で拾い「○○が送信」で知らせる（#402）",
-          "url": "https://github.com/yuma-seno/hisho/pull/403",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-18T02:05:07Z"
-        }
-      ]
-    },
     {
       "number": 384,
       "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
@@ -118,6 +93,30 @@
       },
       "updatedAt": "2026-12-17T12:07:04Z",
       "prs": []
+    },
+    {
+      "number": 402,
+      "title": "保存庫の GitHub 受信が、ユーザー本人の書き込み（Issue・PR へのコメント）を秘書に知らせない",
+      "url": "https://github.com/yuma-seno/hisho/issues/402",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-18T02:20:00Z",
+      "prs": [
+        {
+          "number": 403,
+          "title": "GitHub 受信：本人のコメントを検索で拾い「○○が送信」で知らせる（#402）",
+          "url": "https://github.com/yuma-seno/hisho/pull/403",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-18T02:05:07Z"
+        }
+      ]
     },
     {
       "number": 401,
