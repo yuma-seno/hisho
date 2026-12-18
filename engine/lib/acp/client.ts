@@ -244,6 +244,8 @@ function extractPathFromInput(input: any): string | undefined {
   return typeof p === "string" ? p : undefined;
 }
 
+const NOTIFY_TURN_QUIET_MS = 1500; // 通知のターンが終わったとみなす、親宛ての更新の途切れ
+
 export class AcpSession implements RuntimeSession {
   private out: OutItem[] = [];
   private wake: (() => void) | null = null;
@@ -431,8 +433,32 @@ export class AcpSession implements RuntimeSession {
     this.forgetChild(child);
   }
 
+  // 通知で始まるターン（子の完了など。hisho の session/prompt を通らない）は、始まりと終わりの知らせが来ない。
+  // 始まりは usage_update の origin、終わりは親宛ての更新が途切れたこと。
+  private notifyTurn = false;
+  private notifyTimer?: ReturnType<typeof setTimeout>;
+  private noteNotifyTurn(update: any, sessionId?: string) {
+    if (this.runningPrompt || this.closed || (sessionId && sessionId !== this.sessionId)) return;
+    if (!this.notifyTurn) {
+      if (update.sessionUpdate !== "usage_update" || update._meta?.["_claude/origin"]?.kind !== "task-notification") return;
+      this.notifyTurn = true;
+      this.emit({ t: "state", busy: true });
+    }
+    clearTimeout(this.notifyTimer);
+    this.notifyTimer = setTimeout(() => this.endNotifyTurn(true), NOTIFY_TURN_QUIET_MS);
+  }
+  private endNotifyTurn(emitEnd: boolean) {
+    clearTimeout(this.notifyTimer);
+    if (!this.notifyTurn) return;
+    this.notifyTurn = false;
+    if (this.closed || !emitEnd) return; // 続けて hisho のターンが始まるときは、busy を落とさない
+    this.emit({ t: "turnEnd", ok: true, ids: [] });
+    this.emit({ t: "state", busy: false });
+  }
+
   private onSessionUpdate(update: any, sessionId?: string) {
     if (!update || typeof update !== "object" || this.replaying) return;
+    this.noteNotifyTurn(update, sessionId);
     const taskList = this.tasks.feed(update);
     if (taskList) this.emit({ t: "tasks", list: taskList });
 
@@ -678,6 +704,7 @@ export class AcpSession implements RuntimeSession {
         appendEntry(this.transcriptFile(), { k: "u", id: randomUUID(), ts: new Date().toISOString(), text: m.text, dId: m.id });
         this.emit({ t: "taken", ids: [m.id] });
         this.emit({ t: "transcript" });
+        this.endNotifyTurn(false);
         this.emit({ t: "state", busy: true });
 
         try {
@@ -687,10 +714,10 @@ export class AcpSession implements RuntimeSession {
           });
           this.flushAssistant();
           for (const st of this.toolCalls.values()) if (!st.flushed) this.flushToolCall(st);
-          const remainingTasks = this.tasks.clearAll();
+          const cancelled = res?.stopReason === "cancelled";
+          const remainingTasks = cancelled ? this.tasks.clearAll() : this.tasks.endTurn();
           if (remainingTasks) this.emit({ t: "tasks", list: remainingTasks });
 
-          const cancelled = res?.stopReason === "cancelled";
           if (!cancelled) this.cancelledByUs = false;
           const usage = this.extractTurnUsage(res);
           const clears = !cancelled && this.launchCfg?.accountScopes ? [...this.launchCfg.accountScopes, ...(this.currentModel && this.launchCfg.modelScopes ? this.launchCfg.modelScopes(this.currentModel) : [])] : undefined;
@@ -854,6 +881,7 @@ export class AcpSession implements RuntimeSession {
   close() {
     if (this.closed) return;
     this.closed = true;
+    clearTimeout(this.notifyTimer);
     try {
       if (this.conn && this.ready) void this.conn.agent.request("session/close" as any, { sessionId: this.sessionId }).catch(() => {});
     } catch {}
