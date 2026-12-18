@@ -299,6 +299,115 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
     rt.close();
   });
 
+  test("interrupt はターン中に積まれた書き込みを捨てず、中断のあとに次のプロンプトとして届ける", async () => {
+    const home = join(root, "h-int");
+    const prompts: string[] = [];
+    let release: () => void = () => {};
+    const cancelled = new Promise<void>((r) => (release = r));
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => ({ sessionId: "acp-int-1" }))
+      .onNotification("session/cancel" as any, () => release())
+      .onRequest("session/prompt", async (ctx) => {
+        prompts.push((ctx.params.prompt as any)[0].text);
+        if (prompts.length === 1) {
+          await cancelled;
+          return { stopReason: "cancelled" };
+        }
+        return { stopReason: "end_turn" };
+      });
+
+    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const rt = d.start(mkSpec(home), { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} });
+
+    rt.send({ id: "i1", text: "1 通目", fromHuman: true });
+    await collectUntil(rt.events, (l) => l.some((e) => e.t === "taken" && e.ids.includes("i1")));
+    rt.send({ id: "i2", text: "ターン中に打った", fromHuman: true });
+    await rt.interrupt();
+    const evs = await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd" && e.ids?.includes("i2")));
+
+    expect(evs.find((e) => e.t === "turnEnd" && e.ids?.includes("i1"))).toMatchObject({ ok: false, interrupted: true });
+    expect(prompts).toHaveLength(2);
+    expect(prompts[1]).toEndWith("ターン中に打った"); // 割り込みで止めたので、先頭に一文が付く
+    rt.close();
+  });
+
+  // 書き込みで忙しい会話を割り込む：区切りの判定（read は即・edit は終わるまで・execute は上限まで）
+  async function interruptScenario(home: string, kind: string, name?: string) {
+    const prompts: string[] = [];
+    const log: string[] = [];
+    let notifyTool: (status: string) => Promise<void> = async () => {};
+    let release: () => void = () => {};
+    const cancelled = new Promise<void>((r) => (release = r));
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => ({ sessionId: `acp-${kind}` }))
+      .onNotification("session/cancel" as any, () => (log.push("cancel"), release()))
+      .onRequest("session/prompt", async (ctx) => {
+        prompts.push((ctx.params.prompt as any)[0].text);
+        if (prompts.length > 1) return { stopReason: "end_turn" };
+        notifyTool = (status) =>
+          ctx.client.notify("session/update", {
+            sessionId: ctx.params.sessionId,
+            update: { sessionUpdate: "tool_call", toolCallId: "tc", kind, title: name ?? kind, status, ...(name ? { _meta: { claudeCode: { toolName: name } } } : {}) } as any,
+          });
+        await notifyTool("in_progress");
+        log.push("tool-started");
+        await cancelled;
+        return { stopReason: "cancelled" };
+      });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const rt = d.start(mkSpec(home), { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} });
+    rt.send({ id: "a1", text: "1 通目", fromHuman: true });
+    for (let i = 0; i < 100 && !log.includes("tool-started"); i++) await new Promise((r) => setTimeout(r, 10));
+    rt.send({ id: "a2", text: "割り込み", fromHuman: true });
+    await new Promise((r) => setTimeout(r, 80));
+    return { rt, prompts, log, finishTool: () => notifyTool("completed"), ended: () => collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd" && e.ids?.includes("a2"))) };
+  }
+
+  test("割り込み：read の最中に届いた書き込みは、すぐ cancel して次のプロンプトに一文を添えて流す", async () => {
+    const s = await interruptScenario(join(root, "h-int-read"), "read");
+    expect(s.log).toContain("cancel");
+    const evs = await s.ended();
+    expect(evs.find((e) => e.t === "turnEnd" && e.ids?.includes("a1"))).toMatchObject({ ok: false, interrupted: true });
+    expect(s.prompts[1]).toContain("割り込み");
+    expect(s.prompts[1]).toContain("前の作業は");
+    s.rt.close();
+  });
+
+  test("割り込み：edit の最中は止めず、終わってから cancel する。hisho の道具も同じ", async () => {
+    for (const [kind, name] of [["edit", undefined], ["other", "mcp__hisho__todo_add"]] as const) {
+      const s = await interruptScenario(join(root, `h-int-${kind}`), kind, name);
+      expect(s.log).not.toContain("cancel");
+      await s.finishTool();
+      await s.ended();
+      expect(s.log).toContain("cancel");
+      s.rt.close();
+    }
+  });
+
+  test("割り込み：execute は上限まで待ってから cancel する", async () => {
+    process.env.HISHO_INTERRUPT_EXECUTE_MS = "150";
+    try {
+      const s = await interruptScenario(join(root, "h-int-exec"), "execute");
+      expect(s.log).not.toContain("cancel");
+      await s.ended();
+      expect(s.log).toContain("cancel");
+      s.rt.close();
+    } finally {
+      delete process.env.HISHO_INTERRUPT_EXECUTE_MS;
+    }
+  });
+
+  test("割り込み：待つ間に書き込みが取り下げられたら（chat_post の断り）cancel しない", async () => {
+    const s = await interruptScenario(join(root, "h-int-withdraw"), "edit");
+    s.rt.withdraw("a2");
+    await s.finishTool();
+    await new Promise((r) => setTimeout(r, 80));
+    expect(s.log).not.toContain("cancel");
+    s.rt.close();
+  });
+
   test("resume 指定時に session/resume が失敗したら自動で session/new にフォールバックする", async () => {
     const home = join(root, "h3");
     let newCalled = 0;

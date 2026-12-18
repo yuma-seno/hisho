@@ -75,7 +75,6 @@ export class Sess {
   retryTimer: ReturnType<typeof setTimeout> | null = null; // 落ちたあとに起こし直すタイマー
   startTimer: ReturnType<typeof setTimeout> | null = null; // 起こしてからつながるまでの見張り
   pauseClosed = false; // 全エージェント停止で閉じている最中（落ちたのではない：異常として数えず、文面を停止に合わせる）
-  private refused = new Map<string, number>(); // 秘書が書く前に断った、読まれていないチャットの書き込み（配送 ID）→ 断った時点のツール結果の数（results）。メモリだけ
   queuedUser: { id: string; text: string }[] = []; // あなたが送って、まだ届いたと分からないもの（画面に「送信中」で出す）
   turnError: "" | "error" | "interrupted" = ""; // どの配送か分からないターンの失敗。手すきで、この区間の全部をそう扱う
   items: Item[] | null = null; // 画面に出すもの（開いたときに会話ファイルから読む）
@@ -228,7 +227,8 @@ export class Sess {
   }
 
   // 秘書が書く前の確かめ：渡したが、モデルがまだ取り込んでいない、ユーザーのチャットの書き込み（取り込んだ印は、実行体が会話ファイルで確かめる。taken も取り込んだ印）。
-  // 断ったあと、モデルが断りの結果を受け取って次に進むまで（本体の発言が、断ったあとのツール結果より後に出るまで）は、同じ書き込みでも断り続ける（並べて呼んだ 2 本目・サブエージェントの呼びで、断りを使い切らせない）。
+  // 断った配送には taken を立て、実行体の待ち行列からも取り下げる（断りの本文で渡したので、あとでプロンプトとして流れて二重にならない）。だから 1 件につき断るのは 1 回で、
+  // 同じ発言の中で並べて呼んだ 2 本目の chat_post は、読まずに通る。
   // 手すき・渡したチャットの書き込みがない・実行体が答えない・読めないときは断らない
   takeUnseenChat(): { m: string; text: string }[] {
     const cand = this.inflight.filter((d) => d.chat && !d.taken);
@@ -242,10 +242,13 @@ export class Sess {
     const out: { m: string; text: string }[] = [];
     for (const d of cand) {
       if (r.seen.has(d.id)) continue;
-      const at = this.refused.get(d.id);
-      if (at !== undefined && r.answered > at) continue; // 断りの結果を受け取ったあと
-      if (at === undefined) this.refused.set(d.id, r.results);
+      d.taken = true;
+      this.rt?.withdraw(d.id);
       out.push({ m: d.chat!, text: d.text });
+    }
+    if (out.length) {
+      this.unqueue(new Set(cand.filter((d) => d.taken).map((d) => d.id)));
+      this.persist();
     }
     return out;
   }
@@ -352,7 +355,6 @@ export class Sess {
     this.phase = "starting";
     this.pauseClosed = false; // 前の閉じ方の印を、今の起こしに持ち越さない
     this.inflight = [];
-    this.refused.clear(); // 落ちたあとの届け直しは、断った控えから外さない
     this.turnError = "";
     this.defStale = false; // 今の定義でプロセスを起こす
     // 会話があれば続きから（resume）、なければ同じ ID で新しく始める（会話の有無は実行体に聞いて、ここで 1 回だけ決める）
@@ -518,7 +520,6 @@ export class Sess {
   private idle() {
     const done = this.inflight;
     this.inflight = [];
-    this.refused.clear();
     try {
       this.driver.readMarks?.(this.id, []); // 手すきの間の印は数えない（読み位置を末尾へ進める）
     } catch {}

@@ -60,6 +60,24 @@ export type AcpTransportFactory = (cfg: AcpLaunchConfig, spec: LaunchSpec, host:
 };
 
 type QueuedPrompt = { id: string; text: string; fromHuman: boolean };
+// 書き込みで会話を割り込んだあと、次のプロンプトに添える一文（前の作業はここで止めた、と秘書に伝える）
+const INTERRUPT_NOTE = "（前の作業は、この書き込みを先に処理するため、ここで止めた。どこまで済んだかは会話に残っている。この書き込みに答えたあと、要るなら続ける）";
+
+// 割り込みの区切り。running の道具が次のどれかなら、終わるのを待つ：
+//   hisho 自身の道具・書き込み系（edit・delete・move）は、途中で止めると壊れるので終わるまで待つ。
+//   execute は、上限（HISHO_INTERRUPT_EXECUTE_MS。ミリ秒）まで待つ。ほかの道具（read・search・fetch・think など）と、考え中・文の生成中・許可待ちは、すぐ止める。
+const DEFAULT_INTERRUPT_EXECUTE_MS = 120_000;
+const interruptExecuteMs = () => {
+  const n = Number(process.env.HISHO_INTERRUPT_EXECUTE_MS);
+  return Number.isFinite(n) && n >= 0 && process.env.HISHO_INTERRUPT_EXECUTE_MS ? n : DEFAULT_INTERRUPT_EXECUTE_MS;
+};
+const ownTool = (st: { name: string; title?: string }) => /^mcp__(?:hisho|workspace)__/.test(st.name) || /^mcp__(?:hisho|workspace)__/.test(st.title ?? "");
+function interruptHold(st: { name: string; title?: string; kind?: string }): "wait" | "execute" | null {
+  if (ownTool(st) || st.kind === "edit" || st.kind === "delete" || st.kind === "move") return "wait";
+  if (st.kind === "execute") return "execute";
+  return null;
+}
+
 type OutItem = { m: RuntimeEvent } | { err: unknown } | { done: true };
 
 type ToolCallState = {
@@ -240,6 +258,10 @@ export class AcpSession implements RuntimeSession {
   private autoApprove: boolean;
   private pendingPrompts: QueuedPrompt[] = [];
   private runningPrompt = false;
+  private wantCancel = false; // 走行中のターンに、ユーザーの書き込みが待っている（区切りが来たら cancel する）
+  private cancelSent = false; // このターンには cancel を送った
+  private cancelledByUs = false; // 前のターンを書き込みの割り込みで止めた（次のユーザーの書き込みに一文を添える）
+  private cancelTimer: ReturnType<typeof setTimeout> | null = null;
   private replaying = false;
   private ready = false;
   private textBuf = "";
@@ -469,6 +491,7 @@ export class AcpSession implements RuntimeSession {
         this.toolCalls.set(id, next);
         if (this.toolCalls.size > 500) this.toolCalls.delete(this.toolCalls.keys().next().value!);
         if (next.status === "completed" || next.status === "failed") this.flushToolCall(next);
+        this.maybeCancel();
         break;
       }
       case "config_option_update": {
@@ -600,6 +623,44 @@ export class AcpSession implements RuntimeSession {
     if (this.closed || this.ended) throw new Error(`${this.profile.label} の会話が閉じている`);
     this.pendingPrompts.push(m);
     if (this.ready && !this.runningPrompt) void this.drainPrompts();
+    else if (m.fromHuman && this.runningPrompt) {
+      this.wantCancel = true;
+      this.maybeCancel();
+    }
+  }
+
+  // ユーザーの書き込みが待っているとき、区切りが来ていれば走行中のターンを cancel する。
+  // 待つ必要のある道具（interruptHold）が走っている間は待ち、道具の状態が変わるたびに呼び直す。execute だけは上限で打ち切る
+  private maybeCancel() {
+    if (!this.wantCancel || this.cancelSent || !this.runningPrompt) return;
+    // chat_post の断り（takeUnseenChat）が書き込みを待ち行列から取り下げたら、割り込みは要らない
+    if (!this.pendingPrompts.some((p) => p.fromHuman)) return this.clearCancelWant();
+    const holds = [...this.toolCalls.values()].filter((st) => st.status !== "completed" && st.status !== "failed" && !st.flushed).map(interruptHold);
+    if (holds.includes("wait")) return;
+    if (holds.includes("execute")) {
+      this.cancelTimer ??= setTimeout(() => ((this.cancelTimer = null), this.fireCancel()), interruptExecuteMs());
+      return;
+    }
+    this.fireCancel();
+  }
+
+  private fireCancel() {
+    if (!this.wantCancel || this.cancelSent || !this.runningPrompt || !this.pendingPrompts.some((p) => p.fromHuman)) return;
+    this.cancelSent = true;
+    this.cancelledByUs = true;
+    this.clearCancelWant();
+    void this.interrupt();
+  }
+
+  private clearCancelWant() {
+    this.wantCancel = false;
+    if (this.cancelTimer) clearTimeout(this.cancelTimer);
+    this.cancelTimer = null;
+  }
+
+  withdraw(id: string) {
+    const at = this.pendingPrompts.findIndex((m) => m.id === id);
+    if (at >= 0) this.pendingPrompts.splice(at, 1);
   }
 
   private async drainPrompts() {
@@ -608,6 +669,12 @@ export class AcpSession implements RuntimeSession {
     try {
       while (this.pendingPrompts.length && !this.closed && this.conn) {
         const m = this.pendingPrompts.shift()!;
+        // 割り込みで止めたあとの最初のユーザーの書き込みには、一文を添えて渡す（会話の記録は書き込みのまま）
+        const note = m.fromHuman && this.cancelledByUs;
+        if (note) this.cancelledByUs = false;
+        this.cancelSent = false;
+        this.clearCancelWant();
+        this.wantCancel = this.pendingPrompts.some((p) => p.fromHuman); // 先頭が人の書き込みでなく、後ろに待っているときは、このターンも区切りで止める
         appendEntry(this.transcriptFile(), { k: "u", id: randomUUID(), ts: new Date().toISOString(), text: m.text, dId: m.id });
         this.emit({ t: "taken", ids: [m.id] });
         this.emit({ t: "transcript" });
@@ -616,7 +683,7 @@ export class AcpSession implements RuntimeSession {
         try {
           const res: any = await this.conn.agent.request("session/prompt", {
             sessionId: this.sessionId,
-            prompt: [{ type: "text", text: m.text }],
+            prompt: [{ type: "text", text: note ? `${INTERRUPT_NOTE}\n\n${m.text}` : m.text }],
           });
           this.flushAssistant();
           for (const st of this.toolCalls.values()) if (!st.flushed) this.flushToolCall(st);
@@ -624,6 +691,7 @@ export class AcpSession implements RuntimeSession {
           if (remainingTasks) this.emit({ t: "tasks", list: remainingTasks });
 
           const cancelled = res?.stopReason === "cancelled";
+          if (!cancelled) this.cancelledByUs = false;
           const usage = this.extractTurnUsage(res);
           const clears = !cancelled && this.launchCfg?.accountScopes ? [...this.launchCfg.accountScopes, ...(this.currentModel && this.launchCfg.modelScopes ? this.launchCfg.modelScopes(this.currentModel) : [])] : undefined;
           this.emit({
@@ -652,6 +720,7 @@ export class AcpSession implements RuntimeSession {
       }
     } finally {
       this.runningPrompt = false;
+      this.clearCancelWant();
       if (!this.closed) this.emit({ t: "state", busy: false });
     }
   }
@@ -725,8 +794,8 @@ export class AcpSession implements RuntimeSession {
     return Object.keys(byModel).length ? { cumulative: false, byModel } : undefined;
   }
 
+  // 取り消すのは動いているターンだけ。待ち行列は捨てない（捨てると、ターン中に打った書き込みが知らせなく失われる）
   async interrupt() {
-    this.pendingPrompts = [];
     if (!this.conn || this.closed) return;
     await this.conn.agent.notify("session/cancel", { sessionId: this.sessionId }).catch(() => {});
   }

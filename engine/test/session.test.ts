@@ -551,7 +551,7 @@ describe("届いた", () => {
 // ---------------- 秘書が書く前の確かめ（本物の Sess と実行体。会話ファイルは仮のファイル）----------------
 
 describe("読んでいないユーザーの書き込み（takeUnseenChat）", () => {
-  test("渡したあと会話ファイルに印が出るまでは未読。断りの結果をモデルが受け取るまで断り続け、受け取れば通す。印が出れば返さない。手すきなら見ない", async () => {
+  test("渡したあと会話ファイルに印が出るまでは未読。1 件 1 回だけ断って取り下げる（2 回目は通る）。印が出れば返さない。手すきなら見ない", async () => {
     mk("uc1");
     const { s, q } = await start("uc1");
     const file = transcriptIn(P.agentDir("uc1"), s.id);
@@ -567,23 +567,24 @@ describe("読んでいないユーザーの書き込み（takeUnseenChat）", ()
       { m: "m2", text: "USER-M2" },
     ];
     expect(s.takeUnseenChat()).toEqual(both);
-    expect(s.takeUnseenChat()).toEqual(both); // 並べて呼んだ 2 本目
-    appendEntry(file, { k: "t", id: "tr", ts, tool: "send", summary: "send" }); // 断りの結果が本体の会話に出た
-    expect(s.takeUnseenChat()).toEqual(both);
-    appendEntry(file, { k: "a", id: "as", ts, text: "はい" }); // モデルが受け取って次に発言した
-    expect(s.takeUnseenChat()).toEqual([]);
+    expect(q.received.length).toBe(2); // 断った 2 件は待ち行列から取り下げられ、プロンプトとして流れない
+    expect(s.takeUnseenChat()).toEqual([]); // 同じ書き込みでの 2 回目は通る
     s.deliver("USER-M3", { user: true, chat: "m3" });
-    await until(() => q.received.length === 5, "入力");
+    await until(() => q.received.length === 3, "入力");
     expect(s.takeUnseenChat().map((u) => u.m)).toEqual(["m3"]);
-    // m3 の印（ターン途中の差し込み）が会話ファイルに出れば、m3 は断らない
-    appendEntry(file, { k: "u", id: ids(q)[4], ts, text: "USER-M3", dId: ids(q)[4] });
+    expect(q.received.length).toBe(2);
+    expect(s.takeUnseenChat()).toEqual([]);
+    // 会話ファイルに印（ターン途中の差し込み）が出たものは断らない
+    s.deliver("USER-M5", { user: true, chat: "m5" });
+    await until(() => q.received.length === 3, "入力");
+    appendEntry(file, { k: "u", id: ids(q)[2], ts, text: "USER-M5", dId: ids(q)[2] });
     expect(s.takeUnseenChat()).toEqual([]);
     // 手すき（届け終わり）なら見ない
     q.emit(assistant(ids(q).slice(1)));
     q.emit(state("idle"));
     await until(() => !s.busy && !s.inflight.length, "手すき");
     s.deliver("USER-M4", { user: true, chat: "m4" });
-    await until(() => q.received.length === 6, "入力");
+    await until(() => q.received.length === 4, "入力");
     q.emit(state("idle"));
     await until(() => !s.inflight.length, "手すき");
     expect(s.takeUnseenChat()).toEqual([]);

@@ -75,6 +75,15 @@ export class FakeGh {
     const u = new URL(path, "https://api.github.com/"); // 「/」なしの道を、本物と同じ置き場に解く
     const p = u.pathname.replace(/^\//, "");
     if (p === "user") return resp(200, { login: this.me, id: 1 });
+    if (p === "search/issues") { // commenter:<login> updated:>=<時刻>。本物と同じく Issue・PR の updated_at の新しい順
+      const q = u.searchParams.get("q") ?? "";
+      const login = /commenter:(\S+)/.exec(q)?.[1]?.toLowerCase() ?? "", from = Date.parse(/updated:>=(\S+)/.exec(q)?.[1] ?? "");
+      const items = [...this.issueComments].filter(([, cs]) => cs.some((c) => c.user.login.toLowerCase() === login)).map(([k]) => {
+        const [repo, num] = k.split("#") as [string, string], note = this.details.get(k)!.note;
+        return { number: Number(num), title: note.subject.title, updated_at: note.updated_at, repository_url: `https://api.github.com/repos/${repo}`, ...(note.subject.type === "PullRequest" ? { pull_request: {} } : {}) };
+      }).filter((x) => !(Date.parse(x.updated_at) < from)).sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
+      return resp(200, { total_count: items.length, items });
+    }
     if (p === "notifications") {
       const since = u.searchParams.get("since");
       const all = this.notes.filter((x) => !since || !x.updated_at || Date.parse(x.updated_at) >= Date.parse(since)); // 並べ替えない
@@ -109,6 +118,7 @@ export class FakeGh {
     return resp(404, { message: "Not Found" });
   };
   get listCalls() { return this.calls.filter((a) => a[4]!.startsWith("notifications")); }
+  get searchCalls() { return this.calls.filter((a) => a[4]!.startsWith("search/")); }
   get commentCalls() { return this.calls.filter((a) => /\/(comments|reviews)(\?|$)/.test(a[4]!)); }
 }
 

@@ -3,6 +3,7 @@
 // 通知（スレッド）の updated_at は、通知に値しない変化（push・ラベルなど）でも動き、reason は最初の購読の理由のまま残る。
 // そこで通知の reason は「どのスレッドを見るか」だけに使い、新着は、スレッドごとに前に見た時刻以降のコメント・レビューを 1 件 1 行で入れる（ID はコメントの ID）。
 // 新しいコメントがなければ何も入れない。ただしレビュー依頼・担当の指名は、スレッドそのものが知らせなので、スレッドごとに最初の 1 回だけ 1 行入れる。
+// 通知には本人の書き込みが出ないので、別に 60 秒に 1 回、検索（commenter:<login>）で本人のコメントを拾う（readSelf）。
 // DB に置くのは、題名・書いた人・本文の頭（500 字）・リンクまで。
 import { ReadError, type Item, type ItemStore, type NewsItem, type Source, type SourceAlerts, type SourceStatus } from "../api.ts";
 import { AUTH_HOWTO, cleanConditional, ghGet, nextPage, type Conditional, type GhResponse, type Run } from "./gh.ts";
@@ -29,6 +30,9 @@ export const NEWS_FROM_KEY = "github_news_from"; // 初回の読みの始まり�
 export const WM_KEY = "github_wm"; // 通知の一覧を最後まで読み終えた回の始まりの時刻（ms）
 export const LOGIN_KEY = "github_login"; // ユーザー本人の login（user で初回に取る）
 export const RELOGIN_KEY = "github_relogin"; // 認証が切れたあとは、入り直したアカウントが違うかもしれないので、login を取り直す印
+export const SELF_WM_KEY = "github_self_wm"; // 本人のコメントの検索を、最後まで読めた回の始まりの時刻（ms）
+const selfSeenKey = (repo: string, num: number) => `github_s:${repo}#${num}`; // Issue・PR ごとに、検索で前に見た updated_at（ms）
+export const SEARCH_EVERY_MS = 60_000; // 検索の間隔。検索は別枠（30 回/分）で、304 の割引をあてにしないので、通知の間隔とは別の定数
 const seenKey = (id: string) => `github_t:${id}`; // スレッドごとに、前に見た updated_at（ms）
 const thrKey = (id: string, reason: string) => `github_thr:${id}:${reason}`; // スレッドそのものを入れた印（値は、そのときの通知の時刻 ms）
 const failKey = (id: string) => `github_f:${id}`; // スレッドが通信で読めなかった回数
@@ -71,7 +75,10 @@ export function mentionLabel(reason: string, body: string, me: string): string |
   if (k === "me") return "メンション";
   return k === "team" && reason === "team_mention" ? "チームへのメンション" : null;
 }
-export function commentLabel(reason: string, body: string, me: string): string {
+// 本人が書いたコメントの見出し。通知の読みと検索の読みで本文の 1 行目を同じにするため、書いた人を先に見る（違うと upsert のたびに本文が変わる）
+export const SELF_LABEL = "自分のコメント";
+export function commentLabel(reason: string, body: string, me: string, login: string | null = null): string {
+  if (login !== null && login.toLowerCase() === me.toLowerCase()) return SELF_LABEL;
   return mentionLabel(reason, body, me) ?? (reason === "author" ? "自分の Issue/PR へのコメント" : "スレッドのコメント");
 }
 
@@ -122,6 +129,9 @@ export function createGithubSource(key: string, cfgRaw: unknown, deps: GithubDep
   let cond: Conditional | null = null;
   let lastPollSec: number | null = null; // GitHub が言う X-Poll-Interval（秒）。前に見た値
   let blockedUntil = 0; // rate limit で待たされている間は、読みに行かない（時刻 ms）
+  // 検索は別の枠（別の待ち時刻）：枠が尽きても通知の読みは止めない
+  let searchBlockedUntil = 0;
+  let lastSearchAt = 0;
 
   async function login(signal: AbortSignal): Promise<string> {
     const have = meta(LOGIN_KEY);
@@ -218,7 +228,7 @@ export function createGithubSource(key: string, cfgRaw: unknown, deps: GithubDep
         const t = ms(c?.created_at);
         if (!hasId(c) || t === null || t < since) continue;
         const body = str(c.body);
-        items.push(buildItem(b, { id: `issuecomment-${c.id}`, kind: "issuecomment", label: commentLabel(b.reason, body, me), login: loginOf(c), body, htmlUrl: urlOf(c), atMs: t }));
+        items.push(buildItem(b, { id: `issuecomment-${c.id}`, kind: "issuecomment", label: commentLabel(b.reason, body, me, loginOf(c)), login: loginOf(c), body, htmlUrl: urlOf(c), atMs: t }));
       }
       const submitted = new Map<string, number>(); // レビューの ID → 出した時刻
       let mine = 0; // 本人が出した最後のレビューの時刻
@@ -229,14 +239,14 @@ export function createGithubSource(key: string, cfgRaw: unknown, deps: GithubDep
         if (same(loginOf(c), me)) mine = Math.max(mine, t);
         const body = str(c.body);
         if (t < since || (c.state === "COMMENTED" && !body.trim())) continue; // 本文のない COMMENTED は、行コメントが中身なので入れない
-        items.push(buildItem(b, { id: `review-${c.id}`, kind: "review", label: commentLabel(b.reason, body, me), login: loginOf(c), body: `${typeof c.state === "string" ? `（レビュー：${c.state}）` : ""}${body}`, htmlUrl: urlOf(c), atMs: t }));
+        items.push(buildItem(b, { id: `review-${c.id}`, kind: "review", label: commentLabel(b.reason, body, me, loginOf(c)), login: loginOf(c), body: `${typeof c.state === "string" ? `（レビュー：${c.state}）` : ""}${body}`, htmlUrl: urlOf(c), atMs: t }));
       }
       // 行コメントは、下書きの時刻（created_at）がレビューを出した時刻より前になる。時刻では除かず、ID の重なりで除く。知らせる時刻は、レビューを出した時刻（分かれば）のほう
       for (const c of pc ?? []) {
         const t = ms(c?.created_at);
         if (!hasId(c) || t === null) continue;
         const body = str(c.body);
-        items.push(buildItem(b, { id: `pullcomment-${c.id}`, kind: "pullcomment", label: commentLabel(b.reason, body, me), login: loginOf(c), body, htmlUrl: urlOf(c), atMs: Math.max(t, submitted.get(String(c.pull_request_review_id)) ?? 0) }));
+        items.push(buildItem(b, { id: `pullcomment-${c.id}`, kind: "pullcomment", label: commentLabel(b.reason, body, me, loginOf(c)), login: loginOf(c), body, htmlUrl: urlOf(c), atMs: Math.max(t, submitted.get(String(c.pull_request_review_id)) ?? 0) }));
       }
       // レビューを出したあとに、また依頼された（reason は最初のまま。スレッドの印があるので、ここで見分ける）
       if (thr !== null && mine > (Number(thr) || 0)) {
@@ -252,6 +262,61 @@ export function createGithubSource(key: string, cfgRaw: unknown, deps: GithubDep
     if (mark) deps.store.setMeta(key, thrKey(b.id, b.reason), mark);
     deps.store.setMeta(key, seenKey(b.id), String(b.t));
     deps.store.setMeta(key, failKey(b.id), "0");
+  }
+
+  // 本人が書いたコメントを、検索（commenter:<login>）で拾う。通知には本人の書き込みが出ないため。
+  // 行の ID・場所は通知の読みと同じ（issuecomment-<id>・owner/repo）なので、どちらで先に入っても 1 行（重なりは DB の一意制約で除く）。
+  // throttle は検索だけ止める。認証の失敗は投げる。ほかの失敗は記録して、位置を進めずに次の回へ
+  async function readSelf(signal: AbortSignal): Promise<void> {
+    const now = deps.clock.now();
+    if (now < searchBlockedUntil || now - lastSearchAt < SEARCH_EVERY_MS) return;
+    lastSearchAt = now;
+    const me = await login(signal);
+    const wm = Number(meta(SELF_WM_KEY) ?? 0) || 0;
+    const from = (wm || now) - MARGIN_MS;
+    let deferred = false;
+    try {
+      const r = await get(`search/issues?q=commenter:${encodeURIComponent(me)}+updated:%3E%3D${isoSec(from)}&sort=updated&per_page=${LIST_PER_PAGE}`, signal);
+      const rows = (r.json as any)?.items;
+      if (!Array.isArray(rows)) throw new ReadError("shape", "検索の結果に items がない");
+      if (Number((r.json as any).total_count) > rows.length) deps.log(`github: 本人のコメントの検索が ${rows.length} 件をこえた。読み残した分がある`);
+      for (const n of rows) {
+        const m = typeof n?.repository_url === "string" ? /^https:\/\/api\.github\.com\/repos\/([^/]+\/[^/]+)$/.exec(n.repository_url) : null;
+        const t = ms(n?.updated_at);
+        if (!m || t === null || typeof n.title !== "string" || !Number.isInteger(n.number)) continue;
+        const place = m[1]!, num = n.number as number, pr = !!n.pull_request;
+        const last = Number(meta(selfSeenKey(place, num)) ?? 0) || 0;
+        if (last && t <= last) continue; // 前に見た時刻から動いていない
+        const since = last ? last - MARGIN_MS : from;
+        const b: Base = { id: `self:${place}#${num}`, reason: "self", updated: n.updated_at, t, title: one(n.title), type: pr ? "PullRequest" : "Issue", place, subjectUrl: `https://api.github.com/repos/${place}/${pr ? "pulls" : "issues"}/${num}`, repoUrl: `https://github.com/${place}` };
+        try {
+          const cs = await getAll(`repos/${place}/issues/${num}/comments`, `since=${isoSec(since)}&per_page=${LIST_PER_PAGE}`, signal);
+          const items: Item[] = [];
+          for (const c of cs ?? []) {
+            const ct = ms(c?.created_at);
+            if (!hasId(c) || ct === null || ct < since || !same(loginOf(c), me)) continue;
+            const body = str(c.body);
+            items.push(buildItem(b, { id: `issuecomment-${c.id}`, kind: "issuecomment", label: commentLabel(b.reason, body, me, loginOf(c)), login: loginOf(c), body, htmlUrl: urlOf(c), atMs: ct }));
+          }
+          if (items.length) deps.store.putMany(key, place, items, deps.clock.now());
+          deps.store.setMeta(key, selfSeenKey(place, num), String(t));
+        } catch (e) {
+          if (signal.aborted || !(e instanceof ReadError) || e.kind === "throttle" || e.kind === "auth") throw e;
+          deps.log(`github: ${place}#${num} の本人のコメントを読めない（${e.kind}）`);
+          deferred = true;
+        }
+        deps.progress();
+      }
+      if (!deferred) deps.store.setMeta(key, SELF_WM_KEY, String(Math.max(wm, now)));
+      deps.alerts.close("github_search_throttle");
+    } catch (e) {
+      if (signal.aborted || !(e instanceof ReadError) || e.kind === "auth") throw e;
+      if (e.kind === "throttle") {
+        const sec = e.retryAfterSec ?? 60;
+        searchBlockedUntil = deps.clock.now() + sec * 1000;
+        deps.alerts.open("github_search_throttle", `${cfg.label}：GitHub の検索が rate limit。${sec} 秒、本人のコメントの検索だけ止める（通知は読み続ける）`);
+      } else deps.log(`github: 本人のコメントの検索に失敗（${e.kind}）。次の回にやり直す`);
+    }
   }
 
   // GitHub が言う読む間隔（X-Poll-Interval）が前より延びたら、秘書に知らせる（待ちを求められている。こちらは勝手に遅くしない）
@@ -338,6 +403,7 @@ export function createGithubSource(key: string, cfgRaw: unknown, deps: GithubDep
         const wait = blockedUntil - deps.clock.now();
         if (wait > 0) throw new ReadError("throttle", "rate limit の待ち中", { retryAfterSec: Math.ceil(wait / 1000) }); // 言われた時刻まで、読みに行かない
         await read(signal);
+        await readSelf(signal);
       } catch (e) {
         if (e instanceof ReadError && e.kind === "throttle") {
           const sec = e.retryAfterSec ?? 60;
@@ -355,12 +421,13 @@ export function createGithubSource(key: string, cfgRaw: unknown, deps: GithubDep
       deps.alerts.close("github_throttle");
       deps.status.login_required = false;
     },
-    // 知らせに出すのは、GitHub の通知のうち、初回の読みの始まり以降のもので、本人が書いたものを除く。まだ一度も読んでいなければ何も出さない
-    // （本人の分は Source.fromMe にしない：芯が「○○が送信」ですぐ出してしまう）
+    // 知らせに出すのは、初回の読みの始まり以降の GitHub の行。まだ一度も読んでいなければ何も出さない。
+    // 本人が書いたものも出す：ユーザーが直接頼んだこと（/designer など）を秘書が知るため。fromMe で、芯が「○○が送信」ですぐ出す（Teams と同じ）
     newsCondition: () => {
       const from = Number(meta(NEWS_FROM_KEY) ?? NaN);
-      return { sql: "m.type LIKE 'GitHub/%' AND m.arrival_ms >= ? AND (m.sender IS NULL OR lower(m.sender) <> lower(?))", params: [Number.isFinite(from) ? from : Number.MAX_SAFE_INTEGER, meta(LOGIN_KEY) ?? ""] as unknown[] };
+      return { sql: "m.type LIKE 'GitHub/%' AND m.arrival_ms >= ?", params: [Number.isFinite(from) ? from : Number.MAX_SAFE_INTEGER] as unknown[] };
     },
+    fromMe: (it: { sender: string | null }) => same(it.sender, meta(LOGIN_KEY) ?? ""),
     // ユーザー宛て（レビュー依頼・メンション・自分の Issue/PR へのコメント）はすぐ。スレッドのコメント・更新はまとめ
     urgentWhy(it: NewsItem): string | null {
       const label = /^［(.+?)］/.exec(it.text)?.[1];
