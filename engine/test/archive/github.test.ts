@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { assertReadOnly, ghGet, isAllowedPath, makeRun, nextPage, NOT_FOUND_CODE, type SpawnLike } from "../../lib/archive/adapters/github/gh.ts";
 import github from "../../lib/archive/adapters/github/index.ts";
-import { baseOf, buildItem, commentLabel, createGithubSource, DEFAULT_REASONS, GIVE_UP, htmlFromApi, INITIAL_MS, LIST_PAGES, MARGIN_MS, MAX_PAGES, mentionKind, MIN_ROWS_FOR_SHAPE, NEWS_FROM_KEY, parseGithubConfig, WM_KEY, type GithubDeps } from "../../lib/archive/adapters/github/source.ts";
+import { baseOf, buildItem, commentLabel, createGithubSource, DEFAULT_REASONS, GIVE_UP, htmlFromApi, INITIAL_MS, LIST_PAGES, MARGIN_MS, MAX_PAGES, SEARCH_EVERY_MS, SELF_WM_KEY, mentionKind, MIN_ROWS_FOR_SHAPE, NEWS_FROM_KEY, parseGithubConfig, WM_KEY, type GithubDeps } from "../../lib/archive/adapters/github/source.ts";
 import { Db } from "../../lib/archive/lib/db.ts";
 import { maxRowid, newsAfter } from "../../lib/archive/lib/news.ts";
 import { ReadError, type NewsItem } from "../../lib/archive/lib/source.ts";
@@ -652,6 +652,101 @@ describe("レビューの再依頼", () => {
   });
 });
 
+describe("本人のコメント（検索 commenter:<login>）", () => {
+  const mk = () => new Db(join(mkdtempSync(join(tmpdir(), "chat-archive-gh-")), "g.db"));
+  const mineAt = (s: S, n: ReturnType<S["gh"]["add"]>, at: number, over: Parameters<S["gh"]["comment"]>[2] = {}) => { s.gh.comment(n, at, { login: "me-user", ...over }); s.gh.setUpdated(n, at); };
+  test("検索で本人のコメントを拾い、通知の読みと同じ ID・場所で 1 行にする。通知の読みでも入る同じコメントは 1 行・1 回の知らせのまま。本人の行は「自分のコメント」", async () => {
+    const db = mk();
+    const s = setup({}, db);
+    const n = s.gh.add(T0 + 9 * H, { reason: "author", title: "相談" });
+    await s.round();
+    const pos = maxRowid(db);
+    s.clock.t += H;
+    const mine = s.gh.comment(n, s.clock.t - 2 * MIN, { login: "me-user", body: "/designer お願い" });
+    s.gh.setUpdated(n, s.clock.t - 2 * MIN);
+    await s.round(); // 通知の読みと検索の読みが同じ回で同じコメントを見る
+    s.clock.t += 2 * SEARCH_EVERY_MS;
+    s.gh.setUpdated(n, s.clock.t - MIN);
+    await s.round();
+    expect(db.query("SELECT id, place, text FROM messages WHERE source='gh' AND id=?", [`issuecomment-${mine.id}`])).toEqual([{ id: `issuecomment-${mine.id}`, place: "org/repo", text: "［自分のコメント］相談\n書いた人: me-user\n/designer お願い" }]);
+    const got = newsAfter(db, s.src, pos);
+    expect(got.map((x) => [x.fromMe, x.text])).toEqual([[true, "［自分のコメント］相談\n書いた人: me-user\n/designer お願い"]]);
+    expect(s.gh.searchCalls.length).toBeGreaterThan(0);
+  });
+  test("検索だけで拾える（通知に出ない本人のコメント）。通知の読みを経ない Issue でも入り、知らせに出る。初回より前の分は知らせない", async () => {
+    const db = mk();
+    const s = setup({}, db);
+    const n = s.gh.add(T0 + 9 * H, { reason: "subscribed" }); // 拾う理由ではない通知
+    mineAt(s, n, s.clock.t - 3 * MIN, { body: "初回より前" });
+    await s.round();
+    expect(db.counts("gh").messages).toBe(1);
+    expect(newsAfter(db, s.src, 0)).toEqual([]); // 初回の読みの始まりより前
+    const pos = maxRowid(db);
+    s.clock.t += 2 * MIN;
+    mineAt(s, n, s.clock.t - MIN, { body: "あとのコメント" });
+    s.gh.comment(n, s.clock.t - MIN, { login: "bob", body: "他人のコメントは検索では入れない" });
+    await s.round();
+    expect(newsAfter(db, s.src, pos).map((x) => [x.fromMe, x.sender])).toEqual([[true, "me-user"]]);
+  });
+  test("検索は 60 秒に 1 回。動いていない Issue はコメントを読み直さない。検索の範囲は 前回の位置−10 分から", async () => {
+    const s = setup();
+    const n = s.gh.add(T0 + 9 * H, { reason: "subscribed" });
+    mineAt(s, n, s.clock.t - MIN);
+    await s.round();
+    expect(s.gh.searchCalls.length).toBe(1);
+    const from0 = new URL(s.gh.searchCalls[0]![4]!, "https://api.github.com/").searchParams.get("q")!;
+    expect(from0).toContain(`updated:>=${new Date(s.clock.t - MARGIN_MS).toISOString().replace(/\.\d{3}Z$/, "Z")}`);
+    const wm = Number(s.store.getMeta("gh", SELF_WM_KEY));
+    s.clock.t += 20_000;
+    await s.round();
+    expect(s.gh.searchCalls.length).toBe(1); // 60 秒たっていない
+    s.clock.t += SEARCH_EVERY_MS;
+    const before = s.gh.commentCalls.length;
+    await s.round();
+    expect(s.gh.searchCalls.length).toBe(2);
+    expect(s.gh.commentCalls.length).toBe(before); // 動いていない
+    expect(Number(s.store.getMeta("gh", SELF_WM_KEY))).toBeGreaterThan(wm);
+    expect(s.gh.searchCalls[1]![4]).toContain(`updated:%3E%3D`); // > は符号化して送る
+  });
+  test("検索の throttle は検索だけ止め、通知の読みは続く。待ち時間のあとに検索は再開する", async () => {
+    const s = setup();
+    s.gh.add(T0 + 9 * H, { reason: "mention" });
+    s.gh.override = (p) => (p.startsWith("search/") ? resp(429, { message: "rate limit" }, { "Retry-After": "120" }) : null);
+    await s.round();
+    expect(s.alerts.isOpen("github_search_throttle")).toBe(true);
+    expect(s.alerts.isOpen("github_throttle")).toBe(false);
+    s.clock.t += 30_000 + SEARCH_EVERY_MS; // 60 秒の間隔は過ぎたが、言われた待ち（120 秒）の中
+    const n0 = s.gh.searchCalls.length;
+    await s.round();
+    expect(s.gh.searchCalls.length).toBe(n0); // 待ち中は検索しない
+    expect(s.gh.listCalls.length).toBeGreaterThan(1); // 通知は読んでいる
+    s.gh.override = null;
+    s.clock.t += 5 * MIN;
+    await s.round();
+    expect(s.gh.searchCalls.length).toBe(n0 + 1);
+    expect(s.alerts.isOpen("github_search_throttle")).toBe(false);
+  });
+  test("検索の失敗（5xx）は回を失敗にせず、位置を進めない。認証の失敗は回ごと失敗", async () => {
+    const s = setup();
+    s.gh.add(T0 + 9 * H, { reason: "mention" });
+    s.gh.override = (p) => (p.startsWith("search/") ? resp(502, "x") : null);
+    await s.round();
+    expect(s.store.getMeta("gh", SELF_WM_KEY)).toBeNull();
+    s.clock.t += SEARCH_EVERY_MS;
+    s.gh.override = null;
+    await s.round();
+    expect(s.store.getMeta("gh", SELF_WM_KEY)).not.toBeNull();
+    s.clock.t += SEARCH_EVERY_MS;
+    s.gh.override = (p) => (p.startsWith("search/") ? resp(401, { message: "Bad credentials" }) : null);
+    expect((await err(s.round())).kind).toBe("auth");
+  });
+  test("検索の道は許す（query つき）。ほかの search は許さない", () => {
+    expect(isAllowedPath("search/issues?q=commenter:me+updated:%3E%3D2026-11-16T02:00:00Z&sort=updated&per_page=100")).toBe(true);
+    expect(isAllowedPath("search/code?q=x")).toBe(false);
+    expect(isAllowedPath("search/issues/1")).toBe(false);
+  });
+});
+
 describe("そのほか", () => {
   test("SSO・トークンの権限の 403 でスレッドが読めなかった回は異常（github_auth）を開き、次に断られなかった回で閉じる。ふつうの 403 では開かない", async () => {
     const s = setup();
@@ -703,7 +798,7 @@ describe("そのほか", () => {
 
 describe("芯への答え", () => {
   const mk = () => new Db(join(mkdtempSync(join(tmpdir(), "chat-archive-gh-")), "g.db"));
-  test("初回に入れた分は知らせない。そのあとのコメントだけ出す（本人のものは除く）。初回の読みの前は何も通さない", async () => {
+  test("初回に入れた分は知らせない。そのあとのコメントだけ出す（本人のものは fromMe）。初回の読みの前は何も通さない", async () => {
     const db = mk();
     const s = setup({}, db);
     const n = s.gh.add(T0 + 9 * H, { reason: "mention", title: "相談" });
@@ -726,8 +821,8 @@ describe("芯への答え", () => {
     expect(db.counts("gh").messages).toBe(7); // 本人のも保管庫には入る
     const got = news();
     const g0 = got.find((x) => x.sender === "bob")!; // 並びは rowid（入れた順）
-    expect(got.map((x) => x.text).sort()).toEqual(["［メンション］相談\n書いた人: bob\n@me-user 新しい依頼", "［スレッドのコメント］相談\n書いた人: carol\nふつうのコメント", "［メンション（本文は読めない）］リリース"].sort());
-    expect(got.map((x) => x.fromMe)).toEqual([false, false, false]);
+    expect(got.map((x) => x.text).sort()).toEqual(["［メンション］相談\n書いた人: bob\n@me-user 新しい依頼", "［スレッドのコメント］相談\n書いた人: carol\nふつうのコメント", "［メンション（本文は読めない）］リリース", "［自分のコメント］相談\n書いた人: Me-User\n自分の返信"].sort());
+    expect(got.filter((x) => x.fromMe).map((x) => x.sender)).toEqual(["Me-User"]); // 本人の行は fromMe（芯が「○○が送信」で出す）
     expect([g0.sender, g0.placeName, g0.url, g0.ref]).toEqual(["bob", "org/repo", `https://github.com/org/repo/issues/1#issuecomment-${bob.id}`, `GitHub org/repo・issuecomment-${bob.id}`]);
   });
   test("初回が途中で止まった（読めなかったスレッドがある）回は、入った分も知らせない", async () => {
@@ -742,7 +837,9 @@ describe("芯への答え", () => {
   });
   test("ユーザー宛て（依頼・メンション・自分の Issue/PR へのコメント・担当）はすぐ（理由つき）。スレッドのコメント・更新はまとめ", () => {
     const s = setup();
-    expect(s.src.fromMe).toBeUndefined(); // 本人の分は newsCondition で除く（芯の fromMe にすると「○○が送信」ですぐ出る）
+    const mine = { place: "o/r", raw: null };
+    s.store.setMeta("gh", "github_login", "Me-User");
+    expect([s.src.fromMe!({ ...mine, sender: "me-user" }, null), s.src.fromMe!({ ...mine, sender: "bob" }, null), s.src.fromMe!({ ...mine, sender: null }, null)]).toEqual([true, false, false]);
     for (const l of ["レビュー依頼", "メンション", "チームへのメンション", "自分の Issue/PR へのコメント", "担当に指名"])
       expect(s.src.urgentWhy(news1(`［${l}］題名\n書いた人: bob\n本文`))).toBe(`GitHub：${l}`);
     for (const l of ["スレッドのコメント", "更新"]) expect(s.src.urgentWhy(news1(`［${l}］題名`))).toBeNull();

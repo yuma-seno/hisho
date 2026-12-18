@@ -10,7 +10,7 @@ export const API_ORIGIN = "https://api.github.com";
 
 const NAME = "[A-Za-z0-9_.-]+";
 const REPO = `repos/${NAME}/${NAME}`;
-// 呼んでよい道。query を持てるのは、通知の一覧と、コメント・レビューの一覧だけ
+// 呼んでよい道。query を持てるのは、通知の一覧・本人のコメントの検索（search/issues）・コメント・レビューの一覧だけ
 const LISTS: RegExp[] = [new RegExp(`^${REPO}/issues/\\d+/comments$`), new RegExp(`^${REPO}/pulls/\\d+/comments$`), new RegExp(`^${REPO}/pulls/\\d+/reviews$`)];
 const PLAIN: RegExp[] = [/^user$/, new RegExp(`^${REPO}/issues/\\d+$`), new RegExp(`^${REPO}/pulls/\\d+$`)];
 const QUERY = /^[A-Za-z0-9_=&:%.+-]*$/;
@@ -20,7 +20,7 @@ export function isAllowedPath(p: unknown): p is string {
   const q = p.indexOf("?");
   const path = q < 0 ? p : p.slice(0, q);
   if (path.split("/").some((s) => s === "" || s === "." || s === "..")) return false;
-  const listLike = path === "notifications" || LISTS.some((re) => re.test(path));
+  const listLike = path === "notifications" || path === "search/issues" || LISTS.some((re) => re.test(path));
   if (q >= 0 && (!listLike || !QUERY.test(p.slice(q + 1)))) return false;
   return listLike || PLAIN.some((re) => re.test(path));
 }
