@@ -29504,6 +29504,56 @@
     ]
   },
   {
+    "path": "sessions/issue-420/atomaton.json",
+    "agent": "atomaton",
+    "messages": 18,
+    "calls": 7,
+    "failed": 0,
+    "refused": 0,
+    "skills": [
+      "japanese"
+    ],
+    "reported": true,
+    "tools": {
+      "search_code": 1,
+      "bash": 1,
+      "read": 2,
+      "grep": 1,
+      "delegate_large": 1,
+      "load_skill": 1
+    },
+    "acts": {
+      "other": 1
+    },
+    "runs": [
+      {
+        "started": "2026-12-19T18:15:52Z",
+        "ended": "2026-12-19T18:16:59Z",
+        "seconds": 67,
+        "ended_because": "completed",
+        "messages": 18,
+        "compactions": 0,
+        "iterations": 7,
+        "server_calls": {
+          "delegate": {
+            "delegate_large": 1
+          },
+          "files": {
+            "grep": 1,
+            "read": 2
+          },
+          "search": {
+            "search_code": 1
+          },
+          "shell": {
+            "bash": 1
+          }
+        },
+        "loop_recoveries": 0
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-43/atomaton.json",
     "agent": "atomaton",
     "messages": 144,
