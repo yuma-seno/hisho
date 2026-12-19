@@ -2,7 +2,7 @@
 
 Read from the sessions stored on this branch. Nothing here is recorded specially: every number is something the agents already wrote down while working.
 
-Generated 2026-12-18.
+Generated 2026-12-19.
 
 A session appears in a dated window only if it recorded when its runs ended. Sessions from before run recording existed are counted under All time alone, so the dated windows are thinner than the project was — that gap closes as new sessions arrive, not by anything changing here.
 
@@ -10,7 +10,7 @@ A session appears in a dated window only if it recorded when its runs ended. Ses
 
 | window | runs | gave up | median seconds | longest | median round trips | median seconds each |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Last 7 days | 694 | 2% | 65 | 6,191 | 7 | 9.0 |
+| Last 7 days | 540 | 2.6% | 60 | 6,191 | 7 | 9.0 |
 | Last 30 days | 1,080 | 1.8% | 93 | 6,191 | 9 | 9.0 |
 | Last year | 1,080 | 1.8% | 93 | 6,191 | 9 | 9.0 |
 | All time | 1,080 | 1.8% | 93 | 6,191 | 9 | 9.0 |
@@ -28,95 +28,92 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 ## Last 7 days
 
-264 sessions.
+209 sessions.
 
-**Ran to an end without a report:** 56 of 258 sessions whose last run the core recorded as `completed` — 21.7%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
+**Ran to an end without a report:** 41 of 203 sessions whose last run the core recorded as `completed` — 20.2%. These are not runs that gave up: nothing stopped them, they simply ended without writing a closing line, so the work is in a saved session and nowhere a person or the next agent reads.
 
-**433,473,725 tokens** over 307 runs that reported them, **99.2% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
+**326,939,712 tokens** over 236 runs that reported them, **99.2% of it prompt** — what the agents were made to read, not what they wrote. Anything spent on making runs cheaper belongs on that side. No money here, deliberately: of the four providers only one reports a cost, and a price table goes quietly stale and then prints confident wrong numbers.
 
-**93% of that prompt was served from cache**, over the 306 of 307 runs whose provider reported it. A cached prompt token costs a fraction of a fresh one, so this is most of what separates the counts above from the bill — and it is the figure that moves when what gets resent changes.
+**92.7% of that prompt was served from cache**, over the 235 of 236 runs whose provider reported it. A cached prompt token costs a fraction of a fresh one, so this is most of what separates the counts above from the bill — and it is the figure that moves when what gets resent changes.
 
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| tokens per run | 568,414 | 3,005,482 | 14,086,999 | 27,016,300 | 433,473,725 |
-| messages per session | 72 | 209 | 442 | 1,458 | 27,096 |
+| tokens per run | 561,871 | 2,871,676 | 14,086,999 | 27,016,300 | 326,939,712 |
+| messages per session | 65 | 219 | 442 | 1,458 | 22,022 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
-| `engineer` | 92 | 34.8% |
-| `reviewer` | 91 | 34.5% |
-| `atomaton` | 66 | 25% |
-| `architect` | 11 | 4.2% |
-| `designer` | 4 | 1.5% |
+| `engineer` | 77 | 36.8% |
+| `reviewer` | 72 | 34.4% |
+| `atomaton` | 48 | 23% |
+| `architect` | 10 | 4.8% |
+| `designer` | 2 | 1% |
 
 **Refused** is the machinery saying no — a denylist, an allowlist, a hook. A guard working is not a tool breaking, and a reader cannot act on the two the same way, so they are counted apart. **Failed** is everything else that came back as an error, by string match, so it is an estimate.
 
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
-| `bash` | 5,857 | 176 | 108 | 3% |
-| `read` | 2,193 | 22 | 1 | 1% |
-| `grep` | 1,190 | 5 | 0 | 0.4% |
-| `edit` | 940 | 28 | 0 | 3% |
-| `fetch` | 319 | 25 | 0 | 7.8% |
-| `get_issue_comments` | 237 | 1 | 1 | 0.4% |
-| `commit_and_push` | 191 | 20 | 0 | 10.5% |
-| `get_check_runs` | 184 | 3 | 0 | 1.6% |
-| `get_issue` | 180 | 0 | 0 | 0% |
-| `check_merge_readiness` | 179 | 1 | 0 | 0.6% |
-| `get_pr` | 172 | 0 | 0 | 0% |
-| `create_pr` | 148 | 20 | 0 | 13.5% |
-| `write` | 134 | 4 | 0 | 3% |
-| `load_skill` | 125 | 0 | 0 | 0% |
-| `merge_pr` | 107 | 0 | 0 | 0% |
-| `get_branch` | 104 | 1 | 0 | 1% |
-| `request_close_issue` | 93 | 5 | 0 | 5.4% |
-| `get_pr_diff` | 86 | 0 | 0 | 0% |
-| `glob` | 74 | 0 | 0 | 0% |
-| `list` | 74 | 0 | 0 | 0% |
-| `get_pr_reviews` | 72 | 0 | 0 | 0% |
-| `create_sub_issue` | 63 | 6 | 0 | 9.5% |
-| `list_pr_review_comments` | 54 | 0 | 0 | 0% |
-| `update_pr` | 46 | 1 | 0 | 2.2% |
-| `launch_sub_agent` | 36 | 1 | 0 | 2.8% |
-| `search_issues` | 36 | 0 | 0 | 0% |
-| `search_code` | 28 | 0 | 0 | 0% |
-| `publish_draft` | 23 | 0 | 0 | 0% |
+| `bash` | 4,991 | 144 | 96 | 2.9% |
+| `read` | 1,586 | 20 | 1 | 1.3% |
+| `grep` | 879 | 4 | 0 | 0.5% |
+| `edit` | 805 | 24 | 0 | 3% |
+| `fetch` | 252 | 16 | 0 | 6.3% |
+| `get_issue_comments` | 176 | 1 | 1 | 0.6% |
+| `commit_and_push` | 162 | 20 | 0 | 12.3% |
+| `check_merge_readiness` | 145 | 1 | 0 | 0.7% |
+| `get_check_runs` | 144 | 1 | 0 | 0.7% |
+| `get_issue` | 141 | 0 | 0 | 0% |
+| `create_pr` | 129 | 20 | 0 | 15.5% |
+| `get_pr` | 126 | 0 | 0 | 0% |
+| `write` | 98 | 1 | 0 | 1% |
+| `merge_pr` | 89 | 0 | 0 | 0% |
+| `load_skill` | 85 | 0 | 0 | 0% |
+| `get_branch` | 80 | 1 | 0 | 1.3% |
+| `request_close_issue` | 71 | 2 | 0 | 2.8% |
+| `get_pr_diff` | 65 | 0 | 0 | 0% |
+| `create_sub_issue` | 61 | 6 | 0 | 9.8% |
+| `glob` | 55 | 0 | 0 | 0% |
+| `get_pr_reviews` | 53 | 0 | 0 | 0% |
+| `list` | 47 | 0 | 0 | 0% |
+| `list_pr_review_comments` | 41 | 0 | 0 | 0% |
+| `update_pr` | 37 | 1 | 0 | 2.7% |
+| `launch_sub_agent` | 34 | 1 | 0 | 2.9% |
+| `search_issues` | 33 | 0 | 0 | 0% |
 | `list_prs` | 21 | 0 | 0 | 0% |
 | `merge_base_into_branch` | 19 | 4 | 0 | 21.1% |
-| `delegate` | 10 | 0 | 0 | 0% |
+| `search_code` | 18 | 0 | 0 | 0% |
 | `sync_branch` | 10 | 5 | 0 | 50% |
-| `create_root_issue` | 6 | 0 | 0 | 0% |
+| `publish_draft` | 8 | 0 | 0 | 0% |
+| `delegate` | 7 | 0 | 0 | 0% |
 | `delegate_readonly` | 6 | 0 | 0 | 0% |
 | `delegate_readonly_large` | 6 | 0 | 0 | 0% |
-| `list_issues` | 5 | 0 | 0 | 0% |
-| `search_remote_code` | 5 | 1 | 0 | 20% |
-| `delegate_large` | 4 | 0 | 0 | 0% |
-| `attach_file` | 2 | 2 | 0 | 100% |
+| `list_issues` | 4 | 0 | 0 | 0% |
+| `search_remote_code` | 4 | 0 | 0 | 0% |
+| `create_root_issue` | 3 | 0 | 0 | 0% |
+| `delegate_large` | 3 | 0 | 0 | 0% |
 | `get_job_log` | 1 | 0 | 0 | 0% |
 | `get_workflow_run` | 1 | 0 | 0 | 0% |
-| `open_base_edit_pr` | 1 | 0 | 0 | 0% |
 
 What the agents do when they reach for a shell. `search` without a matching `open` is the shape that produced this project's most expensive runs; `edit` against `verify` is the shape that turned out not to occur at all.
 
 | act | calls | share |
 | --- | ---: | ---: |
-| `other` | 3,662 | 62.5% |
-| `verify` | 882 | 15.1% |
-| `search` | 528 | 9% |
-| `edit` | 526 | 9% |
-| `open` | 259 | 4.4% |
+| `other` | 3,043 | 61% |
+| `verify` | 870 | 17.4% |
+| `edit` | 449 | 9% |
+| `search` | 427 | 8.6% |
+| `open` | 202 | 4% |
 
 | skill | loads | share |
 | --- | ---: | ---: |
-| `japanese` | 98 | 78.4% |
-| `web-search` | 15 | 12% |
-| `invariant-shape` | 3 | 2.4% |
-| `visual-design` | 3 | 2.4% |
-| `vector-design` | 2 | 1.6% |
-| `agent-prompt-surface` | 1 | 0.8% |
-| `environment` | 1 | 0.8% |
-| `reference-repos` | 1 | 0.8% |
-| `secrets-in-a-check` | 1 | 0.8% |
+| `japanese` | 64 | 75.3% |
+| `web-search` | 11 | 12.9% |
+| `invariant-shape` | 3 | 3.5% |
+| `vector-design` | 2 | 2.4% |
+| `visual-design` | 2 | 2.4% |
+| `agent-prompt-surface` | 1 | 1.2% |
+| `environment` | 1 | 1.2% |
+| `reference-repos` | 1 | 1.2% |
 
 ## Last 30 days
 
