@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:33:03.341Z",
-  "runNumber": "763",
+  "generatedAt": "2026-12-19T18:35:01.219Z",
+  "runNumber": "760",
   "issues": [
     {
       "number": 419,
@@ -43,9 +43,9 @@
               "title": "archive_search から place を外し、場所・時刻・ID を出す。archive_read を足す（試験先行・draft）",
               "url": "https://github.com/yuma-seno/hisho/pull/423",
               "state": "OPEN",
-              "draft": true,
-              "checks": "FAILURE",
-              "updatedAt": "2026-12-19T18:25:55Z"
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-19T18:34:58Z"
             }
           ]
         }
@@ -82,16 +82,16 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-19T18:30:42Z",
+      "updatedAt": "2026-12-19T18:34:34Z",
       "prs": [
         {
           "number": 425,
           "title": "保管庫が編集された発言を知らせ直す（edit_seq）",
           "url": "https://github.com/yuma-seno/hisho/pull/425",
-          "state": "OPEN",
+          "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-19T18:33:01Z"
+          "updatedAt": "2026-12-19T18:34:54Z"
         }
       ]
     },
