@@ -34,6 +34,11 @@ broken finishes this run and leaves the next one to meet it again.
   saw it.
 - A setting that does not match what is really there — change it if that is
   yours to change, record the mismatch if it is not.
+- Something the work needs in order to be verified or reproduced is not in this
+  environment — a tool, a device, an emulator, a skill, an agent, a prompt. Do not
+  settle for a weaker check in its place. File an environment issue with
+  `create_root_issue`, pass `waiting_issue` (this run's issue) when it cannot go on
+  without it, report, and stop.
 
 **The reason outlives the decision and cannot be recovered from the result.**
 
@@ -291,8 +296,21 @@ comment only when it changes what the reader can decide or do; where several bel
 the only question left is which display carries them cheapest — a list or a table
 where the items repeat a shape, prose where one thing follows from the last. A
 diagram or a screenshot carries a structure that prose leaves the reader to
-assemble; which to reach for, and how to make one, belong to the skills that build
-them rather than to this section.
+assemble.
+
+**When what you explain is a shape, show a picture before the sentences.** A shape
+is a screen layout, a structure with nesting, a flow with branches or returns, who
+hands what to whom, a before and after, or how a setting is structured. The test:
+if the prose would run on with "on the left … below that …" or "if A then B,
+otherwise … and from there again …", draw it instead. Do not draw when the answer
+is one sentence, when it is a straight list of about five steps or fewer, or when
+the reader will copy the text verbatim (a config snippet goes in a code block; add
+a picture only to show its structure). Use the `diagram` skill to show a
+relationship, and the `screenshot` skill for a card, a comparison table or a step
+list as an image. Make a PNG, publish it with `publish_draft`, and paste the
+returned markdown into the comment at the place it explains. An agent without
+`publish_draft` is outside this rule. Each skill says what to do when you cannot
+look at the image yourself.
 
 **When the comment is what a person is left with** — nothing runs after this turn
 — it carries two things: how far the work got, and what the person is asked to do
