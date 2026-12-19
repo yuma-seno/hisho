@@ -148,3 +148,5 @@ flowchart TB
 ## ライセンス
 
 MIT ライセンスです。[LICENSE](LICENSE) を見てください。
+
+このリポジトリの名前は `hisho` です。
