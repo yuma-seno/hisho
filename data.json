@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T15:12:40.831Z",
-  "runNumber": "73",
+  "generatedAt": "2026-12-19T16:07:49.335Z",
+  "runNumber": "74",
   "issues": [
     {
       "number": 412,
@@ -15,7 +15,21 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-19T15:12:39Z",
+      "updatedAt": "2026-12-19T15:13:05Z",
+      "prs": []
+    },
+    {
+      "number": 413,
+      "title": "Atomaton 動作確認（全リポ入れ替え後）",
+      "url": "https://github.com/yuma-seno/hisho/issues/413",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T16:07:48Z",
       "prs": []
     },
     {
