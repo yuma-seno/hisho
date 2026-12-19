@@ -1,8 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:36:24.180Z",
-  "runNumber": "765",
+  "generatedAt": "2026-12-19T18:37:14.465Z",
   "issues": [
     {
       "number": 419,
@@ -45,7 +44,7 @@
               "state": "OPEN",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-19T18:36:22Z"
+              "updatedAt": "2026-12-19T18:36:34Z"
             }
           ]
         }
@@ -70,30 +69,6 @@
       },
       "updatedAt": "2026-12-19T18:11:23Z",
       "prs": []
-    },
-    {
-      "number": 420,
-      "title": "保管庫が編集された発言を知らせ直せるようにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/420",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-19T18:35:35Z",
-      "prs": [
-        {
-          "number": 425,
-          "title": "保管庫が編集された発言を知らせ直す（edit_seq）",
-          "url": "https://github.com/yuma-seno/hisho/pull/425",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-19T18:35:37Z"
-        }
-      ]
     },
     {
       "number": 384,
@@ -227,6 +202,30 @@
           "draft": false,
           "checks": "PENDING",
           "updatedAt": "2026-12-19T18:07:41Z"
+        }
+      ]
+    },
+    {
+      "number": 420,
+      "title": "保管庫が編集された発言を知らせ直せるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/420",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T18:37:03Z",
+      "prs": [
+        {
+          "number": 425,
+          "title": "保管庫が編集された発言を知らせ直す（edit_seq）",
+          "url": "https://github.com/yuma-seno/hisho/pull/425",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-19T18:35:37Z"
         }
       ]
     },
