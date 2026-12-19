@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:47:44.652Z",
-  "runNumber": "770",
+  "generatedAt": "2026-12-19T18:48:27.864Z",
+  "runNumber": "771",
   "issues": [
     {
       "number": 419,
@@ -82,8 +82,18 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-19T18:43:58Z",
-      "prs": []
+      "updatedAt": "2026-12-19T18:48:05Z",
+      "prs": [
+        {
+          "number": 431,
+          "title": "しまわれたエージェントのフォルダを、ターン終わりの記録で作り直さない (#429)",
+          "url": "https://github.com/yuma-seno/hisho/pull/431",
+          "state": "OPEN",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-19T18:48:02Z"
+        }
+      ]
     },
     {
       "number": 426,
@@ -126,7 +136,7 @@
               "state": "OPEN",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-19T18:44:59Z"
+              "updatedAt": "2026-12-19T18:48:26Z"
             }
           ]
         }
