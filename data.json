@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T23:06:08.670Z",
-  "runNumber": "852",
+  "generatedAt": "2026-12-19T23:07:05.420Z",
+  "runNumber": "853",
   "issues": [
     {
       "number": 419,
@@ -69,6 +69,20 @@
         "total": 0
       },
       "updatedAt": "2026-12-19T18:11:23Z",
+      "prs": []
+    },
+    {
+      "number": 436,
+      "title": ".github/atomaton/ が壊れていて、PR の CI が走らない（models.yaml 欠落・architect.md が読めない）",
+      "url": "https://github.com/yuma-seno/hisho/issues/436",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T23:07:04Z",
       "prs": []
     },
     {
@@ -260,7 +274,7 @@
           "state": "OPEN",
           "draft": false,
           "checks": "FAILURE",
-          "updatedAt": "2026-12-19T23:05:54Z"
+          "updatedAt": "2026-12-19T23:06:38Z"
         }
       ]
     },
@@ -284,7 +298,7 @@
           "state": "OPEN",
           "draft": false,
           "checks": "FAILURE",
-          "updatedAt": "2026-12-19T23:05:34Z"
+          "updatedAt": "2026-12-19T23:06:42Z"
         }
       ]
     },
