@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:42:29.636Z",
-  "runNumber": "766",
+  "generatedAt": "2026-12-19T18:43:59.289Z",
+  "runNumber": "80",
   "issues": [
     {
       "number": 419,
@@ -29,14 +29,14 @@
           "number": 421,
           "title": "archive_search から place を外し、場所・時刻・ID を出す。読む道具 archive_read を足す（エンジン）",
           "url": "https://github.com/yuma-seno/hisho/issues/421",
-          "state": "running",
+          "state": "done",
           "parent": 419,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-19T18:42:16Z",
+          "updatedAt": "2026-12-19T18:43:49Z",
           "prs": [
             {
               "number": 423,
@@ -51,10 +51,10 @@
         }
       ],
       "progress": {
-        "done": 0,
+        "done": 1,
         "total": 2
       },
-      "updatedAt": "2026-12-19T18:16:19Z",
+      "updatedAt": "2026-12-19T18:43:24Z",
       "prs": []
     },
     {
@@ -69,6 +69,20 @@
         "total": 0
       },
       "updatedAt": "2026-12-19T18:11:23Z",
+      "prs": []
+    },
+    {
+      "number": 429,
+      "title": "しまったエージェントのフォルダが、最後のターンの記録で作り直される",
+      "url": "https://github.com/yuma-seno/hisho/issues/429",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T18:43:58Z",
       "prs": []
     },
     {
