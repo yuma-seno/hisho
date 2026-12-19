@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS messages(
   raw TEXT,
   fetched_at INTEGER NOT NULL,
   synthetic INTEGER NOT NULL DEFAULT 0,
+  edit_seq INTEGER,
   UNIQUE(source, place, id)
 );
 CREATE INDEX IF NOT EXISTS messages_time ON messages(source, arrival_ms);
@@ -158,6 +159,10 @@ export function ensureCore(db: Database) {
   if (metaGet(db, DB_MARKER_KEY) === null) metaSet(db, DB_MARKER_KEY, crypto.randomUUID());
   if (!(db.query("PRAGMA table_info(messages)").all() as { name: string }[]).some((c) => c.name === "synthetic"))
     db.exec("ALTER TABLE messages ADD COLUMN synthetic INTEGER NOT NULL DEFAULT 0");
+  // edit_seq：編集を取り込んだ順番（upsert が edited_ms の変わったときに振る）。索引は列を足したあとに作る（前の版の DB には列がない）
+  if (!(db.query("PRAGMA table_info(messages)").all() as { name: string }[]).some((c) => c.name === "edit_seq"))
+    db.exec("ALTER TABLE messages ADD COLUMN edit_seq INTEGER");
+  db.exec("CREATE INDEX IF NOT EXISTS messages_edit ON messages(source, edit_seq)");
 }
 
 export class Db implements ItemStore {
@@ -253,7 +258,8 @@ export class Db implements ItemStore {
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
       ON CONFLICT(source,place,id) DO UPDATE SET version=excluded.version, type=excluded.type, sender=excluded.sender,
         sender_name=excluded.sender_name, compose_ms=excluded.compose_ms, arrival_ms=excluded.arrival_ms, edited_ms=excluded.edited_ms,
-        deleted=excluded.deleted, text=excluded.text, norm=excluded.norm, raw=excluded.raw, fetched_at=excluded.fetched_at, synthetic=excluded.synthetic
+        deleted=excluded.deleted, text=excluded.text, norm=excluded.norm, raw=excluded.raw, fetched_at=excluded.fetched_at, synthetic=excluded.synthetic,
+        edit_seq=CASE WHEN excluded.edited_ms IS NOT messages.edited_ms THEN (SELECT coalesce(max(edit_seq),0)+1 FROM messages) ELSE messages.edit_seq END
       WHERE excluded.version > messages.version`)
       .run(source, place, item.id, item.version, item.type, item.sender, item.senderName, item.composeMs, item.arrivalMs, item.editedMs,
         item.deleted ? 1 : 0, item.text, normalize(item.text), JSON.stringify(item.raw), now, item.synthetic ? 1 : 0);
