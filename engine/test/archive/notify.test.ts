@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { rmSync } from "node:fs";
 import { batchDue, catchupLines, initialRowid, isCatchup, MAX_PER_NOTICE, nextBoundary, noticeLine, resolvePos, stepNotify, takeEvents, urgentWhy, watchCollector, type NotifyCtx, type NotifySource, type Watch } from "../../lib/archive/lib/notify.ts";
 import { parseChildArgs, parseChildOut, parsePos, posArgs, type Pos } from "../../lib/archive/lib/inbox-proto.ts";
-import { maxRowid } from "../../lib/archive/lib/news.ts";
+import { maxEditSeq, maxRowid } from "../../lib/archive/lib/news.ts";
 import type { Item, NewsItem } from "../../lib/archive/lib/source.ts";
 import { CURSOR_PATH, EVENTS_PATH } from "../../lib/archive/lib/paths.ts";
 import { appendEvent, readEvents } from "../../lib/archive/lib/state.ts";
@@ -130,6 +130,74 @@ describe("新着の 1 回分（stepNotify）", () => {
     db.put("s1", "p", { ...it("a", "一つ目の編集", NOW), version: 2 }, NOW); // 古い発言の編集は rowid が変わらない
     const again = stepNotify(run, POS({ rowid: 3 }), W(), NOW + 99 * MIN, { isWork: work });
     expect(again.out).toBeNull();
+  });
+  describe("編集の知らせ直し（edit_seq）", () => {
+    const edit = (db: ReturnType<typeof tempDb>, id: string, text: string, version: number, editedMs: number, key = "s1") =>
+      db.put(key, "p", { ...it(id, text, NOW), version, editedMs }, NOW);
+    const step = (run: { db: ReturnType<typeof tempDb>; cx: NotifyCtx }, pos: Pos) => stepNotify(run, pos, W(), NOW + MIN, { isWork: work });
+    // 知らせ済みの位置（rowid・edit とも最大）
+    const caughtUp = (db: ReturnType<typeof tempDb>) => POS({ rowid: maxRowid(db), edit: maxEditSeq(db) });
+
+    test("知らせ済みの発言の編集は、編集後の本文と編集の印で 1 回だけ出る", () => {
+      const { db, run } = setup();
+      put(db, "a", "急ぎの依頼");
+      const pos = caughtUp(db);
+      edit(db, "a", "急ぎの依頼（変更後）", 2, NOW + 5 * MIN);
+      const r = step(run, pos);
+      expect(r.out!.text).toContain("（編集 ");
+      expect(r.out!.text).toContain("急ぎの依頼（変更後）");
+      expect(lines(r.out!.text).filter((l) => l.includes("急ぎの依頼（変更後）"))).toHaveLength(1);
+      expect(step(run, r.out!.next).out).toBeNull();
+    });
+    test("知らせ前の発言の編集は、新着の行（編集の印なし）として 1 回だけ出る", () => {
+      const { db, run } = setup();
+      put(db, "a", "急ぎ 前");
+      edit(db, "a", "急ぎ 後", 2, NOW + MIN);
+      const r = step(run, POS());
+      expect(lines(r.out!.text).filter((l) => l.includes("急ぎ 後"))).toHaveLength(1);
+      expect(r.out!.text).not.toContain("（編集 ");
+      expect(step(run, r.out!.next).out).toBeNull();
+    });
+    test("編集のない発言にリアクション（版が上がる）が付いても、何も出ない。編集済みでも二度目は出ない", () => {
+      const { db, run } = setup();
+      put(db, "a", "急ぎ");
+      let pos = caughtUp(db);
+      db.put("s1", "p", { ...it("a", "急ぎ", NOW), version: 2 }, NOW + MIN);
+      expect(step(run, pos).out).toBeNull();
+      edit(db, "a", "急ぎ 編集", 3, NOW + 2 * MIN);
+      const r = step(run, pos);
+      expect(r.out).not.toBeNull();
+      pos = r.out!.next;
+      db.put("s1", "p", { ...it("a", "急ぎ 編集", NOW), version: 4, editedMs: NOW + 2 * MIN }, NOW + 3 * MIN); // 編集時刻は同じ（リアクション）
+      expect(step(run, pos).out).toBeNull();
+    });
+    test("編集時刻が逆順（B の 200 を先に、A の 100 を後に取り込む）でも、両方出る", () => {
+      const a = src({ key: "a", label: "A" }), b = src({ key: "b", label: "B" });
+      const { db, run } = setup(a, b);
+      put(db, "x", "急ぎ A", NOW, NOW, "a");
+      put(db, "y", "急ぎ B", NOW, NOW, "b");
+      let pos = caughtUp(db);
+      edit(db, "y", "急ぎ B 編集", 2, 200, "b");
+      const r1 = step(run, pos);
+      expect(r1.out!.text).toContain("急ぎ B 編集");
+      pos = r1.out!.next;
+      edit(db, "x", "急ぎ A 編集", 2, 100, "a");
+      expect(step(run, pos).out!.text).toContain("急ぎ A 編集");
+    });
+    test("edit の無い古い位置は捨てられず、過去の編集はまとめて出ない", () => {
+      const { db, run } = setup();
+      put(db, "a", "急ぎ");
+      edit(db, "a", "急ぎ 編集", 2, NOW + MIN);
+      const old = { rowid: 1, marker: "", events: 0, downSince: 0, collectorDown: false };
+      const parsed = parsePos(old)!;
+      expect(parsed).not.toBeNull();
+      expect(posArgs(parsed)).not.toContain("--edit");
+      const { pos } = resolvePos(db, parseChildArgs(posArgs(parsed)), NOW, { old: null, acked: 0, collectorDown: false });
+      expect(pos.rowid).toBe(1);
+      expect(pos.edit).toBe(maxEditSeq(db));
+      expect(step(run, pos).out).toBeNull();
+      expect(parseChildArgs(posArgs({ ...parsed, edit: 4 })).edit).toBe(4);
+    });
   });
   test("まとめ待ちは区切りまで出さず、区切りで出す。出せば位置は最大まで進み、待っている間の位置は新着の手前（新着のない所まで）", () => {
     const { db, run } = setup();

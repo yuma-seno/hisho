@@ -3,7 +3,7 @@
 // session/new・session/resume・subagent_update・tool_call・許可カード・autoApprove・quota/status・transcript を確かめる。
 import "./preload.ts";
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentApp } from "@agentclientprotocol/sdk/unstable";
@@ -81,6 +81,7 @@ async function collectUntil(it: AsyncIterable<RuntimeEvent>, pred: (evs: Runtime
 describe("ACP 共通ドライバー（lib/acp）", () => {
   test("session/new・ストリーミング応答・tool_call・subagent_update・usage・transcript 書き出しが連動する", async () => {
     const home = join(root, "h1");
+    mkdirSync(home); // エージェントのフォルダは会話の前からある（無ければ、記録は書かれない：しまわれたあとの書き込みを防ぐ）
     const app = new AgentApp()
       .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: { loadSession: true } }))
       .onRequest("session/new", () => ({ sessionId: "acp-uuid-1", models: { currentModelId: "model-a" } }))
@@ -222,6 +223,30 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
     expect(asked[0].extra?.text).toContain("rm -rf tmp");
     expect(results[1]).toBe("deny-once");
 
+    rt.close();
+  });
+
+  test("しまわれてフォルダが移ったあとは、ターンの最後の返事も控えも、元の場所に書き直さない", async () => {
+    const home = join(root, "retired-while-running");
+    mkdirSync(home);
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: { loadSession: true } }))
+      .onRequest("session/new", () => ({ sessionId: "acp-uuid-retired" }))
+      .onRequest("session/prompt", async (ctx) => {
+        // send で「書いた」と返したあと、フォルダがしまわれて移される（レポートの順序）。そのあとで、ターンの最後の返事が届く
+        rmSync(home, { recursive: true, force: true });
+        await ctx.client.notify("session/update", {
+          sessionId: ctx.params.sessionId,
+          update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "送りました。" }, messageId: "m1" },
+        });
+        return { stopReason: "end_turn" };
+      });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
+    const rt = d.start(mkSpec(home), host);
+    rt.send({ id: "d-r", text: "送って", fromHuman: true });
+    await collectUntil(rt.events, (list) => list.some((e) => e.t === "turnEnd"));
+    expect(existsSync(home)).toBe(false);
     rt.close();
   });
 
