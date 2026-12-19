@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:50:14.642Z",
-  "runNumber": "772",
+  "generatedAt": "2026-12-19T18:50:40.845Z",
+  "runNumber": "773",
   "issues": [
     {
       "number": 419,
@@ -103,6 +103,30 @@
       "parent": null,
       "children": [
         {
+          "number": 428,
+          "title": "使用量: PC の左バーに、実行体（ツール）ごとの使用量を折りたためる形で出す",
+          "url": "https://github.com/yuma-seno/hisho/issues/428",
+          "state": "running",
+          "parent": 426,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-19T18:50:40Z",
+          "prs": [
+            {
+              "number": 430,
+              "title": "使用量: PC の左バーに実行体ごとの折りたためるまとまりを出す",
+              "url": "https://github.com/yuma-seno/hisho/pull/430",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-19T18:50:08Z"
+            }
+          ]
+        },
+        {
           "number": 427,
           "title": "使用量: 会話がなくても、入っている実行体の利用枠を取る方法を決める",
           "url": "https://github.com/yuma-seno/hisho/issues/427",
@@ -144,30 +168,6 @@
           },
           "updatedAt": "2026-12-19T18:49:59Z",
           "prs": []
-        },
-        {
-          "number": 428,
-          "title": "使用量: PC の左バーに、実行体（ツール）ごとの使用量を折りたためる形で出す",
-          "url": "https://github.com/yuma-seno/hisho/issues/428",
-          "state": "running",
-          "parent": 426,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-19T18:49:48Z",
-          "prs": [
-            {
-              "number": 430,
-              "title": "使用量: PC の左バーに実行体ごとの折りたためるまとまりを出す",
-              "url": "https://github.com/yuma-seno/hisho/pull/430",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-19T18:50:08Z"
-            }
-          ]
         }
       ],
       "progress": {
