@@ -30095,6 +30095,46 @@
     ]
   },
   {
+    "path": "sessions/issue-427/architect.json",
+    "agent": "architect",
+    "messages": 35,
+    "calls": 15,
+    "failed": 1,
+    "refused": 0,
+    "skills": [
+      "japanese"
+    ],
+    "reported": true,
+    "tools": {
+      "load_skill": 1,
+      "read": 6,
+      "grep": 6,
+      "delegate_readonly": 2
+    },
+    "acts": {},
+    "runs": [
+      {
+        "started": "2026-12-19T18:42:50Z",
+        "ended": "2026-12-19T18:45:40Z",
+        "seconds": 170,
+        "ended_because": "completed",
+        "messages": 35,
+        "compactions": 0,
+        "iterations": 13,
+        "server_calls": {
+          "delegate_readonly": {
+            "delegate_readonly": 2
+          },
+          "files_readonly": {
+            "grep": 6,
+            "read": 6
+          }
+        },
+        "loop_recoveries": 0
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-428/engineer.json",
     "agent": "engineer",
     "messages": 40,
