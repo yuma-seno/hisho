@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:14:58.522Z",
-  "runNumber": "78",
+  "generatedAt": "2026-12-19T18:16:03.787Z",
+  "runNumber": "753",
   "issues": [
     {
       "number": 412,
@@ -19,26 +19,26 @@
       "prs": []
     },
     {
-      "number": 420,
-      "title": "保管庫が編集された発言を知らせ直せるようにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/420",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-19T18:14:57Z",
-      "prs": []
-    },
-    {
       "number": 419,
       "title": "保存庫の「探す」と「読む」を分ける",
       "url": "https://github.com/yuma-seno/hisho/issues/419",
       "state": "running",
       "parent": null,
       "children": [
+        {
+          "number": 421,
+          "title": "archive_search から place を外し、場所・時刻・ID を出す。読む道具 archive_read を足す（エンジン）",
+          "url": "https://github.com/yuma-seno/hisho/issues/421",
+          "state": "running",
+          "parent": 419,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-19T18:16:02Z",
+          "prs": []
+        },
         {
           "number": 422,
           "title": "新着の知らせの行に「読む」に渡せる場所・時刻・ID を出し、文面（秘書・スキル・README）を読む道具に合わせる",
@@ -50,21 +50,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-19T18:14:53Z",
-          "prs": []
-        },
-        {
-          "number": 421,
-          "title": "archive_search から place を外し、場所・時刻・ID を出す。読む道具 archive_read を足す（エンジン）",
-          "url": "https://github.com/yuma-seno/hisho/issues/421",
-          "state": "open",
-          "parent": 419,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-19T18:14:47Z",
+          "updatedAt": "2026-12-19T18:15:59Z",
           "prs": []
         }
       ],
@@ -72,7 +58,21 @@
         "done": 0,
         "total": 2
       },
-      "updatedAt": "2026-12-19T18:12:52Z",
+      "updatedAt": "2026-12-19T18:15:25Z",
+      "prs": []
+    },
+    {
+      "number": 420,
+      "title": "保管庫が編集された発言を知らせ直せるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/420",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T18:14:57Z",
       "prs": []
     },
     {
