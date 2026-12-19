@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:37:20.622Z",
-  "runNumber": "764",
+  "generatedAt": "2026-12-19T18:38:30.369Z",
+  "runNumber": "79",
   "issues": [
     {
       "number": 419,
@@ -45,7 +45,7 @@
               "state": "OPEN",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-19T18:36:34Z"
+              "updatedAt": "2026-12-19T18:38:27Z"
             }
           ]
         }
@@ -69,6 +69,20 @@
         "total": 0
       },
       "updatedAt": "2026-12-19T18:11:23Z",
+      "prs": []
+    },
+    {
+      "number": 426,
+      "title": "使用量を常に取れるようにしてほしい",
+      "url": "https://github.com/yuma-seno/hisho/issues/426",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T18:38:28Z",
       "prs": []
     },
     {
