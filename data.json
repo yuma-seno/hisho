@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:48:53.231Z",
-  "runNumber": "80",
+  "generatedAt": "2026-12-19T18:50:00.496Z",
+  "runNumber": "770",
   "issues": [
     {
       "number": 419,
@@ -108,12 +108,41 @@
           "url": "https://github.com/yuma-seno/hisho/issues/427",
           "state": "running",
           "parent": 426,
-          "children": [],
+          "children": [
+            {
+              "number": 432,
+              "title": "利用枠の取得を実行体の層に移し、会話なしで取れるようにする（口の移設と Codex・Antigravity）",
+              "url": "https://github.com/yuma-seno/hisho/issues/432",
+              "state": "open",
+              "parent": 427,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-19T18:49:16Z",
+              "prs": []
+            },
+            {
+              "number": 433,
+              "title": "Claude Code の利用枠を会話なしで取る（一時接続に session/new を挟む）",
+              "url": "https://github.com/yuma-seno/hisho/issues/433",
+              "state": "open",
+              "parent": 427,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-19T18:49:06Z",
+              "prs": []
+            }
+          ],
           "progress": {
             "done": 0,
-            "total": 0
+            "total": 2
           },
-          "updatedAt": "2026-12-19T18:47:44Z",
+          "updatedAt": "2026-12-19T18:49:59Z",
           "prs": []
         },
         {
@@ -127,16 +156,16 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-19T18:45:50Z",
+          "updatedAt": "2026-12-19T18:49:48Z",
           "prs": [
             {
               "number": 430,
               "title": "使用量: PC の左バーに実行体ごとの折りたためるまとまりを出す",
               "url": "https://github.com/yuma-seno/hisho/pull/430",
-              "state": "OPEN",
+              "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-19T18:48:26Z"
+              "updatedAt": "2026-12-19T18:49:47Z"
             }
           ]
         }
