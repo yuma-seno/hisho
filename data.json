@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T16:09:34.591Z",
-  "runNumber": "74",
+  "generatedAt": "2026-12-19T17:49:00.560Z",
+  "runNumber": "75",
   "issues": [
     {
       "number": 412,
@@ -16,6 +16,20 @@
         "total": 0
       },
       "updatedAt": "2026-12-19T15:13:05Z",
+      "prs": []
+    },
+    {
+      "number": 415,
+      "title": "Atomaton 動作確認（v0.45.10 入れ替え後）",
+      "url": "https://github.com/yuma-seno/hisho/issues/415",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T17:48:59Z",
       "prs": []
     },
     {
@@ -38,7 +52,7 @@
           "state": "OPEN",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-19T16:08:56Z"
+          "updatedAt": "2026-12-19T16:12:13Z"
         }
       ]
     },
