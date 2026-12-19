@@ -1155,3 +1155,9 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
 .chat-search mark { background: var(--warn-soft); color: var(--warn); font-weight: 600; border-radius: 3px; padding: 0 1px; }
 @media (max-width: 800px) { dialog.chat-search { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; } }
 @media (min-width: 801px) { .chat-search .cs-when { grid-template-columns: 1fr 6.4em auto 1fr 6.4em; } .chat-search .cs-to { grid-column: auto; } }
+.lim-fold { display: flex; flex-direction: column; gap: 5px; }
+.lim-fold > summary { cursor: pointer; list-style: none; color: var(--text-2); font-weight: 600; }
+.lim-fold > summary::before { content: "▸"; color: var(--muted); font-size: 11px; margin-right: 4px; display: inline-block; transition: transform .15s; }
+.lim-fold[open] > summary::before { transform: rotate(90deg); }
+.lim-fold > summary::-webkit-details-marker { display: none; }
+.lim-fold .lim-fold > summary { font-weight: 400; color: var(--muted); font-size: 12px; }
