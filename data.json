@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:16:20.391Z",
-  "runNumber": "252",
+  "generatedAt": "2026-12-19T18:17:48.530Z",
+  "runNumber": "78",
   "issues": [
     {
       "number": 412,
@@ -16,6 +16,20 @@
         "total": 0
       },
       "updatedAt": "2026-12-19T18:11:23Z",
+      "prs": []
+    },
+    {
+      "number": 420,
+      "title": "保管庫が編集された発言を知らせ直せるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/420",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T18:17:47Z",
       "prs": []
     },
     {
@@ -36,7 +50,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-19T18:16:05Z",
+          "updatedAt": "2026-12-19T18:17:19Z",
           "prs": []
         },
         {
@@ -59,20 +73,6 @@
         "total": 2
       },
       "updatedAt": "2026-12-19T18:16:19Z",
-      "prs": []
-    },
-    {
-      "number": 420,
-      "title": "保管庫が編集された発言を知らせ直せるようにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/420",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-19T18:14:57Z",
       "prs": []
     },
     {
