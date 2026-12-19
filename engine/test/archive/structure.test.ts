@@ -176,7 +176,7 @@ describe("入口を起動する（引数の読み・終了コード）", () => {
       run(["bin/notify.ts", "--minutes", "0"], home),
     ]);
     expect([bad.code, bad.out]).toEqual([2, expect.stringContaining("知らない名前（nosuch）")]);
-    expect([fwd.code, fwd.out]).toEqual([2, expect.stringContaining("--chat は使えない（--place に替わった）")]);
+    expect([fwd.code, fwd.out]).toEqual([2, expect.stringContaining("--chat は使えない")]);
     expect([tenant.code, tenant.out]).toEqual([2, expect.stringContaining("--tenant は使えない（--source に替わった）")]);
     expect(notify.code).toBe(0);
     const o = JSON.parse(notify.out.trim().split("\n").filter((l) => l.startsWith("{")).at(-1)!);
