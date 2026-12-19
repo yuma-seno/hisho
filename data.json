@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T17:50:57.123Z",
-  "runNumber": "75",
+  "generatedAt": "2026-12-19T17:51:56.953Z",
+  "runNumber": "76",
   "issues": [
     {
       "number": 412,
@@ -16,6 +16,20 @@
         "total": 0
       },
       "updatedAt": "2026-12-19T15:13:05Z",
+      "prs": []
+    },
+    {
+      "number": 417,
+      "title": "秘書：直しから手順（スキル）を立てる決まりを共通定義に入れる",
+      "url": "https://github.com/yuma-seno/hisho/issues/417",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T17:51:56Z",
       "prs": []
     },
     {
