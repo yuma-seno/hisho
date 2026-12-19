@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T19:21:24.537Z",
-  "runNumber": "784",
+  "generatedAt": "2026-12-19T19:22:52.721Z",
+  "runNumber": "81",
   "issues": [
     {
       "number": 419,
@@ -72,6 +72,20 @@
       "prs": []
     },
     {
+      "number": 434,
+      "title": "v0.45.11 入れ替え後の動作確認",
+      "url": "https://github.com/yuma-seno/hisho/issues/434",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T19:22:52Z",
+      "prs": []
+    },
+    {
       "number": 426,
       "title": "使用量を常に取れるようにしてほしい",
       "url": "https://github.com/yuma-seno/hisho/issues/426",
@@ -96,7 +110,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-19T19:21:23Z",
+              "updatedAt": "2026-12-19T19:21:48Z",
               "prs": []
             },
             {
@@ -287,20 +301,6 @@
           "updatedAt": "2026-12-19T18:07:41Z"
         }
       ]
-    },
-    {
-      "number": 434,
-      "title": "v0.45.11 入れ替え後の動作確認",
-      "url": "https://github.com/yuma-seno/hisho/issues/434",
-      "state": "open",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-19T19:20:35Z",
-      "prs": []
     },
     {
       "number": 429,
