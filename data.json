@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:17:56.849Z",
-  "runNumber": "754",
+  "generatedAt": "2026-12-19T18:19:01.947Z",
+  "runNumber": "755",
   "issues": [
     {
       "number": 412,
@@ -29,7 +29,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-19T18:17:47Z",
+      "updatedAt": "2026-12-19T18:19:01Z",
       "prs": []
     },
     {
@@ -39,20 +39,6 @@
       "state": "running",
       "parent": null,
       "children": [
-        {
-          "number": 422,
-          "title": "新着の知らせの行に「読む」に渡せる場所・時刻・ID を出し、文面（秘書・スキル・README）を読む道具に合わせる",
-          "url": "https://github.com/yuma-seno/hisho/issues/422",
-          "state": "running",
-          "parent": 419,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-19T18:17:55Z",
-          "prs": []
-        },
         {
           "number": 421,
           "title": "archive_search から place を外し、場所・時刻・ID を出す。読む道具 archive_read を足す（エンジン）",
@@ -64,7 +50,31 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-19T18:16:02Z",
+          "updatedAt": "2026-12-19T18:18:47Z",
+          "prs": [
+            {
+              "number": 423,
+              "title": "archive_search から place を外し、場所・時刻・ID を出す。archive_read を足す（試験先行・draft）",
+              "url": "https://github.com/yuma-seno/hisho/pull/423",
+              "state": "OPEN",
+              "draft": true,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-19T18:18:45Z"
+            }
+          ]
+        },
+        {
+          "number": 422,
+          "title": "新着の知らせの行に「読む」に渡せる場所・時刻・ID を出し、文面（秘書・スキル・README）を読む道具に合わせる",
+          "url": "https://github.com/yuma-seno/hisho/issues/422",
+          "state": "running",
+          "parent": 419,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-19T18:18:18Z",
           "prs": []
         }
       ],
@@ -100,58 +110,10 @@
       ]
     },
     {
-      "number": 413,
-      "title": "Atomaton 動作確認（全リポ入れ替え後）",
-      "url": "https://github.com/yuma-seno/hisho/issues/413",
-      "state": "done",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-19T17:55:10Z",
-      "prs": [
-        {
-          "number": 414,
-          "title": "README.md にリポジトリ名 hisho を追記（動作確認 #413）",
-          "url": "https://github.com/yuma-seno/hisho/pull/414",
-          "state": "CLOSED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-19T17:54:06Z"
-        }
-      ]
-    },
-    {
-      "number": 415,
-      "title": "Atomaton 動作確認（v0.45.10 入れ替え後）",
-      "url": "https://github.com/yuma-seno/hisho/issues/415",
-      "state": "done",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-19T17:54:42Z",
-      "prs": [
-        {
-          "number": 416,
-          "title": "README.md にリポジトリ名（hisho）を追記（動作確認 #415）",
-          "url": "https://github.com/yuma-seno/hisho/pull/416",
-          "state": "CLOSED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-19T17:54:01Z"
-        }
-      ]
-    },
-    {
       "number": 384,
       "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
       "url": "https://github.com/yuma-seno/hisho/issues/384",
-      "state": "done",
+      "state": "open",
       "parent": null,
       "children": [
         {
@@ -245,8 +207,56 @@
         "done": 4,
         "total": 4
       },
-      "updatedAt": "2026-12-18T19:11:34Z",
+      "updatedAt": "2026-12-19T18:18:50Z",
       "prs": []
+    },
+    {
+      "number": 413,
+      "title": "Atomaton 動作確認（全リポ入れ替え後）",
+      "url": "https://github.com/yuma-seno/hisho/issues/413",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T17:55:10Z",
+      "prs": [
+        {
+          "number": 414,
+          "title": "README.md にリポジトリ名 hisho を追記（動作確認 #413）",
+          "url": "https://github.com/yuma-seno/hisho/pull/414",
+          "state": "CLOSED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-19T17:54:06Z"
+        }
+      ]
+    },
+    {
+      "number": 415,
+      "title": "Atomaton 動作確認（v0.45.10 入れ替え後）",
+      "url": "https://github.com/yuma-seno/hisho/issues/415",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T17:54:42Z",
+      "prs": [
+        {
+          "number": 416,
+          "title": "README.md にリポジトリ名（hisho）を追記（動作確認 #415）",
+          "url": "https://github.com/yuma-seno/hisho/pull/416",
+          "state": "CLOSED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-19T17:54:01Z"
+        }
+      ]
     },
     {
       "number": 402,
