@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:03:07.750Z",
-  "runNumber": "751",
+  "generatedAt": "2026-12-19T18:04:38.044Z",
+  "runNumber": "251",
   "issues": [
     {
       "number": 412,
       "title": "Claude Codeでサブエージェントの実行が正しく表示されない",
       "url": "https://github.com/yuma-seno/hisho/issues/412",
-      "state": "needs",
+      "state": "running",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-19T15:13:05Z",
+      "updatedAt": "2026-12-19T18:04:37Z",
       "prs": []
     },
     {
