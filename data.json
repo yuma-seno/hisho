@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:19:13.287Z",
-  "runNumber": "756",
+  "generatedAt": "2026-12-19T18:19:30.763Z",
+  "runNumber": "753",
   "issues": [
     {
       "number": 412,
@@ -40,6 +40,30 @@
       "parent": null,
       "children": [
         {
+          "number": 421,
+          "title": "archive_search から place を外し、場所・時刻・ID を出す。読む道具 archive_read を足す（エンジン）",
+          "url": "https://github.com/yuma-seno/hisho/issues/421",
+          "state": "running",
+          "parent": 419,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-19T18:19:29Z",
+          "prs": [
+            {
+              "number": 423,
+              "title": "archive_search から place を外し、場所・時刻・ID を出す。archive_read を足す（試験先行・draft）",
+              "url": "https://github.com/yuma-seno/hisho/pull/423",
+              "state": "OPEN",
+              "draft": true,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-19T18:18:45Z"
+            }
+          ]
+        },
+        {
           "number": 422,
           "title": "新着の知らせの行に「読む」に渡せる場所・時刻・ID を出し、文面（秘書・スキル・README）を読む道具に合わせる",
           "url": "https://github.com/yuma-seno/hisho/issues/422",
@@ -52,30 +76,6 @@
           },
           "updatedAt": "2026-12-19T18:19:12Z",
           "prs": []
-        },
-        {
-          "number": 421,
-          "title": "archive_search から place を外し、場所・時刻・ID を出す。読む道具 archive_read を足す（エンジン）",
-          "url": "https://github.com/yuma-seno/hisho/issues/421",
-          "state": "running",
-          "parent": 419,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-19T18:18:47Z",
-          "prs": [
-            {
-              "number": 423,
-              "title": "archive_search から place を外し、場所・時刻・ID を出す。archive_read を足す（試験先行・draft）",
-              "url": "https://github.com/yuma-seno/hisho/pull/423",
-              "state": "OPEN",
-              "draft": true,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-19T18:18:45Z"
-            }
-          ]
         }
       ],
       "progress": {
