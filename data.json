@@ -1,9 +1,33 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:54:02.557Z",
-  "runNumber": "776",
+  "generatedAt": "2026-12-19T18:55:31.888Z",
+  "runNumber": "775",
   "issues": [
+    {
+      "number": 429,
+      "title": "しまったエージェントのフォルダが、最後のターンの記録で作り直される",
+      "url": "https://github.com/yuma-seno/hisho/issues/429",
+      "state": "needs",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T18:55:30Z",
+      "prs": [
+        {
+          "number": 431,
+          "title": "しまわれたエージェントのフォルダを、ターン終わりの記録で作り直さない (#429)",
+          "url": "https://github.com/yuma-seno/hisho/pull/431",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-19T18:53:47Z"
+        }
+      ]
+    },
     {
       "number": 419,
       "title": "保存庫の「探す」と「読む」を分ける",
@@ -72,30 +96,6 @@
       "prs": []
     },
     {
-      "number": 429,
-      "title": "しまったエージェントのフォルダが、最後のターンの記録で作り直される",
-      "url": "https://github.com/yuma-seno/hisho/issues/429",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-19T18:53:32Z",
-      "prs": [
-        {
-          "number": 431,
-          "title": "しまわれたエージェントのフォルダを、ターン終わりの記録で作り直さない (#429)",
-          "url": "https://github.com/yuma-seno/hisho/pull/431",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-19T18:53:47Z"
-        }
-      ]
-    },
-    {
       "number": 426,
       "title": "使用量を常に取れるようにしてほしい",
       "url": "https://github.com/yuma-seno/hisho/issues/426",
@@ -120,7 +120,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-19T18:54:01Z",
+              "updatedAt": "2026-12-19T18:55:20Z",
               "prs": []
             },
             {
