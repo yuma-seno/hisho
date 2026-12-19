@@ -30629,7 +30629,7 @@
   {
     "path": "sessions/issue-432/atomaton.json",
     "agent": "atomaton",
-    "messages": 71,
+    "messages": 73,
     "calls": 4,
     "failed": 0,
     "refused": 0,
@@ -30979,6 +30979,17 @@
         "seconds": 2,
         "ended_because": "completed",
         "messages": 71,
+        "compactions": 0,
+        "iterations": 1,
+        "server_calls": {},
+        "loop_recoveries": 0
+      },
+      {
+        "started": "2026-12-19T20:33:39Z",
+        "ended": "2026-12-19T20:33:42Z",
+        "seconds": 3,
+        "ended_because": "completed",
+        "messages": 73,
         "compactions": 0,
         "iterations": 1,
         "server_calls": {},
