@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:16:03.787Z",
-  "runNumber": "753",
+  "generatedAt": "2026-12-19T18:16:06.468Z",
+  "runNumber": "754",
   "issues": [
     {
       "number": 412,
@@ -26,6 +26,20 @@
       "parent": null,
       "children": [
         {
+          "number": 422,
+          "title": "新着の知らせの行に「読む」に渡せる場所・時刻・ID を出し、文面（秘書・スキル・README）を読む道具に合わせる",
+          "url": "https://github.com/yuma-seno/hisho/issues/422",
+          "state": "running",
+          "parent": 419,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-19T18:16:05Z",
+          "prs": []
+        },
+        {
           "number": 421,
           "title": "archive_search から place を外し、場所・時刻・ID を出す。読む道具 archive_read を足す（エンジン）",
           "url": "https://github.com/yuma-seno/hisho/issues/421",
@@ -37,20 +51,6 @@
             "total": 0
           },
           "updatedAt": "2026-12-19T18:16:02Z",
-          "prs": []
-        },
-        {
-          "number": 422,
-          "title": "新着の知らせの行に「読む」に渡せる場所・時刻・ID を出し、文面（秘書・スキル・README）を読む道具に合わせる",
-          "url": "https://github.com/yuma-seno/hisho/issues/422",
-          "state": "open",
-          "parent": 419,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-19T18:15:59Z",
           "prs": []
         }
       ],
