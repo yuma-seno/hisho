@@ -1,33 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T23:00:51.435Z",
-  "runNumber": "848",
+  "generatedAt": "2026-12-19T23:02:24.271Z",
   "issues": [
-    {
-      "number": 434,
-      "title": "v0.45.11 入れ替え後の動作確認",
-      "url": "https://github.com/yuma-seno/hisho/issues/434",
-      "state": "needs",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-19T19:32:31Z",
-      "prs": [
-        {
-          "number": 435,
-          "title": "README.md に リポジトリ名 hisho を 1 行追記（#434 動作確認）",
-          "url": "https://github.com/yuma-seno/hisho/pull/435",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-19T19:30:44Z"
-        }
-      ]
-    },
     {
       "number": 419,
       "title": "保存庫の「探す」と「読む」を分ける",
@@ -120,7 +95,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-19T23:00:50Z",
+              "updatedAt": "2026-12-19T23:02:24Z",
               "prs": []
             },
             {
@@ -284,7 +259,7 @@
           "state": "OPEN",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-19T18:30:33Z"
+          "updatedAt": "2026-12-19T23:01:54Z"
         }
       ]
     },
@@ -308,7 +283,31 @@
           "state": "OPEN",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-19T18:07:41Z"
+          "updatedAt": "2026-12-19T23:01:55Z"
+        }
+      ]
+    },
+    {
+      "number": 434,
+      "title": "v0.45.11 入れ替え後の動作確認",
+      "url": "https://github.com/yuma-seno/hisho/issues/434",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T23:02:08Z",
+      "prs": [
+        {
+          "number": 435,
+          "title": "README.md に リポジトリ名 hisho を 1 行追記（#434 動作確認）",
+          "url": "https://github.com/yuma-seno/hisho/pull/435",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-19T19:30:44Z"
         }
       ]
     },
