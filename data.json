@@ -1,9 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T23:08:51.373Z",
-  "runNumber": "854",
+  "generatedAt": "2026-12-19T23:09:18.233Z",
+  "runNumber": "853",
   "issues": [
+    {
+      "number": 436,
+      "title": ".github/atomaton/ が壊れていて、PR の CI が走らない（models.yaml 欠落・architect.md が読めない）",
+      "url": "https://github.com/yuma-seno/hisho/issues/436",
+      "state": "needs",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T23:09:17Z",
+      "prs": []
+    },
     {
       "number": 419,
       "title": "保存庫の「探す」と「読む」を分ける",
@@ -69,20 +83,6 @@
         "total": 0
       },
       "updatedAt": "2026-12-19T18:11:23Z",
-      "prs": []
-    },
-    {
-      "number": 436,
-      "title": ".github/atomaton/ が壊れていて、PR の CI が走らない（models.yaml 欠落・architect.md が読めない）",
-      "url": "https://github.com/yuma-seno/hisho/issues/436",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-19T23:08:37Z",
       "prs": []
     },
     {
