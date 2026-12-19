@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:39:52.407Z",
+  "generatedAt": "2026-12-19T18:41:58.724Z",
+  "runNumber": "767",
   "issues": [
     {
       "number": 419,
@@ -35,16 +36,16 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-19T18:19:29Z",
+          "updatedAt": "2026-12-19T18:41:24Z",
           "prs": [
             {
               "number": 423,
               "title": "archive_search から place を外し、場所・時刻・ID を出す。archive_read を足す（試験先行・draft）",
               "url": "https://github.com/yuma-seno/hisho/pull/423",
-              "state": "OPEN",
+              "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-19T18:39:49Z"
+              "updatedAt": "2026-12-19T18:41:43Z"
             }
           ]
         }
@@ -76,12 +77,41 @@
       "url": "https://github.com/yuma-seno/hisho/issues/426",
       "state": "running",
       "parent": null,
-      "children": [],
+      "children": [
+        {
+          "number": 427,
+          "title": "使用量: 会話がなくても、入っている実行体の利用枠を取る方法を決める",
+          "url": "https://github.com/yuma-seno/hisho/issues/427",
+          "state": "running",
+          "parent": 426,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-19T18:41:58Z",
+          "prs": []
+        },
+        {
+          "number": 428,
+          "title": "使用量: PC の左バーに、実行体（ツール）ごとの使用量を折りたためる形で出す",
+          "url": "https://github.com/yuma-seno/hisho/issues/428",
+          "state": "open",
+          "parent": 426,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-19T18:41:19Z",
+          "prs": []
+        }
+      ],
       "progress": {
         "done": 0,
-        "total": 0
+        "total": 2
       },
-      "updatedAt": "2026-12-19T18:38:28Z",
+      "updatedAt": "2026-12-19T18:41:21Z",
       "prs": []
     },
     {
