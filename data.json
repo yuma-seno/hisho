@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:11:24.869Z",
-  "runNumber": "752",
+  "generatedAt": "2026-12-19T18:12:53.553Z",
+  "runNumber": "252",
   "issues": [
     {
       "number": 412,
@@ -16,6 +16,20 @@
         "total": 0
       },
       "updatedAt": "2026-12-19T18:11:23Z",
+      "prs": []
+    },
+    {
+      "number": 419,
+      "title": "保存庫の「探す」と「読む」を分ける",
+      "url": "https://github.com/yuma-seno/hisho/issues/419",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T18:12:52Z",
       "prs": []
     },
     {
