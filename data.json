@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:42:16.889Z",
-  "runNumber": "769",
+  "generatedAt": "2026-12-19T18:42:19.271Z",
+  "runNumber": "768",
   "issues": [
     {
       "number": 419,
@@ -79,6 +79,20 @@
       "parent": null,
       "children": [
         {
+          "number": 428,
+          "title": "使用量: PC の左バーに、実行体（ツール）ごとの使用量を折りたためる形で出す",
+          "url": "https://github.com/yuma-seno/hisho/issues/428",
+          "state": "running",
+          "parent": 426,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-19T18:42:18Z",
+          "prs": []
+        },
+        {
           "number": 427,
           "title": "使用量: 会話がなくても、入っている実行体の利用枠を取る方法を決める",
           "url": "https://github.com/yuma-seno/hisho/issues/427",
@@ -90,20 +104,6 @@
             "total": 0
           },
           "updatedAt": "2026-12-19T18:41:58Z",
-          "prs": []
-        },
-        {
-          "number": 428,
-          "title": "使用量: PC の左バーに、実行体（ツール）ごとの使用量を折りたためる形で出す",
-          "url": "https://github.com/yuma-seno/hisho/issues/428",
-          "state": "open",
-          "parent": 426,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-19T18:42:09Z",
           "prs": []
         }
       ],
