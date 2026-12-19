@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T19:28:01.314Z",
-  "runNumber": "787",
+  "generatedAt": "2026-12-19T19:29:29.632Z",
+  "runNumber": "786",
   "issues": [
     {
       "number": 419,
@@ -88,10 +88,10 @@
           "number": 435,
           "title": "README.md に リポジトリ名 hisho を 1 行追記（#434 動作確認）",
           "url": "https://github.com/yuma-seno/hisho/pull/435",
-          "state": "OPEN",
+          "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-19T19:27:58Z"
+          "updatedAt": "2026-12-19T19:29:28Z"
         }
       ]
     },
@@ -120,7 +120,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-19T19:27:48Z",
+              "updatedAt": "2026-12-19T19:29:28Z",
               "prs": []
             },
             {
