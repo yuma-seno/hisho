@@ -1,8 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-18T19:11:34.370Z",
+  "generatedAt": "2026-12-19T15:12:40.831Z",
+  "runNumber": "73",
   "issues": [
+    {
+      "number": 412,
+      "title": "Claude Codeでサブエージェントの実行が正しく表示されない",
+      "url": "https://github.com/yuma-seno/hisho/issues/412",
+      "state": "needs",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T15:12:39Z",
+      "prs": []
+    },
     {
       "number": 384,
       "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
