@@ -29,6 +29,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
   const logs: string[] = [];
   const reminds: [string, unknown][] = []; // リマインドの口に渡ってきた呼び出し
   const searched: string[][] = []; // 保存庫の検索の口に渡ってきた引数
+  const readArgs: string[][] = []; // 保存庫を読む口に渡ってきた引数
   let changed = 0;
   const asked = { n: 0 }; // chat_post が「読んでいない書き込み」を聞いた回数
   const ctx: ToolContext = {
@@ -48,7 +49,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
       offdayAdd: (date, why) => (reminds.push(["offdayAdd", { date, why }]), "休みにした"),
       offdayRm: (date) => (reminds.push(["offdayRm", { date }]), "外した"),
     },
-    archive: { available: () => o.archive ?? true, search: async (argv) => (searched.push(argv), "検索の結果") },
+    archive: { available: () => o.archive ?? true, search: async (argv) => (searched.push(argv), "検索の結果"), read: async (argv) => (readArgs.push(argv), "前後の発言") },
     takeUnseenChat: () => (asked.n++, o.unseen?.() ?? []),
     notifier: { notify: async (x, when) => (sent.push({ n: x, when }), { sent: 1, failed: 0 }) },
     work: () => state,
@@ -60,7 +61,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
     log: (s) => void logs.push(s),
   };
   const tools = Object.fromEntries(toolsFor(ctx, agent === "secretary").map((t) => [t.name, t]));
-  return { ctx, desk, dir, ws, state, sent, relayed, logs, reminds, searched, tools, asked, changed: () => changed };
+  return { ctx, desk, dir, ws, state, sent, relayed, logs, reminds, searched, readArgs, tools, asked, changed: () => changed };
 }
 const WHY = { summary: "要約", detail: "詳細" };
 
@@ -77,7 +78,7 @@ describe("道具の定義", () => {
     expect(Object.keys(tools).sort()).toEqual([...TOOL_NAMES].sort());
   });
   test("秘書でない会話にも、send・list_agents はある（机の道具は秘書だけ）", () => {
-    expect(Object.keys(ctxOf("dev").tools).sort()).toEqual(["archive_search", "list_agents", "remind_add", "remind_list", "remind_rm", "send"]);
+    expect(Object.keys(ctxOf("dev").tools).sort()).toEqual(["archive_read", "archive_search", "list_agents", "remind_add", "remind_list", "remind_rm", "send"]);
   });
   test("入力が形に合わなければ isError で断る（処理は走らない）", async () => {
     const { tools, relayed } = ctxOf();
@@ -801,17 +802,38 @@ describe("リマインドと休みの日の道具（誰が呼べるか）", () =
     await call(sec.tools, "remind_rm", { id: "r3" });
     expect(sec.reminds).toEqual([["rm", { id: "r3", to: undefined }]]);
   });
+  test("archive_search の入力に place は無い（place だけの引き方は道具に残らない）。archive_read は place が必須", () => {
+    const { tools } = ctxOf("dev");
+    expect(Object.keys((tools.archive_search!.input as z.ZodObject<any>).shape)).toEqual(["terms", "re", "source", "from", "since", "until", "limit"]);
+    expect(tools.archive_search!.description).not.toContain("place");
+    expect(Object.keys((tools.archive_read!.input as z.ZodObject<any>).shape)).toEqual(["place", "source", "at", "id", "count"]);
+  });
+  test("archive_read：入力を hisho archive read の引数にして渡し、結果をそのまま返す。起点（at か id）が 1 つでなければ断る。件数は 1〜50", async () => {
+    const { tools, readArgs } = ctxOf("secretary");
+    expect(await call(tools, "archive_read", { place: "P1", source: "s1", id: "m3", count: 5 })).toEqual({ text: "前後の発言" });
+    expect(await call(tools, "archive_read", { place: "P1", at: "2026-11-20 06:00" })).toEqual({ text: "前後の発言" });
+    expect(readArgs).toEqual([["--place", "P1", "--source", "s1", "--id", "m3", "--count", "5"], ["--place", "P1", "--at", "2026-11-20 06:00"]]);
+    for (const bad of [{ place: "P1" }, { place: "P1", id: "m3", at: "2026-11-20 06:00" }, { place: "P1", id: "m3", count: 0 }, { place: "P1", id: "m3", count: 51 }, { id: "m3" }])
+      expect((await call(tools, "archive_read", bad)).isError).toBe(true);
+    expect(readArgs.length).toBe(2);
+  });
+  test("archive_read：口が投げた理由は isError で返る", async () => {
+    const { tools, ctx } = ctxOf("dev");
+    ctx.archive.read = async () => { throw new Error("時間切れ"); };
+    expect(await call(tools, "archive_read", { place: "P1", id: "m3" })).toEqual({ text: "時間切れ", isError: true });
+  });
   test("archive_search は全員に出るが、保存庫の設定が無い PC（available が false）では出ない", () => {
     expect(Object.keys(ctxOf("dev").tools)).toContain("archive_search");
     expect(Object.keys(ctxOf("secretary").tools)).toContain("archive_search");
-    for (const a of ["dev", "secretary"]) expect(Object.keys(ctxOf(a, { archive: false }).tools)).not.toContain("archive_search");
+    expect(Object.keys(ctxOf("dev").tools)).toContain("archive_read");
+    for (const a of ["dev", "secretary"]) for (const t of ["archive_search", "archive_read"]) expect(Object.keys(ctxOf(a, { archive: false }).tools)).not.toContain(t);
     expect(Object.keys(ctxOf("dev", { archive: false }).tools).sort()).toEqual(["list_agents", "remind_add", "remind_list", "remind_rm", "send"]);
   });
   test("archive_search：入力を hisho archive search の引数にして渡し、結果をそのまま返す。「--」で始まる語は断る", async () => {
     const { tools, searched } = ctxOf("dev");
-    const r = await call(tools, "archive_search", { terms: "見積り  確認", place: "P1", from: "山田", since: "2026-11-01", limit: 5 });
+    const r = await call(tools, "archive_search", { terms: "見積り  確認", place: "P1", from: "山田", since: "2026-11-01", limit: 5 }); // place は入力に無いので渡らない
     expect(r).toEqual({ text: "検索の結果" });
-    expect(searched).toEqual([["見積り", "確認", "--place", "P1", "--from", "山田", "--since", "2026-11-01", "--limit", "5"]]);
+    expect(searched).toEqual([["見積り", "確認", "--from", "山田", "--since", "2026-11-01", "--limit", "5"]]);
     const bad = await call(tools, "archive_search", { terms: "--json" });
     expect(bad.isError).toBe(true);
     expect(searched.length).toBe(1);
