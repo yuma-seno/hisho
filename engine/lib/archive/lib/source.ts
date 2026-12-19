@@ -34,6 +34,7 @@ export type NewsItem = {
   ref: string; // 知らせの行の「検索用の ID」
   rowid?: number; // messages の rowid（画像の ID の元。新着の位置でもある）
   fetchedAt?: number; // 保存庫に入れた時刻（まとめを出す区切り・取り戻しの判定に使う）
+  edited?: number; // 編集の知らせ直しのとき、編集された時刻（edited_ms）。あれば行に編集の印が付く
   images?: number; // 発言の画像の枚数（Source.images で raw から数えたもの。なければ 0）
 };
 

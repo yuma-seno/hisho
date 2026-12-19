@@ -6,7 +6,7 @@ import { health, type HealthSource } from "./health.ts";
 import { imageField } from "./image.ts";
 import type { Pos } from "./inbox-proto.ts";
 import { DB_MARKER_KEY } from "./db.ts";
-import { maxRowid, newsAfter, type NewsSource } from "./news.ts";
+import { editsAfter, maxEditSeq, maxRowid, newsAfter, type NewsSource } from "./news.ts";
 import type { ItemStore, NewsItem, Source } from "./source.ts";
 import { appendEvent, readEvents, type AlertEvent } from "./state.ts";
 
@@ -61,8 +61,8 @@ const head = (s: string, n: number) => {
 
 // 1 件 1 行：印｜読む先の名前｜場所の名前｜送り主｜時刻（JST。now を渡すと「（知らせまで N 秒）」を添える）｜本文の頭 150 字｜リンク｜検索用の ID［｜画像 N 枚：ID …］（画像があるときだけ末尾に付く。image.ts で開く）
 export function noticeLine(cx: NotifyCtx, it: NewsItem, urgent: boolean, now?: number): string {
-  return [urgent ? (urgentWhy(cx, it) ?? "すぐ") : "まとめ", srcOf(cx, it.source)?.label ?? it.source, it.placeName, it.sender || "（送り主不明）", jst(it.arrival) + (now === undefined ? "" : `（知らせまで ${Math.max(0, Math.round((now - it.arrival) / 1000))} 秒）`),
-    head(it.text, 150), it.url, it.ref].join("｜") + imageField(it.rowid, it.images);
+  return [urgent ? (urgentWhy(cx, it) ?? "すぐ") : "まとめ", srcOf(cx, it.source)?.label ?? it.source, it.placeName, it.sender || "（送り主不明）", jst(it.arrival) + (now === undefined ? "" : `（知らせまで ${Math.max(0, Math.round((now - (it.edited ?? it.arrival)) / 1000))} 秒）`),
+    (it.edited === undefined ? "" : `（編集 ${jst(it.edited)}）`) + head(it.text, 150), it.url, it.ref].join("｜") + imageField(it.rowid, it.images);
 }
 
 // 止まっていた間の新着のまとめ：読む先ごとの件数と範囲
@@ -119,18 +119,19 @@ export function initialRowid(db: ItemStore, old: OldState, now: number): number 
   return first ? Number(first.rowid) - 1 : maxRowid(db);
 }
 
-export type ResolveIn = { after?: number; marker?: string; events?: number; downSince?: number; down?: boolean };
+export type ResolveIn = { after?: number; edit?: number; marker?: string; events?: number; downSince?: number; down?: boolean };
 export type ResolveEnv = { old: OldState; acked: number; collectorDown: boolean };
 // 子へ渡された位置を、今の DB に合わせて確かめる。note：出すべき一言（DB が作り直されていた）
 export function resolvePos(db: ItemStore, a: ResolveIn, now: number, env: ResolveEnv): { pos: Pos; note: string | null } {
   const marker = dbMarker(db);
   const max = maxRowid(db);
+  const maxEdit = maxEditSeq(db); // 編集の位置が無い・DB が作り直されたときはここから（過去の編集をまとめて知らせ直さない）
   if (a.after === undefined || a.marker === undefined)
-    return { pos: { rowid: initialRowid(db, env.old, now), marker: marker ?? "", events: env.acked, downSince: 0, collectorDown: env.collectorDown }, note: null };
-  const pos: Pos = { rowid: a.after, marker: a.marker, events: a.events ?? 0, downSince: a.downSince ?? 0, collectorDown: a.down ?? false };
+    return { pos: { rowid: initialRowid(db, env.old, now), edit: maxEdit, marker: marker ?? "", events: env.acked, downSince: 0, collectorDown: env.collectorDown }, note: null };
+  const pos: Pos = { rowid: a.after, edit: Math.min(a.edit ?? maxEdit, maxEdit), marker: a.marker, events: a.events ?? 0, downSince: a.downSince ?? 0, collectorDown: a.down ?? false };
   // 印のない古い DB（まだ収集役が印を書いていない）は比べない。書かれたら、その印を取り入れる
   if (marker !== null && pos.marker !== "" && pos.marker !== marker)
-    return { pos: { ...pos, rowid: max, marker }, note: "保存庫の DB が作り直されていた（印が違う）。新着は今の位置から数える。前の DB にあった分の知らせは出ない" };
+    return { pos: { ...pos, rowid: max, edit: maxEdit, marker }, note: "保存庫の DB が作り直されていた（印が違う）。新着は今の位置から数える。前の DB にあった分の知らせは出ない" };
   if (marker !== null) pos.marker = marker;
   if (pos.rowid > max) pos.rowid = max;
   return { pos, note: null };
@@ -147,11 +148,15 @@ export function stepNotify(run: NotifyRun, pos: Pos, w: Watch, now: number, o: S
   const { cx, db } = run;
   watchCollector(cx, w, now, o.health);
   const upto = maxRowid(db);
-  const items = cx.sources.flatMap((s) => newsAfter(db, s, pos.rowid, upto)).sort((a, b) => (a.rowid ?? 0) - (b.rowid ?? 0));
+  const uptoEdit = maxEditSeq(db);
+  const fresh = cx.sources.flatMap((s) => newsAfter(db, s, pos.rowid, upto));
+  // 知らせ済み（rowid が位置以下）の発言の編集。知らせ前の発言は新着として出る
+  const edits = cx.sources.flatMap((s) => editsAfter(db, s, pos.edit ?? 0, uptoEdit)).filter((it) => (it.rowid ?? 0) <= pos.rowid);
+  const items = [...fresh, ...edits].sort((a, b) => (a.rowid ?? 0) - (b.rowid ?? 0));
   const urgent = items.filter((it) => urgentWhy(cx, it));
   const rest = items.filter((it) => !urgentWhy(cx, it));
   const watchPos = { downSince: w.downSince, collectorDown: w.collectorDown };
-  const idle: Pos = { ...pos, ...watchPos, rowid: items.length ? (items[0].rowid ?? 1) - 1 : Math.max(pos.rowid, upto) };
+  const idle: Pos = { ...pos, ...watchPos, rowid: fresh.length ? (fresh[0].rowid ?? 1) - 1 : Math.max(pos.rowid, upto), edit: edits.length ? (pos.edit ?? 0) : uptoEdit };
   const send = urgent.length > 0 || batchDue(rest, now, o.isWork);
   const ev = takeEvents(cx, pos.events);
   if (!send && !ev.lines.length) return { out: null, idle };
@@ -168,6 +173,6 @@ export function stepNotify(run: NotifyRun, pos: Pos, w: Watch, now: number, o: S
   const n = send ? `すぐ ${urgent.length}・まとめ ${rest.length}` : "新着なし";
   const text = [`保存庫の知らせ：${n}・異常 ${ev.lines.length}`, ...ev.lines, ...lines].join("\n");
   // 次の位置：行を出したときだけ rowid を進める（まとめ待ちを残して進めない）。events は出した分だけ
-  const next: Pos = { ...pos, ...watchPos, events: ev.total, rowid: send ? upto : idle.rowid };
+  const next: Pos = { ...pos, ...watchPos, events: ev.total, rowid: send ? upto : idle.rowid, edit: send ? uptoEdit : idle.edit };
   return { out: { text, next }, idle };
 }
