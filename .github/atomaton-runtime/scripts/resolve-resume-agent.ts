@@ -4,7 +4,77 @@
 // src/entrypoints/machinery/resolve-resume-agent.ts
 import { parseArgs } from "util";
 
+// src/domain/delivery/api-usage.ts
+var VALUE_FLAGS = new Set([
+  "-X",
+  "--method",
+  "-f",
+  "--raw-field",
+  "-F",
+  "--field",
+  "-H",
+  "--header",
+  "-q",
+  "--jq",
+  "-t",
+  "--template",
+  "--input",
+  "-R",
+  "--repo",
+  "--cache",
+  "--hostname"
+]);
+function endpointKey(args) {
+  const positional = [];
+  for (let i = 0;i < args.length; i++) {
+    const arg = args[i];
+    if (arg.startsWith("-")) {
+      if (VALUE_FLAGS.has(arg))
+        i++;
+      continue;
+    }
+    positional.push(arg);
+  }
+  if (positional[0] !== "api")
+    return positional.slice(0, 2).join(" ") || "(none)";
+  const path = (positional[1] ?? "(none)").split(/[?#]/)[0].replace(/^\//, "");
+  return `api ${path.replace(/^repos\/[^/]+\/[^/]+/, "repos/:repo").replace(/\/\d+(?=\/|$)/g, "/:n")}`;
+}
+
+class CallCounter {
+  counts = new Map;
+  record(args) {
+    const key = endpointKey(args);
+    this.counts.set(key, (this.counts.get(key) ?? 0) + 1);
+  }
+  get total() {
+    let sum = 0;
+    for (const n of this.counts.values())
+      sum += n;
+    return sum;
+  }
+  summary() {
+    if (this.total === 0)
+      return "";
+    const rows = [...this.counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    return `[gh-calls] total=${this.total} ${rows.map(([key, n]) => `${key}=${n}`).join(" ")}`;
+  }
+}
+
 // src/adapters/github/gh.ts
+var calls = new CallCounter;
+var exitHookRegistered = false;
+function countCall(args) {
+  if (!exitHookRegistered) {
+    exitHookRegistered = true;
+    process.on("exit", () => {
+      const line = calls.summary();
+      if (line !== "")
+        console.error(line);
+    });
+  }
+  calls.record(args);
+}
 function run(cmd, env) {
   const proc = Bun.spawnSync({
     cmd,
@@ -36,6 +106,7 @@ function refuseDispatch(args) {
 }
 function runGh(args, env) {
   refuseDispatch(args);
+  countCall(args);
   return run([...ghCommand(), ...args], env);
 }
 function ghRead(...args) {
@@ -303,6 +374,7 @@ var WAITING_ISSUE_TAG = numericTag("waiting-issue");
 var RESUMED_BY_TAG = numericTag("resumed-by");
 var NOTIFY_TAG = stringTag("notify", LOGIN_PATTERN);
 var ORIGIN_AGENT_TAG = stringTag("origin-agent", AGENT_NAME_PATTERN);
+var UPDATE_REPAIR_TAG = stringTag("update-repair", "requested");
 var DISPATCH_TAG = stringTag("dispatch", AGENT_NAME_PATTERN);
 var DISPATCHED_BY_TAG = stringTag("dispatched-by", AGENT_NAME_PATTERN);
 var DISPATCHES_TAG = makeTag("dispatches", String.raw`\d+|self`, (raw) => raw === "self" ? { kind: "self" } : Number(raw) === 0 ? { kind: "body" } : { kind: "comment", id: Number(raw) }, (value) => value.kind === "self" ? "self" : value.kind === "body" ? "0" : String(value.id));
@@ -313,6 +385,7 @@ var REPORT_HEAD_TAG = stringTag("report-head", "[0-9a-f]{7,40}");
 var CHANGED_TAG = stringTag("changed", "yes|no");
 var LLM_CONTEXT_TAG = stringTag("llm-context", "include|exclude");
 var AGGREGATED_TAG = numericTag("aggregated");
+var LINK_INVALIDATED_TAG = stringTag("link-invalidated", "[A-Za-z0-9_:@.+-]+");
 var SUB_RESULT_TAG = numericTag("sub-result");
 var HOLD_TAG = makeCompoundTag("hold", String.raw`validation(?: head=(\S+))?(?: ask=(\d+) run=(\d+))?`, (match) => {
   const head = match[1];
@@ -352,6 +425,36 @@ function stripTags(text) {
 function proseOnly(text) {
   return fenceSegments(text).map((segment) => segment.code ? `
 ` : segment.text).join("");
+}
+
+// src/domain/work/author-membership.ts
+var WRITE_PERMISSIONS = ["admin", "write"];
+function permissionAllowsWrite(permission) {
+  if (typeof permission !== "string")
+    return false;
+  return WRITE_PERMISSIONS.includes(permission.trim().toLowerCase());
+}
+
+// src/adapters/github/author-can-write.ts
+var LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\[bot\])?$/;
+var answered = new Map;
+function authorCanWrite(repo, login) {
+  if (!repo || !login || !LOGIN.test(login))
+    return false;
+  const key = `${repo}/${login.toLowerCase()}`;
+  const known = answered.get(key);
+  if (known !== undefined)
+    return known;
+  const { code, stdout, stderr } = ghRead("api", `repos/${repo}/collaborators/${login}/permission`, "--jq", ".permission");
+  if (code !== 0) {
+    if (/HTTP 404/.test(`${stderr}
+${stdout}`))
+      answered.set(key, false);
+    return false;
+  }
+  const can = permissionAllowsWrite(stdout);
+  answered.set(key, can);
+  return can;
 }
 
 // src/domain/work/control-commands.ts
@@ -416,6 +519,52 @@ var FENCED_NAME_RE = new RegExp("^`\\/(" + AGENT_NAME_PATTERN + ")`(.*)$");
 // src/domain/work/run-report.ts
 var DIED = new Set(["failure", "cancelled", "timed_out", "startup_failure", "stale"]);
 
+// src/domain/work/actor.ts
+function actorFrom(declaresMachinery) {
+  return declaresMachinery ? "machinery" : "person";
+}
+
+// src/adapters/github/actor.ts
+function actorOfUserType(type) {
+  return actorFrom((type ?? "").trim().toLowerCase() === "bot");
+}
+
+// src/adapters/github/link-history.ts
+var LINK_EVENT_TYPES = "PARENT_ISSUE_ADDED_EVENT, PARENT_ISSUE_REMOVED_EVENT, SUB_ISSUE_ADDED_EVENT, SUB_ISSUE_REMOVED_EVENT";
+var PAGE_INFO = "pageInfo { hasNextPage endCursor }";
+var EVENT_NODES = `nodes {
+  __typename
+  ... on ParentIssueAddedEvent { id createdAt actor { __typename login } parent { number } }
+  ... on ParentIssueRemovedEvent { id createdAt actor { __typename login } parent { number } }
+  ... on SubIssueAddedEvent { createdAt actor { __typename login } subIssue { number } }
+  ... on SubIssueRemovedEvent { createdAt actor { __typename login } subIssue { number } }
+}`;
+var COMMENT_NODES = "nodes { createdAt body author { __typename login } }";
+var FIRST_PAGES = `
+fragment History on IssueOrPullRequest {
+  __typename
+  ... on Issue {
+    number title state stateReason
+    labels(first: $labelLimit) { nodes { name } }
+    linkEvents: timelineItems(first: $limit, itemTypes: [${LINK_EVENT_TYPES}]) { ${PAGE_INFO} ${EVENT_NODES} }
+    comments(first: $limit) { ${PAGE_INFO} ${COMMENT_NODES} }
+  }
+}`;
+var MORE_EVENTS = `
+query($owner:String!, $name:String!, $number:Int!, $limit:Int!, $after:String!) {
+  repository(owner:$owner, name:$name) {
+    issue(number:$number) {
+      linkEvents: timelineItems(first: $limit, after: $after, itemTypes: [${LINK_EVENT_TYPES}]) { ${PAGE_INFO} ${EVENT_NODES} }
+    }
+  }
+}`;
+var MORE_COMMENTS = `
+query($owner:String!, $name:String!, $number:Int!, $limit:Int!, $after:String!) {
+  repository(owner:$owner, name:$name) {
+    issue(number:$number) { comments(first: $limit, after: $after) { ${PAGE_INFO} ${COMMENT_NODES} } }
+  }
+}`;
+
 // src/domain/delivery/merge-readiness.ts
 var HEAD_WILL_CHANGE = new Set([
   "not-open",
@@ -435,6 +584,7 @@ var USER_ROOT = ".github/atomaton";
 var RUNTIME_ROOT = ".github/atomaton-runtime";
 var CONFIG_FILE = `${USER_ROOT}/config.yaml`;
 var MODELS_FILE = `${USER_ROOT}/models.yaml`;
+var SHIPPED_MODELS_FILE = `${RUNTIME_ROOT}/models.yaml`;
 var AGENT_DEFINITIONS_DIR = `${USER_ROOT}/agent-definitions`;
 var PROMPT_TEMPLATE = `${USER_ROOT}/prompt-template.md`;
 var SKILLS_DIR = `${USER_ROOT}/skills`;
@@ -490,7 +640,6 @@ var AGENT_ENV_NAMES = [
   "PIP_CACHE_DIR",
   "CARGO_HOME",
   "OPENAI_BASE_URL",
-  "ATOMA_PROVIDER",
   "ATOMA_CLAUDE_BIN",
   "ATOMA_CLAUDE_ACP_BIN",
   "ATOMA_ANTIGRAVITY_BIN",
@@ -503,7 +652,7 @@ var RUN_STEP_NAMES = [
   "ORCAROUTER_BASE_URL",
   "ANTHROPIC_BASE_URL",
   "COPILOT_BASE_URL",
-  "ATOMA_PROVIDER_IN",
+  "ATOMA_PROVIDER",
   "OPENAI_BASE_URL_IN",
   "ATOMA_CLAUDE_BIN_IN",
   "ATOMA_CLAUDE_ACP_BIN_IN",
@@ -712,6 +861,7 @@ var CONFIG_SCHEMA = {
       }
     },
     patrol: { children: { mode: null } },
+    api_quota: { children: { defer_below: null } },
     agents: { children: { on_config_finding: null, on_agent_issue: null } },
     tools: {
       children: {
@@ -760,24 +910,6 @@ var DEPLOYED_CONFIG_DECLARATION = configDeclaration();
 
 // src/domain/work/addressee.ts
 var resolvedAgainstRoster = Symbol("atomaton.addressee");
-
-// src/domain/work/actor.ts
-function actorFrom(declaresMachinery) {
-  return declaresMachinery ? "machinery" : "person";
-}
-
-// src/adapters/github/actor.ts
-function actorOfUserType(type) {
-  return actorFrom((type ?? "").trim().toLowerCase() === "bot");
-}
-
-// src/domain/work/author-membership.ts
-var MEMBER_ASSOCIATIONS = ["OWNER", "MEMBER", "COLLABORATOR"];
-function isMemberAssociation(value) {
-  if (typeof value !== "string")
-    return false;
-  return MEMBER_ASSOCIATIONS.includes(value.trim().toUpperCase());
-}
 
 // src/adapters/github/thread.ts
 function claimOf(body) {
@@ -830,7 +962,7 @@ function shapeComment(comment) {
     body: isHuman ? withoutTags(body) : body,
     isHuman,
     quoted: !isHuman && isQuotation(body),
-    authorIsMember: isMemberAssociation(comment.author_association),
+    authorLogin: comment.user?.login,
     at: comment.created_at
   };
 }
@@ -847,19 +979,20 @@ function listComments(repo, number) {
 }
 
 // src/adapters/github/agent-on-issue.ts
-function agentNamedBy(entry) {
+function agentNamedBy(entry, canWrite) {
   if (entry.quoted === true)
     return "";
   const reported = entry.isHuman ? undefined : AGENT_TAG.readProse(entry.body);
   if (reported !== undefined)
     return reported;
-  if (entry.isHuman && entry.authorIsMember !== true)
+  const agent = parseCommentCommand(proseOnly(entry.body)).agent;
+  if (agent !== "" && entry.isHuman && !canWrite(entry.authorLogin))
     return "";
-  return parseCommentCommand(proseOnly(entry.body)).agent;
+  return agent;
 }
-function mostRecentAgent(comments) {
+function mostRecentAgent(comments, canWrite) {
   for (let i = comments.length - 1;i >= 0; i--) {
-    const named = agentNamedBy(shapeComment(comments[i]));
+    const named = agentNamedBy(shapeComment(comments[i]), canWrite);
     if (named !== "")
       return named;
   }
@@ -867,7 +1000,7 @@ function mostRecentAgent(comments) {
 }
 function mostRecentAgentOn(repo, number) {
   try {
-    return mostRecentAgent(listComments(repo, number));
+    return mostRecentAgent(listComments(repo, number), (login) => authorCanWrite(repo, login));
   } catch {
     return "";
   }
@@ -930,7 +1063,7 @@ function main() {
 }
 function resumeTarget(repo, number) {
   try {
-    return { readable: true, agent: mostRecentAgent(listComments(repo, number)) };
+    return { readable: true, agent: mostRecentAgent(listComments(repo, number), (login) => authorCanWrite(repo, login)) };
   } catch (error) {
     const reason = error instanceof Error ? error.message : error;
     return { readable: false, problem: `could not read the thread on #${number}: ${reason}` };
