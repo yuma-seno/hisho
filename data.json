@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T19:19:50.279Z",
+  "generatedAt": "2026-12-19T19:21:24.537Z",
   "runNumber": "784",
   "issues": [
     {
@@ -96,7 +96,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-19T19:19:49Z",
+              "updatedAt": "2026-12-19T19:21:23Z",
               "prs": []
             },
             {
@@ -287,6 +287,20 @@
           "updatedAt": "2026-12-19T18:07:41Z"
         }
       ]
+    },
+    {
+      "number": 434,
+      "title": "v0.45.11 入れ替え後の動作確認",
+      "url": "https://github.com/yuma-seno/hisho/issues/434",
+      "state": "open",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T19:20:35Z",
+      "prs": []
     },
     {
       "number": 429,
