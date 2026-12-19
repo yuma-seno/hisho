@@ -3,6 +3,7 @@
 // session/update の共通トランスクリプト書き出し・サブエージェント表示（tasks）・許可カード・使用量/利用枠を 1 か所で担う。
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { appendEntry, createTranscriptOps, transcriptIn } from "../core/transcript.ts";
 import type {
@@ -346,6 +347,14 @@ export class AcpSession implements RuntimeSession {
     return transcriptIn(this.spec.agentHome, this.sessionId);
   }
 
+  // 会話の記録を 1 行足す。エージェントのフォルダがしまわれて移ったあとは書かない：appendEntry は親を作るので、
+  // 書くとフォルダが agents/<名前>/transcripts/ から作り直され、session.json も続けて書かれてしまう（ターンの最後の返事が来るのは、send で返した後）。
+  // 移った後の最後の 1 行は捨てる（しまった先の記録は、移す時点までのもの）
+  private appendTranscript(entry: Parameters<typeof appendEntry>[1]) {
+    if (!existsSync(this.spec.agentHome)) return;
+    appendEntry(this.transcriptFile(), entry);
+  }
+
   private flushAssistant() {
     if (!this.textBuf.trim()) {
       this.textBuf = "";
@@ -353,7 +362,7 @@ export class AcpSession implements RuntimeSession {
       return;
     }
     const id = this.textId || randomUUID();
-    appendEntry(this.transcriptFile(), { k: "a", id, ts: new Date().toISOString(), text: this.textBuf });
+    this.appendTranscript({ k: "a", id, ts: new Date().toISOString(), text: this.textBuf });
     this.textBuf = "";
     this.textId = "";
     this.emit({ t: "transcript" });
@@ -368,7 +377,7 @@ export class AcpSession implements RuntimeSession {
     const inputObj = st.rawInput;
     if (SUBAGENT_TOOLS.has(short) && inputObj) return this.flushSubagentRequest(st, inputObj);
     const isSend = short === "send" && inputObj && typeof inputObj.to === "string";
-    appendEntry(this.transcriptFile(), {
+    this.appendTranscript({
       k: "t",
       id: st.id,
       ts: new Date().toISOString(),
@@ -701,7 +710,7 @@ export class AcpSession implements RuntimeSession {
         this.cancelSent = false;
         this.clearCancelWant();
         this.wantCancel = this.pendingPrompts.some((p) => p.fromHuman); // 先頭が人の書き込みでなく、後ろに待っているときは、このターンも区切りで止める
-        appendEntry(this.transcriptFile(), { k: "u", id: randomUUID(), ts: new Date().toISOString(), text: m.text, dId: m.id });
+        this.appendTranscript({ k: "u", id: randomUUID(), ts: new Date().toISOString(), text: m.text, dId: m.id });
         this.emit({ t: "taken", ids: [m.id] });
         this.emit({ t: "transcript" });
         this.endNotifyTurn(false);
