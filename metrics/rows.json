@@ -30095,6 +30095,52 @@
     ]
   },
   {
+    "path": "sessions/issue-428/engineer.json",
+    "agent": "engineer",
+    "messages": 40,
+    "calls": 18,
+    "failed": 2,
+    "refused": 1,
+    "skills": [],
+    "reported": false,
+    "tools": {
+      "read": 2,
+      "grep": 5,
+      "bash": 8,
+      "commit_and_push": 1,
+      "create_pr": 2
+    },
+    "acts": {
+      "other": 6,
+      "edit": 2
+    },
+    "runs": [
+      {
+        "started": "2026-12-19T18:43:21Z",
+        "ended": "2026-12-19T18:45:00Z",
+        "seconds": 99,
+        "ended_because": "completed",
+        "messages": 40,
+        "compactions": 0,
+        "iterations": 18,
+        "server_calls": {
+          "files": {
+            "grep": 5,
+            "read": 2
+          },
+          "github": {
+            "commit_and_push": 1,
+            "create_pr": 2
+          },
+          "shell": {
+            "bash": 8
+          }
+        },
+        "loop_recoveries": 0
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-43/atomaton.json",
     "agent": "atomaton",
     "messages": 144,
