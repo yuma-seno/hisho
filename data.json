@@ -1,33 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-19T18:59:20.617Z",
-  "runNumber": "777",
+  "generatedAt": "2026-12-19T19:00:27.777Z",
   "issues": [
-    {
-      "number": 429,
-      "title": "しまったエージェントのフォルダが、最後のターンの記録で作り直される",
-      "url": "https://github.com/yuma-seno/hisho/issues/429",
-      "state": "needs",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-19T18:55:30Z",
-      "prs": [
-        {
-          "number": 431,
-          "title": "しまわれたエージェントのフォルダを、ターン終わりの記録で作り直さない (#429)",
-          "url": "https://github.com/yuma-seno/hisho/pull/431",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-19T18:53:47Z"
-        }
-      ]
-    },
     {
       "number": 419,
       "title": "保存庫の「探す」と「読む」を分ける",
@@ -120,7 +95,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-19T18:59:19Z",
+              "updatedAt": "2026-12-19T18:59:42Z",
               "prs": []
             },
             {
@@ -309,6 +284,30 @@
           "draft": false,
           "checks": "PENDING",
           "updatedAt": "2026-12-19T18:07:41Z"
+        }
+      ]
+    },
+    {
+      "number": 429,
+      "title": "しまったエージェントのフォルダが、最後のターンの記録で作り直される",
+      "url": "https://github.com/yuma-seno/hisho/issues/429",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T18:59:59Z",
+      "prs": [
+        {
+          "number": 431,
+          "title": "しまわれたエージェントのフォルダを、ターン終わりの記録で作り直さない (#429)",
+          "url": "https://github.com/yuma-seno/hisho/pull/431",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-19T18:53:47Z"
         }
       ]
     },
