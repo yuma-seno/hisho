@@ -51,7 +51,7 @@ describe("取り込み口の入口（adapters/api.ts）", () => {
 
 describe("核の入口の置き場所", () => {
   test("利用者が打つものは bin/、常駐の管理は daemon/", () => {
-    expect(readdirSync(join(ROOT, "bin")).filter((n) => n.endsWith(".ts")).sort()).toEqual(["health.ts", "image.ts", "login.ts", "notify.ts", "search.ts"]);
+    expect(readdirSync(join(ROOT, "bin")).filter((n) => n.endsWith(".ts")).sort()).toEqual(["health.ts", "image.ts", "login.ts", "notify.ts", "read.ts", "search.ts"]);
     expect(readdirSync(join(ROOT, "daemon")).sort()).toEqual(["collector.ts", "supervise.ts", "ws-leak.ts"]);
   });
 });
