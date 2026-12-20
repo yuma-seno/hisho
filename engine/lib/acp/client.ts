@@ -267,6 +267,7 @@ export class AcpSession implements RuntimeSession {
   private cancelTimer: ReturnType<typeof setTimeout> | null = null;
   private replaying = false;
   private ready = false;
+  private connLost = false; // 接続（ACP の conn）が閉じた。prompt のエラーが切断によるものかを見分ける
   private textBuf = "";
   private textId = "";
   private toolCalls = new Map<string, ToolCallState>();
@@ -590,6 +591,7 @@ export class AcpSession implements RuntimeSession {
       const conn = app.connect(transport.stream as any);
       this.conn = conn;
       conn.closed.then(() => {
+        this.connLost = true;
         if (!this.closed) this.put({ done: true });
       });
 
@@ -741,7 +743,8 @@ export class AcpSession implements RuntimeSession {
           });
         } catch (err) {
           this.flushAssistant();
-          const remainingTasks = this.tasks.clearAll();
+          // 切断のときだけ裏の子を消す。応答のエラー（上限など）では子は走ったままなので、正常終了と同じく残す
+          const remainingTasks = this.closed || this.connLost ? this.tasks.clearAll() : this.tasks.endTurn();
           if (remainingTasks) this.emit({ t: "tasks", list: remainingTasks });
           const parsed = parseAcpTurnError(err, this.profile.label);
           this.emit({
