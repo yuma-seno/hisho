@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T00:03:25.373Z",
-  "runNumber": "871",
+  "generatedAt": "2026-12-20T00:05:03.045Z",
+  "runNumber": "870",
   "issues": [
     {
       "number": 436,
@@ -33,6 +33,30 @@
       "prs": []
     },
     {
+      "number": 417,
+      "title": "秘書：直しから手順（スキル）を立てる決まりを共通定義に入れる",
+      "url": "https://github.com/yuma-seno/hisho/issues/417",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-20T00:04:39Z",
+      "prs": [
+        {
+          "number": 418,
+          "title": "秘書の共通定義に、直しから手順（スキル）を立てる決まりを足す (#417)",
+          "url": "https://github.com/yuma-seno/hisho/pull/418",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-20T00:04:56Z"
+        }
+      ]
+    },
+    {
       "number": 426,
       "title": "使用量を常に取れるようにしてほしい",
       "url": "https://github.com/yuma-seno/hisho/issues/426",
@@ -57,7 +81,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-20T00:03:16Z",
+              "updatedAt": "2026-12-20T00:05:02Z",
               "prs": []
             },
             {
@@ -275,30 +299,6 @@
           "draft": false,
           "checks": "FAILURE",
           "updatedAt": "2026-12-20T00:02:07Z"
-        }
-      ]
-    },
-    {
-      "number": 417,
-      "title": "秘書：直しから手順（スキル）を立てる決まりを共通定義に入れる",
-      "url": "https://github.com/yuma-seno/hisho/issues/417",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-19T17:54:02Z",
-      "prs": [
-        {
-          "number": 418,
-          "title": "秘書の共通定義に、直しから手順（スキル）を立てる決まりを足す (#417)",
-          "url": "https://github.com/yuma-seno/hisho/pull/418",
-          "state": "OPEN",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-20T00:03:23Z"
         }
       ]
     },
