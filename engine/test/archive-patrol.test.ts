@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { archiveStatusLines, livePids, readArchiveStatus, writeArchiveStatus, type PatrolStatus } from "../lib/app/archive-status.ts";
 import { createPatrol } from "../lib/app/patrol.ts";
 import { WIN, spawnFree } from "../lib/os/proc.ts";
+import { inboxDeps, type ArchiveIo } from "../lib/boot/archive-patrol.ts";
 
 describe("見回りの束ね", () => {
   function make() {
@@ -153,4 +154,22 @@ describe.skipIf(!WIN)("サーバーが落ちても生き残る子（spawnFree）
     await until(() => Date.now() > normalUp + WINDOW + 300, "道連れの子が書くはずの時刻");
     expect(existsSync(join(dir, "normal.txt"))).toBe(false);
   }, 30_000);
+});
+
+describe("新着の配送先（archive: notify のエージェント）", () => {
+  const io = (recipients: string[], sent: string[], ok = true) =>
+    ({ recipients: () => recipients, notify: (to: string, _t: string, o: any) => (sent.push(to), o.onSettled(ok)) }) as unknown as ArchiveIo;
+  test("設定のあるエージェントにだけ渡る。設定のないものには渡らない", async () => {
+    const sent: string[] = [];
+    expect(await inboxDeps(io(["secretary", "memo"], sent)).deliver("新着")).toBe(true);
+    expect(sent).toEqual(["secretary", "memo"]);
+  });
+  test("受け取り手がいなければ誰にも渡さず、届かなかった扱い（位置は進まない）", async () => {
+    const sent: string[] = [];
+    expect(await inboxDeps(io([], sent)).deliver("新着")).toBe(false);
+    expect(sent).toEqual([]);
+  });
+  test("1 人でも届かなければ届かなかった扱い", async () => {
+    expect(await inboxDeps(io(["a"], [], false)).deliver("新着")).toBe(false);
+  });
 });

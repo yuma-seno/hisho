@@ -4,6 +4,7 @@ export type Agent = {
   label: string;
   pj: string; // PJ ラベル（画面の一覧のまとめ。自由文。空なら未設定）
   purpose: string;
+  archive?: "notify"; // 保存庫の新着の知らせを受け取る（agent.md の先頭の archive: notify。ほかの値・書かないは受け取らない）
   body: string;
   runtime: string; // 実行体の名前（書かなければ claude-code）
   model?: string;
@@ -15,7 +16,7 @@ export type Agent = {
 };
 
 // 控えに残す定義（session.json。agent.md が壊れても、これで動かす）。settings は、driverConfig ができる前の版の欄（古い控えの読み取りだけ）
-export type DefText = { label: string; body: string; pj?: string; purpose?: string; model?: string; effort?: string; runtime?: string; tools?: string[]; driverConfig?: unknown; settings?: Record<string, unknown> };
+export type DefText = { label: string; body: string; pj?: string; purpose?: string; archive?: "notify"; model?: string; effort?: string; runtime?: string; tools?: string[]; driverConfig?: unknown; settings?: Record<string, unknown> };
 
 // 実行体ごとの、定義の読み方。検証と既定値は実行体が持つ
 export interface DefReader {
