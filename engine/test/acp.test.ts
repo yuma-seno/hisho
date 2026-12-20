@@ -179,6 +179,114 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
     rt.close();
   });
 
+  test("子のセッション宛ての tool_call・発言は秘書の会話ファイルに書かず、親宛てだけが書かれる", async () => {
+    const home = join(root, "h-child");
+    mkdirSync(home);
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => ({ sessionId: "acp-parent" }))
+      .onRequest("session/prompt", async (ctx) => {
+        const n = (sessionId: string, update: any) => ctx.client.notify("session/update", { sessionId, update });
+        await n("acp-parent", { sessionUpdate: "subagent_update", sessionId: "sub-9", title: "待つ子", state: { state: "running" } });
+        await n("sub-9", { sessionUpdate: "tool_call", toolCallId: "child-1", name: "Bash", rawInput: { command: "sleep 30" }, status: "in_progress" });
+        await n("sub-9", { sessionUpdate: "tool_call_update", toolCallId: "child-1", status: "completed", rawOutput: "" });
+        await n("sub-9", { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "子の発言" }, messageId: "c1" });
+        await n("acp-parent", { sessionUpdate: "tool_call", toolCallId: "p-1", name: "Bash", rawInput: { command: "echo ok" }, status: "completed", kind: "execute", title: "Run echo", rawOutput: "ok" });
+        await n("acp-parent", { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "親の発言" }, messageId: "p2" });
+        return { stopReason: "end_turn" };
+      });
+
+    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
+    const rt = d.start(mkSpec(home), host);
+    rt.send({ id: "c-1", text: "待って", fromHuman: true });
+    await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd"));
+
+    const tx = d.readTranscript("acp-parent", undefined, { label: "ボブ", labelOf: (x) => x });
+    expect(tx.items.map((i) => [i.kind, i.text])).toEqual([
+      ["user", "待って"],
+      ["tool", "Bash: echo ok"],
+      ["assistant", "親の発言"],
+    ]);
+    rt.close();
+  });
+
+  test("サブエージェントへの依頼は 1 行に依頼と結果を示し、子の手順は中に畳む。裏で動く子は終わったとき通知行が入る", async () => {
+    const home = join(root, "h-agent");
+    mkdirSync(home);
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => ({ sessionId: "acp-p2" }))
+      .onRequest("session/prompt", async (ctx) => {
+        const n = (sessionId: string, update: any) => ctx.client.notify("session/update", { sessionId, update });
+        const ask = { description: "30秒タイマー", prompt: "sleep 30 して時刻を報告して" };
+        // 前面の子: 依頼の結果が子の終了のあとに返る
+        await n("acp-p2", { sessionUpdate: "tool_call", toolCallId: "ag-1", name: "Agent", title: "Agent", rawInput: ask, status: "in_progress" });
+        await n("acp-p2", { sessionUpdate: "subagent_update", sessionId: "sub-f", title: "タイマー", state: { state: "running" } });
+        await n("sub-f", { sessionUpdate: "tool_call", toolCallId: "c-1", name: "Bash", title: "Bash", rawInput: { command: "sleep 30" }, status: "in_progress" });
+        await n("sub-f", { sessionUpdate: "tool_call_update", toolCallId: "c-1", status: "completed", rawOutput: "" });
+        await n("acp-p2", { sessionUpdate: "subagent_update", sessionId: "sub-f", state: { state: "idle" } });
+        await n("acp-p2", { sessionUpdate: "tool_call_update", toolCallId: "ag-1", status: "completed", rawOutput: "12:00 です" });
+        // 裏の子: 依頼は「起動した」で先に返り、子は後で終わる
+        await n("acp-p2", { sessionUpdate: "tool_call", toolCallId: "ag-2", name: "Agent", title: "Agent", rawInput: ask, status: "in_progress" });
+        await n("acp-p2", { sessionUpdate: "subagent_update", sessionId: "sub-b", title: "裏のタイマー", state: { state: "running" } });
+        await n("acp-p2", { sessionUpdate: "tool_call_update", toolCallId: "ag-2", status: "completed", rawOutput: "起動しました" });
+        await n("acp-p2", { sessionUpdate: "subagent_update", sessionId: "sub-b", state: { state: "idle" } });
+        return { stopReason: "end_turn" };
+      });
+
+    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
+    const rt = d.start(mkSpec(home), host);
+    rt.send({ id: "a-1", text: "呼んで", fromHuman: true });
+    await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd"));
+
+    const tx = d.readTranscript("acp-p2", undefined, { label: "ボブ", labelOf: (x) => x });
+    expect(tx.items.map((i) => [i.kind, i.text])).toEqual([
+      ["user", "呼んで"],
+      ["tool", "サブエージェントへの依頼：30秒タイマー → 12:00 です"],
+      ["tool", "サブエージェントへの依頼：30秒タイマー → 起動しました"],
+      ["notice", "サブエージェント「裏のタイマー」が終わった（成功）"],
+    ]);
+    const more = d.readMore!("acp-p2", tx.items[1])!;
+    expect(more.input).toContain("sleep 30 して時刻を報告して");
+    expect(more.result).toContain("12:00 です");
+    expect(more.result).toContain("Bash: sleep 30");
+    rt.close();
+  });
+
+  test("裏の子は親のターンが終わっても一覧に残って手すきに数えられ、通知で始まるターンも busy・turnEnd に出る", async () => {
+    const home = join(root, "h-bg");
+    mkdirSync(home);
+    let notify: ((sessionId: string, update: any) => Promise<void>) | undefined;
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => ({ sessionId: "acp-bg" }))
+      .onRequest("session/prompt", async (ctx) => {
+        const n = (sessionId: string, update: any) => ctx.client.notify("session/update", { sessionId, update });
+        notify = n;
+        await n("acp-bg", { sessionUpdate: "subagent_update", sessionId: "sub-bg", title: "裏の子", state: { state: "running" } });
+        return { stopReason: "end_turn" };
+      });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
+    const rt = d.start(mkSpec(home), host);
+    rt.send({ id: "bg-1", text: "裏で動かして", fromHuman: true });
+    const evs = await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd") && l.some((e) => e.t === "state" && !e.busy));
+    const lists = evs.filter((e): e is Extract<RuntimeEvent, { t: "tasks" }> => e.t === "tasks").map((e) => e.list);
+    expect(lists.at(-1)).toMatchObject([{ id: "sub-bg", foreground: false, countsForIdle: true }]);
+
+    // 子の完了 → 通知で始まるターン（hisho の session/prompt を通らない）
+    await notify!("acp-bg", { sessionUpdate: "subagent_update", sessionId: "sub-bg", state: { state: "idle" } });
+    await notify!("acp-bg", { sessionUpdate: "usage_update", used: 1, size: 2, _meta: { "_claude/origin": { kind: "task-notification" } } });
+    await notify!("acp-bg", { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "終わりました" }, messageId: "n1" });
+    const more = await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd"), 5000);
+    const order = more.map((e) => (e.t === "state" ? `state:${e.busy}` : e.t)).filter((x) => x.startsWith("state") || x === "tasks" || x === "turnEnd");
+    expect(order).toEqual(["tasks", "state:true", "turnEnd"]);
+    expect(more.find((e): e is Extract<RuntimeEvent, { t: "tasks" }> => e.t === "tasks")!.list).toEqual([]);
+    rt.close();
+  });
+
   test("autoApprove 既定オンでは許可カードを出さず自動許可し、オフに切り替えると対話カードを出す", async () => {
     const home = join(root, "h2");
     let asked: PermissionRequest[] = [];
