@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T12:53:58.658Z",
-  "runNumber": "1028",
+  "generatedAt": "2026-12-20T12:55:22.113Z",
+  "runNumber": "1030",
   "issues": [
     {
       "number": 446,
@@ -11,30 +11,6 @@
       "state": "needs",
       "parent": null,
       "children": [
-        {
-          "number": 463,
-          "title": "checkups スキルの古い work/knowledge/ の記述を shared/memory/ に直す",
-          "url": "https://github.com/yuma-seno/hisho/issues/463",
-          "state": "running",
-          "parent": 446,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-20T12:53:44Z",
-          "prs": [
-            {
-              "number": 464,
-              "title": "checkups スキルの work/knowledge/ を shared/memory/ に直す",
-              "url": "https://github.com/yuma-seno/hisho/pull/464",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-20T12:53:54Z"
-            }
-          ]
-        },
         {
           "number": 448,
           "title": "実行体のメモリ機能を止め、入口のファイルで user.md と自分の MEMORY.md を読み込む",
@@ -55,7 +31,31 @@
               "state": "OPEN",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-20T12:51:04Z"
+              "updatedAt": "2026-12-20T12:55:19Z"
+            }
+          ]
+        },
+        {
+          "number": 463,
+          "title": "checkups スキルの古い work/knowledge/ の記述を shared/memory/ に直す",
+          "url": "https://github.com/yuma-seno/hisho/issues/463",
+          "state": "done",
+          "parent": 446,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-20T12:55:18Z",
+          "prs": [
+            {
+              "number": 464,
+              "title": "checkups スキルの work/knowledge/ を shared/memory/ に直す",
+              "url": "https://github.com/yuma-seno/hisho/pull/464",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-20T12:53:54Z"
             }
           ]
         },
@@ -182,10 +182,10 @@
         }
       ],
       "progress": {
-        "done": 3,
+        "done": 4,
         "total": 5
       },
-      "updatedAt": "2026-12-20T12:47:53Z",
+      "updatedAt": "2026-12-20T12:54:53Z",
       "prs": []
     },
     {
