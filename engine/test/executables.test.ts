@@ -80,8 +80,8 @@ test("PATH に無くても、HISHO_CLAUDE・HISHO_AGY・HISHO_CODEX の場所が
 // 秘書の定義だけ置いた、動いていないワークスペース（status はサーバーを起こさない）
 const workspace = () => {
   const ws = join(root, `w${++n}`);
-  mkdirSync(join(ws, "secretary"), { recursive: true });
-  writeFileSync(join(ws, "secretary", "agent.md"), "---\nlabel: 秘書\n---\n");
+  mkdirSync(join(ws, "agents", "secretary"), { recursive: true });
+  writeFileSync(join(ws, "agents", "secretary", "agent.md"), "---\nlabel: 秘書\n---\n");
   return ws;
 };
 

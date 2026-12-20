@@ -5,7 +5,7 @@ description: 人と場（案件・会社・個人の活動など）のファイ�
 
 # 人と場の知識
 
-人と場の事実と扱い方を、`work/knowledge/` に溜める。置き場所は秘書の `work/knowledge/`（`secretary/work/knowledge/`）で、書くのは秘書だけ。下は 2 つだけ。
+人と場の事実と扱い方を、`work/knowledge/` に溜める。置き場所は秘書の `work/knowledge/`（`agents/secretary/work/knowledge/`）で、書くのは秘書だけ。下は 2 つだけ。
 
 - `people/`：1 人 1 ファイル。顧客・社内を問わない。
 - `places/`：場 1 つに 1 ファイルかフォルダ。
