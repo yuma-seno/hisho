@@ -181,6 +181,26 @@ function spawnToStream(
   };
 }
 
+const SUBAGENT_TOOLS = new Set(["Agent", "Task"]);
+const ACTIVE_STATES = new Set(["running", "requires_action", "pending", "unknown"]);
+
+function stateKind(state: unknown): string {
+  if (typeof state === "string") return state;
+  return typeof (state as any)?.state === "string" ? (state as any).state : "";
+}
+
+// 子の tool_call を 1 つの呼び出しにつき 1 行にする（入力は更新のたびに届くので、あるものを採る）。
+function childSteps(updates: any[]): string[] {
+  const calls = new Map<string, { name: string; input?: unknown }>();
+  for (const u of updates) {
+    if (u.sessionUpdate !== "tool_call" && u.sessionUpdate !== "tool_call_update") continue;
+    const id = String(u.toolCallId ?? "");
+    const prev = calls.get(id);
+    calls.set(id, { name: String(u.name ?? u._meta?.claudeCode?.toolName ?? prev?.name ?? u.title ?? "tool"), input: u.rawInput ?? u.args ?? prev?.input });
+  }
+  return [...calls.values()].map((c) => summarizeInput(c.name, c.input ?? ""));
+}
+
 function summarizeInput(name: string, input: any): string {
   if (!input || typeof input !== "object") return typeof input === "string" ? input : "";
   const pick = input.command ?? input.CommandLine ?? input.file_path ?? input.path ?? input.TargetFile ?? input.pattern ?? input.query ?? input.url ?? input.skill ?? input.description ?? input.summary ?? input.text ?? input.title;
@@ -225,6 +245,8 @@ function extractPathFromInput(input: any): string | undefined {
   return typeof p === "string" ? p : undefined;
 }
 
+const NOTIFY_TURN_QUIET_MS = 1500; // 通知のターンが終わったとみなす、親宛ての更新の途切れ
+
 export class AcpSession implements RuntimeSession {
   private out: OutItem[] = [];
   private wake: (() => void) | null = null;
@@ -248,6 +270,13 @@ export class AcpSession implements RuntimeSession {
   private textBuf = "";
   private textId = "";
   private toolCalls = new Map<string, ToolCallState>();
+  // subagent_update で名乗った子のセッション ID。これ宛ての発言・ツール呼び出しは秘書の会話ファイルに書かない。
+  private childSessions = new Set<string>();
+  // 子宛ての更新を子のセッション ID ごとに保持する（Agent ツールの行への結び付けは後続で行う）。
+  private childUpdates = new Map<string, any[]>();
+  private childOfCall = new Map<string, string>(); // 子のセッション ID → 依頼（Agent ツール）の toolCallId
+  private childTitles = new Map<string, string>();
+  private childRunning = new Set<string>();
   private tasks: AcpTaskTracker;
   private latestCostAmount = 0;
   private reportedCostAmount = 0;
@@ -346,6 +375,7 @@ export class AcpSession implements RuntimeSession {
     const rawName = st.name || st.title || st.kind || "tool";
     const short = rawName.replace(/^mcp__(?:hisho|workspace)__/, "");
     const inputObj = st.rawInput;
+    if (SUBAGENT_TOOLS.has(short) && inputObj) return this.flushSubagentRequest(st, inputObj);
     const isSend = short === "send" && inputObj && typeof inputObj.to === "string";
     this.appendTranscript({
       k: "t",
@@ -362,10 +392,112 @@ export class AcpSession implements RuntimeSession {
     this.emit({ t: "transcript" });
   }
 
-  private onSessionUpdate(update: any) {
+  // サブエージェントへの依頼は 1 行（依頼 → 返った結果）にし、子の手順はその行を開いたときの中身に畳む。
+  // 画面に Agent の名は出さない。
+  private flushSubagentRequest(st: ToolCallState, input: Record<string, unknown>) {
+    const ask = String(input.description ?? input.subagent_type ?? "").replace(/\s+/g, " ").trim();
+    const prompt = typeof input.prompt === "string" ? input.prompt : "";
+    const result = extractToolContent(st.content, st.rawOutput);
+    const children = [...this.childOfCall.entries()].filter(([, call]) => call === st.id).map(([child]) => child);
+    const steps = children.flatMap((child) => childSteps(this.childUpdates.get(child) ?? []));
+    // 依頼の行を書いたあとで終わる子（裏で動く子）の手順は行に載らない。終わった時点の通知行が知らせる。
+    for (const child of children) if (!this.childRunning.has(child)) this.forgetChild(child);
+    const head = result.replace(/\s+/g, " ").trim().slice(0, 80);
+    this.appendTranscript({
+      k: "t",
+      id: st.id,
+      ts: new Date().toISOString(),
+      tool: "サブエージェント",
+      summary: `サブエージェントへの依頼：${ask.slice(0, 80)}${head ? ` → ${head}` : ""}`,
+      input: [ask, prompt].filter(Boolean).join("\n\n"),
+      result: [result, steps.length ? `子の手順：\n${steps.map((s) => `・${s}`).join("\n")}` : ""].filter(Boolean).join("\n\n"),
+      ...(st.status === "failed" ? { error: true } : {}),
+    });
+    this.emit({ t: "transcript" });
+  }
+
+  private forgetChild(child: string) {
+    this.childOfCall.delete(child);
+    this.childUpdates.delete(child);
+    this.childTitles.delete(child);
+    this.childRunning.delete(child);
+  }
+
+  // 子が終わったとき、依頼の行がすでに返っている（裏で動いていた）子だけ、履歴に終了を知らせる行を足す。
+  // 依頼の行がまだ返っていない子は、その行が結果と手順を持つので、ここでは何も書かない。
+  private onChildEnd(child: string, update: any) {
+    this.childRunning.delete(child);
+    const call = this.childOfCall.get(child);
+    if (!call || !this.toolCalls.get(call)?.flushed) return;
+    const title = this.childTitles.get(child) ?? "";
+    const failed = /fail|error|cancel|abort/i.test(JSON.stringify(update.state ?? update.outcome ?? ""));
+    this.appendTranscript({
+      k: "n",
+      id: randomUUID(),
+      ts: new Date().toISOString(),
+      text: `サブエージェント${title ? `「${title}」` : ""}が終わった（${failed ? "失敗" : "成功"}）`,
+      tone: failed ? "err" : "ok",
+    });
+    this.emit({ t: "transcript" });
+    this.forgetChild(child);
+  }
+
+  // 通知で始まるターン（子の完了など。hisho の session/prompt を通らない）は、始まりと終わりの知らせが来ない。
+  // 始まりは usage_update の origin、終わりは親宛ての更新が途切れたこと。
+  private notifyTurn = false;
+  private notifyTimer?: ReturnType<typeof setTimeout>;
+  private noteNotifyTurn(update: any, sessionId?: string) {
+    if (this.runningPrompt || this.closed || (sessionId && sessionId !== this.sessionId)) return;
+    if (!this.notifyTurn) {
+      if (update.sessionUpdate !== "usage_update" || update._meta?.["_claude/origin"]?.kind !== "task-notification") return;
+      this.notifyTurn = true;
+      this.emit({ t: "state", busy: true });
+    }
+    clearTimeout(this.notifyTimer);
+    this.notifyTimer = setTimeout(() => this.endNotifyTurn(true), NOTIFY_TURN_QUIET_MS);
+  }
+  private endNotifyTurn(emitEnd: boolean) {
+    clearTimeout(this.notifyTimer);
+    if (!this.notifyTurn) return;
+    this.notifyTurn = false;
+    if (this.closed || !emitEnd) return; // 続けて hisho のターンが始まるときは、busy を落とさない
+    this.emit({ t: "turnEnd", ok: true, ids: [] });
+    this.emit({ t: "state", busy: false });
+  }
+
+  private onSessionUpdate(update: any, sessionId?: string) {
     if (!update || typeof update !== "object" || this.replaying) return;
+    this.noteNotifyTurn(update, sessionId);
     const taskList = this.tasks.feed(update);
     if (taskList) this.emit({ t: "tasks", list: taskList });
+
+    if (update.sessionUpdate === "subagent_update" && typeof update.sessionId === "string" && update.sessionId) {
+      const child = update.sessionId as string;
+      if (!this.childSessions.has(child)) {
+        // 子と依頼（Agent ツール）の結び付けは、子が名乗った時点でまだ返っていない依頼のうち一番新しいもの。
+        // 実機の記録で子が親の呼び出し ID を名乗ると分かれば、それを優先する。
+        const open = [...this.toolCalls.values()].filter((c) => SUBAGENT_TOOLS.has(c.name) && !c.flushed).pop();
+        const call = typeof update.toolCallId === "string" ? update.toolCallId : open?.id;
+        if (call) this.childOfCall.set(child, call);
+      }
+      this.childSessions.add(child);
+      if (typeof update.title === "string" && update.title) this.childTitles.set(child, update.title);
+      const st = stateKind(update.state);
+      if (st && !ACTIVE_STATES.has(st)) this.onChildEnd(child, update);
+      else this.childRunning.add(child);
+    }
+    if (
+      sessionId &&
+      sessionId !== this.sessionId &&
+      this.childSessions.has(sessionId) &&
+      (update.sessionUpdate === "tool_call" || update.sessionUpdate === "tool_call_update" || update.sessionUpdate === "agent_message_chunk")
+    ) {
+      const list = this.childUpdates.get(sessionId) ?? [];
+      list.push(update);
+      if (list.length > 500) list.shift();
+      this.childUpdates.set(sessionId, list);
+      return;
+    }
 
     switch (update.sessionUpdate) {
       case "agent_message_chunk": {
@@ -452,7 +584,7 @@ export class AcpSession implements RuntimeSession {
           });
         })
         .onNotification("session/update", (ctx) => {
-          this.onSessionUpdate(ctx.params.update);
+          this.onSessionUpdate(ctx.params.update, ctx.params.sessionId);
         });
 
       const conn = app.connect(transport.stream as any);
@@ -581,6 +713,7 @@ export class AcpSession implements RuntimeSession {
         this.appendTranscript({ k: "u", id: randomUUID(), ts: new Date().toISOString(), text: m.text, dId: m.id });
         this.emit({ t: "taken", ids: [m.id] });
         this.emit({ t: "transcript" });
+        this.endNotifyTurn(false);
         this.emit({ t: "state", busy: true });
 
         try {
@@ -590,10 +723,10 @@ export class AcpSession implements RuntimeSession {
           });
           this.flushAssistant();
           for (const st of this.toolCalls.values()) if (!st.flushed) this.flushToolCall(st);
-          const remainingTasks = this.tasks.clearAll();
+          const cancelled = res?.stopReason === "cancelled";
+          const remainingTasks = cancelled ? this.tasks.clearAll() : this.tasks.endTurn();
           if (remainingTasks) this.emit({ t: "tasks", list: remainingTasks });
 
-          const cancelled = res?.stopReason === "cancelled";
           if (!cancelled) this.cancelledByUs = false;
           const usage = this.extractTurnUsage(res);
           const clears = !cancelled && this.launchCfg?.accountScopes ? [...this.launchCfg.accountScopes, ...(this.currentModel && this.launchCfg.modelScopes ? this.launchCfg.modelScopes(this.currentModel) : [])] : undefined;
@@ -757,6 +890,7 @@ export class AcpSession implements RuntimeSession {
   close() {
     if (this.closed) return;
     this.closed = true;
+    clearTimeout(this.notifyTimer);
     try {
       if (this.conn && this.ready) void this.conn.agent.request("session/close" as any, { sessionId: this.sessionId }).catch(() => {});
     } catch {}

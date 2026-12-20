@@ -40,8 +40,8 @@ export class AcpTaskTracker {
           id,
           title,
           kind: "agent",
-          foreground: true,
-          countsForIdle: false,
+          foreground: prev?.foreground ?? true,
+          countsForIdle: prev?.countsForIdle ?? false,
           label: prev?.label ?? "サブエージェント",
           startedAt: prev?.startedAt ?? Date.now(),
         });
@@ -103,6 +103,15 @@ export class AcpTaskTracker {
       }
     }
     return null;
+  }
+
+  // 親のターンが終わった。まだ走っている子は裏で動く子として残し（手すきに数える）、idle の知らせで消す。
+  // 子の完了は親のターンより後に届くので、ここで消すと動いている間の一覧が空になる。
+  endTurn(): BackgroundTask[] | null {
+    for (const [id, t] of this.subagents) this.subagents.set(id, { ...t, foreground: false, countsForIdle: true });
+    this.toolSubagents.clear();
+    this.background.clear();
+    return this.snapshotIfChanged();
   }
 
   clearAll(): BackgroundTask[] | null {
