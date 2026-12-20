@@ -287,6 +287,27 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
     rt.close();
   });
 
+  test("応答のエラー（接続は生きている）で終わったターンも、動いている裏の子は一覧に残す", async () => {
+    const home = join(root, "h-bg-err");
+    mkdirSync(home);
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => ({ sessionId: "acp-bg-err" }))
+      .onRequest("session/prompt", async (ctx) => {
+        await ctx.client.notify("session/update", { sessionId: "acp-bg-err", update: { sessionUpdate: "subagent_update", sessionId: "sub-err", title: "裏の子", state: { state: "running" } } });
+        throw new Error("upstream failed");
+      });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
+    const rt = d.start(mkSpec(home), host);
+    rt.send({ id: "bg-err-1", text: "裏で動かして", fromHuman: true });
+    const evs = await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd") && l.some((e) => e.t === "state" && !e.busy));
+    expect(evs.find((e) => e.t === "turnEnd")).toMatchObject({ ok: false });
+    const lists = evs.filter((e): e is Extract<RuntimeEvent, { t: "tasks" }> => e.t === "tasks").map((e) => e.list);
+    expect(lists.at(-1)).toMatchObject([{ id: "sub-err", foreground: false, countsForIdle: true }]);
+    rt.close();
+  });
+
   test("autoApprove 既定オンでは許可カードを出さず自動許可し、オフに切り替えると対話カードを出す", async () => {
     const home = join(root, "h2");
     let asked: PermissionRequest[] = [];
