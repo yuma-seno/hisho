@@ -1,23 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T00:06:46.129Z",
-  "runNumber": "873",
+  "generatedAt": "2026-12-20T00:07:17.910Z",
   "issues": [
-    {
-      "number": 436,
-      "title": ".github/atomaton/ が壊れていて、PR の CI が走らない（models.yaml 欠落・architect.md が読めない）",
-      "url": "https://github.com/yuma-seno/hisho/issues/436",
-      "state": "needs",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-19T23:09:17Z",
-      "prs": []
-    },
     {
       "number": 412,
       "title": "Claude Codeでサブエージェントの実行が正しく表示されない",
@@ -31,30 +16,6 @@
       },
       "updatedAt": "2026-12-19T18:11:23Z",
       "prs": []
-    },
-    {
-      "number": 417,
-      "title": "秘書：直しから手順（スキル）を立てる決まりを共通定義に入れる",
-      "url": "https://github.com/yuma-seno/hisho/issues/417",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-20T00:06:41Z",
-      "prs": [
-        {
-          "number": 418,
-          "title": "秘書の共通定義に、直しから手順（スキル）を立てる決まりを足す (#417)",
-          "url": "https://github.com/yuma-seno/hisho/pull/418",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-20T00:05:40Z"
-        }
-      ]
     },
     {
       "number": 426,
@@ -299,6 +260,44 @@
           "draft": false,
           "checks": "FAILURE",
           "updatedAt": "2026-12-20T00:02:07Z"
+        }
+      ]
+    },
+    {
+      "number": 436,
+      "title": ".github/atomaton/ が壊れていて、PR の CI が走らない（models.yaml 欠落・architect.md が読めない）",
+      "url": "https://github.com/yuma-seno/hisho/issues/436",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-20T00:07:07Z",
+      "prs": []
+    },
+    {
+      "number": 417,
+      "title": "秘書：直しから手順（スキル）を立てる決まりを共通定義に入れる",
+      "url": "https://github.com/yuma-seno/hisho/issues/417",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-20T00:07:05Z",
+      "prs": [
+        {
+          "number": 418,
+          "title": "秘書の共通定義に、直しから手順（スキル）を立てる決まりを足す (#417)",
+          "url": "https://github.com/yuma-seno/hisho/pull/418",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-20T00:05:40Z"
         }
       ]
     },
