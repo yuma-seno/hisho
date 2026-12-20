@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T12:07:09.416Z",
-  "runNumber": "1016",
+  "generatedAt": "2026-12-20T12:07:19.360Z",
+  "runNumber": "1018",
   "issues": [
     {
       "number": 426,
@@ -200,14 +200,14 @@
           "number": 449,
           "title": "共通の決まり・秘書の定義・スキルを新しい形にそろえる（メモ係・読み手役・1 ファイルの user.md）",
           "url": "https://github.com/yuma-seno/hisho/issues/449",
-          "state": "needs",
+          "state": "running",
           "parent": 446,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-20T12:06:05Z",
+          "updatedAt": "2026-12-20T12:07:18Z",
           "prs": [
             {
               "number": 454,
