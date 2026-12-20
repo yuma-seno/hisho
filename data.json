@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T10:07:23.048Z",
-  "runNumber": "1007",
+  "generatedAt": "2026-12-20T10:07:40.760Z",
+  "runNumber": "1008",
   "issues": [
     {
       "number": 426,
@@ -22,14 +22,14 @@
               "number": 433,
               "title": "Claude Code の利用枠を会話なしで取る（一時接続に session/new を挟む）",
               "url": "https://github.com/yuma-seno/hisho/issues/433",
-              "state": "needs",
+              "state": "running",
               "parent": 427,
               "children": [],
               "progress": {
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-20T10:06:10Z",
+              "updatedAt": "2026-12-20T10:07:39Z",
               "prs": [
                 {
                   "number": 458,
