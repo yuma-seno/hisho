@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T00:01:41.428Z",
-  "runNumber": "869",
+  "generatedAt": "2026-12-20T00:02:48.920Z",
+  "runNumber": "261",
   "issues": [
     {
       "number": 436,
@@ -16,59 +16,6 @@
         "total": 0
       },
       "updatedAt": "2026-12-19T23:09:17Z",
-      "prs": []
-    },
-    {
-      "number": 419,
-      "title": "保存庫の「探す」と「読む」を分ける",
-      "url": "https://github.com/yuma-seno/hisho/issues/419",
-      "state": "running",
-      "parent": null,
-      "children": [
-        {
-          "number": 422,
-          "title": "新着の知らせの行に「読む」に渡せる場所・時刻・ID を出し、文面（秘書・スキル・README）を読む道具に合わせる",
-          "url": "https://github.com/yuma-seno/hisho/issues/422",
-          "state": "needs",
-          "parent": 419,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-20T00:01:11Z",
-          "prs": []
-        },
-        {
-          "number": 421,
-          "title": "archive_search から place を外し、場所・時刻・ID を出す。読む道具 archive_read を足す（エンジン）",
-          "url": "https://github.com/yuma-seno/hisho/issues/421",
-          "state": "done",
-          "parent": 419,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-19T18:44:23Z",
-          "prs": [
-            {
-              "number": 423,
-              "title": "archive_search から place を外し、場所・時刻・ID を出す。archive_read を足す（試験先行・draft）",
-              "url": "https://github.com/yuma-seno/hisho/pull/423",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-19T18:42:26Z"
-            }
-          ]
-        }
-      ],
-      "progress": {
-        "done": 1,
-        "total": 2
-      },
-      "updatedAt": "2026-12-19T18:43:24Z",
       "prs": []
     },
     {
@@ -110,7 +57,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-20T00:01:39Z",
+              "updatedAt": "2026-12-20T00:02:09Z",
               "prs": []
             },
             {
@@ -165,6 +112,59 @@
         "total": 2
       },
       "updatedAt": "2026-12-19T18:51:53Z",
+      "prs": []
+    },
+    {
+      "number": 419,
+      "title": "保存庫の「探す」と「読む」を分ける",
+      "url": "https://github.com/yuma-seno/hisho/issues/419",
+      "state": "running",
+      "parent": null,
+      "children": [
+        {
+          "number": 422,
+          "title": "新着の知らせの行に「読む」に渡せる場所・時刻・ID を出し、文面（秘書・スキル・README）を読む道具に合わせる",
+          "url": "https://github.com/yuma-seno/hisho/issues/422",
+          "state": "running",
+          "parent": 419,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-20T00:02:47Z",
+          "prs": []
+        },
+        {
+          "number": 421,
+          "title": "archive_search から place を外し、場所・時刻・ID を出す。読む道具 archive_read を足す（エンジン）",
+          "url": "https://github.com/yuma-seno/hisho/issues/421",
+          "state": "done",
+          "parent": 419,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-19T18:44:23Z",
+          "prs": [
+            {
+              "number": 423,
+              "title": "archive_search から place を外し、場所・時刻・ID を出す。archive_read を足す（試験先行・draft）",
+              "url": "https://github.com/yuma-seno/hisho/pull/423",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-19T18:42:26Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 1,
+        "total": 2
+      },
+      "updatedAt": "2026-12-19T18:43:24Z",
       "prs": []
     },
     {
@@ -274,7 +274,7 @@
           "state": "OPEN",
           "draft": false,
           "checks": "FAILURE",
-          "updatedAt": "2026-12-20T00:01:39Z"
+          "updatedAt": "2026-12-20T00:02:07Z"
         }
       ]
     },
