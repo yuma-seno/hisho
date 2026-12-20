@@ -4,6 +4,8 @@
 
 # hisho
 
+このリポジトリの名前は hisho です（動作確認用の 1 行）。
+
 秘書 1 人と、秘書が増やすエージェントが、それぞれ 1 本の会話を持って動くワークスペースです。会話を動かす実行体は、Claude Code・Codex・Antigravity のどれか 1 つあれば足ります。
 
 [![最新版](https://img.shields.io/github/v/release/yuma-seno/hisho?sort=semver&label=%E6%9C%80%E6%96%B0%E7%89%88)](https://github.com/yuma-seno/hisho/releases)
