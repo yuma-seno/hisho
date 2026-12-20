@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T12:14:37.318Z",
+  "generatedAt": "2026-12-20T12:16:50.328Z",
   "runNumber": "1021",
   "issues": [
     {
@@ -22,14 +22,14 @@
               "number": 451,
               "title": "保存庫の新着の知らせを、定義の `archive: notify` を持つエージェントにだけ届ける",
               "url": "https://github.com/yuma-seno/hisho/issues/451",
-              "state": "running",
+              "state": "done",
               "parent": 450,
               "children": [],
               "progress": {
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-20T12:14:36Z",
+              "updatedAt": "2026-12-20T12:16:48Z",
               "prs": [
                 {
                   "number": 455,
@@ -68,10 +68,10 @@
             }
           ],
           "progress": {
-            "done": 1,
+            "done": 2,
             "total": 2
           },
-          "updatedAt": "2026-12-20T12:09:36Z",
+          "updatedAt": "2026-12-20T12:16:46Z",
           "prs": []
         },
         {
