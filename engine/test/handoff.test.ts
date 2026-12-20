@@ -63,7 +63,6 @@ const spec = (agent: string, home = join(root, "a")): LaunchSpec => ({
   tools: [],
   toolInstructions: "",
   toolKits: [],
-  memoryDir: join(root, "memory"),
   agentHome: home,
   hishoHome: root,
 });
@@ -127,18 +126,5 @@ describe("ドライバーが受け取る場所・口", () => {
     const b = fakeOs("notepad.exe other");
     claudeDriver({ homes: () => [root], claudeDir: root, os: b.os }).reap({ pid: 42, sessionId: "SID-1" });
     expect(b.calls).toEqual([]);
-  });
-
-  test("メモリは、渡された Claude Code の置き場所の前のメモリを、ワークスペースの memory/ に写す", async () => {
-    const ws = join(root, "ws-mem");
-    const claude = join(root, "home", ".claude");
-    mkdirSync(ws, { recursive: true });
-    const old = join(claude, "projects", projectName(ws)!, "memory");
-    mkdirSync(old, { recursive: true });
-    writeFileSync(join(old, "a.md"), "好み");
-    const d = claudeDriver({ homes: () => [root], claudeDir: claude, os: fakeOs().os });
-    await d.attachMemory(ws, join(ws, "memory"));
-    expect(readFileSync(join(ws, "memory", "a.md"), "utf8")).toBe("好み");
-    expect(existsSync(join(ws, ".claude", "settings.local.json"))).toBe(true);
   });
 });

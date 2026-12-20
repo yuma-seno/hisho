@@ -94,7 +94,6 @@ hisho status
 
 - ワークスペースの入口の `CLAUDE.md` は作られません。
 - ひな形の `model:`（Claude のモデル名）は消えます。
-- 自動メモリの置き場所を実行体に教える設定はありません（Claude Code だけです）。
 
 Claude Code を選んだときは、このワークスペースを Claude Code で一度「信頼」しておいてください（しないと `.claude` の許可が効きません）。Codex・Antigravity でフォルダの信頼の手作業が要るかどうかは、確かめていません（未確認）。
 

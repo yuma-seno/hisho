@@ -55,7 +55,6 @@ const fake = (id: string, capabilities: RuntimeCapabilities): RuntimeDriver => (
     throw new Error("この試験では起こさない");
   },
   reap: () => {},
-  attachMemory: async () => {},
 });
 
 describe("実行体の能力の申告", () => {

@@ -104,7 +104,6 @@ function setup(o: { has?: boolean; conversation?: boolean; preflight?: { ok: tru
         return s;
       },
       reap: () => {},
-      attachMemory: async () => {},
     };
     return d;
   };
@@ -126,7 +125,7 @@ function setup(o: { has?: boolean; conversation?: boolean; preflight?: { ok: tru
     saveSoon: () => void saves++,
     lowMemory: () => false,
     paused: () => o.paused?.() ?? false,
-    launchSpec: () => ({ cwd: "/x", instructions: "I", tools: [], toolInstructions: "", toolKits: [], memoryDir: "/m", agentHome: "/h" }),
+    launchSpec: () => ({ cwd: "/x", instructions: "I", tools: [], toolInstructions: "", toolKits: [], agentHome: "/h" }),
     notifyAgent: (to, body) => void told.push([to, body]),
     recordUsage: () => {},
     onConnected: () => {},

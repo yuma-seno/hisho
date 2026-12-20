@@ -68,7 +68,6 @@ function setup(o: { settleMs?: number; preflight?: { ok: true } | { ok: false; m
       return s;
     },
     reap: () => {},
-    attachMemory: async () => {},
   };
   const emitter = new Emitter<CoreEvent>(() => {});
   const book = new PermissionBook({ emit: (e) => emitter.emit(e), notifier: { notify: async () => ({ sent: 0, failed: 0 }) }, log: () => {}, answerTimeoutMs: 600000, secretary: "sec" });
@@ -84,7 +83,7 @@ function setup(o: { settleMs?: number; preflight?: { ok: true } | { ok: false; m
     saveSoon: () => {},
     lowMemory: () => false,
     paused: () => false,
-    launchSpec: () => ({ cwd: "/x", instructions: "I", tools: [], toolInstructions: "", toolKits: [], memoryDir: "/m", agentHome: "/h" }),
+    launchSpec: () => ({ cwd: "/x", instructions: "I", tools: [], toolInstructions: "", toolKits: [], agentHome: "/h" }),
     notifyAgent: () => {},
     recordUsage: () => {},
     onConnected: () => {},
