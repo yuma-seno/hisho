@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T09:39:53.272Z",
-  "runNumber": "987",
+  "generatedAt": "2026-12-20T09:41:04.486Z",
+  "runNumber": "990",
   "issues": [
     {
       "number": 426,
@@ -112,8 +112,8 @@
               "url": "https://github.com/yuma-seno/hisho/pull/454",
               "state": "OPEN",
               "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-20T09:37:34Z"
+              "checks": "FAILURE",
+              "updatedAt": "2026-12-20T09:41:02Z"
             }
           ]
         },
@@ -137,7 +137,7 @@
               "state": "OPEN",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-20T09:37:12Z"
+              "updatedAt": "2026-12-20T09:41:04Z"
             }
           ]
         },
@@ -148,6 +148,30 @@
           "state": "running",
           "parent": 446,
           "children": [
+            {
+              "number": 452,
+              "title": "メモ係と整理係の定義を置き、整理係の 4:00 起動を既存のリマインダーで表す",
+              "url": "https://github.com/yuma-seno/hisho/issues/452",
+              "state": "running",
+              "parent": 450,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-20T09:40:24Z",
+              "prs": [
+                {
+                  "number": 456,
+                  "title": "メモ係と整理係の定義を置き、整理係の 4:00 起動を既存のリマインダーで表す",
+                  "url": "https://github.com/yuma-seno/hisho/pull/456",
+                  "state": "OPEN",
+                  "draft": false,
+                  "checks": "PENDING",
+                  "updatedAt": "2026-12-20T09:40:21Z"
+                }
+              ]
+            },
             {
               "number": 451,
               "title": "保存庫の新着の知らせを、定義の `archive: notify` を持つエージェントにだけ届ける",
@@ -167,24 +191,10 @@
                   "url": "https://github.com/yuma-seno/hisho/pull/455",
                   "state": "OPEN",
                   "draft": false,
-                  "checks": "PENDING",
-                  "updatedAt": "2026-12-20T09:39:01Z"
+                  "checks": "FAILURE",
+                  "updatedAt": "2026-12-20T09:41:06Z"
                 }
               ]
-            },
-            {
-              "number": 452,
-              "title": "メモ係と整理係の定義を置き、整理係の 4:00 起動を既存のリマインダーで表す",
-              "url": "https://github.com/yuma-seno/hisho/issues/452",
-              "state": "running",
-              "parent": 450,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-20T09:37:16Z",
-              "prs": []
             }
           ],
           "progress": {
