@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T00:07:21.428Z",
-  "runNumber": "872",
+  "generatedAt": "2026-12-20T00:08:32.967Z",
+  "runNumber": "873",
   "issues": [
     {
       "number": 412,
@@ -43,7 +43,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-20T00:06:45Z",
+              "updatedAt": "2026-12-20T00:08:31Z",
               "prs": []
             },
             {
@@ -265,6 +265,20 @@
       ]
     },
     {
+      "number": 436,
+      "title": ".github/atomaton/ が壊れていて、PR の CI が走らない（models.yaml 欠落・architect.md が読めない）",
+      "url": "https://github.com/yuma-seno/hisho/issues/436",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-20T00:07:23Z",
+      "prs": []
+    },
+    {
       "number": 417,
       "title": "秘書：直しから手順（スキル）を立てる決まりを共通定義に入れる",
       "url": "https://github.com/yuma-seno/hisho/issues/417",
@@ -287,20 +301,6 @@
           "updatedAt": "2026-12-20T00:05:40Z"
         }
       ]
-    },
-    {
-      "number": 436,
-      "title": ".github/atomaton/ が壊れていて、PR の CI が走らない（models.yaml 欠落・architect.md が読めない）",
-      "url": "https://github.com/yuma-seno/hisho/issues/436",
-      "state": "done",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-20T00:07:07Z",
-      "prs": []
     },
     {
       "number": 434,
