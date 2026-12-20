@@ -141,7 +141,7 @@ describe("init", () => {
     const { ws, env } = fresh();
     await init({ platform: "win32", ws, autostart: false, env, version: "9.9.9" });
     const all = templateFiles().filter((f) => ["common", "claude-code", "claude-code-win32"].includes(layerOf(f.rel)));
-    expect(all.map((f) => f.rel).sort()).toEqual(["claude-code-win32/agents/secretary/.mcp.json.tmpl", "claude-code-win32/agents/secretary/settings.json.tmpl", "claude-code/CLAUDE.md.tmpl", "common/.gitignore.tmpl", "common/agents/secretary/agent.md.tmpl"]);
+    expect(all.map((f) => f.rel).sort()).toEqual(["claude-code-win32/agents/secretary/.mcp.json.tmpl", "claude-code-win32/agents/secretary/settings.json.tmpl", "claude-code/CLAUDE.md.tmpl", "common/.gitignore.tmpl", "common/agents/archiver/agent.md.tmpl", "common/agents/memory-keeper/agent.md.tmpl", "common/agents/secretary/agent.md.tmpl"]);
     const base = baseDir(ws, "9.9.9");
     for (const f of all) {
       const bytes = Buffer.from(await f.bytes());
@@ -313,12 +313,26 @@ describe("秘書の実行体（runtime）の聞き取り", () => {
   });
 });
 
+describe("メモ係と整理係のひな形", () => {
+  test("新しいワークスペースに置かれ、先頭の設定が読めて、メモ係だけが archive: notify を持つ。整理係の定義に 4 つの仕事と 4:00 の起動が書いてある", async () => {
+    const { ws, env } = fresh();
+    await init({ platform: "win32", ws, autostart: false, env });
+    const meta = (rel: string) => Bun.YAML.parse(readWs(ws, rel).replace(/\r\n/g, "\n").match(/^---\n([\s\S]*?)\n---/)![1]) as Record<string, unknown>;
+    expect(meta("agents/memory-keeper/agent.md")).toMatchObject({ label: "メモ係", archive: "notify" });
+    expect(meta("agents/archiver/agent.md").label).toBe("整理係");
+    expect(meta("agents/archiver/agent.md").archive).toBeUndefined();
+    const a = readWs(ws, "agents/archiver/agent.md");
+    expect(a).toContain('remind_add({ every: "毎日 04:00", to: "archiver"');
+    for (const s of ["work/archive/日付/", "shared/archive/日付/", "MEMORY.md", "shared/memory/"]) expect(a, s).toContain(s);
+  });
+});
+
 describe("秘書の実行体で選ぶひな形の層（claude-code の層は claude-code のときだけ）", () => {
   test("秘書が codex なら、CLAUDE.md・.claude/・claude-code-<OS> の層（agents/secretary/settings.json・agents/secretary/.mcp.json）は置かない。common の層だけ置く", async () => {
     const { ws, env } = fresh();
     const r = await init({ platform: "win32", ws, autostart: false, env, runtime: "codex" });
     expect(settingsOf(readWs(ws, AGENT_MD))).toContain("runtime: codex");
-    expect(r.placed).toEqual([".gitignore", "agents/secretary/agent.md"]);
+    expect(r.placed).toEqual([".gitignore", "agents/archiver/agent.md", "agents/memory-keeper/agent.md", "agents/secretary/agent.md"]);
     for (const rel of ["CLAUDE.md", ".claude", "agents/secretary/settings.json", "agents/secretary/.mcp.json"]) expect(existsSync(join(ws, rel)), rel).toBe(false);
     expect(existsSync(join(ws, "data", "memory-dir.json"))).toBe(false); // 自動メモリの置き場所（claude-code の設定）も書かない
     expect(r.lines.join("\n")).not.toContain("[警告]"); // 入口（CLAUDE.md）が無いことを咎めない
@@ -328,7 +342,7 @@ describe("秘書の実行体で選ぶひな形の層（claude-code の層は cla
     const { ws, env } = fresh();
     const r = await init({ platform: "win32", ws, autostart: false, env, runtime: "claude-code" });
     expect(settingsOf(readWs(ws, AGENT_MD))).toContain("runtime: claude-code");
-    expect(r.placed).toEqual([".gitignore", "CLAUDE.md", "agents/secretary/.mcp.json", "agents/secretary/agent.md", "agents/secretary/settings.json"]);
+    expect(r.placed).toEqual([".gitignore", "CLAUDE.md", "agents/archiver/agent.md", "agents/memory-keeper/agent.md", "agents/secretary/.mcp.json", "agents/secretary/agent.md", "agents/secretary/settings.json"]);
     expect(JSON.parse(readWs(ws, ".claude/settings.local.json")).autoMemoryDirectory).toBe(join(ws, "memory"));
     expect(entryProblem(ws)).toBeNull();
   });
@@ -398,10 +412,10 @@ describe("ひな形の層", () => {
   test("層は秘書の実行体で選ぶ：claude-code の層は claude-code のときだけで、層の無い実行体（codex・antigravity）は common だけになる", () => {
     const all = templateFiles();
     expect(layersFor("win32", "codex")).toEqual(["common", "codex", "codex-win32"]);
-    const common = [".gitignore", "agents/secretary/agent.md"];
+    const common = [".gitignore", "agents/archiver/agent.md", "agents/memory-keeper/agent.md", "agents/secretary/agent.md"];
     expect(placements(all, "win32", "codex").map((p) => p.to)).toEqual(common);
     expect(placements(all, "win32", "antigravity").map((p) => p.to)).toEqual(common);
-    expect(placements(all, "win32", "claude-code").map((p) => p.to)).toEqual([".gitignore", "CLAUDE.md", "agents/secretary/.mcp.json", "agents/secretary/agent.md", "agents/secretary/settings.json"]);
+    expect(placements(all, "win32", "claude-code").map((p) => p.to)).toEqual([".gitignore", "CLAUDE.md", "agents/archiver/agent.md", "agents/memory-keeper/agent.md", "agents/secretary/.mcp.json", "agents/secretary/agent.md", "agents/secretary/settings.json"]);
   });
 
   test(".gitignore のひな形：空のワークスペースに置かれ、秘密・控え（data/・session.json など）を除ける。memory/ は除けない", async () => {
