@@ -28012,6 +28012,49 @@
     ]
   },
   {
+    "path": "sessions/issue-384/engineer.json",
+    "agent": "engineer",
+    "messages": 43,
+    "calls": 10,
+    "failed": 0,
+    "refused": 0,
+    "skills": [],
+    "reported": true,
+    "tools": {
+      "check_merge_readiness": 2,
+      "get_workflow_run": 1,
+      "get_job_log": 1,
+      "bash": 5,
+      "commit_and_push": 1
+    },
+    "acts": {
+      "other": 5
+    },
+    "runs": [
+      {
+        "started": "2026-12-20T03:51:04Z",
+        "ended": "2026-12-20T03:51:49Z",
+        "seconds": 45,
+        "ended_because": "completed",
+        "messages": 43,
+        "compactions": 0,
+        "iterations": 10,
+        "server_calls": {
+          "github": {
+            "check_merge_readiness": 2,
+            "commit_and_push": 1,
+            "get_job_log": 1,
+            "get_workflow_run": 1
+          },
+          "shell": {
+            "bash": 5
+          }
+        },
+        "loop_recoveries": 0
+      }
+    ]
+  },
+  {
     "path": "sessions/issue-384/reviewer.json",
     "agent": "reviewer",
     "messages": 48,
