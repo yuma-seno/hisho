@@ -1,0 +1,244 @@
+diff --git a/engine/lib/app/agents.ts b/engine/lib/app/agents.ts
+index 056960c2c..3ebc92009 100644
+--- a/engine/lib/app/agents.ts
++++ b/engine/lib/app/agents.ts
+@@ -1,5 +1,5 @@
+ // エージェントの定義（すべて agents\<名前>\agent.md（秘書は agents\secretary））。
+-// 先頭の --- で囲んだ所が設定（YAML：label・pj・purpose・runtime・model・effort・tools）、残りがエージェントの指示。
++// 先頭の --- で囲んだ所が設定（YAML：label・pj・purpose・archive・runtime・model・effort・tools）、残りがエージェントの指示。
+ // 実行体ごとの欄（Claude Code なら、フォルダの settings.json と skills\ など）は、実行体の読み方（DefReader）が読む。
+ // ここは、読む・一覧を差し替える・知らせる・画面からの名前と PJ の付け替えを書く。前後の差は core/agent-diff.ts、控えへの書き込みは受ける側（呼ぶ側の控え）
+ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+@@ -68,6 +68,9 @@ export let agents = new Map<string, Agent>();
+ let sig = "";
+ const errors = new Map<string, { key: string; count: number }>(); // 読めない定義（同じ中身で 2 回続けて読めなければ、1 回だけ知らせる）
+ 
++// 保存庫の新着の知らせを受け取るエージェントの名前（定義に archive: notify があるもの）
++export const archiveRecipients = () => [...agents.values()].filter((a) => a.archive === "notify").map((a) => a.name);
++
+ export const labelOf = (name: string) => agents.get(name)?.label ?? peek(name).def?.label ?? name;
+ 
+ // label から、見えない文字・引用符・山かっこ・= を除いて整える（囲みの属性に入れても形が崩れないように）
+@@ -125,7 +128,7 @@ function fromRec(name: string): Agent | undefined {
+   if (!reader) return undefined;
+   const c = reader.restore(agentDir(name), t);
+   const tools = restoreTools(t.tools);
+-  return { name, label: t.label, pj: t.pj ?? "", purpose: t.purpose ?? "", body: t.body, runtime, model: t.model, effort: t.effort, tools, driverConfig: c.driverConfig, procSig: procSigOf(runtime, c.sig, tools) };
++  return { name, label: t.label, pj: t.pj ?? "", purpose: t.purpose ?? "", archive: t.archive, body: t.body, runtime, model: t.model, effort: t.effort, tools, driverConfig: c.driverConfig, procSig: procSigOf(runtime, c.sig, tools) };
+ }
+ 
+ function names(): string[] {
+@@ -151,6 +154,7 @@ function readOne(name: string): Agent {
+     label: cleanLabel(meta.label, name),
+     pj: cleanPj(meta.pj),
+     purpose: String(meta.purpose ?? "").slice(0, 200),
++    archive: meta.archive === "notify" ? "notify" : undefined, // 受け取るのは明示した者だけ。綴り違いで黙って全員に配らないよう、notify 以外は受け取らない扱い
+     body: withBase(name, (m ? m[2] : raw).trim()),
+     runtime,
+     model: c.model,
+diff --git a/engine/lib/boot/archive-patrol.ts b/engine/lib/boot/archive-patrol.ts
+index 7cd6ab5e3..02d847d76 100644
+--- a/engine/lib/boot/archive-patrol.ts
++++ b/engine/lib/boot/archive-patrol.ts
+@@ -5,8 +5,9 @@
+ import { existsSync, readFileSync } from "node:fs";
+ import { join, resolve } from "node:path";
+ import { notify, type DeliverOpts } from "../app/session.ts";
++import { archiveRecipients } from "../app/agents.ts";
+ import { paused } from "../app/pause.ts";
+-import { ARCHIVE_STATUS_FILE, INBOX_FILE, SECRETARY } from "../app/paths.ts";
++import { ARCHIVE_STATUS_FILE, INBOX_FILE } from "../app/paths.ts";
+ import { writeArchiveStatus } from "../app/archive-status.ts";
+ import { createInbox, type ChildRun, type InboxDeps } from "../app/inbox.ts";
+ import { createPatrol } from "../app/patrol.ts";
+@@ -33,6 +34,7 @@ export type ArchiveIo = {
+   spawnFree: typeof spawnFree;
+   alerts: InboxDeps["alerts"];
+   paused?: () => boolean; // 全エージェント停止中（Web 画面から）
++  recipients?: () => string[]; // 新着の受け取り手（archive: notify のエージェント）
+ };
+ export const realArchiveIo: ArchiveIo = {
+   notify,
+@@ -40,6 +42,7 @@ export const realArchiveIo: ArchiveIo = {
+   spawnFree,
+   alerts,
+   paused,
++  recipients: archiveRecipients,
+ };
+ 
+ // 新着の子と配送の組み立て。守る点（試験で確かめる）：子は --wait で起こす・配送は決着（onSettled）まで待つ・volatile で出す・events の位置は setAcked に写す
+@@ -55,7 +58,12 @@ export function inboxDeps(io: ArchiveIo): InboxDeps {
+       const text = (s: ReadableStream<Uint8Array>) => new Response(s).text();
+       return { pid: p.pid, done: Promise.all([text(p.stdout), text(p.stderr), p.exited]).then(([stdout, stderr, code]) => ({ code, stdout, stderr })), kill: () => killTree(p.pid) };
+     },
+-    deliver: (text) => new Promise<boolean>((done) => io.notify(SECRETARY, text, { volatile: true, onSettled: done })),
++    deliver: async (text) => {
++      const to = io.recipients?.() ?? [];
++      if (!to.length) return false; // 受け取り手がいない間は位置を進めない（設定を入れたあとに届く。alert で気づける）
++      const ok = await Promise.all(to.map((n) => new Promise<boolean>((done) => io.notify(n, text, { volatile: true, onSettled: done }))));
++      return ok.every(Boolean);
++    },
+     ackEvents: setAcked,
+     alerts: io.alerts,
+     paused: io.paused,
+diff --git a/engine/lib/core/agent-diff.ts b/engine/lib/core/agent-diff.ts
+index e428c6ed8..c52d12dd9 100644
+--- a/engine/lib/core/agent-diff.ts
++++ b/engine/lib/core/agent-diff.ts
+@@ -11,7 +11,7 @@ export function diffAgents(before: Map<string, Agent>, next: Map<string, Agent>,
+     if (d && (d.model !== a.model || d.effort !== a.effort)) out.modelChanged.push(a);
+     const old = before.get(a.name);
+     if (old && old.procSig !== a.procSig) out.procChanged.push(a.name);
+-    const nd: DefText = { label: a.label, pj: a.pj, body: a.body, purpose: a.purpose, model: a.model, effort: a.effort, runtime: a.runtime, tools: a.tools, ...persist(a) };
++    const nd: DefText = { label: a.label, pj: a.pj, body: a.body, purpose: a.purpose, archive: a.archive, model: a.model, effort: a.effort, runtime: a.runtime, tools: a.tools, ...persist(a) };
+     if (JSON.stringify(nd) !== JSON.stringify(d)) out.newDefs.push({ name: a.name, def: nd });
+   }
+   for (const name of before.keys()) if (!next.has(name)) out.removed.push(name);
+diff --git a/engine/lib/core/agent-types.ts b/engine/lib/core/agent-types.ts
+index 4d34a8cfa..6ede7e172 100644
+--- a/engine/lib/core/agent-types.ts
++++ b/engine/lib/core/agent-types.ts
+@@ -4,6 +4,7 @@ export type Agent = {
+   label: string;
+   pj: string; // PJ ラベル（画面の一覧のまとめ。自由文。空なら未設定）
+   purpose: string;
++  archive?: "notify"; // 保存庫の新着の知らせを受け取る（agent.md の先頭の archive: notify。ほかの値・書かないは受け取らない）
+   body: string;
+   runtime: string; // 実行体の名前（書かなければ claude-code）
+   model?: string;
+@@ -15,7 +16,7 @@ export type Agent = {
+ };
+ 
+ // 控えに残す定義（session.json。agent.md が壊れても、これで動かす）。settings は、driverConfig ができる前の版の欄（古い控えの読み取りだけ）
+-export type DefText = { label: string; body: string; pj?: string; purpose?: string; model?: string; effort?: string; runtime?: string; tools?: string[]; driverConfig?: unknown; settings?: Record<string, unknown> };
++export type DefText = { label: string; body: string; pj?: string; purpose?: string; archive?: "notify"; model?: string; effort?: string; runtime?: string; tools?: string[]; driverConfig?: unknown; settings?: Record<string, unknown> };
+ 
+ // 実行体ごとの、定義の読み方。検証と既定値は実行体が持つ
+ export interface DefReader {
+diff --git a/engine/template/common/agents/secretary/agent.md.tmpl b/engine/template/common/agents/secretary/agent.md.tmpl
+index 87b4d6a30..f26868975 100644
+--- a/engine/template/common/agents/secretary/agent.md.tmpl
++++ b/engine/template/common/agents/secretary/agent.md.tmpl
+@@ -1,6 +1,7 @@
+ ---
+ label: 秘書
+ purpose: あなたの窓口（チャットと TODO）
++archive: notify
+ model: opus
+ effort: medium
+ tools: [github-watch, render]
+diff --git a/engine/test/agents.test.ts b/engine/test/agents.test.ts
+index a6164cdab..9c9156423 100644
+--- a/engine/test/agents.test.ts
++++ b/engine/test/agents.test.ts
+@@ -9,7 +9,7 @@ import type { Agent, DefText } from "../lib/core/agent-types.ts";
+ 
+ const agent = (name: string, o: Partial<Agent> = {}): Agent => ({ name, label: `L-${name}`, pj: "", purpose: "", body: "B", runtime: "claude-code", tools: ["github-watch"], driverConfig: { plugin: false }, procSig: "p0", ...o });
+ const persist = (a: Agent) => claudeDefReader.persist(a.driverConfig);
+-const saved = (a: Agent, o: Partial<DefText> = {}): DefText => ({ label: a.label, pj: a.pj, body: a.body, purpose: a.purpose, model: a.model, effort: a.effort, runtime: a.runtime, tools: a.tools, ...persist(a), ...o });
++const saved = (a: Agent, o: Partial<DefText> = {}): DefText => ({ label: a.label, pj: a.pj, body: a.body, purpose: a.purpose, archive: a.archive, model: a.model, effort: a.effort, runtime: a.runtime, tools: a.tools, ...persist(a), ...o });
+ 
+ describe("読み直しの差（diffAgents）", () => {
+   test("指示か label が変わった・model か effort が変わった・実行体の設定が変わった・しまわれた、を分ける。控えと同じものは書き直さない", () => {
+@@ -134,6 +134,33 @@ describe("BOM 付きの定義", () => {
+   });
+ });
+ 
++describe("保存庫の新着の受け取り（agent.md の archive 欄）", () => {
++  test("archive: notify だけが受け取り手になり、控えから戻しても残る。ほかの値・無記入は受け取らない", async () => {
++    const A = await import("../lib/app/agents.ts?archive-key");
++    A.registerRuntime("claude-code", claudeDefReader);
++    const { AGENTS_DIR } = await import("../lib/app/paths.ts");
++    const mk = (n: string, head: string) => (mkdirSync(join(AGENTS_DIR, n), { recursive: true }), writeFileSync(join(AGENTS_DIR, n, "agent.md"), `---\nlabel: ${n}\n${head}---\n本文\n`));
++    const names = ["ar-on", "ar-off", "ar-typo"];
++    try {
++      mk("ar-on", "archive: notify\n");
++      mk("ar-off", "");
++      mk("ar-typo", "archive: notfy\n");
++      A.loadAgents({ unreadable() {}, defChanged() {}, modelChanged() {}, procChanged() {}, removed() {} } as any, false);
++      expect(A.agents.get("ar-on")!.archive).toBe("notify");
++      expect(A.agents.get("ar-off")!.archive).toBeUndefined();
++      expect(A.agents.get("ar-typo")!.archive).toBeUndefined();
++      expect(A.archiveRecipients().filter((n: string) => n.startsWith("ar-"))).toEqual(["ar-on"]);
++    } finally {
++      for (const n of names) rmSync(join(AGENTS_DIR, n), { recursive: true, force: true });
++    }
++  });
++  test("控え（DefText）に archive が入り、同じなら書き直さない", () => {
++    const a = agent("a", { archive: "notify" });
++    expect(diffAgents(new Map([["a", a]]), new Map([["a", a]]), () => saved(a), persist).newDefs).toEqual([]);
++    expect(diffAgents(new Map([["a", a]]), new Map([["a", a]]), () => saved(agent("a")), persist).newDefs[0].def.archive).toBe("notify");
++  });
++});
++
+ describe("道具の選び方（agent.md の tools 欄）", () => {
+   // 一覧を別の実例にする。ワークスペースは preload の一時フォルダ
+   async function setup(tag: string) {
+diff --git a/engine/test/archive-patrol.test.ts b/engine/test/archive-patrol.test.ts
+index c180bbba2..4ce7d3163 100644
+--- a/engine/test/archive-patrol.test.ts
++++ b/engine/test/archive-patrol.test.ts
+@@ -6,6 +6,7 @@ import { join } from "node:path";
+ import { archiveStatusLines, livePids, readArchiveStatus, writeArchiveStatus, type PatrolStatus } from "../lib/app/archive-status.ts";
+ import { createPatrol } from "../lib/app/patrol.ts";
+ import { WIN, spawnFree } from "../lib/os/proc.ts";
++import { inboxDeps, type ArchiveIo } from "../lib/boot/archive-patrol.ts";
+ 
+ describe("見回りの束ね", () => {
+   function make() {
+@@ -154,3 +155,21 @@ describe.skipIf(!WIN)("サーバーが落ちても生き残る子（spawnFree）
+     expect(existsSync(join(dir, "normal.txt"))).toBe(false);
+   }, 30_000);
+ });
++
++describe("新着の配送先（archive: notify のエージェント）", () => {
++  const io = (recipients: string[], sent: string[], ok = true) =>
++    ({ recipients: () => recipients, notify: (to: string, _t: string, o: any) => (sent.push(to), o.onSettled(ok)) }) as unknown as ArchiveIo;
++  test("設定のあるエージェントにだけ渡る。設定のないものには渡らない", async () => {
++    const sent: string[] = [];
++    expect(await inboxDeps(io(["secretary", "memo"], sent)).deliver("新着")).toBe(true);
++    expect(sent).toEqual(["secretary", "memo"]);
++  });
++  test("受け取り手がいなければ誰にも渡さず、届かなかった扱い（位置は進まない）", async () => {
++    const sent: string[] = [];
++    expect(await inboxDeps(io([], sent)).deliver("新着")).toBe(false);
++    expect(sent).toEqual([]);
++  });
++  test("1 人でも届かなければ届かなかった扱い", async () => {
++    expect(await inboxDeps(io(["a"], [], false)).deliver("新着")).toBe(false);
++  });
++});
+diff --git a/engine/test/template.test.ts b/engine/test/template.test.ts
+index d8a45dc58..1f975f7d5 100644
+--- a/engine/test/template.test.ts
++++ b/engine/test/template.test.ts
+@@ -251,7 +251,7 @@ describe("道具に依らない層の文面", () => {
+ 
+   test("定義の先頭の設定（エンジンが読む欄）は残っている", async () => {
+     const t = await text("common/agents/secretary/agent.md.tmpl");
+-    expect(t.split(/\r?\n/).slice(0, 7)).toEqual(["---", "label: 秘書", "purpose: あなたの窓口（チャットと TODO）", "model: opus", "effort: medium", "tools: [github-watch, render]", "---"]);
++    expect(t.split(/\r?\n/).slice(0, 8)).toEqual(["---", "label: 秘書", "purpose: あなたの窓口（チャットと TODO）", "archive: notify", "model: opus", "effort: medium", "tools: [github-watch, render]", "---"]);
+     expect(t).toContain("書き足し"); // 本文は base/common/secretary.md（エンジンが前につなぐ）。ここは設定と書き足しの所だけ
+     expect(t.length).toBeLessThan(500);
+   });
+diff --git a/engine/test/wiring.test.ts b/engine/test/wiring.test.ts
+index 65b316f98..33846fb30 100644
+--- a/engine/test/wiring.test.ts
++++ b/engine/test/wiring.test.ts
+@@ -30,6 +30,7 @@ function archiveIo() {
+     spawn: (cmd, o) => (spawned.push({ cmd, o }), { pid: 321, stdout: stream("out"), stderr: stream("err"), exited: Promise.resolve(0) }),
+     spawnFree: (exe, args) => (freed.push({ exe, args }), { pid: 77, breakaway: true }),
+     alerts: { raise: () => true, resolve: () => true },
++    recipients: () => [SECRETARY],
+   };
+   return { io, notes, settle, spawned, freed };
+ }
+@@ -45,7 +46,7 @@ describe("保存庫の組み立て", () => {
+     expect(await run.done).toEqual({ code: 0, stdout: "out", stderr: "err" });
+   });
+ 
+-  test("秘書への配送は、取り込み（onSettled）の決着まで終わらない。届けば true・届かなければ false。控えに入れない（volatile）", async () => {
++  test("受け取り手への配送は、取り込み（onSettled）の決着まで終わらない。届けば true・届かなければ false。控えに入れない（volatile）", async () => {
+     const a = archiveIo();
+     const deliver = inboxDeps(a.io).deliver;
+     let got: boolean | undefined;
