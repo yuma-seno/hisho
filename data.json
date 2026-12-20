@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T00:24:07.156Z",
-  "runNumber": "882",
+  "generatedAt": "2026-12-20T00:25:22.115Z",
+  "runNumber": "881",
   "issues": [
     {
       "number": 412,
@@ -84,10 +84,10 @@
           "number": 438,
           "title": "保存庫の「探す」と「読む」を分ける（#419）",
           "url": "https://github.com/yuma-seno/hisho/pull/438",
-          "state": "OPEN",
+          "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-20T00:24:05Z"
+          "updatedAt": "2026-12-20T00:25:20Z"
         }
       ]
     },
@@ -116,7 +116,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-20T00:23:34Z",
+              "updatedAt": "2026-12-20T00:25:21Z",
               "prs": []
             },
             {
