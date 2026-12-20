@@ -29383,8 +29383,8 @@
   {
     "path": "sessions/issue-417/reviewer.json",
     "agent": "reviewer",
-    "messages": 40,
-    "calls": 14,
+    "messages": 47,
+    "calls": 16,
     "failed": 0,
     "refused": 0,
     "skills": [],
@@ -29399,7 +29399,9 @@
       "glob": 1,
       "search_issues": 1,
       "get_check_runs": 1,
-      "create_root_issue": 1
+      "create_root_issue": 1,
+      "check_merge_readiness": 1,
+      "merge_pr": 1
     },
     "acts": {},
     "runs": [
@@ -29444,6 +29446,22 @@
           },
           "search": {
             "search_issues": 1
+          }
+        },
+        "loop_recoveries": 0
+      },
+      {
+        "started": "2026-12-20T00:04:17Z",
+        "ended": "2026-12-20T00:04:44Z",
+        "seconds": 27,
+        "ended_because": "completed",
+        "messages": 47,
+        "compactions": 0,
+        "iterations": 3,
+        "server_calls": {
+          "github": {
+            "check_merge_readiness": 1,
+            "merge_pr": 1
           }
         },
         "loop_recoveries": 0
