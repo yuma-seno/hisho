@@ -1,14 +1,95 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T04:50:38.463Z",
-  "runNumber": "978",
+  "generatedAt": "2026-12-20T04:52:36.666Z",
   "issues": [
+    {
+      "number": 426,
+      "title": "使用量を常に取れるようにしてほしい",
+      "url": "https://github.com/yuma-seno/hisho/issues/426",
+      "state": "running",
+      "parent": null,
+      "children": [
+        {
+          "number": 427,
+          "title": "使用量: 会話がなくても、入っている実行体の利用枠を取る方法を決める",
+          "url": "https://github.com/yuma-seno/hisho/issues/427",
+          "state": "running",
+          "parent": 426,
+          "children": [
+            {
+              "number": 432,
+              "title": "利用枠の取得を実行体の層に移し、会話なしで取れるようにする（口の移設と Codex・Antigravity）",
+              "url": "https://github.com/yuma-seno/hisho/issues/432",
+              "state": "running",
+              "parent": 427,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-20T04:51:52Z",
+              "prs": []
+            },
+            {
+              "number": 433,
+              "title": "Claude Code の利用枠を会話なしで取る（一時接続に session/new を挟む）",
+              "url": "https://github.com/yuma-seno/hisho/issues/433",
+              "state": "open",
+              "parent": 427,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-19T18:49:06Z",
+              "prs": []
+            }
+          ],
+          "progress": {
+            "done": 0,
+            "total": 2
+          },
+          "updatedAt": "2026-12-19T18:49:59Z",
+          "prs": []
+        },
+        {
+          "number": 428,
+          "title": "使用量: PC の左バーに、実行体（ツール）ごとの使用量を折りたためる形で出す",
+          "url": "https://github.com/yuma-seno/hisho/issues/428",
+          "state": "done",
+          "parent": 426,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-19T18:52:58Z",
+          "prs": [
+            {
+              "number": 430,
+              "title": "使用量: PC の左バーに実行体ごとの折りたためるまとまりを出す",
+              "url": "https://github.com/yuma-seno/hisho/pull/430",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-19T18:50:45Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 1,
+        "total": 2
+      },
+      "updatedAt": "2026-12-19T18:51:53Z",
+      "prs": []
+    },
     {
       "number": 384,
       "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
       "url": "https://github.com/yuma-seno/hisho/issues/384",
-      "state": "needs",
+      "state": "done",
       "parent": null,
       "children": [
         {
@@ -102,7 +183,7 @@
         "done": 3,
         "total": 4
       },
-      "updatedAt": "2026-12-20T03:58:21Z",
+      "updatedAt": "2026-12-20T04:52:36Z",
       "prs": [
         {
           "number": 424,
@@ -119,96 +200,14 @@
       "number": 412,
       "title": "Claude Codeでサブエージェントの実行が正しく表示されない",
       "url": "https://github.com/yuma-seno/hisho/issues/412",
-      "state": "needs",
+      "state": "done",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-19T18:11:23Z",
-      "prs": []
-    },
-    {
-      "number": 426,
-      "title": "使用量を常に取れるようにしてほしい",
-      "url": "https://github.com/yuma-seno/hisho/issues/426",
-      "state": "running",
-      "parent": null,
-      "children": [
-        {
-          "number": 427,
-          "title": "使用量: 会話がなくても、入っている実行体の利用枠を取る方法を決める",
-          "url": "https://github.com/yuma-seno/hisho/issues/427",
-          "state": "running",
-          "parent": 426,
-          "children": [
-            {
-              "number": 432,
-              "title": "利用枠の取得を実行体の層に移し、会話なしで取れるようにする（口の移設と Codex・Antigravity）",
-              "url": "https://github.com/yuma-seno/hisho/issues/432",
-              "state": "running",
-              "parent": 427,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-20T04:50:37Z",
-              "prs": []
-            },
-            {
-              "number": 433,
-              "title": "Claude Code の利用枠を会話なしで取る（一時接続に session/new を挟む）",
-              "url": "https://github.com/yuma-seno/hisho/issues/433",
-              "state": "open",
-              "parent": 427,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-19T18:49:06Z",
-              "prs": []
-            }
-          ],
-          "progress": {
-            "done": 0,
-            "total": 2
-          },
-          "updatedAt": "2026-12-19T18:49:59Z",
-          "prs": []
-        },
-        {
-          "number": 428,
-          "title": "使用量: PC の左バーに、実行体（ツール）ごとの使用量を折りたためる形で出す",
-          "url": "https://github.com/yuma-seno/hisho/issues/428",
-          "state": "done",
-          "parent": 426,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-19T18:52:58Z",
-          "prs": [
-            {
-              "number": 430,
-              "title": "使用量: PC の左バーに実行体ごとの折りたためるまとまりを出す",
-              "url": "https://github.com/yuma-seno/hisho/pull/430",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-19T18:50:45Z"
-            }
-          ]
-        }
-      ],
-      "progress": {
-        "done": 1,
-        "total": 2
-      },
-      "updatedAt": "2026-12-19T18:51:53Z",
+      "updatedAt": "2026-12-20T04:52:36Z",
       "prs": []
     },
     {
