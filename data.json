@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T12:07:19.360Z",
-  "runNumber": "1018",
+  "generatedAt": "2026-12-20T12:07:26.059Z",
+  "runNumber": "1019",
   "issues": [
     {
       "number": 426,
@@ -137,7 +137,7 @@
           "number": 450,
           "title": "メモ係・整理係・保存庫の知らせの設定を作る（4:00 の整理）",
           "url": "https://github.com/yuma-seno/hisho/issues/450",
-          "state": "needs",
+          "state": "running",
           "parent": 446,
           "children": [
             {
@@ -193,7 +193,7 @@
             "done": 1,
             "total": 2
           },
-          "updatedAt": "2026-12-20T12:06:27Z",
+          "updatedAt": "2026-12-20T12:07:25Z",
           "prs": []
         },
         {
@@ -216,7 +216,7 @@
               "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-20T12:06:31Z"
+              "updatedAt": "2026-12-20T12:07:27Z"
             }
           ]
         },
