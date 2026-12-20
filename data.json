@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T09:52:59.212Z",
-  "runNumber": "1001",
+  "generatedAt": "2026-12-20T09:53:16.555Z",
+  "runNumber": "1000",
   "issues": [
     {
       "number": 446,
@@ -85,8 +85,8 @@
                   "url": "https://github.com/yuma-seno/hisho/pull/455",
                   "state": "OPEN",
                   "draft": false,
-                  "checks": "FAILURE",
-                  "updatedAt": "2026-12-20T09:46:12Z"
+                  "checks": "PENDING",
+                  "updatedAt": "2026-12-20T09:53:05Z"
                 }
               ]
             }
@@ -169,7 +169,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-20T09:52:09Z",
+              "updatedAt": "2026-12-20T09:53:12Z",
               "prs": [
                 {
                   "number": 457,
@@ -178,7 +178,7 @@
                   "state": "MERGED",
                   "draft": false,
                   "checks": "PENDING",
-                  "updatedAt": "2026-12-20T09:52:31Z"
+                  "updatedAt": "2026-12-20T09:53:13Z"
                 }
               ]
             },
