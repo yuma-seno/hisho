@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T10:15:01.509Z",
-  "runNumber": "1010",
+  "generatedAt": "2026-12-20T10:17:24.069Z",
+  "runNumber": "1011",
   "issues": [
     {
       "number": 426,
@@ -71,16 +71,16 @@
             "done": 2,
             "total": 2
           },
-          "updatedAt": "2026-12-20T10:12:07Z",
+          "updatedAt": "2026-12-20T10:17:23Z",
           "prs": [
             {
               "number": 459,
               "title": "使用量: 会話がなくても実行体の利用枠を取る（#427 の子 #432・#433 を届ける）",
               "url": "https://github.com/yuma-seno/hisho/pull/459",
-              "state": "OPEN",
+              "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-20T10:14:59Z"
+              "updatedAt": "2026-12-20T10:17:25Z"
             }
           ]
         },
