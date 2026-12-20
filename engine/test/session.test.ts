@@ -1603,7 +1603,6 @@ describe("実行体（claude-code）", () => {
     } finally {
       d.start = orig;
     }
-    expect(got.memoryDir).toBe(join(P.ROOT, "memory"));
     expect(got.agentHome).toBe(P.agentDir("drv5"));
     expect(got.hishoHome).toBe((await import("../lib/os/app-home.ts")).appHome("hisho")); // 版のフォルダの見張りに渡す hisho の家
   });

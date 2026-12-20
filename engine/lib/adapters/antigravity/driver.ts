@@ -200,7 +200,6 @@ export function antigravityProfile(deps: Pick<AntigravityDeps, "find" | "spawn" 
     reap(saved, os) {
       if (saved.pid && os.cmdlineOf(saved.pid).includes("agy")) os.killTree(saved.pid);
     },
-    async attachMemory() {},
   };
 }
 

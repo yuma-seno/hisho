@@ -65,7 +65,7 @@ hisho init <ワークスペースにするフォルダ> [--port 8790] [--no-auto
 
 - **ひな形**は、ワークスペースに無いものだけを置きます。今あるファイルは上書きしません。打ち直すと、新しいひな形との違いを知らせます（置いたときの写しは `data/template-base/` にあります）。
 - **秘書の実行体**を決めて `secretary/agent.md` の `runtime:` に書きます。決め方は [runtimes.md](runtimes.md) の 6 章です。すでに `secretary/agent.md` があるワークスペースでは、書いてある `runtime:` をそのまま使い、聞きません。
-- 実行体が Claude Code のときだけ、入口の `CLAUDE.md` と自動メモリの設定（`.claude/settings.local.json`）が置かれます。Codex・Antigravity のときは置かれません。
+- 実行体が Claude Code のときだけ、入口の `CLAUDE.md` が置かれます。Codex・Antigravity のときは置かれません。
 - **ワークスペースの場所**は、`--workspace <dir>` → 環境変数 `HISHO_WORKSPACE` → `hisho init` が覚えた場所、の順で決まります。
 - 置かれるものとその意味は、[how-it-works.md](how-it-works.md) の 4 章の図を見てください。エンジンの本体はワークスペースに入らず、外の「家」に版として入ります。
 

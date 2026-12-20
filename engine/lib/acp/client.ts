@@ -52,7 +52,6 @@ export interface AcpProfile {
   quotaNeedsNewSession?: boolean; // 一時接続に session/new が要る実行体（Claude Code）。動いている query が無いと枠を返さない
   guardWrite?: (spec: LaunchSpec) => WriteGuard;
   reap(saved: { pid?: number; sessionId?: string }, os: ProcessHost): void;
-  attachMemory(ws: string): Promise<void>;
 }
 
 export type AcpTransportFactory = (cfg: AcpLaunchConfig, spec: LaunchSpec, host: RuntimeHost, procs: ReturnType<ProcessHost["group"]>) => {
@@ -934,7 +933,6 @@ async function quotaByTempConnection(profile: AcpProfile, deps: AcpDriverDeps): 
     tools: [],
     toolInstructions: "",
     toolKits: [],
-    memoryDir: cwd,
     agentHome: cwd,
     hishoHome: cwd,
   };
@@ -1010,6 +1008,5 @@ export function acpDriver(profile: AcpProfile, deps: AcpDriverDeps): RuntimeDriv
       return x;
     },
     reap: (saved) => profile.reap(saved, deps.os),
-    attachMemory: (ws) => profile.attachMemory(ws),
   };
 }

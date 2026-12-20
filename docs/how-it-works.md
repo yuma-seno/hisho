@@ -47,7 +47,7 @@ flowchart LR
     direction TB
     SEC["secretary/<br/>秘書の定義と作業机 desk/"]
     AG["agents/<br/>エージェントごとのフォルダ"]
-    MEM["memory/<br/>自動メモリ"]
+    MEM["memory/"]
     RCV["receivers/<br/>受信の部品"]
     DATA["data/<br/>エンジンの記録（config.json・server.log など）"]
     HID[".hisho/<br/>共通の決まり（起動のたびに書き直す）"]

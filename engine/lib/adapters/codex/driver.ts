@@ -99,7 +99,6 @@ export function codexProfile(deps: Pick<CodexDeps, "find"> & { os: ProcessHost }
     reap(saved, os) {
       if (saved.pid && os.cmdlineOf(saved.pid).includes("codex")) os.killTree(saved.pid);
     },
-    async attachMemory() {},
   };
 }
 

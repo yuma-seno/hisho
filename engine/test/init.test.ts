@@ -45,7 +45,7 @@ const baseDir = (ws: string, version: string) => {
 };
 
 describe("init", () => {
-  test("今あるファイルの中身を変えない（ひな形・設定）。ないものだけ足し、違うものは知らせる。.claude/settings.local.json には、ほかのキーを残して自動メモリの場所だけ入る", async () => {
+  test("今あるファイルの中身を変えない（ひな形・設定）。ないものだけ足し、違うものは知らせる。.claude/settings.local.json も、自動メモリの設定を足さずそのまま", async () => {
     const { ws, env } = fresh();
     put(ws, "CLAUDE.md", "自分用に直した決まり");
     put(ws, "agents/secretary/agent.md", "自分の秘書の定義");
@@ -57,15 +57,10 @@ describe("init", () => {
     const before = snapshot(ws);
     const r = await init({ platform: "win32", ws, autostart: false, env });
     const after = snapshot(ws);
-    for (const [f, text] of Object.entries(before)) if (f !== ".claude/settings.local.json") expect(after[f], f).toBe(text); // 前からあるものは同じ（settings.local.json だけは下で）
+    for (const [f, text] of Object.entries(before)) expect(after[f], f).toBe(text);
     expect(after["data/config.json"]).toBe(config); // 設定は書き換えない
-    // settings.local.json（設計どおり、ここにだけ書く）：ほかのキーと字下げは残り、自動メモリの場所が入る
-    const sl = JSON.parse(after[".claude/settings.local.json"]);
-    expect(sl.permissions).toEqual({ allow: ["Bash(ls)"] });
-    expect(sl.env).toEqual({ A: "1" });
-    expect(sl.autoMemoryDirectory).toBe(join(ws, "memory"));
-    expect(Object.keys(sl).sort()).toEqual(["autoMemoryDirectory", "env", "permissions"]);
-    expect(after[".claude/settings.local.json"]).toContain('    "permissions"'); // 字下げ 4 のまま
+    expect(after[".claude/settings.local.json"]).not.toContain("autoMemoryDirectory");
+    expect(existsSync(join(ws, "data", "memory-dir.json"))).toBe(false);
     expect(r.differs.sort()).toEqual(["CLAUDE.md", "agents/secretary/agent.md"]);
     expect(existsSync(join(ws, "AGENTS.md"))).toBe(false);
     expect(r.placed).toContain("agents/secretary/settings.json"); // ないものは置いた
@@ -334,16 +329,19 @@ describe("秘書の実行体で選ぶひな形の層（claude-code の層は cla
     expect(settingsOf(readWs(ws, AGENT_MD))).toContain("runtime: codex");
     expect(r.placed).toEqual([".gitignore", "agents/archiver/agent.md", "agents/memory-keeper/agent.md", "agents/secretary/agent.md"]);
     for (const rel of ["CLAUDE.md", ".claude", "agents/secretary/settings.json", "agents/secretary/.mcp.json"]) expect(existsSync(join(ws, rel)), rel).toBe(false);
-    expect(existsSync(join(ws, "data", "memory-dir.json"))).toBe(false); // 自動メモリの置き場所（claude-code の設定）も書かない
     expect(r.lines.join("\n")).not.toContain("[警告]"); // 入口（CLAUDE.md）が無いことを咎めない
   });
 
-  test("秘書が claude-code なら現行どおり：CLAUDE.md・OS の層の settings.json・自動メモリ（.claude/settings.local.json）が置かれる", async () => {
+  test("秘書が claude-code なら現行どおり：CLAUDE.md・OS の層の settings.json が置かれる（自動メモリの設定は書かない）", async () => {
     const { ws, env } = fresh();
     const r = await init({ platform: "win32", ws, autostart: false, env, runtime: "claude-code" });
     expect(settingsOf(readWs(ws, AGENT_MD))).toContain("runtime: claude-code");
     expect(r.placed).toEqual([".gitignore", "CLAUDE.md", "agents/archiver/agent.md", "agents/memory-keeper/agent.md", "agents/secretary/.mcp.json", "agents/secretary/agent.md", "agents/secretary/settings.json"]);
-    expect(JSON.parse(readWs(ws, ".claude/settings.local.json")).autoMemoryDirectory).toBe(join(ws, "memory"));
+    expect(existsSync(join(ws, ".claude", "settings.local.json"))).toBe(false); // 自動メモリの設定は書かない（止めるのは起動時の設定）
+    expect(existsSync(join(ws, "data", "memory-dir.json"))).toBe(false);
+    const entry = readWs(ws, "CLAUDE.md"); // 入口が起動時に読ませるメモリは、この 2 つだけ
+    expect(entry).toContain("`shared/memory/user.md`");
+    expect(entry).toContain("`agents/<自分のエージェント名>/memory/MEMORY.md`");
     expect(entryProblem(ws)).toBeNull();
   });
 
