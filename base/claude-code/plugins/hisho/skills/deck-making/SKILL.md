@@ -69,7 +69,7 @@ description: 顧客や社内の相手に見せる資料（パワポなど）を�
 
 ## 4. 4案を並べる HTML（タブ）
 
-`assets/4plan.html` を `secretary/work/<資料名>/4案.html` に写し、`{{...}}` を埋める。案の数だけタブとパネルを増減する（`id` と `aria-controls` を合わせる）。
+`assets/4plan.html` を `agents/secretary/work/<資料名>/4案.html` に写し、`{{...}}` を埋める。案の数だけタブとパネルを増減する（`id` と `aria-controls` を合わせる）。
 
 - ページ画像は `案A/1.png` のように、4案.html からの相対パスで置く。
 - タブに「本命」「別案」の札と案の名前。おすすめの案のタブに `<span class="rec">おすすめ</span>` を置く（開いたときにその案が出る）。
@@ -84,12 +84,12 @@ description: 顧客や社内の相手に見せる資料（パワポなど）を�
 ```html
 <p><span class="desc-tag desc-em">4案あり</span> <span class="desc-tag desc-muted">おすすめ A</span></p>
 <div class="desc-grid">
-  <div class="desc-card"><img src="secretary/work/問い合わせ/案A/1.png" alt="案A 結論先出し" /><b class="desc-em">A 結論先出し</b><span class="desc-muted">決める材料を先に置く</span></div>
-  <div class="desc-card"><img src="secretary/work/問い合わせ/案B/1.png" alt="案B 選択肢の比較" /><b>B 選択肢の比較</b><span class="desc-muted">3案を並べて選んでもらう</span></div>
-  <div class="desc-card"><img src="secretary/work/問い合わせ/案C/1.png" alt="案C 現状を知る" /><b>C 現状を知る</b><span class="desc-muted">決めずに、いま起きていることを見せる</span></div>
-  <div class="desc-card"><img src="secretary/work/問い合わせ/案D/1.png" alt="案D 反対を先に扱う" /><b>D 反対を先に扱う</b><span class="desc-muted">身構える点から先に答える</span></div>
+  <div class="desc-card"><img src="agents/secretary/work/問い合わせ/案A/1.png" alt="案A 結論先出し" /><b class="desc-em">A 結論先出し</b><span class="desc-muted">決める材料を先に置く</span></div>
+  <div class="desc-card"><img src="agents/secretary/work/問い合わせ/案B/1.png" alt="案B 選択肢の比較" /><b>B 選択肢の比較</b><span class="desc-muted">3案を並べて選んでもらう</span></div>
+  <div class="desc-card"><img src="agents/secretary/work/問い合わせ/案C/1.png" alt="案C 現状を知る" /><b>C 現状を知る</b><span class="desc-muted">決めずに、いま起きていることを見せる</span></div>
+  <div class="desc-card"><img src="agents/secretary/work/問い合わせ/案D/1.png" alt="案D 反対を先に扱う" /><b>D 反対を先に扱う</b><span class="desc-muted">身構える点から先に答える</span></div>
 </div>
-<p><a class="desc-link" href="secretary/work/問い合わせ/4案.html">4案をタブで見る（アプリで開く）</a></p>
+<p><a class="desc-link" href="agents/secretary/work/問い合わせ/4案.html">4案をタブで見る（アプリで開く）</a></p>
 ```
 
 - 画像は幅 1200px ほど、16:9。Todo では 2×2、狭い画面では 1 列になる。
@@ -141,7 +141,7 @@ description: 顧客や社内の相手に見せる資料（パワポなど）を�
 
 出すときは次のとおり。
 
-1 4 案のタブ（`secretary/work/<資料名>/4案.html`）と、Todo に貼った 4 枚の画像。
+1 4 案のタブ（`agents/secretary/work/<資料名>/4案.html`）と、Todo に貼った 4 枚の画像。
 2 ページごとの画像と、ファイルの場所（選ばれた案を仕上げたあと）。
 3 おすすめの案と、その理由 1 文。
 4 レビューで出た指摘と、直した点・直さなかった点。

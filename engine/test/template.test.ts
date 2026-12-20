@@ -37,7 +37,7 @@ const FORBIDDEN: [string, RegExp][] = [
   ["description（画面の一覧に出る説明の付け方。スキルの先頭の description: は別）", /description[「（(]|`description`/],
   ["cat（出力を読む操作）", /\bcat\b/],
   ["hisho:・hisho-secretary:・secretary:（スキルの呼び方。名前の対応は入口のファイルの表だけ）", /\b(hisho|hisho-secretary|secretary):[a-z]/],
-  ["secretary/skills/（スキルの場所）", /secretary\/skills\//],
+  ["agents/secretary/skills/（スキルの場所）", /secretary\/skills\//],
 ];
 
 // エンジンのスキル（base/claude-code/plugins/<プラグイン>/skills/<スキル>/SKILL.md）も、道具に依らない文面の対象
@@ -95,6 +95,12 @@ describe("道具に依らない層の文面", () => {
       expect(t, rel).not.toContain("入口のファイル（`AGENTS.md` を含む）");
     }
     expect(await text("base/common/AGENTS.md")).toContain("全員共通のもの（この決まりの本文 `AGENTS.md`");
+  });
+
+  test("エージェントの作り方のスキルは、memory/MEMORY.md（見出しだけ）と work/archive/ も作らせる", async () => {
+    const t = await text("base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md");
+    expect(t).toContain("`agents/<名前>/memory/MEMORY.md`");
+    expect(t).toContain("`agents/<名前>/work/archive/`");
   });
 
   // ---- 見直しのリマインドの表（見直しのスキル。登録する文の正本）と、秘書の定義の突き合わせ・指す先 ----
@@ -244,7 +250,7 @@ describe("道具に依らない層の文面", () => {
   });
 
   test("定義の先頭の設定（エンジンが読む欄）は残っている", async () => {
-    const t = await text("common/secretary/agent.md.tmpl");
+    const t = await text("common/agents/secretary/agent.md.tmpl");
     expect(t.split(/\r?\n/).slice(0, 8)).toEqual(["---", "label: 秘書", "purpose: あなたの窓口（チャットと TODO）", "model: opus", "effort: medium", "tools: [github-watch, render]", "archive: notify", "---"]);
     expect(t).toContain("書き足し"); // 本文は base/common/secretary.md（エンジンが前につなぐ）。ここは設定と書き足しの所だけ
     expect(t.length).toBeLessThan(500);
