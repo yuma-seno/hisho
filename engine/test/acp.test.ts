@@ -179,27 +179,45 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
     rt.close();
   });
 
-  test("利用枠：動いている会話の接続があれば使い回す。会話が無く、会話が要る実行体（quotaNeedsSession）は null、要らなければ一時接続で聞く", async () => {
+  test("利用枠：動いている会話の接続があれば使い回し、無ければ一時接続で聞く。一時接続に session/new が要る実行体（quotaNeedsNewSession）は session/new → quota/status → session/close の順で送る", async () => {
     const home = join(root, "h-quota");
     mkdirSync(home);
-    let initializes = 0;
+    const calls: string[] = [];
+    const cwds: unknown[] = [];
     const app = new AgentApp()
-      .onRequest("initialize", () => (initializes++, { protocolVersion: 1, agentCapabilities: {} }))
-      .onRequest("session/new", () => ({ sessionId: "q-1" }))
-      .onRequest("quota/status" as any, () => ({ pools: [{ poolId: "plan", meters: [{ meterId: "five_hour", usedPercent: 30, window: "PT5H" }] }] }));
-    const mk = (over: Partial<AcpProfile>) => acpDriver(testProfile(over), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
-    const needs = mk({ quotaNeedsSession: true });
-    expect(await needs.usage!()).toBeNull();
+      .onRequest("initialize", () => (calls.push("initialize"), { protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", (ctx: any) => (calls.push("session/new"), cwds.push(ctx.params?.cwd), { sessionId: "q-1" }))
+      .onRequest("session/close" as any, () => (calls.push("session/close"), {}))
+      .onRequest("quota/status" as any, () => (calls.push("quota/status"), { pools: [{ poolId: "plan", meters: [{ meterId: "five_hour", usedPercent: 30, window: "PT5H" }] }] }));
+    const quotaDir = join(root, "quota");
+    const mk = (over: Partial<AcpProfile>) => acpDriver(testProfile(over), { homes: () => [home], os, quotaDir, transport: () => ({ stream: app, close() {} }) });
+    const needs = mk({ quotaNeedsNewSession: true });
+    expect((await needs.usage!())?.windows.map((w) => w.usedPercent)).toEqual([30]);
+    expect(calls).toEqual(["initialize", "session/new", "quota/status", "session/close"]);
+    expect(cwds).toEqual([quotaDir]); // 会話の作業場所ではなく、専用の場所で立てる
+    calls.length = 0;
     const rt = needs.start(mkSpec(home), { requestPermission: async () => ({ decision: "allow" }), log() {}, onSpawn() {} });
     await collectUntil(rt.events, (evs) => evs.some((e) => e.t === "connected"));
-    const before = initializes;
+    calls.length = 0;
     expect((await needs.usage!())?.windows.map((w) => w.usedPercent)).toEqual([30]);
-    expect(initializes).toBe(before); // 会話の接続を使った（一時接続を張っていない）
+    expect(calls).toEqual(["quota/status"]); // 会話の接続を使った（一時接続を張っていない）
     rt.close();
-    expect(await needs.usage!()).toBeNull(); // 会話が閉じたあとは、また会話なし
+    calls.length = 0;
     const free = mk({});
     expect((await free.usage!())?.windows.map((w) => w.usedPercent)).toEqual([30]);
-    expect(initializes).toBe(before + 1);
+    expect(calls).toEqual(["initialize", "quota/status"]); // 要らない実行体には session/new を送らない
+  });
+
+  test("利用枠：一時接続の session/new が失敗したら、取れなかった理由を返す（例外にしない）", async () => {
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => {
+        throw new Error("auth required");
+      });
+    const d = acpDriver(testProfile({ quotaNeedsNewSession: true }), { homes: () => [], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
+    const u = await d.usage!();
+    expect(u?.windows).toEqual([]);
+    expect(u?.unavailable).toBeTruthy();
   });
 
   test("子のセッション宛ての tool_call・発言は秘書の会話ファイルに書かず、親宛てだけが書かれる", async () => {

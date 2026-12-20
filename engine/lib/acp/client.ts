@@ -49,7 +49,7 @@ export interface AcpProfile {
   modeFor?(spec: LaunchSpec, autoApprove: boolean): { mode?: string; configId?: string; value?: string };
   detectToolSubagent?: ToolSubagentDetector;
   readQuota?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // quota/status の代わりに CLI で読む実行体（Antigravity）。会話の接続も一時接続も使わない
-  quotaNeedsSession?: boolean; // 会話が無いと利用枠が読めない実行体（Claude Code）。動いている会話が無いときは usage が null
+  quotaNeedsNewSession?: boolean; // 一時接続に session/new が要る実行体（Claude Code）。動いている query が無いと枠を返さない
   guardWrite?: (spec: LaunchSpec) => WriteGuard;
   reap(saved: { pid?: number; sessionId?: string }, os: ProcessHost): void;
   attachMemory(ws: string): Promise<void>;
@@ -919,7 +919,8 @@ export type AcpDriverDeps = {
 
 const QUOTA_TIMEOUT_MS = 30_000;
 
-// 会話なしで利用枠を聞く一時接続（initialize と quota/status だけ。session/new は送らない）。
+// 会話なしで利用枠を聞く一時接続（initialize → quota/status。quotaNeedsNewSession の実行体は、間に session/new を挟み、最後に session/close）。
+// session/new は会話ファイルを残しうるので、cwd は専用の quotaDir に閉じ込める。
 // プロセスは quota:<実行体> の group に入れ、終わり・時間切れで止める。サーバーが落ちて残ったものは、起動時に同じ group を止める（boot/wire.ts）
 async function quotaByTempConnection(profile: AcpProfile, deps: AcpDriverDeps): Promise<{ windows: UsageWindow[]; unavailable?: string }> {
   const procs = deps.os.group(`quota:${profile.id}`);
@@ -948,7 +949,13 @@ async function quotaByTempConnection(profile: AcpProfile, deps: AcpDriverDeps): 
     const c = (conn = new ClientApp({ name: "hisho-acp-client" }).connect(transport.stream as any));
     const ask = (async () => {
       await c.agent.request("initialize", INITIALIZE_PARAMS);
-      return windowsFromQuotaStatus(await c.agent.request("quota/status" as any, {}));
+      if (!profile.quotaNeedsNewSession) return windowsFromQuotaStatus(await c.agent.request("quota/status" as any, {}));
+      const sess: any = await c.agent.request("session/new", cfg.newSessionParams as any);
+      try {
+        return windowsFromQuotaStatus(await c.agent.request("quota/status" as any, {}));
+      } finally {
+        await c.agent.request("session/close" as any, { sessionId: sess?.sessionId }).catch(() => {});
+      }
     })();
     ask.catch(() => {}); // 時間切れで先に抜けたあとの失敗は、誰も待たない
     const timeout = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("利用枠を取れなかった（応答がない）")), QUOTA_TIMEOUT_MS)));
@@ -980,7 +987,7 @@ export function acpDriver(profile: AcpProfile, deps: AcpDriverDeps): RuntimeDriv
     if (profile.readQuota) return profile.readQuota();
     const live = liveSession();
     if (live) return live.askQuota();
-    return profile.quotaNeedsSession ? null : quotaByTempConnection(profile, deps);
+    return quotaByTempConnection(profile, deps);
   };
   return {
     id: profile.id,
