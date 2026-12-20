@@ -84,7 +84,7 @@ describe("秘書の本文（base/common/secretary.md ＋ secretary/agent.md の�
     const A = await import("../lib/app/agents.ts?secretary-base-test"); // 別の実例（一覧を、ほかの試験と分ける）
     A.registerRuntime("claude-code", claudeDefReader);
     const { ROOT, AGENTS_DIR } = await import("../lib/app/paths.ts");
-    const sec = join(ROOT, "secretary");
+    const sec = join(ROOT, "agents", "secretary");
     const other = join(AGENTS_DIR, "base-other");
     mkdirSync(sec, { recursive: true });
     mkdirSync(other, { recursive: true });
@@ -115,12 +115,12 @@ describe("秘書の本文（base/common/secretary.md ＋ secretary/agent.md の�
 
   test("実物：ひな形の秘書の定義（設定と書き足しの所だけ）に実物の base をつなぐと、本文は base の頭から始まる", async () => {
     const { templateFiles } = await import("../lib/boot/assets.ts");
-    const tmpl = templateFiles().find((f) => f.rel === "common/secretary/agent.md.tmpl")!;
+    const tmpl = templateFiles().find((f) => f.rel === "common/agents/secretary/agent.md.tmpl")!;
     const A = await import("../lib/app/agents.ts?secretary-base-real");
     A.registerRuntime("claude-code", claudeDefReader);
     A.setSecretaryBase(() => baseText("common/secretary.md"));
     const { ROOT } = await import("../lib/app/paths.ts");
-    const sec = join(ROOT, "secretary");
+    const sec = join(ROOT, "agents", "secretary");
     mkdirSync(sec, { recursive: true });
     try {
       writeFileSync(join(sec, "agent.md"), Buffer.from(await tmpl.bytes()));

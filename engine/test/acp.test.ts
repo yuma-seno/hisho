@@ -40,7 +40,6 @@ function testProfile(over: Partial<AcpProfile> = {}): AcpProfile {
       resumeSessionParams: { sessionId: spec.sessionId, cwd: spec.cwd, mcpServers },
     }),
     reap: () => {},
-    attachMemory: async () => {},
     ...over,
   };
 }
@@ -56,7 +55,6 @@ const mkSpec = (home: string, over: Partial<LaunchSpec> = {}): LaunchSpec => ({
   toolInstructions: "",
   toolKits: [],
   autoApprove: true,
-  memoryDir: join(root, "memory"),
   agentHome: home,
   hishoHome: join(root, "hisho"),
   ...over,

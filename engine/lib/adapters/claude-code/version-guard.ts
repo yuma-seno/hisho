@@ -6,7 +6,7 @@ import { basename, dirname, join, resolve, sep } from "node:path";
 export const GUARDED_TOOLS = ["Write", "Edit", "MultiEdit", "NotebookEdit"];
 const PATH_KEYS = ["file_path", "notebook_path"];
 export const VERSION_DENY_REASON =
-  "ここは hisho の版のフォルダで、更新のたびに上書きされます。直すなら、ワークスペースの書き足しのファイル（`secretary/agent.md`・`CLAUDE.md`・別名のスキル）へ書いてください。";
+  "ここは hisho の版のフォルダで、更新のたびに上書きされます。直すなら、ワークスペースの書き足しのファイル（`agents/secretary/agent.md`・`CLAUDE.md`・別名のスキル）へ書いてください。";
 
 export type Verdict = { deny: false } | { deny: true; reason: string };
 export type HookEvent = string;

@@ -13,7 +13,6 @@
 | ファイルを読む道具 | Read |
 | 会話の指示の末尾 | Claude Code の指示（システムプロンプト）の末尾に追記される |
 | 自動で要約する | Claude Code の自動の要約（会話が長くなったときに働く） |
-| メモリ | Claude Code の自動メモリ（`autoMemoryDirectory` を `memory/` に向けてある） |
 | 道具の設定フォルダ | `.claude/`（設定とスキル） |
 | 入口のファイル | `CLAUDE.md`（`@.hisho/AGENTS.md` と `@.hisho/claude-code.md` の 2 行で、決まりの本文とこの表を読み込む。書き足しは同じファイルの下に書く） |
 | 使う道具のつなぎの設定ファイル | `.mcp.json` |
@@ -28,7 +27,7 @@
 | 見直しのスキル | スキル `hisho-secretary:checkups` |
 | エージェントのスキル | スキル `hisho-secretary:agents` |
 | 知識のスキル | スキル `hisho-secretary:knowledge` |
-| 秘書の手順（直しから立てたスキル）の置き場所 | `secretary/skills/<名前>/SKILL.md` |
+| 秘書の手順（直しから立てたスキル）の置き場所 | `agents/secretary/skills/<名前>/SKILL.md` |
 | 推敲のプラグイン yomiyasu（入っているか・入れ方） | 入っているかは `~/.claude/settings.json` の `enabledPlugins` に `yomiyasu@yomiyasu` があるか。入れるのは Claude Code で `/plugin marketplace add nanaism/yomiyasu` と `/plugin install yomiyasu@yomiyasu` |
 | 道具を探して読み込む道具 | ToolSearch |
 | Microsoft 365 の道具 | `mcp__claude_ai_Microsoft_365__*`（ToolSearch で読み込む） |

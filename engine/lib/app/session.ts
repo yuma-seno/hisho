@@ -3,7 +3,6 @@
 import { randomUUID } from "node:crypto";
 import { agents, defHash, defRel, labelOf, registerRuntime, secretaryBaseOpenPath, type Agent } from "./agents.ts";
 import { autoApprove, setAutoApproveValue } from "./config.ts";
-import { memoryDir } from "../core/memory-dir.ts";
 import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type DeliveryEnv, type Task } from "../core/delivery.ts";
 import { serverNote, wrap } from "../core/envelope.ts";
 import { Emitter } from "../core/events.ts";
@@ -47,7 +46,7 @@ export const cardsOf = (s: Sess) => book.count(s);
 
 // ---------------- 会話をつなぐ ----------------
 
-// 秘書の定義は、共通の本文（エンジンが持つ。パスは boot が渡す）と secretary/agent.md の書き足しをつないだもの。どちらが変わったかは分けず、両方を指す
+// 秘書の定義は、共通の本文（エンジンが持つ。パスは boot が渡す）と agents/secretary/agent.md の書き足しをつないだもの。どちらが変わったかは分けず、両方を指す
 export const defNoticeText = (name: string) => {
   const base = name === SECRETARY ? secretaryBaseOpenPath() : "";
   return serverNote(`定義が変わった（${defRel(name)}${base ? `・共通の本文 ${base}` : ""}）。読み直して、これからはその内容に従う。`);
@@ -57,9 +56,10 @@ export const defNoticeText = (name: string) => {
 function appendFor(s: Sess, def: Agent) {
   const home = agentRel(s.agent);
   const lines = [`# あなたの役目: ${def.label}（エージェント名 ${s.agent}）`, "", def.body, "", "# この会話", ""];
-  lines.push(`- あなたのフォルダ: ${home}/（定義は agent.md。作業ファイル・覚え書きは ${home}/work/ に置く）`);
-  if (s.agent === SECRETARY) lines.push("- あなたは秘書。チャット・TODO・作業（chat_*・todo_*・task_* の道具）を扱い、ユーザーの判断の軸をメモリに蒸留するのは、あなただけ。");
-  else lines.push('- あなたは秘書ではない。メモリには書かない。ユーザーに伝えたいこと・聞きたいこと（通常のレスポンスはユーザーにも他のエージェントにも届かない。send は MCP ツールで、`hisho send` CLI は使わない）、ユーザーの訂正や判断の軸に気づいたら、send で "secretary" に送る。');
+  lines.push(`- あなたのフォルダ: ${home}/（定義は agent.md。今の仕事の続きは ${home}/work/、仕事で覚えたことは ${home}/memory/ に置く）`);
+  lines.push(`- 起動のとき・要約のあとに読むメモリは、shared/memory/user.md と ${home}/memory/MEMORY.md の 2 つだけ。ほかのメモ（shared/memory/ の people/・projects/・companies/、MEMORY.md から分けたファイル）は、要るときに読む。`);
+  if (s.agent === SECRETARY) lines.push("- あなたは秘書。チャット・TODO・作業（chat_*・todo_*・task_* の道具）を扱い、ユーザーの直しは 1 行にしてメモ係に送る（メモ係が shared/memory/ を書く）。");
+  else lines.push('- あなたは秘書ではない。自分の memory/ には書いてよい。shared/memory/ はメモ係だけが書く。ユーザーに伝えたいこと・聞きたいこと（通常のレスポンスはユーザーにも他のエージェントにも届かない。send は MCP ツールで、`hisho send` CLI は使わない）は、send で "secretary" に送る。人・場・ユーザーの直しは 1 行にして、send でメモ係か秘書に送る。');
   return lines.join("\n");
 }
 
@@ -132,7 +132,6 @@ const env: DeliveryEnv = {
       // 渡す根（スキル・道具）は全実行体共通（Claude Code はプラグイン＋PATH、Antigravity・Codex は PATH＋additionalDirectories）
       toolKits: toolKitsFor(runtime, s.agent === SECRETARY, def.tools),
       autoApprove: autoApprove(),
-      memoryDir: memoryDir(ROOT),
       agentHome: agentDir(s.agent),
       hishoHome: appHome("hisho"),
       driverConfig: def.driverConfig,

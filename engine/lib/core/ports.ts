@@ -1,4 +1,4 @@
-// 核（core）が外に出す口の型（設計 design-ports.md 2 章）。配達の道筋に乗る口は同期。非同期は interrupt・compact・setModel・setEffort・stopTask・usage・attachMemory だけ。
+// 核（core）が外に出す口の型（設計 design-ports.md 2 章）。配達の道筋に乗る口は同期。非同期は interrupt・compact・setModel・setEffort・stopTask・usage だけ。
 // core は node 標準と、型だけの import 以外に何も import しない（置き場所・時計・実行体は引数で受け取る）
 import type { z } from "zod";
 import type { By, Change, Message, Ticket, Todo, Work } from "./desk-types.ts";
@@ -46,7 +46,6 @@ export interface RuntimeDriver {
   release?(id: string): void; // readTranscript が持っている、その会話の読み進みの控えを捨てる（会話 ID が変わった・しまった・読み直すとき）
   start(spec: LaunchSpec, host: RuntimeHost): RuntimeSession; // すぐ戻る。つながったことは events の connected で知る
   reap(saved: { pid?: number; sessionId?: string }): void; // 前のサーバーの残り。pid は 1 会話 1 プロセス
-  attachMemory(ws: string, memoryDir: string): Promise<void>; // init が呼ぶ
   modelLabel?(model: string): string; // 画面に出すモデルの名前（短く）。無ければ ID のまま出す
   effortLabel?(effort: string): string; // 画面に出す努力の度合いの名前。無ければ値のまま出す
 }
@@ -64,7 +63,6 @@ export interface LaunchSpec {
   toolInstructions: string; // 道具の使い方の説明（核が作る。実行体は、自分の経路で道具と一緒に渡す）
   toolKits: { id: string; root: string }[]; // 使う道具（tools/<名前>/）とエンジンのスキル（base/claude-code/plugins/<名前>/）の名前と、このエンジンの版での根。Claude Code にはプラグインとして渡す
   autoApprove?: boolean; // ワークスペース設定の「すべて許可」（既定 true）
-  memoryDir: string;
   agentHome: string;
   hishoHome: string; // hisho の家（版のフォルダ versions・current を持つ所）。実行体は、会話の中からそこへの書き込みを断る
   driverConfig?: unknown;

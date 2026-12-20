@@ -1,7 +1,7 @@
-// hisho init [dir] ：ワークスペースを作る（ひな形を置く・記録の置き場を作る・場所を覚える・自動メモリ・自動起動）
+// hisho init [dir] ：ワークスペースを作る（ひな形を置く・記録の置き場を作る・場所を覚える・自動起動）
 //   hisho init [dir] [--port 8790] [--no-autostart] [--runtime <実行体>] [--no-ask]
 // - 秘書の実行体（runtime）は、使える実行体（boot/executables.ts の findExecutables）から決める。1 つだけなら聞かずにそれ、複数なら番号で聞く（--runtime で指定・--no-ask で聞かない）。
-//   決めた名前は、置いたばかりの secretary/agent.md の先頭設定に runtime: として書き足す（実行体が違うときは、ひな形の model:（Claude Code の名前）も消す）。ひな形は上書きしない＝既にある agent.md は触らない（README「更新で入れ替わるのは版と .hisho\ だけ」）
+//   決めた名前は、置いたばかりの agents/secretary/agent.md の先頭設定に runtime: として書き足す（実行体が違うときは、ひな形の model:（Claude Code の名前）も消す）。ひな形は上書きしない＝既にある agent.md は触らない（README「更新で入れ替わるのは版と .hisho\ だけ」）
 // - ひな形は engine/template/ の層（common・<実行体>・<実行体>-<OS>）に分かれている。互いに重ならない（同じ置き先を 2 つの層に置かない。重なれば何も置かずに止める）。
 //   init は、選んだ層（common・秘書の実行体・その OS 版）のファイルを「置き先の名前（.tmpl を外したもの）→ 中身」の 1 つの表にまとめてから置く。OS は init を動かしたときに選ぶ（引数 platform で差し替えられる）。
 //   実行体の層は、秘書の runtime: と一致するときだけ選ぶ（claude-code の層＝CLAUDE.md・.claude/ は、秘書が claude-code のときだけ置く）。層の無い実行体（今は codex・antigravity）は common だけ
@@ -19,8 +19,6 @@ import pkg from "../../../package.json" with { type: "json" };
 import { baseContext, templateFiles, type TemplateFile } from "./assets.ts";
 import { autostartOn } from "../os/autostart.ts";
 import { currentCommand } from "./self-cmd.ts";
-import { setupRuntimeMemory } from "./runtime-setup.ts";
-import { same } from "../core/memory-dir.ts";
 import { baseFiles, writeBase } from "./base.ts";
 import { writeSkillAdds } from "./skill-adds.ts";
 import { entryProblem } from "../adapters/claude-code/entry-check.ts";
@@ -52,7 +50,12 @@ const writeNew = (file: string, bytes: Uint8Array) => {
   writeFileSync(file, bytes, { flag: "wx" }); // あれば失敗する（上書きしない）
 };
 
-const SECRETARY_AGENT = "secretary/agent.md";
+const SECRETARY_AGENT = "agents/secretary/agent.md";
+// 共有の置き場と秘書の家。mkdir -p なので、あるものには触れない（中身は空のまま。ひな形のファイルではないので置いた一覧には出さない）
+// 同じ場所か。大文字小文字を区別しないのは Windows だけ
+const same = (a: string, b: string) => (process.platform === "win32" ? resolve(a).toLowerCase() === resolve(b).toLowerCase() : resolve(a) === resolve(b));
+
+const WORKSPACE_DIRS = ["shared/memory/people", "shared/memory/projects", "shared/memory/companies", "shared/archive", "agents/secretary"];
 type Usable = Extract<Executable, { ok: true }>;
 // ひな形の層：OS だけで道具に依らない common・秘書の実行体の層・その OS 版。層の無い実行体（今は codex・antigravity）は common だけが選ばれる
 export const layersFor = (platform: string, runtime: string = DEFAULT_RUNTIME) => ["common", runtime, `${runtime}-${platform}`];
@@ -157,7 +160,7 @@ async function decideRuntime(o: InitOptions, env: NodeJS.ProcessEnv, platform: N
       : { lines: [`秘書の実行体を決めていない（聞いていないので既定の ${DEFAULT_RUNTIME} を使うが、使える実行体に無い）。--runtime <実行体> で選ぶか、端末から hisho init を打ち直す`] };
   }
   const question = [
-    "秘書に使う実行体を選んでください（secretary/agent.md の runtime: に書きます）",
+    "秘書に使う実行体を選んでください（agents/secretary/agent.md の runtime: に書きます）",
     ...usable.map((e, i) => `  ${i + 1}) ${e.label}`),
     `番号で答えて Enter（空のまま Enter で ${usable[0].label}）: `,
   ].join("\n");
@@ -226,6 +229,7 @@ export async function init(o: InitOptions): Promise<InitResult> {
     }
     if (keepBase) writeNew(join(base, p.src), bytes);
   }
+  for (const d of WORKSPACE_DIRS) mkdirSync(join(ws, d), { recursive: true });
   if (placed.length) lines.push(`ひな形を置いた: ${placed.join("・")}`);
   if (differs.length) lines.push(`ひな形と違うもの（上書きしていない。置いたときのひな形は ${base}）: ${differs.join("・")}`);
 
@@ -265,7 +269,6 @@ export async function init(o: InitOptions): Promise<InitResult> {
   const prev = rememberWorkspace(ws, env);
   lines.push(`ワークスペース: ${ws}`);
   if (prev && !same(prev, ws)) lines.push(`覚えていた場所を切り替えた: ${prev} → ${ws}（hisho start が --workspace なしで使うのは、これからは新しい方。前のワークスペースは消していない）`);
-  lines.push(...setupRuntimeMemory(ws, runtime, env));
 
   if (o.autostart) lines.push(`自動起動を登録した: ${autostartOn(ws, currentCommand)}`);
   else lines.push("自動起動は登録していない");

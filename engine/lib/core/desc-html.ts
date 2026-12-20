@@ -83,7 +83,7 @@ function decodeRefs(v: string): string {
   });
 }
 
-// img の src に書けるのは、この PC のファイルのパスだけ。ワークスペースからの相対（secretary/x.png）と、
+// img の src に書けるのは、この PC のファイルのパスだけ。ワークスペースからの相対（agents/secretary/x.png）と、
 // ドライブからの絶対（C:/…）を通し、外を指すもの（https:・javascript:・data:・//ホスト・\\ホスト）は落とす。
 // 画面は通ったパスを /api/file に書き換えるので、ここを通ったものが外へ取りに行くことはない（断るのは二重）
 function localSrc(v: string): boolean {

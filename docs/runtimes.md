@@ -18,7 +18,6 @@
 | ログイン | `claude` を 1 回動かしてサインイン | `codex` を 1 回動かしてサインイン | `agy` を 1 回動かしてサインイン |
 | 場所を教える環境変数 | `HISHO_CLAUDE`（`claude.exe` か `cli.js`） | `HISHO_CODEX`（`codex.exe` か `codex.js`） | `HISHO_AGY`（`agy`） |
 | 使用量の表示（画面の左の列） | 5 時間と週間の枠 | 会話の控え（rollout）から読む。窓は 30 日（free プランで測定。5 時間・週間の線には載らない） | 5 時間と週間の枠（`agy` の `/usage`） |
-| 自動メモリの置き場所の設定 | `hisho init` が `.claude/settings.local.json` に書く | 無い | 無い |
 | ワークスペース入口の `CLAUDE.md` | 置く | 置かない | 置かない |
 | フォルダの「信頼」 | 手作業で 1 回（[3 章](#3-claude-code)） | 未確認 | hisho が `trustedWorkspaces` を書くので手作業は不要 |
 | `hisho init` の `model:` | ひな形の `model:` を残す | 消す（`-m` にそのまま渡すため） | 消す（`--model` にそのまま渡すため） |
@@ -76,7 +75,7 @@ Codex・Antigravity の規約と料金について、hisho は何も言いませ
   2. hisho を入れます（[install.md](install.md) の 2 章。node・npm・git は hisho 自体には要りません）。
   3. `hisho init <フォルダ>` を打ちます。使える実行体が Codex だけなので、聞かれずに `runtime: codex` が書かれます。`--runtime codex` で指定することもできます。
   4. `hisho start` → `hisho status`。`使える：Codex CLI（codex） …` の行が出れば、http://127.0.0.1:8790/ を開けます。
-- **Codex を選ぶと変わること**：`CLAUDE.md` は作られません。ひな形の `model:` は消えます。自動メモリの置き場所の設定はありません。
+- **Codex を選ぶと変わること**：`CLAUDE.md` は作られません。ひな形の `model:` は消えます。
 - **フォルダの信頼**：手作業が要るかは未確認です。
 - **設定ファイル**：hisho は `~/.codex/config.toml` を触りません。道具の中継は、会話を起こすときの起動引数でそのプロセスにだけ渡します。
 - **スキルと道具**：同梱スキルと道具は渡されます。スキルが実際に呼ばれるかは、実機では未確認です。
@@ -89,7 +88,7 @@ Codex・Antigravity の規約と料金について、hisho は何も言いませ
 - **hisho が書く設定**：Antigravity の会話を最初に起こすときに、次の 2 か所へ書きます。あなたの項目とほかのキーは触りません。
   - `~/.gemini/config/mcp_config.json`：道具の中継（`hisho-bridge`）の登録。
   - `~/.gemini/antigravity-cli/settings.json`：`permissions.allow` に `mcp(hisho-bridge/*)` を 1 本と、`trustedWorkspaces` にワークスペースの親フォルダを 1 つ。`permissions.deny` は書きません。
-- **Antigravity を選ぶと変わること**：`CLAUDE.md` は作られません。ひな形の `model:` は消えます。自動メモリの置き場所の設定はありません。
+- **Antigravity を選ぶと変わること**：`CLAUDE.md` は作られません。ひな形の `model:` は消えます。
 - **`skipPermissions: true` の注意**：Antigravity では、版のフォルダへの書き込みを止める手立てがなくなります。更新で上書きされる所なので、書き換えられると hisho が壊れます。既定（書かない）のままにしてください。
 
 ## 6. 実行体を後から変える・混ぜる

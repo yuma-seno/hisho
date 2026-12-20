@@ -16,7 +16,7 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const os: ProcessHost = { detached: true, tagEnv: (a) => ({ [TAG_ENV]: `S/${a}` }), group: () => ({ add: () => true, kill() {} }), killTree() {}, cmdlineOf: () => "" };
 const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
-  const spec = (agent: string): LaunchSpec => ({ agent, resume: false, title: "t", cwd: root, instructions: "i", tools: [], toolInstructions: "", toolKits: [], memoryDir: join(root, "memory"), agentHome: join(root, "a"), hishoHome: root });
+  const spec = (agent: string): LaunchSpec => ({ agent, resume: false, title: "t", cwd: root, instructions: "i", tools: [], toolInstructions: "", toolKits: [], agentHome: join(root, "a"), hishoHome: root });
 
 describe("driver：いつも findClaude() を通る", () => {
   const withEnv = <T>(env: Record<string, string | undefined>, fn: () => T): T => {

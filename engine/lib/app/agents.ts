@@ -1,5 +1,5 @@
-// エージェントの定義（秘書は secretary\agent.md、ほかは agents\<名前>\agent.md）。
-// 先頭の --- で囲んだ所が設定（YAML：label・pj・purpose・runtime・model・effort・tools）、残りがエージェントの指示。
+// エージェントの定義（すべて agents\<名前>\agent.md（秘書は agents\secretary））。
+// 先頭の --- で囲んだ所が設定（YAML：label・pj・purpose・archive・runtime・model・effort・tools）、残りがエージェントの指示。
 // 実行体ごとの欄（Claude Code なら、フォルダの settings.json と skills\ など）は、実行体の読み方（DefReader）が読む。
 // ここは、読む・一覧を差し替える・知らせる・画面からの名前と PJ の付け替えを書く。前後の差は core/agent-diff.ts、控えへの書き込みは受ける側（呼ぶ側の控え）
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -51,7 +51,7 @@ function unreadableKey(name: string) {
 }
 
 // 秘書の定義の本文の前につなぐ、エンジンが持つ共通の定義（base/common/secretary.md。読み出しは boot が渡す。読めなければ投げる＝定義の誤りとして知らせる）。
-// 秘書の本文 = これ + secretary/agent.md の本文（利用者の書き足しが後ろ）。base が変われば本文が変わり、defHash が変わって、今の defChanged の知らせが本人に届く
+// 秘書の本文 = これ + agents/secretary/agent.md の本文（利用者の書き足しが後ろ）。base が変われば本文が変わり、defHash が変わって、今の defChanged の知らせが本人に届く
 // path は、秘書が会話の中で共通の本文を開けるパス（「定義が変わった」の知らせに入れる。空なら入れない）
 let secretaryBase: () => string = () => "";
 let secretaryBasePath = "";
@@ -67,6 +67,9 @@ export const defRel = (name: string) => `${agentRel(name)}/agent.md`;
 export let agents = new Map<string, Agent>();
 let sig = "";
 const errors = new Map<string, { key: string; count: number }>(); // 読めない定義（同じ中身で 2 回続けて読めなければ、1 回だけ知らせる）
+
+// 保存庫の新着の知らせを受け取るエージェントの名前（定義に archive: notify があるもの）
+export const archiveRecipients = () => [...agents.values()].filter((a) => a.archive === "notify").map((a) => a.name);
 
 export const labelOf = (name: string) => agents.get(name)?.label ?? peek(name).def?.label ?? name;
 
@@ -125,7 +128,7 @@ function fromRec(name: string): Agent | undefined {
   if (!reader) return undefined;
   const c = reader.restore(agentDir(name), t);
   const tools = restoreTools(t.tools);
-  return { name, label: t.label, pj: t.pj ?? "", purpose: t.purpose ?? "", body: t.body, runtime, model: t.model, effort: t.effort, tools, driverConfig: c.driverConfig, procSig: procSigOf(runtime, c.sig, tools) };
+  return { name, label: t.label, pj: t.pj ?? "", purpose: t.purpose ?? "", archive: t.archive, body: t.body, runtime, model: t.model, effort: t.effort, tools, driverConfig: c.driverConfig, procSig: procSigOf(runtime, c.sig, tools) };
 }
 
 function names(): string[] {
@@ -151,6 +154,7 @@ function readOne(name: string): Agent {
     label: cleanLabel(meta.label, name),
     pj: cleanPj(meta.pj),
     purpose: String(meta.purpose ?? "").slice(0, 200),
+    archive: meta.archive === "notify" ? "notify" : undefined, // 受け取るのは明示した者だけ。綴り違いで黙って全員に配らないよう、notify 以外は受け取らない扱い
     body: withBase(name, (m ? m[2] : raw).trim()),
     runtime,
     model: c.model,

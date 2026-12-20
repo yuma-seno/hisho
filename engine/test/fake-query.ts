@@ -250,6 +250,5 @@ export function fakeAcpDriver(profile: AcpProfile, deps: AcpDriverDeps): Runtime
       return q;
     },
     reap: (saved) => profile.reap(saved, deps.os),
-    attachMemory: (ws) => profile.attachMemory(ws),
   };
 }

@@ -5,7 +5,7 @@
 //   Quote: m111                        引用したときだけ
 //   To-dos: t12                        付け先があるときだけ（TODO の詳細の欄から送った TODO を含む）
 //   t12: 題名（印：実施中・期限 11/26）  本文に出てくる t・s の番号を 1 行ずつ（あるときだけ）
-//   Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Save the user's own judgement axes and preferences to memory, and what you learn about people and places to `work/knowledge/`.
+//   Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.
 import type { Desk } from "./desk.ts";
 import { scanRefs } from "../../public/js/ref-scan.js";
 import { MARK_LABEL, markOf, turnLabel, type Message } from "./desk-types.ts";
@@ -45,6 +45,6 @@ export function chatNotice(desk: Pick<Desk, "resolveRef" | "getWork" | "messages
     ...(msg.replyTo ? [`Quote: ${msg.replyTo}`] : []),
     ...(to.length ? [`To-dos: ${to.join(", ")}`] : []),
     ...todoRefs(desk, msg.text),
-    "Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Save the user's own judgement axes and preferences to memory, and what you learn about people and places to `work/knowledge/`.",
+    "Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.",
   ].join("\n");
 }

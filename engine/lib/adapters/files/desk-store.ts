@@ -1,4 +1,4 @@
-// 机の置き場（ファイル）：secretary/desk/ の todo.json・chat.jsonl・changes.jsonl・chat-read.json・tickets/<番号>.json（チケットは過去の記録。読むだけ）。核（core/desk.ts）は DeskStore の形だけを知る
+// 机の置き場（ファイル）：agents/secretary/desk/ の todo.json・chat.jsonl・changes.jsonl・chat-read.json・tickets/<番号>.json（チケットは過去の記録。読むだけ）。核（core/desk.ts）は DeskStore の形だけを知る
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { ChatLine, DeskStore, TodoFile } from "../../core/ports.ts";

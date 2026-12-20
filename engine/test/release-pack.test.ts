@@ -78,7 +78,7 @@ describe.skipIf(!hasGit)("tar.gz に詰めるもの", () => {
       "install/uninstall.cjs",
       "engine/main.ts",
       "engine/public/index.html",
-      "engine/template/common/secretary/agent.md.tmpl",
+      "engine/template/common/agents/secretary/agent.md.tmpl",
       "engine/lib/remind/holidays.json",
       "engine/lib/archive/README.md",
       "engine/tools/review/audit.ts",

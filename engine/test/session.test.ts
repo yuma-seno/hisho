@@ -18,7 +18,7 @@ console.log = (...a: unknown[]) => void (/^\d{4}-\d\d-\d\dT/.test(String(a[0])) 
 const ws = process.env.HISHO_WORKSPACE!;
 process.env.WS_IDLE_CLOSE_MS = "100";
 process.env.WS_START_TIMEOUT_MS = "599999"; // 他のタイマー（許可の 10 分など）と取り違えない値。起動の時間切れは、この長さのタイマーの中身を手で呼んで確かめる（実際には待たない）
-for (const d of ["data", "secretary", "agents"]) mkdirSync(join(ws, d), { recursive: true });
+for (const d of ["data", "agents/secretary"]) mkdirSync(join(ws, d), { recursive: true });
 // 起こす前の確かめ（preflight）は claude の場所を探す。この PC の PATH に claude があるかに左右されないよう、偽の置き場所（中身は使わない。query は偽物）を指す
 const fakeClaude = join(ws, process.platform === "win32" ? "fake-claude.exe" : "fake-claude");
 writeFileSync(fakeClaude, "x");
@@ -393,7 +393,8 @@ describe("届ける", () => {
     const { s, q } = await start("ins1");
     const ap: string = q.options.systemPrompt.append;
     expect(ap).toContain("# あなたの役目: L-ins1（エージェント名 ins1）");
-    expect(ap).toContain("あなたは秘書ではない。メモリには書かない。");
+    expect(ap).toContain("shared/memory/ はメモ係だけが書く");
+    expect(ap).toContain('は、send で "secretary" に送る。');
     expect(ap).toContain("The user sent a new message while you were working");
     expect(ap.indexOf("# この会話")).toBeLessThan(ap.indexOf("The user sent a new message"));
     // 会話 ID は指示に入れない（作り直す・要約するたびに変わって、プロンプトの控えが効かなくなる）。再開は spec の sessionId/resume で渡す
@@ -1603,7 +1604,6 @@ describe("実行体（claude-code）", () => {
     } finally {
       d.start = orig;
     }
-    expect(got.memoryDir).toBe(join(P.ROOT, "memory"));
     expect(got.agentHome).toBe(P.agentDir("drv5"));
     expect(got.hishoHome).toBe((await import("../lib/os/app-home.ts")).appHome("hisho")); // 版のフォルダの見張りに渡す hisho の家
   });
@@ -1692,10 +1692,10 @@ describe("「定義が変わった」の知らせの本文", () => {
   test("秘書のときだけ、共通の本文（開けるパス）も指す。ほかのエージェントは agent.md だけ。パスが渡されていなければ秘書も agent.md だけ", () => {
     try {
       A.setSecretaryBase(() => "", "");
-      expect(S.defNoticeText("secretary")).toContain("（secretary/agent.md）");
+      expect(S.defNoticeText("secretary")).toContain("（agents/secretary/agent.md）");
       A.setSecretaryBase(() => "", "/home/hisho/current/base/common/secretary.md");
       const sec = S.defNoticeText("secretary");
-      expect(sec).toContain("（secretary/agent.md・共通の本文 /home/hisho/current/base/common/secretary.md）");
+      expect(sec).toContain("（agents/secretary/agent.md・共通の本文 /home/hisho/current/base/common/secretary.md）");
       expect(sec).toContain("読み直して、これからはその内容に従う");
       const other = S.defNoticeText("someone");
       expect(other).toContain("（agents/someone/agent.md）");

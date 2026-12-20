@@ -12,7 +12,7 @@ import { codexDriver } from "../adapters/codex/driver.ts";
 import { broadcast, changed } from "../web/hub.ts";
 import { setSecretaryBase } from "../app/agents.ts";
 import { setExecutableFinder } from "../app/runtime-status.ts";
-import { AGENTS_DIR, ROOT, SECRETARY } from "../app/paths.ts";
+import { AGENTS_DIR } from "../app/paths.ts";
 import { coreEvents, registerDriver } from "../app/session.ts";
 import { log } from "../core/util.ts";
 import { quotaHome } from "../os/app-home.ts";
@@ -26,7 +26,7 @@ const claude = claudeDir();
 
 // 会話ファイルはエージェントの家の下（<agentHome>/transcripts/<会話ID>.jsonl）。
 const agentHomes = () => {
-  const homes = [join(ROOT, SECRETARY)];
+  const homes: string[] = [];
   try {
     for (const d of readdirSync(AGENTS_DIR, { withFileTypes: true })) if (d.isDirectory() && !d.name.startsWith("_")) homes.push(join(AGENTS_DIR, d.name));
   } catch {}

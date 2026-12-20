@@ -35,7 +35,6 @@ const spec = (home: string, over: Partial<LaunchSpec> = {}): LaunchSpec => ({
   toolInstructions: "",
   toolKits: [{ id: "hisho", root: join(root, "kit") }],
   autoApprove: true,
-  memoryDir: join(root, "memory"),
   agentHome: home,
   hishoHome: join(root, "hisho"),
   ...over,
