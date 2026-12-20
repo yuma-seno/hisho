@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T00:10:08.874Z",
-  "runNumber": "874",
+  "generatedAt": "2026-12-20T00:11:43.520Z",
+  "runNumber": "261",
   "issues": [
     {
       "number": 412,
@@ -43,7 +43,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-20T00:10:08Z",
+              "updatedAt": "2026-12-20T00:11:20Z",
               "prs": []
             },
             {
@@ -118,8 +118,18 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-20T00:02:47Z",
-          "prs": []
+          "updatedAt": "2026-12-20T00:11:42Z",
+          "prs": [
+            {
+              "number": 437,
+              "title": "新着の知らせの行に archive_read へ渡せる場所・時刻・ID を出し、文面を探す→読むに合わせる (#422)",
+              "url": "https://github.com/yuma-seno/hisho/pull/437",
+              "state": "OPEN",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-20T00:10:53Z"
+            }
+          ]
         },
         {
           "number": 421,
