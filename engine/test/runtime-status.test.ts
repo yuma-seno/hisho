@@ -42,7 +42,7 @@ const ctxOf = (runtimeReport: () => RuntimeReport): ToolContext => ({
   desk: {} as Desk,
   workspace: root,
   remind: { add: () => "", list: () => "", rm: () => "", offdayList: () => "", offdayAdd: () => "", offdayRm: () => "" },
-  archive: { available: () => true, search: async () => "" },
+  archive: { available: () => true, search: async () => "", read: async () => "" },
   takeUnseenChat: () => [],
   notifier: { notify: async () => ({ sent: 0, failed: 0 }) },
   work: () => ({ on: false, since: "" }),
@@ -104,7 +104,7 @@ describe("秘書の道具 runtime_status", () => {
   test("秘書以外の会話には渡らない", () => {
     const dev = toolsOf({ ...ctxOf(() => R.runtimeReport(NOW)), self: { agent: "dev", label: "開発" } });
     expect(dev.runtime_status).toBeUndefined();
-    expect(Object.keys(dev).sort()).toEqual(["archive_search", "list_agents", "remind_add", "remind_list", "remind_rm", "send"]);
+    expect(Object.keys(dev).sort()).toEqual(["archive_read", "archive_search", "list_agents", "remind_add", "remind_list", "remind_rm", "send"]);
   });
 
   test("道具の中で判定や控えの読み取りが壊れても、isError を返すだけで会話は止まらない", async () => {

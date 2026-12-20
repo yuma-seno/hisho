@@ -9,7 +9,7 @@ import type { RuntimeReport, TokenCount, ToolContext, ToolDef } from "./ports.ts
 
 const SECRETARY = "secretary";
 const DESK_TOOLS = ["request", "work_set", "chat_post", "chat_tag", "chat_read", "todo_list", "todo_add", "todo_update", "todo_done", "todo_reopen", "todo_next", "task_add", "task_update", "task_done", "task_list", "ticket_list", "ticket_read", "offday_list", "offday_add", "offday_rm"];
-export const TOOL_NAMES = ["send", "list_agents", "remind_add", "remind_list", "remind_rm", "archive_search", ...DESK_TOOLS, "runtime_status"];
+export const TOOL_NAMES = ["send", "list_agents", "remind_add", "remind_list", "remind_rm", "archive_search", "archive_read", ...DESK_TOOLS, "runtime_status"];
 
 export const toolInstructions = (withDesk: boolean) =>
   "ワークスペースのほかの常設エージェント（秘書を含む）とやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。会話への通常のレスポンスは他のエージェントに届かず意味がないので、伝えるときは必ずこの send ツールを使う（send は MCP ツールで、`hisho send` CLI は使わない）。単発のサブエージェントは各自の実行体自身の機能を使う。待つ・間隔の合図は、自分宛てのリマインド（remind_add）で受ける。" +
@@ -101,19 +101,18 @@ function searchWords(terms: string | string[] | undefined): string[] {
   return list.flatMap((t) => t.split(/\s+/)).filter(Boolean);
 }
 
-// 保存庫の検索（全員。保存庫の設定がある PC だけ）。引数の読み取り・検索は子プロセスの hisho archive search（口は app/archive-search.ts）
+// 保存庫の検索と読み取り（全員。保存庫の設定がある PC だけ）。引数の読み取り・検索は子プロセスの hisho archive search・read（口は app/archive-search.ts）
 function archiveTools(ctx: ToolContext): ToolDef[] {
   if (!ctx.archive.available()) return [];
   const opt = (d: string) => z.string().optional().describe(d);
   return [
     def(
       "archive_search",
-      "チャットの保存庫（入れた部品が取り込んだ発言。GitHub の通知など）を、この PC の中だけで引く。語はすべて含むもの（AND。全角・半角・大文字小文字はそろえる）で、新しい順。画像だけの発言も出る（画像は hisho archive image <ID> で開く）。terms・re・place・from のどれかは要る。",
+      "チャットの保存庫（入れた部品が取り込んだ発言。GitHub の通知など）を、この PC の中だけで引く。語はすべて含むもの（AND。全角・半角・大文字小文字はそろえる）で、新しい順。画像だけの発言も出る（画像は hisho archive image <ID> で開く）。抜粋は 120 字まで。各行の時刻・source・場所の ID・発言 ID を archive_read に渡すと、その前後を全文で読める。terms・re・from のどれかは要る。",
       {
         terms: z.union([z.string(), z.array(z.string())]).optional().describe("語（空白で分けた文字列か、語の配列。すべて含むもの）。「--」で始まる語は使えない"),
         re: opt("正規表現（JavaScript。本文を引く。ほかで絞らないと全件をなめて数秒かかる）"),
         source: opt("読む先のキー（保存庫の設定の sources のキー）"),
-        place: opt("場所（チャット）の ID。語を省くと、その場所の新しい発言を並べる"),
         from: opt("送り主の名前の一部"),
         since: opt("この日から（YYYY-MM-DD、日本時間）"),
         until: opt("この日まで（YYYY-MM-DD、日本時間）"),
@@ -123,9 +122,27 @@ function archiveTools(ctx: ToolContext): ToolDef[] {
         const words = searchWords(a.terms);
         if (words.some((w) => w.startsWith("--"))) throw new Error("語は「--」で始められない（terms の中身を確かめる）");
         const argv = [...words];
-        for (const k of ["re", "source", "place", "from", "since", "until"] as const) if (a[k]) argv.push(`--${k}`, a[k]!);
+        for (const k of ["re", "source", "from", "since", "until"] as const) if (a[k]) argv.push(`--${k}`, a[k]!);
         if (a.limit) argv.push("--limit", String(a.limit));
         return ctx.archive.search(argv);
+      },
+    ),
+    def(
+      "archive_read",
+      "保存庫の場所（チャット）の、ある発言の前後を時刻順・全文で読む。archive_search の結果の行にある場所の ID と、発言の ID（id）か時刻（at）を渡す。画像は hisho archive image <ID> で開く。",
+      {
+        place: z.string().min(1).describe("場所の ID（archive_search の結果の place）"),
+        source: opt("読む先のキー（結果の source。省くと全読む先から場所の ID で引く。複数にあれば断る）"),
+        at: opt("起点の時刻（YYYY-MM-DD HH:MM、日本時間）。id とどちらか 1 つ"),
+        id: opt("起点の発言の ID（結果の id）。at とどちらか 1 つ"),
+        count: z.number().int().min(1).max(50).optional().describe("前後を合わせた件数（起点を含む。既定 10、最大 50）"),
+      },
+      (a) => {
+        if (!a.at === !a.id) throw new Error("起点は at（時刻）か id（発言の ID）のどちらか 1 つ");
+        const argv: string[] = [];
+        for (const k of ["place", "source", "at", "id"] as const) if (a[k]) argv.push(`--${k}`, a[k]!);
+        if (a.count) argv.push("--count", String(a.count));
+        return ctx.archive.read(argv);
       },
     ),
   ];

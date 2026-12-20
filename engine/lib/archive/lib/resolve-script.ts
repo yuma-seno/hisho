@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Adapter } from "./source.ts";
 
-export const PUBLIC_SCRIPTS = ["health", "image", "login", "supervise", "ws-leak"]; // 呼ばせるもの（notify・collector・search は呼ばせない。search は道具 archive_search）
+export const PUBLIC_SCRIPTS = ["health", "image", "login", "supervise", "ws-leak"]; // 呼ばせるもの（notify・collector・search・read は呼ばせない。search・read は道具 archive_search・archive_read）
 export const SCRIPT_DIRS = ["bin", "daemon"]; // 核が持つスクリプトの置き場（この順で探す）
 export type ResolveOpts = { root?: string; adapters?: () => Promise<Adapter[]> };
 
