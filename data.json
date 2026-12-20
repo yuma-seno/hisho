@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T05:40:27.047Z",
-  "runNumber": "983",
+  "generatedAt": "2026-12-20T05:48:24.624Z",
+  "runNumber": "286",
   "issues": [
     {
       "number": 443,
       "title": "使用量の内訳として、hishoで使った使用量の割合が見えるようにしてほしい",
       "url": "https://github.com/yuma-seno/hisho/issues/443",
-      "state": "needs",
+      "state": "running",
       "parent": null,
       "children": [
         {
@@ -30,7 +30,7 @@
         "done": 1,
         "total": 1
       },
-      "updatedAt": "2026-12-20T05:40:24Z",
+      "updatedAt": "2026-12-20T05:48:23Z",
       "prs": []
     },
     {
