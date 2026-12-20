@@ -125,4 +125,33 @@ describe("Antigravity ACP プロファイル", () => {
     });
     expect(findAgy({ HISHO_AGY: "/missing/agy" }).ok).toBe(false);
   });
+  test("利用枠は会話なしで agy -p /usage から取る。cwd は固定の場所、プロセスは quota:antigravity の group に入れて終わりに止める", async () => {
+    const { EventEmitter } = await import("node:events");
+    const groups: string[] = [];
+    let added = 0;
+    let killed = 0;
+    const gos: ProcessHost = { ...os, group: (a) => (groups.push(a), { add: () => (added++, true), kill: () => void killed++ }) };
+    const calls: any[] = [];
+    const spawn = (cmd: string, args: string[], o: any) => {
+      calls.push({ cmd, args, cwd: o.cwd });
+      const child: any = new EventEmitter();
+      child.pid = 4242;
+      child.stdin = { end() {} };
+      child.stdout = new EventEmitter();
+      child.stderr = new EventEmitter();
+      setTimeout(() => {
+        child.stdout.emit("data", JSON.stringify({ command: { data: { groups: [{ buckets: [{ window: "5h", remaining_fraction: 0.75, id: "a" }] }] } } }));
+        child.emit("close");
+      }, 0);
+      return child;
+    };
+    const quotaDir = join(root, "agy-quota");
+    const d = antigravityDriver({ homes: () => [], os: gos, quotaDir, find: () => ({ ok: true, path: "/usr/bin/agy" }) as any, spawn: spawn as any });
+    const q = await d.usage!();
+    expect(q?.windows.map((w) => [w.id, w.usedPercent])).toEqual([["five_hour", 25]]);
+    expect(calls).toEqual([{ cmd: "/usr/bin/agy", args: ["-p", "/usage", "--output-format", "json"], cwd: quotaDir }]);
+    expect(groups).toEqual(["quota:antigravity"]);
+    expect(added).toBe(1);
+    expect(killed).toBeGreaterThan(0);
+  });
 });

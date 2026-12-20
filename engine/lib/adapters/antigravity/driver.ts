@@ -2,6 +2,7 @@
 // 共通の ACP クライアント（lib/acp/client.ts）上で動き、agy 特有の /usage 利用枠読み取りと
 // invoke_subagent のツール進捗表示（tasks）を補う。
 import { spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
 import { acpDriver, type AcpDriverDeps, type AcpProfile } from "../../acp/client.ts";
 import type { ProcessHost, RuntimeDriver, UsageWindow } from "../../core/ports.ts";
 import { findAgy, type AgyResult } from "./agy-path.ts";
@@ -59,7 +60,8 @@ export function quotaOf(o: any): { windows: UsageWindow[]; unavailable?: string 
 
 export type SpawnFn = (cmd: string, args: string[], o: { cwd: string; env: NodeJS.ProcessEnv; stdio: ["pipe", "pipe", "pipe"]; detached: boolean; windowsHide: boolean }) => any;
 
-function readQuota(a: { spawnFn: SpawnFn; cmd: string; cwd: string; env: NodeJS.ProcessEnv }): Promise<{ windows: UsageWindow[]; unavailable?: string }> {
+function readQuota(a: { spawnFn: SpawnFn; cmd: string; cwd: string; env: NodeJS.ProcessEnv; os: ProcessHost }): Promise<{ windows: UsageWindow[]; unavailable?: string }> {
+  const procs = a.os.group("quota:antigravity"); // 会話の group とは別。時間切れ・終わりで止め、サーバーが落ちて残ったものは起動時に止める
   return new Promise((resolve) => {
     let out = "";
     let err = "";
@@ -68,6 +70,7 @@ function readQuota(a: { spawnFn: SpawnFn; cmd: string; cwd: string; env: NodeJS.
     const fin = (r: { windows: UsageWindow[]; unavailable?: string }) => {
       if (done) return;
       done = true;
+      procs.kill();
       clearTimeout(timer);
       resolve(r);
     };
@@ -78,7 +81,8 @@ function readQuota(a: { spawnFn: SpawnFn; cmd: string; cwd: string; env: NodeJS.
       fin({ windows: [], unavailable: "利用枠を取れなかった（agy が答えない）" });
     }, QUOTA_TIMEOUT_MS);
     try {
-      child = a.spawnFn(a.cmd, ["-p", "/usage", "--output-format", "json"], { cwd: a.cwd, env: a.env, stdio: ["pipe", "pipe", "pipe"], detached: false, windowsHide: true });
+      child = a.spawnFn(a.cmd, ["-p", "/usage", "--output-format", "json"], { cwd: a.cwd, env: a.env, stdio: ["pipe", "pipe", "pipe"], detached: a.os.detached, windowsHide: true });
+      if (child.pid) procs.add(child.pid);
     } catch (e) {
       return fin({ windows: [], unavailable: `利用枠を取れなかった: ${String(e).slice(0, 120)}` });
     }
@@ -109,7 +113,7 @@ export type AntigravityDeps = AcpDriverDeps & {
   spawn?: SpawnFn;
 };
 
-export function antigravityProfile(deps: Pick<AntigravityDeps, "find" | "spawn"> & { os: ProcessHost }): AcpProfile {
+export function antigravityProfile(deps: Pick<AntigravityDeps, "find" | "spawn" | "quotaDir"> & { os: ProcessHost }): AcpProfile {
   const find = deps.find ?? (() => findAgy());
   const spawnFn: SpawnFn = deps.spawn ?? ((cmd, args, o) => spawn(cmd, args, o));
   return {
@@ -162,7 +166,6 @@ export function antigravityProfile(deps: Pick<AntigravityDeps, "find" | "spawn">
         env: { ...process.env, ...deps.os.tagEnv(spec.agent) },
         newSessionParams: common,
         ...(spec.sessionId ? { resumeSessionParams: { ...common, sessionId: spec.sessionId } } : {}),
-        hasQuotaMethod: false,
         initialMode: mode,
         initialConfigOptions,
       };
@@ -182,13 +185,16 @@ export function antigravityProfile(deps: Pick<AntigravityDeps, "find" | "spawn">
         label: role,
       };
     },
-    readQuota(spec) {
+    readQuota() {
       const found = find();
+      const cwd = deps.quotaDir;
+      mkdirSync(cwd, { recursive: true });
       return readQuota({
         spawnFn,
         cmd: found.ok ? found.path : "agy",
-        cwd: spec.cwd,
-        env: { ...process.env, ...deps.os.tagEnv(spec.agent) },
+        cwd,
+        env: { ...process.env, ...deps.os.tagEnv("quota:antigravity") },
+        os: deps.os,
       });
     },
     reap(saved, os) {
