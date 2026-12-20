@@ -1,28 +1,14 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T03:58:14.334Z",
-  "runNumber": "962",
+  "generatedAt": "2026-12-20T03:58:22.911Z",
+  "runNumber": "961",
   "issues": [
-    {
-      "number": 412,
-      "title": "Claude Codeでサブエージェントの実行が正しく表示されない",
-      "url": "https://github.com/yuma-seno/hisho/issues/412",
-      "state": "needs",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-19T18:11:23Z",
-      "prs": []
-    },
     {
       "number": 384,
       "title": "サブエージェントがエージェントのチャット画面に正しく出ない",
       "url": "https://github.com/yuma-seno/hisho/issues/384",
-      "state": "running",
+      "state": "needs",
       "parent": null,
       "children": [
         {
@@ -116,7 +102,7 @@
         "done": 4,
         "total": 4
       },
-      "updatedAt": "2026-12-20T03:57:36Z",
+      "updatedAt": "2026-12-20T03:58:21Z",
       "prs": [
         {
           "number": 424,
@@ -128,6 +114,20 @@
           "updatedAt": "2026-12-20T03:56:37Z"
         }
       ]
+    },
+    {
+      "number": 412,
+      "title": "Claude Codeでサブエージェントの実行が正しく表示されない",
+      "url": "https://github.com/yuma-seno/hisho/issues/412",
+      "state": "needs",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-19T18:11:23Z",
+      "prs": []
     },
     {
       "number": 426,
