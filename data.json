@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T12:56:01.361Z",
-  "runNumber": "1029",
+  "generatedAt": "2026-12-20T12:57:55.431Z",
+  "runNumber": "1031",
   "issues": [
     {
       "number": 446,
@@ -22,16 +22,16 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-20T12:51:52Z",
+          "updatedAt": "2026-12-20T12:57:54Z",
           "prs": [
             {
               "number": 465,
               "title": "実行体の自動メモリを止め、入口で user.md と自分の MEMORY.md を読み込む",
               "url": "https://github.com/yuma-seno/hisho/pull/465",
-              "state": "OPEN",
+              "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-20T12:55:19Z"
+              "updatedAt": "2026-12-20T12:57:16Z"
             }
           ]
         },
