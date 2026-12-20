@@ -82,6 +82,8 @@ export class AcpTaskTracker {
       const id = String(update.toolCallId ?? "");
       if (!id) return null;
       const status = String(update.status ?? "");
+      // completed は残す: agy は子の終わりを tool_call では知らせず、子の完了は親の prompt が返るときに分かる（endTurn で消す）
+      if (status === "completed") return null;
       if (status && !ACTIVE_TOOL_STATUSES.has(status)) {
         if (this.toolSubagents.delete(id)) return this.snapshotIfChanged();
         return null;
