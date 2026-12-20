@@ -1,125 +1,113 @@
-// 利用枠（lib/app/session.ts の refreshUsage）：実行体ごとに 1 会話から取り、実行体が渡した window をそのまま画面へ渡す（Claude 専用の形に組み替えない）。
-// 推移の控え（spend.ts の limits）には、five_hour・seven_day の id の枠があるときだけ、その実行体の分として割合を残す。
-// 動いている会話が要るので、sessions（エージェント → 会話）に偽の会話を入れて確かめる。終わったら元に戻す（同じプロセスのほかの試験に触れない）
-import { afterEach, describe, expect, test } from "bun:test";
+// 利用枠（lib/app/session.ts の refreshUsage）：入っている（preflight が ok の）実行体ごとに driver.usage から取る。会話の有無は見ない。
+// 実行体が渡した window をそのまま画面へ渡す（Claude 専用の形に組み替えない）。driver は偽物を登録して確かめる（同じプロセスのほかの試験に触れないよう、毎回すべて ng に戻す）。
+import { beforeEach, describe, expect, test } from "bun:test";
 
 const S = await import("../lib/app/session.ts");
 const SP = await import("../lib/app/spend.ts");
 
-const saved = new Map<string, unknown>();
-const keep = (name: string) => {
-  if (!saved.has(name)) saved.set(name, S.sessions.get(name));
-};
-afterEach(() => {
-  for (const [name, sess] of saved) {
-    if (sess) S.sessions.set(name, sess as any);
-    else S.sessions.delete(name);
-  }
-  saved.clear();
+type Usage = () => Promise<any>;
+const IDS = ["claude-code", "antigravity", "codex", "no-quota"];
+// 実行体（driver）。usage を渡さなければ「口を持たない実行体」で、quota がその理由（notyet・never）
+const reg = (id: string, o: { usage?: Usage; quota?: "notyet" | "never"; ok?: boolean } = {}) =>
+  S.registerDriver(
+    {
+      id,
+      label: id,
+      ...(o.quota ? { quota: o.quota } : {}),
+      ...(o.usage ? { usage: o.usage } : {}),
+      capabilities: { model: "actual", subagents: "separated", permission: "interactive", usage: { tokens: true, cost: false }, gaps: { usage: { by: "cli", text: "金額を出さない" } } },
+      preflight: () => (o.ok === false ? { ok: false, message: "無い" } : { ok: true }),
+      checkDef: () => null,
+      hasConversation: () => false,
+    } as any,
+    {} as any,
+  );
+beforeEach(() => {
+  for (const id of IDS) reg(id, { ok: false });
+  SP._reset();
 });
-
-// 利用枠の口を持たない実行体（driver）。quota は、その理由（notyet・never）
-const fake = (id: string, quota: "notyet" | "never") =>
-  ({ id, label: id, quota, capabilities: { model: "actual", subagents: "separated", permission: "interactive", usage: { tokens: true, cost: false }, gaps: { usage: { by: "cli", text: "金額を出さない" } } }, preflight: () => ({ ok: true }), checkDef: () => null, hasConversation: () => false }) as any;
-// 会話を置く。runtime は、その会話を動かしている実行体（控えの runtime）。usage を渡さなければ「枠を持たない実行体」
-const put = (name: string, runtime: string, usage?: () => Promise<any>, phase = "running") => {
-  keep(name);
-  S.sessions.set(name, { phase, rt: usage ? { usage } : {}, rec: { runtime } } as any);
-};
+const five = (n: number) => ({ windows: [{ id: "five_hour", usedPercent: n, resetsAt: null }] });
+const runtimeOf = (id: string) => S.usage?.runtimes?.find((r) => r.runtime === id);
 
 describe("利用枠（refreshUsage）", () => {
-  test("秘書の会話が起きていなければ、動いている会話から探す", () => {
-    put("secretary", "codex", undefined, "idle");
-    S.sessions.get("secretary")!.rt = null;
-    put("bob", "claude-code", async () => ({ windows: [] }));
-    expect(S.quotaSession()?.rt?.usage).toBeDefined();
+  test("会話が 1 つも無くても、入っている実行体の枠を取り、yes で出す。口を持たない実行体は理由つき（reports）で載せる", async () => {
+    reg("codex", { usage: async () => five(12) });
+    reg("antigravity", { usage: async () => five(56) });
+    reg("claude-code", { usage: async () => null }); // 会話が無いと取れない（Claude Code）
+    reg("no-quota", { quota: "never" });
+    await S.refreshUsage(true);
+    expect(runtimeOf("codex")).toEqual({ runtime: "codex", reports: "yes", windows: five(12).windows });
+    expect(runtimeOf("antigravity")).toEqual({ runtime: "antigravity", reports: "yes", windows: five(56).windows });
+    expect(runtimeOf("claude-code")).toEqual({ runtime: "claude-code", reports: "notyet", windows: [] });
+    expect(runtimeOf("no-quota")).toEqual({ runtime: "no-quota", reports: "never", windows: [] });
   });
 
-  // 実行体ごとに 1 会話（同じ実行体の複数会話は 1 つ。秘書の会話を優先）。利用枠を持たない実行体も、動いていれば一覧に載せる
-  test("実行体ごとに 1 会話から取る。秘書の会話をその実行体の分として優先し、枠を持たない実行体は理由つき（reports）で載せる", async () => {
-    put("secretary", "claude-code", async () => ({ windows: [{ id: "five_hour", usedPercent: 12, resetsAt: null }] }));
-    put("bob", "claude-code", async () => ({ windows: [{ id: "five_hour", usedPercent: 99, resetsAt: null }] })); // 同じ実行体：使わない
-    put("carol", "codex"); // usage の口の無い会話（driver を登録していない）
+  test("preflight が ng の実行体は runtimes に載せない", async () => {
+    reg("codex", { usage: async () => five(12), ok: false });
+    reg("antigravity", { usage: async () => five(56) });
     await S.refreshUsage(true);
-    expect(S.usage?.runtimes?.map((r) => r.runtime).sort()).toEqual(["claude-code", "codex"]);
-    expect(S.usage?.runtimes?.find((r) => r.runtime === "claude-code")).toEqual({
-      runtime: "claude-code",
-      reports: "yes",
-      windows: [{ id: "five_hour", usedPercent: 12, resetsAt: null }],
-    });
-    expect(S.usage?.runtimes?.find((r) => r.runtime === "codex")).toEqual({ runtime: "codex", reports: "notyet", windows: [] });
-    // 前からの形（windows）にも、秘書の会話の実行体の分が入る（1 実行体の環境の画面がそのまま読める）。runtime はその実行体
-    expect(S.usage?.windows).toEqual([{ id: "five_hour", usedPercent: 12, resetsAt: null }]);
+    expect(S.usage?.runtimes?.map((r) => r.runtime)).toEqual(["antigravity"]);
+  });
+
+  test("前からの形（windows・runtime）には秘書の実行体の分が入る。秘書がいなければ既定の実行体（claude-code）", async () => {
+    reg("claude-code", { usage: async () => five(12) });
+    reg("codex", { usage: async () => five(99) });
+    await S.refreshUsage(true);
     expect(S.usage?.runtime).toBe("claude-code");
+    expect(S.usage?.windows).toEqual(five(12).windows);
   });
 
   test("実行体が渡した window を、その id・label・割合のまま画面へ渡す（Claude の枠に組み替えない）", async () => {
-    put("secretary", "claude-code", async () => ({ windows: [{ id: "monthly", label: "今月", usedPercent: 30, resetsAt: null }] }));
+    reg("claude-code", { usage: async () => ({ windows: [{ id: "monthly", label: "今月", usedPercent: 30, resetsAt: null }] }) });
     await S.refreshUsage(true);
     expect(S.usage?.windows).toEqual([{ id: "monthly", label: "今月", usedPercent: 30, resetsAt: null }]);
     expect(S.usage?.error).toBeUndefined();
   });
 
-  test("five_hour・seven_day の id の枠があるときは、推移の控えにもその割合を実行体の分として残す", async () => {
-    SP._reset();
-    put("secretary", "claude-code", async () => ({
-      windows: [
-        { id: "five_hour", usedPercent: 12, resetsAt: null },
-        { id: "seven_day", usedPercent: 34, resetsAt: null },
-      ],
-    }));
+  test("取得が unavailable を返したら、yes に error を添える（枠は空）", async () => {
+    reg("codex", { usage: async () => ({ windows: [], unavailable: "ログインが切れている" }) });
     await S.refreshUsage(true);
-    expect(SP.lastLimits()).toEqual({ at: expect.any(String), runtime: "claude-code", fiveHour: 12, weekly: 34 });
+    expect(runtimeOf("codex")).toEqual({ runtime: "codex", reports: "yes", windows: [], error: "ログインが切れている" });
   });
 
-  test("推移の控えは実行体ごとに残る（Claude Code と Antigravity の枠が、別の線として控えられる）", async () => {
-    SP._reset();
-    put("secretary", "claude-code", async () => ({
-      windows: [
-        { id: "five_hour", usedPercent: 12, resetsAt: null },
-        { id: "seven_day", usedPercent: 34, resetsAt: null },
-      ],
-    }));
-    put("bob", "antigravity", async () => ({
-      windows: [
-        { id: "five_hour", usedPercent: 56, resetsAt: null },
-        { id: "seven_day", usedPercent: 78, resetsAt: null },
-      ],
-    }));
+  test("取得が例外のときは、前に取れた値を残して error を添える", async () => {
+    let fail = false;
+    reg("codex", { usage: async () => (fail ? Promise.reject(new Error("落ちた")) : five(12)) });
     await S.refreshUsage(true);
-    expect(SP._store().limits.map((l) => [l.runtime, l.f, l.w])).toEqual([
-      ["claude-code", 12, 34],
+    fail = true;
+    await S.refreshUsage(true);
+    expect(runtimeOf("codex")).toEqual({ runtime: "codex", reports: "yes", windows: five(12).windows, error: expect.stringContaining("落ちた") });
+  });
+
+  test("推移の控えは、会話の有無に依らず実行体ごとに残る（five_hour・seven_day の id の枠があるときだけ）", async () => {
+    const both = (f: number, w: number) => ({ windows: [{ id: "five_hour", usedPercent: f, resetsAt: null }, { id: "seven_day", usedPercent: w, resetsAt: null }] });
+    reg("claude-code", { usage: async () => both(12, 34) });
+    reg("antigravity", { usage: async () => both(56, 78) });
+    reg("codex", { usage: async () => ({ windows: [{ id: "monthly", usedPercent: 1, resetsAt: null }] }) });
+    await S.refreshUsage(true);
+    expect(SP._store().limits.map((l) => [l.runtime, l.f, l.w]).sort()).toEqual([
       ["antigravity", 56, 78],
+      ["claude-code", 12, 34],
     ]);
   });
 
-  test("usage の口の無い会話（driver を登録していない codex）は、取れなかったのではなく空の windows にする", async () => {
-    put("secretary", "codex");
-    await S.refreshUsage(true);
-    // usage の口が無いので、driver が名乗る理由（quota。無ければ notyet）が reports に載る
-    expect(S.usage).toEqual({ at: expect.any(String), runtime: "codex", windows: [], runtimes: [{ runtime: "codex", windows: [], reports: "notyet" }] });
+  test("前の取得が終わらないうちは、重ねて取らない（実行中の取得を待つ）", async () => {
+    let calls = 0;
+    let release!: () => void;
+    reg("codex", { usage: () => (calls++, new Promise((r) => (release = () => r(five(1))))) });
+    const a = S.refreshUsage(true);
+    const b = S.refreshUsage(true);
+    release();
+    await Promise.all([a, b]);
+    expect(calls).toBe(1);
   });
 
-  // 「まだ読んでいない」（hisho の宿題）と「この実行体には枠を返す経路が無い」（利用者が直せない）は、画面の文が変わる。
-  // 実行体（driver）が quota で名乗り、名乗らなければ notyet（hisho の側の宿題）として扱う
-  test("枠を読まない実行体の理由は、実行体が名乗る（名乗らなければ notyet、実測で経路が無ければ never）", async () => {
-    put("secretary", "codex"); // driver を登録していない：まだ読んでいない扱い
-    await S.refreshUsage(true);
-    expect(S.usage?.runtimes?.[0]?.reports).toBe("notyet");
-    S.registerDriver(fake("no-quota", "never"), {} as any); // 実測で「枠を返す経路が無い」と分かった実行体
-    put("carol", "no-quota");
-    await S.refreshUsage(true);
-    expect(S.usage?.runtimes?.find((r) => r.runtime === "no-quota")?.reports).toBe("never");
-  });
-
-  test("画面の文の判定（canReportQuota）は、実行体ごとの実態：枠を報告する実行体が 1 つでも動いていれば報告できる", () => {
-    put("secretary", "antigravity"); // 枠を持たない実行体
-    put("bob", "claude-code", async () => ({ windows: [] }));
+  test("画面の文の判定（canReportQuota）は、入っている実行体のうち口を持つものがあるか", () => {
+    reg("no-quota", { quota: "notyet" });
+    expect(S.canReportQuota()).toBe(false);
+    reg("codex", { usage: async () => five(1) });
     expect(S.canReportQuota()).toBe(true);
-  });
-
-  test("枠を報告する実行体が 1 つも動いていなければ、報告できない（空の枠に溜まると書かない）", () => {
-    put("secretary", "codex");
+    reg("codex", { usage: async () => five(1), ok: false });
     expect(S.canReportQuota()).toBe(false);
   });
 });

@@ -12,3 +12,6 @@ export const clockHome = (env: Record<string, string | undefined> = process.env)
 
 // チャットの保存庫の家：環境変数 CHAT_ARCHIVE_HOME → hisho の家の下の chat-archive（保存庫の lib/archive/lib/paths.ts の dataDirOf と同じ解き方。互いに import しない。試験で突き合わせる）
 export const chatArchiveHome = (env: Record<string, string | undefined> = process.env, platform: string = process.platform) => env.CHAT_ARCHIVE_HOME || join(appHome("hisho", env, platform), "chat-archive");
+
+// 利用枠を会話なしで聞く一時接続の作業場所
+export const quotaHome = (env: Record<string, string | undefined> = process.env) => join(appHome("hisho", env), "quota");
