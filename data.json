@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T00:17:38.125Z",
-  "runNumber": "876",
+  "generatedAt": "2026-12-20T00:18:55.338Z",
+  "runNumber": "877",
   "issues": [
     {
       "number": 412,
@@ -16,6 +16,69 @@
         "total": 0
       },
       "updatedAt": "2026-12-19T18:11:23Z",
+      "prs": []
+    },
+    {
+      "number": 419,
+      "title": "保存庫の「探す」と「読む」を分ける",
+      "url": "https://github.com/yuma-seno/hisho/issues/419",
+      "state": "running",
+      "parent": null,
+      "children": [
+        {
+          "number": 422,
+          "title": "新着の知らせの行に「読む」に渡せる場所・時刻・ID を出し、文面（秘書・スキル・README）を読む道具に合わせる",
+          "url": "https://github.com/yuma-seno/hisho/issues/422",
+          "state": "done",
+          "parent": 419,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-20T00:18:39Z",
+          "prs": [
+            {
+              "number": 437,
+              "title": "新着の知らせの行に archive_read へ渡せる場所・時刻・ID を出し、文面を探す→読むに合わせる (#422)",
+              "url": "https://github.com/yuma-seno/hisho/pull/437",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-20T00:17:34Z"
+            }
+          ]
+        },
+        {
+          "number": 421,
+          "title": "archive_search から place を外し、場所・時刻・ID を出す。読む道具 archive_read を足す（エンジン）",
+          "url": "https://github.com/yuma-seno/hisho/issues/421",
+          "state": "done",
+          "parent": 419,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-19T18:44:23Z",
+          "prs": [
+            {
+              "number": 423,
+              "title": "archive_search から place を外し、場所・時刻・ID を出す。archive_read を足す（試験先行・draft）",
+              "url": "https://github.com/yuma-seno/hisho/pull/423",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-19T18:42:26Z"
+            }
+          ]
+        }
+      ],
+      "progress": {
+        "done": 2,
+        "total": 2
+      },
+      "updatedAt": "2026-12-20T00:18:34Z",
       "prs": []
     },
     {
@@ -43,7 +106,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-20T00:17:01Z",
+              "updatedAt": "2026-12-20T00:18:54Z",
               "prs": []
             },
             {
@@ -98,69 +161,6 @@
         "total": 2
       },
       "updatedAt": "2026-12-19T18:51:53Z",
-      "prs": []
-    },
-    {
-      "number": 419,
-      "title": "保存庫の「探す」と「読む」を分ける",
-      "url": "https://github.com/yuma-seno/hisho/issues/419",
-      "state": "running",
-      "parent": null,
-      "children": [
-        {
-          "number": 422,
-          "title": "新着の知らせの行に「読む」に渡せる場所・時刻・ID を出し、文面（秘書・スキル・README）を読む道具に合わせる",
-          "url": "https://github.com/yuma-seno/hisho/issues/422",
-          "state": "running",
-          "parent": 419,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-20T00:17:20Z",
-          "prs": [
-            {
-              "number": 437,
-              "title": "新着の知らせの行に archive_read へ渡せる場所・時刻・ID を出し、文面を探す→読むに合わせる (#422)",
-              "url": "https://github.com/yuma-seno/hisho/pull/437",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-20T00:17:34Z"
-            }
-          ]
-        },
-        {
-          "number": 421,
-          "title": "archive_search から place を外し、場所・時刻・ID を出す。読む道具 archive_read を足す（エンジン）",
-          "url": "https://github.com/yuma-seno/hisho/issues/421",
-          "state": "done",
-          "parent": 419,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-19T18:44:23Z",
-          "prs": [
-            {
-              "number": 423,
-              "title": "archive_search から place を外し、場所・時刻・ID を出す。archive_read を足す（試験先行・draft）",
-              "url": "https://github.com/yuma-seno/hisho/pull/423",
-              "state": "MERGED",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-19T18:42:26Z"
-            }
-          ]
-        }
-      ],
-      "progress": {
-        "done": 1,
-        "total": 2
-      },
-      "updatedAt": "2026-12-19T18:43:24Z",
       "prs": []
     },
     {
