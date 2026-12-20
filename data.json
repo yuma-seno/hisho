@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T09:32:42.000Z",
+  "generatedAt": "2026-12-20T09:36:44.432Z",
   "runNumber": "986",
   "issues": [
     {
@@ -19,20 +19,6 @@
           "parent": 426,
           "children": [
             {
-              "number": 433,
-              "title": "Claude Code の利用枠を会話なしで取る（一時接続に session/new を挟む）",
-              "url": "https://github.com/yuma-seno/hisho/issues/433",
-              "state": "needs",
-              "parent": 427,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-20T09:03:32Z",
-              "prs": []
-            },
-            {
               "number": 432,
               "title": "利用枠の取得を実行体の層に移し、会話なしで取れるようにする（口の移設と Codex・Antigravity）",
               "url": "https://github.com/yuma-seno/hisho/issues/432",
@@ -43,7 +29,21 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-20T09:03:51Z",
+              "updatedAt": "2026-12-20T09:33:39Z",
+              "prs": []
+            },
+            {
+              "number": 433,
+              "title": "Claude Code の利用枠を会話なしで取る（一時接続に session/new を挟む）",
+              "url": "https://github.com/yuma-seno/hisho/issues/433",
+              "state": "open",
+              "parent": 427,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-20T09:33:25Z",
               "prs": []
             }
           ],
@@ -51,7 +51,7 @@
             "done": 0,
             "total": 2
           },
-          "updatedAt": "2026-12-20T09:03:55Z",
+          "updatedAt": "2026-12-20T09:33:45Z",
           "prs": []
         },
         {
@@ -83,14 +83,14 @@
         "done": 1,
         "total": 2
       },
-      "updatedAt": "2026-12-20T09:03:58Z",
+      "updatedAt": "2026-12-20T09:33:51Z",
       "prs": []
     },
     {
       "number": 446,
       "title": "ワークスペースを shared/ と agents/ に組み直し、メモ係・整理係・読み手役を入れる",
       "url": "https://github.com/yuma-seno/hisho/issues/446",
-      "state": "running",
+      "state": "needs",
       "parent": null,
       "children": [
         {
@@ -99,26 +99,41 @@
           "url": "https://github.com/yuma-seno/hisho/issues/450",
           "state": "running",
           "parent": 446,
-          "children": [],
+          "children": [
+            {
+              "number": 452,
+              "title": "メモ係と整理係の定義を置き、整理係の 4:00 起動を既存のリマインダーで表す",
+              "url": "https://github.com/yuma-seno/hisho/issues/452",
+              "state": "open",
+              "parent": 450,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-20T09:35:58Z",
+              "prs": []
+            },
+            {
+              "number": 451,
+              "title": "保存庫の新着の知らせを、定義の `archive: notify` を持つエージェントにだけ届ける",
+              "url": "https://github.com/yuma-seno/hisho/issues/451",
+              "state": "open",
+              "parent": 450,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-20T09:35:50Z",
+              "prs": []
+            }
+          ],
           "progress": {
             "done": 0,
-            "total": 0
+            "total": 2
           },
-          "updatedAt": "2026-12-20T09:32:41Z",
-          "prs": []
-        },
-        {
-          "number": 449,
-          "title": "共通の決まり・秘書の定義・スキルを新しい形にそろえる（メモ係・読み手役・1 ファイルの user.md）",
-          "url": "https://github.com/yuma-seno/hisho/issues/449",
-          "state": "running",
-          "parent": 446,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-20T09:32:40Z",
+          "updatedAt": "2026-12-20T09:36:43Z",
           "prs": []
         },
         {
@@ -132,7 +147,21 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-20T09:32:26Z",
+          "updatedAt": "2026-12-20T09:33:10Z",
+          "prs": []
+        },
+        {
+          "number": 449,
+          "title": "共通の決まり・秘書の定義・スキルを新しい形にそろえる（メモ係・読み手役・1 ファイルの user.md）",
+          "url": "https://github.com/yuma-seno/hisho/issues/449",
+          "state": "running",
+          "parent": 446,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-20T09:33:01Z",
           "prs": []
         },
         {
@@ -146,7 +175,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-20T09:31:33Z",
+          "updatedAt": "2026-12-20T09:34:08Z",
           "prs": []
         }
       ],
@@ -154,7 +183,7 @@
         "done": 0,
         "total": 4
       },
-      "updatedAt": "2026-12-20T09:32:40Z",
+      "updatedAt": "2026-12-20T09:33:26Z",
       "prs": []
     },
     {
