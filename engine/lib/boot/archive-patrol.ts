@@ -5,8 +5,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { notify, type DeliverOpts } from "../app/session.ts";
+import { archiveRecipients } from "../app/agents.ts";
 import { paused } from "../app/pause.ts";
-import { ARCHIVE_STATUS_FILE, INBOX_FILE, SECRETARY } from "../app/paths.ts";
+import { ARCHIVE_STATUS_FILE, INBOX_FILE } from "../app/paths.ts";
 import { writeArchiveStatus } from "../app/archive-status.ts";
 import { createInbox, type ChildRun, type InboxDeps } from "../app/inbox.ts";
 import { createPatrol } from "../app/patrol.ts";
@@ -33,6 +34,7 @@ export type ArchiveIo = {
   spawnFree: typeof spawnFree;
   alerts: InboxDeps["alerts"];
   paused?: () => boolean; // 全エージェント停止中（Web 画面から）
+  recipients?: () => string[]; // 新着の受け取り手（archive: notify のエージェント）
 };
 export const realArchiveIo: ArchiveIo = {
   notify,
@@ -40,6 +42,7 @@ export const realArchiveIo: ArchiveIo = {
   spawnFree,
   alerts,
   paused,
+  recipients: archiveRecipients,
 };
 
 // 新着の子と配送の組み立て。守る点（試験で確かめる）：子は --wait で起こす・配送は決着（onSettled）まで待つ・volatile で出す・events の位置は setAcked に写す
@@ -55,7 +58,12 @@ export function inboxDeps(io: ArchiveIo): InboxDeps {
       const text = (s: ReadableStream<Uint8Array>) => new Response(s).text();
       return { pid: p.pid, done: Promise.all([text(p.stdout), text(p.stderr), p.exited]).then(([stdout, stderr, code]) => ({ code, stdout, stderr })), kill: () => killTree(p.pid) };
     },
-    deliver: (text) => new Promise<boolean>((done) => io.notify(SECRETARY, text, { volatile: true, onSettled: done })),
+    deliver: async (text) => {
+      const to = io.recipients?.() ?? [];
+      if (!to.length) return false; // 受け取り手がいない間は位置を進めない（設定を入れたあとに届く。alert で気づける）
+      const ok = await Promise.all(to.map((n) => new Promise<boolean>((done) => io.notify(n, text, { volatile: true, onSettled: done }))));
+      return ok.every(Boolean);
+    },
     ackEvents: setAcked,
     alerts: io.alerts,
     paused: io.paused,
