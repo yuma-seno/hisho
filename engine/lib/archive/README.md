@@ -4,7 +4,7 @@
 
 読む先（チャット・メール・予定表・GitHub の通知など）の新着を、ユーザーの PC の DB に貯める。新着は DB から直接受け取る（AI で毎分検索しなくてよい）。読むだけで、送信・リアクション・既読は付けない。
 
-コマンドは `hisho archive <名前> [引数…]`（名前の一覧は `hisho archive --help`）。検索はエージェント全員の道具 `archive_search`（保存庫の設定がある PC だけ出る）。新着の受け取り・収集役の親の起動はサーバーがやる（秘書は見張りを張らない）。
+コマンドは `hisho archive <名前> [引数…]`（名前の一覧は `hisho archive --help`）。探すのはエージェント全員の道具 `archive_search`、読むのは `archive_read`（保存庫の設定がある PC だけ出る）。新着の受け取り・収集役の親の起動はサーバーがやる（秘書は見張りを張らない）。
 
 ## 作りと、置き場所
 
@@ -27,7 +27,7 @@
 1. **入れる**：hisho を入れる（`playwright-core` は hisho の依存に入っている。Bun も入る）。
 2. **暗号化（ユーザー）**：先に家のフォルダ `%LOCALAPPDATA%\hisho\chat-archive` を作り、Windows のファイル暗号化（EFS）にする。`cipher /e /s:"%LOCALAPPDATA%\hisho\chat-archive"`（鍵は Windows のログインに結びつく）。部品がサインイン用のプロファイルを家の中に作るなら、**サインインより先**に済ませる。
    - **確かめる**：`cipher /c "%LOCALAPPDATA%\hisho\chat-archive"` の出力で、フォルダの属性が `E` になっていること。`E` でなければ先に進まず、ユーザーに伝えて判断してもらう（EFS が使えない PC など）。
-3. **設定を書く**：`<家>/settings.json`（暗号化したフォルダの中）を、`engine/lib/archive/settings.example.json` から作る。置けばサーバーが受信機（収集役の親）を起こし、`archive_search` が全員に出る。
+3. **設定を書く**：`<家>/settings.json`（暗号化したフォルダの中）を、`engine/lib/archive/settings.example.json` から作る。置けばサーバーが受信機（収集役の親）を起こし、`archive_search`・`archive_read` が全員に出る。
    - `userName`：知らせに出すユーザーの呼び名。`nameRe`：本文にあれば「すぐ」知らせる名前の正規表現（漢字・かな・ローマ字）。
    - `urgentChats`（任意）：新着を種類に関わらず「すぐ」知らせる場所の一覧。1 件は `{ "source": 読む先のキー, "place": 場所の ID }`。形が違うと止まる。
    - `sources`：読む先ごとに、キー（英数字の短い名前）・`label`（知らせに出す名前）・`adapter`（部品の名前。**必ず書く**）。残りの項目は部品が決める。**書いたものだけが動く**。使わないものは項目ごと消す。
@@ -44,19 +44,30 @@
 - まとめて出るもの：ほかの新着を、平日の昼は 15 分ごと・夜と休みは 60 分ごとの区切りで。1 件 1 行で、1 回に 100 件まで（残りは次）。止まっていた間（サーバーを止めていた・PC が止まっていた）に取り込まれたものは、源ごとの件数と範囲のまとめで出る。
 - 位置は `data/inbox.json`（ワークスペースの data）。秘書へ届いたと決着してから進める（届かなければ間をあけて出し直す）。二度出すことはありうるが、落とさない。
 - 「○○が送信」は、ユーザーが返事をした・引き受けた・頼んだ印。読み取って TODO を変える。
-- 全文は `archive_search`（place を渡す）で読む。
+- 1 件 1 行の末尾の `source=… place=… id=…` と時刻（行の 5 つ目）を `archive_read` に渡すと、その発言の前後が全文で返る。
 
 ## 検索
 
-道具 `archive_search`（引数は terms・re・source・place・from・since・until・limit）。コマンドでも同じ：
+探す道具 `archive_search`（引数は terms・re・source・from・since・until・limit）。コマンドでも同じ：
 
 ```
-hisho archive search <語…> [--source <キー>] [--place <場所の ID>] [--from <送り主の名前の一部>] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--limit 20] [--json] [--re <正規表現>]
+hisho archive search <語…> [--source <キー>] [--from <送り主の名前の一部>] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--limit 20] [--json] [--re <正規表現>]
 ```
 
 - 日本語の全文検索（FTS5 の trigram）。語は 3 文字以上で索引を使い、2 文字以下は索引なしで探す。`--re` は本文を正規表現で絞る。新しい順。
-- 結果には、ブラウザで開けるリンクが付く。
-- 画像だけの発言（本文なし）も出る（語を省いて `--place` などで引くとき）。画像があるものは行の末尾に「｜画像 N 枚：ID …」が付く（`--json` は `images`・`imageIds`）。
+- 結果には、ブラウザで開けるリンクと、読む（`archive_read`）に渡す場所 ID・発言 ID が付く。
+- 画像だけの発言（本文なし）も出る（語を省いて `--from` などで引くとき）。画像があるものは行の末尾に「｜画像 N 枚：ID …」が付く（`--json` は `images`・`imageIds`）。
+
+## 読む
+
+道具 `archive_read`（引数は place（必須）・source・at か id のどちらか 1 つ・count（1〜50、既定 10））。コマンドでも同じ：
+
+```
+hisho archive read --place <場所の ID> (--id <発言の ID> | --at "YYYY-MM-DD HH:MM") [--source <読む先のキー>] [--count 10]
+```
+
+- 探す（`archive_search`）→ 結果や新着の行の場所・時刻（か発言 ID）を渡す → 前後を時刻順に全文で読む、の順。
+- 時刻は日本時間。その分の発言か、それより前で一番新しい発言が起点。件数は前後を合わせた数。
 
 ## 画像を開く
 
