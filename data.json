@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T09:48:39.052Z",
-  "runNumber": "998",
+  "generatedAt": "2026-12-20T09:49:17.981Z",
+  "runNumber": "996",
   "issues": [
     {
       "number": 426,
@@ -22,14 +22,14 @@
               "number": 432,
               "title": "利用枠の取得を実行体の層に移し、会話なしで取れるようにする（口の移設と Codex・Antigravity）",
               "url": "https://github.com/yuma-seno/hisho/issues/432",
-              "state": "running",
+              "state": "needs",
               "parent": 427,
               "children": [],
               "progress": {
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-20T09:48:04Z",
+              "updatedAt": "2026-12-20T09:48:58Z",
               "prs": [
                 {
                   "number": 457,
@@ -114,7 +114,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-20T09:48:37Z",
+          "updatedAt": "2026-12-20T09:49:17Z",
           "prs": [
             {
               "number": 453,
