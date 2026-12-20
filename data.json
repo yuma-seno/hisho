@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T09:42:21.638Z",
-  "runNumber": "991",
+  "generatedAt": "2026-12-20T09:43:21.821Z",
+  "runNumber": "990",
   "issues": [
     {
       "number": 426,
@@ -94,6 +94,30 @@
       "parent": null,
       "children": [
         {
+          "number": 447,
+          "title": "フォルダの形を shared/ と agents/ にそろえる（init・秘書の移動・エージェント作成）",
+          "url": "https://github.com/yuma-seno/hisho/issues/447",
+          "state": "running",
+          "parent": 446,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-20T09:42:45Z",
+          "prs": [
+            {
+              "number": 453,
+              "title": "フォルダの形を shared/ と agents/ にそろえる（init・秘書の移動・エージェント作成）",
+              "url": "https://github.com/yuma-seno/hisho/pull/453",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-20T09:43:09Z"
+            }
+          ]
+        },
+        {
           "number": 449,
           "title": "共通の決まり・秘書の定義・スキルを新しい形にそろえる（メモ係・読み手役・1 ファイルの user.md）",
           "url": "https://github.com/yuma-seno/hisho/issues/449",
@@ -113,31 +137,7 @@
               "state": "OPEN",
               "draft": false,
               "checks": "FAILURE",
-              "updatedAt": "2026-12-20T09:41:02Z"
-            }
-          ]
-        },
-        {
-          "number": 447,
-          "title": "フォルダの形を shared/ と agents/ にそろえる（init・秘書の移動・エージェント作成）",
-          "url": "https://github.com/yuma-seno/hisho/issues/447",
-          "state": "running",
-          "parent": 446,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-20T09:37:52Z",
-          "prs": [
-            {
-              "number": 453,
-              "title": "フォルダの形を shared/ と agents/ にそろえる（init・秘書の移動・エージェント作成）",
-              "url": "https://github.com/yuma-seno/hisho/pull/453",
-              "state": "OPEN",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-20T09:41:04Z"
+              "updatedAt": "2026-12-20T09:43:19Z"
             }
           ]
         },
