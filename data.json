@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T09:54:10.192Z",
-  "runNumber": "995",
+  "generatedAt": "2026-12-20T09:55:35.621Z",
+  "runNumber": "1003",
   "issues": [
     {
       "number": 446,
@@ -53,16 +53,16 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-20T09:41:16Z",
+              "updatedAt": "2026-12-20T09:55:35Z",
               "prs": [
                 {
                   "number": 456,
                   "title": "メモ係と整理係の定義を置き、整理係の 4:00 起動を既存のリマインダーで表す",
                   "url": "https://github.com/yuma-seno/hisho/pull/456",
-                  "state": "OPEN",
+                  "state": "MERGED",
                   "draft": false,
                   "checks": "PENDING",
-                  "updatedAt": "2026-12-20T09:53:00Z"
+                  "updatedAt": "2026-12-20T09:55:39Z"
                 }
               ]
             },
@@ -86,7 +86,7 @@
                   "state": "OPEN",
                   "draft": false,
                   "checks": "PENDING",
-                  "updatedAt": "2026-12-20T09:54:08Z"
+                  "updatedAt": "2026-12-20T09:54:37Z"
                 }
               ]
             }
@@ -159,30 +159,6 @@
           "parent": 426,
           "children": [
             {
-              "number": 432,
-              "title": "利用枠の取得を実行体の層に移し、会話なしで取れるようにする（口の移設と Codex・Antigravity）",
-              "url": "https://github.com/yuma-seno/hisho/issues/432",
-              "state": "running",
-              "parent": 427,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-20T09:53:26Z",
-              "prs": [
-                {
-                  "number": 457,
-                  "title": "利用枠の取得を実行体の層に移し、会話なしで取れるようにする（#432）",
-                  "url": "https://github.com/yuma-seno/hisho/pull/457",
-                  "state": "MERGED",
-                  "draft": false,
-                  "checks": "PENDING",
-                  "updatedAt": "2026-12-20T09:53:13Z"
-                }
-              ]
-            },
-            {
               "number": 433,
               "title": "Claude Code の利用枠を会話なしで取る（一時接続に session/new を挟む）",
               "url": "https://github.com/yuma-seno/hisho/issues/433",
@@ -195,13 +171,37 @@
               },
               "updatedAt": "2026-12-20T09:33:25Z",
               "prs": []
+            },
+            {
+              "number": 432,
+              "title": "利用枠の取得を実行体の層に移し、会話なしで取れるようにする（口の移設と Codex・Antigravity）",
+              "url": "https://github.com/yuma-seno/hisho/issues/432",
+              "state": "done",
+              "parent": 427,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-20T09:55:04Z",
+              "prs": [
+                {
+                  "number": 457,
+                  "title": "利用枠の取得を実行体の層に移し、会話なしで取れるようにする（#432）",
+                  "url": "https://github.com/yuma-seno/hisho/pull/457",
+                  "state": "MERGED",
+                  "draft": false,
+                  "checks": "PENDING",
+                  "updatedAt": "2026-12-20T09:53:13Z"
+                }
+              ]
             }
           ],
           "progress": {
-            "done": 0,
+            "done": 1,
             "total": 2
           },
-          "updatedAt": "2026-12-20T09:33:45Z",
+          "updatedAt": "2026-12-20T09:54:54Z",
           "prs": []
         },
         {
