@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T09:36:55.433Z",
-  "runNumber": "987",
+  "generatedAt": "2026-12-20T09:37:17.881Z",
+  "runNumber": "988",
   "issues": [
     {
       "number": 426,
@@ -94,12 +94,50 @@
       "parent": null,
       "children": [
         {
+          "number": 447,
+          "title": "フォルダの形を shared/ と agents/ にそろえる（init・秘書の移動・エージェント作成）",
+          "url": "https://github.com/yuma-seno/hisho/issues/447",
+          "state": "running",
+          "parent": 446,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-20T09:37:14Z",
+          "prs": [
+            {
+              "number": 453,
+              "title": "フォルダの形を shared/ と agents/ にそろえる（init・秘書の移動・エージェント作成）",
+              "url": "https://github.com/yuma-seno/hisho/pull/453",
+              "state": "OPEN",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-20T09:37:12Z"
+            }
+          ]
+        },
+        {
           "number": 450,
           "title": "メモ係・整理係・保存庫の知らせの設定を作る（4:00 の整理）",
           "url": "https://github.com/yuma-seno/hisho/issues/450",
           "state": "running",
           "parent": 446,
           "children": [
+            {
+              "number": 452,
+              "title": "メモ係と整理係の定義を置き、整理係の 4:00 起動を既存のリマインダーで表す",
+              "url": "https://github.com/yuma-seno/hisho/issues/452",
+              "state": "running",
+              "parent": 450,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-20T09:37:16Z",
+              "prs": []
+            },
             {
               "number": 451,
               "title": "保存庫の新着の知らせを、定義の `archive: notify` を持つエージェントにだけ届ける",
@@ -113,20 +151,6 @@
               },
               "updatedAt": "2026-12-20T09:36:54Z",
               "prs": []
-            },
-            {
-              "number": 452,
-              "title": "メモ係と整理係の定義を置き、整理係の 4:00 起動を既存のリマインダーで表す",
-              "url": "https://github.com/yuma-seno/hisho/issues/452",
-              "state": "open",
-              "parent": 450,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-20T09:35:58Z",
-              "prs": []
             }
           ],
           "progress": {
@@ -134,20 +158,6 @@
             "total": 2
           },
           "updatedAt": "2026-12-20T09:36:43Z",
-          "prs": []
-        },
-        {
-          "number": 447,
-          "title": "フォルダの形を shared/ と agents/ にそろえる（init・秘書の移動・エージェント作成）",
-          "url": "https://github.com/yuma-seno/hisho/issues/447",
-          "state": "running",
-          "parent": 446,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-20T09:33:10Z",
           "prs": []
         },
         {
