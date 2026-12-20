@@ -403,7 +403,7 @@ export class AcpSession implements RuntimeSession {
     // 依頼の行を書いたあとで終わる子（裏で動く子）の手順は行に載らない。終わった時点の通知行が知らせる。
     for (const child of children) if (!this.childRunning.has(child)) this.forgetChild(child);
     const head = result.replace(/\s+/g, " ").trim().slice(0, 80);
-    appendEntry(this.transcriptFile(), {
+    this.appendTranscript({
       k: "t",
       id: st.id,
       ts: new Date().toISOString(),
@@ -431,7 +431,7 @@ export class AcpSession implements RuntimeSession {
     if (!call || !this.toolCalls.get(call)?.flushed) return;
     const title = this.childTitles.get(child) ?? "";
     const failed = /fail|error|cancel|abort/i.test(JSON.stringify(update.state ?? update.outcome ?? ""));
-    appendEntry(this.transcriptFile(), {
+    this.appendTranscript({
       k: "n",
       id: randomUUID(),
       ts: new Date().toISOString(),

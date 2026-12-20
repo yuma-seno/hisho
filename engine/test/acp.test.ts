@@ -181,6 +181,7 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
 
   test("子のセッション宛ての tool_call・発言は秘書の会話ファイルに書かず、親宛てだけが書かれる", async () => {
     const home = join(root, "h-child");
+    mkdirSync(home);
     const app = new AgentApp()
       .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
       .onRequest("session/new", () => ({ sessionId: "acp-parent" }))
@@ -212,6 +213,7 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
 
   test("サブエージェントへの依頼は 1 行に依頼と結果を示し、子の手順は中に畳む。裏で動く子は終わったとき通知行が入る", async () => {
     const home = join(root, "h-agent");
+    mkdirSync(home);
     const app = new AgentApp()
       .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
       .onRequest("session/new", () => ({ sessionId: "acp-p2" }))
@@ -255,6 +257,7 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
 
   test("裏の子は親のターンが終わっても一覧に残って手すきに数えられ、通知で始まるターンも busy・turnEnd に出る", async () => {
     const home = join(root, "h-bg");
+    mkdirSync(home);
     let notify: ((sessionId: string, update: any) => Promise<void>) | undefined;
     const app = new AgentApp()
       .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
