@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T10:10:02.479Z",
-  "runNumber": "1009",
+  "generatedAt": "2026-12-20T10:09:59.053Z",
+  "runNumber": "1008",
   "issues": [
     {
       "number": 426,
@@ -15,7 +15,7 @@
           "number": 427,
           "title": "使用量: 会話がなくても、入っている実行体の利用枠を取る方法を決める",
           "url": "https://github.com/yuma-seno/hisho/issues/427",
-          "state": "running",
+          "state": "needs",
           "parent": 426,
           "children": [
             {
@@ -71,7 +71,7 @@
             "done": 2,
             "total": 2
           },
-          "updatedAt": "2026-12-20T10:10:01Z",
+          "updatedAt": "2026-12-20T10:09:55Z",
           "prs": []
         },
         {
