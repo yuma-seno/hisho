@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T09:29:18.077Z",
-  "runNumber": "84",
+  "generatedAt": "2026-12-20T09:32:27.211Z",
+  "runNumber": "984",
   "issues": [
     {
       "number": 426,
@@ -92,12 +92,69 @@
       "url": "https://github.com/yuma-seno/hisho/issues/446",
       "state": "running",
       "parent": null,
-      "children": [],
+      "children": [
+        {
+          "number": 447,
+          "title": "フォルダの形を shared/ と agents/ にそろえる（init・秘書の移動・エージェント作成）",
+          "url": "https://github.com/yuma-seno/hisho/issues/447",
+          "state": "running",
+          "parent": 446,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-20T09:32:26Z",
+          "prs": []
+        },
+        {
+          "number": 450,
+          "title": "メモ係・整理係・保存庫の知らせの設定を作る（4:00 の整理）",
+          "url": "https://github.com/yuma-seno/hisho/issues/450",
+          "state": "open",
+          "parent": 446,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-20T09:31:54Z",
+          "prs": []
+        },
+        {
+          "number": 449,
+          "title": "共通の決まり・秘書の定義・スキルを新しい形にそろえる（メモ係・読み手役・1 ファイルの user.md）",
+          "url": "https://github.com/yuma-seno/hisho/issues/449",
+          "state": "open",
+          "parent": 446,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-20T09:31:47Z",
+          "prs": []
+        },
+        {
+          "number": 448,
+          "title": "実行体のメモリ機能を止め、入口のファイルで user.md と自分の MEMORY.md を読み込む",
+          "url": "https://github.com/yuma-seno/hisho/issues/448",
+          "state": "open",
+          "parent": 446,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-20T09:31:33Z",
+          "prs": []
+        }
+      ],
       "progress": {
         "done": 0,
-        "total": 0
+        "total": 4
       },
-      "updatedAt": "2026-12-20T09:29:17Z",
+      "updatedAt": "2026-12-20T09:31:56Z",
       "prs": []
     },
     {
