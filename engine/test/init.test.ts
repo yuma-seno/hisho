@@ -48,7 +48,7 @@ describe("init", () => {
   test("今あるファイルの中身を変えない（ひな形・設定）。ないものだけ足し、違うものは知らせる。.claude/settings.local.json には、ほかのキーを残して自動メモリの場所だけ入る", async () => {
     const { ws, env } = fresh();
     put(ws, "CLAUDE.md", "自分用に直した決まり");
-    put(ws, "secretary/agent.md", "自分の秘書の定義");
+    put(ws, "agents/secretary/agent.md", "自分の秘書の定義");
     put(ws, "agents/bob/agent.md", "別のエージェント");
     put(ws, "memory/a.md", "好み");
     const config = JSON.stringify({ port: 8800, allowHosts: ["x.example"], extra: 1 });
@@ -66,9 +66,9 @@ describe("init", () => {
     expect(sl.autoMemoryDirectory).toBe(join(ws, "memory"));
     expect(Object.keys(sl).sort()).toEqual(["autoMemoryDirectory", "env", "permissions"]);
     expect(after[".claude/settings.local.json"]).toContain('    "permissions"'); // 字下げ 4 のまま
-    expect(r.differs.sort()).toEqual(["CLAUDE.md", "secretary/agent.md"]);
+    expect(r.differs.sort()).toEqual(["CLAUDE.md", "agents/secretary/agent.md"]);
     expect(existsSync(join(ws, "AGENTS.md"))).toBe(false);
-    expect(r.placed).toContain("secretary/settings.json"); // ないものは置いた
+    expect(r.placed).toContain("agents/secretary/settings.json"); // ないものは置いた
     expect(r.placed).not.toContain("CLAUDE.md");
     expect(r.lines.join("\n")).toContain("上書きしていない");
   });
@@ -100,7 +100,18 @@ describe("init", () => {
     const { ws, env } = fresh();
     mkdirSync(join(ws, "data", "config.json"), { recursive: true });
     await expect(init({ platform: "win32", ws, autostart: false, env })).rejects.toThrow(/ファイルではない/);
-    expect(existsSync(join(ws, "secretary"))).toBe(false);
+    expect(existsSync(join(ws, "agents", "secretary"))).toBe(false);
+  });
+
+  test("新しいワークスペースには共有の置き場（shared/memory/{people,projects,companies}・shared/archive）と秘書の定義（agents/secretary/agent.md）ができる。あるものには触れない", async () => {
+    const { ws, env } = fresh();
+    await init({ platform: "win32", ws, autostart: false, env });
+    for (const d of ["shared/memory/people", "shared/memory/projects", "shared/memory/companies", "shared/archive", "agents/secretary"]) expect(statSync(join(ws, d)).isDirectory(), d).toBe(true);
+    expect(existsSync(join(ws, "agents", "secretary", "agent.md"))).toBe(true);
+    expect(isWorkspace(ws)).toBe(true);
+    put(ws, "shared/memory/people/a.md", "既にある");
+    await init({ platform: "win32", ws, autostart: false, env });
+    expect(readFileSync(join(ws, "shared/memory/people/a.md"), "utf8")).toBe("既にある");
   });
 
   test("覚えていた場所と違う所に init したら、前と後を出す。同じ場所なら出さない", async () => {
@@ -118,27 +129,27 @@ describe("init", () => {
   test("2 回目も何も変えない。置いたあとにユーザーが直したものも残る", async () => {
     const { ws, env } = fresh();
     await init({ platform: "win32", ws, autostart: false, env });
-    put(ws, "secretary/settings.json", "{}");
+    put(ws, "agents/secretary/settings.json", "{}");
     const before = snapshot(ws);
     const r = await init({ platform: "win32", ws, autostart: false, env });
     expect(snapshot(ws)).toEqual(before);
     expect(r.placed).toEqual([]);
-    expect(r.differs).toContain("secretary/settings.json");
+    expect(r.differs).toContain("agents/secretary/settings.json");
   });
 
   test(".tmpl は外した名前で置く。ひな形の写しは data/template-base/<版>/ に、置いたままの形で残る", async () => {
     const { ws, env } = fresh();
     await init({ platform: "win32", ws, autostart: false, env, version: "9.9.9" });
     const all = templateFiles().filter((f) => ["common", "claude-code", "claude-code-win32"].includes(layerOf(f.rel)));
-    expect(all.map((f) => f.rel).sort()).toEqual(["claude-code-win32/secretary/.mcp.json.tmpl", "claude-code-win32/secretary/settings.json.tmpl", "claude-code/CLAUDE.md.tmpl", "common/.gitignore.tmpl", "common/secretary/agent.md.tmpl"]);
+    expect(all.map((f) => f.rel).sort()).toEqual(["claude-code-win32/agents/secretary/.mcp.json.tmpl", "claude-code-win32/agents/secretary/settings.json.tmpl", "claude-code/CLAUDE.md.tmpl", "common/.gitignore.tmpl", "common/agents/archiver/agent.md.tmpl", "common/agents/memory-keeper/agent.md.tmpl", "common/agents/secretary/agent.md.tmpl"]);
     const base = baseDir(ws, "9.9.9");
     for (const f of all) {
       const bytes = Buffer.from(await f.bytes());
       expect(readFileSync(join(ws, placedName(srcOf(f.rel)))).equals(bytes), f.rel).toBe(true);
       expect(readFileSync(join(base, srcOf(f.rel))).equals(bytes), f.rel).toBe(true); // 写しは層の名前を外し、.tmpl の名前のまま
     }
-    expect(existsSync(join(ws, "secretary", "skills", "onboarding", "SKILL.md.tmpl"))).toBe(false);
-    expect(existsSync(join(ws, "secretary", "skills"))).toBe(false); // スキルはエンジンが持つ（base/claude-code/plugins/）。init は置かない
+    expect(existsSync(join(ws, "agents", "secretary", "skills", "onboarding", "SKILL.md.tmpl"))).toBe(false);
+    expect(existsSync(join(ws, "agents", "secretary", "skills"))).toBe(false); // スキルはエンジンが持つ（base/claude-code/plugins/）。init は置かない
     expect(existsSync(join(ws, ".claude", "skills"))).toBe(false);
     expect(existsSync(join(ws, "common"))).toBe(false); // 層のフォルダはワークスペースに出ない
     expect(isWorkspace(ws)).toBe(true);
@@ -172,8 +183,8 @@ const file = (rel: string, text: string) => ({ rel, bytes: async () => new TextE
 const OSES = ["win32", "darwin", "linux"] as const;
 const readWs = (ws: string, rel: string) => readFileSync(join(ws, rel), "utf8");
 const lastName = (p: string) => p.split(/[\\/]/).pop();
-const AGENT_MD = "secretary/agent.md";
-const templateAgentMd = readFileSync(join(import.meta.dir, "..", "template", "common", "secretary", "agent.md.tmpl"), "utf8");
+const AGENT_MD = "agents/secretary/agent.md";
+const templateAgentMd = readFileSync(join(import.meta.dir, "..", "template", "common", "agents", "secretary", "agent.md.tmpl"), "utf8");
 // PATH に置く実行体のダミー（中身は読まれない。判定は stat だけ）。Windows は .exe を置く
 const bin = (...names: string[]) => {
   const d = join(root, `bin${++n}`);
@@ -187,7 +198,7 @@ const settingsOf = (text: string) => text.slice(0, text.indexOf("---", 3));
 const yamlOf = (text: string) => Bun.YAML.parse(settingsOf(text).slice(4));
 
 describe("秘書の実行体（runtime）の聞き取り", () => {
-  test("使える実行体が 1 つだけなら、聞かずにそれが secretary/agent.md の先頭設定に書かれる（ひな形の写しは置いたまま）", async () => {
+  test("使える実行体が 1 つだけなら、聞かずにそれが agents/secretary/agent.md の先頭設定に書かれる（ひな形の写しは置いたまま）", async () => {
     const { ws, env } = fresh();
     env.PATH = bin("codex");
     let asked = 0;
@@ -200,10 +211,10 @@ describe("秘書の実行体（runtime）の聞き取り", () => {
     expect(settingsOf(text)).toContain("effort: medium");
     expect(text.slice(text.indexOf("---", 3))).toBe(templateAgentMd.slice(templateAgentMd.indexOf("---", 3))); // 本文はひな形のまま
     // 読んだ側でも、codex に model が渡らない
-    const c = codexDefReader.read(join(ws, "secretary"), yamlOf(text));
+    const c = codexDefReader.read(join(ws, "agents", "secretary"), yamlOf(text));
     expect(c.model).toBeUndefined();
     expect(c.effort).toBe("medium");
-    expect(readFileSync(join(baseDir(ws, "3.0.0"), "secretary", "agent.md.tmpl"), "utf8")).toBe(templateAgentMd); // 写しには入れない
+    expect(readFileSync(join(baseDir(ws, "3.0.0"), "agents", "secretary", "agent.md.tmpl"), "utf8")).toBe(templateAgentMd); // 写しには入れない
     expect(r.lines.join("\n")).toContain("秘書の実行体を codex にした");
   });
 
@@ -259,7 +270,7 @@ describe("秘書の実行体（runtime）の聞き取り", () => {
     expect(existsSync(join(ws, "data", "config.json"))).toBe(true); // 止まらずに最後まで進んでいる
   });
 
-  test("既にある secretary/agent.md は、runtime: が書いてあっても無くても 1 文字も変えない（書けないので聞かない）", async () => {
+  test("既にある agents/secretary/agent.md は、runtime: が書いてあっても無くても 1 文字も変えない（書けないので聞かない）", async () => {
     for (const custom of ["---\nlabel: 秘書\nruntime: codex\n---\n\n書き足し\n", "---\nlabel: 秘書\n---\n\n書き足し\n"]) {
       const { ws, env } = fresh();
       env.PATH = bin("claude", "codex");
@@ -286,7 +297,7 @@ describe("秘書の実行体（runtime）の聞き取り", () => {
     const { ws, env } = fresh();
     env.PATH = bin("codex");
     const text = "---\nlabel: 秘書\nruntime: antigravity\n---\n\n本文\n";
-    await init({ platform: process.platform, ws, autostart: false, env, files: [file("common/secretary/agent.md.tmpl", text)] });
+    await init({ platform: process.platform, ws, autostart: false, env, files: [file("common/agents/secretary/agent.md.tmpl", text)] });
     expect(readWs(ws, AGENT_MD)).toBe(text);
   });
 
@@ -302,13 +313,27 @@ describe("秘書の実行体（runtime）の聞き取り", () => {
   });
 });
 
+describe("メモ係と整理係のひな形", () => {
+  test("新しいワークスペースに置かれ、先頭の設定が読めて、メモ係だけが archive: notify を持つ。整理係の定義に 4 つの仕事と 4:00 の起動が書いてある", async () => {
+    const { ws, env } = fresh();
+    await init({ platform: "win32", ws, autostart: false, env });
+    const meta = (rel: string) => Bun.YAML.parse(readWs(ws, rel).replace(/\r\n/g, "\n").match(/^---\n([\s\S]*?)\n---/)![1]) as Record<string, unknown>;
+    expect(meta("agents/memory-keeper/agent.md")).toMatchObject({ label: "メモ係", archive: "notify" });
+    expect(meta("agents/archiver/agent.md").label).toBe("整理係");
+    expect(meta("agents/archiver/agent.md").archive).toBeUndefined();
+    const a = readWs(ws, "agents/archiver/agent.md");
+    expect(a).toContain('remind_add({ every: "毎日 04:00", to: "archiver"');
+    for (const s of ["work/archive/日付/", "shared/archive/日付/", "MEMORY.md", "shared/memory/"]) expect(a, s).toContain(s);
+  });
+});
+
 describe("秘書の実行体で選ぶひな形の層（claude-code の層は claude-code のときだけ）", () => {
-  test("秘書が codex なら、CLAUDE.md・.claude/・claude-code-<OS> の層（secretary/settings.json・secretary/.mcp.json）は置かない。common の層だけ置く", async () => {
+  test("秘書が codex なら、CLAUDE.md・.claude/・claude-code-<OS> の層（agents/secretary/settings.json・agents/secretary/.mcp.json）は置かない。common の層だけ置く", async () => {
     const { ws, env } = fresh();
     const r = await init({ platform: "win32", ws, autostart: false, env, runtime: "codex" });
     expect(settingsOf(readWs(ws, AGENT_MD))).toContain("runtime: codex");
-    expect(r.placed).toEqual([".gitignore", "secretary/agent.md"]);
-    for (const rel of ["CLAUDE.md", ".claude", "secretary/settings.json", "secretary/.mcp.json"]) expect(existsSync(join(ws, rel)), rel).toBe(false);
+    expect(r.placed).toEqual([".gitignore", "agents/archiver/agent.md", "agents/memory-keeper/agent.md", "agents/secretary/agent.md"]);
+    for (const rel of ["CLAUDE.md", ".claude", "agents/secretary/settings.json", "agents/secretary/.mcp.json"]) expect(existsSync(join(ws, rel)), rel).toBe(false);
     expect(existsSync(join(ws, "data", "memory-dir.json"))).toBe(false); // 自動メモリの置き場所（claude-code の設定）も書かない
     expect(r.lines.join("\n")).not.toContain("[警告]"); // 入口（CLAUDE.md）が無いことを咎めない
   });
@@ -317,7 +342,7 @@ describe("秘書の実行体で選ぶひな形の層（claude-code の層は cla
     const { ws, env } = fresh();
     const r = await init({ platform: "win32", ws, autostart: false, env, runtime: "claude-code" });
     expect(settingsOf(readWs(ws, AGENT_MD))).toContain("runtime: claude-code");
-    expect(r.placed).toEqual([".gitignore", "CLAUDE.md", "secretary/.mcp.json", "secretary/agent.md", "secretary/settings.json"]);
+    expect(r.placed).toEqual([".gitignore", "CLAUDE.md", "agents/archiver/agent.md", "agents/memory-keeper/agent.md", "agents/secretary/.mcp.json", "agents/secretary/agent.md", "agents/secretary/settings.json"]);
     expect(JSON.parse(readWs(ws, ".claude/settings.local.json")).autoMemoryDirectory).toBe(join(ws, "memory"));
     expect(entryProblem(ws)).toBeNull();
   });
@@ -337,7 +362,7 @@ describe("秘書の実行体で選ぶひな形の層（claude-code の層は cla
     put(ws, AGENT_MD, "---\nlabel: 秘書\n---\n\n自分の書き足し\n");
     const r = await init({ platform: "win32", ws, autostart: false, env });
     expect(r.placed).toContain("CLAUDE.md");
-    expect(r.placed).toContain("secretary/settings.json");
+    expect(r.placed).toContain("agents/secretary/settings.json");
   });
 });
 
@@ -380,17 +405,17 @@ describe("ひな形の層", () => {
       expect(new Set(to).size, os).toBe(to.length);
       expect(to, os).not.toContain("AGENTS.md"); // 決まりの本文はひな形ではない（base/ から .hisho/ へ）
       expect(to, os).toContain("CLAUDE.md");
-      expect(to, os).toContain("secretary/agent.md");
+      expect(to, os).toContain("agents/secretary/agent.md");
     }
   });
 
   test("層は秘書の実行体で選ぶ：claude-code の層は claude-code のときだけで、層の無い実行体（codex・antigravity）は common だけになる", () => {
     const all = templateFiles();
     expect(layersFor("win32", "codex")).toEqual(["common", "codex", "codex-win32"]);
-    const common = [".gitignore", "secretary/agent.md"];
+    const common = [".gitignore", "agents/archiver/agent.md", "agents/memory-keeper/agent.md", "agents/secretary/agent.md"];
     expect(placements(all, "win32", "codex").map((p) => p.to)).toEqual(common);
     expect(placements(all, "win32", "antigravity").map((p) => p.to)).toEqual(common);
-    expect(placements(all, "win32", "claude-code").map((p) => p.to)).toEqual([".gitignore", "CLAUDE.md", "secretary/.mcp.json", "secretary/agent.md", "secretary/settings.json"]);
+    expect(placements(all, "win32", "claude-code").map((p) => p.to)).toEqual([".gitignore", "CLAUDE.md", "agents/archiver/agent.md", "agents/memory-keeper/agent.md", "agents/secretary/.mcp.json", "agents/secretary/agent.md", "agents/secretary/settings.json"]);
   });
 
   test(".gitignore のひな形：空のワークスペースに置かれ、秘密・控え（data/・session.json など）を除ける。memory/ は除けない", async () => {
@@ -399,7 +424,7 @@ describe("ひな形の層", () => {
     const r = await init({ platform: "win32", ws, autostart: false, env });
     expect(r.placed).toContain(".gitignore");
     const lines = readFileSync(join(ws, ".gitignore"), "utf8").split("\n");
-    for (const l of ["data/", "**/session.json", "**/uploads/", "secretary/desk/", "receivers/.core", ".playwright-mcp/", ".claude/settings.local.json", ".hisho/"]) expect(lines, l).toContain(l);
+    for (const l of ["data/", "**/session.json", "**/uploads/", "agents/secretary/desk/", "receivers/.core", ".playwright-mcp/", ".claude/settings.local.json", ".hisho/"]) expect(lines, l).toContain(l);
     expect(lines.some((l) => l.startsWith("memory"))).toBe(false);
   });
 
@@ -457,18 +482,18 @@ describe("ひな形の層", () => {
       placedBy[os] = r.placed;
       const has = (rel: string) => existsSync(join(ws, rel));
       if (os === "win32") {
-        expect(readWs(ws, "secretary/.mcp.json")).toContain("windows-mcp");
-        expect(readWs(ws, "secretary/settings.json")).not.toContain("enabledPlugins"); // 道具は agent.md の tools 欄で選ぶ（プラグインの有効化は要らない）
-        expect(readWs(ws, "secretary/settings.json")).toContain("hisho/chat-archive/images");
+        expect(readWs(ws, "agents/secretary/.mcp.json")).toContain("windows-mcp");
+        expect(readWs(ws, "agents/secretary/settings.json")).not.toContain("enabledPlugins"); // 道具は agent.md の tools 欄で選ぶ（プラグインの有効化は要らない）
+        expect(readWs(ws, "agents/secretary/settings.json")).toContain("hisho/chat-archive/images");
       } else {
-        expect(has("secretary/.mcp.json"), os).toBe(false);
-        expect(has("secretary/settings.json"), os).toBe(false);
+        expect(has("agents/secretary/.mcp.json"), os).toBe(false);
+        expect(has("agents/secretary/settings.json"), os).toBe(false);
         for (const f of readdirSync(ws, { recursive: true }) as string[]) if (statSync(join(ws, f)).isFile() && !f.startsWith("data")) expect(readFileSync(join(ws, f), "utf8"), f).not.toContain("windows-mcp");
       }
-      for (const rel of [".hisho/AGENTS.md", ".hisho/claude-code.md", "CLAUDE.md", "secretary/agent.md"]) expect(has(rel), `${os} ${rel}`).toBe(true);
-      for (const rel of ["secretary/skills/onboarding/SKILL.md", "secretary/skills/scheduling/SKILL.md", ".claude/skills/deck-making/SKILL.md", ".claude/skills/writing/SKILL.md", ".claude/skills/review-and-test/SKILL.md", ".claude/skills/sources/SKILL.md", "secretary/skills/checkups/SKILL.md", "secretary/skills/agents/SKILL.md", "secretary/skills/knowledge/SKILL.md"]) expect(has(rel), `${os} ${rel}（エンジンが持つスキルは置かない）`).toBe(false);
+      for (const rel of [".hisho/AGENTS.md", ".hisho/claude-code.md", "CLAUDE.md", "agents/secretary/agent.md"]) expect(has(rel), `${os} ${rel}`).toBe(true);
+      for (const rel of ["agents/secretary/skills/onboarding/SKILL.md", "agents/secretary/skills/scheduling/SKILL.md", ".claude/skills/deck-making/SKILL.md", ".claude/skills/writing/SKILL.md", ".claude/skills/review-and-test/SKILL.md", ".claude/skills/sources/SKILL.md", "agents/secretary/skills/checkups/SKILL.md", "agents/secretary/skills/agents/SKILL.md", "agents/secretary/skills/knowledge/SKILL.md"]) expect(has(rel), `${os} ${rel}（エンジンが持つスキルは置かない）`).toBe(false);
     }
-    expect(placedBy.win32.filter((r) => !placedBy.darwin.includes(r)).sort()).toEqual(["secretary/.mcp.json", "secretary/settings.json"]);
+    expect(placedBy.win32.filter((r) => !placedBy.darwin.includes(r)).sort()).toEqual(["agents/secretary/.mcp.json", "agents/secretary/settings.json"]);
     expect(placedBy.darwin).toEqual(placedBy.linux);
   });
 

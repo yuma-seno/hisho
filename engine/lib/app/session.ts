@@ -47,7 +47,7 @@ export const cardsOf = (s: Sess) => book.count(s);
 
 // ---------------- 会話をつなぐ ----------------
 
-// 秘書の定義は、共通の本文（エンジンが持つ。パスは boot が渡す）と secretary/agent.md の書き足しをつないだもの。どちらが変わったかは分けず、両方を指す
+// 秘書の定義は、共通の本文（エンジンが持つ。パスは boot が渡す）と agents/secretary/agent.md の書き足しをつないだもの。どちらが変わったかは分けず、両方を指す
 export const defNoticeText = (name: string) => {
   const base = name === SECRETARY ? secretaryBaseOpenPath() : "";
   return serverNote(`定義が変わった（${defRel(name)}${base ? `・共通の本文 ${base}` : ""}）。読み直して、これからはその内容に従う。`);
