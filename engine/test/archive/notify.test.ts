@@ -11,6 +11,7 @@ import { appendEvent, readEvents } from "../../lib/archive/lib/state.ts";
 import { notifyCtx, tempDb } from "./fake.ts";
 import { buildSources, readerDeps } from "../../lib/archive/lib/sources.ts";
 import { FakeSourceImpl } from "./fake-source.ts";
+import { archiveRead } from "../../lib/archive/lib/read.ts";
 
 const MIN = 60_000;
 const NOW = Date.UTC(2026, 10, 24, 3, 0, 0); // 日本時間 2026-11-24（火）12:00
@@ -103,6 +104,21 @@ describe("新着の 1 回分（stepNotify）", () => {
     return { db, run: { db, cx: ctxOf(...s) } };
   };
   const put = (db: ReturnType<typeof tempDb>, id: string, text: string, arrival = NOW, fetched = NOW, key = "s1") => db.put(key, "p", it(id, text, arrival), fetched);
+
+  test("知らせの 1 行の source・place・id を archive_read に渡すと、その発言の前後が全文で返る", async () => {
+    const { db, run } = setup();
+    put(db, "a", "前の発言", NOW - 2 * MIN, NOW - 2 * MIN);
+    put(db, "b", "山田さん、長い本文の全文" + "あ".repeat(300), NOW, NOW);
+    put(db, "c", "後の発言", NOW + MIN, NOW + MIN);
+    const r = stepNotify(run, POS({ rowid: 1 }), W(), NOW + MIN, { isWork: work });
+    const line = lines(r.out!.text).find((l) => l.startsWith("山田を含む｜"))!;
+    expect(line).toContain("｜2026-11-24 12:00（");
+    const m = /source=(\S+) place=(\S+) id=(\S+)/.exec(line)!;
+    expect(m.slice(1)).toEqual(["s1", "p", "b"]);
+    const read = await archiveRead({ source: m[1], place: m[2], id: m[3], count: 3 }, { db, sources: [{ key: "s1", label: "S1", placeName: (p: string) => p, link: () => "", images: () => [] } as never] });
+    expect(read.items.map((i) => i.id)).toEqual(["a", "b", "c"]);
+    expect(read.items[1]!.text).toContain("あ".repeat(300));
+  });
 
   test("知らせ側でだけ壊れた読む先（収集役は読めている）の行も、位置を進めて飛ばさず、名前入りは「すぐ」で出す", () => {
     const db = tempDb();
