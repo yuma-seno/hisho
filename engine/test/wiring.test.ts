@@ -30,6 +30,7 @@ function archiveIo() {
     spawn: (cmd, o) => (spawned.push({ cmd, o }), { pid: 321, stdout: stream("out"), stderr: stream("err"), exited: Promise.resolve(0) }),
     spawnFree: (exe, args) => (freed.push({ exe, args }), { pid: 77, breakaway: true }),
     alerts: { raise: () => true, resolve: () => true },
+    recipients: () => [SECRETARY],
   };
   return { io, notes, settle, spawned, freed };
 }
@@ -45,7 +46,7 @@ describe("保存庫の組み立て", () => {
     expect(await run.done).toEqual({ code: 0, stdout: "out", stderr: "err" });
   });
 
-  test("秘書への配送は、取り込み（onSettled）の決着まで終わらない。届けば true・届かなければ false。控えに入れない（volatile）", async () => {
+  test("受け取り手への配送は、取り込み（onSettled）の決着まで終わらない。届けば true・届かなければ false。控えに入れない（volatile）", async () => {
     const a = archiveIo();
     const deliver = inboxDeps(a.io).deliver;
     let got: boolean | undefined;

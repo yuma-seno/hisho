@@ -9,7 +9,7 @@ import type { Agent, DefText } from "../lib/core/agent-types.ts";
 
 const agent = (name: string, o: Partial<Agent> = {}): Agent => ({ name, label: `L-${name}`, pj: "", purpose: "", body: "B", runtime: "claude-code", tools: ["github-watch"], driverConfig: { plugin: false }, procSig: "p0", ...o });
 const persist = (a: Agent) => claudeDefReader.persist(a.driverConfig);
-const saved = (a: Agent, o: Partial<DefText> = {}): DefText => ({ label: a.label, pj: a.pj, body: a.body, purpose: a.purpose, model: a.model, effort: a.effort, runtime: a.runtime, tools: a.tools, ...persist(a), ...o });
+const saved = (a: Agent, o: Partial<DefText> = {}): DefText => ({ label: a.label, pj: a.pj, body: a.body, purpose: a.purpose, archive: a.archive, model: a.model, effort: a.effort, runtime: a.runtime, tools: a.tools, ...persist(a), ...o });
 
 describe("読み直しの差（diffAgents）", () => {
   test("指示か label が変わった・model か effort が変わった・実行体の設定が変わった・しまわれた、を分ける。控えと同じものは書き直さない", () => {
@@ -131,6 +131,33 @@ describe("BOM 付きの定義", () => {
       rmSync(dir, { recursive: true, force: true });
       rmSync(gone, { recursive: true, force: true });
     }
+  });
+});
+
+describe("保存庫の新着の受け取り（agent.md の archive 欄）", () => {
+  test("archive: notify だけが受け取り手になり、控えから戻しても残る。ほかの値・無記入は受け取らない", async () => {
+    const A = await import("../lib/app/agents.ts?archive-key");
+    A.registerRuntime("claude-code", claudeDefReader);
+    const { AGENTS_DIR } = await import("../lib/app/paths.ts");
+    const mk = (n: string, head: string) => (mkdirSync(join(AGENTS_DIR, n), { recursive: true }), writeFileSync(join(AGENTS_DIR, n, "agent.md"), `---\nlabel: ${n}\n${head}---\n本文\n`));
+    const names = ["ar-on", "ar-off", "ar-typo"];
+    try {
+      mk("ar-on", "archive: notify\n");
+      mk("ar-off", "");
+      mk("ar-typo", "archive: notfy\n");
+      A.loadAgents({ unreadable() {}, defChanged() {}, modelChanged() {}, procChanged() {}, removed() {} } as any, false);
+      expect(A.agents.get("ar-on")!.archive).toBe("notify");
+      expect(A.agents.get("ar-off")!.archive).toBeUndefined();
+      expect(A.agents.get("ar-typo")!.archive).toBeUndefined();
+      expect(A.archiveRecipients().filter((n: string) => n.startsWith("ar-"))).toEqual(["ar-on"]);
+    } finally {
+      for (const n of names) rmSync(join(AGENTS_DIR, n), { recursive: true, force: true });
+    }
+  });
+  test("控え（DefText）に archive が入り、同じなら書き直さない", () => {
+    const a = agent("a", { archive: "notify" });
+    expect(diffAgents(new Map([["a", a]]), new Map([["a", a]]), () => saved(a), persist).newDefs).toEqual([]);
+    expect(diffAgents(new Map([["a", a]]), new Map([["a", a]]), () => saved(agent("a")), persist).newDefs[0].def.archive).toBe("notify");
   });
 });
 
