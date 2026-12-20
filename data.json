@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T09:55:57.496Z",
-  "runNumber": "1005",
+  "generatedAt": "2026-12-20T09:58:11.087Z",
+  "runNumber": "1003",
   "issues": [
     {
       "number": 446,
@@ -11,6 +11,69 @@
       "state": "needs",
       "parent": null,
       "children": [
+        {
+          "number": 450,
+          "title": "メモ係・整理係・保存庫の知らせの設定を作る（4:00 の整理）",
+          "url": "https://github.com/yuma-seno/hisho/issues/450",
+          "state": "running",
+          "parent": 446,
+          "children": [
+            {
+              "number": 451,
+              "title": "保存庫の新着の知らせを、定義の `archive: notify` を持つエージェントにだけ届ける",
+              "url": "https://github.com/yuma-seno/hisho/issues/451",
+              "state": "running",
+              "parent": 450,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-20T09:39:52Z",
+              "prs": [
+                {
+                  "number": 455,
+                  "title": "保存庫の新着の知らせを archive: notify のエージェントにだけ届ける",
+                  "url": "https://github.com/yuma-seno/hisho/pull/455",
+                  "state": "OPEN",
+                  "draft": false,
+                  "checks": "PENDING",
+                  "updatedAt": "2026-12-20T09:58:08Z"
+                }
+              ]
+            },
+            {
+              "number": 452,
+              "title": "メモ係と整理係の定義を置き、整理係の 4:00 起動を既存のリマインダーで表す",
+              "url": "https://github.com/yuma-seno/hisho/issues/452",
+              "state": "done",
+              "parent": 450,
+              "children": [],
+              "progress": {
+                "done": 0,
+                "total": 0
+              },
+              "updatedAt": "2026-12-20T09:58:09Z",
+              "prs": [
+                {
+                  "number": 456,
+                  "title": "メモ係と整理係の定義を置き、整理係の 4:00 起動を既存のリマインダーで表す",
+                  "url": "https://github.com/yuma-seno/hisho/pull/456",
+                  "state": "MERGED",
+                  "draft": false,
+                  "checks": "PENDING",
+                  "updatedAt": "2026-12-20T09:55:39Z"
+                }
+              ]
+            }
+          ],
+          "progress": {
+            "done": 1,
+            "total": 2
+          },
+          "updatedAt": "2026-12-20T09:56:57Z",
+          "prs": []
+        },
         {
           "number": 449,
           "title": "共通の決まり・秘書の定義・スキルを新しい形にそろえる（メモ係・読み手役・1 ファイルの user.md）",
@@ -34,69 +97,6 @@
               "updatedAt": "2026-12-20T09:53:38Z"
             }
           ]
-        },
-        {
-          "number": 450,
-          "title": "メモ係・整理係・保存庫の知らせの設定を作る（4:00 の整理）",
-          "url": "https://github.com/yuma-seno/hisho/issues/450",
-          "state": "running",
-          "parent": 446,
-          "children": [
-            {
-              "number": 452,
-              "title": "メモ係と整理係の定義を置き、整理係の 4:00 起動を既存のリマインダーで表す",
-              "url": "https://github.com/yuma-seno/hisho/issues/452",
-              "state": "running",
-              "parent": 450,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-20T09:55:35Z",
-              "prs": [
-                {
-                  "number": 456,
-                  "title": "メモ係と整理係の定義を置き、整理係の 4:00 起動を既存のリマインダーで表す",
-                  "url": "https://github.com/yuma-seno/hisho/pull/456",
-                  "state": "MERGED",
-                  "draft": false,
-                  "checks": "PENDING",
-                  "updatedAt": "2026-12-20T09:55:39Z"
-                }
-              ]
-            },
-            {
-              "number": 451,
-              "title": "保存庫の新着の知らせを、定義の `archive: notify` を持つエージェントにだけ届ける",
-              "url": "https://github.com/yuma-seno/hisho/issues/451",
-              "state": "running",
-              "parent": 450,
-              "children": [],
-              "progress": {
-                "done": 0,
-                "total": 0
-              },
-              "updatedAt": "2026-12-20T09:39:52Z",
-              "prs": [
-                {
-                  "number": 455,
-                  "title": "保存庫の新着の知らせを archive: notify のエージェントにだけ届ける",
-                  "url": "https://github.com/yuma-seno/hisho/pull/455",
-                  "state": "OPEN",
-                  "draft": false,
-                  "checks": "PENDING",
-                  "updatedAt": "2026-12-20T09:55:49Z"
-                }
-              ]
-            }
-          ],
-          "progress": {
-            "done": 0,
-            "total": 2
-          },
-          "updatedAt": "2026-12-20T09:36:43Z",
-          "prs": []
         },
         {
           "number": 448,
@@ -169,7 +169,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-20T09:33:25Z",
+              "updatedAt": "2026-12-20T09:57:28Z",
               "prs": []
             },
             {
@@ -201,7 +201,7 @@
             "done": 1,
             "total": 2
           },
-          "updatedAt": "2026-12-20T09:55:56Z",
+          "updatedAt": "2026-12-20T09:57:31Z",
           "prs": []
         },
         {
