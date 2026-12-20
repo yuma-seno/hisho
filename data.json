@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T12:04:29.695Z",
-  "runNumber": "1015",
+  "generatedAt": "2026-12-20T12:07:09.416Z",
+  "runNumber": "1016",
   "issues": [
     {
       "number": 426,
@@ -113,7 +113,7 @@
         "done": 2,
         "total": 2
       },
-      "updatedAt": "2026-12-20T11:33:56Z",
+      "updatedAt": "2026-12-20T12:05:54Z",
       "prs": [
         {
           "number": 460,
@@ -134,30 +134,6 @@
       "parent": null,
       "children": [
         {
-          "number": 449,
-          "title": "共通の決まり・秘書の定義・スキルを新しい形にそろえる（メモ係・読み手役・1 ファイルの user.md）",
-          "url": "https://github.com/yuma-seno/hisho/issues/449",
-          "state": "needs",
-          "parent": 446,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-20T11:33:42Z",
-          "prs": [
-            {
-              "number": 454,
-              "title": "共通の決まり・秘書の定義・スキルを新しい形にそろえる（メモ係・読み手役・1 ファイルの user.md）",
-              "url": "https://github.com/yuma-seno/hisho/pull/454",
-              "state": "OPEN",
-              "draft": false,
-              "checks": "PENDING",
-              "updatedAt": "2026-12-20T12:04:27Z"
-            }
-          ]
-        },
-        {
           "number": 450,
           "title": "メモ係・整理係・保存庫の知らせの設定を作る（4:00 の整理）",
           "url": "https://github.com/yuma-seno/hisho/issues/450",
@@ -175,16 +151,16 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-20T11:33:30Z",
+              "updatedAt": "2026-12-20T12:06:27Z",
               "prs": [
                 {
                   "number": 455,
                   "title": "保存庫の新着の知らせを archive: notify のエージェントにだけ届ける",
                   "url": "https://github.com/yuma-seno/hisho/pull/455",
-                  "state": "OPEN",
+                  "state": "MERGED",
                   "draft": false,
                   "checks": "PENDING",
-                  "updatedAt": "2026-12-20T12:04:21Z"
+                  "updatedAt": "2026-12-20T12:07:04Z"
                 }
               ]
             },
@@ -217,8 +193,32 @@
             "done": 1,
             "total": 2
           },
-          "updatedAt": "2026-12-20T11:33:36Z",
+          "updatedAt": "2026-12-20T12:06:27Z",
           "prs": []
+        },
+        {
+          "number": 449,
+          "title": "共通の決まり・秘書の定義・スキルを新しい形にそろえる（メモ係・読み手役・1 ファイルの user.md）",
+          "url": "https://github.com/yuma-seno/hisho/issues/449",
+          "state": "needs",
+          "parent": 446,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-20T12:06:05Z",
+          "prs": [
+            {
+              "number": 454,
+              "title": "共通の決まり・秘書の定義・スキルを新しい形にそろえる（メモ係・読み手役・1 ファイルの user.md）",
+              "url": "https://github.com/yuma-seno/hisho/pull/454",
+              "state": "MERGED",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-20T12:06:31Z"
+            }
+          ]
         },
         {
           "number": 448,
@@ -263,7 +263,7 @@
         "done": 1,
         "total": 4
       },
-      "updatedAt": "2026-12-20T11:33:52Z",
+      "updatedAt": "2026-12-20T12:05:51Z",
       "prs": []
     },
     {
