@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T12:22:10.323Z",
-  "runNumber": "1023",
+  "generatedAt": "2026-12-20T12:24:44.009Z",
+  "runNumber": "1024",
   "issues": [
     {
       "number": 446,
@@ -71,16 +71,16 @@
             "done": 2,
             "total": 2
           },
-          "updatedAt": "2026-12-20T12:19:21Z",
+          "updatedAt": "2026-12-20T12:24:43Z",
           "prs": [
             {
               "number": 462,
               "title": "メモ係・整理係の定義と、保存庫の新着を archive: notify のエージェントにだけ届ける設定",
               "url": "https://github.com/yuma-seno/hisho/pull/462",
-              "state": "OPEN",
+              "state": "MERGED",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-20T12:22:08Z"
+              "updatedAt": "2026-12-20T12:23:59Z"
             }
           ]
         },
