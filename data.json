@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T13:02:56.145Z",
-  "runNumber": "1032",
+  "generatedAt": "2026-12-20T13:05:57.680Z",
+  "runNumber": "1033",
   "issues": [
     {
       "number": 426,
@@ -113,7 +113,7 @@
         "done": 2,
         "total": 2
       },
-      "updatedAt": "2026-12-20T12:34:08Z",
+      "updatedAt": "2026-12-20T13:03:25Z",
       "prs": [
         {
           "number": 460,
@@ -307,7 +307,7 @@
         "done": 5,
         "total": 5
       },
-      "updatedAt": "2026-12-20T13:02:55Z",
+      "updatedAt": "2026-12-20T13:03:22Z",
       "prs": [
         {
           "number": 466,
@@ -316,7 +316,7 @@
           "state": "OPEN",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-20T13:01:54Z"
+          "updatedAt": "2026-12-20T13:05:55Z"
         }
       ]
     },
