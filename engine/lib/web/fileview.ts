@@ -53,7 +53,7 @@ const EXTS = new Set(["pem", "key", "pfx", "p12", "p8", "ppk", "jks", "keystore"
 
 // 打った文の履歴を家に残す実行体（Claude Code・Codex の history.jsonl。Antigravity の家 .gemini は丸ごと断る）
 // 断らないもの：.codex/config.toml（鍵は隣の auth.json にあり、そちらは断る）と、hisho がエージェントの家に置く会話の写し
-// （secretary/codex/… は .claude/projects と同じく画面で開ける。実行体の家の写しは断る）
+// （agents/secretary/codex/… は .claude/projects と同じく画面で開ける。実行体の家の写しは断る）
 const HISTORY_HOMES = new Set([".claude", ".codex"]);
 
 export function isSecretPath(p: string): boolean {

@@ -14,8 +14,8 @@ let n = 0;
 // 秘書と alice のいるワークスペース
 function workspace(bob = false) {
   const ws = join(root, `w${++n}`);
-  mkdirSync(join(ws, "secretary"), { recursive: true });
-  writeFileSync(join(ws, "secretary", "agent.md"), "---\nlabel: 秘書\n---\n");
+  mkdirSync(join(ws, "agents", "secretary"), { recursive: true });
+  writeFileSync(join(ws, "agents", "secretary", "agent.md"), "---\nlabel: 秘書\n---\n");
   mkdirSync(join(ws, "agents", "alice"), { recursive: true });
   writeFileSync(join(ws, "agents", "alice", "agent.md"), "---\nlabel: アリス\n---\n");
   if (bob) {

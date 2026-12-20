@@ -14,7 +14,7 @@ function names(): string[] {
   if (existsSync(join(agentDir(SECRETARY), "agent.md"))) out.push(SECRETARY);
   try {
     for (const d of readdirSync(AGENTS_DIR, { withFileTypes: true }))
-      if (d.isDirectory() && NAME_RE.test(d.name) && existsSync(join(AGENTS_DIR, d.name, "agent.md"))) out.push(d.name);
+      if (d.isDirectory() && NAME_RE.test(d.name) && d.name !== SECRETARY && existsSync(join(AGENTS_DIR, d.name, "agent.md"))) out.push(d.name);
   } catch {}
   return out;
 }

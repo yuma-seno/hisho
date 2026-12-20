@@ -23,7 +23,7 @@ render <入力HTML> <出力PNG> [--width <px>] [--scale <倍>]
 
 ## チャットへの貼り方
 
-`![説明](secretary/work/figs/名前.png)`（パスが `secretary/` で始まるときだけ画面に出る。生の `<img>` は文字のまま出る）。
+`![説明](agents/secretary/work/figs/名前.png)`（パスが `agents/secretary/` で始まるときだけ画面に出る。生の `<img>` は文字のまま出る）。
 
 ## 置き場所
 
