@@ -137,12 +137,12 @@ describe("実行体ごとの利用枠が空のときの文（#329）", () => {
   });
 });
 
-describe("利用枠（5 時間・週間）を報告する実行体が動いているか", () => {
+describe("利用枠（5 時間・週間）を報告する実行体が入っているか", () => {
   test("報告できるときは何も足さない（今までどおり枠の線を出す）", () => {
     expect(quotaNoteOf(true)).toBe("");
   });
   test("報告できないときは、溜まらないことを書く（「まだ取れていません」「起動し直したあとから溜まります」の代わり）", () => {
-    expect(quotaNoteOf(false)).toContain("利用枠（5 時間・週間）を報告する実行体が動いていない");
+    expect(quotaNoteOf(false)).toContain("利用枠（5 時間・週間）を報告する実行体が入っていない");
     expect(quotaNoteOf(false)).toContain("トークン数だけ");
   });
   test("空の枠に出す文は、画面ではなくサーバーが決める（画面は D.quotaNote をそのまま出す）", () => {

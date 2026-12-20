@@ -3,7 +3,7 @@
 // session/update の共通トランスクリプト書き出し・サブエージェント表示（tasks）・許可カード・使用量/利用枠を 1 か所で担う。
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { appendEntry, createTranscriptOps, transcriptIn } from "../core/transcript.ts";
 import type {
@@ -29,7 +29,6 @@ export type AcpLaunchConfig = {
   env: NodeJS.ProcessEnv;
   newSessionParams: Record<string, unknown>;
   resumeSessionParams?: Record<string, unknown>;
-  hasQuotaMethod?: boolean;
   initialMode?: string;
   initialConfigOptions?: { configId: string; value: string }[];
   backText?: { limit: string; auth: string };
@@ -49,7 +48,8 @@ export interface AcpProfile {
   launch(spec: LaunchSpec, mcpServers: McpServerHttp[]): AcpLaunchConfig;
   modeFor?(spec: LaunchSpec, autoApprove: boolean): { mode?: string; configId?: string; value?: string };
   detectToolSubagent?: ToolSubagentDetector;
-  readQuota?(spec: LaunchSpec, host: RuntimeHost): Promise<{ windows: UsageWindow[]; unavailable?: string }>;
+  readQuota?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // quota/status の代わりに CLI で読む実行体（Antigravity）。会話の接続も一時接続も使わない
+  quotaNeedsSession?: boolean; // 会話が無いと利用枠が読めない実行体（Claude Code）。動いている会話が無いときは usage が null
   guardWrite?: (spec: LaunchSpec) => WriteGuard;
   reap(saved: { pid?: number; sessionId?: string }, os: ProcessHost): void;
   attachMemory(ws: string): Promise<void>;
@@ -58,6 +58,16 @@ export interface AcpProfile {
 export type AcpTransportFactory = (cfg: AcpLaunchConfig, spec: LaunchSpec, host: RuntimeHost, procs: ReturnType<ProcessHost["group"]>) => {
   stream: Stream | AgentApp;
   close(): void;
+};
+
+const INITIALIZE_PARAMS = {
+  protocolVersion: 1,
+  clientCapabilities: {
+    fs: { readTextFile: false, writeTextFile: false },
+    terminal: false,
+    subagents: { native: {} },
+  } as any,
+  clientInfo: { name: "hisho", version: String(pkg.version ?? "0.1.0") },
 };
 
 type QueuedPrompt = { id: string; text: string; fromHuman: boolean };
@@ -284,7 +294,6 @@ export class AcpSession implements RuntimeSession {
   private prevModelUsage: Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number; reasoning: number }> = {};
   private launchCfg: AcpLaunchConfig | null = null;
   readonly events: AsyncIterable<RuntimeEvent>;
-  usage?: RuntimeSession["usage"];
 
   constructor(
     private profile: AcpProfile,
@@ -301,10 +310,6 @@ export class AcpSession implements RuntimeSession {
 
     if (mcp && spec.tools.length > 0) {
       this.mcpHandle = mcp.open({ agent: spec.agent, tools: spec.tools, instructions: spec.toolInstructions || undefined });
-    }
-
-    if (profile.readQuota || profile.capabilities.usage.tokens) {
-      this.usage = () => this.fetchUsage();
     }
 
     const self = this;
@@ -595,15 +600,7 @@ export class AcpSession implements RuntimeSession {
         if (!this.closed) this.put({ done: true });
       });
 
-      await conn.agent.request("initialize", {
-        protocolVersion: 1,
-        clientCapabilities: {
-          fs: { readTextFile: false, writeTextFile: false },
-          terminal: false,
-          subagents: { native: {} },
-        } as any,
-        clientInfo: { name: "hisho", version: String(pkg.version ?? "0.1.0") },
-      });
+      await conn.agent.request("initialize", INITIALIZE_PARAMS);
 
       let sessRes: any;
       if (this.spec.resume && cfg.resumeSessionParams) {
@@ -874,20 +871,19 @@ export class AcpSession implements RuntimeSession {
     }
   }
 
-  private async fetchUsage(): Promise<{ windows: UsageWindow[]; unavailable?: string }> {
-    if (this.launchCfg?.hasQuotaMethod === false && this.profile.readQuota) {
-      return this.profile.readQuota(this.spec, this.host);
-    }
-    if (!this.conn) return { windows: [], unavailable: "接続されていない" };
+  // 動いている会話の接続で quota/status を聞く（会話がまだ立っていない・閉じたあとは使えない）
+  get canAskQuota() {
+    return !!this.conn && this.ready && !this.closed && !this.connLost;
+  }
+  async askQuota(): Promise<{ windows: UsageWindow[]; unavailable?: string }> {
     try {
-      const res = await this.conn.agent.request("quota/status" as any, {});
-      return windowsFromQuotaStatus(res);
+      return windowsFromQuotaStatus(await this.conn!.agent.request("quota/status" as any, {}));
     } catch (e: any) {
-      if (e?.code === -32601 && this.profile.readQuota) {
-        return this.profile.readQuota(this.spec, this.host);
-      }
       return { windows: [], unavailable: String(e?.message ?? "利用枠を取れなかった").slice(0, 120) };
     }
+  }
+  get isClosed() {
+    return this.closed;
   }
 
   close() {
@@ -913,6 +909,7 @@ export class AcpSession implements RuntimeSession {
 }
 
 export type AcpDriverDeps = {
+  quotaDir: string; // 利用枠を会話なしで聞く一時接続の作業場所（エージェントの作業場所とは別。会話ファイルが出来ても、エージェントの会話一覧には混ざらない）
   homes: () => string[];
   os: ProcessHost;
   mcp?: McpEndpoint;
@@ -920,9 +917,71 @@ export type AcpDriverDeps = {
   transcriptOps?: Pick<RuntimeDriver, "hasConversation" | "confirmDelivered" | "readMarks" | "readTranscript" | "readMore" | "release">;
 };
 
+const QUOTA_TIMEOUT_MS = 30_000;
+
+// 会話なしで利用枠を聞く一時接続（initialize と quota/status だけ。session/new は送らない）。
+// プロセスは quota:<実行体> の group に入れ、終わり・時間切れで止める。サーバーが落ちて残ったものは、起動時に同じ group を止める（boot/wire.ts）
+async function quotaByTempConnection(profile: AcpProfile, deps: AcpDriverDeps): Promise<{ windows: UsageWindow[]; unavailable?: string }> {
+  const procs = deps.os.group(`quota:${profile.id}`);
+  const cwd = deps.quotaDir;
+  const spec: LaunchSpec = {
+    agent: `quota:${profile.id}`,
+    resume: false,
+    title: "quota",
+    cwd,
+    instructions: "",
+    tools: [],
+    toolInstructions: "",
+    toolKits: [],
+    memoryDir: cwd,
+    agentHome: cwd,
+    hishoHome: cwd,
+  };
+  const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
+  let transport: { stream: Stream | AgentApp; close(): void } | undefined;
+  let conn: ClientConnection | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    mkdirSync(cwd, { recursive: true });
+    const cfg = profile.launch(spec, []);
+    transport = deps.transport ? deps.transport(cfg, spec, host, procs) : spawnToStream(cfg, spec, host, procs, deps.os);
+    const c = (conn = new ClientApp({ name: "hisho-acp-client" }).connect(transport.stream as any));
+    const ask = (async () => {
+      await c.agent.request("initialize", INITIALIZE_PARAMS);
+      return windowsFromQuotaStatus(await c.agent.request("quota/status" as any, {}));
+    })();
+    ask.catch(() => {}); // 時間切れで先に抜けたあとの失敗は、誰も待たない
+    const timeout = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("利用枠を取れなかった（応答がない）")), QUOTA_TIMEOUT_MS)));
+    return await Promise.race([ask, timeout]);
+  } catch (e: any) {
+    return { windows: [], unavailable: String(e?.message ?? "利用枠を取れなかった").slice(0, 120) };
+  } finally {
+    clearTimeout(timer);
+    try {
+      conn?.close();
+    } catch {}
+    try {
+      transport?.close();
+    } catch {}
+    procs.kill();
+  }
+}
+
 export function acpDriver(profile: AcpProfile, deps: AcpDriverDeps): RuntimeDriver {
   // 共通トランスクリプトストア（core/transcript.ts）を使う
   const tx = deps.transcriptOps ?? createTranscriptOps(deps.homes);
+  // 動いている会話。利用枠は、その接続があれば使い回し、無ければ一時接続で聞く（呼ぶ側には 1 つの口に見える）
+  const sessions = new Set<AcpSession>();
+  const liveSession = () => {
+    for (const x of sessions) if (x.isClosed) sessions.delete(x);
+    return [...sessions].find((x) => x.canAskQuota);
+  };
+  const usage: RuntimeDriver["usage"] = async () => {
+    if (profile.readQuota) return profile.readQuota();
+    const live = liveSession();
+    if (live) return live.askQuota();
+    return profile.quotaNeedsSession ? null : quotaByTempConnection(profile, deps);
+  };
   return {
     id: profile.id,
     label: profile.label,
@@ -937,8 +996,11 @@ export function acpDriver(profile: AcpProfile, deps: AcpDriverDeps): RuntimeDriv
     readTranscript: tx.readTranscript,
     readMore: tx.readMore,
     release: tx.release,
+    ...(profile.readQuota || profile.capabilities.usage.tokens ? { usage } : {}),
     start(spec, host) {
-      return new AcpSession(profile, spec, host, deps.os, deps.mcp, deps.transport);
+      const x = new AcpSession(profile, spec, host, deps.os, deps.mcp, deps.transport);
+      sessions.add(x);
+      return x;
     },
     reap: (saved) => profile.reap(saved, deps.os),
     attachMemory: (ws) => profile.attachMemory(ws),

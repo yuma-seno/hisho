@@ -146,7 +146,7 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
         return { stopReason: "end_turn", usage: { inputTokens: 100, outputTokens: 25, cachedReadTokens: 10 } };
       });
 
-    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
     const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
     const rt = d.start(mkSpec(home), host);
 
@@ -160,7 +160,7 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
     expect(te.ok).toBe(true);
     expect(te.usage).toEqual({ cumulative: false, byModel: { "model-a": { input: 100, output: 25, cacheRead: 10, cacheWrite: 0 } } });
 
-    const q = await rt.usage!();
+    const q = await d.usage!();
     expect(q.windows[0]).toMatchObject({ id: "five_hour", usedPercent: 30 });
 
     const tx = d.readTranscript("acp-uuid-1", undefined, { label: "ボブ", labelOf: (x) => x });
@@ -177,6 +177,29 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
     expect(d.hasConversation("acp-uuid-1")).toBe(true);
     expect([...d.confirmDelivered("acp-uuid-1", ["d-1", "d-2"])]).toEqual(["d-1"]);
     rt.close();
+  });
+
+  test("利用枠：動いている会話の接続があれば使い回す。会話が無く、会話が要る実行体（quotaNeedsSession）は null、要らなければ一時接続で聞く", async () => {
+    const home = join(root, "h-quota");
+    mkdirSync(home);
+    let initializes = 0;
+    const app = new AgentApp()
+      .onRequest("initialize", () => (initializes++, { protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => ({ sessionId: "q-1" }))
+      .onRequest("quota/status" as any, () => ({ pools: [{ poolId: "plan", meters: [{ meterId: "five_hour", usedPercent: 30, window: "PT5H" }] }] }));
+    const mk = (over: Partial<AcpProfile>) => acpDriver(testProfile(over), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
+    const needs = mk({ quotaNeedsSession: true });
+    expect(await needs.usage!()).toBeNull();
+    const rt = needs.start(mkSpec(home), { requestPermission: async () => ({ decision: "allow" }), log() {}, onSpawn() {} });
+    await collectUntil(rt.events, (evs) => evs.some((e) => e.t === "connected"));
+    const before = initializes;
+    expect((await needs.usage!())?.windows.map((w) => w.usedPercent)).toEqual([30]);
+    expect(initializes).toBe(before); // 会話の接続を使った（一時接続を張っていない）
+    rt.close();
+    expect(await needs.usage!()).toBeNull(); // 会話が閉じたあとは、また会話なし
+    const free = mk({});
+    expect((await free.usage!())?.windows.map((w) => w.usedPercent)).toEqual([30]);
+    expect(initializes).toBe(before + 1);
   });
 
   test("子のセッション宛ての tool_call・発言は秘書の会話ファイルに書かず、親宛てだけが書かれる", async () => {
@@ -196,7 +219,7 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
         return { stopReason: "end_turn" };
       });
 
-    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
     const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
     const rt = d.start(mkSpec(home), host);
     rt.send({ id: "c-1", text: "待って", fromHuman: true });
@@ -235,7 +258,7 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
         return { stopReason: "end_turn" };
       });
 
-    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
     const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
     const rt = d.start(mkSpec(home), host);
     rt.send({ id: "a-1", text: "呼んで", fromHuman: true });
@@ -268,7 +291,7 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
         await n("acp-bg", { sessionUpdate: "subagent_update", sessionId: "sub-bg", title: "裏の子", state: { state: "running" } });
         return { stopReason: "end_turn" };
       });
-    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
     const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
     const rt = d.start(mkSpec(home), host);
     rt.send({ id: "bg-1", text: "裏で動かして", fromHuman: true });
@@ -297,7 +320,7 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
         await ctx.client.notify("session/update", { sessionId: "acp-bg-err", update: { sessionUpdate: "subagent_update", sessionId: "sub-err", title: "裏の子", state: { state: "running" } } });
         throw new Error("upstream failed");
       });
-    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
     const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
     const rt = d.start(mkSpec(home), host);
     rt.send({ id: "bg-err-1", text: "裏で動かして", fromHuman: true });
@@ -329,7 +352,7 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
         return { stopReason: "end_turn" };
       });
 
-    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
     const host: RuntimeHost = {
       requestPermission: async (req) => {
         asked.push(req);
@@ -370,7 +393,7 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
         });
         return { stopReason: "end_turn" };
       });
-    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
     const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
     const rt = d.start(mkSpec(home), host);
     rt.send({ id: "d-r", text: "送って", fromHuman: true });
@@ -397,7 +420,7 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
         return { stopReason: "end_turn" };
       });
 
-    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
     const rt = d.start(mkSpec(home), { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} });
 
     rt.send({ id: "i1", text: "1 通目", fromHuman: true });
@@ -436,7 +459,7 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
         await cancelled;
         return { stopReason: "cancelled" };
       });
-    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
     const rt = d.start(mkSpec(home), { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} });
     rt.send({ id: "a1", text: "1 通目", fromHuman: true });
     for (let i = 0; i < 100 && !log.includes("tool-started"); i++) await new Promise((r) => setTimeout(r, 10));
@@ -501,7 +524,7 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
         return { sessionId: "fresh-id" };
       });
 
-    const d = acpDriver(testProfile(), { homes: () => [home], os, transport: () => ({ stream: app, close() {} }) });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
     const logs: string[] = [];
     const rt = d.start(mkSpec(home, { sessionId: "old-id", resume: true }), {
       requestPermission: async () => ({ decision: "allow" }),
