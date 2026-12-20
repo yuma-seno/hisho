@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T05:29:32.069Z",
+  "generatedAt": "2026-12-20T05:32:18.581Z",
   "runNumber": "83",
   "issues": [
     {
@@ -10,12 +10,27 @@
       "url": "https://github.com/yuma-seno/hisho/issues/443",
       "state": "running",
       "parent": null,
-      "children": [],
+      "children": [
+        {
+          "number": 444,
+          "title": "使用量の内訳に「hisho の割合」を出す画面案を画像で作る（designer）",
+          "url": "https://github.com/yuma-seno/hisho/issues/444",
+          "state": "open",
+          "parent": 443,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-20T05:32:14Z",
+          "prs": []
+        }
+      ],
       "progress": {
         "done": 0,
-        "total": 0
+        "total": 1
       },
-      "updatedAt": "2026-12-20T05:29:30Z",
+      "updatedAt": "2026-12-20T05:32:17Z",
       "prs": []
     },
     {
