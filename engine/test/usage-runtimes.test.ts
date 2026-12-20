@@ -1,7 +1,7 @@
 // 使用量ダイアログの「実行体」の軸（public/js/usage-runtimes.js）：並べる実行体・実行体ごとの割合・いま一番きつい枠（#329）。
 // ここも DOM を組まないので、画面（usage.js）を開かずに直接呼べる
 import { describe, expect, test } from "bun:test";
-import { amountOf, left, runtimeList, sharesByRuntime, tightest } from "../public/js/usage-runtimes.js";
+import { amountOf, left, railGroup, runtimeList, sharesByRuntime, tightest } from "../public/js/usage-runtimes.js";
 
 const T = (input: number, cost = 0) => ({ cost, input, output: 0, cacheRead: 0, cacheWrite: 0 });
 const D = {
@@ -67,5 +67,18 @@ describe("いま一番きつい枠", () => {
     expect(left(92)).toBe("8.0%");
     expect(left(11.6)).toBe("88.4%");
     expect(left(120)).toBe("0.0%");
+  });
+});
+
+describe("左の列の実行体ごとのまとまり", () => {
+  test("main の付いた枠を先頭に、残りは畳む側へ。理由はサーバーの note をそのまま持つ", () => {
+    const g = railGroup({ windows: [{ ...win("a", 10), main: true }, win("b", 20), win("c", 30), { ...win("d", null as never) }], note: "x" });
+    expect(g.head.map((w) => w.id)).toEqual(["a"]);
+    expect(g.rest.map((w) => w.id)).toEqual(["b", "c"]);
+    expect(g.note).toBe("x");
+  });
+  test("main が無ければ先頭の 2 つ。枠が空なら note だけ", () => {
+    expect(railGroup({ windows: [win("a", 1), win("b", 2), win("c", 3)] }).head.map((w) => w.id)).toEqual(["a", "b"]);
+    expect(railGroup({ windows: [], note: "経路がない" })).toEqual({ head: [], rest: [], note: "経路がない" });
   });
 });

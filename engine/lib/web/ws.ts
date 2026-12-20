@@ -104,7 +104,7 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
       const d = spendDetail((id) => driverOf(id)?.label ?? id, usage?.runtime);
       // 重み（金額かトークン数か）の注記は、行に出ている実行体の申告から作る（画面はどちらで重みを付けたかを決めない）
       const runtimes = d.rows.flatMap((r) => r.runtimes);
-      // 利用枠を報告できる実行体が 1 つでも動いているか（refreshUsage が聞く相手と同じ選び方）。無いときに画面が
+      // 利用枠を報告できる実行体が 1 つでも入っているか（refreshUsage が聞く相手と同じ選び方）。無いときに画面が
       // 「起動し直したあとから溜まります」と出さないよう、文を付ける。実行体ごとの有無は usage.runtimes の reports
       reply({ type: "usageDetail", ...d, weightNote: weightNoteOf(runtimes, driverOf), quotaNote: quotaNoteOf(canReportQuota()) });
       break;
