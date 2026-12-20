@@ -1,8 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T04:24:14.108Z",
-  "runNumber": "971",
+  "generatedAt": "2026-12-20T04:25:21.836Z",
   "issues": [
     {
       "number": 384,
@@ -130,30 +129,6 @@
       "prs": []
     },
     {
-      "number": 439,
-      "title": "裏で動くサブエージェントがターン終了時に表示から消える（Claude Code・Codex）。Antigravity は子の通知が出ない",
-      "url": "https://github.com/yuma-seno/hisho/issues/439",
-      "state": "running",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-20T04:23:33Z",
-      "prs": [
-        {
-          "number": 441,
-          "title": "ACP: 裏の子をターン終了後も残し、切断のときだけ全部消す（#439）",
-          "url": "https://github.com/yuma-seno/hisho/pull/441",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-20T04:23:31Z"
-        }
-      ]
-    },
-    {
       "number": 426,
       "title": "使用量を常に取れるようにしてほしい",
       "url": "https://github.com/yuma-seno/hisho/issues/426",
@@ -234,6 +209,30 @@
       },
       "updatedAt": "2026-12-19T18:51:53Z",
       "prs": []
+    },
+    {
+      "number": 439,
+      "title": "裏で動くサブエージェントがターン終了時に表示から消える（Claude Code・Codex）。Antigravity は子の通知が出ない",
+      "url": "https://github.com/yuma-seno/hisho/issues/439",
+      "state": "done",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-20T04:25:09Z",
+      "prs": [
+        {
+          "number": 441,
+          "title": "ACP: 裏の子をターン終了後も残し、切断のときだけ全部消す（#439）",
+          "url": "https://github.com/yuma-seno/hisho/pull/441",
+          "state": "MERGED",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-20T04:23:31Z"
+        }
+      ]
     },
     {
       "number": 419,
