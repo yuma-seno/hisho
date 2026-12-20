@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T13:12:11.951Z",
-  "runNumber": "1034",
+  "generatedAt": "2026-12-20T15:55:53.686Z",
+  "runNumber": "1035",
   "issues": [
     {
       "number": 426,
@@ -113,7 +113,7 @@
         "done": 2,
         "total": 2
       },
-      "updatedAt": "2026-12-20T13:03:25Z",
+      "updatedAt": "2026-12-20T15:32:46Z",
       "prs": [
         {
           "number": 460,
@@ -130,7 +130,7 @@
       "number": 446,
       "title": "ワークスペースを shared/ と agents/ に組み直し、メモ係・整理係・読み手役を入れる",
       "url": "https://github.com/yuma-seno/hisho/issues/446",
-      "state": "running",
+      "state": "needs",
       "parent": null,
       "children": [
         {
@@ -307,7 +307,7 @@
         "done": 5,
         "total": 5
       },
-      "updatedAt": "2026-12-20T13:03:22Z",
+      "updatedAt": "2026-12-20T15:32:44Z",
       "prs": [
         {
           "number": 466,
@@ -316,7 +316,7 @@
           "state": "OPEN",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-20T13:12:08Z"
+          "updatedAt": "2026-12-20T15:55:51Z"
         }
       ]
     },
