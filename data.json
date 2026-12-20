@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T16:01:59.085Z",
-  "runNumber": "1036",
+  "generatedAt": "2026-12-20T17:22:26.010Z",
+  "runNumber": "1037",
   "issues": [
     {
       "number": 426,
@@ -113,7 +113,7 @@
         "done": 2,
         "total": 2
       },
-      "updatedAt": "2026-12-20T15:32:46Z",
+      "updatedAt": "2026-12-20T17:03:51Z",
       "prs": [
         {
           "number": 460,
@@ -307,7 +307,7 @@
         "done": 5,
         "total": 5
       },
-      "updatedAt": "2026-12-20T15:32:44Z",
+      "updatedAt": "2026-12-20T17:03:42Z",
       "prs": [
         {
           "number": 466,
@@ -316,7 +316,7 @@
           "state": "OPEN",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-20T16:01:53Z"
+          "updatedAt": "2026-12-20T17:22:24Z"
         }
       ]
     },
@@ -861,15 +861,6 @@
           "draft": false,
           "checks": "PENDING",
           "updatedAt": "2026-12-17T12:18:23Z"
-        },
-        {
-          "number": 395,
-          "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
-          "url": "https://github.com/yuma-seno/hisho/pull/395",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-17T11:59:41Z"
         }
       ]
     },
@@ -1290,15 +1281,6 @@
           "draft": false,
           "checks": "PENDING",
           "updatedAt": "2026-12-16T03:32:05Z"
-        },
-        {
-          "number": 358,
-          "title": "docs: design.md の stdio 橋の記述を現行コードに合わせる",
-          "url": "https://github.com/yuma-seno/hisho/pull/358",
-          "state": "MERGED",
-          "draft": false,
-          "checks": "PENDING",
-          "updatedAt": "2026-12-16T03:05:22Z"
         }
       ]
     },
