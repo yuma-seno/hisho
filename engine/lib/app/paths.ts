@@ -25,7 +25,7 @@ export const DEFAULT_RUNTIME = "claude-code"; // 定義が runtime を書いて�
 export const AGENTS_DIR = join(ROOT, "agents");
 export const NAME_RE = /^[a-z][a-z0-9-]*$/; // エージェント名（_ で始まるフォルダは読まない）
 
-// エージェントのフォルダ（秘書だけはワークスペースの直下）。rel はワークスペースからの相対（会話・画面に出す形）
-export const agentDir = (name: string) => (name === SECRETARY ? join(ROOT, SECRETARY) : join(AGENTS_DIR, name));
-export const agentRel = (name: string) => (name === SECRETARY ? SECRETARY : `agents/${name}`);
+// エージェントのフォルダ（秘書も agents/ の下）。rel はワークスペースからの相対（会話・画面に出す形）
+export const agentDir = (name: string) => join(AGENTS_DIR, name);
+export const agentRel = (name: string) => `agents/${name}`;
 

@@ -63,7 +63,7 @@ describe("本物の一覧（package.json の hisho.tools）", () => {
     expect(toolRoot("github-watch")).toBe(join(import.meta.dir, "..", "..", "tools", "github-watch"));
   });
   test("秘書のひな形の tools 欄は github-watch と render（どの OS でも）", () => {
-    const text = readFileSync(join(import.meta.dir, "..", "template", "common", "secretary", "agent.md.tmpl"), "utf8").replaceAll("\r\n", "\n");
+    const text = readFileSync(join(import.meta.dir, "..", "template", "common", "agents", "secretary", "agent.md.tmpl"), "utf8").replaceAll("\r\n", "\n");
     const head = text.slice(4, text.indexOf("\n---\n", 4));
     const meta: any = Bun.YAML.parse(head);
     for (const os of ["win32", "darwin", "linux"]) expect(toolsOf(meta.tools, real, os)).toEqual(["github-watch", "render"]);

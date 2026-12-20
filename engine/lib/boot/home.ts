@@ -47,4 +47,4 @@ export function resolveWorkspace(argv: string[] = Bun.argv.slice(2), env = proce
 }
 
 // init 済みか（秘書の定義がある）
-export const isWorkspace = (ws: string) => existsSync(join(ws, "secretary", "agent.md"));
+export const isWorkspace = (ws: string) => existsSync(join(ws, "agents", "secretary", "agent.md"));

@@ -16,7 +16,7 @@ const ws = join(root, "ws");
 mkdirSync(join(home, "versions", "v1", "base"), { recursive: true });
 mkdirSync(join(home, "versions-old"), { recursive: true });
 mkdirSync(join(home, "data"), { recursive: true });
-mkdirSync(join(ws, "secretary"), { recursive: true });
+mkdirSync(join(ws, "agents", "secretary"), { recursive: true });
 mkdirSync(join(ws, ".claude", "skills", "x"), { recursive: true });
 const junction = (target: string, at: string) => {
   try {
@@ -38,7 +38,7 @@ const fp = (file_path: string) => ({ file_path });
 
 describe("断るもの", () => {
   test("理由の文は決められたとおり", () => {
-    expect(VERSION_DENY_REASON).toBe("ここは hisho の版のフォルダで、更新のたびに上書きされます。直すなら、ワークスペースの書き足しのファイル（`secretary/agent.md`・`CLAUDE.md`・別名のスキル）へ書いてください。");
+    expect(VERSION_DENY_REASON).toBe("ここは hisho の版のフォルダで、更新のたびに上書きされます。直すなら、ワークスペースの書き足しのファイル（`agents/secretary/agent.md`・`CLAUDE.md`・別名のスキル）へ書いてください。");
   });
   test("versions の下の絶対パス（Write・Edit・MultiEdit）", () => {
     for (const t of ["Write", "Edit", "MultiEdit"]) denied(t, fp(join(home, "versions", "v1", "base", "CLAUDE.md")));
@@ -163,8 +163,8 @@ describe("8.3 の短い名前", () => {
 });
 
 describe("通すもの", () => {
-  test("ワークスペースの secretary/agent.md・CLAUDE.md・.claude/skills/x/SKILL.md", () => {
-    allowed("Write", fp(join(ws, "secretary", "agent.md")));
+  test("ワークスペースの agents/secretary/agent.md・CLAUDE.md・.claude/skills/x/SKILL.md", () => {
+    allowed("Write", fp(join(ws, "agents", "secretary", "agent.md")));
     allowed("Edit", fp(join(ws, "CLAUDE.md")));
     allowed("Write", fp(join(ws, ".claude", "skills", "x", "SKILL.md")));
     allowed("Write", fp("CLAUDE.md"), ws);
