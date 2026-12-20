@@ -4,6 +4,7 @@
 // 位置（Pos）はサーバーが持つ（lib/inbox-proto.ts）。この中の処理は位置を受けて、知らせと次の位置を返す（ファイルに控えを書かない。本文・名前も控えない）
 import { health, type HealthSource } from "./health.ts";
 import { imageField } from "./image.ts";
+import { jst as searchJst } from "./search.ts";
 import type { Pos } from "./inbox-proto.ts";
 import { DB_MARKER_KEY } from "./db.ts";
 import { editsAfter, maxEditSeq, maxRowid, newsAfter, type NewsSource } from "./news.ts";
@@ -59,10 +60,10 @@ const head = (s: string, n: number) => {
   return (t.length > n ? t.slice(0, n) + "…" : t) || "（本文なし）";
 };
 
-// 1 件 1 行：印｜読む先の名前｜場所の名前｜送り主｜時刻（JST。now を渡すと「（知らせまで N 秒）」を添える）｜本文の頭 150 字｜リンク｜検索用の ID［｜画像 N 枚：ID …］（画像があるときだけ末尾に付く。image.ts で開く）
+// 1 件 1 行：印｜読む先の名前｜場所の名前｜送り主｜時刻（JST。now を渡すと「（知らせまで N 秒）」を添える）｜本文の頭 150 字｜リンク｜archive_read に渡す source=読む先のキー place=場所の ID id=発言の ID［｜画像 N 枚：ID …］（画像があるときだけ末尾に付く。image.ts で開く）
 export function noticeLine(cx: NotifyCtx, it: NewsItem, urgent: boolean, now?: number): string {
-  return [urgent ? (urgentWhy(cx, it) ?? "すぐ") : "まとめ", srcOf(cx, it.source)?.label ?? it.source, it.placeName, it.sender || "（送り主不明）", jst(it.arrival) + (now === undefined ? "" : `（知らせまで ${Math.max(0, Math.round((now - (it.edited ?? it.arrival)) / 1000))} 秒）`),
-    (it.edited === undefined ? "" : `（編集 ${jst(it.edited)}）`) + head(it.text, 150), it.url, it.ref].join("｜") + imageField(it.rowid, it.images);
+  return [urgent ? (urgentWhy(cx, it) ?? "すぐ") : "まとめ", srcOf(cx, it.source)?.label ?? it.source, it.placeName, it.sender || "（送り主不明）", searchJst(it.arrival) + (now === undefined ? "" : `（知らせまで ${Math.max(0, Math.round((now - (it.edited ?? it.arrival)) / 1000))} 秒）`),
+    (it.edited === undefined ? "" : `（編集 ${jst(it.edited)}）`) + head(it.text, 150), it.url, `source=${it.source} place=${it.place} id=${it.id}`].join("｜") + imageField(it.rowid, it.images);
 }
 
 // 止まっていた間の新着のまとめ：読む先ごとの件数と範囲
@@ -71,7 +72,7 @@ export function catchupLines(cx: NotifyCtx, items: NewsItem[]): string[] {
   for (const it of items) by.set(it.source, [...(by.get(it.source) ?? []), it]);
   return [...by].map(([key, its]) => {
     const a = its.map((i) => i.arrival);
-    return `止まっていた間に取り込んだ分：${srcOf(cx, key)?.label ?? key} ${its.length} 件（${jst(Math.min(...a))}〜${jst(Math.max(...a))}）。個別の行は出さない。要るときは archive_search で探す`;
+    return `止まっていた間に取り込んだ分：${srcOf(cx, key)?.label ?? key} ${its.length} 件（${jst(Math.min(...a))}〜${jst(Math.max(...a))}）。個別の行は出さない。要るときは archive_search で探して archive_read で読む`;
   });
 }
 
@@ -168,7 +169,7 @@ export function stepNotify(run: NotifyRun, pos: Pos, w: Watch, now: number, o: S
   const over = lined.slice(MAX_PER_NOTICE);
   const overUrgent = over.filter((it) => urgentWhy(cx, it)).length;
   const lines = shown.map((it) => noticeLine(cx, it, urgent.includes(it), now));
-  if (over.length) lines.push(`ほか ${over.length} 件（すぐ ${overUrgent}・まとめ ${over.length - overUrgent}）は件数だけ。要るときは archive_search で探す`);
+  if (over.length) lines.push(`ほか ${over.length} 件（すぐ ${overUrgent}・まとめ ${over.length - overUrgent}）は件数だけ。要るときは archive_search で探して archive_read で読む`);
   if (send && caught.length) lines.push(...catchupLines(cx, caught));
   const n = send ? `すぐ ${urgent.length}・まとめ ${rest.length}` : "新着なし";
   const text = [`保存庫の知らせ：${n}・異常 ${ev.lines.length}`, ...ev.lines, ...lines].join("\n");

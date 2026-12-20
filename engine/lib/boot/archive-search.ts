@@ -1,5 +1,5 @@
-// 道具 archive_search の本物の口をつなぐ（server.ts が起動のはじめに呼ぶ）：保存庫の設定（settings.json）がある PC だけ道具を出し、
-// 検索は子プロセス `bun <保存庫>/bin/search.ts <引数>` で動かす（時間切れで木ごと止める）
+// 道具 archive_search・archive_read の本物の口をつなぐ（server.ts が起動のはじめに呼ぶ）：保存庫の設定（settings.json）がある PC だけ道具を出し、
+// 検索・読み取りは子プロセス `bun <保存庫>/bin/<search|read>.ts <引数>` で動かす（時間切れで木ごと止める）
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createArchivePort, wireArchive, type SearchRun } from "../app/archive-search.ts";
@@ -8,8 +8,8 @@ import { DATA_DIR, SETTINGS_PATH } from "../archive/lib/paths.ts";
 import { killTree } from "../os/proc.ts";
 import { processHost } from "./os-host.ts";
 
-export const searchChild: SearchRun = async (argv, timeoutMs) => {
-  const p = Bun.spawn([process.execPath, join(PLUGIN_ROOT, "bin", "search.ts"), ...argv], {
+export const searchChild: SearchRun = async (script, argv, timeoutMs) => {
+  const p = Bun.spawn([process.execPath, join(PLUGIN_ROOT, "bin", `${script}.ts`), ...argv], {
     cwd: DATA_DIR,
     stdout: "pipe",
     stderr: "pipe",

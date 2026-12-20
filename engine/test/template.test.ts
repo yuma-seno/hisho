@@ -235,9 +235,11 @@ describe("道具に依らない層の文面", () => {
     expect(n).toBeGreaterThan(0);
   });
 
-  test("保存庫の検索は archive_search。clock・chat-archive の見張りの手順（コマンド）は残っていない", async () => {
+  test("保存庫は archive_search で探して archive_read で読む。clock・chat-archive の見張りの手順（コマンド）は残っていない", async () => {
     const t = await text("base/common/secretary.md");
     expect(t).toContain("archive_search");
+    expect(t).toContain("archive_read");
+    expect(await text("base/claude-code/plugins/hisho/skills/sources/SKILL.md")).not.toMatch(/archive_search`（place/);
     for (const rel of ["base/common/AGENTS.md", "base/common/secretary.md", "base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md"]) expect(await text(rel), rel).not.toMatch(/clock (wait|tick|remind|race|offdays)|chat-archive (notify|search)/);
   });
 

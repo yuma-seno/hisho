@@ -101,7 +101,7 @@ tools: [github-watch, render]
 
 - 読む先ごとの部品は、ワークスペースの `receivers/adapters/<名前>/index.ts` に自分で置けます。置き場所は `hisho init` で覚えたワークスペースだけです。同じ名前の同梱の部品があれば、ワークスペースの部品が勝ちます。`receivers/.core`（今の版へのつなぎ）はサーバーが張ります。作り方は、スキル `hisho:receivers` です。
 - 見本は 2 つです。`engine/lib/archive/adapters/github/`（GitHub の通知）と `engine/lib/archive/adapters/websocket/`（WebSocket。詳しくは見本の README）。Teams・Slack などは、自分で置きます。見るサイトの利用規約は、使う人が確かめてください。
-- 使い方・最初にやること（暗号化・サインイン・常駐）・異常の手順は、[engine/lib/archive/README.md](../engine/lib/archive/README.md) です。操作は `hisho archive <名前>`、検索は道具 `archive_search` です。
+- 使い方・最初にやること（暗号化・サインイン・常駐）・異常の手順は、[engine/lib/archive/README.md](../engine/lib/archive/README.md) です。操作は `hisho archive <名前>`、探すのは道具 `archive_search`、読むのは `archive_read` です。
 - 保存庫の場所を変えたときは、Claude Code の秘書のひな形（`engine/template/claude-code-win32/secretary/settings.json.tmpl`）の `Read(~/AppData/Local/hisho/chat-archive/images/**)` が既定の家に固定なので、新しい場所に直してください。これは Windows の Claude Code のひな形だけの話です。
 
 ## 7. Microsoft 365

@@ -1,7 +1,8 @@
 // 保存庫の検索（PC の中だけで引く）。archive_search の道具と hisho archive search（bin/search.ts）が同じものを呼ぶ。
 // 語はすべて含むもの（AND）。全角・半角、大文字・小文字はそろえて引く。3 文字以上の語は全文検索の索引、2 文字以下は全件をなめる。
-// 語を省いて place・from だけを付けると、その範囲の新しい発言を並べる。re：JavaScript の正規表現で本文（元のまま）を引く（索引は使えない。ほかで絞らないと全件をなめて数秒かかる）。
+// 語を省いて from だけを付けると、その送り主の新しい発言を並べる。re：JavaScript の正規表現で本文（元のまま）を引く（索引は使えない。ほかで絞らないと全件をなめて数秒かかる）。
 // 画像だけの発言（本文なし）も出す（本文は「（本文なし）」）。画像は hisho archive image <ID> で開く。語で引くときは本文を引くので、画像だけの発言は語を省いた引き方で出る
+// 抜粋は 120 字まで。全文と前後の発言は archive_read（lib/read.ts）で開く。結果の 1 件に出す time・source・place・id は、そのまま archive_read に渡せる
 // 入力が悪いときは SearchError を投げる（message は利用者に見せてよい文）
 import { loadAdapters, readerSources } from "../adapters/registry.ts";
 import { openReaderDb, type Db } from "./db.ts";
@@ -16,16 +17,15 @@ export type SearchQuery = {
   terms?: string[]; // 語（空白で分けてもよい）
   re?: string;
   source?: string; // 読む先のキー
-  place?: string; // 場所（チャット）の ID
   from?: string; // 送り主の名前の一部
   since?: string; // YYYY-MM-DD（日本時間）
   until?: string;
   limit?: number; // 1〜500（既定 20）
 };
-export type Hit = { time: string; source: string; chat: string; from: string; snippet: string; link: string; place: string; id: string; images: number; imageIds: string[]; imageNote: string };
+export type Hit = { time: string; source: string; label: string; chat: string; from: string; snippet: string; link: string; place: string; id: string; images: number; imageIds: string[]; imageNote: string };
 export type SearchResult = { hits: Hit[]; limit: number };
 
-export const USAGE = "使い方：archive_search <語…> [--source <読む先のキー>] [--place ID] [--from 名前] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--limit 20] [--json] [--re 正規表現]";
+export const USAGE = "使い方：archive_search <語…> [--source <読む先のキー>] [--from 名前] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--limit 20] [--json] [--re 正規表現]";
 
 // コマンドの引数から（bin/search.ts）。--json は印だけ返す
 export function parseSearchArgs(argv: string[]): { q: SearchQuery; json: boolean } {
@@ -37,11 +37,12 @@ export function parseSearchArgs(argv: string[]): { q: SearchQuery; json: boolean
     else if (a.startsWith("--")) flags.set(a.slice(2), argv[++i] ?? "");
     else words.push(a);
   }
-  // 前の名前の --tenant・--chat は、黙って全件を引かないよう断る
-  for (const [old, now] of [["tenant", "source"], ["chat", "place"]] as const) if (flags.has(old)) throw new SearchError(`--${old} は使えない（--${now} に替わった）`);
+  // 前の名前の --tenant・--chat と、外した --place は、黙って全件を引かないよう断る
+  if (flags.has("tenant")) throw new SearchError("--tenant は使えない（--source に替わった）");
+  for (const gone of ["chat", "place"]) if (flags.has(gone)) throw new SearchError(`--${gone} は使えない（場所を開くのは archive_read）`);
   const g = (k: string) => (flags.has(k) ? flags.get(k) : undefined);
   const limit = flags.has("limit") ? Number(flags.get("limit")) : undefined;
-  return { q: { terms: words, re: g("re"), source: g("source") || undefined, place: g("place") || undefined, from: g("from") || undefined, since: g("since"), until: g("until"), limit }, json: flags.has("json") };
+  return { q: { terms: words, re: g("re"), source: g("source") || undefined, from: g("from") || undefined, since: g("since"), until: g("until"), limit }, json: flags.has("json") };
 }
 
 const day = (s: string | undefined, end = false): number | null => {
@@ -50,7 +51,8 @@ const day = (s: string | undefined, end = false): number | null => {
   if (!Number.isFinite(t)) throw new SearchError(`日付が読めない：${s}`);
   return t;
 };
-const when = (ms: number) => new Date(ms).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+// 日本時間の YYYY-MM-DD HH:MM（0 埋め。archive_read の at にそのまま渡せる）
+export const jst = (ms: number) => new Date(ms + 9 * 3_600_000).toISOString().slice(0, 16).replace("T", " ");
 
 // 引く。db・sources は試験で差し込む（省くと本物の保存庫を読み取り専用で開き、設定と部品（同梱とワークスペースの receivers/adapters）から読む先を作る）
 export async function archiveSearch(q: SearchQuery, env: { db?: Db; sources?: Source[] } = {}): Promise<SearchResult> {
@@ -63,7 +65,7 @@ export async function archiveSearch(q: SearchQuery, env: { db?: Db; sources?: So
       throw new SearchError(`正規表現が読めない：${(e as Error).message}`);
     }
   }
-  if (!terms.length && !re && !q.place && !q.from) throw new SearchError(USAGE);
+  if (!terms.length && !re && !q.from) throw new SearchError(USAGE);
   const since = day(q.since), until = day(q.until, true);
   const limit = Math.max(1, Math.min(500, Number(q.limit ?? 20) || 20));
 
@@ -84,7 +86,6 @@ export async function archiveSearch(q: SearchQuery, env: { db?: Db; sources?: So
       params.push(`%${t.replace(/[\\%_]/g, (c) => "\\" + c)}%`);
     }
     if (q.source) { where.push("m.source=?"); params.push(q.source); }
-    if (q.place) { where.push("m.place=?"); params.push(q.place); }
     if (q.from) { where.push("m.sender_name LIKE ?"); params.push(`%${q.from}%`); }
     if (since) { where.push("m.arrival_ms>=?"); params.push(since); }
     if (until) { where.push("m.arrival_ms<=?"); params.push(until); }
@@ -116,8 +117,9 @@ export async function archiveSearch(q: SearchQuery, env: { db?: Db; sources?: So
       return s ? (s.searchView?.(place, id) ?? { name: s.placeName(place), link: s.link(place, id) }) : { name: place, link: "" };
     };
     const hits: Hit[] = rows.map((r) => ({
-      time: when(r.arrival_ms),
-      source: sources.get(r.source)?.label ?? r.source,
+      time: jst(r.arrival_ms),
+      source: r.source,
+      label: sources.get(r.source)?.label ?? r.source,
       chat: view(r.source, r.place, r.id).name,
       from: r.sender_name ?? "",
       snippet: snippet(r.text, r.norm) || "（本文なし）",
@@ -134,9 +136,9 @@ export async function archiveSearch(q: SearchQuery, env: { db?: Db; sources?: So
   }
 }
 
-// 人が読む形（1 件 3 行＋件数の行）。--json は hits から imageNote を除いたもの
+// 人が読む形（1 件 3 行。3 行目の source・place・id が archive_read への渡し先＋件数の行）。--json は hits から imageNote を除いたもの
 export function formatHits(r: SearchResult): string[] {
-  const out = r.hits.map((h) => `${h.time}｜${h.source}｜${h.chat}｜${h.from}\n  ${h.snippet}\n  ${h.link}${h.imageNote ? ` ${h.imageNote}` : ""}`); // リンクの直後に｜が続くと自動リンクが巻き込むので、空白を置く
+  const out = r.hits.map((h) => `${h.time}｜${h.label}｜${h.chat}｜${h.from}\n  ${h.snippet}\n  source=${h.source} place=${h.place} id=${h.id}${h.link ? ` ${h.link}` : ""}${h.imageNote ? ` ${h.imageNote}` : ""}`); // リンクの直後に｜が続くと自動リンクが巻き込むので、空白を置く
   out.push(`${r.hits.length} 件（新しい順${r.hits.length === r.limit ? `。もっと見るなら --limit ${r.limit * 2}` : ""}）`);
   return out;
 }

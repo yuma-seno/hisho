@@ -145,6 +145,7 @@ export interface RemindPort {
 export interface ArchivePort {
   available(): boolean;
   search(argv: string[]): Promise<string>;
+  read(argv: string[]): Promise<string>; // `hisho archive read` と同じ引数。場所の前後の発言を全文で返す（道具 archive_read）
 }
 
 // 実行体ごとの状況（道具 runtime_status の材料）。使えるかは boot の判定口（boot/executables.ts）、利用料は使用量の控え（app/spend.ts）が実物
