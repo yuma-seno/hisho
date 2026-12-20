@@ -56,6 +56,7 @@ export function claudeProfile(deps: Pick<ClaudeDeps, "claudeDir" | "find" | "os"
     id: "claude-code",
     label: "Claude Code",
     capabilities: { model: "actual", subagents: "separated", permission: "interactive", usage: { tokens: true, cost: true } },
+    quotaNeedsNewSession: true, // claude-agent-acp は動いている query が無いと枠を返さない。一時接続でも session/new で query を立てる
     preflight() {
       const cl = find();
       return !cl.ok ? { ok: false, message: cl.message } : { ok: true };

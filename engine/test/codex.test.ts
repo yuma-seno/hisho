@@ -81,9 +81,27 @@ describe("Codex ACP プロファイル", () => {
     for await (const e of rt.events) {
       if (e.t === "connected") break;
     }
-    const q = await rt.usage!();
+    const q = await d.usage!();
     expect(q.windows).toEqual([{ id: "codex:primary", label: "30d limit", usedPercent: 12, resetsAt: null, windowMinutes: 30 * 24 * 60 }]);
     rt.close();
+  });
+
+  test("会話が無くても、一時接続（initialize と quota/status だけ）で枠を取り、プロセスの group を止める", async () => {
+    const home = join(root, "c3");
+    const asked: string[] = [];
+    const app = new AgentApp()
+      .onRequest("initialize", () => (asked.push("initialize"), { protocolVersion: 1, agentCapabilities: { quota: {} } }))
+      .onRequest("session/new", () => (asked.push("session/new"), { sessionId: "cx-1" }))
+      .onRequest("quota/status" as any, () => (asked.push("quota/status"), { pools: [{ poolId: "codex", meters: [{ meterId: "primary", label: "30d limit", usedPercent: 12, window: "P30D" }] }] }));
+    const groups: string[] = [];
+    let killed = 0;
+    const tempOs: ProcessHost = { ...os, group: (a) => (groups.push(a), { add: () => true, kill: () => void killed++ }) };
+    const d = codexDriver({ homes: () => [home], os: tempOs, quotaDir: join(root, "quota"), find: () => ({ ok: true, launch: { path: "/usr/bin/codex" } }), transport: () => ({ stream: app, close() {} }) });
+    const q = await d.usage!();
+    expect(q?.windows).toEqual([{ id: "codex:primary", label: "30d limit", usedPercent: 12, resetsAt: null, windowMinutes: 30 * 24 * 60 }]);
+    expect(asked).toEqual(["initialize", "quota/status"]);
+    expect(groups).toEqual(["quota:codex"]);
+    expect(killed).toBeGreaterThan(0);
   });
 
   test("codexDefReader・checkDef・findCodex の検証", () => {
