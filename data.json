@@ -1,38 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T05:50:32.001Z",
-  "runNumber": "286",
+  "generatedAt": "2026-12-20T06:02:36.855Z",
   "issues": [
-    {
-      "number": 443,
-      "title": "使用量の内訳として、hishoで使った使用量の割合が見えるようにしてほしい",
-      "url": "https://github.com/yuma-seno/hisho/issues/443",
-      "state": "needs",
-      "parent": null,
-      "children": [
-        {
-          "number": 444,
-          "title": "使用量の内訳に「hisho の割合」を出す画面案を画像で作る（designer）",
-          "url": "https://github.com/yuma-seno/hisho/issues/444",
-          "state": "done",
-          "parent": 443,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-20T05:38:03Z",
-          "prs": []
-        }
-      ],
-      "progress": {
-        "done": 1,
-        "total": 1
-      },
-      "updatedAt": "2026-12-20T05:50:30Z",
-      "prs": []
-    },
     {
       "number": 426,
       "title": "使用量を常に取れるようにしてほしい",
@@ -113,6 +83,35 @@
         "total": 2
       },
       "updatedAt": "2026-12-19T18:51:53Z",
+      "prs": []
+    },
+    {
+      "number": 443,
+      "title": "使用量の内訳として、hishoで使った使用量の割合が見えるようにしてほしい",
+      "url": "https://github.com/yuma-seno/hisho/issues/443",
+      "state": "done",
+      "parent": null,
+      "children": [
+        {
+          "number": 444,
+          "title": "使用量の内訳に「hisho の割合」を出す画面案を画像で作る（designer）",
+          "url": "https://github.com/yuma-seno/hisho/issues/444",
+          "state": "done",
+          "parent": 443,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-20T05:38:03Z",
+          "prs": []
+        }
+      ],
+      "progress": {
+        "done": 1,
+        "total": 1
+      },
+      "updatedAt": "2026-12-20T06:02:35Z",
       "prs": []
     },
     {
