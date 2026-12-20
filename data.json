@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T10:19:39.234Z",
+  "generatedAt": "2026-12-20T10:22:06.655Z",
   "runNumber": "1012",
   "issues": [
     {
@@ -253,8 +253,18 @@
         "done": 2,
         "total": 2
       },
-      "updatedAt": "2026-12-20T10:19:38Z",
-      "prs": []
+      "updatedAt": "2026-12-20T10:22:05Z",
+      "prs": [
+        {
+          "number": 460,
+          "title": "使用量を常に取れるようにし、左バーを実行体ごとに出す（#426）",
+          "url": "https://github.com/yuma-seno/hisho/pull/460",
+          "state": "OPEN",
+          "draft": false,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-20T10:22:02Z"
+        }
+      ]
     },
     {
       "number": 443,
