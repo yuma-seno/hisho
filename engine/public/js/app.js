@@ -8,7 +8,7 @@ import { applyPrefs } from "./prefs.js";
 import { RAIL_TODO_MAX, railTodoNext, railTodos, shortDue } from "./rail-logic.js";
 import { canonical, canonicalFix, chatJumpId, parse } from "./route.js";
 import { S, agentOf, agentsInOrder, cardsFor, dotOf, isOldAgent, isPinned, onState } from "./state.js";
-import { usageBox, usageKey } from "./usage.js";
+import { railUsageBox, usageKey } from "./usage.js";
 import { $, avatar, esc, h, icon, store, toast } from "./util.js";
 import * as agentsView from "./views/agents.js";
 import * as changesView from "./views/changes.js";
@@ -309,7 +309,7 @@ function renderRailUsage() {
   const k = usageKey();
   if (k === railUsageKey) return;
   railUsageKey = k;
-  $("railUsage").replaceChildren(usageBox());
+  $("railUsage").replaceChildren(railUsageBox());
 }
 
 // 許可のカード（返事を待つ間は会話が止まり、10 分で断られる）が出ていれば、どの画面でも見出しに出す。見ている会話のカードは、その会話の中に出ているので除く

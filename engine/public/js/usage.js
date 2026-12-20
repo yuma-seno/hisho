@@ -7,7 +7,7 @@
 // ダイアログの中身（usageDetail）は、開いている間だけサーバーに頼む（いつもの一覧には載せない。溜まると重いので）
 import { on, send } from "./conn.js";
 import { stackByAgent, stackByRuntime } from "./usage-stack.js";
-import { amountOf, left, runtimeList, sharesByRuntime, tightest } from "./usage-runtimes.js";
+import { amountOf, left, railGroup, runtimeList, sharesByRuntime, tightest } from "./usage-runtimes.js";
 import { S, labelOf, onState } from "./state.js";
 import { $, ago, dayKey, h, hhmm, icon } from "./util.js";
 
@@ -55,6 +55,37 @@ export function usageBox() {
     h("div", { class: "lim-h" }, h("span", { text: "使用量" }), atText(u) ? h("span", { class: "lim-at", text: atText(u) }) : null, h("button", { type: "button", class: "lim-open", text: "くわしく", onclick: openUsage })),
     ...wins.map(winRow),
     n ? note(n) : null,
+  );
+}
+// ---------------- 左の列の下：実行体ごとのまとまり（PC） ----------------
+
+// 開閉の状態は描き直しても保つ。既定は、まとまり（実行体）は開く・残りの枠（「ほか n 件」）は閉じる。
+// 左の列は狭いが、一覧の下の箱は前から枠を出していたので、普段の見た目を変えない側に倒した。枠が多い実行体は、主な枠だけを出して残りを畳む
+const closed = new Set(); // 閉じた実行体の id
+const moreOpen = new Set(); // 残りの枠を開いた実行体の id
+function fold(set, id, openByDefault, summary, ...children) {
+  const open = openByDefault ? !set.has(id) : set.has(id);
+  const el = h("details", { class: "lim-fold" }, h("summary", {}, ...summary), ...children);
+  el.open = open;
+  el.addEventListener("toggle", () => (openByDefault ? (el.open ? set.delete(id) : set.add(id)) : el.open ? set.add(id) : set.delete(id)));
+  return el;
+}
+function railGroupEl(live) {
+  const g = railGroup(live);
+  const more = g.rest.length ? fold(moreOpen, live.runtime, false, [h("span", { class: "lim-more", text: `ほか ${g.rest.length} 件` })], ...g.rest.map(winRow)) : null;
+  return fold(closed, live.runtime, true, [h("span", { text: rtLabel(live.runtime) })], ...g.head.map(winRow), more, g.note ? note(g.note) : null);
+}
+// runtimes が無い（まだ何も取れていない）ときは、今までの箱と同じ
+export function railUsageBox() {
+  const lives = S.usage?.runtimes ?? [];
+  if (!lives.length) return usageBox();
+  const order = S.runtimes.map((r) => r.id);
+  const sorted = lives.toSorted((a, b) => order.indexOf(a.runtime) - order.indexOf(b.runtime));
+  return h(
+    "section",
+    { class: "lim" },
+    h("div", { class: "lim-h" }, h("span", { text: "使用量" }), atText(S.usage) ? h("span", { class: "lim-at", text: atText(S.usage) }) : null, h("button", { type: "button", class: "lim-open", text: "くわしく", onclick: openUsage })),
+    ...sorted.map(railGroupEl),
   );
 }
 // 中身が変わったか見るための鍵（同じなら描き直さない。「取得 n分前」が変わったときも描き直す）

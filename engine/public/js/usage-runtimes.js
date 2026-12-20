@@ -42,3 +42,12 @@ export const left = (used) => `${Math.max(0, 100 - used).toFixed(1)}%`;
 const tok = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(Math.round(n)));
 // その期間の量：金額を出す実行体は $、出さない実行体はトークン数（重みと同じ単位。比較の行の右に出す）
 export const amountOf = (t) => (t.cost > 0 ? `$${t.cost.toFixed(2)}` : tok(tokens(t)));
+
+// 左の列の実行体ごとのまとまり：先頭に出す枠（実行体が main を付けた枠。無ければ先頭の 2 つ）と、畳んでおく残りの枠、取れていない理由。
+// 理由（note）は、error・reports から作ってサーバーが付ける（lib/web/caps.ts の usageNoteOf）ので、ここでは作らない
+export function railGroup(live) {
+  const all = (live.windows ?? []).filter((w) => w.usedPercent != null);
+  const main = all.filter((w) => w.main);
+  const head = main.length ? main : all.slice(0, 2);
+  return { head, rest: all.filter((w) => !head.includes(w)), note: live.note ?? "" };
+}

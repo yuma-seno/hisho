@@ -25,10 +25,13 @@ export type More = { md?: string; input?: string; result?: string; error?: boole
 export interface RuntimeDriver {
   readonly id: string; // "claude-code"
   readonly label: string; // 画面に出す実行体の表示名（"Claude Code"）。画面はこれをそのまま出す（test/vocab.test.ts の規約）
-  // 利用枠（5 時間・週間）を聞く口（RuntimeSession.usage）を持たない実行体が、その理由を名乗る（usage を持つ実行体は使わない）。
+  // 利用枠（5 時間・週間）を聞く口（usage）を持たない実行体が、その理由を名乗る（usage を持つ実行体は使わない。usage が null を返すときの理由にも使う）。
   //   "notyet"：hisho がまだ読んでいない（口を作っていない・実機で確かめていない。hisho の側の宿題）
   //   "never"：この実行体は枠を報告する経路が無い（実測で分かった）。利用者がこちらで直せる話ではない
   readonly quota?: "notyet" | "never";
+  // 利用枠を取る口。会話の有無は問わない（動いている会話の接続を使い回すかは実行体の中の事情）。usage の口はこれ 1 つ。
+  // null は「いまは取る経路が無い」（Claude Code は動いている会話が無いと取れない）。理由は quota
+  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string } | null>;
   readonly capabilities: RuntimeCapabilities; // 能力の申告。省略できない（省略可にすると、新しい実行体が無自覚に「未実装」で登録できてしまう）
   preflight(): { ok: true } | { ok: false; message: string }; // 実行体の有無
   checkDef(d: { model?: string; effort?: string; driverConfig?: unknown }): string | null;
@@ -93,7 +96,6 @@ export interface RuntimeSession {
   setAutoApprove?(on: boolean): Promise<void>;
   stopTask?(id: string): Promise<void>;
   close(): void; // 同期。戻る前に子の木を止め、以後は取り込まず書かない。何度呼んでもよい。呼んだあと events は必ず終わる
-  usage?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // 動いている会話から取る。usage の口はこれ 1 つ
 }
 
 export type RuntimeEvent =
