@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T12:48:51.512Z",
-  "runNumber": "1027",
+  "generatedAt": "2026-12-20T12:51:32.133Z",
+  "runNumber": "1028",
   "issues": [
     {
       "number": 446,
@@ -11,6 +11,30 @@
       "state": "needs",
       "parent": null,
       "children": [
+        {
+          "number": 448,
+          "title": "実行体のメモリ機能を止め、入口のファイルで user.md と自分の MEMORY.md を読み込む",
+          "url": "https://github.com/yuma-seno/hisho/issues/448",
+          "state": "running",
+          "parent": 446,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-20T12:51:07Z",
+          "prs": [
+            {
+              "number": 465,
+              "title": "実行体の自動メモリを止め、入口で user.md と自分の MEMORY.md を読み込む",
+              "url": "https://github.com/yuma-seno/hisho/pull/465",
+              "state": "OPEN",
+              "draft": false,
+              "checks": "PENDING",
+              "updatedAt": "2026-12-20T12:51:04Z"
+            }
+          ]
+        },
         {
           "number": 463,
           "title": "checkups スキルの古い work/knowledge/ の記述を shared/memory/ に直す",
@@ -31,23 +55,9 @@
               "state": "OPEN",
               "draft": false,
               "checks": "PENDING",
-              "updatedAt": "2026-12-20T12:48:09Z"
+              "updatedAt": "2026-12-20T12:51:29Z"
             }
           ]
-        },
-        {
-          "number": 448,
-          "title": "実行体のメモリ機能を止め、入口のファイルで user.md と自分の MEMORY.md を読み込む",
-          "url": "https://github.com/yuma-seno/hisho/issues/448",
-          "state": "running",
-          "parent": 446,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-20T12:46:54Z",
-          "prs": []
         },
         {
           "number": 450,
