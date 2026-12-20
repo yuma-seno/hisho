@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-20T04:21:26.685Z",
-  "runNumber": "969",
+  "generatedAt": "2026-12-20T04:22:31.677Z",
+  "runNumber": "968",
   "issues": [
     {
       "number": 384,
@@ -146,10 +146,10 @@
           "number": 441,
           "title": "ACP: 裏の子をターン終了後も残し、切断のときだけ全部消す（#439）",
           "url": "https://github.com/yuma-seno/hisho/pull/441",
-          "state": "OPEN",
+          "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-20T04:21:25Z"
+          "updatedAt": "2026-12-20T04:22:34Z"
         }
       ]
     },
@@ -178,7 +178,7 @@
                 "done": 0,
                 "total": 0
               },
-              "updatedAt": "2026-12-20T04:20:43Z",
+              "updatedAt": "2026-12-20T04:22:30Z",
               "prs": []
             },
             {
