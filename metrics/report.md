@@ -10,10 +10,10 @@ A session appears in a dated window only if it recorded when its runs ended. Ses
 
 | window | runs | gave up | median seconds | longest | median round trips | median seconds each |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Last 7 days | 618 | 1.6% | 27 | 6,191 | 4 | 5.7 |
-| Last 30 days | 1,380 | 1.4% | 59 | 6,191 | 6 | 8.0 |
-| Last year | 1,380 | 1.4% | 59 | 6,191 | 6 | 8.0 |
-| All time | 1,380 | 1.4% | 59 | 6,191 | 6 | 8.0 |
+| Last 7 days | 619 | 1.6% | 27 | 6,191 | 4 | 5.7 |
+| Last 30 days | 1,381 | 1.4% | 59 | 6,191 | 6 | 8.0 |
+| Last year | 1,381 | 1.4% | 59 | 6,191 | 6 | 8.0 |
+| All time | 1,381 | 1.4% | 59 | 6,191 | 6 | 8.0 |
 
 **Gave up** is every ending that is not `completed` — a ceiling reached, a person asking, a provider hanging up, a loop cut short. Each one is a mechanism deciding the run should not continue, which is worth watching whether or not it was right.
 
@@ -21,7 +21,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 | ended because | runs |
 | --- | ---: |
-| `completed` | 1,361 |
+| `completed` | 1,362 |
 | `failed` | 16 |
 | `stopped` | 2 |
 | `context_limit` | 1 |
@@ -39,7 +39,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 124,279 | 1,077,041 | 8,467,050 | 22,361,402 | 207,915,365 |
-| messages per session | 48 | 182 | 353 | 1,458 | 16,621 |
+| messages per session | 48 | 182 | 353 | 1,458 | 16,628 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -53,7 +53,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
-| `bash` | 3,507 | 106 | 80 | 3% |
+| `bash` | 3,507 | 105 | 80 | 3% |
 | `read` | 1,060 | 18 | 4 | 1.7% |
 | `grep` | 678 | 17 | 0 | 2.5% |
 | `edit` | 514 | 20 | 0 | 3.9% |
@@ -65,7 +65,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | `get_issue_comments` | 90 | 0 | 1 | 0% |
 | `get_pr` | 88 | 0 | 0 | 0% |
 | `merge_pr` | 79 | 0 | 0 | 0% |
-| `request_close_issue` | 76 | 4 | 0 | 5.3% |
+| `request_close_issue` | 77 | 4 | 0 | 5.2% |
 | `load_skill` | 68 | 0 | 0 | 0% |
 | `get_check_runs` | 66 | 0 | 0 | 0% |
 | `create_sub_issue` | 58 | 5 | 0 | 8.6% |
@@ -132,7 +132,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 420,242 | 2,766,764 | 10,378,917 | 27,016,300 | 802,026,323 |
-| messages per session | 77 | 210 | 350 | 1,458 | 52,806 |
+| messages per session | 77 | 210 | 350 | 1,458 | 52,813 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -146,7 +146,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
-| `bash` | 10,762 | 336 | 206 | 3.1% |
+| `bash` | 10,762 | 335 | 206 | 3.1% |
 | `read` | 4,671 | 46 | 5 | 1% |
 | `grep` | 2,769 | 34 | 1 | 1.2% |
 | `edit` | 1,910 | 48 | 0 | 2.5% |
@@ -164,7 +164,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `get_branch` | 195 | 1 | 0 | 0.5% |
 | `merge_pr` | 189 | 1 | 0 | 0.5% |
 | `get_pr_diff` | 187 | 1 | 0 | 0.5% |
-| `request_close_issue` | 183 | 8 | 0 | 4.4% |
+| `request_close_issue` | 184 | 8 | 0 | 4.3% |
 | `glob` | 177 | 0 | 0 | 0% |
 | `get_pr_reviews` | 151 | 0 | 0 | 0% |
 | `create_sub_issue` | 104 | 9 | 0 | 8.7% |
@@ -231,7 +231,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 420,242 | 2,766,764 | 10,378,917 | 27,016,300 | 802,026,323 |
-| messages per session | 77 | 210 | 350 | 1,458 | 52,806 |
+| messages per session | 77 | 210 | 350 | 1,458 | 52,813 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -245,7 +245,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
-| `bash` | 10,762 | 336 | 206 | 3.1% |
+| `bash` | 10,762 | 335 | 206 | 3.1% |
 | `read` | 4,671 | 46 | 5 | 1% |
 | `grep` | 2,769 | 34 | 1 | 1.2% |
 | `edit` | 1,910 | 48 | 0 | 2.5% |
@@ -263,7 +263,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `get_branch` | 195 | 1 | 0 | 0.5% |
 | `merge_pr` | 189 | 1 | 0 | 0.5% |
 | `get_pr_diff` | 187 | 1 | 0 | 0.5% |
-| `request_close_issue` | 183 | 8 | 0 | 4.4% |
+| `request_close_issue` | 184 | 8 | 0 | 4.3% |
 | `glob` | 177 | 0 | 0 | 0% |
 | `get_pr_reviews` | 151 | 0 | 0 | 0% |
 | `create_sub_issue` | 104 | 9 | 0 | 8.7% |
@@ -332,7 +332,7 @@ Neither figure covers 21 sessions with no run record at all — without one, nei
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 420,242 | 2,766,764 | 10,378,917 | 27,016,300 | 802,026,323 |
-| messages per session | 74 | 209 | 350 | 1,458 | 52,927 |
+| messages per session | 74 | 209 | 350 | 1,458 | 52,934 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -348,7 +348,7 @@ Neither figure covers 21 sessions with no run record at all — without one, nei
 
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
-| `bash` | 10,762 | 336 | 206 | 3.1% |
+| `bash` | 10,762 | 335 | 206 | 3.1% |
 | `read` | 4,671 | 46 | 5 | 1% |
 | `grep` | 2,769 | 34 | 1 | 1.2% |
 | `edit` | 1,910 | 48 | 0 | 2.5% |
@@ -366,7 +366,7 @@ Neither figure covers 21 sessions with no run record at all — without one, nei
 | `get_branch` | 195 | 1 | 0 | 0.5% |
 | `merge_pr` | 189 | 1 | 0 | 0.5% |
 | `get_pr_diff` | 187 | 1 | 0 | 0.5% |
-| `request_close_issue` | 183 | 8 | 0 | 4.4% |
+| `request_close_issue` | 184 | 8 | 0 | 4.3% |
 | `glob` | 177 | 0 | 0 | 0% |
 | `get_pr_reviews` | 151 | 0 | 0 | 0% |
 | `create_sub_issue` | 104 | 9 | 0 | 8.7% |
