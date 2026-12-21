@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-21T03:36:44.122Z",
-  "runNumber": "1042",
+  "generatedAt": "2026-12-21T03:38:43.970Z",
+  "runNumber": "1043",
   "issues": [
     {
       "number": 426,
@@ -324,14 +324,14 @@
       "number": 469,
       "title": "古い形のワークスペースで起動したら、既定の秘書で黙って動かず、止まって移行を案内する",
       "url": "https://github.com/yuma-seno/hisho/issues/469",
-      "state": "running",
+      "state": "done",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-21T03:36:40Z",
+      "updatedAt": "2026-12-21T03:38:43Z",
       "prs": [
         {
           "number": 470,
