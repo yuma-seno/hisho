@@ -11,6 +11,7 @@
  * ワークスペースの場所：--workspace <dir> → 環境変数 HISHO_WORKSPACE → hisho init が覚えた場所
  */
 import { isWorkspace, resolveWorkspace } from "./lib/boot/home.ts";
+import { oldShapeNotice, refuse } from "./lib/boot/shape-guard.ts";
 
 const argv = Bun.argv.slice(2);
 const [cmd = ""] = argv;
@@ -31,6 +32,8 @@ if (cmd === "init") {
   process.exit(runUninstallStep(argv.slice(1)));
 } else if (WS_CMDS.includes(cmd)) {
   const ws = resolveWorkspace(argv);
+  const old = ws && oldShapeNotice(ws); // 古い形を「init されていない」と案内すると、init し直して秘書を別に作りかねない
+  if (old) process.exit(refuse(ws!, old));
   if (!ws || !isWorkspace(ws)) {
     console.error(`ワークスペースが見つからない${ws ? `（${ws} は init されていない）` : ""}。先に hisho init <フォルダ> で作る（自分では作らない）`);
     process.exit(2);

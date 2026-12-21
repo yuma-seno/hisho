@@ -20,6 +20,7 @@ import { publicFile } from "./assets.ts";
 import { cleanEnv } from "./env.ts";
 import { currentCommand, selfCommand } from "./self-cmd.ts";
 import { handOff } from "./handoff.ts";
+import { noRecipientNotice, refuse } from "./shape-guard.ts";
 import { cleanupNewSide } from "./handoff-files.ts";
 import { EXIT_RESTART, type LoopDeps, superviseLoop } from "./supervise-loop.ts";
 import { addBadVersion, currentVersionName, driftedNow, markSelfInUse, restoreCurrent, sweepVersions } from "./update-watch.ts";
@@ -248,6 +249,11 @@ export function setup(args: string[], dataDir: string, configPort: () => number)
 export async function runCommand(cmd: string) {
   const args = Bun.argv.slice(2);
   PORT = setup(args, DATA, () => readConfig().port);
+  // 起こすコマンドは、すべてここを通る（update のあとの起こし直し・引き継ぎも start・restart・supervise・run のどれか）。受け取り手が 0 人のまま動かさない
+  if (["start", "restart", "supervise", "run"].includes(cmd)) {
+    const why = noRecipientNotice(ROOT, existsSync(ARCHIVE_SETTINGS));
+    if (why) process.exit(refuse(ROOT, why));
+  }
   if (cmd === "supervise" || cmd === "run") markSelfInUse(); // 版の写しから動いている間、片づけに消されないように印を置く
   switch (cmd) {
     case "start":
