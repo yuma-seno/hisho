@@ -481,16 +481,21 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
     for (let i = 0; i < 100 && !log.includes("tool-started"); i++) await new Promise((r) => setTimeout(r, 10));
     rt.send({ id: "a2", text: "割り込み", fromHuman: true });
     await new Promise((r) => setTimeout(r, 80));
-    return { rt, prompts, log, finishTool: () => notifyTool("completed"), ended: () => collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd" && e.ids?.includes("a2"))) };
+    const lines = () => d.readTranscript(`acp-${kind}`, undefined, { label: "ボブ", labelOf: (x) => x }).items.map((i) => [i.kind, i.text]);
+    return { rt, prompts, log, lines, finishTool: () => notifyTool("completed"), ended: () => collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd" && e.ids?.includes("a2"))) };
   }
 
   test("割り込み：read の最中に届いた書き込みは、すぐ cancel して次のプロンプトに一文を添えて流す", async () => {
-    const s = await interruptScenario(join(root, "h-int-read"), "read");
+    const home = join(root, "h-int-read");
+    mkdirSync(home);
+    const s = await interruptScenario(home, "read");
     expect(s.log).toContain("cancel");
     const evs = await s.ended();
     expect(evs.find((e) => e.t === "turnEnd" && e.ids?.includes("a1"))).toMatchObject({ ok: false, interrupted: true });
     expect(s.prompts[1]).toContain("割り込み");
     expect(s.prompts[1]).toContain("前の作業は");
+    expect(s.prompts[1]).not.toContain("人が中断");
+    expect(s.lines()).toContainEqual(["notice", "中断されました"]);
     s.rt.close();
   });
 
