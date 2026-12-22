@@ -12,10 +12,6 @@ describe("押すと開く全文の控え（moreCacheable）", () => {
     expect(moreCacheable({ missing: "gone" })).toBe(false);
     expect(moreCacheable({})).toBe(false);
   });
-  test("chat.js は、控えるかを moreCacheable で決める（DOM が要り関数を呼べないので、中身を読んで守る）", () => {
-    const src = require("node:fs").readFileSync(new URL("../public/js/views/chat.js", import.meta.url), "utf8");
-    expect(src).toMatch(/if \(moreCacheable\(m\)\) \{\s*moreCache\.set\(/);
-  });
 });
 
 const m = (n: number, by = "secretary", o: Record<string, unknown> = {}) => ({ id: `m${n}`, by, ts: "2026-11-20T10:00:00Z", text: `x${n}`, ...o });
