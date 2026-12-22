@@ -250,6 +250,140 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
     rt.close();
   });
 
+  test("道具の行は呼んだ時点で途中の行として出し、出力が来るたびに伸ばす。同じ messageId の文は 1 行に伸び、messageId が変わる・次の道具が始まる・ターンが終わると閉じた 1 行になる（codex-acp の形）", async () => {
+    const home = join(root, "h-progress");
+    mkdirSync(home);
+    let d!: ReturnType<typeof acpDriver>;
+    const evs: RuntimeEvent[] = [];
+    const lives = () => evs.flatMap((e) => (e.t === "live" ? [e.entry] : []));
+    const texts = () => d.readTranscript("acp-progress", undefined, { label: "ボブ", labelOf: (x) => x }).items.map((i) => [i.kind, i.text]);
+    // ターンの途中で、途中の行が画面へ送られたかを待つ（道具やターンの終わりを待たずに出ていること）
+    const sent = async (what: string, pred: (e: any) => boolean, ms = 2000) => {
+      const end = Date.now() + ms;
+      while (!lives().some(pred)) {
+        if (Date.now() > end) throw new Error(`ターンの途中に出なかった: ${what} / ${JSON.stringify(lives())}`);
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    };
+    const term = [{ type: "terminal", terminalId: "exec-1" }];
+    const delta = (data: string) => ({ sessionUpdate: "tool_call_update", toolCallId: "exec-1", _meta: { terminal_output_delta: { data, terminal_id: "exec-1" } } });
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => ({ sessionId: "acp-progress" }))
+      .onRequest("session/prompt", async (ctx) => {
+        const n = (update: any) => ctx.client.notify("session/update", { sessionId: "acp-progress", update });
+        const say = (messageId: string, text: string) => n({ sessionUpdate: "agent_message_chunk", content: { type: "text", text }, messageId });
+        await say("m1", "数え始めます。");
+        await new Promise((r) => setTimeout(r, 350)); // 間引きの間（LIVE_MS）が明けてから道具を呼ぶ。最初の 1 通は待たずに出る
+        await n({ sessionUpdate: "tool_call", toolCallId: "exec-1", title: "count 180", name: "exec_command", kind: "execute", status: "in_progress", rawInput: { command: "count 180", cwd: "C:\\w" }, content: term, _meta: { terminal_info: { cwd: "C:\\w", terminal_id: "exec-1" } } });
+        await sent("道具の行（間引きを待たずにすぐ）", (e) => e.k === "t" && e.id === "exec-1" && e.summary === "exec_command: count 180", 150);
+        expect(texts()).toEqual([["user", "3 分数えて"], ["assistant", "数え始めます。"]]); // 道具が始まったら前の文は閉じて記録に入る。道具の行はまだ記録に無い
+        await n(delta("1"));
+        await n(delta("\r\n"));
+        await sent("出力 1", (e) => e.id === "exec-1" && e.result === "1");
+        await say("m2", "42 まで");
+        await sent("文の前半", (e) => e.k === "a" && e.id === "m2" && e.text === "42 まで");
+        await say("m2", "進んだ。");
+        await sent("同じ行に足した文", (e) => e.k === "a" && e.id === "m2" && e.text === "42 まで進んだ。");
+        await n(delta("2\r\n"));
+        await sent("出力 2", (e) => e.id === "exec-1" && e.result === "1\r\n2");
+        await say("m3", "106 まで進んだ。"); // messageId が変わったら前の文を閉じる
+        await say("m2", "（続き）"); // 閉じた文の続きが同じ messageId で来たら、別の ID の行にする（閉じた行を書き換えない）
+        await n(delta("180\r\n"));
+        await n({ sessionUpdate: "tool_call_update", toolCallId: "exec-1", status: "completed", _meta: { terminal_exit: { exit_code: 0 } } });
+        await say("m4", "終わった。");
+        return { stopReason: "end_turn" };
+      });
+
+    d = acpDriver(testProfile({ id: "codex" }), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
+    const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
+    const rt = d.start(mkSpec(home), host);
+    rt.send({ id: "p-1", text: "3 分数えて", fromHuman: true });
+    const it = rt.events[Symbol.asyncIterator]();
+    const deadline = Date.now() + 15000;
+    while (!evs.some((e) => e.t === "turnEnd") && Date.now() < deadline) {
+      const next = await Promise.race([it.next(), new Promise<null>((r) => setTimeout(() => r(null), deadline - Date.now()))]);
+      if (!next || next.done) break;
+      evs.push(next.value);
+    }
+    expect(evs.find((e) => e.t === "turnEnd")).toMatchObject({ ok: true });
+    await new Promise((r) => setTimeout(r, 500)); // 閉じたあとに古い途中の行が遅れて出ないか
+
+    const tx = d.readTranscript("acp-progress", undefined, { label: "ボブ", labelOf: (x) => x });
+    expect(tx.items.map((i) => [i.kind, i.text])).toEqual([
+      ["user", "3 分数えて"],
+      ["assistant", "数え始めます。"],
+      ["assistant", "42 まで進んだ。"],
+      ["assistant", "106 まで進んだ。"],
+      ["assistant", "（続き）"],
+      ["tool", "exec_command: count 180"],
+      ["assistant", "終わった。"],
+    ]);
+    // 閉じた道具の行の時刻は、途中の行と同じ始まった時刻（読み直して時刻で並べても、その場の画面と同じ位置に来る）
+    expect(tx.items[5].ts).toBe(lives().find((e) => e.id === "exec-1")!.ts);
+    expect(tx.items[5].ts < tx.items[2].ts).toBe(true);
+    // 閉じた行は、途中の行と同じ ID（画面はそれで置き換える）。閉じた文の続きは別の ID
+    expect(tx.items[2].id).toBe("m2");
+    expect(tx.items[5].id).toBe("exec-1");
+    expect(tx.items[4].id).not.toBe("m2");
+    expect(new Set(tx.items.map((i) => i.id)).size).toBe(tx.items.length);
+    expect(d.readMore!("acp-progress", tx.items[5])).toMatchObject({ result: "1\r\n2\r\n180" });
+    // 閉じた道具・文の途中の行は、あとから出ない（出ると、閉じた行が途中の形に戻る）
+    expect(lives().some((e) => e.id === "exec-1" && String((e as any).result).includes("180"))).toBe(false);
+    expect(lives().some((e) => e.k === "a" && e.text === "（続き）" && e.id === "m2")).toBe(false);
+    rt.close();
+  }, 20000);
+
+  test("伝言（send）は途中の行にしない。Claude が動いている間に content へ入れる道具の説明は、途中の行の結果に出さない", async () => {
+    const home = join(root, "h-live-skip");
+    mkdirSync(home);
+    const evs: RuntimeEvent[] = [];
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => ({ sessionId: "acp-skip" }))
+      .onRequest("session/prompt", async (ctx) => {
+        const n = (update: any) => ctx.client.notify("session/update", { sessionId: "acp-skip", update });
+        await n({ sessionUpdate: "tool_call", toolCallId: "s-1", title: "mcp__hisho__send", status: "in_progress", rawInput: { to: "secretary", message: "やあ" }, _meta: { claudeCode: { toolName: "mcp__hisho__send" } } });
+        await n({ sessionUpdate: "tool_call", toolCallId: "b-1", title: "Bash", status: "pending", rawInput: { command: "echo hello" }, content: [{ type: "content", content: { type: "text", text: "Print hello" } }], _meta: { claudeCode: { toolName: "Bash" } } });
+        await new Promise((r) => setTimeout(r, 400));
+        await n({ sessionUpdate: "tool_call_update", toolCallId: "s-1", status: "completed", content: [{ type: "content", content: { type: "text", text: "送った" } }] });
+        await n({ sessionUpdate: "tool_call_update", toolCallId: "b-1", status: "completed", content: [{ type: "content", content: { type: "text", text: "hello" } }] });
+        return { stopReason: "end_turn" };
+      });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
+    const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
+    const rt = d.start(mkSpec(home), host);
+    rt.send({ id: "k-1", text: "送って", fromHuman: true });
+    evs.push(...(await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd"))));
+    const lives = evs.flatMap((e) => (e.t === "live" ? [e.entry] : []));
+    expect(lives.some((e) => e.id === "s-1")).toBe(false);
+    const bash = lives.filter((e) => e.id === "b-1");
+    expect(bash.length).toBeGreaterThan(0);
+    expect(bash.every((e) => !(e as any).result)).toBe(true);
+    rt.close();
+  });
+
+  test("道具の途中でターンがエラーで終わっても、途中の行を出した道具は閉じた 1 行になる（画面に途中の行が残り続けない）", async () => {
+    const home = join(root, "h-quiet");
+    mkdirSync(home);
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => ({ sessionId: "acp-quiet" }))
+      .onRequest("session/prompt", async (ctx) => {
+        const n = (update: any) => ctx.client.notify("session/update", { sessionId: "acp-quiet", update });
+        await n({ sessionUpdate: "tool_call", toolCallId: "t-1", title: "count", kind: "execute", status: "in_progress", rawInput: { command: "count" } });
+        throw new Error("落ちた");
+      });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
+    const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
+    const rt = d.start(mkSpec(home), host);
+    rt.send({ id: "q-1", text: "1 回目", fromHuman: true });
+    await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd"));
+    const tx = d.readTranscript("acp-quiet", undefined, { label: "ボブ", labelOf: (x) => x });
+    expect(tx.items.map((i) => [i.kind, i.id])).toEqual([["user", tx.items[0].id], ["tool", "t-1"]]);
+    rt.close();
+  });
+
   test("サブエージェントへの依頼は 1 行に依頼と結果を示し、子の手順は中に畳む。裏で動く子は終わったとき通知行が入る", async () => {
     const home = join(root, "h-agent");
     mkdirSync(home);
@@ -323,6 +457,8 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
     const order = more.map((e) => (e.t === "state" ? `state:${e.busy}` : e.t)).filter((x) => x.startsWith("state") || x === "tasks" || x === "turnEnd");
     expect(order).toEqual(["tasks", "state:true", "turnEnd"]);
     expect(more.find((e): e is Extract<RuntimeEvent, { t: "tasks" }> => e.t === "tasks")!.list).toEqual([]);
+    // 通知のターンの文は、ターンの終わりで閉じて記録に入る（途中の行のまま残らない）
+    expect(d.readTranscript("acp-bg", undefined, { label: "ボブ", labelOf: (x) => x }).items.at(-1)).toMatchObject({ id: "n1", text: "終わりました" });
     rt.close();
   });
 
