@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-22T16:28:00.662Z",
-  "runNumber": "1060",
+  "generatedAt": "2026-12-22T16:30:04.456Z",
+  "runNumber": "1059",
   "issues": [
     {
       "number": 481,
       "title": "会話を中断しても、履歴に「中断されました」が残らない",
       "url": "https://github.com/yuma-seno/hisho/issues/481",
-      "state": "running",
+      "state": "done",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-22T16:27:59Z",
+      "updatedAt": "2026-12-22T16:29:41Z",
       "prs": [
         {
           "number": 483,
@@ -24,7 +24,7 @@
           "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-22T16:27:27Z"
+          "updatedAt": "2026-12-22T16:30:00Z"
         }
       ]
     },
