@@ -240,7 +240,7 @@ index 7d91ff535..82a1efaca 100644
        if (this.conn && this.ready) void this.conn.agent.request("session/close" as any, { sessionId: this.sessionId }).catch(() => {});
      } catch {}
 diff --git a/engine/lib/core/delivery.ts b/engine/lib/core/delivery.ts
-index f75bfac2d..fa4db1ede 100644
+index f75bfac2d..bbc70ef04 100644
 --- a/engine/lib/core/delivery.ts
 +++ b/engine/lib/core/delivery.ts
 @@ -7,6 +7,7 @@ import { afterCrash, seenOf } from "./recovery.ts";
@@ -284,11 +284,14 @@ index f75bfac2d..fa4db1ede 100644
      if (this.dropped) {
        this.dropped = false;
        this.emit({ t: "reset", agent: this.agent }); // 番号が変わったので、開いている画面に読み直してもらう
-@@ -137,9 +142,26 @@ export class Sess {
+@@ -137,9 +142,29 @@ export class Sess {
    // 項目の全文（押されたときに、実行体が会話ファイルの該当の行だけ読み直して返す）。項目がない・全文のない項目は null
    moreOf(itemId: string): More | null {
      const it = this.ensureItems().find((x) => x.id === itemId);
-+    if (it?.more === LIVE_MORE) return this.liveMore.get(it.id) ?? null;
++    if (it?.more === LIVE_MORE) {
++      const m = this.liveMore.get(it.id);
++      return m ? { ...m, live: true } : null;
++    }
      return it?.more ? (this.driver.readMore?.(this.id, it) ?? null) : null;
    }
  
@@ -311,7 +314,7 @@ index f75bfac2d..fa4db1ede 100644
    // 会話ファイルの続きを読んで、画面に出すものに足す（開いているときだけ）
    catchUp() {
      if (!this.items || this.cursor === undefined) return;
-@@ -152,20 +174,30 @@ export class Sess {
+@@ -152,20 +177,30 @@ export class Sess {
      this.driver.release?.(this.id);
      this.items = null;
      this.cursor = undefined;
@@ -345,7 +348,15 @@ index f75bfac2d..fa4db1ede 100644
    }
  
    // 届いたと分かったもの（会話ファイルに出た・実行体が取り込んだ・手すきまで済んだ）を「送信中」から外す
-@@ -471,10 +503,13 @@ export class Sess {
+@@ -316,6 +351,7 @@ export class Sess {
+   // 実行体が変わった（定義の runtime と、会話を作った実行体が違う）。前の会話は別の道具のものなので続けず、新しい ID で始める
+   private newConversation(why: string) {
+     this.drop(); // 前の実行体の読み進みの控えを捨てる
++    this.liveOpen.clear(); // 前の会話の途中の行は、新しい会話に入れない
+     const id = randomUUID();
+     this.id = id;
+     const r = this.rec;
+@@ -471,10 +507,13 @@ export class Sess {
        case "transcript":
          this.catchUp();
          break;
@@ -360,8 +371,16 @@ index f75bfac2d..fa4db1ede 100644
          break;
        case "taken": {
          if (!e.ids.length) break;
+@@ -587,6 +626,7 @@ export class Sess {
+     if (!silent) this.env.log(`[${this.agent}] 会話 ID が変わった: ${this.id} → ${id}`);
+     const viewing = !!this.items;
+     this.drop(); // 前の ID の読み進みの控えを捨てる
++    this.liveOpen.clear(); // 前の会話の途中の行は、新しい会話に入れない
+     this.id = id;
+     this.freshIds.add(id); // /clear などで始まった会話（使用量の累計も 0 から）
+     const r = this.rec;
 diff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts
-index 6d727838c..2d9c35fb0 100644
+index 6d727838c..cac5d9010 100644
 --- a/engine/lib/core/ports.ts
 +++ b/engine/lib/core/ports.ts
 @@ -4,6 +4,7 @@ import type { z } from "zod";
@@ -372,6 +391,15 @@ index 6d727838c..2d9c35fb0 100644
  
  // ---------------- 実行体（Claude Code など）の口 ----------------
  
+@@ -21,7 +22,7 @@ export interface RuntimeCapabilities {
+ }
+ // 項目の全文（押したときに、会話ファイルを読み直して返す）。md は文章（知らせ・報告・要約）、input・result は文字のまま出す中身（道具の入力・結果・待ち受けの event）。
+ // path は道具が開くファイル（画面が秘密の置き場所かを確かめる）。missing は、まだ結果がない（notyet）・読めない（gone）
+-export type More = { md?: string; input?: string; result?: string; error?: boolean; path?: string; missing?: "notyet" | "gone" };
++export type More = { md?: string; input?: string; result?: string; error?: boolean; path?: string; missing?: "notyet" | "gone"; live?: true }; // live：動いている途中の中身（画面は控えない）
+ export interface RuntimeDriver {
+   readonly id: string; // "claude-code"
+   readonly label: string; // 画面に出す実行体の表示名（"Claude Code"）。画面はこれをそのまま出す（test/vocab.test.ts の規約）
 @@ -101,6 +102,7 @@ export type RuntimeEvent =
    | { t: "state"; busy: boolean }
    | { t: "taken"; ids: string[] }
@@ -418,9 +446,18 @@ index 2604226f6..fe22b62ef 100644
      return o.md ? { md: limitText(o.md, LIMIT.summary) } : gone;
    }
 diff --git a/engine/public/js/views/chat.js b/engine/public/js/views/chat.js
-index 997cfae7e..63aa85285 100644
+index 997cfae7e..e9cdebbe8 100644
 --- a/engine/public/js/views/chat.js
 +++ b/engine/public/js/views/chat.js
+@@ -5,7 +5,7 @@ import { composer } from "../composer.js";
+ import { on, send } from "../conn.js";
+ import { mdDiv, userBubble } from "../md.js";
+ import { ACTIVITY, S, activityOf, agentOf, cardsFor, labelOf, headSub, retiredDay, retiredOf } from "../state.js";
+-import { draftKey } from "./talk-logic.js";
++import { draftKey, moreCacheable } from "./talk-logic.js";
+ import { $, avatar, btn, copyText, dayKey, dayLabel, div, esc, h, icon, iconBtn, pad, SECRETARY, store, timeEl, toast } from "../util.js";
+ 
+ const PAGE = 120; // 1 回に読む件数
 @@ -335,12 +335,17 @@ function makeToolGroup(item, idx) {
  }
  function addToolLine(g, item, idx, atStart) {
@@ -439,6 +476,15 @@ index 997cfae7e..63aa85285 100644
    const names = [...new Set([...list.children].map((l) => l.dataset.tool))];
    g.querySelector(".tools-count").textContent = `ツール ${list.children.length} 件`;
    g.querySelector(".tools-names").textContent = names.slice(0, 4).join(" · ") + (names.length > 4 ? " …" : "");
+@@ -376,7 +381,7 @@ function toggleMore(el) {
+ }
+ function onMore(m) {
+   const reply = { ...m };
+-  if (!m.missing && (m.md !== undefined || m.input !== undefined || m.result !== undefined)) {
++  if (moreCacheable(m)) {
+     moreCache.set(moreKey(m.agent, m.id), reply);
+     while (moreCache.size > MORE_KEEP) moreCache.delete(moreCache.keys().next().value);
+   }
 @@ -515,6 +520,7 @@ function onItem(m) {
      pendingEl.append(pendingBubble(m.item.text));
      return scrollToBottom(true);
@@ -477,6 +523,19 @@ index 997cfae7e..63aa85285 100644
  function requestRange(dir) {
    if (!view.ready) return;
    if (dir === "up") {
+diff --git a/engine/public/js/views/talk-logic.js b/engine/public/js/views/talk-logic.js
+index d56905261..7a5b40736 100644
+--- a/engine/public/js/views/talk-logic.js
++++ b/engine/public/js/views/talk-logic.js
+@@ -1,5 +1,8 @@
+ // チャット・TODO の詳細の、画面に依らない決まり（送信の控え・並べ方）。DOM も import も持たない（試験が直接呼べるように）。
+ 
++// 押すと開く全文の返事を、画面で控えてよいか。中身があり、動いている途中の中身（live）でないものだけ（途中の中身を控えると、閉じたあとに古い中身が出る）
++export const moreCacheable = (m) => !m.missing && !m.live && (m.md !== undefined || m.input !== undefined || m.result !== undefined);
++
+ // "m12" → 12（形が違えば 0）
+ export const numOf = (id) => {
+   const m = /^[mts](\d+)$/.exec(String(id ?? ""));
 diff --git a/engine/test/acp.test.ts b/engine/test/acp.test.ts
 index 04b3efdd0..0d12906ca 100644
 --- a/engine/test/acp.test.ts
@@ -632,10 +691,10 @@ index 04b3efdd0..0d12906ca 100644
    });
  
 diff --git a/engine/test/session.test.ts b/engine/test/session.test.ts
-index 3e4d76328..c9d913ec4 100644
+index 3e4d76328..c43bb8106 100644
 --- a/engine/test/session.test.ts
 +++ b/engine/test/session.test.ts
-@@ -1738,4 +1738,80 @@ describe("押すと開く全文（画面の more の道）", () => {
+@@ -1738,4 +1738,97 @@ describe("押すと開く全文（画面の more の道）", () => {
      expect("path" in r).toBe(false);
      expect(moreMsg("mv1", "nothing")).toMatchObject({ missing: "gone" });
    });
@@ -662,7 +721,7 @@ index 3e4d76328..c9d913ec4 100644
 +      expect(t2).toMatchObject({ id: "lv-t", index: t1.index });
 +      expect(t1.index).toBe(a1.index! + 1);
 +      expect(s.items!.filter((i) => i.id === "lv-a" || i.id === "lv-t").length).toBe(2);
-+      expect(moreMsg("mv2", "lv-t")).toMatchObject({ input: "command: count", result: "1\n2" });
++      expect(moreMsg("mv2", "lv-t")).toMatchObject({ input: "command: count", result: "1\n2", live: true }); // 途中の中身の印（画面は控えない）
 +      // 閉じた行が記録に書かれたら、同じ番号のまま置き換わり、中身は記録から読む
 +      appendEntry(file, { k: "a", id: "lv-a", ts, text: "42 まで進んだ。（閉じた）" });
 +      appendEntry(file, { k: "t", id: "lv-t", ts, tool: "exec", summary: "exec: count", input: "command: count", result: "1\n2\n180" });
@@ -672,6 +731,7 @@ index 3e4d76328..c9d913ec4 100644
 +      expect(got[5]).toMatchObject({ id: "lv-t", index: t1.index });
 +      expect(s.items!.filter((i) => i.id === "lv-a" || i.id === "lv-t").length).toBe(2);
 +      expect(moreMsg("mv2", "lv-t")).toMatchObject({ result: "1\n2\n180" });
++      expect("live" in moreMsg("mv2", "lv-t")).toBe(false);
 +      // 読み直し（起動し直し・画面を開き直し）でも重ならない
 +      s.drop();
 +      expect(s.ensureItems().filter((i) => i.id === "lv-a" || i.id === "lv-t").length).toBe(2);
@@ -715,4 +775,46 @@ index 3e4d76328..c9d913ec4 100644
 +    s.drop();
 +    expect(s.ensureItems().some((i) => i.id === "lv-c")).toBe(false);
 +  });
++
++  test("会話が変わったら（/clear など・作り直し）、前の会話の途中の行は新しい会話に入れない", async () => {
++    mk("mv4");
++    const { s, q } = await start("mv4");
++    const ts = new Date().toISOString();
++    (q as any).pushEvent({ t: "live", entry: { k: "t", id: "lv-old", ts, tool: "exec", summary: "exec: count", input: "command: count" } });
++    await until(() => (s as any).liveOpen.has("lv-old"), "途中の行を手元に持つ");
++    (q as any).pushEvent({ t: "sessionChanged", sessionId: "mv4-next" });
++    await until(() => s.id === "mv4-next", "会話 ID が変わる");
++    expect(s.ensureItems().some((i) => i.id === "lv-old")).toBe(false);
++    (q as any).pushEvent({ t: "live", entry: { k: "t", id: "lv-old2", ts, tool: "exec", summary: "exec: count", input: "command: count" } });
++    await until(() => (s as any).liveOpen.has("lv-old2"), "途中の行を手元に持つ（2）");
++    (s as any).newConversation("作り直し");
++    s.drop();
++    expect(s.ensureItems().some((i) => i.id === "lv-old2")).toBe(false);
++  });
  });
+diff --git a/engine/test/talk-logic.test.ts b/engine/test/talk-logic.test.ts
+index 097800687..f443ee140 100644
+--- a/engine/test/talk-logic.test.ts
++++ b/engine/test/talk-logic.test.ts
+@@ -2,6 +2,21 @@
+ import { describe, expect, test } from "bun:test";
+ import { answeredIds, canMark, chatSendMsg, draftEmpty, failPlan, groupByMark, groupByPj, groupByTurn, inflightAck, inflightAdd, inflightRetry, makeNonce, mergeDraft, dayGroups, firstUnread, mergeItems, newestSeen, numOf, quoteHead, readAdvance, resumeUnread, unreadPlan, sendWithBackup, threadOf, whyText } from "../public/js/views/talk-logic.js";
+ import { refExists } from "../public/js/refs-logic.js";
++import { moreCacheable } from "../public/js/views/talk-logic.js";
++
++describe("押すと開く全文の控え（moreCacheable）", () => {
++  test("中身のある返事は控える。途中の行（動いている道具）の返事と、読めなかった返事は控えない（閉じたあとに古い中身を出さない）", () => {
++    expect(moreCacheable({ result: "1\n2\n180" })).toBe(true);
++    expect(moreCacheable({ md: "全文" })).toBe(true);
++    expect(moreCacheable({ input: "x", result: "1\n2", live: true })).toBe(false);
++    expect(moreCacheable({ missing: "gone" })).toBe(false);
++    expect(moreCacheable({})).toBe(false);
++  });
++  test("chat.js は、控えるかを moreCacheable で決める（DOM が要り関数を呼べないので、中身を読んで守る）", () => {
++    const src = require("node:fs").readFileSync(new URL("../public/js/views/chat.js", import.meta.url), "utf8");
++    expect(src).toMatch(/if \(moreCacheable\(m\)\) \{\s*moreCache\.set\(/);
++  });
++});
+ 
+ const m = (n: number, by = "secretary", o: Record<string, unknown> = {}) => ({ id: `m${n}`, by, ts: "2026-11-20T10:00:00Z", text: `x${n}`, ...o });
+ const store = () => {
