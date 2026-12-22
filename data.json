@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-22T14:13:41.497Z",
-  "runNumber": "306",
+  "generatedAt": "2026-12-22T14:16:07.560Z",
+  "runNumber": "1047",
   "issues": [
     {
       "number": 477,
       "title": "hisho audit の既定の机の場所が古く、引数なしだと落ちる",
       "url": "https://github.com/yuma-seno/hisho/issues/477",
-      "state": "running",
+      "state": "needs",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-22T14:13:39Z",
+      "updatedAt": "2026-12-22T14:14:49Z",
       "prs": [
         {
           "number": 482,
@@ -24,7 +24,7 @@
           "state": "OPEN",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-22T14:12:15Z"
+          "updatedAt": "2026-12-22T14:16:04Z"
         }
       ]
     },
@@ -39,8 +39,18 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-22T14:12:44Z",
-      "prs": []
+      "updatedAt": "2026-12-22T14:15:32Z",
+      "prs": [
+        {
+          "number": 483,
+          "title": "中断したターンを、会話の履歴と次の入力に残す (#481)",
+          "url": "https://github.com/yuma-seno/hisho/pull/483",
+          "state": "OPEN",
+          "draft": true,
+          "checks": "PENDING",
+          "updatedAt": "2026-12-22T14:15:29Z"
+        }
+      ]
     },
     {
       "number": 426,
