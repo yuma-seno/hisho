@@ -1,5 +1,5 @@
 // 見直しの前に動かす点検。開いている TODO・作業・直近のチャットを、放置・付け忘れの疑いで並べる（読むだけ。書き換えない）。
-// 使い方：hisho audit [机のフォルダ（試すとき。既定はワークスペースの secretary/desk）]
+// 使い方：hisho audit [机のフォルダ（試すとき。既定はワークスペースの agents/secretary/desk。場所は lib/core/desk-place.ts がサーバーと同じく決める）]
 // 出すのは「疑い」だけ。直すか残すかは、元の状態を道具で確かめて秘書が決める。
 // 先頭に次の一手とその時刻を出す。最後に印ごとの数を出し、「実施中」（ユーザーが最後に書いた＝返事が要る TODO）を優先度の高い順で並べる。多いかどうかは秘書が決める（閾値は置かない）
 import { existsSync, readFileSync } from "node:fs";
@@ -8,6 +8,7 @@ import { byPriority as byPriorityOf, isPriority, MARK_LABEL, markOf, turnLabel, 
 import { descFlags, priorityFlag, waitingFlag, workFlags } from "./audit-rules.ts";
 import { migrateToChat, migrateTurns } from "../../lib/core/desk-migrate.ts";
 import { resolveWorkspace } from "../../lib/boot/home.ts";
+import { deskDirOf } from "../../lib/core/desk-place.ts";
 
 // 引数：hisho audit … と bun audit.ts … の両方から動かせる。--workspace の値は机ではない
 const argv = Bun.argv.slice(2);
@@ -17,7 +18,7 @@ if (!rest[0] && !ws) {
   console.error("ワークスペースの場所が決まっていない（--workspace・HISHO_WORKSPACE・hisho init が覚えた場所のどれか）");
   process.exit(1);
 }
-const desk = rest[0] ?? join(ws!, "secretary", "desk");
+const desk = rest[0] ?? deskDirOf(ws!);
 const now = Date.now();
 const hours = (iso: string) => Math.round((now - Date.parse(iso)) / 3600000);
 const today = new Date(now + 9 * 3600000).toISOString().slice(0, 10); // JST

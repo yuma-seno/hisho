@@ -1,6 +1,7 @@
 // 置き場所（設計 1 章）。ワークスペースとエンジンは別の場所にある。
 // ワークスペースの場所は main.ts が決め、環境変数 HISHO_WORKSPACE に入れてからこれを読み込む（子のプロセスにも引き継がれる）
 import { join, resolve } from "node:path";
+import { AGENTS, SECRETARY } from "../core/desk-place.ts";
 
 if (!process.env.HISHO_WORKSPACE) throw new Error("ワークスペースの場所が決まっていない（--workspace・HISHO_WORKSPACE・hisho init が覚えた場所のどれか）");
 
@@ -20,9 +21,9 @@ export const ALERTS_FILE = join(DATA, "alerts.json"); // 上げている [異常
 export const INBOX_FILE = join(DATA, "inbox.json"); // 保存庫の新着を、ここまで秘書へ届けたという位置（サーバーの見回り app/inbox.ts が書く）
 export const ARCHIVE_STATUS_FILE = join(DATA, "archive-status.json"); // 保存庫の見回り（新着の子・受信機の親）の今の様子（サーバーが書き、hisho status が読む）
 
-export const SECRETARY = "secretary";
+export { SECRETARY };
 export const DEFAULT_RUNTIME = "claude-code"; // 定義が runtime を書いていないときの実行体（秘書の既定。実行体の名前は adapters の id）
-export const AGENTS_DIR = join(ROOT, "agents");
+export const AGENTS_DIR = join(ROOT, AGENTS);
 export const NAME_RE = /^[a-z][a-z0-9-]*$/; // エージェント名（_ で始まるフォルダは読まない）
 
 // エージェントのフォルダ（秘書も agents/ の下）。rel はワークスペースからの相対（会話・画面に出す形）
