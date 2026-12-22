@@ -1,0 +1,718 @@
+diff --git a/engine/lib/acp/client.ts b/engine/lib/acp/client.ts
+index 7d91ff535..82a1efaca 100644
+--- a/engine/lib/acp/client.ts
++++ b/engine/lib/acp/client.ts
+@@ -5,7 +5,7 @@ import { spawn, type ChildProcess } from "node:child_process";
+ import { randomUUID } from "node:crypto";
+ import { existsSync, mkdirSync } from "node:fs";
+ import { delimiter, join } from "node:path";
+-import { appendEntry, createTranscriptOps, transcriptIn } from "../core/transcript.ts";
++import { appendEntry, createTranscriptOps, LIMIT, transcriptIn, type TranscriptEntry } from "../core/transcript.ts";
+ import type {
+   LaunchSpec,
+   ProcessHost,
+@@ -99,9 +99,18 @@ type ToolCallState = {
+   status?: string;
+   content?: unknown;
+   rawOutput?: unknown;
++  termOut?: string; // 実行中に _meta.terminal_output_delta で届いた出力（codex-acp は出力をこれでしか送らない）
++  ts?: string; // 始まった時刻（伸びている途中の行に付ける）
+   flushed?: boolean;
+ };
+ 
++const TERM_OUT_MAX = 64 << 10; // 貯めておく出力の上限（超えたら末尾を残す）
++// 伸びている途中の行（書いている途中の文・動いている道具）を画面へ送る間合い（チャンクごとに送らず、まとめて送る）
++const LIVE_MS = 300;
++const LIVE_TEXT = "\0text"; // liveDirty の中で「書いている途中の文」を指す印
++// 途中の結果は末尾を見せる（動いているコマンドは新しい出力ほど知りたい）
++const tailText = (s: string, max: number) => (s.length <= max ? s : `…${s.slice(s.length - max + 1)}`);
++
+ function spawnToStream(
+   cfg: AcpLaunchConfig,
+   spec: LaunchSpec,
+@@ -224,7 +233,10 @@ function formatInputText(input: any): string {
+     .join("\n");
+ }
+ 
+-function extractToolContent(content: unknown, rawOutput: unknown): string {
++// 出力の前後の空行だけを落とす（先頭の行の字下げは残す）
++const trimOut = (s: string) => s.replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd();
++
++function extractToolContent(content: unknown, rawOutput: unknown, termOut?: string): string {
+   if (Array.isArray(content)) {
+     const parts = content
+       .map((item: any) => {
+@@ -233,7 +245,7 @@ function extractToolContent(content: unknown, rawOutput: unknown): string {
+           if (item.content.type === "image") return "（画像）";
+         }
+         if (item?.type === "diff") return `${item.path ?? ""}\n--- 前\n${item.oldText ?? ""}\n+++ 後\n${item.newText ?? ""}`;
+-        if (item?.type === "terminal") return `terminal: ${item.terminalId ?? ""}`;
++        if (item?.type === "terminal") return termOut ? trimOut(termOut) : `terminal: ${item.terminalId ?? ""}`;
+         return "";
+       })
+       .filter(Boolean);
+@@ -277,8 +289,15 @@ export class AcpSession implements RuntimeSession {
+   private replaying = false;
+   private ready = false;
+   private connLost = false; // 接続（ACP の conn）が閉じた。prompt のエラーが切断によるものかを見分ける
++  // 書いている途中の文。行の ID（textId）は実行体の messageId（textSrc）を使い、閉じたあと同じ messageId で続きが来たら新しい ID の行にする
+   private textBuf = "";
+   private textId = "";
++  private textSrc = "";
++  private textTs = "";
++  private usedTextIds = new Set<string>();
++  // 伸びている途中の行で、まだ画面へ送っていない変化（文は LIVE_TEXT、道具は toolCallId）。閉じた行は記録ファイルに 1 行で書く
++  private liveDirty = new Set<string>();
++  private liveTimer?: ReturnType<typeof setTimeout>;
+   private toolCalls = new Map<string, ToolCallState>();
+   // subagent_update で名乗った子のセッション ID。これ宛ての発言・ツール呼び出しは秘書の会話ファイルに書かない。
+   private childSessions = new Set<string>();
+@@ -360,40 +379,83 @@ export class AcpSession implements RuntimeSession {
+     appendEntry(this.transcriptFile(), entry);
+   }
+ 
++  // 書いている途中の文を閉じて、記録に 1 行で書く（次の項目が始まった・messageId が変わった・ターンが終わったとき）
+   private flushAssistant() {
+-    if (!this.textBuf.trim()) {
+-      this.textBuf = "";
+-      this.textId = "";
+-      return;
+-    }
+-    const id = this.textId || randomUUID();
+-    this.appendTranscript({ k: "a", id, ts: new Date().toISOString(), text: this.textBuf });
+-    this.textBuf = "";
+-    this.textId = "";
++    this.liveDirty.delete(LIVE_TEXT);
++    const { textBuf: text, textId: id, textTs: ts } = this;
++    this.textBuf = this.textId = this.textSrc = this.textTs = "";
++    if (!text.trim()) return;
++    this.appendTranscript({ k: "a", id: id || randomUUID(), ts: ts || new Date().toISOString(), text });
+     this.emit({ t: "transcript" });
+   }
+ 
+-  private flushToolCall(st: ToolCallState) {
+-    if (st.flushed) return;
+-    st.flushed = true;
+-    this.flushAssistant();
++  // 最初の 1 通はすぐ出し、続きは LIVE_MS ごとにまとめて出す（出力が細かく届いても送りすぎない）
++  private markLive(key: string) {
++    this.liveDirty.add(key);
++    if (this.liveTimer) return;
++    this.flushLive();
++    const tick = () => {
++      this.liveTimer = undefined;
++      if (!this.liveDirty.size || this.closed) return;
++      this.flushLive();
++      this.liveTimer = setTimeout(tick, LIVE_MS);
++    };
++    this.liveTimer = setTimeout(tick, LIVE_MS);
++  }
++
++  // 伸びている途中の行を画面へ送る（記録ファイルには書かない。閉じたときに書く 1 行が、同じ ID でこれを置き換える）
++  private flushLive() {
++    const keys = [...this.liveDirty];
++    this.liveDirty.clear();
++    if (this.closed) return;
++    for (const key of keys) {
++      if (key === LIVE_TEXT) {
++        if (this.textBuf.trim()) this.emit({ t: "live", entry: { k: "a", id: this.textId, ts: this.textTs, text: this.textBuf } });
++        continue;
++      }
++      const st = this.toolCalls.get(key);
++      if (st && !st.flushed) this.emit({ t: "live", entry: this.toolEntry(st, true) });
++    }
++  }
++
++  // 道具の行。時刻は始まった時刻（途中の行と同じ位置に並ぶ。伝言・依頼は途中の行にしないので終わった時刻）。
++  // live は伸びている途中：結果はコマンドの出力の末尾だけ（Claude は動いている間 content に道具の説明を入れるので使わない）
++  private toolEntry(st: ToolCallState, live = false): Extract<TranscriptEntry, { k: "t" }> {
+     const rawName = st.name || st.title || st.kind || "tool";
+     const short = rawName.replace(/^mcp__(?:hisho|workspace)__/, "");
+     const inputObj = st.rawInput;
+-    if (SUBAGENT_TOOLS.has(short) && inputObj) return this.flushSubagentRequest(st, inputObj);
+     const isSend = short === "send" && inputObj && typeof inputObj.to === "string";
+-    this.appendTranscript({
++    const result = live ? tailText(trimOut(st.termOut ?? ""), LIMIT.tool) : st.content || st.rawOutput || st.termOut ? extractToolContent(st.content, st.rawOutput, st.termOut) || trimOut(st.termOut ?? "") : "";
++    return {
+       k: "t",
+       id: st.id,
+-      ts: new Date().toISOString(),
++      ts: st.ts && this.isLiveTool(st) ? st.ts : new Date().toISOString(),
+       tool: rawName,
+       summary: summarizeInput(rawName, inputObj ?? st.title ?? ""),
+       ...(isSend ? { peerTo: String(inputObj!.to), peerMsg: String(inputObj!.message ?? "") } : {}),
+       ...(inputObj ? { input: formatInputText(inputObj) } : {}),
+-      ...(st.content || st.rawOutput ? { result: extractToolContent(st.content, st.rawOutput) } : {}),
++      ...(result ? { result } : {}),
+       ...(st.status === "failed" ? { error: true } : {}),
+       ...(extractPathFromInput(inputObj) ? { path: extractPathFromInput(inputObj) } : {}),
+-    });
++    };
++  }
++
++  // 依頼の行（サブエージェント）とエージェントへの伝言は、終わったときに 1 行で出す（途中の行にしない）
++  private isLiveTool(st: ToolCallState): boolean {
++    const short = (st.name || st.title || st.kind || "tool").replace(/^mcp__(?:hisho|workspace)__/, "");
++    return !SUBAGENT_TOOLS.has(short) && short !== "send";
++  }
++
++  private flushToolCall(st: ToolCallState) {
++    if (st.flushed) return;
++    st.flushed = true;
++    this.liveDirty.delete(st.id);
++    this.flushAssistant();
++    const short = (st.name || st.title || st.kind || "tool").replace(/^mcp__(?:hisho|workspace)__/, "");
++    const inputObj = st.rawInput;
++    if (SUBAGENT_TOOLS.has(short) && inputObj) return this.flushSubagentRequest(st, inputObj);
++    this.appendTranscript(this.toolEntry(st));
++    st.termOut = undefined; // 書いたら貯めた出力は要らない（道具の控えは 500 件まで残る）
+     this.emit({ t: "transcript" });
+   }
+ 
+@@ -465,6 +527,7 @@ export class AcpSession implements RuntimeSession {
+     clearTimeout(this.notifyTimer);
+     if (!this.notifyTurn) return;
+     this.notifyTurn = false;
++    this.flushAssistant(); // 知らせで始まったターンの文も、ここで閉じる（次の依頼の行より前に書く）
+     if (this.closed || !emitEnd) return; // 続けて hisho のターンが始まるときは、busy を落とさない
+     this.emit({ t: "turnEnd", ok: true, ids: [] });
+     this.emit({ t: "state", busy: false });
+@@ -507,8 +570,18 @@ export class AcpSession implements RuntimeSession {
+     switch (update.sessionUpdate) {
+       case "agent_message_chunk": {
+         if (update.content?.type === "text" && typeof update.content.text === "string") {
+-          if (!this.textId) this.textId = String(update.messageId ?? randomUUID());
++          // 同じ messageId の文は 1 行に足していく。別の文（messageId が変わった）が始まったら、前の文を閉じる
++          const mid = typeof update.messageId === "string" && update.messageId ? update.messageId : "";
++          if (mid && this.textId && mid !== this.textSrc) this.flushAssistant();
++          if (!this.textId) {
++            this.textSrc = mid;
++            this.textId = mid && !this.usedTextIds.has(mid) ? mid : randomUUID();
++            this.textTs = new Date().toISOString();
++            for (const u of [mid, this.textId]) if (u) this.usedTextIds.add(u);
++            while (this.usedTextIds.size > 500) this.usedTextIds.delete(this.usedTextIds.values().next().value!);
++          }
+           this.textBuf += update.content.text;
++          this.markLive(LIVE_TEXT);
+         }
+         break;
+       }
+@@ -516,7 +589,11 @@ export class AcpSession implements RuntimeSession {
+       case "tool_call_update": {
+         const id = String(update.toolCallId ?? "");
+         if (!id) break;
+-        const prev = this.toolCalls.get(id) ?? { id, name: "" };
++        const known = this.toolCalls.get(id);
++        if (!known) this.flushAssistant(); // 道具が始まったら、それまでの文を閉じる
++        const prev = known ?? { id, name: "", ts: new Date().toISOString() };
++        const delta = update._meta?.terminal_output_delta?.data;
++        const termOut = typeof delta === "string" && !prev.flushed ? ((prev.termOut ?? "") + delta).slice(-TERM_OUT_MAX) : prev.termOut;
+         const claudeName = update._meta?.claudeCode?.toolName;
+         const next: ToolCallState = {
+           ...prev,
+@@ -527,10 +604,12 @@ export class AcpSession implements RuntimeSession {
+           status: update.status ?? prev.status,
+           content: update.content ?? prev.content,
+           rawOutput: update.rawOutput ?? prev.rawOutput,
++          ...(termOut !== undefined ? { termOut } : {}),
+         };
+         this.toolCalls.set(id, next);
+         if (this.toolCalls.size > 500) this.toolCalls.delete(this.toolCalls.keys().next().value!);
+         if (next.status === "completed" || next.status === "failed") this.flushToolCall(next);
++        else if (!next.flushed && this.isLiveTool(next)) this.markLive(id); // 呼んだ時点で行を出し、出力が来るたびに伸ばす
+         this.maybeCancel();
+         break;
+       }
+@@ -739,6 +818,7 @@ export class AcpSession implements RuntimeSession {
+           });
+         } catch (err) {
+           this.flushAssistant();
++          for (const st of this.toolCalls.values()) if (!st.flushed) this.flushToolCall(st); // 途中の行を出した道具も、閉じた 1 行にする
+           // 切断のときだけ裏の子を消す。応答のエラー（上限など）では子は走ったままなので、正常終了と同じく残す
+           const remainingTasks = this.closed || this.connLost ? this.tasks.clearAll() : this.tasks.endTurn();
+           if (remainingTasks) this.emit({ t: "tasks", list: remainingTasks });
+@@ -889,6 +969,7 @@ export class AcpSession implements RuntimeSession {
+     if (this.closed) return;
+     this.closed = true;
+     clearTimeout(this.notifyTimer);
++    clearTimeout(this.liveTimer);
+     try {
+       if (this.conn && this.ready) void this.conn.agent.request("session/close" as any, { sessionId: this.sessionId }).catch(() => {});
+     } catch {}
+diff --git a/engine/lib/core/delivery.ts b/engine/lib/core/delivery.ts
+index f75bfac2d..fa4db1ede 100644
+--- a/engine/lib/core/delivery.ts
++++ b/engine/lib/core/delivery.ts
+@@ -7,6 +7,7 @@ import { afterCrash, seenOf } from "./recovery.ts";
+ import { serverNote } from "./envelope.ts";
+ import type { Emitter } from "./events.ts";
+ import { meaningful, type Item, type Tone } from "./item.ts";
++import { entryToItems, toolMore, type TranscriptEntry } from "./transcript.ts";
+ import type { PermissionBook } from "./permission.ts";
+ import type { BackgroundTask, CoreEvent, LaunchSpec, MarkScan, More, RuntimeDriver, RuntimeEvent, RuntimeSession } from "./ports.ts";
+ import type { Rec } from "./agent-state.ts";
+@@ -53,6 +54,7 @@ export interface DeliveryEnv {
+   log(s: string): void;
+ }
+ 
++const LIVE_MORE = "live"; // 伸びている途中の行の more の印（中身は記録ファイルでなく liveMore にある）
+ const localId = (prefix: string) => `${prefix}${Date.now()}${randomBytes(2).toString("hex")}`;
+ export const SETTLE_MS = 3 * 60 * 60 * 1000;
+ 
+@@ -79,6 +81,10 @@ export class Sess {
+   turnError: "" | "error" | "interrupted" = ""; // どの配送か分からないターンの失敗。手すきで、この区間の全部をそう扱う
+   items: Item[] | null = null; // 画面に出すもの（開いたときに会話ファイルから読む）
+   notes: Item[] = []; // このサーバーのお知らせ（会話ファイルにはないので、読み直すときに差し込む）
++  // 伸びている途中の行（記録ファイルにまだ無い）。画面を開いていなくても持ち、開いたときに一覧へ足す。閉じた行が記録に出たら外す
++  private liveOpen = new Map<string, TranscriptEntry>();
++  private liveMore = new Map<string, More>(); // 途中の行を押したときの中身
++  private liveShown = new Set<string>(); // 一覧に途中の行として入っている ID（同じ ID で置き換えるのはこれだけ。記録の行どうしは置き換えない）
+   dropped = false;
+   cursor: string | undefined; // 会話ファイルをどこまで読んだか（実行体の中の印）
+   viewedAt = 0;
+@@ -123,10 +129,9 @@ export class Sess {
+     const v = this.driver.readTranscript(this.id, undefined, this.view());
+     this.cursor = v.next;
+     for (const it of v.items) this.add(it, false);
+-    if (this.notes.length) {
+-      this.items.push(...this.notes);
+-      this.items.sort((a, b) => a.ts.localeCompare(b.ts));
+-    }
++    for (const e of [...this.liveOpen.values()]) this.live(e, false);
++    this.items.push(...this.notes);
++    this.items.sort((a, b) => a.ts.localeCompare(b.ts)); // 道具の行は始まった時刻で書くので、時刻で並べるとその場の画面と同じ順になる
+     if (this.dropped) {
+       this.dropped = false;
+       this.emit({ t: "reset", agent: this.agent }); // 番号が変わったので、開いている画面に読み直してもらう
+@@ -137,9 +142,26 @@ export class Sess {
+   // 項目の全文（押されたときに、実行体が会話ファイルの該当の行だけ読み直して返す）。項目がない・全文のない項目は null
+   moreOf(itemId: string): More | null {
+     const it = this.ensureItems().find((x) => x.id === itemId);
++    if (it?.more === LIVE_MORE) return this.liveMore.get(it.id) ?? null;
+     return it?.more ? (this.driver.readMore?.(this.id, it) ?? null) : null;
+   }
+ 
++  // 伸びている途中の行（文・動いている道具）。同じ ID の行があれば置き換え、無ければ足す（開いているときだけ）
++  live(entry: TranscriptEntry, emit = true) {
++    this.liveOpen.delete(entry.id);
++    this.liveOpen.set(entry.id, entry);
++    if (this.liveOpen.size > 100) this.liveOpen.delete(this.liveOpen.keys().next().value!);
++    if (!this.items) return;
++    const [item] = entryToItems(entry, undefined, this.view());
++    if (!item) return;
++    if (entry.k === "t" && (entry.input || entry.result)) {
++      item.more = LIVE_MORE;
++      this.liveMore.set(item.id, toolMore(entry));
++      if (this.liveMore.size > 100) this.liveMore.delete(this.liveMore.keys().next().value!);
++    }
++    this.add(item, emit, true);
++  }
++
+   // 会話ファイルの続きを読んで、画面に出すものに足す（開いているときだけ）
+   catchUp() {
+     if (!this.items || this.cursor === undefined) return;
+@@ -152,20 +174,30 @@ export class Sess {
+     this.driver.release?.(this.id);
+     this.items = null;
+     this.cursor = undefined;
++    this.liveMore.clear();
++    this.liveShown.clear();
+     this.dropped = true;
+   }
+ 
+-  add(item: Item, live = true) {
++  add(item: Item, live = true, fromLive = false) {
+     if (!this.items) return;
+     if (item.ack?.length) this.unqueue(item.ack);
+-    this.items.push(item);
++    // 途中の行として出した ID なら、その場で置き換える（番号は変えない）
++    let index = this.liveShown.has(item.id) ? this.items.findLastIndex((x) => x.id === item.id) : -1;
++    if (index >= 0) this.items[index] = item;
++    else index = this.items.push(item) - 1;
++    if (fromLive) this.liveShown.add(item.id);
++    else if (this.liveShown.delete(item.id) || this.liveOpen.has(item.id)) {
++      this.liveOpen.delete(item.id);
++      this.liveMore.delete(item.id);
++    }
+     const r = this.rec;
+     if (meaningful(item) && (!r.lastTs || item.ts >= r.lastTs)) {
+       r.lastTs = item.ts;
+       r.last = { kind: item.kind, text: item.text.replace(/\s+/g, " ").slice(0, 100), from: item.from, to: item.to };
+       this.env.saveSoon(this.agent);
+     }
+-    if (live) this.emit({ t: "item", agent: this.agent, item, index: this.items.length - 1 });
++    if (live) this.emit({ t: "item", agent: this.agent, item, index });
+   }
+ 
+   // 届いたと分かったもの（会話ファイルに出た・実行体が取り込んだ・手すきまで済んだ）を「送信中」から外す
+@@ -471,10 +503,13 @@ export class Sess {
+       case "transcript":
+         this.catchUp();
+         break;
++      case "live":
++        this.live(e.entry);
++        break;
+       case "state":
+         if (this.phase === "starting") this.connectedNow(); // つながったことを知らせる前に来たときも、つながったとみなす
+         this.setBusy(e.busy);
+-        if (!e.busy) this.idle();
++        if (!e.busy) this.liveOpen.clear(), this.idle(); // 手すき：閉じた行は書き終わっている。閉じずに残った途中の行は、次に開いたときに出さない
+         break;
+       case "taken": {
+         if (!e.ids.length) break;
+diff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts
+index 6d727838c..2d9c35fb0 100644
+--- a/engine/lib/core/ports.ts
++++ b/engine/lib/core/ports.ts
+@@ -4,6 +4,7 @@ import type { z } from "zod";
+ import type { By, Change, Message, Ticket, Todo, Work } from "./desk-types.ts";
+ import type { Desk } from "./desk.ts";
+ import type { Item } from "./item.ts";
++import type { TranscriptEntry } from "./transcript.ts";
+ 
+ // ---------------- 実行体（Claude Code など）の口 ----------------
+ 
+@@ -101,6 +102,7 @@ export type RuntimeEvent =
+   | { t: "state"; busy: boolean }
+   | { t: "taken"; ids: string[] }
+   | { t: "transcript" }
++  | { t: "live"; entry: TranscriptEntry } // 伸びている途中の行（記録ファイルには書かれていない）。閉じたときに同じ ID の 1 行が記録に書かれ、これを置き換える
+   | { t: "turnEnd"; ok: boolean; interrupted?: boolean; message?: string; usage?: TurnUsage; ids?: string[]; cause?: TurnCause; clears?: string[]; backText?: { limit: string; auth: string } } // ids：このターンが取り込んだ配送（失敗の印を付ける相手。分からなければ省く）。cause・clears・backText は実行体が付けてよい（付けなくてよい）
+   | { t: "tasks"; list: BackgroundTask[] }
+   | { t: "model"; model: string }
+diff --git a/engine/lib/core/transcript.ts b/engine/lib/core/transcript.ts
+index 2604226f6..fe22b62ef 100644
+--- a/engine/lib/core/transcript.ts
++++ b/engine/lib/core/transcript.ts
+@@ -198,6 +198,16 @@ export function readTranscriptFile(path: string, tail: Tail | undefined, cursor:
+   return { tail: t, items, next: String(t.offset) };
+ }
+ 
++// 道具の行を押したときの中身（入力・結果）
++export function toolMore(o: Extract<TranscriptEntry, { k: "t" }>): More {
++  return {
++    ...(o.input ? { input: limitText(o.input, LIMIT.tool) } : {}),
++    ...(o.result ? { result: limitText(o.result, LIMIT.tool) } : {}),
++    ...(o.error ? { error: true } : {}),
++    ...(o.path ? { path: o.path } : {}),
++  };
++}
++
+ export function readMoreInFile(path: string, item: Pick<Item, "id" | "more">): More {
+   const gone: More = { missing: "gone" };
+   const h = parseMore(item.more);
+@@ -211,14 +221,7 @@ export function readMoreInFile(path: string, item: Pick<Item, "id" | "more">): M
+     return gone;
+   }
+   if (item.id !== o.id && !item.id.startsWith(`${o.id}:`)) return gone;
+-  if (o.k === "t") {
+-    return {
+-      ...(o.input ? { input: limitText(o.input, LIMIT.tool) } : {}),
+-      ...(o.result ? { result: limitText(o.result, LIMIT.tool) } : {}),
+-      ...(o.error ? { error: true } : {}),
+-      ...(o.path ? { path: o.path } : {}),
+-    };
+-  }
++  if (o.k === "t") return toolMore(o);
+   if (o.k === "n") {
+     return o.md ? { md: limitText(o.md, LIMIT.summary) } : gone;
+   }
+diff --git a/engine/public/js/views/chat.js b/engine/public/js/views/chat.js
+index 997cfae7e..63aa85285 100644
+--- a/engine/public/js/views/chat.js
++++ b/engine/public/js/views/chat.js
+@@ -335,12 +335,17 @@ function makeToolGroup(item, idx) {
+ }
+ function addToolLine(g, item, idx, atStart) {
+   const line = div("tool-line");
++  line.dataset.i = idx;
+   line.append(h("span", { class: "tool-text", text: item.text }));
+   line.dataset.tool = item.tool ?? item.text.split(":")[0];
+   markMore(line, item);
+   const list = g.querySelector(".tools-list");
+   if (atStart) (list.prepend(line), (g.dataset.first = idx));
+   else (list.append(line), (g.dataset.last = idx));
++  toolsHead(g);
++}
++function toolsHead(g) {
++  const list = g.querySelector(".tools-list");
+   const names = [...new Set([...list.children].map((l) => l.dataset.tool))];
+   g.querySelector(".tools-count").textContent = `ツール ${list.children.length} 件`;
+   g.querySelector(".tools-names").textContent = names.slice(0, 4).join(" · ") + (names.length > 4 ? " …" : "");
+@@ -515,6 +520,7 @@ function onItem(m) {
+     pendingEl.append(pendingBubble(m.item.text));
+     return scrollToBottom(true);
+   }
++  if (m.index < view.total) return replaceItem(m.index, m.item);
+   const live = view.end === view.total; // 最新に接した範囲を表示している
+   view.total = Math.max(view.total, m.index + 1);
+   if (live && m.index === view.end) {
+@@ -529,6 +535,29 @@ function onItem(m) {
+   updateLatest();
+ }
+ 
++// 伸びている途中の行（書いている途中の文・動いている道具）が伸びた・閉じた。同じ番号の行を、その場で描き直す
++function replaceItem(idx, item) {
++  if (idx < view.start || idx >= view.end) return; // 見ていない所。読み込むときに新しい形で来る
++  const stick = atBottom();
++  if (item.kind === "tool") {
++    const line = itemsEl.querySelector(`.tool-line[data-i="${idx}"]`);
++    if (!line) return;
++    line.querySelector(".tool-text").textContent = item.text;
++    line.dataset.tool = item.tool ?? item.text.split(":")[0];
++    markMore(line, item);
++    moreCache.delete(moreKey(cur, item.id));
++    if (line.classList.contains("more-open")) send({ type: "more", agent: cur, id: item.id }); // 開いている中身（出力）も伸ばす
++    toolsHead(line.closest(".blk.tools"));
++  } else {
++    const el = [...blocks()].find((b) => !b.classList.contains("tools") && Number(b.dataset.first) === idx);
++    if (!el) return;
++    const nb = makeBlock(item, idx);
++    if (el.classList.contains("open")) nb.classList.add("open");
++    el.replaceWith(nb);
++  }
++  if (stick) scrollToBottom(true);
++}
++
+ function requestRange(dir) {
+   if (!view.ready) return;
+   if (dir === "up") {
+diff --git a/engine/test/acp.test.ts b/engine/test/acp.test.ts
+index 04b3efdd0..0d12906ca 100644
+--- a/engine/test/acp.test.ts
++++ b/engine/test/acp.test.ts
+@@ -250,6 +250,140 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
+     rt.close();
+   });
+ 
++  test("道具の行は呼んだ時点で途中の行として出し、出力が来るたびに伸ばす。同じ messageId の文は 1 行に伸び、messageId が変わる・次の道具が始まる・ターンが終わると閉じた 1 行になる（codex-acp の形）", async () => {
++    const home = join(root, "h-progress");
++    mkdirSync(home);
++    let d!: ReturnType<typeof acpDriver>;
++    const evs: RuntimeEvent[] = [];
++    const lives = () => evs.flatMap((e) => (e.t === "live" ? [e.entry] : []));
++    const texts = () => d.readTranscript("acp-progress", undefined, { label: "ボブ", labelOf: (x) => x }).items.map((i) => [i.kind, i.text]);
++    // ターンの途中で、途中の行が画面へ送られたかを待つ（道具やターンの終わりを待たずに出ていること）
++    const sent = async (what: string, pred: (e: any) => boolean, ms = 2000) => {
++      const end = Date.now() + ms;
++      while (!lives().some(pred)) {
++        if (Date.now() > end) throw new Error(`ターンの途中に出なかった: ${what} / ${JSON.stringify(lives())}`);
++        await new Promise((r) => setTimeout(r, 20));
++      }
++    };
++    const term = [{ type: "terminal", terminalId: "exec-1" }];
++    const delta = (data: string) => ({ sessionUpdate: "tool_call_update", toolCallId: "exec-1", _meta: { terminal_output_delta: { data, terminal_id: "exec-1" } } });
++    const app = new AgentApp()
++      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
++      .onRequest("session/new", () => ({ sessionId: "acp-progress" }))
++      .onRequest("session/prompt", async (ctx) => {
++        const n = (update: any) => ctx.client.notify("session/update", { sessionId: "acp-progress", update });
++        const say = (messageId: string, text: string) => n({ sessionUpdate: "agent_message_chunk", content: { type: "text", text }, messageId });
++        await say("m1", "数え始めます。");
++        await new Promise((r) => setTimeout(r, 350)); // 間引きの間（LIVE_MS）が明けてから道具を呼ぶ。最初の 1 通は待たずに出る
++        await n({ sessionUpdate: "tool_call", toolCallId: "exec-1", title: "count 180", name: "exec_command", kind: "execute", status: "in_progress", rawInput: { command: "count 180", cwd: "C:\\w" }, content: term, _meta: { terminal_info: { cwd: "C:\\w", terminal_id: "exec-1" } } });
++        await sent("道具の行（間引きを待たずにすぐ）", (e) => e.k === "t" && e.id === "exec-1" && e.summary === "exec_command: count 180", 150);
++        expect(texts()).toEqual([["user", "3 分数えて"], ["assistant", "数え始めます。"]]); // 道具が始まったら前の文は閉じて記録に入る。道具の行はまだ記録に無い
++        await n(delta("1"));
++        await n(delta("\r\n"));
++        await sent("出力 1", (e) => e.id === "exec-1" && e.result === "1");
++        await say("m2", "42 まで");
++        await sent("文の前半", (e) => e.k === "a" && e.id === "m2" && e.text === "42 まで");
++        await say("m2", "進んだ。");
++        await sent("同じ行に足した文", (e) => e.k === "a" && e.id === "m2" && e.text === "42 まで進んだ。");
++        await n(delta("2\r\n"));
++        await sent("出力 2", (e) => e.id === "exec-1" && e.result === "1\r\n2");
++        await say("m3", "106 まで進んだ。"); // messageId が変わったら前の文を閉じる
++        await say("m2", "（続き）"); // 閉じた文の続きが同じ messageId で来たら、別の ID の行にする（閉じた行を書き換えない）
++        await n(delta("180\r\n"));
++        await n({ sessionUpdate: "tool_call_update", toolCallId: "exec-1", status: "completed", _meta: { terminal_exit: { exit_code: 0 } } });
++        await say("m4", "終わった。");
++        return { stopReason: "end_turn" };
++      });
++
++    d = acpDriver(testProfile({ id: "codex" }), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
++    const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
++    const rt = d.start(mkSpec(home), host);
++    rt.send({ id: "p-1", text: "3 分数えて", fromHuman: true });
++    const it = rt.events[Symbol.asyncIterator]();
++    const deadline = Date.now() + 15000;
++    while (!evs.some((e) => e.t === "turnEnd") && Date.now() < deadline) {
++      const next = await Promise.race([it.next(), new Promise<null>((r) => setTimeout(() => r(null), deadline - Date.now()))]);
++      if (!next || next.done) break;
++      evs.push(next.value);
++    }
++    expect(evs.find((e) => e.t === "turnEnd")).toMatchObject({ ok: true });
++    await new Promise((r) => setTimeout(r, 500)); // 閉じたあとに古い途中の行が遅れて出ないか
++
++    const tx = d.readTranscript("acp-progress", undefined, { label: "ボブ", labelOf: (x) => x });
++    expect(tx.items.map((i) => [i.kind, i.text])).toEqual([
++      ["user", "3 分数えて"],
++      ["assistant", "数え始めます。"],
++      ["assistant", "42 まで進んだ。"],
++      ["assistant", "106 まで進んだ。"],
++      ["assistant", "（続き）"],
++      ["tool", "exec_command: count 180"],
++      ["assistant", "終わった。"],
++    ]);
++    // 閉じた道具の行の時刻は、途中の行と同じ始まった時刻（読み直して時刻で並べても、その場の画面と同じ位置に来る）
++    expect(tx.items[5].ts).toBe(lives().find((e) => e.id === "exec-1")!.ts);
++    expect(tx.items[5].ts < tx.items[2].ts).toBe(true);
++    // 閉じた行は、途中の行と同じ ID（画面はそれで置き換える）。閉じた文の続きは別の ID
++    expect(tx.items[2].id).toBe("m2");
++    expect(tx.items[5].id).toBe("exec-1");
++    expect(tx.items[4].id).not.toBe("m2");
++    expect(new Set(tx.items.map((i) => i.id)).size).toBe(tx.items.length);
++    expect(d.readMore!("acp-progress", tx.items[5])).toMatchObject({ result: "1\r\n2\r\n180" });
++    // 閉じた道具・文の途中の行は、あとから出ない（出ると、閉じた行が途中の形に戻る）
++    expect(lives().some((e) => e.id === "exec-1" && String((e as any).result).includes("180"))).toBe(false);
++    expect(lives().some((e) => e.k === "a" && e.text === "（続き）" && e.id === "m2")).toBe(false);
++    rt.close();
++  }, 20000);
++
++  test("伝言（send）は途中の行にしない。Claude が動いている間に content へ入れる道具の説明は、途中の行の結果に出さない", async () => {
++    const home = join(root, "h-live-skip");
++    mkdirSync(home);
++    const evs: RuntimeEvent[] = [];
++    const app = new AgentApp()
++      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
++      .onRequest("session/new", () => ({ sessionId: "acp-skip" }))
++      .onRequest("session/prompt", async (ctx) => {
++        const n = (update: any) => ctx.client.notify("session/update", { sessionId: "acp-skip", update });
++        await n({ sessionUpdate: "tool_call", toolCallId: "s-1", title: "mcp__hisho__send", status: "in_progress", rawInput: { to: "secretary", message: "やあ" }, _meta: { claudeCode: { toolName: "mcp__hisho__send" } } });
++        await n({ sessionUpdate: "tool_call", toolCallId: "b-1", title: "Bash", status: "pending", rawInput: { command: "echo hello" }, content: [{ type: "content", content: { type: "text", text: "Print hello" } }], _meta: { claudeCode: { toolName: "Bash" } } });
++        await new Promise((r) => setTimeout(r, 400));
++        await n({ sessionUpdate: "tool_call_update", toolCallId: "s-1", status: "completed", content: [{ type: "content", content: { type: "text", text: "送った" } }] });
++        await n({ sessionUpdate: "tool_call_update", toolCallId: "b-1", status: "completed", content: [{ type: "content", content: { type: "text", text: "hello" } }] });
++        return { stopReason: "end_turn" };
++      });
++    const d = acpDriver(testProfile(), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
++    const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
++    const rt = d.start(mkSpec(home), host);
++    rt.send({ id: "k-1", text: "送って", fromHuman: true });
++    evs.push(...(await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd"))));
++    const lives = evs.flatMap((e) => (e.t === "live" ? [e.entry] : []));
++    expect(lives.some((e) => e.id === "s-1")).toBe(false);
++    const bash = lives.filter((e) => e.id === "b-1");
++    expect(bash.length).toBeGreaterThan(0);
++    expect(bash.every((e) => !(e as any).result)).toBe(true);
++    rt.close();
++  });
++
++  test("道具の途中でターンがエラーで終わっても、途中の行を出した道具は閉じた 1 行になる（画面に途中の行が残り続けない）", async () => {
++    const home = join(root, "h-quiet");
++    mkdirSync(home);
++    const app = new AgentApp()
++      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
++      .onRequest("session/new", () => ({ sessionId: "acp-quiet" }))
++      .onRequest("session/prompt", async (ctx) => {
++        const n = (update: any) => ctx.client.notify("session/update", { sessionId: "acp-quiet", update });
++        await n({ sessionUpdate: "tool_call", toolCallId: "t-1", title: "count", kind: "execute", status: "in_progress", rawInput: { command: "count" } });
++        throw new Error("落ちた");
++      });
++    const d = acpDriver(testProfile(), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
++    const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
++    const rt = d.start(mkSpec(home), host);
++    rt.send({ id: "q-1", text: "1 回目", fromHuman: true });
++    await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd"));
++    const tx = d.readTranscript("acp-quiet", undefined, { label: "ボブ", labelOf: (x) => x });
++    expect(tx.items.map((i) => [i.kind, i.id])).toEqual([["user", tx.items[0].id], ["tool", "t-1"]]);
++    rt.close();
++  });
++
+   test("サブエージェントへの依頼は 1 行に依頼と結果を示し、子の手順は中に畳む。裏で動く子は終わったとき通知行が入る", async () => {
+     const home = join(root, "h-agent");
+     mkdirSync(home);
+@@ -323,6 +457,8 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
+     const order = more.map((e) => (e.t === "state" ? `state:${e.busy}` : e.t)).filter((x) => x.startsWith("state") || x === "tasks" || x === "turnEnd");
+     expect(order).toEqual(["tasks", "state:true", "turnEnd"]);
+     expect(more.find((e): e is Extract<RuntimeEvent, { t: "tasks" }> => e.t === "tasks")!.list).toEqual([]);
++    // 通知のターンの文は、ターンの終わりで閉じて記録に入る（途中の行のまま残らない）
++    expect(d.readTranscript("acp-bg", undefined, { label: "ボブ", labelOf: (x) => x }).items.at(-1)).toMatchObject({ id: "n1", text: "終わりました" });
+     rt.close();
+   });
+ 
+diff --git a/engine/test/session.test.ts b/engine/test/session.test.ts
+index 3e4d76328..c9d913ec4 100644
+--- a/engine/test/session.test.ts
++++ b/engine/test/session.test.ts
+@@ -1738,4 +1738,80 @@ describe("押すと開く全文（画面の more の道）", () => {
+     expect("path" in r).toBe(false);
+     expect(moreMsg("mv1", "nothing")).toMatchObject({ missing: "gone" });
+   });
++
++  test("伸びている途中の行（live）は同じ ID の行をその場で置き換え、番号は変えない。押すと途中の中身、閉じた行が記録に来たら記録の中身になる", async () => {
++    const { moreMsg } = await import("../lib/web/view.ts");
++    mk("mv2");
++    const { s, q } = await start("mv2");
++    const file = transcriptIn(P.agentDir("mv2"), s.id);
++    const ts = new Date().toISOString();
++    s.ensureItems();
++    const got: { id: string; index?: number; text: string }[] = [];
++    const off = S.coreEvents.on((e) => {
++      if (e.t === "item" && e.agent === "mv2") got.push({ id: e.item.id, index: e.index, text: e.item.text });
++    });
++    try {
++      (q as any).pushEvent({ t: "live", entry: { k: "a", id: "lv-a", ts, text: "42 まで" } });
++      (q as any).pushEvent({ t: "live", entry: { k: "t", id: "lv-t", ts, tool: "exec", summary: "exec: count", input: "command: count", result: "1" } });
++      (q as any).pushEvent({ t: "live", entry: { k: "a", id: "lv-a", ts, text: "42 まで進んだ。" } });
++      (q as any).pushEvent({ t: "live", entry: { k: "t", id: "lv-t", ts, tool: "exec", summary: "exec: count", input: "command: count", result: "1\n2" } });
++      await until(() => got.length === 4, "途中の行が 4 回出る");
++      const [a1, t1, a2, t2] = got;
++      expect(a2).toMatchObject({ id: "lv-a", index: a1.index, text: "42 まで進んだ。" });
++      expect(t2).toMatchObject({ id: "lv-t", index: t1.index });
++      expect(t1.index).toBe(a1.index! + 1);
++      expect(s.items!.filter((i) => i.id === "lv-a" || i.id === "lv-t").length).toBe(2);
++      expect(moreMsg("mv2", "lv-t")).toMatchObject({ input: "command: count", result: "1\n2" });
++      // 閉じた行が記録に書かれたら、同じ番号のまま置き換わり、中身は記録から読む
++      appendEntry(file, { k: "a", id: "lv-a", ts, text: "42 まで進んだ。（閉じた）" });
++      appendEntry(file, { k: "t", id: "lv-t", ts, tool: "exec", summary: "exec: count", input: "command: count", result: "1\n2\n180" });
++      (q as any).pushEvent({ t: "transcript" });
++      await until(() => got.length === 6, "閉じた行が出る");
++      expect(got[4]).toMatchObject({ id: "lv-a", index: a1.index, text: "42 まで進んだ。（閉じた）" });
++      expect(got[5]).toMatchObject({ id: "lv-t", index: t1.index });
++      expect(s.items!.filter((i) => i.id === "lv-a" || i.id === "lv-t").length).toBe(2);
++      expect(moreMsg("mv2", "lv-t")).toMatchObject({ result: "1\n2\n180" });
++      // 読み直し（起動し直し・画面を開き直し）でも重ならない
++      s.drop();
++      expect(s.ensureItems().filter((i) => i.id === "lv-a" || i.id === "lv-t").length).toBe(2);
++    } finally {
++      off();
++    }
++  });
++
++  test("画面を開く前に出た途中の行も、一覧を読むときに入る。記録の行どうしは同じ ID でもまとめない。道具の行は始まった時刻で並ぶ。手すきになったら残った途中の行は出さない", async () => {
++    const { moreMsg } = await import("../lib/web/view.ts");
++    mk("mv3");
++    const { s, q } = await start("mv3");
++    const file = transcriptIn(P.agentDir("mv3"), s.id);
++    const t0 = new Date(Date.now() - 60000).toISOString();
++    const t1 = new Date(Date.now() - 30000).toISOString();
++    const t2 = new Date(Date.now() - 20000).toISOString();
++    // 前の版が残した、同じ ID の文が道具をはさんで 2 行ある記録
++    appendEntry(file, { k: "a", id: "dup", ts: t0, text: "前半" });
++    appendEntry(file, { k: "t", id: "tx", ts: t0, tool: "Bash", summary: "Bash: x" });
++    appendEntry(file, { k: "a", id: "dup", ts: t0, text: "後半" });
++    s.drop();
++    expect(s.items).toBe(null);
++    // 誰も開いていない間に、道具が始まって出力が伸びる
++    (q as any).pushEvent({ t: "live", entry: { k: "t", id: "lv-b", ts: t1, tool: "exec", summary: "exec: count", input: "command: count", result: "1\n2" } });
++    await until(() => (s as any).liveOpen.has("lv-b"), "途中の行を手元に持つ");
++    const ids = () => s.ensureItems().map((i) => [i.id, i.text]);
++    expect(ids().slice(-4)).toEqual([["dup", "前半"], ["tx", "Bash: x"], ["dup", "後半"], ["lv-b", "exec: count"]]);
++    expect(moreMsg("mv3", "lv-b")).toMatchObject({ result: "1\n2" });
++    // 道具の実行中に文が閉じ、そのあと道具が閉じる（記録は 文 → 道具 の順。道具の行の時刻は始まった時刻）
++    appendEntry(file, { k: "a", id: "mid", ts: t2, text: "途中の報告" });
++    appendEntry(file, { k: "t", id: "lv-b", ts: t1, tool: "exec", summary: "exec: count", input: "command: count", result: "1\n2\n3" });
++    (q as any).pushEvent({ t: "transcript" });
++    await until(() => !(s as any).liveOpen.has("lv-b"), "閉じた行で手元の途中の行を外す");
++    s.drop();
++    expect(ids().slice(-2)).toEqual([["lv-b", "exec: count"], ["mid", "途中の報告"]]); // その場の画面と同じ順
++    // 閉じないまま手すきになった途中の行は、次に開いたときに出さない
++    (q as any).pushEvent({ t: "live", entry: { k: "a", id: "lv-c", ts: t2, text: "書きかけ" } });
++    await until(() => (s as any).liveOpen.has("lv-c"), "途中の文を手元に持つ");
++    (q as any).pushEvent({ t: "state", busy: false });
++    await until(() => !(s as any).liveOpen.has("lv-c"), "手すきで外す");
++    s.drop();
++    expect(s.ensureItems().some((i) => i.id === "lv-c")).toBe(false);
++  });
+ });
