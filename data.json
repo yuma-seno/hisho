@@ -1,8 +1,23 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-22T05:14:20.613Z",
+  "generatedAt": "2026-12-22T14:07:50.755Z",
+  "runNumber": "88",
   "issues": [
+    {
+      "number": 481,
+      "title": "会話を中断しても、履歴に「中断されました」が残らない",
+      "url": "https://github.com/yuma-seno/hisho/issues/481",
+      "state": "running",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-22T14:07:49Z",
+      "prs": []
+    },
     {
       "number": 477,
       "title": "hisho audit の既定の机の場所が古く、引数なしだと落ちる",
@@ -14,7 +29,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-22T02:15:21Z",
+      "updatedAt": "2026-12-22T14:06:34Z",
       "prs": []
     },
     {
