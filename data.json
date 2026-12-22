@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-21T03:39:16.116Z",
+  "generatedAt": "2026-12-22T05:02:47.471Z",
   "issues": [
     {
       "number": 426,
@@ -112,7 +112,7 @@
         "done": 2,
         "total": 2
       },
-      "updatedAt": "2026-12-21T03:34:38Z",
+      "updatedAt": "2026-12-21T08:06:02Z",
       "prs": [
         {
           "number": 460,
@@ -126,10 +126,24 @@
       ]
     },
     {
+      "number": 477,
+      "title": "hisho audit の既定の机の場所が古く、引数なしだと落ちる",
+      "url": "https://github.com/yuma-seno/hisho/issues/477",
+      "state": "open",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-22T02:15:21Z",
+      "prs": []
+    },
+    {
       "number": 446,
       "title": "ワークスペースを shared/ と agents/ に組み直し、メモ係・整理係・読み手役を入れる",
       "url": "https://github.com/yuma-seno/hisho/issues/446",
-      "state": "needs",
+      "state": "done",
       "parent": null,
       "children": [
         {
@@ -306,7 +320,7 @@
         "done": 5,
         "total": 5
       },
-      "updatedAt": "2026-12-21T03:34:31Z",
+      "updatedAt": "2026-12-22T05:02:18Z",
       "prs": [
         {
           "number": 466,
@@ -4046,7 +4060,7 @@
           "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-08T09:51:27Z"
+          "updatedAt": "2026-12-21T22:34:10Z"
         }
       ]
     },
@@ -4311,7 +4325,7 @@
           "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-04T15:00:35Z"
+          "updatedAt": "2026-12-21T22:34:46Z"
         }
       ]
     },
@@ -4508,7 +4522,7 @@
           "state": "CLOSED",
           "draft": false,
           "checks": "FAILURE",
-          "updatedAt": "2026-12-04T01:56:23Z"
+          "updatedAt": "2026-12-21T22:34:59Z"
         }
       ]
     },
@@ -4546,7 +4560,7 @@
           "state": "CLOSED",
           "draft": false,
           "checks": "FAILURE",
-          "updatedAt": "2026-12-04T01:56:19Z"
+          "updatedAt": "2026-12-21T22:35:02Z"
         }
       ]
     },
@@ -4570,7 +4584,7 @@
           "state": "CLOSED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-04T01:56:17Z"
+          "updatedAt": "2026-12-21T22:35:10Z"
         }
       ]
     },
@@ -4667,7 +4681,7 @@
           "state": "MERGED",
           "draft": false,
           "checks": "PENDING",
-          "updatedAt": "2026-12-02T09:06:37Z"
+          "updatedAt": "2026-12-21T22:35:21Z"
         }
       ]
     },
@@ -4691,7 +4705,7 @@
           "state": "MERGED",
           "draft": false,
           "checks": "FAILURE",
-          "updatedAt": "2026-12-03T05:28:49Z"
+          "updatedAt": "2026-12-21T22:35:14Z"
         }
       ]
     },
@@ -4739,7 +4753,7 @@
           "state": "MERGED",
           "draft": false,
           "checks": "FAILURE",
-          "updatedAt": "2026-12-02T09:02:34Z"
+          "updatedAt": "2026-12-21T22:35:17Z"
         }
       ]
     },
@@ -4787,7 +4801,7 @@
           "state": "MERGED",
           "draft": false,
           "checks": "FAILURE",
-          "updatedAt": "2026-12-02T00:19:56Z"
+          "updatedAt": "2026-12-21T22:35:24Z"
         }
       ]
     },
@@ -4811,7 +4825,7 @@
           "state": "MERGED",
           "draft": false,
           "checks": "FAILURE",
-          "updatedAt": "2026-12-01T12:49:59Z"
+          "updatedAt": "2026-12-21T22:35:46Z"
         }
       ]
     },
