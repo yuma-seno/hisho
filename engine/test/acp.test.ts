@@ -6,7 +6,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AgentApp } from "@agentclientprotocol/sdk/unstable";
+import { AgentApp, RequestError } from "@agentclientprotocol/sdk/unstable";
 import { z } from "zod";
 import { acpDriver, type AcpProfile } from "../lib/acp/client.ts";
 import { createMcpEndpoint } from "../lib/mcp/endpoint.ts";
@@ -525,6 +525,130 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
     await new Promise((r) => setTimeout(r, 80));
     expect(s.log).not.toContain("cancel");
     s.rt.close();
+  });
+
+  // 中断の記録と知らせ：prompt の n 回目（1 始まり）の振る舞いを turn で決める。"wait" は session/cancel が来るまで返さない
+  type Turn = "wait" | "end" | "fail" | "abort-error" | "wait-then-abort-error";
+  function stopRig(name: string, turn: (n: number) => Turn) {
+    const home = join(root, name);
+    mkdirSync(home);
+    const sessionId = `acp-${name}`;
+    const prompts: string[] = [];
+    let release: () => void = () => {};
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => ({ sessionId }))
+      .onRequest("session/resume" as any, () => ({}))
+      .onNotification("session/cancel" as any, () => release())
+      .onRequest("session/prompt", async (ctx) => {
+        const cancelled = new Promise<void>((r) => (release = r));
+        prompts.push((ctx.params.prompt as any)[0].text);
+        const how = turn(prompts.length);
+        if (how === "fail") throw new Error("boom");
+        if (how === "abort-error") throw RequestError.internalError(undefined, "request aborted");
+        if (how === "end") return { stopReason: "end_turn" };
+        await cancelled;
+        if (how === "wait-then-abort-error") throw RequestError.internalError(undefined, "request aborted");
+        return { stopReason: "cancelled" };
+      });
+    const d = acpDriver(testProfile(), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
+    const host: RuntimeHost = { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} };
+    const start = (over: Partial<LaunchSpec> = {}) => d.start(mkSpec(home, over), host);
+    // 画面を開き直したときに見える行（会話ファイルを頭から読む）
+    const lines = () => d.readTranscript(sessionId, undefined, { label: "ボブ", labelOf: (x) => x }).items.map((i) => [i.kind, i.text]);
+    return { sessionId, prompts, start, lines };
+  }
+  type Rt = ReturnType<ReturnType<typeof stopRig>["start"]>;
+  const endOf = (rt: Rt, id: string) => collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd" && e.ids?.includes(id)));
+  // 1 通送り、agent が受け取ったところで画面の「中断」を押して、ターンの終わりまで待つ
+  async function sendAndStop(rig: ReturnType<typeof stopRig>, rt: Rt, id: string, text: string) {
+    const n = rig.prompts.length;
+    rt.send({ id, text, fromHuman: true });
+    for (let i = 0; i < 200 && rig.prompts.length === n; i++) await new Promise((r) => setTimeout(r, 5));
+    await rt.interrupt();
+    return endOf(rt, id);
+  }
+  const STOPPED = ["notice", "中断されました"];
+
+  test("中断：止めたターンの位置に「中断されました」の行が残り、画面にも知らせる。要約のあとも残る", async () => {
+    const rig = stopRig("stop-line", (n) => (n === 1 ? "wait" : "end"));
+    const rt = rig.start();
+    const evs = await sendAndStop(rig, rt, "s1", "長い作業");
+    const busyAt = evs.findIndex((e) => e.t === "state" && e.busy);
+    expect(evs.slice(busyAt).map((e) => e.t)).toContain("transcript");
+    expect(rig.lines()).toEqual([["user", "長い作業"], STOPPED]);
+
+    await rt.compact!();
+    await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd"));
+    expect(rig.lines()).toEqual([["user", "長い作業"], STOPPED, ["user", "/compact"]]);
+    rt.close();
+  });
+
+  test("中断：CLI が取り消しをエラーで返しても、行が出る", async () => {
+    const rig = stopRig("stop-as-error", () => "wait-then-abort-error");
+    const rt = rig.start();
+    await sendAndStop(rig, rt, "s1", "長い作業");
+    expect(rig.lines()).toEqual([["user", "長い作業"], STOPPED]);
+    rt.close();
+  });
+
+  test("中断：正常な終わり・エラー・人が止めていない打ち切りには、行も知らせの一文も出ない", async () => {
+    const turns: Turn[] = ["end", "fail", "abort-error", "end"];
+    const rig = stopRig("stop-none", (n) => turns[n - 1]);
+    const rt = rig.start();
+    for (const id of ["s1", "s2", "s3"]) {
+      rt.send({ id, text: id, fromHuman: true });
+      await endOf(rt, id);
+    }
+    await rt.interrupt(); // 手すきで押しても、何も残らない
+    rt.send({ id: "s4", text: "s4", fromHuman: true });
+    await endOf(rt, "s4");
+    expect(rig.lines()).toEqual([["user", "s1"], ["user", "s2"], ["user", "s3"], ["user", "s4"]]);
+    expect(rig.prompts).toEqual(["s1", "s2", "s3", "s4"]);
+    rt.close();
+  });
+
+  test("中断：次の入力にだけ、人が中断したと添えて渡す（記録は書いたまま）", async () => {
+    const rig = stopRig("stop-note", (n) => (n === 1 ? "wait" : "end"));
+    const rt = rig.start();
+    await sendAndStop(rig, rt, "s1", "長い作業");
+    for (const [id, text] of [["s2", "次の話"], ["s3", "その次"]]) {
+      rt.send({ id, text, fromHuman: true });
+      await endOf(rt, id);
+    }
+    expect(rig.prompts[1]).toContain("人が中断");
+    expect(rig.prompts[1]).not.toContain("この書き込みを先に処理するため"); // 書き込みの割り込みとは理由が違う
+    expect(rig.prompts[1]).toEndWith("次の話");
+    expect(rig.prompts[2]).toBe("その次");
+    expect(rig.lines()).toContainEqual(["user", "次の話"]);
+    rt.close();
+  });
+
+  test("中断：次のターンが人の入力でなくても添える。/compact には付けず、そのあとの入力に添える", async () => {
+    const rig = stopRig("stop-note-auto", (n) => (n === 1 ? "wait" : "end"));
+    const rt = rig.start();
+    await sendAndStop(rig, rt, "s1", "長い作業");
+    await rt.compact!();
+    await collectUntil(rt.events, (l) => l.some((e) => e.t === "turnEnd"));
+    rt.send({ id: "s3", text: "リマインド", fromHuman: false });
+    await endOf(rt, "s3");
+    expect(rig.prompts[1]).toBe("/compact");
+    expect(rig.prompts[2]).toContain("人が中断");
+    expect(rig.prompts[2]).toEndWith("リマインド");
+    rt.close();
+  });
+
+  test("中断：会話のプロセスを閉じて開き直しても、次の入力に添える", async () => {
+    const rig = stopRig("stop-note-reopen", (n) => (n === 1 ? "wait" : "end"));
+    const first = rig.start();
+    await sendAndStop(rig, first, "s1", "長い作業");
+    first.close();
+    const second = rig.start({ sessionId: rig.sessionId, resume: true });
+    second.send({ id: "s2", text: "次の話", fromHuman: true });
+    await endOf(second, "s2");
+    expect(rig.prompts[1]).toContain("人が中断");
+    expect(rig.prompts[1]).toEndWith("次の話");
+    second.close();
   });
 
   test("resume 指定時に session/resume が失敗したら自動で session/new にフォールバックする", async () => {
