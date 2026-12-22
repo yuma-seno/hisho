@@ -1,5 +1,8 @@
 // チャット・TODO の詳細の、画面に依らない決まり（送信の控え・並べ方）。DOM も import も持たない（試験が直接呼べるように）。
 
+// 押すと開く全文の返事を、画面で控えてよいか。中身があり、動いている途中の中身（live）でないものだけ（途中の中身を控えると、閉じたあとに古い中身が出る）
+export const moreCacheable = (m) => !m.missing && !m.live && (m.md !== undefined || m.input !== undefined || m.result !== undefined);
+
 // "m12" → 12（形が違えば 0）
 export const numOf = (id) => {
   const m = /^[mts](\d+)$/.exec(String(id ?? ""));
