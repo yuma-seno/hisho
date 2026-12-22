@@ -35749,23 +35749,23 @@
     {
       "path": "sessions/issue-477/atomaton.json",
       "agent": "atomaton",
-      "messages": 72,
-      "calls": 34,
+      "messages": 95,
+      "calls": 43,
       "failed": 2,
       "refused": 1,
       "skills": [],
-      "reported": false,
+      "reported": true,
       "tools": {
         "grep": 8,
-        "read": 5,
-        "write": 1,
-        "edit": 8,
-        "bash": 9,
-        "commit_and_push": 1,
+        "read": 6,
+        "write": 2,
+        "edit": 10,
+        "bash": 13,
+        "commit_and_push": 2,
         "create_pr": 2
       },
       "acts": {
-        "other": 6,
+        "other": 10,
         "edit": 3
       },
       "runs": [
@@ -35790,6 +35790,29 @@
             },
             "shell": {
               "bash": 9
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-22T14:22:31Z",
+          "ended": "2026-12-22T14:23:12Z",
+          "seconds": 41,
+          "ended_because": "completed",
+          "messages": 95,
+          "compactions": 0,
+          "iterations": 10,
+          "server_calls": {
+            "files": {
+              "edit": 2,
+              "read": 1,
+              "write": 1
+            },
+            "github": {
+              "commit_and_push": 1
+            },
+            "shell": {
+              "bash": 4
             }
           },
           "loop_recoveries": 0
@@ -42774,6 +42797,14 @@
     }
   ],
   "ghCalls": [
+    {
+      "runId": "51081190010",
+      "attempt": "1",
+      "workflow": "Atomaton Validate PR",
+      "job": "machinery",
+      "at": "2026-12-22T14:23:18.292Z",
+      "counts": {}
+    },
     {
       "runId": "51079426895",
       "attempt": "1",
