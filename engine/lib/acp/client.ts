@@ -3,7 +3,7 @@
 // session/update の共通トランスクリプト書き出し・サブエージェント表示（tasks）・許可カード・使用量/利用枠を 1 か所で担う。
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { appendEntry, createTranscriptOps, LIMIT, transcriptIn, type TranscriptEntry } from "../core/transcript.ts";
 import type {
@@ -72,6 +72,11 @@ const INITIALIZE_PARAMS = {
 type QueuedPrompt = { id: string; text: string; fromHuman: boolean };
 // 書き込みで会話を割り込んだあと、次のプロンプトに添える一文（前の作業はここで止めた、と秘書に伝える）
 const INTERRUPT_NOTE = "（前の作業は、この書き込みを先に処理するため、ここで止めた。どこまで済んだかは会話に残っている。この書き込みに答えたあと、要るなら続ける）";
+
+// 画面の「中断」のあと、次のプロンプトに添える一文。INTERRUPT_NOTE は使わない（「要るなら続ける」と読めて、人が止めた作業を再開しうる）
+const STOP_NOTE = "（前のターンは、人が中断した。どこまで済んだかは会話に残っている。止めた作業は、頼まれるまで再開しない）";
+// 「/compact」などのコマンドは、前に文を足すとコマンドとして通らない
+const SLASH_COMMAND = /^\/[\w:-]+(\s|$)/;
 
 // 割り込みの区切り。running の道具が次のどれかなら、終わるのを待つ：
 //   hisho 自身の道具・書き込み系（edit・delete・move）は、途中で止めると壊れるので終わるまで待つ。
@@ -285,6 +290,7 @@ export class AcpSession implements RuntimeSession {
   private wantCancel = false; // 走行中のターンに、ユーザーの書き込みが待っている（区切りが来たら cancel する）
   private cancelSent = false; // このターンには cancel を送った
   private cancelledByUs = false; // 前のターンを書き込みの割り込みで止めた（次のユーザーの書き込みに一文を添える）
+  private stopRequested = false; // このターンの間に、画面の「中断」が押された
   private cancelTimer: ReturnType<typeof setTimeout> | null = null;
   private replaying = false;
   private ready = false;
@@ -377,6 +383,17 @@ export class AcpSession implements RuntimeSession {
   private appendTranscript(entry: Parameters<typeof appendEntry>[1]) {
     if (!existsSync(this.spec.agentHome)) return;
     appendEntry(this.transcriptFile(), entry);
+  }
+
+  // 「中断」の知らせをまだ渡していない印。会話のプロセスを閉じて開き直しても残るよう、会話ファイルの隣に置く
+  private stopMark() {
+    return this.transcriptFile().replace(/\.jsonl$/, ".stopped");
+  }
+
+  private recordStop() {
+    this.appendTranscript({ k: "n", id: randomUUID(), ts: new Date().toISOString(), text: "中断されました" });
+    this.emit({ t: "transcript" });
+    if (this.stopRequested && existsSync(this.spec.agentHome)) writeFileSync(this.stopMark(), "");
   }
 
   // 書いている途中の文を閉じて、記録に 1 行で書く（次の項目が始まった・messageId が変わった・ターンが終わったとき）
@@ -761,7 +778,7 @@ export class AcpSession implements RuntimeSession {
     this.cancelSent = true;
     this.cancelledByUs = true;
     this.clearCancelWant();
-    void this.interrupt();
+    void this.sendCancel();
   }
 
   private clearCancelWant() {
@@ -781,9 +798,12 @@ export class AcpSession implements RuntimeSession {
     try {
       while (this.pendingPrompts.length && !this.closed && this.conn) {
         const m = this.pendingPrompts.shift()!;
-        // 割り込みで止めたあとの最初のユーザーの書き込みには、一文を添えて渡す（会話の記録は書き込みのまま）
-        const note = m.fromHuman && this.cancelledByUs;
+        // 止めたあとのプロンプトには、一文を添えて渡す（会話の記録は書き込みのまま）。
+        // 画面の「中断」は次のプロンプトが何であっても添え、書き込みの割り込みは最初のユーザーの書き込みに添える
+        const stopped = !SLASH_COMMAND.test(m.text) && existsSync(this.stopMark());
+        const note = stopped ? STOP_NOTE : m.fromHuman && this.cancelledByUs ? INTERRUPT_NOTE : "";
         if (note) this.cancelledByUs = false;
+        this.stopRequested = false;
         this.cancelSent = false;
         this.clearCancelWant();
         this.wantCancel = this.pendingPrompts.some((p) => p.fromHuman); // 先頭が人の書き込みでなく、後ろに待っているときは、このターンも区切りで止める
@@ -796,15 +816,18 @@ export class AcpSession implements RuntimeSession {
         try {
           const res: any = await this.conn.agent.request("session/prompt", {
             sessionId: this.sessionId,
-            prompt: [{ type: "text", text: note ? `${INTERRUPT_NOTE}\n\n${m.text}` : m.text }],
+            prompt: [{ type: "text", text: note ? `${note}\n\n${m.text}` : m.text }],
           });
           this.flushAssistant();
           for (const st of this.toolCalls.values()) if (!st.flushed) this.flushToolCall(st);
+          // 返事が来たなら一文は届いている。エラーのときは届いたか分からないので、印を残す
+          if (stopped) rmSync(this.stopMark(), { force: true });
           const cancelled = res?.stopReason === "cancelled";
           const remainingTasks = cancelled ? this.tasks.clearAll() : this.tasks.endTurn();
           if (remainingTasks) this.emit({ t: "tasks", list: remainingTasks });
 
           if (!cancelled) this.cancelledByUs = false;
+          if (cancelled) this.recordStop();
           const usage = this.extractTurnUsage(res);
           const clears = !cancelled && this.launchCfg?.accountScopes ? [...this.launchCfg.accountScopes, ...(this.currentModel && this.launchCfg.modelScopes ? this.launchCfg.modelScopes(this.currentModel) : [])] : undefined;
           this.emit({
@@ -823,6 +846,8 @@ export class AcpSession implements RuntimeSession {
           const remainingTasks = this.closed || this.connLost ? this.tasks.clearAll() : this.tasks.endTurn();
           if (remainingTasks) this.emit({ t: "tasks", list: remainingTasks });
           const parsed = parseAcpTurnError(err, this.profile.label);
+          // 取り消しをエラーで返す CLI もある。こちらが cancel を送っていない打ち切りは、中断と数えない
+          if (parsed.interrupted && (this.stopRequested || this.cancelSent)) this.recordStop();
           this.emit({
             t: "turnEnd",
             ok: false,
@@ -911,6 +936,14 @@ export class AcpSession implements RuntimeSession {
 
   // 取り消すのは動いているターンだけ。待ち行列は捨てない（捨てると、ターン中に打った書き込みが知らせなく失われる）
   async interrupt() {
+    if (this.runningPrompt) {
+      this.stopRequested = true;
+      this.cancelledByUs = false; // 人が止めたので、書き込みの割り込みの一文は添えない
+    }
+    await this.sendCancel();
+  }
+
+  private async sendCancel() {
     if (!this.conn || this.closed) return;
     await this.conn.agent.notify("session/cancel", { sessionId: this.sessionId }).catch(() => {});
   }
