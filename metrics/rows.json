@@ -36058,24 +36058,27 @@
     {
       "path": "sessions/issue-481/reviewer.json",
       "agent": "reviewer",
-      "messages": 48,
-      "calls": 20,
+      "messages": 64,
+      "calls": 25,
       "failed": 0,
       "refused": 0,
       "skills": [
         "testing",
-        "japanese"
+        "japanese",
+        "object-design"
       ],
       "reported": true,
       "tools": {
-        "load_skill": 2,
-        "get_pr": 1,
+        "load_skill": 3,
+        "get_pr": 2,
         "list_workflow_runs": 1,
         "read": 7,
         "get_workflow_run": 2,
-        "check_merge_readiness": 1,
+        "check_merge_readiness": 2,
         "get_job_log": 5,
-        "grep": 1
+        "grep": 1,
+        "get_pr_diff": 1,
+        "list_prs": 1
       },
       "acts": {},
       "runs": [
@@ -36098,6 +36101,24 @@
               "get_pr": 1,
               "get_workflow_run": 2,
               "list_workflow_runs": 1
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-22T16:14:05Z",
+          "ended": "2026-12-22T16:14:46Z",
+          "seconds": 41,
+          "ended_because": "completed",
+          "messages": 64,
+          "compactions": 0,
+          "iterations": 8,
+          "server_calls": {
+            "github": {
+              "check_merge_readiness": 1,
+              "get_pr": 1,
+              "get_pr_diff": 1,
+              "list_prs": 1
             }
           },
           "loop_recoveries": 0
@@ -42967,6 +42988,17 @@
   ],
   "ghCalls": [
     {
+      "runId": "51106587402",
+      "attempt": "1",
+      "workflow": "Atomaton Sub-Issue Closed",
+      "job": "strip-turn-labels",
+      "at": "2026-12-22T16:15:11.098Z",
+      "counts": {
+        "api repos/:repo/issues/:n": 2,
+        "api repos/:repo/issues/:n/labels/atomaton%2Fin-progress": 1
+      }
+    },
+    {
       "runId": "51105615031",
       "attempt": "1",
       "workflow": "Atomaton PR Closed",
@@ -42988,6 +43020,37 @@
         "api repos/:repo/issues/:n": 2,
         "api graphql": 1,
         "workflow run": 1
+      }
+    },
+    {
+      "runId": "51106668711",
+      "attempt": "1",
+      "workflow": "Atomaton Run Watch",
+      "job": "watch",
+      "at": "2026-12-22T16:15:20.674Z",
+      "counts": {
+        "api rate_limit": 2,
+        "api repos/:repo/issues/:n/comments": 2,
+        "api repos/:repo/issues/:n": 4,
+        "api graphql": 4,
+        "run list": 4
+      },
+      "coreUsed": {
+        "start": 214,
+        "end": 226
+      }
+    },
+    {
+      "runId": "51106587402",
+      "attempt": "1",
+      "workflow": "Atomaton Sub-Issue Closed",
+      "job": "stop-run",
+      "at": "2026-12-22T16:15:19.849Z",
+      "counts": {
+        "api repos/:repo/issues/:n": 1,
+        "api repos/:repo/issues/:n/comments": 2,
+        "api graphql": 3,
+        "pr list": 1
       }
     },
     {
@@ -43076,6 +43139,28 @@
         "pr view": 1,
         "api repos/:repo/pulls/:n/files": 1,
         "workflow run": 1
+      }
+    },
+    {
+      "runId": "51106586369",
+      "attempt": "1",
+      "workflow": "Atomaton Manual Comment",
+      "job": "parse",
+      "at": "2026-12-22T16:14:53.132Z",
+      "counts": {
+        "api repos/:repo/issues/comments/:n": 3,
+        "api repos/:repo/collaborators/yuma-seno/permission": 1,
+        "api repos/:repo/issues/:n/comments": 1
+      }
+    },
+    {
+      "runId": "51106587402",
+      "attempt": "1",
+      "workflow": "Atomaton Sub-Issue Closed",
+      "job": "branch-guard",
+      "at": "2026-12-22T16:14:51.362Z",
+      "counts": {
+        "api repos/:repo/git/matching-refs/heads/atomaton/issue-477": 1
       }
     },
     {
@@ -43206,6 +43291,16 @@
       "coreUsed": {
         "start": 319,
         "end": 330
+      }
+    },
+    {
+      "runId": "51106587402",
+      "attempt": "1",
+      "workflow": "Atomaton Sub-Issue Closed",
+      "job": "resume-waiting",
+      "at": "2026-12-22T16:15:06.716Z",
+      "counts": {
+        "api repos/:repo/issues/:n": 1
       }
     },
     {
