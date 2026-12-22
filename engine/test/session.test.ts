@@ -1761,7 +1761,7 @@ describe("押すと開く全文（画面の more の道）", () => {
       expect(t2).toMatchObject({ id: "lv-t", index: t1.index });
       expect(t1.index).toBe(a1.index! + 1);
       expect(s.items!.filter((i) => i.id === "lv-a" || i.id === "lv-t").length).toBe(2);
-      expect(moreMsg("mv2", "lv-t")).toMatchObject({ input: "command: count", result: "1\n2" });
+      expect(moreMsg("mv2", "lv-t")).toMatchObject({ input: "command: count", result: "1\n2", live: true }); // 途中の中身の印（画面は控えない）
       // 閉じた行が記録に書かれたら、同じ番号のまま置き換わり、中身は記録から読む
       appendEntry(file, { k: "a", id: "lv-a", ts, text: "42 まで進んだ。（閉じた）" });
       appendEntry(file, { k: "t", id: "lv-t", ts, tool: "exec", summary: "exec: count", input: "command: count", result: "1\n2\n180" });
@@ -1771,6 +1771,7 @@ describe("押すと開く全文（画面の more の道）", () => {
       expect(got[5]).toMatchObject({ id: "lv-t", index: t1.index });
       expect(s.items!.filter((i) => i.id === "lv-a" || i.id === "lv-t").length).toBe(2);
       expect(moreMsg("mv2", "lv-t")).toMatchObject({ result: "1\n2\n180" });
+      expect("live" in moreMsg("mv2", "lv-t")).toBe(false);
       // 読み直し（起動し直し・画面を開き直し）でも重ならない
       s.drop();
       expect(s.ensureItems().filter((i) => i.id === "lv-a" || i.id === "lv-t").length).toBe(2);
@@ -1813,5 +1814,21 @@ describe("押すと開く全文（画面の more の道）", () => {
     await until(() => !(s as any).liveOpen.has("lv-c"), "手すきで外す");
     s.drop();
     expect(s.ensureItems().some((i) => i.id === "lv-c")).toBe(false);
+  });
+
+  test("会話が変わったら（/clear など・作り直し）、前の会話の途中の行は新しい会話に入れない", async () => {
+    mk("mv4");
+    const { s, q } = await start("mv4");
+    const ts = new Date().toISOString();
+    (q as any).pushEvent({ t: "live", entry: { k: "t", id: "lv-old", ts, tool: "exec", summary: "exec: count", input: "command: count" } });
+    await until(() => (s as any).liveOpen.has("lv-old"), "途中の行を手元に持つ");
+    (q as any).pushEvent({ t: "sessionChanged", sessionId: "mv4-next" });
+    await until(() => s.id === "mv4-next", "会話 ID が変わる");
+    expect(s.ensureItems().some((i) => i.id === "lv-old")).toBe(false);
+    (q as any).pushEvent({ t: "live", entry: { k: "t", id: "lv-old2", ts, tool: "exec", summary: "exec: count", input: "command: count" } });
+    await until(() => (s as any).liveOpen.has("lv-old2"), "途中の行を手元に持つ（2）");
+    (s as any).newConversation("作り直し");
+    s.drop();
+    expect(s.ensureItems().some((i) => i.id === "lv-old2")).toBe(false);
   });
 });

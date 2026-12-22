@@ -22,7 +22,7 @@ export interface RuntimeCapabilities {
 }
 // 項目の全文（押したときに、会話ファイルを読み直して返す）。md は文章（知らせ・報告・要約）、input・result は文字のまま出す中身（道具の入力・結果・待ち受けの event）。
 // path は道具が開くファイル（画面が秘密の置き場所かを確かめる）。missing は、まだ結果がない（notyet）・読めない（gone）
-export type More = { md?: string; input?: string; result?: string; error?: boolean; path?: string; missing?: "notyet" | "gone" };
+export type More = { md?: string; input?: string; result?: string; error?: boolean; path?: string; missing?: "notyet" | "gone"; live?: true }; // live：動いている途中の中身（画面は控えない）
 export interface RuntimeDriver {
   readonly id: string; // "claude-code"
   readonly label: string; // 画面に出す実行体の表示名（"Claude Code"）。画面はこれをそのまま出す（test/vocab.test.ts の規約）

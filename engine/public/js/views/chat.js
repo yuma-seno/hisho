@@ -5,7 +5,7 @@ import { composer } from "../composer.js";
 import { on, send } from "../conn.js";
 import { mdDiv, userBubble } from "../md.js";
 import { ACTIVITY, S, activityOf, agentOf, cardsFor, labelOf, headSub, retiredDay, retiredOf } from "../state.js";
-import { draftKey } from "./talk-logic.js";
+import { draftKey, moreCacheable } from "./talk-logic.js";
 import { $, avatar, btn, copyText, dayKey, dayLabel, div, esc, h, icon, iconBtn, pad, SECRETARY, store, timeEl, toast } from "../util.js";
 
 const PAGE = 120; // 1 回に読む件数
@@ -381,7 +381,7 @@ function toggleMore(el) {
 }
 function onMore(m) {
   const reply = { ...m };
-  if (!m.missing && (m.md !== undefined || m.input !== undefined || m.result !== undefined)) {
+  if (moreCacheable(m)) {
     moreCache.set(moreKey(m.agent, m.id), reply);
     while (moreCache.size > MORE_KEEP) moreCache.delete(moreCache.keys().next().value);
   }

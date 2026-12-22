@@ -2,6 +2,21 @@
 import { describe, expect, test } from "bun:test";
 import { answeredIds, canMark, chatSendMsg, draftEmpty, failPlan, groupByMark, groupByPj, groupByTurn, inflightAck, inflightAdd, inflightRetry, makeNonce, mergeDraft, dayGroups, firstUnread, mergeItems, newestSeen, numOf, quoteHead, readAdvance, resumeUnread, unreadPlan, sendWithBackup, threadOf, whyText } from "../public/js/views/talk-logic.js";
 import { refExists } from "../public/js/refs-logic.js";
+import { moreCacheable } from "../public/js/views/talk-logic.js";
+
+describe("押すと開く全文の控え（moreCacheable）", () => {
+  test("中身のある返事は控える。途中の行（動いている道具）の返事と、読めなかった返事は控えない（閉じたあとに古い中身を出さない）", () => {
+    expect(moreCacheable({ result: "1\n2\n180" })).toBe(true);
+    expect(moreCacheable({ md: "全文" })).toBe(true);
+    expect(moreCacheable({ input: "x", result: "1\n2", live: true })).toBe(false);
+    expect(moreCacheable({ missing: "gone" })).toBe(false);
+    expect(moreCacheable({})).toBe(false);
+  });
+  test("chat.js は、控えるかを moreCacheable で決める（DOM が要り関数を呼べないので、中身を読んで守る）", () => {
+    const src = require("node:fs").readFileSync(new URL("../public/js/views/chat.js", import.meta.url), "utf8");
+    expect(src).toMatch(/if \(moreCacheable\(m\)\) \{\s*moreCache\.set\(/);
+  });
+});
 
 const m = (n: number, by = "secretary", o: Record<string, unknown> = {}) => ({ id: `m${n}`, by, ts: "2026-11-20T10:00:00Z", text: `x${n}`, ...o });
 const store = () => {

@@ -142,7 +142,10 @@ export class Sess {
   // 項目の全文（押されたときに、実行体が会話ファイルの該当の行だけ読み直して返す）。項目がない・全文のない項目は null
   moreOf(itemId: string): More | null {
     const it = this.ensureItems().find((x) => x.id === itemId);
-    if (it?.more === LIVE_MORE) return this.liveMore.get(it.id) ?? null;
+    if (it?.more === LIVE_MORE) {
+      const m = this.liveMore.get(it.id);
+      return m ? { ...m, live: true } : null;
+    }
     return it?.more ? (this.driver.readMore?.(this.id, it) ?? null) : null;
   }
 
@@ -348,6 +351,7 @@ export class Sess {
   // 実行体が変わった（定義の runtime と、会話を作った実行体が違う）。前の会話は別の道具のものなので続けず、新しい ID で始める
   private newConversation(why: string) {
     this.drop(); // 前の実行体の読み進みの控えを捨てる
+    this.liveOpen.clear(); // 前の会話の途中の行は、新しい会話に入れない
     const id = randomUUID();
     this.id = id;
     const r = this.rec;
@@ -622,6 +626,7 @@ export class Sess {
     if (!silent) this.env.log(`[${this.agent}] 会話 ID が変わった: ${this.id} → ${id}`);
     const viewing = !!this.items;
     this.drop(); // 前の ID の読み進みの控えを捨てる
+    this.liveOpen.clear(); // 前の会話の途中の行は、新しい会話に入れない
     this.id = id;
     this.freshIds.add(id); // /clear などで始まった会話（使用量の累計も 0 から）
     const r = this.rec;
