@@ -4,6 +4,7 @@ import type { z } from "zod";
 import type { By, Change, Message, Ticket, Todo, Work } from "./desk-types.ts";
 import type { Desk } from "./desk.ts";
 import type { Item } from "./item.ts";
+import type { TranscriptEntry } from "./transcript.ts";
 
 // ---------------- 実行体（Claude Code など）の口 ----------------
 
@@ -101,6 +102,7 @@ export type RuntimeEvent =
   | { t: "state"; busy: boolean }
   | { t: "taken"; ids: string[] }
   | { t: "transcript" }
+  | { t: "live"; entry: TranscriptEntry } // 伸びている途中の行（記録ファイルには書かれていない）。閉じたときに同じ ID の 1 行が記録に書かれ、これを置き換える
   | { t: "turnEnd"; ok: boolean; interrupted?: boolean; message?: string; usage?: TurnUsage; ids?: string[]; cause?: TurnCause; clears?: string[]; backText?: { limit: string; auth: string } } // ids：このターンが取り込んだ配送（失敗の印を付ける相手。分からなければ省く）。cause・clears・backText は実行体が付けてよい（付けなくてよい）
   | { t: "tasks"; list: BackgroundTask[] }
   | { t: "model"; model: string }

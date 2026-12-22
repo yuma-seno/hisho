@@ -335,12 +335,17 @@ function makeToolGroup(item, idx) {
 }
 function addToolLine(g, item, idx, atStart) {
   const line = div("tool-line");
+  line.dataset.i = idx;
   line.append(h("span", { class: "tool-text", text: item.text }));
   line.dataset.tool = item.tool ?? item.text.split(":")[0];
   markMore(line, item);
   const list = g.querySelector(".tools-list");
   if (atStart) (list.prepend(line), (g.dataset.first = idx));
   else (list.append(line), (g.dataset.last = idx));
+  toolsHead(g);
+}
+function toolsHead(g) {
+  const list = g.querySelector(".tools-list");
   const names = [...new Set([...list.children].map((l) => l.dataset.tool))];
   g.querySelector(".tools-count").textContent = `ツール ${list.children.length} 件`;
   g.querySelector(".tools-names").textContent = names.slice(0, 4).join(" · ") + (names.length > 4 ? " …" : "");
@@ -515,6 +520,7 @@ function onItem(m) {
     pendingEl.append(pendingBubble(m.item.text));
     return scrollToBottom(true);
   }
+  if (m.index < view.total) return replaceItem(m.index, m.item);
   const live = view.end === view.total; // 最新に接した範囲を表示している
   view.total = Math.max(view.total, m.index + 1);
   if (live && m.index === view.end) {
@@ -527,6 +533,29 @@ function onItem(m) {
     else if (meaningful(m.item)) view.newCount++;
   } else if (meaningful(m.item)) view.newCount++;
   updateLatest();
+}
+
+// 伸びている途中の行（書いている途中の文・動いている道具）が伸びた・閉じた。同じ番号の行を、その場で描き直す
+function replaceItem(idx, item) {
+  if (idx < view.start || idx >= view.end) return; // 見ていない所。読み込むときに新しい形で来る
+  const stick = atBottom();
+  if (item.kind === "tool") {
+    const line = itemsEl.querySelector(`.tool-line[data-i="${idx}"]`);
+    if (!line) return;
+    line.querySelector(".tool-text").textContent = item.text;
+    line.dataset.tool = item.tool ?? item.text.split(":")[0];
+    markMore(line, item);
+    moreCache.delete(moreKey(cur, item.id));
+    if (line.classList.contains("more-open")) send({ type: "more", agent: cur, id: item.id }); // 開いている中身（出力）も伸ばす
+    toolsHead(line.closest(".blk.tools"));
+  } else {
+    const el = [...blocks()].find((b) => !b.classList.contains("tools") && Number(b.dataset.first) === idx);
+    if (!el) return;
+    const nb = makeBlock(item, idx);
+    if (el.classList.contains("open")) nb.classList.add("open");
+    el.replaceWith(nb);
+  }
+  if (stick) scrollToBottom(true);
 }
 
 function requestRange(dir) {
