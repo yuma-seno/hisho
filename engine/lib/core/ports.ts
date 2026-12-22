@@ -4,6 +4,7 @@ import type { z } from "zod";
 import type { By, Change, Message, Ticket, Todo, Work } from "./desk-types.ts";
 import type { Desk } from "./desk.ts";
 import type { Item } from "./item.ts";
+import type { TranscriptEntry } from "./transcript.ts";
 
 // ---------------- 実行体（Claude Code など）の口 ----------------
 
@@ -21,7 +22,7 @@ export interface RuntimeCapabilities {
 }
 // 項目の全文（押したときに、会話ファイルを読み直して返す）。md は文章（知らせ・報告・要約）、input・result は文字のまま出す中身（道具の入力・結果・待ち受けの event）。
 // path は道具が開くファイル（画面が秘密の置き場所かを確かめる）。missing は、まだ結果がない（notyet）・読めない（gone）
-export type More = { md?: string; input?: string; result?: string; error?: boolean; path?: string; missing?: "notyet" | "gone" };
+export type More = { md?: string; input?: string; result?: string; error?: boolean; path?: string; missing?: "notyet" | "gone"; live?: true }; // live：動いている途中の中身（画面は控えない）
 export interface RuntimeDriver {
   readonly id: string; // "claude-code"
   readonly label: string; // 画面に出す実行体の表示名（"Claude Code"）。画面はこれをそのまま出す（test/vocab.test.ts の規約）
@@ -101,6 +102,7 @@ export type RuntimeEvent =
   | { t: "state"; busy: boolean }
   | { t: "taken"; ids: string[] }
   | { t: "transcript" }
+  | { t: "live"; entry: TranscriptEntry } // 伸びている途中の行（記録ファイルには書かれていない）。閉じたときに同じ ID の 1 行が記録に書かれ、これを置き換える
   | { t: "turnEnd"; ok: boolean; interrupted?: boolean; message?: string; usage?: TurnUsage; ids?: string[]; cause?: TurnCause; clears?: string[]; backText?: { limit: string; auth: string } } // ids：このターンが取り込んだ配送（失敗の印を付ける相手。分からなければ省く）。cause・clears・backText は実行体が付けてよい（付けなくてよい）
   | { t: "tasks"; list: BackgroundTask[] }
   | { t: "model"; model: string }

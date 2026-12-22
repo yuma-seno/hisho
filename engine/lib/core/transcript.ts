@@ -198,6 +198,16 @@ export function readTranscriptFile(path: string, tail: Tail | undefined, cursor:
   return { tail: t, items, next: String(t.offset) };
 }
 
+// 道具の行を押したときの中身（入力・結果）
+export function toolMore(o: Extract<TranscriptEntry, { k: "t" }>): More {
+  return {
+    ...(o.input ? { input: limitText(o.input, LIMIT.tool) } : {}),
+    ...(o.result ? { result: limitText(o.result, LIMIT.tool) } : {}),
+    ...(o.error ? { error: true } : {}),
+    ...(o.path ? { path: o.path } : {}),
+  };
+}
+
 export function readMoreInFile(path: string, item: Pick<Item, "id" | "more">): More {
   const gone: More = { missing: "gone" };
   const h = parseMore(item.more);
@@ -211,14 +221,7 @@ export function readMoreInFile(path: string, item: Pick<Item, "id" | "more">): M
     return gone;
   }
   if (item.id !== o.id && !item.id.startsWith(`${o.id}:`)) return gone;
-  if (o.k === "t") {
-    return {
-      ...(o.input ? { input: limitText(o.input, LIMIT.tool) } : {}),
-      ...(o.result ? { result: limitText(o.result, LIMIT.tool) } : {}),
-      ...(o.error ? { error: true } : {}),
-      ...(o.path ? { path: o.path } : {}),
-    };
-  }
+  if (o.k === "t") return toolMore(o);
   if (o.k === "n") {
     return o.md ? { md: limitText(o.md, LIMIT.summary) } : gone;
   }

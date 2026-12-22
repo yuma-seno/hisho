@@ -5,7 +5,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import { appendEntry, createTranscriptOps, transcriptIn } from "../core/transcript.ts";
+import { appendEntry, createTranscriptOps, LIMIT, transcriptIn, type TranscriptEntry } from "../core/transcript.ts";
 import type {
   LaunchSpec,
   ProcessHost,
@@ -104,8 +104,17 @@ type ToolCallState = {
   status?: string;
   content?: unknown;
   rawOutput?: unknown;
+  termOut?: string; // 実行中に _meta.terminal_output_delta で届いた出力（codex-acp は出力をこれでしか送らない）
+  ts?: string; // 始まった時刻（伸びている途中の行に付ける）
   flushed?: boolean;
 };
+
+const TERM_OUT_MAX = 64 << 10; // 貯めておく出力の上限（超えたら末尾を残す）
+// 伸びている途中の行（書いている途中の文・動いている道具）を画面へ送る間合い（チャンクごとに送らず、まとめて送る）
+const LIVE_MS = 300;
+const LIVE_TEXT = "\0text"; // liveDirty の中で「書いている途中の文」を指す印
+// 途中の結果は末尾を見せる（動いているコマンドは新しい出力ほど知りたい）
+const tailText = (s: string, max: number) => (s.length <= max ? s : `…${s.slice(s.length - max + 1)}`);
 
 function spawnToStream(
   cfg: AcpLaunchConfig,
@@ -229,7 +238,10 @@ function formatInputText(input: any): string {
     .join("\n");
 }
 
-function extractToolContent(content: unknown, rawOutput: unknown): string {
+// 出力の前後の空行だけを落とす（先頭の行の字下げは残す）
+const trimOut = (s: string) => s.replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd();
+
+function extractToolContent(content: unknown, rawOutput: unknown, termOut?: string): string {
   if (Array.isArray(content)) {
     const parts = content
       .map((item: any) => {
@@ -238,7 +250,7 @@ function extractToolContent(content: unknown, rawOutput: unknown): string {
           if (item.content.type === "image") return "（画像）";
         }
         if (item?.type === "diff") return `${item.path ?? ""}\n--- 前\n${item.oldText ?? ""}\n+++ 後\n${item.newText ?? ""}`;
-        if (item?.type === "terminal") return `terminal: ${item.terminalId ?? ""}`;
+        if (item?.type === "terminal") return termOut ? trimOut(termOut) : `terminal: ${item.terminalId ?? ""}`;
         return "";
       })
       .filter(Boolean);
@@ -283,8 +295,15 @@ export class AcpSession implements RuntimeSession {
   private replaying = false;
   private ready = false;
   private connLost = false; // 接続（ACP の conn）が閉じた。prompt のエラーが切断によるものかを見分ける
+  // 書いている途中の文。行の ID（textId）は実行体の messageId（textSrc）を使い、閉じたあと同じ messageId で続きが来たら新しい ID の行にする
   private textBuf = "";
   private textId = "";
+  private textSrc = "";
+  private textTs = "";
+  private usedTextIds = new Set<string>();
+  // 伸びている途中の行で、まだ画面へ送っていない変化（文は LIVE_TEXT、道具は toolCallId）。閉じた行は記録ファイルに 1 行で書く
+  private liveDirty = new Set<string>();
+  private liveTimer?: ReturnType<typeof setTimeout>;
   private toolCalls = new Map<string, ToolCallState>();
   // subagent_update で名乗った子のセッション ID。これ宛ての発言・ツール呼び出しは秘書の会話ファイルに書かない。
   private childSessions = new Set<string>();
@@ -372,46 +391,88 @@ export class AcpSession implements RuntimeSession {
   }
 
   private recordStop() {
-    for (const st of this.toolCalls.values()) if (!st.flushed) this.flushToolCall(st);
     this.appendTranscript({ k: "n", id: randomUUID(), ts: new Date().toISOString(), text: "中断されました" });
     this.emit({ t: "transcript" });
     if (this.stopRequested && existsSync(this.spec.agentHome)) writeFileSync(this.stopMark(), "");
   }
 
+  // 書いている途中の文を閉じて、記録に 1 行で書く（次の項目が始まった・messageId が変わった・ターンが終わったとき）
   private flushAssistant() {
-    if (!this.textBuf.trim()) {
-      this.textBuf = "";
-      this.textId = "";
-      return;
-    }
-    const id = this.textId || randomUUID();
-    this.appendTranscript({ k: "a", id, ts: new Date().toISOString(), text: this.textBuf });
-    this.textBuf = "";
-    this.textId = "";
+    this.liveDirty.delete(LIVE_TEXT);
+    const { textBuf: text, textId: id, textTs: ts } = this;
+    this.textBuf = this.textId = this.textSrc = this.textTs = "";
+    if (!text.trim()) return;
+    this.appendTranscript({ k: "a", id: id || randomUUID(), ts: ts || new Date().toISOString(), text });
     this.emit({ t: "transcript" });
+  }
+
+  // 最初の 1 通はすぐ出し、続きは LIVE_MS ごとにまとめて出す（出力が細かく届いても送りすぎない）
+  private markLive(key: string) {
+    this.liveDirty.add(key);
+    if (this.liveTimer) return;
+    this.flushLive();
+    const tick = () => {
+      this.liveTimer = undefined;
+      if (!this.liveDirty.size || this.closed) return;
+      this.flushLive();
+      this.liveTimer = setTimeout(tick, LIVE_MS);
+    };
+    this.liveTimer = setTimeout(tick, LIVE_MS);
+  }
+
+  // 伸びている途中の行を画面へ送る（記録ファイルには書かない。閉じたときに書く 1 行が、同じ ID でこれを置き換える）
+  private flushLive() {
+    const keys = [...this.liveDirty];
+    this.liveDirty.clear();
+    if (this.closed) return;
+    for (const key of keys) {
+      if (key === LIVE_TEXT) {
+        if (this.textBuf.trim()) this.emit({ t: "live", entry: { k: "a", id: this.textId, ts: this.textTs, text: this.textBuf } });
+        continue;
+      }
+      const st = this.toolCalls.get(key);
+      if (st && !st.flushed) this.emit({ t: "live", entry: this.toolEntry(st, true) });
+    }
+  }
+
+  // 道具の行。時刻は始まった時刻（途中の行と同じ位置に並ぶ。伝言・依頼は途中の行にしないので終わった時刻）。
+  // live は伸びている途中：結果はコマンドの出力の末尾だけ（Claude は動いている間 content に道具の説明を入れるので使わない）
+  private toolEntry(st: ToolCallState, live = false): Extract<TranscriptEntry, { k: "t" }> {
+    const rawName = st.name || st.title || st.kind || "tool";
+    const short = rawName.replace(/^mcp__(?:hisho|workspace)__/, "");
+    const inputObj = st.rawInput;
+    const isSend = short === "send" && inputObj && typeof inputObj.to === "string";
+    const result = live ? tailText(trimOut(st.termOut ?? ""), LIMIT.tool) : st.content || st.rawOutput || st.termOut ? extractToolContent(st.content, st.rawOutput, st.termOut) || trimOut(st.termOut ?? "") : "";
+    return {
+      k: "t",
+      id: st.id,
+      ts: st.ts && this.isLiveTool(st) ? st.ts : new Date().toISOString(),
+      tool: rawName,
+      summary: summarizeInput(rawName, inputObj ?? st.title ?? ""),
+      ...(isSend ? { peerTo: String(inputObj!.to), peerMsg: String(inputObj!.message ?? "") } : {}),
+      ...(inputObj ? { input: formatInputText(inputObj) } : {}),
+      ...(result ? { result } : {}),
+      ...(st.status === "failed" ? { error: true } : {}),
+      ...(extractPathFromInput(inputObj) ? { path: extractPathFromInput(inputObj) } : {}),
+    };
+  }
+
+  // 依頼の行（サブエージェント）とエージェントへの伝言は、終わったときに 1 行で出す（途中の行にしない）
+  private isLiveTool(st: ToolCallState): boolean {
+    const short = (st.name || st.title || st.kind || "tool").replace(/^mcp__(?:hisho|workspace)__/, "");
+    return !SUBAGENT_TOOLS.has(short) && short !== "send";
   }
 
   private flushToolCall(st: ToolCallState) {
     if (st.flushed) return;
     st.flushed = true;
+    this.liveDirty.delete(st.id);
     this.flushAssistant();
-    const rawName = st.name || st.title || st.kind || "tool";
-    const short = rawName.replace(/^mcp__(?:hisho|workspace)__/, "");
+    const short = (st.name || st.title || st.kind || "tool").replace(/^mcp__(?:hisho|workspace)__/, "");
     const inputObj = st.rawInput;
     if (SUBAGENT_TOOLS.has(short) && inputObj) return this.flushSubagentRequest(st, inputObj);
-    const isSend = short === "send" && inputObj && typeof inputObj.to === "string";
-    this.appendTranscript({
-      k: "t",
-      id: st.id,
-      ts: new Date().toISOString(),
-      tool: rawName,
-      summary: summarizeInput(rawName, inputObj ?? st.title ?? ""),
-      ...(isSend ? { peerTo: String(inputObj!.to), peerMsg: String(inputObj!.message ?? "") } : {}),
-      ...(inputObj ? { input: formatInputText(inputObj) } : {}),
-      ...(st.content || st.rawOutput ? { result: extractToolContent(st.content, st.rawOutput) } : {}),
-      ...(st.status === "failed" ? { error: true } : {}),
-      ...(extractPathFromInput(inputObj) ? { path: extractPathFromInput(inputObj) } : {}),
-    });
+    this.appendTranscript(this.toolEntry(st));
+    st.termOut = undefined; // 書いたら貯めた出力は要らない（道具の控えは 500 件まで残る）
     this.emit({ t: "transcript" });
   }
 
@@ -483,6 +544,7 @@ export class AcpSession implements RuntimeSession {
     clearTimeout(this.notifyTimer);
     if (!this.notifyTurn) return;
     this.notifyTurn = false;
+    this.flushAssistant(); // 知らせで始まったターンの文も、ここで閉じる（次の依頼の行より前に書く）
     if (this.closed || !emitEnd) return; // 続けて hisho のターンが始まるときは、busy を落とさない
     this.emit({ t: "turnEnd", ok: true, ids: [] });
     this.emit({ t: "state", busy: false });
@@ -525,8 +587,18 @@ export class AcpSession implements RuntimeSession {
     switch (update.sessionUpdate) {
       case "agent_message_chunk": {
         if (update.content?.type === "text" && typeof update.content.text === "string") {
-          if (!this.textId) this.textId = String(update.messageId ?? randomUUID());
+          // 同じ messageId の文は 1 行に足していく。別の文（messageId が変わった）が始まったら、前の文を閉じる
+          const mid = typeof update.messageId === "string" && update.messageId ? update.messageId : "";
+          if (mid && this.textId && mid !== this.textSrc) this.flushAssistant();
+          if (!this.textId) {
+            this.textSrc = mid;
+            this.textId = mid && !this.usedTextIds.has(mid) ? mid : randomUUID();
+            this.textTs = new Date().toISOString();
+            for (const u of [mid, this.textId]) if (u) this.usedTextIds.add(u);
+            while (this.usedTextIds.size > 500) this.usedTextIds.delete(this.usedTextIds.values().next().value!);
+          }
           this.textBuf += update.content.text;
+          this.markLive(LIVE_TEXT);
         }
         break;
       }
@@ -534,7 +606,11 @@ export class AcpSession implements RuntimeSession {
       case "tool_call_update": {
         const id = String(update.toolCallId ?? "");
         if (!id) break;
-        const prev = this.toolCalls.get(id) ?? { id, name: "" };
+        const known = this.toolCalls.get(id);
+        if (!known) this.flushAssistant(); // 道具が始まったら、それまでの文を閉じる
+        const prev = known ?? { id, name: "", ts: new Date().toISOString() };
+        const delta = update._meta?.terminal_output_delta?.data;
+        const termOut = typeof delta === "string" && !prev.flushed ? ((prev.termOut ?? "") + delta).slice(-TERM_OUT_MAX) : prev.termOut;
         const claudeName = update._meta?.claudeCode?.toolName;
         const next: ToolCallState = {
           ...prev,
@@ -545,10 +621,12 @@ export class AcpSession implements RuntimeSession {
           status: update.status ?? prev.status,
           content: update.content ?? prev.content,
           rawOutput: update.rawOutput ?? prev.rawOutput,
+          ...(termOut !== undefined ? { termOut } : {}),
         };
         this.toolCalls.set(id, next);
         if (this.toolCalls.size > 500) this.toolCalls.delete(this.toolCalls.keys().next().value!);
         if (next.status === "completed" || next.status === "failed") this.flushToolCall(next);
+        else if (!next.flushed && this.isLiveTool(next)) this.markLive(id); // 呼んだ時点で行を出し、出力が来るたびに伸ばす
         this.maybeCancel();
         break;
       }
@@ -763,6 +841,7 @@ export class AcpSession implements RuntimeSession {
           });
         } catch (err) {
           this.flushAssistant();
+          for (const st of this.toolCalls.values()) if (!st.flushed) this.flushToolCall(st); // 途中の行を出した道具も、閉じた 1 行にする
           // 切断のときだけ裏の子を消す。応答のエラー（上限など）では子は走ったままなので、正常終了と同じく残す
           const remainingTasks = this.closed || this.connLost ? this.tasks.clearAll() : this.tasks.endTurn();
           if (remainingTasks) this.emit({ t: "tasks", list: remainingTasks });
@@ -923,6 +1002,7 @@ export class AcpSession implements RuntimeSession {
     if (this.closed) return;
     this.closed = true;
     clearTimeout(this.notifyTimer);
+    clearTimeout(this.liveTimer);
     try {
       if (this.conn && this.ready) void this.conn.agent.request("session/close" as any, { sessionId: this.sessionId }).catch(() => {});
     } catch {}

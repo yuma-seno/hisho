@@ -7,6 +7,7 @@ import { afterCrash, seenOf } from "./recovery.ts";
 import { serverNote } from "./envelope.ts";
 import type { Emitter } from "./events.ts";
 import { meaningful, type Item, type Tone } from "./item.ts";
+import { entryToItems, toolMore, type TranscriptEntry } from "./transcript.ts";
 import type { PermissionBook } from "./permission.ts";
 import type { BackgroundTask, CoreEvent, LaunchSpec, MarkScan, More, RuntimeDriver, RuntimeEvent, RuntimeSession } from "./ports.ts";
 import type { Rec } from "./agent-state.ts";
@@ -53,6 +54,7 @@ export interface DeliveryEnv {
   log(s: string): void;
 }
 
+const LIVE_MORE = "live"; // 伸びている途中の行の more の印（中身は記録ファイルでなく liveMore にある）
 const localId = (prefix: string) => `${prefix}${Date.now()}${randomBytes(2).toString("hex")}`;
 export const SETTLE_MS = 3 * 60 * 60 * 1000;
 
@@ -79,6 +81,10 @@ export class Sess {
   turnError: "" | "error" | "interrupted" = ""; // どの配送か分からないターンの失敗。手すきで、この区間の全部をそう扱う
   items: Item[] | null = null; // 画面に出すもの（開いたときに会話ファイルから読む）
   notes: Item[] = []; // このサーバーのお知らせ（会話ファイルにはないので、読み直すときに差し込む）
+  // 伸びている途中の行（記録ファイルにまだ無い）。画面を開いていなくても持ち、開いたときに一覧へ足す。閉じた行が記録に出たら外す
+  private liveOpen = new Map<string, TranscriptEntry>();
+  private liveMore = new Map<string, More>(); // 途中の行を押したときの中身
+  private liveShown = new Set<string>(); // 一覧に途中の行として入っている ID（同じ ID で置き換えるのはこれだけ。記録の行どうしは置き換えない）
   dropped = false;
   cursor: string | undefined; // 会話ファイルをどこまで読んだか（実行体の中の印）
   viewedAt = 0;
@@ -123,10 +129,9 @@ export class Sess {
     const v = this.driver.readTranscript(this.id, undefined, this.view());
     this.cursor = v.next;
     for (const it of v.items) this.add(it, false);
-    if (this.notes.length) {
-      this.items.push(...this.notes);
-      this.items.sort((a, b) => a.ts.localeCompare(b.ts));
-    }
+    for (const e of [...this.liveOpen.values()]) this.live(e, false);
+    this.items.push(...this.notes);
+    this.items.sort((a, b) => a.ts.localeCompare(b.ts)); // 道具の行は始まった時刻で書くので、時刻で並べるとその場の画面と同じ順になる
     if (this.dropped) {
       this.dropped = false;
       this.emit({ t: "reset", agent: this.agent }); // 番号が変わったので、開いている画面に読み直してもらう
@@ -137,7 +142,27 @@ export class Sess {
   // 項目の全文（押されたときに、実行体が会話ファイルの該当の行だけ読み直して返す）。項目がない・全文のない項目は null
   moreOf(itemId: string): More | null {
     const it = this.ensureItems().find((x) => x.id === itemId);
+    if (it?.more === LIVE_MORE) {
+      const m = this.liveMore.get(it.id);
+      return m ? { ...m, live: true } : null;
+    }
     return it?.more ? (this.driver.readMore?.(this.id, it) ?? null) : null;
+  }
+
+  // 伸びている途中の行（文・動いている道具）。同じ ID の行があれば置き換え、無ければ足す（開いているときだけ）
+  live(entry: TranscriptEntry, emit = true) {
+    this.liveOpen.delete(entry.id);
+    this.liveOpen.set(entry.id, entry);
+    if (this.liveOpen.size > 100) this.liveOpen.delete(this.liveOpen.keys().next().value!);
+    if (!this.items) return;
+    const [item] = entryToItems(entry, undefined, this.view());
+    if (!item) return;
+    if (entry.k === "t" && (entry.input || entry.result)) {
+      item.more = LIVE_MORE;
+      this.liveMore.set(item.id, toolMore(entry));
+      if (this.liveMore.size > 100) this.liveMore.delete(this.liveMore.keys().next().value!);
+    }
+    this.add(item, emit, true);
   }
 
   // 会話ファイルの続きを読んで、画面に出すものに足す（開いているときだけ）
@@ -152,20 +177,30 @@ export class Sess {
     this.driver.release?.(this.id);
     this.items = null;
     this.cursor = undefined;
+    this.liveMore.clear();
+    this.liveShown.clear();
     this.dropped = true;
   }
 
-  add(item: Item, live = true) {
+  add(item: Item, live = true, fromLive = false) {
     if (!this.items) return;
     if (item.ack?.length) this.unqueue(item.ack);
-    this.items.push(item);
+    // 途中の行として出した ID なら、その場で置き換える（番号は変えない）
+    let index = this.liveShown.has(item.id) ? this.items.findLastIndex((x) => x.id === item.id) : -1;
+    if (index >= 0) this.items[index] = item;
+    else index = this.items.push(item) - 1;
+    if (fromLive) this.liveShown.add(item.id);
+    else if (this.liveShown.delete(item.id) || this.liveOpen.has(item.id)) {
+      this.liveOpen.delete(item.id);
+      this.liveMore.delete(item.id);
+    }
     const r = this.rec;
     if (meaningful(item) && (!r.lastTs || item.ts >= r.lastTs)) {
       r.lastTs = item.ts;
       r.last = { kind: item.kind, text: item.text.replace(/\s+/g, " ").slice(0, 100), from: item.from, to: item.to };
       this.env.saveSoon(this.agent);
     }
-    if (live) this.emit({ t: "item", agent: this.agent, item, index: this.items.length - 1 });
+    if (live) this.emit({ t: "item", agent: this.agent, item, index });
   }
 
   // 届いたと分かったもの（会話ファイルに出た・実行体が取り込んだ・手すきまで済んだ）を「送信中」から外す
@@ -316,6 +351,7 @@ export class Sess {
   // 実行体が変わった（定義の runtime と、会話を作った実行体が違う）。前の会話は別の道具のものなので続けず、新しい ID で始める
   private newConversation(why: string) {
     this.drop(); // 前の実行体の読み進みの控えを捨てる
+    this.liveOpen.clear(); // 前の会話の途中の行は、新しい会話に入れない
     const id = randomUUID();
     this.id = id;
     const r = this.rec;
@@ -471,10 +507,13 @@ export class Sess {
       case "transcript":
         this.catchUp();
         break;
+      case "live":
+        this.live(e.entry);
+        break;
       case "state":
         if (this.phase === "starting") this.connectedNow(); // つながったことを知らせる前に来たときも、つながったとみなす
         this.setBusy(e.busy);
-        if (!e.busy) this.idle();
+        if (!e.busy) this.liveOpen.clear(), this.idle(); // 手すき：閉じた行は書き終わっている。閉じずに残った途中の行は、次に開いたときに出さない
         break;
       case "taken": {
         if (!e.ids.length) break;
@@ -587,6 +626,7 @@ export class Sess {
     if (!silent) this.env.log(`[${this.agent}] 会話 ID が変わった: ${this.id} → ${id}`);
     const viewing = !!this.items;
     this.drop(); // 前の ID の読み進みの控えを捨てる
+    this.liveOpen.clear(); // 前の会話の途中の行は、新しい会話に入れない
     this.id = id;
     this.freshIds.add(id); // /clear などで始まった会話（使用量の累計も 0 から）
     const r = this.rec;

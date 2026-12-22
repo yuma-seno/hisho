@@ -1738,4 +1738,97 @@ describe("押すと開く全文（画面の more の道）", () => {
     expect("path" in r).toBe(false);
     expect(moreMsg("mv1", "nothing")).toMatchObject({ missing: "gone" });
   });
+
+  test("伸びている途中の行（live）は同じ ID の行をその場で置き換え、番号は変えない。押すと途中の中身、閉じた行が記録に来たら記録の中身になる", async () => {
+    const { moreMsg } = await import("../lib/web/view.ts");
+    mk("mv2");
+    const { s, q } = await start("mv2");
+    const file = transcriptIn(P.agentDir("mv2"), s.id);
+    const ts = new Date().toISOString();
+    s.ensureItems();
+    const got: { id: string; index?: number; text: string }[] = [];
+    const off = S.coreEvents.on((e) => {
+      if (e.t === "item" && e.agent === "mv2") got.push({ id: e.item.id, index: e.index, text: e.item.text });
+    });
+    try {
+      (q as any).pushEvent({ t: "live", entry: { k: "a", id: "lv-a", ts, text: "42 まで" } });
+      (q as any).pushEvent({ t: "live", entry: { k: "t", id: "lv-t", ts, tool: "exec", summary: "exec: count", input: "command: count", result: "1" } });
+      (q as any).pushEvent({ t: "live", entry: { k: "a", id: "lv-a", ts, text: "42 まで進んだ。" } });
+      (q as any).pushEvent({ t: "live", entry: { k: "t", id: "lv-t", ts, tool: "exec", summary: "exec: count", input: "command: count", result: "1\n2" } });
+      await until(() => got.length === 4, "途中の行が 4 回出る");
+      const [a1, t1, a2, t2] = got;
+      expect(a2).toMatchObject({ id: "lv-a", index: a1.index, text: "42 まで進んだ。" });
+      expect(t2).toMatchObject({ id: "lv-t", index: t1.index });
+      expect(t1.index).toBe(a1.index! + 1);
+      expect(s.items!.filter((i) => i.id === "lv-a" || i.id === "lv-t").length).toBe(2);
+      expect(moreMsg("mv2", "lv-t")).toMatchObject({ input: "command: count", result: "1\n2", live: true }); // 途中の中身の印（画面は控えない）
+      // 閉じた行が記録に書かれたら、同じ番号のまま置き換わり、中身は記録から読む
+      appendEntry(file, { k: "a", id: "lv-a", ts, text: "42 まで進んだ。（閉じた）" });
+      appendEntry(file, { k: "t", id: "lv-t", ts, tool: "exec", summary: "exec: count", input: "command: count", result: "1\n2\n180" });
+      (q as any).pushEvent({ t: "transcript" });
+      await until(() => got.length === 6, "閉じた行が出る");
+      expect(got[4]).toMatchObject({ id: "lv-a", index: a1.index, text: "42 まで進んだ。（閉じた）" });
+      expect(got[5]).toMatchObject({ id: "lv-t", index: t1.index });
+      expect(s.items!.filter((i) => i.id === "lv-a" || i.id === "lv-t").length).toBe(2);
+      expect(moreMsg("mv2", "lv-t")).toMatchObject({ result: "1\n2\n180" });
+      expect("live" in moreMsg("mv2", "lv-t")).toBe(false);
+      // 読み直し（起動し直し・画面を開き直し）でも重ならない
+      s.drop();
+      expect(s.ensureItems().filter((i) => i.id === "lv-a" || i.id === "lv-t").length).toBe(2);
+    } finally {
+      off();
+    }
+  });
+
+  test("画面を開く前に出た途中の行も、一覧を読むときに入る。記録の行どうしは同じ ID でもまとめない。道具の行は始まった時刻で並ぶ。手すきになったら残った途中の行は出さない", async () => {
+    const { moreMsg } = await import("../lib/web/view.ts");
+    mk("mv3");
+    const { s, q } = await start("mv3");
+    const file = transcriptIn(P.agentDir("mv3"), s.id);
+    const t0 = new Date(Date.now() - 60000).toISOString();
+    const t1 = new Date(Date.now() - 30000).toISOString();
+    const t2 = new Date(Date.now() - 20000).toISOString();
+    // 前の版が残した、同じ ID の文が道具をはさんで 2 行ある記録
+    appendEntry(file, { k: "a", id: "dup", ts: t0, text: "前半" });
+    appendEntry(file, { k: "t", id: "tx", ts: t0, tool: "Bash", summary: "Bash: x" });
+    appendEntry(file, { k: "a", id: "dup", ts: t0, text: "後半" });
+    s.drop();
+    expect(s.items).toBe(null);
+    // 誰も開いていない間に、道具が始まって出力が伸びる
+    (q as any).pushEvent({ t: "live", entry: { k: "t", id: "lv-b", ts: t1, tool: "exec", summary: "exec: count", input: "command: count", result: "1\n2" } });
+    await until(() => (s as any).liveOpen.has("lv-b"), "途中の行を手元に持つ");
+    const ids = () => s.ensureItems().map((i) => [i.id, i.text]);
+    expect(ids().slice(-4)).toEqual([["dup", "前半"], ["tx", "Bash: x"], ["dup", "後半"], ["lv-b", "exec: count"]]);
+    expect(moreMsg("mv3", "lv-b")).toMatchObject({ result: "1\n2" });
+    // 道具の実行中に文が閉じ、そのあと道具が閉じる（記録は 文 → 道具 の順。道具の行の時刻は始まった時刻）
+    appendEntry(file, { k: "a", id: "mid", ts: t2, text: "途中の報告" });
+    appendEntry(file, { k: "t", id: "lv-b", ts: t1, tool: "exec", summary: "exec: count", input: "command: count", result: "1\n2\n3" });
+    (q as any).pushEvent({ t: "transcript" });
+    await until(() => !(s as any).liveOpen.has("lv-b"), "閉じた行で手元の途中の行を外す");
+    s.drop();
+    expect(ids().slice(-2)).toEqual([["lv-b", "exec: count"], ["mid", "途中の報告"]]); // その場の画面と同じ順
+    // 閉じないまま手すきになった途中の行は、次に開いたときに出さない
+    (q as any).pushEvent({ t: "live", entry: { k: "a", id: "lv-c", ts: t2, text: "書きかけ" } });
+    await until(() => (s as any).liveOpen.has("lv-c"), "途中の文を手元に持つ");
+    (q as any).pushEvent({ t: "state", busy: false });
+    await until(() => !(s as any).liveOpen.has("lv-c"), "手すきで外す");
+    s.drop();
+    expect(s.ensureItems().some((i) => i.id === "lv-c")).toBe(false);
+  });
+
+  test("会話が変わったら（/clear など・作り直し）、前の会話の途中の行は新しい会話に入れない", async () => {
+    mk("mv4");
+    const { s, q } = await start("mv4");
+    const ts = new Date().toISOString();
+    (q as any).pushEvent({ t: "live", entry: { k: "t", id: "lv-old", ts, tool: "exec", summary: "exec: count", input: "command: count" } });
+    await until(() => (s as any).liveOpen.has("lv-old"), "途中の行を手元に持つ");
+    (q as any).pushEvent({ t: "sessionChanged", sessionId: "mv4-next" });
+    await until(() => s.id === "mv4-next", "会話 ID が変わる");
+    expect(s.ensureItems().some((i) => i.id === "lv-old")).toBe(false);
+    (q as any).pushEvent({ t: "live", entry: { k: "t", id: "lv-old2", ts, tool: "exec", summary: "exec: count", input: "command: count" } });
+    await until(() => (s as any).liveOpen.has("lv-old2"), "途中の行を手元に持つ（2）");
+    (s as any).newConversation("作り直し");
+    s.drop();
+    expect(s.ensureItems().some((i) => i.id === "lv-old2")).toBe(false);
+  });
 });
