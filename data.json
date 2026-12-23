@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-23T21:03:56.198Z",
+  "generatedAt": "2026-12-23T22:04:05.276Z",
   "truncated": [],
   "issues": [
     {
@@ -9623,6 +9623,28 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 491,
+      "title": "定義から無くなった draft と mark_ready_for_review の呼び出しを外す",
+      "url": "https://github.com/yuma-seno/hisho/pull/491",
+      "state": "OPEN",
+      "turnState": "open",
+      "draft": false,
+      "checks": "PENDING",
+      "labels": [],
+      "updatedAt": "2026-12-23T22:03:47Z",
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "issues": []
+    },
     {
       "number": 490,
       "title": "Take Atomaton v0.45.28 onto this tree",
