@@ -36,7 +36,8 @@ describe("config.yaml：2 段の配線", () => {
   });
 
   test("タグ付けと publish は config の 2 段だけで、workflow からは二重に動かない", () => {
-    // release.yml は宣言（package.json の版上げ PR の作成とマージ）だけをする。
+    // release.yml は宣言（package.json の版上げ PR の作成）だけをする（マージは
+    // atomaton-validate-pr の auto-merge がする）。
     // タグと Release を作るのは config.yaml の deploy（on_merge の tag、on_tag の
     // publish）だけ、が不変条件。ファイルの有無ではなく、workflow の実行コマンドが
     // 段を呼ばないことで確かめる。コメント行と、文の中で名前に触れるだけの行は
