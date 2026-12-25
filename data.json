@@ -1,19 +1,19 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:22:22.512Z",
+  "generatedAt": "2026-12-25T16:22:57.640Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "1079",
+  "runNumber": "1085",
   "truncated": [],
   "issues": [
     {
       "number": 514,
       "title": "Antigravity で裏のコマンドを動かすと終わるまでターンが閉じず、待ち受け中は書き込みを受け取れない",
       "url": "https://github.com/yuma-seno/hisho/issues/514",
-      "state": "running",
-      "subtreeState": "running",
+      "state": "needs",
+      "subtreeState": "needs",
       "labels": [
-        "atomaton/in-progress"
+        "atomaton/waiting-for-person"
       ],
       "author": {
         "login": "yuma-seno",
@@ -29,14 +29,14 @@
         "login": "yuma-seno",
         "at": "2026-12-25T16:04:53Z"
       },
-      "agent": "architect",
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-25T16:21:32Z",
+      "updatedAt": "2026-12-25T16:22:56Z",
       "prs": []
     },
     {
@@ -138,7 +138,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:21:39Z",
+          "updatedAt": "2026-12-25T16:22:23Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -195,7 +195,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:21:37Z",
+          "updatedAt": "2026-12-25T16:22:36Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -309,7 +309,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:22:09Z",
+          "updatedAt": "2026-12-25T16:22:35Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
