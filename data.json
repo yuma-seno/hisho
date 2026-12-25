@@ -1,11 +1,65 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:09:53.278Z",
+  "generatedAt": "2026-12-25T16:11:16.977Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "1071",
+  "runNumber": "1065",
   "truncated": [],
   "issues": [
+    {
+      "number": 516,
+      "title": "Codex で定義の effort が効かない（model[effort] で送って断られ、黙って捨てる）",
+      "url": "https://github.com/yuma-seno/hisho/issues/516",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:04:55Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:10:56Z",
+      "prs": [
+        {
+          "number": 519,
+          "title": "Codex の定義の effort を reasoning_effort に届ける",
+          "url": "https://github.com/yuma-seno/hisho/pull/519",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-25T16:10:53Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            516
+          ]
+        }
+      ]
+    },
     {
       "number": 517,
       "title": "Antigravity・Codex で使えない model・effort を書いても知らせず、既定で動く",
@@ -194,39 +248,6 @@
         "login": "yuma-seno",
         "at": "2026-12-25T16:07:24Z"
       },
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:08:53Z",
-      "prs": []
-    },
-    {
-      "number": 516,
-      "title": "Codex で定義の effort が効かない（model[effort] で送って断られ、黙って捨てる）",
-      "url": "https://github.com/yuma-seno/hisho/issues/516",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:55Z"
-      },
-      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
