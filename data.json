@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T15:58:46.911Z",
+  "generatedAt": "2026-12-25T16:00:20.605Z",
   "fullReadAt": "2026-12-25T15:03:36.546Z",
   "runNumber": "1063",
   "truncated": [],
@@ -29,14 +29,40 @@
         "login": "yuma-seno",
         "at": "2026-12-25T15:49:29Z"
       },
-      "agent": "architect",
+      "agent": "atomaton",
       "parent": null,
-      "children": [],
+      "children": [
+        {
+          "number": 510,
+          "title": "Antigravity・Codex にスキルを届ける根を作る（エージェントごとの .agents/skills）",
+          "url": "https://github.com/yuma-seno/hisho/issues/510",
+          "state": "open",
+          "subtreeState": "open",
+          "labels": [
+            "atomaton/sub-issue",
+            "atomaton/launched"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "parent": 509,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-25T15:59:57Z",
+          "prs": []
+        }
+      ],
       "progress": {
         "done": 0,
-        "total": 0
+        "total": 1
       },
-      "updatedAt": "2026-12-25T15:58:40Z",
+      "updatedAt": "2026-12-25T16:00:01Z",
       "prs": []
     },
     {
