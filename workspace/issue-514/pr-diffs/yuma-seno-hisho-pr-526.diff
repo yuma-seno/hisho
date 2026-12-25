@@ -52,7 +52,7 @@ index a9f5d3e1c..c74befdd6 100644
  | サブエージェント（使い捨てで動かす別の担当） | `spawn_agent` |
  | 道具に標準で付いているメッセージ送信 | `send_message`・`followup_task`（自分が起こしたサブエージェントとのやりとりに使う。常設のエージェントへは MCP ツールの `send`） |
 diff --git a/base/common/AGENTS.md b/base/common/AGENTS.md
-index 32536c06b..35afb257b 100644
+index 32536c06b..9d018bdc0 100644
 --- a/base/common/AGENTS.md
 +++ b/base/common/AGENTS.md
 @@ -6,7 +6,7 @@
@@ -71,12 +71,12 @@ index 32536c06b..35afb257b 100644
 -- 待ち受けは自分で張る。出来事が起きたら終わるコマンドを、裏で待つ処理として動かす（終わると知らせが 1 回届く。処理したら張り直す。時間が来ると切られるので、待つ時間より長い上限を付ける。上限の付け方・既定・最長は対応表）。1 行ごとに知らせが要るなら、1 行ごとに知らせる見張り（上限は対応表。切れたら張り直す）。時刻で待つ・間隔で合図を受けるのは、自分宛てのリマインド（`remind_add`。サーバーが届ける）。画面の一覧に出る説明に、何を待つかを書く（付け方は対応表）。
 -- 会話のプロセスが閉じる（手すきが続いた・サーバーを起動し直した・落ちた）と、裏の処理はまとめて止まる。そのときは「裏で動かしていた処理は消えた」と届くので、要るものを張り直す。ユーザーは画面の一覧から裏の処理を 1 つずつ止められる。止められたものは、頼まれない限り張り直さない。
 +- 待ち受けは自分で張る。出来事が起きたら終わるコマンドは、`watch_add` で動かす（会話とは別のプロセスで動き、すぐ戻る。終わるか時間切れになると知らせが 1 回届く。処理したら張り直す。上限は既定 30 分・最長 2 時間で、待つ時間より長い上限を付ける）。1 行ごとに知らせが要るなら、対応表の「1 行ごとに知らせる見張り」に従う。時刻で待つ・間隔で合図を受けるのは、自分宛てのリマインド（`remind_add`。サーバーが届ける）。画面の一覧に出る説明に、何を待つかを書く。
-+- `watch_add` の待ち受けは、ターンの中断や会話が閉じる操作（手すきが続いた・定義の変更の起こし直し）では止まらない。画面の一覧から 1 つずつ止める・全エージェント停止・エージェントをしまう操作では止まる。サーバーを起動し直したときは消えるので、「裏で動かしていた処理は消えた」と届いたら、要るものを張り直す。止められたものは、頼まれない限り張り直さない。
++- `watch_add` の待ち受けは、ターンの中断や会話が閉じる操作（手すきが続いた・定義の変更の起こし直し）では止まらない。画面の一覧から 1 つずつ止める・会話を作り直す・全エージェント停止・エージェントをしまう操作では止まる。サーバーを起動し直したときは消えるので、「裏で動かしていた処理は消えた」と届いたら、要るものを張り直す。止められたものは、頼まれない限り張り直さない。
  <!-- if:win32 -->
  - Windows では子プロセスの出力が Shift_JIS になることがある。UTF-8 を指定し、読めない文字で落ちないようにする。
  <!-- /if:win32 -->
 diff --git a/engine/lib/acp/client.ts b/engine/lib/acp/client.ts
-index 03aa7bce3..1f6eeba28 100644
+index 1d7686242..18f842e1c 100644
 --- a/engine/lib/acp/client.ts
 +++ b/engine/lib/acp/client.ts
 @@ -19,7 +19,6 @@ import type {
@@ -87,7 +87,7 @@ index 03aa7bce3..1f6eeba28 100644
  import { agentMcpServers, type McpServerStdio } from "./agent-mcp.ts";
  import { handleAcpPermission, type WriteGuard } from "./permission.ts";
  import { parseAcpTurnError, windowsFromQuotaStatus } from "./quota.ts";
-@@ -109,15 +108,11 @@ type ToolCallState = {
+@@ -110,15 +109,11 @@ type ToolCallState = {
    rawOutput?: unknown;
    termOut?: string; // 実行中に _meta.terminal_output_delta で届いた出力（codex-acp は出力をこれでしか送らない）
    termDropped?: number; // 上限を超えて termOut の先頭から捨てた字数
@@ -103,7 +103,7 @@ index 03aa7bce3..1f6eeba28 100644
  const finished = (st: { status?: string }) => st.status === "completed" || st.status === "failed";
  // 伸びている途中の行（書いている途中の文・動いている道具）を画面へ送る間合い（チャンクごとに送らず、まとめて送る）
  const LIVE_MS = 300;
-@@ -481,7 +476,7 @@ export class AcpSession implements RuntimeSession {
+@@ -490,7 +485,7 @@ export class AcpSession implements RuntimeSession {
      const inputObj = st.rawInput;
      if (SUBAGENT_TOOLS.has(short) && inputObj) return this.flushSubagentRequest(st, inputObj);
      this.appendTranscript(this.toolEntry(st));
@@ -112,7 +112,7 @@ index 03aa7bce3..1f6eeba28 100644
      this.emit({ t: "transcript" });
    }
  
-@@ -559,38 +554,15 @@ export class AcpSession implements RuntimeSession {
+@@ -568,38 +563,15 @@ export class AcpSession implements RuntimeSession {
      this.emit({ t: "state", busy: false });
    }
  
@@ -154,7 +154,7 @@ index 03aa7bce3..1f6eeba28 100644
    private onSessionUpdate(update: any, sessionId?: string) {
      if (!update || typeof update !== "object" || this.replaying) return;
      this.noteNotifyTurn(update, sessionId);
-@@ -651,7 +623,7 @@ export class AcpSession implements RuntimeSession {
+@@ -660,7 +632,7 @@ export class AcpSession implements RuntimeSession {
          if (!known) this.flushAssistant(); // 道具が始まったら、それまでの文を閉じる
          const prev = known ?? { id, name: "", ts: new Date().toISOString() };
          const delta = update._meta?.terminal_output_delta?.data;
@@ -163,7 +163,7 @@ index 03aa7bce3..1f6eeba28 100644
          const termOut = grown?.slice(-TERM_OUT_MAX) ?? prev.termOut;
          const termDropped = (prev.termDropped ?? 0) + Math.max(0, (grown?.length ?? 0) - TERM_OUT_MAX);
          const claudeName = update._meta?.claudeCode?.toolName;
-@@ -666,12 +638,9 @@ export class AcpSession implements RuntimeSession {
+@@ -675,12 +647,9 @@ export class AcpSession implements RuntimeSession {
            rawOutput: update.rawOutput ?? prev.rawOutput,
            ...(termOut !== undefined ? { termOut } : {}),
            ...(termDropped ? { termDropped } : {}),
@@ -235,7 +235,7 @@ index ad45fc527..c562eb6ba 100644
  }
  // 戻された：上に加えて、しまった時刻も外す
 diff --git a/engine/lib/app/session.ts b/engine/lib/app/session.ts
-index 63bcb109f..58312ec20 100644
+index 63bcb109f..4f2124c4a 100644
 --- a/engine/lib/app/session.ts
 +++ b/engine/lib/app/session.ts
 @@ -8,7 +8,7 @@ import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type Deli
@@ -255,6 +255,23 @@ index 63bcb109f..58312ec20 100644
  
  // ---------------- 会話をつなぐ ----------------
  
+@@ -191,6 +192,7 @@ export function rebuildSession(agent: string) {
+   const old = sessions.get(agent);
+   let carry: Delivery[] = [];
+   if (old) {
++    old.stopWatches();
+     for (const d of [...old.inflight, ...old.waiting]) old.settle(d, false); // 決着を待つもの（新着・リマインド）は新しい会話へ運ばず、持ち主が出し直す
+     carry = [...old.inflight.filter((d) => !d.taken), ...old.waiting].filter((d) => !d.volatile && (d.kind === "user" || d.kind === "peer" || d.kind === "notice"));
+     old.inflight = [];
+@@ -203,7 +205,7 @@ export function rebuildSession(agent: string) {
+   const r = rec(agent);
+   const oldId = r.id;
+   r.id = randomUUID();
+-  r.lastTs = r.last = r.defHash = r.pending = r.busy = r.tasks = undefined;
++  r.lastTs = r.last = r.defHash = r.pending = r.busy = r.tasks = r.watches = undefined;
+   save(agent);
+   const s = sessionFor(agent);
+   log(`[${agent}] 会話を作り直した（前の会話: ${oldId ?? "なし"}）`);
 diff --git a/engine/lib/app/tool-context.ts b/engine/lib/app/tool-context.ts
 index 943cff171..69881695e 100644
 --- a/engine/lib/app/tool-context.ts
@@ -279,10 +296,10 @@ index 943cff171..69881695e 100644
      notifier,
 diff --git a/engine/lib/app/watch.ts b/engine/lib/app/watch.ts
 new file mode 100644
-index 000000000..6d9dff112
+index 000000000..c4887984d
 --- /dev/null
 +++ b/engine/lib/app/watch.ts
-@@ -0,0 +1,160 @@
+@@ -0,0 +1,171 @@
 +// 裏で待つコマンド（道具 watch_add。#514）の実物。
 +// 会話のプロセスとは別のプロセスグループ（Windows は別のジョブ）と別の印（watch:<agent>:<id>）で動かす。
 +// そのため、ターンの中断・手すきの終了・定義変更の起こし直しでは止まらず、起動時の片付け（killScope）ではまとめて止まる。
@@ -338,28 +355,38 @@ index 000000000..6d9dff112
 +
 +export function watchPortFor(self: Sess, askPermission: AskPermission): WatchPort {
 +  return {
-+    async add({ command, description, timeoutSeconds }) {
++    async add({ command, description, timeoutSeconds }, signal) {
 +      const limitSec = Math.min(timeoutSeconds ?? WATCH_DEFAULT_SECONDS, WATCH_MAX_SECONDS);
 +      if (!autoApprove()) {
++        if (signal?.aborted) throw new Error("取り消されたので、待ち受けを始めなかった");
 +        const ctrl = new AbortController();
-+        const rest = JSON.stringify({ description, timeout_seconds: limitSec }, null, 1);
-+        const full = `${command}\n\n${rest}`;
-+        const ans = await askPermission(self, {
-+          kind: "tool",
-+          tool: "watch_add",
-+          input: { command, description, timeout_seconds: limitSec },
-+          description,
-+          signal: ctrl.signal,
-+          extra: {
-+            title: "watch_add",
-+            text: full.slice(0, PERM_TEXT_LIMIT),
-+            descByAgent: true,
-+            truncated: Math.max(0, full.length - PERM_TEXT_LIMIT),
-+            lines: full.split("\n").length,
-+            chars: full.length,
-+          },
-+        });
-+        if (ans.decision !== "allow") {
++        const abort = () => ctrl.abort();
++        const offStop = self.onStop(abort);
++        signal?.addEventListener("abort", abort, { once: true });
++        let ans: PermissionAnswer;
++        try {
++          const rest = JSON.stringify({ description, timeout_seconds: limitSec }, null, 1);
++          const full = `${command}\n\n${rest}`;
++          ans = await askPermission(self, {
++            kind: "tool",
++            tool: "watch_add",
++            input: { command, description, timeout_seconds: limitSec },
++            description,
++            signal: ctrl.signal,
++            extra: {
++              title: "watch_add",
++              text: full.slice(0, PERM_TEXT_LIMIT),
++              descByAgent: true,
++              truncated: Math.max(0, full.length - PERM_TEXT_LIMIT),
++              lines: full.split("\n").length,
++              chars: full.length,
++            },
++          });
++        } finally {
++          offStop();
++          signal?.removeEventListener("abort", abort);
++        }
++        if (ans.decision !== "allow" || ctrl.signal.aborted) {
 +          throw new Error(ans.message ? `許可されなかった: ${ans.message}` : "許可されなかったので、待ち受けを始めなかった");
 +        }
 +      }
@@ -397,17 +424,18 @@ index 000000000..6d9dff112
 +      child.stderr?.on("data", append);
 +
 +      const cmdShown = command.length > CMD_MAX ? `${command.slice(0, CMD_MAX)}…` : command;
-+      const finish = (head: string, killFirst = false) => {
++      const finish = (head: string) => {
 +        if (settled) return;
 +        settled = true;
 +        clearTimeout(timer);
 +        self.setWatchTask(id, null);
-+        if (killFirst) group.kill();
++        // 終了理由を問わず呼ぶ（Windows のジョブハンドルを閉じ、孫プロセスも回収する）
++        group.kill();
 +        self.deliver(serverNote(`${head}\n説明: ${description}\nコマンド: ${cmdShown}\n${formatTail(buf, dropped)}`), { kind: "notice" });
 +      };
 +
 +      const timer = setTimeout(() => {
-+        finish(`待ち受けが時間切れで止まった（上限: ${limitSec} 秒）。結果を読んで、要るなら張り直す。`, true);
++        finish(`待ち受けが時間切れで止まった（上限: ${limitSec} 秒）。結果を読んで、要るなら張り直す。`);
 +      }, limitSec * 1000);
 +      (timer as { unref?: () => void }).unref?.();
 +
@@ -492,7 +520,7 @@ index f7b88374e..07a9bc846 100644
    retiredAt?: string; // しまわれた時刻（移った先の控えにだけ書く。画面の「しまったもの」に出す。戻したら外す）
  };
 diff --git a/engine/lib/core/delivery.ts b/engine/lib/core/delivery.ts
-index bbc70ef04..74f75a50b 100644
+index 480bd9760..a7f2a75b0 100644
 --- a/engine/lib/core/delivery.ts
 +++ b/engine/lib/core/delivery.ts
 @@ -94,6 +94,7 @@ export class Sess {
@@ -503,7 +531,22 @@ index bbc70ef04..74f75a50b 100644
    private stops = new Set<() => void>(); // ターンが終わる・閉じるときに呼ぶ後片付け（app の使い捨ての子を閉じる）
  
    constructor(
-@@ -593,9 +594,9 @@ export class Sess {
+@@ -554,12 +555,14 @@ export class Sess {
+           if (!d.onSettled || !d.volatile || !d.taken || d.settled) continue;
+           this.settle(d, e.ok && !d.failed); // 失敗で ids が空（どの配送のターンか分からない）なら、取り込んだものは全部 ng
+         }
++        this.stopChildren("ターン終了");
+         break;
+     }
+   }
+ 
+   // 手すきになった：渡したものを処理し終えた
+   private idle() {
++    this.stopChildren("手すき");
+     const done = this.inflight;
+     this.inflight = [];
+     try {
+@@ -596,9 +599,9 @@ export class Sess {
      this.syncTasks();
    }
  
@@ -515,7 +558,7 @@ index bbc70ef04..74f75a50b 100644
      this.changed();
    }
  
-@@ -606,6 +607,31 @@ export class Sess {
+@@ -609,6 +612,31 @@ export class Sess {
      this.syncTasks();
    }
  
@@ -547,7 +590,7 @@ index bbc70ef04..74f75a50b 100644
    // ターンが終わる・会話が閉じるときに呼ぶ後片付けを預ける（戻り値で外せる）。app が起こした使い捨ての子を閉じるのに使う
    onStop(f: () => void): () => void {
      this.stops.add(f);
-@@ -690,6 +716,7 @@ export class Sess {
+@@ -693,6 +721,7 @@ export class Sess {
  
    // 定義がしまわれた。届け途中のもの（待っていたもの・作業の途中だったもの）を送り主に知らせてから、会話を閉じる
    retire() {
@@ -555,7 +598,7 @@ index bbc70ef04..74f75a50b 100644
      const inflight = this.inflight.splice(0);
      const list = [...inflight, ...this.waiting.splice(0)];
      this.close("定義がしまわれたので、会話を閉じた");
-@@ -712,6 +739,7 @@ export class Sess {
+@@ -715,6 +744,7 @@ export class Sess {
    // 全エージェント停止（Web 画面）でプロセスを閉じる。shutdown と同じ s.rt?.close() なので、作業の途中・届け途中は控えに残り、
    // 下の「落ちたあとの道」がそのまま走る（pauseClosed で、文面と数え方を停止に合わせる）
    closeForPause() {
@@ -563,7 +606,7 @@ index bbc70ef04..74f75a50b 100644
      if (!this.rt) return;
      this.pauseClosed = true;
      this.rt.close();
-@@ -735,7 +763,7 @@ export class Sess {
+@@ -738,7 +768,7 @@ export class Sess {
      this.countedSig = "";
      this.runtimeTasks = [];
      this.children.clear();
@@ -572,7 +615,7 @@ index bbc70ef04..74f75a50b 100644
      const r = this.rec;
      r.pid = r.busy = r.tasks = undefined;
      this.env.saveSoon(this.agent);
-@@ -772,8 +800,15 @@ export class Sess {
+@@ -775,8 +805,15 @@ export class Sess {
          .catch((e) => this.notice(`エフォートを切り替えられなかった · ${String(e).slice(0, 160)}`, "err"));
    }
  
@@ -590,22 +633,31 @@ index bbc70ef04..74f75a50b 100644
      if (!t || !this.rt?.stopTask) return;
      this.notice(`裏の処理を止めた · ${t.description || t.label}`);
 diff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts
-index 0eddfa612..536800196 100644
+index e94941f45..8d623be6c 100644
 --- a/engine/lib/core/ports.ts
 +++ b/engine/lib/core/ports.ts
-@@ -151,6 +151,11 @@ export interface ArchivePort {
+@@ -131,7 +131,7 @@ export interface ToolDef {
+   name: string;
+   description: string;
+   input: z.ZodObject<any>;
+-  handle(a: any): Promise<{ text: string; isError?: boolean }>;
++  handle(a: any, signal?: AbortSignal): Promise<{ text: string; isError?: boolean }>;
+ }
+ export type AgentRow = { name: string; label: string; purpose: string; pj: string; phase: string; busy: boolean; runtime: string };
+ // リマインド・休みの日の表（lib/remind/ops.ts が実物）。誰が呼べるか・宛先がいるかは、道具の側（core/tools.ts）が決める。不正なら投げる
+@@ -152,6 +152,11 @@ export interface ArchivePort {
    read(argv: string[]): Promise<string>; // `hisho archive read` と同じ引数。場所の前後の発言を全文で返す（道具 archive_read）
  }
  
 +// 裏で待つコマンド（道具 watch_add の実物は app/watch.ts）。会話とは別にサーバーが動かすので、中断・閉じたあとも残り、終わりと時間切れを 1 回だけ届ける
 +export interface WatchPort {
-+  add(a: { command: string; description: string; timeoutSeconds?: number }): Promise<string>;
++  add(a: { command: string; description: string; timeoutSeconds?: number }, signal?: AbortSignal): Promise<string>;
 +}
 +
  // 実行体ごとの状況（道具 runtime_status の材料）。使えるかは boot の判定口（boot/executables.ts）、利用料は使用量の控え（app/spend.ts）が実物
  export type TokenCount = { input: number; output: number; cacheRead: number; cacheWrite: number };
  export type RuntimeRow = {
-@@ -176,6 +181,7 @@ export interface ToolContext {
+@@ -177,6 +182,7 @@ export interface ToolContext {
    desk: Desk;
    workspace: string; // ワークスペースの場所（TODO の説明を置く `todos/` の親。道具がパスを写しにするときに読む）
    remind: RemindPort;
@@ -629,10 +681,10 @@ index 94c63e7bb..578dc4248 100644
      env.save(agent);
      // 会話ファイルに出ているものは届いている（途中まで処理したかもしれないので「続きをやる」を頼む）。出ていないものは本文を届け直す
 diff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts
-index de34eaa63..9b1fd4b71 100644
+index de34eaa63..559b727b8 100644
 --- a/engine/lib/core/tools.ts
 +++ b/engine/lib/core/tools.ts
-@@ -7,12 +7,15 @@ import { PJ_MAX, TURN_LABEL, TURNS, WEIGHT_LABEL, WEIGHTS } from "./desk-types.t
+@@ -7,26 +7,29 @@ import { PJ_MAX, TURN_LABEL, TURNS, WEIGHT_LABEL, WEIGHTS } from "./desk-types.t
  import { fmt, requestText } from "./desk-view.ts";
  import type { RuntimeReport, TokenCount, ToolContext, ToolDef } from "./ports.ts";
  
@@ -650,6 +702,23 @@ index de34eaa63..9b1fd4b71 100644
    (withDesk ? "秘書には、チャット（chat_*）・TODO（todo_*）・作業（task_*）の道具もある。ユーザーが見るのは TODO・作業（画面のタブ）・チャットで、会話に書いた文は見ない。ユーザーへの返事・連絡・相談はチャット（chat_post）に書く。" : "");
  
  // 道具 1 つ。f が投げたら、その文を isError で返す。入力は input で確かめてから f に渡す（SDK 側でも確かめるが、道具に依らず核で確かめる）
+-function def<S extends z.ZodRawShape>(name: string, description: string, shape: S, f: (a: z.infer<z.ZodObject<S>>) => string | Promise<string>): ToolDef {
++function def<S extends z.ZodRawShape>(name: string, description: string, shape: S, f: (a: z.infer<z.ZodObject<S>>, signal?: AbortSignal) => string | Promise<string>): ToolDef {
+   const input = z.object(shape);
+   return {
+     name,
+     description,
+     input,
+-    async handle(raw) {
++    async handle(raw, signal) {
+       const p = input.safeParse(raw);
+       if (!p.success) return { text: p.error.issues.map((i) => `${i.path.join(".") || "入力"}：${i.message}`).join(" / "), isError: true };
+       try {
+-        return { text: await f(p.data) };
++        return { text: await f(p.data, signal) };
+       } catch (e) {
+         return { text: String((e as Error)?.message ?? e), isError: true };
+       }
 @@ -55,6 +58,7 @@ export function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {
          .join("\n"),
      ),
@@ -673,7 +742,7 @@ index de34eaa63..9b1fd4b71 100644
 +        description: z.string().min(1).describe("何を待つかの短い説明（画面の一覧と終わりの知らせに出る）"),
 +        timeout_seconds: z.number().int().min(1).max(WATCH_MAX_SECONDS).optional().describe(`上限の秒数（既定 ${WATCH_DEFAULT_SECONDS} = 30 分、最長 ${WATCH_MAX_SECONDS} = 2 時間）。過ぎると止めて知らせる`),
 +      },
-+      (a) => ctx.watch.add({ command: a.command, description: a.description, timeoutSeconds: a.timeout_seconds }),
++      (a, signal) => ctx.watch.add({ command: a.command, description: a.description, timeoutSeconds: a.timeout_seconds }, signal),
 +    ),
 +  ];
 +}
@@ -681,6 +750,21 @@ index de34eaa63..9b1fd4b71 100644
  // 保存庫の検索と読み取り（全員。保存庫の設定がある PC だけ）。引数の読み取り・検索は子プロセスの hisho archive search・read（口は app/archive-search.ts）
  function archiveTools(ctx: ToolContext): ToolDef[] {
    if (!ctx.archive.available()) return [];
+diff --git a/engine/lib/mcp/endpoint.ts b/engine/lib/mcp/endpoint.ts
+index bd1a03b25..120e75c1f 100644
+--- a/engine/lib/mcp/endpoint.ts
++++ b/engine/lib/mcp/endpoint.ts
+@@ -68,8 +68,8 @@ function buildMcpServer(route: Route): McpServer {
+         description: t.description,
+         inputSchema: t.input as any,
+       },
+-      async (args: Record<string, unknown>) => {
+-        const res = await t.handle(args ?? {});
++      async (args: Record<string, unknown>, extra?: { signal?: AbortSignal }) => {
++        const res = await t.handle(args ?? {}, extra?.signal);
+         return {
+           content: [{ type: "text" as const, text: res.text }],
+           ...(res.isError ? { isError: true } : {}),
 diff --git a/engine/lib/web/view.ts b/engine/lib/web/view.ts
 index 94a9b4057..11abe42be 100644
 --- a/engine/lib/web/view.ts
@@ -896,10 +980,10 @@ index 1dd27f964..35fd98a90 100644
      const { tools, searched } = ctxOf("dev");
 diff --git a/engine/test/watch.test.ts b/engine/test/watch.test.ts
 new file mode 100644
-index 000000000..aa170ed09
+index 000000000..6e94c3487
 --- /dev/null
 +++ b/engine/test/watch.test.ts
-@@ -0,0 +1,333 @@
+@@ -0,0 +1,398 @@
 +// 裏の待ち受け（道具 watch_add。#514）の試験。エンジンが持つプロセスなので、会話の中断・閉じる操作では止まらず、終わりと時間切れを 1 回だけ届ける。
 +// 実行体の起こす口だけを偽物にし、道具は会話を起こすときに渡ったものを呼ぶ。待つコマンドは本物のプロセス
 +import "./preload.ts";
@@ -919,7 +1003,7 @@ index 000000000..aa170ed09
 +const { agentDir, ROOT } = await import("../lib/app/paths.ts");
 +const { snapshot } = await import("../lib/web/view.ts");
 +const { toolKitsFor } = await import("../lib/app/tool-kits.ts");
-+const { flush } = await import("../lib/app/record.ts");
++const { flush, rec } = await import("../lib/app/record.ts");
 +
 +const READERS = { "claude-code": claudeDefReader, antigravity: antigravityDefReader, codex: codexDefReader };
 +type Runtime = keyof typeof READERS;
@@ -1102,6 +1186,29 @@ index 000000000..aa170ed09
 +    expect(tasksOf("watch-run")).toEqual([]);
 +  });
 +
++  test("親が標準出力を閉じた孫を残して終わっても、孫まで止める", async () => {
++    const a = await agentOf("watch-reap-grand");
++    const grandScript = join(ROOT, "grand.ts");
++    const pidFile = join(ROOT, "grand.pid");
++    const parentScript = join(ROOT, "parent.ts");
++    writeFileSync(grandScript, `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); await Bun.sleep(60_000);`);
++    // 孫が自分の番号を書き終えてから親が終わる（先に終わると、書く前に group.kill() で止められる）
++    writeFileSync(
++      parentScript,
++      `import { existsSync, readFileSync } from "node:fs";
++const p = Bun.spawn([process.execPath, ${JSON.stringify(grandScript)}], { stdio: ["ignore", "ignore", "ignore"] });
++p.unref();
++while (!existsSync(${JSON.stringify(pidFile)}) || !/^\\d+$/.test(readFileSync(${JSON.stringify(pidFile)}, "utf8"))) await Bun.sleep(10);
++process.exit(0);`,
++    );
++    await a.tool("watch_add").handle({ command: `"${process.execPath}" "${parentScript}"`, description: "孫を残す見張り" });
++    await until(() => existsSync(pidFile) && /^\d+$/.test(readFileSync(pidFile, "utf8")), "孫が始まる");
++    const grandPid = Number(readFileSync(pidFile, "utf8"));
++    pids.push(grandPid);
++    await until(() => a.notices("孫を残す見張り").length, "知らせが届く");
++    await until(() => !alive(grandPid), "孫も止まる");
++  });
++
 +  test("作業中のユーザーの発言と中断でも、見張りは止まらず、発言はすぐ届く", async () => {
 +    const a = await agentOf("watch-busy");
 +    a.rt().emit({ t: "state", busy: true });
@@ -1178,6 +1285,7 @@ index 000000000..aa170ed09
 +
 +  for (const [how, stop] of [
 +    ["画面から 1 つ止める", (a: Awaited<ReturnType<typeof agentOf>>) => a.s.stopTask(tasksOf(a.name)[0].id)],
++    ["会話を作り直す", (a: Awaited<ReturnType<typeof agentOf>>) => S.rebuildSession(a.name)],
 +    ["全エージェント停止", () => void S.pauseAgents()],
 +    ["エージェントをしまう", (a: Awaited<ReturnType<typeof agentOf>>) => S.retireSession(a.name)],
 +  ] as const)
@@ -1189,6 +1297,7 @@ index 000000000..aa170ed09
 +      try {
 +        stop(a);
 +        await until(() => !alive(pid), "コマンドが止まる");
++        expect(rec(a.name).watches).toBeUndefined();
 +        S.resumeAgents(); // 停止中の届けは待ちに置かれるので、再開してから確かめる（停止していなければ何もしない）
 +        await sleep(300);
 +        expect(a.notices("止める見張り")).toEqual([]); // 止めたものは、終わりの知らせを届けない
@@ -1232,6 +1341,46 @@ index 000000000..aa170ed09
 +        S.setAutoApprove(true);
 +      }
 +    });
++
++  for (const [how, abort] of [
++    ["中断", (a: Awaited<ReturnType<typeof agentOf>>) => a.s.interrupt()],
++    ["ターン終了", (a: Awaited<ReturnType<typeof agentOf>>) => a.rt().emit({ t: "turnEnd", ok: true })],
++    ["呼び出しの取り消し", (_a: Awaited<ReturnType<typeof agentOf>>, ctrl: AbortController) => ctrl.abort()],
++  ] as const)
++    test(`許可待ち中に${how}が起きると、カードが消えて始めない`, async () => {
++      S.setAutoApprove(false);
++      try {
++        const a = await agentOf(`watch-perm-abort-${++seq}`);
++        const w = waitCommand();
++        const ctrl = new AbortController();
++        const call = a.tool("watch_add").handle({ command: w.command, description: "取り消される見張り" }, ctrl.signal);
++        const c = await card(a.name);
++        abort(a, ctrl);
++        const r = await call;
++        expect(r.isError).toBe(true);
++        expect([...S.pending.values()].some((p) => p.id === c.id)).toBe(false);
++        await sleep(200);
++        expect(w.ran()).toBe(false);
++      } finally {
++        S.setAutoApprove(true);
++      }
++    });
++
++  test("すでに取消済みの呼び出しでは、カードを出さずに断る", async () => {
++    S.setAutoApprove(false);
++    try {
++      const a = await agentOf("watch-perm-preaborted");
++      const w = waitCommand();
++      const ctrl = new AbortController();
++      ctrl.abort();
++      const r = await a.tool("watch_add").handle({ command: w.command, description: "既に取消済み" }, ctrl.signal);
++      expect(r.isError).toBe(true);
++      expect([...S.pending.values()].some((p) => p.sess.agent === a.name)).toBe(false);
++      expect(w.ran()).toBe(false);
++    } finally {
++      S.setAutoApprove(true);
++    }
++  });
 +});
 diff --git a/tools/github-watch/skills/github-watch/SKILL.md b/tools/github-watch/skills/github-watch/SKILL.md
 index ef06bbac1..3b66e488c 100644
