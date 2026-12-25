@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T22:36:27.517Z",
+  "generatedAt": "2026-12-25T22:42:13.743Z",
   "fullReadAt": "2026-12-25T22:04:37.244Z",
-  "runNumber": "342",
+  "runNumber": "1146",
   "truncated": [],
   "issues": [
     {
@@ -43,11 +43,13 @@
           "title": "Codex の読み替えの表のエフォート値を #519 に合わせる（#530）",
           "url": "https://github.com/yuma-seno/hisho/pull/534",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "NONE",
-          "labels": [],
-          "updatedAt": "2026-12-25T22:36:06Z",
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-25T22:42:08Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
