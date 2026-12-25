@@ -11,7 +11,8 @@ export const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 export const MODEL_RE = /^[A-Za-z0-9._-]{1,80}$/;
 
 const modelOf = (v: unknown) => (typeof v === "string" && MODEL_RE.test(v.trim()) ? v.trim() : undefined);
-const effortOf = (v: unknown) => (typeof v === "string" && EFFORTS.includes(v.trim().toLowerCase()) ? v.trim().toLowerCase() : undefined);
+// 使える値はモデルで変わるので、ここでは形だけ見る。使えない値は実行体が断り、会話に知らせが出る
+const effortOf = (v: unknown) => (typeof v === "string" && MODEL_RE.test(v.trim()) ? v.trim().toLowerCase() : undefined);
 // --dangerously-skip-permissions を渡すか。既定（書かなければ）は渡さない
 const skipOf = (v: unknown): boolean => v === true;
 const configOf = (skip: boolean): AntigravityConfig => (skip ? { skipPermissions: true } : {});

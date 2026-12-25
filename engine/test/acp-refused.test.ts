@@ -19,12 +19,12 @@ const spec = (over: Partial<LaunchSpec>): LaunchSpec => ({
 });
 
 // 使える値の一覧を configOptions で返し、それ以外の値の指定は断る実行体。effortId は effort の指定の名前
-function refusing(effortId: string, efforts: string[]) {
+function refusing(effortId: string, efforts: string[], listed = true) {
   const values: Record<string, string[]> = { model: ["m-1", "m-2"], [effortId]: efforts };
   const configOptions = [
     { id: "model", category: "model", type: "select", name: "Model", currentValue: "m-1", options: values.model.map((value) => ({ value, name: value })) },
     { id: effortId, category: "thought_level", type: "select", name: "Effort", currentValue: efforts[0], options: efforts.map((value) => ({ value, name: value })) },
-  ];
+  ].filter(() => listed);
   return new AgentApp()
     .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
     .onRequest("session/new", () => ({ sessionId: "s-1", configOptions }) as any)
@@ -67,6 +67,18 @@ describe("使えない model・effort の知らせ", () => {
 
   test("Codex：使えない model を知らせる", async () => {
     expect(await notices(codex(), { model: "opus" })).toEqual(["定義の model「opus」は使えない値なので既定で動いている（使える値：m-1・m-2）"]);
+  });
+
+  test("Codex：effort だけが使えないときも知らせる", async () => {
+    const got = await notices(codex(), { effort: "max" });
+    expect(got).toHaveLength(1);
+    expect(got[0]).toContain("effort「max」");
+    expect(got[0]).toContain("使える値：low・high");
+  });
+
+  test("実行体が値の一覧を返さなければ、使える値の部分を省く", async () => {
+    const d = antigravityDriver({ homes: () => [], os, find: () => ({ ok: true, path: "/usr/bin/agy" }), transport: transport(refusing("thought_level", ["low"], false)) });
+    expect(await notices(d, { model: "opus" })).toEqual(["定義の model「opus」は使えない値なので既定で動いている"]);
   });
 
   test("定義の読みは、知らない effort の値を捨てずに実行体へ渡す（断られれば知らせになる）", () => {

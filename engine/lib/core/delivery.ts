@@ -523,6 +523,9 @@ export class Sess {
         this.persist();
         break;
       }
+      case "notice":
+        this.notice(e.text, "warn");
+        break;
       case "model":
         if (e.model !== this.model) (this.model = e.model), this.changed();
         break;
