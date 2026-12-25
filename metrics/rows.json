@@ -37697,25 +37697,32 @@
     {
       "path": "sessions/issue-514/reviewer.json",
       "agent": "reviewer",
-      "messages": 72,
-      "calls": 33,
-      "failed": 0,
+      "messages": 132,
+      "calls": 56,
+      "failed": 2,
       "refused": 0,
       "skills": [
-        "object-design"
+        "object-design",
+        "testing",
+        "japanese"
       ],
       "reported": true,
       "tools": {
-        "grep": 7,
-        "get_job_log": 3,
-        "read": 12,
-        "get_pr_diff": 1,
-        "get_pr": 1,
-        "check_merge_readiness": 3,
+        "grep": 8,
+        "get_job_log": 5,
+        "read": 20,
+        "get_pr_diff": 2,
+        "get_pr": 2,
+        "check_merge_readiness": 4,
         "list_workflow_runs": 2,
         "get_check_runs": 2,
-        "get_workflow_run": 1,
-        "load_skill": 1
+        "get_workflow_run": 2,
+        "load_skill": 3,
+        "get_issue_comments": 2,
+        "get_pr_reviews": 1,
+        "get_branch": 1,
+        "list_pr_review_comments": 1,
+        "list": 1
       },
       "acts": {},
       "runs": [
@@ -37765,6 +37772,34 @@
               "get_pr_diff": 1,
               "get_workflow_run": 1,
               "list_workflow_runs": 2
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-25T17:21:15Z",
+          "ended": "2026-12-25T17:24:19Z",
+          "seconds": 184,
+          "ended_because": "completed",
+          "messages": 132,
+          "compactions": 0,
+          "iterations": 11,
+          "server_calls": {
+            "files_readonly": {
+              "grep": 1,
+              "list": 1,
+              "read": 8
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_branch": 1,
+              "get_issue_comments": 2,
+              "get_job_log": 2,
+              "get_pr": 1,
+              "get_pr_diff": 1,
+              "get_pr_reviews": 1,
+              "get_workflow_run": 1,
+              "list_pr_review_comments": 1
             }
           },
           "loop_recoveries": 0
