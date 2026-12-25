@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:27:42.899Z",
+  "generatedAt": "2026-12-25T16:27:49.016Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "1092",
+  "runNumber": "1093",
   "truncated": [],
   "issues": [
     {
@@ -62,7 +62,6 @@
         "login": "yuma-seno",
         "at": "2026-12-25T15:49:29Z"
       },
-      "agent": "atomaton",
       "parent": null,
       "children": [
         {
@@ -118,8 +117,29 @@
         "done": 1,
         "total": 1
       },
-      "updatedAt": "2026-12-25T16:26:45Z",
-      "prs": []
+      "updatedAt": "2026-12-25T16:27:44Z",
+      "prs": [
+        {
+          "number": 525,
+          "title": "Antigravity・Codex にエージェントごとのスキルの根を渡す（#509）",
+          "url": "https://github.com/yuma-seno/hisho/pull/525",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-25T16:27:43Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            509
+          ]
+        }
+      ]
     },
     {
       "number": 511,
