@@ -1,11 +1,43 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:06:17.245Z",
+  "generatedAt": "2026-12-25T16:06:20.959Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "318",
+  "runNumber": "317",
   "truncated": [],
   "issues": [
+    {
+      "number": 513,
+      "title": "Codex で裏のコマンドが終わっても会話に知らせが届かず、待ち受けが働かない",
+      "url": "https://github.com/yuma-seno/hisho/issues/513",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:04:52Z"
+      },
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:06:18Z",
+      "prs": []
+    },
     {
       "number": 514,
       "title": "Antigravity で裏のコマンドを動かすと終わるまでターンが閉じず、待ち受け中は書き込みを受け取れない",
@@ -214,36 +246,6 @@
         "total": 1
       },
       "updatedAt": "2026-12-25T16:00:01Z",
-      "prs": []
-    },
-    {
-      "number": 513,
-      "title": "Codex で裏のコマンドが終わっても会話に知らせが届かず、待ち受けが働かない",
-      "url": "https://github.com/yuma-seno/hisho/issues/513",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:52Z"
-      },
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:06:09Z",
       "prs": []
     },
     {
