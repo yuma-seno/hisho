@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T22:42:13.743Z",
+  "generatedAt": "2026-12-25T22:45:49.817Z",
   "fullReadAt": "2026-12-25T22:04:37.244Z",
   "runNumber": "1146",
   "truncated": [],
@@ -36,26 +36,25 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-25T22:36:09Z",
+      "updatedAt": "2026-12-25T22:44:47Z",
       "prs": [
         {
           "number": 534,
           "title": "Codex の読み替えの表のエフォート値を #519 に合わせる（#530）",
           "url": "https://github.com/yuma-seno/hisho/pull/534",
-          "state": "OPEN",
-          "turnState": "running",
+          "state": "MERGED",
+          "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2026-12-25T22:42:08Z",
+          "labels": [],
+          "updatedAt": "2026-12-25T22:45:44Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "reviewer",
           "issues": [
             530
           ]
@@ -11062,6 +11061,24 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 535,
+      "title": "Take Atomaton v0.45.46 onto this tree",
+      "url": "https://github.com/yuma-seno/hisho/pull/535",
+      "state": "OPEN",
+      "turnState": "open",
+      "draft": false,
+      "checks": "PENDING",
+      "labels": [],
+      "updatedAt": "2026-12-25T22:43:22Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "issues": []
+    },
     {
       "number": 531,
       "title": "reviewer 定義の behind の扱いをマージ待ち行列に合わせる",
