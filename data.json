@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:31:06.346Z",
+  "generatedAt": "2026-12-25T16:31:27.216Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "1097",
+  "runNumber": "1098",
   "truncated": [],
   "issues": [
     {
@@ -69,7 +69,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-25T16:30:16Z",
+      "updatedAt": "2026-12-25T16:31:11Z",
       "prs": [
         {
           "number": 520,
@@ -184,13 +184,21 @@
           "draft": false,
           "checks": "PENDING",
           "labels": [],
-          "updatedAt": "2026-12-25T16:27:59Z",
+          "updatedAt": "2026-12-25T16:31:13Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
-          "commenters": [],
-          "lastHumanComment": null,
+          "commenters": [
+            {
+              "login": "yuma-seno",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+            }
+          ],
+          "lastHumanComment": {
+            "login": "yuma-seno",
+            "at": "2026-12-25T16:31:13Z"
+          },
           "issues": [
             509
           ]
@@ -354,7 +362,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:30:39Z",
+          "updatedAt": "2026-12-25T16:31:11Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
