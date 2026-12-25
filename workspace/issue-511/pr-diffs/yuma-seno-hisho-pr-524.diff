@@ -1,0 +1,255 @@
+diff --git a/base/antigravity/antigravity.md b/base/antigravity/antigravity.md
+new file mode 100644
+index 00000000..b3d120f6
+--- /dev/null
++++ b/base/antigravity/antigravity.md
+@@ -0,0 +1,27 @@
++# Antigravity での読み替え
++
++上の決まり（ワークスペース共通の決まり）は、道具に依らない言葉で書いてある。決まりが言う「対応表」はこの表で、Antigravity では次のように読み替える。数字や上限など動きを決める細かい点は、この表が正本。
++
++| 決まりの言葉 | Antigravity での姿 |
++|---|---|
++| 裏で待つ処理（待ち受け） | `run_command`。`WaitMsBeforeAsync`（ミリ秒。最長 10000）は、裏へ回すまで結果を待つ時間で、打ち切りの上限ではない。それを過ぎても動いていれば裏の処理（タスク）になり、終わると知らせが届く（自分で繰り返し見に行かない）。時間で切る指定は無いので、待つ時間の上限はコマンドの側に付ける。状態を見る・止めるのは `manage_task` |
++| 手すきのあいだの待ち受け | 裏の処理があっても、手すきが 10 分続くと会話ごと閉じて止まることがある（「裏で動かしていた処理は消えた」も届かないことがある）。10 分より長く待つときは、自分宛てのリマインド（`remind_add`） |
++| 画面の一覧に出る説明 | 付ける指定は無い（裏の処理が画面の一覧に出るとは限らない）。何を待っているかは `work/` に書く |
++| 1 行ごとに知らせる見張り | 無い。出来事が起きたら終わるコマンドにして、知らせを受けるたびに張り直す |
++| ユーザーに選択肢を出して聞く道具 | 使わない（文で聞く） |
++| サブエージェント（使い捨てで動かす別の担当） | `invoke_subagent` |
++| 道具に標準で付いているメッセージ送信 | `send_message`（自分が起こしたサブエージェントとのやりとりに使う。常設のエージェントへは MCP ツールの `send`） |
++| ファイルを読む道具 | `view_file` |
++| 会話の指示の末尾 | この指示の末尾 |
++| 自動で要約する | Antigravity の自動の要約（会話が長くなったときに働く） |
++| 道具の設定フォルダ | `.agents/` |
++| 入口のファイル | 無い。決まりの本文とこの表は、この指示に入っている（`CLAUDE.md` は自動では読み込まれない） |
++| 使う道具のつなぎの設定ファイル | `.agents/mcp_config.json` |
++| そのエージェントにだけ効く設定・スキル | 自動では読み込まれない。スキルは、自分のフォルダの `skills/<名前>/SKILL.md` を自分で読む |
++| 導入の手順・受信の部品・書き方・レビューとテスト・情報源・資料づくり・見直し・エージェント・知識のスキル | `onboarding`・`receivers`・`writing`・`review-and-test`・`sources`・`deck-making`・`checkups`・`agents`・`knowledge`。読み込む道具に出ていなければ、下の「エンジンのスキルの場所」の `SKILL.md` を読む |
++| 組み込みのスキルへの書き足し | ワークスペースの `skills-add/<プラグイン名>/<スキル名>/before.md`・`after.md`（起動のたびに組み込みのスキルと合成して `.hisho/plugins/` に書き出す） |
++| 秘書の手順（直しから立てたスキル）の置き場所 | `agents/secretary/skills/<名前>/SKILL.md` |
++| 推敲のプラグイン yomiyasu | Claude Code 用なので、この実行体には無いものとして扱う |
++| 道具を探して読み込む道具 | 無い（使える道具は最初から出ている） |
++| Microsoft 365 の道具 | 決まった道具は無い。つながっていれば、その名前の道具を使う |
++| モデル・エフォートの名前 | `gemini-…` などのモデル ID。エフォートは `low`・`medium`・`high`・`xhigh`・`max` |
+diff --git a/base/codex/codex.md b/base/codex/codex.md
+new file mode 100644
+index 00000000..5a70d1a9
+--- /dev/null
++++ b/base/codex/codex.md
+@@ -0,0 +1,27 @@
++# Codex での読み替え
++
++上の決まり（ワークスペース共通の決まり）は、道具に依らない言葉で書いてある。決まりが言う「対応表」はこの表で、Codex では次のように読み替える。数字や上限など動きを決める細かい点は、この表が正本。
++
++| 決まりの言葉 | Codex での姿 |
++|---|---|
++| 裏で待つ処理（待ち受け） | `exec_command`。`yield_time_ms`（ミリ秒。既定 10000、250〜30000）を過ぎても動いていれば、セッション ID が返って裏で動き続ける。終わりは、`write_stdin` を空の入力で呼んで待つ（1 回の待ちは 5000〜300000 ミリ秒。終わっていなければもう一度呼ぶ）。終わっても自分からは知らせが届かないものとして扱う |
++| 手すきのあいだの待ち受け | 裏の処理があっても、手すきが 10 分続くと会話ごと閉じて止まることがある（「裏で動かしていた処理は消えた」も届かないことがある）。ターンを終えて待つときは、自分宛てのリマインド（`remind_add`） |
++| 画面の一覧に出る説明 | 付ける指定は無い（裏の処理が画面の一覧に出るとは限らない）。何を待っているかは `work/` に書く |
++| 1 行ごとに知らせる見張り | 無い。`write_stdin` の空の呼び出しで、出てきた分を読む |
++| ユーザーに選択肢を出して聞く道具 | 使わない（文で聞く） |
++| サブエージェント（使い捨てで動かす別の担当） | `spawn_agent` |
++| 道具に標準で付いているメッセージ送信 | `send_message`・`followup_task`（自分が起こしたサブエージェントとのやりとりに使う。常設のエージェントへは MCP ツールの `send`） |
++| ファイルを読む道具 | シェル（`exec_command`）で読む。画像は `view_image` |
++| 会話の指示の末尾 | この指示の末尾 |
++| 自動で要約する | Codex の自動の要約（会話が長くなったときに働く） |
++| 道具の設定フォルダ | `.codex/` |
++| 入口のファイル | 無い。決まりの本文とこの表は、この指示に入っている（`CLAUDE.md` は自動では読み込まれない） |
++| 使う道具のつなぎの設定ファイル | `~/.codex/config.toml` の `mcp_servers` |
++| そのエージェントにだけ効く設定・スキル | 自動では読み込まれない。スキルは、自分のフォルダの `skills/<名前>/SKILL.md` を自分で読む |
++| 導入の手順・受信の部品・書き方・レビューとテスト・情報源・資料づくり・見直し・エージェント・知識のスキル | `onboarding`・`receivers`・`writing`・`review-and-test`・`sources`・`deck-making`・`checkups`・`agents`・`knowledge`。一覧に出ていなければ、下の「エンジンのスキルの場所」の `SKILL.md` を読む |
++| 組み込みのスキルへの書き足し | ワークスペースの `skills-add/<プラグイン名>/<スキル名>/before.md`・`after.md`（起動のたびに組み込みのスキルと合成して `.hisho/plugins/` に書き出す） |
++| 秘書の手順（直しから立てたスキル）の置き場所 | `agents/secretary/skills/<名前>/SKILL.md` |
++| 推敲のプラグイン yomiyasu | Claude Code 用なので、この実行体には無いものとして扱う |
++| 道具を探して読み込む道具 | 無い（使える道具は最初から出ている） |
++| Microsoft 365 の道具 | 決まった道具は無い。つながっていれば、その名前の道具を使う |
++| モデル・エフォートの名前 | `gpt-…` などのモデル ID。エフォートは `minimal`・`low`・`medium`・`high` |
+diff --git a/docs/dev/design.md b/docs/dev/design.md
+index 728c2b59..6e39482d 100644
+--- a/docs/dev/design.md
++++ b/docs/dev/design.md
+@@ -31,7 +31,7 @@
+ ```
+ 
+ - ワークスペースの中にエンジンのコードは置かない（`receivers\.core` はエンジンへのジャンクションで、中身は版のフォルダ）。作り直しても `data\` は消えない。
+-- 作業フォルダは全員ワークスペースのルート。共通の `CLAUDE.md`（`@.hisho/AGENTS.md` で本文を、`@.hisho/claude-code.md` で対応表を取り込む）・`.claude\`・`.mcp.json` はプロジェクトとして読まれる。以上は Claude Code を使うときの読まれ方で、codex・agy の読み方は 3 章の「Antigravity・Codex の道具と `skipPermissions`」にある。ワークスペースは、Claude Code で一度「信頼」しておく（しないと `.claude\settings.json` の許可が無視される）。
++- 作業フォルダは全員ワークスペースのルート。共通の `CLAUDE.md`（`@.hisho/AGENTS.md` で本文を、`@.hisho/claude-code.md` で対応表を取り込む）・`.claude\`・`.mcp.json` はプロジェクトとして読まれる。以上は Claude Code を使うときの読まれ方で、codex・agy の読み方は 3 章の「Antigravity・Codex の道具と `skipPermissions`」にある。ワークスペースは、Claude Code で一度「信頼」しておく（しないと `.claude\settings.json` の許可が無視される）。 Antigravity・Codex は `CLAUDE.md` を読まないので、決まりの本文（`base/common/AGENTS.md`）と実行体ごとの読み替えの表（`base/antigravity/`・`base/codex/`）は、エンジンが会話の指示に入れる。
+ - エージェントのフォルダには `.claude`・`CLAUDE.md`・`AGENTS.md`（決まりの本文）を置かない。Claude Code は、触ったファイルのあるフォルダの `.claude`（スキル）と `CLAUDE.md` を自動で拾うため、秘書がエージェントのフォルダを触ると、そのエージェントのスキル・きまりが秘書に混ざる。エージェントごとの設定・スキルは、エンジンがそのエージェントにだけ渡す（3 章）。
+ - エージェント名は `^[a-z][a-z0-9-]*$`。`_` で始まるフォルダは読まない。
+ 
+diff --git a/engine/lib/app/session.ts b/engine/lib/app/session.ts
+index 315d79f4..28b4332e 100644
+--- a/engine/lib/app/session.ts
++++ b/engine/lib/app/session.ts
+@@ -52,10 +52,16 @@ export const defNoticeText = (name: string) => {
+   return serverNote(`定義が変わった（${defRel(name)}${base ? `・共通の本文 ${base}` : ""}）。読み直して、これからはその内容に従う。`);
+ };
+ 
++// CLAUDE.md を読まない実行体に指示で届ける決まりと読み替えの表（base/ を読む boot が差し込む）
++let runtimeRules: (runtime: string, isSecretary: boolean) => string = () => "";
++export const setRuntimeRules = (read: typeof runtimeRules) => void (runtimeRules = read);
++
+ // エージェントの指示と、この会話のこと。会話の最初に 1 度だけ記録される（会話が要約されると、そのときの内容で作り直される）
+ function appendFor(s: Sess, def: Agent) {
+   const home = agentRel(s.agent);
+-  const lines = [`# あなたの役目: ${def.label}（エージェント名 ${s.agent}）`, "", def.body, "", "# この会話", ""];
++  // 決まりは先頭に置く：役目と「この会話」が指示の末尾にあることを、決まりの本文が前提にしている
++  const rules = runtimeRules(def.runtime ?? DEFAULT_RUNTIME, s.agent === SECRETARY);
++  const lines = [...(rules ? [rules] : []), `# あなたの役目: ${def.label}（エージェント名 ${s.agent}）`, "", def.body, "", "# この会話", ""];
+   lines.push(`- あなたのフォルダ: ${home}/（定義は agent.md。今の仕事の続きは ${home}/work/、仕事で覚えたことは ${home}/memory/ に置く）`);
+   lines.push(`- 起動のとき・要約のあとに読むメモリは、shared/memory/user.md と ${home}/memory/MEMORY.md の 2 つだけ。ほかのメモ（shared/memory/ の people/・projects/・companies/、MEMORY.md から分けたファイル）は、要るときに読む。`);
+   if (s.agent === SECRETARY) lines.push("- あなたは秘書。チャット・TODO・作業（chat_*・todo_*・task_* の道具）を扱い、ユーザーの直しは 1 行にしてメモ係に送る（メモ係が shared/memory/ を書く）。");
+diff --git a/engine/lib/boot/base.ts b/engine/lib/boot/base.ts
+index 830084a5..d505b079 100644
+--- a/engine/lib/boot/base.ts
++++ b/engine/lib/boot/base.ts
+@@ -5,7 +5,8 @@
+ // 中身が同じなら書かない。書くときは tmp に書いてから rename（読んでいる最中のものが半端にならない）
+ import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+ import { dirname, join } from "node:path";
+-import { baseText } from "./assets.ts";
++import { ENGINE_SKILL_PLUGINS, engineSkillKits, skillRoot } from "../app/tool-kits.ts";
++import { baseOpenPath, baseText } from "./assets.ts";
+ import type { SectionContext } from "../core/sections.ts";
+ 
+ export const BASE_NOTE = "<!-- このファイルは hisho が起動のたびに上書きする。直さない。書き足しはワークスペースの入口のファイル（CLAUDE.md）へ -->";
+@@ -18,6 +19,19 @@ export const BASE_WRITES: { to: string; src: string }[] = [
+ ];
+ export const baseFiles = (ctx?: SectionContext): BaseFile[] => BASE_WRITES.map((w) => ({ to: w.to, text: baseText(w.src, ctx) }));
+ 
++// CLAUDE.md を読まない実行体には、.hisho/ のファイルは届かないので、同じ元から会話の指示に入れる（claude-code は空）。
++// 根に入口のファイルを置く形にしないのは、実行体がそれを読むことに依るため。
++const IN_INSTRUCTIONS = ["antigravity", "codex"];
++export function runtimeRules(runtime: string, isSecretary: boolean): string {
++  if (!IN_INSTRUCTIONS.includes(runtime)) return "";
++  // 指示は会話に残り続けるので、版のフォルダのパスは渡さない（更新で消える）
++  const skills = engineSkillKits(isSecretary).map(({ id, root }) => {
++    const stable = root === skillRoot(id) ? baseOpenPath(`claude-code/plugins/${id}`) : root;
++    return `- ${id === ENGINE_SKILL_PLUGINS.all ? "全員" : "秘書"}: ${join(stable, "skills")}/<名前>/SKILL.md`;
++  });
++  return [baseText("common/AGENTS.md"), baseText(`${runtime}/${runtime}.md`), "## エンジンのスキルの場所", "", ...skills, ""].join("\n");
++}
++
+ // 書いたものの相対パスを返す（同じ中身で書かなかったものは入らない）
+ export function writeBase(ws: string, files: BaseFile[] = baseFiles()): string[] {
+   const written: string[] = [];
+diff --git a/engine/lib/boot/wire.ts b/engine/lib/boot/wire.ts
+index ddb04fb0..f084fc8c 100644
+--- a/engine/lib/boot/wire.ts
++++ b/engine/lib/boot/wire.ts
+@@ -13,7 +13,7 @@ import { broadcast, changed } from "../web/hub.ts";
+ import { setSecretaryBase } from "../app/agents.ts";
+ import { setExecutableFinder } from "../app/runtime-status.ts";
+ import { AGENTS_DIR } from "../app/paths.ts";
+-import { coreEvents, registerDriver } from "../app/session.ts";
++import { coreEvents, registerDriver, setRuntimeRules } from "../app/session.ts";
+ import { log } from "../core/util.ts";
+ import { quotaHome } from "../os/app-home.ts";
+ import { createMcpEndpoint } from "../mcp/endpoint.ts";
+@@ -21,6 +21,7 @@ import { bridge } from "../web/bridge.ts";
+ import { findExecutables } from "./executables.ts";
+ import { processHost } from "./os-host.ts";
+ import { baseOpenPath, baseText } from "./assets.ts";
++import { runtimeRules } from "./base.ts";
+ 
+ const claude = claudeDir();
+ 
+@@ -46,4 +47,5 @@ for (const id of ["claude-code", "antigravity", "codex"]) processHost.group(`quo
+ 
+ bridge(coreEvents, { broadcast, changed });
+ setSecretaryBase(() => baseText("common/secretary.md"), baseOpenPath("common/secretary.md"));
++setRuntimeRules(runtimeRules);
+ setExecutableFinder(() => findExecutables());
+diff --git a/engine/test/runtime-rules.test.ts b/engine/test/runtime-rules.test.ts
+new file mode 100644
+index 00000000..e2f0c06c
+--- /dev/null
++++ b/engine/test/runtime-rules.test.ts
+@@ -0,0 +1,87 @@
++// 会話の指示に入る共通の決まりと読み替えの表。CLAUDE.md を読まない実行体（Antigravity・Codex）には、指示そのものに入っていないと届かない。
++// 実行体の起こす口（start）だけを差し替えて、起こすときに渡る指示を見る。つなぎ（boot/wire.ts）・定義・base/ は本物
++import "./preload.ts";
++import { afterAll, describe, expect, test } from "bun:test";
++import { mkdirSync, rmSync, writeFileSync } from "node:fs";
++import { join } from "node:path";
++import { claudeDefReader } from "../lib/adapters/claude-code/definition.ts";
++import { antigravityDefReader } from "../lib/adapters/antigravity/definition.ts";
++import { codexDefReader } from "../lib/adapters/codex/definition.ts";
++import type { LaunchSpec, RuntimeDriver } from "../lib/core/ports.ts";
++
++await import("../lib/boot/wire.ts");
++const S = await import("../lib/app/session.ts");
++const A = await import("../lib/app/agents.ts");
++const { baseText } = await import("../lib/boot/assets.ts");
++const { agentDir } = await import("../lib/app/paths.ts");
++
++const READERS = { "claude-code": claudeDefReader, antigravity: antigravityDefReader, codex: codexDefReader };
++const started = new Map<string, LaunchSpec>();
++const real = new Map<string, RuntimeDriver>();
++const names: string[] = [];
++
++for (const [id, reader] of Object.entries(READERS)) {
++  const d = S.driverOf(id)!;
++  real.set(id, d);
++  const fake: RuntimeDriver = Object.assign(Object.create(d), {
++    preflight: () => ({ ok: true }),
++    hasConversation: () => false,
++    readTranscript: () => ({ items: [], next: "" }),
++    start: (spec: LaunchSpec) => {
++      started.set(spec.agent, spec);
++      return { events: (async function* () { await new Promise(() => {}); })(), send() {}, close() {}, setMode() {}, interrupt() {}, stopTask() {} };
++    },
++  });
++  S.registerDriver(fake, reader);
++}
++
++afterAll(() => {
++  for (const n of names) {
++    S.sessions.get(n)?.close();
++    S.sessions.delete(n);
++    rmSync(agentDir(n), { recursive: true, force: true });
++  }
++  for (const [id, d] of real) S.registerDriver(d, READERS[id as keyof typeof READERS]);
++});
++
++// その実行体のエージェントに 1 通届けて、起こすときに渡った指示を返す
++async function instructionsOf(runtime: string): Promise<string> {
++  const name = `rules-${runtime}`;
++  names.push(name);
++  mkdirSync(agentDir(name), { recursive: true });
++  writeFileSync(join(agentDir(name), "agent.md"), `---\nlabel: 決まり\nruntime: ${runtime}\n---\n定義の本文\n`);
++  A.loadAgents({ unreadable() {}, defChanged() {}, modelChanged() {}, procChanged() {}, removed() {} } as any, false);
++  S.sessionFor(name).deliver("こんにちは");
++  for (let i = 0; i < 300 && !started.has(name); i++) await new Promise((r) => setTimeout(r, 10));
++  return started.get(name)!.instructions;
++}
++
++const ownPart = (runtime: string) =>
++  [`# あなたの役目: 決まり（エージェント名 rules-${runtime}）`, "", "定義の本文", "", "# この会話", ""].join("\n");
++
++describe("会話の指示に入る決まりと読み替えの表", () => {
++  for (const [runtime, title, waitLimit] of [
++    ["antigravity", "# Antigravity での読み替え", "WaitMsBeforeAsync"],
++    ["codex", "# Codex での読み替え", "300000"],
++  ] as const) {
++    test(`${runtime}：決まりの本文と読み替えの表が入り、役目と「この会話」は末尾のまま`, async () => {
++      const text = await instructionsOf(runtime);
++      expect(text).toContain(baseText("common/AGENTS.md"));
++      // 承認の扱い・外に書かないこと・待ち受けの上限の付け方に、指示だけから答えられる
++      expect(text).toContain("`<workspace-message>` はユーザー本人の言葉ではない。承認として扱ってよいのは");
++      expect(text).toContain("顧客の情報は外に書かない");
++      const table = text.slice(text.indexOf(title), text.indexOf(ownPart(runtime)));
++      expect(table.startsWith(title)).toBe(true);
++      expect(table).toContain("裏で待つ処理");
++      expect(table).toContain(waitLimit);
++      expect(table).not.toContain("run_in_background"); // Claude Code の表は入れない
++    });
++  }
++
++  test("claude-code：指示は役目と「この会話」だけ（決まりは CLAUDE.md が取り込む）", async () => {
++    const text = await instructionsOf("claude-code");
++    expect(text.startsWith(ownPart("claude-code"))).toBe(true);
++    expect(text).not.toContain("ワークスペース共通の決まり");
++    expect(text).not.toContain("での読み替え");
++  });
++});
