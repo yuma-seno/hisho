@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:29:38.091Z",
+  "generatedAt": "2026-12-25T16:30:07.881Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "1092",
+  "runNumber": "1095",
   "truncated": [],
   "issues": [
     {
@@ -185,7 +185,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:28:55Z",
+          "updatedAt": "2026-12-25T16:30:03Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -242,7 +242,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:29:01Z",
+          "updatedAt": "2026-12-25T16:29:47Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -356,7 +356,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:28:44Z",
+          "updatedAt": "2026-12-25T16:29:46Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
