@@ -166,6 +166,16 @@ describe("核の配達（偽の実行体）", () => {
     expect(a.recs.a1.pending).toBeUndefined();
   });
 
+  test("実行体の知らせは、会話に警告の知らせとして出る", async () => {
+    const a = setup();
+    a.s.deliver("U1", { user: true });
+    const rt = a.sessions[0];
+    rt.emit({ t: "connected", sessionId: "id-1" });
+    rt.emit({ t: "notice", text: "使えない値（使える値：x）" });
+    await until(() => a.s.notes.length > 0, "知らせ");
+    expect(a.s.notes).toMatchObject([{ kind: "notice", tone: "warn", text: "使えない値（使える値：x）" }]);
+  });
+
   test("手すきが続けば閉じる（実行体の close を呼ぶ）。次に届けば新しく起こす", async () => {
     const a = setup({ idleCloseMs: 10 });
     a.s.deliver("U1", { user: true });

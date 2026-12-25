@@ -107,6 +107,7 @@ export type RuntimeEvent =
   | { t: "turnEnd"; ok: boolean; interrupted?: boolean; message?: string; usage?: TurnUsage; ids?: string[]; cause?: TurnCause; clears?: string[]; backText?: { limit: string; auth: string } } // ids：このターンが取り込んだ配送（失敗の印を付ける相手。分からなければ省く）。cause・clears・backText は実行体が付けてよい（付けなくてよい）
   | { t: "tasks"; list: BackgroundTask[] }
   | { t: "model"; model: string }
+  | { t: "notice"; text: string } // 会話に出す警告（実行体には届けない）
   | { t: "sessionChanged"; sessionId: string };
 
 // 失敗したターンの原因（使用量の上限・ログイン切れ）。scope は上限の範囲（中身の文字は実行体が決める。無ければ unknown 扱い）、text は [異常] の文（実行体が書く）。

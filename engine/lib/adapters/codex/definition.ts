@@ -8,13 +8,15 @@ import { sha } from "../../core/util.ts";
 export type CodexSandbox = "read-only" | "workspace-write" | "danger-full-access";
 export type CodexConfig = { yolo?: boolean; sandbox?: CodexSandbox };
 
-export const EFFORTS = ["minimal", "low", "medium", "high"];
+// 定義の検証は起動の前に走るので、接続後の configOptions ではなくここに持つ。model が対応しない値は Codex が起動時に断る
+export const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 const SANDBOXES: CodexSandbox[] = ["read-only", "workspace-write", "danger-full-access"];
 // model は codex の model の名前（gpt-5-codex など）。書かなければ codex の今の設定
 export const MODEL_RE = /^[A-Za-z0-9._-]{1,80}$/;
 
 const modelOf = (v: unknown) => (typeof v === "string" && MODEL_RE.test(v.trim()) ? v.trim() : undefined);
-const effortOf = (v: unknown) => (typeof v === "string" && EFFORTS.includes(v.trim().toLowerCase()) ? v.trim().toLowerCase() : undefined);
+// 使える値はモデルで変わるので、ここでは形だけ見る。使えない値は実行体が断り、会話に知らせが出る
+const effortOf = (v: unknown) => (typeof v === "string" && MODEL_RE.test(v.trim()) ? v.trim().toLowerCase() : undefined);
 const sandboxOf = (v: unknown): CodexSandbox | undefined => (typeof v === "string" && SANDBOXES.includes(v.trim() as CodexSandbox) ? (v.trim() as CodexSandbox) : undefined);
 // --dangerously-bypass-approvals-and-sandbox を渡すか。既定（書かなければ）は渡さない
 const yoloOf = (v: unknown): boolean => v === true;
