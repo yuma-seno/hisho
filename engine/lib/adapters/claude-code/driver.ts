@@ -61,6 +61,7 @@ export function claudeProfile(deps: Pick<ClaudeDeps, "claudeDir" | "find" | "os"
     },
     modelLabel,
     effortLabel,
+    effortConfigId: "effort",
     checkDef: () => null,
     launch(spec, mcpServers) {
       const cfg = (spec.driverConfig ?? {}) as ClaudeConfig;

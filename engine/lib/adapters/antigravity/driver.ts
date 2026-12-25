@@ -134,6 +134,7 @@ export function antigravityProfile(deps: Pick<AntigravityDeps, "find" | "spawn" 
     },
     modelLabel,
     effortLabel,
+    effortConfigId: "thought_level",
     checkDef({ model, effort }) {
       if (model && !MODEL_RE.test(model)) return `Antigravity の model の形が合っていない: ${model}`;
       if (effort && !EFFORTS.includes(effort)) return `Antigravity の effort が合っていない: ${effort}（使える値: ${EFFORTS.join("・")}）`;

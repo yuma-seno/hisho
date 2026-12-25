@@ -44,6 +44,7 @@ export interface AcpProfile {
   preflight(): { ok: true } | { ok: false; message: string };
   modelLabel(m: string): string;
   effortLabel(e: string): string;
+  effortConfigId: string; // effort を指定する configOption の id。実行体ごとに違う
   checkDef(a: { model?: string; effort?: string }): string | null;
   launch(spec: LaunchSpec, mcpServers: McpServerHttp[]): AcpLaunchConfig;
   modeFor?(spec: LaunchSpec, autoApprove: boolean): { mode?: string; configId?: string; value?: string };
@@ -728,7 +729,10 @@ export class AcpSession implements RuntimeSession {
         await this.applyMode(cfg.initialMode).catch(() => {});
       }
       for (const opt of cfg.initialConfigOptions ?? []) {
-        await conn.agent.request("session/set_config_option", { sessionId: this.sessionId, configId: opt.configId, value: opt.value }).catch(() => {});
+        await conn.agent.request("session/set_config_option", { sessionId: this.sessionId, configId: opt.configId, value: opt.value }).catch((e) => {
+          // 断られても会話は始める（既定の値で動く）。黙ると、定義が効いていないことに誰も気づけない
+          this.host.log(`[${this.profile.id}] ${opt.configId} = ${opt.value} を指定できなかった: ${String(e).slice(0, 200)}`);
+        });
       }
 
       this.ready = true;
@@ -965,11 +969,7 @@ export class AcpSession implements RuntimeSession {
 
   async setEffort(e?: string) {
     if (!this.conn || !e) return;
-    try {
-      await this.conn.agent.request("session/set_config_option", { sessionId: this.sessionId, configId: "effort", value: e });
-    } catch {
-      await this.conn.agent.request("session/set_config_option", { sessionId: this.sessionId, configId: "thought_level", value: e }).catch(() => {});
-    }
+    await this.conn.agent.request("session/set_config_option", { sessionId: this.sessionId, configId: this.profile.effortConfigId, value: e });
   }
 
   async setAutoApprove(on: boolean) {

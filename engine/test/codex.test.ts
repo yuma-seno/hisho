@@ -109,7 +109,8 @@ describe("Codex ACP プロファイル", () => {
     const { rt, asked } = await connect({ effort: "low" });
     await rt.setEffort!("high");
     expect(asked.at(-1)).toEqual({ configId: "reasoning_effort", value: "high" });
-    await expect(rt.setEffort!("max")).rejects.toThrow();
+    // expect(...).rejects は使わない：bun 1.4.2 では、ACP の往復を待つ間に止まってテストが時間切れになる
+    expect(await rt.setEffort!("max").then(() => "受け付けた", () => "断られた")).toBe("断られた");
     rt.close();
   });
 
