@@ -108,7 +108,9 @@ for (const [runtime] of RUNTIMES) {
       define(name, runtime);
       skill(name, "old");
       skill(name, "kept");
-      expect(skillsIn(launch(name))).toEqual([...COMMON, ...TOOLS, `${name}-kept`, `${name}-old`].sort());
+      const first = launch(name);
+      expect(first.agentSkills).toBe(rootOf(name));
+      expect(skillsIn(first)).toEqual([...COMMON, ...TOOLS, `${name}-kept`, `${name}-old`].sort());
       rmSync(agentFile(name, "skills/old"), { recursive: true });
       define(name, runtime, "tools: [github-watch]\n");
       expect(skillsIn(launch(name))).toEqual([...COMMON, "github-watch-github-watch", `${name}-kept`].sort());

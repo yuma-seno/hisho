@@ -126,6 +126,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
 - 相手もエージェント名を名乗らない。エンジンは鍵とトークンから会話を引くので、名前を書けば別の会話の道具に届く形にはなっていない。
 - `agy` も `codex` も、相手の設定ファイル（`~/.gemini/` や `~/.codex/config.toml` など）には触らない。道具の渡し方は上の `mcpServers` だけ。
 - 道具の使い方（`toolInstructions`）は、端点が MCP の `instructions` として返す。
+- スキルは、会話を起こすときに `<ワークスペース>/.hisho/agent-skills/<エージェント名>/.agents/skills/` へ写し、その根（`LaunchSpec.agentSkills`）だけを `additionalDirectories` に渡す（`lib/app/agent-skills.ts`。どちらも `.agents/skills/` だけをスキルとして読むという前提。agy がこの根を読むかは実機で未確認）。写すのは、渡す根（`toolKits`）とエージェントのフォルダの `skills/`。名前は `<渡す元>-<スキル名>`（`hisho-writing`、秘書自身のものは `secretary-<スキル名>`）。`skills/` が変わると定義の印が変わり、起こし直す。道具のコマンドは、根ではなく PATH で届く。
 - エージェントの役目（定義の本文）は、`session/new` の system prompt の追記として渡す（agy は `_meta.antigravity.systemPrompt.append`、codex は `systemPrompt`（`mode: "append"`））。
 - 定義（`agent.md`）に `skipPermissions: true` を書くと、agy に `--dangerously-skip-permissions` を渡す（既定では渡さない）。
 
