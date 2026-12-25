@@ -1,0 +1,80 @@
+diff --git a/engine/test/codex.test.ts b/engine/test/codex.test.ts
+index 3d90b853..6c7a85a5 100644
+--- a/engine/test/codex.test.ts
++++ b/engine/test/codex.test.ts
+@@ -52,7 +52,6 @@ describe("Codex ACP プロファイル", () => {
+     const autoCfg = p.launch(spec(home, { autoApprove: true }), []);
+     expect(autoCfg.env.CODEX_PATH).toBe("/usr/bin/codex");
+     expect(autoCfg.initialMode).toBe("agent-full-access");
+-    expect(autoCfg.initialConfigOptions).toContainEqual({ configId: "model", value: "gpt-6-luna[medium]" });
+     expect((autoCfg.newSessionParams.systemPrompt as any).mode).toBe("append");
+     expect(autoCfg.newSessionParams.additionalDirectories).toEqual([join(root, "kit")]);
+ 
+@@ -66,6 +65,54 @@ describe("Codex ACP プロファイル", () => {
+     expect(askCfg.initialMode).toBe("agent");
+   });
+ 
++  test("model と effort は、model と reasoning_effort に別々に指定する", () => {
++    const p = codexProfile({ os, find: () => ({ ok: false, message: "missing" }) });
++    const options = (over: Partial<LaunchSpec>) => p.launch(spec(join(root, "e1"), over), []).initialConfigOptions?.filter((o) => o.configId !== "mode");
++
++    expect(options({ model: "gpt-6-luna", effort: "high" })).toEqual([
++      { configId: "model", value: "gpt-6-luna" },
++      { configId: "reasoning_effort", value: "high" },
++    ]);
++    expect(options({ model: undefined, effort: "xhigh" })).toEqual([{ configId: "reasoning_effort", value: "xhigh" }]);
++    expect(options({ model: "gpt-6-luna", effort: undefined })).toEqual([{ configId: "model", value: "gpt-6-luna" }]);
++  });
++
++  // Codex の代わりの ACP の相手。reasoning_effort の "max" は、対応しないモデルとして断る
++  async function connect(over: Partial<LaunchSpec>) {
++    const asked: { configId: string; value: unknown }[] = [];
++    const logs: string[] = [];
++    const app = new AgentApp()
++      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
++      .onRequest("session/new", () => ({ sessionId: "cx-1" }))
++      .onRequest("session/set_config_option", ({ params }: any) => {
++        asked.push({ configId: params.configId, value: params.value });
++        if (params.configId === "reasoning_effort" && params.value === "max") throw new Error("Invalid params");
++        if (!["mode", "model", "reasoning_effort"].includes(params.configId)) throw new Error("Invalid params");
++        return { configOptions: [] };
++      });
++    const d = codexDriver({ homes: () => [], os, find: () => ({ ok: true, launch: { path: "/usr/bin/codex" } }), transport: () => ({ stream: app, close() {} }) });
++    const host: RuntimeHost = { requestPermission: async () => ({ decision: "allow" }), log: (s) => void logs.push(s), onSpawn() {} };
++    const rt = d.start(spec(join(root, "e2"), over), host);
++    for await (const e of rt.events) {
++      if (e.t === "connected") break;
++    }
++    return { rt, asked, logs };
++  }
++
++  test("起動の指定を Codex が断ったら、どの指定かを記録に残して会話は始める", async () => {
++    const { rt, logs } = await connect({ effort: "max" });
++    expect(logs.some((l) => l.includes("reasoning_effort") && l.includes("max"))).toBe(true);
++    rt.close();
++  });
++
++  test("会話の途中の effort の切り替えは reasoning_effort に送り、断られたら失敗を返す", async () => {
++    const { rt, asked } = await connect({ effort: "low" });
++    await rt.setEffort!("high");
++    expect(asked.at(-1)).toEqual({ configId: "reasoning_effort", value: "high" });
++    await expect(rt.setEffort!("max")).rejects.toThrow();
++    rt.close();
++  });
++
+   test("ACP 経由で quota/status を返せる", async () => {
+     const home = join(root, "c2");
+     const app = new AgentApp()
+@@ -108,7 +155,11 @@ describe("Codex ACP プロファイル", () => {
+     expect(p.preflight()).toEqual({ ok: false, message: "missing" });
+     expect(p.checkDef({ model: "gpt-6-luna", effort: "high" })).toBeNull();
+     expect(p.checkDef({ model: "bad model" })).toContain("model");
+-    expect(p.checkDef({ effort: "xhigh" })).toContain("effort");
++    for (const effort of ["xhigh", "max"]) {
++      expect(p.checkDef({ effort })).toBeNull();
++      expect(codexDefReader.read(root, { effort }).effort).toBe(effort);
++    }
++    expect(p.checkDef({ effort: "minimal" })).toContain("effort");
+     expect(codexDefReader.read(root, { model: "gpt-6-luna", effort: "LOW", sandbox: "workspace-write", yolo: true }).driverConfig).toEqual({ yolo: true, sandbox: "workspace-write" });
+     expect(findCodex({ HISHO_CODEX: "/nonexistent/codex" }).ok).toBe(false);
+   });
