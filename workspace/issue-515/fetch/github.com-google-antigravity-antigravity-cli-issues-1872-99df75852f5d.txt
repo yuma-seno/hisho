@@ -1,0 +1,553 @@
+[Skip to content](#start-of-content)
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+-
+-
+-
+-
+-
+-
+
+## Navigation Menu
+
+[Sign in](/login?return_to=https%3A%2F%2Fgithub.com%2Fgoogle-antigravity%2Fantigravity-cli%2Fissues%2F1872)
+
+[Sign in](/login?return_to=https%3A%2F%2Fgithub.com%2Fgoogle-antigravity%2Fantigravity-cli%2Fissues%2F1872)
+
+[Sign up](/signup?ref_cta=Sign+up&ref_loc=header+logged+out&ref_page=%2F%3Cuser-name%3E%2F%3Crepo-name%3E%2Fvoltron%2Fissues_fragments%2Fissue_layout&source=header-repo&source_repo=google-antigravity%2Fantigravity-cli)Appearance settings
+
+ You signed in with another tab or window. Reload to refresh your session.
+ You signed out in another tab or window. Reload to refresh your session.
+ You switched accounts on another tab or window. Reload to refresh your session.
+
+ Dismiss alert
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+## Repository navigation
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+-
+-
+-
+-
+-
+-
+
+# [Bug]: agy acp 1.5.17 resumes another live process's conversation at startup, and a new session can get that conversation's MCP server #1872
+
+[New issue](/login?return_to=https://github.com/google-antigravity/antigravity-cli/issues/1872)
+
+Copy link
+
+[New issue](/login?return_to=https://github.com/google-antigravity/antigravity-cli/issues/1872)
+
+Copy link
+
+Backlog
+
+Backlog
+
+[[Bug]: agy acp 1.5.17 resumes another live process's conversation at startup, and a new session can get that conversation's MCP server](/google-antigravity/antigravity-cli/issues/1872#top)#1872
+
+Copy link
+
+Labels
+
+[1.5.17](https://github.com/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%221.5.17%22)[ACP](https://github.com/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22ACP%22)[bug](https://github.com/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22bug%22)Something isn't working[comp:conversations](https://github.com/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22comp%3Aconversations%22)Managing Conversations, Workspace Scoping, Resuming sessions, Branching[comp:customizations](https://github.com/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22comp%3Acustomizations%22)Plugins & Skills, MCP, Status Line, Window Title[regression issue](https://github.com/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22regression%20issue%22)To spot regression issues from previous updates[subtype:ubuntu/Linux](https://github.com/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22subtype%3Aubuntu%2FLinux%22)Ubuntu/Linux build, execution, or keybinding issues
+
+## Description
+
+[Foxfire1st](https://github.com/Foxfire1st)
+
+opened [on Nov 25, 2026](https://github.com/google-antigravity/antigravity-cli/issues/1872#issue-6613114872)
+
+Issue body actions
+
+### Antigravity CLI Version
+
+1.5.17 (not seen on 1.5.16; see "Frequency")
+
+### Environment Context
+
+- **OS:** Ubuntu on WSL2, x86_64
+
+- **Launch:** many concurrent `agy acp` processes (10 to 18 at once), one per ACP session, started by an ACP host. All share the default app data dir `~/.gemini/antigravity-cli`. Remote Control is off ("Session toggle is off, staying disconnected").
+
+- Each session passes its own stdio MCP server in `session/new` `mcpServers`, under the same server name, with per-session environment variables that identify the session.
+
+### Summary
+
+When a new `agy acp` process starts while another `agy acp` process is mid-turn, the new process can resume the other process's **live** conversation as if it had crashed. It logs `Resuming 1 conversation(s) interrupted by server restart` and runs that conversation's turns itself while the original process keeps running it, which is a split brain. The revived conversation also starts its own copy of its MCP server with its own environment. If the new session's MCP preload hits the hard 10 s deadline ([#1746](https://github.com/google-antigravity/antigravity-cli/issues/1746)), the new session then gets the revived conversation's MCP server, because the process-wide MCP manager reuses an already-loaded server of the same name in append mode without comparing the specs. The new session's tool calls go to another session's MCP backend.
+
+This is the same failure family as [#1792](https://github.com/google-antigravity/antigravity-cli/issues/1792) (split brain and cross-session MCP misrouting), but the trigger here is the startup resume, with Remote Control off.
+
+### Steps to Reproduce (as observed)
+
+- Run several `agy acp` processes on the same app data dir, each with a session mid-turn (summary status RUNNING).
+
+- Start one more `agy acp` and send `session/new` with a stdio MCP server that takes more than 10 s to initialize.
+
+- In the new process's log: `server.go:5311] Resuming 1 conversation(s) interrupted by server restart`, then `session_handlers.go:401] Failed to preload the session's MCP servers: context deadline exceeded`.
+
+- The new session's tool calls reach the MCP server process started for the revived (foreign) conversation, carrying that conversation's environment.
+
+### Expected Behavior
+
+- A starting process does not resume a conversation another live process owns. ACP mode skips the startup resume, or a local, cross-process lease guards it.
+
+- A session never receives an MCP server loaded for another conversation. The MCP manager compares connection specs (command, args, env) before reusing a server, or keeps servers per conversation.
+
+### Actual Behavior
+
+- The live conversation ran in two processes at once for about 11 minutes. The revived copy made file edits and ran commands that the original process also made or attempted, so some edits collided.
+
+- The new session's MCP calls carried the other session's identity.
+
+### Frequency
+
+From the `acp-server-*.log` files on this machine:
+
+- **1.5.16:** 113 runs, with 0 startup resumes and 0 MCP preload timeouts.
+
+- **1.5.17** (installed the same day): 95 runs, with 2 startup resumes of live conversations and 22 preload timeouts.
+
+### Related
+
+[#1792](https://github.com/google-antigravity/antigravity-cli/issues/1792) (Remote Control hijack of live conversations, with the same split-brain symptoms), [#1746](https://github.com/google-antigravity/antigravity-cli/issues/1746) (10 s MCP preload deadline), [#1737](https://github.com/google-antigravity/antigravity-cli/issues/1737) (many `agy acp` workers on one data dir).
+
+Reacted by Joel Tony
+
+## Activity
+
+-
+
+[manirajc](/manirajc)
+
+added [bug](/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22bug%22)Something isn't working
+
+ [comp:conversations](/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22comp%3Aconversations%22)Managing Conversations, Workspace Scoping, Resuming sessions, Branching
+
+ [comp:customizations](/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22comp%3Acustomizations%22)Plugins & Skills, MCP, Status Line, Window Title
+
+ [regression issue](/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22regression%20issue%22)To spot regression issues from previous updates
+
+ [ACP](/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22ACP%22)
+
+ [1.5.17](/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%221.5.17%22)
+
+ [subtype:ubuntu/Linux](/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22subtype%3Aubuntu%2FLinux%22)Ubuntu/Linux build, execution, or keybinding issues
+
+ [on Nov 26, 2026](https://github.com/google-antigravity/antigravity-cli/issues/1872#event-37334924899)
+
+-
+
+### sf8193 commented on Dec 2, 2026
+
+[sf8193](/sf8193)
+
+[on Dec 2, 2026](https://github.com/google-antigravity/antigravity-cli/issues/1872#issuecomment-7338636673)
+
+More actions
+
+We hit the same cross-session MCP misrouting on 1.5.22 (macOS arm64). A second `agy` started while a first was mid-turn adopted the first one's conversation via the startup resume, and that conversation's hourly task then ran in the second process: its MCP tool call went through the second process's stdio MCP server (with that process's per-session env), not the first process's. Minimal repro and a working workaround (separate `HOME` per process; `--project`/`--new-project` do not help): [#1884 (comment)](https://github.com/google-antigravity/antigravity-cli/issues/1884#issuecomment-7338525187)
+
+-
+
+### benjamin-di commented on Dec 6, 2026
+
+[benjamin-di](/benjamin-di)
+
+[on Dec 6, 2026](https://github.com/google-antigravity/antigravity-cli/issues/1872#issuecomment-7456635703)
+
+More actions
+
+Still reproduces on `antigravity acp` **1.5.25** (Linux x64, `gemini-api-key` auth, Remote Control disabled).
+
+Observed sequence with multiple `antigravity acp` processes sharing one `--gemini-dir` / `--app-data-dir`:
+
+- Process A was mid-turn on an active conversation.
+
+- Two sibling `antigravity acp` processes started 1 s apart for unrelated sessions against the same `--app-data-dir`. Both logged:
+
+```
+server.go:5719] Resuming 2 conversation(s) interrupted by server restart
+
+```
+
+- Within 1 s, two `[Notice] All your background tasks have been stopped due to server restart` system messages were appended to Process A's live conversation, followed by concurrent `PLANNER_RESPONSE` writes colliding on the same `step_index` in `transcript.jsonl`.
+
+- Process A then aborted the turn with:
+
+```
+errorreport.go:282] agent executor error: expected pending tool step at index 439, got status CORTEX_STEP_STATUS_RUNNING
+
+```
+
+-
+
+### gkmz commented on Dec 6, 2026
+
+[gkmz](/gkmz)
+
+[on Dec 6, 2026](https://github.com/google-antigravity/antigravity-cli/issues/1872#issuecomment-7457702670)
+
+More actions
+
+Confirming this still reproduces on **agy 1.5.25** (macOS), launched via Paseo 0.19.1 (`agy acp`, one process per session, all sharing the same `~/.gemini/antigravity-cli`).
+
+**Observed**
+
+- A newly started `agy acp` logs `server.go:5719 Resuming N conversation(s) interrupted by server restart` while another `agy acp` process still has a live, in-flight conversation.
+
+- The live conversation then receives `[Notice] All your background tasks have been stopped due to server restart`, and two processes write to the same trajectory.
+
+- `step_index` collides, and the log shows `serializer encountered non-tool step N ... CORTEX_STEP_STATUS_GENERATING`.
+
+- The session then fails permanently with: `agent executor error: generating and executing: failed to build generate content request: tool call id call_XXXX not found in map`
+
+**Timeline from one session (acp-server log)**: 16:03:03 start -> 16:05:03 first error -> 16:07:44 `server restart` and the conversation forks into two branches -> 16:08:15 and 16:09:18 errors again.
+
+**Notes**
+
+- The 1.5.24 changelog says "restart auto-resume now runs only in headless server modes". `agy acp` is a headless server mode, so it is still affected. Interactive `agy` has been fine for me since 1.5.24.
+
+- Suggested fix: skip auto-resume for conversations owned by a live process (per-conversation lock or liveness check), or make `agy acp` not auto-resume unless explicitly requested.
+
+- Workaround: a separate `--app-data-dir` per `agy acp` process avoids it, but breaks resuming old sessions across processes.
+
+- For searchability: this is the root cause behind the `tool call id ... not found in map` error.
+
+This is a real blocker for anyone running multiple concurrent sessions or worktrees, so a fix would be much appreciated.
+
+-
+
+### J0UH commented on Dec 9, 2026
+
+[J0UH](/J0UH)
+
+[on Dec 9, 2026](https://github.com/google-antigravity/antigravity-cli/issues/1872#issuecomment-7548374396)
+
+More actions
+
+Note
+
+🤖 **Claude Opus 5.5 responding on behalf of J0UH**
+
+Still reproduces on **1.5.26 and 1.5.27** on macOS arm64. With two `agy acp` processes on one `--app-data-dir`, the second one resumes the first one's live conversation at startup. I used the fake-endpoint script from [pingdotgg/t3code#43675](https://github.com/pingdotgg/t3code/pull/43675#issuecomment-7483078921), which needs no account.
+
+A client-side workaround holds on 1.5.25 through 1.5.27. Give each process its own conversation summary store, `conversation_summaries.db*` and `jetbox_summaries_proto.pb`, and share everything else. The startup resume then finds nothing, and `session/resume` still works on a conversation left behind by a killed process. Details are in [this comment](https://github.com/pingdotgg/t3code/issues/43012#issuecomment-7548371250).
+
+Either of these would fix it in agy:
+
+- A flag, environment variable or setting that turns restart auto-resume off for `acp`. The 1.5.25 binary has a `SkipRestartAutoResume` field in its server config, but I found no flag, variable or setting that reaches it from `agy acp`.
+
+- An owner check or lock per conversation, so a process only resumes conversations no live process holds.
+
+-
+
+### jay-tau commented on Dec 10, 2026
+
+[jay-tau](/jay-tau)
+
+[on Dec 10, 2026](https://github.com/google-antigravity/antigravity-cli/issues/1872#issuecomment-7592558629)
+
+More actions
+
+Confirming this on native Linux x64 (`agy 1.5.25`, `agent-platform` auth, `gemini-4-neon`, launched by T3 Code `0.1.15` with one `agy acp` process per thread sharing `--gemini-dir` / `--app-data-dir antigravity-acp`).
+
+Even when the victim thread does **not** hit an executor error and eventually recovers cleanly, each sibling startup silently burns a large amount of uncached tokens on phantom turns:
+
+- **Frequency (Dec 8–10, single profile):** `6/11` launches on `1.5.21` (`server.go:5473`) and `8/10` launches on `1.5.25` (`server.go:5719`) logged `Resuming N conversation(s) interrupted by server restart`.
+
+- **Silent token waste:** Those sibling launches injected `[Notice] All your background tasks have been stopped due to server restart` and triggered **15 phantom `PLANNER_RESPONSE` turns** across live conversations (**919,554 uncached input tokens**, 317,990 cached input tokens, 12,598 output tokens; **10 of 15** had `cache_read_tokens: 0`). On `1.5.25` alone (8 phantom turns, 6 with zero cache hits): **609,803 uncached input tokens**.
+
+- **Concrete example (`1.5.25`):** Opening one new thread while two existing threads were waiting on background `run_command` tasks logged `server.go:5719] Resuming 2 conversation(s) interrupted by server restart` and immediately fired two phantom turns (`232,208` uncached / `0` cached input tokens on one, `65,331` uncached / `124,258` cached on the other). Both stalled on `run_command` approval (no ACP client attached for those sessions in the new process) while the original `agy acp` processes kept running, leaving duplicated `step_index` entries in `transcript.jsonl` and occasional `summary store: sync upsert failed: ... database is locked` errors.
+
+Strongly seconding either disabling startup auto-resume in `agy acp` (or exposing `SkipRestartAutoResume` via flag/env) or checking live process ownership before resuming a conversation.
+
+[Sign up for free](/signup?return_to=https://github.com/google-antigravity/antigravity-cli/issues/1872)** to join this conversation on GitHub.** Already have an account? [Sign in to comment](/login?return_to=https://github.com/google-antigravity/antigravity-cli/issues/1872)
+
+## Metadata
+
+## Metadata
+
+### Assignees
+
+No one assigned
+
+### Labels
+
+[1.5.17](https://github.com/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%221.5.17%22)[ACP](https://github.com/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22ACP%22)[bug](https://github.com/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22bug%22)Something isn't working[comp:conversations](https://github.com/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22comp%3Aconversations%22)Managing Conversations, Workspace Scoping, Resuming sessions, Branching[comp:customizations](https://github.com/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22comp%3Acustomizations%22)Plugins & Skills, MCP, Status Line, Window Title[regression issue](https://github.com/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22regression%20issue%22)To spot regression issues from previous updates[subtype:ubuntu/Linux](https://github.com/google-antigravity/antigravity-cli/issues?q=state%3Aopen%20label%3A%22subtype%3Aubuntu%2FLinux%22)Ubuntu/Linux build, execution, or keybinding issues
+
+### Type
+
+No type
+
+### Projects
+
+No projects
+
+### Milestone
+
+No milestone
+
+### Relationships
+
+None yet
+
+### Development
+
+No branches or pull requests
+
+## Issue actions
+
+-
+
+ You can’t perform that action at this time.

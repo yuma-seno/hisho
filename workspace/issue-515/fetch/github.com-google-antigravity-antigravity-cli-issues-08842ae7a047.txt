@@ -1,0 +1,278 @@
+[Skip to content](#start-of-content)
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+-
+-
+-
+-
+-
+-
+
+## Navigation Menu
+
+[Sign in](/login?return_to=https%3A%2F%2Fgithub.com%2Fgoogle-antigravity%2Fantigravity-cli%2Fissues%3Fq%3Dis%253Aissue%2Bacp%2BmcpServers%2Bstdio)
+
+[Sign in](/login?return_to=https%3A%2F%2Fgithub.com%2Fgoogle-antigravity%2Fantigravity-cli%2Fissues%3Fq%3Dis%253Aissue%2Bacp%2BmcpServers%2Bstdio)
+
+[Sign up](/signup?ref_cta=Sign+up&ref_loc=header+logged+out&ref_page=%2F%3Cuser-name%3E%2F%3Crepo-name%3E%2Fissues%2Findex&source=header-repo&source_repo=google-antigravity%2Fantigravity-cli)Appearance settings
+
+ You signed in with another tab or window. Reload to refresh your session.
+ You signed out in another tab or window. Reload to refresh your session.
+ You switched accounts on another tab or window. Reload to refresh your session.
+
+ Dismiss alert
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+-
+
+## Repository navigation
+
+-
+-
+
+-
+
+Change the issues type filter
+
+# Issues
+
+[New issue](/login?return_to=https://github.com/google-antigravity/antigravity-cli/issues?q=is%3Aissue+acp+mcpServers+stdio)
+
+Search issuesis:issue acp mcpServers stdio
+
+is:issue acp mcpServers stdio
+
+Clear filter
+
+Search
+
+## Issues
+
+## 38 results
+
+- Comfortable display density
+
+- Compact display density
+
+-
+
+### [[Bug]: 1.6.4 still connects to/spawns agy mcp disable ("disabled": true) MCP servers on startup, synchronously blocking agy acp and agy -p for 10.00s](https://github.com/google-antigravity/antigravity-cli/issues/2844)
+
+google-antigravity/antigravity-cli#2844 · opened on Dec 25, 2026
+
+-
+
+### [[Bug][Windows]: agy acp (1.6.2-1.6.3) crashes with 0xC0000374 (STATUS_HEAP_CORRUPTION) during parallel run_command execution](https://github.com/google-antigravity/antigravity-cli/issues/2810)
+
+google-antigravity/antigravity-cli#2810 · opened on Dec 24, 2026
+
+-
+
+### [[Bug]: Lazy MCP schema loading depends on read_file and breaks in --print mode when permissions.deny blocks read_file(*)](https://github.com/google-antigravity/antigravity-cli/issues/2623)
+
+google-antigravity/antigravity-cli#2623 · opened on Dec 16, 2026
+
+-
+
+### [[Bug]: agy 1.5.32 print mode (-p and stream-json) deadlocks at 0 tokens with "Failed to load MCP config: context canceled" even when all MCP servers/plugins are disabled (Windows)](https://github.com/google-antigravity/antigravity-cli/issues/2614)
+
+google-antigravity/antigravity-cli#2614 · opened on Dec 16, 2026
+
+ 1
+
+-
+
+### [[Bug]: agy -p ignores "disabled": true on OAuth HTTP MCP servers and repeatedly runs unpersisted Dynamic Client Registration, exhausting server quotas](https://github.com/google-antigravity/antigravity-cli/issues/2608)
+
+google-antigravity/antigravity-cli#2608 · opened on Dec 16, 2026
+
+ 1
+
+-
+
+### [[Feature Request]: Support setting and renaming session titles in agy acp](https://github.com/google-antigravity/antigravity-cli/issues/2606)
+
+google-antigravity/antigravity-cli#2606 · by was closed on Dec 16, 2026
+
+ 1
+
+-
+
+### [[Bug]: agy acp ignores models.list (Tier 1) from admin_settings.json in Enterprise Gateway mode and falls back to Tier 3 / Tier 4](https://github.com/google-antigravity/antigravity-cli/issues/2555)
+
+google-antigravity/antigravity-cli#2555 · opened on Dec 14, 2026
+
+-
+
+### [[Feature Request]: Allow configuring MCP tool-call timeout (and progress-based keepalive) for ACP session mcpServers](https://github.com/google-antigravity/antigravity-cli/issues/2548)
+
+google-antigravity/antigravity-cli#2548 · opened on Dec 14, 2026
+
+-
+
+### [[Bug]: agy acp: session/load intermittently returns truncated session/update replay, dropping trailing messages](https://github.com/google-antigravity/antigravity-cli/issues/2485)
+
+google-antigravity/antigravity-cli#2485 · opened on Dec 11, 2026
+
+-
+
+### [[Bug]: agy acp 1.5.28 reads and writes files outside the workspace without session/request_permission (default, plan and strict modes)](https://github.com/google-antigravity/antigravity-cli/issues/2459)
+
+google-antigravity/antigravity-cli#2459 · opened on Dec 10, 2026
+
+-
+
+### [[Feature Request]: Support external CLI and ACP runners in custom subagents](https://github.com/google-antigravity/antigravity-cli/issues/2389)
+
+google-antigravity/antigravity-cli#2389 · opened on Dec 8, 2026
+
+-
+
+### [[Bug]: agy acp 1.5.26 renames and double-loads identical HTTP MCP servers passed in session/new (<name>_<8hex>), dropping tools >64 chars](https://github.com/google-antigravity/antigravity-cli/issues/2382)
+
+google-antigravity/antigravity-cli#2382 · opened on Dec 8, 2026
+
+-
+
+### [[Bug]: agy acp 1.5.26: session/resume of a pre-1.5.26 conversation makes a same-named mcp_config.json server eager, its tools get dropped ("not enabled for server")](https://github.com/google-antigravity/antigravity-cli/issues/2375)
+
+google-antigravity/antigravity-cli#2375 · opened on Dec 8, 2026
+
+ 2
+
+-
+
+### [[Bug][Windows]: Runtime plugin and skill loaders silently skip NTFS directory junctions (mklink /J) while agy plugin list/validate load them](https://github.com/google-antigravity/antigravity-cli/issues/2289)
+
+google-antigravity/antigravity-cli#2289 · opened on Dec 6, 2026
+
+ 1
+
+-
+
+### [[Bug]: agy acp doesn't start workspace plugin MCP servers until the first session/prompt, so turn 1 never has their tools](https://github.com/google-antigravity/antigravity-cli/issues/2281)
+
+google-antigravity/antigravity-cli#2281 · opened on Dec 6, 2026
+
+-
+
+### [[Bug]: Concurrent agy acp processes race on non-unique mcp/<server>/<tool>.json.tmp rename and fall back to eagerly loading all tools](https://github.com/google-antigravity/antigravity-cli/issues/2164)
+
+google-antigravity/antigravity-cli#2164 · opened on Dec 3, 2026
+
+ 2
+
+-
+
+### [[Bug]: agy acp emits no retry or status updates during ~2m22s 8-attempt 429 backoff loop](https://github.com/google-antigravity/antigravity-cli/issues/2116)
+
+google-antigravity/antigravity-cli#2116 · opened on Dec 2, 2026
+
+-
+
+### [[Bug]: An MCP tool whose input schema lists null or "" as an enum value makes every Gemini turn fail with INVALID_ARGUMENT](https://github.com/google-antigravity/antigravity-cli/issues/2038)
+
+google-antigravity/antigravity-cli#2038 · opened on Nov 29, 2026
+
+-
+
+### [[Bug]: agy acp ignores a switch to auto mode until the next prompt](https://github.com/google-antigravity/antigravity-cli/issues/1965)
+
+google-antigravity/antigravity-cli#1965 · opened on Nov 27, 2026
+
+ 1
+
+-
+
+### [[Bug]: agy acp --agent <custom-agent> consumes 4x Gemini quota per token in 1.5.17 vs 1.5.16](https://github.com/google-antigravity/antigravity-cli/issues/1890)
+
+google-antigravity/antigravity-cli#1890 · by was closed on Nov 27, 2026
+
+ 54
+
+-
+
+### [[Bug]: agy acp session/new returns before profile/plugin MCP servers finish connecting, so Turn 1 misses Lazy plugin tools](https://github.com/google-antigravity/antigravity-cli/issues/1874)
+
+google-antigravity/antigravity-cli#1874 · opened on Nov 25, 2026
+
+ 3
+
+-
+
+### [[Bug]: agy acp 1.5.17 resumes another live process's conversation at startup, and a new session can get that conversation's MCP server](https://github.com/google-antigravity/antigravity-cli/issues/1872)
+
+google-antigravity/antigravity-cli#1872 · opened on Nov 25, 2026
+
+ 5
+
+-
+
+### [[Bug]: agy acp session/load returns before history replay finishes draining, leaking trailing session/update notifications](https://github.com/google-antigravity/antigravity-cli/issues/1780)
+
+google-antigravity/antigravity-cli#1780 · by was closed on Nov 24, 2026
+
+ 2
+
+-
+
+### [[Bug]: agy acp uses a hardcoded 10s shared MCP preload deadline (session_handlers.go:396) that ignores the 300s MCP connect timeout and drops all healthy session MCP servers when one times out](https://github.com/google-antigravity/antigravity-cli/issues/1746)
+
+google-antigravity/antigravity-cli#1746 · opened on Nov 22, 2026
+
+-
+
+### [agy acp skips plugin MCP servers: they load before the sign-in is read](https://github.com/google-antigravity/antigravity-cli/issues/1733)
+
+google-antigravity/antigravity-cli#1733 · opened on Nov 22, 2026
+
+ 3
+
+ **ProTip!** What’s not been updated in a month: [updated:<2026-11-25](/google-antigravity/antigravity-cli/issues?q=is%3Aissue+acp+mcpServers+stdio+updated%3A%3C2026-11-25).
+
+ You can’t perform that action at this time.
