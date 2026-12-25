@@ -70,7 +70,7 @@ export function codexProfile(deps: Pick<CodexDeps, "find"> & { os: ProcessHost }
         ...(codexPath ? { CODEX_PATH: codexPath } : {}),
       };
       const mode = resolveMode(cfg, autoApprove);
-      const additionalDirectories = spec.toolKits.map((k) => k.root);
+      const additionalDirectories = spec.agentSkills ? [spec.agentSkills] : [];
       const common = {
         cwd: spec.cwd,
         mcpServers,

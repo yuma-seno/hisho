@@ -19,7 +19,7 @@
 | 場所を教える環境変数 | `HISHO_CLAUDE`（`claude.exe` か `cli.js`） | `HISHO_CODEX`（`codex.exe` か `codex.js`） | `HISHO_AGY`（`agy`） |
 | 使用量の表示（画面の左の列） | 5 時間と週間の枠 | 会話の控え（rollout）から読む。窓は 30 日（free プランで測定。5 時間・週間の線には載らない） | 5 時間と週間の枠（`agy` の `/usage`） |
 | ワークスペース入口の `CLAUDE.md` | 置く | 置かない | 置かない |
-| フォルダの「信頼」 | 手作業で 1 回（[3 章](#3-claude-code)） | 未確認 | hisho が `trustedWorkspaces` を書くので手作業は不要 |
+| フォルダの「信頼」 | 手作業で 1 回（[3 章](#3-claude-code)） | 未確認 | 未確認 |
 | `hisho init` の `model:` | ひな形の `model:` を残す | 消す（`-m` にそのまま渡すため） | 消す（`--model` にそのまま渡すため） |
 | Microsoft 365 のコネクタ | 使える（[3 章](#3-claude-code)） | 使えない | 使えない |
 | 利用規約・料金 | Anthropic の規約（[3 章](#3-claude-code)） | OpenAI の案内を各自で確認 | Google の案内を各自で確認 |
@@ -47,7 +47,7 @@ Codex・Antigravity の規約と料金について、hisho は何も言いませ
 - **node を入れたくないなら、Claude Code と Codex は避ける。** この 2 つは npm で入れます。Antigravity は別の入れ方です。
 - **フォルダの信頼を手作業にしたくないなら、Claude Code は避ける。** Claude Code だけ、最初に信頼の操作が要ります。
 - **画面の使用量の見えかたが違う。** Claude Code と Antigravity は 5 時間と週間の枠を出します。Codex は会話の控えから読んだ枠を出します（free プランで測った窓は 30 日でした）。枠を持たない実行体では「利用枠の情報がありません」と出ます。
-- **スキルが呼ばれるか。** 同梱スキル 10 本は、3 つの実行体に同じものが渡ります。Codex・Antigravity で実際に呼ばれるかは、実機では未確認です（コードは渡しています）。
+- **スキルが呼ばれるか。** 同梱スキル 10 本は、3 つの実行体に同じものが渡ります。Codex・Antigravity では名前が `hisho-writing` のように、渡す元を頭に付けた形になります。実際に呼ばれるかは、実機では未確認です。
 
 エージェントごとに実行体を混ぜることもできます（[6 章](#6-実行体を後から変える混ぜる)）。
 
@@ -78,16 +78,16 @@ Codex・Antigravity の規約と料金について、hisho は何も言いませ
 - **Codex を選ぶと変わること**：`CLAUDE.md` は作られません。ひな形の `model:` は消えます。
 - **フォルダの信頼**：手作業が要るかは未確認です。
 - **設定ファイル**：hisho は `~/.codex/config.toml` を触りません。道具の中継は、会話を起こすときの起動引数でそのプロセスにだけ渡します。
-- **スキルと道具**：同梱スキルと道具は渡されます。スキルが実際に呼ばれるかは、実機では未確認です。
+- **スキルと道具**：同梱スキル・道具のスキル・エージェント自身の `skills/` は、`<ワークスペース>/.hisho/agent-skills/<エージェント名>/` に写して渡します。道具のコマンドは PATH で届きます。スキルが実際に呼ばれるかは、実機では未確認です。
 
 ## 5. Antigravity
 
 - **入れ方**：公式の案内（https://antigravity.google/docs/cli/）に従います。npm で入るかどうかは、この文書では確かめていません。
 - **ログイン**：`agy` を 1 回動かしてサインインします。未ログインのときは、使用量の欄に取れなかった理由（`authentication failed or timed out` など）が出ます。
 - **`HISHO_AGY`**：PATH にない場所のものを使うときに、`agy` の場所を渡します。
-- **hisho が書く設定**：Antigravity の会話を最初に起こすときに、次の 2 か所へ書きます。あなたの項目とほかのキーは触りません。
-  - `~/.gemini/config/mcp_config.json`：道具の中継（`hisho-bridge`）の登録。
-  - `~/.gemini/antigravity-cli/settings.json`：`permissions.allow` に `mcp(hisho-bridge/*)` を 1 本と、`trustedWorkspaces` にワークスペースの親フォルダを 1 つ。`permissions.deny` は書きません。
+- **設定ファイル**：hisho は `~/.gemini` の下を書き換えません。道具の中継は、会話を起こすときにそのプロセスにだけ渡します。
+- **スキルと道具**：Codex と同じ形で渡します（[4 章](#4-codex)）。`agy` がそれをスキルとして読むかは、実機では未確認です。
+- **フォルダの信頼**：手作業が要るかは未確認です。
 - **Antigravity を選ぶと変わること**：`CLAUDE.md` は作られません。ひな形の `model:` は消えます。
 - **`skipPermissions: true` の注意**：Antigravity では、版のフォルダへの書き込みを止める手立てがなくなります。更新で上書きされる所なので、書き換えられると hisho が壊れます。既定（書かない）のままにしてください。
 
