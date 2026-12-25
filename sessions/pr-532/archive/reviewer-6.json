@@ -1,0 +1,89 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #529: Codex で起動に 10 秒ほど以上かかる MCP サーバーが、知らせなしに外される\n**Labels:** atomaton/in-progress\n\n## 目的\n\nruntime: codex のエージェントで、起動に時間のかかる MCP サーバー（エージェントの `.mcp.json`）が、知らせなしに消えないようにする。今は道具が無いまま会話が始まり、本人もユーザーも気づけない。\n\n## 現象（main a4eebaa・codex-acp 2.15.0・実機）\n\n`initialize` に答えるまで 15 秒待つ試しの MCP サーバーを `.mcp.json` に置いて Codex のエージェントを起こすと、そのサーバーの道具が出てこない。hisho の道具は残る。エラーは会話にも画面にも出ない。同じサーバーを 5 秒にすると道具が出て、呼べる。\n\nAntigravity（agy 1.6.2）では、15 秒でも待って道具が出る。\n\n## 確かめたこと\n\n- MCP サーバーは `engine/lib/adapters/codex/driver.ts` 77 行で ACP の `session/new` の `mcpServers` として渡している。ACP の `mcpServers` には起動の待ち時間を指定する項目が無い。\n- Codex の MCP の起動待ちの既定（約 10 秒）で切られているとみている（5 秒は通り、15 秒は落ちる）。境目の秒数は詰めていない。\n- 秘書のブラウザ（`npx @playwright/mcp`）は、パッケージが手元にあれば 3.1 秒で起きるので、普段は落ちない。初回のダウンロードや、重いサーバーを足したときに落ちうる。\n\n## 直し方の見当\n\n試していない。Codex 側の起動待ちを hisho から延ばせるか（Codex の設定の `startup_timeout_sec` が ACP 経由の `mcpServers` にも効くか）を先に確かめる。延ばせないなら、起動後に `.mcp.json` のサーバーが道具一覧に出ているかを見て、欠けたら会話に知らせる形が考えられる。\n\n## 終わりの条件\n\nCodex のエージェントで、起動に 15 秒かかる MCP サーバーの道具が使えるか、使えないときは会話か画面にそのことが出る。\n",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-529",
+        "author": "yuma-seno",
+        "created_at": "2026-12-25T17:23:51Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\n\n移行後でよい件です。重さに合わせて進めてください。\n",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 8072214645,
+        "author": "yuma-seno",
+        "created_at": "2026-12-25T17:24:33Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "原因は Codex の 10 秒タイムアウトではなく、セッション開始時に MCP サーバーの起動を待っていないことです。最小の修正で済むため、`engineer` に渡します。\n\n/engineer\n`engine/lib/adapters/codex/driver.ts` で、`session/new`・`session/resume` に `_meta.mcpStartupAwaitTimeoutMs`（35 秒など、Codex 既定の 30 秒より少し長い値）を渡し、MCP サーバーの起動完了か失敗を待ってから会話を始めるように修正してください。合わせて、起動失敗の `tool_call`（`mcp__<name>__startup`）が会話の記録に残ることを試験で確かめてください。\n\n<details>\n<summary>調べた原因・変更の条件・未確認の点</summary>\n\n### 調べた原因\n\n同梱の `@agentclientprotocol/codex-acp@2.15.0` と `@openai/codex@0.177.4` の実装で確認しました。\n\n- `codex-rs/codex-mcp/src/rmcp_client.rs:127` の `DEFAULT_STARTUP_TIMEOUT` は 30 秒です（10 秒ではありません）。\n- `codex-rs/codex-mcp/src/mcp/mod.rs:238` の `DEFAULT_OPTIONAL_MCP_STARTUP_GRACE` は 1 秒です。`tool_catalog.rs:356-383` では、ターンの道具一覧を作るときに任意の MCP サーバーの起動待ちを 1 秒で切り上げ、間に合わないサーバーを表に出さずに外します。\n- `node_modules/@agentclientprotocol/codex-acp/dist/index.js:56360-56365` の `session/new`・`session/resume` は、`_meta.mcpStartupAwaitTimeoutMs` が無いと起動を待たずに返ります。`engine/lib/adapters/codex/driver.ts:75-80` はこの項目を渡していないため、`engine/lib/acp/client.ts:786` の `drainPrompts()` が起動途中のまま最初のターンを送ります。\n- 15 秒で起きるサーバーは 30 秒の上限より前に `ready` になるため、失敗にはならず、`codex-acp` の `McpStartupReporter` も何も送りません。\n- 起動そのものが失敗・タイムアウト・名前衝突でスキップされたときは、`codex-acp@2.15.0` がすでに `session/update` で `tool_call`（`title: \"mcp__<name>__startup\"`、`status: \"failed\"`、`content: \"[codex-acp forwarded startup error] ...\"`）を送ります（`node_modules/@agentclientprotocol/codex-acp/dist/index.js:48052-48082`）。`engine/lib/acp/client.ts:646-679` はこれを `flushToolCall` で記録へ書きます。`client.ts:660` は `prev.name` が空文字のまま残りますが、`client.ts:450` が `st.title` にフォールバックするため、道具名は `mcp__<name>__startup` になります。\n- `engine/lib/app/session.ts:122` の `startTimeoutMs` は既定で 120 秒なので、35 秒の待ちはその枠に収まります。\n\n### やること\n\n1. `engine/lib/adapters/codex/driver.ts` の `common`（`newSessionParams` と `resumeSessionParams` の共通部分）に `_meta: { mcpStartupAwaitTimeoutMs: ... }` を付けます。値は Codex 既定の 30 秒を少し超える 35 秒（`35_000`）程度を目安にします。`mcpServers` が空のときは付けなくて構いません。書き方は `engine/lib/adapters/antigravity/driver.ts:155` に揃えます。\n2. 起動失敗や 30 秒超えのタイムアウト時に `session/update` の `mcp__<name>__startup`（`status: \"failed\"`）が `this.replaying` に捨てられず、会話の記録にエラー行として残ることを確かめます。もし `session/resume` 中に捨てられるなら直します。\n3. 試験を足して `bun test` を通します。`engine/test/codex.test.ts` で、`newSessionParams`・`resumeSessionParams` に `_meta.mcpStartupAwaitTimeoutMs` が入ること（`mcpServers` あり・なし）、および偽のトランスポートから `mcp__<name>__startup` の失敗 `tool_call` を流したときに記録へエラー行が書かれることを検証します。\n4. PR 本文に、Windows 実機で確かめてほしい項目を書きます。\n\n### 制約と棄てた選択肢\n\n- `@agentclientprotocol/codex-acp` の `^2.18.0` への更新は、この PR には入れません。2.18.0 は `@openai/codex` を `0.180.0` に、SDK も `2.16` に上げるため影響が広いです。なお `CODEX_CONFIG` の `startup_timeout_sec` を `mcpServers` のサーバーに効かせる修正（`agentclientprotocol/codex-acp#875`）は `2.18.0` で入っており、`2.15.0` では効きません（`createSessionConfig` が重複としてスキップするか丸ごと上書きします）。\n- `CODEX_CONFIG` で `mcp_optional_startup_grace_ms: 0` を渡す案（`codex-rs/config/src/config_toml.rs:335-339`）は採りません。`~/.codex/config.toml` にある無関係な遅いサーバーでも毎回待つことになるためです。`_meta.mcpStartupAwaitTimeoutMs` は hisho が渡した `mcpServers` だけをセッション開始時に待ちます。\n\n### こちらで確かめられなかった点（PR に実機確認として書くもの）\n\n- 実機の `PATH` にある `codex` のバージョン。`engine/lib/adapters/codex/driver.ts:71` が `CODEX_PATH` を渡すため、同梱の `0.177.4` ではなく手元の古い `codex` が使われている可能性があります。\n- 試しの MCP サーバーが未知の `server/discover` に `-32601` を返すか無視するか。`0.177.4` の `codex-rs/rmcp-client/src/local_stdio_transport.rs:199-203` には、`3s.clamp(limit / 2, limit - limit / 4)` が探索待ちを 15 秒に引き上げる既知の不具合（`openai/codex#67723`）があり、無視するサーバーでは 15 秒の待機が重なって 30 秒に達しえます。\n- 実機の Windows で、15 秒サーバーの道具が 1 ターン目から使えるか、および 30 秒超えや起動失敗のときに `mcp__<name>__startup` が会話画面に表示されるか。\n\n</details>\n\n---\n_Tokens: 3456019 total (3425531 prompt + 30488 completion, 3214205 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/51821505362) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 3 refused or errored tool calls._",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 8072345198,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-25T17:31:20Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "PR #532: Codex の MCP サーバー起動待ちと起動失敗の記録（#529）\n**Linked Issue:** #529\n\n/reviewer\n\nPart of #529\nTests only — implementation to follow.\n\nCodex のセッション開始時に MCP サーバーの起動を待つようにする変更（#529）の試験を先に追加しました。\n\n### 追加した試験（`engine/test/codex.test.ts`）\n\n- `launch` は `mcpServers` があるときだけ、`_meta.mcpStartupAwaitTimeoutMs` を `session/new`・`session/resume` に渡すこと。値は Codex 既定の 30 秒より大きく、hisho 既定の `startTimeoutMs`（120 秒）より小さいこと。\n- `session/new` 中に届いた `mcp__<name>__startup`（`status: \"failed\"`）の `tool_call` が、エラー付きの道具行として会話の記録に残ること。\n- `session/resume` 中に届いた `mcp__<name>__startup`（`status: \"failed\"`）の `tool_call` は `this.replaying` で捨てずに記録へ残すこと。通常の再生 `tool_call`（`read_file` など）は従来どおり捨てること。\n\n<details>\n<summary>検証: bun test engine/test/codex.test.ts（実装前の失敗確認）</summary>\n\n`6 pass / 2 fail` を確認しました。\n\n- fail: `launch は mcpServers があるときだけ _meta.mcpStartupAwaitTimeoutMs を session/new・session/resume に渡す`（`Expected: \"number\"`, `Received: \"undefined\"`）\n- pass: `session/new 中の mcp__<name>__startup 失敗がエラーの道具行として記録に残る`\n- fail: `session/resume 中の mcp__<name>__startup 失敗は再生として捨てず、通常の再生 tool_call は捨てる`（`expect(item).toBeDefined()` が `undefined`）\n\n</details>\n\n### Windows 実機で確かめたいこと（実装後に確認）\n\n- `PATH` 上の `codex` のバージョン。`engine/lib/adapters/codex/driver.ts:71` は `CODEX_PATH` を渡すため、同梱の `0.177.4` とは別の `codex` が使われている可能性があります。\n- 試しの MCP サーバーが未知の `server/discover` に `-32601` を返すか、無視するか。`0.177.4` の `codex-rs/rmcp-client/src/local_stdio_transport.rs:199-203` には探索待ちが 15 秒に延びる不具合（`openai/codex#67723`）があり、無視するサーバーでは 15 秒の待機が重なって 30 秒に達しえます。\n- 起動に 15 秒かかる MCP サーバーの道具が 1 ターン目から使えるか、および 30 秒超えや起動失敗のときに `mcp__<name>__startup` が会話画面に表示されるか。\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/51822383058)_\n",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "pr_opened",
+        "id": "pr-532",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-25T17:35:22Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/engine/test/codex.test.ts b/engine/test/codex.test.ts\nindex bed4cb3d..8800991f 100644\n--- a/engine/test/codex.test.ts\n+++ b/engine/test/codex.test.ts\n@@ -2,7 +2,7 @@\n // codexProfile・codexAcpEntry・sandbox / yolo / autoApprove のモード切替・定義読み・quota/status を検証する。\n import \"./preload.ts\";\n import { afterAll, describe, expect, test } from \"bun:test\";\n-import { existsSync, mkdtempSync, rmSync } from \"node:fs\";\n+import { existsSync, mkdirSync, mkdtempSync, rmSync } from \"node:fs\";\n import { tmpdir } from \"node:os\";\n import { join } from \"node:path\";\n import { AgentApp } from \"@agentclientprotocol/sdk/unstable\";\n@@ -70,6 +70,108 @@ describe(\"Codex ACP プロファイル\", () => {\n     expect(p.modeFor!(spec(home), false)).toEqual({ configId: \"mode\", value: \"workspace-write\" });\n   });\n \n+  test(\"launch は mcpServers があるときだけ _meta.mcpStartupAwaitTimeoutMs を session/new・session/resume に渡す\", () => {\n+    const home = join(root, \"c-mcp-meta\");\n+    const p = codexProfile({ os, find: () => ({ ok: true, launch: { path: \"/usr/bin/codex\" } }) });\n+\n+    const withoutMcp = p.launch(spec(home), []);\n+    expect(withoutMcp.newSessionParams._meta).toBeUndefined();\n+    expect(withoutMcp.resumeSessionParams?._meta).toBeUndefined();\n+\n+    const mcpServers = [{ name: \"slow\", command: \"node\", args: [\"slow.js\"], env: [] }];\n+    const withMcp = p.launch(spec(home), mcpServers);\n+    const newTimeout = (withMcp.newSessionParams._meta as any)?.mcpStartupAwaitTimeoutMs;\n+    const resumeTimeout = (withMcp.resumeSessionParams?._meta as any)?.mcpStartupAwaitTimeoutMs;\n+    expect(typeof newTimeout).toBe(\"number\");\n+    expect(newTimeout).toBeGreaterThan(30_000);\n+    expect(newTimeout).toBeLessThan(120_000);\n+    expect(resumeTimeout).toBe(newTimeout);\n+  });\n+\n+  test(\"session/new 中の mcp__<name>__startup 失敗がエラーの道具行として記録に残る\", async () => {\n+    const home = join(root, \"c-mcp-fail-new\");\n+    mkdirSync(home, { recursive: true });\n+    const sessionId = \"conv-mcp-new\";\n+    const errorText = \"[codex-acp forwarded startup error] MCP server `slow` failed to start: timed out\";\n+    const app = new AgentApp()\n+      .onRequest(\"initialize\", () => ({ protocolVersion: 1, agentCapabilities: {} }))\n+      .onRequest(\"session/new\", async (ctx) => {\n+        await ctx.client.notify(\"session/update\", {\n+          sessionId,\n+          update: {\n+            sessionUpdate: \"tool_call\",\n+            toolCallId: \"mcp_startup.slow.1\",\n+            kind: \"other\",\n+            title: \"mcp__slow__startup\",\n+            status: \"failed\",\n+            content: [{ type: \"content\", content: { type: \"text\", text: errorText } }],\n+          } as any,\n+        });\n+        return { sessionId };\n+      })\n+      .onRequest(\"session/prompt\", () => ({ stopReason: \"end_turn\" }));\n+    const d = codexDriver({ homes: () => [home], os, find: () => ({ ok: true, launch: { path: \"/usr/bin/codex\" } }), transport: () => ({ stream: app, close() {} }) });\n+    const host: RuntimeHost = { requestPermission: async () => ({ decision: \"allow\" }), log() {}, onSpawn() {} };\n+    const rt = d.start(spec(home, { sessionId }), host);\n+    rt.send({ id: \"p1\", text: \"hi\", fromHuman: true });\n+    for await (const e of rt.events) {\n+      if (e.t === \"turnEnd\") break;\n+    }\n+    const tx = d.readTranscript(sessionId, undefined, { label: \"ボブ\", labelOf: (x) => x });\n+    const item = tx.items.find((i) => i.kind === \"tool\" && i.tool === \"mcp__slow__startup\");\n+    expect(item).toBeDefined();\n+    expect(d.readMore!(sessionId, item!)).toMatchObject({ error: true, result: errorText });\n+    rt.close();\n+  });\n+\n+  test(\"session/resume 中の mcp__<name>__startup 失敗は再生として捨てず、通常の再生 tool_call は捨てる\", async () => {\n+    const home = join(root, \"c-mcp-fail-resume\");\n+    mkdirSync(home, { recursive: true });\n+    const sessionId = \"conv-mcp-resume\";\n+    const errorText = \"[codex-acp forwarded startup error] MCP server `slow` failed to start: timed out\";\n+    const app = new AgentApp()\n+      .onRequest(\"initialize\", () => ({ protocolVersion: 1, agentCapabilities: {} }))\n+      .onRequest(\"session/resume\" as any, async (ctx) => {\n+        await ctx.client.notify(\"session/update\", {\n+          sessionId,\n+          update: {\n+            sessionUpdate: \"tool_call\",\n+            toolCallId: \"replay-1\",\n+            kind: \"read\",\n+            title: \"read_file\",\n+            status: \"completed\",\n+            rawOutput: \"old output\",\n+          } as any,\n+        });\n+        await ctx.client.notify(\"session/update\", {\n+          sessionId,\n+          update: {\n+            sessionUpdate: \"tool_call\",\n+            toolCallId: \"mcp_startup.slow.2\",\n+            kind: \"other\",\n+            title: \"mcp__slow__startup\",\n+            status: \"failed\",\n+            content: [{ type: \"content\", content: { type: \"text\", text: errorText } }],\n+          } as any,\n+        });\n+        return { sessionId };\n+      })\n+      .onRequest(\"session/prompt\", () => ({ stopReason: \"end_turn\" }));\n+    const d = codexDriver({ homes: () => [home], os, find: () => ({ ok: true, launch: { path: \"/usr/bin/codex\" } }), transport: () => ({ stream: app, close() {} }) });\n+    const host: RuntimeHost = { requestPermission: async () => ({ decision: \"allow\" }), log() {}, onSpawn() {} };\n+    const rt = d.start(spec(home, { sessionId, resume: true }), host);\n+    rt.send({ id: \"p1\", text: \"hi\", fromHuman: true });\n+    for await (const e of rt.events) {\n+      if (e.t === \"turnEnd\") break;\n+    }\n+    const tx = d.readTranscript(sessionId, undefined, { label: \"ボブ\", labelOf: (x) => x });\n+    expect(tx.items.find((i) => i.kind === \"tool\" && i.tool === \"read_file\")).toBeUndefined();\n+    const item = tx.items.find((i) => i.kind === \"tool\" && i.tool === \"mcp__slow__startup\");\n+    expect(item).toBeDefined();\n+    expect(d.readMore!(sessionId, item!)).toMatchObject({ error: true, result: errorText });\n+    rt.close();\n+  });\n+\n   test(\"ACP 経由で quota/status を返せる\", async () => {\n     const home = join(root, \"c2\");\n     const app = new AgentApp()\n```",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "pr_diff",
+        "id": "pr-532-diff",
+        "author": "github",
+        "created_at": "2026-12-25T17:40:21Z",
+        "sha": "9bdb7172"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: CI concluded failure.\nFailing run: https://github.com/yuma-seno/hisho/actions/runs/51822930244\nTo re-check, re-run this validation, not the run above (re-running that alone does not update the pull request's `atomaton-check`): https://github.com/yuma-seno/hisho/actions/runs/51823224026",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "pr_comment",
+        "id": 8072520213,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-25T17:40:21Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "0ac070d0476ab162e1f0967accae805987e1d786b280ae28fc7ddb839da5a0e0",
+      "event_count": 6,
+      "agent": "reviewer"
+    }
+  }
+}
