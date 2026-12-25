@@ -1,10 +1,75 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:04:35.509Z",
+  "generatedAt": "2026-12-25T16:06:11.486Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
+  "runNumber": "319",
   "truncated": [],
   "issues": [
+    {
+      "number": 516,
+      "title": "Codex で定義の effort が効かない（model[effort] で送って断られ、黙って捨てる）",
+      "url": "https://github.com/yuma-seno/hisho/issues/516",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:04:55Z"
+      },
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:06:11Z",
+      "prs": []
+    },
+    {
+      "number": 515,
+      "title": "Antigravity・Codex にエージェントの .mcp.json の道具（秘書のブラウザ・デスクトップ）が渡らない",
+      "url": "https://github.com/yuma-seno/hisho/issues/515",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:04:54Z"
+      },
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:06:08Z",
+      "prs": []
+    },
     {
       "number": 509,
       "title": "Antigravity の実行体でプラグインのスキルが読み込まれない",
@@ -64,7 +129,7 @@
               "state": "OPEN",
               "turnState": "open",
               "draft": false,
-              "checks": "NONE",
+              "checks": "PENDING",
               "labels": [],
               "updatedAt": "2026-12-25T16:04:33Z",
               "author": {
@@ -88,6 +153,36 @@
       "prs": []
     },
     {
+      "number": 513,
+      "title": "Codex で裏のコマンドが終わっても会話に知らせが届かず、待ち受けが働かない",
+      "url": "https://github.com/yuma-seno/hisho/issues/513",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:04:52Z"
+      },
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:06:09Z",
+      "prs": []
+    },
+    {
       "number": 517,
       "title": "Antigravity・Codex で使えない model・effort を書いても知らせず、既定で動く",
       "url": "https://github.com/yuma-seno/hisho/issues/517",
@@ -98,7 +193,12 @@
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
       },
-      "commenters": [],
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
       "lastHumanComment": {
         "login": "yuma-seno",
         "at": "2026-12-25T16:04:56Z"
@@ -109,57 +209,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-25T16:04:56Z",
-      "prs": []
-    },
-    {
-      "number": 516,
-      "title": "Codex で定義の effort が効かない（model[effort] で送って断られ、黙って捨てる）",
-      "url": "https://github.com/yuma-seno/hisho/issues/516",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:55Z"
-      },
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:04:55Z",
-      "prs": []
-    },
-    {
-      "number": 515,
-      "title": "Antigravity・Codex にエージェントの .mcp.json の道具（秘書のブラウザ・デスクトップ）が渡らない",
-      "url": "https://github.com/yuma-seno/hisho/issues/515",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:54Z"
-      },
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:04:54Z",
+      "updatedAt": "2026-12-25T16:06:06Z",
       "prs": []
     },
     {
@@ -173,7 +223,12 @@
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
       },
-      "commenters": [],
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
       "lastHumanComment": {
         "login": "yuma-seno",
         "at": "2026-12-25T16:04:53Z"
@@ -184,32 +239,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-25T16:04:53Z",
-      "prs": []
-    },
-    {
-      "number": 513,
-      "title": "Codex で裏のコマンドが終わっても会話に知らせが届かず、待ち受けが働かない",
-      "url": "https://github.com/yuma-seno/hisho/issues/513",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:52Z"
-      },
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:04:52Z",
+      "updatedAt": "2026-12-25T16:06:06Z",
       "prs": []
     },
     {
