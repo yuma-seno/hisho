@@ -45,7 +45,7 @@ Codex・Antigravity の規約と料金について、hisho は何も言いませ
 - **すでに契約・ログインしているものを使う。** 3 つとも、hisho は別のログインを求めません。
 - **Microsoft 365 のコネクタを使いたいなら、Claude Code。** コネクタは claude.ai 側の仕組みで、Codex・Antigravity にはありません。
 - **node を入れたくないなら、Claude Code と Codex は避ける。** この 2 つは npm で入れます。Antigravity は別の入れ方です。
-- **フォルダの信頼を手作業にしたくないなら、Claude Code は避ける。** Claude Code だけ、最初に信頼の操作が要ります。
+- **フォルダの信頼を手作業にしたくないなら、Claude Code は避ける。** Claude Code は最初に信頼の操作が要ります。Codex・Antigravity は未確認です。
 - **画面の使用量の見えかたが違う。** Claude Code と Antigravity は 5 時間と週間の枠を出します。Codex は会話の控えから読んだ枠を出します（free プランで測った窓は 30 日でした）。枠を持たない実行体では「利用枠の情報がありません」と出ます。
 - **スキルが呼ばれるか。** 同梱スキル 10 本は、3 つの実行体に同じものが渡ります。Codex・Antigravity では名前が `hisho-writing` のように、渡す元を頭に付けた形になります。実際に呼ばれるかは、実機では未確認です。
 
