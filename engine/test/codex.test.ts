@@ -2,7 +2,7 @@
 // codexProfile・codexAcpEntry・sandbox / yolo / autoApprove のモード切替・定義読み・quota/status を検証する。
 import "./preload.ts";
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentApp } from "@agentclientprotocol/sdk/unstable";
@@ -68,6 +68,108 @@ describe("Codex ACP プロファイル", () => {
     expect(askCfg.initialMode).toBe("workspace-write");
     // 会話の途中で自動承認を切ったときも同じ
     expect(p.modeFor!(spec(home), false)).toEqual({ configId: "mode", value: "workspace-write" });
+  });
+
+  test("launch は mcpServers があるときだけ _meta.mcpStartupAwaitTimeoutMs を session/new・session/resume に渡す", () => {
+    const home = join(root, "c-mcp-meta");
+    const p = codexProfile({ os, find: () => ({ ok: true, launch: { path: "/usr/bin/codex" } }) });
+
+    const withoutMcp = p.launch(spec(home), []);
+    expect(withoutMcp.newSessionParams._meta).toBeUndefined();
+    expect(withoutMcp.resumeSessionParams?._meta).toBeUndefined();
+
+    const mcpServers = [{ name: "slow", command: "node", args: ["slow.js"], env: [] }];
+    const withMcp = p.launch(spec(home), mcpServers);
+    const newTimeout = (withMcp.newSessionParams._meta as any)?.mcpStartupAwaitTimeoutMs;
+    const resumeTimeout = (withMcp.resumeSessionParams?._meta as any)?.mcpStartupAwaitTimeoutMs;
+    expect(typeof newTimeout).toBe("number");
+    expect(newTimeout).toBeGreaterThan(30_000);
+    expect(newTimeout).toBeLessThan(120_000);
+    expect(resumeTimeout).toBe(newTimeout);
+  });
+
+  test("session/new 中の mcp__<name>__startup 失敗がエラーの道具行として記録に残る", async () => {
+    const home = join(root, "c-mcp-fail-new");
+    mkdirSync(home, { recursive: true });
+    const sessionId = "conv-mcp-new";
+    const errorText = "[codex-acp forwarded startup error] MCP server `slow` failed to start: timed out";
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", async (ctx) => {
+        await ctx.client.notify("session/update", {
+          sessionId,
+          update: {
+            sessionUpdate: "tool_call",
+            toolCallId: "mcp_startup.slow.1",
+            kind: "other",
+            title: "mcp__slow__startup",
+            status: "failed",
+            content: [{ type: "content", content: { type: "text", text: errorText } }],
+          } as any,
+        });
+        return { sessionId };
+      })
+      .onRequest("session/prompt", () => ({ stopReason: "end_turn" }));
+    const d = codexDriver({ homes: () => [home], os, find: () => ({ ok: true, launch: { path: "/usr/bin/codex" } }), transport: () => ({ stream: app, close() {} }) });
+    const host: RuntimeHost = { requestPermission: async () => ({ decision: "allow" }), log() {}, onSpawn() {} };
+    const rt = d.start(spec(home, { sessionId }), host);
+    rt.send({ id: "p1", text: "hi", fromHuman: true });
+    for await (const e of rt.events) {
+      if (e.t === "turnEnd") break;
+    }
+    const tx = d.readTranscript(sessionId, undefined, { label: "ボブ", labelOf: (x) => x });
+    const item = tx.items.find((i) => i.kind === "tool" && i.tool === "mcp__slow__startup");
+    expect(item).toBeDefined();
+    expect(d.readMore!(sessionId, item!)).toMatchObject({ error: true, result: errorText });
+    rt.close();
+  });
+
+  test("session/resume 中の mcp__<name>__startup 失敗は再生として捨てず、通常の再生 tool_call は捨てる", async () => {
+    const home = join(root, "c-mcp-fail-resume");
+    mkdirSync(home, { recursive: true });
+    const sessionId = "conv-mcp-resume";
+    const errorText = "[codex-acp forwarded startup error] MCP server `slow` failed to start: timed out";
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/resume" as any, async (ctx) => {
+        await ctx.client.notify("session/update", {
+          sessionId,
+          update: {
+            sessionUpdate: "tool_call",
+            toolCallId: "replay-1",
+            kind: "read",
+            title: "read_file",
+            status: "completed",
+            rawOutput: "old output",
+          } as any,
+        });
+        await ctx.client.notify("session/update", {
+          sessionId,
+          update: {
+            sessionUpdate: "tool_call",
+            toolCallId: "mcp_startup.slow.2",
+            kind: "other",
+            title: "mcp__slow__startup",
+            status: "failed",
+            content: [{ type: "content", content: { type: "text", text: errorText } }],
+          } as any,
+        });
+        return { sessionId };
+      })
+      .onRequest("session/prompt", () => ({ stopReason: "end_turn" }));
+    const d = codexDriver({ homes: () => [home], os, find: () => ({ ok: true, launch: { path: "/usr/bin/codex" } }), transport: () => ({ stream: app, close() {} }) });
+    const host: RuntimeHost = { requestPermission: async () => ({ decision: "allow" }), log() {}, onSpawn() {} };
+    const rt = d.start(spec(home, { sessionId, resume: true }), host);
+    rt.send({ id: "p1", text: "hi", fromHuman: true });
+    for await (const e of rt.events) {
+      if (e.t === "turnEnd") break;
+    }
+    const tx = d.readTranscript(sessionId, undefined, { label: "ボブ", labelOf: (x) => x });
+    expect(tx.items.find((i) => i.kind === "tool" && i.tool === "read_file")).toBeUndefined();
+    const item = tx.items.find((i) => i.kind === "tool" && i.tool === "mcp__slow__startup");
+    expect(item).toBeDefined();
+    expect(d.readMore!(sessionId, item!)).toMatchObject({ error: true, result: errorText });
+    rt.close();
   });
 
   test("ACP 経由で quota/status を返せる", async () => {
