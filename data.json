@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T15:50:46.651Z",
+  "generatedAt": "2026-12-25T15:52:48.352Z",
   "fullReadAt": "2026-12-25T15:03:36.546Z",
   "runNumber": "315",
   "truncated": [],
@@ -29,13 +29,14 @@
         "login": "yuma-seno",
         "at": "2026-12-25T15:49:29Z"
       },
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-25T15:50:44Z",
+      "updatedAt": "2026-12-25T15:52:25Z",
       "prs": []
     },
     {
