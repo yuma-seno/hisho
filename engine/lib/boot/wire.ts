@@ -13,7 +13,7 @@ import { broadcast, changed } from "../web/hub.ts";
 import { setSecretaryBase } from "../app/agents.ts";
 import { setExecutableFinder } from "../app/runtime-status.ts";
 import { AGENTS_DIR } from "../app/paths.ts";
-import { coreEvents, registerDriver } from "../app/session.ts";
+import { coreEvents, registerDriver, setRuntimeRules } from "../app/session.ts";
 import { log } from "../core/util.ts";
 import { quotaHome } from "../os/app-home.ts";
 import { createMcpEndpoint } from "../mcp/endpoint.ts";
@@ -21,6 +21,7 @@ import { bridge } from "../web/bridge.ts";
 import { findExecutables } from "./executables.ts";
 import { processHost } from "./os-host.ts";
 import { baseOpenPath, baseText } from "./assets.ts";
+import { runtimeRules } from "./base.ts";
 
 const claude = claudeDir();
 
@@ -46,4 +47,5 @@ for (const id of ["claude-code", "antigravity", "codex"]) processHost.group(`quo
 
 bridge(coreEvents, { broadcast, changed });
 setSecretaryBase(() => baseText("common/secretary.md"), baseOpenPath("common/secretary.md"));
+setRuntimeRules(runtimeRules);
 setExecutableFinder(() => findExecutables());

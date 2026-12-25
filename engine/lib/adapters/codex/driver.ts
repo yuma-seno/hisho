@@ -39,6 +39,7 @@ export function codexProfile(deps: Pick<CodexDeps, "find"> & { os: ProcessHost }
   return {
     id: "codex",
     label: "Codex",
+    agentMcp: true,
     capabilities: {
       model: "actual",
       subagents: "separated",

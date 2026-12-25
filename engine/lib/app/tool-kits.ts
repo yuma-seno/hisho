@@ -49,6 +49,7 @@ export const engineSkillKits = (isSecretary: boolean, ws: string = process.env.H
 };
 
 // 道具の渡し方（実行体ごと）。コマンドはどれも PATH。スキルは、claude-code は根をプラグインとして受け取り、antigravity・codex は根から写したエージェントごとの根（app/agent-skills.ts）を additionalDirectories で受け取る。
+// MCP の道具は別の口（ACP の mcpServers。hisho の道具は http、エージェントの .mcp.json の道具は stdio。lib/acp/agent-mcp.ts）。
 export type ToolRoute = "plugin" | "acp" | "none";
 export const toolRouteOf = (runtime: string): ToolRoute => (runtime === "claude-code" ? "plugin" : runtime === "antigravity" || runtime === "codex" ? "acp" : "none");
 
