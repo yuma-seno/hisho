@@ -7,6 +7,8 @@ import { delimiter, join } from "node:path";
 import { claudeDefReader } from "../lib/adapters/claude-code/definition.ts";
 import { antigravityDefReader } from "../lib/adapters/antigravity/definition.ts";
 import { codexDefReader } from "../lib/adapters/codex/definition.ts";
+import type { Rec } from "../lib/core/agent-state.ts";
+import { recoverAtBoot, type BootEnv } from "../lib/core/recovery.ts";
 import type { LaunchSpec, RuntimeDriver, RuntimeEvent, RuntimeSession, ToolDef } from "../lib/core/ports.ts";
 
 await import("../lib/boot/wire.ts");
@@ -15,6 +17,7 @@ const A = await import("../lib/app/agents.ts");
 const { agentDir, ROOT } = await import("../lib/app/paths.ts");
 const { snapshot } = await import("../lib/web/view.ts");
 const { toolKitsFor } = await import("../lib/app/tool-kits.ts");
+const { flush } = await import("../lib/app/record.ts");
 
 const READERS = { "claude-code": claudeDefReader, antigravity: antigravityDefReader, codex: codexDefReader };
 type Runtime = keyof typeof READERS;
@@ -220,7 +223,7 @@ describe("watch_add：裏の待ち受け", () => {
     a.s.close(); // 手すきの閉じ方・定義の変更の起こし直しと同じ後始末
     await sleep(100);
     expect(alive(pid)).toBe(true);
-    expect(tasksOf("watch-idle")).toMatchObject([{ title: "閉じたあとの見張り", countsForIdle: false }]);
+    expect(tasksOf("watch-idle")).toMatchObject([{ description: "閉じたあとの見張り", ambient: true }]);
 
     w.finish();
     await until(() => a.notices("閉じたあとの見張り").length, "会話が起きて知らせが届く");
@@ -239,6 +242,38 @@ describe("watch_add：裏の待ち受け", () => {
     expect(a.notices("切れる見張り")[0]).toContain("時間切れ");
   });
 
+  test("サーバーを起動し直して失われた分は、本人に 1 回だけ知らせる。自動では再開しない", async () => {
+    const a = await agentOf("watch-restart");
+    const w = waitCommand();
+    await a.tool("watch_add").handle({ command: w.command, description: "起動し直しで消える見張り" });
+    await w.started();
+    flush();
+    // 起動し直したサーバーが読むのと同じ、書き出された控え。何を控えるかは試験で決めない
+    const saved = JSON.parse(readFileSync(join(agentDir(a.name), "session.json"), "utf8")) as Rec;
+    const told: string[] = [];
+    const env: BootEnv = {
+      secretary: "sec",
+      recorded: () => [a.name],
+      rec: () => saved,
+      save: () => {},
+      reap: () => {},
+      hasConversation: () => true,
+      confirmDelivered: () => new Set(),
+      takeRetiredPending: () => [],
+      loadAgents: () => {},
+      hasAgent: (n) => n === a.name,
+      notify: (_to, body) => void told.push(body),
+      deliver: () => {},
+      startupNotes: () => [],
+      log: () => {},
+    };
+    const lost = () => told.filter((t) => t.includes("起動し直しで消える見張り")).length;
+    recoverAtBoot(env);
+    expect(lost()).toBe(1);
+    recoverAtBoot(env); // 知らせたものは控えから外れる
+    expect(lost()).toBe(1);
+  });
+
   for (const [how, stop] of [
     ["画面から 1 つ止める", (a: Awaited<ReturnType<typeof agentOf>>) => a.s.stopTask(tasksOf(a.name)[0].id)],
     ["全エージェント停止", () => void S.pauseAgents()],
@@ -252,7 +287,8 @@ describe("watch_add：裏の待ち受け", () => {
       try {
         stop(a);
         await until(() => !alive(pid), "コマンドが止まる");
-        await sleep(200);
+        S.resumeAgents(); // 停止中の届けは待ちに置かれるので、再開してから確かめる（停止していなければ何もしない）
+        await sleep(300);
         expect(a.notices("止める見張り")).toEqual([]); // 止めたものは、終わりの知らせを届けない
       } finally {
         S.resumeAgents();
