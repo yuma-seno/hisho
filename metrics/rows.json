@@ -36481,7 +36481,7 @@
     {
       "path": "sessions/issue-509/atomaton.json",
       "agent": "atomaton",
-      "messages": 63,
+      "messages": 70,
       "calls": 23,
       "failed": 0,
       "refused": 0,
@@ -36585,6 +36585,17 @@
               "update_pr": 1
             }
           },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-25T17:13:25Z",
+          "ended": "2026-12-25T17:13:39Z",
+          "seconds": 14,
+          "ended_because": "completed",
+          "messages": 70,
+          "compactions": 0,
+          "iterations": 1,
+          "server_calls": {},
           "loop_recoveries": 0
         }
       ]
@@ -38125,9 +38136,9 @@
     {
       "path": "sessions/issue-516/reviewer.json",
       "agent": "reviewer",
-      "messages": 49,
-      "calls": 20,
-      "failed": 1,
+      "messages": 86,
+      "calls": 37,
+      "failed": 4,
       "refused": 0,
       "skills": [
         "testing",
@@ -38138,11 +38149,13 @@
       "tools": {
         "load_skill": 3,
         "get_workflow_run": 1,
-        "read": 6,
+        "read": 10,
         "get_job_log": 5,
-        "grep": 3,
-        "glob": 1,
-        "check_merge_readiness": 1
+        "grep": 11,
+        "glob": 2,
+        "check_merge_readiness": 3,
+        "get_pr_diff": 1,
+        "get_pr": 1
       },
       "acts": {},
       "runs": [
@@ -38164,6 +38177,28 @@
               "check_merge_readiness": 1,
               "get_job_log": 5,
               "get_workflow_run": 1
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-25T17:12:02Z",
+          "ended": "2026-12-25T17:12:50Z",
+          "seconds": 48,
+          "ended_because": "completed",
+          "messages": 86,
+          "compactions": 0,
+          "iterations": 13,
+          "server_calls": {
+            "files_readonly": {
+              "glob": 1,
+              "grep": 8,
+              "read": 4
+            },
+            "github": {
+              "check_merge_readiness": 2,
+              "get_pr": 1,
+              "get_pr_diff": 1
             }
           },
           "loop_recoveries": 0
