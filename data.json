@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:21:18.109Z",
+  "generatedAt": "2026-12-25T16:21:39.267Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "1082",
+  "runNumber": "1085",
   "truncated": [],
   "issues": [
     {
@@ -36,7 +36,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-25T16:20:32Z",
+      "updatedAt": "2026-12-25T16:21:32Z",
       "prs": []
     },
     {
@@ -76,11 +76,13 @@
           "title": "Antigravity・Codex の指示に共通の決まりと読み替えの表を足す",
           "url": "https://github.com/yuma-seno/hisho/pull/524",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "FAILURE",
-          "labels": [],
-          "updatedAt": "2026-12-25T16:19:57Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-25T16:21:34Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -136,13 +138,14 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:20:10Z",
+          "updatedAt": "2026-12-25T16:21:39Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "reviewer",
           "issues": [
             518
           ]
@@ -192,13 +195,14 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:18:33Z",
+          "updatedAt": "2026-12-25T16:21:37Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "reviewer",
           "issues": [
             515
           ]
@@ -248,7 +252,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:20:26Z",
+          "updatedAt": "2026-12-25T16:21:25Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -305,7 +309,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:20:50Z",
+          "updatedAt": "2026-12-25T16:21:37Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
