@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:54:45.829Z",
+  "generatedAt": "2026-12-25T16:57:17.621Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "1115",
+  "runNumber": "325",
   "truncated": [],
   "issues": [
     {
@@ -196,15 +196,36 @@
         "login": "yuma-seno",
         "at": "2026-12-25T16:50:53Z"
       },
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-25T16:52:09Z",
-      "prs": []
+      "updatedAt": "2026-12-25T16:57:00Z",
+      "prs": [
+        {
+          "number": 526,
+          "title": "裏の待ち受けをエンジンの道具 watch_add にそろえる（#514）",
+          "url": "https://github.com/yuma-seno/hisho/pull/526",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-25T16:56:57Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            514
+          ]
+        }
+      ]
     },
     {
       "number": 509,
