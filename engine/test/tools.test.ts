@@ -49,6 +49,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
       offdayAdd: (date, why) => (reminds.push(["offdayAdd", { date, why }]), "休みにした"),
       offdayRm: (date) => (reminds.push(["offdayRm", { date }]), "外した"),
     },
+    watch: { add: async () => "張った" },
     archive: { available: () => o.archive ?? true, search: async (argv) => (searched.push(argv), "検索の結果"), read: async (argv) => (readArgs.push(argv), "前後の発言") },
     takeUnseenChat: () => (asked.n++, o.unseen?.() ?? []),
     notifier: { notify: async (x, when) => (sent.push({ n: x, when }), { sent: 1, failed: 0 }) },

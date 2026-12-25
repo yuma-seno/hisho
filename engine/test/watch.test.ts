@@ -250,7 +250,7 @@ describe("watch_add：裏の待ち受け", () => {
     flush();
     // 起動し直したサーバーが読むのと同じ、書き出された控え。何を控えるかは試験で決めない
     const saved = JSON.parse(readFileSync(join(agentDir(a.name), "session.json"), "utf8")) as Rec;
-    const told: string[] = [];
+    const told: [string, string][] = [];
     const env: BootEnv = {
       secretary: "sec",
       recorded: () => [a.name],
@@ -262,12 +262,12 @@ describe("watch_add：裏の待ち受け", () => {
       takeRetiredPending: () => [],
       loadAgents: () => {},
       hasAgent: (n) => n === a.name,
-      notify: (_to, body) => void told.push(body),
+      notify: (to, body) => void told.push([to, body]),
       deliver: () => {},
       startupNotes: () => [],
       log: () => {},
     };
-    const lost = () => told.filter((t) => t.includes("起動し直しで消える見張り")).length;
+    const lost = () => told.filter(([to, body]) => to === a.name && body.includes("起動し直しで消える見張り")).length;
     recoverAtBoot(env);
     expect(lost()).toBe(1);
     recoverAtBoot(env); // 知らせたものは控えから外れる

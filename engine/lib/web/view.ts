@@ -44,7 +44,7 @@ export function snapshot() {
       pending: cards,
       lastTs: r.lastTs ?? "",
       last: r.last ?? null,
-      tasks: phase === "running" ? s!.tasks.map((t) => taskWire(drv, t)) : [], // サブエージェントには内訳（種類・モデル・始まった時刻など）も付く
+      tasks: s ? s.tasks.map((t) => taskWire(drv, t)) : [], // 待ち受け（watch_add）は会話が閉じていても残る。サブエージェントには内訳（種類・モデル・始まった時刻など）も付く
       defError: a.defError ?? "",
     };
   });

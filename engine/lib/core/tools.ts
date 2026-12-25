@@ -7,12 +7,15 @@ import { PJ_MAX, TURN_LABEL, TURNS, WEIGHT_LABEL, WEIGHTS } from "./desk-types.t
 import { fmt, requestText } from "./desk-view.ts";
 import type { RuntimeReport, TokenCount, ToolContext, ToolDef } from "./ports.ts";
 
+export const WATCH_DEFAULT_SECONDS = 30 * 60;
+export const WATCH_MAX_SECONDS = 2 * 60 * 60; // 最長 2 時間
+
 const SECRETARY = "secretary";
 const DESK_TOOLS = ["request", "work_set", "chat_post", "chat_tag", "chat_read", "todo_list", "todo_add", "todo_update", "todo_done", "todo_reopen", "todo_next", "task_add", "task_update", "task_done", "task_list", "ticket_list", "ticket_read", "offday_list", "offday_add", "offday_rm"];
-export const TOOL_NAMES = ["send", "list_agents", "remind_add", "remind_list", "remind_rm", "archive_search", "archive_read", ...DESK_TOOLS, "runtime_status"];
+export const TOOL_NAMES = ["send", "list_agents", "remind_add", "remind_list", "remind_rm", "watch_add", "archive_search", "archive_read", ...DESK_TOOLS, "runtime_status"];
 
 export const toolInstructions = (withDesk: boolean) =>
-  "ワークスペースのほかの常設エージェント（秘書を含む）とやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。会話への通常のレスポンスは他のエージェントに届かず意味がないので、伝えるときは必ずこの send ツールを使う（send は MCP ツールで、`hisho send` CLI は使わない）。単発のサブエージェントは各自の実行体自身の機能を使う。待つ・間隔の合図は、自分宛てのリマインド（remind_add）で受ける。" +
+  "ワークスペースのほかの常設エージェント（秘書を含む）とやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。会話への通常のレスポンスは他のエージェントに届かず意味がないので、伝えるときは必ずこの send ツールを使う（send は MCP ツールで、`hisho send` CLI は使わない）。単発のサブエージェントは各自の実行体自身の機能を使う。出来事を待つのは watch_add（会話とは別のプロセスで動き、すぐ戻る。終わるか時間切れになると 1 回だけ届く。最長 2 時間）。時刻で待つ・間隔の合図は、自分宛てのリマインド（remind_add）で受ける。" +
   (withDesk ? "秘書には、チャット（chat_*）・TODO（todo_*）・作業（task_*）の道具もある。ユーザーが見るのは TODO・作業（画面のタブ）・チャットで、会話に書いた文は見ない。ユーザーへの返事・連絡・相談はチャット（chat_post）に書く。" : "");
 
 // 道具 1 つ。f が投げたら、その文を isError で返す。入力は input で確かめてから f に渡す（SDK 側でも確かめるが、道具に依らず核で確かめる）
@@ -55,6 +58,7 @@ export function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {
         .join("\n"),
     ),
     ...remindTools(ctx, withDesk),
+    ...watchTools(ctx),
     ...archiveTools(ctx),
   ];
   return withDesk ? [...base, ...deskTools(ctx), ...runtimeTools(ctx)] : base;
@@ -99,6 +103,22 @@ function searchWords(terms: string | string[] | undefined): string[] {
     list = Array.isArray(parsed) && parsed.every((x) => typeof x === "string") ? (parsed as string[]) : [s];
   }
   return list.flatMap((t) => t.split(/\s+/)).filter(Boolean);
+}
+
+// 裏で待つコマンド（全員）。サーバーが会話とは別に動かすので、中断・手すきの終了・定義変更の起こし直しで止まらない
+function watchTools(ctx: ToolContext): ToolDef[] {
+  return [
+    def(
+      "watch_add",
+      "出来事が起きたら終わるコマンドを、裏の待ち受けとして動かし、すぐ戻る。会話とは別のプロセスで動くので、ターンの中断や会話が閉じる操作では止まらない。終了・時間切れになると、説明・終了コード・出力の末尾が 1 回だけ届く（会話が閉じていれば開き直す）。作業フォルダと道具の bin を足した PATH は会話と同じ。時刻で待つ・間隔の合図は remind_add を使う。",
+      {
+        command: z.string().min(1).describe("裏で動かすコマンド（出来事が起きたら終わるもの）"),
+        description: z.string().min(1).describe("何を待つかの短い説明（画面の一覧と終わりの知らせに出る）"),
+        timeout_seconds: z.number().int().min(1).max(WATCH_MAX_SECONDS).optional().describe(`上限の秒数（既定 ${WATCH_DEFAULT_SECONDS} = 30 分、最長 ${WATCH_MAX_SECONDS} = 2 時間）。過ぎると止めて知らせる`),
+      },
+      (a) => ctx.watch.add({ command: a.command, description: a.description, timeoutSeconds: a.timeout_seconds }),
+    ),
+  ];
 }
 
 // 保存庫の検索と読み取り（全員。保存庫の設定がある PC だけ）。引数の読み取り・検索は子プロセスの hisho archive search・read（口は app/archive-search.ts）

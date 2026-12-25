@@ -9,7 +9,7 @@ description: ユーザーが GitHub の Issue・PR で操作する（コメン�
 
 ## 張り方
 
-`gh-watch` は、この道具を選んだエージェントの Bash ツールの PATH に入る。gh（GitHub CLI）にログインしている必要がある。Bash の `run_in_background`（timeout 7200000）で動かす。description には何を待つかを書く（例：「#82・#83 にユーザーの承認が付くのを待つ」）。
+`gh-watch` は、この道具を選んだエージェントの `watch_add`（およびシェル）の PATH に入る。gh（GitHub CLI）にログインしている必要がある。`watch_add`（`timeout_seconds: 7200`、最長 2 時間）で動かす。`description` には何を待つかを書く（例：「#82・#83 にユーザーの承認が付くのを待つ」）。
 
 ```
 gh-watch <owner/repo> <番号> --by me

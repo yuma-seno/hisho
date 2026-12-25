@@ -8,7 +8,7 @@ import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type Deli
 import { serverNote, wrap } from "../core/envelope.ts";
 import { Emitter } from "../core/events.ts";
 import { PermissionBook, type Pending } from "../core/permission.ts";
-import type { CapabilityAxis, CoreEvent, RuntimeCapabilities, RuntimeDriver, UsageWindow } from "../core/ports.ts";
+import type { CapabilityAxis, CoreEvent, PermissionRequest, RuntimeCapabilities, RuntimeDriver, UsageWindow } from "../core/ports.ts";
 import type { DefReader } from "../core/agent-types.ts";
 import { changed } from "../web/hub.ts";
 import { appHome } from "../os/app-home.ts";
@@ -44,6 +44,7 @@ const book = new PermissionBook({
 });
 export const pending: Map<string, Pending> = book.pending;
 export const cardsOf = (s: Sess) => book.count(s);
+export const askPermission = (s: Sess, req: PermissionRequest) => book.ask(s, req);
 
 // ---------------- 会話をつなぐ ----------------
 

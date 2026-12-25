@@ -42,6 +42,7 @@ const ctxOf = (runtimeReport: () => RuntimeReport): ToolContext => ({
   desk: {} as Desk,
   workspace: root,
   remind: { add: () => "", list: () => "", rm: () => "", offdayList: () => "", offdayAdd: () => "", offdayRm: () => "" },
+  watch: { add: async () => "" },
   archive: { available: () => true, search: async () => "", read: async () => "" },
   takeUnseenChat: () => [],
   notifier: { notify: async () => ({ sent: 0, failed: 0 }) },

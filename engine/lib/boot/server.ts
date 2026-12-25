@@ -95,8 +95,11 @@ export function runServer(port: number, exitRestart: number) {
   wireArchiveSearch(); // 道具 archive_search の口（保存庫の設定がある PC だけ道具が出る）。会話を起こす前に
   let patrol: { stop(): void } | null = null;
   const shutdown = (code: number) => {
-    // 会話のプロセスだけを止める（作業中だったこと・届け途中のものの控えは残し、次の起動で続きを頼む）
-    for (const s of sessions.values()) s.rt?.close();
+    // 会話と待ち受けのプロセスを止める（作業中・届け途中・待ち受けの控えは残し、次の起動で続きを頼み・消えたことを知らせる）
+    for (const s of sessions.values()) {
+      s.stopWatches(true);
+      s.rt?.close();
+    }
     patrol?.stop(); // 新着の子を止める（受信機の親は切り離してあるので止まらない）
     flush();
     process.exit(code);

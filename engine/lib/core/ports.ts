@@ -151,6 +151,11 @@ export interface ArchivePort {
   read(argv: string[]): Promise<string>; // `hisho archive read` と同じ引数。場所の前後の発言を全文で返す（道具 archive_read）
 }
 
+// 裏で待つコマンド（道具 watch_add の実物は app/watch.ts）。会話とは別にサーバーが動かすので、中断・閉じたあとも残り、終わりと時間切れを 1 回だけ届ける
+export interface WatchPort {
+  add(a: { command: string; description: string; timeoutSeconds?: number }): Promise<string>;
+}
+
 // 実行体ごとの状況（道具 runtime_status の材料）。使えるかは boot の判定口（boot/executables.ts）、利用料は使用量の控え（app/spend.ts）が実物
 export type TokenCount = { input: number; output: number; cacheRead: number; cacheWrite: number };
 export type RuntimeRow = {
@@ -176,6 +181,7 @@ export interface ToolContext {
   desk: Desk;
   workspace: string; // ワークスペースの場所（TODO の説明を置く `todos/` の親。道具がパスを写しにするときに読む）
   remind: RemindPort;
+  watch: WatchPort;
   archive: ArchivePort;
   takeUnseenChat(): { m: string; text: string }[]; // 会話に渡したが、モデルがまだ読んでいないユーザーのチャットの書き込み（m は ID、text は届けた文）。返したものは taken を立てて取り下げるので、次からは返さない（1 件につき 1 回）。確かめられなければ空
   notifier: Notifier;

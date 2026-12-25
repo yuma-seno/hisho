@@ -7,7 +7,8 @@ import { changed } from "../web/hub.ts";
 import { SECRETARY, ROOT } from "./paths.ts";
 import { archivePort } from "./archive-search.ts";
 import { remindPort } from "./remind.ts";
-import { relay, sessions, type Sess } from "./session.ts";
+import { askPermission, relay, sessions, type Sess } from "./session.ts";
+import { watchPortFor } from "./watch.ts";
 import { log } from "../core/util.ts";
 import { pushNotifier } from "../web/push-notifier.ts";
 import { setWork, work, workTime } from "./work.ts";
@@ -31,6 +32,7 @@ export function toolContextFor(self: Sess): ToolContext {
     desk,
     workspace: ROOT,
     remind: remindPort,
+    watch: watchPortFor(self, askPermission),
     archive: archivePort,
     takeUnseenChat: () => self.takeUnseenChat(),
     notifier,
