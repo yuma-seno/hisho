@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T17:44:34.109Z",
+  "generatedAt": "2026-12-25T18:06:36.425Z",
   "fullReadAt": "2026-12-25T17:04:59.472Z",
+  "runNumber": "1132",
   "truncated": [],
   "issues": [
     {
@@ -37,71 +38,6 @@
       },
       "updatedAt": "2026-12-25T17:30:35Z",
       "prs": []
-    },
-    {
-      "number": 517,
-      "title": "Antigravity・Codex で使えない model・effort を書いても知らせず、既定で動く",
-      "url": "https://github.com/yuma-seno/hisho/issues/517",
-      "state": "running",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:56Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:12:44Z",
-      "prs": [
-        {
-          "number": 521,
-          "title": "Antigravity・Codex で使えない model・effort を会話で知らせる",
-          "url": "https://github.com/yuma-seno/hisho/pull/521",
-          "state": "OPEN",
-          "turnState": "needs",
-          "draft": false,
-          "checks": "FAILURE",
-          "labels": [
-            "atomaton/waiting-for-person"
-          ],
-          "updatedAt": "2026-12-25T17:43:34Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [
-            {
-              "login": "yuma-seno",
-              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-            }
-          ],
-          "lastHumanComment": {
-            "login": "yuma-seno",
-            "at": "2026-12-25T17:43:34Z"
-          },
-          "agent": "reviewer",
-          "issues": [
-            517
-          ]
-        }
-      ]
     },
     {
       "number": 529,
@@ -217,6 +153,70 @@
       ]
     },
     {
+      "number": 517,
+      "title": "Antigravity・Codex で使えない model・effort を書いても知らせず、既定で動く",
+      "url": "https://github.com/yuma-seno/hisho/issues/517",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:04:56Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:12:44Z",
+      "prs": [
+        {
+          "number": 521,
+          "title": "Antigravity・Codex で使えない model・effort を会話で知らせる",
+          "url": "https://github.com/yuma-seno/hisho/pull/521",
+          "state": "OPEN",
+          "turnState": "running",
+          "draft": false,
+          "checks": "FAILURE",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-25T18:06:28Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [
+            {
+              "login": "yuma-seno",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+            }
+          ],
+          "lastHumanComment": {
+            "login": "yuma-seno",
+            "at": "2026-12-25T17:43:34Z"
+          },
+          "issues": [
+            517
+          ]
+        }
+      ]
+    },
+    {
       "number": 516,
       "title": "Codex で定義の effort が効かない（model[effort] で送って断られ、黙って捨てる）",
       "url": "https://github.com/yuma-seno/hisho/issues/516",
@@ -254,10 +254,8 @@
           "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2026-12-25T17:44:34Z",
+          "labels": [],
+          "updatedAt": "2026-12-25T18:06:07Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
