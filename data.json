@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T18:46:12.045Z",
+  "generatedAt": "2026-12-25T18:49:07.093Z",
   "fullReadAt": "2026-12-25T18:06:48.459Z",
   "runNumber": "1138",
   "truncated": [],
@@ -38,6 +38,63 @@
       },
       "updatedAt": "2026-12-25T17:30:35Z",
       "prs": []
+    },
+    {
+      "number": 514,
+      "title": "Antigravity で裏のコマンドを動かすと終わるまでターンが閉じず、待ち受け中は書き込みを受け取れない",
+      "url": "https://github.com/yuma-seno/hisho/issues/514",
+      "state": "running",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:50:53Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:57:00Z",
+      "prs": [
+        {
+          "number": 526,
+          "title": "裏の待ち受けをエンジンの道具 watch_add にそろえる（#514）",
+          "url": "https://github.com/yuma-seno/hisho/pull/526",
+          "state": "OPEN",
+          "turnState": "needs",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/waiting-for-person"
+          ],
+          "updatedAt": "2026-12-25T18:49:03Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            514
+          ]
+        }
+      ]
     },
     {
       "number": 529,
@@ -92,63 +149,6 @@
           "agent": "engineer",
           "issues": [
             529
-          ]
-        }
-      ]
-    },
-    {
-      "number": 514,
-      "title": "Antigravity で裏のコマンドを動かすと終わるまでターンが閉じず、待ち受け中は書き込みを受け取れない",
-      "url": "https://github.com/yuma-seno/hisho/issues/514",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:50:53Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:57:00Z",
-      "prs": [
-        {
-          "number": 526,
-          "title": "裏の待ち受けをエンジンの道具 watch_add にそろえる（#514）",
-          "url": "https://github.com/yuma-seno/hisho/pull/526",
-          "state": "OPEN",
-          "turnState": "running",
-          "draft": false,
-          "checks": "PENDING",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2026-12-25T18:45:46Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "issues": [
-            514
           ]
         }
       ]
