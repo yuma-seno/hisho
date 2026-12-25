@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:30:07.881Z",
+  "generatedAt": "2026-12-25T16:30:27.972Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "1095",
+  "runNumber": "1096",
   "truncated": [],
   "issues": [
     {
@@ -38,6 +38,63 @@
       },
       "updatedAt": "2026-12-25T16:22:56Z",
       "prs": []
+    },
+    {
+      "number": 513,
+      "title": "Codex で裏のコマンドが終わっても会話に知らせが届かず、待ち受けが働かない",
+      "url": "https://github.com/yuma-seno/hisho/issues/513",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:04:52Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:30:16Z",
+      "prs": [
+        {
+          "number": 520,
+          "title": "Codex の裏のコマンドが終わったら、会話に知らせてターンを始める（#513）",
+          "url": "https://github.com/yuma-seno/hisho/pull/520",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-25T16:30:14Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "engineer",
+          "issues": [
+            513
+          ]
+        }
+      ]
     },
     {
       "number": 509,
@@ -295,7 +352,7 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "SUCCESS",
           "labels": [
             "atomaton/in-progress"
           ],
@@ -366,63 +423,6 @@
           "agent": "engineer",
           "issues": [
             517
-          ]
-        }
-      ]
-    },
-    {
-      "number": 513,
-      "title": "Codex で裏のコマンドが終わっても会話に知らせが届かず、待ち受けが働かない",
-      "url": "https://github.com/yuma-seno/hisho/issues/513",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:52Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:12:00Z",
-      "prs": [
-        {
-          "number": 520,
-          "title": "Codex の裏のコマンドが終わったら、会話に知らせてターンを始める（#513）",
-          "url": "https://github.com/yuma-seno/hisho/pull/520",
-          "state": "OPEN",
-          "turnState": "running",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2026-12-25T16:27:26Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "issues": [
-            513
           ]
         }
       ]
