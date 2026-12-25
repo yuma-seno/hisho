@@ -31,7 +31,7 @@
 ```
 
 - ワークスペースの中にエンジンのコードは置かない（`receivers\.core` はエンジンへのジャンクションで、中身は版のフォルダ）。作り直しても `data\` は消えない。
-- 作業フォルダは全員ワークスペースのルート。共通の `CLAUDE.md`（`@.hisho/AGENTS.md` で本文を、`@.hisho/claude-code.md` で対応表を取り込む）・`.claude\`・`.mcp.json` はプロジェクトとして読まれる。以上は Claude Code を使うときの読まれ方で、codex・agy の読み方は 3 章の「Antigravity・Codex の道具と `skipPermissions`」にある。ワークスペースは、Claude Code で一度「信頼」しておく（しないと `.claude\settings.json` の許可が無視される）。
+- 作業フォルダは全員ワークスペースのルート。共通の `CLAUDE.md`（`@.hisho/AGENTS.md` で本文を、`@.hisho/claude-code.md` で対応表を取り込む）・`.claude\`・`.mcp.json` はプロジェクトとして読まれる。以上は Claude Code を使うときの読まれ方で、codex・agy の読み方は 3 章の「Antigravity・Codex の道具と `skipPermissions`」にある。ワークスペースは、Claude Code で一度「信頼」しておく（しないと `.claude\settings.json` の許可が無視される）。 Antigravity・Codex は `CLAUDE.md` を読まないので、決まりの本文（`base/common/AGENTS.md`）と実行体ごとの読み替えの表（`base/antigravity/`・`base/codex/`）は、エンジンが会話の指示に入れる。
 - エージェントのフォルダには `.claude`・`CLAUDE.md`・`AGENTS.md`（決まりの本文）を置かない。Claude Code は、触ったファイルのあるフォルダの `.claude`（スキル）と `CLAUDE.md` を自動で拾うため、秘書がエージェントのフォルダを触ると、そのエージェントのスキル・きまりが秘書に混ざる。エージェントごとの設定・スキルは、エンジンがそのエージェントにだけ渡す（3 章）。
 - エージェント名は `^[a-z][a-z0-9-]*$`。`_` で始まるフォルダは読まない。
 
