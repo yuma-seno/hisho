@@ -119,6 +119,7 @@ export function antigravityProfile(deps: Pick<AntigravityDeps, "find" | "spawn" 
   return {
     id: "antigravity",
     label: "Antigravity",
+    agentMcp: true,
     capabilities: {
       model: "actual",
       subagents: "separated",
@@ -147,7 +148,7 @@ export function antigravityProfile(deps: Pick<AntigravityDeps, "find" | "spawn" 
       const args = ["acp", "--stdio"];
       if (autoApprove) args.push("--dangerously-skip-permissions");
       const mode = autoApprove ? "auto" : "default";
-      const additionalDirectories = spec.toolKits.map((k) => k.root);
+      const additionalDirectories = spec.agentSkills ? [spec.agentSkills] : [];
       const common = {
         cwd: spec.cwd,
         mcpServers,

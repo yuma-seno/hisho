@@ -34,6 +34,7 @@ const spec = (home: string, over: Partial<LaunchSpec> = {}): LaunchSpec => ({
   tools: [],
   toolInstructions: "",
   toolKits: [{ id: "hisho", root: join(root, "kit") }],
+  agentSkills: join(root, "agent-skills"),
   autoApprove: true,
   agentHome: home,
   hishoHome: join(root, "hisho"),
@@ -53,7 +54,7 @@ describe("Codex ACP プロファイル", () => {
     expect(autoCfg.env.CODEX_PATH).toBe("/usr/bin/codex");
     expect(autoCfg.initialMode).toBe("agent-full-access");
     expect((autoCfg.newSessionParams.systemPrompt as any).mode).toBe("append");
-    expect(autoCfg.newSessionParams.additionalDirectories).toEqual([join(root, "kit")]);
+    expect(autoCfg.newSessionParams.additionalDirectories).toEqual([join(root, "agent-skills")]); // 道具の根は渡さない（コマンドは PATH で届く）
 
     const roCfg = p.launch(spec(home, { autoApprove: false, driverConfig: { sandbox: "read-only" } }), []);
     expect(roCfg.initialMode).toBe("read-only");
@@ -62,7 +63,10 @@ describe("Codex ACP プロファイル", () => {
     expect(wsCfg.initialMode).toBe("workspace-write");
 
     const askCfg = p.launch(spec(home, { autoApprove: false }), []);
-    expect(askCfg.initialMode).toBe("agent");
+    // Codex の自動の審査（mode の agent）ではなく、ユーザーに確認が届くモードで起こす
+    expect(askCfg.initialMode).toBe("workspace-write");
+    // 会話の途中で自動承認を切ったときも同じ
+    expect(p.modeFor!(spec(home), false)).toEqual({ configId: "mode", value: "workspace-write" });
   });
 
   test("model と effort は、model と reasoning_effort に別々に指定する", () => {

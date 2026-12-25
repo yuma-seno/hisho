@@ -1,6 +1,7 @@
 // Codex のエージェント定義の読み方：model・effort の検証と、起動の欄（yolo・sandbox）。
 // codex には agent 別の許可 settings が無いので、agent ごとに変えられるのは、この定義の欄だけ
 import type { DefReader } from "../../core/agent-types.ts";
+import { partsSig } from "../../core/parts-sig.ts";
 import { sha } from "../../core/util.ts";
 
 // driver.ts が読む、起動の指定（LaunchSpec.driverConfig）
@@ -19,7 +20,9 @@ const sandboxOf = (v: unknown): CodexSandbox | undefined => (typeof v === "strin
 // --dangerously-bypass-approvals-and-sandbox を渡すか。既定（書かなければ）は渡さない
 const yoloOf = (v: unknown): boolean => v === true;
 const configOf = (yolo: boolean, sandbox?: CodexSandbox): CodexConfig => ({ ...(yolo ? { yolo: true as const } : {}), ...(sandbox ? { sandbox } : {}) });
-const sigOf = (c: CodexConfig) => sha(JSON.stringify(c));
+const sigOf = (c: CodexConfig, parts = "") => sha(JSON.stringify(c) + parts); // parts が無ければ、設定だけの印
+// 渡すスキルの根は起こすときに作るので、skills/ が変わったら起こし直す
+const skillsSig = (dir: string) => partsSig(dir, ["skills"]);
 
 const configIn = (driverConfig: unknown): CodexConfig => {
   const c = (driverConfig ?? {}) as CodexConfig;
@@ -30,13 +33,13 @@ export const codexDefReader: DefReader = {
   watched: [], // agent.md のほかに読み直す定義のファイルは無い
   empty: { driverConfig: configOf(false), sig: sigOf(configOf(false)) },
   secretaryDefault: {}, // model・effort を書かなければ codex の既定
-  read(_dir, meta) {
+  read(dir, meta) {
     const driverConfig = configOf(yoloOf(meta.yolo), sandboxOf(meta.sandbox));
-    return { model: modelOf(meta.model), effort: effortOf(meta.effort), driverConfig, sig: sigOf(driverConfig) };
+    return { model: modelOf(meta.model), effort: effortOf(meta.effort), driverConfig, sig: sigOf(driverConfig, skillsSig(dir)) };
   },
-  restore(_dir, saved) {
+  restore(dir, saved) {
     const driverConfig = configIn(saved.driverConfig);
-    return { driverConfig, sig: sigOf(driverConfig) };
+    return { driverConfig, sig: sigOf(driverConfig, skillsSig(dir)) };
   },
   persist(c) {
     return { driverConfig: configIn(c) };

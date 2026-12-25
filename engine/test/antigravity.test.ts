@@ -34,6 +34,7 @@ const spec = (home: string, over: Partial<LaunchSpec> = {}): LaunchSpec => ({
   tools: [],
   toolInstructions: "",
   toolKits: [{ id: "hisho", root: join(root, "kit") }],
+  agentSkills: join(root, "agent-skills"),
   autoApprove: true,
   agentHome: home,
   hishoHome: join(root, "hisho"),
@@ -49,7 +50,7 @@ describe("Antigravity ACP プロファイル", () => {
     expect(autoCfg.args).toEqual(["acp", "--stdio", "--dangerously-skip-permissions"]);
     expect(autoCfg.initialMode).toBe("auto");
     expect((autoCfg.newSessionParams._meta as any).antigravity.systemPrompt.append).toBe("指示");
-    expect(autoCfg.newSessionParams.additionalDirectories).toEqual([join(root, "kit")]);
+    expect(autoCfg.newSessionParams.additionalDirectories).toEqual([join(root, "agent-skills")]); // 道具の根は渡さない（コマンドは PATH で届く）
 
     const askCfg = p.launch(spec(home, { autoApprove: false }), []);
     expect(askCfg.args).toEqual(["acp", "--stdio"]);
