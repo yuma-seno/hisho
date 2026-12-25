@@ -26,8 +26,8 @@ function codexEnvPath(found: CodexResult): string | undefined {
 function resolveMode(cfg: CodexConfig, autoApprove: boolean): string {
   if (cfg.sandbox === "read-only") return "read-only";
   if (autoApprove || cfg.yolo === true || cfg.sandbox === "danger-full-access") return "agent-full-access";
-  if (cfg.sandbox === "workspace-write") return "workspace-write";
-  return "agent";
+  // `agent` は使わない。聞くかどうかを Codex の自動の審査が決めるため、確認カードが出ないまま実行される
+  return "workspace-write";
 }
 
 export type CodexDeps = AcpDriverDeps & {
@@ -71,7 +71,7 @@ export function codexProfile(deps: Pick<CodexDeps, "find"> & { os: ProcessHost }
         ...(codexPath ? { CODEX_PATH: codexPath } : {}),
       };
       const mode = resolveMode(cfg, autoApprove);
-      const additionalDirectories = spec.toolKits.map((k) => k.root);
+      const additionalDirectories = spec.agentSkills ? [spec.agentSkills] : [];
       const common = {
         cwd: spec.cwd,
         mcpServers,
