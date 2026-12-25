@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T17:20:35.970Z",
+  "generatedAt": "2026-12-25T17:24:51.803Z",
   "fullReadAt": "2026-12-25T17:04:59.472Z",
   "runNumber": "1125",
   "truncated": [],
@@ -114,171 +114,6 @@
       ]
     },
     {
-      "number": 518,
-      "title": "Codex で自動承認を切っても許可の確認カードが出ず、Codex の自動の審査が決めて実行する",
-      "url": "https://github.com/yuma-seno/hisho/issues/518",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:07:24Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:54:44Z",
-      "prs": [
-        {
-          "number": 523,
-          "title": "Codex の自動承認を切ったとき、mode を workspace-write にする",
-          "url": "https://github.com/yuma-seno/hisho/pull/523",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-25T17:04:40Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            518
-          ]
-        }
-      ]
-    },
-    {
-      "number": 515,
-      "title": "Antigravity・Codex にエージェントの .mcp.json の道具（秘書のブラウザ・デスクトップ）が渡らない",
-      "url": "https://github.com/yuma-seno/hisho/issues/515",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:54Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:43:31Z",
-      "prs": [
-        {
-          "number": 522,
-          "title": "Antigravity・Codex にエージェントの .mcp.json の道具を渡す（#515）",
-          "url": "https://github.com/yuma-seno/hisho/pull/522",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-25T16:41:47Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            515
-          ]
-        }
-      ]
-    },
-    {
-      "number": 513,
-      "title": "Codex で裏のコマンドが終わっても会話に知らせが届かず、待ち受けが働かない",
-      "url": "https://github.com/yuma-seno/hisho/issues/513",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:52Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:32:59Z",
-      "prs": [
-        {
-          "number": 520,
-          "title": "Codex の裏のコマンドが終わったら、会話に知らせてターンを始める（#513）",
-          "url": "https://github.com/yuma-seno/hisho/pull/520",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-25T16:30:57Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            513
-          ]
-        }
-      ]
-    },
-    {
       "number": 517,
       "title": "Antigravity・Codex で使えない model・effort を書いても知らせず、既定で動く",
       "url": "https://github.com/yuma-seno/hisho/issues/517",
@@ -378,7 +213,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T17:20:12Z",
+          "updatedAt": "2026-12-25T17:24:29Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -431,7 +266,7 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "SUCCESS",
           "labels": [
             "atomaton/in-progress"
           ],
@@ -445,6 +280,221 @@
           "agent": "engineer",
           "issues": [
             516
+          ]
+        }
+      ]
+    },
+    {
+      "number": 529,
+      "title": "Codex で起動に 10 秒ほど以上かかる MCP サーバーが、知らせなしに外される",
+      "url": "https://github.com/yuma-seno/hisho/issues/529",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T17:24:33Z"
+      },
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T17:24:33Z",
+      "prs": []
+    },
+    {
+      "number": 530,
+      "title": "Codex の読み替えの表（base/codex/codex.md）が、裏の処理の知らせ（#520）と effort の値に合っていない",
+      "url": "https://github.com/yuma-seno/hisho/issues/530",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T17:24:32Z"
+      },
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T17:24:32Z",
+      "prs": []
+    },
+    {
+      "number": 518,
+      "title": "Codex で自動承認を切っても許可の確認カードが出ず、Codex の自動の審査が決めて実行する",
+      "url": "https://github.com/yuma-seno/hisho/issues/518",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T17:24:27Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T17:24:27Z",
+      "prs": [
+        {
+          "number": 523,
+          "title": "Codex の自動承認を切ったとき、mode を workspace-write にする",
+          "url": "https://github.com/yuma-seno/hisho/pull/523",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-25T17:04:40Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            518
+          ]
+        }
+      ]
+    },
+    {
+      "number": 515,
+      "title": "Antigravity・Codex にエージェントの .mcp.json の道具（秘書のブラウザ・デスクトップ）が渡らない",
+      "url": "https://github.com/yuma-seno/hisho/issues/515",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T17:24:25Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T17:24:25Z",
+      "prs": [
+        {
+          "number": 522,
+          "title": "Antigravity・Codex にエージェントの .mcp.json の道具を渡す（#515）",
+          "url": "https://github.com/yuma-seno/hisho/pull/522",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-25T16:41:47Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            515
+          ]
+        }
+      ]
+    },
+    {
+      "number": 513,
+      "title": "Codex で裏のコマンドが終わっても会話に知らせが届かず、待ち受けが働かない",
+      "url": "https://github.com/yuma-seno/hisho/issues/513",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T17:24:23Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T17:24:24Z",
+      "prs": [
+        {
+          "number": 520,
+          "title": "Codex の裏のコマンドが終わったら、会話に知らせてターンを始める（#513）",
+          "url": "https://github.com/yuma-seno/hisho/pull/520",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-25T16:30:57Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            513
           ]
         }
       ]
@@ -10968,6 +11018,24 @@
   ],
   "unlinkedPrs": [
     {
+      "number": 528,
+      "title": "Take Atomaton v0.45.45 onto this tree",
+      "url": "https://github.com/yuma-seno/hisho/pull/528",
+      "state": "OPEN",
+      "turnState": "open",
+      "draft": false,
+      "checks": "PENDING",
+      "labels": [],
+      "updatedAt": "2026-12-25T17:21:19Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "issues": []
+    },
+    {
       "number": 527,
       "title": "Atomaton の models.yaml を役割別の形にそろえる",
       "url": "https://github.com/yuma-seno/hisho/pull/527",
@@ -10987,24 +11055,6 @@
           "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
         }
       ],
-      "lastHumanComment": null,
-      "issues": []
-    },
-    {
-      "number": 528,
-      "title": "Take Atomaton v0.45.45 onto this tree",
-      "url": "https://github.com/yuma-seno/hisho/pull/528",
-      "state": "OPEN",
-      "turnState": "open",
-      "draft": false,
-      "checks": "SUCCESS",
-      "labels": [],
-      "updatedAt": "2026-12-25T17:12:13Z",
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
       "lastHumanComment": null,
       "issues": []
     },
