@@ -115,6 +115,11 @@ type ToolCallState = {
 
 const TERM_OUT_MAX = 64 << 10; // 貯めておく出力の上限（超えたら末尾を残す）
 const finished = (st: { status?: string }) => st.status === "completed" || st.status === "failed";
+const isMcpStartupError = (u: any) =>
+  u?.sessionUpdate === "tool_call" &&
+  u?.status === "failed" &&
+  typeof u?.title === "string" &&
+  /^mcp__.+__startup$/.test(u.title);
 // 伸びている途中の行（書いている途中の文・動いている道具）を画面へ送る間合い（チャンクごとに送らず、まとめて送る）
 const LIVE_MS = 300;
 const LIVE_TEXT = "\0text"; // liveDirty の中で「書いている途中の文」を指す印
@@ -573,7 +578,8 @@ export class AcpSession implements RuntimeSession {
   }
 
   private onSessionUpdate(update: any, sessionId?: string) {
-    if (!update || typeof update !== "object" || this.replaying) return;
+    // codex-acp は session/resume で beginSessionSetup を省くため、MCP 起動失敗の tool_call が replaying 中に届きうる
+    if (!update || typeof update !== "object" || (this.replaying && !isMcpStartupError(update))) return;
     this.noteNotifyTurn(update, sessionId);
     const taskList = this.tasks.feed(update);
     if (taskList) this.emit({ t: "tasks", list: taskList });
