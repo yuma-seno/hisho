@@ -1,67 +1,10 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T17:44:06.867Z",
+  "generatedAt": "2026-12-25T17:44:34.109Z",
   "fullReadAt": "2026-12-25T17:04:59.472Z",
   "truncated": [],
   "issues": [
-    {
-      "number": 516,
-      "title": "Codex で定義の effort が効かない（model[effort] で送って断られ、黙って捨てる）",
-      "url": "https://github.com/yuma-seno/hisho/issues/516",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T17:43:28Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T17:42:59Z",
-      "prs": [
-        {
-          "number": 519,
-          "title": "Codex の定義の effort を reasoning_effort に届ける",
-          "url": "https://github.com/yuma-seno/hisho/pull/519",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2026-12-25T17:39:38Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            516
-          ]
-        }
-      ]
-    },
     {
       "number": 530,
       "title": "Codex の読み替えの表（base/codex/codex.md）が、裏の処理の知らせ（#520）と effort の値に合っていない",
@@ -138,13 +81,21 @@
           "labels": [
             "atomaton/waiting-for-person"
           ],
-          "updatedAt": "2026-12-25T17:15:36Z",
+          "updatedAt": "2026-12-25T17:43:34Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
-          "commenters": [],
-          "lastHumanComment": null,
+          "commenters": [
+            {
+              "login": "yuma-seno",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+            }
+          ],
+          "lastHumanComment": {
+            "login": "yuma-seno",
+            "at": "2026-12-25T17:43:34Z"
+          },
           "agent": "reviewer",
           "issues": [
             517
@@ -261,6 +212,60 @@
           "agent": "engineer",
           "issues": [
             514
+          ]
+        }
+      ]
+    },
+    {
+      "number": 516,
+      "title": "Codex で定義の effort が効かない（model[effort] で送って断られ、黙って捨てる）",
+      "url": "https://github.com/yuma-seno/hisho/issues/516",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T17:43:28Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T17:44:28Z",
+      "prs": [
+        {
+          "number": 519,
+          "title": "Codex の定義の effort を reasoning_effort に届ける",
+          "url": "https://github.com/yuma-seno/hisho/pull/519",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-25T17:44:34Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            516
           ]
         }
       ]
@@ -11050,14 +11055,12 @@
       "number": 531,
       "title": "reviewer 定義の behind の扱いをマージ待ち行列に合わせる",
       "url": "https://github.com/yuma-seno/hisho/pull/531",
-      "state": "OPEN",
-      "turnState": "needs",
+      "state": "MERGED",
+      "turnState": "done",
       "draft": false,
       "checks": "SUCCESS",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "updatedAt": "2026-12-25T17:43:06Z",
+      "labels": [],
+      "updatedAt": "2026-12-25T17:43:49Z",
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -11082,7 +11085,7 @@
       "state": "MERGED",
       "turnState": "done",
       "draft": false,
-      "checks": "PENDING",
+      "checks": "SUCCESS",
       "labels": [],
       "updatedAt": "2026-12-25T17:43:01Z",
       "author": {
