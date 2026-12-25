@@ -36599,6 +36599,114 @@
       ]
     },
     {
+      "path": "sessions/issue-513/atomaton.json",
+      "agent": "atomaton",
+      "messages": 13,
+      "calls": 4,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": true,
+      "tools": {
+        "grep": 1,
+        "get_issue": 1,
+        "get_issue_comments": 1,
+        "read": 1
+      },
+      "acts": {},
+      "runs": [
+        {
+          "started": "2026-12-25T16:07:06Z",
+          "ended": "2026-12-25T16:07:24Z",
+          "seconds": 18,
+          "ended_because": "completed",
+          "messages": 13,
+          "compactions": 0,
+          "iterations": 3,
+          "server_calls": {
+            "files": {
+              "grep": 1,
+              "read": 1
+            },
+            "github": {
+              "get_issue": 1,
+              "get_issue_comments": 1
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
+      "path": "sessions/issue-515/atomaton.json",
+      "agent": "atomaton",
+      "messages": 9,
+      "calls": 2,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": true,
+      "tools": {
+        "search_code": 1,
+        "get_issue": 1
+      },
+      "acts": {},
+      "runs": [
+        {
+          "started": "2026-12-25T16:06:55Z",
+          "ended": "2026-12-25T16:07:28Z",
+          "seconds": 33,
+          "ended_because": "completed",
+          "messages": 9,
+          "compactions": 0,
+          "iterations": 2,
+          "server_calls": {
+            "github": {
+              "get_issue": 1
+            },
+            "search": {
+              "search_code": 1
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
+      "path": "sessions/issue-516/atomaton.json",
+      "agent": "atomaton",
+      "messages": 13,
+      "calls": 4,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "japanese"
+      ],
+      "reported": true,
+      "tools": {
+        "read": 3,
+        "load_skill": 1
+      },
+      "acts": {},
+      "runs": [
+        {
+          "started": "2026-12-25T16:06:52Z",
+          "ended": "2026-12-25T16:07:08Z",
+          "seconds": 16,
+          "ended_because": "completed",
+          "messages": 13,
+          "compactions": 0,
+          "iterations": 4,
+          "server_calls": {
+            "files": {
+              "read": 3
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
       "path": "sessions/issue-61/atomaton.json",
       "agent": "atomaton",
       "messages": 38,
