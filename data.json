@@ -1,11 +1,109 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:08:39.939Z",
+  "generatedAt": "2026-12-25T16:08:56.052Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "321",
+  "runNumber": "322",
   "truncated": [],
   "issues": [
+    {
+      "number": 518,
+      "title": "Codex で自動承認を切っても許可の確認カードが出ず、Codex の自動の審査が決めて実行する",
+      "url": "https://github.com/yuma-seno/hisho/issues/518",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:07:24Z"
+      },
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:08:53Z",
+      "prs": []
+    },
+    {
+      "number": 516,
+      "title": "Codex で定義の effort が効かない（model[effort] で送って断られ、黙って捨てる）",
+      "url": "https://github.com/yuma-seno/hisho/issues/516",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:04:55Z"
+      },
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:08:53Z",
+      "prs": []
+    },
+    {
+      "number": 517,
+      "title": "Antigravity・Codex で使えない model・effort を書いても知らせず、既定で動く",
+      "url": "https://github.com/yuma-seno/hisho/issues/517",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:04:56Z"
+      },
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:08:47Z",
+      "prs": []
+    },
     {
       "number": 514,
       "title": "Antigravity で裏のコマンドを動かすと終わるまでターンが閉じず、待ち受け中は書き込みを受け取れない",
@@ -73,39 +171,6 @@
       "prs": []
     },
     {
-      "number": 517,
-      "title": "Antigravity・Codex で使えない model・effort を書いても知らせず、既定で動く",
-      "url": "https://github.com/yuma-seno/hisho/issues/517",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:56Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:08:14Z",
-      "prs": []
-    },
-    {
       "number": 513,
       "title": "Codex で裏のコマンドが終わっても会話に知らせが届かず、待ち受けが働かない",
       "url": "https://github.com/yuma-seno/hisho/issues/513",
@@ -169,39 +234,6 @@
         "total": 0
       },
       "updatedAt": "2026-12-25T16:08:04Z",
-      "prs": []
-    },
-    {
-      "number": 516,
-      "title": "Codex で定義の effort が効かない（model[effort] で送って断られ、黙って捨てる）",
-      "url": "https://github.com/yuma-seno/hisho/issues/516",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:55Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:07:40Z",
       "prs": []
     },
     {
@@ -284,31 +316,6 @@
         "total": 1
       },
       "updatedAt": "2026-12-25T16:00:01Z",
-      "prs": []
-    },
-    {
-      "number": 518,
-      "title": "Codex で自動承認を切っても許可の確認カードが出ず、Codex の自動の審査が決めて実行する",
-      "url": "https://github.com/yuma-seno/hisho/issues/518",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:07:24Z"
-      },
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:07:24Z",
       "prs": []
     },
     {
