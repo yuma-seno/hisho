@@ -4604,7 +4604,7 @@
     {
       "lastHumanComment": {
         "login": "yuma-seno",
-        "at": "2026-12-25T16:04:55Z"
+        "at": "2026-12-25T17:43:28Z"
       },
       "number": 516,
       "title": "Codex で定義の effort が効かない（model[effort] で送って断られ、黙って捨てる）",
