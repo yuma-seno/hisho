@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:17:11.428Z",
+  "generatedAt": "2026-12-25T16:17:50.522Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "1076",
+  "runNumber": "1077",
   "truncated": [],
   "issues": [
     {
@@ -186,9 +186,9 @@
           "state": "OPEN",
           "turnState": "open",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "FAILURE",
           "labels": [],
-          "updatedAt": "2026-12-25T16:13:06Z",
+          "updatedAt": "2026-12-25T16:17:16Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -238,11 +238,13 @@
           "title": "Antigravity・Codex で使えない model・effort を会話で知らせる",
           "url": "https://github.com/yuma-seno/hisho/pull/521",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "FAILURE",
-          "labels": [],
-          "updatedAt": "2026-12-25T16:16:39Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-25T16:17:44Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -292,11 +294,13 @@
           "title": "Codex の裏のコマンドが終わったら、会話に知らせてターンを始める（#513）",
           "url": "https://github.com/yuma-seno/hisho/pull/520",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "FAILURE",
-          "labels": [],
-          "updatedAt": "2026-12-25T16:16:18Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-25T16:17:31Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
