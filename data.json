@@ -1,11 +1,43 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:06:20.959Z",
+  "generatedAt": "2026-12-25T16:06:36.045Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "317",
+  "runNumber": "316",
   "truncated": [],
   "issues": [
+    {
+      "number": 511,
+      "title": "Antigravity・Codex のエージェントに共通の決まり（.hisho/AGENTS.md）と読み替えの表が届かない",
+      "url": "https://github.com/yuma-seno/hisho/issues/511",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:04:51Z"
+      },
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:06:33Z",
+      "prs": []
+    },
     {
       "number": 513,
       "title": "Codex で裏のコマンドが終わっても会話に知らせが届かず、待ち受けが働かない",
@@ -246,31 +278,6 @@
         "total": 1
       },
       "updatedAt": "2026-12-25T16:00:01Z",
-      "prs": []
-    },
-    {
-      "number": 511,
-      "title": "Antigravity・Codex のエージェントに共通の決まり（.hisho/AGENTS.md）と読み替えの表が届かない",
-      "url": "https://github.com/yuma-seno/hisho/issues/511",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:51Z"
-      },
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:04:51Z",
       "prs": []
     },
     {
