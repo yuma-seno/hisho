@@ -53,28 +53,38 @@ export type AskPermission = (s: Sess, req: PermissionRequest) => Promise<Permiss
 
 export function watchPortFor(self: Sess, askPermission: AskPermission): WatchPort {
   return {
-    async add({ command, description, timeoutSeconds }) {
+    async add({ command, description, timeoutSeconds }, signal) {
       const limitSec = Math.min(timeoutSeconds ?? WATCH_DEFAULT_SECONDS, WATCH_MAX_SECONDS);
       if (!autoApprove()) {
+        if (signal?.aborted) throw new Error("取り消されたので、待ち受けを始めなかった");
         const ctrl = new AbortController();
-        const rest = JSON.stringify({ description, timeout_seconds: limitSec }, null, 1);
-        const full = `${command}\n\n${rest}`;
-        const ans = await askPermission(self, {
-          kind: "tool",
-          tool: "watch_add",
-          input: { command, description, timeout_seconds: limitSec },
-          description,
-          signal: ctrl.signal,
-          extra: {
-            title: "watch_add",
-            text: full.slice(0, PERM_TEXT_LIMIT),
-            descByAgent: true,
-            truncated: Math.max(0, full.length - PERM_TEXT_LIMIT),
-            lines: full.split("\n").length,
-            chars: full.length,
-          },
-        });
-        if (ans.decision !== "allow") {
+        const abort = () => ctrl.abort();
+        const offStop = self.onStop(abort);
+        signal?.addEventListener("abort", abort, { once: true });
+        let ans: PermissionAnswer;
+        try {
+          const rest = JSON.stringify({ description, timeout_seconds: limitSec }, null, 1);
+          const full = `${command}\n\n${rest}`;
+          ans = await askPermission(self, {
+            kind: "tool",
+            tool: "watch_add",
+            input: { command, description, timeout_seconds: limitSec },
+            description,
+            signal: ctrl.signal,
+            extra: {
+              title: "watch_add",
+              text: full.slice(0, PERM_TEXT_LIMIT),
+              descByAgent: true,
+              truncated: Math.max(0, full.length - PERM_TEXT_LIMIT),
+              lines: full.split("\n").length,
+              chars: full.length,
+            },
+          });
+        } finally {
+          offStop();
+          signal?.removeEventListener("abort", abort);
+        }
+        if (ans.decision !== "allow" || ctrl.signal.aborted) {
           throw new Error(ans.message ? `許可されなかった: ${ans.message}` : "許可されなかったので、待ち受けを始めなかった");
         }
       }
@@ -112,17 +122,18 @@ export function watchPortFor(self: Sess, askPermission: AskPermission): WatchPor
       child.stderr?.on("data", append);
 
       const cmdShown = command.length > CMD_MAX ? `${command.slice(0, CMD_MAX)}…` : command;
-      const finish = (head: string, killFirst = false) => {
+      const finish = (head: string) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
         self.setWatchTask(id, null);
-        if (killFirst) group.kill();
+        // 終了理由を問わず呼ぶ（Windows のジョブハンドルを閉じ、孫プロセスも回収する）
+        group.kill();
         self.deliver(serverNote(`${head}\n説明: ${description}\nコマンド: ${cmdShown}\n${formatTail(buf, dropped)}`), { kind: "notice" });
       };
 
       const timer = setTimeout(() => {
-        finish(`待ち受けが時間切れで止まった（上限: ${limitSec} 秒）。結果を読んで、要るなら張り直す。`, true);
+        finish(`待ち受けが時間切れで止まった（上限: ${limitSec} 秒）。結果を読んで、要るなら張り直す。`);
       }, limitSec * 1000);
       (timer as { unref?: () => void }).unref?.();
 

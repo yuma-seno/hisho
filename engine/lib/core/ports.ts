@@ -131,7 +131,7 @@ export interface ToolDef {
   name: string;
   description: string;
   input: z.ZodObject<any>;
-  handle(a: any): Promise<{ text: string; isError?: boolean }>;
+  handle(a: any, signal?: AbortSignal): Promise<{ text: string; isError?: boolean }>;
 }
 export type AgentRow = { name: string; label: string; purpose: string; pj: string; phase: string; busy: boolean; runtime: string };
 // リマインド・休みの日の表（lib/remind/ops.ts が実物）。誰が呼べるか・宛先がいるかは、道具の側（core/tools.ts）が決める。不正なら投げる
@@ -154,7 +154,7 @@ export interface ArchivePort {
 
 // 裏で待つコマンド（道具 watch_add の実物は app/watch.ts）。会話とは別にサーバーが動かすので、中断・閉じたあとも残り、終わりと時間切れを 1 回だけ届ける
 export interface WatchPort {
-  add(a: { command: string; description: string; timeoutSeconds?: number }): Promise<string>;
+  add(a: { command: string; description: string; timeoutSeconds?: number }, signal?: AbortSignal): Promise<string>;
 }
 
 // 実行体ごとの状況（道具 runtime_status の材料）。使えるかは boot の判定口（boot/executables.ts）、利用料は使用量の控え（app/spend.ts）が実物

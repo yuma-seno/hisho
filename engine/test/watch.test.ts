@@ -17,7 +17,7 @@ const A = await import("../lib/app/agents.ts");
 const { agentDir, ROOT } = await import("../lib/app/paths.ts");
 const { snapshot } = await import("../lib/web/view.ts");
 const { toolKitsFor } = await import("../lib/app/tool-kits.ts");
-const { flush } = await import("../lib/app/record.ts");
+const { flush, rec } = await import("../lib/app/record.ts");
 
 const READERS = { "claude-code": claudeDefReader, antigravity: antigravityDefReader, codex: codexDefReader };
 type Runtime = keyof typeof READERS;
@@ -200,6 +200,29 @@ describe("watch_add：裏の待ち受け", () => {
     expect(tasksOf("watch-run")).toEqual([]);
   });
 
+  test("親が標準出力を閉じた孫を残して終わっても、孫まで止める", async () => {
+    const a = await agentOf("watch-reap-grand");
+    const grandScript = join(ROOT, "grand.ts");
+    const pidFile = join(ROOT, "grand.pid");
+    const parentScript = join(ROOT, "parent.ts");
+    writeFileSync(grandScript, `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); await Bun.sleep(60_000);`);
+    // 孫が自分の番号を書き終えてから親が終わる（先に終わると、書く前に group.kill() で止められる）
+    writeFileSync(
+      parentScript,
+      `import { existsSync, readFileSync } from "node:fs";
+const p = Bun.spawn([process.execPath, ${JSON.stringify(grandScript)}], { stdio: ["ignore", "ignore", "ignore"] });
+p.unref();
+while (!existsSync(${JSON.stringify(pidFile)}) || !/^\\d+$/.test(readFileSync(${JSON.stringify(pidFile)}, "utf8"))) await Bun.sleep(10);
+process.exit(0);`,
+    );
+    await a.tool("watch_add").handle({ command: `"${process.execPath}" "${parentScript}"`, description: "孫を残す見張り" });
+    await until(() => existsSync(pidFile) && /^\d+$/.test(readFileSync(pidFile, "utf8")), "孫が始まる");
+    const grandPid = Number(readFileSync(pidFile, "utf8"));
+    pids.push(grandPid);
+    await until(() => a.notices("孫を残す見張り").length, "知らせが届く");
+    await until(() => !alive(grandPid), "孫も止まる");
+  });
+
   test("作業中のユーザーの発言と中断でも、見張りは止まらず、発言はすぐ届く", async () => {
     const a = await agentOf("watch-busy");
     a.rt().emit({ t: "state", busy: true });
@@ -276,6 +299,7 @@ describe("watch_add：裏の待ち受け", () => {
 
   for (const [how, stop] of [
     ["画面から 1 つ止める", (a: Awaited<ReturnType<typeof agentOf>>) => a.s.stopTask(tasksOf(a.name)[0].id)],
+    ["会話を作り直す", (a: Awaited<ReturnType<typeof agentOf>>) => S.rebuildSession(a.name)],
     ["全エージェント停止", () => void S.pauseAgents()],
     ["エージェントをしまう", (a: Awaited<ReturnType<typeof agentOf>>) => S.retireSession(a.name)],
   ] as const)
@@ -287,6 +311,7 @@ describe("watch_add：裏の待ち受け", () => {
       try {
         stop(a);
         await until(() => !alive(pid), "コマンドが止まる");
+        expect(rec(a.name).watches).toBeUndefined();
         S.resumeAgents(); // 停止中の届けは待ちに置かれるので、再開してから確かめる（停止していなければ何もしない）
         await sleep(300);
         expect(a.notices("止める見張り")).toEqual([]); // 止めたものは、終わりの知らせを届けない
@@ -330,4 +355,44 @@ describe("watch_add：すべて許可がオフ", () => {
         S.setAutoApprove(true);
       }
     });
+
+  for (const [how, abort] of [
+    ["中断", (a: Awaited<ReturnType<typeof agentOf>>) => a.s.interrupt()],
+    ["ターン終了", (a: Awaited<ReturnType<typeof agentOf>>) => a.rt().emit({ t: "turnEnd", ok: true })],
+    ["呼び出しの取り消し", (_a: Awaited<ReturnType<typeof agentOf>>, ctrl: AbortController) => ctrl.abort()],
+  ] as const)
+    test(`許可待ち中に${how}が起きると、カードが消えて始めない`, async () => {
+      S.setAutoApprove(false);
+      try {
+        const a = await agentOf(`watch-perm-abort-${++seq}`);
+        const w = waitCommand();
+        const ctrl = new AbortController();
+        const call = a.tool("watch_add").handle({ command: w.command, description: "取り消される見張り" }, ctrl.signal);
+        const c = await card(a.name);
+        abort(a, ctrl);
+        const r = await call;
+        expect(r.isError).toBe(true);
+        expect([...S.pending.values()].some((p) => p.id === c.id)).toBe(false);
+        await sleep(200);
+        expect(w.ran()).toBe(false);
+      } finally {
+        S.setAutoApprove(true);
+      }
+    });
+
+  test("すでに取消済みの呼び出しでは、カードを出さずに断る", async () => {
+    S.setAutoApprove(false);
+    try {
+      const a = await agentOf("watch-perm-preaborted");
+      const w = waitCommand();
+      const ctrl = new AbortController();
+      ctrl.abort();
+      const r = await a.tool("watch_add").handle({ command: w.command, description: "既に取消済み" }, ctrl.signal);
+      expect(r.isError).toBe(true);
+      expect([...S.pending.values()].some((p) => p.sess.agent === a.name)).toBe(false);
+      expect(w.ran()).toBe(false);
+    } finally {
+      S.setAutoApprove(true);
+    }
+  });
 });

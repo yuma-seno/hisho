@@ -192,6 +192,7 @@ export function rebuildSession(agent: string) {
   const old = sessions.get(agent);
   let carry: Delivery[] = [];
   if (old) {
+    old.stopWatches();
     for (const d of [...old.inflight, ...old.waiting]) old.settle(d, false); // 決着を待つもの（新着・リマインド）は新しい会話へ運ばず、持ち主が出し直す
     carry = [...old.inflight.filter((d) => !d.taken), ...old.waiting].filter((d) => !d.volatile && (d.kind === "user" || d.kind === "peer" || d.kind === "notice"));
     old.inflight = [];
@@ -204,7 +205,7 @@ export function rebuildSession(agent: string) {
   const r = rec(agent);
   const oldId = r.id;
   r.id = randomUUID();
-  r.lastTs = r.last = r.defHash = r.pending = r.busy = r.tasks = undefined;
+  r.lastTs = r.last = r.defHash = r.pending = r.busy = r.tasks = r.watches = undefined;
   save(agent);
   const s = sessionFor(agent);
   log(`[${agent}] 会話を作り直した（前の会話: ${oldId ?? "なし"}）`);

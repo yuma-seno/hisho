@@ -555,12 +555,14 @@ export class Sess {
           if (!d.onSettled || !d.volatile || !d.taken || d.settled) continue;
           this.settle(d, e.ok && !d.failed); // 失敗で ids が空（どの配送のターンか分からない）なら、取り込んだものは全部 ng
         }
+        this.stopChildren("ターン終了");
         break;
     }
   }
 
   // 手すきになった：渡したものを処理し終えた
   private idle() {
+    this.stopChildren("手すき");
     const done = this.inflight;
     this.inflight = [];
     try {

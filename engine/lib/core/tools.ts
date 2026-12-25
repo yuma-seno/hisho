@@ -19,17 +19,17 @@ export const toolInstructions = (withDesk: boolean) =>
   (withDesk ? "秘書には、チャット（chat_*）・TODO（todo_*）・作業（task_*）の道具もある。ユーザーが見るのは TODO・作業（画面のタブ）・チャットで、会話に書いた文は見ない。ユーザーへの返事・連絡・相談はチャット（chat_post）に書く。" : "");
 
 // 道具 1 つ。f が投げたら、その文を isError で返す。入力は input で確かめてから f に渡す（SDK 側でも確かめるが、道具に依らず核で確かめる）
-function def<S extends z.ZodRawShape>(name: string, description: string, shape: S, f: (a: z.infer<z.ZodObject<S>>) => string | Promise<string>): ToolDef {
+function def<S extends z.ZodRawShape>(name: string, description: string, shape: S, f: (a: z.infer<z.ZodObject<S>>, signal?: AbortSignal) => string | Promise<string>): ToolDef {
   const input = z.object(shape);
   return {
     name,
     description,
     input,
-    async handle(raw) {
+    async handle(raw, signal) {
       const p = input.safeParse(raw);
       if (!p.success) return { text: p.error.issues.map((i) => `${i.path.join(".") || "入力"}：${i.message}`).join(" / "), isError: true };
       try {
-        return { text: await f(p.data) };
+        return { text: await f(p.data, signal) };
       } catch (e) {
         return { text: String((e as Error)?.message ?? e), isError: true };
       }
@@ -116,7 +116,7 @@ function watchTools(ctx: ToolContext): ToolDef[] {
         description: z.string().min(1).describe("何を待つかの短い説明（画面の一覧と終わりの知らせに出る）"),
         timeout_seconds: z.number().int().min(1).max(WATCH_MAX_SECONDS).optional().describe(`上限の秒数（既定 ${WATCH_DEFAULT_SECONDS} = 30 分、最長 ${WATCH_MAX_SECONDS} = 2 時間）。過ぎると止めて知らせる`),
       },
-      (a) => ctx.watch.add({ command: a.command, description: a.description, timeoutSeconds: a.timeout_seconds }),
+      (a, signal) => ctx.watch.add({ command: a.command, description: a.description, timeoutSeconds: a.timeout_seconds }, signal),
     ),
   ];
 }
