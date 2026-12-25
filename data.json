@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:00:20.605Z",
+  "generatedAt": "2026-12-25T16:00:52.513Z",
   "fullReadAt": "2026-12-25T15:03:36.546Z",
-  "runNumber": "1063",
+  "runNumber": "1064",
   "truncated": [],
   "issues": [
     {
@@ -36,9 +36,10 @@
           "number": 510,
           "title": "Antigravity・Codex にスキルを届ける根を作る（エージェントごとの .agents/skills）",
           "url": "https://github.com/yuma-seno/hisho/issues/510",
-          "state": "open",
-          "subtreeState": "open",
+          "state": "running",
+          "subtreeState": "running",
           "labels": [
+            "atomaton/in-progress",
             "atomaton/sub-issue",
             "atomaton/launched"
           ],
@@ -54,7 +55,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-25T15:59:57Z",
+          "updatedAt": "2026-12-25T16:00:50Z",
           "prs": []
         }
       ],
