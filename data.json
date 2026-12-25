@@ -1,11 +1,44 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:07:33.763Z",
+  "generatedAt": "2026-12-25T16:07:56.446Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "320",
+  "runNumber": "319",
   "truncated": [],
   "issues": [
+    {
+      "number": 511,
+      "title": "Antigravity・Codex のエージェントに共通の決まり（.hisho/AGENTS.md）と読み替えの表が届かない",
+      "url": "https://github.com/yuma-seno/hisho/issues/511",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:04:51Z"
+      },
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:07:42Z",
+      "prs": []
+    },
     {
       "number": 516,
       "title": "Codex で定義の effort が効かない（model[effort] で送って断られ、黙って捨てる）",
@@ -36,13 +69,13 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-25T16:07:15Z",
+      "updatedAt": "2026-12-25T16:07:40Z",
       "prs": []
     },
     {
-      "number": 511,
-      "title": "Antigravity・Codex のエージェントに共通の決まり（.hisho/AGENTS.md）と読み替えの表が届かない",
-      "url": "https://github.com/yuma-seno/hisho/issues/511",
+      "number": 515,
+      "title": "Antigravity・Codex にエージェントの .mcp.json の道具（秘書のブラウザ・デスクトップ）が渡らない",
+      "url": "https://github.com/yuma-seno/hisho/issues/515",
       "state": "running",
       "subtreeState": "running",
       "labels": [
@@ -60,15 +93,16 @@
       ],
       "lastHumanComment": {
         "login": "yuma-seno",
-        "at": "2026-12-25T16:04:51Z"
+        "at": "2026-12-25T16:04:54Z"
       },
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-25T16:06:33Z",
+      "updatedAt": "2026-12-25T16:07:37Z",
       "prs": []
     },
     {
@@ -94,13 +128,14 @@
         "login": "yuma-seno",
         "at": "2026-12-25T16:04:52Z"
       },
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-25T16:06:18Z",
+      "updatedAt": "2026-12-25T16:07:35Z",
       "prs": []
     },
     {
@@ -165,38 +200,6 @@
         "total": 0
       },
       "updatedAt": "2026-12-25T16:06:12Z",
-      "prs": []
-    },
-    {
-      "number": 515,
-      "title": "Antigravity・Codex にエージェントの .mcp.json の道具（秘書のブラウザ・デスクトップ）が渡らない",
-      "url": "https://github.com/yuma-seno/hisho/issues/515",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:54Z"
-      },
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:06:08Z",
       "prs": []
     },
     {
