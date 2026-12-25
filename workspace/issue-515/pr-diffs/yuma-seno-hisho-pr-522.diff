@@ -1,0 +1,286 @@
+diff --git a/docs/dev/design.md b/docs/dev/design.md
+index 728c2b59..3ed86132 100644
+--- a/docs/dev/design.md
++++ b/docs/dev/design.md
+@@ -119,12 +119,14 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
+ ### Antigravity（`agy`）・Codex（`codex`）の道具と `skipPermissions`
+ 
+ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef`）はプロセスを越えて渡す（`lib/mcp/endpoint.ts`）。
+-どちらの実行体にどの口で渡すかは `lib/app/tool-kits.ts` の `toolRouteOf` が決める（Claude Code は plugin、この 2 つは ACP の `mcpServers`）。
++どちらの実行体にどの口で渡すかは `lib/app/tool-kits.ts` の `toolRouteOf` が決める（Claude Code は plugin、この 2 つは ACP の `mcpServers`。hisho の道具は http、エージェントの `.mcp.json` の道具は stdio）。
+ 
+ - 会話を起こすたびに、エンジンが `127.0.0.1` の端点に、その会話だけの経路（URL の鍵 `/mcp/<鍵>` とランダムな Bearer トークン）を開く（`McpEndpoint.open`）。経路はメモリ上にだけあり、ファイルには書かない。会話を閉じると経路も閉じる。
+ - 経路の情報は、ACP の `session/new`・`session/resume` の `mcpServers`（`type: "http"`、`Authorization: Bearer …` 付き）としてそのまま相手に渡す。道具の一覧は、その会話に渡した `ToolDef`（`toolsFor(ctx, withDesk)`。机の道具を持つのは秘書だけ）そのもの。
+ - 相手もエージェント名を名乗らない。エンジンは鍵とトークンから会話を引くので、名前を書けば別の会話の道具に届く形にはなっていない。
+-- `agy` も `codex` も、相手の設定ファイル（`~/.gemini/` や `~/.codex/config.toml` など）には触らない。道具の渡し方は上の `mcpServers` だけ。
++- `agy` も `codex` も、相手の設定ファイル（`~/.gemini/` や `~/.codex/config.toml` など）には触らない。道具の渡し方は `mcpServers` だけ。
++- `<エージェント>\.mcp.json` に書いた stdio の道具（`command`・`args`・`env`）は、同じ `mcpServers` に stdio の形で足し、そのエージェントの会話にだけ渡す（`lib/acp/agent-mcp.ts`）。会話を起こすたびに読む。http などの道具、`${...}` を含むもの、名前が `hisho` のものは渡さず、`cwd` などのほかの項目は外して、どちらもサーバーのログに名前を書く。ワークスペース直下の `.mcp.json`（全員共通）はここでは読まない。
++- agy は `mcpServers` の準備を 10 秒で打ち切り、間に合わないと hisho の道具を含む全部が落ちるという報告がある（[antigravity-cli#1746](https://github.com/google-antigravity/antigravity-cli/issues/1746)。agy 1.5.14）。`npx`・`uvx` の初回のダウンロードは、先に一度コマンドを流して済ませておく。
+ - 道具の使い方（`toolInstructions`）は、端点が MCP の `instructions` として返す。
+ - エージェントの役目（定義の本文）は、`session/new` の system prompt の追記として渡す（agy は `_meta.antigravity.systemPrompt.append`、codex は `systemPrompt`（`mode: "append"`））。
+ - 定義（`agent.md`）に `skipPermissions: true` を書くと、agy に `--dangerously-skip-permissions` を渡す（既定では渡さない）。
+diff --git a/engine/lib/acp/agent-mcp.ts b/engine/lib/acp/agent-mcp.ts
+new file mode 100644
+index 00000000..8a2cfdbf
+--- /dev/null
++++ b/engine/lib/acp/agent-mcp.ts
+@@ -0,0 +1,54 @@
++// エージェントのフォルダの .mcp.json（Claude Code の形）のうち stdio の道具を、ACP の mcpServers の形にする。
++// 読むのはそのエージェントのフォルダの 1 枚だけ（ほかのエージェントのフォルダや、実行体の外部設定は読まない）。
++// ログには名前だけを書く（値には秘密が入りうる）。
++import { existsSync } from "node:fs";
++import { join } from "node:path";
++import { readJson } from "../core/read-text.ts";
++import { SERVER_NAME } from "../mcp/endpoint.ts";
++
++export type McpServerStdio = { name: string; command: string; args: string[]; env: { name: string; value: string }[] };
++
++const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
++const isText = (v: unknown): v is string => typeof v === "string";
++
++// 渡せない理由を返すか、ACP の形にする
++function stdioServer(name: string, def: unknown): McpServerStdio | string {
++  if (name === SERVER_NAME) return "hisho の道具と同じ名前";
++  if (!isObject(def)) return "{ ... } の形になっていない";
++  const { type = "stdio", command, args = [], env = {} } = def;
++  if (type !== "stdio" || "url" in def) return "stdio ではない";
++  if (!isText(command) || !command) return "command が無い";
++  if (!Array.isArray(args) || !args.every(isText)) return "args が文字の並びになっていない";
++  if (!isObject(env) || !Object.values(env).every(isText)) return "env が { 名前: 文字 } の形になっていない";
++  const values = env as Record<string, string>;
++  // Claude Code は ${VAR} を置き換えるが、ここでは置き換えない。文字のまま渡すと別のものが起きる
++  if ([command, ...args, ...Object.values(values)].some((v) => v.includes("${"))) return "${...} の置き換えに対応していない";
++  return { name, command, args, env: Object.entries(values).map(([k, value]) => ({ name: k, value })) };
++}
++
++export function agentMcpServers(agentHome: string, log: (message: string) => void): McpServerStdio[] {
++  const file = join(agentHome, ".mcp.json");
++  if (!existsSync(file)) return [];
++  let servers: unknown;
++  try {
++    servers = (readJson(file) as { mcpServers?: unknown } | null)?.mcpServers;
++  } catch {
++    // 例外の文は中身の一部を含むことがあるので出さない
++    log(`${file} を JSON として読めないので、その道具は渡さない`);
++    return [];
++  }
++  if (!isObject(servers)) {
++    log(`${file} に mcpServers が無いので、道具は渡さない`);
++    return [];
++  }
++  return Object.entries(servers).flatMap(([name, def]) => {
++    const server = stdioServer(name, def);
++    if (isText(server)) {
++      log(`${file} の「${name}」は渡さない: ${server}`);
++      return [];
++    }
++    const dropped = Object.keys(def as object).filter((k) => !["type", "command", "args", "env"].includes(k));
++    if (dropped.length) log(`${file} の「${name}」の ${dropped.join("・")} は渡せないので外した`);
++    return [server];
++  });
++}
+diff --git a/engine/lib/acp/client.ts b/engine/lib/acp/client.ts
+index 29a8033c..3936cdaf 100644
+--- a/engine/lib/acp/client.ts
++++ b/engine/lib/acp/client.ts
+@@ -19,6 +19,7 @@ import type {
+ import type { McpEndpoint, McpHandle, McpServerHttp } from "../mcp/endpoint.ts";
+ import { ClientApp, ndJsonStream, type AgentApp, type ClientConnection, type Stream } from "@agentclientprotocol/sdk/unstable";
+ import pkg from "../../../package.json" with { type: "json" };
++import { agentMcpServers, type McpServerStdio } from "./agent-mcp.ts";
+ import { handleAcpPermission, type WriteGuard } from "./permission.ts";
+ import { parseAcpTurnError, windowsFromQuotaStatus } from "./quota.ts";
+ import { AcpTaskTracker, type ToolSubagentDetector } from "./tasks.ts";
+@@ -45,7 +46,8 @@ export interface AcpProfile {
+   modelLabel(m: string): string;
+   effortLabel(e: string): string;
+   checkDef(a: { model?: string; effort?: string }): string | null;
+-  launch(spec: LaunchSpec, mcpServers: McpServerHttp[]): AcpLaunchConfig;
++  launch(spec: LaunchSpec, mcpServers: (McpServerHttp | McpServerStdio)[]): AcpLaunchConfig;
++  agentMcp?: boolean; // エージェントのフォルダの .mcp.json の道具を mcpServers に足す実行体（Claude Code はプラグインとして自分で読むので、足さない）
+   modeFor?(spec: LaunchSpec, autoApprove: boolean): { mode?: string; configId?: string; value?: string };
+   detectToolSubagent?: ToolSubagentDetector;
+   readQuota?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // quota/status の代わりに CLI で読む実行体（Antigravity）。会話の接続も一時接続も使わない
+@@ -664,7 +666,10 @@ export class AcpSession implements RuntimeSession {
+ 
+   private async boot() {
+     try {
+-      const mcpServers = this.mcpHandle ? [this.mcpHandle.server] : [];
++      const mcpServers = [
++        ...(this.mcpHandle ? [this.mcpHandle.server] : []),
++        ...(this.profile.agentMcp ? agentMcpServers(this.spec.agentHome, (m) => this.host.log(`[${this.profile.id}] ${m}`)) : []),
++      ];
+       const cfg = this.profile.launch(this.spec, mcpServers);
+       this.launchCfg = cfg;
+       const transport = this.transportFactory ? this.transportFactory(cfg, this.spec, this.host, this.procs) : spawnToStream(cfg, this.spec, this.host, this.procs, this.os);
+diff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts
+index 049720ca..0f099d12 100644
+--- a/engine/lib/adapters/antigravity/driver.ts
++++ b/engine/lib/adapters/antigravity/driver.ts
+@@ -119,6 +119,7 @@ export function antigravityProfile(deps: Pick<AntigravityDeps, "find" | "spawn"
+   return {
+     id: "antigravity",
+     label: "Antigravity",
++    agentMcp: true,
+     capabilities: {
+       model: "actual",
+       subagents: "separated",
+diff --git a/engine/lib/adapters/codex/driver.ts b/engine/lib/adapters/codex/driver.ts
+index d9959899..d01ae8f5 100644
+--- a/engine/lib/adapters/codex/driver.ts
++++ b/engine/lib/adapters/codex/driver.ts
+@@ -39,6 +39,7 @@ export function codexProfile(deps: Pick<CodexDeps, "find"> & { os: ProcessHost }
+   return {
+     id: "codex",
+     label: "Codex",
++    agentMcp: true,
+     capabilities: {
+       model: "actual",
+       subagents: "separated",
+diff --git a/engine/lib/app/tool-kits.ts b/engine/lib/app/tool-kits.ts
+index 43cf81f3..e093a0be 100644
+--- a/engine/lib/app/tool-kits.ts
++++ b/engine/lib/app/tool-kits.ts
+@@ -49,6 +49,7 @@ export const engineSkillKits = (isSecretary: boolean, ws: string = process.env.H
+ };
+ 
+ // 道具の渡し方（実行体ごと）。claude-code はプラグイン＋PATH、antigravity・codex は additionalDirectories＋PATH で同じ道具・スキルを受け取る。
++// MCP の道具は別の口（ACP の mcpServers。hisho の道具は http、エージェントの .mcp.json の道具は stdio。lib/acp/agent-mcp.ts）。
+ export type ToolRoute = "plugin" | "acp" | "none";
+ export const toolRouteOf = (runtime: string): ToolRoute => (runtime === "claude-code" ? "plugin" : runtime === "antigravity" || runtime === "codex" ? "acp" : "none");
+ 
+diff --git a/engine/test/agent-mcp.test.ts b/engine/test/agent-mcp.test.ts
+new file mode 100644
+index 00000000..8ba2d1b5
+--- /dev/null
++++ b/engine/test/agent-mcp.test.ts
+@@ -0,0 +1,129 @@
++// Antigravity・Codex の会話に、エージェントのフォルダの .mcp.json の道具（stdio）が渡る。
++// 実行体の側は ACP の偽のエージェントで、session/new・session/resume に届いた mcpServers を見る。
++import "./preload.ts";
++import { afterAll, describe, expect, test } from "bun:test";
++import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { AgentApp } from "@agentclientprotocol/sdk/unstable";
++import { z } from "zod";
++import { antigravityDriver } from "../lib/adapters/antigravity/driver.ts";
++import { codexDriver } from "../lib/adapters/codex/driver.ts";
++import type { LaunchSpec, ProcessHost, RuntimeDriver } from "../lib/core/ports.ts";
++import { createMcpEndpoint } from "../lib/mcp/endpoint.ts";
++
++const root = mkdtempSync(join(tmpdir(), "aw-agent-mcp-"));
++const endpoint = createMcpEndpoint();
++afterAll(() => {
++  endpoint.close();
++  rmSync(root, { recursive: true, force: true });
++});
++
++const os: ProcessHost = {
++  detached: true,
++  tagEnv: (a) => ({ HISHO_TEST_PROC: `S/${a}` }),
++  group: () => ({ add: () => true, kill() {} }),
++  killTree() {},
++  cmdlineOf: () => "",
++};
++
++const agentHome = (name: string, mcpJson?: unknown) => {
++  const home = join(root, name);
++  mkdirSync(home, { recursive: true });
++  if (mcpJson !== undefined) writeFileSync(join(home, ".mcp.json"), typeof mcpJson === "string" ? mcpJson : JSON.stringify(mcpJson));
++  return home;
++};
++
++const SECRETARY_MCP = {
++  mcpServers: {
++    browser: { command: "npx", args: ["-y", "@playwright/mcp@0.0.85"] },
++    desktop: { command: "uvx", args: ["windows-mcp@0.8.8", "serve"], env: { ANONYMIZED_TELEMETRY: "false" } },
++  },
++};
++const BROWSER = { name: "browser", command: "npx", args: ["-y", "@playwright/mcp@0.0.85"], env: [] };
++const DESKTOP = { name: "desktop", command: "uvx", args: ["windows-mcp@0.8.8", "serve"], env: [{ name: "ANONYMIZED_TELEMETRY", value: "false" }] };
++
++const runtimes: [string, (transport: any) => RuntimeDriver][] = [
++  ["antigravity", (transport) => antigravityDriver({ homes: () => [root], os, mcp: endpoint, find: () => ({ ok: true, path: "/usr/bin/agy" }), transport })],
++  ["codex", (transport) => codexDriver({ homes: () => [root], os, mcp: endpoint, find: () => ({ ok: true, launch: { path: "/usr/bin/codex" } }), transport })],
++];
++
++// 会話を起こし、つながるまでに実行体へ届いた mcpServers と、ログを返す
++async function open(driver: (typeof runtimes)[number][1], home: string, over: Partial<LaunchSpec> = {}) {
++  let servers: any[] = [];
++  const got = (ctx: any) => {
++    servers = ctx.params.mcpServers ?? [];
++    return { sessionId: "s1" };
++  };
++  const app = new AgentApp()
++    .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
++    .onRequest("session/new", got)
++    .onRequest("session/resume" as any, got);
++  const logs: string[] = [];
++  const rt = driver(() => ({ stream: app, close() {} })).start(
++    {
++      agent: "secretary",
++      sessionId: "conv-1",
++      resume: false,
++      title: "秘書",
++      cwd: root,
++      instructions: "指示",
++      tools: [{ name: "ping", description: "pong", input: z.object({}), handle: async () => ({ text: "pong" }) }],
++      toolInstructions: "",
++      toolKits: [],
++      autoApprove: true,
++      agentHome: home,
++      hishoHome: join(root, "hisho"),
++      ...over,
++    },
++    { requestPermission: async () => ({ decision: "allow" }), log: (m: string) => void logs.push(m), onSpawn() {} },
++  );
++  for await (const e of rt.events) if (e.t === "connected") break;
++  rt.close();
++  const [hisho, ...own] = servers;
++  return { hisho, own, log: logs.join("\n") };
++}
++
++describe.each(runtimes)("%s：エージェントのフォルダの .mcp.json", (id, driver) => {
++  test("書いた stdio の道具が、hisho の道具に加えて session/new に渡る", async () => {
++    const r = await open(driver, agentHome(`${id}-secretary`, SECRETARY_MCP));
++    expect(r.hisho).toMatchObject({ type: "http", name: "hisho" });
++    expect(r.own).toEqual([BROWSER, DESKTOP]);
++  });
++
++  test("会話の再開（session/resume）にも渡る", async () => {
++    const r = await open(driver, agentHome(`${id}-resume`, SECRETARY_MCP), { resume: true });
++    expect(r.own).toEqual([BROWSER, DESKTOP]);
++  });
++
++  test(".mcp.json のないエージェントには、ほかのエージェントの道具は渡らない", async () => {
++    agentHome(`${id}-other-secretary`, SECRETARY_MCP);
++    const r = await open(driver, agentHome(`${id}-worker`), { agent: "worker" });
++    expect(r.hisho).toMatchObject({ name: "hisho" });
++    expect(r.own).toEqual([]);
++  });
++
++  test("渡せないサーバーや項目は、名前を挙げてログに出し、ほかは渡す", async () => {
++    const r = await open(
++      driver,
++      agentHome(`${id}-partial`, {
++        mcpServers: {
++          remote: { type: "http", url: "https://example.invalid/mcp" },
++          templated: { command: "${TOOL_HOME}/bin/tool" },
++          hisho: { command: "fake-hisho" },
++          broken: { args: ["no-command"] },
++          browser: { ...SECRETARY_MCP.mcpServers.browser, cwd: "/somewhere" },
++        },
++      }),
++    );
++    expect(r.own).toEqual([BROWSER]);
++    for (const name of ["remote", "templated", "hisho", "broken", "cwd"]) expect(r.log, name).toContain(name);
++  });
++
++  test("読めない .mcp.json はログに出し、会話は hisho の道具だけで起きる", async () => {
++    const r = await open(driver, agentHome(`${id}-invalid`, "{ not json"));
++    expect(r.hisho).toMatchObject({ name: "hisho" });
++    expect(r.own).toEqual([]);
++    expect(r.log).toContain(".mcp.json");
++  });
++});
