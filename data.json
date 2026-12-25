@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T22:10:50.042Z",
+  "generatedAt": "2026-12-25T22:11:06.804Z",
   "fullReadAt": "2026-12-25T22:04:37.244Z",
   "truncated": [],
   "issues": [
@@ -147,7 +147,10 @@
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
-          "lastHumanComment": null,
+          "lastHumanComment": {
+            "login": "yuma-seno",
+            "at": "2026-12-25T22:10:14Z"
+          },
           "agent": "reviewer",
           "issues": [
             514
