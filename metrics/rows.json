@@ -39241,8 +39241,8 @@
     {
       "path": "sessions/issue-529/reviewer.json",
       "agent": "reviewer",
-      "messages": 118,
-      "calls": 51,
+      "messages": 148,
+      "calls": 64,
       "failed": 1,
       "refused": 0,
       "skills": [
@@ -39253,20 +39253,22 @@
       "reported": true,
       "tools": {
         "list_prs": 2,
-        "read": 20,
+        "read": 26,
         "get_job_log": 3,
         "delegate_readonly": 5,
         "load_skill": 3,
-        "get_pr": 2,
-        "get_pr_reviews": 3,
-        "list_pr_review_comments": 2,
-        "get_issue_comments": 3,
-        "check_merge_readiness": 2,
+        "get_pr": 3,
+        "get_pr_reviews": 4,
+        "list_pr_review_comments": 3,
+        "get_issue_comments": 4,
+        "check_merge_readiness": 3,
         "grep": 1,
         "search_remote_code": 1,
         "list_workflow_runs": 2,
         "get_workflow_run": 1,
-        "glob": 1
+        "glob": 1,
+        "get_pr_diff": 1,
+        "merge_pr": 1
       },
       "acts": {},
       "runs": [
@@ -39343,6 +39345,30 @@
           "compactions": 0,
           "iterations": 1,
           "server_calls": {},
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-25T22:21:47Z",
+          "ended": "2026-12-25T22:23:50Z",
+          "seconds": 123,
+          "ended_because": "completed",
+          "messages": 148,
+          "compactions": 0,
+          "iterations": 6,
+          "server_calls": {
+            "files_readonly": {
+              "read": 6
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_issue_comments": 1,
+              "get_pr": 1,
+              "get_pr_diff": 1,
+              "get_pr_reviews": 1,
+              "list_pr_review_comments": 1,
+              "merge_pr": 1
+            }
+          },
           "loop_recoveries": 0
         }
       ]
@@ -46908,6 +46934,151 @@
     },
     {
       "path": "sessions/pr-526/archive/reviewer-14.json",
+      "agent": "reviewer",
+      "messages": 69,
+      "calls": 23,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": true,
+      "tools": {
+        "read": 14,
+        "grep": 6,
+        "glob": 1,
+        "check_merge_readiness": 1,
+        "get_pr_diff": 1
+      },
+      "acts": {},
+      "runs": [
+        {
+          "started": "2026-12-25T17:02:40Z",
+          "ended": "2026-12-25T17:04:16Z",
+          "seconds": 96,
+          "ended_because": "completed",
+          "messages": 70,
+          "compactions": 0,
+          "iterations": 16,
+          "server_calls": {
+            "files_readonly": {
+              "grep": 5,
+              "read": 12
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_job_log": 3,
+              "get_pr": 1,
+              "get_pr_diff": 1,
+              "get_pr_reviews": 1,
+              "get_workflow_run": 1,
+              "list_workflow_runs": 1
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-25T17:13:56Z",
+          "ended": "2026-12-25T17:16:16Z",
+          "seconds": 140,
+          "ended_because": "completed",
+          "messages": 72,
+          "compactions": 1,
+          "iterations": 18,
+          "server_calls": {
+            "files_readonly": {
+              "grep": 3,
+              "read": 7
+            },
+            "github": {
+              "check_merge_readiness": 3,
+              "get_check_runs": 2,
+              "get_job_log": 1,
+              "get_pr": 1,
+              "get_pr_diff": 1,
+              "get_workflow_run": 1,
+              "list_workflow_runs": 2
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-25T17:21:15Z",
+          "ended": "2026-12-25T17:24:19Z",
+          "seconds": 184,
+          "ended_because": "completed",
+          "messages": 132,
+          "compactions": 0,
+          "iterations": 11,
+          "server_calls": {
+            "files_readonly": {
+              "grep": 1,
+              "list": 1,
+              "read": 8
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_branch": 1,
+              "get_issue_comments": 2,
+              "get_job_log": 2,
+              "get_pr": 1,
+              "get_pr_diff": 1,
+              "get_pr_reviews": 1,
+              "get_workflow_run": 1,
+              "list_pr_review_comments": 1
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-25T17:35:44Z",
+          "ended": "2026-12-25T18:37:29Z",
+          "seconds": 3705,
+          "ended_because": "completed",
+          "messages": 142,
+          "compactions": 11,
+          "iterations": 148,
+          "server_calls": {
+            "files_readonly": {
+              "glob": 4,
+              "grep": 62,
+              "list": 1,
+              "read": 263
+            },
+            "github": {
+              "check_merge_readiness": 3,
+              "get_branch": 4,
+              "get_issue": 9,
+              "get_issue_comments": 31,
+              "get_pr": 11,
+              "get_pr_diff": 9,
+              "get_pr_reviews": 9,
+              "list_pr_review_comments": 6,
+              "list_workflow_runs": 1
+            },
+            "search": {
+              "search_code": 6
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-25T18:46:55Z",
+          "ended": "2026-12-25T18:48:26Z",
+          "seconds": 91,
+          "ended_because": "completed",
+          "messages": 67,
+          "compactions": 1,
+          "iterations": 2,
+          "server_calls": {
+            "github": {
+              "get_pr_diff": 1
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
+      "path": "sessions/pr-526/archive/reviewer-15.json",
       "agent": "reviewer",
       "messages": 69,
       "calls": 23,
