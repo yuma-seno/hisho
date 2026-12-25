@@ -19,6 +19,7 @@ export class AcpTaskTracker {
   private subagents = new Map<string, BackgroundTask>();
   private toolSubagents = new Map<string, BackgroundTask>();
   private background = new Map<string, BackgroundTask>();
+  private commands = new Map<string, BackgroundTask>(); // ターンより長く動くコマンド。ターンが終わっても消さない
   private lastSig = "";
 
   constructor(private detectToolSubagent?: ToolSubagentDetector) {}
@@ -107,6 +108,16 @@ export class AcpTaskTracker {
     return null;
   }
 
+  startCommand(id: string, title: string): BackgroundTask[] | null {
+    this.commands.set(id, { id, title: title.slice(0, 200), kind: "shell", foreground: false, countsForIdle: true, label: "シェル" });
+    return this.snapshotIfChanged();
+  }
+
+  endCommand(id: string): BackgroundTask[] | null {
+    this.commands.delete(id);
+    return this.snapshotIfChanged();
+  }
+
   // 親のターンが終わった。まだ走っている子は裏で動く子として残し（手すきに数える）、idle の知らせで消す。
   // 子の完了は親のターンより後に届くので、ここで消すと動いている間の一覧が空になる。
   endTurn(): BackgroundTask[] | null {
@@ -120,11 +131,12 @@ export class AcpTaskTracker {
     this.subagents.clear();
     this.toolSubagents.clear();
     this.background.clear();
+    this.commands.clear();
     return this.snapshotIfChanged();
   }
 
   private snapshotIfChanged(): BackgroundTask[] | null {
-    const list = [...this.subagents.values(), ...this.toolSubagents.values(), ...this.background.values()];
+    const list = [...this.subagents.values(), ...this.toolSubagents.values(), ...this.background.values(), ...this.commands.values()];
     const sig = JSON.stringify(list);
     if (sig === this.lastSig) return null;
     this.lastSig = sig;
