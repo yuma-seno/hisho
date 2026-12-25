@@ -1,17 +1,49 @@
+diff --git a/base/antigravity/antigravity.md b/base/antigravity/antigravity.md
+index b3d120f6f..bd1ab8d9f 100644
+--- a/base/antigravity/antigravity.md
++++ b/base/antigravity/antigravity.md
+@@ -17,8 +17,9 @@
+ | 道具の設定フォルダ | `.agents/` |
+ | 入口のファイル | 無い。決まりの本文とこの表は、この指示に入っている（`CLAUDE.md` は自動では読み込まれない） |
+ | 使う道具のつなぎの設定ファイル | `.agents/mcp_config.json` |
+-| そのエージェントにだけ効く設定・スキル | 自動では読み込まれない。スキルは、自分のフォルダの `skills/<名前>/SKILL.md` を自分で読む |
+-| 導入の手順・受信の部品・書き方・レビューとテスト・情報源・資料づくり・見直し・エージェント・知識のスキル | `onboarding`・`receivers`・`writing`・`review-and-test`・`sources`・`deck-making`・`checkups`・`agents`・`knowledge`。読み込む道具に出ていなければ、下の「エンジンのスキルの場所」の `SKILL.md` を読む |
++| そのエージェントにだけ効く設定・スキル | 設定は自動では読み込まれない。自分のフォルダの `skills/<名前>/` は、スキル `<エージェント名>-<名前>` として渡る。出ていなければ `SKILL.md` を自分で読む |
++| 導入の手順・受信の部品・書き方・レビューとテスト・情報源・資料づくり・見直し・エージェント・知識のスキル | `hisho-secretary-onboarding`・`hisho-receivers`・`hisho-writing`・`hisho-review-and-test`・`hisho-sources`・`hisho-deck-making`・`hisho-secretary-checkups`・`hisho-secretary-agents`・`hisho-secretary-knowledge`。読み込む道具に出ていなければ、下の「エンジンのスキルの場所」の `SKILL.md` を読む |
++| `render:render`・`github-watch:github-watch` のスキル | `render-render`・`github-watch-github-watch` |
+ | 組み込みのスキルへの書き足し | ワークスペースの `skills-add/<プラグイン名>/<スキル名>/before.md`・`after.md`（起動のたびに組み込みのスキルと合成して `.hisho/plugins/` に書き出す） |
+ | 秘書の手順（直しから立てたスキル）の置き場所 | `agents/secretary/skills/<名前>/SKILL.md` |
+ | 推敲のプラグイン yomiyasu | Claude Code 用なので、この実行体には無いものとして扱う |
+diff --git a/base/codex/codex.md b/base/codex/codex.md
+index 5a70d1a99..a9f5d3e1c 100644
+--- a/base/codex/codex.md
++++ b/base/codex/codex.md
+@@ -17,8 +17,9 @@
+ | 道具の設定フォルダ | `.codex/` |
+ | 入口のファイル | 無い。決まりの本文とこの表は、この指示に入っている（`CLAUDE.md` は自動では読み込まれない） |
+ | 使う道具のつなぎの設定ファイル | `~/.codex/config.toml` の `mcp_servers` |
+-| そのエージェントにだけ効く設定・スキル | 自動では読み込まれない。スキルは、自分のフォルダの `skills/<名前>/SKILL.md` を自分で読む |
+-| 導入の手順・受信の部品・書き方・レビューとテスト・情報源・資料づくり・見直し・エージェント・知識のスキル | `onboarding`・`receivers`・`writing`・`review-and-test`・`sources`・`deck-making`・`checkups`・`agents`・`knowledge`。一覧に出ていなければ、下の「エンジンのスキルの場所」の `SKILL.md` を読む |
++| そのエージェントにだけ効く設定・スキル | 設定は自動では読み込まれない。自分のフォルダの `skills/<名前>/` は、スキル `<エージェント名>-<名前>` として渡る。出ていなければ `SKILL.md` を自分で読む |
++| 導入の手順・受信の部品・書き方・レビューとテスト・情報源・資料づくり・見直し・エージェント・知識のスキル | `hisho-secretary-onboarding`・`hisho-receivers`・`hisho-writing`・`hisho-review-and-test`・`hisho-sources`・`hisho-deck-making`・`hisho-secretary-checkups`・`hisho-secretary-agents`・`hisho-secretary-knowledge`。一覧に出ていなければ、下の「エンジンのスキルの場所」の `SKILL.md` を読む |
++| `render:render`・`github-watch:github-watch` のスキル | `render-render`・`github-watch-github-watch` |
+ | 組み込みのスキルへの書き足し | ワークスペースの `skills-add/<プラグイン名>/<スキル名>/before.md`・`after.md`（起動のたびに組み込みのスキルと合成して `.hisho/plugins/` に書き出す） |
+ | 秘書の手順（直しから立てたスキル）の置き場所 | `agents/secretary/skills/<名前>/SKILL.md` |
+ | 推敲のプラグイン yomiyasu | Claude Code 用なので、この実行体には無いものとして扱う |
 diff --git a/docs/dev/design.md b/docs/dev/design.md
-index 728c2b59..37a1427a 100644
+index 9681060d9..2ef1f573a 100644
 --- a/docs/dev/design.md
 +++ b/docs/dev/design.md
-@@ -126,6 +126,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
- - 相手もエージェント名を名乗らない。エンジンは鍵とトークンから会話を引くので、名前を書けば別の会話の道具に届く形にはなっていない。
- - `agy` も `codex` も、相手の設定ファイル（`~/.gemini/` や `~/.codex/config.toml` など）には触らない。道具の渡し方は上の `mcpServers` だけ。
+@@ -128,6 +128,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
+ - `<エージェント>\.mcp.json` に書いた stdio の道具（`command`・`args`・`env`）は、同じ `mcpServers` に stdio の形で足し、そのエージェントの会話にだけ渡す（`lib/acp/agent-mcp.ts`）。会話を起こすたびに読む。http などの道具、`${...}` を含むもの、名前が `hisho` のものは渡さず、`cwd` などのほかの項目は外して、どちらもサーバーのログに名前を書く。ワークスペース直下の `.mcp.json`（全員共通）はここでは読まない。
+ - agy は `mcpServers` の準備を 10 秒で打ち切り、間に合わないと hisho の道具を含む全部が落ちるという報告がある（[antigravity-cli#1746](https://github.com/google-antigravity/antigravity-cli/issues/1746)。agy 1.5.14）。`npx`・`uvx` の初回のダウンロードは、先に一度コマンドを流して済ませておく。
  - 道具の使い方（`toolInstructions`）は、端点が MCP の `instructions` として返す。
 +- スキルは、会話を起こすときに `<ワークスペース>/.hisho/agent-skills/<エージェント名>/.agents/skills/` へ写し、その根（`LaunchSpec.agentSkills`）だけを `additionalDirectories` に渡す（`lib/app/agent-skills.ts`。どちらも `.agents/skills/` だけをスキルとして読むという前提。agy がこの根を読むかは実機で未確認）。写すのは、渡す根（`toolKits`）とエージェントのフォルダの `skills/`。名前は `<渡す元>-<スキル名>`（`hisho-writing`、秘書自身のものは `secretary-<スキル名>`）。`skills/` が変わると定義の印が変わり、起こし直す。道具のコマンドは、根ではなく PATH で届く。
  - エージェントの役目（定義の本文）は、`session/new` の system prompt の追記として渡す（agy は `_meta.antigravity.systemPrompt.append`、codex は `systemPrompt`（`mode: "append"`））。
  - 定義（`agent.md`）に `skipPermissions: true` を書くと、agy に `--dangerously-skip-permissions` を渡す（既定では渡さない）。
  
 diff --git a/docs/runtimes.md b/docs/runtimes.md
-index 97e1aec5..ac3fd3cd 100644
+index 97e1aec5c..0b9943f3d 100644
 --- a/docs/runtimes.md
 +++ b/docs/runtimes.md
 @@ -19,7 +19,7 @@
@@ -23,9 +55,12 @@ index 97e1aec5..ac3fd3cd 100644
  | `hisho init` の `model:` | ひな形の `model:` を残す | 消す（`-m` にそのまま渡すため） | 消す（`--model` にそのまま渡すため） |
  | Microsoft 365 のコネクタ | 使える（[3 章](#3-claude-code)） | 使えない | 使えない |
  | 利用規約・料金 | Anthropic の規約（[3 章](#3-claude-code)） | OpenAI の案内を各自で確認 | Google の案内を各自で確認 |
-@@ -47,7 +47,7 @@ Codex・Antigravity の規約と料金について、hisho は何も言いませ
+@@ -45,9 +45,9 @@ Codex・Antigravity の規約と料金について、hisho は何も言いませ
+ - **すでに契約・ログインしているものを使う。** 3 つとも、hisho は別のログインを求めません。
+ - **Microsoft 365 のコネクタを使いたいなら、Claude Code。** コネクタは claude.ai 側の仕組みで、Codex・Antigravity にはありません。
  - **node を入れたくないなら、Claude Code と Codex は避ける。** この 2 つは npm で入れます。Antigravity は別の入れ方です。
- - **フォルダの信頼を手作業にしたくないなら、Claude Code は避ける。** Claude Code だけ、最初に信頼の操作が要ります。
+-- **フォルダの信頼を手作業にしたくないなら、Claude Code は避ける。** Claude Code だけ、最初に信頼の操作が要ります。
++- **フォルダの信頼を手作業にしたくないなら、Claude Code は避ける。** Claude Code は最初に信頼の操作が要ります。Codex・Antigravity は未確認です。
  - **画面の使用量の見えかたが違う。** Claude Code と Antigravity は 5 時間と週間の枠を出します。Codex は会話の控えから読んだ枠を出します（free プランで測った窓は 30 日でした）。枠を持たない実行体では「利用枠の情報がありません」と出ます。
 -- **スキルが呼ばれるか。** 同梱スキル 10 本は、3 つの実行体に同じものが渡ります。Codex・Antigravity で実際に呼ばれるかは、実機では未確認です（コードは渡しています）。
 +- **スキルが呼ばれるか。** 同梱スキル 10 本は、3 つの実行体に同じものが渡ります。Codex・Antigravity では名前が `hisho-writing` のように、渡す元を頭に付けた形になります。実際に呼ばれるかは、実機では未確認です。
@@ -54,7 +89,7 @@ index 97e1aec5..ac3fd3cd 100644
  - **`skipPermissions: true` の注意**：Antigravity では、版のフォルダへの書き込みを止める手立てがなくなります。更新で上書きされる所なので、書き換えられると hisho が壊れます。既定（書かない）のままにしてください。
  
 diff --git a/engine/lib/adapters/antigravity/definition.ts b/engine/lib/adapters/antigravity/definition.ts
-index aaa27268..765ac3f4 100644
+index aaa272683..765ac3f41 100644
 --- a/engine/lib/adapters/antigravity/definition.ts
 +++ b/engine/lib/adapters/antigravity/definition.ts
 @@ -1,6 +1,7 @@
@@ -93,10 +128,10 @@ index aaa27268..765ac3f4 100644
    persist(c) {
      return { driverConfig: configOf(skipOf((c as AntigravityConfig | undefined)?.skipPermissions)) };
 diff --git a/engine/lib/adapters/antigravity/driver.ts b/engine/lib/adapters/antigravity/driver.ts
-index 049720ca..77b6d7f0 100644
+index 0f099d12c..1a51a8007 100644
 --- a/engine/lib/adapters/antigravity/driver.ts
 +++ b/engine/lib/adapters/antigravity/driver.ts
-@@ -146,7 +146,7 @@ export function antigravityProfile(deps: Pick<AntigravityDeps, "find" | "spawn"
+@@ -147,7 +147,7 @@ export function antigravityProfile(deps: Pick<AntigravityDeps, "find" | "spawn"
        const args = ["acp", "--stdio"];
        if (autoApprove) args.push("--dangerously-skip-permissions");
        const mode = autoApprove ? "auto" : "default";
@@ -106,7 +141,7 @@ index 049720ca..77b6d7f0 100644
          cwd: spec.cwd,
          mcpServers,
 diff --git a/engine/lib/adapters/claude-code/definition.ts b/engine/lib/adapters/claude-code/definition.ts
-index dbd7b913..ff698c92 100644
+index dbd7b913d..ff698c929 100644
 --- a/engine/lib/adapters/claude-code/definition.ts
 +++ b/engine/lib/adapters/claude-code/definition.ts
 @@ -1,7 +1,8 @@
@@ -165,7 +200,7 @@ index dbd7b913..ff698c92 100644
    persist(c) {
      const settings = (c as ClaudeAgentConfig | undefined)?.settings;
 diff --git a/engine/lib/adapters/codex/definition.ts b/engine/lib/adapters/codex/definition.ts
-index 06a3ca0a..a74087f4 100644
+index 06a3ca0a8..a74087f49 100644
 --- a/engine/lib/adapters/codex/definition.ts
 +++ b/engine/lib/adapters/codex/definition.ts
 @@ -1,6 +1,7 @@
@@ -206,10 +241,10 @@ index 06a3ca0a..a74087f4 100644
    persist(c) {
      return { driverConfig: configIn(c) };
 diff --git a/engine/lib/adapters/codex/driver.ts b/engine/lib/adapters/codex/driver.ts
-index d9959899..3d0acd45 100644
+index d01ae8f5a..6251ebf7c 100644
 --- a/engine/lib/adapters/codex/driver.ts
 +++ b/engine/lib/adapters/codex/driver.ts
-@@ -70,7 +70,7 @@ export function codexProfile(deps: Pick<CodexDeps, "find"> & { os: ProcessHost }
+@@ -71,7 +71,7 @@ export function codexProfile(deps: Pick<CodexDeps, "find"> & { os: ProcessHost }
          ...(codexPath ? { CODEX_PATH: codexPath } : {}),
        };
        const mode = resolveMode(cfg, autoApprove);
@@ -220,7 +255,7 @@ index d9959899..3d0acd45 100644
          mcpServers,
 diff --git a/engine/lib/app/agent-skills.ts b/engine/lib/app/agent-skills.ts
 new file mode 100644
-index 00000000..96aed5d3
+index 000000000..96aed5d3b
 --- /dev/null
 +++ b/engine/lib/app/agent-skills.ts
 @@ -0,0 +1,39 @@
@@ -264,7 +299,7 @@ index 00000000..96aed5d3
 +  return `---\n${[`name: ${name}`, ...rest].join("\n")}\n---\n${body.slice(head[0].length)}`;
 +}
 diff --git a/engine/lib/app/session.ts b/engine/lib/app/session.ts
-index 315d79f4..157a62d8 100644
+index 28b4332e3..63bcb109f 100644
 --- a/engine/lib/app/session.ts
 +++ b/engine/lib/app/session.ts
 @@ -1,6 +1,7 @@
@@ -284,7 +319,7 @@ index 315d79f4..157a62d8 100644
  import { log } from "../core/util.ts";
  import { pushNotifier } from "../web/push-notifier.ts";
  
-@@ -63,6 +64,17 @@ function appendFor(s: Sess, def: Agent) {
+@@ -69,6 +70,17 @@ function appendFor(s: Sess, def: Agent) {
    return lines.join("\n");
  }
  
@@ -302,7 +337,7 @@ index 315d79f4..157a62d8 100644
  // 使える実行体（定義の読み方と対で登録する）。会話は、作った実行体（控えの runtime）のドライバーで確かめる。省略は既定（claude-code）
  const drivers = new Map<string, RuntimeDriver>();
  
-@@ -122,6 +134,7 @@ const env: DeliveryEnv = {
+@@ -128,6 +140,7 @@ const env: DeliveryEnv = {
    launchSpec: (s) => {
      const def = agents.get(s.agent)!; // open() で、定義があることを確かめてある
      const runtime = def.runtime ?? DEFAULT_RUNTIME;
@@ -310,7 +345,7 @@ index 315d79f4..157a62d8 100644
      return {
        cwd: ROOT,
        instructions: appendFor(s, def),
-@@ -129,8 +142,9 @@ const env: DeliveryEnv = {
+@@ -135,8 +148,9 @@ const env: DeliveryEnv = {
        effort: def.effort,
        tools: toolDefsFor(s),
        toolInstructions: toolInstructions(s.agent === SECRETARY),
@@ -324,7 +359,7 @@ index 315d79f4..157a62d8 100644
        hishoHome: appHome("hisho"),
 diff --git a/engine/lib/app/sync-files.ts b/engine/lib/app/sync-files.ts
 new file mode 100644
-index 00000000..fd4c34c1
+index 000000000..fd4c34c13
 --- /dev/null
 +++ b/engine/lib/app/sync-files.ts
 @@ -0,0 +1,54 @@
@@ -383,7 +418,7 @@ index 00000000..fd4c34c1
 +  }
 +}
 diff --git a/engine/lib/app/tool-kits.ts b/engine/lib/app/tool-kits.ts
-index 43cf81f3..fa2aff76 100644
+index e093a0be8..0e3d142da 100644
 --- a/engine/lib/app/tool-kits.ts
 +++ b/engine/lib/app/tool-kits.ts
 @@ -48,7 +48,7 @@ export const engineSkillKits = (isSecretary: boolean, ws: string = process.env.H
@@ -392,11 +427,11 @@ index 43cf81f3..fa2aff76 100644
  
 -// 道具の渡し方（実行体ごと）。claude-code はプラグイン＋PATH、antigravity・codex は additionalDirectories＋PATH で同じ道具・スキルを受け取る。
 +// 道具の渡し方（実行体ごと）。コマンドはどれも PATH。スキルは、claude-code は根をプラグインとして受け取り、antigravity・codex は根から写したエージェントごとの根（app/agent-skills.ts）を additionalDirectories で受け取る。
+ // MCP の道具は別の口（ACP の mcpServers。hisho の道具は http、エージェントの .mcp.json の道具は stdio。lib/acp/agent-mcp.ts）。
  export type ToolRoute = "plugin" | "acp" | "none";
  export const toolRouteOf = (runtime: string): ToolRoute => (runtime === "claude-code" ? "plugin" : runtime === "antigravity" || runtime === "codex" ? "acp" : "none");
- 
 diff --git a/engine/lib/boot/skill-adds.ts b/engine/lib/boot/skill-adds.ts
-index b8996327..fe667975 100644
+index b89963278..fe6679759 100644
 --- a/engine/lib/boot/skill-adds.ts
 +++ b/engine/lib/boot/skill-adds.ts
 @@ -5,8 +5,9 @@
@@ -462,7 +497,7 @@ index b8996327..fe667975 100644
 -}
 diff --git a/engine/lib/core/parts-sig.ts b/engine/lib/core/parts-sig.ts
 new file mode 100644
-index 00000000..92042771
+index 000000000..920427714
 --- /dev/null
 +++ b/engine/lib/core/parts-sig.ts
 @@ -0,0 +1,23 @@
@@ -490,7 +525,7 @@ index 00000000..92042771
 +  return rows.sort().join("\n");
 +}
 diff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts
-index cac5d901..0eddfa61 100644
+index cac5d9010..0eddfa612 100644
 --- a/engine/lib/core/ports.ts
 +++ b/engine/lib/core/ports.ts
 @@ -63,6 +63,7 @@ export interface LaunchSpec {
@@ -503,7 +538,7 @@ index cac5d901..0eddfa61 100644
    hishoHome: string; // hisho の家（版のフォルダ versions・current を持つ所）。実行体は、会話の中からそこへの書き込みを断る
 diff --git a/engine/test/agent-skills.test.ts b/engine/test/agent-skills.test.ts
 new file mode 100644
-index 00000000..d5543375
+index 000000000..d5543375d
 --- /dev/null
 +++ b/engine/test/agent-skills.test.ts
 @@ -0,0 +1,148 @@
@@ -656,7 +691,7 @@ index 00000000..d5543375
 +  });
 +});
 diff --git a/engine/test/antigravity.test.ts b/engine/test/antigravity.test.ts
-index 5a6d7389..744ad430 100644
+index 5a6d73898..744ad430f 100644
 --- a/engine/test/antigravity.test.ts
 +++ b/engine/test/antigravity.test.ts
 @@ -34,6 +34,7 @@ const spec = (home: string, over: Partial<LaunchSpec> = {}): LaunchSpec => ({
@@ -677,7 +712,7 @@ index 5a6d7389..744ad430 100644
      const askCfg = p.launch(spec(home, { autoApprove: false }), []);
      expect(askCfg.args).toEqual(["acp", "--stdio"]);
 diff --git a/engine/test/codex.test.ts b/engine/test/codex.test.ts
-index 3d90b853..0dd97017 100644
+index 3d90b8538..0dd970173 100644
 --- a/engine/test/codex.test.ts
 +++ b/engine/test/codex.test.ts
 @@ -34,6 +34,7 @@ const spec = (home: string, over: Partial<LaunchSpec> = {}): LaunchSpec => ({
