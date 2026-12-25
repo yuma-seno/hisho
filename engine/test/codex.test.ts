@@ -63,7 +63,10 @@ describe("Codex ACP プロファイル", () => {
     expect(wsCfg.initialMode).toBe("workspace-write");
 
     const askCfg = p.launch(spec(home, { autoApprove: false }), []);
-    expect(askCfg.initialMode).toBe("agent");
+    // Codex の自動の審査（mode の agent）ではなく、ユーザーに確認が届くモードで起こす
+    expect(askCfg.initialMode).toBe("workspace-write");
+    // 会話の途中で自動承認を切ったときも同じ
+    expect(p.modeFor!(spec(home), false)).toEqual({ configId: "mode", value: "workspace-write" });
   });
 
   test("ACP 経由で quota/status を返せる", async () => {
