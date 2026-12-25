@@ -52,10 +52,16 @@ export const defNoticeText = (name: string) => {
   return serverNote(`定義が変わった（${defRel(name)}${base ? `・共通の本文 ${base}` : ""}）。読み直して、これからはその内容に従う。`);
 };
 
+// CLAUDE.md を読まない実行体に指示で届ける決まりと読み替えの表（base/ を読む boot が差し込む）
+let runtimeRules: (runtime: string, isSecretary: boolean) => string = () => "";
+export const setRuntimeRules = (read: typeof runtimeRules) => void (runtimeRules = read);
+
 // エージェントの指示と、この会話のこと。会話の最初に 1 度だけ記録される（会話が要約されると、そのときの内容で作り直される）
 function appendFor(s: Sess, def: Agent) {
   const home = agentRel(s.agent);
-  const lines = [`# あなたの役目: ${def.label}（エージェント名 ${s.agent}）`, "", def.body, "", "# この会話", ""];
+  // 決まりは先頭に置く：役目と「この会話」が指示の末尾にあることを、決まりの本文が前提にしている
+  const rules = runtimeRules(def.runtime ?? DEFAULT_RUNTIME, s.agent === SECRETARY);
+  const lines = [...(rules ? [rules] : []), `# あなたの役目: ${def.label}（エージェント名 ${s.agent}）`, "", def.body, "", "# この会話", ""];
   lines.push(`- あなたのフォルダ: ${home}/（定義は agent.md。今の仕事の続きは ${home}/work/、仕事で覚えたことは ${home}/memory/ に置く）`);
   lines.push(`- 起動のとき・要約のあとに読むメモリは、shared/memory/user.md と ${home}/memory/MEMORY.md の 2 つだけ。ほかのメモ（shared/memory/ の people/・projects/・companies/、MEMORY.md から分けたファイル）は、要るときに読む。`);
   if (s.agent === SECRETARY) lines.push("- あなたは秘書。チャット・TODO・作業（chat_*・todo_*・task_* の道具）を扱い、ユーザーの直しは 1 行にしてメモ係に送る（メモ係が shared/memory/ を書く）。");
