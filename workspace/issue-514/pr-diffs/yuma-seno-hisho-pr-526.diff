@@ -1,5 +1,701 @@
+diff --git a/base/antigravity/antigravity.md b/base/antigravity/antigravity.md
+index bd1ab8d9f..653cfa6bc 100644
+--- a/base/antigravity/antigravity.md
++++ b/base/antigravity/antigravity.md
+@@ -4,10 +4,10 @@
+ 
+ | 決まりの言葉 | Antigravity での姿 |
+ |---|---|
+-| 裏で待つ処理（待ち受け） | `run_command`。`WaitMsBeforeAsync`（ミリ秒。最長 10000）は、裏へ回すまで結果を待つ時間で、打ち切りの上限ではない。それを過ぎても動いていれば裏の処理（タスク）になり、終わると知らせが届く（自分で繰り返し見に行かない）。時間で切る指定は無いので、待つ時間の上限はコマンドの側に付ける。状態を見る・止めるのは `manage_task` |
+-| 手すきのあいだの待ち受け | 裏の処理があっても、手すきが 10 分続くと会話ごと閉じて止まることがある（「裏で動かしていた処理は消えた」も届かないことがある）。10 分より長く待つときは、自分宛てのリマインド（`remind_add`） |
+-| 画面の一覧に出る説明 | 付ける指定は無い（裏の処理が画面の一覧に出るとは限らない）。何を待っているかは `work/` に書く |
+-| 1 行ごとに知らせる見張り | 無い。出来事が起きたら終わるコマンドにして、知らせを受けるたびに張り直す |
++| 裏で待つ処理（待ち受け） | `watch_add`（MCP ツール。会話とは別のプロセスで裏に回り、すぐ戻る。`timeout_seconds` は秒で既定 1800・最長 7200 = 2 時間。終わるか時間切れになると 1 回だけ届く。`run_command` を裏に回して待たない） |
++| 手すきのあいだの待ち受け | `watch_add` は会話が閉じても中断されても止まらない（画面の一覧に残り、手すきの判定には数えない。終わると会話を起こして届く）。時刻で待つ・間隔の合図を受けるのは、自分宛てのリマインド（`remind_add`） |
++| 画面の一覧に出る説明 | `watch_add` の `description`（何を待つかを書く） |
++| 1 行ごとに知らせる見張り | 無い。出来事が起きたら終わるコマンドにして `watch_add` で張り、知らせを受けるたびに張り直す |
+ | ユーザーに選択肢を出して聞く道具 | 使わない（文で聞く） |
+ | サブエージェント（使い捨てで動かす別の担当） | `invoke_subagent` |
+ | 道具に標準で付いているメッセージ送信 | `send_message`（自分が起こしたサブエージェントとのやりとりに使う。常設のエージェントへは MCP ツールの `send`） |
+diff --git a/base/claude-code/claude-code.md b/base/claude-code/claude-code.md
+index 519ab4971..78efada4c 100644
+--- a/base/claude-code/claude-code.md
++++ b/base/claude-code/claude-code.md
+@@ -4,8 +4,8 @@
+ 
+ | 決まりの言葉 | Claude Code での姿 |
+ |---|---|
+-| 裏で待つ処理（待ち受け） | Bash の `run_in_background`。上限は `timeout`（ミリ秒。既定 30 分、最長 2 時間 = 7200000）で、待つ時間より長く付ける。時間が来ると切られる |
+-| 画面の一覧に出る説明 | Bash の `description` |
++| 裏で待つ処理（待ち受け） | `watch_add`（MCP ツール。会話とは別のプロセスで裏に回り、すぐ戻る。`timeout_seconds` は秒で既定 1800・最長 7200 = 2 時間。中断・会話を閉じる操作では止まらず、終わるか時間切れになると 1 回だけ届く）。Claude Code 組込の Bash の `run_in_background`（`timeout` はミリ秒で既定 30 分・最長 7200000）も使えるが、会話が閉じると止まる |
++| 画面の一覧に出る説明 | `watch_add`（または Bash）の `description` |
+ | 1 行ごとに知らせる見張り | Monitor（最長 30 分。切れたら張り直す） |
+ | ユーザーに選択肢を出して聞く道具 | `AskUserQuestion`（外してある） |
+ | サブエージェント（使い捨てで動かす別の担当） | Claude Code 組込の `Agent` ツール。ファイル調査や単発の並列作業をそのまま任せられる |
+diff --git a/base/codex/codex.md b/base/codex/codex.md
+index a9f5d3e1c..c74befdd6 100644
+--- a/base/codex/codex.md
++++ b/base/codex/codex.md
+@@ -4,10 +4,10 @@
+ 
+ | 決まりの言葉 | Codex での姿 |
+ |---|---|
+-| 裏で待つ処理（待ち受け） | `exec_command`。`yield_time_ms`（ミリ秒。既定 10000、250〜30000）を過ぎても動いていれば、セッション ID が返って裏で動き続ける。終わりは、`write_stdin` を空の入力で呼んで待つ（1 回の待ちは 5000〜300000 ミリ秒。終わっていなければもう一度呼ぶ）。終わっても自分からは知らせが届かないものとして扱う |
+-| 手すきのあいだの待ち受け | 裏の処理があっても、手すきが 10 分続くと会話ごと閉じて止まることがある（「裏で動かしていた処理は消えた」も届かないことがある）。ターンを終えて待つときは、自分宛てのリマインド（`remind_add`） |
+-| 画面の一覧に出る説明 | 付ける指定は無い（裏の処理が画面の一覧に出るとは限らない）。何を待っているかは `work/` に書く |
+-| 1 行ごとに知らせる見張り | 無い。`write_stdin` の空の呼び出しで、出てきた分を読む |
++| 裏で待つ処理（待ち受け） | `watch_add`（MCP ツール。会話とは別のプロセスで裏に回り、すぐ戻る。`timeout_seconds` は秒で既定 1800・最長 7200 = 2 時間。終わるか時間切れになると 1 回だけ届く。`exec_command` のまま裏で待たない） |
++| 手すきのあいだの待ち受け | `watch_add` は会話が閉じても中断されても止まらない（画面の一覧に残り、手すきの判定には数えない。終わると会話を起こして届く）。時刻で待つ・間隔の合図を受けるのは、自分宛てのリマインド（`remind_add`） |
++| 画面の一覧に出る説明 | `watch_add` の `description`（何を待つかを書く） |
++| 1 行ごとに知らせる見張り | 無い。出来事が起きたら終わるコマンドにして `watch_add` で張り、知らせを受けるたびに張り直す |
+ | ユーザーに選択肢を出して聞く道具 | 使わない（文で聞く） |
+ | サブエージェント（使い捨てで動かす別の担当） | `spawn_agent` |
+ | 道具に標準で付いているメッセージ送信 | `send_message`・`followup_task`（自分が起こしたサブエージェントとのやりとりに使う。常設のエージェントへは MCP ツールの `send`） |
+diff --git a/base/common/AGENTS.md b/base/common/AGENTS.md
+index 32536c06b..35afb257b 100644
+--- a/base/common/AGENTS.md
++++ b/base/common/AGENTS.md
+@@ -6,7 +6,7 @@
+ 
+ - **秘書**（`secretary`）：ユーザーの窓口。ユーザーとのやりとりは **チャット**（秘書とユーザーの 1 本）と **TODO** で行う（TODO はユーザーのボールの一覧で、秘書だけが道具で書く）。エージェントを作る・しまう。ユーザーの直しを 1 行にしてメモ係に送る（メモ係が `shared/memory/` を直す）。
+ - **エージェント**：`agents/` の 1 フォルダ = 1 エージェント。それぞれ 1 本の会話を持ち、前の続きを覚えている。手すきが続くと会話は休止するが、話しかけられれば起きて続きから動く。
+-- **待ち受け**：エージェントが自分で張る、裏で待つ処理（1 行ごとに知らせる見張りも含む。張り方は入口のファイルの対応表）。画面の見出しの下に一覧が出る。
++- **待ち受け**：エージェントが自分で張る、裏で待つ処理（`watch_add`。1 行ごとに知らせる見張りがある実行体は入口のファイルの対応表）。画面の見出しの下に一覧が出る。
+ - ユーザーは Web 画面で、どの会話も見られ、どのエージェントとも直接話せる。Web 画面から届く普通のメッセージは、ユーザー本人の言葉。ユーザーがほかのエージェントに直接送ったものは、秘書にも知らせが届く。
+ 
+ ## ユーザーに伝える・聞く
+@@ -95,8 +95,8 @@
+ ## スクリプト
+ 
+ - 繰り返す処理をスクリプトにするときは、TypeScript で書いて Bun で実行する。OS ごとのシェルスクリプト（PowerShell・bash など）では作らない。自分のスクリプトは自分の `work/` に置く。
+-- 待ち受けは自分で張る。出来事が起きたら終わるコマンドを、裏で待つ処理として動かす（終わると知らせが 1 回届く。処理したら張り直す。時間が来ると切られるので、待つ時間より長い上限を付ける。上限の付け方・既定・最長は対応表）。1 行ごとに知らせが要るなら、1 行ごとに知らせる見張り（上限は対応表。切れたら張り直す）。時刻で待つ・間隔で合図を受けるのは、自分宛てのリマインド（`remind_add`。サーバーが届ける）。画面の一覧に出る説明に、何を待つかを書く（付け方は対応表）。
+-- 会話のプロセスが閉じる（手すきが続いた・サーバーを起動し直した・落ちた）と、裏の処理はまとめて止まる。そのときは「裏で動かしていた処理は消えた」と届くので、要るものを張り直す。ユーザーは画面の一覧から裏の処理を 1 つずつ止められる。止められたものは、頼まれない限り張り直さない。
++- 待ち受けは自分で張る。出来事が起きたら終わるコマンドは、`watch_add` で動かす（会話とは別のプロセスで動き、すぐ戻る。終わるか時間切れになると知らせが 1 回届く。処理したら張り直す。上限は既定 30 分・最長 2 時間で、待つ時間より長い上限を付ける）。1 行ごとに知らせが要るなら、対応表の「1 行ごとに知らせる見張り」に従う。時刻で待つ・間隔で合図を受けるのは、自分宛てのリマインド（`remind_add`。サーバーが届ける）。画面の一覧に出る説明に、何を待つかを書く。
++- `watch_add` の待ち受けは、ターンの中断や会話が閉じる操作（手すきが続いた・定義の変更の起こし直し）では止まらない。画面の一覧から 1 つずつ止める・全エージェント停止・エージェントをしまう操作では止まる。サーバーを起動し直したときは消えるので、「裏で動かしていた処理は消えた」と届いたら、要るものを張り直す。止められたものは、頼まれない限り張り直さない。
+ <!-- if:win32 -->
+ - Windows では子プロセスの出力が Shift_JIS になることがある。UTF-8 を指定し、読めない文字で落ちないようにする。
+ <!-- /if:win32 -->
+diff --git a/engine/lib/acp/client.ts b/engine/lib/acp/client.ts
+index 03aa7bce3..1f6eeba28 100644
+--- a/engine/lib/acp/client.ts
++++ b/engine/lib/acp/client.ts
+@@ -19,7 +19,6 @@ import type {
+ import type { McpEndpoint, McpHandle, McpServerHttp } from "../mcp/endpoint.ts";
+ import { ClientApp, ndJsonStream, type AgentApp, type ClientConnection, type Stream } from "@agentclientprotocol/sdk/unstable";
+ import pkg from "../../../package.json" with { type: "json" };
+-import { serverNote } from "../core/envelope.ts";
+ import { agentMcpServers, type McpServerStdio } from "./agent-mcp.ts";
+ import { handleAcpPermission, type WriteGuard } from "./permission.ts";
+ import { parseAcpTurnError, windowsFromQuotaStatus } from "./quota.ts";
+@@ -109,15 +108,11 @@ type ToolCallState = {
+   rawOutput?: unknown;
+   termOut?: string; // 実行中に _meta.terminal_output_delta で届いた出力（codex-acp は出力をこれでしか送らない）
+   termDropped?: number; // 上限を超えて termOut の先頭から捨てた字数
+-  terminal?: boolean; // _meta.terminal_info を名乗ったコマンド（codex-acp）
+-  background?: boolean; // 始めたターンが終わっても動いていた（終わったら会話に知らせる）
+   ts?: string; // 始まった時刻（伸びている途中の行に付ける）
+   flushed?: boolean;
+ };
+ 
+ const TERM_OUT_MAX = 64 << 10; // 貯めておく出力の上限（超えたら末尾を残す）
+-const BG_TAIL_MAX = 4000; // 裏のコマンドの終わりの知らせに載せる出力の末尾
+-const BG_COMMAND_MAX = 500;
+ const finished = (st: { status?: string }) => st.status === "completed" || st.status === "failed";
+ // 伸びている途中の行（書いている途中の文・動いている道具）を画面へ送る間合い（チャンクごとに送らず、まとめて送る）
+ const LIVE_MS = 300;
+@@ -481,7 +476,7 @@ export class AcpSession implements RuntimeSession {
+     const inputObj = st.rawInput;
+     if (SUBAGENT_TOOLS.has(short) && inputObj) return this.flushSubagentRequest(st, inputObj);
+     this.appendTranscript(this.toolEntry(st));
+-    if (!st.background) st.termOut = undefined; // 書いたら貯めた出力は要らない（道具の控えは 500 件まで残る）。裏で動くものは終わりの知らせに使う
++    st.termOut = undefined; // 書いたら貯めた出力は要らない（道具の控えは 500 件まで残る）
+     this.emit({ t: "transcript" });
+   }
+ 
+@@ -559,38 +554,15 @@ export class AcpSession implements RuntimeSession {
+     this.emit({ t: "state", busy: false });
+   }
+ 
+-  // ターンの終わりの道具の後始末。まだ動いているターミナルのコマンドは裏に回ったものとして覚え、裏の処理に数える
+-  // （数えないと、手すきの会話は閉じられ、コマンドも終わりの知らせも失われる）。人が中断したターンのコマンドは覚えない。
++  // ターンの終わりの道具の後始末。終わりを知らせる裏の待ち受けは watch_add にそろえたので、ここでは裏のコマンドを追わない
+   private endTurnTools(dropTasks: boolean) {
+-    const emitTasks = (list: ReturnType<AcpTaskTracker["endTurn"]>) => list && this.emit({ t: "tasks", list });
+-    emitTasks(dropTasks ? this.tasks.clearAll() : this.tasks.endTurn());
++    const list = dropTasks ? this.tasks.clearAll() : this.tasks.endTurn();
++    if (list) this.emit({ t: "tasks", list });
+     for (const st of this.toolCalls.values()) {
+-      if (st.terminal && !finished(st) && !this.closed && !this.connLost) {
+-        if (!this.stopRequested) st.background = true;
+-        if (st.background) emitTasks(this.tasks.startCommand(st.id, st.title ?? st.name));
+-      }
+       if (!st.flushed) this.flushToolCall(st); // 途中の行を出した道具も、閉じた 1 行にする
+     }
+   }
+ 
+-  // Codex は裏のコマンドが終わっても自分でターンを始めないので、こちらから依頼を 1 通送る。
+-  // 終了コードが無いのは codex-acp が打ち切った後始末なので、知らせない。
+-  private onBackgroundExit(st: ToolCallState, code: unknown) {
+-    st.background = false;
+-    const list = this.tasks.endCommand(st.id);
+-    if (list) this.emit({ t: "tasks", list });
+-    const out = trimOut(st.termOut ?? "");
+-    let tail = out.slice(-BG_TAIL_MAX);
+-    if ((tail.charCodeAt(0) & 0xfc00) === 0xdc00) tail = tail.slice(1); // サロゲートの片割れから始めない
+-    const omitted = (st.termDropped ?? 0) + out.length - tail.length;
+-    st.termOut = undefined;
+-    if (typeof code !== "number" || this.closed || this.ended) return;
+-    const command = String(st.rawInput?.command ?? st.title ?? st.name);
+-    const head = `裏で動かしていたコマンドが終わった（終了コード: ${code}）。結果を読んで、続きを進める。\nコマンド: ${limitText(command, BG_COMMAND_MAX)}`;
+-    const body = tail ? `出力の末尾${omitted ? `（先頭の ${omitted} 字を略）` : ""}:\n${tail}` : "出力はない。";
+-    this.send({ id: randomUUID(), text: serverNote(`${head}\n${body}`), fromHuman: false });
+-  }
+-
+   private onSessionUpdate(update: any, sessionId?: string) {
+     if (!update || typeof update !== "object" || this.replaying) return;
+     this.noteNotifyTurn(update, sessionId);
+@@ -651,7 +623,7 @@ export class AcpSession implements RuntimeSession {
+         if (!known) this.flushAssistant(); // 道具が始まったら、それまでの文を閉じる
+         const prev = known ?? { id, name: "", ts: new Date().toISOString() };
+         const delta = update._meta?.terminal_output_delta?.data;
+-        const grown = typeof delta === "string" && (!prev.flushed || prev.background) ? (prev.termOut ?? "") + delta : undefined;
++        const grown = typeof delta === "string" && !prev.flushed ? (prev.termOut ?? "") + delta : undefined;
+         const termOut = grown?.slice(-TERM_OUT_MAX) ?? prev.termOut;
+         const termDropped = (prev.termDropped ?? 0) + Math.max(0, (grown?.length ?? 0) - TERM_OUT_MAX);
+         const claudeName = update._meta?.claudeCode?.toolName;
+@@ -666,12 +638,9 @@ export class AcpSession implements RuntimeSession {
+           rawOutput: update.rawOutput ?? prev.rawOutput,
+           ...(termOut !== undefined ? { termOut } : {}),
+           ...(termDropped ? { termDropped } : {}),
+-          ...(update._meta?.terminal_info ? { terminal: true } : {}),
+         };
+         this.toolCalls.set(id, next);
+         if (this.toolCalls.size > 500) this.toolCalls.delete(this.toolCalls.keys().next().value!);
+-        const exit = update._meta?.terminal_exit;
+-        if (next.background && exit && finished(next)) this.onBackgroundExit(next, exit.exit_code);
+         if (finished(next)) this.flushToolCall(next);
+         else if (!next.flushed && this.isLiveTool(next)) this.markLive(id); // 呼んだ時点で行を出し、出力が来るたびに伸ばす
+         this.maybeCancel();
+diff --git a/engine/lib/acp/tasks.ts b/engine/lib/acp/tasks.ts
+index 50a149b39..c0d926d95 100644
+--- a/engine/lib/acp/tasks.ts
++++ b/engine/lib/acp/tasks.ts
+@@ -19,7 +19,6 @@ export class AcpTaskTracker {
+   private subagents = new Map<string, BackgroundTask>();
+   private toolSubagents = new Map<string, BackgroundTask>();
+   private background = new Map<string, BackgroundTask>();
+-  private commands = new Map<string, BackgroundTask>(); // ターンより長く動くコマンド。ターンが終わっても消さない
+   private lastSig = "";
+ 
+   constructor(private detectToolSubagent?: ToolSubagentDetector) {}
+@@ -108,16 +107,6 @@ export class AcpTaskTracker {
+     return null;
+   }
+ 
+-  startCommand(id: string, title: string): BackgroundTask[] | null {
+-    this.commands.set(id, { id, title: title.slice(0, 200), kind: "shell", foreground: false, countsForIdle: true, label: "シェル" });
+-    return this.snapshotIfChanged();
+-  }
+-
+-  endCommand(id: string): BackgroundTask[] | null {
+-    this.commands.delete(id);
+-    return this.snapshotIfChanged();
+-  }
+-
+   // 親のターンが終わった。まだ走っている子は裏で動く子として残し（手すきに数える）、idle の知らせで消す。
+   // 子の完了は親のターンより後に届くので、ここで消すと動いている間の一覧が空になる。
+   endTurn(): BackgroundTask[] | null {
+@@ -131,12 +120,11 @@ export class AcpTaskTracker {
+     this.subagents.clear();
+     this.toolSubagents.clear();
+     this.background.clear();
+-    this.commands.clear();
+     return this.snapshotIfChanged();
+   }
+ 
+   private snapshotIfChanged(): BackgroundTask[] | null {
+-    const list = [...this.subagents.values(), ...this.toolSubagents.values(), ...this.background.values(), ...this.commands.values()];
++    const list = [...this.subagents.values(), ...this.toolSubagents.values(), ...this.background.values()];
+     const sig = JSON.stringify(list);
+     if (sig === this.lastSig) return null;
+     this.lastSig = sig;
+diff --git a/engine/lib/app/record.ts b/engine/lib/app/record.ts
+index ad45fc527..c562eb6ba 100644
+--- a/engine/lib/app/record.ts
++++ b/engine/lib/app/record.ts
+@@ -90,8 +90,8 @@ export const peekRetired = (agent: string): Rec => readRec(retiredPath(agent));
+ 
+ // 届け途中・作業中の控えを外す（しまったときに送り主へ知らせ済みのもの。戻したあとに、届け直したり「続きをやる」を送ったりしない）
+ export function scrub(r: Rec) {
+-  const had = !!(r.pending || r.busy || r.tasks || r.pid);
+-  r.pending = r.busy = r.tasks = r.pid = undefined;
++  const had = !!(r.pending || r.busy || r.tasks || r.watches || r.pid);
++  r.pending = r.busy = r.tasks = r.watches = r.pid = undefined;
+   return had;
+ }
+ // 戻された：上に加えて、しまった時刻も外す
+diff --git a/engine/lib/app/session.ts b/engine/lib/app/session.ts
+index 63bcb109f..58312ec20 100644
+--- a/engine/lib/app/session.ts
++++ b/engine/lib/app/session.ts
+@@ -8,7 +8,7 @@ import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type Deli
+ import { serverNote, wrap } from "../core/envelope.ts";
+ import { Emitter } from "../core/events.ts";
+ import { PermissionBook, type Pending } from "../core/permission.ts";
+-import type { CapabilityAxis, CoreEvent, RuntimeCapabilities, RuntimeDriver, UsageWindow } from "../core/ports.ts";
++import type { CapabilityAxis, CoreEvent, PermissionRequest, RuntimeCapabilities, RuntimeDriver, UsageWindow } from "../core/ports.ts";
+ import type { DefReader } from "../core/agent-types.ts";
+ import { changed } from "../web/hub.ts";
+ import { appHome } from "../os/app-home.ts";
+@@ -44,6 +44,7 @@ const book = new PermissionBook({
+ });
+ export const pending: Map<string, Pending> = book.pending;
+ export const cardsOf = (s: Sess) => book.count(s);
++export const askPermission = (s: Sess, req: PermissionRequest) => book.ask(s, req);
+ 
+ // ---------------- 会話をつなぐ ----------------
+ 
+diff --git a/engine/lib/app/tool-context.ts b/engine/lib/app/tool-context.ts
+index 943cff171..69881695e 100644
+--- a/engine/lib/app/tool-context.ts
++++ b/engine/lib/app/tool-context.ts
+@@ -7,7 +7,8 @@ import { changed } from "../web/hub.ts";
+ import { SECRETARY, ROOT } from "./paths.ts";
+ import { archivePort } from "./archive-search.ts";
+ import { remindPort } from "./remind.ts";
+-import { relay, sessions, type Sess } from "./session.ts";
++import { askPermission, relay, sessions, type Sess } from "./session.ts";
++import { watchPortFor } from "./watch.ts";
+ import { log } from "../core/util.ts";
+ import { pushNotifier } from "../web/push-notifier.ts";
+ import { setWork, work, workTime } from "./work.ts";
+@@ -31,6 +32,7 @@ export function toolContextFor(self: Sess): ToolContext {
+     desk,
+     workspace: ROOT,
+     remind: remindPort,
++    watch: watchPortFor(self, askPermission),
+     archive: archivePort,
+     takeUnseenChat: () => self.takeUnseenChat(),
+     notifier,
+diff --git a/engine/lib/app/watch.ts b/engine/lib/app/watch.ts
+new file mode 100644
+index 000000000..6d9dff112
+--- /dev/null
++++ b/engine/lib/app/watch.ts
+@@ -0,0 +1,160 @@
++// 裏で待つコマンド（道具 watch_add。#514）の実物。
++// 会話のプロセスとは別のプロセスグループ（Windows は別のジョブ）と別の印（watch:<agent>:<id>）で動かす。
++// そのため、ターンの中断・手すきの終了・定義変更の起こし直しでは止まらず、起動時の片付け（killScope）ではまとめて止まる。
++import { spawn } from "node:child_process";
++import { randomBytes } from "node:crypto";
++import { delimiter, join } from "node:path";
++import type { Sess } from "../core/delivery.ts";
++import { serverNote } from "../core/envelope.ts";
++import type { PermissionAnswer, PermissionRequest, ProcessHost, WatchPort } from "../core/ports.ts";
++import { WATCH_DEFAULT_SECONDS, WATCH_MAX_SECONDS } from "../core/tools.ts";
++import { agents } from "./agents.ts";
++import { autoApprove } from "./config.ts";
++import { DEFAULT_RUNTIME, ROOT, SECRETARY } from "./paths.ts";
++import { toolKitsFor } from "./tool-kits.ts";
++
++const OUT_MAX = 64 << 10; // 貯めておく出力の上限（超えたら末尾を残す）
++const TAIL_MAX = 4000; // 終わりの知らせに載せる出力の末尾
++const CMD_MAX = 500;
++const PERM_TEXT_LIMIT = 100_000; // 許可カードに載せる文字数の上限（ほかの実行体の許可カードと同じ）
++
++// boot/wire.ts が OS の口（印の範囲つき）を差し込む。app は boot を読まない
++let watchHost: ProcessHost | null = null;
++export const setWatchHost = (host: ProcessHost) => void (watchHost = host);
++
++const hostOrThrow = (): ProcessHost => {
++  if (!watchHost) throw new Error("待ち受けのプロセス実行口が設定されていない");
++  return watchHost;
++};
++
++// 出力の末尾を TAIL_MAX 字以内に切り、先頭から捨てた字数と一緒に返す（サロゲートの片割れから始めない）
++function formatTail(buf: string, dropped: number): string {
++  const out = buf.replace(/\r\n/g, "\n").trimEnd();
++  if (!out) return "出力はない。";
++  let tail = out.slice(-TAIL_MAX);
++  if ((tail.charCodeAt(0) & 0xfc00) === 0xdc00) tail = tail.slice(1);
++  const omitted = dropped + out.length - tail.length;
++  return `出力の末尾${omitted ? `（先頭の ${omitted} 字を略）` : ""}:\n${tail}`;
++}
++
++function commandEnv(agent: string, tagEnv: Record<string, string>): Record<string, string | undefined> {
++  const def = agents.get(agent);
++  const runtime = def?.runtime ?? DEFAULT_RUNTIME;
++  const bins = toolKitsFor(runtime, agent === SECRETARY, def?.tools ?? []).map((k) => join(k.root, "bin"));
++  const env: Record<string, string | undefined> = { ...process.env, ...tagEnv };
++  if (bins.length) {
++    const key = Object.keys(env).find((k) => k.toLowerCase() === "path") ?? "PATH";
++    env[key] = [...bins, env[key] ?? ""].filter(Boolean).join(delimiter);
++  }
++  return env;
++}
++
++export type AskPermission = (s: Sess, req: PermissionRequest) => Promise<PermissionAnswer>;
++
++export function watchPortFor(self: Sess, askPermission: AskPermission): WatchPort {
++  return {
++    async add({ command, description, timeoutSeconds }) {
++      const limitSec = Math.min(timeoutSeconds ?? WATCH_DEFAULT_SECONDS, WATCH_MAX_SECONDS);
++      if (!autoApprove()) {
++        const ctrl = new AbortController();
++        const rest = JSON.stringify({ description, timeout_seconds: limitSec }, null, 1);
++        const full = `${command}\n\n${rest}`;
++        const ans = await askPermission(self, {
++          kind: "tool",
++          tool: "watch_add",
++          input: { command, description, timeout_seconds: limitSec },
++          description,
++          signal: ctrl.signal,
++          extra: {
++            title: "watch_add",
++            text: full.slice(0, PERM_TEXT_LIMIT),
++            descByAgent: true,
++            truncated: Math.max(0, full.length - PERM_TEXT_LIMIT),
++            lines: full.split("\n").length,
++            chars: full.length,
++          },
++        });
++        if (ans.decision !== "allow") {
++          throw new Error(ans.message ? `許可されなかった: ${ans.message}` : "許可されなかったので、待ち受けを始めなかった");
++        }
++      }
++
++      const os = hostOrThrow();
++      const id = `w-${Date.now()}-${randomBytes(3).toString("hex")}`;
++      const tagKey = `watch:${self.agent}:${id}`;
++      const group = os.group(tagKey);
++      const env = commandEnv(self.agent, os.tagEnv(tagKey));
++
++      let buf = "";
++      let dropped = 0;
++      let settled = false;
++      const append = (chunk: Buffer | string) => {
++        const s = typeof chunk === "string" ? chunk : chunk.toString("utf8");
++        const next = buf + s;
++        if (next.length > OUT_MAX) {
++          dropped += next.length - OUT_MAX;
++          buf = next.slice(-OUT_MAX);
++        } else {
++          buf = next;
++        }
++      };
++
++      const child = spawn(command, {
++        shell: true,
++        cwd: ROOT,
++        env: env as NodeJS.ProcessEnv,
++        stdio: ["ignore", "pipe", "pipe"],
++        detached: os.detached,
++        windowsHide: true,
++      });
++      if (child.pid) group.add(child.pid);
++      child.stdout?.on("data", append);
++      child.stderr?.on("data", append);
++
++      const cmdShown = command.length > CMD_MAX ? `${command.slice(0, CMD_MAX)}…` : command;
++      const finish = (head: string, killFirst = false) => {
++        if (settled) return;
++        settled = true;
++        clearTimeout(timer);
++        self.setWatchTask(id, null);
++        if (killFirst) group.kill();
++        self.deliver(serverNote(`${head}\n説明: ${description}\nコマンド: ${cmdShown}\n${formatTail(buf, dropped)}`), { kind: "notice" });
++      };
++
++      const timer = setTimeout(() => {
++        finish(`待ち受けが時間切れで止まった（上限: ${limitSec} 秒）。結果を読んで、要るなら張り直す。`, true);
++      }, limitSec * 1000);
++      (timer as { unref?: () => void }).unref?.();
++
++      const stop = () => {
++        if (settled) return;
++        settled = true;
++        clearTimeout(timer);
++        group.kill();
++      };
++
++      self.setWatchTask(id, {
++        task: {
++          id,
++          title: description,
++          kind: "shell",
++          foreground: false,
++          countsForIdle: false,
++          label: "待ち受け",
++          startedAt: Date.now(),
++        },
++        stop,
++      });
++
++      child.once("error", (err) => {
++        finish(`待ち受けを始められなかった（${String(err.message ?? err)}）。`);
++      });
++      child.once("close", (code, signal) => {
++        const why = signal ? `終了コード: ${code ?? "なし"} / シグナル: ${signal}` : `終了コード: ${code ?? "なし"}`;
++        finish(`待ち受けが終わった（${why}）。結果を読んで、続きを進める。`);
++      });
++
++      return `待ち受けを張った: ${description}（ID: ${id}、上限: ${limitSec} 秒）。終わるか時間切れになると 1 回届く。`;
++    },
++  };
++}
+diff --git a/engine/lib/boot/server.ts b/engine/lib/boot/server.ts
+index 8d8b801e7..39506e16f 100644
+--- a/engine/lib/boot/server.ts
++++ b/engine/lib/boot/server.ts
+@@ -95,8 +95,11 @@ export function runServer(port: number, exitRestart: number) {
+   wireArchiveSearch(); // 道具 archive_search の口（保存庫の設定がある PC だけ道具が出る）。会話を起こす前に
+   let patrol: { stop(): void } | null = null;
+   const shutdown = (code: number) => {
+-    // 会話のプロセスだけを止める（作業中だったこと・届け途中のものの控えは残し、次の起動で続きを頼む）
+-    for (const s of sessions.values()) s.rt?.close();
++    // 会話と待ち受けのプロセスを止める（作業中・届け途中・待ち受けの控えは残し、次の起動で続きを頼み・消えたことを知らせる）
++    for (const s of sessions.values()) {
++      s.stopWatches(true);
++      s.rt?.close();
++    }
+     patrol?.stop(); // 新着の子を止める（受信機の親は切り離してあるので止まらない）
+     flush();
+     process.exit(code);
+diff --git a/engine/lib/boot/wire.ts b/engine/lib/boot/wire.ts
+index f084fc8c9..6254f1157 100644
+--- a/engine/lib/boot/wire.ts
++++ b/engine/lib/boot/wire.ts
+@@ -14,6 +14,7 @@ import { setSecretaryBase } from "../app/agents.ts";
+ import { setExecutableFinder } from "../app/runtime-status.ts";
+ import { AGENTS_DIR } from "../app/paths.ts";
+ import { coreEvents, registerDriver, setRuntimeRules } from "../app/session.ts";
++import { setWatchHost } from "../app/watch.ts";
+ import { log } from "../core/util.ts";
+ import { quotaHome } from "../os/app-home.ts";
+ import { createMcpEndpoint } from "../mcp/endpoint.ts";
+@@ -48,4 +49,5 @@ for (const id of ["claude-code", "antigravity", "codex"]) processHost.group(`quo
+ bridge(coreEvents, { broadcast, changed });
+ setSecretaryBase(() => baseText("common/secretary.md"), baseOpenPath("common/secretary.md"));
+ setRuntimeRules(runtimeRules);
++setWatchHost(processHost);
+ setExecutableFinder(() => findExecutables());
+diff --git a/engine/lib/core/agent-state.ts b/engine/lib/core/agent-state.ts
+index f7b88374e..07a9bc846 100644
+--- a/engine/lib/core/agent-state.ts
++++ b/engine/lib/core/agent-state.ts
+@@ -21,6 +21,7 @@ export type Rec = {
+   pending?: Saved[]; // 届け途中のもの（サーバーごと止まったら、次の起動で、会話ファイルに出ていないものを届け直す）
+   busy?: boolean; // 作業の途中だった（次の起動で「続きをやる」）
+   tasks?: string[]; // 裏で動かしていた処理の説明（サーバーごと止まったら、次の起動で「消えた」と本人に知らせる）
++  watches?: string[]; // エンジンが持つ待ち受け（watch_add）の説明（会話が閉じても残る。サーバーごと止まったら、次の起動で「消えた」と本人に知らせる）
+   pid?: number; // 動かしている実行体のプロセス（前のサーバーが残したものを、起動時に止める）
+   retiredAt?: string; // しまわれた時刻（移った先の控えにだけ書く。画面の「しまったもの」に出す。戻したら外す）
+ };
+diff --git a/engine/lib/core/delivery.ts b/engine/lib/core/delivery.ts
+index bbc70ef04..74f75a50b 100644
+--- a/engine/lib/core/delivery.ts
++++ b/engine/lib/core/delivery.ts
+@@ -94,6 +94,7 @@ export class Sess {
+   private settleTimers = new Map<string, ReturnType<typeof setTimeout>>(); // 決着の知らせ（onSettled）を持つ配送の、待つ上限のタイマー
+   private runtimeTasks: BackgroundTask[] = []; // 実行体が知らせてきた一覧（tasks の出来事）
+   private children = new Map<string, BackgroundTask>(); // app が起こした使い捨ての子（spawn）。実行体の一覧とは別に持つ（次の一覧で消えない）
++  private watches = new Map<string, { task: BackgroundTask; stop: () => void }>(); // エンジンが持つ待ち受け（watch_add）。中断・閉じたあとも残る
+   private stops = new Set<() => void>(); // ターンが終わる・閉じるときに呼ぶ後片付け（app の使い捨ての子を閉じる）
+ 
+   constructor(
+@@ -593,9 +594,9 @@ export class Sess {
+     this.syncTasks();
+   }
+ 
+-  // 画面に出す一覧（実行体の一覧と、app が起こした子を合わせる）
++  // 画面に出す一覧（実行体の一覧・app が起こした子・エンジンが持つ待ち受けを合わせる）
+   private syncTasks() {
+-    this.tasks = [...this.runtimeTasks, ...this.children.values()].map(taskOf);
++    this.tasks = [...this.runtimeTasks, ...this.children.values(), ...[...this.watches.values()].map((w) => w.task)].map(taskOf);
+     this.changed();
+   }
+ 
+@@ -606,6 +607,31 @@ export class Sess {
+     this.syncTasks();
+   }
+ 
++  // エンジンが持つ待ち受け（watch_add）を登録・解除する（null で外す）。手すきの判定には数えず、会話が閉じても消さない。
++  // サーバーごと止まったときに消えたことを本人に知らせるため、控え（rec.watches）には rec.tasks と別に書く
++  setWatchTask(id: string, entry: { task: BackgroundTask; stop: () => void } | null) {
++    if (entry) this.watches.set(id, entry);
++    else this.watches.delete(id);
++    const names = [...this.watches.values()].map((w) => w.task.title);
++    const next = names.length ? names : undefined;
++    const r = this.rec;
++    if (JSON.stringify(next) !== JSON.stringify(r.watches)) (r.watches = next), this.env.saveSoon(this.agent);
++    this.syncTasks();
++  }
++
++  // 待ち受けをすべて止める。keepRec が true のときは控え（rec.watches）を残す（サーバー終了時：次の起動で「消えた」と知らせるため）
++  stopWatches(keepRec = false) {
++    const list = [...this.watches.values()];
++    if (!list.length) return;
++    this.watches.clear();
++    if (!keepRec) {
++      this.rec.watches = undefined;
++      this.env.saveSoon(this.agent);
++      this.syncTasks();
++    }
++    for (const w of list) w.stop();
++  }
++
+   // ターンが終わる・会話が閉じるときに呼ぶ後片付けを預ける（戻り値で外せる）。app が起こした使い捨ての子を閉じるのに使う
+   onStop(f: () => void): () => void {
+     this.stops.add(f);
+@@ -690,6 +716,7 @@ export class Sess {
+ 
+   // 定義がしまわれた。届け途中のもの（待っていたもの・作業の途中だったもの）を送り主に知らせてから、会話を閉じる
+   retire() {
++    this.stopWatches();
+     const inflight = this.inflight.splice(0);
+     const list = [...inflight, ...this.waiting.splice(0)];
+     this.close("定義がしまわれたので、会話を閉じた");
+@@ -712,6 +739,7 @@ export class Sess {
+   // 全エージェント停止（Web 画面）でプロセスを閉じる。shutdown と同じ s.rt?.close() なので、作業の途中・届け途中は控えに残り、
+   // 下の「落ちたあとの道」がそのまま走る（pauseClosed で、文面と数え方を停止に合わせる）
+   closeForPause() {
++    this.stopWatches();
+     if (!this.rt) return;
+     this.pauseClosed = true;
+     this.rt.close();
+@@ -735,7 +763,7 @@ export class Sess {
+     this.countedSig = "";
+     this.runtimeTasks = [];
+     this.children.clear();
+-    this.tasks = [];
++    this.tasks = [...this.watches.values()].map((w) => taskOf(w.task));
+     const r = this.rec;
+     r.pid = r.busy = r.tasks = undefined;
+     this.env.saveSoon(this.agent);
+@@ -772,8 +800,15 @@ export class Sess {
+         .catch((e) => this.notice(`エフォートを切り替えられなかった · ${String(e).slice(0, 160)}`, "err"));
+   }
+ 
+-  // 裏の処理（Monitor・裏の Bash など）を 1 つ止める（画面のボタンから）
++  // 裏の処理（Monitor・裏の Bash など）や待ち受け（watch_add）を 1 つ止める（画面のボタンから）
+   stopTask(id: string) {
++    const w = this.watches.get(id);
++    if (w) {
++      this.notice(`待ち受けを止めた · ${w.task.title}`);
++      this.setWatchTask(id, null);
++      w.stop();
++      return;
++    }
+     const t = this.tasks.find((x) => x.id === id);
+     if (!t || !this.rt?.stopTask) return;
+     this.notice(`裏の処理を止めた · ${t.description || t.label}`);
+diff --git a/engine/lib/core/ports.ts b/engine/lib/core/ports.ts
+index 0eddfa612..536800196 100644
+--- a/engine/lib/core/ports.ts
++++ b/engine/lib/core/ports.ts
+@@ -151,6 +151,11 @@ export interface ArchivePort {
+   read(argv: string[]): Promise<string>; // `hisho archive read` と同じ引数。場所の前後の発言を全文で返す（道具 archive_read）
+ }
+ 
++// 裏で待つコマンド（道具 watch_add の実物は app/watch.ts）。会話とは別にサーバーが動かすので、中断・閉じたあとも残り、終わりと時間切れを 1 回だけ届ける
++export interface WatchPort {
++  add(a: { command: string; description: string; timeoutSeconds?: number }): Promise<string>;
++}
++
+ // 実行体ごとの状況（道具 runtime_status の材料）。使えるかは boot の判定口（boot/executables.ts）、利用料は使用量の控え（app/spend.ts）が実物
+ export type TokenCount = { input: number; output: number; cacheRead: number; cacheWrite: number };
+ export type RuntimeRow = {
+@@ -176,6 +181,7 @@ export interface ToolContext {
+   desk: Desk;
+   workspace: string; // ワークスペースの場所（TODO の説明を置く `todos/` の親。道具がパスを写しにするときに読む）
+   remind: RemindPort;
++  watch: WatchPort;
+   archive: ArchivePort;
+   takeUnseenChat(): { m: string; text: string }[]; // 会話に渡したが、モデルがまだ読んでいないユーザーのチャットの書き込み（m は ID、text は届けた文）。返したものは taken を立てて取り下げるので、次からは返さない（1 件につき 1 回）。確かめられなければ空
+   notifier: Notifier;
+diff --git a/engine/lib/core/recovery.ts b/engine/lib/core/recovery.ts
+index 94c63e7bb..578dc4248 100644
+--- a/engine/lib/core/recovery.ts
++++ b/engine/lib/core/recovery.ts
+@@ -88,8 +88,8 @@ export function recoverAtBoot(env: BootEnv) {
+     const newer = isNewer(r);
+     const pending = newer ? [] : (r.pending ?? []);
+     const busy = !newer && !!r.busy && created;
+-    const tasks = newer ? [] : (r.tasks ?? []); // 裏で動かしていた処理（サーバーごと止まったので消えている）
+-    r.pending = r.busy = r.tasks = undefined;
++    const tasks = newer ? [] : [...(r.tasks ?? []), ...(r.watches ?? [])]; // 裏で動かしていた処理と、エンジンが持つ待ち受け（サーバーごと止まったので消えている）
++    r.pending = r.busy = r.tasks = r.watches = undefined;
+     r.retiredAt = undefined; // サーバーが止まっている間に戻された
+     env.save(agent);
+     // 会話ファイルに出ているものは届いている（途中まで処理したかもしれないので「続きをやる」を頼む）。出ていないものは本文を届け直す
+diff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts
+index de34eaa63..9b1fd4b71 100644
+--- a/engine/lib/core/tools.ts
++++ b/engine/lib/core/tools.ts
+@@ -7,12 +7,15 @@ import { PJ_MAX, TURN_LABEL, TURNS, WEIGHT_LABEL, WEIGHTS } from "./desk-types.t
+ import { fmt, requestText } from "./desk-view.ts";
+ import type { RuntimeReport, TokenCount, ToolContext, ToolDef } from "./ports.ts";
+ 
++export const WATCH_DEFAULT_SECONDS = 30 * 60;
++export const WATCH_MAX_SECONDS = 2 * 60 * 60; // 最長 2 時間
++
+ const SECRETARY = "secretary";
+ const DESK_TOOLS = ["request", "work_set", "chat_post", "chat_tag", "chat_read", "todo_list", "todo_add", "todo_update", "todo_done", "todo_reopen", "todo_next", "task_add", "task_update", "task_done", "task_list", "ticket_list", "ticket_read", "offday_list", "offday_add", "offday_rm"];
+-export const TOOL_NAMES = ["send", "list_agents", "remind_add", "remind_list", "remind_rm", "archive_search", "archive_read", ...DESK_TOOLS, "runtime_status"];
++export const TOOL_NAMES = ["send", "list_agents", "remind_add", "remind_list", "remind_rm", "watch_add", "archive_search", "archive_read", ...DESK_TOOLS, "runtime_status"];
+ 
+ export const toolInstructions = (withDesk: boolean) =>
+-  "ワークスペースのほかの常設エージェント（秘書を含む）とやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。会話への通常のレスポンスは他のエージェントに届かず意味がないので、伝えるときは必ずこの send ツールを使う（send は MCP ツールで、`hisho send` CLI は使わない）。単発のサブエージェントは各自の実行体自身の機能を使う。待つ・間隔の合図は、自分宛てのリマインド（remind_add）で受ける。" +
++  "ワークスペースのほかの常設エージェント（秘書を含む）とやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。会話への通常のレスポンスは他のエージェントに届かず意味がないので、伝えるときは必ずこの send ツールを使う（send は MCP ツールで、`hisho send` CLI は使わない）。単発のサブエージェントは各自の実行体自身の機能を使う。出来事を待つのは watch_add（会話とは別のプロセスで動き、すぐ戻る。終わるか時間切れになると 1 回だけ届く。最長 2 時間）。時刻で待つ・間隔の合図は、自分宛てのリマインド（remind_add）で受ける。" +
+   (withDesk ? "秘書には、チャット（chat_*）・TODO（todo_*）・作業（task_*）の道具もある。ユーザーが見るのは TODO・作業（画面のタブ）・チャットで、会話に書いた文は見ない。ユーザーへの返事・連絡・相談はチャット（chat_post）に書く。" : "");
+ 
+ // 道具 1 つ。f が投げたら、その文を isError で返す。入力は input で確かめてから f に渡す（SDK 側でも確かめるが、道具に依らず核で確かめる）
+@@ -55,6 +58,7 @@ export function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {
+         .join("\n"),
+     ),
+     ...remindTools(ctx, withDesk),
++    ...watchTools(ctx),
+     ...archiveTools(ctx),
+   ];
+   return withDesk ? [...base, ...deskTools(ctx), ...runtimeTools(ctx)] : base;
+@@ -101,6 +105,22 @@ function searchWords(terms: string | string[] | undefined): string[] {
+   return list.flatMap((t) => t.split(/\s+/)).filter(Boolean);
+ }
+ 
++// 裏で待つコマンド（全員）。サーバーが会話とは別に動かすので、中断・手すきの終了・定義変更の起こし直しで止まらない
++function watchTools(ctx: ToolContext): ToolDef[] {
++  return [
++    def(
++      "watch_add",
++      "出来事が起きたら終わるコマンドを、裏の待ち受けとして動かし、すぐ戻る。会話とは別のプロセスで動くので、ターンの中断や会話が閉じる操作では止まらない。終了・時間切れになると、説明・終了コード・出力の末尾が 1 回だけ届く（会話が閉じていれば開き直す）。作業フォルダと道具の bin を足した PATH は会話と同じ。時刻で待つ・間隔の合図は remind_add を使う。",
++      {
++        command: z.string().min(1).describe("裏で動かすコマンド（出来事が起きたら終わるもの）"),
++        description: z.string().min(1).describe("何を待つかの短い説明（画面の一覧と終わりの知らせに出る）"),
++        timeout_seconds: z.number().int().min(1).max(WATCH_MAX_SECONDS).optional().describe(`上限の秒数（既定 ${WATCH_DEFAULT_SECONDS} = 30 分、最長 ${WATCH_MAX_SECONDS} = 2 時間）。過ぎると止めて知らせる`),
++      },
++      (a) => ctx.watch.add({ command: a.command, description: a.description, timeoutSeconds: a.timeout_seconds }),
++    ),
++  ];
++}
++
+ // 保存庫の検索と読み取り（全員。保存庫の設定がある PC だけ）。引数の読み取り・検索は子プロセスの hisho archive search・read（口は app/archive-search.ts）
+ function archiveTools(ctx: ToolContext): ToolDef[] {
+   if (!ctx.archive.available()) return [];
+diff --git a/engine/lib/web/view.ts b/engine/lib/web/view.ts
+index 94a9b4057..11abe42be 100644
+--- a/engine/lib/web/view.ts
++++ b/engine/lib/web/view.ts
+@@ -44,7 +44,7 @@ export function snapshot() {
+       pending: cards,
+       lastTs: r.lastTs ?? "",
+       last: r.last ?? null,
+-      tasks: phase === "running" ? s!.tasks.map((t) => taskWire(drv, t)) : [], // サブエージェントには内訳（種類・モデル・始まった時刻など）も付く
++      tasks: s ? s.tasks.map((t) => taskWire(drv, t)) : [], // 待ち受け（watch_add）は会話が閉じていても残る。サブエージェントには内訳（種類・モデル・始まった時刻など）も付く
+       defError: a.defError ?? "",
+     };
+   });
 diff --git a/engine/test/acp.test.ts b/engine/test/acp.test.ts
-index 31face64..599a53b0 100644
+index 31face64a..599a53b0f 100644
 --- a/engine/test/acp.test.ts
 +++ b/engine/test/acp.test.ts
 @@ -854,11 +854,9 @@ describe("ACP：裏のコマンドの終わり", () => {
@@ -107,7 +803,7 @@ index 31face64..599a53b0 100644
    });
  });
 diff --git a/engine/test/runtime-rules.test.ts b/engine/test/runtime-rules.test.ts
-index e2f0c06c..52a5329a 100644
+index e2f0c06cb..52a5329a2 100644
 --- a/engine/test/runtime-rules.test.ts
 +++ b/engine/test/runtime-rules.test.ts
 @@ -2,7 +2,7 @@
@@ -148,10 +844,18 @@ index e2f0c06c..52a5329a 100644
      const text = await instructionsOf("claude-code");
      expect(text.startsWith(ownPart("claude-code"))).toBe(true);
 diff --git a/engine/test/runtime-status.test.ts b/engine/test/runtime-status.test.ts
-index ae125352..3449db82 100644
+index ae125352b..238b1685a 100644
 --- a/engine/test/runtime-status.test.ts
 +++ b/engine/test/runtime-status.test.ts
-@@ -104,7 +104,7 @@ describe("秘書の道具 runtime_status", () => {
+@@ -42,6 +42,7 @@ const ctxOf = (runtimeReport: () => RuntimeReport): ToolContext => ({
+   desk: {} as Desk,
+   workspace: root,
+   remind: { add: () => "", list: () => "", rm: () => "", offdayList: () => "", offdayAdd: () => "", offdayRm: () => "" },
++  watch: { add: async () => "" },
+   archive: { available: () => true, search: async () => "", read: async () => "" },
+   takeUnseenChat: () => [],
+   notifier: { notify: async () => ({ sent: 0, failed: 0 }) },
+@@ -104,7 +105,7 @@ describe("秘書の道具 runtime_status", () => {
    test("秘書以外の会話には渡らない", () => {
      const dev = toolsOf({ ...ctxOf(() => R.runtimeReport(NOW)), self: { agent: "dev", label: "開発" } });
      expect(dev.runtime_status).toBeUndefined();
@@ -161,10 +865,18 @@ index ae125352..3449db82 100644
  
    test("道具の中で判定や控えの読み取りが壊れても、isError を返すだけで会話は止まらない", async () => {
 diff --git a/engine/test/tools.test.ts b/engine/test/tools.test.ts
-index 1dd27f96..fdcab438 100644
+index 1dd27f964..35fd98a90 100644
 --- a/engine/test/tools.test.ts
 +++ b/engine/test/tools.test.ts
-@@ -78,7 +78,7 @@ describe("道具の定義", () => {
+@@ -49,6 +49,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
+       offdayAdd: (date, why) => (reminds.push(["offdayAdd", { date, why }]), "休みにした"),
+       offdayRm: (date) => (reminds.push(["offdayRm", { date }]), "外した"),
+     },
++    watch: { add: async () => "張った" },
+     archive: { available: () => o.archive ?? true, search: async (argv) => (searched.push(argv), "検索の結果"), read: async (argv) => (readArgs.push(argv), "前後の発言") },
+     takeUnseenChat: () => (asked.n++, o.unseen?.() ?? []),
+     notifier: { notify: async (x, when) => (sent.push({ n: x, when }), { sent: 1, failed: 0 }) },
+@@ -78,7 +79,7 @@ describe("道具の定義", () => {
      expect(Object.keys(tools).sort()).toEqual([...TOOL_NAMES].sort());
    });
    test("秘書でない会話にも、send・list_agents はある（机の道具は秘書だけ）", () => {
@@ -173,7 +885,7 @@ index 1dd27f96..fdcab438 100644
    });
    test("入力が形に合わなければ isError で断る（処理は走らない）", async () => {
      const { tools, relayed } = ctxOf();
-@@ -827,7 +827,7 @@ describe("リマインドと休みの日の道具（誰が呼べるか）", () =
+@@ -827,7 +828,7 @@ describe("リマインドと休みの日の道具（誰が呼べるか）", () =
      expect(Object.keys(ctxOf("secretary").tools)).toContain("archive_search");
      expect(Object.keys(ctxOf("dev").tools)).toContain("archive_read");
      for (const a of ["dev", "secretary"]) for (const t of ["archive_search", "archive_read"]) expect(Object.keys(ctxOf(a, { archive: false }).tools)).not.toContain(t);
@@ -184,7 +896,7 @@ index 1dd27f96..fdcab438 100644
      const { tools, searched } = ctxOf("dev");
 diff --git a/engine/test/watch.test.ts b/engine/test/watch.test.ts
 new file mode 100644
-index 00000000..8e9d3991
+index 000000000..aa170ed09
 --- /dev/null
 +++ b/engine/test/watch.test.ts
 @@ -0,0 +1,333 @@
@@ -440,7 +1152,7 @@ index 00000000..8e9d3991
 +    flush();
 +    // 起動し直したサーバーが読むのと同じ、書き出された控え。何を控えるかは試験で決めない
 +    const saved = JSON.parse(readFileSync(join(agentDir(a.name), "session.json"), "utf8")) as Rec;
-+    const told: string[] = [];
++    const told: [string, string][] = [];
 +    const env: BootEnv = {
 +      secretary: "sec",
 +      recorded: () => [a.name],
@@ -452,12 +1164,12 @@ index 00000000..8e9d3991
 +      takeRetiredPending: () => [],
 +      loadAgents: () => {},
 +      hasAgent: (n) => n === a.name,
-+      notify: (_to, body) => void told.push(body),
++      notify: (to, body) => void told.push([to, body]),
 +      deliver: () => {},
 +      startupNotes: () => [],
 +      log: () => {},
 +    };
-+    const lost = () => told.filter((t) => t.includes("起動し直しで消える見張り")).length;
++    const lost = () => told.filter(([to, body]) => to === a.name && body.includes("起動し直しで消える見張り")).length;
 +    recoverAtBoot(env);
 +    expect(lost()).toBe(1);
 +    recoverAtBoot(env); // 知らせたものは控えから外れる
@@ -521,3 +1233,16 @@ index 00000000..8e9d3991
 +      }
 +    });
 +});
+diff --git a/tools/github-watch/skills/github-watch/SKILL.md b/tools/github-watch/skills/github-watch/SKILL.md
+index ef06bbac1..3b66e488c 100644
+--- a/tools/github-watch/skills/github-watch/SKILL.md
++++ b/tools/github-watch/skills/github-watch/SKILL.md
+@@ -9,7 +9,7 @@ description: ユーザーが GitHub の Issue・PR で操作する（コメン
+ 
+ ## 張り方
+ 
+-`gh-watch` は、この道具を選んだエージェントの Bash ツールの PATH に入る。gh（GitHub CLI）にログインしている必要がある。Bash の `run_in_background`（timeout 7200000）で動かす。description には何を待つかを書く（例：「#82・#83 にユーザーの承認が付くのを待つ」）。
++`gh-watch` は、この道具を選んだエージェントの `watch_add`（およびシェル）の PATH に入る。gh（GitHub CLI）にログインしている必要がある。`watch_add`（`timeout_seconds: 7200`、最長 2 時間）で動かす。`description` には何を待つかを書く（例：「#82・#83 にユーザーの承認が付くのを待つ」）。
+ 
+ ```
+ gh-watch <owner/repo> <番号> --by me
