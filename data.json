@@ -1,11 +1,68 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T19:00:18.195Z",
+  "generatedAt": "2026-12-25T19:01:55.613Z",
   "fullReadAt": "2026-12-25T18:06:48.459Z",
   "runNumber": "1140",
   "truncated": [],
   "issues": [
+    {
+      "number": 529,
+      "title": "Codex で起動に 10 秒ほど以上かかる MCP サーバーが、知らせなしに外される",
+      "url": "https://github.com/yuma-seno/hisho/issues/529",
+      "state": "running",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T17:24:33Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T17:35:41Z",
+      "prs": [
+        {
+          "number": 532,
+          "title": "Codex の MCP サーバー起動待ちと起動失敗の記録（#529）",
+          "url": "https://github.com/yuma-seno/hisho/pull/532",
+          "state": "OPEN",
+          "turnState": "needs",
+          "draft": false,
+          "checks": "FAILURE",
+          "labels": [
+            "atomaton/waiting-for-person"
+          ],
+          "updatedAt": "2026-12-25T19:01:36Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            529
+          ]
+        }
+      ]
+    },
     {
       "number": 530,
       "title": "Codex の読み替えの表（base/codex/codex.md）が、裏の処理の知らせ（#520）と effort の値に合っていない",
@@ -92,63 +149,6 @@
           "agent": "reviewer",
           "issues": [
             514
-          ]
-        }
-      ]
-    },
-    {
-      "number": 529,
-      "title": "Codex で起動に 10 秒ほど以上かかる MCP サーバーが、知らせなしに外される",
-      "url": "https://github.com/yuma-seno/hisho/issues/529",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T17:24:33Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T17:35:41Z",
-      "prs": [
-        {
-          "number": 532,
-          "title": "Codex の MCP サーバー起動待ちと起動失敗の記録（#529）",
-          "url": "https://github.com/yuma-seno/hisho/pull/532",
-          "state": "OPEN",
-          "turnState": "running",
-          "draft": false,
-          "checks": "FAILURE",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2026-12-25T18:59:53Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "issues": [
-            529
           ]
         }
       ]
