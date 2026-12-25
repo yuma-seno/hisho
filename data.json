@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T17:36:03.258Z",
+  "generatedAt": "2026-12-25T17:38:15.874Z",
   "fullReadAt": "2026-12-25T17:04:59.472Z",
-  "runNumber": "1127",
+  "runNumber": "1129",
   "truncated": [],
   "issues": [
     {
@@ -135,7 +135,7 @@
           "state": "OPEN",
           "turnState": "open",
           "draft": false,
-          "checks": "NONE",
+          "checks": "PENDING",
           "labels": [],
           "updatedAt": "2026-12-25T17:35:38Z",
           "author": {
@@ -189,7 +189,7 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "SUCCESS",
           "labels": [
             "atomaton/in-progress"
           ],
@@ -11050,11 +11050,13 @@
       "title": "reviewer 定義の behind の扱いをマージ待ち行列に合わせる",
       "url": "https://github.com/yuma-seno/hisho/pull/531",
       "state": "OPEN",
-      "turnState": "open",
+      "turnState": "running",
       "draft": false,
-      "checks": "PENDING",
-      "labels": [],
-      "updatedAt": "2026-12-25T17:33:56Z",
+      "checks": "SUCCESS",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "updatedAt": "2026-12-25T17:38:12Z",
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -11069,6 +11071,24 @@
         "login": "yuma-seno",
         "at": "2026-12-25T17:33:56Z"
       },
+      "issues": []
+    },
+    {
+      "number": 533,
+      "title": "models.yaml：delegate も vision を有効にする",
+      "url": "https://github.com/yuma-seno/hisho/pull/533",
+      "state": "OPEN",
+      "turnState": "open",
+      "draft": false,
+      "checks": "SUCCESS",
+      "labels": [],
+      "updatedAt": "2026-12-25T17:37:20Z",
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
       "issues": []
     },
     {
