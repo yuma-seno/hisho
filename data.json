@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:45:34.919Z",
+  "generatedAt": "2026-12-25T16:46:59.660Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "1111",
+  "runNumber": "1112",
   "truncated": [],
   "issues": [
     {
@@ -150,6 +150,63 @@
       "prs": []
     },
     {
+      "number": 511,
+      "title": "Antigravity・Codex のエージェントに共通の決まり（.hisho/AGENTS.md）と読み替えの表が届かない",
+      "url": "https://github.com/yuma-seno/hisho/issues/511",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:04:51Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:46:45Z",
+      "prs": [
+        {
+          "number": 524,
+          "title": "Antigravity・Codex の指示に共通の決まりと読み替えの表を足す",
+          "url": "https://github.com/yuma-seno/hisho/pull/524",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-25T16:46:42Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            511
+          ]
+        }
+      ]
+    },
+    {
       "number": 509,
       "title": "Antigravity の実行体でプラグインのスキルが読み込まれない",
       "url": "https://github.com/yuma-seno/hisho/issues/509",
@@ -263,63 +320,6 @@
       ]
     },
     {
-      "number": 511,
-      "title": "Antigravity・Codex のエージェントに共通の決まり（.hisho/AGENTS.md）と読み替えの表が届かない",
-      "url": "https://github.com/yuma-seno/hisho/issues/511",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:51Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:16:06Z",
-      "prs": [
-        {
-          "number": 524,
-          "title": "Antigravity・Codex の指示に共通の決まりと読み替えの表を足す",
-          "url": "https://github.com/yuma-seno/hisho/pull/524",
-          "state": "OPEN",
-          "turnState": "running",
-          "draft": false,
-          "checks": "PENDING",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2026-12-25T16:41:58Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            511
-          ]
-        }
-      ]
-    },
-    {
       "number": 518,
       "title": "Codex で自動承認を切っても許可の確認カードが出ず、Codex の自動の審査が決めて実行する",
       "url": "https://github.com/yuma-seno/hisho/issues/518",
@@ -362,7 +362,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:45:05Z",
+          "updatedAt": "2026-12-25T16:46:51Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
