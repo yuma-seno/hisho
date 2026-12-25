@@ -5,7 +5,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import { appendEntry, createTranscriptOps, LIMIT, transcriptIn, type TranscriptEntry } from "../core/transcript.ts";
+import { appendEntry, createTranscriptOps, LIMIT, limitText, transcriptIn, type TranscriptEntry } from "../core/transcript.ts";
 import type {
   LaunchSpec,
   ProcessHost,
@@ -19,6 +19,7 @@ import type {
 import type { McpEndpoint, McpHandle, McpServerHttp } from "../mcp/endpoint.ts";
 import { ClientApp, ndJsonStream, type AgentApp, type ClientConnection, type Stream } from "@agentclientprotocol/sdk/unstable";
 import pkg from "../../../package.json" with { type: "json" };
+import { serverNote } from "../core/envelope.ts";
 import { handleAcpPermission, type WriteGuard } from "./permission.ts";
 import { parseAcpTurnError, windowsFromQuotaStatus } from "./quota.ts";
 import { AcpTaskTracker, type ToolSubagentDetector } from "./tasks.ts";
@@ -105,11 +106,17 @@ type ToolCallState = {
   content?: unknown;
   rawOutput?: unknown;
   termOut?: string; // 実行中に _meta.terminal_output_delta で届いた出力（codex-acp は出力をこれでしか送らない）
+  termDropped?: number; // 上限を超えて termOut の先頭から捨てた字数
+  terminal?: boolean; // _meta.terminal_info を名乗ったコマンド（codex-acp）
+  background?: boolean; // 始めたターンが終わっても動いていた（終わったら会話に知らせる）
   ts?: string; // 始まった時刻（伸びている途中の行に付ける）
   flushed?: boolean;
 };
 
 const TERM_OUT_MAX = 64 << 10; // 貯めておく出力の上限（超えたら末尾を残す）
+const BG_TAIL_MAX = 4000; // 裏のコマンドの終わりの知らせに載せる出力の末尾
+const BG_COMMAND_MAX = 500;
+const finished = (st: { status?: string }) => st.status === "completed" || st.status === "failed";
 // 伸びている途中の行（書いている途中の文・動いている道具）を画面へ送る間合い（チャンクごとに送らず、まとめて送る）
 const LIVE_MS = 300;
 const LIVE_TEXT = "\0text"; // liveDirty の中で「書いている途中の文」を指す印
@@ -472,7 +479,7 @@ export class AcpSession implements RuntimeSession {
     const inputObj = st.rawInput;
     if (SUBAGENT_TOOLS.has(short) && inputObj) return this.flushSubagentRequest(st, inputObj);
     this.appendTranscript(this.toolEntry(st));
-    st.termOut = undefined; // 書いたら貯めた出力は要らない（道具の控えは 500 件まで残る）
+    if (!st.background) st.termOut = undefined; // 書いたら貯めた出力は要らない（道具の控えは 500 件まで残る）。裏で動くものは終わりの知らせに使う
     this.emit({ t: "transcript" });
   }
 
@@ -550,6 +557,38 @@ export class AcpSession implements RuntimeSession {
     this.emit({ t: "state", busy: false });
   }
 
+  // ターンの終わりの道具の後始末。まだ動いているターミナルのコマンドは裏に回ったものとして覚え、裏の処理に数える
+  // （数えないと、手すきの会話は閉じられ、コマンドも終わりの知らせも失われる）。人が中断したターンのコマンドは覚えない。
+  private endTurnTools(dropTasks: boolean) {
+    const emitTasks = (list: ReturnType<AcpTaskTracker["endTurn"]>) => list && this.emit({ t: "tasks", list });
+    emitTasks(dropTasks ? this.tasks.clearAll() : this.tasks.endTurn());
+    for (const st of this.toolCalls.values()) {
+      if (st.terminal && !finished(st) && !this.closed && !this.connLost) {
+        if (!this.stopRequested) st.background = true;
+        if (st.background) emitTasks(this.tasks.startCommand(st.id, st.title ?? st.name));
+      }
+      if (!st.flushed) this.flushToolCall(st); // 途中の行を出した道具も、閉じた 1 行にする
+    }
+  }
+
+  // Codex は裏のコマンドが終わっても自分でターンを始めないので、こちらから依頼を 1 通送る。
+  // 終了コードが無いのは codex-acp が打ち切った後始末なので、知らせない。
+  private onBackgroundExit(st: ToolCallState, code: unknown) {
+    st.background = false;
+    const list = this.tasks.endCommand(st.id);
+    if (list) this.emit({ t: "tasks", list });
+    const out = trimOut(st.termOut ?? "");
+    let tail = out.slice(-BG_TAIL_MAX);
+    if ((tail.charCodeAt(0) & 0xfc00) === 0xdc00) tail = tail.slice(1); // サロゲートの片割れから始めない
+    const omitted = (st.termDropped ?? 0) + out.length - tail.length;
+    st.termOut = undefined;
+    if (typeof code !== "number" || this.closed || this.ended) return;
+    const command = String(st.rawInput?.command ?? st.title ?? st.name);
+    const head = `裏で動かしていたコマンドが終わった（終了コード: ${code}）。結果を読んで、続きを進める。\nコマンド: ${limitText(command, BG_COMMAND_MAX)}`;
+    const body = tail ? `出力の末尾${omitted ? `（先頭の ${omitted} 字を略）` : ""}:\n${tail}` : "出力はない。";
+    this.send({ id: randomUUID(), text: serverNote(`${head}\n${body}`), fromHuman: false });
+  }
+
   private onSessionUpdate(update: any, sessionId?: string) {
     if (!update || typeof update !== "object" || this.replaying) return;
     this.noteNotifyTurn(update, sessionId);
@@ -610,7 +649,9 @@ export class AcpSession implements RuntimeSession {
         if (!known) this.flushAssistant(); // 道具が始まったら、それまでの文を閉じる
         const prev = known ?? { id, name: "", ts: new Date().toISOString() };
         const delta = update._meta?.terminal_output_delta?.data;
-        const termOut = typeof delta === "string" && !prev.flushed ? ((prev.termOut ?? "") + delta).slice(-TERM_OUT_MAX) : prev.termOut;
+        const grown = typeof delta === "string" && (!prev.flushed || prev.background) ? (prev.termOut ?? "") + delta : undefined;
+        const termOut = grown?.slice(-TERM_OUT_MAX) ?? prev.termOut;
+        const termDropped = (prev.termDropped ?? 0) + Math.max(0, (grown?.length ?? 0) - TERM_OUT_MAX);
         const claudeName = update._meta?.claudeCode?.toolName;
         const next: ToolCallState = {
           ...prev,
@@ -622,10 +663,14 @@ export class AcpSession implements RuntimeSession {
           content: update.content ?? prev.content,
           rawOutput: update.rawOutput ?? prev.rawOutput,
           ...(termOut !== undefined ? { termOut } : {}),
+          ...(termDropped ? { termDropped } : {}),
+          ...(update._meta?.terminal_info ? { terminal: true } : {}),
         };
         this.toolCalls.set(id, next);
         if (this.toolCalls.size > 500) this.toolCalls.delete(this.toolCalls.keys().next().value!);
-        if (next.status === "completed" || next.status === "failed") this.flushToolCall(next);
+        const exit = update._meta?.terminal_exit;
+        if (next.background && exit && finished(next)) this.onBackgroundExit(next, exit.exit_code);
+        if (finished(next)) this.flushToolCall(next);
         else if (!next.flushed && this.isLiveTool(next)) this.markLive(id); // 呼んだ時点で行を出し、出力が来るたびに伸ばす
         this.maybeCancel();
         break;
@@ -819,13 +864,10 @@ export class AcpSession implements RuntimeSession {
             prompt: [{ type: "text", text: note ? `${note}\n\n${m.text}` : m.text }],
           });
           this.flushAssistant();
-          for (const st of this.toolCalls.values()) if (!st.flushed) this.flushToolCall(st);
+          const cancelled = res?.stopReason === "cancelled";
+          this.endTurnTools(cancelled);
           // 返事が来たなら一文は届いている。エラーのときは届いたか分からないので、印を残す
           if (stopped) rmSync(this.stopMark(), { force: true });
-          const cancelled = res?.stopReason === "cancelled";
-          const remainingTasks = cancelled ? this.tasks.clearAll() : this.tasks.endTurn();
-          if (remainingTasks) this.emit({ t: "tasks", list: remainingTasks });
-
           if (!cancelled) this.cancelledByUs = false;
           if (cancelled) this.recordStop();
           const usage = this.extractTurnUsage(res);
@@ -841,10 +883,8 @@ export class AcpSession implements RuntimeSession {
           });
         } catch (err) {
           this.flushAssistant();
-          for (const st of this.toolCalls.values()) if (!st.flushed) this.flushToolCall(st); // 途中の行を出した道具も、閉じた 1 行にする
           // 切断のときだけ裏の子を消す。応答のエラー（上限など）では子は走ったままなので、正常終了と同じく残す
-          const remainingTasks = this.closed || this.connLost ? this.tasks.clearAll() : this.tasks.endTurn();
-          if (remainingTasks) this.emit({ t: "tasks", list: remainingTasks });
+          this.endTurnTools(this.closed || this.connLost);
           const parsed = parseAcpTurnError(err, this.profile.label);
           // 取り消しをエラーで返す CLI もある。こちらが cancel を送っていない打ち切りは、中断と数えない
           if (parsed.interrupted && (this.stopRequested || this.cancelSent)) this.recordStop();
