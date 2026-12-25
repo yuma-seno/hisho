@@ -11344,7 +11344,10 @@
       "readAt": "2026-12-25T17:33:28.214Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T17:33:56Z"
+      },
       "number": 531,
       "title": "reviewer 定義の behind の扱いをマージ待ち行列に合わせる",
       "state": "OPEN",
