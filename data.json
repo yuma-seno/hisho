@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:22:57.640Z",
+  "generatedAt": "2026-12-25T16:23:55.360Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "1085",
+  "runNumber": "1087",
   "truncated": [],
   "issues": [
     {
@@ -82,13 +82,14 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:21:34Z",
+          "updatedAt": "2026-12-25T16:23:43Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "reviewer",
           "issues": [
             511
           ]
@@ -138,7 +139,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:22:23Z",
+          "updatedAt": "2026-12-25T16:23:32Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -195,7 +196,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:22:36Z",
+          "updatedAt": "2026-12-25T16:23:47Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -430,20 +431,20 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-25T16:04:35Z",
+          "updatedAt": "2026-12-25T16:23:52Z",
           "prs": [
             {
               "number": 512,
               "title": "Codex・Antigravity にエージェントごとのスキルの根を渡す（#510）",
               "url": "https://github.com/yuma-seno/hisho/pull/512",
-              "state": "OPEN",
-              "turnState": "running",
+              "state": "MERGED",
+              "turnState": "done",
               "draft": false,
-              "checks": "PENDING",
+              "checks": "SUCCESS",
               "labels": [
                 "atomaton/in-progress"
               ],
-              "updatedAt": "2026-12-25T16:21:06Z",
+              "updatedAt": "2026-12-25T16:23:51Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
