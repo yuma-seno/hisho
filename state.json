@@ -4554,7 +4554,7 @@
     {
       "lastHumanComment": {
         "login": "yuma-seno",
-        "at": "2026-12-25T16:50:53Z"
+        "at": "2026-12-25T22:32:28Z"
       },
       "number": 514,
       "title": "Antigravity で裏のコマンドを動かすと終わるまでターンが閉じず、待ち受け中は書き込みを受け取れない",
