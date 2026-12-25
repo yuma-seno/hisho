@@ -94,6 +94,7 @@ export class Sess {
   private settleTimers = new Map<string, ReturnType<typeof setTimeout>>(); // 決着の知らせ（onSettled）を持つ配送の、待つ上限のタイマー
   private runtimeTasks: BackgroundTask[] = []; // 実行体が知らせてきた一覧（tasks の出来事）
   private children = new Map<string, BackgroundTask>(); // app が起こした使い捨ての子（spawn）。実行体の一覧とは別に持つ（次の一覧で消えない）
+  private watches = new Map<string, { task: BackgroundTask; stop: () => void }>(); // エンジンが持つ待ち受け（watch_add）。中断・閉じたあとも残る
   private stops = new Set<() => void>(); // ターンが終わる・閉じるときに呼ぶ後片付け（app の使い捨ての子を閉じる）
 
   constructor(
@@ -554,12 +555,14 @@ export class Sess {
           if (!d.onSettled || !d.volatile || !d.taken || d.settled) continue;
           this.settle(d, e.ok && !d.failed); // 失敗で ids が空（どの配送のターンか分からない）なら、取り込んだものは全部 ng
         }
+        this.stopChildren("ターン終了");
         break;
     }
   }
 
   // 手すきになった：渡したものを処理し終えた
   private idle() {
+    this.stopChildren("手すき");
     const done = this.inflight;
     this.inflight = [];
     try {
@@ -596,9 +599,9 @@ export class Sess {
     this.syncTasks();
   }
 
-  // 画面に出す一覧（実行体の一覧と、app が起こした子を合わせる）
+  // 画面に出す一覧（実行体の一覧・app が起こした子・エンジンが持つ待ち受けを合わせる）
   private syncTasks() {
-    this.tasks = [...this.runtimeTasks, ...this.children.values()].map(taskOf);
+    this.tasks = [...this.runtimeTasks, ...this.children.values(), ...[...this.watches.values()].map((w) => w.task)].map(taskOf);
     this.changed();
   }
 
@@ -607,6 +610,31 @@ export class Sess {
     if (t) this.children.set(id, t);
     else this.children.delete(id);
     this.syncTasks();
+  }
+
+  // エンジンが持つ待ち受け（watch_add）を登録・解除する（null で外す）。手すきの判定には数えず、会話が閉じても消さない。
+  // サーバーごと止まったときに消えたことを本人に知らせるため、控え（rec.watches）には rec.tasks と別に書く
+  setWatchTask(id: string, entry: { task: BackgroundTask; stop: () => void } | null) {
+    if (entry) this.watches.set(id, entry);
+    else this.watches.delete(id);
+    const names = [...this.watches.values()].map((w) => w.task.title);
+    const next = names.length ? names : undefined;
+    const r = this.rec;
+    if (JSON.stringify(next) !== JSON.stringify(r.watches)) (r.watches = next), this.env.saveSoon(this.agent);
+    this.syncTasks();
+  }
+
+  // 待ち受けをすべて止める。keepRec が true のときは控え（rec.watches）を残す（サーバー終了時：次の起動で「消えた」と知らせるため）
+  stopWatches(keepRec = false) {
+    const list = [...this.watches.values()];
+    if (!list.length) return;
+    this.watches.clear();
+    if (!keepRec) {
+      this.rec.watches = undefined;
+      this.env.saveSoon(this.agent);
+      this.syncTasks();
+    }
+    for (const w of list) w.stop();
   }
 
   // ターンが終わる・会話が閉じるときに呼ぶ後片付けを預ける（戻り値で外せる）。app が起こした使い捨ての子を閉じるのに使う
@@ -693,6 +721,7 @@ export class Sess {
 
   // 定義がしまわれた。届け途中のもの（待っていたもの・作業の途中だったもの）を送り主に知らせてから、会話を閉じる
   retire() {
+    this.stopWatches();
     const inflight = this.inflight.splice(0);
     const list = [...inflight, ...this.waiting.splice(0)];
     this.close("定義がしまわれたので、会話を閉じた");
@@ -715,6 +744,7 @@ export class Sess {
   // 全エージェント停止（Web 画面）でプロセスを閉じる。shutdown と同じ s.rt?.close() なので、作業の途中・届け途中は控えに残り、
   // 下の「落ちたあとの道」がそのまま走る（pauseClosed で、文面と数え方を停止に合わせる）
   closeForPause() {
+    this.stopWatches();
     if (!this.rt) return;
     this.pauseClosed = true;
     this.rt.close();
@@ -738,7 +768,7 @@ export class Sess {
     this.countedSig = "";
     this.runtimeTasks = [];
     this.children.clear();
-    this.tasks = [];
+    this.tasks = [...this.watches.values()].map((w) => taskOf(w.task));
     const r = this.rec;
     r.pid = r.busy = r.tasks = undefined;
     this.env.saveSoon(this.agent);
@@ -775,8 +805,15 @@ export class Sess {
         .catch((e) => this.notice(`エフォートを切り替えられなかった · ${String(e).slice(0, 160)}`, "err"));
   }
 
-  // 裏の処理（Monitor・裏の Bash など）を 1 つ止める（画面のボタンから）
+  // 裏の処理（Monitor・裏の Bash など）や待ち受け（watch_add）を 1 つ止める（画面のボタンから）
   stopTask(id: string) {
+    const w = this.watches.get(id);
+    if (w) {
+      this.notice(`待ち受けを止めた · ${w.task.title}`);
+      this.setWatchTask(id, null);
+      w.stop();
+      return;
+    }
     const t = this.tasks.find((x) => x.id === id);
     if (!t || !this.rt?.stopTask) return;
     this.notice(`裏の処理を止めた · ${t.description || t.label}`);

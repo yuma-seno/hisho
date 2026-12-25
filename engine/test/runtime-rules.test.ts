@@ -2,7 +2,7 @@
 // 実行体の起こす口（start）だけを差し替えて、起こすときに渡る指示を見る。つなぎ（boot/wire.ts）・定義・base/ は本物
 import "./preload.ts";
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { claudeDefReader } from "../lib/adapters/claude-code/definition.ts";
 import { antigravityDefReader } from "../lib/adapters/antigravity/definition.ts";
@@ -61,8 +61,8 @@ const ownPart = (runtime: string) =>
 
 describe("会話の指示に入る決まりと読み替えの表", () => {
   for (const [runtime, title, waitLimit] of [
-    ["antigravity", "# Antigravity での読み替え", "WaitMsBeforeAsync"],
-    ["codex", "# Codex での読み替え", "300000"],
+    ["antigravity", "# Antigravity での読み替え", "watch_add"],
+    ["codex", "# Codex での読み替え", "watch_add"],
   ] as const) {
     test(`${runtime}：決まりの本文と読み替えの表が入り、役目と「この会話」は末尾のまま`, async () => {
       const text = await instructionsOf(runtime);
@@ -75,8 +75,15 @@ describe("会話の指示に入る決まりと読み替えの表", () => {
       expect(table).toContain("裏で待つ処理");
       expect(table).toContain(waitLimit);
       expect(table).not.toContain("run_in_background"); // Claude Code の表は入れない
+      expect(table).not.toContain("WaitMsBeforeAsync"); // 待つ処理は実行体の裏実行ではなく watch_add（#514）
     });
   }
+
+  test("出来事を待つのは watch_add：共通の決まり・Claude Code の読み替えの表・github-watch のスキル", () => {
+    const skill = readFileSync(join(import.meta.dir, "../../tools/github-watch/skills/github-watch/SKILL.md"), "utf8");
+    for (const text of [baseText("common/AGENTS.md"), baseText("claude-code/claude-code.md"), skill]) expect(text).toContain("watch_add");
+    expect(skill).not.toContain("run_in_background");
+  });
 
   test("claude-code：指示は役目と「この会話」だけ（決まりは CLAUDE.md が取り込む）", async () => {
     const text = await instructionsOf("claude-code");

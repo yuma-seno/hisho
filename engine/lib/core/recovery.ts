@@ -88,8 +88,8 @@ export function recoverAtBoot(env: BootEnv) {
     const newer = isNewer(r);
     const pending = newer ? [] : (r.pending ?? []);
     const busy = !newer && !!r.busy && created;
-    const tasks = newer ? [] : (r.tasks ?? []); // 裏で動かしていた処理（サーバーごと止まったので消えている）
-    r.pending = r.busy = r.tasks = undefined;
+    const tasks = newer ? [] : [...(r.tasks ?? []), ...(r.watches ?? [])]; // 裏で動かしていた処理と、エンジンが持つ待ち受け（サーバーごと止まったので消えている）
+    r.pending = r.busy = r.tasks = r.watches = undefined;
     r.retiredAt = undefined; // サーバーが止まっている間に戻された
     env.save(agent);
     // 会話ファイルに出ているものは届いている（途中まで処理したかもしれないので「続きをやる」を頼む）。出ていないものは本文を届け直す

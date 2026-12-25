@@ -90,8 +90,8 @@ export const peekRetired = (agent: string): Rec => readRec(retiredPath(agent));
 
 // 届け途中・作業中の控えを外す（しまったときに送り主へ知らせ済みのもの。戻したあとに、届け直したり「続きをやる」を送ったりしない）
 export function scrub(r: Rec) {
-  const had = !!(r.pending || r.busy || r.tasks || r.pid);
-  r.pending = r.busy = r.tasks = r.pid = undefined;
+  const had = !!(r.pending || r.busy || r.tasks || r.watches || r.pid);
+  r.pending = r.busy = r.tasks = r.watches = r.pid = undefined;
   return had;
 }
 // 戻された：上に加えて、しまった時刻も外す

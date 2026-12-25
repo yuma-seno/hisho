@@ -68,8 +68,8 @@ function buildMcpServer(route: Route): McpServer {
         description: t.description,
         inputSchema: t.input as any,
       },
-      async (args: Record<string, unknown>) => {
-        const res = await t.handle(args ?? {});
+      async (args: Record<string, unknown>, extra?: { signal?: AbortSignal }) => {
+        const res = await t.handle(args ?? {}, extra?.signal);
         return {
           content: [{ type: "text" as const, text: res.text }],
           ...(res.isError ? { isError: true } : {}),

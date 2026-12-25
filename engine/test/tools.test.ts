@@ -49,6 +49,7 @@ function ctxOf(agent = "secretary", o: { on?: boolean; unseen?: () => { m: strin
       offdayAdd: (date, why) => (reminds.push(["offdayAdd", { date, why }]), "休みにした"),
       offdayRm: (date) => (reminds.push(["offdayRm", { date }]), "外した"),
     },
+    watch: { add: async () => "張った" },
     archive: { available: () => o.archive ?? true, search: async (argv) => (searched.push(argv), "検索の結果"), read: async (argv) => (readArgs.push(argv), "前後の発言") },
     takeUnseenChat: () => (asked.n++, o.unseen?.() ?? []),
     notifier: { notify: async (x, when) => (sent.push({ n: x, when }), { sent: 1, failed: 0 }) },
@@ -78,7 +79,7 @@ describe("道具の定義", () => {
     expect(Object.keys(tools).sort()).toEqual([...TOOL_NAMES].sort());
   });
   test("秘書でない会話にも、send・list_agents はある（机の道具は秘書だけ）", () => {
-    expect(Object.keys(ctxOf("dev").tools).sort()).toEqual(["archive_read", "archive_search", "list_agents", "remind_add", "remind_list", "remind_rm", "send"]);
+    expect(Object.keys(ctxOf("dev").tools).sort()).toEqual(["archive_read", "archive_search", "list_agents", "remind_add", "remind_list", "remind_rm", "send", "watch_add"]);
   });
   test("入力が形に合わなければ isError で断る（処理は走らない）", async () => {
     const { tools, relayed } = ctxOf();
@@ -827,7 +828,7 @@ describe("リマインドと休みの日の道具（誰が呼べるか）", () =
     expect(Object.keys(ctxOf("secretary").tools)).toContain("archive_search");
     expect(Object.keys(ctxOf("dev").tools)).toContain("archive_read");
     for (const a of ["dev", "secretary"]) for (const t of ["archive_search", "archive_read"]) expect(Object.keys(ctxOf(a, { archive: false }).tools)).not.toContain(t);
-    expect(Object.keys(ctxOf("dev", { archive: false }).tools).sort()).toEqual(["list_agents", "remind_add", "remind_list", "remind_rm", "send"]);
+    expect(Object.keys(ctxOf("dev", { archive: false }).tools).sort()).toEqual(["list_agents", "remind_add", "remind_list", "remind_rm", "send", "watch_add"]);
   });
   test("archive_search：入力を hisho archive search の引数にして渡し、結果をそのまま返す。「--」で始まる語は断る", async () => {
     const { tools, searched } = ctxOf("dev");
