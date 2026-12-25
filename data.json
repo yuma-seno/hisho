@@ -1,11 +1,77 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:09:06.695Z",
+  "generatedAt": "2026-12-25T16:09:22.633Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "1065",
+  "runNumber": "1067",
   "truncated": [],
   "issues": [
+    {
+      "number": 513,
+      "title": "Codex で裏のコマンドが終わっても会話に知らせが届かず、待ち受けが働かない",
+      "url": "https://github.com/yuma-seno/hisho/issues/513",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:04:52Z"
+      },
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:09:11Z",
+      "prs": []
+    },
+    {
+      "number": 515,
+      "title": "Antigravity・Codex にエージェントの .mcp.json の道具（秘書のブラウザ・デスクトップ）が渡らない",
+      "url": "https://github.com/yuma-seno/hisho/issues/515",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:04:54Z"
+      },
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:09:06Z",
+      "prs": []
+    },
     {
       "number": 518,
       "title": "Codex で自動承認を切っても許可の確認カードが出ず、Codex の自動の審査が決めて実行する",
@@ -171,72 +237,6 @@
       "prs": []
     },
     {
-      "number": 513,
-      "title": "Codex で裏のコマンドが終わっても会話に知らせが届かず、待ち受けが働かない",
-      "url": "https://github.com/yuma-seno/hisho/issues/513",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:52Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:08:11Z",
-      "prs": []
-    },
-    {
-      "number": 515,
-      "title": "Antigravity・Codex にエージェントの .mcp.json の道具（秘書のブラウザ・デスクトップ）が渡らない",
-      "url": "https://github.com/yuma-seno/hisho/issues/515",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:54Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:08:04Z",
-      "prs": []
-    },
-    {
       "number": 509,
       "title": "Antigravity の実行体でプラグインのスキルが読み込まれない",
       "url": "https://github.com/yuma-seno/hisho/issues/509",
@@ -293,11 +293,13 @@
               "title": "Codex・Antigravity にエージェントごとのスキルの根を渡す（#510）",
               "url": "https://github.com/yuma-seno/hisho/pull/512",
               "state": "OPEN",
-              "turnState": "open",
+              "turnState": "running",
               "draft": false,
               "checks": "FAILURE",
-              "labels": [],
-              "updatedAt": "2026-12-25T16:08:16Z",
+              "labels": [
+                "atomaton/in-progress"
+              ],
+              "updatedAt": "2026-12-25T16:09:20Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
