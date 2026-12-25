@@ -45,6 +45,7 @@ export interface AcpProfile {
   preflight(): { ok: true } | { ok: false; message: string };
   modelLabel(m: string): string;
   effortLabel(e: string): string;
+  effortConfigId: string; // effort を指定する configOption の id。実行体ごとに違う
   checkDef(a: { model?: string; effort?: string }): string | null;
   launch(spec: LaunchSpec, mcpServers: (McpServerHttp | McpServerStdio)[]): AcpLaunchConfig;
   agentMcp?: boolean; // エージェントのフォルダの .mcp.json の道具を mcpServers に足す実行体（Claude Code はプラグインとして自分で読むので、足さない）
@@ -276,6 +277,14 @@ function extractPathFromInput(input: any): string | undefined {
 }
 
 const NOTIFY_TURN_QUIET_MS = 1500; // 通知のターンが終わったとみなす、親宛ての更新の途切れ
+
+// 断られた指定の知らせ。configOptions の選択肢は、まとまり（group）に入っていることもある
+function refusedNotice(opt: { configId: string; value: string }, configOptions: any[]): string {
+  const name = opt.configId === "model" ? "model" : "effort";
+  const found = configOptions.find((c) => c?.id === opt.configId);
+  const values = (found?.options ?? []).flatMap((o: any) => o.options ?? [o]).map((o: any) => o.value);
+  return `定義の ${name}「${opt.value}」は使えない値なので既定で動いている${values.length ? `（使える値：${values.join("・")}）` : ""}`;
+}
 
 export class AcpSession implements RuntimeSession {
   private out: OutItem[] = [];
@@ -746,12 +755,24 @@ export class AcpSession implements RuntimeSession {
       if (cfg.initialMode) {
         await this.applyMode(cfg.initialMode).catch(() => {});
       }
+      // 定義の model・effort が使えるかは、実行体の断りで決める（使える値はモデルや版で変わるので、こちらの固定の一覧では分からない）
+      let configOptions: any[] = sessRes?.configOptions ?? [];
+      const refused: string[] = [];
       for (const opt of cfg.initialConfigOptions ?? []) {
-        await conn.agent.request("session/set_config_option", { sessionId: this.sessionId, configId: opt.configId, value: opt.value }).catch(() => {});
+        try {
+          const res: any = await conn.agent.request("session/set_config_option", { sessionId: this.sessionId, configId: opt.configId, value: opt.value });
+          configOptions = res?.configOptions ?? configOptions; // モデルを変えると、使える effort の一覧も変わる
+        } catch (e) {
+          // 断られても会話は始める（既定の値で動く）。黙ると、定義が効いていないことに誰も気づけない
+          this.host.log(`[${this.profile.id}] ${opt.configId} = ${opt.value} を指定できなかった: ${String(e).slice(0, 200)}`);
+          if (opt.configId !== "mode") refused.push(refusedNotice(opt, configOptions));
+        }
       }
 
       this.ready = true;
       this.emit({ t: "connected", sessionId: this.sessionId, ...(this.currentModel ? { model: this.currentModel } : {}) });
+      // connected のあとに出す（会話 ID が変わる接続では、核が connected で画面の会話を読み直すため）
+      for (const text of refused) this.emit({ t: "notice", text });
       void this.drainPrompts();
     } catch (err) {
       if (!this.closed) this.put({ err });
@@ -979,11 +1000,7 @@ export class AcpSession implements RuntimeSession {
 
   async setEffort(e?: string) {
     if (!this.conn || !e) return;
-    try {
-      await this.conn.agent.request("session/set_config_option", { sessionId: this.sessionId, configId: "effort", value: e });
-    } catch {
-      await this.conn.agent.request("session/set_config_option", { sessionId: this.sessionId, configId: "thought_level", value: e }).catch(() => {});
-    }
+    await this.conn.agent.request("session/set_config_option", { sessionId: this.sessionId, configId: this.profile.effortConfigId, value: e });
   }
 
   async setAutoApprove(on: boolean) {
