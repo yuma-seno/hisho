@@ -1,15 +1,14 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:49:26.409Z",
+  "generatedAt": "2026-12-25T16:51:32.038Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "1114",
   "truncated": [],
   "issues": [
     {
-      "number": 511,
-      "title": "Antigravity・Codex のエージェントに共通の決まり（.hisho/AGENTS.md）と読み替えの表が届かない",
-      "url": "https://github.com/yuma-seno/hisho/issues/511",
+      "number": 514,
+      "title": "Antigravity で裏のコマンドを動かすと終わるまでターンが閉じず、待ち受け中は書き込みを受け取れない",
+      "url": "https://github.com/yuma-seno/hisho/issues/514",
       "state": "needs",
       "subtreeState": "needs",
       "labels": [
@@ -27,41 +26,17 @@
       ],
       "lastHumanComment": {
         "login": "yuma-seno",
-        "at": "2026-12-25T16:04:51Z"
+        "at": "2026-12-25T16:50:53Z"
       },
-      "agent": "engineer",
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-25T16:49:11Z",
-      "prs": [
-        {
-          "number": 524,
-          "title": "Antigravity・Codex の指示に共通の決まりと読み替えの表を足す",
-          "url": "https://github.com/yuma-seno/hisho/pull/524",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2026-12-25T16:46:42Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            511
-          ]
-        }
-      ]
+      "updatedAt": "2026-12-25T16:50:53Z",
+      "prs": []
     },
     {
       "number": 515,
@@ -172,39 +147,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 514,
-      "title": "Antigravity で裏のコマンドを動かすと終わるまでターンが閉じず、待ち受け中は書き込みを受け取れない",
-      "url": "https://github.com/yuma-seno/hisho/issues/514",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T16:04:53Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T16:22:56Z",
-      "prs": []
     },
     {
       "number": 509,
@@ -358,7 +300,7 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "SUCCESS",
           "labels": [
             "atomaton/in-progress"
           ],
@@ -486,6 +428,60 @@
           "agent": "reviewer",
           "issues": [
             516
+          ]
+        }
+      ]
+    },
+    {
+      "number": 511,
+      "title": "Antigravity・Codex のエージェントに共通の決まり（.hisho/AGENTS.md）と読み替えの表が届かない",
+      "url": "https://github.com/yuma-seno/hisho/issues/511",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T16:50:54Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T16:51:29Z",
+      "prs": [
+        {
+          "number": 524,
+          "title": "Antigravity・Codex の指示に共通の決まりと読み替えの表を足す",
+          "url": "https://github.com/yuma-seno/hisho/pull/524",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-25T16:46:42Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            511
           ]
         }
       ]
