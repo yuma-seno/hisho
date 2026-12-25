@@ -1,6 +1,7 @@
 // 会話（1 エージェントに 1 本）をつなぐ所：核（core/delivery.ts の Sess）に、実行体（adapters。どれを使うかはエージェントの runtime が決める）・定義・記録・画面・通知をつなぐ。
 // 会話の中身（配達・失敗・閉じる判定）は核にある。ここは、会話を取り出す・作り直す・しまう・中継する・利用枠を取る
 import { randomUUID } from "node:crypto";
+import { agentSkillsDir, writeAgentSkills } from "./agent-skills.ts";
 import { agents, defHash, defRel, labelOf, registerRuntime, secretaryBaseOpenPath, type Agent } from "./agents.ts";
 import { autoApprove, setAutoApproveValue } from "./config.ts";
 import { Sess, coversOf, newDelivery, type Delivery, type DeliverOpts, type DeliveryEnv, type Task } from "../core/delivery.ts";
@@ -17,7 +18,7 @@ import { paused, setPaused } from "./pause.ts";
 import { flush, isNewer, rec, save, saveSoon } from "./record.ts";
 import { recordLimits, recordUsage } from "./spend.ts";
 import { toolDefsFor, toolInstructions } from "./tool-context.ts";
-import { toolKitsFor } from "./tool-kits.ts";
+import { toolKitsFor, toolRouteOf } from "./tool-kits.ts";
 import { log } from "../core/util.ts";
 import { pushNotifier } from "../web/push-notifier.ts";
 
@@ -52,15 +53,32 @@ export const defNoticeText = (name: string) => {
   return serverNote(`定義が変わった（${defRel(name)}${base ? `・共通の本文 ${base}` : ""}）。読み直して、これからはその内容に従う。`);
 };
 
+// CLAUDE.md を読まない実行体に指示で届ける決まりと読み替えの表（base/ を読む boot が差し込む）
+let runtimeRules: (runtime: string, isSecretary: boolean) => string = () => "";
+export const setRuntimeRules = (read: typeof runtimeRules) => void (runtimeRules = read);
+
 // エージェントの指示と、この会話のこと。会話の最初に 1 度だけ記録される（会話が要約されると、そのときの内容で作り直される）
 function appendFor(s: Sess, def: Agent) {
   const home = agentRel(s.agent);
-  const lines = [`# あなたの役目: ${def.label}（エージェント名 ${s.agent}）`, "", def.body, "", "# この会話", ""];
+  // 決まりは先頭に置く：役目と「この会話」が指示の末尾にあることを、決まりの本文が前提にしている
+  const rules = runtimeRules(def.runtime ?? DEFAULT_RUNTIME, s.agent === SECRETARY);
+  const lines = [...(rules ? [rules] : []), `# あなたの役目: ${def.label}（エージェント名 ${s.agent}）`, "", def.body, "", "# この会話", ""];
   lines.push(`- あなたのフォルダ: ${home}/（定義は agent.md。今の仕事の続きは ${home}/work/、仕事で覚えたことは ${home}/memory/ に置く）`);
   lines.push(`- 起動のとき・要約のあとに読むメモリは、shared/memory/user.md と ${home}/memory/MEMORY.md の 2 つだけ。ほかのメモ（shared/memory/ の people/・projects/・companies/、MEMORY.md から分けたファイル）は、要るときに読む。`);
   if (s.agent === SECRETARY) lines.push("- あなたは秘書。チャット・TODO・作業（chat_*・todo_*・task_* の道具）を扱い、ユーザーの直しは 1 行にしてメモ係に送る（メモ係が shared/memory/ を書く）。");
   else lines.push('- あなたは秘書ではない。自分の memory/ には書いてよい。shared/memory/ はメモ係だけが書く。ユーザーに伝えたいこと・聞きたいこと（通常のレスポンスはユーザーにも他のエージェントにも届かない。send は MCP ツールで、`hisho send` CLI は使わない）は、send で "secretary" に送る。人・場・ユーザーの直しは 1 行にして、send でメモ係か秘書に送る。');
   return lines.join("\n");
+}
+
+// ACP の実行体に渡すスキルの根を、今のスキルに合わせて返す。書けなくても会話は起こす（ここで投げると、会話が起こしかけのまま止まる）
+function agentSkills(agent: string, toolKits: { id: string; root: string }[]) {
+  const dir = agentSkillsDir(ROOT, agent);
+  try {
+    writeAgentSkills(dir, [...toolKits, { id: agent, root: agentDir(agent) }]);
+  } catch (e) {
+    log(`[警告] ${agent} のスキルの根（${dir}）を書けなかった: ${String(e).slice(0, 200)}`);
+  }
+  return dir;
 }
 
 // 使える実行体（定義の読み方と対で登録する）。会話は、作った実行体（控えの runtime）のドライバーで確かめる。省略は既定（claude-code）
@@ -122,6 +140,7 @@ const env: DeliveryEnv = {
   launchSpec: (s) => {
     const def = agents.get(s.agent)!; // open() で、定義があることを確かめてある
     const runtime = def.runtime ?? DEFAULT_RUNTIME;
+    const toolKits = toolKitsFor(runtime, s.agent === SECRETARY, def.tools);
     return {
       cwd: ROOT,
       instructions: appendFor(s, def),
@@ -129,8 +148,9 @@ const env: DeliveryEnv = {
       effort: def.effort,
       tools: toolDefsFor(s),
       toolInstructions: toolInstructions(s.agent === SECRETARY),
-      // 渡す根（スキル・道具）は全実行体共通（Claude Code はプラグイン＋PATH、Antigravity・Codex は PATH＋additionalDirectories）
-      toolKits: toolKitsFor(runtime, s.agent === SECRETARY, def.tools),
+      // 道具の bin は、どの実行体も toolKits から PATH に入れる。スキルは、Claude Code は toolKits をプラグインとして、Antigravity・Codex は agentSkills を読む
+      toolKits,
+      agentSkills: toolRouteOf(runtime) === "acp" ? agentSkills(s.agent, toolKits) : undefined,
       autoApprove: autoApprove(),
       agentHome: agentDir(s.agent),
       hishoHome: appHome("hisho"),

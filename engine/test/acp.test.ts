@@ -845,3 +845,120 @@ describe("ACP 共通ドライバー（lib/acp）", () => {
     endpoint.close();
   });
 });
+
+// Codex はコマンドを裏に回してターンを終える。終わりはターンの外に届くだけで、Codex は自分でターンを始めない（記録の形は fixtures/acp-capture/d-codex-background.jsonl）
+describe("ACP：裏のコマンドの終わり", () => {
+  function codexRig(name: string) {
+    const home = join(root, name);
+    mkdirSync(home);
+    const prompts: string[] = [];
+    let notify: (update: Record<string, unknown>) => Promise<void> = async () => {};
+    let during: () => Promise<void> = async () => {};
+    let release: () => void = () => {};
+    const app = new AgentApp()
+      .onRequest("initialize", () => ({ protocolVersion: 1, agentCapabilities: {} }))
+      .onRequest("session/new", () => ({ sessionId: `acp-${name}` }))
+      .onNotification("session/cancel" as any, () => release())
+      .onRequest("session/prompt", async (ctx) => {
+        prompts.push((ctx.params.prompt as any)[0].text);
+        notify = (update) => ctx.client.notify("session/update", { sessionId: ctx.params.sessionId, update: update as any });
+        await during();
+        return { stopReason: "end_turn" };
+      });
+    const d = acpDriver(testProfile({ id: "codex" }), { homes: () => [home], os, quotaDir: join(root, "quota"), transport: () => ({ stream: app, close() {} }) });
+    const rt = d.start(mkSpec(home), { requestPermission: async () => ({ decision: "deny" }), log() {}, onSpawn() {} });
+    const start = (id: string, command: string) =>
+      notify({ sessionUpdate: "tool_call", toolCallId: id, title: command, name: "exec_command", kind: "execute", status: "in_progress", content: [{ type: "terminal", terminalId: id }], rawInput: { command }, _meta: { terminal_info: { cwd: root, terminal_id: id } } });
+    const output = (id: string, data: string) => notify({ sessionUpdate: "tool_call_update", toolCallId: id, _meta: { terminal_output_delta: { data, terminal_id: id } } });
+    const exit = (id: string, code: number | null) =>
+      notify({ sessionUpdate: "tool_call_update", toolCallId: id, status: code === 0 ? "completed" : "failed", _meta: { terminal_exit: { exit_code: code, signal: null, terminal_id: id } } });
+    const turn = async (id: string, body: () => Promise<void>) => {
+      during = body;
+      rt.send({ id, text: "頼む", fromHuman: true });
+      const evs = await collectUntil(rt.events, (l) => l.some((e) => e.t === "state" && !e.busy));
+      during = async () => {};
+      return evs;
+    };
+    const idle = () => collectUntil(rt.events, (l) => l.some((e) => e.t === "state" && !e.busy));
+    const blockUntilCancel = () => new Promise<void>((r) => (release = r));
+    return { rt, prompts, start, output, exit, turn, idle, blockUntilCancel };
+  }
+  const shells = (evs: RuntimeEvent[]) => evs.filter((e) => e.t === "tasks").at(-1)?.list.map((t) => [t.kind, t.title, t.countsForIdle]);
+
+  test("ターンの外で終わると、コマンド・終了コード・出力の末尾を 1 通の依頼にしてターンを始める。動いている間は裏の処理に数える", async () => {
+    const s = codexRig("h-bg-exit");
+    const first = await s.turn("p1", async () => {
+      await s.start("exec-1", "sleep 30; echo done");
+    });
+    expect(shells(first)).toEqual([["shell", "sleep 30; echo done", true]]);
+
+    await s.output("exec-1", "done\n");
+    await s.exit("exec-1", 0);
+    const evs = await s.idle();
+    expect(s.prompts).toHaveLength(2);
+    expect(s.prompts[1]).toContain("sleep 30; echo done");
+    expect(s.prompts[1]).toContain("終了コード: 0");
+    expect(s.prompts[1]).toContain("done");
+    expect(evs.filter((e) => e.t === "state").map((e) => e.busy)).toEqual([true, false]);
+    expect(evs.some((e) => e.t === "turnEnd" && e.ok)).toBe(true);
+    expect(shells(evs)).toEqual([]);
+    s.rt.close();
+  });
+
+  test("長い出力は末尾だけにして、略した字数を書く。失敗したコマンドも知らせる", async () => {
+    const s = codexRig("h-bg-long");
+    await s.turn("p1", async () => {
+      await s.start("exec-1", "bun run long");
+    });
+    await s.output("exec-1", `先頭の行\n${"x".repeat(100_000)}\n末尾の行\n`);
+    await s.exit("exec-1", 1);
+    await s.idle();
+    const text = s.prompts[1];
+    expect(text).toContain("終了コード: 1");
+    expect(text).toContain("末尾の行");
+    expect(text).not.toContain("先頭の行");
+    expect(text.length).toBeLessThan(6000);
+    const omitted = Number(/先頭の (\d+) 字を略/.exec(text)![1]);
+    expect(omitted).toBeGreaterThan(90_000);
+    s.rt.close();
+  });
+
+  test("別のターンの最中に終わったら、そのターンのあとで知らせる。ターンの中で終わったコマンドは知らせない", async () => {
+    const s = codexRig("h-bg-during");
+    await s.turn("p1", async () => {
+      await s.start("fg", "echo now");
+      await s.exit("fg", 0);
+      await s.start("exec-1", "sleep 30");
+    });
+    expect(s.prompts).toHaveLength(1);
+    await s.turn("p2", async () => {
+      await s.exit("exec-1", 0);
+    });
+    expect(s.prompts).toHaveLength(3);
+    expect(s.prompts[2]).toContain("sleep 30");
+    s.rt.close();
+  });
+
+  test("知らせない終わり：Codex が打ち切ったもの（終了コードなし）と、人が中断したターンのコマンド", async () => {
+    const s = codexRig("h-bg-stop");
+    await s.turn("p1", async () => {
+      await s.start("exec-1", "sleep 30");
+    });
+    await s.exit("exec-1", null);
+    let started = () => {};
+    const running = new Promise<void>((r) => (started = r));
+    const stopped = s.turn("p2", async () => {
+      await s.start("exec-2", "sleep 60");
+      const cancelled = s.blockUntilCancel();
+      started();
+      await cancelled;
+    });
+    await running;
+    await s.rt.interrupt();
+    await stopped;
+    await s.exit("exec-2", 0);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(s.prompts).toHaveLength(2);
+    s.rt.close();
+  });
+});

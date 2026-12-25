@@ -63,6 +63,7 @@ export interface LaunchSpec {
   tools: ToolDef[];
   toolInstructions: string; // 道具の使い方の説明（核が作る。実行体は、自分の経路で道具と一緒に渡す）
   toolKits: { id: string; root: string }[]; // 使う道具（tools/<名前>/）とエンジンのスキル（base/claude-code/plugins/<名前>/）の名前と、このエンジンの版での根。Claude Code にはプラグインとして渡す
+  agentSkills?: string; // このエージェントに効くスキルを .agents/skills/ に集めた根（app/agent-skills.ts）。Codex・Antigravity にだけ付く
   autoApprove?: boolean; // ワークスペース設定の「すべて許可」（既定 true）
   agentHome: string;
   hishoHome: string; // hisho の家（版のフォルダ versions・current を持つ所）。実行体は、会話の中からそこへの書き込みを断る

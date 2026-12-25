@@ -119,6 +119,7 @@ export function antigravityProfile(deps: Pick<AntigravityDeps, "find" | "spawn" 
   return {
     id: "antigravity",
     label: "Antigravity",
+    agentMcp: true,
     capabilities: {
       model: "actual",
       subagents: "separated",
@@ -134,6 +135,7 @@ export function antigravityProfile(deps: Pick<AntigravityDeps, "find" | "spawn" 
     },
     modelLabel,
     effortLabel,
+    effortConfigId: "thought_level",
     checkDef({ model, effort }) {
       if (model && !MODEL_RE.test(model)) return `Antigravity の model の形が合っていない: ${model}`;
       if (effort && !EFFORTS.includes(effort)) return `Antigravity の effort が合っていない: ${effort}（使える値: ${EFFORTS.join("・")}）`;
@@ -146,7 +148,7 @@ export function antigravityProfile(deps: Pick<AntigravityDeps, "find" | "spawn" 
       const args = ["acp", "--stdio"];
       if (autoApprove) args.push("--dangerously-skip-permissions");
       const mode = autoApprove ? "auto" : "default";
-      const additionalDirectories = spec.toolKits.map((k) => k.root);
+      const additionalDirectories = spec.agentSkills ? [spec.agentSkills] : [];
       const common = {
         cwd: spec.cwd,
         mcpServers,

@@ -26,8 +26,8 @@ function codexEnvPath(found: CodexResult): string | undefined {
 function resolveMode(cfg: CodexConfig, autoApprove: boolean): string {
   if (cfg.sandbox === "read-only") return "read-only";
   if (autoApprove || cfg.yolo === true || cfg.sandbox === "danger-full-access") return "agent-full-access";
-  if (cfg.sandbox === "workspace-write") return "workspace-write";
-  return "agent";
+  // `agent` は使わない。聞くかどうかを Codex の自動の審査が決めるため、確認カードが出ないまま実行される
+  return "workspace-write";
 }
 
 export type CodexDeps = AcpDriverDeps & {
@@ -39,6 +39,7 @@ export function codexProfile(deps: Pick<CodexDeps, "find"> & { os: ProcessHost }
   return {
     id: "codex",
     label: "Codex",
+    agentMcp: true,
     capabilities: {
       model: "actual",
       subagents: "separated",
@@ -54,6 +55,7 @@ export function codexProfile(deps: Pick<CodexDeps, "find"> & { os: ProcessHost }
     },
     modelLabel: (m) => m,
     effortLabel: (e) => e,
+    effortConfigId: "reasoning_effort",
     checkDef({ model, effort }) {
       if (model && !MODEL_RE.test(model)) return `Codex の model の形が合っていない: ${model}`;
       if (effort && !EFFORTS.includes(effort)) return `Codex の effort が合っていない: ${effort}（使える値: ${EFFORTS.join("・")}）`;
@@ -70,7 +72,7 @@ export function codexProfile(deps: Pick<CodexDeps, "find"> & { os: ProcessHost }
         ...(codexPath ? { CODEX_PATH: codexPath } : {}),
       };
       const mode = resolveMode(cfg, autoApprove);
-      const additionalDirectories = spec.toolKits.map((k) => k.root);
+      const additionalDirectories = spec.agentSkills ? [spec.agentSkills] : [];
       const common = {
         cwd: spec.cwd,
         mcpServers,
@@ -78,10 +80,9 @@ export function codexProfile(deps: Pick<CodexDeps, "find"> & { os: ProcessHost }
         systemPrompt: { mode: "append", content: [{ type: "text", text: spec.instructions }] },
       };
       const initialConfigOptions: { configId: string; value: string }[] = [{ configId: "mode", value: mode }];
-      if (spec.model) {
-        const modelVal = spec.effort ? `${spec.model}[${spec.effort}]` : spec.model;
-        initialConfigOptions.push({ configId: "model", value: modelVal });
-      }
+      if (spec.model) initialConfigOptions.push({ configId: "model", value: spec.model });
+      // model の後に置く：選べる effort は model ごとに違い、Codex はその時点の model で確かめる
+      if (spec.effort) initialConfigOptions.push({ configId: "reasoning_effort", value: spec.effort });
       return {
         command: process.execPath,
         args: [codexAcpEntry()],
