@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T17:41:24.982Z",
+  "generatedAt": "2026-12-25T17:41:42.854Z",
   "fullReadAt": "2026-12-25T17:04:59.472Z",
-  "runNumber": "1130",
+  "runNumber": "1131",
   "truncated": [],
   "issues": [
     {
@@ -190,11 +190,13 @@
           "title": "Codex の MCP サーバー起動待ちと起動失敗の記録（#529）",
           "url": "https://github.com/yuma-seno/hisho/pull/532",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "FAILURE",
-          "labels": [],
-          "updatedAt": "2026-12-25T17:40:21Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-25T17:41:40Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
