@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T17:26:50.546Z",
+  "generatedAt": "2026-12-25T17:27:08.837Z",
   "fullReadAt": "2026-12-25T17:04:59.472Z",
-  "runNumber": "330",
+  "runNumber": "331",
   "truncated": [],
   "issues": [
     {
@@ -171,6 +171,38 @@
       ]
     },
     {
+      "number": 529,
+      "title": "Codex で起動に 10 秒ほど以上かかる MCP サーバーが、知らせなしに外される",
+      "url": "https://github.com/yuma-seno/hisho/issues/529",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T17:24:33Z"
+      },
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T17:27:06Z",
+      "prs": []
+    },
+    {
       "number": 530,
       "title": "Codex の読み替えの表（base/codex/codex.md）が、裏の処理の知らせ（#520）と effort の値に合っていない",
       "url": "https://github.com/yuma-seno/hisho/issues/530",
@@ -317,31 +349,6 @@
       ]
     },
     {
-      "number": 529,
-      "title": "Codex で起動に 10 秒ほど以上かかる MCP サーバーが、知らせなしに外される",
-      "url": "https://github.com/yuma-seno/hisho/issues/529",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-25T17:24:33Z"
-      },
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-25T17:24:33Z",
-      "prs": []
-    },
-    {
       "number": 518,
       "title": "Codex で自動承認を切っても許可の確認カードが出ず、Codex の自動の審査が決めて実行する",
       "url": "https://github.com/yuma-seno/hisho/issues/518",
@@ -380,14 +387,13 @@
           "draft": false,
           "checks": "SUCCESS",
           "labels": [],
-          "updatedAt": "2026-12-25T17:04:40Z",
+          "updatedAt": "2026-12-25T17:27:05Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "reviewer",
           "issues": [
             518
           ]
