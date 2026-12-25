@@ -1,9 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T19:01:55.613Z",
-  "fullReadAt": "2026-12-25T18:06:48.459Z",
-  "runNumber": "1140",
+  "generatedAt": "2026-12-25T19:04:29.482Z",
+  "fullReadAt": "2026-12-25T19:04:29.482Z",
   "truncated": [],
   "issues": [
     {
@@ -49,7 +48,7 @@
           "labels": [
             "atomaton/waiting-for-person"
           ],
-          "updatedAt": "2026-12-25T19:01:36Z",
+          "updatedAt": "2026-12-25T19:03:52Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
