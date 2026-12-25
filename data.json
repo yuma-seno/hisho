@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T17:33:00.420Z",
+  "generatedAt": "2026-12-25T17:33:28.214Z",
   "fullReadAt": "2026-12-25T17:04:59.472Z",
-  "runNumber": "1127",
+  "runNumber": "1126",
   "truncated": [],
   "issues": [
     {
@@ -168,17 +168,18 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "NONE",
+          "checks": "PENDING",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T17:32:47Z",
+          "updatedAt": "2026-12-25T17:33:04Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "engineer",
           "issues": [
             514
           ]
@@ -11023,6 +11024,24 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 531,
+      "title": "reviewer 定義の behind の扱いをマージ待ち行列に合わせる",
+      "url": "https://github.com/yuma-seno/hisho/pull/531",
+      "state": "OPEN",
+      "turnState": "open",
+      "draft": false,
+      "checks": "NONE",
+      "labels": [],
+      "updatedAt": "2026-12-25T17:33:23Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "issues": []
+    },
     {
       "number": 528,
       "title": "Take Atomaton v0.45.45 onto this tree",
