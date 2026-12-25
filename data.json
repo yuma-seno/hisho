@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:57:17.621Z",
+  "generatedAt": "2026-12-25T17:01:59.389Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "325",
+  "runNumber": "1114",
   "truncated": [],
   "issues": [
     {
@@ -210,11 +210,13 @@
           "title": "裏の待ち受けをエンジンの道具 watch_add にそろえる（#514）",
           "url": "https://github.com/yuma-seno/hisho/pull/526",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "NONE",
-          "labels": [],
-          "updatedAt": "2026-12-25T16:56:57Z",
+          "checks": "FAILURE",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-25T17:01:48Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -315,25 +317,21 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "FAILURE",
+          "checks": "PENDING",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:49:11Z",
+          "updatedAt": "2026-12-25T17:01:19Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
-          "commenters": [
-            {
-              "login": "yuma-seno",
-              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-            }
-          ],
+          "commenters": [],
           "lastHumanComment": {
             "login": "yuma-seno",
             "at": "2026-12-25T16:43:56Z"
           },
+          "agent": "engineer",
           "issues": [
             509
           ]
