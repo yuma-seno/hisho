@@ -5,8 +5,9 @@
 // 渡す根を選ぶのは engineSkillKits（.hisho/plugins/ にあればそちら、無ければ版のフォルダ）。書き足しの無いプラグインには何も書かず、
 // 前の書き出しがあれば消す（版のフォルダの根に戻す）。1 つの根を丸ごと渡すので、書き足しのあるプラグインは全スキルを写す。
 // writeBase と同じく、同じ中身なら書かない・tmp に書いてから rename。書き足しを直したときに効くのは、次に起こし直した会話から
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { filesIn, syncFiles } from "../app/sync-files.ts";
 import { ENGINE_SKILL_PLUGINS, skillRoot } from "../app/tool-kits.ts";
 import { applySections, type SectionContext } from "../core/sections.ts";
 import { baseContext } from "./assets.ts";
@@ -80,33 +81,6 @@ function pluginFiles(plugin: string, adds: Map<string, SkillAdd>, ctx: SectionCo
   return files;
 }
 
-// 書き出し先を files のとおりにする：違うものだけ書く（tmp に書いてから rename）。files に無いファイルは消す（版で消えた・書き足しをやめた分）
-function syncFiles(dir: string, files: Map<string, Buffer>): string[] {
-  const written: string[] = [];
-  for (const [rel, bytes] of files) {
-    const to = join(dir, rel);
-    if (existsSync(to)) {
-      try {
-        if (readFileSync(to).equals(bytes)) continue;
-      } catch {}
-    }
-    mkdirSync(dirname(to), { recursive: true });
-    const tmp = `${to}.tmp-${process.pid}`;
-    try {
-      writeFileSync(tmp, bytes);
-      renameSync(tmp, to);
-    } catch (e) {
-      try {
-        unlinkSync(tmp);
-      } catch {}
-      throw e;
-    }
-    written.push(rel);
-  }
-  if (existsSync(dir)) for (const rel of filesIn(dir)) if (!files.has(rel)) rmSync(join(dir, rel));
-  return written;
-}
-
 const dirsIn = (dir: string): string[] => {
   try {
     return readdirSync(dir, { withFileTypes: true })
@@ -117,14 +91,3 @@ const dirsIn = (dir: string): string[] => {
     return [];
   }
 };
-
-// フォルダの中のファイル（rel は / 区切り）
-function filesIn(root: string, rel = ""): string[] {
-  const out: string[] = [];
-  for (const d of readdirSync(rel ? join(root, rel) : root, { withFileTypes: true })) {
-    const r = rel ? `${rel}/${d.name}` : d.name;
-    if (d.isDirectory()) out.push(...filesIn(root, r));
-    else if (d.isFile()) out.push(r);
-  }
-  return out;
-}

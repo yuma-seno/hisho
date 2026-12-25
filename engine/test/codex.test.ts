@@ -34,6 +34,7 @@ const spec = (home: string, over: Partial<LaunchSpec> = {}): LaunchSpec => ({
   tools: [],
   toolInstructions: "",
   toolKits: [{ id: "hisho", root: join(root, "kit") }],
+  agentSkills: join(root, "agent-skills"),
   autoApprove: true,
   agentHome: home,
   hishoHome: join(root, "hisho"),
@@ -54,7 +55,7 @@ describe("Codex ACP プロファイル", () => {
     expect(autoCfg.initialMode).toBe("agent-full-access");
     expect(autoCfg.initialConfigOptions).toContainEqual({ configId: "model", value: "gpt-6-luna[medium]" });
     expect((autoCfg.newSessionParams.systemPrompt as any).mode).toBe("append");
-    expect(autoCfg.newSessionParams.additionalDirectories).toEqual([join(root, "kit")]);
+    expect(autoCfg.newSessionParams.additionalDirectories).toEqual([join(root, "agent-skills")]); // 道具の根は渡さない（コマンドは PATH で届く）
 
     const roCfg = p.launch(spec(home, { autoApprove: false, driverConfig: { sandbox: "read-only" } }), []);
     expect(roCfg.initialMode).toBe("read-only");
