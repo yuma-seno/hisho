@@ -37168,6 +37168,57 @@
       ]
     },
     {
+      "path": "sessions/issue-515/reviewer.json",
+      "agent": "reviewer",
+      "messages": 41,
+      "calls": 16,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "testing",
+        "japanese"
+      ],
+      "reported": true,
+      "tools": {
+        "load_skill": 2,
+        "get_workflow_run": 1,
+        "check_merge_readiness": 1,
+        "get_job_log": 6,
+        "read": 3,
+        "grep": 1,
+        "glob": 1,
+        "delegate_readonly": 1
+      },
+      "acts": {},
+      "runs": [
+        {
+          "started": "2026-12-25T16:19:37Z",
+          "ended": "2026-12-25T16:21:23Z",
+          "seconds": 106,
+          "ended_because": "completed",
+          "messages": 41,
+          "compactions": 0,
+          "iterations": 11,
+          "server_calls": {
+            "delegate_readonly": {
+              "delegate_readonly": 1
+            },
+            "files_readonly": {
+              "glob": 1,
+              "grep": 1,
+              "read": 3
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_job_log": 6,
+              "get_workflow_run": 1
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
       "path": "sessions/issue-516/atomaton.json",
       "agent": "atomaton",
       "messages": 13,
@@ -37538,6 +37589,49 @@
             },
             "shell": {
               "bash": 3
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
+      "path": "sessions/issue-518/reviewer.json",
+      "agent": "reviewer",
+      "messages": 25,
+      "calls": 8,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "testing",
+        "japanese"
+      ],
+      "reported": true,
+      "tools": {
+        "get_workflow_run": 1,
+        "load_skill": 2,
+        "check_merge_readiness": 1,
+        "read": 3,
+        "get_job_log": 1
+      },
+      "acts": {},
+      "runs": [
+        {
+          "started": "2026-12-25T16:21:08Z",
+          "ended": "2026-12-25T16:21:30Z",
+          "seconds": 22,
+          "ended_because": "completed",
+          "messages": 25,
+          "compactions": 0,
+          "iterations": 5,
+          "server_calls": {
+            "files_readonly": {
+              "read": 3
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_job_log": 1,
+              "get_workflow_run": 1
             }
           },
           "loop_recoveries": 0
