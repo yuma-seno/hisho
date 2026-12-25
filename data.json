@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T16:19:12.074Z",
+  "generatedAt": "2026-12-25T16:20:19.275Z",
   "fullReadAt": "2026-12-25T16:04:35.509Z",
-  "runNumber": "1074",
+  "runNumber": "1078",
   "truncated": [],
   "issues": [
     {
@@ -29,14 +29,14 @@
         "login": "yuma-seno",
         "at": "2026-12-25T16:04:53Z"
       },
-      "agent": "atomaton",
+      "agent": "architect",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-25T16:16:57Z",
+      "updatedAt": "2026-12-25T16:19:56Z",
       "prs": []
     },
     {
@@ -78,9 +78,9 @@
           "state": "OPEN",
           "turnState": "open",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "FAILURE",
           "labels": [],
-          "updatedAt": "2026-12-25T16:16:02Z",
+          "updatedAt": "2026-12-25T16:19:57Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -130,11 +130,13 @@
           "title": "Codex の自動承認を切ったとき、mode を workspace-write にする",
           "url": "https://github.com/yuma-seno/hisho/pull/523",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "FAILURE",
-          "labels": [],
-          "updatedAt": "2026-12-25T16:19:00Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-25T16:20:10Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -246,13 +248,14 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:17:44Z",
+          "updatedAt": "2026-12-25T16:19:43Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "reviewer",
           "issues": [
             517
           ]
@@ -302,13 +305,14 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:17:31Z",
+          "updatedAt": "2026-12-25T16:20:01Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "reviewer",
           "issues": [
             513
           ]
@@ -358,7 +362,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-25T16:18:50Z",
+          "updatedAt": "2026-12-25T16:20:17Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -435,7 +439,7 @@
               "labels": [
                 "atomaton/in-progress"
               ],
-              "updatedAt": "2026-12-25T16:18:46Z",
+              "updatedAt": "2026-12-25T16:19:22Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
