@@ -119,12 +119,14 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
 ### Antigravity（`agy`）・Codex（`codex`）の道具と `skipPermissions`
 
 Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef`）はプロセスを越えて渡す（`lib/mcp/endpoint.ts`）。
-どちらの実行体にどの口で渡すかは `lib/app/tool-kits.ts` の `toolRouteOf` が決める（Claude Code は plugin、この 2 つは ACP の `mcpServers`）。
+どちらの実行体にどの口で渡すかは `lib/app/tool-kits.ts` の `toolRouteOf` が決める（Claude Code は plugin、この 2 つは ACP の `mcpServers`。hisho の道具は http、エージェントの `.mcp.json` の道具は stdio）。
 
 - 会話を起こすたびに、エンジンが `127.0.0.1` の端点に、その会話だけの経路（URL の鍵 `/mcp/<鍵>` とランダムな Bearer トークン）を開く（`McpEndpoint.open`）。経路はメモリ上にだけあり、ファイルには書かない。会話を閉じると経路も閉じる。
 - 経路の情報は、ACP の `session/new`・`session/resume` の `mcpServers`（`type: "http"`、`Authorization: Bearer …` 付き）としてそのまま相手に渡す。道具の一覧は、その会話に渡した `ToolDef`（`toolsFor(ctx, withDesk)`。机の道具を持つのは秘書だけ）そのもの。
 - 相手もエージェント名を名乗らない。エンジンは鍵とトークンから会話を引くので、名前を書けば別の会話の道具に届く形にはなっていない。
-- `agy` も `codex` も、相手の設定ファイル（`~/.gemini/` や `~/.codex/config.toml` など）には触らない。道具の渡し方は上の `mcpServers` だけ。
+- `agy` も `codex` も、相手の設定ファイル（`~/.gemini/` や `~/.codex/config.toml` など）には触らない。道具の渡し方は `mcpServers` だけ。
+- `<エージェント>\.mcp.json` に書いた stdio の道具（`command`・`args`・`env`）は、同じ `mcpServers` に stdio の形で足し、そのエージェントの会話にだけ渡す（`lib/acp/agent-mcp.ts`）。会話を起こすたびに読む。http などの道具、`${...}` を含むもの、名前が `hisho` のものは渡さず、`cwd` などのほかの項目は外して、どちらもサーバーのログに名前を書く。ワークスペース直下の `.mcp.json`（全員共通）はここでは読まない。
+- agy は `mcpServers` の準備を 10 秒で打ち切り、間に合わないと hisho の道具を含む全部が落ちるという報告がある（[antigravity-cli#1746](https://github.com/google-antigravity/antigravity-cli/issues/1746)。agy 1.5.14）。`npx`・`uvx` の初回のダウンロードは、先に一度コマンドを流して済ませておく。
 - 道具の使い方（`toolInstructions`）は、端点が MCP の `instructions` として返す。
 - エージェントの役目（定義の本文）は、`session/new` の system prompt の追記として渡す（agy は `_meta.antigravity.systemPrompt.append`、codex は `systemPrompt`（`mode: "append"`））。
 - 定義（`agent.md`）に `skipPermissions: true` を書くと、agy に `--dangerously-skip-permissions` を渡す（既定では渡さない）。

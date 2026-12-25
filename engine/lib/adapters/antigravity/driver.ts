@@ -119,6 +119,7 @@ export function antigravityProfile(deps: Pick<AntigravityDeps, "find" | "spawn" 
   return {
     id: "antigravity",
     label: "Antigravity",
+    agentMcp: true,
     capabilities: {
       model: "actual",
       subagents: "separated",

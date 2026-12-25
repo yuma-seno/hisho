@@ -20,6 +20,7 @@ import type { McpEndpoint, McpHandle, McpServerHttp } from "../mcp/endpoint.ts";
 import { ClientApp, ndJsonStream, type AgentApp, type ClientConnection, type Stream } from "@agentclientprotocol/sdk/unstable";
 import pkg from "../../../package.json" with { type: "json" };
 import { serverNote } from "../core/envelope.ts";
+import { agentMcpServers, type McpServerStdio } from "./agent-mcp.ts";
 import { handleAcpPermission, type WriteGuard } from "./permission.ts";
 import { parseAcpTurnError, windowsFromQuotaStatus } from "./quota.ts";
 import { AcpTaskTracker, type ToolSubagentDetector } from "./tasks.ts";
@@ -46,7 +47,8 @@ export interface AcpProfile {
   modelLabel(m: string): string;
   effortLabel(e: string): string;
   checkDef(a: { model?: string; effort?: string }): string | null;
-  launch(spec: LaunchSpec, mcpServers: McpServerHttp[]): AcpLaunchConfig;
+  launch(spec: LaunchSpec, mcpServers: (McpServerHttp | McpServerStdio)[]): AcpLaunchConfig;
+  agentMcp?: boolean; // エージェントのフォルダの .mcp.json の道具を mcpServers に足す実行体（Claude Code はプラグインとして自分で読むので、足さない）
   modeFor?(spec: LaunchSpec, autoApprove: boolean): { mode?: string; configId?: string; value?: string };
   detectToolSubagent?: ToolSubagentDetector;
   readQuota?(): Promise<{ windows: UsageWindow[]; unavailable?: string }>; // quota/status の代わりに CLI で読む実行体（Antigravity）。会話の接続も一時接続も使わない
@@ -709,7 +711,10 @@ export class AcpSession implements RuntimeSession {
 
   private async boot() {
     try {
-      const mcpServers = this.mcpHandle ? [this.mcpHandle.server] : [];
+      const mcpServers = [
+        ...(this.mcpHandle ? [this.mcpHandle.server] : []),
+        ...(this.profile.agentMcp ? agentMcpServers(this.spec.agentHome, (m) => this.host.log(`[${this.profile.id}] ${m}`)) : []),
+      ];
       const cfg = this.profile.launch(this.spec, mcpServers);
       this.launchCfg = cfg;
       const transport = this.transportFactory ? this.transportFactory(cfg, this.spec, this.host, this.procs) : spawnToStream(cfg, this.spec, this.host, this.procs, this.os);
