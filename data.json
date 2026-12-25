@@ -1,10 +1,43 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-25T15:03:36.546Z",
+  "generatedAt": "2026-12-25T15:50:46.651Z",
   "fullReadAt": "2026-12-25T15:03:36.546Z",
+  "runNumber": "315",
   "truncated": [],
   "issues": [
+    {
+      "number": 509,
+      "title": "Antigravity の実行体でプラグインのスキルが読み込まれない",
+      "url": "https://github.com/yuma-seno/hisho/issues/509",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-25T15:49:29Z"
+      },
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-25T15:50:44Z",
+      "prs": []
+    },
     {
       "number": 481,
       "title": "会話を中断しても、履歴に「中断されました」が残らない",
