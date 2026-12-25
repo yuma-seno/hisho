@@ -10,6 +10,9 @@ import { findCodex, type CodexResult } from "./codex-path.ts";
 import { EFFORTS, MODEL_RE, type CodexConfig } from "./definition.ts";
 
 const req = createRequire(import.meta.url);
+// codex-acp は _meta.mcpStartupAwaitTimeoutMs が無いと起動を待たずに返り、Codex が 1 秒で遅い MCP サーバーを外す。
+// 既定の起動上限 30 秒（DEFAULT_STARTUP_TIMEOUT）より少し長く待ち、起動完了か失敗の通知まで待つ。
+const MCP_STARTUP_AWAIT_TIMEOUT_MS = 35_000;
 
 export function codexAcpEntry(): string {
   return join(dirname(req.resolve("@agentclientprotocol/codex-acp/package.json")), "dist", "index.js");
@@ -77,6 +80,7 @@ export function codexProfile(deps: Pick<CodexDeps, "find"> & { os: ProcessHost }
         cwd: spec.cwd,
         mcpServers,
         ...(additionalDirectories.length ? { additionalDirectories } : {}),
+        ...(mcpServers.length ? { _meta: { mcpStartupAwaitTimeoutMs: MCP_STARTUP_AWAIT_TIMEOUT_MS } } : {}),
         systemPrompt: { mode: "append", content: [{ type: "text", text: spec.instructions }] },
       };
       const initialConfigOptions: { configId: string; value: string }[] = [{ configId: "mode", value: mode }];
