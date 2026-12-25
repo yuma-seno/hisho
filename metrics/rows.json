@@ -36769,8 +36769,8 @@
     {
       "path": "sessions/issue-514/atomaton.json",
       "agent": "atomaton",
-      "messages": 37,
-      "calls": 16,
+      "messages": 44,
+      "calls": 18,
       "failed": 1,
       "refused": 0,
       "skills": [
@@ -36778,12 +36778,13 @@
       ],
       "reported": true,
       "tools": {
-        "get_issue": 1,
+        "get_issue": 2,
         "search_code": 1,
         "grep": 9,
         "glob": 3,
         "read": 1,
-        "load_skill": 1
+        "load_skill": 1,
+        "get_issue_family": 1
       },
       "acts": {},
       "runs": [
@@ -36806,6 +36807,22 @@
             },
             "search": {
               "search_code": 1
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-25T16:14:47Z",
+          "ended": "2026-12-25T16:15:02Z",
+          "seconds": 15,
+          "ended_because": "completed",
+          "messages": 44,
+          "compactions": 0,
+          "iterations": 2,
+          "server_calls": {
+            "github": {
+              "get_issue": 1,
+              "get_issue_family": 1
             }
           },
           "loop_recoveries": 0
@@ -37212,6 +37229,56 @@
           "compactions": 0,
           "iterations": 1,
           "server_calls": {},
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
+      "path": "sessions/issue-518/engineer.json",
+      "agent": "engineer",
+      "messages": 29,
+      "calls": 12,
+      "failed": 1,
+      "refused": 0,
+      "skills": [
+        "testing",
+        "japanese"
+      ],
+      "reported": false,
+      "tools": {
+        "read": 3,
+        "grep": 2,
+        "load_skill": 2,
+        "bash": 3,
+        "commit_and_push": 1,
+        "create_pr": 1
+      },
+      "acts": {
+        "open": 2,
+        "verify": 1
+      },
+      "runs": [
+        {
+          "started": "2026-12-25T16:14:42Z",
+          "ended": "2026-12-25T16:15:25Z",
+          "seconds": 43,
+          "ended_because": "completed",
+          "messages": 29,
+          "compactions": 0,
+          "iterations": 10,
+          "server_calls": {
+            "files": {
+              "grep": 2,
+              "read": 3
+            },
+            "github": {
+              "commit_and_push": 1,
+              "create_pr": 1
+            },
+            "shell": {
+              "bash": 3
+            }
+          },
           "loop_recoveries": 0
         }
       ]
