@@ -1,0 +1,297 @@
+// 裏の待ち受け（道具 watch_add。#514）の試験。エンジンが持つプロセスなので、会話の中断・閉じる操作では止まらず、終わりと時間切れを 1 回だけ届ける。
+// 実行体の起こす口だけを偽物にし、道具は会話を起こすときに渡ったものを呼ぶ。待つコマンドは本物のプロセス
+import "./preload.ts";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { delimiter, join } from "node:path";
+import { claudeDefReader } from "../lib/adapters/claude-code/definition.ts";
+import { antigravityDefReader } from "../lib/adapters/antigravity/definition.ts";
+import { codexDefReader } from "../lib/adapters/codex/definition.ts";
+import type { LaunchSpec, RuntimeDriver, RuntimeEvent, RuntimeSession, ToolDef } from "../lib/core/ports.ts";
+
+await import("../lib/boot/wire.ts");
+const S = await import("../lib/app/session.ts");
+const A = await import("../lib/app/agents.ts");
+const { agentDir, ROOT } = await import("../lib/app/paths.ts");
+const { snapshot } = await import("../lib/web/view.ts");
+const { toolKitsFor } = await import("../lib/app/tool-kits.ts");
+
+const READERS = { "claude-code": claudeDefReader, antigravity: antigravityDefReader, codex: codexDefReader };
+type Runtime = keyof typeof READERS;
+
+class Fake implements RuntimeSession {
+  sent: string[] = [];
+  interrupts = 0;
+  private queue: RuntimeEvent[] = [];
+  private wake: (() => void) | null = null;
+  private done = false;
+  constructor(readonly spec: LaunchSpec) {
+    this.emit({ t: "connected", sessionId: spec.sessionId ?? "s" });
+  }
+  emit(e: RuntimeEvent) {
+    this.queue.push(e);
+    this.wake?.();
+  }
+  events: AsyncIterable<RuntimeEvent> = {
+    [Symbol.asyncIterator]: () => ({
+      next: async () => {
+        while (!this.queue.length && !this.done) await new Promise<void>((r) => (this.wake = r));
+        this.wake = null;
+        return this.queue.length ? { value: this.queue.shift()!, done: false } : { value: undefined, done: true };
+      },
+    }),
+  };
+  send(m: { text: string }) {
+    this.sent.push(m.text);
+  }
+  withdraw() {}
+  async interrupt() {
+    this.interrupts++;
+  }
+  close() {
+    this.done = true;
+    this.wake?.();
+  }
+}
+
+const launched = new Map<string, Fake[]>(); // エージェントごとの、起こした会話（閉じて起こし直すと増える）
+const real = new Map<string, RuntimeDriver>();
+const names: string[] = [];
+const pids: number[] = [];
+const script = join(ROOT, "watch-helper.ts");
+
+beforeAll(() => {
+  for (const [id, reader] of Object.entries(READERS)) {
+    const d = S.driverOf(id)!;
+    real.set(id, d);
+    S.registerDriver(
+      Object.assign(Object.create(d), {
+        preflight: () => ({ ok: true }),
+        hasConversation: () => false,
+        confirmDelivered: () => new Set<string>(),
+        readTranscript: () => ({ items: [], next: "" }),
+        release: () => {},
+        start: (spec: LaunchSpec) => {
+          const f = new Fake(spec);
+          launched.set(spec.agent, [...(launched.get(spec.agent) ?? []), f]);
+          return f;
+        },
+      }) as RuntimeDriver,
+      reader,
+    );
+  }
+  // 待つコマンドの役。<name>.started に自分の番号・作業フォルダ・PATH を書き、<name>.go ができたら出力して、指定のコードで終わる
+  mkdirSync(ROOT, { recursive: true });
+  writeFileSync(
+    script,
+    `import { existsSync, writeFileSync } from "node:fs";
+const [base, code] = process.argv.slice(2);
+writeFileSync(base + ".started", JSON.stringify({ pid: process.pid, cwd: process.cwd(), path: process.env.PATH ?? process.env.Path }));
+while (!existsSync(base + ".go")) await Bun.sleep(20);
+console.log("先頭の行");
+console.log("x".repeat(100_000));
+console.log("末尾の行");
+process.exit(Number(code));
+`,
+  );
+});
+
+afterAll(() => {
+  for (const n of names) {
+    S.retireSession(n);
+    rmSync(agentDir(n), { recursive: true, force: true });
+  }
+  for (const pid of pids)
+    try {
+      process.kill(pid, "SIGKILL");
+    } catch {}
+  for (const [id, d] of real) S.registerDriver(d, READERS[id as Runtime]);
+});
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function until(cond: () => unknown, what: string, ms = 5000) {
+  const end = Date.now() + ms;
+  while (!cond()) {
+    if (Date.now() > end) throw new Error(`待ちきれない: ${what}`);
+    await sleep(20);
+  }
+}
+const alive = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+// エージェントを 1 人作って会話を起こし、その会話に渡った道具を返す
+async function agentOf(name: string, runtime: Runtime = "antigravity") {
+  names.push(name);
+  mkdirSync(agentDir(name), { recursive: true });
+  writeFileSync(join(agentDir(name), "agent.md"), `---\nlabel: 見張り\nruntime: ${runtime}\ntools: [github-watch]\n---\n定義の本文\n`);
+  A.loadAgents({ unreadable() {}, defChanged() {}, modelChanged() {}, procChanged() {}, removed() {} } as any, false);
+  const s = S.sessionFor(name);
+  s.deliver("こんにちは", { user: true });
+  await until(() => launched.get(name)?.length, "会話が起きる");
+  const rt = () => launched.get(name)!.at(-1)!;
+  const tool = (n: string): ToolDef => {
+    const t = rt().spec.tools.find((x) => x.name === n);
+    if (!t) throw new Error(`道具 ${n} がない`);
+    return t;
+  };
+  // 届いた文のうち、この待ち受けの説明を含むもの（起こし直した会話に届いた分も数える）
+  const notices = (description: string) => launched.get(name)!.flatMap((f) => f.sent).filter((t) => t.includes(description));
+  return { name, s, rt, tool, notices };
+}
+
+let seq = 0;
+function waitCommand(code = 0) {
+  const base = join(ROOT, `w${++seq}`);
+  const command = `"${process.execPath}" "${script}" "${base}" ${code}`;
+  const started = async () => {
+    await until(() => existsSync(`${base}.started`) && readFileSync(`${base}.started`, "utf8").endsWith("}"), "コマンドが始まる");
+    const info = JSON.parse(readFileSync(`${base}.started`, "utf8")) as { pid: number; cwd: string; path: string };
+    pids.push(info.pid);
+    return info;
+  };
+  return { command, started, ran: () => existsSync(`${base}.started`), finish: () => writeFileSync(`${base}.go`, "") };
+}
+
+const tasksOf = (name: string) => snapshot().find((x) => x.name === name)!.tasks;
+
+describe("watch_add：裏の待ち受け", () => {
+  for (const runtime of Object.keys(READERS) as Runtime[])
+    test(`${runtime}：道具が会話に渡り、使い方の説明にも載る`, async () => {
+      const a = await agentOf(`watch-has-${runtime}`, runtime);
+      expect(a.tool("watch_add").name).toBe("watch_add");
+      expect(a.rt().spec.toolInstructions).toContain("watch_add");
+    });
+
+  test("時間の上限は最長 2 時間", async () => {
+    const a = await agentOf("watch-limit");
+    const input = a.tool("watch_add").input as any;
+    expect(input.safeParse({ command: "true", description: "d", timeout_seconds: 7200 }).success).toBe(true);
+    expect(input.safeParse({ command: "true", description: "d", timeout_seconds: 7201 }).success).toBe(false);
+  });
+
+  test("すぐに戻り、会話と同じ作業フォルダ・PATH で動く。終わると、説明・終了コード・出力の末尾が 1 回だけ届く", async () => {
+    const a = await agentOf("watch-run");
+    const w = waitCommand(3);
+    const r = await a.tool("watch_add").handle({ command: w.command, description: "承認を待つ" });
+    expect(r.isError).toBeUndefined();
+    const info = await w.started();
+    expect(alive(info.pid)).toBe(true); // 終わる前に道具が戻っている
+    expect(realpathSync(info.cwd)).toBe(realpathSync(ROOT));
+    for (const kit of toolKitsFor("antigravity", false, ["github-watch"])) expect(info.path.split(delimiter)).toContain(join(kit.root, "bin"));
+
+    w.finish();
+    await until(() => a.notices("承認を待つ").length, "知らせが届く");
+    await sleep(200);
+    expect(a.notices("承認を待つ")).toHaveLength(1);
+    const text = a.notices("承認を待つ")[0];
+    expect(text).toContain("終了コード: 3");
+    expect(text).toContain("末尾の行");
+    expect(text).not.toContain("先頭の行");
+    expect(text.length).toBeLessThan(6000);
+    expect(tasksOf("watch-run")).toEqual([]);
+  });
+
+  test("作業中のユーザーの発言と中断でも、見張りは止まらず、発言はすぐ届く", async () => {
+    const a = await agentOf("watch-busy");
+    a.rt().emit({ t: "state", busy: true });
+    const w = waitCommand();
+    await a.tool("watch_add").handle({ command: w.command, description: "作業中の見張り" });
+    const { pid } = await w.started();
+    a.s.deliver("途中の発言", { user: true });
+    expect(a.rt().sent).toContain("途中の発言");
+    a.s.interrupt();
+    await sleep(100);
+    expect(alive(pid)).toBe(true);
+    w.finish();
+    await until(() => a.notices("作業中の見張り").length, "知らせが届く");
+  });
+
+  test("手すきで会話が閉じても止まらず、画面の一覧に残る（手すきの判定には数えない）。終わると会話を起こして届ける", async () => {
+    const a = await agentOf("watch-idle");
+    const w = waitCommand();
+    await a.tool("watch_add").handle({ command: w.command, description: "閉じたあとの見張り" });
+    const { pid } = await w.started();
+    a.s.close(); // 手すきの閉じ方・定義の変更の起こし直しと同じ後始末
+    await sleep(100);
+    expect(alive(pid)).toBe(true);
+    expect(tasksOf("watch-idle")).toMatchObject([{ title: "閉じたあとの見張り", countsForIdle: false }]);
+
+    w.finish();
+    await until(() => a.notices("閉じたあとの見張り").length, "会話が起きて知らせが届く");
+    expect(launched.get("watch-idle")).toHaveLength(2);
+  });
+
+  test("時間切れはコマンドを止めて、1 回だけ知らせる", async () => {
+    const a = await agentOf("watch-timeout");
+    const w = waitCommand();
+    await a.tool("watch_add").handle({ command: w.command, description: "切れる見張り", timeout_seconds: 1 });
+    const { pid } = await w.started();
+    await until(() => a.notices("切れる見張り").length, "時間切れの知らせ");
+    await until(() => !alive(pid), "コマンドが止まる");
+    await sleep(200);
+    expect(a.notices("切れる見張り")).toHaveLength(1);
+    expect(a.notices("切れる見張り")[0]).toContain("時間切れ");
+  });
+
+  for (const [how, stop] of [
+    ["画面から 1 つ止める", (a: Awaited<ReturnType<typeof agentOf>>) => a.s.stopTask(tasksOf(a.name)[0].id)],
+    ["全エージェント停止", () => void S.pauseAgents()],
+    ["エージェントをしまう", (a: Awaited<ReturnType<typeof agentOf>>) => S.retireSession(a.name)],
+  ] as const)
+    test(`${how}と、見張りは止まる`, async () => {
+      const a = await agentOf(`watch-stop-${++seq}`);
+      const w = waitCommand();
+      await a.tool("watch_add").handle({ command: w.command, description: "止める見張り" });
+      const { pid } = await w.started();
+      try {
+        stop(a);
+        await until(() => !alive(pid), "コマンドが止まる");
+        await sleep(200);
+        expect(a.notices("止める見張り")).toEqual([]); // 止めたものは、終わりの知らせを届けない
+      } finally {
+        S.resumeAgents();
+      }
+    });
+});
+
+describe("watch_add：すべて許可がオフ", () => {
+  // 許可のカードが出るまで待つ
+  async function card(name: string) {
+    const find = () => [...S.pending.values()].find((p) => p.sess.agent === name && p.kind === "permission") as any;
+    await until(find, "許可のカード");
+    return find();
+  }
+
+  for (const decision of ["allow", "deny"] as const)
+    test(`コマンドの全文をカードに出し、${decision === "allow" ? "許可されたら始める" : "断られたら始めず、断られたことを知らせる"}`, async () => {
+      S.setAutoApprove(false);
+      try {
+        const a = await agentOf(`watch-perm-${decision}`);
+        const w = waitCommand();
+        const call = a.tool("watch_add").handle({ command: w.command, description: "許可の要る見張り" });
+        const c = await card(a.name);
+        expect(c.card.text).toContain(w.command);
+        await sleep(300);
+        expect(w.ran()).toBe(false);
+        c.resolve({ decision });
+        const r = await call;
+        if (decision === "allow") {
+          await w.started();
+          w.finish();
+          await until(() => a.notices("許可の要る見張り").length, "知らせが届く");
+        } else {
+          await until(() => r.isError || a.notices("許可の要る見張り").length, "断られたことが分かる");
+          await sleep(300);
+          expect(w.ran()).toBe(false);
+        }
+      } finally {
+        S.setAutoApprove(true);
+      }
+    });
+});

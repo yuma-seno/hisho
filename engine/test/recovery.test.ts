@@ -69,6 +69,28 @@ describe("落ちたあと（afterCrash）", () => {
 });
 
 describe("起動時の計画（planBoot）", () => {
+  test("起動し直しで失われた待ち受け（watch_add）は、本人に知らせる。自動では再開しない", () => {
+    const told: string[] = [];
+    const rec = { id: "s1", watches: ["承認を待つ"] } as unknown as Rec;
+    recoverAtBoot({
+      agentNames: () => ["w1"],
+      rec: () => rec,
+      save: () => {},
+      createdBy: () => true,
+      confirmDelivered: () => new Set(),
+      killLeftover: () => {},
+      takeRetiredPending: () => [],
+      loadAgents: () => {},
+      hasAgent: () => true,
+      notify: (_to: string, body: string) => void told.push(body),
+      deliver: () => {},
+      log: () => {},
+      secretary: "sec",
+    } as unknown as BootEnv);
+    expect(told.some((t) => t.includes("承認を待つ"))).toBe(true);
+    expect((rec as { watches?: string[] }).watches).toBeUndefined();
+  });
+
   test("何も控えがなければ何もしない。作業の途中だけ（届け途中なし）でも続きをやる。届け途中があれば、出ているものがあるときだけ続きをやる", () => {
     expect(planBoot("a", { pending: [], busy: false, tasks: [], seen: new Set() })).toBeNull();
     expect(planBoot("a", { pending: [], busy: true, tasks: [], seen: new Set() })?.resume).toBe(true);
