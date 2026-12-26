@@ -40513,6 +40513,69 @@
       ]
     },
     {
+      "path": "sessions/issue-550/atomaton.json",
+      "agent": "atomaton",
+      "messages": 69,
+      "calls": 32,
+      "failed": 3,
+      "refused": 0,
+      "skills": [
+        "japanese"
+      ],
+      "reported": true,
+      "tools": {
+        "load_skill": 1,
+        "get_issue": 1,
+        "get_issue_comments": 1,
+        "bash": 16,
+        "list_workflow_runs": 1,
+        "get_workflow_run": 2,
+        "get_job_log": 2,
+        "search_public_issues": 2,
+        "read_public_thread": 3,
+        "fetch": 2,
+        "search_issues": 1
+      },
+      "acts": {
+        "other": 11,
+        "edit": 5
+      },
+      "runs": [
+        {
+          "started": "2026-12-26T15:55:58Z",
+          "ended": "2026-12-26T16:03:23Z",
+          "seconds": 445,
+          "ended_because": "completed",
+          "messages": 69,
+          "compactions": 0,
+          "iterations": 23,
+          "server_calls": {
+            "github": {
+              "get_issue": 1,
+              "get_issue_comments": 1,
+              "get_job_log": 2,
+              "get_workflow_run": 2,
+              "list_workflow_runs": 1
+            },
+            "github_public": {
+              "read_public_thread": 3,
+              "search_public_issues": 2
+            },
+            "search": {
+              "search_issues": 1
+            },
+            "shell": {
+              "bash": 16
+            },
+            "web": {
+              "fetch": 2
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
       "path": "sessions/issue-61/atomaton.json",
       "agent": "atomaton",
       "messages": 38,
