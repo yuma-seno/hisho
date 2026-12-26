@@ -1,11 +1,74 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T15:34:56.199Z",
+  "generatedAt": "2026-12-26T15:36:14.519Z",
   "fullReadAt": "2026-12-26T15:04:07.680Z",
   "runNumber": "1168",
   "truncated": [],
   "issues": [
+    {
+      "number": 542,
+      "title": "compactionの頻度が高すぎる",
+      "url": "https://github.com/yuma-seno/hisho/issues/542",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T14:58:18Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T15:36:12Z",
+      "prs": [
+        {
+          "number": 548,
+          "title": "chat_read・task_list が 1 回に返す量に上限を付ける",
+          "url": "https://github.com/yuma-seno/hisho/pull/548",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-26T15:33:20Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [
+            {
+              "login": "yuma-seno",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+            }
+          ],
+          "lastHumanComment": {
+            "login": "yuma-seno",
+            "at": "2026-12-26T15:28:20Z"
+          },
+          "agent": "reviewer",
+          "issues": [
+            542
+          ]
+        }
+      ]
+    },
     {
       "number": 543,
       "title": "メンタルモデルを見直したい",
@@ -144,69 +207,6 @@
           "agent": "reviewer",
           "issues": [
             540
-          ]
-        }
-      ]
-    },
-    {
-      "number": 542,
-      "title": "compactionの頻度が高すぎる",
-      "url": "https://github.com/yuma-seno/hisho/issues/542",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-26T14:58:18Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T15:34:43Z",
-      "prs": [
-        {
-          "number": 548,
-          "title": "chat_read・task_list が 1 回に返す量に上限を付ける",
-          "url": "https://github.com/yuma-seno/hisho/pull/548",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-26T15:33:20Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [
-            {
-              "login": "yuma-seno",
-              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-            }
-          ],
-          "lastHumanComment": {
-            "login": "yuma-seno",
-            "at": "2026-12-26T15:28:20Z"
-          },
-          "agent": "reviewer",
-          "issues": [
-            542
           ]
         }
       ]
