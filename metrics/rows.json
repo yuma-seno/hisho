@@ -41120,8 +41120,8 @@
     {
       "path": "sessions/issue-550/reviewer.json",
       "agent": "reviewer",
-      "messages": 52,
-      "calls": 22,
+      "messages": 92,
+      "calls": 37,
       "failed": 0,
       "refused": 0,
       "skills": [
@@ -41132,12 +41132,18 @@
       "reported": true,
       "tools": {
         "load_skill": 3,
-        "grep": 8,
+        "grep": 9,
         "read": 6,
         "get_pr_reviews": 1,
-        "check_merge_readiness": 1,
+        "check_merge_readiness": 2,
         "list": 2,
-        "list_workflow_runs": 1
+        "list_workflow_runs": 2,
+        "get_pr": 1,
+        "get_issue_comments": 1,
+        "glob": 1,
+        "get_workflow_run": 3,
+        "get_branch": 1,
+        "get_job_log": 5
       },
       "acts": {},
       "runs": [
@@ -41161,6 +41167,42 @@
               "list_workflow_runs": 1
             }
           },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-26T17:16:13Z",
+          "ended": "2026-12-26T17:16:56Z",
+          "seconds": 43,
+          "ended_because": "completed",
+          "messages": 90,
+          "compactions": 0,
+          "iterations": 7,
+          "server_calls": {
+            "files_readonly": {
+              "glob": 1,
+              "grep": 1
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_branch": 1,
+              "get_issue_comments": 1,
+              "get_job_log": 5,
+              "get_pr": 1,
+              "get_workflow_run": 3,
+              "list_workflow_runs": 1
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-26T17:16:57Z",
+          "ended": "2026-12-26T17:17:05Z",
+          "seconds": 8,
+          "ended_because": "completed",
+          "messages": 92,
+          "compactions": 0,
+          "iterations": 1,
+          "server_calls": {},
           "loop_recoveries": 0
         }
       ]
