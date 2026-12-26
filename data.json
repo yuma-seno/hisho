@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T18:52:40.606Z",
+  "generatedAt": "2026-12-26T18:54:07.267Z",
   "fullReadAt": "2026-12-26T18:04:25.704Z",
   "runNumber": "1181",
   "truncated": [],
@@ -246,15 +246,35 @@
         "login": "yuma-seno",
         "at": "2026-12-26T18:43:12Z"
       },
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T18:52:29Z",
+      "updatedAt": "2026-12-26T18:53:49Z",
       "prs": [
+        {
+          "number": 557,
+          "title": "Atomaton v0.45.50 のフォント対応の定義差分を当てる",
+          "url": "https://github.com/yuma-seno/hisho/pull/557",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-26T18:53:46Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            544
+          ]
+        },
         {
           "number": 545,
           "title": "実行環境に日本語フォント（fonts-noto-cjk）を入れる",
