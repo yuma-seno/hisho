@@ -4746,7 +4746,10 @@
       "parentReadAt": "2026-12-26T14:04:26.621Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T14:32:31Z"
+      },
       "number": 542,
       "title": "compactionの頻度が高すぎる",
       "labels": [],
