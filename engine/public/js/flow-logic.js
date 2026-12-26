@@ -33,10 +33,10 @@ export function model(items) {
   // 見えている箱＝閉じた親があれば、いちばん外の閉じた親。無ければ自分
   const shownAs = (id, open) => [...ancestors(id)].reverse().find((a) => !open.has(a)) ?? id;
   // 見えている矢印（同じ箱どうしは束ねて本数を持つ）
-  const edges = (pj, open) => {
+  const edges = (top, open) => {
     const map = new Map();
     for (const x of leaves) {
-      if (rootOf(x).pj !== pj) continue;
+      if (rootOf(x).id !== top) continue;
       for (const a of x.after) {
         const [s, t] = [shownAs(a, open), shownAs(x.id, open)];
         if (s === t) continue;

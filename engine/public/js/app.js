@@ -23,9 +23,8 @@ import * as todoView from "./views/todo.js";
 
 // 左の列・下のタブに並ぶ画面（左の列では、エージェントだけ下の段にする）。TODO の中に、秘書の作業（#/tasks）と変化（#/changes）がある
 const TABS = [
-  ["todo", "TODO", "todo", "#/todo"],
+  ["flow", "仕事", "flow", "#/flow"],
   ["talk", "チャット", "chat", "#/chat"],
-  ["flow", "フロー", "flow", "#/flow"],
   ["agents", "エージェント", "agents", "#/agents"],
 ];
 // 画面ごとの受け持ちと、どのタブに属するか。detail は「戻る」のある画面（スマホでは下のタブを隠す）。

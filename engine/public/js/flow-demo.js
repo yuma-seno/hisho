@@ -1,20 +1,18 @@
 // フローの画面の見本データ（架空）。机（todo.json）に「前後関係・親子・担当」を持たせるまでの仮の中身。
 // type：decide・check・hand・teach は「あなた」、ai はエージェント、ext は外の人。after は先に終わる必要があるもの。
 export const TODAY = "2026-12-21";
-export const PROJECTS = [
-  { name: "A社改修", goal: "注文画面と帳票の刷新。1/29 納品" },
-  { name: "B社保守", goal: "月次の保守と障害対応" },
-  { name: "採用", goal: "エンジニア 1 名" },
-];
 const L = (id, parent, type, title, o = {}) => ({ id, parent, type, title, after: [], ...o });
-const G = (id, pj, title, parent = null) => ({ id, pj, parent, title, group: true });
+const G = (id, parent, title, o = {}) => ({ id, parent, title, group: true, ...o });
 
 export const ITEMS = [
-  G("req", "A社改修", "要件を固める"),
+  G("pa", null, "A社改修", { note: "注文画面と帳票の刷新。1/29 納品" }),
+  G("pb", null, "B社保守", { note: "月次の保守と障害対応" }),
+  G("pc", null, "採用", { note: "エンジニア 1 名" }),
+  G("req", "pa", "要件を固める"),
   L("r1", "req", "ai", "打ち合わせメモから要件を起こす", { who: "設計担当", done: "12/8 要件一覧 32 件" }),
   L("r2", "req", "check", "要件一覧を確かめる", { after: ["r1"], done: "12/10 2 件を直して確定", todo: "t301" }),
 
-  G("adj", "A社改修", "前倒しの調整"),
+  G("adj", "pa", "前倒しの調整"),
   L("a1", "adj", "ai", "前倒しした場合の日程を引き直す", { after: ["r2"], who: "進行担当", done: "12/18 案を 3 つ作った" }),
   L("a2", "adj", "decide", "納期を決める", { after: ["a1"], todo: "t318", due: "2026-12-22", priority: 90, weight: "mid", mins: 10, note: "おすすめは B（帳票だけ後から）",
     card: {
@@ -30,44 +28,51 @@ export const ITEMS = [
   L("a4", "adj", "check", "返信を確かめて送る", { after: ["a3"], mins: 5 }),
   L("a5", "adj", "ext", "先方の了承", { after: ["a4"], who: "山本さん（A社）" }),
 
-  G("ord", "A社改修", "注文画面"),
+  G("ord", "pa", "注文画面"),
   L("o1", "ord", "ai", "画面の設計", { after: ["r2"], who: "設計担当", done: "12/12 3 画面" }),
   L("o2", "ord", "check", "設計を確かめる", { after: ["o1"], done: "12/15 一覧の列を 2 つ追加", todo: "t309" }),
-  G("imp", "A社改修", "実装", "ord"),
+  G("imp", "ord", "実装"),
   L("i1", "imp", "ai", "登録の画面", { after: ["o2"], who: "実装担当", done: "12/19 試験 24 件が通過" }),
   L("i2", "imp", "ai", "一覧の画面", { after: ["o2"], who: "実装担当", note: "絞り込みを作成中", prog: [3, 5] }),
   L("i3", "imp", "ai", "確認メールの送信", { after: ["i1"], who: "実装担当2", note: "文面の差し込みを作成中", prog: [1, 4] }),
   L("o3", "ord", "ai", "通しの試験", { after: ["i2", "i3"], who: "試験担当" }),
   L("o4", "ord", "hand", "実機で注文してみる", { after: ["o3"], mins: 20, note: "社内の端末が要る" }),
 
-  G("rep", "A社改修", "帳票"),
+  G("rep", "pa", "帳票"),
   L("p1", "rep", "ext", "帳票の項目の回答", { after: ["r2"], who: "佐藤さん（A社）", since: "2026-12-16", note: "12/23 に再確認する" }),
   L("p2", "rep", "teach", "今の帳票の使われ方を教える", { after: ["r2"], todo: "t320", mins: 5, priority: 60, weight: "light", note: "月末に誰が何を見るか",
     card: { ask: "今の帳票を、月末に誰がどの順で見ているかを教えてください。", why: ["並び順と改ページの位置が、これで決まる"], refs: ["現行の帳票.pdf"], unknown: ["経理以外が見ているかは分かりません"] } }),
   L("p3", "rep", "ai", "帳票の実装", { after: ["p1", "p2", "a5", "i2"], who: "実装担当2" }),
   L("p4", "rep", "check", "帳票の見本を確かめる", { after: ["p3"], mins: 10 }),
 
-  G("rel", "A社改修", "テストと納品"),
+  G("rel", "pa", "テストと納品"),
   L("d1", "rel", "ai", "受け入れ試験の手順書", { after: ["r2"], who: "試験担当", note: "32 件中 18 件を作成", prog: [18, 32] }),
   L("d2", "rel", "hand", "先方の立ち会い", { after: ["o4", "p4", "d1"], due: "2027-01-28", mins: 120 }),
   L("d3", "rel", "decide", "納品してよいか決める", { after: ["d2"], due: "2027-01-29" }),
 
-  G("inc", "B社保守", "ログインできない不具合"),
+  G("inc", "pb", "ログインできない不具合"),
   L("b1", "inc", "ai", "原因を調べる", { who: "保守担当", done: "12/20 期限切れの証明書" }),
   L("b2", "inc", "decide", "今夜直すか、定期の停止日に直すか", { after: ["b1"], todo: "t322", due: "2026-12-21", priority: 100, weight: "light", mins: 3, note: "利用者 12 人が入れない",
     card: { ask: "証明書の期限切れで、B社の 12 人がログインできません。いつ直しますか。", rec: "A：今夜 22 時に直す（停止 5 分）",
       why: ["回避の手順がなく、明日の朝から業務が止まる"], options: [["A", "今夜 22 時", "停止 5 分。先方へ今すぐ連絡が要る"], ["B", "12/27 の定期停止", "6 日間入れないまま"]], refs: ["調査の記録.md"], unknown: ["夜間に使う人がいるかは未確認"] } }),
   L("b3", "inc", "ai", "証明書を入れ替える", { after: ["b2"], who: "保守担当" }),
   L("b4", "inc", "check", "入れるようになったか確かめる", { after: ["b3"], mins: 5 }),
-  G("mon", "B社保守", "12 月の月次報告"),
+  G("mon", "pb", "12 月の月次報告"),
   L("m1", "mon", "ai", "稼働と問い合わせを集計する", { who: "保守担当", note: "問い合わせ 41 件を分類中", prog: [2, 3] }),
   L("m2", "mon", "teach", "先方に伝えたいことを足す", { after: ["m1"], due: "2026-12-24", mins: 5 }),
   L("m3", "mon", "check", "報告書を確かめて送る", { after: ["m2", "b4"], due: "2026-12-28", mins: 15 }),
 
-  G("hire", "採用", "候補者 2 名の選考"),
+  G("hire", "pc", "候補者 2 名の選考"),
   L("h1", "hire", "ai", "書類の要点をまとめる", { who: "秘書", done: "12/19 2 名分" }),
   L("h2", "hire", "decide", "面接に進む人を決める", { after: ["h1"], todo: "t315", due: "2026-12-23", priority: 70, weight: "mid", mins: 15, note: "2 名とも進める案",
     card: { ask: "書類が 2 名分そろいました。誰を面接に呼びますか。", rec: "2 名とも呼ぶ", why: ["経験の偏りが違い、書類だけでは比べにくい"], refs: ["候補者の要点.md"], unknown: ["希望年収は 1 名分しか分かりません"] } }),
   L("h3", "hire", "ai", "日程の候補を送る", { after: ["h2"], who: "秘書" }),
   L("h4", "hire", "hand", "面接する", { after: ["h3"], mins: 60 }),
 ];
+
+// ノードごとの会話の見本（[誰が, 文]）
+export const CHATS = {
+  a2: [["user", "B にした場合、立ち会いは何日必要？"], ["secretary", "2 回で合わせて 1 日半です。1/14 の午後と 1/28 の終日を候補にしています。"]],
+  adj: [["secretary", "返信の期限は明日です。決まれば、下書きはこちらで作ります。"]],
+  i2: [["user", "絞り込みに担当者も足して"], ["secretary", "実装担当に伝えました。今の作業に含めます。"]],
+};
