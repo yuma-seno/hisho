@@ -40314,6 +40314,56 @@
       ]
     },
     {
+      "path": "sessions/issue-543/designer.json",
+      "agent": "designer",
+      "messages": 80,
+      "calls": 30,
+      "failed": 4,
+      "refused": 0,
+      "skills": [
+        "visual-design",
+        "screenshot",
+        "japanese"
+      ],
+      "reported": true,
+      "tools": {
+        "load_skill": 3,
+        "bash": 8,
+        "read": 14,
+        "publish_draft": 1,
+        "fetch": 4
+      },
+      "acts": {
+        "other": 8
+      },
+      "runs": [
+        {
+          "started": "2026-12-26T16:08:54Z",
+          "ended": "2026-12-26T16:11:28Z",
+          "seconds": 154,
+          "ended_because": "completed",
+          "messages": 80,
+          "compactions": 0,
+          "iterations": 17,
+          "server_calls": {
+            "attachments": {
+              "publish_draft": 1
+            },
+            "files": {
+              "read": 14
+            },
+            "shell": {
+              "bash": 8
+            },
+            "web": {
+              "fetch": 4
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
       "path": "sessions/issue-544/atomaton.json",
       "agent": "atomaton",
       "messages": 30,
