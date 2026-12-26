@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T04:04:16.071Z",
-  "fullReadAt": "2026-12-26T04:04:16.071Z",
+  "generatedAt": "2026-12-26T05:03:48.997Z",
+  "fullReadAt": "2026-12-26T05:03:48.997Z",
   "truncated": [],
   "issues": [
     {
@@ -11058,6 +11058,24 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 539,
+      "title": "Take Atomaton v0.45.47 onto this tree",
+      "url": "https://github.com/yuma-seno/hisho/pull/539",
+      "state": "MERGED",
+      "turnState": "done",
+      "draft": false,
+      "checks": "SUCCESS",
+      "labels": [],
+      "updatedAt": "2026-12-26T04:40:30Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "issues": []
+    },
     {
       "number": 538,
       "title": "reviewer と engineer を Claude 先頭にする",
