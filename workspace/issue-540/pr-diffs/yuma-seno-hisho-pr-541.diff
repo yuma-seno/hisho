@@ -76,38 +76,20 @@ index c9d6d5688..b15dbf8a5 100644
    killTree(pid) {
      Bun.spawnSync(["taskkill", "/PID", String(pid), "/T", "/F"], { stdout: "ignore", stderr: "ignore" });
    },
-diff --git a/engine/lib/archive/lib/paths.ts b/engine/lib/archive/lib/paths.ts
-index 647d430d1..a4b823beb 100644
---- a/engine/lib/archive/lib/paths.ts
-+++ b/engine/lib/archive/lib/paths.ts
-@@ -26,7 +26,6 @@ export const COLLECTOR_MARK = "collector.ts"; // 収集役の錠の印（コマ
- export const SUPERVISOR_MARK = "supervise.ts"; // 親の錠の印（同じくdaemon/supervise.ts に当たる）
- export const SUPERVISOR_SCRIPT = "daemon/supervise.ts"; // サーバーが家の .core 越しに起こす親（プラグインの根から）
- export const EDGE_LOCK = join(DATA_DIR, "edge.lock"); // 専用プロファイルの Edge は同時に 1 つだけ
--export const EDGE_PID = join(DATA_DIR, "edge.pid");
- export const WS_HOLD_PATH = join(DATA_DIR, "ws-hold"); // WebSocket がすり抜けたとき、Edge を開くのを止めている印（lib/ws-hold.ts。あるかないかだけで判断する。解くのは ws-leak.ts release だけ）
- 
- export type SourceKey = string; // 設定（settings.json）の sources のキー。利用者が決める短い英数字（例：own・cust）。読む先（取り込み口）の key になる
 diff --git a/engine/lib/archive/shared/browser/browser.ts b/engine/lib/archive/shared/browser/browser.ts
-index 3a344439d..2755a8e8c 100644
+index 3a344439d..337c720ca 100644
 --- a/engine/lib/archive/shared/browser/browser.ts
 +++ b/engine/lib/archive/shared/browser/browser.ts
-@@ -12,11 +12,11 @@ import type { Subprocess } from "bun";
- import { chromium, type Browser, type BrowserContext, type CDPSession, type Page, type Route } from "playwright-core";
- // ワークスペースの部品（node_modules を持たない）は playwright-core をここから受け取る（直接 import しない）
+@@ -14,7 +14,7 @@ import { chromium, type Browser, type BrowserContext, type CDPSession, type Page
  export { chromium };
--import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
  import { join } from "node:path";
 -import { acquireWait, holder, isOurs, release } from "../../lib/lock.ts";
 +import { acquireWait, release } from "../../lib/lock.ts";
  import { os } from "../../lib/os/index.ts";
--import { edgeExe, EDGE_LOCK, EDGE_PID, PROFILE_DIR } from "../../lib/paths.ts";
-+import { edgeExe, EDGE_LOCK, PROFILE_DIR } from "../../lib/paths.ts";
+ import { edgeExe, EDGE_LOCK, EDGE_PID, PROFILE_DIR } from "../../lib/paths.ts";
  import type { EdgeBrowser } from "./contract.ts";
- import { armWebSocketGuard, denyPatterns, type Armed, type GuardState, type GuardTest } from "./ws-guard.ts";
- import { EdgeHeld, heldNow, markHeld } from "./ws-hold.ts";
-@@ -104,12 +104,18 @@ export async function waitPort(
+@@ -104,11 +104,18 @@ export async function waitPort(
    throw busy ?? new Error("Edge のデバッグ用ポートが開かなかった");
  }
  
@@ -126,51 +108,38 @@ index 3a344439d..2755a8e8c 100644
  function killStray() {
 -  const pid = holder(EDGE_PID);
 -  if (pid && isOurs(pid, PROFILE_DIR)) os.killTree(pid);
--  rmSync(EDGE_PID, { force: true });
 +  for (const p of os.edgeProcesses()) if (usesProfile(p.commandLine, PROFILE_DIR, process.platform === "win32")) os.killTree(p.pid);
+   rmSync(EDGE_PID, { force: true });
  }
  
- // 閉じたばかりの Edge の子プロセスが、しばらくファイルを掴んでいることがある（EBUSY）。空くまで待って消す
-@@ -172,7 +178,6 @@ export async function openBrowser(opts: { headless: boolean; lockWaitMs?: number
+@@ -172,6 +179,7 @@ export async function openBrowser(opts: { headless: boolean; lockWaitMs?: number
      await removeWhenFree(join(PROFILE_DIR, "DevToolsActivePort"), 15_000);
      // POSIX では新しいプロセスグループで起こす（止めるとき os.killTree が子ごと落とせる。engine/lib/os/proc.ts と同じ形。Windows は動きを変えない）
      proc = Bun.spawn([edgeExe(opts.edgePath), ...args], { stdout: "ignore", stderr: "ignore", detached: process.platform !== "win32" });
--    writeFileSync(EDGE_PID, String(proc.pid));
++    // edge.pid は表示用（hisho status の「動いているもの」。lib/app/archive-status.ts の livePids が読む）。止める相手は、これで選ばない
+     writeFileSync(EDGE_PID, String(proc.pid));
      trace?.(`spawned:${proc.pid}`);
      const port = await waitPort(PROFILE_DIR, 20_000);
-     browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 20_000 });
-@@ -190,8 +195,7 @@ export async function openBrowser(opts: { headless: boolean; lockWaitMs?: number
+@@ -190,8 +198,8 @@ export async function openBrowser(opts: { headless: boolean; lockWaitMs?: number
      // 張っている途中で見つかったすり抜けは、ほかの失敗（つながらない・時間切れ）より先に理由として返す
      const early = opts.wsGuardTest?.keepOpenOnLeak ? null : leakDetail(state);
      try { guard?.close(); } catch {}
 -    try { proc?.kill(); } catch {}
 -    try { killStray(); } catch {}
 +    if (proc && proc.exitCode === null) os.killTree(proc.pid);
++    rmSync(EDGE_PID, { force: true });
      release(EDGE_LOCK);
      throw early ? new Error(early) : e;
    }
-@@ -221,8 +225,7 @@ export async function openBrowser(opts: { headless: boolean; lockWaitMs?: number
+@@ -221,7 +229,7 @@ export async function openBrowser(opts: { headless: boolean; lockWaitMs?: number
        } catch {}
      }
      const done = await Promise.race([edge.exited.then(() => true), Bun.sleep(10_000).then(() => false)]);
 -    if (!done) killStray();
--    rmSync(EDGE_PID, { force: true });
 +    if (!done) killNow();
+     rmSync(EDGE_PID, { force: true });
      trace?.("edge.exited");
      guard.close(); // 見張りは、Edge が終わるまで続ける（閉じる途中の作られ方も数える）
-     release(EDGE_LOCK);
-diff --git a/engine/test/archive-patrol.test.ts b/engine/test/archive-patrol.test.ts
-index 4ce7d3163..395131d89 100644
---- a/engine/test/archive-patrol.test.ts
-+++ b/engine/test/archive-patrol.test.ts
-@@ -69,7 +69,6 @@ describe("hisho status の保存庫の行", () => {
-     mkdirSync(home);
-     writeFileSync(join(home, "supervise.pid"), "5");
-     writeFileSync(join(home, "collector.pid"), "6");
--    writeFileSync(join(home, "edge.pid"), "999"); // 死んでいる
-     writeFileSync(join(home, "settings.json"), "{}");
-     const file = join(dir, "archive-status.json");
-     const holder = (f: string) => Number(readFileSync(f, "utf8"));
 diff --git a/engine/test/archive/edge-stray.test.ts b/engine/test/archive/edge-stray.test.ts
 new file mode 100644
 index 000000000..8a1aa3db5
@@ -297,77 +266,3 @@ index 000000000..8a1aa3db5
 +    expect(running(left)).toBe(true);
 +  }, 60_000);
 +});
-diff --git a/engine/test/archive/websocket.test.ts b/engine/test/archive/websocket.test.ts
-index 91c312000..b3c5da199 100644
---- a/engine/test/archive/websocket.test.ts
-+++ b/engine/test/archive/websocket.test.ts
-@@ -2,7 +2,7 @@ import "./preload.ts";
- // WebSocket の見本の部品（adapters/websocket）。設定・絞り込み・extract の差し替え・ワークスペースの部品の読み込みは関数を直接呼ぶ。
- // 本物の Edge（headless。置き場所は preload の一時フォルダ）を起こすのは最後の 1 本だけ。127.0.0.1 の小さなサーバーにつなぎ、外のサイトには繋がない。
- import { afterEach, describe, expect, test } from "bun:test";
--import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync, rmdirSync } from "node:fs";
-+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync, rmdirSync } from "node:fs";
- import { tmpdir } from "node:os";
- import { join } from "node:path";
- import { loadAdapterDir, mergeAdapters } from "../../lib/archive/adapters/registry.ts";
-@@ -12,7 +12,7 @@ import { makeEdge, openBrowser, heldNow } from "../../lib/archive/shared/browser
- import { ensureCoreLink } from "../../lib/archive/lib/core-link.ts";
- import { partsAdaptersDir, partsCoreLink } from "../../lib/archive/lib/parts-dirs.ts";
- import { holder } from "../../lib/archive/lib/lock.ts";
--import { EDGE_LOCK, EDGE_PID } from "../../lib/archive/lib/paths.ts";
-+import { EDGE_LOCK } from "../../lib/archive/lib/paths.ts";
- import { ReadError } from "../../lib/archive/lib/source.ts";
- import { buildSources, readerDeps, realClock } from "../../lib/archive/lib/sources.ts";
- import { WS_STUB_JS, wsStubJs } from "../../lib/archive/shared/browser/ws-guard.ts";
-@@ -227,7 +227,6 @@ describe("本物のブラウザ", () => {
-       expect(upgrades.filter((u) => u.startsWith("localhost"))).toEqual([]); // 通していないホストには、サーバーへ届いていない
-       expect(upgrades.sort()).toEqual(["127.0.0.1 /chat", "127.0.0.1 /other"]);
-       expect(heldNow()).toBeNull();
--      expect(existsSync(EDGE_PID)).toBe(false);
-       expect(holder(EDGE_LOCK)).toBe(0);
- 
-       // 2 回目：差し替えを外して、通していないホストに WebSocket が作られる状況にする。核の決まりどおり失敗になり、止める印が書かれる
-@@ -239,7 +238,6 @@ describe("本物のブラウザ", () => {
-       expect(e.detail).toContain("WebSocket が作られた");
-       expect(e.detail).toContain("localhost");
-       expect(heldNow()).not.toBeNull();
--      expect(existsSync(EDGE_PID)).toBe(false);
-       expect(holder(EDGE_LOCK)).toBe(0);
-     } finally {
-       srv.stop(true);
-diff --git a/engine/test/archive/ws-guard.test.ts b/engine/test/archive/ws-guard.test.ts
-index fc6f769f0..3f1813d12 100644
---- a/engine/test/archive/ws-guard.test.ts
-+++ b/engine/test/archive/ws-guard.test.ts
-@@ -4,13 +4,12 @@ import "./preload.ts";
- // ページ・Dedicated Worker・SharedWorker・Service Worker（動き出しの 1 行目・あとからの呼び出し）・同じ出どころの iframe・別の出どころの iframe（別プロセス）から WebSocket をつなごうとする。
- // 遮断あり → サーバーが受けた upgrade は 0。仕掛けを外した対照 → 全部届く。一部を外す → すり抜けを見つけて Edge を閉じ、その回は失敗（理由に「WebSocket」）。
- import { afterEach, beforeEach, describe, expect, test } from "bun:test";
--import { existsSync } from "node:fs";
- import { runInNewContext } from "node:vm";
- import { socketHostsOf } from "../../lib/archive/shared/browser/contract.ts";
- import { EdgeHeld, heldNow, newPage, openBrowser, leakDetail, resolverRules, type Session } from "../../lib/archive/shared/browser/browser.ts";
- import { clearHold, markHeld } from "../../lib/archive/shared/browser/ws-hold.ts";
- import { holder } from "../../lib/archive/lib/lock.ts";
--import { EDGE_LOCK, EDGE_PID } from "../../lib/archive/lib/paths.ts";
-+import { EDGE_LOCK } from "../../lib/archive/lib/paths.ts";
- import { bad, Cdp, denyPatterns, gone, hostDenied, wsHost, wsStubJs, type Armed, type GuardTest } from "../../lib/archive/shared/browser/ws-guard.ts";
- 
- // 止める印は、すり抜けた試験のあとに残る（次の openBrowser が断られる）。試験ごとに消す
-@@ -120,7 +119,6 @@ const alive = (pid: number) => {
-   }
- };
- const noneLeft = () => {
--  expect(existsSync(EDGE_PID)).toBe(false);
-   expect(holder(EDGE_LOCK)).toBe(0);
- };
- // Edge の本体の pid が終わるまで待つ（閉じた直後は、少しかかることがある）
-@@ -241,7 +239,7 @@ describe("すり抜け・守りの崩れを見つけたら、その場で Edge 
-     expect(alive(pid)).toBe(true);
-     armed!.leakForTest("push.example"); // ここで閉じる。sess.close() は呼ばない
-     expect(await ended(pid), "Edge の本体が残っている").toBe(true);
--    for (const end = Date.now() + 10_000; Date.now() < end && (existsSync(EDGE_PID) || holder(EDGE_LOCK)); ) await Bun.sleep(50);
-+    for (const end = Date.now() + 10_000; Date.now() < end && holder(EDGE_LOCK); ) await Bun.sleep(50);
-     noneLeft();
-     expect(sess.leakSignal.aborted).toBe(true);
-     expect(heldNow()?.detail, "印の理由にホスト名").toContain("push.example");
