@@ -1,44 +1,11 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T15:02:57.030Z",
+  "generatedAt": "2026-12-26T15:03:28.474Z",
   "fullReadAt": "2026-12-26T14:04:26.621Z",
-  "runNumber": "1163",
+  "runNumber": "355",
   "truncated": [],
   "issues": [
-    {
-      "number": 543,
-      "title": "メンタルモデルを見直したい",
-      "url": "https://github.com/yuma-seno/hisho/issues/543",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-26T15:01:38Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T15:01:38Z",
-      "prs": []
-    },
     {
       "number": 544,
       "title": "実行環境に日本語フォントがなく、画面案の画像で日本語が □ になる",
@@ -147,6 +114,39 @@
           ]
         }
       ]
+    },
+    {
+      "number": 543,
+      "title": "メンタルモデルを見直したい",
+      "url": "https://github.com/yuma-seno/hisho/issues/543",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T15:01:38Z"
+      },
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T15:03:25Z",
+      "prs": []
     },
     {
       "number": 542,
