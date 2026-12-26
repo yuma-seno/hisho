@@ -1,10 +1,43 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T12:05:15.541Z",
+  "generatedAt": "2026-12-26T12:43:22.812Z",
   "fullReadAt": "2026-12-26T12:05:15.541Z",
+  "runNumber": "346",
   "truncated": [],
   "issues": [
+    {
+      "number": 540,
+      "title": "起動し直したあと、前の版が起こした専用プロファイルの Edge が残り、保存庫の受信が止まる",
+      "url": "https://github.com/yuma-seno/hisho/issues/540",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T12:42:00Z"
+      },
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T12:43:20Z",
+      "prs": []
+    },
     {
       "number": 530,
       "title": "Codex の読み替えの表（base/codex/codex.md）が、裏の処理の知らせ（#520）と effort の値に合っていない",
