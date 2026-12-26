@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T13:42:35.553Z",
+  "generatedAt": "2026-12-26T13:42:57.269Z",
   "fullReadAt": "2026-12-26T13:04:08.390Z",
-  "runNumber": "1159",
+  "runNumber": "1160",
   "truncated": [],
   "issues": [
     {
@@ -144,9 +144,11 @@
       "number": 546,
       "title": "websocket.test.ts の実物の Edge の試験が、すり抜けの理由ではなく「Target page … has been closed」で不定期に落ちる",
       "url": "https://github.com/yuma-seno/hisho/issues/546",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -159,7 +161,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T13:42:00Z",
+      "updatedAt": "2026-12-26T13:42:55Z",
       "prs": []
     },
     {
