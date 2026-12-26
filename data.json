@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T16:02:54.602Z",
+  "generatedAt": "2026-12-26T16:03:54.950Z",
   "fullReadAt": "2026-12-26T15:04:07.680Z",
-  "runNumber": "360",
+  "runNumber": "1172",
   "truncated": [],
   "issues": [
     {
@@ -179,6 +179,31 @@
       ]
     },
     {
+      "number": 550,
+      "title": "CI の test が edge-stray.test.ts の時間切れのあと core.test.ts で止まり、ジョブが打ち切られる（間欠）",
+      "url": "https://github.com/yuma-seno/hisho/issues/550",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T16:03:35Z",
+      "prs": []
+    },
+    {
       "number": 543,
       "title": "メンタルモデルを見直したい",
       "url": "https://github.com/yuma-seno/hisho/issues/543",
@@ -209,30 +234,6 @@
         "total": 0
       },
       "updatedAt": "2026-12-26T16:02:51Z",
-      "prs": []
-    },
-    {
-      "number": 550,
-      "title": "CI の test が edge-stray.test.ts の時間切れのあと core.test.ts で止まり、ジョブが打ち切られる（間欠）",
-      "url": "https://github.com/yuma-seno/hisho/issues/550",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T15:55:16Z",
       "prs": []
     },
     {
@@ -11344,7 +11345,7 @@
       "labels": [
         "atomaton/in-progress"
       ],
-      "updatedAt": "2026-12-26T15:58:58Z",
+      "updatedAt": "2026-12-26T16:03:49Z",
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
