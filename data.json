@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T13:21:31.391Z",
+  "generatedAt": "2026-12-26T13:23:45.652Z",
   "fullReadAt": "2026-12-26T13:04:08.390Z",
   "runNumber": "1153",
   "truncated": [],
@@ -49,19 +49,41 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-26T13:21:08Z",
+          "updatedAt": "2026-12-26T13:23:05Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "engineer",
+          "agent": "reviewer",
           "issues": [
             540
           ]
         }
       ]
+    },
+    {
+      "number": 543,
+      "title": "メンタルモデルを見直したい",
+      "url": "https://github.com/yuma-seno/hisho/issues/543",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T13:23:10Z",
+      "prs": []
     },
     {
       "number": 542,
