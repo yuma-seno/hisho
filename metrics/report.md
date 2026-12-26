@@ -10,10 +10,10 @@ A session appears in a dated window only if it recorded when its runs ended. Ses
 
 | window | runs | gave up | median seconds | longest | median round trips | median seconds each |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Last 7 days | 522 | 0% | 25 | 3,705 | 4 | 5.3 |
-| Last 30 days | 1,602 | 1.2% | 63 | 6,191 | 7 | 8.0 |
-| Last year | 1,602 | 1.2% | 63 | 6,191 | 7 | 8.0 |
-| All time | 1,602 | 1.2% | 63 | 6,191 | 7 | 8.0 |
+| Last 7 days | 523 | 0% | 25 | 3,705 | 3 | 5.3 |
+| Last 30 days | 1,603 | 1.2% | 62 | 6,191 | 7 | 8.0 |
+| Last year | 1,603 | 1.2% | 62 | 6,191 | 7 | 8.0 |
+| All time | 1,603 | 1.2% | 62 | 6,191 | 7 | 8.0 |
 
 **Gave up** is every ending that is not `completed` — a ceiling reached, a person asking, a provider hanging up, a loop cut short. Each one is a mechanism deciding the run should not continue, which is worth watching whether or not it was right.
 
@@ -21,7 +21,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 | ended because | runs |
 | --- | ---: |
-| `completed` | 1,583 |
+| `completed` | 1,584 |
 | `failed` | 16 |
 | `stopped` | 2 |
 | `context_limit` | 1 |
@@ -39,7 +39,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 124,573 | 919,681 | 3,814,774 | 20,816,851 | 154,120,949 |
-| messages per session | 64 | 135 | 353 | 361 | 10,670 |
+| messages per session | 64 | 135 | 353 | 361 | 10,673 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -134,7 +134,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 453,066 | 2,557,124 | 10,830,366 | 27,016,300 | 917,327,324 |
-| messages per session | 77 | 206 | 353 | 1,458 | 60,145 |
+| messages per session | 77 | 206 | 353 | 1,458 | 60,148 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -237,7 +237,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 453,066 | 2,557,124 | 10,830,366 | 27,016,300 | 917,327,324 |
-| messages per session | 77 | 206 | 353 | 1,458 | 60,145 |
+| messages per session | 77 | 206 | 353 | 1,458 | 60,148 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -342,7 +342,7 @@ Neither figure covers 30 sessions with no run record at all — without one, nei
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 453,066 | 2,557,124 | 10,830,366 | 27,016,300 | 917,327,324 |
-| messages per session | 74 | 204 | 350 | 1,458 | 60,328 |
+| messages per session | 74 | 204 | 350 | 1,458 | 60,331 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -600,11 +600,11 @@ A `@untrusted` row is counted from a file the run's shell commands can write.
 | Atomaton Manual Comment | `issue view` | 1 |
 | Atomaton Manual Comment | `pr view` | 1 |
 | Atomaton Manual Comment | `workflow run` | 1 |
-| **Atomaton Patrol** | (all) | 169 |
+| **Atomaton Patrol** | (all) | 144 |
 | Atomaton Patrol | `api repos/:repo/actions/artifacts/:n/zip` | 45 |
 | Atomaton Patrol | `api repos/:repo/issues/:n/comments` | 40 |
-| Atomaton Patrol | `api graphql` | 38 |
-| Atomaton Patrol | `api rate_limit` | 9 |
+| Atomaton Patrol | `api graphql` | 15 |
+| Atomaton Patrol | `api rate_limit` | 7 |
 | Atomaton Patrol | `api repos/:repo/issues/:n` | 7 |
 | Atomaton Patrol | `api repos/:repo/actions/runs/:n` | 5 |
 | Atomaton Patrol | `api repos/:repo/issues` | 4 |
@@ -654,7 +654,7 @@ A `@untrusted` row is counted from a file the run's shell commands can write.
 | Atomaton New Release | `workflow run` | 1 |
 | **Atomaton Deploy Entry** | (all) | 0 |
 
-Total: 1218 calls.
+Total: 1193 calls.
 
 ### By hour
 
