@@ -162,7 +162,7 @@ export interface Adapter {
   create(key: string, cfg: unknown, deps: Deps): Source; // cfg の形はここで確かめ、違えば分かる文で投げる
   lockEntries?: string[]; // 収集役と同じ錠を取る、この取り込み口の入口のファイル名（錠の持ち主の目印。収集役が動いている間は流さない入口）
   schema?: string; // 自分だけの表の名前の接頭辞（`<name>_`）
-  migrate?(db: Database, from: number): void; // 自分の表を作る・移す。from は meta の schema:<名前>（なければ 0）。起動のたびに呼ばれるので、何度流しても同じ結果にする。複数の文の SQL を db.exec・db.run に渡さない（途中の文の実行の誤りが捨てられ、版の印だけが進む）。移行の SQL は execEach（adapters/api.ts）で 1 文ずつ流す
+  migrate?(db: Database, from: number): void; // 自分の表を作る・移す。from は meta の schema:<名前>（なければ 0）。起動のたびに呼ばれるので、何度流しても同じ結果にする。複数の文の SQL を db.exec・db.run に渡さない（Bun 1.4.2 では途中の文の実行の誤りが捨てられ、版の印だけが進む）。移行の SQL は execEach（adapters/api.ts）で 1 文ずつ流す
   schemaVersion?: number; // migrate が終えたあとの自分の表の版（既定 1。表を変えたら上げ、from で分岐する）
   fake?: (deps: Deps) => FakeSource; // 試験用の偽物（あれば共通の試験に流す）
   children?: AdapterChild[]; // 常駐の子（supervise.ts が起こす）
