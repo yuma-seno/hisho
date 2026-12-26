@@ -34,6 +34,7 @@ const chatIds = (s: string) => [...s.matchAll(/^(m\d+) \[/gm)].map((x) => x[1]);
 const taskIds = (s: string) => [...s.matchAll(/^- \[(s\d+)\]/gm)].map((x) => x[1]);
 // 案内の行（「（」で始まる）を除いた中身
 const content = (s: string) => s.split("\n").filter((l) => !l.startsWith("（")).join("");
+const joined = (pages: string[]) => pages.map((p, i) => p.split("\n").slice(1, i < pages.length - 1 ? -1 : undefined).join("\n")).join("");
 // 重ならない目印を並べた長い文（どこが欠けても分かる）。絵文字はサロゲートペアが割れないことを見る
 const long = (name: string, chars: number) => range(Math.ceil(chars / 10)).map((i) => `${name}${i}😀`).join("／");
 
@@ -97,6 +98,36 @@ describe("chat_read の返す量", () => {
     expect(pages.map(content).join("")).toContain(body);
   });
 
+  // 分けて読んだ中身を原文のままつなぐ（1 行目の位置と、最後の行の案内だけを外す）
+  test("改行を含む本文は、分けて読んでも改行が失われない", async () => {
+    const x = mk();
+    const body = long("行", 30_000).replaceAll("／", "\n");
+    x.desk.chatPost("user", { text: body });
+    const pages = await follow((offset) => x.call("chat_read", { id: "m1", offset: offset && Number(offset) }), /offset: (\d+)/);
+    expect(joined(pages)).toContain(body);
+  });
+
+  test("付け先が多いメッセージも上限内", async () => {
+    const x = mk();
+    const ids = range(3000).map(() => "t1"); // 3000 件の TODO を作る代わりに、付け先の欄を直接長くする
+    x.desk.chatPost("user", { text: "本文" });
+    x.desk.getMessage("m1")!.todos = ids;
+    expect(chatIds(await x.call("chat_read"))).toEqual(["m1"]);
+    await x.call("chat_read", { id: "m1" });
+  });
+
+  test("todo と around を一緒に使うと、after: の続きも同じ todo で全部読める", async () => {
+    const x = mk();
+    const { id } = x.desk.add("secretary", { title: "題", priority: 50, quote: "元の言葉です", link: "https://example.com/x", detail: "試験", summary: "試験" } as never).todo;
+    for (let i = 1; i <= 80; i++) x.desk.chatPost("user", { text: long(`本文${i}-`, 700), todos: i % 2 ? [id] : [] });
+    const first = await x.call("chat_read", { todo: id, around: "m21" });
+    const after = first.match(/after: (m\d+)/)![1];
+    const newer = await follow((next) => x.call("chat_read", { todo: id, after: next ?? after }), /after: (m\d+)/);
+    const got = [first, ...newer].flatMap(chatIds);
+    expect(got).toEqual(range(40).map((i) => `m${i * 2 - 1}`).slice(-got.length));
+    expect(got).toContain("m21");
+  });
+
   test("todo で絞っても上限内で、同じ todo と before: で全部読める", async () => {
     const x = mk();
     const { id } = x.desk.add("secretary", { title: "題", priority: 50, quote: "元の言葉です", link: "https://example.com/x", detail: "試験", summary: "試験" } as never).todo;
@@ -139,6 +170,24 @@ describe("task_list の返す量", () => {
     const read = pages.map(content).join("");
     expect(read).toContain(memo);
     expect(read).toContain("閉じた理由はこれ");
+  });
+
+  test("作業と TODO の題名が長くても上限内", async () => {
+    const x = mk();
+    const t = x.desk.add("secretary", { title: long("TODO題", 20_000), priority: 50, quote: "元の言葉です", link: "https://example.com/x", detail: "試験", summary: "試験" } as never).todo;
+    const id = x.desk.taskAdd({ title: long("作業題", 20_000), priority: 50, todo: t.id }).id;
+    expect(taskIds(await x.call("task_list"))).toEqual([id]);
+  });
+
+  test("閉じた理由だけで上限を超えても一覧は上限内で、改行も含めて全文を読める", async () => {
+    const x = mk();
+    const id = add(x.desk, "作業", "経過");
+    const reason = long("理由", 30_000).replaceAll("／", "\n");
+    x.desk.taskDone(id, reason);
+    expect(taskIds(await x.call("task_list", { all: true }))).toEqual([id]);
+    const pages = await follow((offset) => x.call("task_list", { id, offset: offset && Number(offset) }), /offset: (\d+)/);
+    // memo は各行を 2 字下げて出す
+    expect(joined(pages).replaceAll("\n  ", "\n")).toContain(reason);
   });
 
   test("ない id は断る", async () => {

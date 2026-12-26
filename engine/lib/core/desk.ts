@@ -808,10 +808,10 @@ export class Desk {
   todoDetailMsg(id: string) {
     return view.todoDetailMsg(this, id, (x) => this.resolveRef(x), (t) => this.closedOf(t));
   }
-  taskText(all = false) {
-    return view.taskText(this, all);
+  taskText(all = false, a?: Parameters<typeof view.taskText>[2]) {
+    return view.taskText(this, all, a);
   }
-  chatText(a: { todo?: string; before?: string; around?: string; limit?: number }) {
+  chatText(a: Parameters<typeof view.chatText>[1]) {
     return view.chatText(this, a);
   }
   chatWindow(before?: unknown, limit?: unknown) {

@@ -334,9 +334,9 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     ),
     def(
       "chat_read",
-      "チャットのメッセージを読む（古い順。1 行に ID・誰・日時・付け先・本文）。todo でその付け先（t）に付いたものだけ、before でその m より前、around でその m の前後。limit は既定 30・最大 100。",
-      { todo: z.string().optional().describe("付け先の TODO の ID（t12）"), before: z.string().optional().describe("この m の ID より前を読む"), around: z.string().optional().describe("この m の前後を読む"), limit: z.number().int().optional() },
-      (a) => desk.chatText({ todo: a.todo || undefined, before: a.before || undefined, around: a.around || undefined, limit: a.limit }),
+      "チャットのメッセージを読む（古い順。1 行に ID・誰・日時・付け先・本文）。todo でその付け先（t）に付いたものだけ、before でその m より前、after でその m より後、around でその m の前後。limit は既定 30・最大 100。1 回に返すのは 8,000 字までで、入らない分は案内の before:／after: で続きを読む。長いメッセージは中を省くので、全文は id で読む（分かれたら案内の offset: で続き）。",
+      { todo: z.string().optional().describe("付け先の TODO の ID（t12）"), before: z.string().optional().describe("この m の ID より前を読む"), after: z.string().optional().describe("この m の ID より後を読む"), around: z.string().optional().describe("この m の前後を読む"), limit: z.number().int().optional(), id: z.string().optional().describe("全文を読む m の ID（ほかの指定は使わない）"), offset: z.number().int().optional().describe("id の全文を何字目から読むか（案内の値）") },
+      (a) => desk.chatText({ todo: a.todo || undefined, before: a.before || undefined, after: a.after || undefined, around: a.around || undefined, limit: a.limit, id: a.id || undefined, offset: a.offset }),
     ),
     def(
       "todo_list",
@@ -393,7 +393,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
       { id: z.string().describe("作業の ID（s12）"), reason: z.string(reasonErr).describe("閉じるわけ（todo_done の summary に当たる。例「s99 に移した」「重複（s40）」）。移した先があればその ID を書く") },
       (a) => `済んだにした: ${desk.taskDone(a.id, a.reason).id}`,
     ),
-    def("task_list", "作業の一覧（開いているもの。優先度の高い順で、メモも出す）。all: true で直近 7 日の済んだものも出す（済んだもののメモの末尾は閉じた理由）。", { all: z.boolean().optional() }, (a) => desk.taskText(!!a.all)),
+    def("task_list", "作業の一覧（開いているもの。優先度の高い順で、メモも出す）。all: true で直近 7 日の済んだものも出す（済んだもののメモの末尾は閉じた理由）。1 回に返すのは 8,000 字までで、入らない作業は案内の from: で続きを読む。長いメモは中を省くので、全文は id で読む（分かれたら案内の offset: で続き）。", { all: z.boolean().optional(), from: z.number().int().optional().describe("何件目から読むか（案内の値）"), id: z.string().optional().describe("全文を読む作業の ID（s12）"), offset: z.number().int().optional().describe("id の全文を何字目から読むか（案内の値）") }, (a) => desk.taskText(!!a.all, { from: a.from, id: a.id || undefined, offset: a.offset })),
     def("ticket_list", "過去のチケットの一覧（読むだけ。いまの連絡はチャット）。closed: true で閉じたもの（閉じた順に直近 30 件）。", { closed: z.boolean().optional() }, (a) => desk.ticketListText(!!a.closed)),
     def("ticket_read", "過去のチケットの中身（書き込みを全部。読むだけ）。", { id: z.number().int().describe("チケットの番号（k27 なら 27）") }, (a) => {
       const t = desk.ticket(a.id);
