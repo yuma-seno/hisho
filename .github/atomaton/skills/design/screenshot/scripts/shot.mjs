@@ -92,13 +92,16 @@ function doctor(why) {
     process.exit(1);
 }
 /**
- * Characters the page draws as an empty box, because no font it can reach
- * covers them. This runs in the page, so it sees @font-face too.
+ * Letters the page draws as an empty box, because no font it can reach covers
+ * them, and the scripts they belong to. This runs in the page, so it sees @font-face too.
  *
  * Widths cannot decide it: a full-width CJK font measures a missing glyph and a
  * real one at the same 1em. Comparing rendered pixels against a private-use code
  * point that nothing covers can -- a glyph that draws identically to that one is
  * not drawn at all.
+ *
+ * Only letters are judged: a combining mark drawn on its own is not how the page
+ * draws it.
  */
 function findMissingGlyphs() {
     // An SVG document's createElement makes SVG elements, which have no 2d
@@ -131,12 +134,20 @@ function findMissingGlyphs() {
     // Each character is judged in the family of the element that draws it, not
     // in the first family the page happens to use.
     const missingSignatures = new Map();
-    const missing = [];
+    const missing = new Set();
+    const missingScripts = new Set();
     const seen = new Set();
-    let budget = 4000;
+    // The sample is capped per script, so that a page full of one script cannot
+    // use it up before another is reached. There is no cap on the text read: the
+    // renders are what cost, and this bounds them.
+    const scripts = ("Latin Greek Cyrillic Armenian Hebrew Arabic Syriac Thaana Nko Devanagari Bengali " +
+        "Gurmukhi Gujarati Oriya Tamil Telugu Kannada Malayalam Sinhala Thai Lao Tibetan Myanmar " +
+        "Georgian Hangul Ethiopic Cherokee Canadian_Aboriginal Khmer Mongolian Hiragana Katakana " +
+        "Bopomofo Han")
+        .split(" ")
+        .map((name) => [name, new RegExp(`\\p{Script_Extensions=${name}}`, "u")]);
+    const sampled = new Map();
     for (const el of [root, ...root.querySelectorAll("*")]) {
-        if (budget <= 0 || seen.size >= 64)
-            break;
         if (/^(script|style)$/i.test(el.localName))
             continue;
         let own = "";
@@ -150,19 +161,23 @@ function findMissingGlyphs() {
             continue;
         if (!missingSignatures.has(family))
             missingSignatures.set(family, signature(family, "\uE000"));
-        for (const ch of own.slice(0, budget)) {
+        for (const ch of own) {
             const key = `${family}\u0000${ch}`;
-            if (seen.has(key) || !/[\u3040-\u30ff\u3400-\u9fff]/.test(ch))
+            if (seen.has(key) || !/\p{L}/u.test(ch))
                 continue;
             seen.add(key);
-            if (signature(family, ch) === missingSignatures.get(family) && !missing.includes(ch))
-                missing.push(ch);
-            if (seen.size >= 64)
-                break;
+            const script = scripts.find(([, pattern]) => pattern.test(ch))?.[0] ?? "Other";
+            const count = sampled.get(script) ?? 0;
+            if (count >= 64)
+                continue;
+            sampled.set(script, count + 1);
+            if (signature(family, ch) === missingSignatures.get(family)) {
+                missing.add(ch);
+                missingScripts.add(script);
+            }
         }
-        budget -= own.length;
     }
-    return missing;
+    return { chars: [...missing], scripts: [...missingScripts] };
 }
 async function main() {
     const args = parseArgs(process.argv.slice(2));
@@ -199,12 +214,13 @@ async function main() {
             console.error("Do not deliver the PNG until you have confirmed the characters render -- look at it.");
             process.exitCode = 1;
         }
-        else if (missing.length) {
+        else if (missing.chars.length) {
             console.error("");
-            console.error(`warning: no font draws ${missing.slice(0, 8).join("")} — ${args.output} shows them as empty boxes.`);
+            console.error(`warning: no font draws ${missing.chars.slice(0, 8).join("")} (${missing.scripts.join(", ")}) — ${args.output} shows them as empty boxes.`);
             console.error("Install a font that covers them, or embed one with @font-face in the HTML:");
-            console.error("  Debian/Ubuntu: sudo apt-get install -y fonts-noto-cjk");
-            console.error("  macOS:         brew install --cask font-noto-sans-cjk");
+            console.error("  Debian/Ubuntu: sudo apt-get install -y fonts-noto-cjk   # Japanese, Chinese, Korean");
+            console.error("                 sudo apt-get install -y fonts-noto-core  # most other scripts");
+            console.error("  macOS:         brew install --cask font-noto-sans-cjk   # or the font-noto-sans-* cask of the script");
             console.error("Do not deliver the PNG until those characters render.");
             process.exitCode = 1;
         }
