@@ -2,7 +2,7 @@ import "./preload.ts";
 // WebSocket の見本の部品（adapters/websocket）。設定・絞り込み・extract の差し替え・ワークスペースの部品の読み込みは関数を直接呼ぶ。
 // 本物の Edge（headless。置き場所は preload の一時フォルダ）を起こすのは最後の 1 本だけ。127.0.0.1 の小さなサーバーにつなぎ、外のサイトには繋がない。
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync, rmdirSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync, rmdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadAdapterDir, mergeAdapters } from "../../lib/archive/adapters/registry.ts";
@@ -12,7 +12,7 @@ import { makeEdge, openBrowser, heldNow } from "../../lib/archive/shared/browser
 import { ensureCoreLink } from "../../lib/archive/lib/core-link.ts";
 import { partsAdaptersDir, partsCoreLink } from "../../lib/archive/lib/parts-dirs.ts";
 import { holder } from "../../lib/archive/lib/lock.ts";
-import { EDGE_LOCK } from "../../lib/archive/lib/paths.ts";
+import { EDGE_LOCK, EDGE_PID } from "../../lib/archive/lib/paths.ts";
 import { ReadError } from "../../lib/archive/lib/source.ts";
 import { buildSources, readerDeps, realClock } from "../../lib/archive/lib/sources.ts";
 import { WS_STUB_JS, wsStubJs } from "../../lib/archive/shared/browser/ws-guard.ts";
@@ -227,6 +227,7 @@ describe("本物のブラウザ", () => {
       expect(upgrades.filter((u) => u.startsWith("localhost"))).toEqual([]); // 通していないホストには、サーバーへ届いていない
       expect(upgrades.sort()).toEqual(["127.0.0.1 /chat", "127.0.0.1 /other"]);
       expect(heldNow()).toBeNull();
+      expect(existsSync(EDGE_PID)).toBe(false);
       expect(holder(EDGE_LOCK)).toBe(0);
 
       // 2 回目：差し替えを外して、通していないホストに WebSocket が作られる状況にする。核の決まりどおり失敗になり、止める印が書かれる
@@ -238,6 +239,7 @@ describe("本物のブラウザ", () => {
       expect(e.detail).toContain("WebSocket が作られた");
       expect(e.detail).toContain("localhost");
       expect(heldNow()).not.toBeNull();
+      expect(existsSync(EDGE_PID)).toBe(false);
       expect(holder(EDGE_LOCK)).toBe(0);
     } finally {
       srv.stop(true);

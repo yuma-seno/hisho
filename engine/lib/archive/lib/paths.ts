@@ -26,6 +26,7 @@ export const COLLECTOR_MARK = "collector.ts"; // 収集役の錠の印（コマ�
 export const SUPERVISOR_MARK = "supervise.ts"; // 親の錠の印（同じくdaemon/supervise.ts に当たる）
 export const SUPERVISOR_SCRIPT = "daemon/supervise.ts"; // サーバーが家の .core 越しに起こす親（プラグインの根から）
 export const EDGE_LOCK = join(DATA_DIR, "edge.lock"); // 専用プロファイルの Edge は同時に 1 つだけ
+export const EDGE_PID = join(DATA_DIR, "edge.pid");
 export const WS_HOLD_PATH = join(DATA_DIR, "ws-hold"); // WebSocket がすり抜けたとき、Edge を開くのを止めている印（lib/ws-hold.ts。あるかないかだけで判断する。解くのは ws-leak.ts release だけ）
 
 export type SourceKey = string; // 設定（settings.json）の sources のキー。利用者が決める短い英数字（例：own・cust）。読む先（取り込み口）の key になる

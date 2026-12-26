@@ -4,12 +4,13 @@ import "./preload.ts";
 // ページ・Dedicated Worker・SharedWorker・Service Worker（動き出しの 1 行目・あとからの呼び出し）・同じ出どころの iframe・別の出どころの iframe（別プロセス）から WebSocket をつなごうとする。
 // 遮断あり → サーバーが受けた upgrade は 0。仕掛けを外した対照 → 全部届く。一部を外す → すり抜けを見つけて Edge を閉じ、その回は失敗（理由に「WebSocket」）。
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { socketHostsOf } from "../../lib/archive/shared/browser/contract.ts";
 import { EdgeHeld, heldNow, newPage, openBrowser, leakDetail, resolverRules, type Session } from "../../lib/archive/shared/browser/browser.ts";
 import { clearHold, markHeld } from "../../lib/archive/shared/browser/ws-hold.ts";
 import { holder } from "../../lib/archive/lib/lock.ts";
-import { EDGE_LOCK } from "../../lib/archive/lib/paths.ts";
+import { EDGE_LOCK, EDGE_PID } from "../../lib/archive/lib/paths.ts";
 import { bad, Cdp, denyPatterns, gone, hostDenied, wsHost, wsStubJs, type Armed, type GuardTest } from "../../lib/archive/shared/browser/ws-guard.ts";
 
 // 止める印は、すり抜けた試験のあとに残る（次の openBrowser が断られる）。試験ごとに消す
@@ -119,6 +120,7 @@ const alive = (pid: number) => {
   }
 };
 const noneLeft = () => {
+  expect(existsSync(EDGE_PID)).toBe(false);
   expect(holder(EDGE_LOCK)).toBe(0);
 };
 // Edge の本体の pid が終わるまで待つ（閉じた直後は、少しかかることがある）
@@ -239,7 +241,7 @@ describe("すり抜け・守りの崩れを見つけたら、その場で Edge �
     expect(alive(pid)).toBe(true);
     armed!.leakForTest("push.example"); // ここで閉じる。sess.close() は呼ばない
     expect(await ended(pid), "Edge の本体が残っている").toBe(true);
-    for (const end = Date.now() + 10_000; Date.now() < end && holder(EDGE_LOCK); ) await Bun.sleep(50);
+    for (const end = Date.now() + 10_000; Date.now() < end && (existsSync(EDGE_PID) || holder(EDGE_LOCK)); ) await Bun.sleep(50);
     noneLeft();
     expect(sess.leakSignal.aborted).toBe(true);
     expect(heldNow()?.detail, "印の理由にホスト名").toContain("push.example");

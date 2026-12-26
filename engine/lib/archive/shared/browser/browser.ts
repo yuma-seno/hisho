@@ -12,11 +12,11 @@ import type { Subprocess } from "bun";
 import { chromium, type Browser, type BrowserContext, type CDPSession, type Page, type Route } from "playwright-core";
 // ワークスペースの部品（node_modules を持たない）は playwright-core をここから受け取る（直接 import しない）
 export { chromium };
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { acquireWait, release } from "../../lib/lock.ts";
 import { os } from "../../lib/os/index.ts";
-import { edgeExe, EDGE_LOCK, PROFILE_DIR } from "../../lib/paths.ts";
+import { edgeExe, EDGE_LOCK, EDGE_PID, PROFILE_DIR } from "../../lib/paths.ts";
 import type { EdgeBrowser } from "./contract.ts";
 import { armWebSocketGuard, denyPatterns, type Armed, type GuardState, type GuardTest } from "./ws-guard.ts";
 import { EdgeHeld, heldNow, markHeld } from "./ws-hold.ts";
@@ -116,6 +116,7 @@ function usesProfile(commandLine: string, dir: string, windows: boolean): boolea
 // pid の印には頼らない（消える・書き換わると、残った Edge を辿れない）。EDGE_LOCK を持っている間だけ呼ぶ（ほかが使っている Edge を止めない）
 function killStray() {
   for (const p of os.edgeProcesses()) if (usesProfile(p.commandLine, PROFILE_DIR, process.platform === "win32")) os.killTree(p.pid);
+  rmSync(EDGE_PID, { force: true });
 }
 
 // 閉じたばかりの Edge の子プロセスが、しばらくファイルを掴んでいることがある（EBUSY）。空くまで待って消す
@@ -178,6 +179,8 @@ export async function openBrowser(opts: { headless: boolean; lockWaitMs?: number
     await removeWhenFree(join(PROFILE_DIR, "DevToolsActivePort"), 15_000);
     // POSIX では新しいプロセスグループで起こす（止めるとき os.killTree が子ごと落とせる。engine/lib/os/proc.ts と同じ形。Windows は動きを変えない）
     proc = Bun.spawn([edgeExe(opts.edgePath), ...args], { stdout: "ignore", stderr: "ignore", detached: process.platform !== "win32" });
+    // edge.pid は表示用（hisho status の「動いているもの」。lib/app/archive-status.ts の livePids が読む）。止める相手は、これで選ばない
+    writeFileSync(EDGE_PID, String(proc.pid));
     trace?.(`spawned:${proc.pid}`);
     const port = await waitPort(PROFILE_DIR, 20_000);
     browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 20_000 });
@@ -196,6 +199,7 @@ export async function openBrowser(opts: { headless: boolean; lockWaitMs?: number
     const early = opts.wsGuardTest?.keepOpenOnLeak ? null : leakDetail(state);
     try { guard?.close(); } catch {}
     if (proc && proc.exitCode === null) os.killTree(proc.pid);
+    rmSync(EDGE_PID, { force: true });
     release(EDGE_LOCK);
     throw early ? new Error(early) : e;
   }
@@ -226,6 +230,7 @@ export async function openBrowser(opts: { headless: boolean; lockWaitMs?: number
     }
     const done = await Promise.race([edge.exited.then(() => true), Bun.sleep(10_000).then(() => false)]);
     if (!done) killNow();
+    rmSync(EDGE_PID, { force: true });
     trace?.("edge.exited");
     guard.close(); // 見張りは、Edge が終わるまで続ける（閉じる途中の作られ方も数える）
     release(EDGE_LOCK);
