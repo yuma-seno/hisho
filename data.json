@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T13:54:35.745Z",
-  "fullReadAt": "2026-12-26T13:04:08.390Z",
+  "generatedAt": "2026-12-26T14:04:26.621Z",
+  "fullReadAt": "2026-12-26T14:04:26.621Z",
   "truncated": [],
   "issues": [
     {
@@ -35,7 +35,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T13:52:57Z",
+      "updatedAt": "2026-12-26T13:54:12Z",
       "prs": []
     },
     {
@@ -176,11 +176,13 @@
           "title": "WebSocket のすり抜けで Edge を閉じた回は、失敗の理由をすり抜けにする",
           "url": "https://github.com/yuma-seno/hisho/pull/547",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "NONE",
-          "labels": [],
-          "updatedAt": "2026-12-26T13:48:45Z",
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T14:03:39Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
