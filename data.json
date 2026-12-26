@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T16:23:32.554Z",
+  "generatedAt": "2026-12-26T16:30:51.420Z",
   "fullReadAt": "2026-12-26T16:05:34.434Z",
-  "runNumber": "1173",
+  "runNumber": "1175",
   "truncated": [],
   "issues": [
     {
@@ -240,11 +240,13 @@
           "title": "Bun を 1.4.5 に上げて、子プロセスの終了に気づけず止まる不具合を避ける",
           "url": "https://github.com/yuma-seno/hisho/pull/552",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "NONE",
-          "labels": [],
-          "updatedAt": "2026-12-26T16:23:09Z",
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T16:30:46Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
