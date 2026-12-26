@@ -132,6 +132,7 @@ export function createWebsocketSource(key: string, cfgRaw: unknown, deps: Websoc
       throw new ReadError("network", `Edge を開けない（${oneLine(e)}）`);
     }
     let matched = 0, failed = 0;
+    let failure: unknown; // ここでは投げない。すり抜けで Edge を落とすと goto なども失敗するので、理由は下で選ぶ
     try {
       const page = await deps.edge.newPage(sess);
       page.on("websocket", (ws) => {
@@ -147,7 +148,6 @@ export function createWebsocketSource(key: string, cfgRaw: unknown, deps: Websoc
       try {
         await page.goto(cfg.url, { waitUntil: "load", timeout: 30_000 });
       } catch (e) {
-        if (signal.aborted) return;
         throw new ReadError("network", `ページを開けない（${bare(cfg.url)}：${oneLine(e)}）`);
       }
       // 受け取る。10 秒ごとに「進んでいる」と知らせる（固まりの見張り）。Edge が落とされたら（すり抜け）すぐ終わる
@@ -159,14 +159,16 @@ export function createWebsocketSource(key: string, cfgRaw: unknown, deps: Websoc
         deps.progress();
       }
     } catch (e) {
-      if (e instanceof ReadError) throw e;
-      if (signal.aborted) return;
-      throw new ReadError("network", oneLine(e));
+      failure = e;
     } finally {
       await sess.close().catch(() => {});
     }
     const leak = leakDetail(sess);
     if (leak) throw new ReadError("network", leak);
+    if (failure) {
+      if (signal.aborted) return;
+      throw failure instanceof ReadError ? failure : new ReadError("network", oneLine(failure));
+    }
     // 拾ったフレームがあるのに、取り出しが全部落ちた＝サイトの形が変わったか、extract が合っていない
     if (matched > 0 && failed === matched) throw new ReadError("shape", `拾ったフレーム ${matched} 件の extract が全部落ちた`);
   }
