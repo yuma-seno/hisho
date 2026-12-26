@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T13:38:31.976Z",
+  "generatedAt": "2026-12-26T13:39:40.483Z",
   "fullReadAt": "2026-12-26T13:04:08.390Z",
-  "runNumber": "1158",
+  "runNumber": "1157",
   "truncated": [],
   "issues": [
     {
@@ -41,7 +41,7 @@
           "labels": [
             "atomaton/waiting-for-person"
           ],
-          "updatedAt": "2026-12-26T13:37:25Z",
+          "updatedAt": "2026-12-26T13:39:35Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -121,14 +121,14 @@
           "number": 541,
           "title": "残った専用プロファイルの Edge を edge.pid に頼らず止める",
           "url": "https://github.com/yuma-seno/hisho/pull/541",
-          "state": "OPEN",
-          "turnState": "running",
+          "state": "MERGED",
+          "turnState": "done",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "SUCCESS",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-26T13:38:09Z",
+          "updatedAt": "2026-12-26T13:39:38Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
