@@ -1,0 +1,35 @@
+const { chromium } = require("/home/runner/work/hisho/hisho/node_modules/playwright-core");
+const fs = require("fs");
+const F = "/tmp/fdes/node_modules/@fontsource/noto-sans-jp";
+const css = [400, 700].map((w) => fs.readFileSync(`${F}/${w}.css`, "utf8").replace(/url\(\.\/files\//g, "url(/__font/")).join("") + ':root{--font:"Noto Sans JP",sans-serif!important}';
+(async () => {
+  const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome" });
+  const p = await b.newPage({ viewport: { width: 1600, height: 960 } });
+  const errs = [];
+  p.on("pageerror", (e) => errs.push(e.message));
+  await p.route("**/__font/*", (r) => r.fulfill({ body: fs.readFileSync(`${F}/files/${r.request().url().split("/").pop()}`), contentType: "font/woff2" }));
+  await p.goto("http://127.0.0.1:8791/#/flow");
+  await p.addStyleTag({ content: css }); await p.waitForTimeout(2500);
+  const shot = async (n) => { await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(1100); await p.screenshot({ path: `/tmp/fdes/${n}.png` }); console.log(n, JSON.stringify([await p.locator(".fl-pos").allInnerTexts(), await p.locator(".fl-side:visible h2").allInnerTexts(), await p.locator(".fl-box").count()])); };
+  await shot("s1-default"); console.log(errs);
+  p.on("console", (m) => m.type() === "error" && errs.push(m.text()));
+  const st = () => p.evaluate(() => ({ dis: [...document.querySelectorAll(".fl-form fieldset:disabled")].map((e) => e.dataset.key), btn: document.querySelector("[data-act=answer]")?.disabled, rest: document.querySelector(".fl-rest")?.textContent, w: document.querySelector(".fl-side").offsetWidth }));
+  await p.click('.fl-box[data-id="a2"]'); await p.waitForTimeout(600); console.log(await st()); await shot("t1-decide");
+  await p.click('[name=fl-plan][value=B]'); console.log(await st());
+  await p.selectOption('[name=fl-report]', '0129'); await p.click('[name=fl-mail][value=limit]'); console.log(await st());
+  await p.fill('[name=fl-limit]', '12/25'); console.log(await st()); await shot("t2-filled");
+  await p.click('[name=fl-plan][value=A]'); console.log(await st()); await shot("t3-planA");
+  await p.locator('.fl-video').scrollIntoViewIfNeeded(); await p.locator('video').evaluate((v) => v.play()); await p.waitForTimeout(8000);
+  console.log(await p.locator('video').evaluate((v) => ({ d: v.duration, t: v.currentTime, err: v.error?.code }))); await shot("t4-video");
+  await p.click('[data-zoom]'); await shot("t5-zoom"); await p.keyboard.press("Escape"); await p.click('.fl-tab[data-tab=flow]');
+  const g = await p.locator('.fl-grip').boundingBox(); await p.mouse.move(g.x + 4, g.y + 200); await p.mouse.down(); await p.mouse.move(1150, g.y + 200, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(500); console.log(await st()); await shot("t6-narrow");
+  await p.click('.fl-stab[data-side=links]'); await shot("t7-links");
+  await p.focus('.fl-grip'); for (let i = 0; i < 12; i++) await p.keyboard.press("ArrowLeft"); console.log(await st());
+  await p.locator('.fl-grip').dblclick(); console.log(await st());
+  await p.click('.fl-stab[data-side=info]'); await p.click('[data-act=close]'); await p.click('[data-act=openAll]'); await p.waitForTimeout(800);
+  for (const id of ["b2", "p2", "o4", "m1", "adj"]) { await p.$eval(`.fl-box[data-id="${id}"]`, (e) => e.click()); await p.waitForTimeout(500); console.log(id, await st()); if (id === "b2" || id === "p2") await shot("t8-" + id); }
+  await p.setViewportSize({ width: 1280, height: 800 }); await p.$eval(`.fl-box[data-id="a2"]`, (e) => e.click()); await shot("t9-1280");
+  await p.setViewportSize({ width: 390, height: 844 }); await shot("t10-mobile");
+  console.log(errs);
+  await b.close();
+})();
