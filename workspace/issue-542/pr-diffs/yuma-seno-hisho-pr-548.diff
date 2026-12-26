@@ -1,0 +1,398 @@
+diff --git a/docs/dev/design.md b/docs/dev/design.md
+index 2ef1f573..34fa7c52 100644
+--- a/docs/dev/design.md
++++ b/docs/dev/design.md
+@@ -189,7 +189,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
+ 
+ ## 6. 秘書の机（チャット・TODO・作業）
+ 
+-置き場所は `secretary\desk\`。机は 3 つでできている：**メッセージ**（m12。秘書とユーザーの 1 本のチャット）、**TODO**（t12。ユーザーのボールの一覧。区分は `turn` の 2 つ：無印（`turn` を持たない）／waiting＝待ち＝外の人（顧客・チームの人など）の返事・結果待ち。ユーザーのボールでない秘書の作業は TODO にせず作業 s だけに置く。**ボールが誰にあるかは区分ではなく、付いたメッセージの書き込みから出る印**（`mark`：`new`＝ユーザーの書き込みがまだない／`answered`＝ユーザーが書いたあとに秘書が書いた／`owed`＝最後がユーザーの書き込み。既読や、TODO を開いたことでは変わらない。`desk-types.ts` の `markOf`）、**作業**（s3。秘書自身の手元のやること。優先度 `priority` を必ず持つ（TODO と同じ 0〜100 の整数・書き込みで確かめる。同じなら入れた順）。TODO に 0〜1 件ひも付き、1 つの TODO に何件でも付く。現状メモ `memo` を上書きで持つ）。メッセージには付け先（t）が付く（多対多。付けるのは秘書だけ。`chat_post` の `todos`・`chat_tag`）。`chat_tag` は、1 通の置き換えと、`id`〜`to` の範囲の全部に今付いている付け先を消さずに足す（範囲にないメッセージがあれば、1 通も書かずに断る）の 2 かた。作業 s は付け先にできない：s の ID は、在るかを問わず断り（`作業 s はメッセージに付けられない…`。何も保存しない）、ユーザーの送信の送り元（`chatSend` の `todo`）が s でも同じに断る（作業の詳細には書く欄がない）。移した古い t は、移った先の作業が開いた t に結んであればその t を、なければ「付け先なしで書く」と示して断る。前の版が付けた s は、読み込むときに外す（`chat.jsonl` の行は書き換えない）ので、画面にも `chat_read` にも出ない。`chat_read` の `todo` も s は断る。ない付け先の文は、t は「TODO がない」で始める（画面の `NO_TODO_RE` が見て、詳細の欄から送った先に送れないときの戻し先（チャットの書く欄）を決める。「付け先（todos）がない」は秘書の `chat_post` が `todos` を付けないときの断り）。作業 s の画面向けの出し方：`todoDetail` は s の ID も受け（works はその s、messages は空で `changes.jsonl` は読まず、手元の記録の枠も使わない）、`snapshot.todoChat` は TODO の分だけ。終わり方は閉じる（済んだ）だけで、消す道具はない。理由は、TODO は done の記録の summary・detail（`todo_list` の id で最後の分を出す）、作業は `task_done` の reason（memo の末尾に足す）。作業は戻せない。ユーザーが書けるのはメッセージと、TODO の詳細の「済んだにする」と、優先度の選び直しだけ（済んだ TODO の詳細には「戻す」。送る操作は `todoReopen`）。優先度は画面の札から選ぶ（`todoPriority`＝TODO の ID と 0〜100 の値。0〜100 の検査は机がし、済んだ TODO は断る。変化の記録を 1 件残し、秘書には知らせるだけ）。メッセージは、TODO の詳細の書く欄からも書ける（`chatSend` の `todo`＝付け先の ID（t）。付くのはその付け先で、チャットにも同じメッセージとして出る。付け先がなければ断る。机は送り元を別の欄 `quoteTodo`（その ID。付け先 `todos` にも同じものを入れる）に 1 度だけ書き、`chat_tag` では変えない。画面の吹き出しの上の枠は `quoteTodo` だけで決める。秘書の道具からは付けられず、前のメッセージにはない）。ユーザーは秘書のメッセージも自分のメッセージも引用して送れる（`chatSend` の `replyTo`＝元の m の ID。元がないときは断り、何も保存しない。付け先は、詳細の欄の付け先があればそれ、なければ元と同じ付け先（t）を写す（済み・古い版で消えたものも）。メッセージに `replyTo` を残し、秘書への知らせは「本文・空行・`ID:m112`・`Quote: m111`…」の形（下の「秘書へ届く形」）、`chat_read` の行も本文の前に「（m111 を引用）」が付く（「m111 へ：」のような前置きは、秘書が真似して書いてしまうので使わない）。詳細の欄から引用はできないが、引用つきのメッセージの頭は出る）。前の版が付けた `quote` は別の意味の欄で、読んでも使わない。
++置き場所は `secretary\desk\`。机は 3 つでできている：**メッセージ**（m12。秘書とユーザーの 1 本のチャット）、**TODO**（t12。ユーザーのボールの一覧。区分は `turn` の 2 つ：無印（`turn` を持たない）／waiting＝待ち＝外の人（顧客・チームの人など）の返事・結果待ち。ユーザーのボールでない秘書の作業は TODO にせず作業 s だけに置く。**ボールが誰にあるかは区分ではなく、付いたメッセージの書き込みから出る印**（`mark`：`new`＝ユーザーの書き込みがまだない／`answered`＝ユーザーが書いたあとに秘書が書いた／`owed`＝最後がユーザーの書き込み。既読や、TODO を開いたことでは変わらない。`desk-types.ts` の `markOf`）、**作業**（s3。秘書自身の手元のやること。優先度 `priority` を必ず持つ（TODO と同じ 0〜100 の整数・書き込みで確かめる。同じなら入れた順）。TODO に 0〜1 件ひも付き、1 つの TODO に何件でも付く。現状メモ `memo` を上書きで持つ）。メッセージには付け先（t）が付く（多対多。付けるのは秘書だけ。`chat_post` の `todos`・`chat_tag`）。`chat_tag` は、1 通の置き換えと、`id`〜`to` の範囲の全部に今付いている付け先を消さずに足す（範囲にないメッセージがあれば、1 通も書かずに断る）の 2 かた。作業 s は付け先にできない：s の ID は、在るかを問わず断り（`作業 s はメッセージに付けられない…`。何も保存しない）、ユーザーの送信の送り元（`chatSend` の `todo`）が s でも同じに断る（作業の詳細には書く欄がない）。移した古い t は、移った先の作業が開いた t に結んであればその t を、なければ「付け先なしで書く」と示して断る。前の版が付けた s は、読み込むときに外す（`chat.jsonl` の行は書き換えない）ので、画面にも `chat_read` にも出ない。`chat_read` の `todo` も s は断る。`chat_read` と `task_list` が 1 回に返すのは、見出し・案内を含めて 8,000 字まで（返り値は会話に残り、大きいと compaction が早まる）。入らない分は `before`／`after`（`task_list` は `from`）で続きを読み、中を省いた 1 件は `id` と `offset` で全文を読む（`desk-view.ts`）。ない付け先の文は、t は「TODO がない」で始める（画面の `NO_TODO_RE` が見て、詳細の欄から送った先に送れないときの戻し先（チャットの書く欄）を決める。「付け先（todos）がない」は秘書の `chat_post` が `todos` を付けないときの断り）。作業 s の画面向けの出し方：`todoDetail` は s の ID も受け（works はその s、messages は空で `changes.jsonl` は読まず、手元の記録の枠も使わない）、`snapshot.todoChat` は TODO の分だけ。終わり方は閉じる（済んだ）だけで、消す道具はない。理由は、TODO は done の記録の summary・detail（`todo_list` の id で最後の分を出す）、作業は `task_done` の reason（memo の末尾に足す）。作業は戻せない。ユーザーが書けるのはメッセージと、TODO の詳細の「済んだにする」と、優先度の選び直しだけ（済んだ TODO の詳細には「戻す」。送る操作は `todoReopen`）。優先度は画面の札から選ぶ（`todoPriority`＝TODO の ID と 0〜100 の値。0〜100 の検査は机がし、済んだ TODO は断る。変化の記録を 1 件残し、秘書には知らせるだけ）。メッセージは、TODO の詳細の書く欄からも書ける（`chatSend` の `todo`＝付け先の ID（t）。付くのはその付け先で、チャットにも同じメッセージとして出る。付け先がなければ断る。机は送り元を別の欄 `quoteTodo`（その ID。付け先 `todos` にも同じものを入れる）に 1 度だけ書き、`chat_tag` では変えない。画面の吹き出しの上の枠は `quoteTodo` だけで決める。秘書の道具からは付けられず、前のメッセージにはない）。ユーザーは秘書のメッセージも自分のメッセージも引用して送れる（`chatSend` の `replyTo`＝元の m の ID。元がないときは断り、何も保存しない。付け先は、詳細の欄の付け先があればそれ、なければ元と同じ付け先（t）を写す（済み・古い版で消えたものも）。メッセージに `replyTo` を残し、秘書への知らせは「本文・空行・`ID:m112`・`Quote: m111`…」の形（下の「秘書へ届く形」）、`chat_read` の行も本文の前に「（m111 を引用）」が付く（「m111 へ：」のような前置きは、秘書が真似して書いてしまうので使わない）。詳細の欄から引用はできないが、引用つきのメッセージの頭は出る）。前の版が付けた `quote` は別の意味の欄で、読んでも使わない。
+ 
+ **秘書へ届く形**（`core/chat-notice.ts`）：本文、空行、`ID:m156`、そのあとにあるときだけの行（引用 `Quote: m111`・付け先 `To-dos: t12`（`quoteTodo` と `todos` を合わせる）・本文に出る t・s の番号 `t12: 題名（印：実施中・期限 11/26）` を 1 行ずつ。s は区分がないので題名と状態）、最後に「通常のレスポンスはユーザーに届かない」旨と、返事の書き方と、メモ係に送ること `Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.。「サーバーが添えた」の見出しは付けない。
+ 
+diff --git a/engine/lib/core/desk-view.ts b/engine/lib/core/desk-view.ts
+index 2e996704..7fcb01ac 100644
+--- a/engine/lib/core/desk-view.ts
++++ b/engine/lib/core/desk-view.ts
+@@ -108,23 +108,82 @@ export function todoDetail(d: DeskState, id: string, closed?: Change) {
+   return `- [${t.id}] **${t.title}**（${meta}）${why}${quote}\n\n${t.body?.replace(/\r/g, "").trim() || "（本文なし）"}`;
+ }
+ 
+-// 作業の一覧（道具の task_list）。開いているもの（all で、7 日以内に済んだものも）。メモは全部出す（済んだものは末尾が閉じた理由）
+-export function taskText(d: DeskState, all = false) {
+-  const cut = Date.now() - DONE_SHOW_DAYS * 86400_000;
+-  const open = d.works.filter((w) => !w.doneAt).sort(byWorkPriority); // 優先度の順（同じなら足した順）
+-  const done = all ? d.works.filter((w) => w.doneAt && keepDone(w.doneAt, cut)).sort((a, b) => b.doneAt!.localeCompare(a.doneAt!)) : [];
++// task_list・chat_read が 1 回に返す量（#542。大きい返り値がそのまま秘書の会話に残り、compaction を早める）。
++// 見出し・案内を含めて READ_MAX 字まで。ROOM は中身の分で、残りは見出し・案内の分。
++// 一覧の 1 件は、題名や付け先の数まで含めた全体を切る（どの欄が長くても上限を超えないように）。全文は id と offset で読む
++const READ_MAX = 8000;
++const ROOM = READ_MAX - 300;
++
++// サロゲートペアの間では切らない
++const cutAt = (s: string, i: number) => (/[\udc00-\udfff]/.test(s.charAt(i)) ? i - 1 : i);
++
++// 先頭と末尾を残して中を省く（末尾も残すのは、済んだ作業の閉じた理由が memo の末尾に付くため）
++function clip(s: string, head: number, tail: number, id: string) {
++  if (s.length <= head + tail) return s;
++  const a = cutAt(s, head);
++  const b = cutAt(s, s.length - tail);
++  return `${s.slice(0, a)}\n…（中略 ${b - a} 字。全文は id: "${id}" で読む）…\n${s.slice(b)}`;
++}
++
++// 1 件の全文を offset 字目から。分けたときは 1 行目が位置、続きがあれば最後の行が案内で、その間は原文のまま
++function readPart(full: string, id: string, offset = 0) {
++  const start = Math.max(Math.floor(offset) || 0, 0);
++  if (!start && full.length <= ROOM) return full;
++  if (start >= full.length) return `（ここより先はない。全 ${full.length} 字）`;
++  const end = start + ROOM < full.length ? cutAt(full, start + ROOM) : full.length;
++  const next = end < full.length ? `\n（続きがある。id: "${id}", offset: ${end} で読む）` : "";
++  return `（${id} の ${start + 1}〜${end} 字目／全 ${full.length} 字）\n${full.slice(start, end)}${next}`;
++}
++
++// texts[at] を必ず入れ、lo 以上 hi 未満の範囲で前後へ、ROOM に入る分だけ広げる。返すのは [始め, 終わりの次]
++function fit(texts: string[], at: number, lo: number, hi: number): [number, number] {
++  let a = at;
++  let b = at + 1;
++  let used = texts[at].length;
++  for (let grew = true; grew; ) {
++    grew = false;
++    if (a > lo && used + texts[a - 1].length + 1 <= ROOM) (used += texts[--a].length + 1), (grew = true);
++    if (b < hi && used + texts[b].length + 1 <= ROOM) (used += texts[b++].length + 1), (grew = true);
++  }
++  return [a, b];
++}
++
++// 作業の一覧（道具の task_list）。開いているもの（all で、7 日以内に済んだものも）を from 件目から、入る分だけ。長いメモは中を省く（済んだものは末尾が閉じた理由）。id はその 1 件の全文
++export function taskText(d: DeskState, all = false, a: { from?: number; id?: string; offset?: number } = {}) {
+   const line = (w: Work) => {
+     const t = w.todo ? d.todos.find((x) => x.id === w.todo) : undefined;
+     const meta = [priorityText(w), w.due ? `期限：${w.due}` : "", w.todo ? `TODO ${w.todo}${t ? `「${t.title}」${t.doneAt ? "（済）" : ""}` : "（もう TODO にない）"}` : "", w.oldTodo ? `元 ${w.oldTodo}` : "", `更新 ${fmt(w.updatedAt)}`, w.doneAt ? `済 ${fmt(w.doneAt)}` : ""].filter(Boolean).join("・");
+     return `- [${w.id}] **${w.title}**（${meta}）${w.memo ? `\n${w.memo.replace(/\r/g, "").trim().replace(/^/gm, "  ")}` : ""}`;
+   };
+-  const lines = [`## 開いている作業（${open.length}）`, ...open.map(line)];
+-  if (all) lines.push("", `## 済んだ（直近 ${DONE_SHOW_DAYS} 日・${done.length}）`, ...done.map(line));
+-  return lines.join("\n");
++  if (a.id) {
++    const w = d.works.find((x) => x.id === a.id);
++    if (!w) throw new Error(`作業がない: ${JSON.stringify(a.id)}（s12 の形）`);
++    return readPart(line(w), w.id, a.offset);
++  }
++  const cut = Date.now() - DONE_SHOW_DAYS * 86400_000;
++  const open = d.works.filter((w) => !w.doneAt).sort(byWorkPriority); // 優先度の順（同じなら足した順）
++  const done = all ? d.works.filter((w) => w.doneAt && keepDone(w.doneAt, cut)).sort((a, b) => b.doneAt!.localeCompare(a.doneAt!)) : [];
++  const texts = [...open, ...done].map((w) => clip(line(w), 500, 500, w.id));
++  const start = Math.max(Math.floor(a.from ?? 1) || 1, 1) - 1;
++  const end = start < texts.length ? fit(texts, start, start, texts.length)[1] : start;
++  const lines: string[] = [];
++  if (start < open.length || !start) lines.push(`## 開いている作業（${open.length}）`, ...texts.slice(start, Math.min(end, open.length)));
++  if (all && end >= open.length) lines.push("", `## 済んだ（直近 ${DONE_SHOW_DAYS} 日・${done.length}）`, ...texts.slice(Math.max(start, open.length), end));
++  if (start && start >= texts.length) lines.push(`（${start + 1} 件目はない。全 ${texts.length} 件）`);
++  else if (end < texts.length) lines.push(`（続きがある。全 ${texts.length} 件のうち ${start + 1}〜${end} 件目。from: ${end + 1} で続きを読む${all ? "（all: true も渡す）" : ""}）`);
++  return lines.join("\n").trim();
+ }
+ 
+-// チャットの読み取り（道具の chat_read）。1 行は `m12 [ユーザー] 11/24 08:10 → t5,t9  本文`。todo＝その付け先（t）が付いたもの、before＝その m より前、around＝その m の前後。古い順
+-export function chatText(d: DeskState, a: { todo?: string; before?: string; around?: string; limit?: number }) {
++// チャットの読み取り（道具の chat_read）。1 行は `m12 [ユーザー] 11/24 08:10 → t5,t9  本文`。todo＝その付け先（t）が付いたもの、before＝その m より前、after＝その m より後、around＝その m の前後。古い順。
++// limit 件のうち入る分だけ返す（指定なしと before は新しい方、after は古い方、around はその 1 通に近い方を残す）。長い本文は中を省き、id はその 1 通の全文
++export function chatText(d: DeskState, a: { todo?: string; before?: string; after?: string; around?: string; limit?: number; id?: string; offset?: number }) {
++  const line = (m: Message) => `${m.id} [${m.by === "user" ? "ユーザー" : "秘書"}] ${fmt(m.ts)}${m.todos.length ? ` → ${m.todos.join(",")}` : ""}${m.urgent ? " 急ぎ" : ""}  ${m.replyTo ? `（${m.replyTo} を引用）` : ""}${m.text}`;
++  const known = (name: string, id: string) => {
++    const m = d.messages.find((x) => x.id === id);
++    if (!m) throw new Error(`${name} のメッセージがない: ${JSON.stringify(id)}（m12 の形）`);
++    return m;
++  };
++  if (a.id) return readPart(line(known("id", a.id)), a.id, a.offset);
+   const limit = Math.min(Math.max(Math.floor(a.limit ?? 30) || 30, 1), 100);
+   let list = d.messages;
+   if (a.todo) {
+@@ -133,22 +192,32 @@ export function chatText(d: DeskState, a: { todo?: string; before?: string; arou
+     if (!d.todos.some((t) => t.id === a.todo) && !d.messages.some((m) => m.todos.includes(a.todo!))) throw new Error(noTodo(a.todo));
+     list = list.filter((m) => m.todos.includes(a.todo!));
+   }
++  // [from, to) が読みたい範囲、at はその中で必ず残す 1 通
+   let from: number;
+   let to: number;
++  let at: number;
+   if (a.around) {
+-    const i = list.findIndex((m) => m.id === a.around);
+-    if (i < 0) throw new Error(`around のメッセージがない${a.todo ? `（${a.todo} に付いたものの中に）` : ""}: ${JSON.stringify(a.around)}（m12 の形）`);
+-    from = Math.max(0, i - Math.floor(limit / 2));
++    at = list.findIndex((m) => m.id === a.around);
++    if (at < 0) throw new Error(`around のメッセージがない${a.todo ? `（${a.todo} に付いたものの中に）` : ""}: ${JSON.stringify(a.around)}（m12 の形）`);
++    from = Math.max(0, at - Math.floor(limit / 2));
++    to = Math.min(list.length, from + limit);
++  } else if (a.after) {
++    known("after", a.after);
++    at = from = list.filter((m) => mNum(m.id) <= mNum(a.after!)).length;
+     to = Math.min(list.length, from + limit);
+   } else {
+-    if (a.before && !d.messages.some((m) => m.id === a.before)) throw new Error(`before のメッセージがない: ${JSON.stringify(a.before)}（m12 の形）`);
++    if (a.before) known("before", a.before);
+     to = a.before ? list.filter((m) => mNum(m.id) < mNum(a.before!)).length : list.length;
+     from = Math.max(0, to - limit);
++    at = to - 1;
+   }
+-  const part = list.slice(from, to);
+-  if (!part.length) return "（該当するメッセージはない）";
+-  const lines = part.map((m) => `${m.id} [${m.by === "user" ? "ユーザー" : "秘書"}] ${fmt(m.ts)}${m.todos.length ? ` → ${m.todos.join(",")}` : ""}${m.urgent ? " 急ぎ" : ""}  ${m.replyTo ? `（${m.replyTo} を引用）` : ""}${m.text}`);
+-  if (from > 0) lines.unshift(`（これより古いものがある。before: ${part[0].id} で続きを読む）`);
++  if (from >= to) return "（該当するメッセージはない）";
++  const texts = list.slice(from, to).map((m) => clip(line(m), 1200, 300, m.id));
++  const [i, j] = fit(texts, at - from, 0, texts.length);
++  const lines = texts.slice(i, j);
++  const same = a.todo ? "（todo も同じに渡す）" : "";
++  if ((a.around || !a.after) && from + i > 0) lines.unshift(`（これより古いものがある。before: ${list[from + i].id} で続きを読む${same}）`);
++  if ((a.around || a.after) && from + j < list.length) lines.push(`（これより新しいものがある。after: ${list[from + j - 1].id} で続きを読む${same}）`);
+   return lines.join("\n");
+ }
+ 
+diff --git a/engine/lib/core/desk.ts b/engine/lib/core/desk.ts
+index 39df1637..bae51269 100644
+--- a/engine/lib/core/desk.ts
++++ b/engine/lib/core/desk.ts
+@@ -808,10 +808,10 @@ export class Desk {
+   todoDetailMsg(id: string) {
+     return view.todoDetailMsg(this, id, (x) => this.resolveRef(x), (t) => this.closedOf(t));
+   }
+-  taskText(all = false) {
+-    return view.taskText(this, all);
++  taskText(all = false, a?: Parameters<typeof view.taskText>[2]) {
++    return view.taskText(this, all, a);
+   }
+-  chatText(a: { todo?: string; before?: string; around?: string; limit?: number }) {
++  chatText(a: Parameters<typeof view.chatText>[1]) {
+     return view.chatText(this, a);
+   }
+   chatWindow(before?: unknown, limit?: unknown) {
+diff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts
+index 559b727b..85290851 100644
+--- a/engine/lib/core/tools.ts
++++ b/engine/lib/core/tools.ts
+@@ -334,9 +334,9 @@ function deskTools(ctx: ToolContext): ToolDef[] {
+     ),
+     def(
+       "chat_read",
+-      "チャットのメッセージを読む（古い順。1 行に ID・誰・日時・付け先・本文）。todo でその付け先（t）に付いたものだけ、before でその m より前、around でその m の前後。limit は既定 30・最大 100。",
+-      { todo: z.string().optional().describe("付け先の TODO の ID（t12）"), before: z.string().optional().describe("この m の ID より前を読む"), around: z.string().optional().describe("この m の前後を読む"), limit: z.number().int().optional() },
+-      (a) => desk.chatText({ todo: a.todo || undefined, before: a.before || undefined, around: a.around || undefined, limit: a.limit }),
++      "チャットのメッセージを読む（古い順。1 行に ID・誰・日時・付け先・本文）。todo でその付け先（t）に付いたものだけ、before でその m より前、after でその m より後、around でその m の前後。limit は既定 30・最大 100。1 回に返すのは 8,000 字までで、入らない分は案内の before:／after: で続きを読む。長いメッセージは中を省くので、全文は id で読む（分かれたら案内の offset: で続き）。",
++      { todo: z.string().optional().describe("付け先の TODO の ID（t12）"), before: z.string().optional().describe("この m の ID より前を読む"), after: z.string().optional().describe("この m の ID より後を読む"), around: z.string().optional().describe("この m の前後を読む"), limit: z.number().int().optional(), id: z.string().optional().describe("全文を読む m の ID（ほかの指定は使わない）"), offset: z.number().int().optional().describe("id の全文を何字目から読むか（案内の値）") },
++      (a) => desk.chatText({ todo: a.todo || undefined, before: a.before || undefined, after: a.after || undefined, around: a.around || undefined, limit: a.limit, id: a.id || undefined, offset: a.offset }),
+     ),
+     def(
+       "todo_list",
+@@ -393,7 +393,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
+       { id: z.string().describe("作業の ID（s12）"), reason: z.string(reasonErr).describe("閉じるわけ（todo_done の summary に当たる。例「s99 に移した」「重複（s40）」）。移した先があればその ID を書く") },
+       (a) => `済んだにした: ${desk.taskDone(a.id, a.reason).id}`,
+     ),
+-    def("task_list", "作業の一覧（開いているもの。優先度の高い順で、メモも出す）。all: true で直近 7 日の済んだものも出す（済んだもののメモの末尾は閉じた理由）。", { all: z.boolean().optional() }, (a) => desk.taskText(!!a.all)),
++    def("task_list", "作業の一覧（開いているもの。優先度の高い順で、メモも出す）。all: true で直近 7 日の済んだものも出す（済んだもののメモの末尾は閉じた理由）。1 回に返すのは 8,000 字までで、入らない作業は案内の from: で続きを読む。長いメモは中を省くので、全文は id で読む（分かれたら案内の offset: で続き）。", { all: z.boolean().optional(), from: z.number().int().optional().describe("何件目から読むか（案内の値）"), id: z.string().optional().describe("全文を読む作業の ID（s12）"), offset: z.number().int().optional().describe("id の全文を何字目から読むか（案内の値）") }, (a) => desk.taskText(!!a.all, { from: a.from, id: a.id || undefined, offset: a.offset })),
+     def("ticket_list", "過去のチケットの一覧（読むだけ。いまの連絡はチャット）。closed: true で閉じたもの（閉じた順に直近 30 件）。", { closed: z.boolean().optional() }, (a) => desk.ticketListText(!!a.closed)),
+     def("ticket_read", "過去のチケットの中身（書き込みを全部。読むだけ）。", { id: z.number().int().describe("チケットの番号（k27 なら 27）") }, (a) => {
+       const t = desk.ticket(a.id);
+diff --git a/engine/test/desk-read-limit.test.ts b/engine/test/desk-read-limit.test.ts
+new file mode 100644
+index 00000000..105df975
+--- /dev/null
++++ b/engine/test/desk-read-limit.test.ts
+@@ -0,0 +1,197 @@
++// chat_read・task_list が 1 回に返す量の上限（#542）。秘書が呼ぶ道具の形（core/tools.ts）で確かめる。
++import { afterAll, describe, expect, test } from "bun:test";
++import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { fileDeskStore } from "../lib/adapters/files/desk-store.ts";
++import { Desk } from "../lib/core/desk.ts";
++import { toolsFor } from "../lib/core/tools.ts";
++
++const MAX = 8000; // 見出し・続きの案内を含めた、1 回の返り値の上限（字）
++
++const root = mkdtempSync(join(tmpdir(), "aw-read-limit-test-"));
++afterAll(() => rmSync(root, { recursive: true, force: true }));
++let n = 0;
++
++function mk() {
++  const dir = join(root, `d${n++}`);
++  mkdirSync(dir, { recursive: true });
++  const desk = new Desk(fileDeskStore(dir), () => {});
++  // 読むだけの道具は机しか使わないので、ほかの口は渡さない
++  const tools = Object.fromEntries(toolsFor({ self: { agent: "secretary" }, desk, archive: { available: () => false } } as never, true).map((t) => [t.name, t]));
++  // 返り値の上限は、どの呼び出しでも守る
++  const call = async (name: "chat_read" | "task_list", args: Record<string, unknown> = {}) => {
++    const r = await tools[name].handle(args);
++    expect(r.isError).toBeFalsy();
++    expect(r.text.length).toBeLessThanOrEqual(MAX);
++    return r.text;
++  };
++  return { desk, tools, call };
++}
++
++const range = (k: number) => Array.from({ length: k }, (_, i) => i + 1);
++const chatIds = (s: string) => [...s.matchAll(/^(m\d+) \[/gm)].map((x) => x[1]);
++const taskIds = (s: string) => [...s.matchAll(/^- \[(s\d+)\]/gm)].map((x) => x[1]);
++// 案内の行（「（」で始まる）を除いた中身
++const content = (s: string) => s.split("\n").filter((l) => !l.startsWith("（")).join("");
++const joined = (pages: string[]) => pages.map((p, i) => p.split("\n").slice(1, i < pages.length - 1 ? -1 : undefined).join("\n")).join("");
++// 重ならない目印を並べた長い文（どこが欠けても分かる）。絵文字はサロゲートペアが割れないことを見る
++const long = (name: string, chars: number) => range(Math.ceil(chars / 10)).map((i) => `${name}${i}😀`).join("／");
++
++// 案内の続き（before:／after:／from:／offset:）がなくなるまで読む
++async function follow(read: (next?: string) => Promise<string>, notice: RegExp) {
++  const pages: string[] = [];
++  let next: string | undefined;
++  do {
++    const page = await read(next);
++    pages.push(page);
++    next = page.match(notice)?.[1];
++    expect(pages.length).toBeLessThan(500);
++  } while (next);
++  return pages;
++}
++
++describe("chat_read の返す量", () => {
++  const many = (k: number, chars = 700) => {
++    const x = mk();
++    for (let i = 1; i <= k; i++) x.desk.chatPost("user", { text: long(`本文${i}-`, chars) });
++    return x;
++  };
++  const all = (k: number) => range(k).map((i) => `m${i}`);
++
++  test("指定なしは新しい方を残し、before: をたどると抜けも重なりもなく全部読める（limit を大きくしても上限は同じ）", async () => {
++    const { call } = many(60);
++    for (const limit of [undefined, 100]) {
++      const pages = await follow((before) => call("chat_read", { before, limit }), /before: (m\d+)/);
++      expect(pages.length).toBeGreaterThan(1);
++      expect(chatIds(pages[0]).at(-1)).toBe("m60");
++      expect(pages.reverse().flatMap(chatIds)).toEqual(all(60));
++    }
++  });
++
++  test("around は指定した 1 通を残し、before: と after: で前後を全部読める", async () => {
++    const { call } = many(60);
++    for (const limit of [undefined, 3, 100]) {
++      const first = await call("chat_read", { around: "m30", limit });
++      expect(chatIds(first)).toContain("m30");
++      const older = await follow((before) => call("chat_read", { before: before ?? chatIds(first)[0], limit: 100 }), /before: (m\d+)/);
++      const after = first.match(/after: (m\d+)/)![1];
++      expect(after).toBe(chatIds(first).at(-1)!);
++      const newer = await follow((next) => call("chat_read", { after: next ?? after, limit }), /after: (m\d+)/);
++      expect([...older.reverse(), first, ...newer].flatMap(chatIds)).toEqual(all(60));
++    }
++  });
++
++  test("長い本文は切って知らせ、id と offset で全文を読める", async () => {
++    const x = mk();
++    const body = long("長文", 30_000);
++    x.desk.chatPost("user", { text: body });
++    x.desk.chatPost("user", { text: "次" });
++    const list = await x.call("chat_read");
++    expect(chatIds(list)).toEqual(["m1", "m2"]);
++    expect(list).not.toContain(body);
++    expect(list).toContain('id: "m1"');
++    expect(chatIds(await x.call("chat_read", { around: "m1" }))).toContain("m1");
++    const pages = await follow((offset) => x.call("chat_read", { id: "m1", offset: offset && Number(offset) }), /offset: (\d+)/);
++    expect(pages.length).toBeGreaterThan(3);
++    for (const p of pages) expect(p.isWellFormed()).toBe(true);
++    expect(pages.map(content).join("")).toContain(body);
++  });
++
++  // 分けて読んだ中身を原文のままつなぐ（1 行目の位置と、最後の行の案内だけを外す）
++  test("改行を含む本文は、分けて読んでも改行が失われない", async () => {
++    const x = mk();
++    const body = long("行", 30_000).replaceAll("／", "\n");
++    x.desk.chatPost("user", { text: body });
++    const pages = await follow((offset) => x.call("chat_read", { id: "m1", offset: offset && Number(offset) }), /offset: (\d+)/);
++    expect(joined(pages)).toContain(body);
++  });
++
++  test("付け先が多いメッセージも上限内", async () => {
++    const x = mk();
++    const ids = range(3000).map(() => "t1"); // 3000 件の TODO を作る代わりに、付け先の欄を直接長くする
++    x.desk.chatPost("user", { text: "本文" });
++    x.desk.getMessage("m1")!.todos = ids;
++    expect(chatIds(await x.call("chat_read"))).toEqual(["m1"]);
++    await x.call("chat_read", { id: "m1" });
++  });
++
++  test("todo と around を一緒に使うと、after: の続きも同じ todo で全部読める", async () => {
++    const x = mk();
++    const { id } = x.desk.add("secretary", { title: "題", priority: 50, quote: "元の言葉です", link: "https://example.com/x", detail: "試験", summary: "試験" } as never).todo;
++    for (let i = 1; i <= 80; i++) x.desk.chatPost("user", { text: long(`本文${i}-`, 700), todos: i % 2 ? [id] : [] });
++    const first = await x.call("chat_read", { todo: id, around: "m21" });
++    const after = first.match(/after: (m\d+)/)![1];
++    const newer = await follow((next) => x.call("chat_read", { todo: id, after: next ?? after }), /after: (m\d+)/);
++    const got = [first, ...newer].flatMap(chatIds);
++    expect(got).toEqual(range(40).map((i) => `m${i * 2 - 1}`).slice(-got.length));
++    expect(got).toContain("m21");
++  });
++
++  test("todo で絞っても上限内で、同じ todo と before: で全部読める", async () => {
++    const x = mk();
++    const { id } = x.desk.add("secretary", { title: "題", priority: 50, quote: "元の言葉です", link: "https://example.com/x", detail: "試験", summary: "試験" } as never).todo;
++    for (let i = 1; i <= 80; i++) x.desk.chatPost("user", { text: long(`本文${i}-`, 700), todos: i % 2 ? [id] : [] });
++    const pages = await follow((before) => x.call("chat_read", { todo: id, before }), /before: (m\d+)/);
++    expect(pages.reverse().flatMap(chatIds)).toEqual(range(40).map((i) => `m${i * 2 - 1}`));
++  });
++
++  test("ない id は断る", async () => {
++    const { tools } = many(1);
++    for (const args of [{ id: "m9" }, { after: "m9" }]) expect((await tools.chat_read.handle(args)).isError).toBe(true);
++  });
++});
++
++describe("task_list の返す量", () => {
++  const add = (desk: Desk, title: string, memo: string) => desk.taskAdd({ title, priority: 50, memo }).id;
++
++  test("件数が多ければ、from: をたどると抜けも重なりもなく全部読める（all の済んだ作業も）", async () => {
++    const x = mk();
++    const ids = range(60).map((i) => add(x.desk, `作業${i}`, long(`メモ${i}-`, 500)));
++    for (const id of ids.slice(40)) x.desk.taskDone(id, "終わり");
++    for (const [all, want] of [[false, ids.slice(0, 40)], [true, ids]] as const) {
++      const pages = await follow((from) => x.call("task_list", { all, from: from && Number(from) }), /from: (\d+)/);
++      expect(pages.length).toBeGreaterThan(1);
++      expect(pages.flatMap(taskIds).sort()).toEqual([...want].sort());
++    }
++  });
++
++  test("長い memo は切っても末尾の閉じた理由が残り、id と offset で全文を読める", async () => {
++    const x = mk();
++    const memo = long("経過", 30_000);
++    const id = add(x.desk, "長い作業", memo);
++    x.desk.taskDone(id, "閉じた理由はこれ");
++    const list = await x.call("task_list", { all: true });
++    expect(list).not.toContain(memo);
++    expect(list).toContain("閉じた理由はこれ");
++    expect(list).toContain(`id: "${id}"`);
++    const pages = await follow((offset) => x.call("task_list", { id, offset: offset && Number(offset) }), /offset: (\d+)/);
++    for (const p of pages) expect(p.isWellFormed()).toBe(true);
++    const read = pages.map(content).join("");
++    expect(read).toContain(memo);
++    expect(read).toContain("閉じた理由はこれ");
++  });
++
++  test("作業と TODO の題名が長くても上限内", async () => {
++    const x = mk();
++    const t = x.desk.add("secretary", { title: long("TODO題", 20_000), priority: 50, quote: "元の言葉です", link: "https://example.com/x", detail: "試験", summary: "試験" } as never).todo;
++    const id = x.desk.taskAdd({ title: long("作業題", 20_000), priority: 50, todo: t.id }).id;
++    expect(taskIds(await x.call("task_list"))).toEqual([id]);
++  });
++
++  test("閉じた理由だけで上限を超えても一覧は上限内で、改行も含めて全文を読める", async () => {
++    const x = mk();
++    const id = add(x.desk, "作業", "経過");
++    const reason = long("理由", 30_000).replaceAll("／", "\n");
++    x.desk.taskDone(id, reason);
++    expect(taskIds(await x.call("task_list", { all: true }))).toEqual([id]);
++    const pages = await follow((offset) => x.call("task_list", { id, offset: offset && Number(offset) }), /offset: (\d+)/);
++    // memo は各行を 2 字下げて出す
++    expect(joined(pages).replaceAll("\n  ", "\n")).toContain(reason);
++  });
++
++  test("ない id は断る", async () => {
++    const { tools } = mk();
++    expect((await tools.task_list.handle({ id: "s9" })).isError).toBe(true);
++  });
++});
