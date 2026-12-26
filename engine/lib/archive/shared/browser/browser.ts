@@ -12,11 +12,11 @@ import type { Subprocess } from "bun";
 import { chromium, type Browser, type BrowserContext, type CDPSession, type Page, type Route } from "playwright-core";
 // ワークスペースの部品（node_modules を持たない）は playwright-core をここから受け取る（直接 import しない）
 export { chromium };
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { acquireWait, holder, isOurs, release } from "../../lib/lock.ts";
+import { acquireWait, release } from "../../lib/lock.ts";
 import { os } from "../../lib/os/index.ts";
-import { edgeExe, EDGE_LOCK, EDGE_PID, PROFILE_DIR } from "../../lib/paths.ts";
+import { edgeExe, EDGE_LOCK, PROFILE_DIR } from "../../lib/paths.ts";
 import type { EdgeBrowser } from "./contract.ts";
 import { armWebSocketGuard, denyPatterns, type Armed, type GuardState, type GuardTest } from "./ws-guard.ts";
 import { EdgeHeld, heldNow, markHeld } from "./ws-hold.ts";
@@ -104,12 +104,18 @@ export async function waitPort(
   throw busy ?? new Error("Edge のデバッグ用ポートが開かなかった");
 }
 
-// 前に起こした Edge が残っていたら止める（同じプロファイルの Edge が動いていると、新しく起こしても前のものに渡って終わる）
-// 印の pid が、この専用プロファイルの Edge のときだけ止める（pid の使い回しで、ほかのプロセスやふだんの Edge を止めない）
+// コマンドラインの --user-data-dir が dir そのもの（パス全体）か。Windows は大文字小文字と区切り文字の違いを区別しない
+function usesProfile(commandLine: string, dir: string, windows: boolean): boolean {
+  const norm = (s: string) => (windows ? s.toLowerCase().replaceAll("/", "\\") : s);
+  const value = `${norm(dir).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\\\/]?`;
+  // 引用符で始まっていれば閉じ引用符まで。なければ、行の終わりか次の引数（-- か about:）まで（「edge-profile x」のような別のパスに当てない）
+  return new RegExp(`(?:^|\\s)(?:"--user-data-dir=${value}"|--user-data-dir="${value}"|--user-data-dir=${value}(?=\\s+(?:--|about:)|\\s*$))`).test(norm(commandLine));
+}
+
+// 前に起こした Edge が残っていたら子ごと止める（同じプロファイルの Edge が動いていると、新しく起こしても前のものに渡って終わる）。
+// pid の印には頼らない（消える・書き換わると、残った Edge を辿れない）。EDGE_LOCK を持っている間だけ呼ぶ（ほかが使っている Edge を止めない）
 function killStray() {
-  const pid = holder(EDGE_PID);
-  if (pid && isOurs(pid, PROFILE_DIR)) os.killTree(pid);
-  rmSync(EDGE_PID, { force: true });
+  for (const p of os.edgeProcesses()) if (usesProfile(p.commandLine, PROFILE_DIR, process.platform === "win32")) os.killTree(p.pid);
 }
 
 // 閉じたばかりの Edge の子プロセスが、しばらくファイルを掴んでいることがある（EBUSY）。空くまで待って消す
@@ -172,7 +178,6 @@ export async function openBrowser(opts: { headless: boolean; lockWaitMs?: number
     await removeWhenFree(join(PROFILE_DIR, "DevToolsActivePort"), 15_000);
     // POSIX では新しいプロセスグループで起こす（止めるとき os.killTree が子ごと落とせる。engine/lib/os/proc.ts と同じ形。Windows は動きを変えない）
     proc = Bun.spawn([edgeExe(opts.edgePath), ...args], { stdout: "ignore", stderr: "ignore", detached: process.platform !== "win32" });
-    writeFileSync(EDGE_PID, String(proc.pid));
     trace?.(`spawned:${proc.pid}`);
     const port = await waitPort(PROFILE_DIR, 20_000);
     browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 20_000 });
@@ -190,8 +195,7 @@ export async function openBrowser(opts: { headless: boolean; lockWaitMs?: number
     // 張っている途中で見つかったすり抜けは、ほかの失敗（つながらない・時間切れ）より先に理由として返す
     const early = opts.wsGuardTest?.keepOpenOnLeak ? null : leakDetail(state);
     try { guard?.close(); } catch {}
-    try { proc?.kill(); } catch {}
-    try { killStray(); } catch {}
+    if (proc && proc.exitCode === null) os.killTree(proc.pid);
     release(EDGE_LOCK);
     throw early ? new Error(early) : e;
   }
@@ -221,8 +225,7 @@ export async function openBrowser(opts: { headless: boolean; lockWaitMs?: number
       } catch {}
     }
     const done = await Promise.race([edge.exited.then(() => true), Bun.sleep(10_000).then(() => false)]);
-    if (!done) killStray();
-    rmSync(EDGE_PID, { force: true });
+    if (!done) killNow();
     trace?.("edge.exited");
     guard.close(); // 見張りは、Edge が終わるまで続ける（閉じる途中の作られ方も数える）
     release(EDGE_LOCK);

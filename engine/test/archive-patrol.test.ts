@@ -69,7 +69,6 @@ describe("hisho status の保存庫の行", () => {
     mkdirSync(home);
     writeFileSync(join(home, "supervise.pid"), "5");
     writeFileSync(join(home, "collector.pid"), "6");
-    writeFileSync(join(home, "edge.pid"), "999"); // 死んでいる
     writeFileSync(join(home, "settings.json"), "{}");
     const file = join(dir, "archive-status.json");
     const holder = (f: string) => Number(readFileSync(f, "utf8"));
