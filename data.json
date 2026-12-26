@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T15:05:38.996Z",
+  "generatedAt": "2026-12-26T15:11:47.529Z",
   "fullReadAt": "2026-12-26T15:04:07.680Z",
-  "runNumber": "1163",
+  "runNumber": "1164",
   "truncated": [],
   "issues": [
     {
@@ -185,11 +185,13 @@
           "title": "chat_read・task_list が 1 回に返す量に上限を付ける",
           "url": "https://github.com/yuma-seno/hisho/pull/548",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "NONE",
-          "labels": [],
-          "updatedAt": "2026-12-26T15:05:16Z",
+          "checks": "FAILURE",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T15:11:29Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -11300,6 +11302,24 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 549,
+      "title": "Take Atomaton v0.45.48 onto this tree",
+      "url": "https://github.com/yuma-seno/hisho/pull/549",
+      "state": "OPEN",
+      "turnState": "open",
+      "draft": false,
+      "checks": "SUCCESS",
+      "labels": [],
+      "updatedAt": "2026-12-26T15:10:02Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "issues": []
+    },
     {
       "number": 539,
       "title": "Take Atomaton v0.45.47 onto this tree",
