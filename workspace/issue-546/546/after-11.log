@@ -1,0 +1,10 @@
+bun test v1.4.2 (744846f84)
+
+test/archive/websocket.test.ts:
+(pass) 本物のブラウザ > 手元の WebSocket サーバーのフレームが新着に入る・条件に合わないものは入らない・通していないホストには作られない・すり抜けたら失敗して印が書かれる。終わったら Edge が残らない [3795.15ms]
+
+ 1 pass
+ 20 filtered out
+ 0 fail
+ 17 expect() calls
+Ran 1 test across 1 file. [4.14s]
