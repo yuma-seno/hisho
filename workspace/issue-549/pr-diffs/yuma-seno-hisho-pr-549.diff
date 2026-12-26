@@ -1,0 +1,22 @@
+diff --git a/.github/atomaton-release.json b/.github/atomaton-release.json
+index 48bb5ed2..580a5b0b 100644
+--- a/.github/atomaton-release.json
++++ b/.github/atomaton-release.json
+@@ -1,5 +1,5 @@
+ {
+-  "version": "v0.45.47",
++  "version": "v0.45.48",
+   "verify": ".github/atomaton-runtime/scripts/validate-deliverable.ts",
+   "files": [
+     ".github/atomaton-release.json",
+diff --git a/.github/atomaton-runtime/config-declaration.json b/.github/atomaton-runtime/config-declaration.json
+index 5061cad1..6cb814c2 100644
+--- a/.github/atomaton-runtime/config-declaration.json
++++ b/.github/atomaton-runtime/config-declaration.json
+@@ -1,5 +1,5 @@
+ {
+-  "version": "v0.45.47",
++  "version": "v0.45.48",
+   "schema": {
+     "children": {
+       "base_branch": null,
