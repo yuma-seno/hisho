@@ -1248,19 +1248,21 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
 .m-wait { background: var(--sun); }
 .m-later { background: var(--line); }
 
-.fl-side { width: min(560px, 46%); flex: none; overflow-y: auto; border-left: 1px solid var(--line); background: var(--surface); padding: 0 20px; box-sizing: border-box; font-size: 13.5px; line-height: 1.6; }
+.fl-side { width: min(880px, 58%); flex: none; display: flex; flex-direction: column; container-type: inline-size; border-left: 1px solid var(--line); background: var(--surface); padding: 0 20px; box-sizing: border-box; font-size: 13.5px; line-height: 1.6; }
 .fl-side h2 { font-size: 16px; margin: 0; line-height: 1.4; }
 .fl-side h3 { font-size: 12px; color: var(--muted); margin: 16px 0 4px; }
 .fl-side ul { margin: 0; padding-left: 18px; }
 .fl-side p { margin: 4px 0; }
-.fl-side-h { position: sticky; top: 0; z-index: 1; background: var(--surface); padding-top: 14px; margin-bottom: 12px; }
+.fl-side-h { position: relative; flex: none; padding-top: 14px; margin-bottom: 8px; }
 .fl-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .fl-stabs { display: flex; gap: 4px; margin-top: 10px; border-bottom: 1px solid var(--line); }
 .fl-stab { border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--text-2); padding: 4px 14px 6px; font: inherit; font-size: 13.5px; cursor: pointer; }
 .fl-stab.on { border-bottom-color: var(--accent); color: var(--accent); font-weight: 650; }
-.fl-side-b { padding-bottom: 24px; }
+.fl-side-b { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.fl-side-b > .fl-scrolls, .fl-decide { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 24px; }
 .fl-side-b .btn .ic { width: 13px; height: 13px; margin-left: 4px; }
-.fl-foot { position: sticky; bottom: 0; display: flex; justify-content: flex-end; background: var(--surface); border-top: 1px solid var(--line); margin-top: 16px; padding: 10px 0; }
+.fl-foot { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; background: var(--surface); border-top: 1px solid var(--line); margin-top: 16px; padding: 10px 0; }
+.fl-rest { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
 .fl-side h2, .fl-side .fl-crumb { padding-right: 34px; }
 .fl-x { position: absolute; right: -8px; top: 6px; font-size: 20px; }
 .fl-crumb { font-size: 11.5px; color: var(--muted); }
@@ -1281,6 +1283,7 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
 .s-wait .fl-dot { background: var(--sun); }
 .s-done .fl-dot { background: #a9a9b3; }
 .fl-row-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-row-t small { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; color: var(--muted); }
 .fl-row-k { font-size: 11px; color: var(--muted); white-space: nowrap; }
 .fl-q { display: flex; flex-direction: column; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 8px 10px; margin-bottom: 8px; font: inherit; color: var(--text); cursor: pointer; }
 .fl-q-top { display: flex; align-items: center; gap: 8px; }
@@ -1297,10 +1300,65 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
 .fl-ask-box { position: sticky; bottom: 0; margin-top: 12px; padding: 4px 0 12px; background: var(--surface); }
 .fl-ask-box textarea { width: 100%; box-sizing: border-box; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: var(--surface); color: var(--text); resize: vertical; }
 .fl-ask-box div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.fl-grip { flex: none; width: 9px; margin: 0 -4px; z-index: 3; cursor: col-resize; touch-action: none; }
+.fl-grip:hover, .fl-grip:focus-visible { background: var(--accent); opacity: .45; }
+.fl-grip[hidden] { display: none; }
+.fl-rec ul, .fl-unknown ul { margin-top: 2px; font-size: 12.5px; }
+.fl-unknown { margin-top: 10px; border-radius: 10px; padding: 8px 10px; background: var(--warn-soft); }
+.fl-unknown span { font-size: 11px; font-weight: 700; color: var(--warn); }
+.fl-cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.fl-cmp th, .fl-cmp td { border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: left; }
+.fl-cmp tr > th:first-child { font-weight: 400; color: var(--text-2); }
+.fl-cmp th small { display: block; font-size: 10.5px; color: var(--accent); }
+.fl-cmp .on { background: var(--accent-soft); }
+.fl-cmp i { font-style: normal; font-weight: 700; }
+.fl-cmp .v-ng i { color: var(--warn); }
+.fl-cmp .v-ok i { color: var(--fl-ai); }
+.fl-tl { font-size: 12px; }
+.fl-tl-name, .fl-tl-key { color: var(--muted); font-size: 11.5px; }
+.fl-tl-row { display: flex; align-items: center; gap: 8px; }
+.fl-tl-row > span { width: 62px; flex: none; }
+.fl-tl-row > div { position: relative; flex: 1; height: 22px; margin-right: 34px; }
+.fl-tl-row i { position: absolute; top: 6px; height: 10px; border-radius: 5px; background: var(--accent); }
+.fl-tl-row i.warn { background: var(--sun); }
+.fl-tl-row em { position: absolute; margin-left: 4px; font-style: normal; font-size: 11px; line-height: 22px; white-space: nowrap; }
+.fl-tl-row u { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--warn); }
+.fl-imgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.fl-imgs figure, .fl-video { margin: 0; }
+.fl-imgs button { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: none; cursor: zoom-in; }
+.fl-imgs img, .fl-video video { display: block; width: 100%; height: auto; }
+.fl-video video { border: 1px solid var(--line); border-radius: 8px; aspect-ratio: 960 / 520; }
+.fl-side figcaption { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
+.fl-side blockquote small { display: block; color: var(--muted); }
+.fl-full { font-size: 12.5px; margin-top: 4px; }
+.fl-full summary { cursor: pointer; color: var(--accent); }
+.fl-zoomed { padding: 0; border: 0; border-radius: 10px; max-width: 92vw; max-height: 92vh; cursor: zoom-out; }
+.fl-zoomed img { display: block; width: min(1200px, 92vw); max-height: 92vh; object-fit: contain; }
+.fl-zoomed::backdrop { background: rgba(0,0,0,.6); }
+.fl-form { display: flex; flex-direction: column; min-width: 0; }
+.fl-form fieldset { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
+.fl-form legend { padding: 0; margin-bottom: 4px; font-weight: 650; font-size: 13px; }
+.fl-form legend em { margin-left: 6px; font-style: normal; font-size: 10.5px; color: var(--accent); }
+.fl-form fieldset:disabled { opacity: .45; }
+.fl-form fieldset:disabled label { cursor: default; }
+.fl-when { font-size: 11.5px; color: var(--muted); }
+.fl-form fieldset:not(:disabled) .fl-when { display: none; }
+.fl-form select, .fl-form input[type=text], .fl-form textarea { width: 100%; box-sizing: border-box; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; background: var(--surface); color: var(--text); }
+.fl-form textarea { resize: vertical; }
+.fl-form .btn:disabled { opacity: .4; cursor: default; }
+/* 欄が広いときは、材料と回答欄を左右に並べて、それぞれで送る */
+@container (min-width: 700px) {
+  .fl-decide { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); grid-template-rows: minmax(0, 1fr); gap: 20px; overflow: hidden; padding-bottom: 0; }
+  .fl-decide > .fl-scrolls { overflow-y: auto; padding-bottom: 24px; }
+  .fl-form { min-height: 0; border-left: 1px solid var(--line); padding-left: 18px; }
+  .fl-form > .fl-scrolls { flex: 1; min-height: 0; overflow-y: auto; }
+  .fl-form > .fl-foot { position: static; margin-top: 0; }
+}
 
 @media (max-width: 860px) {
   .fl-main { flex-direction: column; }
-  .fl-side { width: auto; max-height: 60%; border-left: 0; border-top: 1px solid var(--line); }
+  .fl-grip { display: none; }
+  .fl-side { width: auto !important; height: 60%; border-left: 0; border-top: 1px solid var(--line); }
 }
 
 /* 別のタブで開くリンクには印を付ける（TODO の詳細のリンクは、元から印を持つ） */

@@ -8,6 +8,7 @@ const TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".webm": "video/webm",
   ".webmanifest": "application/manifest+json; charset=utf-8",
 };
 // publicFile は画面のファイルの読み出し（boot/assets.ts。web は boot を読まないので、呼ぶ側が渡す）

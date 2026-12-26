@@ -5,6 +5,8 @@ import { ITEMS, TODAY, CHATS } from "../flow-demo.js";
 import { model, YOU } from "../flow-logic.js";
 import { avatar, esc, h, icon, SECRETARY, store, toast } from "../util.js";
 import { priorityTag, weightTag } from "./turns.js";
+import { formOf } from "../flow-form.js";
+import { formHtml, materialsHtml, readValues, summary, sync, writeValues, zoomImage } from "./flow-card.js";
 
 const M = model(ITEMS);
 const W = 248, H = 120, HEAD = 62;
@@ -15,7 +17,9 @@ const hidden = new Set(); // 絞り込みで外した、いちばん上のノー
 const autoOpened = new Set(); // ジャンプで開いた親。次に飛ぶとき、要らなければ閉じる
 const chats = new Map(Object.entries(CHATS));
 const drafts = new Map(); // id → 送る前の文
-const picks = new Map(); // id → 選んでいる選択肢
+const answers = new Map(); // id → 回答欄の値
+let sideWidth = store.get("flow.side", null); // 右の欄の幅（px）。変えていなければ style.css の幅
+let shown = null; // 図で、見える所まで寄せた選択
 const SIDE_TABS = { info: "概要", links: "つながり", chat: "会話" };
 let sideTab = "info";
 let tab = "flow"; // flow（全体の流れ）・list（あなたの番）
@@ -255,6 +259,11 @@ async function draw(anchor = null) {
     scroller.scrollLeft += (pos.get(anchor).x - old.get(anchor).x) * zoom;
     scroller.scrollTop += (pos.get(anchor).y - old.get(anchor).y) * zoom;
   }
+  if (selected !== shown && pos.has((shown = selected))) {
+    const p = pos.get(selected);
+    const into = (at, size, start, view) => Math.min(at * zoom - 12, Math.max(start, (at + size) * zoom - view + 40));
+    scroller.scrollTo({ left: into(p.x, p.w, scroller.scrollLeft, scroller.clientWidth), top: into(p.y, p.h, scroller.scrollTop, scroller.clientHeight) });
+  }
 }
 
 // ---------------- 上の帯 ----------------
@@ -293,7 +302,7 @@ const sec = (title, body) => (body ? `<h3>${title}</h3>${body}` : "");
 const list = (items) => (items ? `<ul>${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : "");
 const row = (i) => {
   const x = M.byId.get(i);
-  return `<button type="button" class="fl-row s-${M.state(x)}" data-go="${i}"><span class="fl-dot"></span><span class="fl-row-t">${esc(x.title)}</span><span class="fl-row-k">${stateLabel(x)}</span></button>`;
+  return `<button type="button" class="fl-row s-${M.state(x)}" data-go="${i}"><span class="fl-dot"></span><span class="fl-row-t">${esc(x.title)}<small>${line2(x)}</small></span><span class="fl-row-k">${stateLabel(x)}</span></button>`;
 };
 const rows = (title, ids) => `<h3>${title}</h3>${ids.map(row).join("") || `<p class="fl-q-sub">ありません。</p>`}`;
 
@@ -313,29 +322,32 @@ function renderList() {
 
 // ---------------- 右の欄（どのノードも同じ 3 つのタブ） ----------------
 
+// 概要：問いとおすすめ → 判断材料 → （自分の番なら）回答欄。欄が広いと、材料と回答欄が左右に並ぶ
 function infoHtml(x) {
   const c = x.card ?? {};
   const n = M.sum(x);
-  const s = M.state(x);
-  const act = !isParent(x) && s === "you" ? `<div class="fl-foot"><button type="button" class="btn primary" data-act="demo">${x.type === "decide" ? "この内容で決める" : "済んだ"}</button></div>` : "";
-  return (
+  const material =
     (isParent(x) ? `<div class="fl-counts">${counts(n)}<span class="fl-prog">済 ${n.done}/${n.total}</span></div>${meter(n)}` : "") +
     `<p class="fl-ask">${esc(c.ask ?? x.note ?? "") || line2(x) || "説明はまだありません。"}</p>` +
-    (c.rec ? `<div class="fl-rec"><span>秘書のおすすめ</span><b>${esc(c.rec)}</b></div>` : "") +
-    sec("選択肢", c.options?.map(([k, t, d]) => `<label class="fl-opt"><input type="radio" name="fl-opt" value="${k}"${picks.get(x.id) === k ? " checked" : ""}><span><b>${k}　${esc(t)}</b><small>${esc(d)}</small></span></label>`).join("")) +
-    sec("理由", list(c.why)) +
-    (c.quote ? `<blockquote>${esc(c.quote)}</blockquote>` : "") +
-    sec("資料", c.refs?.map((r) => `<button type="button" class="btn sm" data-act="demo" title="別のタブで開く">${esc(r)}${icon("ext")}</button>`).join(" ")) +
-    sec("分かっていないこと", list(c.unknown)) +
-    act
+    (c.rec ? `<div class="fl-rec"><span>秘書のおすすめ</span><b>${esc(c.rec)}</b>${c.why ? list(c.why) : ""}</div>` : sec("理由", list(c.why))) +
+    (c.unknown ? `<div class="fl-unknown"><span>分かっていないこと</span>${list(c.unknown)}</div>` : "") +
+    materialsHtml(c) +
+    sec("資料", c.refs?.map((r) => `<button type="button" class="btn sm" data-act="demo" title="別のタブで開く">${esc(r)}${icon("ext")}</button>`).join(" "));
+  if (isParent(x) || M.state(x) !== "you") return `<div class="fl-scrolls">${material}</div>`;
+  return (
+    `<div class="fl-decide"><div class="fl-scrolls">${material}</div>` +
+    `<form class="fl-form"><div class="fl-scrolls">${formHtml(formOf(x))}</div>` +
+    `<div class="fl-foot"><span class="fl-rest"></span><button type="button" class="btn primary" data-act="answer">この内容で進める</button></div></form></div>`
   );
 }
-const linksHtml = (x) => rows("前（これが要る）", M.directBefore(x)) + (isParent(x) ? rows("中のノード", M.kids.get(x.id).map((k) => k.id)) : "") + rows("後（これが終わると動く）", M.directAfter(x));
+// つながり：前は「そこから何が出てきたか」、後は「これを待って何が始まるか」
+const linksHtml = (x) => `<div class="fl-scrolls">` + rows("前（ここから受け取る）", M.directBefore(x)) + (isParent(x) ? rows("中のノード", M.kids.get(x.id).map((k) => k.id)) : "") + rows("後（これを待っている）", M.directAfter(x)) + `</div>`;
 function chatHtml(x) {
   const msgs = (chats.get(x.id) ?? []).map(([by, text]) => `<div class="fl-msg by-${by}"><span>${by === "user" ? "あなた" : "秘書"}</span>${esc(text)}</div>`).join("");
   return (
+    `<div class="fl-scrolls">` +
     (msgs || `<p class="fl-q-sub">まだ会話はありません。</p>`) +
-    `<div class="fl-ask-box"><textarea rows="3" placeholder="「${esc(x.title)}」について聞く・指示する">${esc(drafts.get(x.id) ?? "")}</textarea><div><button type="button" class="btn primary sm" data-act="send">送る</button></div></div>`
+    `<div class="fl-ask-box"><textarea rows="3" placeholder="「${esc(x.title)}」について聞く・指示する">${esc(drafts.get(x.id) ?? "")}</textarea><div><button type="button" class="btn primary sm" data-act="send">送る</button></div></div></div>`
   );
 }
 
@@ -355,14 +367,51 @@ function detailHtml(x) {
 function renderSide() {
   // 一覧では、何も選んでいなければ先頭を出す。図では、選んだときだけ欄を出す
   const id = selected ?? (tab === "list" ? queue()[0]?.id : null);
-  dom.side.hidden = !id;
+  dom.side.hidden = dom.grip.hidden = !id;
   if (!id) return void (dom.side._html = dom.side._key = null);
-  const html = detailHtml(M.byId.get(id));
+  const x = M.byId.get(id);
+  const html = detailHtml(x);
   if (dom.side._html === html) return;
+  const key = `${id}/${sideTab}`;
+  const scrolled = dom.side._key === key ? [...dom.side.querySelectorAll(".fl-scrolls, .fl-decide")].map((el) => el.scrollTop) : [];
   dom.side.innerHTML = dom.side._html = html;
-  if (dom.side._key !== `${id}/${sideTab}`) dom.side.scrollTop = 0;
-  dom.side._key = `${id}/${sideTab}`;
+  dom.side.querySelectorAll(".fl-scrolls, .fl-decide").forEach((el, i) => (el.scrollTop = scrolled[i] ?? 0));
+  dom.side._key = key;
   dom.side._id = id;
+  const form = dom.side.querySelector(".fl-form");
+  if (!form) return;
+  writeValues(form, formOf(x), answers.get(id) ?? {});
+  sync(dom.side, formOf(x), answers.get(id) ?? {});
+}
+
+function onAnswer() {
+  const x = M.byId.get(dom.side._id);
+  const values = readValues(dom.side.querySelector(".fl-form"), formOf(x));
+  answers.set(x.id, values);
+  sync(dom.side, formOf(x), values);
+}
+
+// 右の欄の幅。図の側は 240px 残す
+function setWidth(w) {
+  sideWidth = w && Math.round(Math.max(340, Math.min(w, dom.main.clientWidth - 240)));
+  store.set("flow.side", sideWidth);
+  dom.side.style.width = sideWidth ? `${sideWidth}px` : "";
+}
+function gripEl() {
+  const grip = h("div", { class: "fl-grip", role: "separator", tabindex: "0", "aria-orientation": "vertical", "aria-label": "右の欄の幅（左右の矢印キーでも変えられます）", title: "ドラッグで幅を変える。2 回押すと元の幅" });
+  grip.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    grip.setPointerCapture(e.pointerId);
+    const move = (ev) => setWidth(dom.main.getBoundingClientRect().right - ev.clientX);
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("lostpointercapture", () => grip.removeEventListener("pointermove", move), { once: true });
+  });
+  grip.addEventListener("dblclick", () => setWidth(null));
+  grip.addEventListener("keydown", (e) => {
+    const step = { ArrowLeft: 40, ArrowRight: -40 }[e.key];
+    if (step) (e.preventDefault(), setWidth(dom.side.offsetWidth + step));
+  });
+  return grip;
 }
 
 // ---------------- 操作 ----------------
@@ -423,13 +472,14 @@ function click(e) {
     filterOpen = false;
     dom.tools.querySelector(".fl-filter").open = false;
   }
-  const t = e.target.closest("[data-toggle],[data-tab],[data-side],[data-act],[data-go],[data-sel],.fl-box");
+  const t = e.target.closest("[data-toggle],[data-zoom],[data-tab],[data-side],[data-act],[data-go],[data-sel],.fl-box");
   if (!t) {
     if (e.target.closest(".fl-scroll") && selected) ((selected = null), draw());
     return;
   }
   const d = t.dataset;
   if (d.toggle) return toggle(d.toggle);
+  if (d.zoom) return zoomImage(d.zoom, t.querySelector("img").alt);
   if (d.tab) {
     if (d.tab === "flow" && selected) return reveal(selected);
     return ((tab = d.tab), draw());
@@ -439,11 +489,12 @@ function click(e) {
   if (d.sel) return ((selected = d.sel), draw());
   if (d.act === "close") {
     selected = null;
-    if (tab === "list") return void (dom.side.hidden = true);
+    if (tab === "list") return void (dom.side.hidden = dom.grip.hidden = true);
     return draw();
   }
   if (d.act === "demo") return toast("見本の画面です。まだ何も保存しません");
   if (d.act === "send") return send();
+  if (d.act === "answer") return toast(`見本の画面なので保存はしません。送る内容：${summary(formOf(M.byId.get(dom.side._id)), answers.get(dom.side._id) ?? {})}`);
   if (d.act === "prev") return jump(-1);
   if (d.act === "next") return jump(1);
   if (d.act === "openAll") return (ITEMS.filter(isParent).forEach((x) => open.add(x.id)), saveOpen(), redrawFromStart());
@@ -458,7 +509,7 @@ function click(e) {
 }
 
 function change(e) {
-  if (e.target.matches('[name="fl-opt"]')) return void picks.set(dom.side._id, e.target.value);
+  if (e.target.closest(".fl-form")) return onAnswer();
   if (e.target.matches(".fl-kind-sel")) return ((jumpKind = e.target.value), renderTools());
   if (!e.target.closest(".fl-filter")) return;
   if (e.target.checked) hidden.delete(e.target.value);
@@ -478,18 +529,23 @@ export function show(_route, ui) {
   const scroller = h("div", { class: "fl-scroll" }, sizer);
   const queueEl = h("div", { class: "fl-list" });
   const side = h("aside", { class: "fl-side" });
-  const root = h("div", { class: "fl" }, tools, h("div", { class: "fl-main" }, queueEl, scroller, side));
+  const grip = gripEl();
+  const main = h("div", { class: "fl-main" }, queueEl, scroller, grip, side);
+  const root = h("div", { class: "fl" }, tools, main);
+  if (sideWidth) side.style.width = `${sideWidth}px`;
   root.addEventListener("click", click);
   root.addEventListener("change", change);
-  root.addEventListener("input", (e) => e.target.matches("textarea") && drafts.set(dom.side._id, e.target.value));
+  root.addEventListener("submit", (e) => e.preventDefault()); // 1 行の欄で Enter を押しても、画面を読み直さない
+  root.addEventListener("input", (e) => (e.target.closest(".fl-form") ? onAnswer() : e.target.matches(".fl-ask-box textarea") && drafts.set(dom.side._id, e.target.value)));
   root.addEventListener("toggle", (e) => e.target.matches(".fl-filter") && (filterOpen = e.target.open), true);
   root.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && selected && !e.target.matches("textarea")) ((selected = null), draw());
+    if (e.key === "Escape" && selected && !e.target.matches("textarea, input, select")) ((selected = null), draw());
     if (e.key === "Enter" && e.target.matches(".fl-box,.fl-q")) e.target.click();
   });
   boxes.clear();
   pos = new Map();
-  dom = { tools, canvas, svg, sizer, scroller, side, list: queueEl };
+  dom = { tools, canvas, svg, sizer, scroller, side, grip, main, list: queueEl };
+  shown = null;
   ui.view.replaceChildren(root);
   draw();
 }
