@@ -1,10 +1,44 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T17:07:49.177Z",
+  "generatedAt": "2026-12-26T17:15:11.854Z",
   "fullReadAt": "2026-12-26T17:07:49.177Z",
+  "runNumber": "363",
   "truncated": [],
   "issues": [
+    {
+      "number": 543,
+      "title": "メンタルモデルを見直したい",
+      "url": "https://github.com/yuma-seno/hisho/issues/543",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T17:01:04Z"
+      },
+      "agent": "designer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T17:15:10Z",
+      "prs": []
+    },
     {
       "number": 542,
       "title": "compactionの頻度が高すぎる",
@@ -178,39 +212,6 @@
       ]
     },
     {
-      "number": 543,
-      "title": "メンタルモデルを見直したい",
-      "url": "https://github.com/yuma-seno/hisho/issues/543",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-26T17:01:04Z"
-      },
-      "agent": "designer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T17:03:56Z",
-      "prs": []
-    },
-    {
       "number": 550,
       "title": "CI の test が edge-stray.test.ts の時間切れのあと core.test.ts で止まり、ジョブが打ち切られる（間欠）",
       "url": "https://github.com/yuma-seno/hisho/issues/550",
@@ -249,11 +250,11 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "NONE",
+          "checks": "FAILURE",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-26T17:04:12Z",
+          "updatedAt": "2026-12-26T17:13:33Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -11385,6 +11386,24 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 555,
+      "title": "Take Atomaton v0.45.49 onto this tree",
+      "url": "https://github.com/yuma-seno/hisho/pull/555",
+      "state": "OPEN",
+      "turnState": "open",
+      "draft": false,
+      "checks": "SUCCESS",
+      "labels": [],
+      "updatedAt": "2026-12-26T17:10:44Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "issues": []
+    },
     {
       "number": 553,
       "title": "release: declare 0.13.5",
