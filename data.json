@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T13:29:57.176Z",
+  "generatedAt": "2026-12-26T13:32:11.470Z",
   "fullReadAt": "2026-12-26T13:04:08.390Z",
   "runNumber": "1155",
   "truncated": [],
@@ -51,14 +51,36 @@
       },
       "commenters": [],
       "lastHumanComment": null,
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T13:29:53Z",
-      "prs": []
+      "updatedAt": "2026-12-26T13:31:45Z",
+      "prs": [
+        {
+          "number": 545,
+          "title": "実行環境に日本語フォント（fonts-noto-cjk）を入れる",
+          "url": "https://github.com/yuma-seno/hisho/pull/545",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2026-12-26T13:31:42Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            544
+          ]
+        }
+      ]
     },
     {
       "number": 540,
