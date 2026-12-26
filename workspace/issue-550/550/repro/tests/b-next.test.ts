@@ -1,0 +1,1 @@
+import {test} from "bun:test"; test("next file: spawn + read", async () => { const p = Bun.spawn(["echo","x"],{stdout:"pipe"}); await p.stdout.getReader().read(); await new Promise(r=>setTimeout(r,0)); }, 3000);
