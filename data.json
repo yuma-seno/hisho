@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T13:32:11.470Z",
+  "generatedAt": "2026-12-26T13:35:51.831Z",
   "fullReadAt": "2026-12-26T13:04:08.390Z",
-  "runNumber": "1155",
+  "runNumber": "1156",
   "truncated": [],
   "issues": [
     {
@@ -65,11 +65,13 @@
           "title": "実行環境に日本語フォント（fonts-noto-cjk）を入れる",
           "url": "https://github.com/yuma-seno/hisho/pull/545",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "NONE",
-          "labels": [],
-          "updatedAt": "2026-12-26T13:31:42Z",
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T13:35:44Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -121,11 +123,11 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "NONE",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2026-12-26T13:25:02Z",
+          "updatedAt": "2026-12-26T13:35:44Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
