@@ -1,9 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T17:04:02.284Z",
-  "fullReadAt": "2026-12-26T16:05:34.434Z",
-  "runNumber": "363",
+  "generatedAt": "2026-12-26T17:07:49.177Z",
+  "fullReadAt": "2026-12-26T17:07:49.177Z",
   "truncated": [],
   "issues": [
     {
@@ -248,11 +247,13 @@
           "title": "CI の test が終わらないとき、残ったプロセスと待ちの状態を出して打ち切る（#550）",
           "url": "https://github.com/yuma-seno/hisho/pull/554",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "NONE",
-          "labels": [],
-          "updatedAt": "2026-12-26T16:55:48Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T17:04:12Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
