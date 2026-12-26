@@ -11695,7 +11695,10 @@
       "readAt": "2026-12-26T15:25:17.319Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T15:28:20Z"
+      },
       "number": 548,
       "title": "chat_read・task_list が 1 回に返す量に上限を付ける",
       "state": "OPEN",
