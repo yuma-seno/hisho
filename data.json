@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T15:31:53.217Z",
+  "generatedAt": "2026-12-26T15:33:47.823Z",
   "fullReadAt": "2026-12-26T15:04:07.680Z",
   "runNumber": "1167",
   "truncated": [],
@@ -178,20 +178,18 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T15:05:19Z",
+      "updatedAt": "2026-12-26T15:33:00Z",
       "prs": [
         {
           "number": 548,
           "title": "chat_read・task_list が 1 回に返す量に上限を付ける",
           "url": "https://github.com/yuma-seno/hisho/pull/548",
-          "state": "OPEN",
-          "turnState": "running",
+          "state": "MERGED",
+          "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2026-12-26T15:31:49Z",
+          "labels": [],
+          "updatedAt": "2026-12-26T15:33:20Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -206,6 +204,7 @@
             "login": "yuma-seno",
             "at": "2026-12-26T15:28:20Z"
           },
+          "agent": "reviewer",
           "issues": [
             542
           ]
