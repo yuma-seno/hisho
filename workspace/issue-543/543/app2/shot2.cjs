@@ -1,0 +1,26 @@
+const { chromium } = require("/home/runner/work/hisho/hisho/node_modules/playwright-core");
+const fs = require("fs");
+const F = "/tmp/fdes/node_modules/@fontsource/noto-sans-jp";
+const css = [400, 700].map((w) => fs.readFileSync(`${F}/${w}.css`, "utf8").replace(/url\(\.\/files\//g, "url(/__font/")).join("") + ':root{--font:"Noto Sans JP",sans-serif!important}';
+(async () => {
+  const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome" });
+  const p = await b.newPage({ viewport: { width: 1600, height: 960 } });
+  const errs = [];
+  p.on("pageerror", (e) => errs.push(e.message));
+  await p.route("**/__font/*", (r) => r.fulfill({ body: fs.readFileSync(`${F}/files/${r.request().url().split("/").pop()}`), contentType: "font/woff2" }));
+  await p.goto("http://127.0.0.1:8791/#/flow");
+  await p.addStyleTag({ content: css }); await p.waitForTimeout(2500);
+  const shot = async (n) => { await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(1100); await p.screenshot({ path: `/tmp/fdes/${n}.png` }); console.log(n, JSON.stringify([await p.locator(".fl-pos").allInnerTexts(), await p.locator(".fl-side:visible h2").allInnerTexts(), await p.locator(".fl-box").count()])); };
+  await shot("n1-list");
+  await p.click('.fl-q >> nth=1'); await p.click('.fl-q.on [data-go]'); await shot("n2-jumped");
+  await p.click('[data-act=next]'); await shot("n3-next");
+  await p.click('[data-act=next]'); await shot("n3b-next");
+  await p.click('.fl-box[data-id="pa"] > .fl-head .fl-title'); await shot("n4-top");
+  await p.fill('.fl-side textarea', '全体で一番危ないのはどこ？'); await p.click('[data-act=send]'); await shot("n5-sent");
+  await p.click('[data-act=close]'); await p.click('[data-act=closeAll]'); await shot("n6-closed");
+  await p.click('.fl-filter summary'); await p.click('.fl-filter input[value=pa]'); await shot("n7-filter");
+  await p.click('.fl-filter input[value=pa]'); await p.click('[data-act=openAll]'); await shot("n8-open");
+  await p.setViewportSize({ width: 390, height: 844 }); await p.click('[data-tab=list]'); await shot("n9-mobile");
+  console.log(errs);
+  await b.close();
+})();
