@@ -1,11 +1,66 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T13:40:56.146Z",
+  "generatedAt": "2026-12-26T13:42:35.553Z",
   "fullReadAt": "2026-12-26T13:04:08.390Z",
   "runNumber": "1159",
   "truncated": [],
   "issues": [
+    {
+      "number": 540,
+      "title": "起動し直したあと、前の版が起こした専用プロファイルの Edge が残り、保存庫の受信が止まる",
+      "url": "https://github.com/yuma-seno/hisho/issues/540",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T12:42:00Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T13:42:34Z",
+      "prs": [
+        {
+          "number": 541,
+          "title": "残った専用プロファイルの Edge を edge.pid に頼らず止める",
+          "url": "https://github.com/yuma-seno/hisho/pull/541",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-26T13:40:19Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            540
+          ]
+        }
+      ]
+    },
     {
       "number": 544,
       "title": "実行環境に日本語フォントがなく、画面案の画像で日本語が □ になる",
@@ -86,59 +141,26 @@
       "prs": []
     },
     {
-      "number": 540,
-      "title": "起動し直したあと、前の版が起こした専用プロファイルの Edge が残り、保存庫の受信が止まる",
-      "url": "https://github.com/yuma-seno/hisho/issues/540",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
+      "number": 546,
+      "title": "websocket.test.ts の実物の Edge の試験が、すり抜けの理由ではなく「Target page … has been closed」で不定期に落ちる",
+      "url": "https://github.com/yuma-seno/hisho/issues/546",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
       "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
       },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-26T12:42:00Z"
-      },
-      "agent": "engineer",
+      "commenters": [],
+      "lastHumanComment": null,
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T13:40:44Z",
-      "prs": [
-        {
-          "number": 541,
-          "title": "残った専用プロファイルの Edge を edge.pid に頼らず止める",
-          "url": "https://github.com/yuma-seno/hisho/pull/541",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-26T13:40:19Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            540
-          ]
-        }
-      ]
+      "updatedAt": "2026-12-26T13:42:00Z",
+      "prs": []
     },
     {
       "number": 542,
