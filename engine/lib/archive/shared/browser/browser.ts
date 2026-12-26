@@ -275,7 +275,9 @@ export async function openBrowser(opts: { headless: boolean; lockWaitMs?: number
   } catch (e) {
     // 書き込みを止める仕組みが張れないまま返さない。Edge を閉じて印を返す
     await close();
-    throw e;
+    // すり抜けで Edge を落としたから失敗した場合は、そちらを理由にする
+    const leak = opts.wsGuardTest?.keepOpenOnLeak ? null : leakDetail(state);
+    throw leak ? new Error(leak) : e;
   }
 }
 
