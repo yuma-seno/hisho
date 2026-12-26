@@ -1,0 +1,101 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #542: compactionの頻度が高すぎる\n**Labels:** atomaton/in-progress\n\n特に秘書について、compactionの頻度が高すぎる。\ncompactionもコンテキストがかなり長いままになってしまっているということだと思うが、コストもかなりかかっているし、仕組みを改善できないか調査したい。\n\nローカルで実際のログを見て調査するため、atomatonは起動しない。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-542",
+        "author": "yuma-seno",
+        "created_at": "2026-12-26T13:21:20Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "ローカルの記録で実測しました（秘書の会話 2 本、12/16〜12/26 の約 247 時間）。\n\n**結論**：要約しても会話が軽くならないので、すぐに次の要約が来ます。要約で縮むのは会話の中身だけで、毎ターン読み込む固定の指示類（約 5 万トークン）はそのまま残ります。そのため、1 周で使える分は約 9〜10 万トークンしかありません。\n\n| 項目 | 値 |\n|---|---|\n| 要約の回数 | 157 回（約 0.64 回／時、約 15 回／日。最多は 12/23 の 28 回）。すべて自動 |\n| 要約の直前 | 毎回ほぼ 16.7 万トークン（上限に当たって走る） |\n| 要約文そのもの | 1.1 万〜2.0 万トークン |\n| 要約後の実際の文脈 | 中央値 6〜8 万（最大 12.2 万） |\n| 要約の間隔 | 中央値 58〜99 分（最短 4 分） |\n\n- 要約のたびに入り直す固定物：スキル一覧 約 2.1 万字、使ったスキルの本文 約 0.8 万字、指示 約 1 万字、遅延ツール一覧 約 0.9 万字など。\n- 増える中身：秘書の道具呼び出しの入力 28%、Bash の結果 24%、届くメッセージ 20%（3,868 通、中央値 670 字）。1 万字を超える Bash の出力は 24 件だけで、少数の巨大な出力が原因ではありません。\n- 費用（単価は推定）：要約そのものは秘書の費用の約 10〜23%。それより、毎ターン固定分を読む分（キャッシュ読み）が約 3 割と見ています。\n\n**見立て**：回数を減らすのにいちばん効くのは、固定分を減らすことです（スキル一覧を絞る、共通の決まりを短くする）。固定分を 1 万トークン減らすと、1 周は約 1 割長くなります。\n\n**未確認**：固定の約 5 万の内訳、間隔が短い（数分〜十数分）回に何が溜まったか、時間帯ごとの増え方。\n",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 8095430442,
+        "author": "yuma-seno",
+        "created_at": "2026-12-26T14:32:31Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\n追加の実測と、直す範囲です。\n\n**分かったこと**\n- 要約がすぐ続けて起きた回はまれです。10 日・157 回のうち、間隔が 15 分以内だったのは 1 回だけでした（3.6 分・32 応答。30 分以内なら 16 回）。\n- その 1 回の原因は、秘書が `chat_read` を 3 回続けて読んだ結果です（約 2.9 万・2.1 万・1.5 万字。1 回の応答で 1〜2 万トークン増えた）。ほかに、`task_list` の約 1.4 万字も重なっていました。\n- Read には 25,000 トークンの上限がありますが、hisho の MCP の道具（`chat_read`・`task_list` など）の結果には上限が無く、2〜3 万字がそのまま会話に入っていました。\n\n**直すこと（この Issue の範囲）**\n- `chat_read` と `task_list` が 1 回に返す量に上限を付ける。\n  - 例：既定は最新の数件だけ返す。長い本文は切り、続きは指定して読む。\n- 結果の大きさが分かる試験を付ける（上限を超える入力で、切られることと続きを読めることを確かめる）。\n- 固定の指示類を減らす話（スキル一覧・共通の決まり）は、この Issue に含めない。\n",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 8095948115,
+        "author": "yuma-seno",
+        "created_at": "2026-12-26T14:58:18Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "`chat_read` と `task_list` の返す量に上限を付ける実装を、engineer に渡します。コードはまだ変えていません。\n\n/engineer\n`chat_read` と `task_list` が 1 回に返す量に上限を付け、切った分は指定して読めるようにして、`main` 向けのプルリクエストを出してください。\n\n<details><summary>受け入れ条件・制約・対象の場所・閉じる条件</summary>\n\n**目的**：秘書の会話に 1 回で 2〜3 万字が入り、compaction が早まるのを止めます。実測では `chat_read` が約 2.9 万・2.1 万・1.5 万字、`task_list` が約 1.4 万字でした。\n\n**対象の場所**\n- `engine/lib/core/desk-view.ts` の `chatText`（127 行〜）と `taskText`（112 行〜）\n- `engine/lib/core/tools.ts` の `chat_read`・`task_list` の定義\n- `engine/lib/core/desk.ts:811-815` の受け渡し\n\n**受け入れ条件**\n- どちらの道具も、入力がどれだけ大きくても、1 回の返り値が決めた字数を超えない。上限は見出しや続きの案内も含めて 8,000 字を目安にする。この値は私の案なので、変えるなら理由をプルリクエストに書く。\n- `chat_read`：`limit` を指定しても字数の上限は超えない。既定の件数（今は 30）は減らしてよい。\n  - 指定なしと `before` では新しい方を残し、案内の `before:` で抜けなく続きを読める。\n  - `around` では、指定したメッセージが必ず残る。前後のどちらを削った場合も、続きの読み方が分かる。\n  - 長い本文は切り、その 1 通の全文を指定して読める。上限より長い 1 通は分けて読める。\n- `task_list`：長い `memo` は切り、作業を指定すれば全文が読める。件数が多くて入りきらないときは、残りを指定して読める。\n  - 済んだ作業の閉じた理由は `memo` の末尾に付くので、先頭だけを残す切り方にしない。\n- 切ったときは、切ったことと続きの読み方が返り値に書いてある。\n- 道具の説明文を新しい引数と動きに合わせる。`docs/dev/design.md` と `base/common/secretary.md` に食い違う記述があれば直す。\n- 試験：上限を超える入力で、上限内に収まることと、続きをたどると全部読めることを両方の道具で確かめる。\n\n**制約**\n- 画面向けの `chatWindow`・`snapshot`・`todoDetailMsg` の出力は変えない。\n- 固定の指示類を減らす話（スキル一覧・共通の決まり）は含めない。`todo_list` などほかの道具も含めない。\n- 優先度順の並び、`todo`・`before`・`around` の断り方は今のまま。\n\n**検証**：`bun test` と、このリポジトリの型の確認を通す。\n\n**閉じる条件**：上の受け入れ条件を試験で確かめたプルリクエストが `main` にマージされていること。\n\n</details>\n\n---\n_Tokens: 163550 total (160765 prompt + 2785 completion, 137646 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/51964650237) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 8096003004,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-26T15:01:06Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "PR #548: chat_read・task_list が 1 回に返す量に上限を付ける\n**Linked Issue:** #542\n\n/reviewer\n\nPart of #542\nTests only — implementation to follow.\n\n#542 の試験だけのプルリクエストです。`engine/test/desk-read-limit.test.ts` の 8 本は、今のコードではすべて失敗します（1 回の返り値が 2 万字を超える、`id`・`after` が無い、など）。\n\n## 試験が決めている振る舞い\n\n- `chat_read` と `task_list` の 1 回の返り値は、見出しと続きの案内を含めて 8,000 字以内です。\n- `chat_read` は、指定なしと `before` では新しい方を残し、案内の `before:` で抜けなく続きを読めます。`todo` で絞ったときも同じです。\n- `around` は指定した 1 通を残します。古い方は `before:`、新しい方は新しい引数 `after:` で読み続けます。\n- 長いメッセージは切り、`id`（新）と `offset`（新。字の位置）で全文を分けて読みます。\n- `task_list` は、入りきらない作業を `from:`（新。何件目から）で読みます。\n- 長い `memo` は切っても末尾の閉じた理由が残り、`id`（新）と `offset` で全文を読めます。\n- ない `id`・`after` は断ります。\n\n画面向けの出力と、ほかの道具は変えません。型の確認は、実装を足したあとに行います。\n---\n_Opened by [`engineer`](https://github.com/yuma-seno/hisho/actions/runs/51965044921)_\n",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "pr_opened",
+        "id": "pr-548",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-26T15:05:01Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "```diff\ndiff --git a/engine/test/desk-read-limit.test.ts b/engine/test/desk-read-limit.test.ts\nnew file mode 100644\nindex 00000000..22a835c4\n--- /dev/null\n+++ b/engine/test/desk-read-limit.test.ts\n@@ -0,0 +1,148 @@\n+// chat_read・task_list が 1 回に返す量の上限（#542）。秘書が呼ぶ道具の形（core/tools.ts）で確かめる。\n+import { afterAll, describe, expect, test } from \"bun:test\";\n+import { mkdirSync, mkdtempSync, rmSync } from \"node:fs\";\n+import { tmpdir } from \"node:os\";\n+import { join } from \"node:path\";\n+import { fileDeskStore } from \"../lib/adapters/files/desk-store.ts\";\n+import { Desk } from \"../lib/core/desk.ts\";\n+import { toolsFor } from \"../lib/core/tools.ts\";\n+\n+const MAX = 8000; // 見出し・続きの案内を含めた、1 回の返り値の上限（字）\n+\n+const root = mkdtempSync(join(tmpdir(), \"aw-read-limit-test-\"));\n+afterAll(() => rmSync(root, { recursive: true, force: true }));\n+let n = 0;\n+\n+function mk() {\n+  const dir = join(root, `d${n++}`);\n+  mkdirSync(dir, { recursive: true });\n+  const desk = new Desk(fileDeskStore(dir), () => {});\n+  // 読むだけの道具は机しか使わないので、ほかの口は渡さない\n+  const tools = Object.fromEntries(toolsFor({ self: { agent: \"secretary\" }, desk, archive: { available: () => false } } as never, true).map((t) => [t.name, t]));\n+  // 返り値の上限は、どの呼び出しでも守る\n+  const call = async (name: \"chat_read\" | \"task_list\", args: Record<string, unknown> = {}) => {\n+    const r = await tools[name].handle(args);\n+    expect(r.isError).toBeFalsy();\n+    expect(r.text.length).toBeLessThanOrEqual(MAX);\n+    return r.text;\n+  };\n+  return { desk, tools, call };\n+}\n+\n+const range = (k: number) => Array.from({ length: k }, (_, i) => i + 1);\n+const chatIds = (s: string) => [...s.matchAll(/^(m\\d+) \\[/gm)].map((x) => x[1]);\n+const taskIds = (s: string) => [...s.matchAll(/^- \\[(s\\d+)\\]/gm)].map((x) => x[1]);\n+// 案内の行（「（」で始まる）を除いた中身\n+const content = (s: string) => s.split(\"\\n\").filter((l) => !l.startsWith(\"（\")).join(\"\");\n+// 重ならない目印を並べた長い文（どこが欠けても分かる）。絵文字はサロゲートペアが割れないことを見る\n+const long = (name: string, chars: number) => range(Math.ceil(chars / 10)).map((i) => `${name}${i}😀`).join(\"／\");\n+\n+// 案内の続き（before:／after:／from:／offset:）がなくなるまで読む\n+async function follow(read: (next?: string) => Promise<string>, notice: RegExp) {\n+  const pages: string[] = [];\n+  let next: string | undefined;\n+  do {\n+    const page = await read(next);\n+    pages.push(page);\n+    next = page.match(notice)?.[1];\n+    expect(pages.length).toBeLessThan(500);\n+  } while (next);\n+  return pages;\n+}\n+\n+describe(\"chat_read の返す量\", () => {\n+  const many = (k: number, chars = 700) => {\n+    const x = mk();\n+    for (let i = 1; i <= k; i++) x.desk.chatPost(\"user\", { text: long(`本文${i}-`, chars) });\n+    return x;\n+  };\n+  const all = (k: number) => range(k).map((i) => `m${i}`);\n+\n+  test(\"指定なしは新しい方を残し、before: をたどると抜けも重なりもなく全部読める（limit を大きくしても上限は同じ）\", async () => {\n+    const { call } = many(60);\n+    for (const limit of [undefined, 100]) {\n+      const pages = await follow((before) => call(\"chat_read\", { before, limit }), /before: (m\\d+)/);\n+      expect(pages.length).toBeGreaterThan(1);\n+      expect(chatIds(pages[0]).at(-1)).toBe(\"m60\");\n+      expect(pages.reverse().flatMap(chatIds)).toEqual(all(60));\n+    }\n+  });\n+\n+  test(\"around は指定した 1 通を残し、before: と after: で前後を全部読める\", async () => {\n+    const { call } = many(60);\n+    for (const limit of [undefined, 3, 100]) {\n+      const first = await call(\"chat_read\", { around: \"m30\", limit });\n+      expect(chatIds(first)).toContain(\"m30\");\n+      const older = await follow((before) => call(\"chat_read\", { before: before ?? chatIds(first)[0], limit: 100 }), /before: (m\\d+)/);\n+      const after = first.match(/after: (m\\d+)/)![1];\n+      expect(after).toBe(chatIds(first).at(-1)!);\n+      const newer = await follow((next) => call(\"chat_read\", { after: next ?? after, limit }), /after: (m\\d+)/);\n+      expect([...older.reverse(), first, ...newer].flatMap(chatIds)).toEqual(all(60));\n+    }\n+  });\n+\n+  test(\"長い本文は切って知らせ、id と offset で全文を読める\", async () => {\n+    const x = mk();\n+    const body = long(\"長文\", 30_000);\n+    x.desk.chatPost(\"user\", { text: body });\n+    x.desk.chatPost(\"user\", { text: \"次\" });\n+    const list = await x.call(\"chat_read\");\n+    expect(chatIds(list)).toEqual([\"m1\", \"m2\"]);\n+    expect(list).not.toContain(body);\n+    expect(list).toContain('id: \"m1\"');\n+    expect(chatIds(await x.call(\"chat_read\", { around: \"m1\" }))).toContain(\"m1\");\n+    const pages = await follow((offset) => x.call(\"chat_read\", { id: \"m1\", offset: offset && Number(offset) }), /offset: (\\d+)/);\n+    expect(pages.length).toBeGreaterThan(3);\n+    for (const p of pages) expect(p.isWellFormed()).toBe(true);\n+    expect(pages.map(content).join(\"\")).toContain(body);\n+  });\n+\n+  test(\"todo で絞っても上限内で、同じ todo と before: で全部読める\", async () => {\n+    const x = mk();\n+    const { id } = x.desk.add(\"secretary\", { title: \"題\", priority: 50, quote: \"元の言葉です\", link: \"https://example.com/x\", detail: \"試験\", summary: \"試験\" } as never).todo;\n+    for (let i = 1; i <= 80; i++) x.desk.chatPost(\"user\", { text: long(`本文${i}-`, 700), todos: i % 2 ? [id] : [] });\n+    const pages = await follow((before) => x.call(\"chat_read\", { todo: id, before }), /before: (m\\d+)/);\n+    expect(pages.reverse().flatMap(chatIds)).toEqual(range(40).map((i) => `m${i * 2 - 1}`));\n+  });\n+\n+  test(\"ない id は断る\", async () => {\n+    const { tools } = many(1);\n+    for (const args of [{ id: \"m9\" }, { after: \"m9\" }]) expect((await tools.chat_read.handle(args)).isError).toBe(true);\n+  });\n+});\n+\n+describe(\"task_list の返す量\", () => {\n+  const add = (desk: Desk, title: string, memo: string) => desk.taskAdd({ title, priority: 50, memo }).id;\n+\n+  test(\"件数が多ければ、from: をたどると抜けも重なりもなく全部読める（all の済んだ作業も）\", async () => {\n+    const x = mk();\n+    const ids = range(60).map((i) => add(x.desk, `作業${i}`, long(`メモ${i}-`, 500)));\n+    for (const id of ids.slice(40)) x.desk.taskDone(id, \"終わり\");\n+    for (const [all, want] of [[false, ids.slice(0, 40)], [true, ids]] as const) {\n+      const pages = await follow((from) => x.call(\"task_list\", { all, from: from && Number(from) }), /from: (\\d+)/);\n+      expect(pages.length).toBeGreaterThan(1);\n+      expect(pages.flatMap(taskIds).sort()).toEqual([...want].sort());\n+    }\n+  });\n+\n+  test(\"長い memo は切っても末尾の閉じた理由が残り、id と offset で全文を読める\", async () => {\n+    const x = mk();\n+    const memo = long(\"経過\", 30_000);\n+    const id = add(x.desk, \"長い作業\", memo);\n+    x.desk.taskDone(id, \"閉じた理由はこれ\");\n+    const list = await x.call(\"task_list\", { all: true });\n+    expect(list).not.toContain(memo);\n+    expect(list).toContain(\"閉じた理由はこれ\");\n+    expect(list).toContain(`id: \"${id}\"`);\n+    const pages = await follow((offset) => x.call(\"task_list\", { id, offset: offset && Number(offset) }), /offset: (\\d+)/);\n+    for (const p of pages) expect(p.isWellFormed()).toBe(true);\n+    const read = pages.map(content).join(\"\");\n+    expect(read).toContain(memo);\n+    expect(read).toContain(\"閉じた理由はこれ\");\n+  });\n+\n+  test(\"ない id は断る\", async () => {\n+    const { tools } = mk();\n+    expect((await tools.task_list.handle({ id: \"s9\" })).isError).toBe(true);\n+  });\n+});\n```",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "pr_diff",
+        "id": "pr-548-diff",
+        "author": "github",
+        "created_at": "2026-12-26T15:10:00Z",
+        "sha": "a73f032d"
+      }
+    },
+    {
+      "role": "user",
+      "content": "Atomaton: CI concluded failure.\nFailing run: https://github.com/yuma-seno/hisho/actions/runs/51965572357\nTo re-check, re-run this validation, not the run above (re-running that alone does not update the pull request's `atomaton-check`): https://github.com/yuma-seno/hisho/actions/runs/51965879948",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "pr_comment",
+        "id": 8096197055,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-26T15:10:00Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "ce33062427286f53742e4e1906958bd0c439cffad50dbee8890f882e92d3e909",
+      "event_count": 7,
+      "agent": "reviewer"
+    }
+  }
+}
