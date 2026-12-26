@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T15:50:54.302Z",
+  "generatedAt": "2026-12-26T15:55:19.314Z",
   "fullReadAt": "2026-12-26T15:04:07.680Z",
-  "runNumber": "1169",
+  "runNumber": "1170",
   "truncated": [],
   "issues": [
     {
@@ -210,6 +210,30 @@
           ]
         }
       ]
+    },
+    {
+      "number": 550,
+      "title": "CI の test が edge-stray.test.ts の時間切れのあと core.test.ts で止まり、ジョブが打ち切られる（間欠）",
+      "url": "https://github.com/yuma-seno/hisho/issues/550",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T15:55:16Z",
+      "prs": []
     },
     {
       "number": 546,
@@ -11316,17 +11340,18 @@
       "state": "OPEN",
       "turnState": "running",
       "draft": false,
-      "checks": "FAILURE",
+      "checks": "NONE",
       "labels": [
         "atomaton/in-progress"
       ],
-      "updatedAt": "2026-12-26T15:50:38Z",
+      "updatedAt": "2026-12-26T15:55:18Z",
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
       },
       "commenters": [],
       "lastHumanComment": null,
+      "agent": "engineer",
       "issues": []
     },
     {
