@@ -1,6 +1,6 @@
 {
   "name": "hisho",
-  "version": "0.13.3",
+  "version": "0.13.5",
   "description": "hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り・HTML の撮影）",
   "author": "yuma-seno",
   "license": "MIT",
@@ -14,7 +14,7 @@
     "@agentclientprotocol/codex-acp": "^2.15.0",
     "@agentclientprotocol/sdk": "^2.15.0",
     "@modelcontextprotocol/sdk": "1.32.2",
-    "bun": "1.4.2",
+    "bun": "1.4.5",
     "playwright-core": "1.65.1",
     "systray2": "2.1.4",
     "zod": "4.6.7"

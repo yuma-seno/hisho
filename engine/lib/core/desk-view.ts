@@ -108,23 +108,82 @@ export function todoDetail(d: DeskState, id: string, closed?: Change) {
   return `- [${t.id}] **${t.title}**（${meta}）${why}${quote}\n\n${t.body?.replace(/\r/g, "").trim() || "（本文なし）"}`;
 }
 
-// 作業の一覧（道具の task_list）。開いているもの（all で、7 日以内に済んだものも）。メモは全部出す（済んだものは末尾が閉じた理由）
-export function taskText(d: DeskState, all = false) {
-  const cut = Date.now() - DONE_SHOW_DAYS * 86400_000;
-  const open = d.works.filter((w) => !w.doneAt).sort(byWorkPriority); // 優先度の順（同じなら足した順）
-  const done = all ? d.works.filter((w) => w.doneAt && keepDone(w.doneAt, cut)).sort((a, b) => b.doneAt!.localeCompare(a.doneAt!)) : [];
+// task_list・chat_read が 1 回に返す量（#542。大きい返り値がそのまま秘書の会話に残り、compaction を早める）。
+// 見出し・案内を含めて READ_MAX 字まで。ROOM は中身の分で、残りは見出し・案内の分。
+// 一覧の 1 件は、題名や付け先の数まで含めた全体を切る（どの欄が長くても上限を超えないように）。全文は id と offset で読む
+const READ_MAX = 8000;
+const ROOM = READ_MAX - 300;
+
+// サロゲートペアの間では切らない
+const cutAt = (s: string, i: number) => (/[\udc00-\udfff]/.test(s.charAt(i)) ? i - 1 : i);
+
+// 先頭と末尾を残して中を省く（末尾も残すのは、済んだ作業の閉じた理由が memo の末尾に付くため）
+function clip(s: string, head: number, tail: number, id: string) {
+  if (s.length <= head + tail) return s;
+  const a = cutAt(s, head);
+  const b = cutAt(s, s.length - tail);
+  return `${s.slice(0, a)}\n…（中略 ${b - a} 字。全文は id: "${id}" で読む）…\n${s.slice(b)}`;
+}
+
+// 1 件の全文を offset 字目から。分けたときは 1 行目が位置、続きがあれば最後の行が案内で、その間は原文のまま
+function readPart(full: string, id: string, offset = 0) {
+  const start = Math.max(Math.floor(offset) || 0, 0);
+  if (!start && full.length <= ROOM) return full;
+  if (start >= full.length) return `（ここより先はない。全 ${full.length} 字）`;
+  const end = start + ROOM < full.length ? cutAt(full, start + ROOM) : full.length;
+  const next = end < full.length ? `\n（続きがある。id: "${id}", offset: ${end} で読む）` : "";
+  return `（${id} の ${start + 1}〜${end} 字目／全 ${full.length} 字）\n${full.slice(start, end)}${next}`;
+}
+
+// texts[at] を必ず入れ、lo 以上 hi 未満の範囲で前後へ、ROOM に入る分だけ広げる。返すのは [始め, 終わりの次]
+function fit(texts: string[], at: number, lo: number, hi: number): [number, number] {
+  let a = at;
+  let b = at + 1;
+  let used = texts[at].length;
+  for (let grew = true; grew; ) {
+    grew = false;
+    if (a > lo && used + texts[a - 1].length + 1 <= ROOM) (used += texts[--a].length + 1), (grew = true);
+    if (b < hi && used + texts[b].length + 1 <= ROOM) (used += texts[b++].length + 1), (grew = true);
+  }
+  return [a, b];
+}
+
+// 作業の一覧（道具の task_list）。開いているもの（all で、7 日以内に済んだものも）を from 件目から、入る分だけ。長いメモは中を省く（済んだものは末尾が閉じた理由）。id はその 1 件の全文
+export function taskText(d: DeskState, all = false, a: { from?: number; id?: string; offset?: number } = {}) {
   const line = (w: Work) => {
     const t = w.todo ? d.todos.find((x) => x.id === w.todo) : undefined;
     const meta = [priorityText(w), w.due ? `期限：${w.due}` : "", w.todo ? `TODO ${w.todo}${t ? `「${t.title}」${t.doneAt ? "（済）" : ""}` : "（もう TODO にない）"}` : "", w.oldTodo ? `元 ${w.oldTodo}` : "", `更新 ${fmt(w.updatedAt)}`, w.doneAt ? `済 ${fmt(w.doneAt)}` : ""].filter(Boolean).join("・");
     return `- [${w.id}] **${w.title}**（${meta}）${w.memo ? `\n${w.memo.replace(/\r/g, "").trim().replace(/^/gm, "  ")}` : ""}`;
   };
-  const lines = [`## 開いている作業（${open.length}）`, ...open.map(line)];
-  if (all) lines.push("", `## 済んだ（直近 ${DONE_SHOW_DAYS} 日・${done.length}）`, ...done.map(line));
-  return lines.join("\n");
+  if (a.id) {
+    const w = d.works.find((x) => x.id === a.id);
+    if (!w) throw new Error(`作業がない: ${JSON.stringify(a.id)}（s12 の形）`);
+    return readPart(line(w), w.id, a.offset);
+  }
+  const cut = Date.now() - DONE_SHOW_DAYS * 86400_000;
+  const open = d.works.filter((w) => !w.doneAt).sort(byWorkPriority); // 優先度の順（同じなら足した順）
+  const done = all ? d.works.filter((w) => w.doneAt && keepDone(w.doneAt, cut)).sort((a, b) => b.doneAt!.localeCompare(a.doneAt!)) : [];
+  const texts = [...open, ...done].map((w) => clip(line(w), 500, 500, w.id));
+  const start = Math.max(Math.floor(a.from ?? 1) || 1, 1) - 1;
+  const end = start < texts.length ? fit(texts, start, start, texts.length)[1] : start;
+  const lines: string[] = [];
+  if (start < open.length || !start) lines.push(`## 開いている作業（${open.length}）`, ...texts.slice(start, Math.min(end, open.length)));
+  if (all && end >= open.length) lines.push("", `## 済んだ（直近 ${DONE_SHOW_DAYS} 日・${done.length}）`, ...texts.slice(Math.max(start, open.length), end));
+  if (start && start >= texts.length) lines.push(`（${start + 1} 件目はない。全 ${texts.length} 件）`);
+  else if (end < texts.length) lines.push(`（続きがある。全 ${texts.length} 件のうち ${start + 1}〜${end} 件目。from: ${end + 1} で続きを読む${all ? "（all: true も渡す）" : ""}）`);
+  return lines.join("\n").trim();
 }
 
-// チャットの読み取り（道具の chat_read）。1 行は `m12 [ユーザー] 11/24 08:10 → t5,t9  本文`。todo＝その付け先（t）が付いたもの、before＝その m より前、around＝その m の前後。古い順
-export function chatText(d: DeskState, a: { todo?: string; before?: string; around?: string; limit?: number }) {
+// チャットの読み取り（道具の chat_read）。1 行は `m12 [ユーザー] 11/24 08:10 → t5,t9  本文`。todo＝その付け先（t）が付いたもの、before＝その m より前、after＝その m より後、around＝その m の前後。古い順。
+// limit 件のうち入る分だけ返す（指定なしと before は新しい方、after は古い方、around はその 1 通に近い方を残す）。長い本文は中を省き、id はその 1 通の全文
+export function chatText(d: DeskState, a: { todo?: string; before?: string; after?: string; around?: string; limit?: number; id?: string; offset?: number }) {
+  const line = (m: Message) => `${m.id} [${m.by === "user" ? "ユーザー" : "秘書"}] ${fmt(m.ts)}${m.todos.length ? ` → ${m.todos.join(",")}` : ""}${m.urgent ? " 急ぎ" : ""}  ${m.replyTo ? `（${m.replyTo} を引用）` : ""}${m.text}`;
+  const known = (name: string, id: string) => {
+    const m = d.messages.find((x) => x.id === id);
+    if (!m) throw new Error(`${name} のメッセージがない: ${JSON.stringify(id)}（m12 の形）`);
+    return m;
+  };
+  if (a.id) return readPart(line(known("id", a.id)), a.id, a.offset);
   const limit = Math.min(Math.max(Math.floor(a.limit ?? 30) || 30, 1), 100);
   let list = d.messages;
   if (a.todo) {
@@ -133,22 +192,32 @@ export function chatText(d: DeskState, a: { todo?: string; before?: string; arou
     if (!d.todos.some((t) => t.id === a.todo) && !d.messages.some((m) => m.todos.includes(a.todo!))) throw new Error(noTodo(a.todo));
     list = list.filter((m) => m.todos.includes(a.todo!));
   }
+  // [from, to) が読みたい範囲、at はその中で必ず残す 1 通
   let from: number;
   let to: number;
+  let at: number;
   if (a.around) {
-    const i = list.findIndex((m) => m.id === a.around);
-    if (i < 0) throw new Error(`around のメッセージがない${a.todo ? `（${a.todo} に付いたものの中に）` : ""}: ${JSON.stringify(a.around)}（m12 の形）`);
-    from = Math.max(0, i - Math.floor(limit / 2));
+    at = list.findIndex((m) => m.id === a.around);
+    if (at < 0) throw new Error(`around のメッセージがない${a.todo ? `（${a.todo} に付いたものの中に）` : ""}: ${JSON.stringify(a.around)}（m12 の形）`);
+    from = Math.max(0, at - Math.floor(limit / 2));
+    to = Math.min(list.length, from + limit);
+  } else if (a.after) {
+    known("after", a.after);
+    at = from = list.filter((m) => mNum(m.id) <= mNum(a.after!)).length;
     to = Math.min(list.length, from + limit);
   } else {
-    if (a.before && !d.messages.some((m) => m.id === a.before)) throw new Error(`before のメッセージがない: ${JSON.stringify(a.before)}（m12 の形）`);
+    if (a.before) known("before", a.before);
     to = a.before ? list.filter((m) => mNum(m.id) < mNum(a.before!)).length : list.length;
     from = Math.max(0, to - limit);
+    at = to - 1;
   }
-  const part = list.slice(from, to);
-  if (!part.length) return "（該当するメッセージはない）";
-  const lines = part.map((m) => `${m.id} [${m.by === "user" ? "ユーザー" : "秘書"}] ${fmt(m.ts)}${m.todos.length ? ` → ${m.todos.join(",")}` : ""}${m.urgent ? " 急ぎ" : ""}  ${m.replyTo ? `（${m.replyTo} を引用）` : ""}${m.text}`);
-  if (from > 0) lines.unshift(`（これより古いものがある。before: ${part[0].id} で続きを読む）`);
+  if (from >= to) return "（該当するメッセージはない）";
+  const texts = list.slice(from, to).map((m) => clip(line(m), 1200, 300, m.id));
+  const [i, j] = fit(texts, at - from, 0, texts.length);
+  const lines = texts.slice(i, j);
+  const same = a.todo ? "（todo も同じに渡す）" : "";
+  if ((a.around || !a.after) && from + i > 0) lines.unshift(`（これより古いものがある。before: ${list[from + i].id} で続きを読む${same}）`);
+  if ((a.around || a.after) && from + j < list.length) lines.push(`（これより新しいものがある。after: ${list[from + j - 1].id} で続きを読む${same}）`);
   return lines.join("\n");
 }
 

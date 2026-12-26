@@ -17,6 +17,14 @@ const bashes = [process.env.HISHO_TEST_BASH, "C:/Program Files/Git/bin/bash.exe"
 const made: string[] = [];
 afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
+function linkOrCopy(from: string, to: string) {
+  try {
+    linkSync(from, to);
+  } catch {
+    copyFileSync(from, to);
+  }
+}
+
 // 版の写しの形（<根>/tools/<名前>/…・<根>/bin/）を作る。withBun なら、根の bin に bun の写し（本物の bun の別名）を置く
 function tree(withBun: boolean) {
   const root = mkdtempSync(join(tmpdir(), "hisho-launch-"));
@@ -31,18 +39,21 @@ function tree(withBun: boolean) {
   const copy = join(root, "bin", win ? "bun.exe" : "bun");
   if (withBun) {
     mkdirSync(join(root, "bin"));
-    try {
-      linkSync(process.execPath, copy);
-    } catch {
-      copyFileSync(process.execPath, copy);
-    }
+    linkOrCopy(process.execPath, copy);
   }
   return { root, copy };
 }
 
+// 起動口が PATH で見つける bun。試験を流している bun（process.execPath）を、"bun" の名前で置く。
+// execPath のフォルダを PATH に足すだけでは足りない：node_modules の bun は名前が bun.exe で、PATH の別の版が選ばれる
+const pathDir = mkdtempSync(join(tmpdir(), "hisho-launch-path-"));
+made.push(pathDir);
+const pathBun = join(pathDir, win ? "bun.exe" : "bun");
+linkOrCopy(process.execPath, pathBun);
+
 function run(file: string, shell: string | null) {
   const r = Bun.spawnSync(shell ? [shell, file, "a", "b"] : win ? ["cmd.exe", "/c", file, "a", "b"] : [file, "a", "b"], {
-    env: { ...process.env, PATH: `${dirname(process.execPath)}${delimiter}${process.env.PATH ?? ""}` },
+    env: { ...process.env, PATH: `${pathDir}${delimiter}${process.env.PATH ?? ""}` },
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -73,7 +84,7 @@ describe("道具の bin が使う bun", () => {
         const r = run(v.file(k.id, k.cmd, t.root), v.shell);
         const m = execOf(r.out);
         expect(m, r.out + r.err).not.toBeNull();
-        expect(norm(m![1])).toBe(norm(process.execPath));
+        expect(norm(m![1])).toBe(norm(pathBun));
       });
     }
   test("起動口は、リポジトリの本物（tools/*/bin）と同じ中身で試している（写しが古くならない）", () => {

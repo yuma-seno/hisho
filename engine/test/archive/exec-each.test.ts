@@ -1,5 +1,5 @@
 import "./preload.ts";
-// execEach（保存庫 DB の移行の SQL を 1 文ずつ流す）の試験。db.exec は、複数の文のうち最後以外の実行の段の誤りを捨てる。execEach は捨てずに投げ、外のトランザクションが全部巻き戻す。
+// execEach（保存庫 DB の移行の SQL を 1 文ずつ流す）の試験。Bun 1.4.2 の db.exec は、複数の文のうち最後以外の実行の段の誤りを捨てる。execEach は捨てずに投げ、外のトランザクションが全部巻き戻す。
 // メモリの DB と一時フォルダの DB だけを使う
 import { describe, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
@@ -14,7 +14,7 @@ const inTx = <T>(db: Database, f: () => T): T => db.transaction(f).immediate();
 const count = (db: Database, t: string) => (db.query(`SELECT count(*) n FROM ${t}`).get() as any).n as number;
 
 describe("execEach：途中の誤りを捨てない", () => {
-  test("3 文のうち 2 文目が実行の段で落ち（UNIQUE）、末尾に改行がある → 投げる。トランザクションの中なら 1 文目も残らない（db.exec なら投げない）", () => {
+  test("3 文のうち 2 文目が実行の段で落ち（UNIQUE）、末尾に改行がある → 投げる。トランザクションの中なら 1 文目も残らない", () => {
     const sql = "INSERT INTO t VALUES(2);\nINSERT INTO t VALUES(1);\nINSERT INTO t VALUES(3);\n";
     const setup = () => {
       const db = mem();
@@ -24,12 +24,9 @@ describe("execEach：途中の誤りを捨てない", () => {
     const a = setup();
     expect(() => inTx(a, () => execEach(a, sql))).toThrow();
     expect(a.query("SELECT x FROM t ORDER BY x").all()).toEqual([{ x: 1 }]); // 1 文目（2 の挿入）も巻き戻った
-    const b = setup();
-    expect(() => b.exec(sql)).not.toThrow(); // 今までの exec は捨てて、3 を入れてしまう（execEach を使う理由）
-    expect(count(b, "t")).toBe(3);
   });
 
-  test("作り直しの手順で、新しい表の NOT NULL に当たる行がある（INSERT…SELECT が落ちる）→ 投げる。トランザクションの中なら元の表の行が残る（db.exec なら元の表が消えて空の表だけが残る）", () => {
+  test("作り直しの手順で、新しい表の NOT NULL に当たる行がある（INSERT…SELECT が落ちる）→ 投げる。トランザクションの中なら元の表の行が残る", () => {
     const sql = `CREATE TABLE x_new(a TEXT NOT NULL, b TEXT);
 INSERT INTO x_new SELECT a, b FROM x;
 DROP TABLE x;
@@ -44,9 +41,6 @@ ALTER TABLE x_new RENAME TO x;
     expect(() => inTx(a, () => execEach(a, sql))).toThrow(/NOT NULL/);
     expect(count(a, "x")).toBe(2);
     expect(a.query("SELECT name FROM sqlite_master WHERE name='x_new'").all()).toEqual([]);
-    const b = setup();
-    inTx(b, () => b.exec(sql)); // 投げずにコミットされる
-    expect(count(b, "x")).toBe(0);
   });
 
   test("Db の移行（取り込み口の migrate）が execEach で流していれば、途中の文が落ちたとき、上げる移行は巻き戻って読み取り専用になる（作りかけの表も、版の印の更新も残らない）", () => {
