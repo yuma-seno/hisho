@@ -41315,20 +41315,24 @@
     {
       "path": "sessions/issue-544/reviewer.json",
       "agent": "reviewer",
-      "messages": 23,
-      "calls": 8,
-      "failed": 0,
+      "messages": 59,
+      "calls": 22,
+      "failed": 2,
       "refused": 0,
       "skills": [
-        "japanese"
+        "japanese",
+        "object-design",
+        "testing"
       ],
       "reported": true,
       "tools": {
-        "read": 1,
-        "grep": 4,
-        "load_skill": 1,
-        "check_merge_readiness": 1,
-        "glob": 1
+        "read": 5,
+        "grep": 6,
+        "load_skill": 3,
+        "check_merge_readiness": 2,
+        "glob": 1,
+        "get_pr": 1,
+        "fetch": 4
       },
       "acts": {},
       "runs": [
@@ -41348,6 +41352,29 @@
             },
             "github": {
               "check_merge_readiness": 1
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-26T19:00:29Z",
+          "ended": "2026-12-26T19:00:55Z",
+          "seconds": 26,
+          "ended_because": "completed",
+          "messages": 59,
+          "compactions": 0,
+          "iterations": 8,
+          "server_calls": {
+            "files_readonly": {
+              "grep": 2,
+              "read": 4
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_pr": 1
+            },
+            "web": {
+              "fetch": 4
             }
           },
           "loop_recoveries": 0
