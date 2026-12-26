@@ -1,0 +1,1664 @@
+diff --git a/.github/atomaton-release.json b/.github/atomaton-release.json
+index 580a5b0b31..ff822628f9 100644
+--- a/.github/atomaton-release.json
++++ b/.github/atomaton-release.json
+@@ -1,5 +1,5 @@
+ {
+-  "version": "v0.45.48",
++  "version": "v0.45.49",
+   "verify": ".github/atomaton-runtime/scripts/validate-deliverable.ts",
+   "files": [
+     ".github/atomaton-release.json",
+diff --git a/.github/atomaton-runtime/config-declaration.json b/.github/atomaton-runtime/config-declaration.json
+index 6cb814c2dd..51d4d37904 100644
+--- a/.github/atomaton-runtime/config-declaration.json
++++ b/.github/atomaton-runtime/config-declaration.json
+@@ -1,5 +1,5 @@
+ {
+-  "version": "v0.45.48",
++  "version": "v0.45.49",
+   "schema": {
+     "children": {
+       "base_branch": null,
+diff --git a/.github/atomaton-runtime/scripts/validate-deliverable.ts b/.github/atomaton-runtime/scripts/validate-deliverable.ts
+index 17337c2f7b..764a3d7712 100644
+--- a/.github/atomaton-runtime/scripts/validate-deliverable.ts
++++ b/.github/atomaton-runtime/scripts/validate-deliverable.ts
+@@ -1092,7 +1092,7 @@ function readConfigText(text, path) {
+ }
+ 
+ // src/domain/machinery/atoma-pin.ts
+-var ATOMA_DEFAULT_VERSION = "v0.12.12";
++var ATOMA_DEFAULT_VERSION = "v0.12.16";
+ 
+ // src/entrypoints/machinery/lib/release-files.ts
+ import { existsSync as existsSync4, mkdtempSync, readFileSync as readFileSync5, rmSync as rmSync2 } from "fs";
+diff --git a/.github/workflows/atomaton-check.yml b/.github/workflows/atomaton-check.yml
+index acabccc0ef..80953d8e36 100644
+--- a/.github/workflows/atomaton-check.yml
++++ b/.github/workflows/atomaton-check.yml
+@@ -1596,7 +1596,7 @@ jobs:
+       - name: Install Atoma CLI
+         shell: bash
+         run: |
+-          VERSION="v0.12.12"
++          VERSION="v0.12.16"
+           if [ "$VERSION" = "source" ]; then
+             echo "Building Atoma from source (atoma-src/) ..."
+             cargo install --path atoma-src --force --locked
+diff --git a/.github/workflows/atomaton-runner.yml b/.github/workflows/atomaton-runner.yml
+index 744b7c0c18..257637c2dc 100644
+--- a/.github/workflows/atomaton-runner.yml
++++ b/.github/workflows/atomaton-runner.yml
+@@ -41,7 +41,7 @@ run-name: '${{ inputs.agent }} on #${{ inputs.number }}'
+         description: Atoma CLI version tag to install (e.g. v0.4.5). Use `source` to build from a checkout of yuma-seno/atoma@main.
+         required: false
+         type: string
+-        default: v0.12.12
++        default: v0.12.16
+       reload_count:
+         description: How many times this work has already rebuilt its environment (set by reload_environment; leave at 0)
+         required: false
+@@ -91,7 +91,7 @@ run-name: '${{ inputs.agent }} on #${{ inputs.number }}'
+         description: Atoma CLI version tag to install (e.g. v0.4.5). Use `source` to build from a checkout of yuma-seno/atoma@main.
+         required: false
+         type: string
+-        default: v0.12.12
++        default: v0.12.16
+       reload_count:
+         description: How many times this work has already rebuilt its environment (set by reload_environment; leave at 0)
+         required: false
+diff --git a/.github/workflows/atomaton-validate-pr.yml b/.github/workflows/atomaton-validate-pr.yml
+index 02cbc914c2..ac71485268 100644
+--- a/.github/workflows/atomaton-validate-pr.yml
++++ b/.github/workflows/atomaton-validate-pr.yml
+@@ -228,7 +228,7 @@ jobs:
+       - name: Install Atoma CLI
+         shell: bash
+         run: |
+-          VERSION="v0.12.12"
++          VERSION="v0.12.16"
+           if [ "$VERSION" = "source" ]; then
+             echo "Building Atoma from source (atoma-src/) ..."
+             cargo install --path atoma-src --force --locked
+@@ -377,7 +377,7 @@ jobs:
+       - name: Install Atoma CLI
+         shell: bash
+         run: |
+-          VERSION="v0.12.12"
++          VERSION="v0.12.16"
+           if [ "$VERSION" = "source" ]; then
+             echo "Building Atoma from source (atoma-src/) ..."
+             cargo install --path atoma-src --force --locked
+diff --git a/bun.lock b/bun.lock
+index c8e907bc85..ff5c077904 100644
+--- a/bun.lock
++++ b/bun.lock
+@@ -11,6 +11,7 @@
+         "@modelcontextprotocol/sdk": "^1.12.1",
+         "@octokit/webhooks-types": "^7.6.1",
+         "@types/bun": "^1.2.14",
++        "playwright-core": "^1.66.1",
+         "re2js": "^2.13.0",
+         "typescript": "^5.6.3",
+         "zod": "^3.25.76",
+@@ -271,6 +272,8 @@
+ 
+     "pkce-challenge": ["pkce-challenge@5.0.1", "", {}, "sha512-wQ0b/W4Fr01qtpHlqSqspcj3EhBvimsdh0KlHhH8HRZnMsEa0ea2fTULOXOS9ccQr3om+GcGRk4e+isrZWV8qQ=="],
+ 
++    "playwright-core": ["playwright-core@1.66.1", "", { "bin": { "playwright-core": "cli.js" } }, "sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg=="],
++
+     "proxy-addr": ["proxy-addr@2.0.7", "", { "dependencies": { "forwarded": "0.2.0", "ipaddr.js": "1.9.1" } }, "sha512-llQsMLSUDUPT44jdrU/O37qlnifitDP+ZwrmmZcoSKyLKvtZxpyV0n2/bD/N4tBAAZ/gJEdZU7KMraoK1+XYAg=="],
+ 
+     "qs": ["qs@6.15.3", "", { "dependencies": { "es-define-property": "^1.0.1", "side-channel": "^1.1.1" } }, "sha512-O9gl3zCl5h5blw1KGUzQKhA5oUXSl8rwUIM5o0S3nCXMliSvy5Dzx7/DJcI+SwgICv+IneSZwhBh1oSyEHA71A=="],
+diff --git a/docs/how-to/let-agents-see-images.md b/docs/how-to/let-agents-see-images.md
+index 266e61e454..77121f0184 100644
+--- a/docs/how-to/let-agents-see-images.md
++++ b/docs/how-to/let-agents-see-images.md
+@@ -21,3 +21,21 @@ A model that does not answer on `/responses` fails a Responses provider with an
+ ## Getting a screenshot to an agent
+ 
+ The `attachments` server's `fetch_attachment` saves a file attached to an issue under `/tmp`, so a screenshot a person drags into a comment is reachable. The `files` server's `read` returns a file that holds an image as an image for an agent whose `vision` is on. Both are in [tools.md](../reference/tools.md).
++
++## Fonts for the pictures an agent makes
++
++A runner without a font for a language draws its text as empty boxes. So the agent run installs fixed versions of Noto before the agent starts. There is nothing to configure.
++
++| Installed (Regular and Bold) | Writing systems |
++| --- | --- |
++| Noto Sans CJK | Japanese, Simplified and Traditional Chinese, Korean |
++| Noto Sans Arabic, Hebrew, Thai | Arabic, Hebrew, Thai |
++| Noto Sans Devanagari, Bengali, Tamil, Telugu | Devanagari (Hindi), Bengali, Tamil, Telugu |
++
++Cyrillic and Greek are drawn by the DejaVu fonts already on the runner. Each file is fetched from a fixed commit of the Noto repositories on GitHub and used only when its sha256 matches.
++
++- **Which jobs.** Only the agent's job (`atomaton-runner`). Checks and deployments do not get these fonts.
++- **When something fails.** The files are cached between runs. If they cannot be restored or downloaded, the run goes on, and the agent is told which writing systems it cannot draw and not to deliver images containing them.
++- **Image comparison tests.** A baseline image an agent took can differ from the one a check takes, because the check's runner has other fonts. Take the baselines in the same job that compares them, or install the same fonts there.
++- **Chinese.** Set `lang` (`zh-CN`, `zh-TW`) on the text. Without it, Chinese text can be drawn with Japanese glyph shapes.
++- **resvg.** Name the Noto family in `font-family`; without it the weight of the fallback text may not be the one asked for. Devanagari, Bengali, Tamil and Telugu come out with misplaced vowel signs in resvg even then (measured with `@resvg/resvg-js` 2.6.2): render those with a browser.
+diff --git a/docs/reference/tools.md b/docs/reference/tools.md
+index e559a5dd3c..43efbe4932 100644
+--- a/docs/reference/tools.md
++++ b/docs/reference/tools.md
+@@ -15,7 +15,7 @@ The set is `tools.servers` in `.github/atomaton-runtime/defaults.yaml`. That fil
+ | `github_public` | Another repository's issues and pull requests: `search_public_issues` finds one by keyword, `read_public_thread` reads a thread whole. Read-only by construction. | `GH_TOKEN` | default |
+ | `web` | Fetches a URL. Searching the web is a skill, not a tool. | none | default |
+ | `search` | Ranked search over your repository's issues and code (`search_issues`, `search_code`). | `GH_TOKEN` | 300 |
+-| `atomaton` | Atomaton's own operations: sub-issues, handoffs, stopping a run. | `GH_TOKEN` | default |
++| `atomaton` | Atomaton's own operations: sub-issues, handoffs, stopping a run. | `GH_TOKEN` | 600 |
+ | `attachments` | `fetch_attachment` saves a file a person attached on GitHub under `/tmp`; `publish_draft` puts drafts on an orphan branch and returns a URL for each. | none | 180 |
+ | `atomaton_env` | Rebuilding the run's environment, and concluding the run's own issue. | `GH_TOKEN` | default |
+ | `delegate` | Runs one small piece of work in a sub-run and returns what it found. Offers the writing pair from `delegates.yaml`. | the provider credentials | 660 |
+diff --git a/package.json b/package.json
+index cc6fe20064..8cd13bfc2c 100644
+--- a/package.json
++++ b/package.json
+@@ -2,7 +2,7 @@
+   "name": "atomaton",
+   "private": true,
+   "type": "module",
+-  "version": "0.45.49",
++  "version": "0.45.50",
+   "engines": {
+     "bun": ">=1.2.0"
+   },
+@@ -22,6 +22,7 @@
+     "@modelcontextprotocol/sdk": "^1.12.1",
+     "@octokit/webhooks-types": "^7.6.1",
+     "@types/bun": "^1.2.14",
++    "playwright-core": "^1.66.1",
+     "re2js": "^2.13.0",
+     "typescript": "^5.6.3",
+     "zod": "^3.25.76",
+diff --git a/src/adapters/github/run-status.ts b/src/adapters/github/run-status.ts
+index 2286f2fda3..88463c6167 100644
+--- a/src/adapters/github/run-status.ts
++++ b/src/adapters/github/run-status.ts
+@@ -34,6 +34,7 @@ import { parseRunTitle } from "../../domain/work/run-title.ts";
+ import type { ClaimLiveness, EndedRunFact, RunPresenceRead, RunStatusRead } from "../../domain/work/stale-lock.ts";
+ import type { OpenClaim, RunLiveness } from "../../domain/work/thread-standing.ts";
+ import { runOutcomeSince, type EndedRun, type RunOutcome } from "../../domain/work/patrol-restart.ts";
++import { RUNNER_WORKFLOW } from "../../domain/delivery/shipped-workflows.ts";
+ 
+ /**
+  * The one status GitHub reports for a run that is over.
+@@ -260,7 +261,6 @@ export function commitCiStranded(repo: string, sha: string, nowMs: number = Date
+  * resolves a file name or a numeric id and not a display name.
+  */
+ const VALIDATION_WORKFLOW = "atomaton-validate-pr.yml";
+-const RUNNER_WORKFLOW = "atomaton-runner.yml";
+ const TURN_WORKFLOWS = [RUNNER_WORKFLOW, "atomaton-entry.yml", "atomaton-manual-comment.yml", VALIDATION_WORKFLOW] as const;
+ 
+ /**
+diff --git a/src/content/skills/design/screenshot/SKILL.md b/src/content/skills/design/screenshot/SKILL.md
+index c7d679e77c..389a5d98b2 100644
+--- a/src/content/skills/design/screenshot/SKILL.md
++++ b/src/content/skills/design/screenshot/SKILL.md
+@@ -12,6 +12,10 @@ description: Load when explaining something to a person as an image — a summar
+ 
+ 1. `templates/` からテンプレートを選び、中のサンプル文を置き換えて
+    HTML を作る(テンプレートは自己完結:インライン CSS、外部依存なし)。
++   文章の言語を `lang` で指定する(`<html lang="ja">`、`ko`、`zh-CN`、
++   `zh-TW`、`ar` など)。別の言語の文が混じるときは、その要素にも付ける。
++   漢字は言語によって字形が違うので、指定のない中国語は日本の字形になる
++   可能性がある。
+ 2. `scripts/shot.mjs` で PNG にする:
+ 
+    ```
+@@ -21,29 +25,31 @@ description: Load when explaining something to a person as an image — a summar
+    スクリプトは run の作業ディレクトリには無いので、必ずこの形で呼ぶ。
+    - `--full-page` でページ全体を撮る(指定サイズで切り取りたくないとき)
+    - `--wait-ms N` でレンダリング後の待ち時間を足す
+-   - 日本語が豆腐(□)になっていれば終了コード 1 で止まる(次の節)
++   - どのフォントにも無い文字があれば終了コード 1 で止まる(次の節)
+ 3. スクリプトは **playwright-core(npm)** と **システム Chrome** を使う
+    (`channel: 'chrome'`, `args: ['--no-sandbox']`)。環境に playwright-core
+    が無い場合、または Chrome が見つからない場合、スクリプトの doctor
+    チェックが `bun add playwright-core` と Chrome のインストールを案内
+    する。その案内に従って導入してから再実行する。
+ 
+-## 日本語が豆腐になるとき
++## 文字が豆腐になるとき
+ 
+ 画像の中の文字が □ になるのは、その環境のどのフォントにもその字が無い
+-ときである。フォントの無い環境では、英数字だけの画像は正しく出て、日本語
+-だけが空の箱になる。
++ときである。英数字は正しく出て、日本語やアラビア文字などだけが空の箱に
++なることがある。
+ 
+-`scripts/shot.mjs` はレンダリングのあとにページの日本語を 1 字ずつ描いて、
+-どのフォントにも無い字を検出する。見つけたら PNG を書いたうえで警告を出し、
+-終了コード 1 で止まる。目視確認の代わりではなく、画像を見られないときや
++`scripts/shot.mjs` はレンダリングのあとにページの文字を 1 字ずつ描いて
++(文字の種類ごとに 64 字まで)、どのフォントにも無い字を検出する。見つけたら
++PNG を書いたうえで、その字と文字の種類を警告に出し、終了コード 1 で止まる。目視確認の代わりではなく、画像を見られないときや
+ 見落としたときに箱を納品しないための歯止めである。
+ 
+ 直し方は 2 つ。
+ 
+ 1. フォントを入れる(権限が要るので、環境の準備として行う)
+-   - Debian/Ubuntu: `sudo apt-get install -y fonts-noto-cjk`
+-   - macOS: `brew install --cask font-noto-sans-cjk`
++   - Debian/Ubuntu: 日中韓は `sudo apt-get install -y fonts-noto-cjk`、
++     その他の多くの文字は `fonts-noto-core`
++   - macOS: `brew install --cask font-noto-sans-cjk`(その他は文字ごとの
++     `font-noto-sans-*`)
+ 2. HTML に `@font-face` で埋め込む(権限が無いとき)。`file://` の
+    ページから `file://` のフォントは読めないので、フォントは `data:`
+    URL にする。woff2 を base64 にして
+diff --git a/src/content/skills/design/screenshot/scripts/shot.mjs b/src/content/skills/design/screenshot/scripts/shot.mjs
+index b29dcd40fe..0f9228fd9b 100644
+--- a/src/content/skills/design/screenshot/scripts/shot.mjs
++++ b/src/content/skills/design/screenshot/scripts/shot.mjs
+@@ -92,13 +92,16 @@ function doctor(why) {
+     process.exit(1);
+ }
+ /**
+- * Characters the page draws as an empty box, because no font it can reach
+- * covers them. This runs in the page, so it sees @font-face too.
++ * Letters the page draws as an empty box, because no font it can reach covers
++ * them, and the scripts they belong to. This runs in the page, so it sees @font-face too.
+  *
+  * Widths cannot decide it: a full-width CJK font measures a missing glyph and a
+  * real one at the same 1em. Comparing rendered pixels against a private-use code
+  * point that nothing covers can -- a glyph that draws identically to that one is
+  * not drawn at all.
++ *
++ * Only letters are judged: a combining mark drawn on its own is not how the page
++ * draws it.
+  */
+ function findMissingGlyphs() {
+     // An SVG document's createElement makes SVG elements, which have no 2d
+@@ -131,12 +134,20 @@ function findMissingGlyphs() {
+     // Each character is judged in the family of the element that draws it, not
+     // in the first family the page happens to use.
+     const missingSignatures = new Map();
+-    const missing = [];
++    const missing = new Set();
++    const missingScripts = new Set();
+     const seen = new Set();
+-    let budget = 4000;
++    // The sample is capped per script, so that a page full of one script cannot
++    // use it up before another is reached. There is no cap on the text read: the
++    // renders are what cost, and this bounds them.
++    const scripts = ("Latin Greek Cyrillic Armenian Hebrew Arabic Syriac Thaana Nko Devanagari Bengali " +
++        "Gurmukhi Gujarati Oriya Tamil Telugu Kannada Malayalam Sinhala Thai Lao Tibetan Myanmar " +
++        "Georgian Hangul Ethiopic Cherokee Canadian_Aboriginal Khmer Mongolian Hiragana Katakana " +
++        "Bopomofo Han")
++        .split(" ")
++        .map((name) => [name, new RegExp(`\\p{Script_Extensions=${name}}`, "u")]);
++    const sampled = new Map();
+     for (const el of [root, ...root.querySelectorAll("*")]) {
+-        if (budget <= 0 || seen.size >= 64)
+-            break;
+         if (/^(script|style)$/i.test(el.localName))
+             continue;
+         let own = "";
+@@ -150,19 +161,23 @@ function findMissingGlyphs() {
+             continue;
+         if (!missingSignatures.has(family))
+             missingSignatures.set(family, signature(family, "\uE000"));
+-        for (const ch of own.slice(0, budget)) {
++        for (const ch of own) {
+             const key = `${family}\u0000${ch}`;
+-            if (seen.has(key) || !/[\u3040-\u30ff\u3400-\u9fff]/.test(ch))
++            if (seen.has(key) || !/\p{L}/u.test(ch))
+                 continue;
+             seen.add(key);
+-            if (signature(family, ch) === missingSignatures.get(family) && !missing.includes(ch))
+-                missing.push(ch);
+-            if (seen.size >= 64)
+-                break;
++            const script = scripts.find(([, pattern]) => pattern.test(ch))?.[0] ?? "Other";
++            const count = sampled.get(script) ?? 0;
++            if (count >= 64)
++                continue;
++            sampled.set(script, count + 1);
++            if (signature(family, ch) === missingSignatures.get(family)) {
++                missing.add(ch);
++                missingScripts.add(script);
++            }
+         }
+-        budget -= own.length;
+     }
+-    return missing;
++    return { chars: [...missing], scripts: [...missingScripts] };
+ }
+ async function main() {
+     const args = parseArgs(process.argv.slice(2));
+@@ -199,12 +214,13 @@ async function main() {
+             console.error("Do not deliver the PNG until you have confirmed the characters render -- look at it.");
+             process.exitCode = 1;
+         }
+-        else if (missing.length) {
++        else if (missing.chars.length) {
+             console.error("");
+-            console.error(`warning: no font draws ${missing.slice(0, 8).join("")} — ${args.output} shows them as empty boxes.`);
++            console.error(`warning: no font draws ${missing.chars.slice(0, 8).join("")} (${missing.scripts.join(", ")}) — ${args.output} shows them as empty boxes.`);
+             console.error("Install a font that covers them, or embed one with @font-face in the HTML:");
+-            console.error("  Debian/Ubuntu: sudo apt-get install -y fonts-noto-cjk");
+-            console.error("  macOS:         brew install --cask font-noto-sans-cjk");
++            console.error("  Debian/Ubuntu: sudo apt-get install -y fonts-noto-cjk   # Japanese, Chinese, Korean");
++            console.error("                 sudo apt-get install -y fonts-noto-core  # most other scripts");
++            console.error("  macOS:         brew install --cask font-noto-sans-cjk   # or the font-noto-sans-* cask of the script");
+             console.error("Do not deliver the PNG until those characters render.");
+             process.exitCode = 1;
+         }
+diff --git a/src/content/skills/docs/customer-doc/scripts/deps.mjs b/src/content/skills/docs/customer-doc/scripts/deps.mjs
+index 101512f7de..f36d78d2c0 100644
+--- a/src/content/skills/docs/customer-doc/scripts/deps.mjs
++++ b/src/content/skills/docs/customer-doc/scripts/deps.mjs
+@@ -193,7 +193,10 @@ export function cjkFonts() {
+     record("fonts-noto-cjk", "cached", 0);
+     return;
+   }
+-  if (existsSync("/usr/share/fonts/opentype/noto")) {
++  // Asked of fontconfig, as LibreOffice will see it (the same `HOME`): a Japanese
++  // font in any directory counts, not only the one the distribution package uses.
++  const listed = spawnSync("fc-list", [":lang=ja"], { encoding: "utf8", env: { ...process.env, HOME: CACHE_DIR } });
++  if (listed.stdout?.trim()) {
+     record("fonts-noto-cjk", "system", 0);
+     return;
+   }
+diff --git a/src/domain/machinery/agent-fonts.test.ts b/src/domain/machinery/agent-fonts.test.ts
+new file mode 100644
+index 0000000000..82420e804d
+--- /dev/null
++++ b/src/domain/machinery/agent-fonts.test.ts
+@@ -0,0 +1,38 @@
++import { describe, expect, test } from "bun:test";
++import { AGENT_FONTS, WRITING_SYSTEMS, agentFontsKey } from "./agent-fonts.ts";
++
++describe("the fonts an agent run installs", () => {
++  test("Regular and Bold of CJK and of each other script", () => {
++    const names = AGENT_FONTS.map((font) => font.name);
++    for (const weight of ["Regular", "Bold"]) {
++      expect(names).toContain(`NotoSansCJK-${weight}.ttc`);
++      for (const script of ["Arabic", "Hebrew", "Thai", "Devanagari", "Bengali", "Tamil", "Telugu"]) {
++        expect(names).toContain(`NotoSans${script}-${weight}.ttf`);
++      }
++    }
++  });
++
++  test("each is a static file at a fixed commit, with its sha256", () => {
++    expect(AGENT_FONTS.length).toBeGreaterThan(0);
++    for (const font of AGENT_FONTS) {
++      expect(font.url).toMatch(/^https:\/\/raw\.githubusercontent\.com\/notofonts\/[^/]+\/[0-9a-f]{40}\//);
++      expect(font.url.endsWith(`/${font.name}`)).toBe(true);
++      expect(font.url, "a variable font names its axes in brackets").not.toContain("[");
++      expect(font.sha256).toMatch(/^[0-9a-f]{64}$/);
++    }
++  });
++
++  test("every writing system the run promises is checked", () => {
++    expect(WRITING_SYSTEMS.map((system) => system.lang)).toEqual(
++      expect.arrayContaining(["ja", "zh-cn", "zh-tw", "ko", "ar", "he", "th", "hi", "bn", "ta", "te", "ru", "el"]),
++    );
++  });
++
++  test("the cache key follows the list's content", () => {
++    const font = { name: "a.ttf", url: "https://example.test/a.ttf", sha256: "0".repeat(64) };
++    const key = agentFontsKey([font]);
++    expect(key).toMatch(/^atomaton-fonts-[0-9a-f]{16,}$/);
++    expect(agentFontsKey([{ ...font }])).toBe(key);
++    expect(agentFontsKey([{ ...font, sha256: "1".repeat(64) }])).not.toBe(key);
++  });
++});
+diff --git a/src/domain/machinery/agent-fonts.ts b/src/domain/machinery/agent-fonts.ts
+new file mode 100644
+index 0000000000..8a3a014d0f
+--- /dev/null
++++ b/src/domain/machinery/agent-fonts.ts
+@@ -0,0 +1,131 @@
++/**
++ * The fonts an agent run installs, and the writing systems it has to be able to draw.
++ *
++ * Every file is static and fetched from a fixed commit, and its sha256 is checked
++ * before it is used. Variable fonts would be smaller, but whether resvg and
++ * LibreOffice draw their weights correctly has not been checked.
++ *
++ * Cyrillic and Greek have no file here: the DejaVu fonts already on the runner draw
++ * them. They are checked like the others.
++ */
++import { createHash } from "node:crypto";
++
++export interface FontFile {
++  readonly name: string;
++  readonly url: string;
++  readonly sha256: string;
++}
++
++export interface WritingSystem {
++  /** How the agent is told about it. */
++  readonly name: string;
++  /** The language `fc-list :lang=` is asked about. */
++  readonly lang: string;
++}
++
++const CJK = "https://raw.githubusercontent.com/notofonts/noto-cjk/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/OTC";
++const NOTO = "https://raw.githubusercontent.com/notofonts/notofonts.github.io/fd17544827d0f0b9bb0c4c062f157bc2b324eea2/fonts";
++
++export const AGENT_FONTS: readonly FontFile[] = [
++  {
++    name: "NotoSansCJK-Regular.ttc",
++    url: `${CJK}/NotoSansCJK-Regular.ttc`,
++    sha256: "b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a",
++  },
++  {
++    name: "NotoSansCJK-Bold.ttc",
++    url: `${CJK}/NotoSansCJK-Bold.ttc`,
++    sha256: "faa5f3656a78b2e2d450d27fe8382c778bc2b6bb5ea29c986664a6a435056ceb",
++  },
++  {
++    name: "NotoSansArabic-Regular.ttf",
++    url: `${NOTO}/NotoSansArabic/hinted/ttf/NotoSansArabic-Regular.ttf`,
++    sha256: "bdff3e5659d67e67def05b33f749683b9376ae819d65d3dd62ac4640b3aaef48",
++  },
++  {
++    name: "NotoSansArabic-Bold.ttf",
++    url: `${NOTO}/NotoSansArabic/hinted/ttf/NotoSansArabic-Bold.ttf`,
++    sha256: "4e5462d2e8be880317b9f49b5b2da109ddb6a3563d91cc604b67f3535832a555",
++  },
++  {
++    name: "NotoSansHebrew-Regular.ttf",
++    url: `${NOTO}/NotoSansHebrew/hinted/ttf/NotoSansHebrew-Regular.ttf`,
++    sha256: "cdefaf8efd47045f6820928eba84db5bed7557539328952b5f828315485e02ee",
++  },
++  {
++    name: "NotoSansHebrew-Bold.ttf",
++    url: `${NOTO}/NotoSansHebrew/hinted/ttf/NotoSansHebrew-Bold.ttf`,
++    sha256: "da9226e886c245a7e11673c24dec82bded64d8574c1e1f03983bf89297d2aaa8",
++  },
++  {
++    name: "NotoSansThai-Regular.ttf",
++    url: `${NOTO}/NotoSansThai/hinted/ttf/NotoSansThai-Regular.ttf`,
++    sha256: "61cf814eec46b294d6ea4401ac295d0cecd5207bd2331dcc5a15e7301d30ee44",
++  },
++  {
++    name: "NotoSansThai-Bold.ttf",
++    url: `${NOTO}/NotoSansThai/hinted/ttf/NotoSansThai-Bold.ttf`,
++    sha256: "2ac6c6e8a478e23b15f76e4894af1fa2210f8f350e4e6e54aad530bec03efbfb",
++  },
++  {
++    name: "NotoSansDevanagari-Regular.ttf",
++    url: `${NOTO}/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Regular.ttf`,
++    sha256: "4e3c66638958c3e2ab5d37f47a8deb89fffeb7be9985c665a519bbc7ba762313",
++  },
++  {
++    name: "NotoSansDevanagari-Bold.ttf",
++    url: `${NOTO}/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Bold.ttf`,
++    sha256: "6a09c8d797cfc803d32cdc731e809424d74cbaff59f503de34ade421a08e5bc2",
++  },
++  {
++    name: "NotoSansBengali-Regular.ttf",
++    url: `${NOTO}/NotoSansBengali/hinted/ttf/NotoSansBengali-Regular.ttf`,
++    sha256: "b55c62ee531e3214da6c0701daecea89a52ba42db7d8206b92e6b51f397a3193",
++  },
++  {
++    name: "NotoSansBengali-Bold.ttf",
++    url: `${NOTO}/NotoSansBengali/hinted/ttf/NotoSansBengali-Bold.ttf`,
++    sha256: "923c6a4c2eb618a57ed83f4bca855b4f5287b87906a4d9df40a2ffa8ebd8c2e8",
++  },
++  {
++    name: "NotoSansTamil-Regular.ttf",
++    url: `${NOTO}/NotoSansTamil/hinted/ttf/NotoSansTamil-Regular.ttf`,
++    sha256: "3c0a186feb3c63c7f6d63e1511dcdc144e745ae09b98e217c83f3e317974f6f9",
++  },
++  {
++    name: "NotoSansTamil-Bold.ttf",
++    url: `${NOTO}/NotoSansTamil/hinted/ttf/NotoSansTamil-Bold.ttf`,
++    sha256: "683682d585698b8b44da066d4903762d8aaa471bdffb919ac869753689ba3950",
++  },
++  {
++    name: "NotoSansTelugu-Regular.ttf",
++    url: `${NOTO}/NotoSansTelugu/hinted/ttf/NotoSansTelugu-Regular.ttf`,
++    sha256: "b274780b69d1d23fe84b55e809a152cb2ac5306d33864b1f87622f6971871aae",
++  },
++  {
++    name: "NotoSansTelugu-Bold.ttf",
++    url: `${NOTO}/NotoSansTelugu/hinted/ttf/NotoSansTelugu-Bold.ttf`,
++    sha256: "ec98c4f82abfe52ebe00be298d39c469deb86cf027929987759ba1eab361fbb4",
++  },
++];
++
++export const WRITING_SYSTEMS: readonly WritingSystem[] = [
++  { name: "Japanese", lang: "ja" },
++  { name: "Simplified Chinese", lang: "zh-cn" },
++  { name: "Traditional Chinese", lang: "zh-tw" },
++  { name: "Korean", lang: "ko" },
++  { name: "Arabic", lang: "ar" },
++  { name: "Hebrew", lang: "he" },
++  { name: "Thai", lang: "th" },
++  { name: "Devanagari (Hindi)", lang: "hi" },
++  { name: "Bengali", lang: "bn" },
++  { name: "Tamil", lang: "ta" },
++  { name: "Telugu", lang: "te" },
++  { name: "Cyrillic", lang: "ru" },
++  { name: "Greek", lang: "el" },
++];
++
++/** The Actions cache key of the downloaded files. */
++export function agentFontsKey(fonts: readonly FontFile[]): string {
++  return `atomaton-fonts-${createHash("sha256").update(JSON.stringify(fonts)).digest("hex").slice(0, 32)}`;
++}
+diff --git a/src/entrypoints/defaults.yaml b/src/entrypoints/defaults.yaml
+index 7d111abe06..f65fb8e20d 100644
+--- a/src/entrypoints/defaults.yaml
++++ b/src/entrypoints/defaults.yaml
+@@ -187,6 +187,10 @@ tools:
+         - "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/tools/mcp/atomaton.ts"
+       env:
+         GH_TOKEN: "${GH_TOKEN}"
++      # A launch of several children has outlasted the 60-second default, and a call
++      # cut off there still runs to the end: the caller reads a failure for children
++      # that did start.
++      request_timeout_secs: 600
+       hooks:
+         {}
+     # Where a file a person attached to an issue comes in, and where one a run
+diff --git a/src/entrypoints/machinery/fetch-fonts.test.ts b/src/entrypoints/machinery/fetch-fonts.test.ts
+new file mode 100644
+index 0000000000..a93bddc612
+--- /dev/null
++++ b/src/entrypoints/machinery/fetch-fonts.test.ts
+@@ -0,0 +1,25 @@
++import { describe, expect, test } from "bun:test";
++import { spawnSync } from "node:child_process";
++import { mkdtempSync, readFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { hermeticEnv, removeTemp, scriptPath } from "./testing/harness.ts";
++
++describe("fetch-fonts.ts", () => {
++  test("downloads that fail do not fail the step, and the set is reported incomplete", () => {
++    const dir = mkdtempSync(join(tmpdir(), "atomaton-fetch-fonts-"));
++    try {
++      const output = join(dir, "output");
++      // A proxy nothing listens on: every download fails without leaving the machine.
++      const env = { ...hermeticEnv(), GITHUB_OUTPUT: output, HTTPS_PROXY: "http://127.0.0.1:9", NO_PROXY: "" };
++      const result = spawnSync("bun", ["run", scriptPath("fetch-fonts.ts"), "--dir", join(dir, "fonts")], {
++        encoding: "utf8",
++        env,
++      });
++      expect(result.status, result.stderr).toBe(0);
++      expect(readFileSync(output, "utf8")).toBe("complete=false\n");
++    } finally {
++      removeTemp(dir);
++    }
++  });
++});
+diff --git a/src/entrypoints/machinery/fetch-fonts.ts b/src/entrypoints/machinery/fetch-fonts.ts
+new file mode 100644
+index 0000000000..e7db11b251
+--- /dev/null
++++ b/src/entrypoints/machinery/fetch-fonts.ts
+@@ -0,0 +1,40 @@
++#!/usr/bin/env bun
++/**
++ * fetch-fonts.ts — complete the set of font files, downloading what the cache did not restore.
++ *
++ * Usage: fetch-fonts.ts --dir DIR
++ *
++ * Writes `complete` as a step output. The cache is saved only on `true`: a key is
++ * never rewritten, so a partial set saved under it would be downloaded around on
++ * every later run.
++ */
++import { parseArgs } from "node:util";
++import { AGENT_FONTS } from "../../domain/machinery/agent-fonts.ts";
++import { fetchFonts } from "./lib/font-files.ts";
++import { defineScript } from "./lib/script-ref.ts";
++import { writeStepOutput } from "./lib/step-output.ts";
++
++export interface FetchFontsArgs {
++  dir: string;
++}
++
++export const ref = defineScript<FetchFontsArgs>(import.meta.url);
++
++async function download(url: string): Promise<Uint8Array> {
++  const response = await fetch(url);
++  if (!response.ok) throw new Error(`HTTP ${response.status}`);
++  return new Uint8Array(await response.arrayBuffer());
++}
++
++async function main(): Promise<void> {
++  const { values } = parseArgs({ args: Bun.argv.slice(2), options: { dir: { type: "string" } } });
++  if (!values.dir) {
++    console.error("usage: fetch-fonts.ts --dir DIR");
++    process.exit(2);
++  }
++  const missing = await fetchFonts(AGENT_FONTS, values.dir, download);
++  console.log(`fetch-fonts: ${AGENT_FONTS.length - missing.length} of ${AGENT_FONTS.length} files verified`);
++  writeStepOutput({ complete: missing.length === 0 });
++}
++
++if (import.meta.main) await main();
+diff --git a/src/entrypoints/machinery/install-fonts.test.ts b/src/entrypoints/machinery/install-fonts.test.ts
+new file mode 100644
+index 0000000000..6a72076af7
+--- /dev/null
++++ b/src/entrypoints/machinery/install-fonts.test.ts
+@@ -0,0 +1,115 @@
++import { afterEach, beforeEach, describe, expect, test } from "bun:test";
++import { spawnSync } from "node:child_process";
++import { createHash } from "node:crypto";
++import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { hermeticEnv, removeTemp, scriptPath } from "./testing/harness.ts";
++
++let dir: string;
++beforeEach(() => {
++  dir = mkdtempSync(join(tmpdir(), "atomaton-install-fonts-"));
++  mkdirSync(join(dir, "bin"));
++  mkdirSync(join(dir, "from"));
++  writeFileSync(join(dir, "session.json"), JSON.stringify({ messages: [] }));
++  // Runs what it is given, with the system font directory moved under `dir`, so a test
++  // reads what actually landed there whatever command put it.
++  stub(
++    "sudo",
++    [
++      `[ "$1" = -n ] && shift`,
++      `n=$#`,
++      `while [ "$n" -gt 0 ]; do`,
++      `  a=$1; shift; n=$((n - 1))`,
++      `  case "$a" in /usr/local/share/fonts*) a="${join(dir, "root")}$a" ;; esac`,
++      `  set -- "$@" "$a"`,
++      `done`,
++      `exec "$@"`,
++    ].join("\n"),
++  );
++  stub("fc-cache", "exit 0");
++});
++afterEach(() => removeTemp(dir));
++
++function stub(name: string, body: string): void {
++  const path = join(dir, "bin", name);
++  writeFileSync(path, `#!/bin/sh\n${body}\n`);
++  chmodSync(path, 0o755);
++}
++
++/** Runs the script; returns what was added to the session. */
++function install(): string[] {
++  return run(["run", scriptPath("install-fonts.ts"), "--from", join(dir, "from"), "--session", join(dir, "session.json")]);
++}
++
++/**
++ * The same with a list of one small file that passes verification: no file a test can
++ * write has the sha256 of a shipped font.
++ */
++function installVerified(): string[] {
++  writeFileSync(join(dir, "from", "a.ttf"), "A");
++  const fonts = [{ name: "a.ttf", url: "", sha256: createHash("sha256").update("A").digest("hex") }];
++  const source = join(import.meta.dir, "install-fonts.ts");
++  const args = [fonts, join(dir, "from"), join(dir, "session.json")].map((arg) => JSON.stringify(arg)).join(", ");
++  return run(["-e", `(await import(${JSON.stringify(source)})).installFonts(${args});`]);
++}
++
++function run(argv: string[]): string[] {
++  const result = spawnSync("bun", argv, {
++    encoding: "utf8",
++    env: { ...hermeticEnv(), PATH: `${join(dir, "bin")}:${process.env.PATH}` },
++  });
++  expect(result.status, result.stderr).toBe(0);
++  const session = JSON.parse(readFileSync(join(dir, "session.json"), "utf8")) as { messages: { content: string }[] };
++  return session.messages.map((message) => message.content);
++}
++
++describe("install-fonts.ts", () => {
++  test("a run that cannot draw a script is told which, and not to deliver such images", () => {
++    stub("fc-list", `case "$1" in :lang=ja|:lang=th) ;; *) echo font ;; esac`);
++    const messages = install();
++    expect(messages).toHaveLength(1);
++    expect(messages[0]).toContain("Japanese");
++    expect(messages[0]).toContain("Thai");
++    expect(messages[0]).not.toContain("Korean");
++    expect(messages[0]).toContain("Do not deliver an image");
++  });
++
++  test("an unverified file is not installed, and the run is still told", () => {
++    writeFileSync(join(dir, "from", "NotoSansCJK-Regular.ttc"), "half a download");
++    stub("fc-list", "exit 0");
++    expect(install()).toHaveLength(1);
++    const installed = join(dir, "root");
++    const files = existsSync(installed) ? readdirSync(installed, { recursive: true }).map(String) : [];
++    expect(files.filter((file) => file.includes("NotoSansCJK"))).toEqual([]);
++  });
++
++  test("a run that can draw every script is told nothing", () => {
++    stub("fc-list", "echo font");
++    expect(install()).toEqual([]);
++  });
++
++  test("a verified file lands in the system font directory", () => {
++    stub("fc-list", "echo font");
++    expect(installVerified()).toEqual([]);
++    expect(readFileSync(join(dir, "root/usr/local/share/fonts/atomaton/a.ttf"), "utf8")).toBe("A");
++  });
++
++  test("a failing install does not stop the run from being told", () => {
++    stub("sudo", `echo "$@" >> "${join(dir, "sudo.log")}"; exit 1`);
++    stub("fc-list", "exit 0");
++    expect(installVerified()).toHaveLength(1);
++    expect(readFileSync(join(dir, "sudo.log"), "utf8")).toContain("a.ttf");
++  });
++
++  test("the notice says it holds for this run only", () => {
++    stub("fc-list", "exit 0");
++    expect(install().join()).toContain("only the run that begins with it");
++    expect(install().join()).toContain("a later run that still lacks a font is told again");
++  });
++
++  test("a runner without fc-list is told nothing can be confirmed", () => {
++    stub("fc-list", "exit 127");
++    expect(install().join()).toContain("Japanese");
++  });
++});
+diff --git a/src/entrypoints/machinery/install-fonts.ts b/src/entrypoints/machinery/install-fonts.ts
+new file mode 100644
+index 0000000000..c0d9b4002a
+--- /dev/null
++++ b/src/entrypoints/machinery/install-fonts.ts
+@@ -0,0 +1,86 @@
++#!/usr/bin/env bun
++/**
++ * install-fonts.ts — place the verified fonts and tell the run what it cannot draw.
++ *
++ * Usage: install-fonts.ts --from DIR --session PATH
++ *
++ * What the run is told comes from `fc-list`, not from what this script installed: a
++ * font the runner already had draws the text just as well, and an install that failed
++ * halfway is caught the same way as a download that did.
++ */
++import { spawnSync } from "node:child_process";
++import { join } from "node:path";
++import { parseArgs } from "node:util";
++import { AGENT_FONTS, WRITING_SYSTEMS, type FontFile, type WritingSystem } from "../../domain/machinery/agent-fonts.ts";
++import { verifiedFonts } from "./lib/font-files.ts";
++import { defineScript } from "./lib/script-ref.ts";
++import { appendSessionMessage } from "./lib/session-append.ts";
++
++export interface InstallFontsArgs {
++  from: string;
++  session: string;
++}
++
++export const ref = defineScript<InstallFontsArgs>(import.meta.url);
++
++const FONT_DIR = "/usr/local/share/fonts/atomaton";
++
++/** `-n`: a runner whose sudo asks for a password fails here rather than waiting for one. */
++function asRoot(...command: string[]): void {
++  const result = spawnSync("sudo", ["-n", ...command], { stdio: "inherit" });
++  if (result.status !== 0) console.log(`::warning::install-fonts: \`${command.join(" ")}\` failed`);
++}
++
++function place(fonts: readonly FontFile[], from: string): void {
++  const files = verifiedFonts(fonts, from).map((font) => join(from, font.name));
++  console.log(`install-fonts: ${files.length} of ${fonts.length} files verified`);
++  if (files.length === 0) return;
++  asRoot("install", "-d", "-m", "0755", FONT_DIR);
++  asRoot("install", "-m", "0644", ...files, FONT_DIR);
++  asRoot("fc-cache", "-f", FONT_DIR);
++}
++
++/** A runner without `fc-list` cannot confirm any of them, so all are reported. */
++function undrawable(): WritingSystem[] {
++  return WRITING_SYSTEMS.filter(({ lang }) => {
++    const found = spawnSync("fc-list", [`:lang=${lang}`, "family"], { encoding: "utf8" });
++    return found.status !== 0 || found.stdout.trim() === "";
++  });
++}
++
++/**
++ * The session outlives the run, so the notice stays in front of later runs that have
++ * the fonts and are told nothing. It says itself how long it holds.
++ */
++function missingFontsNotice(systems: readonly WritingSystem[]): string {
++  return (
++    `This runner has no usable font for: ${systems.map((system) => system.name).join(", ")}. ` +
++    "Text in these writing systems can render as empty boxes. Do not deliver an image that " +
++    "contains any of them; say in your report that the font was missing. This notice covers " +
++    "only the run that begins with it: a later run that still lacks a font is told again."
++  );
++}
++
++export function installFonts(fonts: readonly FontFile[], from: string, session: string): void {
++  place(fonts, from);
++  const missing = undrawable();
++  if (missing.length === 0) return;
++  appendSessionMessage("install-fonts", session, () => ({
++    content: missingFontsNotice(missing),
++    done: `told the run it cannot draw ${missing.map((system) => system.lang).join(", ")}`,
++  }));
++}
++
++function main(): void {
++  const { values } = parseArgs({
++    args: Bun.argv.slice(2),
++    options: { from: { type: "string" }, session: { type: "string" } },
++  });
++  if (!values.from || !values.session) {
++    console.error("usage: install-fonts.ts --from DIR --session PATH");
++    process.exit(2);
++  }
++  installFonts(AGENT_FONTS, values.from, values.session);
++}
++
++if (import.meta.main) main();
+diff --git a/src/entrypoints/machinery/launch-gate.test.ts b/src/entrypoints/machinery/launch-gate.test.ts
+index 7dda542721..095f8f4429 100644
+--- a/src/entrypoints/machinery/launch-gate.test.ts
++++ b/src/entrypoints/machinery/launch-gate.test.ts
+@@ -149,6 +149,12 @@ describe("settleLaunchGate", () => {
+     expect(w.launched).toEqual([]);
+   });
+ 
++  test("a child whose launch is already running is reported as already started, not as failed", () => {
++    const w = world([held()], { launch: (task) => (task.issue === 11 ? "already-started" : undefined) });
++    const outcome = settleLaunchGate(RUN("success"), w.deps);
++    expect(outcome).toEqual({ kind: "launched", launched: [12], skipped: [11] });
++  });
++
+   test("a child that cannot be started is reported with the ones that were", () => {
+     const w = world([held()], {
+       launch: (task) => {
+diff --git a/src/entrypoints/machinery/launch-gate.ts b/src/entrypoints/machinery/launch-gate.ts
+index 9cebcdb788..6d6857d4e7 100644
+--- a/src/entrypoints/machinery/launch-gate.ts
++++ b/src/entrypoints/machinery/launch-gate.ts
+@@ -82,8 +82,8 @@ export interface GateDeps {
+   readonly childProblem: (issue: number) => string | undefined;
+   /** Whether a machinery dispatch marker newer than `since` is on the child. */
+   readonly dispatchedSince: (issue: number, since: string | undefined) => boolean;
+-  /** Starts one child. Throws with the reason when it cannot. */
+-  readonly launch: (task: { issue: number; agent: string }, by: string) => void;
++  /** Starts one child, unless a launch's run is already on it. Throws with the reason when it cannot. */
++  readonly launch: (task: { issue: number; agent: string }, by: string) => "already-started" | void;
+   readonly post: (body: string) => void;
+   /** Starts the agent that asked, with `text` as the reason. Returns whether it started. */
+   readonly startAgent: (agent: string, text: string) => boolean;
+@@ -187,8 +187,7 @@ export function settleLaunchGate(run: GateRun, deps: GateDeps): SettleOutcome {
+       continue;
+     }
+     try {
+-      deps.launch(task, record.by);
+-      launched.push(task.issue);
++      (deps.launch(task, record.by) === "already-started" ? skipped : launched).push(task.issue);
+     } catch (error) {
+       failed.push(`#${task.issue}/${task.agent}: ${(error as Error).message}`);
+     }
+@@ -259,7 +258,7 @@ export function liveDeps(repo: string, parent: number, runId: string): GateDeps
+       if (refusal) throw new Error(refusal);
+       const addressee = acceptedAddressee(resolution);
+       if (addressee === undefined) throw new Error(`agent must be a valid lowercase agent name, got: ${task.agent}`);
+-      dispatchSubAgent(task.issue, addressee, notify(), by);
++      if (dispatchSubAgent(task.issue, addressee, notify(), by).alreadyStarted) return "already-started";
+     },
+     post: (body) => {
+       if (!commentOn(repo, parent, body)) throw new Error(`could not write the settled record on #${parent}`);
+diff --git a/src/entrypoints/machinery/lib/font-files.test.ts b/src/entrypoints/machinery/lib/font-files.test.ts
+new file mode 100644
+index 0000000000..26e9091628
+--- /dev/null
++++ b/src/entrypoints/machinery/lib/font-files.test.ts
+@@ -0,0 +1,71 @@
++import { afterEach, beforeEach, describe, expect, test } from "bun:test";
++import { createHash } from "node:crypto";
++import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { removeTemp } from "../testing/harness.ts";
++import { fetchFonts, isVerified, verifiedFonts } from "./font-files.ts";
++
++const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
++const font = (name: string, body: string) => ({ name, url: `https://example.test/${name}`, sha256: sha256(body) });
++const bytes = (text: string) => new TextEncoder().encode(text);
++
++let dir: string;
++beforeEach(() => {
++  dir = mkdtempSync(join(tmpdir(), "atomaton-fonts-"));
++});
++afterEach(() => removeTemp(dir));
++
++describe("fetching the fonts", () => {
++  test("a file whose sha256 matches is kept", async () => {
++    const missing = await fetchFonts([font("a.ttf", "A")], dir, async () => bytes("A"));
++    expect(missing).toEqual([]);
++    expect(existsSync(join(dir, "a.ttf")) && readFileSync(join(dir, "a.ttf"), "utf8")).toBe("A");
++  });
++
++  test("a restored file that still matches is not downloaded again", async () => {
++    writeFileSync(join(dir, "a.ttf"), "A");
++    const asked: string[] = [];
++    await fetchFonts([font("a.ttf", "A"), font("b.ttf", "B")], dir, async (url) => {
++      asked.push(url);
++      return bytes("B");
++    });
++    expect(asked).toEqual(["https://example.test/b.ttf"]);
++  });
++
++  test("a restored file that was changed is replaced", async () => {
++    writeFileSync(join(dir, "a.ttf"), "tampered");
++    await fetchFonts([font("a.ttf", "A")], dir, async () => bytes("A"));
++    expect(readFileSync(join(dir, "a.ttf"), "utf8")).toBe("A");
++  });
++
++  test("a download with the wrong sha256 is reported and leaves nothing behind", async () => {
++    const wanted = font("a.ttf", "A");
++    expect(await fetchFonts([wanted], dir, async () => bytes("other"))).toEqual([wanted]);
++    expect(readdirSync(dir)).toEqual([]);
++  });
++
++  test("a failed download is reported and the others are still fetched", async () => {
++    const broken = font("a.ttf", "A");
++    const missing = await fetchFonts([broken, font("b.ttf", "B")], dir, async (url) => {
++      if (url.endsWith("a.ttf")) throw new Error("HTTP 504");
++      return bytes("B");
++    });
++    expect(missing).toEqual([broken]);
++    expect(readdirSync(dir)).toEqual(["b.ttf"]);
++  });
++
++  test("only the files that match are offered for installing", () => {
++    writeFileSync(join(dir, "a.ttf"), "A");
++    writeFileSync(join(dir, "b.ttf"), "half");
++    const good = font("a.ttf", "A");
++    expect(verifiedFonts([good, font("b.ttf", "B"), font("c.ttf", "C")], dir)).toEqual([good]);
++  });
++
++  test("a file is believed only when its sha256 matches", () => {
++    writeFileSync(join(dir, "a.ttf"), "A");
++    expect(isVerified(join(dir, "a.ttf"), sha256("A"))).toBe(true);
++    expect(isVerified(join(dir, "a.ttf"), sha256("B"))).toBe(false);
++    expect(isVerified(join(dir, "absent.ttf"), sha256("A"))).toBe(false);
++  });
++});
+diff --git a/src/entrypoints/machinery/lib/font-files.ts b/src/entrypoints/machinery/lib/font-files.ts
+new file mode 100644
+index 0000000000..40f2935381
+--- /dev/null
++++ b/src/entrypoints/machinery/lib/font-files.ts
+@@ -0,0 +1,49 @@
++/** The downloaded font files: fetched, and believed only when their sha256 matches. */
++import { createHash } from "node:crypto";
++import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
++import { join } from "node:path";
++import type { FontFile } from "../../../domain/machinery/agent-fonts.ts";
++
++export type Download = (url: string) => Promise<Uint8Array>;
++
++const sha256Of = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
++
++export function isVerified(path: string, sha256: string): boolean {
++  try {
++    return sha256Of(readFileSync(path)) === sha256;
++  } catch {
++    return false;
++  }
++}
++
++export function verifiedFonts(fonts: readonly FontFile[], dir: string): FontFile[] {
++  return fonts.filter((font) => isVerified(join(dir, font.name), font.sha256));
++}
++
++/**
++ * Puts every font in `dir` and returns those that could not be had.
++ *
++ * A file takes its name only once its content is verified, so a step cut off by its
++ * time limit leaves nothing that passes for a font.
++ */
++export async function fetchFonts(fonts: readonly FontFile[], dir: string, download: Download): Promise<FontFile[]> {
++  mkdirSync(dir, { recursive: true });
++  const missing = await Promise.all(
++    fonts.map(async (font) => {
++      const path = join(dir, font.name);
++      if (isVerified(path, font.sha256)) return undefined;
++      rmSync(path, { force: true });
++      try {
++        const bytes = await download(font.url);
++        if (sha256Of(bytes) !== font.sha256) throw new Error("sha256 does not match");
++        writeFileSync(`${path}.part`, bytes);
++        renameSync(`${path}.part`, path);
++        return undefined;
++      } catch (error) {
++        console.log(`::warning::${font.name}: ${error instanceof Error ? error.message : String(error)}`);
++        return font;
++      }
++    }),
++  );
++  return missing.filter((font) => font !== undefined);
++}
+diff --git a/src/entrypoints/tools/lib/child-run.ts b/src/entrypoints/tools/lib/child-run.ts
+new file mode 100644
+index 0000000000..4b58503766
+--- /dev/null
++++ b/src/entrypoints/tools/lib/child-run.ts
+@@ -0,0 +1,57 @@
++/**
++ * child-run.ts — whether an agent run is already working on a child, asked before one is
++ * launched onto it.
++ *
++ * The one judgement of it for both launch paths (`launch_sub_agent` and the launch gate),
++ * through `dispatchSubAgent`. Not inside `dispatchRunner`: a run that dispatches its own
++ * successor is still live while it does, and would be refused.
++ */
++import { askingRunId, listLiveRuns, liveRunForNode, readRunStatus } from "../../../adapters/github/run-status.ts";
++import { listComments, readers, shapeComment } from "../../../adapters/github/thread.ts";
++import { standingAskVerdict } from "../../../adapters/github/node-lock.ts";
++import { DISPATCH_TAG } from "../../../adapters/github/tags.ts";
++import { isRequest, shapedThread } from "../../../domain/work/thread.ts";
++import { RUNNER_WORKFLOW } from "../../../domain/delivery/shipped-workflows.ts";
++
++export type ChildRun =
++  /** `launched`: what the thread has waiting or running was asked for by a launch's marker. */
++  | { readonly read: true; readonly running: boolean; readonly launched: boolean }
++  | { readonly read: false; readonly why: string };
++
++export function readChildRun(repo: string, issue: number): ChildRun {
++  try {
++    const entries = listComments(repo, issue).map((comment) => ({ id: comment.id, ...shapeComment(comment) }));
++    const shaped = shapedThread(entries, readers);
++    const newestAsk = shaped.comments.findLast((entry) => !entry.quoted && isRequest(entry.body, readers));
++    // A turn handed back to a person means no launch is behind what is running, even
++    // though an older marker is still on the thread.
++    const launched =
++      shaped.holder !== "person" && newestAsk !== undefined && !newestAsk.isHuman && DISPATCH_TAG.hasProse(newestAsk.body);
++
++    // Runner runs only: the entry workflows also run for a new issue and for any comment,
++    // with no agent in them. A person's command runs the runner as a CALLED workflow,
++    // which GitHub lists no run for, so its claim is what shows it.
++    const presence = liveRunForNode(repo, issue, askingRunId(), listLiveRuns(repo, [RUNNER_WORKFLOW]));
++    if (!presence.read) return { read: false, why: presence.why };
++    if (presence.live) return { read: true, running: true, launched };
++
++    // A marker nobody has claimed is no request to the dispatch's own guard, so a launch
++    // made before GitHub lists its run would go out twice. The stale-ask judgement says
++    // whether that run can still be coming.
++    if (launched && shaped.holder === "machine") {
++      const { standing, verdict } = standingAskVerdict(repo, issue, { source: "run-infrastructure", node: presence });
++      if (standing !== undefined && !standing.claimed && !standing.answered && verdict !== "release") {
++        return { read: true, running: true, launched };
++      }
++    }
++
++    // A claim left by a run that crashed or finished is not a run.
++    const claim = shaped.openClaim;
++    if (claim === undefined || claim.run <= 0) return { read: true, running: false, launched };
++    const status = readRunStatus(repo, claim.run);
++    if (!status.read) return { read: false, why: status.why };
++    return { read: true, running: !status.finished, launched };
++  } catch (error) {
++    return { read: false, why: (error as Error).message };
++  }
++}
+diff --git a/src/entrypoints/tools/lib/dispatch-sub-agent.ts b/src/entrypoints/tools/lib/dispatch-sub-agent.ts
+index baf26cbf51..7e05ddec55 100644
+--- a/src/entrypoints/tools/lib/dispatch-sub-agent.ts
++++ b/src/entrypoints/tools/lib/dispatch-sub-agent.ts
+@@ -3,15 +3,22 @@ import { addresseeName, type Addressee } from "../../../domain/work/addressee.ts
+ import { isAgentName } from "../../../domain/work/agent-name.ts";
+ import { getLabel } from "../../../adapters/runner/config.ts";
+ import { dispatchRunner } from "../../../adapters/actions/dispatch.ts";
++import { readChildRun } from "./child-run.ts";
+ 
+ export interface DispatchSubAgentResult {
+   issue: number;
+   agent: string;
++  /** A launch's run is already on the sub-issue, so nothing was started. A success to the caller. */
++  alreadyStarted: boolean;
+ }
+ 
+ /**
+  * Dispatches the runner workflow on a sub-issue, and tags it as "launched".
+  *
++ * A sub-issue with a run already working on it gets no second one, whoever started it.
++ * When a launch asked for that run, the answer is `alreadyStarted` and not an error: a
++ * caller whose first call timed out after the dispatch calls again with the same tasks.
++ *
+  * `dispatchedBy` is the agent starting this run -- the one waiting on its result.
+  * It defaults to the current run's own agent (`process.env.AGENT`), which is the
+  * caller in every real path: an atomaton launching a sub-agent. Passed through to
+@@ -53,6 +60,23 @@ export function dispatchSubAgent(
+     throw new Error(`agent must be a valid lowercase agent name, got: ${name}`);
+   }
+ 
++  const repo = process.env.GITHUB_REPOSITORY ?? "";
++  const before = readChildRun(repo, issue);
++  if (!before.read) {
++    // A dispatch cannot be taken back, so an unanswered question starts nothing.
++    throw new Error(
++      `${name} was not started on #${issue}: whether a run is already working on it could not be read (${before.why}). ` +
++        "Try the launch again after a while.",
++    );
++  }
++  if (before.running) {
++    if (before.launched) return { issue, agent: name, alreadyStarted: true };
++    throw new Error(
++      `${name} was not started on #${issue}: a run that no launch started is already working on it. ` +
++        "Wait for that run to end.",
++    );
++  }
++
+   // Throws rather than returning quietly: `launch_sub_agent` reports each task's
+   // outcome to the atomaton individually, and a swallowed failure would leave a
+   // sub-issue that says an agent is working on it while nothing is.
+@@ -115,5 +139,5 @@ export function dispatchSubAgent(
+     console.error(`Warning: failed to add '${launchedLabel}' label to #${issue}`);
+   }
+ 
+-  return { issue, agent: name };
++  return { issue, agent: name, alreadyStarted: false };
+ }
+\ No newline at end of file
+diff --git a/src/entrypoints/tools/mcp/atomaton.ts b/src/entrypoints/tools/mcp/atomaton.ts
+index 8201ed6ca0..f1c1654306 100644
+--- a/src/entrypoints/tools/mcp/atomaton.ts
++++ b/src/entrypoints/tools/mcp/atomaton.ts
+@@ -309,8 +309,8 @@ function handleLaunchSubAgent(args: z.infer<typeof LAUNCH_SUB_AGENT_SCHEMA>): Mc
+       if (refusal) throw new Error(`${refusal} Pass one of those as \`agent\`.`);
+       const addressee = acceptedAddressee(resolution);
+       if (addressee === undefined) throw new Error(`agent must be a valid lowercase agent name, got: ${agent}`);
+-      dispatchSubAgent(issue, addressee, notify);
+-      dispatched.push(`#${issue}→${agent}`);
++      const { alreadyStarted } = dispatchSubAgent(issue, addressee, notify);
++      dispatched.push(alreadyStarted ? `#${issue} (already started; ${agent} was not started again)` : `#${issue}→${agent}`);
+     } catch (e) {
+       const message = (e as Error).message ?? String(e);
+       log(`dispatchSubAgent failed for #${issue}: ${message}`);
+diff --git a/src/entrypoints/tools/mcp/mcp.test.ts b/src/entrypoints/tools/mcp/mcp.test.ts
+index 36ef7f2288..6604ac4ad0 100644
+--- a/src/entrypoints/tools/mcp/mcp.test.ts
++++ b/src/entrypoints/tools/mcp/mcp.test.ts
+@@ -18,7 +18,7 @@ import { removeTemp } from "../../../entrypoints/machinery/testing/harness.ts";
+ import { readers } from "../../../adapters/github/thread.ts";
+ import { turnEvents, runComing } from "../../../domain/work/thread.ts";
+ import { parseCommentCommand } from "../../../domain/work/comment-command.ts";
+-import { DISPATCH_TAG, HOLD_TAG, proseOnly } from "../../../adapters/github/tags.ts";
++import { DISPATCH_TAG, HOLD_TAG, TOOK_TAG, proseOnly } from "../../../adapters/github/tags.ts";
+ import { requestEntryOfBody } from "../../../adapters/github/request-thread.ts";
+ import { requestOf, waitingForChecks } from "../../../domain/work/request.ts";
+ 
+@@ -7949,6 +7949,119 @@ describe("mcp/atomaton.ts", () => {
+     }
+   });
+ 
++  /**
++   * A child with a run already working on it gets no second one (#2319). A parent whose
++   * call timed out after the dispatch calls again with the same tasks, and both runs of
++   * the second call used to start behind the first.
++   */
++  describe("launch_sub_agent on a child that already has a run", () => {
++    const comment = (id: number, body: string, type = "Bot") => ({
++      id, body, created_at: new Date().toISOString(), user: { type, login: type === "Bot" ? "bot" : "someone" },
++    });
++    const marker = comment(555, "<!-- atomaton:dispatch=engineer -->");
++    const command = comment(555, "/engineer", "User");
++    const took = comment(556, TOOK_TAG.write({ ask: 555, run: 4242 }));
++    const liveRunnerRun = [{ databaseId: 4242, displayTitle: "engineer on #7", status: "in_progress", conclusion: "", createdAt: new Date().toISOString() }];
++
++    async function launch(child: {
++      thread: unknown[];
++      /** What the runner's run listing shows; `null` is a listing that cannot be read. */
++      runs?: unknown[] | null;
++      /** The status of the run the thread's claim names. */
++      claimRun?: string;
++    }) {
++      const dir = mkdtempSync(join(tmpdir(), "atomaton-launch-running-"));
++      const log = join(dir, "gh.log");
++      try {
++        const runs = child.runs === undefined ? [] : child.runs;
++        const r = await sendRequest(
++          "atomaton.ts",
++          {
++            jsonrpc: "2.0", id: 80, method: "tools/call",
++            params: { name: "launch_sub_agent", arguments: { tasks: [{ issue: 7, agent: "engineer" }] } },
++          },
++          {
++            ...fakeGhSeam(),
++            NUMBER: "3",
++            FAKE_GH_LOG: log,
++            FAKE_GH_RESPONSES: JSON.stringify([
++              nothingUnder(7),
++              ...launchableParent(3),
++              ...parentChain(7, 3),
++              runs === null
++                ? { match: ["run", "list"], code: 1, stderr: "gh: Resource not accessible by integration (HTTP 403)" }
++                : { match: ["run", "list"], stdout: JSON.stringify(runs) },
++              { match: ["api", "actions/runs/4242"], stdout: JSON.stringify({ status: child.claimRun ?? "in_progress" }) },
++              { match: ["api", "issues/7/comments", "POST"], stdout: "900" },
++              // The fake cannot add this launch's own marker as it is posted, so its id is listed
++              // from the start, ahead of the earlier records where it changes no judgement.
++              { match: ["api", "issues/7/comments"], stdout: JSON.stringify([comment(900, "<!-- atomaton:dispatch=engineer -->"), ...child.thread]) },
++              { match: ["label", "create"] },
++              { match: ["issue", "edit"] },
++              { match: ["issue", "comment"] },
++              { match: ["workflow", "run"] },
++              { match: ["api", "issues"], stdout: JSON.stringify({ state: "open" }) },
++            ]),
++          },
++          process.cwd(),
++          [],
++          20_000,
++        );
++        const calls = readFileSync(log, "utf8").trim().split("\n").map((line) => JSON.parse(line) as string[]);
++        return {
++          result: r.result,
++          text: r.result.content[0].text as string,
++          started: calls.some((c) => c[0] === "workflow" && c[1] === "run"),
++        };
++      } finally {
++        removeTemp(dir);
++      }
++    }
++
++    test("calling again after the child's run took its turn starts nothing and succeeds", async () => {
++      const again = await launch({ thread: [marker, took], runs: liveRunnerRun });
++      expect(again.started).toBe(false);
++      expect(again.result.isError).toBe(false);
++      expect(again.result._meta?.session_ends).toBe(true);
++      expect(again.text).toContain("already started");
++    });
++
++    test("a launch whose run is not listed yet is not started twice either", async () => {
++      const again = await launch({ thread: [marker] });
++      expect(again.started).toBe(false);
++      expect(again.result.isError).toBe(false);
++    });
++
++    test.each([
++      ["a person's command took the turn", { thread: [command, took] }],
++      ["a runner run is listed for it", { thread: [command], runs: liveRunnerRun }],
++    ])("a run no launch started is refused with the reason: %s", async (_, child) => {
++      const refused = await launch(child);
++      expect(refused.started).toBe(false);
++      expect(refused.result.isError).toBe(true);
++      expect(refused.text).toContain("already working");
++    });
++
++    test("the claim of a run that is over does not hold the launch", async () => {
++      const relaunched = await launch({ thread: [marker, took], claimRun: "completed" });
++      expect(relaunched.started).toBe(true);
++      expect(relaunched.result.isError).toBe(false);
++    });
++
++    test("a launch's marker no run ever took does not hold the launch for ever", async () => {
++      const old = { ...marker, created_at: "2026-01-01T00:00:00Z" };
++      const relaunched = await launch({ thread: [old] });
++      expect(relaunched.started).toBe(true);
++    });
++
++    test("nothing is started when whether a run is working cannot be read", async () => {
++      const refused = await launch({ thread: [marker, took], runs: null });
++      expect(refused.started).toBe(false);
++      expect(refused.result.isError).toBe(true);
++      expect(refused.text).toContain("could not be read");
++    });
++  });
++
+   /**
+    * #1283, the parent end of the ordering: a parent that has finished does not start a
+    * child.
+@@ -8228,6 +8341,7 @@ describe("mcp/atomaton.ts", () => {
+           ...fakeGhSeam(),
+           FAKE_GH_LOG: log,
+           FAKE_GH_RESPONSES: JSON.stringify([
++            { match: ["run", "list"], stdout: "[]" },
+             ...issueLinksGraphql(7),
+             // The dispatch marker, posted first, and the thread read that follows it.
+             // Listed before the state rule, whose `["api", "issues"]` is a substring
+diff --git a/src/workflows/atomaton-runner.wac.ts b/src/workflows/atomaton-runner.wac.ts
+index 0111b34a36..1222659538 100644
+--- a/src/workflows/atomaton-runner.wac.ts
++++ b/src/workflows/atomaton-runner.wac.ts
+@@ -19,6 +19,7 @@ import { EXPORTED_MACHINERY, machineryPath, scriptCommand, scriptCommandWithArgs
+ import { setupBunSteps } from "./actions/setup-bun.ts";
+ import { CacheAction } from "./actions/cache.ts";
+ import { environmentSetupSteps } from "./actions/environment-setup.ts";
++import { fontSteps } from "./runner/fonts.ts";
+ import { providerCredentialCheckStep } from "./actions/provider-credential-check.ts";
+ import { MODEL_CACHE_DIR } from "../domain/machinery/model-cache.ts";
+ import { ref as manageTurnLabelsRef } from "../entrypoints/machinery/manage-turn-labels.ts";
+@@ -565,6 +566,9 @@ fi
+   // needs no package.json/node_modules/bun install at all.
+   //
+   ...environmentSetupSteps(EXPORTED_MACHINERY, { agent: "${{ inputs.agent }}" }),
++  // After the environment setup, so a font a project installs itself is seen before
++  // the run is told it is missing.
++  ...fontSteps,
+   // The repositories `defaults.yaml` declares, cloned before the agent starts.
+   //
+   // The list is read from the MACHINERY tree and not from this job's checkout --
+diff --git a/src/workflows/runner/fonts.ts b/src/workflows/runner/fonts.ts
+new file mode 100644
+index 0000000000..e64e8b28ec
+--- /dev/null
++++ b/src/workflows/runner/fonts.ts
+@@ -0,0 +1,62 @@
++/**
++ * The fonts an agent draws with: restored, completed, saved and installed before it starts.
++ *
++ * Here and not in the shared `environmentSetupSteps`, which checks and deployments
++ * also run. A release replaces the workflow in every repository that has Atomaton,
++ * while `config.yaml` and the skills stay as the repository left them.
++ *
++ * Saved by its own step, before the agent starts, so the entry holds what was
++ * downloaded and nothing an agent left there. Every step that waits on the network
++ * is bounded and may fail; the install step then tells the run what it cannot draw.
++ */
++import type { Step } from "@github-actions-workflow-ts/lib";
++import { AGENT_FONTS, agentFontsKey } from "../../domain/machinery/agent-fonts.ts";
++import { ref as fetchFontsRef } from "../../entrypoints/machinery/fetch-fonts.ts";
++import { ref as installFontsRef } from "../../entrypoints/machinery/install-fonts.ts";
++import { Condition, TypedOutputsStep } from "../actions/base.ts";
++import { CacheRestoreAction, CacheSaveAction } from "../actions/cache.ts";
++import { EXPORTED_MACHINERY, scriptCommandWithArgs } from "../actions/script-call.ts";
++import { RUN_DIR } from "./paths.ts";
++
++const cached = { path: "${{ runner.temp }}/atomaton-fonts", key: agentFontsKey(AGENT_FONTS) };
++const DOWNLOADS = "${RUNNER_TEMP}/atomaton-fonts";
++
++const restore = new CacheRestoreAction({
++  name: "Restore fonts",
++  id: "fonts-restore",
++  "timeout-minutes": 2,
++  "continue-on-error": true,
++  with: cached,
++});
++
++const fetchStep = new TypedOutputsStep<"complete">(
++  {
++    name: "Fetch fonts",
++    id: "fonts-fetch",
++    "timeout-minutes": 3,
++    "continue-on-error": true,
++    shell: "bash",
++    run: `${scriptCommandWithArgs(EXPORTED_MACHINERY, fetchFontsRef, { dir: DOWNLOADS })}\n`,
++  },
++  ["complete"],
++);
++
++// Not after a restore that failed: the save would wait on the same cache service.
++const save = new CacheSaveAction({
++  name: "Save fonts",
++  if: Condition.is(restore.rawOutcome, "success")
++    .and(Condition.isNot(restore.rawOutputs["cache-hit"], "true"))
++    .and(Condition.is(fetchStep.rawOutputs.complete, "true")),
++  "timeout-minutes": 2,
++  "continue-on-error": true,
++  with: cached,
++});
++
++const install = new TypedOutputsStep({
++  name: "Install fonts",
++  "continue-on-error": true,
++  shell: "bash",
++  run: `${scriptCommandWithArgs(EXPORTED_MACHINERY, installFontsRef, { from: DOWNLOADS, session: `${RUN_DIR}/session.json` })}\n`,
++});
++
++export const fontSteps: Step[] = [restore, fetchStep, save, install];
+diff --git a/tests/contract/box-font.ts b/tests/contract/box-font.ts
+new file mode 100644
+index 0000000000..323bb33d09
+--- /dev/null
++++ b/tests/contract/box-font.ts
+@@ -0,0 +1,88 @@
++/**
++ * A TrueType font that covers exactly the characters it is given, so a test
++ * decides what "no font draws this" means instead of the machine it runs on.
++ * Every covered character is a triangle and `.notdef` is a square. Generated
++ * rather than committed: a binary fixture cannot be reviewed.
++ */
++const u16 = (...values: number[]): Buffer => {
++  const buffer = Buffer.alloc(values.length * 2);
++  values.forEach((v, i) => buffer.writeUInt16BE(v & 0xffff, i * 2));
++  return buffer;
++};
++const u32 = (...values: number[]): Buffer => {
++  const buffer = Buffer.alloc(values.length * 4);
++  values.forEach((v, i) => buffer.writeUInt32BE(v >>> 0, i * 4));
++  return buffer;
++};
++
++/** A one-contour glyph of on-curve points, padded to four bytes. */
++function glyph(points: [number, number][]): Buffer {
++  const xs = points.map(([x]) => x);
++  const ys = points.map(([, y]) => y);
++  const deltas = (values: number[]) => values.map((v, i) => v - (values[i - 1] ?? 0));
++  const body = Buffer.concat([
++    u16(1, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)),
++    u16(points.length - 1, 0),
++    Buffer.from(points.map(() => 1)),
++    u16(...deltas(xs)),
++    u16(...deltas(ys)),
++  ]);
++  return Buffer.concat([body, Buffer.alloc((4 - (body.length % 4)) % 4)]);
++}
++
++export function boxFont(covered: string): Buffer {
++  const codePoints = [...new Set([...covered].map((c) => c.codePointAt(0)!))].sort((a, b) => a - b);
++  const notdef = glyph([
++    [100, 0],
++    [100, 700],
++    [800, 700],
++    [800, 0],
++  ]);
++  const triangle = glyph([
++    [100, 0],
++    [450, 700],
++    [800, 0],
++  ]);
++  const family = Buffer.from("Box", "utf16le").swap16();
++  const os2 = Buffer.alloc(96);
++  os2.writeUInt16BE(4, 0);
++  os2.writeUInt16BE(400, 4);
++  os2.writeUInt16BE(5, 6);
++  const post = Buffer.alloc(32);
++  post.writeUInt32BE(0x00030000, 0);
++  const tables: Record<string, Buffer> = {
++    "OS/2": os2,
++    cmap: Buffer.concat([
++      u16(0, 1, 3, 10),
++      u32(12),
++      u16(12, 0),
++      u32(16 + codePoints.length * 12, 0, codePoints.length),
++      ...codePoints.map((cp) => u32(cp, cp, 1)),
++    ]),
++    glyf: Buffer.concat([notdef, triangle]),
++    head: Buffer.concat([
++      u32(0x00010000, 0x00010000, 0, 0x5f0f3cf5),
++      u16(0, 1000),
++      u32(0, 0, 0, 0),
++      u16(0, 0, 1000, 1000, 0, 8, 2, 0, 0),
++    ]),
++    hhea: Buffer.concat([u32(0x00010000), u16(800, -200, 0, 1000, 0, 0, 1000, 1, 0, 0, 0, 0, 0, 0, 0, 2)]),
++    hmtx: u16(1000, 100, 1000, 100),
++    loca: u16(0, notdef.length / 2, (notdef.length + triangle.length) / 2),
++    maxp: Buffer.concat([u32(0x00010000), u16(2, 4, 1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0)]),
++    name: Buffer.concat([u16(0, 1, 18, 3, 1, 0x409, 1, family.length, 0), family]),
++    post,
++  };
++  const names = Object.keys(tables).sort();
++  const directory: Buffer[] = [u32(0x00010000), u16(names.length, 0, 0, 0)];
++  const data: Buffer[] = [];
++  let offset = 12 + names.length * 16;
++  for (const name of names) {
++    const table = tables[name]!;
++    const padded = Buffer.concat([table, Buffer.alloc((4 - (table.length % 4)) % 4)]);
++    directory.push(Buffer.from(name.padEnd(4)), u32(0, offset, table.length));
++    data.push(padded);
++    offset += padded.length;
++  }
++  return Buffer.concat([...directory, ...data]);
++}
+diff --git a/tests/contract/design-scripts.test.ts b/tests/contract/design-scripts.test.ts
+index 4c382beacb..312311399e 100644
+--- a/tests/contract/design-scripts.test.ts
++++ b/tests/contract/design-scripts.test.ts
+@@ -1,12 +1,36 @@
+ import { describe, expect, test } from "bun:test";
+ import { spawnSync } from "node:child_process";
+-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+-import { join } from "node:path";
++import { delimiter, join } from "node:path";
+ import { pathToFileURL } from "node:url";
++import { boxFont } from "./box-font.ts";
+ 
+ const DESIGN = join(process.cwd(), "src/content/skills/design");
+ const RENDER = join(DESIGN, "diagram/scripts/render.mjs");
++const DEPS = join(process.cwd(), "src/content/skills/docs/customer-doc/scripts/deps.mjs");
++
++const ASCII = String.fromCharCode(...Array.from({ length: 95 }, (_, i) => 32 + i));
++
++/** Screenshot a page on a machine whose only font covers ASCII and `covered`. */
++function shoot(body: string, covered: string): { status: number | null; stderr: string } {
++  const dir = mkdtempSync(join(tmpdir(), "shot-"));
++  try {
++    mkdirSync(join(dir, "fonts"));
++    writeFileSync(join(dir, "fonts/box.ttf"), boxFont(ASCII + covered));
++    const conf = join(dir, "fonts.conf");
++    writeFileSync(conf, `<fontconfig><dir>${join(dir, "fonts")}</dir><cachedir>${join(dir, "cache")}</cachedir></fontconfig>`);
++    const page = join(dir, "page.html");
++    writeFileSync(page, `<!doctype html><meta charset="utf-8"><body>${body}</body>`);
++    const run = spawnSync(process.execPath, [join(DESIGN, "screenshot/scripts/shot.mjs"), page, join(dir, "page.png")], {
++      encoding: "utf8",
++      env: { ...process.env, FONTCONFIG_FILE: conf },
++    });
++    return { status: run.status, stderr: run.stderr };
++  } finally {
++    rmSync(dir, { recursive: true, force: true });
++  }
++}
+ 
+ function render(spec: unknown): { status: number | null; stderr: string; svg: string } {
+   const dir = mkdtempSync(join(tmpdir(), "render-"));
+@@ -96,4 +120,61 @@ describe("screenshot shot.mjs", () => {
+     expect(run.status).toBe(0);
+     expect(run.stdout).toContain("usage:");
+   });
++
++  test.each([
++    ["Hangul", "한글"],
++    ["Arabic", "العربية"],
++    ["Hebrew", "עברית"],
++    ["Thai", "ภาษาไทย"],
++    ["Devanagari", "हिन्दी"],
++  ])(
++    "%s exits 1 and is named when no font draws it, and exits 0 when one does",
++    (script, text) => {
++      const without = shoot(`<p>${text}</p>`, "");
++      expect(without.status).toBe(1);
++      expect(without.stderr).toContain(script);
++      expect(shoot(`<p>${text}</p>`, text).status).toBe(0);
++    },
++    60_000,
++  );
++
++  test(
++    "Arabic at the end of a long page with more than 64 distinct Japanese characters is still found",
++    () => {
++      const japanese = String.fromCodePoint(...Array.from({ length: 100 }, (_, i) => 0x4e00 + i));
++      const result = shoot(`<p>${japanese.repeat(50)}</p><p>العربية</p>`, japanese);
++      expect(result.status).toBe(1);
++      expect(result.stderr).toContain("Arabic");
++    },
++    60_000,
++  );
++});
++
++describe("customer-doc deps.mjs cjkFonts", () => {
++  /** Run `cjkFonts` where `fc-list` lists `listed` and `apt-get` cannot download. */
++  function fontsStep(listed: string): string {
++    const dir = mkdtempSync(join(tmpdir(), "cjk-"));
++    try {
++      for (const [name, body] of [
++        ["fc-list", `[ "$1" = ":lang=ja" ] && printf '%s' '${listed}'\nexit 0`],
++        ["apt-get", "exit 1"],
++      ] as const) {
++        writeFileSync(join(dir, name), `#!/bin/sh\n${body}\n`);
++        chmodSync(join(dir, name), 0o755);
++      }
++      const run = spawnSync(
++        process.execPath,
++        ["-e", `const m = await import(${JSON.stringify(DEPS)}); m.cjkFonts(); console.log(JSON.stringify(m.deps));`],
++        { encoding: "utf8", env: { ...process.env, XDG_CACHE_HOME: dir, PATH: `${dir}${delimiter}${process.env.PATH}` } },
++      );
++      return run.stdout;
++    } finally {
++      rmSync(dir, { recursive: true, force: true });
++    }
++  }
++
++  test("whether to fetch fonts follows what fontconfig lists for Japanese, wherever the files are", () => {
++    expect(fontsStep("")).toContain("failed");
++    expect(fontsStep("/usr/local/share/fonts/atomaton/a.otf: A\n")).toContain("system");
++  });
+ });
+diff --git a/tests/contract/generated-workflows.test.ts b/tests/contract/generated-workflows.test.ts
+index 8d80909af6..afaee338d8 100644
+--- a/tests/contract/generated-workflows.test.ts
++++ b/tests/contract/generated-workflows.test.ts
+@@ -3166,3 +3166,47 @@ describe("a person's comment is written on the dashboard", () => {
+     expect(written["timeout-minutes"]).toBe(2);
+   });
+ });
++
++describe("the agent run's fonts", () => {
++  const RESTORE = "Restore fonts";
++  const FETCH = "Fetch fonts";
++  const SAVE = "Save fonts";
++  const INSTALL = "Install fonts";
++  type FontStep = Step & { "timeout-minutes"?: number; "continue-on-error"?: boolean };
++  const steps = (): FontStep[] => stepsIn("atomaton-runner.yml", "run") as FontStep[];
++  const named = (name: string): FontStep => step(steps(), name) as FontStep;
++
++  test("are restored, fetched, saved and installed, in that order, before the agent starts", () => {
++    const order = [RESTORE, FETCH, SAVE, INSTALL, "Run agent"].map((name) => at(steps(), name));
++    expect(order).toEqual([...order].sort((a, b) => a - b));
++  });
++
++  test("a slow or failing restore or download does not end the run", () => {
++    for (const name of [RESTORE, FETCH, SAVE]) {
++      expect(named(name)["continue-on-error"], name).toBe(true);
++      expect(named(name)["timeout-minutes"], name).toBeGreaterThan(0);
++    }
++    // The install and its notice run whatever became of the steps before it.
++    expect(named(INSTALL).if).toBeUndefined();
++  });
++
++  test("are saved by an explicit save step, never at the end of the job", () => {
++    expect((named(RESTORE) as { uses?: string }).uses).toBe("actions/cache/restore@v4");
++    expect((named(SAVE) as { uses?: string }).uses).toBe("actions/cache/save@v4");
++  });
++
++  test("are saved only when every file was verified", () => {
++    const fetch = named(FETCH) as FontStep & { id?: string };
++    expect(fetch.id).toBeDefined();
++    expect(named(SAVE).if).toContain(`steps.${fetch.id}.outputs.complete == 'true'`);
++  });
++
++  test("a failing install does not end the run", () => {
++    expect(named(INSTALL)["continue-on-error"]).toBe(true);
++  });
++
++  test("are installed by the runner workflow and no other", () => {
++    const holders = files().filter((file) => readFileSync(`${WORKFLOWS}/${file}`, "utf8").includes("atomaton-fonts"));
++    expect(holders).toEqual(["atomaton-runner.yml"]);
++  });
++});
+diff --git a/tests/contract/tools-yaml.test.ts b/tests/contract/tools-yaml.test.ts
+index 011e5c8ec8..b02dbdc2bb 100644
+--- a/tests/contract/tools-yaml.test.ts
++++ b/tests/contract/tools-yaml.test.ts
+@@ -273,6 +273,8 @@ describe("tools.yaml is valid YAML with the shape atoma expects", () => {
+       // Git mutations and what follows them (push, merge, dispatch), which have
+       // taken longer than the default and ran on after being cut off.
+       "github",
++      // `launch_sub_agent` starts each child in turn, and two have outlasted the default.
++      "atomaton",
+     ]);
+     for (const [name, entry] of Object.entries(parse(SOURCE))) {
+       if (entry.request_timeout_secs === undefined) continue;
