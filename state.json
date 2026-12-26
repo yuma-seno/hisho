@@ -4761,7 +4761,10 @@
       "parentReadAt": "2026-12-26T13:21:31.391Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T13:48:30Z"
+      },
       "number": 543,
       "title": "メンタルモデルを見直したい",
       "labels": [
