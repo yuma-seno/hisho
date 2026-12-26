@@ -1,11 +1,82 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T17:41:01.318Z",
+  "generatedAt": "2026-12-26T17:43:28.239Z",
   "fullReadAt": "2026-12-26T17:07:49.177Z",
   "runNumber": "1180",
   "truncated": [],
   "issues": [
+    {
+      "number": 550,
+      "title": "CI の test が edge-stray.test.ts の時間切れのあと core.test.ts で止まり、ジョブが打ち切られる（間欠）",
+      "url": "https://github.com/yuma-seno/hisho/issues/550",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T16:48:51Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T17:43:25Z",
+      "prs": [
+        {
+          "number": 554,
+          "title": "CI の test が終わらないとき、残ったプロセスと待ちの状態を出して打ち切る（#550）",
+          "url": "https://github.com/yuma-seno/hisho/pull/554",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-26T17:39:28Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            550
+          ]
+        },
+        {
+          "number": 552,
+          "title": "Bun を 1.4.5 に上げて、子プロセスの終了に気づけず止まる不具合を避ける",
+          "url": "https://github.com/yuma-seno/hisho/pull/552",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-26T16:43:24Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            550
+          ]
+        }
+      ]
+    },
     {
       "number": 543,
       "title": "メンタルモデルを見直したい",
@@ -207,77 +278,6 @@
           "agent": "reviewer",
           "issues": [
             540
-          ]
-        }
-      ]
-    },
-    {
-      "number": 550,
-      "title": "CI の test が edge-stray.test.ts の時間切れのあと core.test.ts で止まり、ジョブが打ち切られる（間欠）",
-      "url": "https://github.com/yuma-seno/hisho/issues/550",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-26T16:48:51Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T17:40:53Z",
-      "prs": [
-        {
-          "number": 554,
-          "title": "CI の test が終わらないとき、残ったプロセスと待ちの状態を出して打ち切る（#550）",
-          "url": "https://github.com/yuma-seno/hisho/pull/554",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-26T17:39:28Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            550
-          ]
-        },
-        {
-          "number": 552,
-          "title": "Bun を 1.4.5 に上げて、子プロセスの終了に気づけず止まる不具合を避ける",
-          "url": "https://github.com/yuma-seno/hisho/pull/552",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-26T16:43:24Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            550
           ]
         }
       ]
