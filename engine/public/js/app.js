@@ -12,6 +12,7 @@ import { railUsageBox, usageKey } from "./usage.js";
 import { $, avatar, esc, h, icon, store, toast } from "./util.js";
 import * as agentsView from "./views/agents.js";
 import * as changesView from "./views/changes.js";
+import * as flowView from "./views/flow.js";
 import * as chatView from "./views/chat.js";
 import * as retiredView from "./views/retired.js";
 import * as settingsView from "./views/settings.js";
@@ -24,12 +25,14 @@ import * as todoView from "./views/todo.js";
 const TABS = [
   ["todo", "TODO", "todo", "#/todo"],
   ["talk", "チャット", "chat", "#/chat"],
+  ["flow", "フロー", "flow", "#/flow"],
   ["agents", "エージェント", "agents", "#/agents"],
 ];
 // 画面ごとの受け持ちと、どのタブに属するか。detail は「戻る」のある画面（スマホでは下のタブを隠す）。
 // talk は秘書とのチャット、chat はエージェントの会話（前の版からの名前）
 const VIEWS = {
   talk: { mod: talkView, tab: "talk" },
+  flow: { mod: flowView, tab: "flow" },
   todo: { mod: todoView, tab: "todo" },
   changes: { mod: changesView, tab: "todo", detail: true },
   tasks: { mod: tasksView, tab: "todo" },

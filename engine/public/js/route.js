@@ -14,6 +14,8 @@ export function parse(hash) {
   switch (a) {
     case "chat":
       return { view: "talk", focus: /^m\d+$/.test(b ?? "") ? b : null };
+    case "flow":
+      return { view: "flow" };
     case "todo":
       return { view: "todo", focus: b || null };
     case "tasks":
@@ -31,7 +33,7 @@ export function parse(hash) {
   }
 }
 export const canonical = (r) =>
-  ({ talk: "#/chat", todo: `#/todo${r.focus ? `/${r.focus}` : ""}`, tasks: `#/tasks${r.focus ? `/${r.focus}` : ""}`, changes: `#/changes${r.focus ? `/${encodeURIComponent(r.focus)}` : ""}`, agents: "#/agents", chat: `#/agents/${encodeURIComponent(r.name)}`, retired: `#/retired/${encodeURIComponent(r.name)}`, settings: "#/settings" })[r.view];
+  ({ talk: "#/chat", flow: "#/flow", todo: `#/todo${r.focus ? `/${r.focus}` : ""}`, tasks: `#/tasks${r.focus ? `/${r.focus}` : ""}`, changes: `#/changes${r.focus ? `/${encodeURIComponent(r.focus)}` : ""}`, agents: "#/agents", chat: `#/agents/${encodeURIComponent(r.name)}`, retired: `#/retired/${encodeURIComponent(r.name)}`, settings: "#/settings" })[r.view];
 
 // 行き先の書き方をそろえるときの URL。basePlan の replace（飛ぶ ID を外すなど）があればそれ、なければ canonical のまま（# だけも、そろえる）。詳細（plan なし）も canonical
 export const canonicalFix = (plan, want) => plan?.replace ?? want;
