@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T18:54:07.267Z",
+  "generatedAt": "2026-12-26T18:59:45.016Z",
   "fullReadAt": "2026-12-26T18:04:25.704Z",
-  "runNumber": "1181",
+  "runNumber": "1182",
   "truncated": [],
   "issues": [
     {
@@ -260,11 +260,13 @@
           "title": "Atomaton v0.45.50 のフォント対応の定義差分を当てる",
           "url": "https://github.com/yuma-seno/hisho/pull/557",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "NONE",
-          "labels": [],
-          "updatedAt": "2026-12-26T18:53:46Z",
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2026-12-26T18:59:40Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
