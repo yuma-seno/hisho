@@ -4831,7 +4831,10 @@
       "parentReadAt": "2026-12-26T16:05:34.434Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T16:48:51Z"
+      },
       "number": 550,
       "title": "CI の test が edge-stray.test.ts の時間切れのあと core.test.ts で止まり、ジョブが打ち切られる（間欠）",
       "labels": [
