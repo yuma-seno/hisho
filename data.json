@@ -1,92 +1,10 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-26T19:01:36.650Z",
+  "generatedAt": "2026-12-26T19:02:51.953Z",
   "fullReadAt": "2026-12-26T18:04:25.704Z",
-  "runNumber": "1182",
   "truncated": [],
   "issues": [
-    {
-      "number": 544,
-      "title": "実行環境に日本語フォントがなく、画面案の画像で日本語が □ になる",
-      "url": "https://github.com/yuma-seno/hisho/issues/544",
-      "state": "running",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-26T18:43:12Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-26T18:53:49Z",
-      "prs": [
-        {
-          "number": 557,
-          "title": "Atomaton v0.45.50 のフォント対応の定義差分を当てる",
-          "url": "https://github.com/yuma-seno/hisho/pull/557",
-          "state": "OPEN",
-          "turnState": "needs",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [
-            "atomaton/waiting-for-person"
-          ],
-          "updatedAt": "2026-12-26T19:01:32Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            544
-          ]
-        },
-        {
-          "number": 545,
-          "title": "実行環境に日本語フォント（fonts-noto-cjk）を入れる",
-          "url": "https://github.com/yuma-seno/hisho/pull/545",
-          "state": "CLOSED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-26T13:52:04Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [
-            {
-              "login": "yuma-seno",
-              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-            }
-          ],
-          "lastHumanComment": {
-            "login": "yuma-seno",
-            "at": "2026-12-26T13:51:46Z"
-          },
-          "agent": "reviewer",
-          "issues": [
-            544
-          ]
-        }
-      ]
-    },
     {
       "number": 543,
       "title": "メンタルモデルを見直したい",
@@ -305,6 +223,85 @@
           "agent": "reviewer",
           "issues": [
             540
+          ]
+        }
+      ]
+    },
+    {
+      "number": 544,
+      "title": "実行環境に日本語フォントがなく、画面案の画像で日本語が □ になる",
+      "url": "https://github.com/yuma-seno/hisho/issues/544",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T18:43:12Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-26T19:01:55Z",
+      "prs": [
+        {
+          "number": 557,
+          "title": "Atomaton v0.45.50 のフォント対応の定義差分を当てる",
+          "url": "https://github.com/yuma-seno/hisho/pull/557",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [],
+          "updatedAt": "2026-12-26T19:02:40Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            544
+          ]
+        },
+        {
+          "number": 545,
+          "title": "実行環境に日本語フォント（fonts-noto-cjk）を入れる",
+          "url": "https://github.com/yuma-seno/hisho/pull/545",
+          "state": "CLOSED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-26T13:52:04Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [
+            {
+              "login": "yuma-seno",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+            }
+          ],
+          "lastHumanComment": {
+            "login": "yuma-seno",
+            "at": "2026-12-26T13:51:46Z"
+          },
+          "agent": "reviewer",
+          "issues": [
+            544
           ]
         }
       ]
