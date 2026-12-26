@@ -22,6 +22,9 @@ environment:
   # the mutation harness (dev/mutate) cannot load them.
   setup_commands:
     - bun install --frozen-lockfile
+    # Japanese glyphs for the images agents render (shot.mjs exits 1 without
+    # them). The update first: a runner image's package lists can be stale.
+    - sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
   # Rebuilds of the environment one piece of work may ask for. The refusal goes
   # to the agent, which carries on -- unlike the counters under `chain`.
   max_reloads: 3
