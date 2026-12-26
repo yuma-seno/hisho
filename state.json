@@ -11638,7 +11638,10 @@
       "readAt": "2026-12-26T13:50:22.501Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-26T13:51:46Z"
+      },
       "number": 545,
       "title": "実行環境に日本語フォント（fonts-noto-cjk）を入れる",
       "state": "OPEN",
