@@ -12,6 +12,10 @@ description: Load when explaining something to a person as an image — a summar
 
 1. `templates/` からテンプレートを選び、中のサンプル文を置き換えて
    HTML を作る(テンプレートは自己完結:インライン CSS、外部依存なし)。
+   文章の言語を `lang` で指定する(`<html lang="ja">`、`ko`、`zh-CN`、
+   `zh-TW`、`ar` など)。別の言語の文が混じるときは、その要素にも付ける。
+   漢字は言語によって字形が違うので、指定のない中国語は日本の字形になる
+   可能性がある。
 2. `scripts/shot.mjs` で PNG にする:
 
    ```
@@ -21,29 +25,31 @@ description: Load when explaining something to a person as an image — a summar
    スクリプトは run の作業ディレクトリには無いので、必ずこの形で呼ぶ。
    - `--full-page` でページ全体を撮る(指定サイズで切り取りたくないとき)
    - `--wait-ms N` でレンダリング後の待ち時間を足す
-   - 日本語が豆腐(□)になっていれば終了コード 1 で止まる(次の節)
+   - どのフォントにも無い文字があれば終了コード 1 で止まる(次の節)
 3. スクリプトは **playwright-core(npm)** と **システム Chrome** を使う
    (`channel: 'chrome'`, `args: ['--no-sandbox']`)。環境に playwright-core
    が無い場合、または Chrome が見つからない場合、スクリプトの doctor
    チェックが `bun add playwright-core` と Chrome のインストールを案内
    する。その案内に従って導入してから再実行する。
 
-## 日本語が豆腐になるとき
+## 文字が豆腐になるとき
 
 画像の中の文字が □ になるのは、その環境のどのフォントにもその字が無い
-ときである。フォントの無い環境では、英数字だけの画像は正しく出て、日本語
-だけが空の箱になる。
+ときである。英数字は正しく出て、日本語やアラビア文字などだけが空の箱に
+なることがある。
 
-`scripts/shot.mjs` はレンダリングのあとにページの日本語を 1 字ずつ描いて、
-どのフォントにも無い字を検出する。見つけたら PNG を書いたうえで警告を出し、
-終了コード 1 で止まる。目視確認の代わりではなく、画像を見られないときや
+`scripts/shot.mjs` はレンダリングのあとにページの文字を 1 字ずつ描いて
+(文字の種類ごとに 64 字まで)、どのフォントにも無い字を検出する。見つけたら
+PNG を書いたうえで、その字と文字の種類を警告に出し、終了コード 1 で止まる。目視確認の代わりではなく、画像を見られないときや
 見落としたときに箱を納品しないための歯止めである。
 
 直し方は 2 つ。
 
 1. フォントを入れる(権限が要るので、環境の準備として行う)
-   - Debian/Ubuntu: `sudo apt-get install -y fonts-noto-cjk`
-   - macOS: `brew install --cask font-noto-sans-cjk`
+   - Debian/Ubuntu: 日中韓は `sudo apt-get install -y fonts-noto-cjk`、
+     その他の多くの文字は `fonts-noto-core`
+   - macOS: `brew install --cask font-noto-sans-cjk`(その他は文字ごとの
+     `font-noto-sans-*`)
 2. HTML に `@font-face` で埋め込む(権限が無いとき)。`file://` の
    ページから `file://` のフォントは読めないので、フォントは `data:`
    URL にする。woff2 を base64 にして
