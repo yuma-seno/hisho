@@ -1,0 +1,206 @@
+diff --git a/.github/atomaton/config.yaml b/.github/atomaton/config.yaml
+index d618ffcfb..c69e7b961 100644
+--- a/.github/atomaton/config.yaml
++++ b/.github/atomaton/config.yaml
+@@ -74,9 +74,12 @@ checks:
+     # node_modules の bun（package.json の版。bun install で入る）を PATH の先頭に置いて流す。
+     # ワークフローが入れる bun 1.4.2 は、GC が spawnSync の待ちに重なると子の終了に気づけず、
+     # 試験が時間切れになる（oven-sh/bun#47257・#43697）。試験が起こす `bun` も同じ版にする。
++    # 見張り（dev/ci/watchdog.sh）は 600 秒で打ち切り、残ったプロセスと待ちの状態を出す（#550）。
++    # job の上限より先に切れる必要があるので、準備（1 分ほど）を足しても余る長さにしている。全体は 1〜2 分で終わる。
+     - name: test
++      timeout_minutes: 15
+       commands:
+-        - PATH="$PWD/node_modules/.bin:$PATH"; bun --version && bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'
++        - PATH="$PWD/node_modules/.bin:$PATH"; bun --version && bash dev/ci/watchdog.sh 600 bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'
+     # - name: test-macos
+     #   runs_on: macos-latest
+     #   commands: ["bun test"]
+diff --git a/dev/ci/watchdog.sh b/dev/ci/watchdog.sh
+new file mode 100644
+index 000000000..17a689ad1
+--- /dev/null
++++ b/dev/ci/watchdog.sh
+@@ -0,0 +1,74 @@
++#!/usr/bin/env bash
++# bash dev/ci/watchdog.sh <秒> <コマンド> [引数…]
++# 時間内に終われば、コマンドの出力と終了コードをそのまま返す。過ぎたら、残っているプロセスと待ちの状態を
++# 出してから SIGKILL し、124 を返す。CI の test が止まったときの手がかりを残すためのもの（#550）。Linux だけ。
++set -u
++limit=$1
++shift
++
++# 起こしたプロセスの印。親が先に終わった子は、親子の関係ではたどれないので、環境変数で見分ける。
++# 名前を起動ごとに変える：見張りの中の試験が別の見張りを起こすので、同じ名前だと印が上書きされる。
++mark=HISHO_WATCHDOG_$$_$RANDOM
++main=$$
++
++# $main の子孫と印のあるプロセスの pid。$1 とその子孫（見張り自身の道具）は除く
++targets() {
++  local marked
++  marked=$(grep -zlx "$mark=1" /proc/[0-9]*/environ 2>/dev/null | cut -d/ -f3 | tr '\n' ' ')
++  ps -e -o pid=,ppid= | awk -v main="$main" -v skip="$1" -v marked="$marked" '
++    { parent[$1] = $2 }
++    END {
++      n = split(marked, m, " ")
++      for (i = 1; i <= n; i++) ours[m[i]] = 1
++      for (pid in parent) {
++        under = 0
++        for (p = pid; p in parent; p = parent[p]) {
++          if (p == skip) break
++          if (p == main) under = 1
++        }
++        if (p != skip && pid != main && (under || pid in ours)) print pid
++      }
++    }'
++}
++
++expire() {
++  local self=$BASHPID seen list alive
++  seen=$(targets "$self")
++  list=$(echo $seen | tr ' ' ,)
++  echo "watchdog: ${limit} 秒で終わらないので打ち切ります。残っているプロセス："
++  ps -o pid,ppid,pgid,sid,stat,wchan:32,pcpu,time,etime,args -p "$list"
++  # スレッドは 2 回出す。TIME が増えていれば、待っているのではなく CPU を使い続けている
++  for round in 1 2; do
++    echo "watchdog: スレッドの状態（${round} 回目）："
++    ps -L -o pid,tid,stat,wchan:32,pcpu,time,comm -p "$list"
++    sleep 2
++  done
++  # 止めている間に増えた子も拾う。回収待ち（Z）は止まっている
++  for _ in {1..50}; do
++    alive=$(ps -o pid=,stat= -p "$(echo $seen | tr ' ' ,)" | awk '$2 !~ /^Z/ { print $1 }')
++    [ -z "$alive" ] && return
++    kill -KILL $alive 2>/dev/null
++    sleep 0.1
++    seen="$seen $(targets "$self")"
++  done
++  echo "watchdog: 止まらないプロセスがあります：" $alive
++}
++
++# コマンドは前に置き、時計を後ろに置く。後ろに回したコマンドは SIGINT を無視するようになり、試験の条件が変わる
++(
++  trap 'kill "$nap" 2>/dev/null; exit 0' TERM
++  sleep "$limit" &
++  nap=$!
++  wait "$nap"
++  trap '' TERM
++  expire >&2
++  exit 124
++) &
++timer=$!
++
++env "$mark=1" "$@"
++code=$?
++kill "$timer" 2>/dev/null
++wait "$timer"
++[ $? -eq 124 ] && exit 124
++exit "$code"
+diff --git a/dev/ci/watchdog.test.ts b/dev/ci/watchdog.test.ts
+new file mode 100644
+index 000000000..5a84ccb91
+--- /dev/null
++++ b/dev/ci/watchdog.test.ts
+@@ -0,0 +1,102 @@
++// CI の test が終わらないときの見張り（dev/ci/watchdog.sh）。
++//   bash dev/ci/watchdog.sh <秒> <コマンド> [引数…]
++// ps と /proc を読むので、試すのは CI と同じ Linux だけ。
++import { afterEach, beforeEach, describe, expect, test } from "bun:test";
++import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++
++const SCRIPT = join(import.meta.dir, "watchdog.sh");
++
++let dir = "";
++beforeEach(() => {
++  dir = mkdtempSync(join(tmpdir(), "hisho-watchdog-"));
++});
++afterEach(() => {
++  for (const name of ["child", "detached", "orphan", "bystander"]) {
++    const pid = pidOf(name);
++    if (pid && alive(pid)) process.kill(pid, "SIGKILL");
++  }
++  rmSync(dir, { recursive: true, force: true });
++});
++
++function pidOf(name: string): number | null {
++  const file = join(dir, name);
++  return existsSync(file) ? Number(readFileSync(file, "utf8").trim()) : null;
++}
++
++/** 回収待ち（Z）は、止まったものとして数える */
++function alive(pid: number): boolean {
++  try {
++    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
++    return stat.slice(stat.lastIndexOf(")") + 2)[0] !== "Z";
++  } catch {
++    return false;
++  }
++}
++
++async function watch(seconds: number, shell: string) {
++  const proc = Bun.spawn(["bash", SCRIPT, String(seconds), "bash", "-c", shell], {
++    cwd: dir,
++    stdout: "pipe",
++    stderr: "pipe",
++  });
++  const [out, err, code] = await Promise.all([
++    new Response(proc.stdout).text(),
++    new Response(proc.stderr).text(),
++    proc.exited,
++  ]);
++  return { code, log: out + err };
++}
++
++describe.skipIf(process.platform !== "linux")("時間内に終わるコマンド", () => {
++  test("出力と終了コード 0 がそのまま返り、プロセスの一覧は出ない", async () => {
++    const { code, log } = await watch(20, "echo 出力A; echo 出力B >&2");
++    expect(code).toBe(0);
++    expect(log).toContain("出力A");
++    expect(log).toContain("出力B");
++    expect(log).not.toContain("WCHAN");
++  }, 30_000);
++
++  test("失敗の終了コードもそのまま返る", async () => {
++    const { code } = await watch(20, "exit 3");
++    expect(code).toBe(3);
++  }, 30_000);
++});
++
++describe.skipIf(process.platform !== "linux")("時間内に終わらないコマンド", () => {
++  test("残っている子プロセスと待ちの状態を出してから、終了コード 124 で打ち切る", async () => {
++    const { code, log } = await watch(3, "echo 途中まで; sleep 97531 & echo $! > child; wait");
++    expect(code).toBe(124);
++    expect(log).toContain("途中まで");
++    expect(log).toContain("STAT");
++    expect(log).toContain("WCHAN");
++    expect(log).toContain("sleep 97531");
++    expect(alive(pidOf("child")!)).toBe(false);
++  }, 30_000);
++
++  test("別のセッションに移った子と、親が先に終わった子も、出して止める", async () => {
++    const quiet = "</dev/null >/dev/null 2>&1";
++    const { code, log } = await watch(
++      3,
++      [
++        `setsid sleep 97532 ${quiet} & echo $! > detached`,
++        `bash -c 'setsid sleep 97533 ${quiet} & echo $! > orphan'`,
++        "sleep 97531",
++      ].join("; "),
++    );
++    expect(code).toBe(124);
++    expect(log).toContain("sleep 97532");
++    expect(log).toContain("sleep 97533");
++    expect(alive(pidOf("detached")!)).toBe(false);
++    expect(alive(pidOf("orphan")!)).toBe(false);
++  }, 30_000);
++
++  test("自分が起こしていないプロセスは止めない", async () => {
++    const bystander = Bun.spawn(["sleep", "97534"]);
++    await Bun.write(join(dir, "bystander"), String(bystander.pid));
++    const { code } = await watch(3, "sleep 97531");
++    expect(code).toBe(124);
++    expect(alive(bystander.pid)).toBe(true);
++  }, 30_000);
++});
