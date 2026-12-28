@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-28T15:04:17.117Z",
-  "fullReadAt": "2026-12-28T15:04:17.117Z",
+  "generatedAt": "2026-12-28T16:04:35.745Z",
+  "fullReadAt": "2026-12-28T16:04:35.745Z",
   "truncated": [],
   "issues": [
     {
@@ -4380,106 +4380,6 @@
       },
       "updatedAt": "2026-12-14T17:43:51Z",
       "prs": []
-    },
-    {
-      "number": 321,
-      "title": "htmlをダイアログで開いた時、プレビューされない",
-      "url": "https://github.com/yuma-seno/hisho/issues/321",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-14T15:43:38Z",
-      "prs": [
-        {
-          "number": 323,
-          "title": "ファイルダイアログで .html をプレビューし、TODO 説明の引用にもコピーを付ける",
-          "url": "https://github.com/yuma-seno/hisho/pull/323",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-14T15:31:36Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            321
-          ]
-        }
-      ]
-    },
-    {
-      "number": 320,
-      "title": "資料づくりのスキルに、デザインの理論と「印象・話の向き先」を入れたい",
-      "url": "https://github.com/yuma-seno/hisho/issues/320",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-14T15:23:07Z",
-      "prs": [
-        {
-          "number": 322,
-          "title": "資料づくりに、デザインの基本と「印象・話の向き先・幼稚さ」の観点を入れる",
-          "url": "https://github.com/yuma-seno/hisho/pull/322",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-14T15:17:20Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            320
-          ]
-        }
-      ]
     },
     {
       "number": 289,
