@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-28T06:08:56.463Z",
-  "fullReadAt": "2026-12-28T06:08:56.463Z",
+  "generatedAt": "2026-12-28T07:06:10.327Z",
+  "fullReadAt": "2026-12-28T07:06:10.327Z",
   "truncated": [],
   "issues": [
     {
@@ -5016,37 +5016,6 @@
         "total": 2
       },
       "updatedAt": "2026-12-14T14:48:39Z",
-      "prs": []
-    },
-    {
-      "number": 306,
-      "title": "stackedBaseFor: 親ブランチが消えていると、子は base 先端から切られて親のマージ済みの成果が見えない木で走る",
-      "url": "https://github.com/yuma-seno/hisho/issues/306",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [
-        {
-          "login": "yuma-seno",
-          "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-14T06:50:25Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-14T06:50:36Z",
       "prs": []
     },
     {
