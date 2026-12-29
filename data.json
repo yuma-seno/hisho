@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-29T03:42:45.990Z",
-  "fullReadAt": "2026-12-29T03:42:45.990Z",
+  "generatedAt": "2026-12-29T04:43:22.204Z",
+  "fullReadAt": "2026-12-29T04:43:22.204Z",
   "truncated": [],
   "issues": [
     {
@@ -4279,51 +4279,6 @@
           "agent": "reviewer",
           "issues": [
             313
-          ]
-        }
-      ]
-    },
-    {
-      "number": 333,
-      "title": "Codex のトークン数の重みが、キャッシュ分を二重に数えている（input_tokens が cached を含む）",
-      "url": "https://github.com/yuma-seno/hisho/issues/333",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-15T04:40:10Z",
-      "prs": [
-        {
-          "number": 334,
-          "title": "Codex の使用量：input_tokens は cached の内数なので非キャッシュ分に直して写す",
-          "url": "https://github.com/yuma-seno/hisho/pull/334",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-15T04:39:19Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            333
           ]
         }
       ]
