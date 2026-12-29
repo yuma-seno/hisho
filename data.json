@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-29T01:42:06.965Z",
-  "fullReadAt": "2026-12-29T01:42:06.965Z",
+  "generatedAt": "2026-12-29T02:45:19.334Z",
+  "fullReadAt": "2026-12-29T02:45:19.334Z",
   "truncated": [],
   "issues": [
     {
@@ -4327,28 +4327,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 327,
-      "title": "Restore the local changes v0.44.0 overwrote",
-      "url": "https://github.com/yuma-seno/hisho/issues/327",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-15T01:46:30Z",
-      "prs": []
     },
     {
       "number": 75,
