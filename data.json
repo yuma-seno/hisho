@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-30T09:36:08.855Z",
+  "generatedAt": "2026-12-30T09:37:57.967Z",
   "fullReadAt": "2026-12-30T09:33:45.422Z",
   "runNumber": "1183",
   "truncated": [],
@@ -177,11 +177,9 @@
       "number": 544,
       "title": "実行環境に日本語フォントがなく、画面案の画像で日本語が □ になる",
       "url": "https://github.com/yuma-seno/hisho/issues/544",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [],
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -196,14 +194,14 @@
         "login": "yuma-seno",
         "at": "2026-12-30T09:35:12Z"
       },
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-30T09:36:05Z",
+      "updatedAt": "2026-12-30T09:37:56Z",
       "prs": [
         {
           "number": 557,
