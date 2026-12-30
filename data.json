@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-30T09:31:53.547Z",
+  "generatedAt": "2026-12-30T09:33:07.297Z",
   "fullReadAt": "2026-12-30T08:33:59.935Z",
+  "runNumber": "369",
   "truncated": [],
   "issues": [
     {
@@ -173,82 +174,35 @@
       ]
     },
     {
-      "number": 540,
-      "title": "起動し直したあと、前の版が起こした専用プロファイルの Edge が残り、保存庫の受信が止まる",
-      "url": "https://github.com/yuma-seno/hisho/issues/540",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-30T07:14:45Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-30T07:15:16Z",
-      "prs": [
-        {
-          "number": 541,
-          "title": "残った専用プロファイルの Edge を edge.pid に頼らず止める",
-          "url": "https://github.com/yuma-seno/hisho/pull/541",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-26T13:40:19Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            540
-          ]
-        }
-      ]
-    },
-    {
       "number": 544,
       "title": "実行環境に日本語フォントがなく、画面案の画像で日本語が □ になる",
       "url": "https://github.com/yuma-seno/hisho/issues/544",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
       },
-      "commenters": [],
+      "commenters": [
+        {
+          "login": "yuma-seno",
+          "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+        }
+      ],
       "lastHumanComment": {
         "login": "yuma-seno",
         "at": "2026-12-30T09:31:23Z"
       },
-      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-26T19:03:24Z",
+      "updatedAt": "2026-12-30T09:33:03Z",
       "prs": [
         {
           "number": 557,
@@ -298,6 +252,59 @@
           "agent": "reviewer",
           "issues": [
             544
+          ]
+        }
+      ]
+    },
+    {
+      "number": 540,
+      "title": "起動し直したあと、前の版が起こした専用プロファイルの Edge が残り、保存庫の受信が止まる",
+      "url": "https://github.com/yuma-seno/hisho/issues/540",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-30T07:14:45Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-30T07:15:16Z",
+      "prs": [
+        {
+          "number": 541,
+          "title": "残った専用プロファイルの Edge を edge.pid に頼らず止める",
+          "url": "https://github.com/yuma-seno/hisho/pull/541",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2026-12-26T13:40:19Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            540
           ]
         }
       ]
