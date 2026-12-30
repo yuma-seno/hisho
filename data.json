@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-30T01:34:28.454Z",
-  "fullReadAt": "2026-12-30T01:34:28.454Z",
+  "generatedAt": "2026-12-30T02:33:41.880Z",
+  "fullReadAt": "2026-12-30T02:33:41.880Z",
   "truncated": [],
   "issues": [
     {
@@ -3807,131 +3807,6 @@
       ]
     },
     {
-      "number": 340,
-      "title": "ACP対応後、Claude Codeで動かなくなった。",
-      "url": "https://github.com/yuma-seno/hisho/issues/340",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-15T14:15:16Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-16T02:13:47Z",
-      "prs": [
-        {
-          "number": 341,
-          "title": "秘書が hisho の道具を使えない問題：MCP サーバー名を hisho にする",
-          "url": "https://github.com/yuma-seno/hisho/pull/341",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-15T14:25:43Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            340
-          ]
-        }
-      ]
-    },
-    {
-      "number": 343,
-      "title": "エージェント間メッセージ・チャット返信案内に「通常のレスポンスでは届かない（ツールで送信が必要）」旨を明記する",
-      "url": "https://github.com/yuma-seno/hisho/issues/343",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-16T02:13:31Z",
-      "prs": [
-        {
-          "number": 344,
-          "title": "エージェント間メッセージ・チャット返信に「通常のレスポンスでは届かない」旨を明記",
-          "url": "https://github.com/yuma-seno/hisho/pull/344",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-15T14:46:24Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            343
-          ]
-        }
-      ]
-    },
-    {
-      "number": 346,
-      "title": "Restore the local changes v0.44.1 overwrote",
-      "url": "https://github.com/yuma-seno/hisho/issues/346",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-16T01:57:52Z",
-      "prs": []
-    },
-    {
       "number": 75,
       "title": "返信の提案機能を実装したい",
       "url": "https://github.com/yuma-seno/hisho/issues/75",
@@ -6459,30 +6334,6 @@
       "checks": "SUCCESS",
       "labels": [],
       "updatedAt": "2026-12-17T01:24:51Z",
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "reviewer",
-      "issues": []
-    },
-    {
-      "number": 345,
-      "title": "Take Atomaton v0.44.1 onto this tree",
-      "url": "https://github.com/yuma-seno/hisho/pull/345",
-      "state": "CLOSED",
-      "turnState": "done",
-      "draft": false,
-      "checks": "SUCCESS",
-      "labels": [],
-      "updatedAt": "2026-12-16T01:58:09Z",
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
