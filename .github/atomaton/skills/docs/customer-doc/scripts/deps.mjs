@@ -193,7 +193,10 @@ export function cjkFonts() {
     record("fonts-noto-cjk", "cached", 0);
     return;
   }
-  if (existsSync("/usr/share/fonts/opentype/noto")) {
+  // Asked of fontconfig, as LibreOffice will see it (the same `HOME`): a Japanese
+  // font in any directory counts, not only the one the distribution package uses.
+  const listed = spawnSync("fc-list", [":lang=ja"], { encoding: "utf8", env: { ...process.env, HOME: CACHE_DIR } });
+  if (listed.stdout?.trim()) {
     record("fonts-noto-cjk", "system", 0);
     return;
   }

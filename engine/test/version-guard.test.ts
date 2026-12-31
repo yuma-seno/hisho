@@ -4,7 +4,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { GUARDED_TOOLS, VERSION_DENY_REASON, versionFolderVerdict, versionGuardMatcher, withVersionGuard } from "../lib/adapters/claude-code/version-guard.ts";
 
 const root = mkdtempSync(join(tmpdir(), "aw-vguard-test-"));
@@ -90,7 +90,8 @@ describe("断るもの", () => {
     for (const pre of ["\\\\?\\", "\\\\.\\"]) denied("Write", fp(pre + join(ws, "sneaky", "x.md")));
   });
   test("末尾の区切り（…\\versions\\・…/current/）と、家の versions・current そのもの", () => {
-    denied("Write", fp(join(home, "versions") + "\\"));
+    // sep を使う：linux・darwin の \ は区切りではなく、"versions\" は別の名前のファイル
+    denied("Write", fp(join(home, "versions") + sep));
     denied("Write", fp(join(home, "current") + "/"));
     denied("Write", fp(join(home, "versions")));
     denied("Write", fp(join(home, "current")));
