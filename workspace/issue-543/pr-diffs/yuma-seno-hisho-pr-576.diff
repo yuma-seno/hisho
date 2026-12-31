@@ -64,7 +64,7 @@ index 83a946f2c..31e838588 100644
    from?: Turn;
    lane?: string; // 前の版の段（user・sec・now・soon・wait）。旧記録にだけある（新しい記録には付けない）
 diff --git a/engine/lib/core/desk-view.ts b/engine/lib/core/desk-view.ts
-index d69020ea0..650448bbe 100644
+index d69020ea0..1df12c348 100644
 --- a/engine/lib/core/desk-view.ts
 +++ b/engine/lib/core/desk-view.ts
 @@ -14,12 +14,14 @@ export type DeskState = {
@@ -84,21 +84,25 @@ index d69020ea0..650448bbe 100644
    todoChat: Record<string, { count: number; last: string }>; // 付け先ごとの関連メッセージ数・最後の m ID
    mark: Record<string, Mark>; // 開いているノードごとの印（付いたチャットの書き込みだけで決まる）
    badDue: string[]; // 期限として読めない値（画面はこれだけで読めるかを決める。util.js）
-@@ -254,27 +256,44 @@ const mNum = (id: string) => Number(/^m(\d+)$/.exec(id)?.[1] ?? 0);
+@@ -254,27 +256,52 @@ const mNum = (id: string) => Number(/^m(\d+)$/.exec(id)?.[1] ?? 0);
  // そのノードに付いたメッセージ（古い順）。印はこの書き込みだけから決まる
  const taggedOf = (d: DeskState, id: string) => d.messages.filter((m) => m.todos.includes(id));
  
 -// 画面の todoDetail メッセージ：ノード（カード込み。HTML の材料は無害化する）と、付いたメッセージ
+-export function todoDetailMsg(d: DeskState, id: string) {
+-  const x = d.nodes.find((n) => n.id === id);
 +// 画面の todoDetail メッセージ：ノード（カード込み。HTML の材料は無害化する）と、付いたメッセージ。
 +// path（外側からの題名）と parent（中にノードがある）は、snapshot にない古いノードを開くときに要る
- export function todoDetailMsg(d: DeskState, id: string) {
-   const x = d.nodes.find((n) => n.id === id);
++export function todoDetailMsg(d: DeskState, ref: string) {
++  // 前の版の番号（oldTodo）でも引ける。返事の id は聞かれた番号のまま（node.id が今の番号）
++  const x = d.nodes.find((n) => n.id === ref) ?? d.nodes.find((n) => n.oldTodo === ref);
++  const id = x?.id ?? ref;
    const materials = x?.card?.materials?.map((m) => (m.type === "html" ? { ...m, html: sanitizeDesc(m.html) } : m));
    const node = x && materials ? { ...x, card: { ...x.card, materials } } : (x ?? null);
 -  return { id, node, messages: taggedOf(d, id), mark: x && !x.doneAt ? markOf(taggedOf(d, id)) : null };
 +  const M = x && modelOf(d);
 +  const path = M ? M.ancestors(id).reverse().map((a: string) => M.byId.get(a).title) : [];
-+  return { id, node, path, parent: !!M && M.kids.get(id).length > 0, messages: taggedOf(d, id), mark: x && !x.doneAt ? markOf(taggedOf(d, id)) : null };
++  return { id: ref, node, path, parent: !!M && M.kids.get(id).length > 0, messages: taggedOf(d, id), mark: x && !x.doneAt ? markOf(taggedOf(d, id)) : null };
  }
  
 -// 画面に渡すノード：開いた葉があるか、済んでから日が浅いものがある一番上の中身全部と、after で指す別の木のノードと祖先
@@ -124,9 +128,15 @@ index d69020ea0..650448bbe 100644
 +export const CHANGES_PAGE = 50;
 +
 +// 変化の一覧：新しい順に一定の件数。before（前の返事の最後の記録の ID）より古いものが続き。
-+// 前の版の記録のうち、秘書の作業の控え（agent）と、ユーザーの発言の写し（mirror）は出さない
-+export function changesPage(all: Change[], before?: string) {
-+  const list = all.filter((c) => !c.mirror && c.audience !== "agent").reverse();
++// 前の版の記録のうち、秘書の作業の控え（agent）と、ユーザーの発言の写し（mirror）は出さない。
++// 前の版の番号（oldTodo）の記録は、今の番号にして返す（押すと今のノードが開き、絞り込みにも入る）
++export function changesPage(all: Change[], nodes: Node[], node?: string, before?: string) {
++  const moved = new Map(nodes.flatMap((x): [string, string][] => (x.oldTodo ? [[x.oldTodo, x.id]] : [])));
++  const now = (id: string) => moved.get(id) ?? id;
++  const list = all
++    .filter((c) => !c.mirror && c.audience !== "agent" && (!node || now(c.todo) === now(node)))
++    .map((c) => ({ ...c, todo: now(c.todo) }))
++    .reverse();
 +  const from = before ? list.findIndex((c) => c.id === before) + 1 : 0;
 +  const items = list.slice(from, from + CHANGES_PAGE).map(({ id, ts, by, action, todo, title, summary, detail }) => ({ id, ts, by, action, todo, title, summary, detail }));
 +  return { items, hasMore: from + items.length < list.length };
@@ -138,7 +148,7 @@ index d69020ea0..650448bbe 100644
    const todoChat: DeskSnapshot["todoChat"] = {};
    const mark: DeskSnapshot["mark"] = {};
    for (const x of nodes) {
-@@ -286,5 +305,7 @@ export function snapshot(d: DeskState): DeskSnapshot {
+@@ -286,5 +313,7 @@ export function snapshot(d: DeskState): DeskSnapshot {
    const readN = mNum(d.chatRead);
    const chatUnread = d.messages.filter((m) => m.by === "secretary" && !m.todos.length && mNum(m.id) > readN).length;
    const badDue = [...new Set(nodes.filter((x) => x.due !== undefined && x.due !== null && !isDue(x.due)).map((x) => String(x.due)))];
@@ -148,7 +158,7 @@ index d69020ea0..650448bbe 100644
 +  return { nodes, tops, answers, todoChat, mark, badDue, chatLast: d.messages.at(-1)?.id ?? "", chatRead: d.chatRead, chatUnread, ...(d.readOnly ? { readOnly: d.readOnly } : {}) };
  }
 diff --git a/engine/lib/core/desk.ts b/engine/lib/core/desk.ts
-index 5b9f6ae05..f0650230c 100644
+index 5b9f6ae05..7c6d14c52 100644
 --- a/engine/lib/core/desk.ts
 +++ b/engine/lib/core/desk.ts
 @@ -272,7 +272,7 @@ export class Desk {
@@ -166,7 +176,7 @@ index 5b9f6ae05..f0650230c 100644
    }
 +  // 画面の変化の一覧（node で絞る）
 +  changesPage(node?: string, before?: string) {
-+    return view.changesPage(this.store.loadChanges(node), before);
++    return view.changesPage(this.store.loadChanges(), this.nodes, node, before);
 +  }
    todoDetailMsg(id: string) {
      return view.todoDetailMsg(this, id);
@@ -785,6 +795,28 @@ index 0dd120a11..000000000
 -  adj: [["secretary", "返信の期限は明日です。決まれば、下書きはこちらで作ります。"]],
 -  i2: [["user", "絞り込みに担当者も足して"], ["secretary", "実装担当に伝えました。今の作業に含めます。"]],
 -};
+diff --git a/engine/public/js/flow-form.js b/engine/public/js/flow-form.js
+index 0d1b0a270..8c2a3e9a8 100644
+--- a/engine/public/js/flow-form.js
++++ b/engine/public/js/flow-form.js
+@@ -79,6 +79,8 @@ export function missing(fields, values) {
+ const FIELD_TYPES = ["radio", "checks", "check", "select", "text", "textarea"];
+ const WITH_OPTIONS = ["radio", "checks", "select"];
+ const WITH_TEXT = ["radio", "checks"];
++// key は画面の属性と CSS の選択子にそのまま入る。「.」は自由入力の答えの名前の区切り
++const KEY = /^[\p{L}\p{M}\p{N}_-]+$/u;
+ 
+ // カードの fields の誤り（どのノードかは呼ぶ側が付ける）
+ export function fieldErrors(card) {
+@@ -86,7 +88,7 @@ export function fieldErrors(card) {
+   const earlier = card.options?.length ? [choiceField(card)] : [];
+   for (const f of card.fields ?? []) {
+     const bad = (text) => errors.push(`欄 ${f.key}：${text}`);
+-    if (!f.key || f.key === CHOICE || f.key === NOTE.key || f.key.includes(".")) bad(`key に使えない名前です（空・${CHOICE}・${NOTE.key}・「.」入り）`);
++    if (!KEY.test(f.key ?? "") || f.key === CHOICE || f.key === NOTE.key) bad(`key に使えない名前です（空・${CHOICE}・${NOTE.key}・字と数字と「_」「-」以外の入ったもの）`);
+     if (earlier.some((e) => e.key === f.key)) bad("key が重なっています");
+     if (!FIELD_TYPES.includes(f.type)) bad(`type が不明です（${f.type}）`);
+     if (!f.label?.trim()) bad("label がありません");
 diff --git a/engine/public/js/flow-logic.js b/engine/public/js/flow-logic.js
 index ece0894cf..370e50005 100644
 --- a/engine/public/js/flow-logic.js
@@ -1515,10 +1547,10 @@ index 000000000..d3c54d6ba
 +}
 diff --git a/engine/public/js/views/flow-side.js b/engine/public/js/views/flow-side.js
 new file mode 100644
-index 000000000..325fb0a66
+index 000000000..8c8fd83dc
 --- /dev/null
 +++ b/engine/public/js/views/flow-side.js
-@@ -0,0 +1,267 @@
+@@ -0,0 +1,270 @@
 +// 「仕事」画面の右の欄（どのノードも同じ）：概要（問い → おすすめ → 案 → 回答欄 → 材料）と会話。
 +// 一覧（snapshot）にカードはないので、開いたときに todoOpen で取る。snapshot にない古いノードは、届いた詳細だけで描く。
 +// 回答欄の値はノードごとに持ち、机の更新・タブの移動・断られた送信では消さない
@@ -1543,6 +1575,7 @@ index 000000000..325fb0a66
 +let M = null;
 +let el = null; // 右の欄
 +let redraw = () => {};
++let moved = () => {}; // 聞いた番号が今と違ったときの移り先
 +const details = new Map(); // id → todoDetail
 +let asked = null; // 詳細を頼んだノード（机が変わったら頼み直す）
 +const answers = new Map(); // id → 回答欄の値
@@ -1561,7 +1594,9 @@ index 000000000..325fb0a66
 +
 +on("todoDetail", (m) => {
 +  details.set(m.id, m);
-+  if (m.id === id) redraw();
++  if (m.id !== id) return;
++  if (m.node && m.node.id !== m.id) moved(m.id, m.node.id);
++  else redraw();
 +});
 +on("chatAck", (m) => {
 +  const node = sending.get(m.nonce);
@@ -1737,8 +1772,8 @@ index 000000000..325fb0a66
 +}
 +
 +// 右の欄を描く。show：出すノードの id（なければ欄を隠す）
-+export function renderSide(box, model, show, again) {
-+  [el, M, id, redraw] = [box, model, show, again];
++export function renderSide(box, model, show, again, renamed) {
++  [el, M, id, redraw, moved] = [box, model, show, again, renamed];
 +  el.hidden = !id;
 +  if (!id) return void (el._shape = null);
 +  if (asked !== id) send({ type: "todoOpen", id: (asked = id) });
@@ -1860,7 +1895,7 @@ index 000000000..ade0e5e84
 +export const checkBtn = (x, readOnly) =>
 +  `<button type="button" class="btn sm fl-check" data-check="${esc(x.id)}" data-reopen="${x.doneAt ? 1 : ""}"${readOnly ? " disabled" : ""} title="${x.doneAt ? "済んでいない状態に戻す" : "済んだにする"}">${x.doneAt ? "戻す" : "✓"}</button>`;
 diff --git a/engine/public/js/views/flow.js b/engine/public/js/views/flow.js
-index 820f4703d..aeb18f09e 100644
+index 820f4703d..e1fd5cdb9 100644
 --- a/engine/public/js/views/flow.js
 +++ b/engine/public/js/views/flow.js
 @@ -1,33 +1,37 @@
@@ -2044,7 +2079,7 @@ index 820f4703d..aeb18f09e 100644
      for (const e of g.edges ?? []) {
        const s = e.sections?.[0];
        if (!s) continue;
-@@ -186,22 +158,37 @@ function pathD(pts) {
+@@ -186,22 +158,43 @@ function pathD(pts) {
    return `${d}L${pts.at(-1).x},${pts.at(-1).y}`;
  }
  
@@ -2057,7 +2092,13 @@ index 820f4703d..aeb18f09e 100644
    return new Set([...M.leavesOf(M.byId.get(selected)).map((l) => l.id), ...M.before(selected), ...M.after(selected)]);
  }
  
-+const side = () => renderSide(dom.side, M, selected, () => draw());
++const side = () => renderSide(dom.side, M, selected, () => draw(), moved);
++// 前の版の番号（t190）で開いた：今の番号のノードに移る
++function moved(from, to) {
++  if (tab !== "changes" && route.focus === from) return ui.go(canonical({ view: "flow", tab, focus: to }), true);
++  selected = to;
++  draw();
++}
 +
  async function draw(anchor = null) {
    if (!dom) return;
@@ -2087,7 +2128,7 @@ index 820f4703d..aeb18f09e 100644
    const old = pos;
    const l = await layout();
    if (me !== seq || !dom) return;
-@@ -270,7 +257,8 @@ async function draw(anchor = null) {
+@@ -270,7 +263,8 @@ async function draw(anchor = null) {
  
  // ---------------- 上の帯 ----------------
  
@@ -2097,7 +2138,7 @@ index 820f4703d..aeb18f09e 100644
  const KINDS = {
    you: ["あなたの番", (x) => M.screen(x) === "you"],
    ai: ["AI作業中", (x) => M.screen(x) === "ai"],
-@@ -278,7 +266,7 @@ const KINDS = {
+@@ -278,7 +272,7 @@ const KINDS = {
    soon: ["期限が 3 日以内", (x) => x.due && !M.isDone(x.id) && days(x.due) <= 3],
  };
  // 番は葉で数える（親は中の葉の番を映すだけ）。期限はどのノードでも自分のものを見る
@@ -2106,7 +2147,7 @@ index 820f4703d..aeb18f09e 100644
  const queue = () => M.leaves.filter((x) => inView(x) && M.screen(x) === "you").sort((a, b) => (a.due ?? "9").localeCompare(b.due ?? "9") || (b.priority ?? 0) - (a.priority ?? 0));
  
  function renderTools() {
-@@ -286,9 +274,9 @@ function renderTools() {
+@@ -286,9 +280,9 @@ function renderTools() {
    const tabBtn = (k, label) => `<button type="button" role="tab" class="fl-tab${tab === k ? " on" : ""}" aria-selected="${tab === k}" data-tab="${k}">${label}</button>`;
    const hit = matches();
    const at = hit.findIndex((x) => x.id === selected);
@@ -2119,7 +2160,7 @@ index 820f4703d..aeb18f09e 100644
      `<span class="fl-gap"></span>` +
      (tab !== "flow"
        ? ""
-@@ -297,100 +285,26 @@ function renderTools() {
+@@ -297,100 +291,26 @@ function renderTools() {
          btn("openAll", "すべて開く") +
          btn("closeAll", "すべて閉じる") +
          `<span class="fl-zoom">${btn("out", "−", ' aria-label="縮小"')}${btn("fit", `${Math.round(zoom * 100)}%`)}${btn("in", "＋", ' aria-label="拡大"')}</span>`);
@@ -2235,7 +2276,7 @@ index 820f4703d..aeb18f09e 100644
  }
  
  // 右の欄の幅。図の側は 240px 残す
-@@ -418,17 +332,16 @@ function gripEl() {
+@@ -418,17 +338,16 @@ function gripEl() {
  
  // ---------------- 操作 ----------------
  
@@ -2256,7 +2297,7 @@ index 820f4703d..aeb18f09e 100644
    dom.scroller.scrollTo(0, 0);
    draw();
  }
-@@ -437,13 +350,15 @@ function setZoom(z) {
+@@ -437,13 +356,15 @@ function setZoom(z) {
    store.set("flow.zoom", zoom);
    draw();
  }
@@ -2277,7 +2318,7 @@ index 820f4703d..aeb18f09e 100644
    saveOpen();
    await draw();
    const p = pos.get(id);
-@@ -459,48 +374,49 @@ function jump(step) {
+@@ -459,48 +380,49 @@ function jump(step) {
    const at = hit.findIndex((x) => x.id === selected);
    reveal(hit[at < 0 ? (step > 0 ? 0 : hit.length - 1) : (at + step + hit.length) % hit.length].id);
  }
@@ -2353,7 +2394,7 @@ index 820f4703d..aeb18f09e 100644
    if (d.act === "in") return setZoom(zoom + 0.1);
    if (d.act === "out") return setZoom(zoom - 0.1);
    if (d.act === "fit") {
-@@ -516,42 +432,65 @@ function change(e) {
+@@ -516,42 +438,65 @@ function change(e) {
    if (!e.target.closest(".fl-filter")) return;
    if (e.target.checked) hidden.delete(e.target.value);
    else hidden.add(e.target.value);
@@ -3326,10 +3367,10 @@ index 2d984e365..000000000
 -  box.replaceChildren(page);
 -}
 diff --git a/engine/public/style.css b/engine/public/style.css
-index f3e01be13..f0c644b48 100644
+index f3e01be13..cff2ac535 100644
 --- a/engine/public/style.css
 +++ b/engine/public/style.css
-@@ -34,7 +34,7 @@
+@@ -34,14 +34,13 @@
    --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 4px 16px rgba(0, 0, 0, .06);
    --radius: 12px;
    --rail-w: 288px;
@@ -3338,7 +3379,22 @@ index f3e01be13..f0c644b48 100644
    --font: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
    --mono: ui-monospace, "Cascadia Code", Consolas, "SF Mono", monospace;
    --av-bg: 55% 90%;
-@@ -159,10 +159,6 @@ button, input, textarea, select { font: inherit; color: inherit; }
+   --av-fg: 45% 30%;
+   --turn-none: var(--accent); /* あなたのTODO（青紫）。灰だと、優先でないように見える。ダークも --accent をたどるので、下の暗い色の置き場には書かない */
+   --turn-waiting: #2b6ca3; /* 待ち（静かな青）。あなたに動きは無いので目立たせない。実施中（灰）と同じ色にはしない（どちらが人の番か分からなくなる）。期限の赤・黄とも色が離れている */
+-  --mark-owed: #52525b; /* 印：実施中（秘書が返事をする番。あなたに動きは無い間）は静かな灰 */
+   --pri-s: 72%; /* 優先度リングの色の濃さ（色相 --pri-h は値から turns.js の priorityRing が入れる） */
+   --pri-l: 42%; /* 同じ明るさ。ダークは下の暗い色の置き場で明るくする（暗い背景では 42% は沈む） */
+   /* 付け先の TODO ごとの帯の色（12 色。淡い。色相の順。赤そのもの（色相 0°）は「返信あり」の色なので外す）と、済んだものの灰。割り当ては todo-tags.js の colorOf */
+@@ -94,7 +93,6 @@
+   --av-bg: 30% 24%;
+   --av-fg: 70% 78%;
+   --turn-waiting: #60a5fa;
+-  --mark-owed: #b4b4bc;
+   --pri-l: 62%;
+   --tag-0: #c7826b;
+   --tag-1: #c7b06b;
+@@ -159,10 +157,6 @@ button, input, textarea, select { font: inherit; color: inherit; }
    border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 11.5px; font-weight: 700; line-height: 1;
  }
  .badge.alert { background: var(--danger); color: #fff; }
@@ -3349,7 +3405,7 @@ index f3e01be13..f0c644b48 100644
  .tag { font-size: 12px; color: var(--text-2); background: var(--hover); border-radius: 6px; padding: 1px 7px; white-space: nowrap; }
  .tag.new { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
  .tag.bad { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
-@@ -231,19 +227,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
+@@ -231,19 +225,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
    --row-pad: 5px 8px; --row-size: 13px; --row-radius: 7px;
    display: flex; flex-direction: column; gap: 1px; padding: 2px 0 8px 8px;
  }
@@ -3369,7 +3425,7 @@ index f3e01be13..f0c644b48 100644
  .rail-body .rail-agent { font-size: 13.5px; padding: 5px 8px; }
  .rail-body .rail-old > summary { padding-left: 8px; }
  .rail-agent { display: flex; align-items: center; gap: 9px; padding: 6px 10px; border-radius: 9px; color: var(--text-2); text-decoration: none; font-size: 14px; }
-@@ -332,99 +316,26 @@ details > summary::-webkit-details-marker { display: none; }
+@@ -332,99 +314,26 @@ details > summary::-webkit-details-marker { display: none; }
  :root { --row-pad: 18px; --row-lead: 40px; --row-body: calc(var(--row-pad) + var(--row-lead) + 10px); }
  .list-box { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin: 8px 0; overflow: hidden; }
  .list-box > * + * { border-top: 1px solid var(--line-2); }
@@ -3472,7 +3528,7 @@ index f3e01be13..f0c644b48 100644
  .post-body { background: var(--bg); border: 1px solid var(--line-2); border-radius: 4px 14px 14px 14px; padding: 10px 14px; max-width: 100%; }
  
  /* あなたの吹き出し */
-@@ -710,7 +621,7 @@ details.old > summary.lane-h { color: var(--muted); font-weight: 600; font-size:
+@@ -710,7 +619,7 @@ details.old > summary.lane-h { color: var(--muted); font-weight: 600; font-size:
  dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); padding: 14px 16px; width: min(760px, 94vw); max-height: 86vh; box-shadow: var(--shadow); }
  dialog::backdrop { background: rgba(0, 0, 0, .35); }
  .dlg-head { margin-bottom: 10px; } /* 題名は横いっぱい、札（区分・優先度・期限）はその下の行 */
@@ -3481,7 +3537,7 @@ index f3e01be13..f0c644b48 100644
  dialog .dlg-head > strong { flex: 1 1 0; min-width: 0; } /* 仮の幅を 0 にして、長い題名は縮んで省略。× は必ず同じ行の右端 */
  .dlg-actions { display: flex; gap: 6px; flex: none; } /* ファイルの窓の操作。縮めない（縮むのは題名のほう） */
  .file-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-@@ -742,6 +653,7 @@ dialog .dlg-head > strong { flex: 1 1 0; min-width: 0; } /* 仮の幅を 0 に
+@@ -742,6 +651,7 @@ dialog .dlg-head > strong { flex: 1 1 0; min-width: 0; } /* 仮の幅を 0 に
  .day-row .bar i { display: block; height: 100%; background: var(--accent); }
  .day-row .count { color: var(--muted); text-align: right; }
  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; background: var(--text); color: var(--surface); padding: 9px 16px; border-radius: 10px; font-size: 13.5px; box-shadow: var(--shadow); max-width: 90vw; }
@@ -3489,7 +3545,7 @@ index f3e01be13..f0c644b48 100644
  
  /* ---------- 下のタブ（スマホ） ---------- */
  
-@@ -766,15 +678,6 @@ dialog .dlg-head > strong { flex: 1 1 0; min-width: 0; } /* 仮の幅を 0 に
+@@ -766,15 +676,6 @@ dialog .dlg-head > strong { flex: 1 1 0; min-width: 0; } /* 仮の幅を 0 に
    #tabbar .tab .badge { position: absolute; top: 3px; left: calc(50% + 6px); margin: 0; min-width: 17px; height: 17px; font-size: 10.5px; padding: 0 5px; }
    /* 戻るのある画面（チケットのやりとり・会話など）では、下のタブを隠して入力欄を広く使う */
    body.detail #tabbar { display: none; }
@@ -3505,10 +3561,15 @@ index f3e01be13..f0c644b48 100644
    /* 知らせは、下のタブと入力欄より上に出す（重なると押せなくなるため） */
    #toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
    /* エージェントの画面の下に固定（一覧だけが上でスクロールする） */
-@@ -796,26 +699,10 @@ dialog .dlg-head > strong { flex: 1 1 0; min-width: 0; } /* 仮の幅を 0 に
- .tag-turn.mark.m-new { color: var(--warn); }
- .tag-turn.mark.m-owed { color: var(--mark-owed); }
- /* 待ちの詳細：札の横に、いつから待っているかを小さく添える（日付だけでは、今日なのか先週なのか分からない） */
+@@ -791,32 +692,8 @@ dialog .dlg-head > strong { flex: 1 1 0; min-width: 0; } /* 仮の幅を 0 に
+ .t-odd { --tc: var(--danger); }
+ .tag-id { font: 11.5px/1.4 var(--mono); color: var(--muted); white-space: nowrap; }
+ .tag-turn { font-size: 11.5px; font-weight: 600; color: var(--tc, var(--muted)); white-space: nowrap; }
+-/* 詳細の状態の札も、一覧の行の札と同じ色にする（返信あり＝赤・新規＝黄・実施中＝灰。待ちは --tc の青） */
+-.tag-turn.mark.m-answered { color: var(--danger); }
+-.tag-turn.mark.m-new { color: var(--warn); }
+-.tag-turn.mark.m-owed { color: var(--mark-owed); }
+-/* 待ちの詳細：札の横に、いつから待っているかを小さく添える（日付だけでは、今日なのか先週なのか分からない） */
 -.dlg-state { display: inline-flex; align-items: baseline; gap: 6px; }
 -.dlg-since { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
  .count { color: var(--muted); font-size: 13px; }
@@ -3518,8 +3579,8 @@ index f3e01be13..f0c644b48 100644
 -.next-k { flex: none; font-size: 12px; font-weight: 600; color: var(--accent); }
 -.next-v { min-width: 0; overflow-wrap: anywhere; }
 -
- /* 一覧の上のタブ（TODO／作業）。1 段に収まらない幅では折り返す（スマホの幅で、見方の札が三つになると収まらない）。
-    縮めると札の字が折れて「印ご／と」になるので、切り替えは次の段へ回す（右寄せは .group-sw の margin-left: auto が保つ） */
+-/* 一覧の上のタブ（TODO／作業）。1 段に収まらない幅では折り返す（スマホの幅で、見方の札が三つになると収まらない）。
+-   縮めると札の字が折れて「印ご／と」になるので、切り替えは次の段へ回す（右寄せは .group-sw の margin-left: auto が保つ） */
 -.list-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
 -.list-tab { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-2); text-decoration: none; font-size: 13.5px; }
 -.list-tab.on { background: var(--active); border-color: transparent; color: var(--accent); font-weight: 650; }
@@ -3529,10 +3590,11 @@ index f3e01be13..f0c644b48 100644
 -.group-sw button { border: 0; background: none; color: var(--text-2); font: inherit; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; cursor: pointer; }
 -.group-sw button.on { background: var(--active); color: var(--accent); font-weight: 650; }
 -.group-sw button:hover { background: var(--hover); }
- 
+-
  /* チャット：メッセージ */
  .talk .items { max-width: 820px; position: relative; z-index: 0; container-type: inline-size; padding-top: 10px; --row: 24px; --flag-h: 22px; --day-h: 26px; } @media (max-width: 860px) { .talk .items { padding-top: 8px; } }
-@@ -849,12 +736,12 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
+ /* 上の余白は .log でなく .items に持たせる（見出しが上端に留まる位置を、ブラウザーの違いに左右されないように） */
+@@ -849,12 +726,12 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
  .sugg:disabled { opacity: .5; cursor: default; }
  @media (pointer: coarse) { .sugg { padding: 6px 14px; } } /* 指で押せる大きさ（行の高さは変えない） */
  
@@ -3547,20 +3609,20 @@ index f3e01be13..f0c644b48 100644
  .from-todo { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 0 6px; padding: 4px 8px; border-radius: 8px; background: color-mix(in srgb, var(--tc) 10%, var(--surface)); font-size: 12px; line-height: 1.5; color: var(--text-2); text-decoration: none; }
  .from-todo.gone { --tc: var(--muted); }
  .from-todo:hover { background: color-mix(in srgb, var(--tc) 18%, var(--surface)); }
-@@ -866,91 +753,37 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
+@@ -866,92 +743,6 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
  
  .talk-top { text-align: center; }
  
 -/* TODO の一覧 */
 -.todo-rows { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
 -.todo-rows > * + * { border-top: 1px solid var(--line-2); }
- /* 一覧の行：題・本文は左、番号・重さ・優先度・期限・最後は決まった幅の列（題の長さで位置が動かない）。狭い画面では、題・本文の下に同じ列を並べる。
-    TODO の一覧だけは .with-badges の形（印を題名のすぐ左に置く 1 段）を使う */
+-/* 一覧の行：題・本文は左、番号・重さ・優先度・期限・最後は決まった幅の列（題の長さで位置が動かない）。狭い画面では、題・本文の下に同じ列を並べる。
+-   TODO の一覧だけは .with-badges の形（印を題名のすぐ左に置く 1 段）を使う */
 -.todo-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 40px 88px 124px 72px; grid-template-areas: "title id pri due last" "body id pri due last"; column-gap: 10px; row-gap: 2px; align-items: center; padding: 10px 14px 10px 16px; box-shadow: inset 3px 0 0 var(--tc, var(--line)); }
 -.todo-row.cur { background: var(--active); }
 -.todo-row:hover { background: var(--hover); }
- /* 行を開くリンクは、中身を持たない a を行に重ねる（押すと開くのは行のどこでも）。中身を a で包まないのは、a の中に優先度の選択を置けないため
-    （置くと、選ぼうとしただけで詳細が開く）。中身が文字でないので、読み上げ名は aria-label が持つ */
+-/* 行を開くリンクは、中身を持たない a を行に重ねる（押すと開くのは行のどこでも）。中身を a で包まないのは、a の中に優先度の選択を置けないため
+-   （置くと、選ぼうとしただけで詳細が開く）。中身が文字でないので、読み上げ名は aria-label が持つ */
 -.todo-row-link { position: absolute; inset: 0; }
 -.todo-row-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 -.todo-row-title { grid-area: title; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
@@ -3571,29 +3633,29 @@ index f3e01be13..f0c644b48 100644
 -.todo-row > .c-last { grid-area: last; font-size: 12px; color: var(--muted); white-space: nowrap; text-align: right; }
 -.todo-row > .c-due > * { display: inline-block; max-width: 100%; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 -.todo-row.done .todo-row-title { color: var(--muted); font-weight: 500; text-decoration: line-through; }
- /* TODO の行（.with-badges）：1 段。左からリング・印（題名のすぐ左）・題名、右に PJ・期限・重さ・番号。
-    列は決まった幅（題名だけが伸びる）なので、行の間で右の列の位置がそろい、行の高さが変わるのは題名が 2 行に折れたときだけ。
-    重さの札はリングと同じ列に置かない：左に 3 つ並べると、その分だけ題名が狭くなる（#188 で選んだ形）。
-    PJ は 20 字までの自由文なので、欄の幅で省略する（全文は札のチップ） */
+-/* TODO の行（.with-badges）：1 段。左からリング・印（題名のすぐ左）・題名、右に PJ・期限・重さ・番号。
+-   列は決まった幅（題名だけが伸びる）なので、行の間で右の列の位置がそろい、行の高さが変わるのは題名が 2 行に折れたときだけ。
+-   重さの札はリングと同じ列に置かない：左に 3 つ並べると、その分だけ題名が狭くなる（#188 で選んだ形）。
+-   PJ は 20 字までの自由文なので、欄の幅で省略する（全文は札のチップ） */
 -.todo-row.with-badges { --chip-h: 20px; --row-lh: 22.5px; grid-template-columns: 26px 72px minmax(0, 1fr) 120px 122px 26px 36px; grid-template-areas: "pri mark title pj due wt id"; column-gap: 8px; align-items: start; padding: 7px 14px 7px 16px; }
- /* 題名は 2 行まで（長いものはそこで切る。行の高さが 3 行に伸びると、一覧が読めなくなる）。
-    行の高さ（--row-lh）は、札の縦位置を合わせるための基準でもある（下の札の margin-top） */
+-/* 題名は 2 行まで（長いものはそこで切る。行の高さが 3 行に伸びると、一覧が読めなくなる）。
+-   行の高さ（--row-lh）は、札の縦位置を合わせるための基準でもある（下の札の margin-top） */
 -.todo-row.with-badges > .todo-row-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; line-height: var(--row-lh); }
- /* 札と区分の札は、題名のすぐ左の決まった幅の欄に置く（札の文字数は 2〜4 字なので、欄いっぱいに広げれば幅もそろう）。
-    幅は欄に合わせる（100%）：固定幅にすると、スマホの幅で欄を縮めたとき（下の media query）札が欄からはみ出し、題名に重なる（#196） */
+-/* 札と区分の札は、題名のすぐ左の決まった幅の欄に置く（札の文字数は 2〜4 字なので、欄いっぱいに広げれば幅もそろう）。
+-   幅は欄に合わせる（100%）：固定幅にすると、スマホの幅で欄を縮めたとき（下の media query）札が欄からはみ出し、題名に重なる（#196） */
 -.todo-row.with-badges > .mark-badge, .todo-row.with-badges > .turn-badge { grid-area: mark; width: 100%; max-width: 72px; height: var(--chip-h); line-height: var(--chip-h); text-align: center; overflow: hidden; text-overflow: ellipsis; }
- /* 札の縦位置は、行の中でも行の間でも 1 つにそろえる：行の上端に置き（align-items: start）、札の高さを --chip-h に決め、
-    題名の 1 行目の中心に合わせる（--row-lh と --chip-h の差の半分だけ下げる）。
-    中身の高さに任せると、題名が 2 行に折れた行だけ札が下がる（行の高さが変わると、中央寄せの位置も変わる）。
-    リングだけは 24px と高いので、はみ出した分だけ上に戻して中心をそろえる */
+-/* 札の縦位置は、行の中でも行の間でも 1 つにそろえる：行の上端に置き（align-items: start）、札の高さを --chip-h に決め、
+-   題名の 1 行目の中心に合わせる（--row-lh と --chip-h の差の半分だけ下げる）。
+-   中身の高さに任せると、題名が 2 行に折れた行だけ札が下がる（行の高さが変わると、中央寄せの位置も変わる）。
+-   リングだけは 24px と高いので、はみ出した分だけ上に戻して中心をそろえる */
 -.todo-row.with-badges > .mark-badge, .todo-row.with-badges > .turn-badge, .todo-row.with-badges > .c-pj, .todo-row.with-badges > .c-due, .todo-row.with-badges > .c-wt, .todo-row.with-badges > .tag-id { margin-top: calc((var(--row-lh) - var(--chip-h)) / 2); }
 -.todo-row.with-badges .c-pj > .tag, .todo-row.with-badges > .c-wt > .tag, .todo-row.with-badges > .c-due > .due { padding-top: 0; padding-bottom: 0; line-height: var(--chip-h); }
 -.todo-row.with-badges > .tag-id { line-height: var(--chip-h); }
- /* リングは欄の右端に寄せる（欄はリングより 2px 広いので、右に寄せて印との間を詰める）。右寄せを TODO の行に限るのは、
-    作業の行（.with-badges でない行）の中身を前の見た目のままにするため */
+-/* リングは欄の右端に寄せる（欄はリングより 2px 広いので、右に寄せて印との間を詰める）。右寄せを TODO の行に限るのは、
+-   作業の行（.with-badges でない行）の中身を前の見た目のままにするため */
 -.todo-row.with-badges > .c-pri { margin-top: calc((var(--row-lh) - 24px) / 2); justify-content: flex-end; }
- /* 期限の札は、欄の行の高さ（1.7）に合わせて下がる（vertical-align: middle が親の行の中央に置くため）。
-    行の高さを札の高さにし、札を上に詰めて、ほかの札と同じ高さにする */
+-/* 期限の札は、欄の行の高さ（1.7）に合わせて下がる（vertical-align: middle が親の行の中央に置くため）。
+-   行の高さを札の高さにし、札を上に詰めて、ほかの札と同じ高さにする */
 -.todo-row.with-badges > .c-due { line-height: var(--chip-h); }
 -.todo-row.with-badges > .c-due > .due { vertical-align: top; }
 -/* 重さの札の列（右。期限と番号の間）。行の中の位置はほかの札と同じで、字は右に寄せる */
@@ -3602,17 +3664,15 @@ index f3e01be13..f0c644b48 100644
 -.todo-row > .c-pj { grid-area: pj; justify-self: end; min-width: 0; max-width: 100%; }
 -.todo-row > .c-pj > .tag { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 -.todo-row > .tag-id { grid-area: id; justify-self: end; }
- /* チップ（title 属性）を持つ札は、行に重ねたリンクより上に置く（カーソルを合わせると説明が出る）。
-    指で触る画面にはカーソルが無いので、押すとこれまでどおり詳細が開くよう、リンクを邪魔しない（優先度の選択だけは押せるまま）。
-    期限の欄（.c-due）は上に載せない：期限の札はチップを持たず、欄には札の右に押しても何も起きない幅が空くため */
+-/* チップ（title 属性）を持つ札は、行に重ねたリンクより上に置く（カーソルを合わせると説明が出る）。
+-   指で触る画面にはカーソルが無いので、押すとこれまでどおり詳細が開くよう、リンクを邪魔しない（優先度の選択だけは押せるまま）。
+-   期限の欄（.c-due）は上に載せない：期限の札はチップを持たず、欄には札の右に押しても何も起きない幅が空くため */
 -.todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj { position: relative; z-index: 1; }
 -@media (pointer: coarse) { .todo-row > .mark-badge, .todo-row > .turn-badge, .todo-row > .tag-id, .todo-row > .c-pj { pointer-events: none; } }
 -@media (pointer: coarse) { .todo-row > .c-wt { pointer-events: none; } }
-+@media (pointer: coarse) {  }
-+@media (pointer: coarse) {  }
- /* 印（新規・返信あり・実施中）と区分（待ち）の札。字は名前のまま、意味はカーソルを合わせたときのチップ（title 属性）で出す。
-    色は「人が見るべきものが目立つ」の順：返信あり（あなたが動く番）＝赤、新規（まだ見ていない）＝黄、実施中（秘書が返事をする番。あなたに動きは無い間）＝灰、待ち（相手待ち）＝静かな青。
-    期限の赤・黄とは、丸い札（印）と日付の札（期限）で形が違うので見分けられる */
+-/* 印（新規・返信あり・実施中）と区分（待ち）の札。字は名前のまま、意味はカーソルを合わせたときのチップ（title 属性）で出す。
+-   色は「人が見るべきものが目立つ」の順：返信あり（あなたが動く番）＝赤、新規（まだ見ていない）＝黄、実施中（秘書が返事をする番。あなたに動きは無い間）＝灰、待ち（相手待ち）＝静かな青。
+-   期限の赤・黄とは、丸い札（印）と日付の札（期限）で形が違うので見分けられる */
 -.mark-badge, .turn-badge { padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 650; line-height: 1.75; white-space: nowrap; }
 -.mark-badge.answered { background: var(--danger-soft); color: var(--danger); }
 -.mark-badge.new { background: var(--warn-soft); color: var(--warn); }
@@ -3627,21 +3687,22 @@ index f3e01be13..f0c644b48 100644
 -.dwork.done .dwork-title { color: var(--muted); font-weight: 500; }
 -.dwork-memo { margin-top: 6px; font-size: 13.5px; }
 -.dwork-at { display: block; margin-top: 4px; font-size: 11.5px; color: var(--muted); }
- 
+-
 -/* TODO の詳細（ダイアログ。画面に重ねる。外側を押すと閉じる） */
 -.list-tabs-act { margin-left: auto; align-self: center; } .list-tabs.has-extra > .list-tabs-act { margin-left: 0; } /* 切り替え（extra）がある画面は、右への押し役は切り替えの側が担う */
 -.todo-sec { margin: 0; }
 -.todo-sec > summary.lane-h { margin-top: 18px; }
 -.todo-sec[open] > .todo-rows { margin-bottom: 4px; }
- /* 区分の中のまとまり（印ごと・PJ ごと）。見出しは外の区分より 1 段小さく、箱は外の区分のものを使い回す（箱を中に重ねない）。
-    まとまりの間の線は、.todo-rows > * + * のもの（行と同じ細い線） */
+-/* 区分の中のまとまり（印ごと・PJ ごと）。見出しは外の区分より 1 段小さく、箱は外の区分のものを使い回す（箱を中に重ねない）。
+-   まとまりの間の線は、.todo-rows > * + * のもの（行と同じ細い線） */
 -.todo-sec.todo-sub > summary.lane-h { margin: 0; padding: 6px 14px 4px; font-size: 12.5px; font-weight: 650; color: var(--text-2); }
 -.todo-sec.todo-sub .count { font-size: 12px; }
 -.todo-sec.todo-sub > .todo-rows { border: 0; border-radius: 0; background: none; margin-bottom: 0; }
- /* 優先度のリング（数字の周りの帯）。埋まり（--pri-p＝値の割合）と色（--pri-h＝0 で緑・50 で黄・100 で赤）は、値から turns.js の priorityRing が入れる。
+-/* 優先度のリング（数字の周りの帯）。埋まり（--pri-p＝値の割合）と色（--pri-h＝0 で緑・50 で黄・100 で赤）は、値から turns.js の priorityRing が入れる。
     中央は地の色で抜く（数字が帯の上に載らないように）。画像は使わない。
     帯は細くする（穴を 78% まで広げる。太いと、行の中でリングだけが重く見える）。
-@@ -969,46 +802,6 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
+    札（.tag.pri）も選択（.sel-pri）も同じ形にするので、一覧の行でも詳細でも同じに見える。選択の矢印は消す（リングと重なる） */
+@@ -969,46 +760,6 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
  .tag.weight { font-weight: 600; }
  .tag.w-mid { background: var(--warn-soft); color: var(--warn); }
  .tag.w-heavy { background: var(--danger-soft); color: var(--danger); }
@@ -3688,30 +3749,32 @@ index f3e01be13..f0c644b48 100644
  /* 説明の HTML（.desc。TODO の本文）。サーバー（lib/core/desc-html.ts）が許可リストに通してから画面が置く。
     使える class はここに書いたものだけ（サニタイズも同じ一覧で落とす）。色は変数からだけ取る：
     --accent（強調）・--warn（注意）・--ok（済み）・--muted（薄字）・--text（本文）・--line（罫線）。
-@@ -1070,22 +863,13 @@ a.dlg-quote:hover { background: var(--active); }
+@@ -1068,24 +819,8 @@ a.dlg-quote:hover { background: var(--active); }
+ .desc .desc-fig text { fill: currentColor; stroke: none; font: 12px/1.3 var(--font); }
+ .desc .desc-fig .desc-fill { fill: currentColor; stroke: none; }
  .desc .desc-fig .desc-strong { stroke-width: 3; }
- /* スマホも、PC と同じ「枠のダイアログ」：上下に余白、角は全部丸く、中だけが流れる（下から出る板にはしない）。書く欄は枠の中なので、画面の下端の余白は枠の外で取る */
- @media (max-width: 860px) {
+-/* スマホも、PC と同じ「枠のダイアログ」：上下に余白、角は全部丸く、中だけが流れる（下から出る板にはしない）。書く欄は枠の中なので、画面の下端の余白は枠の外で取る */
+-@media (max-width: 860px) {
 -  .todo-dlg { padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)); }
 -  .todo-dlg-box { width: 100%; max-height: 100%; }
 -  .dlg-foot .composer { padding-bottom: 8px; }
 -  .dlg-top { padding-left: 14px; }
 -  .dlg-scroll { padding: 0 14px 14px; }
- }
- 
+-}
+-
  @media (max-width: 860px) {
    .msg { gap: 8px; }
 -  .todo-row { grid-template-columns: 40px 88px 124px minmax(0, 1fr); grid-template-areas: "title title title title" "body body body body" "id pri due last"; row-gap: 4px; padding-left: 14px; align-items: baseline; }
-   /* TODO の行は 1 段のまま：リング・印・題名・番号を 1 段目、PJ・期限・重さを 2 段目に置く（重さは右端）。
-      2 段目も決まった幅の列なので、行の間で位置がそろう。題名は 1 段目、番号の手前まで（狭い画面で 2 行に折れる） */
+-  /* TODO の行は 1 段のまま：リング・印・題名・番号を 1 段目、PJ・期限・重さを 2 段目に置く（重さは右端）。
+-     2 段目も決まった幅の列なので、行の間で位置がそろう。題名は 1 段目、番号の手前まで（狭い画面で 2 行に折れる） */
 -  .todo-row.with-badges { grid-template-columns: 26px 60px minmax(0, 1fr) 36px; grid-template-areas: "pri mark title id" "pj pj due wt"; row-gap: 2px; padding-left: 14px; }
 -  .todo-row.with-badges > .c-pj { justify-self: start; }
-   /* 印の欄（60px）に札が収まるように、札の字も欄に合わせて詰める（padding を外す。はみ出しは #196 の崩れの原因） */
+-  /* 印の欄（60px）に札が収まるように、札の字も欄に合わせて詰める（padding を外す。はみ出しは #196 の崩れの原因） */
 -  .todo-row.with-badges > .mark-badge, .todo-row.with-badges > .turn-badge { padding: 0 3px; font-size: 10.5px; }
  }
  .msg-meta > * { flex: none; }
  
-@@ -1224,9 +1008,6 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+@@ -1224,9 +959,6 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
  .fl-title { font-size: 13.5px; font-weight: 650; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
  .fl-note { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
  .s-done .fl-note, .s-later .fl-note { color: var(--muted); }
@@ -3721,7 +3784,7 @@ index f3e01be13..f0c644b48 100644
  .fl-who { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
  .fl-mins { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
  .fl-head { display: flex; align-items: center; gap: 8px; }
-@@ -1275,16 +1056,7 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+@@ -1275,16 +1007,7 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
  .fl-opt span { display: flex; flex-direction: column; }
  .fl-opt small { color: var(--text-2); font-size: 12px; }
  .fl-side blockquote { margin: 10px 0 0; padding: 4px 10px; border-left: 3px solid var(--line); color: var(--text-2); font-size: 12.5px; }
@@ -3739,7 +3802,7 @@ index f3e01be13..f0c644b48 100644
  .fl-q { display: flex; flex-direction: column; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 8px 10px; margin-bottom: 8px; font: inherit; color: var(--text); cursor: pointer; }
  .fl-q-top { display: flex; align-items: center; gap: 8px; }
  .fl-q-top .fl-mins { margin-left: auto; }
-@@ -1294,12 +1066,6 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+@@ -1294,12 +1017,6 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
  .fl-q-foot { display: flex; align-items: center; gap: 10px; }
  .fl-q-foot .btn { margin-left: auto; flex: none; }
  .fl-owner { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-2); }
@@ -3752,7 +3815,7 @@ index f3e01be13..f0c644b48 100644
  .fl-grip { flex: none; width: 9px; margin: 0 -4px; z-index: 3; cursor: col-resize; touch-action: none; }
  .fl-grip:hover, .fl-grip:focus-visible { background: var(--accent); opacity: .45; }
  .fl-grip[hidden] { display: none; }
-@@ -1346,14 +1112,49 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+@@ -1346,14 +1063,49 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
  .fl-form select, .fl-form input[type=text], .fl-form textarea { width: 100%; box-sizing: border-box; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; background: var(--surface); color: var(--text); }
  .fl-form textarea { resize: vertical; }
  .fl-form .btn:disabled { opacity: .4; cursor: default; }
@@ -3808,7 +3871,7 @@ index f3e01be13..f0c644b48 100644
  
  @media (max-width: 860px) {
    .fl-main { flex-direction: column; }
-@@ -1361,6 +1162,6 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+@@ -1361,6 +1113,6 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
    .fl-side { width: auto !important; height: 60%; border-left: 0; border-top: 1px solid var(--line); }
  }
  
@@ -3831,7 +3894,7 @@ index 94848c565..d3d47855e 100644
      expect(fold.className).toBe("f-fold");
      expect(fold.attrs["aria-expanded"]).toBe("false");
 diff --git a/engine/test/flow-form.test.ts b/engine/test/flow-form.test.ts
-index 455d2b913..162db22c2 100644
+index 455d2b913..8e687548a 100644
 --- a/engine/test/flow-form.test.ts
 +++ b/engine/test/flow-form.test.ts
 @@ -2,8 +2,6 @@
@@ -3843,7 +3906,7 @@ index 455d2b913..162db22c2 100644
  
  const opts = (...values: string[]) => values.map((value) => ({ value, label: value }));
  const F = [
-@@ -82,9 +80,4 @@ describe("回答欄の計算", () => {
+@@ -82,9 +80,9 @@ describe("回答欄の計算", () => {
      expect(keys(missing(fields, { choice: "A" }))).toEqual(["choice.A"]);
      expect(answerOf(fields, { choice: "B", "choice.A": "明日" })).toEqual({ choice: "B" });
    });
@@ -3851,7 +3914,11 @@ index 455d2b913..162db22c2 100644
 -    const carded = ITEMS.filter((x: any) => x.card?.fields);
 -    expect(carded.length).toBeGreaterThan(0);
 -    for (const x of carded) expect(fieldErrors(x.card)).toEqual([]);
--  });
++  test("画面の属性や選択子を壊す字の入った key は、カードの段階で断る", () => {
++    const errors = (key: string) => fieldErrors({ fields: [{ key, type: "text", label: "欄" }] });
++    for (const key of ['a"b', '"><img src=x>', "a b", "a.b", ""]) expect(errors(key)).toHaveLength(1);
++    for (const key of ["plan", "due_date-2", "期限"]) expect(errors(key)).toEqual([]);
+   });
  });
 diff --git a/engine/test/md-link.test.ts b/engine/test/md-link.test.ts
 index 7df1fbc3f..290a198ed 100644
@@ -5601,14 +5668,15 @@ index 3d4d4b38f..565a4057a 100644
      const order: string[] = [];
 diff --git a/engine/test/work-screen.test.ts b/engine/test/work-screen.test.ts
 new file mode 100644
-index 000000000..404060a3d
+index 000000000..1340efd5d
 --- /dev/null
 +++ b/engine/test/work-screen.test.ts
-@@ -0,0 +1,196 @@
+@@ -0,0 +1,218 @@
 +// 「仕事」画面を実データにつなぐ（#568）。画面に渡る値（snapshot・変化の一覧）と、画面の操作が秘書に届く文、
 +// 行き先の読み替え、判断材料の描画を、呼ぶ側と同じ入口で確かめる
 +import "./preload.ts";
-+import { mkdirSync } from "node:fs";
++import { appendFileSync, mkdirSync } from "node:fs";
++import { join } from "node:path";
 +import { beforeAll, describe, expect, test } from "bun:test";
 +import { desk } from "../lib/app/desk-instance.ts";
 +import { ROOT } from "../lib/app/paths.ts";
@@ -5652,6 +5720,27 @@ index 000000000..404060a3d
 +      ],
 +    });
 +    expect(screenStates(snapshot(d.desk))("n1")).toBe("you");
++  });
++});
++
++describe("前の版の番号（oldTodo）", () => {
++  const old = { id: "c1", ts: AT, by: "user", action: "add", todo: "t190", title: "移した作業", summary: "足した", detail: "" };
++  const moved = () => {
++    const d = setup({ nodes: [node("s3", { kind: "ai", oldTodo: "t190" })] });
++    appendFileSync(join(d.dir, "changes.jsonl"), `${JSON.stringify(old)}\n`);
++    d.desk.edit("secretary", { ops: [{ op: "set", id: "s3", priority: 70 }] as never, summary: WHY.summary, detail: WHY.detail });
++    return d.desk;
++  };
++
++  test("古い番号で詳細を取ると、今のノードが返る", () => {
++    const r = moved().todoDetailMsg("t190");
++    expect(r.id).toBe("t190");
++    expect(r.node?.id).toBe("s3");
++  });
++
++  test("ノードで絞った変化に、古い番号の頃の記録が今の番号で入る", () => {
++    const desk = moved();
++    for (const asked of ["s3", "t190"]) expect(desk.changesPage(asked).items.map((c) => [c.todo, c.action])).toEqual([["s3", "update"], ["s3", "add"]]);
 +  });
 +});
 +
