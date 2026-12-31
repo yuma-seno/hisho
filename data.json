@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T21:12:48.742Z",
+  "generatedAt": "2026-12-31T21:14:51.691Z",
   "fullReadAt": "2026-12-31T20:33:08.643Z",
   "runNumber": "379",
   "truncated": [],
@@ -56,13 +56,14 @@
             "login": "yuma-seno",
             "at": "2026-12-31T21:10:54Z"
           },
+          "agent": "atomaton",
           "parent": 543,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-31T21:12:45Z",
+          "updatedAt": "2026-12-31T21:14:29Z",
           "prs": []
         },
         {
@@ -5662,29 +5663,6 @@
         "login": "yuma-seno",
         "at": "2026-12-17T21:25:26Z"
       },
-      "issues": []
-    },
-    {
-      "number": 400,
-      "title": "Take Atomaton v0.45.3 onto this tree",
-      "url": "https://github.com/yuma-seno/hisho/pull/400",
-      "state": "MERGED",
-      "turnState": "done",
-      "draft": false,
-      "checks": "SUCCESS",
-      "labels": [],
-      "updatedAt": "2026-12-17T21:14:23Z",
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
       "issues": []
     }
   ]
