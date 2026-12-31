@@ -5018,7 +5018,10 @@
       "parentNumber": 543
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-31T21:10:54Z"
+      },
       "number": 570,
       "title": "#543-7 通し確認と配布の準備",
       "labels": [
