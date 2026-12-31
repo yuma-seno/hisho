@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T12:02:00.636Z",
+  "generatedAt": "2026-12-31T12:13:42.212Z",
   "fullReadAt": "2026-12-31T11:34:16.891Z",
   "runNumber": "1227",
   "truncated": [],
@@ -49,14 +49,36 @@
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "engineer",
           "parent": 543,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-31T12:01:57Z",
-          "prs": []
+          "updatedAt": "2026-12-31T12:13:18Z",
+          "prs": [
+            {
+              "number": 575,
+              "title": "#543-6 指示文を仕事の図と問いのカードに合わせて書き換える",
+              "url": "https://github.com/yuma-seno/hisho/pull/575",
+              "state": "OPEN",
+              "turnState": "open",
+              "draft": false,
+              "checks": "NONE",
+              "labels": [],
+              "updatedAt": "2026-12-31T12:13:15Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "lastHumanComment": null,
+              "issues": [
+                569
+              ]
+            }
+          ]
         },
         {
           "number": 570,
@@ -139,10 +161,8 @@
               "turnState": "done",
               "draft": false,
               "checks": "SUCCESS",
-              "labels": [
-                "atomaton/in-progress"
-              ],
-              "updatedAt": "2026-12-31T11:49:27Z",
+              "labels": [],
+              "updatedAt": "2026-12-31T12:05:46Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -3270,28 +3290,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 385,
-      "title": "Atomaton: workflow runs are stuck in the queue",
-      "url": "https://github.com/yuma-seno/hisho/issues/385",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T12:05:05Z",
-      "prs": []
     },
     {
       "number": 75,
