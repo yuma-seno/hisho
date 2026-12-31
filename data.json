@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T22:21:33.341Z",
+  "generatedAt": "2026-12-31T22:26:47.620Z",
   "fullReadAt": "2026-12-31T21:33:21.553Z",
   "runNumber": "1254",
   "truncated": [],
@@ -29,17 +29,15 @@
         "login": "yuma-seno",
         "at": "2026-12-31T07:38:31Z"
       },
-      "agent": "atomaton",
       "parent": null,
       "children": [
         {
           "number": 570,
           "title": "#543-7 通し確認と配布の準備",
           "url": "https://github.com/yuma-seno/hisho/issues/570",
-          "state": "running",
-          "subtreeState": "running",
+          "state": "done",
+          "subtreeState": "done",
           "labels": [
-            "atomaton/in-progress",
             "atomaton/sub-issue"
           ],
           "author": {
@@ -58,7 +56,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-31T22:21:18Z",
+          "updatedAt": "2026-12-31T22:26:46Z",
           "prs": [
             {
               "number": 578,
@@ -383,10 +381,10 @@
         }
       ],
       "progress": {
-        "done": 6,
+        "done": 7,
         "total": 7
       },
-      "updatedAt": "2026-12-31T17:54:38Z",
+      "updatedAt": "2026-12-31T22:26:18Z",
       "prs": []
     },
     {
