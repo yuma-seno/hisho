@@ -2,6 +2,8 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { fileDeskStore } from "../lib/adapters/files/desk-store.ts";
+import { Desk } from "../lib/core/desk.ts";
 import { AT, newDir, openDesk, put, readJson, setup } from "./node-helpers.ts";
 
 const Q = { quote: "元の言葉", link: "https://example.com/x", createdAt: AT, updatedAt: AT };
@@ -129,6 +131,15 @@ describe("途中で落ちても、やり直せる", () => {
       openDesk(dir);
       expectMigrated(dir);
     });
+  test("控えが作れないときは todo.json を前の版のまま残して何も移さず、直れば移る", () => {
+    const dir = desk();
+    const store = fileDeskStore(dir);
+    new Desk({ ...store, backup: () => { throw new Error("控えが作れない"); } }, () => {});
+    expect(saved(dir)).toEqual(v3());
+    expect(readdirSync(dir)).not.toContain("done-v3.json");
+    openDesk(dir);
+    expectMigrated(dir);
+  });
   test("書きかけの done-v3.json が残っていても、作り直す", () => {
     const dir = desk();
     put(join(dir, "done-v3.json"), '{"items":[');

@@ -44,27 +44,40 @@ describe("hisho audit", () => {
     const r = Bun.spawnSync([process.execPath, MAIN, "audit", dir], { env: process.env as Record<string, string> });
     return { code: r.exitCode, out: r.stdout.toString() + r.stderr.toString() };
   };
-  const msg = (id: string, todos: string[], o: Record<string, unknown> = {}) => ({ k: "msg", id, ts: AT, by: "user", text: "どうなった", todos, ...o });
+  // 点検は、拾う形と、条件だけを外した形の両方を流す。ほかの理由で出ないよう、日時は今にする。
+  // ID は、一時フォルダの名前などに紛れないものを使う
+  const now = new Date().toISOString();
+  const old = new Date(Date.now() - 30 * 86400_000).toISOString();
+  const leaf = (kind: string, o: Record<string, unknown> = {}) => node("n701", { in: "t801", kind, createdAt: now, updatedAt: now, ...o });
+  const box = (title = "箱") => node("t801", { title, ...QUOTE, createdAt: now, updatedAt: now });
+  const msg = (id: string, by: string, o: Record<string, unknown> = {}) => ({ k: "msg", id, ts: now, by, text: "どうなった", todos: ["n701"], ...o });
+  const reply = msg("m2", "secretary", { text: "確認しました" });
+  const answer = msg("m1", "user", { answer: { node: "n701", rev: 1, values: { choice: "a" } } });
+  const desk = (nodes: unknown[], chat: unknown[] = []) => ({ nodes, chat });
+  const inBox = (n: unknown, chat: unknown[] = []) => desk([box(), n], chat);
+  const many = (count: number) => desk([box(), ...Array.from({ length: count }, (_, i) => node(`n${i + 701}`, { in: "t801", kind: "hand", createdAt: now, updatedAt: now }))]);
 
-  const cases: [string, unknown[], unknown[]?][] = [
-    ["回答済みのまま閉じていない", [node("n1", { kind: "decide", card: CARD, in: "t1" })], [msg("m1", ["n1"], { answer: { node: "n1", rev: 1, values: {} } })]],
-    ["問いの準備中のまま", [node("n1", { kind: "decide", in: "t1" })]],
-    ["始められるのに動きのない AI の葉", [node("n1", { kind: "ai", in: "t1" })]],
-    ["追いかけていない待ち", [node("n1", { kind: "wait", in: "t1" })]],
-    ["返していない書き込み", [node("n1", { kind: "hand", in: "t1" })], [msg("m1", ["n1"])]],
-    ["「未整理」に残ったもの", [node("t9", { title: "未整理", ...QUOTE }), node("n1", { kind: "hand", in: "t9" })]],
+  type Desk = ReturnType<typeof desk>;
+  const cases: { name: string; id: string; hit: Desk; miss: Desk }[] = [
+    { name: "回答済みのまま閉じていない", id: "n701", hit: inBox(leaf("decide", { card: CARD }), [answer, reply]), miss: inBox(leaf("decide", { card: CARD }), [msg("m1", "user"), reply]) },
+    { name: "問いの準備中のまま", id: "n701", hit: inBox(leaf("decide")), miss: inBox(leaf("decide", { card: CARD })) },
+    // 「動きがない」は、前の版の点検と同じく更新が 48 時間以上ないこと
+    { name: "始められるのに動きのない AI の葉", id: "n701", hit: inBox(leaf("ai", { updatedAt: old })), miss: inBox(leaf("ai")) },
+    // 「追いかけている」は、次に確かめる日（due）があること
+    { name: "追いかけていない待ち", id: "n701", hit: inBox(leaf("wait")), miss: inBox(leaf("wait", { due: "2099-01-01" })) },
+    { name: "返していない書き込み", id: "n701", hit: inBox(leaf("hand"), [msg("m1", "user")]), miss: inBox(leaf("hand"), [msg("m1", "user"), reply]) },
+    { name: "「未整理」に残ったもの", id: "n701", hit: desk([box("未整理"), leaf("hand")]), miss: inBox(leaf("hand")) },
+    { name: "10 個を超える箱", id: "t801", hit: many(11), miss: many(10) },
   ];
-  for (const [name, nodes, chat] of cases)
-    test(`拾う：${name}`, () => {
-      const r = audit({ version: 4, nodes: [node("t1", { title: "箱", ...QUOTE }), ...nodes] }, chat);
-      expect(r.code).toBe(0);
-      expect(r.out).toContain("n1");
-    });
-  test("10 個を超える箱を拾う", () => {
-    const r = audit({ version: 4, nodes: [node("t1", QUOTE), ...Array.from({ length: 11 }, (_, i) => node(`n${i + 1}`, { in: "t1", kind: "ai", updatedAt: new Date().toISOString() }))] });
+  const run = (d: Desk) => {
+    const r = audit({ version: 4, nodes: d.nodes }, d.chat);
     expect(r.code).toBe(0);
-    expect(r.out).toContain("t1");
-  });
+    return r.out;
+  };
+  for (const { name, id, hit, miss } of cases) {
+    test(`拾う：${name}`, () => expect(run(hit)).toContain(id));
+    test(`拾わない：${name}（条件に当たらない形）`, () => expect(run(miss)).not.toContain(id));
+  }
   test("知らない版は、変換せずに止まる", () => {
     const r = audit({ version: 5, nodes: [node("n1", { kind: "ai" })] });
     expect(r.code).not.toBe(0);

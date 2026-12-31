@@ -33,13 +33,15 @@ describe("report の必須欄", () => {
     decision: { ...base, cardPath: "cards/a.json" },
     answer: { ...base, body: "調べた結果です" },
   };
+  // 秘書に届く文に入るもの（decision は、秘書が node_edit に渡すカードのパス）
+  const sent: Record<string, string[]> = { done: [], blocked: ["経理の返事"], decision: ["cards/a.json"], answer: ["調べた結果です"] };
   for (const [kind, args] of Object.entries(full)) {
-    test(`${kind}：そろっていれば秘書に届く`, async () => {
+    test(`${kind}：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く`, async () => {
       const d = dev();
-      const r = await d.call("report", { kind, ...args });
+      const r = await d.call("report", { kind, ...args, plan: "先に締め日を決めてから通知する" });
       expect(r.isError).toBeFalsy();
       expect(d.relayed.map((x) => x.to)).toEqual(["secretary"]);
-      expect(d.relayed[0].body).toContain("tests: 12 passed");
+      for (const s of ["tests: 12 passed", "締め日は25日と仮定", "先に締め日を決めてから通知する", ...sent[kind]]) expect(d.relayed[0].body).toContain(s);
     });
     for (const key of Object.keys(args))
       test(`${kind}：${key} がなければ断る`, async () => {
