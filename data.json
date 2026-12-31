@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T10:42:10.544Z",
+  "generatedAt": "2026-12-31T10:44:15.612Z",
   "fullReadAt": "2026-12-31T10:34:31.755Z",
   "runNumber": "1208",
   "truncated": [],
@@ -127,20 +127,18 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-31T09:01:18Z",
+          "updatedAt": "2026-12-31T10:43:28Z",
           "prs": [
             {
               "number": 572,
               "title": "#543-2 ノードの保存・移行・秘書の道具・担当の報告（todo.json version 4）",
               "url": "https://github.com/yuma-seno/hisho/pull/572",
-              "state": "OPEN",
-              "turnState": "running",
+              "state": "MERGED",
+              "turnState": "done",
               "draft": false,
               "checks": "SUCCESS",
-              "labels": [
-                "atomaton/in-progress"
-              ],
-              "updatedAt": "2026-12-31T10:41:59Z",
+              "labels": [],
+              "updatedAt": "2026-12-31T10:44:11Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
