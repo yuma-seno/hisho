@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T14:09:39.996Z",
+  "generatedAt": "2026-12-31T14:11:56.986Z",
   "fullReadAt": "2026-12-31T13:33:49.809Z",
   "runNumber": "376",
   "truncated": [],
@@ -29,66 +29,8 @@
         "login": "yuma-seno",
         "at": "2026-12-31T07:38:31Z"
       },
-      "agent": "atomaton",
       "parent": null,
       "children": [
-        {
-          "number": 569,
-          "title": "#543-6 指示文の書き換え（秘書・共通の決まり・スキル）",
-          "url": "https://github.com/yuma-seno/hisho/issues/569",
-          "state": "running",
-          "subtreeState": "running",
-          "labels": [
-            "atomaton/in-progress",
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [
-            {
-              "login": "yuma-seno",
-              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-            }
-          ],
-          "lastHumanComment": {
-            "login": "yuma-seno",
-            "at": "2026-12-31T14:07:29Z"
-          },
-          "agent": "engineer",
-          "parent": 543,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-31T14:09:37Z",
-          "prs": [
-            {
-              "number": 575,
-              "title": "#543-6 指示文を仕事の図と問いのカードに合わせて書き換える",
-              "url": "https://github.com/yuma-seno/hisho/pull/575",
-              "state": "MERGED",
-              "turnState": "done",
-              "draft": false,
-              "checks": "SUCCESS",
-              "labels": [],
-              "updatedAt": "2026-12-31T12:48:53Z",
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "lastHumanComment": null,
-              "agent": "reviewer",
-              "issues": [
-                569
-              ]
-            }
-          ]
-        },
         {
           "number": 570,
           "title": "#543-7 通し確認と配布の準備",
@@ -136,6 +78,62 @@
           },
           "updatedAt": "2026-12-31T10:52:45Z",
           "prs": []
+        },
+        {
+          "number": 569,
+          "title": "#543-6 指示文の書き換え（秘書・共通の決まり・スキル）",
+          "url": "https://github.com/yuma-seno/hisho/issues/569",
+          "state": "done",
+          "subtreeState": "done",
+          "labels": [
+            "atomaton/sub-issue",
+            "atomaton/launched"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [
+            {
+              "login": "yuma-seno",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+            }
+          ],
+          "lastHumanComment": {
+            "login": "yuma-seno",
+            "at": "2026-12-31T14:07:29Z"
+          },
+          "agent": "engineer",
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T14:11:55Z",
+          "prs": [
+            {
+              "number": 575,
+              "title": "#543-6 指示文を仕事の図と問いのカードに合わせて書き換える",
+              "url": "https://github.com/yuma-seno/hisho/pull/575",
+              "state": "MERGED",
+              "turnState": "done",
+              "draft": false,
+              "checks": "SUCCESS",
+              "labels": [],
+              "updatedAt": "2026-12-31T12:48:53Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "lastHumanComment": null,
+              "agent": "reviewer",
+              "issues": [
+                569
+              ]
+            }
+          ]
         },
         {
           "number": 566,
@@ -331,10 +329,10 @@
         }
       ],
       "progress": {
-        "done": 4,
+        "done": 5,
         "total": 7
       },
-      "updatedAt": "2026-12-31T12:00:41Z",
+      "updatedAt": "2026-12-31T14:11:13Z",
       "prs": []
     },
     {
