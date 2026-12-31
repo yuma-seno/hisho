@@ -4836,7 +4836,7 @@
     {
       "lastHumanComment": {
         "login": "yuma-seno",
-        "at": "2026-12-26T16:48:51Z"
+        "at": "2026-12-31T11:46:46Z"
       },
       "number": 550,
       "title": "CI の test が edge-stray.test.ts の時間切れのあと core.test.ts で止まり、ジョブが打ち切られる（間欠）",
