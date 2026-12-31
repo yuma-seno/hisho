@@ -198,6 +198,15 @@ describe("ノードの変更（edit）", () => {
     expect(x.reopen().get("n1")!.doneAt).toBeUndefined();
     expect(actionsOf(x.dir)).toEqual(["add", "done", "reopen"]);
   });
+  test("中の葉を戻すと外も開いた状態になり、外をもう一度取りやめられる", () => {
+    const x = mk();
+    edit(x, [add("箱", { ref: "@a" }), add("葉", { in: "@a" })]);
+    edit(x, [{ op: "drop", id: "n1" }]);
+    edit(x, [{ op: "reopen", id: "n2" }]);
+    expect(x.desk.get("n1")!.doneAt).toBeUndefined();
+    edit(x, [{ op: "drop", id: "n1" }]);
+    expect(x.desk.get("n2")!.dropped).toBe(true);
+  });
   test("断る：要約・詳細が空、操作が空、言葉が見つからない、ない ID。何も保存しない", () => {
     const x = mk();
     edit(x, [add("経費精算")]);
@@ -276,6 +285,83 @@ describe("壊れたファイル", () => {
     expect(x.desk.messages.map((y) => y.id)).toEqual(["m1"]);
     expect(x.desk.startupNotes.some((s) => s.includes("chat.jsonl"))).toBe(true);
     expect(x.desk.chatPost("user", { text: "b" }).message.id).toBe("m2");
+  });
+});
+
+// ---- 壊れたあとの番号 ----
+describe("todo.json が壊れたあとの n の番号", () => {
+  const broken = (f: string, line: unknown) => {
+    const dir = fresh();
+    putJson(dir, "todo.json", "{こわれ");
+    putJson(dir, f, JSON.stringify(line) + "\n");
+    return mk(dir);
+  };
+  const msg = (o: Record<string, unknown>) => ({ k: "msg", id: "m1", by: "user", ts: AT, text: "a", todos: [], ...o });
+  test("記録・付け先・送り元・回答に残る最大の番号から続ける", () => {
+    for (const [f, line] of [
+      ["changes.jsonl", { id: "c1", ts: AT, by: "secretary", action: "add", todo: "n7", title: "t", summary: "s", detail: "d" }],
+      ["chat.jsonl", msg({ todos: ["n7"] })],
+      ["chat.jsonl", msg({ quoteTodo: "n7" })],
+      ["chat.jsonl", msg({ answer: { node: "n7", rev: 1 } })],
+    ] as const) {
+      const x = broken(f, line);
+      edit(x, [add("経費精算")]);
+      expect(x.desk.nodes.map((n) => n.id)).toEqual(["n8"]);
+    }
+  });
+  test("古い回答は、新しい問いに付かない", () => {
+    const x = broken("chat.jsonl", msg({ answer: { node: "n1", rev: 1 } }));
+    edit(x, [add("経費精算", { kind: "decide" })]);
+    expect(x.desk.answers().map((a) => a.node)).not.toContain(x.desk.nodes[0]!.id);
+  });
+});
+
+// ---- 読み取り専用と、前の版の記録 ----
+describe("書き換えないもの・落ちないもの", () => {
+  test("version が整数でない（文字・小数）ときは、移さず読み取り専用", () => {
+    for (const v of ["3", 3.5]) {
+      const dir = fresh();
+      const orig = JSON.stringify({ version: v, items: [todo({ id: "t1" })] });
+      putJson(dir, "todo.json", orig);
+      expect(mk(dir).desk.readOnly).toBeTruthy();
+      expect(rd(dir, "todo.json")).toBe(orig);
+    }
+  });
+  test("読み取り専用の間は、壊れた chat-read.json・チケットを退けない", () => {
+    const dir = fresh();
+    putJson(dir, "todo.json", { version: 99, nodes: [] });
+    putJson(dir, "chat-read.json", '{"pos":"m1"}');
+    putJson(dir, "tickets/1.json", '{"broken":true}');
+    expect(mk(dir).desk.readOnly).toBeTruthy();
+    expect(files(dir, "chat-read.json")).toEqual(["chat-read.json"]);
+    expect(rd(dir, "chat-read.json")).toBe('{"pos":"m1"}');
+    expect(readdirSync(join(dir, "tickets"))).toEqual(["1.json"]);
+  });
+  test("新しい版の chat-read.json は、読んでも書き換えない・退けない。秘書に知らせる", () => {
+    for (const v of [2, "2"]) {
+      const x = mk();
+      x.desk.chatPost("secretary", { text: "a", todos: [] });
+      x.desk.chatPost("secretary", { text: "b", todos: [] });
+      const orig = JSON.stringify({ version: v, id: "m1", extra: "x" });
+      putJson(x.dir, "chat-read.json", orig);
+      const d = x.reopen();
+      expect(d.chatRead).toBe("m1");
+      expect(d.markChatRead("m2")).toBe(true); // 手元では進むが、ファイルは書かない
+      expect(rd(x.dir, "chat-read.json")).toBe(orig);
+      expect(files(x.dir, "chat-read.json")).toEqual(["chat-read.json"]);
+      expect(d.startupNotes.some((s) => s.includes("chat-read.json が新しい版"))).toBe(true);
+    }
+  });
+  test("過去のチケット：閉じた順に並び、closedAt がないものは最後で「日時不明」", () => {
+    const dir = fresh();
+    ticketFile(dir, { id: 1, status: "closed", closedBy: "user", posts: [post("user", "あ")] });
+    ticketFile(dir, { id: 2, status: "closed", closedAt: "2026-11-02T00:00:00.000Z", closedBy: "secretary", posts: [post("user", "い")] });
+    ticketFile(dir, { id: 3, status: "closed", closedAt: "2026-11-03T00:00:00.000Z", closedBy: "user", posts: [post("user", "う")] });
+    const d = mk(dir).desk;
+    const list = d.ticketListText(true).split("\n");
+    expect(list.map((l) => l.split(" ")[0])).toEqual(["k3", "k2", "k1"]);
+    expect(list[2]).toContain("日時不明");
+    expect(d.ticketText(d.ticket(1)!)).toContain("日時不明");
   });
 });
 

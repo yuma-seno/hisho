@@ -23,12 +23,12 @@ export type EditResult = {
   warnings: string[];
 };
 
-export function editNodes(a: { nodes: Node[]; answers: Answer[]; by: By; at: string; ops: EditOp[]; checkQuote: (quote: string, link: string) => void }): EditResult {
+export function editNodes(a: { last: number; nodes: Node[]; answers: Answer[]; by: By; at: string; ops: EditOp[]; checkQuote: (quote: string, link: string) => void }): EditResult {
   const { by, at } = a;
   if (!a.ops.length) throw new Error("操作（ops）が空");
   const nodes = structuredClone(a.nodes);
   const byId = new Map(nodes.map((x) => [x.id, x]));
-  let last = Math.max(0, ...nodes.map((x) => Number(/^n(\d+)$/.exec(x.id)?.[1] ?? 0)));
+  let last = Math.max(a.last, ...nodes.map((x) => Number(/^n(\d+)$/.exec(x.id)?.[1] ?? 0)));
   // 先に ID を振る（後ろの操作で足すノードも、仮の名前で指せる）
   const refs = new Map<string, string>();
   const newIds = a.ops.map((o) => {
@@ -110,7 +110,13 @@ export function editNodes(a: { nodes: Node[]; answers: Answer[]; by: By; at: str
         delete n.doneNote;
         delete n.dropped;
       }
-      for (let p = byId.get(x.in ?? ""); p; p = byId.get(p.in ?? "")) delete p.dropped;
+      // 中を戻したら、外も開いた状態にする（済みの印が残ると、もう一度取りやめられない）
+      for (let p = byId.get(x.in ?? ""); p; p = byId.get(p.in ?? "")) {
+        delete p.doneAt;
+        delete p.doneBy;
+        delete p.doneNote;
+        delete p.dropped;
+      }
     } else {
       if (!leaf || x.doneAt) throw new Error(`聞き直せるのは、済んでいない葉だけ: ${x.id}`);
       x.askRev++;

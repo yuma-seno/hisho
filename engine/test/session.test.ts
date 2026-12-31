@@ -394,7 +394,7 @@ describe("届ける", () => {
     const ap: string = q.options.systemPrompt.append;
     expect(ap).toContain("# あなたの役目: L-ins1（エージェント名 ins1）");
     expect(ap).toContain("shared/memory/ はメモ係だけが書く");
-    expect(ap).toContain('は、send で "secretary" に送る。');
+    expect(ap).toContain("は、report で秘書に送る（秘書宛ては send ではなく report）。");
     expect(ap).toContain("The user sent a new message while you were working");
     expect(ap.indexOf("# この会話")).toBeLessThan(ap.indexOf("The user sent a new message"));
     // 会話 ID は指示に入れない（作り直す・要約するたびに変わって、プロンプトの控えが効かなくなる）。再開は spec の sessionId/resume で渡す

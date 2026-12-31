@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileDeskStore } from "../lib/adapters/files/desk-store.ts";
 import { Desk } from "../lib/core/desk.ts";
+import { retryDeskUnread } from "../lib/boot/startup-notes.ts";
 
 const root = mkdtempSync(join(tmpdir(), "aw-deskunread-test-"));
 afterAll(() => {
@@ -151,6 +152,24 @@ describe("読めないファイルがある机", () => {
     expect(desk.retryUnread()).toBe(true);
     expect(count()).toBe(0); // 回復後に古い知らせが残らない
     expect(desk.readOnly).toBeUndefined();
+  });
+
+  test.skipIf(asRoot)("chat.jsonl が読めないうちは移さない。読み直しで移り、返事を待たせている一覧が 1 回だけ届く", () => {
+    const d = fresh();
+    const item = { id: "t1", title: "待たせている件", priority: 50, createdAt: at, updatedAt: at };
+    const orig = JSON.stringify({ version: 3, seq: 1, workSeq: 0, items: [item], works: [] });
+    writeFileSync(join(d, "todo.json"), orig);
+    const chat = JSON.stringify({ k: "msg", id: "m1", by: "user", ts: at, text: "どうなった？", todos: ["t1"] }) + "\n";
+    lock(join(d, "chat.jsonl"), chat);
+    const desk = new Desk(fileDeskStore(d), () => {});
+    expect(read(d, "todo.json")).toBe(orig);
+    const told: string[] = [];
+    unlock(join(d, "chat.jsonl"), chat);
+    retryDeskUnread(desk, (m) => told.push(m));
+    retryDeskUnread(desk, (m) => told.push(m));
+    expect(JSON.parse(read(d, "todo.json")).version).toBe(4);
+    expect(told).toHaveLength(1);
+    expect(told[0]).toContain("t1「待たせている件」");
   });
 
   test("無いファイルは、読めないファイルではない（読み取り専用にしない）", () => {

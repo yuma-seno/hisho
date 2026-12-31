@@ -55,6 +55,7 @@ export class Desk {
   broken: unknown[] = []; // 形の読めない行（ノードとして扱わず、書き戻すときに残す）
   seq = 0; // 前の版の t・s の最大番号（引き継ぐだけ。新しい ID は n…）
   workSeq = 0;
+  private nodeSeq = 0; // 記録に残る n の最大番号。todo.json が壊れて退けたあとも、同じ番号を使わない（古い回答や付け先が、新しいノードに付く）
   tickets = new Map<number, Ticket>(); // 過去の記録（読むだけ）
   messages: Message[] = []; // チャットの全件（古い順）
   chatRead = ""; // チャットの既読の位置（そこまで読んだメッセージの ID。全端末で 1 つ。進むだけ）
@@ -142,11 +143,13 @@ export class Desk {
       }
       if (this.broken.length) this.log(`机：形の読めない行が ${this.broken.length} 件ある（ノードとして扱わず、todo.json には残す）`);
     }
-    // unread は、このあとで読む chat 側のファイルでも付くので、ここでは readOnly と todo.json の読めなさだけを見る
-    const moved = !!old && !this.noWrites() && this.saveMigrated(from, old.done);
     this.loadChat();
+    // 移しの知らせ（返事を待たせているもの）はチャットから作る。読めないうちに version 4 にすると、正しい一覧を届ける機会がなくなる
+    const moved = !!old && !this.readOnly && !this.store.unread.includes("chat.jsonl") && this.saveMigrated(from, old.done);
     this.loadChatRead();
-    this.store.loadChanges(""); // 記録は使うときに読むが、書き足す先が読めないなら起動のときから読み取り専用にする（中身は拾わない）
+    // 中身は使うときに読むが、ここで番号を拾う（書き足す先が読めないことにも、起動のときに気づける）
+    const used = [...this.store.loadChanges().map((c) => c.todo), ...this.messages.flatMap((m) => [...m.todos, m.quoteTodo, m.answer?.node])];
+    this.nodeSeq = used.reduce((max, id) => Math.max(max, numOf(id ?? "", "n")), this.nodeSeq);
     for (const tk of this.store.loadTickets(!this.noWrites())) this.tickets.set(tk.id, tk);
     if (moved) this.note(this.migratedNote(from, old!.done));
     this.readOnlyIfUnread();
@@ -264,7 +267,8 @@ export class Desk {
     this.writable();
     filled(a.summary, "理由の要約（summary）");
     filled(a.detail, "理由の詳細（detail）");
-    const r = editNodes({ nodes: this.nodes, answers: this.answers(), by, at: now(), ops: a.ops, checkQuote: (q, l) => this.checkQuote(q, l) });
+    const r = editNodes({ last: this.nodeSeq, nodes: this.nodes, answers: this.answers(), by, at: now(), ops: a.ops, checkQuote: (q, l) => this.checkQuote(q, l) });
+    this.nodeSeq = r.added.reduce((max, x) => Math.max(max, numOf(x.id, "n")), this.nodeSeq);
     for (const x of r.touched) {
       const was = this.get(x.id);
       const action = !was ? "add" : x.doneAt && !was.doneAt ? "done" : !x.doneAt && was.doneAt ? "reopen" : "update";

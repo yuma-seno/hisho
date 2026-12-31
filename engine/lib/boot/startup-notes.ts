@@ -4,5 +4,11 @@ import { configNewer } from "../app/config.ts";
 import { sessionNewerNotes } from "../app/record.ts";
 import { workNewer } from "../app/work.ts";
 
+// 読めなかった机のファイルを読み直す。読み直しで出た知らせ（移したことなど）は、起動の知らせがもう送られたあとなので、ここで送る
+export function retryDeskUnread(desk: { startupNotes: string[]; retryUnread(): boolean }, tell: (note: string) => void) {
+  const before = new Set(desk.startupNotes);
+  if (desk.retryUnread()) for (const note of desk.startupNotes) if (!before.has(note)) tell(note);
+}
+
 export const newerFormNotes = (files: { config?: string; work?: string } = {}): string[] =>
   [configNewer(files.config), workNewer(files.work), ...sessionNewerNotes()].filter((x): x is string => !!x);
