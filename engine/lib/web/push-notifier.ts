@@ -26,3 +26,6 @@ export function pushNotifier(sendPush: Send = (m, u) => import("./push.ts").then
   };
   return { notify: send };
 }
+
+// 机の通知は、この 1 つを通す（業務終了の知らせを、先に出した通知のあとに送るため）
+export const deskNotifier = pushNotifier();
