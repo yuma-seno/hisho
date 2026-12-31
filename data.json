@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T08:44:00.707Z",
+  "generatedAt": "2026-12-31T08:46:31.324Z",
   "fullReadAt": "2026-12-31T08:34:04.535Z",
   "runNumber": "1196",
   "truncated": [],
@@ -100,58 +100,8 @@
         "login": "yuma-seno",
         "at": "2026-12-31T07:38:31Z"
       },
-      "agent": "atomaton",
       "parent": null,
       "children": [
-        {
-          "number": 564,
-          "title": "#543-1 仕事の図の計算と検査（型・状態・循環・カード・回答欄・通知の差分）を純粋な関数で作る",
-          "url": "https://github.com/yuma-seno/hisho/issues/564",
-          "state": "running",
-          "subtreeState": "running",
-          "labels": [
-            "atomaton/in-progress",
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "parent": 543,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-31T08:43:52Z",
-          "prs": [
-            {
-              "number": 571,
-              "title": "#564 仕事の図の計算と検査（型・状態・循環・カード・回答欄・通知の差分）",
-              "url": "https://github.com/yuma-seno/hisho/pull/571",
-              "state": "MERGED",
-              "turnState": "done",
-              "draft": false,
-              "checks": "SUCCESS",
-              "labels": [],
-              "updatedAt": "2026-12-31T08:43:24Z",
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "lastHumanComment": null,
-              "agent": "reviewer",
-              "issues": [
-                564
-              ]
-            }
-          ]
-        },
         {
           "number": 570,
           "title": "#543-7 通し確認と配布の準備",
@@ -295,13 +245,61 @@
           },
           "updatedAt": "2026-12-31T08:04:28Z",
           "prs": []
+        },
+        {
+          "number": 564,
+          "title": "#543-1 仕事の図の計算と検査（型・状態・循環・カード・回答欄・通知の差分）を純粋な関数で作る",
+          "url": "https://github.com/yuma-seno/hisho/issues/564",
+          "state": "done",
+          "subtreeState": "done",
+          "labels": [
+            "atomaton/sub-issue",
+            "atomaton/launched"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "engineer",
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T08:46:30Z",
+          "prs": [
+            {
+              "number": 571,
+              "title": "#564 仕事の図の計算と検査（型・状態・循環・カード・回答欄・通知の差分）",
+              "url": "https://github.com/yuma-seno/hisho/pull/571",
+              "state": "MERGED",
+              "turnState": "done",
+              "draft": false,
+              "checks": "SUCCESS",
+              "labels": [],
+              "updatedAt": "2026-12-31T08:43:24Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "lastHumanComment": null,
+              "agent": "reviewer",
+              "issues": [
+                564
+              ]
+            }
+          ]
         }
       ],
       "progress": {
-        "done": 0,
+        "done": 1,
         "total": 7
       },
-      "updatedAt": "2026-12-31T08:15:13Z",
+      "updatedAt": "2026-12-31T08:45:45Z",
       "prs": []
     },
     {
