@@ -559,7 +559,7 @@ describe("通知の実装（pushNotifier）", () => {
     await nt.notify(msg("a", { kind: "chat", id: "m7" }));
     await nt.notify(msg("b", { kind: "agent", name: "dev" }));
     await nt.notify(msg("c"));
-    expect(got).toEqual([["/#/chat/m7", "high"], ["/#/agents/dev", "high"], ["/#/todo", "high"]]);
+    expect(got).toEqual([["/#/chat/m7", "high"], ["/#/agents/dev", "high"], ["/#/flow", "high"]]);
   });
   test("when つきは、それまでの通知が済んでから送る（送る順で最後）", async () => {
     const order: string[] = [];

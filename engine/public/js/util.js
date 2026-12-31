@@ -158,18 +158,19 @@ export function avatar(name, label, cls = "", dot = "") {
 // ---------------- 知らせ ----------------
 
 let toastTimer;
-export function toast(text) {
+// action：知らせに付けるボタン { label, run }（押せる間は長めに出す）
+export function toast(text, action = null) {
   const t = $("toast");
   t.textContent = text;
+  if (action) t.append(h("button", { type: "button", text: action.label, onclick: () => ((t.hidden = true), action.run()) }));
   // 書く欄が出ているときは、その上に出す（欄は文が増えると背が伸びるので、出す時の位置から決める）。なければ style.css の既定の位置。
-  // TODO の詳細が開いている間は、その中の欄だけを見る（下の画面の欄の上には出さない。詳細に出ている欄がなければ、画面の下）。出ている欄が複数あれば、いちばん上に重なっているもの（あとに作ったもの）。隠れた欄（高さ 0）は選ばない
-  const dlg = $("todoDlg");
-  const shownBoxes = [...(dlg && !dlg.hidden ? dlg : document).querySelectorAll(".composer")].filter((c) => c.getClientRects().length && c.getBoundingClientRect().height > 0);
+  // 出ている欄が複数あれば、いちばん上に重なっているもの（あとに作ったもの）。隠れた欄（高さ 0）は選ばない
+  const shownBoxes = [...document.querySelectorAll(".composer")].filter((c) => c.getClientRects().length && c.getBoundingClientRect().height > 0);
   const r = shownBoxes.length ? shownBoxes[shownBoxes.length - 1].getBoundingClientRect() : null;
   t.style.bottom = r ? `${Math.round(window.innerHeight - r.top + 10)}px` : "";
   t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (t.hidden = true), 3500);
+  toastTimer = setTimeout(() => (t.hidden = true), action ? 7000 : 3500);
 }
 
 export async function copyText(text, done) {

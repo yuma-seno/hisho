@@ -4,7 +4,7 @@ import { draftKey, inflightAck, inflightAdd, inflightAdopt, inflightHas, infligh
 import { readFileSync } from "node:fs";
 import { CHAT_NONCE } from "../lib/web/ws.ts";
 import { REF_LOOKUP_MAX } from "../public/js/protocol.js";
-import { makeOldRefs, makeRefLinks, movedWork, oldRefKey, pullTodo, resolveT, workFocus } from "../public/js/refs-logic.js";
+import { makeOldRefs, makeRefLinks, listedNode, oldRefKey, pullNode, resolveNode, workFocus } from "../public/js/refs-logic.js";
 import { turnName } from "../public/js/views/turns.js";
 
 // Web Storage の代わり（length・key(i)・getItem・setItem・removeItem）。limit 件までしか入らない
@@ -252,7 +252,7 @@ describe("送る（submitChat）", () => {
   });
 });
 
-describe("区分の名前（turnName）・作業に移った古い t（movedWork）", () => {
+describe("区分の名前（turnName）・前の版の番号で引く（listedNode）", () => {
   test("机の turnNames を先に引く（記録に残る前の段 now・soon なども）。なければ値のまま。undefined は undefined", () => {
     const desk = { turnNames: { now: "いま", you: "あなた" } };
     expect(turnName(desk, "now")).toBe("いま");
@@ -261,18 +261,16 @@ describe("区分の名前（turnName）・作業に移った古い t（movedWork
     expect(turnName(desk, undefined)).toBeUndefined();
     expect(turnName(undefined, "zzz")).toBe("zzz");
   });
-  test("作業に移った古い t は、作業の oldTodo で引く。t07 のような 0 付きは番号で見る。なければ undefined", () => {
-    const desk = { works: [{ id: "s3", oldTodo: "t190", title: "a" }, { id: "s4", title: "b" }] };
-    expect(movedWork(desk, "190")?.id).toBe("s3");
-    expect(movedWork(desk, "0190")?.id).toBe("s3");
-    expect(movedWork(desk, "191")).toBeUndefined();
-    expect(movedWork(desk, "0")).toBeUndefined();
-    expect(movedWork(desk, "x")).toBeUndefined();
-    expect(movedWork({}, "190")).toBeUndefined();
+  test("移したノードは、今の番号でも前の版の番号（oldTodo）でも引ける。なければ undefined", () => {
+    const desk = { nodes: [{ id: "s3", oldTodo: "t190", title: "a" }, { id: "s4", title: "b" }] };
+    expect(listedNode(desk, "s3")?.id).toBe("s3");
+    expect(listedNode(desk, "t190")?.id).toBe("s3");
+    expect(listedNode(desk, "t191")).toBeUndefined();
+    expect(listedNode({}, "t190")).toBeUndefined();
   });
 });
 
-describe("古い作業・TODO の入れ物（makeOldRefs）：知らない番号だけサーバーに頼む", () => {
+describe("机にないノードの入れ物（makeOldRefs）：知らない番号だけサーバーに頼む", () => {
   const mk = (ok = true) => {
     const asks: string[][] = [];
     const queue: (() => void)[] = [];
@@ -295,7 +293,7 @@ describe("古い作業・TODO の入れ物（makeOldRefs）：知らない番号
     o.want("t2");
     o.want("t999");
     run();
-    o.take({ works: { t2: { id: "s1", title: "古い作業" }, t999: null } });
+    o.take({ nodes: { t2: { id: "s1", title: "古い作業" }, t999: null } });
     expect(o.get("t2")?.id).toBe("s1");
     expect(o.get("s1")?.title).toBe("古い作業");
     expect(o.get("t999")).toBeUndefined();
@@ -365,7 +363,7 @@ describe("頼めない番号は頼まず、「ない」の答えはつなぎ直�
     queue.splice(0).forEach((f) => f());
     expect(asks.map((a) => a.length)).toEqual([REF_LOOKUP_MAX, 1]);
   });
-  test("つなぎ直すと、「ない」の答えは忘れて取り直す。見つかった作業は残す", () => {
+  test("つなぎ直すと、「ない」の答えも見つかったノードも忘れて取り直す（切れている間に変わったものを残さない）", () => {
     const asks: string[][] = [];
     const queue: (() => void)[] = [];
     const o = makeOldRefs((ids: string[]) => (asks.push(ids), true), (fn: () => void) => queue.push(fn));
@@ -373,16 +371,16 @@ describe("頼めない番号は頼まず、「ない」の答えはつなぎ直�
     o.want("t2");
     o.want("t999");
     run();
-    o.take({ works: { t2: { id: "s1", title: "古い作業" }, t999: null } });
+    o.take({ nodes: { t2: { id: "s1", title: "古い作業" }, t999: null } });
     o.want("t999");
     run();
     expect(asks).toHaveLength(1); // ない番号は、つながっている間は頼み直さない
     o.lost();
-    expect(o.get("t2")?.id).toBe("s1");
+    expect(o.get("t2")).toBeUndefined();
     o.want("t999");
     o.want("t2");
     run();
-    expect(asks).toEqual([["t2", "t999"], ["t999"]]);
+    expect(asks).toEqual([["t2", "t999"], ["t999", "t2"]]);
   });
 });
 
@@ -410,7 +408,7 @@ describe("makeRefLinks：答え待ちの所を、答えのあとと、つなぎ�
     expect(linked.A).toEqual([]);
     run();
     expect(asks).toEqual([["t2", "s1", "t999"]]);
-    rl.answer({ works: { t2: W("s5"), s1: W("s1"), t999: null } });
+    rl.answer({ nodes: { t2: W("s5"), s1: W("s1"), t999: null } });
     expect(linked.A).toEqual(["t2", "s1"]);
     run();
     expect(asks).toHaveLength(1); // もう頼まない
@@ -425,7 +423,7 @@ describe("makeRefLinks：答え待ちの所を、答えのあとと、つなぎ�
     run();
     expect(asks).toHaveLength(2); // 頼み直した
     expect(asks[1]).toEqual(["t2", "s1", "t999"]);
-    rl.answer({ works: { t2: W("s5"), s1: W("s1"), t999: null } });
+    rl.answer({ nodes: { t2: W("s5"), s1: W("s1"), t999: null } });
     expect(linked.A).toEqual(["t2", "s1"]);
   });
   test("送れなかった（つながっていない）頼みも、つながったときに頼み直す", () => {
@@ -437,7 +435,7 @@ describe("makeRefLinks：答え待ちの所を、答えのあとと、つなぎ�
     rl.open();
     run();
     expect(asks).toHaveLength(2);
-    rl.answer({ works: { t2: W("s5"), s1: W("s1"), t999: null } });
+    rl.answer({ nodes: { t2: W("s5"), s1: W("s1"), t999: null } });
     expect(linked.A).toEqual(["t2", "s1"]);
   });
   test("頼めない番号（t0・桁あふれ・形の違うもの）は頼まず、答え待ちの所にもしない", () => {
@@ -457,134 +455,67 @@ describe("makeRefLinks：答え待ちの所を、答えのあとと、つなぎ�
     run();
     live = false;
     linked.A = [];
-    rl.answer({ works: { t2: W("s5"), s1: W("s1"), t999: null } });
+    rl.answer({ nodes: { t2: W("s5"), s1: W("s1"), t999: null } });
     expect(linked.A).toEqual([]);
     rl.open();
     run();
     expect(asks).toHaveLength(1);
   });
-  test("つなぎ直したとき、「ない」の答えを取り直す（切れる前に「ない」と答えた番号が、あとで作業になっていることがある）", () => {
+  test("つなぎ直したとき、答えを取り直す（切れる前に「ない」と答えた番号が、あとで作られていることがある）", () => {
     const { rl, asks, linked, link, run } = mk();
     link("A");
     run();
-    rl.answer({ works: { t2: W("s5"), s1: W("s1"), t999: null } });
+    rl.answer({ nodes: { t2: W("s5"), s1: W("s1"), t999: null } });
     rl.close();
     link("A");
     run();
-    expect(asks).toEqual([["t2", "s1", "t999"], ["t999"]]);
-    rl.answer({ works: { t999: W("s9") } });
+    expect(asks).toEqual([["t2", "s1", "t999"], ["t2", "s1", "t999"]]);
+    rl.answer({ nodes: { t2: W("s5"), s1: W("s1"), t999: W("s9") } });
     expect(linked.A).toEqual(["t2", "s1", "t999"]);
   });
 });
 
-describe("古い TODO（作業に移っていない t）を引く：makeOldRefs・makeRefLinks.findTodo", () => {
-  const T = (id: string) => ({ id, title: `${id} の題`, doneAt: "2026-01-01T00:00:00.000Z" });
+describe("画面の判断（refs-logic）：机にあるノードは頼まず、ないノードはサーバーに頼む", () => {
+  const N = (id: string, oldTodo?: string) => ({ id, title: `${id} の題`, ...(oldTodo ? { oldTodo } : {}) });
   const mk = () => {
     const asks: string[][] = [];
     const queue: (() => void)[] = [];
     const rl = makeRefLinks({ ask: (ids: string[]) => (asks.push(ids), true), relink: () => {}, defer: (fn: () => void) => queue.push(fn) });
     return { rl, asks, run: () => queue.splice(0).forEach((f) => f()) };
   };
-  test("TODO の答えは getTodo で引ける。TODO も作業もない番号は、どちらも undefined で、もう頼まない", () => {
+  test("resolveNode：机にあるノードは、今の番号でも前の版の番号でも（0 付きでも）、頼まずにそのノード", () => {
     const { rl, asks, run } = mk();
-    rl.begin();
-    expect(rl.find("t", "7")).toBeUndefined();
-    expect(rl.findTodo("7")).toBeUndefined();
-    rl.end("A");
-    run();
-    expect(asks).toEqual([["t7"]]);
-    rl.answer({ works: { t7: null, t8: null }, todos: { t7: T("t7"), t8: null } });
-    expect(rl.findTodo("7")?.title).toBe("t7 の題");
-    expect(rl.findTodo("07")?.id).toBe("t7"); // 0 付きは数に直す
-    expect(rl.findTodo("8")).toBeUndefined();
-    rl.find("t", "7");
-    rl.find("t", "8");
-    run();
-    expect(asks).toHaveLength(1); // 答え済み（TODO でも「ない」でも）は頼み直さない
-  });
-  test("つなぎ直すと、「ない」も TODO の控えも全部忘れて取り直す（切れている間に消された TODO を残さない）。頼めない番号（t0・桁あふれ）は引かない", () => {
-    const { rl, asks, run } = mk();
-    rl.find("t", "7");
-    rl.find("t", "8");
-    run();
-    rl.answer({ works: { t7: null, t8: null }, todos: { t7: T("t7"), t8: null } });
-    expect(rl.findTodo("7")?.id).toBe("t7");
-    rl.close();
-    expect(rl.findTodo("7")).toBeUndefined(); // 控えは忘れた
-    rl.find("t", "7");
-    rl.find("t", "8");
-    run();
-    expect(asks).toEqual([["t7", "t8"], ["t7", "t8"]]);
-    expect(rl.findTodo("0")).toBeUndefined();
-    expect(rl.findTodo("1000000000000000000000")).toBeUndefined();
-  });
-  test("控えに入れるのは済んだ TODO だけ。開いている TODO（doneAt なし）は入れず、前に入れた控えがあれば外す", () => {
-    const { rl, run } = mk();
-    rl.find("t", "7");
-    run();
-    rl.answer({ works: { t7: null }, todos: { t7: T("t7") } });
-    expect(rl.findTodo("7")?.id).toBe("t7");
-    rl.answer({ works: { t7: null }, todos: { t7: { id: "t7", title: "開いている" } } }); // 取り直したら開いていた
-    expect(rl.findTodo("7")).toBeUndefined();
-    rl.answer({ works: { t8: null }, todos: { t8: { id: "t8", title: "開いている" } } });
-    expect(rl.findTodo("8")).toBeUndefined();
-  });
-});
-
-describe("画面の判断（refs-logic）：一覧にある TODO は頼まない・find のあとに findTodo・TODO が作業より先", () => {
-  const W = (id: string, oldTodo?: string) => ({ id, title: `${id} の題`, ...(oldTodo ? { oldTodo } : {}) });
-  const T = (id: string) => ({ id, title: `${id} の題`, doneAt: "2026-01-01T00:00:00.000Z" });
-  const mk = () => {
-    const asks: string[][] = [];
-    const queue: (() => void)[] = [];
-    const rl = makeRefLinks({ ask: (ids: string[]) => (asks.push(ids), true), relink: () => {}, defer: (fn: () => void) => queue.push(fn) });
-    return { rl, asks, run: () => queue.splice(0).forEach((f) => f()) };
-  };
-  test("resolveT：一覧にある TODO（t7・t07 の書き方でも）は、サーバーに頼まずにその TODO", () => {
-    const { rl, asks, run } = mk();
-    const desk = { todos: [{ id: "t7", title: "一覧の" }], works: [] };
-    expect(resolveT(desk, rl, "7")).toEqual({ todo: desk.todos[0] });
-    expect(resolveT(desk, rl, "07")).toEqual({ todo: desk.todos[0] });
+    const desk = { nodes: [N("n7"), N("s1", "t5")] };
+    expect(resolveNode(desk, rl, "n", "7")).toEqual(N("n7"));
+    expect(resolveNode(desk, rl, "n", "07")).toEqual(N("n7"));
+    expect(resolveNode(desk, rl, "t", "5")?.id).toBe("s1");
     run();
     expect(asks).toEqual([]);
   });
-  test("resolveT：一覧にないときは find が頼む（findTodo は読むだけ）。答えが来るまでは null、来たら TODO。find を呼ばない作りだと頼みが出ない", () => {
+  test("resolveNode：机にないノードは頼む。答えが来るまでは null、来たらそのノードで、頼み直さない", () => {
     const { rl, asks, run } = mk();
-    const desk = { todos: [], works: [] };
-    expect(resolveT(desk, rl, "9")).toBeNull();
+    const desk = { nodes: [] };
+    expect(resolveNode(desk, rl, "t", "9")).toBeNull();
     run();
     expect(asks).toEqual([["t9"]]);
-    expect(rl.findTodo("9")).toBeUndefined(); // findTodo だけでは頼まない
-    rl.answer({ works: { t9: null }, todos: { t9: T("t9") } });
-    expect(resolveT(desk, rl, "9")).toEqual({ todo: T("t9") });
+    rl.answer({ nodes: { t9: N("n3", "t9") } });
+    expect(resolveNode(desk, rl, "t", "9")?.id).toBe("n3");
     run();
     expect(asks).toHaveLength(1);
   });
-  test("resolveT：TODO が作業より先。一覧の作業に移った古い t でも、サーバーが TODO と答えたら TODO。TODO がなければ作業（一覧の作業・引いた作業）", () => {
+  test("pullNode：机にある番号は頼まない。机にない番号は頼み、答えのあとは控えのノード。頼めない形は頼まない", () => {
     const { rl, asks, run } = mk();
-    const desk = { todos: [], works: [W("s1", "t5")] };
-    expect(resolveT(desk, rl, "5")).toEqual({ work: desk.works[0] }); // 答えが来るまでは、一覧の作業へ
-    run();
-    expect(asks).toEqual([["t5"]]); // 一覧に作業があっても、TODO かどうかはサーバーに確かめる
-    rl.answer({ works: { t5: null }, todos: { t5: T("t5") } });
-    expect(resolveT(desk, rl, "5")).toEqual({ todo: T("t5") });
-    run();
-    rl.answer({ works: { t6: W("s2", "t6") }, todos: { t6: null } });
-    expect(resolveT({ todos: [], works: [] }, rl, "6")).toEqual({ work: W("s2", "t6") });
-  });
-  test("pullTodo（TODO の画面）：一覧にある番号は頼まない。一覧にない番号は頼み、答えのあとは控えの TODO。頼めない形は頼まない", () => {
-    const { rl, asks, run } = mk();
-    const desk = { todos: [{ id: "t7", title: "一覧の" }], works: [] };
-    expect(pullTodo(desk, rl.refs, "t7")).toBeUndefined();
-    expect(pullTodo(desk, rl.refs, "")).toBeUndefined();
-    expect(pullTodo(desk, rl.refs, "abc")).toBeUndefined();
-    expect(pullTodo(desk, rl.refs, "t1000000000000000000000")).toBeUndefined();
+    const desk = { nodes: [N("n7")] };
+    expect(pullNode(desk, rl.refs, "n7")?.id).toBe("n7");
+    expect(pullNode(desk, rl.refs, "")).toBeUndefined();
+    expect(pullNode(desk, rl.refs, "abc")).toBeUndefined();
+    expect(pullNode(desk, rl.refs, "n1000000000000000000000")).toBeUndefined();
     run();
     expect(asks).toEqual([]);
-    expect(pullTodo(desk, rl.refs, "t9")).toBeUndefined();
+    expect(pullNode(desk, rl.refs, "n9")).toBeUndefined();
     run();
-    expect(asks).toEqual([["t9"]]);
-    rl.answer({ works: { t9: null }, todos: { t9: T("t9") } });
-    expect(pullTodo(desk, rl.refs, "t9")?.id).toBe("t9");
+    expect(asks).toEqual([["n9"]]);
+    rl.answer({ nodes: { n9: N("n9") } });
+    expect(pullNode(desk, rl.refs, "n9")?.id).toBe("n9");
   });
 });

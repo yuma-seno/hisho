@@ -38,7 +38,7 @@ describe("あなたの番の通知", () => {
     const id = add("領収書を出す");
     const [m, ...rest] = await pushed();
     expect(rest).toEqual([]);
-    expect(m!.url).toBe(`/#/todo/${id}`);
+    expect(m!.url).toBe(`/#/flow/${id}`);
     expect(m!.body).toContain("領収書を出す");
   });
 
@@ -47,7 +47,7 @@ describe("あなたの番の通知", () => {
     const next = add("送る", { after: [first] });
     expect(await pushed()).toEqual([]);
     edit({ op: "done", id: first });
-    expect((await pushed()).map((m) => m.url)).toEqual([`/#/todo/${next}`]);
+    expect((await pushed()).map((m) => m.url)).toEqual([`/#/flow/${next}`]);
   });
 
   test("1 回の変更で複数件が変わったら、1 通にまとめる", async () => {
@@ -55,7 +55,7 @@ describe("あなたの番の通知", () => {
     const [m, ...rest] = await pushed();
     expect(rest).toEqual([]);
     for (const title of ["一つ目", "二つ目", "三つ目"]) expect(m!.body).toContain(title);
-    expect(m!.url).toBe("/#/todo");
+    expect(m!.url).toBe("/#/flow");
   });
 
   test("番の間は、期限・問い・聞き直しで出し、メモ・言い直し・優先度では出さない", async () => {

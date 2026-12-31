@@ -30,24 +30,6 @@ export function sendsOnKey(e, on) {
 // 書く欄の案内（プレースホルダの後ろに付ける文）。送るキーが分かるように、設定に従って替える
 export const sendHint = (on) => (on ? "（Enter で送る・Shift+Enter で改行）" : "（Ctrl+Enter で送る）");
 
-// ---------------- TODO の詳細の幅 ----------------
-// ws.dialogSize：normal（標準 640px）・wide（ワイド 860px）。幅は CSS の変数 1 本（--dlg-w）にまとめ、この値が替える
-// （ほかの native のダイアログは替えない。スマホは style.css の狭い画面の決まりが勝って、どちらでも画面いっぱい）
-const DIALOG_SIZE = "dialogSize";
-export const DIALOG_WIDTHS = { normal: "min(640px, 100%)", wide: "min(860px, 100%)" };
-export const dialogSize = () => (DIALOG_WIDTHS[store.get(DIALOG_SIZE)] ? store.get(DIALOG_SIZE) : "normal");
-export const dialogWidth = (size) => DIALOG_WIDTHS[size] ?? DIALOG_WIDTHS.normal;
-export function setDialogSize(size) {
-  const ok = store.set(DIALOG_SIZE, DIALOG_WIDTHS[size] ? size : "normal");
-  applyPrefs();
-  changed(DIALOG_SIZE);
-  return ok;
-}
-// 選んだ幅を画面に効かせる。読み込みのとき（app.js）と、設定を変えたときに呼ぶ
-export function applyPrefs() {
-  globalThis.document?.documentElement?.style.setProperty("--dlg-w", dialogWidth(dialogSize()));
-}
-
 // ---------------- 帯をまとめて開け閉めするキー ----------------
 // ws.band.key：{ code, alt, ctrl, meta, shift }。e.code と修飾キーで覚える（Mac の ⌥B は e.key が "∫" になり、キーの字では比べられない）。
 // この形は帯の畳み（チャットの帯を開け閉めする側）と共有するインターフェースなので、変えない

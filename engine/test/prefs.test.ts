@@ -3,10 +3,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import {
   DEFAULT_BAND_KEY,
-  applyPrefs,
   bandKey,
-  dialogSize,
-  dialogWidth,
   enterSends,
   isModifierOnly,
   keyLabel,
@@ -16,13 +13,12 @@ import {
   sendHint,
   sendsOnKey,
   setBandKey,
-  setDialogSize,
   setEnterSends,
 } from "../public/js/prefs.js";
 
 const enter = (o: Record<string, unknown> = {}) => ({ key: "Enter", ...o });
 
-// この端末の控え（localStorage）と、幅を効かせる先（<html> の style）
+// この端末の控え（localStorage）
 function world() {
   const mem = new Map<string, string>();
   const css = new Map<string, string>();
@@ -62,27 +58,6 @@ describe("Enter で送る（sendsOnKey）", () => {
 test("sendHint：書く欄の案内は、送り方の設定で替わる", () => {
   expect(sendHint(false)).toBe("（Ctrl+Enter で送る）");
   expect(sendHint(true)).toBe("（Enter で送る・Shift+Enter で改行）");
-});
-
-describe("TODO の詳細の幅（dialogWidth）", () => {
-  test("標準は 640px・ワイドは 860px。どちらも画面より広くならない。知らない値は標準", () => {
-    expect(dialogWidth("normal")).toBe("min(640px, 100%)");
-    expect(dialogWidth("wide")).toBe("min(860px, 100%)");
-    expect(dialogWidth("ひろい")).toBe("min(640px, 100%)");
-    expect(dialogWidth(undefined)).toBe("min(640px, 100%)");
-  });
-
-  test("選びを控えて読み直せて、CSS の変数 1 本（--dlg-w）に効く", () => {
-    const w = world();
-    applyPrefs();
-    expect(w.css.get("--dlg-w")).toBe("min(640px, 100%)"); // 控えがない＝標準
-    expect(setDialogSize("wide")).toBe(true);
-    expect(dialogSize()).toBe("wide");
-    expect(JSON.parse(w.mem.get("ws.dialogSize")!)).toBe("wide"); // 再読み込みしても残る（同じ端末）
-    expect(w.css.get("--dlg-w")).toBe("min(860px, 100%)");
-    setDialogSize("おかしい");
-    expect(dialogSize()).toBe("normal");
-  });
 });
 
 describe("帯を開け閉めするキー（band.key）", () => {

@@ -104,7 +104,7 @@ export type Field = "turn" | "title" | "priority" | "weight" | "due" | "pj" | "b
 export type Diff = { field: Field; before?: string; after?: string };
 // 変化の記録。新しい記録は turn・from（前の区分）を持つ（無印のときは turn を持たない）。前の版の記録（lane・from が前の段）も残る（changes.jsonl は書き換えない。node_read は理由の文だけを読む）
 export type Change = {
-  id: string; ts: string; by: By; action: "add" | "update" | "done" | "reopen" | "remove"; todo: string; title: string;
+  id: string; ts: string; by: By; action: "add" | "update" | "done" | "drop" | "reopen" | "remove"; todo: string; title: string;
   turn?: Turn;
   from?: Turn;
   lane?: string; // 前の版の段（user・sec・now・soon・wait）。旧記録にだけある（新しい記録には付けない）

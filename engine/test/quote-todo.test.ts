@@ -90,7 +90,7 @@ describe("quoteTodo の画面（talk-logic.js・todo-tags.js）", () => {
     const { fromBox } = (await import("../public/js/views/todo-tags.js")) as any;
     const b = fromBox({ id: "t12", title: "見積書の確認" }); // 無印
     expect(b.className).toBe("from-todo t-none");
-    expect(b.attrs.href).toBe("#/todo/t12");
+    expect(b.attrs.href).toBe("#/flow/t12");
     expect(texts(b)).toEqual(["見積書の確認", "t12"]);
     expect(fromBox({ id: "t13", title: "人の返事待ち", turn: "waiting" }).className).toBe("from-todo t-waiting");
     expect(fromBox({ id: "t14", title: "おかしな区分", turn: "you" }).className).toBe("from-todo t-odd"); // 前の版の区分は、今の 2 つにないので赤
@@ -111,8 +111,8 @@ describe("quoteTodo の画面（talk-logic.js・todo-tags.js）", () => {
     const items = [{ id: "m1", todos: ["t1"], quoteTodo: "t1" }, { id: "m2", todos: ["t1"], quoteTodo: "t1" }];
     const plan = bandRuns(items, bandLayout(items).cols);
     expect(fromBoxOf(plan, 0, "t1", { id: "t1" })).toBeNull(); // 始まるメッセージ：帯の見出しが同じ TODO の札なので、枠は出さない（talk.js の from が従う判断）
-    expect(fromBoxOf(plan, 1, "t1", { id: "t1" }).attrs.href).toBe("#/todo/t1"); // 続くメッセージ：枠を出す
+    expect(fromBoxOf(plan, 1, "t1", { id: "t1" }).attrs.href).toBe("#/flow/t1"); // 続くメッセージ：枠を出す
     expect(fromBoxOf(plan, 0, null, { id: "t1" })).toBeNull(); // 送り元がなければ出さない（src は fromTodoOf の返り値）
-    expect(fromBoxOf(plan, 0, "t9", { id: "t9" }).attrs.href).toBe("#/todo/t9"); // 送り元の帯が付いていない（付け先と別扱いの送り元）：始まらないので、出す
+    expect(fromBoxOf(plan, 0, "t9", { id: "t9" }).attrs.href).toBe("#/flow/t9"); // 送り元の帯が付いていない（付け先と別扱いの送り元）：始まらないので、出す
   });
 });

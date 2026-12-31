@@ -1,11 +1,11 @@
-// メッセージに付いた TODO の見せ方（部品）。組み立てるのは talk.js（チャットの帯と見出し・送り元の枠）と todo-dialog.js（詳細の欄の札）。
+// メッセージに付いた TODO の見せ方（部品）。組み立てるのは talk.js（チャットの帯と見出し・送り元の枠）。
 // 出す・省くの判断もこのファイルの関数に置き（fromBoxOf など）、呼び出し側は引数を渡すだけにする（呼び出し側の使い方は試験が守る）。
 import { TURN_LABELS } from "./turns.js";
 import { dayGroups } from "./talk-logic.js";
 import { dayKey, h, icon } from "../util.js";
 
 const turnOf = (t) => (t.turn ? (TURN_LABELS[t.turn] ? t.turn : "odd") : "none"); // 無印（turn なし）は中立の色
-const hrefOf = (t) => `#/todo/${encodeURIComponent(t.id)}`;
+const hrefOf = (t) => `#/flow/${encodeURIComponent(t.id)}`;
 const label = (t) => (t.turn ? (TURN_LABELS[t.turn] ?? `区分がおかしい（${t.turn}）`) : ""); // 印は一覧と詳細だけ（帯の見出しには区分だけ）
 
 // 札 1 枚：題名・ID・区分。済み・机にないものは薄くする
@@ -14,13 +14,13 @@ export function tag(t) {
   const cls = `tag-todo t-${turnOf(t)}${t.doneAt ? " done" : ""}${known ? "" : " gone"}`;
   return h(
     "a",
-    { class: cls, href: hrefOf(t), title: known ? `${t.title}（押すと TODO を開く）` : "TODO を開く" },
+    { class: cls, href: hrefOf(t), title: known ? `${t.title}（押すと開く）` : "開く" },
     known ? h("span", { class: "tag-title", text: t.title }) : null,
     h("span", { class: "tag-id", text: t.id }),
     known && label(t) ? h("span", { class: "tag-turn", text: t.doneAt ? "済み" : label(t) }) : null,
   );
 }
-// 吹き出しの中の上の枠：TODO の詳細の欄から送ったメッセージの、送り元の TODO（チェックの印・題名・ID。区分の色。机にない TODO は区分が分からないので、赤にせず中立の色。押すと TODO の画面へ）。付け先の札とは別で、付け先が変わっても変わらない。出す・省くは下の fromBoxOf
+// 吹き出しの中の上の枠：TODO の詳細の欄から送ったメッセージの、送り元の TODO（チェックの印・題名・ID。区分の色。机にない TODO は区分が分からないので、赤にせず中立の色。押すと そのノードの画面へ）。付け先の札とは別で、付け先が変わっても変わらない。出す・省くは下の fromBoxOf
 const FROM_ICON = '<svg class="ft-ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>';
 export function fromBox(t) {
   const known = !!t.title;
@@ -118,8 +118,8 @@ export function bandOf(msg, { todos, cols, lead = 0, ends = 0 }) {
   const n = Math.max(todos.length, ...todos.map((t) => (cols?.get(t.id) ?? 0) + 1)); // 列の数（空き列があっても右端まで）
   return { cls: `band${ends ? " end" : ""}`, style: `--band-w:${n * W + (n - 1) * G}px;--lead:${lead};--ends:${ends}` };
 }
-// 見出し 1 枚：題名・ID・区分（押すと TODO の画面へ）。済み・机にないものは見出しの文字で分かる。
-// 右端の矢印（f-fold）は帯の開け閉めだけで、TODO の詳細は開かない（詳細は見出し本体の f-open の押下）。
+// 見出し 1 枚：題名・ID・区分（押すと そのノードの画面へ）。済み・机にないものは見出しの文字で分かる。
+// 右端の矢印（f-fold）は帯の開け閉めだけで、詳細は開かない（詳細は見出し本体の f-open の押下）。
 // open＝開いている帯の見出し（railEl。上端に留まる）／false＝畳んだ帯の見出し（foldedEl。流れの中）。畳んだときは矢印が開く向きになり、隠した件数と題名を title に添える
 const FOLD_ICON = icon("chevron");
 function flagEl(run, t, open, onToggle) {
@@ -130,7 +130,7 @@ function flagEl(run, t, open, onToggle) {
     { class: `flag${open ? "" : " folded"}${t.doneAt ? " done" : ""}${known ? "" : " gone"}` },
     h(
       "a",
-      { class: "f-open", href: hrefOf(t), title: known ? `${t.title}（押すと TODO を開く）` : "TODO を開く" },
+      { class: "f-open", href: hrefOf(t), title: known ? `${t.title}（押すと開く）` : "開く" },
       known ? h("span", { class: "f-title", text: t.title }) : null,
       h("span", { class: "f-id", text: t.id }),
       known && label(t) ? h("span", { class: "f-turn", text: t.doneAt ? "済み" : label(t) }) : null,
@@ -146,7 +146,7 @@ function flagEl(run, t, open, onToggle) {
     }),
   );
 }
-// 帯 1 本：見出し（題名・ID・区分。押すと TODO の画面へ）が帯の先頭に付く。置き場所（top・height）は talk.js が railBox で決める。
+// 帯 1 本：見出し（題名・ID・区分。押すと そのノードの画面へ）が帯の先頭に付く。置き場所（top・height）は talk.js が railBox で決める。
 // onToggle(id, open) は開け閉めを控える側（talk.js）
 export function railEl(run, t, { onToggle = () => {} } = {}) {
   return h("div", { class: "rail", style: `--c:${colorOf(t.id, !!t.doneAt)};--col:${run.col}` }, flagEl(run, t, true, onToggle));

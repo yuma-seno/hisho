@@ -190,3 +190,23 @@ describe("チャットの付け先", () => {
     expect((await d.call("chat_post", { text: "x", todos: ["n99"] })).isError).toBe(true);
   });
 });
+
+describe("node_edit の返りは、番号に題名を添える", () => {
+  test("新しく番になった・問いの準備が要る・始められる AI の作業", async () => {
+    const d = setup();
+    const r = await d.call(
+      "node_edit",
+      edit([
+        { op: "add", ref: "@p", title: "経費精算", ...QUOTE },
+        { op: "add", title: "領収書を出す", in: "@p", kind: "hand", priority: 50 },
+        { op: "add", title: "締め日を決める", in: "@p", kind: "decide", priority: 50 },
+        { op: "add", title: "集計を作る", in: "@p", kind: "ai", priority: 50 },
+      ]),
+    );
+    const line = (head: string) => r.text.split("\n").find((l: string) => l.startsWith(head));
+    const named = (title: string) => `${d.byTitle(title).id}「${title}」`;
+    expect(line("新しくユーザーの番になった")).toContain(named("領収書を出す"));
+    expect(line("問いの準備が要る")).toContain(named("締め日を決める"));
+    expect(line("始められる AI の作業")).toContain(named("集計を作る"));
+  });
+});

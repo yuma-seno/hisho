@@ -1,6 +1,6 @@
-// 文中のファイルのリンク（public/js/md-link-logic.js・public/js/md.js・public/js/views/todo-dialog.js・public/style.css）：
+// 文中のファイルのリンク（public/js/md-link-logic.js・public/js/md.js・public/js/views/flow-side.js・public/style.css）：
 // 押したときに画面のダイアログで開くのは画像と文字のファイルだけで、Office・PDF・zip などは OS のアプリで開く。
-// 本文に書かれた画像のパスは、その場に絵として出す（チャットと TODO の説明は mdDiv、説明の HTML は mdHtml を通る）。
+// 本文に書かれた画像のパスは、その場に絵として出す（チャットとノードの詳細は mdDiv、説明の HTML は mdHtml を通る）。
 // どこがファイルのパスかと、行き先を決める md-link-logic.js は marked に依らないので、偽の DOM を立てずにそのまま呼べる。
 // md.js は /vendor の marked を読むので import できず、配線は字で見る（md-copy.test.ts と同じ）
 import { describe, expect, test } from "bun:test";
@@ -10,7 +10,7 @@ import { FILE_RE, IMAGE_EXT, linkTitle, looksFile, shownInDialog } from "../publ
 const src = (p: string) => readFileSync(new URL(`../public/${p}`, import.meta.url), "utf8");
 const md = src("js/md.js");
 const css = src("style.css");
-const todo = src("js/views/todo-dialog.js");
+const side = src("js/views/flow-side.js");
 const talkSrc = src("js/views/talk.js");
 const between = (s: string, from: string, to: string) => s.slice(s.indexOf(from), s.indexOf(to));
 const mdBody = between(md, "export function md(", "export const mdDiv");
@@ -84,13 +84,13 @@ describe("クリックの配線", () => {
     expect(openLink).toContain('send({ type: "fileOpen", p: path })');
     expect(openLink, "つながっていないときは知らせる（開けなかったときの咎めはサーバーが返す）").toContain("toast(");
   });
-  test("リンクの title は行き先に合わせる（地の文・markdown のリンク・TODO の元のメッセージ）", () => {
+  test("リンクの title は行き先に合わせる（地の文・markdown のリンク・ノードの元の言葉）", () => {
     expect(fileLink).toContain("title: linkTitle(path)");
     expect(linkAnchors).toContain("a.title = linkTitle(path)");
     expect(linkAnchors, "画面のほかの class を消さない（説明の HTML の class を残す）").toContain('a.classList.add("file-link")');
     expect(md, "title を字で書かない（行き先は拡張子で変わる）").not.toContain('title: "画面で開く"');
-    expect(todo).toContain("title: linkTitle(path)");
-    expect(todo).toContain('import { linkTitle } from "../md-link-logic.js";');
+    expect(side).toContain('title="${esc(linkTitle(path))}"');
+    expect(side).toContain('import { linkTitle } from "../md-link-logic.js";');
   });
   test("ダイアログの「アプリで開く」ボタンは、種類に関わらずアプリで開く（そのまま）", () => {
     expect(md).toContain('$("fileOpen").onclick = () => {');
@@ -112,11 +112,10 @@ describe("本文の画像のパス", () => {
     expect(inline).toContain("openFile(path)");
     expect(inline, "押した所で外の畳が開かないよう伝えない").toContain("e.stopPropagation()");
   });
-  test("チャットも TODO の説明も本文は mdDiv を通るので、どの画面でも同じように絵になる", () => {
+  test("チャットもノードの詳細も本文は mdDiv を通るので、どの画面でも同じように絵になる", () => {
     expect(talkSrc, "チャットの本文").toContain('mdDiv(text, "post-body bubble-sec")');
-    expect(todo, "TODO の本文").toContain('mdDiv(t.body, "dlg-body")');
-    expect(todo, "作業のメモ").toContain("mdDiv(w.memo");
-    expect(todo, "関連メッセージ").toContain('mdDiv(m.text ?? "", "post-body bubble-sec")');
+    expect(side, "ノードのメモ").toContain("mdDiv(x.memo");
+    expect(side, "会話").toContain('mdDiv(m.text ?? "", "post-body bubble-sec")');
   });
   test("絵の大きさは会話の「[画像] パス」の行と同じくらい。.md img の max-width: 100% に負けない形で書く", () => {
     expect(css).toContain(".md img.md-img {");
@@ -131,13 +130,13 @@ describe("本文の画像のパス", () => {
   });
 });
 
-describe("説明の HTML（TODO の本文）", () => {
+describe("説明の HTML（html の材料）", () => {
   test("HTML の本文も、Markdown と同じ書き換えを通る（配信の口を二重に作らない）", () => {
     expect(mdHtml).toContain("localImages(t.content, base, false)");
     expect(mdHtml).toContain("linkAnchors(el, base)");
     expect(mdHtml, "/api/file の URL を自分で組まない（localImages に任せる）").not.toContain("/api/file");
     expect(mdHtml, "HTML を Markdown に通さない（タグが文字になる）").not.toContain("marked.parse");
-    expect(todo, "TODO の詳細が説明の HTML をこの関数に渡す").toContain("mdHtml(t.bodyHtml");
+    expect(side, "ノードの詳細が html の材料をこの関数に渡す").toContain("mdHtml(box.innerHTML)");
   });
   test("img の src は、Markdown の画像と同じ関数で /api/file にする", () => {
     expect(localImages).toContain("localPath(raw, base)");

@@ -147,6 +147,9 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
     case "todoOpen":
       reply({ type: "todoDetail", ...desk.todoDetailMsg(msg.id) });
       break;
+    case "changesOpen":
+      reply({ type: "changes", ...desk.changesPage(msg.node, msg.before), node: msg.node, before: msg.before });
+      break;
     case "refLookup":
       reply({ type: "refs", ...desk.lookupRefs(msg.ids, REF_LOOKUP_MAX) });
       break;
