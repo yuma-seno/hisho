@@ -1,0 +1,52 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #570: #543-7 通し確認と配布の準備\n**Labels:** atomaton/in-progress, atomaton/sub-issue\n**Sub-issue of:** #543\n\n## 背景と依存\n\n#543 のサブIssue 1〜7 の **7** です。先に要るのは 5、6。全体の設計は #543 の architect のコメント（「設計の全文です」で始まる）にあります。全部そろってから1つの版でまとめて切り替えます。\n\n## 範囲\n\n- 移行、整理、担当の報告、通知、回答、次の番までが一続きで動くことを通しで確かめ、切れ目があれば直す。\n- 配布の準備：このリポジトリの配布の手順（版の宣言など）と `docs/` の説明を新しい形に合わせる。\n- 実際のデータでの移行はここでは試せない。配布前に利用者のワークスペースの写しで1回試す手順を、PR に書く。\n- **#565 で見つかった既存の不具合を直す：** 実行順で失敗するテストが2件ある。`engine/` で `bun test ./test/capabilities.test.ts ./test/refresh-usage.test.ts`（偽の実行体 `fake-gapped` が残る）と `bun test ./test/push-vapid.test.ts ./test/push-status.test.ts`（試験用の `data/push.json` が残ると考えられる。未確認）。#543 の変更前の `e368422` でも再現する。\n- 次は未定・対象外として報告に残す：動画を誰がどう作るか。#563 の3〜7。\n\n## 受け入れの基準と閉じる条件\n\nサンプルの旧ワークスペース（version 3）から起動し、上の一続きが通ること。上の2つのコマンドが失敗0件であること。`bun test` の失敗の一覧を #543 の変更前と比べ、増えていないこと。PR が `atomaton/issue-543` にマージされ、マージ後の先頭で満たせば閉じます。\n",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-570",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-31T08:04:52Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\n着手条件のサブ Issue（#564〜#569）がすべて完了し、`atomaton/issue-543` にマージ済みです。#570（通し確認と配布の準備）を進めてください。",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 8265522245,
+        "author": "yuma-seno",
+        "created_at": "2026-12-31T21:10:54Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "#570 は1本の PR で済む作業なので、engineer に渡します。前のサブIssueが残した表示の不具合2件も、範囲に含めます。\n\n/engineer\n#570 を実装し、`atomaton/issue-543` 向けの PR を出してください。範囲、受け入れの基準、閉じる条件は Issue 本文のとおりです。全体の設計は #543 の58番目のコメントにあります。\n\n<details><summary>本文への追加：前のサブIssueからの引き継ぎ</summary>\n\n**直すもの（#568 の残り）**\n- 出どころのリンクに「別のタブで開く」印が2つ付きます。`engine/public/js/views/flow-side.js` が持つアイコンを消し、`engine/public/style.css` の全リンク向けの印だけを残してください。\n- まとまりの箱の内訳の帯 `.fl-meter` は、高さが0で画面に出ません。要素と関係するスタイルを消してください。変更前のスタイルも位置の指定だけで、件数と「済 n/m」は文字で出ているためです。\n\n**通し確認**\n- version 3 のサンプルから実際にアプリを起動し、移行、整理、担当の `report`、通知、画面での回答、次の番までを一続きで確かめてください。秘書と担当の操作は、LLM を起こせなければ、実際の道具の入口を呼んで代わりにしてかまいません。どこを代わりにしたかは PR に書いてください。\n\n**PR の本文に書くもの**\n- 配布前に、利用者のワークスペースの写しで移行を1回試す手順（#565 でも未実施）。\n- 配布前に人が確かめる項目として、まだ誰も確かめていないもの：新しい指示文で秘書とエージェントが実際に動くか（#569）、実機へのプッシュ通知（#567）、ブラウザでの動画の再生と Windows での実行（#566）。このうち通し確認で確かめられたものは、結果を書いてください。\n- すでに使っている人の見直しのリマインドは、次の突き合わせで古い行を消して足し直すこと（#569）。配布の説明に要るかも判断してください。\n- 未定・対象外：動画を誰がどう作るか、#563 の3〜7。指されなくなった材料の写しを消さないこと（#566）。\n\n**検証の比べ方**\n- `bun test` の失敗の一覧は、`e368422` と同じ条件で走らせて、失敗の名前で比べてください。分離しない実行は件数が回ごとに違った記録があります（#567）。\n- CI と同じ `bun test --isolate` は、失敗0件にしてください。\n- テストの順序の不具合2件は、後片付けが漏れている側を直してください。`push.json` が原因という見立ては未確認です。\n\n</details>\n\n---\n_Tokens: 337662 total (334204 prompt + 3458 completion, 244547 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/53038920398) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 8265590547,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-31T21:14:29Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "f2a7976d15820b306452faac0f08c4865591ea164ca6c59cb13803ec882927ce",
+      "event_count": 3,
+      "agent": "engineer"
+    }
+  }
+}
