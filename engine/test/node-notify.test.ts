@@ -1,13 +1,18 @@
 // 机を保存したときのプッシュ通知（#567）。机の実物を書き換えて、端末へ送る口（web/push.ts の pushAll）に何が渡るかを見る
 import "./preload.ts";
+import { mkdirSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from "bun:test";
 import { desk } from "../lib/app/desk-instance.ts";
+import { ROOT } from "../lib/app/paths.ts";
+import { deskDirOf } from "../lib/core/desk-place.ts";
 import { setWork } from "../lib/app/work.ts";
 import * as push from "../lib/web/push.ts";
+import { deskNotifier } from "../lib/web/push-notifier.ts";
 import { CARD, QUOTE, WHY } from "./node-helpers.ts";
 
 let sent: Mock<typeof push.pushAll>;
 beforeEach(() => {
+  mkdirSync(deskDirOf(ROOT), { recursive: true }); // 理由は node-answer.test.ts の同じ所
   setWork(true);
   sent = spyOn(push, "pushAll").mockImplementation(async () => ({ sent: 1, failed: 0, note: "" }));
 });
@@ -19,10 +24,11 @@ afterEach(() => {
 const edit = (...ops: unknown[]) => desk.edit("secretary", { ops: ops as never, ...WHY });
 const human = (title: string, o: Record<string, unknown> = {}) => ({ op: "add", title, kind: "hand", priority: 50, quote: QUOTE.quote, link: QUOTE.link, ...o });
 const add = (title: string, o: Record<string, unknown> = {}) => edit(human(title, o)).added[0]!.id;
-// 送るのは非同期なので、少し待ってから、ここまでに渡ったものを取り出す
+// 送るのは非同期。印の 1 通を後ろに並べて届くまで待てば、先に頼まれた分は pushAll に渡り終えている
+const MARK = "試験の印";
 const pushed = async () => {
-  await Bun.sleep(20);
-  const out = sent.mock.calls.map(([m]) => m);
+  await deskNotifier.notify({ title: MARK, body: "", tag: MARK, urgency: "normal", target: { kind: "todo" } });
+  const out = sent.mock.calls.map(([m]) => m).filter((m) => m.title !== MARK);
   sent.mockClear();
   return out;
 };

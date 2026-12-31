@@ -26,6 +26,22 @@ const PAGE = 120;
 // 秘書チャットの送信の nonce の形（画面の isNonce（public/js/views/talk-logic.js）と同じ。試験で突き合わせる）。エージェントの会話の控えなど、ほかの置き場の名前が、秘書への送信として届いても書かない
 export const CHAT_NONCE = /^n[0-9a-z]{1,40}$/;
 
+// 秘書のチャットに書く頼み。結果は nonce 付きの chatAck で返す（失敗は error。秘書に知らせない）。ack を返してから秘書に届ける
+function sendToSecretary(reply: (m: unknown) => void, nonce: unknown, write: (nonce: string) => { id: string; deliver: () => void }) {
+  try {
+    if (typeof nonce !== "string" || !CHAT_NONCE.test(nonce)) throw new Error("このメッセージは秘書のチャットの送信ではないので、送れません");
+    const r = write(nonce);
+    reply({ type: "chatAck", nonce, id: r.id });
+    try {
+      r.deliver();
+    } catch (e) {
+      log(`[机] 秘書へ届けられなかった: ${(e as Error).message}`);
+    }
+  } catch (e) {
+    reply({ type: "chatAck", nonce, error: (e as Error).message });
+  }
+}
+
 // 1 通の処理で何が起きても、プロセスを落とさない。投げたものは、画面に toast で返す（読み取り専用の間の保存の断りなど。画面は「できなかった」と知る）
 // cmd は「既定のアプリで開く」命令の組み立て（os のもの。web は os を読まないので、http.ts が組み立てる側から受け取って渡す）
 export function onClientMessage(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
@@ -109,23 +125,13 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
       reply({ type: "usageDetail", ...d, weightNote: weightNoteOf(runtimes, driverOf), quotaNote: quotaNoteOf(canReportQuota()) });
       break;
     }
-    case "chatSend": {
-      // ユーザーがチャットに書いた。結果は nonce 付きの chatAck で返す（失敗は error。秘書に知らせない）。ack を返してから秘書に届ける
-      const nonce = msg.nonce as string;
-      try {
-        if (typeof nonce !== "string" || !CHAT_NONCE.test(nonce)) throw new Error("このメッセージは秘書のチャットの送信ではないので、送れません");
-        const r = actions.chatSend({ nonce, text: msg.text, images: msg.images, todo: msg.todo, replyTo: msg.replyTo });
-        reply({ type: "chatAck", nonce, id: r.id });
-        try {
-          r.deliver();
-        } catch (e) {
-          log(`[机] 秘書へ届けられなかった: ${(e as Error).message}`);
-        }
-      } catch (e) {
-        reply({ type: "chatAck", nonce, error: (e as Error).message });
-      }
+    // ユーザーがチャットに書いた・回答欄を送った
+    case "chatSend":
+      sendToSecretary(reply, msg.nonce, (nonce) => actions.chatSend({ nonce, text: msg.text, images: msg.images, todo: msg.todo, replyTo: msg.replyTo }));
       break;
-    }
+    case "answerSend":
+      sendToSecretary(reply, msg.nonce, (nonce) => actions.answerSend({ nonce, id: msg.id, rev: msg.rev, values: msg.values }));
+      break;
     case "chatRange":
       // 古いほうへ ひと窓分（before の前の新しい limit 件。before なしなら最新から）
       reply({ type: "chat", ...desk.chatWindow(msg.before, msg.limit) });

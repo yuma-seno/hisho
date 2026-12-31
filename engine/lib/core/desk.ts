@@ -14,6 +14,7 @@ import { markOf } from "./desk-types.ts";
 import { nodesFromOld, readNodes } from "./desk-migrate.ts";
 import { editNodes, type EditOp, type EditResult } from "./node-edit.ts";
 import type { Answer, Node } from "./node-types.ts";
+import { readAnswer } from "./answer.ts";
 import { backupSuffix, classify } from "./form.ts";
 import * as view from "./desk-view.ts";
 import { searchChat } from "./chat-search.ts";
@@ -66,7 +67,7 @@ export class Desk {
 
   constructor(
     private store: DeskStore,
-    private onChange: (what: { todo?: boolean; chat?: string }) => void,
+    private onChange: (what: { todo?: boolean; chat?: string; yours?: Node[] }) => void, // yours は、保存した変更のうち通知するノード
     private log: (s: string) => void = () => {},
   ) {
     this.load();
@@ -276,8 +277,13 @@ export class Desk {
     }
     this.saveNodes(r.nodes);
     this.nodes = r.nodes;
-    this.onChange({ todo: true });
+    this.onChange({ todo: true, ...(r.yours.length ? { yours: r.yours.map((id) => this.get(id)!) } : {}) });
     return r;
+  }
+
+  // 画面の回答欄の中身を、チャットに書ける形にする（断るものは投げる）
+  readAnswer(a: { id: string; rev: number; values: unknown }) {
+    return readAnswer(this.nodes, this.answers(), a);
   }
 
   // ID を確かめる（付け先）。文の頭は「TODO がない」（画面の NO_TODO_RE が見る）
@@ -342,7 +348,7 @@ export class Desk {
   // 秘書は todos を必ず渡す（1 メッセージ 1 議題。付けない問答は []）。ユーザーは省けば付け先なし（TODO の詳細の欄から送るときだけ付く）。同じ nonce がすでにあれば足さずに、そのメッセージを返す（dup）
   // quoteTodo：TODO の詳細の欄から送ったユーザーのメッセージの送り元（t）。付け先（todos）にも同じものを入れる（付け先は、あとで chat_tag で変わっても、quoteTodo は変わらない）
   // suggestions：秘書のメッセージに付く返信の案（0〜3 件）。空なら欄を作らない
-  chatPost(by: By, a: { text: string; todos?: string[]; urgent?: boolean; nonce?: string; replyTo?: string; quoteTodo?: string; suggestions?: string[] }): { message: Message; dup: boolean } {
+  chatPost(by: By, a: { text: string; todos?: string[]; urgent?: boolean; nonce?: string; replyTo?: string; quoteTodo?: string; suggestions?: string[]; answer?: Message["answer"] }): { message: Message; dup: boolean } {
     this.writable();
     filled(a.text, "メッセージの文（text）");
     if (a.nonce !== undefined && (typeof a.nonce !== "string" || !a.nonce)) throw new Error("nonce は文字で渡す");
@@ -351,12 +357,13 @@ export class Desk {
     if (a.todos === undefined && by === "secretary") throw new Error("付け先（todos）がない（その話のノードの ID を付ける。付け先の無い話・その場で済む問答は todos: []）");
     if (a.replyTo !== undefined && by !== "user") throw new Error("引用（replyTo）できるのは、ユーザーのメッセージだけ");
     if (a.quoteTodo !== undefined && by !== "user") throw new Error("quoteTodo を付けられるのは、ユーザーのメッセージだけ");
+    if (a.answer !== undefined && by !== "user") throw new Error("回答（answer）を付けられるのは、ユーザーのメッセージだけ");
     const suggestions = this.checkSuggestions(a.suggestions, by);
     const tags = a.quoteTodo === undefined ? a.todos : [...new Set([a.quoteTodo, ...(a.todos ?? [])])]; // 送り元の TODO は、付け先にも入れる
     const r = this.checkReply(a.replyTo, tags);
     const todos = r.todos ?? [];
     // 番号は追記の前に進める：追記が途中で失敗しても（切れた行が残ることがある）、次のメッセージが同じ番号にならないように
-    const m: Message = { id: `m${++this.msgSeq}`, ts: now(), by, text: a.text, todos, ...(suggestions.length ? { suggestions } : {}), ...(a.quoteTodo !== undefined ? { quoteTodo: a.quoteTodo } : {}), ...(a.urgent ? { urgent: true } : {}), ...(a.nonce ? { nonce: a.nonce } : {}), ...(r.replyTo ? { replyTo: r.replyTo } : {}) };
+    const m: Message = { id: `m${++this.msgSeq}`, ts: now(), by, text: a.text, todos, ...(suggestions.length ? { suggestions } : {}), ...(a.quoteTodo !== undefined ? { quoteTodo: a.quoteTodo } : {}), ...(a.answer ? { answer: a.answer } : {}), ...(a.urgent ? { urgent: true } : {}), ...(a.nonce ? { nonce: a.nonce } : {}), ...(r.replyTo ? { replyTo: r.replyTo } : {}) };
     this.store.appendChat({ k: "msg", ...m } satisfies ChatLine);
     this.messages.push(m);
     if (m.nonce) this.nonces.add(m.nonce);

@@ -1,11 +1,17 @@
 // 画面の回答欄の受付（#567）：回答は answer を持つユーザーのチャット 1 件になり、ノードは変わらない。
 // 画面からの 1 通（web/ws.ts の answerSend）の受け・断りと、秘書に届く文（app/user-actions.ts）
 import "./preload.ts";
-import { describe, expect, test } from "bun:test";
+import { mkdirSync } from "node:fs";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { desk } from "../lib/app/desk-instance.ts";
+import { ROOT } from "../lib/app/paths.ts";
+import { deskDirOf } from "../lib/core/desk-place.ts";
 import { userActions } from "../lib/app/user-actions.ts";
 import { onClientMessage } from "../lib/web/ws.ts";
 import { CARD, node, QUOTE, setup, WHY } from "./node-helpers.ts";
+
+// 机は全部の試験で 1 つ。分離しない bun test では、ほかの試験が秘書のフォルダを消したあとに来ることがある
+beforeAll(() => void mkdirSync(deskDirOf(ROOT), { recursive: true }));
 
 const go = (m: unknown): any[] => {
   const sent: any[] = [];
@@ -13,7 +19,7 @@ const go = (m: unknown): any[] => {
   return sent;
 };
 let seq = 0;
-const nonce = () => `answer-test-${++seq}`;
+const nonce = () => `n${++seq}`;
 const add = (o: Record<string, unknown> = {}) => desk.edit("secretary", { ops: [{ op: "add", title: "締め日を決める", kind: "decide", priority: 50, card: CARD, ...QUOTE, link: "https://example.com/mail/1", ...o }] as never, ...WHY }).added[0]!.id;
 const send = (id: string, values: unknown, o: { rev?: number; nonce?: string } = {}) => go({ type: "answerSend", nonce: o.nonce ?? nonce(), id, rev: o.rev ?? 1, values })[0];
 const answersOf = (id: string) => desk.messages.filter((m) => m.answer?.node === id);
