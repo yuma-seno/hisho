@@ -43563,6 +43563,113 @@
       ]
     },
     {
+      "path": "sessions/issue-569/archive/engineer-1.json",
+      "agent": "engineer",
+      "messages": 3,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/issue-569/archive/engineer-2.json",
+      "agent": "engineer",
+      "messages": 3,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/issue-569/archive/engineer-3.json",
+      "agent": "engineer",
+      "messages": 3,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/issue-569/archive/engineer-4.json",
+      "agent": "engineer",
+      "messages": 3,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/issue-569/engineer.json",
+      "agent": "engineer",
+      "messages": 70,
+      "calls": 34,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "japanese"
+      ],
+      "reported": false,
+      "tools": {
+        "load_skill": 1,
+        "read": 3,
+        "bash": 25,
+        "write": 1,
+        "get_issue_family": 1,
+        "get_issue": 1,
+        "commit_and_push": 1,
+        "create_pr": 1
+      },
+      "acts": {
+        "other": 20,
+        "edit": 5
+      },
+      "runs": [
+        {
+          "started": "2026-12-31T12:02:46Z",
+          "ended": "2026-12-31T12:13:16Z",
+          "seconds": 630,
+          "ended_because": "completed",
+          "messages": 70,
+          "compactions": 4,
+          "iterations": 74,
+          "server_calls": {
+            "files": {
+              "grep": 2,
+              "read": 24,
+              "write": 1
+            },
+            "github": {
+              "commit_and_push": 1,
+              "create_pr": 1,
+              "get_issue": 2,
+              "get_issue_comments": 5,
+              "get_issue_family": 1
+            },
+            "shell": {
+              "bash": 65
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
       "path": "sessions/issue-61/atomaton.json",
       "agent": "atomaton",
       "messages": 38,
