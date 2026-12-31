@@ -42,11 +42,12 @@ const CAPS = (over: Partial<RuntimeCapabilities> = {}): RuntimeCapabilities => (
   ...over,
 });
 
+// 登録は同じプロセスのほかの試験に残る（外す口が無い）。preflight を ng にして、入っている実行体を数える側に拾わせない
 const fake = (id: string, capabilities: RuntimeCapabilities): RuntimeDriver => ({
   id,
   label: id,
   capabilities,
-  preflight: () => ({ ok: true }),
+  preflight: () => ({ ok: false, message: "試験の偽物" }),
   checkDef: () => null,
   hasConversation: () => false,
   confirmDelivered: () => new Set<string>(),
