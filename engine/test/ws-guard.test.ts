@@ -23,7 +23,8 @@ const go = (m: unknown) => {
   return f.sent;
 };
 const W = { summary: "要約", detail: "詳細" };
-const todo = () => desk.add("secretary", { title: "ws 試験", priority: 50, quote: "元の言葉", link: "https://example.com/x", ...W }).todo;
+// 人の葉を 1 つ足す（付け先にできる。ID を返す）
+const todo = () => ({ id: desk.edit("secretary", { ops: [{ op: "add", ref: "@x", title: "ws 試験", kind: "hand", priority: 50, quote: "元の言葉", link: "https://example.com/x" }] as never, ...W }).added[0].id });
 
 afterEach(() => {
   desk.readOnly = undefined;
@@ -126,28 +127,20 @@ describe("画面からの頼みが投げても落ちない", () => {
     expect(go({ type: "chatRange" })[0]).toMatchObject({ type: "chat" }); // そのあとの頼みは普通に返る
   });
 
-  test("refLookup：画面が持たない作業を番号で引いて、refs で返す。ない番号は null。ids が配列でなくても落ちない", () => {
-    const wk = desk.taskAdd({ priority: 50, title: "引かれる作業" });
-    const sent = go({ type: "refLookup", ids: [wk.id, "s99999", "t99999"] });
+  test("refLookup：画面が持たないノードを番号で引いて、refs の nodes で返す。ない番号は null。ids が配列でなくても落ちない", () => {
+    const id = todo().id;
+    const sent = go({ type: "refLookup", ids: [id, "n99999", "s99999"] });
     expect(sent).toHaveLength(1);
     expect(sent[0].type).toBe("refs");
-    expect(sent[0].works[wk.id]).toMatchObject({ id: wk.id, title: "引かれる作業" });
-    expect(sent[0].works.s99999).toBeNull();
-    expect(sent[0].works.t99999).toBeNull();
-    expect(sent[0].todos.t99999).toBeNull(); // 作業にも TODO にもない番号は、どちらも null
-    const old = todo();
-    desk.get(old.id)!.doneAt = "2026-01-01T00:00:00.000Z"; // 7 日より前に済んだ TODO
-    const t = go({ type: "refLookup", ids: [old.id] })[0];
-    expect(t.todos[old.id]).toMatchObject({ id: old.id, title: "ws 試験" });
-    expect(t.works[old.id]).toBeNull();
-    expect(go({ type: "refLookup", ids: "s1" })[0]).toEqual({ type: "refs", works: {}, todos: {} });
+    expect(sent[0].nodes[id]).toMatchObject({ id, title: "ws 試験" });
+    expect(sent[0].nodes.n99999).toBeNull();
+    expect(sent[0].nodes.s99999).toBeNull(); // ない番号は null（画面が待ち続けないように）
+    expect(go({ type: "refLookup", ids: "s1" })[0]).toEqual({ type: "refs", nodes: {} });
     // 形の違う番号にも答える（画面が「読み込み中」のまま待たないように）。上限は画面と共有する REF_LOOKUP_MAX
     const odd = go({ type: "refLookup", ids: ["abc", "S3", "t1000000000000000000000"] })[0];
-    expect(odd.works).toEqual({ abc: null, S3: null, t1000000000000000000000: null });
-    expect(odd.todos).toEqual({ abc: null, S3: null, t1000000000000000000000: null });
+    expect(odd.nodes).toEqual({ abc: null, S3: null, t1000000000000000000000: null });
     const ids = Array.from({ length: REF_LOOKUP_MAX + 10 }, (_, i) => `t${900000 + i}`);
-    expect(Object.keys(go({ type: "refLookup", ids })[0].works)).toHaveLength(REF_LOOKUP_MAX);
-    expect(Object.keys(go({ type: "refLookup", ids })[0].todos)).toHaveLength(REF_LOOKUP_MAX);
+    expect(Object.keys(go({ type: "refLookup", ids })[0].nodes)).toHaveLength(REF_LOOKUP_MAX);
   });
 
   test("toast を返すところで投げても（切れた接続など）、落ちない", () => {

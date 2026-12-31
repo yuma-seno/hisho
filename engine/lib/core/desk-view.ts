@@ -1,6 +1,6 @@
 // 机の見せ方：秘書が読む文（node_list・node_read・chat_read・ticket_*）と、画面に渡す形（snapshot ほか）。状態は持たず、机（desk.ts）の状態を受け取って文や形にするだけ
 import { model, YOU } from "../../public/js/flow-logic.js";
-import { keepDone, markOf, type By, type Change, type Mark, type Message, type Ticket } from "./desk-types.ts";
+import { isDue, keepDone, markOf, type By, type Change, type Mark, type Message, type Ticket } from "./desk-types.ts";
 import { sanitizeDesc } from "./desc-html.ts";
 import type { Answer, Node } from "./node-types.ts";
 
@@ -22,6 +22,7 @@ export type DeskSnapshot = {
   nodes: NodeSummary[];
   todoChat: Record<string, { count: number; last: string }>; // 付け先ごとの関連メッセージ数・最後の m ID
   mark: Record<string, Mark>; // 開いているノードごとの印（付いたチャットの書き込みだけで決まる）
+  badDue: string[]; // 期限として読めない値（画面はこれだけで読めるかを決める。util.js）
   chatLast: string; // 最後のメッセージの ID（"m12"。1 通もなければ ""）。画面が、文中の m の ID に実際のメッセージがあるかを見るのに使う
   chatRead: string; // 既読の位置（そのメッセージまで読んだ。全端末で 1 つ）。それより新しいメッセージが未読
   chatUnread: number; // チャットの未読の数（既読の位置より新しい、ノードに付いていない秘書の書き込み。付いたものは印で見えるので数えない）
@@ -284,5 +285,6 @@ export function snapshot(d: DeskState): DeskSnapshot {
   // ユーザー自身の書き込みは読むものではないので数えない
   const readN = mNum(d.chatRead);
   const chatUnread = d.messages.filter((m) => m.by === "secretary" && !m.todos.length && mNum(m.id) > readN).length;
-  return { nodes, todoChat, mark, chatLast: d.messages.at(-1)?.id ?? "", chatRead: d.chatRead, chatUnread, ...(d.readOnly ? { readOnly: d.readOnly } : {}) };
+  const badDue = [...new Set(nodes.filter((x) => x.due !== undefined && x.due !== null && !isDue(x.due)).map((x) => String(x.due)))];
+  return { nodes, todoChat, mark, badDue, chatLast: d.messages.at(-1)?.id ?? "", chatRead: d.chatRead, chatUnread, ...(d.readOnly ? { readOnly: d.readOnly } : {}) };
 }

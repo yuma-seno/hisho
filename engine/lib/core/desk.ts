@@ -146,6 +146,7 @@ export class Desk {
     const moved = !!old && !this.noWrites() && this.saveMigrated(from, old.done);
     this.loadChat();
     this.loadChatRead();
+    this.store.loadChanges(""); // 記録は使うときに読むが、書き足す先が読めないなら起動のときから読み取り専用にする（中身は拾わない）
     for (const tk of this.store.loadTickets(!this.noWrites())) this.tickets.set(tk.id, tk);
     if (moved) this.note(this.migratedNote(from, old!.done));
     this.readOnlyIfUnread();
