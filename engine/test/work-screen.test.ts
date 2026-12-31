@@ -1,7 +1,8 @@
 // 「仕事」画面を実データにつなぐ（#568）。画面に渡る値（snapshot・変化の一覧）と、画面の操作が秘書に届く文、
 // 行き先の読み替え、判断材料の描画を、呼ぶ側と同じ入口で確かめる
 import "./preload.ts";
-import { mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "bun:test";
 import { desk } from "../lib/app/desk-instance.ts";
 import { ROOT } from "../lib/app/paths.ts";
@@ -45,6 +46,27 @@ describe("画面に渡すノードと回答", () => {
       ],
     });
     expect(screenStates(snapshot(d.desk))("n1")).toBe("you");
+  });
+});
+
+describe("前の版の番号（oldTodo）", () => {
+  const old = { id: "c1", ts: AT, by: "user", action: "add", todo: "t190", title: "移した作業", summary: "足した", detail: "" };
+  const moved = () => {
+    const d = setup({ nodes: [node("s3", { kind: "ai", oldTodo: "t190" })] });
+    appendFileSync(join(d.dir, "changes.jsonl"), `${JSON.stringify(old)}\n`);
+    d.desk.edit("secretary", { ops: [{ op: "set", id: "s3", priority: 70 }] as never, summary: WHY.summary, detail: WHY.detail });
+    return d.desk;
+  };
+
+  test("古い番号で詳細を取ると、今のノードが返る", () => {
+    const r = moved().todoDetailMsg("t190");
+    expect(r.id).toBe("t190");
+    expect(r.node?.id).toBe("s3");
+  });
+
+  test("ノードで絞った変化に、古い番号の頃の記録が今の番号で入る", () => {
+    const desk = moved();
+    for (const asked of ["s3", "t190"]) expect(desk.changesPage(asked).items.map((c) => [c.todo, c.action])).toEqual([["s3", "update"], ["s3", "add"]]);
   });
 });
 

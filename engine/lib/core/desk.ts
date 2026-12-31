@@ -447,7 +447,7 @@ export class Desk {
   }
   // 画面の変化の一覧（node で絞る）
   changesPage(node?: string, before?: string) {
-    return view.changesPage(this.store.loadChanges(node), before);
+    return view.changesPage(this.store.loadChanges(), this.nodes, node, before);
   }
   todoDetailMsg(id: string) {
     return view.todoDetailMsg(this, id);

@@ -164,7 +164,13 @@ function related() {
   return new Set([...M.leavesOf(M.byId.get(selected)).map((l) => l.id), ...M.before(selected), ...M.after(selected)]);
 }
 
-const side = () => renderSide(dom.side, M, selected, () => draw());
+const side = () => renderSide(dom.side, M, selected, () => draw(), moved);
+// 前の版の番号（t190）で開いた：今の番号のノードに移る
+function moved(from, to) {
+  if (tab !== "changes" && route.focus === from) return ui.go(canonical({ view: "flow", tab, focus: to }), true);
+  selected = to;
+  draw();
+}
 
 async function draw(anchor = null) {
   if (!dom) return;

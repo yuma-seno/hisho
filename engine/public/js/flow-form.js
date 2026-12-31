@@ -79,6 +79,8 @@ export function missing(fields, values) {
 const FIELD_TYPES = ["radio", "checks", "check", "select", "text", "textarea"];
 const WITH_OPTIONS = ["radio", "checks", "select"];
 const WITH_TEXT = ["radio", "checks"];
+// key は画面の属性と CSS の選択子にそのまま入る。「.」は自由入力の答えの名前の区切り
+const KEY = /^[\p{L}\p{M}\p{N}_-]+$/u;
 
 // カードの fields の誤り（どのノードかは呼ぶ側が付ける）
 export function fieldErrors(card) {
@@ -86,7 +88,7 @@ export function fieldErrors(card) {
   const earlier = card.options?.length ? [choiceField(card)] : [];
   for (const f of card.fields ?? []) {
     const bad = (text) => errors.push(`欄 ${f.key}：${text}`);
-    if (!f.key || f.key === CHOICE || f.key === NOTE.key || f.key.includes(".")) bad(`key に使えない名前です（空・${CHOICE}・${NOTE.key}・「.」入り）`);
+    if (!KEY.test(f.key ?? "") || f.key === CHOICE || f.key === NOTE.key) bad(`key に使えない名前です（空・${CHOICE}・${NOTE.key}・字と数字と「_」「-」以外の入ったもの）`);
     if (earlier.some((e) => e.key === f.key)) bad("key が重なっています");
     if (!FIELD_TYPES.includes(f.type)) bad(`type が不明です（${f.type}）`);
     if (!f.label?.trim()) bad("label がありません");

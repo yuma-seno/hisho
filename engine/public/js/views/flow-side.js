@@ -22,6 +22,7 @@ let id = null; // 出しているノード
 let M = null;
 let el = null; // 右の欄
 let redraw = () => {};
+let moved = () => {}; // 聞いた番号が今と違ったときの移り先
 const details = new Map(); // id → todoDetail
 let asked = null; // 詳細を頼んだノード（机が変わったら頼み直す）
 const answers = new Map(); // id → 回答欄の値
@@ -40,7 +41,9 @@ bindTodo({ restore: (node, text, images) => comp.stash(`node.${node}`, text, ima
 
 on("todoDetail", (m) => {
   details.set(m.id, m);
-  if (m.id === id) redraw();
+  if (m.id !== id) return;
+  if (m.node && m.node.id !== m.id) moved(m.id, m.node.id);
+  else redraw();
 });
 on("chatAck", (m) => {
   const node = sending.get(m.nonce);
@@ -216,8 +219,8 @@ function renderInfo(v, parts) {
 }
 
 // 右の欄を描く。show：出すノードの id（なければ欄を隠す）
-export function renderSide(box, model, show, again) {
-  [el, M, id, redraw] = [box, model, show, again];
+export function renderSide(box, model, show, again, renamed) {
+  [el, M, id, redraw, moved] = [box, model, show, again, renamed];
   el.hidden = !id;
   if (!id) return void (el._shape = null);
   if (asked !== id) send({ type: "todoOpen", id: (asked = id) });

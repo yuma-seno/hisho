@@ -258,13 +258,15 @@ const taggedOf = (d: DeskState, id: string) => d.messages.filter((m) => m.todos.
 
 // 画面の todoDetail メッセージ：ノード（カード込み。HTML の材料は無害化する）と、付いたメッセージ。
 // path（外側からの題名）と parent（中にノードがある）は、snapshot にない古いノードを開くときに要る
-export function todoDetailMsg(d: DeskState, id: string) {
-  const x = d.nodes.find((n) => n.id === id);
+export function todoDetailMsg(d: DeskState, ref: string) {
+  // 前の版の番号（oldTodo）でも引ける。返事の id は聞かれた番号のまま（node.id が今の番号）
+  const x = d.nodes.find((n) => n.id === ref) ?? d.nodes.find((n) => n.oldTodo === ref);
+  const id = x?.id ?? ref;
   const materials = x?.card?.materials?.map((m) => (m.type === "html" ? { ...m, html: sanitizeDesc(m.html) } : m));
   const node = x && materials ? { ...x, card: { ...x.card, materials } } : (x ?? null);
   const M = x && modelOf(d);
   const path = M ? M.ancestors(id).reverse().map((a: string) => M.byId.get(a).title) : [];
-  return { id, node, path, parent: !!M && M.kids.get(id).length > 0, messages: taggedOf(d, id), mark: x && !x.doneAt ? markOf(taggedOf(d, id)) : null };
+  return { id: ref, node, path, parent: !!M && M.kids.get(id).length > 0, messages: taggedOf(d, id), mark: x && !x.doneAt ? markOf(taggedOf(d, id)) : null };
 }
 
 // 画面に渡すノード：開いた葉があるか、済んでから日が浅いものがある一番上の中身全部（tops）と、
@@ -284,9 +286,15 @@ function shownNodes(d: DeskState): { tops: string[]; nodes: NodeSummary[] } {
 export const CHANGES_PAGE = 50;
 
 // 変化の一覧：新しい順に一定の件数。before（前の返事の最後の記録の ID）より古いものが続き。
-// 前の版の記録のうち、秘書の作業の控え（agent）と、ユーザーの発言の写し（mirror）は出さない
-export function changesPage(all: Change[], before?: string) {
-  const list = all.filter((c) => !c.mirror && c.audience !== "agent").reverse();
+// 前の版の記録のうち、秘書の作業の控え（agent）と、ユーザーの発言の写し（mirror）は出さない。
+// 前の版の番号（oldTodo）の記録は、今の番号にして返す（押すと今のノードが開き、絞り込みにも入る）
+export function changesPage(all: Change[], nodes: Node[], node?: string, before?: string) {
+  const moved = new Map(nodes.flatMap((x): [string, string][] => (x.oldTodo ? [[x.oldTodo, x.id]] : [])));
+  const now = (id: string) => moved.get(id) ?? id;
+  const list = all
+    .filter((c) => !c.mirror && c.audience !== "agent" && (!node || now(c.todo) === now(node)))
+    .map((c) => ({ ...c, todo: now(c.todo) }))
+    .reverse();
   const from = before ? list.findIndex((c) => c.id === before) + 1 : 0;
   const items = list.slice(from, from + CHANGES_PAGE).map(({ id, ts, by, action, todo, title, summary, detail }) => ({ id, ts, by, action, todo, title, summary, detail }));
   return { items, hasMore: from + items.length < list.length };

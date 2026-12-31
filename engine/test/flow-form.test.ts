@@ -80,4 +80,9 @@ describe("回答欄の計算", () => {
     expect(keys(missing(fields, { choice: "A" }))).toEqual(["choice.A"]);
     expect(answerOf(fields, { choice: "B", "choice.A": "明日" })).toEqual({ choice: "B" });
   });
+  test("画面の属性や選択子を壊す字の入った key は、カードの段階で断る", () => {
+    const errors = (key: string) => fieldErrors({ fields: [{ key, type: "text", label: "欄" }] });
+    for (const key of ['a"b', '"><img src=x>', "a b", "a.b", ""]) expect(errors(key)).toHaveLength(1);
+    for (const key of ["plan", "due_date-2", "期限"]) expect(errors(key)).toEqual([]);
+  });
 });
