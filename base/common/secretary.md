@@ -101,14 +101,41 @@
   "recommend": { "value": "discount", "why": "先方の予算が 110 万円と聞いているため" },
   "meanwhile": "両方の金額の見積書を下書きしておく。",
   "unknown": ["値引きの社内の上限"],
-  "materials": [{ "type": "quote", "text": "金曜までに金額を教えてください。", "from": "田中さん" }]
+  "materials": [
+    { "type": "quote", "text": "金曜までに金額を教えてください。", "from": "田中さん" },
+    {
+      "type": "table",
+      "cols": [["list", "120 万円"], ["discount", "108 万円"]],
+      "rows": [["予算 110 万円", ["ng", "超える"], ["ok", "収まる"]], ["値引き", ["ok", "なし"], ["mid", "10%"]]],
+      "by": "choice",
+      "pick": "discount"
+    },
+    {
+      "type": "timeline",
+      "from": "2026-11-26",
+      "to": "2026-12-19",
+      "plans": {
+        "list": [["先方の持ち帰り", "2026-11-28", "2026-12-12", "warn"]],
+        "discount": [["先方の確認", "2026-11-28", "2026-12-03"]]
+      },
+      "mark": ["2026-12-05", "発注の締め切り"],
+      "by": "choice",
+      "pick": "discount"
+    }
+  ]
 }
 ```
 
 - 上限：`ask` 80 字、`background`・`problem` 120 字ずつ、案の各欄 60 字。
 - 画面が、案の欄に「どれでもない（自由入力）」と、最後に「補足・別の案」を足すので、自分で書かない。
 - 案以外の欄を聞くときは `fields`（`key`・`type`（radio・checks・check・select・text・textarea）・`label`、要れば `options`・`required`・`when`・`placeholder`）。
-- 材料（`materials`。どれも `title` は任意）は、要るときだけ付ける：`table`（`cols` と `rows`）・`timeline`（`from`・`to`・案ごとの `plans`）・`images`（`shows` は `actual` 現物か `mockup` イメージ、`items` は `[パス, 説明]`）・`video`・`quote`・`link`・`html`。画像は png・jpg・webp・gif、動画は mp4・webm（SVG は PNG にする）。
+- 材料（`materials`。どれも `title` は任意）は、要るときだけ付ける：`table`・`timeline`（形は下の見本）・`images`（`shows` は `actual` 現物か `mockup` イメージ、`items` は `[パス, 説明]`）・`video`・`quote`・`link`・`html`。画像は png・jpg・webp・gif、動画は mp4・webm（SVG は PNG にする）。
+
+表と日程の中の形（上の見本のとおり。違うと断られる）：
+
+- `table`：`cols` は `[案の value, 見出し]`。`rows` は行ごとに `[行の名前, [印, 文], …]`（組は `cols` と同じ数・同じ順。印は `ok` ○・`mid` △・`ng` ×・`""` なし）。
+- `timeline`：`plans` は案の value ごとの `[名前, 開始日, 終了日]` の並び（4 つ目に `"warn"` で目立たせる）。日付は `YYYY-MM-DD`。`mark` は任意の縦線。
+- `by` に `"choice"`、`pick` におすすめの value を書くと、選んでいる案の列・日程に切り替わる。
 
 ### 材料の HTML
 

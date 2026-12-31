@@ -135,6 +135,9 @@ describe("図の検査", () => {
   });
 });
 
+const table = { type: "table", cols: [["a", "案A"], ["b", "案B"]], rows: [["費用", ["ok", "10 万円"], ["", "20 万円"]]], by: "choice", pick: "a" };
+const timeline = { type: "timeline", from: "2026-12-01", to: "2026-12-31", plans: { a: [["開発", "2026-12-01", "2026-12-10"], ["確認", "2026-12-10", "2026-12-20", "warn"]] }, mark: ["2026-12-25", "納期"] };
+
 describe("カードの検査", () => {
   const check = (o: Record<string, any>) => [decide("x", { card: card(o) })];
 
@@ -198,8 +201,8 @@ describe("カードの検査", () => {
   });
   test("材料は 7 種で、画像と動画には現物かイメージかが必須", () => {
     const materials = [
-      { type: "table", cols: [], rows: [] },
-      { type: "timeline", from: "2026-12-01", to: "2026-12-31", plans: {} },
+      table,
+      timeline,
       { type: "images", shows: "actual", items: [["a.png", "画面"]] },
       { type: "video", shows: "mockup", src: "a.mp4" },
       { type: "quote", text: "引用" },
@@ -212,6 +215,39 @@ describe("カードの検査", () => {
       expectError(check({ materials: [{ ...m, shows: undefined }] }), "x", "shows");
     }
     expectError(check({ materials: [{ type: "audio" }] }), "x", "audio");
+  });
+  // 画面が描けない形は、材料より後ろの回答欄まで出なくなる
+  test("表の中の形が違えば断る", () => {
+    const bad: [string, Record<string, any>][] = [
+      ["cols", { cols: [] }],
+      ["cols", { cols: ["案A", "案B"] }],
+      ["cols", { cols: { a: "案A" } }],
+      ["rows", { rows: [] }],
+      ["rows", { rows: [{ name: "費用", a: "10 万円" }] }],
+      ["rows", { rows: [["費用", "10 万円", "20 万円"]] }],
+      ["rows", { rows: [["費用", ["ok", "10 万円"]]] }], // 列より少ない
+      ["rows", { rows: [["費用", ["good", "10 万円"], ["", "20 万円"]]] }],
+      ["rows", { rows: [["費用", ["ok", 10], ["", "20 万円"]]] }],
+    ];
+    for (const [key, o] of bad) expectError(check({ materials: [{ ...table, ...o }] }), "x", `table の ${key}`);
+  });
+  test("日程の中の形が違えば断る", () => {
+    const bar = ["開発", "2026-12-01", "2026-12-10"];
+    const bad: [string, Record<string, any>][] = [
+      ["from", { from: "12/1" }],
+      ["to", { to: 20261231 }],
+      ["to", { to: "2026-12-01" }], // from より後でない
+      ["plans", { plans: {} }],
+      ["plans", { plans: [[bar]] }],
+      ["plans", { plans: { a: { 開発: bar } } }],
+      ["plans", { plans: { a: [{ name: "開発" }] } }],
+      ["plans", { plans: { a: [["開発", "2026-12-01"]] } }],
+      ["plans", { plans: { a: [["開発", "2026-12-01", "12/10"]] } }],
+      ["plans", { plans: { a: [[...bar, "red"]] } }],
+      ["mark", { mark: "2026-12-25" }],
+      ["mark", { mark: ["納期", "2026-12-25"] }],
+    ];
+    for (const [key, o] of bad) expectError(check({ materials: [{ ...timeline, ...o }] }), "x", `timeline の ${key}`);
   });
 });
 
