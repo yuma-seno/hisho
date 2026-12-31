@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T07:45:06.824Z",
+  "generatedAt": "2026-12-31T07:50:13.081Z",
   "fullReadAt": "2026-12-31T07:33:44.195Z",
   "runNumber": "1187",
   "truncated": [],
@@ -100,14 +100,36 @@
         "login": "yuma-seno",
         "at": "2026-12-31T07:38:31Z"
       },
-      "agent": "atomaton",
+      "agent": "architect",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-31T07:43:53Z",
+      "updatedAt": "2026-12-31T07:49:51Z",
+      "prs": []
+    },
+    {
+      "number": 563,
+      "title": "agent-harness のアイデアを、#543 の仕事の図に足す（判断の問いの型・報告の形・済み方・待ち・要約のあと）",
+      "url": "https://github.com/yuma-seno/hisho/issues/563",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-31T07:48:10Z",
       "prs": []
     },
     {
