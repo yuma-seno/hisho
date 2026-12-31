@@ -12,7 +12,7 @@ const M = model(ITEMS);
 const W = 248, H = 120, HEAD = 62;
 const DEFAULT_OPEN = ["pa", "adj", "pb", "inc"];
 const open = new Set(store.get("flow.open2", DEFAULT_OPEN));
-const TOPS = ITEMS.filter((x) => !x.parent);
+const TOPS = ITEMS.filter((x) => !x.in);
 const hidden = new Set(); // 絞り込みで外した、いちばん上のノード
 const autoOpened = new Set(); // ジャンプで開いた親。次に飛ぶとき、要らなければ閉じる
 const chats = new Map(Object.entries(CHATS));
@@ -52,31 +52,33 @@ function dueEl(due) {
 const isParent = (x) => M.kids.get(x.id).length > 0;
 const OF_PARENT = { you: "あなたの番あり", ai: "AI作業中", wait: "待ち", later: "これから", done: "済" };
 const stateLabel = (x) => {
-  const s = M.state(x);
+  const s = M.screen(x);
   if (isParent(x)) return OF_PARENT[s];
   if (s === "done") return "済";
-  if (x.type === "ai") return s === "ai" ? "AI作業中" : "AI · これから";
-  if (x.type === "ext") return s === "wait" ? "待ち" : "待ち · これから";
-  return s === "you" ? `あなた · ${YOU[x.type]}` : `${YOU[x.type]} · これから`;
+  if (x.kind === "ai") return s === "ai" ? "AI作業中" : "AI · これから";
+  if (x.kind === "wait") return s === "wait" ? "待ち" : "待ち · これから";
+  if (s === "ai") return "AI作業中"; // 問いの準備中・回答済み
+  if (!x.kind) return "これから";
+  return s === "you" ? `あなた · ${YOU[x.kind]}` : `${YOU[x.kind]} · これから`;
 };
 const who = (x) => {
   if (!x.who) return "";
-  if (x.type === "ext") return `<span class="fl-ext">${esc(x.who)}</span>`;
+  if (x.kind === "wait") return `<span class="fl-ext">${esc(x.who)}</span>`;
   return `${avatar(x.who === "秘書" ? SECRETARY : x.who, x.who, "xs")}<span>${esc(x.who)}</span>`;
 };
 const node = (el) => el?.outerHTML ?? "";
 
 // 箱の 1 行の説明
 function line2(x) {
-  const s = M.state(x);
-  if (s === "done") return esc(x.done ?? "すべて済んだ");
+  const s = M.screen(x);
+  if (s === "done") return esc(x.doneNote ?? "すべて済んだ");
   if (s === "later") {
     const rest = M.directBefore(x).filter((i) => !M.isDone(i)).map((i) => M.byId.get(i).title);
     return rest.length ? `「${esc(rest[0])}」${rest.length > 1 ? ` ほか ${rest.length - 1} 件` : ""}のあと` : "前の仕事を待っている";
   }
   if (isParent(x)) {
     const leaves = M.leavesOf(x);
-    return `今：${esc((leaves.find((l) => M.state(l) === "you") ?? leaves.find((l) => ["ai", "wait"].includes(M.state(l)))).title)}`;
+    return `今：${esc((leaves.find((l) => M.screen(l) === "you") ?? leaves.find((l) => ["ai", "wait"].includes(M.screen(l)))).title)}`;
   }
   if (s === "wait") return x.since ? `${md(x.since)} から ${-days(x.since)} 日待ち。${esc(x.note ?? "")}` : esc(x.note ?? "返事を待っている");
   return esc(x.note ?? "");
@@ -90,7 +92,7 @@ const counts = (n) =>
 
 // どのノードの箱も同じ並び：番と期限 → 名前 → 説明 → 進み具合 → 下の行
 function boxHtml(x, isOpen) {
-  const s = M.state(x);
+  const s = M.screen(x);
   const parent = isParent(x);
   const n = M.sum(x);
   const due = s === "done" ? "" : dueEl(x.due ?? (parent ? n.due : null));
@@ -104,7 +106,7 @@ function boxHtml(x, isOpen) {
     `<div class="fl-note">${line2(x)}</div>` +
     bar +
     `<div class="fl-r4">` +
-    (parent ? `<span class="fl-counts">${counts(n)}</span><span class="fl-prog">済 ${n.done}/${n.total}</span>` : `<span class="fl-who">${x.type === "ext" ? who(x) : ""}</span>`) +
+    (parent ? `<span class="fl-counts">${counts(n)}</span><span class="fl-prog">済 ${n.done}/${n.total}</span>` : `<span class="fl-who">${x.kind === "wait" ? who(x) : ""}</span>`) +
     (s !== "done" && x.mins ? `<span class="fl-mins">約 ${x.mins} 分</span>` : "") +
     (s !== "done" ? node(weightTag(x)) + node(priorityTag(x)) : "") +
     `</div>`
@@ -223,7 +225,7 @@ async function draw(anchor = null) {
     }
     const isOpen = isParent(x) && open.has(id);
     const dim = rel && !inRel(id);
-    el.className = `fl-box s-${M.state(x)} ${isParent(x) ? "is-group" : "is-leaf"}${isOpen ? " is-open" : ""}${selected === id ? " sel" : ""}${dim ? " dim" : ""}`;
+    el.className = `fl-box s-${M.screen(x)} ${isParent(x) ? "is-group" : "is-leaf"}${isOpen ? " is-open" : ""}${selected === id ? " sel" : ""}${dim ? " dim" : ""}`;
     el.setAttribute("aria-label", x.title);
     const html = boxHtml(x, isOpen);
     if (el._html !== html) el.innerHTML = el._html = html;
@@ -270,14 +272,14 @@ async function draw(anchor = null) {
 
 const inView = (x) => !hidden.has(M.rootOf(x).id);
 const KINDS = {
-  you: ["あなたの番", (x) => M.state(x) === "you"],
-  ai: ["AI作業中", (x) => M.state(x) === "ai"],
-  wait: ["待ち", (x) => M.state(x) === "wait"],
+  you: ["あなたの番", (x) => M.screen(x) === "you"],
+  ai: ["AI作業中", (x) => M.screen(x) === "ai"],
+  wait: ["待ち", (x) => M.screen(x) === "wait"],
   soon: ["期限が 3 日以内", (x) => x.due && !M.isDone(x.id) && days(x.due) <= 3],
 };
 // 番は葉で数える（親は中の葉の番を映すだけ）。期限はどのノードでも自分のものを見る
 const matches = () => (jumpKind === "soon" ? ITEMS : M.leaves).filter((x) => inView(x) && KINDS[jumpKind][1](x));
-const queue = () => M.leaves.filter((x) => inView(x) && M.state(x) === "you").sort((a, b) => (a.due ?? "9").localeCompare(b.due ?? "9") || (b.priority ?? 0) - (a.priority ?? 0));
+const queue = () => M.leaves.filter((x) => inView(x) && M.screen(x) === "you").sort((a, b) => (a.due ?? "9").localeCompare(b.due ?? "9") || (b.priority ?? 0) - (a.priority ?? 0));
 
 function renderTools() {
   const btn = (act, label, extra = "") => `<button type="button" class="btn sm" data-act="${act}"${extra}>${label}</button>`;
@@ -302,7 +304,7 @@ const sec = (title, body) => (body ? `<h3>${title}</h3>${body}` : "");
 const list = (items) => (items ? `<ul>${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : "");
 const row = (i) => {
   const x = M.byId.get(i);
-  return `<button type="button" class="fl-row s-${M.state(x)}" data-go="${i}"><span class="fl-dot"></span><span class="fl-row-t">${esc(x.title)}<small>${line2(x)}</small></span><span class="fl-row-k">${stateLabel(x)}</span></button>`;
+  return `<button type="button" class="fl-row s-${M.screen(x)}" data-go="${i}"><span class="fl-dot"></span><span class="fl-row-t">${esc(x.title)}<small>${line2(x)}</small></span><span class="fl-row-k">${stateLabel(x)}</span></button>`;
 };
 const rows = (title, ids) => `<h3>${title}</h3>${ids.map(row).join("") || `<p class="fl-q-sub">ありません。</p>`}`;
 
@@ -313,7 +315,7 @@ function renderList() {
     q
       .map(
         (x) =>
-          `<div class="fl-q${(selected ?? q[0].id) === x.id ? " on" : ""}" data-sel="${x.id}" role="button" tabindex="0"><span class="fl-q-top"><span class="fl-kind">${YOU[x.type]}</span>${dueEl(x.due)}<span class="fl-mins">約 ${x.mins ?? "?"} 分</span></span><b>${esc(x.title)}</b>` +
+          `<div class="fl-q${(selected ?? q[0].id) === x.id ? " on" : ""}" data-sel="${x.id}" role="button" tabindex="0"><span class="fl-q-top"><span class="fl-kind">${YOU[x.kind]}</span>${dueEl(x.due)}<span class="fl-mins">約 ${x.mins ?? "?"} 分</span></span><b>${esc(x.title)}</b>` +
           (x.note ? `<span class="fl-note">${esc(x.note)}</span>` : "") +
           `<span class="fl-q-foot"><span class="fl-q-sub">${path(x).map(esc).join(" › ")}</span><button type="button" class="btn sm" data-go="${x.id}">流れで見る</button></span></div>`,
       )
@@ -333,7 +335,7 @@ function infoHtml(x) {
     (c.unknown ? `<div class="fl-unknown"><span>分かっていないこと</span>${list(c.unknown)}</div>` : "") +
     materialsHtml(c) +
     sec("資料", c.refs?.map((r) => `<button type="button" class="btn sm" data-act="demo" title="別のタブで開く">${esc(r)}${icon("ext")}</button>`).join(" "));
-  if (isParent(x) || M.state(x) !== "you") return `<div class="fl-scrolls">${material}</div>`;
+  if (isParent(x) || M.screen(x) !== "you") return `<div class="fl-scrolls">${material}</div>`;
   return (
     `<div class="fl-decide"><div class="fl-scrolls">${material}</div>` +
     `<form class="fl-form"><div class="fl-scrolls">${formHtml(formOf(x))}</div>` +
@@ -352,13 +354,13 @@ function chatHtml(x) {
 }
 
 function detailHtml(x) {
-  const s = M.state(x);
+  const s = M.screen(x);
   const count = chats.get(x.id)?.length;
   const body = { info: infoHtml, links: linksHtml, chat: chatHtml }[sideTab](x);
   return (
     `<div class="fl-side-h"><button type="button" class="icon-btn fl-x" data-act="close" title="閉じる" aria-label="閉じる">×</button><div class="fl-crumb">${M.ancestors(x.id).reverse().map((a) => esc(M.byId.get(a).title)).join(" › ")}</div><h2>${esc(x.title)}</h2>` +
     `<div class="fl-meta s-${s}"><span class="fl-kind">${stateLabel(x)}</span>${s === "done" ? "" : dueEl(x.due)}${node(weightTag(x))}${node(priorityTag(x))}` +
-    (x.who ? `<span class="fl-owner">${x.type === "ext" ? "相手" : "担当"} ${who(x)}</span>` : "") +
+    (x.who ? `<span class="fl-owner">${x.kind === "wait" ? "相手" : "担当"} ${who(x)}</span>` : "") +
     `</div><div class="fl-stabs" role="tablist">${Object.entries(SIDE_TABS).map(([k, label]) => `<button type="button" role="tab" class="fl-stab${sideTab === k ? " on" : ""}" aria-selected="${sideTab === k}" data-side="${k}">${label}${k === "chat" && count ? ` ${count}` : ""}</button>`).join("")}</div></div>` +
     `<div class="fl-side-b">${body}</div>`
   );

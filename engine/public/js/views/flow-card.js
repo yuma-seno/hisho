@@ -29,17 +29,17 @@ const MATERIAL = {
 };
 export const materialsHtml = (card) => (card.materials ?? []).map((m) => `<section><h3>${esc(m.title)}</h3>${MATERIAL[m.type](m)}</section>`).join("");
 
-const choice = (kind, f, [v, name, desc]) => `<label class="fl-opt"><input type="${kind}" name="fl-${f.key}" value="${v}"><span><b>${esc(name)}</b>${desc ? `<small>${esc(desc)}</small>` : ""}</span></label>`;
+const choice = (kind, f, { value: v, label: name, desc }) => `<label class="fl-opt"><input type="${kind}" name="fl-${f.key}" value="${v}"><span><b>${esc(name)}</b>${desc ? `<small>${esc(desc)}</small>` : ""}</span></label>`;
 const INPUT = {
   radio: (f) => f.options.map((o) => choice("radio", f, o)).join(""),
   checks: (f) => f.options.map((o) => choice("checkbox", f, o)).join(""),
-  check: (f) => choice("checkbox", f, ["yes", f.label]),
-  select: (f) => `<select name="fl-${f.key}"><option value="">選んでください</option>${f.options.map(([v, name]) => `<option value="${v}">${esc(name)}</option>`).join("")}</select>`,
+  check: (f) => choice("checkbox", f, { value: "yes", label: f.label }),
+  select: (f) => `<select name="fl-${f.key}"><option value="">選んでください</option>${f.options.map(({ value: v, label: name }) => `<option value="${v}">${esc(name)}</option>`).join("")}</select>`,
   text: (f) => `<input type="text" name="fl-${f.key}" placeholder="${esc(f.placeholder ?? "")}">`,
   textarea: (f) => `<textarea name="fl-${f.key}" rows="3" placeholder="${esc(f.placeholder ?? "")}"></textarea>`,
 };
 
-const choiceName = (f, v) => f.options?.find(([k]) => k === v)?.[1] ?? v;
+const choiceName = (f, v) => f.options?.find((o) => o.value === v)?.label ?? v;
 // 「〇〇で△△を選ぶと使えます」
 const condition = (fields, f) =>
   Object.entries(f.when ?? {})
