@@ -5,11 +5,11 @@ hisho の決まり・スキル・道具・エージェントの定義を、自�
 ## 1. 決まりの 2 層
 
 - `.hisho/`（`AGENTS.md`・`claude-code.md`）は、hisho が起動のたびに書く共通の決まりです。直しても戻ります。
-- 自分の書き足しは、`secretary/agent.md`（先頭の設定の下）に書きます。秘書の本文は、hisho の共通の本文のあとに、`secretary/agent.md` の本文がつながります。秘書が Claude Code のときは、`init` が置く `CLAUDE.md`（先頭の 2 行の取り込みの下）にも書けます。
+- 自分の書き足しは、`agents/secretary/agent.md`（先頭の設定の下）に書きます。秘書の本文は、hisho の共通の本文のあとに、`agents/secretary/agent.md` の本文がつながります。秘書が Claude Code のときは、`init` が置く `CLAUDE.md`（先頭の 2 行の取り込みの下）にも書けます。
 - `CLAUDE.md` は、秘書の実行体が `claude-code` のときだけ置かれます。Codex・Antigravity には、ワークスペース入口のファイルは今はありません。
 - 秘書の共通の本文が新しい版で変わると、定義の変更として秘書に知らせます。
 
-版のフォルダ（家の `versions/`）の中は、更新のたびに入れ替わるので、エージェントが書き換えても残りません。動きを変えたいときは、`secretary/agent.md`（Claude Code なら `CLAUDE.md` も）への書き足しか、スキルへの書き足し（次章）で足してください。何が入れ替わり、何があなたのものかは [how-it-works.md](how-it-works.md) の 4 章に図があります。
+版のフォルダ（家の `versions/`）の中は、更新のたびに入れ替わるので、エージェントが書き換えても残りません。動きを変えたいときは、`agents/secretary/agent.md`（Claude Code なら `CLAUDE.md` も）への書き足しか、スキルへの書き足し（次章）で足してください。何が入れ替わり、何があなたのものかは [how-it-works.md](how-it-works.md) の 4 章に図があります。
 
 ## 2. 組み込みスキルに書き足す
 
@@ -81,7 +81,7 @@ tools: [github-watch, render]
 
 ## 5. エージェントの定義
 
-エージェントは `agents/<名前>/agent.md` の 1 つが 1 人です（秘書は `secretary/agent.md`）。先頭の設定（`---` で囲んだ所）の主なものは次のとおりです。
+エージェントは `agents/<名前>/agent.md` の 1 つが 1 人です（秘書は `agents/secretary/agent.md`）。先頭の設定（`---` で囲んだ所）の主なものは次のとおりです。
 
 | 設定 | 働き |
 |---|---|
@@ -102,7 +102,7 @@ tools: [github-watch, render]
 - 読む先ごとの部品は、ワークスペースの `receivers/adapters/<名前>/index.ts` に自分で置けます。置き場所は `hisho init` で覚えたワークスペースだけです。同じ名前の同梱の部品があれば、ワークスペースの部品が勝ちます。`receivers/.core`（今の版へのつなぎ）はサーバーが張ります。作り方は、スキル `hisho:receivers` です。
 - 見本は 2 つです。`engine/lib/archive/adapters/github/`（GitHub の通知）と `engine/lib/archive/adapters/websocket/`（WebSocket。詳しくは見本の README）。Teams・Slack などは、自分で置きます。見るサイトの利用規約は、使う人が確かめてください。
 - 使い方・最初にやること（暗号化・サインイン・常駐）・異常の手順は、[engine/lib/archive/README.md](../engine/lib/archive/README.md) です。操作は `hisho archive <名前>`、探すのは道具 `archive_search`、読むのは `archive_read` です。
-- 保存庫の場所を変えたときは、Claude Code の秘書のひな形（`engine/template/claude-code-win32/secretary/settings.json.tmpl`）の `Read(~/AppData/Local/hisho/chat-archive/images/**)` が既定の家に固定なので、新しい場所に直してください。これは Windows の Claude Code のひな形だけの話です。
+- 保存庫の場所を変えたときは、Claude Code の秘書のひな形（`engine/template/claude-code-win32/agents/secretary/settings.json.tmpl`）の `Read(~/AppData/Local/hisho/chat-archive/images/**)` が既定の家に固定なので、新しい場所に直してください。これは Windows の Claude Code のひな形だけの話です。
 
 ## 7. Microsoft 365
 

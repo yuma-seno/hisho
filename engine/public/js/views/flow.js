@@ -10,7 +10,7 @@ import { priorityTag, weightTag } from "./turns.js";
 import { zoomImage } from "./flow-card.js";
 import { openChanges, reloadChanges, renderChanges } from "./flow-changes.js";
 import { onAnswer, refetch, renderSide, sendAnswer, setSideTab } from "./flow-side.js";
-import { checkBtn, counts, days, dueEl, isParent as parentIn, line, meter, stateLabel, who } from "./flow-words.js";
+import { checkBtn, counts, days, dueEl, isParent as parentIn, line, stateLabel, who } from "./flow-words.js";
 
 const W = 248, H = 120, HEAD = 62;
 let M = model([]); // 机が届くたびに作り直す
@@ -70,12 +70,11 @@ function boxHtml(x, isOpen) {
   const due = s === "done" ? "" : dueEl(x.due ?? (parent ? n.due : null));
   const toggle = parent ? `<button type="button" class="fl-toggle" data-toggle="${x.id}" aria-expanded="${isOpen}" title="${isOpen ? "閉じる" : "開く"}">${isOpen ? "−" : "+"}</button>` : "";
   const title = `<div class="fl-head">${toggle}<div class="fl-title">${esc(x.title)}</div></div>`;
-  if (isOpen) return `<div class="fl-top">${title}<span class="fl-counts">${counts(n)}<span class="fl-prog">済 ${n.done}/${n.total}</span></span>${meter(n)}</div>`;
+  if (isOpen) return `<div class="fl-top">${title}<span class="fl-counts">${counts(n)}<span class="fl-prog">済 ${n.done}/${n.total}</span></span></div>`;
   return (
     `<div class="fl-r1"><span class="fl-kind">${stateLabel(M, x)}</span>${due}</div>` +
     title +
     `<div class="fl-note">${esc(line(M, x))}</div>` +
-    (parent ? meter(n) : "") +
     `<div class="fl-r4">` +
     (parent ? `<span class="fl-counts">${counts(n)}</span><span class="fl-prog">済 ${n.done}/${n.total}</span>` : `<span class="fl-who">${who(x)}</span>`) +
     (s !== "done" && x.mins ? `<span class="fl-mins">約 ${x.mins} 分</span>` : "") +
