@@ -1,0 +1,656 @@
+diff --git a/engine/test/node-helpers.ts b/engine/test/node-helpers.ts
+new file mode 100644
+index 00000000..16168e33
+--- /dev/null
++++ b/engine/test/node-helpers.ts
+@@ -0,0 +1,78 @@
++// version 4（ノード）の試験の道具立て。机は一時フォルダ、送信は偽物
++import "./preload.ts";
++import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { dirname, join } from "node:path";
++import { fileDeskStore } from "../lib/adapters/files/desk-store.ts";
++import { Desk } from "../lib/core/desk.ts";
++import type { ToolContext } from "../lib/core/ports.ts";
++import { toolsFor } from "../lib/core/tools.ts";
++
++export const AT = "2026-11-01T00:00:00.000Z";
++export const WHY = { summary: "要約", detail: "詳細" };
++export const QUOTE = { quote: "経費の件を進めて", link: "https://example.com/mail/1" };
++export const CARD = {
++  background: "先週から申請が止まっている",
++  problem: "締め日を決めないと通知が出せない",
++  ask: "締め日を何日にするか",
++  options: [
++    { value: "a", label: "25日", outcome: "今月から適用", good: "早い", risk: "周知が短い" },
++    { value: "b", label: "末日", outcome: "来月から適用", good: "周知できる", risk: "遅い" },
++  ],
++  recommend: { value: "a", why: "今月に間に合う" },
++  meanwhile: "通知文の下書きを作る",
++  unknown: [],
++};
++
++// ノード 1 件（保存の形）
++export const node = (id: string, o: Record<string, unknown> = {}) => ({ id, title: `題${id}`, after: [] as string[], priority: 50, askRev: 1, createdAt: AT, updatedAt: AT, ...o });
++
++export const newDir = () => mkdtempSync(join(tmpdir(), "node-test-"));
++export const readJson = (path: string): any => JSON.parse(readFileSync(path, "utf8"));
++
++export function put(path: string, data: unknown) {
++  mkdirSync(dirname(path), { recursive: true });
++  writeFileSync(path, typeof data === "string" ? data : JSON.stringify(data));
++}
++
++export const openDesk = (dir: string) => new Desk(fileDeskStore(dir), () => {});
++
++// 机のフォルダ（todo.json・chat.jsonl を置いてから開く）と、その道具
++export function setup(o: { agent?: string; nodes?: unknown[]; todo?: unknown; chat?: unknown[]; unseen?: () => { m: string; text: string }[] } = {}) {
++  const root = newDir();
++  const dir = join(root, "desk");
++  const workspace = join(root, "ws");
++  mkdirSync(workspace, { recursive: true });
++  mkdirSync(dir, { recursive: true });
++  if (o.nodes) put(join(dir, "todo.json"), { version: 4, seq: 100, workSeq: 100, nodes: o.nodes });
++  if (o.todo) put(join(dir, "todo.json"), o.todo);
++  if (o.chat) put(join(dir, "chat.jsonl"), o.chat.map((c) => JSON.stringify(c) + "\n").join(""));
++  const desk = openDesk(dir);
++  const agent = o.agent ?? "secretary";
++  const relayed: { to: string; body: string }[] = [];
++  const ctx = {
++    self: { agent, label: agent },
++    relay: (to: string, body: string) => void relayed.push({ to, body }),
++    has: (a: string) => ["secretary", "dev", "pm"].includes(a),
++    names: () => ["secretary", "dev", "pm"],
++    labelOf: (a: string) => a,
++    desk,
++    workspace,
++    archive: { available: () => false },
++    takeUnseenChat: o.unseen ?? (() => []),
++    work: () => ({ on: true, since: AT }),
++    notifier: { notify: async () => ({ sent: 1, failed: 0 }) },
++    changed: () => {},
++    log: () => {},
++  } as unknown as ToolContext;
++  const tools = Object.fromEntries(toolsFor(ctx, agent === "secretary").map((t) => [t.name, t]));
++  // 道具を呼ぶ。ない道具は、名前を出して落とす
++  const call = async (name: string, args: unknown = {}) => {
++    if (!tools[name]) throw new Error(`道具がない: ${name}`);
++    return tools[name].handle(args);
++  };
++  const saved = () => readJson(join(dir, "todo.json"));
++  const savedNode = (id: string): any => saved().nodes.find((x: any) => x.id === id);
++  const byTitle = (title: string): any => saved().nodes.find((x: any) => x.title === title);
++  return { dir, workspace, desk, tools, call, relayed, saved, savedNode, byTitle };
++}
+diff --git a/engine/test/node-migrate.test.ts b/engine/test/node-migrate.test.ts
+new file mode 100644
+index 00000000..48978210
+--- /dev/null
++++ b/engine/test/node-migrate.test.ts
+@@ -0,0 +1,149 @@
++// todo.json の version 1〜3 から 4 への移行（#565）。机を開き、フォルダに残ったものと道具の返りで確かめる
++import { describe, expect, test } from "bun:test";
++import { mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
++import { join } from "node:path";
++import { fileDeskStore } from "../lib/adapters/files/desk-store.ts";
++import { Desk } from "../lib/core/desk.ts";
++import { AT, newDir, openDesk, put, readJson, setup } from "./node-helpers.ts";
++
++const Q = { quote: "元の言葉", link: "https://example.com/x", createdAt: AT, updatedAt: AT };
++const todo = (id: string, o: Record<string, unknown> = {}) => ({ id, title: `題${id}`, priority: 50, ...Q, ...o });
++const work = (id: string, o: Record<string, unknown> = {}) => ({ id, title: `作業${id}`, priority: 50, createdAt: AT, updatedAt: AT, ...o });
++const v3 = () => ({
++  version: 3,
++  seq: 40,
++  workSeq: 30,
++  items: [
++    todo("t1", { pj: "経費精算", body: "<p>説明の本文</p>" }),
++    todo("t2", { pj: "経費精算", turn: "waiting" }),
++    todo("t3"),
++    todo("t4", { doneAt: AT, doneBy: "user", title: "済んだ話" }),
++    { broken: "読めない行の印" },
++  ],
++  works: [work("s1", { todo: "t1" }), work("s2", { doneAt: AT, title: "済んだ作業" })],
++});
++
++const desk = (data: unknown = v3()) => {
++  const dir = newDir();
++  put(join(dir, "todo.json"), data);
++  return dir;
++};
++const saved = (dir: string) => readJson(join(dir, "todo.json"));
++const find = (dir: string, id: string): any => saved(dir).nodes.find((x: any) => x.id === id);
++const top = (dir: string, id: string) => find(dir, find(dir, id).in);
++const backups = (dir: string) => readdirSync(dir).filter((f) => f.startsWith("todo.json.bak-"));
++
++// 移った後の形。どの段で落ちてやり直しても同じになる
++function expectMigrated(dir: string) {
++  const f = saved(dir);
++  expect(f.version).toBe(4);
++  expect(f.items).toBeUndefined();
++  expect(f.works).toBeUndefined();
++  expect(find(dir, "t1")).toMatchObject({ kind: "hand", title: "題t1" });
++  expect(find(dir, "t2").kind).toBe("wait");
++  expect(find(dir, "s1").kind).toBe("ai");
++  expect(find(dir, "t4")).toBeUndefined();
++  expect(find(dir, "s2")).toBeUndefined();
++  const done = readFileSync(join(dir, "done-v3.json"), "utf8");
++  for (const s of ["済んだ話", "済んだ作業"]) expect(done.split(s).length).toBe(2); // 重ならず 1 回ずつ
++}
++
++describe("version 3 から", () => {
++  test("開いているものをノードにし、済んだものは done-v3.json に移す。控えを作る", () => {
++    const dir = desk();
++    openDesk(dir);
++    expectMigrated(dir);
++    expect(backups(dir)).toHaveLength(1);
++    expect(readJson(join(dir, backups(dir)[0]))).toEqual(v3());
++  });
++  test("一番上は PJ ごと（ない TODO は「未整理」）。作業は TODO の子にせず、TODO の ID を memo に残す", () => {
++    const dir = desk();
++    openDesk(dir);
++    expect(top(dir, "t1").title).toBe("経費精算");
++    expect(top(dir, "t2").id).toBe(top(dir, "t1").id);
++    expect(top(dir, "t3").title).toBe("未整理");
++    expect(find(dir, "s1").in).not.toBe("t1");
++    expect(find(dir, "s1").memo).toContain("t1");
++  });
++  test("TODO の説明は、材料の HTML になる", () => {
++    const dir = desk();
++    openDesk(dir);
++    expect(find(dir, "t1").card.materials).toEqual([expect.objectContaining({ type: "html", html: "<p>説明の本文</p>" })]);
++  });
++  test("形の読めない行と、t・s の最大番号を引き継ぐ", () => {
++    const dir = desk();
++    openDesk(dir);
++    expect(readFileSync(join(dir, "todo.json"), "utf8")).toContain("読めない行の印");
++    expect(saved(dir)).toMatchObject({ seq: 40, workSeq: 30 });
++    openDesk(dir); // 移した後の読み直しでも落とさない
++    expect(saved(dir)).toMatchObject({ seq: 40, workSeq: 30 });
++  });
++  test("移さなかった古い記録は、node_read で読める", async () => {
++    const d = setup({ todo: v3() });
++    expect((await d.call("node_read", { id: "t4" })).text).toContain("済んだ話");
++    expect((await d.call("node_read", { id: "s2" })).text).toContain("済んだ作業");
++  });
++  test("秘書への知らせは 1 回。返事を待たせている TODO と、agent.md の道具名の直しを伝える", () => {
++    const dir = desk();
++    put(join(dir, "chat.jsonl"), JSON.stringify({ k: "msg", id: "m1", ts: AT, by: "user", text: "どうなった", todos: ["t3"] }) + "\n");
++    const notes = openDesk(dir).startupNotes.join("\n");
++    expect(notes).toContain("t3");
++    expect(notes).toContain("agent.md");
++    expect(openDesk(dir).startupNotes).toEqual([]);
++  });
++});
++
++describe("前の版", () => {
++  test("version 2 は、直す区分がなくても 4 に書き換える", () => {
++    const dir = desk({ version: 2, seq: 5, items: [todo("t1")], works: [] });
++    openDesk(dir);
++    expect(saved(dir).version).toBe(4);
++    expect(find(dir, "t1").kind).toBe("hand");
++  });
++  test("version 1（lane）から移す。秘書の段の TODO は作業になる", () => {
++    const dir = desk({ items: [todo("t1", { lane: "user" }), todo("t2", { lane: "wait" }), todo("t3", { lane: "sec" })] });
++    openDesk(dir);
++    expect(saved(dir).version).toBe(4);
++    expect(find(dir, "t1").kind).toBe("hand");
++    expect(find(dir, "t2").kind).toBe("wait");
++    expect(saved(dir).nodes.find((x: any) => x.title === "題t3").kind).toBe("ai");
++  });
++  test("新しい版（5）は書き換えず、移さない", () => {
++    const data = { version: 5, nodes: [] };
++    const dir = desk(data);
++    openDesk(dir);
++    expect(saved(dir)).toEqual(data);
++    expect(readdirSync(dir)).not.toContain("done-v3.json");
++  });
++});
++
++describe("途中で落ちても、やり直せる", () => {
++  // 書けないように、書き先（または書きかけの名前）をフォルダにする
++  for (const [name, blocked] of [["済んだ記録が書けない", "done-v3.json"], ["version 4 が書けない", "todo.json.tmp"]])
++    test(`${name}ときは todo.json を前の版のまま残し、直れば移る`, () => {
++      const dir = desk();
++      mkdirSync(join(dir, blocked, "x"), { recursive: true });
++      if (blocked === "done-v3.json") mkdirSync(join(dir, "done-v3.json.tmp", "x"), { recursive: true });
++      openDesk(dir);
++      expect(saved(dir)).toEqual(v3());
++      rmSync(join(dir, blocked), { recursive: true, force: true });
++      rmSync(join(dir, "done-v3.json.tmp"), { recursive: true, force: true });
++      openDesk(dir);
++      expectMigrated(dir);
++    });
++  test("控えが作れないときは todo.json を前の版のまま残して何も移さず、直れば移る", () => {
++    const dir = desk();
++    const store = fileDeskStore(dir);
++    new Desk({ ...store, backup: () => { throw new Error("控えが作れない"); } }, () => {});
++    expect(saved(dir)).toEqual(v3());
++    expect(readdirSync(dir)).not.toContain("done-v3.json");
++    openDesk(dir);
++    expectMigrated(dir);
++  });
++  test("書きかけの done-v3.json が残っていても、作り直す", () => {
++    const dir = desk();
++    put(join(dir, "done-v3.json"), '{"items":[');
++    openDesk(dir);
++    expectMigrated(dir);
++  });
++});
+diff --git a/engine/test/node-report.test.ts b/engine/test/node-report.test.ts
+new file mode 100644
+index 00000000..720b1ffc
+--- /dev/null
++++ b/engine/test/node-report.test.ts
+@@ -0,0 +1,104 @@
++// 担当からの報告（report）と、秘書からの依頼（request）（#565）
++import { describe, expect, test } from "bun:test";
++import { join } from "node:path";
++import { CARD, node, put, QUOTE, setup } from "./node-helpers.ts";
++
++const evidence = [{ type: "output", value: "tests: 12 passed" }];
++const base = { evidence, assumptions: ["締め日は25日と仮定"] };
++const dev = () => {
++  const d = setup({ agent: "dev", nodes: [node("t1", QUOTE)] });
++  put(join(d.workspace, "cards", "a.json"), CARD);
++  return d;
++};
++
++describe("秘書宛ての道", () => {
++  test("秘書でないエージェントには report がある。秘書宛ての send は断って report を案内する", async () => {
++    const d = dev();
++    expect(Object.keys(d.tools)).toContain("report");
++    const r = await d.call("send", { to: "secretary", message: "終わりました" });
++    expect(r.isError).toBe(true);
++    expect(r.text).toContain("report");
++    expect(d.relayed).toEqual([]);
++  });
++  test("秘書以外への send は届く", async () => {
++    const d = dev();
++    expect((await d.call("send", { to: "pm", message: "x" })).isError).toBeFalsy();
++  });
++});
++
++describe("report の必須欄", () => {
++  const full: Record<string, Record<string, unknown>> = {
++    done: { ...base },
++    blocked: { ...base, waitingFor: "経理の返事" },
++    decision: { ...base, cardPath: "cards/a.json" },
++    answer: { ...base, body: "調べた結果です" },
++  };
++  // 秘書に届く文に入るもの（decision は、秘書が node_edit に渡すカードのパス）
++  const sent: Record<string, string[]> = { done: [], blocked: ["経理の返事"], decision: ["cards/a.json"], answer: ["調べた結果です"] };
++  for (const [kind, args] of Object.entries(full)) {
++    test(`${kind}：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く`, async () => {
++      const d = dev();
++      const r = await d.call("report", { kind, ...args, plan: "先に締め日を決めてから通知する" });
++      expect(r.isError).toBeFalsy();
++      expect(d.relayed.map((x) => x.to)).toEqual(["secretary"]);
++      for (const s of ["tests: 12 passed", "締め日は25日と仮定", "先に締め日を決めてから通知する", ...sent[kind]]) expect(d.relayed[0].body).toContain(s);
++    });
++    for (const key of Object.keys(args))
++      test(`${kind}：${key} がなければ断る`, async () => {
++        const d = dev();
++        const { [key]: _, ...rest } = args;
++        const r = await d.call("report", { kind, ...rest });
++        expect(r.isError).toBe(true);
++        expect(r.text).toContain(key);
++        expect(d.relayed).toEqual([]);
++      });
++  }
++
++  test("assumptions は空でもよい", async () => {
++    expect((await dev().call("report", { kind: "done", evidence, assumptions: [] })).isError).toBeFalsy();
++  });
++  test("証拠が 1 件もなければ断る", async () => {
++    expect((await dev().call("report", { kind: "done", evidence: [], assumptions: [] })).isError).toBe(true);
++  });
++  test("問い（cardPath）を書けるのは decision だけ", async () => {
++    const d = dev();
++    expect((await d.call("report", { kind: "done", ...base, cardPath: "cards/a.json" })).isError).toBe(true);
++    expect(d.relayed).toEqual([]);
++  });
++  test("decision のカードは中身も検査する", async () => {
++    const d = dev();
++    put(join(d.workspace, "cards", "short.json"), { ask: "いつ" });
++    expect((await d.call("report", { kind: "decision", ...base, cardPath: "cards/short.json" })).isError).toBe(true);
++    expect(d.relayed).toEqual([]);
++  });
++  test("秘書に届く文は、証拠・本文・仮定の順", async () => {
++    const d = dev();
++    await d.call("report", { kind: "answer", ...base, body: "調べた結果です" });
++    const { body } = d.relayed[0];
++    const at = ["tests: 12 passed", "調べた結果です", "締め日は25日と仮定"].map((s) => body.indexOf(s));
++    expect(at.every((i) => i >= 0)).toBe(true);
++    expect(at).toEqual([...at].sort((a, b) => a - b));
++  });
++  test("done が届いても、ノードは済にしない", async () => {
++    const d = dev();
++    await d.call("report", { kind: "done", ...base, node: "t1" });
++    expect(d.relayed[0].body).toContain("t1");
++    expect(d.savedNode("t1").doneAt).toBeUndefined();
++  });
++});
++
++describe("request の node", () => {
++  const args = { to: "dev", message: "集計して", ...QUOTE };
++  test("node がない・実在しないと断り、何も送らない", async () => {
++    const d = setup({ nodes: [node("t1", QUOTE)] });
++    expect((await d.call("request", args)).isError).toBe(true);
++    expect((await d.call("request", { ...args, node: "n99" })).isError).toBe(true);
++    expect(d.relayed).toEqual([]);
++  });
++  test("実在するノードを付けると、ID を添えて届く", async () => {
++    const d = setup({ nodes: [node("t1", QUOTE)] });
++    expect((await d.call("request", { ...args, node: "t1" })).isError).toBeFalsy();
++    expect(d.relayed[0].body).toContain("t1");
++    expect(d.relayed[0].body).toContain("集計して");
++  });
++});
+diff --git a/engine/test/node-tools.test.ts b/engine/test/node-tools.test.ts
+new file mode 100644
+index 00000000..6ba16b25
+--- /dev/null
++++ b/engine/test/node-tools.test.ts
+@@ -0,0 +1,192 @@
++// 秘書の道具 node_list・node_read・node_edit（#565）。道具を呼び、返りと保存された todo.json（version 4）で確かめる
++import { describe, expect, test } from "bun:test";
++import { join } from "node:path";
++import { CARD, node, put, QUOTE, setup, WHY } from "./node-helpers.ts";
++
++const edit = (ops: unknown[]) => ({ ops, ...WHY });
++// 一番上 → 人の葉・AI の葉
++const small = () => [
++  node("t1", { title: "経費精算", ...QUOTE }),
++  node("t2", { title: "領収書を出す", in: "t1", kind: "hand" }),
++  node("s1", { title: "集計を作る", in: "t1", kind: "ai" }),
++];
++
++describe("道具の並び", () => {
++  test("秘書には node_* があり、todo_*・task_*・report はない", () => {
++    const names = Object.keys(setup().tools);
++    for (const n of ["node_list", "node_read", "node_edit", "request"]) expect(names).toContain(n);
++    expect(names.filter((n) => n.startsWith("todo_") || n.startsWith("task_") || n === "report")).toEqual([]);
++  });
++});
++
++describe("node_edit", () => {
++  test("同じ呼び出しで足したノードは仮の名前で指せる。ID は n1… で、todo.json は version 4", async () => {
++    const d = setup();
++    const r = await d.call(
++      "node_edit",
++      edit([
++        { op: "add", ref: "@p", title: "経費精算", ...QUOTE },
++        { op: "add", ref: "@a", title: "集計を作る", in: "@p", kind: "ai", priority: 50 },
++        { op: "add", title: "領収書を出す", in: "@p", after: ["@a"], kind: "hand", priority: 40 },
++      ]),
++    );
++    expect(r.isError).toBeFalsy();
++    expect(d.saved().version).toBe(4);
++    const [p, a, h] = ["経費精算", "集計を作る", "領収書を出す"].map((t) => d.byTitle(t));
++    expect([p.id, a.id, h.id].every((id) => /^n\d+$/.test(id))).toBe(true);
++    expect(a.in).toBe(p.id);
++    expect(h.after).toEqual([a.id]);
++    expect(r.text).toContain(a.id); // 始められる AI の作業
++  });
++
++  test("done で次が始まり、新しくあなたの番になったものを知らせる。reopen で戻る", async () => {
++    const d = setup({ nodes: [...small(), node("t3", { title: "確認する", in: "t1", kind: "check", after: ["s1"] })] });
++    const r = await d.call("node_edit", edit([{ op: "done", id: "s1", note: "表にした" }]));
++    expect(r.isError).toBeFalsy();
++    expect(r.text).toContain("t3");
++    expect(d.savedNode("s1")).toMatchObject({ doneBy: "secretary", doneNote: "表にした" });
++    expect(d.savedNode("s1").doneAt).toBeString();
++    await d.call("node_edit", edit([{ op: "reopen", id: "s1" }]));
++    expect(d.savedNode("s1").doneAt).toBeUndefined();
++  });
++
++  test("drop したノードは消えず、後のノードを止めない", async () => {
++    const d = setup({ nodes: [...small(), node("t3", { in: "t1", kind: "check", after: ["s1"] })] });
++    const r = await d.call("node_edit", edit([{ op: "drop", id: "s1" }]));
++    expect(d.savedNode("s1")).toMatchObject({ dropped: true });
++    expect(r.text).toContain("t3");
++  });
++
++  const bad: [string, unknown][] = [
++    ["存在しない ID", { op: "set", id: "t99", title: "x" }],
++    ["after の循環", { op: "set", id: "t2", after: ["t2"] }],
++    ["祖先を指す after", { op: "set", id: "t2", after: ["t1"] }],
++    ["kind を持つ親", { op: "set", id: "t1", kind: "hand" }],
++    ["priority のない葉", { op: "add", title: "x", in: "t1", kind: "ai" }],
++    ["quote も link もない人の葉", { op: "add", title: "x", kind: "hand", priority: 1 }],
++  ];
++  for (const [name, op] of bad)
++    test(`${name}は断り、同じ呼び出しの正しい操作も保存しない`, async () => {
++      const d = setup({ nodes: small() });
++      const before = JSON.stringify(d.saved());
++      const r = await d.call("node_edit", edit([{ op: "done", id: "s1" }, op]));
++      expect(r.isError).toBe(true);
++      expect(JSON.stringify(d.saved())).toBe(before);
++    });
++
++  test("チャットを元の場所にするなら、quote はそのユーザーの書き込みにある言葉だけ", async () => {
++    const d = setup();
++    const m = d.desk.chatPost("user", { text: "経費の件を進めてください" }).message.id;
++    const add = (quote: string) => d.call("node_edit", edit([{ op: "add", title: "経費", kind: "hand", priority: 1, quote, link: m }]));
++    expect((await add("全部やめてください")).isError).toBe(true);
++    expect((await add("経費の件を進めて")).isError).toBeFalsy();
++  });
++
++  test("中のノードが 10 個を超えても保存し、警告を返す", async () => {
++    const d = setup({ nodes: [node("t1", QUOTE)] });
++    const r = await d.call("node_edit", edit(Array.from({ length: 11 }, (_, i) => ({ op: "add", title: `作業${i}`, in: "t1", kind: "ai", priority: 1 }))));
++    expect(r.isError).toBeFalsy();
++    expect(r.text).toContain("10 個");
++    expect(d.saved().nodes).toHaveLength(12);
++  });
++
++  test("読んでいないユーザーの書き込みがあれば、一度断って全文を返し、何も保存しない", async () => {
++    let unseen = [{ m: "m5", text: "やっぱり末日にして" }];
++    const d = setup({ nodes: small(), unseen: () => unseen.splice(0) });
++    const first = await d.call("node_edit", edit([{ op: "done", id: "s1" }]));
++    expect(first.isError).toBe(true);
++    expect(first.text).toContain("やっぱり末日にして");
++    expect(d.savedNode("s1").doneAt).toBeUndefined();
++    expect((await d.call("node_edit", edit([{ op: "done", id: "s1" }]))).isError).toBeFalsy();
++  });
++});
++
++describe("判断カード（cardPath）", () => {
++  const decide = (cardPath: string) => edit([{ op: "add", title: "締め日", kind: "decide", priority: 90, cardPath, ...QUOTE }]);
++
++  test("カードのない判断は、問いの準備が要るものとして知らせる", async () => {
++    const d = setup();
++    const r = await d.call("node_edit", edit([{ op: "add", title: "締め日", kind: "decide", priority: 90, ...QUOTE }]));
++    expect(r.text).toContain(d.byTitle("締め日").id);
++    expect((await d.call("node_list", { state: "you" })).text).not.toContain("締め日");
++  });
++
++  test("中身の写しを保存する（元のファイルを変えても変わらない）", async () => {
++    const d = setup();
++    const file = join(d.workspace, "cards", "a.json");
++    put(file, CARD);
++    expect((await d.call("node_edit", decide("cards/a.json"))).isError).toBeFalsy();
++    put(file, { ...CARD, ask: "別の問い" });
++    expect(d.byTitle("締め日").card).toEqual(CARD);
++  });
++
++  test("ファイルがない・JSON でない・必須の欄がないカードは断り、何も足さない", async () => {
++    const d = setup();
++    put(join(d.workspace, "cards", "broken.json"), "{ask:");
++    put(join(d.workspace, "cards", "short.json"), { ask: "いつ" });
++    for (const [path, why] of [["cards/none.json", "none.json"], ["cards/broken.json", "broken.json"], ["cards/short.json", "background"]]) {
++      const r = await d.call("node_edit", decide(path));
++      expect(r.isError).toBe(true);
++      expect(r.text).toContain(why);
++    }
++    expect(d.desk.startupNotes).toEqual([]);
++    expect((await d.call("node_list", {})).text).not.toContain("締め日");
++  });
++
++  const answered = () => ({
++    nodes: [node("n1", { title: "締め日", kind: "decide", card: CARD, ...QUOTE })],
++    chat: [{ k: "msg", id: "m1", ts: "2026-11-02T00:00:00.000Z", by: "user", text: "25日で", todos: ["n1"], answer: { node: "n1", rev: 1, values: { choice: "a" } } }],
++  });
++
++  test("回答のあるノードは、あなたの番ではない。reask で版が上がり、番に戻る", async () => {
++    const d = setup(answered());
++    expect((await d.call("node_list", { state: "you" })).text).not.toContain("締め日");
++    const r = await d.call("node_edit", edit([{ op: "reask", id: "n1" }]));
++    expect(d.savedNode("n1").askRev).toBe(2);
++    expect(r.text).toContain("n1");
++    expect((await d.call("node_list", { state: "you" })).text).toContain("締め日");
++  });
++
++  test("問いの文を変えると版が上がる。言い直し（reword）なら上がらない", async () => {
++    const d = setup(answered());
++    put(join(d.workspace, "cards", "b.json"), { ...CARD, ask: "締め日はいつにするか" });
++    await d.call("node_edit", edit([{ op: "set", id: "n1", cardPath: "cards/b.json", reword: true }]));
++    expect(d.savedNode("n1").askRev).toBe(1);
++    put(join(d.workspace, "cards", "c.json"), { ...CARD, ask: "締め日と支払日をどうするか" });
++    await d.call("node_edit", edit([{ op: "set", id: "n1", cardPath: "cards/c.json" }]));
++    expect(d.savedNode("n1").askRev).toBe(2);
++  });
++
++  test("node_read は、詳細・カード・回答・直接の前後を返す", async () => {
++    const a = answered();
++    const d = setup({ ...a, nodes: [...a.nodes, node("s1", { title: "下調べ", kind: "ai", doneAt: "2026-11-01T00:00:00.000Z" }), node("n2", { title: "通知を出す", kind: "ai", after: ["n1"] })].map((x: any) => (x.id === "n1" ? { ...x, after: ["s1"] } : x)) });
++    const { text } = await d.call("node_read", { id: "n1" });
++    for (const s of ["締め日を何日にするか", "25日で", "下調べ", "通知を出す", QUOTE.quote]) expect(text).toContain(s);
++  });
++});
++
++describe("node_list", () => {
++  test("引数なしは一番上の集計とあなたの番だけ。in で中を見る", async () => {
++    const d = setup({ nodes: small() });
++    const top = (await d.call("node_list")).text;
++    expect(top).toContain("経費精算");
++    expect(top).toContain("領収書を出す");
++    expect(top).not.toContain("集計を作る");
++    expect((await d.call("node_list", { in: "t1" })).text).toContain("集計を作る");
++    expect((await d.call("node_list", { state: "ai" })).text).toContain("集計を作る");
++  });
++  test("多くても 1 回 8,000 字まで", async () => {
++    const nodes = [node("t1", QUOTE), ...Array.from({ length: 300 }, (_, i) => node(`t${i + 2}`, { title: "長い題名".repeat(10), in: "t1", kind: "hand" }))];
++    const r = await setup({ nodes }).call("node_list", { in: "t1" });
++    expect(r.isError).toBeFalsy();
++    expect(r.text.length).toBeLessThanOrEqual(8000);
++  });
++});
++
++describe("チャットの付け先", () => {
++  test("s を含むどのノードにも付けられる。ないノードは断る", async () => {
++    const d = setup({ nodes: [...small(), node("n1", { kind: "ai" })] });
++    for (const id of ["s1", "t2", "n1"]) expect((await d.call("chat_post", { text: "進みました", todos: [id] })).isError).toBeFalsy();
++    expect((await d.call("chat_post", { text: "x", todos: ["n99"] })).isError).toBe(true);
++  });
++});
+diff --git a/engine/test/node-views.test.ts b/engine/test/node-views.test.ts
+new file mode 100644
+index 00000000..aed1d0c2
+--- /dev/null
++++ b/engine/test/node-views.test.ts
+@@ -0,0 +1,103 @@
++// version 4 の机を読む側：画面に渡すデータ・画面の操作・点検（hisho audit）・リマインドの期限確認（#565）
++import { describe, expect, test } from "bun:test";
++import { join } from "node:path";
++import { userActions } from "../lib/app/user-actions.ts";
++import { AT, CARD, newDir, node, put, QUOTE, setup } from "./node-helpers.ts";
++
++const MAIN = join(import.meta.dir, "..", "main.ts");
++const daysAgo = (n: number) => new Date(Date.now() - n * 86400_000).toISOString();
++
++describe("画面に渡すデータ", () => {
++  const nodes = () => [
++    node("t1", { title: "開いている箱", ...QUOTE }),
++    node("n1", { in: "t1", kind: "decide", card: CARD, after: ["n3"] }),
++    node("n4", { in: "t1", kind: "ai", doneAt: daysAgo(30) }),
++    node("t2", { title: "別の箱", ...QUOTE }),
++    node("n2", { in: "t2" }),
++    node("n3", { in: "n2", kind: "ai", doneAt: daysAgo(30) }),
++    node("t3", { title: "古い箱", ...QUOTE }),
++    node("n5", { in: "t3", kind: "ai", doneAt: daysAgo(30) }),
++  ];
++  test("開いた葉のある箱の中身全部と、after で指す別の木のノードと祖先。古い箱は渡さず、カードは含めない", () => {
++    const sent = (setup({ nodes: nodes() }).desk.snapshot() as any).nodes;
++    expect(sent.map((x: any) => x.id).sort()).toEqual(["n1", "n2", "n3", "n4", "t1", "t2"]);
++    expect(sent.filter((x: any) => x.card)).toEqual([]);
++  });
++  test("カードは詳細を開いたときに渡す", () => {
++    const d = setup({ nodes: nodes() });
++    expect((d.desk.todoDetailMsg("n1") as any).node.card.ask).toBe(CARD.ask);
++  });
++  test("画面の優先度の札は、ノードに効き、秘書に知らせる", () => {
++    const d = setup({ nodes: nodes() });
++    const notices: string[] = [];
++    userActions({ desk: d.desk, secretary: "secretary", hasAgent: () => true, labelOf: (x) => x, deliverAsUser: () => {}, attach: (t) => String(t), notify: (_, body) => void notices.push(body) }).setPriority("n1", 90);
++    expect(d.savedNode("n1").priority).toBe(90);
++    expect(notices.join()).toContain("n1");
++  });
++});
++
++describe("hisho audit", () => {
++  const audit = (todo: unknown, chat: unknown[] = []) => {
++    const dir = newDir();
++    put(join(dir, "todo.json"), todo);
++    put(join(dir, "chat.jsonl"), chat.map((c) => JSON.stringify(c) + "\n").join(""));
++    const r = Bun.spawnSync([process.execPath, MAIN, "audit", dir], { env: process.env as Record<string, string> });
++    return { code: r.exitCode, out: r.stdout.toString() + r.stderr.toString() };
++  };
++  // 点検は、拾う形と、条件だけを外した形の両方を流す。ほかの理由で出ないよう、日時は今にする。
++  // ID は、一時フォルダの名前などに紛れないものを使う
++  const now = new Date().toISOString();
++  const old = new Date(Date.now() - 30 * 86400_000).toISOString();
++  const leaf = (kind: string, o: Record<string, unknown> = {}) => node("n701", { in: "t801", kind, createdAt: now, updatedAt: now, ...o });
++  const box = (title = "箱") => node("t801", { title, ...QUOTE, createdAt: now, updatedAt: now });
++  const msg = (id: string, by: string, o: Record<string, unknown> = {}) => ({ k: "msg", id, ts: now, by, text: "どうなった", todos: ["n701"], ...o });
++  const reply = msg("m2", "secretary", { text: "確認しました" });
++  const answer = msg("m1", "user", { answer: { node: "n701", rev: 1, values: { choice: "a" } } });
++  const desk = (nodes: unknown[], chat: unknown[] = []) => ({ nodes, chat });
++  const inBox = (n: unknown, chat: unknown[] = []) => desk([box(), n], chat);
++  const many = (count: number) => desk([box(), ...Array.from({ length: count }, (_, i) => node(`n${i + 701}`, { in: "t801", kind: "hand", createdAt: now, updatedAt: now }))]);
++
++  type Desk = ReturnType<typeof desk>;
++  const cases: { name: string; id: string; hit: Desk; miss: Desk }[] = [
++    { name: "回答済みのまま閉じていない", id: "n701", hit: inBox(leaf("decide", { card: CARD }), [answer, reply]), miss: inBox(leaf("decide", { card: CARD }), [msg("m1", "user"), reply]) },
++    { name: "問いの準備中のまま", id: "n701", hit: inBox(leaf("decide")), miss: inBox(leaf("decide", { card: CARD })) },
++    // 「動きがない」は、前の版の点検と同じく更新が 48 時間以上ないこと
++    { name: "始められるのに動きのない AI の葉", id: "n701", hit: inBox(leaf("ai", { updatedAt: old })), miss: inBox(leaf("ai")) },
++    // 「追いかけている」は、次に確かめる日（due）があること
++    { name: "追いかけていない待ち", id: "n701", hit: inBox(leaf("wait")), miss: inBox(leaf("wait", { due: "2099-01-01" })) },
++    { name: "返していない書き込み", id: "n701", hit: inBox(leaf("hand"), [msg("m1", "user")]), miss: inBox(leaf("hand"), [msg("m1", "user"), reply]) },
++    { name: "「未整理」に残ったもの", id: "n701", hit: desk([box("未整理"), leaf("hand")]), miss: inBox(leaf("hand")) },
++    { name: "10 個を超える箱", id: "t801", hit: many(11), miss: many(10) },
++  ];
++  const run = (d: Desk) => {
++    const r = audit({ version: 4, nodes: d.nodes }, d.chat);
++    expect(r.code).toBe(0);
++    return r.out;
++  };
++  for (const { name, id, hit, miss } of cases) {
++    test(`拾う：${name}`, () => expect(run(hit)).toContain(id));
++    test(`拾わない：${name}（条件に当たらない形）`, () => expect(run(miss)).not.toContain(id));
++  }
++  test("知らない版は、変換せずに止まる", () => {
++    const r = audit({ version: 5, nodes: [node("n1", { kind: "ai" })] });
++    expect(r.code).not.toBe(0);
++    expect(r.out).toContain("version 5");
++  });
++});
++
++describe("リマインドの期限確認", () => {
++  // 机はワークスペースから 1 度だけ読まれるので、子プロセスで確かめる
++  const due = (nodes: unknown[]) => {
++    const ws = newDir();
++    put(join(ws, "agents", "secretary", "desk", "todo.json"), { version: 4, nodes });
++    const code = `const m = await import(${JSON.stringify(join(import.meta.dir, "..", "lib", "boot", "remind-patrol.ts"))}); console.log("due=" + m.realQuietSources().due()); process.exit(0);`;
++    return Bun.spawnSync([process.execPath, "-e", code], { env: { ...(process.env as Record<string, string>), HISHO_WORKSPACE: ws } }).stdout.toString();
++  };
++  const box = node("t1", QUOTE);
++  test("期限の来た開いた葉があれば true", () => {
++    expect(due([box, node("n1", { in: "t1", kind: "ai", due: "2020-01-01" })])).toContain("due=true");
++  });
++  test("済んだ葉の期限は見ない", () => {
++    expect(due([box, node("n1", { in: "t1", kind: "ai", due: "2020-01-01", doneAt: AT })])).toContain("due=false");
++  });
++});
