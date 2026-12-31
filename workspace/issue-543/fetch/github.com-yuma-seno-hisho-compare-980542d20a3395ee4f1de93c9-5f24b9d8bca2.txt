@@ -1,0 +1,265 @@
+diff --git a/engine/lib/boot/server.ts b/engine/lib/boot/server.ts
+index 39506e16..740843d5 100644
+--- a/engine/lib/boot/server.ts
++++ b/engine/lib/boot/server.ts
+@@ -14,7 +14,7 @@ import { claudeNeeded, findExecutables, usesClaude } from "./executables.ts";
+ import { AGENTS_DIR, agentDir, DATA, NAME_RE, PAUSE_REQ, RESTART_REQ, ROOT, SECRETARY, SECRETARY_NOTICE, SERVER_PID, SERVER_READY, STOP_REQ } from "../app/paths.ts";
+ import { bindSelf, lowMemory, servicePid } from "../os/proc.ts";
+ import { flush, forget, isNewer, rec, retireFile, retryUnreadRecs, save, scrubFile, sessionUnreadNotes, type Saved } from "../app/record.ts";
+-import { newerFormNotes } from "./startup-notes.ts";
++import { newerFormNotes, retryDeskUnread } from "./startup-notes.ts";
+ import { cardsOf, driverOf, heldNewerCount, holdsNewer, killLeftover, MIN_FREE, notify, refreshUsage, reopenBlocked, retireSession, sessionFor, sessions, setTurnCause } from "../app/session.ts";
+ import { log } from "../core/util.ts";
+ import { openArgs } from "../os/desktop.ts";
+@@ -141,7 +141,7 @@ export function runServer(port: number, exitRestart: number) {
+     if (Date.now() < nextUnreadRetry) return;
+     nextUnreadRetry = Date.now() + 5000;
+     try {
+-      desk.retryUnread();
++      retryDeskUnread(desk, (m) => agents.has(SECRETARY) && notify(SECRETARY, m));
+       retryUnreadRecs();
+     } catch (e) {
+       log(`読めなかったファイルの読み直しで例外: ${String(e).slice(0, 200)}`); // 見回りの例外でサーバーを落とさない
+diff --git a/engine/lib/boot/startup-notes.ts b/engine/lib/boot/startup-notes.ts
+index 04d254d7..bb27eb58 100644
+--- a/engine/lib/boot/startup-notes.ts
++++ b/engine/lib/boot/startup-notes.ts
+@@ -4,5 +4,11 @@ import { configNewer } from "../app/config.ts";
+ import { sessionNewerNotes } from "../app/record.ts";
+ import { workNewer } from "../app/work.ts";
+ 
++// 読めなかった机のファイルを読み直す。読み直しで出た知らせ（移したことなど）は、起動の知らせがもう送られたあとなので、ここで送る
++export function retryDeskUnread(desk: { startupNotes: string[]; retryUnread(): boolean }, tell: (note: string) => void) {
++  const before = new Set(desk.startupNotes);
++  if (desk.retryUnread()) for (const note of desk.startupNotes) if (!before.has(note)) tell(note);
++}
++
+ export const newerFormNotes = (files: { config?: string; work?: string } = {}): string[] =>
+   [configNewer(files.config), workNewer(files.work), ...sessionNewerNotes()].filter((x): x is string => !!x);
+diff --git a/engine/lib/core/desk.ts b/engine/lib/core/desk.ts
+index baa4b432..a3e00cc6 100644
+--- a/engine/lib/core/desk.ts
++++ b/engine/lib/core/desk.ts
+@@ -55,6 +55,7 @@ export class Desk {
+   broken: unknown[] = []; // 形の読めない行（ノードとして扱わず、書き戻すときに残す）
+   seq = 0; // 前の版の t・s の最大番号（引き継ぐだけ。新しい ID は n…）
+   workSeq = 0;
++  private nodeSeq = 0; // 記録に残る n の最大番号。todo.json が壊れて退けたあとも、同じ番号を使わない（古い回答や付け先が、新しいノードに付く）
+   tickets = new Map<number, Ticket>(); // 過去の記録（読むだけ）
+   messages: Message[] = []; // チャットの全件（古い順）
+   chatRead = ""; // チャットの既読の位置（そこまで読んだメッセージの ID。全端末で 1 つ。進むだけ）
+@@ -142,11 +143,13 @@ export class Desk {
+       }
+       if (this.broken.length) this.log(`机：形の読めない行が ${this.broken.length} 件ある（ノードとして扱わず、todo.json には残す）`);
+     }
+-    // unread は、このあとで読む chat 側のファイルでも付くので、ここでは readOnly と todo.json の読めなさだけを見る
+-    const moved = !!old && !this.noWrites() && this.saveMigrated(from, old.done);
+     this.loadChat();
++    // 移しの知らせ（返事を待たせているもの）はチャットから作る。読めないうちに version 4 にすると、正しい一覧を届ける機会がなくなる
++    const moved = !!old && !this.readOnly && !this.store.unread.includes("chat.jsonl") && this.saveMigrated(from, old.done);
+     this.loadChatRead();
+-    this.store.loadChanges(""); // 記録は使うときに読むが、書き足す先が読めないなら起動のときから読み取り専用にする（中身は拾わない）
++    // 中身は使うときに読むが、ここで番号を拾う（書き足す先が読めないことにも、起動のときに気づける）
++    const used = [...this.store.loadChanges().map((c) => c.todo), ...this.messages.flatMap((m) => [...m.todos, m.quoteTodo, m.answer?.node])];
++    this.nodeSeq = used.reduce((max, id) => Math.max(max, numOf(id ?? "", "n")), this.nodeSeq);
+     for (const tk of this.store.loadTickets(!this.noWrites())) this.tickets.set(tk.id, tk);
+     if (moved) this.note(this.migratedNote(from, old!.done));
+     this.readOnlyIfUnread();
+@@ -264,7 +267,8 @@ export class Desk {
+     this.writable();
+     filled(a.summary, "理由の要約（summary）");
+     filled(a.detail, "理由の詳細（detail）");
+-    const r = editNodes({ nodes: this.nodes, answers: this.answers(), by, at: now(), ops: a.ops, checkQuote: (q, l) => this.checkQuote(q, l) });
++    const r = editNodes({ last: this.nodeSeq, nodes: this.nodes, answers: this.answers(), by, at: now(), ops: a.ops, checkQuote: (q, l) => this.checkQuote(q, l) });
++    this.nodeSeq = r.added.reduce((max, x) => Math.max(max, numOf(x.id, "n")), this.nodeSeq);
+     for (const x of r.touched) {
+       const was = this.get(x.id);
+       const action = !was ? "add" : x.doneAt && !was.doneAt ? "done" : !x.doneAt && was.doneAt ? "reopen" : "update";
+diff --git a/engine/lib/core/node-edit.ts b/engine/lib/core/node-edit.ts
+index 5ec394a2..14daf308 100644
+--- a/engine/lib/core/node-edit.ts
++++ b/engine/lib/core/node-edit.ts
+@@ -23,12 +23,12 @@ export type EditResult = {
+   warnings: string[];
+ };
+ 
+-export function editNodes(a: { nodes: Node[]; answers: Answer[]; by: By; at: string; ops: EditOp[]; checkQuote: (quote: string, link: string) => void }): EditResult {
++export function editNodes(a: { last: number; nodes: Node[]; answers: Answer[]; by: By; at: string; ops: EditOp[]; checkQuote: (quote: string, link: string) => void }): EditResult {
+   const { by, at } = a;
+   if (!a.ops.length) throw new Error("操作（ops）が空");
+   const nodes = structuredClone(a.nodes);
+   const byId = new Map(nodes.map((x) => [x.id, x]));
+-  let last = Math.max(0, ...nodes.map((x) => Number(/^n(\d+)$/.exec(x.id)?.[1] ?? 0)));
++  let last = Math.max(a.last, ...nodes.map((x) => Number(/^n(\d+)$/.exec(x.id)?.[1] ?? 0)));
+   // 先に ID を振る（後ろの操作で足すノードも、仮の名前で指せる）
+   const refs = new Map<string, string>();
+   const newIds = a.ops.map((o) => {
+@@ -110,7 +110,13 @@ export function editNodes(a: { nodes: Node[]; answers: Answer[]; by: By; at: str
+         delete n.doneNote;
+         delete n.dropped;
+       }
+-      for (let p = byId.get(x.in ?? ""); p; p = byId.get(p.in ?? "")) delete p.dropped;
++      // 中を戻したら、外も開いた状態にする（済みの印が残ると、もう一度取りやめられない）
++      for (let p = byId.get(x.in ?? ""); p; p = byId.get(p.in ?? "")) {
++        delete p.doneAt;
++        delete p.doneBy;
++        delete p.doneNote;
++        delete p.dropped;
++      }
+     } else {
+       if (!leaf || x.doneAt) throw new Error(`聞き直せるのは、済んでいない葉だけ: ${x.id}`);
+       x.askRev++;
+diff --git a/engine/test/desk-unread.test.ts b/engine/test/desk-unread.test.ts
+index b77cef9d..7b5ce01b 100644
+--- a/engine/test/desk-unread.test.ts
++++ b/engine/test/desk-unread.test.ts
+@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import { fileDeskStore } from "../lib/adapters/files/desk-store.ts";
+ import { Desk } from "../lib/core/desk.ts";
++import { retryDeskUnread } from "../lib/boot/startup-notes.ts";
+ 
+ const root = mkdtempSync(join(tmpdir(), "aw-deskunread-test-"));
+ afterAll(() => {
+@@ -153,6 +154,24 @@ describe("読めないファイルがある机", () => {
+     expect(desk.readOnly).toBeUndefined();
+   });
+ 
++  test.skipIf(asRoot)("chat.jsonl が読めないうちは移さない。読み直しで移り、返事を待たせている一覧が 1 回だけ届く", () => {
++    const d = fresh();
++    const item = { id: "t1", title: "待たせている件", priority: 50, createdAt: at, updatedAt: at };
++    const orig = JSON.stringify({ version: 3, seq: 1, workSeq: 0, items: [item], works: [] });
++    writeFileSync(join(d, "todo.json"), orig);
++    const chat = JSON.stringify({ k: "msg", id: "m1", by: "user", ts: at, text: "どうなった？", todos: ["t1"] }) + "\n";
++    lock(join(d, "chat.jsonl"), chat);
++    const desk = new Desk(fileDeskStore(d), () => {});
++    expect(read(d, "todo.json")).toBe(orig);
++    const told: string[] = [];
++    unlock(join(d, "chat.jsonl"), chat);
++    retryDeskUnread(desk, (m) => told.push(m));
++    retryDeskUnread(desk, (m) => told.push(m));
++    expect(JSON.parse(read(d, "todo.json")).version).toBe(4);
++    expect(told).toHaveLength(1);
++    expect(told[0]).toContain("t1「待たせている件」");
++  });
++
+   test("無いファイルは、読めないファイルではない（読み取り専用にしない）", () => {
+     const d = fresh();
+     const store = fileDeskStore(d);
+diff --git a/engine/test/desk.test.ts b/engine/test/desk.test.ts
+index 9dcedd0d..a1952189 100644
+--- a/engine/test/desk.test.ts
++++ b/engine/test/desk.test.ts
+@@ -198,6 +198,15 @@ describe("ノードの変更（edit）", () => {
+     expect(x.reopen().get("n1")!.doneAt).toBeUndefined();
+     expect(actionsOf(x.dir)).toEqual(["add", "done", "reopen"]);
+   });
++  test("中の葉を戻すと外も開いた状態になり、外をもう一度取りやめられる", () => {
++    const x = mk();
++    edit(x, [add("箱", { ref: "@a" }), add("葉", { in: "@a" })]);
++    edit(x, [{ op: "drop", id: "n1" }]);
++    edit(x, [{ op: "reopen", id: "n2" }]);
++    expect(x.desk.get("n1")!.doneAt).toBeUndefined();
++    edit(x, [{ op: "drop", id: "n1" }]);
++    expect(x.desk.get("n2")!.dropped).toBe(true);
++  });
+   test("断る：要約・詳細が空、操作が空、言葉が見つからない、ない ID。何も保存しない", () => {
+     const x = mk();
+     edit(x, [add("経費精算")]);
+@@ -279,6 +288,83 @@ describe("壊れたファイル", () => {
+   });
+ });
+ 
++// ---- 壊れたあとの番号 ----
++describe("todo.json が壊れたあとの n の番号", () => {
++  const broken = (f: string, line: unknown) => {
++    const dir = fresh();
++    putJson(dir, "todo.json", "{こわれ");
++    putJson(dir, f, JSON.stringify(line) + "\n");
++    return mk(dir);
++  };
++  const msg = (o: Record<string, unknown>) => ({ k: "msg", id: "m1", by: "user", ts: AT, text: "a", todos: [], ...o });
++  test("記録・付け先・送り元・回答に残る最大の番号から続ける", () => {
++    for (const [f, line] of [
++      ["changes.jsonl", { id: "c1", ts: AT, by: "secretary", action: "add", todo: "n7", title: "t", summary: "s", detail: "d" }],
++      ["chat.jsonl", msg({ todos: ["n7"] })],
++      ["chat.jsonl", msg({ quoteTodo: "n7" })],
++      ["chat.jsonl", msg({ answer: { node: "n7", rev: 1 } })],
++    ] as const) {
++      const x = broken(f, line);
++      edit(x, [add("経費精算")]);
++      expect(x.desk.nodes.map((n) => n.id)).toEqual(["n8"]);
++    }
++  });
++  test("古い回答は、新しい問いに付かない", () => {
++    const x = broken("chat.jsonl", msg({ answer: { node: "n1", rev: 1 } }));
++    edit(x, [add("経費精算", { kind: "decide" })]);
++    expect(x.desk.answers().map((a) => a.node)).not.toContain(x.desk.nodes[0]!.id);
++  });
++});
++
++// ---- 読み取り専用と、前の版の記録 ----
++describe("書き換えないもの・落ちないもの", () => {
++  test("version が整数でない（文字・小数）ときは、移さず読み取り専用", () => {
++    for (const v of ["3", 3.5]) {
++      const dir = fresh();
++      const orig = JSON.stringify({ version: v, items: [todo({ id: "t1" })] });
++      putJson(dir, "todo.json", orig);
++      expect(mk(dir).desk.readOnly).toBeTruthy();
++      expect(rd(dir, "todo.json")).toBe(orig);
++    }
++  });
++  test("読み取り専用の間は、壊れた chat-read.json・チケットを退けない", () => {
++    const dir = fresh();
++    putJson(dir, "todo.json", { version: 99, nodes: [] });
++    putJson(dir, "chat-read.json", '{"pos":"m1"}');
++    putJson(dir, "tickets/1.json", '{"broken":true}');
++    expect(mk(dir).desk.readOnly).toBeTruthy();
++    expect(files(dir, "chat-read.json")).toEqual(["chat-read.json"]);
++    expect(rd(dir, "chat-read.json")).toBe('{"pos":"m1"}');
++    expect(readdirSync(join(dir, "tickets"))).toEqual(["1.json"]);
++  });
++  test("新しい版の chat-read.json は、読んでも書き換えない・退けない。秘書に知らせる", () => {
++    for (const v of [2, "2"]) {
++      const x = mk();
++      x.desk.chatPost("secretary", { text: "a", todos: [] });
++      x.desk.chatPost("secretary", { text: "b", todos: [] });
++      const orig = JSON.stringify({ version: v, id: "m1", extra: "x" });
++      putJson(x.dir, "chat-read.json", orig);
++      const d = x.reopen();
++      expect(d.chatRead).toBe("m1");
++      expect(d.markChatRead("m2")).toBe(true); // 手元では進むが、ファイルは書かない
++      expect(rd(x.dir, "chat-read.json")).toBe(orig);
++      expect(files(x.dir, "chat-read.json")).toEqual(["chat-read.json"]);
++      expect(d.startupNotes.some((s) => s.includes("chat-read.json が新しい版"))).toBe(true);
++    }
++  });
++  test("過去のチケット：閉じた順に並び、closedAt がないものは最後で「日時不明」", () => {
++    const dir = fresh();
++    ticketFile(dir, { id: 1, status: "closed", closedBy: "user", posts: [post("user", "あ")] });
++    ticketFile(dir, { id: 2, status: "closed", closedAt: "2026-11-02T00:00:00.000Z", closedBy: "secretary", posts: [post("user", "い")] });
++    ticketFile(dir, { id: 3, status: "closed", closedAt: "2026-11-03T00:00:00.000Z", closedBy: "user", posts: [post("user", "う")] });
++    const d = mk(dir).desk;
++    const list = d.ticketListText(true).split("\n");
++    expect(list.map((l) => l.split(" ")[0])).toEqual(["k3", "k2", "k1"]);
++    expect(list[2]).toContain("日時不明");
++    expect(d.ticketText(d.ticket(1)!)).toContain("日時不明");
++  });
++});
++
+ // ---- チャット ----
+ describe("チャット", () => {
+   test("足す：番号 m1 から。同じ nonce は足さず、同じものを返す（dup）", () => {
+diff --git a/engine/test/session.test.ts b/engine/test/session.test.ts
+index c43bb810..2ecaee96 100644
+--- a/engine/test/session.test.ts
++++ b/engine/test/session.test.ts
+@@ -394,7 +394,7 @@ describe("届ける", () => {
+     const ap: string = q.options.systemPrompt.append;
+     expect(ap).toContain("# あなたの役目: L-ins1（エージェント名 ins1）");
+     expect(ap).toContain("shared/memory/ はメモ係だけが書く");
+-    expect(ap).toContain('は、send で "secretary" に送る。');
++    expect(ap).toContain("は、report で秘書に送る（秘書宛ては send ではなく report）。");
+     expect(ap).toContain("The user sent a new message while you were working");
+     expect(ap.indexOf("# この会話")).toBeLessThan(ap.indexOf("The user sent a new message"));
+     // 会話 ID は指示に入れない（作り直す・要約するたびに変わって、プロンプトの控えが効かなくなる）。再開は spec の sessionId/resume で渡す
