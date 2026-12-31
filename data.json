@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T11:02:29.333Z",
+  "generatedAt": "2026-12-31T11:07:33.951Z",
   "fullReadAt": "2026-12-31T10:34:31.755Z",
-  "runNumber": "1212",
+  "runNumber": "1213",
   "truncated": [],
   "issues": [
     {
@@ -134,11 +134,13 @@
               "title": "回答の受付と通知（#567）",
               "url": "https://github.com/yuma-seno/hisho/pull/574",
               "state": "OPEN",
-              "turnState": "open",
+              "turnState": "running",
               "draft": false,
-              "checks": "NONE",
-              "labels": [],
-              "updatedAt": "2026-12-31T11:02:06Z",
+              "checks": "FAILURE",
+              "labels": [
+                "atomaton/in-progress"
+              ],
+              "updatedAt": "2026-12-31T11:07:03Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -182,11 +184,13 @@
               "title": "#566 判断材料の写しと配信（/api/media）",
               "url": "https://github.com/yuma-seno/hisho/pull/573",
               "state": "OPEN",
-              "turnState": "open",
+              "turnState": "running",
               "draft": false,
-              "checks": "NONE",
-              "labels": [],
-              "updatedAt": "2026-12-31T11:01:58Z",
+              "checks": "FAILURE",
+              "labels": [
+                "atomaton/in-progress"
+              ],
+              "updatedAt": "2026-12-31T11:07:24Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
