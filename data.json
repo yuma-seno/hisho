@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T15:09:49.715Z",
+  "generatedAt": "2026-12-31T15:25:35.218Z",
   "fullReadAt": "2026-12-31T14:34:01.740Z",
   "runNumber": "1237",
   "truncated": [],
@@ -51,15 +51,36 @@
             "login": "yuma-seno",
             "at": "2026-12-31T15:00:20Z"
           },
-          "agent": "atomaton",
+          "agent": "engineer",
           "parent": 543,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-31T15:09:33Z",
-          "prs": []
+          "updatedAt": "2026-12-31T15:25:05Z",
+          "prs": [
+            {
+              "number": 576,
+              "title": "「仕事」画面を実データにつなぐ（#543-5）",
+              "url": "https://github.com/yuma-seno/hisho/pull/576",
+              "state": "OPEN",
+              "turnState": "open",
+              "draft": false,
+              "checks": "PENDING",
+              "labels": [],
+              "updatedAt": "2026-12-31T15:25:01Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "lastHumanComment": null,
+              "issues": [
+                568
+              ]
+            }
+          ]
         },
         {
           "number": 570,
