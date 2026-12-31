@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T21:33:21.553Z",
+  "generatedAt": "2026-12-31T21:47:12.170Z",
   "fullReadAt": "2026-12-31T21:33:21.553Z",
+  "runNumber": "1248",
   "truncated": [],
   "issues": [
     {
@@ -50,15 +51,36 @@
             "login": "yuma-seno",
             "at": "2026-12-31T21:10:54Z"
           },
-          "agent": "atomaton",
+          "agent": "engineer",
           "parent": 543,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-31T21:16:30Z",
-          "prs": []
+          "updatedAt": "2026-12-31T21:46:44Z",
+          "prs": [
+            {
+              "number": 578,
+              "title": "仕事の図への切り替えを通しで確かめ、空になった箱を取りやめられるようにして 0.14.0 にする",
+              "url": "https://github.com/yuma-seno/hisho/pull/578",
+              "state": "OPEN",
+              "turnState": "open",
+              "draft": false,
+              "checks": "NONE",
+              "labels": [],
+              "updatedAt": "2026-12-31T21:46:39Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "lastHumanComment": null,
+              "issues": [
+                570
+              ]
+            }
+          ]
         },
         {
           "number": 568,
