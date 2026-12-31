@@ -1,5 +1,6 @@
 // 担当からの報告（report）と、秘書からの依頼（request）（#565）
 import { describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { CARD, node, put, QUOTE, setup } from "./node-helpers.ts";
 
@@ -70,6 +71,30 @@ describe("report の必須欄", () => {
     put(join(d.workspace, "cards", "short.json"), { ask: "いつ" });
     expect((await d.call("report", { kind: "decision", ...base, cardPath: "cards/short.json" })).isError).toBe(true);
     expect(d.relayed).toEqual([]);
+  });
+  // 画像の材料を持つカードで decision を送る
+  const askWithImage = async (d: ReturnType<typeof dev>, src: string) => {
+    put(join(d.workspace, "cards", "image.json"), { ...CARD, materials: [{ type: "images", shows: "actual", items: [[src, "説明"]] }] });
+    return d.call("report", { kind: "decision", ...base, cardPath: "cards/image.json" });
+  };
+  for (const [what, src, says] of [
+    ["ないファイル", "none.png", "none.png"],
+    ["秘密の置き場所の画像", ".ssh/a.png", "秘密"],
+  ] as const)
+    test(`decision の材料が${what}なら断り、秘書に何も届かない`, async () => {
+      const d = dev();
+      put(join(d.workspace, ".ssh", "a.png"), "secret");
+      const r = await askWithImage(d, src);
+      expect(r.isError).toBe(true);
+      expect(r.text).toContain(says);
+      expect(d.relayed).toEqual([]);
+    });
+  test("decision の材料が正しければ届き、写しは作らない（写すのは node_edit）", async () => {
+    const d = dev();
+    put(join(d.workspace, "a.png"), "png");
+    expect((await askWithImage(d, "a.png")).isError).toBeFalsy();
+    expect(d.relayed.map((x) => x.to)).toEqual(["secretary"]);
+    expect(existsSync(join(d.workspace, "agents", "secretary", "desk", "media"))).toBe(false);
   });
   test("秘書に届く文は、証拠・本文・仮定の順", async () => {
     const d = dev();
