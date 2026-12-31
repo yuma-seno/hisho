@@ -103,7 +103,10 @@ export function sync(root, fields, values) {
     const keys = [...el.querySelectorAll("[data-col],[data-plan]")].map((c) => c.dataset.col ?? c.dataset.plan);
     const now = keys.includes(values[el.dataset.by]) ? values[el.dataset.by] : el.dataset.pick;
     for (const c of el.querySelectorAll("[data-col]")) c.classList.toggle("on", c.dataset.col === now);
-    for (const c of el.querySelectorAll("[data-plan]")) c.hidden = c.dataset.plan !== now;
+    // 日程は 1 案しか出さないので、選択も pick も案に無いときは先頭の案（全部隠すと日程ごと消える）
+    const plans = [...el.querySelectorAll("[data-plan]")];
+    const shown = plans.find((c) => c.dataset.plan === now) ?? plans[0];
+    for (const c of plans) c.hidden = c !== shown;
   }
 }
 

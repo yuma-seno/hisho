@@ -15,7 +15,7 @@ import { model } from "../public/js/flow-logic.js";
 // @ts-ignore
 import { canonical, parse } from "../public/js/route.js";
 // @ts-ignore
-import { materialsHtml } from "../public/js/views/flow-card.js";
+import { materialsHtml, sync } from "../public/js/views/flow-card.js";
 import { AT, CARD, node, QUOTE, setup, WHY } from "./node-helpers.ts";
 
 beforeAll(() => void mkdirSync(deskDirOf(ROOT), { recursive: true }));
@@ -214,5 +214,30 @@ describe("判断材料の link と html を描く", () => {
   });
   test("html は、サーバーが無害化した中身をそのまま出す", () => {
     expect(materialsHtml({ materials: [{ type: "html", title: "表", html: "<table><tr><td>内訳</td></tr></table>" }] })).toContain("<td>内訳</td>");
+  });
+});
+
+describe("日程の材料は、いつも 1 つの案を出す", () => {
+  const plans = { a: [["準備", "2026-01-01", "2026-01-05"]], b: [["準備", "2026-01-01", "2026-01-09"]] };
+  // 描いた HTML の案を、sync が触る所だけ持つ要素にして、カードを開いた直後と同じ順（描画 → sync）でたどる
+  const shown = (extra: object, values: Record<string, string> = {}) => {
+    const html: string = materialsHtml({ materials: [{ type: "timeline", from: "2026-01-01", to: "2026-01-31", plans, ...extra }] });
+    const rows = [...html.matchAll(/data-plan="([^"]*)"( hidden)?/g)].map((m) => ({ dataset: { plan: m[1] }, hidden: !!m[2] }));
+    const attr = (name: string) => new RegExp(`data-${name}="([^"]*)"`).exec(html)![1];
+    const timeline = { dataset: { by: attr("by"), pick: attr("pick") }, querySelectorAll: (q: string) => (q.includes("data-plan") ? rows : []) };
+    sync({ querySelector: () => null, querySelectorAll: (q: string) => (q === "[data-by]" ? [timeline] : []) }, [], values);
+    return rows.filter((r) => !r.hidden).map((r) => r.dataset.plan);
+  };
+
+  test("pick を省いたら、先頭の案", () => {
+    expect(shown({ by: "choice" })).toEqual(["a"]);
+    expect(shown({})).toEqual(["a"]);
+  });
+  test("pick が plans に無い案を指していても、先頭の案", () => {
+    expect(shown({ by: "choice", pick: "z" })).toEqual(["a"]);
+  });
+  test("選んだ案、選ぶ前は pick の案", () => {
+    expect(shown({ by: "choice", pick: "b" })).toEqual(["b"]);
+    expect(shown({ by: "choice", pick: "b" }, { choice: "a" })).toEqual(["a"]);
   });
 });
