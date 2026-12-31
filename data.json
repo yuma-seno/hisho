@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T11:58:36.524Z",
+  "generatedAt": "2026-12-31T12:02:00.636Z",
   "fullReadAt": "2026-12-31T11:34:16.891Z",
-  "runNumber": "1226",
+  "runNumber": "1227",
   "truncated": [],
   "issues": [
     {
@@ -32,6 +32,32 @@
       "agent": "atomaton",
       "parent": null,
       "children": [
+        {
+          "number": 569,
+          "title": "#543-6 指示文の書き換え（秘書・共通の決まり・スキル）",
+          "url": "https://github.com/yuma-seno/hisho/issues/569",
+          "state": "running",
+          "subtreeState": "running",
+          "labels": [
+            "atomaton/in-progress",
+            "atomaton/sub-issue",
+            "atomaton/launched"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T12:01:57Z",
+          "prs": []
+        },
         {
           "number": 570,
           "title": "#543-7 通し確認と配布の準備",
@@ -78,30 +104,6 @@
             "total": 0
           },
           "updatedAt": "2026-12-31T10:52:45Z",
-          "prs": []
-        },
-        {
-          "number": 569,
-          "title": "#543-6 指示文の書き換え（秘書・共通の決まり・スキル）",
-          "url": "https://github.com/yuma-seno/hisho/issues/569",
-          "state": "open",
-          "subtreeState": "open",
-          "labels": [
-            "atomaton/sub-issue"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "parent": 543,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-31T08:04:47Z",
           "prs": []
         },
         {
@@ -303,7 +305,7 @@
         "done": 4,
         "total": 7
       },
-      "updatedAt": "2026-12-31T11:58:12Z",
+      "updatedAt": "2026-12-31T12:00:41Z",
       "prs": []
     },
     {
