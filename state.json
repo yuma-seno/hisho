@@ -4986,7 +4986,10 @@
       "parentNumber": 543
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-31T14:07:29Z"
+      },
       "number": 569,
       "title": "#543-6 指示文の書き換え（秘書・共通の決まり・スキル）",
       "labels": [
