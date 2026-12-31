@@ -172,6 +172,22 @@ describe("読めないファイルがある机", () => {
     expect(told[0]).toContain("t1「待たせている件」");
   });
 
+  test.skipIf(asRoot)("読めるようになる順がずれても（chat.jsonl が先）、移しの知らせは 1 回だけ届く", () => {
+    const d = fresh();
+    const item = { id: "t1", title: "題名", priority: 50, createdAt: at, updatedAt: at };
+    writeFileSync(join(d, "todo.json"), JSON.stringify({ version: 3, seq: 1, workSeq: 0, items: [item], works: [] }));
+    lock(join(d, "chat.jsonl"), "");
+    lock(join(d, "changes.jsonl"), "");
+    const desk = new Desk(fileDeskStore(d), () => {});
+    const told: string[] = [];
+    unlock(join(d, "chat.jsonl"), "");
+    retryDeskUnread(desk, (m) => told.push(m));
+    unlock(join(d, "changes.jsonl"), "");
+    retryDeskUnread(desk, (m) => told.push(m));
+    expect(desk.readOnly).toBeUndefined();
+    expect(told.filter((m) => m.startsWith("todo.json を"))).toHaveLength(1);
+  });
+
   test("無いファイルは、読めないファイルではない（読み取り専用にしない）", () => {
     const d = fresh();
     const store = fileDeskStore(d);
