@@ -167,6 +167,9 @@ describe("カードの検査", () => {
   test("decide でないノードは、カードがなくても、問いだけのカードでもよい", () => {
     expectOk([leaf("x"), leaf("y", { kind: "teach", card: { ask: "教えてください" } }), leaf("z", { kind: "ai" })]);
   });
+  test("カードのない decide は、題名だけで図に置ける", () => {
+    expectOk([leaf("x", { kind: "decide" })]);
+  });
   test("回答欄（options・fields）を持てるのは、人の葉だけ", () => {
     const fields = [{ key: "f", type: "text", label: "欄" }];
     for (const c of [{ ask: "問い", fields }, card()]) {

@@ -1,7 +1,7 @@
 // 仕事の回答欄の計算（public/js/flow-form.js）：カードから欄を作る、条件で使える欄、足りない欄、送る中身
 import { describe, expect, test } from "bun:test";
 // @ts-ignore 画面の JS には型がない
-import { answerOf, enabled, formOf, missing } from "../public/js/flow-form.js";
+import { answerOf, enabled, fieldErrors, formOf, missing } from "../public/js/flow-form.js";
 // @ts-ignore
 import { ITEMS } from "../public/js/flow-demo.js";
 
@@ -25,13 +25,21 @@ describe("回答欄の計算", () => {
     expect(answerOf(F, values)).toEqual({ plan: "A" });
   });
   test("欄にない key、選択肢にない値、型の違う値は捨てる", () => {
-    expect(answerOf(F, { plan: "B", mail: ["visit", "zzz"], limit: { x: 1 }, extra: "1" })).toEqual({ plan: "B", mail: ["visit"] });
+    const values = { plan: "B", mail: ["limit", "zzz"], limit: { x: 1 }, extra: "1" };
+    expect([...enabled(F, values)]).toContain("limit");
+    expect(answerOf(F, values)).toEqual({ plan: "B", mail: ["limit"] });
+    expect(keys(missing(F, values))).toEqual(["limit"]);
     expect(answerOf(F, { plan: "Z" })).toEqual({});
     expect(keys(missing(F, { plan: "Z" }))).toEqual(["plan"]);
   });
   test("欄を書いていないノードにも種類ごとの欄があり、どれも自由記述が付く", () => {
     for (const kind of ["decide", "check", "hand", "teach"]) expect(keys(formOf({ kind })).at(-1)).toBe("note");
     expect(keys(missing(formOf({ kind: "check" }), { result: "ng" }))).toEqual(["fix"]);
+  });
+  test("案も fields もないカードは、種類ごとの欄を使う（何も答えずには進めない）", () => {
+    const fields = formOf({ kind: "teach", card: { ask: "教えてください" } });
+    expect(keys(fields)).toEqual(["answer", "note"]);
+    expect(keys(missing(fields, {}))).toEqual(["answer"]);
   });
   test("案があれば、案を選ぶ欄を作る。どれでもないと補足欄が付き、おすすめは印だけ", () => {
     const fields = formOf({
@@ -74,18 +82,9 @@ describe("回答欄の計算", () => {
     expect(keys(missing(fields, { choice: "A" }))).toEqual(["choice.A"]);
     expect(answerOf(fields, { choice: "B", "choice.A": "明日" })).toEqual({ choice: "B" });
   });
-  test("見本の欄の条件は、前にある欄の実在する値を指す", () => {
-    let checked = 0;
-    for (const x of ITEMS) {
-      const fields = x.card?.fields ?? [];
-      fields.forEach((f: any, i: number) => {
-        for (const [key, want] of Object.entries(f.when ?? {})) {
-          const src = fields.slice(0, i).find((g: any) => g.key === key);
-          for (const v of [want].flat()) expect(src?.options.map((o: any) => o.value)).toContain(v);
-          checked++;
-        }
-      });
-    }
-    expect(checked).toBeGreaterThan(0);
+  test("見本の欄は、カードの検査の欄の決まりを満たす", () => {
+    const carded = ITEMS.filter((x: any) => x.card?.fields);
+    expect(carded.length).toBeGreaterThan(0);
+    for (const x of carded) expect(fieldErrors(x.card)).toEqual([]);
   });
 });
