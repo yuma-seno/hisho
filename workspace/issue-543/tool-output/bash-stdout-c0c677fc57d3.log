@@ -1,0 +1,76 @@
+1019:.fl-cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+1020:.fl-cmp th, .fl-cmp td { border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: left; }
+1021:.fl-cmp tr > th:first-child { font-weight: 400; color: var(--text-2); }
+1022:.fl-cmp th small { display: block; font-size: 10.5px; color: var(--accent); }
+1023:.fl-cmp .on { background: var(--accent-soft); }
+1024:.fl-cmp i { font-style: normal; font-weight: 700; }
+1025:.fl-cmp .v-ng i { color: var(--warn); }
+1026:.fl-cmp .v-ok i { color: var(--fl-ai); }
+1027:.fl-tl { font-size: 12px; }
+1028:.fl-tl-name, .fl-tl-key { color: var(--muted); font-size: 11.5px; }
+1029:.fl-tl-row { display: flex; align-items: center; gap: 8px; }
+1030:.fl-tl-row > span { width: 62px; flex: none; }
+1031:.fl-tl-row > div { position: relative; flex: 1; height: 22px; margin-right: 34px; }
+1032:.fl-tl-row i { position: absolute; top: 6px; height: 10px; border-radius: 5px; background: var(--accent); }
+1033:.fl-tl-row i.warn { background: var(--sun); }
+1034:.fl-tl-row em { position: absolute; margin-left: 4px; font-style: normal; font-size: 11px; line-height: 22px; white-space: nowrap; }
+1035:.fl-tl-row u { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--warn); }
+6:export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+7-// 一覧の 1 行には Markdown の記号を出さない
+8-export const plain = (t) => String(t ?? "").replace(/[`*_#>|]+/g, "").replace(/\s+/g, " ").trim();
+9-
+    expectError(check({ fields: [f, f] }), "x", "f");
+    for (const key of ["choice", "note", "a.b"]) expectError(check({ fields: [{ ...f, key }] }), "x", key);
+    for (const type of ["radio", "checks", "select"]) expectError(check({ fields: [{ ...f, type }] }), "x", "options");
+  });
+  test("自由入力付きの選択肢は、ラジオボタンとチェックボックスだけ", () => {
+    const options = [{ value: "1", label: "一", text: { label: "詳しく", required: true } }];
+    for (const type of ["radio", "checks"]) expectOk(check({ fields: [{ key: "f", type, label: "欄", options }] }));
+    expectError(check({ fields: [{ key: "f", type: "select", label: "欄", options }] }), "x", "text");
+  });
+  test("材料は 7 種で、画像と動画には現物かイメージかが必須", () => {
+    const materials = [
+      { type: "table", cols: [], rows: [] },
+      { type: "timeline", from: "2026-12-01", to: "2026-12-31", plans: {} },
+      { type: "images", shows: "actual", items: [["a.png", "画面"]] },
+      { type: "video", shows: "mockup", src: "a.mp4" },
+      { type: "quote", text: "引用" },
+      { type: "link", url: "https://example.com/" },
+      { type: "html", html: "<p>説明</p>" },
+    ];
+    expectOk(check({ materials }));
+    for (const type of ["images", "video"]) {
+      const m = materials.find((x) => x.type === type);
+      expectError(check({ materials: [{ ...m, shows: undefined }] }), "x", "shows");
+    }
+    expectError(check({ materials: [{ type: "audio" }] }), "x", "audio");
+  });
+const leaf = (id: string, o: Record<string, any> = {}) => N(id, { kind: "hand", priority: 50, quote: "依頼の文", ...o });
+
+const option = (value: string) => ({ value, label: `案${value}`, outcome: "こうなる", good: "良い点", risk: "危うさ" });
+const card = (o: Record<string, any> = {}): any => ({
+  background: "これまで",
+  problem: "困っていること",
+  ask: "どちらにしますか",
+  options: [option("A"), option("B")],
+  recommend: { value: "A", why: "早い" },
+  meanwhile: "下書きを進める",
+  unknown: [],
+  ...o,
+});
+const decide = (id: string, o: Record<string, any> = {}) => leaf(id, { kind: "decide", card: card(), askRev: 1, ...o });
+
+const stateOf = (nodes: any[], id: string, answers: any[] = []) => {
+  const M = L.model(nodes, answers);
+  return [M.state(M.byId.get(id)), M.screen(M.byId.get(id))];
+};
+
+describe("葉の状態", () => {
+  const before = leaf("p", { kind: "ai" });
+  const rows: [string, any[], any[], string, string][] = [
+    ["doneAt があれば済（前が終わっていなくても）", [before, leaf("x", { after: ["p"], doneAt: AT })], [], "done", "done"],
+    ["前が終わっていなければ、これから", [before, leaf("x", { after: ["p"] })], [], "later", "later"],
+1:// 仕事の図の計算と検査（public/js/flow-logic.js）：状態、前後、図の検査、カードの検査、通知の差分。
+38:    ["カードのない decide は、問いの準備中（AI作業中）", [leaf("x", { kind: "decide" })], [], "preparing", "ai"],
+138:describe("カードの検査", () => {
+170:  test("カードのない decide は、題名だけで図に置ける", () => {

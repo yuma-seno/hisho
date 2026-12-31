@@ -1,0 +1,51 @@
+24-}
+25-
+26-// あなたの番のプッシュ通知：保存した 1 回の変更ぶんを 1 通にまとめる。業務外は urgent のノードだけで、止めた分は後から送らない
+27:export function notifyTurns(working: boolean, yours: Node[]) {
+28-  const nodes = working ? yours : yours.filter((x) => x.urgent);
+29-  if (!nodes.length) return;
+30-  const one = nodes.length === 1 ? nodes[0] : undefined;
+31-  const titles = nodes.map((x) => x.title).join("、");
+32-  deskNotifier
+33-    .notify({ title: "あなたの番", body: one ? titles : `${nodes.length} 件：${titles}`, tag: `node-${nodes.map((x) => x.id).join("-")}`, urgency: "high", target: { kind: "todo", id: one?.id } })
+34-    .then((r) => {
+35-      if (!r.sent && r.note !== DROPPED) log(`[通知] あなたの番の通知が届いていない: ${r.note}`);
+36-    })
+37-    .catch(() => {});
+38-}
+13:  reword?: boolean; // set：問いの文の言い直しだけ（版を上げない）
+54:  const reword: string[] = [];
+79:      const x: Node = { id: newIds[i]!, title: "", after: [], askRev: 1, createdAt: at, updatedAt: at };
+93:      if (o.reword) reword.push(x.id);
+122:      x.askRev++;
+132:  const turned = turnChanges(a.nodes, nodes, { answers: a.answers as never[], reword: reword as never[] });
+  required?: boolean;
+  when?: Record<string, string | boolean | string[]>; // 前にある欄の値
+  placeholder?: string;
+};
+
+type Shows = "actual" | "mockup"; // 現物・イメージ
+export type Material = { title?: string } & (
+  | { type: "table"; cols: [string, string][]; rows: [string, ...[string, string][]][]; by?: string; pick?: string }
+  | { type: "timeline"; from: string; to: string; plans: Record<string, [string, string, string, string?][]>; mark?: [string, string]; by?: string; pick?: string }
+  | { type: "images"; shows: Shows; items: [string, string][] }
+  | { type: "video"; shows: Shows; src: string; poster?: string; caption?: string }
+  | { type: "quote"; text: string; from?: string; full?: string }
+| `#/retired/<名前>` | しまったもの（`views/retired.js`） | 読むだけ。戻すのは秘書 |
+| `#/settings` | 設定（`views/settings.js`） | 画面の明るさ・Enter で送るか・帯をまとめて開け閉めするキー。端末ごとの項目は `localStorage`（`ws.*`）にだけ置き、サーバーには送らない |
+| `#/todo/<ID>`・`#/tasks/<ID>` | 前の版の行き先 | 通知やブックマークに残るもので、`route.js` が同じノードに読み替える |
+
+- **右の欄**（`views/flow-side.js`）：ノードの概要（問い → おすすめ → 案 → 回答欄 → 材料）と、そのノードの会話。一覧（`snapshot`）にカードはないので、開いたときに詳細を取る。回答欄の値はノードごとに持ち、机の更新では消さない。
+- **回答**：あなたの番の葉に回答欄を出す。`decide` は問いのカードがそろってから。`check`・`hand`・`teach` は、カードがなくても種類ごとの欄を出す（`public/js/flow-form.js`）。送ると `answer.ts` の `readAnswer` が、どのノードの・どの版（`rev`）の問いへの回答かを確かめる。
+- **計算**：状態（今どの番か・進み具合）は、`flow-logic.js` の `model` が `snapshot` の `nodes` と `answers` から毎回出す。サーバーは状態を保存しない。
+- **通知**：仕事の図の変化では通知しない。鳴らすのは、秘書がチャットに書いたとき（業務外は `urgent` のものだけ）。
+- **業務中・業務外**：スマホは見出しの右端の札（印だけ：業務中は太陽、業務外は月。title・aria-label は「業務中・通知オン（押すとオフ）」など）、PC は左の列の下の行（印＋文字＋スイッチ）で切り替える。押すとその場で変わり、「通知をオンにしました」と出す。サーバーの一覧が 5 秒以内に同じ状態にならなければ元に戻して知らせる。
+- 「戻る」はブラウザの履歴に従う。書く欄の文字は 16px（iPhone で拡大されないように）。Enter は改行、Ctrl+Enter（Mac は ⌘+Enter）か送るボタンで送る（設定の「Enter で送る」をオンにすると逆）。
+- 「戻る」は直接開いた画面（通知など）では親の画面へ移る（`app.js`）。
+- **左の列**（PC。幅が 860px より広いとき）：上に［仕事］［チャット］、その下にエージェントの段（秘書を上に固定し、返事を待つものを次に、残りは最後に動いた順。48 時間動かないものは「古いもの」、しまったものは「しまったもの」に畳む）、下に使用量・業務中の行・「つながっている・設定」。幅は 240〜480px（既定 288px。右端のドラッグか ←→ で変え、ダブルクリックで戻す。この端末に覚える）。
+- **下のタブ**（860px 以下）：［仕事］［チャット］［エージェント］。戻るのある画面（エージェントの会話・しまったもの・設定）では隠す（`body.detail`）。
+18:- **通知が届くのは 2 つ。** チャットのメッセージは書くたびに届く。ノードは、ユーザーの番になったときと、番の間に回答欄・問いや案の文・期限が変わったときに「あなたの番」として届く（本文は葉の題名。`node_edit` 1 回ぶんが 1 通。問いの文の言い直しだけなら `reword: true` で聞き直しにしない）。これまで・困っていること・おすすめ・材料・メモ・優先度の変更では届かない。**ノードの通知で伝わることを、`chat_post` で重ねない。** どちらも細かく刻まず、まとまってから書く。**メッセージの書き出し（通知に出る）には顧客名を書かない。** 葉の題名も通知に出るので、顧客名は一番上のノードにだけ書く。
+19:- 業務外の間は、チャットの通知が止まり、ノードの通知は `urgent` のものだけになる（書き込みはふだんどおりしてよい。朝まで待てないものだけ `urgent: true`）。ユーザーに「今日は終わり」「寝る」「始める」などと言われたら、`work_set` で切り替える（1 通知らせる）。ユーザーは画面の札でも切り替える。今の状態と、ユーザーが最後に画面を見た時刻は、リマインドの知らせの最後の行に出る。
+51:- 新着の 1 行や通知の要約だけで、依頼の意味や、対応が要るかどうかを決めない。同じスレッド・近い時間の別の投稿を道具で引き、本文を末尾まで読んでから決める（依頼が末尾にあると、要約から消える）。宛先の欄にユーザーの名前が無いことは、依頼が無い根拠にしない。読み切れないときは「推測した文脈」と「確かめきれていない点」を分けて書く。
+69:- 顧客名は一番上のノードにだけ書く（葉の題名は通知に出る）。
+166:- サブエージェントかエージェントに仕事を振る・エージェントを作る・定義を直す・しまう前に、エージェントのスキルを読む。一度で済むことは使い捨てのサブエージェントで。返ってきた途中経過は把握するだけで、途中経過はチャットに書かない。終わったら知らせ（ノードの通知で伝わることは重ねない）、ユーザーの判断が要るときは問いのカードで聞く。

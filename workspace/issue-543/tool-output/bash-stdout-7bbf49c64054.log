@@ -1,0 +1,136 @@
+    ["前の版への回答しかなければ、あなたの番", [decide("x", { askRev: 2 })], [{ node: "x", rev: 1 }], "you", "you"],
+    ["残りは、あなたの番", [leaf("x", { kind: "check" })], [], "you", "you"],
+    ["前が済んでいれば、あなたの番", [leaf("p", { doneAt: AT }), leaf("x", { after: ["p"] })], [], "you", "you"],
+  ];
+  for (const [name, nodes, answers, state, screen] of rows)
+    test(name, () => expect(stateOf(nodes, "x", answers)).toEqual([state, screen]));
+});
+
+describe("親と前後", () => {
+  const nodes = [
+    N("p"),
+    decide("a", { in: "p" }),
+    N("g", { in: "p", after: ["a"] }),
+    leaf("g1", { in: "g", kind: "ai" }),
+    leaf("z", { in: "p", kind: "check", after: ["g"] }),
+  ];
+  const M = L.model(nodes);
+
+  test("親の after は中の葉にかかり、親の番は中の葉から決まる", () => {
+    expect(stateOf(nodes, "g1")).toEqual(["later", "later"]);
+    expect(stateOf(nodes, "p")).toEqual(["you", "you"]);
+  });
+  test("葉がすべて済めば、親も済", () => {
+    expect(stateOf([N("p"), leaf("x", { in: "p", doneAt: AT })], "p")).toEqual(["done", "done"]);
+  });
+  test("準備中と回答済みの葉は、親では AI作業中に数える", () => {
+    const boxed = [N("p"), leaf("x", { in: "p", kind: "decide" }), decide("y", { in: "p" })];
+    expect(stateOf(boxed, "p", [{ node: "y", rev: 1 }])).toEqual(["ai", "ai"]);
+  });
+  test("前後のつながりは、親でも葉でも同じ引き方", () => {
+    expect([...M.before("z")].sort()).toEqual(["a", "g1"]);
+    expect(M.directBefore(M.byId.get("g1"))).toEqual(["a"]);
+    expect(M.directAfter(M.byId.get("g1"))).toEqual(["z"]);
+  });
+  test("閉じた親には、矢印をまとめて付ける", () => {
+    expect(M.edges("p", new Set(["p"])).map((e: { id: string }) => e.id)).toEqual(["a>g", "g>z"]);
+  });
+});
+
+// errors の 1 件が、挙げた語（ノードの ID や欄の名前）をすべて含む
+const expectError = (nodes: any[], ...words: string[]) => {
+  const { errors } = L.checkNodes(nodes);
+  expect(errors.some((e: string) => words.every((w) => e.includes(w)))).toBe(true);
+};
+const expectOk = (nodes: any[]) => expect(L.checkNodes(nodes).errors).toEqual([]);
+
+describe("図の検査", () => {
+  test("正しい図は、エラーも警告もない", () => {
+    expect(L.checkNodes([N("box"), leaf("x", { in: "box" }), decide("y", { in: "box", after: ["x"] })])).toEqual({ errors: [], warnings: [] });
+  });
+  test("存在しない ID は、in でも after でもエラー", () => {
+    expectError([leaf("x", { in: "nobox" })], "x", "nobox");
+    expectError([leaf("x", { after: ["noprev"] })], "x", "noprev");
+  });
+  test("in の循環はエラー", () => {
+    expectError([N("box1", { in: "box2" }), N("box2", { in: "box1" }), leaf("x", { in: "box1" })], "box1");
+  });
+  test("after の循環はエラー", () => {
+    expectError([leaf("x1", { after: ["x2"] }), leaf("x2", { after: ["x1"] })], "x1", "x2");
+  });
+  test("箱をまたぐ after の循環は、葉まで開いて見つける", () => {
+    expectError(
+      [N("box1", { after: ["y2"] }), leaf("x1", { in: "box1" }), N("box2"), leaf("y1", { in: "box2", after: ["x1"] }), leaf("y2", { in: "box2", after: ["y1"] })],
+      "x1",
+      "y1",
+    );
+  });
+  test("祖先・子孫・自分を指す after はエラー", () => {
+    expectError([N("top"), N("mid", { in: "top" }), leaf("x", { in: "mid", after: ["top"] })], "x", "top");
+    expectError([N("top", { after: ["x"] }), N("mid", { in: "top" }), leaf("x", { in: "mid" })], "top", "x");
+    expectError([leaf("x", { after: ["x"] })], "x");
+  });
+  test("kind が残った親はエラー", () => {
+    expectError([leaf("box"), leaf("x", { in: "box" })], "box", "kind");
+  });
+  test("1 つの箱が 10 個を超えたら、警告だけ", () => {
+    const box = (n: number) => [N("box"), ...Array.from({ length: n }, (_, i) => leaf(`x${i}`, { in: "box" }))];
+    expect(L.checkNodes(box(10)).warnings).toEqual([]);
+    const over = L.checkNodes(box(11));
+    expect(over.errors).toEqual([]);
+    expect(over.warnings).toHaveLength(1);
+    expect(over.warnings[0]).toContain("box");
+  });
+  test("題名はどのノードにも要る", () => {
+    expectError([leaf("x", { title: " " })], "x", "title");
+  });
+  test("priority は葉に必須で、0〜100 の整数", () => {
+    for (const priority of [undefined, -1, 101, 1.5]) expectError([leaf("x", { priority })], "x", "priority");
+  });
+  test("人の葉は、quote か link を自分か祖先に持つ", () => {
+    for (const kind of ["check", "hand", "teach"]) expectError([leaf("x", { kind, quote: undefined })], "x", "quote");
+    expectError([decide("x", { quote: undefined })], "x", "quote");
+    expectOk([leaf("x", { quote: undefined, link: "https://example.com/" })]);
+    expectOk([N("top", { quote: "依頼の文" }), N("mid", { in: "top" }), leaf("x", { in: "mid", quote: undefined })]);
+    expectOk([leaf("x", { kind: "ai", quote: undefined }), leaf("y", { kind: "wait", quote: undefined })]);
+  });
+engine/test/antigravity.test.ts:8:import { AgentApp } from "@agentclientprotocol/sdk/unstable";
+engine/test/stage.test.ts:628:    const a = stage.parseProcesses(JSON.stringify([{ ProcessId: 4, ExecutablePath: null, CommandLine: null }, { ProcessId: 9, ExecutablePath: "C:\\a\\b.exe", CommandLine: "b --x" }]));
+engine/test/stage.test.ts:630:    expect(stage.parseProcesses("\uFEFF" + JSON.stringify({ ProcessId: 1, ExecutablePath: "x", CommandLine: "y" }))).toEqual([{ pid: 1, exe: "x", cmd: "y" }]);
+engine/test/flow-logic.test.ts:201:      { type: "table", cols: [], rows: [] },
+engine/test/flow-logic.test.ts:202:      { type: "timeline", from: "2026-12-01", to: "2026-12-31", plans: {} },
+engine/test/executables.test.ts:1:// 実行体（Claude Code・Antigravity・Codex）の有無の判定（boot/executables.ts）と、hisho status に出る行。
+engine/test/executables.test.ts:8:import { claudeNeeded, executableLines, findExecutables, runtimesInUse, usesClaude, type Executable } from "../lib/boot/executables.ts";
+engine/test/executables.test.ts:11:const root = mkdtempSync(join(tmpdir(), "aw-executables-test-"));
+engine/test/executables.test.ts:33:const verdicts = (list: ReturnType<typeof findExecutables>) => list.map((e) => `${e.id}:${e.ok}`);
+engine/test/executables.test.ts:36:  const list = findExecutables({ PATH: dir() }, process.platform);
+engine/test/executables.test.ts:38:  const lines = executableLines(list);
+engine/test/executables.test.ts:49:  const list = findExecutables({ PATH: bin }, process.platform);
+engine/test/executables.test.ts:51:  const lines = executableLines(list);
+engine/test/executables.test.ts:61:  const one = findExecutables({ PATH: only }, process.platform);
+engine/test/executables.test.ts:63:  const oneLines = executableLines(one);
+engine/test/executables.test.ts:75:  const list = findExecutables(env, process.platform);
+engine/test/executables.test.ts:128:  const usable = (id: string): Executable =>
+engine/test/executables.test.ts:129:    ({ id, label: id, ok: true, path: `/x/${id}` }) as Executable;
+engine/test/executables.test.ts:130:  const missing = (id: string): Executable => ({ id, label: id, ok: false, message: "見つからない" }) as Executable;
+engine/test/acp-refused.test.ts:7:import { AgentApp } from "@agentclientprotocol/sdk/unstable";
+engine/test/runtime-status.test.ts:19:const { findExecutables } = await import("../lib/boot/executables.ts");
+engine/test/runtime-status.test.ts:68:    R.setExecutableFinder(() => findExecutables({ PATH: path }, process.platform));
+engine/test/runtime-status.test.ts:86:    R.setExecutableFinder(() => findExecutables({ PATH: bin() }, process.platform));
+engine/test/runtime-status.test.ts:99:    R.setExecutableFinder(() => []);
+engine/test/handoff.test.ts:6:import { AgentApp } from "@agentclientprotocol/sdk/unstable";
+engine/test/template.test.ts:108:  const tableRows = (t: string) => {
+engine/test/template.test.ts:126:  const tableTexts = (rows: ReturnType<typeof tableRows>) =>
+engine/test/template.test.ts:134:    const rows = tableRows(await checkups());
+engine/test/template.test.ts:142:    for (const { k, text: t } of tableTexts(rows)) expect(t.startsWith(TEXT_HEADS[k]!), `表の ${k} の文の頭`).toBe(true);
+engine/test/template.test.ts:147:    const a = tableTexts(tableRows(await checkups())).find((x) => x.k === "A")!.text;
+engine/test/base.test.ts:66:    expect(existsSync(join(ws, ".hisho", "secretary.md"))).toBe(false);
+engine/test/base.test.ts:74:    expect(baseOpenPath("common/secretary.md", home, copy)).toBe(join(home, "current", "base", "common/secretary.md"));
+engine/test/base.test.ts:77:    expect(baseOpenPath("common/secretary.md", home, repo)).toBe(join(repo, "common/secretary.md"));
+engine/test/base.test.ts:81:describe("秘書の本文（base/common/secretary.md ＋ secretary/agent.md の本文）", () => {
+engine/test/base.test.ts:121:    A.setSecretaryBase(() => baseText("common/secretary.md"));
+engine/test/sections.test.ts:76:    const secretary = baseText("common/secretary.md", darwin);
+engine/test/sections.test.ts:82:    expect(baseText("common/secretary.md", win)).toContain("%LOCALAPPDATA%");
+engine/test/sections.test.ts:83:    expect(baseText("common/secretary.md", win)).not.toContain("使っていない・使う前");
+engine/test/sections.test.ts:84:    expect(baseText("common/secretary.md", { ...win, archive: false })).toContain("使っていない・使う前");
+engine/test/session.test.ts:1696:      A.setSecretaryBase(() => "", "/home/hisho/current/base/common/secretary.md");
