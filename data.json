@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T11:13:43.404Z",
+  "generatedAt": "2026-12-31T11:15:17.224Z",
   "fullReadAt": "2026-12-31T10:34:31.755Z",
-  "runNumber": "1215",
+  "runNumber": "1216",
   "truncated": [],
   "issues": [
     {
@@ -140,7 +140,7 @@
               "labels": [
                 "atomaton/in-progress"
               ],
-              "updatedAt": "2026-12-31T11:13:40Z",
+              "updatedAt": "2026-12-31T11:15:08Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -191,7 +191,7 @@
               "labels": [
                 "atomaton/in-progress"
               ],
-              "updatedAt": "2026-12-31T11:13:18Z",
+              "updatedAt": "2026-12-31T11:15:10Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -3540,108 +3540,6 @@
           "agent": "reviewer",
           "issues": [
             375
-          ]
-        }
-      ]
-    },
-    {
-      "number": 371,
-      "title": "HTML ファイルをダイアログで開いても、ちゃんとレンダリングされない",
-      "url": "https://github.com/yuma-seno/hisho/issues/371",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-17T11:13:43Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [
-        {
-          "number": 373,
-          "title": "HTML ファイルをダイアログでサニタイズせず、スクリプトの動かない iframe で元の形のまま描く",
-          "url": "https://github.com/yuma-seno/hisho/issues/373",
-          "state": "done",
-          "subtreeState": "done",
-          "labels": [
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "parent": 371,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T10:53:32Z",
-          "prs": [
-            {
-              "number": 374,
-              "title": "HTML ファイルをサニタイズせず、スクリプトの動かない iframe で描く",
-              "url": "https://github.com/yuma-seno/hisho/pull/374",
-              "state": "MERGED",
-              "turnState": "done",
-              "draft": false,
-              "checks": "SUCCESS",
-              "labels": [],
-              "updatedAt": "2026-12-17T10:49:53Z",
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "lastHumanComment": null,
-              "agent": "reviewer",
-              "issues": [
-                373
-              ]
-            }
-          ]
-        }
-      ],
-      "progress": {
-        "done": 1,
-        "total": 1
-      },
-      "updatedAt": "2026-12-17T11:13:56Z",
-      "prs": [
-        {
-          "number": 379,
-          "title": "HTML ファイルをダイアログでサニタイズせず、スクリプトの動かない iframe で描く (#371)",
-          "url": "https://github.com/yuma-seno/hisho/pull/379",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-17T11:11:59Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            371
           ]
         }
       ]
