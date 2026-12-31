@@ -1,0 +1,103 @@
+
+const MATERIAL = {
+  table: (m) =>
+    `<table class="fl-cmp" data-by="${esc(m.by ?? "")}" data-pick="${esc(m.pick ?? "")}"><tr><th></th>${m.cols.map(([k, t]) => `<th data-col="${esc(k)}">${esc(t)}${k === m.pick ? "<small>おすすめ</small>" : ""}</th>`).join("")}</tr>` +
+    m.rows.map(([name, ...cells]) => `<tr><th>${esc(name)}</th>${cells.map(([mark, t], i) => `<td data-col="${esc(m.cols[i]?.[0] ?? "")}" class="v-${esc(mark)}"><i>${MARK[mark] ?? ""}</i> ${esc(t)}</td>`).join("")}</tr>`).join("") +
+    `</table>`,
+  timeline: (m) => {
+    const at = (d) => ((day(d) - day(m.from)) / (day(m.to) - day(m.from))) * 100;
+    const mark = m.mark ? `<u style="left:${at(m.mark[0])}%"></u>` : "";
+    return `<div class="fl-tl" data-by="${esc(m.by ?? "")}" data-pick="${esc(m.pick ?? "")}">${Object.entries(m.plans)
+      .map(
+        ([k, bars], i) =>
+          `<div data-plan="${esc(k)}"${k === m.pick || (!m.plans[m.pick] && i === 0) ? "" : " hidden"}><div class="fl-tl-name">案 ${esc(k)} の場合</div>` +
+          bars.map(([name, a, b, warn]) => `<div class="fl-tl-row"><span>${esc(name)}</span><div><i class="${esc(warn ?? "")}" style="left:${at(a)}%;width:${at(b) - at(a)}%"></i><em style="left:${at(b)}%">${md(b)}</em>${mark}</div></div>`).join("") +
+          `</div>`,
+      )
+      .join("")}${m.mark ? `<div class="fl-tl-key">縦線：${esc(m.mark[1])}（${md(m.mark[0])}）</div>` : ""}</div>`;
+  },
+  images: (m) => `${shows(m)}<div class="fl-imgs">${m.items.map(([src, alt]) => `<figure><button type="button" data-zoom="${esc(src)}" title="大きく見る"><img src="${esc(src)}" alt="${esc(alt)}" loading="lazy"></button><figcaption>${esc(alt)}</figcaption></figure>`).join("")}</div>`,
+  video: (m) => `${shows(m)}<figure class="fl-video"><video src="${esc(m.src)}"${m.poster ? ` poster="${esc(m.poster)}"` : ""} controls muted playsinline preload="metadata"></video><figcaption>${esc(m.caption ?? "")}</figcaption></figure>`,
+  quote: (m) => `<blockquote>${esc(m.text)}<small>${esc(m.from ?? "")}</small></blockquote>` + (m.full ? `<details class="fl-full"><summary>全文を読む</summary><p>${esc(m.full).replaceAll("\n", "<br>")}</p></details>` : ""),
+  link: (m) => (openable(m.url) ? `<p><a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.title || m.url)}</a></p>` : `<p>${esc(m.title || "")} ${esc(m.url)}</p>`),
+  // html はサーバー（todoDetail）が無害化してから渡す
+  html: (m) => `<div class="fl-html">${m.html}</div>`,
+};
+export const materialsHtml = (card) => (card.materials ?? []).map((m) => `<section>${m.title ? `<h3>${esc(m.title)}</h3>` : ""}${MATERIAL[m.type]?.(m) ?? ""}</section>`).join("");
+
+const choice = (kind, f, { value: v, label: name, desc }) => `<label class="fl-opt"><input type="${kind}" name="fl-${f.key}" value="${esc(v)}"><span><b>${esc(name)}</b>${desc ? `<small>${esc(desc)}</small>` : ""}</span></label>`;
+const INPUT = {
+  radio: (f) => f.options.map((o) => choice("radio", f, o)).join(""),
+  checks: (f) => f.options.map((o) => choice("checkbox", f, o)).join(""),
+  check: (f) => choice("checkbox", f, { value: "yes", label: f.label }),
+  select: (f) => `<select name="fl-${f.key}"><option value="">選んでください</option>${f.options.map(({ value: v, label: name }) => `<option value="${esc(v)}">${esc(name)}</option>`).join("")}</select>`,
+  text: (f) => `<input type="text" name="fl-${f.key}" placeholder="${esc(f.placeholder ?? "")}">`,
+  textarea: (f) => `<textarea name="fl-${f.key}" rows="3" placeholder="${esc(f.placeholder ?? "")}"></textarea>`,
+};
+
+const choiceName = (f, v) => f.options?.find((o) => o.value === v)?.label ?? v;
+// 「〇〇で△△を選ぶと使えます」
+const condition = (fields, f) =>
+  Object.entries(f.when ?? {})
+    .map(([key, want]) => {
+      const src = fields.find((x) => x.key === key);
+      return `「${src.label}」で${[want].flat().map((v) => `「${choiceName(src, v).replace(/^[A-Z]　/, "")}」`).join("か")}`;
+    })
+    .join("、") + "を選ぶと使えます";
+
+export const formHtml = (fields) =>
+  fields
+    .map(
+      (f) =>
+        `<fieldset data-key="${f.key}">${f.type === "check" ? "" : `<legend>${esc(f.label)}${f.required ? `<em>必須</em>` : ""}</legend>`}` +
+        (f.when ? `<p class="fl-when">${esc(condition(fields, f))}</p>` : "") +
+        `${INPUT[f.type](f)}</fieldset>`,
+    )
+    .join("");
+
+const controls = (root, key) => [...root.querySelectorAll(`[name="fl-${key}"]`)];
+export function writeValues(root, fields, values) {
+  for (const f of fields)
+    for (const el of controls(root, f.key)) {
+839
+de98de71 80ecd8c7 75a2e3a2 Merge pull request #576 from yuma-seno/atomaton/issue-568
+75a2e3a2 49df04e8 優先度のリングが出ないのを直す（#568）
+49df04e8 d906d5e0 レビュー指摘を直す（#568）
+d906d5e0 659e48e5 Chrome で確かめて見つけた表示の不具合を直す
+659e48e5 bcad03f3 「仕事」画面を実データにつなぎ、旧 TODO・作業・変化の画面を消す
+bcad03f3 c99d530f 今回消さない機能の試験を戻す（チャットの飛び・行き先の読み書き・groupByDay）
+c99d530f 80ecd8c7 試験：「仕事」画面を実データにつなぐ振る舞いを先に書く（#568）
+80ecd8c7 b1fd1ff4 f4e14dc4 Merge pull request #575 from yuma-seno/atomaton/issue-569
+f4e14dc4 decbde6a エージェントの仕事の途中で要る判断も、問いのカードで聞くと書く（#569）
+decbde6a 2b2b343c チャットに残っていた判断・承認の聞き方を、問いのカードに揃える（#569）
+2b2b343c b1fd1ff4 指示文を仕事の図と問いのカードに合わせて書き換える（#569）
+b1fd1ff4 3967cc5b 5800cf61 Merge pull request #573 from yuma-seno/atomaton/issue-566
+5800cf61 414e14da 3967cc5b Merge atomaton/issue-543 into atomaton/issue-566
+414e14da 9e9d97ad test: report の decision が材料を断り、写しは作らないことを確かめる（#566）
+3967cc5b afcdac14 ac66932d Merge pull request #574 from yuma-seno/atomaton/issue-567
+9e9d97ad 2af6872e feat: 判断材料の画像と動画を机に写し、/api/media/ で配る（#566）
+ac66932d 6447ce73 feat: 画面の回答欄の受付と、机の保存で出す「あなたの番」の通知（#567）
+2af6872e 494e0b0d test: 配信のテストは、保存された src でなく期待する名前を取りに行く
+6447ce73 afcdac14 test: 回答の受付と、机の保存で出す通知の試験を先に置く（#567）
+494e0b0d afcdac14 test: 判断材料の写しと /api/media の振る舞いを先に決める（#566）
+afcdac14 e368422d 318f8230 Merge pull request #572 from yuma-seno/atomaton/issue-565
+318f8230 c11b1285 fix: ほかのファイルがまだ読めなくても、移しの知らせは送る
+c11b1285 980542d2 fix: n の番号を記録から続ける。チャットが読めないうちは移さない。中を戻したら外も開く
+980542d2 85dd27e9 test: 既存のテストをノードの形に書き換える。落ちていた badDue と、起動時の記録の読めなさの確認を戻す
+85dd27e9 80eb2749 机を仕事の図（ノード）の形にする：version 4・node_*・report・移行・点検・リマインド
+964-.fl-head .fl-title { min-width: 0; }
+965-.fl-box.is-open .fl-top { position: relative; flex-wrap: wrap; height: 62px; box-sizing: border-box; padding: 8px 10px 10px; align-content: center; row-gap: 2px; }
+966-.fl-box.is-open .fl-top > .fl-counts { flex-basis: 100%; padding-left: 28px; }
+967:.fl-box.is-open .fl-meter { position: absolute; left: 10px; right: 10px; bottom: 3px; }
+968-.fl-toggle { flex: none; width: 20px; height: 20px; padding: 0; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); font: 700 14px/1 var(--font); cursor: pointer; }
+969-.fl-toggle:hover { border-color: var(--accent); color: var(--accent); }
+970-.fl-counts { display: flex; gap: 6px; flex: none; font-size: 11.5px; align-items: center; }
+--
+972-.c-you { background: var(--accent); color: var(--on-accent); }
+973-.fl-counts .c-ai { background: var(--fl-ai-soft); color: var(--fl-ai); }
+974-.fl-counts .c-wait { background: var(--warn-soft); color: var(--warn); }
+975:.fl-prog { margin-left: auto; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+976:.m-done { background: #a9a9b3; }
+977-.m-ai { background: var(--fl-ai); }
+978-.m-you { background: var(--accent); }
+979-.m-wait { background: var(--sun); }
