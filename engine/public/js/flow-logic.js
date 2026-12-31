@@ -99,7 +99,7 @@ export function model(nodes, answers = []) {
 // ---------------- 図とカードの検査 ----------------
 
 const BOX_MAX = 10; // 超えても保存できる。警告だけ
-// カードの文字数の上限。実測した値ではないので、画面につなぐとき（#568）に合わせて直す
+// カードの文字数の上限。右の欄で上限いっぱいの文が、幅 1280px で 4 行、390px で 5 行ほどに収まる
 export const LIMITS = { ask: 80, background: 120, problem: 120, option: 60 };
 const DECIDE_TEXTS = ["background", "problem", "ask", "meanwhile"];
 const OPTION_TEXTS = ["label", "outcome", "good", "risk"];

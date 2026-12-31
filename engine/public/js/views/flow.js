@@ -292,8 +292,9 @@ function renderTools() {
 
 function renderList() {
   const q = queue();
+  const mins = q.reduce((n, x) => n + (x.mins ?? 0), 0); // かかる時間は書かれないこともある
   const html = q.length
-    ? `<p class="fl-sum">期限の近い順。合わせて約 ${q.reduce((n, x) => n + (x.mins ?? 0), 0)} 分。</p>` +
+    ? `<p class="fl-sum">期限の近い順。${mins ? `合わせて約 ${mins} 分。` : ""}</p>` +
       q
         .map(
           (x) =>
