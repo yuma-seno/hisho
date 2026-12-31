@@ -10,10 +10,10 @@ A session appears in a dated window only if it recorded when its runs ended. Ses
 
 | window | runs | gave up | median seconds | longest | median round trips | median seconds each |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Last 7 days | 324 | 0.6% | 125 | 3,705 | 11 | 10.3 |
-| Last 30 days | 1,736 | 1.2% | 71 | 6,191 | 8 | 8.2 |
-| Last year | 1,736 | 1.2% | 71 | 6,191 | 8 | 8.2 |
-| All time | 1,736 | 1.2% | 71 | 6,191 | 8 | 8.2 |
+| Last 7 days | 325 | 0.6% | 124 | 3,705 | 11 | 10.3 |
+| Last 30 days | 1,737 | 1.2% | 71 | 6,191 | 8 | 8.2 |
+| Last year | 1,737 | 1.2% | 71 | 6,191 | 8 | 8.2 |
+| All time | 1,737 | 1.2% | 71 | 6,191 | 8 | 8.2 |
 
 **Gave up** is every ending that is not `completed` — a ceiling reached, a person asking, a provider hanging up, a loop cut short. Each one is a mechanism deciding the run should not continue, which is worth watching whether or not it was right.
 
@@ -21,7 +21,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 | ended because | runs |
 | --- | ---: |
-| `completed` | 1,715 |
+| `completed` | 1,716 |
 | `failed` | 16 |
 | `stopped` | 4 |
 | `context_limit` | 1 |
@@ -39,7 +39,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 654,301 | 1,940,869 | 14,918,258 | 20,816,851 | 156,534,077 |
-| messages per session | 75 | 135 | 217 | 361 | 10,112 |
+| messages per session | 75 | 135 | 217 | 361 | 10,123 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -91,11 +91,11 @@ What is left over is not the same as work delivered. `completed` is the core say
 | `delegate_large` | 8 | 0 | 0 | 0% |
 | `delegate` | 7 | 0 | 0 | 0% |
 | `get_issue_family` | 6 | 0 | 0 | 0% |
-| `launch_sub_agent` | 5 | 0 | 0 | 0% |
+| `launch_sub_agent` | 6 | 0 | 0 | 0% |
+| `sync_branch` | 4 | 0 | 0 | 0% |
 | `create_root_issue` | 3 | 0 | 0 | 0% |
-| `sync_branch` | 3 | 0 | 0 | 0% |
+| `edit_sub_issue_body` | 3 | 0 | 0 | 0% |
 | `search_remote_code` | 2 | 0 | 0 | 0% |
-| `edit_sub_issue_body` | 1 | 0 | 0 | 0% |
 | `list_issues` | 1 | 0 | 0 | 0% |
 | `open_base_edit_pr` | 1 | 0 | 0 | 0% |
 
@@ -133,7 +133,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 475,584 | 2,557,124 | 12,102,898 | 27,016,300 | 971,517,335 |
-| messages per session | 75 | 203 | 350 | 1,458 | 63,551 |
+| messages per session | 75 | 203 | 350 | 1,458 | 63,562 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -176,24 +176,24 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `get_workflow_run` | 77 | 11 | 0 | 14.3% |
 | `search_issues` | 77 | 0 | 0 | 0% |
 | `merge_base_into_branch` | 71 | 6 | 3 | 8.5% |
+| `launch_sub_agent` | 66 | 3 | 0 | 4.5% |
 | `list_prs` | 66 | 0 | 0 | 0% |
-| `launch_sub_agent` | 65 | 3 | 0 | 4.6% |
 | `list_workflow_runs` | 55 | 0 | 0 | 0% |
 | `read_public_thread` | 48 | 0 | 0 | 0% |
 | `publish_draft` | 44 | 0 | 0 | 0% |
 | `delegate` | 29 | 1 | 0 | 3.4% |
 | `search_public_issues` | 29 | 0 | 0 | 0% |
+| `sync_branch` | 25 | 8 | 0 | 32% |
 | `create_root_issue` | 24 | 2 | 0 | 8.3% |
 | `delegate_readonly` | 24 | 2 | 0 | 8.3% |
-| `sync_branch` | 24 | 8 | 0 | 33.3% |
 | `delegate_large` | 18 | 0 | 0 | 0% |
 | `search_remote_code` | 17 | 6 | 0 | 35.3% |
 | `list_issues` | 12 | 0 | 0 | 0% |
 | `attach_file` | 8 | 8 | 0 | 100% |
 | `delegate_readonly_large` | 8 | 0 | 0 | 0% |
 | `get_issue_family` | 6 | 0 | 0 | 0% |
+| `edit_sub_issue_body` | 4 | 0 | 0 | 0% |
 | `open_base_edit_pr` | 3 | 1 | 0 | 33.3% |
-| `edit_sub_issue_body` | 2 | 0 | 0 | 0% |
 | `mark_ready_for_review` | 2 | 0 | 0 | 0% |
 | `reload_environment` | 1 | 0 | 0 | 0% |
 
@@ -236,7 +236,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 475,584 | 2,557,124 | 12,102,898 | 27,016,300 | 971,517,335 |
-| messages per session | 75 | 203 | 350 | 1,458 | 63,551 |
+| messages per session | 75 | 203 | 350 | 1,458 | 63,562 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -279,24 +279,24 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `get_workflow_run` | 77 | 11 | 0 | 14.3% |
 | `search_issues` | 77 | 0 | 0 | 0% |
 | `merge_base_into_branch` | 71 | 6 | 3 | 8.5% |
+| `launch_sub_agent` | 66 | 3 | 0 | 4.5% |
 | `list_prs` | 66 | 0 | 0 | 0% |
-| `launch_sub_agent` | 65 | 3 | 0 | 4.6% |
 | `list_workflow_runs` | 55 | 0 | 0 | 0% |
 | `read_public_thread` | 48 | 0 | 0 | 0% |
 | `publish_draft` | 44 | 0 | 0 | 0% |
 | `delegate` | 29 | 1 | 0 | 3.4% |
 | `search_public_issues` | 29 | 0 | 0 | 0% |
+| `sync_branch` | 25 | 8 | 0 | 32% |
 | `create_root_issue` | 24 | 2 | 0 | 8.3% |
 | `delegate_readonly` | 24 | 2 | 0 | 8.3% |
-| `sync_branch` | 24 | 8 | 0 | 33.3% |
 | `delegate_large` | 18 | 0 | 0 | 0% |
 | `search_remote_code` | 17 | 6 | 0 | 35.3% |
 | `list_issues` | 12 | 0 | 0 | 0% |
 | `attach_file` | 8 | 8 | 0 | 100% |
 | `delegate_readonly_large` | 8 | 0 | 0 | 0% |
 | `get_issue_family` | 6 | 0 | 0 | 0% |
+| `edit_sub_issue_body` | 4 | 0 | 0 | 0% |
 | `open_base_edit_pr` | 3 | 1 | 0 | 33.3% |
-| `edit_sub_issue_body` | 2 | 0 | 0 | 0% |
 | `mark_ready_for_review` | 2 | 0 | 0 | 0% |
 | `reload_environment` | 1 | 0 | 0 | 0% |
 
@@ -341,7 +341,7 @@ Neither figure covers 35 sessions with no run record at all — without one, nei
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 475,584 | 2,557,124 | 12,102,898 | 27,016,300 | 971,517,335 |
-| messages per session | 73 | 200 | 350 | 1,458 | 63,757 |
+| messages per session | 73 | 200 | 350 | 1,458 | 63,768 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -386,24 +386,24 @@ Neither figure covers 35 sessions with no run record at all — without one, nei
 | `get_workflow_run` | 77 | 11 | 0 | 14.3% |
 | `search_issues` | 77 | 0 | 0 | 0% |
 | `merge_base_into_branch` | 71 | 6 | 3 | 8.5% |
+| `launch_sub_agent` | 66 | 3 | 0 | 4.5% |
 | `list_prs` | 66 | 0 | 0 | 0% |
-| `launch_sub_agent` | 65 | 3 | 0 | 4.6% |
 | `list_workflow_runs` | 55 | 0 | 0 | 0% |
 | `read_public_thread` | 48 | 0 | 0 | 0% |
 | `publish_draft` | 44 | 0 | 0 | 0% |
 | `delegate` | 29 | 1 | 0 | 3.4% |
 | `search_public_issues` | 29 | 0 | 0 | 0% |
+| `sync_branch` | 25 | 8 | 0 | 32% |
 | `create_root_issue` | 24 | 2 | 0 | 8.3% |
 | `delegate_readonly` | 24 | 2 | 0 | 8.3% |
-| `sync_branch` | 24 | 8 | 0 | 33.3% |
 | `delegate_large` | 18 | 0 | 0 | 0% |
 | `search_remote_code` | 17 | 6 | 0 | 35.3% |
 | `list_issues` | 12 | 0 | 0 | 0% |
 | `attach_file` | 8 | 8 | 0 | 100% |
 | `delegate_readonly_large` | 8 | 0 | 0 | 0% |
 | `get_issue_family` | 6 | 0 | 0 | 0% |
+| `edit_sub_issue_body` | 4 | 0 | 0 | 0% |
 | `open_base_edit_pr` | 3 | 1 | 0 | 33.3% |
-| `edit_sub_issue_body` | 2 | 0 | 0 | 0% |
 | `mark_ready_for_review` | 2 | 0 | 0 | 0% |
 | `reload_environment` | 1 | 0 | 0 | 0% |
 
