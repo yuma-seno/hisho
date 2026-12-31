@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T10:57:03.620Z",
+  "generatedAt": "2026-12-31T10:57:13.246Z",
   "fullReadAt": "2026-12-31T10:34:31.755Z",
-  "runNumber": "1211",
+  "runNumber": "1212",
   "truncated": [],
   "issues": [
     {
@@ -104,6 +104,32 @@
       "parent": null,
       "children": [
         {
+          "number": 567,
+          "title": "#543-4 回答の受付と通知",
+          "url": "https://github.com/yuma-seno/hisho/issues/567",
+          "state": "running",
+          "subtreeState": "running",
+          "labels": [
+            "atomaton/in-progress",
+            "atomaton/sub-issue",
+            "atomaton/launched"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T10:57:10Z",
+          "prs": []
+        },
+        {
           "number": 566,
           "title": "#543-3 判断材料の写しと配信（/api/media）",
           "url": "https://github.com/yuma-seno/hisho/issues/566",
@@ -127,31 +153,6 @@
             "total": 0
           },
           "updatedAt": "2026-12-31T10:57:00Z",
-          "prs": []
-        },
-        {
-          "number": 567,
-          "title": "#543-4 回答の受付と通知",
-          "url": "https://github.com/yuma-seno/hisho/issues/567",
-          "state": "open",
-          "subtreeState": "open",
-          "labels": [
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "parent": 543,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-31T10:56:01Z",
           "prs": []
         },
         {
