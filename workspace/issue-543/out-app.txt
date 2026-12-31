@@ -1,0 +1,149 @@
+bun test v1.4.2 (744846f84)
+
+test/app.test.ts:
+31 | const chatLines = (dir: string) => (existsSync(join(dir, "chat.jsonl")) ? readFileSync(join(dir, "chat.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)) : []);
+32 | 
+33 | describe("ユーザーの操作の決まり（app/user-actions）", () => {
+34 |   test("チャットに書く：机に書いて ID を返す。秘書に届けるのは deliver を呼んだときだけ（画面に返してから）", () => {
+35 |     const a = setup();
+36 |     const t = a.desk.add("secretary", A).todo;
+                          ^
+TypeError: a.desk.add is not a function. (In 'a.desk.add("secretary", A)', 'a.desk.add' is undefined)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/app.test.ts:36:22)
+(fail) ユーザーの操作の決まり（app/user-actions） > チャットに書く：机に書いて ID を返す。秘書に届けるのは deliver を呼んだときだけ（画面に返してから） [1.41ms]
+47 |     expect(a.chats).toEqual(["m1"]); // 秘書が書く前の確かめ用に、チャットの書き込みの ID を付けて届ける
+48 |   });
+49 | 
+50 |   test("チャットの書き込みの送り元・付け先に作業 s は使えない（在る s・TODO に結んだ s・ない s。断り、何も保存しない）", () => {
+51 |     const a = setup();
+52 |     const t = a.desk.add("secretary", A).todo;
+                          ^
+TypeError: a.desk.add is not a function. (In 'a.desk.add("secretary", A)', 'a.desk.add' is undefined)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/app.test.ts:52:22)
+(fail) ユーザーの操作の決まり（app/user-actions） > チャットの書き込みの送り元・付け先に作業 s は使えない（在る s・TODO に結んだ s・ない s。断り、何も保存しない） [0.29ms]
+58 |     expect(a.attached).toEqual([]); // 断る付け先なら、画像を置かない
+59 |   });
+60 | 
+61 |   test("詳細の欄から送ると、その TODO が付け先になる（todo）。届ける文に付け先が出る。todo がなければ付け先なし", () => {
+62 |     const a = setup();
+63 |     const t = a.desk.add("secretary", A).todo;
+                          ^
+TypeError: a.desk.add is not a function. (In 'a.desk.add("secretary", A)', 'a.desk.add' is undefined)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/app.test.ts:63:22)
+(fail) ユーザーの操作の決まり（app/user-actions） > 詳細の欄から送ると、その TODO が付け先になる（todo）。届ける文に付け先が出る。todo がなければ付け先なし [0.23ms]
+73 |     expect(a.delivered[1][1]).not.toContain("To-dos:");
+74 |   });
+75 | 
+76 |   test("引用して送る：元のメッセージと同じ TODO（複数・済んだものも）に付き、replyTo が残り、秘書へ届く文に「Quote: mNN」の行が付く。付け先の ID を引用に混ぜない", () => {
+77 |     const a = setup();
+78 |     const t1 = a.desk.add("secretary", A).todo;
+                           ^
+TypeError: a.desk.add is not a function. (In 'a.desk.add("secretary", A)', 'a.desk.add' is undefined)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/app.test.ts:78:23)
+(fail) ユーザーの操作の決まり（app/user-actions） > 引用して送る：元のメッセージと同じ TODO（複数・済んだものも）に付き、replyTo が残り、秘書へ届く文に「Quote: mNN」の行が付く。付け先の ID を引用に混ぜない [0.24ms]
+ 95 |     expect(a.delivered[1][1]).not.toContain("Quote:");
+ 96 |   });
+ 97 | 
+ 98 |   test("引用と詳細の欄の TODO を両方渡すと、詳細の欄の TODO が付け先（元の TODO は付けない）", () => {
+ 99 |     const a = setup();
+100 |     const t1 = a.desk.add("secretary", A).todo;
+                            ^
+TypeError: a.desk.add is not a function. (In 'a.desk.add("secretary", A)', 'a.desk.add' is undefined)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/app.test.ts:100:23)
+(fail) ユーザーの操作の決まり（app/user-actions） > 引用と詳細の欄の TODO を両方渡すと、詳細の欄の TODO が付け先（元の TODO は付けない） [0.20ms]
+104 |     expect(a.desk.getMessage(r.id)).toMatchObject({ replyTo: s.id, todos: [t2.id] });
+105 |   });
+106 | 
+107 |   test("引用の元がない（ない番号・文字でない・番号の形でない）なら断り、画像を置かず、何も書かない。再送で済んでいるものは断らない", () => {
+108 |     const a = setup();
+109 |     const t = a.desk.add("secretary", A).todo;
+                           ^
+TypeError: a.desk.add is not a function. (In 'a.desk.add("secretary", A)', 'a.desk.add' is undefined)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/app.test.ts:109:22)
+(fail) ユーザーの操作の決まり（app/user-actions） > 引用の元がない（ない番号・文字でない・番号の形でない）なら断り、画像を置かず、何も書かない。再送で済んでいるものは断らない [0.25ms]
+116 |     expect(chatLines(a.dir)).toHaveLength(2);
+117 |   });
+118 | 
+119 |   test("ない TODO への付け先は、画像を置く前に断る（画像だけが残らない）。済んだ TODO には付けられる", () => {
+120 |     const a = setup();
+121 |     const t = a.desk.add("secretary", A).todo;
+                           ^
+TypeError: a.desk.add is not a function. (In 'a.desk.add("secretary", A)', 'a.desk.add' is undefined)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/app.test.ts:121:22)
+(fail) ユーザーの操作の決まり（app/user-actions） > ない TODO への付け先は、画像を置く前に断る（画像だけが残らない）。済んだ TODO には付けられる [0.22ms]
+129 |     expect(a.desk.getMessage(r.id)!.todos).toEqual([t.id]);
+130 |   });
+131 | 
+132 |   test("同じ nonce の再送：同じ ID を返し、足さず・秘書にも知らせない（付け先 todo が付いていても）", () => {
+133 |     const a = setup();
+134 |     const t = a.desk.add("secretary", A).todo;
+                           ^
+TypeError: a.desk.add is not a function. (In 'a.desk.add("secretary", A)', 'a.desk.add' is undefined)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/app.test.ts:134:22)
+(fail) ユーザーの操作の決まり（app/user-actions） > 同じ nonce の再送：同じ ID を返し、足さず・秘書にも知らせない（付け先 todo が付いていても） [0.20ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 画像は本文に [画像] の行として足して書く（メッセージに画像の別の欄は持たない） [0.81ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 画像を置くのは、書けると決まってから：読み取り専用・再送（同じ nonce）では置かない [0.28ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 読み取り専用でも、すでに書けた nonce の再送は同じ ID を返す（失敗にしない）。新しい nonce は断る [0.21ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 失敗（空の文・ない付け先）は投げる：何も書かず、知らせない。失敗した nonce はもう一度使える [0.53ms]
+184 |     const dir = join(root, `old${n++}`);
+185 |     mkdirSync(dir, { recursive: true });
+186 |     writeFileSync(join(dir, "todo.json"), JSON.stringify({ seq: 9, items: [{ id: "t5", lane: "sec", title: "秘書の仕事", createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z" }] }));
+187 |     const a = setup({ dir });
+188 |     a.act.chatSend({ nonce: "n", text: "t5 はどうなった？ t77 も" }).deliver();
+189 |     expect(a.delivered[0][1]).toContain("t5: 秘書の仕事（作業 s1・開いている）");
+                                    ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "t5: 秘書の仕事（作業 s1・開いている）"
+Received: "t5 はどうなった？ t77 も\n\nID:m1\nt5: 秘書の仕事（s1・開いている）\nt77: その ID のものはない（消したか、別の意味かもしれない）\nYour normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`."
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/app.test.ts:189:31)
+(fail) ユーザーの操作の決まり（app/user-actions） > 古い t の番号が作業に移っていれば、届ける文に「作業 s1」と添える。ない番号も添える [1.94ms]
+190 |     expect(a.delivered[0][1]).toContain("t77: その ID の TODO はない");
+191 |   });
+192 | 
+193 |   test("済んだにする：すでに済んでいる・ないものは何もせず、知らせない。済んだら机に書き、秘書に知らせる", () => {
+194 |     const a = setup();
+195 |     const t1 = a.desk.add("secretary", A).todo;
+                            ^
+TypeError: a.desk.add is not a function. (In 'a.desk.add("secretary", A)', 'a.desk.add' is undefined)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/app.test.ts:195:23)
+(fail) ユーザーの操作の決まり（app/user-actions） > 済んだにする：すでに済んでいる・ないものは何もせず、知らせない。済んだら机に書き、秘書に知らせる [0.24ms]
+207 |     expect(a.notices[0][1]).toContain(t1.id);
+208 |   });
+209 | 
+210 |   test("優先度を選び直す：机に user として書き、変化の記録を 1 件残して、秘書に知らせるだけ。重さ（秘書の欄）は変えない", () => {
+211 |     const a = setup();
+212 |     const t1 = a.desk.add("secretary", { ...A, priority: 30, weight: "light" }).todo;
+                            ^
+TypeError: a.desk.add is not a function. (In 'a.desk.add("secretary", { ...A, priority: 30, weight: "light" })', 'a.desk.add' is undefined)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/app.test.ts:212:23)
+(fail) ユーザーの操作の決まり（app/user-actions） > 優先度を選び直す：机に user として書き、変化の記録を 1 件残して、秘書に知らせるだけ。重さ（秘書の欄）は変えない [0.24ms]
+222 |     expect(a.desk.get(t1.id)!.doneAt).toBeUndefined();
+223 |   });
+224 | 
+225 |   test("優先度を選び直す：同じ値・済んだ TODO・ない TODO は何もせず、知らせない。範囲外は机が断る", () => {
+226 |     const a = setup();
+227 |     const t1 = a.desk.add("secretary", { ...A, priority: 30 }).todo;
+                            ^
+TypeError: a.desk.add is not a function. (In 'a.desk.add("secretary", { ...A, priority: 30 })', 'a.desk.add' is undefined)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/app.test.ts:227:23)
+(fail) ユーザーの操作の決まり（app/user-actions） > 優先度を選び直す：同じ値・済んだ TODO・ない TODO は何もせず、知らせない。範囲外は机が断る [0.28ms]
+238 |     expect(a.desk.get(t1.id)!.priority).toBe(30);
+239 |   });
+240 | 
+241 |   test("未完了に戻す：済んでいない・ないものは何もせず、知らせない。戻したら机に書き、秘書に知らせる", () => {
+242 |     const a = setup();
+243 |     const t1 = a.desk.add("secretary", A).todo;
+                            ^
+TypeError: a.desk.add is not a function. (In 'a.desk.add("secretary", A)', 'a.desk.add' is undefined)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/app.test.ts:243:23)
+(fail) ユーザーの操作の決まり（app/user-actions） > 未完了に戻す：済んでいない・ないものは何もせず、知らせない。戻したら机に書き、秘書に知らせる [0.23ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 直接送る：本人に届け、秘書以外に送ったときだけ秘書に知らせる（秘書がいなければ知らせない） [0.36ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 業務の札：開始と終了で秘書への知らせの中身が違う [0.18ms]
+(pass) 状態の語（app/status） > 許可の待ちが最優先。動いていれば作業中・裏だけ・手すき。動いていなければ会話の段階のまま [0.06ms]
+
+ 7 pass
+ 13 fail
+ 35 expect() calls
+Ran 20 tests across 1 file. [26.00ms]

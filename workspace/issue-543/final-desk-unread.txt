@@ -1,0 +1,93 @@
+bun test v1.4.2 (744846f84)
+
+engine/test/desk-unread.test.ts:
+47 |     const T2 = { id: "t1", turn: "you", title: "題名", priority: 50, createdAt: at, updatedAt: at }; // version 2 の区分（あなたの番）
+48 |     const v2 = JSON.stringify({ version: 2, seq: 1, workSeq: 0, items: [T2], works: [] });
+49 |     writeFileSync(join(d, "todo.json"), v2); // 区分を直す移しが走る形（移しの書き戻しは、unread が付く前の段で走る）
+50 |     lock(join(d, "changes.jsonl"), "");
+51 |     const desk = new Desk(fileDeskStore(d), () => {});
+52 |     expect(desk.readOnly).toContain("OneDrive");
+                               ^
+error: Received value must be an array type, or both received and expected values must be strings.
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/desk-unread.test.ts:52:27)
+(fail) 読めないファイルがある机 > 読めないファイルがあっても、読めていた todo.json の移しの書き戻し（v2→v3）は走る。読めなかったものは退けない・保存しない [2.56ms]
+69 |     lock(join(d, "tickets", "1.json"), JSON.stringify({ id: 1, todo: "", posts: [] }));
+70 |     chmodSync(join(d, "tickets"), 0o000); // フォルダそのものが読めない
+71 |     const store = fileDeskStore(d);
+72 |     const desk = new Desk(store, () => {});
+73 | 
+74 |     expect([...store.unread].sort()).toEqual(["changes.jsonl", "chat-read.json", "chat.jsonl", "tickets/"]);
+                                          ^
+error: expect(received).toEqual(expected)
+
+  [
+-   "changes.jsonl",
+    "chat-read.json",
+    "chat.jsonl",
+    "tickets/",
+  ]
+
+- Expected  - 1
++ Received  + 0
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/desk-unread.test.ts:74:38)
+(fail) 読めないファイルがある机 > 起動が落ちず、退けず（*.broken-* を作らず）、読めなかったものを知らせる [0.79ms]
+(pass) 読めないファイルがある机 > 読めるようになったら読み直して、読み取り専用を外す（restart しない） [1.22ms]
+110 | 
+111 |   test.skipIf(asRoot)("読めない todo.json は空から始める（退けない）。読めるようになれば、前の中身が戻る", () => {
+112 |     const d = fresh();
+113 |     lock(join(d, "todo.json"), JSON.stringify(TODO));
+114 |     const desk = new Desk(fileDeskStore(d), () => {});
+115 |     expect(desk.todos).toEqual([]);
+                             ^
+error: expect(received).toEqual(expected)
+
+Expected: []
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/desk-unread.test.ts:115:24)
+(fail) 読めないファイルがある机 > 読めない todo.json は空から始める（退けない）。読めるようになれば、前の中身が戻る [0.21ms]
+(pass) 読めないファイルがある机 > 読み直しに失敗したら、読み取り専用のまま（中途半端に読めた状態で書かせない） [0.24ms]
+144 |     const d = fresh();
+145 |     const change = { ts: at, by: "secretary", action: "done", todo: "t1", title: "題名", turn: "done", summary: "済んだ理由", detail: "詳細" };
+146 |     writeFileSync(join(d, "todo.json"), JSON.stringify({ ...TODO, items: [{ ...T1, doneAt: at }] }));
+147 |     lock(join(d, "changes.jsonl"), jsonl(change));
+148 |     const desk = new Desk(fileDeskStore(d), () => {});
+149 |     expect(desk.readOnly).toBeTruthy();
+                                ^
+error: expect(received).toBeTruthy()
+
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/desk-unread.test.ts:149:27)
+(fail) 読めないファイルがある机 > 読み直したら、TODO ごとの記録の控え（閉じた理由）も読み直す（読めないあいだに空を控えないまま） [0.46ms]
+157 |     const d = fresh();
+158 |     writeFileSync(join(d, "todo.json"), JSON.stringify({ ...TODO, items: [{ ...T1, doneAt: at }, { ...T1, id: "t2", doneAt: at }] }));
+159 |     lock(join(d, "changes.jsonl"), "");
+160 |     const desk = new Desk(fileDeskStore(d), () => {});
+161 |     const count = () => desk.startupNotes.filter((s) => s.startsWith("changes.jsonl を読めなかった")).length;
+162 |     expect(count()).toBe(1);
+                          ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/desk-unread.test.ts:162:21)
+(fail) 読めないファイルがある机 > 同じファイルを何度読もうとしても、知らせは 1 つ（読めるようになったあとに古い知らせが残らない） [0.53ms]
+(pass) 読めないファイルがある机 > 無いファイルは、読めないファイルではない（読み取り専用にしない） [0.22ms]
+ 7 | import { fileDeskStore } from "../lib/adapters/files/desk-store.ts";
+ 8 | import { Desk } from "../lib/core/desk.ts";
+ 9 | 
+10 | const root = mkdtempSync(join(tmpdir(), "aw-deskunread-test-"));
+11 | afterAll(() => {
+12 |   for (const f of readdirSync(root, { recursive: true }) as string[]) {
+                       ^
+error: EACCES: permission denied, scandir '/tmp/aw-deskunread-test-LqEQnJ'
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/desk-unread.test.ts:12:19)
+(fail) (unnamed) [0.15ms]
+
+ 3 pass
+ 6 fail
+ 24 expect() calls
+Ran 9 tests across 1 file. [22.00ms]

@@ -1,0 +1,17 @@
+bun test v1.4.2 (744846f84)
+
+engine/test/quote-todo.test.ts:
+(pass) quoteTodo の机（desk.ts） > 送ると quoteTodo と付け先（todos）の両方に入り、保存され、開き直しても残る [3.66ms]
+(pass) quoteTodo の机（desk.ts） > chat_tag で付け先を外す・足す・全部替えても、quoteTodo は変わらない（開き直しても） [1.29ms]
+(pass) quoteTodo の机（desk.ts） > quoteTodo のない前のメッセージは、quoteTodo を持たない（枠を出さない元）。ユーザーの付け先だけのメッセージも同じ [0.41ms]
+(pass) quoteTodo の机（desk.ts） > 読み直しで、文字でない・空の quoteTodo は捨てる [0.33ms]
+(pass) quoteTodo の机（desk.ts） > 付けられるのはユーザーのメッセージだけ。ない TODO・書き方の違う ID は断り、何も保存しない [0.43ms]
+(pass) quoteTodo の画面（talk-logic.js・todo-tags.js） > 枠は quoteTodo だけで決める：付け先が変わっても同じ・付け先だけのメッセージ・前のメッセージ・おかしな値は枠なし [2.16ms]
+(pass) quoteTodo の画面（talk-logic.js・todo-tags.js） > 枠の部品：題名・ID・区分の色・TODO の画面へのリンク。机にないものは ID だけ [2.01ms]
+(pass) quoteTodo の画面（talk-logic.js・todo-tags.js） > 帯は付け先（todos）で引く。送り元（quoteTodo）は帯に関わらない（付け先を外しても帯は出ない・送り元が付け先に残っていれば帯もある） [0.50ms]
+(pass) quoteTodo の画面（talk-logic.js・todo-tags.js） > 枠の出し分け（fromBoxOf）：送り元の帯が始まるメッセージでは省き、続くメッセージでは出す。送り元がなければ出さない [0.13ms]
+
+ 9 pass
+ 0 fail
+ 37 expect() calls
+Ran 9 tests across 1 file. [27.00ms]

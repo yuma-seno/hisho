@@ -1,0 +1,53 @@
+bun test v1.4.2 (744846f84)
+
+test/app.test.ts:
+46 |     expect(a.delivered).toEqual([]);
+47 |     r.deliver();
+48 |     expect(a.delivered).toHaveLength(1);
+49 |     expect(a.delivered[0][0]).toBe("sec");
+50 |     expect(a.delivered[0][1]).toContain("ID:m1");
+51 |     expect(a.delivered[0][1]).toContain(`${t}: 題名（印：新規）`); // まだ書き込みがないので新規
+                                   ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "n1: 題名（印：新規）"
+Received: "n1 の件です\n\nID:m1\nYour normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`."
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/app.test.ts:51:31)
+(fail) ユーザーの操作の決まり（app/user-actions） > チャットに書く：机に書いて ID を返す。秘書に届けるのは deliver を呼んだときだけ（画面に返してから） [3.47ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 詳細の欄から送ると、その TODO が付け先になる（todo）。届ける文に付け先が出る。todo がなければ付け先なし [0.76ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 引用して送る：元のメッセージと同じ TODO（複数・済んだものも）に付き、replyTo が残り、秘書へ届く文に「Quote: mNN」の行が付く。付け先の ID を引用に混ぜない [2.41ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 引用と詳細の欄の TODO を両方渡すと、詳細の欄の TODO が付け先（元の TODO は付けない） [0.77ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 引用の元がない（ない番号・文字でない・番号の形でない）なら断り、画像を置かず、何も書かない。再送で済んでいるものは断らない [0.67ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > ない TODO への付け先は、画像を置く前に断る（画像だけが残らない）。済んだ TODO には付けられる [0.74ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 同じ nonce の再送：同じ ID を返し、足さず・秘書にも知らせない（付け先 todo が付いていても） [0.46ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 画像は本文に [画像] の行として足して書く（メッセージに画像の別の欄は持たない） [0.29ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 画像を置くのは、書けると決まってから：読み取り専用・再送（同じ nonce）では置かない [0.26ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 読み取り専用でも、すでに書けた nonce の再送は同じ ID を返す（失敗にしない）。新しい nonce は断る [0.25ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 失敗（空の文・ない付け先）は投げる：何も書かず、知らせない。失敗した nonce はもう一度使える [0.28ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 古い t の番号がノードに移っていれば、届ける文にそのノードの ID と状態を添える。ない番号も添える [0.69ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 済んだにする：すでに済んでいる・ないものは何もせず、知らせない。済んだら机に書き、秘書に知らせる [1.70ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 優先度を選び直す：机に user として書き、変化の記録を 1 件残して、秘書に知らせるだけ。重さ（秘書の欄）は変えない [0.70ms]
+228 |     a.act.setPriority(t2, 10); // 済んだ TODO（何もしない）
+229 |     a.act.setPriority("n77", 10); // ない TODO
+230 |     expect(changesOf(a.dir)).toHaveLength(n0);
+231 |     expect(a.notices).toEqual([]);
+232 |     expect(a.desk.get(t1)!.priority).toBe(30);
+233 |     expect(() => a.act.setPriority(t1, 101)).toThrow(/優先度/);
+                                                   ^
+error: expect(received).toThrow(expected)
+
+Expected pattern: /\u512A\u5148\u5EA6/
+Received message: "priority は 0〜100 の整数: 101"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/app.test.ts:233:46)
+(fail) ユーザーの操作の決まり（app/user-actions） > 優先度を選び直す：同じ値・済んだ TODO・ない TODO は何もせず、知らせない。範囲外は机が断る [1.17ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 未完了に戻す：済んでいない・ないものは何もせず、知らせない。戻したら机に書き、秘書に知らせる [1.56ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 直接送る：本人に届け、秘書以外に送ったときだけ秘書に知らせる（秘書がいなければ知らせない） [0.36ms]
+(pass) ユーザーの操作の決まり（app/user-actions） > 業務の札：開始と終了で秘書への知らせの中身が違う [0.16ms]
+(pass) 状態の語（app/status） > 許可の待ちが最優先。動いていれば作業中・裏だけ・手すき。動いていなければ会話の段階のまま [0.05ms]
+
+ 17 pass
+ 2 fail
+ 99 expect() calls
+Ran 19 tests across 1 file. [34.00ms]

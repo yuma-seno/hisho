@@ -1,0 +1,35 @@
+bun test v1.4.2 (744846f84)
+
+test/desk-rules.test.ts:
+(pass) snapshot が画面に渡す規則 > 印は、開いている TODO に、付いた書き込みだけで付く（既読は見ない）。済んだものには付けない [0.82ms]
+(pass) snapshot が画面に渡す規則 > チャットの未読は、既読の位置より新しい、TODO に付いていない秘書の書き込みの数 [0.17ms]
+34 |     expect(snapshot(d).chatUnread).toBe(3);
+35 |   });
+36 | 
+37 |   test("期限として読めない値（無い日・型違い・空）は badDue に入る。読める値・無い値は入れない", () => {
+38 |     const s = snapshot(desk([node("t1", { due: "2026-02-30" }), node("t2", { due: "2026-12-04" }), node("t3"), node("t4", { due: 5 }), node("t5", { due: "" })]));
+39 |     expect(s.badDue.sort()).toEqual(["", "2026-02-30", "5"].sort());
+                  ^
+TypeError: undefined is not an object (evaluating 's.badDue.sort')
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/desk-rules.test.ts:39:14)
+(fail) snapshot が画面に渡す規則 > 期限として読めない値（無い日・型違い・空）は badDue に入る。読める値・無い値は入れない [0.32ms]
+(pass) 画面（util.js）は badDue だけで期限を読む > badDue にあるものはそのまま返し、ないものは曜日を付ける [4.05ms]
+(pass) 区分・印の名前は画面と同じ > TURNS・TURN_LABEL・MARK_LABEL（サーバー）と turns.js の並び・名前が一致する [0.70ms]
+73 |     // 画面の並びは turn を持たない ""（あなたのTODO）を含む（サーバーの todo_list と同じ順）
+74 |     expect(js.TURNS).toEqual(["", ...TURNS]);
+75 |   });
+76 |   test("画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい）", () => {
+77 |     const dir = "engine/public";
+78 |     for (const f of readdirSync(dir, { recursive: true }) as string[]) {
+                         ^
+error: ENOENT: no such file or directory, scandir 'engine/public'
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/desk-rules.test.ts:78:21)
+(fail) 区分・印の名前は画面と同じ > 画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい） [0.12ms]
+(pass) 区分・印の名前は画面と同じ > WEIGHTS・WEIGHT_LABEL（サーバー）と turns.js の値・札の字が一致する（札は軽・中・重の 1 字だけ） [0.10ms]
+(pass) 区分・印の名前は画面と同じ > 重さの札：付いていない TODO には出さない。読めない値は「おかしい」の札（おかしいかの判断はサーバーの ok.weight と同じ） [0.26ms]
+(pass) 区分・印の名前は画面と同じ > 画面から変えてよい優先度か：済んだ TODO・値の無いもの・読めないものは札のまま（サーバーが断るものは押させない） [0.09ms]
+
+ 7 pass
+ 2 fail
+ 32 expect() calls
+Ran 9 tests across 1 file. [16.00ms]
