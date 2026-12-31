@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T15:25:35.218Z",
+  "generatedAt": "2026-12-31T15:31:37.208Z",
   "fullReadAt": "2026-12-31T14:34:01.740Z",
-  "runNumber": "1237",
+  "runNumber": "1238",
   "truncated": [],
   "issues": [
     {
@@ -65,11 +65,13 @@
               "title": "「仕事」画面を実データにつなぐ（#543-5）",
               "url": "https://github.com/yuma-seno/hisho/pull/576",
               "state": "OPEN",
-              "turnState": "open",
+              "turnState": "running",
               "draft": false,
-              "checks": "PENDING",
-              "labels": [],
-              "updatedAt": "2026-12-31T15:25:01Z",
+              "checks": "FAILURE",
+              "labels": [
+                "atomaton/in-progress"
+              ],
+              "updatedAt": "2026-12-31T15:31:33Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
