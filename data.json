@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T08:48:47.964Z",
+  "generatedAt": "2026-12-31T08:50:46.593Z",
   "fullReadAt": "2026-12-31T08:34:04.535Z",
   "runNumber": "1197",
   "truncated": [],
@@ -100,8 +100,33 @@
         "login": "yuma-seno",
         "at": "2026-12-31T07:38:31Z"
       },
+      "agent": "atomaton",
       "parent": null,
       "children": [
+        {
+          "number": 568,
+          "title": "#543-5 「仕事」画面：試作を実データにつなぐ",
+          "url": "https://github.com/yuma-seno/hisho/issues/568",
+          "state": "open",
+          "subtreeState": "open",
+          "labels": [
+            "atomaton/sub-issue"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T08:49:55Z",
+          "prs": []
+        },
         {
           "number": 570,
           "title": "#543-7 通し確認と配布の準備",
@@ -148,30 +173,6 @@
             "total": 0
           },
           "updatedAt": "2026-12-31T08:04:47Z",
-          "prs": []
-        },
-        {
-          "number": 568,
-          "title": "#543-5 「仕事」画面：試作を実データにつなぐ",
-          "url": "https://github.com/yuma-seno/hisho/issues/568",
-          "state": "open",
-          "subtreeState": "open",
-          "labels": [
-            "atomaton/sub-issue"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "parent": 543,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-31T08:04:43Z",
           "prs": []
         },
         {
@@ -299,7 +300,7 @@
         "done": 1,
         "total": 7
       },
-      "updatedAt": "2026-12-31T08:47:41Z",
+      "updatedAt": "2026-12-31T08:50:16Z",
       "prs": []
     },
     {
