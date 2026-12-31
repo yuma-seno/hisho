@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T10:44:48.057Z",
+  "generatedAt": "2026-12-31T10:49:28.167Z",
   "fullReadAt": "2026-12-31T10:34:31.755Z",
   "runNumber": "1209",
   "truncated": [],
@@ -100,58 +100,8 @@
         "login": "yuma-seno",
         "at": "2026-12-31T07:38:31Z"
       },
-      "agent": "atomaton",
       "parent": null,
       "children": [
-        {
-          "number": 565,
-          "title": "#543-2 ノードの保存・移行・秘書の道具・担当の報告（todo.json version 4）",
-          "url": "https://github.com/yuma-seno/hisho/issues/565",
-          "state": "running",
-          "subtreeState": "running",
-          "labels": [
-            "atomaton/in-progress",
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "parent": 543,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-31T10:44:37Z",
-          "prs": [
-            {
-              "number": 572,
-              "title": "#543-2 ノードの保存・移行・秘書の道具・担当の報告（todo.json version 4）",
-              "url": "https://github.com/yuma-seno/hisho/pull/572",
-              "state": "MERGED",
-              "turnState": "done",
-              "draft": false,
-              "checks": "SUCCESS",
-              "labels": [],
-              "updatedAt": "2026-12-31T10:44:11Z",
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "lastHumanComment": null,
-              "agent": "reviewer",
-              "issues": [
-                565
-              ]
-            }
-          ]
-        },
         {
           "number": 568,
           "title": "#543-5 「仕事」画面：試作を実データにつなぐ",
@@ -273,6 +223,54 @@
           "prs": []
         },
         {
+          "number": 565,
+          "title": "#543-2 ノードの保存・移行・秘書の道具・担当の報告（todo.json version 4）",
+          "url": "https://github.com/yuma-seno/hisho/issues/565",
+          "state": "done",
+          "subtreeState": "done",
+          "labels": [
+            "atomaton/sub-issue",
+            "atomaton/launched"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "engineer",
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T10:49:26Z",
+          "prs": [
+            {
+              "number": 572,
+              "title": "#543-2 ノードの保存・移行・秘書の道具・担当の報告（todo.json version 4）",
+              "url": "https://github.com/yuma-seno/hisho/pull/572",
+              "state": "MERGED",
+              "turnState": "done",
+              "draft": false,
+              "checks": "SUCCESS",
+              "labels": [],
+              "updatedAt": "2026-12-31T10:44:11Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "lastHumanComment": null,
+              "agent": "reviewer",
+              "issues": [
+                565
+              ]
+            }
+          ]
+        },
+        {
           "number": 564,
           "title": "#543-1 仕事の図の計算と検査（型・状態・循環・カード・回答欄・通知の差分）を純粋な関数で作る",
           "url": "https://github.com/yuma-seno/hisho/issues/564",
@@ -322,10 +320,10 @@
         }
       ],
       "progress": {
-        "done": 1,
+        "done": 2,
         "total": 7
       },
-      "updatedAt": "2026-12-31T08:53:09Z",
+      "updatedAt": "2026-12-31T10:48:32Z",
       "prs": []
     },
     {
