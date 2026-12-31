@@ -83,7 +83,7 @@ index 99f2e150..0ec2128a 100644
  ## 7. Microsoft 365
  
 diff --git a/docs/dev/design.md b/docs/dev/design.md
-index 9d5f557a..40be7ea0 100644
+index 9d5f557a..46e2d588 100644
 --- a/docs/dev/design.md
 +++ b/docs/dev/design.md
 @@ -1,6 +1,6 @@
@@ -120,7 +120,7 @@ index 9d5f557a..40be7ea0 100644
  │  ├─ <名前>\
  │  └─ _retired\            しまったエージェント（エンジンは動かさない。画面の「しまったもの」で読むだけ）
  ├─ receivers\              受信の部品（adapters\<名前>\）と、サーバーが張る .core（今の版の archive へのジャンクション）
-@@ -53,16 +53,16 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
+@@ -53,18 +53,18 @@ Windows 以外は `$XDG_DATA_HOME`（なければ `~/.local/share`）の下の `
  
  どちらも「本体は触れず、版で入れ替わる。写したもの・設定はあなたのもの」の形。入れ方は根の `README.md`、更新・戻し方は `docs/usage.md`。
  
@@ -128,7 +128,7 @@ index 9d5f557a..40be7ea0 100644
 -- **ひな形**（`engine\template\`）：`hisho init [dir]` が、ワークスペースにないファイルだけを置く（今あるものは上書きしない。ひな形と違えば知らせる）。ひな形は層に分けて持つ：`common\`（道具に依らない：`secretary\agent.md`＝設定と書き足しの所だけ）、`claude-code\`（Claude Code 用：入口の `CLAUDE.md`）、`claude-code-<OS>\`（その OS でだけ置くもの。今は `claude-code-win32\secretary\{settings.json,.mcp.json}`）。実行体の層は、秘書の `runtime:` がその実行体のときだけ選ぶ（`claude-code\` の層を置くのは、秘書が claude-code のときだけ。層を持たない実行体＝今の `codex`・`antigravity` は `common\` だけ）。層は重ならない（置き先の名前が重なれば、init は何も置かずに止まる）。組み込みのスキルはひな形に置かず、版のフォルダの `base\claude-code\plugins\hisho\skills\`（全員：`hisho:deck-making`・`hisho:receivers`・`hisho:writing`・`hisho:review-and-test`・`hisho:sources`）と `plugins\hisho-secretary\skills\`（秘書だけ：`hisho-secretary:onboarding`・`hisho-secretary:scheduling`・`hisho-secretary:checkups`・`hisho-secretary:agents`・`hisho-secretary:knowledge`）から、会話ごとにプラグインとして渡す（`lib/app/tool-kits.ts`）。版の写しの中なので更新のたびに入れ替わり、ワークスペースには置かない。直したいときは、ワークスペースの `skills-add\<プラグイン名>\<スキル名>\` に `before.md`・`after.md` を置く（起動のたびに、組み込みのスキルを写して前後に差し込み、`.hisho\plugins\<プラグイン名>\` をプラグインとして渡す。`lib/boot/skill-adds.ts`。フォルダ名がプラグイン名になるので、名前は変えない）。決まりの本文と合成したスキルは、`<!-- if:条件 -->`〜`<!-- /if:条件 -->` で囲んだ段を、OS（`win32`・`darwin`・`linux`）と使っている機能（`archive`＝保存庫の設定がある・`receivers`＝受信の部品がある）で外して書く（`lib/core/sections.ts`。入れ子はできず、知らない条件名は誤り）。OS は init を動かしたときに選ぶ（引数で差し替えられる）。リポジトリの中のファイルは全部 `.tmpl` で終わる名前にし（リポジトリで Claude Code を使う人にきまりとして読まれないため）、置くときに `.tmpl` を外す。決まりの本文は、ひな形ではなくエンジンの `base\`（`common\AGENTS.md`・`common\secretary.md`・`claude-code\claude-code.md`）に持ち、起動のたびと init のとき、ワークスペースの `.hisho\AGENTS.md`・`.hisho\claude-code.md` へ、中身が違うときだけ（tmp に書いて rename）書く（1 行目に「上書きされる。書き足しは CLAUDE.md へ」）。秘書の本文は `base\common\secretary.md` ＋ `secretary\agent.md` の本文（利用者の書き足しが後ろ。先頭の設定は `secretary\agent.md`）で、base が変われば定義の変更として本人に知らせる。`CLAUDE.md` に `@.hisho/AGENTS.md` の行が無い（古い全文のもの）・あるのに本文が無い状態は、init とサーバーの起動で確かめ（claude-code を使うワークスペースでだけ。ほかの実行体は `CLAUDE.md` を読まない）、server.log と秘書への知らせに出す。置いたときの写しは `data\template-base\<版>-<中身の短いハッシュ>\`（層の名前を外し、`.tmpl` の名前のまま。版を上げなくても、ひな形の中身が変われば別の場所になる）。
 -- **`hisho init`** の流れ：ひな形を置く（置いたばかりの `secretary\agent.md` に、秘書の実行体を `runtime:` として書く。使える実行体が 1 つならそれ、複数なら聞く。Claude Code 以外を選んだときは、ひな形の `model:`（Claude Code の名前）は消す（codex は `-m`、agy は `--model` にそのまま渡すので、残すと起動しない）。`--runtime <実行体>` で指定・`--no-ask` で聞かない。既にある `agent.md` は触らない）→ `data\config.json` に port（既定 8790。許可するホスト名 `allowHosts` も）→ 場所を覚える → 自動起動（8 章。`--no-autostart` で省く）。ワークスペースの場所は `--workspace <dir>` → `HISHO_WORKSPACE` → 覚えた場所の順で決まる。
 +- **hisho**：GitHub の Release の資産で配る（`hisho.tar.gz`＝入れた後に使うものだけを固めたもの（一覧は `dev/release/pack.ts` の 1 か所）・入れ役 `install.ps1`・`install.sh`。ビルドはしない。npm には出さない）。根の `package.json` が 1 つで、`engine\`・`tools\`・`base\`・`install\` を載せる。版は `package.json` の `version` だけで、作り手が PR で上げると、Atomaton の deploy（`.github/atomaton/config.yaml`）がタグ `v<版>` と Release を作る（作り手の手順は `docs/dev/release.md`）。利用者の手元では、入れ役が `hisho.tar.gz` を落とし、`bun.lock` の版の bun を取って（sha512 を確かめる）、`install\setup.ts` で版のフォルダを作る（下の「版の写し・更新・戻し」）。node・npm・git は要らない。入口 `~/.local/bin/hisho`（Windows は `hisho.cmd` も）は、`<家>\current\bin\bun(.exe)` で `<家>\current\install\hisho.cjs` を動かし、それが `engine\main.ts` を動かす。exe は作らない。Claude Code は抱えず、利用者の `claude` を使う（`driver.ts` はいつも `findClaude()`。環境変数 `HISHO_CLAUDE` があればその場所の `claude.exe`・`cli.js`、なければ PATH の `claude`。SDK 同梱の exe には落ちない。依存は `--omit=optional --ignore-scripts` で入れるので、SDK が抱える exe は入らない）。見つからなければ、`preflight` が配達の前で止め、届け物は捨てずに持つ（`Sess.blocked`。見つかったら `reopenBlocked` が起こす）。[異常]（`alerts` の `claude:missing`）を、起動時と毎分の見回りで上げ下げする（`lib/adapters/claude-code/startup-check.ts` の `watchClaude`。入れ方は `claude-path.ts` の HINT）。あわせて起動時に `claude --version` を 1 回だけ確かめ、SDK の組（SDK の `package.json` の `claudeCodeVersion`）より古ければ知らせる（止めない）。道具（`gh-watch`）の bin は、版の写しの `bin\bun(.exe)` があればそれ、なければ PATH の `bun`（リポジトリから動かすとき）で動く。
-+- **ひな形**（`engine\template\`）：`hisho init [dir]` が、ワークスペースにないファイルだけを置く（今あるものは上書きしない。ひな形と違えば知らせる）。ひな形は層に分けて持つ：`common\`（道具に依らない：`agents\secretary\agent.md`＝設定と書き足しの所だけ）、`claude-code\`（Claude Code 用：入口の `CLAUDE.md`）、`claude-code-<OS>\`（その OS でだけ置くもの。今は `claude-code-win32\secretary\{settings.json,.mcp.json}`）。実行体の層は、秘書の `runtime:` がその実行体のときだけ選ぶ（`claude-code\` の層を置くのは、秘書が claude-code のときだけ。層を持たない実行体＝今の `codex`・`antigravity` は `common\` だけ）。層は重ならない（置き先の名前が重なれば、init は何も置かずに止まる）。組み込みのスキルはひな形に置かず、版のフォルダの `base\claude-code\plugins\hisho\skills\`（全員：`hisho:deck-making`・`hisho:receivers`・`hisho:writing`・`hisho:review-and-test`・`hisho:sources`）と `plugins\hisho-secretary\skills\`（秘書だけ：`hisho-secretary:onboarding`・`hisho-secretary:scheduling`・`hisho-secretary:checkups`・`hisho-secretary:agents`・`hisho-secretary:knowledge`）から、会話ごとにプラグインとして渡す（`lib/app/tool-kits.ts`）。版の写しの中なので更新のたびに入れ替わり、ワークスペースには置かない。直したいときは、ワークスペースの `skills-add\<プラグイン名>\<スキル名>\` に `before.md`・`after.md` を置く（起動のたびに、組み込みのスキルを写して前後に差し込み、`.hisho\plugins\<プラグイン名>\` をプラグインとして渡す。`lib/boot/skill-adds.ts`。フォルダ名がプラグイン名になるので、名前は変えない）。決まりの本文と合成したスキルは、`<!-- if:条件 -->`〜`<!-- /if:条件 -->` で囲んだ段を、OS（`win32`・`darwin`・`linux`）と使っている機能（`archive`＝保存庫の設定がある・`receivers`＝受信の部品がある）で外して書く（`lib/core/sections.ts`。入れ子はできず、知らない条件名は誤り）。OS は init を動かしたときに選ぶ（引数で差し替えられる）。リポジトリの中のファイルは全部 `.tmpl` で終わる名前にし（リポジトリで Claude Code を使う人にきまりとして読まれないため）、置くときに `.tmpl` を外す。決まりの本文は、ひな形ではなくエンジンの `base\`（`common\AGENTS.md`・`common\secretary.md`・`claude-code\claude-code.md`）に持ち、起動のたびと init のとき、ワークスペースの `.hisho\AGENTS.md`・`.hisho\claude-code.md` へ、中身が違うときだけ（tmp に書いて rename）書く（1 行目に「上書きされる。書き足しは CLAUDE.md へ」）。秘書の本文は `base\common\secretary.md` ＋ `agents\secretary\agent.md` の本文（利用者の書き足しが後ろ。先頭の設定は `agents\secretary\agent.md`）で、base が変われば定義の変更として本人に知らせる。`CLAUDE.md` に `@.hisho/AGENTS.md` の行が無い（古い全文のもの）・あるのに本文が無い状態は、init とサーバーの起動で確かめ（claude-code を使うワークスペースでだけ。ほかの実行体は `CLAUDE.md` を読まない）、server.log と秘書への知らせに出す。置いたときの写しは `data\template-base\<版>-<中身の短いハッシュ>\`（層の名前を外し、`.tmpl` の名前のまま。版を上げなくても、ひな形の中身が変われば別の場所になる）。
++- **ひな形**（`engine\template\`）：`hisho init [dir]` が、ワークスペースにないファイルだけを置く（今あるものは上書きしない。ひな形と違えば知らせる）。ひな形は層に分けて持つ：`common\`（道具に依らない：`agents\secretary\agent.md`＝設定と書き足しの所だけ）、`claude-code\`（Claude Code 用：入口の `CLAUDE.md`）、`claude-code-<OS>\`（その OS でだけ置くもの。今は `claude-code-win32\agents\secretary\{settings.json,.mcp.json}`）。実行体の層は、秘書の `runtime:` がその実行体のときだけ選ぶ（`claude-code\` の層を置くのは、秘書が claude-code のときだけ。層を持たない実行体＝今の `codex`・`antigravity` は `common\` だけ）。層は重ならない（置き先の名前が重なれば、init は何も置かずに止まる）。組み込みのスキルはひな形に置かず、版のフォルダの `base\claude-code\plugins\hisho\skills\`（全員：`hisho:deck-making`・`hisho:receivers`・`hisho:writing`・`hisho:review-and-test`・`hisho:sources`）と `plugins\hisho-secretary\skills\`（秘書だけ：`hisho-secretary:onboarding`・`hisho-secretary:scheduling`・`hisho-secretary:checkups`・`hisho-secretary:agents`・`hisho-secretary:knowledge`）から、会話ごとにプラグインとして渡す（`lib/app/tool-kits.ts`）。版の写しの中なので更新のたびに入れ替わり、ワークスペースには置かない。直したいときは、ワークスペースの `skills-add\<プラグイン名>\<スキル名>\` に `before.md`・`after.md` を置く（起動のたびに、組み込みのスキルを写して前後に差し込み、`.hisho\plugins\<プラグイン名>\` をプラグインとして渡す。`lib/boot/skill-adds.ts`。フォルダ名がプラグイン名になるので、名前は変えない）。決まりの本文と合成したスキルは、`<!-- if:条件 -->`〜`<!-- /if:条件 -->` で囲んだ段を、OS（`win32`・`darwin`・`linux`）と使っている機能（`archive`＝保存庫の設定がある・`receivers`＝受信の部品がある）で外して書く（`lib/core/sections.ts`。入れ子はできず、知らない条件名は誤り）。OS は init を動かしたときに選ぶ（引数で差し替えられる）。リポジトリの中のファイルは全部 `.tmpl` で終わる名前にし（リポジトリで Claude Code を使う人にきまりとして読まれないため）、置くときに `.tmpl` を外す。決まりの本文は、ひな形ではなくエンジンの `base\`（`common\AGENTS.md`・`common\secretary.md`・`claude-code\claude-code.md`）に持ち、起動のたびと init のとき、ワークスペースの `.hisho\AGENTS.md`・`.hisho\claude-code.md` へ、中身が違うときだけ（tmp に書いて rename）書く（1 行目に「上書きされる。書き足しは CLAUDE.md へ」）。秘書の本文は `base\common\secretary.md` ＋ `agents\secretary\agent.md` の本文（利用者の書き足しが後ろ。先頭の設定は `agents\secretary\agent.md`）で、base が変われば定義の変更として本人に知らせる。`CLAUDE.md` に `@.hisho/AGENTS.md` の行が無い（古い全文のもの）・あるのに本文が無い状態は、init とサーバーの起動で確かめ（claude-code を使うワークスペースでだけ。ほかの実行体は `CLAUDE.md` を読まない）、server.log と秘書への知らせに出す。置いたときの写しは `data\template-base\<版>-<中身の短いハッシュ>\`（層の名前を外し、`.tmpl` の名前のまま。版を上げなくても、ひな形の中身が変われば別の場所になる）。
 +- **`hisho init`** の流れ：ひな形を置く（置いたばかりの `agents\secretary\agent.md` に、秘書の実行体を `runtime:` として書く。使える実行体が 1 つならそれ、複数なら聞く。Claude Code 以外を選んだときは、ひな形の `model:`（Claude Code の名前）は消す（codex は `-m`、agy は `--model` にそのまま渡すので、残すと起動しない）。`--runtime <実行体>` で指定・`--no-ask` で聞かない。既にある `agent.md` は触らない）→ `data\config.json` に port（既定 8790。許可するホスト名 `allowHosts` も）→ 場所を覚える → 自動起動（8 章。`--no-autostart` で省く）。ワークスペースの場所は `--workspace <dir>` → `HISHO_WORKSPACE` → 覚えた場所の順で決まる。
  - **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`。この PC の HTML を PNG に撮る）。hisho と一緒に入る（別に入れる手順はない）。リマインド・休みの日・保存庫は、道具ではなくエンジンが持つ（ツール `remind_*`・`offday_*`・`archive_search`・`archive_read`）。
    - 道具は名前で呼ぶ。選んだ道具の `bin\` が、その会話の Bash の PATH に載るので、版ごとにパスが変わっても定義には名前だけを書く。bun が要る（hisho を入れると同梱の bun が入る）。
@@ -139,8 +139,11 @@ index 9d5f557a..40be7ea0 100644
 -- **保存庫の DB の移行**：共通の表（`CORE_SCHEMA`）と取り込み口の表（`Adapter.migrate`）を作る・移す SQL は、`execEach`（`lib/db.ts`。部品には `adapters/api.ts` から出す）で 1 文ずつ流す。`db.exec`・`db.run` に複数の文を渡すと、最後の文以外の実行の段の誤り（UNIQUE・NOT NULL・ディスクの空き不足など）が捨てられ、版の印だけが進むため。`execEach` は、文が落ちたとき・引数（`?`）があるとき・切り出しがずれたとき・トランザクションの中で始めたのに途中で閉じたとき（COMMIT・ROLLBACK）に投げる。移行は 1 つのトランザクションなので、投げれば全部巻き戻る（控えを取った回は読み取り専用で開く）。
 +- **保存庫の DB の移行**：共通の表（`CORE_SCHEMA`）と取り込み口の表（`Adapter.migrate`）を作る・移す SQL は、`execEach`（`lib/archive/lib/db.ts`。部品には `adapters/api.ts` から出す）で 1 文ずつ流す。`db.exec`・`db.run` に複数の文を渡すと、最後の文以外の実行の段の誤り（UNIQUE・NOT NULL・ディスクの空き不足など）が捨てられ、版の印だけが進むため。`execEach` は、文が落ちたとき・引数（`?`）があるとき・切り出しがずれたとき・トランザクションの中で始めたのに途中で閉じたとき（COMMIT・ROLLBACK）に投げる。移行は 1 つのトランザクションなので、投げれば全部巻き戻る（控えを取った回は読み取り専用で開く）。
  - **保存庫の新着の位置**：新着は `messages` の rowid（初めて入れたときに振られ、上書きでは変わらない）で数える。rowid が位置より後の行だけが新着で、古い発言の編集・リアクションは出ない。注意：入れたあとで知らせの条件を満たす行（例：取り込み口が後から知らせの対象にした場所の古い発言）は、位置より前の rowid のままなので、拾えないことがある。
- - **点検**（`hisho audit`）：動かない TODO・待ちなのに、その待ちを追う作業が付いていない TODO・待ちなのに最後の書き込みがユーザー（返事が要る）の TODO・付け先のないユーザーのメッセージを点検し、最後に印（実施中・返信あり・新規）の数を出す（`engine\tools\review\audit.ts`）。
+-- **点検**（`hisho audit`）：動かない TODO・待ちなのに、その待ちを追う作業が付いていない TODO・待ちなのに最後の書き込みがユーザー（返事が要る）の TODO・付け先のないユーザーのメッセージを点検し、最後に印（実施中・返信あり・新規）の数を出す（`engine\tools\review\audit.ts`）。
++- **点検**（`hisho audit`）：開いているノードと直近のメッセージから、放置・付け忘れの疑いを出す（回答が届いたまま閉じていない・問いの準備中・48 時間動かない AI の作業・期限のない待ち・期限切れ・「未整理」に残っている・書き込みに返していない・箱の中が多すぎる・付け先のないメッセージ）。最後に開いているノードの件数を出す（`engine\tools\review\audit.ts`）。
  - **外す**（`hisho uninstall`。`lib/boot/uninstall.ts` と `install\uninstall.cjs`）：サーバーと保存庫の親・収集役を止める → ログオン時の自動起動（`autostartOff`）を外す → 入口（`~/.local/bin/hisho`・`hisho.cmd`）・`update.lock`・`<家>\current`・`versions` を消す、の順。エンジンを動かす bun は `process.execPath`。Windows では動いている bun.exe が自分の版のフォルダを消せないので、消せなかったものとして名前を出し、「hisho が止まった後に手で消す」と添える。エンジンの手順が 1 つでも失敗したら写しは消さず、外せなかった名前を出して非 0 で終わる（使用中の版も同じ）。ワークスペース・`config.json`・時計の記録・保存庫の家と DB・PATH の `~/.local/bin`（ほかの道具と共有）・ワークスペースの `receivers\.core`（先が無くなるだけ）は消さず、最後に実際のパスの一覧と「消したいときは手で消してください」を出す。手順は `docs/usage.md` の「外す」。
+ 
+ ### 版の写し・更新・戻し
 @@ -159,7 +159,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
  - `retiredAt`：しまわれた時刻。しまわれたのをサーバーが見つけたときに、移った先の控えに書く（画面の「しまったもの」に出す）。移った先の控えが別の会話のもの（前にしまった同じ名前のフォルダが残っている）なら書かない。戻したら外す（サーバーが止まっている間に戻したものは、起動時に外す）。ないもの（サーバーが止まっている間にしまった・この版より前）は、控えかフォルダの更新時刻で代える（起動時の片付けで控えを書き直すときは、その更新時刻を先に書いておく）。
  - しまわれたエージェントの名前を出すときは、控えを手元に持たずに読む（持つと、戻したときに空の控えで上書きして、会話 ID が消える）。
@@ -277,7 +280,7 @@ index 9d5f557a..40be7ea0 100644
 +| `#/todo/<ID>`・`#/tasks/<ID>` | 前の版の行き先 | 通知やブックマークに残るもので、`route.js` が同じノードに読み替える |
 +
 +- **右の欄**（`views/flow-side.js`）：ノードの概要（問い → おすすめ → 案 → 回答欄 → 材料）と、そのノードの会話。一覧（`snapshot`）にカードはないので、開いたときに詳細を取る。回答欄の値はノードごとに持ち、机の更新では消さない。
-+- **回答**：あなたの番の葉で、問いのカードがそろっているものにだけ回答欄を出す。送ると `answer.ts` の `readAnswer` が、どのノードの・どの版（`rev`）の問いへの回答かを確かめる。
++- **回答**：あなたの番の葉に回答欄を出す。`decide` は問いのカードがそろってから。`check`・`hand`・`teach` は、カードがなくても種類ごとの欄を出す（`public/js/flow-form.js`）。送ると `answer.ts` の `readAnswer` が、どのノードの・どの版（`rev`）の問いへの回答かを確かめる。
 +- **計算**：状態（今どの番か・進み具合）は、`flow-logic.js` の `model` が `snapshot` の `nodes` と `answers` から毎回出す。サーバーは状態を保存しない。
 +- **通知**：仕事の図の変化では通知しない。鳴らすのは、秘書がチャットに書いたとき（業務外は `urgent` のものだけ）。
 +- **業務中・業務外**：スマホは見出しの右端の札（印だけ：業務中は太陽、業務外は月。title・aria-label は「業務中・通知オン（押すとオフ）」など）、PC は左の列の下の行（印＋文字＋スイッチ）で切り替える。押すとその場で変わり、「通知をオンにしました」と出す。サーバーの一覧が 5 秒以内に同じ状態にならなければ元に戻して知らせる。
@@ -312,8 +315,18 @@ index 9d5f557a..40be7ea0 100644
  
  - **色**：`--accent`（強調）・`--warn`（注意）・`--ok`（済み）・`--muted`（薄字）・`--text`（本文）・`--line`（罫線）。どれも `:root` と `[data-theme="dark"]` の両方にある既存の変数で、説明のために新しい変数は作らない。明るさを切り替えると、説明の中の色も変わる。アクセントは「次にすること」「今の段階」「今の状態」「リンク」に絞る。
  - **部品**（`style.css`。class はこの一覧のものだけ通す）。組み方（どの部品を選び、どれを省くか）は `base/common/secretary.md` の「材料の HTML」：
-@@ -305,7 +321,7 @@ TODO の説明（`body`）は HTML で書き、図は inline の `svg` で描く
- - **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`blockquote`（引用。コードブロックと同じく、右上に「コピー」のボタンが付く）・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker`）・`img`・`a`。属性は `class` と、svg の幾何（`d`・`points`・`x`・`y`・`width`・`height`・`viewBox`・`transform`・`marker-*`・`ref*` など）・線の太さ・破線・文字の寄せ（`text-anchor`）と、svg の中だけで通す marker の `id`、それに `img` の `src`・`alt` と `a` の `href`。`src` に書けるのはこの PC のファイルのパスだけで（ワークスペースからの相対 `secretary/図.png` とドライブからの絶対 `C:/…`）、外を指すもの（`https:`・`//ホスト`・`\\ホスト`）は落とす。`href` は、それに加えて http と https の URL を通す（外への出口はこの 2 つだけ。`javascript:`・`data:`・`//ホスト`・`\\ホスト` は落とす）。判定は実体参照を解いた後の値で行い（`&#58;` は `:`、`&colon;` も同じ）、書き出すときに `&` を `&amp;` に直すので、判定した文字とブラウザが読む文字が一致する（`&colon;` で書いた `javascript:` も、解いた後のスキームで落ちる。URL のクエリの `&` は通る）。`src` は今までどおり `&` を含む値を丸ごと断る（名前に `&` を含むファイルは説明の画像に置けない）。`script`・`style`・`on` で始まる属性・`fill`・`stroke` は落とし、`script` と `style` は中身ごと落とす。知らないタグはタグだけ落として文字は残す。
+@@ -297,19 +313,19 @@ TODO の説明（`body`）は HTML で書き、図は inline の `svg` で描く
+ | `desc-flow`・`desc-step` | 流れ。`desc-step` を横に並べ、間の → は CSS が描く。今の段階に `desc-em`、済んだ段階に `desc-muted` を付ける | `<div class="desc-flow"><span class="desc-step">…</span><span class="desc-step">…</span></div>` |
+ | `desc-time` | 時系列。左に線、項目ごとに点。日付（`desc-muted`）は左の列にそろう | `<ol class="desc-time"><li><span class="desc-muted">11/25</span> …</li></ol>` |
+ | `desc-say`・`desc-say-who` | 人の発言。本文より静かな面。話した人と文 | `<div class="desc-say"><span class="desc-say-who">秘書</span><p>…</p></div>` |
+-| `desc-grid`・`desc-card` | 資料の4案の見比べ。1ページ目の画像を 2×2 に並べ、画像の下に案の名前と1行の解釈。狭い画面では1列 | `<div class="desc-grid"><div class="desc-card"><img src="secretary/work/…/案A/1.png" alt="案A 結論先出し"><b>A 結論先出し</b><span class="desc-muted">…</span></div>…</div>` |
++| `desc-grid`・`desc-card` | 資料の4案の見比べ。1ページ目の画像を 2×2 に並べ、画像の下に案の名前と1行の解釈。狭い画面では1列 | `<div class="desc-grid"><div class="desc-card"><img src="agents/secretary/work/…/案A/1.png" alt="案A 結論先出し"><b>A 結論先出し</b><span class="desc-muted">…</span></div>…</div>` |
+ | `desc-tag`（色の class と組にする） | 状態の札。ヘッダーに出ないことだけ、1〜2 個 | `<span class="desc-tag desc-ok">済み</span>` |
+ | `desc-link` | リンクのボタン。外（http と https）はブラウザの別のタブ。この PC の画像と文字のファイル（`.html`・`.csv` など）はダイアログで開く（`.html` は HTML として描き、`.csv` などは中身の文字。そのあと「アプリで開く」で OS のアプリ）。それ以外のファイルは OS のアプリで開く | `<a class="desc-link" href="https://…">ラベル</a>` |
+ | `desc-fig`・`desc-fill`・`desc-strong` | 図（`<svg>`）。線は文字の色、塗る図形は `desc-fill`、太い線は `desc-strong` | `<svg class="desc-fig" viewBox="…"><path d="…" /></svg>` |
+ 
+-- **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`blockquote`（引用。コードブロックと同じく、右上に「コピー」のボタンが付く）・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker`）・`img`・`a`。属性は `class` と、svg の幾何（`d`・`points`・`x`・`y`・`width`・`height`・`viewBox`・`transform`・`marker-*`・`ref*` など）・線の太さ・破線・文字の寄せ（`text-anchor`）と、svg の中だけで通す marker の `id`、それに `img` の `src`・`alt` と `a` の `href`。`src` に書けるのはこの PC のファイルのパスだけで（ワークスペースからの相対 `secretary/図.png` とドライブからの絶対 `C:/…`）、外を指すもの（`https:`・`//ホスト`・`\\ホスト`）は落とす。`href` は、それに加えて http と https の URL を通す（外への出口はこの 2 つだけ。`javascript:`・`data:`・`//ホスト`・`\\ホスト` は落とす）。判定は実体参照を解いた後の値で行い（`&#58;` は `:`、`&colon;` も同じ）、書き出すときに `&` を `&amp;` に直すので、判定した文字とブラウザが読む文字が一致する（`&colon;` で書いた `javascript:` も、解いた後のスキームで落ちる。URL のクエリの `&` は通る）。`src` は今までどおり `&` を含む値を丸ごと断る（名前に `&` を含むファイルは説明の画像に置けない）。`script`・`style`・`on` で始まる属性・`fill`・`stroke` は落とし、`script` と `style` は中身ごと落とす。知らないタグはタグだけ落として文字は残す。
++- **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`blockquote`（引用。コードブロックと同じく、右上に「コピー」のボタンが付く）・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker`）・`img`・`a`。属性は `class` と、svg の幾何（`d`・`points`・`x`・`y`・`width`・`height`・`viewBox`・`transform`・`marker-*`・`ref*` など）・線の太さ・破線・文字の寄せ（`text-anchor`）と、svg の中だけで通す marker の `id`、それに `img` の `src`・`alt` と `a` の `href`。`src` に書けるのはこの PC のファイルのパスだけで（ワークスペースからの相対 `agents/secretary/図.png` とドライブからの絶対 `C:/…`）、外を指すもの（`https:`・`//ホスト`・`\\ホスト`）は落とす。`href` は、それに加えて http と https の URL を通す（外への出口はこの 2 つだけ。`javascript:`・`data:`・`//ホスト`・`\\ホスト` は落とす）。判定は実体参照を解いた後の値で行い（`&#58;` は `:`、`&colon;` も同じ）、書き出すときに `&` を `&amp;` に直すので、判定した文字とブラウザが読む文字が一致する（`&colon;` で書いた `javascript:` も、解いた後のスキームで落ちる。URL のクエリの `&` は通る）。`src` は今までどおり `&` を含む値を丸ごと断る（名前に `&` を含むファイルは説明の画像に置けない）。`script`・`style`・`on` で始まる属性・`fill`・`stroke` は落とし、`script` と `style` は中身ごと落とす。知らないタグはタグだけ落として文字は残す。
  - **説明の中の画像とリンク**：`img` の `src` は、画面（`js/md.js` の `mdHtml`）が Markdown の画像と同じ書き換え（`localImages`）で `/api/file?p=…` にする。`a` の `href` は、文中のリンクと同じ扱い（`linkAnchors`）を受ける：http と https の URL は別のタブ（`target="_blank"`・`rel="noopener noreferrer"`）で開き、この PC のファイルのパスは `href` を外して `.file-link` にして、押すと文中のパスと同じく開く（画像と文字のファイルは画面、Office・PDF などはアプリ）。配信の口は増やさず、`/api/file` の断り（秘密の置き場所など）がそのまま効く。
  - **移行**：タグを含む本文だけを HTML として描き、含まない古い本文（Markdown）は今までどおり Markdown として描く。サーバーが `bodyHtml`（サニタイズ済み）を添えたときだけ HTML になる。`snapshot` の `body` は、HTML のときは一覧の 1 行に出す文字（タグを落としたもの）になる。
 -- 変化の一覧は、本文の前 → 後を出さない（`changes.js` の `bodyDiff` と `redpen.js` の `penBody` を外した）。本文の差はサーバーも画面に渡さない（記録 `changes.jsonl` には残る）。
@@ -321,6 +334,24 @@ index 9d5f557a..40be7ea0 100644
  
  ### 判断カードの画像と動画（写しと配信）
  
+-- **写し**（`lib/core/card-media.ts`）：`node_edit` の `cardPath` にある画像（`images.items` のパス・`video.poster`）と動画（`video.src`）は、呼んだ時点の中身を `secretary\desk\media\<sha256>.<拡張子>` に写し、カードの参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変えても消しても、判断のときに見たものが残る。写し済みの `/api/media/…` は、写しがあればそのまま通る。
++- **写し**（`lib/core/card-media.ts`）：`node_edit` の `cardPath` にある画像（`images.items` のパス・`video.poster`）と動画（`video.src`）は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、カードの参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変えても消しても、判断のときに見たものが残る。写し済みの `/api/media/…` は、写しがあればそのまま通る。
+ - 画像は png・jpg（jpeg）・webp・gif で 10MB まで、動画は mp4・webm で 50MB まで。SVG は PNG にして渡す。パスはワークスペースから解き（外も可）、読む前に「画面でファイルを開く」と同じ断り（秘密の置き場所・UNC・デバイス。リンクの実体も確かめる）を通す。1 つでも断れば、その呼び出しは何も保存しない。`report` の `decision` も同じ断りをかけるが、写さない（写すのは秘書の `node_edit`）。
+ - 写しは消さない。カードを直して指されなくなったものも残る。
+ - **配信**（`GET`・`HEAD /api/media/<名前>`。`lib/web/media.ts`）：ほかの `/api/` と同じ出どころの検査の内側。名前は 64 桁の 16 進と上の拡張子だけで、ほかは 404。`Range` は 1 つの範囲だけ読んで 206（中身に重ならなければ 416）、読めない指定と複数の範囲は全体を返す。
+diff --git a/docs/dev/verification/antigravity.md b/docs/dev/verification/antigravity.md
+index 4255ac5f..a28a4283 100644
+--- a/docs/dev/verification/antigravity.md
++++ b/docs/dev/verification/antigravity.md
+@@ -417,7 +417,7 @@ WS=~/hisho                      # hisho init に渡したワークスペース
+ # hisho() { bun /path/to/hisho/engine/main.ts "$@"; }
+ 
+ # 1) Antigravity のエージェントを選ぶ（runtime が antigravity のもの）
+-AGENT=$(grep -l '^runtime: *antigravity' "$WS"/secretary/agent.md "$WS"/agents/*/agent.md 2>/dev/null | head -1 | xargs -n1 dirname | xargs -n1 basename); echo "AGENT=$AGENT"
++AGENT=$(grep -l '^runtime: *antigravity' "$WS"/agents/secretary/agent.md "$WS"/agents/*/agent.md 2>/dev/null | head -1 | xargs -n1 dirname | xargs -n1 basename); echo "AGENT=$AGENT"
+ 
+ # 2) サーバーを起こす（動いていれば「既に動いている」と出るだけ）
+ hisho start --workspace "$WS"
 diff --git a/docs/how-it-works.md b/docs/how-it-works.md
 index f962ed54..e8f71066 100644
 --- a/docs/how-it-works.md
@@ -384,6 +415,10 @@ Binary files a/docs/images/screen-agents.png and b/docs/images/screen-agents.png
 diff --git a/docs/images/screen-chat.png b/docs/images/screen-chat.png
 index d13a96d1..9361ccbd 100644
 Binary files a/docs/images/screen-chat.png and b/docs/images/screen-chat.png differ
+diff --git a/docs/images/screen-todo.png b/docs/images/screen-todo.png
+deleted file mode 100644
+index 7c7dd97d..00000000
+Binary files a/docs/images/screen-todo.png and /dev/null differ
 diff --git a/docs/images/screen-work.png b/docs/images/screen-work.png
 new file mode 100644
 index 00000000..83a491d9
@@ -401,6 +436,43 @@ index 745685e9..9f4cca29 100644
  - 実行体が Claude Code のときだけ、入口の `CLAUDE.md` が置かれます。Codex・Antigravity のときは置かれません。
  - **ワークスペースの場所**は、`--workspace <dir>` → 環境変数 `HISHO_WORKSPACE` → `hisho init` が覚えた場所、の順で決まります。
  - 置かれるものとその意味は、[how-it-works.md](how-it-works.md) の 4 章の図を見てください。エンジンの本体はワークスペースに入らず、外の「家」に版として入ります。
+diff --git a/docs/runtimes.md b/docs/runtimes.md
+index 0b9943f3..6a4b82c1 100644
+--- a/docs/runtimes.md
++++ b/docs/runtimes.md
+@@ -97,7 +97,7 @@ Codex・Antigravity の規約と料金について、hisho は何も言いませ
+ 
+ ```mermaid
+ flowchart TD
+-  I["hisho init"] --> X{"secretary/agent.md が<br/>すでにあるか"}
++  I["hisho init"] --> X{"agents/secretary/agent.md が<br/>すでにあるか"}
+   X -- ある --> K["書いてある runtime: をそのまま使う<br/>（聞かない）"]
+   X -- ない --> Q{"--runtime を渡したか"}
+   Q -- 渡した --> U{"その実行体は<br/>使えるか"}
+@@ -111,7 +111,7 @@ flowchart TD
+   T -- 付けた --> DEF{"claude-code が<br/>使えるか"}
+   DEF -- 使える --> CC["claude-code を書く"]
+   DEF -- 使えない --> Z
+-  W --> R["secretary/agent.md の runtime:"]
++  W --> R["agents/secretary/agent.md の runtime:"]
+   ONE --> R
+   ASK --> R
+   CC --> R
+@@ -122,12 +122,12 @@ flowchart TD
+ 
+ 文章で書くと、次のとおりです。
+ 
+-1. `secretary/agent.md` がすでにあれば、書いてある `runtime:` を使います。聞きません。
++1. `agents/secretary/agent.md` がすでにあれば、書いてある `runtime:` を使います。聞きません。
+ 2. `--runtime` を渡したときは、その実行体が使えれば書きます。使えなければエラーで止まります（入っていない名前を書くと秘書が動かないためです）。
+ 3. 渡さないときは、使える実行体の数で決まります。1 つならそれです。複数で `--no-ask` を付けていなければ、端末では番号で聞きます（空のまま Enter なら、使える先頭のものです。順は Claude Code・Antigravity・Codex）。端末でない所（パイプや CI）では聞かずに答えが空として扱われ、同じく使える先頭の実行体が書かれます。`--no-ask` を付けたときだけ、聞かずに `claude-code` が使えればそれを書きます。
+ 4. 1 つも使えないとき、複数あって `--no-ask` を付け、`claude-code` が使えないときは、`runtime:` を決めずに進みます。`runtime:` が無い秘書は `claude-code` で動くので、そのままでは動きません。見つからない旨の行が出るので、`--runtime` で選ぶか、`--no-ask` なしで `hisho init` を打ち直します。
+ 
+-**後から変える**：`secretary/agent.md`（またはエージェントの `agents/<名前>/agent.md`）の先頭の `runtime:` を書き換えます。`init` は既にある `agent.md` を書き換えないので、自分で直します。Claude Code から変えるときは、ひな形の `model:`（Claude の名前）も消してください。Codex は `-m`、Antigravity は `--model` に値をそのまま渡します。`CLAUDE.md` が既にあっても、Claude Code 以外の秘書は読みません。
++**後から変える**：`agents/secretary/agent.md`（またはエージェントの `agents/<名前>/agent.md`）の先頭の `runtime:` を書き換えます。`init` は既にある `agent.md` を書き換えないので、自分で直します。Claude Code から変えるときは、ひな形の `model:`（Claude の名前）も消してください。Codex は `-m`、Antigravity は `--model` に値をそのまま渡します。`CLAUDE.md` が既にあっても、Claude Code 以外の秘書は読みません。
+ 
+ **エージェントごとに混ぜる**：`runtime:` はエージェントごとに書けるので、秘書は Claude Code、あるエージェントは Codex、のように混ぜられます。書き方は [customize.md](customize.md) の 5 章です。
+ 
 diff --git a/docs/usage.md b/docs/usage.md
 index e86ddd5c..67f27ebe 100644
 --- a/docs/usage.md
