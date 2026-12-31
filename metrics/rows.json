@@ -43707,9 +43707,9 @@
     {
       "path": "sessions/issue-569/reviewer.json",
       "agent": "reviewer",
-      "messages": 62,
-      "calls": 26,
-      "failed": 0,
+      "messages": 70,
+      "calls": 29,
+      "failed": 3,
       "refused": 0,
       "skills": [
         "testing",
@@ -43724,7 +43724,8 @@
         "read": 9,
         "list_workflow_runs": 1,
         "search_issues": 1,
-        "check_merge_readiness": 2
+        "check_merge_readiness": 3,
+        "merge_pr": 2
       },
       "acts": {},
       "runs": [
@@ -43797,6 +43798,26 @@
             }
           },
           "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-31T12:45:55Z",
+          "ended": "2026-12-31T12:46:39Z",
+          "seconds": 44,
+          "ended_because": "failed",
+          "messages": 70,
+          "compactions": 0,
+          "iterations": 4,
+          "server_calls": {
+            "github": {
+              "check_merge_readiness": 1,
+              "merge_pr": 2
+            }
+          },
+          "loop_recoveries": 0,
+          "inference_failure": {
+            "kind": "quota",
+            "type": "rate_limit"
+          }
         }
       ]
     },
