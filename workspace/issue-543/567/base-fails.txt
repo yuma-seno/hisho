@@ -1,0 +1,16 @@
+     27 # Unhandled error between tests
+      2 (fail) antigravity に渡すスキルの根 > ほかのエージェントの根には、秘書だけのスキルも、別のエージェントのスキルも入らない
+      2 (fail) antigravity に渡すスキルの根 > スキルを消すか道具を外すと、次に起こしたとき根からも消える
+      2 (fail) antigravity に渡すスキルの根 > 新規と再開の両方で、同じ根が渡る
+      2 (fail) antigravity に渡すスキルの根 > 秘書の根には、共通・秘書だけ・道具・秘書自身のスキルが、渡す元の名前を頭に付けて入る
+      2 (fail) codex に渡すスキルの根 > ほかのエージェントの根には、秘書だけのスキルも、別のエージェントのスキルも入らない
+      2 (fail) codex に渡すスキルの根 > スキルを消すか道具を外すと、次に起こしたとき根からも消える
+      2 (fail) codex に渡すスキルの根 > 新規と再開の両方で、同じ根が渡る
+      2 (fail) codex に渡すスキルの根 > 秘書の根には、共通・秘書だけ・道具・秘書自身のスキルが、渡す元の名前を頭に付けて入る
+      2 (fail) config.json の読み取り > 引数なしは、ワークスペースの data/config.json（BOM 付きでも読む）
+      2 (fail) 設定の実行体の欄（gaps） > 一覧の電文（sessionsMsg）に、登録された実行体と、その未達の理由が載る
+      9 error: expect(received).toBe(expected)
+      1 error: expect(received).toEqual(expected)
+      1 error: fileview：NG 33 件
+      1 error: ワークスペースが一時フォルダになっていない（/tmp/aw-test-o9wErh/ws）。本物の場所に書かないために止める
+     25 error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-o9wErh/local/hisho/chat-archive）
