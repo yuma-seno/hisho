@@ -1,0 +1,586 @@
+diff --git a/engine/lib/app/desk-instance.ts b/engine/lib/app/desk-instance.ts
+index 257c1ea48..8be5fd58b 100644
+--- a/engine/lib/app/desk-instance.ts
++++ b/engine/lib/app/desk-instance.ts
+@@ -1,10 +1,11 @@
+-// 秘書の机の実物（置き場はファイル）。変わったら画面に配る（チャットのメッセージは中身ごと）
++// 秘書の机の実物（置き場はファイル）。変わったら画面に配る（チャットのメッセージは中身ごと）。あなたの番は端末にも通知する
+ import { fileDeskStore } from "../adapters/files/desk-store.ts";
+ import { Desk } from "../core/desk.ts";
+-import { broadcast, changed } from "../web/hub.ts";
++import { broadcast, changed, notifyTurns } from "../web/hub.ts";
+ import { ROOT } from "./paths.ts";
+ import { deskDirOf } from "../core/desk-place.ts";
+ import { log } from "../core/util.ts";
++import { work } from "./work.ts";
+ 
+ export const desk: Desk = new Desk(
+   fileDeskStore(deskDirOf(ROOT), log),
+@@ -15,6 +16,7 @@ export const desk: Desk = new Desk(
+       if (item) broadcast({ type: "chatItem", item });
+     }
+     changed();
++    if (w.yours) notifyTurns(work().on, w.yours);
+   },
+   log,
+ );
+diff --git a/engine/lib/app/tool-context.ts b/engine/lib/app/tool-context.ts
+index 69881695e..00142bf38 100644
+--- a/engine/lib/app/tool-context.ts
++++ b/engine/lib/app/tool-context.ts
+@@ -10,12 +10,11 @@ import { remindPort } from "./remind.ts";
+ import { askPermission, relay, sessions, type Sess } from "./session.ts";
+ import { watchPortFor } from "./watch.ts";
+ import { log } from "../core/util.ts";
+-import { pushNotifier } from "../web/push-notifier.ts";
++import { deskNotifier } from "../web/push-notifier.ts";
+ import { setWork, work, workTime } from "./work.ts";
+ import { runtimeReport } from "./runtime-status.ts";
+ 
+ export { TOOL_NAMES, toolInstructions };
+-const notifier = pushNotifier(); // 机の通知を並べて送る。会話ごとに作らない
+ 
+ export function toolContextFor(self: Sess): ToolContext {
+   return {
+@@ -35,7 +34,7 @@ export function toolContextFor(self: Sess): ToolContext {
+     watch: watchPortFor(self, askPermission),
+     archive: archivePort,
+     takeUnseenChat: () => self.takeUnseenChat(),
+-    notifier,
++    notifier: deskNotifier,
+     work,
+     setWork,
+     workTime,
+diff --git a/engine/lib/app/user-actions.ts b/engine/lib/app/user-actions.ts
+index 9543407d5..e0bee34d8 100644
+--- a/engine/lib/app/user-actions.ts
++++ b/engine/lib/app/user-actions.ts
+@@ -2,6 +2,7 @@
+ // 何を机に書き、秘書にどんな知らせを出すか。画面（web）は、ここを呼ぶだけ。置き場所・会話・時計は引数で受け取る
+ import { chatNotice } from "../core/chat-notice.ts";
+ import type { Desk } from "../core/desk.ts";
++import type { Message } from "../core/desk-types.ts";
+ 
+ export interface UserActionEnv {
+   desk: Desk;
+@@ -16,22 +17,34 @@ export interface UserActionEnv {
+ 
+ export function userActions(env: UserActionEnv) {
+   const { desk, secretary } = env;
++  // 書けたメッセージを返す形。届けるのは deliver（画面に ack を返してから呼ぶ。知らせで例外が出ても、書けたメッセージを失敗と返さないため）
++  const written = (m: Message) => ({ id: m.id, deliver: () => env.deliverAsUser(secretary, chatNotice(desk, m), m.id) });
++  const resent = (m: Message) => ({ id: m.id, deliver: () => {} });
+   return {
+-    // チャットに書いた（机に書き、秘書に届ける）。TODO の詳細の欄から送るときだけ todo（送り元の ID。t は checkTags が確かめる（作業 s は断る））が付き、机は quoteTodo（送り元。変わらない）と付け先（todos）の両方に入れる。届けるのは返り値の deliver（画面に ack を返してから呼ぶ。知らせで例外が出ても、書けたメッセージを失敗と返さないため）。
++    // チャットに書いた（机に書き、秘書に届ける）。TODO の詳細の欄から送るときだけ todo（送り元の ID。ノードの ID は checkTags が確かめる）が付き、机は quoteTodo（送り元。変わらない）と付け先（todos）の両方に入れる。届けるのは返り値の deliver。
+     // 失敗（検証・追記）は投げる（知らせない）。同じ nonce の再送は、同じ ID を返して何もしない（知らせない）
+     chatSend(a: { nonce: string; text: unknown; images?: unknown; todo?: unknown; replyTo?: unknown }) {
+-      // 画像を置く前に、断るものを断る（再送で済んでいるもの・読み取り専用・ない付け先（t））。置いてから断ると、使われない画像が uploads に残る。
++      // 画像を置く前に、断るものを断る（再送で済んでいるもの・読み取り専用・ない付け先）。置いてから断ると、使われない画像が uploads に残る。
+       // 再送の確かめは読み取り専用の確かめより先：すでに書けていたものに失敗を返すと、画面が書く欄に戻し、送り直して二重になる。
+       // 画像を置いたあとで追記に失敗したときは、画像が残る（置き場の整理に任せる。置く前に確かめきれないため）
+       const same = desk.messageOfNonce(a.nonce);
+-      if (same) return { id: same.id, deliver: () => {} };
++      if (same) return resent(same);
+       desk.writable();
+       // 引用：元がなければ断る。付け先は、詳細の欄の TODO があればそれ、なければ元と同じ（机が決める。画像を置く前に確かめる）
+       desk.checkReply(a.replyTo, a.todo === undefined ? undefined : [a.todo]);
+       const text = env.attach(a.text, a.images);
+       if (!text) throw new Error("空のメッセージは送れない");
+       const r = desk.chatPost("user", { text, quoteTodo: a.todo as string | undefined, nonce: a.nonce, replyTo: a.replyTo as string | undefined });
+-      return { id: r.message.id, deliver: () => env.deliverAsUser(secretary, chatNotice(desk, r.message), r.message.id) };
++      return written(r.message);
++    },
++    // 回答欄を送った。回答はチャット 1 件で、付け先と送り元はそのノード。ノードは変えない（閉じるか聞き直すのは秘書）
++    answerSend(a: { nonce: string; id: string; rev: number; values: unknown }) {
++      // 再送の確かめが先（chatSend と同じ）。あとだと、書けた回答の再送が「回答済み」で断られる
++      const same = desk.messageOfNonce(a.nonce);
++      if (same) return resent(same);
++      desk.writable();
++      const { text, answer } = desk.readAnswer(a);
++      return written(desk.chatPost("user", { text, answer, quoteTodo: answer.node, nonce: a.nonce }).message);
+     },
+     doneTodo(id: string) {
+       const x = desk.get(id);
+diff --git a/engine/lib/core/answer.ts b/engine/lib/core/answer.ts
+new file mode 100644
+index 000000000..6a85fd219
+--- /dev/null
++++ b/engine/lib/core/answer.ts
+@@ -0,0 +1,35 @@
++// 画面の回答欄の受付：答えてよい問いかを確かめ、使えない欄の値を捨てて、秘書とチャットで読める文にする。
++// 回答はノードに書かない（answer を持つユーザーのメッセージ 1 件になる）
++import { answerOf, formOf, missing } from "../../public/js/flow-form.js";
++import { model } from "../../public/js/flow-logic.js";
++import type { Answer, Field, Node } from "./node-types.ts";
++
++export function readAnswer(nodes: Node[], answers: Answer[], a: { id: string; rev: number; values: unknown }) {
++  const M = model(nodes, answers);
++  const x = M.byId.get(a.id) as Node | undefined;
++  if (!x) throw new Error(`ノードがない: ${a.id}`);
++  // 版を先に見る：聞き直しのあとの古い画面には「回答済み」ではなく、問いが変わったことを返す
++  if (a.rev !== x.askRev) throw new Error("問いが変わりました。新しい問いを確かめて、もう一度答えてください");
++  const state = M.state(x);
++  if (state === "answered") throw new Error("この問いは回答済みです。直すときは、このノードの会話に書いてください");
++  if (state !== "you") throw new Error("いまは、あなたの番ではありません");
++  if (!a.values || typeof a.values !== "object") throw new Error("回答の中身がありません");
++  const given = a.values as Record<string, unknown>;
++  const fields = formOf(x) as Field[];
++  const lack = missing(fields, given) as Field[];
++  if (lack.length) throw new Error(`入力が足りません：${lack.map((f) => f.label).join("、")}`);
++  const values = answerOf(fields, given) as Record<string, unknown>;
++  return { answer: { node: x.id, rev: x.askRev, values }, text: answerText(x, fields, values) };
++}
++
++function answerText(x: Node, fields: Field[], values: Record<string, unknown>) {
++  const said = (f: Field, v: unknown) => {
++    if (v === true) return "はい";
++    return [v].flat().map((one) => f.options?.find((o) => o.value === one)?.label ?? String(one)).join("、");
++  };
++  return [
++    `回答：${x.title}`,
++    ...(x.card?.ask ? [`問い：${x.card.ask}`] : []),
++    ...fields.filter((f) => Object.hasOwn(values, f.key)).map((f) => `${f.label}：${said(f, values[f.key])}`),
++  ].join("\n");
++}
+diff --git a/engine/lib/core/desk.ts b/engine/lib/core/desk.ts
+index a3e00cc6a..5b9f6ae05 100644
+--- a/engine/lib/core/desk.ts
++++ b/engine/lib/core/desk.ts
+@@ -14,6 +14,7 @@ import { markOf } from "./desk-types.ts";
+ import { nodesFromOld, readNodes } from "./desk-migrate.ts";
+ import { editNodes, type EditOp, type EditResult } from "./node-edit.ts";
+ import type { Answer, Node } from "./node-types.ts";
++import { readAnswer } from "./answer.ts";
+ import { backupSuffix, classify } from "./form.ts";
+ import * as view from "./desk-view.ts";
+ import { searchChat } from "./chat-search.ts";
+@@ -66,7 +67,7 @@ export class Desk {
+ 
+   constructor(
+     private store: DeskStore,
+-    private onChange: (what: { todo?: boolean; chat?: string }) => void,
++    private onChange: (what: { todo?: boolean; chat?: string; yours?: Node[] }) => void, // yours は、保存した変更のうち通知するノード
+     private log: (s: string) => void = () => {},
+   ) {
+     this.load();
+@@ -276,10 +277,15 @@ export class Desk {
+     }
+     this.saveNodes(r.nodes);
+     this.nodes = r.nodes;
+-    this.onChange({ todo: true });
++    this.onChange({ todo: true, ...(r.yours.length ? { yours: r.yours.map((id) => this.get(id)!) } : {}) });
+     return r;
+   }
+ 
++  // 画面の回答欄の中身を、チャットに書ける形にする（断るものは投げる）
++  readAnswer(a: { id: string; rev: number; values: unknown }) {
++    return readAnswer(this.nodes, this.answers(), a);
++  }
++
+   // ID を確かめる（付け先）。文の頭は「TODO がない」（画面の NO_TODO_RE が見る）
+   private requireTag(id: unknown, what: string): void {
+     if (typeof id !== "string" || !id) throw new Error(`${what}の ID が空（n1・t12・s3 の形で渡す）`);
+@@ -342,7 +348,7 @@ export class Desk {
+   // 秘書は todos を必ず渡す（1 メッセージ 1 議題。付けない問答は []）。ユーザーは省けば付け先なし（TODO の詳細の欄から送るときだけ付く）。同じ nonce がすでにあれば足さずに、そのメッセージを返す（dup）
+   // quoteTodo：TODO の詳細の欄から送ったユーザーのメッセージの送り元（t）。付け先（todos）にも同じものを入れる（付け先は、あとで chat_tag で変わっても、quoteTodo は変わらない）
+   // suggestions：秘書のメッセージに付く返信の案（0〜3 件）。空なら欄を作らない
+-  chatPost(by: By, a: { text: string; todos?: string[]; urgent?: boolean; nonce?: string; replyTo?: string; quoteTodo?: string; suggestions?: string[] }): { message: Message; dup: boolean } {
++  chatPost(by: By, a: { text: string; todos?: string[]; urgent?: boolean; nonce?: string; replyTo?: string; quoteTodo?: string; suggestions?: string[]; answer?: Message["answer"] }): { message: Message; dup: boolean } {
+     this.writable();
+     filled(a.text, "メッセージの文（text）");
+     if (a.nonce !== undefined && (typeof a.nonce !== "string" || !a.nonce)) throw new Error("nonce は文字で渡す");
+@@ -351,12 +357,13 @@ export class Desk {
+     if (a.todos === undefined && by === "secretary") throw new Error("付け先（todos）がない（その話のノードの ID を付ける。付け先の無い話・その場で済む問答は todos: []）");
+     if (a.replyTo !== undefined && by !== "user") throw new Error("引用（replyTo）できるのは、ユーザーのメッセージだけ");
+     if (a.quoteTodo !== undefined && by !== "user") throw new Error("quoteTodo を付けられるのは、ユーザーのメッセージだけ");
++    if (a.answer !== undefined && by !== "user") throw new Error("回答（answer）を付けられるのは、ユーザーのメッセージだけ");
+     const suggestions = this.checkSuggestions(a.suggestions, by);
+     const tags = a.quoteTodo === undefined ? a.todos : [...new Set([a.quoteTodo, ...(a.todos ?? [])])]; // 送り元の TODO は、付け先にも入れる
+     const r = this.checkReply(a.replyTo, tags);
+     const todos = r.todos ?? [];
+     // 番号は追記の前に進める：追記が途中で失敗しても（切れた行が残ることがある）、次のメッセージが同じ番号にならないように
+-    const m: Message = { id: `m${++this.msgSeq}`, ts: now(), by, text: a.text, todos, ...(suggestions.length ? { suggestions } : {}), ...(a.quoteTodo !== undefined ? { quoteTodo: a.quoteTodo } : {}), ...(a.urgent ? { urgent: true } : {}), ...(a.nonce ? { nonce: a.nonce } : {}), ...(r.replyTo ? { replyTo: r.replyTo } : {}) };
++    const m: Message = { id: `m${++this.msgSeq}`, ts: now(), by, text: a.text, todos, ...(suggestions.length ? { suggestions } : {}), ...(a.quoteTodo !== undefined ? { quoteTodo: a.quoteTodo } : {}), ...(a.answer ? { answer: a.answer } : {}), ...(a.urgent ? { urgent: true } : {}), ...(a.nonce ? { nonce: a.nonce } : {}), ...(r.replyTo ? { replyTo: r.replyTo } : {}) };
+     this.store.appendChat({ k: "msg", ...m } satisfies ChatLine);
+     this.messages.push(m);
+     if (m.nonce) this.nonces.add(m.nonce);
+diff --git a/engine/lib/web/hub.ts b/engine/lib/web/hub.ts
+index 971012269..d222de34b 100644
+--- a/engine/lib/web/hub.ts
++++ b/engine/lib/web/hub.ts
+@@ -1,5 +1,9 @@
+-// 開いている画面への送信
++// 開いている画面への送信と、机が変わったときの端末への通知
+ import type { ServerWebSocket } from "bun";
++import type { Node } from "../core/node-types.ts";
++import { DROPPED } from "../core/tools.ts";
++import { log } from "../core/util.ts";
++import { deskNotifier } from "./push-notifier.ts";
+ 
+ export const clients = new Set<ServerWebSocket<unknown>>();
+ 
+@@ -18,3 +22,17 @@ export function changed() {
+   last = s;
+   for (const ws of clients) ws.send(s);
+ }
++
++// あなたの番のプッシュ通知：保存した 1 回の変更ぶんを 1 通にまとめる。業務外は urgent のノードだけで、止めた分は後から送らない
++export function notifyTurns(working: boolean, yours: Node[]) {
++  const nodes = working ? yours : yours.filter((x) => x.urgent);
++  if (!nodes.length) return;
++  const one = nodes.length === 1 ? nodes[0] : undefined;
++  const titles = nodes.map((x) => x.title).join("、");
++  deskNotifier
++    .notify({ title: "あなたの番", body: one ? titles : `${nodes.length} 件：${titles}`, tag: `node-${nodes.map((x) => x.id).join("-")}`, urgency: "high", target: { kind: "todo", id: one?.id } })
++    .then((r) => {
++      if (!r.sent && r.note !== DROPPED) log(`[通知] あなたの番の通知が届いていない: ${r.note}`);
++    })
++    .catch(() => {});
++}
+diff --git a/engine/lib/web/push-notifier.ts b/engine/lib/web/push-notifier.ts
+index c7238a24d..f8224768d 100644
+--- a/engine/lib/web/push-notifier.ts
++++ b/engine/lib/web/push-notifier.ts
+@@ -26,3 +26,6 @@ export function pushNotifier(sendPush: Send = (m, u) => import("./push.ts").then
+   };
+   return { notify: send };
+ }
++
++// 机の通知は、この 1 つを通す（業務終了の知らせを、先に出した通知のあとに送るため）
++export const deskNotifier = pushNotifier();
+diff --git a/engine/lib/web/ws.ts b/engine/lib/web/ws.ts
+index 91ff17ae3..52ddc46ca 100644
+--- a/engine/lib/web/ws.ts
++++ b/engine/lib/web/ws.ts
+@@ -26,6 +26,22 @@ const PAGE = 120;
+ // 秘書チャットの送信の nonce の形（画面の isNonce（public/js/views/talk-logic.js）と同じ。試験で突き合わせる）。エージェントの会話の控えなど、ほかの置き場の名前が、秘書への送信として届いても書かない
+ export const CHAT_NONCE = /^n[0-9a-z]{1,40}$/;
+ 
++// 秘書のチャットに書く頼み。結果は nonce 付きの chatAck で返す（失敗は error。秘書に知らせない）。ack を返してから秘書に届ける
++function sendToSecretary(reply: (m: unknown) => void, nonce: unknown, write: (nonce: string) => { id: string; deliver: () => void }) {
++  try {
++    if (typeof nonce !== "string" || !CHAT_NONCE.test(nonce)) throw new Error("このメッセージは秘書のチャットの送信ではないので、送れません");
++    const r = write(nonce);
++    reply({ type: "chatAck", nonce, id: r.id });
++    try {
++      r.deliver();
++    } catch (e) {
++      log(`[机] 秘書へ届けられなかった: ${(e as Error).message}`);
++    }
++  } catch (e) {
++    reply({ type: "chatAck", nonce, error: (e as Error).message });
++  }
++}
++
+ // 1 通の処理で何が起きても、プロセスを落とさない。投げたものは、画面に toast で返す（読み取り専用の間の保存の断りなど。画面は「できなかった」と知る）
+ // cmd は「既定のアプリで開く」命令の組み立て（os のもの。web は os を読まないので、http.ts が組み立てる側から受け取って渡す）
+ export function onClientMessage(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
+@@ -109,23 +125,13 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
+       reply({ type: "usageDetail", ...d, weightNote: weightNoteOf(runtimes, driverOf), quotaNote: quotaNoteOf(canReportQuota()) });
+       break;
+     }
+-    case "chatSend": {
+-      // ユーザーがチャットに書いた。結果は nonce 付きの chatAck で返す（失敗は error。秘書に知らせない）。ack を返してから秘書に届ける
+-      const nonce = msg.nonce as string;
+-      try {
+-        if (typeof nonce !== "string" || !CHAT_NONCE.test(nonce)) throw new Error("このメッセージは秘書のチャットの送信ではないので、送れません");
+-        const r = actions.chatSend({ nonce, text: msg.text, images: msg.images, todo: msg.todo, replyTo: msg.replyTo });
+-        reply({ type: "chatAck", nonce, id: r.id });
+-        try {
+-          r.deliver();
+-        } catch (e) {
+-          log(`[机] 秘書へ届けられなかった: ${(e as Error).message}`);
+-        }
+-      } catch (e) {
+-        reply({ type: "chatAck", nonce, error: (e as Error).message });
+-      }
++    // ユーザーがチャットに書いた・回答欄を送った
++    case "chatSend":
++      sendToSecretary(reply, msg.nonce, (nonce) => actions.chatSend({ nonce, text: msg.text, images: msg.images, todo: msg.todo, replyTo: msg.replyTo }));
++      break;
++    case "answerSend":
++      sendToSecretary(reply, msg.nonce, (nonce) => actions.answerSend({ nonce, id: msg.id, rev: msg.rev, values: msg.values }));
+       break;
+-    }
+     case "chatRange":
+       // 古いほうへ ひと窓分（before の前の新しい limit 件。before なしなら最新から）
+       reply({ type: "chat", ...desk.chatWindow(msg.before, msg.limit) });
+diff --git a/engine/public/js/protocol.js b/engine/public/js/protocol.js
+index 9f7fcc7c8..20b50d161 100644
+--- a/engine/public/js/protocol.js
++++ b/engine/public/js/protocol.js
+@@ -27,6 +27,7 @@ export const TO_SERVER = {
+   usageDetail: { fields: {} },
+   // k113 チャット
+   chatSend: { fields: { nonce: "string", text: "string", images: "any", todo: "string?", replyTo: "string?" } },
++  answerSend: { fields: { nonce: "string", id: "string", rev: "int", values: "any" } }, // 回答欄を送る。返事は chatAck
+   chatRange: { fields: { before: "any", limit: "any" } },
+   chatSearch: { fields: { seq: "int", q: "string?", from: "string?", to: "string?" } }, // チャットの検索（言葉・日時の範囲）。答えは seq を添えて返る
+   todoOpen: { fields: { id: "string" } },
+diff --git a/engine/public/js/views/talk-logic.js b/engine/public/js/views/talk-logic.js
+index 7a5b40736..867b6e630 100644
+--- a/engine/public/js/views/talk-logic.js
++++ b/engine/public/js/views/talk-logic.js
+@@ -208,6 +208,9 @@ export function sendWithBackup(st, mem, nonce, f, doSend) {
+ // chatSend の電文（送る・送り直すのどちらも、ここで組む）。todo は、詳細の欄から送るときの付け先（TODO の ID）。replyTo は、引用したメッセージの ID（付け先は、サーバーが元のメッセージから写す）
+ export const chatSendMsg = ({ nonce, text, images, todo, replyTo }) => ({ type: "chatSend", nonce, text, images, ...(todo ? { todo } : {}), ...(replyTo ? { replyTo } : {}) });
+ 
++// 回答欄を送る電文。id はノード、rev は答えた問いの版。仕事の画面がこれで組む
++export const answerSendMsg = ({ nonce, id, rev, values }) => ({ type: "answerSend", nonce, id, rev, values });
++
+ // 送る（画面の doSend の中身）。読み取り専用なら送らない。
+ // send(msg) は、つながっていて送れたら true。返り値の why：""＝送った、"readonly"＝読み取り専用、"backup"＝控えが残せず送っていない、"offline"＝つながっていない。
+ // 送っていないときは、呼び出し側が書く欄を消さない
+diff --git a/engine/test/node-answer.test.ts b/engine/test/node-answer.test.ts
+new file mode 100644
+index 000000000..fd886cdfa
+--- /dev/null
++++ b/engine/test/node-answer.test.ts
+@@ -0,0 +1,142 @@
++// 画面の回答欄の受付（#567）：回答は answer を持つユーザーのチャット 1 件になり、ノードは変わらない。
++// 画面からの 1 通（web/ws.ts の answerSend）の受け・断りと、秘書に届く文（app/user-actions.ts）
++import "./preload.ts";
++import { mkdirSync } from "node:fs";
++import { beforeAll, describe, expect, test } from "bun:test";
++import { desk } from "../lib/app/desk-instance.ts";
++import { ROOT } from "../lib/app/paths.ts";
++import { deskDirOf } from "../lib/core/desk-place.ts";
++import { userActions } from "../lib/app/user-actions.ts";
++import { onClientMessage } from "../lib/web/ws.ts";
++import { CARD, node, QUOTE, setup, WHY } from "./node-helpers.ts";
++
++// 机は全部の試験で 1 つ。分離しない bun test では、ほかの試験が秘書のフォルダを消したあとに来ることがある
++beforeAll(() => void mkdirSync(deskDirOf(ROOT), { recursive: true }));
++
++const go = (m: unknown): any[] => {
++  const sent: any[] = [];
++  onClientMessage({ send: (s: string) => void sent.push(JSON.parse(s)) } as any, JSON.stringify(m), (t) => ["true", [t]]);
++  return sent;
++};
++let seq = 0;
++const nonce = () => `n${++seq}`;
++const add = (o: Record<string, unknown> = {}) => desk.edit("secretary", { ops: [{ op: "add", title: "締め日を決める", kind: "decide", priority: 50, card: CARD, ...QUOTE, link: "https://example.com/mail/1", ...o }] as never, ...WHY }).added[0]!.id;
++const send = (id: string, values: unknown, o: { rev?: number; nonce?: string } = {}) => go({ type: "answerSend", nonce: o.nonce ?? nonce(), id, rev: o.rev ?? 1, values })[0];
++const answersOf = (id: string) => desk.messages.filter((m) => m.answer?.node === id);
++
++// 秘書への配達まで見る（机は一時フォルダ、配達は控えるだけ）
++function withDelivery(nodes: unknown[]) {
++  const s = setup({ nodes });
++  const delivered: { to: string; text: string; chat?: string }[] = [];
++  const act = userActions({ desk: s.desk, secretary: "secretary", hasAgent: () => true, labelOf: (x) => x, deliverAsUser: (to, text, chat) => void delivered.push({ to, text, chat }), attach: (text) => String(text), notify: () => {} });
++  const answer = (id: string, values: unknown) => act.answerSend({ nonce: nonce(), id, rev: 1, values });
++  return { ...s, delivered, answer };
++}
++const human = (id: string, o: Record<string, unknown> = {}) => node(id, { kind: "decide", card: CARD, ...QUOTE, ...o });
++
++describe("回答の受付", () => {
++  test("回答は、answer を持つユーザーのチャット 1 件として保存され、ノードは変わらない", () => {
++    const id = add();
++    const before = structuredClone(desk.get(id));
++    const ack = send(id, { choice: "a" });
++    expect(ack).toMatchObject({ type: "chatAck" });
++    expect(ack.error).toBeUndefined();
++    expect(answersOf(id)).toHaveLength(1);
++    expect(desk.getMessage(ack.id)).toMatchObject({ by: "user", todos: [id], quoteTodo: id, answer: { node: id, rev: 1, values: { choice: "a" } } });
++    expect(desk.get(id)).toEqual(before!);
++  });
++
++  test("使えない欄・知らない欄・選択肢にない値は捨てる", () => {
++    const id = add({ kind: "check", card: undefined });
++    const ack = send(id, { result: "ok", fix: "条件が合わないので使えない欄", other: "知らない欄", note: "" });
++    expect(desk.getMessage(ack.id)?.answer?.values).toEqual({ result: "ok" });
++  });
++
++  test("必須の欄が空なら断り、何も書かない", () => {
++    const id = add();
++    expect(send(id, { choice: "選択肢にない" }).error).toContain("どれにしますか");
++    expect(send(id, { choice: "other" }).error).toContain("別の案");
++    expect(send(id, null).error).toBeString();
++    expect(answersOf(id)).toEqual([]);
++  });
++
++  test("二重送信：同じ nonce の再送は同じ ID を返し、別の nonce の 2 通目は断る", () => {
++    const id = add();
++    const n = nonce();
++    const first = send(id, { choice: "a" }, { nonce: n });
++    expect(send(id, { choice: "a" }, { nonce: n })).toEqual(first);
++    expect(send(id, { choice: "b" }).error).toContain("回答済み");
++    expect(answersOf(id)).toHaveLength(1);
++  });
++
++  test("古い版への回答は、問いが変わったと断る", () => {
++    const id = add();
++    desk.edit("secretary", { ops: [{ op: "set", id, card: { ...CARD, ask: "締め日をいつにするか" } }] as never, ...WHY });
++    expect(send(id, { choice: "a" }, { rev: 1 }).error).toContain("問いが変わ");
++    expect(answersOf(id)).toEqual([]);
++    expect(send(id, { choice: "a" }, { rev: 2 }).error).toBeUndefined();
++  });
++
++  test("聞き直し：回答のあとに reask すると、新しい版にだけ答えられる", () => {
++    const id = add();
++    send(id, { choice: "a" });
++    desk.edit("secretary", { ops: [{ op: "reask", id }], ...WHY });
++    expect(send(id, { choice: "b" }, { rev: 1 }).error).toContain("問いが変わ");
++    expect(send(id, { choice: "b" }, { rev: 2 }).error).toBeUndefined();
++    expect(answersOf(id).map((m) => m.answer!.rev)).toEqual([1, 2]);
++  });
++
++  test("あなたの番でないもの（ない・済んだ・前が終わっていない・AI の作業）は断る", () => {
++    const done = add();
++    desk.edit("secretary", { ops: [{ op: "done", id: done }], ...WHY });
++    const later = add({ after: [add()] });
++    const ai = add({ kind: "ai", card: undefined });
++    for (const id of ["n999999", done, later, ai]) {
++      expect(send(id, { choice: "a", note: "x" }).error).toBeString();
++      expect(answersOf(id)).toEqual([]);
++    }
++  });
++
++  test("読み取り専用の間は断る", () => {
++    const id = add();
++    desk.readOnly = "試験";
++    try {
++      expect(send(id, { choice: "a" }).error).toContain("読み取り専用");
++    } finally {
++      desk.readOnly = undefined;
++    }
++  });
++});
++
++describe("秘書に届く回答", () => {
++  test("問いと選んだ案が読める文になり、チャットと同じ経路で届く", () => {
++    const s = withDelivery([human("n1", { title: "締め日を決める" })]);
++    const r = s.answer("n1", { choice: "a", note: "周知は私がします" });
++    r.deliver();
++    expect(s.delivered).toHaveLength(1);
++    const { to, text, chat } = s.delivered[0]!;
++    expect([to, chat]).toEqual(["secretary", r.id]);
++    for (const part of ["締め日を決める", "締め日を何日にするか", "25日", "周知は私がします", `ID:${r.id}`, "To-dos: n1"]) expect(text).toContain(part);
++    expect(text).not.toContain("末日");
++    expect(s.desk.getMessage(r.id)?.text).toContain("25日");
++  });
++
++  test("自由入力・複数選択・チェックの欄も、欄の名前と選んだ言葉で読める", () => {
++    const fields = [
++      { key: "days", type: "checks", label: "出られる日", options: [{ value: "mon", label: "月曜" }, { value: "tue", label: "火曜" }] },
++      { key: "ok", type: "check", label: "先方に伝えてよい" },
++    ];
++    const s = withDelivery([human("n1", { card: { ...CARD, fields } })]);
++    const text = s.desk.getMessage(s.answer("n1", { choice: "other", "choice.other": "20日にする", days: ["mon", "tue"], ok: true }).id)!.text;
++    for (const part of ["どれでもない", "20日にする", "出られる日", "月曜、火曜", "先方に伝えてよい"]) expect(text).toContain(part);
++  });
++});
++
++describe("会話の付け先", () => {
++  test("前の版の作業（s）を含む、どのノードの詳細の欄からも送れる", () => {
++    const s = withDelivery([node("s3", { kind: "ai" })]);
++    const act = userActions({ desk: s.desk, secretary: "secretary", hasAgent: () => true, labelOf: (x) => x, deliverAsUser: () => {}, attach: (text) => String(text), notify: () => {} });
++    const r = act.chatSend({ nonce: nonce(), text: "状況を教えて", todo: "s3" });
++    expect(s.desk.getMessage(r.id)).toMatchObject({ todos: ["s3"], quoteTodo: "s3" });
++  });
++});
+diff --git a/engine/test/node-notify.test.ts b/engine/test/node-notify.test.ts
+new file mode 100644
+index 000000000..f1b6f26b3
+--- /dev/null
++++ b/engine/test/node-notify.test.ts
+@@ -0,0 +1,98 @@
++// 机を保存したときのプッシュ通知（#567）。机の実物を書き換えて、端末へ送る口（web/push.ts の pushAll）に何が渡るかを見る
++import "./preload.ts";
++import { mkdirSync } from "node:fs";
++import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from "bun:test";
++import { desk } from "../lib/app/desk-instance.ts";
++import { ROOT } from "../lib/app/paths.ts";
++import { deskDirOf } from "../lib/core/desk-place.ts";
++import { setWork } from "../lib/app/work.ts";
++import * as push from "../lib/web/push.ts";
++import { deskNotifier } from "../lib/web/push-notifier.ts";
++import { CARD, QUOTE, WHY } from "./node-helpers.ts";
++
++let sent: Mock<typeof push.pushAll>;
++beforeEach(() => {
++  mkdirSync(deskDirOf(ROOT), { recursive: true }); // 理由は node-answer.test.ts の同じ所
++  setWork(true);
++  sent = spyOn(push, "pushAll").mockImplementation(async () => ({ sent: 1, failed: 0, note: "" }));
++});
++afterEach(() => {
++  sent.mockRestore();
++  setWork(true);
++});
++
++const edit = (...ops: unknown[]) => desk.edit("secretary", { ops: ops as never, ...WHY });
++const human = (title: string, o: Record<string, unknown> = {}) => ({ op: "add", title, kind: "hand", priority: 50, quote: QUOTE.quote, link: QUOTE.link, ...o });
++const add = (title: string, o: Record<string, unknown> = {}) => edit(human(title, o)).added[0]!.id;
++// 送るのは非同期。印の 1 通を後ろに並べて届くまで待てば、先に頼まれた分は pushAll に渡り終えている
++const MARK = "試験の印";
++const pushed = async () => {
++  await deskNotifier.notify({ title: MARK, body: "", tag: MARK, urgency: "normal", target: { kind: "todo" } });
++  const out = sent.mock.calls.map(([m]) => m).filter((m) => m.title !== MARK);
++  sent.mockClear();
++  return out;
++};
++
++describe("あなたの番の通知", () => {
++  test("あなたの番になったら 1 通。行き先はそのノード", async () => {
++    const id = add("領収書を出す");
++    const [m, ...rest] = await pushed();
++    expect(rest).toEqual([]);
++    expect(m!.url).toBe(`/#/todo/${id}`);
++    expect(m!.body).toContain("領収書を出す");
++  });
++
++  test("前の作業が済んで番になったものも通知する", async () => {
++    const first = add("下書き", { kind: "ai" });
++    const next = add("送る", { after: [first] });
++    expect(await pushed()).toEqual([]);
++    edit({ op: "done", id: first });
++    expect((await pushed()).map((m) => m.url)).toEqual([`/#/todo/${next}`]);
++  });
++
++  test("1 回の変更で複数件が変わったら、1 通にまとめる", async () => {
++    edit(human("一つ目"), human("二つ目"), human("三つ目"));
++    const [m, ...rest] = await pushed();
++    expect(rest).toEqual([]);
++    for (const title of ["一つ目", "二つ目", "三つ目"]) expect(m!.body).toContain(title);
++    expect(m!.url).toBe("/#/todo");
++  });
++
++  test("番の間は、期限・問い・聞き直しで出し、メモ・言い直し・優先度では出さない", async () => {
++    const id = add("締め日を決める", { kind: "decide", card: CARD });
++    await pushed();
++    edit({ op: "set", id, memo: "経理に確認した", priority: 80 });
++    edit({ op: "set", id, card: { ...CARD, ask: "締め日は何日にするか" }, reword: true });
++    expect(await pushed()).toEqual([]);
++    edit({ op: "set", id, due: "2027-01-15" });
++    expect(await pushed()).toHaveLength(1);
++    edit({ op: "set", id, card: { ...CARD, ask: "支払日も含めてどうするか" } });
++    expect(await pushed()).toHaveLength(1);
++    edit({ op: "reask", id });
++    expect(await pushed()).toHaveLength(1);
++  });
++
++  test("業務外は urgent のノードだけ送り、止めた分は後から送らない", async () => {
++    setWork(false);
++    const quiet = add("急がない確認");
++    expect(await pushed()).toEqual([]);
++    edit(human("急がない作業"), human("今すぐの作業", { urgent: true }));
++    const [m, ...rest] = await pushed();
++    expect(rest).toEqual([]);
++    expect(m!.body).toContain("今すぐの作業");
++    expect(m!.body).not.toContain("急がない作業");
++    setWork(true);
++    edit({ op: "set", id: quiet, memo: "そのまま" });
++    expect(await pushed()).toEqual([]);
++  });
++
++  test("保存できなかった変更は通知しない", async () => {
++    desk.readOnly = "試験";
++    try {
++      expect(() => add("保存されない")).toThrow();
++    } finally {
++      desk.readOnly = undefined;
++    }
++    expect(await pushed()).toEqual([]);
++  });
++});
