@@ -221,7 +221,9 @@ export type CoreEvent =
 // ---------------- 机の保存 ----------------
 
 // version 2＝チャットの形（k113）。version がない・2 でないものは、前の形（lane）で、起動のとき移す
-export type TodoFile = { version?: number; seq?: number; workSeq?: number; next?: { text: string; at: string }; items?: unknown[]; works?: Work[] };
+export type TodoFile = { version?: number; seq?: number; workSeq?: number; next?: { text: string; at: string }; items?: unknown[]; works?: Work[]; nodes?: unknown[] };
+// 前の版から移すときに済んでいた TODO・作業（done-v3.json）
+export type DoneRecords = { items: Todo[]; works: Work[] };
 // chat.jsonl の 1 行（追記だけ）。msg＝メッセージ、tag＝付け先の全件（差分ではない）
 export type ChatLine = ({ k: "msg" } & Message) | { k: "tag"; ts: string; msg: string; todos: string[]; by: By };
 export interface DeskStore {
@@ -238,6 +240,8 @@ export interface DeskStore {
   loadChatRead(aside?: boolean): string | null; // aside=false（読み取り専用）なら、壊れていても退けずそのまま置く。チャットの既読の位置（そこまで読んだメッセージの ID。"" は 1 通も読んでいない）。無い・壊れていれば null（壊れたものは退ける）。ファイルを読めないときも null（退けない）
   saveChatRead(id: string): void;
   loadTickets(aside?: boolean): Ticket[]; // 過去のチケット（読むだけ）。壊れたものは退ける（aside=false ならそのまま置く）。フォルダがなければ空。読めないファイルは unread に載せて飛ばす（退けない）
+  saveDone(done: DoneRecords): void;
+  loadDone(): DoneRecords; // 無い・読めなければ空
   backup(tag: string): string | null; // todo.json の控えを作る。控えの名前を返す（無ければ null）
 }
 export type { Todo };

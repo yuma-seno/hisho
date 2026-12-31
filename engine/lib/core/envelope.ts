@@ -28,6 +28,7 @@ export const unescapeBody = (s: string) => s.replace(/&lt;(\/?)workspace-message
 const attr = (s: string) => s.replace(/["<>\n=“”„‟‘’«»＂]/g, " ");
 // from は画面に出す名前、agent はエージェント名（サーバーが付けるので偽れない。サーバーの知らせは空）
 // エージェント間（agent が空でない）の 1 通の末尾に添える案内。会話の通常の出力は相手に届かない。画面の吹き出しからは transcript.ts が外す
-export const PEER_NOTE = '（この通常のレスポンスは相手に届きません。返事が必要なら send ツール（to: "<agent>"）で送ってください。send は MCP ツールで、`hisho send` CLI は使いません。）';
+export const PEER_NOTE_RE = /\n\n（この通常のレスポンスは相手に届きません。[^\n]*）$/; // 画面で外す。前の版の文言で記録された会話も外れるように、頭だけで見る
+export const PEER_NOTE = '（この通常のレスポンスは相手に届きません。返事が必要なら send ツール（to: "<agent>"）で送ってください。秘書宛ての返事は send ではなく report ツールです。send は MCP ツールで、`hisho send` CLI は使いません。）';
 export const wrap = (from: string, agent: string, body: string) => `<workspace-message from="${attr(from)}" agent="${attr(agent)}">\n${escapeBody(body)}${agent ? `\n\n${PEER_NOTE}` : ""}\n</workspace-message>`;
 export const serverNote = (body: string) => wrap("サーバー", "", body);

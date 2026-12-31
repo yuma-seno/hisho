@@ -153,7 +153,7 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
       break;
     }
     case "todoPriority": {
-      actions.setPriority(msg.id, msg.priority); // 値の検査・済んだ TODO の断りは机（checkPriority・update）がする
+      actions.setPriority(msg.id, msg.priority); // 値の検査は机（node-edit）がする
       break;
     }
     case "chatRead":

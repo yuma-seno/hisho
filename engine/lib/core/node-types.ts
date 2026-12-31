@@ -35,7 +35,7 @@ export type Node = {
 export type Card = {
   background?: string; // これまで
   problem?: string; // 困っていること
-  ask: string; // 決めてほしいこと
+  ask?: string; // 決めてほしいこと
   options?: Option[];
   recommend?: { value: string; why: string };
   meanwhile?: string; // 返事を待つ間に続けること
