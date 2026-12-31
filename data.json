@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T10:57:13.246Z",
+  "generatedAt": "2026-12-31T11:02:24.922Z",
   "fullReadAt": "2026-12-31T10:34:31.755Z",
-  "runNumber": "1212",
+  "runNumber": "1211",
   "truncated": [],
   "issues": [
     {
@@ -120,14 +120,36 @@
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "engineer",
           "parent": 543,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-31T10:57:10Z",
-          "prs": []
+          "updatedAt": "2026-12-31T11:02:08Z",
+          "prs": [
+            {
+              "number": 574,
+              "title": "回答の受付と通知（#567）",
+              "url": "https://github.com/yuma-seno/hisho/pull/574",
+              "state": "OPEN",
+              "turnState": "open",
+              "draft": false,
+              "checks": "NONE",
+              "labels": [],
+              "updatedAt": "2026-12-31T11:02:06Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "lastHumanComment": null,
+              "issues": [
+                567
+              ]
+            }
+          ]
         },
         {
           "number": 566,
@@ -146,14 +168,36 @@
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "engineer",
           "parent": 543,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-31T10:57:00Z",
-          "prs": []
+          "updatedAt": "2026-12-31T11:02:01Z",
+          "prs": [
+            {
+              "number": 573,
+              "title": "#566 判断材料の写しと配信（/api/media）",
+              "url": "https://github.com/yuma-seno/hisho/pull/573",
+              "state": "OPEN",
+              "turnState": "open",
+              "draft": false,
+              "checks": "NONE",
+              "labels": [],
+              "updatedAt": "2026-12-31T11:01:58Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "lastHumanComment": null,
+              "issues": [
+                566
+              ]
+            }
+          ]
         },
         {
           "number": 570,
