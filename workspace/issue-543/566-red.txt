@@ -1,0 +1,473 @@
+bun test v1.4.2 (744846f84)
+
+engine/test/card-media.test.ts:
+36 |     const outside = file(dirname(d.workspace), "outside/b.JPEG", "jpeg-b");
+37 |     file(d.workspace, "out/m.webm", "webm-m");
+38 |     const r = await ask(d, images("out/a.png", outside), video("out/m.webm", "out/a.png"));
+39 |     expect(r.isError).toBeFalsy();
+40 |     const [im, mv] = r.materials();
+41 |     expect(im.items).toEqual([
+                          ^
+error: expect(received).toEqual(expected)
+
+  [
+    [
+-     "/api/media/b4f8d6a0f4e0db0d1f622aa34fe844675969687f17c44d67ef164df9cd284012.png",
++     "out/a.png",
+      "説明",
+    ],
+    [
+-     "/api/media/a750e39ef57e016c2b1c701e68edeb4f2669cde153cde76a90ad74e6a2b05eb9.jpg",
++     "/tmp/node-test-jB6PfC/outside/b.JPEG",
+      "説明",
+    ],
+  ]
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:41:22)
+(fail) 材料の画像と動画の写し > 画像・動画・ポスターを desk/media/<sha256>.<拡張子> に写し、カードは /api/media/ を指す [15.22ms]
+50 |     const d = setup();
+51 |     const src = file(d.workspace, "a.png", "before");
+52 |     const r = await ask(d, images("a.png"));
+53 |     writeFileSync(src, "after");
+54 |     const name = r.materials()[0].items[0][0].split("/").at(-1);
+55 |     expect(readFileSync(join(mediaDir(d.workspace), name), "utf8")).toBe("before");
+                ^
+ENOENT: no such file or directory, open '/tmp/node-test-TEVA3N/ws/agents/secretary/desk/media/a.png'
+    path: "/tmp/node-test-TEVA3N/ws/agents/secretary/desk/media/a.png",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:55:12)
+(fail) 材料の画像と動画の写し > 写した後で元のファイルを変えても、判断のときに見たものが残る [3.74ms]
+(pass) 材料の画像と動画の写し > 保存済みの /api/media/ をもう一度渡しても、そのまま通る [4.21ms]
+70 |       const material = (s: string) => (ext === "mp4" || ext === "webm" ? video(s) : images(s));
+71 |       const d = setup();
+72 |       truncateSync(file(d.workspace, `ok.${ext}`, ""), max);
+73 |       truncateSync(file(d.workspace, `big.${ext}`, ""), max + 1);
+74 |       const big = await ask(d, material(`big.${ext}`));
+75 |       expect(big.isError).toBe(true);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:75:27)
+(fail) 材料の画像と動画の写し > png は 10MB まで（超えたら何も保存しない） [2.57ms]
+70 |       const material = (s: string) => (ext === "mp4" || ext === "webm" ? video(s) : images(s));
+71 |       const d = setup();
+72 |       truncateSync(file(d.workspace, `ok.${ext}`, ""), max);
+73 |       truncateSync(file(d.workspace, `big.${ext}`, ""), max + 1);
+74 |       const big = await ask(d, material(`big.${ext}`));
+75 |       expect(big.isError).toBe(true);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:75:27)
+(fail) 材料の画像と動画の写し > jpg は 10MB まで（超えたら何も保存しない） [2.74ms]
+70 |       const material = (s: string) => (ext === "mp4" || ext === "webm" ? video(s) : images(s));
+71 |       const d = setup();
+72 |       truncateSync(file(d.workspace, `ok.${ext}`, ""), max);
+73 |       truncateSync(file(d.workspace, `big.${ext}`, ""), max + 1);
+74 |       const big = await ask(d, material(`big.${ext}`));
+75 |       expect(big.isError).toBe(true);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:75:27)
+(fail) 材料の画像と動画の写し > webp は 10MB まで（超えたら何も保存しない） [2.62ms]
+70 |       const material = (s: string) => (ext === "mp4" || ext === "webm" ? video(s) : images(s));
+71 |       const d = setup();
+72 |       truncateSync(file(d.workspace, `ok.${ext}`, ""), max);
+73 |       truncateSync(file(d.workspace, `big.${ext}`, ""), max + 1);
+74 |       const big = await ask(d, material(`big.${ext}`));
+75 |       expect(big.isError).toBe(true);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:75:27)
+(fail) 材料の画像と動画の写し > gif は 10MB まで（超えたら何も保存しない） [2.61ms]
+70 |       const material = (s: string) => (ext === "mp4" || ext === "webm" ? video(s) : images(s));
+71 |       const d = setup();
+72 |       truncateSync(file(d.workspace, `ok.${ext}`, ""), max);
+73 |       truncateSync(file(d.workspace, `big.${ext}`, ""), max + 1);
+74 |       const big = await ask(d, material(`big.${ext}`));
+75 |       expect(big.isError).toBe(true);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:75:27)
+(fail) 材料の画像と動画の写し > mp4 は 50MB まで（超えたら何も保存しない） [5.19ms]
+70 |       const material = (s: string) => (ext === "mp4" || ext === "webm" ? video(s) : images(s));
+71 |       const d = setup();
+72 |       truncateSync(file(d.workspace, `ok.${ext}`, ""), max);
+73 |       truncateSync(file(d.workspace, `big.${ext}`, ""), max + 1);
+74 |       const big = await ask(d, material(`big.${ext}`));
+75 |       expect(big.isError).toBe(true);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:75:27)
+(fail) 材料の画像と動画の写し > webm は 50MB まで（超えたら何も保存しない） [2.44ms]
+90 |   ] as const)
+91 |     test(`${what}は断り、何も保存しない`, async () => {
+92 |       const d = setup();
+93 |       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
+94 |       const r = await ask(d, material);
+95 |       expect(r.isError).toBe(true);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:95:25)
+(fail) 材料の画像と動画の写し > SVGは断り、何も保存しない [3.22ms]
+90 |   ] as const)
+91 |     test(`${what}は断り、何も保存しない`, async () => {
+92 |       const d = setup();
+93 |       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
+94 |       const r = await ask(d, material);
+95 |       expect(r.isError).toBe(true);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:95:25)
+(fail) 材料の画像と動画の写し > 画像の形式でないものは断り、何も保存しない [2.66ms]
+90 |   ] as const)
+91 |     test(`${what}は断り、何も保存しない`, async () => {
+92 |       const d = setup();
+93 |       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
+94 |       const r = await ask(d, material);
+95 |       expect(r.isError).toBe(true);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:95:25)
+(fail) 材料の画像と動画の写し > 画像の欄に動画は断り、何も保存しない [2.53ms]
+90 |   ] as const)
+91 |     test(`${what}は断り、何も保存しない`, async () => {
+92 |       const d = setup();
+93 |       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
+94 |       const r = await ask(d, material);
+95 |       expect(r.isError).toBe(true);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:95:25)
+(fail) 材料の画像と動画の写し > 動画の欄に画像は断り、何も保存しない [2.13ms]
+90 |   ] as const)
+91 |     test(`${what}は断り、何も保存しない`, async () => {
+92 |       const d = setup();
+93 |       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
+94 |       const r = await ask(d, material);
+95 |       expect(r.isError).toBe(true);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:95:25)
+(fail) 材料の画像と動画の写し > ポスターに動画は断り、何も保存しない [1.72ms]
+90 |   ] as const)
+91 |     test(`${what}は断り、何も保存しない`, async () => {
+92 |       const d = setup();
+93 |       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
+94 |       const r = await ask(d, material);
+95 |       expect(r.isError).toBe(true);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:95:25)
+(fail) 材料の画像と動画の写し > ないファイルは断り、何も保存しない [1.71ms]
+90 |   ] as const)
+91 |     test(`${what}は断り、何も保存しない`, async () => {
+92 |       const d = setup();
+93 |       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
+94 |       const r = await ask(d, material);
+95 |       expect(r.isError).toBe(true);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:95:25)
+(fail) 材料の画像と動画の写し > ないはずの写しは断り、何も保存しない [2.01ms]
+90 |   ] as const)
+91 |     test(`${what}は断り、何も保存しない`, async () => {
+92 |       const d = setup();
+93 |       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
+94 |       const r = await ask(d, material);
+95 |       expect(r.isError).toBe(true);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:95:25)
+(fail) 材料の画像と動画の写し > パスと説明の組でない項目は断り、何も保存しない [2.07ms]
+ 99 | 
+100 |   test("秘密の置き場所のファイルは写さない", async () => {
+101 |     const d = setup();
+102 |     file(d.workspace, ".ssh/a.png", "secret");
+103 |     const r = await ask(d, images(".ssh/a.png"));
+104 |     expect(r.isError).toBe(true);
+                            ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:104:23)
+(fail) 材料の画像と動画の写し > 秘密の置き場所のファイルは写さない [1.94ms]
+109 |   // Windows では、権限がないとリンクを作れない
+110 |   test.skipIf(WIN)("実体が秘密の置き場所にあるリンクも写さない", async () => {
+111 |     const d = setup();
+112 |     symlinkSync(file(d.workspace, ".aws/key", "secret"), join(d.workspace, "a.png"));
+113 |     const r = await ask(d, images("a.png"));
+114 |     expect(r.isError).toBe(true);
+                            ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:114:23)
+(fail) 材料の画像と動画の写し > 実体が秘密の置き場所にあるリンクも写さない [2.22ms]
+139 | 
+140 |   const get = (p: string, headers: Record<string, string> = {}, method = "GET") => fetch(url + p, { headers, method });
+141 | 
+142 |   test("元のファイルを変えた後も、写した中身を種類を付けて返す", async () => {
+143 |     const r = await get(path);
+144 |     expect(r.status).toBe(200);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:144:22)
+(fail) /api/media/ > 元のファイルを変えた後も、写した中身を種類を付けて返す [1.38ms]
+148 |     expect(r.headers.get("x-content-type-options")).toBe("nosniff");
+149 |   });
+150 | 
+151 |   test("HEAD は長さだけを返す", async () => {
+152 |     const r = await get(path, {}, "HEAD");
+153 |     expect(r.status).toBe(200);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:153:22)
+(fail) /api/media/ > HEAD は長さだけを返す [0.33ms]
+162 |     ["bytes=8-100", "89", "bytes 8-9/10"],
+163 |     ["bytes=-100", BODY, "bytes 0-9/10"],
+164 |   ] as const)
+165 |     test(`Range: ${range} は、その部分だけを 206 で返す`, async () => {
+166 |       const r = await get(path, { Range: range });
+167 |       expect(r.status).toBe(206);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 206
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:167:24)
+(fail) /api/media/ > Range: bytes=2-5 は、その部分だけを 206 で返す [0.30ms]
+162 |     ["bytes=8-100", "89", "bytes 8-9/10"],
+163 |     ["bytes=-100", BODY, "bytes 0-9/10"],
+164 |   ] as const)
+165 |     test(`Range: ${range} は、その部分だけを 206 で返す`, async () => {
+166 |       const r = await get(path, { Range: range });
+167 |       expect(r.status).toBe(206);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 206
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:167:24)
+(fail) /api/media/ > Range: bytes=7- は、その部分だけを 206 で返す [0.21ms]
+162 |     ["bytes=8-100", "89", "bytes 8-9/10"],
+163 |     ["bytes=-100", BODY, "bytes 0-9/10"],
+164 |   ] as const)
+165 |     test(`Range: ${range} は、その部分だけを 206 で返す`, async () => {
+166 |       const r = await get(path, { Range: range });
+167 |       expect(r.status).toBe(206);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 206
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:167:24)
+(fail) /api/media/ > Range: bytes=-3 は、その部分だけを 206 で返す [0.24ms]
+162 |     ["bytes=8-100", "89", "bytes 8-9/10"],
+163 |     ["bytes=-100", BODY, "bytes 0-9/10"],
+164 |   ] as const)
+165 |     test(`Range: ${range} は、その部分だけを 206 で返す`, async () => {
+166 |       const r = await get(path, { Range: range });
+167 |       expect(r.status).toBe(206);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 206
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:167:24)
+(fail) /api/media/ > Range: bytes=8-100 は、その部分だけを 206 で返す [0.21ms]
+162 |     ["bytes=8-100", "89", "bytes 8-9/10"],
+163 |     ["bytes=-100", BODY, "bytes 0-9/10"],
+164 |   ] as const)
+165 |     test(`Range: ${range} は、その部分だけを 206 で返す`, async () => {
+166 |       const r = await get(path, { Range: range });
+167 |       expect(r.status).toBe(206);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 206
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:167:24)
+(fail) /api/media/ > Range: bytes=-100 は、その部分だけを 206 で返す [0.20ms]
+171 |     });
+172 | 
+173 |   for (const range of ["bytes=10-", "bytes=20-30", "bytes=-0"])
+174 |     test(`Range: ${range} は、範囲がないので 416`, async () => {
+175 |       const r = await get(path, { Range: range });
+176 |       expect(r.status).toBe(416);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 416
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:176:24)
+(fail) /api/media/ > Range: bytes=10- は、範囲がないので 416 [0.28ms]
+171 |     });
+172 | 
+173 |   for (const range of ["bytes=10-", "bytes=20-30", "bytes=-0"])
+174 |     test(`Range: ${range} は、範囲がないので 416`, async () => {
+175 |       const r = await get(path, { Range: range });
+176 |       expect(r.status).toBe(416);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 416
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:176:24)
+(fail) /api/media/ > Range: bytes=20-30 は、範囲がないので 416 [0.23ms]
+171 |     });
+172 | 
+173 |   for (const range of ["bytes=10-", "bytes=20-30", "bytes=-0"])
+174 |     test(`Range: ${range} は、範囲がないので 416`, async () => {
+175 |       const r = await get(path, { Range: range });
+176 |       expect(r.status).toBe(416);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 416
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:176:24)
+(fail) /api/media/ > Range: bytes=-0 は、範囲がないので 416 [0.21ms]
+179 | 
+180 |   // 読めない指定と複数の範囲は、指定がないのと同じ（RFC 9110）
+181 |   for (const range of ["bytes=5-2", "bytes=0-1,4-5", "lines=1-2", "bytes=-"])
+182 |     test(`Range: ${range} は、全体を返す`, async () => {
+183 |       const r = await get(path, { Range: range });
+184 |       expect(r.status).toBe(200);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:184:24)
+(fail) /api/media/ > Range: bytes=5-2 は、全体を返す [0.27ms]
+179 | 
+180 |   // 読めない指定と複数の範囲は、指定がないのと同じ（RFC 9110）
+181 |   for (const range of ["bytes=5-2", "bytes=0-1,4-5", "lines=1-2", "bytes=-"])
+182 |     test(`Range: ${range} は、全体を返す`, async () => {
+183 |       const r = await get(path, { Range: range });
+184 |       expect(r.status).toBe(200);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:184:24)
+(fail) /api/media/ > Range: bytes=0-1,4-5 は、全体を返す [0.21ms]
+179 | 
+180 |   // 読めない指定と複数の範囲は、指定がないのと同じ（RFC 9110）
+181 |   for (const range of ["bytes=5-2", "bytes=0-1,4-5", "lines=1-2", "bytes=-"])
+182 |     test(`Range: ${range} は、全体を返す`, async () => {
+183 |       const r = await get(path, { Range: range });
+184 |       expect(r.status).toBe(200);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:184:24)
+(fail) /api/media/ > Range: lines=1-2 は、全体を返す [0.20ms]
+179 | 
+180 |   // 読めない指定と複数の範囲は、指定がないのと同じ（RFC 9110）
+181 |   for (const range of ["bytes=5-2", "bytes=0-1,4-5", "lines=1-2", "bytes=-"])
+182 |     test(`Range: ${range} は、全体を返す`, async () => {
+183 |       const r = await get(path, { Range: range });
+184 |       expect(r.status).toBe(200);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:184:24)
+(fail) /api/media/ > Range: bytes=- は、全体を返す [0.22ms]
+(pass) /api/media/ > 名前の形が違うもの・ないものは 404（机のほかのファイルは読めない） [1.17ms]
+(pass) /api/media/ > ほかのページからの要求は断る（/api/file と同じ認証の内側） [0.38ms]
+
+ 3 pass
+ 32 fail
+ 43 expect() calls
+Ran 35 tests across 1 file. [134.00ms]
