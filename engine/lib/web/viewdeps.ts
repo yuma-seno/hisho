@@ -4,7 +4,7 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { agents } from "../app/agents.ts";
 import { ROOT } from "../app/paths.ts";
-import type { Deps } from "./fileview.ts";
+import type { Deps } from "../core/fileview.ts";
 
 // しまう前のパス（agents/<名前>/…）がなく、しまった先（agents/_retired/<名前>/…）にあれば、そちらにする（引き継ぎメモの中のパスを開けるように。同じ名前のエージェントが動いていれば、そちらが本物なので移さない）。ワークスペースの中のパスにだけ使う
 function moved(f: { abs: string; rel: string }) {

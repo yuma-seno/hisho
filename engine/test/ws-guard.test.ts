@@ -8,7 +8,7 @@ import { desk } from "../lib/app/desk-instance.ts";
 import { AGENTS_PAUSED, agentDir, SECRETARY } from "../lib/app/paths.ts";
 import { paused, setPaused } from "../lib/app/pause.ts";
 import { REF_LOOKUP_MAX } from "../public/js/protocol.js";
-import { SECRET_MSG } from "../lib/web/fileview.ts";
+import { SECRET_MSG } from "../lib/core/fileview.ts";
 import { onClientMessage } from "../lib/web/ws.ts";
 
 const fakeWs = () => {

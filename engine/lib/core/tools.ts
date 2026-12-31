@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { z } from "zod";
 import { checkNodes } from "../../public/js/flow-logic.js";
+import { readMedia, writeMedia, type MediaCopy } from "./card-media.ts";
 import { WEIGHTS } from "./desk-types.ts";
 import { fmt, NODE_STATES, noTodo, requestText } from "./desk-view.ts";
 import type { EditOp } from "./node-edit.ts";
@@ -238,15 +239,17 @@ function reportTool(ctx: ToolContext): ToolDef {
       plan: z.string().optional().describe("このあとの段取りの案"),
       node: z.string().optional().describe("関係するノードの ID（依頼に書いてあれば付ける）"),
     },
-    (a) => {
+    async (a) => {
       for (const key of REPORT_NEEDS[a.kind]) if (!a[key]?.trim()) throw new Error(`${a.kind} には ${key} が必須`);
       if (a.cardPath !== undefined && a.kind !== "decision") throw new Error("cardPath を書けるのは decision だけ");
       if (a.node !== undefined && !ctx.desk.get(a.node)) throw new Error(noTodo(a.node));
       if (a.cardPath !== undefined) {
         // カードの中身の検査は、秘書が node_edit に渡したときと同じ
-        const probe = { id: "card", title: "card", after: [], kind: "decide", priority: 0, quote: "card", card: readCard(ctx.workspace, a.cardPath) };
+        const card = readCard(ctx.workspace, a.cardPath);
+        const probe = { id: "card", title: "card", after: [], kind: "decide", priority: 0, quote: "card", card };
         const bad = checkNodes([probe]).errors;
         if (bad.length) throw new Error(bad.join("\n"));
+        await readMedia(card, ctx.workspace); // 材料のファイルもここで断る。写すのは node_edit（ここでは何も書かない）
       }
       const section = (title: string, text: string | undefined) => (text?.trim() ? [`## ${title}\n${text.trim()}`] : []);
       const lines = [
@@ -411,9 +414,21 @@ function deskTools(ctx: ToolContext): ToolDef[] {
         summary: z.string().describe("変更の理由の要約（一言）"),
         detail: z.string().describe("変更の理由の詳細（リンク・経緯・元の文の要点など）"),
       },
-      (a) => {
+      async (a) => {
+        // 材料の読み込みは、unseen より前に済ませる（読んでいない書き込みの確かめと保存の間に、待ちを入れない）
+        const copies: MediaCopy[] = [];
+        const ops = [];
+        for (const { cardPath, ...o } of a.ops) {
+          if (cardPath === undefined) ops.push(o);
+          else if (!cardPath) ops.push({ ...o, card: "" });
+          else {
+            const media = await readMedia(readCard(ctx.workspace, cardPath), ctx.workspace);
+            copies.push(...media.copies);
+            ops.push({ ...o, card: media.card });
+          }
+        }
         unseen("保存", "node_edit");
-        const ops = a.ops.map(({ cardPath, ...o }) => (cardPath === undefined ? o : { ...o, card: cardPath && readCard(ctx.workspace, cardPath) }));
+        writeMedia(ctx.workspace, copies); // カードが指すより先に置く。保存を断られて残った写しは、どこからも指されないだけ
         const r = desk.edit(SECRETARY, { ops: ops as EditOp[], summary: a.summary, detail: a.detail });
         const list = (title: string, items: string[]) => (items.length ? [`${title}: ${items.join(", ")}`] : []);
         const added = r.added.map((x) => `${x.ref ? `${x.ref}=` : ""}${x.id}「${x.title}」`);

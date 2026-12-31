@@ -38,10 +38,10 @@ export function put(path: string, data: unknown) {
 export const openDesk = (dir: string) => new Desk(fileDeskStore(dir), () => {});
 
 // 机のフォルダ（todo.json・chat.jsonl を置いてから開く）と、その道具
-export function setup(o: { agent?: string; nodes?: unknown[]; todo?: unknown; chat?: unknown[]; unseen?: () => { m: string; text: string }[] } = {}) {
+export function setup(o: { agent?: string; nodes?: unknown[]; todo?: unknown; chat?: unknown[]; unseen?: () => { m: string; text: string }[]; workspace?: string } = {}) {
   const root = newDir();
   const dir = join(root, "desk");
-  const workspace = join(root, "ws");
+  const workspace = o.workspace ?? join(root, "ws");
   mkdirSync(workspace, { recursive: true });
   mkdirSync(dir, { recursive: true });
   if (o.nodes) put(join(dir, "todo.json"), { version: 4, seq: 100, workSeq: 100, nodes: o.nodes });

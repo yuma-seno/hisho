@@ -1,4 +1,4 @@
-// 画面でファイルを開くときの解き方と断り（lib/web/fileview.ts）と、画面のパスの畳み方（public/js/path.js）の試験。リリースの exe には入らない
+// 画面でファイルを開くときの解き方と断り（lib/core/fileview.ts）と、画面のパスの畳み方（public/js/path.js）の試験。リリースの exe には入らない
 // 流し方：bun test engine/test/fileview.test.ts（engine/ の lib・public を直接読む）
 // サーバーは立てない。ROOT・realpath・stat・readFile・moved は差し替えた偽物で、関数を直接呼ぶ（数秒で終わる）。
 // 最後の「実物の fs」の節だけは、Windows で、一時フォルダに本物のジャンクションを張り、web/viewdeps.ts の viewDeps の式（realpath・stat・readFile）をそのまま使って通す
@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const sys = resolve(join(import.meta.dir, ".."));
-const V: typeof import("../lib/web/fileview.ts") = await import(join(sys, "lib", "web", "fileview.ts"));
+const V: typeof import("../lib/core/fileview.ts") = await import(join(sys, "lib", "core", "fileview.ts"));
 const P: typeof import("../public/js/path.js") = await import(join(sys, "public", "js", "path.js"));
 
 let bad = 0, n = 0;
