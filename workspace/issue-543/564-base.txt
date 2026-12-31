@@ -1,0 +1,138 @@
+error: ENOENT: no such file or directory, open 'engine/public/style.css'
+error: fileview：NG 33 件
+error: ワークスペースが一時フォルダになっていない（/tmp/aw-test-ITrBnA/ws）。本物の場所に書かないために止める
+error: expect(received).toBe(expected)
+(fail) config.json の読み取り > 引数なしは、ワークスペースの data/config.json（BOM 付きでも読む）
+error: expect(received).toBe(expected)
+(fail) codex に渡すスキルの根 > 秘書の根には、共通・秘書だけ・道具・秘書自身のスキルが、渡す元の名前を頭に付けて入る
+error: expect(received).toBe(expected)
+(fail) codex に渡すスキルの根 > ほかのエージェントの根には、秘書だけのスキルも、別のエージェントのスキルも入らない
+error: expect(received).toBe(expected)
+(fail) codex に渡すスキルの根 > スキルを消すか道具を外すと、次に起こしたとき根からも消える
+error: expect(received).toBe(expected)
+(fail) codex に渡すスキルの根 > 新規と再開の両方で、同じ根が渡る
+error: expect(received).toBe(expected)
+(fail) antigravity に渡すスキルの根 > 秘書の根には、共通・秘書だけ・道具・秘書自身のスキルが、渡す元の名前を頭に付けて入る
+error: expect(received).toBe(expected)
+(fail) antigravity に渡すスキルの根 > ほかのエージェントの根には、秘書だけのスキルも、別のエージェントのスキルも入らない
+error: expect(received).toBe(expected)
+(fail) antigravity に渡すスキルの根 > スキルを消すか道具を外すと、次に起こしたとき根からも消える
+error: expect(received).toBe(expected)
+(fail) antigravity に渡すスキルの根 > 新規と再開の両方で、同じ根が渡る
+error: ENOENT: no such file or directory, open 'engine/public/style.css'
+error: ENOENT: no such file or directory, open 'engine/public/style.css'
+error: expect(received).toEqual(expected)
+(fail) 設定の実行体の欄（gaps） > 一覧の電文（sessionsMsg）に、登録された実行体と、その未達の理由が載る
+error: expect(received).toBe(expected)
+(fail) push.json が無ければ「0 台」で、ファイルも鍵も作らない
+error: ENOENT: no such file or directory, scandir 'engine/public'
+(fail) 区分・印の名前は画面と同じ > 画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: 試験の置き場所が preload の一時フォルダと違う（/tmp/aw-test-ITrBnA/local/hisho/chat-archive）
+error: ENOENT: no such file or directory, open '/tmp/aw-remind-8wCP3R/r7.json'
+(fail) 鳴らすもの > 全エージェント停止中は、届けの試行ごと飛ばす（鳴った印も書かない）。再開した次の見回りで出る
+(fail) 鳴らすもの > 時刻の来たものだけ、その分の見回りで 1 通にして出す。未来・鳴った印のあるものは出さない
+(fail) 鳴らすもの > 宛先ごとに 1 通（to の無いものは秘書宛て）
+(fail) 鳴らすもの > 宛先ごとの状態の行が文の最後に付く（無ければ付けない）
+(fail) 鳴らすもの > 鳴らすものが無ければ届けず、表も書かない
+(fail) 鳴らすもの > くり返しは、ID はそのままで at が次の回へ進み lastFiredAt を控える（firedAt は付けない）。次の分では出さない
+(fail) 鳴らすもの > 変化なしの回は、skipQuiet の項目を届けずに「鳴った」にする（くり返しは次の回へ進む）。ログに 1 行残し、次の見回りで出直さない
+(fail) 鳴らすもの > 変化があるときは、skipQuiet の項目も従来どおり届ける
+(fail) 鳴らすもの > 同じ宛先に混ざるときは、skipQuiet でない項目だけを 1 通で届け、skipQuiet の項目は「鳴った」にする
+(fail) 鳴らすもの > quiet を渡されていなければ、skipQuiet の項目も従来どおり届ける
+(fail) 渡し中・ok・ng > 渡し中のものは、次の分の見回りで出さない。ok で印が付く
+(fail) 渡し中・ok・ng > ng では印を付けず、5 分あけて出し直す（例外も ng 扱い）
+(fail) 渡し中・ok・ng > ng が続くと、間が 5 分から倍々（10・20・40・上限 60 分）。3 回続けて ng で [異常] を 1 度だけ。ok で間をなくして [直った]
+(fail) 渡し中・ok・ng > 配達の [異常] は、毎分の見回りでも見直す：失敗中の ID が表から消えて無くなれば、次の見回りで [直った]（決着を待たない）
+(fail) 渡し中・ok・ng > 続けて ng が 3 回の ID が 1 つでも残っていれば、毎分の見回りでは下げない。[異常] の文面は、3 回続いた ID だけ
+(fail) 渡し中・ok・ng > 渡している間に表が変わっても、ID と at が渡したときと同じものにだけ印を付ける
+(fail) 渡し中・ok・ng > 渡している間に、ほかで鳴った印が付いたものには、印を書き直さない（元の firedAt を残す）
+(fail) 渡し中・ok・ng > 渡している間に休みの日が足されて数え直した回が変わったくり返しには、印を付けない
+(fail) 間隔の規則の区切り > 区切りの分の見回りを 1 回逃しても、次の分で出る（9:00 の回が 9:15 まで出ない、にならない）。業務外の回は 0 分の区切りまで出さない
+(fail) 間隔の規則の区切り > 遅れの印は、区切りまで待つ分を数えない：8:30 の回が 9:00 に出ても「遅れて」を付けない（2 回分）。止まっていたら付ける。単発は at から測る
+(fail) 間隔の規則の区切り > 見回りの流れ：業務時間の 10:07・10:14 には 10:05 の回の間隔の規則を出さず、10:15 に出す
+(fail) 間隔の規則の区切り > 業務時間外は 0 分の区切りで出す（20:30 の回は 20:45 に出さず、21:00 に出す）
+(fail) しまったエージェント宛て > 宛先のいないものは届けず、秘書に知らせてから消す（鳴った印のあるものは対象にしない）
+(fail) しまったエージェント宛て > 知らせが ng なら消さない（次の見回りでもう一度）
+(fail) しまったエージェント宛て > 渡している間に同じ ID が別の宛先に直されていたら消さない
+(fail) しまったエージェント宛て > 秘書の一覧が読めていない間（has が秘書も偽）は、誰も「いない」ことにしない
+(fail) しまったエージェント宛て > 消す知らせの渡し中は、次の分で重ねて知らせない
+(fail) 表が読めないとき > 何も出さず・何も書かず [異常] を 1 度だけ。読めるようになったら [直った] を 1 度
+(fail) 表が読めないとき > 形が外れた表（時刻の形が違う項目）は読めないものとして扱い、時刻の来たものがあっても出さない
+(fail) 表が読めないとき > 知らない欄（項目・一番上）は断らずに鳴らし、「鳴った」を書いても知らない欄を残す。version は書き足さない
+(fail) 表が読めないとき > 新しい番号（version 2）の表は、時刻の来たものがあっても鳴らさず、書き換えず、異常として知らせる（同じ異常を繰り返さない）。古い番号に戻れば鳴らす
+(fail) 表が読めないとき > 開けないだけ（一時的）は 3 回続くまで知らせない。読めた回があれば数え直す
+(fail) 表が読めないとき > 起動後の最初の見回りで「異常なし」を 1 度だけ渡す（上げたまま起動し直したものを、呼ぶ側が下げられる）
+(fail) 表が読めないとき > 表が無いのは空（異常ではない）
+(fail) config.json の読み取り > 引数なしは、ワークスペースの data/config.json（BOM 付きでも読む）
+(fail) codex に渡すスキルの根 > 秘書の根には、共通・秘書だけ・道具・秘書自身のスキルが、渡す元の名前を頭に付けて入る
+(fail) codex に渡すスキルの根 > ほかのエージェントの根には、秘書だけのスキルも、別のエージェントのスキルも入らない
+(fail) codex に渡すスキルの根 > スキルを消すか道具を外すと、次に起こしたとき根からも消える
+(fail) codex に渡すスキルの根 > 新規と再開の両方で、同じ根が渡る
+(fail) antigravity に渡すスキルの根 > 秘書の根には、共通・秘書だけ・道具・秘書自身のスキルが、渡す元の名前を頭に付けて入る
+(fail) antigravity に渡すスキルの根 > ほかのエージェントの根には、秘書だけのスキルも、別のエージェントのスキルも入らない
+(fail) antigravity に渡すスキルの根 > スキルを消すか道具を外すと、次に起こしたとき根からも消える
+(fail) antigravity に渡すスキルの根 > 新規と再開の両方で、同じ根が渡る
+(fail) 設定の実行体の欄（gaps） > 一覧の電文（sessionsMsg）に、登録された実行体と、その未達の理由が載る
+(fail) push.json が無ければ「0 台」で、ファイルも鍵も作らない
+(fail) 区分・印の名前は画面と同じ > 画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい）
+(fail) 鳴らすもの > 全エージェント停止中は、届けの試行ごと飛ばす（鳴った印も書かない）。再開した次の見回りで出る
+(fail) 鳴らすもの > 時刻の来たものだけ、その分の見回りで 1 通にして出す。未来・鳴った印のあるものは出さない
+(fail) 鳴らすもの > 宛先ごとに 1 通（to の無いものは秘書宛て）
+(fail) 鳴らすもの > 宛先ごとの状態の行が文の最後に付く（無ければ付けない）
+(fail) 鳴らすもの > 鳴らすものが無ければ届けず、表も書かない
+(fail) 鳴らすもの > くり返しは、ID はそのままで at が次の回へ進み lastFiredAt を控える（firedAt は付けない）。次の分では出さない
+(fail) 鳴らすもの > 変化なしの回は、skipQuiet の項目を届けずに「鳴った」にする（くり返しは次の回へ進む）。ログに 1 行残し、次の見回りで出直さない
+(fail) 鳴らすもの > 変化があるときは、skipQuiet の項目も従来どおり届ける
+(fail) 鳴らすもの > 同じ宛先に混ざるときは、skipQuiet でない項目だけを 1 通で届け、skipQuiet の項目は「鳴った」にする
+(fail) 鳴らすもの > quiet を渡されていなければ、skipQuiet の項目も従来どおり届ける
+(fail) 渡し中・ok・ng > 渡し中のものは、次の分の見回りで出さない。ok で印が付く
+(fail) 渡し中・ok・ng > ng では印を付けず、5 分あけて出し直す（例外も ng 扱い）
+(fail) 渡し中・ok・ng > ng が続くと、間が 5 分から倍々（10・20・40・上限 60 分）。3 回続けて ng で [異常] を 1 度だけ。ok で間をなくして [直った]
+(fail) 渡し中・ok・ng > 配達の [異常] は、毎分の見回りでも見直す：失敗中の ID が表から消えて無くなれば、次の見回りで [直った]（決着を待たない）
+(fail) 渡し中・ok・ng > 続けて ng が 3 回の ID が 1 つでも残っていれば、毎分の見回りでは下げない。[異常] の文面は、3 回続いた ID だけ
+(fail) 渡し中・ok・ng > 渡している間に表が変わっても、ID と at が渡したときと同じものにだけ印を付ける
+(fail) 渡し中・ok・ng > 渡している間に、ほかで鳴った印が付いたものには、印を書き直さない（元の firedAt を残す）
+(fail) 渡し中・ok・ng > 渡している間に休みの日が足されて数え直した回が変わったくり返しには、印を付けない
+(fail) 間隔の規則の区切り > 区切りの分の見回りを 1 回逃しても、次の分で出る（9:00 の回が 9:15 まで出ない、にならない）。業務外の回は 0 分の区切りまで出さない
+(fail) 間隔の規則の区切り > 遅れの印は、区切りまで待つ分を数えない：8:30 の回が 9:00 に出ても「遅れて」を付けない（2 回分）。止まっていたら付ける。単発は at から測る
+(fail) 間隔の規則の区切り > 見回りの流れ：業務時間の 10:07・10:14 には 10:05 の回の間隔の規則を出さず、10:15 に出す
+(fail) 間隔の規則の区切り > 業務時間外は 0 分の区切りで出す（20:30 の回は 20:45 に出さず、21:00 に出す）
+(fail) しまったエージェント宛て > 宛先のいないものは届けず、秘書に知らせてから消す（鳴った印のあるものは対象にしない）
+(fail) しまったエージェント宛て > 知らせが ng なら消さない（次の見回りでもう一度）
+(fail) しまったエージェント宛て > 渡している間に同じ ID が別の宛先に直されていたら消さない
+(fail) しまったエージェント宛て > 秘書の一覧が読めていない間（has が秘書も偽）は、誰も「いない」ことにしない
+(fail) しまったエージェント宛て > 消す知らせの渡し中は、次の分で重ねて知らせない
+(fail) 表が読めないとき > 何も出さず・何も書かず [異常] を 1 度だけ。読めるようになったら [直った] を 1 度
+(fail) 表が読めないとき > 形が外れた表（時刻の形が違う項目）は読めないものとして扱い、時刻の来たものがあっても出さない
+(fail) 表が読めないとき > 知らない欄（項目・一番上）は断らずに鳴らし、「鳴った」を書いても知らない欄を残す。version は書き足さない
+(fail) 表が読めないとき > 新しい番号（version 2）の表は、時刻の来たものがあっても鳴らさず、書き換えず、異常として知らせる（同じ異常を繰り返さない）。古い番号に戻れば鳴らす
+(fail) 表が読めないとき > 開けないだけ（一時的）は 3 回続くまで知らせない。読めた回があれば数え直す
+(fail) 表が読めないとき > 起動後の最初の見回りで「異常なし」を 1 度だけ渡す（上げたまま起動し直したものを、呼ぶ側が下げられる）
+(fail) 表が読めないとき > 表が無いのは空（異常ではない）
+ 2012 pass
+ 73 fail
+ 31 errors
