@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T12:35:47.309Z",
+  "generatedAt": "2026-12-31T12:37:08.876Z",
   "fullReadAt": "2026-12-31T12:35:47.309Z",
+  "runNumber": "1231",
   "truncated": [],
   "issues": [
     {
@@ -68,7 +69,7 @@
               "labels": [
                 "atomaton/in-progress"
               ],
-              "updatedAt": "2026-12-31T12:35:24Z",
+              "updatedAt": "2026-12-31T12:36:57Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
