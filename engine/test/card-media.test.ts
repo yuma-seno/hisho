@@ -130,7 +130,8 @@ describe("/api/media/", () => {
     server = startWeb(port, () => null, (t) => ["true", [t]], "test");
     const d = setup({ workspace: ROOT });
     const src = file(ROOT, "work/m.mp4", BODY);
-    path = (await ask(d, video("work/m.mp4"))).materials()[0].src;
+    await ask(d, video("work/m.mp4"));
+    path = `/api/media/${sha(BODY)}.mp4`; // 保存された src に頼らない（写しが壊れても、配信の確かめは配信で落ちる）
     writeFileSync(src, "changed");
     url = `http://127.0.0.1:${port}`;
   });
