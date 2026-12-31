@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #569: #543-6 指示文の書き換え（秘書・共通の決まり・スキル）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #543\n\n## 背景と依存\n\n#543 のサブIssue 1〜7 の **6** です。先に要るのは 3、4。5（画面）と並行できます。全体の設計は #543 の architect のコメント（「設計の全文です」で始まる）にあります。道具の名前と欄は、親のブランチの実装を読んで合わせてください。\n\n人がするのは判断と本人にしかできない作業だけにし、チャットは議論など意思決定では済まない話に使います。\n\n## 範囲\n\n- `base/common/secretary.md`：TODO と作業の章をノードに書き換える。判断はカードで聞き、チャットは議論に使う。ノードの通知と同じ内容を `chat_post` で重ねない。\n- 同ファイルの「開いている問いは、いつも1つ」は、チャットの議題だけの決まりに直す（カードは並べて出せる）。\n- 出す前の3つの確かめを秘書の決まりに入れる：最初の画面だけで決められるか（材料を開かなくても選べるか）、具体的な値があるか（日付・金額・件数）、1回の操作で済むか（2つの判断を混ぜない）。\n- 図の決まり：箱は「何ができれば終わりか」で名付ける。中を分けるのは手を付けるとき。`after` は本当に始められないときだけ。頻繁に組み替えない。箱・入れ子・前後関係は秘書がまとめて書く。\n- 通知に題名が出るので、顧客名は一番上のノードにだけ書く。\n- **置き換える（並べて足さない）**：書き方のスキルの「ユーザーへの質問」（`base/claude-code/plugins/hisho/skills/writing/SKILL.md:22`）をカードの型（これまで・困っていること・決めてほしいこと、案ごとの結果と良い点と危うさ、おすすめは1つ、待つ間に続けること）に。結果の返し方（`base/common/AGENTS.md:15`）を `report` の4種に。\n- `base/common/AGENTS.md` で秘書への `send` を案内しているほかの箇所も `report` に直す。\n- スキル：checkups、onboarding、scheduling、deck-making、sources、writing。\n- #563 の3〜7は含めない。\n\n## 受け入れの基準と閉じる条件\n\n`base/` に `todo_*`・`task_*` と旧画面の案内が残らず、上の古い型が置き換わっていること。`bun test` の失敗の一覧を変更前と比べ、増えていないこと。PR が `atomaton/issue-543` にマージされ、マージ後の先頭で満たせば閉じます。\n",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-569",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-31T08:04:47Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "144565534c037883b56be88d7836ddb280e90ed531e9f2bec794f1f236a29ca5",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
