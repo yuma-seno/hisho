@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T15:00:51.030Z",
+  "generatedAt": "2026-12-31T15:02:11.861Z",
   "fullReadAt": "2026-12-31T14:34:01.740Z",
+  "runNumber": "378",
   "truncated": [],
   "issues": [
     {
@@ -32,6 +33,39 @@
       "parent": null,
       "children": [
         {
+          "number": 568,
+          "title": "#543-5 「仕事」画面：試作を実データにつなぐ",
+          "url": "https://github.com/yuma-seno/hisho/issues/568",
+          "state": "running",
+          "subtreeState": "running",
+          "labels": [
+            "atomaton/in-progress",
+            "atomaton/sub-issue"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [
+            {
+              "login": "yuma-seno",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+            }
+          ],
+          "lastHumanComment": {
+            "login": "yuma-seno",
+            "at": "2026-12-31T15:00:20Z"
+          },
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T15:02:08Z",
+          "prs": []
+        },
+        {
           "number": 570,
           "title": "#543-7 通し確認と配布の準備",
           "url": "https://github.com/yuma-seno/hisho/issues/570",
@@ -53,33 +87,6 @@
             "total": 0
           },
           "updatedAt": "2026-12-31T10:52:57Z",
-          "prs": []
-        },
-        {
-          "number": 568,
-          "title": "#543-5 「仕事」画面：試作を実データにつなぐ",
-          "url": "https://github.com/yuma-seno/hisho/issues/568",
-          "state": "open",
-          "subtreeState": "open",
-          "labels": [
-            "atomaton/sub-issue"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": {
-            "login": "yuma-seno",
-            "at": "2026-12-31T15:00:20Z"
-          },
-          "parent": 543,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-31T10:52:45Z",
           "prs": []
         },
         {
@@ -335,7 +342,7 @@
         "done": 5,
         "total": 7
       },
-      "updatedAt": "2026-12-31T14:14:45Z",
+      "updatedAt": "2026-12-31T14:59:07Z",
       "prs": []
     },
     {
