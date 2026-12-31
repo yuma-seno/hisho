@@ -41497,6 +41497,57 @@
       ]
     },
     {
+      "path": "sessions/issue-543/engineer.json",
+      "agent": "engineer",
+      "messages": 55,
+      "calls": 25,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "testing"
+      ],
+      "reported": true,
+      "tools": {
+        "bash": 18,
+        "read": 3,
+        "grep": 1,
+        "load_skill": 1,
+        "commit_and_push": 1,
+        "update_pr": 1
+      },
+      "acts": {
+        "other": 3,
+        "open": 6,
+        "search": 5,
+        "edit": 4
+      },
+      "runs": [
+        {
+          "started": "2026-12-31T23:10:34Z",
+          "ended": "2026-12-31T23:23:22Z",
+          "seconds": 768,
+          "ended_because": "completed",
+          "messages": 55,
+          "compactions": 1,
+          "iterations": 20,
+          "server_calls": {
+            "files": {
+              "grep": 1,
+              "read": 3
+            },
+            "github": {
+              "commit_and_push": 1,
+              "update_pr": 1
+            },
+            "shell": {
+              "bash": 18
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
       "path": "sessions/issue-543/reviewer.json",
       "agent": "reviewer",
       "messages": 47,
@@ -58492,6 +58543,19 @@
           "loop_recoveries": 0
         }
       ]
+    },
+    {
+      "path": "sessions/pr-580/archive/engineer-1.json",
+      "agent": "engineer",
+      "messages": 58,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
     },
     {
       "path": "sessions/pr-580/archive/reviewer-1.json",
