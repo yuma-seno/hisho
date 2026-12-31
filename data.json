@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T11:26:21.672Z",
+  "generatedAt": "2026-12-31T11:28:50.697Z",
   "fullReadAt": "2026-12-31T10:34:31.755Z",
-  "runNumber": "1219",
+  "runNumber": "1218",
   "truncated": [],
   "issues": [
     {
@@ -127,20 +127,20 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-31T11:02:08Z",
+          "updatedAt": "2026-12-31T11:28:45Z",
           "prs": [
             {
               "number": 574,
               "title": "回答の受付と通知（#567）",
               "url": "https://github.com/yuma-seno/hisho/pull/574",
-              "state": "OPEN",
-              "turnState": "running",
+              "state": "MERGED",
+              "turnState": "done",
               "draft": false,
-              "checks": "PENDING",
+              "checks": "SUCCESS",
               "labels": [
                 "atomaton/in-progress"
               ],
-              "updatedAt": "2026-12-31T11:26:13Z",
+              "updatedAt": "2026-12-31T11:28:42Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -187,18 +187,18 @@
               "state": "OPEN",
               "turnState": "running",
               "draft": false,
-              "checks": "FAILURE",
+              "checks": "PENDING",
               "labels": [
                 "atomaton/in-progress"
               ],
-              "updatedAt": "2026-12-31T11:20:19Z",
+              "updatedAt": "2026-12-31T11:28:25Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
               },
               "commenters": [],
               "lastHumanComment": null,
-              "agent": "reviewer",
+              "agent": "engineer",
               "issues": [
                 566
               ]
