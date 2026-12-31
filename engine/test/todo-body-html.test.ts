@@ -2,6 +2,7 @@
 // 変化の一覧から本文の前 → 後を外したこと（public/js/views/changes.js）。説明は部品の class と色の変数だけで書き、色を直には書かない
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { checkNodes } from "../public/js/flow-logic.js";
 import { DESC_CLASSES, descView, isDescHtml, plainDesc, sanitizeDesc } from "../lib/core/desc-html.ts";
 import { snapshot, todoDetailMsg, type DeskState } from "../lib/core/desk-view.ts";
 
@@ -232,28 +233,22 @@ describe("画面の部品と色（style.css・changes.js）", () => {
     expect(js).toContain('import { mdDiv, mdHtml, userBubble } from "../md.js";');
   });
 
-  test("資料づくりの指示の「Todo に貼る」見本も、そのままサニタイズを通る（4案の見比べを含む）", () => {
-    const md = readFileSync(new URL("../../base/claude-code/plugins/hisho/skills/deck-making/SKILL.md", import.meta.url), "utf8");
-    const at = md.indexOf("## 5. Todo に貼る");
-    expect(at, "資料づくりの指示に「Todo に貼る」がある").toBeGreaterThan(-1);
-    const start = md.indexOf("```html", at);
-    expect(start, "見本の HTML がある").toBeGreaterThan(at);
-    const tpl = md.slice(start + 7, md.indexOf("```", start + 7)).trim();
-    expect(tpl.length, "見本の中身がある").toBeGreaterThan(0);
-    expect(sanitizeDesc(tpl), "見本に、落とされるタグ・属性・class を混ぜない").toBe(tpl);
+  const cards = (file: string) => [...readFileSync(new URL(`../../base/${file}`, import.meta.url), "utf8").replaceAll("\r\n", "\n").matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]!));
+
+  test("指示に書いた問いのカードの見本は、そのまま検査を通る", () => {
+    for (const file of ["common/secretary.md", "claude-code/plugins/hisho/skills/deck-making/SKILL.md"]) {
+      const found = cards(file);
+      expect(found.length, `${file} にカードの見本がある`).toBeGreaterThan(0);
+      for (const card of found) expect(checkNodes([node("n1", { kind: "decide", link: "m1", card })] as never).errors, file).toEqual([]);
+    }
   });
 
-  test("秘書の指示の「説明の見本」は、どれもそのままサニタイズを通る（書いてある部品だけで組んである）", () => {
-    const md = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8");
-    const at = md.indexOf("**説明の見本");
-    expect(at, "秘書の指示に「説明の見本」がある").toBeGreaterThan(-1);
-    const end = md.indexOf("**部品を選ぶ表", at);
-    expect(end, "見本のあとに「部品を選ぶ表」がある").toBeGreaterThan(at);
-    const blocks = [...md.slice(at, end).matchAll(/```html\n([\s\S]*?)```/g)].map((m) => m[1].trim());
-    expect(blocks.length, "見本が 2 つ以上ある（短い組み方と、流れを使う組み方）").toBeGreaterThan(1);
-    for (const tpl of blocks) {
-      expect(tpl.length, "見本の中身がある").toBeGreaterThan(0);
-      expect(sanitizeDesc(tpl), "見本に、落とされるタグ・属性・class を混ぜない").toBe(tpl);
-    }
+  test("指示に書いた材料の HTML の見本は、そのままサニタイズを通る（書いてある部品だけで組んである）", () => {
+    const md = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+    const blocks = [...md.matchAll(/```html\n([\s\S]*?)```/g)].map((m) => m[1]!.trim());
+    const inCards = cards("claude-code/plugins/hisho/skills/deck-making/SKILL.md").flatMap((c) => c.materials.filter((m: { type: string }) => m.type === "html").map((m: { html: string }) => m.html));
+    expect(blocks.length, "秘書の指示に見本がある").toBeGreaterThan(0);
+    expect(inCards.length, "資料づくりの指示に見本がある").toBeGreaterThan(0);
+    for (const tpl of [...blocks, ...inCards]) expect(sanitizeDesc(tpl), "見本に、落とされるタグ・属性・class を混ぜない").toBe(tpl);
   });
 });

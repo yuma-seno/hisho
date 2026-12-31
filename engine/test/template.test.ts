@@ -146,15 +146,15 @@ describe("道具に依らない層の文面", () => {
   test("見直しの時間の文 A は、確かめるより先に、秘書側で進められるものを進める（状態を確かめただけで終わらせない）", async () => {
     const a = tableTexts(tableRows(await checkups())).find((x) => x.k === "A")!.text;
     const body = a.slice(TEXT_HEADS.A!.length); // 「見直しの時間：」のあと
-    expect(body.startsWith("開いている TODO・作業から、秘書側で進められるものを 1 つ以上進める"), "文 A の先頭").toBe(true);
+    expect(body.startsWith("仕事の図の済んでいない葉から、秘書側で進められるものを 1 つ以上進める"), "文 A の先頭").toBe(true);
     expect(body.indexOf("進める"), "進めるのは hisho audit より先").toBeLessThan(body.indexOf("hisho audit"));
   });
 
-  test("見直しの時間の節に、進められなかった回の理由を作業の memo に残す指示がある（何も進めない回も、理由は残る）", async () => {
+  test("見直しの時間の節に、進められなかった回の理由をノードの memo に残す指示がある（何も進めない回も、理由は残る）", async () => {
     const lines = (await checkups()).split(/\r?\n/);
     const from = lines.indexOf("## 見直しの時間");
     const end = lines.findIndex((l, i) => i > from && /^## /.test(l));
-    expect(lines.slice(from, end < 0 ? undefined : end).join("\n")).toContain("進められなかったら、その理由を作業の memo に残す");
+    expect(lines.slice(from, end < 0 ? undefined : end).join("\n")).toContain("進められなかったら、その理由をノードの memo に残す");
   });
 
   test("秘書の定義に、古いリマインドの文と、各見直しの手順が残っていない（文は見直しのスキルだけにある）", async () => {
@@ -201,7 +201,7 @@ describe("道具に依らない層の文面", () => {
     const end = lines.findIndex((l, i) => i > from && /^## /.test(l));
     const views = new Set(lines.slice(from + 1, end < 0 ? undefined : end).filter((l) => /^### /.test(l)).map((l) => l.replace(/^### /, "")));
     const a = texts.find((x) => x.k === "A")!.text;
-    for (const v of ["印（新規・返信あり・実施中）", "作業", "区分と待たせている話", "先回り", "次の一手", "新着", "業務の札"]) {
+    for (const v of ["印（新規・返信あり・実施中）", "AI の作業", "番と待たせている話", "先回り", "新着", "業務の札"]) {
       expect(a, `文 A に観点「${v}」`).toContain(v);
       expect(views.has(v), `「見直しの時間」の節の見出し「${v}」`).toBe(true);
     }
