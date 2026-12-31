@@ -1,6 +1,293 @@
+diff --git a/docs/dev/design.md b/docs/dev/design.md
+index 34fa7c52f..235dc7b11 100644
+--- a/docs/dev/design.md
++++ b/docs/dev/design.md
+@@ -273,10 +273,10 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+ - やりとりの画面（タイムライン）・費用の表示・通知の履歴はなくした。
+ - 待ち受けは 127.0.0.1 だけ。受けるのは、Host が `127.0.0.1`・`localhost`（この PC）か、`data\config.json` の `allowHosts`（許可するホスト名）に書いたもので、Origin が Host と同じもの。合言葉は使わない。
+ - 文中のファイルのパス・リンク（`public/js/md.js`。本文のどこがパスかと、押した先の決め方は `public/js/md-link-logic.js` の `FILE_RE`・`shownInDialog`）：画像（png・jpg・webp・gif）と文字のファイル（md・txt・csv・json・ts・py など）は画面のファイル表示で開き、それ以外（Office・PDF・zip などと、知らない拡張子）は既定のアプリで開く（`lib/web/openfile.ts`。開けなかったときだけ toast で知らせる）。地の文に書かれた画像のパスは、その場に小さな絵として出す（押すと画面のファイル表示で大きく開く。`![…](パス)` は元から絵で、こちらは全幅のまま）。本文はチャットも TODO の詳細（本文・メモ・関連メッセージ）も `mdDiv` を通り、TODO の説明が HTML のときは `mdHtml`（同じ `localImages` と `linkAnchors`）を通るので、どちらも同じ規則で出る
+-- 画面でファイルを開く（`GET /api/file?p=<パス>`。実装は `lib/web/fileview.ts` と `lib/web/http.ts`、画面側は `public/js/path.js`・`md.js`）：開けるのは、この PC のどこのファイルでもよい（ワークスペースの外も。画面は、この PC の中（localhost）で使う前提）。文字のファイルは 2MB まで・NUL を含まないもの、画像は 10MB まで。相対パスはワークスペースから解き、`..` で外へ出てもよい。返す `rel` は、中なら相対、外なら実体のパスを `/` 区切りにした `C:/…`（画面は題名と、md の中の相対リンクの起点に使う。起点が `C:/…` のときは、ドライブの根を越える `..` を捨てる）。しまったエージェントへの読み替え（`moved`）は、ワークスペースの中のパスにだけ効く。
+-  - `.html`・`.htm` は、ダイアログの中で HTML として描く（コードとしては出さない）。サニタイズはせず、`GET /api/view/<パス>`（`lib/web/http.ts`。種類と範囲の判定は `lib/web/fileview.ts` の `viewAsset`）から元の形のまま配る。パスの形にするのは、HTML 内の相対パス（画像・CSS）を隣のファイルとして解決させるため。この受け口が返すのは `.html`・`.htm`・`.css`・画像・フォント（woff・woff2・ttf・otf）だけで、ほかと範囲外・秘密のパスは 404。画面（`md.js` の `htmlFrame`）は `sandbox="allow-same-origin"` の iframe（`allow-scripts` なし）で描く。HTML と CSS の応答にはこの受け口だけの CSP（`sandbox allow-same-origin; default-src 'none'; …; frame-ancestors 'self'`。`script-src` なし）を付ける。共通の `SECURITY_HEADERS` は `frame-ancestors 'none'` で iframe に入れられないので使わず、`nosniff`・`no-referrer`・`no-store` だけ引き継ぐ。`fromOwnPage` は緩めない。iframe の中のリンクは、読み込み後に `rewriteFrameLinks` で書き換える：http・https は別タブ（`target=_blank`・`rel="noopener noreferrer"`）、ファイルは `openLink`、ほかは中で移らせない。試験は `engine/test/file-view-frame.test.ts`。
++- 画面でファイルを開く（`GET /api/file?p=<パス>`。実装は `lib/core/fileview.ts` と `lib/web/http.ts`、画面側は `public/js/path.js`・`md.js`）：開けるのは、この PC のどこのファイルでもよい（ワークスペースの外も。画面は、この PC の中（localhost）で使う前提）。文字のファイルは 2MB まで・NUL を含まないもの、画像は 10MB まで。相対パスはワークスペースから解き、`..` で外へ出てもよい。返す `rel` は、中なら相対、外なら実体のパスを `/` 区切りにした `C:/…`（画面は題名と、md の中の相対リンクの起点に使う。起点が `C:/…` のときは、ドライブの根を越える `..` を捨てる）。しまったエージェントへの読み替え（`moved`）は、ワークスペースの中のパスにだけ効く。
++  - `.html`・`.htm` は、ダイアログの中で HTML として描く（コードとしては出さない）。サニタイズはせず、`GET /api/view/<パス>`（`lib/web/http.ts`。種類と範囲の判定は `lib/core/fileview.ts` の `viewAsset`）から元の形のまま配る。パスの形にするのは、HTML 内の相対パス（画像・CSS）を隣のファイルとして解決させるため。この受け口が返すのは `.html`・`.htm`・`.css`・画像・フォント（woff・woff2・ttf・otf）だけで、ほかと範囲外・秘密のパスは 404。画面（`md.js` の `htmlFrame`）は `sandbox="allow-same-origin"` の iframe（`allow-scripts` なし）で描く。HTML と CSS の応答にはこの受け口だけの CSP（`sandbox allow-same-origin; default-src 'none'; …; frame-ancestors 'self'`。`script-src` なし）を付ける。共通の `SECURITY_HEADERS` は `frame-ancestors 'none'` で iframe に入れられないので使わず、`nosniff`・`no-referrer`・`no-store` だけ引き継ぐ。`fromOwnPage` は緩めない。iframe の中のリンクは、読み込み後に `rewriteFrameLinks` で書き換える：http・https は別タブ（`target=_blank`・`rel="noopener noreferrer"`）、ファイルは `openLink`、ほかは中で移らせない。試験は `engine/test/file-view-frame.test.ts`。
+   - 断る（実装した順）：fs に触る前に、NUL を含むパス・UNC・デバイスのパス（`\\h\s`・`//h/s`・`/\h\s`・`\\?\…`・`\\.\…`。ほかの PC へ SMB で取りにいき、資格情報が流れるのを防ぐ。返事は「ネットワーク上のファイルは画面では開けない」。デバイスのパスは今までの断り）・ドライブからの相対（`C:foo`）・ADS（ドライブの `:` より後ろに `:` があるもの。`x.pem::$DATA`）・Windows 以外の `/proc`・`/sys`・`/dev`（段の根にあるもの。環境変数や鍵が読め、読むと止まる）を断る。次に、秘密の置き場所の判定を、解いただけのパス（`moved` の後）にかける（fs の前）。次に、`realpath`（ネイティブ）で実体を求め、失敗したら読まない。実体が UNC（割り当てたネットワークドライブ）・`/proc` などなら断る。最後に、秘密の判定を実体のパスにかける（ジャンクション・シンボリックリンク越しの読み取りを防ぐ）。中か外かは `relative` で決める（前方一致にしない。`claude-workspace-archive` は `claude-workspace` の外）。外のパスの `rel` は実体のパス。stat・読み込みは非同期（遅いドライブでサーバー全体が止まらないように）。画像は、実体がワークスペースの外なら（外を指すジャンクションを含む）`Cache-Control: no-store`、中なら `private, no-cache`（`imageHeaders`）。
+-  - 秘密の判定：パスを `\` で段に分け、小文字にして比べる（部分文字列では比べない。環境変数で開いた絶対パスにもしない。どのプロファイル・写しの場所でも効くように、段の並びで比べる）。段の並び（`.ssh`・`.aws`・`.azure`・`.kube`・`.docker\config.json`・`.codex\auth.json`・`.codex\sessions`・`.gemini`・`github-copilot`・`filezilla`・`.cargo\credentials`・`nuget\nuget.config`・`.m2\settings.xml`・`GitHub CLI`・`DevTunnels`・`Microsoft\Credentials`・ブラウザのプロファイル（`User Data`）・`.claude\ide` など）、段の頭の一致（`Packages\Microsoft.AAD.BrokerPlugin_…`）、ファイル名（`.env`・`.env.*`（`.env.example`・`.env.sample`・`.env.template` は通す）・`.npmrc`・`.netrc`・`.vault-token`・`rclone.conf`・`.claude.json*`・実行体の家（`.claude`・`.codex`）の `history.jsonl`・`id_rsa*`・`.` で始まる `*_history*`・`ConsoleHost_history.txt` など）、拡張子（ファイル名の最後が `pem`・`key`・`pfx`・`p12`・`kdbx` など。最後が `bak`・`old`・`orig`・`backup`・`tmp`・`copy` で、その 1 つ前が鍵の拡張子のもの（`x.pem.old`）も断る。`notes.key.md` は通す）。一覧はコードの定数（`lib/web/fileview.ts` の `SEQS` ほか）で、設定ファイルにはしない（入れ直しで直る）。断りの返事は「秘密のファイルなので、画面では開けない」（404）。試験は `engine/test/fileview.test.ts`（Windows では実物のジャンクション・8.3 名も通す）。
++  - 秘密の判定：パスを `\` で段に分け、小文字にして比べる（部分文字列では比べない。環境変数で開いた絶対パスにもしない。どのプロファイル・写しの場所でも効くように、段の並びで比べる）。段の並び（`.ssh`・`.aws`・`.azure`・`.kube`・`.docker\config.json`・`.codex\auth.json`・`.codex\sessions`・`.gemini`・`github-copilot`・`filezilla`・`.cargo\credentials`・`nuget\nuget.config`・`.m2\settings.xml`・`GitHub CLI`・`DevTunnels`・`Microsoft\Credentials`・ブラウザのプロファイル（`User Data`）・`.claude\ide` など）、段の頭の一致（`Packages\Microsoft.AAD.BrokerPlugin_…`）、ファイル名（`.env`・`.env.*`（`.env.example`・`.env.sample`・`.env.template` は通す）・`.npmrc`・`.netrc`・`.vault-token`・`rclone.conf`・`.claude.json*`・実行体の家（`.claude`・`.codex`）の `history.jsonl`・`id_rsa*`・`.` で始まる `*_history*`・`ConsoleHost_history.txt` など）、拡張子（ファイル名の最後が `pem`・`key`・`pfx`・`p12`・`kdbx` など。最後が `bak`・`old`・`orig`・`backup`・`tmp`・`copy` で、その 1 つ前が鍵の拡張子のもの（`x.pem.old`）も断る。`notes.key.md` は通す）。一覧はコードの定数（`lib/core/fileview.ts` の `SEQS` ほか）で、設定ファイルにはしない（入れ直しで直る）。断りの返事は「秘密のファイルなので、画面では開けない」（404）。試験は `engine/test/fileview.test.ts`（Windows では実物のジャンクション・8.3 名も通す）。
+   - 防がないもの：一覧は置き場所の断りで、写し・改名・ハードリンクは防がない（秘密を別の名前の場所へ写されたら読める）。realpath から読むまでの間に差し替えられる競合も防がない。ローカルのリンクが UNC を指すと、realpath がそこへつなぎにいく（リンクを作るには権限が要る）。Windows 以外の秘密の置き場所（Mac のキーチェーンなど）は、一覧に入れていない。
+   - 注意（ループバック）：`Host`・`Origin` で絞れるのはブラウザだけで、同じ PC のほかのユーザーや、ほかの処理は、ループバック（127.0.0.1）越しに、この画面を通じて PC のファイルが読める（Origin のない GET は通る）。この画面は、この PC の中だけで使う前提で、外に公開するのは、PC のファイルが読めるため、セキュリティのリスクが非常に大きい。
+ 
+@@ -307,6 +307,13 @@ TODO の説明（`body`）は HTML で書き、図は inline の `svg` で描く
+ - **移行**：タグを含む本文だけを HTML として描き、含まない古い本文（Markdown）は今までどおり Markdown として描く。サーバーが `bodyHtml`（サニタイズ済み）を添えたときだけ HTML になる。`snapshot` の `body` は、HTML のときは一覧の 1 行に出す文字（タグを落としたもの）になる。
+ - 変化の一覧は、本文の前 → 後を出さない（`changes.js` の `bodyDiff` と `redpen.js` の `penBody` を外した）。本文の差はサーバーも画面に渡さない（記録 `changes.jsonl` には残る）。
+ 
++### 判断カードの画像と動画（写しと配信）
++
++- **写し**（`lib/core/card-media.ts`）：`node_edit` の `cardPath` にある画像（`images.items` のパス・`video.poster`）と動画（`video.src`）は、呼んだ時点の中身を `secretary\desk\media\<sha256>.<拡張子>` に写し、カードの参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変えても消しても、判断のときに見たものが残る。写し済みの `/api/media/…` は、写しがあればそのまま通る。
++- 画像は png・jpg（jpeg）・webp・gif で 10MB まで、動画は mp4・webm で 50MB まで。SVG は PNG にして渡す。パスはワークスペースから解き（外も可）、読む前に「画面でファイルを開く」と同じ断り（秘密の置き場所・UNC・デバイス。リンクの実体も確かめる）を通す。1 つでも断れば、その呼び出しは何も保存しない。`report` の `decision` も同じ断りをかけるが、写さない（写すのは秘書の `node_edit`）。
++- 写しは消さない。カードを直して指されなくなったものも残る。
++- **配信**（`GET`・`HEAD /api/media/<名前>`。`lib/web/media.ts`）：ほかの `/api/` と同じ出どころの検査の内側。名前は 64 桁の 16 進と上の拡張子だけで、ほかは 404。`Range` は 1 つの範囲だけ読んで 206（中身に重ならなければ 416）、読めない指定と複数の範囲は全体を返す。
++
+ ## 8. 自動起動
+ 
+ ログオンしたときに `hisho start --workspace <ワークスペース>` を動かす（PC の起動時ではない。サーバーはその人の実行体のログインで動くため）。`hisho init` が登録する（`--no-autostart` で省く）。実装は `engine/lib/os/autostart.ts`（OS を選ぶだけ）と `engine/lib/os/autostart/` の OS ごとのファイル（`win32.ts`・`darwin.ts`・`linux.ts`）。名前は `hisho-<ワークスペースのパスの要約値 8 桁>`（同じ PC に複数あっても重ならない）。
+diff --git a/engine/lib/core/card-media.ts b/engine/lib/core/card-media.ts
+new file mode 100644
+index 000000000..11bdfdd98
+--- /dev/null
++++ b/engine/lib/core/card-media.ts
+@@ -0,0 +1,86 @@
++// 判断カードの材料の画像と動画：机の media/<sha256>.<拡張子> に写し、カードの参照を /api/media/<名前> に置き換える。
++// 元のファイルが後で変わっても、判断のときに見たものが残る。配るのは web/media.ts
++import { createHash, randomBytes } from "node:crypto";
++import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
++import { readFile, realpath, stat } from "node:fs/promises";
++import { join } from "node:path";
++import { deskDirOf } from "./desk-place.ts";
++import { resolveReal } from "./fileview.ts";
++import type { Card } from "./node-types.ts";
++
++const MB = 1024 * 1024;
++export const MEDIA_TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", webm: "video/webm" };
++const URL_HEAD = "/api/media/";
++const NAME = new RegExp(`^[0-9a-f]{64}\\.(${Object.keys(MEDIA_TYPES).join("|")})$`);
++
++const FORMATS = {
++  image: { label: "画像", exts: ["png", "jpg", "webp", "gif"], max: 10 * MB },
++  video: { label: "動画", exts: ["mp4", "webm"], max: 50 * MB },
++};
++type Format = keyof typeof FORMATS;
++
++export const mediaDirOf = (workspace: string) => join(deskDirOf(workspace), "media");
++// 写しの置き場所。名前の形が違うものは null（URL から来た名前で、机のほかのファイルに届かないように）
++export const mediaPath = (workspace: string, name: string) => (NAME.test(name) ? join(mediaDirOf(workspace), name) : null);
++
++export type MediaCopy = { name: string; bytes: Uint8Array };
++
++// 材料の参照を読んで確かめ、置き換えた後のカードと、写すものを返す。ここでは何も書かない
++export async function readMedia(card: Card, workspace: string): Promise<{ card: Card; copies: MediaCopy[] }> {
++  const copies: MediaCopy[] = [];
++
++  async function take(src: unknown, format: Format): Promise<string> {
++    const { label, exts, max } = FORMATS[format];
++    const rule = `${label}は ${exts.join("・")}（${max / MB}MB まで）`;
++    const refuse = (why: string) => new Error(`材料の${label}「${String(src)}」：${why}`);
++    if (typeof src !== "string") throw refuse("パスを文字で書く");
++    if (src.startsWith(URL_HEAD)) {
++      const name = src.slice(URL_HEAD.length);
++      const path = mediaPath(workspace, name);
++      if (!path || !existsSync(path) || !exts.includes(name.split(".").at(-1)!)) throw refuse(`${URL_HEAD} の写しがない（元のファイルのパスを書く）`);
++      return src;
++    }
++    const written = src.split(".").at(-1)!.toLowerCase();
++    const ext = written === "jpeg" ? "jpg" : written;
++    if (ext === "svg") throw refuse("SVG は PNG にしてから渡す");
++    if (!exts.includes(ext)) throw refuse(rule);
++    const found = await resolveReal(src, { root: workspace, realpath, stat, readFile });
++    if ("err" in found) throw refuse(found.err);
++    const st = await stat(found.abs);
++    if (!st.isFile()) throw refuse("ファイルではない");
++    const tooBig = () => refuse(`大きすぎる。${rule}`);
++    if (st.size > max) throw tooBig();
++    const bytes = await readFile(found.abs);
++    if (bytes.length > max) throw tooBig(); // 確かめた後に大きくなったもの
++    const name = `${createHash("sha256").update(bytes).digest("hex")}.${ext}`;
++    copies.push({ name, bytes });
++    return URL_HEAD + name;
++  }
++
++  if (!Array.isArray(card.materials)) return { card, copies }; // 形の違いは checkNodes が断る
++  const materials: unknown[] = [];
++  for (const m of card.materials) {
++    if (m?.type === "images" && m.items !== undefined) {
++      if (!Array.isArray(m.items) || !m.items.every((i) => Array.isArray(i) && i.length === 2 && typeof i[1] === "string")) throw new Error("材料の images の items は、[パス, 説明] の組の並びで書く");
++      const items: [string, string][] = [];
++      for (const [src, caption] of m.items) items.push([await take(src, "image"), caption]);
++      materials.push({ ...m, items });
++    } else if (m?.type === "video" && m.src) {
++      materials.push({ ...m, src: await take(m.src, "video"), ...(m.poster ? { poster: await take(m.poster, "image") } : {}) });
++    } else materials.push(m);
++  }
++  return { card: { ...card, materials: materials as Card["materials"] }, copies };
++}
++
++// 名前が中身の sha256 なので、同じ名前があれば書かない。途中で落ちても半端な写しが残らないように tmp→rename
++export function writeMedia(workspace: string, copies: MediaCopy[]) {
++  if (!copies.length) return;
++  mkdirSync(mediaDirOf(workspace), { recursive: true });
++  for (const { name, bytes } of copies) {
++    const path = join(mediaDirOf(workspace), name);
++    if (existsSync(path)) continue;
++    const tmp = `${path}.${randomBytes(4).toString("hex")}.tmp`;
++    writeFileSync(tmp, bytes);
++    renameSync(tmp, path);
++  }
++}
+diff --git a/engine/lib/web/fileview.ts b/engine/lib/core/fileview.ts
+similarity index 100%
+rename from engine/lib/web/fileview.ts
+rename to engine/lib/core/fileview.ts
+diff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts
+index 24a8e55ff..858d928a0 100644
+--- a/engine/lib/core/tools.ts
++++ b/engine/lib/core/tools.ts
+@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
+ import { resolve, sep } from "node:path";
+ import { z } from "zod";
+ import { checkNodes } from "../../public/js/flow-logic.js";
++import { readMedia, writeMedia, type MediaCopy } from "./card-media.ts";
+ import { WEIGHTS } from "./desk-types.ts";
+ import { fmt, NODE_STATES, noTodo, requestText } from "./desk-view.ts";
+ import type { EditOp } from "./node-edit.ts";
+@@ -238,15 +239,17 @@ function reportTool(ctx: ToolContext): ToolDef {
+       plan: z.string().optional().describe("このあとの段取りの案"),
+       node: z.string().optional().describe("関係するノードの ID（依頼に書いてあれば付ける）"),
+     },
+-    (a) => {
++    async (a) => {
+       for (const key of REPORT_NEEDS[a.kind]) if (!a[key]?.trim()) throw new Error(`${a.kind} には ${key} が必須`);
+       if (a.cardPath !== undefined && a.kind !== "decision") throw new Error("cardPath を書けるのは decision だけ");
+       if (a.node !== undefined && !ctx.desk.get(a.node)) throw new Error(noTodo(a.node));
+       if (a.cardPath !== undefined) {
+         // カードの中身の検査は、秘書が node_edit に渡したときと同じ
+-        const probe = { id: "card", title: "card", after: [], kind: "decide", priority: 0, quote: "card", card: readCard(ctx.workspace, a.cardPath) };
++        const card = readCard(ctx.workspace, a.cardPath);
++        const probe = { id: "card", title: "card", after: [], kind: "decide", priority: 0, quote: "card", card };
+         const bad = checkNodes([probe]).errors;
+         if (bad.length) throw new Error(bad.join("\n"));
++        await readMedia(card, ctx.workspace); // 材料のファイルもここで断る。写すのは node_edit（ここでは何も書かない）
+       }
+       const section = (title: string, text: string | undefined) => (text?.trim() ? [`## ${title}\n${text.trim()}`] : []);
+       const lines = [
+@@ -411,9 +414,21 @@ function deskTools(ctx: ToolContext): ToolDef[] {
+         summary: z.string().describe("変更の理由の要約（一言）"),
+         detail: z.string().describe("変更の理由の詳細（リンク・経緯・元の文の要点など）"),
+       },
+-      (a) => {
++      async (a) => {
++        // 材料の読み込みは、unseen より前に済ませる（読んでいない書き込みの確かめと保存の間に、待ちを入れない）
++        const copies: MediaCopy[] = [];
++        const ops = [];
++        for (const { cardPath, ...o } of a.ops) {
++          if (cardPath === undefined) ops.push(o);
++          else if (!cardPath) ops.push({ ...o, card: "" });
++          else {
++            const media = await readMedia(readCard(ctx.workspace, cardPath), ctx.workspace);
++            copies.push(...media.copies);
++            ops.push({ ...o, card: media.card });
++          }
++        }
+         unseen("保存", "node_edit");
+-        const ops = a.ops.map(({ cardPath, ...o }) => (cardPath === undefined ? o : { ...o, card: cardPath && readCard(ctx.workspace, cardPath) }));
++        writeMedia(ctx.workspace, copies); // カードが指すより先に置く。保存を断られて残った写しは、どこからも指されないだけ
+         const r = desk.edit(SECRETARY, { ops: ops as EditOp[], summary: a.summary, detail: a.detail });
+         const list = (title: string, items: string[]) => (items.length ? [`${title}: ${items.join(", ")}`] : []);
+         const added = r.added.map((x) => `${x.ref ? `${x.ref}=` : ""}${x.id}「${x.title}」`);
+diff --git a/engine/lib/web/http.ts b/engine/lib/web/http.ts
+index 7d389b900..e6954cd3a 100644
+--- a/engine/lib/web/http.ts
++++ b/engine/lib/web/http.ts
+@@ -1,9 +1,11 @@
+ // 画面（PWA）の待ち受け。127.0.0.1 だけ。Host・Origin・Sec-Fetch-Site で絞り、静的ファイルとファイルの API を返し、WebSocket は ws.ts に渡す（web.ts の分割）
+ // 合言葉は使わない。要求がこの画面自身のページから来たか（Host・Origin・Sec-Fetch-Site）で絞る
+ import { readConfig } from "../app/config.ts";
++import { ROOT } from "../app/paths.ts";
+ import { pending } from "../app/session.ts";
+-import { imageHeaders, viewAsset, viewFile, viewImage } from "./fileview.ts";
++import { imageHeaders, viewAsset, viewFile, viewImage } from "../core/fileview.ts";
+ import { clients, onSnapshot } from "./hub.ts";
++import { mediaResponse } from "./media.ts";
+ import { type Cmd } from "./openfile.ts";
+ import { staticFile } from "./static.ts";
+ import { cardMsg, sessionsMsg } from "./view.ts";
+@@ -55,6 +57,7 @@ export function startWeb(port: number, publicFile: (rel: string) => Blob | null,
+       if (!fromOwnPage(req, isWs)) return new Response("forbidden", { status: 403 });
+       if (isWs) return srv.upgrade(req) ? undefined : new Response("upgrade failed", { status: 400 });
+       if (u.pathname === "/api/sessions") return json(sessionsMsg(ver));
++      if (u.pathname.startsWith("/api/media/") && (req.method === "GET" || req.method === "HEAD")) return mediaResponse(req, ROOT, u.pathname.slice("/api/media/".length), SECURITY_HEADERS);
+       if (u.pathname === "/api/file") {
+         const img = await viewImage(u.searchParams.get("p") ?? "", viewDeps);
+         // 中の画像は端末に控えてよいが（外の画像は控えさせない。imageHeaders）、同じ URL で読み直すときは版を確かめる（上書きされていれば新しい中身、変わっていなければ 304）。画像を開く画面は、開くたびに URL を変えて取り直す（md.js）
+diff --git a/engine/lib/web/media.ts b/engine/lib/web/media.ts
+new file mode 100644
+index 000000000..f0359a682
+--- /dev/null
++++ b/engine/lib/web/media.ts
+@@ -0,0 +1,33 @@
++// /api/media/<名前>：判断カードの材料の写し（core/card-media.ts）を配る。動画を途中から再生できるように、Range に答える
++import { MEDIA_TYPES, mediaPath } from "../core/card-media.ts";
++
++export async function mediaResponse(req: Request, workspace: string, name: string, base: Record<string, string>): Promise<Response> {
++  const path = mediaPath(workspace, name);
++  const file = path ? Bun.file(path) : null;
++  if (!file || !(await file.exists())) return new Response("not found", { status: 404, headers: base });
++  const size = file.size;
++  // 名前が中身の sha256 なので、同じ URL の中身は変わらない
++  const headers = { ...base, "Content-Type": MEDIA_TYPES[name.split(".").at(-1)!], "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=31536000, immutable" };
++  const range = req.method === "GET" ? rangeOf(req.headers.get("range"), size) : null;
++  if (range === "none") return new Response(null, { status: 416, headers: { ...headers, "Content-Range": `bytes */${size}` } });
++  const [start, end] = range ?? [0, size - 1];
++  const body = req.method === "HEAD" ? null : file.slice(start, end + 1).stream();
++  return new Response(body, {
++    status: range ? 206 : 200,
++    headers: { ...headers, "Content-Length": String(end - start + 1), ...(range ? { "Content-Range": `bytes ${start}-${end}/${size}` } : {}) },
++  });
++}
++
++// 1 つの範囲だけ読む。読めない指定と複数の範囲は null（全体を返す。RFC 9110）、中身に重ならない範囲は "none"
++function rangeOf(header: string | null, size: number): [number, number] | "none" | null {
++  const m = header?.match(/^bytes=(\d*)-(\d*)$/);
++  if (!m || (!m[1] && !m[2])) return null;
++  if (!m[1]) {
++    const tail = Math.min(Number(m[2]), size);
++    return tail ? [size - tail, size - 1] : "none";
++  }
++  const start = Number(m[1]);
++  const end = m[2] ? Number(m[2]) : Infinity;
++  if (end < start) return null;
++  return start < size ? [start, Math.min(end, size - 1)] : "none";
++}
+diff --git a/engine/lib/web/more.ts b/engine/lib/web/more.ts
+index c3ea45e19..7199ed15f 100644
+--- a/engine/lib/web/more.ts
++++ b/engine/lib/web/more.ts
+@@ -1,7 +1,7 @@
+ // 画面の「押すと開く」（WebSocket の more）の返しを作る。会話ファイルから読んだ全文（More）を、画面に渡してよい形にする。
+ // 純粋な関数だけ（試験が直接呼ぶ）。秘密の置き場所のファイルを開く道具は、入力も結果も渡さない（ファイルを開く画面と同じ断り）
+ import type { More } from "../core/ports.ts";
+-import { isSecretPath, SECRET_MSG } from "./fileview.ts";
++import { isSecretPath, SECRET_MSG } from "../core/fileview.ts";
+ 
+ export function moreReply(m: More | null): Omit<More, "path"> & { note?: string } {
+   if (!m) return { missing: "gone" };
+diff --git a/engine/lib/web/openfile.ts b/engine/lib/web/openfile.ts
+index 7a0538266..12ea3f81d 100644
+--- a/engine/lib/web/openfile.ts
++++ b/engine/lib/web/openfile.ts
+@@ -4,7 +4,7 @@
+ // 命令の組み立て（openArgs・os/desktop.ts）は os の側のもの。web は os を読まないので、組み立てる側（boot）が渡す。
+ import { spawn } from "node:child_process";
+ import { log } from "../core/util.ts";
+-import { type Deps, resolveReal } from "./fileview.ts";
++import { type Deps, resolveReal } from "../core/fileview.ts";
+ 
+ // 既定のアプリで開く命令（openArgs と同じ形）
+ export type Cmd = (target: string) => [string, string[]];
+diff --git a/engine/lib/web/viewdeps.ts b/engine/lib/web/viewdeps.ts
+index 4d7dba235..9d707d805 100644
+--- a/engine/lib/web/viewdeps.ts
++++ b/engine/lib/web/viewdeps.ts
+@@ -4,7 +4,7 @@ import { readFile, realpath, stat } from "node:fs/promises";
+ import { join } from "node:path";
+ import { agents } from "../app/agents.ts";
+ import { ROOT } from "../app/paths.ts";
+-import type { Deps } from "./fileview.ts";
++import type { Deps } from "../core/fileview.ts";
+ 
+ // しまう前のパス（agents/<名前>/…）がなく、しまった先（agents/_retired/<名前>/…）にあれば、そちらにする（引き継ぎメモの中のパスを開けるように。同じ名前のエージェントが動いていれば、そちらが本物なので移さない）。ワークスペースの中のパスにだけ使う
+ function moved(f: { abs: string; rel: string }) {
 diff --git a/engine/test/card-media.test.ts b/engine/test/card-media.test.ts
 new file mode 100644
-index 00000000..a8f569e7
+index 000000000..897239ab7
 --- /dev/null
 +++ b/engine/test/card-media.test.ts
 @@ -0,0 +1,198 @@
@@ -10,10 +297,10 @@ index 00000000..a8f569e7
 +import { createHash } from "node:crypto";
 +import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 +import { dirname, join } from "node:path";
++import { ROOT } from "../lib/app/paths.ts";
 +import { startWeb } from "../lib/web/http.ts";
 +import { CARD, QUOTE, setup, WHY } from "./node-helpers.ts";
 +
-+const ROOT = process.env.HISHO_WORKSPACE!;
 +const MB = 1024 * 1024;
 +const WIN = process.platform === "win32";
 +
@@ -202,8 +489,81 @@ index 00000000..a8f569e7
 +    expect((await get(path, { Origin: "https://example.com" })).status).toBe(403);
 +  });
 +});
+diff --git a/engine/test/file-view-frame.test.ts b/engine/test/file-view-frame.test.ts
+index 22244114b..64fa0e5e7 100644
+--- a/engine/test/file-view-frame.test.ts
++++ b/engine/test/file-view-frame.test.ts
+@@ -2,7 +2,7 @@
+ // md.js は /vendor の marked を読むので import できず、画面側は字で見る（md-copy.test.ts と同じ）
+ import { describe, expect, test } from "bun:test";
+ import { readFileSync } from "node:fs";
+-import { viewAsset, type Deps } from "../lib/web/fileview.ts";
++import { viewAsset, type Deps } from "../lib/core/fileview.ts";
+ 
+ const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+ const md = src("public/js/md.js");
+diff --git a/engine/test/fileopen.test.ts b/engine/test/fileopen.test.ts
+index 455c9c325..954356285 100644
+--- a/engine/test/fileopen.test.ts
++++ b/engine/test/fileopen.test.ts
+@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
+ import { readFileSync } from "node:fs";
+ import { join } from "node:path";
+ import { openArgs } from "../lib/os/desktop.ts";
+-import { BAD_MSG, NET_MSG, SECRET_MSG, type Deps } from "../lib/web/fileview.ts";
++import { BAD_MSG, NET_MSG, SECRET_MSG, type Deps } from "../lib/core/fileview.ts";
+ import { openInApp } from "../lib/web/openfile.ts";
+ 
+ const WIN = process.platform === "win32";
+diff --git a/engine/test/fileview-unread.test.ts b/engine/test/fileview-unread.test.ts
+index 8441f3970..e7afdad64 100644
+--- a/engine/test/fileview-unread.test.ts
++++ b/engine/test/fileview-unread.test.ts
+@@ -1,8 +1,8 @@
+-// 画面でファイルを開くときの「読めなかった」（lib/web/fileview.ts）の試験。
++// 画面でファイルを開くときの「読めなかった」（lib/core/fileview.ts）の試験。
+ // あって stat もできるが読めないファイル（OneDrive などの未ダウンロードのプレースホルダー）を「見つからない」と言わない。
+ // fs は差し替えた偽物で、純粋な関数を直接呼ぶ（本物の fs を使う試験は fileview.test.ts）
+ import { describe, expect, test } from "bun:test";
+-import { isSecretPath, viewFile, type Deps } from "../lib/web/fileview.ts";
++import { isSecretPath, viewFile, type Deps } from "../lib/core/fileview.ts";
+ 
+ const enc = (s: string) => new TextEncoder().encode(s);
+ const deps = (o: { stat?: boolean; read?: boolean; statCode?: string } = {}): Deps => ({
+diff --git a/engine/test/fileview.test.ts b/engine/test/fileview.test.ts
+index bc0b914d8..2300be12f 100644
+--- a/engine/test/fileview.test.ts
++++ b/engine/test/fileview.test.ts
+@@ -1,4 +1,4 @@
+-// 画面でファイルを開くときの解き方と断り（lib/web/fileview.ts）と、画面のパスの畳み方（public/js/path.js）の試験。リリースの exe には入らない
++// 画面でファイルを開くときの解き方と断り（lib/core/fileview.ts）と、画面のパスの畳み方（public/js/path.js）の試験。リリースの exe には入らない
+ // 流し方：bun test engine/test/fileview.test.ts（engine/ の lib・public を直接読む）
+ // サーバーは立てない。ROOT・realpath・stat・readFile・moved は差し替えた偽物で、関数を直接呼ぶ（数秒で終わる）。
+ // 最後の「実物の fs」の節だけは、Windows で、一時フォルダに本物のジャンクションを張り、web/viewdeps.ts の viewDeps の式（realpath・stat・readFile）をそのまま使って通す
+@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
+ import { join, resolve } from "node:path";
+ 
+ const sys = resolve(join(import.meta.dir, ".."));
+-const V: typeof import("../lib/web/fileview.ts") = await import(join(sys, "lib", "web", "fileview.ts"));
++const V: typeof import("../lib/core/fileview.ts") = await import(join(sys, "lib", "core", "fileview.ts"));
+ const P: typeof import("../public/js/path.js") = await import(join(sys, "public", "js", "path.js"));
+ 
+ let bad = 0, n = 0;
+diff --git a/engine/test/md-link.test.ts b/engine/test/md-link.test.ts
+index 4fe81e8f7..7df1fbc3f 100644
+--- a/engine/test/md-link.test.ts
++++ b/engine/test/md-link.test.ts
+@@ -41,7 +41,7 @@ describe("押したときの行き先", () => {
+     expect(linkTitle("secretary/図.png")).toBe("画面で開く");
+   });
+   test("墨で書いたもの（スキーマ・画像の種類）はサーバーの受けとそろえる", () => {
+-    const viewImage = src("../lib/web/fileview.ts");
++    const viewImage = src("../lib/core/fileview.ts");
+     expect(viewImage).toContain("(png|jpe?g|webp|gif)");
+     expect(IMAGE_EXT.source).toBe("\\.(png|jpe?g|webp|gif)$");
+   });
 diff --git a/engine/test/node-helpers.ts b/engine/test/node-helpers.ts
-index 16168e33..98fe11ce 100644
+index 16168e332..98fe11cee 100644
 --- a/engine/test/node-helpers.ts
 +++ b/engine/test/node-helpers.ts
 @@ -38,10 +38,10 @@ export function put(path: string, data: unknown) {
@@ -219,3 +579,71 @@ index 16168e33..98fe11ce 100644
    mkdirSync(workspace, { recursive: true });
    mkdirSync(dir, { recursive: true });
    if (o.nodes) put(join(dir, "todo.json"), { version: 4, seq: 100, workSeq: 100, nodes: o.nodes });
+diff --git a/engine/test/node-report.test.ts b/engine/test/node-report.test.ts
+index 720b1ffc7..197085e95 100644
+--- a/engine/test/node-report.test.ts
++++ b/engine/test/node-report.test.ts
+@@ -1,5 +1,6 @@
+ // 担当からの報告（report）と、秘書からの依頼（request）（#565）
+ import { describe, expect, test } from "bun:test";
++import { existsSync } from "node:fs";
+ import { join } from "node:path";
+ import { CARD, node, put, QUOTE, setup } from "./node-helpers.ts";
+ 
+@@ -71,6 +72,30 @@ describe("report の必須欄", () => {
+     expect((await d.call("report", { kind: "decision", ...base, cardPath: "cards/short.json" })).isError).toBe(true);
+     expect(d.relayed).toEqual([]);
+   });
++  // 画像の材料を持つカードで decision を送る
++  const askWithImage = async (d: ReturnType<typeof dev>, src: string) => {
++    put(join(d.workspace, "cards", "image.json"), { ...CARD, materials: [{ type: "images", shows: "actual", items: [[src, "説明"]] }] });
++    return d.call("report", { kind: "decision", ...base, cardPath: "cards/image.json" });
++  };
++  for (const [what, src, says] of [
++    ["ないファイル", "none.png", "none.png"],
++    ["秘密の置き場所の画像", ".ssh/a.png", "秘密"],
++  ] as const)
++    test(`decision の材料が${what}なら断り、秘書に何も届かない`, async () => {
++      const d = dev();
++      put(join(d.workspace, ".ssh", "a.png"), "secret");
++      const r = await askWithImage(d, src);
++      expect(r.isError).toBe(true);
++      expect(r.text).toContain(says);
++      expect(d.relayed).toEqual([]);
++    });
++  test("decision の材料が正しければ届き、写しは作らない（写すのは node_edit）", async () => {
++    const d = dev();
++    put(join(d.workspace, "a.png"), "png");
++    expect((await askWithImage(d, "a.png")).isError).toBeFalsy();
++    expect(d.relayed.map((x) => x.to)).toEqual(["secretary"]);
++    expect(existsSync(join(d.workspace, "agents", "secretary", "desk", "media"))).toBe(false);
++  });
+   test("秘書に届く文は、証拠・本文・仮定の順", async () => {
+     const d = dev();
+     await d.call("report", { kind: "answer", ...base, body: "調べた結果です" });
+diff --git a/engine/test/session.test.ts b/engine/test/session.test.ts
+index 2ecaee967..3d223dd59 100644
+--- a/engine/test/session.test.ts
++++ b/engine/test/session.test.ts
+@@ -1712,7 +1712,7 @@ describe("「定義が変わった」の知らせの本文", () => {
+ describe("押すと開く全文（画面の more の道）", () => {
+   test("道具の入力と結果が返る。後から足された行（差分読み）でも付く。秘密の置き場所は入力も結果も返さず、押すと見ている印が進む", async () => {
+     const { moreMsg } = await import("../lib/web/view.ts");
+-    const { SECRET_MSG } = await import("../lib/web/fileview.ts");
++    const { SECRET_MSG } = await import("../lib/core/fileview.ts");
+     mk("mv1");
+     const { s } = await start("mv1");
+     const file = transcriptIn(P.agentDir("mv1"), s.id);
+diff --git a/engine/test/ws-guard.test.ts b/engine/test/ws-guard.test.ts
+index bfe3b3d62..c58ecdd27 100644
+--- a/engine/test/ws-guard.test.ts
++++ b/engine/test/ws-guard.test.ts
+@@ -8,7 +8,7 @@ import { desk } from "../lib/app/desk-instance.ts";
+ import { AGENTS_PAUSED, agentDir, SECRETARY } from "../lib/app/paths.ts";
+ import { paused, setPaused } from "../lib/app/pause.ts";
+ import { REF_LOOKUP_MAX } from "../public/js/protocol.js";
+-import { SECRET_MSG } from "../lib/web/fileview.ts";
++import { SECRET_MSG } from "../lib/core/fileview.ts";
+ import { onClientMessage } from "../lib/web/ws.ts";
+ 
+ const fakeWs = () => {
