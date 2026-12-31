@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T11:37:11.475Z",
+  "generatedAt": "2026-12-31T11:38:34.991Z",
   "fullReadAt": "2026-12-31T11:34:16.891Z",
-  "runNumber": "1222",
+  "runNumber": "1220",
   "truncated": [],
   "issues": [
     {
@@ -104,55 +104,6 @@
       "parent": null,
       "children": [
         {
-          "number": 567,
-          "title": "#543-4 回答の受付と通知",
-          "url": "https://github.com/yuma-seno/hisho/issues/567",
-          "state": "running",
-          "subtreeState": "running",
-          "labels": [
-            "atomaton/in-progress",
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "parent": 543,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-31T11:30:14Z",
-          "prs": [
-            {
-              "number": 574,
-              "title": "回答の受付と通知（#567）",
-              "url": "https://github.com/yuma-seno/hisho/pull/574",
-              "state": "MERGED",
-              "turnState": "done",
-              "draft": false,
-              "checks": "SUCCESS",
-              "labels": [],
-              "updatedAt": "2026-12-31T11:29:22Z",
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "lastHumanComment": null,
-              "agent": "reviewer",
-              "issues": [
-                567
-              ]
-            }
-          ]
-        },
-        {
           "number": 566,
           "title": "#543-3 判断材料の写しと配信（/api/media）",
           "url": "https://github.com/yuma-seno/hisho/issues/566",
@@ -189,7 +140,7 @@
               "labels": [
                 "atomaton/in-progress"
               ],
-              "updatedAt": "2026-12-31T11:36:44Z",
+              "updatedAt": "2026-12-31T11:37:22Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -274,6 +225,54 @@
           },
           "updatedAt": "2026-12-31T08:04:47Z",
           "prs": []
+        },
+        {
+          "number": 567,
+          "title": "#543-4 回答の受付と通知",
+          "url": "https://github.com/yuma-seno/hisho/issues/567",
+          "state": "done",
+          "subtreeState": "done",
+          "labels": [
+            "atomaton/sub-issue",
+            "atomaton/launched"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "engineer",
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T11:38:32Z",
+          "prs": [
+            {
+              "number": 574,
+              "title": "回答の受付と通知（#567）",
+              "url": "https://github.com/yuma-seno/hisho/pull/574",
+              "state": "MERGED",
+              "turnState": "done",
+              "draft": false,
+              "checks": "SUCCESS",
+              "labels": [],
+              "updatedAt": "2026-12-31T11:29:22Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "lastHumanComment": null,
+              "agent": "reviewer",
+              "issues": [
+                567
+              ]
+            }
+          ]
         },
         {
           "number": 565,
@@ -373,10 +372,10 @@
         }
       ],
       "progress": {
-        "done": 2,
+        "done": 3,
         "total": 7
       },
-      "updatedAt": "2026-12-31T10:56:02Z",
+      "updatedAt": "2026-12-31T11:37:55Z",
       "prs": []
     },
     {
