@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T17:41:30.013Z",
+  "generatedAt": "2026-12-31T17:55:09.143Z",
   "fullReadAt": "2026-12-31T17:33:49.866Z",
   "runNumber": "1247",
   "truncated": [],
@@ -33,13 +33,36 @@
       "parent": null,
       "children": [
         {
+          "number": 570,
+          "title": "#543-7 通し確認と配布の準備",
+          "url": "https://github.com/yuma-seno/hisho/issues/570",
+          "state": "open",
+          "subtreeState": "open",
+          "labels": [
+            "atomaton/sub-issue"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T10:52:57Z",
+          "prs": []
+        },
+        {
           "number": 568,
           "title": "#543-5 「仕事」画面：試作を実データにつなぐ",
           "url": "https://github.com/yuma-seno/hisho/issues/568",
-          "state": "running",
-          "subtreeState": "running",
+          "state": "done",
+          "subtreeState": "done",
           "labels": [
-            "atomaton/in-progress",
             "atomaton/sub-issue"
           ],
           "author": {
@@ -58,7 +81,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-31T17:41:11Z",
+          "updatedAt": "2026-12-31T17:55:05Z",
           "prs": [
             {
               "number": 576,
@@ -82,30 +105,6 @@
               ]
             }
           ]
-        },
-        {
-          "number": 570,
-          "title": "#543-7 通し確認と配布の準備",
-          "url": "https://github.com/yuma-seno/hisho/issues/570",
-          "state": "open",
-          "subtreeState": "open",
-          "labels": [
-            "atomaton/sub-issue"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "parent": 543,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-31T10:52:57Z",
-          "prs": []
         },
         {
           "number": 569,
@@ -357,10 +356,10 @@
         }
       ],
       "progress": {
-        "done": 5,
+        "done": 6,
         "total": 7
       },
-      "updatedAt": "2026-12-31T14:59:07Z",
+      "updatedAt": "2026-12-31T17:54:38Z",
       "prs": []
     },
     {
