@@ -41496,6 +41496,60 @@
       ]
     },
     {
+      "path": "sessions/issue-543/reviewer.json",
+      "agent": "reviewer",
+      "messages": 47,
+      "calls": 23,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "testing",
+        "object-design",
+        "invariant-shape",
+        "japanese"
+      ],
+      "reported": true,
+      "tools": {
+        "load_skill": 4,
+        "read": 14,
+        "grep": 2,
+        "check_merge_readiness": 1,
+        "get_issue_comments": 1,
+        "get_pr": 1
+      },
+      "acts": {},
+      "runs": [
+        {
+          "started": "2026-12-31T22:47:20Z",
+          "ended": "2026-12-31T22:58:25Z",
+          "seconds": 665,
+          "ended_because": "completed",
+          "messages": 47,
+          "compactions": 7,
+          "iterations": 52,
+          "server_calls": {
+            "files_readonly": {
+              "glob": 3,
+              "grep": 33,
+              "read": 122
+            },
+            "github": {
+              "check_merge_readiness": 3,
+              "get_issue_comments": 2,
+              "get_pr": 2,
+              "get_pr_diff": 8,
+              "get_pr_reviews": 1,
+              "list_prs": 1
+            },
+            "web": {
+              "fetch": 2
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
       "path": "sessions/issue-544/atomaton.json",
       "agent": "atomaton",
       "messages": 108,
@@ -58035,6 +58089,97 @@
           "loop_recoveries": 0
         }
       ]
+    },
+    {
+      "path": "sessions/pr-580/archive/reviewer-1.json",
+      "agent": "reviewer",
+      "messages": 54,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/pr-580/archive/reviewer-2.json",
+      "agent": "reviewer",
+      "messages": 54,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/pr-580/archive/reviewer-3.json",
+      "agent": "reviewer",
+      "messages": 54,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/pr-580/archive/reviewer-4.json",
+      "agent": "reviewer",
+      "messages": 54,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/pr-580/archive/reviewer-5.json",
+      "agent": "reviewer",
+      "messages": 54,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/pr-580/archive/reviewer-6.json",
+      "agent": "reviewer",
+      "messages": 54,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/pr-580/archive/reviewer-7.json",
+      "agent": "reviewer",
+      "messages": 54,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
     },
     {
       "path": "sessions/pr-79/archive/engineer-1.json",
