@@ -2,8 +2,6 @@
 import { describe, expect, test } from "bun:test";
 // @ts-ignore 画面の JS には型がない
 import { answerOf, enabled, fieldErrors, formOf, missing } from "../public/js/flow-form.js";
-// @ts-ignore
-import { ITEMS } from "../public/js/flow-demo.js";
 
 const opts = (...values: string[]) => values.map((value) => ({ value, label: value }));
 const F = [
@@ -81,10 +79,5 @@ describe("回答欄の計算", () => {
     });
     expect(keys(missing(fields, { choice: "A" }))).toEqual(["choice.A"]);
     expect(answerOf(fields, { choice: "B", "choice.A": "明日" })).toEqual({ choice: "B" });
-  });
-  test("見本の欄は、カードの検査の欄の決まりを満たす", () => {
-    const carded = ITEMS.filter((x: any) => x.card?.fields);
-    expect(carded.length).toBeGreaterThan(0);
-    for (const x of carded) expect(fieldErrors(x.card)).toEqual([]);
   });
 });

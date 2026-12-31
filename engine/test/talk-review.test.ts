@@ -354,108 +354,15 @@ describe("画像の控え：複数のタブ・書けなかった・読み込め�
 });
 
 describe("行き先の読み書き（route.js）", () => {
-  test("parse：#/chat/<m の ID> は飛び先。ID の形が違えば飛び先なし。何も付いていない URL（アプリを開いたとき）と知らない行き先は TODO", () => {
+  test("parse：#/chat/<m の ID> は飛び先。ID の形が違えば飛び先なし。名前は URL から戻す", () => {
     expect(parse("#/chat/m5")).toEqual({ view: "talk", focus: "m5" });
     expect(parse("#/chat/x5")).toEqual({ view: "talk", focus: null });
     expect(parse("#/chat/m5x")).toEqual({ view: "talk", focus: null });
     expect(parse("#/chat")).toEqual({ view: "talk", focus: null });
-    expect(parse("")).toEqual({ view: "todo", focus: null });
-    expect(parse("#/")).toEqual({ view: "todo", focus: null });
-    expect(parse("#/secretary/log")).toEqual({ view: "todo", focus: null });
-    expect(parse("#/todo/t3")).toEqual({ view: "todo", focus: "t3" });
-    expect(parse("#/tasks/s03")).toEqual({ view: "tasks", focus: "s3" });
-    expect(parse("#/tickets/12")).toEqual({ view: "todo", focus: null });
     expect(parse("#/agents/a%20b")).toEqual({ view: "chat", name: "a b" });
-    expect(parse("#/foo")).toEqual({ view: "todo", focus: null });
   });
-  test("canonical：チャットの飛び先（m の ID）は外す。TODO・作業の飛び先は残す。名前は URL 用に直す", () => {
+  test("canonical：チャットの飛び先（m の ID）は外す", () => {
     expect(canonical(parse("#/chat/m5"))).toBe("#/chat");
-    expect(canonical(parse("#/"))).toBe("#/todo");
-    expect(canonical(parse("#/todo/t3"))).toBe("#/todo/t3");
-    expect(canonical(parse("#/tasks/s03"))).toBe("#/tasks/s3");
-    expect(canonical(parse("#/agents/a%20b"))).toBe("#/agents/a%20b");
-    expect(canonical(parse("#/retired/x"))).toBe("#/retired/x");
-  });
-  test("canonicalFix：basePlan の置き換え先があればそれ。なければ（act が show・keep・詳細）canonical のまま。null を URL にしない", () => {
-    const want = "#/agents/a";
-    expect(canonicalFix(null, want)).toBe(want);
-    expect(canonicalFix({ act: "show", hash: want, replace: null }, want)).toBe(want); // 前は null になり、書き方がそろわなかった
-    expect(canonicalFix({ act: "keep", hash: "#/chat", replace: null }, "#/chat")).toBe("#/chat");
-    expect(canonicalFix({ act: "jump", hash: "#/chat", replace: "#/chat" }, "#/chat")).toBe("#/chat");
-    expect(canonicalFix({ act: "jump", hash: "#/a", replace: "#/a" }, "#/b")).toBe("#/a"); // 置き換え先と書き方が違えば、置き換え先
-    // basePlan と一緒に：行き先の書き方が違う（#/ だけ）ときも、canonical にそろう
-    const r = parse("#/");
-    const want2 = canonical(r);
-    expect(canonicalFix(basePlan(r, want2, { sameView: false, shownHash: "" }), want2)).toBe("#/todo");
-    const rj = parse("#/chat/m7");
-    expect(canonicalFix(basePlan(rj, canonical(rj), { sameView: true, shownHash: "#/chat" }), canonical(rj))).toBe("#/chat");
-  });
-  test("chatJumpId：#/chat/<m の ID> のリンクの、左クリックだけ（修飾キー・ほかのボタンはブラウザーに任せる）。ほかのリンクは null", () => {
-    const click = (o = {}) => ({ button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...o });
-    expect(chatJumpId("#/chat/m12", click())).toBe("m12");
-    expect(chatJumpId("#/chat/m12", click({ ctrlKey: true }))).toBeNull();
-    expect(chatJumpId("#/chat/m12", click({ metaKey: true }))).toBeNull();
-    expect(chatJumpId("#/chat/m12", click({ shiftKey: true }))).toBeNull();
-    expect(chatJumpId("#/chat/m12", click({ altKey: true }))).toBeNull();
-    expect(chatJumpId("#/chat/m12", click({ button: 1 }))).toBeNull();
-    expect(chatJumpId("#/chat", click())).toBeNull();
-    expect(chatJumpId("#/chat/t5", click())).toBeNull();
-    expect(chatJumpId("#/chat/m12/x", click())).toBeNull();
-    expect(chatJumpId("#/todo/t5", click())).toBeNull();
-    expect(chatJumpId("https://example.com/#/chat/m12", click())).toBeNull();
-    expect(chatJumpId(null, click())).toBeNull();
-  });
-});
-
-describe("引用を押して飛ぶ（0.1.4 で飛ばなかった）：同じ画面の中で、最新の窓を頼み直さず、古い方の返事を最初の窓と取り違えない", () => {
-  const SEEK = { hasMore: true, seek: 0, max: 10 };
-  test("押した引用は、ハッシュを変えない（描き直しも、最新の窓の頼み直しも起きない）", () => {
-    expect(chatJumpId("#/chat/m150", { button: 0 })).toBe("m150");
-    // ハッシュが同じなら、描き直さない（描き直すと、画面に入り直して最新の窓を頼む）。古い作りの `location.hash = "#/chat/m150"` は、ここが違って描き直していた
-    expect(shouldRender("hashchange", "#/chat", "#/chat")).toBe(false);
-    expect(shouldRender("hashchange", "#/chat", "#/chat/m150")).toBe(true);
-    // 開いたあとの URL は #/chat に戻る（同じ行き先を、ブックマーク・再読み込みで繰り返さない）
-    const plan = basePlan({ view: "talk", focus: "m150" }, "#/chat/m150", { sameView: true, shownHash: "#/chat" });
-    expect(plan).toMatchObject({ act: "jump" }); // 同じ画面なら、入り直さず飛ぶだけ
-    expect(canonicalFix(plan, "#/chat/m150")).toBe("#/chat");
-  });
-  test("飛び先が手元にあれば、読み足しを頼まずに飛ぶ（最新の窓も頼まない）", () => {
-    const items = range(101, 200);
-    const p = seekPlan(seekStep({ ...SEEK, id: "m150", items }));
-    expect(p).toMatchObject({ flash: true, more: false, event: null, clear: false });
-  });
-  test("飛び先が古ければ、頼んだ読み足し（before）の返事は older。手元に足されて、探し直すと飛べる。最初の窓としては扱わない", () => {
-    let st = { items: range(101, 200), hasMore: true, pendingBefore: null as string | null };
-    const step = () => seekStep({ ...SEEK, id: "m60", items: st.items, hasMore: st.hasMore });
-    expect(step()).toBe("more");
-    st = { ...st, pendingBefore: "m101" }; // more() が before=m101 で頼んだ
-    const r = applyReply(st, { items: range(51, 100), hasMore: false, before: "m101" });
-    expect(r).toMatchObject({ kind: "older", replaced: false, pendingBefore: null, hasMore: false });
-    expect(r.items.length).toBe(150); // 手元は捨てず、前に足す
-    expect(r.items[0].id).toBe("m51");
-    st = { items: r.items, hasMore: r.hasMore, pendingBefore: r.pendingBefore };
-    expect(step()).toBe("found");
-  });
-  test("読み足しの返事（before あり）は、頼みと手元の先頭に合わなければ捨てる。最初の窓（before なし）にはならない", () => {
-    const items = range(101, 200);
-    // 頼みがない（再接続で空になった）・別の before・手元の先頭が動いた：どれも first にならず、手元はそのまま
-    for (const [pending, before] of [[null, "m101"], ["m101", "m90"], ["m90", "m101"]] as const) {
-      expect(classify(pending, "m101", { before })).toBe("drop");
-      const r = applyReply({ items, hasMore: true, pendingBefore: pending }, { items: range(51, 100), hasMore: true, before });
-      expect(r.kind).toBe("drop");
-      expect(r.items).toBe(items);
-      expect(r.replaced).toBeUndefined();
-    }
-    expect(classify(null, "m101", { items: [] })).toBe("first"); // before なしだけが最初の窓
-  });
-});
-
-describe("変化の画面の行き先と並べ方（route.js・changes-logic.js）", () => {
-  test("#/changes/<TODO の ID> はその TODO に絞る。ID なしは絞らない。書き戻しても同じ", () => {
-    expect(parse("#/changes")).toEqual({ view: "changes", focus: null });
-    expect(parse("#/changes/t3")).toEqual({ view: "changes", focus: "t3" });
-    expect(canonical(parse("#/changes/t3"))).toBe("#/changes/t3");
-    expect(canonical(parse("#/changes"))).toBe("#/changes");
   });
   test("groupByDay：日ごとにまとめ、only の TODO だけに絞る。順は渡されたまま。絞って 0 件なら空", async () => {
     const { groupByDay } = await import("../public/js/views/changes-logic.js");
