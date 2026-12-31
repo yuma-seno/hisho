@@ -1,0 +1,52 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #568: #543-5 「仕事」画面：試作を実データにつなぐ\n**Labels:** atomaton/in-progress, atomaton/sub-issue\n**Sub-issue of:** #543\n\n## 背景と依存\n\n#543 のサブIssue 1〜7 の **5** です。先に要るのは 3、4、**と利用者の返事**。6（指示文）と並行できます。画面の形の基準は、ブランチ `atomaton/issue-543` にある試作です。全体の設計は #543 の architect のコメント（「設計の全文です」で始まる）にあります。\n\n## 利用者の返事（着手前に必要）\n\n「変化の一覧」「次の一手」「どの TODO でも ✓ で閉じる・戻す」を、3つともなくしてよいか。おすすめはなくすことです。代わりは、各ノードの「概要」末尾に履歴を畳んで出す、「あなたの番」を優先度と期限の順に並べる、回答欄の「作業が終わった」か会話で伝える、です。優先度を画面から変える機能は残します。\n\n## 範囲\n\n- 開いて最初に出る画面を「仕事」にし、「全体の流れ」を既定のタブにする。\n- 判断の概要は、これまで・困っていること・決めてほしいこと、おすすめ、案ごとの結果と良い点と危うさ、回答欄、待つ間に続けること、分かっていないこと、材料の順。\n- 幅1280pxでも、開いた直後に「この内容で進める」が見える（試作では回答欄が材料の下に回る）。\n- ラジオボタンとチェックボックスの自由入力付き選択肢を出す。必須が埋まるまでボタンは押せない。回答が断られたら入力を残し、問いが変わったことを伝える。\n- データが更新されても、入力途中の回答を消さない。\n- 右の欄は全ノード共通で幅を変えられる。別のタブで開くリンクには印を付ける。「つながり」タブと進み具合の棒（`prog`）はなくす。\n- **#564 からの引き継ぎ：** `engine/public/js/views/flow-card.js` の `MATERIAL` には `link` と `html` の描画がありません。検査は材料7種を認めるので、実データでこの2種が来ると描画が例外になります。足してください。\n- **#565 からの引き継ぎ：** 秘書に届く知らせで、新しい `n` の番号に題名を添える。\n- `#/todo/<ID>`・`#/tasks/<ID>` は、新しい画面の同じノードに読み替える。通知の行き先もノードにする。\n- 見本データ（`flow-demo.js`、`demo/flow/`）と、旧 TODO・作業・変化の画面を消す。\n- 一覧用のデータにはカードを含めず、詳細を開いたときに取る。\n- 渡すのは、開いた葉があるか7日以内に済んだものがある一番上のノードの中身全部。`after` で指す別の木のノードと祖先も含める。\n- 別の木を指す `after` は「〔B社保守〕原因調査の後」のように文字で出す。\n- 「AI作業中」は秘書の記録で実際の稼働ではない。最終更新の時刻は出さない。\n- ELK（EPL-2.0）は改変せず、ライセンス文を同梱したままにする。\n- 文字数の上限（問い80字など）は実測値ではないので、画面に合わせて直す。\n\n## 受け入れの基準と閉じる条件\n\n上の各項目を実データのワークスペースで起動して Chrome で確かめ、スクリーンショットを PR に載せます。`bun test` の失敗の一覧を変更前と比べ、増えていないこと。PR が `atomaton/issue-543` にマージされ、マージ後の先頭で満たせば閉じます。\n",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-568",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-31T08:04:43Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "/atomaton\n#543 の親スレッドが未着手の子（#568・#570）待ちガードでコメントを受け付けなかったため、画面実装の担当である #568 に直接、ユーザーからの返事（2026-12-31 m3320）を渡します。\n\n## ユーザーの判断（3 機能について）\n- **2（「次の一手」）**：なくして OK。\n- **1（全体の「変化の一覧」）**：**残したい。**「なぜなくすのか？時間と一緒に一覧で見られると便利そう」とのフィードバックです。時間と一緒に全体の変化を一覧で追える形を残してください（旧「変化」画面をそのまま消さず、新画面に合う形で残すか、設計を詰めてください。もし構造上の制約で残しにくい理由があれば、実装前に確認を返してください）。\n- **3（ワンボタンでの完了・戻し）**：**残したい。**「ワンボタンでできるとかなり便利そう。エージェントへの見せ方やフラグの切り替え方は色々あるだろうけど」とのフィードバックです。ワンボタンで閉じられる・戻せる操作を残し、エージェント側への伝わり方・状態の切り替え方を綺麗に設計して実装してください。\n\n（なお、依存していた #564・#565・#566・#567・#569 はすべて完了し `atomaton/issue-543` にマージ済みです。この返事を踏まえて #568 を進めてください。）\n",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 8257456114,
+        "author": "yuma-seno",
+        "created_at": "2026-12-31T15:00:20Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "調べ終えて残す2機能の形を決めたので、#568 の実装を engineer に渡します。どちらも構造上の制約はなく、実装前に確認を返す点はありません。\n\n| 返事 | 画面での形 |\n|---|---|\n| 変化の一覧は残す | 「仕事」に「全体の流れ」（既定）「あなたの番」「変化」の3タブを置きます。「変化」は新しい順に、時刻・誰が・何をしたかを並べます |\n| 「次の一手」はなくす | 上の1行と、そのためのコードを消します |\n| ✓ で閉じる・戻すは残す | 中にノードがないものは、1回押すだけで閉じる・戻せます。確認ダイアログは出しません。押すとすぐ秘書に知らせが届きます |\n\n以前の「変化」画面にあった項目ごとの差分は戻りません。差分を作る処理は #565 で消えていて、今の画面は一覧が空のままです。新しい一覧には、要約と、開くと読める詳しい説明を出します。\n\n/engineer\n#568 を実装してください。範囲と受け入れの基準は Issue 本文のとおりで、下の決定が本文の「利用者の返事（着手前に必要）」に代わります。PR は `atomaton/issue-543` 向けです。\n\n<details><summary>決定：「変化」タブ、✓・戻す、「次の一手」</summary>\n\n**「変化」タブ**\n- データは `desk/changes.jsonl` です。今も書かれていますが（`engine/lib/core/desk.ts:267-282`）、画面に送られていません。\n- 一覧は snapshot に入れず、タブを開いたときに WS で取ります。新しい順に一定件数を返し、続きは「さらに読む」で取ります。机が変わったら開いている一覧も更新します。\n- 1行は時刻、誰が（あなた／秘書）、何を（追加・更新・済・取りやめ・戻し）、番号と題名、`summary` です。`detail` は畳みます。行を押すと、そのノードの詳細を開きます。7日より前に済んでいて snapshot にないノードも開けて、戻せるようにします。\n- `drop` は今 `done` として記録されます（`desk.ts:275`）。取りやめと区別できる値を足してください。\n- `#/changes` はこのタブに、`#/changes/<ID>` はそのノードで絞った一覧に読み替えます。ノードの「概要」には、絞った一覧へのリンクを置きます。\n- 項目ごとの差分は作り直しません。回答と担当の `report` は、この記録に足しません。秘書がノードを直したときに載ります。\n- 「最終更新の時刻は出さない」はノードの表示の話です。この一覧には時刻を出します。\n\n**✓ と戻す**\n- 既存の `todoDone`／`todoReopen`（`engine/lib/app/user-actions.ts:49-67`）を使います。新しいフラグは足さず、`doneAt`／`doneBy` のままにします。\n- 置く場所は、右の欄の見出し、「全体の流れ」の葉、「あなたの番」の行です。済んだものは同じ場所が「戻す」になります。押した直後のトーストにも「戻す」を出します。取りやめたものも戻せます。\n- 中にノードがある親には出しません。親の状態は子から決まります。\n- 確認ダイアログはなくします。戻せるためです。\n- 知らせはすぐ送ります。数秒遅らせて押し間違いをまとめる案は、タイマーと途中の状態が増えるので採りません。\n- 知らせの文には、秘書が次に何をするか判断できる事実を足します。\n  - 問いに答えないまま閉じた\n  - 担当が作業中の `ai` ノードを閉じた（動いていれば止める）\n  - 戻した場合は、前の「済んだ」の知らせを取り消す\n- `base/common/secretary.md` に、この2つの知らせを受けたときの動きを短く書いてください。\n\n**「次の一手」**：`views/next-line.js`、`steps`、関連するテストを消します。\n\n**#568 本文の「旧 TODO・作業・変化の画面を消す」**：変化の画面は消し、中身を上のタブに作り直します。\n\n</details>\n\n<details><summary>調べて分かった、先に知っておくとよい食い違い</summary>\n\nサブの調査で読んだ結果です。アプリの起動と `bun test` はしていません。\n\n- `flow.js` は `S.desk` を一度も読まず、`flow-demo.js` の見本だけで動いています。\n- snapshot に回答がないため、画面は「回答済み」と「あなたの番」を区別できません（`engine/lib/core/desk-view.ts:276-290`）。回答か状態を送る必要があります。\n- カードの形が見本と実データで違います。見本は `rec`・`why`・`refs`、サーバーは `recommend: {value, why}` で `refs` はありません（`node-types.ts:35-45`）。番号も見本は `todo`、サーバーは `oldTodo` です。\n- ノードへの指示を送る専用のメッセージはありません。`chatSend` に `todo` を付けて送る形が一番近いです。\n- snapshot に含まれるノードが本文の「渡すのは…」の条件（`after` の先と祖先を含む）を満たすかは、確かめてください。\n- Chrome は `/usr/bin/google-chrome` にあります。\n\n</details>\n\n---\n_Tokens: 445123 total (437437 prompt + 7686 completion, 391095 of the prompt cached)_\n_run by [atomaton](https://github.com/yuma-seno/hisho/actions/runs/52986478473) · [metrics](https://github.com/yuma-seno/hisho/blob/atomaton-data/metrics/report.md)_\n_Counted from the session: 1 refused or errored tool call._",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_comment",
+        "id": 8257610629,
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-31T15:06:55Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "2a86169e1832a5e281ebdf2872a050e0e53db1365a69bc195c2225d90580f4fb",
+      "event_count": 3,
+      "agent": "engineer"
+    }
+  }
+}
