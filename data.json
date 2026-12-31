@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T14:08:18.499Z",
+  "generatedAt": "2026-12-31T14:09:39.996Z",
   "fullReadAt": "2026-12-31T13:33:49.809Z",
+  "runNumber": "376",
   "truncated": [],
   "issues": [
     {
@@ -10,7 +11,7 @@
       "title": "メンタルモデルを見直したい",
       "url": "https://github.com/yuma-seno/hisho/issues/543",
       "state": "running",
-      "subtreeState": "needs",
+      "subtreeState": "running",
       "labels": [
         "atomaton/in-progress"
       ],
@@ -35,10 +36,10 @@
           "number": 569,
           "title": "#543-6 指示文の書き換え（秘書・共通の決まり・スキル）",
           "url": "https://github.com/yuma-seno/hisho/issues/569",
-          "state": "needs",
-          "subtreeState": "needs",
+          "state": "running",
+          "subtreeState": "running",
           "labels": [
-            "atomaton/waiting-for-person",
+            "atomaton/in-progress",
             "atomaton/sub-issue",
             "atomaton/launched"
           ],
@@ -46,7 +47,12 @@
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
-          "commenters": [],
+          "commenters": [
+            {
+              "login": "yuma-seno",
+              "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+            }
+          ],
           "lastHumanComment": {
             "login": "yuma-seno",
             "at": "2026-12-31T14:07:29Z"
@@ -58,7 +64,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-31T12:49:46Z",
+          "updatedAt": "2026-12-31T14:09:37Z",
           "prs": [
             {
               "number": 575,
