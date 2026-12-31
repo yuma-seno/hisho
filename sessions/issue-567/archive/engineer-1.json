@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #567: #543-4 回答の受付と通知\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #543\n\n## 背景と依存\n\n#543 のサブIssue 1〜7 の **4** です。先に要るのは 2。3（材料）と並行できます。全体の設計は #543 の architect のコメント（「設計の全文です」で始まる）にあります。回答欄の検査と通知の差分の関数は 1 で作ったものを使います。\n\n## 回答\n\n回答は、`answer: {node, rev, values}` を持つユーザーのチャット1件として保存し、ノードには書きません。\n\n1. 画面が `nonce`、ID、問いの版、値を送る。\n2. サーバーが `flow-form.js` で検査し、使えない欄の値を捨てる。\n3. 版が古いか回答済みなら断る（画面は入力を残し、問いが変わったことを伝える。画面側は 5）。\n4. 問いと選んだ案を読める文にし、今のチャットと同じ経路で秘書に届ける。\n5. 秘書がノードを閉じるか、問いを変えて聞き直す。\n\n送った回答は画面から取り消せません。直すのはそのノードの会話です。会話は今の `todos` と `quoteTodo` を使い、`s` を含む全ノードに付けられるようにします。過去の行を読めるように、保存上の欄の名前は変えません。\n\n## 通知\n\n机の保存処理の1か所で前後の状態を比べ、保存できた後に送ります。出す条件は 1 の差分の関数のとおりです（番になった／番の間の回答欄・問い・案・期限の変化。材料や言い直しでは出さない）。\n\n- 1回の `node_edit` で複数件が変わったら、1通にまとめる。\n- 業務外は `urgent` のノードだけ送る。止めた分は後から送らない（今のチャットと同じ）。\n- 通知には葉の題名が出るので、顧客名は一番上のノードにだけ書く決まりにする（文面は 6）。\n- 通知の行き先はノードにする（画面側の読み替えは 5）。\n- 許可の確認の通知（`engine/lib/core/permission.ts:67`）は今のまま。\n\n## 受け入れの基準と閉じる条件\n\n二重送信、古い版、聞き直し、業務外、急ぎ、まとめ通知をテストで確かめます。`bun test` の失敗の一覧を変更前と比べ、増えていないこと。PR が `atomaton/issue-543` にマージされ、マージ後の先頭でこれらが通れば閉じます。\n\n利用者の返事で「✓ で閉じる」を残すことになった場合は、親がこの Issue に追記します（未回答。おすすめはなくす）。\n",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-567",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-31T08:04:38Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "f6e48e0da90d1e4c75362cddbc3306e9c7b3ebe3a9ad99521e445dd725e22f1a",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
