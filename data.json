@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T08:12:59.774Z",
+  "generatedAt": "2026-12-31T08:16:45.548Z",
   "fullReadAt": "2026-12-31T07:33:44.195Z",
-  "runNumber": "1191",
+  "runNumber": "1192",
   "truncated": [],
   "issues": [
     {
@@ -103,6 +103,32 @@
       "agent": "atomaton",
       "parent": null,
       "children": [
+        {
+          "number": 564,
+          "title": "#543-1 仕事の図の計算と検査（型・状態・循環・カード・回答欄・通知の差分）を純粋な関数で作る",
+          "url": "https://github.com/yuma-seno/hisho/issues/564",
+          "state": "running",
+          "subtreeState": "running",
+          "labels": [
+            "atomaton/in-progress",
+            "atomaton/sub-issue",
+            "atomaton/launched"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T08:16:42Z",
+          "prs": []
+        },
         {
           "number": 570,
           "title": "#543-7 通し確認と配布の準備",
@@ -246,37 +272,13 @@
           },
           "updatedAt": "2026-12-31T08:04:28Z",
           "prs": []
-        },
-        {
-          "number": 564,
-          "title": "#543-1 仕事の図の計算と検査（型・状態・循環・カード・回答欄・通知の差分）を純粋な関数で作る",
-          "url": "https://github.com/yuma-seno/hisho/issues/564",
-          "state": "open",
-          "subtreeState": "open",
-          "labels": [
-            "atomaton/sub-issue"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "parent": 543,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-31T08:04:18Z",
-          "prs": []
         }
       ],
       "progress": {
         "done": 0,
         "total": 7
       },
-      "updatedAt": "2026-12-31T08:12:32Z",
+      "updatedAt": "2026-12-31T08:15:13Z",
       "prs": []
     },
     {
