@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T21:56:37.486Z",
+  "generatedAt": "2026-12-31T22:04:20.121Z",
   "fullReadAt": "2026-12-31T21:33:21.553Z",
   "runNumber": "1250",
   "truncated": [],
@@ -67,18 +67,18 @@
               "state": "OPEN",
               "turnState": "running",
               "draft": false,
-              "checks": "FAILURE",
+              "checks": "NONE",
               "labels": [
                 "atomaton/in-progress"
               ],
-              "updatedAt": "2026-12-31T21:56:27Z",
+              "updatedAt": "2026-12-31T22:03:53Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
               },
               "commenters": [],
               "lastHumanComment": null,
-              "agent": "reviewer",
+              "agent": "engineer",
               "issues": [
                 570
               ]
@@ -3125,36 +3125,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 401,
-      "title": "Restore the local changes v0.45.3 overwrote",
-      "url": "https://github.com/yuma-seno/hisho/issues/401",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [
-        {
-          "login": "yuma-seno",
-          "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-17T22:00:55Z"
-      },
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T22:00:55Z",
-      "prs": []
     },
     {
       "number": 75,
