@@ -10,10 +10,10 @@ A session appears in a dated window only if it recorded when its runs ended. Ses
 
 | window | runs | gave up | median seconds | longest | median round trips | median seconds each |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Last 7 days | 253 | 0.8% | 99 | 3,705 | 11 | 8.1 |
-| Last 30 days | 1,664 | 1.3% | 64 | 6,191 | 7 | 8.0 |
-| Last year | 1,664 | 1.3% | 64 | 6,191 | 7 | 8.0 |
-| All time | 1,664 | 1.3% | 64 | 6,191 | 7 | 8.0 |
+| Last 7 days | 254 | 0.8% | 99 | 3,705 | 11 | 8.3 |
+| Last 30 days | 1,665 | 1.3% | 64 | 6,191 | 7 | 8.0 |
+| Last year | 1,665 | 1.3% | 64 | 6,191 | 7 | 8.0 |
+| All time | 1,665 | 1.3% | 64 | 6,191 | 7 | 8.0 |
 
 **Gave up** is every ending that is not `completed` — a ceiling reached, a person asking, a provider hanging up, a loop cut short. Each one is a mechanism deciding the run should not continue, which is worth watching whether or not it was right.
 
@@ -21,7 +21,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 | ended because | runs |
 | --- | ---: |
-| `completed` | 1,643 |
+| `completed` | 1,644 |
 | `failed` | 16 |
 | `stopped` | 4 |
 | `context_limit` | 1 |
@@ -39,7 +39,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 640,623 | 1,807,411 | 12,102,898 | 20,816,851 | 129,241,965 |
-| messages per session | 82 | 135 | 361 | 361 | 8,348 |
+| messages per session | 82 | 135 | 361 | 361 | 8,395 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -53,9 +53,9 @@ What is left over is not the same as work delivered. `completed` is the core say
 
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
-| `read` | 1,058 | 35 | 1 | 3.3% |
+| `read` | 1,059 | 35 | 1 | 3.3% |
 | `bash` | 554 | 38 | 11 | 6.9% |
-| `grep` | 400 | 11 | 0 | 2.8% |
+| `grep` | 402 | 11 | 0 | 2.7% |
 | `load_skill` | 166 | 3 | 0 | 1.8% |
 | `get_job_log` | 157 | 1 | 0 | 0.6% |
 | `check_merge_readiness` | 112 | 0 | 0 | 0% |
@@ -66,7 +66,7 @@ What is left over is not the same as work delivered. `completed` is the core say
 | `get_workflow_run` | 60 | 11 | 0 | 18.3% |
 | `get_pr_diff` | 54 | 0 | 0 | 0% |
 | `commit_and_push` | 51 | 0 | 0 | 0% |
-| `read_public_thread` | 46 | 0 | 0 | 0% |
+| `read_public_thread` | 47 | 0 | 0 | 0% |
 | `list_workflow_runs` | 43 | 0 | 0 | 0% |
 | `get_issue` | 35 | 0 | 0 | 0% |
 | `glob` | 34 | 1 | 0 | 2.9% |
@@ -76,9 +76,9 @@ What is left over is not the same as work delivered. `completed` is the core say
 | `create_pr` | 24 | 1 | 0 | 4.2% |
 | `get_branch` | 23 | 0 | 0 | 0% |
 | `update_pr` | 22 | 2 | 0 | 9.1% |
+| `search_issues` | 20 | 0 | 0 | 0% |
 | `list` | 19 | 1 | 0 | 5.3% |
 | `list_pr_review_comments` | 19 | 0 | 0 | 0% |
-| `search_issues` | 18 | 0 | 0 | 0% |
 | `write` | 18 | 0 | 0 | 0% |
 | `merge_base_into_branch` | 17 | 0 | 2 | 0% |
 | `list_prs` | 16 | 0 | 0 | 0% |
@@ -132,7 +132,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 462,011 | 2,557,124 | 10,830,366 | 27,016,300 | 943,938,475 |
-| messages per session | 78 | 205 | 350 | 1,458 | 61,763 |
+| messages per session | 78 | 205 | 350 | 1,458 | 61,810 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -147,8 +147,8 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
 | `bash` | 11,342 | 373 | 218 | 3.3% |
-| `read` | 5,780 | 81 | 6 | 1.4% |
-| `grep` | 3,211 | 47 | 1 | 1.5% |
+| `read` | 5,781 | 81 | 6 | 1.4% |
+| `grep` | 3,213 | 47 | 1 | 1.5% |
 | `edit` | 2,004 | 48 | 1 | 2.4% |
 | `fetch` | 548 | 45 | 0 | 8.2% |
 | `check_merge_readiness` | 485 | 1 | 1 | 0.2% |
@@ -172,13 +172,13 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `list_pr_review_comments` | 110 | 0 | 0 | 0% |
 | `search_code` | 109 | 0 | 0 | 0% |
 | `create_sub_issue` | 105 | 9 | 0 | 8.6% |
-| `search_issues` | 75 | 0 | 0 | 0% |
+| `search_issues` | 77 | 0 | 0 | 0% |
 | `get_workflow_run` | 70 | 11 | 0 | 15.7% |
 | `merge_base_into_branch` | 70 | 6 | 3 | 8.6% |
 | `list_prs` | 66 | 0 | 0 | 0% |
 | `launch_sub_agent` | 62 | 3 | 0 | 4.8% |
 | `list_workflow_runs` | 50 | 0 | 0 | 0% |
-| `read_public_thread` | 47 | 0 | 0 | 0% |
+| `read_public_thread` | 48 | 0 | 0 | 0% |
 | `publish_draft` | 44 | 1 | 0 | 2.3% |
 | `search_public_issues` | 29 | 0 | 0 | 0% |
 | `delegate` | 28 | 1 | 0 | 3.6% |
@@ -235,7 +235,7 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 462,011 | 2,557,124 | 10,830,366 | 27,016,300 | 943,938,475 |
-| messages per session | 78 | 205 | 350 | 1,458 | 61,763 |
+| messages per session | 78 | 205 | 350 | 1,458 | 61,810 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -250,8 +250,8 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
 | `bash` | 11,342 | 373 | 218 | 3.3% |
-| `read` | 5,780 | 81 | 6 | 1.4% |
-| `grep` | 3,211 | 47 | 1 | 1.5% |
+| `read` | 5,781 | 81 | 6 | 1.4% |
+| `grep` | 3,213 | 47 | 1 | 1.5% |
 | `edit` | 2,004 | 48 | 1 | 2.4% |
 | `fetch` | 548 | 45 | 0 | 8.2% |
 | `check_merge_readiness` | 485 | 1 | 1 | 0.2% |
@@ -275,13 +275,13 @@ What the agents do when they reach for a shell. `search` without a matching `ope
 | `list_pr_review_comments` | 110 | 0 | 0 | 0% |
 | `search_code` | 109 | 0 | 0 | 0% |
 | `create_sub_issue` | 105 | 9 | 0 | 8.6% |
-| `search_issues` | 75 | 0 | 0 | 0% |
+| `search_issues` | 77 | 0 | 0 | 0% |
 | `get_workflow_run` | 70 | 11 | 0 | 15.7% |
 | `merge_base_into_branch` | 70 | 6 | 3 | 8.6% |
 | `list_prs` | 66 | 0 | 0 | 0% |
 | `launch_sub_agent` | 62 | 3 | 0 | 4.8% |
 | `list_workflow_runs` | 50 | 0 | 0 | 0% |
-| `read_public_thread` | 47 | 0 | 0 | 0% |
+| `read_public_thread` | 48 | 0 | 0 | 0% |
 | `publish_draft` | 44 | 1 | 0 | 2.3% |
 | `search_public_issues` | 29 | 0 | 0 | 0% |
 | `delegate` | 28 | 1 | 0 | 3.6% |
@@ -340,7 +340,7 @@ Neither figure covers 33 sessions with no run record at all — without one, nei
 | | p50 | p90 | p99 | max | total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | tokens per run | 462,011 | 2,557,124 | 10,830,366 | 27,016,300 | 943,938,475 |
-| messages per session | 75 | 202 | 350 | 1,458 | 61,961 |
+| messages per session | 75 | 202 | 350 | 1,458 | 62,008 |
 
 | agent | sessions | share |
 | --- | ---: | ---: |
@@ -357,8 +357,8 @@ Neither figure covers 33 sessions with no run record at all — without one, nei
 | tool | calls | failed | refused | failure rate |
 | --- | ---: | ---: | ---: | ---: |
 | `bash` | 11,342 | 373 | 218 | 3.3% |
-| `read` | 5,780 | 81 | 6 | 1.4% |
-| `grep` | 3,211 | 47 | 1 | 1.5% |
+| `read` | 5,781 | 81 | 6 | 1.4% |
+| `grep` | 3,213 | 47 | 1 | 1.5% |
 | `edit` | 2,004 | 48 | 1 | 2.4% |
 | `fetch` | 548 | 45 | 0 | 8.2% |
 | `check_merge_readiness` | 485 | 1 | 1 | 0.2% |
@@ -382,13 +382,13 @@ Neither figure covers 33 sessions with no run record at all — without one, nei
 | `list_pr_review_comments` | 110 | 0 | 0 | 0% |
 | `search_code` | 109 | 0 | 0 | 0% |
 | `create_sub_issue` | 105 | 9 | 0 | 8.6% |
-| `search_issues` | 75 | 0 | 0 | 0% |
+| `search_issues` | 77 | 0 | 0 | 0% |
 | `get_workflow_run` | 70 | 11 | 0 | 15.7% |
 | `merge_base_into_branch` | 70 | 6 | 3 | 8.6% |
 | `list_prs` | 66 | 0 | 0 | 0% |
 | `launch_sub_agent` | 62 | 3 | 0 | 4.8% |
 | `list_workflow_runs` | 50 | 0 | 0 | 0% |
-| `read_public_thread` | 47 | 0 | 0 | 0% |
+| `read_public_thread` | 48 | 0 | 0 | 0% |
 | `publish_draft` | 44 | 1 | 0 | 2.3% |
 | `search_public_issues` | 29 | 0 | 0 | 0% |
 | `delegate` | 28 | 1 | 0 | 3.6% |
@@ -580,7 +580,6 @@ Total: 358 calls.
 
 | hour (UTC) | runs | calls | 304 | by workflow |
 | --- | --- | --- | --- | --- |
-| 2026-12-31 02:00 | 3 | 123 | 24 | Atomaton Patrol: 121, Atomaton New Release: 2 |
 | 2026-12-31 03:00 | 3 | 123 | 24 | Atomaton Patrol: 121, Atomaton New Release: 2 |
 | 2026-12-31 04:00 | 3 | 123 | 24 | Atomaton Patrol: 121, Atomaton New Release: 2 |
 | 2026-12-31 05:00 | 3 | 123 | 24 | Atomaton Patrol: 121, Atomaton New Release: 2 |
@@ -593,7 +592,6 @@ Lowest `remaining` / `limit` GitHub returned in the hour. Jobs read it now and t
 
 | hour (UTC) | github.token core | github.token graphql | github.token search | github.token code_search | ATOMATON_UPDATE_TOKEN core | ATOMATON_UPDATE_TOKEN graphql |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-31 02:00 | 4986 / 5000 | 4990 / 5000 | 30 / 30 | 10 / 10 | unknown | unknown |
 | 2026-12-31 03:00 | 4986 / 5000 | 4988 / 5000 | 30 / 30 | 10 / 10 | unknown | unknown |
 | 2026-12-31 04:00 | 4981 / 5000 | 4984 / 5000 | 30 / 30 | 10 / 10 | unknown | unknown |
 | 2026-12-31 05:00 | 4986 / 5000 | 4987 / 5000 | 30 / 30 | 10 / 10 | unknown | unknown |
