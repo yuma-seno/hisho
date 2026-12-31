@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T11:42:32.232Z",
+  "generatedAt": "2026-12-31T11:44:39.904Z",
   "fullReadAt": "2026-12-31T11:34:16.891Z",
   "runNumber": "1224",
   "truncated": [],
@@ -136,11 +136,11 @@
               "state": "OPEN",
               "turnState": "running",
               "draft": false,
-              "checks": "SUCCESS",
+              "checks": "NONE",
               "labels": [
                 "atomaton/in-progress"
               ],
-              "updatedAt": "2026-12-31T11:42:20Z",
+              "updatedAt": "2026-12-31T11:44:37Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -3288,108 +3288,6 @@
       },
       "updatedAt": "2026-12-17T12:05:05Z",
       "prs": []
-    },
-    {
-      "number": 369,
-      "title": "秘書が形の説明で render・dataviz などのスキルを使わない",
-      "url": "https://github.com/yuma-seno/hisho/issues/369",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-17T11:42:15Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [
-        {
-          "number": 370,
-          "title": "秘書の本文に「形は図か画像で見せる」節を足し、render スキルの説明を広げる",
-          "url": "https://github.com/yuma-seno/hisho/issues/370",
-          "state": "done",
-          "subtreeState": "done",
-          "labels": [
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "parent": 369,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T10:35:55Z",
-          "prs": [
-            {
-              "number": 372,
-              "title": "秘書の本文に「形は図か画像で見せる」節を足し、render スキルの説明を広げる",
-              "url": "https://github.com/yuma-seno/hisho/pull/372",
-              "state": "MERGED",
-              "turnState": "done",
-              "draft": false,
-              "checks": "SUCCESS",
-              "labels": [],
-              "updatedAt": "2026-12-17T10:34:26Z",
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "lastHumanComment": null,
-              "agent": "reviewer",
-              "issues": [
-                370
-              ]
-            }
-          ]
-        }
-      ],
-      "progress": {
-        "done": 1,
-        "total": 1
-      },
-      "updatedAt": "2026-12-17T11:42:49Z",
-      "prs": [
-        {
-          "number": 382,
-          "title": "秘書の本文に「形は図か画像で見せる」節を足し、render スキルの説明を広げる",
-          "url": "https://github.com/yuma-seno/hisho/pull/382",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-17T11:41:23Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            369
-          ]
-        }
-      ]
     },
     {
       "number": 75,
