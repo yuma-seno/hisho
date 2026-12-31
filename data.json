@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T11:51:04.328Z",
+  "generatedAt": "2026-12-31T11:55:02.286Z",
   "fullReadAt": "2026-12-31T11:34:16.891Z",
   "runNumber": "1225",
   "truncated": [],
@@ -29,60 +29,8 @@
         "login": "yuma-seno",
         "at": "2026-12-31T07:38:31Z"
       },
-      "agent": "atomaton",
       "parent": null,
       "children": [
-        {
-          "number": 566,
-          "title": "#543-3 判断材料の写しと配信（/api/media）",
-          "url": "https://github.com/yuma-seno/hisho/issues/566",
-          "state": "running",
-          "subtreeState": "running",
-          "labels": [
-            "atomaton/in-progress",
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "parent": 543,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-31T11:50:56Z",
-          "prs": [
-            {
-              "number": 573,
-              "title": "#566 判断材料の写しと配信（/api/media）",
-              "url": "https://github.com/yuma-seno/hisho/pull/573",
-              "state": "MERGED",
-              "turnState": "done",
-              "draft": false,
-              "checks": "SUCCESS",
-              "labels": [
-                "atomaton/in-progress"
-              ],
-              "updatedAt": "2026-12-31T11:49:27Z",
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "lastHumanComment": null,
-              "agent": "reviewer",
-              "issues": [
-                566
-              ]
-            }
-          ]
-        },
         {
           "number": 570,
           "title": "#543-7 通し確認と配布の準備",
@@ -154,6 +102,56 @@
           },
           "updatedAt": "2026-12-31T08:04:47Z",
           "prs": []
+        },
+        {
+          "number": 566,
+          "title": "#543-3 判断材料の写しと配信（/api/media）",
+          "url": "https://github.com/yuma-seno/hisho/issues/566",
+          "state": "done",
+          "subtreeState": "done",
+          "labels": [
+            "atomaton/sub-issue",
+            "atomaton/launched"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "engineer",
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T11:55:00Z",
+          "prs": [
+            {
+              "number": 573,
+              "title": "#566 判断材料の写しと配信（/api/media）",
+              "url": "https://github.com/yuma-seno/hisho/pull/573",
+              "state": "MERGED",
+              "turnState": "done",
+              "draft": false,
+              "checks": "SUCCESS",
+              "labels": [
+                "atomaton/in-progress"
+              ],
+              "updatedAt": "2026-12-31T11:49:27Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "lastHumanComment": null,
+              "agent": "reviewer",
+              "issues": [
+                566
+              ]
+            }
+          ]
         },
         {
           "number": 567,
@@ -301,10 +299,10 @@
         }
       ],
       "progress": {
-        "done": 3,
+        "done": 4,
         "total": 7
       },
-      "updatedAt": "2026-12-31T11:37:55Z",
+      "updatedAt": "2026-12-31T11:54:20Z",
       "prs": []
     },
     {
