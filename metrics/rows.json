@@ -41499,8 +41499,8 @@
     {
       "path": "sessions/issue-543/engineer.json",
       "agent": "engineer",
-      "messages": 55,
-      "calls": 25,
+      "messages": 70,
+      "calls": 15,
       "failed": 0,
       "refused": 0,
       "skills": [
@@ -41508,18 +41508,18 @@
       ],
       "reported": true,
       "tools": {
-        "bash": 18,
-        "read": 3,
-        "grep": 1,
         "load_skill": 1,
+        "bash": 8,
+        "read": 1,
+        "grep": 1,
+        "edit": 2,
         "commit_and_push": 1,
         "update_pr": 1
       },
       "acts": {
-        "other": 3,
-        "open": 6,
-        "search": 5,
-        "edit": 4
+        "other": 4,
+        "edit": 2,
+        "open": 2
       },
       "runs": [
         {
@@ -41541,6 +41541,30 @@
             },
             "shell": {
               "bash": 18
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2026-12-31T23:33:53Z",
+          "ended": "2026-12-31T23:37:12Z",
+          "seconds": 199,
+          "ended_because": "completed",
+          "messages": 70,
+          "compactions": 1,
+          "iterations": 14,
+          "server_calls": {
+            "files": {
+              "edit": 2,
+              "grep": 1,
+              "read": 1
+            },
+            "github": {
+              "commit_and_push": 1,
+              "update_pr": 1
+            },
+            "shell": {
+              "bash": 8
             }
           },
           "loop_recoveries": 0
@@ -58579,6 +58603,57 @@
       "tools": {},
       "acts": {},
       "runs": []
+    },
+    {
+      "path": "sessions/pr-580/archive/engineer-2.json",
+      "agent": "engineer",
+      "messages": 114,
+      "calls": 25,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "testing"
+      ],
+      "reported": true,
+      "tools": {
+        "bash": 18,
+        "read": 3,
+        "grep": 1,
+        "load_skill": 1,
+        "commit_and_push": 1,
+        "update_pr": 1
+      },
+      "acts": {
+        "other": 3,
+        "open": 6,
+        "search": 5,
+        "edit": 4
+      },
+      "runs": [
+        {
+          "started": "2026-12-31T23:10:34Z",
+          "ended": "2026-12-31T23:23:22Z",
+          "seconds": 768,
+          "ended_because": "completed",
+          "messages": 55,
+          "compactions": 1,
+          "iterations": 20,
+          "server_calls": {
+            "files": {
+              "grep": 1,
+              "read": 3
+            },
+            "github": {
+              "commit_and_push": 1,
+              "update_pr": 1
+            },
+            "shell": {
+              "bash": 18
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
     },
     {
       "path": "sessions/pr-580/archive/reviewer-1.json",
