@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T08:40:13.080Z",
+  "generatedAt": "2026-12-31T08:43:27.854Z",
   "fullReadAt": "2026-12-31T08:34:04.535Z",
   "runNumber": "1195",
   "truncated": [],
@@ -127,27 +127,25 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-31T08:21:04Z",
+          "updatedAt": "2026-12-31T08:42:44Z",
           "prs": [
             {
               "number": 571,
               "title": "#564 仕事の図の計算と検査（型・状態・循環・カード・回答欄・通知の差分）",
               "url": "https://github.com/yuma-seno/hisho/pull/571",
-              "state": "OPEN",
-              "turnState": "running",
+              "state": "MERGED",
+              "turnState": "done",
               "draft": false,
-              "checks": "PENDING",
-              "labels": [
-                "atomaton/in-progress"
-              ],
-              "updatedAt": "2026-12-31T08:40:03Z",
+              "checks": "SUCCESS",
+              "labels": [],
+              "updatedAt": "2026-12-31T08:43:24Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
               },
               "commenters": [],
               "lastHumanComment": null,
-              "agent": "engineer",
+              "agent": "reviewer",
               "issues": [
                 564
               ]
