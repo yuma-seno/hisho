@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T08:02:49.516Z",
+  "generatedAt": "2026-12-31T08:05:30.901Z",
   "fullReadAt": "2026-12-31T07:33:44.195Z",
   "runNumber": "1190",
   "truncated": [],
@@ -100,14 +100,183 @@
         "login": "yuma-seno",
         "at": "2026-12-31T07:38:31Z"
       },
-      "agent": "architect",
+      "agent": "atomaton",
       "parent": null,
-      "children": [],
+      "children": [
+        {
+          "number": 570,
+          "title": "#543-7 通し確認と配布の準備",
+          "url": "https://github.com/yuma-seno/hisho/issues/570",
+          "state": "open",
+          "subtreeState": "open",
+          "labels": [
+            "atomaton/sub-issue"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T08:04:52Z",
+          "prs": []
+        },
+        {
+          "number": 569,
+          "title": "#543-6 指示文の書き換え（秘書・共通の決まり・スキル）",
+          "url": "https://github.com/yuma-seno/hisho/issues/569",
+          "state": "open",
+          "subtreeState": "open",
+          "labels": [
+            "atomaton/sub-issue"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T08:04:47Z",
+          "prs": []
+        },
+        {
+          "number": 568,
+          "title": "#543-5 「仕事」画面：試作を実データにつなぐ",
+          "url": "https://github.com/yuma-seno/hisho/issues/568",
+          "state": "open",
+          "subtreeState": "open",
+          "labels": [
+            "atomaton/sub-issue"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T08:04:43Z",
+          "prs": []
+        },
+        {
+          "number": 567,
+          "title": "#543-4 回答の受付と通知",
+          "url": "https://github.com/yuma-seno/hisho/issues/567",
+          "state": "open",
+          "subtreeState": "open",
+          "labels": [
+            "atomaton/sub-issue"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T08:04:38Z",
+          "prs": []
+        },
+        {
+          "number": 566,
+          "title": "#543-3 判断材料の写しと配信（/api/media）",
+          "url": "https://github.com/yuma-seno/hisho/issues/566",
+          "state": "open",
+          "subtreeState": "open",
+          "labels": [
+            "atomaton/sub-issue"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T08:04:33Z",
+          "prs": []
+        },
+        {
+          "number": 565,
+          "title": "#543-2 ノードの保存・移行・秘書の道具・担当の報告（todo.json version 4）",
+          "url": "https://github.com/yuma-seno/hisho/issues/565",
+          "state": "open",
+          "subtreeState": "open",
+          "labels": [
+            "atomaton/sub-issue"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T08:04:28Z",
+          "prs": []
+        },
+        {
+          "number": 564,
+          "title": "#543-1 仕事の図の計算と検査（型・状態・循環・カード・回答欄・通知の差分）を純粋な関数で作る",
+          "url": "https://github.com/yuma-seno/hisho/issues/564",
+          "state": "open",
+          "subtreeState": "open",
+          "labels": [
+            "atomaton/sub-issue"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "parent": 543,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2026-12-31T08:04:18Z",
+          "prs": []
+        }
+      ],
       "progress": {
         "done": 0,
-        "total": 0
+        "total": 7
       },
-      "updatedAt": "2026-12-31T08:02:20Z",
+      "updatedAt": "2026-12-31T08:05:09Z",
       "prs": []
     },
     {
