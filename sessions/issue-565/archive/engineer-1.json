@@ -1,0 +1,32 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #565: #543-2 ノードの保存・移行・秘書の道具・担当の報告（todo.json version 4）\n**Labels:** atomaton/sub-issue, atomaton/launched\n**Sub-issue of:** #543\n\n## 背景と依存\n\n#543 のサブIssue 1〜7 の **2** です。先に要るのは 1（計算と検査）。全体の設計は #543 の architect のコメント（「設計の全文です」で始まる）にあり、型・状態・検査は 1 の本文にもあります。すべて親のブランチに集めて1つの版で出すので、途中の状態は配布できなくて構いません。\n\n## 範囲\n\nversion 4、`node_*`、`cardPath`、`report`、`request`、画面に渡すデータ、点検、リマインド。材料の写しと配信は 3、回答の受付と通知は 4、画面は 5、指示文は 6 です。\n\n## 保存\n\nファイル名は `todo.json` のまま version 4 にし、`items` と `works` を `nodes` に替えます。旧版は新しい番号のファイルを読み取り専用で開きます（`engine/lib/core/desk.ts:182`）。\n\n## 秘書の道具（`todo_*` と `task_*` はなくす）\n\n| 道具 | 役割 |\n|---|---|\n| `node_list` | 引数なしなら、一番上のノードの集計と「あなたの番」だけ。`in`・`depth`・`state` で絞る。1回8,000字まで |\n| `node_read` | 1件の詳細、カード、回答、直接の前後。移さなかった古い記録も読める |\n| `node_edit` | `add`・`set`・`done`・`drop`・`reopen`・`reask`（同じ問いの聞き直し）をまとめて渡す。全部通るか、何も保存しないか |\n\n- 同じ呼び出しで足したノードは仮の名前（`@a`）で指せる。検査は全操作を当てた後の形に1回だけ。\n- 返り値で、新しくあなたの番になったもの、問いの準備が要るもの、始められる AI の作業を知らせる。\n- 未読のユーザーの書き込みがあれば、`chat_post` と同じく一度断って全文を返す。\n- 判断カードは JSON ファイルに書き、`cardPath` で渡す。下書きは担当も作れる。道具は中身を検査し、写しを保存する。\n\n## 担当からの報告\n\n秘書以外のエージェントに、秘書宛て専用の道具 `report` を足します。秘書宛ての `send` は断り、`report` を案内します。\n\n| `kind` | 必須の欄 |\n|---|---|\n| `done` | `evidence` |\n| `blocked` | `evidence`、`waitingFor` |\n| `decision` | `evidence`、`cardPath` |\n| `answer` | `evidence`、`body` |\n\n- 秘書に届く文は、証拠・本文・仮定の順にサーバーが組む。証拠はリンク、ファイル、出力のどれか。\n- `assumptions`（自分で置いた仮定）は全種類で必須。無ければ `[]`。\n- 問いを書けるのは `decision` だけ。\n- `plan`（段取りの案）はどの種類にも付けられる。着手前の段取りは `answer` で返す。\n- `request` には実在する `node` を必須にする。`report` の `node` は任意。\n- `done` が届いても、ノードは自動で済にしない。\n- `send` を断る影響（常駐の係、`hisho send` の使われ方）は未調査。秘書宛てに送っている箇所を洗い出すこと。\n\n## 移行\n\n1. `todo.json` の控えを作る。\n2. 済んだ TODO と作業を `done-v3.json` に書く。\n3. 開いているものを version 4 で保存する。ここで移行が確定し、途中で落ちても最初からやり直せる。\n\n- ID は変えない（過去のチャットの `t12`・`s3` がそのまま使える）。\n- 一番上のノードは PJ の値ごとに作り、PJ のないものは「未整理」に入れる。\n- 待ちの TODO は `wait`、作業は `ai`、ほかの TODO は `hand`。\n- TODO の説明は、材料の HTML として移す。\n- 作業が付いていた TODO の ID は `memo` に残す（親子にしない）。\n- 移行では通知を出さない。秘書には、整理の手順と、返事を待たせている TODO の一覧を1回届ける。利用者の `agents/secretary/agent.md` は上書きされないので、古い道具名があれば直すよう知らせに書く。\n\n## 追加の3条件（必ず満たす）\n\n1. **`version` が 2 のファイルも、必ず 4 に書き換える。** 今は、直す区分がなければ番号を書き戻しません（`desk.ts:202`、`:229`）。\n2. **形の読めない行と、`t`・`s` の最大番号を引き継ぐ。** 読めない行は今も捨てずに残しています（`desk.ts:218`）。\n3. **点検（`hisho audit`）を、保存形式の変更と同じ PR で直す。** `engine/tools/review/audit.ts:36` は version 2 と 3 以外を最も古い形とみなして変換します。知らない版なら止まるようにします。\n\n## 点検とリマインド\n\n- `audit.ts` は `todo.json` を直接読んでいる。共通の読み込みと計算に替える。\n- 点検で拾うもの：回答済みのまま閉じていない、問いの準備中のまま、始められるのに動きのない AI の葉、追いかけていない待ち、返していない書き込み、「未整理」に残ったもの、10個を超える箱。\n- `engine/lib/boot/remind-patrol.ts` の期限の確認は、開いている葉を見る。\n\n## 利用者の返事待ち（サブIssue 5 の着手まで）\n\n「変化の一覧」「次の一手」「✓ で閉じる」をなくすかは未回答です（おすすめはなくす）。現状の設計どおり進めてください。残す返事が来たら、親が追加します。\n\n## 受け入れの基準と閉じる条件\n\nv1〜v3 から移せること、各段階で落ちてもやり直せること、`report` の4種の必須欄、上の3条件をテストで確かめます。`bun test` の失敗の一覧を変更前と比べ、増えていないこと。PR が `atomaton/issue-543` にマージされ、マージ後の先頭でこれらが通れば閉じます。\n",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-565",
+        "author": "github-actions[bot]",
+        "created_at": "2026-12-31T08:04:28Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    },
+    {
+      "role": "user",
+      "content": "This run was started by the `atomaton` agent, which is waiting on your result. When you finish, report back to it: end your response with a line holding nothing but `/atomaton`, followed by what you concluded and what it should do next. Do not end with a plain comment and no such line -- the agent that started you would never be told the work is done."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "f5fb0fb89a8d9f4c14f951efb50820b13e1e5b65b0360803a77641236b2280c8",
+      "event_count": 1,
+      "agent": "engineer"
+    }
+  }
+}
