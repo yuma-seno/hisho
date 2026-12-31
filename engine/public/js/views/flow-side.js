@@ -8,9 +8,9 @@ import { mdDiv, mdHtml, userBubble } from "../md.js";
 import { linkTitle } from "../md-link-logic.js";
 import { linkRefs } from "../refs.js";
 import { S } from "../state.js";
-import { div, esc, h, hhmm, icon, toast, when } from "../util.js";
+import { div, esc, h, hhmm, toast, when } from "../util.js";
 import { formHtml, materialsHtml, readValues, sync, writeValues } from "./flow-card.js";
-import { checkBtn, counts, crossAfters, dueEl, isParent, meter, stateLabel, who } from "./flow-words.js";
+import { checkBtn, counts, crossAfters, dueEl, isParent, stateLabel, who } from "./flow-words.js";
 import { sourceOf } from "./source-logic.js";
 import { makeNonce, threadOf } from "./talk-logic.js";
 import { bindTodo, msgRow, pendingFor, quoteRef, sendTodo } from "./talk.js"; // talk の受け（chatItem・chatAck）が先に走るように、ここで読み込む
@@ -92,7 +92,7 @@ function beforeAnswer(v) {
   const label = (value) => c.options?.find((o) => o.value === value)?.label ?? value;
   const n = v.parent && v.listed ? M.sum(M.byId.get(x.id)) : null;
   return (
-    (n ? `<div class="fl-counts">${counts(n)}<span class="fl-prog">済 ${n.done}/${n.total}</span></div>${meter(n)}` : "") +
+    (n ? `<div class="fl-counts">${counts(n)}<span class="fl-prog">済 ${n.done}/${n.total}</span></div>` : "") +
     (x.hasCard && !x.card ? `<p class="fl-q-sub">読み込み中…</p>` : "") +
     sec("これまで", para(c.background)) +
     sec("困っていること", para(c.problem)) +
@@ -118,7 +118,7 @@ function sourceHtml(x) {
   const box = chat
     ? `<a class="fl-source" href="#/chat/${chat}" title="チャットで開く">${text}<small>${chat}</small></a>`
     : url
-      ? `<a class="fl-source" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${text}<small>${icon("ext")}${esc(label)}</small></a>`
+      ? `<a class="fl-source" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${text}<small>${esc(label)}</small></a>`
       : path
         ? `<a class="fl-source file-link" data-path="${esc(path)}" title="${esc(linkTitle(path))}">${text}<small>${esc(path)}</small></a>`
         : `<div class="fl-source">${text}<small>${esc(other ?? "")}</small></div>`;

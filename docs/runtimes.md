@@ -97,7 +97,7 @@ Codex・Antigravity の規約と料金について、hisho は何も言いませ
 
 ```mermaid
 flowchart TD
-  I["hisho init"] --> X{"secretary/agent.md が<br/>すでにあるか"}
+  I["hisho init"] --> X{"agents/secretary/agent.md が<br/>すでにあるか"}
   X -- ある --> K["書いてある runtime: をそのまま使う<br/>（聞かない）"]
   X -- ない --> Q{"--runtime を渡したか"}
   Q -- 渡した --> U{"その実行体は<br/>使えるか"}
@@ -111,7 +111,7 @@ flowchart TD
   T -- 付けた --> DEF{"claude-code が<br/>使えるか"}
   DEF -- 使える --> CC["claude-code を書く"]
   DEF -- 使えない --> Z
-  W --> R["secretary/agent.md の runtime:"]
+  W --> R["agents/secretary/agent.md の runtime:"]
   ONE --> R
   ASK --> R
   CC --> R
@@ -122,12 +122,12 @@ flowchart TD
 
 文章で書くと、次のとおりです。
 
-1. `secretary/agent.md` がすでにあれば、書いてある `runtime:` を使います。聞きません。
+1. `agents/secretary/agent.md` がすでにあれば、書いてある `runtime:` を使います。聞きません。
 2. `--runtime` を渡したときは、その実行体が使えれば書きます。使えなければエラーで止まります（入っていない名前を書くと秘書が動かないためです）。
 3. 渡さないときは、使える実行体の数で決まります。1 つならそれです。複数で `--no-ask` を付けていなければ、端末では番号で聞きます（空のまま Enter なら、使える先頭のものです。順は Claude Code・Antigravity・Codex）。端末でない所（パイプや CI）では聞かずに答えが空として扱われ、同じく使える先頭の実行体が書かれます。`--no-ask` を付けたときだけ、聞かずに `claude-code` が使えればそれを書きます。
 4. 1 つも使えないとき、複数あって `--no-ask` を付け、`claude-code` が使えないときは、`runtime:` を決めずに進みます。`runtime:` が無い秘書は `claude-code` で動くので、そのままでは動きません。見つからない旨の行が出るので、`--runtime` で選ぶか、`--no-ask` なしで `hisho init` を打ち直します。
 
-**後から変える**：`secretary/agent.md`（またはエージェントの `agents/<名前>/agent.md`）の先頭の `runtime:` を書き換えます。`init` は既にある `agent.md` を書き換えないので、自分で直します。Claude Code から変えるときは、ひな形の `model:`（Claude の名前）も消してください。Codex は `-m`、Antigravity は `--model` に値をそのまま渡します。`CLAUDE.md` が既にあっても、Claude Code 以外の秘書は読みません。
+**後から変える**：`agents/secretary/agent.md`（またはエージェントの `agents/<名前>/agent.md`）の先頭の `runtime:` を書き換えます。`init` は既にある `agent.md` を書き換えないので、自分で直します。Claude Code から変えるときは、ひな形の `model:`（Claude の名前）も消してください。Codex は `-m`、Antigravity は `--model` に値をそのまま渡します。`CLAUDE.md` が既にあっても、Claude Code 以外の秘書は読みません。
 
 **エージェントごとに混ぜる**：`runtime:` はエージェントごとに書けるので、秘書は Claude Code、あるエージェントは Codex、のように混ぜられます。書き方は [customize.md](customize.md) の 5 章です。
 

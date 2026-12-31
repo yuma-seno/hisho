@@ -964,7 +964,6 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
 .fl-head .fl-title { min-width: 0; }
 .fl-box.is-open .fl-top { position: relative; flex-wrap: wrap; height: 62px; box-sizing: border-box; padding: 8px 10px 10px; align-content: center; row-gap: 2px; }
 .fl-box.is-open .fl-top > .fl-counts { flex-basis: 100%; padding-left: 28px; }
-.fl-box.is-open .fl-meter { position: absolute; left: 10px; right: 10px; bottom: 3px; }
 .fl-toggle { flex: none; width: 20px; height: 20px; padding: 0; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); font: 700 14px/1 var(--font); cursor: pointer; }
 .fl-toggle:hover { border-color: var(--accent); color: var(--accent); }
 .fl-counts { display: flex; gap: 6px; flex: none; font-size: 11.5px; align-items: center; }
@@ -973,11 +972,6 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
 .fl-counts .c-ai { background: var(--fl-ai-soft); color: var(--fl-ai); }
 .fl-counts .c-wait { background: var(--warn-soft); color: var(--warn); }
 .fl-prog { margin-left: auto; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
-.m-done { background: #a9a9b3; }
-.m-ai { background: var(--fl-ai); }
-.m-you { background: var(--accent); }
-.m-wait { background: var(--sun); }
-.m-later { background: var(--line); }
 
 .fl-side { width: min(880px, 58%); flex: none; display: flex; flex-direction: column; container-type: inline-size; border-left: 1px solid var(--line); background: var(--surface); padding: 0 20px; box-sizing: border-box; font-size: 13.5px; line-height: 1.6; }
 .fl-side h2 { font-size: 16px; margin: 0; line-height: 1.4; }
@@ -1086,7 +1080,6 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
 .fl-source { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; padding: 6px 10px; border-left: 3px solid var(--line); color: var(--text-2); text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
 div.fl-source { cursor: default; }
 .fl-source small { color: var(--muted); }
-.fl-source .ic { width: 12px; height: 12px; margin-right: 4px; }
 .fl-gapnote { text-align: center; font-size: 11.5px; color: var(--muted); margin: 8px 0; }
 .fl-check { flex: none; padding: 0 8px; min-width: 28px; line-height: 20px; }
 .fl-meta .fl-check { margin-left: auto; }

@@ -50,9 +50,6 @@ export function line(M, x) {
   return x.note ?? (s === "wait" ? "返事を待っている" : "");
 }
 
-export function meter(n) {
-  return `<div class="fl-meter">${["done", "ai", "you", "wait", "later"].map((k) => (n[k] ? `<i class="m-${k}" style="flex:${n[k]}"></i>` : "")).join("")}</div>`;
-}
 export const counts = (n) =>
   [n.you ? `<b class="c-you">あなた ${n.you}</b>` : "", n.ai ? `<b class="c-ai">AI ${n.ai}</b>` : "", n.wait ? `<b class="c-wait">待ち ${n.wait}</b>` : ""].join("");
 

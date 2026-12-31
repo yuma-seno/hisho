@@ -57,6 +57,14 @@ describe("node_edit", () => {
     expect(r.text).toContain("t3");
   });
 
+  test("中身を移して空になった箱は、優先度を付けずに取りやめられる", async () => {
+    const d = setup({ nodes: [...small(), node("n1", { priority: undefined }), node("t3", { in: "n1", kind: "hand", ...QUOTE })] });
+    const r = await d.call("node_edit", edit([{ op: "set", id: "t3", in: "t1" }, { op: "drop", id: "n1" }]));
+    expect(r.isError).toBeFalsy();
+    expect(d.savedNode("n1")).toMatchObject({ dropped: true });
+    expect(d.savedNode("t3").in).toBe("t1");
+  });
+
   const bad: [string, unknown][] = [
     ["存在しない ID", { op: "set", id: "t99", title: "x" }],
     ["after の循環", { op: "set", id: "t2", after: ["t2"] }],

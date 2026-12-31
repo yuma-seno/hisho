@@ -198,7 +198,8 @@ export function checkNodes(nodes) {
     if (inside && x.kind) bad("中にノードがあるので、kind は持てません");
     if (inside > BOX_MAX) warnings.push(`${x.id}：中のノードが ${inside} 個あります（目安は ${BOX_MAX} 個まで）`);
     const human = !inside && Object.hasOwn(YOU, x.kind);
-    if (!inside && !(Number.isInteger(x.priority) && x.priority >= 0 && x.priority <= 100)) bad("priority（0〜100 の整数）がありません");
+    // 中身を移して空になった箱は葉になる。優先度を持たないまま取りやめられるようにする
+    if (!inside && !(x.dropped && x.priority === undefined) && !(Number.isInteger(x.priority) && x.priority >= 0 && x.priority <= 100)) bad("priority（0〜100 の整数）がありません");
     if (human && ![x, ...above].some((n) => filled(n.quote) || filled(n.link))) bad("人の葉には、自分か祖先に quote か link が要ります");
     if (x.card) for (const e of cardErrors(x, human)) bad(`card の ${e}`);
   }
