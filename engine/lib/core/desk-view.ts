@@ -14,12 +14,14 @@ export type DeskState = {
   answers(): Answer[];
 };
 
-// 画面に渡すノード（カードは詳細を開いたときに渡す）
-export type NodeSummary = Omit<Node, "card">;
+// 画面に渡すノード（カードは詳細を開いたときに渡す）。hasCard は、状態の計算（問いの準備中か）に要る
+export type NodeSummary = Omit<Node, "card"> & { hasCard?: true };
 
 // snapshot の返り値（画面の desk メッセージ）
 export type DeskSnapshot = {
   nodes: NodeSummary[];
+  tops: string[]; // 図と一覧に出す一番上のノード（nodes には、after の先の別の木も入る）
+  answers: { node: string; rev: number }[]; // 画面も状態を同じ計算で出す
   todoChat: Record<string, { count: number; last: string }>; // 付け先ごとの関連メッセージ数・最後の m ID
   mark: Record<string, Mark>; // 開いているノードごとの印（付いたチャットの書き込みだけで決まる）
   badDue: string[]; // 期限として読めない値（画面はこれだけで読めるかを決める。util.js）
@@ -254,27 +256,44 @@ const mNum = (id: string) => Number(/^m(\d+)$/.exec(id)?.[1] ?? 0);
 // そのノードに付いたメッセージ（古い順）。印はこの書き込みだけから決まる
 const taggedOf = (d: DeskState, id: string) => d.messages.filter((m) => m.todos.includes(id));
 
-// 画面の todoDetail メッセージ：ノード（カード込み。HTML の材料は無害化する）と、付いたメッセージ
+// 画面の todoDetail メッセージ：ノード（カード込み。HTML の材料は無害化する）と、付いたメッセージ。
+// path（外側からの題名）と parent（中にノードがある）は、snapshot にない古いノードを開くときに要る
 export function todoDetailMsg(d: DeskState, id: string) {
   const x = d.nodes.find((n) => n.id === id);
   const materials = x?.card?.materials?.map((m) => (m.type === "html" ? { ...m, html: sanitizeDesc(m.html) } : m));
   const node = x && materials ? { ...x, card: { ...x.card, materials } } : (x ?? null);
-  return { id, node, messages: taggedOf(d, id), mark: x && !x.doneAt ? markOf(taggedOf(d, id)) : null };
+  const M = x && modelOf(d);
+  const path = M ? M.ancestors(id).reverse().map((a: string) => M.byId.get(a).title) : [];
+  return { id, node, path, parent: !!M && M.kids.get(id).length > 0, messages: taggedOf(d, id), mark: x && !x.doneAt ? markOf(taggedOf(d, id)) : null };
 }
 
-// 画面に渡すノード：開いた葉があるか、済んでから日が浅いものがある一番上の中身全部と、after で指す別の木のノードと祖先
-function shownNodes(d: DeskState): NodeSummary[] {
+// 画面に渡すノード：開いた葉があるか、済んでから日が浅いものがある一番上の中身全部（tops）と、
+// after で指す別の木のノード（中の葉まで。状態が中の葉で決まるため）と祖先
+function shownNodes(d: DeskState): { tops: string[]; nodes: NodeSummary[] } {
   const M = modelOf(d);
   const cut = Date.now() - DONE_SHOW_DAYS * 86400_000;
-  const live = new Set(M.leaves.filter((x: Node) => keepDone(x.doneAt, cut)).map((x: Node) => M.rootOf(x).id));
-  const shown = new Set<string>(d.nodes.filter((x) => live.has(M.rootOf(x).id)).map((x) => x.id));
+  const tops = [...new Set<string>(M.leaves.filter((x: Node) => keepDone(x.doneAt, cut)).map((x: Node) => M.rootOf(x).id))];
+  const shown = new Set<string>(d.nodes.filter((x) => tops.includes(M.rootOf(x).id)).map((x) => x.id));
+  const subtree = (id: string): string[] => [id, ...M.kids.get(id).flatMap((k: Node) => subtree(k.id))];
   // 足したノードの after もたどる
-  for (const id of shown) for (const p of M.byId.get(id).after) for (const n of [p, ...M.ancestors(p)]) shown.add(n);
-  return d.nodes.filter((x) => shown.has(x.id)).map(({ card, ...x }) => x);
+  for (const id of shown) for (const p of M.byId.get(id).after) for (const n of [...subtree(p), ...M.ancestors(p)]) shown.add(n);
+  const nodes = d.nodes.filter((x) => shown.has(x.id)).map(({ card, ...x }): NodeSummary => (card ? { ...x, hasCard: true } : x));
+  return { tops: d.nodes.filter((x) => tops.includes(x.id)).map((x) => x.id), nodes };
+}
+
+export const CHANGES_PAGE = 50;
+
+// 変化の一覧：新しい順に一定の件数。before（前の返事の最後の記録の ID）より古いものが続き。
+// 前の版の記録のうち、秘書の作業の控え（agent）と、ユーザーの発言の写し（mirror）は出さない
+export function changesPage(all: Change[], before?: string) {
+  const list = all.filter((c) => !c.mirror && c.audience !== "agent").reverse();
+  const from = before ? list.findIndex((c) => c.id === before) + 1 : 0;
+  const items = list.slice(from, from + CHANGES_PAGE).map(({ id, ts, by, action, todo, title, summary, detail }) => ({ id, ts, by, action, todo, title, summary, detail }));
+  return { items, hasMore: from + items.length < list.length };
 }
 
 export function snapshot(d: DeskState): DeskSnapshot {
-  const nodes = shownNodes(d);
+  const { tops, nodes } = shownNodes(d);
   const todoChat: DeskSnapshot["todoChat"] = {};
   const mark: DeskSnapshot["mark"] = {};
   for (const x of nodes) {
@@ -286,5 +305,7 @@ export function snapshot(d: DeskState): DeskSnapshot {
   const readN = mNum(d.chatRead);
   const chatUnread = d.messages.filter((m) => m.by === "secretary" && !m.todos.length && mNum(m.id) > readN).length;
   const badDue = [...new Set(nodes.filter((x) => x.due !== undefined && x.due !== null && !isDue(x.due)).map((x) => String(x.due)))];
-  return { nodes, todoChat, mark, badDue, chatLast: d.messages.at(-1)?.id ?? "", chatRead: d.chatRead, chatUnread, ...(d.readOnly ? { readOnly: d.readOnly } : {}) };
+  const shownIds = new Set(nodes.map((x) => x.id));
+  const answers = d.answers().filter((a) => shownIds.has(a.node)).map(({ node, rev }) => ({ node, rev }));
+  return { nodes, tops, answers, todoChat, mark, badDue, chatLast: d.messages.at(-1)?.id ?? "", chatRead: d.chatRead, chatUnread, ...(d.readOnly ? { readOnly: d.readOnly } : {}) };
 }

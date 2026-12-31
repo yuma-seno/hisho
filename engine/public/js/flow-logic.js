@@ -35,7 +35,7 @@ export function model(nodes, answers = []) {
     if (x.doneAt) return "done";
     if (!x.kind || !prev.get(x.id).every(isDone)) return "later";
     if (x.kind === "ai" || x.kind === "wait") return x.kind;
-    if (x.kind === "decide" && !x.card) return "preparing";
+    if (x.kind === "decide" && !x.card && !x.hasCard) return "preparing";
     return answered(x) ? "answered" : "you";
   };
   const screenOf = (s) => SCREEN[s] ?? s;

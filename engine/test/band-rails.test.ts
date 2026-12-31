@@ -340,7 +340,7 @@ describe("畳んだ帯の見出し（foldedEl）", () => {
     expect(flag.className).toBe("flag folded");
     const [open, fold] = flag.kids;
     expect(open.className).toBe("f-open");
-    expect(open.attrs.href).toBe("#/todo/t1");
+    expect(open.attrs.href).toBe("#/flow/t1");
     expect(open.kids.map((s: any) => [s.className, s.textContent])).toEqual([["f-title", "請求書の確認"], ["f-id", "t1"], ["f-turn", "待ち"]]);
     expect(fold.className).toBe("f-fold");
     expect(fold.attrs["aria-expanded"]).toBe("false");

@@ -1,7 +1,7 @@
-// 設定：この端末の明るさ・Enter で送るか・TODO の詳細の幅・帯を開け閉めするキー・通知・実行体ごとの能力・サーバーとのつながり
+// 設定：この端末の明るさ・Enter で送るか・帯を開け閉めするキー・通知・実行体ごとの能力・サーバーとのつながり
 // （使用量は、PC は左の列の下、スマホはエージェントの画面の下）
 import { send } from "../conn.js";
-import { bandKey, dialogSize, enterSends, isModifierOnly, keyLabel, keyOf, setBandKey, setDialogSize, setEnterSends } from "../prefs.js";
+import { bandKey, enterSends, isModifierOnly, keyLabel, keyOf, setBandKey, setEnterSends } from "../prefs.js";
 import { pushOn, pushSupported, togglePush } from "../push.js";
 import { S } from "../state.js";
 import { btn, div, h, toast } from "../util.js";
@@ -42,7 +42,7 @@ function save(ok) {
   render(uiRef);
 }
 
-// Enter で送るか（書く欄はすべて composer.js の共通のもの。TODO の詳細・エージェントの会話も同じ）
+// Enter で送るか（書く欄はすべて composer.js の共通のもの。ノードの会話・エージェントの会話も同じ）
 function enterSection() {
   const on = enterSends();
   return h(
@@ -51,17 +51,6 @@ function enterSection() {
     h("h2", { class: "lane-h", text: "Enter で送る" }),
     div("set-row", on ? "Enter で送り、Shift+Enter で改行します。" : "Enter は改行、Ctrl+Enter（Mac は ⌘+Enter）か送るボタンで送ります。"),
     seg("Enter で送る", [[false, "オフ"], [true, "オン"]], on, (v) => save(setEnterSends(v))),
-  );
-}
-
-// TODO の詳細のダイアログの幅（ほかのダイアログは替えない。スマホは画面いっぱいのまま）
-function widthSection() {
-  return h(
-    "section",
-    { class: "set-sec" },
-    h("h2", { class: "lane-h", text: "TODO の詳細の幅" }),
-    div("set-row", "TODO の詳細のダイアログの幅です。スマホは、どちらでも画面いっぱいになります。"),
-    seg("TODO の詳細の幅", [["normal", "標準（640px）"], ["wide", "ワイド（860px）"]], dialogSize(), (v) => save(setDialogSize(v))),
   );
 }
 
@@ -106,7 +95,7 @@ function bandKeySection() {
     { class: "set-sec" },
     h("h2", { class: "lane-h", text: "帯を開け閉めするキー" }),
     now,
-    div("muted small", "チャットの TODO の帯を、まとめて開け閉めするキーです（既定 ⌥B）。入力欄に字を打っている間は効きません。"),
+    div("muted small", "チャットの帯を、まとめて開け閉めするキーです（既定 ⌥B）。入力欄に字を打っている間は効きません。"),
     h("div", { class: "set-actions" }, button),
   );
 }
@@ -174,7 +163,7 @@ export function serverSection() {
 
 export function show(route, ui) {
   uiRef = ui;
-  ui.setHead({ title: "設定", back: "#/todo" });
+  ui.setHead({ title: "設定", back: "#/flow" });
   render(ui);
 }
 // 画面を移ったら、キーの受け付けはやめる（受け付けたままにすると、ほかの画面のキーを取ってしまう）
@@ -190,7 +179,7 @@ async function render(ui) {
   const box = ui.scroll("settings");
   const page = div("page settings");
   if (window.wsTheme) page.append(themeSection());
-  page.append(enterSection(), widthSection(), bandKeySection());
+  page.append(enterSection(), bandKeySection());
   page.append(pauseSection(), autoApproveSection());
   // 通知
   const push = h("section", { class: "set-sec" }, h("h2", { class: "lane-h", text: "この端末の通知" }));

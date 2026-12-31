@@ -432,12 +432,13 @@ function deskTools(ctx: ToolContext): ToolDef[] {
         const r = desk.edit(SECRETARY, { ops: ops as EditOp[], summary: a.summary, detail: a.detail });
         const list = (title: string, items: string[]) => (items.length ? [`${title}: ${items.join(", ")}`] : []);
         const added = r.added.map((x) => `${x.ref ? `${x.ref}=` : ""}${x.id}「${x.title}」`);
+        const named = (ids: string[]) => ids.map((id) => `${id}「${desk.get(id)!.title}」`);
         return [
           ...list("足した", added),
           ...list("変えた", r.touched.map((x) => x.id).filter((id) => !r.added.some((x) => x.id === id))),
-          ...list("新しくユーザーの番になった", r.yours),
-          ...list("問いの準備が要る", r.preparing),
-          ...list("始められる AI の作業", r.startable),
+          ...list("新しくユーザーの番になった", named(r.yours)),
+          ...list("問いの準備が要る", named(r.preparing)),
+          ...list("始められる AI の作業", named(r.startable)),
           ...r.unblocked.filter((u) => u.after.length).map((u) => `${u.dropped} を取りやめた。後ろの ${u.after.join(", ")} は止まらない`),
           ...r.warnings.map((w) => `注意：${w}`),
         ].join("\n");

@@ -2,13 +2,13 @@
 // 情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と見出し（todo-tags.js）。
 // 引用：メッセージ（秘書もあなたも）の「引用」（いつも小さく出ている）を押すと、書く欄の上に元の頭が出る（× で外す）。送ると、そのメッセージの上に元の頭が小さく付く（どの問いへの答えかを示す）。
 // 書く欄は下に固定。上へ読み足す（chatRange）。送るときは nonce を付け、ack が来るまで控えを持つ（3.2）。
-// TODO の詳細（todo-dialog.js）の書く欄から送る文も、ここで控えを持ち（sendTodo）、返事（chatAck）を受ける。詳細の欄から送った文は、チャットにも出る（その TODO の札つき）。
+// 右の欄の会話（flow-side.js）の書く欄から送る文も、ここで控えを持ち（sendTodo）、返事（chatAck）を受ける。会話の欄から送った文は、チャットにも出る（その TODO の札つき）。
 import { composer } from "../composer.js";
 import { on, send } from "../conn.js";
 import { fold } from "../fold.js";
 import { mdDiv, userBubble } from "../md.js";
 import { linkRefs, oldRefs } from "../refs.js";
-import { listedTodo, pullTodo } from "../refs-logic.js";
+import { pullNode } from "../refs-logic.js";
 import { S } from "../state.js";
 import { chatSearch } from "./chat-search.js";
 import { avatar, btn, dayKey, div, dueText, h, hhmm, icon, SECRETARY, store, toast } from "../util.js";
@@ -21,7 +21,7 @@ const SETTLE = 150; // ユーザーの操作（scroll）が止まってから、
 const KEY = "chat";
 
 // 控えの置き場（sessionStorage。キーは "ws.inflight.<nonce>"）。タブごとに分かれ、同じタブの読み込み直しでは残る（localStorage だと、ほかのタブが、画像を持たない控えを見つけて消してしまう）。
-// 文・付け先の TODO（詳細の欄から送ったとき）・画像の枚数だけ置く（画像は大きく、入りきらないので、下の inflightImages に持つ）
+// 文・付け先の TODO（会話の欄から送ったとき）・画像の枚数だけ置く（画像は大きく、入りきらないので、下の inflightImages に持つ）
 const inflightStore = webStore(sessionStorage);
 try {
   inflightAdopt(webStore(localStorage), inflightStore); // 前の版が localStorage に置いた控えは、このタブへ移す（画像はもうないので、画像つきなら、最初の窓で書けたかを確かめて決まる）
@@ -114,7 +114,7 @@ function ask() {
   send({ type: "chatRange", before: null, limit: PAGE });
 }
 on("@open", () => {
-  // 控えが残っていれば、チャットを開いていなくても最初の窓を頼む（画像を失った控えを、窓で確かめて書く欄に戻すため。詳細の欄から送ったものも同じ）
+  // 控えが残っていれば、チャットを開いていなくても最初の窓を頼む（画像を失った控えを、窓で確かめて書く欄に戻すため。会話の欄から送ったものも同じ）
   if (T.asked || inflightRetry(inflightStore, inflightImages).length) ask();
   // 送ったのに ack が来なかった文は、同じ nonce で送り直す（サーバーが重複を捨てる）。画像を失ったもの（読み込み直し）は、最初の窓が届いてから決める（下の chat）
   for (const f of inflightResend(inflightStore, inflightImages)) send(chatSendMsg(f));
@@ -149,7 +149,7 @@ on("chat", (m) => {
     openUnread();
     return;
   }
-  // つないで最初の窓：画像を失った控え（読み込み直し）が、窓にあればサーバーに書けているので黙って消し、なければ書く欄（詳細の欄から送ったものは、その欄）に文を戻す
+  // つないで最初の窓：画像を失った控え（読み込み直し）が、窓にあればサーバーに書けているので黙って消し、なければ書く欄（会話の欄から送ったものは、その欄）に文を戻す
   const back = inflightSettle(inflightStore, inflightImages, Array.isArray(m.items) ? m.items : []);
   const first = !T.loaded;
   T.win = true; // 飛んだあとの最初の窓が来た（これで足りない手元より新しい飛び先は、待たない）
@@ -179,7 +179,7 @@ on("chatItem", (m) => {
 on("chatAck", (m) => {
   const back = inflightAck(inflightStore, inflightImages, m);
   if (back) {
-    // 入らなかった：書く欄に戻す。詳細の欄から送ったものは、その欄の下書きへ（その TODO がもうないときはチャットの書く欄へ）
+    // 入らなかった：書く欄に戻す。会話の欄から送ったものは、その欄の下書きへ（その TODO がもうないときはチャットの書く欄へ）
     const p = failPlan(back);
     if (p.to === "todo") restoreTodo(p.todo, back.text, back.images);
     else comp.stash(KEY, back.text, back.images, p.replyTo);
@@ -222,17 +222,17 @@ function showReply(id) {
 // 送ったメッセージの上に付ける、元の頭（押すと元のメッセージへ飛ぶ）
 export const quoteRef = (id) => h("a", { class: "quote-ref", href: `#/chat/${id}` }, h("span", { class: "q-id", text: id }), h("span", { class: "q-head", text: headOf(id) }));
 
-// ---------------- TODO の詳細の書く欄（todo-dialog.js）から使う ----------------
+// ---------------- ノードの会話の欄（flow-side.js）から使う ----------------
 
-// 詳細の欄から送る。付け先はその TODO（サーバーが、ない TODO は断る）。送れたら true
+// 会話の欄から送る。付け先はその TODO（サーバーが、ない TODO は断る）。送れたら true
 export function sendTodo(id, text, images) {
   const r = submitChat({ st: inflightStore, mem: inflightImages, readOnly: !!S.desk?.readOnly, text, todo: id, images, send });
   if (!r.ok) return toast(whyText(r.why)), false;
   return true;
 }
-// ack の来ていない、その TODO の詳細の欄からの送信（詳細の欄に「送信中…」で出す）
+// ack の来ていない、その TODO の会話の欄からの送信（会話の欄に「送信中…」で出す）
 export const pendingFor = (id) => inflightRetry(inflightStore, inflightImages).filter((f) => f.todo === id);
-// 送れなかった文を戻す先（詳細の欄が持つ。つなぐまでは、欄の下書きへ置く）
+// 送れなかった文を戻す先（会話の欄が持つ。つなぐまでは、欄の下書きへ置く）
 let restoreTodo = (id, text, images) => comp.stash(`todo.${id}`, text, images);
 export const bindTodo = ({ restore }) => (restoreTodo = restore);
 
@@ -242,8 +242,12 @@ const fromBottom = () => logEl.scrollHeight - logEl.scrollTop - logEl.clientHeig
 const nearBottom = () => fromBottom() < 140; // 「最新へ」を出すかの見方（intent は変えない）
 
 // 付いた TODO：机の一覧にあるもの → 7 日より前に済んだもの（サーバーから引く）→ ID だけ（ないもの。点線の札）
-const tagTodo = (id) => listedTodo(S.desk, id) ?? pullTodo(S.desk, oldRefs, id) ?? { id };
-const pendingChat = () => inflightRetry(inflightStore, inflightImages).filter((f) => !f.todo); // 詳細の欄から送ったものは、詳細の欄に出す
+// 札の材料。外の人を待つノードだけ区分（待ち）を付ける（色と名前は todo-tags.js）
+const tagTodo = (id) => {
+  const x = pullNode(S.desk, oldRefs, id);
+  return x ? { id: x.id, title: x.title, doneAt: x.doneAt, ...(x.kind === "wait" ? { turn: "waiting" } : {}) } : { id };
+};
+const pendingChat = () => inflightRetry(inflightStore, inflightImages).filter((f) => !f.todo); // 会話の欄から送ったものは、会話の欄に出す
 
 // ---------------- 帯の畳み ----------------
 // この端末の控え（fold.js。キーは band:<TODO の ID>、既定は開く）。同じ TODO が別の日の帯として現れても同じ控え
@@ -293,7 +297,7 @@ function openBandsAt(at) {
 }
 // まとめて開け閉めするキー（store の band.key。既定 ⌥B。e.code で見る）。字を打っている間と、詳細のダイアログが前に出ている間は効かせない
 document.addEventListener("keydown", (e) => {
-  if (!T.shown || document.body.classList.contains("dlg-open")) return;
+  if (!T.shown) return;
   if (e.target.closest?.("input, textarea, [contenteditable]")) return;
   if (!tags.bandKeyMatches(store.get("band.key", tags.DEFAULT_BAND_KEY), e)) return;
   e.preventDefault();
@@ -513,7 +517,7 @@ function markSeen() {
 const COARSE = matchMedia("(pointer: coarse)").matches;
 function markNow() {
   // 未読の最初を決めるまでは付けない（いちばん下が見えていても、まだ読んでいない）
-  if (!canMark({ shown: T.shown, deciding: !!T.unread, loaded: T.loaded, desk: !!S.desk, visible: document.visibilityState === "visible", focused: document.hasFocus() || COARSE, dialog: document.body.classList.contains("dlg-open"), height: logEl.clientHeight })) return;
+  if (!canMark({ shown: T.shown, deciding: !!T.unread, loaded: T.loaded, desk: !!S.desk, visible: document.visibilityState === "visible", focused: document.hasFocus() || COARSE, height: logEl.clientHeight })) return;
   const l = logEl.getBoundingClientRect();
   // 隠れている（畳んだ帯の中の）メッセージは見えていないので、それを飛び越えて既読を進めない（readLimit）
   const lim = readLimit(readPos(), rail?.hiddenIds ?? []);
@@ -531,7 +535,6 @@ function resume() {
 }
 document.addEventListener("visibilitychange", () => (document.visibilityState === "visible" ? (resume(), markSeen()) : clearTimeout(seenTimer)));
 window.addEventListener("focus", () => (resume(), markSeen()));
-new MutationObserver(markSeen).observe(document.body, { attributes: true, attributeFilter: ["class"] }); // 詳細のダイアログ（body.dlg-open）を閉じたら、見えているものを読んだことにする
 // 未読の最初を決める（開いたとき・決め直すとき）。あれば線を引く。線を上端へ置くのは、開いたときにいちばん下を追っていたときだけ（u.move。戻ったときは線を引くだけで、位置は動かさない）。位置の境目が読み込んだ分にまだ来ていなければ、古い方を読み足す（返事の側から、また呼ぶ）。位置（desk）か最初の窓がまだなら、届いたときに呼ばれる
 function openUnread() {
   const u = T.unread;
@@ -548,8 +551,8 @@ function openUnread() {
   apply();
 }
 
-// 吹き出し 1 件（チャットも TODO の詳細の関連メッセージも同じ形）。あなたは右、ほかは左。情報（番号・時刻・札）は吹き出しの下に小さく置く。
-// av：左の丸い印（あなたの側は出さない）。reply：引用した元の頭（あなたのメッセージの上）。from：吹き出しの中の上の枠（TODO の詳細の欄から送った、送り元の TODO。出す・省くは todo-tags.js の fromBoxOf）。meta：情報の行の中身
+// 吹き出し 1 件（チャットも 右の欄の会話も同じ形）。あなたは右、ほかは左。情報（番号・時刻・札）は吹き出しの下に小さく置く。
+// av：左の丸い印（あなたの側は出さない）。reply：引用した元の頭（あなたのメッセージの上）。from：吹き出しの中の上の枠（TODO の会話の欄から送った、送り元の TODO。出す・省くは todo-tags.js の fromBoxOf）。meta：情報の行の中身
 export function msgRow({ mine, av = null, reply = null, from = null, body, meta, cls = "", attrs = {} }) {
   return h("div", { class: `msg ${mine ? "me" : "sec"} ${cls}`.trim(), ...attrs }, mine ? null : av, h("div", { class: "msg-main" }, reply, h("div", { class: "msg-card" }, from, body), h("div", { class: "msg-meta" }, ...meta)));
 }
@@ -599,7 +602,7 @@ function pendingEl(f) {
   return msgRow({ mine: true, reply: f.replyTo ? quoteRef(f.replyTo) : null, body: userBubble(f.text, false), meta: [h("time", { text: hhmm(f.ts) }), h("span", { class: "msg-id", text: "送信中…" })], cls: "pending" });
 }
 
-// 指定の ID へ飛ぶ（外から：通知・TODO の詳細などのリンク。app.js の行き先）。読み込んだ分になければ、古い方へ読み足して探す
+// 指定の ID へ飛ぶ（外から：通知・ノードの詳細などのリンク。app.js の行き先）。読み込んだ分になければ、古い方へ読み足して探す
 export function jump(id, reach = 0) {
   gate.placed(); // リンクを押した・行き先を開いた：すぐ置く
   T.focus = id;

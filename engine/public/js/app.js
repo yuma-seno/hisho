@@ -1,27 +1,21 @@
 // ワークスペースの画面の骨組み：行き先（URL の # 以降）・左の列（PC）と下のタブ（スマホ）・見出し。
-// 行き先：#/chat・#/chat/<m の ID>（飛んだら #/chat に戻す）・#/todo・#/todo/<t の ID>・#/tasks・#/tasks/<s の ID>・#/changes・#/changes/<t の ID>（その TODO の変化だけ）・#/agents・#/agents/<名前>・#/retired/<名前>（しまったもの）・#/settings
+// 行き先：#/chat・#/chat/<m の ID>（飛んだら #/chat に戻す）・#/flow[/<ノードの ID>]・#/yours・#/changes[/<ノードの ID>]（仕事の 3 つのタブ。#/todo/<ID>・#/tasks/<ID> は前の版の行き先）・#/agents・#/agents/<名前>・#/retired/<名前>（しまったもの）・#/settings
 // 「戻る」はブラウザーの履歴のまま（画面を移るたびに # が変わるので、戻るで前の画面に戻る）
 import { connect, on, resumeEvents, revive, send } from "./conn.js";
-import { backdropCloses, basePlan, closePlan, escTarget, isBackdropTap, nextMark, shouldRender } from "./dlg-nav.js";
+import { backdropCloses, basePlan, shouldRender } from "./dlg-nav.js";
 import { syncPush } from "./push.js";
-import { applyPrefs } from "./prefs.js";
-import { RAIL_TODO_MAX, railTodoNext, railTodos, shortDue } from "./rail-logic.js";
 import { canonical, canonicalFix, chatJumpId, parse } from "./route.js";
 import { S, agentOf, agentsInOrder, cardsFor, dotOf, isOldAgent, isPinned, onState } from "./state.js";
 import { railUsageBox, usageKey } from "./usage.js";
 import { $, avatar, esc, h, icon, store, toast } from "./util.js";
 import * as agentsView from "./views/agents.js";
-import * as changesView from "./views/changes.js";
 import * as flowView from "./views/flow.js";
 import * as chatView from "./views/chat.js";
 import * as retiredView from "./views/retired.js";
 import * as settingsView from "./views/settings.js";
 import * as talkView from "./views/talk.js";
-import * as tasksView from "./views/tasks.js";
-import * as todoDialog from "./views/todo-dialog.js";
-import * as todoView from "./views/todo.js";
 
-// 左の列・下のタブに並ぶ画面（左の列では、エージェントだけ下の段にする）。TODO の中に、秘書の作業（#/tasks）と変化（#/changes）がある
+// 左の列・下のタブに並ぶ画面（左の列では、エージェントだけ下の段にする）
 const TABS = [
   ["flow", "仕事", "flow", "#/flow"],
   ["talk", "チャット", "chat", "#/chat"],
@@ -32,9 +26,6 @@ const TABS = [
 const VIEWS = {
   talk: { mod: talkView, tab: "talk" },
   flow: { mod: flowView, tab: "flow" },
-  todo: { mod: todoView, tab: "todo" },
-  changes: { mod: changesView, tab: "todo", detail: true },
-  tasks: { mod: tasksView, tab: "todo" },
   agents: { mod: agentsView, tab: "agents" },
   chat: { mod: chatView, tab: "agents", detail: true },
   retired: { mod: retiredView, tab: "agents", detail: true },
@@ -44,20 +35,14 @@ const VIEWS = {
 // ---------------- 行き先 ----------------
 
 
-let shown = parse(location.hash); // 下に出している画面の行き先（TODO の詳細は、上に重なるだけで、下の画面は変えない）
-let shownHash = ""; // 下の画面を出したときの URL
+let shown = parse(location.hash); // 出している画面の行き先
+let shownHash = ""; // 画面を出したときの URL
 let active = null; // 今の画面の受け持ち
-let prevNav = null; // 直前の描画の { dialog, mark }（詳細の履歴の印を付けるため）
 let renderedHash = null; // 最後に描いた URL の #（hashchange と popstate の二重の描き直しを避ける）
-let pendingReplace = null; // 詳細を閉じるとき、戻った先の履歴を置き換える行き先（次の描画で使う）
-
-// 詳細の行き先（TODO の #/todo/<ID>、作業の #/tasks/<ID>）か。それ以外の行き先は、下の画面そのもの。詳細を直接開いたときに下へ出す一覧と、閉じたあとの行き先は、その種類の一覧
-const dlgOf = (r) => ((r.view === "todo" || r.view === "tasks") && r.focus ? r.focus : null);
-const listOf = (r) => (r.view === "tasks" ? { view: "tasks", focus: null, hash: "#/tasks" } : { view: "todo", focus: null, hash: "#/todo" });
 
 export function go(hash, replace = false) {
   if (location.hash === hash) return render();
-  if (replace) history.replaceState(dlgOf(parse(hash)) ? history.state : null, "", hash), render(); // 詳細の印は、行き先も詳細のときだけ引き継ぐ（詳細でない件に残さない）
+  if (replace) history.replaceState(null, "", hash), render();
   else location.hash = hash;
 }
 
@@ -82,16 +67,6 @@ const ui = {
     updateTitleCount();
   },
   // 縦に流れる画面の入れ物（画面ごとに、どこまで読んだかを覚える）
-  // TODO の詳細を閉じる（×・Esc・外側）。詳細が積んだ履歴の分だけ戻る（アプリの外へは戻らない）。直接開いたものは、一覧に置き換える
-  closeDlg() {
-    const plan = closePlan(history.state?.dlg, listOf(parse(location.hash)).hash);
-    if (plan.replace) return go(plan.replace, true);
-    if (plan.thenReplace) {
-      pendingReplace = plan.thenReplace;
-      setTimeout(() => (pendingReplace = null), 2000);
-    }
-    history.go(plan.go);
-  },
   scroll(key) {
     if (scrollKey !== key || !scrollEl?.isConnected) {
       scrollEl = h("div", { class: "scroll" });
@@ -108,10 +83,10 @@ const ui = {
 // 戻るボタン：この画面の中で移ってきたなら履歴を戻る（読んでいた所に戻る）。通知などから直接開いたなら、親の画面へ移る
 let moves = 0;
 addEventListener("hashchange", () => moves++);
-$("backBtn").onclick = () => (moves > 0 ? history.back() : go($("backBtn").dataset.to || "#/todo", true));
+$("backBtn").onclick = () => (moves > 0 ? history.back() : go($("backBtn").dataset.to || "#/flow", true));
 
-// 下の画面を出す（TODO の詳細の間は、触らない）
-function showBase(r, want) {
+// 画面を出す
+function showScreen(r, want) {
   shown = r;
   shownHash = want;
   const v = VIEWS[r.view];
@@ -129,34 +104,21 @@ function render() {
   renderedHash = location.hash;
 }
 function renderNow() {
-  if (pendingReplace) (history.replaceState(null, "", pendingReplace), (pendingReplace = null));
   const r = parse(location.hash);
   const want = canonical(r);
-  const id = dlgOf(r);
-  const plan = id ? null : basePlan(r, want, { sameView: active === (VIEWS[r.view]).mod, shownHash });
-  const fix = canonicalFix(plan, want); // 行き先の書き方をそろえる（飛ぶ ID は、飛んだあと URL から外す）
-  if (fix && location.hash !== fix) history.replaceState(history.state, "", fix); // 印（詳細の履歴）を消さない
-  const mark = id ? nextMark({ cur: history.state?.dlg, prev: prevNav }) : null;
-  if (mark) history.replaceState({ dlg: mark }, "", location.hash);
-  prevNav = { dialog: !!id, mark: history.state?.dlg ?? null };
-  if (id) {
-    // 詳細は、いまの画面に重ねる。画面がまだなければ（直接開いたとき）、下に TODO の一覧を出す
-    if (!active) showBase(listOf(r), listOf(r).hash);
-    renderTabs();
-    todoDialog.open(id, ui);
-    return;
-  }
-  if (todoDialog.isOpen()) todoDialog.close();
   const v = VIEWS[r.view];
-  // 詳細を閉じて、下の画面の行き先に戻っただけなら、描き直さない（チャットの読んでいた位置を保つ）
+  const plan = basePlan(r, want, { sameView: active === v.mod, shownHash });
+  const fix = canonicalFix(plan, want); // 行き先の書き方をそろえる（飛ぶ ID は、飛んだあと URL から外す）
+  if (location.hash !== fix) history.replaceState(history.state, "", fix);
+  // 同じ行き先に戻っただけなら、描き直さない（チャットの読んでいた位置を保つ）
   if (plan.act === "keep") return renderTabs();
   if (plan.act === "jump") return (shownHash = plan.hash), v.mod.jump(r.focus); // チャットが出ているときの #/chat/<ID>：飛ぶだけ
-  showBase(r, plan.hash);
+  showScreen(r, plan.hash);
 }
 for (const type of ["hashchange", "popstate"]) addEventListener(type, () => shouldRender(type, renderedHash, location.hash) && render());
-// チャットが出ているとき、チャットの中のメッセージのリンク（#/chat/<ID>）は、ハッシュを変えずにその場で飛ぶ（履歴に同じ #/chat が重ならず、URL に古い ID が残らない）。詳細が重なっているときは、ふつうの移動
+// チャットが出ているとき、チャットの中のメッセージのリンク（#/chat/<ID>）は、ハッシュを変えずにその場で飛ぶ（履歴に同じ #/chat が重ならず、URL に古い ID が残らない）
 document.addEventListener("click", (e) => {
-  if (active !== talkView || todoDialog.isOpen() || e.defaultPrevented) return;
+  if (active !== talkView || e.defaultPrevented) return;
   const a = e.target.closest?.("a[href]");
   const id = a && chatJumpId(a.getAttribute("href"), e);
   if (!id) return;
@@ -189,7 +151,7 @@ function renderTabs() {
     return `<a href="${href}" class="tab ${tab === k ? "on" : ""}" data-tab="${k}">${icon(ic)}<span class="tab-label">${label}</span>${badge(n, cls)}</a>`;
   });
   setHtml("tabbar", links.join(""));
-  setHtml("railTabs", links.slice(0, -1).map((l, i) => (TABS[i][0] === "todo" ? railTodo(tab === "todo") : l)).join("")); // 左の列のタブは、エージェント以外（エージェントは下の段）。TODO は、無印の行を下に出す段にする
+  setHtml("railTabs", links.slice(0, -1).join("")); // 左の列のタブは、エージェント以外（エージェントは下の段）
   renderCardsPill();
   renderWork();
   renderPause();
@@ -199,15 +161,15 @@ function renderTabs() {
   updateTitleCount();
 }
 
-// ---------------- 左の列の段（PC）：TODO・エージェント ----------------
+// ---------------- 左の列の段（PC）：エージェント ----------------
 // 段はアコーディオン。見出しの行を押すとその段の画面へ行き、右端の矢印を押すと開け閉めする。
 // 開け閉めはこの端末に覚える（既定は開く）。今いる画面の段は見出しに色を付ける。行は平らな行
 const RAIL_SECS = [
   // [段, 名前, アイコン, 画面]
   ["agents", "エージェント", "agents", "#/agents"],
 ];
-const railOpen = { agents: true, todo: true, ...store.get("rail.open", {}) };
-// 段ひとつ（TODO もエージェントも同じ形。押し所・見た目・動きを揃える）。body は開いているときだけ呼ぶ
+const railOpen = { agents: true, ...store.get("rail.open", {}) };
+// 段ひとつ。body は開いているときだけ呼ぶ
 function railSec(k, label, ic, href, on, body, bd = "") {
   const open = !!railOpen[k];
   // 矢印は行のリンクの外に置く。リンクの中に入れると、開け閉めのつもりで画面へ飛ぶ
@@ -230,19 +192,6 @@ function railAgents() {
     `<a href="#/retired/${encodeURIComponent(a.name)}" class="rail-agent ret ${a.name === cur ? "on" : ""}" title="${esc(a.purpose || "")}">${avatar(a.name, a.label, "sm")}<span class="rail-agent-name">${esc(a.label)}</span></a>`;
   return live.map(row).join("") + fold("old", "古いもの", old.map(row)) + fold("retired", "しまったもの", S.retired.map(retRow));
 }
-// TODO の段に今出す件数。「ほか N 件」を押すたびに 5 件ずつ増える（この画面を開いている間だけ覚える。全件出たら「ほか」は消える）
-let railTodoShown = RAIL_TODO_MAX;
-// TODO：無印の行（待ちは出さない）。並びは TODO の画面と同じ。期限の色も同じ。詳細が開いている TODO の行には色を付ける
-function railTodo(onTab) {
-  const { rows, more } = railTodos(S.desk?.todos, railTodoShown);
-  const cur = dlgOf(parse(location.hash));
-  const row = (t) => {
-    const due = shortDue(t.due);
-    return `<a href="#/todo/${encodeURIComponent(t.id)}" class="rail-row ${t.id === cur ? "on" : ""}" title="${esc(t.title)}"><span class="rail-pre">${esc(t.id)}</span><span class="rail-title">${esc(t.title)}</span>${due ? `<span class="rail-due ${todoView.dueClass(t.due)}">${due}</span>` : ""}</a>`;
-  };
-  const body = () => rows.map(row).join("") + (more ? `<button type="button" class="rail-more">ほか ${more} 件</button>` : "");
-  return railSec("todo", "TODO", "todo", "#/todo", onTab, body);
-}
 const RAIL_BODY = { agents: railAgents };
 function renderRailSecs(tab) {
   const html = RAIL_SECS.map(([k, label, ic, href]) => {
@@ -252,11 +201,6 @@ function renderRailSecs(tab) {
   setHtml("railSecs", html);
 }
 const toggleRail = (e) => {
-  if (e.target.closest(".rail-more")) {
-    // 「ほか N 件」：画面へ飛ばず、その場で 5 件ずつ増やす（全件出たら、この行は消える）
-    railTodoShown = railTodoNext(railTodoShown, railTodos(S.desk?.todos).total);
-    return renderTabs();
-  }
   const b = e.target.closest(".rail-chev-btn");
   if (!b) return;
   railOpen[b.dataset.sec] = !railOpen[b.dataset.sec];
@@ -264,7 +208,6 @@ const toggleRail = (e) => {
   renderTabs();
 };
 $("railSecs").addEventListener("click", toggleRail);
-$("railTabs").addEventListener("click", toggleRail);
 // 左の列の「古いもの」（48 時間動いていないエージェント）・「しまったもの」の開け閉め。この画面を開いている間だけ覚える
 const railFoldOpen = new Set();
 $("railSecs").addEventListener("toggle", (e) => e.target.classList?.contains("rail-old") && (e.target.open ? railFoldOpen.add(e.target.dataset.k) : railFoldOpen.delete(e.target.dataset.k)), true);
@@ -414,14 +357,13 @@ onState((what) => {
   }
   renderTabs();
   active?.refresh?.(what, shown, ui);
-  todoDialog.refresh(what);
 });
 
 // 通知を押したとき、開いている画面をその行き先へ移す（Service Worker から届く）
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
   navigator.serviceWorker.addEventListener("message", (e) => {
-    if (e.data?.type === "open" && typeof e.data.url === "string") go(new URL(e.data.url, location.href).hash || "#/todo");
+    if (e.data?.type === "open" && typeof e.data.url === "string") go(new URL(e.data.url, location.href).hash || "#/flow");
   });
 }
 
@@ -429,14 +371,12 @@ on("toast", (m) => toast(m.text));
 on("@open", () => syncPush().catch(() => {}));
 
 // 相対時刻（「5分前」など）を古くしない
-setInterval(() => (renderTabs(), active?.refresh?.("tick", shown, ui), todoDialog.refresh("tick")), 60_000);
+setInterval(() => (renderTabs(), active?.refresh?.("tick", shown, ui)), 60_000);
 
-// Esc：いちばん上にあるものだけ閉じる（画像・図の拡大や検索は native の dialog が自分で閉じる）
+// Esc：出ているメニューを閉じる（画像・図の拡大や検索は native の dialog が自分で閉じる。開いていれば、そちらが先）
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || e.isComposing || e.keyCode === 229) return; // 変換中の Esc（変換をやめる）では閉じない
-  const t = escTarget({ modal: !!document.querySelector("dialog[open]"), menu: !!document.querySelector(".menu:not([hidden])"), dlg: todoDialog.isOpen() });
-  if (t === "menu") for (const m of document.querySelectorAll(".menu:not([hidden])")) m.hidden = true;
-  else if (t === "dlg") ui.closeDlg();
+  if (!document.querySelector("dialog[open]")) for (const m of document.querySelectorAll(".menu:not([hidden])")) m.hidden = true;
 });
 // ⌘+, （Ctrl+,）で設定の画面を開く。入力欄に字を打っている間は効かせない
 document.addEventListener("keydown", (e) => {
@@ -445,20 +385,12 @@ document.addEventListener("keydown", (e) => {
   e.preventDefault();
   if (location.hash !== "#/settings") go("#/settings");
 });
-// native の dialog（会話の検索・チャットの検索・日時・使用量・ファイル）も、外側（背景）の押下で閉じる（詳細と同じ決まり）
+// native の dialog（会話の検索・チャットの検索・日時・使用量・ファイル）も、外側（背景）の押下で閉じる
 for (const d of document.querySelectorAll("dialog")) backdropCloses(d);
-// 詳細の外側（背景）を押したら閉じる。押した所と離した所の両方が背景のときだけ
-let dlgDown = null;
-$("todoDlg").addEventListener("pointerdown", (e) => (dlgDown = e.target));
-$("todoDlg").addEventListener("click", (e) => {
-  if (isBackdropTap(dlgDown, e.target, $("todoDlg"))) ui.closeDlg();
-  dlgDown = null;
-});
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".menu-wrap")) for (const m of document.querySelectorAll(".menu:not([hidden])")) m.hidden = true;
 });
 
-applyPrefs(); // この端末の設定（TODO の詳細の幅）を効かせる
 renderConn();
 render();
 connect();

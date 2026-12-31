@@ -564,7 +564,7 @@ export const BUBBLE_IMG_MAX_H = 160;
 
 // 吹き出しの本文を使い回すかの印。本文が同じなら同じ印。ID（t・k・m・s）らしいものを含む本文は、リンクになるかが机（TODO・作業・最後のメッセージ）で変わるので、机の印も入れる
 export const hasRefText = (text) => /[tkms][0-9]+/.test(String(text ?? ""));
-export const refSig = (desk) => (desk ? [desk.chatLast, (desk.works ?? []).map((w) => w.id).join(","), (desk.todos ?? []).map((t) => t.id).join(",")].join("|") : "");
+export const refSig = (desk) => (desk ? [desk.chatLast, (desk.nodes ?? []).map((x) => x.id).join(",")].join("|") : "");
 export const bodyKey = (m, text, desk) => [m.id, text, desk ? 1 : 0, hasRefText(text) ? refSig(desk) : ""].join(String.fromCharCode(1));
 
 // ---------------- 既読 ----------------
@@ -593,8 +593,8 @@ export function readLimit(readId, hiddenIds) {
   }, Infinity);
 }
 
-// 読んだことにしてよいか。決め直し中（deciding）・最初の窓や机がまだ（loaded・desk）・前に出ていない（visible）・フォーカスがない（focused。PC の窓を出したまま別の窓を使っている間）・詳細のダイアログが開いている（dialog）・log に高さがない（height）間は付けない
-export const canMark = ({ shown, deciding, loaded, desk, visible, focused, dialog, height }) => !!(shown && !deciding && loaded && desk && visible && focused && !dialog && height > 0);
+// 読んだことにしてよいか。決め直し中（deciding）・最初の窓や机がまだ（loaded・desk）・前に出ていない（visible）・フォーカスがない（focused。PC の窓を出したまま別の窓を使っている間）・log に高さがない（height）間は付けない
+export const canMark = ({ shown, deciding, loaded, desk, visible, focused, height }) => !!(shown && !deciding && loaded && desk && visible && focused && height > 0);
 
 // 戻った・フォーカスが戻った・つながりが切れた：未読の最初を決め直す状態（最新の窓が届くまで待つ：wait）。
 // 開いた直後の「そこへ置く」（prev.move）は引き継ぐが、戻ったときは線を引き直すだけでスクロールは動かさない。

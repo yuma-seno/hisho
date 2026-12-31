@@ -1,5 +1,6 @@
 // ユーザーが画面でした操作（チャットに書く、TODO を済んだにする、ほかのエージェントに直接送る、業務の札）の決まり。
 // 何を机に書き、秘書にどんな知らせを出すか。画面（web）は、ここを呼ぶだけ。置き場所・会話・時計は引数で受け取る
+import { model } from "../../public/js/flow-logic.js";
 import { chatNotice } from "../core/chat-notice.ts";
 import type { Desk } from "../core/desk.ts";
 import type { Message } from "../core/desk-types.ts";
@@ -49,8 +50,15 @@ export function userActions(env: UserActionEnv) {
     doneTodo(id: string) {
       const x = desk.get(id);
       if (!x || x.doneAt) return;
+      // 秘書が次を決めるのに要る事実は、閉じる前の状態から取る
+      const M = model(desk.nodes, desk.answers());
+      const state = M.state(M.byId.get(id));
+      const facts = [
+        ...(state === "you" && (x.kind !== "hand" || x.card) ? ["問いには答えないまま閉じた"] : []),
+        ...(state === "ai" && x.kind === "ai" ? [`担当${x.who ? `（${x.who}）` : ""}が作業中の扱いだった。動いていれば止める`] : []),
+      ];
       desk.edit("user", { ops: [{ op: "done", id }], summary: "済んだ：あなたが済んだにした", detail: "画面の ✓ で、あなたが済んだにした。" });
-      env.notify(secretary, `ユーザーが ${id}「${x.title}」を済んだにした（知らせるだけ。済んだへの移動はサーバーが済ませた。続きの仕事があれば動く）`);
+      env.notify(secretary, `ユーザーが ${id}「${x.title}」を済んだにした（知らせるだけ。済んだへの移動はサーバーが済ませた。続きの仕事があれば動く）${facts.map((f) => `\n${f}。`).join("")}`);
     },
     // 優先度を画面の札から選んだ
     setPriority(id: string, priority: unknown) {
@@ -62,8 +70,9 @@ export function userActions(env: UserActionEnv) {
     reopenTodo(id: string) {
       const x = desk.get(id);
       if (!x?.doneAt) return;
+      const closed = x.dropped ? "取りやめ" : "済んだ";
       desk.edit("user", { ops: [{ op: "reopen", id }], summary: "未完了に戻した：あなたが未完了に戻した", detail: "画面で、あなたが済んだものを未完了に戻した。" });
-      env.notify(secretary, `ユーザーが ${id}「${x.title}」を未完了に戻した（知らせるだけ。戻す処理はサーバーが済ませた。続きの仕事があれば動く）`);
+      env.notify(secretary, `ユーザーが ${id}「${x.title}」を未完了に戻した（知らせるだけ。戻す処理はサーバーが済ませた。前の「${closed}」は取り消し。続きの仕事があれば動く）`);
     },
     // ユーザーがエージェントに直接送った。ほかのエージェントに送ったものは、秘書にも知らせる（知らせるだけ）
     sendTo(key: string, text: string) {

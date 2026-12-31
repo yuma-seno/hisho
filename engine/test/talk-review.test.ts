@@ -208,20 +208,20 @@ describe("最初の窓で手元を置き換えた（replaced）：画面はい�
 });
 
 describe("吹き出しの本文を使い回す印（bodyKey・refSig）", () => {
-  const desk = (todos: string[], works: string[], chatLast = "m10") => ({ chatLast, todos: todos.map((id) => ({ id })), works: works.map((id) => ({ id })) });
-  test("ID らしいものを含む本文は、机の TODO・作業・最後のメッセージが変わると別の印。含まない本文は変わらない", () => {
-    const a = desk(["t1"], ["s1"]);
-    const b = desk(["t1", "t2"], ["s1"]);
-    const c = desk(["t1"], ["s1"], "m11");
+  const desk = (ids: string[], chatLast = "m10") => ({ chatLast, nodes: ids.map((id) => ({ id })) });
+  test("ID らしいものを含む本文は、机のノード・最後のメッセージが変わると別の印。含まない本文は変わらない", () => {
+    const a = desk(["t1", "s1"]);
+    const b = desk(["t1", "s1", "t2"]);
+    const c = desk(["t1", "s1"], "m11");
     const msg = { id: "m5" };
     expect(bodyKey(msg, "t2 を見て", a)).not.toBe(bodyKey(msg, "t2 を見て", b));
     expect(bodyKey(msg, "m11 の話", a)).not.toBe(bodyKey(msg, "m11 の話", c));
-    expect(bodyKey(msg, "s3 は？", a)).not.toBe(bodyKey(msg, "s3 は？", desk(["t1"], [])));
+    expect(bodyKey(msg, "s3 は？", a)).not.toBe(bodyKey(msg, "s3 は？", desk(["t1"])));
     expect(bodyKey(msg, "ただの文", a)).toBe(bodyKey(msg, "ただの文", b));
     expect(bodyKey(msg, "ただの文", a)).toBe(bodyKey(msg, "ただの文", c));
   });
   test("ID・本文・机の有無が違えば別の印。同じなら同じ印", () => {
-    const a = desk(["t1"], []);
+    const a = desk(["t1"]);
     expect(bodyKey({ id: "m5" }, "x", a)).toBe(bodyKey({ id: "m5" }, "x", a));
     expect(bodyKey({ id: "m5" }, "x", a)).not.toBe(bodyKey({ id: "m6" }, "x", a));
     expect(bodyKey({ id: "m5" }, "x", a)).not.toBe(bodyKey({ id: "m5" }, "y", a));
@@ -232,8 +232,8 @@ describe("吹き出しの本文を使い回す印（bodyKey・refSig）", () => 
     expect(hasRefText("何もなし")).toBe(false);
     expect(hasRefText(null)).toBe(false);
     expect(refSig(null)).toBe("");
-    expect(refSig({})).toBe("||");
-    expect(refSig(desk(["t1", "t2"], ["s1"], "m9"))).toBe("m9|s1|t1,t2");
+    expect(refSig({})).toBe("|");
+    expect(refSig(desk(["t1", "t2"], "m9"))).toBe("m9|t1,t2");
   });
 });
 
@@ -457,9 +457,9 @@ describe("変化の画面の行き先と並べ方（route.js・changes-logic.js�
   });
 });
 
-describe("TODO の詳細の、元のメッセージと外のリンク（todo-dialog-logic.js）", () => {
+describe("ノードの詳細の、元のメッセージと外のリンク（source-logic.js）", () => {
   test("sourceOf：元の言葉の箱は Teams の URL が最初の 1 本。本文の GitHub の Issue・PR だけが札になり、アンカー違い・太字の URL・文字が URL の link も 1 本にまとまる", async () => {
-    const { sourceOf } = await import("../public/js/views/todo-dialog-logic.js");
+    const { sourceOf } = await import("../public/js/views/source-logic.js");
     const teams = "https://teams.microsoft.com/l/message/19:abc/123?x=1";
     const body = `[投稿](${teams}) と https://github.com/o/r/pull/5#issuecomment-9 と https://github.com/O/r/pull/5 と **https://github.com/o/r/issues/6** と https://example.com/a`;
     const s = sourceOf({ quote: " 元 ", link: teams, body });
@@ -475,7 +475,7 @@ describe("TODO の詳細の、元のメッセージと外のリンク（todo-dia
     expect(sourceOf({ body: six }).links).toHaveLength(4);
   });
   test("githubRef・sourceLabel：GitHub の Issue・PR だけが番号つき。Teams は「Teams」、ほかはホスト名だけ", async () => {
-    const { githubRef, sourceLabel } = await import("../public/js/views/todo-dialog-logic.js");
+    const { githubRef, sourceLabel } = await import("../public/js/views/source-logic.js");
     expect(githubRef("https://gitlab.example/o/r/pull/3")).toBeNull();
     expect(githubRef("https://github.com/Acme/Web/issues/7#issuecomment-1")).toEqual({ key: "acme/web#7", label: "Web #7" });
     expect(sourceLabel("https://gitlab.example/o/r/pull/3")).toBe("gitlab.example");
@@ -484,7 +484,7 @@ describe("TODO の詳細の、元のメッセージと外のリンク（todo-dia
     expect(sourceLabel("not a url")).toBe("not a url");
   });
   test("sourceOf：元の場所の形（m・パス・それ以外・空）で、押す先が決まる", async () => {
-    const { sourceOf } = await import("../public/js/views/todo-dialog-logic.js");
+    const { sourceOf } = await import("../public/js/views/source-logic.js");
     expect(sourceOf({ link: "m12" })).toMatchObject({ chat: "m12", url: null, path: null, other: null });
     expect(sourceOf({ link: "#/chat/m7" }).chat).toBe("m7");
     expect(sourceOf({ link: "secretary/work/notes.md" })).toMatchObject({ chat: null, url: null, path: "secretary/work/notes.md", other: null });

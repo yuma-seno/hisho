@@ -272,7 +272,7 @@ export class Desk {
     this.nodeSeq = r.added.reduce((max, x) => Math.max(max, numOf(x.id, "n")), this.nodeSeq);
     for (const x of r.touched) {
       const was = this.get(x.id);
-      const action = !was ? "add" : x.doneAt && !was.doneAt ? "done" : !x.doneAt && was.doneAt ? "reopen" : "update";
+      const action = !was ? "add" : x.doneAt && !was.doneAt ? (x.dropped ? "drop" : "done") : !x.doneAt && was.doneAt ? "reopen" : "update";
       this.store.appendChange({ id: rid("c"), ts: now(), by, action, todo: x.id, title: x.title, summary: a.summary, detail: a.detail });
     }
     this.saveNodes(r.nodes);
@@ -444,6 +444,10 @@ export class Desk {
     const old = this.oldRecord(id);
     if (!old) throw new Error(noTodo(id));
     return view.oldRead(old, this.store.loadChanges(id), part);
+  }
+  // 画面の変化の一覧（node で絞る）
+  changesPage(node?: string, before?: string) {
+    return view.changesPage(this.store.loadChanges(node), before);
   }
   todoDetailMsg(id: string) {
     return view.todoDetailMsg(this, id);

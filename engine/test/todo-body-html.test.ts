@@ -163,7 +163,7 @@ describe("画面に渡す TODO の説明（snapshot・todoDetail）", () => {
   });
 });
 
-describe("画面の部品と色（style.css・changes.js）", () => {
+describe("画面の部品と色（style.css）", () => {
   // 説明の HTML の規則（コメントの見出しから、最後の .desc-fig の規則まで）
   const from = CSS.indexOf("/* 説明の HTML（.desc。");
   const DESC_CSS = CSS.slice(from, CSS.indexOf(".desc .desc-fig .desc-strong", from));
@@ -207,30 +207,12 @@ describe("画面の部品と色（style.css・changes.js）", () => {
     }
   });
 
-  test("変化の一覧は、本文の前 → 後を出さない（要約と詳細だけ）。外した描き手も残さない", () => {
-    const js = src("js/views/changes.js");
-    expect(js).not.toContain("bodyDiff");
-    expect(js).not.toContain("penBody");
-    expect(js).toContain('d.field !== "body"'); // 本文の差は行にしない
-    expect(src("js/redpen.js")).not.toContain("penBody");
-    expect(CSS).not.toContain(".diff-body");
-  });
-
   test("説明の中の画像とリンクは、一覧の 1 行には出さない（絵のパスと、リンクのラベルの文字だけを残す）", () => {
     const d = descView('<p>本文</p><img src="secretary/図.png" alt="図"><a class="desc-link" href="https://github.com/yuma-seno/hisho/issues/161">依頼</a>');
     expect(d.bodyHtml).toBe(
       '<p>本文</p><img src="secretary/図.png" alt="図" /><a class="desc-link" href="https://github.com/yuma-seno/hisho/issues/161">依頼</a>',
     );
     expect(d.body).toBe("本文 依頼");
-  });
-
-  test("TODO の詳細は、サニタイズ済みの HTML をそのまま置く（Markdown に通さない）。画像とリンクは文と同じ書き換えを通す", () => {
-    const js = src("js/views/todo-dialog.js");
-    expect(js).toContain("t.bodyHtml");
-    expect(js).toContain('linkRefs(mdHtml(t.bodyHtml, "dlg-body desc"))');
-    expect(js, "HTML を Markdown に通すと、タグが文字になる").not.toContain("mdDiv(t.bodyHtml");
-    expect(js).toContain('linkRefs(mdDiv(t.body, "dlg-body"))'); // タグのない古い本文は Markdown のまま
-    expect(js).toContain('import { mdDiv, mdHtml, userBubble } from "../md.js";');
   });
 
   const cards = (file: string) => [...readFileSync(new URL(`../../base/${file}`, import.meta.url), "utf8").replaceAll("\r\n", "\n").matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]!));
