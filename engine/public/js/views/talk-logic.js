@@ -208,6 +208,9 @@ export function sendWithBackup(st, mem, nonce, f, doSend) {
 // chatSend の電文（送る・送り直すのどちらも、ここで組む）。todo は、詳細の欄から送るときの付け先（TODO の ID）。replyTo は、引用したメッセージの ID（付け先は、サーバーが元のメッセージから写す）
 export const chatSendMsg = ({ nonce, text, images, todo, replyTo }) => ({ type: "chatSend", nonce, text, images, ...(todo ? { todo } : {}), ...(replyTo ? { replyTo } : {}) });
 
+// 回答欄を送る電文。id はノード、rev は答えた問いの版。仕事の画面がこれで組む
+export const answerSendMsg = ({ nonce, id, rev, values }) => ({ type: "answerSend", nonce, id, rev, values });
+
 // 送る（画面の doSend の中身）。読み取り専用なら送らない。
 // send(msg) は、つながっていて送れたら true。返り値の why：""＝送った、"readonly"＝読み取り専用、"backup"＝控えが残せず送っていない、"offline"＝つながっていない。
 // 送っていないときは、呼び出し側が書く欄を消さない

@@ -27,6 +27,7 @@ export const TO_SERVER = {
   usageDetail: { fields: {} },
   // k113 チャット
   chatSend: { fields: { nonce: "string", text: "string", images: "any", todo: "string?", replyTo: "string?" } },
+  answerSend: { fields: { nonce: "string", id: "string", rev: "int", values: "any" } }, // 回答欄を送る。返事は chatAck
   chatRange: { fields: { before: "any", limit: "any" } },
   chatSearch: { fields: { seq: "int", q: "string?", from: "string?", to: "string?" } }, // チャットの検索（言葉・日時の範囲）。答えは seq を添えて返る
   todoOpen: { fields: { id: "string" } },
