@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T12:13:42.212Z",
+  "generatedAt": "2026-12-31T12:19:40.393Z",
   "fullReadAt": "2026-12-31T11:34:16.891Z",
-  "runNumber": "1227",
+  "runNumber": "1228",
   "truncated": [],
   "issues": [
     {
@@ -63,11 +63,13 @@
               "title": "#543-6 指示文を仕事の図と問いのカードに合わせて書き換える",
               "url": "https://github.com/yuma-seno/hisho/pull/575",
               "state": "OPEN",
-              "turnState": "open",
+              "turnState": "running",
               "draft": false,
-              "checks": "NONE",
-              "labels": [],
-              "updatedAt": "2026-12-31T12:13:15Z",
+              "checks": "SUCCESS",
+              "labels": [
+                "atomaton/in-progress"
+              ],
+              "updatedAt": "2026-12-31T12:19:36Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -3092,204 +3094,6 @@
       },
       "updatedAt": "2026-12-17T22:00:55Z",
       "prs": []
-    },
-    {
-      "number": 383,
-      "title": "ユーザーの書き込みの再配信・未読ガードの不具合と、書き込みを割り込みにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/383",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-17T12:19:25Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [
-        {
-          "number": 392,
-          "title": "C: ユーザーの書き込みで忙しい会話を割り込む（ACP session/cancel）",
-          "url": "https://github.com/yuma-seno/hisho/issues/392",
-          "state": "done",
-          "subtreeState": "done",
-          "labels": [
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "parent": 383,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T12:12:11Z",
-          "prs": [
-            {
-              "number": 397,
-              "title": "ユーザーの書き込みで忙しい会話を割り込む（ACP session/cancel）",
-              "url": "https://github.com/yuma-seno/hisho/pull/397",
-              "state": "MERGED",
-              "turnState": "done",
-              "draft": false,
-              "checks": "SUCCESS",
-              "labels": [],
-              "updatedAt": "2026-12-17T12:10:52Z",
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "lastHumanComment": null,
-              "agent": "reviewer",
-              "issues": [
-                392
-              ]
-            }
-          ]
-        },
-        {
-          "number": 390,
-          "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
-          "url": "https://github.com/yuma-seno/hisho/issues/390",
-          "state": "done",
-          "subtreeState": "done",
-          "labels": [
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "parent": 383,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T12:01:08Z",
-          "prs": [
-            {
-              "number": 395,
-              "title": "A: 断りの配送に taken を立てて再配信を止め、未読ガードを 1 件 1 回にする",
-              "url": "https://github.com/yuma-seno/hisho/pull/395",
-              "state": "MERGED",
-              "turnState": "done",
-              "draft": false,
-              "checks": "SUCCESS",
-              "labels": [],
-              "updatedAt": "2026-12-17T11:59:41Z",
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "lastHumanComment": null,
-              "agent": "reviewer",
-              "issues": [
-                390
-              ]
-            }
-          ]
-        },
-        {
-          "number": 391,
-          "title": "B: 「中断」でターン中の書き込みが失われる不具合を直す",
-          "url": "https://github.com/yuma-seno/hisho/issues/391",
-          "state": "done",
-          "subtreeState": "done",
-          "labels": [
-            "atomaton/sub-issue",
-            "atomaton/launched"
-          ],
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "parent": 383,
-          "children": [],
-          "progress": {
-            "done": 0,
-            "total": 0
-          },
-          "updatedAt": "2026-12-17T11:53:45Z",
-          "prs": [
-            {
-              "number": 393,
-              "title": "「中断」でターン中の書き込みが失われる不具合を直す",
-              "url": "https://github.com/yuma-seno/hisho/pull/393",
-              "state": "MERGED",
-              "turnState": "done",
-              "draft": false,
-              "checks": "SUCCESS",
-              "labels": [],
-              "updatedAt": "2026-12-17T11:52:06Z",
-              "author": {
-                "login": "github-actions",
-                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-              },
-              "commenters": [],
-              "lastHumanComment": null,
-              "agent": "reviewer",
-              "issues": [
-                391
-              ]
-            }
-          ]
-        }
-      ],
-      "progress": {
-        "done": 3,
-        "total": 3
-      },
-      "updatedAt": "2026-12-17T12:19:40Z",
-      "prs": [
-        {
-          "number": 398,
-          "title": "ユーザーの書き込みの再配信・未読ガードの不具合を直し、書き込みを割り込みにする (#383)",
-          "url": "https://github.com/yuma-seno/hisho/pull/398",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-17T12:18:23Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            383
-          ]
-        }
-      ]
     },
     {
       "number": 75,
