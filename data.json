@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T08:54:17.199Z",
+  "generatedAt": "2026-12-31T09:01:40.852Z",
   "fullReadAt": "2026-12-31T08:34:04.535Z",
   "runNumber": "1198",
   "truncated": [],
@@ -120,14 +120,36 @@
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "engineer",
           "parent": 543,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-31T08:54:14Z",
-          "prs": []
+          "updatedAt": "2026-12-31T09:01:18Z",
+          "prs": [
+            {
+              "number": 572,
+              "title": "#543-2 ノードの保存・移行・秘書の道具・担当の報告（todo.json version 4）",
+              "url": "https://github.com/yuma-seno/hisho/pull/572",
+              "state": "OPEN",
+              "turnState": "open",
+              "draft": false,
+              "checks": "NONE",
+              "labels": [],
+              "updatedAt": "2026-12-31T09:01:16Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "lastHumanComment": null,
+              "issues": [
+                565
+              ]
+            }
+          ]
         },
         {
           "number": 568,
@@ -3569,36 +3591,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 368,
-      "title": "Restore the local changes v0.45.2 overwrote",
-      "url": "https://github.com/yuma-seno/hisho/issues/368",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [
-        {
-          "login": "yuma-seno",
-          "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-17T09:00:49Z"
-      },
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-17T09:00:50Z",
-      "prs": []
     },
     {
       "number": 75,
