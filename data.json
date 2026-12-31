@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T12:45:08.726Z",
+  "generatedAt": "2026-12-31T12:47:13.208Z",
   "fullReadAt": "2026-12-31T12:35:47.309Z",
   "runNumber": "1233",
   "truncated": [],
@@ -56,20 +56,18 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2026-12-31T12:13:18Z",
+          "updatedAt": "2026-12-31T12:46:35Z",
           "prs": [
             {
               "number": 575,
               "title": "#543-6 指示文を仕事の図と問いのカードに合わせて書き換える",
               "url": "https://github.com/yuma-seno/hisho/pull/575",
-              "state": "OPEN",
-              "turnState": "running",
+              "state": "MERGED",
+              "turnState": "done",
               "draft": false,
               "checks": "SUCCESS",
-              "labels": [
-                "atomaton/in-progress"
-              ],
-              "updatedAt": "2026-12-31T12:44:57Z",
+              "labels": [],
+              "updatedAt": "2026-12-31T12:47:09Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
