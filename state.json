@@ -4968,7 +4968,10 @@
       "parentNumber": 543
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2026-12-31T15:00:20Z"
+      },
       "number": 568,
       "title": "#543-5 「仕事」画面：試作を実データにつなぐ",
       "labels": [
