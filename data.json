@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2026-12-31T07:50:13.081Z",
+  "generatedAt": "2026-12-31T07:52:25.530Z",
   "fullReadAt": "2026-12-31T07:33:44.195Z",
-  "runNumber": "1187",
+  "runNumber": "1188",
   "truncated": [],
   "issues": [
     {
@@ -107,7 +107,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-31T07:49:51Z",
+      "updatedAt": "2026-12-31T07:51:56Z",
       "prs": []
     },
     {
