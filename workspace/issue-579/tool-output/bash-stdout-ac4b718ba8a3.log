@@ -1,0 +1,40 @@
+614:[atomaton-workspace] sharing issue #543's workspace
+617:##[group]Run bun run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/reconcile-github-session.ts" --events "${RUNNER_TEMP}/atomaton-run/events.json" --agent-name "engineer" \
+618:bun run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/reconcile-github-session.ts" --events "${RUNNER_TEMP}/atomaton-run/events.json" --agent-name "engineer" \
+1537:2026-12-31T22:22:12.989788Z  INFO atoma::infra::mcp: [MCP:github:stderr] [atomaton-github] this process is now unreadable to its peers
+1538:2026-12-31T22:22:12.989807Z  INFO atoma::infra::mcp: [MCP:github:stderr] [atomaton-github] also removed 4 PATH entries this process cannot inspect
+1539:2026-12-31T22:22:12.989813Z  INFO atoma::infra::mcp: [MCP:github:stderr] [atomaton-github] Starting for yuma-seno/hisho
+1555:2026-12-31T22:22:13.228665Z  INFO atoma::infra::mcp: [MCP:atomaton_env:stderr] [atomaton-github] this process is now unreadable to its peers
+1556:2026-12-31T22:22:13.228674Z  INFO atoma::infra::mcp: [MCP:atomaton_env:stderr] [atomaton-github] also removed 4 PATH entries this process cannot inspect
+1570:2026-12-31T22:26:12.918593Z  INFO atoma::infra::mcp: [MCP:github:stderr] [atomaton-github] Concluding issue #570
+1573:2026-12-31T22:26:20.200783Z  INFO atoma::infra::mcp: [MCP:github:stderr] #570 carries no agent's dispatch record, so #543 is not woken for its completion
+1574:2026-12-31T22:26:20.200873Z  INFO atoma::infra::mcp: [MCP:github:stderr] #570 was not started by an agent, so the parent issue is not woken for its completion: a run a person started by hand is theirs, not the parent issue's. Nothing to do.
+1587:2026-12-31T22:22:12.989788Z  INFO atoma::infra::mcp: [MCP:github:stderr] [atomaton-github] this process is now unreadable to its peers
+1588:2026-12-31T22:22:12.989807Z  INFO atoma::infra::mcp: [MCP:github:stderr] [atomaton-github] also removed 4 PATH entries this process cannot inspect
+1589:2026-12-31T22:22:12.989813Z  INFO atoma::infra::mcp: [MCP:github:stderr] [atomaton-github] Starting for yuma-seno/hisho
+1605:2026-12-31T22:22:13.228665Z  INFO atoma::infra::mcp: [MCP:atomaton_env:stderr] [atomaton-github] this process is now unreadable to its peers
+1606:2026-12-31T22:22:13.228674Z  INFO atoma::infra::mcp: [MCP:atomaton_env:stderr] [atomaton-github] also removed 4 PATH entries this process cannot inspect
+1619:2026-12-31T22:26:12.918593Z  INFO atoma::infra::mcp: [MCP:github:stderr] [atomaton-github] Concluding issue #570
+1622:2026-12-31T22:26:20.200783Z  INFO atoma::infra::mcp: [MCP:github:stderr] #570 carries no agent's dispatch record, so #543 is not woken for its completion
+1623:2026-12-31T22:26:20.200873Z  INFO atoma::infra::mcp: [MCP:github:stderr] #570 was not started by an agent, so the parent issue is not woken for its completion: a run a person started by hand is theirs, not the parent issue's. Nothing to do.
+  ATOMATON_GH_CALLS_FILE: /home/runner/work/_temp/gh-calls.jsonl
+  ATOMATON_GH_ETAG_DIR: /home/runner/work/_temp/gh-etag
+  GH_TOKEN: ***
+##[endgroup]
+[rate-limit] start core.limit=5000 core.used=237 core.remaining=4763 core.reset=2026-12-31T22:34:54.000Z graphql.limit=5000 graphql.used=90 graphql.remaining=4910 graphql.reset=2026-12-31T23:03:38.000Z
+[gh-calls] total=1 api rate_limit=1
+##[group]Run bun run "./.github/atomaton-runtime/scripts/patrol-turns.ts" --repo "${REPO}"
+bun run "./.github/atomaton-runtime/scripts/patrol-turns.ts" --repo "${REPO}"
+shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+env:
+  ATOMATON_GH_CALLS_FILE: /home/runner/work/_temp/gh-calls.jsonl
+  ATOMATON_GH_ETAG_DIR: /home/runner/work/_temp/gh-etag
+  GH_TOKEN: ***
+  REPO: yuma-seno/hisho
+##[endgroup]
+##[warning].github/atomaton/config.yaml: `chain.after_runs_without_change` in config.yaml is a setting Atomaton no longer reads. The line can be deleted.
+#568 carries no agent's dispatch record, so #543 is not woken for its completion
+[patrol-turns] #543: the request #8256320240 waits on children and there are none, so a person was told
+[patrol-turns] 3 open node(s): 2 left alone, 0 waiting on their children, 0 re-dispatched, 1 escalated, 0 refused, 0 cancelled.
+[gh-calls] total=65 not-modified=26 api repos/:repo/issues/:n/comments=24 api graphql=15 api repos/:repo/issues/:n=8 api repos/:repo/actions/runs/:n=4 api repos/:repo/issues=4 run list=4 api rate_limit=1 api repos/:repo/collaborators/yuma-seno/permission=1 api repos/:repo/issues/:n/labels=1 api repo
+##[group]Run bun run "./.github/atomaton-runtime/scripts/patrol-runner-health.ts" --repo "${REPO}"
