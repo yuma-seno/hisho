@@ -1,0 +1,56 @@
+## atomaton/issue-543...origin/atomaton/issue-543
+agents-logic.js
+agents.js
+changes-logic.js
+chat-search-logic.js
+chat-search.js
+chat.js
+flow-card.js
+flow-changes.js
+flow-side.js
+flow-words.js
+flow.js
+retired.js
+settings.js
+source-logic.js
+talk-logic.js
+talk.js
+todo-tags.js
+turns.js
+engine/public/js/app.js:2:// 行き先：#/chat・#/chat/<m の ID>（飛んだら #/chat に戻す）・#/flow[/<ノードの ID>]・#/yours・#/changes[/<ノードの ID>]（仕事の 3 つのタブ。#/todo/<ID>・#/tasks/<ID> は前の版の行き先）・#/agents・#/agents/<名前>・#/retired/<名前>（しまったもの）・#/settings
+engine/public/js/app.js:214:// 左の列の幅（PC）。右端の境目をドラッグか左右の矢印キーで変え（240〜480px）、ダブルクリックで既定（288px）に戻す。この端末に覚える
+engine/public/js/composer.js:150:    // 行き先を変える（今の書きかけを控え、その行き先の書きかけを戻す）
+engine/public/js/composer.js:164:    // 送れなかった文（と引用）を、その行き先の書きかけに戻す（今の書きかけがあれば、後ろに足す。今の引用は上書きしない）
+engine/public/js/protocol.js:34:  changesOpen: { fields: { node: "string?", before: "string?" } }, // 変化の一覧（node で絞る。before より古いもの）
+engine/public/js/protocol.js:36:  todoDone: { fields: { id: "string" } },
+engine/public/js/protocol.js:37:  todoReopen: { fields: { id: "string" } },
+engine/public/js/path.js:25:// 「パスをコピー」に入れる形：`C:/…` は Windows の `\` 区切りに戻す
+engine/public/js/views/talk.js:38:const inflightImages = new Map(); // nonce → 送った画像（このページの中だけ。再読み込みすると、画像つきの控えは、最初の窓で書けたかを確かめて、書けていなければ書く欄に戻す）
+engine/public/js/views/talk.js:117:  // 控えが残っていれば、チャットを開いていなくても最初の窓を頼む（画像を失った控えを、窓で確かめて書く欄に戻すため。会話の欄から送ったものも同じ）
+engine/public/js/views/talk.js:152:  // つないで最初の窓：画像を失った控え（読み込み直し）が、窓にあればサーバーに書けているので黙って消し、なければ書く欄（会話の欄から送ったものは、その欄）に文を戻す
+engine/public/js/views/talk.js:156:  keep(r); // 手元と混ぜる（上へ読み進めた分を捨てない）。戻す（引用の頭を出す）のは、窓を入れたあと
+engine/public/js/views/talk.js:157:  if (r.replaced) intend({ type: "latest" }); // 手元と窓がつながらず置き換えた（読んでいた位置の先がなくなった）：いちばん下へ戻す
+engine/public/js/views/talk.js:182:    // 入らなかった：書く欄に戻す。会話の欄から送ったものは、その欄の下書きへ（その TODO がもうないときはチャットの書く欄へ）
+engine/public/js/views/talk.js:235:// 送れなかった文を戻す先（会話の欄が持つ。つなぐまでは、欄の下書きへ置く）
+engine/public/js/views/talk.js:279:// 隠すメッセージの分だけ中身が縮むので、描き直す前に目印（pickAnchor）を取り、描いたあとに同じ所へ戻す。
+engine/public/js/views/chat.js:457:// 送った文が会話に入っていれば控えを消す。入っていなければ書きかけに戻す（最新の所を取り直したときだけ確かめる）
+engine/public/js/views/chat.js:644:  // しまわれた相手に送った文は、その相手の書きかけに戻す（戻ってきたら、そのまま送り直せる）
+engine/public/js/views/chat.js:645:  store.del(draftKey(m.agent)); // 文は下で戻す（二重に戻さない）
+engine/public/js/views/flow.js:393:  const sent = reopen ? send({ type: "todoReopen", id }) : send({ type: "todoDone", id });
+engine/public/js/views/flow.js:397:  toast(`済んだにしました：${title}`, { label: "戻す", run: () => check(id, true) });
+engine/public/js/views/flow-words.js:62:// ✓（済んだにする）と「戻す」。中にノードがある親には出さない（呼ぶ側が出し分ける）
+engine/public/js/views/flow-words.js:64:  `<button type="button" class="btn sm fl-check" data-check="${esc(x.id)}" data-reopen="${x.doneAt ? 1 : ""}"${readOnly ? " disabled" : ""} title="${x.doneAt ? "済んでいない状態に戻す" : "済んだにする"}">${x.doneAt ? "戻す" : "✓"}</button>`;
+engine/public/js/views/talk-logic.js:164:// 返事（chatAck）：入れたなら控えを消す。error なら控えを消して、書く欄に戻すもの（{text, todo, images, error}）を返す。知らない nonce は何もしない
+engine/public/js/views/talk-logic.js:172:// 控えの一覧。古い順。画像つきなのに mem に画像がない（ページを読み込み直した）ものは lost：画像を失っているので、送り直さず、窓で確かめてから書く欄へ戻す（inflightSettle）。
+engine/public/js/views/talk-logic.js:189:// 窓になく画像を失ったもの（lost）は、書けていないと決めて控えを消し、書く欄に戻すもの（{text, todo}）として返す。窓になく画像があるものは、そのまま（送り直す）
+engine/public/js/views/talk-logic.js:335:// 目印のメッセージが今ある位置（top）を、目印を取ったときの位置（off）に戻すための scrollTop の足し引き
+engine/public/js/views/talk-logic.js:361:// 混ぜたあとの hasMore は、先頭が窓の側なら窓の hasMore、手元の側なら手元の hasMore（localHasMore）。置き換えたときは replaced（読んでいた位置の先がなくなるので、画面はいちばん下へ戻す）
+engine/public/js/views/talk-logic.js:460:  // 引用の元がなくて断られたものは、引用を外して戻す（そのまま戻すと、同じ失敗を繰り返す）
+engine/public/js/md.js:172:  $("fileCopy").hidden = true; // パスのない中身に「パスをコピー」は意味がない（ファイルを開き直したら戻す）
+engine/public/js/md.js:292:  $("fileCopy").hidden = false; // 図（openSvg）で隠したのを戻す
+engine/public/js/dlg-nav.js:25:// チャットの `#/chat/<ID>` は、飛ぶための一度きりの印：飛んだら URL は `#/chat` に戻す（古い ID が残ると、読み直すたびにそのメッセージへ飛ぶ）。
+engine/public/js/refs-logic.js:85:// relink(root) は、その所をもう一度リンクにする（まだ待つ番号があれば、begin〜find〜end が root を答え待ちに戻す）。isLive(root) が false の所（画面から外れた）は、やり直さずに捨てる
+engine/lib/web/ws.ts:156:    case "todoDone": {
+engine/lib/web/ws.ts:160:    case "todoReopen": {
+4a731ce23f393c4efbe02eeb69e2baa2a60b9d69	refs/heads/main
+1

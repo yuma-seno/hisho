@@ -1,0 +1,44 @@
+release.yml
+114:deploy:
+120-  on_merge:
+121-    - name: tag
+122-      branches: [main]
+123-      commands: ["bun dev/release/release.ts tag"]
+129-
+136-  on_tag:
+137-    - name: release
+138-      tags: ["v*"]
+139-      branches: [main]
+--
+160:merge:
+161-  policy: auto                # auto = an agent may merge; manual = an agent never merges
+162-  governed_paths:             # changes here are a person's to merge
+163-    - ".github/**"
+164-  gates: []                   # conditional escalations, each with its reason
+165-
+166-
+docs/dev/README.md:11:- `dev/`：作り手用のスクリプト（`release/`・`e2e/`・`mutate/`）。
+docs/dev/README.md:24:- [release.md](release.md)：版を上げて Release を出す。
+docs/dev/design.md:3:秘書 1 人と、秘書が増やすエージェントが、それぞれ 1 本の会話を持って動く。動かすのはエンジン `hisho`（Bun で書いた TypeScript。GitHub の Release から 1 行で入れる。npm には出さない）で、会話は Agent SDK（`@anthropic-ai/claude-agent-sdk`）の `query()` で Claude Code を 1 エージェント 1 プロセスで動かす。ユーザーは PWA の画面から、秘書とのチャットと仕事の図、各エージェントの会話を見る。
+docs/dev/design.md:30:└─ data\                   エンジンの記録：config.json・push.json・server.log・server.pid・supervisor.pid・template-base\・release.json（新しい版の確かめの控え）・tray\ など
+docs/dev/design.md:52:### 配り方：hisho は GitHub の Release、道具は tools/
+docs/dev/design.md:56:- **hisho**：GitHub の Release の資産で配る（`hisho.tar.gz`＝入れた後に使うものだけを固めたもの（一覧は `dev/release/pack.ts` の 1 か所）・入れ役 `install.ps1`・`install.sh`。ビルドはしない。npm には出さない）。根の `package.json` が 1 つで、`engine\`・`tools\`・`base\`・`install\` を載せる。版は `package.json` の `version` だけで、作り手が PR で上げると、Atomaton の deploy（`.github/atomaton/config.yaml`）がタグ `v<版>` と Release を作る（作り手の手順は `docs/dev/release.md`）。利用者の手元では、入れ役が `hisho.tar.gz` を落とし、`bun.lock` の版の bun を取って（sha512 を確かめる）、`install\setup.ts` で版のフォルダを作る（下の「版の写し・更新・戻し」）。node・npm・git は要らない。入口 `~/.local/bin/hisho`（Windows は `hisho.cmd` も）は、`<家>\current\bin\bun(.exe)` で `<家>\current\install\hisho.cjs` を動かし、それが `engine\main.ts` を動かす。exe は作らない。Claude Code は抱えず、利用者の `claude` を使う（`driver.ts` はいつも `findClaude()`。環境変数 `HISHO_CLAUDE` があればその場所の `claude.exe`・`cli.js`、なければ PATH の `claude`。SDK 同梱の exe には落ちない。依存は `--omit=optional --ignore-scripts` で入れるので、SDK が抱える exe は入らない）。見つからなければ、`preflight` が配達の前で止め、届け物は捨てずに持つ（`Sess.blocked`。見つかったら `reopenBlocked` が起こす）。[異常]（`alerts` の `claude:missing`）を、起動時と毎分の見回りで上げ下げする（`lib/adapters/claude-code/startup-check.ts` の `watchClaude`。入れ方は `claude-path.ts` の HINT）。あわせて起動時に `claude --version` を 1 回だけ確かめ、SDK の組（SDK の `package.json` の `claudeCodeVersion`）より古ければ知らせる（止めない）。道具（`gh-watch`）の bin は、版の写しの `bin\bun(.exe)` があればそれ、なければ PATH の `bun`（リポジトリから動かすとき）で動く。
+docs/dev/design.md:74:- **版と Release**（`install\release.cjs`。node の標準だけで書き、入れる側・`hisho update`・エンジンの確かめが同じものを使う）：版を決めるのは `engineVersion(dir)`（`package.json` の `version`。`数字.数字.数字` でなければ投げる）だけ。比べるのは `compareVersion`・`isNewer`（悪い版は名前でなく版で見る）。リポジトリの名前は `package.json` の `repository` から引き、Release の資産の URL（`releases/latest/download/<名前>`・`releases/download/v<版>/<名前>`）もここで作る。
+docs/dev/design.md:75:- **出し方**（`.github/atomaton/config.yaml` の `deploy`・コマンドは `dev/release/release.ts`）：2 段。1 段目 `on_merge`（main へのマージ）の `tag` が、`package.json` の版の形（数字.数字.数字）と、最新の Release より小さくないかを見て、タグ `v<版>` を打つ（あれば何もしない）。GITHUB_TOKEN で打ったタグは次の workflow を起こさないので、Atomaton の deploy が、自分の run が打ったタグを見つけて `atomaton-deploy.yml` を `trigger=tag` で動かし直す。2 段目 `on_tag`（`v*`・main の中にあるタグだけ）の `release` が、`hisho.tar.gz` を固め（`dev/release/pack.ts`）、展開して入れ役と同じ引数で `bun install`・`bun build` が通ることを確かめ、`install.ps1`・`install.sh` と一緒に `v<版>` の Release を作る（本文は `--generate-notes`＝前の版からの PR の題名。同じ版が出ていれば何もしない・下書きが残っていれば止める）。bun の版は `package.json` の `dependencies.bun`。`hisho.tar.gz` に入れるのは、`package.json`・`bun.lock`・`LICENSE`・`install/`・`engine/`（試験・`bunfig.toml`・試験の偽物を除く）・`base/`・`tools/`（道具は、利用者が選んで入れるものとして実行時に読まれる）。`.github`・`docs`・`dev`・`README.md` は入れない。資産の名前・tar.gz が `hisho/` の 1 段の下であること・`install/setup.ts` の位置は、古い `hisho update` が新しい Release を読む約束なので変えない。
+docs/dev/design.md:81:- **知らせる**（`lib/boot/release-watch.ts`。`wiring.ts` が 30 秒ごとに呼び、中で前の確かめから 24 時間たったかを見る。版の写しから動いているときだけ）：`GET https://api.github.com/repos/<repository>/releases` で、下書き・プレリリース・`v数字.数字.数字` でないタグを除いた新しい Release を読む。今の版（`current` の `.complete` の版）より新しく、悪い版でもない一番新しい版があれば、秘書に 1 回だけ知らせる（同じ版は二度知らせない）。知らせには、今の版から新しい版までの Release の本文を「外の文章」として囲んで入れ（3,000 字まで）、終わりにいつも Release の一覧の URL を付ける（main へ直接入れた変更は本文に出ないため）。秘書は言い換えて、版を上げる（更新する）かをユーザーに聞き、「はい」なら `hisho update --to <知らせた版>` を打つ（聞かずに更新しない）。何もしない：Release が 1 つも無い・リポジトリが 404（公開前）。繋がらない・回数の制限は、翌日また確かめ、最後に成功してから 7 日たったら秘書に 1 回だけ知らせる。控えは `<ワークスペース>\data\release.json`（`{checkedAt, okAt, notified, warned}`）。
+docs/dev/design.md:86:- **更新・戻し**（`hisho update`。`install\update.cjs`）：`hisho update` は最新の `hisho.tar.gz` を落として展開し、`setup.ts --only-newer` を動かす（新しくなければ「最新」で終わる）。`hisho update --to <版>`（`数字.数字.数字`、または `-<16 進 8 字>` を付けた名前）は、手元に名前の完全一致で揃った版があれば、落とさずに `current` を向け直して悪い版の控えを外すだけ（向け直す前に `update.lock` を取る。入れ役・`hisho update` と同時に向け直さない）。無ければ `v<版>` の Release を落として、古くても入れる。`--source <.tar.gz>` は公開前に手元で試す口。新しい版がデータの形を変えたあと（机の読み替え `desk-migrate` など）は、前の版で読めないことがある。入口ごと動かないときは、入れ役を `HISHO_SOURCE` で前の版の Release に向けて動かし直す（`docs/usage.md` の「古い版に戻す」）。
+docs/dev/release.md:1:# 版を上げて Release を出す
+docs/dev/release.md:3:- 版の上げ方：根の `package.json` の `version` を、ふつうの PR の中で上げてマージします。版はこれだけで決まり、上がるだけです。main にマージされると、Atomaton の deploy（`.github/atomaton/config.yaml`）が、まずタグ `v<版>` を打ち、そのタグで Release を作ります（2 段。タグは手で打ちません）。出した版は直さず消さず、直すときは次の版で出します。
+docs/dev/release.md:4:- Release の本文は、前の版からマージした PR の題名です。使う人に分かる言い方で題名を書きます。PR を通さず main に直接入れた変更は、本文に載りません。
+docs/dev/release.md:5:- ワークフローが途中で落ちて、下書きの Release やタグが残ったら、その下書きとタグを消して、Actions から再実行します。
+docs/dev/release.md:6:- 古い版の `hisho update` が新しい Release を読むので、資産の名前（`hisho.tar.gz`・`install.ps1`・`install.sh`）と `install/setup.ts` の場所・引数は変えません（足すのはよい。決まりは `setup.ts` の頭）。
+34:  onSend: (text, images) => {
+35:    const ok = sendTodo(id, text, images);
+40:bindTodo({ restore: (node, text, images) => comp.stash(`node.${node}`, text, images) });
+86:const para = (text) => (text ? `<p>${esc(text)}</p>` : "");
+117:  const text = quote ? `<span>${esc(quote)}</span>` : "";
+119:    ? `<a class="fl-source" href="#/chat/${chat}" title="チャットで開く">${text}<small>${chat}</small></a>`
+121:      ? `<a class="fl-source" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${text}<small>${esc(label)}</small></a>`
+123:        ? `<a class="fl-source file-link" data-path="${esc(path)}" title="${esc(linkTitle(path))}">${text}<small>${esc(path)}</small></a>`
+124:        : `<div class="fl-source">${text}<small>${esc(other ?? "")}</small></div>`;
+152:    `<button type="button" class="icon-btn fl-x" data-act="close" title="閉じる" aria-label="閉じる">×</button><div class="fl-crumb">${path.map(esc).join(" › ")}</div><h2>${esc(x.title)}</h2>` +
