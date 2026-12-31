@@ -4,14 +4,13 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { DESC_CLASSES, descView, isDescHtml, plainDesc, sanitizeDesc } from "../lib/core/desc-html.ts";
 import { snapshot, todoDetailMsg, type DeskState } from "../lib/core/desk-view.ts";
-import type { Todo } from "../lib/core/desk-types.ts";
 
 const CSS = readFileSync(new URL("../public/style.css", import.meta.url), "utf8");
 const src = (p: string) => readFileSync(new URL(`../public/${p}`, import.meta.url), "utf8");
 
-const todo = (id: string, o: Record<string, unknown> = {}): Todo =>
-  ({ id, turn: "you", title: id, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", ...o }) as Todo;
-const desk = (todos: Todo[]): DeskState => ({ todos, broken: [], changes: [], tickets: new Map(), works: [], messages: [] });
+// ノード 1 件（保存の形）。説明は card.materials の html（画面に渡すときだけ無害化する）
+const node = (id: string, o: Record<string, unknown> = {}) => ({ id, title: id, after: [] as string[], kind: "hand", priority: 50, askRev: 1, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", ...o });
+const desk = (nodes: unknown[]): DeskState => ({ nodes, broken: [], tickets: new Map(), messages: [], chatRead: "", answers: () => [] }) as unknown as DeskState;
 
 describe("説明の HTML のサニタイズ（サーバー）", () => {
   test("script・style は中身ごと落とす（タグだけ落とすと、書いていない文が画面に出る）", () => {
@@ -146,20 +145,20 @@ describe("説明の HTML のサニタイズ（サーバー）", () => {
 describe("画面に渡す TODO の説明（snapshot・todoDetail）", () => {
   const body = '<p>なぜ：<span class="desc-note">期限が近い</span></p><div class="desc-flow"><span class="desc-step">設計</span></div>';
 
-  test("snapshot は、サニタイズした bodyHtml と 1 行の body を渡す。保存した body は変えない", () => {
-    const d = desk([todo("t1", { body })]);
-    const t = snapshot(d).todos[0];
-    expect(t.bodyHtml).toContain('<div class="desc-flow">');
-    expect(t.body).toBe("なぜ：期限が近い 設計");
-    expect(d.todos[0].body).toBe(body);
+  test("snapshot の一覧にはカードも説明も渡さない（説明は todoDetail で渡す）。保存した説明は変えない", () => {
+    const d = desk([node("n1", { card: { materials: [{ type: "html", html: body }] } })]);
+    const s = snapshot(d).nodes[0];
+    expect(s).not.toHaveProperty("card");
+    expect(d.nodes[0].card.materials[0]).toEqual({ type: "html", html: body });
   });
 
-  test("todoDetail も同じ形で渡す（タグのない本文は body だけ）", () => {
-    const d = desk([todo("t1", { body }), todo("t2", { body: "**Markdown** のまま" })]);
-    const one = (id: string) => todoDetailMsg(d, id, (x) => (x === id ? { kind: "todo", todo: d.todos.find((t) => t.id === id)! } : null), () => undefined);
-    expect(one("t1").todo).toMatchObject({ bodyHtml: expect.stringContaining("<p>") });
-    expect(one("t2").todo).toEqual(expect.objectContaining({ body: "**Markdown** のまま" }));
-    expect(one("t2").todo).not.toHaveProperty("bodyHtml");
+  test("todoDetail は、HTML の材料をサニタイズして渡す（保存したものは変えない）。HTML 以外の材料はそのまま", () => {
+    const d = desk([node("n1", { card: { materials: [{ type: "html", html: body }] } }), node("n2", { card: { materials: [{ type: "quote", text: "**Markdown** のまま" }] } })]);
+    const one = (id: string) => todoDetailMsg(d, id).node as any;
+    expect(one("n1").card.materials[0]).toEqual({ type: "html", html: sanitizeDesc(body) });
+    expect(one("n1").card.materials[0].html).toContain('<div class="desc-flow">');
+    expect(d.nodes[0].card.materials[0]).toEqual({ type: "html", html: body });
+    expect(one("n2").card.materials[0]).toEqual({ type: "quote", text: "**Markdown** のまま" });
   });
 });
 

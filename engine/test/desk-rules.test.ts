@@ -3,55 +3,17 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { snapshot, type DeskState } from "../lib/core/desk-view.ts";
-import type { Change, Todo } from "../lib/core/desk-types.ts";
 import { dueText, isDue, setBadDue } from "../public/js/util.js";
 
-// 無印（turn なし）がふつう。待ちは turn: "waiting"
-const todo = (id: string, o: Record<string, unknown> = {}): Todo =>
-  ({ id, title: id, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", ...o }) as Todo;
-const desk = (todos: Todo[], changes: Change[] = []): DeskState => ({ todos, broken: [], changes, tickets: new Map(), works: [], messages: [] });
-const change = (diff: Change["diff"]): Change => ({ id: "c1", ts: "2026-01-02T00:00:00Z", by: "secretary", action: "update", todo: "t1", title: "t1", summary: "", detail: "", diff });
+// ノード 1 件（保存の形）。開いている人の葉が既定
+const node = (id: string, o: Record<string, unknown> = {}) => ({ id, title: id, after: [] as string[], kind: "hand", priority: 50, askRev: 1, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", ...o });
+const desk = (nodes: unknown[], messages: unknown[] = [], chatRead = ""): DeskState => ({ nodes, broken: [], tickets: new Map(), messages, chatRead, answers: () => [] }) as unknown as DeskState;
+type Msg = DeskState["messages"][number];
+const msg = (id: string, by: "user" | "secretary", todos: string[], ts = "2026-01-02T00:00:00Z") => ({ id, ts, by, text: id, todos }) as unknown as Msg;
 
 describe("snapshot が画面に渡す規則", () => {
-  test("済んでいない TODO は優先度の高い順 → 期限の近い順 → 更新の新しい順に並べ、済んだものは後ろに今の順のまま", () => {
-    const s = snapshot(
-      desk([
-        todo("t1", { doneAt: new Date().toISOString() }),
-        todo("t2", { priority: 10 }),
-        todo("t3", { priority: 50 }),
-        todo("t4", { due: "2026-12-01" }),
-        todo("t5", { due: "2026-11-01" }),
-        todo("t6", { priority: "高い" }), // おかしい値は優先度なしと同じ扱い
-        todo("t7", { doneAt: new Date().toISOString() }),
-      ]),
-    );
-    expect(s.todos.map((t) => t.id)).toEqual(["t3", "t2", "t5", "t4", "t6", "t1", "t7"]);
-  });
-
-  test("TODO ごとに、区分・優先度・重さ・PJ が読めるかを付ける", () => {
-    const [good, bad] = snapshot(desk([todo("t1", { priority: 0, weight: "heavy" }), todo("t2", { turn: "now", priority: 101, weight: "huge", pj: 5 })])).todos; // turn: now は前の段の名前で、今の区分ではない
-    expect(good.ok).toEqual({ turn: true, priority: true, weight: true, pj: true });
-    expect(bad.ok).toEqual({ turn: false, priority: false, weight: false, pj: false });
-    expect(snapshot(desk([todo("t1", { priority: 1.5 })])).todos[0].ok).toMatchObject({ priority: false });
-    expect(snapshot(desk([todo("t1")])).todos[0].ok).toMatchObject({ priority: true, weight: true, pj: true }); // 無いのは読める（作業と同じ）
-    expect(snapshot(desk([todo("t1", { pj: "経費精算" })])).todos[0].ok).toMatchObject({ pj: true });
-    expect(snapshot(desk([todo("t1", { pj: "あ".repeat(21) })])).todos[0].ok).toMatchObject({ pj: false });
-  });
-
-  test("区分の並び・名前（前の区分・前の段の名前も）", () => {
-    const s = snapshot(desk([]));
-    expect(s.turns).toEqual([["waiting", "待ち"]]); // 無印は値を持たない（画面の並びは turns.js）
-    expect(s.turnNames).toMatchObject({ waiting: "待ち", you: "あなたの番（前の区分）", working: "秘書が対応中（前の区分）", now: "今すぐ（前の段）", soon: "近いうちに（前の段）" });
-  });
-
-  test("区分をまたいでも、優先度の順に並べて渡す（画面が区分ごとに分ける）", () => {
-    const s = snapshot(desk([todo("t1", { priority: 90 }), todo("t2", { turn: "waiting", priority: 80 }), todo("t3", { priority: 1 }), todo("t4", { priority: 5 })]));
-    expect(s.todos.map((t) => t.id)).toEqual(["t1", "t2", "t4", "t3"]);
-  });
-
   test("印は、開いている TODO に、付いた書き込みだけで付く（既読は見ない）。済んだものには付けない", () => {
-    const d = desk([todo("t1"), todo("t2"), todo("t3"), todo("t4", { doneAt: "2026-01-03T00:00:00Z" })]);
-    const msg = (id: string, by: "user" | "secretary", todos: string[], ts = "2026-01-02T00:00:00Z") => ({ id, ts, by, text: id, todos }) as DeskState["messages"][number];
+    const d = desk([node("t1"), node("t2"), node("t3"), node("t4", { doneAt: "2026-01-03T00:00:00Z" })]);
     d.messages = [msg("m1", "secretary", ["t1"]), msg("m2", "user", ["t2"]), msg("m3", "secretary", ["t3"]), msg("m4", "user", ["t3"]), msg("m5", "user", ["t4"]), msg("m6", "user", [])];
     d.chatRead = "m6"; // 既読の位置は印に効かない
     const s = snapshot(d);
@@ -63,7 +25,6 @@ describe("snapshot が画面に渡す規則", () => {
 
   test("チャットの未読は、既読の位置より新しい、TODO に付いていない秘書の書き込みの数", () => {
     const d = desk([]);
-    const msg = (id: string, by: "user" | "secretary", todos: string[]) => ({ id, ts: "2026-01-02T00:00:00Z", by, text: id, todos }) as DeskState["messages"][number];
     d.messages = [msg("m1", "secretary", []), msg("m2", "secretary", ["t1"]), msg("m3", "user", []), msg("m4", "secretary", []), msg("m5", "secretary", [])];
     d.chatRead = "m2";
     expect(snapshot(d).chatUnread).toBe(2); // m2（TODO 付き）・m3（ユーザー自身）は数えない
@@ -73,14 +34,9 @@ describe("snapshot が画面に渡す規則", () => {
     expect(snapshot(d).chatUnread).toBe(3);
   });
 
-  test("期限として読めない値（無い日・型違い・空）は badDue に、TODO と変化の記録のどちらの分も入る。読める値・無い値は入れない", () => {
-    const s = snapshot(
-      desk(
-        [todo("t1", { due: "2026-02-30" }), todo("t2", { due: "2026-12-04" }), todo("t3"), todo("t4", { due: 5 }), todo("t5", { due: "" })],
-        [change([{ field: "due", before: "来週", after: "2026-12-04" }, { field: "due", before: "2026-12-04", after: "" }, { field: "title", before: "ふつう", after: "x" }])],
-      ),
-    );
-    expect(s.badDue.sort()).toEqual(["", "2026-02-30", "5", "来週"].sort());
+  test("期限として読めない値（無い日・型違い・空）は badDue に入る。読める値・無い値は入れない", () => {
+    const s = snapshot(desk([node("t1", { due: "2026-02-30" }), node("t2", { due: "2026-12-04" }), node("t3"), node("t4", { due: 5 }), node("t5", { due: "" })]));
+    expect(s.badDue.sort()).toEqual(["", "2026-02-30", "5"].sort());
   });
 });
 
@@ -116,14 +72,6 @@ describe("区分・印の名前は画面と同じ", () => {
     expect(js.MARK_LABELS).toEqual(MARK_LABEL);
     // 画面の並びは turn を持たない ""（あなたのTODO）を含む（サーバーの todo_list と同じ順）
     expect(js.TURNS).toEqual(["", ...TURNS]);
-  });
-  test("前の名前で書かれた記録も読める：文は書き換えず、区分の値は今の名前で出す", async () => {
-    const c: Change = { ...change(undefined), turn: "waiting", summary: "外の人の返事を待つので人待ちにした", detail: "" };
-    const s = snapshot(desk([todo("t1", { turn: "waiting" })], [c]));
-    const { turnName } = await import("../public/js/views/turns.js");
-    expect(s.steps[c.id].summary).toBe("外の人の返事を待つので人待ちにした"); // 記録の文は書き換えない
-    expect(turnName(s, "waiting")).toBe("待ち"); // 今の区分の名前
-    expect(turnName(s, "you")).toBe("あなたの番（前の区分）"); // 前の版の値の読み替えは残る
   });
   test("画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい）", () => {
     const dir = "engine/public";

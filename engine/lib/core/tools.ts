@@ -1,22 +1,25 @@
 // エージェントに渡す道具の定義（ワークスペースの道具。SDK の形にするのは adapters/claude-code/mcp.ts）。
 // 外のこと（相手へ送る・通知・業務状態）は ToolContext 越しに頼む。ここは node 標準と zod だけを使う
 import { existsSync, readFileSync } from "node:fs";
-import { join, relative, resolve, sep } from "node:path";
+import { resolve, sep } from "node:path";
 import { z } from "zod";
-import { PJ_MAX, TURN_LABEL, TURNS, WEIGHT_LABEL, WEIGHTS } from "./desk-types.ts";
-import { fmt, requestText } from "./desk-view.ts";
+import { checkNodes } from "../../public/js/flow-logic.js";
+import { WEIGHTS } from "./desk-types.ts";
+import { fmt, NODE_STATES, noTodo, requestText } from "./desk-view.ts";
+import type { EditOp } from "./node-edit.ts";
+import type { Card } from "./node-types.ts";
 import type { RuntimeReport, TokenCount, ToolContext, ToolDef } from "./ports.ts";
 
 export const WATCH_DEFAULT_SECONDS = 30 * 60;
 export const WATCH_MAX_SECONDS = 2 * 60 * 60; // 最長 2 時間
 
 const SECRETARY = "secretary";
-const DESK_TOOLS = ["request", "work_set", "chat_post", "chat_tag", "chat_read", "todo_list", "todo_add", "todo_update", "todo_done", "todo_reopen", "todo_next", "task_add", "task_update", "task_done", "task_list", "ticket_list", "ticket_read", "offday_list", "offday_add", "offday_rm"];
-export const TOOL_NAMES = ["send", "list_agents", "remind_add", "remind_list", "remind_rm", "watch_add", "archive_search", "archive_read", ...DESK_TOOLS, "runtime_status"];
+const DESK_TOOLS = ["request", "work_set", "chat_post", "chat_tag", "chat_read", "node_list", "node_read", "node_edit", "ticket_list", "ticket_read", "offday_list", "offday_add", "offday_rm"];
+export const TOOL_NAMES = ["send", "report", "list_agents", "remind_add", "remind_list", "remind_rm", "watch_add", "archive_search", "archive_read", ...DESK_TOOLS, "runtime_status"];
 
 export const toolInstructions = (withDesk: boolean) =>
-  "ワークスペースのほかの常設エージェント（秘書を含む）とやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。会話への通常のレスポンスは他のエージェントに届かず意味がないので、伝えるときは必ずこの send ツールを使う（send は MCP ツールで、`hisho send` CLI は使わない）。単発のサブエージェントは各自の実行体自身の機能を使う。出来事を待つのは watch_add（会話とは別のプロセスで動き、すぐ戻る。終わるか時間切れになると 1 回だけ届く。最長 2 時間）。時刻で待つ・間隔の合図は、自分宛てのリマインド（remind_add）で受ける。" +
-  (withDesk ? "秘書には、チャット（chat_*）・TODO（todo_*）・作業（task_*）の道具もある。ユーザーが見るのは TODO・作業（画面のタブ）・チャットで、会話に書いた文は見ない。ユーザーへの返事・連絡・相談はチャット（chat_post）に書く。" : "");
+  "ワークスペースのほかの常設エージェントとやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。会話への通常のレスポンスは他のエージェントに届かず意味がないので、伝えるときは必ず道具を使う。秘書以外には send（send は MCP ツールで、`hisho send` CLI は使わない）。単発のサブエージェントは各自の実行体自身の機能を使う。出来事を待つのは watch_add（会話とは別のプロセスで動き、すぐ戻る。終わるか時間切れになると 1 回だけ届く。最長 2 時間）。時刻で待つ・間隔の合図は、自分宛てのリマインド（remind_add）で受ける。" +
+  (withDesk ? "秘書には、チャット（chat_*）・仕事の図（node_*）の道具もある。ユーザーが見るのは仕事の図とチャットで、会話に書いた文は見ない。ユーザーへの返事・連絡・相談はチャット（chat_post）に書く。" : "秘書への返事・報告は report で送る。");
 
 // 道具 1 つ。f が投げたら、その文を isError で返す。入力は input で確かめてから f に渡す（SDK 側でも確かめるが、道具に依らず核で確かめる）
 function def<S extends z.ZodRawShape>(name: string, description: string, shape: S, f: (a: z.infer<z.ZodObject<S>>, signal?: AbortSignal) => string | Promise<string>): ToolDef {
@@ -37,26 +40,28 @@ function def<S extends z.ZodRawShape>(name: string, description: string, shape: 
   };
 }
 
-// withDesk は秘書だけ（チャット・TODO・作業・過去のチケットの読み・request・work_set）
+// withDesk は秘書だけ（チャット・仕事の図・過去のチケットの読み・request・work_set）。report は秘書以外
 export function toolsFor(ctx: ToolContext, withDesk: boolean): ToolDef[] {
   const base: ToolDef[] = [
     def(
       "send",
-      'ほかのエージェントに伝える。to はエージェント名（agents/ のフォルダ名。秘書は "secretary"）。相手の会話が閉じていても、開き直して届ける。返事への返事は要らない。通常のレスポンス（会話への出力）は相手に届かないので、返事も必ずこの send ツールで送る。これは MCP ツールで、`hisho send` CLI は使わない。',
+      'ほかのエージェントに伝える。to はエージェント名（agents/ のフォルダ名。秘書宛てはこれではなく report）。相手の会話が閉じていても、開き直して届ける。返事への返事は要らない。通常のレスポンス（会話への出力）は相手に届かないので、返事も必ずこの send ツールで送る。これは MCP ツールで、`hisho send` CLI は使わない。',
       { to: z.string(), message: z.string() },
       (a) => {
         if (!ctx.has(a.to)) throw new Error(`エージェントがない: ${a.to}（いるもの: ${ctx.names().join(", ")}）`);
         if (a.to === ctx.self.agent) throw new Error("自分には送れない");
+        if (a.to === SECRETARY) throw new Error("秘書宛ては send ではなく report で送る（kind・evidence・assumptions を付ける）");
         ctx.relay(a.to, a.message);
         return `送った: ${ctx.labelOf(a.to)}`;
       },
     ),
-    def("list_agents", "エージェントの一覧（名前・画面に出す名前・役目・PJ・会話の状態・実行体）。PJ は TODO と同じ語彙の自由文で、画面の一覧はこの札ごとにまとまる（未設定は「PJ なし」）。", {}, () =>
+    def("list_agents", "エージェントの一覧（名前・画面に出す名前・役目・PJ・会話の状態・実行体）。PJ は自由文の短い札で、画面の一覧はこの札ごとにまとまる（未設定は「PJ なし」）。", {}, () =>
       ctx
         .listAgents()
         .map((r) => `${r.name} | ${r.label} | ${r.purpose} | ${r.pj || "PJ なし"} | ${r.phase}${r.busy ? "（作業中）" : ""} | ${r.runtime}`)
         .join("\n"),
     ),
+    ...(withDesk ? [] : [reportTool(ctx)]),
     ...remindTools(ctx, withDesk),
     ...watchTools(ctx),
     ...archiveTools(ctx),
@@ -199,55 +204,75 @@ function remindTools(ctx: ToolContext, withDesk: boolean): ToolDef[] {
   ];
 }
 
-// TODO の説明は、本文ではなくワークスペースの `todos/<ID>.html` に書く（部品と色は docs/dev/design.md の「説明の HTML」）。
-// 道具はパスだけを受け取り、呼んだ時点の中身を写しにして保存する（元のファイルは編集しない。画面に出るのは写しだけ）。
-// パスの確かめは、ほかの道具の入力と同じく、呼ばれたときにここで断る（todos/ の外・.html でない・読めない・空）。
-// 写しの元のパス（bodyFile）も返す：点検（tools/review/audit.ts）が写しと元のずれを見るのに使う
-function todoBodyCopy(workspace: string, path: string): { body: string; bodyFile: string } {
-  const dir = join(workspace, "todos");
+// ノードのカード（人に聞く中身）はワークスペースの JSON に書き、道具はパスだけを受け取って、呼んだ時点の中身を写しにする（元のファイルは編集しない）
+function readCard(workspace: string, path: string): Card {
   const file = resolve(workspace, path);
   const shown = `渡した値：「${path}」`;
-  if (!file.startsWith(dir + sep) || !file.toLowerCase().endsWith(".html"))
-    throw new Error(`説明のパス（bodyPath）は todos/ の中の .html だけ（ワークスペースからの相対で todos/t12.html。../ で外に出るパスは断る）。${shown}`);
-  if (!existsSync(file)) throw new Error(`説明のファイルがない。${shown}（先に todos/ に書いて、書き終えてから同じターンでこの道具を呼ぶ）`);
-  let text: string;
+  if (!file.startsWith(resolve(workspace) + sep)) throw new Error(`カードのパス（cardPath）はワークスペースの中だけ。${shown}`);
+  if (!existsSync(file)) throw new Error(`カードのファイルがない。${shown}（先に書いて、書き終えてから同じターンでこの道具を呼ぶ）`);
+  let card: unknown;
   try {
-    text = readFileSync(file, "utf8");
+    card = JSON.parse(readFileSync(file, "utf8"));
   } catch (e) {
-    throw new Error(`説明のファイルが読めない。${shown}：${(e as Error).message}`);
+    throw new Error(`カードのファイルが JSON として読めない。${shown}：${(e as Error).message}`);
   }
-  if (!text.trim()) throw new Error(`説明のファイルが空。${shown}（中身を書いてから、同じターンでこの道具を呼ぶ）`);
-  return { body: text, bodyFile: relative(workspace, file).split(sep).join("/") };
+  if (!card || typeof card !== "object" || Array.isArray(card)) throw new Error(`カードはオブジェクトで書く。${shown}`);
+  return card as Card;
+}
+
+// 秘書でないエージェントが秘書に伝える口（report）。必須の欄は種類ごとに違う。届く文は、証拠 → 本文 → 仮定の順にサーバーが組む
+const REPORT_KINDS = { done: "終わった", blocked: "止まった", decision: "判断が要る", answer: "調べた答え" } as const;
+const REPORT_NEEDS = { done: [], blocked: ["waitingFor"], decision: ["cardPath"], answer: ["body"] } as const;
+
+function reportTool(ctx: ToolContext): ToolDef {
+  return def(
+    "report",
+    "秘書に報告する（秘書宛ては send ではなくこれ）。kind：done＝終わった／blocked＝止まった（waitingFor：何を待つか）／decision＝ユーザーの判断が要る（cardPath：問いのカードの JSON）／answer＝調べた答え（body）。evidence は確かめられる証拠を 1 件以上。assumptions は自分で仮定して進めたこと（なければ []）。done を送っても、ノードは自動では済にならない。",
+    {
+      kind: z.enum(Object.keys(REPORT_KINDS) as (keyof typeof REPORT_KINDS)[]),
+      evidence: z.array(z.object({ type: z.enum(["link", "file", "output"]), value: z.string().min(1) })).min(1),
+      assumptions: z.array(z.string()),
+      body: z.string().optional(),
+      waitingFor: z.string().optional(),
+      cardPath: z.string().optional().describe("decision だけ。ワークスペースからの相対パス"),
+      plan: z.string().optional().describe("このあとの段取りの案"),
+      node: z.string().optional().describe("関係するノードの ID（依頼に書いてあれば付ける）"),
+    },
+    (a) => {
+      for (const key of REPORT_NEEDS[a.kind]) if (!a[key]?.trim()) throw new Error(`${a.kind} には ${key} が必須`);
+      if (a.cardPath !== undefined && a.kind !== "decision") throw new Error("cardPath を書けるのは decision だけ");
+      if (a.node !== undefined && !ctx.desk.get(a.node)) throw new Error(noTodo(a.node));
+      if (a.cardPath !== undefined) {
+        // カードの中身の検査は、秘書が node_edit に渡したときと同じ
+        const probe = { id: "card", title: "card", after: [], kind: "decide", priority: 0, quote: "card", card: readCard(ctx.workspace, a.cardPath) };
+        const bad = checkNodes([probe]).errors;
+        if (bad.length) throw new Error(bad.join("\n"));
+      }
+      const section = (title: string, text: string | undefined) => (text?.trim() ? [`## ${title}\n${text.trim()}`] : []);
+      const lines = [
+        `報告（${a.kind}：${REPORT_KINDS[a.kind]}）${a.node ? ` ノード：${a.node}` : ""}`,
+        ...section("証拠", a.evidence.map((e) => `- ${e.type}: ${e.value}`).join("\n")),
+        ...section("本文", a.body),
+        ...section("待っているもの", a.waitingFor),
+        ...section("問いのカード", a.cardPath),
+        ...section("段取りの案", a.plan),
+        ...section("仮定", a.assumptions.map((x) => `- ${x}`).join("\n") || "なし"),
+      ];
+      ctx.relay(SECRETARY, lines.join("\n\n"));
+      return "秘書に報告した";
+    },
+  );
 }
 
 function deskTools(ctx: ToolContext): ToolDef[] {
   const desk = ctx.desk;
-  // 説明のパスを、その時点の写しにする（渡されなければ今の写しのまま。空文字は写しを消す）
-  const bodyOf = (p: string | undefined) => (p === undefined ? {} : p.trim() ? todoBodyCopy(ctx.workspace, p) : { body: "" });
-  const turnNames = TURNS.map((t) => `${t}（${TURN_LABEL[t]}）`).join("・");
-  const turn = z.enum(TURNS, { error: (i) => `区分は ${turnNames}だけ（付けないのがふつう＝無印）。渡した値：「${String(i.input)}」` }).describe(`${TURN_LABEL.waiting}＝waiting（外の人の返事・結果待ち。待ちは秘書が見張りか作業 s で持つ）。付けない（省く）と無印で、ボールの所在は、TODO に付いたチャットの書き込みから出る（新規・返信あり・実施中）`);
-  const turnClear = turn.or(z.literal("")).describe(`${TURN_LABEL.waiting}＝waiting（外の人の返事・結果待ち）。空文字で外す（無印に戻す。外の人が返したら外す）`);
-  const priorityErr = { error: (i: { input?: unknown }) => (i.input === undefined ? "優先度（priority）は必須（0〜100 の整数。大きいほど先）" : undefined) };
-  const reasonErr = { error: (i: { input?: unknown }) => (i.input === undefined ? "閉じる理由（reason）は必須（閉じるわけ。移した先があればその ID）" : undefined) };
-  const priority = z.number(priorityErr).int().min(0).max(100).describe("優先度（足すときは必須）。0〜100 の整数で、大きいほど先に並ぶ（同じなら期限の近い順、期限なしは後ろ）");
-  // PJ（案件）の札。自由文の短い文字列（中央の登録簿は作らず、同じ値どうしがまとまる。表記は自分でそろえる）
-  const pj = z.string().optional().describe(`PJ（案件）の札。短い自由文（例「経費精算」「採用」。${PJ_MAX} 字まで）。同じ案件は同じ書き方にそろえる（値ごとにまとまる。表記が違うと別の PJ になる）。付け替えはもう一度渡す。空文字で外す（「PJ なし」にまとまる）`);
-  // 重さ（軽・中・重）。付けるのは秘書だけで、優先度とは別（並びは変えない）。付けなくてよい
-  const weight = z.enum(WEIGHTS, { error: (i) => `重さ（weight）は ${WEIGHTS.map((w) => `${w}（${WEIGHT_LABEL[w]}）`).join("・")}のどれか。渡した値：「${String(i.input)}」` }).describe("重さ（軽・中・重）。どれから手を付けるかを一覧で決めるための目印で、優先度（並びを決める 0〜100）とは別の欄。付けなくてよい");
-  // 作業 s の優先度（TODO と同じ 0〜100。並びは優先度の順で、同じなら足した順。期限では並べない）
-  const workPriority = z.number(priorityErr).int().min(0).max(100).describe("優先度（足すときは必須）。0〜100 の整数で、大きいほど先に並ぶ（同じなら足した順）");
-  const why = {
-    summary: z.string().describe("変更の理由の要約（一言。差分の一覧に出る。例「追加：A さんから Teams で依頼」。顧客名は書かない）"),
-    detail: z.string().describe("変更の理由の詳細（リンク・経緯・元の文の要点など。差分を開くと出る）"),
-  };
   const quote = z.string().describe("元の言葉。ユーザー（や依頼元）が書いた文を、言い換えずにそのまま引く（要約・言い換えは不可）。元がチャットのメッセージ（m12）や過去のチケットなら、そのユーザーの書き込みにそのまま入っている文だけ通る（空白を除いて 4 字以上、または書き込み 1 件の全文）");
   const link = z.string().describe("元の場所。チャットのメッセージなら m12 の形（#/chat/m12 のリンクでもよい）、過去のチケットなら k27 の形。複数書いたときは、どれか 1 つに言葉が入っていればよい。ほかは URL かワークスペースのファイルのパス。ユーザーの言葉がない TODO（見張りなど）は、元になった出来事（届いた知らせ・メールなど）の場所");
   const urgent = z.boolean().optional().describe("true で、業務外でも通知する（朝まで待てないものだけ）");
-  const mirror = z.string().optional().describe("ユーザー本人がチャットで言ったことをそのまま写す変更のとき、元のユーザーのメッセージの ID（m12）。変化の一覧に出さない（ユーザーが知っていることのため）");
-  const todoIds = z.array(z.string()).describe("付け先の TODO の ID（t12 の形）の配列。作業 s は付けられない");
+  const todoIds = z.array(z.string()).describe("付け先のノードの ID（n1・t12・s3）の配列");
   const suggestions = z.array(z.string()).optional().describe("返信の案（0〜3 件、各項目は空でない文）");
 
-  const report = (r: { sent: number; note?: string }) => {
+  const logNotify = (r: { sent: number; note?: string }) => {
     if (!r.sent && r.note !== DROPPED) ctx.log(`[通知] 机の通知が届いていない: ${r.note}`);
   };
   // 通知を鳴らす（秘書がチャットに書いたとき）。押すと、そのメッセージを開く。業務外は鳴らさない（urgent のものは鳴らす）。鳴らしたら true
@@ -255,7 +280,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     if (!ctx.work().on && !urgent) return false;
     ctx.notifier
       .notify({ title: "秘書からメッセージ", body: body.replace(/\s+/g, " ").slice(0, 160), tag: `desk-${id}`, urgency: "high", target: { kind: "chat", id } })
-      .then(report)
+      .then(logNotify)
       .catch(() => {});
     return true;
   };
@@ -268,8 +293,15 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     const hm = ctx.workTime(ctx.work().since).split(" ")[1] ?? "";
     ctx.notifier
       .notify({ title: "ワークスペース", body: `秘書が${on ? "業務開始" : "業務終了"}にしました（${hm}）`, tag: "work-state", urgency: "high", target: { kind: "todo" } }, () => ctx.work().on === on)
-      .then(report)
+      .then(logNotify)
       .catch(() => {});
+  };
+
+  // 書く前に、届いているのにまだ読んでいないユーザーの書き込みがあれば、何も保存せず断って、その全文を返す（書いている間に届いたものを見ないまま書かない）。断った書き込みは、その本文で渡したことになり、プロンプトとしては流れない。1 件につき 1 回まで
+  const unseen = (what: "書" | "保存", tool: string) => {
+    const list = ctx.takeUnseenChat();
+    if (!list.length) return;
+    throw new Error(`${what === "書" ? "書かなかった" : "保存しなかった"}（何も保存していない）。あなたがまだ読んでいないユーザーの書き込みが届いている（${list.map((u) => u.m).join("・")}）。読んで、内容を見直してから、もう一度 ${tool} する（そのままでよければ、もう一度呼べば通る）。\n\n${list.map((u) => u.text).join("\n\n")}`);
   };
 
   const offdays = [
@@ -278,24 +310,25 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     def("offday_rm", "ユーザーの休みの日を外す（date：YYYY-MM-DD）。", { date: z.string() }, (a) => ctx.remind.offdayRm(a.date)),
   ];
 
-  // TODO・作業の変化では通知しない（ユーザーが TODO の画面で変更一覧を確かめる）。鳴らすのは、秘書がチャットに書いたときだけ
+  // 仕事の図の変化では通知しない。鳴らすのは、秘書がチャットに書いたときだけ
   return [
     def(
       "request",
-      "ほかのエージェントに仕事を頼む（send の代わり。返事・知らせは send）。message は頼む中身。quote・link は元の言葉と場所で、サーバーが message の後ろに「元の言葉」として添えて届ける（受けた係が、あなたの要約でなく元の言葉を直接読める）。どちらかが空なら何も送らない。link にメッセージ（m12・#/chat/m12）や過去のチケット（k27）があれば、quote がそのユーザーの書き込みにそのまま入っていないと断る（空白を除いて 4 字に満たない言葉は、書き込み 1 件の全文のときだけ通る）。",
-      { to: z.string().describe("エージェント名（agents/ のフォルダ名）"), message: z.string(), quote, link },
+      "ほかのエージェントに仕事を頼む（send の代わり。返事・知らせは send）。message は頼む中身。node はその仕事のノードの ID。quote・link は元の言葉と場所で、サーバーが message の後ろに「元の言葉」として添えて届ける（受けた係が、あなたの要約でなく元の言葉を直接読める）。どちらかが空なら何も送らない。link にメッセージ（m12・#/chat/m12）や過去のチケット（k27）があれば、quote がそのユーザーの書き込みにそのまま入っていないと断る（空白を除いて 4 字に満たない言葉は、書き込み 1 件の全文のときだけ通る）。",
+      { to: z.string().describe("エージェント名（agents/ のフォルダ名）"), message: z.string(), node: z.string().describe("その仕事のノードの ID（なければ先に node_edit で足す）"), quote, link },
       (a) => {
         if (!ctx.has(a.to)) throw new Error(`エージェントがない: ${a.to}（いるもの: ${ctx.names().join(", ")}）`);
         if (a.to === ctx.self.agent) throw new Error("自分には頼めない");
         if (!a.message.trim()) throw new Error("頼む中身（message）が空");
+        if (!desk.get(a.node)) throw new Error(noTodo(a.node));
         desk.checkQuote(a.quote, a.link); // 元の言葉・場所を確かめる。おかしければここで断る（何も送らない）
-        ctx.relay(a.to, requestText(a.message, a.quote, a.link));
+        ctx.relay(a.to, requestText(a.message, a.node, a.quote, a.link));
         return `頼んだ: ${ctx.labelOf(a.to)}`;
       },
     ),
     def(
       "work_set",
-      "業務中・業務外を切り替える（ユーザーに「今日は終わり」「寝る」「始める」などと言われたとき）。業務外の間は、チャットの通知を止める（urgent: true のものは届く）。TODO・チャットの書き込みは止まらない。切り替えると、1 通知らせる（業務終了の知らせは、それまでに出したチャットの通知より後に送る。あとから届くのは urgent と許可の確認だけ）。ユーザーが画面の札で切り替えたときは、サーバーが知らせてくる。",
+      "業務中・業務外を切り替える（ユーザーに「今日は終わり」「寝る」「始める」などと言われたとき）。業務外の間は、チャットの通知を止める（urgent: true のものは届く）。仕事の図・チャットの書き込みは止まらない。切り替えると、1 通知らせる（業務終了の知らせは、それまでに出したチャットの通知より後に送る。あとから届くのは urgent と許可の確認だけ）。ユーザーが画面の札で切り替えたときは、サーバーが知らせてくる。",
       { on: z.boolean().describe("true＝業務中（通知する）／false＝業務外（通知を止める）") },
       (a) => {
         const name = a.on ? "業務中" : "業務外";
@@ -309,19 +342,17 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     ),
     def(
       "chat_post",
-      "ユーザーへのメッセージを書く（返事・連絡・相談・報告。会話に書いた文はユーザーに見えない）。1 メッセージ 1 議題。todos には、その話の付け先（TODO の t）を付ける。付けるのは、その TODO の中身に触れたメッセージだけで、付け先の無い話を手近な TODO に寄せない。作業 s は付けられない（作業の話・その場で済む問答は todos: []）。どの話かは todos で示し、本文に ID や題を書かない。前のメッセージを指す必要があるときだけ、本文に m12 のように ID を書く（画面で押せるリンクになる）。選択肢を出すときは suggestions に返信の案を 0〜3 件付ける（画面でその文面のボタンになり、押されるとユーザーがその文をそのまま、このメッセージへの返事として送る。報告だけ・選択肢ではないときは付けない）。ユーザーに通知される（業務外は urgent のときだけ）。",
-      { text: z.string().describe("本文。結論を先に。顧客名は書かない"), todos: todoIds.optional().describe("付け先（t）の ID の配列。渡さないと断られる。付け先の無い話なら []。受けるだけの返事（「進めます」など）は付けない（付けると TODO の印が実施中に戻る）"), urgent, suggestions },
+      "ユーザーへのメッセージを書く（返事・連絡・相談・報告。会話に書いた文はユーザーに見えない）。1 メッセージ 1 議題。todos には、その話の付け先（ノード）を付ける。付けるのは、そのノードの中身に触れたメッセージだけで、付け先の無い話・その場で済む問答は todos: []（手近なノードに寄せない）。どの話かは todos で示し、本文に ID や題を書かない。前のメッセージを指す必要があるときだけ、本文に m12 のように ID を書く（画面で押せるリンクになる）。選択肢を出すときは suggestions に返信の案を 0〜3 件付ける（画面でその文面のボタンになり、押されるとユーザーがその文をそのまま、このメッセージへの返事として送る。報告だけ・選択肢ではないときは付けない）。ユーザーに通知される（業務外は urgent のときだけ）。",
+      { text: z.string().describe("本文。結論を先に。顧客名は書かない"), todos: todoIds.optional().describe("付け先のノードの ID の配列。渡さないと断られる。付け先の無い話なら []。受けるだけの返事（「進めます」など）は付けない（付けるとノードの印が実施中に戻る）"), urgent, suggestions },
       (a) => {
-        // 書く前に、届いているのにまだ読んでいないユーザーの書き込みがあれば、何も保存せず断って、その全文を返す（書いている間に届いたものを見ないまま書かない）。断った書き込みは、その本文で渡したことになり、プロンプトとしては流れない。1 件につき 1 回まで
-        const unseen = ctx.takeUnseenChat();
-        if (unseen.length) throw new Error(`書かなかった（何も保存していない）。あなたがまだ読んでいないユーザーの書き込みが届いている（${unseen.map((u) => u.m).join("・")}）。読んで、書く内容を見直してから、もう一度 chat_post する（そのまま書くなら、もう一度呼べば書ける）。\n\n${unseen.map((u) => u.text).join("\n\n")}`);
+        unseen("書", "chat_post");
         const r = desk.chatPost(SECRETARY, { text: a.text, todos: a.todos, urgent: a.urgent, suggestions: a.suggestions });
         return `書いた: ${r.message.id}${quiet(pushDesk(a.text, r.message.id, !!a.urgent))}`;
       },
     ),
     def(
       "chat_tag",
-      "メッセージの付け先（t）を変える（ユーザーのメッセージにも付けられる。付け忘れ・付け直しに使う）。id だけなら、その 1 通の付け先を渡した全件に置き換える（付けないなら []）。to も渡すと、id から to までの間のメッセージ全部（両端を含み、ユーザー・秘書のどちらも）に、今付いている付け先を消さずに足す。範囲に別の話が混ざったら、そのメッセージだけ id で置き換え直す。範囲の中にないメッセージがあれば、1 通も付けずに断る。",
+      "メッセージの付け先を変える（ユーザーのメッセージにも付けられる。付け忘れ・付け直しに使う）。id だけなら、その 1 通の付け先を渡した全件に置き換える（付けないなら []）。to も渡すと、id から to までの間のメッセージ全部（両端を含み、ユーザー・秘書のどちらも）に、今付いている付け先を消さずに足す。範囲に別の話が混ざったら、そのメッセージだけ id で置き換え直す。範囲の中にないメッセージがあれば、1 通も付けずに断る。",
       { id: z.string().describe("メッセージの ID（m12）。to を渡すときは範囲の始まり"), to: z.string().optional().describe("範囲の終わり（m20 の形。id からこの 1 通まで）"), todos: todoIds },
       (a) => {
         if (a.to === undefined) {
@@ -334,66 +365,69 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     ),
     def(
       "chat_read",
-      "チャットのメッセージを読む（古い順。1 行に ID・誰・日時・付け先・本文）。todo でその付け先（t）に付いたものだけ、before でその m より前、after でその m より後、around でその m の前後。limit は既定 30・最大 100。1 回に返すのは 8,000 字までで、入らない分は案内の before:／after: で続きを読む。長いメッセージは中を省くので、全文は id で読む（分かれたら案内の offset: で続き）。",
-      { todo: z.string().optional().describe("付け先の TODO の ID（t12）"), before: z.string().optional().describe("この m の ID より前を読む"), after: z.string().optional().describe("この m の ID より後を読む"), around: z.string().optional().describe("この m の前後を読む"), limit: z.number().int().optional(), id: z.string().optional().describe("全文を読む m の ID（ほかの指定は使わない）"), offset: z.number().int().optional().describe("id の全文を何字目から読むか（案内の値）") },
+      "チャットのメッセージを読む（古い順。1 行に ID・誰・日時・付け先・本文）。todo でその付け先（ノード）に付いたものだけ、before でその m より前、after でその m より後、around でその m の前後。limit は既定 30・最大 100。1 回に返すのは 8,000 字までで、入らない分は案内の before:／after: で続きを読む。長いメッセージは中を省くので、全文は id で読む（分かれたら案内の offset: で続き）。",
+      { todo: z.string().optional().describe("付け先のノードの ID（n1・t12）"), before: z.string().optional().describe("この m の ID より前を読む"), after: z.string().optional().describe("この m の ID より後を読む"), around: z.string().optional().describe("この m の前後を読む"), limit: z.number().int().optional(), id: z.string().optional().describe("全文を読む m の ID（ほかの指定は使わない）"), offset: z.number().int().optional().describe("id の全文を何字目から読むか（案内の値）") },
       (a) => desk.chatText({ todo: a.todo || undefined, before: a.before || undefined, after: a.after || undefined, around: a.around || undefined, limit: a.limit, id: a.id || undefined, offset: a.offset }),
     ),
     def(
-      "todo_list",
-      "TODO の一覧（無印と待ちに分けて、優先度の高い順で ID・題名・状態（印：新規・返信あり・実施中）・優先度・期限・PJ・メッセージ・作業・本文があるか。本文は出さない）。id を渡すと、その 1 件の本文まで出す。done: true で直近 7 日の済んだものも一覧に出す。済んだ TODO の id を渡すと、閉じた理由も出す。",
-      { id: z.string().optional().describe("中身を見る TODO の ID（例 t12）"), done: z.boolean().optional() },
-      (a) => (a.id ? desk.todoDetail(a.id) : desk.todoText(!!a.done) || "（空）"),
+      "node_list",
+      "仕事の図を読む。引数なしは、一番上（プロジェクト）の集計とあなたの番（ユーザーの番）だけ。in で 1 つのノードの中、depth で何段下まで、state で葉をその状態のものだけにする。1 回に返すのは 8,000 字までで、続きは案内の from: で読む。",
+      { in: z.string().optional(), depth: z.number().int().min(1).optional(), state: z.enum(NODE_STATES).optional().describe("done／later（前が終わっていない）／ai／wait／preparing（問いの準備中）／answered（回答済み）／you（ユーザーの番）"), from: z.number().int().optional() },
+      (a) => desk.nodeList(a),
     ),
     def(
-      "todo_add",
-      "TODO を 1 件足す。1 件は、ユーザーのボールの、一度に済ませられる 1 つの行動か 1 つの判断。相手（顧客・チームの人）から見てユーザーのボールでない秘書の作業は、TODO にせず task_add だけで足す。title は動きで書く（例「A さんの PR #12 をレビューしてマージする」）。一覧の行は題名しか出さない（説明は開いた人だけが見る）ので、題名はそれだけで中身が分かる短い 1 文にする（誰に・何を、動きで。40 字ほどまで）。説明（本文）は bodyPath に、ワークスペースの todos/ に書いた HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る。中身は docs/dev/design.md の「説明の HTML」の部品と色の変数だけで書く）。呼んだ時点の中身を写しにして保存するので、あとでファイルを直したら、同じターンで todo_update にパスを渡す（画面に出るのは写しだけ）。ID は足したあとに決まるから、説明は足してから todos/<ID>.html に書く。quote・link（元の言葉と場所）は必須で、空だと足せない（TODO を開くと説明の上に出る）。pj は案件の札で、案件の TODO には付ける（ユーザーは一覧を PJ ごとに切り替えて見られる）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
-      { turn: turn.optional(), title: z.string(), priority, weight: weight.optional(), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD。例 2026-11-12）。「今日」・曜日・時刻・文は断られる（曜日は画面が付ける。時刻や補足は説明に）"), pj, bodyPath: z.string().optional().describe("説明の HTML のパス（ワークスペースからの相対で todos/t12.html。.html だけ、todos/ の外は断る）。呼んだ時点の中身を写しにする。説明がなければ省く"), quote, link, mirror, ...why },
+      "node_read",
+      "1 つのノードの中身（詳細・元の言葉・カード・回答・直接の前後・変更の理由）。前の版で済んだ記録（t・s の番号）も読める。長ければ案内の offset: で続き。",
+      { id: z.string(), offset: z.number().int().optional() },
+      (a) => desk.nodeRead(a.id, a.offset),
+    ),
+    def(
+      "node_edit",
+      "仕事の図を変える。ops の操作を順に全部適用してから 1 回だけ検査し、全部通るか、何も保存しないか。add（足す。ref に @a のような仮の名前を付けると、同じ呼び出しの in・after で指せる）／set（渡した欄だけ変える。空文字で消す。reword: true は問いの文の言い直しだけのときで、聞き直しにしない）／done（済にする。note は閉じたわけ）／drop（取りやめる。後ろは止めない）／reopen／reask（もう一度聞く）。kind は葉だけ：decide（決める）・check（確かめる）・hand（手を動かす）・teach（教える）はユーザー、ai は AI、wait は外の人待ち。葉には priority が必須。ユーザーの葉は、自分か祖先に quote か link が要る。decide はカード（cardPath）がそろうまでユーザーの番にならない。通知はしない。",
+      {
+        ops: z.array(
+          z.strictObject({
+            op: z.enum(["add", "set", "done", "drop", "reopen", "reask"]),
+            id: z.string().optional().describe("add 以外で必須"),
+            ref: z.string().optional().describe("add の仮の名前（@a）"),
+            title: z.string().optional().describe("それだけで中身が分かる短い 1 文"),
+            in: z.string().optional().describe("親のノード"),
+            after: z.array(z.string()).optional().describe("何の後か"),
+            kind: z.enum(["decide", "check", "hand", "teach", "ai", "wait", ""]).optional(),
+            who: z.string().optional().describe("担当の記録"),
+            priority: z.number().int().min(0).max(100).optional().describe("大きいほど先。葉には必須"),
+            weight: z.enum([...WEIGHTS, ""]).optional(),
+            mins: z.number().int().min(0).optional().describe("かかる分の目安"),
+            due: z.string().optional().describe("YYYY-MM-DD"),
+            urgent: z.boolean().optional(),
+            note: z.string().optional().describe("箱に出す 1 行。done では閉じたわけ"),
+            memo: z.string().optional().describe("進み具合・待ち先・次にやること"),
+            quote: quote.optional(),
+            link: link.optional(),
+            cardPath: z.string().optional().describe("カードの JSON（ワークスペースからの相対）。呼んだ時点の中身を写しにする。空文字で消す"),
+            reword: z.boolean().optional(),
+          }),
+        ),
+        summary: z.string().describe("変更の理由の要約（一言）"),
+        detail: z.string().describe("変更の理由の詳細（リンク・経緯・元の文の要点など）"),
+      },
       (a) => {
-        const { bodyPath, ...t } = a;
-        return `足した: ${desk.add(SECRETARY, { ...t, ...bodyOf(bodyPath) } as any).todo.id}`;
+        unseen("保存", "node_edit");
+        const ops = a.ops.map(({ cardPath, ...o }) => (cardPath === undefined ? o : { ...o, card: cardPath && readCard(ctx.workspace, cardPath) }));
+        const r = desk.edit(SECRETARY, { ops: ops as EditOp[], summary: a.summary, detail: a.detail });
+        const list = (title: string, items: string[]) => (items.length ? [`${title}: ${items.join(", ")}`] : []);
+        const added = r.added.map((x) => `${x.ref ? `${x.ref}=` : ""}${x.id}「${x.title}」`);
+        return [
+          ...list("足した", added),
+          ...list("変えた", r.touched.map((x) => x.id).filter((id) => !r.added.some((x) => x.id === id))),
+          ...list("新しくユーザーの番になった", r.yours),
+          ...list("問いの準備が要る", r.preparing),
+          ...list("始められる AI の作業", r.startable),
+          ...r.unblocked.filter((u) => u.after.length).map((u) => `${u.dropped} を取りやめた。後ろの ${u.after.join(", ")} は止まらない`),
+          ...r.warnings.map((w) => `注意：${w}`),
+        ].join("\n");
       },
     ),
-    def(
-      "todo_update",
-      "TODO を変える（待ちの付け外し・題名・優先度・重さ・期限・PJ・説明・元の言葉と場所）。渡した欄だけ変わる（期限・PJ・説明・待ちは空文字で消す。題名・元の言葉・元の場所は消せない）。題名を変えるときも、一覧の行は題名しか出さないので、それだけで中身が分かる短い 1 文にする（誰に・何を、動きで。40 字ほどまで）。説明は bodyPath に、ワークスペースの todos/ の HTML のパスを渡す（todos/t12.html の形。.html だけ。todos/ の外は断る）。呼んだ時点の中身で写しを全部置き換える（元のファイルは編集しない。画面に出るのは写しだけなので、todos/ を直したら、同じターンでこれを呼ぶ。空文字で写しを消す）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。",
-      { id: z.string(), turn: turnClear.optional(), title: z.string().optional(), priority: priority.optional().describe("優先度（0〜100 の整数・大きいほど先）。外せない"), weight: weight.optional(), due: z.string().optional().describe("期限。日付だけ（YYYY-MM-DD）。空文字で消す"), pj, bodyPath: z.string().optional().describe("説明の HTML のパス（ワークスペースからの相対で todos/t12.html。.html だけ、todos/ の外は断る）。呼んだ時点の中身を写しにする。空文字で写しを消す"), quote: quote.optional(), link: link.optional(), mirror, ...why },
-      (a) => {
-        const { bodyPath, ...t } = a;
-        return `変えた: ${desk.update(SECRETARY, { ...t, ...bodyOf(bodyPath) } as any).todo.id}`;
-      },
-    ),
-    def(
-      "todo_done",
-      "TODO を閉じる（「済んだ」にする）。やり終えたときも、要らなくなった・重複・誤り・ほかへ移したときも、これで閉じる（消す道具はない）。summary・detail に閉じるわけと、移した先があればその ID（t12・s3）を書く（todo_list の id で読み返せる）。閉じたものは 7 日「済んだ」に並び、そのあとも番号で開ける。間違えたら todo_reopen で戻す。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。付いた作業は外れない（作業側で task_done する）。",
-      { id: z.string(), mirror, ...why },
-      (a) => `済んだにした: ${desk.done(SECRETARY, a).todo.id}`,
-    ),
-    def("todo_reopen", "済んだ TODO を未完了に戻す（区分は済む前のまま。7 日より前に済んだものも戻せる）。通知はしない（ユーザーは TODO の画面で変更一覧を確かめる）。", { id: z.string(), mirror, ...why }, (a) => `未完了に戻した: ${desk.reopen(SECRETARY, a).todo.id}`),
-    def(
-      "todo_next",
-      "次の一手を書く。TODO 画面のいちばん上に 1 行で出る（手が空いたら次に何をするかが分かるように）。1 行・120 字まで。空文字で消す。前のものは置き換わる。通知はしない。",
-      { text: z.string().describe("次の一手（例「m12 の返事を見て t40 の文面を直す」。t12・m12 は画面で押せる）。空文字で消す") },
-      (a) => (desk.setNext(a.text) ? `次の一手を書いた: ${desk.next!.text}` : "次の一手を消した"),
-    ),
-    def(
-      "task_add",
-      "作業（秘書がやること）を 1 件足す。画面の作業のタブに出る（変化の一覧には出ない）。todo を付けると、その TODO に付いた作業になる（1 つの TODO に複数の作業を付けてよい）。memo は進み具合・待ち先・次にやること。",
-      { title: z.string(), memo: z.string().optional(), todo: z.string().optional().describe("付ける TODO の ID（開いている t12 の形。付けないなら省く）"), priority: workPriority, due: z.string().optional().describe("期限（YYYY-MM-DD）") },
-      (a) => `足した: ${desk.taskAdd({ ...a, todo: a.todo || undefined }).id}`,
-    ),
-    def(
-      "task_update",
-      "作業を変える（題名・memo・結ぶ TODO・優先度・期限）。渡した欄だけ変わる。memo は全部を置き換える（空文字で消す）。todo は空文字で外す。済んだ作業は変えられない。",
-      { id: z.string().describe("作業の ID（s12）"), title: z.string().optional(), memo: z.string().optional(), todo: z.string().optional().describe("空文字で外す"), priority: workPriority.optional(), due: z.string().optional().describe("空文字で消す") },
-      (a) => `変えた: ${desk.taskUpdate(a).id}`,
-    ),
-    def(
-      "task_done",
-      "作業を閉じる（「済んだ」にする）。やり終えたときも、要らなくなった・重複・誤り・ほかへ移したときも、これで閉じる。reason は memo の末尾に足し、task_list（all）と画面のメモに出る。閉じた作業は戻せない（要るなら新しく足す）。",
-      { id: z.string().describe("作業の ID（s12）"), reason: z.string(reasonErr).describe("閉じるわけ（todo_done の summary に当たる。例「s99 に移した」「重複（s40）」）。移した先があればその ID を書く") },
-      (a) => `済んだにした: ${desk.taskDone(a.id, a.reason).id}`,
-    ),
-    def("task_list", "作業の一覧（開いているもの。優先度の高い順で、メモも出す）。all: true で直近 7 日の済んだものも出す（済んだもののメモの末尾は閉じた理由）。1 回に返すのは 8,000 字までで、入らない作業は案内の from: で続きを読む。長いメモは中を省くので、全文は id で読む（分かれたら案内の offset: で続き）。", { all: z.boolean().optional(), from: z.number().int().optional().describe("何件目から読むか（案内の値）"), id: z.string().optional().describe("全文を読む作業の ID（s12）"), offset: z.number().int().optional().describe("id の全文を何字目から読むか（案内の値）") }, (a) => desk.taskText(!!a.all, { from: a.from, id: a.id || undefined, offset: a.offset })),
     def("ticket_list", "過去のチケットの一覧（読むだけ。いまの連絡はチャット）。closed: true で閉じたもの（閉じた順に直近 30 件）。", { closed: z.boolean().optional() }, (a) => desk.ticketListText(!!a.closed)),
     def("ticket_read", "過去のチケットの中身（書き込みを全部。読むだけ）。", { id: z.number().int().describe("チケットの番号（k27 なら 27）") }, (a) => {
       const t = desk.ticket(a.id);

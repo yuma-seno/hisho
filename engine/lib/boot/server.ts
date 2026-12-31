@@ -14,7 +14,7 @@ import { claudeNeeded, findExecutables, usesClaude } from "./executables.ts";
 import { AGENTS_DIR, agentDir, DATA, NAME_RE, PAUSE_REQ, RESTART_REQ, ROOT, SECRETARY, SECRETARY_NOTICE, SERVER_PID, SERVER_READY, STOP_REQ } from "../app/paths.ts";
 import { bindSelf, lowMemory, servicePid } from "../os/proc.ts";
 import { flush, forget, isNewer, rec, retireFile, retryUnreadRecs, save, scrubFile, sessionUnreadNotes, type Saved } from "../app/record.ts";
-import { newerFormNotes } from "./startup-notes.ts";
+import { newerFormNotes, retryDeskUnread } from "./startup-notes.ts";
 import { cardsOf, driverOf, heldNewerCount, holdsNewer, killLeftover, MIN_FREE, notify, refreshUsage, reopenBlocked, retireSession, sessionFor, sessions, setTurnCause } from "../app/session.ts";
 import { log } from "../core/util.ts";
 import { openArgs } from "../os/desktop.ts";
@@ -141,7 +141,7 @@ export function runServer(port: number, exitRestart: number) {
     if (Date.now() < nextUnreadRetry) return;
     nextUnreadRetry = Date.now() + 5000;
     try {
-      desk.retryUnread();
+      retryDeskUnread(desk, (m) => agents.has(SECRETARY) && notify(SECRETARY, m));
       retryUnreadRecs();
     } catch (e) {
       log(`読めなかったファイルの読み直しで例外: ${String(e).slice(0, 200)}`); // 見回りの例外でサーバーを落とさない

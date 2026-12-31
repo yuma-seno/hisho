@@ -1,4 +1,4 @@
-// chat_read・task_list が 1 回に返す量の上限（#542）。秘書が呼ぶ道具の形（core/tools.ts）で確かめる。
+// chat_read・node_list・node_read が 1 回に返す量の上限（#542）。秘書が呼ぶ道具の形（core/tools.ts）で確かめる。
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,6 +8,8 @@ import { Desk } from "../lib/core/desk.ts";
 import { toolsFor } from "../lib/core/tools.ts";
 
 const MAX = 8000; // 見出し・続きの案内を含めた、1 回の返り値の上限（字）
+const WHY = { summary: "要約", detail: "詳細" };
+const HAND = { kind: "hand", priority: 50, title: "題", quote: "元の言葉です", link: "https://example.com/x" };
 
 const root = mkdtempSync(join(tmpdir(), "aw-read-limit-test-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -20,7 +22,7 @@ function mk() {
   // 読むだけの道具は机しか使わないので、ほかの口は渡さない
   const tools = Object.fromEntries(toolsFor({ self: { agent: "secretary" }, desk, archive: { available: () => false } } as never, true).map((t) => [t.name, t]));
   // 返り値の上限は、どの呼び出しでも守る
-  const call = async (name: "chat_read" | "task_list", args: Record<string, unknown> = {}) => {
+  const call = async (name: "chat_read" | "node_list" | "node_read", args: Record<string, unknown> = {}) => {
     const r = await tools[name].handle(args);
     expect(r.isError).toBeFalsy();
     expect(r.text.length).toBeLessThanOrEqual(MAX);
@@ -29,9 +31,13 @@ function mk() {
   return { desk, tools, call };
 }
 
+// 人の葉を足す（題名の並び。ID の並びを返す）
+const addNodes = (desk: Desk, titles: string[], o: Record<string, unknown> = {}) =>
+  desk.edit("secretary", { ops: titles.map((title) => ({ op: "add", ...HAND, title, ...o })) as never, ...WHY }).added.map((x) => x.id);
+
 const range = (k: number) => Array.from({ length: k }, (_, i) => i + 1);
 const chatIds = (s: string) => [...s.matchAll(/^(m\d+) \[/gm)].map((x) => x[1]);
-const taskIds = (s: string) => [...s.matchAll(/^- \[(s\d+)\]/gm)].map((x) => x[1]);
+const nodeIds = (s: string) => [...s.matchAll(/^- \[(n\d+)\]/gm)].map((x) => x[1]);
 // 案内の行（「（」で始まる）を除いた中身
 const content = (s: string) => s.split("\n").filter((l) => !l.startsWith("（")).join("");
 const joined = (pages: string[]) => pages.map((p, i) => p.split("\n").slice(1, i < pages.length - 1 ? -1 : undefined).join("\n")).join("");
@@ -109,7 +115,7 @@ describe("chat_read の返す量", () => {
 
   test("付け先が多いメッセージも上限内", async () => {
     const x = mk();
-    const ids = range(3000).map(() => "t1"); // 3000 件の TODO を作る代わりに、付け先の欄を直接長くする
+    const ids = range(3000).map(() => "n1"); // 3000 件の TODO を作る代わりに、付け先の欄を直接長くする
     x.desk.chatPost("user", { text: "本文" });
     x.desk.getMessage("m1")!.todos = ids;
     expect(chatIds(await x.call("chat_read"))).toEqual(["m1"]);
@@ -118,7 +124,7 @@ describe("chat_read の返す量", () => {
 
   test("todo と around を一緒に使うと、after: の続きも同じ todo で全部読める", async () => {
     const x = mk();
-    const { id } = x.desk.add("secretary", { title: "題", priority: 50, quote: "元の言葉です", link: "https://example.com/x", detail: "試験", summary: "試験" } as never).todo;
+    const id = addNodes(x.desk, ["題"])[0];
     for (let i = 1; i <= 80; i++) x.desk.chatPost("user", { text: long(`本文${i}-`, 700), todos: i % 2 ? [id] : [] });
     const first = await x.call("chat_read", { todo: id, around: "m21" });
     const after = first.match(/after: (m\d+)/)![1];
@@ -130,7 +136,7 @@ describe("chat_read の返す量", () => {
 
   test("todo で絞っても上限内で、同じ todo と before: で全部読める", async () => {
     const x = mk();
-    const { id } = x.desk.add("secretary", { title: "題", priority: 50, quote: "元の言葉です", link: "https://example.com/x", detail: "試験", summary: "試験" } as never).todo;
+    const id = addNodes(x.desk, ["題"])[0];
     for (let i = 1; i <= 80; i++) x.desk.chatPost("user", { text: long(`本文${i}-`, 700), todos: i % 2 ? [id] : [] });
     const pages = await follow((before) => x.call("chat_read", { todo: id, before }), /before: (m\d+)/);
     expect(pages.reverse().flatMap(chatIds)).toEqual(range(40).map((i) => `m${i * 2 - 1}`));
@@ -142,56 +148,51 @@ describe("chat_read の返す量", () => {
   });
 });
 
-describe("task_list の返す量", () => {
-  const add = (desk: Desk, title: string, memo: string) => desk.taskAdd({ title, priority: 50, memo }).id;
-
-  test("件数が多ければ、from: をたどると抜けも重なりもなく全部読める（all の済んだ作業も）", async () => {
+describe("node_list・node_read の返す量", () => {
+  test("件数が多ければ、from: をたどると抜けも重なりもなく全部読める（済んだノードも）", async () => {
     const x = mk();
-    const ids = range(60).map((i) => add(x.desk, `作業${i}`, long(`メモ${i}-`, 500)));
-    for (const id of ids.slice(40)) x.desk.taskDone(id, "終わり");
-    for (const [all, want] of [[false, ids.slice(0, 40)], [true, ids]] as const) {
-      const pages = await follow((from) => x.call("task_list", { all, from: from && Number(from) }), /from: (\d+)/);
-      expect(pages.length).toBeGreaterThan(1);
-      expect(pages.flatMap(taskIds).sort()).toEqual([...want].sort());
-    }
+    const ids = addNodes(x.desk, range(100).map((i) => long(`作業${i}-`, 60)));
+    x.desk.edit("secretary", { ops: ids.slice(60).map((id) => ({ op: "done", id })) as never, ...WHY });
+    const pages = await follow((from) => x.call("node_list", { from: from && Number(from) }), /from: (\d+)/);
+    expect(pages.length).toBeGreaterThan(1);
+    expect(pages.flatMap(nodeIds).sort()).toEqual([...ids].sort());
   });
 
-  test("長い memo は切っても末尾の閉じた理由が残り、id と offset で全文を読める", async () => {
+  test("長い memo は切って、id と offset で全文を読める（閉じた理由も残る）", async () => {
     const x = mk();
     const memo = long("経過", 30_000);
-    const id = add(x.desk, "長い作業", memo);
-    x.desk.taskDone(id, "閉じた理由はこれ");
-    const list = await x.call("task_list", { all: true });
+    const id = addNodes(x.desk, ["長い作業"], { memo })[0];
+    x.desk.edit("secretary", { ops: [{ op: "done", id, note: "閉じた理由はこれ" }] as never, ...WHY });
+    const list = await x.call("node_list");
     expect(list).not.toContain(memo);
-    expect(list).toContain("閉じた理由はこれ");
-    expect(list).toContain(`id: "${id}"`);
-    const pages = await follow((offset) => x.call("task_list", { id, offset: offset && Number(offset) }), /offset: (\d+)/);
+    expect(list).toContain(`[${id}]`);
+    const pages = await follow((offset) => x.call("node_read", { id, offset: offset && Number(offset) }), /offset: (\d+)/);
+    expect(pages.length).toBeGreaterThan(3);
     for (const p of pages) expect(p.isWellFormed()).toBe(true);
     const read = pages.map(content).join("");
     expect(read).toContain(memo);
     expect(read).toContain("閉じた理由はこれ");
   });
 
-  test("作業と TODO の題名が長くても上限内", async () => {
+  test("題名が長くても上限内", async () => {
     const x = mk();
-    const t = x.desk.add("secretary", { title: long("TODO題", 20_000), priority: 50, quote: "元の言葉です", link: "https://example.com/x", detail: "試験", summary: "試験" } as never).todo;
-    const id = x.desk.taskAdd({ title: long("作業題", 20_000), priority: 50, todo: t.id }).id;
-    expect(taskIds(await x.call("task_list"))).toEqual([id]);
+    const ids = addNodes(x.desk, [long("題", 20_000), long("題の二つ目", 20_000)]);
+    expect(nodeIds(await x.call("node_list"))).toEqual(ids);
   });
 
   test("閉じた理由だけで上限を超えても一覧は上限内で、改行も含めて全文を読める", async () => {
     const x = mk();
-    const id = add(x.desk, "作業", "経過");
+    const id = addNodes(x.desk, ["作業"])[0];
     const reason = long("理由", 30_000).replaceAll("／", "\n");
-    x.desk.taskDone(id, reason);
-    expect(taskIds(await x.call("task_list", { all: true }))).toEqual([id]);
-    const pages = await follow((offset) => x.call("task_list", { id, offset: offset && Number(offset) }), /offset: (\d+)/);
-    // memo は各行を 2 字下げて出す
-    expect(joined(pages).replaceAll("\n  ", "\n")).toContain(reason);
+    x.desk.edit("secretary", { ops: [{ op: "done", id, note: reason }] as never, ...WHY });
+    expect(nodeIds(await x.call("node_list"))).toEqual([id]);
+    const pages = await follow((offset) => x.call("node_read", { id, offset: offset && Number(offset) }), /offset: (\d+)/);
+    expect(joined(pages)).toContain(reason);
   });
 
   test("ない id は断る", async () => {
     const { tools } = mk();
-    expect((await tools.task_list.handle({ id: "s9" })).isError).toBe(true);
+    expect((await tools.node_read.handle({ id: "n9" })).isError).toBe(true);
+    expect((await tools.node_list.handle({ in: "n9" })).isError).toBe(true);
   });
 });

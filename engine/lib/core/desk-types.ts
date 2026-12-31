@@ -1,8 +1,10 @@
 // 秘書の机の型と、値の検査（純粋なもの）。机の規則は desk.ts、読み込みの直しは desk-migrate.ts、見せ方は desk-view.ts
 // TODO の区分は turn の 2 つ：無印（turn を持たない）と waiting（外の人の返事・結果待ちで、秘書が付ける）。ボールの所在は、付いたチャットの書き込みから印（mark）で出す
 // 前の版の区分（you・working）と段（lane：user・sec・now・soon・wait）は、移す前の形を読むところ（desk-migrate.ts・変化の記録の読み替え）だけに残る
+import type { Answer } from "./node-types.ts";
+
 export type By = "user" | "secretary";
-export const DESK_VERSION = 3; // todo.json の形の番号（今のコードが読み書きできる最大）。desk.ts と、置き場（desk-store.ts）が同じ番号で読み分ける
+export const DESK_VERSION = 4; // todo.json の形の番号（今のコードが読み書きできる最大）。desk.ts と、置き場（desk-store.ts）が同じ番号で読み分ける
 // 前の版の段・区分の名前。変化の記録は書き換えないので、前の名前のまま出す
 export const OLD_LANE_LABEL: Record<string, string> = { now: "今すぐ（前の段）", soon: "近いうちに（前の段）" };
 export const OLD_TURN_LABEL: Record<string, string> = { you: "あなたの番（前の区分）", working: "秘書が対応中（前の区分）" };
@@ -73,11 +75,12 @@ export type Message = {
   ts: string;
   by: By;
   text: string;
-  todos: string[]; // 付け先の TODO の ID（t。多対多。付けるのは秘書だけ。作業 s は付けられず、前の版に付いていた s は読むときに外す）
+  todos: string[]; // 付け先のノードの ID（多対多。付けるのは秘書だけ）
   urgent?: boolean;
   nonce?: string; // ユーザーの送信の重複よけ
   quoteTodo?: string; // TODO の詳細の欄から送ったユーザーのメッセージの、送り元の TODO の ID。付け先（todos）とは別の欄で、chat_tag では変わらない（画面の吹き出しの上の枠が、これだけで出る）。秘書の道具では付けられない。前の版のメッセージにはない
   replyTo?: string; // ユーザーが引用した、元のメッセージ（秘書・ユーザーどちらも）の ID（m111）。答えがどの問いへのものかを示す（前の版の quote は別の意味で、読んでも使わない）
+  answer?: Answer & { values?: Record<string, unknown> }; // ユーザーの回答（どのノードの、どの版の問いへ）
   suggestions?: string[]; // 秘書のメッセージに付く返信の案（0〜3 件。空なら欄ごと無い）。画面が本文の下にボタンで出し、押されるとその文をこのメッセージの引用として送る
 };
 
@@ -99,12 +102,12 @@ export type Work = {
 // 変わった欄（前と後）。足したときは後だけ。画面で「何がどう変わったか」を見せるのに使う
 export type Field = "turn" | "title" | "priority" | "weight" | "due" | "pj" | "body" | "quote" | "link";
 export type Diff = { field: Field; before?: string; after?: string };
-// 変化の記録。新しい記録は turn・from（前の区分）を持つ（無印のときは turn を持たない）。前の版の記録（lane・from が前の段）は、読むときに normalizeChange が直す（changes.jsonl は書き換えない）
+// 変化の記録。新しい記録は turn・from（前の区分）を持つ（無印のときは turn を持たない）。前の版の記録（lane・from が前の段）も残る（changes.jsonl は書き換えない。node_read は理由の文だけを読む）
 export type Change = {
   id: string; ts: string; by: By; action: "add" | "update" | "done" | "reopen" | "remove"; todo: string; title: string;
   turn?: Turn;
   from?: Turn;
-  lane?: string; // 前の版の段（user・sec・now・soon・wait）。旧記録にだけある。読むときに normalizeChange が turn に直して消す（新しい記録には付けない）
+  lane?: string; // 前の版の段（user・sec・now・soon・wait）。旧記録にだけある（新しい記録には付けない）
   summary: string; detail: string; diff?: Diff[]; audience?: Audience;
   mirror?: string; // 元のユーザー発言の m ID（付いた記録は、変化の一覧で隠す）
 };
