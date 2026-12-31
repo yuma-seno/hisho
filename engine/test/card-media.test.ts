@@ -4,10 +4,10 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { ROOT } from "../lib/app/paths.ts";
 import { startWeb } from "../lib/web/http.ts";
 import { CARD, QUOTE, setup, WHY } from "./node-helpers.ts";
 
-const ROOT = process.env.HISHO_WORKSPACE!;
 const MB = 1024 * 1024;
 const WIN = process.platform === "win32";
 

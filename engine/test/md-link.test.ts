@@ -41,7 +41,7 @@ describe("押したときの行き先", () => {
     expect(linkTitle("secretary/図.png")).toBe("画面で開く");
   });
   test("墨で書いたもの（スキーマ・画像の種類）はサーバーの受けとそろえる", () => {
-    const viewImage = src("../lib/web/fileview.ts");
+    const viewImage = src("../lib/core/fileview.ts");
     expect(viewImage).toContain("(png|jpe?g|webp|gif)");
     expect(IMAGE_EXT.source).toBe("\\.(png|jpe?g|webp|gif)$");
   });

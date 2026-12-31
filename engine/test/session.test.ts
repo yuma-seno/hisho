@@ -1712,7 +1712,7 @@ describe("「定義が変わった」の知らせの本文", () => {
 describe("押すと開く全文（画面の more の道）", () => {
   test("道具の入力と結果が返る。後から足された行（差分読み）でも付く。秘密の置き場所は入力も結果も返さず、押すと見ている印が進む", async () => {
     const { moreMsg } = await import("../lib/web/view.ts");
-    const { SECRET_MSG } = await import("../lib/web/fileview.ts");
+    const { SECRET_MSG } = await import("../lib/core/fileview.ts");
     mk("mv1");
     const { s } = await start("mv1");
     const file = transcriptIn(P.agentDir("mv1"), s.id);

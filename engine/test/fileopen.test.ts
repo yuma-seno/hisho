@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { openArgs } from "../lib/os/desktop.ts";
-import { BAD_MSG, NET_MSG, SECRET_MSG, type Deps } from "../lib/web/fileview.ts";
+import { BAD_MSG, NET_MSG, SECRET_MSG, type Deps } from "../lib/core/fileview.ts";
 import { openInApp } from "../lib/web/openfile.ts";
 
 const WIN = process.platform === "win32";

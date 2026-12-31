@@ -1,9 +1,11 @@
 // 画面（PWA）の待ち受け。127.0.0.1 だけ。Host・Origin・Sec-Fetch-Site で絞り、静的ファイルとファイルの API を返し、WebSocket は ws.ts に渡す（web.ts の分割）
 // 合言葉は使わない。要求がこの画面自身のページから来たか（Host・Origin・Sec-Fetch-Site）で絞る
 import { readConfig } from "../app/config.ts";
+import { ROOT } from "../app/paths.ts";
 import { pending } from "../app/session.ts";
-import { imageHeaders, viewAsset, viewFile, viewImage } from "./fileview.ts";
+import { imageHeaders, viewAsset, viewFile, viewImage } from "../core/fileview.ts";
 import { clients, onSnapshot } from "./hub.ts";
+import { mediaResponse } from "./media.ts";
 import { type Cmd } from "./openfile.ts";
 import { staticFile } from "./static.ts";
 import { cardMsg, sessionsMsg } from "./view.ts";
@@ -55,6 +57,7 @@ export function startWeb(port: number, publicFile: (rel: string) => Blob | null,
       if (!fromOwnPage(req, isWs)) return new Response("forbidden", { status: 403 });
       if (isWs) return srv.upgrade(req) ? undefined : new Response("upgrade failed", { status: 400 });
       if (u.pathname === "/api/sessions") return json(sessionsMsg(ver));
+      if (u.pathname.startsWith("/api/media/") && (req.method === "GET" || req.method === "HEAD")) return mediaResponse(req, ROOT, u.pathname.slice("/api/media/".length), SECURITY_HEADERS);
       if (u.pathname === "/api/file") {
         const img = await viewImage(u.searchParams.get("p") ?? "", viewDeps);
         // 中の画像は端末に控えてよいが（外の画像は控えさせない。imageHeaders）、同じ URL で読み直すときは版を確かめる（上書きされていれば新しい中身、変わっていなければ 304）。画像を開く画面は、開くたびに URL を変えて取り直す（md.js）
