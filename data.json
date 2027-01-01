@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T11:23:38.055Z",
+  "generatedAt": "2027-01-01T11:24:56.362Z",
   "fullReadAt": "2027-01-01T11:04:02.421Z",
   "runNumber": "1279",
   "truncated": [],
@@ -10,10 +10,10 @@
       "number": 589,
       "title": "秘書の問いのカード：前提を平易に書き、原則として図解画像・動画・比較表を添えるようプロンプトを直す",
       "url": "https://github.com/yuma-seno/hisho/issues/589",
-      "state": "running",
-      "subtreeState": "running",
+      "state": "needs",
+      "subtreeState": "needs",
       "labels": [
-        "atomaton/in-progress"
+        "atomaton/waiting-for-person"
       ],
       "author": {
         "login": "yuma-seno",
@@ -33,7 +33,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T11:23:30Z",
+      "updatedAt": "2027-01-01T11:24:54Z",
       "prs": [
         {
           "number": 590,
@@ -96,7 +96,7 @@
           "draft": false,
           "checks": "SUCCESS",
           "labels": [],
-          "updatedAt": "2027-01-01T11:20:14Z",
+          "updatedAt": "2027-01-01T11:24:55Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -148,7 +148,7 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "SUCCESS",
           "labels": [
             "atomaton/in-progress"
           ],
