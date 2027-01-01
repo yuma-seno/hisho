@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T11:17:59.078Z",
+  "generatedAt": "2027-01-01T11:20:40.211Z",
   "fullReadAt": "2027-01-01T11:04:02.421Z",
   "runNumber": "108",
   "truncated": [],
@@ -26,14 +26,36 @@
         }
       ],
       "lastHumanComment": null,
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T11:17:55Z",
-      "prs": []
+      "updatedAt": "2027-01-01T11:20:18Z",
+      "prs": [
+        {
+          "number": 592,
+          "title": "秘書のチャットは質問応答と議論に絞り、確認・選択は問いのカードで出す (#591)",
+          "url": "https://github.com/yuma-seno/hisho/pull/592",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2027-01-01T11:20:14Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            591
+          ]
+        }
+      ]
     },
     {
       "number": 589,
@@ -71,7 +93,7 @@
           "state": "OPEN",
           "turnState": "open",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "SUCCESS",
           "labels": [],
           "updatedAt": "2027-01-01T11:15:28Z",
           "author": {
@@ -125,18 +147,18 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "FAILURE",
+          "checks": "NONE",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-01T11:05:57Z",
+          "updatedAt": "2027-01-01T11:20:34Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "reviewer",
+          "agent": "engineer",
           "issues": [
             585
           ]
