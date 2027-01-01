@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T19:03:29.057Z",
+  "generatedAt": "2027-01-01T19:06:12.802Z",
   "fullReadAt": "2027-01-01T19:03:29.057Z",
+  "runNumber": "402",
   "truncated": [],
   "issues": [
     {
@@ -39,10 +40,10 @@
       "number": 608,
       "title": "問いのカード：枠と回答欄だけ共通にし、説明の中身はノードごとに AI が順番と構成を組めるようにする",
       "url": "https://github.com/yuma-seno/hisho/issues/608",
-      "state": "needs",
-      "subtreeState": "needs",
+      "state": "running",
+      "subtreeState": "running",
       "labels": [
-        "atomaton/waiting-for-person"
+        "atomaton/in-progress"
       ],
       "author": {
         "login": "yuma-seno",
@@ -65,7 +66,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T14:35:05Z",
+      "updatedAt": "2027-01-01T19:06:09Z",
       "prs": []
     },
     {
