@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T15:10:27.944Z",
+  "generatedAt": "2027-01-01T15:11:58.821Z",
   "fullReadAt": "2027-01-01T15:05:07.564Z",
-  "runNumber": "1328",
+  "runNumber": "1329",
   "truncated": [],
   "issues": [
     {
@@ -260,7 +260,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-01T15:05:22Z",
+          "updatedAt": "2027-01-01T15:11:49Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -331,7 +331,7 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "SUCCESS",
           "labels": [
             "atomaton/in-progress"
           ],
@@ -4436,6 +4436,24 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 615,
+      "title": "Take Atomaton v0.46.1 onto this tree",
+      "url": "https://github.com/yuma-seno/hisho/pull/615",
+      "state": "OPEN",
+      "turnState": "open",
+      "draft": false,
+      "checks": "SUCCESS",
+      "labels": [],
+      "updatedAt": "2027-01-01T15:11:14Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "issues": []
+    },
     {
       "number": 594,
       "title": "Take Atomaton v0.46.0 onto this tree",
