@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T15:17:08.154Z",
+  "generatedAt": "2027-01-01T15:21:11.884Z",
   "fullReadAt": "2027-01-01T15:05:07.564Z",
+  "runNumber": "1332",
   "truncated": [],
   "issues": [
     {
@@ -192,20 +193,20 @@
         "done": 2,
         "total": 2
       },
-      "updatedAt": "2027-01-01T14:59:56Z",
+      "updatedAt": "2027-01-01T15:21:00Z",
       "prs": [
         {
           "number": 614,
           "title": "hisho に図解・説明動画の道具とスキルを内蔵する（#595）",
           "url": "https://github.com/yuma-seno/hisho/pull/614",
-          "state": "OPEN",
-          "turnState": "running",
+          "state": "MERGED",
+          "turnState": "done",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "SUCCESS",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-01T15:12:32Z",
+          "updatedAt": "2027-01-01T15:18:43Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -255,11 +256,11 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "SUCCESS",
+          "checks": "PENDING",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-01T15:16:54Z",
+          "updatedAt": "2027-01-01T15:19:58Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -379,14 +380,13 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-01T15:12:08Z",
+          "updatedAt": "2027-01-01T15:17:11Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "reviewer",
           "issues": [
             606
           ]
@@ -4445,7 +4445,7 @@
       "draft": false,
       "checks": "PENDING",
       "labels": [],
-      "updatedAt": "2027-01-01T15:11:14Z",
+      "updatedAt": "2027-01-01T15:19:08Z",
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -6415,24 +6415,6 @@
           "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
         }
       ],
-      "lastHumanComment": null,
-      "issues": []
-    },
-    {
-      "number": 409,
-      "title": "release: declare 0.12.2",
-      "url": "https://github.com/yuma-seno/hisho/pull/409",
-      "state": "MERGED",
-      "turnState": "done",
-      "draft": false,
-      "checks": "SUCCESS",
-      "labels": [],
-      "updatedAt": "2026-12-18T15:20:45Z",
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
       "lastHumanComment": null,
       "issues": []
     }
