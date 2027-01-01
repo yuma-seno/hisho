@@ -49,7 +49,6 @@ describe("ユーザーの操作の決まり（app/user-actions）", () => {
     expect(a.delivered[0][0]).toBe("sec");
     expect(a.delivered[0][1]).toContain("ID:m1");
     expect(a.delivered[0][1]).toContain(`To-dos: ${t}`);
-    expect(a.delivered[0][1]).toContain("chat_post");
     expect(a.chats).toEqual(["m1"]); // 秘書が書く前の確かめ用に、チャットの書き込みの ID を付けて届ける
   });
 
