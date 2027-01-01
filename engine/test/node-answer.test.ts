@@ -144,6 +144,15 @@ describe("秘書に届く回答", () => {
     for (const part of ["どれでもない", "20日にする", "出られる日", "月曜、火曜", "先方に伝えてよい"]) expect(text).toContain(part);
   });
 
+  test("回答には、チャットの返事を求めない。メモ係に送る指示は残る", () => {
+    const s = withDelivery([human("n1")]);
+    s.answer("n1", { choice: "a" }).deliver();
+    const { text } = s.delivered[0]!;
+    expect(text).not.toContain("Reply via `chat_post`");
+    expect(text).toContain("Do not reply in chat");
+    expect(text).toContain("memory-keeper");
+  });
+
   const MOVED = "このノードを人待ち（あなたの番）から AI 作業中に変えた";
 
   test("回答の通知には、人待ちから AI 作業中に変えたことが書かれ、チャットに残る本文には書かれない", () => {
