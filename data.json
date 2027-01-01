@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T20:30:24.932Z",
+  "generatedAt": "2027-01-01T20:32:11.766Z",
   "fullReadAt": "2027-01-01T20:05:15.858Z",
-  "runNumber": "1355",
+  "runNumber": "1356",
   "truncated": [],
   "issues": [
     {
@@ -46,14 +46,14 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-01T20:29:54Z",
+          "updatedAt": "2027-01-01T20:31:32Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "engineer",
+          "agent": "reviewer",
           "issues": [
             622
           ]
@@ -99,7 +99,7 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "SUCCESS",
           "labels": [
             "atomaton/in-progress"
           ],
@@ -206,6 +206,28 @@
           ]
         }
       ]
+    },
+    {
+      "number": 625,
+      "title": "publish_draft が business-docs の取得で「pack has 2 unresolved deltas」になり公開できない",
+      "url": "https://github.com/yuma-seno/hisho/issues/625",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T20:31:51Z",
+      "prs": []
     },
     {
       "number": 563,
