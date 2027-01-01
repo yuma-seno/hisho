@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T22:03:52.614Z",
-  "fullReadAt": "2027-01-01T22:03:52.614Z",
+  "generatedAt": "2027-01-01T23:03:36.792Z",
+  "fullReadAt": "2027-01-01T23:03:36.792Z",
   "truncated": [],
   "issues": [
     {
@@ -4716,15 +4716,15 @@
   ],
   "unlinkedPrs": [
     {
-      "number": 629,
-      "title": "Take Atomaton v0.46.3 onto this tree",
-      "url": "https://github.com/yuma-seno/hisho/pull/629",
+      "number": 630,
+      "title": "release: declare 0.14.4",
+      "url": "https://github.com/yuma-seno/hisho/pull/630",
       "state": "MERGED",
       "turnState": "done",
       "draft": false,
       "checks": "SUCCESS",
       "labels": [],
-      "updatedAt": "2027-01-01T22:01:41Z",
+      "updatedAt": "2027-01-01T22:12:11Z",
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -4734,15 +4734,15 @@
       "issues": []
     },
     {
-      "number": 630,
-      "title": "release: declare 0.14.4",
-      "url": "https://github.com/yuma-seno/hisho/pull/630",
-      "state": "OPEN",
-      "turnState": "open",
+      "number": 629,
+      "title": "Take Atomaton v0.46.3 onto this tree",
+      "url": "https://github.com/yuma-seno/hisho/pull/629",
+      "state": "MERGED",
+      "turnState": "done",
       "draft": false,
-      "checks": "PENDING",
+      "checks": "SUCCESS",
       "labels": [],
-      "updatedAt": "2027-01-01T22:00:34Z",
+      "updatedAt": "2027-01-01T22:01:41Z",
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
