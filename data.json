@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T12:25:54.541Z",
+  "generatedAt": "2027-01-01T12:26:43.994Z",
   "fullReadAt": "2027-01-01T12:05:34.667Z",
-  "runNumber": "1286",
+  "runNumber": "1287",
   "truncated": [],
   "issues": [
     {
@@ -33,9 +33,10 @@
           "number": 596,
           "title": "render の道具に図解（diagram）と見た目の設計（visual-design）のスキルを足す",
           "url": "https://github.com/yuma-seno/hisho/issues/596",
-          "state": "open",
-          "subtreeState": "open",
+          "state": "running",
+          "subtreeState": "running",
           "labels": [
+            "atomaton/in-progress",
             "atomaton/sub-issue",
             "atomaton/launched"
           ],
@@ -51,7 +52,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2027-01-01T12:25:22Z",
+          "updatedAt": "2027-01-01T12:26:40Z",
           "prs": []
         },
         {
@@ -4000,7 +4001,7 @@
       "state": "OPEN",
       "turnState": "running",
       "draft": false,
-      "checks": "NONE",
+      "checks": "PENDING",
       "labels": [
         "atomaton/in-progress"
       ],
