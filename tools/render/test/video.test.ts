@@ -2,23 +2,16 @@
 // 実物のブラウザ・ffmpeg で書き出す試験は、それがある機械でだけ流す。edge-tts（外部への通信）は、どの試験でも偽物にする。
 // 流し方：bun test test/video.test.ts
 import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readMedia } from "../../../engine/lib/core/card-media.ts";
 import { findBrowser } from "../src/cli.ts";
-import type { Machine } from "../src/video.ts";
+import { main, type Machine } from "../src/video.ts";
 
 const SKILL_DIR = join(import.meta.dir, "..", "skills", "explainer-video");
 const dir = mkdtempSync(join(tmpdir(), "hisho-video-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
-
-// 本体は試験の中で読む。無いときにファイルごと止まらず、試験ごとに落ちる
-const BODY = join(import.meta.dir, "..", "src", "video.ts");
-async function main(args: string[], machine?: Partial<Machine>): Promise<number> {
-  expect(existsSync(BODY), "video の本体がある").toBe(true);
-  return (await import("../src/video.ts")).main(args, machine);
-}
 
 let said: string[] = [];
 let spies: { mockRestore: () => void }[] = [];
@@ -222,6 +215,27 @@ describe.skipIf(chrome === null || ffmpeg === null)("実物のブラウザと ff
     expect(streams(out)).not.toContain("Audio:");
     await acceptedByCard(out);
   }, 600_000);
+
+  test("50MB を超える動画は、理由を出して失敗し、何も書かない", async () => {
+    const out = path("big.mp4");
+    const short = path("short.html");
+    writeFileSync(
+      short,
+      `<!doctype html><canvas id="stage" width="320" height="180"></canvas><script>
+window.renderFrame = () => {};
+window.VIDEO_META = { fps: 10, width: 320, height: 180, scale: 1, duration: 1, frames: 10, narration: [], segs: [{ s: 0, e: 1, cap: "" }] };
+</script>`,
+    );
+    // 書き出した後のファイルを、上限より大きくする
+    const grow = (cmd: string[]) => {
+      const r = real(cmd);
+      if (cmd.includes("-framerate")) truncateSync(cmd.at(-1)!, 51 * 1024 * 1024);
+      return r;
+    };
+    expect(await main(["make", short, out], { ...font, run: grow })).not.toBe(0);
+    expect(output()).toContain("50MB");
+    expect(existsSync(out)).toBe(false);
+  }, 120_000);
 
   test("ナレーションを頼めば、音の付いた webm（edge-tts は偽物）", async () => {
     const spoken: string[] = [];
