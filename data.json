@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T11:24:56.362Z",
+  "generatedAt": "2027-01-01T11:25:05.234Z",
   "fullReadAt": "2027-01-01T11:04:02.421Z",
-  "runNumber": "1279",
+  "runNumber": "1280",
   "truncated": [],
   "issues": [
     {
@@ -92,11 +92,13 @@
           "title": "秘書のチャットは質問応答と議論に絞り、確認・選択は問いのカードで出す (#591)",
           "url": "https://github.com/yuma-seno/hisho/pull/592",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2027-01-01T11:24:55Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-01T11:25:00Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
