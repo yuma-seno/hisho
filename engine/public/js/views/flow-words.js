@@ -1,7 +1,7 @@
 // 「仕事」画面の、ノードの呼び方と小さな部品（HTML の文字列を返すだけで、DOM を持たない）。
 // M は flow-logic.js の model()
 import { YOU } from "../flow-logic.js";
-import { avatar, dayKey, esc, isDue, SECRETARY } from "../util.js";
+import { dayKey, esc, isDue } from "../util.js";
 
 export const isParent = (M, x) => M.kids.get(x.id).length > 0;
 export const days = (d) => Math.round((Date.parse(d) - Date.parse(dayKey(Date.now()))) / 86400000);
@@ -53,11 +53,16 @@ export function line(M, x) {
 export const counts = (n) =>
   [n.you ? `<b class="c-you">あなた ${n.you}</b>` : "", n.ai ? `<b class="c-ai">AI ${n.ai}</b>` : "", n.wait ? `<b class="c-wait">待ち ${n.wait}</b>` : ""].join("");
 
-export const who = (x) => {
-  if (!x.who) return "";
-  if (x.kind === "wait") return `<span class="fl-ext">${esc(x.who)}</span>`;
-  return `${avatar(x.who === "秘書" ? SECRETARY : x.who, x.who, "xs")}<span>${esc(x.who)}</span>`;
-};
+// 担当・相手の札。色は、待っている相手と AI を分ける
+const nameTag = (name, kind) => `<span class="fl-tag${kind === "wait" || kind === "ai" ? ` k-${kind}` : ""}">${esc(name)}</span>`;
+export const who = (x) => (x.who ? nameTag(x.who, x.kind) : "");
+// 親の箱の札：済んでいない中の作業の担当を、同じ名前は 1 回ずつ。待っている相手が先
+export function owners(M, x) {
+  const open = M.leavesOf(x).filter((l) => !l.doneAt && l.who);
+  const names = new Map();
+  for (const l of [...open.filter((l) => l.kind === "wait"), ...open.filter((l) => l.kind !== "wait")]) if (!names.has(l.who)) names.set(l.who, l.kind);
+  return [...names].map(([name, kind]) => nameTag(name, kind)).join("");
+}
 
 // ✓（済んだにする）と「戻す」。中にノードがある親には出さない（呼ぶ側が出し分ける）
 export const checkBtn = (x, readOnly) =>

@@ -10,11 +10,11 @@ import { priorityTag, weightTag } from "./turns.js";
 import { zoomImage } from "./flow-card.js";
 import { historyPanel, openChanges, reloadChanges, renderChanges } from "./flow-changes.js";
 import { firstPick, panelId, shutOnRoute } from "./flow-sheet-logic.js";
+import { edgesOf, graph, H, W } from "./flow-layout.js";
 import { onAnswer, refetch, renderSide, sendAnswer, setSideTab } from "./flow-side.js";
-import { checkBtn, counts, days, dueEl, isParent as parentIn, line, stateLabel, who } from "./flow-words.js";
+import { checkBtn, counts, days, dueEl, isParent as parentIn, line, owners, stateLabel, who } from "./flow-words.js";
 import { watchZoom } from "./flow-zoom.js";
 
-const W = 248, H = 120, HEAD = 62;
 let M = model([]); // 机が届くたびに作り直す
 let TOPS = []; // 図に並べる、いちばん上のノード
 // 開け閉め：いちばん上は開き、ほかは閉じるのが既定。押して既定から変えた親だけを覚える
@@ -82,7 +82,7 @@ function boxHtml(x, isOpen) {
   return (
     `<div class="fl-r1"><span class="fl-kind">${stateLabel(M, x)}</span>${due}</div>` +
     title +
-    `<div class="fl-note">${esc(line(M, x))}</div>` +
+    `<div class="fl-note">${parent ? owners(M, x) : ""}${esc(line(M, x))}</div>` +
     `<div class="fl-r4">` +
     (parent ? `<span class="fl-counts">${counts(n)}</span><span class="fl-prog">済 ${n.done}/${n.total}</span>` : `<span class="fl-who">${who(x)}</span>`) +
     (s !== "done" ? (weightTag(x)?.outerHTML ?? "") + (priorityTag(x)?.outerHTML ?? "") : "") +
@@ -93,38 +93,10 @@ function boxHtml(x, isOpen) {
 
 // ---------------- 配置 ----------------
 
-const toElk = (x) =>
-  isParent(x) && open.has(x.id)
-    ? { id: x.id, layoutOptions: { "elk.padding": `[top=${HEAD + 12},left=18,bottom=18,right=18]`, "elk.nodeSize.constraints": "MINIMUM_SIZE", "elk.nodeSize.minimum": `(${W + 60},${HEAD})` }, children: M.kids.get(x.id).filter((k) => !gone.has(k.id)).map(toElk) }
-    : { id: x.id, width: W, height: H };
-// 別の木を指す after は線にせず、箱の文で出す（flow-words.js の line）
-const edgesOf = (top) => M.edges(top, open, gone).filter((e) => M.rootOf(M.byId.get(e.s)).id === top);
-function graph(top) {
-  return {
-    id: `top:${top.id}`,
-    layoutOptions: {
-      "elk.algorithm": "layered",
-      "elk.direction": "RIGHT",
-      "elk.hierarchyHandling": "INCLUDE_CHILDREN",
-      "elk.edgeRouting": "ORTHOGONAL",
-      "elk.json.edgeCoords": "ROOT",
-      "elk.padding": "[top=0,left=0,bottom=0,right=0]",
-      "elk.spacing.nodeNode": "18",
-      "elk.layered.spacing.nodeNodeBetweenLayers": "44",
-      "elk.spacing.edgeNode": "16",
-      "elk.layered.spacing.edgeNodeBetweenLayers": "16",
-      "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
-      "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
-    },
-    children: [toElk(top)],
-    edges: edgesOf(top.id).map((e) => ({ id: e.id, sources: [e.s], targets: [e.t] })),
-  };
-}
-
 async function layout() {
   const api = await loadElk();
   const tops = visibleTops();
-  const laid = await Promise.all(tops.map((t) => api.layout(graph(t))));
+  const laid = await Promise.all(tops.map((t) => api.layout(graph(M, t, open, gone))));
   const next = new Map();
   const paths = [];
   let y = 0, width = 0;
@@ -136,7 +108,7 @@ async function layout() {
         walk(c.children, ox + c.x, oy + c.y);
       });
     walk(g.children, 0, top);
-    const info = new Map(edgesOf(tops[i].id).map((e) => [e.id, e]));
+    const info = new Map(edgesOf(M, tops[i], open, gone).map((e) => [e.id, e]));
     for (const e of g.edges ?? []) {
       const s = e.sections?.[0];
       if (!s) continue;

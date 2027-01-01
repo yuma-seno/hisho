@@ -1,7 +1,9 @@
-// 自分以外の作業の見分け（#612）：wait の担当（who）と、一覧に出る担当と前後関係
+// 自分以外の作業の見分け（#612）：wait の担当（who）と、一覧・図に出る担当と前後関係
 import { describe, expect, test } from "bun:test";
+// @ts-ignore 画面の JS には型がない
+import { model } from "../public/js/flow-logic.js";
 // @ts-ignore
-import { node, setup, WHY } from "./node-helpers.ts";
+import { AT, node, setup, WHY } from "./node-helpers.ts";
 
 const edit = (ops: unknown[]) => ({ ops, ...WHY });
 const tree = () => [node("t1", { title: "経費精算" }), node("a", { in: "t1", kind: "ai", who: "dev" }), node("w", { in: "t1", kind: "wait", who: "田中さん", after: ["a"] })];
@@ -38,5 +40,20 @@ describe("担当と前後関係が読める", () => {
     expect(line("w")).toContain("担当 田中さん");
     expect(line("w")).toContain("after a");
     expect(line("box")).toContain("after w");
+  });
+
+  test("図の箱の担当は、済んでいない中の作業の分が、同じ名前は 1 回ずつ出る", async () => {
+    const M = model([
+      ...tree(),
+      node("box", { in: "t1" }),
+      node("c", { in: "box", kind: "wait", who: "佐藤さん" }),
+      node("d", { in: "t1", kind: "wait", who: "田中さん" }),
+      node("e", { in: "t1", kind: "wait", who: "済んだ会社", doneAt: AT }),
+    ]);
+    const { owners } = await import("../public/js/views/flow-words.js");
+    const html: string = owners(M, M.byId.get("t1"));
+    expect(html.match(/田中さん/g)).toHaveLength(1);
+    expect(html).toContain("佐藤さん");
+    expect(html).not.toContain("済んだ会社");
   });
 });
