@@ -1,7 +1,8 @@
 // 画面の回答欄の受付：答えてよい問いかを確かめ、使えない欄の値を捨てて、秘書とチャットで読める文にする。
 // 回答はノードに書かない（answer を持つユーザーのメッセージ 1 件になる）
-import { answerOf, formOf, missing } from "../../public/js/flow-form.js";
+import { answerOf, formOf, missing, NOTE } from "../../public/js/flow-form.js";
 import { model } from "../../public/js/flow-logic.js";
+import { linkLabel } from "../../public/js/md-link-logic.js";
 import type { Answer, Field, Node } from "./node-types.ts";
 
 export function readAnswer(nodes: Node[], answers: Answer[], a: { id: string; rev: number; values: unknown }) {
@@ -22,14 +23,20 @@ export function readAnswer(nodes: Node[], answers: Answer[], a: { id: string; re
   return { answer: { node: x.id, rev: x.askRev, values }, text: answerText(x, fields, values) };
 }
 
+// チャットに残る文と秘書に届く文は同じもの。あとから読んでも分かるように、ほかの候補も並べ、元のノードへのリンクを付ける
 function answerText(x: Node, fields: Field[], values: Record<string, unknown>) {
-  const said = (f: Field, v: unknown) => {
-    if (v === true) return "はい";
-    return [v].flat().map((one) => f.options?.find((o) => o.value === one)?.label ?? String(one)).join("、");
-  };
-  return [
-    `回答：${x.title}`,
-    ...(x.card?.ask ? [`問い：${x.card.ask}`] : []),
-    ...fields.filter((f) => Object.hasOwn(values, f.key)).map((f) => `${f.label}：${said(f, values[f.key])}`),
-  ].join("\n");
+  const head = [`回答：[${linkLabel(x.title)} ${x.id} ›](#/flow/${x.id})`, ...(x.card?.ask ? [`問い：${x.card.ask}`] : [])];
+  const blocks = fields.filter((f) => Object.hasOwn(values, f.key)).map((f) => block(f, values[f.key], f.key === "choice" && !!x.card?.options?.length));
+  return [head, ...blocks].map((lines) => lines.join("\n")).join("\n\n");
+}
+
+// 欄 1 つ分の行。案を選ぶ欄（choice）は項目名を出さず、画面が足す「どれでもない」は選んだときだけ出す
+function block(f: Field, v: unknown, choice: boolean) {
+  if (f.options) {
+    const picked = [v].flat();
+    const shown = f.options.filter((o) => !choice || o.value !== "other" || picked.includes(o.value));
+    return [...(choice ? [] : [f.label]), ...shown.map((o) => (picked.includes(o.value) ? `● ${o.label}（選んだ）` : `○ ${o.label}`))];
+  }
+  if (v === true) return [`${f.label}：はい`];
+  return [`${f.key === NOTE.key ? "補足・別の案" : f.label}：`, String(v)];
 }
