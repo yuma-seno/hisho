@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T11:33:37.182Z",
+  "generatedAt": "2027-01-01T11:34:55.089Z",
   "fullReadAt": "2027-01-01T11:04:02.421Z",
   "runNumber": "1283",
   "truncated": [],
@@ -10,10 +10,10 @@
       "number": 585,
       "title": "スマホ画面：仕事タブの詳細表示が狭くて操作しづらいのを改善する",
       "url": "https://github.com/yuma-seno/hisho/issues/585",
-      "state": "running",
-      "subtreeState": "running",
+      "state": "needs",
+      "subtreeState": "needs",
       "labels": [
-        "atomaton/in-progress"
+        "atomaton/waiting-for-person"
       ],
       "author": {
         "login": "yuma-seno",
@@ -36,7 +36,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T11:33:34Z",
+      "updatedAt": "2027-01-01T11:34:53Z",
       "prs": [
         {
           "number": 588,
@@ -97,7 +97,7 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "SUCCESS",
           "labels": [
             "atomaton/in-progress"
           ],
