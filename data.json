@@ -1,11 +1,65 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T19:54:20.085Z",
+  "generatedAt": "2027-01-01T19:55:36.549Z",
   "fullReadAt": "2027-01-01T19:03:29.057Z",
-  "runNumber": "1345",
+  "runNumber": "1342",
   "truncated": [],
   "issues": [
+    {
+      "number": 618,
+      "title": "問いのカードの回答メッセージ：選択肢の文脈・元のノードへのリンク・読みやすい改行を入れる",
+      "url": "https://github.com/yuma-seno/hisho/issues/618",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T19:44:44Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T19:55:25Z",
+      "prs": [
+        {
+          "number": 623,
+          "title": "問いのカードの回答に、候補・元のノードへのリンク・改行を入れる (#618)",
+          "url": "https://github.com/yuma-seno/hisho/pull/623",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2027-01-01T19:55:22Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            618
+          ]
+        }
+      ]
+    },
     {
       "number": 622,
       "title": "秘書のプロンプト：外へ送るものは、ユーザーが承認したら秘書が送る（道具も秘書が用意し、人には認証だけ頼む）",
@@ -34,39 +88,6 @@
         "total": 0
       },
       "updatedAt": "2027-01-01T19:53:12Z",
-      "prs": []
-    },
-    {
-      "number": 618,
-      "title": "問いのカードの回答メッセージ：選択肢の文脈・元のノードへのリンク・読みやすい改行を入れる",
-      "url": "https://github.com/yuma-seno/hisho/issues/618",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-01T19:44:44Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T19:52:00Z",
       "prs": []
     },
     {
@@ -138,18 +159,18 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "NONE",
+          "checks": "PENDING",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-01T19:54:05Z",
+          "updatedAt": "2027-01-01T19:54:43Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "reviewer",
+          "agent": "engineer",
           "issues": [
             619
           ]
