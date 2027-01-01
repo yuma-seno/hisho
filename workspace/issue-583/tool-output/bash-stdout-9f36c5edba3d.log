@@ -1,0 +1,331 @@
+#!/usr/bin/env bun
+/**
+ * hisho：エージェントワークスペースのエンジン。入口はここ 1 つ（bun main.ts。入口 install/hisho.cjs がこれを動かす）。
+ *   hisho init [dir]    ワークスペースを作る（lib/boot/init.ts）
+ *   hisho start | stop | restart | status | run    サーバー（lib/boot/service.ts）
+ *   hisho send <宛先> [本文…]    外の道具・スクリプトから、エージェントに依頼を送る（lib/boot/send-cmd.ts。data/send/ に置くだけで、届けるのはサーバーの見回り）
+ *   hisho audit [机]    開いているチケット・TODO の点検（tools/review/audit.ts）
+ *   hisho archive <login|image|health|supervise restart|supervise stop>   チャットの保存庫（lib/archive。設定のある PC だけ。ワークスペースは要らない）
+ *   hisho update [--to <版>|--source <tar.gz>]  Release から入れ直す（入口 install/hisho.cjs が受ける。ここには来ない）
+ *   hisho uninstall     止める・登録を外す（lib/boot/uninstall.ts）。版の写しの削除と案内は入口（install/uninstall.cjs）。ワークスペース・データは消さない
+ * ワークスペースの場所：--workspace <dir> → 環境変数 HISHO_WORKSPACE → hisho init が覚えた場所
+ */
+import { isWorkspace, resolveWorkspace } from "./lib/boot/home.ts";
+import { oldShapeNotice, refuse } from "./lib/boot/shape-guard.ts";
+
+const argv = Bun.argv.slice(2);
+const [cmd = ""] = argv;
+const SERVER_CMDS = ["start", "stop", "restart", "status", "run", "supervise"];
+const WS_CMDS = [...SERVER_CMDS, "send"]; // ワークスペースが要るもの（send はサーバーを起こさず、待ち行列に置くだけ）
+const USAGE = "使い方: hisho init [dir] | start | stop | restart | status | run | send <宛先> [本文…] | audit | archive <名前> | update [--to <版>|--source <tar.gz>] | uninstall";
+
+if (cmd === "init") {
+  const { initCommand } = await import("./lib/boot/init.ts");
+  await initCommand(argv.slice(1));
+} else if (cmd === "audit") {
+  await import("./tools/review/audit.ts"); // 机の場所はそちらで決める（ワークスペースが無くても、机を直接渡せば動く）
+} else if (cmd === "archive") {
+  const { archiveMain } = await import("./lib/archive/lib/dispatch.ts");
+  process.exit(await archiveMain(argv.slice(1)));
+} else if (cmd === "uninstall") {
+  const { runUninstallStep } = await import("./lib/boot/uninstall-run.ts");
+  process.exit(runUninstallStep(argv.slice(1)));
+} else if (WS_CMDS.includes(cmd)) {
+  const ws = resolveWorkspace(argv);
+  const old = ws && oldShapeNotice(ws); // 古い形を「init されていない」と案内すると、init し直して秘書を別に作りかねない
+  if (old) process.exit(refuse(ws!, old));
+  if (!ws || !isWorkspace(ws)) {
+    console.error(`ワークスペースが見つからない${ws ? `（${ws} は init されていない）` : ""}。先に hisho init <フォルダ> で作る（自分では作らない）`);
+    process.exit(2);
+  }
+  process.env.HISHO_WORKSPACE = ws; // 子のプロセス（エージェントが動かす hisho も）に引き継ぐ
+  if (cmd === "send") {
+    const { sendCommand } = await import("./lib/boot/send-cmd.ts");
+    process.exit(await sendCommand(argv.slice(1)));
+  }
+  const { runCommand } = await import("./lib/boot/service.ts");
+  await runCommand(cmd);
+} else {
+  console.error(USAGE);
+  process.exit(cmd ? 1 : 0);
+}
+lib/app:
+agent-skills.ts
+agents.ts
+alerts.ts
+archive-search.ts
+archive-status.ts
+config-form.ts
+config.ts
+desk-instance.ts
+inbox.ts
+parts-patrol.ts
+paths.ts
+patrol.ts
+pause.ts
+receiver.ts
+record.ts
+remind.ts
+runtime-status.ts
+send-queue.ts
+session.ts
+spend.ts
+status.ts
+sync-files.ts
+tool-context.ts
+tool-kits.ts
+turn-alert.ts
+user-actions.ts
+watch.ts
+work.ts
+
+lib/boot:
+alerts-instance.ts
+archive-patrol.ts
+archive-search.ts
+assets.ts
+base.ts
+env.ts
+executables.ts
+handoff-files.ts
+handoff.ts
+home.ts
+init.ts
+os-host.ts
+release-watch.ts
+remind-patrol.ts
+self-cmd.ts
+send-cmd.ts
+server.ts
+service.ts
+shape-guard.ts
+skill-adds.ts
+startup-notes.ts
+supervise-loop.ts
+uninstall-run.ts
+uninstall.ts
+update-watch.ts
+wire.ts
+wiring.ts
+
+lib/web:
+bridge.ts
+caps.ts
+gate.ts
+http.ts
+hub.ts
+media.ts
+model-label.ts
+more.ts
+openfile.ts
+push-notifier.ts
+push.ts
+retired.ts
+search-hit.ts
+static.ts
+uploads.ts
+view.ts
+viewdeps.ts
+ws.ts
+// サーバーとのつなぎ（WebSocket）。届いたものは種類（type）ごとに受け手へ配る。切れたら、間を空けてつなぎ直す
+// 画面が裏に回っている間に、つなぎは黙って死ぬことがある（スマホの PWA。切れた知らせ（close）が来ないまま、開いて見えるだけの状態が残る）。
+// 戻ったとき（revive）は、生きているかを確かめ（desk を頼んで、何か返るのを待つ）、返らなければ捨てて、すぐつなぎ直す（待ち時間なし）。つなぎ直せば、各画面の "@open" が取りこぼした分を頼み直す。
+// メッセージの種類と項目は protocol.js の一覧が決める（サーバーも同じものを読む）。一覧にない使い方は、開発者向けに console に出す（動きは止めない）
+import { checkToServer, TO_CLIENT } from "./protocol.js";
+
+const PROBE_MS = 4000; // 戻ったとき、これだけ待っても何も返らないつなぎは、死んでいるとみなす
+const CONNECTING = 0;
+const OPEN = 1;
+
+// open：新しい WebSocket を作る関数。setTimer・clearTimer・warn は試験で差し替える
+export function createConn({ open, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (t) => clearTimeout(t), probeMs = PROBE_MS, warn = (s) => console.warn(s) }) {
+  const handlers = new Map();
+  let ws = null;
+  let up = false; // "@open" を配って、まだ "@close" を配っていない
+  let retry = 0;
+  let retryTimer = null; // 切れたあと、つなぎ直しを待っている
+  let probeTimer = null; // 戻ったあと、生きているかの返事を待っている
+
+  function on(type, fn) {
+    if (!type.startsWith("@") && !TO_CLIENT.includes(type)) warn(`protocol.js の TO_CLIENT にないメッセージを待っている: ${type}`);
+    if (!handlers.has(type)) handlers.set(type, new Set());
+    handlers.get(type).add(fn);
+  }
+  const emit = (type, m) => {
+    for (const fn of handlers.get(type) ?? []) fn(m);
+  };
+  const connected = () => ws?.readyState === OPEN;
+  function send(msg) {
+    if (!checkToServer(msg)) warn(`protocol.js の TO_SERVER と合わないメッセージを送ろうとしている: ${JSON.stringify(msg)?.slice(0, 200)}`);
+    if (!connected()) return false;
+    ws.send(JSON.stringify(msg));
+    return true;
+  }
+  const stopProbe = () => {
+    if (probeTimer !== null) clearTimer(probeTimer);
+    probeTimer = null;
+  };
+  const down = () => {
+    stopProbe();
+    if (up) (up = false), emit("@close");
+  };
+
+  // つながった・切れたは "@open"・"@close" で配る
+  function connect() {
+    if (retryTimer !== null) clearTimer(retryTimer);
+    retryTimer = null;
+    const sock = open();
+    ws = sock;
+    sock.onopen = () => {
+      stopProbe();
+      retry = 0;
+      up = true;
+      emit("@open");
+    };
+    sock.onmessage = (e) => {
+      stopProbe(); // 何か返った：生きている
+      let m;
+      try {
+        m = JSON.parse(e.data);
+      } catch {
+        return;
+      }
+      emit(m.type, m);
+    };
+    sock.onclose = () => {
+      down();
+      retryTimer = setTimer(connect, Math.min(1000 * 2 ** retry++, 15000));
+    };
+  }
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="light dark">
+  <title>ワークスペース</title>
+  <!-- manifest もクッキー付きで取る（付けないと、ログインを挟む経路ではログイン画面へ飛ばされ、インストールできない） -->
+  <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#ffffff"> <!-- theme-boot.js が、選んだ明るさの地の色に直す -->
+  <meta name="apple-mobile-web-app-title" content="ワークスペース">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/theme-boot.js"></script>
+  <script src="/boot.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <div id="app">
+    <!-- 左の列（PC） -->
+    <nav id="rail" aria-label="画面">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>ワークスペース</div>
+      <!-- 行き先（タブと段）。行が増えたら、この中だけがスクロールし、使用量・業務中・設定は下に残る -->
+      <div class="rail-mid">
+        <div id="railTabs" class="rail-tabs"></div>
+        <!-- 段（見出しの行でその画面へ、右端の矢印で開け閉め）。TODO の段は app.js が railTabs に置き、エージェントの段はここに置く -->
+        <div id="railSecs" class="rail-secs"></div>
+      </div>
+      <div id="railUsage" class="rail-usage"></div>
+      <!-- 業務中・業務外（行のどこを押しても切り替わる。見出しの札と同じ状態） -->
+      <div id="railWork" class="rail-work" hidden><span id="railWorkLab" class="wk-lab"></span><button id="railWorkSw" type="button" class="wk-sw" role="switch" aria-label="業務中（通知）"><i></i></button></div>
+      <div class="rail-foot">
+        <span id="conn" class="conn"><span class="conn-dot"></span><span id="connText">つないでいます…</span></span>
+        <a id="railSettings" href="#/settings" class="rail-settings">設定</a>
+      </div>
+      <!-- 幅を変える境目（ドラッグ・左右の矢印キー。ダブルクリックで既定に戻す） -->
+      <div id="railResize" class="rail-resize" role="separator" aria-orientation="vertical" aria-label="左の列の幅（ダブルクリックで元に戻す）" title="ドラッグで幅を変える（ダブルクリックで元に戻す）" tabindex="0" aria-valuemin="240" aria-valuemax="480"></div>
+    </nav>
+
+    <main id="main">
+      <header id="head">
+        <button id="backBtn" type="button" class="icon-btn" aria-label="戻る" title="戻る" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <div class="head-text">
+          <h1 id="title"></h1>
+          <div id="sub" hidden></div>
+        </div>
+        <a id="cardsPill" class="cards-pill" hidden></a>
+        <!-- 全エージェント停止中（どの画面でも見出しに出す。押すと再開する） -->
+        <button id="pausePill" type="button" class="pause-pill" hidden></button>
+        <div id="headActions"></div>
+        <!-- スマホは、どの画面も右端に［業務中・業務外の札］［設定］の組（PC では札は左の列の下の行） -->
+        <button id="workPill" type="button" class="work-pill only-mobile" hidden></button>
+        <a id="headSettings" href="#/settings" class="icon-btn only-mobile" aria-label="設定" title="設定"></a>
+      </header>
+      <div id="offline" hidden>サーバーにつながっていません。つなぎ直しています…</div>
+      <div id="view"></div>
+      <!-- 下のタブ（スマホ） -->
+      <nav id="tabbar" aria-label="画面"></nav>
+    </main>
+  </div>
+
+  <dialog id="search">
+    <div class="dlg-head">
+      <strong>会話を検索</strong>
+      <button id="searchClose" type="button" class="icon-btn dlg-close" title="閉じる" aria-label="閉じる"></button>
+    </div>
+    <form id="searchForm" class="search-form"><input id="searchInput" type="search" placeholder="言葉で探す（全部のエージェントの会話）" autocomplete="off"></form>
+    <div id="searchList" class="hits"></div>
+  </dialog>
+
+  <dialog id="file">
+    <div class="dlg-head">
+      <strong id="fileTitle" class="file-title"></strong>
+      <div id="imgZoom" class="img-zoom" hidden>
+        <button id="imgZoomOut" type="button" class="icon-btn" title="縮小" aria-label="縮小"></button>
+        <button id="imgZoomVal" type="button" class="img-zoom-val" title="元の大きさ">100%</button>
+        <button id="imgZoomIn" type="button" class="icon-btn" title="拡大" aria-label="拡大"></button>
+      </div>
+      <span class="dlg-actions">
+        <button id="fileCopy" type="button" class="btn sm">パスをコピー</button>
+        <button id="fileOpen" type="button" class="btn sm">アプリで開く</button>
+        <button id="fileClose" type="button" class="icon-btn dlg-close" title="閉じる" aria-label="閉じる"></button>
+      </span>
+    </div>
+    <div id="fileBody"></div>
+  </dialog>
+
+  <dialog id="jump">
+    <div class="dlg-head">
+      <strong>日時へ移動</strong>
+      <button id="jumpClose" type="button" class="icon-btn dlg-close" title="閉じる" aria-label="閉じる"></button>
+    </div>
+    <div class="jump-quick">
+      <button type="button" class="btn sm" data-q="latest">最新</button>
+      <button type="button" class="btn sm" data-q="today">今日</button>
+      <button type="button" class="btn sm" data-q="yesterday">昨日</button>
+      <button type="button" class="btn sm" data-q="first">最初</button>
+    </div>
+    <div class="jump-at">
+      <input id="jumpAt" type="datetime-local">
+      <button id="jumpGo" type="button" class="btn primary sm">この日時へ</button>
+    </div>
+    <div id="jumpDays" class="days"></div>
+  </dialog>
+
+  <dialog id="usage" class="usage-dlg">
+    <div class="dlg-head">
+      <strong>使用量</strong>
+      <span id="usageAt" class="lim-at"></span>
+      <label id="usageRt" class="u-rt" hidden>
+        <span class="u-rt-l">実行体</span>
+        <select id="usageRtSel" aria-label="実行体"></select>
+      </label>
+      <button id="usageClose" type="button" class="icon-btn dlg-close" title="閉じる" aria-label="閉じる"></button>
+    </div>
+    <div id="usageBody"></div>
+  </dialog>
+
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
+claude-code
+claude-code-win32
+common
+3:import { agents, labelOf, setLabel, setPj } from "../app/agents.ts";
+23:const actions = userActions({ desk, secretary: SECRETARY, hasAgent: (n) => agents.has(n), labelOf, deliverAsUser: (to, text, chat) => sessionFor(to).deliver(text, { user: true, chat }), attach: (text, images) => withImages(text, saveUploads(SECRETARY, images)), notify, log });
+61:  const a = admit(raw, (n) => agents.has(n), isRetired); // 受けるかの判断（型・gone）は web/gate.ts
+114:      reply({ type: "desk", ...desk.snapshot() });
+150:    case "changesOpen":
+151:      reply({ type: "changes", ...desk.changesPage(msg.node, msg.before), node: msg.node, before: msg.before });

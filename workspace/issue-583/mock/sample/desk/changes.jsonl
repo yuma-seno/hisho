@@ -1,0 +1,10 @@
+{"id":"c01","ts":"2026-12-30T00:30:00.000Z","by":"user","action":"add","todo":"n1","title":"経費精算の見直し","summary":"経費の件を進めて、と頼まれた","detail":"案件を作り、締め日と申請フォームの確認を分けた。"}
+{"id":"c02","ts":"2026-12-30T00:40:00.000Z","by":"secretary","action":"add","todo":"n3","title":"締め日を何日にするか決める","summary":"判断の材料をそろえて、あなたの番にした","detail":"申請の集中日と、選べる案 2 つを載せた。"}
+{"id":"c03","ts":"2026-12-30T00:41:00.000Z","by":"secretary","action":"add","todo":"n4","title":"申請フォームの項目を確かめる","summary":"確認の作業を追加した","detail":""}
+{"id":"c04","ts":"2026-12-30T06:40:00.000Z","by":"user","action":"update","todo":"n3","title":"締め日を何日にするか決める","summary":"優先度を 90 に上げた","detail":"月内に周知が要るので、先に決める。","diff":[{"field":"priority","before":"70","after":"90"}]}
+{"id":"c05","ts":"2026-12-30T08:00:00.000Z","by":"user","action":"add","todo":"n6","title":"採用（エンジニア2名）","summary":"採用の案件を追加した","detail":""}
+{"id":"c06","ts":"2026-12-30T08:20:00.000Z","by":"secretary","action":"add","todo":"n7","title":"候補者へ面接案内を送る","summary":"送る作業を追加した","detail":"面接案内の文面は下書き済み。送るのはあなた。"}
+{"id":"c07","ts":"2026-12-31T01:00:00.000Z","by":"secretary","action":"add","todo":"n8","title":"面接日程の候補を選ぶ","summary":"日程の候補を 3 つ出した","detail":"候補者の二人とも、1 月の午後なら空いている。"}
+{"id":"c08","ts":"2026-12-31T04:15:00.000Z","by":"user","action":"done","todo":"n11","title":"旧サーバーの停止日を伝える","summary":"停止日を伝え終えた","detail":"ベンダーに連絡し、返事をもらった。"}
+{"id":"c09","ts":"2026-12-31T06:00:00.000Z","by":"user","action":"drop","todo":"n16","title":"英語版の案内を作る","summary":"今回は日本語だけにする","detail":"海外の候補者はいない、と分かった。"}
+{"id":"c10","ts":"2027-01-01T00:20:00.000Z","by":"secretary","action":"add","todo":"n12","title":"移行日を決める","summary":"移行日の判断を追加した","detail":"旧サイトの契約が 1 月末まで。候補は 2 つ。"}

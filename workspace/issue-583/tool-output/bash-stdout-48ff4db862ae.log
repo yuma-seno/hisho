@@ -1,0 +1,167 @@
+total 156
+drwxrwxr-x+  11 runner runner  4096 Jan  1 06:22 .
+drwxr-xr-x    3 runner runner  4096 Jan  1 06:21 ..
+drwxrwxr-x+   7 runner runner  4096 Jan  1 06:24 .git
+drwxrwxr-x+   5 runner runner  4096 Jan  1 06:21 .github
+-rw-rw-r--+   1 runner runner    48 Jan  1 06:21 .gitignore
+-rw-rw-r--+   1 runner runner  1066 Jan  1 06:21 LICENSE
+-rw-rw-r--+   1 runner runner 10127 Jan  1 06:21 README.md
+drwxrwxr-x+   6 runner runner  4096 Jan  1 06:21 base
+-rw-rw-r--+   1 runner runner 41549 Jan  1 06:21 bun.lock
+-rw-rw-r--+   1 runner runner   368 Jan  1 06:21 bunfig.toml
+drwxrwxr-x+   6 runner runner  4096 Jan  1 06:21 dev
+drwxrwxr-x+   4 runner runner  4096 Jan  1 06:21 docs
+drwxrwxr-x+   7 runner runner  4096 Jan  1 06:21 engine
+drwxrwxr-x+   2 runner runner  4096 Jan  1 06:21 install
+drwxrwxr-x+ 131 runner runner  4096 Jan  1 06:22 node_modules
+-rw-rw-r--+   1 runner runner  1142 Jan  1 06:21 package.json
+drwxrwxr-x+   4 runner runner  4096 Jan  1 06:21 tools
+bunfig.toml
+lib
+main.ts
+public
+template
+test
+tools
+#!/usr/bin/env bun
+/**
+ * hisho：エージェントワークスペースのエンジン。入口はここ 1 つ（bun main.ts。入口 install/hisho.cjs がこれを動かす）。
+ *   hisho init [dir]    ワークスペースを作る（lib/boot/init.ts）
+ *   hisho start | stop | restart | status | run    サーバー（lib/boot/service.ts）
+ *   hisho send <宛先> [本文…]    外の道具・スクリプトから、エージェントに依頼を送る（lib/boot/send-cmd.ts。data/send/ に置くだけで、届けるのはサーバーの見回り）
+ *   hisho audit [机]    開いているチケット・TODO の点検（tools/review/audit.ts）
+ *   hisho archive <login|image|health|supervise restart|supervise stop>   チャットの保存庫（lib/archive。設定のある PC だけ。ワークスペースは要らない）
+ *   hisho update [--to <版>|--source <tar.gz>]  Release から入れ直す（入口 install/hisho.cjs が受ける。ここには来ない）
+ *   hisho uninstall     止める・登録を外す（lib/boot/uninstall.ts）。版の写しの削除と案内は入口（install/uninstall.cjs）。ワークスペース・データは消さない
+ * ワークスペースの場所：--workspace <dir> → 環境変数 HISHO_WORKSPACE → hisho init が覚えた場所
+ */
+import { isWorkspace, resolveWorkspace } from "./lib/boot/home.ts";
+import { oldShapeNotice, refuse } from "./lib/boot/shape-guard.ts";
+
+const argv = Bun.argv.slice(2);
+const [cmd = ""] = argv;
+const SERVER_CMDS = ["start", "stop", "restart", "status", "run", "supervise"];
+const WS_CMDS = [...SERVER_CMDS, "send"]; // ワークスペースが要るもの（send はサーバーを起こさず、待ち行列に置くだけ）
+const USAGE = "使い方: hisho init [dir] | start | stop | restart | status | run | send <宛先> [本文…] | audit | archive <名前> | update [--to <版>|--source <tar.gz>] | uninstall";
+
+if (cmd === "init") {
+  const { initCommand } = await import("./lib/boot/init.ts");
+  await initCommand(argv.slice(1));
+} else if (cmd === "audit") {
+  await import("./tools/review/audit.ts"); // 机の場所はそちらで決める（ワークスペースが無くても、机を直接渡せば動く）
+} else if (cmd === "archive") {
+  const { archiveMain } = await import("./lib/archive/lib/dispatch.ts");
+  process.exit(await archiveMain(argv.slice(1)));
+} else if (cmd === "uninstall") {
+  const { runUninstallStep } = await import("./lib/boot/uninstall-run.ts");
+  process.exit(runUninstallStep(argv.slice(1)));
+} else if (WS_CMDS.includes(cmd)) {
+  const ws = resolveWorkspace(argv);
+  const old = ws && oldShapeNotice(ws); // 古い形を「init されていない」と案内すると、init し直して秘書を別に作りかねない
+  if (old) process.exit(refuse(ws!, old));
+  if (!ws || !isWorkspace(ws)) {
+    console.error(`ワークスペースが見つからない${ws ? `（${ws} は init されていない）` : ""}。先に hisho init <フォルダ> で作る（自分では作らない）`);
+    process.exit(2);
+  }
+  process.env.HISHO_WORKSPACE = ws; // 子のプロセス（エージェントが動かす hisho も）に引き継ぐ
+  if (cmd === "send") {
+    const { sendCommand } = await import("./lib/boot/send-cmd.ts");
+    process.exit(await sendCommand(argv.slice(1)));
+  }
+  const { runCommand } = await import("./lib/boot/service.ts");
+  await runCommand(cmd);
+} else {
+  console.error(USAGE);
+  process.exit(cmd ? 1 : 0);
+}
+engine/lib:
+acp
+adapters
+app
+archive
+boot
+core
+mcp
+os
+remind
+web
+
+engine/lib/boot:
+alerts-instance.ts
+archive-patrol.ts
+archive-search.ts
+assets.ts
+base.ts
+env.ts
+executables.ts
+handoff-files.ts
+handoff.ts
+home.ts
+init.ts
+os-host.ts
+release-watch.ts
+remind-patrol.ts
+self-cmd.ts
+send-cmd.ts
+server.ts
+service.ts
+shape-guard.ts
+skill-adds.ts
+startup-notes.ts
+supervise-loop.ts
+uninstall-run.ts
+uninstall.ts
+update-watch.ts
+wire.ts
+wiring.ts
+
+engine/public:
+apple-touch-icon.png
+boot.js
+icon-192.png
+icon-512.png
+icon-maskable-512.png
+icon-maskable.svg
+icon.svg
+index.html
+js
+manifest.webmanifest
+offline.css
+offline.html
+style.css
+sw.js
+theme-boot.js
+vendor
+
+engine/public/js:
+app.js
+composer.js
+conn.js
+dlg-nav.js
+flow-form.js
+flow-logic.js
+fold.js
+img-zoom-logic.js
+md-copy-logic.js
+md-link-logic.js
+md-mark-logic.js
+md.js
+path.js
+prefs.js
+protocol.js
+push.js
+ref-scan.js
+refs-logic.js
+refs.js
+route.js
+state.js
+usage-runtimes.js
+usage-stack.js
+usage.js
+util.js
+version.js
+views
+/home/runner/.bun/bin/bun
+/usr/bin/google-chrome
+/usr/local/bin/node
+1.4.2

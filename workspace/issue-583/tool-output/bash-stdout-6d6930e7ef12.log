@@ -1,0 +1,439 @@
+// サンプルの机（todo.json version 4・changes.jsonl）を作る。出力先は mock/sample/desk/（リポジトリの外）。
+// 実行: bun /tmp/atomaton-workspace/mock/make-sample.ts
+// 形は engine/lib/core/node-types.ts・desk-types.ts（Change）に合わせ、検査は engine/public/js/flow-logic.js の checkNodes で確かめる。
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { checkNodes } from "/home/runner/work/hisho/hisho/engine/public/js/flow-logic.js";
+
+const OUT = join(import.meta.dir, "sample", "desk");
+const AT = "2026-12-30T00:00:00.000Z";
+const node = (id: string, o: Record<string, unknown> = {}) => ({ id, title: "", after: [] as string[], askRev: 1, createdAt: AT, updatedAt: AT, ...o });
+
+const card = (o: Record<string, unknown>) => ({ unknown: [] as string[], ...o });
+
+const nodes = [
+  // ---- 案件 1：経費精算の見直し ----
+  node("n1", { title: "経費精算の見直し", quote: "経費の件を進めて", link: "https://example.com/mail/1" }),
+  node("n2", { title: "締め日", in: "n1" }),
+  node("n3", {
+    title: "締め日を何日にするか決める", in: "n2", kind: "decide", priority: 90, weight: "heavy", mins: 30, due: "2027-01-04",
+    card: card({
+      background: "経費の締め日は月末のままで、申請が月末に集中している",
+      problem: "締め日が決まらないと、周知の通知を出せない",
+      ask: "締め日を何日にするか",
+      options: [
+        { value: "25", label: "毎月25日", outcome: "今月から適用", good: "月末の混雑が減る", risk: "周知の期間が短い" },
+        { value: "end", label: "月末のまま", outcome: "変えない", good: "手間がない", risk: "混雑が続く" },
+      ],
+      recommend: { value: "25", why: "今月中に周知すれば間に合う" },
+      meanwhile: "通知文の下書きを作る",
+      unknown: ["経理の締め作業に何日かかるか"],
+    }),
+  }),
+  node("n4", { title: "申請フォームの項目を確かめる", in: "n2", kind: "check", priority: 55, weight: "light", mins: 15, due: "2027-01-02", note: "経理のシートと照らす" }),
+  node("n5", { title: "周知メールの文面を直す", in: "n1", kind: "hand", priority: 35, weight: "mid", mins: 20, due: "2027-01-06" }),
+
+  // ---- 案件 2：採用（エンジニア2名） ----
+  node("n6", { title: "採用（エンジニア2名）", quote: "採用の候補、二人まで絞って" }),
+  node("n7", { title: "候補者へ面接案内を送る", in: "n6", kind: "hand", priority: 75, weight: "mid", mins: 20, due: "2027-01-01", link: "https://example.com/mail/2" }),
+  node("n8", {
+    title: "面接日程の候補を選ぶ", in: "n6", kind: "decide", priority: 60, weight: "mid", mins: 25, due: "2027-01-05",
+    card: card({
+      background: "候補者の二人とも、1 月の午後なら空きがある",
+      problem: "面接官の空きが合わず、日程が決まらない",
+      ask: "面接の日程をどの候補で送るか",
+      options: [
+        { value: "8pm", label: "1月8日 午後", outcome: "週明けに面接", good: "候補者の希望に近い", risk: "面接官の準備が短い" },
+        { value: "9pm", label: "1月9日 午後", outcome: "一週間後に面接", good: "準備の時間がある", risk: "候補者が他社に進むかも" },
+        { value: "10am", label: "1月10日 午前", outcome: "週末前に面接", good: "二人とも空きがある", risk: "午前は候補者の希望外" },
+      ],
+      recommend: { value: "8pm", why: "二人とも空いていて、返事の締めにも間に合う" },
+      meanwhile: "候補者への連絡文を整える",
+    }),
+  }),
+  node("n9", { title: "新メンバーに案件の流れを教える", in: "n6", kind: "teach", priority: 40, mins: 60, due: "2027-01-10" }),
+
+  // ---- 案件 3：社内サイト移行 ----
+  node("n10", { title: "社内サイト移行", quote: "旧サイトは来月で止める" }),
+  node("n11", { title: "旧サーバーの停止日を伝える", in: "n10", kind: "hand", priority: 80, mins: 15, doneAt: "2026-12-31T04:15:00.000Z", doneBy: "user" }),
+  node("n12", {
+    title: "移行日を決める", in: "n10", kind: "decide", priority: 100, weight: "heavy", mins: 45, due: "2027-01-01", after: ["n11"],
+    card: card({
+      background: "旧サイトの契約は 1 月末まで",
+      problem: "移行日が決まらないと、リンクの直し作業を始められない",
+      ask: "新サイトへの切り替えをいつにするか",
+      options: [
+        { value: "20", label: "1月20日", outcome: "契約の切れる前に余裕がある", good: "直す時間がとれる", risk: "作業が年明けに集中" },
+        { value: "27", label: "1月27日", outcome: "契約の最終日に切り替え", good: "直し作業を後ろに回せる", risk: "切り替えが遅れると戻せない" },
+      ],
+      recommend: { value: "20", why: "契約の切れる前に、リンクの直し作業を終えられる" },
+      meanwhile: "リンク一覧の作業を待つ",
+    }),
+  }),
+  node("n14", { title: "リンク一覧を作る", in: "n10", kind: "ai", priority: 30, mins: 10 }),
+  node("n15", { title: "ベンダーの返事を待つ", in: "n10", kind: "wait", priority: 10 }),
+  node("n16", { title: "英語版の案内を作る", in: "n10", kind: "hand", priority: 15, dropped: true, doneAt: "2026-12-31T06:00:00.000Z", doneBy: "user", doneNote: "今回は日本語だけにする" }),
+];
+
+const bad = checkNodes(nodes);
+if (bad.errors.length) {
+  console.error("サンプルが検査に通らない:\n" + bad.errors.join("\n"));
+  process.exit(1);
+}
+
+const changes = [
+  { id: "c01", ts: "2026-12-30T00:30:00.000Z", by: "user", action: "add", todo: "n1", title: "経費精算の見直し", summary: "経費の件を進めて、と頼まれた", detail: "案件を作り、締め日と申請フォームの確認を分けた。" },
+  { id: "c02", ts: "2026-12-30T00:40:00.000Z", by: "secretary", action: "add", todo: "n3", title: "締め日を何日にするか決める", summary: "判断の材料をそろえて、あなたの番にした", detail: "申請の集中日と、選べる案 2 つを載せた。" },
+  { id: "c03", ts: "2026-12-30T00:41:00.000Z", by: "secretary", action: "add", todo: "n4", title: "申請フォームの項目を確かめる", summary: "確認の作業を追加した", detail: "" },
+  { id: "c04", ts: "2026-12-30T06:40:00.000Z", by: "user", action: "update", todo: "n3", title: "締め日を何日にするか決める", summary: "優先度を 90 に上げた", detail: "月内に周知が要るので、先に決める。", diff: [{ field: "priority", before: "70", after: "90" }] },
+  { id: "c05", ts: "2026-12-30T08:00:00.000Z", by: "user", action: "add", todo: "n6", title: "採用（エンジニア2名）", summary: "採用の案件を追加した", detail: "" },
+  { id: "c06", ts: "2026-12-30T08:20:00.000Z", by: "secretary", action: "add", todo: "n7", title: "候補者へ面接案内を送る", summary: "送る作業を追加した", detail: "面接案内の文面は下書き済み。送るのはあなた。" },
+  { id: "c07", ts: "2026-12-31T01:00:00.000Z", by: "secretary", action: "add", todo: "n8", title: "面接日程の候補を選ぶ", summary: "日程の候補を 3 つ出した", detail: "候補者の二人とも、1 月の午後なら空いている。" },
+  { id: "c08", ts: "2026-12-31T04:15:00.000Z", by: "user", action: "done", todo: "n11", title: "旧サーバーの停止日を伝える", summary: "停止日を伝え終えた", detail: "ベンダーに連絡し、返事をもらった。" },
+  { id: "c09", ts: "2026-12-31T06:00:00.000Z", by: "user", action: "drop", todo: "n16", title: "英語版の案内を作る", summary: "今回は日本語だけにする", detail: "海外の候補者はいない、と分かった。" },
+  { id: "c10", ts: "2027-01-01T00:20:00.000Z", by: "secretary", action: "add", todo: "n12", title: "移行日を決める", summary: "移行日の判断を追加した", detail: "旧サイトの契約が 1 月末まで。候補は 2 つ。" },
+];
+
+mkdirSync(OUT, { recursive: true });
+writeFileSync(join(OUT, "todo.json"), JSON.stringify({ version: 4, seq: 100, workSeq: 100, nodes }, null, 1));
+writeFileSync(join(OUT, "changes.jsonl"), changes.map((c) => JSON.stringify(c)).join("\n") + "\n");
+console.log(`wrote ${OUT}/todo.json（ノード ${nodes.length} 件）と changes.jsonl（${changes.length} 件）。検査の警告: ${bad.warnings.length}`);
+// 仕事の画面（あなたの番・変化）をヘッドレス Chrome で撮る。リポジトリには書かない。
+// 使い方:
+//   node /tmp/atomaton-workspace/mock/shoot.mjs --label before
+//   node /tmp/atomaton-workspace/mock/shoot.mjs --label after --css my.css --js inject.js
+//   options: --label <名前>（出力フォルダ名。既定 before）  --css <file>（撮る前に追加する CSS）  --js <file>（撮る前に実行する JS。DOM の差し込みに使う）
+//            --url <http://127.0.0.1:8765/>  --routes yours,changes,flow  --full（ページ全体も撮る）
+// 出力: /tmp/atomaton-workspace/mock/shots/<label>/<route>-<幅>x<高さ>.png ・ console.log（画面のエラーを含む）
+import { chromium } from "/tmp/atomaton-workspace/mock/node_modules/playwright-core/index.mjs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const args = process.argv.slice(2);
+const opt = (name, def) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 ? args[i + 1] : def;
+};
+const has = (name) => args.includes(`--${name}`);
+const LABEL = opt("label", "before");
+const URL_BASE = opt("url", "http://127.0.0.1:8765/");
+const ROUTES = opt("routes", "yours,changes,flow").split(",");
+const CSS = opt("css", null);
+const JS = opt("js", null);
+const FULL = has("full");
+const OUT = join("/tmp/atomaton-workspace/mock/shots", LABEL);
+mkdirSync(OUT, { recursive: true });
+
+// 行き先（route.js の parse と同じ綴り）：あなたの番 = #/yours、変化 = #/changes、全体の流れ = #/flow
+const HASH = { yours: "#/yours", changes: "#/changes", flow: "#/flow" };
+const VIEWPORTS = [
+  { w: 1280, h: 800, mobile: false },
+  { w: 390, h: 844, mobile: true },
+];
+
+const browser = await chromium.launch({
+  executablePath: "/usr/bin/google-chrome",
+  headless: true,
+  args: ["--no-sandbox", "--disable-gpu"],
+});
+const log = [];
+try {
+  for (const vp of VIEWPORTS) {
+    for (const route of ROUTES) {
+      const ctx = await browser.newContext({
+        viewport: { width: vp.w, height: vp.h },
+        isMobile: vp.mobile,
+        hasTouch: vp.mobile,
+        deviceScaleFactor: 1,
+        colorScheme: "light",
+        serviceWorkers: "block",
+      });
+      // 明るさはライトに固定（theme-boot.js の localStorage の形 JSON 文字列）
+      await ctx.addInitScript(() => localStorage.setItem("ws.theme", JSON.stringify("light")));
+      const page = await ctx.newPage();
+      page.on("console", (m) => log.push(`[${vp.w}x${vp.h} ${route}] console.${m.type()}: ${m.text()}`));
+      page.on("pageerror", (e) => log.push(`[${vp.w}x${vp.h} ${route}] pageerror: ${e.message}`));
+      await page.goto(URL_BASE + HASH[route], { waitUntil: "load" });
+      // つながって、机の中身が描かれるまで待つ（接続表示が「つないでいます」でなくなり、#view に中身が入る）
+      await page.waitForFunction(() => document.querySelector("#view")?.children.length > 0 && !/つないでいます/.test(document.querySelector("#connText")?.textContent ?? ""), null, { timeout: 15000 }).catch(() => log.push(`[${route}] 描画を待てなかった（タイムアウト）`));
+      if (CSS) await page.addStyleTag({ content: readFileSync(CSS, "utf8") });
+      if (JS) await page.addScriptTag({ content: readFileSync(JS, "utf8") });
+      await page.waitForTimeout(600);
+      const file = join(OUT, `${route}-${vp.w}x${vp.h}.png`);
+      await page.screenshot({ path: file });
+      console.log(file);
+      if (FULL) {
+        const full = join(OUT, `${route}-${vp.w}x${vp.h}-full.png`);
+        await page.screenshot({ path: full, fullPage: true });
+        console.log(full);
+      }
+      await ctx.close();
+    }
+  }
+} finally {
+  await browser.close();
+  writeFileSync(join(OUT, "console.log.txt"), log.join("\n") + "\n");
+  console.log(`console: ${join(OUT, "console.log.txt")}（${log.length} 行）`);
+}
+{"id":"c01","ts":"2026-12-30T00:30:00.000Z","by":"user","action":"add","todo":"n1","title":"経費精算の見直し","summary":"経費の件を進めて、と頼まれた","detail":"案件を作り、締め日と申請フォームの確認を分けた。"}
+{"id":"c02","ts":"2026-12-30T00:40:00.000Z","by":"secretary","action":"add","todo":"n3","title":"締め日を何日にするか決める","summary":"判断の材料をそろえて、あなたの番にした","detail":"申請の集中日と、選べる案 2 つを載せた。"}
+{"id":"c03","ts":"2026-12-30T00:41:00.000Z","by":"secretary","action":"add","todo":"n4","title":"申請フォームの項目を確かめる","summary":"確認の作業を追加した","detail":""}
+{"id":"c04","ts":"2026-12-30T06:40:00.000Z","by":"user","action":"update","todo":"n3","title":"締め日を何日にするか決める","summary":"優先度を 90 に上げた","detail":"月内に周知が要るので、先に決める。","diff":[{"field":"priority","before":"70","after":"90"}]}
+{"id":"c05","ts":"2026-12-30T08:00:00.000Z","by":"user","action":"add","todo":"n6","title":"採用（エンジニア2名）","summary":"採用の案件を追加した","detail":""}
+{"id":"c06","ts":"2026-12-30T08:20:00.000Z","by":"secretary","action":"add","todo":"n7","title":"候補者へ面接案内を送る","summary":"送る作業を追加した","detail":"面接案内の文面は下書き済み。送るのはあなた。"}
+{"id":"c07","ts":"2026-12-31T01:00:00.000Z","by":"secretary","action":"add","todo":"n8","title":"面接日程の候補を選ぶ","summary":"日程の候補を 3 つ出した","detail":"候補者の二人とも、1 月の午後なら空いている。"}
+{"id":"c08","ts":"2026-12-31T04:15:00.000Z","by":"user","action":"done","todo":"n11","title":"旧サーバーの停止日を伝える","summary":"停止日を伝え終えた","detail":"ベンダーに連絡し、返事をもらった。"}
+{"id":"c09","ts":"2026-12-31T06:00:00.000Z","by":"user","action":"drop","todo":"n16","title":"英語版の案内を作る","summary":"今回は日本語だけにする","detail":"海外の候補者はいない、と分かった。"}
+{"id":"c10","ts":"2027-01-01T00:20:00.000Z","by":"secretary","action":"add","todo":"n12","title":"移行日を決める","summary":"移行日の判断を追加した","detail":"旧サイトの契約が 1 月末まで。候補は 2 つ。"}
+.lim-fold[open] > summary::before { transform: rotate(90deg); }
+.lim-fold > summary::-webkit-details-marker { display: none; }
+.lim-fold .lim-fold > summary { font-weight: 400; color: var(--muted); font-size: 12px; }
+
+/* ---------- 仕事（#/flow） ---------- */
+:root[data-theme="dark"] .fl { --fl-ai: #2dd4bf; --fl-ai-soft: #123b37; }
+.fl { --fl-ai: #0f766e; --fl-ai-soft: #e6f4f2; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.fl-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.fl-tabs { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--side); }
+.fl-tab { border: 0; background: none; color: var(--text-2); border-radius: 999px; padding: 3px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+.fl-tab.on { background: var(--surface); color: var(--accent); font-weight: 650; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.fl-filter { position: relative; }
+.fl-filter summary { list-style: none; }
+.fl-filter summary::after { content: " ▾"; }
+.fl-filter > div { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; white-space: nowrap; font-size: 13px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+.fl-filter label { display: flex; align-items: center; gap: 8px; }
+.fl-jump { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; font-size: 12.5px; color: var(--muted); }
+.fl-kind-sel { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; background: var(--surface); color: var(--text); }
+.fl-pos { min-width: 3.2em; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
+.fl-list { flex: 1; min-width: 0; overflow-y: auto; padding: 12px 20px 32px; }
+.fl-list > * { max-width: 760px; }
+.fl-sum { margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
+.fl-list[hidden], .fl-scroll[hidden], .fl-side[hidden] { display: none; }
+.fl-gap { flex: 1; }
+.fl-zoom { display: inline-flex; gap: 2px; }
+.fl-main { flex: 1; min-height: 0; display: flex; }
+.fl-scroll { flex: 1; min-width: 0; overflow: auto; padding: 8px 20px 32px; }
+.fl-sizer { position: relative; }
+.fl-canvas { position: relative; transform-origin: 0 0; }
+.fl-svg { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: visible; }
+.fl-edge { fill: none; stroke: #9b9ba6; stroke-width: 1.5; }
+.fl-edge.past { stroke: #d0d0d6; }
+.fl-edge.dim { stroke: #dedee3; }
+.fl-edge.lit { stroke: var(--accent); stroke-width: 2.4; }
+.fl-svg marker path { fill: #9b9ba6; }
+.fl-svg marker.past path { fill: #d0d0d6; }
+.fl-svg marker.dim path { fill: #dedee3; }
+.fl-svg marker.lit path { fill: var(--accent); }
+.fl-count rect { fill: var(--surface); stroke: #9b9ba6; }
+.fl-count text { font-size: 10.5px; text-anchor: middle; fill: var(--text-2); }
+.fl-count.dim { opacity: .3; }
+.fl-count.lit rect { stroke: var(--accent); }
+.fl-box { position: absolute; z-index: 2; box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0,0,0,.06); cursor: pointer; overflow: hidden; transition: left .22s, top .22s, width .22s, height .22s, opacity .15s; }
+.fl-box:hover { border-color: #b9b9c4; }
+.fl-box.s-you.is-leaf, .fl-box.s-you.is-group:not(.is-open) { border: 1.5px solid var(--accent); background: var(--accent-soft); }
+.fl-box.s-ai.is-leaf { border-color: #8cc9c1; }
+.fl-box.s-wait.is-leaf { border-color: #e3c28b; background: var(--warn-soft); }
+.fl-box.s-later.is-leaf, .fl-box.s-later.is-group:not(.is-open) { border-style: dashed; border-color: #c9c9d1; box-shadow: none; }
+.fl-box.s-done { background: var(--side); box-shadow: none; color: var(--muted); }
+.fl-box.is-open { z-index: 0; padding: 0; background: rgba(120, 120, 140, .045); border: 1px solid #d6d6dd; box-shadow: none; cursor: default; }
+.fl-box.sel { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+.fl-box.dim { opacity: .32; }
+.fl-box.is-open.dim { opacity: .6; }
+.fl-r1, .fl-r4 { display: flex; align-items: center; gap: 6px; min-height: 20px; white-space: nowrap; }
+.fl-r4 { margin-top: auto; font-size: 12px; color: var(--text-2); }
+.fl-r4 .tag { flex: none; }
+.fl-r4 .tag.pri { width: 22px; height: 22px; }
+.fl-r1 .due { margin-left: auto; font-size: 11.5px; white-space: nowrap; }
+.fl-kind { font-size: 11px; font-weight: 700; color: var(--text-2); }
+.s-you .fl-kind, .fl-q .fl-kind { color: var(--accent); }
+.s-ai .fl-kind { color: var(--fl-ai); }
+.s-wait .fl-kind { color: var(--warn); }
+.s-done .fl-kind, .s-later .fl-kind { color: var(--muted); }
+.fl-title { font-size: 13.5px; font-weight: 650; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-note { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-done .fl-note, .s-later .fl-note { color: var(--muted); }
+.fl-who { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fl-mins { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.fl-head { display: flex; align-items: center; gap: 8px; }
+.fl-head .fl-title { min-width: 0; }
+.fl-box.is-open .fl-top { position: relative; flex-wrap: wrap; height: 62px; box-sizing: border-box; padding: 8px 10px 10px; align-content: center; row-gap: 2px; }
+.fl-box.is-open .fl-top > .fl-counts { flex-basis: 100%; padding-left: 28px; }
+.fl-toggle { flex: none; width: 20px; height: 20px; padding: 0; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); font: 700 14px/1 var(--font); cursor: pointer; }
+.fl-toggle:hover { border-color: var(--accent); color: var(--accent); }
+.fl-counts { display: flex; gap: 6px; flex: none; font-size: 11.5px; align-items: center; }
+.fl-counts b { border-radius: 6px; padding: 0 6px; line-height: 18px; }
+.c-you { background: var(--accent); color: var(--on-accent); }
+.fl-counts .c-ai { background: var(--fl-ai-soft); color: var(--fl-ai); }
+.fl-counts .c-wait { background: var(--warn-soft); color: var(--warn); }
+.fl-prog { margin-left: auto; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+
+.fl-side { width: min(880px, 58%); flex: none; display: flex; flex-direction: column; container-type: inline-size; border-left: 1px solid var(--line); background: var(--surface); padding: 0 20px; box-sizing: border-box; font-size: 13.5px; line-height: 1.6; }
+.fl-side h2 { font-size: 16px; margin: 0; line-height: 1.4; }
+.fl-side h3 { font-size: 12px; color: var(--muted); margin: 16px 0 4px; }
+.fl-side ul { margin: 0; padding-left: 18px; }
+.fl-side p { margin: 4px 0; }
+.fl-side-h { position: relative; flex: none; padding-top: 14px; margin-bottom: 8px; }
+.fl-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.fl-stabs { display: flex; gap: 4px; margin-top: 10px; border-bottom: 1px solid var(--line); }
+.fl-stab { border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--text-2); padding: 4px 14px 6px; font: inherit; font-size: 13.5px; cursor: pointer; }
+.fl-stab.on { border-bottom-color: var(--accent); color: var(--accent); font-weight: 650; }
+.fl-side-b { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.fl-side-b > .fl-scrolls, .fl-decide { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 24px; }
+.fl-side-b .btn .ic { width: 13px; height: 13px; margin-left: 4px; }
+.fl-foot { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; background: var(--surface); border-top: 1px solid var(--line); margin-top: 16px; padding: 10px 0; }
+.fl-rest { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
+.fl-side h2, .fl-side .fl-crumb { padding-right: 34px; }
+.fl-x { position: absolute; right: -8px; top: 6px; font-size: 20px; }
+.fl-crumb { font-size: 11.5px; color: var(--muted); }
+.fl-side p.fl-ask { margin: 10px 0; }
+.fl-rec { border: 1.5px solid var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
+.fl-rec span { font-size: 11px; font-weight: 700; color: var(--accent); }
+.fl-opt { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; cursor: pointer; }
+.fl-opt:has(:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.fl-opt input { margin-top: 5px; }
+.fl-opt span { display: flex; flex-direction: column; }
+.fl-opt small { color: var(--text-2); font-size: 12px; }
+.fl-side blockquote { margin: 10px 0 0; padding: 4px 10px; border-left: 3px solid var(--line); color: var(--text-2); font-size: 12.5px; }
+.fl-q:hover { background: var(--hover); }
+.fl-q { display: flex; flex-direction: column; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 8px 10px; margin-bottom: 8px; font: inherit; color: var(--text); cursor: pointer; }
+.fl-q-top { display: flex; align-items: center; gap: 8px; }
+.fl-q-top .fl-mins { margin-left: auto; }
+.fl-q-sub { font-size: 11.5px; color: var(--muted); }
+.fl-q.on { border-color: var(--accent); background: var(--accent-soft); }
+.fl-q .fl-note { white-space: normal; }
+.fl-q-foot { display: flex; align-items: center; gap: 10px; }
+.fl-q-foot .btn { margin-left: auto; flex: none; }
+.fl-owner { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-2); }
+.fl-grip { flex: none; width: 9px; margin: 0 -4px; z-index: 3; cursor: col-resize; touch-action: none; }
+.fl-grip:hover, .fl-grip:focus-visible { background: var(--accent); opacity: .45; }
+.fl-grip[hidden] { display: none; }
+.fl-rec ul, .fl-unknown ul { margin-top: 2px; font-size: 12.5px; }
+.fl-unknown { margin-top: 10px; border-radius: 10px; padding: 8px 10px; background: var(--warn-soft); }
+.fl-unknown span { font-size: 11px; font-weight: 700; color: var(--warn); }
+.fl-cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.fl-cmp th, .fl-cmp td { border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: left; }
+.fl-cmp tr > th:first-child { font-weight: 400; color: var(--text-2); }
+.fl-cmp th small { display: block; font-size: 10.5px; color: var(--accent); }
+.fl-cmp .on { background: var(--accent-soft); }
+.fl-cmp i { font-style: normal; font-weight: 700; }
+.fl-cmp .v-ng i { color: var(--warn); }
+.fl-cmp .v-ok i { color: var(--fl-ai); }
+.fl-tl { font-size: 12px; }
+.fl-tl-name, .fl-tl-key { color: var(--muted); font-size: 11.5px; }
+.fl-tl-row { display: flex; align-items: center; gap: 8px; }
+.fl-tl-row > span { width: 62px; flex: none; }
+.fl-tl-row > div { position: relative; flex: 1; height: 22px; margin-right: 34px; }
+.fl-tl-row i { position: absolute; top: 6px; height: 10px; border-radius: 5px; background: var(--accent); }
+.fl-tl-row i.warn { background: var(--sun); }
+.fl-tl-row em { position: absolute; margin-left: 4px; font-style: normal; font-size: 11px; line-height: 22px; white-space: nowrap; }
+.fl-tl-row u { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--warn); }
+.fl-imgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.fl-imgs figure, .fl-video { margin: 0; }
+.fl-imgs button { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: none; cursor: zoom-in; }
+.fl-imgs img, .fl-video video { display: block; width: 100%; height: auto; }
+.fl-video video { border: 1px solid var(--line); border-radius: 8px; aspect-ratio: 960 / 520; }
+.fl-side figcaption { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
+.fl-side blockquote small { display: block; color: var(--muted); }
+.fl-full { font-size: 12.5px; margin-top: 4px; }
+.fl-full summary { cursor: pointer; color: var(--accent); }
+.fl-zoomed { padding: 0; border: 0; border-radius: 10px; max-width: 92vw; max-height: 92vh; cursor: zoom-out; }
+.fl-zoomed img { display: block; width: min(1200px, 92vw); max-height: 92vh; object-fit: contain; }
+.fl-zoomed::backdrop { background: rgba(0,0,0,.6); }
+.fl-form { display: flex; flex-direction: column; min-width: 0; }
+.fl-form fieldset { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
+.fl-form legend { padding: 0; margin-bottom: 4px; font-weight: 650; font-size: 13px; }
+.fl-form legend em { margin-left: 6px; font-style: normal; font-size: 10.5px; color: var(--accent); }
+.fl-form fieldset:disabled { opacity: .45; }
+.fl-form fieldset:disabled label { cursor: default; }
+.fl-when { font-size: 11.5px; color: var(--muted); }
+.fl-form fieldset:not(:disabled) .fl-when { display: none; }
+.fl-form select, .fl-form input[type=text], .fl-form textarea { width: 100%; box-sizing: border-box; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; background: var(--surface); color: var(--text); }
+.fl-form textarea { resize: vertical; }
+.fl-form .btn:disabled { opacity: .4; cursor: default; }
+/* 欄が広いときは、判断の材料と回答欄を左右に並べる。回答欄は、材料を送っても上に残る。
+   送るボタンの帯（.fl-foot）は欄の下に固定なので、狭い欄でも開いた直後から見える */
+@container (min-width: 700px) {
+  .fl-decide { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); grid-template-areas: "a form" "b form"; grid-template-rows: auto 1fr; column-gap: 20px; }
+  .fl-a { grid-area: a; min-width: 0; }
+  .fl-b { grid-area: b; min-width: 0; }
+  .fl-form { grid-area: form; align-self: start; position: sticky; top: 0; max-height: 100%; overflow-y: auto; border-left: 1px solid var(--line); padding-left: 18px; }
+}
+.fl-form[hidden], .fl-foot[hidden] { display: none; }
+.fl-side-b > .fl-foot { margin-top: 0; }
+.fl-refused { flex-basis: 100%; margin: 0; font-size: 12.5px; color: var(--danger); }
+.fl-foot { flex-wrap: wrap; }
+.fl-plan { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; }
+.fl-plan.on { border-color: var(--accent); }
+.fl-plan dl { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; margin: 2px 0 0; font-size: 12.5px; }
+.fl-plan dt { color: var(--muted); }
+.fl-plan dd { margin: 0; }
+.fl-shows { display: inline-block; margin-top: 10px; font-size: 10.5px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+.fl-ext, .fl-html { margin-top: 10px; }
+.fl-html { overflow-x: auto; }
+.fl-html img { max-width: 100%; height: auto; }
+.fl-source { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; padding: 6px 10px; border-left: 3px solid var(--line); color: var(--text-2); text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
+div.fl-source { cursor: default; }
+.fl-source small { color: var(--muted); }
+.fl-gapnote { text-align: center; font-size: 11.5px; color: var(--muted); margin: 8px 0; }
+.fl-check { flex: none; padding: 0 8px; min-width: 28px; line-height: 20px; }
+.fl-meta .fl-check { margin-left: auto; }
+.fl-r4 .fl-check { margin-left: auto; }
+.fl-pri { display: inline-flex; }
+/* 「変化」タブ */
+.fl-changes h3.fl-day { font-size: 12px; color: var(--muted); margin: 16px 0 4px; }
+.fl-chg { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; padding: 6px 8px; border-bottom: 1px solid var(--line-2); border-radius: 8px; font-size: 13px; cursor: pointer; }
+.fl-chg:hover { background: var(--hover); }
+.fl-chg.on { background: var(--accent-soft); }
+.fl-chg time, .fl-chg-by { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fl-chg-act { font-size: 11px; font-weight: 700; color: var(--text-2); }
+.fl-chg-act.a-done { color: var(--fl-ai); }
+.fl-chg-act.a-drop { color: var(--warn); }
+.fl-chg-t { flex: 1; min-width: 12em; }
+.fl-chg-s, .fl-chg-d { flex-basis: 100%; font-size: 12.5px; color: var(--text-2); }
+.fl-chg-d summary { cursor: pointer; color: var(--accent); }
+.fl-more { display: block; margin: 12px auto 0; }
+
+@media (max-width: 860px) {
+  .fl-main { flex-direction: column; }
+  .fl-grip { display: none; }
+  .fl-side { width: auto !important; height: 60%; border-left: 0; border-top: 1px solid var(--line); }
+}
+
+/* 別のタブで開くリンクには印を付ける */
+a[target="_blank"]::after { content: ""; display: inline-block; width: .85em; height: .85em; margin-left: 2px; vertical-align: -1px; background: currentColor; -webkit-mask: var(--ext-mask) center / contain no-repeat; mask: var(--ext-mask) center / contain no-repeat; }
+:root { --ext-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4 11 13M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'/%3E%3C/svg%3E"); }
+.tag-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+
+.talk-top { text-align: center; }
+
+/* 優先度のリング（数字の周りの帯）。埋まり（--pri-p＝値の割合）と色（--pri-h＝0 で緑・50 で黄・100 で赤）は、値から turns.js の priorityRing が入れる。
+   中央は地の色で抜く（数字が帯の上に載らないように）。画像は使わない。
+   帯は細くする（穴を 78% まで広げる。太いと、行の中でリングだけが重く見える）。
+   札（.tag.pri）も選択（.sel-pri）も同じ形にするので、一覧の行でも詳細でも同じに見える。選択の矢印は消す（リングと重なる） */
+.tag.pri, .sel-pri {
+  --pri-p: 0; --pri-h: 140;
+  display: inline-grid; place-items: center; flex: none;
+  width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+  font: 700 9.5px/1 var(--font); color: var(--text-2); text-align: center; font-variant-numeric: tabular-nums;
+  background:
+    radial-gradient(circle closest-side, var(--surface) 0 78%, transparent 79%),
+    conic-gradient(from -90deg, hsl(var(--pri-h) var(--pri-s) var(--pri-l)) calc(var(--pri-p) * 1%), var(--line-2) 0);
+}
+.sel-pri { cursor: pointer; appearance: none; }
+/* 重さの札（軽・中・重）。字は 1 字だけ。軽は控えめ、重はいちばん目に付く */
+.tag.weight { font-weight: 600; }
+.tag.w-mid { background: var(--warn-soft); color: var(--warn); }
+.tag.w-heavy { background: var(--danger-soft); color: var(--danger); }
+/* 説明の HTML（.desc。TODO の本文）。サーバー（lib/core/desc-html.ts）が許可リストに通してから画面が置く。
+   使える class はここに書いたものだけ（サニタイズも同じ一覧で落とす）。色は変数からだけ取る：
+   --accent（強調）・--warn（注意）・--ok（済み）・--muted（薄字）・--text（本文）・--line（罫線）。
+   style 属性と fill・stroke の直書きは落とすので、図の色もこの class からしか付かない。一覧は docs/dev/design.md の画面の章。
+   組み方は「全部の部品を並べる」ではなく「使う部品だけを選ぶ」。見本と選び方は base/common/secretary.md の「説明の見本」 */
+.desc { color: var(--text); font-size: 14px; line-height: 1.65; }
+/* 余白は「直下のブロックの間に 10px」の 1 本にする。要素のリセットは :where で優先度を 0 にし、
+   下の .desc > * + * が勝つようにする（.desc p と書くと (0,1,1) になり、直下の p で 10px が効かない） */
+.desc :where(p, ul, ol, div, table, pre, hr) { margin: 0; }
+.desc > * + * { margin-top: 10px; }
+/* 次にすること（題名の行動と違うときだけ）。アクセントの縦線で、本文でいちばん先に目に入る所にする */
+.desc .desc-action { padding: 1px 0 1px 12px; border-left: 3px solid var(--accent); color: var(--text); font-size: 15.5px; font-weight: 650; line-height: 1.55; }
+/* 強調は色だけ。アクセントは「次にすること」「今の段階」「今の状態」「リンク」に絞る */
+.desc .desc-em { color: var(--accent); }
