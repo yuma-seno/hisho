@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T13:57:08.540Z",
+  "generatedAt": "2027-01-01T13:59:38.438Z",
   "fullReadAt": "2027-01-01T13:04:17.368Z",
-  "runNumber": "1302",
+  "runNumber": "1303",
   "truncated": [],
   "issues": [
     {
@@ -11,7 +11,7 @@
       "title": "実行環境に ffmpeg が無く、動画の書き出し（video make）を CI と agent の実行で確かめられない",
       "url": "https://github.com/yuma-seno/hisho/issues/599",
       "state": "running",
-      "subtreeState": "needs",
+      "subtreeState": "running",
       "labels": [
         "atomaton/in-progress"
       ],
@@ -28,20 +28,18 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T13:49:23Z",
+      "updatedAt": "2027-01-01T13:58:51Z",
       "prs": [
         {
           "number": 601,
           "title": "環境に ffmpeg を入れ、動画の書き出しを CI と agent で確かめられるようにする（#599）",
           "url": "https://github.com/yuma-seno/hisho/pull/601",
-          "state": "OPEN",
-          "turnState": "needs",
+          "state": "MERGED",
+          "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/waiting-for-person"
-          ],
-          "updatedAt": "2027-01-01T13:57:04Z",
+          "labels": [],
+          "updatedAt": "2027-01-01T13:58:42Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -111,18 +109,18 @@
               "state": "OPEN",
               "turnState": "running",
               "draft": false,
-              "checks": "FAILURE",
+              "checks": "PENDING",
               "labels": [
                 "atomaton/in-progress"
               ],
-              "updatedAt": "2027-01-01T13:56:49Z",
+              "updatedAt": "2027-01-01T13:58:52Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
               },
               "commenters": [],
               "lastHumanComment": null,
-              "agent": "reviewer",
+              "agent": "engineer",
               "issues": [
                 597
               ]
