@@ -129,8 +129,7 @@ describe("秘書に届く回答", () => {
     expect(s.delivered).toHaveLength(1);
     const { to, text, chat } = s.delivered[0]!;
     expect([to, chat]).toEqual(["secretary", r.id]);
-    for (const part of ["締め日を決める", "締め日を何日にするか", "25日", "周知は私がします", `ID:${r.id}`, "To-dos: n1"]) expect(text).toContain(part);
-    expect(text).not.toContain("末日");
+    for (const part of ["締め日を決める", "締め日を何日にするか", "● 25日（選んだ）", "○ 末日", "周知は私がします", `ID:${r.id}`, "To-dos: n1"]) expect(text).toContain(part);
     expect(s.desk.getMessage(r.id)?.text).toContain("25日");
   });
 
@@ -141,7 +140,7 @@ describe("秘書に届く回答", () => {
     ];
     const s = withDelivery([human("n1", { card: { ...CARD, fields } })]);
     const text = s.desk.getMessage(s.answer("n1", { choice: "other", "choice.other": "20日にする", days: ["mon", "tue"], ok: true }).id)!.text;
-    for (const part of ["どれでもない", "20日にする", "出られる日", "月曜、火曜", "先方に伝えてよい"]) expect(text).toContain(part);
+    for (const part of ["どれでもない", "20日にする", "出られる日", "● 月曜（選んだ）", "● 火曜（選んだ）", "先方に伝えてよい"]) expect(text).toContain(part);
   });
 
   test("回答の通知には、チャットで返事が要らないことが書かれる", () => {

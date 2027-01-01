@@ -1,4 +1,5 @@
-// チャット・TODO の詳細の、画面に依らない決まり（送信の控え・並べ方）。DOM も import も持たない（試験が直接呼べるように）。
+// チャット・TODO の詳細の、画面に依らない決まり（送信の控え・並べ方）。DOM を持たない（試験が直接呼べるように）。
+import { unlink } from "../md-link-logic.js";
 
 // 押すと開く全文の返事を、画面で控えてよいか。中身があり、動いている途中の中身（live）でないものだけ（途中の中身を控えると、閉じたあとに古い中身が出る）
 export const moreCacheable = (m) => !m.missing && !m.live && (m.md !== undefined || m.input !== undefined || m.result !== undefined);
@@ -429,9 +430,7 @@ export function quoteHead(text, max = 120) {
   const line = String(text ?? "").split("\n").find((l) => !/^\s*(```|~~~)/.test(l) && /[^\s`*_#>|\-+=~]/.test(l)) ?? "";
   let out = line;
   for (let prev = ""; prev !== out; ) (prev = out), (out = out.replace(/^\s*(#{1,6}\s+|>\s?|[-*+]\s+|\d+[.)]\s+)/, ""));
-  return out
-    .replace(/^\s*(\*\*|__)(.+?)\1/, "$2")
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+  return unlink(out.replace(/^\s*(\*\*|__)(.+?)\1/, "$2"))
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, max);
