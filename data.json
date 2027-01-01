@@ -1,67 +1,11 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T21:24:30.662Z",
+  "generatedAt": "2027-01-01T21:24:54.494Z",
   "fullReadAt": "2027-01-01T21:05:13.247Z",
+  "runNumber": "1368",
   "truncated": [],
   "issues": [
-    {
-      "number": 627,
-      "title": "仕事の図：プロジェクトの箱の直下に葉を平積みせず、テーマごとの入れ子の箱に入れる決まりを secretary.md に書く",
-      "url": "https://github.com/yuma-seno/hisho/issues/627",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-01T21:24:13Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T21:22:59Z",
-      "prs": [
-        {
-          "number": 628,
-          "title": "仕事の図の書き方に、PJ の箱の直下に葉を平積みしない決まりを足す",
-          "url": "https://github.com/yuma-seno/hisho/pull/628",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-01T21:18:05Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            627
-          ]
-        }
-      ]
-    },
     {
       "number": 625,
       "title": "publish_draft が business-docs の取得で「pack has 2 unresolved deltas」になり公開できない",
@@ -138,14 +82,14 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-01T21:20:42Z",
+          "updatedAt": "2027-01-01T21:23:35Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "reviewer",
+          "agent": "engineer",
           "issues": [
             608
           ]
@@ -195,6 +139,63 @@
       },
       "updatedAt": "2026-12-31T07:32:47Z",
       "prs": []
+    },
+    {
+      "number": 627,
+      "title": "仕事の図：プロジェクトの箱の直下に葉を平積みせず、テーマごとの入れ子の箱に入れる決まりを secretary.md に書く",
+      "url": "https://github.com/yuma-seno/hisho/issues/627",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T21:24:13Z"
+      },
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T21:24:14Z",
+      "prs": [
+        {
+          "number": 628,
+          "title": "仕事の図の書き方に、PJ の箱の直下に葉を平積みしない決まりを足す",
+          "url": "https://github.com/yuma-seno/hisho/pull/628",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-01T21:18:05Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            627
+          ]
+        }
+      ]
     },
     {
       "number": 618,
