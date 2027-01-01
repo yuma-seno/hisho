@@ -7,11 +7,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readMedia } from "../../../engine/lib/core/card-media.ts";
 import { findBrowser } from "../src/cli.ts";
-import { main, type Machine } from "../src/video.ts";
+import type { Machine } from "../src/video.ts";
 
 const SKILL_DIR = join(import.meta.dir, "..", "skills", "explainer-video");
 const dir = mkdtempSync(join(tmpdir(), "hisho-video-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+// 本体は試験の中で読む。無いときにファイルごと止まらず、試験ごとに落ちる
+const BODY = join(import.meta.dir, "..", "src", "video.ts");
+async function main(args: string[], machine?: Partial<Machine>): Promise<number> {
+  expect(existsSync(BODY), "video の本体がある").toBe(true);
+  return (await import("../src/video.ts")).main(args, machine);
+}
 
 let said: string[] = [];
 let spies: { mockRestore: () => void }[] = [];
@@ -147,7 +154,11 @@ describe("video init", () => {
 });
 
 describe("スキル", () => {
-  const skill = () => readFileSync(join(SKILL_DIR, "SKILL.md"), "utf8");
+  const skill = () => {
+    const path = join(SKILL_DIR, "SKILL.md");
+    expect(existsSync(path), "explainer-video のスキルがある").toBe(true);
+    return readFileSync(path, "utf8");
+  };
   test("名前は explainer-video。検査・プレビュー・ワークスペースの置き場所・外部への送信を書き、ライセンスを引き継ぐ", () => {
     for (const word of ["name: explainer-video", "video doctor", "video init", "video check", "video make", "sheet.png", "agents/secretary/work/", "Microsoft", "秘密"]) expect(skill()).toContain(word);
     expect(existsSync(join(SKILL_DIR, "LICENSE.txt"))).toBe(true);
