@@ -1,0 +1,1 @@
+{"kind": "sequence", "title": "問いのカードを出す", "actors": ["秘書", "diagram", "問いのカード"], "messages": [{"from": "秘書", "to": "diagram", "text": "JSON の指定"}, {"from": "diagram", "to": "秘書", "text": "PNG のパス"}, {"from": "秘書", "to": "秘書", "text": "画像を開いて確かめる"}, {"from": "秘書", "to": "問いのカード", "text": "images に渡す"}]}

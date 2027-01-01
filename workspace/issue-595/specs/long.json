@@ -1,0 +1,1 @@
+{"kind":"decision","nodes":[{"id":"a","text":"ブラウザが見つかる?","shape":"diamond"},{"id":"b","text":"環境変数 HISHO_BROWSER を確かめる、直す。"},{"id":"c","text":"Microsoft Edge を入れる"}],"edges":[{"from":"a","to":"b","label":"はい"},{"from":"a","to":"c","label":"いいえ"}]}

@@ -1,0 +1,1 @@
+{"kind": "decision", "title": "撮り方の選び方", "nodes": [{"id": "a", "text": "7 種類に当てはまる?", "shape": "diamond"}, {"id": "b", "text": "diagram で JSON を書く"}, {"id": "c", "text": "render で HTML を書く"}], "edges": [{"from": "a", "to": "b", "label": "はい"}, {"from": "a", "to": "c", "label": "いいえ"}]}
