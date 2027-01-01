@@ -1,22 +1,30 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T06:21:22.000Z",
+  "generatedAt": "2027-01-01T06:22:17.500Z",
   "fullReadAt": "2027-01-01T06:07:03.520Z",
+  "runNumber": "105",
   "truncated": [],
   "issues": [
     {
       "number": 583,
       "title": "仕事タブ：「あなたの番」一覧に優先度・重さを出し、「変化」を右上の履歴アイコンと読みやすい履歴一覧に直す",
       "url": "https://github.com/yuma-seno/hisho/issues/583",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
       },
-      "commenters": [],
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
       "lastHumanComment": null,
       "parent": null,
       "children": [],
@@ -24,21 +32,28 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T06:20:55Z",
+      "updatedAt": "2027-01-01T06:22:14Z",
       "prs": []
     },
     {
       "number": 582,
       "title": "仕事タブ「全体の流れ」：完了済みフローの非表示トグルとピンチ／Ctrl+スクロールズームを足す",
       "url": "https://github.com/yuma-seno/hisho/issues/582",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
       },
-      "commenters": [],
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
       "lastHumanComment": null,
       "parent": null,
       "children": [],
@@ -46,7 +61,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T06:20:54Z",
+      "updatedAt": "2027-01-01T06:22:12Z",
       "prs": []
     },
     {
@@ -307,14 +322,13 @@
               "draft": false,
               "checks": "SUCCESS",
               "labels": [],
-              "updatedAt": "2026-12-31T12:05:46Z",
+              "updatedAt": "2027-01-01T06:22:05Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
               },
               "commenters": [],
               "lastHumanComment": null,
-              "agent": "reviewer",
               "issues": [
                 566
               ]
