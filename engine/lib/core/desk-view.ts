@@ -149,12 +149,13 @@ const byPriority = (a: Node, b: Node) => (b.priority ?? -1) - (a.priority ?? -1)
 // 一覧の 1 行。親は中の葉の集計
 function nodeLine(M: ReturnType<typeof modelOf>, x: Node, indent = "") {
   const title = `${indent}- [${x.id}] ${x.title.slice(0, 120)}`;
+  const after = x.after.length ? `after ${x.after.join(",")}` : "";
   if (M.kids.get(x.id).length) {
     const n = M.sum(x);
-    return `${title}（あなた ${n.you}・AI ${n.ai}・待ち ${n.wait}・まだ ${n.later}・済 ${n.done}/${n.total}${n.due ? `・期限 ${n.due}` : ""}）`;
+    return `${title}（あなた ${n.you}・AI ${n.ai}・待ち ${n.wait}・まだ ${n.later}・済 ${n.done}/${n.total}${n.due ? `・期限 ${n.due}` : ""}${after && `・${after}`}）`;
   }
   const state = M.state(x) as NodeState;
-  const meta = [x.dropped ? "取りやめ" : STATE_LABEL[state], x.kind === "ai" || x.kind === "wait" || !x.kind ? "" : YOU[x.kind], x.priority === undefined ? "" : `優先度 ${x.priority}`, x.due ? `期限 ${x.due}` : "", x.urgent ? "急ぎ" : ""];
+  const meta = [x.dropped ? "取りやめ" : STATE_LABEL[state], x.kind === "ai" || x.kind === "wait" || !x.kind ? "" : YOU[x.kind], x.priority === undefined ? "" : `優先度 ${x.priority}`, x.due ? `期限 ${x.due}` : "", x.urgent ? "急ぎ" : "", x.who ? `担当 ${x.who.slice(0, 40)}` : "", after];
   return `${title}（${meta.filter(Boolean).join("・")}）${x.note ? ` ${x.note.slice(0, 120)}` : ""}`;
 }
 

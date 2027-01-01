@@ -12,7 +12,7 @@ import type { ChatLine, DeskStore } from "./ports.ts";
 import { DESK_VERSION, DIFF_FIELDS, type By, type Diff, type Message, type Ticket } from "./desk-types.ts";
 import { markOf } from "./desk-types.ts";
 import { nodesFromOld, readNodes } from "./desk-migrate.ts";
-import { editNodes, type EditOp, type EditResult } from "./node-edit.ts";
+import { editNodes, singleOps, type EditOp, type EditResult } from "./node-edit.ts";
 import type { Answer, Node } from "./node-types.ts";
 import { readAnswer } from "./answer.ts";
 import { backupSuffix, classify } from "./form.ts";
@@ -273,7 +273,8 @@ export class Desk {
     this.writable();
     filled(a.summary, "理由の要約（summary）");
     filled(a.detail, "理由の詳細（detail）");
-    const r = editNodes({ last: this.nodeSeq, nodes: this.nodes, answers: this.answers(), by, at: now(), ops: a.ops, checkQuote: (q, l) => this.checkQuote(q, l) });
+    const ops = singleOps(a.ops);
+    const r = editNodes({ last: this.nodeSeq, nodes: this.nodes, answers: this.answers(), by, at: now(), ops, checkQuote: (q, l) => this.checkQuote(q, l) });
     this.nodeSeq = r.added.reduce((max, x) => Math.max(max, numOf(x.id, "n")), this.nodeSeq);
     for (const x of r.touched) {
       const was = this.get(x.id);
@@ -283,7 +284,7 @@ export class Desk {
     }
     this.saveNodes(r.nodes);
     this.nodes = r.nodes;
-    const tagged = this.tagLinked(by, a.ops, r.added);
+    const tagged = this.tagLinked(by, ops, r.added);
     this.onChange({ todo: true, ...(r.yours.length ? { yours: r.yours.map((id) => this.get(id)!) } : {}) });
     for (const chat of tagged) this.onChange({ chat }); // 画面へ中身が届くのは chat に渡した 1 通だけなので、付けた分だけ配る
     return r;
