@@ -169,9 +169,9 @@ describe("チャットの道具と通知", () => {
   test("chat_post の suggestions：0〜3 件の空でない文だけ受け、そのままメッセージに保存する。4 件・空文字・文でないものは isError で断り、何も保存しない", async () => {
     const { tools, desk } = ctxOf("secretary", { nodes: TWO });
     expect(tools.chat_post.description).toContain("返信の案");
-    const r = await tools.chat_post.handle({ text: "どちらにしますか", todos: ["n1"], suggestions: ["はい", "いいえ"] });
+    const r = await tools.chat_post.handle({ text: "見積を送りました", todos: ["n1"], suggestions: ["ありがとう", "詳しく教えて"] });
     expect(r.text).toBe("書いた: m1");
-    expect(desk.getMessage("m1")!.suggestions).toEqual(["はい", "いいえ"]);
+    expect(desk.getMessage("m1")!.suggestions).toEqual(["ありがとう", "詳しく教えて"]);
     expect((await tools.chat_post.handle({ text: "報告", todos: [] })).text).toBe("書いた: m2");
     expect(desk.getMessage("m2")).not.toHaveProperty("suggestions");
     for (const suggestions of [["1", "2", "3", "4"], [""], [" "]]) {
