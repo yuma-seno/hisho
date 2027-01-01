@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T13:37:11.058Z",
+  "generatedAt": "2027-01-01T13:41:56.737Z",
   "fullReadAt": "2027-01-01T13:04:17.368Z",
-  "runNumber": "1298",
+  "runNumber": "1299",
   "truncated": [],
   "issues": [
     {
@@ -33,10 +33,12 @@
           "number": 597,
           "title": "render の道具に説明動画（video）のコマンドとスキル、環境の検査を足す",
           "url": "https://github.com/yuma-seno/hisho/issues/597",
-          "state": "open",
-          "subtreeState": "open",
+          "state": "running",
+          "subtreeState": "running",
           "labels": [
-            "atomaton/sub-issue"
+            "atomaton/in-progress",
+            "atomaton/sub-issue",
+            "atomaton/launched"
           ],
           "author": {
             "login": "github-actions",
@@ -50,7 +52,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2027-01-01T12:25:08Z",
+          "updatedAt": "2027-01-01T13:41:53Z",
           "prs": []
         },
         {
@@ -109,7 +111,7 @@
         "done": 1,
         "total": 2
       },
-      "updatedAt": "2027-01-01T13:36:30Z",
+      "updatedAt": "2027-01-01T13:39:38Z",
       "prs": []
     },
     {
