@@ -12701,7 +12701,10 @@
       "readAt": "2027-01-01T13:08:55.354Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T13:09:39Z"
+      },
       "number": 598,
       "title": "render の道具に図解（diagram）と見た目の設計（visual-design）を足す",
       "state": "OPEN",
