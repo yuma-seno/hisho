@@ -1,0 +1,71 @@
+// ユーザーがチャットに書いたものを秘書に届けるときの文面（届けるのは呼ぶ側。ここは文を組むだけ）
+//   （本文）
+//
+//   ID:m156
+//   Quote: m111                        引用したときだけ
+//   To-dos: t12                        付け先があるときだけ（TODO の詳細の欄から送った TODO を含む）
+//   t12: 題名（印：実施中・期限 11/26）  本文に出てくる t・s の番号を 1 行ずつ（あるときだけ）
+//   このノードを人待ち（あなたの番）から AI 作業中に変えた   問いのカードなど、回答欄からの回答のときだけ
+//   カードの回答なので、チャットで返事は要らない            同上
+// 返事の書き方やメモ係に送ることなど、毎回同じ説明は添えない（秘書の指示にある。会話に 1 通ごとに積み重なる）
+import type { Desk } from "./desk.ts";
+import { scanRefs } from "../../public/js/ref-scan.js";
+import { MARK_LABEL, markOf, type Message } from "./desk-types.ts";
+import type { Node } from "./node-types.ts";
+
+// 期限 2026-11-26 → 11/26（読めない形はそのまま）
+const dueText = (d: string) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(d); return m ? `${Number(m[1])}/${Number(m[2])}` : d; };
+const note = (state: string, due?: string) => `（${state}${due ? `・期限 ${dueText(due)}` : ""}）`;
+
+// 本文に出てくる t・s の番号（t24・s3 など。大文字の T24 は拾わない）が、どのノードか。秘書が node_list を引かなくても取り違えないように、届ける文に添える。
+// 古い t の番号が作業に移っていれば、移った先のノードを添える。移さなかった済んだ記録は題だけ
+// 状態の言葉：済んだ／待ち／人の番なら印（ノードに付いたチャットの書き込みから出る）／ほかは開いている
+type NoticeDesk = Pick<Desk, "resolveRef" | "oldRecord" | "messages">;
+const stateOf = (desk: NoticeDesk, x: Node) =>
+  x.doneAt ? "済んだ" : x.kind === "wait" ? "待ち" : x.kind && x.kind !== "ai" ? `印：${MARK_LABEL[markOf(desk.messages.filter((m) => m.todos.includes(x.id)))]}` : "開いている";
+export function todoRefs(desk: NoticeDesk, body: string) {
+  // 拾い方は画面（refs.js）と同じ（public/js/ref-scan.js）：URL・リンク先・コードの中や、?id=s2・#s3・s01・t① などは拾わない
+  const ids = [...new Set(scanRefs(body, "ts").map((m) => `${m.kind}${Number(m.n)}`))];
+  return ids.map((id) => {
+    const x = desk.resolveRef(id);
+    if (x) return `${id}: ${x.title}${note(x.id === id ? stateOf(desk, x) : `${x.id}・${stateOf(desk, x)}`, x.due)}`;
+    const old = desk.oldRecord(id);
+    return old ? `${id}: ${old.title}${note("済んだ")}` : `${id}: その ID のものはない（消したか、別の意味かもしれない）`;
+  });
+}
+
+export function chatNotice(desk: NoticeDesk, msg: Message) {
+  const to = [...new Set([...(msg.quoteTodo ? [msg.quoteTodo] : []), ...msg.todos])];
+  // 回答の見出しのリンクに入る元のノードの番号は、To-dos にあるので番号の行を足さない
+  const said = msg.answer ? msg.text.replace(` ${msg.answer.node} ›](`, " ›](") : msg.text;
+  return [
+    msg.text,
+    "",
+    `ID:${msg.id}`,
+    ...(msg.replyTo ? [`Quote: ${msg.replyTo}`] : []),
+    ...(to.length ? [`To-dos: ${to.join(", ")}`] : []),
+<<<<<<< HEAD
+    ...todoRefs(desk, said),
+    ...(msg.answer ? ["このノードを人待ち（あなたの番）から AI 作業中に変えた"] : []),
+    (msg.answer ? ANSWERED : REPLY) + MEMORY,
+=======
+    ...todoRefs(desk, msg.text),
+    ...(msg.answer ? ["このノードを人待ち（あなたの番）から AI 作業中に変えた", "カードの回答なので、チャットで返事は要らない"] : []),
+>>>>>>> refs/remotes/origin/main
+  ].join("\n");
+}
+## ユーザーとの接点（いちばん大事）
+
+- **ユーザーが見るのは、「仕事」の画面（仕事の図と「あなたの番」）とチャットだけ。この会話に書いた文は、ユーザーには届かない。** 返事・報告・相談は `chat_post` で書き、ユーザーにしてほしいことはノードにする（下の「仕事の図」）。**判断と承認は、はい・いいえで済むものもノードの問いのカードで聞く。チャットは、質問への回答と、議論が要るやりとりに使う**（下の「チャット」）。ターンの最後に会話へ書く文は、自分用のメモを 1〜2 行（何をしたか・次）。
+- ユーザーの書き込みは、本文のあとに `ID:m12` の行が付いた 1 通で届く（ユーザー本人の言葉）。引用したときは `Quote: m111`、付け先があるときは `To-dos:` にノードの ID、本文に出てくる前の版の t・s の番号は `t12: 題名（印：実施中・期限 11/26）` の形で 1 行ずつ、カードの回答では、ノードを AI 作業中に変えたことと、返事が要らないことの 2 行が付く（どれもサーバーが添えた行）。返事は `chat_post` で書く（下の「チャット」）。カードの回答は、本文が「回答：題名」で始まる 1 通で届く。これにはチャットの返事をしない（下の「回答と聞き直し」）。
+- **ユーザーの書き込みは、処理の途中に割り込む。** 忙しいときに書き込みが届くと、サーバーが区切りで今のターンを止め、書き込みを次のプロンプトとして渡す（ファイルの書き換えや hisho の道具は、終わるまで止めない）。止められたときは、プロンプトの頭に「前の作業はここで止めた」の一文が付く。まず書き込みに答える（`chat_post`。カードの回答なら、返事をせずに反映する）。答えたあとで、会話に残っている途中までの作業を見て、要るなら続ける（やり直さず、済んだ分は繰り返さない）。
+- メッセージを指すときは「m27」と書く（画面で押すと開くリンクになる）。「#27」は GitHub などの番号と紛れるので使わない。過去のチケットは「k27」（`ticket_read` で読むだけ。画面のリンクにはならない）。
+- **通知が届くのは 2 つ。** チャットのメッセージは書くたびに届く。ノードは、ユーザーの番になったときと、番の間に回答欄・問いや案の文・期限が変わったときに「あなたの番」として届く（本文は葉の題名。`node_edit` 1 回ぶんが 1 通。問いの文の言い直しだけなら `reword: true` で聞き直しにしない）。これまで・困っていること・おすすめ・材料・メモ・優先度の変更では届かない。**ノードの通知で伝わることを、`chat_post` で重ねない。** どちらも細かく刻まず、まとまってから書く。**メッセージの書き出し（通知に出る）には顧客名を書かない。** 葉の題名も通知に出るので、顧客名は一番上のノードにだけ書く。
+base/common/secretary.md:15:- ユーザーの書き込みは、本文のあとに `ID:m12` の行が付いた 1 通で届く（ユーザー本人の言葉）。引用したときは `Quote: m111`、付け先があるときは `To-dos:` にノードの ID、本文に出てくる前の版の t・s の番号は `t12: 題名（印：実施中・期限 11/26）` の形で 1 行ずつ、カードの回答では、ノードを AI 作業中に変えたことと、返事が要らないことの 2 行が付く（どれもサーバーが添えた行）。返事は `chat_post` で書く（下の「チャット」）。カードの回答は、本文が「回答：題名」で始まる 1 通で届く。これにはチャットの返事をしない（下の「回答と聞き直し」）。
+engine/lib/core/answer.ts:28:  const head = [`回答：[${linkLabel(x.title)} ${x.id} ›](#/flow/${x.id})`, ...(x.card?.ask ? [`問い：${x.card.ask}`] : [])];
+engine/test/node-answer-text.test.ts:32:      ["回答：[締め日を決める n2 ›](#/flow/n2)", "問い：締め日を何日にするか", "", "● 25日（選んだ）", "○ 末日", "○ 20日", "", "補足・別の案：", "周知は私がします"].join("\n"),
+engine/test/node-answer-text.test.ts:39:      ["回答：[締め日を決める n2 ›](#/flow/n2)", "問い：締め日を何日にするか", "", "○ 25日", "○ 末日", "○ 20日", "● どれでもない（自由入力）（選んだ）", "", "別の案：", "15日"].join("\n"),
+engine/test/node-answer-text.test.ts:53:        "回答：[日程 n3 ›](#/flow/n3)",
+engine/test/node-answer-text.test.ts:75:    expect(quoteHead(text)).toBe("回答：[経理] 締め日] を [決める n2 ›");
+engine/test/node-answer-text.test.ts:81:    expect(quoteHead(answered(asked("n2"), { choice: "a" }).text)).toBe("回答：締め日を決める n2 ›");
+engine/test/node-answer-text.test.ts:87:    expect(hit.snippet).toContain("回答：締め日を決める n2 ›");
