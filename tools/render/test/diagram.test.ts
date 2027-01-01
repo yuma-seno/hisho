@@ -1,10 +1,11 @@
-// diagram の試験。コマンド（src/diagram.ts）を子プロセスで起こし、終了コード・標準エラー・できた PNG だけを見る。
+// diagram の試験。コマンド（src/diagram.ts）を子プロセスで起こし、終了コード・標準エラー・できた PNG を見る。
 // PNG を撮る試験は、ブラウザが見つかる機械でだけ流す（render.test.ts と同じ）。
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { findBrowser, pngSize } from "../src/cli.ts";
+import { toSvg } from "../src/diagram-svg.ts";
 
 const CLI = join(import.meta.dir, "..", "src", "diagram.ts");
 const SKILL = join(import.meta.dir, "..", "skills", "diagram", "SKILL.md");
@@ -56,6 +57,15 @@ describe("スキル", () => {
   test("7 つの種類の JSON の例と、問いのカードに渡せる出力先が書いてある", () => {
     expect(new Set(skillExamples().map((e) => e.kind))).toEqual(new Set(Object.keys(EXAMPLES)));
     expect(readFileSync(SKILL, "utf8")).toContain("agents/secretary/work/figs/");
+  });
+});
+
+// PNG の画素数からは確かめられないので、組んだ SVG を直接見る
+describe("指定の文言", () => {
+  test("書式として解釈しない（< と & は逃がす）", () => {
+    const { svg } = toSvg({ kind: "cycle", steps: ["<b>", "a&b"] });
+    expect(svg).toContain("&lt;b&gt;");
+    expect(svg).toContain("a&amp;b");
   });
 });
 
