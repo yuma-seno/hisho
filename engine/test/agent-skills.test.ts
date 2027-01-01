@@ -73,7 +73,7 @@ const skillText = (spec: LaunchSpec, name: string) => readFileSync(join(spec.age
 
 const COMMON = ["hisho-deck-making", "hisho-receivers", "hisho-review-and-test", "hisho-sources", "hisho-writing"];
 const SECRETARY_ONLY = ["agents", "checkups", "knowledge", "onboarding", "scheduling"].map((n) => `hisho-secretary-${n}`);
-const TOOLS = ["github-watch-github-watch", "render-diagram", "render-render", "render-visual-design"];
+const TOOLS = ["github-watch-github-watch", "render-diagram", "render-explainer-video", "render-render", "render-visual-design"];
 
 for (const [runtime] of RUNTIMES) {
   describe(`${runtime} に渡すスキルの根`, () => {

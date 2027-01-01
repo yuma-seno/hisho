@@ -11,6 +11,7 @@ const KITS = [
   { id: "github-watch", cmd: "gh-watch", cli: "src/cli.ts" },
   { id: "render", cmd: "render", cli: "src/cli.ts" },
   { id: "render", cmd: "diagram", cli: "src/diagram.ts" },
+  { id: "render", cmd: "video", cli: "src/video.ts" },
 ];
 const norm = (p: string) => resolve(p.trim()).toLowerCase();
 const bashes = [process.env.HISHO_TEST_BASH, "C:/Program Files/Git/bin/bash.exe", win ? undefined : Bun.which("bash")].filter((b): b is string => !!b && existsSync(b));
