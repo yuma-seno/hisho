@@ -27,16 +27,18 @@ function linkOrCopy(from: string, to: string) {
 }
 
 // 版の写しの形（<根>/tools/<名前>/…・<根>/bin/）を作る。withBun なら、根の bin に bun の写し（本物の bun の別名）を置く
-function tree(withBun: boolean) {
+function tree(k: (typeof KITS)[number], withBun: boolean) {
   const root = mkdtempSync(join(tmpdir(), "hisho-launch-"));
   made.push(root);
-  for (const k of KITS) {
-    const bin = join(root, "tools", k.id, "bin");
-    mkdirSync(bin, { recursive: true });
-    mkdirSync(dirname(join(root, "tools", k.id, k.cli)), { recursive: true });
-    for (const f of [k.cmd, `${k.cmd}.cmd`]) copyFileSync(join(REPO, "tools", k.id, "bin", f), join(bin, f));
-    writeFileSync(join(root, "tools", k.id, k.cli), `console.log("EXE=" + process.execPath + " ARGS=" + process.argv.slice(2).join(","));\n`);
+  const bin = join(root, "tools", k.id, "bin");
+  mkdirSync(bin, { recursive: true });
+  mkdirSync(dirname(join(root, "tools", k.id, k.cli)), { recursive: true });
+  for (const f of [k.cmd, `${k.cmd}.cmd`]) {
+    const launcher = join(REPO, "tools", k.id, "bin", f);
+    expect(existsSync(launcher), `起動口がある：${launcher}`).toBe(true);
+    copyFileSync(launcher, join(bin, f));
   }
+  writeFileSync(join(root, "tools", k.id, k.cli), `console.log("EXE=" + process.execPath + " ARGS=" + process.argv.slice(2).join(","));\n`);
   const copy = join(root, "bin", win ? "bun.exe" : "bun");
   if (withBun) {
     mkdirSync(join(root, "bin"));
@@ -72,16 +74,16 @@ describe("道具の bin が使う bun", () => {
   test("起動口の種類を 1 つ以上試せる", () => expect(variants.length).toBeGreaterThan(0));
   for (const v of variants)
     for (const k of KITS) {
-      test(`${v.name}：${k.id}：根の bin/bun(.exe) があればそれを使う（PATH に別の bun があっても）。引数はそのまま渡る`, () => {
-        const t = tree(true);
+      test(`${v.name}：${k.id}：${k.cmd}：根の bin/bun(.exe) があればそれを使う（PATH に別の bun があっても）。引数はそのまま渡る`, () => {
+        const t = tree(k, true);
         const r = run(v.file(k.id, k.cmd, t.root), v.shell);
         const m = execOf(r.out);
         expect(m, r.out + r.err).not.toBeNull();
         expect(norm(m![1])).toBe(norm(t.copy));
         expect(m![2]).toBe("a,b");
       });
-      test(`${v.name}：${k.id}：根の bin/bun が無ければ PATH の bun を使う`, () => {
-        const t = tree(false);
+      test(`${v.name}：${k.id}：${k.cmd}：根の bin/bun が無ければ PATH の bun を使う`, () => {
+        const t = tree(k, false);
         const r = run(v.file(k.id, k.cmd, t.root), v.shell);
         const m = execOf(r.out);
         expect(m, r.out + r.err).not.toBeNull();
@@ -89,6 +91,10 @@ describe("道具の bin が使う bun", () => {
       });
     }
   test("起動口は、リポジトリの本物（tools/*/bin）と同じ中身で試している（写しが古くならない）", () => {
-    for (const k of KITS) expect(readFileSync(join(REPO, "tools", k.id, "bin", k.cmd), "utf8")).toContain("bin/bun");
+    for (const k of KITS) {
+      const launcher = join(REPO, "tools", k.id, "bin", k.cmd);
+      expect(existsSync(launcher), `起動口がある：${launcher}`).toBe(true);
+      expect(readFileSync(launcher, "utf8")).toContain("bin/bun");
+    }
   });
 });
