@@ -1,10 +1,44 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T19:30:02.641Z",
+  "generatedAt": "2027-01-01T19:31:19.127Z",
   "fullReadAt": "2027-01-01T19:03:29.057Z",
+  "runNumber": "1337",
   "truncated": [],
   "issues": [
+    {
+      "number": 608,
+      "title": "問いのカード：枠と回答欄だけ共通にし、説明の中身はノードごとに AI が順番と構成を組めるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/608",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T19:29:44Z"
+      },
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T19:29:44Z",
+      "prs": []
+    },
     {
       "number": 618,
       "title": "問いのカードの回答メッセージ：選択肢の文脈・元のノードへのリンク・読みやすい改行を入れる",
@@ -36,39 +70,6 @@
       "prs": []
     },
     {
-      "number": 608,
-      "title": "問いのカード：枠と回答欄だけ共通にし、説明の中身はノードごとに AI が順番と構成を組めるようにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/608",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-01T19:29:44Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T19:09:22Z",
-      "prs": []
-    },
-    {
       "number": 619,
       "title": "メッセージごとに末尾に付く決まり文句を削って、コンテキストの消費を減らす",
       "url": "https://github.com/yuma-seno/hisho/issues/619",
@@ -95,7 +96,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T19:28:38Z",
+      "updatedAt": "2027-01-01T19:31:12Z",
       "prs": []
     },
     {
@@ -121,15 +122,36 @@
         "login": "yuma-seno",
         "at": "2027-01-01T19:07:54Z"
       },
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T19:15:42Z",
-      "prs": []
+      "updatedAt": "2027-01-01T19:30:56Z",
+      "prs": [
+        {
+          "number": 620,
+          "title": "仕事の図：プロジェクト全体の流れと他の人の作業を描けるようにする（#612）",
+          "url": "https://github.com/yuma-seno/hisho/pull/620",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [],
+          "updatedAt": "2027-01-01T19:30:52Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            612
+          ]
+        }
+      ]
     },
     {
       "number": 563,
