@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T15:38:30.416Z",
-  "fullReadAt": "2027-01-01T15:05:07.564Z",
+  "generatedAt": "2027-01-01T16:04:36.439Z",
+  "fullReadAt": "2027-01-01T16:04:36.439Z",
   "truncated": [],
   "issues": [
     {
@@ -115,9 +115,7 @@
       "url": "https://github.com/yuma-seno/hisho/issues/603",
       "state": "done",
       "subtreeState": "done",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
+      "labels": [],
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
@@ -139,7 +137,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T15:37:45Z",
+      "updatedAt": "2027-01-01T15:38:39Z",
       "prs": [
         {
           "number": 610,
@@ -150,14 +148,13 @@
           "draft": false,
           "checks": "SUCCESS",
           "labels": [],
-          "updatedAt": "2027-01-01T15:33:25Z",
+          "updatedAt": "2027-01-01T15:38:35Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "reviewer",
           "issues": [
             603
           ]
@@ -4432,6 +4429,24 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 616,
+      "title": "release: declare 0.14.3",
+      "url": "https://github.com/yuma-seno/hisho/pull/616",
+      "state": "MERGED",
+      "turnState": "done",
+      "draft": false,
+      "checks": "SUCCESS",
+      "labels": [],
+      "updatedAt": "2027-01-01T15:44:27Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "issues": []
+    },
     {
       "number": 615,
       "title": "Take Atomaton v0.46.1 onto this tree",
