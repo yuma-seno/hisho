@@ -5452,7 +5452,10 @@
       "parentReadAt": "2027-01-01T20:05:15.858Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T20:07:44Z"
+      },
       "number": 619,
       "title": "メッセージごとに末尾に付く決まり文句を削って、コンテキストの消費を減らす",
       "labels": [
