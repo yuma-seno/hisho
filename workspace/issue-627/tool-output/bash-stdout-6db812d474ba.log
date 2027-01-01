@@ -1,0 +1,39 @@
+3:秘書 1 人と、秘書が増やすエージェントが、それぞれ 1 本の会話を持って動く。動かすのはエンジン `hisho`（Bun で書いた TypeScript。GitHub の Release から 1 行で入れる。npm には出さない）で、会話は Agent SDK（`@anthropic-ai/claude-agent-sdk`）の `query()` で Claude Code を 1 エージェント 1 プロセスで動かす。ユーザーは PWA の画面から、秘書とのチャットと仕事の図、各エージェントの会話を見る。
+24:│  │  ├─ desk\             チャット・仕事の図（エンジンが書く。過去のチケットは読むだけ）
+57:- **ひな形**（`engine\template\`）：`hisho init [dir]` が、ワークスペースにないファイルだけを置く（今あるものは上書きしない。ひな形と違えば知らせる）。ひな形は層に分けて持つ：`common\`（道具に依らない：`agents\secretary\agent.md`＝設定と書き足しの所だけ）、`claude-code\`（Claude Code 用：入口の `CLAUDE.md`）、`claude-code-<OS>\`（その OS でだけ置くもの。今は `claude-code-win32\agents\secretary\{settings.json,.mcp.json}`）。実行体の層は、秘書の `runtime:` がその実行体のときだけ選ぶ（`claude-code\` の層を置くのは、秘書が claude-code のときだけ。層を持たない実行体＝今の `codex`・`antigravity` は `common\` だけ）。層は重ならない（置き先の名前が重なれば、init は何も置かずに止まる）。組み込みのスキルはひな形に置かず、版のフォルダの `base\claude-code\plugins\hisho\skills\`（全員：`hisho:deck-making`・`hisho:receivers`・`hisho
+190:## 6. 秘書の机（チャット・仕事の図）
+192:置き場所は `agents\secretary\desk\`。机は 2 つ：**チャット**（秘書とユーザーの 1 本の会話）と、**仕事の図**（ノードの木。ユーザーの番と秘書の作業を 1 つの図に置く）。規則は `engine/lib/core/desk.ts`、型と検査は `desk-types.ts`・`node-types.ts`、ノードの変更は `node-edit.ts`、道具と画面に出す形は `desk-view.ts`・`tools.ts`、回答は `answer.ts`。書くのはサーバーだけ（秘書は道具で、ユーザーは画面から）。
+198:### 仕事の図（`todo.json`、`version: 4`）
+201:- 葉の `kind`：`decide`（決める）・`check`（確かめる）・`hand`（手を動かす）・`teach`（教える）はユーザーの番、`ai` は AI の作業、`wait` は返事待ちと、外の人や別の仕組みが進めている作業（`who` に相手・担当の名前が必須。`due` は次に様子を確かめる日）。葉には `priority`（0〜100 の整数）が必須。兄弟の順は `todo.json` のノードの配列の順で、一覧と図はこの順に並ぶ（図の同じ列の上下は、ELK の `semiInteractive` に順を渡して保つ。`public/js/views/flow-layout.js`）。担当（`who`）は図の箱に札で出し、親の箱には済んでいない葉の担当を並べる。ユーザーの葉は、自分か祖先に `quote`（元の言葉）か `link`（元の場所）が要る。
+263:ユーザーが使うのはチャットと仕事（仕事の図）で、エージェントの会話は「様子を見る」もの。PWA の 1 枚の画面を、ハッシュ（`#/…`）で行き先を決めて描く（`public/js/app.js`・行き先の読み書きは `route.js`）。画面は `public/js/views/`（区分ごと）と、DOM を持たない計算（`*-logic.js`）に分かれ、サーバーは `public/` の中のファイルだけを配る。
+290:- **キー**：⌘+,（Ctrl+,）で設定を開く（入力欄に打っている間は効かせない）。仕事の図で Esc は選んだノードを外す（`flow.js`）。
+engine/test/sections.test.ts:76:    const secretary = baseText("common/secretary.md", darwin);
+engine/test/sections.test.ts:82:    expect(baseText("common/secretary.md", win)).toContain("%LOCALAPPDATA%");
+engine/test/sections.test.ts:83:    expect(baseText("common/secretary.md", win)).not.toContain("使っていない・使う前");
+engine/test/sections.test.ts:84:    expect(baseText("common/secretary.md", { ...win, archive: false })).toContain("使っていない・使う前");
+engine/test/template.test.ts:48:const neutral = [...pluginSkills, "base/common/AGENTS.md", "base/common/secretary.md"];
+engine/test/template.test.ts:64:      "base/common/secretary.md",
+engine/test/template.test.ts:161:    const t = await text("base/common/secretary.md");
+engine/test/template.test.ts:166:    const t = await text("base/common/secretary.md");
+engine/test/template.test.ts:231:    const sec = await text("base/common/secretary.md");
+engine/test/template.test.ts:245:    const t = await text("base/common/secretary.md");
+engine/test/template.test.ts:249:    for (const rel of ["base/common/AGENTS.md", "base/common/secretary.md", "base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md"]) expect(await text(rel), rel).not.toMatch(/clock (wait|tick|remind|rac
+engine/test/template.test.ts:258:    const secretary = await text("base/common/secretary.md");
+engine/test/template.test.ts:265:    expect(t).toContain("書き足し"); // 本文は base/common/secretary.md（エンジンが前につなぐ）。ここは設定と書き足しの所だけ
+engine/test/acp.test.ts:704:  // 1 通送り、agent が受け取ったところで画面の「中断」を押して、ターンの終わりまで待つ
+engine/test/todo-body-html.test.ts:187:    const rule = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8");
+engine/test/todo-body-html.test.ts:189:    for (const [name, text] of [["base/common/secretary.md", rule], ["docs/dev/design.md", doc]] as const) {
+engine/test/todo-body-html.test.ts:221:    for (const file of ["common/secretary.md", "claude-code/plugins/hisho/skills/deck-making/SKILL.md"]) {
+engine/test/todo-body-html.test.ts:229:    const md = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+engine/test/session.test.ts:1695:      A.setSecretaryBase(() => "", "/home/hisho/current/base/common/secretary.md");
+engine/test/session.test.ts:1697:      expect(sec).toContain("（agents/secretary/agent.md・共通の本文 /home/hisho/current/base/common/secretary.md）");
+engine/test/session.test.ts:1702:      expect(other).not.toContain("secretary.md");
+engine/test/base.test.ts:66:    expect(existsSync(join(ws, ".hisho", "secretary.md"))).toBe(false);
+engine/test/base.test.ts:74:    expect(baseOpenPath("common/secretary.md", home, copy)).toBe(join(home, "current", "base", "common/secretary.md"));
+engine/test/base.test.ts:77:    expect(baseOpenPath("common/secretary.md", home, repo)).toBe(join(repo, "common/secretary.md"));
+engine/test/base.test.ts:81:describe("秘書の本文（base/common/secretary.md ＋ secretary/agent.md の本文）", () => {
+engine/test/base.test.ts:121:    A.setSecretaryBase(() => baseText("common/secretary.md"));
+engine/lib/app/agents.ts:53:// 秘書の定義の本文の前につなぐ、エンジンが持つ共通の定義（base/common/secretary.md。読み出しは boot が渡す。読めなければ投げる＝定義の誤りとして知らせる）。
+engine/lib/archive/lib/read.ts:53:  const at = q.at ? atMs(q.at) + 59_999 : null; // 分の終わりまで（その分の発言を含める）
+engine/lib/boot/wire.ts:50:setSecretaryBase(() => baseText("common/secretary.md"), baseOpenPath("common/secretary.md"));
+engine/lib/boot/base.ts:15:// 書く対象（置き先 → base/ の中の元）。秘書の本文（base/common/secretary.md）は書かない（定義を読むときにつなぐ）
