@@ -47004,21 +47004,24 @@
     {
       "path": "sessions/issue-603/atomaton.json",
       "agent": "atomaton",
-      "messages": 37,
-      "calls": 17,
+      "messages": 51,
+      "calls": 21,
       "failed": 0,
       "refused": 0,
-      "skills": [],
-      "reported": false,
+      "skills": [
+        "japanese"
+      ],
+      "reported": true,
       "tools": {
-        "bash": 13,
+        "bash": 16,
         "read": 2,
         "commit_and_push": 1,
-        "create_pr": 1
+        "create_pr": 1,
+        "load_skill": 1
       },
       "acts": {
-        "open": 6,
-        "search": 5,
+        "open": 8,
+        "search": 6,
         "other": 1,
         "verify": 1
       },
@@ -47041,6 +47044,21 @@
             },
             "shell": {
               "bash": 13
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2027-01-01T14:34:08Z",
+          "ended": "2027-01-01T14:34:27Z",
+          "seconds": 19,
+          "ended_because": "completed",
+          "messages": 51,
+          "compactions": 0,
+          "iterations": 5,
+          "server_calls": {
+            "shell": {
+              "bash": 3
             }
           },
           "loop_recoveries": 0
@@ -47240,6 +47258,66 @@
             },
             "shell": {
               "bash": 7
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
+      "path": "sessions/issue-608/atomaton.json",
+      "agent": "atomaton",
+      "messages": 46,
+      "calls": 21,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "japanese",
+        "screenshot"
+      ],
+      "reported": true,
+      "tools": {
+        "get_issue": 1,
+        "get_issue_comments": 1,
+        "delegate_large": 1,
+        "load_skill": 2,
+        "read": 9,
+        "bash": 5,
+        "write": 1,
+        "publish_draft": 1
+      },
+      "acts": {
+        "search": 1,
+        "open": 2,
+        "other": 1,
+        "edit": 1
+      },
+      "runs": [
+        {
+          "started": "2027-01-01T14:30:51Z",
+          "ended": "2027-01-01T14:34:22Z",
+          "seconds": 211,
+          "ended_because": "completed",
+          "messages": 46,
+          "compactions": 0,
+          "iterations": 14,
+          "server_calls": {
+            "attachments": {
+              "publish_draft": 1
+            },
+            "delegate": {
+              "delegate_large": 1
+            },
+            "files": {
+              "read": 9,
+              "write": 1
+            },
+            "github": {
+              "get_issue": 1,
+              "get_issue_comments": 1
+            },
+            "shell": {
+              "bash": 5
             }
           },
           "loop_recoveries": 0
