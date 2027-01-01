@@ -1,65 +1,10 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T06:53:40.986Z",
+  "generatedAt": "2027-01-01T06:53:51.746Z",
   "fullReadAt": "2027-01-01T06:07:03.520Z",
   "truncated": [],
   "issues": [
-    {
-      "number": 582,
-      "title": "仕事タブ「全体の流れ」：完了済みフローの非表示トグルとピンチ／Ctrl+スクロールズームを足す",
-      "url": "https://github.com/yuma-seno/hisho/issues/582",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-01T06:53:22Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T06:51:55Z",
-      "prs": [
-        {
-          "number": 584,
-          "title": "仕事タブ「全体の流れ」：済んだ流れを隠すチェックと、ピンチ／Ctrl+スクロールズーム (#582)",
-          "url": "https://github.com/yuma-seno/hisho/pull/584",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2027-01-01T06:50:07Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            582
-          ]
-        }
-      ]
-    },
     {
       "number": 583,
       "title": "仕事タブ：「あなたの番」一覧に優先度・重さを出し、「変化」を右上の履歴アイコンと読みやすい履歴一覧に直す",
@@ -133,6 +78,59 @@
       },
       "updatedAt": "2026-12-31T07:32:47Z",
       "prs": []
+    },
+    {
+      "number": 582,
+      "title": "仕事タブ「全体の流れ」：完了済みフローの非表示トグルとピンチ／Ctrl+スクロールズームを足す",
+      "url": "https://github.com/yuma-seno/hisho/issues/582",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T06:53:22Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T06:53:51Z",
+      "prs": [
+        {
+          "number": 584,
+          "title": "仕事タブ「全体の流れ」：済んだ流れを隠すチェックと、ピンチ／Ctrl+スクロールズーム (#582)",
+          "url": "https://github.com/yuma-seno/hisho/pull/584",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2027-01-01T06:50:07Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            582
+          ]
+        }
+      ]
     },
     {
       "number": 543,
