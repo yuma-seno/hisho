@@ -1,5 +1,5 @@
 diff --git a/base/common/secretary.md b/base/common/secretary.md
-index f43f71c7b..ee25ccbaa 100644
+index e64879899..0ed16517c 100644
 --- a/base/common/secretary.md
 +++ b/base/common/secretary.md
 @@ -12,7 +12,7 @@
@@ -35,11 +35,11 @@ index 64535b1d8..8b111f71b 100644
      m(L, "NO_TODO_RE：付け先（todos）がない を拾わない", "/^(TODO |付け先（todos）)がない/", "/^(TODO )がない/"),
      m(L, "NO_TODO_RE：TODO がない を拾わない", "/^(TODO |付け先（todos）)がない/", "/^(付け先（todos）)がない/"),
 diff --git a/docs/dev/design.md b/docs/dev/design.md
-index ad8cf1d44..8031d6c25 100644
+index 8f5845b9d..a861a3968 100644
 --- a/docs/dev/design.md
 +++ b/docs/dev/design.md
 @@ -207,7 +207,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
- - メッセージの付け先 `todos`（ノードの ID。多対多）は秘書だけが付ける（`chat_post` の `todos`・`chat_tag`）。`chat_tag` は 1 通の置き換え、または `to` までの範囲への追加。範囲に外のメッセージがあれば 1 通も書かず断る。
+ - メッセージの付け先 `todos`（ノードの ID。多対多）は、秘書が付ける（`chat_post` の `todos`・`chat_tag`）ほか、`node_edit` の `add`・`set` で `link` にメッセージ（`m12`・`#/chat/m12`）を書くとサーバーがそのノードを足す（`desk.ts` の `edit`。今の付け先は残し、重ねず、ないメッセージは飛ばす）。`chat_tag` は 1 通の置き換え、または `to` までの範囲への追加。範囲に外のメッセージがあれば 1 通も書かず断る。
  - ユーザーの送信が持つもの：付け先 `todo`（ノード。ないものは断る）、送り元の欄 `quoteTodo`（画面の札。秘書の道具からは付かない）、引用 `replyTo`（元のメッセージ。ないときは断り、何も保存しない）。
  - 秘書の返事の案 `suggestions`（0〜3 件）は、画面でボタンになり、押すとその文がそのメッセージへの引用として送られる。使うのは選択を求めない返信の案だけで、選んでもらうときはノードの問いのカードで出す。
 -- 秘書へ届く形（`core/chat-notice.ts`）：本文、空行、`ID:m156`、あるときだけ `Quote: m111`・`To-dos: n12`、最後に「通常のレスポンスはユーザーに届かない」旨と、`chat_post` で返すこと、メモ係（`memory-keeper`）へ送ること。
@@ -48,18 +48,18 @@ index ad8cf1d44..8031d6c25 100644
  - 既読は `chat-read.json` の位置 1 つ（全端末で共通。進むだけ）。
  
 diff --git a/engine/lib/core/chat-notice.ts b/engine/lib/core/chat-notice.ts
-index 961f0f575..75470c893 100644
+index 6f6965ef2..048800043 100644
 --- a/engine/lib/core/chat-notice.ts
 +++ b/engine/lib/core/chat-notice.ts
-@@ -6,6 +6,7 @@
- //   To-dos: t12                        付け先があるときだけ（TODO の詳細の欄から送った TODO を含む）
+@@ -7,6 +7,7 @@
  //   t12: 題名（印：実施中・期限 11/26）  本文に出てくる t・s の番号を 1 行ずつ（あるときだけ）
+ //   このノードを人待ち（あなたの番）から AI 作業中に変えた   問いのカードなど、回答欄からの回答のときだけ
  //   Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.
 +//   カードの回答には、返事の書き方の代わりに、チャットで返事をしない旨が付く（base/common/secretary.md の「回答と聞き直し」）
  import type { Desk } from "./desk.ts";
  import { scanRefs } from "../../public/js/ref-scan.js";
  import { MARK_LABEL, markOf, type Message } from "./desk-types.ts";
-@@ -32,6 +33,10 @@ export function todoRefs(desk: NoticeDesk, body: string) {
+@@ -33,6 +34,10 @@ export function todoRefs(desk: NoticeDesk, body: string) {
    });
  }
  
@@ -70,23 +70,22 @@ index 961f0f575..75470c893 100644
  export function chatNotice(desk: NoticeDesk, msg: Message) {
    const to = [...new Set([...(msg.quoteTodo ? [msg.quoteTodo] : []), ...msg.todos])];
    return [
-@@ -41,6 +46,6 @@ export function chatNotice(desk: NoticeDesk, msg: Message) {
-     ...(msg.replyTo ? [`Quote: ${msg.replyTo}`] : []),
+@@ -43,6 +48,6 @@ export function chatNotice(desk: NoticeDesk, msg: Message) {
      ...(to.length ? [`To-dos: ${to.join(", ")}`] : []),
      ...todoRefs(desk, msg.text),
+     ...(msg.answer ? ["このノードを人待ち（あなたの番）から AI 作業中に変えた"] : []),
 -    "Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.",
 +    (msg.answer ? ANSWERED : REPLY) + MEMORY,
    ].join("\n");
  }
 diff --git a/engine/test/node-answer.test.ts b/engine/test/node-answer.test.ts
-index fd886cdfa..ea0a707d8 100644
+index 82b53cdb4..2f8d635f9 100644
 --- a/engine/test/node-answer.test.ts
 +++ b/engine/test/node-answer.test.ts
-@@ -130,6 +130,15 @@ describe("秘書に届く回答", () => {
-     const text = s.desk.getMessage(s.answer("n1", { choice: "other", "choice.other": "20日にする", days: ["mon", "tue"], ok: true }).id)!.text;
+@@ -144,6 +144,15 @@ describe("秘書に届く回答", () => {
      for (const part of ["どれでもない", "20日にする", "出られる日", "月曜、火曜", "先方に伝えてよい"]) expect(text).toContain(part);
    });
-+
+ 
 +  test("回答には、チャットの返事を求めない。メモ係に送る指示は残る", () => {
 +    const s = withDelivery([human("n1")]);
 +    s.answer("n1", { choice: "a" }).deliver();
@@ -95,6 +94,7 @@ index fd886cdfa..ea0a707d8 100644
 +    expect(text).toContain("Do not reply in chat");
 +    expect(text).toContain("memory-keeper");
 +  });
- });
++
+   const MOVED = "このノードを人待ち（あなたの番）から AI 作業中に変えた";
  
- describe("会話の付け先", () => {
+   test("回答の通知には、人待ちから AI 作業中に変えたことが書かれ、チャットに残る本文には書かれない", () => {
