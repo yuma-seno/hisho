@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T14:39:15.411Z",
+  "generatedAt": "2027-01-01T14:40:49.182Z",
   "fullReadAt": "2027-01-01T14:04:51.093Z",
-  "runNumber": "1315",
+  "runNumber": "1314",
   "truncated": [],
   "issues": [
     {
@@ -56,15 +56,35 @@
         }
       ],
       "lastHumanComment": null,
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T14:37:56Z",
+      "updatedAt": "2027-01-01T14:39:54Z",
       "prs": [
+        {
+          "number": 610,
+          "title": "カードの回答の通知から、チャットで返事をする指示をなくす",
+          "url": "https://github.com/yuma-seno/hisho/pull/610",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [],
+          "updatedAt": "2027-01-01T14:39:52Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            603
+          ]
+        },
         {
           "number": 605,
           "title": "秘書のプロンプト：カード回答へのチャット返信をやめ、図解は形のある図にする",
@@ -122,11 +142,13 @@
           "title": "カードの回答の通知に、人待ちから AI 作業中に変えたことを書く",
           "url": "https://github.com/yuma-seno/hisho/pull/609",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "FAILURE",
-          "labels": [],
-          "updatedAt": "2027-01-01T14:38:13Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-01T14:40:44Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
