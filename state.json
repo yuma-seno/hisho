@@ -5174,7 +5174,10 @@
       "parentReadAt": "2027-01-01T15:05:07.564Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T15:24:50Z"
+      },
       "number": 595,
       "title": "hisho に図解・説明動画のスキルと道具（atomaton の explainer-video・diagram・visual-design 相当）を内蔵する",
       "labels": [
