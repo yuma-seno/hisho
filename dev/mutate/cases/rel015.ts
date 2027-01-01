@@ -16,7 +16,7 @@ const m = (file: string, label: string, from: string | string[], to: string | st
 export default {
   src: resolve(import.meta.dir, "../../.."),
   copy: ["engine", "package.json", "bunfig.toml"],
-  tests: (w: string) => ["ref-scan.test.ts", "quote-todo.test.ts", "talk-logic.test.ts", "talk-place.test.ts", "talk-review.test.ts", "tools.test.ts", "app.test.ts", "desk-chat.test.ts"].map((f) => T(w, f)),
+  tests: (w: string) => ["ref-scan.test.ts", "quote-todo.test.ts", "talk-logic.test.ts", "talk-place.test.ts", "talk-review.test.ts", "tools.test.ts", "app.test.ts", "desk-chat.test.ts", "node-answer.test.ts"].map((f) => T(w, f)),
   killMs: 60000,
   mutations: [
     // quoteTodo（机）
@@ -41,7 +41,8 @@ export default {
     m(N, "届く形：期限がなくても期限を出す", "due ? `・期限", "true ? `・期限"),
     m(N, "届く形：期限を M/D にしない", "`${Number(m[1])}/${Number(m[2])}`", "`${m[1]}/${m[2]}`"),
     m(N, "届く形：済んだ TODO の状態を出さない", 't.doneAt ? "済んだ" : t.turn ? turnLabel(t.turn)', "false ? \"済んだ\" : t.turn ? turnLabel(t.turn)"),
-    m(N, "届く形：返事の書き方の行を出さない", '    "Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user\'s own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.",\n', ""),
+    m(N, "届く形：返事の書き方の行を出さない", "    (msg.answer ? ANSWERED : REPLY) + MEMORY,\n", ""),
+    m(N, "届く形：カードの回答にも返事を求める", "msg.answer ? ANSWERED : REPLY", "REPLY"),
     // NO_TODO_RE（TODO がない・秘書の付け先（todos）がないの断りを拾う）
     m(L, "NO_TODO_RE：付け先（todos）がない を拾わない", "/^(TODO |付け先（todos）)がない/", "/^(TODO )がない/"),
     m(L, "NO_TODO_RE：TODO がない を拾わない", "/^(TODO |付け先（todos）)がない/", "/^(付け先（todos）)がない/"),
