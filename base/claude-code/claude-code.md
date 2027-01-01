@@ -28,7 +28,7 @@
 | エージェントのスキル | スキル `hisho-secretary:agents` |
 | 知識のスキル | スキル `hisho-secretary:knowledge` |
 | 秘書の手順（直しから立てたスキル）の置き場所 | `agents/secretary/skills/<名前>/SKILL.md` |
-| 推敲のプラグイン yomiyasu（入っているか・入れ方） | 入っているかは `~/.claude/settings.json` の `enabledPlugins` に `yomiyasu@yomiyasu` があるか。入れるのは Claude Code で `/plugin marketplace add nanaism/yomiyasu` と `/plugin install yomiyasu@yomiyasu` |
+| 推敲のプラグイン yomiyasu（入っているか・入れ方） | 入っているかは `~/.claude/settings.json` の `enabledPlugins` に `yomiyasu@yomiyasu` があるか。入れるのはシェルで `claude plugin marketplace add nanaism/yomiyasu` と `claude plugin install yomiyasu@yomiyasu` |
 | 道具を探して読み込む道具 | ToolSearch |
 | Microsoft 365 の道具 | `mcp__claude_ai_Microsoft_365__*`（ToolSearch で読み込む） |
 | モデル・エフォートの名前 | `opus`・`sonnet`・`haiku` などの別名か、モデル ID。エフォートは `low`・`medium`・`high`・`xhigh`・`max` |
