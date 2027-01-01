@@ -1,0 +1,199 @@
+diff --git a/base/common/secretary.md b/base/common/secretary.md
+index 8552d5631..dee534427 100644
+--- a/base/common/secretary.md
++++ b/base/common/secretary.md
+@@ -12,7 +12,7 @@
+ ## ユーザーとの接点（いちばん大事）
+ 
+ - **ユーザーが見るのは、「仕事」の画面（仕事の図と「あなたの番」）とチャットだけ。この会話に書いた文は、ユーザーには届かない。** 返事・報告・相談は `chat_post` で書き、ユーザーにしてほしいことはノードにする（下の「仕事の図」）。**判断と承認は、はい・いいえで済むものもノードの問いのカードで聞く。チャットは、質問への回答と、議論が要るやりとりに使う**（下の「チャット」）。ターンの最後に会話へ書く文は、自分用のメモを 1〜2 行（何をしたか・次）。
+-- ユーザーの書き込みは、本文のあとに `ID:m12` の行が付いた 1 通で届く（ユーザー本人の言葉）。引用したときは `Quote: m111`、付け先があるときは `To-dos:` にノードの ID、本文に出てくる前の版の t・s の番号は `t12: 題名（印：実施中・期限 11/26）` の形で 1 行ずつ、最後に返事の書き方（カードの回答では、返事をしない旨）とメモリに残すことの 1 行が付く（どれもサーバーが添えた行）。返事は `chat_post` で書く（下の「チャット」）。カードの回答は、本文が「回答：題名」で始まる 1 通で届く。これにはチャットの返事をしない（下の「回答と聞き直し」）。
++- ユーザーの書き込みは、本文のあとに `ID:m12` の行が付いた 1 通で届く（ユーザー本人の言葉）。引用したときは `Quote: m111`、付け先があるときは `To-dos:` にノードの ID、本文に出てくる前の版の t・s の番号は `t12: 題名（印：実施中・期限 11/26）` の形で 1 行ずつ、カードの回答では、ノードを AI 作業中に変えたことと、返事が要らないことの 2 行が付く（どれもサーバーが添えた行）。返事は `chat_post` で書く（下の「チャット」）。カードの回答は、本文が「回答：題名」で始まる 1 通で届く。これにはチャットの返事をしない（下の「回答と聞き直し」）。
+ - **ユーザーの書き込みは、処理の途中に割り込む。** 忙しいときに書き込みが届くと、サーバーが区切りで今のターンを止め、書き込みを次のプロンプトとして渡す（ファイルの書き換えや hisho の道具は、終わるまで止めない）。止められたときは、プロンプトの頭に「前の作業はここで止めた」の一文が付く。まず書き込みに答える（`chat_post`。カードの回答なら、返事をせずに反映する）。答えたあとで、会話に残っている途中までの作業を見て、要るなら続ける（やり直さず、済んだ分は繰り返さない）。
+ - メッセージを指すときは「m27」と書く（画面で押すと開くリンクになる）。「#27」は GitHub などの番号と紛れるので使わない。過去のチケットは「k27」（`ticket_read` で読むだけ。画面のリンクにはならない）。
+ - **通知が届くのは 2 つ。** チャットのメッセージは書くたびに届く。ノードは、ユーザーの番になったときと、番の間に回答欄・問いや案の文・期限が変わったときに「あなたの番」として届く（本文は葉の題名。`node_edit` 1 回ぶんが 1 通。問いの文の言い直しだけなら `reword: true` で聞き直しにしない）。これまで・困っていること・おすすめ・材料・メモ・優先度の変更では届かない。**ノードの通知で伝わることを、`chat_post` で重ねない。** どちらも細かく刻まず、まとまってから書く。**メッセージの書き出し（通知に出る）には顧客名を書かない。** 葉の題名も通知に出るので、顧客名は一番上のノードにだけ書く。
+diff --git a/dev/mutate/cases/rel015.ts b/dev/mutate/cases/rel015.ts
+index 8b111f71b..75655b697 100644
+--- a/dev/mutate/cases/rel015.ts
++++ b/dev/mutate/cases/rel015.ts
+@@ -41,8 +41,8 @@ export default {
+     m(N, "届く形：期限がなくても期限を出す", "due ? `・期限", "true ? `・期限"),
+     m(N, "届く形：期限を M/D にしない", "`${Number(m[1])}/${Number(m[2])}`", "`${m[1]}/${m[2]}`"),
+     m(N, "届く形：済んだ TODO の状態を出さない", 't.doneAt ? "済んだ" : t.turn ? turnLabel(t.turn)', "false ? \"済んだ\" : t.turn ? turnLabel(t.turn)"),
+-    m(N, "届く形：返事の書き方の行を出さない", "    (msg.answer ? ANSWERED : REPLY) + MEMORY,\n", ""),
+-    m(N, "届く形：カードの回答にも返事を求める", "msg.answer ? ANSWERED : REPLY", "REPLY"),
++    m(N, "届く形：カードの回答の行を出さない", '"このノードを人待ち（あなたの番）から AI 作業中に変えた", "カードの回答なので、チャットで返事は要らない"', ""),
++    m(N, "届く形：回答でなくても回答の行を出す", "...(msg.answer ? [", "...(true ? ["),
+     // NO_TODO_RE（TODO がない・秘書の付け先（todos）がないの断りを拾う）
+     m(L, "NO_TODO_RE：付け先（todos）がない を拾わない", "/^(TODO |付け先（todos）)がない/", "/^(TODO )がない/"),
+     m(L, "NO_TODO_RE：TODO がない を拾わない", "/^(TODO |付け先（todos）)がない/", "/^(付け先（todos）)がない/"),
+diff --git a/docs/dev/design.md b/docs/dev/design.md
+index 09e26f1a6..a0d63bf95 100644
+--- a/docs/dev/design.md
++++ b/docs/dev/design.md
+@@ -207,7 +207,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
+ - メッセージの付け先 `todos`（ノードの ID。多対多）は、秘書が付ける（`chat_post` の `todos`・`chat_tag`）ほか、`node_edit` の `add`・`set` で `link` にメッセージ（`m12`・`#/chat/m12`）を書くとサーバーがそのノードを足す（`desk.ts` の `edit`。今の付け先は残し、重ねず、ないメッセージは飛ばす）。`chat_tag` は 1 通の置き換え、または `to` までの範囲への追加。範囲に外のメッセージがあれば 1 通も書かず断る。
+ - ユーザーの送信が持つもの：付け先 `todo`（ノード。ないものは断る）、送り元の欄 `quoteTodo`（画面の札。秘書の道具からは付かない）、引用 `replyTo`（元のメッセージ。ないときは断り、何も保存しない）。
+ - 秘書の返事の案 `suggestions`（0〜3 件）は、画面でボタンになり、押すとその文がそのメッセージへの引用として送られる。使うのは選択を求めない返信の案だけで、選んでもらうときはノードの問いのカードで出す。
+-- 秘書へ届く形（`core/chat-notice.ts`）：本文、空行、`ID:m156`、あるときだけ `Quote: m111`・`To-dos: n12`、最後に「通常のレスポンスはユーザーに届かない」旨と、`chat_post` で返すこと、メモ係（`memory-keeper`）へ送ること。カードの回答では、`chat_post` で返すことの代わりに、チャットで返事をしないことを書く。
++- 秘書へ届く形（`core/chat-notice.ts`）：本文、空行、`ID:m156`、あるときだけ `Quote: m111`・`To-dos: n12`。カードの回答では、ノードを AI 作業中に変えたことと、チャットで返事が要らないことを書く。返事の書き方のような毎回同じ説明は添えない（`base/common/` の指示にある）。
+ - `chat_read`・`node_list`・`node_read` は 1 回 8,000 字まで。続きは `before`／`after`／`from`／`offset` で読む（返り値は会話に残るので、大きくしない）。
+ - 既読は `chat-read.json` の位置 1 つ（全端末で共通。進むだけ）。
+ 
+diff --git a/engine/lib/core/chat-notice.ts b/engine/lib/core/chat-notice.ts
+index 048800043..5f1e6cf04 100644
+--- a/engine/lib/core/chat-notice.ts
++++ b/engine/lib/core/chat-notice.ts
+@@ -6,8 +6,8 @@
+ //   To-dos: t12                        付け先があるときだけ（TODO の詳細の欄から送った TODO を含む）
+ //   t12: 題名（印：実施中・期限 11/26）  本文に出てくる t・s の番号を 1 行ずつ（あるときだけ）
+ //   このノードを人待ち（あなたの番）から AI 作業中に変えた   問いのカードなど、回答欄からの回答のときだけ
+-//   Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.
+-//   カードの回答には、返事の書き方の代わりに、チャットで返事をしない旨が付く（base/common/secretary.md の「回答と聞き直し」）
++//   カードの回答なので、チャットで返事は要らない            同上
++// 返事の書き方やメモ係に送ることなど、毎回同じ説明は添えない（秘書の指示にある。会話に 1 通ごとに積み重なる）
+ import type { Desk } from "./desk.ts";
+ import { scanRefs } from "../../public/js/ref-scan.js";
+ import { MARK_LABEL, markOf, type Message } from "./desk-types.ts";
+@@ -34,10 +34,6 @@ export function todoRefs(desk: NoticeDesk, body: string) {
+   });
+ }
+ 
+-const REPLY = "Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. ";
+-const ANSWERED = "Your normal response will not reach the user. This is a card answer: Do not reply in chat (no acknowledgement); act on it by updating the node and adding or starting the next one. Use `chat_post` only when you need to ask or discuss something further. ";
+-const MEMORY = "Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.";
+-
+ export function chatNotice(desk: NoticeDesk, msg: Message) {
+   const to = [...new Set([...(msg.quoteTodo ? [msg.quoteTodo] : []), ...msg.todos])];
+   return [
+@@ -47,7 +43,6 @@ export function chatNotice(desk: NoticeDesk, msg: Message) {
+     ...(msg.replyTo ? [`Quote: ${msg.replyTo}`] : []),
+     ...(to.length ? [`To-dos: ${to.join(", ")}`] : []),
+     ...todoRefs(desk, msg.text),
+-    ...(msg.answer ? ["このノードを人待ち（あなたの番）から AI 作業中に変えた"] : []),
+-    (msg.answer ? ANSWERED : REPLY) + MEMORY,
++    ...(msg.answer ? ["このノードを人待ち（あなたの番）から AI 作業中に変えた", "カードの回答なので、チャットで返事は要らない"] : []),
+   ].join("\n");
+ }
+diff --git a/engine/lib/core/envelope.ts b/engine/lib/core/envelope.ts
+index 14c501723..cb3458a0a 100644
+--- a/engine/lib/core/envelope.ts
++++ b/engine/lib/core/envelope.ts
+@@ -27,8 +27,7 @@ export function escapeBody(s: string) {
+ export const unescapeBody = (s: string) => s.replace(/&lt;(\/?)workspace-message/gi, "<$1workspace-message");
+ const attr = (s: string) => s.replace(/["<>\n=“”„‟‘’«»＂]/g, " ");
+ // from は画面に出す名前、agent はエージェント名（サーバーが付けるので偽れない。サーバーの知らせは空）
+-// エージェント間（agent が空でない）の 1 通の末尾に添える案内。会話の通常の出力は相手に届かない。画面の吹き出しからは transcript.ts が外す
+-export const PEER_NOTE_RE = /\n\n（この通常のレスポンスは相手に届きません。[^\n]*）$/; // 画面で外す。前の版の文言で記録された会話も外れるように、頭だけで見る
+-export const PEER_NOTE = '（この通常のレスポンスは相手に届きません。返事が必要なら send ツール（to: "<agent>"）で送ってください。秘書宛ての返事は send ではなく report ツールです。send は MCP ツールで、`hisho send` CLI は使いません。）';
+-export const wrap = (from: string, agent: string, body: string) => `<workspace-message from="${attr(from)}" agent="${attr(agent)}">\n${escapeBody(body)}${agent ? `\n\n${PEER_NOTE}` : ""}\n</workspace-message>`;
++// 前の版は、エージェント間の 1 通の末尾に返事の送り方の案内を添えていた。記録に残る分を、画面の吹き出しから transcript.ts が外す
++export const PEER_NOTE_RE = /\n\n（この通常のレスポンスは相手に届きません。[^\n]*）$/; // 文言が版で違うので、頭だけで見る
++export const wrap = (from: string, agent: string, body: string) => `<workspace-message from="${attr(from)}" agent="${attr(agent)}">\n${escapeBody(body)}\n</workspace-message>`;
+ export const serverNote = (body: string) => wrap("サーバー", "", body);
+diff --git a/engine/test/app.test.ts b/engine/test/app.test.ts
+index 369d16887..943f157a2 100644
+--- a/engine/test/app.test.ts
++++ b/engine/test/app.test.ts
+@@ -49,7 +49,6 @@ describe("ユーザーの操作の決まり（app/user-actions）", () => {
+     expect(a.delivered[0][0]).toBe("sec");
+     expect(a.delivered[0][1]).toContain("ID:m1");
+     expect(a.delivered[0][1]).toContain(`To-dos: ${t}`);
+-    expect(a.delivered[0][1]).toContain("chat_post");
+     expect(a.chats).toEqual(["m1"]); // 秘書が書く前の確かめ用に、チャットの書き込みの ID を付けて届ける
+   });
+ 
+diff --git a/engine/test/node-answer.test.ts b/engine/test/node-answer.test.ts
+index 2f8d635f9..fb0b4c2d3 100644
+--- a/engine/test/node-answer.test.ts
++++ b/engine/test/node-answer.test.ts
+@@ -144,13 +144,12 @@ describe("秘書に届く回答", () => {
+     for (const part of ["どれでもない", "20日にする", "出られる日", "月曜、火曜", "先方に伝えてよい"]) expect(text).toContain(part);
+   });
+ 
+-  test("回答には、チャットの返事を求めない。メモ係に送る指示は残る", () => {
++  test("回答の通知には、チャットで返事が要らないことが書かれる", () => {
+     const s = withDelivery([human("n1")]);
+-    s.answer("n1", { choice: "a" }).deliver();
++    const r = s.answer("n1", { choice: "a" });
++    r.deliver();
+     const { text } = s.delivered[0]!;
+-    expect(text).not.toContain("Reply via `chat_post`");
+-    expect(text).toContain("Do not reply in chat");
+-    expect(text).toContain("memory-keeper");
++    expect(text.slice(text.indexOf("\nID:") + 1)).toBe(`ID:${r.id}\nTo-dos: n1\nこのノードを人待ち（あなたの番）から AI 作業中に変えた\nカードの回答なので、チャットで返事は要らない`);
+   });
+ 
+   const MOVED = "このノードを人待ち（あなたの番）から AI 作業中に変えた";
+diff --git a/engine/test/session.test.ts b/engine/test/session.test.ts
+index 3d223dd59..2ba2f020a 100644
+--- a/engine/test/session.test.ts
++++ b/engine/test/session.test.ts
+@@ -1234,7 +1234,7 @@ describe("囲み（wrap・escapeBody）", () => {
+   const opens = (s: string) => s.split("<workspace-message").length - 1;
+ 
+   test("送り主（画面の名前）と agent の属性が付く。サーバーの知らせは agent が空", () => {
+-    expect(E.wrap("田中", "tanaka", "hi")).toBe(`<workspace-message from="田中" agent="tanaka">\nhi\n\n${E.PEER_NOTE}\n</workspace-message>`);
++    expect(E.wrap("田中", "tanaka", "hi")).toBe(`<workspace-message from="田中" agent="tanaka">\nhi\n</workspace-message>`);
+     expect(E.serverNote("n")).toBe('<workspace-message from="サーバー" agent="">\nn\n</workspace-message>');
+   });
+ 
+@@ -1281,10 +1281,9 @@ describe("囲み（wrap・escapeBody）", () => {
+     expect(it.text).toBe(b);
+   });
+ 
+-  test("エージェント間の囲みには案内が付き、画面の吹き出しには出ない（サーバーの知らせには付かない）", () => {
+-    expect(E.wrap("A", "a", "x")).toContain(E.PEER_NOTE);
+-    expect(E.serverNote("n")).not.toContain(E.PEER_NOTE);
+-    expect(conv(E.wrap("A", "a", "x")).map((i) => [i.from, i.text])).toEqual([["A", "x"]]);
++  test("前の版で記録された囲みの末尾の案内は、画面の吹き出しに出ない", () => {
++    const old = '<workspace-message from="A" agent="a">\nx\n\n（この通常のレスポンスは相手に届きません。返事が必要なら send ツールで送ってください。）\n</workspace-message>';
++    expect(conv(old).map((i) => [i.from, i.text])).toEqual([["A", "x"]]);
+   });
+ 
+   test("続けて届いた囲みは、分けて出す。本文の中の囲みに見える文字は、分かれ目にならない", () => {
+diff --git a/engine/test/tools.test.ts b/engine/test/tools.test.ts
+index dfbd686b7..cc7959d6c 100644
+--- a/engine/test/tools.test.ts
++++ b/engine/test/tools.test.ts
+@@ -376,33 +376,32 @@ describe("チャットの知らせの文面", () => {
+     expect(ids("t4. 次に t5: 確認、s6、")).toEqual(["t4", "t5", "s6"]);
+     expect(ids("[t8](https://example.com/x)")).toEqual(["t8"]); // リンクの見出しの番号は拾う
+   });
+-  test("届く形：本文・ID の行・返事の書き方だけ（引用・付け先・番号の行は、あるときだけ。本文の m 番号は解決せず、そのまま渡す）", () => {
++  test("届く形：本文と ID の行だけ（引用・付け先・番号の行は、あるときだけ。本文の m 番号は解決せず、そのまま渡す）", () => {
+     const { desk } = ctxOf();
+     const plain = desk.chatPost("user", { text: "ただの話" }).message;
+-    expect(chatNotice(desk, plain)).toBe("ただの話\n\nID:m1\nYour normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.");
++    expect(chatNotice(desk, plain)).toBe("ただの話\n\nID:m1");
+   });
+-  test("届く形：引用（Quote）・付け先（To-dos）・本文の t・s の番号の行は、それぞれあるときだけ、この順に ID の行と返事の行のあいだに出る", () => {
++  test("届く形：引用（Quote）・付け先（To-dos）・本文の t・s の番号の行は、それぞれあるときだけ、この順に ID の行の後ろに出る", () => {
+     const { desk } = ctxOf("secretary", { nodes: [node("t1", { title: "質問", kind: "ai" }), node("t2", { title: "二つ目", kind: "ai" }), node("s1", { title: "作業", kind: "ai" })] });
+-    const REPLY = "Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.";
+     const q = desk.chatPost("secretary", { text: "確認です", todos: ["t1"] }).message;
+     // 引用だけ（付け先が引用から写る＝To-dos も出る）
+     const a = desk.chatPost("user", { text: "はい", replyTo: q.id }).message;
+-    expect(chatNotice(desk, a)).toBe(`はい\n\nID:${a.id}\nQuote: ${q.id}\nTo-dos: t1\n${REPLY}`);
++    expect(chatNotice(desk, a)).toBe(`はい\n\nID:${a.id}\nQuote: ${q.id}\nTo-dos: t1`);
+     // 付け先だけ（複数）
+     const b = desk.chatPost("user", { text: "付け先だけ", todos: ["t1", "t2"] }).message;
+-    expect(chatNotice(desk, b)).toBe(`付け先だけ\n\nID:${b.id}\nTo-dos: t1, t2\n${REPLY}`);
++    expect(chatNotice(desk, b)).toBe(`付け先だけ\n\nID:${b.id}\nTo-dos: t1, t2`);
+     // 本文の番号だけ（付け先は付かない）。m の番号は行にしない
+     const c = desk.chatPost("user", { text: "m1 へ：t1 と s1 です" }).message;
+-    expect(chatNotice(desk, c)).toBe(`m1 へ：t1 と s1 です\n\nID:${c.id}\nt1: 質問（開いている）\ns1: 作業（開いている）\n${REPLY}`);
++    expect(chatNotice(desk, c)).toBe(`m1 へ：t1 と s1 です\n\nID:${c.id}\nt1: 質問（開いている）\ns1: 作業（開いている）`);
+     // 詳細の欄から送った（quoteTodo。付け先と同じ ID は 1 回）
+     const d = desk.chatPost("user", { text: "t1 の返事", quoteTodo: "t1" }).message;
+-    expect(chatNotice(desk, d)).toBe(`t1 の返事\n\nID:${d.id}\nTo-dos: t1\nt1: 質問（開いている）\n${REPLY}`);
++    expect(chatNotice(desk, d)).toBe(`t1 の返事\n\nID:${d.id}\nTo-dos: t1\nt1: 質問（開いている）`);
+     // 付け先が外れても、quoteTodo は To-dos に出る
+     desk.chatTag("secretary", d.id, []);
+     expect(chatNotice(desk, desk.getMessage(d.id)!)).toContain("\nTo-dos: t1\n");
+     // 全部あるとき
+     const e = desk.chatPost("user", { text: "s1 の件", replyTo: q.id, quoteTodo: "t1" }).message;
+-    expect(chatNotice(desk, e)).toBe(`s1 の件\n\nID:${e.id}\nQuote: ${q.id}\nTo-dos: t1\ns1: 作業（開いている）\n${REPLY}`);
++    expect(chatNotice(desk, e)).toBe(`s1 の件\n\nID:${e.id}\nQuote: ${q.id}\nTo-dos: t1\ns1: 作業（開いている）`);
+     // 古い見出し・括弧書きの形は出さない
+     expect(chatNotice(desk, e)).not.toMatch(/ユーザーから|サーバーが添えた|付け先：|本文に出てくる/);
+   });
