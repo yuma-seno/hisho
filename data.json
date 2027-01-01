@@ -1,10 +1,40 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T11:04:02.421Z",
+  "generatedAt": "2027-01-01T11:10:43.509Z",
   "fullReadAt": "2027-01-01T11:04:02.421Z",
+  "runNumber": "107",
   "truncated": [],
   "issues": [
+    {
+      "number": 589,
+      "title": "秘書の問いのカード：前提を平易に書き、原則として図解画像・動画・比較表を添えるようプロンプトを直す",
+      "url": "https://github.com/yuma-seno/hisho/issues/589",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T11:10:39Z",
+      "prs": []
+    },
     {
       "number": 585,
       "title": "スマホ画面：仕事タブの詳細表示が狭くて操作しづらいのを改善する",
@@ -48,7 +78,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-01T11:01:59Z",
+          "updatedAt": "2027-01-01T11:05:57Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
