@@ -1,18 +1,19 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T09:29:48.983Z",
+  "generatedAt": "2027-01-01T09:31:21.087Z",
   "fullReadAt": "2027-01-01T09:04:59.429Z",
+  "runNumber": "388",
   "truncated": [],
   "issues": [
     {
       "number": 583,
       "title": "仕事タブ：「あなたの番」一覧に優先度・重さを出し、「変化」を右上の履歴アイコンと読みやすい履歴一覧に直す",
       "url": "https://github.com/yuma-seno/hisho/issues/583",
-      "state": "needs",
-      "subtreeState": "needs",
+      "state": "running",
+      "subtreeState": "running",
       "labels": [
-        "atomaton/waiting-for-person"
+        "atomaton/in-progress"
       ],
       "author": {
         "login": "yuma-seno",
@@ -35,7 +36,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T06:29:28Z",
+      "updatedAt": "2027-01-01T09:31:17Z",
       "prs": []
     },
     {
