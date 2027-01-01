@@ -5400,7 +5400,10 @@
       "parentReadAt": "2027-01-01T19:03:29.057Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T19:07:54Z"
+      },
       "number": 612,
       "title": "仕事の図：プロジェクト全体の流れと自分以外の作業も描けるよう、書き換えの道具とプロンプトを見直す",
       "labels": [
