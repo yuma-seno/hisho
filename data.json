@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T13:41:56.737Z",
+  "generatedAt": "2027-01-01T13:46:13.706Z",
   "fullReadAt": "2027-01-01T13:04:17.368Z",
   "runNumber": "1299",
   "truncated": [],
@@ -46,14 +46,36 @@
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "engineer",
           "parent": 595,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2027-01-01T13:41:53Z",
-          "prs": []
+          "updatedAt": "2027-01-01T13:45:34Z",
+          "prs": [
+            {
+              "number": 600,
+              "title": "render の道具に説明動画（video）のコマンドとスキル、環境の検査を足す（#597）",
+              "url": "https://github.com/yuma-seno/hisho/pull/600",
+              "state": "OPEN",
+              "turnState": "open",
+              "draft": false,
+              "checks": "PENDING",
+              "labels": [],
+              "updatedAt": "2027-01-01T13:45:31Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "lastHumanComment": null,
+              "issues": [
+                597
+              ]
+            }
+          ]
         },
         {
           "number": 596,
@@ -112,6 +134,28 @@
         "total": 2
       },
       "updatedAt": "2027-01-01T13:39:38Z",
+      "prs": []
+    },
+    {
+      "number": 599,
+      "title": "実行環境に ffmpeg が無く、動画の書き出し（video make）を CI と agent の実行で確かめられない",
+      "url": "https://github.com/yuma-seno/hisho/issues/599",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T13:44:30Z",
       "prs": []
     },
     {
