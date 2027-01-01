@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T12:26:43.994Z",
+  "generatedAt": "2027-01-01T12:30:31.266Z",
   "fullReadAt": "2027-01-01T12:05:34.667Z",
   "runNumber": "1287",
   "truncated": [],
@@ -46,14 +46,36 @@
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "engineer",
           "parent": 595,
           "children": [],
           "progress": {
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2027-01-01T12:26:40Z",
-          "prs": []
+          "updatedAt": "2027-01-01T12:30:08Z",
+          "prs": [
+            {
+              "number": 598,
+              "title": "render の道具に図解（diagram）と見た目の設計（visual-design）を足す",
+              "url": "https://github.com/yuma-seno/hisho/pull/598",
+              "state": "OPEN",
+              "turnState": "open",
+              "draft": false,
+              "checks": "PENDING",
+              "labels": [],
+              "updatedAt": "2027-01-01T12:30:04Z",
+              "author": {
+                "login": "github-actions",
+                "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+              },
+              "commenters": [],
+              "lastHumanComment": null,
+              "issues": [
+                596
+              ]
+            }
+          ]
         },
         {
           "number": 597,
@@ -4001,7 +4023,7 @@
       "state": "OPEN",
       "turnState": "running",
       "draft": false,
-      "checks": "PENDING",
+      "checks": "SUCCESS",
       "labels": [
         "atomaton/in-progress"
       ],
