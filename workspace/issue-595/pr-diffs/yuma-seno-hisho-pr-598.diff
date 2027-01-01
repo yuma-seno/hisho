@@ -446,10 +446,10 @@ index 000000000..e494cb2b3
 +- 色は 16 進の値で。
 diff --git a/tools/render/src/diagram-svg.ts b/tools/render/src/diagram-svg.ts
 new file mode 100644
-index 000000000..e2ba92802
+index 000000000..bdeabca51
 --- /dev/null
 +++ b/tools/render/src/diagram-svg.ts
-@@ -0,0 +1,539 @@
+@@ -0,0 +1,547 @@
 +// diagram の指定（JSON）から SVG を組む。指定の誤りは SpecError（どの欄が違うかを文にする）。書き方は skills/diagram/SKILL.md。
 +// 大きさは種類と要素の数で決まる固定の配置で、指定からは変えられない。
 +//
@@ -595,17 +595,23 @@ index 000000000..e2ba92802
 +    fail("steps は 2 つ以上（cycle）");
 +  if (steps.length > 10)
 +    fail("steps は 10 まで（cycle）");
-+  const width = 760;
-+  const height = 560;
-+  const cx = width / 2;
-+  const cy = height / 2 + 20;
-+  const r = 190;
 +  const bw = 170;
 +  const bh = 56;
-+  const pts: [number, number][] = steps.map((_, i) => {
++  const space = 30; // 隣の枠との間に、矢印が入る長さ
++  const dirs: [number, number][] = steps.map((_, i) => {
 +    const a = (i / steps.length) * Math.PI * 2 - Math.PI / 2;
-+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
++    return [Math.cos(a), Math.sin(a)];
 +  });
++  // 手順が多いと円周が足りず枠が重なるので、どの隣どうしも横か縦に離れるまで半径を広げる
++  const r = Math.max(190, ...dirs.map(([x, y], i) => {
++    const [nx, ny] = dirs[(i + 1) % dirs.length]!;
++    return Math.min((bw + space) / Math.abs(nx - x), (bh + space) / Math.abs(ny - y));
++  }));
++  const width = Math.max(760, 2 * r + bw + 40);
++  const height = 2 * r + 180;
++  const cx = width / 2;
++  const cy = r + 110;
++  const pts: [number, number][] = dirs.map(([x, y]) => [cx + r * x, cy + r * y]);
 +  const parts: string[] = [];
 +  // Where the line between two centres leaves a step box: at its outline,
 +  // as decision does. Endpoints computed from the ellipse alone start inside
@@ -859,9 +865,11 @@ index 000000000..e2ba92802
 +    const tx = xs[actors.indexOf(m.to)] ?? 0;
 +    if (fx === tx) {
 +      // A message to oneself has no span to draw an arrow across: give it a
-+      // short one beside the lifeline, with its text after the head.
-+      parts.push(arrow(fx, y, fx + 40, y));
-+      parts.push(text(fx + 48, y + 4, m.text, { size: 13, fill: INK }));
++      // short one beside the lifeline, with its text after the head. The last
++      // actor has no room on its right, so its note goes to the left.
++      const side = m.from === actors.at(-1) ? -1 : 1;
++      parts.push(arrow(fx, y, fx + side * 40, y));
++      parts.push(text(fx + side * 48, y + 4, m.text, { size: 13, anchor: side < 0 ? "end" : "start", fill: INK, halo: true }));
 +      return;
 +    }
 +    parts.push(arrow(fx, y, tx, y));
@@ -1062,10 +1070,10 @@ index 000000000..08e81d7ee
 +process.exit(await main(process.argv.slice(2)));
 diff --git a/tools/render/test/diagram.test.ts b/tools/render/test/diagram.test.ts
 new file mode 100644
-index 000000000..2a7d4c388
+index 000000000..54e739df0
 --- /dev/null
 +++ b/tools/render/test/diagram.test.ts
-@@ -0,0 +1,142 @@
+@@ -0,0 +1,177 @@
 +// diagram の試験。コマンド（src/diagram.ts）を子プロセスで起こし、終了コード・標準エラー・できた PNG を見る。
 +// PNG を撮る試験は、ブラウザが見つかる機械でだけ流す（render.test.ts と同じ）。
 +import { afterAll, describe, expect, test } from "bun:test";
@@ -1134,6 +1142,41 @@ index 000000000..2a7d4c388
 +    const { svg } = toSvg({ kind: "cycle", steps: ["<b>", "a&b"] });
 +    expect(svg).toContain("&lt;b&gt;");
 +    expect(svg).toContain("a&amp;b");
++  });
++});
++
++// 配置の崩れは終了コードにも PNG の大きさにも出ないので、組んだ SVG の座標を見る
++describe("配置", () => {
++  const numbers = (svg: string, tag: string, names: string[]) =>
++    [...svg.matchAll(new RegExp(`<${tag} [^>]*>`, "g"))].map((m) => names.map((n) => Number(m[0].match(new RegExp(` ${n}="([^"]*)"`))?.[1])));
++
++  test("cycle は 2〜10 個のどれでも、枠が離れて画像に収まり、矢印が次の手順を向く", () => {
++    for (let n = 2; n <= 10; n++) {
++      const { svg, width, height } = toSvg({ kind: "cycle", steps: Array.from({ length: n }, (_, i) => `手順 ${i}`) });
++      const boxes = numbers(svg, "rect", ["x", "y", "width", "height"]).filter(([x]) => !Number.isNaN(x)); // 背景は x を持たない
++      const arrows = numbers(svg, "line", ["x1", "y1", "x2", "y2"]);
++      expect([boxes.length, arrows.length]).toEqual([n, n]);
++      for (const [i, [x, y, w, h]] of boxes.entries()) {
++        expect(x >= 0 && y >= 0 && x + w <= width && y + h <= height, `${n} 個：枠 ${i}`).toBe(true);
++        for (const [x2, y2, w2, h2] of boxes.slice(i + 1))
++          expect(x + w <= x2 || x2 + w2 <= x || y + h <= y2 || y2 + h2 <= y, `${n} 個：枠 ${i} が重なる`).toBe(true);
++        const [nx, ny] = boxes[(i + 1) % n];
++        const [x1, y1, ax, ay] = arrows[i];
++        expect((ax - x1) * (nx - x) + (ay - y1) * (ny - y), `${n} 個：矢印 ${i}`).toBeGreaterThan(0);
++      }
++    }
++  });
++
++  test("sequence の自分宛ての文は、どの参加者でも画像に収まる", () => {
++    const message = "自分宛ての十文字の文";
++    for (const actor of ["a", "b"]) {
++      const { svg, width } = toSvg({ kind: "sequence", actors: ["a", "b"], messages: [{ from: actor, to: actor, text: message }] });
++      const [, attrs] = svg.match(new RegExp(`<text ([^>]*)>${message}<`))!;
++      const x = Number(attrs.match(/ ?x="([^"]*)"/)![1]);
++      const left = attrs.includes('text-anchor="end"') ? x - message.length * 13 : x; // 全角は 1 字が文字の大きさ
++      expect(left).toBeGreaterThanOrEqual(0);
++      expect(left + message.length * 13).toBeLessThanOrEqual(width);
++    }
 +  });
 +});
 +
