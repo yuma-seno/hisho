@@ -1,5 +1,5 @@
 // render（src/cli.ts）の試験。ブラウザは起こさない（引数・ブラウザの探し方・終わり方を、偽物を差し替えて直接呼ぶ）。
-// 実物のブラウザで撮る試験は、ブラウザが見つかる機械でだけ流す（CI の Linux には無い）。
+// 実物のブラウザで撮る試験は、ブラウザが見つかる機械でだけ流す。
 // 流し方：bun test test/render.test.ts
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -106,7 +106,7 @@ describe("終わり方（ブラウザは起こさない。撮る役を偽物に�
   });
 });
 
-// 実物のブラウザで撮る試験。ブラウザのある機械でだけ流す（CI の Linux には無い）
+// 実物のブラウザで撮る試験。ブラウザのある機械でだけ流す
 const found = findBrowser({ platform: process.platform });
 describe.skipIf(found.path === null)("実物のブラウザで撮る", () => {
   test("幅と倍のとおりの画素数の PNG を書き、置き場所が無ければ作る", async () => {
