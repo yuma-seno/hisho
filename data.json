@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T15:25:06.076Z",
+  "generatedAt": "2027-01-01T15:25:18.724Z",
   "fullReadAt": "2027-01-01T15:05:07.564Z",
   "truncated": [],
   "issues": [
@@ -66,14 +66,131 @@
       "prs": []
     },
     {
-      "number": 595,
-      "title": "hisho に図解・説明動画のスキルと道具（atomaton の explainer-video・diagram・visual-design 相当）を内蔵する",
-      "url": "https://github.com/yuma-seno/hisho/issues/595",
+      "number": 603,
+      "title": "秘書のプロンプト：カード回答への受け答えチャットを廃止し、図解は文字の羅列でなくイメージできる図にする",
+      "url": "https://github.com/yuma-seno/hisho/issues/603",
       "state": "running",
       "subtreeState": "running",
       "labels": [
         "atomaton/in-progress"
       ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T14:39:54Z",
+      "prs": [
+        {
+          "number": 610,
+          "title": "カードの回答の通知から、チャットで返事をする指示をなくす",
+          "url": "https://github.com/yuma-seno/hisho/pull/610",
+          "state": "OPEN",
+          "turnState": "running",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-01T15:21:29Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "engineer",
+          "issues": [
+            603
+          ]
+        },
+        {
+          "number": 605,
+          "title": "秘書のプロンプト：カード回答へのチャット返信をやめ、図解は形のある図にする",
+          "url": "https://github.com/yuma-seno/hisho/pull/605",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2027-01-01T14:31:32Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            603
+          ]
+        }
+      ]
+    },
+    {
+      "number": 563,
+      "title": "agent-harness のアイデアを、#543 の仕事の図に足す（判断の問いの型・報告の形・済み方・待ち・要約のあと）",
+      "url": "https://github.com/yuma-seno/hisho/issues/563",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-31T07:48:10Z",
+      "prs": []
+    },
+    {
+      "number": 562,
+      "title": "秘書の固定の指示（約 5 万トークン）を減らして、要約の回数を減らす",
+      "url": "https://github.com/yuma-seno/hisho/issues/562",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-31T07:32:47Z",
+      "prs": []
+    },
+    {
+      "number": 595,
+      "title": "hisho に図解・説明動画のスキルと道具（atomaton の explainer-video・diagram・visual-design 相当）を内蔵する",
+      "url": "https://github.com/yuma-seno/hisho/issues/595",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [],
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
@@ -195,7 +312,7 @@
         "done": 2,
         "total": 2
       },
-      "updatedAt": "2027-01-01T15:21:00Z",
+      "updatedAt": "2027-01-01T15:25:16Z",
       "prs": [
         {
           "number": 614,
@@ -221,125 +338,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 603,
-      "title": "秘書のプロンプト：カード回答への受け答えチャットを廃止し、図解は文字の羅列でなくイメージできる図にする",
-      "url": "https://github.com/yuma-seno/hisho/issues/603",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T14:39:54Z",
-      "prs": [
-        {
-          "number": 610,
-          "title": "カードの回答の通知から、チャットで返事をする指示をなくす",
-          "url": "https://github.com/yuma-seno/hisho/pull/610",
-          "state": "OPEN",
-          "turnState": "running",
-          "draft": false,
-          "checks": "PENDING",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-01T15:21:29Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "engineer",
-          "issues": [
-            603
-          ]
-        },
-        {
-          "number": 605,
-          "title": "秘書のプロンプト：カード回答へのチャット返信をやめ、図解は形のある図にする",
-          "url": "https://github.com/yuma-seno/hisho/pull/605",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2027-01-01T14:31:32Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            603
-          ]
-        }
-      ]
-    },
-    {
-      "number": 563,
-      "title": "agent-harness のアイデアを、#543 の仕事の図に足す（判断の問いの型・報告の形・済み方・待ち・要約のあと）",
-      "url": "https://github.com/yuma-seno/hisho/issues/563",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-31T07:48:10Z",
-      "prs": []
-    },
-    {
-      "number": 562,
-      "title": "秘書の固定の指示（約 5 万トークン）を減らして、要約の回数を減らす",
-      "url": "https://github.com/yuma-seno/hisho/issues/562",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-31T07:32:47Z",
-      "prs": []
     },
     {
       "number": 606,
