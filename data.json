@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T14:47:01.587Z",
+  "generatedAt": "2027-01-01T14:48:24.780Z",
   "fullReadAt": "2027-01-01T14:04:51.093Z",
-  "runNumber": "1319",
+  "runNumber": "1318",
   "truncated": [],
   "issues": [
     {
@@ -134,13 +134,14 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-01T14:45:49Z",
+          "updatedAt": "2027-01-01T14:47:32Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "reviewer",
           "issues": [
             603
           ]
@@ -323,27 +324,27 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2027-01-01T13:45:34Z",
+          "updatedAt": "2027-01-01T14:47:37Z",
           "prs": [
             {
               "number": 600,
               "title": "render の道具に説明動画（video）のコマンドとスキル、環境の検査を足す（#597）",
               "url": "https://github.com/yuma-seno/hisho/pull/600",
-              "state": "OPEN",
-              "turnState": "running",
+              "state": "MERGED",
+              "turnState": "done",
               "draft": false,
               "checks": "SUCCESS",
               "labels": [
                 "atomaton/in-progress"
               ],
-              "updatedAt": "2027-01-01T14:45:25Z",
+              "updatedAt": "2027-01-01T14:47:56Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
               },
               "commenters": [],
               "lastHumanComment": null,
-              "agent": "engineer",
+              "agent": "reviewer",
               "issues": [
                 597
               ]
