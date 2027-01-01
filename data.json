@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T13:10:16.320Z",
+  "generatedAt": "2027-01-01T13:13:05.410Z",
   "fullReadAt": "2027-01-01T13:04:17.368Z",
+  "runNumber": "1294",
   "truncated": [],
   "issues": [
     {
@@ -10,7 +11,7 @@
       "title": "hisho に図解・説明動画のスキルと道具（atomaton の explainer-video・diagram・visual-design 相当）を内蔵する",
       "url": "https://github.com/yuma-seno/hisho/issues/595",
       "state": "running",
-      "subtreeState": "needs",
+      "subtreeState": "running",
       "labels": [
         "atomaton/in-progress"
       ],
@@ -33,7 +34,7 @@
           "title": "render の道具に図解（diagram）と見た目の設計（visual-design）のスキルを足す",
           "url": "https://github.com/yuma-seno/hisho/issues/596",
           "state": "running",
-          "subtreeState": "needs",
+          "subtreeState": "running",
           "labels": [
             "atomaton/in-progress",
             "atomaton/sub-issue",
@@ -59,18 +60,23 @@
               "title": "render の道具に図解（diagram）と見た目の設計（visual-design）を足す",
               "url": "https://github.com/yuma-seno/hisho/pull/598",
               "state": "OPEN",
-              "turnState": "needs",
+              "turnState": "running",
               "draft": false,
               "checks": "SUCCESS",
               "labels": [
-                "atomaton/waiting-for-person"
+                "atomaton/in-progress"
               ],
-              "updatedAt": "2027-01-01T13:08:51Z",
+              "updatedAt": "2027-01-01T13:13:01Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
               },
-              "commenters": [],
+              "commenters": [
+                {
+                  "login": "yuma-seno",
+                  "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+                }
+              ],
               "lastHumanComment": {
                 "login": "yuma-seno",
                 "at": "2027-01-01T13:09:39Z"
