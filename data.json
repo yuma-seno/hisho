@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T01:48:35.483Z",
+  "generatedAt": "2027-01-01T01:49:58.930Z",
   "fullReadAt": "2027-01-01T00:49:27.943Z",
   "runNumber": "1262",
   "truncated": [],
@@ -10,10 +10,10 @@
       "number": 543,
       "title": "メンタルモデルを見直したい",
       "url": "https://github.com/yuma-seno/hisho/issues/543",
-      "state": "running",
-      "subtreeState": "running",
+      "state": "needs",
+      "subtreeState": "needs",
       "labels": [
-        "atomaton/in-progress"
+        "atomaton/waiting-for-person"
       ],
       "author": {
         "login": "yuma-seno",
@@ -385,7 +385,7 @@
         "done": 7,
         "total": 7
       },
-      "updatedAt": "2027-01-01T01:47:58Z",
+      "updatedAt": "2027-01-01T01:49:57Z",
       "prs": [
         {
           "number": 580,
