@@ -1,0 +1,105 @@
+const chatFile = join(desk, "chat.jsonl");
+if (existsSync(chatFile))
+  for (const l of readFileSync(chatFile, "utf8").split("\n")) {
+    try {
+      const { k, ...x } = JSON.parse(l);
+      if (k === "msg" && typeof x.id === "string") msgs.set(x.id, { ...(x as Message), todos: Array.isArray(x.todos) ? x.todos : [] });
+      else if (k === "tag" && msgs.has(x.msg) && Array.isArray(x.todos)) msgs.get(x.msg)!.todos = x.todos;
+    } catch {}
+  }
+const all = [...msgs.values()];
+
+const M = model(nodes, all.flatMap((m) => (m.by === "user" && m.answer ? [m.answer] : [])));
+const open = nodes.filter((x) => !M.leavesOf(x).every((l: Node) => l.doneAt)).sort(byWorkPriority);
+const out: string[] = [];
+for (const x of open) {
+  const leaf = !nodes.some((n) => n.in === x.id);
+  const state = M.state(x);
+  const flags: string[] = [];
+  if (leaf) {
+    if (state === "answered") flags.push("回答が届いているのに閉じていない（回答を反映して done にするか、reask で聞き直す）");
+    if (state === "preparing") flags.push("問いの準備中のまま（カードを書いて node_edit の cardPath で渡す）");
+    if (state === "ai" && hours(x.updatedAt) >= STALE_HOURS) flags.push(`始められる AI の作業が ${hours(x.updatedAt)} 時間動いていない（始める・頼む。もう要らなければ理由を付けて drop する）`);
+    if (state === "wait" && !x.due) flags.push("待ちを追いかけていない（次に確かめる日を due に付ける）");
+    if (x.due && x.due < today) flags.push(`期限 ${x.due} が過ぎている（済んだか・要るかを元で確かめる）`);
+    if (M.rootOf(x).title === UNSORTED) flags.push(`「${UNSORTED}」に残っている（まとまりに移す）`);
+  }
+  if (markOf(all.filter((m) => m.todos.includes(x.id))) === "owed") flags.push("ユーザーの書き込みに返していない");
+  if (flags.length) out.push(`${x.id}${x.priority === undefined ? "" : `（優先度 ${x.priority}）`}${x.title}\n  ${flags.join("\n  ")}`);
+}
+// 箱の中が多すぎる（計算の側の注意をそのまま出す）
+out.push(...checkNodes(nodes).warnings);
+
+const untagged = all.filter((m) => m.by === "user" && !m.todos.length && Date.parse(m.ts) > now - RECENT_HOURS * 3600000);
+if (untagged.length) out.push(`付け先のないユーザーのメッセージ（直近 ${RECENT_HOURS} 時間）\n  ${untagged.map((m) => m.id).join("・")}（その話のノードがあれば chat_tag で付ける。中身に触れていないノードには付けない。その場で済む問答なら付けなくてよい）`);
+
+console.log(`点検（${today}）：疑いは ${out.length} 件\n`);
+console.log(out.join("\n\n"));
+console.log(`\n開いているノード ${open.length} 件。疑いが出なかったものも、node_list の一覧と突き合わせて確かめる。`);
+engine/public/js/views/talk-logic.js-61-// marks はサーバーの snapshot.mark（TODO の ID → 印。済んでいない TODO すべてに入る）。待ちの中では呼ばない（画面が待ちの行に印を出さないため）。
+engine/public/js/views/talk-logic.js-62-// 読めない印は「印なし」に寄せる（行に札が出ないのと同じ扱い。隠さず、最後のまとまりに残す）
+engine/public/js/views/talk-logic.js-63-export function groupByMark(todos, marks, order) {
+engine/public/js/views/talk-logic.js:64:  const markOf = (t) => marks?.[t.id];
+engine/public/js/views/talk-logic.js-65-  const groups = order.map((mark) => ({ mark, items: todos.filter((t) => markOf(t) === mark) }));
+engine/public/js/views/talk-logic.js-66-  const rest = todos.filter((t) => !order.includes(markOf(t)));
+engine/public/js/views/talk-logic.js-67-  if (rest.length) groups.push({ mark: "", items: rest });
+engine/public/js/views/talk-logic.js-68-  return groups.filter((g) => g.items.length);
+engine/public/js/views/talk-logic.js-69-}
+engine/public/js/views/talk-logic.js-70-
+engine/public/js/views/talk-logic.js-71-// PJ なしのまとめの名前（空・未設定・読めない値）
+engine/public/js/views/talk-logic.js-72-export const PJ_NONE = "PJ なし";
+engine/public/js/views/talk-logic.js-73-// PJ ごとに分ける（値の名前の順、PJ なしは最後）。todos は机の順（優先度）のまま、中の並びは崩さない。
+engine/public/js/views/talk-logic.js-74-// 読めない値（文字でない・空白だけ）は PJ なし に寄せる（行と詳細の札が「PJ がおかしい」と値ごと出すので、ここでは分けない）
+engine/public/js/views/talk-logic.js-75-export function groupByPj(todos) {
+engine/public/js/views/talk-logic.js-76-  const by = new Map();
+engine/public/js/views/talk-logic.js-77-  for (const t of todos) {
+engine/public/js/views/talk-logic.js-78-    const k = typeof t.pj === "string" && t.pj.trim() ? t.pj.trim() : "";
+--
+engine/lib/core/desk-types.ts-47-//   new＝ユーザーの書き込みがまだない（新規）／answered＝ユーザーが書いたあとに秘書が書いた（返信あり）／owed＝最後がユーザーの書き込み（実施中）
+engine/lib/core/desk-types.ts-48-export type Mark = "new" | "answered" | "owed";
+engine/lib/core/desk-types.ts-49-export const MARK_LABEL: Record<Mark, string> = { new: "新規", answered: "返信あり", owed: "実施中" };
+engine/lib/core/desk-types.ts:50:export const markOf = (ms: { by: By }[]): Mark => (ms.some((m) => m.by === "user") ? (ms.at(-1)?.by === "user" ? "owed" : "answered") : "new");
+engine/lib/core/desk-types.ts-51-
+engine/lib/core/desk-types.ts-52-// quote（元の言葉）・link（元の場所）：ユーザーの依頼の元の文と、その場所。要約・言い換えを重ねるうちに依頼の中身が消えるのを防ぐ。型では任意（古い 94 件にない）。todo_add では今どおり必須
+engine/lib/core/desk-types.ts-53-export type Todo = {
+engine/lib/core/desk-types.ts-54-  id: string; // "t218"…（seq は今の続き。番号は重ならない）
+engine/lib/core/desk-types.ts-55-  turn?: Turn; // 無印は無い。waiting だけが値を持つ
+engine/lib/core/desk-types.ts-56-  title: string;
+engine/lib/core/desk-types.ts-57-  priority?: number; // 0〜100。byPriority は今のまま
+engine/lib/core/desk-types.ts-58-  weight?: Weight; // 軽・中・重（秘書が付ける。無くてもよい。並びには使わない）
+engine/lib/core/desk-types.ts-59-  due?: string;
+engine/lib/core/desk-types.ts-60-  pj?: string; // PJ（案件）の札（例「経費精算」）。短い自由文。付けるのは秘書だけ（画面からは直せない）
+engine/lib/core/desk-types.ts-61-  body?: string; // 説明（写し。秘書が `todos/<ID>.html` に書いた中身を、道具を呼んだ時点で写したもの）。現状メモは書かない（作業 s の memo に書く）
+engine/lib/core/desk-types.ts-62-  bodyFile?: string; // 写しの元のファイル（ワークスペースからの相対。`todos/t12.html`）。点検が写しと元を突き合わせるのに使う
+engine/lib/core/desk-types.ts-63-  ticket?: number; // 昔の欄。読むだけ。新しくは付けない
+engine/lib/core/desk-types.ts-64-  quote?: string;
+engine/lib/acp/quota.ts:86:  if (errKind === "authentication_failed" || errKind === "oauth_org_not_allowed" || /\b(run \/login|not logged in|authentication failed|login expired|unauthorized)\b/i.test(msg)) {
+engine/lib/core/desk.ts:184:    const waiting = this.nodes.filter((x) => !x.doneAt && markOf(this.messages.filter((m) => m.todos.includes(x.id))) === "owed");
+engine/lib/core/desk-types.ts:47://   new＝ユーザーの書き込みがまだない（新規）／answered＝ユーザーが書いたあとに秘書が書いた（返信あり）／owed＝最後がユーザーの書き込み（実施中）
+engine/lib/core/desk-types.ts:48:export type Mark = "new" | "answered" | "owed";
+engine/lib/core/desk-types.ts:49:export const MARK_LABEL: Record<Mark, string> = { new: "新規", answered: "返信あり", owed: "実施中" };
+engine/lib/core/desk-types.ts:50:export const markOf = (ms: { by: By }[]): Mark => (ms.some((m) => m.by === "user") ? (ms.at(-1)?.by === "user" ? "owed" : "answered") : "new");
+engine/lib/remind/patrol.ts:91:  let owed: Owed[] = [];
+engine/lib/remind/patrol.ts:122:    owed.push({ entries, ms });
+engine/lib/remind/patrol.ts:144:    const todo = owed;
+engine/lib/remind/patrol.ts:145:    owed = [];
+engine/lib/remind/patrol.ts:148:      if (r !== null) owed.push(o);
+engine/lib/remind/patrol.ts:192:    if (!owed.length) alert("write", false, "リマインドの表に書けるようになった");
+engine/lib/remind/patrol.ts:196:    const list = selectDue(data, now, isOff, (r) => inflight.has(r.id) || waiting(r.id) || owed.some((o) => o.entries.some((e) => e.id === r.id && e.at === r.at)));
+engine/lib/archive/shared/browser/browser.ts:28:export function writeAllowed(method: string, url: string, extra?: AllowWrite): boolean {
+engine/lib/archive/shared/browser/browser.ts:250:      if (writeAllowed(r.method(), r.url(), opts.allow)) return route.continue();
+engine/lib/archive/adapters/api.ts:20:export { chromium, EdgeHeld, heldNow, leakDetail, makeEdge, maskPath, newPage, openBrowser, writeAllowed } from "../shared/browser/browser.ts";
+engine/lib/archive/adapters/github/gh.ts:18:export function isAllowedPath(p: unknown): p is string {
+engine/lib/archive/adapters/github/gh.ts:47:  if (args.length < 5 || args[0] !== "api" || args[1] !== "-X" || args[2] !== "GET" || args[3] !== "-i" || !isAllowedPath(args[4]) || !headersOk)
+engine/lib/mcp/endpoint.ts:110:          if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
+engine/lib/adapters/claude-code/driver.ts:86:        disallowedTools: ["AskUserQuestion"],
+engine/public/js/views/turns.js:10:export const MARKS = ["new", "answered", "owed"];
+engine/public/js/views/turns.js:11:export const MARK_LABELS = { new: "新規", answered: "返信あり", owed: "実施中" };
+engine/public/js/views/turns.js:18:  owed: "実施中：最後に書いたのはあなた（これから秘書が返事をする）",
+engine/test/boot.test.ts:108:const allowed = (from: string, to: string) => (from.startsWith("adapters/") ? ["core", "mcp", "acp", layerOf(from)].includes(layerOf(to)) : ALLOWED[layerOf(from)](to));
+engine/test/boot.test.ts:129:    const bad = edges.filter((e) => !allowed(e.from, e.to) && !DEBT.includes(`${e.from} → ${e.to}`)).map((e) => `${e.from} → ${e.to}`);
+engine/test/boot.test.ts:136:    expect(DEBT.filter((d) => { const [f, t] = d.split(" → "); return allowed(f, t); })).toEqual([]);
+engine/test/desk-rules.test.ts:20:    expect(s.mark).toEqual({ t1: "new", t2: "owed", t3: "owed" }); // t4 は済んだので出さない。付け先のない書き込みも印に効かない
+engine/test/talk-logic.test.ts:74:    const marks = { t1: "owed", t2: "new", t3: "answered", t5: "new", t6: "weird" };
+engine/test/talk-logic.test.ts:76:    const order = ["new", "answered", "owed"];
+engine/test/talk-logic.test.ts:80:      ["owed", ["t1"]],

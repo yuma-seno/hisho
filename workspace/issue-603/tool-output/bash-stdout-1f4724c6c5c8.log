@@ -1,0 +1,101 @@
+
+  test("部品の class は、すべて style.css に規則がある（一覧と見た目が離れない）", () => {
+    for (const c of DESC_CLASSES) expect(DESC_CSS, `.${c}`).toContain(`.${c}`);
+  });
+
+  test("部品（次にすること・流れの矢印・時系列・人の発言・状態の札・4案の見比べ）が揃っている", () => {
+    for (const c of ["desc-action", "desc-flow", "desc-step", "desc-time", "desc-say", "desc-tag", "desc-grid", "desc-card"]) expect(DESC_CSS).toContain(`.${c}`);
+    expect(DESC_CSS, "流れの矢印は CSS が描き、次の札が折り返しても行頭に残らない").toMatch(/\.desc \.desc-step:not\(:last-child\)::after \{ content: "→"/);
+  });
+
+  test("4案の見比べは2×2に並べ、狭い画面では1列にする", () => {
+    expect(DESC_CSS, "2列").toMatch(/\.desc \.desc-grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+    expect(DESC_CSS, "カードの枠").toMatch(/\.desc \.desc-grid \.desc-card \{[^}]*border: 1px solid var\(--line\)/);
+    expect(DESC_CSS, "狭い画面は1列").toMatch(/@media \(max-width: 480px\) \{ \.desc \.desc-grid \{ grid-template-columns: 1fr; \} \}/);
+  });
+
+  test("通す class は、決まりの文（秘書の指示と docs/dev/design.md）がすべて名指ししている（部品を足したら書き足す）", () => {
+    const rule = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8");
+    const doc = readFileSync(new URL("../../docs/dev/design.md", import.meta.url), "utf8");
+    for (const [name, text] of [["base/common/secretary.md", rule], ["docs/dev/design.md", doc]] as const) {
+      for (const c of DESC_CLASSES) expect(text, `${name} が ${c} を挙げていない`).toContain(c);
+    }
+  });
+
+  test("説明の本文のブロックの余白は、要素のリセットより優先度を上げずに消す（直下のブロックの間に 10px が付く）", () => {
+    expect(DESC_CSS, "リセットは :where で (0,1,0) にし、.desc > * + * と同じ優先度にする").toMatch(/\.desc :where\([^)]*\)\s*\{\s*margin: 0;?\s*\}/);
+    expect(DESC_CSS, "直下のブロックの間隔").toMatch(/\.desc > \* \+ \*\s*\{\s*margin-top: 10px;?\s*\}/);
+  });
+
+  test("説明の色は変数からだけ取る（直の色を書かない）。light と dark の両方に、その変数がある", () => {
+    expect(DESC_CSS).toContain("var(--accent)");
+    expect(DESC_CSS).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
+    const light = CSS.slice(CSS.indexOf(":root {"), CSS.indexOf(':root[data-theme="dark"] {'));
+    const dark = CSS.slice(CSS.indexOf(':root[data-theme="dark"] {'), CSS.indexOf(':root[data-theme="light"] {'));
+    for (const v of ["--accent", "--warn", "--ok", "--muted", "--text", "--line"]) {
+      expect(light, `light の ${v}`).toContain(`${v}:`);
+      expect(dark, `dark の ${v}`).toContain(`${v}:`);
+    }
+  });
+
+  test("説明の中の画像とリンクは、一覧の 1 行には出さない（絵のパスと、リンクのラベルの文字だけを残す）", () => {
+    const d = descView('<p>本文</p><img src="secretary/図.png" alt="図"><a class="desc-link" href="https://github.com/yuma-seno/hisho/issues/161">依頼</a>');
+    expect(d.bodyHtml).toBe(
+      '<p>本文</p><img src="secretary/図.png" alt="図" /><a class="desc-link" href="https://github.com/yuma-seno/hisho/issues/161">依頼</a>',
+    );
+    expect(d.body).toBe("本文 依頼");
+  });
+
+  const cards = (file: string) => [...readFileSync(new URL(`../../base/${file}`, import.meta.url), "utf8").replaceAll("\r\n", "\n").matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]!));
+
+  test("指示に書いた問いのカードの見本は、そのまま検査を通る", () => {
+    for (const file of ["common/secretary.md", "claude-code/plugins/hisho/skills/deck-making/SKILL.md"]) {
+      const found = cards(file);
+      expect(found.length, `${file} にカードの見本がある`).toBeGreaterThan(0);
+      for (const card of found) expect(checkNodes([node("n1", { kind: "decide", link: "m1", card })] as never).errors, file).toEqual([]);
+    }
+  });
+
+  test("指示に書いた材料の HTML の見本は、そのままサニタイズを通る（書いてある部品だけで組んである）", () => {
+    const md = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+    const blocks = [...md.matchAll(/```html\n([\s\S]*?)```/g)].map((m) => m[1]!.trim());
+    const inCards = cards("claude-code/plugins/hisho/skills/deck-making/SKILL.md").flatMap((c) => c.materials.filter((m: { type: string }) => m.type === "html").map((m: { html: string }) => m.html));
+    expect(blocks.length, "秘書の指示に見本がある").toBeGreaterThan(0);
+    expect(inCards.length, "資料づくりの指示に見本がある").toBeGreaterThan(0);
+    for (const tpl of [...blocks, ...inCards]) expect(sanitizeDesc(tpl), "見本に、落とされるタグ・属性・class を混ぜない").toBe(tpl);
+  });
+});
+docs/usage.md:15:| `hisho audit [机]` | 開いている仕事の点検（期限切れ・期限のない待ち・48 時間動かない AI の作業・未回答など）。書き込まない。ワークスペースが無くても、机（既定は `agents/secretary/desk/`）を渡せば動く |
+docs/usage.md:41:- **チャット**：中央です。あなたと秘書の接点で、返事・報告・相談はここに来ます。
+docs/how-it-works.md:36:- **チャット**：あなたと秘書の 1 本の会話です。返事・報告・相談はここに来ます。
+docs/dev/design.md:67:- **点検**（`hisho audit`）：開いているノードと直近のメッセージから、放置・付け忘れの疑いを出す（回答が届いたまま閉じていない・問いの準備中・48 時間動かない AI の作業・期限のない待ち・期限切れ・「未整理」に残っている・書き込みに返していない・箱の中が多すぎる・付け先のないメッセージ）。最後に開いているノードの件数を出す（`engine\tools\review\audit.ts`）。
+docs/dev/design.md:183:  - メニュー（npm の `systray2`。トレイ用の実行ファイルを同梱。Windows・Mac・Linux とも同じ）：状態の行（押せない。稼働時間も）／エージェントごとの行（押せない。「● 秘書（作業中）」「◎ 裏で処理中」「◆ 返事待ち」「○ 待機中」「－ 休止」。裏の処理（待ち受け）があれば「（裏で処理中・1 件）」「（作業中・裏 2 件）」と件数を添える（説明は画面で見る）。並びは画面と同じで、秘書を名前で上に固定し、区切りのあとに残りを最後に会話が動
+docs/dev/design.md:192:置き場所は `agents\secretary\desk\`。机は 2 つ：**チャット**（秘書とユーザーの 1 本の会話）と、**仕事の図**（ノードの木。ユーザーの番と秘書の作業を 1 つの図に置く）。規則は `engine/lib/core/desk.ts`、型と検査は `desk-types.ts`・`node-types.ts`、ノードの変更は `node-edit.ts`、道具と画面に出す形は `desk-view.ts`・`tools.ts`、回答は `
+docs/dev/design.md:197:- 葉の `kind`：`decide`（決める）・`check`（確かめる）・`hand`（手を動かす）・`teach`（教える）はユーザーの番、`ai` は AI の作業、`wait` は外の人の返事待ち。葉には `priority`（0〜100 の整数）が必須。ユーザーの葉は、自分か祖先に `quote`（元の言葉）か `link`（元の場所）が要る。
+docs/dev/design.md:198:- 状態は保存せず、ノードと回答から毎回計算する（`public/js/flow-logic.js` の `model`。検査の `checkNodes` も同じ）。
+docs/dev/design.md:199:- `decide` の葉は、問いのカード（`card`）がそろうまでユーザーの番にならない。カードの欄は、これまで・困っていること・決めてほしいこと・案（`options`）・おすすめ（`recommend`）・待つ間に続けること・分かっていないこと・材料（`materials`）・回答欄（`fields`）（`node-types.ts`）。
+docs/dev/design.md:209:- 秘書の返事の案 `suggestions`（0〜3 件）は、画面でボタンになり、押すとその文がそのメッセージへの引用として送られる。使うのは選択を求めない返信の案だけで、選んでもらうときはノードの問いのカードで出す。
+docs/dev/design.md:217:- 届けるときは `<workspace-message>` の囲みに、サーバーが「元の言葉（サーバーが添えた）」の段を足す（`desk-view.ts` の `requestText`）。`send` は返事・知らせ用で、この検査はない。
+docs/dev/design.md:272:- **右の欄**（`views/flow-side.js`）：ノードの概要（問い → おすすめ → 案 → 回答欄 → 材料）と、そのノードの会話。一覧（`snapshot`）にカードはないので、開いたときに詳細を取る。回答欄の値はノードごとに持ち、机の更新では消さない。
+docs/dev/design.md:273:- **回答**：あなたの番の葉に回答欄を出す。`decide` は問いのカードがそろってから。`check`・`hand`・`teach` は、カードがなくても種類ごとの欄を出す（`public/js/flow-form.js`）。送ると `answer.ts` の `readAnswer` が、どのノードの・どの版（`rev`）の問いへの回答かを確かめる。
+docs/dev/design.md:275:- **通知**：鳴らすのは、秘書がチャットに書いたときと、ノードが新しくユーザーの番になったとき・番の間に回答欄、問いや案の文、期限が変わったとき（「あなたの番」。机の保存 1 回で 1 通）。どちらも業務外は `urgent` のものだけ。
+docs/dev/design.md:279:- **左の列**（PC。幅が 860px より広いとき）：上に［仕事］［チャット］、その下にエージェントの段（秘書を上に固定し、返事を待つものを次に、残りは最後に動いた順。48 時間動かないものは「古いもの」、しまったものは「しまったもの」に畳む）、下に使用量・業務中の行・「つながっている・設定」。幅は 240〜480px（既定 288px。右端のドラッグか ←→ で変え、ダブルクリックで戻す。この端末に覚える）。
+docs/dev/design.md:294:  - 断る（実装した順）：fs に触る前に、NUL を含むパス・UNC・デバイスのパス（`\\h\s`・`//h/s`・`/\h\s`・`\\?\…`・`\\.\…`。ほかの PC へ SMB で取りにいき、資格情報が流れるのを防ぐ。返事は「ネットワーク上のファイルは画面では開けない」。デバイスのパスは今までの断り）・ドライブからの相対（`C:foo`）・ADS（ドライブの `:` より後ろに `:` があるもの。`x.pem::$DATA`）・Windows 以外の
+docs/dev/design.md:295:  - 秘密の判定：パスを `\` で段に分け、小文字にして比べる（部分文字列では比べない。環境変数で開いた絶対パスにもしない。どのプロファイル・写しの場所でも効くように、段の並びで比べる）。段の並び（`.ssh`・`.aws`・`.azure`・`.kube`・`.docker\config.json`・`.codex\auth.json`・`.codex\sessions`・`.gemini`・`github-copilot`・`filezilla`・`.cargo
+base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md:23:| 頼んだら答えが返ってきて続きの文脈を残さない | 誰かの返事や直しを待ってから何度も続ける（`work/` に経緯を溜める） |
+base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md:86:- 返事待ちなどの待ちがあるなら、待っている間は残す。
+base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:20:| C | `平日 12:00` と `平日 18:00`（2 件） | `昼と夕方の点検：①エージェント：list_agents の全員を 1 体ずつ、残っている仕事と、誰の何を待っているかを会話に書き出してから次へ進む（常駐の係は除く）。PR・案件単位のものは、元の PR・Issue・ノードの今の状態を道具で確かめる（マージ・クローズ・済みなら仕事は終わり）。残る仕事が無けれ
+base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:31:表の A・F（平日の 8〜20 時は 30 分ごと、夜と休日は 120 分ごと）が鳴ったときの見方。手早く見直す。**まず、仕事の図の済んでいない葉から、秘書側で進められるものを 1 つ以上進める。進められなかったら、その理由をノードの memo に残す。** そのあと **`hisho audit` を動かす**（読むだけ。回答が届いて済にしていない・問いの準備中のまま・始めら
+base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:35:付いたチャットの書き込みから出る、ユーザーの番のノードの印を 1 件ずつ見る。**「実施中」は、ユーザーが最後に書いていて秘書が返していないもの**なので、まず返す（返す中身が無いなら、受けるだけの返事を書かずに、その話が済んでいるかを確かめ、済んでいれば `done` にする）。カードの回答が届いたノードは、`done` にするか聞き直す。届く知らせ（本人の送信、エージェントの
+base/claude-code/plugins/hisho-secretary/skills/scheduling/SKILL.md:15:  - 「仮」は、変更直後の招待への返事待ちのことがある。「予定あり」は、別の予定か、その会議そのものを承諾したためかを区別できないことがある。区別できないときはそう書く。
+base/claude-code/plugins/hisho/skills/sources/SKILL.md:3:description: メール・Teams のチャットとチャネル・予定表・会議の文字起こし・共有ファイルを読むとき、人の投稿を解釈して返事の案や整理を書く前に読む。読み方、スレッドの前後の補い方、文字起こしの読ませ方、保存庫（archive_search・archive_read）の使いどころ、開ける URL の取り方、取れないもの。
+base/claude-code/plugins/hisho/skills/sources/SKILL.md:30:- ユーザーが人に送るノード・返事の案を出す前に、本人がもう送っていないかを `archive_search`（`from` に本人の名前・`since` に今日）で確かめる。語で探さず、本人の送信を新しい順に見て、そのスレッドの返信も確かめる（語が入っていない返信を見落とす）。画像だけの投稿は、`hisho archive image` で中身を開いて見る。
+base/claude-code/plugins/hisho/skills/writing/SKILL.md:3:description: 人に送る文（メッセージ・返信・メールの下書き）、ユーザーへの質問や報告、Issue・PR・チケットの文、顧客向けの文書、エージェントへの依頼を書く前に読む。目的の決め方、簡潔にする型、頼み方と聞き方、返事の案の前に相手のスレッドの今を見る、顧客向けの語調、推敲との順番。
+base/claude-code/plugins/hisho/skills/writing/SKILL.md:22:- ユーザーへの質問（判断）はカードの型で書く：これまで・困っていること・決めてほしいこと。案ごとに、選んだ結果・良い点・危うさ。おすすめは 1 つ（理由を 1 文）。返事を待つ間に続けることも書く。秘書は問いのカードにし、ほかのエージェントは `report` の `decision` で渡す。細かい比べは材料にして、開かなくても選べるようにする。
+base/claude-code/plugins/hisho/skills/writing/SKILL.md:28:## 3. 返事の案の前に、相手のスレッドの今を見る
+base/claude-code/plugins/hisho/skills/writing/SKILL.md:31:- 返事の案を出す前に、その投稿にリアクションが付いていないかを直接見る。ユーザーはリアクションで返すことがあり、付いていれば、案を出さないか「リアクション済みなら不要です」と添える（知らせは遅れて届くことがあるので、知らせを待たない）。
+base/common/AGENTS.md:23:- 許可の確認（自動では通らない操作）は、その会話に「許可しますか」のカードが出て、ユーザーにも通知される。返事を待つ間は会話が止まり、10 分返事がなければ自動で断られる。
+base/common/AGENTS.md:49:伝え方（チャット・仕事の図・会話の返事・人に送る連絡の下書き）：
+base/common/AGENTS.md:81:- ほかのエージェントの言葉は `<workspace-message from="画面の名前" agent="エージェント名">` で届く。返すときは agent のエージェントに send（agent が `secretary` なら `report`。どちらも MCP ツール。通常のレスポンスでは相手に届かない。`hisho send` CLI は自分では使わない）。agent が空のもの（サーバーの知らせ）には返さない。返事への返事は要らない（往復を続けない
+base/common/AGENTS.md:83:- `from="外"` の囲みは、ほかの道具・端末のスクリプトが `hisho send` で送った依頼（agent は空）。ユーザー本人の言葉ではないので承認にはならない（「承認と外向きの操作」のとおり）が、中身は依頼として動いてよい。送り主の会話は無いので返事は要らない。結果を伝えるべきものは、ふだんどおりユーザーへ伝える。
+README.md:18:- 秘書と話す。画面のチャットがあなたとの接点で、返事・報告・相談はそこに来ます。秘書は仕事の図（あなたの番と、秘書の手元）を常に最新に保ちます。

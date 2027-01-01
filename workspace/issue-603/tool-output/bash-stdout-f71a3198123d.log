@@ -1,0 +1,62 @@
+  });
+
+  test("通す class は、決まりの文（秘書の指示と docs/dev/design.md）がすべて名指ししている（部品を足したら書き足す）", () => {
+    const rule = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8");
+    const doc = readFileSync(new URL("../../docs/dev/design.md", import.meta.url), "utf8");
+    for (const [name, text] of [["base/common/secretary.md", rule], ["docs/dev/design.md", doc]] as const) {
+      for (const c of DESC_CLASSES) expect(text, `${name} が ${c} を挙げていない`).toContain(c);
+    }
+  });
+
+  test("説明の本文のブロックの余白は、要素のリセットより優先度を上げずに消す（直下のブロックの間に 10px が付く）", () => {
+    expect(DESC_CSS, "リセットは :where で (0,1,0) にし、.desc > * + * と同じ優先度にする").toMatch(/\.desc :where\([^)]*\)\s*\{\s*margin: 0;?\s*\}/);
+    expect(DESC_CSS, "直下のブロックの間隔").toMatch(/\.desc > \* \+ \*\s*\{\s*margin-top: 10px;?\s*\}/);
+  });
+
+  test("説明の色は変数からだけ取る（直の色を書かない）。light と dark の両方に、その変数がある", () => {
+    expect(DESC_CSS).toContain("var(--accent)");
+    expect(DESC_CSS).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
+    const light = CSS.slice(CSS.indexOf(":root {"), CSS.indexOf(':root[data-theme="dark"] {'));
+    const dark = CSS.slice(CSS.indexOf(':root[data-theme="dark"] {'), CSS.indexOf(':root[data-theme="light"] {'));
+    for (const v of ["--accent", "--warn", "--ok", "--muted", "--text", "--line"]) {
+      expect(light, `light の ${v}`).toContain(`${v}:`);
+      expect(dark, `dark の ${v}`).toContain(`${v}:`);
+    }
+  });
+
+  test("説明の中の画像とリンクは、一覧の 1 行には出さない（絵のパスと、リンクのラベルの文字だけを残す）", () => {
+    const d = descView('<p>本文</p><img src="secretary/図.png" alt="図"><a class="desc-link" href="https://github.com/yuma-seno/hisho/issues/161">依頼</a>');
+    expect(d.bodyHtml).toBe(
+      '<p>本文</p><img src="secretary/図.png" alt="図" /><a class="desc-link" href="https://github.com/yuma-seno/hisho/issues/161">依頼</a>',
+    );
+    expect(d.body).toBe("本文 依頼");
+  });
+
+  const cards = (file: string) => [...readFileSync(new URL(`../../base/${file}`, import.meta.url), "utf8").replaceAll("\r\n", "\n").matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]!));
+
+  test("指示に書いた問いのカードの見本は、そのまま検査を通る", () => {
+    for (const file of ["common/secretary.md", "claude-code/plugins/hisho/skills/deck-making/SKILL.md"]) {
+      const found = cards(file);
+      expect(found.length, `${file} にカードの見本がある`).toBeGreaterThan(0);
+      for (const card of found) expect(checkNodes([node("n1", { kind: "decide", link: "m1", card })] as never).errors, file).toEqual([]);
+    }
+  });
+
+  test("指示に書いた材料の HTML の見本は、そのままサニタイズを通る（書いてある部品だけで組んである）", () => {
+    const md = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+    const blocks = [...md.matchAll(/```html\n([\s\S]*?)```/g)].map((m) => m[1]!.trim());
+    const inCards = cards("claude-code/plugins/hisho/skills/deck-making/SKILL.md").flatMap((c) => c.materials.filter((m: { type: string }) => m.type === "html").map((m: { html: string }) => m.html));
+    expect(blocks.length, "秘書の指示に見本がある").toBeGreaterThan(0);
+    expect(inCards.length, "資料づくりの指示に見本がある").toBeGreaterThan(0);
+    for (const tpl of [...blocks, ...inCards]) expect(sanitizeDesc(tpl), "見本に、落とされるタグ・属性・class を混ぜない").toBe(tpl);
+  });
+});
+docs/usage.md:39:![秘書とのチャット。中央がチャットで、左の列に仕事・エージェント・使用量・業務中の札が並ぶ](images/screen-chat.png)
+docs/usage.md:47:![仕事の図](images/screen-work.png)
+docs/usage.md:49:![エージェントの一覧](images/screen-agents.png)
+docs/customize.md:105:- 保存庫の場所を変えたときは、Claude Code の秘書のひな形（`engine/template/claude-code-win32/agents/secretary/settings.json.tmpl`）の `Read(~/AppData/Local/hisho/chat-archive/images/**)` が既定の家に固定なので、新しい場所に直してください。これは Windows の Claude Code のひな形だけの話です。
+docs/dev/design.md:200:- 材料は 7 種：`table`・`timeline`・`images`・`video`・`quote`・`link`・`html`。HTML の説明（`{ type: "html", html }`）は、材料の 1 つとして持つ。
+docs/dev/design.md:328:- **写し**（`lib/core/card-media.ts`）：`node_edit` の `cardPath` にある画像（`images.items` のパス・`video.poster`）と動画（`video.src`）は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、カードの参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変えても消しても、判断のときに見たものが残る。写し済みの `/api/media/…` は、写しがあればそのまま
+docs/dev/README.md:18:- 画像は `docs/images/` に置く。
+base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:82:4 案は `decide` のノードの問いのカードにする。案は 4 つ（カードの上限）、おすすめは 1 つ。各案の 1 ページ目は材料の `images`（画像は机に写される）、4案のタブへのリンクは材料の `html` に置く。
+base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:99:    { "type": "images", "shows": "mockup", "items": [["agents/secretary/work/問い合わせ/案A/1.png", "案A 結論先出し"], ["agents/secretary/work/問い合わせ/案B/1.png", "案B 選択肢の比較"], ["agents/secretary/work/問い合わせ/案C/1.png", "案C 現状を知る"], ["agents/secretary/wor
