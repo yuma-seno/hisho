@@ -5150,7 +5150,10 @@
       "parentReadAt": "2027-01-01T11:25:36.923Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T11:45:17Z"
+      },
       "number": 591,
       "title": "秘書のプロンプト：チャットは質問応答と議論だけに絞り、細かい確認・選択もノードの問いのカードで出すように直す",
       "labels": [
