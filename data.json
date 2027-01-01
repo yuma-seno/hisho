@@ -1,11 +1,62 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T14:21:43.174Z",
+  "generatedAt": "2027-01-01T14:23:23.928Z",
   "fullReadAt": "2027-01-01T14:04:51.093Z",
-  "runNumber": "110",
+  "runNumber": "111",
   "truncated": [],
   "issues": [
+    {
+      "number": 603,
+      "title": "秘書のプロンプト：カード回答への受け答えチャットを廃止し、図解は文字の羅列でなくイメージできる図にする",
+      "url": "https://github.com/yuma-seno/hisho/issues/603",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T14:22:45Z",
+      "prs": [
+        {
+          "number": 605,
+          "title": "秘書のプロンプト：カード回答へのチャット返信をやめ、図解は形のある図にする",
+          "url": "https://github.com/yuma-seno/hisho/pull/605",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [],
+          "updatedAt": "2027-01-01T14:22:43Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            603
+          ]
+        }
+      ]
+    },
     {
       "number": 602,
       "title": "node_edit でチャット ID を link に指定したら自動でチャットに紐づけ、プロンプトでも作成順を明記する",
@@ -33,7 +84,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T14:21:03Z",
+      "updatedAt": "2027-01-01T14:21:52Z",
       "prs": []
     },
     {
@@ -63,35 +114,6 @@
         "total": 0
       },
       "updatedAt": "2027-01-01T14:20:37Z",
-      "prs": []
-    },
-    {
-      "number": 603,
-      "title": "秘書のプロンプト：カード回答への受け答えチャットを廃止し、図解は文字の羅列でなくイメージできる図にする",
-      "url": "https://github.com/yuma-seno/hisho/issues/603",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T14:20:30Z",
       "prs": []
     },
     {
@@ -225,6 +247,28 @@
         "total": 2
       },
       "updatedAt": "2027-01-01T13:39:38Z",
+      "prs": []
+    },
+    {
+      "number": 606,
+      "title": "問いのカードに回答したらノードを人待ちから AI 作業中に移し、エージェントへの回答通知にもその旨を含める",
+      "url": "https://github.com/yuma-seno/hisho/issues/606",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T14:23:02Z",
       "prs": []
     },
     {
