@@ -5102,7 +5102,10 @@
       "parentReadAt": "2027-01-01T10:10:12.027Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T10:44:35Z"
+      },
       "number": 585,
       "title": "スマホ画面：仕事タブの詳細表示が狭くて操作しづらいのを改善する",
       "labels": [
