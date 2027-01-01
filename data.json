@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T15:03:29.662Z",
+  "generatedAt": "2027-01-01T15:04:55.628Z",
   "fullReadAt": "2027-01-01T14:04:51.093Z",
-  "runNumber": "1326",
+  "runNumber": "1327",
   "truncated": [],
   "issues": [
     {
@@ -103,10 +103,8 @@
           "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-01T15:01:03Z",
+          "labels": [],
+          "updatedAt": "2027-01-01T15:04:47Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -254,11 +252,13 @@
           "title": "hisho に図解・説明動画の道具とスキルを内蔵する（#595）",
           "url": "https://github.com/yuma-seno/hisho/pull/614",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "PENDING",
-          "labels": [],
-          "updatedAt": "2027-01-01T14:59:54Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-01T15:03:46Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -311,7 +311,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-01T14:55:57Z",
+          "updatedAt": "2027-01-01T15:04:52Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -386,7 +386,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-01T14:59:13Z",
+          "updatedAt": "2027-01-01T15:04:47Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -482,10 +482,8 @@
           "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-01T15:00:27Z",
+          "labels": [],
+          "updatedAt": "2027-01-01T15:04:51Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
