@@ -1,291 +1,459 @@
 bun test v1.4.2 (744846f84)
 
+engine/test/node-tools.test.ts:
+(pass) 道具の並び > 秘書には node_* があり、todo_*・task_*・report はない [6.15ms]
+(pass) node_edit > 同じ呼び出しで足したノードは仮の名前で指せる。ID は n1… で、todo.json は version 4 [6.56ms]
+(pass) node_edit > done で次が始まり、新しくあなたの番になったものを知らせる。reopen で戻る [3.57ms]
+(pass) node_edit > drop したノードは消えず、後のノードを止めない [2.28ms]
+(pass) node_edit > 中身を移して空になった箱は、優先度を付けずに取りやめられる [2.13ms]
+(pass) node_edit > 存在しない IDは断り、同じ呼び出しの正しい操作も保存しない [1.37ms]
+(pass) node_edit > after の循環は断り、同じ呼び出しの正しい操作も保存しない [1.43ms]
+(pass) node_edit > 祖先を指す afterは断り、同じ呼び出しの正しい操作も保存しない [1.36ms]
+(pass) node_edit > kind を持つ親は断り、同じ呼び出しの正しい操作も保存しない [3.25ms]
+(pass) node_edit > priority のない葉は断り、同じ呼び出しの正しい操作も保存しない [1.02ms]
+(pass) node_edit > quote も link もない人の葉は断り、同じ呼び出しの正しい操作も保存しない [0.98ms]
+(pass) node_edit > チャットを元の場所にするなら、quote はそのユーザーの書き込みにある言葉だけ [1.89ms]
+(pass) node_edit > 中のノードが 10 個を超えても保存し、警告を返す [1.96ms]
+(pass) node_edit > 読んでいないユーザーの書き込みがあれば、一度断って全文を返し、何も保存しない [1.46ms]
+(pass) 判断カード（cardPath） > カードのない判断は、問いの準備が要るものとして知らせる [1.63ms]
+(pass) 判断カード（cardPath） > 中身の写しを保存する（元のファイルを変えても変わらない） [1.88ms]
+(pass) 判断カード（cardPath） > ファイルがない・JSON でない・必須の欄がないカードは断り、何も足さない [1.58ms]
+(pass) 判断カード（cardPath） > 回答のあるノードは、あなたの番ではない。reask で版が上がり、番に戻る [1.88ms]
+(pass) 判断カード（cardPath） > 問いの文を変えると版が上がる。言い直し（reword）なら上がらない [2.15ms]
+(pass) 判断カード（cardPath） > node_read は、詳細・カード・回答・直接の前後を返す [7.57ms]
+(pass) node_list > 引数なしは一番上の集計とあなたの番だけ。in で中を見る [0.96ms]
+(pass) node_list > 多くても 1 回 8,000 字まで [2.63ms]
+(pass) チャットの付け先 > s を含むどのノードにも付けられる。ないノードは断る [1.69ms]
+(pass) node_edit の返りは、番号に題名を添える > 新しく番になった・問いの準備が要る・始められる AI の作業 [1.39ms]
+
+engine/test/node-views.test.ts:
+(pass) 画面に渡すデータ > 開いた葉のある箱の中身全部と、after で指す別の木のノードと祖先。古い箱は渡さず、カードは含めない [4.26ms]
+(pass) 画面に渡すデータ > カードは詳細を開いたときに渡す [1.46ms]
+(pass) 画面に渡すデータ > 画面の優先度の札は、ノードに効き、秘書に知らせる [2.41ms]
+(pass) hisho audit > 拾う：回答済みのまま閉じていない [11.50ms]
+(pass) hisho audit > 拾わない：回答済みのまま閉じていない（条件に当たらない形） [10.53ms]
+(pass) hisho audit > 拾う：問いの準備中のまま [10.19ms]
+(pass) hisho audit > 拾わない：問いの準備中のまま（条件に当たらない形） [10.62ms]
+(pass) hisho audit > 拾う：始められるのに動きのない AI の葉 [9.99ms]
+(pass) hisho audit > 拾わない：始められるのに動きのない AI の葉（条件に当たらない形） [10.35ms]
+(pass) hisho audit > 拾う：追いかけていない待ち [10.23ms]
+(pass) hisho audit > 拾わない：追いかけていない待ち（条件に当たらない形） [10.06ms]
+(pass) hisho audit > 拾う：返していない書き込み [9.96ms]
+(pass) hisho audit > 拾わない：返していない書き込み（条件に当たらない形） [10.07ms]
+(pass) hisho audit > 拾う：「未整理」に残ったもの [10.03ms]
+(pass) hisho audit > 拾わない：「未整理」に残ったもの（条件に当たらない形） [9.90ms]
+(pass) hisho audit > 拾う：10 個を超える箱 [10.58ms]
+(pass) hisho audit > 拾わない：10 個を超える箱（条件に当たらない形） [10.52ms]
+(pass) hisho audit > 知らない版は、変換せずに止まる [9.04ms]
+(pass) リマインドの期限確認 > 期限の来た開いた葉があれば true [43.95ms]
+(pass) リマインドの期限確認 > 済んだ葉の期限は見ない [41.03ms]
+
+engine/test/flow-logic.test.ts:
+(pass) 葉の状態 > doneAt があれば済（前が終わっていなくても） [0.11ms]
+(pass) 葉の状態 > 前が終わっていなければ、これから [0.03ms]
+(pass) 葉の状態 > 種類がなければ、これから（中身も種類もない箱を番にしない） [0.01ms]
+(pass) 葉の状態 > ai は AI作業中 [0.02ms]
+(pass) 葉の状態 > wait は待ち
+(pass) 葉の状態 > カードのない decide は、問いの準備中（AI作業中）
+(pass) 葉の状態 > 今の版への回答があれば、回答済み（AI作業中） [0.03ms]
+(pass) 葉の状態 > 前の版への回答しかなければ、あなたの番 [0.01ms]
+(pass) 葉の状態 > 残りは、あなたの番
+(pass) 葉の状態 > 前が済んでいれば、あなたの番 [0.01ms]
+(pass) 親と前後 > 親の after は中の葉にかかり、親の番は中の葉から決まる [0.10ms]
+(pass) 親と前後 > 葉がすべて済めば、親も済 [0.08ms]
+(pass) 親と前後 > 準備中と回答済みの葉は、親では AI作業中に数える [0.08ms]
+(pass) 親と前後 > 前後のつながりは、親でも葉でも同じ引き方 [0.21ms]
+(pass) 親と前後 > 閉じた親には、矢印をまとめて付ける [0.24ms]
+(pass) 図の検査 > 正しい図は、エラーも警告もない [0.32ms]
+(pass) 図の検査 > 存在しない ID は、in でも after でもエラー [0.17ms]
+(pass) 図の検査 > in の循環はエラー [0.07ms]
+(pass) 図の検査 > after の循環はエラー [0.08ms]
+(pass) 図の検査 > 箱をまたぐ after の循環は、葉まで開いて見つける [0.06ms]
+(pass) 図の検査 > 祖先・子孫・自分を指す after はエラー [0.08ms]
+(pass) 図の検査 > kind が残った親はエラー [0.02ms]
+(pass) 図の検査 > 1 つの箱が 10 個を超えたら、警告だけ [0.16ms]
+(pass) 図の検査 > 題名はどのノードにも要る [0.03ms]
+(pass) 図の検査 > priority は葉に必須で、0〜100 の整数 [0.06ms]
+(pass) 図の検査 > 人の葉は、quote か link を自分か祖先に持つ [0.31ms]
+(pass) カードの検査 > decide のカードは、fields と materials 以外が必須 [0.31ms]
+(pass) カードの検査 > 案の欄は、どれも必須 [0.12ms]
+(pass) カードの検査 > 案は 2〜4 個で、値は重ならず、other は使えない [0.17ms]
+(pass) カードの検査 > おすすめは、実在する案だけを指す [0.09ms]
+(pass) カードの検査 > 問いは 80 字、これまでと困っていることは 120 字、案の各欄は 60 字まで [0.29ms]
+(pass) カードの検査 > decide でないノードは、カードがなくても、問いだけのカードでもよい [0.04ms]
+(pass) カードの検査 > カードのない decide は、題名だけで図に置ける [0.01ms]
+(pass) カードの検査 > 回答欄（options・fields）を持てるのは、人の葉だけ [0.25ms]
+(pass) カードの検査 > when は、前にある欄の実在する値だけを指せる [0.28ms]
+(pass) カードの検査 > 欄の key は重ならず、自動で付く欄の名前は使えない。選ぶ欄には選択肢が要る [0.16ms]
+(pass) カードの検査 > 自由入力付きの選択肢は、ラジオボタンとチェックボックスだけ [0.10ms]
+(pass) カードの検査 > 材料は 7 種で、画像と動画には現物かイメージかが必須 [0.48ms]
+(pass) カードの検査 > 表の中の形が違えば断る [0.22ms]
+(pass) カードの検査 > 日程の中の形が違えば断る [0.33ms]
+(pass) 通知の差分 > あなたの番でなかったものが番になったら、出す [0.65ms]
+(pass) 通知の差分 > 聞き直し（版を上げる）で番に戻ったら、出す [0.06ms]
+(pass) 通知の差分 > 番の間に欄の種類が変わったら、版を上げて出す（reword でも） [0.12ms]
+(pass) 通知の差分 > 番の間に欄の値が変わったら、版を上げて出す（reword でも） [0.04ms]
+(pass) 通知の差分 > 番の間に欄の必須が変わったら、版を上げて出す（reword でも） [0.05ms]
+(pass) 通知の差分 > 番の間に欄の条件が変わったら、版を上げて出す（reword でも） [0.04ms]
+(pass) 通知の差分 > 番の間に問いの文が変わったら、版を上げて出す。reword なら、どちらもしない [0.11ms]
+(pass) 通知の差分 > 番の間に案の文が変わったら、版を上げて出す。reword なら、どちらもしない [0.04ms]
+(pass) 通知の差分 > 番の間に欄の名前の文が変わったら、版を上げて出す。reword なら、どちらもしない [0.07ms]
+(pass) 通知の差分 > 番の間に期限が変わったら、版はそのままで出す [0.15ms]
+(pass) 通知の差分 > 番の間にこれまでが変わっても、出さない [0.07ms]
+(pass) 通知の差分 > 番の間に困っていることが変わっても、出さない [0.04ms]
+(pass) 通知の差分 > 番の間におすすめが変わっても、出さない [0.04ms]
+(pass) 通知の差分 > 番の間に待つ間が変わっても、出さない [0.05ms]
+(pass) 通知の差分 > 番の間に材料が変わっても、出さない [0.04ms]
+(pass) 通知の差分 > 番の間にメモが変わっても、出さない [0.07ms]
+(pass) 通知の差分 > 番の間に優先度が変わっても、出さない [0.03ms]
+(pass) 通知の差分 > 番でない間の問いの変化は、版だけ上げる [0.17ms]
+(pass) 通知の差分 > 回答済みの問いが変わったら、番に戻るので出す [0.17ms]
+(pass) 済んだ流れ（図で隠すもの） > 前後のない済みは隠し、未完了は残す [0.19ms]
+(pass) 済んだ流れ（図で隠すもの） > 前後がすべて済みなら、鎖ごと隠す [0.06ms]
+(pass) 済んだ流れ（図で隠すもの） > 未完了より前の済みは、何段前でも残す [0.04ms]
+(pass) 済んだ流れ（図で隠すもの） > 未完了より後ろの済みは、何段後ろでも残す [0.02ms]
+(pass) 済んだ流れ（図で隠すもの） > 未完了につながる鎖から分かれた済みの枝は隠す [0.02ms]
+(pass) 済んだ流れ（図で隠すもの） > すべて済みのまとまりは、中ごと隠す [0.05ms]
+(pass) 済んだ流れ（図で隠すもの） > 未完了のある親の下でも、つながりのない済みの子は隠す [0.02ms]
+(pass) 済んだ流れ（図で隠すもの） > まとまりに付いた after の先は、未完了の前なので残す [0.01ms]
+(pass) 済んだ流れ（図で隠すもの） > まとまりを after で指す未完了があれば、中の済みも残す [0.02ms]
+(pass) 済んだ流れ（図で隠すもの） > 別の木を指す after も数える [0.02ms]
+(pass) 済んだ流れ（図で隠すもの） > 見に行った済みのノードは、隠れていた一番外のまとまりごと出す [0.16ms]
+(pass) 済んだ流れ（図で隠すもの） > 隠れていないノードや、ないノードを指しても変わらない [0.25ms]
+(pass) 済んだ流れ（図で隠すもの） > 隠したノードとの矢印は、閉じた親に束ねた分も出さない [0.21ms]
+
+engine/test/node-report.test.ts:
+(pass) 秘書宛ての道 > 秘書でないエージェントには report がある。秘書宛ての send は断って report を案内する [2.80ms]
+(pass) 秘書宛ての道 > 秘書以外への send は届く [1.35ms]
+(pass) report の必須欄 > done：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く [2.37ms]
+(pass) report の必須欄 > done：evidence がなければ断る [1.46ms]
+(pass) report の必須欄 > done：assumptions がなければ断る [0.96ms]
+(pass) report の必須欄 > blocked：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く [0.86ms]
+(pass) report の必須欄 > blocked：evidence がなければ断る [0.80ms]
+(pass) report の必須欄 > blocked：assumptions がなければ断る [0.58ms]
+(pass) report の必須欄 > blocked：waitingFor がなければ断る [0.82ms]
+(pass) report の必須欄 > decision：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く [1.01ms]
+(pass) report の必須欄 > decision：evidence がなければ断る [0.72ms]
+(pass) report の必須欄 > decision：assumptions がなければ断る [0.54ms]
+(pass) report の必須欄 > decision：cardPath がなければ断る [1.13ms]
+(pass) report の必須欄 > answer：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く [2.18ms]
+(pass) report の必須欄 > answer：evidence がなければ断る [0.56ms]
+(pass) report の必須欄 > answer：assumptions がなければ断る [0.54ms]
+(pass) report の必須欄 > answer：body がなければ断る [0.58ms]
+(pass) report の必須欄 > assumptions は空でもよい [0.77ms]
+(pass) report の必須欄 > 証拠が 1 件もなければ断る [0.69ms]
+(pass) report の必須欄 > 問い（cardPath）を書けるのは decision だけ [0.61ms]
+(pass) report の必須欄 > decision のカードは中身も検査する [0.75ms]
+(pass) report の必須欄 > decision の材料がないファイルなら断り、秘書に何も届かない [1.82ms]
+(pass) report の必須欄 > decision の材料が秘密の置き場所の画像なら断り、秘書に何も届かない [0.90ms]
+(pass) report の必須欄 > decision の材料が正しければ届き、写しは作らない（写すのは node_edit） [1.16ms]
+(pass) report の必須欄 > 秘書に届く文は、証拠・本文・仮定の順 [0.72ms]
+(pass) report の必須欄 > done が届いても、ノードは済にしない [0.76ms]
+(pass) request の node > node がない・実在しないと断り、何も送らない [1.56ms]
+(pass) request の node > 実在するノードを付けると、ID を添えて届く [0.85ms]
+
+engine/test/node-owner.test.ts:
+14 |     ["wait の who を消す", { op: "set", id: "w", who: "" }],
+15 |   ];
+16 |   test.each(bad)("断る：%s", async (_, op) => {
+17 |     const d = setup({ nodes: [...tree(), node("b", { in: "t1", kind: "ai" })] });
+18 |     const r = await d.call("node_edit", edit([op]));
+19 |     expect(r.isError).toBe(true);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-owner.test.ts:19:23)
+(fail) wait には担当（who）が要る > 断る：who のない wait を足す [6.85ms]
+14 |     ["wait の who を消す", { op: "set", id: "w", who: "" }],
+15 |   ];
+16 |   test.each(bad)("断る：%s", async (_, op) => {
+17 |     const d = setup({ nodes: [...tree(), node("b", { in: "t1", kind: "ai" })] });
+18 |     const r = await d.call("node_edit", edit([op]));
+19 |     expect(r.isError).toBe(true);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-owner.test.ts:19:23)
+(fail) wait には担当（who）が要る > 断る：空白だけの who [4.73ms]
+14 |     ["wait の who を消す", { op: "set", id: "w", who: "" }],
+15 |   ];
+16 |   test.each(bad)("断る：%s", async (_, op) => {
+17 |     const d = setup({ nodes: [...tree(), node("b", { in: "t1", kind: "ai" })] });
+18 |     const r = await d.call("node_edit", edit([op]));
+19 |     expect(r.isError).toBe(true);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-owner.test.ts:19:23)
+(fail) wait には担当（who）が要る > 断る：who のない作業を wait にする [2.06ms]
+14 |     ["wait の who を消す", { op: "set", id: "w", who: "" }],
+15 |   ];
+16 |   test.each(bad)("断る：%s", async (_, op) => {
+17 |     const d = setup({ nodes: [...tree(), node("b", { in: "t1", kind: "ai" })] });
+18 |     const r = await d.call("node_edit", edit([op]));
+19 |     expect(r.isError).toBe(true);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-owner.test.ts:19:23)
+(fail) wait には担当（who）が要る > 断る：wait の who を消す [1.46ms]
+(pass) wait には担当（who）が要る > 担当のない今のデータは、読めて、ほかの編集も済にするのも戻すのも止めない [3.15ms]
+33 | describe("担当と前後関係が読める", () => {
+34 |   test("node_list の行に、担当と after が出る（箱の行にも after が出る）", async () => {
+35 |     const d = setup({ nodes: [...tree(), node("box", { in: "t1", after: ["w"] }), node("c", { in: "box", kind: "ai" })] });
+36 |     const lines = (await d.call("node_list", { in: "t1" })).text.split("\n");
+37 |     const line = (id: string) => lines.find((l) => l.startsWith(`- [${id}]`))!;
+38 |     expect(line("w")).toContain("担当 田中さん");
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "担当 田中さん"
+Received: "- [w] 題w（まだ・優先度 50）"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-owner.test.ts:38:23)
+(fail) 担当と前後関係が読める > node_list の行に、担当と after が出る（箱の行にも after が出る） [1.05ms]
+
+engine/test/node-notify.test.ts:
+(pass) あなたの番の通知 > あなたの番になったら 1 通。行き先はそのノード [2.99ms]
+(pass) あなたの番の通知 > 前の作業が済んで番になったものも通知する [1.95ms]
+(pass) あなたの番の通知 > 1 回の変更で複数件が変わったら、1 通にまとめる [0.90ms]
+(pass) あなたの番の通知 > 番の間は、期限・問い・聞き直しで出し、メモ・言い直し・優先度では出さない [4.43ms]
+(pass) あなたの番の通知 > 業務外は urgent のノードだけ送り、止めた分は後から送らない [2.61ms]
+(pass) あなたの番の通知 > 保存できなかった変更は通知しない [0.13ms]
+
+engine/test/node-migrate.test.ts:
+(pass) version 3 から > 開いているものをノードにし、済んだものは done-v3.json に移す。控えを作る [1.69ms]
+(pass) version 3 から > 一番上は PJ ごと（ない TODO は「未整理」）。作業は TODO の子にせず、TODO の ID を memo に残す [0.62ms]
+(pass) version 3 から > TODO の説明は、材料の HTML になる [0.39ms]
+(pass) version 3 から > 形の読めない行と、t・s の最大番号を引き継ぐ [0.68ms]
+(pass) version 3 から > 移さなかった古い記録は、node_read で読める [4.69ms]
+(pass) version 3 から > 秘書への知らせは 1 回。返事を待たせている TODO と、agent.md の道具名の直しを伝える [0.91ms]
+(pass) 前の版 > version 2 は、直す区分がなくても 4 に書き換える [0.38ms]
+(pass) 前の版 > version 1（lane）から移す。秘書の段の TODO は作業になる [1.35ms]
+(pass) 前の版 > 新しい版（5）は書き換えず、移さない [0.23ms]
+(pass) 途中で落ちても、やり直せる > 済んだ記録が書けないときは todo.json を前の版のまま残し、直れば移る [2.42ms]
+(pass) 途中で落ちても、やり直せる > version 4 が書けないときは todo.json を前の版のまま残し、直れば移る [0.67ms]
+(pass) 途中で落ちても、やり直せる > 控えが作れないときは todo.json を前の版のまま残して何も移さず、直れば移る [0.69ms]
+(pass) 途中で落ちても、やり直せる > 書きかけの done-v3.json が残っていても、作り直す [0.46ms]
+
 engine/test/node-move.test.ts:
-22 | ];
-23 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
-24 | const move = async (ops: unknown[]) => {
-25 |   const d = setup({ nodes: tree() });
-26 |   const r = await d.call("node_edit", edit(ops));
-27 |   expect(r.isError, r.text).toBeFalsy();
+19 | ];
+20 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
+21 | const move = async (ops: unknown[]) => {
+22 |   const d = setup({ nodes: tree() });
+23 |   const r = await d.call("node_edit", edit(ops));
+24 |   expect(r.isError, r.text).toBeFalsy();
                                  ^
 error: ops.0.op：Invalid option: expected one of "add"|"set"|"done"|"drop"|"reopen"|"reask" / ops.0：Unrecognized key: "before"
 
 Received: true
 
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:27:29)
-      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:33:21)
-(fail) node_edit の move > before の直前に並び替える。node_list にも画面にも同じ順で出る [8.62ms]
-22 | ];
-23 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
-24 | const move = async (ops: unknown[]) => {
-25 |   const d = setup({ nodes: tree() });
-26 |   const r = await d.call("node_edit", edit(ops));
-27 |   expect(r.isError, r.text).toBeFalsy();
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:24:29)
+      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:30:21)
+(fail) node_edit の move > before の直前に並び替える。node_list にも画面にも同じ順で出る [5.39ms]
+19 | ];
+20 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
+21 | const move = async (ops: unknown[]) => {
+22 |   const d = setup({ nodes: tree() });
+23 |   const r = await d.call("node_edit", edit(ops));
+24 |   expect(r.isError, r.text).toBeFalsy();
                                  ^
 error: ops.0.op：Invalid option: expected one of "add"|"set"|"done"|"drop"|"reopen"|"reask"
 
 Received: true
 
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:27:29)
-      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:41:23)
-(fail) node_edit の move > before を省くと末尾 [1.86ms]
-22 | ];
-23 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
-24 | const move = async (ops: unknown[]) => {
-25 |   const d = setup({ nodes: tree() });
-26 |   const r = await d.call("node_edit", edit(ops));
-27 |   expect(r.isError, r.text).toBeFalsy();
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:24:29)
+      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:38:23)
+(fail) node_edit の move > before を省くと末尾 [2.19ms]
+19 | ];
+20 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
+21 | const move = async (ops: unknown[]) => {
+22 |   const d = setup({ nodes: tree() });
+23 |   const r = await d.call("node_edit", edit(ops));
+24 |   expect(r.isError, r.text).toBeFalsy();
                                  ^
 error: ops.0.op：Invalid option: expected one of "add"|"set"|"done"|"drop"|"reopen"|"reask" / ops.0：Unrecognized key: "before"
 
 Received: true
 
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:27:29)
-      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:45:21)
-(fail) node_edit の move > in で親を移す。中のノードも一緒に動く [1.61ms]
-22 | ];
-23 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
-24 | const move = async (ops: unknown[]) => {
-25 |   const d = setup({ nodes: tree() });
-26 |   const r = await d.call("node_edit", edit(ops));
-27 |   expect(r.isError, r.text).toBeFalsy();
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:24:29)
+      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:42:21)
+(fail) node_edit の move > in で親を移す。中のノードも一緒に動く [2.22ms]
+19 | ];
+20 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
+21 | const move = async (ops: unknown[]) => {
+22 |   const d = setup({ nodes: tree() });
+23 |   const r = await d.call("node_edit", edit(ops));
+24 |   expect(r.isError, r.text).toBeFalsy();
                                  ^
 error: ops.0.op：Invalid option: expected one of "add"|"set"|"done"|"drop"|"reopen"|"reask" / ops.0：Unrecognized key: "before"
 
 Received: true
 
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:27:29)
-      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:51:21)
-(fail) node_edit の move > in の空文字は一番上。before で一番上の順も決められる [1.00ms]
-22 | ];
-23 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
-24 | const move = async (ops: unknown[]) => {
-25 |   const d = setup({ nodes: tree() });
-26 |   const r = await d.call("node_edit", edit(ops));
-27 |   expect(r.isError, r.text).toBeFalsy();
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:24:29)
+      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:48:21)
+(fail) node_edit の move > in の空文字は一番上。before で一番上の順も決められる [2.33ms]
+19 | ];
+20 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
+21 | const move = async (ops: unknown[]) => {
+22 |   const d = setup({ nodes: tree() });
+23 |   const r = await d.call("node_edit", edit(ops));
+24 |   expect(r.isError, r.text).toBeFalsy();
                                  ^
 error: ops.0.op：Invalid option: expected one of "add"|"set"|"done"|"drop"|"reopen"|"reask" / ops.0：Unrecognized keys: "ids", "before"
 
 Received: true
 
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:27:29)
-      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:57:23)
-(fail) node_edit の move > ids は渡した順に並ぶ [1.26ms]
-22 | ];
-23 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
-24 | const move = async (ops: unknown[]) => {
-25 |   const d = setup({ nodes: tree() });
-26 |   const r = await d.call("node_edit", edit(ops));
-27 |   expect(r.isError, r.text).toBeFalsy();
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:24:29)
+      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:54:23)
+(fail) node_edit の move > ids は渡した順に並ぶ [1.16ms]
+19 | ];
+20 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
+21 | const move = async (ops: unknown[]) => {
+22 |   const d = setup({ nodes: tree() });
+23 |   const r = await d.call("node_edit", edit(ops));
+24 |   expect(r.isError, r.text).toBeFalsy();
                                  ^
 error: ops.1.op：Invalid option: expected one of "add"|"set"|"done"|"drop"|"reopen"|"reask" / ops.1：Unrecognized key: "ids"
 
 Received: true
 
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:27:29)
-      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:62:21)
-(fail) node_edit の move > 同じ呼び出しで足した箱（仮の名前）にまとめ入れられる [1.17ms]
-22 | ];
-23 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
-24 | const move = async (ops: unknown[]) => {
-25 |   const d = setup({ nodes: tree() });
-26 |   const r = await d.call("node_edit", edit(ops));
-27 |   expect(r.isError, r.text).toBeFalsy();
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:24:29)
+      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:59:21)
+(fail) node_edit の move > 同じ呼び出しで足した箱（仮の名前）にまとめ入れられる [1.23ms]
+19 | ];
+20 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
+21 | const move = async (ops: unknown[]) => {
+22 |   const d = setup({ nodes: tree() });
+23 |   const r = await d.call("node_edit", edit(ops));
+24 |   expect(r.isError, r.text).toBeFalsy();
                                  ^
 error: ops.0.op：Invalid option: expected one of "add"|"set"|"done"|"drop"|"reopen"|"reask" / ops.0：Unrecognized key: "before"
 
 Received: true
 
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:27:29)
-      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:72:21)
-(fail) node_edit の move > 並び替えだけでも、変更の理由が記録に残る [1.21ms]
-(pass) node_edit の move > 断って何も保存しない：before が移す先の兄弟でない [1.40ms]
-(pass) node_edit の move > 断って何も保存しない：before が移すもの自身 [3.04ms]
-88 |   ];
-89 |   test.each(bad)("断って何も保存しない：%s", async (_, op, word) => {
-90 |     const d = setup({ nodes: tree() });
-91 |     const r = await d.call("node_edit", edit([op]));
-92 |     expect(r.isError).toBe(true);
-93 |     expect(r.text).toContain(word);
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:24:29)
+      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:69:21)
+(fail) node_edit の move > 並び替えだけでも、変更の理由が記録に残る [1.00ms]
+(pass) node_edit の move > 断って何も保存しない：before が移す先の兄弟でない [1.17ms]
+(pass) node_edit の move > 断って何も保存しない：before が移すもの自身 [1.08ms]
+85 |   ];
+86 |   test.each(bad)("断って何も保存しない：%s", async (_, op, word) => {
+87 |     const d = setup({ nodes: tree() });
+88 |     const r = await d.call("node_edit", edit([op]));
+89 |     expect(r.isError).toBe(true);
+90 |     expect(r.text).toContain(word);
                         ^
 error: expect(received).toContain(expected)
 
 Expected to contain: "循環"
 Received: "ops.0.op：Invalid option: expected one of \"add\"|\"set\"|\"done\"|\"drop\"|\"reopen\"|\"reask\""
 
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:93:20)
-(fail) node_edit の move > 断って何も保存しない：自分の中へ移す [1.23ms]
-88 |   ];
-89 |   test.each(bad)("断って何も保存しない：%s", async (_, op, word) => {
-90 |     const d = setup({ nodes: tree() });
-91 |     const r = await d.call("node_edit", edit([op]));
-92 |     expect(r.isError).toBe(true);
-93 |     expect(r.text).toContain(word);
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:90:20)
+(fail) node_edit の move > 断って何も保存しない：自分の中へ移す [1.07ms]
+85 |   ];
+86 |   test.each(bad)("断って何も保存しない：%s", async (_, op, word) => {
+87 |     const d = setup({ nodes: tree() });
+88 |     const r = await d.call("node_edit", edit([op]));
+89 |     expect(r.isError).toBe(true);
+90 |     expect(r.text).toContain(word);
                         ^
 error: expect(received).toContain(expected)
 
 Expected to contain: "ノードがない"
 Received: "ops.0.op：Invalid option: expected one of \"add\"|\"set\"|\"done\"|\"drop\"|\"reopen\"|\"reask\""
 
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:93:20)
-(fail) node_edit の move > 断って何も保存しない：ない親へ移す [1.18ms]
-88 |   ];
-89 |   test.each(bad)("断って何も保存しない：%s", async (_, op, word) => {
-90 |     const d = setup({ nodes: tree() });
-91 |     const r = await d.call("node_edit", edit([op]));
-92 |     expect(r.isError).toBe(true);
-93 |     expect(r.text).toContain(word);
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:90:20)
+(fail) node_edit の move > 断って何も保存しない：ない親へ移す [3.23ms]
+85 |   ];
+86 |   test.each(bad)("断って何も保存しない：%s", async (_, op, word) => {
+87 |     const d = setup({ nodes: tree() });
+88 |     const r = await d.call("node_edit", edit([op]));
+89 |     expect(r.isError).toBe(true);
+90 |     expect(r.text).toContain(word);
                         ^
 error: expect(received).toContain(expected)
 
 Expected to contain: "in"
 Received: "ops.0.op：Invalid option: expected one of \"add\"|\"set\"|\"done\"|\"drop\"|\"reopen\"|\"reask\" / ops.0：Unrecognized key: \"ids\""
 
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:93:20)
-(fail) node_edit の move > 断って何も保存しない：in を省いて、親の違うものを一緒に移す [1.25ms]
-(pass) node_edit の move > 断って何も保存しない：id と ids の併用 [1.15ms]
-(pass) node_edit の move > 断って何も保存しない：同じ ID を 2 回 [1.14ms]
-(pass) node_edit の move > 断って何も保存しない：空の ids [1.20ms]
-88 |   ];
-89 |   test.each(bad)("断って何も保存しない：%s", async (_, op, word) => {
-90 |     const d = setup({ nodes: tree() });
-91 |     const r = await d.call("node_edit", edit([op]));
-92 |     expect(r.isError).toBe(true);
-93 |     expect(r.text).toContain(word);
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:90:20)
+(fail) node_edit の move > 断って何も保存しない：in を省いて、親の違うものを一緒に移す [1.10ms]
+(pass) node_edit の move > 断って何も保存しない：id と ids の併用 [0.84ms]
+(pass) node_edit の move > 断って何も保存しない：同じ ID を 2 回 [0.81ms]
+(pass) node_edit の move > 断って何も保存しない：空の ids [0.85ms]
+85 |   ];
+86 |   test.each(bad)("断って何も保存しない：%s", async (_, op, word) => {
+87 |     const d = setup({ nodes: tree() });
+88 |     const r = await d.call("node_edit", edit([op]));
+89 |     expect(r.isError).toBe(true);
+90 |     expect(r.text).toContain(word);
                         ^
 error: expect(received).toContain(expected)
 
 Expected to contain: "title"
 Received: "ops.0.op：Invalid option: expected one of \"add\"|\"set\"|\"done\"|\"drop\"|\"reopen\"|\"reask\""
 
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:93:20)
-(fail) node_edit の move > 断って何も保存しない：move でほかの欄を変える [0.94ms]
-(pass) node_edit の move > 断って何も保存しない：move 以外の before [0.85ms]
-(pass) node_edit の move > 断って何も保存しない：ids を受けない操作の ids [0.85ms]
-22 | ];
-23 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
-24 | const move = async (ops: unknown[]) => {
-25 |   const d = setup({ nodes: tree() });
-26 |   const r = await d.call("node_edit", edit(ops));
-27 |   expect(r.isError, r.text).toBeFalsy();
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:90:20)
+(fail) node_edit の move > 断って何も保存しない：move でほかの欄を変える [0.88ms]
+(pass) node_edit の move > 断って何も保存しない：move 以外の before [0.91ms]
+(pass) node_edit の move > 断って何も保存しない：ids を受けない操作の ids [0.82ms]
+19 | ];
+20 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
+21 | const move = async (ops: unknown[]) => {
+22 |   const d = setup({ nodes: tree() });
+23 |   const r = await d.call("node_edit", edit(ops));
+24 |   expect(r.isError, r.text).toBeFalsy();
                                  ^
 error: ops.0：Unrecognized key: "ids"
 
 Received: true
 
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:27:29)
-      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:100:21)
-(fail) node_edit の ids（一括） > set で after をまとめて張り替える [0.95ms]
-22 | ];
-23 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
-24 | const move = async (ops: unknown[]) => {
-25 |   const d = setup({ nodes: tree() });
-26 |   const r = await d.call("node_edit", edit(ops));
-27 |   expect(r.isError, r.text).toBeFalsy();
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:24:29)
+      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:97:21)
+(fail) node_edit の ids（一括） > set で after をまとめて張り替える [2.00ms]
+19 | ];
+20 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
+21 | const move = async (ops: unknown[]) => {
+22 |   const d = setup({ nodes: tree() });
+23 |   const r = await d.call("node_edit", edit(ops));
+24 |   expect(r.isError, r.text).toBeFalsy();
                                  ^
 error: ops.0：Unrecognized key: "ids" / ops.1：Unrecognized key: "ids"
 
 Received: true
 
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:27:29)
-      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:105:21)
-(fail) node_edit の ids（一括） > done・drop をまとめてする [0.90ms]
-112 | 
-113 |   test("set の link のメッセージは、ids の全部に付く", async () => {
-114 |     const d = setup({ nodes: tree() });
-115 |     const m = d.desk.chatPost("user", { text: "この 2 件は同じ話" }).message.id;
-116 |     const r = await d.call("node_edit", edit([{ op: "set", ids: ["a", "b"], link: m }]));
-117 |     expect(r.isError, r.text).toBeFalsy();
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:24:29)
+      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:102:21)
+(fail) node_edit の ids（一括） > done・drop をまとめてする [1.06ms]
+109 | 
+110 |   test("set の link のメッセージは、ids の全部に付く", async () => {
+111 |     const d = setup({ nodes: tree() });
+112 |     const m = d.desk.chatPost("user", { text: "この 2 件は同じ話" }).message.id;
+113 |     const r = await d.call("node_edit", edit([{ op: "set", ids: ["a", "b"], link: m }]));
+114 |     expect(r.isError, r.text).toBeFalsy();
                                     ^
 error: ops.0：Unrecognized key: "ids"
 
 Received: true
 
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:117:31)
-(fail) node_edit の ids（一括） > set の link のメッセージは、ids の全部に付く [1.30ms]
-22 | ];
-23 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
-24 | const move = async (ops: unknown[]) => {
-25 |   const d = setup({ nodes: tree() });
-26 |   const r = await d.call("node_edit", edit(ops));
-27 |   expect(r.isError, r.text).toBeFalsy();
-                                 ^
-error: ops.0.op：Invalid option: expected one of "add"|"set"|"done"|"drop"|"reopen"|"reask" / ops.0：Unrecognized key: "ids"
-
-Received: true
-
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:27:29)
-      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:146:34)
-(fail) 並び替えた順は、図の配置にも出る > 前後のないノードは、兄弟の順に上から並ぶ [1.72ms]
-22 | ];
-23 | const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
-24 | const move = async (ops: unknown[]) => {
-25 |   const d = setup({ nodes: tree() });
-26 |   const r = await d.call("node_edit", edit(ops));
-27 |   expect(r.isError, r.text).toBeFalsy();
-                                 ^
-error: ops.1.op：Invalid option: expected one of "add"|"set"|"done"|"drop"|"reopen"|"reask" / ops.1：Unrecognized keys: "ids", "before"
-
-Received: true
-
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:27:29)
-      at async <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:150:21)
-(fail) 並び替えた順は、図の配置にも出る > 前後でつないだノードも、同じ列の中は兄弟の順 [0.93ms]
-
-engine/test/node-report.test.ts:
-(pass) 秘書宛ての道 > 秘書でないエージェントには report がある。秘書宛ての send は断って report を案内する [2.45ms]
-(pass) 秘書宛ての道 > 秘書以外への send は届く [0.88ms]
-(pass) report の必須欄 > done：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く [1.62ms]
-(pass) report の必須欄 > done：evidence がなければ断る [0.86ms]
-(pass) report の必須欄 > done：assumptions がなければ断る [0.77ms]
-(pass) report の必須欄 > blocked：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く [0.65ms]
-(pass) report の必須欄 > blocked：evidence がなければ断る [0.55ms]
-(pass) report の必須欄 > blocked：assumptions がなければ断る [0.54ms]
-(pass) report の必須欄 > blocked：waitingFor がなければ断る [0.64ms]
-(pass) report の必須欄 > decision：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く [1.37ms]
-(pass) report の必須欄 > decision：evidence がなければ断る [0.83ms]
-(pass) report の必須欄 > decision：assumptions がなければ断る [0.68ms]
-(pass) report の必須欄 > decision：cardPath がなければ断る [0.63ms]
-(pass) report の必須欄 > answer：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く [0.52ms]
-(pass) report の必須欄 > answer：evidence がなければ断る [0.49ms]
-(pass) report の必須欄 > answer：assumptions がなければ断る [0.54ms]
-(pass) report の必須欄 > answer：body がなければ断る [0.53ms]
-(pass) report の必須欄 > assumptions は空でもよい [0.63ms]
-(pass) report の必須欄 > 証拠が 1 件もなければ断る [0.68ms]
-(pass) report の必須欄 > 問い（cardPath）を書けるのは decision だけ [2.17ms]
-(pass) report の必須欄 > decision のカードは中身も検査する [0.79ms]
-(pass) report の必須欄 > decision の材料がないファイルなら断り、秘書に何も届かない [1.65ms]
-(pass) report の必須欄 > decision の材料が秘密の置き場所の画像なら断り、秘書に何も届かない [0.74ms]
-(pass) report の必須欄 > decision の材料が正しければ届き、写しは作らない（写すのは node_edit） [1.29ms]
-(pass) report の必須欄 > 秘書に届く文は、証拠・本文・仮定の順 [0.67ms]
-(pass) report の必須欄 > done が届いても、ノードは済にしない [0.66ms]
-(pass) request の node > node がない・実在しないと断り、何も送らない [1.09ms]
-(pass) request の node > 実在するノードを付けると、ID を添えて届く [0.79ms]
-
-engine/test/node-views.test.ts:
-(pass) 画面に渡すデータ > 開いた葉のある箱の中身全部と、after で指す別の木のノードと祖先。古い箱は渡さず、カードは含めない [2.85ms]
-(pass) 画面に渡すデータ > カードは詳細を開いたときに渡す [1.40ms]
-(pass) 画面に渡すデータ > 画面の優先度の札は、ノードに効き、秘書に知らせる [2.91ms]
-(pass) hisho audit > 拾う：回答済みのまま閉じていない [12.34ms]
-(pass) hisho audit > 拾わない：回答済みのまま閉じていない（条件に当たらない形） [11.44ms]
-(pass) hisho audit > 拾う：問いの準備中のまま [10.93ms]
-(pass) hisho audit > 拾わない：問いの準備中のまま（条件に当たらない形） [11.02ms]
-(pass) hisho audit > 拾う：始められるのに動きのない AI の葉 [10.62ms]
-(pass) hisho audit > 拾わない：始められるのに動きのない AI の葉（条件に当たらない形） [10.44ms]
-(pass) hisho audit > 拾う：追いかけていない待ち [10.08ms]
-(pass) hisho audit > 拾わない：追いかけていない待ち（条件に当たらない形） [10.53ms]
-(pass) hisho audit > 拾う：返していない書き込み [10.19ms]
-(pass) hisho audit > 拾わない：返していない書き込み（条件に当たらない形） [10.81ms]
-(pass) hisho audit > 拾う：「未整理」に残ったもの [10.81ms]
-(pass) hisho audit > 拾わない：「未整理」に残ったもの（条件に当たらない形） [10.93ms]
-(pass) hisho audit > 拾う：10 個を超える箱 [11.35ms]
-(pass) hisho audit > 拾わない：10 個を超える箱（条件に当たらない形） [10.86ms]
-(pass) hisho audit > 知らない版は、変換せずに止まる [9.54ms]
-(pass) リマインドの期限確認 > 期限の来た開いた葉があれば true [36.79ms]
-(pass) リマインドの期限確認 > 済んだ葉の期限は見ない [37.23ms]
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-move.test.ts:114:31)
+(fail) node_edit の ids（一括） > set の link のメッセージは、ids の全部に付く [1.05ms]
 
 engine/test/node-answer.test.ts:
-2027-01-01T19:30:13.074Z [secretary] 送れなかった（定義がしまわれている）: 回答：締め日を決める
+2027-01-01T19:45:13.826Z [secretary] 送れなかった（定義がしまわれている）: 回答：締め日を決める
 問い：締め日を何日にするか
 どれにしますか：25日
 
@@ -293,9 +461,9 @@ ID:m1
 To-dos: n1
 このノードを人待ち（あなたの番）から AI 作業中に変えた
 Your normal response will not reach the user. This is a card answer: Do not reply in chat (no acknowledgement); act on it by updating the node and adding or starting the next one. Use `chat_post` only when you need to ask or discuss something further. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `share
-2027-01-01T19:30:13.075Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
-(pass) 回答の受付 > 回答は、answer を持つユーザーのチャット 1 件として保存され、ノードは変わらない [3.91ms]
-2027-01-01T19:30:13.076Z [secretary] 送れなかった（定義がしまわれている）: 回答：締め日を決める
+2027-01-01T19:45:13.827Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
+(pass) 回答の受付 > 回答は、answer を持つユーザーのチャット 1 件として保存され、ノードは変わらない [4.57ms]
+2027-01-01T19:45:13.828Z [secretary] 送れなかった（定義がしまわれている）: 回答：締め日を決める
 問い：締め日を何日にするか
 どれにしますか：25日
 
@@ -303,20 +471,20 @@ ID:m2
 To-dos: n2
 このノードを人待ち（あなたの番）から AI 作業中に変えた
 Your normal response will not reach the user. This is a card answer: Do not reply in chat (no acknowledgement); act on it by updating the node and adding or starting the next one. Use `chat_post` only when you need to ask or discuss something further. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `share
-2027-01-01T19:30:13.076Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
-(pass) 回答の受付 > 回答すると、仕事の画面でそのノードはあなたの番から AI作業中になる [1.21ms]
-2027-01-01T19:30:13.077Z [secretary] 送れなかった（定義がしまわれている）: 回答：締め日を決める
+2027-01-01T19:45:13.829Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
+(pass) 回答の受付 > 回答すると、仕事の画面でそのノードはあなたの番から AI作業中になる [1.37ms]
+2027-01-01T19:45:13.830Z [secretary] 送れなかった（定義がしまわれている）: 回答：締め日を決める
 確かめた結果：問題なし
 
 ID:m3
 To-dos: n3
 このノードを人待ち（あなたの番）から AI 作業中に変えた
 Your normal response will not reach the user. This is a card answer: Do not reply in chat (no acknowledgement); act on it by updating the node and adding or starting the next one. Use `chat_post` only when you need to ask or discuss something further. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.
-2027-01-01T19:30:13.077Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
-(pass) 回答の受付 > 使えない欄・知らない欄・選択肢にない値は捨てる [1.19ms]
-2027-01-01T19:30:13.078Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
-(pass) 回答の受付 > 必須の欄が空なら断り、何も書かない [0.83ms]
-2027-01-01T19:30:13.079Z [secretary] 送れなかった（定義がしまわれている）: 回答：締め日を決める
+2027-01-01T19:45:13.830Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
+(pass) 回答の受付 > 使えない欄・知らない欄・選択肢にない値は捨てる [1.14ms]
+2027-01-01T19:45:13.831Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
+(pass) 回答の受付 > 必須の欄が空なら断り、何も書かない [0.82ms]
+2027-01-01T19:45:13.832Z [secretary] 送れなかった（定義がしまわれている）: 回答：締め日を決める
 問い：締め日を何日にするか
 どれにしますか：25日
 
@@ -324,9 +492,9 @@ ID:m4
 To-dos: n5
 このノードを人待ち（あなたの番）から AI 作業中に変えた
 Your normal response will not reach the user. This is a card answer: Do not reply in chat (no acknowledgement); act on it by updating the node and adding or starting the next one. Use `chat_post` only when you need to ask or discuss something further. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `share
-2027-01-01T19:30:13.079Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
-(pass) 回答の受付 > 二重送信：同じ nonce の再送は同じ ID を返し、別の nonce の 2 通目は断る [1.37ms]
-2027-01-01T19:30:13.081Z [secretary] 送れなかった（定義がしまわれている）: 回答：締め日を決める
+2027-01-01T19:45:13.832Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
+(pass) 回答の受付 > 二重送信：同じ nonce の再送は同じ ID を返し、別の nonce の 2 通目は断る [1.34ms]
+2027-01-01T19:45:13.834Z [secretary] 送れなかった（定義がしまわれている）: 回答：締め日を決める
 問い：締め日をいつにするか
 どれにしますか：25日
 
@@ -334,10 +502,10 @@ ID:m5
 To-dos: n6
 このノードを人待ち（あなたの番）から AI 作業中に変えた
 Your normal response will not reach the user. This is a card answer: Do not reply in chat (no acknowledgement); act on it by updating the node and adding or starting the next one. Use `chat_post` only when you need to ask or discuss something further. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `share
-2027-01-01T19:30:13.081Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
-2027-01-01T19:30:13.081Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
-(pass) 回答の受付 > 古い版への回答は、問いが変わったと断る [1.91ms]
-2027-01-01T19:30:13.082Z [secretary] 送れなかった（定義がしまわれている）: 回答：締め日を決める
+2027-01-01T19:45:13.834Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
+2027-01-01T19:45:13.834Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
+(pass) 回答の受付 > 古い版への回答は、問いが変わったと断る [2.26ms]
+2027-01-01T19:45:13.836Z [secretary] 送れなかった（定義がしまわれている）: 回答：締め日を決める
 問い：締め日を何日にするか
 どれにしますか：25日
 
@@ -345,7 +513,7 @@ ID:m6
 To-dos: n7
 このノードを人待ち（あなたの番）から AI 作業中に変えた
 Your normal response will not reach the user. This is a card answer: Do not reply in chat (no acknowledgement); act on it by updating the node and adding or starting the next one. Use `chat_post` only when you need to ask or discuss something further. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `share
-2027-01-01T19:30:13.084Z [secretary] 送れなかった（定義がしまわれている）: 回答：締め日を決める
+2027-01-01T19:45:13.839Z [secretary] 送れなかった（定義がしまわれている）: 回答：締め日を決める
 問い：締め日を何日にするか
 どれにしますか：末日
 
@@ -353,252 +521,43 @@ ID:m7
 To-dos: n7
 このノードを人待ち（あなたの番）から AI 作業中に変えた
 Your normal response will not reach the user. This is a card answer: Do not reply in chat (no acknowledgement); act on it by updating the node and adding or starting the next one. Use `chat_post` only when you need to ask or discuss something further. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared
-2027-01-01T19:30:13.084Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
-2027-01-01T19:30:13.084Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
-(pass) 回答の受付 > 聞き直し：回答のあとに reask すると、新しい版にだけ答えられる [2.32ms]
-2027-01-01T19:30:13.088Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
-2027-01-01T19:30:13.088Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
-(pass) 回答の受付 > あなたの番でないもの（ない・済んだ・前が終わっていない・AI の作業）は断る [4.04ms]
-2027-01-01T19:30:13.089Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
-(pass) 回答の受付 > 読み取り専用の間は断る [0.86ms]
-(pass) 秘書に届く回答 > 問いと選んだ案が読める文になり、チャットと同じ経路で届く [3.35ms]
-(pass) 秘書に届く回答 > 自由入力・複数選択・チェックの欄も、欄の名前と選んだ言葉で読める [1.61ms]
-(pass) 秘書に届く回答 > 回答には、チャットの返事を求めない。メモ係に送る指示は残る [1.11ms]
-(pass) 秘書に届く回答 > 回答の通知には、人待ちから AI 作業中に変えたことが書かれ、チャットに残る本文には書かれない [0.83ms]
-(pass) 秘書に届く回答 > 回答でないメッセージの通知には、書かれない [0.82ms]
-(pass) 会話の付け先 > 前の版の作業（s）を含む、どのノードの詳細の欄からも送れる [0.76ms]
+2027-01-01T19:45:13.839Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
+2027-01-01T19:45:13.839Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
+(pass) 回答の受付 > 聞き直し：回答のあとに reask すると、新しい版にだけ答えられる [4.59ms]
+2027-01-01T19:45:13.843Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
+2027-01-01T19:45:13.843Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
+(pass) 回答の受付 > あなたの番でないもの（ない・済んだ・前が終わっていない・AI の作業）は断る [3.92ms]
+2027-01-01T19:45:13.844Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
+(pass) 回答の受付 > 読み取り専用の間は断る [0.88ms]
+(pass) 秘書に届く回答 > 問いと選んだ案が読める文になり、チャットと同じ経路で届く [4.28ms]
+(pass) 秘書に届く回答 > 自由入力・複数選択・チェックの欄も、欄の名前と選んだ言葉で読める [1.75ms]
+(pass) 秘書に届く回答 > 回答には、チャットの返事を求めない。メモ係に送る指示は残る [1.03ms]
+(pass) 秘書に届く回答 > 回答の通知には、人待ちから AI 作業中に変えたことが書かれ、チャットに残る本文には書かれない [0.89ms]
+(pass) 秘書に届く回答 > 回答でないメッセージの通知には、書かれない [1.02ms]
+(pass) 会話の付け先 > 前の版の作業（s）を含む、どのノードの詳細の欄からも送れる [0.88ms]
 
-engine/test/node-migrate.test.ts:
-(pass) version 3 から > 開いているものをノードにし、済んだものは done-v3.json に移す。控えを作る [1.57ms]
-(pass) version 3 から > 一番上は PJ ごと（ない TODO は「未整理」）。作業は TODO の子にせず、TODO の ID を memo に残す [0.64ms]
-(pass) version 3 から > TODO の説明は、材料の HTML になる [0.40ms]
-(pass) version 3 から > 形の読めない行と、t・s の最大番号を引き継ぐ [0.67ms]
-(pass) version 3 から > 移さなかった古い記録は、node_read で読める [4.02ms]
-(pass) version 3 から > 秘書への知らせは 1 回。返事を待たせている TODO と、agent.md の道具名の直しを伝える [0.97ms]
-(pass) 前の版 > version 2 は、直す区分がなくても 4 に書き換える [0.43ms]
-(pass) 前の版 > version 1（lane）から移す。秘書の段の TODO は作業になる [0.85ms]
-(pass) 前の版 > 新しい版（5）は書き換えず、移さない [0.23ms]
-(pass) 途中で落ちても、やり直せる > 済んだ記録が書けないときは todo.json を前の版のまま残し、直れば移る [1.02ms]
-(pass) 途中で落ちても、やり直せる > version 4 が書けないときは todo.json を前の版のまま残し、直れば移る [0.74ms]
-(pass) 途中で落ちても、やり直せる > 控えが作れないときは todo.json を前の版のまま残して何も移さず、直れば移る [0.69ms]
-(pass) 途中で落ちても、やり直せる > 書きかけの done-v3.json が残っていても、作り直す [0.49ms]
-
-engine/test/node-owner.test.ts:
-16 |     ["wait の who を消す", { op: "set", id: "w", who: "" }],
-17 |   ];
-18 |   test.each(bad)("断る：%s", async (_, op) => {
-19 |     const d = setup({ nodes: [...tree(), node("b", { in: "t1", kind: "ai" })] });
-20 |     const r = await d.call("node_edit", edit([op]));
-21 |     expect(r.isError).toBe(true);
-                           ^
-error: expect(received).toBe(expected)
-
-Expected: true
-Received: undefined
-
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-owner.test.ts:21:23)
-(fail) wait には担当（who）が要る > 断る：who のない wait を足す [5.51ms]
-16 |     ["wait の who を消す", { op: "set", id: "w", who: "" }],
-17 |   ];
-18 |   test.each(bad)("断る：%s", async (_, op) => {
-19 |     const d = setup({ nodes: [...tree(), node("b", { in: "t1", kind: "ai" })] });
-20 |     const r = await d.call("node_edit", edit([op]));
-21 |     expect(r.isError).toBe(true);
-                           ^
-error: expect(received).toBe(expected)
-
-Expected: true
-Received: undefined
-
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-owner.test.ts:21:23)
-(fail) wait には担当（who）が要る > 断る：空白だけの who [6.48ms]
-16 |     ["wait の who を消す", { op: "set", id: "w", who: "" }],
-17 |   ];
-18 |   test.each(bad)("断る：%s", async (_, op) => {
-19 |     const d = setup({ nodes: [...tree(), node("b", { in: "t1", kind: "ai" })] });
-20 |     const r = await d.call("node_edit", edit([op]));
-21 |     expect(r.isError).toBe(true);
-                           ^
-error: expect(received).toBe(expected)
-
-Expected: true
-Received: undefined
-
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-owner.test.ts:21:23)
-(fail) wait には担当（who）が要る > 断る：who のない作業を wait にする [1.75ms]
-16 |     ["wait の who を消す", { op: "set", id: "w", who: "" }],
-17 |   ];
-18 |   test.each(bad)("断る：%s", async (_, op) => {
-19 |     const d = setup({ nodes: [...tree(), node("b", { in: "t1", kind: "ai" })] });
-20 |     const r = await d.call("node_edit", edit([op]));
-21 |     expect(r.isError).toBe(true);
-                           ^
-error: expect(received).toBe(expected)
-
-Expected: true
-Received: undefined
-
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-owner.test.ts:21:23)
-(fail) wait には担当（who）が要る > 断る：wait の who を消す [1.30ms]
-(pass) wait には担当（who）が要る > 担当のない今のデータは、読めて、ほかの編集も済にするのも戻すのも止めない [3.10ms]
-35 | describe("担当と前後関係が読める", () => {
-36 |   test("node_list の行に、担当と after が出る（箱の行にも after が出る）", async () => {
-37 |     const d = setup({ nodes: [...tree(), node("box", { in: "t1", after: ["w"] }), node("c", { in: "box", kind: "ai" })] });
-38 |     const lines = (await d.call("node_list", { in: "t1" })).text.split("\n");
-39 |     const line = (id: string) => lines.find((l) => l.startsWith(`- [${id}]`))!;
-40 |     expect(line("w")).toContain("担当 田中さん");
-                           ^
-error: expect(received).toContain(expected)
-
-Expected to contain: "担当 田中さん"
-Received: "- [w] 題w（まだ・優先度 50）"
-
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-owner.test.ts:40:23)
-(fail) 担当と前後関係が読める > node_list の行に、担当と after が出る（箱の行にも after が出る） [0.97ms]
-49 |       node("c", { in: "box", kind: "wait", who: "佐藤さん" }),
-50 |       node("d", { in: "t1", kind: "wait", who: "田中さん" }),
-51 |       node("e", { in: "t1", kind: "wait", who: "済んだ会社", doneAt: AT }),
-52 |     ]);
-53 |     const { owners } = await import("../public/js/views/flow-words.js");
-54 |     const html: string = owners(M, M.byId.get("t1"));
-                              ^
-TypeError: owners is not a function. (In 'owners(M, M.byId.get("t1"))', 'owners' is undefined)
-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-owner.test.ts:54:26)
-(fail) 担当と前後関係が読める > 図の箱の担当は、済んでいない中の作業の分が、同じ名前は 1 回ずつ出る [1.48ms]
-
-engine/test/node-tools.test.ts:
-(pass) 道具の並び > 秘書には node_* があり、todo_*・task_*・report はない [3.42ms]
-(pass) node_edit > 同じ呼び出しで足したノードは仮の名前で指せる。ID は n1… で、todo.json は version 4 [4.75ms]
-(pass) node_edit > done で次が始まり、新しくあなたの番になったものを知らせる。reopen で戻る [2.14ms]
-(pass) node_edit > drop したノードは消えず、後のノードを止めない [1.34ms]
-(pass) node_edit > 中身を移して空になった箱は、優先度を付けずに取りやめられる [1.31ms]
-(pass) node_edit > 存在しない IDは断り、同じ呼び出しの正しい操作も保存しない [1.01ms]
-(pass) node_edit > after の循環は断り、同じ呼び出しの正しい操作も保存しない [0.92ms]
-(pass) node_edit > 祖先を指す afterは断り、同じ呼び出しの正しい操作も保存しない [2.89ms]
-(pass) node_edit > kind を持つ親は断り、同じ呼び出しの正しい操作も保存しない [0.97ms]
-(pass) node_edit > priority のない葉は断り、同じ呼び出しの正しい操作も保存しない [0.82ms]
-(pass) node_edit > quote も link もない人の葉は断り、同じ呼び出しの正しい操作も保存しない [0.84ms]
-(pass) node_edit > チャットを元の場所にするなら、quote はそのユーザーの書き込みにある言葉だけ [1.26ms]
-(pass) node_edit > 中のノードが 10 個を超えても保存し、警告を返す [1.43ms]
-(pass) node_edit > 読んでいないユーザーの書き込みがあれば、一度断って全文を返し、何も保存しない [1.16ms]
-(pass) 判断カード（cardPath） > カードのない判断は、問いの準備が要るものとして知らせる [1.07ms]
-(pass) 判断カード（cardPath） > 中身の写しを保存する（元のファイルを変えても変わらない） [1.12ms]
-(pass) 判断カード（cardPath） > ファイルがない・JSON でない・必須の欄がないカードは断り、何も足さない [2.02ms]
-(pass) 判断カード（cardPath） > 回答のあるノードは、あなたの番ではない。reask で版が上がり、番に戻る [1.20ms]
-(pass) 判断カード（cardPath） > 問いの文を変えると版が上がる。言い直し（reword）なら上がらない [1.72ms]
-(pass) 判断カード（cardPath） > node_read は、詳細・カード・回答・直接の前後を返す [6.02ms]
-(pass) node_list > 引数なしは一番上の集計とあなたの番だけ。in で中を見る [0.73ms]
-(pass) node_list > 多くても 1 回 8,000 字まで [1.73ms]
-(pass) チャットの付け先 > s を含むどのノードにも付けられる。ないノードは断る [1.18ms]
-(pass) node_edit の返りは、番号に題名を添える > 新しく番になった・問いの準備が要る・始められる AI の作業 [1.35ms]
-
-engine/test/node-notify.test.ts:
-(pass) あなたの番の通知 > あなたの番になったら 1 通。行き先はそのノード [1.02ms]
-(pass) あなたの番の通知 > 前の作業が済んで番になったものも通知する [1.70ms]
-(pass) あなたの番の通知 > 1 回の変更で複数件が変わったら、1 通にまとめる [0.79ms]
-(pass) あなたの番の通知 > 番の間は、期限・問い・聞き直しで出し、メモ・言い直し・優先度では出さない [3.57ms]
-(pass) あなたの番の通知 > 業務外は urgent のノードだけ送り、止めた分は後から送らない [8.02ms]
-(pass) あなたの番の通知 > 保存できなかった変更は通知しない [0.10ms]
-
-engine/test/flow-logic.test.ts:
-(pass) 葉の状態 > doneAt があれば済（前が終わっていなくても） [0.08ms]
-(pass) 葉の状態 > 前が終わっていなければ、これから [0.03ms]
-(pass) 葉の状態 > 種類がなければ、これから（中身も種類もない箱を番にしない）
-(pass) 葉の状態 > ai は AI作業中
-(pass) 葉の状態 > wait は待ち
-(pass) 葉の状態 > カードのない decide は、問いの準備中（AI作業中）
-(pass) 葉の状態 > 今の版への回答があれば、回答済み（AI作業中） [0.06ms]
-(pass) 葉の状態 > 前の版への回答しかなければ、あなたの番
-(pass) 葉の状態 > 残りは、あなたの番
-(pass) 葉の状態 > 前が済んでいれば、あなたの番
-(pass) 親と前後 > 親の after は中の葉にかかり、親の番は中の葉から決まる [0.08ms]
-(pass) 親と前後 > 葉がすべて済めば、親も済 [0.04ms]
-(pass) 親と前後 > 準備中と回答済みの葉は、親では AI作業中に数える [0.04ms]
-(pass) 親と前後 > 前後のつながりは、親でも葉でも同じ引き方 [0.21ms]
-(pass) 親と前後 > 閉じた親には、矢印をまとめて付ける [0.11ms]
-(pass) 図の検査 > 正しい図は、エラーも警告もない [0.19ms]
-(pass) 図の検査 > 存在しない ID は、in でも after でもエラー [0.06ms]
-(pass) 図の検査 > in の循環はエラー [0.02ms]
-(pass) 図の検査 > after の循環はエラー [0.05ms]
-(pass) 図の検査 > 箱をまたぐ after の循環は、葉まで開いて見つける [0.05ms]
-(pass) 図の検査 > 祖先・子孫・自分を指す after はエラー [0.06ms]
-(pass) 図の検査 > kind が残った親はエラー [0.03ms]
-(pass) 図の検査 > 1 つの箱が 10 個を超えたら、警告だけ [0.12ms]
-(pass) 図の検査 > 題名はどのノードにも要る [0.07ms]
-(pass) 図の検査 > priority は葉に必須で、0〜100 の整数 [0.04ms]
-(pass) 図の検査 > 人の葉は、quote か link を自分か祖先に持つ [0.18ms]
-(pass) カードの検査 > decide のカードは、fields と materials 以外が必須 [0.20ms]
-(pass) カードの検査 > 案の欄は、どれも必須 [0.08ms]
-(pass) カードの検査 > 案は 2〜4 個で、値は重ならず、other は使えない [0.10ms]
-(pass) カードの検査 > おすすめは、実在する案だけを指す [0.06ms]
-(pass) カードの検査 > 問いは 80 字、これまでと困っていることは 120 字、案の各欄は 60 字まで [0.24ms]
-(pass) カードの検査 > decide でないノードは、カードがなくても、問いだけのカードでもよい [0.04ms]
-(pass) カードの検査 > カードのない decide は、題名だけで図に置ける
-(pass) カードの検査 > 回答欄（options・fields）を持てるのは、人の葉だけ [0.19ms]
-(pass) カードの検査 > when は、前にある欄の実在する値だけを指せる [0.18ms]
-(pass) カードの検査 > 欄の key は重ならず、自動で付く欄の名前は使えない。選ぶ欄には選択肢が要る [0.11ms]
-(pass) カードの検査 > 自由入力付きの選択肢は、ラジオボタンとチェックボックスだけ [0.06ms]
-(pass) カードの検査 > 材料は 7 種で、画像と動画には現物かイメージかが必須 [0.31ms]
-(pass) カードの検査 > 表の中の形が違えば断る [0.18ms]
-(pass) カードの検査 > 日程の中の形が違えば断る [0.29ms]
-(pass) 通知の差分 > あなたの番でなかったものが番になったら、出す [0.32ms]
-(pass) 通知の差分 > 聞き直し（版を上げる）で番に戻ったら、出す [0.05ms]
-(pass) 通知の差分 > 番の間に欄の種類が変わったら、版を上げて出す（reword でも） [0.06ms]
-(pass) 通知の差分 > 番の間に欄の値が変わったら、版を上げて出す（reword でも） [0.03ms]
-(pass) 通知の差分 > 番の間に欄の必須が変わったら、版を上げて出す（reword でも） [0.05ms]
-(pass) 通知の差分 > 番の間に欄の条件が変わったら、版を上げて出す（reword でも） [0.03ms]
-(pass) 通知の差分 > 番の間に問いの文が変わったら、版を上げて出す。reword なら、どちらもしない [0.08ms]
-(pass) 通知の差分 > 番の間に案の文が変わったら、版を上げて出す。reword なら、どちらもしない [0.03ms]
-(pass) 通知の差分 > 番の間に欄の名前の文が変わったら、版を上げて出す。reword なら、どちらもしない [0.02ms]
-(pass) 通知の差分 > 番の間に期限が変わったら、版はそのままで出す [0.04ms]
-(pass) 通知の差分 > 番の間にこれまでが変わっても、出さない [0.03ms]
-(pass) 通知の差分 > 番の間に困っていることが変わっても、出さない [0.02ms]
-(pass) 通知の差分 > 番の間におすすめが変わっても、出さない [0.01ms]
-(pass) 通知の差分 > 番の間に待つ間が変わっても、出さない [0.02ms]
-(pass) 通知の差分 > 番の間に材料が変わっても、出さない [0.03ms]
-(pass) 通知の差分 > 番の間にメモが変わっても、出さない [0.05ms]
-(pass) 通知の差分 > 番の間に優先度が変わっても、出さない [0.02ms]
-(pass) 通知の差分 > 番でない間の問いの変化は、版だけ上げる [0.08ms]
-(pass) 通知の差分 > 回答済みの問いが変わったら、番に戻るので出す [0.06ms]
-(pass) 済んだ流れ（図で隠すもの） > 前後のない済みは隠し、未完了は残す [0.11ms]
-(pass) 済んだ流れ（図で隠すもの） > 前後がすべて済みなら、鎖ごと隠す [0.02ms]
-(pass) 済んだ流れ（図で隠すもの） > 未完了より前の済みは、何段前でも残す [0.01ms]
-(pass) 済んだ流れ（図で隠すもの） > 未完了より後ろの済みは、何段後ろでも残す [0.01ms]
-(pass) 済んだ流れ（図で隠すもの） > 未完了につながる鎖から分かれた済みの枝は隠す [0.03ms]
-(pass) 済んだ流れ（図で隠すもの） > すべて済みのまとまりは、中ごと隠す [0.04ms]
-(pass) 済んだ流れ（図で隠すもの） > 未完了のある親の下でも、つながりのない済みの子は隠す [0.01ms]
-(pass) 済んだ流れ（図で隠すもの） > まとまりに付いた after の先は、未完了の前なので残す
-(pass) 済んだ流れ（図で隠すもの） > まとまりを after で指す未完了があれば、中の済みも残す [0.02ms]
-(pass) 済んだ流れ（図で隠すもの） > 別の木を指す after も数える
-(pass) 済んだ流れ（図で隠すもの） > 見に行った済みのノードは、隠れていた一番外のまとまりごと出す [0.11ms]
-(pass) 済んだ流れ（図で隠すもの） > 隠れていないノードや、ないノードを指しても変わらない [0.17ms]
-(pass) 済んだ流れ（図で隠すもの） > 隠したノードとの矢印は、閉じた親に束ねた分も出さない [0.11ms]
-
-22 tests failed:
-(fail) node_edit の move > before の直前に並び替える。node_list にも画面にも同じ順で出る [8.62ms]
-(fail) node_edit の move > before を省くと末尾 [1.86ms]
-(fail) node_edit の move > in で親を移す。中のノードも一緒に動く [1.61ms]
-(fail) node_edit の move > in の空文字は一番上。before で一番上の順も決められる [1.00ms]
-(fail) node_edit の move > ids は渡した順に並ぶ [1.26ms]
-(fail) node_edit の move > 同じ呼び出しで足した箱（仮の名前）にまとめ入れられる [1.17ms]
-(fail) node_edit の move > 並び替えだけでも、変更の理由が記録に残る [1.21ms]
-(fail) node_edit の move > 断って何も保存しない：自分の中へ移す [1.23ms]
-(fail) node_edit の move > 断って何も保存しない：ない親へ移す [1.18ms]
-(fail) node_edit の move > 断って何も保存しない：in を省いて、親の違うものを一緒に移す [1.25ms]
-(fail) node_edit の move > 断って何も保存しない：move でほかの欄を変える [0.94ms]
-(fail) node_edit の ids（一括） > set で after をまとめて張り替える [0.95ms]
-(fail) node_edit の ids（一括） > done・drop をまとめてする [0.90ms]
-(fail) node_edit の ids（一括） > set の link のメッセージは、ids の全部に付く [1.30ms]
-(fail) 並び替えた順は、図の配置にも出る > 前後のないノードは、兄弟の順に上から並ぶ [1.72ms]
-(fail) 並び替えた順は、図の配置にも出る > 前後でつないだノードも、同じ列の中は兄弟の順 [0.93ms]
-(fail) wait には担当（who）が要る > 断る：who のない wait を足す [5.51ms]
-(fail) wait には担当（who）が要る > 断る：空白だけの who [6.48ms]
-(fail) wait には担当（who）が要る > 断る：who のない作業を wait にする [1.75ms]
-(fail) wait には担当（who）が要る > 断る：wait の who を消す [1.30ms]
-(fail) 担当と前後関係が読める > node_list の行に、担当と after が出る（箱の行にも after が出る） [0.97ms]
-(fail) 担当と前後関係が読める > 図の箱の担当は、済んでいない中の作業の分が、同じ名前は 1 回ずつ出る [1.48ms]
+19 tests failed:
+(fail) wait には担当（who）が要る > 断る：who のない wait を足す [6.85ms]
+(fail) wait には担当（who）が要る > 断る：空白だけの who [4.73ms]
+(fail) wait には担当（who）が要る > 断る：who のない作業を wait にする [2.06ms]
+(fail) wait には担当（who）が要る > 断る：wait の who を消す [1.46ms]
+(fail) 担当と前後関係が読める > node_list の行に、担当と after が出る（箱の行にも after が出る） [1.05ms]
+(fail) node_edit の move > before の直前に並び替える。node_list にも画面にも同じ順で出る [5.39ms]
+(fail) node_edit の move > before を省くと末尾 [2.19ms]
+(fail) node_edit の move > in で親を移す。中のノードも一緒に動く [2.22ms]
+(fail) node_edit の move > in の空文字は一番上。before で一番上の順も決められる [2.33ms]
+(fail) node_edit の move > ids は渡した順に並ぶ [1.16ms]
+(fail) node_edit の move > 同じ呼び出しで足した箱（仮の名前）にまとめ入れられる [1.23ms]
+(fail) node_edit の move > 並び替えだけでも、変更の理由が記録に残る [1.00ms]
+(fail) node_edit の move > 断って何も保存しない：自分の中へ移す [1.07ms]
+(fail) node_edit の move > 断って何も保存しない：ない親へ移す [3.23ms]
+(fail) node_edit の move > 断って何も保存しない：in を省いて、親の違うものを一緒に移す [1.10ms]
+(fail) node_edit の move > 断って何も保存しない：move でほかの欄を変える [0.88ms]
+(fail) node_edit の ids（一括） > set で after をまとめて張り替える [2.00ms]
+(fail) node_edit の ids（一括） > done・drop をまとめてする [1.06ms]
+(fail) node_edit の ids（一括） > set の link のメッセージは、ids の全部に付く [1.05ms]
 
  186 pass
- 22 fail
- 570 expect() calls
-Ran 208 tests across 9 files. [651.00ms]
+ 19 fail
+ 568 expect() calls
+Ran 205 tests across 9 files. [583.00ms]
