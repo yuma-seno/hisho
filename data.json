@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T19:34:52.861Z",
+  "generatedAt": "2027-01-01T19:35:04.377Z",
   "fullReadAt": "2027-01-01T19:03:29.057Z",
-  "runNumber": "404",
+  "runNumber": "1337",
   "truncated": [],
   "issues": [
     {
@@ -34,6 +34,39 @@
         "total": 0
       },
       "updatedAt": "2027-01-01T19:29:31Z",
+      "prs": []
+    },
+    {
+      "number": 608,
+      "title": "問いのカード：枠と回答欄だけ共通にし、説明の中身はノードごとに AI が順番と構成を組めるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/608",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T19:29:44Z"
+      },
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T19:35:01Z",
       "prs": []
     },
     {
@@ -86,39 +119,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 608,
-      "title": "問いのカード：枠と回答欄だけ共通にし、説明の中身はノードごとに AI が順番と構成を組めるようにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/608",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-01T19:29:44Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T19:34:10Z",
-      "prs": []
     },
     {
       "number": 612,
