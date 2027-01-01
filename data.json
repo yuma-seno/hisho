@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T20:43:50.302Z",
+  "generatedAt": "2027-01-01T20:45:33.326Z",
   "fullReadAt": "2027-01-01T20:05:15.858Z",
+  "runNumber": "1361",
   "truncated": [],
   "issues": [
     {
@@ -18,7 +19,12 @@
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
       },
-      "commenters": [],
+      "commenters": [
+        {
+          "login": "yuma-seno",
+          "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+        }
+      ],
       "lastHumanComment": {
         "login": "yuma-seno",
         "at": "2027-01-01T20:43:33Z"
@@ -30,7 +36,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T20:41:33Z",
+      "updatedAt": "2027-01-01T20:43:33Z",
       "prs": []
     },
     {
@@ -130,13 +136,14 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-01T20:40:17Z",
+          "updatedAt": "2027-01-01T20:44:37Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "reviewer",
           "issues": [
             608
           ]
@@ -199,6 +206,28 @@
           ]
         }
       ]
+    },
+    {
+      "number": 627,
+      "title": "仕事の図：プロジェクトの箱の直下に葉を平積みせず、テーマごとの入れ子の箱に入れる決まりを secretary.md に書く",
+      "url": "https://github.com/yuma-seno/hisho/issues/627",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T20:45:06Z",
+      "prs": []
     },
     {
       "number": 563,
