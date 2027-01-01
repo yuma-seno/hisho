@@ -1,11 +1,93 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T14:34:28.736Z",
+  "generatedAt": "2027-01-01T14:35:08.020Z",
   "fullReadAt": "2027-01-01T14:04:51.093Z",
-  "runNumber": "1310",
+  "runNumber": "114",
   "truncated": [],
   "issues": [
+    {
+      "number": 608,
+      "title": "問いのカード：枠と回答欄だけ共通にし、説明の中身はノードごとに AI が順番と構成を組めるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/608",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T14:35:05Z",
+      "prs": []
+    },
+    {
+      "number": 603,
+      "title": "秘書のプロンプト：カード回答への受け答えチャットを廃止し、図解は文字の羅列でなくイメージできる図にする",
+      "url": "https://github.com/yuma-seno/hisho/issues/603",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T14:34:36Z",
+      "prs": [
+        {
+          "number": 605,
+          "title": "秘書のプロンプト：カード回答へのチャット返信をやめ、図解は形のある図にする",
+          "url": "https://github.com/yuma-seno/hisho/pull/605",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2027-01-01T14:31:32Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            603
+          ]
+        }
+      ]
+    },
     {
       "number": 606,
       "title": "問いのカードに回答したらノードを人待ちから AI 作業中に移し、エージェントへの回答通知にもその旨を含める",
@@ -56,87 +138,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 603,
-      "title": "秘書のプロンプト：カード回答への受け答えチャットを廃止し、図解は文字の羅列でなくイメージできる図にする",
-      "url": "https://github.com/yuma-seno/hisho/issues/603",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T14:33:04Z",
-      "prs": [
-        {
-          "number": 605,
-          "title": "秘書のプロンプト：カード回答へのチャット返信をやめ、図解は形のある図にする",
-          "url": "https://github.com/yuma-seno/hisho/pull/605",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2027-01-01T14:31:32Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            603
-          ]
-        }
-      ]
-    },
-    {
-      "number": 608,
-      "title": "問いのカード：枠と回答欄だけ共通にし、説明の中身はノードごとに AI が順番と構成を組めるようにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/608",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T14:30:01Z",
-      "prs": []
     },
     {
       "number": 602,
@@ -251,7 +252,7 @@
               "labels": [
                 "atomaton/in-progress"
               ],
-              "updatedAt": "2027-01-01T14:31:57Z",
+              "updatedAt": "2027-01-01T14:35:00Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
