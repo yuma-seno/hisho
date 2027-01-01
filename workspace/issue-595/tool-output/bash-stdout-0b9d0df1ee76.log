@@ -1,0 +1,180 @@
+// 会話を起こして、実行体に渡った起動の指定を返し、閉じる
+function launch(agent: string): LaunchSpec {
+  A.loadAgents(NOOP, false);
+  const s = S.sessionFor(agent);
+  const before = started.length;
+  s.deliver("こんにちは", { user: true });
+  expect(started.length).toBe(before + 1);
+  s.close();
+  return started.at(-1)!;
+}
+const rootOf = (agent: string) => join(ws, ".hisho", "agent-skills", agent);
+const skillsIn = (spec: LaunchSpec) => readdirSync(join(spec.agentSkills!, ".agents", "skills")).sort();
+const skillText = (spec: LaunchSpec, name: string) => readFileSync(join(spec.agentSkills!, ".agents", "skills", name, "SKILL.md"), "utf8");
+
+const COMMON = ["hisho-deck-making", "hisho-receivers", "hisho-review-and-test", "hisho-sources", "hisho-writing"];
+const SECRETARY_ONLY = ["agents", "checkups", "knowledge", "onboarding", "scheduling"].map((n) => `hisho-secretary-${n}`);
+const TOOLS = ["github-watch-github-watch", "render-diagram", "render-render", "render-visual-design"];
+
+for (const [runtime] of RUNTIMES) {
+  describe(`${runtime} に渡すスキルの根`, () => {
+    test("秘書の根には、共通・秘書だけ・道具・秘書自身のスキルが、渡す元の名前を頭に付けて入る", () => {
+      define("secretary", runtime);
+      skill("secretary", "premise-check");
+      const spec = launch("secretary");
+      expect(spec.agentSkills).toBe(rootOf("secretary"));
+      expect(skillsIn(spec)).toEqual([...COMMON, ...SECRETARY_ONLY, ...TOOLS, "secretary-premise-check"].sort());
+      for (const name of skillsIn(spec)) expect(skillText(spec, name)).toMatch(new RegExp(`^---\\n(.*\\n)*?name: ${name}\\n(.*\\n)*?---\\n`));
+      expect(skillText(spec, "secretary-premise-check")).toContain("description: d");
+      expect(skillText(spec, "secretary-premise-check")).toContain("本文 premise-check");
+      expect(existsSync(join(spec.agentSkills!, ".agents", "skills", "hisho-deck-making", "assets", "4plan.html"))).toBe(true);
+    });
+
+    test("ほかのエージェントの根には、秘書だけのスキルも、別のエージェントのスキルも入らない", () => {
+      define("secretary", runtime);
+      skill("secretary", "premise-check");
+      define(`${runtime}-bob`, runtime);
+      skill(`${runtime}-bob`, "mine");
+      define(`${runtime}-carol`, runtime);
+      skill(`${runtime}-carol`, "theirs");
+      launch("secretary");
+      launch(`${runtime}-carol`);
+      const spec = launch(`${runtime}-bob`);
+      expect(spec.agentSkills).toBe(rootOf(`${runtime}-bob`));
+      expect(skillsIn(spec)).toEqual([...COMMON, ...TOOLS, `${runtime}-bob-mine`].sort());
+    });
+
+    test("スキルを消すか道具を外すと、次に起こしたとき根からも消える", () => {
+      const name = `${runtime}-dan`;
+      define(name, runtime);
+      skill(name, "old");
+      skill(name, "kept");
+// diagram の試験。コマンド（src/diagram.ts）を子プロセスで起こし、終了コード・標準エラー・できた PNG を見る。
+// PNG を撮る試験は、ブラウザが見つかる機械でだけ流す（render.test.ts と同じ）。
+import { afterAll, describe, expect, test } from "bun:test";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { findBrowser, pngSize } from "../src/cli.ts";
+import { toSvg } from "../src/diagram-svg.ts";
+
+const CLI = join(import.meta.dir, "..", "src", "diagram.ts");
+const SKILL = join(import.meta.dir, "..", "skills", "diagram", "SKILL.md");
+const found = findBrowser({ platform: process.platform }, process.env.HISHO_BROWSER);
+
+const EXAMPLES = {
+  cycle: { kind: "cycle", title: "回す", steps: ["計画", "実装", "確認"] },
+  before_after: { kind: "before_after", before: ["手で集める"], after: ["自動で届く"] },
+  swimlane: { kind: "swimlane", lanes: ["秘書", "担当"], steps: [{ lane: "秘書", text: "頼む" }, { lane: "担当", text: "作る" }] },
+  decision: { kind: "decision", nodes: [{ id: "a", text: "通る?", shape: "diamond" }, { id: "b", text: "出す" }], edges: [{ from: "a", to: "b", label: "はい" }] },
+  sequence: { kind: "sequence", actors: ["画面", "サーバー"], messages: [{ from: "画面", to: "サーバー", text: "取得" }] },
+  tree: { kind: "tree", root: "道具", children: [{ text: "撮影" }, { text: "図解" }] },
+  metrics: { kind: "metrics", items: [{ value: "42%", label: "削減" }] },
+};
+
+const dir = mkdtempSync(join(tmpdir(), "hisho-diagram-test-"));
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+let made = 0;
+const file = (text: string) => {
+  const path = join(dir, `${++made}.json`);
+  writeFileSync(path, text);
+  return path;
+};
+const png = () => join(dir, "figs", `${++made}.png`); // figs は無い（道具が作る）
+
+async function diagram(args: string[], env: Record<string, string> = {}) {
+  const p = Bun.spawn([process.execPath, CLI, ...args], { env: { ...process.env, ...env }, stdout: "ignore", stderr: "pipe" });
+  const [err, code] = await Promise.all([new Response(p.stderr).text(), p.exited]);
+  return { code, err };
+}
+
+// 撮れたことを確かめて、PNG の画素数を返す
+async function drawn(spec: unknown, ...options: string[]) {
+  const out = png();
+  const r = await diagram([file(JSON.stringify(spec)), out, ...options]);
+  expect(r.code, r.err).toBe(0);
+  const size = pngSize(new Uint8Array(await Bun.file(out).arrayBuffer()));
+  expect(size).not.toBeNull();
+  return size!;
+}
+
+function skillExamples(): { kind: string }[] {
+  expect(existsSync(SKILL), `スキルがある：${SKILL}`).toBe(true);
+  return [...readFileSync(SKILL, "utf8").matchAll(/```json\r?\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]));
+}
+
+describe("スキル", () => {
+  test("7 つの種類の JSON の例と、問いのカードに渡せる出力先が書いてある", () => {
+    expect(new Set(skillExamples().map((e) => e.kind))).toEqual(new Set(Object.keys(EXAMPLES)));
+    expect(readFileSync(SKILL, "utf8")).toContain("agents/secretary/work/figs/");
+  });
+});
+
+// PNG の画素数からは確かめられないので、組んだ SVG を直接見る
+describe("指定の文言", () => {
+  test("書式として解釈しない（< と & は逃がす）", () => {
+    const { svg } = toSvg({ kind: "cycle", steps: ["<b>", "a&b"] });
+    expect(svg).toContain("&lt;b&gt;");
+    expect(svg).toContain("a&amp;b");
+  });
+});
+
+// 配置の崩れは終了コードにも PNG の大きさにも出ないので、組んだ SVG の座標を見る
+describe("配置", () => {
+  const numbers = (svg: string, tag: string, names: string[]) =>
+    [...svg.matchAll(new RegExp(`<${tag} [^>]*>`, "g"))].map((m) => names.map((n) => Number(m[0].match(new RegExp(` ${n}="([^"]*)"`))?.[1])));
+
+  test("cycle は 2〜10 個のどれでも、枠が離れて画像に収まり、矢印が次の手順を向く", () => {
+    for (let n = 2; n <= 10; n++) {
+      const { svg, width, height } = toSvg({ kind: "cycle", steps: Array.from({ length: n }, (_, i) => `手順 ${i}`) });
+      const boxes = numbers(svg, "rect", ["x", "y", "width", "height"]).filter(([x]) => !Number.isNaN(x)); // 背景は x を持たない
+base/common/secretary.md:31:| 問いのカードの関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字） | JSON の指定を `agents/secretary/work/figs/` に書き、`diagram` で PNG にする（`render:diagram` のスキル） | チャットは `![説明](agents/secretary/work/figs/….png)`。カードは材料の `images` |
+base/common/secretary.md:32:| 画面・設定の見た目・書き方の見本・案の見比べ、上の 7 種類に当てはまらない図 | 小さな HTML を `agents/secretary/work/figs/` に書き、`render` で PNG にする（`render:render` のスキル） | 同上 |
+base/common/secretary.md:88:3. 目で見る材料があるか。関係・流れ・違い・影響が関わる判断のカードには、原則として次のどれかを `materials` に付ける：図解の画像（`diagram` か `render` で PNG にして `images`）・動画（`video`）・比較表（`table`）。文字だけでよいのは、1 行で自明な確認だけ。
+base/common/secretary.md:134:- 材料（`materials`。どれも `title` は任意）に使える形：`table`・`timeline`（形は下の見本）・`images`（`shows` は `actual` 現物か `mockup` イメージ、`items` は `[パス, 説明]`）・`video`・`quote`・`link`・`html`。画像は png・jpg・webp・gif、動画は mp4・webm（SVG は PNG にする）。
+base/antigravity/antigravity.md:22:| `render:render`・`render:diagram`・`render:visual-design`・`github-watch:github-watch` のスキル | `render-render`・`render-diagram`・`render-visual-design`・`github-watch-github-watch` |
+docs/usage.md:63:- **資料の案を画像で見比べる**：道具 `render` の `render` が、この PC の HTML を指定した幅で撮って PNG にします。
+docs/usage.md:64:- **図で説明する**：同じ道具の `diagram` が、JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にします。問いのカードの画像にそのまま使えます。画面の見本・カード・比較表のように自分で HTML を書くものは `render` です。
+docs/customize.md:68:tools: [github-watch, render]
+docs/customize.md:75:| `render` | `render`・`diagram` | `render`：この PC の HTML（画面の見本・カード・比較表）を指定幅で撮って PNG にする。`diagram`：JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にする |
+docs/customize.md:77:- 書かなければ、既定の `github-watch`・`render` が使えます。`tools: []` なら道具なしです。
+docs/customize.md:80:- ひな形の秘書は `tools: [github-watch, render]` です。
+docs/dev/design.md:59:- **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`：この PC の HTML を PNG に撮る。`diagram`：JSON の指定から関係の図を PNG にする。撮る所は `render` と同じコード）。hisho と一緒に入る（別に入れる手順はない）。リマインド・休みの日・保存庫は、道具ではなくエンジンが持つ（ツール `remind_*`・`offday_*`・`archive_search`・`archive_read`）。
+docs/dev/design.md:61:  - 道具はエージェントごとに選ぶ：`agent.md` の先頭の `tools: [github-watch, render]`。書かなければ `hisho.tools` の `default: true`。知らない名前は定義の誤り（読めない定義と同じ扱い）。OS に合わないもの（`os` に入っていない）と、エンジンに組み込まれて無くなった `clock`・`chat-archive`（古い定義に残っている）は黙って外す。
+docs/dev/design.md:200:- 材料は 7 種：`table`・`timeline`・`images`・`video`・`quote`・`link`・`html`。HTML の説明（`{ type: "html", html }`）は、材料の 1 つとして持つ。
+docs/dev/design.md:326:### 判断カードの画像と動画（写しと配信）
+docs/dev/design.md:328:- **写し**（`lib/core/card-media.ts`）：`node_edit` の `cardPath` にある画像（`images.items` のパス・`video.poster`）と動画（`video.src`）は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、カードの参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変えても消しても、判断のときに見たものが残る。写し済みの `/api/media/…` は、写しがあればそのまま通る。
+docs/dev/design.md:329:- 画像は png・jpg（jpeg）・webp・gif で 10MB まで、動画は mp4・webm で 50MB まで。SVG は PNG にして渡す。パスはワークスペースから解き（外も可）、読む前に「画面でファイルを開く」と同じ断り（秘密の置き場所・UNC・デバイス。リンクの実体も確かめる）を通す。1 つでも断れば、その呼び出しは何も保存しない。`report` の `decision` も同じ断りをかけるが、写さない（写すのは秘書の `node_edit`）。
+docs/customize.md:68:tools: [github-watch, render]
+docs/customize.md:75:| `render` | `render`・`diagram` | `render`：この PC の HTML（画面の見本・カード・比較表）を指定幅で撮って PNG にする。`diagram`：JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にする |
+docs/customize.md:77:- 書かなければ、既定の `github-watch`・`render` が使えます。`tools: []` なら道具なしです。
+docs/customize.md:80:- ひな形の秘書は `tools: [github-watch, render]` です。
+docs/usage.md:63:- **資料の案を画像で見比べる**：道具 `render` の `render` が、この PC の HTML を指定した幅で撮って PNG にします。
+docs/usage.md:64:- **図で説明する**：同じ道具の `diagram` が、JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にします。問いのカードの画像にそのまま使えます。画面の見本・カード・比較表のように自分で HTML を書くものは `render` です。
+docs/dev/design.md:59:- **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`：この PC の HTML を PNG に撮る。`diagram`：JSON の指定から関係の図を PNG にする。撮る所は `render` と同じコード）。hisho と一緒に入る（別に入れる手順はない）。リマインド・休みの日・保存庫は、道具ではなくエンジンが持つ（ツール `remind_*`・`offday_*`・`archive_search`・`archive_read`）。
+docs/dev/design.md:61:  - 道具はエージェントごとに選ぶ：`agent.md` の先頭の `tools: [github-watch, render]`。書かなければ `hisho.tools` の `default: true`。知らない名前は定義の誤り（読めない定義と同じ扱い）。OS に合わないもの（`os` に入っていない）と、エンジンに組み込まれて無くなった `clock`・`chat-archive`（古い定義に残っている）は黙って外す。
+docs/dev/design.md:200:- 材料は 7 種：`table`・`timeline`・`images`・`video`・`quote`・`link`・`html`。HTML の説明（`{ type: "html", html }`）は、材料の 1 つとして持つ。
+docs/dev/design.md:326:### 判断カードの画像と動画（写しと配信）
+docs/dev/design.md:328:- **写し**（`lib/core/card-media.ts`）：`node_edit` の `cardPath` にある画像（`images.items` のパス・`video.poster`）と動画（`video.src`）は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、カードの参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変えても消しても、判断のときに見たものが残る。写し済みの `/api/media/…` は、写しがあればそのまま通る。
+docs/dev/design.md:329:- 画像は png・jpg（jpeg）・webp・gif で 10MB まで、動画は mp4・webm で 50MB まで。SVG は PNG にして渡す。パスはワークスペースから解き（外も可）、読む前に「画面でファイルを開く」と同じ断り（秘密の置き場所・UNC・デバイス。リンクの実体も確かめる）を通す。1 つでも断れば、その呼び出しは何も保存しない。`report` の `decision` も同じ断りをかけるが、写さない（写すのは秘書の `node_edit`）。
+node_modules/
+*.exe
+*.old
+desktop.ini
+.DS_Store
+LICENSE
+README.md
+base
+bun.lock
+bunfig.toml
+dev
+docs
+engine
+install
+node_modules
+package.json
+tools
+/usr/local/share/fonts/atomaton/NotoSansCJK-Regular.ttc: Noto Sans Mono CJK JP:style=Regular
+/usr/local/share/fonts/atomaton/NotoSansCJK-Regular.ttc: Noto Sans Mono CJK HK:style=Regular
+/usr/local/share/fonts/atomaton/NotoSansCJK-Regular.ttc: Noto Sans Mono CJK KR:style=Regular
