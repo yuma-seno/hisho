@@ -1,18 +1,19 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T14:27:59.980Z",
+  "generatedAt": "2027-01-01T14:28:04.465Z",
   "fullReadAt": "2027-01-01T14:04:51.093Z",
+  "runNumber": "1308",
   "truncated": [],
   "issues": [
     {
-      "number": 604,
-      "title": "仕事タブ：ノード詳細（問いのカード含む）の情報順序とレイアウトを見やすく作り直す",
-      "url": "https://github.com/yuma-seno/hisho/issues/604",
-      "state": "needs",
-      "subtreeState": "needs",
+      "number": 602,
+      "title": "node_edit でチャット ID を link に指定したら自動でチャットに紐づけ、プロンプトでも作成順を明記する",
+      "url": "https://github.com/yuma-seno/hisho/issues/602",
+      "state": "running",
+      "subtreeState": "running",
       "labels": [
-        "atomaton/waiting-for-person"
+        "atomaton/in-progress"
       ],
       "author": {
         "login": "yuma-seno",
@@ -24,19 +25,37 @@
           "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
         }
       ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-01T14:27:43Z"
-      },
-      "agent": "atomaton",
+      "lastHumanComment": null,
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T14:26:35Z",
-      "prs": []
+      "updatedAt": "2027-01-01T14:27:28Z",
+      "prs": [
+        {
+          "number": 607,
+          "title": "node_edit の link に書いたチャットのメッセージに、ノードを自動で付ける（#602）",
+          "url": "https://github.com/yuma-seno/hisho/pull/607",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [],
+          "updatedAt": "2027-01-01T14:27:25Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            602
+          ]
+        }
+      ]
     },
     {
       "number": 606,
@@ -65,36 +84,6 @@
         "total": 0
       },
       "updatedAt": "2027-01-01T14:25:22Z",
-      "prs": []
-    },
-    {
-      "number": 602,
-      "title": "node_edit でチャット ID を link に指定したら自動でチャットに紐づけ、プロンプトでも作成順を明記する",
-      "url": "https://github.com/yuma-seno/hisho/issues/602",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T14:24:37Z",
       "prs": []
     },
     {
@@ -208,7 +197,7 @@
               "labels": [
                 "atomaton/in-progress"
               ],
-              "updatedAt": "2027-01-01T14:20:15Z",
+              "updatedAt": "2027-01-01T14:27:53Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -282,6 +271,28 @@
       "prs": []
     },
     {
+      "number": 608,
+      "title": "問いのカード：枠と回答欄だけ共通にし、説明の中身はノードごとに AI が順番と構成を組めるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/608",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T14:27:45Z",
+      "prs": []
+    },
+    {
       "number": 563,
       "title": "agent-harness のアイデアを、#543 の仕事の図に足す（判断の問いの型・報告の形・済み方・待ち・要約のあと）",
       "url": "https://github.com/yuma-seno/hisho/issues/563",
@@ -323,6 +334,39 @@
         "total": 0
       },
       "updatedAt": "2026-12-31T07:32:47Z",
+      "prs": []
+    },
+    {
+      "number": 604,
+      "title": "仕事タブ：ノード詳細（問いのカード含む）の情報順序とレイアウトを見やすく作り直す",
+      "url": "https://github.com/yuma-seno/hisho/issues/604",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T14:27:43Z"
+      },
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T14:27:44Z",
       "prs": []
     },
     {
