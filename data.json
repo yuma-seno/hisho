@@ -1,11 +1,40 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T11:15:59.193Z",
+  "generatedAt": "2027-01-01T11:17:59.078Z",
   "fullReadAt": "2027-01-01T11:04:02.421Z",
-  "runNumber": "107",
+  "runNumber": "108",
   "truncated": [],
   "issues": [
+    {
+      "number": 591,
+      "title": "秘書のプロンプト：チャットは質問応答と議論だけに絞り、細かい確認・選択もノードの問いのカードで出すように直す",
+      "url": "https://github.com/yuma-seno/hisho/issues/591",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T11:17:55Z",
+      "prs": []
+    },
     {
       "number": 589,
       "title": "秘書の問いのカード：前提を平易に書き、原則として図解画像・動画・比較表を添えるようプロンプトを直す",
@@ -42,7 +71,7 @@
           "state": "OPEN",
           "turnState": "open",
           "draft": false,
-          "checks": "NONE",
+          "checks": "PENDING",
           "labels": [],
           "updatedAt": "2027-01-01T11:15:28Z",
           "author": {
