@@ -643,11 +643,11 @@ A `@untrusted` row is counted from a file the run's shell commands can write.
 | Atomaton Merge Queue | `api repos/:repo/compare/main...eebfb753f76225557b577dec879886e53c5f97f4` | 1 |
 | Atomaton Merge Queue | `api repos/:repo/git/refs/heads/atomaton/issue-585` | 1 |
 | Atomaton Merge Queue | `api repos/:repo/git/refs/heads/atomaton/issue-591` | 1 |
-| **Atomaton Sub-Issue Closed** | (all) | 153 |
-| Atomaton Sub-Issue Closed | `api repos/:repo/issues/:n/comments` | 97 |
-| Atomaton Sub-Issue Closed | `api graphql` | 25 |
+| **Atomaton Sub-Issue Closed** | (all) | 129 |
+| Atomaton Sub-Issue Closed | `api repos/:repo/issues/:n/comments` | 75 |
+| Atomaton Sub-Issue Closed | `api graphql` | 24 |
 | Atomaton Sub-Issue Closed | `api repos/:repo/issues/:n` | 16 |
-| Atomaton Sub-Issue Closed | `api repos/:repo/collaborators/yuma-seno/permission` | 5 |
+| Atomaton Sub-Issue Closed | `api repos/:repo/collaborators/yuma-seno/permission` | 4 |
 | Atomaton Sub-Issue Closed | `pr list` | 4 |
 | Atomaton Sub-Issue Closed | `api repos/:repo/issues/:n/labels/atomaton%2Fwaiting-for-person` | 2 |
 | Atomaton Sub-Issue Closed | `issue comment` | 2 |
@@ -697,7 +697,7 @@ A `@untrusted` row is counted from a file the run's shell commands can write.
 | **Atomaton Deploy Entry** | (all) | 1 |
 | Atomaton Deploy Entry | `workflow run` | 1 |
 
-Total: 1547 calls.
+Total: 1523 calls.
 
 ### By hour
 
