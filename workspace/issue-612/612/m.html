@@ -1,0 +1,23 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><style>
+body{margin:0;padding:24px 28px;font-family:"Noto Sans CJK JP",sans-serif;background:#fff;color:#1f2430;width:1060px}
+h2{font-size:18px;margin:0 0 12px}.row{display:flex;gap:18px;align-items:stretch;margin-bottom:26px}
+.b{width:250px;border:1.5px solid #ccc;border-radius:12px;padding:10px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px}
+.s{font-size:12px;font-weight:700}.t{font-size:15px;font-weight:700}.n{font-size:12px;color:#667}
+.who{font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;align-self:flex-start;border:1px solid currentColor}
+.you{border-color:#4f46e5;background:#eef0ff}.ai{border-color:#0d9488}.wait{border-color:#b45309;background:#fdf3e2}.other{border-color:#64748b;background:#f1f5f9}
+.you .s{color:#4f46e5}.ai .s{color:#0d9488}.wait .s,.wait .who{color:#b45309}.other .s,.other .who{color:#475569}.ai .who{color:#0d9488}
+</style>
+<h2>案1（おすすめ）：種類は増やさず、wait の箱に担当を目立たせる</h2>
+<div class="row">
+<div class="b you"><div class="s">あなた・決める</div><div class="t">見積の金額を決める</div></div>
+<div class="b ai"><div class="s">AI作業中</div><div class="t">提案書の下書きを作る</div><span class="who">資料係</span></div>
+<div class="b wait"><div class="s">待ち</div><div class="t">田中さんが要件表を直す</div><span class="who">田中さん</span></div>
+<div class="b wait"><div class="s">待ち</div><div class="t">佐藤さんの返事をもらう</div><span class="who">佐藤さん</span></div>
+</div>
+<h2>案2：種類 other を足し、「他が進めている」と「返事待ち」を分ける</h2>
+<div class="row">
+<div class="b you"><div class="s">あなた・決める</div><div class="t">見積の金額を決める</div></div>
+<div class="b ai"><div class="s">AI作業中</div><div class="t">提案書の下書きを作る</div><span class="who">資料係</span></div>
+<div class="b other"><div class="s">他の人が作業中</div><div class="t">田中さんが要件表を直す</div><span class="who">田中さん</span></div>
+<div class="b wait"><div class="s">待ち</div><div class="t">佐藤さんの返事をもらう</div><span class="who">佐藤さん</span></div>
+</div></html>
