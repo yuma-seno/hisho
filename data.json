@@ -1,10 +1,41 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T14:28:09.792Z",
+  "generatedAt": "2027-01-01T14:28:55.567Z",
   "fullReadAt": "2027-01-01T14:04:51.093Z",
+  "runNumber": "1309",
   "truncated": [],
   "issues": [
+    {
+      "number": 606,
+      "title": "問いのカードに回答したらノードを人待ちから AI 作業中に移し、エージェントへの回答通知にもその旨を含める",
+      "url": "https://github.com/yuma-seno/hisho/issues/606",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T14:28:37Z",
+      "prs": []
+    },
     {
       "number": 602,
       "title": "node_edit でチャット ID を link に指定したら自動でチャットに紐づけ、プロンプトでも作成順を明記する",
@@ -57,35 +88,6 @@
       ]
     },
     {
-      "number": 606,
-      "title": "問いのカードに回答したらノードを人待ちから AI 作業中に移し、エージェントへの回答通知にもその旨を含める",
-      "url": "https://github.com/yuma-seno/hisho/issues/606",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T14:25:22Z",
-      "prs": []
-    },
-    {
       "number": 603,
       "title": "秘書のプロンプト：カード回答への受け答えチャットを廃止し、図解は文字の羅列でなくイメージできる図にする",
       "url": "https://github.com/yuma-seno/hisho/issues/603",
@@ -119,11 +121,13 @@
           "title": "秘書のプロンプト：カード回答へのチャット返信をやめ、図解は形のある図にする",
           "url": "https://github.com/yuma-seno/hisho/pull/605",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2027-01-01T14:22:43Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-01T14:28:51Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -341,9 +345,7 @@
       "url": "https://github.com/yuma-seno/hisho/issues/604",
       "state": "done",
       "subtreeState": "done",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
+      "labels": [],
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
@@ -365,7 +367,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T14:27:44Z",
+      "updatedAt": "2027-01-01T14:28:10Z",
       "prs": []
     },
     {
