@@ -1,0 +1,6 @@
+# #582 implementation design (after tests-only PR review)
+- flow-logic.js: model().settled(peek) -> Set of hidden ids (quiet leaf = done and all of chain(prev)/chain(next) done; node hidden if all leaves quiet; peek: unhide outermost settled ancestor-or-self subtree). edges(top, open, gone=new Set()) skips pairs touching gone.
+- flow.js: hideDone=store.get("flow.hideDone",true); checkbox .fl-hide-done on flow tab; gone recomputed in draw; toElk kids / visibleTops / filter menu exclude gone (flow tab only; list tab unaffected); related() null if selected is gone; reveal() sets peek=id; moved() uses reveal on flow tab; empty message when all tops gone; change checkbox resets peek.
+- zoom: setZoom(z, from, to=from) clamps 0.25..1.4, round to 1e-4 (no 0.05), no relayout: scaleCanvas() from canvas.offsetWidth/Height + renderTools(); keep content point under `from` at `to` via sizer.getBoundingClientRect + scroll.
+- new views/flow-zoom.js (check sw.js file list): ctrl+wheel (passive:false, factor exp(-clamp(dy,+-20)/100), deltaMode 1 *16); 2-finger touch events (preventDefault touchmove); Safari gesturestart/change (ignore while touch pinch). CSS .fl-scroll touch-action: pan-x pan-y.
+- verify with /usr/bin/chromium + playwright-core: checkbox, ctrl+wheel, CDP pinch; state Safari untested in PR.

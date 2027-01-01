@@ -1,0 +1,131 @@
+checks:
+  # Each entry is its own job: it picks its own runner, they run in parallel, and a
+  # failure names itself. `commands` run in order, stopping at the first failure.
+  #
+  # `wave` groups them: entries in the same wave run at the same time, and a wave
+  # starts when the one before it has finished. Default 1, so a list that never
+  # mentions it is one wave and everything in it runs together. Use it when one
+  # check has to see what another left behind. Number the waves from 1 with no
+  # gaps, and no higher than 5 — the workflow has one job per wave.
+  #
+  # `timeout_minutes` is that entry's own job ceiling, in whole minutes from 1 to
+  # 360. Default 30. Raise it for a check that is slow, not for one that hangs:
+  # the validation waits for the whole plan, and a check whose total would outlast
+  # a waiting job is refused rather than waited for.
+  #
+  # `secrets` is optional, and it decides which tree the commands run in.
+  #
+  # Naming none runs them in the pull request's tree, with no secret slots in the job
+  # at all — where most checks belong, because `bun test` should read the change.
+  jobs:
+    - name: secrets
+      commands:
+        - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
+    # bun test（#50 で足した）。分離実行（--isolate）にしないと、bun test 既定の
+    # 「全ファイル同一プロセス」のせいで engine/test/archive/ の全ファイルが
+    # preload 段の DATA_DIR の不一致で落ち、archive の試験がそもそも流れない
+    # （DATA_DIR は engine/lib/archive/lib/paths.ts:8 でモジュール読み込み時に
+    # 一度だけ env から計算される）。
+    # 除外しているのは：
+    # - Edge を実際に起こす試験（ws-guard・websocket・ws-hold・fileview。Linux の
+    #   容器に Edge が無いので通らない。Mac の実機での確認は Issue #103 の残り）
+    # - dev/e2e/installer.test.ts（docker 前提の通し試験。1 本ずつ数十秒かかるので
+    #   普段の bun test には入れない。同ファイル先頭に流し方の記載あり。
+    #   **/installer.test.ts と書くと数秒で終わる engine/test/installer.test.ts の
+    #   部品の試験まで外れるので、e2e の方だけを指す）。
+    # Windows 専用だった stage・autostart・guard・core-link・structure・
+    # hisho-current・parts-patrol の各試験は、POSIX の実装で直って外した
+    # （Issue #120）。skip や修正で減らせば、除外は外してよい。
+    # node_modules の bun（package.json の版。bun install で入る）を PATH の先頭に置いて流す。
+    # ワークフローが入れる bun 1.4.2 は、GC が spawnSync の待ちに重なると子の終了に気づけず、
+    # 試験が時間切れになる（oven-sh/bun#47257・#43697）。試験が起こす `bun` も同じ版にする。
+    # 見張り（dev/ci/watchdog.sh）は 600 秒で打ち切り、残ったプロセスと待ちの状態を出す（#550）。
+    # job の上限より先に切れる必要があるので、準備（1 分ほど）を足しても余る長さにしている。全体は 1〜2 分で終わる。
+    - name: test
+      timeout_minutes: 15
+engine/public:
+apple-touch-icon.png
+boot.js
+icon-192.png
+icon-512.png
+icon-maskable-512.png
+icon-maskable.svg
+icon.svg
+index.html
+js
+manifest.webmanifest
+offline.css
+offline.html
+style.css
+sw.js
+theme-boot.js
+vendor
+
+engine/tools/review:
+audit.ts
+engine/public/style.css:193:.rail-resize { position: absolute; top: 0; bottom: 0; right: -5px; width: 9px; cursor: col-resize; z-index: 5; touch-action: none; }
+engine/public/style.css:574:.u-svg { display: block; overflow: visible; touch-action: pan-y; }
+engine/public/style.css:902:.fl-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+engine/public/style.css:906:.fl-filter { position: relative; }
+engine/public/style.css:907:.fl-filter summary { list-style: none; }
+engine/public/style.css:908:.fl-filter summary::after { content: " ▾"; }
+engine/public/style.css:909:.fl-filter > div { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; white-space: nowrap; font-size: 13px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+engine/public/style.css:910:.fl-filter label { display: flex; align-items: center; gap: 8px; }
+engine/public/style.css:911:.fl-jump { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; font-size: 12.5px; color: var(--muted); }
+engine/public/style.css:917:.fl-list[hidden], .fl-scroll[hidden], .fl-side[hidden] { display: none; }
+engine/public/style.css:918:.fl-gap { flex: 1; }
+engine/public/style.css:919:.fl-zoom { display: inline-flex; gap: 2px; }
+engine/public/style.css:921:.fl-scroll { flex: 1; min-width: 0; overflow: auto; padding: 8px 20px 32px; }
+engine/public/style.css:922:.fl-sizer { position: relative; }
+engine/public/style.css:923:.fl-canvas { position: relative; transform-origin: 0 0; }
+engine/public/style.css:987:.fl-side-b > .fl-scrolls, .fl-decide { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 24px; }
+engine/public/style.css:1013:.fl-grip { flex: none; width: 9px; margin: 0 -4px; z-index: 3; cursor: col-resize; touch-action: none; }
+engine/public/style.css:1045:.fl-zoomed { padding: 0; border: 0; border-radius: 10px; max-width: 92vw; max-height: 92vh; cursor: zoom-out; }
+engine/public/style.css:1046:.fl-zoomed img { display: block; width: min(1200px, 92vw); max-height: 92vh; object-fit: contain; }
+engine/public/style.css:1047:.fl-zoomed::backdrop { background: rgba(0,0,0,.6); }
+engine/public/style.css:1083:.fl-gapnote { text-align: center; font-size: 11.5px; color: var(--muted); margin: 8px 0; }
+engine/public/index.html:5:  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+engine/public/offline.html:5:  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  // 前の版の番号（oldTodo）でも引ける。返事の id は聞かれた番号のまま（node.id が今の番号）
+  const x = d.nodes.find((n) => n.id === ref) ?? d.nodes.find((n) => n.oldTodo === ref);
+  const id = x?.id ?? ref;
+  const materials = x?.card?.materials?.map((m) => (m.type === "html" ? { ...m, html: sanitizeDesc(m.html) } : m));
+  const node = x && materials ? { ...x, card: { ...x.card, materials } } : (x ?? null);
+  const M = x && modelOf(d);
+  const path = M ? M.ancestors(id).reverse().map((a: string) => M.byId.get(a).title) : [];
+  return { id: ref, node, path, parent: !!M && M.kids.get(id).length > 0, messages: taggedOf(d, id), mark: x && !x.doneAt ? markOf(taggedOf(d, id)) : null };
+}
+
+// 画面に渡すノード：開いた葉があるか、済んでから日が浅いものがある一番上の中身全部（tops）と、
+// after で指す別の木のノード（中の葉まで。状態が中の葉で決まるため）と祖先
+function shownNodes(d: DeskState): { tops: string[]; nodes: NodeSummary[] } {
+  const M = modelOf(d);
+  const cut = Date.now() - DONE_SHOW_DAYS * 86400_000;
+  const tops = [...new Set<string>(M.leaves.filter((x: Node) => keepDone(x.doneAt, cut)).map((x: Node) => M.rootOf(x).id))];
+  const shown = new Set<string>(d.nodes.filter((x) => tops.includes(M.rootOf(x).id)).map((x) => x.id));
+  const subtree = (id: string): string[] => [id, ...M.kids.get(id).flatMap((k: Node) => subtree(k.id))];
+  // 足したノードの after もたどる
+  for (const id of shown) for (const p of M.byId.get(id).after) for (const n of [...subtree(p), ...M.ancestors(p)]) shown.add(n);
+  const nodes = d.nodes.filter((x) => shown.has(x.id)).map(({ card, ...x }): NodeSummary => (card ? { ...x, hasCard: true } : x));
+  return { tops: d.nodes.filter((x) => tops.includes(x.id)).map((x) => x.id), nodes };
+}
+
+export const CHANGES_PAGE = 50;
+
+// 変化の一覧：新しい順に一定の件数。before（前の返事の最後の記録の ID）より古いものが続き。
+// 前の版の記録のうち、秘書の作業の控え（agent）と、ユーザーの発言の写し（mirror）は出さない。
+// 前の版の番号（oldTodo）の記録は、今の番号にして返す（押すと今のノードが開き、絞り込みにも入る）
+6:import { checkNodes, model } from "../../public/js/flow-logic.js";
+node_modules:
+@agentclientprotocol
+@anthropic-ai
+@babel
+@hono
+@modelcontextprotocol
+@openai
+@opentelemetry
+@oven
+@stablelib
+/usr/bin/google-chrome
+/usr/bin/chromium
+/home/runner/.bun/bin/bun

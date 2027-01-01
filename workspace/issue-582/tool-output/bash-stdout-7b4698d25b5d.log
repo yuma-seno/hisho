@@ -1,0 +1,497 @@
+  }
+  const depth = Math.max(Math.floor(a.depth ?? 1) || 1, 1);
+  const walk = (x: Node, level: number): string[] => [nodeLine(M, x, "  ".repeat(level)), ...(level + 1 < depth ? M.kids.get(x.id).flatMap((k: Node) => walk(k, level + 1)) : [])];
+  const lines = tops.flatMap((x) => walk(x, 0));
+  if (root) return page(`## ${nodeLine(M, root)}`, lines, a.from);
+  if (a.depth === undefined) {
+    const yours = M.leaves.filter((x: Node) => M.state(x) === "you" && x.in).sort(byPriority);
+    lines.push(...(yours.length ? [`## あなたの番（${yours.length}）`, ...yours.map((x: Node) => nodeLine(M, x))] : []));
+  }
+  if (d.broken.length) lines.push(`## 形の読めない行（${d.broken.length}。todo.json に残してある）`, ...d.broken.map((x) => `- ${JSON.stringify(x)?.slice(0, 200)}`));
+  return page("## 一番上", lines, a.from);
+}
+
+const quoted = (s: string) => s.replace(/\r/g, "").trim().replace(/^/gm, "> ");
+const whyOf = (changes: Change[]) => changes.slice(-5).map((c) => `- ${fmt(c.ts)} ${c.summary}：${c.detail}`);
+
+// 道具の node_read：詳細・カード・回答・直接の前後
+export function nodeRead(d: DeskState, x: Node, changes: Change[], offset?: number) {
+  const M = modelOf(d);
+  const name = (id: string) => `[${id}] ${M.byId.get(id).title}${M.isDone(id) ? "（済）" : ""}`;
+  const answers = d.messages.filter((m) => m.by === "user" && m.answer?.node === x.id);
+  const section = (title: string, lines: string[]) => (lines.length ? [`\n${title}`, ...lines] : []);
+  const fields = (["who", "weight", "mins", "memoAt", "doneAt", "doneBy", "doneNote", "oldTodo", "updatedAt"] as const).filter((k) => x[k] !== undefined).map((k) => `${k}: ${x[k]}`);
+  const full = [
+    nodeLine(M, x),
+    ...(x.in ? [`中にある場所: ${M.ancestors(x.id).reverse().map(name).join(" > ")}`] : []),
+    `問いの版: ${x.askRev}`,
+    ...fields,
+    ...section("元の言葉", x.quote || x.link ? [...(x.quote ? [quoted(x.quote)] : []), `元の場所: ${x.link ?? "なし"}`] : []),
+    ...section("メモ", x.memo ? [x.memo] : []),
+    ...section("カード", x.card ? [JSON.stringify(x.card, null, 1)] : []),
+    ...section("回答", answers.map((m) => `${m.id}（版 ${m.answer!.rev}）${fmt(m.ts)}: ${m.text}\n${JSON.stringify(m.answer!.values)}`)),
+    ...section("直接の前", M.directBefore(x).map(name)),
+    ...section("直接の後", M.directAfter(x).map(name)),
+    ...section("中のノード", M.kids.get(x.id).map((k: Node) => nodeLine(M, k))),
+    ...section("変更の理由（新しい 5 件）", whyOf(changes)),
+  ].join("\n");
+  return readPart(full, x.id, offset);
+}
+
+// 移さなかった古い記録（done-v3.json の TODO・作業）
+export function oldRead(old: { id: string; title?: unknown }, changes: Change[], offset?: number) {
+  const full = [`[${old.id}] ${String(old.title)}（前の版で済んだ記録）`, JSON.stringify(old, null, 1), ...whyOf(changes)].join("\n");
+  return readPart(full, old.id, offset);
+}
+
+export function ticketListText(d: DeskState, closed: boolean) {
+  const list = [...d.tickets.values()].filter((t) => (closed ? t.status === "closed" : t.status === "open"));
+  // 閉じたのに closedAt が無いもの（壊れた・古いファイル）は、いちばん古い扱いで並べる（落とさない）
+  list.sort((a, b) => (closed ? (b.closedAt ?? "").localeCompare(a.closedAt ?? "") : b.updatedAt.localeCompare(a.updatedAt)));
+  if (!list.length) return closed ? "閉じたチケットはない" : "開いているチケットはない";
+  return list
+    .slice(0, closed ? 30 : 200)
+    .map((t) => {
+      const last = t.posts.at(-1);
+      const who = last?.by === "user" ? "ユーザー" : "秘書";
+      return `k${t.id} ${t.title}（開いた人：${t.openedBy === "user" ? "ユーザー" : "秘書"}${t.todo ? `・TODO ${t.todo}` : ""}${closed ? `・閉じた：${t.closedBy === "user" ? "ユーザー" : "秘書"} ${fmt(t.closedAt)}` : ""}・最後の書き込み：${who} ${fmt(last?.ts ?? t.updatedAt)}）`;
+    })
+    .join("\n");
+}
+
+export function ticketText(t: Ticket) {
+  const head = `k${t.id} ${t.title}\n状態：${t.status === "open" ? "開いている" : `閉じた（${t.closedBy === "user" ? "ユーザー" : "秘書"}・${fmt(t.closedAt)}）`}／開いた人：${t.openedBy === "user" ? "ユーザー" : "秘書"}${t.todo ? `／TODO ${t.todo}` : ""}`;
+  const who = (b: By) => (b === "user" ? "ユーザー" : "秘書");
+  // 同じ時刻なら、開き直した → 書き込み → 閉じた（書き込みで開き直す・一言を書いてから閉じる、が同じミリ秒になることがある）
+  const lines = [
+    ...(t.events ?? []).map((e) => ({ ts: e.ts, o: e.kind === "close" ? 2 : 0, s: `--- （出来事）${who(e.by)}が${e.kind === "close" ? "閉じた" : "開き直した"}（${fmt(e.ts)}）` })),
+    ...t.posts.map((p) => ({ ts: p.ts, o: 1, s: `--- ${who(p.by)}（${fmt(p.ts)}）\n${p.text}` })),
+  ].sort((a, b) => a.ts.localeCompare(b.ts) || a.o - b.o);
+  return [head, ...lines.map((l) => l.s)].join("\n\n");
+}
+
+// ---------------- 画面に渡すもの ----------------
+
+// チャット：m の番号（m12 → 12）
+const mNum = (id: string) => Number(/^m(\d+)$/.exec(id)?.[1] ?? 0);
+// そのノードに付いたメッセージ（古い順）。印はこの書き込みだけから決まる
+const taggedOf = (d: DeskState, id: string) => d.messages.filter((m) => m.todos.includes(id));
+
+// 画面の todoDetail メッセージ：ノード（カード込み。HTML の材料は無害化する）と、付いたメッセージ。
+// path（外側からの題名）と parent（中にノードがある）は、snapshot にない古いノードを開くときに要る
+export function todoDetailMsg(d: DeskState, ref: string) {
+  // 前の版の番号（oldTodo）でも引ける。返事の id は聞かれた番号のまま（node.id が今の番号）
+  const x = d.nodes.find((n) => n.id === ref) ?? d.nodes.find((n) => n.oldTodo === ref);
+  const id = x?.id ?? ref;
+  const materials = x?.card?.materials?.map((m) => (m.type === "html" ? { ...m, html: sanitizeDesc(m.html) } : m));
+  const node = x && materials ? { ...x, card: { ...x.card, materials } } : (x ?? null);
+  const M = x && modelOf(d);
+  const path = M ? M.ancestors(id).reverse().map((a: string) => M.byId.get(a).title) : [];
+  return { id: ref, node, path, parent: !!M && M.kids.get(id).length > 0, messages: taggedOf(d, id), mark: x && !x.doneAt ? markOf(taggedOf(d, id)) : null };
+}
+
+// 画面に渡すノード：開いた葉があるか、済んでから日が浅いものがある一番上の中身全部（tops）と、
+// after で指す別の木のノード（中の葉まで。状態が中の葉で決まるため）と祖先
+function shownNodes(d: DeskState): { tops: string[]; nodes: NodeSummary[] } {
+  const M = modelOf(d);
+  const cut = Date.now() - DONE_SHOW_DAYS * 86400_000;
+  const tops = [...new Set<string>(M.leaves.filter((x: Node) => keepDone(x.doneAt, cut)).map((x: Node) => M.rootOf(x).id))];
+  const shown = new Set<string>(d.nodes.filter((x) => tops.includes(M.rootOf(x).id)).map((x) => x.id));
+  const subtree = (id: string): string[] => [id, ...M.kids.get(id).flatMap((k: Node) => subtree(k.id))];
+  // 足したノードの after もたどる
+  for (const id of shown) for (const p of M.byId.get(id).after) for (const n of [...subtree(p), ...M.ancestors(p)]) shown.add(n);
+  const nodes = d.nodes.filter((x) => shown.has(x.id)).map(({ card, ...x }): NodeSummary => (card ? { ...x, hasCard: true } : x));
+  return { tops: d.nodes.filter((x) => tops.includes(x.id)).map((x) => x.id), nodes };
+}
+
+export const CHANGES_PAGE = 50;
+
+// 変化の一覧：新しい順に一定の件数。before（前の返事の最後の記録の ID）より古いものが続き。
+// 前の版の記録のうち、秘書の作業の控え（agent）と、ユーザーの発言の写し（mirror）は出さない。
+// 前の版の番号（oldTodo）の記録は、今の番号にして返す（押すと今のノードが開き、絞り込みにも入る）
+export function changesPage(all: Change[], nodes: Node[], node?: string, before?: string) {
+  const moved = new Map(nodes.flatMap((x): [string, string][] => (x.oldTodo ? [[x.oldTodo, x.id]] : [])));
+  const now = (id: string) => moved.get(id) ?? id;
+  const list = all
+    .filter((c) => !c.mirror && c.audience !== "agent" && (!node || now(c.todo) === now(node)))
+    .map((c) => ({ ...c, todo: now(c.todo) }))
+    .reverse();
+  const from = before ? list.findIndex((c) => c.id === before) + 1 : 0;
+  const items = list.slice(from, from + CHANGES_PAGE).map(({ id, ts, by, action, todo, title, summary, detail }) => ({ id, ts, by, action, todo, title, summary, detail }));
+  return { items, hasMore: from + items.length < list.length };
+}
+
+export function snapshot(d: DeskState): DeskSnapshot {
+  const { tops, nodes } = shownNodes(d);
+  const todoChat: DeskSnapshot["todoChat"] = {};
+  const mark: DeskSnapshot["mark"] = {};
+  for (const x of nodes) {
+    const ms = taggedOf(d, x.id);
+    if (ms.length) todoChat[x.id] = { count: ms.length, last: ms.at(-1)!.id };
+    if (!x.doneAt) mark[x.id] = markOf(ms);
+  }
+  // ユーザー自身の書き込みは読むものではないので数えない
+  const readN = mNum(d.chatRead);
+  const chatUnread = d.messages.filter((m) => m.by === "secretary" && !m.todos.length && mNum(m.id) > readN).length;
+  const badDue = [...new Set(nodes.filter((x) => x.due !== undefined && x.due !== null && !isDue(x.due)).map((x) => String(x.due)))];
+  const shownIds = new Set(nodes.map((x) => x.id));
+  const answers = d.answers().filter((a) => shownIds.has(a.node)).map(({ node, rev }) => ({ node, rev }));
+  return { nodes, tops, answers, todoChat, mark, badDue, chatLast: d.messages.at(-1)?.id ?? "", chatRead: d.chatRead, chatUnread, ...(d.readOnly ? { readOnly: d.readOnly } : {}) };
+}
+public/js/route.js:4:// 仕事の画面の行き先。tab は flow（全体の流れ）・list（あなたの番）・changes（変化）。focus はノードの ID
+public/js/route.js:5:const work = (tab, focus = null) => ({ view: "flow", tab, focus });
+public/js/route.js:21:    case "flow":
+public/js/route.js:24:      return work("flow", b ? workFocus(b) : null); // s03 は s3（リンクと同じく数で比べる）
+public/js/route.js:36:      return work("flow");
+public/js/route.js:39:const WORK_HASH = { flow: "#/flow", list: "#/yours", changes: "#/changes" };
+public/js/route.js:41:  ({ talk: "#/chat", flow: r.view === "flow" ? `${WORK_HASH[r.tab]}${r.focus ? `/${encodeURIComponent(r.focus)}` : ""}` : "", agents: "#/agents", chat: `#/agents/${encodeURIComponent(r.name)}`, retired: `#/retired/${encodeURIComponent(r.name)}`, settings: "#/settings" })[r.view];
+public/style.css:902:.fl-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+public/style.css:903:.fl-tabs { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--side); }
+public/style.css:904:.fl-tab { border: 0; background: none; color: var(--text-2); border-radius: 999px; padding: 3px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+public/style.css:905:.fl-tab.on { background: var(--surface); color: var(--accent); font-weight: 650; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+public/style.css:906:.fl-filter { position: relative; }
+public/style.css:907:.fl-filter summary { list-style: none; }
+public/style.css:908:.fl-filter summary::after { content: " ▾"; }
+public/style.css:909:.fl-filter > div { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; white-space: nowrap; font-size: 13px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+public/style.css:910:.fl-filter label { display: flex; align-items: center; gap: 8px; }
+public/style.css:911:.fl-jump { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; font-size: 12.5px; color: var(--muted); }
+public/style.css:912:.fl-kind-sel { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; background: var(--surface); color: var(--text); }
+public/style.css:913:.fl-pos { min-width: 3.2em; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
+public/style.css:914:.fl-list { flex: 1; min-width: 0; overflow-y: auto; padding: 12px 20px 32px; }
+public/style.css:915:.fl-list > * { max-width: 760px; }
+public/style.css:916:.fl-sum { margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
+public/style.css:917:.fl-list[hidden], .fl-scroll[hidden], .fl-side[hidden] { display: none; }
+public/style.css:918:.fl-gap { flex: 1; }
+public/style.css:919:.fl-zoom { display: inline-flex; gap: 2px; }
+public/style.css:920:.fl-main { flex: 1; min-height: 0; display: flex; }
+public/style.css:921:.fl-scroll { flex: 1; min-width: 0; overflow: auto; padding: 8px 20px 32px; }
+public/style.css:922:.fl-sizer { position: relative; }
+public/style.css:923:.fl-canvas { position: relative; transform-origin: 0 0; }
+public/style.css:924:.fl-svg { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: visible; }
+public/style.css:925:.fl-edge { fill: none; stroke: #9b9ba6; stroke-width: 1.5; }
+public/style.css:926:.fl-edge.past { stroke: #d0d0d6; }
+public/style.css:927:.fl-edge.dim { stroke: #dedee3; }
+public/style.css:928:.fl-edge.lit { stroke: var(--accent); stroke-width: 2.4; }
+public/style.css:929:.fl-svg marker path { fill: #9b9ba6; }
+public/style.css:930:.fl-svg marker.past path { fill: #d0d0d6; }
+public/style.css:931:.fl-svg marker.dim path { fill: #dedee3; }
+public/style.css:932:.fl-svg marker.lit path { fill: var(--accent); }
+public/style.css:933:.fl-count rect { fill: var(--surface); stroke: #9b9ba6; }
+public/style.css:934:.fl-count text { font-size: 10.5px; text-anchor: middle; fill: var(--text-2); }
+public/style.css:935:.fl-count.dim { opacity: .3; }
+public/style.css:936:.fl-count.lit rect { stroke: var(--accent); }
+public/style.css:937:.fl-box { position: absolute; z-index: 2; box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0,0,0,.06); cursor: pointer; overflow: hidden; transition: left .22s, top .22s, width .22s, height .22s, opacity .15s; }
+public/style.css:938:.fl-box:hover { border-color: #b9b9c4; }
+public/style.css:939:.fl-box.s-you.is-leaf, .fl-box.s-you.is-group:not(.is-open) { border: 1.5px solid var(--accent); background: var(--accent-soft); }
+public/style.css:940:.fl-box.s-ai.is-leaf { border-color: #8cc9c1; }
+public/style.css:941:.fl-box.s-wait.is-leaf { border-color: #e3c28b; background: var(--warn-soft); }
+public/style.css:942:.fl-box.s-later.is-leaf, .fl-box.s-later.is-group:not(.is-open) { border-style: dashed; border-color: #c9c9d1; box-shadow: none; }
+public/style.css:943:.fl-box.s-done { background: var(--side); box-shadow: none; color: var(--muted); }
+public/style.css:944:.fl-box.is-open { z-index: 0; padding: 0; background: rgba(120, 120, 140, .045); border: 1px solid #d6d6dd; box-shadow: none; cursor: default; }
+public/style.css:945:.fl-box.sel { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+public/style.css:946:.fl-box.dim { opacity: .32; }
+public/style.css:947:.fl-box.is-open.dim { opacity: .6; }
+public/style.css:948:.fl-r1, .fl-r4 { display: flex; align-items: center; gap: 6px; min-height: 20px; white-space: nowrap; }
+public/style.css:949:.fl-r4 { margin-top: auto; font-size: 12px; color: var(--text-2); }
+public/style.css:950:.fl-r4 .tag { flex: none; }
+public/style.css:951:.fl-r4 .tag.pri { width: 22px; height: 22px; }
+public/style.css:952:.fl-r1 .due { margin-left: auto; font-size: 11.5px; white-space: nowrap; }
+public/style.css:953:.fl-kind { font-size: 11px; font-weight: 700; color: var(--text-2); }
+public/style.css:954:.s-you .fl-kind, .fl-q .fl-kind { color: var(--accent); }
+public/style.css:955:.s-ai .fl-kind { color: var(--fl-ai); }
+public/style.css:956:.s-wait .fl-kind { color: var(--warn); }
+public/style.css:957:.s-done .fl-kind, .s-later .fl-kind { color: var(--muted); }
+public/style.css:958:.fl-title { font-size: 13.5px; font-weight: 650; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+public/style.css:959:.fl-note { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+public/style.css:960:.s-done .fl-note, .s-later .fl-note { color: var(--muted); }
+public/style.css:961:.fl-who { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+public/index.html:5:  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+// 「仕事」画面を実データにつなぐ（#568）。画面に渡る値（snapshot・変化の一覧）と、画面の操作が秘書に届く文、
+// 行き先の読み替え、判断材料の描画を、呼ぶ側と同じ入口で確かめる
+import "./preload.ts";
+import { appendFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { beforeAll, describe, expect, test } from "bun:test";
+import { desk } from "../lib/app/desk-instance.ts";
+import { ROOT } from "../lib/app/paths.ts";
+import { userActions } from "../lib/app/user-actions.ts";
+import { snapshot } from "../lib/core/desk-view.ts";
+import { deskDirOf } from "../lib/core/desk-place.ts";
+import { onClientMessage } from "../lib/web/ws.ts";
+// @ts-ignore 画面の JS には型がない
+import { model } from "../public/js/flow-logic.js";
+// @ts-ignore
+import { canonical, parse } from "../public/js/route.js";
+// @ts-ignore
+import { materialsHtml, sync } from "../public/js/views/flow-card.js";
+import { AT, CARD, node, QUOTE, setup, WHY } from "./node-helpers.ts";
+
+beforeAll(() => void mkdirSync(deskDirOf(ROOT), { recursive: true }));
+
+// 画面は snapshot の nodes と answers だけから状態を計算する
+const screenStates = (s: any) => {
+  const M = model(s.nodes, s.answers);
+  return (id: string) => M.state(M.byId.get(id));
+};
+
+describe("画面に渡すノードと回答", () => {
+  test("回答した問いは、画面でも「回答済み」になる（あなたの番のままにしない）", () => {
+    const d = setup({ nodes: [node("t1", QUOTE), node("n1", { in: "t1", kind: "decide", card: CARD }), node("n2", { in: "t1", kind: "decide", card: CARD })] });
+    d.desk.chatPost("user", { text: "25日で", answer: { node: "n1", rev: 1, values: { choice: "a" } } });
+    const state = screenStates(snapshot(d.desk));
+    expect(state("n1")).toBe("answered");
+    expect(state("n2")).toBe("you");
+  });
+
+  test("after が、ずっと前に全部済んだ別の木の親を指していても、画面の状態はサーバーと同じ", () => {
+    const old = "2020-01-01T00:00:00.000Z";
+    const d = setup({
+      nodes: [
+        node("t1", QUOTE),
+        node("n1", { in: "t1", kind: "hand", after: ["t2"] }),
+        node("t2", QUOTE),
+        node("n2", { in: "t2", kind: "hand", doneAt: old }),
+      ],
+    });
+    expect(screenStates(snapshot(d.desk))("n1")).toBe("you");
+  });
+});
+
+describe("前の版の番号（oldTodo）", () => {
+  const old = { id: "c1", ts: AT, by: "user", action: "add", todo: "t190", title: "移した作業", summary: "足した", detail: "" };
+  const moved = () => {
+    const d = setup({ nodes: [node("s3", { kind: "ai", oldTodo: "t190" })] });
+    appendFileSync(join(d.dir, "changes.jsonl"), `${JSON.stringify(old)}\n`);
+    d.desk.edit("secretary", { ops: [{ op: "set", id: "s3", priority: 70 }] as never, summary: WHY.summary, detail: WHY.detail });
+    return d.desk;
+  };
+
+  test("古い番号で詳細を取ると、今のノードが返る", () => {
+    const r = moved().todoDetailMsg("t190");
+    expect(r.id).toBe("t190");
+    expect(r.node?.id).toBe("s3");
+  });
+
+  test("ノードで絞った変化に、古い番号の頃の記録が今の番号で入る", () => {
+    const desk = moved();
+    for (const asked of ["s3", "t190"]) expect(desk.changesPage(asked).items.map((c) => [c.todo, c.action])).toEqual([["s3", "update"], ["s3", "add"]]);
+  });
+});
+
+// ---------------- 変化の一覧（タブを開いたときに WS で取る） ----------------
+
+const go = (m: unknown): any[] => {
+  const sent: any[] = [];
+  onClientMessage({ send: (s: string) => void sent.push(JSON.parse(s)) } as any, JSON.stringify(m), (t) => ["true", [t]]);
+  return sent;
+};
+const changes = (o: { node?: string; before?: string } = {}) => go({ type: "changesOpen", ...o })[0];
+tools:
+review
+
+tools/review:
+audit.ts
+{
+  "name": "hisho",
+  "version": "0.14.0",
+  "description": "hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り・HTML の撮影）",
+  "author": "yuma-seno",
+  "license": "MIT",
+  "homepage": "https://github.com/yuma-seno/hisho#readme",
+  "bugs": {
+    "url": "https://github.com/yuma-seno/hisho/issues"
+  },
+  "type": "module",
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "^0.117.1",
+    "@agentclientprotocol/codex-acp": "^2.15.0",
+    "@agentclientprotocol/sdk": "^2.15.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "bun": "1.4.5",
+    "playwright-core": "1.65.1",
+    "systray2": "2.1.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+  },
+  "hisho": {
+    "tools": {
+      "github-watch": {
+        "default": true
+      },
+      "render": {
+        "default": true
+      }
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuma-seno/hisho.git"
+  }
+}
+18:# Run before checks, before deployments, and before an agent starts.
+19-environment:
+20-  # The repository's own tests come from this manifest's dependencies (zod and
+21-  # more); without this every run starts without node_modules and `bun test` or
+22-  # the mutation harness (dev/mutate) cannot load them.
+23-  setup_commands:
+24-    - bun install --frozen-lockfile
+25-  # Rebuilds of the environment one piece of work may ask for. The refusal goes
+26-  # to the agent, which carries on -- unlike the counters under `chain`.
+--
+30:# How a change is verified. Either let Atomaton run your checks, or name
+31-# `your_workflow` instead. Both is a configuration error.
+32-#
+33-# Every check's commands are read from the DEFAULT BRANCH, so a pull request cannot
+34-# add a check, rename one, or widen what one reaches, and an entry may name its own
+35-# secrets.
+36:checks:
+37-  # Each entry is its own job: it picks its own runner, they run in parallel, and a
+38-  # failure names itself. `commands` run in order, stopping at the first failure.
+39-  #
+40-  # `wave` groups them: entries in the same wave run at the same time, and a wave
+41-  # starts when the one before it has finished. Default 1, so a list that never
+42-  # mentions it is one wave and everything in it runs together. Use it when one
+43-  # check has to see what another left behind. Number the waves from 1 with no
+44-  # gaps, and no higher than 5 — the workflow has one job per wave.
+--
+54:  # at all — where most checks belong, because `bun test` should read the change.
+55-  jobs:
+56-    - name: secrets
+57-      commands:
+58-        - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
+59-    # bun test（#50 で足した）。分離実行（--isolate）にしないと、bun test 既定の
+60-    # 「全ファイル同一プロセス」のせいで engine/test/archive/ の全ファイルが
+61-    # preload 段の DATA_DIR の不一致で落ち、archive の試験がそもそも流れない
+62-    # （DATA_DIR は engine/lib/archive/lib/paths.ts:8 でモジュール読み込み時に
+acp-capture-replay.test.ts
+acp-refused.test.ts
+acp.test.ts
+agent-mcp.test.ts
+agent-pj.test.ts
+agent-skills.test.ts
+agents-logic.test.ts
+agents.test.ts
+antigravity-mcp.test.ts
+antigravity.test.ts
+app-home.test.ts
+app.test.ts
+archive
+archive-cli.test.ts
+archive-patrol.test.ts
+assets.test.ts
+audit-default-desk.test.ts
+autostart.test.ts
+band-rails.test.ts
+base.test.ts
+boot.test.ts
+capabilities.test.ts
+caps-ui.test.ts
+card-media.test.ts
+chat-search-logic.test.ts
+chat-search.test.ts
+chat-ws.test.ts
+claude-path.test.ts
+claude-startup.test.ts
+codex.test.ts
+conn-resume.test.ts
+delivery-settle.test.ts
+delivery.test.ts
+desk-chat.test.ts
+desk-migrate.test.ts
+desk-read-limit.test.ts
+desk-rules.test.ts
+desk-unread.test.ts
+desk.test.ts
+executables.test.ts
+fake-query.ts
+file-view-frame.test.ts
+fileopen.test.ts
+fileview-unread.test.ts
+fileview.test.ts
+fixtures
+flow-form.test.ts
+flow-logic.test.ts
+form.test.ts
+handoff.test.ts
+img-zoom.test.ts
+inbox.test.ts
+init.test.ts
+installer.test.ts
+launchers.test.ts
+md-copy.test.ts
+md-link.test.ts
+md-mark.test.ts
+node-answer.test.ts
+node-helpers.ts
+node-migrate.test.ts
+node-notify.test.ts
+node-report.test.ts
+node-tools.test.ts
+node-views.test.ts
+parts-patrol.test.ts
+pause.test.ts
+prefs.test.ts
+preload.ts
+priority-select.test.ts
+protocol.test.ts
+push-status.test.ts
+push-vapid.test.ts
+quote-todo.test.ts
+read-text.test.ts
+receiver.test.ts
+record-newer.test.ts
+record-unread.test.ts
+recovery.test.ts
+ref-scan.test.ts
+refresh-usage.test.ts
+release-consistency.test.ts
+release-pack.test.ts
+release-script.test.ts
+release-watch.test.ts
+release.test.ts
+remind
+runtime-rules.test.ts
+runtime-status.test.ts
+sections.test.ts
+send-cli.test.ts
+send-queue.test.ts
+service.test.ts
+session.test.ts
+setup.test.ts
+shape-guard.test.ts
+skill-adds.test.ts
+spend.test.ts
+stage.test.ts
+supervise-loop.test.ts
+talk-imgsize.test.ts
+talk-inflight.test.ts
+talk-logic.test.ts
+talk-place.test.ts
+talk-review.test.ts
+template.test.ts
+theme.test.ts
+todo-body-html.test.ts
+todo-dialog.test.ts
+tool-kits.test.ts
+tools.test.ts
+transcript-more.test.ts
+tray.test.ts
+turn-cause.test.ts
+uninstall-links.cjs
+uninstall.test.ts
+update-cmd.test.ts
+update.test.ts
+usage-runtimes.test.ts
+usage-stack.test.ts
+usage.test.ts
+version-guard.test.ts
+version-reload.test.ts
+vocab.test.ts
+watch.test.ts
+wiring.test.ts
+work-screen.test.ts
+work.test.ts
+ws-guard.test.ts
