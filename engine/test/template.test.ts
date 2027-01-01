@@ -250,13 +250,13 @@ describe("道具に依らない層の文面", () => {
   });
 
   test("外へ送るものは、承認を取ってから秘書の側が送る（ユーザーに送らせる前提の文は残っていない）", async () => {
-    const stale = /送るのはユーザー|コピーして貼れる|送る文を引用|下書きを引用|案内するだけ/;
+    const stale = /送るのはユーザー|コピーして貼れる|送る文を引用|下書きを引用|案内するだけ|入れるのはユーザー/;
     for (const rel of neutral) expect(await text(rel), rel).not.toMatch(stale);
     expect(readFileSync(new URL("../../docs/dev/design.md", import.meta.url), "utf8")).not.toMatch(stale);
     const agents = await text("base/common/AGENTS.md");
     for (const s of ["承認は、そのとき見せた文面と送り先にだけ有効で、変えたら取り直す", "秘書の側が自分から調べ、作り、つなぐ", "認証（OAuth のログイン・API キーの発行・画面へのログイン）と承認だけ"]) expect(agents, s).toContain(s);
     const secretary = await text("base/common/secretary.md");
-    for (const s of ["### 外へ送るもの", "問いのカードで送るか・直すかを聞く", "承認された文面と送り先をそのまま渡し"]) expect(secretary, s).toContain(s);
+    for (const s of ["### 外へ送るもの", "問いのカードで送るか・直すかを聞く", "承認された文面と送り先をそのまま渡し", "`reask` を同じ `node_edit` で行う"]) expect(secretary, s).toContain(s);
   });
 
   test("定義の先頭の設定（エンジンが読む欄）は残っている", async () => {
