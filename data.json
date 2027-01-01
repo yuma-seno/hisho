@@ -1,19 +1,43 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T20:40:26.242Z",
+  "generatedAt": "2027-01-01T20:41:16.440Z",
   "fullReadAt": "2027-01-01T20:05:15.858Z",
-  "runNumber": "1361",
+  "runNumber": "1359",
   "truncated": [],
   "issues": [
+    {
+      "number": 625,
+      "title": "publish_draft が business-docs の取得で「pack has 2 unresolved deltas」になり公開できない",
+      "url": "https://github.com/yuma-seno/hisho/issues/625",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T20:41:13Z",
+      "prs": []
+    },
     {
       "number": 612,
       "title": "仕事の図：プロジェクト全体の流れと自分以外の作業も描けるよう、書き換えの道具とプロンプトを見直す",
       "url": "https://github.com/yuma-seno/hisho/issues/612",
-      "state": "running",
-      "subtreeState": "running",
+      "state": "needs",
+      "subtreeState": "needs",
       "labels": [
-        "atomaton/in-progress"
+        "atomaton/waiting-for-person"
       ],
       "author": {
         "login": "yuma-seno",
@@ -36,7 +60,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T20:38:50Z",
+      "updatedAt": "2027-01-01T20:41:12Z",
       "prs": [
         {
           "number": 620,
@@ -62,30 +86,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 625,
-      "title": "publish_draft が business-docs の取得で「pack has 2 unresolved deltas」になり公開できない",
-      "url": "https://github.com/yuma-seno/hisho/issues/625",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T20:34:17Z",
-      "prs": []
     },
     {
       "number": 608,
