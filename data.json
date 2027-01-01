@@ -1,11 +1,91 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T20:32:11.766Z",
+  "generatedAt": "2027-01-01T20:34:07.171Z",
   "fullReadAt": "2027-01-01T20:05:15.858Z",
-  "runNumber": "1356",
+  "runNumber": "1338",
   "truncated": [],
   "issues": [
+    {
+      "number": 625,
+      "title": "publish_draft が business-docs の取得で「pack has 2 unresolved deltas」になり公開できない",
+      "url": "https://github.com/yuma-seno/hisho/issues/625",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T20:33:30Z",
+      "prs": []
+    },
+    {
+      "number": 608,
+      "title": "問いのカード：枠と回答欄だけ共通にし、説明の中身はノードごとに AI が順番と構成を組めるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/608",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T19:29:44Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T20:32:38Z",
+      "prs": [
+        {
+          "number": 626,
+          "title": "問いのカードを「自由な説明の HTML」と「下に固定した回答欄」にする",
+          "url": "https://github.com/yuma-seno/hisho/pull/626",
+          "state": "OPEN",
+          "turnState": "running",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-01T20:33:00Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            608
+          ]
+        }
+      ]
+    },
     {
       "number": 622,
       "title": "秘書のプロンプト：外へ送るものは、ユーザーが承認したら秘書が送る（道具も秘書が用意し、人には認証だけ頼む）",
@@ -118,39 +198,6 @@
       ]
     },
     {
-      "number": 608,
-      "title": "問いのカード：枠と回答欄だけ共通にし、説明の中身はノードごとに AI が順番と構成を組めるようにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/608",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-01T19:29:44Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T19:37:33Z",
-      "prs": []
-    },
-    {
       "number": 612,
       "title": "仕事の図：プロジェクト全体の流れと自分以外の作業も描けるよう、書き換えの道具とプロンプトを見直す",
       "url": "https://github.com/yuma-seno/hisho/issues/612",
@@ -206,28 +253,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 625,
-      "title": "publish_draft が business-docs の取得で「pack has 2 unresolved deltas」になり公開できない",
-      "url": "https://github.com/yuma-seno/hisho/issues/625",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T20:31:51Z",
-      "prs": []
     },
     {
       "number": 563,
