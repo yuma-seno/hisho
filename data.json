@@ -1,19 +1,105 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T06:21:08.442Z",
+  "generatedAt": "2027-01-01T06:21:22.000Z",
   "fullReadAt": "2027-01-01T06:07:03.520Z",
   "truncated": [],
   "issues": [
     {
+      "number": 583,
+      "title": "仕事タブ：「あなたの番」一覧に優先度・重さを出し、「変化」を右上の履歴アイコンと読みやすい履歴一覧に直す",
+      "url": "https://github.com/yuma-seno/hisho/issues/583",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T06:20:55Z",
+      "prs": []
+    },
+    {
+      "number": 582,
+      "title": "仕事タブ「全体の流れ」：完了済みフローの非表示トグルとピンチ／Ctrl+スクロールズームを足す",
+      "url": "https://github.com/yuma-seno/hisho/issues/582",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T06:20:54Z",
+      "prs": []
+    },
+    {
+      "number": 563,
+      "title": "agent-harness のアイデアを、#543 の仕事の図に足す（判断の問いの型・報告の形・済み方・待ち・要約のあと）",
+      "url": "https://github.com/yuma-seno/hisho/issues/563",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-31T07:48:10Z",
+      "prs": []
+    },
+    {
+      "number": 562,
+      "title": "秘書の固定の指示（約 5 万トークン）を減らして、要約の回数を減らす",
+      "url": "https://github.com/yuma-seno/hisho/issues/562",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-31T07:32:47Z",
+      "prs": []
+    },
+    {
       "number": 543,
       "title": "メンタルモデルを見直したい",
       "url": "https://github.com/yuma-seno/hisho/issues/543",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [],
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
@@ -384,7 +470,7 @@
         "done": 7,
         "total": 7
       },
-      "updatedAt": "2027-01-01T01:49:57Z",
+      "updatedAt": "2027-01-01T06:21:18Z",
       "prs": [
         {
           "number": 580,
@@ -411,50 +497,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 563,
-      "title": "agent-harness のアイデアを、#543 の仕事の図に足す（判断の問いの型・報告の形・済み方・待ち・要約のあと）",
-      "url": "https://github.com/yuma-seno/hisho/issues/563",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-31T07:48:10Z",
-      "prs": []
-    },
-    {
-      "number": 562,
-      "title": "秘書の固定の指示（約 5 万トークン）を減らして、要約の回数を減らす",
-      "url": "https://github.com/yuma-seno/hisho/issues/562",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-31T07:32:47Z",
-      "prs": []
     },
     {
       "number": 579,
