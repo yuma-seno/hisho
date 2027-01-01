@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T14:43:25.280Z",
+  "generatedAt": "2027-01-01T14:43:49.339Z",
   "fullReadAt": "2027-01-01T14:04:51.093Z",
-  "runNumber": "1315",
+  "runNumber": "1316",
   "truncated": [],
   "issues": [
     {
@@ -72,9 +72,9 @@
           "state": "OPEN",
           "turnState": "open",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "FAILURE",
           "labels": [],
-          "updatedAt": "2027-01-01T14:39:52Z",
+          "updatedAt": "2027-01-01T14:43:35Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -360,6 +360,33 @@
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
       },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T14:43:49Z",
+      "prs": []
+    },
+    {
+      "number": 612,
+      "title": "仕事の図：プロジェクト全体の流れと自分以外の作業も描けるよう、書き換えの道具とプロンプトを見直す",
+      "url": "https://github.com/yuma-seno/hisho/issues/612",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
       "commenters": [],
       "lastHumanComment": null,
       "parent": null,
@@ -368,7 +395,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T14:41:28Z",
+      "updatedAt": "2027-01-01T14:43:32Z",
       "prs": []
     },
     {
