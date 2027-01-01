@@ -1,11 +1,40 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T14:29:14.089Z",
+  "generatedAt": "2027-01-01T14:30:04.043Z",
   "fullReadAt": "2027-01-01T14:04:51.093Z",
-  "runNumber": "113",
+  "runNumber": "114",
   "truncated": [],
   "issues": [
+    {
+      "number": 608,
+      "title": "問いのカード：枠と回答欄だけ共通にし、説明の中身はノードごとに AI が順番と構成を組めるようにする",
+      "url": "https://github.com/yuma-seno/hisho/issues/608",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T14:30:01Z",
+      "prs": []
+    },
     {
       "number": 606,
       "title": "問いのカードに回答したらノードを人待ちから AI 作業中に移し、エージェントへの回答通知にもその旨を含める",
@@ -33,7 +62,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T14:28:37Z",
+      "updatedAt": "2027-01-01T14:29:21Z",
       "prs": []
     },
     {
@@ -271,28 +300,6 @@
         "total": 2
       },
       "updatedAt": "2027-01-01T13:39:38Z",
-      "prs": []
-    },
-    {
-      "number": 608,
-      "title": "問いのカード：枠と回答欄だけ共通にし、説明の中身はノードごとに AI が順番と構成を組めるようにする",
-      "url": "https://github.com/yuma-seno/hisho/issues/608",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T14:27:45Z",
       "prs": []
     },
     {
