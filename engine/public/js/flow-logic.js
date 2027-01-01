@@ -64,6 +64,16 @@ export function model(nodes, answers = []) {
   const before = (id) => chain(byId.get(id), prev);
   const after = (id) => chain(byId.get(id), next);
 
+  // 図で隠してよい済んだ流れ：自分が済みで、after の鎖を前にたどっても後ろにたどっても未完了に届かない葉と、中がそういう葉だけの親。
+  // peek（見に行ったノード）が隠れるときは、隠れる一番外の祖先ごと残す。中を選び直しても兄弟が消えないように
+  const settled = (peek) => {
+    const quiet = new Set(leaves.filter((l) => l.doneAt && [...chain(l, prev), ...chain(l, next)].every(isDone)).map((l) => l.id));
+    const gone = new Set(nodes.filter((x) => leavesOf(x).every((l) => quiet.has(l.id))).map((x) => x.id));
+    const seen = byId.has(peek) && [...up(byId.get(peek)).reverse(), byId.get(peek)].find((x) => gone.has(x.id));
+    if (seen) for (const x of subtree(seen)) gone.delete(x.id);
+    return gone;
+  };
+
   // そのノードの外と直接つながるノード（書かれたとおりの相手。親を指していれば親）
   const directBefore = (x) => {
     const mine = new Set(subtree(x).map((n) => n.id));
@@ -77,12 +87,13 @@ export function model(nodes, answers = []) {
 
   // 見えている箱＝閉じた親があれば、いちばん外の閉じた親。無ければ自分
   const shownAs = (id, open) => ancestors(id).reverse().find((a) => !open.has(a)) ?? id;
-  // 見えている矢印（同じ箱どうしは束ねて本数を持つ）
-  const edges = (top, open) => {
+  // 見えている矢印（同じ箱どうしは束ねて本数を持つ）。gone は図に出さないノード
+  const edges = (top, open, gone = new Set()) => {
     const map = new Map();
     for (const x of nodes) {
       if (rootOf(x).id !== top) continue;
       for (const a of x.after) {
+        if (gone.has(a) || gone.has(x.id)) continue;
         const [s, t] = [shownAs(a, open), shownAs(x.id, open)];
         if (s === t) continue;
         const k = `${s}>${t}`;
@@ -93,7 +104,7 @@ export function model(nodes, answers = []) {
     }
     return [...map.values()];
   };
-  return { byId, kids, leaves, state, screen, isDone, sum, before, after, directBefore, directAfter, ancestors, shownAs, edges, rootOf, leavesOf };
+  return { byId, kids, leaves, state, screen, isDone, sum, before, after, settled, directBefore, directAfter, ancestors, shownAs, edges, rootOf, leavesOf };
 }
 
 // ---------------- 図とカードの検査 ----------------

@@ -325,3 +325,39 @@ describe("通知の差分", () => {
     expect(change(mine, { card: card({ fields, ask: "別の問い" }) }, { answers, reword: ["x"] })).toEqual({ notify: [], askRev: 1 });
   });
 });
+
+describe("済んだ流れ（図で隠すもの）", () => {
+  const done = (id: string, o: Record<string, any> = {}) => leaf(id, { doneAt: AT, ...o });
+  const settled = (nodes: any[], peek?: string) => [...L.model(nodes).settled(peek)].sort();
+
+  const rows: [string, any[], string[]][] = [
+    ["前後のない済みは隠し、未完了は残す", [done("a"), leaf("u")], ["a"]],
+    ["前後がすべて済みなら、鎖ごと隠す", [done("a"), done("b", { after: ["a"] })], ["a", "b"]],
+    ["未完了より前の済みは、何段前でも残す", [done("a"), done("b", { after: ["a"] }), leaf("u", { after: ["b"] })], []],
+    ["未完了より後ろの済みは、何段後ろでも残す", [leaf("u"), done("a", { after: ["u"] }), done("b", { after: ["a"] })], []],
+    ["未完了につながる鎖から分かれた済みの枝は隠す", [done("a"), done("d", { after: ["a"] }), leaf("u", { after: ["a"] })], ["d"]],
+    ["すべて済みのまとまりは、中ごと隠す", [N("p"), done("x", { in: "p" }), done("y", { in: "p" })], ["p", "x", "y"]],
+    ["未完了のある親の下でも、つながりのない済みの子は隠す", [N("p"), done("x", { in: "p" }), leaf("u", { in: "p" })], ["x"]],
+    ["まとまりに付いた after の先は、未完了の前なので残す", [done("a"), N("g", { after: ["a"] }), leaf("u", { in: "g" })], []],
+    ["まとまりを after で指す未完了があれば、中の済みも残す", [N("g"), done("x", { in: "g" }), done("y", { in: "g" }), leaf("u", { after: ["g"] })], []],
+    ["別の木を指す after も数える", [N("p"), done("a", { in: "p" }), N("q"), leaf("u", { in: "q", after: ["a"] })], []],
+  ];
+  for (const [name, nodes, ids] of rows) test(name, () => expect(settled(nodes)).toEqual(ids));
+
+  // 隠れたノードへ飛ぶときは、そのノードを指して呼ぶ
+  const nodes = [N("p"), N("g", { in: "p" }), done("x", { in: "g" }), done("y", { in: "g" }), done("z", { in: "p" }), leaf("u", { in: "p" }), done("other")];
+  test("見に行った済みのノードは、隠れていた一番外のまとまりごと出す", () => {
+    expect(settled(nodes)).toEqual(["g", "other", "x", "y", "z"]);
+    expect(settled(nodes, "x")).toEqual(["other", "z"]);
+  });
+  test("隠れていないノードや、ないノードを指しても変わらない", () => {
+    for (const peek of ["u", "p", "nonode"]) expect(settled(nodes, peek)).toEqual(settled(nodes));
+  });
+
+  test("隠したノードとの矢印は、閉じた親に束ねた分も出さない", () => {
+    const M = L.model([N("p"), done("a", { in: "p" }), N("g", { in: "p" }), done("d", { in: "g", after: ["a"] }), leaf("v", { in: "g" }), leaf("u", { in: "p", after: ["a"] })]);
+    const ids = (gone?: Set<string>) => M.edges("p", new Set(["p"]), gone).map((e: { id: string }) => e.id);
+    expect(ids()).toEqual(["a>g", "a>u"]);
+    expect(ids(M.settled())).toEqual(["a>u"]);
+  });
+});
