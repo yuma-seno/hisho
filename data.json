@@ -1,9 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T11:35:22.663Z",
+  "generatedAt": "2027-01-01T11:35:53.209Z",
   "fullReadAt": "2027-01-01T11:04:02.421Z",
-  "runNumber": "1284",
   "truncated": [],
   "issues": [
     {
@@ -110,9 +109,7 @@
       "url": "https://github.com/yuma-seno/hisho/issues/585",
       "state": "done",
       "subtreeState": "done",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
+      "labels": [],
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
@@ -134,7 +131,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T11:35:11Z",
+      "updatedAt": "2027-01-01T11:35:33Z",
       "prs": [
         {
           "number": 588,
@@ -145,14 +142,13 @@
           "draft": false,
           "checks": "SUCCESS",
           "labels": [],
-          "updatedAt": "2027-01-01T11:33:25Z",
+          "updatedAt": "2027-01-01T11:35:39Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "reviewer",
           "issues": [
             585
           ]
