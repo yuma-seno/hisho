@@ -1,0 +1,101 @@
+diff --git a/base/common/secretary.md b/base/common/secretary.md
+index 3f3ef799a..ed885ef19 100644
+--- a/base/common/secretary.md
++++ b/base/common/secretary.md
+@@ -151,7 +151,7 @@
+ 
+ ### 回答と聞き直し
+ 
+-回答は、ユーザーのチャット 1 件として届き、ノードは「回答済み」になる。受けたら、同じターンか続きで、ノードを `done` にする（`note` に決まったこと）か、足りなければ `reask` か問いの書き換えで聞き直し、決まったことを次の作業に反映する。
++回答は、ユーザーのチャット 1 件として届き、ノードは「回答済み」になる。画面では人待ち（あなたの番）から AI作業中に変わり、届く通知にもそう書かれる。受けたら、同じターンか続きで、ノードを `done` にする（`note` に決まったこと）か、足りなければ `reask` か問いの書き換えで聞き直し、決まったことを次の作業に反映する。
+ 
+ ### 渡し方
+ 
+diff --git a/docs/dev/design.md b/docs/dev/design.md
+index ad8cf1d44..f3bf73884 100644
+--- a/docs/dev/design.md
++++ b/docs/dev/design.md
+@@ -270,7 +270,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+ | `#/todo/<ID>`・`#/tasks/<ID>` | 前の版の行き先 | 通知やブックマークに残るもので、`route.js` が同じノードに読み替える |
+ 
+ - **右の欄**（`views/flow-side.js`）：ノードの概要（問い → おすすめ → 案 → 回答欄 → 材料）と、そのノードの会話。一覧（`snapshot`）にカードはないので、開いたときに詳細を取る。回答欄の値はノードごとに持ち、机の更新では消さない。
+-- **回答**：あなたの番の葉に回答欄を出す。`decide` は問いのカードがそろってから。`check`・`hand`・`teach` は、カードがなくても種類ごとの欄を出す（`public/js/flow-form.js`）。送ると `answer.ts` の `readAnswer` が、どのノードの・どの版（`rev`）の問いへの回答かを確かめる。
++- **回答**：あなたの番の葉に回答欄を出す。`decide` は問いのカードがそろってから。`check`・`hand`・`teach` は、カードがなくても種類ごとの欄を出す（`public/js/flow-form.js`）。送ると `answer.ts` の `readAnswer` が、どのノードの・どの版（`rev`）の問いへの回答かを確かめる。回答があると、その葉の状態は「回答済み」（`answered`）になり、画面では AI作業中になる。秘書に届く通知にも、人待ちから AI 作業中に変えたことを書く（`chat-notice.ts`）。
+ - **計算**：状態（今どの番か・進み具合）は、`flow-logic.js` の `model` が `snapshot` の `nodes` と `answers` から毎回出す。サーバーは状態を保存しない。
+ - **通知**：鳴らすのは、秘書がチャットに書いたときと、ノードが新しくユーザーの番になったとき・番の間に回答欄、問いや案の文、期限が変わったとき（「あなたの番」。机の保存 1 回で 1 通）。どちらも業務外は `urgent` のものだけ。
+ - **業務中・業務外**：スマホは見出しの右端の札（印だけ：業務中は太陽、業務外は月。title・aria-label は「業務中・通知オン（押すとオフ）」など）、PC は左の列の下の行（印＋文字＋スイッチ）で切り替える。押すとその場で変わり、「通知をオンにしました」と出す。サーバーの一覧が 5 秒以内に同じ状態にならなければ元に戻して知らせる。
+diff --git a/engine/lib/core/chat-notice.ts b/engine/lib/core/chat-notice.ts
+index 961f0f575..6f6965ef2 100644
+--- a/engine/lib/core/chat-notice.ts
++++ b/engine/lib/core/chat-notice.ts
+@@ -5,6 +5,7 @@
+ //   Quote: m111                        引用したときだけ
+ //   To-dos: t12                        付け先があるときだけ（TODO の詳細の欄から送った TODO を含む）
+ //   t12: 題名（印：実施中・期限 11/26）  本文に出てくる t・s の番号を 1 行ずつ（あるときだけ）
++//   このノードを人待ち（あなたの番）から AI 作業中に変えた   問いのカードなど、回答欄からの回答のときだけ
+ //   Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.
+ import type { Desk } from "./desk.ts";
+ import { scanRefs } from "../../public/js/ref-scan.js";
+@@ -41,6 +42,7 @@ export function chatNotice(desk: NoticeDesk, msg: Message) {
+     ...(msg.replyTo ? [`Quote: ${msg.replyTo}`] : []),
+     ...(to.length ? [`To-dos: ${to.join(", ")}`] : []),
+     ...todoRefs(desk, msg.text),
++    ...(msg.answer ? ["このノードを人待ち（あなたの番）から AI 作業中に変えた"] : []),
+     "Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.",
+   ].join("\n");
+ }
+diff --git a/engine/test/node-answer.test.ts b/engine/test/node-answer.test.ts
+index fd886cdfa..82b53cdb4 100644
+--- a/engine/test/node-answer.test.ts
++++ b/engine/test/node-answer.test.ts
+@@ -8,6 +8,7 @@ import { ROOT } from "../lib/app/paths.ts";
+ import { deskDirOf } from "../lib/core/desk-place.ts";
+ import { userActions } from "../lib/app/user-actions.ts";
+ import { onClientMessage } from "../lib/web/ws.ts";
++import { model } from "../public/js/flow-logic.js";
+ import { CARD, node, QUOTE, setup, WHY } from "./node-helpers.ts";
+ 
+ // 机は全部の試験で 1 つ。分離しない bun test では、ほかの試験が秘書のフォルダを消したあとに来ることがある
+@@ -46,6 +47,18 @@ describe("回答の受付", () => {
+     expect(desk.get(id)).toEqual(before!);
+   });
+ 
++  test("回答すると、仕事の画面でそのノードはあなたの番から AI作業中になる", () => {
++    const id = add();
++    const screen = () => {
++      const { nodes, answers } = desk.snapshot();
++      const M = model(nodes, answers);
++      return M.screen(M.byId.get(id)!);
++    };
++    expect(screen()).toBe("you");
++    send(id, { choice: "a" });
++    expect(screen()).toBe("ai");
++  });
++
+   test("使えない欄・知らない欄・選択肢にない値は捨てる", () => {
+     const id = add({ kind: "check", card: undefined });
+     const ack = send(id, { result: "ok", fix: "条件が合わないので使えない欄", other: "知らない欄", note: "" });
+@@ -130,6 +143,23 @@ describe("秘書に届く回答", () => {
+     const text = s.desk.getMessage(s.answer("n1", { choice: "other", "choice.other": "20日にする", days: ["mon", "tue"], ok: true }).id)!.text;
+     for (const part of ["どれでもない", "20日にする", "出られる日", "月曜、火曜", "先方に伝えてよい"]) expect(text).toContain(part);
+   });
++
++  const MOVED = "このノードを人待ち（あなたの番）から AI 作業中に変えた";
++
++  test("回答の通知には、人待ちから AI 作業中に変えたことが書かれ、チャットに残る本文には書かれない", () => {
++    const s = withDelivery([human("n1")]);
++    const r = s.answer("n1", { choice: "a" });
++    r.deliver();
++    expect(s.delivered[0]!.text).toContain(MOVED);
++    expect(s.desk.getMessage(r.id)!.text).not.toContain(MOVED);
++  });
++
++  test("回答でないメッセージの通知には、書かれない", () => {
++    const s = withDelivery([human("n1")]);
++    const act = userActions({ desk: s.desk, secretary: "secretary", hasAgent: () => true, labelOf: (x) => x, deliverAsUser: (to, text, chat) => void s.delivered.push({ to, text, chat }), attach: (text) => String(text), notify: () => {} });
++    act.chatSend({ nonce: nonce(), text: "状況を教えて", todo: "n1" }).deliver();
++    expect(s.delivered[0]!.text).not.toContain(MOVED);
++  });
+ });
+ 
+ describe("会話の付け先", () => {
