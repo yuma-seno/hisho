@@ -1,11 +1,66 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T11:31:10.089Z",
+  "generatedAt": "2027-01-01T11:33:37.182Z",
   "fullReadAt": "2027-01-01T11:04:02.421Z",
-  "runNumber": "1282",
+  "runNumber": "1283",
   "truncated": [],
   "issues": [
+    {
+      "number": 585,
+      "title": "スマホ画面：仕事タブの詳細表示が狭くて操作しづらいのを改善する",
+      "url": "https://github.com/yuma-seno/hisho/issues/585",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T10:44:35Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T11:33:34Z",
+      "prs": [
+        {
+          "number": 588,
+          "title": "スマホ幅の仕事タブで、ノードの詳細を下から開くシートにする（#585）",
+          "url": "https://github.com/yuma-seno/hisho/pull/588",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2027-01-01T11:33:25Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            585
+          ]
+        }
+      ]
+    },
     {
       "number": 591,
       "title": "秘書のプロンプト：チャットは質問応答と議論だけに絞り、細かい確認・選択もノードの問いのカードで出すように直す",
@@ -56,63 +111,6 @@
           "agent": "atomaton",
           "issues": [
             591
-          ]
-        }
-      ]
-    },
-    {
-      "number": 585,
-      "title": "スマホ画面：仕事タブの詳細表示が狭くて操作しづらいのを改善する",
-      "url": "https://github.com/yuma-seno/hisho/issues/585",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-01T10:44:35Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T10:51:53Z",
-      "prs": [
-        {
-          "number": 588,
-          "title": "スマホ幅の仕事タブで、ノードの詳細を下から開くシートにする（#585）",
-          "url": "https://github.com/yuma-seno/hisho/pull/588",
-          "state": "OPEN",
-          "turnState": "running",
-          "draft": false,
-          "checks": "PENDING",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-01T11:27:50Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            585
           ]
         }
       ]
