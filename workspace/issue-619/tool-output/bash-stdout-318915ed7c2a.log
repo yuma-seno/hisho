@@ -1,0 +1,101 @@
+engine/test/tools.test.ts:382:    expect(chatNotice(desk, plain)).toBe("ただの話\n\nID:m1\nYour normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the 
+engine/test/tools.test.ts:386:    const REPLY = "Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one l
+engine/test/session.test.ts:1237:    expect(E.wrap("田中", "tanaka", "hi")).toBe(`<workspace-message from="田中" agent="tanaka">\nhi\n\n${E.PEER_NOTE}\n</workspace-message>`);
+engine/test/session.test.ts:1285:    expect(E.wrap("A", "a", "x")).toContain(E.PEER_NOTE);
+engine/test/session.test.ts:1286:    expect(E.serverNote("n")).not.toContain(E.PEER_NOTE);
+docs/dev/design.md:210:- 秘書へ届く形（`core/chat-notice.ts`）：本文、空行、`ID:m156`、あるときだけ `Quote: m111`・`To-dos: n12`、最後に「通常のレスポンスはユーザーに届かない」旨と、`chat_post` で返すこと、メモ係（`memory-keeper`）へ送ること。カードの回答では、`chat_post` で返すことの代わりに、チャットで返事をしないことを書く。
+engine/lib/app/session.ts:70:  else lines.push('- あなたは秘書ではない。自分の memory/ には書いてよい。shared/memory/ はメモ係だけが書く。ユーザーに伝えたいこと・聞きたいこと（通常のレスポンスはユーザーにも他のエージェントにも届かない。send は MCP ツールで、`hisho send` CLI は使わない）は、report で秘書に送る（秘書宛ては send ではなく report）。人・場・ユーザーの直しは 1 行にして、send でメモ係に送るか report で秘書に送る。');
+engine/lib/core/chat-notice.ts:9://   Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; i
+engine/lib/core/chat-notice.ts:37:const REPLY = "Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. ";
+engine/lib/core/chat-notice.ts:38:const ANSWERED = "Your normal response will not reach the user. This is a card answer: Do not reply in chat (no acknowledgement); act on it by updating the node and adding or starting the next one. Use `chat_post` only when you need to ask or discuss something furth
+engine/lib/core/transcript.ts:6:import { PEER_NOTE_RE, unescapeBody } from "./envelope.ts";
+engine/lib/core/transcript.ts:118:    const body = unescapeBody(w[2].replace(PEER_NOTE_RE, ""));
+engine/lib/core/envelope.ts:31:export const PEER_NOTE_RE = /\n\n（この通常のレスポンスは相手に届きません。[^\n]*）$/; // 画面で外す。前の版の文言で記録された会話も外れるように、頭だけで見る
+engine/lib/core/envelope.ts:32:export const PEER_NOTE = '（この通常のレスポンスは相手に届きません。返事が必要なら send ツール（to: "<agent>"）で送ってください。秘書宛ての返事は send ではなく report ツールです。send は MCP ツールで、`hisho send` CLI は使いません。）';
+engine/lib/core/envelope.ts:33:export const wrap = (from: string, agent: string, body: string) => `<workspace-message from="${attr(from)}" agent="${attr(agent)}">\n${escapeBody(body)}${agent ? `\n\n${PEER_NOTE}` : ""}\n</workspace-message>`;
+engine/lib/core/tools.ts:22:  "ワークスペースのほかの常設エージェントとやりとりする道具。send は相手を待たずにすぐ戻る（相手の返事は、あとで <workspace-message> として届く）。会話への通常のレスポンスは他のエージェントに届かず意味がないので、伝えるときは必ず道具を使う。秘書以外には send（send は MCP ツールで、`hisho send` CLI は使わない）。単発のサブエージェントは各自の実行体自身の機能を使う。出来事を待つのは watch_add（会話とは別のプロセスで動き、すぐ戻る。終わるか時間切れになると 1 回だけ届く
+engine/lib/core/tools.ts:49:      'ほかのエージェントに伝える。to はエージェント名（agents/ のフォルダ名。秘書宛てはこれではなく report）。相手の会話が閉じていても、開き直して届ける。返事への返事は要らない。通常のレスポンス（会話への出力）は相手に届かないので、返事も必ずこの send ツールで送る。これは MCP ツールで、`hisho send` CLI は使わない。',
+engine/lib/adapters/claude-code/driver.ts:34:  "- 通常のレスポンス（会話への出力）は、ユーザーにも他のエージェントにも届かない。ほかのエージェントへは MCP ツールの send で送る（`hisho send` CLI は使わない）。",
+engine/lib/web/ws.ts:23:const actions = userActions({ desk, secretary: SECRETARY, hasAgent: (n) => agents.has(n), labelOf, deliverAsUser: (to, text, chat) => sessionFor(to).deliver(text, { user: true, chat }), attach: (text, images) => withImages(text, saveUploads(SECRETARY, images)), notify, log });
+engine/lib/web/ws.ts:36:      r.deliver();
+engine/lib/app/watch.ts:132:        self.deliver(serverNote(`${head}\n説明: ${description}\nコマンド: ${cmdShown}\n${formatTail(buf, dropped)}`), { kind: "notice" });
+engine/lib/app/user-actions.ts:13:  deliverAsUser(to: string, text: string, chat?: string): void; // ユーザー本人の言葉として届ける。chat は、チャットに書いたものの ID（m12）
+engine/lib/app/user-actions.ts:22:  const written = (m: Message) => ({ id: m.id, deliver: () => env.deliverAsUser(secretary, chatNotice(desk, m), m.id) });
+engine/lib/app/user-actions.ts:79:      env.deliverAsUser(key, text);
+engine/lib/app/inbox.ts:120:    const ok = await d.deliver(out.text).catch(() => false);
+engine/lib/app/send-queue.ts:62:    } else if (io.has(m.to)) io.deliver(m.to, wrap(OUTSIDE, "", m.body));
+engine/lib/app/session.ts:213:  for (const d of carry) s.deliver(d.text, { user: d.user, from: d.from, kind: d.kind });
+engine/lib/app/session.ts:237:export const relay = (fromLabel: string, fromAgent: string, to: string, body: string, o: DeliverOpts = {}) => sessionFor(to).deliver(wrap(fromLabel, fromAgent, body), { from: fromAgent, ...o });
+engine/lib/app/session.ts:239:export const notify = (to: string, body: string, o: DeliverOpts = {}) => sessionFor(to).deliver(serverNote(body), { kind: "notice", ...o });
+engine/lib/core/recovery.ts:117:    for (const p of b.unseen) env.deliver(b.agent, p.text, { user: p.user, from: p.from, kind: p.kind, id: p.id, covers: p.covers, chat: p.chat });
+engine/lib/core/delivery.ts:700:        if (lost.length) this.deliver(serverNote(`定義・設定が変わったので、会話を起こし直した。裏で動かしていた処理（${lost.join("・")}）は止まった。要るなら張り直す。`), { kind: "notice" });
+engine/lib/core/delivery.ts:741:    this.deliver(this.env.agents.defNotice(this.agent), { kind: "def", defHash: h });
+engine/lib/remind/patrol.ts:161:      d.deliver(SECRETARY, text).catch(() => false).then((ok) => {
+engine/lib/remind/patrol.ts:212:        d.deliver(to, text).catch(() => false).then((ok) => {
+engine/lib/boot/server.ts:164:    drain({ has: (n) => agents.has(n), deliver: (to, text) => sessionFor(to).deliver(text), tell: (m) => notify(SECRETARY, m) });
+engine/lib/boot/server.ts:257:    deliver: (agent, text, o) => sessionFor(agent).deliver(text, o),
+// 外（ほかの道具・端末のスクリプト）から来た依頼の待ち行列（data/send/）。置くのは hisho send（boot/send-cmd.ts）、届けるのはサーバーの見回り（boot/server.ts の poll が drain を呼ぶ）。
+// - 1 通 1 ファイル（{ id, to, body, at }）。名前（`<ミリ秒>-<乱数>.json`）の順が届ける順。書き込みは一時ファイル + rename（書きかけの JSON を見回りに読ませない）
+// - 読んで消してから届ける（SECRETARY_NOTICE と同じ。消す前に届けると、届けている途中で落ちたときに二重になる）。止まっている間に置かれたものは、次の起動の見回りで届く
+// - 届けるのは囲み付きの 1 通（from="外"・agent は空）。ユーザー本人の言葉ではないので、画面からの書き込み（user）としては届けない
+// - 宛先の定義がないもの・読めないファイルは、秘書に知らせて消す（リマインドの宛先のないものと同じ扱い）
+import { randomUUID } from "node:crypto";
+import { mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { wrap } from "../core/envelope.ts";
+import { SECRETARY, SEND_DIR } from "./paths.ts";
+
+const OUTSIDE = "外"; // 送り主（囲みの from）。agent は空（エージェントの言葉ではない）
+
+export type Queued = { id: string; to: string; body: string; at: string };
+
+export type SendIo = {
+  has(name: string): boolean; // 宛先の定義があるか
+  deliver(to: string, text: string): void; // 囲み付きの 1 通を届ける
+  tell(text: string): void; // 秘書への知らせ（届けられなかった）
+};
+
+const rm = (f: string) => {
+  try {
+    unlinkSync(f);
+  } catch {}
+};
+
+// 1 通を待ち行列に置く。dir は試験が一時フォルダを渡す
+export function append(to: string, body: string, dir = SEND_DIR): Queued {
+  const m: Queued = { id: randomUUID(), to, body, at: new Date().toISOString() };
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `${Date.now()}-${m.id.slice(0, 8)}.json`);
+  writeFileSync(`${file}.tmp`, JSON.stringify(m) + "\n");
+  renameSync(`${file}.tmp`, file);
+  return m;
+}
+
+// 読めたもの（to・body が文字列）だけ返す
+function read(file: string): { to: string; body: string } | null {
+  try {
+    const o = JSON.parse(readFileSync(file, "utf8"));
+    return o && typeof o.to === "string" && typeof o.body === "string" ? o : null;
+  } catch {
+    return null;
+  }
+}
+
+// 置かれたものを名前順に届ける。届け終わったもの（読めなかったもの）は消す。置き場が無ければ何もしない
+export function drain(io: SendIo, dir = SEND_DIR) {
+  let names: string[];
+  try {
+    names = readdirSync(dir).filter((n) => n.endsWith(".json")).sort();
+  } catch {
+    return; // 置き場が無い＝送られたものは無い
+  }
+  for (const name of names) {
+    const file = join(dir, name);
+    const m = read(file);
+    rm(file); // 届ける前に消す（途中で落ちても二重に届けない）
+    if (!m) {
+      if (io.has(SECRETARY)) io.tell(`外からの依頼のファイルを読めないので消した：${name}`);
+    } else if (io.has(m.to)) io.deliver(m.to, wrap(OUTSIDE, "", m.body));
+    else if (io.has(SECRETARY)) io.tell(`外からの依頼を届けられなかった（宛先のエージェントがいない）：${m.to}\n${m.body}`);
+  }
+}

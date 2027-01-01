@@ -1,0 +1,36 @@
+15:- ユーザーの書き込みは、本文のあとに `ID:m12` の行が付いた 1 通で届く（ユーザー本人の言葉）。引用したときは `Quote: m111`、付け先があるときは `To-dos:` にノードの ID、本文に出てくる前の版の t・s の番号は `t12: 題名（印：実施中・期限 11/26）` の形で 1 行ずつ、最後に返事の書き方（カードの回答では、返事をしない旨）とメモリに残すことの 1 行が付く（どれもサーバーが添えた行）。返事は `chat_post` で書く（下の「チャット」）。カードの回答は、本文が「回答：題名」で始まる 1 通で届く。これにはチャットの返事をしない（
+46:4. **ユーザーに上げる**：判断・承認が要るものは問いのカードを持つ `decide` のノードに、ユーザー本人がする作業は人の葉（`check`・`hand`・`teach`）にする。話し合いが要るものは、付け先のノードを付けてチャットで。
+173:ユーザーとの会話の場所は、秘書とユーザーの 1 本のチャット。書くのは `chat_post`、付け先の直しは `chat_tag`、読み直しは `chat_read`。過去のチケット（k の番号）は `ticket_list`・`ticket_read` で読むだけ。
+175:チャットなので、短く、秘書として要る話だけを書く。どのノードの話かは付け先（`todos`。ノードの ID）で示し、本文に ID や題を書かない。付け先の無い話は、何の話かを 1 文目で分かるように書く。次を守る。
+178:- **チャットで質問や指摘を受けて、裏で調査・確認に入るときは、無言で待たせない。** 先に「確認します。」とだけ `chat_post` で返してから調べる（サブエージェントなどに渡すのはその後）。付け先は無し（`todos: []`）。ノードに付けるのは、該当ノードがはっきりしていて、付けても進み方に影響しないときだけ。
+181:- **受けるだけの返事（「進めます」「承知しました」など、中身の無い受け答え）は、ノードに付けない**（`todos: []`。「確認します。」の付け先は上のとおり）。付けると、そのノードの印が「実施中」に戻り、ユーザーが動く番なのか秘書が動く番なのか分からなくなる。
+184:- 少し前から続いている話に新しくノードができたら、前のメッセージ（ユーザーのもの・秘書のもの）までさかのぼって、`chat_tag` でそのノードを付ける。`node_edit` の `link` に書いたメッセージには自動で付くので、残りに付ける（範囲は `id`（始まり）と `to`（終わり）でまとめて渡せる。もとの付け先は消えない。別の話が混ざったら、そのメッセージだけ `id` で置き換え直す）。前の話に戻るときは、同じ付け先を付ける。
+187:- 答えを結ぶ先：引用（`Quote: m111`）と `To-dos:` の付け先を、直前の問いより先に見る。付け先のないユーザーのメッセージは、話のノードが分かれば `chat_tag` で付ける。どちらの問いか迷うときは、「〜として受けました」と受け取った形を 1 行で返す。迷いの残る答え（「〜かな」）は「決まった」にしない。
+engine/lib/core/transcript.ts:6:import { PEER_NOTE_RE, unescapeBody } from "./envelope.ts";
+engine/lib/core/transcript.ts:118:    const body = unescapeBody(w[2].replace(PEER_NOTE_RE, ""));
+engine/lib/core/envelope.ts:31:export const PEER_NOTE_RE = /\n\n（この通常のレスポンスは相手に届きません。[^\n]*）$/; // 画面で外す。前の版の文言で記録された会話も外れるように、頭だけで見る
+engine/lib/core/envelope.ts:32:export const PEER_NOTE = '（この通常のレスポンスは相手に届きません。返事が必要なら send ツール（to: "<agent>"）で送ってください。秘書宛ての返事は send ではなく report ツールです。send は MCP ツールで、`hisho send` CLI は使いません。）';
+engine/lib/core/envelope.ts:33:export const wrap = (from: string, agent: string, body: string) => `<workspace-message from="${attr(from)}" agent="${attr(agent)}">\n${escapeBody(body)}${agent ? `\n\n${
+engine/test/session.test.ts:1237:    expect(E.wrap("田中", "tanaka", "hi")).toBe(`<workspace-message from="田中" agent="tanaka">\nhi\n\n${E.PEER_NOTE}\n</workspace-message>`);
+engine/test/session.test.ts:1285:    expect(E.wrap("A", "a", "x")).toContain(E.PEER_NOTE);
+engine/test/session.test.ts:1286:    expect(E.serverNote("n")).not.toContain(E.PEER_NOTE);
+58:let runtimeRules: (runtime: string, isSecretary: boolean) => string = () => "";
+59:export const setRuntimeRules = (read: typeof runtimeRules) => void (runtimeRules = read);
+60-
+61-// エージェントの指示と、この会話のこと。会話の最初に 1 度だけ記録される（会話が要約されると、そのときの内容で作り直される）
+62-function appendFor(s: Sess, def: Agent) {
+63-  const home = agentRel(s.agent);
+64-  // 決まりは先頭に置く：役目と「この会話」が指示の末尾にあることを、決まりの本文が前提にしている
+65:  const rules = runtimeRules(def.runtime ?? DEFAULT_RUNTIME, s.agent === SECRETARY);
+66-  const lines = [...(rules ? [rules] : []), `# あなたの役目: ${def.label}（エージェント名 ${s.agent}）`, "", def.body, "", "# この会話", ""];
+67-  lines.push(`- あなたのフォルダ: ${home}/（定義は agent.md。今の仕事の続きは ${home}/work/、仕事で覚えたことは ${home}/memory/ に置く）`);
+68-  lines.push(`- 起動のとき・要約のあとに読むメモリは、shared/memory/user.md と ${home}/memory/MEMORY.md の 2 つだけ。ほかのメモ（shared/memory/ の people/・projects/・companies/、MEMORY.md から分けたファイル）は、要るときに読む。`);
+69-  if (s.agent === SECRETARY) lines.push("- あなたは秘書。チャット・仕事の図（chat_*・node_* の道具）を扱い、ユーザーの直しは 1 行にしてメモ係に送る（メモ係が shared/memory/ を書く）。");
+70-  else lines.push('- あなたは秘書ではない。自分の memory/ には書いてよい。shared/memory/ はメモ係だけが書く。ユーザーに伝えたいこと・聞きたいこと（通常のレスポンスはユーザーにも他のエージェントにも届かない。send は MCP ツールで、`hisho send` CLI は使わない）は、report で秘書に送る（秘書宛ては send ではなく report）。人・場・ユーザーの直しは 1 行にして、send でメモ係に送るか report で秘書に送る。');
+71-  return lines.join("\n");
+72-}
+73-
+74-// ACP の実行体に渡すスキルの根を、今のスキルに合わせて返す。書けなくても会話は起こす（ここで投げると、会話が起こしかけのまま止まる）
+75-function agentSkills(agent: string, toolKits: { id: string; root: string }[]) {
+76-  const dir = agentSkillsDir(ROOT, agent);
+77-  try {
