@@ -1119,11 +1119,17 @@ dialog.hist[open] { display: flex; flex-direction: column; }
 .hist-why summary { display: inline-block; cursor: pointer; color: var(--accent); }
 .hist-when { display: flex; flex-direction: column; text-align: right; font-size: 12px; color: var(--muted); line-height: 1.5; font-variant-numeric: tabular-nums; }
 .fl-more { display: block; margin: 12px auto 0; }
+.fl-scrim { display: none; }
 
 @media (max-width: 860px) {
   .fl-main { flex-direction: column; }
   .fl-grip { display: none; }
-  .fl-side { width: auto !important; height: 60%; border-left: 0; border-top: 1px solid var(--line); }
+  /* ノードの詳細は下から開くシート。下のメニューや画面の固定見出しより上に重ねる */
+  .fl-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 99; background: rgba(20, 20, 30, .42); }
+  .fl-side { position: fixed; inset: 64px 0 0; z-index: 100; width: auto !important; border-left: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, .25); padding: 0 16px env(safe-area-inset-bottom); }
+  .fl-side::before { content: ""; flex: none; align-self: center; width: 44px; height: 5px; margin-top: 8px; border-radius: 3px; background: var(--line); }
+  .fl-side-h { padding-top: 8px; }
+  #toast { z-index: 110; } /* シートの後ろに隠れない */
 }
 
 /* 別のタブで開くリンクには印を付ける */

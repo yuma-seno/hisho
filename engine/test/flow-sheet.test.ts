@@ -36,6 +36,11 @@ describe("行き先が変わったとき", () => {
     expect(shutOnRoute(true, "list", "flow", "n1")).toBe(false);
   });
 
+  test("同じタブの中でも、ノードを指したリンクはシートを開く", () => {
+    expect(shutOnRoute(true, "flow", "flow", "n1")).toBe(false);
+    expect(shutOnRoute(true, "list", "list", "n1")).toBe(false);
+  });
+
   test("同じタブのままなら、開け閉めは変わらない", () => {
     expect(shutOnRoute(false, "flow", "flow", null)).toBe(false);
     expect(shutOnRoute(true, "flow", "flow", null)).toBe(true);
