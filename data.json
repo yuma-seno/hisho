@@ -1,9 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T15:17:03.853Z",
+  "generatedAt": "2027-01-01T15:17:08.154Z",
   "fullReadAt": "2027-01-01T15:05:07.564Z",
-  "runNumber": "1331",
   "truncated": [],
   "issues": [
     {
@@ -345,9 +344,7 @@
       "url": "https://github.com/yuma-seno/hisho/issues/606",
       "state": "done",
       "subtreeState": "done",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
+      "labels": [],
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
@@ -369,7 +366,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T15:16:42Z",
+      "updatedAt": "2027-01-01T15:17:04Z",
       "prs": [
         {
           "number": 609,
