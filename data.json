@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T15:00:33.972Z",
+  "generatedAt": "2027-01-01T15:03:29.662Z",
   "fullReadAt": "2027-01-01T14:04:51.093Z",
-  "runNumber": "1324",
+  "runNumber": "1326",
   "truncated": [],
   "issues": [
     {
@@ -65,6 +65,60 @@
       },
       "updatedAt": "2027-01-01T14:35:05Z",
       "prs": []
+    },
+    {
+      "number": 611,
+      "title": "秘書のプロンプト：チャットの質問・指摘で裏の確認に入るときは先に「確認します。」と返す（#603 のカード回答とは分ける）",
+      "url": "https://github.com/yuma-seno/hisho/issues/611",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T15:03:22Z",
+      "prs": [
+        {
+          "number": 613,
+          "title": "秘書のプロンプト：裏の確認に入るときは先に「確認します。」と返す",
+          "url": "https://github.com/yuma-seno/hisho/pull/613",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-01T15:01:03Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            611
+          ]
+        }
+      ]
     },
     {
       "number": 595,
@@ -202,7 +256,7 @@
           "state": "OPEN",
           "turnState": "open",
           "draft": false,
-          "checks": "NONE",
+          "checks": "PENDING",
           "labels": [],
           "updatedAt": "2027-01-01T14:59:54Z",
           "author": {
@@ -213,60 +267,6 @@
           "lastHumanComment": null,
           "issues": [
             595
-          ]
-        }
-      ]
-    },
-    {
-      "number": 611,
-      "title": "秘書のプロンプト：チャットの質問・指摘で裏の確認に入るときは先に「確認します。」と返す（#603 のカード回答とは分ける）",
-      "url": "https://github.com/yuma-seno/hisho/issues/611",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T14:48:46Z",
-      "prs": [
-        {
-          "number": 613,
-          "title": "秘書のプロンプト：裏の確認に入るときは先に「確認します。」と返す",
-          "url": "https://github.com/yuma-seno/hisho/pull/613",
-          "state": "OPEN",
-          "turnState": "running",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-01T14:56:21Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            611
           ]
         }
       ]
@@ -382,7 +382,7 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "SUCCESS",
           "labels": [
             "atomaton/in-progress"
           ],
