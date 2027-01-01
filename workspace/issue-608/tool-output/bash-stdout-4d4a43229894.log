@@ -1,0 +1,119 @@
+        if ((tag === "img" || tag === "video") && shows === undefined && !figures) add(`<${tag}> に、現物かイメージか（data-shows="actual" か "mockup"。囲む figure に書いてもよい）がありません`);
+
+        const option = attrs.get("data-option");
+        if (option !== undefined && !options.includes(option)) add(`data-option="${option}" の案が options にありません`);
+        for (const key of ["data-from", "data-to", "data-mark", "data-start", "data-end"]) {
+          const day = attrs.get(key);
+          if (day !== undefined && !isDay(day)) add(`${key} は YYYY-MM-DD の日付です（${day}）`);
+        }
+        const [from, to] = [attrs.get("data-from"), attrs.get("data-to")];
+        if (from && to && to <= from) add(`data-to は data-from より後の日です（${from} 〜 ${to}）`);
+        const [start, end] = [attrs.get("data-start"), attrs.get("data-end")];
+        if ((start === undefined) !== (end === undefined) || (start && end && end < start)) add("日程の棒は、data-start と data-end（後の日）を組で書きます");
+
+        for (const name of ["src", "poster"]) {
+          const src = attrs.get(name)?.trim();
+          // 外の URL は attrProblem が断っている
+          if (!src || /^data:/i.test(src) || /^[A-Za-z][A-Za-z0-9+.-]+:|^[\\/]{2}/.test(src)) continue;
+          sources.set(src, name === "src" && (tag === "video" || (tag === "source" && /\.(mp4|webm)$/i.test(src))) ? "video" : "image");
+        }
+      },
+    })
+    .on("style", {
+      text(chunk) {
+        css += chunk.text;
+        if (!chunk.lastInTextNode) return;
+        add(cssProblem(css));
+        css = "";
+      },
+    })
+    .transform(html);
+  return { problems: [...problems], sources };
+}
+
+// 説明を確かめ、参照を置き換えた後のカードと、写すものを返す。ここでは何も書かない
+export async function readMedia(card: Card, workspace: string): Promise<{ card: Card; copies: MediaCopy[] }> {
+  const copies: MediaCopy[] = [];
+  const options = card.options ?? [];
+  if (typeof card.html !== "string" || !optionList(options)) return { card, copies }; // 形の違いは checkNodes が断る
+
+  async function take(src: string, format: Format): Promise<string> {
+    const { label, exts, max } = FORMATS[format];
+    const rule = `${label}は ${exts.join("・")}（${max / MB}MB まで）`;
+    const refuse = (why: string) => new Error(`説明の${label}「${src}」：${why}`);
+    if (src.startsWith(URL_HEAD)) {
+      const name = src.slice(URL_HEAD.length);
+      const path = mediaPath(workspace, name);
+      if (!path || !existsSync(path) || !exts.includes(name.split(".").at(-1)!)) throw refuse(`${URL_HEAD} の写しがない（元のファイルのパスを書く）`);
+      return src;
+    }
+    const written = src.split(".").at(-1)!.toLowerCase();
+    const ext = written === "jpeg" ? "jpg" : written;
+    if (ext === "svg") throw refuse("SVG は PNG にしてから渡す（図は <svg> を直接書ける）");
+    if (!exts.includes(ext)) throw refuse(rule);
+    const found = await resolveReal(src, { root: workspace, realpath, stat, readFile });
+    if ("err" in found) throw refuse(found.err);
+    const st = await stat(found.abs);
+    if (!st.isFile()) throw refuse("ファイルではない");
+    const tooBig = () => refuse(`大きすぎる。${rule}`);
+    if (st.size > max) throw tooBig();
+    const bytes = await readFile(found.abs);
+    if (bytes.length > max) throw tooBig(); // 確かめた後に大きくなったもの
+    const name = `${createHash("sha256").update(bytes).digest("hex")}.${ext}`;
+    copies.push({ name, bytes });
+    return URL_HEAD + name;
+  }
+
+  const { problems, sources } = inspect(card.html, options.map((o) => o.value));
+  if (problems.length) throw new Error(`カードの html を直してください：\n${problems.map((p) => `- ${p}`).join("\n")}`);
+  const urls = new Map<string, string>();
+  for (const [src, format] of sources) urls.set(src, await take(src, format));
+  const html = new HTMLRewriter()
+    .on("*", {
+      element(el) {
+        for (const name of ["src", "poster"]) {
+          const url = urls.get(decodeRefs(el.getAttribute(name) ?? "").trim());
+          if (url) el.setAttribute(name, url);
+        }
+      },
+    })
+    .transform(card.html);
+  return { card: { ...card, html }, copies };
+}
+
+// 名前が中身の sha256 なので、同じ名前があれば書かない。途中で落ちても半端な写しが残らないように tmp→rename
+export function writeMedia(workspace: string, copies: MediaCopy[]) {
+  if (!copies.length) return;
+
+声が要ると言われたときだけ `--narrate` を付ける。声を選ぶなら `--voice ja-JP-KeitaNeural`（既定は日本語が `ja-JP-NanamiNeural`、英語が `en-US-AriaNeural`）。
+
+**edge-tts は、ナレーションの文章を外部（Microsoft の音声サービス）へ送る。秘密の内容（鍵・個人の情報・社外に出せない資料の中身）を読ませない。** その場合は無音（字幕だけ）で作る。
+
+edge-tts が無いのに `--narrate` を付けると、入れ方を出して止まる。黙って無音にしたものは出さない。
+
+## 渡し方
+
+出力は mp4 か webm、50MB 以下。問いのカードの `html` に `<video data-shows="mockup" src="そのパス" controls></video>` と書く。
+
+```json
+{ "type": "video", "src": "agents/secretary/work/videos/名前/名前.mp4" }
+```
+
+伝えるときは、長さ・ナレーションの有無・プレビューで見て直した点を添える。
+
+## 失敗したとき
+
+終了コードが 0 でなければ書き出せていない。標準エラーに理由が出る。黙って省かず、動画なしで出すときは理由を書く。
+23:const images = (...srcs: string[]) => srcs.map((s) => `<figure data-shows="actual"><img src="${s}" alt="説明"></figure>`).join("");
+42:    const r = await ask(d, images("out/a.png", outside), video("out/m.webm", "out/a.png"));
+51:    const r = await ask(d, images("a.png"));
+60:    const url = refs((await ask(d, images("a.png"))).html())[0]!;
+61:    file(d.workspace, "card.json", JSON.stringify({ ...CARD, html: CARD.html + images(url) }));
+69:      const media = (s: string) => (ext === "mp4" || ext === "webm" ? video(s) : images(s));
+81:    ["SVG", images("a.svg"), "PNG"],
+82:    ["画像の形式でないもの", images("a.txt"), "png"],
+83:    ["画像の欄に動画", images("a.mp4"), "png"],
+86:    ["ないファイル", images("none.png"), "none.png"],
+87:    ["ないはずの写し", images(`/api/media/${"0".repeat(64)}.png`), "/api/media/"],
+102:    const r = await ask(d, images(".ssh/a.png"));
+112:    const r = await ask(d, images("a.png"));
