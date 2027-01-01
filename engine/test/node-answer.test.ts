@@ -8,6 +8,7 @@ import { ROOT } from "../lib/app/paths.ts";
 import { deskDirOf } from "../lib/core/desk-place.ts";
 import { userActions } from "../lib/app/user-actions.ts";
 import { onClientMessage } from "../lib/web/ws.ts";
+import { model } from "../public/js/flow-logic.js";
 import { CARD, node, QUOTE, setup, WHY } from "./node-helpers.ts";
 
 // 机は全部の試験で 1 つ。分離しない bun test では、ほかの試験が秘書のフォルダを消したあとに来ることがある
@@ -44,6 +45,18 @@ describe("回答の受付", () => {
     expect(answersOf(id)).toHaveLength(1);
     expect(desk.getMessage(ack.id)).toMatchObject({ by: "user", todos: [id], quoteTodo: id, answer: { node: id, rev: 1, values: { choice: "a" } } });
     expect(desk.get(id)).toEqual(before!);
+  });
+
+  test("回答すると、仕事の画面でそのノードはあなたの番から AI作業中になる", () => {
+    const id = add();
+    const screen = () => {
+      const { nodes, answers } = desk.snapshot();
+      const M = model(nodes, answers);
+      return M.screen(M.byId.get(id)!);
+    };
+    expect(screen()).toBe("you");
+    send(id, { choice: "a" });
+    expect(screen()).toBe("ai");
   });
 
   test("使えない欄・知らない欄・選択肢にない値は捨てる", () => {
@@ -138,6 +151,23 @@ describe("秘書に届く回答", () => {
     expect(text).not.toContain("Reply via `chat_post`");
     expect(text).toContain("Do not reply in chat");
     expect(text).toContain("memory-keeper");
+  });
+
+  const MOVED = "このノードを人待ち（あなたの番）から AI 作業中に変えた";
+
+  test("回答の通知には、人待ちから AI 作業中に変えたことが書かれ、チャットに残る本文には書かれない", () => {
+    const s = withDelivery([human("n1")]);
+    const r = s.answer("n1", { choice: "a" });
+    r.deliver();
+    expect(s.delivered[0]!.text).toContain(MOVED);
+    expect(s.desk.getMessage(r.id)!.text).not.toContain(MOVED);
+  });
+
+  test("回答でないメッセージの通知には、書かれない", () => {
+    const s = withDelivery([human("n1")]);
+    const act = userActions({ desk: s.desk, secretary: "secretary", hasAgent: () => true, labelOf: (x) => x, deliverAsUser: (to, text, chat) => void s.delivered.push({ to, text, chat }), attach: (text) => String(text), notify: () => {} });
+    act.chatSend({ nonce: nonce(), text: "状況を教えて", todo: "n1" }).deliver();
+    expect(s.delivered[0]!.text).not.toContain(MOVED);
   });
 });
 

@@ -283,8 +283,30 @@ export class Desk {
     }
     this.saveNodes(r.nodes);
     this.nodes = r.nodes;
+    const tagged = this.tagLinked(by, a.ops, r.added);
     this.onChange({ todo: true, ...(r.yours.length ? { yours: r.yours.map((id) => this.get(id)!) } : {}) });
+    for (const chat of tagged) this.onChange({ chat }); // 画面へ中身が届くのは chat に渡した 1 通だけなので、付けた分だけ配る
     return r;
+  }
+
+  // 操作の link に書いたチャットのメッセージに、そのノードを付ける（秘書の付け忘れを防ぐ）。今の付け先は残し、ないメッセージは飛ばす。付けたメッセージの ID を返す
+  private tagLinked(by: By, ops: EditOp[], added: EditResult["added"]): string[] {
+    const refs = new Map(added.map((x) => [x.ref, x.id]));
+    const tagged = new Set<string>();
+    let n = 0; // added は add の操作と同じ順
+    for (const o of ops) {
+      if (o.op !== "add" && o.op !== "set") continue;
+      const node = o.op === "add" ? added[n++]!.id : (refs.get(o.id) ?? o.id!);
+      for (const num of messagesOfLink(o.link ?? "")) {
+        const m = this.getMessage(`m${num}`);
+        if (!m || m.todos.includes(node)) continue;
+        const todos = [...m.todos, node];
+        this.appendTag(by, m, todos);
+        m.todos = todos;
+        tagged.add(m.id);
+      }
+    }
+    return [...tagged];
   }
 
   // 画面の回答欄の中身を、チャットに書ける形にする（断るものは投げる）
