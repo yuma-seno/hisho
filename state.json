@@ -5522,7 +5522,10 @@
       "parentReadAt": "2027-01-01T21:05:13.247Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T21:24:13Z"
+      },
       "number": 627,
       "title": "仕事の図：プロジェクトの箱の直下に葉を平積みせず、テーマごとの入れ子の箱に入れる決まりを secretary.md に書く",
       "labels": [
