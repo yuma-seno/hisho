@@ -1,0 +1,364 @@
+ M docs/dev/design.md
+ M docs/usage.md
+ M engine/lib/core/desk-migrate.ts
+ M engine/lib/core/desk-types.ts
+ M engine/lib/core/desk-view.ts
+ M engine/lib/core/desk.ts
+ M engine/lib/core/node-edit.ts
+ M engine/lib/core/node-types.ts
+ M engine/lib/core/tools.ts
+ M engine/public/js/route.js
+ M engine/public/js/views/changes-logic.js
+ M engine/public/js/views/flow-changes.js
+ M engine/public/js/views/flow-side.js
+ M engine/public/js/views/flow.js
+ M engine/public/style.css
+ M engine/test/history-mins.test.ts
+ M engine/test/work-screen.test.ts
+diff --git a/engine/lib/core/desk-view.ts b/engine/lib/core/desk-view.ts
+index 1df12c3..d970864 100644
+--- a/engine/lib/core/desk-view.ts
++++ b/engine/lib/core/desk-view.ts
+@@ -1,6 +1,6 @@
+ // 机の見せ方：秘書が読む文（node_list・node_read・chat_read・ticket_*）と、画面に渡す形（snapshot ほか）。状態は持たず、机（desk.ts）の状態を受け取って文や形にするだけ
+ import { model, YOU } from "../../public/js/flow-logic.js";
+-import { isDue, keepDone, markOf, type By, type Change, type Mark, type Message, type Ticket } from "./desk-types.ts";
++import { DIFF_FIELDS, isDue, keepDone, markOf, type By, type Change, type Mark, type Message, type Ticket } from "./desk-types.ts";
+ import { sanitizeDesc } from "./desc-html.ts";
+ import type { Answer, Node } from "./node-types.ts";
+ 
+@@ -199,7 +199,7 @@ export function nodeRead(d: DeskState, x: Node, changes: Change[], offset?: numb
+   const name = (id: string) => `[${id}] ${M.byId.get(id).title}${M.isDone(id) ? "（済）" : ""}`;
+   const answers = d.messages.filter((m) => m.by === "user" && m.answer?.node === x.id);
+   const section = (title: string, lines: string[]) => (lines.length ? [`\n${title}`, ...lines] : []);
+-  const fields = (["who", "weight", "mins", "memoAt", "doneAt", "doneBy", "doneNote", "oldTodo", "updatedAt"] as const).filter((k) => x[k] !== undefined).map((k) => `${k}: ${x[k]}`);
++  const fields = (["who", "weight", "memoAt", "doneAt", "doneBy", "doneNote", "oldTodo", "updatedAt"] as const).filter((k) => x[k] !== undefined).map((k) => `${k}: ${x[k]}`);
+   const full = [
+     nodeLine(M, x),
+     ...(x.in ? [`中にある場所: ${M.ancestors(x.id).reverse().map(name).join(" > ")}`] : []),
+@@ -296,7 +296,10 @@ export function changesPage(all: Change[], nodes: Node[], node?: string, before?
+     .map((c) => ({ ...c, todo: now(c.todo) }))
+     .reverse();
+   const from = before ? list.findIndex((c) => c.id === before) + 1 : 0;
+-  const items = list.slice(from, from + CHANGES_PAGE).map(({ id, ts, by, action, todo, title, summary, detail }) => ({ id, ts, by, action, todo, title, summary, detail }));
++  const items = list.slice(from, from + CHANGES_PAGE).map(({ id, ts, by, action, todo, title, summary, detail, diff }) => {
++    const shown = Array.isArray(diff) ? diff.filter((x) => DIFF_FIELDS.includes(x?.field)) : [];
++    return { id, ts, by, action, todo, title, summary, detail, ...(shown.length && { diff: shown }) };
++  });
+   return { items, hasMore: from + items.length < list.length };
+ }
+ 
+diff --git a/engine/public/js/views/flow-changes.js b/engine/public/js/views/flow-changes.js
+index d3c54d6..da90db9 100644
+--- a/engine/public/js/views/flow-changes.js
++++ b/engine/public/js/views/flow-changes.js
+@@ -1,12 +1,11 @@
+-// 「仕事」画面の「変化」タブ：机の変化の記録を新しい順に。snapshot には入らないので、開いたとき changesOpen で取る。
+-// 行を押すと、そのノードの詳細が右に出る（ノードで絞った一覧は #/changes/<ID>）
++// 仕事の画面の「履歴」：右から開くパネルに、机の変化の記録を新しい順に出す。snapshot には入らないので、開いたとき changesOpen で取る。
++// 行を押すと、そのノードの詳細を下の画面に出す（ノードで絞った一覧は #/changes/<ID>）
+ import { on, send } from "../conn.js";
++import { backdropCloses } from "../dlg-nav.js";
+ import { mdDiv } from "../md.js";
+ import { linkRefs } from "../refs.js";
+ import { dayKey, dayLabel, div, h, hhmm, iconBtn } from "../util.js";
+-import { groupByDay, mergeHead } from "./changes-logic.js";
+-
+-const ACTIONS = { add: "追加", update: "更新", done: "済", drop: "取りやめ", reopen: "戻し", remove: "削除" };
++import { actionLabel, diffRows, groupByDay, mergeHead } from "./changes-logic.js";
+ 
+ let node = null; // 絞り込んでいるノード
+ let items = null; // null は届く前
+@@ -23,7 +22,7 @@ on("changes", (m) => {
+   redraw();
+ });
+ 
+-// タブを開いた・絞り込みが変わった
++// 履歴を開いた・絞り込みが変わった
+ export function openChanges(filter, again) {
+   redraw = again;
+   if (node !== filter) ((node = filter), (items = null));
+@@ -32,34 +31,50 @@ export function openChanges(filter, again) {
+ // 机が変わった
+ export const reloadChanges = () => ask();
+ 
+-function row(c, selected) {
+-  const detail = c.detail
+-    ? h("details", { class: "fl-chg-d", open: opened.has(c.id), ontoggle: (e) => (e.target.open ? opened.add(c.id) : opened.delete(c.id)) }, h("summary", { text: "詳しく" }), linkRefs(mdDiv(c.detail)))
+-    : null;
++function row(c, pick) {
++  // 中のリンクと「詳しく」の押下は、行の押下にしない
++  const open = (e) => !e.target.closest("a[href], details") && pick(c.todo);
++  const why = [
++    c.summary ? linkRefs(h("span", { text: c.summary })) : null,
++    c.detail
++      ? h("details", { open: opened.has(c.id), ontoggle: (e) => (e.target.open ? opened.add(c.id) : opened.delete(c.id)) }, h("summary", { text: "詳しく" }), linkRefs(mdDiv(c.detail)))
++      : null,
++  ].filter(Boolean);
+   return h(
+     "div",
+-    { class: `fl-chg${selected === c.todo ? " on" : ""}`, data: { sel: c.todo }, role: "button", tabindex: "0" },
+-    h("time", { text: hhmm(c.ts) }),
+-    h("span", { class: "fl-chg-by", text: c.by === "user" ? "あなた" : "秘書" }),
+-    h("span", { class: `fl-chg-act a-${c.action}`, text: ACTIONS[c.action] ?? c.action }),
+-    h("span", { class: "fl-chg-t" }, h("span", { class: "tag-id", text: c.todo }), ` ${c.title}`),
+-    c.summary ? linkRefs(h("span", { class: "fl-chg-s", text: c.summary })) : null,
+-    detail,
++    { class: "hist-ev", role: "button", tabindex: "0", onclick: open, onkeydown: (e) => e.key === "Enter" && e.target === e.currentTarget && pick(c.todo) },
++    h("span", { class: `hist-act a-${c.action}`, text: actionLabel(c.action) }),
++    h(
++      "div",
++      { class: "hist-main" },
++      h("div", { class: "hist-t", text: c.title }),
++      ...diffRows(c.diff).map((d) => h("div", { class: "hist-diff" }, h("i", { text: d.label }), h("s", { text: d.before }), "→", h("b", { text: d.after }))),
++      why.length ? h("div", { class: "hist-why" }, ...why) : null,
++    ),
++    h("div", { class: "hist-when" }, h("time", { text: hhmm(c.ts) }), h("span", { text: c.by === "user" ? "あなた" : "秘書" })),
+   );
+ }
+ 
+-export function renderChanges(box, { selected, title, ui }) {
+-  const sig = JSON.stringify([node, items, hasMore, selected, title]);
++// パネル。閉じる操作（×・Esc・外側の押下）は onClose で知らせる（URL を戻すのは呼ぶ側）
++export function historyPanel(onClose) {
++  const body = div("hist-body");
++  const el = h("dialog", { class: "hist", "aria-label": "履歴", onclose: onClose }, h("div", { class: "hist-head" }, h("h2", { text: "履歴" }), iconBtn("close", "閉じる", () => el.close())), body);
++  backdropCloses(el);
++  return { el, body };
++}
++
++export function renderChanges(box, { title, pick, clear }) {
++  const sig = JSON.stringify([node, items, hasMore, title]);
+   if (box._html === sig) return;
+   box._html = sig;
+   const top = box.scrollTop;
+-  const bar = node ? h("div", { class: "filter-bar" }, h("span", { class: "filter-name", text: `${node} ${title ?? items?.[0]?.title ?? ""}` }), iconBtn("close", "絞り込みを外す", () => ui.go("#/changes", true))) : null;
++  const bar = node ? h("div", { class: "filter-bar" }, h("span", { class: "filter-name", text: `${node} ${title ?? items?.[0]?.title ?? ""}` }), iconBtn("close", "絞り込みを外す", clear)) : null;
+   const days = [...groupByDay((items ?? []).map((c) => ({ ...c, day: dayKey(c.ts) })))];
+   box.replaceChildren(
+     ...[
+       bar,
+       items === null ? div("fl-q-sub", "読み込み中…") : items.length ? null : div("fl-q-sub", "変化はまだありません。"),
+-      ...days.flatMap(([day, rows]) => [h("h3", { class: "fl-day", text: dayLabel(day) }), ...rows.map((c) => row(c, selected))]),
++      ...days.flatMap(([day, rows]) => [h("h3", { class: "hist-day", text: dayLabel(day) }), ...rows.map((c) => row(c, pick))]),
+       hasMore ? h("button", { type: "button", class: "btn sm fl-more", text: "さらに読む", onclick: () => ask(items.at(-1).id) }) : null,
+     ].filter(Boolean),
+   );
+diff --git a/engine/public/js/views/flow.js b/engine/public/js/views/flow.js
+index 7170f99..7596142 100644
+--- a/engine/public/js/views/flow.js
++++ b/engine/public/js/views/flow.js
+@@ -1,14 +1,14 @@
+-// 仕事（#/flow）：左から右へ流れる図（全体の流れ）・あなたの番（#/yours）・変化（#/changes）の 3 つのタブ。いちばん上のノードが PJ に当たる。
++// 仕事（#/flow）：左から右へ流れる図（全体の流れ）・あなたの番（#/yours）の 2 つのタブと、右上から開く履歴（#/changes）。いちばん上のノードが PJ に当たる。
+ // 図の親の箱はその場で開け閉めし、どのノードも選ぶと右に詳細と会話が出る（flow-side.js）。
+ // 状態は snapshot の nodes と answers から毎回計算する（flow-logic.js）。配置は ELK（public/vendor）に任せ、ここは箱を置いて線を引くだけ
+ import { send } from "../conn.js";
+ import { model, YOU } from "../flow-logic.js";
+ import { canonical } from "../route.js";
+ import { S } from "../state.js";
+-import { esc, h, store, toast } from "../util.js";
++import { esc, h, iconBtn, store, toast } from "../util.js";
+ import { priorityTag, weightTag } from "./turns.js";
+ import { zoomImage } from "./flow-card.js";
+-import { openChanges, reloadChanges, renderChanges } from "./flow-changes.js";
++import { historyPanel, openChanges, reloadChanges, renderChanges } from "./flow-changes.js";
+ import { onAnswer, refetch, renderSide, sendAnswer, setSideTab } from "./flow-side.js";
+ import { checkBtn, counts, days, dueEl, isParent as parentIn, line, stateLabel, who } from "./flow-words.js";
+ import { watchZoom } from "./flow-zoom.js";
+@@ -26,7 +26,8 @@ let peek = null; // 飛んで見に行ったノード。済んだ流れでも出
+ let gone = new Set(); // 図に出さないノード（机とチェックから毎回作る）
+ let sideWidth = store.get("flow.side", null); // 右の欄の幅（px）。変えていなければ style.css の幅
+ let shown = null; // 図で、見える所まで寄せた選択
+-let tab = "flow"; // flow（全体の流れ）・list（あなたの番）・changes（変化）
++let tab = "flow"; // flow（全体の流れ）・list（あなたの番）。履歴を開いている間は、下に出しているほう
++let histPushed = false; // 履歴の 1 つ前が、この画面の行き先（閉じるときは戻る）
+ let selected = null;
+ let listClosed = false; // 「あなたの番」で右の欄を閉じた
+ let focus = null; // 行き先で指されたノード（机が届いてから開く）
+@@ -82,7 +83,6 @@ function boxHtml(x, isOpen) {
+     `<div class="fl-note">${esc(line(M, x))}</div>` +
+     `<div class="fl-r4">` +
+     (parent ? `<span class="fl-counts">${counts(n)}</span><span class="fl-prog">済 ${n.done}/${n.total}</span>` : `<span class="fl-who">${who(x)}</span>`) +
+-    (s !== "done" && x.mins ? `<span class="fl-mins">約 ${x.mins} 分</span>` : "") +
+     (s !== "done" ? (weightTag(x)?.outerHTML ?? "") + (priorityTag(x)?.outerHTML ?? "") : "") +
+     (parent ? "" : checkBtn(x, readOnly())) +
+     `</div>`
+@@ -172,7 +172,7 @@ function related() {
+ const side = () => renderSide(dom.side, M, selected, () => draw(), moved);
+ // 前の版の番号（t190）で開いた：今の番号のノードに移る
+ function moved(from, to) {
+-  if (tab !== "changes" && route.focus === from) return ui.go(canonical({ view: "flow", tab, focus: to }), true);
++  if (!inHistory() && route.focus === from) return ui.go(canonical({ view: "flow", tab, focus: to }), true);
+   if (tab === "flow") return reveal(to);
+   selected = to;
+   draw();
+@@ -183,6 +183,7 @@ async function draw(anchor = null) {
+   if (!S.desk) return void (dom.tools.textContent = "読み込み中…");
+   const me = ++seq;
+   readDesk();
++  drawHistory();
+   if (focus) {
+     const id = focus;
+     focus = null;
+@@ -194,12 +195,10 @@ async function draw(anchor = null) {
+   if (tab === "list" && !selected && !listClosed) selected = queue()[0]?.id ?? null;
+   renderTools();
+   dom.list.hidden = tab !== "list";
+-  dom.changes.hidden = tab !== "changes";
+   dom.scroller.hidden = tab !== "flow";
+   side(); // 右の欄の幅を先に決めてから、図を置く
+   dom.grip.hidden = dom.side.hidden;
+   if (tab === "list") return renderList();
+-  if (tab === "changes") return renderChanges(dom.changes, { selected, title: M.byId.get(route.focus)?.title, ui });
+   dom.empty.hidden = drawableTops().length > 0;
+   dom.empty.textContent = TOPS.length ? "済んだ流れは隠しています。「済んだ流れを隠す」を外すと出ます。" : "まだ仕事はありません。チャットで秘書に頼むと、ここに並びます。";
+   const old = pos;
+@@ -266,6 +265,23 @@ async function draw(anchor = null) {
+   }
+ }
+ 
++// ---------------- 履歴 ----------------
++
++const inHistory = () => route?.tab === "changes";
++const pickFromHistory = (id) => ui.go(canonical({ view: "flow", tab, focus: id }));
++function drawHistory() {
++  const { el, body } = dom.history;
++  if (!inHistory()) return el.open && el.close();
++  if (!el.open) el.showModal();
++  renderChanges(body, { title: M.byId.get(route.focus)?.title, pick: pickFromHistory, clear: () => ui.go("#/changes", true) });
++}
++// パネルが閉じた。行き先が履歴のままなら（利用者が閉じた）、URL を下の画面に戻す
++function closedHistory() {
++  if (!dom || !inHistory()) return;
++  if (histPushed) history.back();
++  else ui.go(canonical({ view: "flow", tab, focus: null }), true);
++}
++
+ // ---------------- 上の帯 ----------------
+ 
+ const inView = (x) => TOPS.includes(M.rootOf(x)) && !hidden.has(M.rootOf(x).id);
+@@ -288,8 +304,8 @@ function renderTools() {
+   const hit = matches();
+   const at = hit.findIndex((x) => x.id === selected);
+   const html =
+-    `<div class="fl-tabs" role="tablist">${tabBtn("flow", "全体の流れ")}${tabBtn("list", `あなたの番 <b>${queue().length}</b>`)}${tabBtn("changes", "変化")}</div>` +
+-    (tab === "changes" ? "" : `<details class="fl-filter"${filterOpen ? " open" : ""}><summary class="btn sm">表示 ${visibleTops().length}/${drawableTops().length}</summary><div>${drawableTops().map((t) => `<label><input type="checkbox" value="${t.id}"${hidden.has(t.id) ? "" : " checked"}>${esc(t.title)}</label>`).join("")}</div></details>`) +
++    `<div class="fl-tabs" role="tablist">${tabBtn("flow", "全体の流れ")}${tabBtn("list", `あなたの番 <b>${queue().length}</b>`)}</div>` +
++    `<details class="fl-filter"${filterOpen ? " open" : ""}><summary class="btn sm">表示 ${visibleTops().length}/${drawableTops().length}</summary><div>${drawableTops().map((t) => `<label><input type="checkbox" value="${t.id}"${hidden.has(t.id) ? "" : " checked"}>${esc(t.title)}</label>`).join("")}</div></details>` +
+     `<span class="fl-gap"></span>` +
+     (tab !== "flow"
+       ? ""
+@@ -304,17 +320,20 @@ function renderTools() {
+ 
+ // ---------------- あなたの番 ----------------
+ 
++// 行の左端に、優先度の輪と重さの札を縦に並べる。無いものは「—」（列の位置をそろえる）
++const sideTags = (x) =>
++  `<span class="fl-q-side">${priorityTag(x)?.outerHTML ?? `<span class="tag w-none">—</span>`}${weightTag(x)?.outerHTML ?? `<span class="tag weight w-none">—</span>`}</span>`;
++
+ function renderList() {
+   const q = queue();
+-  const mins = q.reduce((n, x) => n + (x.mins ?? 0), 0); // かかる時間は書かれないこともある
+   const html = q.length
+-    ? `<p class="fl-sum">期限の近い順。${mins ? `合わせて約 ${mins} 分。` : ""}</p>` +
++    ? `<p class="fl-sum">期限の近い順。</p>` +
+       q
+         .map(
+           (x) =>
+-            `<div class="fl-q${selected === x.id ? " on" : ""}" data-sel="${x.id}" role="button" tabindex="0"><span class="fl-q-top"><span class="fl-kind">${YOU[x.kind]}</span>${dueEl(x.due)}<span class="fl-mins">${x.mins ? `約 ${x.mins} 分` : ""}</span></span><b>${esc(x.title)}</b>` +
++            `<div class="fl-q${selected === x.id ? " on" : ""}" data-sel="${x.id}" role="button" tabindex="0">${sideTags(x)}<span class="fl-q-main"><span class="fl-q-top"><span class="fl-kind">${YOU[x.kind]}</span>${dueEl(x.due)}</span><b>${esc(x.title)}</b>` +
+             (x.note ? `<span class="fl-note">${esc(x.note)}</span>` : "") +
+-            `<span class="fl-q-foot"><span class="fl-q-sub">${M.ancestors(x.id).reverse().map((a) => esc(M.byId.get(a).title)).join(" › ")}</span><button type="button" class="btn sm" data-go="${x.id}">流れで見る</button>${checkBtn(x, readOnly())}</span></div>`,
++            `<span class="fl-q-foot"><span class="fl-q-sub">${M.ancestors(x.id).reverse().map((a) => esc(M.byId.get(a).title)).join(" › ")}</span><button type="button" class="btn sm" data-go="${x.id}">流れで見る</button>${checkBtn(x, readOnly())}</span></span></div>`,
+         )
+         .join("")
+     : `<p class="fl-sum">いま、あなたの番はありません。</p>`;
+@@ -410,7 +429,7 @@ function close() {
+   selected = null;
+   listClosed = true;
+   // 指していたノードが URL に残っていると、同じリンクを押しても開き直せない
+-  if (route.focus && tab !== "changes") return ui.go(canonical({ view: "flow", tab, focus: null }), true);
++  if (route.focus) return ui.go(canonical({ view: "flow", tab, focus: null }), true);
+   draw();
+ }
+ 
+@@ -428,7 +447,7 @@ function click(e) {
+     filterOpen = false;
+     dom.tools.querySelector(".fl-filter")?.removeAttribute("open");
+   }
+-  if (e.target.closest("a[href], .fl-chg-d")) return;
++  if (e.target.closest("a[href]")) return;
+   const t = e.target.closest("[data-check],[data-toggle],[data-zoom],[data-tab],[data-side],[data-act],[data-go],[data-sel],.fl-box");
+   if (!t) {
+     if (e.target.closest(".fl-scroll") && selected) close();
+@@ -484,10 +503,10 @@ function build() {
+   const scroller = h("div", { class: "fl-scroll" }, empty, sizer);
+   watchZoom(scroller, (factor, from, to) => setZoom(zoom * factor, from, to));
+   const list = h("div", { class: "fl-list" });
+-  const changes = h("div", { class: "fl-list fl-changes" });
++  const history = historyPanel(closedHistory);
+   const sideEl = h("aside", { class: "fl-side" });
+   const grip = gripEl();
+-  const main = h("div", { class: "fl-main" }, list, changes, scroller, grip, sideEl);
++  const main = h("div", { class: "fl-main" }, list, scroller, grip, sideEl);
+   const root = h("div", { class: "fl" }, tools, main);
+   if (sideWidth) sideEl.style.width = `${sideWidth}px`;
+   sideEl.hidden = grip.hidden = true;
+@@ -498,37 +517,44 @@ function build() {
+   root.addEventListener("toggle", (e) => e.target.matches(".fl-filter") && (filterOpen = e.target.open), true);
+   root.addEventListener("keydown", (e) => {
+     if (e.key === "Escape" && selected && !e.target.matches("textarea, input, select")) close();
+-    if (e.key === "Enter" && e.target.matches(".fl-box,.fl-q,.fl-chg")) e.target.click();
++    if (e.key === "Enter" && e.target.matches(".fl-box,.fl-q")) e.target.click();
+   });
+   boxes.clear();
+   pos = new Map();
+   shown = null;
+-  dom = { root, tools, canvas, svg, sizer, scroller, empty, side: sideEl, grip, main, list, changes };
++  dom = { root, tools, canvas, svg, sizer, scroller, empty, side: sideEl, grip, main, list, history };
++  document.body.append(history.el); // 画面の中に置くと、パネル内の押下が仕事の画面の操作にも届く
+ }
+ 
+ export function show(next, screen) {
+   const from = dom ? tab : null;
++  const wasHistory = !!dom && inHistory();
+   route = next;
+   ui = screen;
+-  tab = route.tab;
+-  ui.setHead({ title: "仕事" });
++  if (!inHistory()) tab = route.tab;
++  else if (!from) tab = "flow";
++  if (inHistory()) {
++    // 直接開いた行き先で戻ると、アプリの外に出る。行を押して戻ってきた後も分かるように、行き先ごとに控える
++    histPushed = history.state?.pushed ?? (wasHistory ? histPushed : !!from);
++    history.replaceState({ pushed: histPushed }, "");
++  }
++  ui.setHead({ title: "仕事", actions: [iconBtn("changes", "履歴", () => ui.go("#/changes"), `hist-btn${inHistory() ? " on" : ""}`)] });
+   if (!dom) build();
+   if (ui.view.firstChild !== dom.root) ui.view.replaceChildren(dom.root);
+-  if (tab === "changes") {
+-    selected = null;
+-    openChanges(route.focus, () => tab === "changes" && draw());
+-  } else if (route.focus) focus = route.focus;
++  if (inHistory()) openChanges(route.focus, () => inHistory() && draw());
++  else if (route.focus) focus = route.focus;
+   else if (tab === "flow" && from === "list" && selected) focus = selected;
+   draw();
+ }
+ export function refresh(what) {
+   if (what === "desk") {
+     refetch();
+-    if (tab === "changes") reloadChanges();
++    if (inHistory()) reloadChanges();
+   }
+   if (["desk", "tick", "refs"].includes(what)) draw();
+ }
+ export function leave() {
+   refetch();
++  dom?.history.el.remove();
+   dom = null;
+ }
+ 2429 pass
+ 0 fail
+Ran 2460 tests across 153 files. [52.23s]

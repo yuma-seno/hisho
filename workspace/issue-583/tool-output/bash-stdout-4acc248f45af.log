@@ -1,0 +1,88 @@
+ engine/lib/core/desk-migrate.ts         |  1 +
+ engine/lib/core/desk-types.ts           |  6 ++-
+ engine/lib/core/desk-view.ts            |  9 ++--
+ engine/lib/core/desk.ts                 | 10 ++++-
+ engine/lib/core/node-edit.ts            |  2 +-
+ engine/lib/core/node-types.ts           |  1 -
+ engine/lib/core/tools.ts                |  1 -
+ engine/public/js/route.js               |  2 +-
+ engine/public/js/views/changes-logic.js | 16 ++++++-
+ engine/public/js/views/flow-changes.js  | 57 ++++++++++++++++---------
+ engine/public/js/views/flow.js          | 76 +++++++++++++++++++++------------
+ engine/public/style.css                 | 49 ++++++++++++++-------
+ 12 files changed, 155 insertions(+), 75 deletions(-)
+lib/core/desk-migrate.ts:238:    delete (x as { mins?: unknown }).mins; // 廃止した欄（かかる時間）。前に書いた todo.json に残っている
+(fail) codex に渡すスキルの根 > 秘書の根には、共通・秘書だけ・道具・秘書自身のスキルが、渡す元の名前を頭に付けて入る [0.47ms]
+(fail) codex に渡すスキルの根 > ほかのエージェントの根には、秘書だけのスキルも、別のエージェントのスキルも入らない [0.29ms]
+(fail) codex に渡すスキルの根 > スキルを消すか道具を外すと、次に起こしたとき根からも消える [0.22ms]
+(fail) codex に渡すスキルの根 > 新規と再開の両方で、同じ根が渡る [0.12ms]
+(fail) antigravity に渡すスキルの根 > 秘書の根には、共通・秘書だけ・道具・秘書自身のスキルが、渡す元の名前を頭に付けて入る [0.07ms]
+(fail) antigravity に渡すスキルの根 > ほかのエージェントの根には、秘書だけのスキルも、別のエージェントのスキルも入らない [0.22ms]
+(fail) antigravity に渡すスキルの根 > スキルを消すか道具を外すと、次に起こしたとき根からも消える [0.14ms]
+(fail) antigravity に渡すスキルの根 > 新規と再開の両方で、同じ根が渡る [0.08ms]
+
+ 2029 pass
+ 31 skip
+ 39 fail
+ 27 errors
+ 14913 expect() calls
+Ran 2099 tests across 155 files. [23.26s]
+264:#headActions { display: flex; align-items: center; gap: 6px; flex: none; }
+265-.cards-pill {
+--
+747:   札（.tag.pri）も選択（.sel-pri）も同じ形にするので、一覧の行でも詳細でも同じに見える。選択の矢印は消す（リングと重なる） */
+748:.tag.pri, .sel-pri {
+749-  --pri-p: 0; --pri-h: 140;
+--
+953:.fl-r4 .tag.pri { width: 22px; height: 22px; }
+954-.fl-r1 .due { margin-left: auto; font-size: 11.5px; white-space: nowrap; }
+--
+../docs/usage.md:42:- **仕事**：秘書が書く仕事の図です。「あなたの番」に、あなたが決めること・確かめることを並べます。「全体の流れ」と「変化」で、全体と動きを確かめられます。
+../docs/usage.md:62:- **GitHub の Issue・PR を見張る**：道具 `github-watch` の `gh-watch` が、あなたのコメント・承認・マージを裏で待ち、変化をエージェントに返します。`gh` が要ります。`gh-watch` は、エージェントの会話の Bash の PATH にだけ入ります（自分のシェルの PATH には入りません）。
+../docs/customize.md:74:| `github-watch` | `gh-watch` | コメント・承認・マージを裏で待ち、変化をエージェントに返す（`gh` が要る） |
+../docs/dev/design.md:202:- ID は新しいものが `n1`…。前の版から移したものは `t12`・`s3` のまま。変化の記録は `changes.jsonl`（追記のみ。`audience`：`human`＝ユーザー向け、`agent`＝秘書の作業）。
+../docs/dev/design.md:240:- **変化がなければ飛ばす**（`skipQuiet`。任意の欄で、あるときは `true` だけ＝既存欄の流儀と同じ）：新着（保存庫の、まだ秘書へ届けていない分＝`data/inbox.json` の位置の rowid と DB の最大 rowid の差）も、期限（机の開いているノードの、日本時間で今日までの期限）もない回は、その項目を届けず
+../docs/dev/design.md:266:| `#/changes`・`#/changes/n12` | 変化（`views/flow-changes.js`） | 変化の記録を日ごとに。`#/changes/<ID>` はそのノードだけに絞る。ユーザー本人の操作と、`agent` 向けの記録は出さない |
+../docs/dev/design.md:324:- 変化の一覧は、本文の前後の差を出さない。本文の差はサーバーも画面に渡さない（記録 `changes.jsonl` には残る）。
+../README.md:21:- GitHub の Issue・PR を見張らせる。あなたのコメント・承認・マージを裏で待ち、変化をエージェントに返します。
+../dev/mutate/cases/k113-reopen.ts:25:    m(C, "変化の一覧：reopen の札を出さない", '  if (acts.has("reopen")) out.push("reopen");\n', ""),
+../dev/mutate/cases/gh-multi.ts:21:    m("読めない：終わる回に読めなかったものを、未確認として出さない", "for (const f of failed) d.log(`${f}：読めなかった（変化は未確認）`);", ""),
+../dev/mutate/cases/gh-multi.ts:27:    // 変化を全部出す
+../dev/mutate/cases/gh-multi.ts:28:    m("出力：変化が 2 つ同時に出ても、先の 1 つしか出さない", "if (lines.length) out.push(", "if (lines.length && !out.length) out.push("),
+../dev/mutate/cases/gh-multi.ts:29:    m("出力：変化した対象の見出しに、その対象を付けない", "out.push(`${label(s.t)}（${now.kind}）に変化：`, ...lines)", "out.push(`（${now.kind}）に変化：`, ...lines)"),
+../dev/mutate/cases/k113-c.ts:1:// 変化の一覧（lib/core/desk-changes.ts）の変異試験。守る動きを 1 か所ずつ壊す。
+../dev/mutate/cases/ui-dialog.ts:1:// 変化の絞り込みと、TODO の詳細の元・リンクの取り出し（画面の計算）の変異試験。守る動きを 1 か所ずつ壊す。
+../dev/mutate/cases/ui-dialog.ts:16:    { file: R, label: "経路：変化の絞り込みの ID を読まない", from: 'return { view: "changes", focus: b || null };', to: 'return { view: "changes", focus: null };' },
+../dev/mutate/cases/ui-dialog.ts:17:    { file: R, label: "経路：変化の絞り込みの ID を書き戻さない", from: "changes: `#/changes${r.focus ? `/${encodeURIComponent(r.focus)}` : \"\"}`", to: "changes: `#/changes`" },
+lib/acp/client.ts:322:  // 伸びている途中の行で、まだ画面へ送っていない変化（文は LIVE_TEXT、道具は toolCallId）。閉じた行は記録ファイルに 1 行で書く
+lib/core/desk-migrate.ts:9:// 前の版の段（移す前の todo.json・古い変化の記録を読むところだけで使う）
+lib/core/desk.ts:454:  // 画面の変化の一覧（node で絞る）
+lib/core/desk-types.ts:3:// 前の版の区分（you・working）と段（lane：user・sec・now・soon・wait）は、移す前の形を読むところ（desk-migrate.ts・変化の記録の読み替え）だけに残る
+lib/core/desk-types.ts:8:// 前の版の段・区分の名前。変化の記録は書き換えないので、前の名前のまま出す
+lib/core/desk-types.ts:107:// 変化の記録。新しい記録は turn・from（前の区分）を持つ（無印のときは turn を持たない）。前の版の記録（lane・from が前の段）も残る（changes.jsonl は書き換えない。node_read は理由の文だけを読む）
+lib/core/desk-types.ts:114:  mirror?: string; // 元のユーザー発言の m ID（付いた記録は、変化の一覧で隠す）
+lib/core/desk-types.ts:116:// 誰向けの変化か。秘書がやること（sec）の中だけで起きた変化（前後どちらも sec）は、秘書の作業の控え（agent）で、ユーザーの番に関わらない：
+lib/core/desk-types.ts:117:// 変化の一覧には出さない。sec と別の段の行き来は human。
+lib/core/tools.ts:186:      { at: z.string().optional(), every: z.string().optional(), text: z.string(), to, skipQuiet: z.boolean().optional().describe("true で、新着も期限もない回は届けない（変化がなければ飛ばす。届けずに「鳴った」にし、くり
+lib/core/desk-view.ts:288:// 変化の一覧：新しい順に一定の件数。before（前の返事の最後の記録の ID）より古いものが続き。
+lib/remind/ops.ts:45:// skipQuiet は、新着も期限もない回に届けない（変化がなければ飛ばす）。飛ばすと 1 回きりは届かなくなるので、every のときだけ通す
+lib/remind/ops.ts:51:  if (a.skipQuiet && a.every === undefined) throw new Error("1 回きりのリマインドには skipQuiet（変化がなければ飛ばす）を付けられない（新着も期限もない回に飛ばすと、届かないまま消える）。付けるのは every のくり返しにだけ");
+lib/remind/patrol.ts:81:  quiet?: () => boolean; // true＝新着も期限もない（変化なし）。skipQuiet の項目を届けずに「鳴った」にする
+lib/remind/patrol.ts:197:    // 変化のない回は、skipQuiet の項目を届けずに「鳴った」にする（くり返しは次の回へ進む。書けなかったときは控えに置いて出直す）。
+lib/remind/patrol.ts:201:      d.log?.(`変化がなかったので飛ばした: ${skipped.map((r) => label(r)).join("・")}`);
+lib/remind/rule.ts:231:// skipQuiet の項目は「（変化がなければ飛ばす）」を添える（新着も期限もない回は届かない）
+lib/remind/rule.ts:238:  if (r.skipQuiet) head += "（変化がなければ飛ばす）";
+lib/remind/store.ts:5://   skipQuiet（true だけ。あるときは「新着も期限もない回は届けない」＝変化がなければ飛ばす。無ければ書かない）。
+lib/archive/adapters/github/source.ts:3:// 通知（スレッド）の updated_at は、通知に値しない変化（push・ラベルなど）でも動き、reason は最初の購読の理由のまま残る。
+lib/boot/remind-patrol.ts:29:// 「変化なし」の材料は、エンジンが見える 2 つの信号だけ：保存庫のまだ届けていない新着と、机の期限。分からないものは「変化あり」に倒す（飛ばさない）
+lib/boot/remind-patrol.ts:34:// 2 つとも「変化なし」と言ったときだけ true（pending が分からなければ、飛ばさない）
+public/js/views/talk.js:388:// 位置の持ち主は T.intent の 1 つ。置くのは apply だけ（描き直し・大きさの変化・新着では intent を変えず、apply が intent のとおりに置く）。
+public/js/views/talk-logic.js:234:// 置くのは画面の apply() の 1 か所だけ。大きさの変化・描き直し・新着・読み足しでは、intent を変えない（変えるのは、下の nextIntent の出来事だけ）。
+public/js/views/talk-logic.js:267:// anchored＝読み足しで足した分の位置合わせ。自分で起こした高さの変化への補正なので、ユーザーが触っている最中でも行う（上端ではブラウザーの補正が効かず、画面の中身が飛ぶ）
+public/js/views/flow-changes.js:1:// 仕事の画面の「履歴」：右から開くパネルに、机の変化の記録を新しい順に出す。snapshot には入らないので、開いたとき changesOpen で取る。
+public/js/views/flow-changes.js:76:      items === null ? div("fl-q-sub", "読み込み中…") : items.length ? null : div("fl-q-sub", "変化はまだありません。"),
+public/js/views/flow-side.js:142:    `<p><a href="#/changes/${encodeURIComponent(x.id)}">このノードの変化</a></p>`
+public/js/protocol.js:34:  changesOpen: { fields: { node: "string?", before: "string?" } }, // 変化の一覧（node で絞る。before より古いもの）
+public/js/state.js:51:export const emitState = changed; // 画面の外（refs.js）が、状態の変化を知らせる
+public/js/flow-logic.js:258:// notify は通知するノードの ID。reword は、文の変化が言い直しだけのノードの ID
+public/js/refs.js:2:// 使う所：ノードの詳細の文・変化の要約と理由・チャット。題名やボタンの中ではリンクにしない（呼ぶ側が要素を選ぶ）

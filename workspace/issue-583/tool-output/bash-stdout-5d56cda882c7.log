@@ -1,0 +1,112 @@
+// 仕事の画面（あなたの番・変化）をヘッドレス Chrome で撮る。リポジトリには書かない。
+// 使い方:
+//   node /tmp/atomaton-workspace/mock/shoot.mjs --label before
+//   node /tmp/atomaton-workspace/mock/shoot.mjs --label after --css my.css --js inject.js
+//   options: --label <名前>（出力フォルダ名。既定 before）  --css <file>（撮る前に追加する CSS）  --js <file>（撮る前に実行する JS。DOM の差し込みに使う）
+//            --url <http://127.0.0.1:8765/>  --routes yours,changes,flow  --full（ページ全体も撮る）
+// 出力: /tmp/atomaton-workspace/mock/shots/<label>/<route>-<幅>x<高さ>.png ・ console.log（画面のエラーを含む）
+import { chromium } from "/tmp/atomaton-workspace/mock/node_modules/playwright-core/index.mjs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const args = process.argv.slice(2);
+const opt = (name, def) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 ? args[i + 1] : def;
+};
+const has = (name) => args.includes(`--${name}`);
+const LABEL = opt("label", "before");
+const URL_BASE = opt("url", "http://127.0.0.1:8765/");
+const ROUTES = opt("routes", "yours,changes,flow").split(",");
+const CSS = opt("css", null);
+const JS = opt("js", null);
+const FULL = has("full");
+const OUT = join("/tmp/atomaton-workspace/mock/shots", LABEL);
+mkdirSync(OUT, { recursive: true });
+
+// 行き先（route.js の parse と同じ綴り）：あなたの番 = #/yours、変化 = #/changes、全体の流れ = #/flow
+const HASH = { yours: "#/yours", changes: "#/changes", flow: "#/flow" };
+const VIEWPORTS = [
+  { w: 1280, h: 800, mobile: false },
+  { w: 390, h: 844, mobile: true },
+];
+
+const browser = await chromium.launch({
+  executablePath: "/usr/bin/google-chrome",
+  headless: true,
+  args: ["--no-sandbox", "--disable-gpu"],
+});
+const log = [];
+try {
+  for (const vp of VIEWPORTS) {
+    for (const route of ROUTES) {
+      const ctx = await browser.newContext({
+        viewport: { width: vp.w, height: vp.h },
+        isMobile: vp.mobile,
+        hasTouch: vp.mobile,
+        deviceScaleFactor: 1,
+        colorScheme: "light",
+        serviceWorkers: "block",
+      });
+      // 明るさはライトに固定（theme-boot.js の localStorage の形 JSON 文字列）
+      await ctx.addInitScript(() => localStorage.setItem("ws.theme", JSON.stringify("light")));
+      const page = await ctx.newPage();
+      page.on("console", (m) => log.push(`[${vp.w}x${vp.h} ${route}] console.${m.type()}: ${m.text()}`));
+      page.on("pageerror", (e) => log.push(`[${vp.w}x${vp.h} ${route}] pageerror: ${e.message}`));
+      await page.goto(URL_BASE + HASH[route], { waitUntil: "load" });
+      // つながって、机の中身が描かれるまで待つ（接続表示が「つないでいます」でなくなり、#view に中身が入る）
+      await page.waitForFunction(() => document.querySelector("#view")?.children.length > 0 && !/つないでいます/.test(document.querySelector("#connText")?.textContent ?? ""), null, { timeout: 15000 }).catch(() => log.push(`[${route}] 描画を待てなかった（タイムアウト）`));
+      if (CSS) await page.addStyleTag({ content: readFileSync(CSS, "utf8") });
+      if (JS) await page.addScriptTag({ content: readFileSync(JS, "utf8") });
+#!/usr/bin/env bash
+# 見た目確認用サーバーの起動・停止・確認。使い方: server.sh start|stop|restart|status
+# ログ: /tmp/atomaton-workspace/mock/server.log ・ PID: /tmp/atomaton-workspace/mock/server.pid
+set -u
+DIR=/tmp/atomaton-workspace/mock
+PID=$DIR/server.pid
+LOG=$DIR/server.log
+PORT=${PORT:-8765}
+export PATH="$HOME/.bun/bin:$PATH"
+
+running() { [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; }
+
+case "${1:-status}" in
+  start)
+    if running; then echo "already running (pid $(cat "$PID")) http://127.0.0.1:$PORT/"; exit 0; fi
+    (cd "$DIR" && bun make-sample.ts >/dev/null) || { echo "make-sample failed"; exit 1; }
+    cd "$DIR" && PORT=$PORT nohup bun server.ts >"$LOG" 2>&1 < /dev/null &
+    echo $! > "$PID"
+    sleep 1
+    if running; then echo "started pid $(cat "$PID"): http://127.0.0.1:$PORT/ (log: $LOG)"; else echo "failed to start; see $LOG"; cat "$LOG"; exit 1; fi
+    ;;
+  stop)
+    if running; then kill "$(cat "$PID")" && rm -f "$PID" && echo "stopped"; else rm -f "$PID"; echo "not running"; fi
+    ;;
+  restart)
+    "$0" stop >/dev/null; "$0" start
+    ;;
+  status)
+    if running; then echo "running pid $(cat "$PID"): http://127.0.0.1:$PORT/"; else echo "not running"; exit 1; fi
+    ;;
+  *) echo "usage: $0 start|stop|restart|status"; exit 2 ;;
+esac
+shoot.mjs:6://            --url <http://127.0.0.1:8765/>  --routes yours,changes,flow  --full（ページ全体も撮る）
+shoot.mjs:20:const ROUTES = opt("routes", "yours,changes,flow").split(",");
+shoot.mjs:27:// 行き先（route.js の parse と同じ綴り）：あなたの番 = #/yours、変化 = #/changes、全体の流れ = #/flow
+shoot.mjs:28:const HASH = { yours: "#/yours", changes: "#/changes", flow: "#/flow" };
+make-sample.ts:1:// サンプルの机（todo.json version 4・changes.jsonl）を作る。出力先は mock/sample/desk/（リポジトリの外）。
+make-sample.ts:19:    title: "締め日を何日にするか決める", in: "n2", kind: "decide", priority: 90, weight: "heavy", mins: 30, due: "2027-01-04",
+make-sample.ts:33:  node("n4", { title: "申請フォームの項目を確かめる", in: "n2", kind: "check", priority: 55, weight: "light", mins: 15, due: "2027-01-02", note: "経理のシートと照らす" }),
+make-sample.ts:34:  node("n5", { title: "周知メールの文面を直す", in: "n1", kind: "hand", priority: 35, weight: "mid", mins: 20, due: "2027-01-06" }),
+make-sample.ts:38:  node("n7", { title: "候補者へ面接案内を送る", in: "n6", kind: "hand", priority: 75, weight: "mid", mins: 20, due: "2027-01-01", link: "https://example.com/mail/2" }),
+make-sample.ts:40:    title: "面接日程の候補を選ぶ", in: "n6", kind: "decide", priority: 60, weight: "mid", mins: 25, due: "2027-01-05",
+make-sample.ts:54:  node("n9", { title: "新メンバーに案件の流れを教える", in: "n6", kind: "teach", priority: 40, mins: 60, due: "2027-01-10" }),
+make-sample.ts:58:  node("n11", { title: "旧サーバーの停止日を伝える", in: "n10", kind: "hand", priority: 80, mins: 15, doneAt: "2026-12-31T04:15:00.000Z", doneBy: "user" }),
+make-sample.ts:60:    title: "移行日を決める", in: "n10", kind: "decide", priority: 100, weight: "heavy", mins: 45, due: "2027-01-01", after: ["n11"],
+make-sample.ts:73:  node("n14", { title: "リンク一覧を作る", in: "n10", kind: "ai", priority: 30, mins: 10 }),
+make-sample.ts:84:const changes = [
+make-sample.ts:88:  { id: "c04", ts: "2026-12-30T06:40:00.000Z", by: "user", action: "update", todo: "n3", title: "締め日を何日にするか決める", summary: "優先度を 90 に上げた", detail: "月内に周知が要るので、先に決める。", diff: [{ field: "priority", before: "70", after: "90" }] },
+make-sample.ts:99:writeFileSync(join(OUT, "changes.jsonl"), changes.map((c) => JSON.stringify(c)).join("\n") + "\n");
+make-sample.ts:100:console.log(`wrote ${OUT}/todo.json（ノード ${nodes.length} 件）と changes.jsonl（${changes.length} 件）。検査の警告: ${bad.warnings.length}`);
+server.ts:3:// 配るもの：engine/public の全部。/ws：接続したら sessions（空のエージェント一覧）、desk（机の全体）、changesOpen（変化の一覧）、refLookup に答える。書くもの（todoDone など）は黙って捨てる。
+server.ts:43:    case "changesOpen": {
