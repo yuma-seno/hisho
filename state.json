@@ -5350,7 +5350,10 @@
       "parentReadAt": "2027-01-01T18:04:39.987Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T19:03:32Z"
+      },
       "number": 608,
       "title": "問いのカード：枠と回答欄だけ共通にし、説明の中身はノードごとに AI が順番と構成を組めるようにする",
       "labels": [
