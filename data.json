@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T19:09:26.203Z",
+  "generatedAt": "2027-01-01T19:10:54.373Z",
   "fullReadAt": "2027-01-01T19:03:29.057Z",
-  "runNumber": "402",
+  "runNumber": "403",
   "truncated": [],
   "issues": [
     {
@@ -43,10 +43,10 @@
       "number": 612,
       "title": "仕事の図：プロジェクト全体の流れと自分以外の作業も描けるよう、書き換えの道具とプロンプトを見直す",
       "url": "https://github.com/yuma-seno/hisho/issues/612",
-      "state": "needs",
-      "subtreeState": "needs",
+      "state": "running",
+      "subtreeState": "running",
       "labels": [
-        "atomaton/waiting-for-person"
+        "atomaton/in-progress"
       ],
       "author": {
         "login": "yuma-seno",
@@ -69,7 +69,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T19:07:54Z",
+      "updatedAt": "2027-01-01T19:10:50Z",
       "prs": []
     },
     {
