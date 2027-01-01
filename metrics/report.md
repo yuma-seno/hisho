@@ -571,6 +571,14 @@ A `@untrusted` row is counted from a file the run's shell commands can write.
 | Atomaton Runner | `issue create` | 1 |
 | Atomaton Runner | `pr edit` | 1 |
 | Atomaton Runner | `workflow view` | 1 |
+| **Atomaton Sub-Issue Closed** | (all) | 709 |
+| Atomaton Sub-Issue Closed | `api repos/:repo/issues/:n/comments` | 692 |
+| Atomaton Sub-Issue Closed | `api graphql` | 8 |
+| Atomaton Sub-Issue Closed | `api repos/:repo/issues/:n` | 5 |
+| Atomaton Sub-Issue Closed | `api repos/:repo/collaborators/yuma-seno/permission` | 1 |
+| Atomaton Sub-Issue Closed | `api repos/:repo/git/matching-refs/heads/atomaton/issue-604` | 1 |
+| Atomaton Sub-Issue Closed | `api repos/:repo/issues/:n/labels/atomaton%2Fwaiting-for-person` | 1 |
+| Atomaton Sub-Issue Closed | `pr list` | 1 |
 | **Atomaton Validate PR** | (all) | 360 |
 | Atomaton Validate PR | `api repos/:repo/issues/:n/comments` | 74 |
 | Atomaton Validate PR | `api graphql` | 51 |
@@ -649,13 +657,6 @@ A `@untrusted` row is counted from a file the run's shell commands can write.
 | Atomaton Manual Comment | `api repos/:repo/actions/runs/:n` | 1 |
 | Atomaton Manual Comment | `api repos/:repo/collaborators/yuma-seno/permission` | 1 |
 | Atomaton Manual Comment | `pr list` | 1 |
-| **Atomaton Sub-Issue Closed** | (all) | 18 |
-| Atomaton Sub-Issue Closed | `api graphql` | 7 |
-| Atomaton Sub-Issue Closed | `api repos/:repo/issues/:n` | 5 |
-| Atomaton Sub-Issue Closed | `api repos/:repo/issues/:n/comments` | 3 |
-| Atomaton Sub-Issue Closed | `api repos/:repo/git/matching-refs/heads/atomaton/issue-604` | 1 |
-| Atomaton Sub-Issue Closed | `api repos/:repo/issues/:n/labels/atomaton%2Fwaiting-for-person` | 1 |
-| Atomaton Sub-Issue Closed | `pr list` | 1 |
 | **Atomaton Entry** | (all) | 15 |
 | Atomaton Entry | `api repos/:repo/issues/:n` | 10 |
 | Atomaton Entry | `api repos/:repo/collaborators/yuma-seno/permission` | 5 |
@@ -666,7 +667,7 @@ A `@untrusted` row is counted from a file the run's shell commands can write.
 | **Atomaton Deploy Entry** | (all) | 1 |
 | Atomaton Deploy Entry | `workflow run` | 1 |
 
-Total: 1631 calls.
+Total: 2322 calls.
 
 ### By hour
 
@@ -677,7 +678,7 @@ Total: 1631 calls.
 | 2027-01-01 11:00 | 66 | 2680 | 603 | Atomaton Validate PR: 371, Atomaton Check: 118, Atomaton Runner: 1282, Atomaton Patrol: 309, Atomaton Entry: 216, Atomaton Sub-Issue Closed: 172, Atomaton Manual Comment: 7, Atomaton Merge Queue: 164, Atomaton Deploy: 17, Atomaton New Release: 2, Atomaton PR Closed: 14, Atomaton Deploy Entry: 1, Atomaton PR Entry: 7 |
 | 2027-01-01 12:00 | 31 | 1638 | 332 | Atomaton Patrol: 296, Atomaton Validate PR: 284, Atomaton Entry: 149, Atomaton Check: 57, Atomaton Update: 22, Atomaton Deploy Entry: 1, Atomaton Runner: 805, Atomaton New Release: 4, Atomaton PR Closed: 16, Atomaton Deploy: 4 |
 | 2027-01-01 13:00 | 35 | 2322 | 494 | Atomaton Validate PR: 300, Atomaton Check: 103, Atomaton Runner: 1583, Atomaton Patrol: 258, Atomaton Manual Comment: 36, Atomaton New Release: 2, Atomaton PR Closed: 35, Atomaton Deploy: 4, Atomaton Deploy Entry: 1 |
-| 2027-01-01 14:00 | 20 | 549 | 78 | Atomaton Validate PR: 234, Atomaton Patrol: 78, Atomaton Check: 17, Atomaton Runner: 157, Atomaton Entry: 15, Atomaton Manual Comment: 30, Atomaton Sub-Issue Closed: 18 |
+| 2027-01-01 14:00 | 20 | 1240 | 760 | Atomaton Validate PR: 234, Atomaton Patrol: 78, Atomaton Check: 17, Atomaton Runner: 157, Atomaton Entry: 15, Atomaton Manual Comment: 30, Atomaton Sub-Issue Closed: 709 |
 
 ### Quotas by hour
 
@@ -854,7 +855,7 @@ Lowest `remaining` / `limit` GitHub returned in the hour. Jobs read it now and t
 | 53151730655 | Atomaton Validate PR / validate | `pr view` | 1 |  |  |  |
 | 53151730655 | Atomaton Validate PR / validate | `workflow run` | 1 |  |  |  |
 | 53151730655 | Atomaton Validate PR / validate | `workflow view` | 1 |  |  |  |
-| **53151792291#1** |  |  | 18 | 0 |  |  |
+| **53151792291#1** |  |  | 709 | 682 |  |  |
 | 53151792291 | Atomaton Sub-Issue Closed / branch-guard | `api graphql` | 1 |  |  |  |
 | 53151792291 | Atomaton Sub-Issue Closed / branch-guard | `api repos/:repo/git/matching-refs/heads/atomaton/issue-604` | 1 |  |  |  |
 | 53151792291 | Atomaton Sub-Issue Closed / branch-guard | `api repos/:repo/issues/:n` | 1 |  |  |  |
@@ -869,6 +870,9 @@ Lowest `remaining` / `limit` GitHub returned in the hour. Jobs read it now and t
 | 53151792291 | Atomaton Sub-Issue Closed / stop-run | `api repos/:repo/issues/:n/comments` | 1 |  |  |  |
 | 53151792291 | Atomaton Sub-Issue Closed / stop-run | `pr list` | 1 |  |  |  |
 | 53151792291 | Atomaton Sub-Issue Closed / dashboard | `api graphql` | 2 |  |  |  |
+| 53151792291 | Atomaton Sub-Issue Closed / prune | `api repos/:repo/issues/:n/comments` | 689 |  |  |  |
+| 53151792291 | Atomaton Sub-Issue Closed / prune | `api graphql` | 1 |  |  |  |
+| 53151792291 | Atomaton Sub-Issue Closed / prune | `api repos/:repo/collaborators/yuma-seno/permission` | 1 |  |  |  |
 | **53151797193#1** |  |  | 3 | 0 |  |  |
 | 53151797193 | Atomaton Entry / route | `api repos/:repo/issues/:n` | 2 |  |  |  |
 | 53151797193 | Atomaton Entry / route | `api repos/:repo/collaborators/yuma-seno/permission` | 1 |  |  |  |
