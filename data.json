@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T00:49:27.943Z",
+  "generatedAt": "2027-01-01T01:48:35.483Z",
   "fullReadAt": "2027-01-01T00:49:27.943Z",
+  "runNumber": "1262",
   "truncated": [],
   "issues": [
     {
@@ -10,7 +11,7 @@
       "title": "メンタルモデルを見直したい",
       "url": "https://github.com/yuma-seno/hisho/issues/543",
       "state": "running",
-      "subtreeState": "needs",
+      "subtreeState": "running",
       "labels": [
         "atomaton/in-progress"
       ],
@@ -384,20 +385,18 @@
         "done": 7,
         "total": 7
       },
-      "updatedAt": "2026-12-31T22:39:45Z",
+      "updatedAt": "2027-01-01T01:47:58Z",
       "prs": [
         {
           "number": 580,
           "title": "TODO を「仕事」の図に置き換え、判断は問いのカードで答えられるようにする（0.14.0）",
           "url": "https://github.com/yuma-seno/hisho/pull/580",
-          "state": "OPEN",
-          "turnState": "needs",
+          "state": "MERGED",
+          "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/waiting-for-person"
-          ],
-          "updatedAt": "2026-12-31T23:42:50Z",
+          "labels": [],
+          "updatedAt": "2027-01-01T01:46:21Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
