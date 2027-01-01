@@ -1,0 +1,82 @@
+engine/lib/core/node-types.ts:20:  quote?: string;
+engine/lib/core/node-types.ts:65:  | { type: "quote"; text: string; from?: string; full?: string }
+engine/lib/core/desk-types.ts:52:// quote（元の言葉）・link（元の場所）：ユーザーの依頼の元の文と、その場所。要約・言い換えを重ねるうちに依頼の中身が消えるのを防ぐ。型では任意（古い 94 件にない）。todo_add では今どおり必須
+engine/lib/core/desk-types.ts:64:  quote?: string;
+engine/lib/core/desk-types.ts:81:  quoteTodo?: string; // TODO の詳細の欄から送ったユーザーのメッセージの、送り元の TODO の ID。付け先（todos）とは別の欄で、chat_tag では変わらない（画面の吹き出しの上の枠が、これだけで出る）。秘書の道具では付けられない。前の版のメッセージにはない
+engine/lib/core/desk-types.ts:82:  replyTo?: string; // ユーザーが引用した、元のメッセージ（秘書・ユーザーどちらも）の ID（m111）。答えがどの問いへのものかを示す（前の版の quote は別の意味で、読んでも使わない）
+engine/lib/core/node-edit.ts:7:const FIELDS = ["title", "in", "after", "kind", "who", "priority", "weight", "due", "urgent", "note", "memo", "quote", "link", "card"] as const;
+engine/lib/core/node-edit.ts:26:export function editNodes(a: { last: number; nodes: Node[]; answers: Answer[]; by: By; at: string; ops: EditOp[]; checkQuote: (quote: string, link: string) => void }): EditResult {
+engine/lib/core/node-edit.ts:71:    if ((o.quote !== undefined || o.link !== undefined) && x.quote && x.link) a.checkQuote(x.quote, x.link);
+engine/public/js/flow-logic.js:118:const MATERIALS = { table: [], timeline: [], images: ["items"], video: ["src"], quote: ["text"], link: ["url"], html: ["html"] };
+engine/public/js/flow-logic.js:235:    if (human && ![x, ...above].some((n) => filled(n.quote) || filled(n.link))) bad("人の葉には、自分か祖先に quote か link が要ります");
+engine/public/js/md-copy-logic.js:48:export function quoteText(bq) {
+engine/public/js/md-copy-logic.js:63:  const bq = el?.closest?.("blockquote");
+engine/public/js/md.js:6:import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";
+engine/public/js/md.js:90:// pre と blockquote の右上に「コピー」を付ける。mermaid の図になる pre には付けない（描画で図に置き換わり、文字ではなくなる）。
+engine/public/js/md.js:93:  for (const el of root.querySelectorAll("pre, blockquote")) {
+engine/public/js/md.js:95:    const text = () => (el.tagName === "PRE" ? codeText(el) : quoteText(el));
+engine/public/js/prefs.js:63:const CODE_TEXT = { Space: "Space", Enter: "Enter", Escape: "Esc", Tab: "Tab", Backspace: "⌫", Delete: "⌦", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Slash: "/", Comma: ",", Period: ".", Semicolon: ";", Quote: "'", BracketLeft: "[", BracketRight: "]", Backslash: "\\", Minus: "-", Equal: "=", Backquote: "`" };
+engine/public/style.css:496:.md blockquote { margin: .5em 0; padding: .1em .9em; border-left: 3px solid var(--line); color: var(--text-2); }
+engine/public/style.css:508:.md-copy > blockquote { padding-right: 2.8em; }
+engine/public/style.css:857:.quote-bar, .quote-ref { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 12px; line-height: 1.5; color: var(--muted); border-left: 3px solid var(--accent); }
+engine/public/style.css:860:.quote-bar { max-width: 820px; margin: 0 auto 8px; padding: 3px 4px 3px 8px; background: var(--bg); border-radius: 0 8px 8px 0; }
+engine/public/style.css:861:.quote-bar .q-x { flex: none; align-self: center; width: 22px; height: 22px; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+engine/public/style.css:862:.quote-ref { max-width: 100%; margin: 0 4px 3px; padding: 0 0 0 8px; text-decoration: none; color: var(--muted); }
+engine/public/style.css:863:.msg.me .quote-ref { align-self: flex-end; }
+engine/public/style.css:864:a.quote-ref:hover .q-head { color: var(--accent); }
+engine/public/style.css:865:.msg-quote { flex: none; padding: 0 4px; border: 0; background: none; font: inherit; color: var(--muted); cursor: pointer; }
+engine/public/style.css:866:.msg-quote:hover { color: var(--accent); text-decoration: underline; }
+engine/public/style.css:867:@media (pointer: coarse) { .msg-quote { padding: 6px 10px; margin: -6px 0; } } /* 指で押せる大きさ（行の高さは変えない） */
+
+## 6. 秘書の机（チャット・仕事の図）
+
+置き場所は `agents\secretary\desk\`。机は 2 つ：**チャット**（秘書とユーザーの 1 本の会話）と、**仕事の図**（ノードの木。ユーザーの番と秘書の作業を 1 つの図に置く）。規則は `engine/lib/core/desk.ts`、型と検査は `desk-types.ts`・`node-types.ts`、ノードの変更は `node-edit.ts`、道具と画面に出す形は `desk-view.ts`・`tools.ts`、回答は `answer.ts`。書くのはサーバーだけ（秘書は道具で、ユーザーは画面から）。
+
+### 仕事の図（`todo.json`、`version: 4`）
+
+- ノードは 1 種類。`in`（親）と `after`（何の後か。親にも書ける）で木と順番を持つ。いちばん上が PJ に当たり、PJ のないものは「未整理」にまとまる。子を持つものが親（箱）。
+- 葉の `kind`：`decide`（決める）・`check`（確かめる）・`hand`（手を動かす）・`teach`（教える）はユーザーの番、`ai` は AI の作業、`wait` は外の人の返事待ち。葉には `priority`（0〜100 の整数）が必須。ユーザーの葉は、自分か祖先に `quote`（元の言葉）か `link`（元の場所）が要る。
+- 状態は保存せず、ノードと回答から毎回計算する（`public/js/flow-logic.js` の `model`。検査の `checkNodes` も同じ）。
+- `decide` の葉は、問いのカード（`card`）がそろうまでユーザーの番にならない。カードの欄は、これまで・困っていること・決めてほしいこと・案（`options`）・おすすめ（`recommend`）・待つ間に続けること・分かっていないこと・材料（`materials`）・回答欄（`fields`）（`node-types.ts`）。
+- 材料は 7 種：`table`・`timeline`・`images`・`video`・`quote`・`link`・`html`。HTML の説明（`{ type: "html", html }`）は、材料の 1 つとして持つ。
+- 画面でファイルを開く（`GET /api/file?p=<パス>`。実装は `lib/core/fileview.ts` と `lib/web/http.ts`、画面側は `public/js/path.js`・`md.js`）：開けるのは、この PC のどこのファイルでもよい（ワークスペースの外も。画面は、この PC の中（localhost）で使う前提）。文字のファイルは 2MB まで・NUL を含まないもの、画像は 10MB まで。相対パスはワークスペースから解き、`..` で外へ出てもよい。返す `rel` は、中なら相対、外なら実体のパスを `/` 区切りにした `C:/…`（画
+  - `.html`・`.htm` は、ダイアログの中で HTML として描く（コードとしては出さない）。サニタイズはせず、`GET /api/view/<パス>`（`lib/web/http.ts`。種類と範囲の判定は `lib/core/fileview.ts` の `viewAsset`）から元の形のまま配る。パスの形にするのは、HTML 内の相対パス（画像・CSS）を隣のファイルとして解決させるため。この受け口が返すのは `.html`・`.htm`・`.css`・画像・フォント（woff・woff2・ttf・otf）だけで、ほかと範囲外・秘密のパスは 404。画面（`md.js` 
+  - 断る（実装した順）：fs に触る前に、NUL を含むパス・UNC・デバイスのパス（`\\h\s`・`//h/s`・`/\h\s`・`\\?\…`・`\\.\…`。ほかの PC へ SMB で取りにいき、資格情報が流れるのを防ぐ。返事は「ネットワーク上のファイルは画面では開けない」。デバイスのパスは今までの断り）・ドライブからの相対（`C:foo`）・ADS（ドライブの `:` より後ろに `:` があるもの。`x.pem::$DATA`）・Windows 以外の `/proc`・`/sys`・`/dev`（段の根にあるもの。環境変数や鍵が読め、読むと止まる）を断る。次に、秘密の置き場所
+  - 秘密の判定：パスを `\` で段に分け、小文字にして比べる（部分文字列では比べない。環境変数で開いた絶対パスにもしない。どのプロファイル・写しの場所でも効くように、段の並びで比べる）。段の並び（`.ssh`・`.aws`・`.azure`・`.kube`・`.docker\config.json`・`.codex\auth.json`・`.codex\sessions`・`.gemini`・`github-copilot`・`filezilla`・`.cargo\credentials`・`nuget\nuget.config`・`.m2\settings.xml`・`GitHub C
+  - 防がないもの：一覧は置き場所の断りで、写し・改名・ハードリンクは防がない（秘密を別の名前の場所へ写されたら読める）。realpath から読むまでの間に差し替えられる競合も防がない。ローカルのリンクが UNC を指すと、realpath がそこへつなぎにいく（リンクを作るには権限が要る）。Windows 以外の秘密の置き場所（Mac のキーチェーンなど）は、一覧に入れていない。
+  - 注意（ループバック）：`Host`・`Origin` で絞れるのはブラウザだけで、同じ PC のほかのユーザーや、ほかの処理は、ループバック（127.0.0.1）越しに、この画面を通じて PC のファイルが読める（Origin のない GET は通る）。この画面は、この PC の中だけで使う前提で、外に公開するのは、PC のファイルが読めるため、セキュリティのリスクが非常に大きい。
+
+### 説明の HTML（ノードの説明＝材料の `html`。部品と色）
+
+ノードの説明（材料 `{ type: "html" }`）は HTML で書き、図は inline の `svg` で描く（mermaid は使わない）。色はテーマの変数からだけ取り、部品の `class` だけを使う。サーバー（`lib/core/desc-html.ts`）が許可リストに通してから画面に渡し、画面はそれをそのまま置く（画面ではスクリプトを動かさない）。保存した材料の `html` は変えない（写しを直さない）。
+
+- **色**：`--accent`（強調）・`--warn`（注意）・`--ok`（済み）・`--muted`（薄字）・`--text`（本文）・`--line`（罫線）。どれも `:root` と `[data-theme="dark"]` の両方にある既存の変数で、説明のために新しい変数は作らない。明るさを切り替えると、説明の中の色も変わる。アクセントは「次にすること」「今の段階」「今の状態」「リンク」に絞る。
+- **部品**（`style.css`。class はこの一覧のものだけ通す）。組み方（どの部品を選び、どれを省くか）は `base/common/secretary.md` の「材料の HTML」：
+
+| class | 用途 | 形（HTML） |
+|---|---|---|
+| `desc-action` | 次にすること（題名の行動と違うときだけ）。アクセントの縦線を伴う 1 行 | `<p class="desc-action">…</p>` |
+| `desc-em` | 強調（`--accent`）。流れの今の段階、状態の札にも使う | `<span class="desc-em">…</span>` |
+| `desc-note` | 注意（`--warn`） | `<span class="desc-note">…</span>` |
+| `desc-ok` | 済み（`--ok`） | `<span class="desc-ok">…</span>` |
+| `desc-muted` | 薄字（`--muted`） | `<span class="desc-muted">…</span>` |
+| `desc-flow`・`desc-step` | 流れ。`desc-step` を横に並べ、間の → は CSS が描く。今の段階に `desc-em`、済んだ段階に `desc-muted` を付ける | `<div class="desc-flow"><span class="desc-step">…</span><span class="desc-step">…</span></div>` |
+| `desc-time` | 時系列。左に線、項目ごとに点。日付（`desc-muted`）は左の列にそろう | `<ol class="desc-time"><li><span class="desc-muted">11/25</span> …</li></ol>` |
+| `desc-say`・`desc-say-who` | 人の発言。本文より静かな面。話した人と文 | `<div class="desc-say"><span class="desc-say-who">秘書</span><p>…</p></div>` |
+| `desc-grid`・`desc-card` | 資料の4案の見比べ。1ページ目の画像を 2×2 に並べ、画像の下に案の名前と1行の解釈。狭い画面では1列 | `<div class="desc-grid"><div class="desc-card"><img src="agents/secretary/work/…/案A/1.png" alt="案A 結論先出し"><b>A 結論先出し</b><span class="desc-muted">…</span></div>…</div>` |
+| `desc-tag`（色の class と組にする） | 状態の札。ヘッダーに出ないことだけ、1〜2 個 | `<span class="desc-tag desc-ok">済み</span>` |
+| `desc-link` | リンクのボタン。外（http と https）はブラウザの別のタブ。この PC の画像と文字のファイル（`.html`・`.csv` など）はダイアログで開く（`.html` は HTML として描き、`.csv` などは中身の文字。そのあと「アプリで開く」で OS のアプリ）。それ以外のファイルは OS のアプリで開く | `<a class="desc-link" href="https://…">ラベル</a>` |
+| `desc-fig`・`desc-fill`・`desc-strong` | 図（`<svg>`）。線は文字の色、塗る図形は `desc-fill`、太い線は `desc-strong` | `<svg class="desc-fig" viewBox="…"><path d="…" /></svg>` |
+
+- **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`blockquote`（引用。コードブロックと同じく、右上に「コピー」のボタンが付く）・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker`）・`img`・`a`。属性は `class` と、svg の幾何（`d`・`points`・`x`・`
+- **説明の中の画像とリンク**：`img` の `src` は、画面（`js/md.js` の `mdHtml`）が Markdown の画像と同じ書き換え（`localImages`）で `/api/file?p=…` にする。`a` の `href` は、文中のリンクと同じ扱い（`linkAnchors`）を受ける：http と https の URL は別のタブ（`target="_blank"`・`rel="noopener noreferrer"`）で開き、この PC のファイルのパスは `href` を外して `.file-link` にして、押すと文中のパスと同じく開く（画像
+- **移行**：タグを含む本文だけを HTML として描き、含まない古い本文（Markdown）は今までどおり Markdown として描く。サーバーが `bodyHtml`（サニタイズ済み）を添えたときだけ HTML になる。`snapshot` の `body` は、HTML のときは一覧の 1 行に出す文字（タグを落としたもの）になる。
+- 変化の一覧は、本文の前後の差を出さない。本文の差はサーバーも画面に渡さない（記録 `changes.jsonl` には残る）。
+
+### 判断カードの画像と動画（写しと配信）
+
+- **写し**（`lib/core/card-media.ts`）：`node_edit` の `cardPath` にある画像（`images.items` のパス・`video.poster`）と動画（`video.src`）は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、カードの参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変えても消しても、判断のときに見たものが残る。写し済みの `/api/media/…` は、写しがあればそのまま通る。
+- 画像は png・jpg（jpeg）・webp・gif で 10MB まで、動画は mp4・webm で 50MB まで。SVG は PNG にして渡す。パスはワークスペースから解き（外も可）、読む前に「画面でファイルを開く」と同じ断り（秘密の置き場所・UNC・デバイス。リンクの実体も確かめる）を通す。1 つでも断れば、その呼び出しは何も保存しない。`report` の `decision` も同じ断りをかけるが、写さない（写すのは秘書の `node_edit`）。
+- 写しは消さない。カードを直して指されなくなったものも残る。
+- **配信**（`GET`・`HEAD /api/media/<名前>`。`lib/web/media.ts`）：ほかの `/api/` と同じ出どころの検査の内側。名前は 64 桁の 16 進と上の拡張子だけで、ほかは 404。`Range` は 1 つの範囲だけ読んで 206（中身に重ならなければ 416）、読めない指定と複数の範囲は全体を返す。
+

@@ -1,0 +1,68 @@
+7:## 1. 置き場所と配り方
+57:- **ひな形**（`engine\template\`）：`hisho init [dir]` が、ワークスペースにないファイルだけを置く（今あるものは上書きしない。ひな形と違えば知らせる）。ひな形は層に分けて持つ：`common\`（道具に依らない：`agents\secretary\agent.md`＝設定と書き足しの所だけ）、`claude-code\`（Claude Code 用：
+82:- **気づく**：`hisho update` と `setup.ts` は `current` を向け直すだけで、サーバーは古い版のまま動き続ける。エンジン（`hisho start` の見守りつきで、版の写しから動いているときだけ。`hisho run` は見ない）は、30 秒ごとに `drifted()`（`current` の実の先が自分の版のフォルダと違う。読めない・版の写しの外
+89:## 2. 会話
+102:## 3. 設定・スキル・プラグイン・MCP・メモリ
+135:## 4. session.json（サーバーが書く）
+164:## 5. プロセス
+179:- `hisho send <宛先> [本文…]` は、外の道具・端末のスクリプトからエージェントに依頼を送る（`lib/boot/send-cmd.ts`・`lib/app/send-queue.ts`）。サーバーへは HTTP を挟まず、`data\send\` に 1 通 1 ファイル（`{ id, to, body, at }`。名前順が届ける順、書き込みは一時ファイル + ren
+190:## 6. 秘書の机（チャット・仕事の図）
+197:- 葉の `kind`：`decide`（決める）・`check`（確かめる）・`hand`（手を動かす）・`teach`（教える）はユーザーの番、`ai` は AI の作業、`wait` は外の人の返事待ち。葉には `priority`（0〜100 の整数）が必須。ユーザーの葉は、自分か祖先に `quote`（元の言葉）か `link`（元の場所）が要る。
+199:- `decide` の葉は、問いのカード（`card`）がそろうまでユーザーの番にならない。カードの欄は、これまで・困っていること・決めてほしいこと・案（`options`）・おすすめ（`recommend`）・待つ間に続けること・分かっていないこと・材料（`materials`）・回答欄（`fields`）（`node-types.ts`）。
+200:- 材料は 7 種：`table`・`timeline`・`images`・`video`・`quote`・`link`・`html`。HTML の説明（`{ type: "html", html }`）は、材料の 1 つとして持つ。
+208:- ユーザーの送信が持つもの：付け先 `todo`（ノード。ないものは断る）、送り元の欄 `quoteTodo`（画面の札。秘書の道具からは付かない）、引用 `replyTo`（元のメッセージ。ないときは断り、何も保存しない）。
+209:- 秘書の返事の案 `suggestions`（0〜3 件）は、画面でボタンになり、押すとその文がそのメッセージへの引用として送られる。使うのは選択を求めない返信の案だけで、選んでもらうときはノードの問いのカードで出す。
+210:- 秘書へ届く形（`core/chat-notice.ts`）：本文、空行、`ID:m156`、あるときだけ `Quote: m111`・`To-dos: n12`、最後に「通常のレスポンスはユーザーに届かない」旨と、`chat_post` で返すこと、メモ係（`memory-keeper`）へ送ること。カードの回答では、`chat_post` で返すことの代わりに、チャットで返事をしない
+216:- 秘書が人に仕事を頼む `request` は、`to`・`message`・`node`（その仕事のノード）・`quote`（元の言葉。言い換えずに引く）・`link`（元の場所。メッセージは `m12`、過去のチケットは `k27`、ほかは URL かファイルのパス）を取る。`quote`・`link` は空なら断る。`link` がメッセージかチケットなら、`quote` がそのユ
+222:- 切り替えは 2 通り：ユーザーが画面の札を押す（サーバーが秘書に知らせる）、または秘書の `work_set`（1 通の知らせを送る）。
+243:秘書の見直しのリマインド（正本は見直しのスキル `hisho-secretary:checkups` の「リマインドの表」。秘書の定義の「見直しの時計」に従い、会話の始めに `remind_list` で規則と文の両方を表と照らし、無いものを `remind_add` の `every` で足す。突き合わせは規則と文だけを見るので、すでにある A・F・B に `skipQuiet` を付け
+255:リスク：**表の 1 件の誤りで、見直しが全部止まる**（厳しく読む代わりの弱さ。[異常] が秘書に届き、秘書は理由を仕組み係に送る。手で直すのは仕組み係）。サーバーが止まっていた間の分は、起動後の最初の見回りで 1 回だけ、遅れて鳴る。スリープ明けは、同じ文が 2 行並ぶことがある（見直しは 1 回でよい）。更新のあと、tools 欄の clock・chat-archive は黙って外れ
+257:## 7. 画面
+263:| `#/chat`・`#/chat/m12` | チャット（`views/talk.js`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。付いたノードは左の帯と見出しに出し、押すと仕事の詳細へ。既読の位置は `chatRead` で送る。書く欄は下に固定（画像も添えられる）。読み取り専用のときは書く欄を止める |
+269:| `#/settings` | 設定（`views/settings.js`） | 画面の明るさ・Enter で送るか・帯をまとめて開け閉めするキー。端末ごとの項目は `localStorage`（`ws.*`）にだけ置き、サーバーには送らない |
+272:- **右の欄**（`views/flow-side.js`）：ノードの概要（問い → おすすめ → 案 → 回答欄 → 材料）と、そのノードの会話。一覧（`snapshot`）にカードはないので、開いたときに詳細を取る。回答欄の値はノードごとに持ち、机の更新では消さない。
+273:- **回答**：あなたの番の葉に回答欄を出す。`decide` は問いのカードがそろってから。`check`・`hand`・`teach` は、カードがなくても種類ごとの欄を出す（`public/js/flow-form.js`）。送ると `answer.ts` の `readAnswer` が、どのノードの・どの版（`rev`）の問いへの回答かを確かめる。回答があると、その葉の状態は「
+277:- 「戻る」はブラウザの履歴に従う。書く欄の文字は 16px（iPhone で拡大されないように）。Enter は改行、Ctrl+Enter（Mac は ⌘+Enter）か送るボタンで送る（設定の「Enter で送る」をオンにすると逆）。
+282:- **エージェントの画面**（`#/agents`・`#/agents/<名前>`）：一覧は PJ（`agent.md` の `pj`。空は「PJ なし」で最後）ごとに畳む（既定は開く。この端末に覚える）。会話のメニューから、日時へ移動・名前を変える・PJ の付け替え・要約（手動のコンパクション）・会話の作り直し（確かめが出る）・中断（動いている間だけ）。秘書の会話には入力欄を出さず、チ
+283:- **設定の残り**（`#/settings`。上の表の項目のほか）：全エージェントの停止・再開（サーバーは止めない。止めている間は届けを待ちに置く）、実行体の操作の自動許可（既定オン。オフにすると、危険・編集のたびに許可のカードを出す）、この端末の通知（iPhone・iPad はホーム画面に追加してから）、実行体ごとの能力の差（`caps`）、サーバーのつながりと版。画面の明るさは自動
+292:- 画面でファイルを開く（`GET /api/file?p=<パス>`。実装は `lib/core/fileview.ts` と `lib/web/http.ts`、画面側は `public/js/path.js`・`md.js`）：開けるのは、この PC のどこのファイルでもよい（ワークスペースの外も。画面は、この PC の中（localhost）で使う前提）。文字のファイルは 2MB 
+304:- **部品**（`style.css`。class はこの一覧のものだけ通す）。組み方（どの部品を選び、どれを省くか）は `base/common/secretary.md` の「材料の HTML」：
+321:- **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`blockquote`（引用。コードブロックと同じく、右上に「コピー」のボタンが付く）・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`
+326:### 判断カードの画像と動画（写しと配信）
+328:- **写し**（`lib/core/card-media.ts`）：`node_edit` の `cardPath` にある画像（`images.items` のパス・`video.poster`）と動画（`video.src`）は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、カードの参照を `/api/media
+330:- 写しは消さない。カードを直して指されなくなったものも残る。
+333:## 8. 自動起動
+# Claude Code での読み替え
+
+決まり（`.hisho/AGENTS.md`）は、道具に依らない言葉で書いてある。Claude Code では、次のように読み替える。数字や上限など動きを決める細かい点は、この表が正本。
+
+| 決まりの言葉 | Claude Code での姿 |
+|---|---|
+| 裏で待つ処理（待ち受け） | `watch_add`（MCP ツール。会話とは別のプロセスで裏に回り、すぐ戻る。`timeout_seconds` は秒で既定 1800・最長 7200 = 2 時間。中断・会話を閉じる操作では止まらず、終わるか時間切れになると 1 回だけ届く）。Claude Code 組込の Bash の `run_in_background`（`timeout` はミリ秒で既定 30 分・最長 7200000）も使えるが、会話が閉じると止まる |
+| 画面の一覧に出る説明 | `watch_add`（または Bash）の `description` |
+| 1 行ごとに知らせる見張り | Monitor（最長 30 分。切れたら張り直す） |
+| ユーザーに選択肢を出して聞く道具 | `AskUserQuestion`（外してある） |
+| サブエージェント（使い捨てで動かす別の担当） | Claude Code 組込の `Agent` ツール。ファイル調査や単発の並列作業をそのまま任せられる |
+| 道具に標準で付いているメッセージ送信 | `SendMessage`（自分が起こした `Agent` サブエージェントとのやりとりに使う。常設のエージェントへは MCP ツールの `send`。通常のレスポンスは相手に届かない） |
+| ファイルを読む道具 | Read |
+| 会話の指示の末尾 | Claude Code の指示（システムプロンプト）の末尾に追記される |
+| 自動で要約する | Claude Code の自動の要約（会話が長くなったときに働く） |
+| 道具の設定フォルダ | `.claude/`（設定とスキル） |
+| 入口のファイル | `CLAUDE.md`（`@.hisho/AGENTS.md` と `@.hisho/claude-code.md` の 2 行で、決まりの本文とこの表を読み込む。書き足しは同じファイルの下に書く） |
+| 使う道具のつなぎの設定ファイル | `.mcp.json` |
+| そのエージェントにだけ効く設定・スキル | Claude Code のプラグインと同じ形（`settings.json`・`skills/<名前>/SKILL.md`） |
+| 導入の手順（onboarding のスキル） | スキル `hisho-secretary:onboarding` |
+| 受信の部品のスキル | スキル `hisho:receivers` |
+| 書き方のスキル | スキル `hisho:writing` |
+| レビューとテストのスキル | スキル `hisho:review-and-test`（組み込みの code-review・security-review を使うときも、このスキルの観点分けと確かめ役を通す） |
+| 情報源のスキル | スキル `hisho:sources` |
+| 資料づくりのスキル | スキル `hisho:deck-making` |
+| 組み込みのスキルへの書き足し | ワークスペースの `skills-add/<プラグイン名>/<スキル名>/before.md`・`after.md`（起動のたびに組み込みのスキルと合成して `.hisho/plugins/` に書き出し、その根をプラグインとして渡す） |
+| 見直しのスキル | スキル `hisho-secretary:checkups` |
+| エージェントのスキル | スキル `hisho-secretary:agents` |
+| 知識のスキル | スキル `hisho-secretary:knowledge` |
+| 秘書の手順（直しから立てたスキル）の置き場所 | `agents/secretary/skills/<名前>/SKILL.md` |
+| 推敲のプラグイン yomiyasu（入っているか・入れ方） | 入っているかは `~/.claude/settings.json` の `enabledPlugins` に `yomiyasu@yomiyasu` があるか。入れるのは Claude Code で `/plugin marketplace add nanaism/yomiyasu` と `/plugin install yomiyasu@yomiyasu` |
+| 道具を探して読み込む道具 | ToolSearch |
+| Microsoft 365 の道具 | `mcp__claude_ai_Microsoft_365__*`（ToolSearch で読み込む） |
+| モデル・エフォートの名前 | `opus`・`sonnet`・`haiku` などの別名か、モデル ID。エフォートは `low`・`medium`・`high`・`xhigh`・`max` |

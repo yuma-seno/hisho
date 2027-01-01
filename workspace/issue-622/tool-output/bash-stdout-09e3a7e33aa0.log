@@ -1,0 +1,101 @@
+(fail) 道具に依らない層の文面 > 外へ送るものは、承認を取ってから秘書の側が送る（ユーザーに送らせる前提の文は残っていない） [0.67ms]
+(fail) 補助の層：差し替えと見張り（ページ・Worker・SharedWorker・Service Worker・iframe） > 遮断あり：全経路が試みたが、サーバーが受けた upgrade は 0・すり抜けも 0。閉じたあとも守りの崩れ・すり抜けは 0（通常の終了を、崩れと数えない） [20140.19ms]
+(fail) 補助の層：差し替えと見張り（ページ・Worker・SharedWorker・Service Worker・iframe） > Worker・Service Worker への差し替えが 0.4 秒遅れても（遅い PC）、動き出しを止めているので、upgrade は 0・すり抜けも 0 [20077.01ms]
+(fail) 補助の層：差し替えと見張り（ページ・Worker・SharedWorker・Service Worker・iframe） > 仕掛けを全部外した対照：全経路が届き、見張りは全部を 1 回ずつ数える（付け直した経路から二重に数えない） [20081.03ms]
+(fail) 補助の層：差し替えと見張り（ページ・Worker・SharedWorker・Service Worker・iframe） > ページの差し替えだけを外す：ページ・同じ出どころの iframe・別プロセスの iframe が届く。Worker 系は止まる [20091.54ms]
+(fail) 補助の層：差し替えと見張り（ページ・Worker・SharedWorker・Service Worker・iframe） > Worker 系の差し替えだけを外す：Worker・Service Worker が届く。SharedWorker は、ページ側で消えているので作られない [20076.29ms]
+(fail) 補助の層：差し替えと見張り（ページ・Worker・SharedWorker・Service Worker・iframe） > 見張りの有効化（Network.enable）が遅れても、返事を待ってから動かすので、作られた WebSocket を見逃さない（実際に届いた数 = 数えた数） [20074.60ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > Worker 系の差し替えを外す：すり抜けを見つけ、Edge の本体が終わり、鍵と印が戻る。理由に WebSocket・ホスト名だけ [20084.16ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > 差し替えの命令が失敗した（守りが働かない）：その対象を動かさずに Edge を閉じ、その回は失敗。理由に WebSocket と「守りが働かなかった」 [20078.39ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > 守り側の CDP が切れた：守りが崩れたので Edge を閉じ、その回は失敗 [20082.88ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > すり抜けを見つけたら、呼ぶ側が close しなくても、その場で Edge の本体が終わり、鍵と印が戻る [20077.43ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > 仕掛けを張ったあとに呼ぶ側が打ち切った（signal）のと、すり抜けが重なったら、打ち切りでなくすり抜けの理由（ホスト名）を返す [20073.27ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > 印がある間は、Edge を起こさずに断る（EdgeHeld）。鍵は返す。印を消せば、また開ける [20075.10ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > 仕掛けを張っている間にすり抜けが見つかった：その理由（ホスト名）を投げて、Edge を閉じ、鍵と印を返す [20079.05ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > 最初の仕掛け（ブラウザ全体）が張れない：投げて、Edge を閉じ、鍵と印を返す（止める仕組みなしでは返さない） [20080.59ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > 閉じる順番：Edge が終わってから、守りの CDP を閉じる（見張りは Edge が終わるまで続ける） [20078.61ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > onPage：ページが開いた直後（移動の前）に、そのページと CDP 接続を渡して呼ぶ。newPage が返る前に済む [20079.62ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > 止めた宛先への試みは、差し替えを全部外していても、すり抜けにしない（Edge を閉じず、失敗にもしない）。ホスト名ごとに数えるだけ [20081.16ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > 止めない宛先への試みは、ほかの宛先を止めていても、これまでどおりすり抜け（その場で閉じる） [20078.80ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > 止めた宛先でも、応答が来たら（向け先の規則だけ残して断つ規則を外す）すり抜け：閉じて失敗にし、理由に「断つ規則が効いていない」 [20079.00ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > 対照：差し替えを全部外し、名前解決も断たない → 宛先（ws-a.test）に全経路が届く [20076.48ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > 差し替えを全部外しても、宛先の名前解決を断てば、どの経路も届かない（Worker・Service Worker を含め、起動の時点から効く） [20078.29ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > SharedWorker への差し替えが遅れて先に走っても（補助の層は競り負ける）、断った宛先には届かない。断らなければ届く [20076.10ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > Service Worker を止めて動かし直しても（差し替えが消える）、断った宛先には届かない [20075.18ms]
+(fail) 本物のブラウザ > 手元の WebSocket サーバーのフレームが新着に入る・条件に合わないものは入らない・通していないホストには作られない・すり抜けたら失敗して印が書かれる。終わったら Edge が残らない [20119.42ms]
+(fail) 道具に依らない層の文面 > 外へ送るものは、承認を取ってから秘書の側が送る（ユーザーに送らせる前提の文は残っていない） [0.67ms]
+(fail) 補助の層：差し替えと見張り（ページ・Worker・SharedWorker・Service Worker・iframe） > 遮断あり：全経路が試みたが、サーバーが受けた upgrade は 0・すり抜けも 0。閉じたあとも守りの崩れ・すり抜けは 0（通常の終了を、崩れと数えない） [20140.19ms]
+(fail) 補助の層：差し替えと見張り（ページ・Worker・SharedWorker・Service Worker・iframe） > Worker・Service Worker への差し替えが 0.4 秒遅れても（遅い PC）、動き出しを止めているので、upgrade は 0・すり抜けも 0 [20077.01ms]
+(fail) 補助の層：差し替えと見張り（ページ・Worker・SharedWorker・Service Worker・iframe） > 仕掛けを全部外した対照：全経路が届き、見張りは全部を 1 回ずつ数える（付け直した経路から二重に数えない） [20081.03ms]
+(fail) 補助の層：差し替えと見張り（ページ・Worker・SharedWorker・Service Worker・iframe） > ページの差し替えだけを外す：ページ・同じ出どころの iframe・別プロセスの iframe が届く。Worker 系は止まる [20091.54ms]
+(fail) 補助の層：差し替えと見張り（ページ・Worker・SharedWorker・Service Worker・iframe） > Worker 系の差し替えだけを外す：Worker・Service Worker が届く。SharedWorker は、ページ側で消えているので作られない [20076.29ms]
+(fail) 補助の層：差し替えと見張り（ページ・Worker・SharedWorker・Service Worker・iframe） > 見張りの有効化（Network.enable）が遅れても、返事を待ってから動かすので、作られた WebSocket を見逃さない（実際に届いた数 = 数えた数） [20074.60ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > Worker 系の差し替えを外す：すり抜けを見つけ、Edge の本体が終わり、鍵と印が戻る。理由に WebSocket・ホスト名だけ [20084.16ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > 差し替えの命令が失敗した（守りが働かない）：その対象を動かさずに Edge を閉じ、その回は失敗。理由に WebSocket と「守りが働かなかった」 [20078.39ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > 守り側の CDP が切れた：守りが崩れたので Edge を閉じ、その回は失敗 [20082.88ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > すり抜けを見つけたら、呼ぶ側が close しなくても、その場で Edge の本体が終わり、鍵と印が戻る [20077.43ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > 仕掛けを張ったあとに呼ぶ側が打ち切った（signal）のと、すり抜けが重なったら、打ち切りでなくすり抜けの理由（ホスト名）を返す [20073.27ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > 印がある間は、Edge を起こさずに断る（EdgeHeld）。鍵は返す。印を消せば、また開ける [20075.10ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > 仕掛けを張っている間にすり抜けが見つかった：その理由（ホスト名）を投げて、Edge を閉じ、鍵と印を返す [20079.05ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > 最初の仕掛け（ブラウザ全体）が張れない：投げて、Edge を閉じ、鍵と印を返す（止める仕組みなしでは返さない） [20080.59ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > 閉じる順番：Edge が終わってから、守りの CDP を閉じる（見張りは Edge が終わるまで続ける） [20078.61ms]
+(fail) すり抜け・守りの崩れを見つけたら、その場で Edge を閉じ、その回は失敗 > onPage：ページが開いた直後（移動の前）に、そのページと CDP 接続を渡して呼ぶ。newPage が返る前に済む [20079.62ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > 止めた宛先への試みは、差し替えを全部外していても、すり抜けにしない（Edge を閉じず、失敗にもしない）。ホスト名ごとに数えるだけ [20081.16ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > 止めない宛先への試みは、ほかの宛先を止めていても、これまでどおりすり抜け（その場で閉じる） [20078.80ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > 止めた宛先でも、応答が来たら（向け先の規則だけ残して断つ規則を外す）すり抜け：閉じて失敗にし、理由に「断つ規則が効いていない」 [20079.00ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > 対照：差し替えを全部外し、名前解決も断たない → 宛先（ws-a.test）に全経路が届く [20076.48ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > 差し替えを全部外しても、宛先の名前解決を断てば、どの経路も届かない（Worker・Service Worker を含め、起動の時点から効く） [20078.29ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > SharedWorker への差し替えが遅れて先に走っても（補助の層は競り負ける）、断った宛先には届かない。断らなければ届く [20076.10ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > Service Worker を止めて動かし直しても（差し替えが消える）、断った宛先には届かない [20075.18ms]
+(fail) 本物のブラウザ > 手元の WebSocket サーバーのフレームが新着に入る・条件に合わないものは入らない・通していないホストには作られない・すり抜けたら失敗して印が書かれる。終わったら Edge が残らない [20119.42ms]
+ 2554 pass
+ 26 fail
+ 1 error
+(pass) 道具に依らない層の文面 > エージェントの作り方のスキルは、memory/MEMORY.md（見出しだけ）と work/archive/ も作らせる [0.09ms]
+(pass) 道具に依らない層の文面 > 見直しのスキルの表に、6 行（8 件分）の規則と文がある。文は、手順を載せる見直しの名前で始まる [1.04ms]
+(pass) 道具に依らない層の文面 > 見直しの時間の文 A は、確かめるより先に、秘書側で進められるものを進める（状態を確かめただけで終わらせない） [0.16ms]
+(pass) 道具に依らない層の文面 > 見直しの時間の節に、進められなかった回の理由をノードの memo に残す指示がある（何も進めない回も、理由は残る） [0.19ms]
+(pass) 道具に依らない層の文面 > 秘書の定義に、古いリマインドの文と、各見直しの手順が残っていない（文は見直しのスキルだけにある） [0.22ms]
+(pass) 道具に依らない層の文面 > 秘書の定義に、会話の始めに見直しのスキルの表と突き合わせる決まりと、止める・変えるときの 1 行がある [0.22ms]
+(pass) 道具に依らない層の文面 > 表の文は、remindAdd が保存する形（空白を詰めた形）のまま。バッククォートと縦線も含まない（ずれると突き合わせが毎回外れ、会話のたびに足し直す） [0.21ms]
+(pass) 道具に依らない層の文面 > 見直しのスキルに、A・F・B へ skipQuiet を付ける指示と、まだ付いていない分だけを足し直す道（止まる条件）がある [0.71ms]
+(pass) 道具に依らない層の文面 > 表の文が指す「見直しのスキルの『X』の節」は、スキルの見出しにある。文 A の観点の名前は、見直しの時間の観点の見出しにそろっている [0.53ms]
+(pass) 道具に依らない層の文面 > 本文・スキルに出る「〇〇のスキル」は、入口の対応表に行がある。対応表の hisho:・hisho-secretary: の名前は、実在するスキルのフォルダ [2.36ms]
+(pass) 道具に依らない層の文面 > スキルと本文に出る「定義の『X』」は、秘書の定義の見出しか太字の語にある（見出しは「情報源（…）」のように続きがあってよい） [0.85ms]
+(pass) 道具に依らない層の文面 > 保存庫は archive_search で探して archive_read で読む。clock・chat-archive の見張りの手順（コマンド）は残っていない [0.39ms]
+11 | // base/ の中身は "base/common/AGENTS.md" の形、ひな形は template/ からの相対。
+12 | // base/ は出し分け（<!-- if:条件 --> の段を外す。lib/core/sections.ts）を通す前の文面で見る：どの OS・機能でも読む文が漏れていないかは、ここで全部を見る（出し分けそのものは sections.test.ts）
+13 | const text = async (rel: string) => {
+14 |   if (rel.startsWith("base/")) return readFileSync(new URL(`../../base/${rel.slice(5)}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
+15 |   const f = all.find((x) => x.rel === rel);
+16 |   expect(f, rel).toBeDefined();
+                      ^
+error: docs/dev/design.md
+
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/template.test.ts:16:18)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/template.test.ts:253:72)
+(fail) 道具に依らない層の文面 > 外へ送るものは、承認を取ってから秘書の側が送る（ユーザーに送らせる前提の文は残っていない） [0.67ms]
+--
+(skip) Windows：claude.exe を先に、無ければ .cmd の shim から本体を引く > 同じフォルダに claude.exe と claude.cmd があれば exe
+(skip) Windows：claude.exe を先に、無ければ .cmd の shim から本体を引く > npm の shim（cli.js を node で動かす形）：cli.js を本体にし、PATH の node を実行役にする
+(skip) Windows：claude.exe を先に、無ければ .cmd の shim から本体を引く > shim のフォルダに node.exe があればそれを使う。node が無ければ、何をすればよいかが分かる文で止まる
+(skip) Windows：claude.exe を先に、無ければ .cmd の shim から本体を引く > shim が本体の exe を直接呼ぶ形なら、その exe（node は要らない）
+(skip) Windows：claude.exe を先に、無ければ .cmd の shim から本体を引く > 本体が引けない shim は、バッチは起こせないと伝えて止まる（.cmd をそのまま返さない）
+(skip) Windows：claude.exe を先に、無ければ .cmd の shim から本体を引く > PATH の前のフォルダにあるものが勝つ（フォルダごとに exe → cmd の順）
+(skip) Windows：claude.exe を先に、無ければ .cmd の shim から本体を引く > HISHO_CLAUDE：.cmd のパス・cli.js・実在しないパス
+(skip) Windows：claude.exe を先に、無ければ .cmd の shim から本体を引く > resolveShim：node.exe の行は本体にしない
+(skip) 断るもの > 大文字小文字を変えたもの（Windows）
+(skip) 断るもの > 大文字小文字：家がまだ無く realpath が実際の綴りを返せないときも、綴りの違いで通さない（Windows）
+(skip) 断るもの > \\?\ で始まる絶対パス
+(skip) 断るもの > \\?\ で始まり、親が実在しない絶対パス（realpath が根まで見つからないとき）・\\.\ も
+(skip) 断るもの > \\?\・\\.\ 越しでも、ジャンクションの先が版のフォルダなら断る（C:\ の形にもどして realpath をたどる）
+ M base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
+ M base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md
+ M base/claude-code/plugins/hisho-secretary/skills/scheduling/SKILL.md
+ M base/common/AGENTS.md
+ M base/common/secretary.md
+ M docs/dev/design.md
+ M engine/public/style.css
+ M engine/test/template.test.ts
