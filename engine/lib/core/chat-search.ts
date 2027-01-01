@@ -1,6 +1,7 @@
 // チャットの検索（言葉・日時の範囲）。画面の chatSearch の答えを作る。机の状態は持たず、メッセージの並びを受け取る。
 // 言葉は大文字小文字・全角半角の違いを見ない（NFKC＋小文字にそろえて比べる）。空白で区切った言葉は、全部が入っているものを返す。
 // 日時は、画面が瞬間（ISO。例 2026-11-25T15:00:00.000Z）にして送る。範囲は [from, to)（日付だけの終わりを翌日の 0 時にするなどは画面の側）。結果は新しい順に CAP 件まで。
+import { unlink } from "../../public/js/md-link-logic.js";
 import type { Message } from "./desk-types.ts";
 
 export const SEARCH_CAP = 100;
@@ -99,14 +100,15 @@ export function searchChat(messages: Message[], a: { q?: unknown; from?: unknown
     if (range.from !== -Infinity || range.to !== Infinity) if (isNaN(t) || t < range.from || t >= range.to) continue;
     // 先に、全文を 1 回だけ正規化して絞る（塊ごとの正規化は重いので、当たらないものには使わない）。塊ごとの正規化と結果が違うのは、ハングルの字母・語末のシグマなど。
     // そのときも当たりが増える向きにしか外れず（後の findTerms で落ちる）、日本語の運用では起きない
+    const text = m.answer ? unlink(m.text) : m.text; // 回答の見出しのリンクは、抜粋に記号を出さない
     if (terms.length) {
-      const nt = norm(m.text);
+      const nt = norm(text);
       if (terms.some((t) => !nt.includes(t))) continue;
     }
-    const ranges = terms.length ? findTerms(m.text, terms) : [];
+    const ranges = terms.length ? findTerms(text, terms) : [];
     if (!ranges) continue;
     total++;
-    if (hits.length < SEARCH_CAP) hits.push({ id: m.id, ts: m.ts, by: m.by, ...snippetOf(m.text, ranges) });
+    if (hits.length < SEARCH_CAP) hits.push({ id: m.id, ts: m.ts, by: m.by, ...snippetOf(text, ranges) });
   }
   return { items: hits, total, capped: total > hits.length };
 }

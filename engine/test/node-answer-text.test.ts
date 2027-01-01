@@ -83,10 +83,10 @@ describe("回答の文を、ほかの所で出すとき", () => {
 
   test("チャットの検索の抜粋に、リンクの記号は出ず、当たりの印は言葉の所に付く", () => {
     const { message } = answered(asked("n2"), { choice: "a" });
-    const hit = searchChat([message], { q: "末日" }).items[0]!;
+    const hit = searchChat([message], { q: "何日" }).items[0]!;
     expect(hit.snippet).toContain("回答：締め日を決める n2 ›");
     expect(hit.snippet).not.toContain("#/flow");
-    expect(hit.marks.map(([from, to]) => hit.snippet.slice(from, to))).toEqual(["末日"]);
+    expect(hit.marks.map(([from, to]) => hit.snippet.slice(from, to))).toEqual(["何日"]);
   });
 
   test("秘書に届く文には、問い・候補・選んだものが入り、リンクの番号で行は増えない", () => {
@@ -99,8 +99,8 @@ describe("回答の文を、ほかの所で出すとき", () => {
 
 describe("文の中のリンクで開けるノード", () => {
   test("#/flow/番号 の形だけを通し、ほかの行き先は通さない", () => {
-    const { isNodeHref } = link as unknown as { isNodeHref: (href: string) => boolean };
-    for (const href of ["#/flow/n2", "#/flow/t12", "#/flow/s3"]) expect(isNodeHref(href), href).toBe(true);
-    for (const href of ["#/flow", "#/flow/", "#/settings", "#/chat/m3", "#/flow/n2/x", "#/flow/n2?a=1", "a.png#/flow/n2", "javascript:alert(1)"]) expect(isNodeHref(href), href).toBe(false);
+    const { isNodeHref } = link as unknown as { isNodeHref?: (href: string) => boolean };
+    for (const href of ["#/flow/n2", "#/flow/t12", "#/flow/s3"]) expect(isNodeHref?.(href), href).toBe(true);
+    for (const href of ["#/flow", "#/flow/", "#/settings", "#/chat/m3", "#/flow/n2/x", "#/flow/n2?a=1", "a.png#/flow/n2", "javascript:alert(1)"]) expect(isNodeHref?.(href), href).toBe(false);
   });
 });

@@ -5,7 +5,7 @@ import { send } from "./conn.js";
 import { copyForm, joinPath } from "./path.js";
 import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";
 // 本文に書かれた画像のパスを絵にするかどうか・文中のファイルのパス・押したときの行き先（画像・文字のファイルは画面、ほかはアプリ）は md-link-logic.js
-import { FILE_RE, IMAGE_EXT, linkTitle, looksFile, shownInDialog } from "./md-link-logic.js";
+import { FILE_RE, IMAGE_EXT, linkTitle, looksFile, shownInDialog, isNodeHref } from "./md-link-logic.js";
 import { applyMarkRules } from "./md-mark-logic.js";
 import { anchorScroll, clampZoom, fitWidth, stepZoom, toggleZoom, wheelZoom, widthFor, zoomLabel } from "./img-zoom-logic.js";
 
@@ -55,7 +55,7 @@ function localPath(raw, base) {
   return /^[A-Za-z]:[\\/]/.test(p) ? p : joinPath(base, p);
 }
 
-// 文中のリンクの行き先：外（http・https）は別のタブ。ファイルへのリンク（[案](a.png)・説明の HTML の <a href>）は押した先で開く
+// 文中のリンクの行き先：外（http・https）は別のタブ。ノード（#/flow/n2）はそのまま画面の中で開く。ファイルへのリンク（[案](a.png)・説明の HTML の <a href>）は押した先で開く
 function linkAnchors(root, base) {
   for (const a of root.querySelectorAll("a")) {
     const href = a.getAttribute("href") || "";
@@ -64,6 +64,7 @@ function linkAnchors(root, base) {
       a.rel = "noopener noreferrer";
       continue;
     }
+    if (isNodeHref(href)) continue;
     // ほかは開かない。ファイルへのリンクだけ、文中のパスと同じく押せるようにする（行き先は、画像・文字なら画面、ほかはアプリ）
     a.removeAttribute("href");
     const path = localPath(href, base);
