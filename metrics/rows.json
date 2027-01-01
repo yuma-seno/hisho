@@ -47023,8 +47023,8 @@
     {
       "path": "sessions/issue-602/engineer.json",
       "agent": "engineer",
-      "messages": 75,
-      "calls": 33,
+      "messages": 82,
+      "calls": 35,
       "failed": 0,
       "refused": 0,
       "skills": [
@@ -47032,18 +47032,19 @@
         "object-design",
         "japanese"
       ],
-      "reported": true,
+      "reported": false,
       "tools": {
         "load_skill": 3,
         "read": 7,
-        "bash": 18,
+        "bash": 19,
         "commit_and_push": 2,
         "create_pr": 1,
         "update_pr": 1,
-        "hand_off_after_ci": 1
+        "hand_off_after_ci": 1,
+        "request_close_issue": 1
       },
       "acts": {
-        "other": 2,
+        "other": 3,
         "open": 9,
         "search": 5,
         "edit": 2
@@ -47090,6 +47091,24 @@
             },
             "shell": {
               "bash": 4
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2027-01-01T14:59:02Z",
+          "ended": "2027-01-01T14:59:14Z",
+          "seconds": 12,
+          "ended_because": "completed",
+          "messages": 82,
+          "compactions": 0,
+          "iterations": 3,
+          "server_calls": {
+            "github": {
+              "request_close_issue": 1
+            },
+            "shell": {
+              "bash": 1
             }
           },
           "loop_recoveries": 0
@@ -47461,25 +47480,28 @@
     {
       "path": "sessions/issue-606/engineer.json",
       "agent": "engineer",
-      "messages": 28,
-      "calls": 12,
+      "messages": 57,
+      "calls": 24,
       "failed": 2,
       "refused": 0,
       "skills": [
         "testing"
       ],
-      "reported": true,
+      "reported": false,
       "tools": {
-        "bash": 7,
+        "bash": 12,
         "load_skill": 1,
         "read": 1,
         "grep": 1,
-        "commit_and_push": 1,
-        "create_pr": 1
+        "commit_and_push": 2,
+        "create_pr": 1,
+        "edit": 4,
+        "update_pr": 1,
+        "hand_off_after_ci": 1
       },
       "acts": {
-        "other": 6,
-        "edit": 1
+        "other": 9,
+        "edit": 3
       },
       "runs": [
         {
@@ -47501,6 +47523,29 @@
             },
             "shell": {
               "bash": 7
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2027-01-01T14:47:53Z",
+          "ended": "2027-01-01T14:59:11Z",
+          "seconds": 678,
+          "ended_because": "completed",
+          "messages": 57,
+          "compactions": 0,
+          "iterations": 9,
+          "server_calls": {
+            "files": {
+              "edit": 4
+            },
+            "github": {
+              "commit_and_push": 1,
+              "hand_off_after_ci": 1,
+              "update_pr": 1
+            },
+            "shell": {
+              "bash": 5
             }
           },
           "loop_recoveries": 0
