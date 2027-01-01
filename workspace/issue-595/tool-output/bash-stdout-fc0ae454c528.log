@@ -1,0 +1,108 @@
+## atomaton/issue-597...origin/atomaton/issue-597
+total 16
+-rwxrwxr-x+ 1 runner runner 404 Jan  1 14:07 diagram
+-rw-rw-r--+ 1 runner runner 266 Jan  1 14:07 diagram.cmd
+-rwxrwxr-x+ 1 runner runner 400 Jan  1 14:07 render
+-rw-rw-r--+ 1 runner runner 262 Jan  1 14:07 render.cmd
+| 会話の指示の末尾 | この指示の末尾 |
+| 自動で要約する | Antigravity の自動の要約（会話が長くなったときに働く） |
+| 道具の設定フォルダ | `.agents/` |
+| 入口のファイル | 無い。決まりの本文とこの表は、この指示に入っている（`CLAUDE.md` は自動では読み込まれない） |
+| 使う道具のつなぎの設定ファイル | `.agents/mcp_config.json` |
+| そのエージェントにだけ効く設定・スキル | 設定は自動では読み込まれない。自分のフォルダの `skills/<名前>/` は、スキル `<エージェント名>-<名前>` として渡る。出ていなければ `SKILL.md` を自分で読む |
+| 導入の手順・受信の部品・書き方・レビューとテスト・情報源・資料づくり・見直し・エージェント・知識のスキル | `hisho-secretary-onboarding`・`hisho-receivers`・`hisho-writing`・`hisho-review-and-test`・`hisho-sources`・`hisho-deck-making`・`hisho-secretary-checkups`・`hisho-secretary-agents`・`hisho-secretary-knowledge`。読み込む道具に出ていなければ、下の「エンジンのスキルの場所」の `SKILL.md` を読む |
+| `render:render`・`render:diagram`・`render:visual-design`・`github-watch:github-watch` のスキル | `render-render`・`render-diagram`・`render-visual-design`・`github-watch-github-watch` |
+| 組み込みのスキルへの書き足し | ワークスペースの `skills-add/<プラグイン名>/<スキル名>/before.md`・`after.md`（起動のたびに組み込みのスキルと合成して `.hisho/plugins/` に書き出す） |
+| 秘書の手順（直しから立てたスキル）の置き場所 | `agents/secretary/skills/<名前>/SKILL.md` |
+| 推敲のプラグイン yomiyasu | Claude Code 用なので、この実行体には無いものとして扱う |
+| 道具を探して読み込む道具 | 無い（使える道具は最初から出ている） |
+| Microsoft 365 の道具 | 決まった道具は無い。つながっていれば、その名前の道具を使う |
+| モデル・エフォートの名前 | `gemini-…` などのモデル ID。エフォートは `low`・`medium`・`high`・`xhigh`・`max` |
+---
+name: diagram
+description: 関係の図（循環する手順・変化の前後・担当の受け渡し・条件分岐・時系列のやりとり・全体の分解・大きな数字）を PNG にするときの手順。形を図で説明したいとき、問いのカードやチャットに図解の画像を付けたいときに使う。JSON の指定を書けば配置は道具が決める。コマンドは diagram。画面の見本・カード・比較表の画像は render を使う。
+---
+
+# 関係の図を JSON の指定から作る
+
+図の指定（JSON）を書くと、`diagram` が PNG にする。座標は書かない。配置は図の種類が決める。
+
+## render との使い分け
+
+| 見せたいもの | 使うもの |
+|---|---|
+| 下の表の 7 種類に当てはまる関係の図 | `diagram`（このスキル） |
+| 画面・設定の見た目、書き方の見本、カード、比較表、7 種類に当てはまらない図 | `render`（自分で HTML を書く。`render:render` のスキル） |
+
+## 種類は「関係」で選ぶ
+
+| 説明したい関係 | `kind` |
+|---|---|
+| 最後の手順が最初に戻る | `cycle` |
+| 変化の前と後 | `before_after` |
+| 誰が誰に何を渡すか（担当ごとの行） | `swimlane` |
+| はい・いいえで先が変わる | `decision` |
+| 参加者どうしのやりとりが、時間の順に並ぶ | `sequence` |
+| 全体を部分に分ける | `tree` |
+| 数字が主役（率・倍率・件数） | `metrics` |
+
+迷ったら、図で言いたいことを 1 文で書き、その文が載る行を選ぶ。
+
+
+形を説明するとき（画面・構成・流れ・設定の書き方・置き場所）、案を見比べるとき、画面を伝えるときは、文より先に図か画像で見せる。数字の比較や推移は表にする。
+
+| 見せたいもの | 作り方 | 載せ方 |
+|---|---|---|
+| 流れ・構成・関係（チャット） | mermaid のコードブロック | チャットの本文にそのまま書く |
+| 問いのカードの関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字） | JSON の指定を `agents/secretary/work/figs/` に書き、`diagram` で PNG にする（`render:diagram` のスキル） | チャットは `![説明](agents/secretary/work/figs/….png)`。カードは材料の `images` |
+| 画面・設定の見た目・書き方の見本・案の見比べ、上の 7 種類に当てはまらない図 | 小さな HTML を `agents/secretary/work/figs/` に書き、`render` で PNG にする（`render:render` のスキル） | 同上 |
+| 資料そのものの案 | 資料のエージェントが作る（deck-making） | 秘書は作らない |
+
+- チャットでは生の `<img>` が文字のまま出る。チャットの画像は必ず `![説明](パス)` で書く。
+- チャットで画像が出るのは、パスが `agents/secretary/` で始まるときだけ。置き場所は `agents/secretary/work/figs/`。
+- 秘書に話しかけます。秘書は自分では手を動かさず、仕事のエージェントか使い捨てのサブエージェントに渡します。足りなければ秘書が自分でエージェントを立てます。
+- 秘書は仕事の図（あなたの番と、秘書の手元）を常に最新に保ちます。仕事の図は、ワークスペースの `agents/secretary/desk/` に入ります。
+- 秘書がやったことは、あなたに伝わるときだけチャットに来ます。仕事の図は、あなたが開いて確かめる画面です。
+- 同梱のスキル（導入の聞き取り・予定の調整・資料づくりなど）に任せられます。一覧は [customize.md](customize.md) の 2 章です。
+
+## 4. 見張らせる・思い出させる
+
+- **GitHub の Issue・PR を見張る**：道具 `github-watch` の `gh-watch` が、あなたのコメント・承認・マージを裏で待ち、変化をエージェントに返します。`gh` が要ります。`gh-watch` は、エージェントの会話の Bash の PATH にだけ入ります（自分のシェルの PATH には入りません）。
+- **資料の案を画像で見比べる**：道具 `render` の `render` が、この PC の HTML を指定した幅で撮って PNG にします。
+- **図で説明する**：同じ道具の `diagram` が、JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にします。問いのカードの画像にそのまま使えます。画面の見本・カード・比較表のように自分で HTML を書くものは `render` です。
+- **思い出させる**：リマインド（`remind_*`）と休みの日（`offday_*`）は、サーバーが 1 分ごとに見て会話へ届けます。「30 分後に」「平日 9 時に」のような待つ合図も、ここで受けます。
+- **いろいろなアプリを見張る**：チャットの保存庫が、読む先の新着をこの PC の DB に貯め、サーバーが 1 分ごとに見て秘書に知らせます。読むだけで、送信・リアクション・既読は付けません。貯めた本文は外に送りません。読む先の足しかたは [customize.md](customize.md) の 6 章、最初にやること・異常の手順は [engine/lib/archive/README.md](../engine/lib/archive/README.md) です。
+
+## 5. 全エージェントを止める
+---
+label: 秘書
+tools: [github-watch, render]
+---
+```
+
+| 道具 | コマンド | 働き |
+|---|---|---|
+| `github-watch` | `gh-watch` | コメント・承認・マージを裏で待ち、変化をエージェントに返す（`gh` が要る） |
+| `render` | `render`・`diagram` | `render`：この PC の HTML（画面の見本・カード・比較表）を指定幅で撮って PNG にする。`diagram`：JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にする |
+
+- 書かなければ、既定の `github-watch`・`render` が使えます。`tools: []` なら道具なしです。
+- 知らない名前は定義の誤りです（読めない定義として知らせ、前の定義のまま動かします）。エンジンに組み込まれて無くなった `clock`・`chat-archive` は、古い定義に書いてあっても黙って外れます。
+- 選んだ道具は、動いている版の `tools/<名前>/` が、その会話にだけ渡ります。コマンドはその会話の Bash の PATH に入り、スキルは `<名前>:<スキル>` で見えます。`tools:` を書き換えると、手すきのときに起こし直します。
+- ひな形の秘書は `tools: [github-watch, render]` です。
+
+## 5. エージェントの定義
+README.md:45:  D --> E["ブラウザで<br/>127.0.0.1:8790"]
+README.md:49:実行体（Claude Code・Codex・Antigravity のどれか 1 つ）を入れてログインし、入れ役を動かして、`hisho init <フォルダ>`、`hisho start` の順に進むと、ブラウザの `127.0.0.1:8790` で開きます。動いているかは `hisho status` で確かめられます。
+README.md:91:`hisho status` が「動いている」を返したら、ブラウザで http://127.0.0.1:8790/ を開きます。`hisho status` は、実行体ごとに `使える：…` か `見つからない：…`（入れ方つき）を 1 行ずつ出します。
+README.md:135:画面は、この PC の中だけで使う前提です（待ち受けは `127.0.0.1`）。画面を通じて PC のファイルが読めるため、外に公開するのはセキュリティのリスクが非常に大きいです。
+docs/usage.md:37:ブラウザで http://127.0.0.1:8790/ を開きます（ポートを変えたときはそのポート）。
+docs/usage.md:51:画面は、この PC の中だけで使う前提です。画面を通じて PC のファイルが読めるため、外に公開するのは危険です。待ち受けは `127.0.0.1` だけです。
+docs/usage.md:70:画面の「設定」→「全エージェントを止める」で、秘書を含む全員の会話のプロセスを止めます。サーバーは止めません（止めると画面が届かず、ブラウザから再開できなくなるため）。
+README.md
+customize.md
+dev
+how-it-works.md
+images
+install.md
+runtimes.md
+usage.md
