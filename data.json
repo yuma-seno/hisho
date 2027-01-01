@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T02:05:27.539Z",
-  "fullReadAt": "2027-01-01T02:05:27.539Z",
+  "generatedAt": "2027-01-01T03:05:14.544Z",
+  "fullReadAt": "2027-01-01T03:05:14.544Z",
   "truncated": [],
   "issues": [
     {
@@ -3113,59 +3113,6 @@
           },
           "issues": [
             415
-          ]
-        }
-      ]
-    },
-    {
-      "number": 402,
-      "title": "保存庫の GitHub 受信が、ユーザー本人の書き込み（Issue・PR へのコメント）を秘書に知らせない",
-      "url": "https://github.com/yuma-seno/hisho/issues/402",
-      "state": "done",
-      "subtreeState": "done",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2026-12-18T02:19:59Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-18T02:20:15Z",
-      "prs": [
-        {
-          "number": 403,
-          "title": "GitHub 受信：本人のコメントを検索で拾い「○○が送信」で知らせる（#402）",
-          "url": "https://github.com/yuma-seno/hisho/pull/403",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2026-12-18T02:05:07Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            402
           ]
         }
       ]
