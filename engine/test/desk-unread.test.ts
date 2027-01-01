@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileDeskStore } from "../lib/adapters/files/desk-store.ts";
 import { Desk } from "../lib/core/desk.ts";
+import { retryDeskUnread } from "../lib/boot/startup-notes.ts";
 
 const root = mkdtempSync(join(tmpdir(), "aw-deskunread-test-"));
 afterAll(() => {
@@ -25,8 +26,10 @@ const fresh = () => {
   return d;
 };
 const at = "2026-11-01T00:00:00.000Z";
-const T1 = { id: "t1", title: "題名", priority: 50, createdAt: at, updatedAt: at }; // 今の形（version 3。区分 2 つ・turn 欄は無い）
-const TODO = { version: 3, seq: 1, workSeq: 0, items: [T1], works: [] };
+const N1 = { id: "n1", title: "題名", after: [], askRev: 1, createdAt: at, updatedAt: at };
+const TODO = { version: 4, seq: 1, workSeq: 0, nodes: [N1] };
+// 書き込みの試し（人の葉は quote が要る）
+const ADD = { ops: [{ op: "add" as const, title: "題", priority: 50, kind: "hand" as const, quote: "頼み" }], summary: "要約", detail: "詳細" };
 const MSG = { k: "msg", id: "m1", by: "user", ts: at, text: "こんにちは", todos: [] };
 const jsonl = (...lines: unknown[]) => lines.map((l) => JSON.stringify(l)).join("\n") + "\n";
 // 読めないファイル：中身は書いてから、読めなくする（OneDrive のプレースホルダーは、あって名もあるが読めない）
@@ -42,19 +45,16 @@ const names = (d: string) => readdirSync(d);
 const read = (d: string, f: string) => readFileSync(join(d, f), "utf8");
 
 describe("読めないファイルがある机", () => {
-  test.skipIf(asRoot)("読めないファイルがあっても、読めていた todo.json の移しの書き戻し（v2→v3）は走る。読めなかったものは退けない・保存しない", () => {
+  test.skipIf(asRoot)("読めないファイルがあっても、読めていた todo.json の移しの書き戻し（v3→v4）は走る。読めなかったものは退けない・保存しない", () => {
     const d = fresh();
-    const T2 = { id: "t1", turn: "you", title: "題名", priority: 50, createdAt: at, updatedAt: at }; // version 2 の区分（あなたの番）
-    const v2 = JSON.stringify({ version: 2, seq: 1, workSeq: 0, items: [T2], works: [] });
-    writeFileSync(join(d, "todo.json"), v2); // 区分を直す移しが走る形（移しの書き戻しは、unread が付く前の段で走る）
+    const item = { id: "t1", title: "題名", priority: 50, createdAt: at, updatedAt: at };
+    writeFileSync(join(d, "todo.json"), JSON.stringify({ version: 3, seq: 1, workSeq: 0, items: [item], works: [] }));
     lock(join(d, "changes.jsonl"), "");
     const desk = new Desk(fileDeskStore(d), () => {});
-    expect(desk.readOnly).toContain("OneDrive");
-    expect(JSON.parse(read(d, "todo.json")).version).toBe(3); // todo.json は読めていたので、移しの書き戻しは走る（読めなかった changes.jsonl には触れない）
+    expect(JSON.parse(read(d, "todo.json")).version).toBe(4); // todo.json は読めていたので、移しの書き戻しは走る
     expect(names(d).filter((f) => f.includes(".broken-"))).toEqual([]); // 読めなかったものは退けない
-    expect(() => desk.chatPost("user", { text: "書けない" })).toThrow(/読み取り専用/);
     unlock(join(d, "changes.jsonl"), "");
-    expect(desk.retryUnread()).toBe(true);
+    desk.retryUnread();
     expect(desk.readOnly).toBeUndefined();
   });
 
@@ -78,12 +78,12 @@ describe("読めないファイルがある机", () => {
     expect(names(d).filter((f) => f.includes(".broken-"))).toEqual([]); // 退けない（あとで読めた中身を失わない）
     for (const f of ["todo.json", "chat.jsonl", "changes.jsonl", "chat-read.json"]) expect(existsSync(join(d, f))).toBe(true);
     // 読めたものは読める。読めなかったものは空（そして、そのまま保存しない）
-    expect(desk.todos.map((t) => t.id)).toEqual(["t1"]);
+    expect(desk.nodes.map((t) => t.id)).toEqual(["n1"]);
     expect(desk.messages).toEqual([]);
     expect(desk.chatRead).toBe("");
     expect(read(d, "todo.json")).toBe(todoText); // 読み込みで書き換えない（期限の直しなどもしない）
     expect(() => desk.chatPost("user", { text: "書けない" })).toThrow(/読み取り専用/);
-    expect(() => desk.add("secretary", { turn: "you", priority: 50, title: "題", summary: "要約", detail: "詳細" })).toThrow(/読み取り専用/);
+    expect(() => desk.edit("secretary", ADD)).toThrow(/読み取り専用/);
     chmodSync(join(d, "tickets"), 0o600); // 片付けられるように戻す
   });
 
@@ -112,14 +112,14 @@ describe("読めないファイルがある机", () => {
     const d = fresh();
     lock(join(d, "todo.json"), JSON.stringify(TODO));
     const desk = new Desk(fileDeskStore(d), () => {});
-    expect(desk.todos).toEqual([]);
+    expect(desk.nodes).toEqual([]);
     expect(desk.readOnly).toBeTruthy();
     expect(names(d).filter((f) => f.includes(".broken-"))).toEqual([]);
-    expect(() => desk.add("secretary", { turn: "you", priority: 50, title: "題", summary: "要約", detail: "詳細" })).toThrow(/読み取り専用/);
+    expect(() => desk.edit("secretary", ADD)).toThrow(/読み取り専用/);
 
     unlock(join(d, "todo.json"), JSON.stringify(TODO));
     expect(desk.retryUnread()).toBe(true);
-    expect(desk.todos.map((t) => t.id)).toEqual(["t1"]);
+    expect(desk.nodes.map((t) => t.id)).toEqual(["n1"]);
     expect(desk.readOnly).toBeUndefined();
   });
 
@@ -140,32 +140,52 @@ describe("読めないファイルがある机", () => {
     expect(() => desk.chatPost("user", { text: "書けない" })).toThrow(/読み取り専用/);
   });
 
-  test.skipIf(asRoot)("読み直したら、TODO ごとの記録の控え（閉じた理由）も読み直す（読めないあいだに空を控えないまま）", () => {
-    const d = fresh();
-    const change = { ts: at, by: "secretary", action: "done", todo: "t1", title: "題名", turn: "done", summary: "済んだ理由", detail: "詳細" };
-    writeFileSync(join(d, "todo.json"), JSON.stringify({ ...TODO, items: [{ ...T1, doneAt: at }] }));
-    lock(join(d, "changes.jsonl"), jsonl(change));
-    const desk = new Desk(fileDeskStore(d), () => {});
-    expect(desk.readOnly).toBeTruthy();
-    expect(desk.todoDetailMsg("t1").closed).toBeUndefined(); // 読めないので理由は出ない（ここで空を控えてしまう）
-    unlock(join(d, "changes.jsonl"), jsonl(change));
-    expect(desk.retryUnread()).toBe(true);
-    expect(desk.todoDetailMsg("t1").closed?.summary).toBe("済んだ理由"); // 読み直しで、控えではなくファイルから読む
-  });
-
   test.skipIf(asRoot)("同じファイルを何度読もうとしても、知らせは 1 つ（読めるようになったあとに古い知らせが残らない）", () => {
     const d = fresh();
-    writeFileSync(join(d, "todo.json"), JSON.stringify({ ...TODO, items: [{ ...T1, doneAt: at }, { ...T1, id: "t2", doneAt: at }] }));
+    writeFileSync(join(d, "todo.json"), JSON.stringify(TODO));
     lock(join(d, "changes.jsonl"), "");
     const desk = new Desk(fileDeskStore(d), () => {});
     const count = () => desk.startupNotes.filter((s) => s.startsWith("changes.jsonl を読めなかった")).length;
+    for (let i = 0; i < 2; i++) desk.nodeRead("n1"); // ノードの記録を、読めない changes.jsonl に読みにいく
     expect(count()).toBe(1);
-    for (const id of ["t1", "t2"]) desk.todoDetailMsg(id); // TODO ごとに、読めない changes.jsonl を読みにいく
-    expect(count()).toBe(1); // 増えない
     unlock(join(d, "changes.jsonl"), "");
     expect(desk.retryUnread()).toBe(true);
     expect(count()).toBe(0); // 回復後に古い知らせが残らない
     expect(desk.readOnly).toBeUndefined();
+  });
+
+  test.skipIf(asRoot)("chat.jsonl が読めないうちは移さない。読み直しで移り、返事を待たせている一覧が 1 回だけ届く", () => {
+    const d = fresh();
+    const item = { id: "t1", title: "待たせている件", priority: 50, createdAt: at, updatedAt: at };
+    const orig = JSON.stringify({ version: 3, seq: 1, workSeq: 0, items: [item], works: [] });
+    writeFileSync(join(d, "todo.json"), orig);
+    const chat = JSON.stringify({ k: "msg", id: "m1", by: "user", ts: at, text: "どうなった？", todos: ["t1"] }) + "\n";
+    lock(join(d, "chat.jsonl"), chat);
+    const desk = new Desk(fileDeskStore(d), () => {});
+    expect(read(d, "todo.json")).toBe(orig);
+    const told: string[] = [];
+    unlock(join(d, "chat.jsonl"), chat);
+    retryDeskUnread(desk, (m) => told.push(m));
+    retryDeskUnread(desk, (m) => told.push(m));
+    expect(JSON.parse(read(d, "todo.json")).version).toBe(4);
+    expect(told).toHaveLength(1);
+    expect(told[0]).toContain("t1「待たせている件」");
+  });
+
+  test.skipIf(asRoot)("読めるようになる順がずれても（chat.jsonl が先）、移しの知らせは 1 回だけ届く", () => {
+    const d = fresh();
+    const item = { id: "t1", title: "題名", priority: 50, createdAt: at, updatedAt: at };
+    writeFileSync(join(d, "todo.json"), JSON.stringify({ version: 3, seq: 1, workSeq: 0, items: [item], works: [] }));
+    lock(join(d, "chat.jsonl"), "");
+    lock(join(d, "changes.jsonl"), "");
+    const desk = new Desk(fileDeskStore(d), () => {});
+    const told: string[] = [];
+    unlock(join(d, "chat.jsonl"), "");
+    retryDeskUnread(desk, (m) => told.push(m));
+    unlock(join(d, "changes.jsonl"), "");
+    retryDeskUnread(desk, (m) => told.push(m));
+    expect(desk.readOnly).toBeUndefined();
+    expect(told.filter((m) => m.startsWith("todo.json を"))).toHaveLength(1);
   });
 
   test("無いファイルは、読めないファイルではない（読み取り専用にしない）", () => {

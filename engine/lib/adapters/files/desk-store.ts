@@ -13,6 +13,7 @@ const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 
 export function fileDeskStore(dir: string, log: (s: string) => void = () => {}): DeskStore {
   const todoFile = join(dir, "todo.json");
   const changesFile = join(dir, "changes.jsonl");
+  const doneFile = join(dir, "done-v3.json");
   const chatFile = join(dir, "chat.jsonl");
   const chatReadFile = join(dir, "chat-read.json");
   const ticketsDir = join(dir, "tickets");
@@ -104,6 +105,7 @@ export function fileDeskStore(dir: string, log: (s: string) => void = () => {}):
         const t = JSON.parse(text);
         if (!isObj(t)) throw new Error("オブジェクトでない");
         if (classify(t.version, DESK_VERSION) === "newer") return t as TodoFile; // 新しい版の形は、形を確かめずに机へ渡す（退けると、読み取り専用にならず、次の保存で書き換えてしまう）
+        if (t.nodes !== undefined && !Array.isArray(t.nodes)) throw new Error("nodes が配列でない");
         if (t.items !== undefined && !Array.isArray(t.items)) throw new Error("items が配列でない"); // 空として読むと、次の保存で中身を控えなしに上書きする
         return t as TodoFile;
       } catch (e) {
@@ -203,6 +205,18 @@ export function fileDeskStore(dir: string, log: (s: string) => void = () => {}):
         }
       }
       return tickets;
+    },
+    saveDone: (done) => write(doneFile, done),
+    loadDone() {
+      const text = readText(doneFile, "done-v3.json");
+      if (text === null) return { items: [], works: [] };
+      try {
+        const d = JSON.parse(text);
+        return { items: Array.isArray(d?.items) ? d.items : [], works: Array.isArray(d?.works) ? d.works : [] };
+      } catch (e) {
+        log(`机：done-v3.json が壊れていて読めない（${(e as Error).message}）`);
+        return { items: [], works: [] };
+      }
     },
     backup(tag) {
       const out = copyAside(todoFile, tag);

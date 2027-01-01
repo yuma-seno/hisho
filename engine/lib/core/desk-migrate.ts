@@ -1,5 +1,9 @@
 // 前の版の記録・書き間違いを、読み込むときに今の形に直す（机の規則 desk.ts から分けたもの）。記録（changes.jsonl）は書き換えない
-import { audienceOf, isDue, isPj, isPriority, isWeight, TURNS, ymd, type Change, type Todo, type Turn, type Work } from "./desk-types.ts";
+import { isDue, isPriority, isWeight, ymd, type Todo, type Work } from "./desk-types.ts";
+import { isDescHtml } from "./desc-html.ts";
+import { classify } from "./form.ts";
+import type { Node } from "./node-types.ts";
+import type { TodoFile } from "./ports.ts";
 
 // 前の版の段「待っているもの」（wait）は、秘書が見張って知らせるものなので sec にまとめた（TODO にはせず作業 s にする）。前の版の TODO には lane だけがあり、turn は無い
 // 前の版の段（移す前の todo.json・古い変化の記録を読むところだけで使う）
@@ -131,32 +135,6 @@ export function migrateTurns(items: unknown[]): { cleared: number; waiting: numb
   return { cleared, waiting };
 }
 
-// 変化の記録 1 行を今の形に（前の版の記録 lane・from・diff の段を turn に。誰向けかは前の段のままで決めてから直す）。
-// user・sec → 無印（turn なし）、wait → waiting。前の段の now・soon は、前の段のままの名前で出す（今すぐ → 近いうちに、の移動が履歴で読める）
-const turnOfLane = (l: string): Turn | undefined => (l === "wait" ? "waiting" : l === "user" || l === "sec" ? undefined : (l as Turn));
-export function normalizeChange(c: Change): Change {
-  c.audience ??= audienceOf(c);
-  if (c.lane !== undefined) {
-    // 前の版の記録（lane がある）：段を直す。turn がすでにある記録は、新しい形なので直さない
-    const turn = turnOfLane(c.lane);
-    if (turn) c.turn = turn;
-    else delete c.turn;
-    delete c.lane;
-    if (c.from) {
-      const from = turnOfLane(c.from);
-      if (from) (c as { from: string }).from = from;
-      else delete c.from;
-    }
-    for (const d of (c.diff ?? []) as Change["diff"] & { field: string }[]) {
-      if (d.field === ("lane" as string)) {
-        d.field = "turn";
-        d.before = d.before === undefined ? undefined : turnOfLane(d.before);
-        d.after = d.after === undefined ? undefined : turnOfLane(d.after);
-      }
-    }
-  }
-  return c;
-}
 
 // 前の版の期限（日付でないもの）を日付にそろえる。空・null の期限は「期限なし」の書き間違いなので、黙って消す。
 // 直したものがあれば、記録に残す文面と控えの名前を返す（控えを作るのは呼び出し側）
@@ -177,16 +155,86 @@ export function fixDues(todos: Todo[], stamp: string): { title: string; detail: 
   return { title: `期限を日付にそろえた（${bad.length} 件）`, detail: `期限は日付（YYYY-MM-DD）だけにした。前の値は ${bak} に控えた。\n\n${lines.join("\n")}`, bak };
 }
 
-// 読み込み後の点検（直さず、ログに出すだけ）
-export function oddTodoNotes(todos: Todo[], works: Work[] = []): string[] {
-  const out: string[] = [];
-  for (const x of todos) {
-    if (x.turn !== undefined && !TURNS.includes(x.turn)) out.push(`TODO ${x.id}：区分がおかしい（${JSON.stringify(x.turn)}）`);
-    if (x.ticket !== undefined && !(Number.isInteger(x.ticket) && x.ticket > 0)) out.push(`TODO ${x.id}：チケットの番号がおかしい（${JSON.stringify(x.ticket)}）`);
-    if (x.priority !== undefined && !isPriority(x.priority)) out.push(`TODO ${x.id}：優先度がおかしい（${JSON.stringify(x.priority)}）`);
-    if (x.pj !== undefined && !isPj(x.pj)) out.push(`TODO ${x.id}：PJ がおかしい（${JSON.stringify(x.pj)}）`);
-    if (x.weight !== undefined && !isWeight(x.weight)) out.push(`TODO ${x.id}：重さがおかしい（${JSON.stringify(x.weight)}）`);
+
+// ---------------- version 1〜3 から 4（ノード）への移し ----------------
+
+export const UNSORTED = "未整理"; // PJ のない TODO・作業を入れる一番上の題
+export type Moved = { nodes: Node[]; broken: unknown[]; done: { items: Todo[]; works: Work[] }; seq: number; workSeq: number; odd: string[] };
+
+const hasId = (x: unknown): x is { id: string } => !!x && typeof x === "object" && !Array.isArray(x) && typeof (x as { id?: unknown }).id === "string" && !!(x as { id: string }).id;
+const maxNum = (ids: unknown[], p: string) => ids.reduce<number>((max, id) => Math.max(max, Number(new RegExp(`^${p}(\\d+)$`).exec(String(id))?.[1] ?? 0)), 0);
+
+// 前の版の説明（素の文か HTML）を材料の HTML にする
+const htmlOf = (body: string) =>
+  isDescHtml(body) ? body : `<p>${body.replace(/\r/g, "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!).replace(/\n\s*\n/g, "</p><p>").replace(/\n/g, "<br>")}</p>`;
+
+// 前の版の todo.json を、ノードと、移さない済んだ記録（done-v3.json に残す）に分ける。純粋な関数（点検も使う。raw は書き換えることがある）。
+// ID は変えない。一番上（n…）は PJ ごとで、中身があるものだけ作る。作業は TODO の子にせず、TODO の ID を memo に残す
+export function nodesFromOld(raw: TodoFile, now: string): Moved {
+  // version 1 の段「待ち」（wait）は、作業でなく待ちの TODO にする（migrateToChat は、記録の読み方に合わせて wait を秘書の段に寄せる）
+  const items = (Array.isArray(raw.items) ? raw.items : []).map((x) => ((x as { lane?: unknown } | null)?.lane === "wait" ? { ...(x as object), lane: "user", turn: "waiting" } : x));
+  const old = classify(raw.version, 2) === "migrate" ? migrateToChat({ items }, now) : { ...normalizeTodos(items), works: (raw.works ?? []) as unknown[], workSeq: 0, odd: [] as string[] };
+  const todos = old.todos;
+  const works = normalizeWorks((old.works as unknown[]).filter(hasId) as Work[]);
+  const broken = [...old.broken, ...(old.works as unknown[]).filter((w) => !hasId(w))];
+  migrateTurns(todos);
+  fixDues(todos, "");
+
+  const tops = new Map<string, Node>();
+  const topOf = (pj: unknown) => {
+    const title = typeof pj === "string" && pj.trim() ? pj.trim() : UNSORTED;
+    if (!tops.has(title)) tops.set(title, { id: `n${tops.size + 1}`, title, after: [], askRev: 1, createdAt: now, updatedAt: now });
+    return tops.get(title)!.id;
+  };
+  const base = (x: Todo | Work, parent: string) => ({
+    id: x.id,
+    title: x.title,
+    in: parent,
+    after: [],
+    askRev: 1,
+    priority: isPriority(x.priority) ? x.priority : 50,
+    ...(x.due && isDue(x.due) ? { due: x.due } : {}),
+    ...("oldTodo" in x && x.oldTodo ? { oldTodo: x.oldTodo } : {}),
+    createdAt: x.createdAt || now,
+    updatedAt: x.updatedAt || now,
+  });
+  const byId = new Map(todos.map((t) => [t.id, t]));
+  const leaves: Node[] = [
+    ...todos.filter((t) => !t.doneAt).map((t): Node => ({
+      ...base(t, topOf(t.pj)),
+      kind: t.turn === "waiting" ? "wait" : "hand",
+      ...(isWeight(t.weight) ? { weight: t.weight } : {}),
+      ...(t.quote ? { quote: t.quote } : {}),
+      ...(t.link ? { link: t.link } : {}),
+      ...(t.ticket ? { memo: `元のチケット：k${t.ticket}` } : {}),
+      ...(t.body?.trim() ? { card: { materials: [{ type: "html", html: htmlOf(t.body) }] } } : {}),
+    })),
+    ...works.filter((w) => !w.doneAt).map((w): Node => {
+      const memo = [w.memo, w.todo ? `元の TODO：${w.todo}` : ""].filter(Boolean).join("\n\n");
+      return { ...base(w, topOf(byId.get(w.todo ?? "")?.pj)), kind: "ai", ...(memo ? { memo, memoAt: w.memoAt ?? now } : {}) };
+    }),
+  ];
+  const ids = [...todos, ...works].flatMap((x) => [x.id, (x as Work).oldTodo]);
+  return {
+    nodes: [...tops.values(), ...leaves],
+    broken,
+    done: { items: todos.filter((t) => t.doneAt), works: works.filter((w) => w.doneAt) },
+    seq: Math.max(Number(raw.seq) || 0, maxNum(ids, "t")),
+    workSeq: Math.max(Number(raw.workSeq) || 0, old.workSeq, maxNum(ids, "s")),
+    odd: old.odd,
+  };
+}
+
+// version 4 の nodes を読む。形の読めない行（ID がないもの）は取り分け、書き戻すときに残す。
+// 欠けた欄は埋め、ない相手を指す in・after は外す（計算が止まらないように）
+export function readNodes(rows: unknown[]): { nodes: Node[]; broken: unknown[] } {
+  const nodes = rows.filter(hasId) as Node[];
+  const ids = new Set(nodes.map((x) => x.id));
+  for (const x of nodes) {
+    x.title = String(x.title ?? "");
+    x.after = Array.isArray(x.after) ? x.after.filter((a) => ids.has(a)) : [];
+    x.askRev ??= 1;
+    if (x.in && !ids.has(x.in)) delete x.in;
   }
-  for (const w of works) if (w.priority !== undefined && !isPriority(w.priority)) out.push(`作業 ${w.id}：優先度がおかしい（${JSON.stringify(w.priority)}）`);
-  return out;
+  return { nodes, broken: rows.filter((x) => !hasId(x)) };
 }

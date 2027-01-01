@@ -2,7 +2,7 @@
 // md.js は /vendor の marked を読むので import できず、画面側は字で見る（md-copy.test.ts と同じ）
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { viewAsset, type Deps } from "../lib/web/fileview.ts";
+import { viewAsset, type Deps } from "../lib/core/fileview.ts";
 
 const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const md = src("public/js/md.js");

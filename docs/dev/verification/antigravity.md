@@ -417,7 +417,7 @@ WS=~/hisho                      # hisho init に渡したワークスペース�
 # hisho() { bun /path/to/hisho/engine/main.ts "$@"; }
 
 # 1) Antigravity のエージェントを選ぶ（runtime が antigravity のもの）
-AGENT=$(grep -l '^runtime: *antigravity' "$WS"/secretary/agent.md "$WS"/agents/*/agent.md 2>/dev/null | head -1 | xargs -n1 dirname | xargs -n1 basename); echo "AGENT=$AGENT"
+AGENT=$(grep -l '^runtime: *antigravity' "$WS"/agents/secretary/agent.md "$WS"/agents/*/agent.md 2>/dev/null | head -1 | xargs -n1 dirname | xargs -n1 basename); echo "AGENT=$AGENT"
 
 # 2) サーバーを起こす（動いていれば「既に動いている」と出るだけ）
 hisho start --workspace "$WS"

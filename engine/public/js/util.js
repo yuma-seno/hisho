@@ -27,6 +27,7 @@ export const div = (cls, text) => h("div", { class: cls, text });
 export const listBox = (rows) => h("div", { class: "list-box" }, ...rows);
 
 const ICONS = {
+  flow: '<rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h4a3 3 0 0 1 3 3v4"/>',
   todo: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>',
   changes: '<path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
   agents: '<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="10" r="2.4"/><path d="M15.5 14.6A4.5 4.5 0 0 1 21 19"/>',
@@ -157,18 +158,19 @@ export function avatar(name, label, cls = "", dot = "") {
 // ---------------- 知らせ ----------------
 
 let toastTimer;
-export function toast(text) {
+// action：知らせに付けるボタン { label, run }（押せる間は長めに出す）
+export function toast(text, action = null) {
   const t = $("toast");
   t.textContent = text;
+  if (action) t.append(h("button", { type: "button", text: action.label, onclick: () => ((t.hidden = true), action.run()) }));
   // 書く欄が出ているときは、その上に出す（欄は文が増えると背が伸びるので、出す時の位置から決める）。なければ style.css の既定の位置。
-  // TODO の詳細が開いている間は、その中の欄だけを見る（下の画面の欄の上には出さない。詳細に出ている欄がなければ、画面の下）。出ている欄が複数あれば、いちばん上に重なっているもの（あとに作ったもの）。隠れた欄（高さ 0）は選ばない
-  const dlg = $("todoDlg");
-  const shownBoxes = [...(dlg && !dlg.hidden ? dlg : document).querySelectorAll(".composer")].filter((c) => c.getClientRects().length && c.getBoundingClientRect().height > 0);
+  // 出ている欄が複数あれば、いちばん上に重なっているもの（あとに作ったもの）。隠れた欄（高さ 0）は選ばない
+  const shownBoxes = [...document.querySelectorAll(".composer")].filter((c) => c.getClientRects().length && c.getBoundingClientRect().height > 0);
   const r = shownBoxes.length ? shownBoxes[shownBoxes.length - 1].getBoundingClientRect() : null;
   t.style.bottom = r ? `${Math.round(window.innerHeight - r.top + 10)}px` : "";
   t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (t.hidden = true), 3500);
+  toastTimer = setTimeout(() => (t.hidden = true), action ? 7000 : 3500);
 }
 
 export async function copyText(text, done) {

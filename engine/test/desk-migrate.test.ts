@@ -1,6 +1,6 @@
 // 前の版（lane）の todo.json を、チャットの形に移す純粋な関数（core/desk-migrate.ts）の試験。ファイルには触らない
 import { describe, expect, test } from "bun:test";
-import { migrateToChat, migrateTurns, normalizeChange, normalizeTodos } from "../lib/core/desk-migrate.ts";
+import { migrateToChat, migrateTurns, normalizeTodos } from "../lib/core/desk-migrate.ts";
 
 const NOW = "2026-11-24T00:00:00.000Z";
 const it = (id: string, lane: string, o: Record<string, unknown> = {}) => ({ id, lane, title: `題${id}`, createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-02T00:00:00.000Z", ...o });
@@ -41,29 +41,6 @@ describe("migrateToChat", () => {
     const m = migrateToChat(raw, NOW);
     expect(m.works[0]).toMatchObject({ createdAt: NOW, updatedAt: NOW });
     expect(JSON.stringify(raw)).toBe(copy);
-  });
-});
-
-describe("normalizeChange（前の版の変化の記録の読み替え）", () => {
-  const base = { id: "c1", ts: "2026-11-01T00:00:00.000Z", by: "secretary", action: "update", todo: "t1", title: "題", summary: "", detail: "" } as any;
-  test("lane は turn に（wait → waiting、user・sec → 無印）。誰向けかは前の段のままで決める：sec 内の記録は agent、それ以外は human", () => {
-    const user = normalizeChange({ ...base, lane: "user" });
-    expect(user).toMatchObject({ audience: "human" });
-    expect("turn" in user).toBe(false); // 無印は turn を持たない
-    expect(normalizeChange({ ...base, lane: "wait" })).toMatchObject({ turn: "waiting", audience: "human" });
-    const sec = normalizeChange({ ...base, lane: "sec" });
-    expect(sec).toMatchObject({ audience: "agent" });
-    expect("turn" in sec).toBe(false);
-    expect("lane" in sec).toBe(false);
-  });
-  test("turn がすでにある記録（新しい形）は直さない。audience がすでにあれば変えない", () => {
-    expect(normalizeChange({ ...base, turn: "waiting", audience: "agent" })).toMatchObject({ turn: "waiting", audience: "agent" });
-  });
-  test("diff の段・from も読み替える。今すぐ・近いうちには残す", () => {
-    const c = normalizeChange({ ...base, lane: "user", from: "sec", diff: [{ field: "lane", before: "now", after: "sec" }, { field: "title", before: "sec", after: "x" }] });
-    expect("from" in c).toBe(false); // 前の段 sec は無印（turn なし）
-    expect(c.diff).toEqual([{ field: "turn", before: "now", after: undefined }, { field: "title", before: "sec", after: "x" }]);
-    expect(normalizeChange({ ...base, lane: "user", from: "wait" }).from).toBe("waiting");
   });
 });
 

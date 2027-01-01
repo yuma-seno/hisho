@@ -6,7 +6,7 @@ hisho が何をどう動かしているかの概説です。使う人が知っ�
 
 ```mermaid
 flowchart TB
-  YOU(["あなた"]) <--> UI["画面（チャット・TODO）"]
+  YOU(["あなた"]) <--> UI["画面（チャット・仕事）"]
   UI <--> SEC["秘書"]
   SEC --> AG1["エージェント A<br/>（1 人 1 会話）"]
   SEC --> AG2["エージェント B<br/>（1 人 1 会話）"]
@@ -29,15 +29,14 @@ flowchart TB
 - サーバーを起こし直すと（`hisho restart`・更新）、作業の途中だった会話には「続きをやる」が届きます。裏で張っていた待ち受け（時計・見張りなど）は消えるので、各エージェントが張り直します。
 - 実行体はエージェントごとに選べます。秘書は Claude Code、別のエージェントは Codex、のように混ぜられます。
 
-## 3. 机（チャット・TODO・作業）と「元の言葉を落とさない」
+## 3. 机（チャット・仕事の図）と「元の言葉を落とさない」
 
-秘書の机は `secretary/desk/` にあります。3 つでできています。
+秘書の机は `agents/secretary/desk/` にあります。2 つでできています。
 
 - **チャット**：あなたと秘書の 1 本の会話です。返事・報告・相談はここに来ます。
-- **TODO**：あなたのボールの一覧です。秘書だけが書き、あなたが開いて確かめます。
-- **作業**：秘書の手元の仕事です。
+- **仕事の図**：仕事を 1 本の木にしたものです。上の節は案件（プロジェクト）で、葉は「決める」「確かめる」「手を動かす」「教える」「AI が進める」「待つ」のどれかです。秘書だけが書き、あなたが開いて確かめます。
 
-秘書は仕事を人（エージェント）に頼むとき、あなたの元の言葉と元の場所を必ず付けます。要約や言い換えを重ねるうちに依頼が読み違えられるのを、注意でなく仕組みで防ぐためです。TODO と作業は、済んだあともずっと残ります（画面に出るのが直近 7 日なだけです）。
+秘書は仕事を人（エージェント）に頼むとき、あなたの元の言葉と元の場所を必ず付けます。要約や言い換えを重ねるうちに依頼が読み違えられるのを、注意でなく仕組みで防ぐためです。
 
 ## 4. 版で入れ替わるもの／あなたのもの
 
@@ -45,7 +44,7 @@ flowchart TB
 flowchart LR
   subgraph WS["ワークスペース（hisho init で作るフォルダ）"]
     direction TB
-    SEC["secretary/<br/>秘書の定義と作業机 desk/"]
+    SEC["agents/secretary/<br/>秘書の定義と机 desk/"]
     AG["agents/<br/>エージェントごとのフォルダ"]
     MEM["memory/"]
     RCV["receivers/<br/>受信の部品"]
@@ -68,11 +67,11 @@ flowchart LR
 
 *図の説明：ワークスペースと「家」の 2 つのフォルダの中身。あなたのものと、更新で入れ替わるものを色で分けている。*
 
-色は、黄色があなたのもの（書き足し・`secretary/desk/`・`memory/` など。更新で消えない）、灰色が更新で入れ替わる・エンジンが書く側（版・`.hisho/`・`data/`）です。
+色は、黄色があなたのもの（書き足し・`agents/secretary/desk/`・`shared/memory/` など。更新で消えない）、灰色が更新で入れ替わる・エンジンが書く側（版・`.hisho/`・`data/`）です。
 
-文章で書くと、ワークスペースには `secretary/`・`agents/`・`memory/`・`receivers/`・`data/`・`.hisho/` があり、`CLAUDE.md` は秘書が Claude Code のときだけ置かれます。ワークスペースの外の「家」に、版の写し（`versions/`・`current`）、`clock/`、`chat-archive/`、`config.json` があります。家の場所は Windows が `%LOCALAPPDATA%\hisho`、それ以外は `$XDG_DATA_HOME/hisho` か `~/.local/share/hisho` です。図では `/` で書いています。
+文章で書くと、ワークスペースには `agents/`（秘書を含む）・`shared/`・`receivers/`・`data/`・`.hisho/` があり、`CLAUDE.md` は秘書が Claude Code のときだけ置かれます。ワークスペースの外の「家」に、版の写し（`versions/`・`current`）、`clock/`、`chat-archive/`、`config.json` があります。家の場所は Windows が `%LOCALAPPDATA%\hisho`、それ以外は `$XDG_DATA_HOME/hisho` か `~/.local/share/hisho` です。図では `/` で書いています。
 
-エンジンの本体はワークスペースに入らず、家に版として入ります。更新で入れ替わるのは版と `.hisho/` だけです。書き足し（`secretary/agent.md`、Claude Code なら `CLAUDE.md` も）と記録（`secretary/desk/`・`memory/`）は、更新でも外しても消えません。何を直せるかは [customize.md](customize.md) にあります。
+エンジンの本体はワークスペースに入らず、家に版として入ります。更新で入れ替わるのは版と `.hisho/` だけです。書き足し（`agents/secretary/agent.md`、Claude Code なら `CLAUDE.md` も）と記録（`agents/secretary/desk/`・`shared/memory/`）は、更新でも外しても消えません。何を直せるかは [customize.md](customize.md) にあります。
 
 ## 5. 更新の切り替え
 

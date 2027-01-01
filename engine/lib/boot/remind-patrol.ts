@@ -29,7 +29,7 @@ export const realRemindIo: RemindIo = { notify, has: (a) => agents.has(a), alert
 // 「変化なし」の材料は、エンジンが見える 2 つの信号だけ：保存庫のまだ届けていない新着と、机の期限。分からないものは「変化あり」に倒す（飛ばさない）
 export type QuietSources = {
   pending: () => number | null; // 秘書へまだ届けていない新着の数。分からなければ null
-  due: () => boolean; // 開いている TODO・作業に、期限が今日までのものがあるか
+  due: () => boolean; // 開いている葉に、期限が今日までのものがあるか
 };
 // 2 つとも「変化なし」と言ったときだけ true（pending が分からなければ、飛ばさない）
 export const quietOf = (s: QuietSources): (() => boolean) => () => s.pending() === 0 && !s.due();
@@ -61,7 +61,7 @@ function readStore(): { max: number; marker: string | null } | null {
 
 // 日本時間の今日（YYYY-MM-DD）
 const todayJst = (now: number) => new Date(now + 9 * 3_600_000).toISOString().slice(0, 10);
-// 済んでいない TODO・作業に、期限が今日までのものがあるか（期限は日付だけ。読めない値は見ない）
+// 済んでいない葉に、期限が今日までのものがあるか（期限は日付だけ。読めない値は見ない）
 export function dueToday(items: { due?: string; doneAt?: string }[], now: number): boolean {
   const day = todayJst(now);
   return items.some((x) => !x.doneAt && isDue(x.due) && x.due <= day);
@@ -74,7 +74,7 @@ export const realQuietSources = (): QuietSources => ({
     const store = readStore();
     return store ? pendingOf({ pos: readPos(INBOX_FILE), ...store }) : null;
   },
-  due: () => dueToday([...desk.todos, ...desk.works], Date.now()),
+  due: () => dueToday(desk.nodes.filter((x) => !desk.nodes.some((c) => c.in === x.id)), Date.now()),
 });
 
 // 見回りの組み立て。守る点（試験で確かめる）：渡しは取り込み（onSettled）まで決着しない（ng のときは表に「鳴った」を書かない）・控えに入れない配送（volatile）・異常は remind: の鍵で上げ下げ

@@ -2,16 +2,16 @@
 // 変化の一覧から本文の前 → 後を外したこと（public/js/views/changes.js）。説明は部品の class と色の変数だけで書き、色を直には書かない
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { checkNodes } from "../public/js/flow-logic.js";
 import { DESC_CLASSES, descView, isDescHtml, plainDesc, sanitizeDesc } from "../lib/core/desc-html.ts";
 import { snapshot, todoDetailMsg, type DeskState } from "../lib/core/desk-view.ts";
-import type { Todo } from "../lib/core/desk-types.ts";
 
 const CSS = readFileSync(new URL("../public/style.css", import.meta.url), "utf8");
 const src = (p: string) => readFileSync(new URL(`../public/${p}`, import.meta.url), "utf8");
 
-const todo = (id: string, o: Record<string, unknown> = {}): Todo =>
-  ({ id, turn: "you", title: id, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", ...o }) as Todo;
-const desk = (todos: Todo[]): DeskState => ({ todos, broken: [], changes: [], tickets: new Map(), works: [], messages: [] });
+// ノード 1 件（保存の形）。説明は card.materials の html（画面に渡すときだけ無害化する）
+const node = (id: string, o: Record<string, unknown> = {}) => ({ id, title: id, after: [] as string[], kind: "hand", priority: 50, askRev: 1, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", ...o });
+const desk = (nodes: unknown[]): DeskState => ({ nodes, broken: [], tickets: new Map(), messages: [], chatRead: "", answers: () => [] }) as unknown as DeskState;
 
 describe("説明の HTML のサニタイズ（サーバー）", () => {
   test("script・style は中身ごと落とす（タグだけ落とすと、書いていない文が画面に出る）", () => {
@@ -146,24 +146,24 @@ describe("説明の HTML のサニタイズ（サーバー）", () => {
 describe("画面に渡す TODO の説明（snapshot・todoDetail）", () => {
   const body = '<p>なぜ：<span class="desc-note">期限が近い</span></p><div class="desc-flow"><span class="desc-step">設計</span></div>';
 
-  test("snapshot は、サニタイズした bodyHtml と 1 行の body を渡す。保存した body は変えない", () => {
-    const d = desk([todo("t1", { body })]);
-    const t = snapshot(d).todos[0];
-    expect(t.bodyHtml).toContain('<div class="desc-flow">');
-    expect(t.body).toBe("なぜ：期限が近い 設計");
-    expect(d.todos[0].body).toBe(body);
+  test("snapshot の一覧にはカードも説明も渡さない（説明は todoDetail で渡す）。保存した説明は変えない", () => {
+    const d = desk([node("n1", { card: { materials: [{ type: "html", html: body }] } })]);
+    const s = snapshot(d).nodes[0];
+    expect(s).not.toHaveProperty("card");
+    expect(d.nodes[0].card.materials[0]).toEqual({ type: "html", html: body });
   });
 
-  test("todoDetail も同じ形で渡す（タグのない本文は body だけ）", () => {
-    const d = desk([todo("t1", { body }), todo("t2", { body: "**Markdown** のまま" })]);
-    const one = (id: string) => todoDetailMsg(d, id, (x) => (x === id ? { kind: "todo", todo: d.todos.find((t) => t.id === id)! } : null), () => undefined);
-    expect(one("t1").todo).toMatchObject({ bodyHtml: expect.stringContaining("<p>") });
-    expect(one("t2").todo).toEqual(expect.objectContaining({ body: "**Markdown** のまま" }));
-    expect(one("t2").todo).not.toHaveProperty("bodyHtml");
+  test("todoDetail は、HTML の材料をサニタイズして渡す（保存したものは変えない）。HTML 以外の材料はそのまま", () => {
+    const d = desk([node("n1", { card: { materials: [{ type: "html", html: body }] } }), node("n2", { card: { materials: [{ type: "quote", text: "**Markdown** のまま" }] } })]);
+    const one = (id: string) => todoDetailMsg(d, id).node as any;
+    expect(one("n1").card.materials[0]).toEqual({ type: "html", html: sanitizeDesc(body) });
+    expect(one("n1").card.materials[0].html).toContain('<div class="desc-flow">');
+    expect(d.nodes[0].card.materials[0]).toEqual({ type: "html", html: body });
+    expect(one("n2").card.materials[0]).toEqual({ type: "quote", text: "**Markdown** のまま" });
   });
 });
 
-describe("画面の部品と色（style.css・changes.js）", () => {
+describe("画面の部品と色（style.css）", () => {
   // 説明の HTML の規則（コメントの見出しから、最後の .desc-fig の規則まで）
   const from = CSS.indexOf("/* 説明の HTML（.desc。");
   const DESC_CSS = CSS.slice(from, CSS.indexOf(".desc .desc-fig .desc-strong", from));
@@ -207,15 +207,6 @@ describe("画面の部品と色（style.css・changes.js）", () => {
     }
   });
 
-  test("変化の一覧は、本文の前 → 後を出さない（要約と詳細だけ）。外した描き手も残さない", () => {
-    const js = src("js/views/changes.js");
-    expect(js).not.toContain("bodyDiff");
-    expect(js).not.toContain("penBody");
-    expect(js).toContain('d.field !== "body"'); // 本文の差は行にしない
-    expect(src("js/redpen.js")).not.toContain("penBody");
-    expect(CSS).not.toContain(".diff-body");
-  });
-
   test("説明の中の画像とリンクは、一覧の 1 行には出さない（絵のパスと、リンクのラベルの文字だけを残す）", () => {
     const d = descView('<p>本文</p><img src="secretary/図.png" alt="図"><a class="desc-link" href="https://github.com/yuma-seno/hisho/issues/161">依頼</a>');
     expect(d.bodyHtml).toBe(
@@ -224,37 +215,22 @@ describe("画面の部品と色（style.css・changes.js）", () => {
     expect(d.body).toBe("本文 依頼");
   });
 
-  test("TODO の詳細は、サニタイズ済みの HTML をそのまま置く（Markdown に通さない）。画像とリンクは文と同じ書き換えを通す", () => {
-    const js = src("js/views/todo-dialog.js");
-    expect(js).toContain("t.bodyHtml");
-    expect(js).toContain('linkRefs(mdHtml(t.bodyHtml, "dlg-body desc"))');
-    expect(js, "HTML を Markdown に通すと、タグが文字になる").not.toContain("mdDiv(t.bodyHtml");
-    expect(js).toContain('linkRefs(mdDiv(t.body, "dlg-body"))'); // タグのない古い本文は Markdown のまま
-    expect(js).toContain('import { mdDiv, mdHtml, userBubble } from "../md.js";');
-  });
+  const cards = (file: string) => [...readFileSync(new URL(`../../base/${file}`, import.meta.url), "utf8").replaceAll("\r\n", "\n").matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]!));
 
-  test("資料づくりの指示の「Todo に貼る」見本も、そのままサニタイズを通る（4案の見比べを含む）", () => {
-    const md = readFileSync(new URL("../../base/claude-code/plugins/hisho/skills/deck-making/SKILL.md", import.meta.url), "utf8");
-    const at = md.indexOf("## 5. Todo に貼る");
-    expect(at, "資料づくりの指示に「Todo に貼る」がある").toBeGreaterThan(-1);
-    const start = md.indexOf("```html", at);
-    expect(start, "見本の HTML がある").toBeGreaterThan(at);
-    const tpl = md.slice(start + 7, md.indexOf("```", start + 7)).trim();
-    expect(tpl.length, "見本の中身がある").toBeGreaterThan(0);
-    expect(sanitizeDesc(tpl), "見本に、落とされるタグ・属性・class を混ぜない").toBe(tpl);
-  });
-
-  test("秘書の指示の「説明の見本」は、どれもそのままサニタイズを通る（書いてある部品だけで組んである）", () => {
-    const md = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8");
-    const at = md.indexOf("**説明の見本");
-    expect(at, "秘書の指示に「説明の見本」がある").toBeGreaterThan(-1);
-    const end = md.indexOf("**部品を選ぶ表", at);
-    expect(end, "見本のあとに「部品を選ぶ表」がある").toBeGreaterThan(at);
-    const blocks = [...md.slice(at, end).matchAll(/```html\n([\s\S]*?)```/g)].map((m) => m[1].trim());
-    expect(blocks.length, "見本が 2 つ以上ある（短い組み方と、流れを使う組み方）").toBeGreaterThan(1);
-    for (const tpl of blocks) {
-      expect(tpl.length, "見本の中身がある").toBeGreaterThan(0);
-      expect(sanitizeDesc(tpl), "見本に、落とされるタグ・属性・class を混ぜない").toBe(tpl);
+  test("指示に書いた問いのカードの見本は、そのまま検査を通る", () => {
+    for (const file of ["common/secretary.md", "claude-code/plugins/hisho/skills/deck-making/SKILL.md"]) {
+      const found = cards(file);
+      expect(found.length, `${file} にカードの見本がある`).toBeGreaterThan(0);
+      for (const card of found) expect(checkNodes([node("n1", { kind: "decide", link: "m1", card })] as never).errors, file).toEqual([]);
     }
+  });
+
+  test("指示に書いた材料の HTML の見本は、そのままサニタイズを通る（書いてある部品だけで組んである）", () => {
+    const md = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+    const blocks = [...md.matchAll(/```html\n([\s\S]*?)```/g)].map((m) => m[1]!.trim());
+    const inCards = cards("claude-code/plugins/hisho/skills/deck-making/SKILL.md").flatMap((c) => c.materials.filter((m: { type: string }) => m.type === "html").map((m: { html: string }) => m.html));
+    expect(blocks.length, "秘書の指示に見本がある").toBeGreaterThan(0);
+    expect(inCards.length, "資料づくりの指示に見本がある").toBeGreaterThan(0);
+    for (const tpl of [...blocks, ...inCards]) expect(sanitizeDesc(tpl), "見本に、落とされるタグ・属性・class を混ぜない").toBe(tpl);
   });
 });

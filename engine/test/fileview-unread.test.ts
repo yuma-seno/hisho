@@ -1,8 +1,8 @@
-// 画面でファイルを開くときの「読めなかった」（lib/web/fileview.ts）の試験。
+// 画面でファイルを開くときの「読めなかった」（lib/core/fileview.ts）の試験。
 // あって stat もできるが読めないファイル（OneDrive などの未ダウンロードのプレースホルダー）を「見つからない」と言わない。
 // fs は差し替えた偽物で、純粋な関数を直接呼ぶ（本物の fs を使う試験は fileview.test.ts）
 import { describe, expect, test } from "bun:test";
-import { isSecretPath, viewFile, type Deps } from "../lib/web/fileview.ts";
+import { isSecretPath, viewFile, type Deps } from "../lib/core/fileview.ts";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 const deps = (o: { stat?: boolean; read?: boolean; statCode?: string } = {}): Deps => ({

@@ -1,9 +1,19 @@
 // プッシュ通知の送り主の連絡先（VAPID の JWT の sub。RFC 8292）。中身は端末の鍵で暗号化したまま、
 // 送り先へ出るヘッダーの JWT だけを読む。送り先は fetch の偽物で受け、本物の中継には触れない（一時フォルダの中だけで動かす）
 import "./preload.ts";
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { createECDH, randomBytes } from "node:crypto";
+import { existsSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { DATA } from "../lib/app/paths.ts";
 import { addSub, pushAll, removeSub } from "../lib/web/push.ts";
+
+// 端末の登録は試験用の data/push.json に書かれて残る。無かったときは消し、ほかの試験（push-status）に持ち越さない
+const file = join(DATA, "push.json");
+const had = existsSync(file);
+afterAll(() => {
+  if (!had) rmSync(file, { force: true });
+});
 
 test("送り主の連絡先（VAPID の sub）は hisho の頁で、旧名のアドレスではない", async () => {
   const endpoint = "https://push.example.invalid/vapid";

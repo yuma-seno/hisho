@@ -1,7 +1,7 @@
 // チャット・詳細の決まり（talk-logic.js）。画面（DOM）を立てず、関数を直接呼ぶ。時計・控えの置き場は差し替える
 import { describe, expect, test } from "bun:test";
 import { answeredIds, canMark, chatSendMsg, draftEmpty, failPlan, groupByMark, groupByPj, groupByTurn, inflightAck, inflightAdd, inflightRetry, makeNonce, mergeDraft, dayGroups, firstUnread, mergeItems, newestSeen, numOf, quoteHead, readAdvance, resumeUnread, unreadPlan, sendWithBackup, threadOf, whyText } from "../public/js/views/talk-logic.js";
-import { refExists } from "../public/js/refs-logic.js";
+import { refExists, resolveNode } from "../public/js/refs-logic.js";
 import { moreCacheable } from "../public/js/views/talk-logic.js";
 
 describe("押すと開く全文の控え（moreCacheable）", () => {
@@ -171,7 +171,7 @@ describe("送信の控え（nonce・ack）", () => {
 });
 
 describe("文中の ID の行き先があるか（refs-logic）", () => {
-  const desk = { chatLast: "m12", works: [{ id: "s3" }, { id: "s10" }] };
+  const desk = { chatLast: "m12" };
   test("m は 1 から最後のメッセージまで。0・最後より先・形違いは行き先なし。t07 のような 0 付きは番号で見る", () => {
     expect(refExists(desk, "m", "1")).toBe(true);
     expect(refExists(desk, "m", "12")).toBe(true);
@@ -181,11 +181,13 @@ describe("文中の ID の行き先があるか（refs-logic）", () => {
     expect(refExists({ chatLast: "" }, "m", "1")).toBe(false);
     expect(refExists(null, "m", "1")).toBe(false);
   });
-  test("s は机にある作業だけ。知らない種類は false", () => {
-    expect(refExists(desk, "s", "3")).toBe(true);
-    expect(refExists(desk, "s", "03")).toBe(true);
-    expect(refExists(desk, "s", "4")).toBe(false);
-    expect(refExists({}, "s", "3")).toBe(false);
+  test("m 以外の番号は refExists では見ない（ノードは resolveNode が机の中身で引く）。0 付きは番号で見る", () => {
+    const nodes = { nodes: [{ id: "s3" }] };
+    const links = { find: () => undefined };
+    expect(refExists(nodes, "s", "3")).toBe(false);
+    expect(resolveNode(nodes, links, "s", "3")?.id).toBe("s3");
+    expect(resolveNode(nodes, links, "s", "03")?.id).toBe("s3");
+    expect(resolveNode(nodes, links, "s", "4")).toBeNull();
     expect(refExists(desk, "x", "3")).toBe(false);
   });
 });
@@ -324,9 +326,9 @@ describe("既読（firstUnread・newestSeen・readAdvance・unreadPlan）", () =
     expect(readAdvance("", "m3")).toBe("");
   });
   test("読んだことにしてよいか（canMark）：全部そろうときだけ。1 つでも欠ければ付けない", () => {
-    const ok = { shown: true, deciding: false, loaded: true, desk: true, visible: true, focused: true, dialog: false, height: 400 };
+    const ok = { shown: true, deciding: false, loaded: true, desk: true, visible: true, focused: true, height: 400 };
     expect(canMark(ok)).toBe(true);
-    for (const [k, v] of Object.entries({ shown: false, deciding: true, loaded: false, desk: false, visible: false, focused: false, dialog: true, height: 0 })) expect(canMark({ ...ok, [k]: v })).toBe(false);
+    for (const [k, v] of Object.entries({ shown: false, deciding: true, loaded: false, desk: false, visible: false, focused: false, height: 0 })) expect(canMark({ ...ok, [k]: v })).toBe(false);
   });
   test("決め直し（resumeUnread）：最新の窓まで待つ。move は開いた直後の「置く」の引き継ぎだけで決まり、戻ったときは置かない", () => {
     expect(resumeUnread(null)).toEqual({ seek: 0, move: false, wait: true });

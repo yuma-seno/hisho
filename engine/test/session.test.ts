@@ -394,7 +394,7 @@ describe("届ける", () => {
     const ap: string = q.options.systemPrompt.append;
     expect(ap).toContain("# あなたの役目: L-ins1（エージェント名 ins1）");
     expect(ap).toContain("shared/memory/ はメモ係だけが書く");
-    expect(ap).toContain('は、send で "secretary" に送る。');
+    expect(ap).toContain("は、report で秘書に送る（秘書宛ては send ではなく report）。");
     expect(ap).toContain("The user sent a new message while you were working");
     expect(ap.indexOf("# この会話")).toBeLessThan(ap.indexOf("The user sent a new message"));
     // 会話 ID は指示に入れない（作り直す・要約するたびに変わって、プロンプトの控えが効かなくなる）。再開は spec の sessionId/resume で渡す
@@ -1712,7 +1712,7 @@ describe("「定義が変わった」の知らせの本文", () => {
 describe("押すと開く全文（画面の more の道）", () => {
   test("道具の入力と結果が返る。後から足された行（差分読み）でも付く。秘密の置き場所は入力も結果も返さず、押すと見ている印が進む", async () => {
     const { moreMsg } = await import("../lib/web/view.ts");
-    const { SECRET_MSG } = await import("../lib/web/fileview.ts");
+    const { SECRET_MSG } = await import("../lib/core/fileview.ts");
     mk("mv1");
     const { s } = await start("mv1");
     const file = transcriptIn(P.agentDir("mv1"), s.id);

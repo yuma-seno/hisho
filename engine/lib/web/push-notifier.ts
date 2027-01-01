@@ -10,7 +10,7 @@ export function pushNotifier(sendPush: Send = (m, u) => import("./push.ts").then
   const inflight = new Set<Promise<unknown>>();
   const send: Notifier["notify"] = (n, when) => {
     const t = n.target;
-    const url = t.kind === "chat" ? `/#/chat/${t.id}` : t.kind === "agent" ? `/#/agents/${t.name}` : t.id ? `/#/todo/${t.id}` : "/#/todo";
+    const url = t.kind === "chat" ? `/#/chat/${t.id}` : t.kind === "agent" ? `/#/agents/${t.name}` : t.id ? `/#/flow/${t.id}` : "/#/flow";
     const waits = when ? [...inflight] : [];
     const p: Promise<{ sent: number; failed: number; note?: string }> = (async () => {
       if (waits.length) await Promise.allSettled(waits);
@@ -26,3 +26,6 @@ export function pushNotifier(sendPush: Send = (m, u) => import("./push.ts").then
   };
   return { notify: send };
 }
+
+// 机の通知は、この 1 つを通す（業務終了の知らせを、先に出した通知のあとに送るため）
+export const deskNotifier = pushNotifier();

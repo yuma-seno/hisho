@@ -4,7 +4,7 @@
 // 命令の組み立て（openArgs・os/desktop.ts）は os の側のもの。web は os を読まないので、組み立てる側（boot）が渡す。
 import { spawn } from "node:child_process";
 import { log } from "../core/util.ts";
-import { type Deps, resolveReal } from "./fileview.ts";
+import { type Deps, resolveReal } from "../core/fileview.ts";
 
 // 既定のアプリで開く命令（openArgs と同じ形）
 export type Cmd = (target: string) => [string, string[]];
