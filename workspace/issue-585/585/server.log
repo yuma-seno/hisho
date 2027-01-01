@@ -1,0 +1,19 @@
+2027-01-01T09:35:16.534Z [実行体] claude-code: model=actual subagents=separated permission=interactive usage=tokens:あり/cost:あり / 未達なし
+2027-01-01T09:35:16.534Z [実行体] antigravity: model=actual subagents=separated permission=interactive usage=tokens:あり/cost:なし / 未達 usage（cli: Antigravity CLI が金額の見積もりを返さない（トークン数は取れる））
+2027-01-01T09:35:16.534Z [実行体] codex: model=actual subagents=separated permission=interactive usage=tokens:あり/cost:なし / 未達 usage（cli: Codex CLI が金額の見積もりを返さない（トークン数・利用枠は取れる））
+2027-01-01T09:35:16.545Z Web 画面: http://127.0.0.1:8790/（http://127.0.0.1:8790/）
+2027-01-01T09:35:16.545Z エンジンの場所: /home/runner/work/hisho/hisho
+2027-01-01T09:35:16.856Z [secretary] [session/create] sessionId=373a75b8-1732-4eaa-b170-d06ab974fdff phase=validate-cwd durationMs=0 totalMs=0
+2027-01-01T09:35:16.860Z [secretary] [session/create] sessionId=373a75b8-1732-4eaa-b170-d06ab974fdff phase=settings durationMs=4 totalMs=4
+2027-01-01T09:35:16.861Z [secretary] [session/query] sessionId=373a75b8-1732-4eaa-b170-d06ab974fdff resume=none apiType=native baseUrl=native
+2027-01-01T09:35:16.869Z [secretary] [session/create] sessionId=373a75b8-1732-4eaa-b170-d06ab974fdff phase=prepare-query durationMs=9 totalMs=13
+2027-01-01T09:35:16.976Z [secretary] [session/create] sessionId=373a75b8-1732-4eaa-b170-d06ab974fdff phase=sdk-initialize durationMs=107 totalMs=120
+2027-01-01T09:35:16.993Z [secretary] [session/create] sessionId=373a75b8-1732-4eaa-b170-d06ab974fdff phase=cli-settings durationMs=9 totalMs=129
+[authStatus] session account carries no identity signal; keeping probe
+[session/create] sessionId=373a75b8-1732-4eaa-b170-d06ab974fdff phase=models durationMs=2 totalMs=130
+[session/create] sessionId=373a75b8-1732-4eaa-b170-d06ab974fdff phase=modes durationMs=1 totalMs=131
+[session/create] sessionId=373a75b8-1732-4eaa-b170-d06ab974fdff phase=agents durationMs=0 totalMs=131
+[session/create]
+2027-01-01T09:35:17.000Z [secretary] [session/create] sessionId=373a75b8-1732-4eaa-b170-d06ab974fdff phase=register durationMs=8 totalMs=144
+2027-01-01T09:35:17.096Z [secretary] Authentication required
+2027-01-01T09:35:17.116Z [secretary] [idle-compaction] skip: no request recorded in this process

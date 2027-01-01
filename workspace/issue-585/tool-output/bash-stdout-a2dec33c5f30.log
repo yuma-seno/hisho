@@ -1,0 +1,158 @@
+// version 4（ノード）の試験の道具立て。机は一時フォルダ、送信は偽物
+import "./preload.ts";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileDeskStore } from "../lib/adapters/files/desk-store.ts";
+import { Desk } from "../lib/core/desk.ts";
+import type { ToolContext } from "../lib/core/ports.ts";
+import { toolsFor } from "../lib/core/tools.ts";
+
+export const AT = "2026-11-01T00:00:00.000Z";
+export const WHY = { summary: "要約", detail: "詳細" };
+export const QUOTE = { quote: "経費の件を進めて", link: "https://example.com/mail/1" };
+export const CARD = {
+  background: "先週から申請が止まっている",
+  problem: "締め日を決めないと通知が出せない",
+  ask: "締め日を何日にするか",
+  options: [
+    { value: "a", label: "25日", outcome: "今月から適用", good: "早い", risk: "周知が短い" },
+    { value: "b", label: "末日", outcome: "来月から適用", good: "周知できる", risk: "遅い" },
+  ],
+  recommend: { value: "a", why: "今月に間に合う" },
+  meanwhile: "通知文の下書きを作る",
+  unknown: [],
+};
+
+// ノード 1 件（保存の形）
+export const node = (id: string, o: Record<string, unknown> = {}) => ({ id, title: `題${id}`, after: [] as string[], priority: 50, askRev: 1, createdAt: AT, updatedAt: AT, ...o });
+
+export const newDir = () => mkdtempSync(join(tmpdir(), "node-test-"));
+export const readJson = (path: string): any => JSON.parse(readFileSync(path, "utf8"));
+
+export function put(path: string, data: unknown) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, typeof data === "string" ? data : JSON.stringify(data));
+}
+
+export const openDesk = (dir: string) => new Desk(fileDeskStore(dir), () => {});
+
+// 机のフォルダ（todo.json・chat.jsonl を置いてから開く）と、その道具
+export function setup(o: { agent?: string; nodes?: unknown[]; todo?: unknown; chat?: unknown[]; unseen?: () => { m: string; text: string }[]; workspace?: string } = {}) {
+  const root = newDir();
+  const dir = join(root, "desk");
+  const workspace = o.workspace ?? join(root, "ws");
+  mkdirSync(workspace, { recursive: true });
+  mkdirSync(dir, { recursive: true });
+  if (o.nodes) put(join(dir, "todo.json"), { version: 4, seq: 100, workSeq: 100, nodes: o.nodes });
+  if (o.todo) put(join(dir, "todo.json"), o.todo);
+  if (o.chat) put(join(dir, "chat.jsonl"), o.chat.map((c) => JSON.stringify(c) + "\n").join(""));
+  const desk = openDesk(dir);
+  const agent = o.agent ?? "secretary";
+  const relayed: { to: string; body: string }[] = [];
+  const ctx = {
+    self: { agent, label: agent },
+    relay: (to: string, body: string) => void relayed.push({ to, body }),
+    has: (a: string) => ["secretary", "dev", "pm"].includes(a),
+    names: () => ["secretary", "dev", "pm"],
+    labelOf: (a: string) => a,
+    desk,
+    workspace,
+    archive: { available: () => false },
+    takeUnseenChat: o.unseen ?? (() => []),
+    work: () => ({ on: true, since: AT }),
+    notifier: { notify: async () => ({ sent: 1, failed: 0 }) },
+    changed: () => {},
+    log: () => {},
+  } as unknown as ToolContext;
+  const tools = Object.fromEntries(toolsFor(ctx, agent === "secretary").map((t) => [t.name, t]));
+  // 道具を呼ぶ。ない道具は、名前を出して落とす
+  const call = async (name: string, args: unknown = {}) => {
+    if (!tools[name]) throw new Error(`道具がない: ${name}`);
+    return tools[name].handle(args);
+  };
+  const saved = () => readJson(join(dir, "todo.json"));
+  const savedNode = (id: string): any => saved().nodes.find((x: any) => x.id === id);
+  const byTitle = (title: string): any => saved().nodes.find((x: any) => x.title === title);
+  return { dir, workspace, desk, tools, call, relayed, saved, savedNode, byTitle };
+}
+// 「仕事」画面を実データにつなぐ（#568）。画面に渡る値（snapshot・変化の一覧）と、画面の操作が秘書に届く文、
+// 行き先の読み替え、判断材料の描画を、呼ぶ側と同じ入口で確かめる
+import "./preload.ts";
+import { appendFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { beforeAll, describe, expect, test } from "bun:test";
+import { desk } from "../lib/app/desk-instance.ts";
+import { ROOT } from "../lib/app/paths.ts";
+import { userActions } from "../lib/app/user-actions.ts";
+import { snapshot } from "../lib/core/desk-view.ts";
+import { deskDirOf } from "../lib/core/desk-place.ts";
+import { onClientMessage } from "../lib/web/ws.ts";
+// @ts-ignore 画面の JS には型がない
+import { model } from "../public/js/flow-logic.js";
+// @ts-ignore
+import { canonical, parse } from "../public/js/route.js";
+// @ts-ignore
+import { materialsHtml, sync } from "../public/js/views/flow-card.js";
+import { AT, CARD, node, QUOTE, setup, WHY } from "./node-helpers.ts";
+
+beforeAll(() => void mkdirSync(deskDirOf(ROOT), { recursive: true }));
+
+// 画面は snapshot の nodes と answers だけから状態を計算する
+const screenStates = (s: any) => {
+  const M = model(s.nodes, s.answers);
+  return (id: string) => M.state(M.byId.get(id));
+};
+
+describe("画面に渡すノードと回答", () => {
+  test("回答した問いは、画面でも「回答済み」になる（あなたの番のままにしない）", () => {
+    const d = setup({ nodes: [node("t1", QUOTE), node("n1", { in: "t1", kind: "decide", card: CARD }), node("n2", { in: "t1", kind: "decide", card: CARD })] });
+    d.desk.chatPost("user", { text: "25日で", answer: { node: "n1", rev: 1, values: { choice: "a" } } });
+    const state = screenStates(snapshot(d.desk));
+    expect(state("n1")).toBe("answered");
+    expect(state("n2")).toBe("you");
+  });
+
+  test("after が、ずっと前に全部済んだ別の木の親を指していても、画面の状態はサーバーと同じ", () => {
+    const old = "2020-01-01T00:00:00.000Z";
+    const d = setup({
+      nodes: [
+        node("t1", QUOTE),
+        node("n1", { in: "t1", kind: "hand", after: ["t2"] }),
+        node("t2", QUOTE),
+        node("n2", { in: "t2", kind: "hand", doneAt: old }),
+      ],
+    });
+    expect(screenStates(snapshot(d.desk))("n1")).toBe("you");
+  });
+});
+
+describe("前の版の番号（oldTodo）", () => {
+  const old = { id: "c1", ts: AT, by: "user", action: "add", todo: "t190", title: "移した作業", summary: "足した", detail: "" };
+  const moved = () => {
+    const d = setup({ nodes: [node("s3", { kind: "ai", oldTodo: "t190" })] });
+    appendFileSync(join(d.dir, "changes.jsonl"), `${JSON.stringify(old)}\n`);
+    d.desk.edit("secretary", { ops: [{ op: "set", id: "s3", priority: 70 }] as never, summary: WHY.summary, detail: WHY.detail });
+    return d.desk;
+  };
+
+  test("古い番号で詳細を取ると、今のノードが返る", () => {
+    const r = moved().todoDetailMsg("t190");
+    expect(r.id).toBe("t190");
+    expect(r.node?.id).toBe("s3");
+  });
+
+  test("ノードで絞った変化に、古い番号の頃の記録が今の番号で入る", () => {
+    const desk = moved();
+    for (const asked of ["s3", "t190"]) expect(desk.changesPage(asked).items.map((c) => [c.todo, c.action])).toEqual([["s3", "update"], ["s3", "add"]]);
+  });
+});
+
+// ---------------- 変化の一覧（タブを開いたときに WS で取る） ----------------
+
+const go = (m: unknown): any[] => {
+  const sent: any[] = [];
+  onClientMessage({ send: (s: string) => void sent.push(JSON.parse(s)) } as any, JSON.stringify(m), (t) => ["true", [t]]);
+  return sent;
+};
+const changes = (o: { node?: string; before?: string } = {}) => go({ type: "changesOpen", ...o })[0];

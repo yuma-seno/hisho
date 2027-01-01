@@ -1,0 +1,247 @@
+// 右の欄の骨組み。同じノード・同じ形のあいだは作り直さない
+function frame(shape) {
+  if (el._shape === shape) return el._parts;
+  el._shape = shape;
+  const head = h("div", { class: "fl-side-h" });
+  const body = h("div", { class: "fl-side-b" });
+  const parts = { head, body };
+  if (tab === "chat") {
+    parts.msgs = h("div", { class: "fl-scrolls" });
+    comp.setKey(`node.${id}`);
+    body.append(parts.msgs, comp.el);
+    requestAnimationFrame(comp.fit);
+  } else {
+    parts.a = h("div", { class: "fl-a" });
+    parts.b = h("div", { class: "fl-b" });
+    parts.form = h("form", { class: "fl-form" });
+    parts.foot = h("div", { class: "fl-foot" });
+    body.append(h("div", { class: "fl-decide" }, parts.a, parts.form, parts.b), parts.foot);
+  }
+  el.replaceChildren(head, body);
+  return (el._parts = parts);
+}
+
+function messagesEls(messages) {
+  const out = [];
+  for (const { msg: m, gap } of threadOf(messages)) {
+    if (gap) out.push(div("fl-gapnote", `間にほかの話 ${gap} 件`));
+    const mine = m.by === "user";
+    const body = mine ? userBubble(m.text ?? "", true) : mdDiv(m.text ?? "", "post-body bubble-sec");
+    body.classList.add("msg-body");
+    out.push(msgRow({ mine, reply: m.replyTo ? quoteRef(m.replyTo) : null, body: linkRefs(body), meta: [h("b", { class: "msg-name", text: mine ? "あなた" : "秘書" }), h("a", { class: "msg-id", href: `#/chat/${m.id}`, text: m.id, title: "チャットで開く" }), h("time", { text: when(m.ts) })] }));
+  }
+  for (const f of pendingFor(id)) out.push(msgRow({ mine: true, body: userBubble(f.text, false), meta: [h("time", { text: hhmm(f.ts) }), h("span", { class: "msg-id", text: "送信中…" })], cls: "pending" }));
+  return out.length ? out : [div("fl-q-sub", "まだ会話はありません。")];
+}
+
+function renderInfo(v, parts) {
+  const { x } = v;
+  const changedA = put(parts.a, beforeAnswer(v));
+  if (changedA) linkRefs(parts.a);
+  if (put(parts.b, afterAnswer(v))) {
+    // html の材料の中の画像とファイルのリンクは、本文の HTML と同じ書き換えを通す（ローカルのパスは /api/file にする）
+    for (const box of parts.b.querySelectorAll(".fl-html")) box.replaceChildren(mdHtml(box.innerHTML));
+    linkRefs(parts.b);
+    if (x.memo) parts.b.querySelector(".fl-memo").append(h("h3", { text: "メモ" }), linkRefs(mdDiv(x.memo)));
+  }
+  const ask = answerable(v);
+  const fields = ask ? formOf(x) : [];
+  const answered = v.listed && !v.parent && M.state(M.byId.get(x.id)) === "answered";
+  const formChanged = put(parts.form, ask ? formHtml(fields) : answered ? `<p class="fl-q-sub">回答を受け取りました。秘書が引き取ります。直すときは「会話」に書いてください。</p>` : "");
+  parts.form.hidden = !ask && !answered;
+  const busy = [...sending.values()].includes(x.id);
+  const no = refused.get(x.id);
+  put(parts.foot, ask ? `${no ? `<p class="fl-refused" role="alert">送れませんでした：${esc(no)}（入力は残しています）</p>` : ""}<span class="fl-rest"></span><button type="button" class="btn primary" data-act="answer">この内容で進める</button>` : "");
+  parts.foot.hidden = !ask;
+  if (formChanged && ask) writeValues(parts.form, fields, answers.get(x.id) ?? {});
+  if (!ask) return;
+  sync(el, fields, answers.get(x.id) ?? {});
+  if (busy || S.desk.readOnly) parts.foot.querySelector('[data-act="answer"]').disabled = true;
+}
+
+// 右の欄を描く。show：出すノードの id（なければ欄を隠す）
+export function renderSide(box, model, show, again, renamed) {
+  [el, M, id, redraw, moved] = [box, model, show, again, renamed];
+  el.hidden = !id;
+  if (!id) return void (el._shape = null);
+  if (asked !== id) send({ type: "todoOpen", id: (asked = id) });
+  const v = lookup(id);
+  if (!v) {
+    el._shape = null;
+    const gone = details.has(id);
+    el.replaceChildren(h("div", { class: "fl-side-h" }, h("button", { type: "button", class: "icon-btn fl-x", data: { act: "close" }, "aria-label": "閉じる", text: "×" }), h("h2", { text: gone ? `${id} は見つかりません` : "読み込み中…" })));
+    return;
+  }
+  const parts = frame(`${id}/${tab}`);
+  if (put(parts.head, headHtml(v)) && priorityEditable(v.x))
+    parts.head.querySelector(".fl-pri").replaceChildren(prioritySelect(v.x, (priority) => send({ type: "todoPriority", id: v.x.id, priority })));
+  if (tab === "info") return renderInfo(v, parts);
+  const messages = v.d?.messages ?? [];
+  const sig = JSON.stringify([messages, pendingFor(id).map((f) => f.text)]);
+  if (parts.msgs._html === sig) return;
+  const stick = parts.msgs._html === undefined || parts.msgs.scrollHeight - parts.msgs.scrollTop - parts.msgs.clientHeight < 80;
+  parts.msgs._html = sig;
+  parts.msgs.replaceChildren(...messagesEls(messages));
+  if (stick) parts.msgs.scrollTop = parts.msgs.scrollHeight;
+}
+
+export function setSideTab(next) {
+  tab = next;
+  redraw();
+}
+
+export function onAnswer() {
+  const v = lookup(id);
+  if (!v || !el._parts?.form) return;
+  const fields = formOf(v.x);
+  const values = readValues(el._parts.form, fields);
+  answers.set(id, values);
+  sync(el, fields, values);
+}
+
+export function sendAnswer() {
+  const v = lookup(id);
+  if (!v) return;
+  const nonce = makeNonce();
+  const values = answerOf(formOf(v.x), answers.get(id) ?? {});
+  if (!send({ type: "answerSend", nonce, id, rev: v.x.askRev, values })) return toast("サーバーにつながっていません");
+  sending.set(nonce, id);
+  refused.delete(id);
+  redraw();
+}
+  const p = pos.get(id);
+  const sc = dom?.scroller;
+  if (!p || !sc) return;
+  // 画面より大きい親は、左上（見出し）が見える所に置く
+  const center = (at, size, view) => (size * zoom > view ? at * zoom - 20 : (at + size / 2) * zoom - view / 2);
+  sc.scrollTo({ left: center(p.x, p.w, sc.clientWidth), top: center(p.y, p.h, sc.clientHeight), behavior: "smooth" });
+}
+function jump(step) {
+  const hit = matches();
+  if (!hit.length) return;
+  const at = hit.findIndex((x) => x.id === selected);
+  reveal(hit[at < 0 ? (step > 0 ? 0 : hit.length - 1) : (at + step + hit.length) % hit.length].id);
+}
+const go = (next) => ui.go(canonical({ view: "flow", tab: next, focus: null }));
+function close() {
+  selected = null;
+  listClosed = true;
+  // 指していたノードが URL に残っていると、同じリンクを押しても開き直せない
+  if (route.focus && tab !== "changes") return ui.go(canonical({ view: "flow", tab, focus: null }), true);
+  draw();
+}
+
+function check(id, reopen) {
+  // 送る種類は字で書き分ける（protocol の試験が、画面の送る種類を字で拾う）
+  const sent = reopen ? send({ type: "todoReopen", id }) : send({ type: "todoDone", id });
+  if (!sent) return toast("サーバーにつながっていません");
+  const title = M.byId.get(id)?.title ?? id;
+  if (reopen) return toast(`戻しました：${title}`);
+  toast(`済んだにしました：${title}`, { label: "戻す", run: () => check(id, true) });
+}
+
+function click(e) {
+  if (filterOpen && !e.target.closest(".fl-filter")) {
+    filterOpen = false;
+    dom.tools.querySelector(".fl-filter")?.removeAttribute("open");
+  }
+  if (e.target.closest("a[href], .fl-chg-d")) return;
+  const t = e.target.closest("[data-check],[data-toggle],[data-zoom],[data-tab],[data-side],[data-act],[data-go],[data-sel],.fl-box");
+  if (!t) {
+    if (e.target.closest(".fl-scroll") && selected) close();
+    return;
+  }
+  const d = t.dataset;
+  if (d.check) return check(d.check, !!d.reopen);
+  if (d.toggle) return toggle(d.toggle);
+  if (d.zoom) return zoomImage(d.zoom, t.querySelector("img").alt);
+  if (d.tab) return go(d.tab);
+  if (d.side) return setSideTab(d.side);
+  if (d.go) return reveal(d.go);
+  if (d.sel) return ((selected = d.sel), (listClosed = false), draw());
+  if (d.act === "close") return close();
+  if (d.act === "answer") return sendAnswer();
+  if (d.act === "prev") return jump(-1);
+  if (d.act === "next") return jump(1);
+  if (d.act === "openAll") return (S.desk.nodes.filter(isParent).forEach((x) => setOpen(x.id, true)), redrawFromStart());
+  if (d.act === "closeAll") return ([...open].forEach((id) => setOpen(id, false)), (selected = null), redrawFromStart());
+  if (d.act === "in") return setZoom(zoom + 0.1);
+  if (d.act === "out") return setZoom(zoom - 0.1);
+  if (d.act === "fit") {
+    const w = dom.canvas.offsetWidth;
+    return setZoom(zoom === 1 ? Math.floor(((dom.scroller.clientWidth - 40) / w) * 20) / 20 : 1);
+  }
+  if (d.id) ((selected = d.id), draw());
+}
+
+function change(e) {
+  if (e.target.closest(".fl-form")) return onAnswer();
+  if (e.target.matches(".fl-kind-sel")) return ((jumpKind = e.target.value), renderTools());
+  if (e.target.closest(".fl-hide-done")) {
+    hideDone = e.target.checked;
+    store.set("flow.hideDone", hideDone);
+    peek = null;
+    return draw();
+  }
+  if (!e.target.closest(".fl-filter")) return;
+  if (e.target.checked) hidden.delete(e.target.value);
+  else hidden.add(e.target.value);
+  if (selected && M.byId.has(selected) && !inView(M.byId.get(selected))) selected = null;
+  draw();
+}
+
+function build() {
+  const tools = h("div", { class: "fl-tools" });
+  const canvas = h("div", { class: "fl-canvas" });
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "fl-svg");
+  canvas.append(svg);
+  const sizer = h("div", { class: "fl-sizer" }, canvas);
+  const empty = h("p", { class: "fl-sum", text: "まだ仕事はありません。チャットで秘書に頼むと、ここに並びます。", hidden: true });
+  const scroller = h("div", { class: "fl-scroll" }, empty, sizer);
+  watchZoom(scroller, (factor, from, to) => setZoom(zoom * factor, from, to));
+  const list = h("div", { class: "fl-list" });
+  const changes = h("div", { class: "fl-list fl-changes" });
+  const sideEl = h("aside", { class: "fl-side" });
+  const grip = gripEl();
+  const main = h("div", { class: "fl-main" }, list, changes, scroller, grip, sideEl);
+  const root = h("div", { class: "fl" }, tools, main);
+  if (sideWidth) sideEl.style.width = `${sideWidth}px`;
+  sideEl.hidden = grip.hidden = true;
+  root.addEventListener("click", click);
+  root.addEventListener("change", change);
+  root.addEventListener("submit", (e) => e.preventDefault()); // 1 行の欄で Enter を押しても、画面を読み直さない
+  root.addEventListener("input", (e) => e.target.closest(".fl-form") && onAnswer());
+  root.addEventListener("toggle", (e) => e.target.matches(".fl-filter") && (filterOpen = e.target.open), true);
+  root.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && selected && !e.target.matches("textarea, input, select")) close();
+    if (e.key === "Enter" && e.target.matches(".fl-box,.fl-q,.fl-chg")) e.target.click();
+  });
+  boxes.clear();
+  pos = new Map();
+  shown = null;
+  dom = { root, tools, canvas, svg, sizer, scroller, empty, side: sideEl, grip, main, list, changes };
+}
+
+export function show(next, screen) {
+  const from = dom ? tab : null;
+  route = next;
+  ui = screen;
+  tab = route.tab;
+  ui.setHead({ title: "仕事" });
+  if (!dom) build();
+  if (ui.view.firstChild !== dom.root) ui.view.replaceChildren(dom.root);
+  if (tab === "changes") {
+    selected = null;
+    openChanges(route.focus, () => tab === "changes" && draw());
+  } else if (route.focus) focus = route.focus;
+  else if (tab === "flow" && from === "list" && selected) focus = selected;
+  draw();
+}
+export function refresh(what) {
+  if (what === "desk") {
+    refetch();
+    if (tab === "changes") reloadChanges();
+  }
+  if (["desk", "tick", "refs"].includes(what)) draw();
+}

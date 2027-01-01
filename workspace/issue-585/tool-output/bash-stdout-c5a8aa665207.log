@@ -1,0 +1,181 @@
+.fl-counts .c-wait { background: var(--warn-soft); color: var(--warn); }
+.fl-prog { margin-left: auto; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+
+.fl-side { width: min(880px, 58%); flex: none; display: flex; flex-direction: column; container-type: inline-size; border-left: 1px solid var(--line); background: var(--surface); padding: 0 20px; box-sizing: border-box; font-size: 13.5px; line-height: 1.6; }
+.fl-side h2 { font-size: 16px; margin: 0; line-height: 1.4; }
+.fl-side h3 { font-size: 12px; color: var(--muted); margin: 16px 0 4px; }
+.fl-side ul { margin: 0; padding-left: 18px; }
+.fl-side p { margin: 4px 0; }
+.fl-side-h { position: relative; flex: none; padding-top: 14px; margin-bottom: 8px; }
+.fl-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.fl-stabs { display: flex; gap: 4px; margin-top: 10px; border-bottom: 1px solid var(--line); }
+.fl-stab { border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--text-2); padding: 4px 14px 6px; font: inherit; font-size: 13.5px; cursor: pointer; }
+.fl-stab.on { border-bottom-color: var(--accent); color: var(--accent); font-weight: 650; }
+.fl-side-b { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.fl-side-b > .fl-scrolls, .fl-decide { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 24px; }
+.fl-side-b .btn .ic { width: 13px; height: 13px; margin-left: 4px; }
+.fl-foot { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; background: var(--surface); border-top: 1px solid var(--line); margin-top: 16px; padding: 10px 0; }
+.fl-rest { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
+.fl-side h2, .fl-side .fl-crumb { padding-right: 34px; }
+.fl-x { position: absolute; right: -8px; top: 6px; font-size: 20px; }
+.fl-crumb { font-size: 11.5px; color: var(--muted); }
+.fl-side p.fl-ask { margin: 10px 0; }
+.fl-rec { border: 1.5px solid var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
+.fl-rec span { font-size: 11px; font-weight: 700; color: var(--accent); }
+.fl-opt { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; cursor: pointer; }
+.fl-opt:has(:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.fl-opt input { margin-top: 5px; }
+.fl-opt span { display: flex; flex-direction: column; }
+.fl-opt small { color: var(--text-2); font-size: 12px; }
+.fl-side blockquote { margin: 10px 0 0; padding: 4px 10px; border-left: 3px solid var(--line); color: var(--text-2); font-size: 12.5px; }
+.fl-q:hover { background: var(--hover); }
+.fl-q { display: flex; flex-direction: column; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 8px 10px; margin-bottom: 8px; font: inherit; color: var(--text); cursor: pointer; }
+.fl-q-top { display: flex; align-items: center; gap: 8px; }
+.fl-q-top .fl-mins { margin-left: auto; }
+.fl-q-sub { font-size: 11.5px; color: var(--muted); }
+.fl-q.on { border-color: var(--accent); background: var(--accent-soft); }
+.fl-q .fl-note { white-space: normal; }
+.fl-q-foot { display: flex; align-items: center; gap: 10px; }
+.fl-q-foot .btn { margin-left: auto; flex: none; }
+.fl-owner { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-2); }
+.fl-grip { flex: none; width: 9px; margin: 0 -4px; z-index: 3; cursor: col-resize; touch-action: none; }
+.fl-grip:hover, .fl-grip:focus-visible { background: var(--accent); opacity: .45; }
+.fl-grip[hidden] { display: none; }
+.fl-rec ul, .fl-unknown ul { margin-top: 2px; font-size: 12.5px; }
+.fl-unknown { margin-top: 10px; border-radius: 10px; padding: 8px 10px; background: var(--warn-soft); }
+.fl-unknown span { font-size: 11px; font-weight: 700; color: var(--warn); }
+.fl-cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.fl-cmp th, .fl-cmp td { border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: left; }
+.fl-cmp tr > th:first-child { font-weight: 400; color: var(--text-2); }
+.fl-cmp th small { display: block; font-size: 10.5px; color: var(--accent); }
+// 画面（PWA）の待ち受け。127.0.0.1 だけ。Host・Origin・Sec-Fetch-Site で絞り、静的ファイルとファイルの API を返し、WebSocket は ws.ts に渡す（web.ts の分割）
+// 合言葉は使わない。要求がこの画面自身のページから来たか（Host・Origin・Sec-Fetch-Site）で絞る
+import { readConfig } from "../app/config.ts";
+import { ROOT } from "../app/paths.ts";
+import { pending } from "../app/session.ts";
+import { imageHeaders, viewAsset, viewFile, viewImage } from "../core/fileview.ts";
+import { clients, onSnapshot } from "./hub.ts";
+import { mediaResponse } from "./media.ts";
+import { type Cmd } from "./openfile.ts";
+import { staticFile } from "./static.ts";
+import { cardMsg, sessionsMsg } from "./view.ts";
+import { viewDeps } from "./viewdeps.ts";
+import { onClientMessage } from "./ws.ts";
+
+const SECURITY_HEADERS = {
+  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Cache-Control": "no-store",
+};
+// /api/view（HTML をスクリプトなしの iframe でそのまま描く受け口）だけの CSP。共通のものは frame-ancestors 'none' で、iframe に入れられない。script-src は書かない（default-src 'none' と sandbox で止める）
+const VIEW_CSP = "sandbox allow-same-origin; default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'";
+const { "Content-Security-Policy": _csp, ...VIEW_BASE } = SECURITY_HEADERS;
+const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...SECURITY_HEADERS } });
+
+// publicFile は画面のファイルの読み出し（boot/assets.ts。web は boot を読まないので、組み立てる側が渡す）
+// cmd は「アプリで開く」の命令の組み立て（os/desktop.ts の openArgs。同じく組み立てる側が渡す）
+// ver は動いている版の名前（boot/self-cmd.ts の selfVersion。画面はこれが変わったら読み込み直す。同じく組み立てる側が渡す）
+export function startWeb(port: number, publicFile: (rel: string) => Blob | null, cmd: Cmd, ver: string) {
+  onSnapshot(() => sessionsMsg(ver)); // 一覧が変わったときに配る電文。版はこの起動の間ずっと同じ
+  // この PC からのものと、設定（config.json の allowHosts）に書いた許可するホスト名だけを受ける
+  const ALLOWED = new Set([`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`, ...readConfig().allowHosts]);
+  const hostOf = (req: Request) => (req.headers.get("host") ?? "").toLowerCase();
+  const hostOk = (req: Request) => ALLOWED.has(hostOf(req));
+  // ページの出どころ（Origin）が、要求の宛先（Host）と同じか
+  function fromOwnPage(req: Request, ws: boolean) {
+    const site = req.headers.get("sec-fetch-site");
+    if (site && site !== "same-origin" && site !== "none") return false;
+    const origin = req.headers.get("origin");
+    if (!origin) return !ws;
+    try {
+      return new URL(origin).host.toLowerCase() === hostOf(req);
+    } catch {
+      return false;
+    }
+  }
+  return Bun.serve({
+    port,
+    hostname: "127.0.0.1",
+    async fetch(req, srv) {
+      const u = new URL(req.url);
+      if (!hostOk(req)) return new Response("forbidden", { status: 403 });
+      const st = req.method === "GET" && !u.pathname.startsWith("/api/") && u.pathname !== "/ws" ? staticFile(u.pathname, publicFile) : null;
+      if (st)
+        return new Response(st[0], { headers: { "Content-Type": st[1], ...SECURITY_HEADERS, ...(u.pathname.startsWith("/vendor/mermaid-") ? { "Cache-Control": "public, max-age=31536000, immutable" } : {}) } });
+      const isWs = u.pathname === "/ws";
+      if (!fromOwnPage(req, isWs)) return new Response("forbidden", { status: 403 });
+      if (isWs) return srv.upgrade(req) ? undefined : new Response("upgrade failed", { status: 400 });
+      if (u.pathname === "/api/sessions") return json(sessionsMsg(ver));
+      if (u.pathname.startsWith("/api/media/") && (req.method === "GET" || req.method === "HEAD")) return mediaResponse(req, ROOT, u.pathname.slice("/api/media/".length), SECURITY_HEADERS);
+      if (u.pathname === "/api/file") {
+        const img = await viewImage(u.searchParams.get("p") ?? "", viewDeps);
+        // 中の画像は端末に控えてよいが（外の画像は控えさせない。imageHeaders）、同じ URL で読み直すときは版を確かめる（上書きされていれば新しい中身、変わっていなければ 304）。画像を開く画面は、開くたびに URL を変えて取り直す（md.js）
+        const head = { "Content-Type": "text/plain; charset=utf-8", ...SECURITY_HEADERS };
+        if (img) {
+          const headers = imageHeaders(img, SECURITY_HEADERS);
+          if (req.headers.get("If-None-Match") === img.etag) return new Response(null, { status: 304, headers });
+          if (req.method === "HEAD") return new Response(null, { headers }); // 画面は HEAD で実体のパス（X-Abs）だけ読む。中身は読まない
+          // Bun.file は返すときに遅く読むので、読めない画像はここで受けて文で返す（未ダウンロードの画像で、白いまま止まらないように）
+          const bytes = await Bun.file(img.abs)
+            .arrayBuffer()
+            .catch(() => null);
+          return bytes ? new Response(bytes, { headers }) : new Response("画像を読めなかった（OneDrive などクラウドの未ダウンロードのファイルかもしれない。しばらくしてから、もう一度開く）", { status: 404, headers: head });
+        }
+        const f = await viewFile(u.searchParams.get("p") ?? "", viewDeps);
+        if ("err" in f) return new Response(f.err, { status: 404, headers: head });
+        return new Response(f.text, { headers: { ...head, "X-Path": encodeURIComponent(f.rel), "X-Abs": encodeURIComponent(f.abs) } });
+      }
+      if (u.pathname.startsWith("/api/view/") && (req.method === "GET" || req.method === "HEAD")) {
+        let p = "";
+bridge.ts
+caps.ts
+gate.ts
+http.ts
+hub.ts
+media.ts
+model-label.ts
+more.ts
+openfile.ts
+push-notifier.ts
+push.ts
+retired.ts
+search-hit.ts
+static.ts
+uploads.ts
+view.ts
+viewdeps.ts
+ws.ts
+12:import { onClientMessage } from "../lib/web/ws.ts";
+77:  onClientMessage({ send: (s: string) => void sent.push(JSON.parse(s)) } as any, JSON.stringify(m), (t) => ["true", [t]]);
+export const newDir = () => mkdtempSync(join(tmpdir(), "node-test-"));
+export const readJson = (path: string): any => JSON.parse(readFileSync(path, "utf8"));
+
+export function put(path: string, data: unknown) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, typeof data === "string" ? data : JSON.stringify(data));
+}
+
+export const openDesk = (dir: string) => new Desk(fileDeskStore(dir), () => {});
+
+// 机のフォルダ（todo.json・chat.jsonl を置いてから開く）と、その道具
+export function setup(o: { agent?: string; nodes?: unknown[]; todo?: unknown; chat?: unknown[]; unseen?: () => { m: string; text: string }[]; workspace?: string } = {}) {
+  const root = newDir();
+  const dir = join(root, "desk");
+  const workspace = o.workspace ?? join(root, "ws");
+  mkdirSync(workspace, { recursive: true });
+  mkdirSync(dir, { recursive: true });
+  if (o.nodes) put(join(dir, "todo.json"), { version: 4, seq: 100, workSeq: 100, nodes: o.nodes });
+  if (o.todo) put(join(dir, "todo.json"), o.todo);
+  if (o.chat) put(join(dir, "chat.jsonl"), o.chat.map((c) => JSON.stringify(c) + "\n").join(""));
+  const desk = openDesk(dir);
+  const agent = o.agent ?? "secretary";
+  const relayed: { to: string; body: string }[] = [];
+  const ctx = {
+    self: { agent, label: agent },
+    relay: (to: string, body: string) => void relayed.push({ to, body }),
+    has: (a: string) => ["secretary", "dev", "pm"].includes(a),
+    names: () => ["secretary", "dev", "pm"],
+    labelOf: (a: string) => a,
+    desk,
+    workspace,
