@@ -1,0 +1,12 @@
+const { chromium } = await import("/home/runner/work/hisho/hisho/node_modules/playwright-core/index.mjs");
+const D=process.argv[2];
+const b = await chromium.launch({executablePath:"/usr/bin/chromium",args:["--no-sandbox"]});
+const p = await b.newPage({viewport:{width:1100,height:800},locale:"ja-JP",serviceWorkers:"block"});
+await p.goto("http://127.0.0.1:8799/#/flow/n2"); await p.waitForTimeout(2000);
+await p.screenshot({path:D+"/flow.png"});
+await p.locator("input[value=a]").first().check();
+await p.locator("textarea[name=fl-note]").fill("周知は私がします");
+await p.getByRole("button",{name:"この内容で進める"}).click(); await p.waitForTimeout(1000);
+await p.goto("http://127.0.0.1:8799/#/chat"); await p.waitForTimeout(2000);
+await p.screenshot({path:D+"/now-pc.png"});
+await b.close();

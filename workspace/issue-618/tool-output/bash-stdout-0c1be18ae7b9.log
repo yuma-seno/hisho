@@ -1,0 +1,212 @@
+public/js/views/todo-tags.js:2:// 出す・省くの判断もこのファイルの関数に置き（fromBoxOf など）、呼び出し側は引数を渡すだけにする（呼び出し側の使い方は試験が守る）。
+public/js/views/todo-tags.js-3-import { TURN_LABELS } from "./turns.js";
+public/js/views/todo-tags.js-4-import { dayGroups } from "./talk-logic.js";
+public/js/views/todo-tags.js-5-import { dayKey, h, icon } from "../util.js";
+public/js/views/todo-tags.js-6-
+public/js/views/todo-tags.js-7-const turnOf = (t) => (t.turn ? (TURN_LABELS[t.turn] ? t.turn : "odd") : "none"); // 無印（turn なし）は中立の色
+public/js/views/todo-tags.js-8-const hrefOf = (t) => `#/flow/${encodeURIComponent(t.id)}`;
+public/js/views/todo-tags.js-9-const label = (t) => (t.turn ? (TURN_LABELS[t.turn] ?? `区分がおかしい（${t.turn}）`) : ""); // 印は一覧と詳細だけ（帯の見出しには区分だけ）
+public/js/views/todo-tags.js-10-
+--
+public/js/views/todo-tags.js:23:// 吹き出しの中の上の枠：TODO の詳細の欄から送ったメッセージの、送り元の TODO（チェックの印・題名・ID。区分の色。机にない TODO は区分が分からないので、赤にせず中立の色。押すと そのノードの画面へ）。付け先の札とは別で、付け先が変わっても変わらない。出す・省くは下の fromBoxOf
+public/js/views/todo-tags.js-24-const FROM_ICON = '<svg class="ft-ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>';
+public/js/views/todo-tags.js:25:export function fromBox(t) {
+public/js/views/todo-tags.js-26-  const known = !!t.title;
+public/js/views/todo-tags.js-27-  return h(
+public/js/views/todo-tags.js-28-    "a",
+public/js/views/todo-tags.js-29-    { class: `from-todo${known ? ` t-${turnOf(t)}` : ""}${t.doneAt ? " done" : ""}${known ? "" : " gone"}`, href: hrefOf(t), title: known ? `${t.title}（押すと開く）` : "開く" },
+public/js/views/todo-tags.js-30-    h("span", { html: FROM_ICON }),
+public/js/views/todo-tags.js-31-    known ? h("span", { class: "ft-title", text: t.title }) : null,
+public/js/views/todo-tags.js-32-    h("span", { class: "tag-id", text: t.id }),
+public/js/views/todo-tags.js-33-  );
+--
+public/js/views/todo-tags.js:112:// 送り元の枠を出す・省く（talk.js の from が呼ぶ）：送り元の TODO（src。なければ null）の帯が、そのメッセージで始まるなら省く（そのメッセージには見出しに同じ TODO の札が出るので、重ねない）。始まらないなら、札の材料（t。talk.js の tagTodo）で fromBox を作って返す
+public/js/views/todo-tags.js:113:export const fromBoxOf = (plan, at, src, t) => (!src || startsBand(plan, at, src) ? null : fromBox(t));
+public/js/views/todo-tags.js-114-// メッセージの左の余白と、上下の見出しの段（lead・ends は bandRuns）。帯そのものは railEl が、別に引く
+public/js/views/todo-tags.js-115-export function bandOf(msg, { todos, cols, lead = 0, ends = 0 }) {
+public/js/views/todo-tags.js-116-  if (!todos.length) return { cls: "", style: "" };
+public/js/views/todo-tags.js-117-  const W = 4, G = 3;
+public/js/views/todo-tags.js-118-  const n = Math.max(todos.length, ...todos.map((t) => (cols?.get(t.id) ?? 0) + 1)); // 列の数（空き列があっても右端まで）
+public/js/views/todo-tags.js-119-  return { cls: `band${ends ? " end" : ""}`, style: `--band-w:${n * W + (n - 1) * G}px;--lead:${lead};--ends:${ends}` };
+public/js/views/todo-tags.js-120-}
+public/js/views/todo-tags.js-121-// 見出し 1 枚：題名・ID・区分（押すと そのノードの画面へ）。済み・机にないものは見出しの文字で分かる。
+--
+public/js/views/talk.js:15:import { acceptItem, anchorDelta, answeredIds, applyReply, BOTTOM, BUBBLE_IMG_MAX_H, bodyKey, canMark, chatSendMsg, failPlan, FREE, fromTodoOf, gestureEvents, haveLatestWindow, imgFail, imgRemember, imgReserve, imgSizes, inflightAck, inflightAdopt, inflightDrop, inflightHas, inflightResend, inflightRetry, inflightSettle, isUserScroll, mergeItems, newestSeen, nextIntent, numOf, pickAnchor, planPlace, readAdvance, readLimit, quoteHead, refSig, resumeUnread, seekPlan, seekStep, shiftAnchor, stickyTop, submitChat, unreadPlan, userGate, webStore, whyText } from "./talk-logic.js";
+public/js/views/talk.js-16-import * as tags from "./todo-tags.js";
+public/js/views/talk.js-17-
+public/js/views/talk.js-18-const PAGE = 50; // 1 回に読む件数
+public/js/views/talk.js-19-const SEEK_MAX = 10; // 飛び先が読み込んだ分より古いとき、読み足す回数の上限（50 件 × 10）
+public/js/views/talk.js-20-const SETTLE = 150; // ユーザーの操作（scroll）が止まってから、置き直してよくなるまで（ms）
+public/js/views/talk.js-21-const KEY = "chat";
+public/js/views/talk.js-22-
+public/js/views/talk.js-23-// 控えの置き場（sessionStorage。キーは "ws.inflight.<nonce>"）。タブごとに分かれ、同じタブの読み込み直しでは残る（localStorage だと、ほかのタブが、画像を持たない控えを見つけて消してしまう）。
+--
+public/js/views/talk.js:308:  const tg = T.items.map((m) => [...(m.todos ?? []), ...[fromTodoOf(m)].filter(Boolean)].map(tagTodo).map((t) => `${t.id}${t.turn}${t.title}${t.doneAt ?? ""}`).join(","));
+public/js/views/talk.js-309-  return [T.items.length, T.items.at(-1)?.id, T.loaded, S.connected, !!S.desk?.readOnly, T.line, pendingChat().map((f) => f.nonce), tg.join("|"), refSig(S.desk)].join("\u0001");
+public/js/views/talk.js-310-}
+public/js/views/talk.js-311-
+public/js/views/talk.js-312-// 上の欄（読み取り専用の札・古いメッセージを読む）。メッセージの描画とは別（読み足しの印が変わっても、メッセージを作り直さない）
+public/js/views/talk.js-313-function renderTop() {
+public/js/views/talk.js-314-  const ro = !!S.desk?.readOnly;
+public/js/views/talk.js-315-  const sig = [ro, T.hasMore, T.pendingBefore !== null].join("\u0001");
+public/js/views/talk.js-316-  if (sig === T.topSig) return;
+--
+public/js/views/talk.js:555:// av：左の丸い印（あなたの側は出さない）。reply：引用した元の頭（あなたのメッセージの上）。from：吹き出しの中の上の枠（TODO の会話の欄から送った、送り元の TODO。出す・省くは todo-tags.js の fromBoxOf）。meta：情報の行の中身
+public/js/views/talk.js-556-export function msgRow({ mine, av = null, reply = null, from = null, body, meta, cls = "", attrs = {} }) {
+public/js/views/talk.js-557-  return h("div", { class: `msg ${mine ? "me" : "sec"} ${cls}`.trim(), ...attrs }, mine ? null : av, h("div", { class: "msg-main" }, reply, h("div", { class: "msg-card" }, from, body), h("div", { class: "msg-meta" }, ...meta)));
+public/js/views/talk.js-558-}
+public/js/views/talk.js-559-
+public/js/views/talk.js-560-// 返信の案：秘書のメッセージの本文の下に、文面をそのままラベルにしたボタンを縦に並べる。
+public/js/views/talk.js-561-// 押すと、その文面をそのまま、そのメッセージを引用して送る（既存の送信経路）。そのメッセージを引用した返事がもうあれば押せない（案は消さずに残す）
+LICENSE
+README.md
+base
+bun.lock
+bunfig.toml
+dev
+docs
+engine
+install
+node_modules
+package.json
+tools
+// version 4（ノード）の試験の道具立て。机は一時フォルダ、送信は偽物
+import "./preload.ts";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileDeskStore } from "../lib/adapters/files/desk-store.ts";
+import { Desk } from "../lib/core/desk.ts";
+import type { ToolContext } from "../lib/core/ports.ts";
+import { toolsFor } from "../lib/core/tools.ts";
+
+export const AT = "2026-11-01T00:00:00.000Z";
+export const WHY = { summary: "要約", detail: "詳細" };
+export const QUOTE = { quote: "経費の件を進めて", link: "https://example.com/mail/1" };
+export const CARD = {
+  background: "先週から申請が止まっている",
+  problem: "締め日を決めないと通知が出せない",
+  ask: "締め日を何日にするか",
+  options: [
+    { value: "a", label: "25日", outcome: "今月から適用", good: "早い", risk: "周知が短い" },
+    { value: "b", label: "末日", outcome: "来月から適用", good: "周知できる", risk: "遅い" },
+  ],
+  recommend: { value: "a", why: "今月に間に合う" },
+  meanwhile: "通知文の下書きを作る",
+  unknown: [],
+};
+
+// ノード 1 件（保存の形）
+export const node = (id: string, o: Record<string, unknown> = {}) => ({ id, title: `題${id}`, after: [] as string[], priority: 50, askRev: 1, createdAt: AT, updatedAt: AT, ...o });
+
+export const newDir = () => mkdtempSync(join(tmpdir(), "node-test-"));
+export const readJson = (path: string): any => JSON.parse(readFileSync(path, "utf8"));
+
+export function put(path: string, data: unknown) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, typeof data === "string" ? data : JSON.stringify(data));
+}
+
+export const openDesk = (dir: string) => new Desk(fileDeskStore(dir), () => {});
+
+// 机のフォルダ（todo.json・chat.jsonl を置いてから開く）と、その道具
+export function setup(o: { agent?: string; nodes?: unknown[]; todo?: unknown; chat?: unknown[]; unseen?: () => { m: string; text: string }[]; workspace?: string } = {}) {
+  const root = newDir();
+  const dir = join(root, "desk");
+  const workspace = o.workspace ?? join(root, "ws");
+  mkdirSync(workspace, { recursive: true });
+  mkdirSync(dir, { recursive: true });
+  if (o.nodes) put(join(dir, "todo.json"), { version: 4, seq: 100, workSeq: 100, nodes: o.nodes });
+  if (o.todo) put(join(dir, "todo.json"), o.todo);
+  if (o.chat) put(join(dir, "chat.jsonl"), o.chat.map((c) => JSON.stringify(c) + "\n").join(""));
+  const desk = openDesk(dir);
+  const agent = o.agent ?? "secretary";
+  const relayed: { to: string; body: string }[] = [];
+  const ctx = {
+    self: { agent, label: agent },
+    relay: (to: string, body: string) => void relayed.push({ to, body }),
+    has: (a: string) => ["secretary", "dev", "pm"].includes(a),
+    names: () => ["secretary", "dev", "pm"],
+    labelOf: (a: string) => a,
+    desk,
+    workspace,
+    archive: { available: () => false },
+    takeUnseenChat: o.unseen ?? (() => []),
+    work: () => ({ on: true, since: AT }),
+    notifier: { notify: async () => ({ sent: 1, failed: 0 }) },
+    changed: () => {},
+    log: () => {},
+  } as unknown as ToolContext;
+  const tools = Object.fromEntries(toolsFor(ctx, agent === "secretary").map((t) => [t.name, t]));
+  // 道具を呼ぶ。ない道具は、名前を出して落とす
+  const call = async (name: string, args: unknown = {}) => {
+    if (!tools[name]) throw new Error(`道具がない: ${name}`);
+    return tools[name].handle(args);
+  };
+  const saved = () => readJson(join(dir, "todo.json"));
+  const savedNode = (id: string): any => saved().nodes.find((x: any) => x.id === id);
+  const byTitle = (title: string): any => saved().nodes.find((x: any) => x.title === title);
+  return { dir, workspace, desk, tools, call, relayed, saved, savedNode, byTitle };
+}
+#!/usr/bin/env bun
+/**
+ * hisho：エージェントワークスペースのエンジン。入口はここ 1 つ（bun main.ts。入口 install/hisho.cjs がこれを動かす）。
+ *   hisho init [dir]    ワークスペースを作る（lib/boot/init.ts）
+ *   hisho start | stop | restart | status | run    サーバー（lib/boot/service.ts）
+ *   hisho send <宛先> [本文…]    外の道具・スクリプトから、エージェントに依頼を送る（lib/boot/send-cmd.ts。data/send/ に置くだけで、届けるのはサーバーの見回り）
+ *   hisho audit [机]    開いているチケット・TODO の点検（tools/review/audit.ts）
+ *   hisho archive <login|image|health|supervise restart|supervise stop>   チャットの保存庫（lib/archive。設定のある PC だけ。ワークスペースは要らない）
+ *   hisho update [--to <版>|--source <tar.gz>]  Release から入れ直す（入口 install/hisho.cjs が受ける。ここには来ない）
+ *   hisho uninstall     止める・登録を外す（lib/boot/uninstall.ts）。版の写しの削除と案内は入口（install/uninstall.cjs）。ワークスペース・データは消さない
+ * ワークスペースの場所：--workspace <dir> → 環境変数 HISHO_WORKSPACE → hisho init が覚えた場所
+ */
+import { isWorkspace, resolveWorkspace } from "./lib/boot/home.ts";
+import { oldShapeNotice, refuse } from "./lib/boot/shape-guard.ts";
+
+const argv = Bun.argv.slice(2);
+const [cmd = ""] = argv;
+const SERVER_CMDS = ["start", "stop", "restart", "status", "run", "supervise"];
+const WS_CMDS = [...SERVER_CMDS, "send"]; // ワークスペースが要るもの（send はサーバーを起こさず、待ち行列に置くだけ）
+const USAGE = "使い方: hisho init [dir] | start | stop | restart | status | run | send <宛先> [本文…] | audit | archive <名前> | update [--to <版>|--source <tar.gz>] | uninstall";
+
+if (cmd === "init") {
+  const { initCommand } = await import("./lib/boot/init.ts");
+  await initCommand(argv.slice(1));
+} else if (cmd === "audit") {
+  await import("./tools/review/audit.ts"); // 机の場所はそちらで決める（ワークスペースが無くても、机を直接渡せば動く）
+} else if (cmd === "archive") {
+  const { archiveMain } = await import("./lib/archive/lib/dispatch.ts");
+  process.exit(await archiveMain(argv.slice(1)));
+} else if (cmd === "uninstall") {
+  const { runUninstallStep } = await import("./lib/boot/uninstall-run.ts");
+  process.exit(runUninstallStep(argv.slice(1)));
+} else if (WS_CMDS.includes(cmd)) {
+  const ws = resolveWorkspace(argv);
+  const old = ws && oldShapeNotice(ws); // 古い形を「init されていない」と案内すると、init し直して秘書を別に作りかねない
+  if (old) process.exit(refuse(ws!, old));
+  if (!ws || !isWorkspace(ws)) {
+    console.error(`ワークスペースが見つからない${ws ? `（${ws} は init されていない）` : ""}。先に hisho init <フォルダ> で作る（自分では作らない）`);
+    process.exit(2);
+  }
+  process.env.HISHO_WORKSPACE = ws; // 子のプロセス（エージェントが動かす hisho も）に引き継ぐ
+  if (cmd === "send") {
+    const { sendCommand } = await import("./lib/boot/send-cmd.ts");
+    process.exit(await sendCommand(argv.slice(1)));
+  }
+  const { runCommand } = await import("./lib/boot/service.ts");
+  await runCommand(cmd);
+} else {
+  console.error(USAGE);
+  process.exit(cmd ? 1 : 0);
+}
+@agentclientprotocol
+@anthropic-ai
+@babel
+@hono
+@modelcontextprotocol
+@openai
+@opentelemetry
+@oven
+@stablelib
+@types
+/home/runner/.bun/bin/bun

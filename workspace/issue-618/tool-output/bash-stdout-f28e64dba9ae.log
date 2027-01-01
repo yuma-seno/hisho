@@ -1,0 +1,85 @@
+2:// 情報（ID・名前・時刻）は吹き出しの下、付いた TODO は左の帯と見出し（todo-tags.js）。
+16:import * as tags from "./todo-tags.js";
+245:// 札の材料。外の人を待つノードだけ区分（待ち）を付ける（色と名前は todo-tags.js）
+308:  const tg = T.items.map((m) => [...(m.todos ?? []), ...[fromTodoOf(m)].filter(Boolean)].map(tagTodo).map((t) => `${t.id}${t.turn}${t.title}${t.doneAt ?? ""}`).join(","));
+373:// 見出しの段の高さ（--row）は style.css が持つ。置き場所の計算は railBox（todo-tags.js）。plan・msgEls は見えている並び（隠した範囲は詰めてある）
+555:// av：左の丸い印（あなたの側は出さない）。reply：引用した元の頭（あなたのメッセージの上）。from：吹き出しの中の上の枠（TODO の会話の欄から送った、送り元の TODO。出す・省くは todo-tags.js の fromBoxOf）。meta：情報の行の中身
+582:  const tg = tags.bandOf(m, { todos: (m.todos ?? []).map(tagTodo), cols: layout.cols[at], lead: plan.lead[at], ends: plan.ends[at] });
+589:    from: tags.fromBoxOf(plan, at, src, tagTodo(src)), // 送り元の帯が始まるメッセージは、見出しが同じ札なので、送り元の枠を省く（判断は fromBoxOf）
+// 文の中の番号（TODO の t12・作業の s3・メッセージの m5・チケットの k27）を拾う。
+// 画面（refs.js。押すと開くリンクにする）と、サーバー（chat-notice.ts。秘書へ届ける文に番号の行を添える）が、同じ拾い方をする。
+// 拾わないもの：URL・markdown のリンク先・コード（`…`・```…```）の中、前が = ? & # / . - _ や英数字（?id=s2・#s3・feature/t3・xt1）、
+// 後ろが英数字や _（t2x）・.英数字（t2.micro・s1.5）・:数字（t10:30）・://（s3://）、0 付き（s01）、全角以外の別の字（t①）、AWS のあとの s3
+// 拾うもの：t1/t2・t1-t3（つなぎの / と - のあとの番号も）・t4.（文末）・t4: 確認
+
+const FULL = /[！-～]/g;
+// 全角の英数字（ｔ２４）だけ半角にそろえる（字数は変わらない。丸数字などは変えない）
+const half = (s) => s.replace(FULL, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+
+// 番号を探さない所（同じ長さの空白に置き換える。位置は元の文と同じ）
+const SKIP = [/```[\s\S]*?```/g, /`[^`\n]*`/g, /\]\([^)]*\)/g, /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/g];
+
+const BODY = String.raw`([1-9]\d*)(?![A-Za-z0-9_])(?!\.[A-Za-z0-9])(?!:\d)(?!://)`;
+
+// 拾った番号 { kind, n（数字の文字列）, text（元の文の字）, index } を、出てきた順に返す。kinds は拾う種類の文字（"ts"・"tkms"）
+export function scanRefs(text, kinds = "ts") {
+  let s = half(String(text ?? ""));
+  for (const re of SKIP) s = s.replace(re, (m) => " ".repeat(m.length));
+  const start = new RegExp(String.raw`(?<![A-Za-z0-9_.\-/=?&#]|AWS\s*(?:の\s*)?)([${kinds}])` + BODY, "g");
+  const next = new RegExp(`([${kinds}])` + BODY, "y");
+  const out = [];
+  const add = (m) => out.push({ kind: m[1], n: m[2], text: m[0], index: m.index });
+  for (let m; (m = start.exec(s)); ) {
+    add(m);
+    let end = m.index + m[0].length;
+    // t1/t2・t1-t3：つなぎのあとの番号も拾う
+    while (s[end] === "/" || s[end] === "-") {
+      next.lastIndex = end + 1;
+      const m2 = next.exec(s);
+      if (!m2) break;
+      add(m2);
+      end = m2.index + m2[0].length;
+    }
+    start.lastIndex = end;
+  }
+  return out;
+}
+// URL・コードの中や、「T10:30」「t2.micro」「k8s」「5k27」「?id=s2」「#s3」「s01」などは拾わない
+// 済んでから日が経ったノードは机が持っていないので、見つからなければサーバーに頼む（見つかったものは、画面が使い回す）。
+// 頼みの組み立て（答え待ちの所・つなぎが切れたあとの頼み直し）は refs-logic.js の makeRefLinks（試験はそちら）
+const links = makeRefLinks({ ask: (ids) => send({ type: "refLookup", ids }), relink: (root) => linkRefs(root), isLive: (root) => root.isConnected });
+export const oldRefs = links.refs;
+on("@close", links.close);
+on("@open", links.open);
+on("refs", (m) => {
+  links.answer(m);
+  emitState("refs"); // 札を出している画面が描き直す
+});
+
+// あるものだけリンクにする（消したノードや、まだないメッセージは開けない）
+function link(kind, n, text) {
+  if (!S.desk) return null; // 机が届く前は、あるかどうかが分からない
+  if (kind === "m") return refExists(S.desk, "m", n) ? h("a", { class: "todo-link", href: `#/chat/m${Number(n)}`, title: "チャットのメッセージを開く", text }) : null;
+  const x = resolveNode(S.desk, links, kind, n);
+  return x ? h("a", { class: "todo-link", href: `#/flow/${x.id}`, title: `${x.title}（押すと開く）`, text }) : null;
+}
+
+export function linkRefs(root) {
+lib/core/desk-migrate.ts:186:    if (!tops.has(title)) tops.set(title, { id: `n${tops.size + 1}`, title, after: [], askRev: 1, createdAt: now, updatedAt: now });
+lib/core/update.ts:20:export const nextIdleSince = (prev: number | null, allIdle: boolean, now: number): number | null => (allIdle ? (prev ?? now) : null);
+}
+const human = (id: string, o: Record<string, unknown> = {}) => node(id, { kind: "decide", card: CARD, ...QUOTE, ...o });
+
+describe("回答の受付", () => {
+  test("回答は、answer を持つユーザーのチャット 1 件として保存され、ノードは変わらない", () => {
+    const id = add();
+    const before = structuredClone(desk.get(id));
+    const ack = send(id, { choice: "a" });
+    expect(ack).toMatchObject({ type: "chatAck" });
+    expect(ack.error).toBeUndefined();
+    expect(answersOf(id)).toHaveLength(1);
+    expect(desk.getMessage(ack.id)).toMatchObject({ by: "user", todos: [id], quoteTodo: id, answer: { node: id, rev: 1, values: { choice: "a" } } });
+    expect(desk.get(id)).toEqual(before!);
+  });
+
+  test("回答すると、仕事の画面でそのノードはあなたの番から AI作業中になる", () => {
