@@ -908,6 +908,7 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
 .fl-filter summary::after { content: " ▾"; }
 .fl-filter > div { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; white-space: nowrap; font-size: 13px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
 .fl-filter label { display: flex; align-items: center; gap: 8px; }
+.fl-hide-done { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
 .fl-jump { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; font-size: 12.5px; color: var(--muted); }
 .fl-kind-sel { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; background: var(--surface); color: var(--text); }
 .fl-pos { min-width: 3.2em; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
@@ -918,7 +919,8 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
 .fl-gap { flex: 1; }
 .fl-zoom { display: inline-flex; gap: 2px; }
 .fl-main { flex: 1; min-height: 0; display: flex; }
-.fl-scroll { flex: 1; min-width: 0; overflow: auto; padding: 8px 20px 32px; }
+/* 2 本指は図の拡大縮小に使う（flow-zoom.js）。ページ全体の拡大は止め、1 本指のスクロールは残す */
+.fl-scroll { flex: 1; min-width: 0; overflow: auto; padding: 8px 20px 32px; touch-action: pan-x pan-y; }
 .fl-sizer { position: relative; }
 .fl-canvas { position: relative; transform-origin: 0 0; }
 .fl-svg { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: visible; }
