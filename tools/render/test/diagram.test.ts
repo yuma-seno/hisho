@@ -69,6 +69,41 @@ describe("指定の文言", () => {
   });
 });
 
+// 配置の崩れは終了コードにも PNG の大きさにも出ないので、組んだ SVG の座標を見る
+describe("配置", () => {
+  const numbers = (svg: string, tag: string, names: string[]) =>
+    [...svg.matchAll(new RegExp(`<${tag} [^>]*>`, "g"))].map((m) => names.map((n) => Number(m[0].match(new RegExp(` ${n}="([^"]*)"`))?.[1])));
+
+  test("cycle は 2〜10 個のどれでも、枠が離れて画像に収まり、矢印が次の手順を向く", () => {
+    for (let n = 2; n <= 10; n++) {
+      const { svg, width, height } = toSvg({ kind: "cycle", steps: Array.from({ length: n }, (_, i) => `手順 ${i}`) });
+      const boxes = numbers(svg, "rect", ["x", "y", "width", "height"]).filter(([x]) => !Number.isNaN(x)); // 背景は x を持たない
+      const arrows = numbers(svg, "line", ["x1", "y1", "x2", "y2"]);
+      expect([boxes.length, arrows.length]).toEqual([n, n]);
+      for (const [i, [x, y, w, h]] of boxes.entries()) {
+        expect(x >= 0 && y >= 0 && x + w <= width && y + h <= height, `${n} 個：枠 ${i}`).toBe(true);
+        for (const [x2, y2, w2, h2] of boxes.slice(i + 1))
+          expect(x + w <= x2 || x2 + w2 <= x || y + h <= y2 || y2 + h2 <= y, `${n} 個：枠 ${i} が重なる`).toBe(true);
+        const [nx, ny] = boxes[(i + 1) % n];
+        const [x1, y1, ax, ay] = arrows[i];
+        expect((ax - x1) * (nx - x) + (ay - y1) * (ny - y), `${n} 個：矢印 ${i}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  test("sequence の自分宛ての文は、どの参加者でも画像に収まる", () => {
+    const message = "自分宛ての十文字の文";
+    for (const actor of ["a", "b"]) {
+      const { svg, width } = toSvg({ kind: "sequence", actors: ["a", "b"], messages: [{ from: actor, to: actor, text: message }] });
+      const [, attrs] = svg.match(new RegExp(`<text ([^>]*)>${message}<`))!;
+      const x = Number(attrs.match(/ ?x="([^"]*)"/)![1]);
+      const left = attrs.includes('text-anchor="end"') ? x - message.length * 13 : x; // 全角は 1 字が文字の大きさ
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(left + message.length * 13).toBeLessThanOrEqual(width);
+    }
+  });
+});
+
 describe("撮れないときは 2 と理由", () => {
   // ブラウザは「ある」ことにする（指定の誤りは、撮る前に言う）
   const env = { HISHO_BROWSER: process.execPath };

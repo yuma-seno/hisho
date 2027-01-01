@@ -143,17 +143,23 @@ const renderCycle = (spec: Spec): Drawing => {
     fail("steps は 2 つ以上（cycle）");
   if (steps.length > 10)
     fail("steps は 10 まで（cycle）");
-  const width = 760;
-  const height = 560;
-  const cx = width / 2;
-  const cy = height / 2 + 20;
-  const r = 190;
   const bw = 170;
   const bh = 56;
-  const pts: [number, number][] = steps.map((_, i) => {
+  const space = 30; // 隣の枠との間に、矢印が入る長さ
+  const dirs: [number, number][] = steps.map((_, i) => {
     const a = (i / steps.length) * Math.PI * 2 - Math.PI / 2;
-    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+    return [Math.cos(a), Math.sin(a)];
   });
+  // 手順が多いと円周が足りず枠が重なるので、どの隣どうしも横か縦に離れるまで半径を広げる
+  const r = Math.max(190, ...dirs.map(([x, y], i) => {
+    const [nx, ny] = dirs[(i + 1) % dirs.length]!;
+    return Math.min((bw + space) / Math.abs(nx - x), (bh + space) / Math.abs(ny - y));
+  }));
+  const width = Math.max(760, 2 * r + bw + 40);
+  const height = 2 * r + 180;
+  const cx = width / 2;
+  const cy = r + 110;
+  const pts: [number, number][] = dirs.map(([x, y]) => [cx + r * x, cy + r * y]);
   const parts: string[] = [];
   // Where the line between two centres leaves a step box: at its outline,
   // as decision does. Endpoints computed from the ellipse alone start inside
@@ -407,9 +413,11 @@ const renderSequence = (spec: Spec): Drawing => {
     const tx = xs[actors.indexOf(m.to)] ?? 0;
     if (fx === tx) {
       // A message to oneself has no span to draw an arrow across: give it a
-      // short one beside the lifeline, with its text after the head.
-      parts.push(arrow(fx, y, fx + 40, y));
-      parts.push(text(fx + 48, y + 4, m.text, { size: 13, fill: INK }));
+      // short one beside the lifeline, with its text after the head. The last
+      // actor has no room on its right, so its note goes to the left.
+      const side = m.from === actors.at(-1) ? -1 : 1;
+      parts.push(arrow(fx, y, fx + side * 40, y));
+      parts.push(text(fx + side * 48, y + 4, m.text, { size: 13, anchor: side < 0 ? "end" : "start", fill: INK, halo: true }));
       return;
     }
     parts.push(arrow(fx, y, tx, y));
