@@ -48073,6 +48073,108 @@
       "runs": []
     },
     {
+      "path": "sessions/issue-608/archive/reviewer-2.json",
+      "agent": "reviewer",
+      "messages": 93,
+      "calls": 41,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "testing",
+        "object-design",
+        "japanese"
+      ],
+      "reported": true,
+      "tools": {
+        "load_skill": 3,
+        "read": 24,
+        "grep": 9,
+        "check_merge_readiness": 1,
+        "get_pr": 1,
+        "get_issue": 1,
+        "get_pr_reviews": 1,
+        "get_issue_comments": 1
+      },
+      "acts": {},
+      "runs": [
+        {
+          "started": "2027-01-01T20:41:17Z",
+          "ended": "2027-01-01T20:44:25Z",
+          "seconds": 188,
+          "ended_because": "completed",
+          "messages": 83,
+          "compactions": 1,
+          "iterations": 16,
+          "server_calls": {
+            "files_readonly": {
+              "grep": 10,
+              "read": 30
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_issue": 1,
+              "get_issue_comments": 1,
+              "get_pr": 1,
+              "get_pr_diff": 1,
+              "get_pr_reviews": 2
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
+      "path": "sessions/issue-608/archive/reviewer-3.json",
+      "agent": "reviewer",
+      "messages": 93,
+      "calls": 41,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "testing",
+        "object-design",
+        "japanese"
+      ],
+      "reported": true,
+      "tools": {
+        "load_skill": 3,
+        "read": 24,
+        "grep": 9,
+        "check_merge_readiness": 1,
+        "get_pr": 1,
+        "get_issue": 1,
+        "get_pr_reviews": 1,
+        "get_issue_comments": 1
+      },
+      "acts": {},
+      "runs": [
+        {
+          "started": "2027-01-01T20:41:17Z",
+          "ended": "2027-01-01T20:44:25Z",
+          "seconds": 188,
+          "ended_because": "completed",
+          "messages": 83,
+          "compactions": 1,
+          "iterations": 16,
+          "server_calls": {
+            "files_readonly": {
+              "grep": 10,
+              "read": 30
+            },
+            "github": {
+              "check_merge_readiness": 1,
+              "get_issue": 1,
+              "get_issue_comments": 1,
+              "get_pr": 1,
+              "get_pr_diff": 1,
+              "get_pr_reviews": 2
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
       "path": "sessions/issue-608/atomaton.json",
       "agent": "atomaton",
       "messages": 72,
@@ -48266,8 +48368,8 @@
     {
       "path": "sessions/issue-608/reviewer.json",
       "agent": "reviewer",
-      "messages": 83,
-      "calls": 41,
+      "messages": 85,
+      "calls": 42,
       "failed": 0,
       "refused": 0,
       "skills": [
@@ -48278,13 +48380,13 @@
       "reported": true,
       "tools": {
         "load_skill": 3,
-        "read": 24,
-        "grep": 9,
-        "check_merge_readiness": 1,
+        "read": 23,
+        "grep": 7,
         "get_pr": 1,
-        "get_issue": 1,
-        "get_pr_reviews": 1,
-        "get_issue_comments": 1
+        "list_prs": 1,
+        "check_merge_readiness": 1,
+        "fetch": 4,
+        "get_pr_diff": 2
       },
       "acts": {},
       "runs": [
@@ -48308,6 +48410,31 @@
               "get_pr": 1,
               "get_pr_diff": 1,
               "get_pr_reviews": 2
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2027-01-01T21:09:45Z",
+          "ended": "2027-01-01T21:11:48Z",
+          "seconds": 123,
+          "ended_because": "completed",
+          "messages": 85,
+          "compactions": 2,
+          "iterations": 19,
+          "server_calls": {
+            "files_readonly": {
+              "grep": 8,
+              "read": 27
+            },
+            "github": {
+              "check_merge_readiness": 2,
+              "get_pr": 1,
+              "get_pr_diff": 3,
+              "list_prs": 1
+            },
+            "web": {
+              "fetch": 4
             }
           },
           "loop_recoveries": 0
