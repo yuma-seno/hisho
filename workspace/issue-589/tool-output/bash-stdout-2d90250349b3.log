@@ -1,0 +1,67 @@
+base/claude-code/plugins/hisho/skills/writing/SKILL.md:22:- ユーザーへの質問（判断）はカードの型で書く：これまで・困っていること・決めてほしいこと。案ごとに、選んだ結果・良い点・危うさ。おすすめは 1 つ（理由を 1 文）。返事を待つ間に続けることも書く。秘書は問いのカードにし、ほかのエージェントは `report` の `decision` で渡す。細かい比べは材料にして、開かなくても選べるようにする。
+base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:82:4 案は `decide` のノードの問いのカードにする。案は 4 つ（カードの上限）、おすすめは 1 つ。各案の 1 ページ目は材料の `images`（画像は机に写される）、4案のタブへのリンクは材料の `html` に置く。
+base/claude-code/plugins/hisho/skills/deck-making/SKILL.md:98:  "materials": [
+docs/dev/design.md:199:- `decide` の葉は、問いのカード（`card`）がそろうまでユーザーの番にならない。カードの欄は、これまで・困っていること・決めてほしいこと・案（`options`）・おすすめ（`recommend`）・待つ間に続けること・分かっていないこと・材料（`materials`）・回答欄（`fields`）（`node-types.ts`）。
+engine/test/node-report.test.ts:77:    put(join(d.workspace, "cards", "image.json"), { ...CARD, materials: [{ type: "images", shows: "actual", items: [[src, "説明"]] }] });
+engine/test/work-screen.test.ts:18:import { materialsHtml, sync } from "../public/js/views/flow-card.js";
+engine/test/work-screen.test.ts:207:    const html = materialsHtml({ materials: [{ type: "link", title: "仕様", url: "https://example.com/spec" }] });
+engine/test/work-screen.test.ts:213:    expect(materialsHtml({ materials: [{ type: "link", url: "javascript:alert(1)" }] })).not.toContain('href="javascript:');
+engine/test/work-screen.test.ts:216:    expect(materialsHtml({ materials: [{ type: "html", title: "表", html: "<table><tr><td>内訳</td></tr></table>" }] })).toContain("<td>内訳</td>");
+engine/test/work-screen.test.ts:224:    const html: string = materialsHtml({ materials: [{ type: "timeline", from: "2026-01-01", to: "2026-01-31", plans, ...extra }] });
+engine/test/card-media.test.ts:26:async function ask(d: ReturnType<typeof setup>, ...materials: unknown[]) {
+engine/test/card-media.test.ts:27:  file(d.workspace, "card.json", JSON.stringify({ ...CARD, materials }));
+engine/test/card-media.test.ts:29:  return { ...r, materials: () => d.byTitle("締め日").card.materials as any[] };
+engine/test/card-media.test.ts:40:    const [im, mv] = r.materials();
+engine/test/card-media.test.ts:54:    const name = r.materials()[0].items[0][0].split("/").at(-1);
+engine/test/card-media.test.ts:61:    const url = (await ask(d, images("a.png"))).materials()[0].items[0][0];
+engine/test/card-media.test.ts:62:    file(d.workspace, "card.json", JSON.stringify({ ...CARD, materials: [images(url)] }));
+engine/test/card-media.test.ts:65:    expect(d.byTitle("締め日").card.materials[0].items[0][0]).toBe(url);
+engine/test/todo-body-html.test.ts:12:// ノード 1 件（保存の形）。説明は card.materials の html（画面に渡すときだけ無害化する）
+engine/test/todo-body-html.test.ts:150:    const d = desk([node("n1", { card: { materials: [{ type: "html", html: body }] } })]);
+engine/test/todo-body-html.test.ts:153:    expect(d.nodes[0].card.materials[0]).toEqual({ type: "html", html: body });
+engine/test/todo-body-html.test.ts:157:    const d = desk([node("n1", { card: { materials: [{ type: "html", html: body }] } }), node("n2", { card: { materials: [{ type: "quote", text: "**Markdown** のまま" }] } })]);
+engine/test/todo-body-html.test.ts:159:    expect(one("n1").card.materials[0]).toEqual({ type: "html", html: sanitizeDesc(body) });
+engine/test/todo-body-html.test.ts:160:    expect(one("n1").card.materials[0].html).toContain('<div class="desc-flow">');
+engine/test/todo-body-html.test.ts:161:    expect(d.nodes[0].card.materials[0]).toEqual({ type: "html", html: body });
+engine/test/todo-body-html.test.ts:162:    expect(one("n2").card.materials[0]).toEqual({ type: "quote", text: "**Markdown** のまま" });
+engine/test/todo-body-html.test.ts:231:    const inCards = cards("claude-code/plugins/hisho/skills/deck-making/SKILL.md").flatMap((c) => c.materials.filter((m: { type: string }) => m.type === "html").map((m: { html: string }) => m.html));
+engine/test/node-migrate.test.ts:71:    expect(find(dir, "t1").card.materials).toEqual([expect.objectContaining({ type: "html", html: "<p>説明の本文</p>" })]);
+engine/test/flow-logic.test.ts:144:  test("decide のカードは、fields と materials 以外が必須", () => {
+engine/test/flow-logic.test.ts:203:    const materials = [
+engine/test/flow-logic.test.ts:212:    expectOk(check({ materials }));
+engine/test/flow-logic.test.ts:214:      const m = materials.find((x) => x.type === type);
+engine/test/flow-logic.test.ts:215:      expectError(check({ materials: [{ ...m, shows: undefined }] }), "x", "shows");
+engine/test/flow-logic.test.ts:217:    expectError(check({ materials: [{ type: "audio" }] }), "x", "audio");
+engine/test/flow-logic.test.ts:232:    for (const [key, o] of bad) expectError(check({ materials: [{ ...table, ...o }] }), "x", `table の ${key}`);
+engine/test/flow-logic.test.ts:250:    for (const [key, o] of bad) expectError(check({ materials: [{ ...timeline, ...o }] }), "x", `timeline の ${key}`);
+engine/test/flow-logic.test.ts:308:    ["材料", { card: card({ fields, materials: [{ type: "quote", text: "引用" }] }) }],
+engine/test/base.test.ts:66:    expect(existsSync(join(ws, ".hisho", "secretary.md"))).toBe(false);
+engine/test/base.test.ts:74:    expect(baseOpenPath("common/secretary.md", home, copy)).toBe(join(home, "current", "base", "common/secretary.md"));
+engine/test/base.test.ts:77:    expect(baseOpenPath("common/secretary.md", home, repo)).toBe(join(repo, "common/secretary.md"));
+engine/test/base.test.ts:81:describe("秘書の本文（base/common/secretary.md ＋ secretary/agent.md の本文）", () => {
+engine/test/base.test.ts:121:    A.setSecretaryBase(() => baseText("common/secretary.md"));
+engine/test/agent-mcp.test.ts:37:const SECRETARY_MCP = {
+engine/test/agent-mcp.test.ts:89:    const r = await open(driver, agentHome(`${id}-secretary`, SECRETARY_MCP));
+engine/test/agent-mcp.test.ts:95:    const r = await open(driver, agentHome(`${id}-resume`, SECRETARY_MCP), { resume: true });
+engine/test/agent-mcp.test.ts:100:    agentHome(`${id}-other-secretary`, SECRETARY_MCP);
+engine/test/agent-mcp.test.ts:115:          browser: { ...SECRETARY_MCP.mcpServers.browser, cwd: "/somewhere" },
+engine/test/agent-skills.test.ts:75:const SECRETARY_ONLY = ["agents", "checkups", "knowledge", "onboarding", "scheduling"].map((n) => `hisho-secretary-${n}`);
+engine/test/agent-skills.test.ts:85:      expect(skillsIn(spec)).toEqual([...COMMON, ...SECRETARY_ONLY, ...TOOLS, "secretary-premise-check"].sort());
+engine/test/base.test.ts:66:    expect(existsSync(join(ws, ".hisho", "secretary.md"))).toBe(false);
+engine/test/base.test.ts:74:    expect(baseOpenPath("common/secretary.md", home, copy)).toBe(join(home, "current", "base", "common/secretary.md"));
+engine/test/base.test.ts:77:    expect(baseOpenPath("common/secretary.md", home, repo)).toBe(join(repo, "common/secretary.md"));
+engine/test/base.test.ts:81:describe("秘書の本文（base/common/secretary.md ＋ secretary/agent.md の本文）", () => {
+engine/test/base.test.ts:121:    A.setSecretaryBase(() => baseText("common/secretary.md"));
+engine/test/protocol.test.ts:60:    expect(line).toContain("SECRETARY");
+engine/test/sections.test.ts:76:    const secretary = baseText("common/secretary.md", darwin);
+engine/test/sections.test.ts:82:    expect(baseText("common/secretary.md", win)).toContain("%LOCALAPPDATA%");
+engine/test/sections.test.ts:83:    expect(baseText("common/secretary.md", win)).not.toContain("使っていない・使う前");
+engine/test/sections.test.ts:84:    expect(baseText("common/secretary.md", { ...win, archive: false })).toContain("使っていない・使う前");
+engine/test/session.test.ts:1696:      A.setSecretaryBase(() => "", "/home/hisho/current/base/common/secretary.md");
+engine/test/session.test.ts:1698:      expect(sec).toContain("（agents/secretary/agent.md・共通の本文 /home/hisho/current/base/common/secretary.md）");
+engine/test/session.test.ts:1703:      expect(other).not.toContain("secretary.md");
+engine/test/template.test.ts:48:const neutral = [...pluginSkills, "base/common/AGENTS.md", "base/common/secretary.md"];
+engine/test/template.test.ts:64:      "base/common/secretary.md",
+engine/test/template.test.ts:161:    const t = await text("base/common/secretary.md");
+engine/test/template.test.ts:166:    const t = await text("base/common/secretary.md");
+engine/test/template.test.ts:231:    const sec = await text("base/common/secretary.md");
