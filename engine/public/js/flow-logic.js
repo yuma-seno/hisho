@@ -121,13 +121,36 @@ const tooLong = (v, max) => typeof v === "string" && [...v].length > max;
 
 // 説明の中の問い（class="desc-action" の最初の要素）の文。回答の記録と、聞き直しの判定に使う
 const REF = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
+// DOM を持たない所（サーバー）でも呼ぶので、タグを順に読む。属性の値の中の ">" や "class=" に惑わされないように、引用符を読み飛ばす
+const TAG = /<!--[\s\S]*?-->|<(\/?)([a-z][^\s/>]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/gi;
+const ATTR = /([^\s=/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+)))?/g;
+const asks = (attrs) => [...attrs.matchAll(ATTR)].some(([, name, a, b, c]) => name.toLowerCase() === "class" && (a ?? b ?? c ?? "").split(/\s+/).includes("desc-action"));
+
 export function askOf(html) {
-  const m = /<([a-z][a-z0-9]*)\b[^>]*\bclass\s*=\s*["'][^"'>]*(?<![\w-])desc-action(?![\w-])[^"'>]*["'][^>]*>([\s\S]*?)<\/\1\s*>/i.exec(html ?? "");
-  return m ? m[2].replace(/<[^>]*>/g, "").replace(/&(amp|lt|gt|quot|#39);/g, (_, n) => REF[n]).replace(/\s+/g, " ").trim() : "";
+  let tag = ""; // 問いの要素の名前。見つけるまで ""
+  let from = 0;
+  let depth = 0;
+  for (const m of String(html ?? "").matchAll(TAG)) {
+    const [all, close, name, attrs] = m;
+    if (!name) continue;
+    if (!tag) {
+      if (close || !asks(attrs)) continue;
+      [tag, from, depth] = [name.toLowerCase(), m.index + all.length, 1];
+    } else if (name.toLowerCase() === tag) {
+      depth += close ? -1 : 1;
+      if (!depth) return textOf(html.slice(from, m.index));
+    }
+  }
+  return "";
 }
+const textOf = (html) => html.replace(TAG, "").replace(/&(amp|lt|gt|quot|#39);/g, (_, n) => REF[n]).replace(/\s+/g, " ").trim();
+
+// options は、組（オブジェクト）の並び。中身を読む前に確かめる
+export const optionList = (options) => Array.isArray(options) && options.every((o) => o !== null && typeof o === "object" && !Array.isArray(o));
 
 function cardErrors(x, answerable) {
   const { card } = x;
+  if (card.options !== undefined && !optionList(card.options)) return [`options は { value, label, desc } の並びです。形は ${CARD_FORM} です`];
   const errors = [];
   const old = [
     ...Object.keys(card).filter((k) => !CARD_KEYS.includes(k)),
@@ -208,6 +231,7 @@ export function checkNodes(nodes) {
     for (const a of x.after)
       if (a === x.id || above.some((n) => n.id === a) || up(byId.get(a)).includes(x)) bad(`after は、自分・祖先・子孫を指せません（${a}）`);
     if (inside && x.kind) bad("中にノードがあるので、kind は持てません");
+    if (!inside && x.kind === "wait" && !filled(x.who)) bad("wait には who（相手・担当の名前）が要ります");
     if (inside > BOX_MAX) warnings.push(`${x.id}：中のノードが ${inside} 個あります（目安は ${BOX_MAX} 個まで）`);
     const human = !inside && Object.hasOwn(YOU, x.kind);
     // 中身を移して空になった箱は葉になる。優先度を持たないまま取りやめられるようにする

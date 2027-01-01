@@ -9,7 +9,7 @@ export type Node = {
   in?: string; // 親。無ければ一番上（プロジェクト）
   after: string[]; // 何の後か。親にも書ける
   kind?: Kind; // 葉だけ
-  who?: string; // 担当の記録
+  who?: string; // 担当・相手の名前（wait には必須）
   priority?: number;
   weight?: Weight;
   due?: string;

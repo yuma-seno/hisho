@@ -386,18 +386,20 @@ function deskTools(ctx: ToolContext): ToolDef[] {
     ),
     def(
       "node_edit",
-      "仕事の図を変える。ops の操作を順に全部適用してから 1 回だけ検査し、全部通るか、何も保存しないか。add（足す。ref に @a のような仮の名前を付けると、同じ呼び出しの in・after で指せる）／set（渡した欄だけ変える。空文字で消す。reword: true は問いの文の言い直しだけのときで、聞き直しにしない）／done（済にする。note は閉じたわけ）／drop（取りやめる。後ろは止めない）／reopen／reask（もう一度聞く）。kind は葉だけ：decide（決める）・check（確かめる）・hand（手を動かす）・teach（教える）はユーザー、ai は AI、wait は外の人待ち。葉には priority が必須。ユーザーの葉は、自分か祖先に quote か link が要る。add・set の link にチャットのメッセージを書くと、そのメッセージの付け先にこのノードが自動で足される（今の付け先は残る）。decide はカード（cardPath）がそろうまでユーザーの番にならない。新しくユーザーの番になったノードと、番の間に回答欄・問いや案の文・期限が変わったノードは、「あなたの番」としてユーザーに通知される（1 回の呼び出しで 1 通。業務外は urgent のノードだけ）。通知で伝わることを chat_post で重ねない。",
+      "仕事の図を変える。ops の操作を順に全部適用してから 1 回だけ検査し、全部通るか、何も保存しないか。add（足す。ref に @a のような仮の名前を付けると、同じ呼び出しの in・after で指せる）／set（渡した欄だけ変える。空文字で消す。reword: true は問いの文の言い直しだけのときで、聞き直しにしない）／done（済にする。note は閉じたわけ）／drop（取りやめる。後ろは止めない）／reopen／reask（もう一度聞く）／move（並び替え・親の移動。in は移す先の親で、省くと今の親のまま、空文字で一番上。before はその直前に置く兄弟で、省くと末尾。中のノードも一緒に動き、ids は渡した順に並ぶ）。set・done・drop・move は、id の代わりに ids でまとめて指せる。kind は葉だけ：decide（決める）・check（確かめる）・hand（手を動かす）・teach（教える）はユーザー、ai は AI、wait は返事待ちと、外の人や別の仕組みが進めている作業で、who（相手・担当）が必須。葉には priority が必須。ユーザーの葉は、自分か祖先に quote か link が要る。add・set の link にチャットのメッセージを書くと、そのメッセージの付け先にこのノードが自動で足される（今の付け先は残る）。decide はカード（cardPath）がそろうまでユーザーの番にならない。新しくユーザーの番になったノードと、番の間に回答欄・問いや案の文・期限が変わったノードは、「あなたの番」としてユーザーに通知される（1 回の呼び出しで 1 通。業務外は urgent のノードだけ）。通知で伝わることを chat_post で重ねない。",
       {
         ops: z.array(
           z.strictObject({
-            op: z.enum(["add", "set", "done", "drop", "reopen", "reask"]),
-            id: z.string().optional().describe("add 以外で必須"),
+            op: z.enum(["add", "set", "done", "drop", "reopen", "reask", "move"]),
+            id: z.string().optional().describe("add 以外で必須（ids を書くときは省く）"),
+            ids: z.array(z.string()).optional().describe("set・done・drop・move：まとめて指す"),
             ref: z.string().optional().describe("add の仮の名前（@a）"),
             title: z.string().optional().describe("それだけで中身が分かる短い 1 文"),
-            in: z.string().optional().describe("親のノード"),
+            in: z.string().optional().describe("親のノード。空文字で一番上"),
+            before: z.string().optional().describe("move：この兄弟の直前に置く。省くと末尾"),
             after: z.array(z.string()).optional().describe("何の後か"),
             kind: z.enum(["decide", "check", "hand", "teach", "ai", "wait", ""]).optional(),
-            who: z.string().optional().describe("担当の記録"),
+            who: z.string().optional().describe("担当・相手の名前。wait には必須"),
             priority: z.number().int().min(0).max(100).optional().describe("大きいほど先。葉には必須"),
             weight: z.enum([...WEIGHTS, ""]).optional(),
             due: z.string().optional().describe("YYYY-MM-DD"),

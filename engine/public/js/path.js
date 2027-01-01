@@ -24,3 +24,13 @@ export function joinPath(base, p) {
 
 // 「パスをコピー」に入れる形：`C:/…` は Windows の `\` 区切りに戻す
 export const copyForm = (p) => (/^[A-Za-z]:\//.test(p) ? p.replace(/\//g, "\\") : p);
+
+// リンク・画像の行き先を、サーバーに頼むファイルのパスにする（ファイルでないもの：空・「#」だけ・「mailto:」などは null）
+export function localPath(raw, base) {
+  let p = raw.replace(/[?#].*$/, ""); // 「?」「#」から後はファイル名ではない
+  if (!p || (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(p) && !/^[A-Za-z]:[\\/]/.test(p))) return null;
+  try {
+    p = decodeURIComponent(p);
+  } catch {}
+  return /^[A-Za-z]:[\\/]/.test(p) ? p : joinPath(base, p);
+}

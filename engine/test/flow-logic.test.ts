@@ -129,7 +129,7 @@ describe("図の検査", () => {
     expectError([decide("x", { quote: undefined })], "x", "quote");
     expectOk([leaf("x", { quote: undefined, link: "https://example.com/" })]);
     expectOk([N("top", { quote: "依頼の文" }), N("mid", { in: "top" }), leaf("x", { in: "mid", quote: undefined })]);
-    expectOk([leaf("x", { kind: "ai", quote: undefined }), leaf("y", { kind: "wait", quote: undefined })]);
+    expectOk([leaf("x", { kind: "ai", quote: undefined }), leaf("y", { kind: "wait", who: "相手", quote: undefined })]);
   });
 });
 
@@ -142,6 +142,15 @@ describe("カードの検査", () => {
   test("html には問い（class=\"desc-action\" の要素）が要る", () => {
     expectError(check({ html: "<p>問いのない説明</p>" }), "x", "html");
     expectOk(check({ html: `<div class="desc-action">問い</div>` }));
+  });
+  test("問いは、入れ子の要素と引用符のない class でも、要素の終わりまで読む", () => {
+    expect(L.askOf(`<div class="desc-action"><div>A案とB案</div> <div>どちらにするか</div></div><p>続き</p>`)).toBe("A案とB案 どちらにするか");
+    expect(L.askOf(`<p class=desc-action>どちらにするか &amp; いつ</p>`)).toBe("どちらにするか & いつ");
+    expect(L.askOf(`<p data-x='class="desc-action">' title="a>b">x</p><p title="a>b" class='x desc-action'>本物</p>`)).toBe("本物");
+    expectOk(check({ html: `<p class=desc-action>問い</p>` }));
+  });
+  test("options が組の並びでなければ、例外ではなく今の形を案内する", () => {
+    for (const options of ["a", { value: "a" }, [null, null], ["a", "b"]]) expectError(check({ options }), "x", "options は { value, label, desc } の並び");
   });
   test("前の形のキー（background・problem・ask・meanwhile・unknown・materials）は、形が違うと断る", () => {
     for (const key of ["background", "problem", "ask", "meanwhile", "unknown", "materials"]) expectError(check({ [key]: "前の形" }), "x", key);

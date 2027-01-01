@@ -74,7 +74,7 @@ const BODY: Record<string, (m: Old, values: unknown[]) => string> = {
   },
   images: (m) => `<div class="desc-grid">${m.items.map(([src, alt]: [string, string]) => `<figure class="desc-card"${shows(m)}><img src="${esc(src)}" alt="${esc(alt)}"><figcaption>${esc(alt)}</figcaption></figure>`).join("")}</div>`,
   video: (m) => `<figure${shows(m)}><video src="${esc(m.src)}"${m.poster ? ` poster="${esc(m.poster)}"` : ""} controls muted playsinline preload="metadata"></video><figcaption>${esc(m.caption)}</figcaption></figure>`,
-  quote: (m) => `<blockquote>${esc(m.text)}${m.from ? `<br><small>${esc(m.from)}</small>` : ""}</blockquote>${m.full ? `<details><summary>全文を読む</summary><p>${esc(m.full).replaceAll("\n", "<br>")}</p></details>` : ""}`,
+  quote: (m) => `<blockquote>${esc(m.text).replaceAll("\n", "<br>")}${m.from ? `<br><small>${esc(m.from)}</small>` : ""}</blockquote>${m.full ? `<details><summary>全文を読む</summary><p>${esc(m.full).replaceAll("\n", "<br>")}</p></details>` : ""}`,
   link: (m) => (/^(https?:|mailto:)/i.test(m.url) ? `<p><a class="desc-link" href="${esc(m.url)}">${esc(m.title || m.url)}</a></p>` : para(`${m.title ?? ""} ${m.url}`.trim())),
   html: (m) => `<div>${m.html}</div>`,
 };

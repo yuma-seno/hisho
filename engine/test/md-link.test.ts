@@ -1,6 +1,6 @@
 // 文中のファイルのリンク（public/js/md-link-logic.js・public/js/md.js・public/js/views/flow-side.js・public/style.css）：
 // 押したときに画面のダイアログで開くのは画像と文字のファイルだけで、Office・PDF・zip などは OS のアプリで開く。
-// 本文に書かれた画像のパスは、その場に絵として出す（チャットとノードの詳細は mdDiv、説明の HTML は mdHtml を通る）。
+// 本文に書かれた画像のパスは、その場に絵として出す（チャットとノードの詳細は mdDiv、説明の HTML の行き先は card-view.js）。
 // どこがファイルのパスかと、行き先を決める md-link-logic.js は marked に依らないので、偽の DOM を立てずにそのまま呼べる。
 // md.js は /vendor の marked を読むので import できず、配線は字で見る（md-copy.test.ts と同じ）
 import { describe, expect, test } from "bun:test";
@@ -18,7 +18,6 @@ const fileLink = between(md, "const fileLink =", "function openLink");
 const openLink = between(md, "function openLink", "function inlineImages");
 const inline = between(md, "function inlineImages", 'document.addEventListener(\n  "click"');
 const click = between(md, 'document.addEventListener(\n  "click"', "export async function openFile");
-const cardDescSrc = src("js/views/card-desc.js"); // 説明（card.html）の描き方。前の mdHtml の役目
 const linkAnchors = between(md, "function linkAnchors(", "// 画像（![](パス)）は、サーバーから読む");
 const localImages = between(md, "function localImages(", "// ---------------- 引用・コードブロックのコピー");
 
@@ -130,18 +129,7 @@ describe("本文の画像のパス", () => {
   });
 });
 
-describe("説明の HTML（card.html）", () => {
-  test("HTML の本文も、Markdown と同じ書き換えを通る（同じ判定・同じ行き先の形）", () => {
-    expect(cardDescSrc, "パスの判定は md.js の localPath、開く先は openLink と linkTitle").toContain('import { addCopyButtons, localPath, openLink } from "../md.js";');
-    expect(cardDescSrc).toContain('import { linkTitle } from "../md-link-logic.js";');
-    expect(cardDescSrc).toContain('localPath(raw, "")');
-    expect(cardDescSrc).toContain('localPath(href, "")');
-    // 画像の行き先は md.js の localImages と同じ形（/api/file?p=…）
-    expect(cardDescSrc).toContain("/api/file?p=${encodeURIComponent(path)}");
-    expect(localImages).toContain("/api/file?p=${encodeURIComponent(path)}");
-    expect(cardDescSrc, "HTML を Markdown に通さない（タグが文字になる）").not.toContain("marked.parse");
-    expect(side, "ノードの詳細が html をこの関数に渡す").toContain("cardDesc(c.html)");
-  });
+describe("Markdown の画像とリンクの書き換え", () => {
   test("img の src は、Markdown の画像と同じ関数で /api/file にする", () => {
     expect(localImages).toContain("localPath(raw, base)");
     expect(localImages).toContain("/api/file?p=${encodeURIComponent(path)}");

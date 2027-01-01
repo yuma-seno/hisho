@@ -21,7 +21,7 @@ const OLD = {
     { type: "timeline", from: "2026-01-01", to: "2026-01-31", plans: { a: [["工程エー", "2026-01-02", "2026-01-05"]], b: [["工程ビー", "2026-01-02", "2026-01-09", "warn"]] }, mark: ["2026-01-20", "締め切りの印"] },
     { type: "images", shows: "mockup", items: [["work/a.png", "画像の説明"]] },
     { type: "video", shows: "actual", src: "work/a.mp4", caption: "動画の説明" },
-    { type: "quote", text: "引用の文", from: "田中さん", full: "引用の全文" },
+    { type: "quote", text: "引用の文\n次の行", from: "田中さん", full: "引用の全文" },
     { type: "link", title: "リンクの題", url: "https://example.com/spec" },
     { type: "html", html: "<p>自由な本文</p>" },
   ],

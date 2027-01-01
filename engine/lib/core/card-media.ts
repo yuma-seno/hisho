@@ -7,6 +7,7 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { attrProblem, cssProblem, SHOWS, tagProblem } from "../../public/js/card-safe.js";
 import { decodeRefs } from "./desc-html.ts";
+import { optionList } from "../../public/js/flow-logic.js";
 import { deskDirOf } from "./desk-place.ts";
 import { resolveReal } from "./fileview.ts";
 import type { Card } from "./node-types.ts";
@@ -59,6 +60,8 @@ function inspect(html: string, options: string[]) {
           const day = attrs.get(key);
           if (day !== undefined && !isDay(day)) add(`${key} は YYYY-MM-DD の日付です（${day}）`);
         }
+        const [from, to] = [attrs.get("data-from"), attrs.get("data-to")];
+        if (from && to && to <= from) add(`data-to は data-from より後の日です（${from} 〜 ${to}）`);
         const [start, end] = [attrs.get("data-start"), attrs.get("data-end")];
         if ((start === undefined) !== (end === undefined) || (start && end && end < start)) add("日程の棒は、data-start と data-end（後の日）を組で書きます");
 
@@ -85,7 +88,8 @@ function inspect(html: string, options: string[]) {
 // 説明を確かめ、参照を置き換えた後のカードと、写すものを返す。ここでは何も書かない
 export async function readMedia(card: Card, workspace: string): Promise<{ card: Card; copies: MediaCopy[] }> {
   const copies: MediaCopy[] = [];
-  if (typeof card.html !== "string") return { card, copies }; // 形の違いは checkNodes が断る
+  const options = card.options ?? [];
+  if (typeof card.html !== "string" || !optionList(options)) return { card, copies }; // 形の違いは checkNodes が断る
 
   async function take(src: string, format: Format): Promise<string> {
     const { label, exts, max } = FORMATS[format];
@@ -114,7 +118,7 @@ export async function readMedia(card: Card, workspace: string): Promise<{ card: 
     return URL_HEAD + name;
   }
 
-  const { problems, sources } = inspect(card.html, (card.options ?? []).map((o) => o.value));
+  const { problems, sources } = inspect(card.html, options.map((o) => o.value));
   if (problems.length) throw new Error(`カードの html を直してください：\n${problems.map((p) => `- ${p}`).join("\n")}`);
   const urls = new Map<string, string>();
   for (const [src, format] of sources) urls.set(src, await take(src, format));

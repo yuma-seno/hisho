@@ -191,14 +191,18 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
 
 置き場所は `agents\secretary\desk\`。机は 2 つ：**チャット**（秘書とユーザーの 1 本の会話）と、**仕事の図**（ノードの木。ユーザーの番と秘書の作業を 1 つの図に置く）。規則は `engine/lib/core/desk.ts`、型と検査は `desk-types.ts`・`node-types.ts`、ノードの変更は `node-edit.ts`、道具と画面に出す形は `desk-view.ts`・`tools.ts`、回答は `answer.ts`。書くのはサーバーだけ（秘書は道具で、ユーザーは画面から）。
 
+### 外への送信
+
+送信はエンジンの機能ではなく、文面の決まりで動く。承認と道具の決まりは `base/common/AGENTS.md` の「承認と外向きの操作」、秘書の手順は `base/common/secretary.md` の「外へ送るもの」にある。承認は `decide` のカードで取り（`html` の `<blockquote>` に文面の全文を載せ、送り先を添える。改行は `<br>`）、送るのは秘書の側で、道具が無ければ作ってつなぐ。保存庫（受信機）は読むだけで、送信には使わない。
+
 ### 仕事の図（`todo.json`、`version: 4`）
 
 - ノードは 1 種類。`in`（親）と `after`（何の後か。親にも書ける）で木と順番を持つ。いちばん上が PJ に当たり、PJ のないものは「未整理」にまとまる。子を持つものが親（箱）。
-- 葉の `kind`：`decide`（決める）・`check`（確かめる）・`hand`（手を動かす）・`teach`（教える）はユーザーの番、`ai` は AI の作業、`wait` は外の人の返事待ち。葉には `priority`（0〜100 の整数）が必須。ユーザーの葉は、自分か祖先に `quote`（元の言葉）か `link`（元の場所）が要る。
+- 葉の `kind`：`decide`（決める）・`check`（確かめる）・`hand`（手を動かす）・`teach`（教える）はユーザーの番、`ai` は AI の作業、`wait` は返事待ちと、外の人や別の仕組みが進めている作業（`who` に相手・担当の名前が必須。`due` は次に様子を確かめる日）。葉には `priority`（0〜100 の整数）が必須。兄弟の順は `todo.json` のノードの配列の順で、一覧と図はこの順に並ぶ（図の同じ列の上下は、ELK の `semiInteractive` に順を渡して保つ。`public/js/views/flow-layout.js`）。担当（`who`）は図の箱に札で出し、親の箱には済んでいない葉の担当を並べる。ユーザーの葉は、自分か祖先に `quote`（元の言葉）か `link`（元の場所）が要る。
 - 状態は保存せず、ノードと回答から毎回計算する（`public/js/flow-logic.js` の `model`。検査の `checkNodes` も同じ）。
 - `decide` の葉は、問いのカード（`card`）がそろうまでユーザーの番にならない。カードは `{ html, options: [{value,label,desc}], recommend, fields }`（`node-types.ts`）。`html` は説明（自由な HTML。問いの要素 `desc-action` を 1 つ持つ）、`recommend` はおすすめの案の `value`。`decide` は `html`・`options`・`recommend` が必須。
 - 前の形のカード（固定の欄と `materials`）は、机を読むときに中身を失わず `html` に移す（`lib/core/card-upgrade.ts`）。前の形の入力は、今の形を案内して断る。
-- 変更は `node_edit`（道具）と画面の操作だけ。操作 `add`（`ref` で同じ呼び出しの中の仮の名前を付けられる）・`set`（渡した欄だけ変える。空文字で消す）・`done`・`drop`・`reopen`・`reask`（もう一度聞く）を順に全部当ててから、1 回だけ検査する。通るか、何も保存しないか（`node-edit.ts` の `editNodes`）。
+- 変更は `node_edit`（道具）と画面の操作だけ。操作 `add`（`ref` で同じ呼び出しの中の仮の名前を付けられる）・`set`（渡した欄だけ変える。空文字で消す）・`done`・`drop`・`reopen`・`reask`（もう一度聞く）・`move`（並び替えと親の移動。`in` は移す先の親、`before` はその直前に置く兄弟）を順に全部当ててから、1 回だけ検査する。`set`・`done`・`drop`・`move` は `ids` でまとめて指せる。通るか、何も保存しないか（`node-edit.ts` の `editNodes`）。
 - ID は新しいものが `n1`…。前の版から移したものは `t12`・`s3` のまま。変化の記録は `changes.jsonl`（追記のみ。`audience`：`human`＝ユーザー向け、`agent`＝秘書の作業）。
 
 ### チャット（`chat.jsonl`、追記のみ）
@@ -207,7 +211,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
 - メッセージの付け先 `todos`（ノードの ID。多対多）は、秘書が付ける（`chat_post` の `todos`・`chat_tag`）ほか、`node_edit` の `add`・`set` で `link` にメッセージ（`m12`・`#/chat/m12`）を書くとサーバーがそのノードを足す（`desk.ts` の `edit`。今の付け先は残し、重ねず、ないメッセージは飛ばす）。`chat_tag` は 1 通の置き換え、または `to` までの範囲への追加。範囲に外のメッセージがあれば 1 通も書かず断る。
 - ユーザーの送信が持つもの：付け先 `todo`（ノード。ないものは断る）、送り元の欄 `quoteTodo`（画面の札。秘書の道具からは付かない）、引用 `replyTo`（元のメッセージ。ないときは断り、何も保存しない）。
 - 秘書の返事の案 `suggestions`（0〜3 件）は、画面でボタンになり、押すとその文がそのメッセージへの引用として送られる。使うのは選択を求めない返信の案だけで、選んでもらうときはノードの問いのカードで出す。
-- 秘書へ届く形（`core/chat-notice.ts`）：本文、空行、`ID:m156`、あるときだけ `Quote: m111`・`To-dos: n12`、最後に「通常のレスポンスはユーザーに届かない」旨と、`chat_post` で返すこと、メモ係（`memory-keeper`）へ送ること。カードの回答では、`chat_post` で返すことの代わりに、チャットで返事をしないことを書く。
+- 秘書へ届く形（`core/chat-notice.ts`）：本文、空行、`ID:m156`、あるときだけ `Quote: m111`・`To-dos: n12`。カードの回答では、ノードを AI 作業中に変えたことと、チャットで返事が要らないことを書く。返事の書き方のような毎回同じ説明は添えない（`base/common/` の指示にある）。
 - `chat_read`・`node_list`・`node_read` は 1 回 8,000 字まで。続きは `before`／`after`／`from`／`offset` で読む（返り値は会話に残るので、大きくしない）。
 - 既読は `chat-read.json` の位置 1 つ（全端末で共通。進むだけ）。
 
@@ -248,7 +252,7 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
 | F | `平日 20:00-08:00 120 分ごと` と `休日 120 分ごと`（2 件） | A と同じ文（夜と休日は間をあける） |
 | C | `平日 12:00` と `平日 18:00`（2 件） | 昼と夕方の点検：エージェント・リマインドを 1 件ずつ点検し、作業フォルダを整理する（手順は文に全文） |
 | D | `平日 07:00` | 仕組みとエージェントの動きの見直し（手順は文に全文） |
-| E | `平日 09:00` | 朝の見直し（手順は文に全文） |
+| E | `平日 09:00` | 朝の見直し（全体の流れと今の状況の照らしを含む。手順は文に全文） |
 | B | `平日 08:00-20:00 60 分ごと` | 取りこぼしの確認（手順は文に全文。確かめ先はメモリ） |
 A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時刻に来たものは 1 通にまとまる。
 
@@ -288,7 +292,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
 - **ID**：仕事のノードは `n12`（前の版から移ったものは `t12`・`s3` のまま）、メッセージは `m12`、リマインドは `r3`。本文の中の `t12`・`m12`・`s3`・`k27` は押すと開く（`ref-scan.js`・`refs.js`）。`#s3` のような `#` 付きは拾わない（GitHub の番号と紛れるため）。
 - **日付**：期限は曜日を付けて出す（11/12（木）。今年でなければ年も。`util.js`）。
 - 待ち受けは 127.0.0.1 だけ。受けるのは、Host が `127.0.0.1`・`localhost`（この PC）か、`data\config.json` の `allowHosts`（許可するホスト名）に書いたもので、Origin が Host と同じもの。合言葉は使わない。
-- 文中のファイルのパス・リンク（`public/js/md.js`。本文のどこがパスかと、押した先の決め方は `public/js/md-link-logic.js` の `FILE_RE`・`shownInDialog`）：画像（png・jpg・webp・gif）と文字のファイル（md・txt・csv・json・ts・py など）は画面のファイル表示で開き、それ以外（Office・PDF・zip などと、知らない拡張子）は既定のアプリで開く（`lib/web/openfile.ts`。開けなかったときだけ toast で知らせる）。地の文に書かれた画像のパスは、その場に小さな絵として出す（押すと画面のファイル表示で大きく開く。`![…](パス)` は元から絵で、こちらは全幅のまま）。本文はチャットも 仕事の詳細（本文・メモ・関連メッセージ）も `mdDiv` を通り、説明が HTML のときは `mdHtml`（同じ `localImages` と `linkAnchors`）を通るので、どちらも同じ規則で出る
+- 文中のファイルのパス・リンク（`public/js/md.js`。本文のどこがパスかと、押した先の決め方は `public/js/md-link-logic.js` の `FILE_RE`・`shownInDialog`）：画像（png・jpg・webp・gif）と文字のファイル（md・txt・csv・json・ts・py など）は画面のファイル表示で開き、それ以外（Office・PDF・zip などと、知らない拡張子）は既定のアプリで開く（`lib/web/openfile.ts`。開けなかったときだけ toast で知らせる）。地の文に書かれた画像のパスは、その場に小さな絵として出す（押すと画面のファイル表示で大きく開く。`![…](パス)` は元から絵で、こちらは全幅のまま）。本文はチャットも 仕事の詳細（本文・メモ・関連メッセージ）も `mdDiv` を通り、カードの説明（HTML）は `views/card-desc.js` が描き、ファイルのパスとリンクの行き先は同じ `localPath`（`js/path.js`）と `openLink` で決める
 - 画面でファイルを開く（`GET /api/file?p=<パス>`。実装は `lib/core/fileview.ts` と `lib/web/http.ts`、画面側は `public/js/path.js`・`md.js`）：開けるのは、この PC のどこのファイルでもよい（ワークスペースの外も。画面は、この PC の中（localhost）で使う前提）。文字のファイルは 2MB まで・NUL を含まないもの、画像は 10MB まで。相対パスはワークスペースから解き、`..` で外へ出てもよい。返す `rel` は、中なら相対、外なら実体のパスを `/` 区切りにした `C:/…`（画面は題名と、md の中の相対リンクの起点に使う。起点が `C:/…` のときは、ドライブの根を越える `..` を捨てる）。しまったエージェントへの読み替え（`moved`）は、ワークスペースの中のパスにだけ効く。
   - `.html`・`.htm` は、ダイアログの中で HTML として描く（コードとしては出さない）。サニタイズはせず、`GET /api/view/<パス>`（`lib/web/http.ts`。種類と範囲の判定は `lib/core/fileview.ts` の `viewAsset`）から元の形のまま配る。パスの形にするのは、HTML 内の相対パス（画像・CSS）を隣のファイルとして解決させるため。この受け口が返すのは `.html`・`.htm`・`.css`・画像・フォント（woff・woff2・ttf・otf）だけで、ほかと範囲外・秘密のパスは 404。画面（`md.js` の `htmlFrame`）は `sandbox="allow-same-origin"` の iframe（`allow-scripts` なし）で描く。HTML と CSS の応答にはこの受け口だけの CSP（`sandbox allow-same-origin; default-src 'none'; …; frame-ancestors 'self'`。`script-src` なし）を付ける。共通の `SECURITY_HEADERS` は `frame-ancestors 'none'` で iframe に入れられないので使わず、`nosniff`・`no-referrer`・`no-store` だけ引き継ぐ。`fromOwnPage` は緩めない。iframe の中のリンクは、読み込み後に `rewriteFrameLinks` で書き換える：http・https は別タブ（`target=_blank`・`rel="noopener noreferrer"`）、ファイルは `openLink`、ほかは中で移らせない。試験は `engine/test/file-view-frame.test.ts`。
   - 断る（実装した順）：fs に触る前に、NUL を含むパス・UNC・デバイスのパス（`\\h\s`・`//h/s`・`/\h\s`・`\\?\…`・`\\.\…`。ほかの PC へ SMB で取りにいき、資格情報が流れるのを防ぐ。返事は「ネットワーク上のファイルは画面では開けない」。デバイスのパスは今までの断り）・ドライブからの相対（`C:foo`）・ADS（ドライブの `:` より後ろに `:` があるもの。`x.pem::$DATA`）・Windows 以外の `/proc`・`/sys`・`/dev`（段の根にあるもの。環境変数や鍵が読め、読むと止まる）を断る。次に、秘密の置き場所の判定を、解いただけのパス（`moved` の後）にかける（fs の前）。次に、`realpath`（ネイティブ）で実体を求め、失敗したら読まない。実体が UNC（割り当てたネットワークドライブ）・`/proc` などなら断る。最後に、秘密の判定を実体のパスにかける（ジャンクション・シンボリックリンク越しの読み取りを防ぐ）。中か外かは `relative` で決める（前方一致にしない。`claude-workspace-archive` は `claude-workspace` の外）。外のパスの `rel` は実体のパス。stat・読み込みは非同期（遅いドライブでサーバー全体が止まらないように）。画像は、実体がワークスペースの外なら（外を指すジャンクションを含む）`Cache-Control: no-store`、中なら `private, no-cache`（`imageHeaders`）。
@@ -323,7 +327,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
 | `desc-gantt`（カードだけ） | 日程。`data-from`・`data-to`・`data-mark`、行に `data-start`・`data-end` | `<div class="desc-gantt"><div data-start="2026-11-28" data-end="2026-12-03">先方の確認</div></div>` |
 
 - **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`blockquote`（引用。コードブロックと同じく、右上に「コピー」のボタンが付く）・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker`）・`img`・`a`。属性は `class` と、svg の幾何（`d`・`points`・`x`・`y`・`width`・`height`・`viewBox`・`transform`・`marker-*`・`ref*` など）・線の太さ・破線・文字の寄せ（`text-anchor`）と、svg の中だけで通す marker の `id`、それに `img` の `src`・`alt` と `a` の `href`。`src` に書けるのはこの PC のファイルのパスだけで（ワークスペースからの相対 `agents/secretary/図.png` とドライブからの絶対 `C:/…`）、外を指すもの（`https:`・`//ホスト`・`\\ホスト`）は落とす。`href` は、それに加えて http と https の URL を通す（外への出口はこの 2 つだけ。`javascript:`・`data:`・`//ホスト`・`\\ホスト` は落とす）。判定は実体参照を解いた後の値で行い（`&#58;` は `:`、`&colon;` も同じ）、書き出すときに `&` を `&amp;` に直すので、判定した文字とブラウザが読む文字が一致する（`&colon;` で書いた `javascript:` も、解いた後のスキームで落ちる。URL のクエリの `&` は通る）。`src` は今までどおり `&` を含む値を丸ごと断る（名前に `&` を含むファイルは説明の画像に置けない）。`script`・`style`・`on` で始まる属性・`fill`・`stroke` は落とし、`script` と `style` は中身ごと落とす。知らないタグはタグだけ落として文字は残す。
-- **説明の中の画像とリンク**：`img` の `src` は、画面（`js/md.js` の `mdHtml`）が Markdown の画像と同じ書き換え（`localImages`）で `/api/file?p=…` にする。`a` の `href` は、文中のリンクと同じ扱い（`linkAnchors`）を受ける：http と https の URL は別のタブ（`target="_blank"`・`rel="noopener noreferrer"`）で開き、この PC のファイルのパスは `href` を外して `.file-link` にして、押すと文中のパスと同じく開く（画像と文字のファイルは画面、Office・PDF などはアプリ）。配信の口は増やさず、`/api/file` の断り（秘密の置き場所など）がそのまま効く。
+- **説明の中の画像とリンク**：`img` の `src` は、この PC のファイルのパスを `/api/file?p=…` にする。`a`・`area` の `href` は、http と https の URL は別のタブ（`target="_blank"`・`rel="noopener noreferrer"`）で開き、この PC のファイルのパスは `href` を外して `.file-link` にして、押すと文中のパスと同じく開く（画像と文字のファイルは画面、Office・PDF などはアプリ）。メモは `js/md.js` の `md`（`localImages`・`linkAnchors`）、カードの説明は `js/views/card-desc.js`（行き先の判定は `js/card-view.js`）が行う。配信の口は増やさず、`/api/file` の断り（秘密の置き場所など）がそのまま効く。
 - **移行**：タグを含む本文だけを HTML として描き、含まない古い本文（Markdown）は今までどおり Markdown として描く。サーバーが `bodyHtml`（サニタイズ済み）を添えたときだけ HTML になる。`snapshot` の `body` は、HTML のときは一覧の 1 行に出す文字（タグを落としたもの）になる。
 - 変化の一覧は、本文の前後の差を出さない。本文の差はサーバーも画面に渡さない（記録 `changes.jsonl` には残る）。
 

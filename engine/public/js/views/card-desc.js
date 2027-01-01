@@ -2,8 +2,10 @@
 // 外側の .fl-desc（style.css）が :host の指定・position: fixed・はみ出しを枠の中に留める。
 // 危ないものは、解析した DOM から取り除いてから足す（文字列に戻さないので、書き直しですり抜けない）
 import { attrProblem, cssProblem, SHOWS, tagProblem } from "../card-safe.js";
-import { addCopyButtons, localPath, openLink } from "../md.js";
+import { linkOf, shownOption, shownPlan } from "../card-view.js";
+import { addCopyButtons, openLink } from "../md.js";
 import { linkTitle } from "../md-link-logic.js";
+import { localPath } from "../path.js";
 import { linkRefs } from "../refs.js";
 import { div, h } from "../util.js";
 import { zoomImage } from "./flow-card.js";
@@ -28,15 +30,14 @@ function localSources(root) {
 
 // 外へのリンクは別のタブ、この PC のファイルへのリンクは文中のパスと同じく開く
 function links(root) {
-  for (const a of root.querySelectorAll("a")) {
-    const href = a.getAttribute("href") ?? a.getAttribute("xlink:href") ?? "";
-    if (/^https?:/i.test(href)) {
+  for (const a of root.querySelectorAll("a, area")) {
+    const { as, path } = linkOf(a.getAttribute("href") ?? a.getAttribute("xlink:href") ?? "");
+    if (as === "tab") {
       a.setAttribute("target", "_blank");
       a.setAttribute("rel", "noopener noreferrer");
       continue;
     }
-    const path = href.startsWith("#") ? null : localPath(href, "");
-    if (!path) continue;
+    if (as !== "file") continue;
     a.removeAttribute("href");
     a.removeAttribute("xlink:href");
     a.classList.add("file-link");
@@ -95,7 +96,7 @@ function figures(root) {
 
 function click(e, root) {
   // 画像を囲むリンクは、リンクとして開く
-  const target = e.target.closest("a, summary") ?? e.target.closest("img");
+  const target = e.target.closest("a, area, summary") ?? e.target.closest("img");
   if (!target) return;
   if (target.classList.contains("file-link")) {
     e.preventDefault();
@@ -134,10 +135,10 @@ export function cardDesc(html) {
 
 // data-option の付いた所を、選んでいる案（選ぶ前・案でない答えはおすすめ）に合わせる。
 // 表は見出しに付ければ列ごと、日程は案ごとのまとまりを 1 つだけ出す
-export function showOption(box, { options = [], recommend }, choice) {
+export function showOption(box, card, choice) {
   const root = box.querySelector(".fl-desc")?.firstChild?.shadowRoot;
   if (!root) return;
-  const now = options.some((o) => o.value === choice) ? choice : recommend;
+  const now = shownOption(card, choice);
   for (const el of root.querySelectorAll("[data-option]")) el.classList.toggle("on", el.dataset.option === now);
   for (const table of root.querySelectorAll("table")) {
     const head = [...(table.rows[0]?.cells ?? [])];
@@ -148,7 +149,7 @@ export function showOption(box, { options = [], recommend }, choice) {
   }
   for (const chart of root.querySelectorAll(".desc-gantt")) {
     const plans = [...chart.querySelectorAll(":scope > [data-option]")];
-    const shown = plans.find((p) => p.dataset.option === now) ?? plans[0];
-    for (const p of plans) p.hidden = p !== shown;
+    const shown = shownPlan(plans.map((p) => p.dataset.option), now);
+    plans.forEach((p, i) => (p.hidden = i !== shown));
   }
 }

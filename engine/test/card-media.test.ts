@@ -196,56 +196,7 @@ describe("/api/media/", () => {
   });
 });
 
-// 説明（html）の危ないものは、保存の前に readMedia が理由を付けて断る（黙って落とさない）。
-// 断るときの文面は「カードの html を直してください」と、直す所を 1 行ずつ並べる
-describe("危ないものは、理由を付けて断る（readMedia）", () => {
-  const refusal = async (html: string) => {
-    const d = setup();
-    try {
-      await readMedia({ html, options: [], recommend: "" } as never, d.workspace);
-      return null;
-    } catch (e) {
-      return (e as Error).message;
-    }
-  };
-  const cases: [string, string][] = [
-    ["script", "<script>alert(1)</script>"],
-    ["on で始まる属性", `<p onclick="alert(1)">x</p>`],
-    ["javascript: の href", `<a href="javascript:alert(1)">x</a>`],
-    ["外の URL の img", `<figure data-shows="actual"><img src="https://example.com/x.png" alt="x"></figure>`],
-    ["CSS の @import", "<style>@import url(https://example.com/a.css);</style>"],
-    ["CSS の url(http…)", "<style>p{background:url(https://example.com/a.png)}</style>"],
-    ["CSS の url を字で逃がした形", "<style>p{background:u\\72l(https://example.com/a.png)}</style>"],
-    ["CSS の @font-face", "<style>@font-face{font-family:x;src:local(x)}</style>"],
-    ["iframe", `<iframe src="secretary/a.html"></iframe>`],
-    ["form", `<form action="x"><input></form>`],
-    ["meta", `<meta http-equiv="refresh" content="0;url=x">`],
-    ["link", `<link rel="stylesheet" href="x.css">`],
-    ["base", `<base href="https://example.com/">`],
-  ];
-  for (const [what, html] of cases)
-    test(`${what}は断る（理由を付ける）`, async () => {
-      const msg = await refusal(html);
-      expect(msg, what).not.toBeNull();
-      expect(msg!).toContain("カードの html を直してください");
-      expect(msg!).toMatch(/\n- .+/);
-    });
-
-  // 書いてよい CSS と図は、断らずに通る
-  test("style 要素の CSS（flex・grid）と、style 属性は通す", async () => {
-    expect(await refusal(`<style>.box{display:flex;gap:8px}.grid{display:grid;grid-template-columns:1fr 1fr}</style><div class="box" style="display:grid;grid-template-columns:1fr 1fr"><p>x</p></div>`)).toBeNull();
-  });
-  test("svg の図は通す", async () => {
-    expect(await refusal(`<svg viewBox="0 0 10 10"><path d="M0 0 L9 9" /><text x="1" y="5">A</text></svg>`)).toBeNull();
-  });
-  test("ふつうの内容は、書き換えずにそのまま返す（写すものもない）", async () => {
-    const d = setup();
-    const html = `<p class="desc-action">問い</p><ul><li>項目</li></ul><p><a href="https://example.com/x">外</a></p>`;
-    const r = await readMedia({ html, options: [], recommend: "" } as never, d.workspace);
-    expect(r.card.html).toBe(html);
-    expect(r.copies).toEqual([]);
-  });
-});
+// 説明（html）の危ないものは、保存の前に readMedia が理由を付けて断る（黙って落とさない）
 const plain = (html: string) => readMedia({ html, options: [{ value: "a", label: "25日" }] } as never, ROOT);
 
 describe("説明の危ないものは理由を付けて断る", () => {
@@ -266,14 +217,23 @@ describe("説明の危ないものは理由を付けて断る", () => {
     ["base", '<base href="https://example.com/">', "<base>"],
     ["現物かイメージかのない画像", '<img src="a.png">', "data-shows"],
     ["ない案を指す data-option", '<div data-option="z">a</div>', "options にありません"],
+    ["area の javascript:", '<map name="m"><area href="javascript:alert(1)"></map>', "javascript:alert(1)"],
+    ["日程の終わりが始まりより前", '<div class="desc-gantt" data-from="2026-12-10" data-to="2026-12-01"></div>', "data-to は data-from より後"],
+    ["日程の終わりが始まりと同じ日", '<div class="desc-gantt" data-from="2026-12-10" data-to="2026-12-10"></div>', "data-to は data-from より後"],
   ])
     test(what!, async () => {
       await expect(plain(html!)).rejects.toThrow("カードの html を直してください");
       await expect(plain(html!)).rejects.toThrow(why!);
     });
 
+  test("options の形が崩れていても例外にせず、検査（checkNodes）の案内に回す", async () => {
+    for (const options of ["a", [null]]) await expect(readMedia({ html: "<p>x</p>", options } as never, ROOT)).resolves.toBeDefined();
+  });
+
   test("自由な CSS と HTML と svg は、書いたまま通る", async () => {
     const html = `<style>.row{display:flex;gap:12px}.row b{color:#c00}</style><div class="row" style="display:grid;grid-template-columns:1fr 2fr"><b data-option="a">A</b></div><svg viewBox="0 0 10 10"><defs><marker id="m"></marker></defs><path d="M0 0L9 9" stroke="#333" marker-end="url(#m)"/></svg><a href="https://example.com">x</a>`;
-    expect((await plain(html)).card.html).toBe(html);
+    const r = await plain(html);
+    expect(r.card.html).toBe(html);
+    expect(r.copies).toEqual([]);
   });
 });

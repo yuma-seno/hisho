@@ -1,7 +1,7 @@
 // 「仕事」画面を実データにつなぐ（#568）。画面に渡る値（snapshot・変化の一覧）と、画面の操作が秘書に届く文、
 // 行き先の読み替え、判断材料の描画を、呼ぶ側と同じ入口で確かめる
 import "./preload.ts";
-import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "bun:test";
 import { desk } from "../lib/app/desk-instance.ts";
@@ -16,6 +16,8 @@ import { model } from "../public/js/flow-logic.js";
 import { canonical, parse } from "../public/js/route.js";
 // @ts-ignore
 import { attrProblem, tagProblem } from "../public/js/card-safe.js";
+// @ts-ignore
+import { linkOf, shownOption, shownPlan } from "../public/js/card-view.js";
 import { AT, CARD, node, QUOTE, setup, WHY } from "./node-helpers.ts";
 
 beforeAll(() => void mkdirSync(deskDirOf(ROOT), { recursive: true }));
@@ -202,17 +204,20 @@ describe("行き先（route.js）", () => {
 
 // ---------------- 判断材料 ----------------
 
-// 説明（card.html）の link と html は、画面の描画（views/card-desc.js の links・clean）が card-safe.js の決まりで読む。
-// card-desc.js は marked（/vendor）を読むので import できず、配線は字で見る（md-link.test.ts と同じ）
+// 説明（card.html）のリンクと出す案は card-view.js、危ないものの決まりは card-safe.js。画面の描画（views/card-desc.js）はこの結果を DOM に当てる
 describe("説明の link と html（カード）", () => {
-  const desc = readFileSync(new URL("../public/js/views/card-desc.js", import.meta.url), "utf8");
-  test("外への link は、別のタブで開くリンク（card-desc.js の links）", () => {
-    expect(desc).toContain('if (/^https?:/i.test(href)) {');
-    expect(desc).toContain('a.setAttribute("target", "_blank");');
+  test("外への link は、別のタブで開く", () => {
+    for (const href of ["https://example.com/a", "HTTP://example.com"]) expect(linkOf(href)).toEqual({ as: "tab" });
   });
-  test("javascript: の href は、押せるリンクにしない（card-safe.js の attrProblem が断り、画面は取り除く）", () => {
-    expect(attrProblem("a", "href", "javascript:alert(1)")).not.toBe("");
-    expect(desc).toContain("if (attrProblem(tag, a.name.toLowerCase(), a.value)) el.removeAttributeNode(a);");
+  test("この PC のファイルへの link は、文中のパスと同じく開く", () => {
+    expect(linkOf("agents/secretary/work/4%E6%A1%88.html#a")).toEqual({ as: "file", path: "agents/secretary/work/4案.html" });
+    expect(linkOf("C:/work/a.csv")).toEqual({ as: "file", path: "C:/work/a.csv" });
+  });
+  test("説明の中の行き先（#id）と mailto は、書いたままにする", () => {
+    for (const href of ["#detail", "mailto:a@example.com", ""]) expect(linkOf(href)).toEqual({ as: "keep" });
+  });
+  test("javascript: の href は断る（画面も取り除く）", () => {
+    for (const tag of ["a", "area"]) expect(attrProblem(tag, "href", "javascript:alert(1)")).not.toBe("");
   });
   test("表の html は、無害化を通ってそのまま残る（<td> の中身を落とさない）", () => {
     expect(tagProblem("table")).toBe("");
@@ -221,17 +226,15 @@ describe("説明の link と html（カード）", () => {
   });
 });
 
-// 案ごとに出す日程（desc-gantt の data-option）は、card-desc.js の showOption が選んだ案だけ残す。
-// 前は材料の timeline が持っていたが、今は説明の html の中の印（data-option）で決まる。DOM が要るので字で見る
-describe("案ごとの日程は、いつも 1 つの案を出す（card-desc.js の showOption）", () => {
-  const desc = readFileSync(new URL("../public/js/views/card-desc.js", import.meta.url), "utf8");
-  const show = desc.slice(desc.indexOf("export function showOption"));
-  test("選んだ案があればそれ、選ぶ前・案でないときはおすすめ", () => {
-    expect(show).toContain("const now = options.some((o) => o.value === choice) ? choice : recommend;");
+describe("説明で強調する案と、出す日程", () => {
+  const card = { options: [{ value: "a" }, { value: "b" }], recommend: "b" };
+  test("選んだ案があればそれ、選ぶ前・案でない答えはおすすめ", () => {
+    expect(shownOption(card, "a")).toBe("a");
+    expect(shownOption(card, undefined)).toBe("b");
+    expect(shownOption(card, "other")).toBe("b");
   });
-  test("日程の案は、選んだ案の 1 つだけを見せ、ほかは hidden にする（先頭の案が無ければ先頭）", () => {
-    expect(show).toContain('const plans = [...chart.querySelectorAll(":scope > [data-option]")];');
-    expect(show).toContain("const shown = plans.find((p) => p.dataset.option === now) ?? plans[0];");
-    expect(show).toContain("for (const p of plans) p.hidden = p !== shown;");
+  test("日程は選んだ案の 1 つ。その案のものが無ければ先頭", () => {
+    expect(shownPlan(["a", "b"], "b")).toBe(1);
+    expect(shownPlan(["a", "b"], "c")).toBe(0);
   });
 });

@@ -2,7 +2,7 @@
 import { marked } from "/vendor/marked.js";
 import { $, copyText, div, esc, h, icon, iconBtn, toast } from "./util.js";
 import { send } from "./conn.js";
-import { copyForm, joinPath } from "./path.js";
+import { copyForm, localPath } from "./path.js";
 import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";
 // 本文に書かれた画像のパスを絵にするかどうか・文中のファイルのパス・押したときの行き先（画像・文字のファイルは画面、ほかはアプリ）は md-link-logic.js
 import { FILE_RE, IMAGE_EXT, linkTitle, looksFile, shownInDialog } from "./md-link-logic.js";
@@ -31,16 +31,6 @@ export function md(el, text, base = "", fresh = false, quiet = false) {
   return el;
 }
 export const mdDiv = (text, cls = "", base = "", fresh = false, quiet = false) => md(div(`md ${cls}`), text, base, fresh, quiet);
-
-// リンク・画像の行き先を、サーバーに頼むファイルのパスにする（ファイルでないもの：空・「#」だけ・「mailto:」などは null）
-export function localPath(raw, base) {
-  let p = raw.replace(/[?#].*$/, ""); // 「?」「#」から後はファイル名ではない
-  if (!p || (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(p) && !/^[A-Za-z]:[\\/]/.test(p))) return null;
-  try {
-    p = decodeURIComponent(p);
-  } catch {}
-  return /^[A-Za-z]:[\\/]/.test(p) ? p : joinPath(base, p);
-}
 
 // 文中のリンクの行き先：外（http・https）は別のタブ。ファイルへのリンク（[案](a.png)・説明の HTML の <a href>）は押した先で開く
 function linkAnchors(root, base) {

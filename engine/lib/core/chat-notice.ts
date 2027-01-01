@@ -6,8 +6,8 @@
 //   To-dos: t12                        付け先があるときだけ（TODO の詳細の欄から送った TODO を含む）
 //   t12: 題名（印：実施中・期限 11/26）  本文に出てくる t・s の番号を 1 行ずつ（あるときだけ）
 //   このノードを人待ち（あなたの番）から AI 作業中に変えた   問いのカードなど、回答欄からの回答のときだけ
-//   Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.
-//   カードの回答には、返事の書き方の代わりに、チャットで返事をしない旨が付く（base/common/secretary.md の「回答と聞き直し」）
+//   カードの回答なので、チャットで返事は要らない            同上
+// 返事の書き方やメモ係に送ることなど、毎回同じ説明は添えない（秘書の指示にある。会話に 1 通ごとに積み重なる）
 import type { Desk } from "./desk.ts";
 import { scanRefs } from "../../public/js/ref-scan.js";
 import { MARK_LABEL, markOf, type Message } from "./desk-types.ts";
@@ -34,10 +34,6 @@ export function todoRefs(desk: NoticeDesk, body: string) {
   });
 }
 
-const REPLY = "Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. ";
-const ANSWERED = "Your normal response will not reach the user. This is a card answer: Do not reply in chat (no acknowledgement); act on it by updating the node and adding or starting the next one. Use `chat_post` only when you need to ask or discuss something further. ";
-const MEMORY = "Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.";
-
 export function chatNotice(desk: NoticeDesk, msg: Message) {
   const to = [...new Set([...(msg.quoteTodo ? [msg.quoteTodo] : []), ...msg.todos])];
   return [
@@ -47,7 +43,6 @@ export function chatNotice(desk: NoticeDesk, msg: Message) {
     ...(msg.replyTo ? [`Quote: ${msg.replyTo}`] : []),
     ...(to.length ? [`To-dos: ${to.join(", ")}`] : []),
     ...todoRefs(desk, msg.text),
-    ...(msg.answer ? ["このノードを人待ち（あなたの番）から AI 作業中に変えた"] : []),
-    (msg.answer ? ANSWERED : REPLY) + MEMORY,
+    ...(msg.answer ? ["このノードを人待ち（あなたの番）から AI 作業中に変えた", "カードの回答なので、チャットで返事は要らない"] : []),
   ].join("\n");
 }

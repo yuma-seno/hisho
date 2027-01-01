@@ -48,7 +48,7 @@ diagram agents/secretary/work/figs/flow.json agents/secretary/work/figs/flow.png
 ## 渡し方
 
 - チャット：`![説明](agents/secretary/work/figs/flow.png)`（画面に出るのは、パスが `agents/secretary/` で始まるときだけ）。
-- 問いのカード：PNG のパスを、そのまま材料の `images` に書く。
+- 問いのカード：`html` に `<img data-shows="mockup" src="PNG のパス" alt="説明">` と書く。
 
 ## 出す前に
 
