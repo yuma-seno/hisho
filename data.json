@@ -1,11 +1,41 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T14:20:39.370Z",
+  "generatedAt": "2027-01-01T14:21:13.030Z",
   "fullReadAt": "2027-01-01T14:04:51.093Z",
-  "runNumber": "112",
+  "runNumber": "1306",
   "truncated": [],
   "issues": [
+    {
+      "number": 602,
+      "title": "node_edit でチャット ID を link に指定したら自動でチャットに紐づけ、プロンプトでも作成順を明記する",
+      "url": "https://github.com/yuma-seno/hisho/issues/602",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T14:21:03Z",
+      "prs": []
+    },
     {
       "number": 604,
       "title": "仕事タブ：ノード詳細（問いのカード含む）の情報順序とレイアウトを見やすく作り直す",
@@ -62,35 +92,6 @@
         "total": 0
       },
       "updatedAt": "2027-01-01T14:20:30Z",
-      "prs": []
-    },
-    {
-      "number": 602,
-      "title": "node_edit でチャット ID を link に指定したら自動でチャットに紐づけ、プロンプトでも作成順を明記する",
-      "url": "https://github.com/yuma-seno/hisho/issues/602",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T14:19:08Z",
       "prs": []
     },
     {
