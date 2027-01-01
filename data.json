@@ -1,11 +1,44 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T14:25:25.537Z",
+  "generatedAt": "2027-01-01T14:26:38.143Z",
   "fullReadAt": "2027-01-01T14:04:51.093Z",
-  "runNumber": "113",
+  "runNumber": "112",
   "truncated": [],
   "issues": [
+    {
+      "number": 604,
+      "title": "仕事タブ：ノード詳細（問いのカード含む）の情報順序とレイアウトを見やすく作り直す",
+      "url": "https://github.com/yuma-seno/hisho/issues/604",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T14:25:18Z"
+      },
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T14:26:35Z",
+      "prs": []
+    },
     {
       "number": 606,
       "title": "問いのカードに回答したらノードを人待ちから AI 作業中に移し、エージェントへの回答通知にもその旨を含める",
@@ -33,38 +66,6 @@
         "total": 0
       },
       "updatedAt": "2027-01-01T14:25:22Z",
-      "prs": []
-    },
-    {
-      "number": 604,
-      "title": "仕事タブ：ノード詳細（問いのカード含む）の情報順序とレイアウトを見やすく作り直す",
-      "url": "https://github.com/yuma-seno/hisho/issues/604",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-01T14:25:18Z"
-      },
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T14:25:18Z",
       "prs": []
     },
     {
@@ -133,7 +134,7 @@
           "state": "OPEN",
           "turnState": "open",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "SUCCESS",
           "labels": [],
           "updatedAt": "2027-01-01T14:22:43Z",
           "author": {
