@@ -99,8 +99,10 @@ export type Work = {
   oldTodo?: string; // 移す前の t ID（"t190"）
 };
 
-// 変わった欄（前と後）。足したときは後だけ。画面で「何がどう変わったか」を見せるのに使う
-export type Field = "turn" | "title" | "priority" | "weight" | "due" | "pj" | "body" | "quote" | "link";
+// 変わった欄（前と後）。足したときは後だけ、消したときは前だけ。履歴で「何がどう変わったか」を見せるのに使う。
+// 記録と画面に出すのは DIFF_FIELDS の欄だけ（前の版の記録には、ほかの欄の diff もある）
+export const DIFF_FIELDS = ["title", "priority", "weight", "due"] as const;
+export type Field = (typeof DIFF_FIELDS)[number];
 export type Diff = { field: Field; before?: string; after?: string };
 // 変化の記録。新しい記録は turn・from（前の区分）を持つ（無印のときは turn を持たない）。前の版の記録（lane・from が前の段）も残る（changes.jsonl は書き換えない。node_read は理由の文だけを読む）
 export type Change = {

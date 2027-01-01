@@ -1,7 +1,7 @@
 // 行き先（URL の # 以降）の読み書き。DOM を持たない（試験が直接呼べるように）。app.js が使う。
 import { workFocus } from "./refs-logic.js";
 
-// 仕事の画面の行き先。tab は flow（全体の流れ）・list（あなたの番）・changes（変化）。focus はノードの ID
+// 仕事の画面の行き先。tab は flow（全体の流れ）・list（あなたの番）・changes（履歴のパネル）。focus はノードの ID
 const work = (tab, focus = null) => ({ view: "flow", tab, focus });
 
 // 行き先：何も付いていない URL（アプリを開いたとき）と知らない行き先は、仕事の「全体の流れ」。

@@ -4,7 +4,7 @@ import { isDue, type By } from "./desk-types.ts";
 import type { Answer, Card, Node } from "./node-types.ts";
 
 // 値を持つ欄。set で空文字を渡すと消す（card は道具が cardPath の写しを入れる）
-const FIELDS = ["title", "in", "after", "kind", "who", "priority", "weight", "mins", "due", "urgent", "note", "memo", "quote", "link", "card"] as const;
+const FIELDS = ["title", "in", "after", "kind", "who", "priority", "weight", "due", "urgent", "note", "memo", "quote", "link", "card"] as const;
 type Values = { [K in (typeof FIELDS)[number]]?: K extends "kind" | "weight" ? Node[K] | "" : K extends "card" ? Card : Node[K] };
 export type EditOp = Values & {
   op: "add" | "set" | "done" | "drop" | "reopen" | "reask";

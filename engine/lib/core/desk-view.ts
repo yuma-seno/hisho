@@ -1,6 +1,6 @@
 // 机の見せ方：秘書が読む文（node_list・node_read・chat_read・ticket_*）と、画面に渡す形（snapshot ほか）。状態は持たず、机（desk.ts）の状態を受け取って文や形にするだけ
 import { model, YOU } from "../../public/js/flow-logic.js";
-import { isDue, keepDone, markOf, type By, type Change, type Mark, type Message, type Ticket } from "./desk-types.ts";
+import { DIFF_FIELDS, isDue, keepDone, markOf, type By, type Change, type Mark, type Message, type Ticket } from "./desk-types.ts";
 import { sanitizeDesc } from "./desc-html.ts";
 import type { Answer, Node } from "./node-types.ts";
 
@@ -199,7 +199,7 @@ export function nodeRead(d: DeskState, x: Node, changes: Change[], offset?: numb
   const name = (id: string) => `[${id}] ${M.byId.get(id).title}${M.isDone(id) ? "（済）" : ""}`;
   const answers = d.messages.filter((m) => m.by === "user" && m.answer?.node === x.id);
   const section = (title: string, lines: string[]) => (lines.length ? [`\n${title}`, ...lines] : []);
-  const fields = (["who", "weight", "mins", "memoAt", "doneAt", "doneBy", "doneNote", "oldTodo", "updatedAt"] as const).filter((k) => x[k] !== undefined).map((k) => `${k}: ${x[k]}`);
+  const fields = (["who", "weight", "memoAt", "doneAt", "doneBy", "doneNote", "oldTodo", "updatedAt"] as const).filter((k) => x[k] !== undefined).map((k) => `${k}: ${x[k]}`);
   const full = [
     nodeLine(M, x),
     ...(x.in ? [`中にある場所: ${M.ancestors(x.id).reverse().map(name).join(" > ")}`] : []),
@@ -296,7 +296,10 @@ export function changesPage(all: Change[], nodes: Node[], node?: string, before?
     .map((c) => ({ ...c, todo: now(c.todo) }))
     .reverse();
   const from = before ? list.findIndex((c) => c.id === before) + 1 : 0;
-  const items = list.slice(from, from + CHANGES_PAGE).map(({ id, ts, by, action, todo, title, summary, detail }) => ({ id, ts, by, action, todo, title, summary, detail }));
+  const items = list.slice(from, from + CHANGES_PAGE).map(({ id, ts, by, action, todo, title, summary, detail, diff }) => {
+    const shown = Array.isArray(diff) ? diff.filter((x) => DIFF_FIELDS.includes(x?.field)) : [];
+    return { id, ts, by, action, todo, title, summary, detail, ...(shown.length && { diff: shown }) };
+  });
   return { items, hasMore: from + items.length < list.length };
 }
 

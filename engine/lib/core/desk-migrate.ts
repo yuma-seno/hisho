@@ -235,6 +235,7 @@ export function readNodes(rows: unknown[]): { nodes: Node[]; broken: unknown[] }
     x.after = Array.isArray(x.after) ? x.after.filter((a) => ids.has(a)) : [];
     x.askRev ??= 1;
     if (x.in && !ids.has(x.in)) delete x.in;
+    delete (x as { mins?: unknown }).mins; // 廃止した欄（かかる時間）。前に書いた todo.json に残っている
   }
   return { nodes, broken: rows.filter((x) => !hasId(x)) };
 }
