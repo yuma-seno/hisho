@@ -1,0 +1,80 @@
+## atomaton/issue-582...origin/atomaton/issue-582
+c2d9347 test: 全体の流れで隠す「済んだ流れ」の条件をテストに書く (#582)
+# #582 implementation design (after tests-only PR review)
+- flow-logic.js: model().settled(peek) -> Set of hidden ids (quiet leaf = done and all of chain(prev)/chain(next) done; node hidden if all leaves quiet; peek: unhide outermost settled ancestor-or-self subtree). edges(top, open, gone=new Set()) skips pairs touching gone.
+- flow.js: hideDone=store.get("flow.hideDone",true); checkbox .fl-hide-done on flow tab; gone recomputed in draw; toElk kids / visibleTops / filter menu exclude gone (flow tab only; list tab unaffected); related() null if selected is gone; reveal() sets peek=id; moved() uses reveal on flow tab; empty message when all tops gone; change checkbox resets peek.
+- zoom: setZoom(z, from, to=from) clamps 0.25..1.4, round to 1e-4 (no 0.05), no relayout: scaleCanvas() from canvas.offsetWidth/Height + renderTools(); keep content point under `from` at `to` via sizer.getBoundingClientRect + scroll.
+- new views/flow-zoom.js (check sw.js file list): ctrl+wheel (passive:false, factor exp(-clamp(dy,+-20)/100), deltaMode 1 *16); 2-finger touch events (preventDefault touchmove); Safari gesturestart/change (ignore while touch pinch). CSS .fl-scroll touch-action: pan-x pan-y.
+- verify with /usr/bin/chromium + playwright-core: checkbox, ctrl+wheel, CDP pinch; state Safari untested in PR.
+// Service Worker。ホーム画面に置いたとき（PWA）に、PC のサーバーにつながらなければ、その旨の画面を出す。プッシュ通知もここで受ける。
+// 画面のファイル（style.css・boot.js・js/・vendor/）は、いつもサーバーから取る。取れたら控えを置き、取れなかったとき（通信が一瞬切れたなど）だけ、
+// 1 回やり直してから控えを出す。画面の JS は 1 つでも取れないと全部動かず、下のタブも入力欄も出なくなるため（チケット #6）
+const CACHE = "offline-v2";
+const APP = "app-v1"; // 画面のファイルの控え（最後に取れたもの）
+// mermaid（図。大きい）は除く：サーバーが「ずっと控えてよい」で返すので、ブラウザの控えに任せる（ここで取り直すと毎回落とし直す）
+const isApp = (url) => url.origin === self.location.origin && (url.pathname === "/style.css" || url.pathname === "/boot.js" || url.pathname === "/theme-boot.js" || (/^\/(js|vendor)\//.test(url.pathname) && !url.pathname.startsWith("/vendor/mermaid-")));
+const WAIT_MS = 6000; // 返事が来ないまま止まったときに、見切るまでの時間（返事の頭が届くまで）
+const OFFLINE = ["/offline.html", "/offline.css", "/icon.svg"];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(OFFLINE)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== APP).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+  );
+});
+
+// 画面を開くときだけ見る。つながらない・「相手がいない」（502・503・504）と返ってきたら、控えておいた画面を出す
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.mode === "navigate") {
+    e.respondWith(
+      fetch(req)
+        .then((r) => (r.status === 502 || r.status === 503 || r.status === 504 ? caches.match("/offline.html").then((o) => o ?? r) : r))
+        .catch(() => caches.match("/offline.html")),
+    );
+  } else if (OFFLINE.includes(new URL(req.url).pathname)) {
+public/js/app.js:12:import * as flowView from "./views/flow.js";
+test/work-screen.test.ts:18:import { materialsHtml, sync } from "../public/js/views/flow-card.js";
+test/md-link.test.ts:1:// 文中のファイルのリンク（public/js/md-link-logic.js・public/js/md.js・public/js/views/flow-side.js・public/style.css）：
+test/md-link.test.ts:13:const side = src("js/views/flow-side.js");
+
+/* ---------- 仕事（#/flow） ---------- */
+:root[data-theme="dark"] .fl { --fl-ai: #2dd4bf; --fl-ai-soft: #123b37; }
+.fl { --fl-ai: #0f766e; --fl-ai-soft: #e6f4f2; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.fl-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.fl-tabs { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--side); }
+.fl-tab { border: 0; background: none; color: var(--text-2); border-radius: 999px; padding: 3px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+.fl-tab.on { background: var(--surface); color: var(--accent); font-weight: 650; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.fl-filter { position: relative; }
+.fl-filter summary { list-style: none; }
+.fl-filter summary::after { content: " ▾"; }
+.fl-filter > div { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; white-space: nowrap; font-size: 13px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+.fl-filter label { display: flex; align-items: center; gap: 8px; }
+.fl-jump { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; font-size: 12.5px; color: var(--muted); }
+.fl-kind-sel { font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; background: var(--surface); color: var(--text); }
+.fl-pos { min-width: 3.2em; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
+.fl-list { flex: 1; min-width: 0; overflow-y: auto; padding: 12px 20px 32px; }
+.fl-list > * { max-width: 760px; }
+.fl-sum { margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
+.fl-list[hidden], .fl-scroll[hidden], .fl-side[hidden] { display: none; }
+.fl-gap { flex: 1; }
+.fl-zoom { display: inline-flex; gap: 2px; }
+.fl-main { flex: 1; min-height: 0; display: flex; }
+.fl-scroll { flex: 1; min-width: 0; overflow: auto; padding: 8px 20px 32px; }
+.fl-sizer { position: relative; }
+.fl-canvas { position: relative; transform-origin: 0 0; }
+.fl-svg { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: visible; }
+.fl-edge { fill: none; stroke: #9b9ba6; stroke-width: 1.5; }
+.fl-edge.past { stroke: #d0d0d6; }
+.fl-edge.dim { stroke: #dedee3; }
+.fl-edge.lit { stroke: var(--accent); stroke-width: 2.4; }
+.fl-svg marker path { fill: #9b9ba6; }
+.fl-svg marker.past path { fill: #d0d0d6; }
+.fl-svg marker.dim path { fill: #dedee3; }
+.fl-svg marker.lit path { fill: var(--accent); }
+.fl-count rect { fill: var(--surface); stroke: #9b9ba6; }
+.fl-count text { font-size: 10.5px; text-anchor: middle; fill: var(--text-2); }
+.fl-count.dim { opacity: .3; }

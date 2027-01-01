@@ -1,0 +1,188 @@
+diff --git a/engine/public/js/views/flow.js b/engine/public/js/views/flow.js
+index c49db4f..7170f99 100644
+--- a/engine/public/js/views/flow.js
++++ b/engine/public/js/views/flow.js
+@@ -11,6 +11,7 @@ import { zoomImage } from "./flow-card.js";
+ import { openChanges, reloadChanges, renderChanges } from "./flow-changes.js";
+ import { onAnswer, refetch, renderSide, sendAnswer, setSideTab } from "./flow-side.js";
+ import { checkBtn, counts, days, dueEl, isParent as parentIn, line, stateLabel, who } from "./flow-words.js";
++import { watchZoom } from "./flow-zoom.js";
+ 
+ const W = 248, H = 120, HEAD = 62;
+ let M = model([]); // 机が届くたびに作り直す
+@@ -20,6 +21,9 @@ const toggled = new Set(store.get("flow.toggled", []));
+ let open = new Set();
+ const hidden = new Set(); // 絞り込みで外した、いちばん上のノード
+ const autoOpened = new Set(); // ジャンプで開いた親。次に飛ぶとき、要らなければ閉じる
++let hideDone = store.get("flow.hideDone", true); // 図で、済んだ流れを隠す
++let peek = null; // 飛んで見に行ったノード。済んだ流れでも出す
++let gone = new Set(); // 図に出さないノード（机とチェックから毎回作る）
+ let sideWidth = store.get("flow.side", null); // 右の欄の幅（px）。変えていなければ style.css の幅
+ let shown = null; // 図で、見える所まで寄せた選択
+ let tab = "flow"; // flow（全体の流れ）・list（あなたの番）・changes（変化）
+@@ -58,6 +62,7 @@ function readDesk() {
+   M = model(S.desk.nodes, S.desk.answers);
+   TOPS = S.desk.tops.map((id) => M.byId.get(id));
+   open = new Set(S.desk.nodes.filter((x) => isParent(x) && isOpenByDefault(x) !== toggled.has(x.id)).map((x) => x.id));
++  gone = hideDone ? M.settled(peek) : new Set();
+ }
+ 
+ const readOnly = () => !!S.desk?.readOnly;
+@@ -88,10 +93,10 @@ function boxHtml(x, isOpen) {
+ 
+ const toElk = (x) =>
+   isParent(x) && open.has(x.id)
+-    ? { id: x.id, layoutOptions: { "elk.padding": `[top=${HEAD + 12},left=18,bottom=18,right=18]`, "elk.nodeSize.constraints": "MINIMUM_SIZE", "elk.nodeSize.minimum": `(${W + 60},${HEAD})` }, children: M.kids.get(x.id).map(toElk) }
++    ? { id: x.id, layoutOptions: { "elk.padding": `[top=${HEAD + 12},left=18,bottom=18,right=18]`, "elk.nodeSize.constraints": "MINIMUM_SIZE", "elk.nodeSize.minimum": `(${W + 60},${HEAD})` }, children: M.kids.get(x.id).filter((k) => !gone.has(k.id)).map(toElk) }
+     : { id: x.id, width: W, height: H };
+ // 別の木を指す after は線にせず、箱の文で出す（flow-words.js の line）
+-const edgesOf = (top) => M.edges(top, open).filter((e) => M.rootOf(M.byId.get(e.s)).id === top);
++const edgesOf = (top) => M.edges(top, open, gone).filter((e) => M.rootOf(M.byId.get(e.s)).id === top);
+ function graph(top) {
+   return {
+     id: `top:${top.id}`,
+@@ -159,7 +164,8 @@ function pathD(pts) {
+ 
+ // 選んでいるものの中と前後にある葉。何も選んでいなければ null
+ function related() {
+-  if (!selected || !M.byId.has(selected)) return null;
++  // 図から隠れたものを選んでいる間（済んだにした直後など）は、前後を薄くしない
++  if (!selected || !M.byId.has(selected) || gone.has(selected)) return null;
+   return new Set([...M.leavesOf(M.byId.get(selected)).map((l) => l.id), ...M.before(selected), ...M.after(selected)]);
+ }
+ 
+@@ -167,6 +173,7 @@ const side = () => renderSide(dom.side, M, selected, () => draw(), moved);
+ // 前の版の番号（t190）で開いた：今の番号のノードに移る
+ function moved(from, to) {
+   if (tab !== "changes" && route.focus === from) return ui.go(canonical({ view: "flow", tab, focus: to }), true);
++  if (tab === "flow") return reveal(to);
+   selected = to;
+   draw();
+ }
+@@ -193,12 +200,13 @@ async function draw(anchor = null) {
+   dom.grip.hidden = dom.side.hidden;
+   if (tab === "list") return renderList();
+   if (tab === "changes") return renderChanges(dom.changes, { selected, title: M.byId.get(route.focus)?.title, ui });
+-  dom.empty.hidden = TOPS.length > 0;
++  dom.empty.hidden = drawableTops().length > 0;
++  dom.empty.textContent = TOPS.length ? "済んだ流れは隠しています。「済んだ流れを隠す」を外すと出ます。" : "まだ仕事はありません。チャットで秘書に頼むと、ここに並びます。";
+   const old = pos;
+   const l = await layout();
+   if (me !== seq || !dom) return;
+   pos = l.next;
+-  const { canvas, sizer, svg, scroller } = dom;
++  const { canvas, svg, scroller } = dom;
+   const rel = related();
+   const inRel = (id) => M.leavesOf(M.byId.get(id)).some((l) => rel.has(l.id));
+ 
+@@ -245,9 +253,7 @@ async function draw(anchor = null) {
+ 
+   canvas.style.width = `${l.width + 20}px`;
+   canvas.style.height = `${l.height}px`;
+-  canvas.style.transform = `scale(${zoom})`;
+-  sizer.style.width = `${(l.width + 20) * zoom}px`;
+-  sizer.style.height = `${l.height * zoom}px`;
++  applyZoom();
+   // 開け閉めした箱は、画面の同じ所に残す
+   if (anchor && old.has(anchor) && pos.has(anchor)) {
+     scroller.scrollLeft += (pos.get(anchor).x - old.get(anchor).x) * zoom;
+@@ -263,7 +269,9 @@ async function draw(anchor = null) {
+ // ---------------- 上の帯 ----------------
+ 
+ const inView = (x) => TOPS.includes(M.rootOf(x)) && !hidden.has(M.rootOf(x).id);
+-const visibleTops = () => TOPS.filter((t) => !hidden.has(t.id));
++// 図に並べられる、いちばん上のノード。済んだ流れを隠すのは図だけ
++const drawableTops = () => (tab === "flow" ? TOPS.filter((t) => !gone.has(t.id)) : TOPS);
++const visibleTops = () => drawableTops().filter((t) => !hidden.has(t.id));
+ const KINDS = {
+   you: ["あなたの番", (x) => M.screen(x) === "you"],
+   ai: ["AI作業中", (x) => M.screen(x) === "ai"],
+@@ -281,11 +289,12 @@ function renderTools() {
+   const at = hit.findIndex((x) => x.id === selected);
+   const html =
+     `<div class="fl-tabs" role="tablist">${tabBtn("flow", "全体の流れ")}${tabBtn("list", `あなたの番 <b>${queue().length}</b>`)}${tabBtn("changes", "変化")}</div>` +
+-    (tab === "changes" ? "" : `<details class="fl-filter"${filterOpen ? " open" : ""}><summary class="btn sm">表示 ${visibleTops().length}/${TOPS.length}</summary><div>${TOPS.map((t) => `<label><input type="checkbox" value="${t.id}"${hidden.has(t.id) ? "" : " checked"}>${esc(t.title)}</label>`).join("")}</div></details>`) +
++    (tab === "changes" ? "" : `<details class="fl-filter"${filterOpen ? " open" : ""}><summary class="btn sm">表示 ${visibleTops().length}/${drawableTops().length}</summary><div>${drawableTops().map((t) => `<label><input type="checkbox" value="${t.id}"${hidden.has(t.id) ? "" : " checked"}>${esc(t.title)}</label>`).join("")}</div></details>`) +
+     `<span class="fl-gap"></span>` +
+     (tab !== "flow"
+       ? ""
+-      : `<span class="fl-jump">ジャンプ<select class="fl-kind-sel" aria-label="ジャンプする対象">${Object.entries(KINDS).map(([k, [label]]) => `<option value="${k}"${k === jumpKind ? " selected" : ""}>${label}</option>`).join("")}</select>` +
++      : `<label class="fl-hide-done"><input type="checkbox"${hideDone ? " checked" : ""}>済んだ流れを隠す</label>` +
++        `<span class="fl-jump">ジャンプ<select class="fl-kind-sel" aria-label="ジャンプする対象">${Object.entries(KINDS).map(([k, [label]]) => `<option value="${k}"${k === jumpKind ? " selected" : ""}>${label}</option>`).join("")}</select>` +
+         `${btn("prev", "‹", ' aria-label="前へ"')}<span class="fl-pos">${at < 0 ? "–" : at + 1}/${hit.length}</span>${btn("next", "›", ' aria-label="次へ"')}</span>` +
+         btn("openAll", "すべて開く") +
+         btn("closeAll", "すべて閉じる") +
+@@ -350,14 +359,31 @@ function redrawFromStart() {
+   dom.scroller.scrollTo(0, 0);
+   draw();
+ }
+-function setZoom(z) {
+-  zoom = Math.min(1.4, Math.max(0.25, Math.round(z * 20) / 20));
++// 配置はそのままで、倍率だけ当てる
++function applyZoom() {
++  const { canvas, sizer } = dom;
++  canvas.style.transform = `scale(${zoom})`;
++  sizer.style.width = `${canvas.offsetWidth * zoom}px`;
++  sizer.style.height = `${canvas.offsetHeight * zoom}px`;
++}
++// from（画面の座標）にある図の点が to に来るように拡大縮小する。指定がなければ、スクロールはそのまま
++function setZoom(z, from, to = from) {
++  if (!S.desk) return;
++  const origin = () => dom.sizer.getBoundingClientRect();
++  const at = from && { x: (from.x - origin().left) / zoom, y: (from.y - origin().top) / zoom };
++  // 丸めを細かくする。0.05 刻みにすると、ピンチや wheel の小さな差分が消えて倍率が動かない
++  zoom = Math.min(1.4, Math.max(0.25, Math.round(z * 1e4) / 1e4));
+   store.set("flow.zoom", zoom);
+-  draw();
++  applyZoom();
++  renderTools();
++  if (!at) return;
++  dom.scroller.scrollLeft += origin().left + at.x * zoom - to.x;
++  dom.scroller.scrollTop += origin().top + at.y * zoom - to.y;
+ }
+ // 図のそのノードへ飛ぶ。閉じた親は開き、前に飛んで開いた親は閉じる。図にないノード（古いもの）は、右の欄だけに出す
+ async function reveal(id) {
+   selected = id;
++  peek = id;
+   if (tab !== "flow") return go("flow");
+   if (!M.byId.has(id)) return draw();
+   const up = M.ancestors(id);
+@@ -434,6 +460,12 @@ function click(e) {
+ function change(e) {
+   if (e.target.closest(".fl-form")) return onAnswer();
+   if (e.target.matches(".fl-kind-sel")) return ((jumpKind = e.target.value), renderTools());
++  if (e.target.closest(".fl-hide-done")) {
++    hideDone = e.target.checked;
++    store.set("flow.hideDone", hideDone);
++    peek = null;
++    return draw();
++  }
+   if (!e.target.closest(".fl-filter")) return;
+   if (e.target.checked) hidden.delete(e.target.value);
+   else hidden.add(e.target.value);
+@@ -450,6 +482,7 @@ function build() {
+   const sizer = h("div", { class: "fl-sizer" }, canvas);
+   const empty = h("p", { class: "fl-sum", text: "まだ仕事はありません。チャットで秘書に頼むと、ここに並びます。", hidden: true });
+   const scroller = h("div", { class: "fl-scroll" }, empty, sizer);
++  watchZoom(scroller, (factor, from, to) => setZoom(zoom * factor, from, to));
+   const list = h("div", { class: "fl-list" });
+   const changes = h("div", { class: "fl-list fl-changes" });
+   const sideEl = h("aside", { class: "fl-side" });
+LICENSE
+README.md
+base
+bun.lock
+bunfig.toml
+dev
+docs
+engine
+install
+node_modules
+package.json
+tools
+ M engine/public/js/flow-logic.js
+ M engine/public/js/views/flow.js
+ M engine/public/style.css
+?? engine/public/js/views/flow-zoom.js
+./docs/usage.md
+./docs/dev/design.md

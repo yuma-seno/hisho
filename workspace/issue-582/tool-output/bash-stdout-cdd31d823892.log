@@ -1,0 +1,151 @@
+// 見直しの前に動かす点検。仕事の図の開いているノードと直近のチャットを、放置・付け忘れの疑いで優先度の高い順に並べる（読むだけ。書き換えない）。
+// 使い方：hisho audit [机のフォルダ（試すとき。既定はワークスペースの agents/secretary/desk。場所は lib/core/desk-place.ts がサーバーと同じく決める）]
+// 出すのは「疑い」だけ。直すか残すかは、元の状態を道具で確かめて秘書が決める
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { checkNodes, model } from "../../public/js/flow-logic.js";
+import { byWorkPriority, DESK_VERSION, markOf, type Message } from "../../lib/core/desk-types.ts";
+import { nodesFromOld, readNodes, UNSORTED } from "../../lib/core/desk-migrate.ts";
+import type { Node } from "../../lib/core/node-types.ts";
+import { classify } from "../../lib/core/form.ts";
+import { resolveWorkspace } from "../../lib/boot/home.ts";
+import { deskDirOf } from "../../lib/core/desk-place.ts";
+
+// 引数：hisho audit … と bun audit.ts … の両方から動かせる。--workspace の値は机ではない
+const argv = Bun.argv.slice(2);
+const rest = (argv[0] === "audit" ? argv.slice(1) : argv).filter((a, i, all) => !a.startsWith("--") && all[i - 1] !== "--workspace");
+const ws = resolveWorkspace(argv);
+if (!rest[0] && !ws) {
+  console.error("ワークスペースの場所が決まっていない（--workspace・HISHO_WORKSPACE・hisho init が覚えた場所のどれか）");
+  process.exit(1);
+}
+const desk = rest[0] ?? deskDirOf(ws!);
+const now = Date.now();
+const hours = (iso: string) => Math.round((now - Date.parse(iso)) / 3600000);
+const today = new Date(now + 9 * 3600000).toISOString().slice(0, 10); // JST
+const STALE_HOURS = 48; // 始められる AI の作業が動かない時間の目安（2 日）
+const RECENT_HOURS = 24; // 付け先のないユーザーのメッセージを見る範囲（直近 1 日）
+
+const todoFile = JSON.parse(readFileSync(join(desk, "todo.json"), "utf8"));
+const form = classify(todoFile.version, DESK_VERSION);
+if (form === "newer") {
+  console.error(`todo.json が知らない版（version ${JSON.stringify(todoFile.version)}）。この版の点検は version ${DESK_VERSION} までしか読めないので、変換せずに止まる`);
+  process.exit(1);
+}
+// 前の版の机は、サーバーと同じ移しを通して読む（ファイルは書き換えない）
+const { nodes } = form === "migrate" ? nodesFromOld(todoFile, new Date(now).toISOString()) : readNodes(Array.isArray(todoFile.nodes) ? todoFile.nodes : []);
+
+// チャット：付け先は tag の行を当てた最新の状態。読めない行は飛ばす
+const msgs = new Map<string, Message>();
+const chatFile = join(desk, "chat.jsonl");
+if (existsSync(chatFile))
+  for (const l of readFileSync(chatFile, "utf8").split("\n")) {
+    try {
+      const { k, ...x } = JSON.parse(l);
+      if (k === "msg" && typeof x.id === "string") msgs.set(x.id, { ...(x as Message), todos: Array.isArray(x.todos) ? x.todos : [] });
+      else if (k === "tag" && msgs.has(x.msg) && Array.isArray(x.todos)) msgs.get(x.msg)!.todos = x.todos;
+    } catch {}
+  }
+const all = [...msgs.values()];
+
+const M = model(nodes, all.flatMap((m) => (m.by === "user" && m.answer ? [m.answer] : [])));
+const open = nodes.filter((x) => !M.leavesOf(x).every((l: Node) => l.doneAt)).sort(byWorkPriority);
+const out: string[] = [];
+for (const x of open) {
+  const leaf = !nodes.some((n) => n.in === x.id);
+  const state = M.state(x);
+  const flags: string[] = [];
+  if (leaf) {
+    if (state === "answered") flags.push("回答が届いているのに閉じていない（回答を反映して done にするか、reask で聞き直す）");
+    if (state === "preparing") flags.push("問いの準備中のまま（カードを書いて node_edit の cardPath で渡す）");
+    if (state === "ai" && hours(x.updatedAt) >= STALE_HOURS) flags.push(`始められる AI の作業が ${hours(x.updatedAt)} 時間動いていない（始める・頼む。もう要らなければ理由を付けて drop する）`);
+    if (state === "wait" && !x.due) flags.push("待ちを追いかけていない（次に確かめる日を due に付ける）");
+    if (x.due && x.due < today) flags.push(`期限 ${x.due} が過ぎている（済んだか・要るかを元で確かめる）`);
+    if (M.rootOf(x).title === UNSORTED) flags.push(`「${UNSORTED}」に残っている（まとまりに移す）`);
+  }
+  if (markOf(all.filter((m) => m.todos.includes(x.id))) === "owed") flags.push("ユーザーの書き込みに返していない");
+  if (flags.length) out.push(`${x.id}${x.priority === undefined ? "" : `（優先度 ${x.priority}）`}${x.title}\n  ${flags.join("\n  ")}`);
+}
+// 箱の中が多すぎる（計算の側の注意をそのまま出す）
+out.push(...checkNodes(nodes).warnings);
+
+const untagged = all.filter((m) => m.by === "user" && !m.todos.length && Date.parse(m.ts) > now - RECENT_HOURS * 3600000);
+if (untagged.length) out.push(`付け先のないユーザーのメッセージ（直近 ${RECENT_HOURS} 時間）\n  ${untagged.map((m) => m.id).join("・")}（その話のノードがあれば chat_tag で付ける。中身に触れていないノードには付けない。その場で済む問答なら付けなくてよい）`);
+
+console.log(`点検（${today}）：疑いは ${out.length} 件\n`);
+console.log(out.join("\n\n"));
+console.log(`\n開いているノード ${open.length} 件。疑いが出なかったものも、node_list の一覧と突き合わせて確かめる。`);
+#!/usr/bin/env bun
+/**
+ * hisho：エージェントワークスペースのエンジン。入口はここ 1 つ（bun main.ts。入口 install/hisho.cjs がこれを動かす）。
+ *   hisho init [dir]    ワークスペースを作る（lib/boot/init.ts）
+ *   hisho start | stop | restart | status | run    サーバー（lib/boot/service.ts）
+ *   hisho send <宛先> [本文…]    外の道具・スクリプトから、エージェントに依頼を送る（lib/boot/send-cmd.ts。data/send/ に置くだけで、届けるのはサーバーの見回り）
+ *   hisho audit [机]    開いているチケット・TODO の点検（tools/review/audit.ts）
+ *   hisho archive <login|image|health|supervise restart|supervise stop>   チャットの保存庫（lib/archive。設定のある PC だけ。ワークスペースは要らない）
+ *   hisho update [--to <版>|--source <tar.gz>]  Release から入れ直す（入口 install/hisho.cjs が受ける。ここには来ない）
+ *   hisho uninstall     止める・登録を外す（lib/boot/uninstall.ts）。版の写しの削除と案内は入口（install/uninstall.cjs）。ワークスペース・データは消さない
+ * ワークスペースの場所：--workspace <dir> → 環境変数 HISHO_WORKSPACE → hisho init が覚えた場所
+ */
+import { isWorkspace, resolveWorkspace } from "./lib/boot/home.ts";
+import { oldShapeNotice, refuse } from "./lib/boot/shape-guard.ts";
+
+const argv = Bun.argv.slice(2);
+const [cmd = ""] = argv;
+const SERVER_CMDS = ["start", "stop", "restart", "status", "run", "supervise"];
+const WS_CMDS = [...SERVER_CMDS, "send"]; // ワークスペースが要るもの（send はサーバーを起こさず、待ち行列に置くだけ）
+const USAGE = "使い方: hisho init [dir] | start | stop | restart | status | run | send <宛先> [本文…] | audit | archive <名前> | update [--to <版>|--source <tar.gz>] | uninstall";
+
+if (cmd === "init") {
+  const { initCommand } = await import("./lib/boot/init.ts");
+  await initCommand(argv.slice(1));
+} else if (cmd === "audit") {
+  await import("./tools/review/audit.ts"); // 机の場所はそちらで決める（ワークスペースが無くても、机を直接渡せば動く）
+} else if (cmd === "archive") {
+  const { archiveMain } = await import("./lib/archive/lib/dispatch.ts");
+  process.exit(await archiveMain(argv.slice(1)));
+} else if (cmd === "uninstall") {
+lib/web/http.ts:47:  return Bun.serve({
+lib/mcp/endpoint.ts:85:  let server: ReturnType<typeof Bun.serve> | null = null;
+lib/mcp/endpoint.ts:90:    server = Bun.serve({
+
+beforeAll(() => void mkdirSync(deskDirOf(ROOT), { recursive: true }));
+
+// 画面は snapshot の nodes と answers だけから状態を計算する
+const screenStates = (s: any) => {
+  const M = model(s.nodes, s.answers);
+  return (id: string) => M.state(M.byId.get(id));
+};
+
+describe("画面に渡すノードと回答", () => {
+  test("回答した問いは、画面でも「回答済み」になる（あなたの番のままにしない）", () => {
+    const d = setup({ nodes: [node("t1", QUOTE), node("n1", { in: "t1", kind: "decide", card: CARD }), node("n2", { in: "t1", kind: "decide", card: CARD })] });
+    d.desk.chatPost("user", { text: "25日で", answer: { node: "n1", rev: 1, values: { choice: "a" } } });
+    const state = screenStates(snapshot(d.desk));
+    expect(state("n1")).toBe("answered");
+    expect(state("n2")).toBe("you");
+  });
+
+  test("after が、ずっと前に全部済んだ別の木の親を指していても、画面の状態はサーバーと同じ", () => {
+    const old = "2020-01-01T00:00:00.000Z";
+    const d = setup({
+      nodes: [
+        node("t1", QUOTE),
+        node("n1", { in: "t1", kind: "hand", after: ["t2"] }),
+        node("t2", QUOTE),
+        node("n2", { in: "t2", kind: "hand", doneAt: old }),
+      ],
+    });
+    expect(screenStates(snapshot(d.desk))("n1")).toBe("you");
+  });
+});
+
+describe("前の版の番号（oldTodo）", () => {
+  const old = { id: "c1", ts: AT, by: "user", action: "add", todo: "t190", title: "移した作業", summary: "足した", detail: "" };
+  const moved = () => {
+    const d = setup({ nodes: [node("s3", { kind: "ai", oldTodo: "t190" })] });
+    appendFileSync(join(d.dir, "changes.jsonl"), `${JSON.stringify(old)}\n`);
+    d.desk.edit("secretary", { ops: [{ op: "set", id: "s3", priority: 70 }] as never, summary: WHY.summary, detail: WHY.detail });
+    return d.desk;
+  };
+
