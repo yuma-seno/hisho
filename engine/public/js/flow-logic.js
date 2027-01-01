@@ -228,6 +228,7 @@ export function checkNodes(nodes) {
     for (const a of x.after)
       if (a === x.id || above.some((n) => n.id === a) || up(byId.get(a)).includes(x)) bad(`after は、自分・祖先・子孫を指せません（${a}）`);
     if (inside && x.kind) bad("中にノードがあるので、kind は持てません");
+    if (!inside && x.kind === "wait" && !filled(x.who)) bad("wait には who（相手・担当の名前）が要ります");
     if (inside > BOX_MAX) warnings.push(`${x.id}：中のノードが ${inside} 個あります（目安は ${BOX_MAX} 個まで）`);
     const human = !inside && Object.hasOwn(YOU, x.kind);
     // 中身を移して空になった箱は葉になる。優先度を持たないまま取りやめられるようにする

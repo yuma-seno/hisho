@@ -59,6 +59,7 @@ for (const x of open) {
     if (state === "answered") flags.push("回答が届いているのに閉じていない（回答を反映して done にするか、reask で聞き直す）");
     if (state === "preparing") flags.push("問いの準備中のまま（カードを書いて node_edit の cardPath で渡す）");
     if (state === "ai" && hours(x.updatedAt) >= STALE_HOURS) flags.push(`始められる AI の作業が ${hours(x.updatedAt)} 時間動いていない（始める・頼む。もう要らなければ理由を付けて drop する）`);
+    if (x.kind === "wait" && !x.who?.trim()) flags.push("誰を待っているかがない（who に相手・担当の名前を書く）");
     if (state === "wait" && !x.due) flags.push("待ちを追いかけていない（次に確かめる日を due に付ける）");
     if (x.due && x.due < today) flags.push(`期限 ${x.due} が過ぎている（済んだか・要るかを元で確かめる）`);
     if (M.rootOf(x).title === UNSORTED) flags.push(`「${UNSORTED}」に残っている（まとまりに移す）`);
