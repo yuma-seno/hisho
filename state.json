@@ -5078,7 +5078,10 @@
       "parentReadAt": "2027-01-01T09:04:59.429Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T09:29:28Z"
+      },
       "number": 583,
       "title": "仕事タブ：「あなたの番」一覧に優先度・重さを出し、「変化」を右上の履歴アイコンと読みやすい履歴一覧に直す",
       "labels": [
