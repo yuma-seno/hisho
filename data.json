@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T09:38:05.795Z",
+  "generatedAt": "2027-01-01T09:43:55.823Z",
   "fullReadAt": "2027-01-01T09:04:59.429Z",
-  "runNumber": "1270",
+  "runNumber": "1271",
   "truncated": [],
   "issues": [
     {
@@ -73,11 +73,13 @@
           "title": "仕事タブ：「あなたの番」に優先度と重さを出し、「変化」を履歴パネルにする。mins を廃止する（#583）",
           "url": "https://github.com/yuma-seno/hisho/pull/586",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "NONE",
-          "labels": [],
-          "updatedAt": "2027-01-01T09:37:38Z",
+          "checks": "FAILURE",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-01T09:43:33Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
