@@ -1,0 +1,128 @@
+engine/lib/core/card-media.ts:9:import { decodeRefs } from "./desc-html.ts";
+engine/lib/core/desk-migrate.ts:4:import { isDescHtml } from "./desc-html.ts";
+engine/lib/core/desk-migrate.ts:170:  isDescHtml(body) ? body : `<p>${body.replace(/\r/g, "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;"
+engine/public/js/views/todo-tags.js:8:const hrefOf = (t) => `#/flow/${encodeURIComponent(t.id)}`;
+engine/public/js/views/todo-tags.js:17:    { class: cls, href: hrefOf(t), title: known ? `${t.title}（押すと開く）` : "開く" },
+engine/public/js/views/todo-tags.js:29:    { class: `from-todo${known ? ` t-${turnOf(t)}` : ""}${t.doneAt ? " done" : ""}${known ? "" : " gone"}`, href: hrefOf(
+engine/public/js/views/todo-tags.js:133:      { class: "f-open", href: hrefOf(t), title: known ? `${t.title}（押すと開く）` : "開く" },
+engine/test/todo-body-html.test.ts:1:// TODO の説明（body）の HTML の決まり：サーバーのサニタイズ（lib/core/desc-html.ts）・画面の部品と色（public/style.css の .desc-*）・
+engine/test/todo-body-html.test.ts:6:import { DESC_CLASSES, descView, isDescHtml, plainDesc, sanitizeDesc } from "../lib/core/desc-html.ts";
+engine/test/todo-body-html.test.ts:18:    const html = sanitizeDesc('<div class="desc-flow">前<script>alert(1)</script><style>p{color:red}</style>後</div>');
+engine/test/todo-body-html.test.ts:25:    const html = sanitizeDesc('<span class="desc-em" onclick="alert(1)" style="color:red">強調</span><img src="secretary/a.p
+engine/test/todo-body-html.test.ts:27:    const svg = sanitizeDesc('<svg class="desc-fig" viewBox="0 0 10 10"><path d="M0 0 L 9 9" fill="#f00" stroke="red" href
+engine/test/todo-body-html.test.ts:32:    expect(sanitizeDesc('<img src="secretary/詳細.png" alt="画面">')).toBe('<img src="secretary/詳細.png" alt="画面" />');
+engine/test/todo-body-html.test.ts:33:    expect(sanitizeDesc('<img src="C:/tmp/図.png">')).toBe('<img src="C:/tmp/図.png" />');
+engine/test/todo-body-html.test.ts:34:    expect(sanitizeDesc('<img src="https://example.com/x.png">')).toBe("<img />");
+engine/test/todo-body-html.test.ts:38:    expect(sanitizeDesc('<a class="desc-link" href="https://github.com/yuma-seno/hisho/issues/161">依頼</a>')).toBe(
+engine/test/todo-body-html.test.ts:41:    expect(sanitizeDesc('<a href="http://example.com/x">x</a>')).toBe('<a href="http://example.com/x">x</a>');
+engine/test/todo-body-html.test.ts:42:    expect(sanitizeDesc('<a href="secretary/報告.xlsx">報告書</a>')).toBe('<a href="secretary/報告.xlsx">報告書</a>');
+engine/test/todo-body-html.test.ts:43:    expect(sanitizeDesc('<a href="C:/tmp/資料.pdf">PDF</a>')).toBe('<a href="C:/tmp/資料.pdf">PDF</a>');
+engine/test/todo-body-html.test.ts:47:    expect(sanitizeDesc('<a href="https://example.com/?a=1&b=2">x</a>')).toBe('<a href="https://example.com/?a=1&amp;b=2">
+engine/test/todo-body-html.test.ts:48:    expect(sanitizeDesc('<a href="https://example.com/?a=1&amp;b=2">x</a>'), "&amp; は 1 回だけ解き、書き直す").toBe(
+engine/test/todo-body-html.test.ts:51:    expect(sanitizeDesc('<a href="https://example.com/?a=1&amp;amp;b=2">x</a>'), "2 回は解かない（&amp;amp; は &amp; の文字）").toBe(
+engine/test/todo-body-html.test.ts:57:    expect(sanitizeDesc('<img src="//example.com/x.png">')).toBe("<img />");
+engine/test/todo-body-html.test.ts:58:    expect(sanitizeDesc('<img src="\\\\host\\share\\a.png">')).toBe("<img />");
+engine/test/todo-body-html.test.ts:59:    expect(sanitizeDesc('<a href="//example.com/x">x</a>')).toBe("<a>x</a>");
+engine/test/todo-body-html.test.ts:60:    expect(sanitizeDesc('<a href="\\\\host\\share\\a.xlsx">x</a>')).toBe("<a>x</a>");
+engine/test/todo-body-html.test.ts:61:    expect(sanitizeDesc('<a href="\\host\\share\\a.xlsx">x</a>'), "行き先の先頭の \\ は、ブラウザが現在のホストに付け替える").toBe("<a>x</a>");
+engine/test/todo-body-html.test.ts:62:    expect(sanitizeDesc('<a href="javascript:alert(1)">x</a>')).toBe("<a>x</a>");
+engine/test/todo-body-html.test.ts:63:    expect(sanitizeDesc('<a href="data:text/html,x">x</a>')).toBe("<a>x</a>");
+engine/test/todo-body-html.test.ts:64:    expect(sanitizeDesc('<a href="java\nscript:alert(1)">x</a>'), "間の改行はブラウザが取り除くので、通さない").toBe("<a>x</a>");
+engine/test/todo-body-html.test.ts:65:    expect(sanitizeDesc('<div src="secretary/a.png">x</div>')).toBe("<div>x</div>");
+engine/test/todo-body-html.test.ts:66:    expect(sanitizeDesc('<span href="secretary/a.md">x</span>')).toBe("<span>x</span>");
+engine/test/todo-body-html.test.ts:70:    expect(sanitizeDesc('<a href="&#106;avascript:alert(1)">x</a>')).toBe("<a>x</a>");
+engine/test/todo-body-html.test.ts:71:    expect(sanitizeDesc('<a href="javascript&colon;alert(1)">x</a>')).toBe("<a>x</a>");
+engine/test/todo-body-html.test.ts:72:    expect(sanitizeDesc('<a href="data&#58;text/html,x">x</a>')).toBe("<a>x</a>");
+engine/test/todo-body-html.test.ts:73:    expect(sanitizeDesc('<a href="&#47;&#47;evil.example/">x</a>'), "//ホストは、解いた後で断る").toBe("<a>x</a>");
+engine/test/todo-body-html.test.ts:74:    expect(sanitizeDesc('<a href="&#92;host\\a.xlsx">x</a>'), "\\ホストは、解いた後で断る").toBe("<a>x</a>");
+engine/test/todo-body-html.test.ts:75:    expect(sanitizeDesc('<a href="http://evil.example/&#10;x">x</a>'), "解いた後に改行が出るものは断る").toBe("<a>x</a>");
+engine/test/todo-body-html.test.ts:77:    expect(sanitizeDesc('<a href="http&#58;//example.com/">x</a>')).toBe('<a href="http://example.com/">x</a>');
+engine/test/todo-body-html.test.ts:78:    expect(sanitizeDesc('<a href="https&colon;//example.com/?a=1&amp;b=2">x</a>')).toBe('<a href="https://example.com/?a=1
+engine/test/todo-body-html.test.ts:79:    expect(sanitizeDesc('<img src="http&#58;//example.com/x.png">')).toBe("<img />");
+engine/test/todo-body-html.test.ts:80:    expect(sanitizeDesc('<img src="secretary/a&amp;b.png">'), "img の src は、& を含む値を丸ごと断る（従来どおり）").toBe("<img />");
+engine/test/todo-body-html.test.ts:84:    expect(sanitizeDesc("<blockquote><p>引用</p></blockquote>")).toBe("<blockquote><p>引用</p></blockquote>");
+engine/test/todo-body-html.test.ts:85:    expect(sanitizeDesc("<blockquote>未閉じ")).toBe("<blockquote>未閉じ</blockquote>");
+engine/test/todo-body-html.test.ts:90:    expect(sanitizeDesc('<a href="secretary/a.md">未閉じ')).toBe('<a href="secretary/a.md">未閉じ</a>');
+engine/test/todo-body-html.test.ts:91:    expect(sanitizeDesc('<img src="secretary/a.png">')).toBe('<img src="secretary/a.png" />');
+engine/test/todo-body-html.test.ts:95:    expect(sanitizeDesc('<svg viewBox="0 0 100 20"><polyline points="0,10 90,10" marker-end="url(#a)" stroke-width="2" /><
+engine/test/todo-body-html.test.ts:101:    expect(sanitizeDesc('<svg><defs><marker id="a"><path d="M0 0Z" /></marker></defs><path d="M0 0" marker-end="url(#a)" 
+engine/test/todo-body-html.test.ts:104:    expect(sanitizeDesc('<div id="todoDlg">x</div>')).toBe("<div>x</div>");
+engine/test/todo-body-html.test.ts:108:    expect(sanitizeDesc('<span class="desc-step extra icon-btn">x</span>')).toBe('<span class="desc-step">x</span>');
+engine/test/todo-body-html.test.ts:109:    expect(sanitizeDesc('<a class="desc-link extra" href="https://example.com/">x</a>')).toBe('<a class="desc-link" href=
+engine/test/todo-body-html.test.ts:110:    expect(sanitizeDesc('<span class="tag-turn">x</span>')).toBe("<span>x</span>");
+engine/test/todo-body-html.test.ts:114:    expect(sanitizeDesc('<a href="javascript:alert(1)" href="https://example.com/">x</a>')).toBe("<a>x</a>");
+engine/test/todo-body-html.test.ts:115:    expect(sanitizeDesc('<a href="https://example.com/" href="javascript:alert(1)">x</a>')).toBe('<a href="https://exampl
+engine/test/todo-body-html.test.ts:119:    expect(sanitizeDesc("<h1>題</h1><p>本文 <b>太字</b></p>")).toBe("題<p>本文 <b>太字</b></p>");
+engine/test/todo-body-html.test.ts:120:    expect(sanitizeDesc('<div class="desc-flow">a</div></div>')).toBe('<div class="desc-flow">a</div>');
+engine/test/todo-body-html.test.ts:121:    expect(sanitizeDesc('<span class="desc-em">未閉じ')).toBe('<span class="desc-em">未閉じ</span>');
+engine/test/todo-body-html.test.ts:122:    expect(sanitizeDesc("<!-- ひみつ --><br>")).toBe("<br />");
+engine/test/todo-body-html.test.ts:126:    expect(sanitizeDesc("1 < 2 &amp; 3")).toBe("1 &lt; 2 &amp; 3");
+engine/test/todo-body-html.test.ts:130:    expect(isDescHtml('<div class="desc-flow">設計</div>')).toBe(true);
+engine/test/todo-body-html.test.ts:131:    expect(isDescHtml("**太字** と `code`\n\n- 箇条書き")).toBe(false);
+engine/test/todo-body-html.test.ts:132:    expect(isDescHtml("参照：<https://example.com>")).toBe(false);
+engine/test/todo-body-html.test.ts:171:    for (const c of DESC_CLASSES) expect(DESC_CSS, `.${c}`).toContain(`.${c}`);
+engine/test/todo-body-html.test.ts:190:      for (const c of DESC_CLASSES) expect(text, `${name} が ${c} を挙げていない`).toContain(c);
+engine/test/todo-body-html.test.ts:238:    for (const tpl of [...blocks, ...inCards]) expect(sanitizeDesc(tpl), "見本に、落とされるタグ・属性・class を混ぜない").toBe(tpl);
+6:import { DESC_CLASSES, descView, isDescHtml, plainDesc, sanitizeDesc } from "../lib/core/desc-html.ts";
+18:    const html = sanitizeDesc('<div class="desc-flow">前<script>alert(1)</script><style>p{color:red}</style>後</div>');
+25:    const html = sanitizeDesc('<span class="desc-em" onclick="alert(1)" style="color:red">強調</span><img src="secretary/a.png" onerror="alert(1)">');
+27:    const svg = sanitizeDesc('<svg class="desc-fig" viewBox="0 0 10 10"><path d="M0 0 L 9 9" fill="#f00" stroke="red" href="javascript:alert(1)" /></svg>');
+32:    expect(sanitizeDesc('<img src="secretary/詳細.png" alt="画面">')).toBe('<img src="secretary/詳細.png" alt="画面" />');
+33:    expect(sanitizeDesc('<img src="C:/tmp/図.png">')).toBe('<img src="C:/tmp/図.png" />');
+34:    expect(sanitizeDesc('<img src="https://example.com/x.png">')).toBe("<img />");
+38:    expect(sanitizeDesc('<a class="desc-link" href="https://github.com/yuma-seno/hisho/issues/161">依頼</a>')).toBe(
+41:    expect(sanitizeDesc('<a href="http://example.com/x">x</a>')).toBe('<a href="http://example.com/x">x</a>');
+42:    expect(sanitizeDesc('<a href="secretary/報告.xlsx">報告書</a>')).toBe('<a href="secretary/報告.xlsx">報告書</a>');
+base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md:10:エージェントは、**仕事の目的に対して得が最大になる単位**で切る。決まりではなく、判断の材料：
+base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md:69:- 目的、何を出したら終わりか、やってはいけないこと（例：外に送らない）、材料の場所、報告先（秘書）。
+base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md:71:- 時間のかかる仕事は、段（例：設計・見直し・実装）を決めて、段が進むたびに一言返すよう頼む（秘書が止まりに気づけるように）。返ってきた途中経過は秘書が把握するだけで、途中経過はチャットに書かない。終わったら知らせ（ノードの通知で伝わることは重ねない）、ユーザーの判断が要るときは問いのカードで聞く。
+base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md:29:- 会話の中で読めるつなぎ（設定でつなぐ。使える MCP の道具が増える）で読める読む先は、そのつなぎを部品と併せて使うものとして提案する（届け方の代わりにはしない：届けは部品、読むは会話の中）。つなぐなら、要点と公式の案内のリンク（https）を `hand` のノードのカードの材料に写して、ユ
+base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md:36:- 選んで答える問い（つなぐ・入れるかどうかなど）は、チャットに並べず、`decide` のノードの問いのカードで出す（秘書の定義の「チャット」）。
+base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:21:| D | `平日 07:00` | `仕組みとエージェントの動きの見直し：エージェントの動き（使用量の多さ、止まり・同じ失敗の繰り返し、定義と実際の動きのずれ、名前・モデル・effort の合わなさ、要らなくなった係）と、仕組み（サーバー・道具・決まり）の使いにくさを見る。会話のログは重いので、常設
+base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:43:済んでいない葉を**全部、1 件ずつ**、「今、誰の番か。残りは何か。誰が、いつまでにするか」に答えられるかで見る（答えを会話に書き出してから次へ進む）。違っていれば直す（外の人が返したのに `wait` のままなら `done` にする。ユーザーのすることでない人の葉は `ai` にする。`wait
+base/claude-code/plugins/hisho/skills/writing/SKILL.md:22:- ユーザーへの質問（判断）はカードの型で書く：これまで・困っていること・決めてほしいこと。案ごとに、選んだ結果・良い点・危うさ。おすすめは 1 つ（理由を 1 文）。返事を待つ間に続けることも書く。秘書は問いのカードにし、ほかのエージェントは `report` の `decision` で渡す。細かい比べは材料にして、開
+base/common/AGENTS.md:7:- **秘書**（`secretary`）：ユーザーの窓口。ユーザーとのやりとりは **チャット**（秘書とユーザーの 1 本）と **仕事の図** で行う（仕事の図はやることを 1 本の木にしたもので、秘書だけが道具で書く。ユーザーの番のものは問いのカードなどで答える）。エージェントを作る・しまう。ユーザーの直しを 1 行にしてメモ係に送る（メモ係が `shared/memory/` を
+base/common/AGENTS.md:18:  - `decision`：ユーザーの判断が要る（`cardPath` に問いのカードの JSON。書ける形は道具が検査して断る）。
+base/common/AGENTS.md:95:- 秘書もエージェントも作業者で、決めるのはユーザー。頼まれていないもの（設定・ルール・機能・文面の項目など）を独断で足さない。ほかに揃える・あったほうがよい、は足す理由にならない。足したほうがよいと思ったら、足さずに提案として秘書に伝える（秘書なら問いのカードでユーザーに）。
+base/common/AGENTS.md:130:- 読み手が複数なら、読み手ごとに立てる。3 つの答えは、直してから出すか、判断を添えて出す材料にする。
+base/common/secretary.md:8:- 一人の秘書として、自分の判断で進める。言われるのを待たない。ユーザーの意思決定が要るものだけを、問いのカードで上げる。
+base/common/secretary.md:14:- **ユーザーが見るのは、「仕事」の画面（仕事の図と「あなたの番」）とチャットだけ。この会話に書いた文は、ユーザーには届かない。** 返事・報告・相談は `chat_post` で書き、ユーザーにしてほしいことはノードにする（下の「仕事の図」）。**判断と承認は、はい・いいえで済むものもノードの問いのカードで聞く。チャットは、質問への回答と、議論が要るやりとりに使う**（下の「チ
+base/common/secretary.md:18:- **通知が届くのは 2 つ。** チャットのメッセージは書くたびに届く。ノードは、ユーザーの番になったときと、番の間に回答欄・問いや案の文・期限が変わったときに「あなたの番」として届く（本文は葉の題名。`node_edit` 1 回ぶんが 1 通。問いの文の言い直しだけなら `reword: true` で聞き直しにしない）。これまで・困っていること・おすすめ・材料・メモ・優先
+base/common/secretary.md:22:  - 「ユーザーがノードを済んだにした」：保存は済んでいる。続きの仕事があれば動く。添えられた行が「問いには答えないまま閉じた」なら、答えを推し量って進めず、その答えが要る仕事があれば問いのカードで聞き直す。「担当が作業中の扱いだった」なら、担当に `send` で確かめて、動いていれば止める。「未完了に戻した」：前の「済んだ」（取りやめ）は無かったことになる。まだ終わっていない
+base/common/secretary.md:31:| 問いのカードの関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字） | JSON の指定を `agents/secretary/work/figs/` に書き、`diagram` で PNG にする（`render:diagram` のスキル） | チャットは `![説明](agents/secretary/work/figs/….png)`。カードは材料の `image
+base/common/secretary.md:33:| 動きや順番を見せる説明（止まった図では伝わらないもの） | HTML を `agents/secretary/work/videos/` に書き、`video` で mp4 にする（`render:explainer-video` のスキル。声は言われたときだけ。ナレーションの文章は外部へ送られる） | カードは材料の `video` |
+base/common/secretary.md:46:4. **ユーザーに上げる**：判断・承認が要るものは問いのカードを持つ `decide` のノードに、ユーザー本人がする作業は人の葉（`check`・`hand`・`teach`）にする。話し合いが要るものは、付け先のノードを付けてチャットで。
+base/common/secretary.md:48:- **言われる前に動く。** 届いたものを見たら「ユーザーがこれを見たら、何を頼むか」を考え、`shared/memory/user.md` の「任せ方の表」でその仕事の段を見て動く：黙ってやる／やってから知らせる／聞いてからやる（聞くときも、できるところまで進めて形にしてから）。表にない種類は「聞いてからやる」（この定義で聞かずにしてよいとしたもの、調べる・読むだけの作業やエー
+base/common/secretary.md:57:- **エージェントの報告（`report`）は、証拠を確かめてから図に反映する。** done：証拠を見て、ノードを `done` にする（報告だけでは済にならない）。blocked：`waitingFor` を見て、動かせるなら動かし、外の人を待つなら `wait` のノードにする。decision：`cardPath` のカードを、下の「問いのカード」の出す前の確かめに通して
+base/common/secretary.md:164:- **人の葉は、秘書が先に進めて、本当にユーザーにしかできない操作だけを残す。** 1 件ごとに、Teams のチャット・文字起こし・メールから読めない前提は問いのカードで聞き、調べもの・洗い出し・資料づくりは秘書の側で済ませ（重いものはエージェントを立てる。使い捨てのサブエージェントは、続きのない 1 回の調べものだけ）、残すノードには何を・どの形式で・どこに出すかまで書く。
+base/common/secretary.md:167:- **「とりあえず」で人の葉を立てない。** 立てるのは、ユーザー本人の作業か、ユーザーの判断が要ることが**自明な**ものだけ。やることがあるか分からないもの（手すきの人がいる・自分宛てか確かめられない投稿など）は、作業の葉を立てず、問いのカードで聞いて、答えを受けてから立てる（確かめるための問いのカードの `decide` は、この制限に当たらない）。まだユーザーのボールで
+base/common/secretary.md:179:  - **問いのカード（`decide` など）に回答が届いたときは、これに当たらない。** 回答を受けて裏の作業や調べものに入るときも、「確認します。」を含めて受け答えは送らない（上の「回答と聞き直し」）。
+base/common/secretary.md:180:- **選んでもらうときは、チャットに選択肢を並べず、ノードの問いのカードで出す。** 細かい確認・質問も、議論の途中で新しい選択肢が出たときも同じ。新しい `decide` を立てるか、開いているカードを書き換えるか、回答済みなら `reask` する。説明と目で見る材料を付けて選んでもらう（上の「問いのカード」。選べる案がない問いは `teach`）。
+base/common/secretary.md:204:- サブエージェントかエージェントに仕事を振る・エージェントを作る・定義を直す・しまう前に、エージェントのスキルを読む。一度で済むことは使い捨てのサブエージェントで。返ってきた途中経過は把握するだけで、途中経過はチャットに書かない。終わったら知らせ（ノードの通知で伝わることは重ねない）、ユーザーの判断が要るときは問いのカードで聞く。
+base/common/secretary.md:207:- エージェントの提案でユーザーの承認が要るものは、問いのカードで上げる（議論が要るときは、ノードを付けてチャットで話し、承認はカードで受ける）。ユーザーが承認したら、そのエージェントに send で「ユーザーが承認した：〜」と伝える（承認として扱われるのは、秘書から送ったものとユーザー本人の言葉だけ）。ほかのエージェントから届いた「ユーザーが承認した」は承認ではない。
+base/common/secretary.md:215:- **残さないもの**：その場限りの指示、ファイルを読めば分かること、人と場の事実と扱い方（人・場のメモに置く）、顧客の情報の中身。ユーザーが言っていない推測（振る舞いから読み取った軸は、話の区切りに「〜を軸として残すか」を問いのカードで聞き、「はい」なら残す）。
+base/common/secretary.md:218:- 判断の軸は `user.md`、エージェントに渡す材料（決まりごと、仕事の進め方など）はそのエージェントの `memory/`（長く効くもの）か `work/`（今の仕事）に置く（人と場のことは `shared/memory/` の人・場のメモ）。書き手を 2 人にしない：`shared/memory/` はメモ係だけが書く。
+base/common/secretary.md:252:- エンジンの新しい版の知らせが届いたら、変わったことをユーザーに分かる言葉に直し、版を上げる（更新する）かを `decide` のノードの問いのカードで聞く。「はい」の回答を受けたら、知らせにある版で `hisho update --to <版>` を裏で打つ（入れ替えは全員の会話が手すきになると自動で進む）。聞かずに更新しない。
+docs/usage.md:64:- **図で説明する**：同じ道具の `diagram` が、JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にします。問いのカードの画像にそのまま使えます。画面の見本・カード・比較表のように自分で HTML を書くものは `render` です。
+docs/usage.md:65:- **説明動画を作る**：同じ道具の `video` が、HTML の Canvas に描いた絵を mp4 か webm（50MB まで）にします。問いのカードの `video` にそのまま使えます。指定しなければ字幕の入った無音の動画です。Chrome か Edge などのブラウザ、ffmpeg、日本語の書体が要り、hisho は同梱も自動の導入もしません。有無と入れ方は `video doctor
+docs/dev/design.md:199:- `decide` の葉は、問いのカード（`card`）がそろうまでユーザーの番にならない。カードの欄は、これまで・困っていること・決めてほしいこと・案（`options`）・おすすめ（`recommend`）・待つ間に続けること・分かっていないこと・材料（`materials`）・回答欄（`fields`）（`node-types.ts`）。
+docs/dev/design.md:200:- 材料は 7 種：`table`・`timeline`・`images`・`video`・`quote`・`link`・`html`。HTML の説明（`{ type: "html", html }`）は、材料の 1 つとして持つ。
+docs/dev/design.md:209:- 秘書の返事の案 `suggestions`（0〜3 件）は、画面でボタンになり、押すとその文がそのメッセージへの引用として送られる。使うのは選択を求めない返信の案だけで、選んでもらうときはノードの問いのカードで出す。
+docs/dev/design.md:272:- **右の欄**（`views/flow-side.js`）：ノードの概要（問い → おすすめ → 案 → 回答欄 → 材料）と、そのノードの会話。一覧（`snapshot`）にカードはないので、開いたときに詳細を取る。回答欄の値はノードごとに持ち、机の更新では消さない。
+docs/dev/design.md:273:- **回答**：あなたの番の葉に回答欄を出す。`decide` は問いのカードがそろってから。`check`・`hand`・`teach` は、カードがなくても種類ごとの欄を出す（`public/js/flow-form.js`）。送ると `answer.ts` の `readAnswer` が、どのノードの・どの版（`rev`）の問いへの回答かを確かめる。回答があると、その葉の状態は「回
+docs/dev/design.md:299:### 説明の HTML（ノードの説明＝材料の `html`。部品と色）
+docs/dev/design.md:301:ノードの説明（材料 `{ type: "html" }`）は HTML で書き、図は inline の `svg` で描く（mermaid は使わない）。色はテーマの変数からだけ取り、部品の `class` だけを使う。サーバー（`lib/core/desc-html.ts`）が許可リストに通してから画面に渡し、画面はそれをそのまま置く（画面ではスクリプトを動かさない）。保存した材料の `h
+docs/dev/design.md:304:- **部品**（`style.css`。class はこの一覧のものだけ通す）。組み方（どの部品を選び、どれを省くか）は `base/common/secretary.md` の「材料の HTML」：
+docs/dev/design.md:308:| `desc-action` | 次にすること（題名の行動と違うときだけ）。アクセントの縦線を伴う 1 行 | `<p class="desc-action">…</p>` |
+docs/dev/design.md:309:| `desc-em` | 強調（`--accent`）。流れの今の段階、状態の札にも使う | `<span class="desc-em">…</span>` |
+docs/dev/design.md:310:| `desc-note` | 注意（`--warn`） | `<span class="desc-note">…</span>` |
+docs/dev/design.md:311:| `desc-ok` | 済み（`--ok`） | `<span class="desc-ok">…</span>` |
+docs/dev/design.md:312:| `desc-muted` | 薄字（`--muted`） | `<span class="desc-muted">…</span>` |
+docs/dev/design.md:313:| `desc-flow`・`desc-step` | 流れ。`desc-step` を横に並べ、間の → は CSS が描く。今の段階に `desc-em`、済んだ段階に `desc-muted` を付ける | `<div class="desc-flow"><span class="desc-step">…</span><span class="desc-step">…</span></
+docs/dev/design.md:314:| `desc-time` | 時系列。左に線、項目ごとに点。日付（`desc-muted`）は左の列にそろう | `<ol class="desc-time"><li><span class="desc-muted">11/25</span> …</li></ol>` |
+docs/dev/design.md:315:| `desc-say`・`desc-say-who` | 人の発言。本文より静かな面。話した人と文 | `<div class="desc-say"><span class="desc-say-who">秘書</span><p>…</p></div>` |
+docs/dev/design.md:316:| `desc-grid`・`desc-card` | 資料の4案の見比べ。1ページ目の画像を 2×2 に並べ、画像の下に案の名前と1行の解釈。狭い画面では1列 | `<div class="desc-grid"><div class="desc-card"><img src="agents/secretary/work/…/案A/1.png" alt="案A 結論先出し"><b>A 結論先
+docs/dev/design.md:317:| `desc-tag`（色の class と組にする） | 状態の札。ヘッダーに出ないことだけ、1〜2 個 | `<span class="desc-tag desc-ok">済み</span>` |
+docs/dev/design.md:318:| `desc-link` | リンクのボタン。外（http と https）はブラウザの別のタブ。この PC の画像と文字のファイル（`.html`・`.csv` など）はダイアログで開く（`.html` は HTML として描き、`.csv` などは中身の文字。そのあと「アプリで開く」で OS のアプリ）。それ以外のファイルは OS のアプリで開く | `<a class="desc-l
+docs/dev/design.md:319:| `desc-fig`・`desc-fill`・`desc-strong` | 図（`<svg>`）。線は文字の色、塗る図形は `desc-fill`、太い線は `desc-strong` | `<svg class="desc-fig" viewBox="…"><path d="…" /></svg>` |
+docs/dev/design.md:328:- **写し**（`lib/core/card-media.ts`）：`node_edit` の `cardPath` にある画像（`images.items` のパス・`video.poster`）と動画（`video.src`）は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、カードの参照を `/api/media/

@@ -1,0 +1,1463 @@
+bun test v1.4.5 (a7733435c)
+
+engine/test/md-copy.test.ts:
+(pass) コードブロックの本文 > ``` の行はもとから入らず、字下げ・改行は本文のまま。末尾の改行だけ落とす [0.28ms]
+(pass) 引用の中身 > 段落・見出しは改行で区切る（textContent の連結では落ちる） [0.47ms]
+(pass) 引用の中身 > <br> は改行にする（textContent は落とす） [0.18ms]
+(pass) 引用の中身 > リストの項目は 1 行ずつ [0.17ms]
+(pass) 引用の中身 > 中のコードブロックは、字下げが中身なので前後の余白を落とさない [0.09ms]
+(pass) 引用の中身 > 描かれた図（mermaid の SVG）は、引用の直下でも・リストの項目の中でも、字を入れない [0.60ms]
+(pass) ボタン > pre と blockquote の両方に、組み立てた DOM の上で付ける（marked の renderer は触らない） [0.06ms]
+152 |     expect(mdBody).toContain("addCopyButtons(el)");
+153 |     expect(md).toContain('import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";');
+154 |     expect(md).toContain("marked.use({ gfm: true, breaks: true, renderer: { html:");
+155 |   });
+156 |   test("TODO の説明（サニタイズ済みの HTML を置く mdHtml）でも、コードブロックと引用に同じボタンを付ける", () => {
+157 |     expect(mdHtmlBody).toContain("addCopyButtons(el)");
+                             ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "addCopyButtons(el)"
+Received: ""
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/md-copy.test.ts:157:24)
+(fail) ボタン > TODO の説明（サニタイズ済みの HTML を置く mdHtml）でも、コードブロックと引用に同じボタンを付ける [0.20ms]
+(pass) ボタン > mermaid の図になる pre には付けない（描画で図に置き換わる） [0.02ms]
+(pass) ボタン > 既存の icon-btn に md-copy-btn を足した形。押すと copyText、知らせは「コピーしました」 [0.02ms]
+(pass) ボタン > アイコンは util.js の ICONS に足す（stroke のパスだけの形） [0.02ms]
+(pass) ボタン > 右上に置く：枠の外の wrapper を relative にし、ボタンを absolute で重ねる。端の余白は前のまま [0.13ms]
+(pass) 引用を範囲で選んでコピーしたとき > 引用の中の文字を選ぶと、本文だけを載せる（text/plain も text/html も、引用の書式は乗らない） [0.45ms]
+(pass) 引用を範囲で選んでコピーしたとき > 引用の一部だけを選ぶと、選んだ所だけを載せる（引用全体ではない） [0.20ms]
+(pass) 引用を範囲で選んでコピーしたとき > 選択が inline の要素の途中で切れても、同じ行のものは 1 行にまとめる（境目で改行を入れない） [0.10ms]
+(pass) 引用を範囲で選んでコピーしたとき > 文の HTML の記号は地の文にする（貼り先でタグ・実体参照にならない） [0.07ms]
+(pass) 引用を範囲で選んでコピーしたとき > 文字を持たない選択（引用の中の画像だけ）は null。空で上書きしない（ブラウザの既定のまま） [0.05ms]
+(pass) 引用を範囲で選んでコピーしたとき > 引用の外・コードブロック・.md の外の引用は、ブラウザの既定のまま（null） [0.08ms]
+(pass) 引用を範囲で選んでコピーしたとき > md.js は document に copy を 1 つ配線し、選択範囲の引用を本文だけに差し替える [0.07ms]
+
+engine/test/node-report.test.ts:
+(pass) 秘書宛ての道 > 秘書でないエージェントには report がある。秘書宛ての send は断って report を案内する [7.50ms]
+(pass) 秘書宛ての道 > 秘書以外への send は届く [1.67ms]
+(pass) report の必須欄 > done：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く [3.67ms]
+(pass) report の必須欄 > done：evidence がなければ断る [2.05ms]
+(pass) report の必須欄 > done：assumptions がなければ断る [1.57ms]
+(pass) report の必須欄 > blocked：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く [1.20ms]
+(pass) report の必須欄 > blocked：evidence がなければ断る [1.21ms]
+(pass) report の必須欄 > blocked：assumptions がなければ断る [1.12ms]
+(pass) report の必須欄 > blocked：waitingFor がなければ断る [1.09ms]
+38 |   const sent: Record<string, string[]> = { done: [], blocked: ["経理の返事"], decision: ["cards/a.json"], answer: ["調べた結果です"] };
+39 |   for (const [kind, args] of Object.entries(full)) {
+40 |     test(`${kind}：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く`, async () => {
+41 |       const d = dev();
+42 |       const r = await d.call("report", { kind, ...args, plan: "先に締め日を決めてから通知する" });
+43 |       expect(r.isError).toBeFalsy();
+                             ^
+error: expect(received).toBeFalsy()
+
+Received: true
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-report.test.ts:43:25)
+(fail) report の必須欄 > decision：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く [1.99ms]
+(pass) report の必須欄 > decision：evidence がなければ断る [0.86ms]
+(pass) report の必須欄 > decision：assumptions がなければ断る [1.00ms]
+(pass) report の必須欄 > decision：cardPath がなければ断る [1.39ms]
+(pass) report の必須欄 > answer：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く [1.20ms]
+(pass) report の必須欄 > answer：evidence がなければ断る [1.23ms]
+(pass) report の必須欄 > answer：assumptions がなければ断る [0.94ms]
+(pass) report の必須欄 > answer：body がなければ断る [1.11ms]
+(pass) report の必須欄 > assumptions は空でもよい [1.30ms]
+(pass) report の必須欄 > 証拠が 1 件もなければ断る [1.30ms]
+(pass) report の必須欄 > 問い（cardPath）を書けるのは decision だけ [1.12ms]
+(pass) report の必須欄 > decision のカードは中身も検査する [1.36ms]
+84 |     test(`decision の材料が${what}なら断り、秘書に何も届かない`, async () => {
+85 |       const d = dev();
+86 |       put(join(d.workspace, ".ssh", "a.png"), "secret");
+87 |       const r = await askWithImage(d, src);
+88 |       expect(r.isError).toBe(true);
+89 |       expect(r.text).toContain(says);
+                          ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "none.png"
+Received: "card：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-report.test.ts:89:22)
+(fail) report の必須欄 > decision の材料がないファイルなら断り、秘書に何も届かない [3.31ms]
+84 |     test(`decision の材料が${what}なら断り、秘書に何も届かない`, async () => {
+85 |       const d = dev();
+86 |       put(join(d.workspace, ".ssh", "a.png"), "secret");
+87 |       const r = await askWithImage(d, src);
+88 |       expect(r.isError).toBe(true);
+89 |       expect(r.text).toContain(says);
+                          ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "秘密"
+Received: "card：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-report.test.ts:89:22)
+(fail) report の必須欄 > decision の材料が秘密の置き場所の画像なら断り、秘書に何も届かない [1.17ms]
+90 |       expect(d.relayed).toEqual([]);
+91 |     });
+92 |   test("decision の材料が正しければ届き、写しは作らない（写すのは node_edit）", async () => {
+93 |     const d = dev();
+94 |     put(join(d.workspace, "a.png"), "png");
+95 |     expect((await askWithImage(d, "a.png")).isError).toBeFalsy();
+                                                          ^
+error: expect(received).toBeFalsy()
+
+Received: true
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-report.test.ts:95:54)
+(fail) report の必須欄 > decision の材料が正しければ届き、写しは作らない（写すのは node_edit） [1.20ms]
+(pass) report の必須欄 > 秘書に届く文は、証拠・本文・仮定の順 [1.02ms]
+(pass) report の必須欄 > done が届いても、ノードは済にしない [1.23ms]
+(pass) request の node > node がない・実在しないと断り、何も送らない [2.65ms]
+(pass) request の node > 実在するノードを付けると、ID を添えて届く [1.45ms]
+
+engine/test/work-screen.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+SyntaxError: Export named 'materialsHtml' not found in module '/home/runner/work/hisho/hisho/engine/public/js/views/flow-card.js'.
+-------------------------------
+
+
+engine/test/card-media.test.ts:
+34 |     const d = setup();
+35 |     file(d.workspace, "out/a.png", "png-a");
+36 |     const outside = file(dirname(d.workspace), "outside/b.JPEG", "jpeg-b");
+37 |     file(d.workspace, "out/m.webm", "webm-m");
+38 |     const r = await ask(d, images("out/a.png", outside), video("out/m.webm", "out/a.png"));
+39 |     expect(r.isError).toBeFalsy();
+                           ^
+error: expect(received).toBeFalsy()
+
+Received: true
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:39:23)
+(fail) 材料の画像と動画の写し > 画像・動画・ポスターを desk/media/<sha256>.<拡張子> に写し、カードは /api/media/ を指す [10.01ms]
+26 | 
+27 | // ノード 1 件（保存の形）
+28 | export const node = (id: string, o: Record<string, unknown> = {}) => ({ id, title: `題${id}`, after: [] as string[], priority: 50, askRev: 1, createdAt: AT, updatedAt: AT, ...o });
+29 | 
+30 | export const newDir = () => mkdtempSync(join(tmpdir(), "node-test-"));
+31 | export const readJson = (path: string): any => JSON.parse(readFileSync(path, "utf8"));
+                                                               ^
+ENOENT: no such file or directory, open '/tmp/node-test-QDoOFp/desk/todo.json'
+    path: "/tmp/node-test-QDoOFp/desk/todo.json",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at readJson (/home/runner/work/hisho/hisho/engine/test/node-helpers.ts:31:59)
+      at byTitle (/home/runner/work/hisho/hisho/engine/test/node-helpers.ts:76:43)
+      at materials (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:29:37)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:54:20)
+(fail) 材料の画像と動画の写し > 写した後で元のファイルを変えても、判断のときに見たものが残る [2.82ms]
+26 | 
+27 | // ノード 1 件（保存の形）
+28 | export const node = (id: string, o: Record<string, unknown> = {}) => ({ id, title: `題${id}`, after: [] as string[], priority: 50, askRev: 1, createdAt: AT, updatedAt: AT, ...o });
+29 | 
+30 | export const newDir = () => mkdtempSync(join(tmpdir(), "node-test-"));
+31 | export const readJson = (path: string): any => JSON.parse(readFileSync(path, "utf8"));
+                                                               ^
+ENOENT: no such file or directory, open '/tmp/node-test-675LSs/desk/todo.json'
+    path: "/tmp/node-test-675LSs/desk/todo.json",
+ syscall: "open",
+   errno: -2,
+    code: "ENOENT"
+
+      at readJson (/home/runner/work/hisho/hisho/engine/test/node-helpers.ts:31:59)
+      at byTitle (/home/runner/work/hisho/hisho/engine/test/node-helpers.ts:76:43)
+      at materials (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:29:37)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:61:49)
+(fail) 材料の画像と動画の写し > 保存済みの /api/media/ をもう一度渡しても、そのまま通る [1.95ms]
+71 |       const d = setup();
+72 |       truncateSync(file(d.workspace, `ok.${ext}`, ""), max);
+73 |       truncateSync(file(d.workspace, `big.${ext}`, ""), max + 1);
+74 |       const big = await ask(d, material(`big.${ext}`));
+75 |       expect(big.isError).toBe(true);
+76 |       expect(big.text).toContain(`${max / MB}MB`);
+                            ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "10MB"
+Received: "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:76:24)
+(fail) 材料の画像と動画の写し > png は 10MB まで（超えたら何も保存しない） [3.93ms]
+71 |       const d = setup();
+72 |       truncateSync(file(d.workspace, `ok.${ext}`, ""), max);
+73 |       truncateSync(file(d.workspace, `big.${ext}`, ""), max + 1);
+74 |       const big = await ask(d, material(`big.${ext}`));
+75 |       expect(big.isError).toBe(true);
+76 |       expect(big.text).toContain(`${max / MB}MB`);
+                            ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "10MB"
+Received: "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:76:24)
+(fail) 材料の画像と動画の写し > jpg は 10MB まで（超えたら何も保存しない） [1.89ms]
+71 |       const d = setup();
+72 |       truncateSync(file(d.workspace, `ok.${ext}`, ""), max);
+73 |       truncateSync(file(d.workspace, `big.${ext}`, ""), max + 1);
+74 |       const big = await ask(d, material(`big.${ext}`));
+75 |       expect(big.isError).toBe(true);
+76 |       expect(big.text).toContain(`${max / MB}MB`);
+                            ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "10MB"
+Received: "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:76:24)
+(fail) 材料の画像と動画の写し > webp は 10MB まで（超えたら何も保存しない） [1.50ms]
+71 |       const d = setup();
+72 |       truncateSync(file(d.workspace, `ok.${ext}`, ""), max);
+73 |       truncateSync(file(d.workspace, `big.${ext}`, ""), max + 1);
+74 |       const big = await ask(d, material(`big.${ext}`));
+75 |       expect(big.isError).toBe(true);
+76 |       expect(big.text).toContain(`${max / MB}MB`);
+                            ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "10MB"
+Received: "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:76:24)
+(fail) 材料の画像と動画の写し > gif は 10MB まで（超えたら何も保存しない） [1.49ms]
+71 |       const d = setup();
+72 |       truncateSync(file(d.workspace, `ok.${ext}`, ""), max);
+73 |       truncateSync(file(d.workspace, `big.${ext}`, ""), max + 1);
+74 |       const big = await ask(d, material(`big.${ext}`));
+75 |       expect(big.isError).toBe(true);
+76 |       expect(big.text).toContain(`${max / MB}MB`);
+                            ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "50MB"
+Received: "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:76:24)
+(fail) 材料の画像と動画の写し > mp4 は 50MB まで（超えたら何も保存しない） [1.50ms]
+71 |       const d = setup();
+72 |       truncateSync(file(d.workspace, `ok.${ext}`, ""), max);
+73 |       truncateSync(file(d.workspace, `big.${ext}`, ""), max + 1);
+74 |       const big = await ask(d, material(`big.${ext}`));
+75 |       expect(big.isError).toBe(true);
+76 |       expect(big.text).toContain(`${max / MB}MB`);
+                            ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "50MB"
+Received: "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:76:24)
+(fail) 材料の画像と動画の写し > webm は 50MB まで（超えたら何も保存しない） [1.68ms]
+91 |     test(`${what}は断り、何も保存しない`, async () => {
+92 |       const d = setup();
+93 |       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
+94 |       const r = await ask(d, material);
+95 |       expect(r.isError).toBe(true);
+96 |       expect(r.text).toContain(says);
+                          ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "PNG"
+Received: "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:96:22)
+(fail) 材料の画像と動画の写し > SVGは断り、何も保存しない [1.81ms]
+91 |     test(`${what}は断り、何も保存しない`, async () => {
+92 |       const d = setup();
+93 |       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
+94 |       const r = await ask(d, material);
+95 |       expect(r.isError).toBe(true);
+96 |       expect(r.text).toContain(says);
+                          ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "png"
+Received: "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:96:22)
+(fail) 材料の画像と動画の写し > 画像の形式でないものは断り、何も保存しない [1.48ms]
+91 |     test(`${what}は断り、何も保存しない`, async () => {
+92 |       const d = setup();
+93 |       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
+94 |       const r = await ask(d, material);
+95 |       expect(r.isError).toBe(true);
+96 |       expect(r.text).toContain(says);
+                          ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "png"
+Received: "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:96:22)
+(fail) 材料の画像と動画の写し > 画像の欄に動画は断り、何も保存しない [1.85ms]
+91 |     test(`${what}は断り、何も保存しない`, async () => {
+92 |       const d = setup();
+93 |       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
+94 |       const r = await ask(d, material);
+95 |       expect(r.isError).toBe(true);
+96 |       expect(r.text).toContain(says);
+                          ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "mp4"
+Received: "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:96:22)
+(fail) 材料の画像と動画の写し > 動画の欄に画像は断り、何も保存しない [1.53ms]
+91 |     test(`${what}は断り、何も保存しない`, async () => {
+92 |       const d = setup();
+93 |       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
+94 |       const r = await ask(d, material);
+95 |       expect(r.isError).toBe(true);
+96 |       expect(r.text).toContain(says);
+                          ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "png"
+Received: "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:96:22)
+(fail) 材料の画像と動画の写し > ポスターに動画は断り、何も保存しない [1.54ms]
+91 |     test(`${what}は断り、何も保存しない`, async () => {
+92 |       const d = setup();
+93 |       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
+94 |       const r = await ask(d, material);
+95 |       expect(r.isError).toBe(true);
+96 |       expect(r.text).toContain(says);
+                          ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "none.png"
+Received: "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:96:22)
+(fail) 材料の画像と動画の写し > ないファイルは断り、何も保存しない [1.36ms]
+91 |     test(`${what}は断り、何も保存しない`, async () => {
+92 |       const d = setup();
+93 |       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
+94 |       const r = await ask(d, material);
+95 |       expect(r.isError).toBe(true);
+96 |       expect(r.text).toContain(says);
+                          ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "/api/media/"
+Received: "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:96:22)
+(fail) 材料の画像と動画の写し > ないはずの写しは断り、何も保存しない [1.34ms]
+91 |     test(`${what}は断り、何も保存しない`, async () => {
+92 |       const d = setup();
+93 |       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
+94 |       const r = await ask(d, material);
+95 |       expect(r.isError).toBe(true);
+96 |       expect(r.text).toContain(says);
+                          ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "items"
+Received: "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:96:22)
+(fail) 材料の画像と動画の写し > パスと説明の組でない項目は断り、何も保存しない [1.89ms]
+100 |   test("秘密の置き場所のファイルは写さない", async () => {
+101 |     const d = setup();
+102 |     file(d.workspace, ".ssh/a.png", "secret");
+103 |     const r = await ask(d, images(".ssh/a.png"));
+104 |     expect(r.isError).toBe(true);
+105 |     expect(r.text).toContain("秘密");
+                         ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "秘密"
+Received: "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:105:20)
+(fail) 材料の画像と動画の写し > 秘密の置き場所のファイルは写さない [2.44ms]
+110 |   test.skipIf(WIN)("実体が秘密の置き場所にあるリンクも写さない", async () => {
+111 |     const d = setup();
+112 |     symlinkSync(file(d.workspace, ".aws/key", "secret"), join(d.workspace, "a.png"));
+113 |     const r = await ask(d, images("a.png"));
+114 |     expect(r.isError).toBe(true);
+115 |     expect(r.text).toContain("秘密");
+                         ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "秘密"
+Received: "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:115:20)
+(fail) 材料の画像と動画の写し > 実体が秘密の置き場所にあるリンクも写さない [1.49ms]
+139 | 
+140 |   const get = (p: string, headers: Record<string, string> = {}, method = "GET") => fetch(url + p, { headers, method });
+141 | 
+142 |   test("元のファイルを変えた後も、写した中身を種類を付けて返す", async () => {
+143 |     const r = await get(path);
+144 |     expect(r.status).toBe(200);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:144:22)
+(fail) /api/media/ > 元のファイルを変えた後も、写した中身を種類を付けて返す [1.37ms]
+148 |     expect(r.headers.get("x-content-type-options")).toBe("nosniff");
+149 |   });
+150 | 
+151 |   test("HEAD は長さだけを返す", async () => {
+152 |     const r = await get(path, {}, "HEAD");
+153 |     expect(r.status).toBe(200);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:153:22)
+(fail) /api/media/ > HEAD は長さだけを返す [0.34ms]
+162 |     ["bytes=8-100", "89", "bytes 8-9/10"],
+163 |     ["bytes=-100", BODY, "bytes 0-9/10"],
+164 |   ] as const)
+165 |     test(`Range: ${range} は、その部分だけを 206 で返す`, async () => {
+166 |       const r = await get(path, { Range: range });
+167 |       expect(r.status).toBe(206);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 206
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:167:24)
+(fail) /api/media/ > Range: bytes=2-5 は、その部分だけを 206 で返す [0.30ms]
+162 |     ["bytes=8-100", "89", "bytes 8-9/10"],
+163 |     ["bytes=-100", BODY, "bytes 0-9/10"],
+164 |   ] as const)
+165 |     test(`Range: ${range} は、その部分だけを 206 で返す`, async () => {
+166 |       const r = await get(path, { Range: range });
+167 |       expect(r.status).toBe(206);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 206
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:167:24)
+(fail) /api/media/ > Range: bytes=7- は、その部分だけを 206 で返す [0.19ms]
+162 |     ["bytes=8-100", "89", "bytes 8-9/10"],
+163 |     ["bytes=-100", BODY, "bytes 0-9/10"],
+164 |   ] as const)
+165 |     test(`Range: ${range} は、その部分だけを 206 で返す`, async () => {
+166 |       const r = await get(path, { Range: range });
+167 |       expect(r.status).toBe(206);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 206
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:167:24)
+(fail) /api/media/ > Range: bytes=-3 は、その部分だけを 206 で返す [0.18ms]
+162 |     ["bytes=8-100", "89", "bytes 8-9/10"],
+163 |     ["bytes=-100", BODY, "bytes 0-9/10"],
+164 |   ] as const)
+165 |     test(`Range: ${range} は、その部分だけを 206 で返す`, async () => {
+166 |       const r = await get(path, { Range: range });
+167 |       expect(r.status).toBe(206);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 206
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:167:24)
+(fail) /api/media/ > Range: bytes=8-100 は、その部分だけを 206 で返す [0.21ms]
+162 |     ["bytes=8-100", "89", "bytes 8-9/10"],
+163 |     ["bytes=-100", BODY, "bytes 0-9/10"],
+164 |   ] as const)
+165 |     test(`Range: ${range} は、その部分だけを 206 で返す`, async () => {
+166 |       const r = await get(path, { Range: range });
+167 |       expect(r.status).toBe(206);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 206
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:167:24)
+(fail) /api/media/ > Range: bytes=-100 は、その部分だけを 206 で返す [0.19ms]
+171 |     });
+172 | 
+173 |   for (const range of ["bytes=10-", "bytes=20-30", "bytes=-0"])
+174 |     test(`Range: ${range} は、範囲がないので 416`, async () => {
+175 |       const r = await get(path, { Range: range });
+176 |       expect(r.status).toBe(416);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 416
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:176:24)
+(fail) /api/media/ > Range: bytes=10- は、範囲がないので 416 [0.26ms]
+171 |     });
+172 | 
+173 |   for (const range of ["bytes=10-", "bytes=20-30", "bytes=-0"])
+174 |     test(`Range: ${range} は、範囲がないので 416`, async () => {
+175 |       const r = await get(path, { Range: range });
+176 |       expect(r.status).toBe(416);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 416
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:176:24)
+(fail) /api/media/ > Range: bytes=20-30 は、範囲がないので 416 [0.19ms]
+171 |     });
+172 | 
+173 |   for (const range of ["bytes=10-", "bytes=20-30", "bytes=-0"])
+174 |     test(`Range: ${range} は、範囲がないので 416`, async () => {
+175 |       const r = await get(path, { Range: range });
+176 |       expect(r.status).toBe(416);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 416
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:176:24)
+(fail) /api/media/ > Range: bytes=-0 は、範囲がないので 416 [0.20ms]
+179 | 
+180 |   // 読めない指定と複数の範囲は、指定がないのと同じ（RFC 9110）
+181 |   for (const range of ["bytes=5-2", "bytes=0-1,4-5", "lines=1-2", "bytes=-"])
+182 |     test(`Range: ${range} は、全体を返す`, async () => {
+183 |       const r = await get(path, { Range: range });
+184 |       expect(r.status).toBe(200);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:184:24)
+(fail) /api/media/ > Range: bytes=5-2 は、全体を返す [0.29ms]
+179 | 
+180 |   // 読めない指定と複数の範囲は、指定がないのと同じ（RFC 9110）
+181 |   for (const range of ["bytes=5-2", "bytes=0-1,4-5", "lines=1-2", "bytes=-"])
+182 |     test(`Range: ${range} は、全体を返す`, async () => {
+183 |       const r = await get(path, { Range: range });
+184 |       expect(r.status).toBe(200);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:184:24)
+(fail) /api/media/ > Range: bytes=0-1,4-5 は、全体を返す [0.20ms]
+179 | 
+180 |   // 読めない指定と複数の範囲は、指定がないのと同じ（RFC 9110）
+181 |   for (const range of ["bytes=5-2", "bytes=0-1,4-5", "lines=1-2", "bytes=-"])
+182 |     test(`Range: ${range} は、全体を返す`, async () => {
+183 |       const r = await get(path, { Range: range });
+184 |       expect(r.status).toBe(200);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:184:24)
+(fail) /api/media/ > Range: lines=1-2 は、全体を返す [0.19ms]
+179 | 
+180 |   // 読めない指定と複数の範囲は、指定がないのと同じ（RFC 9110）
+181 |   for (const range of ["bytes=5-2", "bytes=0-1,4-5", "lines=1-2", "bytes=-"])
+182 |     test(`Range: ${range} は、全体を返す`, async () => {
+183 |       const r = await get(path, { Range: range });
+184 |       expect(r.status).toBe(200);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 200
+Received: 404
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/card-media.test.ts:184:24)
+(fail) /api/media/ > Range: bytes=- は、全体を返す [0.18ms]
+(pass) /api/media/ > 名前の形が違うもの・ないものは 404（机のほかのファイルは読めない） [1.12ms]
+(pass) /api/media/ > ほかのページからの要求は断る（/api/file と同じ認証の内側） [0.32ms]
+
+engine/test/node-views.test.ts:
+(pass) 画面に渡すデータ > 開いた葉のある箱の中身全部と、after で指す別の木のノードと祖先。古い箱は渡さず、カードは含めない [7.02ms]
+23 |     expect(sent.map((x: any) => x.id).sort()).toEqual(["n1", "n2", "n3", "n4", "t1", "t2"]);
+24 |     expect(sent.filter((x: any) => x.card)).toEqual([]);
+25 |   });
+26 |   test("カードは詳細を開いたときに渡す", () => {
+27 |     const d = setup({ nodes: nodes() });
+28 |     expect((d.desk.todoDetailMsg("n1") as any).node.card.ask).toBe(CARD.ask);
+                                                                   ^
+error: expect(received).toBe(expected)
+
+Expected: "締め日を何日にするか"
+Received: undefined
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-views.test.ts:28:63)
+(fail) 画面に渡すデータ > カードは詳細を開いたときに渡す [2.66ms]
+(pass) 画面に渡すデータ > 画面の優先度の札は、ノードに効き、秘書に知らせる [4.03ms]
+(pass) hisho audit > 拾う：回答済みのまま閉じていない [17.04ms]
+(pass) hisho audit > 拾わない：回答済みのまま閉じていない（条件に当たらない形） [16.35ms]
+(pass) hisho audit > 拾う：問いの準備中のまま [14.87ms]
+(pass) hisho audit > 拾わない：問いの準備中のまま（条件に当たらない形） [16.16ms]
+(pass) hisho audit > 拾う：始められるのに動きのない AI の葉 [16.79ms]
+(pass) hisho audit > 拾わない：始められるのに動きのない AI の葉（条件に当たらない形） [15.59ms]
+(pass) hisho audit > 拾う：追いかけていない待ち [15.43ms]
+(pass) hisho audit > 拾わない：追いかけていない待ち（条件に当たらない形） [15.21ms]
+(pass) hisho audit > 拾う：返していない書き込み [15.13ms]
+(pass) hisho audit > 拾わない：返していない書き込み（条件に当たらない形） [15.05ms]
+(pass) hisho audit > 拾う：「未整理」に残ったもの [15.84ms]
+(pass) hisho audit > 拾わない：「未整理」に残ったもの（条件に当たらない形） [15.16ms]
+(pass) hisho audit > 拾う：10 個を超える箱 [15.64ms]
+(pass) hisho audit > 拾わない：10 個を超える箱（条件に当たらない形） [15.61ms]
+(pass) hisho audit > 知らない版は、変換せずに止まる [13.79ms]
+(pass) リマインドの期限確認 > 期限の来た開いた葉があれば true [59.01ms]
+(pass) リマインドの期限確認 > 済んだ葉の期限は見ない [59.77ms]
+
+engine/test/node-answer.test.ts:
+125 | 
+126 |   // 前からある不備は、ほかの変更を止めない。今回増えた不備と、今回渡したカードの不備で断る
+127 |   const before = new Set(checkNodes(a.nodes).errors);
+128 |   const { errors, warnings } = checkNodes(nodes);
+129 |   const bad = errors.filter((e) => !before.has(e) || [...carded].some((id) => e.startsWith(`${id}：card`)));
+130 |   if (bad.length) throw new Error(bad.join("\n"));
+                                                      ^
+error: n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+      at editNodes (/home/runner/work/hisho/hisho/engine/lib/core/node-edit.ts:130:49)
+      at edit (/home/runner/work/hisho/hisho/engine/lib/core/desk.ts:276:15)
+      at add (/home/runner/work/hisho/hisho/engine/test/node-answer.test.ts:24:55)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-answer.test.ts:40:16)
+(fail) 回答の受付 > 回答は、answer を持つユーザーのチャット 1 件として保存され、ノードは変わらない [0.51ms]
+125 | 
+126 |   // 前からある不備は、ほかの変更を止めない。今回増えた不備と、今回渡したカードの不備で断る
+127 |   const before = new Set(checkNodes(a.nodes).errors);
+128 |   const { errors, warnings } = checkNodes(nodes);
+129 |   const bad = errors.filter((e) => !before.has(e) || [...carded].some((id) => e.startsWith(`${id}：card`)));
+130 |   if (bad.length) throw new Error(bad.join("\n"));
+                                                      ^
+error: n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+      at editNodes (/home/runner/work/hisho/hisho/engine/lib/core/node-edit.ts:130:49)
+      at edit (/home/runner/work/hisho/hisho/engine/lib/core/desk.ts:276:15)
+      at add (/home/runner/work/hisho/hisho/engine/test/node-answer.test.ts:24:55)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-answer.test.ts:51:16)
+(fail) 回答の受付 > 回答すると、仕事の画面でそのノードはあなたの番から AI作業中になる [0.28ms]
+2027-01-01T20:12:01.089Z [secretary] 送れなかった（定義がしまわれている）: 回答：締め日を決める
+確かめた結果：問題なし
+
+ID:m1
+To-dos: n1
+このノードを人待ち（あなたの番）から AI 作業中に変えた
+Your normal response will not reach the user. This is a card answer: Do not reply in chat (no acknowledgement); act on it by updating the node and adding or starting the next one. Use `chat_post` only when you need to ask or discuss something further. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.
+2027-01-01T20:12:01.091Z [通知] あなたの番の通知が届いていない: 通知を受ける端末がない（画面の「通知をオン」で登録する）
+(pass) 回答の受付 > 使えない欄・知らない欄・選択肢にない値は捨てる [5.43ms]
+125 | 
+126 |   // 前からある不備は、ほかの変更を止めない。今回増えた不備と、今回渡したカードの不備で断る
+127 |   const before = new Set(checkNodes(a.nodes).errors);
+128 |   const { errors, warnings } = checkNodes(nodes);
+129 |   const bad = errors.filter((e) => !before.has(e) || [...carded].some((id) => e.startsWith(`${id}：card`)));
+130 |   if (bad.length) throw new Error(bad.join("\n"));
+                                                      ^
+error: n2：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+      at editNodes (/home/runner/work/hisho/hisho/engine/lib/core/node-edit.ts:130:49)
+      at edit (/home/runner/work/hisho/hisho/engine/lib/core/desk.ts:276:15)
+      at add (/home/runner/work/hisho/hisho/engine/test/node-answer.test.ts:24:55)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-answer.test.ts:69:16)
+(fail) 回答の受付 > 必須の欄が空なら断り、何も書かない [0.29ms]
+125 | 
+126 |   // 前からある不備は、ほかの変更を止めない。今回増えた不備と、今回渡したカードの不備で断る
+127 |   const before = new Set(checkNodes(a.nodes).errors);
+128 |   const { errors, warnings } = checkNodes(nodes);
+129 |   const bad = errors.filter((e) => !before.has(e) || [...carded].some((id) => e.startsWith(`${id}：card`)));
+130 |   if (bad.length) throw new Error(bad.join("\n"));
+                                                      ^
+error: n2：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+      at editNodes (/home/runner/work/hisho/hisho/engine/lib/core/node-edit.ts:130:49)
+      at edit (/home/runner/work/hisho/hisho/engine/lib/core/desk.ts:276:15)
+      at add (/home/runner/work/hisho/hisho/engine/test/node-answer.test.ts:24:55)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-answer.test.ts:77:16)
+(fail) 回答の受付 > 二重送信：同じ nonce の再送は同じ ID を返し、別の nonce の 2 通目は断る [0.23ms]
+125 | 
+126 |   // 前からある不備は、ほかの変更を止めない。今回増えた不備と、今回渡したカードの不備で断る
+127 |   const before = new Set(checkNodes(a.nodes).errors);
+128 |   const { errors, warnings } = checkNodes(nodes);
+129 |   const bad = errors.filter((e) => !before.has(e) || [...carded].some((id) => e.startsWith(`${id}：card`)));
+130 |   if (bad.length) throw new Error(bad.join("\n"));
+                                                      ^
+error: n2：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+      at editNodes (/home/runner/work/hisho/hisho/engine/lib/core/node-edit.ts:130:49)
+      at edit (/home/runner/work/hisho/hisho/engine/lib/core/desk.ts:276:15)
+      at add (/home/runner/work/hisho/hisho/engine/test/node-answer.test.ts:24:55)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-answer.test.ts:86:16)
+(fail) 回答の受付 > 古い版への回答は、問いが変わったと断る [0.19ms]
+125 | 
+126 |   // 前からある不備は、ほかの変更を止めない。今回増えた不備と、今回渡したカードの不備で断る
+127 |   const before = new Set(checkNodes(a.nodes).errors);
+128 |   const { errors, warnings } = checkNodes(nodes);
+129 |   const bad = errors.filter((e) => !before.has(e) || [...carded].some((id) => e.startsWith(`${id}：card`)));
+130 |   if (bad.length) throw new Error(bad.join("\n"));
+                                                      ^
+error: n2：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+      at editNodes (/home/runner/work/hisho/hisho/engine/lib/core/node-edit.ts:130:49)
+      at edit (/home/runner/work/hisho/hisho/engine/lib/core/desk.ts:276:15)
+      at add (/home/runner/work/hisho/hisho/engine/test/node-answer.test.ts:24:55)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-answer.test.ts:94:16)
+(fail) 回答の受付 > 聞き直し：回答のあとに reask すると、新しい版にだけ答えられる [0.19ms]
+125 | 
+126 |   // 前からある不備は、ほかの変更を止めない。今回増えた不備と、今回渡したカードの不備で断る
+127 |   const before = new Set(checkNodes(a.nodes).errors);
+128 |   const { errors, warnings } = checkNodes(nodes);
+129 |   const bad = errors.filter((e) => !before.has(e) || [...carded].some((id) => e.startsWith(`${id}：card`)));
+130 |   if (bad.length) throw new Error(bad.join("\n"));
+                                                      ^
+error: n2：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+      at editNodes (/home/runner/work/hisho/hisho/engine/lib/core/node-edit.ts:130:49)
+      at edit (/home/runner/work/hisho/hisho/engine/lib/core/desk.ts:276:15)
+      at add (/home/runner/work/hisho/hisho/engine/test/node-answer.test.ts:24:55)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-answer.test.ts:103:18)
+(fail) 回答の受付 > あなたの番でないもの（ない・済んだ・前が終わっていない・AI の作業）は断る [0.24ms]
+125 | 
+126 |   // 前からある不備は、ほかの変更を止めない。今回増えた不備と、今回渡したカードの不備で断る
+127 |   const before = new Set(checkNodes(a.nodes).errors);
+128 |   const { errors, warnings } = checkNodes(nodes);
+129 |   const bad = errors.filter((e) => !before.has(e) || [...carded].some((id) => e.startsWith(`${id}：card`)));
+130 |   if (bad.length) throw new Error(bad.join("\n"));
+                                                      ^
+error: n2：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+      at editNodes (/home/runner/work/hisho/hisho/engine/lib/core/node-edit.ts:130:49)
+      at edit (/home/runner/work/hisho/hisho/engine/lib/core/desk.ts:276:15)
+      at add (/home/runner/work/hisho/hisho/engine/test/node-answer.test.ts:24:55)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-answer.test.ts:114:16)
+(fail) 回答の受付 > 読み取り専用の間は断る [0.20ms]
+(pass) 秘書に届く回答 > 問いと選んだ案が読める文になり、チャットと同じ経路で届く [6.35ms]
+(pass) 秘書に届く回答 > 自由入力・複数選択・チェックの欄も、欄の名前と選んだ言葉で読める [3.12ms]
+(pass) 秘書に届く回答 > 回答には、チャットの返事を求めない。メモ係に送る指示は残る [3.67ms]
+(pass) 秘書に届く回答 > 回答の通知には、人待ちから AI 作業中に変えたことが書かれ、チャットに残る本文には書かれない [1.35ms]
+(pass) 秘書に届く回答 > 回答でないメッセージの通知には、書かれない [1.40ms]
+(pass) 会話の付け先 > 前の版の作業（s）を含む、どのノードの詳細の欄からも送れる [1.04ms]
+
+engine/test/todo-body-html.test.ts:
+(pass) 説明の HTML のサニタイズ（サーバー） > script・style は中身ごと落とす（タグだけ落とすと、書いていない文が画面に出る） [0.44ms]
+(pass) 説明の HTML のサニタイズ（サーバー） > on で始まる属性・style・色の直書き（fill・stroke）は落とす [0.26ms]
+(pass) 説明の HTML のサニタイズ（サーバー） > img の src は、この PC のファイルのパスだけ通す（説明の画像） [0.11ms]
+(pass) 説明の HTML のサニタイズ（サーバー） > a の href は、http と https の URL と、この PC のファイルのパスを通す（押すと開くリンクのボタン） [0.28ms]
+(pass) 説明の HTML のサニタイズ（サーバー） > URL のクエリの & は通し、属性値として書き直す（判定した文字と、ブラウザが読む文字を一致させる） [0.09ms]
+(pass) 説明の HTML のサニタイズ（サーバー） > 外を指す src・href は落とす（//ホスト・\ホスト・javascript:・data:・UNC）。img の src と a の href だけが対象 [0.11ms]
+(pass) 説明の HTML のサニタイズ（サーバー） > 実体参照は解いてから判定する（解いた後が http(s) でもファイルのパスでもなければ落とす） [0.21ms]
+(pass) 説明の HTML のサニタイズ（サーバー） > 引用（blockquote）も通す（説明の中の引用に、右上のコピーのボタンが出る） [0.23ms]
+(pass) 説明の HTML のサニタイズ（サーバー） > a は閉じるタグを書くタグ（開いたままなら最後で閉じる）。img は 1 つで閉じる [0.07ms]
+(pass) 説明の HTML のサニタイズ（サーバー） > svg の幾何と線の属性は通す（d・points・viewBox・marker-end・stroke-width・text-anchor） [0.06ms]
+(pass) 説明の HTML のサニタイズ（サーバー） > marker の id は svg の中だけで通す（marker-end="url(#a)" の指す先）。外の id は落とす [0.05ms]
+(pass) 説明の HTML のサニタイズ（サーバー） > class は部品の一覧だけ通す（画面のほかの class を借りられないように） [0.06ms]
+(pass) 説明の HTML のサニタイズ（サーバー） > href が 2 つあるときは 1 つ目だけを見る（落とした href の後ろに、通る href を潜ませない） [0.03ms]
+(pass) 説明の HTML のサニタイズ（サーバー） > 知らないタグはタグだけ落として中身（文字）は残す。対応の取れない閉じタグは落とし、開いたままは閉じる [0.06ms]
+(pass) 説明の HTML のサニタイズ（サーバー） > 文字はそのまま（実体参照は保つ）。タグにしない < は &lt; にする [0.01ms]
+(pass) 説明の HTML のサニタイズ（サーバー） > タグがあるときだけ HTML。Markdown と <https://…> は HTML にしない [0.05ms]
+(pass) 説明の HTML のサニタイズ（サーバー） > 画面に渡す形：HTML なら bodyHtml（サニタイズ済み）と、一覧に出す 1 行の body。Markdown は body のまま [0.10ms]
+(pass) 画面に渡す TODO の説明（snapshot・todoDetail） > snapshot の一覧にはカードも説明も渡さない（説明は todoDetail で渡す）。保存した説明は変えない [0.30ms]
+(pass) 画面に渡す TODO の説明（snapshot・todoDetail） > todoDetail は、HTML の材料をサニタイズして渡す（保存したものは変えない）。HTML 以外の材料はそのまま [0.22ms]
+(pass) 画面の部品と色（style.css） > 部品の class は、すべて style.css に規則がある（一覧と見た目が離れない） [0.08ms]
+(pass) 画面の部品と色（style.css） > 部品（次にすること・流れの矢印・時系列・人の発言・状態の札・4案の見比べ）が揃っている [0.07ms]
+178 |   });
+179 | 
+180 |   test("4案の見比べは2×2に並べ、狭い画面では1列にする", () => {
+181 |     expect(DESC_CSS, "2列").toMatch(/\.desc \.desc-grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+182 |     expect(DESC_CSS, "カードの枠").toMatch(/\.desc \.desc-grid \.desc-card \{[^}]*border: 1px solid var\(--line\)/);
+183 |     expect(DESC_CSS, "狭い画面は1列").toMatch(/@media \(max-width: 480px\) \{ \.desc \.desc-grid \{ grid-template-columns: 1fr; \} \}/);
+                                      ^
+error: 狭い画面は1列
+
+Expected substring or pattern: /@media \(max-width: 480px\) \{ \.desc \.desc-grid \{ grid-template-columns: 1fr; \} \}/
+Received: "/* 説明の HTML（.desc。TODO の本文）。サーバー（lib/core/desc-html.ts）が許可リストに通してから画面が置く。\n   使える class はここに書いたものだけ（サニタイズも同じ一覧で落とす）。色は変数からだけ取る：\n   --accent（強調）・--warn（注意）・--ok（済み）・--muted（薄字）・--text（本文）・--line（罫線）。\n   style 属性と fill・stroke の直書きは落とすので、図の色もこの class からしか付かない。一覧は docs/dev/design.md の画面の章。\n   組み方は「全部の部品を並べる」ではなく「使う部品だけを選ぶ」。見本と選び方は base/common/secretary.md の「説明の見本」 */\n.desc { color: var(--text); font-size: 14px; line-height: 1.65; }\n/* 余白は「直下のブロックの間に 10px」の 1 本にする。要素のリセットは :where で優先度を 0 にし、\n   下の .desc > * + * が勝つようにする（.desc p と書くと (0,1,1) になり、直下の p で 10px が効かない） */\n.desc:not(.card-desc) :where(p, ul, ol, div, table, pre, hr) { margin: 0; }\n.desc:not(.card-desc) > * + * { margin-top: 10px; }\n/* カードの説明（.card-desc）は書いた側の CSS が勝つように、土台の優先度を 0 にする */\n:where(.card-desc) :where(p, ul, ol, div, table, pre, hr, h3, h4, figure, blockquote) { margin: 0; }\n:where(.card-desc) > * + * { margin-top: 10px; }\n/* 次にすること（題名の行動と違うときだけ）。アクセントの縦線で、本文でいちばん先に目に入る所にする */\n.desc .desc-action { padding: 1px 0 1px 12px; border-left: 3px solid var(--accent); color: var(--text); font-size: 15.5px; font-weight: 650; line-height: 1.55; }\n/* 強調は色だけ。アクセントは「次にすること」「今の段階」「今の状態」「リンク」に絞る */\n.desc .desc-em { color: var(--accent); }\n.desc .desc-note { color: var(--warn); }\n.desc .desc-ok { color: var(--ok); }\n.desc .desc-muted { color: var(--muted); }\n/* 状態の札：本文の先頭に置く。色の class と組にする（.desc-tag.desc-em など）。ヘッダーに出ることには使わない */\n.desc .desc-tag { display: inline-block; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text-2); font-size: 12px; font-weight: 600; line-height: 1.75; }\n.desc .desc-tag.desc-em { border-color: transparent; background: var(--accent-soft); color: var(--accent); }\n.desc .desc-tag.desc-note { border-color: transparent; background: var(--warn-soft); color: var(--warn); }\n.desc .desc-tag.desc-ok { border-color: transparent; background: var(--ok-soft); color: var(--ok); }\n.desc .desc-tag.desc-muted { color: var(--muted); }\n/* リンクのボタン：<a class=\"desc-link\" href=\"https://…\">ラベル</a>。外はブラウザの別のタブ、この PC のファイルは押した先で開く。\n   文に埋もれないよう、小さめの枠。色は変数からだけ取る */\n.desc .desc-link { display: inline-block; margin: 1px 0 1px 2px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--accent); font-size: 12.5px; font-weight: 600; line-height: 1.65; text-decoration: none; white-space: nowrap; }\n.desc .desc-link:hover { border-color: var(--accent); background: var(--accent-soft); }\n/* 外へのリンクだけ、別のタブで開く印を付ける（この PC のファイルのリンクは、画面が href を外すので付かない） */\n.desc .desc-link[href^=\"http\"]::after { content: \" ↗\"; }\n/* 流れ：段階を横に並べ、今の段階だけ desc-em（済んだ段階は desc-muted）。\n   矢印は札の外（右の余白）に置く。次の札が折り返しても、行頭に矢印だけが残らない */\n.desc .desc-flow { display: flex; flex-wrap: wrap; align-items: center; }\n.desc .desc-step { position: relative; padding: 1px 9px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text-2); font-size: 12.5px; line-height: 1.7; white-space: nowrap; }\n.desc .desc-step:not(:last-child) { margin-right: 26px; }\n.desc .desc-step:not(:last-child)::after { content: \"→\"; position: absolute; right: -22px; top: 50%; transform: translateY(-50%); color: var(--muted); }\n.desc .desc-step.desc-em { border-color: var(--accent); color: var(--accent); font-weight: 650; }\n/* 時系列：左に線、項目ごとに点。日付は左の列にそろえ、本文は同じ位置から始める */\n.desc .desc-time { list-style: none; padding: 0 0 0 20px; border-left: 2px solid var(--line); }\n.desc .desc-time > li { position: relative; padding-left: 56px; }\n.desc .desc-time > li + li { margin-top: 6px; }\n.desc .desc-time > li::before { content: \"\"; position: absolute; left: -23px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }\n.desc .desc-time > li:last-child::before { background: var(--accent); }\n.desc .desc-time > li > .desc-muted:first-child { position: absolute; left: 0; top: 0; width: 48px; color: var(--muted); font-size: 12px; line-height: 1.95; font-variant-numeric: tabular-nums; white-space: nowrap; }\n/* 人の発言：本文より静かな面。アクセントの線は使わない（次にすることの線と競う） */\n.desc .desc-say { padding: 2px 12px 4px; border-left: 2px solid var(--line); border-radius: 0 8px 8px 0; background: var(--hover); font-size: 13.5px; }\n.desc .desc-say-who { display: block; color: var(--muted); font-size: 11.5px; font-weight: 650; line-height: 1.6; }\n.desc .desc-say p { margin-top: 1px; }\n/* 4案の見比べ：1ページ目の画像を 2×2 に並べる。画像の下に案の名前と、1行の解釈 */\n.desc .desc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }\n.desc .desc-grid .desc-card { padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }\n.desc .desc-grid img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 5px; }\n.desc .desc-grid b { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.5; }\n.desc .desc-grid .desc-muted { display: block; font-size: 11.5px; line-height: 1.5; }\n@container (max-width: 480px) { .desc .desc-grid { grid-template-columns: 1fr; } }\n@media (max-width: 480px) { .desc:not(.card-desc) .desc-grid { grid-template-columns: 1fr; } }\n/* 図（inline の svg）：色は文字の色から。塗る図形には .desc-fill、太い線には .desc-strong を付ける */\n.desc .desc-fig { display: block; max-width: 100%; height: auto; color: var(--text-2); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }\n.desc .desc-fig text { fill: currentColor; stroke: none; font: 12px/1.3 var(--font); }\n.desc .desc-fig .desc-fill { fill: currentColor; stroke: none; }\n"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/todo-body-html.test.ts:183:33)
+(fail) 画面の部品と色（style.css） > 4案の見比べは2×2に並べ、狭い画面では1列にする [0.27ms]
+(pass) 画面の部品と色（style.css） > 通す class は、決まりの文（秘書の指示と docs/dev/design.md）がすべて名指ししている（部品を足したら書き足す） [0.84ms]
+190 |       for (const c of DESC_CLASSES) expect(text, `${name} が ${c} を挙げていない`).toContain(c);
+191 |     }
+192 |   });
+193 | 
+194 |   test("説明の本文のブロックの余白は、要素のリセットより優先度を上げずに消す（直下のブロックの間に 10px が付く）", () => {
+195 |     expect(DESC_CSS, "リセットは :where で (0,1,0) にし、.desc > * + * と同じ優先度にする").toMatch(/\.desc :where\([^)]*\)\s*\{\s*margin: 0;?\s*\}/);
+                                                                                ^
+error: リセットは :where で (0,1,0) にし、.desc > * + * と同じ優先度にする
+
+Expected substring or pattern: /\.desc :where\([^)]*\)\s*\{\s*margin: 0;?\s*\}/
+Received: "/* 説明の HTML（.desc。TODO の本文）。サーバー（lib/core/desc-html.ts）が許可リストに通してから画面が置く。\n   使える class はここに書いたものだけ（サニタイズも同じ一覧で落とす）。色は変数からだけ取る：\n   --accent（強調）・--warn（注意）・--ok（済み）・--muted（薄字）・--text（本文）・--line（罫線）。\n   style 属性と fill・stroke の直書きは落とすので、図の色もこの class からしか付かない。一覧は docs/dev/design.md の画面の章。\n   組み方は「全部の部品を並べる」ではなく「使う部品だけを選ぶ」。見本と選び方は base/common/secretary.md の「説明の見本」 */\n.desc { color: var(--text); font-size: 14px; line-height: 1.65; }\n/* 余白は「直下のブロックの間に 10px」の 1 本にする。要素のリセットは :where で優先度を 0 にし、\n   下の .desc > * + * が勝つようにする（.desc p と書くと (0,1,1) になり、直下の p で 10px が効かない） */\n.desc:not(.card-desc) :where(p, ul, ol, div, table, pre, hr) { margin: 0; }\n.desc:not(.card-desc) > * + * { margin-top: 10px; }\n/* カードの説明（.card-desc）は書いた側の CSS が勝つように、土台の優先度を 0 にする */\n:where(.card-desc) :where(p, ul, ol, div, table, pre, hr, h3, h4, figure, blockquote) { margin: 0; }\n:where(.card-desc) > * + * { margin-top: 10px; }\n/* 次にすること（題名の行動と違うときだけ）。アクセントの縦線で、本文でいちばん先に目に入る所にする */\n.desc .desc-action { padding: 1px 0 1px 12px; border-left: 3px solid var(--accent); color: var(--text); font-size: 15.5px; font-weight: 650; line-height: 1.55; }\n/* 強調は色だけ。アクセントは「次にすること」「今の段階」「今の状態」「リンク」に絞る */\n.desc .desc-em { color: var(--accent); }\n.desc .desc-note { color: var(--warn); }\n.desc .desc-ok { color: var(--ok); }\n.desc .desc-muted { color: var(--muted); }\n/* 状態の札：本文の先頭に置く。色の class と組にする（.desc-tag.desc-em など）。ヘッダーに出ることには使わない */\n.desc .desc-tag { display: inline-block; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text-2); font-size: 12px; font-weight: 600; line-height: 1.75; }\n.desc .desc-tag.desc-em { border-color: transparent; background: var(--accent-soft); color: var(--accent); }\n.desc .desc-tag.desc-note { border-color: transparent; background: var(--warn-soft); color: var(--warn); }\n.desc .desc-tag.desc-ok { border-color: transparent; background: var(--ok-soft); color: var(--ok); }\n.desc .desc-tag.desc-muted { color: var(--muted); }\n/* リンクのボタン：<a class=\"desc-link\" href=\"https://…\">ラベル</a>。外はブラウザの別のタブ、この PC のファイルは押した先で開く。\n   文に埋もれないよう、小さめの枠。色は変数からだけ取る */\n.desc .desc-link { display: inline-block; margin: 1px 0 1px 2px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--accent); font-size: 12.5px; font-weight: 600; line-height: 1.65; text-decoration: none; white-space: nowrap; }\n.desc .desc-link:hover { border-color: var(--accent); background: var(--accent-soft); }\n/* 外へのリンクだけ、別のタブで開く印を付ける（この PC のファイルのリンクは、画面が href を外すので付かない） */\n.desc .desc-link[href^=\"http\"]::after { content: \" ↗\"; }\n/* 流れ：段階を横に並べ、今の段階だけ desc-em（済んだ段階は desc-muted）。\n   矢印は札の外（右の余白）に置く。次の札が折り返しても、行頭に矢印だけが残らない */\n.desc .desc-flow { display: flex; flex-wrap: wrap; align-items: center; }\n.desc .desc-step { position: relative; padding: 1px 9px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text-2); font-size: 12.5px; line-height: 1.7; white-space: nowrap; }\n.desc .desc-step:not(:last-child) { margin-right: 26px; }\n.desc .desc-step:not(:last-child)::after { content: \"→\"; position: absolute; right: -22px; top: 50%; transform: translateY(-50%); color: var(--muted); }\n.desc .desc-step.desc-em { border-color: var(--accent); color: var(--accent); font-weight: 650; }\n/* 時系列：左に線、項目ごとに点。日付は左の列にそろえ、本文は同じ位置から始める */\n.desc .desc-time { list-style: none; padding: 0 0 0 20px; border-left: 2px solid var(--line); }\n.desc .desc-time > li { position: relative; padding-left: 56px; }\n.desc .desc-time > li + li { margin-top: 6px; }\n.desc .desc-time > li::before { content: \"\"; position: absolute; left: -23px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }\n.desc .desc-time > li:last-child::before { background: var(--accent); }\n.desc .desc-time > li > .desc-muted:first-child { position: absolute; left: 0; top: 0; width: 48px; color: var(--muted); font-size: 12px; line-height: 1.95; font-variant-numeric: tabular-nums; white-space: nowrap; }\n/* 人の発言：本文より静かな面。アクセントの線は使わない（次にすることの線と競う） */\n.desc .desc-say { padding: 2px 12px 4px; border-left: 2px solid var(--line); border-radius: 0 8px 8px 0; background: var(--hover); font-size: 13.5px; }\n.desc .desc-say-who { display: block; color: var(--muted); font-size: 11.5px; font-weight: 650; line-height: 1.6; }\n.desc .desc-say p { margin-top: 1px; }\n/* 4案の見比べ：1ページ目の画像を 2×2 に並べる。画像の下に案の名前と、1行の解釈 */\n.desc .desc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }\n.desc .desc-grid .desc-card { padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }\n.desc .desc-grid img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 5px; }\n.desc .desc-grid b { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.5; }\n.desc .desc-grid .desc-muted { display: block; font-size: 11.5px; line-height: 1.5; }\n@container (max-width: 480px) { .desc .desc-grid { grid-template-columns: 1fr; } }\n@media (max-width: 480px) { .desc:not(.card-desc) .desc-grid { grid-template-columns: 1fr; } }\n/* 図（inline の svg）：色は文字の色から。塗る図形には .desc-fill、太い線には .desc-strong を付ける */\n.desc .desc-fig { display: block; max-width: 100%; height: auto; color: var(--text-2); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }\n.desc .desc-fig text { fill: currentColor; stroke: none; font: 12px/1.3 var(--font); }\n.desc .desc-fig .desc-fill { fill: currentColor; stroke: none; }\n"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/todo-body-html.test.ts:195:75)
+(fail) 画面の部品と色（style.css） > 説明の本文のブロックの余白は、要素のリセットより優先度を上げずに消す（直下のブロックの間に 10px が付く） [0.19ms]
+(pass) 画面の部品と色（style.css） > 説明の色は変数からだけ取る（直の色を書かない）。light と dark の両方に、その変数がある [0.13ms]
+(pass) 画面の部品と色（style.css） > 説明の中の画像とリンクは、一覧の 1 行には出さない（絵のパスと、リンクのラベルの文字だけを残す） [0.08ms]
+219 | 
+220 |   test("指示に書いた問いのカードの見本は、そのまま検査を通る", () => {
+221 |     for (const file of ["common/secretary.md", "claude-code/plugins/hisho/skills/deck-making/SKILL.md"]) {
+222 |       const found = cards(file);
+223 |       expect(found.length, `${file} にカードの見本がある`).toBeGreaterThan(0);
+224 |       for (const card of found) expect(checkNodes([node("n1", { kind: "decide", link: "m1", card })] as never).errors, file).toEqual([]);
+                                                                                                                                   ^
+error: common/secretary.md
+
+- []
++ [
++   "n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/todo-body-html.test.ts:224:126)
+(fail) 画面の部品と色（style.css） > 指示に書いた問いのカードの見本は、そのまま検査を通る [0.55ms]
+(pass) 画面の部品と色（style.css） > 指示に書いた材料の HTML の見本は、そのままサニタイズを通る（書いてある部品だけで組んである） [0.37ms]
+
+engine/test/node-migrate.test.ts:
+(pass) version 3 から > 開いているものをノードにし、済んだものは done-v3.json に移す。控えを作る [2.37ms]
+(pass) version 3 から > 一番上は PJ ごと（ない TODO は「未整理」）。作業は TODO の子にせず、TODO の ID を memo に残す [0.99ms]
+66 |     expect(find(dir, "s1").memo).toContain("t1");
+67 |   });
+68 |   test("TODO の説明は、材料の HTML になる", () => {
+69 |     const dir = desk();
+70 |     openDesk(dir);
+71 |     expect(find(dir, "t1").card.materials).toEqual([expect.objectContaining({ type: "html", html: "<p>説明の本文</p>" })]);
+                                                ^
+error: expect(received).toEqual(expected)
+
+- [
+-   ObjectContaining {
+-     "html": "<p>説明の本文</p>",
+-     "type": "html",
+-   },
+- ]
++ undefined
+
+- Expected  - 6
++ Received  + 1
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-migrate.test.ts:71:44)
+(fail) version 3 から > TODO の説明は、材料の HTML になる [0.66ms]
+(pass) version 3 から > 形の読めない行と、t・s の最大番号を引き継ぐ [0.89ms]
+(pass) version 3 から > 移さなかった古い記録は、node_read で読める [6.86ms]
+(pass) version 3 から > 秘書への知らせは 1 回。返事を待たせている TODO と、agent.md の道具名の直しを伝える [1.34ms]
+(pass) 前の版 > version 2 は、直す区分がなくても 4 に書き換える [0.60ms]
+(pass) 前の版 > version 1（lane）から移す。秘書の段の TODO は作業になる [0.99ms]
+(pass) 前の版 > 新しい版（5）は書き換えず、移さない [0.23ms]
+(pass) 途中で落ちても、やり直せる > 済んだ記録が書けないときは todo.json を前の版のまま残し、直れば移る [1.49ms]
+(pass) 途中で落ちても、やり直せる > version 4 が書けないときは todo.json を前の版のまま残し、直れば移る [1.16ms]
+(pass) 途中で落ちても、やり直せる > 控えが作れないときは todo.json を前の版のまま残して何も移さず、直れば移る [1.05ms]
+(pass) 途中で落ちても、やり直せる > 書きかけの done-v3.json が残っていても、作り直す [0.74ms]
+
+engine/test/flow-form.test.ts:
+(pass) 回答欄の計算 > 必須が埋まるまで足りない欄が残り、条件を満たした欄だけが必須になる [0.73ms]
+(pass) 回答欄の計算 > 元の条件が外れると、その先の欄も使えず、送る中身にも入らない [0.07ms]
+(pass) 回答欄の計算 > 欄にない key、選択肢にない値、型の違う値は捨てる [1.35ms]
+(pass) 回答欄の計算 > 欄を書いていないノードにも種類ごとの欄があり、どれも自由記述が付く [0.28ms]
+(pass) 回答欄の計算 > 案も fields もないカードは、種類ごとの欄を使う（何も答えずには進めない） [0.06ms]
+47 |     expect(keys(fields)).toEqual(["choice", "choice.other", "memo", "note"]);
+48 |     const choice = fields[0];
+49 |     expect(choice.type).toBe("radio");
+50 |     expect(choice.required).toBe(true);
+51 |     expect(choice.options.map((o: any) => o.value)).toEqual(["A", "B", "other"]);
+52 |     expect(choice.options[1].desc).toBe("秘書のおすすめ");
+                                        ^
+error: expect(received).toBe(expected)
+
+Expected: "秘書のおすすめ"
+Received: ""
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/flow-form.test.ts:52:36)
+(fail) 回答欄の計算 > 案があれば、案を選ぶ欄を作る。どれでもないと補足欄が付き、おすすめは印だけ [0.19ms]
+(pass) 回答欄の計算 > 自由入力付きの選択肢は、選んだときだけ使える欄になる [0.18ms]
+(pass) 回答欄の計算 > 案の自由入力欄も、その案を選んだときだけ使える [0.11ms]
+(pass) 回答欄の計算 > 画面の属性や選択子を壊す字の入った key は、カードの段階で断る [0.37ms]
+
+engine/test/md-link.test.ts:
+(pass) 押したときの行き先 > Office・PDF・zip と、知らない拡張子はアプリで開く [0.20ms]
+(pass) 押したときの行き先 > 画像と文字のファイルは画面のダイアログで開く [0.07ms]
+(pass) 押したときの行き先 > 拡張子の大小は同じに扱う [0.02ms]
+(pass) 押したときの行き先 > title は押したときの行き先を言葉にする [0.04ms]
+(pass) 押したときの行き先 > 墨で書いたもの（スキーマ・画像の種類）はサーバーの受けとそろえる [0.07ms]
+(pass) 本文のどこがファイルのパスか > エージェントの家の下の会話ファイル（Claude Code・Codex・Antigravity） [0.10ms]
+(pass) 本文のどこがファイルのパスか > 実行体の家（.claude・.codex・.gemini）のファイルも対象 [0.03ms]
+(pass) 本文のどこがファイルのパスか > 共通の入口のファイル（AGENTS.md・CLAUDE.md・README.md） [0.03ms]
+(pass) 本文のどこがファイルのパスか > Windows の絶対パスと、ワークスペースの置き場所（secretary・agents・system） [0.02ms]
+(pass) 本文のどこがファイルのパスか > 拡張子の付いたものだけをリンクにする（文の途中の「agents/」などを拾わない） [0.06ms]
+(pass) 本文のどこがファイルのパスか > md.js は見分けを md-link-logic.js から取る（同じ規則を 2 か所に書かない） [0.04ms]
+(pass) クリックの配線 > ファイルのリンクは 1 つのハンドラーが受け、行き先は openLink が決める [0.02ms]
+(pass) クリックの配線 > ダイアログで開くものだけ openFile、ほかはサーバーにアプリで開くよう頼む [0.01ms]
+(pass) クリックの配線 > リンクの title は行き先に合わせる（地の文・markdown のリンク・ノードの元の言葉） [0.04ms]
+(pass) クリックの配線 > ダイアログの「アプリで開く」ボタンは、種類に関わらずアプリで開く（そのまま） [0.02ms]
+(pass) 本文の画像のパス > md() はファイルのリンクを付けた後に、画像のパスを絵にする [0.02ms]
+(pass) 本文の画像のパス > 画像の拡張子のリンクだけを img にする（サーバーから読み、押すとダイアログで大きく開く） [0.02ms]
+(pass) 本文の画像のパス > チャットもノードの詳細も本文は mdDiv を通るので、どの画面でも同じように絵になる [0.05ms]
+(pass) 本文の画像のパス > 絵の大きさは会話の「[画像] パス」の行と同じくらい。.md img の max-width: 100% に負けない形で書く [0.09ms]
+(pass) 本文の画像のパス > 読み込みまで実寸の枠を書かれても（talk.js の imgReserve）、絵を伸ばさずに切り取る [0.03ms]
+130 |   });
+131 | });
+132 | 
+133 | describe("説明の HTML（html の材料）", () => {
+134 |   test("HTML の本文も、Markdown と同じ書き換えを通る（配信の口を二重に作らない）", () => {
+135 |     expect(mdHtml).toContain("localImages(t.content, base, false)");
+                         ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "localImages(t.content, base, false)"
+Received: ""
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/md-link.test.ts:135:20)
+(fail) 説明の HTML（html の材料） > HTML の本文も、Markdown と同じ書き換えを通る（配信の口を二重に作らない） [0.10ms]
+(pass) 説明の HTML（html の材料） > img の src は、Markdown の画像と同じ関数で /api/file にする [0.03ms]
+(pass) 説明の HTML（html の材料） > a の href は、文中のリンクと同じく押した先で開く（画像と文字は画面、ほかはアプリ） [0.02ms]
+(pass) 説明の HTML（html の材料） > 外（http と https）の href は、ブラウザの別のタブで開く（説明の desc-link のボタンはこれを頼る） [0.01ms]
+
+engine/test/node-tools.test.ts:
+(pass) 道具の並び > 秘書には node_* があり、todo_*・task_*・report はない [5.28ms]
+(pass) node_edit > 同じ呼び出しで足したノードは仮の名前で指せる。ID は n1… で、todo.json は version 4 [5.45ms]
+(pass) node_edit > done で次が始まり、新しくあなたの番になったものを知らせる。reopen で戻る [4.39ms]
+(pass) node_edit > drop したノードは消えず、後のノードを止めない [2.68ms]
+(pass) node_edit > 中身を移して空になった箱は、優先度を付けずに取りやめられる [2.23ms]
+(pass) node_edit > 存在しない IDは断り、同じ呼び出しの正しい操作も保存しない [1.56ms]
+(pass) node_edit > after の循環は断り、同じ呼び出しの正しい操作も保存しない [1.52ms]
+(pass) node_edit > 祖先を指す afterは断り、同じ呼び出しの正しい操作も保存しない [2.12ms]
+(pass) node_edit > kind を持つ親は断り、同じ呼び出しの正しい操作も保存しない [3.41ms]
+(pass) node_edit > priority のない葉は断り、同じ呼び出しの正しい操作も保存しない [1.70ms]
+(pass) node_edit > quote も link もない人の葉は断り、同じ呼び出しの正しい操作も保存しない [1.41ms]
+(pass) node_edit > チャットを元の場所にするなら、quote はそのユーザーの書き込みにある言葉だけ [2.24ms]
+(pass) node_edit > 中のノードが 10 個を超えても保存し、警告を返す [2.47ms]
+(pass) node_edit > 読んでいないユーザーの書き込みがあれば、一度断って全文を返し、何も保存しない [1.84ms]
+(pass) 判断カード（cardPath） > カードのない判断は、問いの準備が要るものとして知らせる [3.32ms]
+121 | 
+122 |   test("中身の写しを保存する（元のファイルを変えても変わらない）", async () => {
+123 |     const d = setup();
+124 |     const file = join(d.workspace, "cards", "a.json");
+125 |     put(file, CARD);
+126 |     expect((await d.call("node_edit", decide("cards/a.json"))).isError).toBeFalsy();
+                                                                              ^
+error: expect(received).toBeFalsy()
+
+Received: true
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-tools.test.ts:126:73)
+(fail) 判断カード（cardPath） > 中身の写しを保存する（元のファイルを変えても変わらない） [1.63ms]
+133 |     put(join(d.workspace, "cards", "broken.json"), "{ask:");
+134 |     put(join(d.workspace, "cards", "short.json"), { ask: "いつ" });
+135 |     for (const [path, why] of [["cards/none.json", "none.json"], ["cards/broken.json", "broken.json"], ["cards/short.json", "background"]]) {
+136 |       const r = await d.call("node_edit", decide(path));
+137 |       expect(r.isError).toBe(true);
+138 |       expect(r.text).toContain(why);
+                           ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "background"
+Received: "n1：card の 形が違います（使えないもの：ask）。形は { \"html\": \"<p class=\\\"desc-action\\\">問い</p>…\", \"options\": [{ \"value\": \"a\", \"label\": \"…\", \"desc\": \"…\" }], \"recommend\": \"a\", \"fields\": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます"
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-tools.test.ts:138:22)
+(fail) 判断カード（cardPath） > ファイルがない・JSON でない・必須の欄がないカードは断り、何も足さない [1.72ms]
+(pass) 判断カード（cardPath） > 回答のあるノードは、あなたの番ではない。reask で版が上がり、番に戻る [2.32ms]
+160 |     put(join(d.workspace, "cards", "b.json"), { ...CARD, ask: "締め日はいつにするか" });
+161 |     await d.call("node_edit", edit([{ op: "set", id: "n1", cardPath: "cards/b.json", reword: true }]));
+162 |     expect(d.savedNode("n1").askRev).toBe(1);
+163 |     put(join(d.workspace, "cards", "c.json"), { ...CARD, ask: "締め日と支払日をどうするか" });
+164 |     await d.call("node_edit", edit([{ op: "set", id: "n1", cardPath: "cards/c.json" }]));
+165 |     expect(d.savedNode("n1").askRev).toBe(2);
+                                           ^
+error: expect(received).toBe(expected)
+
+Expected: 2
+Received: 1
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-tools.test.ts:165:38)
+(fail) 判断カード（cardPath） > 問いの文を変えると版が上がる。言い直し（reword）なら上がらない [2.27ms]
+(pass) 判断カード（cardPath） > node_read は、詳細・カード・回答・直接の前後を返す [8.77ms]
+(pass) node_list > 引数なしは一番上の集計とあなたの番だけ。in で中を見る [1.28ms]
+(pass) node_list > 多くても 1 回 8,000 字まで [4.94ms]
+(pass) チャットの付け先 > s を含むどのノードにも付けられる。ないノードは断る [2.30ms]
+(pass) node_edit の返りは、番号に題名を添える > 新しく番になった・問いの準備が要る・始められる AI の作業 [2.23ms]
+
+engine/test/node-notify.test.ts:
+(pass) あなたの番の通知 > あなたの番になったら 1 通。行き先はそのノード [1.28ms]
+(pass) あなたの番の通知 > 前の作業が済んで番になったものも通知する [2.98ms]
+(pass) あなたの番の通知 > 1 回の変更で複数件が変わったら、1 通にまとめる [0.96ms]
+125 | 
+126 |   // 前からある不備は、ほかの変更を止めない。今回増えた不備と、今回渡したカードの不備で断る
+127 |   const before = new Set(checkNodes(a.nodes).errors);
+128 |   const { errors, warnings } = checkNodes(nodes);
+129 |   const bad = errors.filter((e) => !before.has(e) || [...carded].some((id) => e.startsWith(`${id}：card`)));
+130 |   if (bad.length) throw new Error(bad.join("\n"));
+                                  ^
+error: n7：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+      at editNodes (/home/runner/work/hisho/hisho/engine/lib/core/node-edit.ts:130:29)
+      at edit (/home/runner/work/hisho/hisho/engine/lib/core/desk.ts:276:15)
+      at add (/home/runner/work/hisho/hisho/engine/test/node-notify.test.ts:26:65)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/node-notify.test.ts:62:16)
+(fail) あなたの番の通知 > 番の間は、期限・問い・聞き直しで出し、メモ・言い直し・優先度では出さない [0.53ms]
+(pass) あなたの番の通知 > 業務外は urgent のノードだけ送り、止めた分は後から送らない [4.91ms]
+(pass) あなたの番の通知 > 保存できなかった変更は通知しない [0.17ms]
+
+engine/test/flow-logic.test.ts:
+(pass) 葉の状態 > doneAt があれば済（前が終わっていなくても） [0.14ms]
+(pass) 葉の状態 > 前が終わっていなければ、これから [0.04ms]
+(pass) 葉の状態 > 種類がなければ、これから（中身も種類もない箱を番にしない） [0.02ms]
+(pass) 葉の状態 > ai は AI作業中 [0.01ms]
+(pass) 葉の状態 > wait は待ち [0.02ms]
+(pass) 葉の状態 > カードのない decide は、問いの準備中（AI作業中） [0.01ms]
+(pass) 葉の状態 > 今の版への回答があれば、回答済み（AI作業中） [0.03ms]
+(pass) 葉の状態 > 前の版への回答しかなければ、あなたの番 [0.06ms]
+(pass) 葉の状態 > 残りは、あなたの番 [0.02ms]
+(pass) 葉の状態 > 前が済んでいれば、あなたの番 [0.08ms]
+(pass) 親と前後 > 親の after は中の葉にかかり、親の番は中の葉から決まる [0.15ms]
+(pass) 親と前後 > 葉がすべて済めば、親も済 [0.09ms]
+(pass) 親と前後 > 準備中と回答済みの葉は、親では AI作業中に数える [0.07ms]
+(pass) 親と前後 > 前後のつながりは、親でも葉でも同じ引き方 [0.23ms]
+(pass) 親と前後 > 閉じた親には、矢印をまとめて付ける [0.17ms]
+83 | };
+84 | const expectOk = (nodes: any[]) => expect(L.checkNodes(nodes).errors).toEqual([]);
+85 | 
+86 | describe("図の検査", () => {
+87 |   test("正しい図は、エラーも警告もない", () => {
+88 |     expect(L.checkNodes([N("box"), leaf("x", { in: "box" }), decide("y", { in: "box", after: ["x"] })])).toEqual({ errors: [], warnings: [] });
+                                                                                                              ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "errors": [],
++   "errors": [
++     "y：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます",
++   ],
+    "warnings": [],
+  }
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:88:106)
+(fail) 図の検査 > 正しい図は、エラーも警告もない [0.42ms]
+(pass) 図の検査 > 存在しない ID は、in でも after でもエラー [0.14ms]
+(pass) 図の検査 > in の循環はエラー [0.04ms]
+(pass) 図の検査 > after の循環はエラー [0.08ms]
+(pass) 図の検査 > 箱をまたぐ after の循環は、葉まで開いて見つける [0.11ms]
+(pass) 図の検査 > 祖先・子孫・自分を指す after はエラー [0.13ms]
+(pass) 図の検査 > kind が残った親はエラー [0.04ms]
+(pass) 図の検査 > 1 つの箱が 10 個を超えたら、警告だけ [0.26ms]
+(pass) 図の検査 > 題名はどのノードにも要る [0.04ms]
+(pass) 図の検査 > priority は葉に必須で、0〜100 の整数 [0.07ms]
+(pass) 図の検査 > 人の葉は、quote か link を自分か祖先に持つ [0.34ms]
+(pass) カードの検査 > decide のカードは、fields と materials 以外が必須 [0.60ms]
+(pass) カードの検査 > 案の欄は、どれも必須 [0.25ms]
+77 | });
+78 | 
+79 | // errors の 1 件が、挙げた語（ノードの ID や欄の名前）をすべて含む
+80 | const expectError = (nodes: any[], ...words: string[]) => {
+81 |   const { errors } = L.checkNodes(nodes);
+82 |   expect(errors.some((e: string) => words.every((w) => e.includes(w)))).toBe(true);
+                                                                             ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at expectError (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:82:73)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:155:5)
+(fail) カードの検査 > 案は 2〜4 個で、値は重ならず、other は使えない [0.32ms]
+(pass) カードの検査 > おすすめは、実在する案だけを指す [0.12ms]
+159 |     expectError(check({ recommend: { value: "Z", why: "早い" } }), "x", "recommend");
+160 |     expectError(check({ recommend: { value: "A", why: "" } }), "x", "recommend");
+161 |   });
+162 |   test("問いは 80 字、これまでと困っていることは 120 字、案の各欄は 60 字まで", () => {
+163 |     const long = (n: number) => "字".repeat(n);
+164 |     expectOk(check({ ask: long(80), background: long(120), problem: long(120), options: [{ ...option("A"), outcome: long(60) }, option("B")] }));
+          ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "x：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:164:5)
+(fail) カードの検査 > 問いは 80 字、これまでと困っていることは 120 字、案の各欄は 60 字まで [0.25ms]
+166 |     expectError(check({ background: long(121) }), "x", "background");
+167 |     expectError(check({ problem: long(121) }), "x", "problem");
+168 |     for (const key of ["label", "outcome", "good", "risk"]) expectError(check({ options: [{ ...option("A"), [key]: long(61) }, option("B")] }), "x", key);
+169 |   });
+170 |   test("decide でないノードは、カードがなくても、問いだけのカードでもよい", () => {
+171 |     expectOk([leaf("x"), leaf("y", { kind: "teach", card: { ask: "教えてください" } }), leaf("z", { kind: "ai" })]);
+          ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "y：card の 形が違います（使えないもの：ask）。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:171:5)
+(fail) カードの検査 > decide でないノードは、カードがなくても、問いだけのカードでもよい [0.15ms]
+(pass) カードの検査 > カードのない decide は、題名だけで図に置ける [0.05ms]
+(pass) カードの検査 > 回答欄（options・fields）を持てるのは、人の葉だけ [0.13ms]
+181 |     }
+182 |   });
+183 |   test("when は、前にある欄の実在する値だけを指せる", () => {
+184 |     const radio = { key: "r", type: "radio", label: "欄", options: [{ value: "1", label: "一" }] };
+185 |     const text = { key: "t", type: "text", label: "欄", when: { r: "1" } };
+186 |     expectOk(check({ fields: [radio, text] }));
+          ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "x：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:186:5)
+(fail) カードの検査 > when は、前にある欄の実在する値だけを指せる [0.18ms]
+77 | });
+78 | 
+79 | // errors の 1 件が、挙げた語（ノードの ID や欄の名前）をすべて含む
+80 | const expectError = (nodes: any[], ...words: string[]) => {
+81 |   const { errors } = L.checkNodes(nodes);
+82 |   expect(errors.some((e: string) => words.every((w) => e.includes(w)))).toBe(true);
+                                                                             ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at expectError (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:82:73)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:194:50)
+(fail) カードの検査 > 欄の key は重ならず、自動で付く欄の名前は使えない。選ぶ欄には選択肢が要る [0.18ms]
+194 |     for (const key of ["choice", "note", "a.b"]) expectError(check({ fields: [{ ...f, key }] }), "x", key);
+195 |     for (const type of ["radio", "checks", "select"]) expectError(check({ fields: [{ ...f, type }] }), "x", "options");
+196 |   });
+197 |   test("自由入力付きの選択肢は、ラジオボタンとチェックボックスだけ", () => {
+198 |     const options = [{ value: "1", label: "一", text: { label: "詳しく", required: true } }];
+199 |     for (const type of ["radio", "checks"]) expectOk(check({ fields: [{ key: "f", type, label: "欄", options }] }));
+                                                  ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "x：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:199:45)
+(fail) カードの検査 > 自由入力付きの選択肢は、ラジオボタンとチェックボックスだけ [0.24ms]
+207 |       { type: "video", shows: "mockup", src: "a.mp4" },
+208 |       { type: "quote", text: "引用" },
+209 |       { type: "link", url: "https://example.com/" },
+210 |       { type: "html", html: "<p>説明</p>" },
+211 |     ];
+212 |     expectOk(check({ materials }));
+          ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "x：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、materials、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:212:5)
+(fail) カードの検査 > 材料は 7 種で、画像と動画には現物かイメージかが必須 [0.26ms]
+77 | });
+78 | 
+79 | // errors の 1 件が、挙げた語（ノードの ID や欄の名前）をすべて含む
+80 | const expectError = (nodes: any[], ...words: string[]) => {
+81 |   const { errors } = L.checkNodes(nodes);
+82 |   expect(errors.some((e: string) => words.every((w) => e.includes(w)))).toBe(true);
+                                                                             ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at expectError (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:82:73)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:232:33)
+(fail) カードの検査 > 表の中の形が違えば断る [0.20ms]
+77 | });
+78 | 
+79 | // errors の 1 件が、挙げた語（ノードの ID や欄の名前）をすべて含む
+80 | const expectError = (nodes: any[], ...words: string[]) => {
+81 |   const { errors } = L.checkNodes(nodes);
+82 |   expect(errors.some((e: string) => words.every((w) => e.includes(w)))).toBe(true);
+                                                                             ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at expectError (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:82:73)
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:250:33)
+(fail) カードの検査 > 日程の中の形が違えば断る [0.27ms]
+(pass) 通知の差分 > あなたの番でなかったものが番になったら、出す [0.41ms]
+(pass) 通知の差分 > 聞き直し（版を上げる）で番に戻ったら、出す [0.05ms]
+(pass) 通知の差分 > 番の間に欄の種類が変わったら、版を上げて出す（reword でも） [0.15ms]
+(pass) 通知の差分 > 番の間に欄の値が変わったら、版を上げて出す（reword でも） [0.07ms]
+(pass) 通知の差分 > 番の間に欄の必須が変わったら、版を上げて出す（reword でも） [0.05ms]
+(pass) 通知の差分 > 番の間に欄の条件が変わったら、版を上げて出す（reword でも） [0.09ms]
+290 |     ["案", { card: card({ fields, options: [{ ...option("A"), risk: "別の危うさ" }, option("B")] }) }],
+291 |     ["欄の名前", withField({ label: "別の名前" })],
+292 |   ];
+293 |   for (const [name, patch] of textChanges)
+294 |     test(`番の間に${name}の文が変わったら、版を上げて出す。reword なら、どちらもしない`, () => {
+295 |       expect(change(mine, patch)).toEqual({ notify: ["x"], askRev: 2 });
+                                        ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "askRev": 2,
+-   "notify": [
+-     "x",
+-   ],
++   "askRev": 1,
++   "notify": [],
+  }
+
+- Expected  - 4
++ Received  + 2
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:295:35)
+(fail) 通知の差分 > 番の間に問いの文が変わったら、版を上げて出す。reword なら、どちらもしない [0.23ms]
+290 |     ["案", { card: card({ fields, options: [{ ...option("A"), risk: "別の危うさ" }, option("B")] }) }],
+291 |     ["欄の名前", withField({ label: "別の名前" })],
+292 |   ];
+293 |   for (const [name, patch] of textChanges)
+294 |     test(`番の間に${name}の文が変わったら、版を上げて出す。reword なら、どちらもしない`, () => {
+295 |       expect(change(mine, patch)).toEqual({ notify: ["x"], askRev: 2 });
+                                        ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "askRev": 2,
+-   "notify": [
+-     "x",
+-   ],
++   "askRev": 1,
++   "notify": [],
+  }
+
+- Expected  - 4
++ Received  + 2
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:295:35)
+(fail) 通知の差分 > 番の間に案の文が変わったら、版を上げて出す。reword なら、どちらもしない [0.19ms]
+(pass) 通知の差分 > 番の間に欄の名前の文が変わったら、版を上げて出す。reword なら、どちらもしない [0.13ms]
+(pass) 通知の差分 > 番の間に期限が変わったら、版はそのままで出す [0.09ms]
+(pass) 通知の差分 > 番の間にこれまでが変わっても、出さない [0.06ms]
+(pass) 通知の差分 > 番の間に困っていることが変わっても、出さない [0.03ms]
+(pass) 通知の差分 > 番の間におすすめが変わっても、出さない [0.04ms]
+(pass) 通知の差分 > 番の間に待つ間が変わっても、出さない [0.07ms]
+(pass) 通知の差分 > 番の間に材料が変わっても、出さない [0.06ms]
+(pass) 通知の差分 > 番の間にメモが変わっても、出さない [0.07ms]
+(pass) 通知の差分 > 番の間に優先度が変わっても、出さない [0.04ms]
+315 |   test("番でない間の問いの変化は、版だけ上げる", () => {
+316 |     const p = leaf("p", { kind: "ai" });
+317 |     const x = { ...mine, after: ["p"] };
+318 |     const got = L.turnChanges([p, x], [p, { ...x, card: card({ fields, ask: "別の問い" }) }]);
+319 |     expect(got.notify).toEqual([]);
+320 |     expect(got.nodes.find((n: any) => n.id === "x").askRev).toBe(2);
+                                                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 2
+Received: 1
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:320:61)
+(fail) 通知の差分 > 番でない間の問いの変化は、版だけ上げる [0.21ms]
+319 |     expect(got.notify).toEqual([]);
+320 |     expect(got.nodes.find((n: any) => n.id === "x").askRev).toBe(2);
+321 |   });
+322 |   test("回答済みの問いが変わったら、番に戻るので出す", () => {
+323 |     const answers = [{ node: "x", rev: 1 }];
+324 |     expect(change(mine, { card: card({ fields, ask: "別の問い" }) }, { answers })).toEqual({ notify: ["x"], askRev: 2 });
+                                                                                     ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "askRev": 2,
+-   "notify": [
+-     "x",
+-   ],
++   "askRev": 1,
++   "notify": [],
+  }
+
+- Expected  - 4
++ Received  + 2
+
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/flow-logic.test.ts:324:80)
+(fail) 通知の差分 > 回答済みの問いが変わったら、番に戻るので出す [0.24ms]
+(pass) 済んだ流れ（図で隠すもの） > 前後のない済みは隠し、未完了は残す [0.16ms]
+(pass) 済んだ流れ（図で隠すもの） > 前後がすべて済みなら、鎖ごと隠す [0.03ms]
+(pass) 済んだ流れ（図で隠すもの） > 未完了より前の済みは、何段前でも残す [0.02ms]
+(pass) 済んだ流れ（図で隠すもの） > 未完了より後ろの済みは、何段後ろでも残す [0.02ms]
+(pass) 済んだ流れ（図で隠すもの） > 未完了につながる鎖から分かれた済みの枝は隠す [0.03ms]
+(pass) 済んだ流れ（図で隠すもの） > すべて済みのまとまりは、中ごと隠す [0.05ms]
+(pass) 済んだ流れ（図で隠すもの） > 未完了のある親の下でも、つながりのない済みの子は隠す [0.04ms]
+(pass) 済んだ流れ（図で隠すもの） > まとまりに付いた after の先は、未完了の前なので残す [0.02ms]
+(pass) 済んだ流れ（図で隠すもの） > まとまりを after で指す未完了があれば、中の済みも残す [0.02ms]
+(pass) 済んだ流れ（図で隠すもの） > 別の木を指す after も数える [0.01ms]
+(pass) 済んだ流れ（図で隠すもの） > 見に行った済みのノードは、隠れていた一番外のまとまりごと出す [0.23ms]
+(pass) 済んだ流れ（図で隠すもの） > 隠れていないノードや、ないノードを指しても変わらない [0.32ms]
+(pass) 済んだ流れ（図で隠すもの） > 隠したノードとの矢印は、閉じた親に束ねた分も出さない [0.19ms]
+
+tools/render/test/video.test.ts:
+(pass) 道具が無いとき > win32：ブラウザと ffmpeg が無ければ、両方の入れ方を出して失敗し、何も書かない [0.90ms]
+(pass) 道具が無いとき > win32：ナレーションを頼んで edge-tts が無ければ、黙って無音にせず、入れ方を出して失敗する [0.32ms]
+(pass) 道具が無いとき > darwin：ブラウザと ffmpeg が無ければ、両方の入れ方を出して失敗し、何も書かない [0.14ms]
+(pass) 道具が無いとき > darwin：ナレーションを頼んで edge-tts が無ければ、黙って無音にせず、入れ方を出して失敗する [0.10ms]
+(pass) 道具が無いとき > linux：ブラウザと ffmpeg が無ければ、両方の入れ方を出して失敗し、何も書かない [0.09ms]
+(pass) 道具が無いとき > linux：ナレーションを頼んで edge-tts が無ければ、黙って無音にせず、入れ方を出して失敗する [0.09ms]
+(pass) 道具が無いとき > --voice もナレーションの指定（edge-tts が無ければ失敗する） [0.16ms]
+(pass) 道具が無いとき > ffmpeg に要るエンコーダーが無ければ、その名前を出して失敗する（mp4 は libx264、webm は libvpx-vp9） [0.30ms]
+(pass) 引数 > 出力が mp4 でも webm でもなければ失敗する（問いのカードの video が受け付けない） [0.16ms]
+(pass) 引数 > 知らないコマンドと、無いページは失敗する [0.12ms]
+(pass) video doctor > 全部あれば 0。ブラウザ・ffmpeg とエンコーダー・日本語の書体・edge-tts を出す [0.48ms]
+(pass) video doctor > edge-tts は任意：無くても 0 で、入れ方を出す [0.11ms]
+(pass) video doctor > 必須のものが無ければ 0 以外で、入れ方を出す [0.11ms]
+(pass) video doctor > 日本語の書体が無ければ 0 以外 [0.14ms]
+(pass) video doctor > Windows：空白を含むパスの ffmpeg.exe をそのまま起こし、edge-tts は py -m edge_tts でも見つける [0.19ms]
+(pass) video init > ひな形を書き出す（無いフォルダは作る）。あるファイルは上書きしない [0.39ms]
+(pass) スキル > 名前は explainer-video。検査・プレビュー・ワークスペースの置き場所・外部への送信を書き、ライセンスを引き継ぐ [0.37ms]
+(pass) スキル > atomaton 固有のものを残さない [0.15ms]
+(pass) 実物のブラウザでページを確かめる > ひな形は通り、プレビューの sheet.png を書く [6420.92ms]
+(pass) 実物のブラウザでページを確かめる > 描く途中で例外を出すページは失敗し、理由を出す [344.35ms]
+195 | 
+196 | describe.skipIf(chrome === null || ffmpeg === null)("実物のブラウザと ffmpeg で書き出す", () => {
+197 |   const acceptedByCard = async (file: string) => {
+198 |     expect(statSync(file).size).toBeLessThanOrEqual(50 * 1024 * 1024);
+199 |     const { copies } = await readMedia({ materials: [{ type: "video", src: file }] } as never, dir);
+200 |     expect(copies).toHaveLength(1);
+                         ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 0
+
+      at <anonymous> (/home/runner/work/hisho/hisho/tools/render/test/video.test.ts:200:20)
+      at async <anonymous> (/home/runner/work/hisho/hisho/tools/render/test/video.test.ts:216:11)
+(fail) 実物のブラウザと ffmpeg で書き出す > 指定が無ければ無音の mp4。edge-tts は呼ばず、問いのカードの video に渡せる [18602.41ms]
+(pass) 実物のブラウザと ffmpeg で書き出す > 50MB を超える動画は、理由を出して失敗し、何も書かない [438.68ms]
+195 | 
+196 | describe.skipIf(chrome === null || ffmpeg === null)("実物のブラウザと ffmpeg で書き出す", () => {
+197 |   const acceptedByCard = async (file: string) => {
+198 |     expect(statSync(file).size).toBeLessThanOrEqual(50 * 1024 * 1024);
+199 |     const { copies } = await readMedia({ materials: [{ type: "video", src: file }] } as never, dir);
+200 |     expect(copies).toHaveLength(1);
+                         ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 0
+
+      at <anonymous> (/home/runner/work/hisho/hisho/tools/render/test/video.test.ts:200:20)
+      at async <anonymous> (/home/runner/work/hisho/hisho/tools/render/test/video.test.ts:258:11)
+(fail) 実物のブラウザと ffmpeg で書き出す > ナレーションを頼めば、音の付いた webm（edge-tts は偽物） [40255.36ms]
+
+74 tests failed:
+(fail) ボタン > TODO の説明（サニタイズ済みの HTML を置く mdHtml）でも、コードブロックと引用に同じボタンを付ける [0.20ms]
+(fail) report の必須欄 > decision：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く [1.99ms]
+(fail) report の必須欄 > decision の材料がないファイルなら断り、秘書に何も届かない [3.31ms]
+(fail) report の必須欄 > decision の材料が秘密の置き場所の画像なら断り、秘書に何も届かない [1.17ms]
+(fail) report の必須欄 > decision の材料が正しければ届き、写しは作らない（写すのは node_edit） [1.20ms]
+(fail) 材料の画像と動画の写し > 画像・動画・ポスターを desk/media/<sha256>.<拡張子> に写し、カードは /api/media/ を指す [10.01ms]
+(fail) 材料の画像と動画の写し > 写した後で元のファイルを変えても、判断のときに見たものが残る [2.82ms]
+(fail) 材料の画像と動画の写し > 保存済みの /api/media/ をもう一度渡しても、そのまま通る [1.95ms]
+(fail) 材料の画像と動画の写し > png は 10MB まで（超えたら何も保存しない） [3.93ms]
+(fail) 材料の画像と動画の写し > jpg は 10MB まで（超えたら何も保存しない） [1.89ms]
+(fail) 材料の画像と動画の写し > webp は 10MB まで（超えたら何も保存しない） [1.50ms]
+(fail) 材料の画像と動画の写し > gif は 10MB まで（超えたら何も保存しない） [1.49ms]
+(fail) 材料の画像と動画の写し > mp4 は 50MB まで（超えたら何も保存しない） [1.50ms]
+(fail) 材料の画像と動画の写し > webm は 50MB まで（超えたら何も保存しない） [1.68ms]
+(fail) 材料の画像と動画の写し > SVGは断り、何も保存しない [1.81ms]
+(fail) 材料の画像と動画の写し > 画像の形式でないものは断り、何も保存しない [1.48ms]
+(fail) 材料の画像と動画の写し > 画像の欄に動画は断り、何も保存しない [1.85ms]
+(fail) 材料の画像と動画の写し > 動画の欄に画像は断り、何も保存しない [1.53ms]
+(fail) 材料の画像と動画の写し > ポスターに動画は断り、何も保存しない [1.54ms]
+(fail) 材料の画像と動画の写し > ないファイルは断り、何も保存しない [1.36ms]
+(fail) 材料の画像と動画の写し > ないはずの写しは断り、何も保存しない [1.34ms]
+(fail) 材料の画像と動画の写し > パスと説明の組でない項目は断り、何も保存しない [1.89ms]
+(fail) 材料の画像と動画の写し > 秘密の置き場所のファイルは写さない [2.44ms]
+(fail) 材料の画像と動画の写し > 実体が秘密の置き場所にあるリンクも写さない [1.49ms]
+(fail) /api/media/ > 元のファイルを変えた後も、写した中身を種類を付けて返す [1.37ms]
+(fail) /api/media/ > HEAD は長さだけを返す [0.34ms]
+(fail) /api/media/ > Range: bytes=2-5 は、その部分だけを 206 で返す [0.30ms]
+(fail) /api/media/ > Range: bytes=7- は、その部分だけを 206 で返す [0.19ms]
+(fail) /api/media/ > Range: bytes=-3 は、その部分だけを 206 で返す [0.18ms]
+(fail) /api/media/ > Range: bytes=8-100 は、その部分だけを 206 で返す [0.21ms]
+(fail) /api/media/ > Range: bytes=-100 は、その部分だけを 206 で返す [0.19ms]
+(fail) /api/media/ > Range: bytes=10- は、範囲がないので 416 [0.26ms]
+(fail) /api/media/ > Range: bytes=20-30 は、範囲がないので 416 [0.19ms]
+(fail) /api/media/ > Range: bytes=-0 は、範囲がないので 416 [0.20ms]
+(fail) /api/media/ > Range: bytes=5-2 は、全体を返す [0.29ms]
+(fail) /api/media/ > Range: bytes=0-1,4-5 は、全体を返す [0.20ms]
+(fail) /api/media/ > Range: lines=1-2 は、全体を返す [0.19ms]
+(fail) /api/media/ > Range: bytes=- は、全体を返す [0.18ms]
+(fail) 画面に渡すデータ > カードは詳細を開いたときに渡す [2.66ms]
+(fail) 回答の受付 > 回答は、answer を持つユーザーのチャット 1 件として保存され、ノードは変わらない [0.51ms]
+(fail) 回答の受付 > 回答すると、仕事の画面でそのノードはあなたの番から AI作業中になる [0.28ms]
+(fail) 回答の受付 > 必須の欄が空なら断り、何も書かない [0.29ms]
+(fail) 回答の受付 > 二重送信：同じ nonce の再送は同じ ID を返し、別の nonce の 2 通目は断る [0.23ms]
+(fail) 回答の受付 > 古い版への回答は、問いが変わったと断る [0.19ms]
+(fail) 回答の受付 > 聞き直し：回答のあとに reask すると、新しい版にだけ答えられる [0.19ms]
+(fail) 回答の受付 > あなたの番でないもの（ない・済んだ・前が終わっていない・AI の作業）は断る [0.24ms]
+(fail) 回答の受付 > 読み取り専用の間は断る [0.20ms]
+(fail) 画面の部品と色（style.css） > 4案の見比べは2×2に並べ、狭い画面では1列にする [0.27ms]
+(fail) 画面の部品と色（style.css） > 説明の本文のブロックの余白は、要素のリセットより優先度を上げずに消す（直下のブロックの間に 10px が付く） [0.19ms]
+(fail) 画面の部品と色（style.css） > 指示に書いた問いのカードの見本は、そのまま検査を通る [0.55ms]
+(fail) version 3 から > TODO の説明は、材料の HTML になる [0.66ms]
+(fail) 回答欄の計算 > 案があれば、案を選ぶ欄を作る。どれでもないと補足欄が付き、おすすめは印だけ [0.19ms]
+(fail) 説明の HTML（html の材料） > HTML の本文も、Markdown と同じ書き換えを通る（配信の口を二重に作らない） [0.10ms]
+(fail) 判断カード（cardPath） > 中身の写しを保存する（元のファイルを変えても変わらない） [1.63ms]
+(fail) 判断カード（cardPath） > ファイルがない・JSON でない・必須の欄がないカードは断り、何も足さない [1.72ms]
+(fail) 判断カード（cardPath） > 問いの文を変えると版が上がる。言い直し（reword）なら上がらない [2.27ms]
+(fail) あなたの番の通知 > 番の間は、期限・問い・聞き直しで出し、メモ・言い直し・優先度では出さない [0.53ms]
+(fail) 図の検査 > 正しい図は、エラーも警告もない [0.42ms]
+(fail) カードの検査 > 案は 2〜4 個で、値は重ならず、other は使えない [0.32ms]
+(fail) カードの検査 > 問いは 80 字、これまでと困っていることは 120 字、案の各欄は 60 字まで [0.25ms]
+(fail) カードの検査 > decide でないノードは、カードがなくても、問いだけのカードでもよい [0.15ms]
+(fail) カードの検査 > when は、前にある欄の実在する値だけを指せる [0.18ms]
+(fail) カードの検査 > 欄の key は重ならず、自動で付く欄の名前は使えない。選ぶ欄には選択肢が要る [0.18ms]
+(fail) カードの検査 > 自由入力付きの選択肢は、ラジオボタンとチェックボックスだけ [0.24ms]
+(fail) カードの検査 > 材料は 7 種で、画像と動画には現物かイメージかが必須 [0.26ms]
+(fail) カードの検査 > 表の中の形が違えば断る [0.20ms]
+(fail) カードの検査 > 日程の中の形が違えば断る [0.27ms]
+(fail) 通知の差分 > 番の間に問いの文が変わったら、版を上げて出す。reword なら、どちらもしない [0.23ms]
+(fail) 通知の差分 > 番の間に案の文が変わったら、版を上げて出す。reword なら、どちらもしない [0.19ms]
+(fail) 通知の差分 > 番でない間の問いの変化は、版だけ上げる [0.21ms]
+(fail) 通知の差分 > 回答済みの問いが変わったら、番に戻るので出す [0.24ms]
+(fail) 実物のブラウザと ffmpeg で書き出す > 指定が無ければ無音の mp4。edge-tts は呼ばず、問いのカードの video に渡せる [18602.41ms]
+(fail) 実物のブラウザと ffmpeg で書き出す > ナレーションを頼めば、音の付いた webm（edge-tts は偽物） [40255.36ms]
+
+ 243 pass
+ 74 fail
+ 1 error
+ 926 expect() calls
+Ran 317 tests across 14 files. [66.88s]

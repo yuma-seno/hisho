@@ -1,0 +1,166 @@
+24:  localImages(t.content, base, fresh);
+25-  el.replaceChildren(t.content);
+26-  linkAnchors(el, base);
+27-  linkFiles(el);
+28-  inlineImages(el);
+29-  addCopyButtons(el);
+30-  renderMermaid(el);
+31-  return el;
+32-}
+33-export const mdDiv = (text, cls = "", base = "", fresh = false, quiet = false) => md(div(`md ${cls}`), text, base, fresh, quiet);
+34-
+35-// 説明の HTML（サーバーがサニタイズしたもの）を、文と同じ扱いにする：画像はサーバーから読み、ファイルのパスへのリンクは押した先で開く。
+36-// 中身はサーバーがタグと属性を絞ってあるので、ここでは行き先の書き換えだけをする（Markdown には通さない。linkFiles もしない）。
+37-export function mdHtml(text, cls = "", base = "") {
+38-  const t = document.createElement("template"); // 中の画像は、置き場所を直すまで読みにいかない（md と同じ）
+--
+40:  localImages(t.content, base, false);
+41-  const el = div(`md ${cls}`);
+42-  el.replaceChildren(t.content);
+43-  linkAnchors(el, base);
+44-  addCopyButtons(el); // 説明の HTML も、コードブロックと引用に右上のコピーを付ける（md と同じ）
+45-  return el;
+46-}
+47-
+48-// リンク・画像の行き先を、サーバーに頼むファイルのパスにする（ファイルでないもの：空・「#」だけ・「mailto:」などは null）
+49-function localPath(raw, base) {
+50-  let p = raw.replace(/[?#].*$/, ""); // 「?」「#」から後はファイル名ではない
+51-  if (!p || (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(p) && !/^[A-Za-z]:[\\/]/.test(p))) return null;
+52-  try {
+53-    p = decodeURIComponent(p);
+54-  } catch {}
+--
+78:function localImages(root, base, fresh) {
+79-  for (const im of root.querySelectorAll("img")) {
+80-    const raw = im.getAttribute("src") || "";
+81-    const path = /^(https?|data|blob):/i.test(raw) ? null : localPath(raw, base);
+82-    if (!path) continue;
+83-    im.src = `/api/file?p=${encodeURIComponent(path)}${fresh ? `&t=${Date.now()}` : ""}`; // t：上書きされたら新しい中身を出す（openFile と同じ）
+84-    im.loading = "lazy";
+85-  }
+86-}
+87-
+88-// ---------------- 引用・コードブロックのコピー（右上のボタン） ----------------
+89-
+90-// pre と blockquote の右上に「コピー」を付ける。mermaid の図になる pre には付けない（描画で図に置き換わり、文字ではなくなる）。
+91-// ボタンは枠の外（wrapper）に置く：コードが横に流れてもボタンは流れない
+92-function addCopyButtons(root) {
+--
+225:// ![alt](パス) の形は localImages が先に img にしているので、ここで見るのは .file-link だけ
+226-function inlineImages(root) {
+227-  for (const a of root.querySelectorAll("a.file-link")) {
+228-    const path = a.dataset.path;
+229-    if (!IMAGE_EXT.test(path)) continue;
+230-    // 押した所で、外の畳（チャットの長い書き込み）が開かないよう伝えない（図の mermaid-box と同じ）
+231-    const im = h("img", { class: "md-img", src: `/api/file?p=${encodeURIComponent(path)}`, alt: path, loading: "lazy", title: "押すと大きく開く" });
+232-    im.onclick = (e) => (e.stopPropagation(), openFile(path));
+233-    a.replaceWith(im);
+234-  }
+235-}
+236-
+237-document.addEventListener(
+238-  "click",
+239-  (e) => {
+export function mdHtml(text, cls = "", base = "") {
+  const t = document.createElement("template"); // 中の画像は、置き場所を直すまで読みにいかない（md と同じ）
+  t.innerHTML = text ?? "";
+  localImages(t.content, base, false);
+  const el = div(`md ${cls}`);
+  el.replaceChildren(t.content);
+  linkAnchors(el, base);
+  addCopyButtons(el); // 説明の HTML も、コードブロックと引用に右上のコピーを付ける（md と同じ）
+  return el;
+}
+
+// リンク・画像の行き先を、サーバーに頼むファイルのパスにする（ファイルでないもの：空・「#」だけ・「mailto:」などは null）
+function localPath(raw, base) {
+  let p = raw.replace(/[?#].*$/, ""); // 「?」「#」から後はファイル名ではない
+  if (!p || (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(p) && !/^[A-Za-z]:[\\/]/.test(p))) return null;
+  try {
+    p = decodeURIComponent(p);
+  } catch {}
+  return /^[A-Za-z]:[\\/]/.test(p) ? p : joinPath(base, p);
+}
+
+// 文中のリンクの行き先：外（http・https）は別のタブ。ファイルへのリンク（[案](a.png)・説明の HTML の <a href>）は押した先で開く
+function linkAnchors(root, base) {
+  for (const a of root.querySelectorAll("a")) {
+    const href = a.getAttribute("href") || "";
+    if (/^https?:/i.test(href)) {
+document.addEventListener(
+  "click",
+  (e) => {
+    const a = e.target.closest?.(".file-link");
+    if (!a) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openLink(a.dataset.path);
+  },
+  true,
+);
+
+// iframe の中のリンクは、中で移らせない：http/https は別タブ、ファイルは openLink（ダイアログ・アプリ）、ほかは何もしない
+function rewriteFrameLinks(doc) {
+  const title = M.byId.get(id)?.title ?? id;
+  if (reopen) return toast(`戻しました：${title}`);
+  toast(`済んだにしました：${title}`, { label: "戻す", run: () => check(id, true) });
+}
+
+function click(e) {
+  if (filterOpen && !e.target.closest(".fl-filter")) {
+    filterOpen = false;
+    dom.tools.querySelector(".fl-filter")?.removeAttribute("open");
+  }
+  if (e.target.closest("a[href]")) return;
+  const t = e.target.closest("[data-check],[data-toggle],[data-zoom],[data-tab],[data-side],[data-act],[data-go],[data-sel],.fl-box");
+  if (!t) {
+    if (e.target.closest(".fl-scroll") && selected) close();
+    return;
+  }
+  const d = t.dataset;
+  if (d.check) return check(d.check, !!d.reopen);
+  if (d.toggle) return toggle(d.toggle);
+  if (d.zoom) return zoomImage(d.zoom, t.querySelector("img").alt);
+  if (d.tab) return go(d.tab);
+  if (d.side) return setSideTab(d.side);
+  if (d.go) return ((sheetShut = true), reveal(d.go));
+  if (d.sel) return ((selected = d.sel), (listClosed = false), (sheetShut = false), draw());
+  if (d.act === "close") return close();
+  if (d.act === "answer") return sendAnswer();
+  if (d.act === "prev") return jump(-1);
+  if (d.act === "next") return jump(1);
+  if (d.act === "openAll") return (S.desk.nodes.filter(isParent).forEach((x) => setOpen(x.id, true)), redrawFromStart());
+  if (d.act === "closeAll") return ([...open].forEach((id) => setOpen(id, false)), (selected = null), redrawFromStart());
+  if (d.act === "in") return setZoom(zoom + 0.1);
+  if (d.act === "out") return setZoom(zoom - 0.1);
+  if (d.act === "fit") {
+    const w = dom.canvas.offsetWidth;
+    return setZoom(zoom === 1 ? Math.floor(((dom.scroller.clientWidth - 40) / w) * 20) / 20 : 1);
+  }
+  if (d.id) ((selected = d.id), (sheetShut = false), draw());
+}
+
+function change(e) {
+  if (e.target.closest(".fl-form")) return onAnswer();
+// 文中のファイルのリンクを押したときの行き先（画像と文字のファイルは画面のダイアログ、ほかは OS のアプリ）と、
+// 本文に書かれた画像のパスをその場の絵にするかどうか、本文のどこがファイルのパスか。
+// marked に依らないので、そのまま読める（md.js は /vendor の marked を読むので、テストからは import できない）
+
+// 画面に絵として出せる画像（サーバーの viewImage と同じ種類）。svg は文字のファイルとして読む
+export const IMAGE_EXT = /\.(png|jpe?g|webp|gif)$/i;
+
+// 画面（ダイアログ）で読める文字のファイル。サーバーは中身で見分けるが（fileview.ts の viewFile）、
+// 押した瞬間に聞くわけにはいかないので、ここは拡張子で決める。一覧にないもの（Office・PDF・zip など）は OS のアプリで開く
+const TEXT_EXT = /\.(md|markdown|txt|csv|tsv|json|jsonc|ya?ml|toml|ini|conf|cfg|log|html?|css|scss|less|sass|js|jsx|mjs|cjs|ts|tsx|vue|svelte|py|rb|go|rs|java|kt|kts|c|h|cc|cpp|hpp|cs|php|sh|bash|zsh|ps1|bat|cmd|sql|xml|svg|tex)$/i;
+
+// 押すと画面のダイアログで開くか。画像と文字のファイルだけがそうで、ほかは OS のアプリで開く
+export const shownInDialog = (path) => IMAGE_EXT.test(path) || TEXT_EXT.test(path);
+
+// 文中に書かれたファイルのパス。ワークスペースの決まった置き場所（secretary・agents・system）と、
+// 各実行体の家（.claude・.codex・.gemini）、共通の入口のファイル（AGENTS.md・CLAUDE.md・README.md）、Windows の絶対パス。
+// 押したときの行き先は拡張子で決まるので、リンクにするのは looksFile を通るものだけ
+export const FILE_RE = /(?:[A-Za-z]:[\\/][^\s`'"<>|*?、。，「」（）()]+|(?:secretary|agents|system|\.(?:claude|codex|gemini))\/[^\s`'"<>|*?、。，「」（）()]+|\b(?:AGENTS|CLAUDE|README)\.md)\.?[A-Za-z0-9]*/g;
+export const looksFile = (s) => /\.[A-Za-z0-9]{1,8}$/.test(s);
+
+// リンクの title。押したときの行き先を、そのまま言葉にする
+export const linkTitle = (path) => (shownInDialog(path) ? "画面で開く" : "アプリで開く");

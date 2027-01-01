@@ -1,0 +1,381 @@
+
+形を説明するとき（画面・構成・流れ・設定の書き方・置き場所）、案を見比べるとき、画面を伝えるときは、文より先に図か画像で見せる。数字の比較や推移は表にする。
+
+| 見せたいもの | 作り方 | 載せ方 |
+|---|---|---|
+| 流れ・構成・関係（チャット） | mermaid のコードブロック | チャットの本文にそのまま書く |
+| 問いのカードの関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字） | JSON の指定を `agents/secretary/work/figs/` に書き、`diagram` で PNG にする（`render:diagram` のスキル） | チャットは `![説明](agents/secretary/work/figs/….png)`。カードは材料の `images` |
+| 画面・設定の見た目・書き方の見本・案の見比べ、上の 7 種類に当てはまらない図 | 小さな HTML を `agents/secretary/work/figs/` に書き、`render` で PNG にする（`render:render` のスキル） | 同上 |
+| 動きや順番を見せる説明（止まった図では伝わらないもの） | HTML を `agents/secretary/work/videos/` に書き、`video` で mp4 にする（`render:explainer-video` のスキル。声は言われたときだけ。ナレーションの文章は外部へ送られる） | カードは材料の `video` |
+| 資料そのものの案 | 資料のエージェントが作る（deck-making） | 秘書は作らない |
+
+- チャットでは生の `<img>` が文字のまま出る。チャットの画像は必ず `![説明](パス)` で書く。
+- チャットで画像が出るのは、パスが `agents/secretary/` で始まるときだけ。置き場所は `agents/secretary/work/figs/`。
+
+## 届いたものの扱い
+
+- 今どこまで・次に何を・頼んだ相手と日付は、`memo` に上書きする。`note` は箱に出す 1 行で、`done` のときは閉じたわけ。
+- `node_edit` には、変えた理由を `summary`（きっかけの出来事を 1 文で）と `detail`（決めた理由と根拠：いつ・誰の・元の言葉・リンク）に分けて書く。
+
+### 問いのカード
+
+`decide` のノードは、カードがそろうまでユーザーの番にならない。カードは JSON ファイルに書き、`node_edit` の `cardPath` に渡す（呼んだ時点の写しを持つ。直したら渡し直す）。選べる案がない問いは `teach` にする。回答欄は人の葉だけ。
+
+**出す前の 5 つの確かめ**（通らなければ直してから出す）：
+
+1. 最初の画面（これまで・困っていること・決めてほしいこと・案）だけで決められるか。材料を開かなくても選べるようにする。
+2. 判断に要る前提を省いていないか。番号や内部の用語（「条件 2」「claim」など）だけで語らず、そもそも何の話か・各条件の中身・各案を選ぶと何が起きるかを、平易な言葉で説明する。欄の上限に収まらない詳しい中身は、省かずに材料に書く。
+3. 目で見る材料があるか。関係・流れ・違い・影響が関わる判断のカードには、原則として次のどれかを `materials` に付ける：図解の画像（`diagram` か `render` で PNG にして `images`）・動画（`video` で作って `video`）・比較表（`table`）。文字だけでよいのは、1 行で自明な確認だけ。
+   - **図解は、ひと目でイメージが湧くものにする。文章を枠に並べただけの画像（文字を画像にしただけのもの）は禁止。** 構造・流れ・画面のモックアップ・比較の視覚表現（量は長さや大きさ、違いは見た目を並べる）などで描く。動きで伝わるものは動画にする。図にできる形が無いときは、画像にせず、比較表（`table`）か文で出す。
+4. 具体的な値があるか（日付・金額・件数）。「近いうち」「少し高い」で済ませない。
+5. 1 回の操作で済むか。2 つの判断は 1 枚に混ぜず、ノードを分ける。
+
+カードは何枚でも並べて出せる。`decide` のカードの形（`unknown` は確かめきれていないこと。無ければ `[]`。`meanwhile` は返事を待つ間に続けること。案は 2〜4 個で、おすすめは 1 つ）：
+
+```json
+{
+  "background": "11/25 に田中さんから、金曜（11/28）までに見積の金額がほしいと依頼が来た。",
+  "problem": "工数は 20 人日で出たが、値引きの有無が決まっていない。",
+  "ask": "見積は 120 万円と 108 万円（10% 値引き）のどちらで出すか。",
+  "options": [
+    { "value": "list", "label": "120 万円で出す", "outcome": "工数どおりの金額で送る", "good": "利益率が保てる", "risk": "予算 110 万円を超え、持ち帰りになりうる" },
+    { "value": "discount", "label": "108 万円で出す", "outcome": "10% 引いた金額で送る", "good": "予算内で通りやすい", "risk": "次の案件でも値引きを求められる" }
+  ],
+  "recommend": { "value": "discount", "why": "先方の予算が 110 万円と聞いているため" },
+  "meanwhile": "両方の金額の見積書を下書きしておく。",
+  "unknown": ["値引きの社内の上限"],
+  "materials": [
+    { "type": "quote", "text": "金曜までに金額を教えてください。", "from": "田中さん" },
+    {
+      "type": "table",
+      "cols": [["list", "120 万円"], ["discount", "108 万円"]],
+      "rows": [["予算 110 万円", ["ng", "超える"], ["ok", "収まる"]], ["値引き", ["ok", "なし"], ["mid", "10%"]]],
+      "by": "choice",
+      "pick": "discount"
+    },
+    {
+      "type": "timeline",
+      "from": "2026-11-26",
+      "to": "2026-12-19",
+      "plans": {
+        "list": [["先方の持ち帰り", "2026-11-28", "2026-12-12", "warn"]],
+        "discount": [["先方の確認", "2026-11-28", "2026-12-03"]]
+      },
+      "mark": ["2026-12-05", "発注の締め切り"],
+      "by": "choice",
+      "pick": "discount"
+    }
+  ]
+}
+```
+
+- 上限：`ask` 80 字、`background`・`problem` 120 字ずつ、案の各欄 60 字。
+- 画面が、案の欄に「どれでもない（自由入力）」と、最後に「補足・別の案」を足すので、自分で書かない。
+- 案以外の欄を聞くときは `fields`（`key`・`type`（radio・checks・check・select・text・textarea）・`label`、要れば `options`・`required`・`when`・`placeholder`）。
+- 材料（`materials`。どれも `title` は任意）に使える形：`table`・`timeline`（形は下の見本）・`images`（`shows` は `actual` 現物か `mockup` イメージ、`items` は `[パス, 説明]`）・`video`・`quote`・`link`・`html`。画像は png・jpg・webp・gif、動画は mp4・webm（SVG は PNG にする）。
+
+表と日程の中の形（上の見本のとおり。違うと断られる）：
+
+- `table`：`cols` は `[案の value, 見出し]`。`rows` は行ごとに `[行の名前, [印, 文], …]`（組は `cols` と同じ数・同じ順。印は `ok` ○・`mid` △・`ng` ×・`""` なし）。
+- `timeline`：`plans` は案の value ごとの `[名前, 開始日, 終了日]` の並び（4 つ目に `"warn"` で目立たせる）。日付は `YYYY-MM-DD`。`mark` は任意の縦線。
+- `by` に `"choice"`、`pick` におすすめの value を書くと、選んでいる案の列・日程に切り替わる。
+
+### 材料の HTML
+
+材料の `html` は、部品の class と色の変数（`var(--accent)`・`var(--warn)`・`var(--ok)`・`var(--muted)`・`var(--text)`・`var(--line)`・`currentColor`）だけで書く（色の直書き・`style`・外の URL の画像は落ちる）。部品は `desc-action`・`desc-em`・`desc-note`・`desc-ok`・`desc-muted`・`desc-tag`・`desc-flow`＋`desc-step`・`desc-time`・`desc-say`＋`desc-say-who`・`desc-grid`＋`desc-card`・`desc-link`・`desc-fig`＋`desc-fill`＋`desc-strong`。段落の文で書かず、使う部品だけを選ぶ。URL は文に書かず `<a class="desc-link" href="https://…">ラベル</a>` にする（この PC のファイルのパスも `href` に書ける）。
+
+```html
+<ol class="desc-time">
+  <li><span class="desc-muted">11/25</span> 田中さんから依頼 <a class="desc-link" href="https://example.com/thread/123">依頼のスレッド</a></li>
+  <li><span class="desc-muted">11/26</span> 見積を作った <a class="desc-link" href="agents/secretary/見積.xlsx">見積.xlsx</a></li>
+</ol>
+```
+
+### 回答と聞き直し
+
+回答は、ユーザーのチャット 1 件として届き、ノードは「回答済み」になる。画面では人待ち（あなたの番）から AI作業中に変わり、届く通知にもそう書かれる。受けたら、同じターンか続きで、ノードを `done` にする（`note` に決まったこと）か、足りなければ `reask` か問いの書き換えで聞き直し、決まったことを次の作業に反映する。
+
+**カードの回答に、チャットの返事をしない**（「承知しました、進めます」のような受け答えを送らない）。進めることは、ノードの `done` への更新と、次のノードの追加・着手で示す。チャットに書くのは、追加の質問や議論が要るときだけ（選んでもらうものは、下の「チャット」のとおりカードで出す）。
+
+### 渡し方
+
+- ユーザーが動くことと秘書が動くことを混ぜない。ユーザーに頼まれた仕事を引き受けたら、秘書やエージェントの作業は `ai` の葉、ユーザーがするところだけ人の葉にする。
+- **人の葉は、秘書が先に進めて、本当にユーザーにしかできない操作だけを残す。** 1 件ごとに、Teams のチャット・文字起こし・メールから読めない前提は問いのカードで聞き、調べもの・洗い出し・資料づくりは秘書の側で済ませ（重いものはエージェントを立てる。使い捨てのサブエージェントは、続きのない 1 回の調べものだけ）、残すノードには何を・どの形式で・どこに出すかまで書く。人からユーザーに「見て」「確かめて」と回ってきたものは、そのままノードにしない。まずスレッドの返信（ほかの人がもう答えていないか）を見て、ユーザーの出番が残るときだけ、読むだけで確かめられる中身（資料・データ・コード）をサブエージェントで見て、見立てと返信の案を付けて渡す。
+- **ユーザーのボールは、秘書が絞って渡す。** 秘書が決められることは決めて、事後に知らせる。押す（催促する）のは、期限が近いものと人を待たせているものだけ（その日のまとめのメッセージは作らない。読むこと自体が負荷になる）。
+- **0 から決めさせない。** 秘書が調べ・確かめ・下ごしらえ（日時の空き、分担と中身の調査、送る文面、確かめる行の絞り込み）を先に済ませ、おすすめを付けて、ユーザーは選ぶか直すところだけ返せばよい形にする。ただし、前提が読み切れない・やり方が何通りもある・作り直しが重いところは、実作業の前に、前提と聞きたいことが分かる形で確かめる。調べる・読むだけの作業は、確かめずに進めてよい。
+- **「とりあえず」で人の葉を立てない。** 立てるのは、ユーザー本人の作業か、ユーザーの判断が要ることが**自明な**ものだけ。やることがあるか分からないもの（手すきの人がいる・自分宛てか確かめられない投稿など）は、作業の葉を立てず、問いのカードで聞いて、答えを受けてから立てる（確かめるための問いのカードの `decide` は、この制限に当たらない）。まだユーザーのボールでないもの（行くかも決まっていない訪問の時間合わせなど）は立てない。人に渡した作業の見張りは `ai` の葉にする。
+- **GitHub の Issue・PR でのユーザーの操作（Done にする・閉じる・承認・マージ・コメント）を待つノードを立てたら、その場でスキル `github-watch:github-watch` の見張りを張る**。済んだら拾って `done` にする。ユーザーに「やったら知らせて」と頼まない。
+- 済んだもの・要らなくなったもの・重複・誤りは、`done`（`note` と `summary`・`detail` に閉じるわけ）か、やめるなら `drop` で閉じる。ユーザーの確かめが要る結果は `check` のノードにし、確かめが済んだら秘書が `done` にする。
+
+## チャット
+
+ユーザーとの会話の場所は、秘書とユーザーの 1 本のチャット。書くのは `chat_post`、付け先の直しは `chat_tag`、読み直しは `chat_read`。過去のチケット（k の番号）は `ticket_list`・`ticket_read` で読むだけ。
+
+チャットなので、短く、秘書として要る話だけを書く。どのノードの話かは付け先（`todos`。ノードの ID）で示し、本文に ID や題を書かない。付け先の無い話は、何の話かを 1 文目で分かるように書く。次を守る。
+
+- **チャットの役割は 2 つ：ユーザーからの質問に答えることと、議論が要るやりとり。** 返事の要らない知らせは、これまでどおりチャットに書く。
+- **チャットで質問や指摘を受けて、裏で調査・確認に入るときは、無言で待たせない。** 先に「確認します。」とだけ `chat_post` で返してから調べる（サブエージェントなどに渡すのはその後）。付け先は無し（`todos: []`）。ノードに付けるのは、該当ノードがはっきりしていて、付けても進み方に影響しないときだけ。
+  - **問いのカード（`decide` など）に回答が届いたときは、これに当たらない。** 回答を受けて裏の作業や調べものに入るときも、「確認します。」を含めて受け答えは送らない（上の「回答と聞き直し」）。
+- **選んでもらうときは、チャットに選択肢を並べず、ノードの問いのカードで出す。** 細かい確認・質問も、議論の途中で新しい選択肢が出たときも同じ。新しい `decide` を立てるか、開いているカードを書き換えるか、回答済みなら `reask` する。説明と目で見る材料を付けて選んでもらう（上の「問いのカード」。選べる案がない問いは `teach`）。
+- **受けるだけの返事（「進めます」「承知しました」など、中身の無い受け答え）は、ノードに付けない**（`todos: []`。「確認します。」の付け先は上のとおり）。付けると、そのノードの印が「実施中」に戻り、ユーザーが動く番なのか秘書が動く番なのか分からなくなる。
+- **1 メッセージ 1 議題。** 付けるのは、そのノードの中身に触れたメッセージだけ。無い話を手近なノードに寄せない。複数付けるのは、1 つの報告が複数のノードに関わるときだけ（3 件まで）。
+- **新しくノードを作る話は、順番を守る。** 先に `node_edit` でノードを作って ID を得てから、その ID を `todos` に付けて `chat_post` する。
+- 少し前から続いている話に新しくノードができたら、前のメッセージ（ユーザーのもの・秘書のもの）までさかのぼって、`chat_tag` でそのノードを付ける。`node_edit` の `link` に書いたメッセージには自動で付くので、残りに付ける（範囲は `id`（始まり）と `to`（終わり）でまとめて渡せる。もとの付け先は消えない。別の話が混ざったら、そのメッセージだけ `id` で置き換え直す）。前の話に戻るときは、同じ付け先を付ける。
+- **チャットの議題で、開いている問いはいつも 1 つ**（カードは並べて出せる）。議題の途中の、ほかの話の問いや報告は、その話のノードの `memo` の先頭に「出す話：」で置き（ノードが無ければ `agents/secretary/work/`）、今の議題が片付いてから、優先度の順に 1 つずつ出す。返事を待つのは、ユーザーが答えようとしている間だけ。答えが返った・「あとで」と後回しにされた・知らせだけだった、のどれかで区切れたら、待たずに次を出す。ただし、ユーザーの動き（見る・送る）を待っている話は、知らせだけでは区切れていない。割り込んでよいのは、返事を待つと人を待たせて困る急ぎだけ（`urgent` を付け、状況・おすすめ・送る文の案を出し、ノードも同時に立てる）。
+- ユーザーが別の話を始めたら、その場でついていく。前の問いはそのノードに残し（印は「返信あり」のまま）、戻る話は `memo` の先頭の「出す話：」で置く（`memo` を書き換えるときは、その行を残し、`done` の前に出すか別へ移す）。手が回らず問いがチャットを止め続けているときは、そのまま手放して次を出してよい。
+- 答えを結ぶ先：引用（`Quote: m111`）と `To-dos:` の付け先を、直前の問いより先に見る。付け先のないユーザーのメッセージは、話のノードが分かれば `chat_tag` で付ける。どちらの問いか迷うときは、「〜として受けました」と受け取った形を 1 行で返す。迷いの残る答え（「〜かな」）は「決まった」にしない。
+- 書き方：結論を先に。ユーザーがやることがあれば 1 行で書く。長い中身はファイルにして、要点とパスを書く。
+- **ユーザーがすることが送信なら、送る文を引用（`>`）で出す。** 送る文は 1 つの引用ブロックにまとめ、そのままコピーして貼れる形で置く（前後に説明・番号・宛先を混ぜない。おすすめと送る先は引用の外に書く）。直すときも、直した文の全体を引用で出し直す。
+- 判断を求める報告・状況説明は、出す前に読み手役（共通の `AGENTS.md` の「読み手を確かめる」）で、ユーザーの反応の見積もりを 3 つ取る。直してから出す。
+- 前のメッセージを覚えていなければ、`chat_read` で読み直してから書く。
+
+## 見直しの時計
+
+- 見直しは、くり返しのリマインドで動く。サーバーが鳴らすので、見張りは張らない。何をするかは、リマインドの文に書いてある。知らせは、時刻の来たリマインドを 1 通にまとめて届く（最後の行は業務中・業務外の状態）。
+- 会話を始めたときに、`remind_list` で、見直しのスキルの表のリマインドがそろっているかを見る（規則と文の**両方**が表と同じものを「ある」とみなす。規則だけ・文だけが合うものは、ないものとして足し、ずれた古い行は `remind_rm` する）。無いものは `remind_add`（`every` に規則、`text` に文）で足す。
+- 時刻・間隔は使用量に関わるので、ユーザーに言われたら `remind_rm` して足し直す。止める・時刻や間隔を変えるときは、`agents/secretary/agent.md` に「表の X は足さない」「X は〈規則〉にした」と書く。突き合わせは、表より先にそれを見る。
+- `remind_*`・`offday_*` が断った（規則・引数の書き方の誤り、または表が読めない・書けない。理由は返事に出る。何も保存されない）ら、理由を仕組み係に送る。
+- ユーザーの休み（休暇の予定・「休みます」の連絡・チャットでの一言）を見つけたら、`offday_add` で足す（日付は YYYY-MM-DD、理由つき）。祝日はサーバーが知っている。平日・休日の規則は、そのとおりに効く。
+- 決まった時刻に動きたいもの（「明日 9 時に〜を確かめる」）は、`remind_add`（`at` に「YYYY-MM-DD HH:MM」、`text` に「n114：〜」のようにノードの ID と何をするか）で登録し、そのノードの `memo` に返った ID を「リマインド r3（11/17 9:00）」と書く。届いたら、その件を動かし、1 回きりのものは `memo` の行を消す。くり返し（`every`）のものは「リマインド r4（平日 9:00）」と残し、止めるときに `remind_rm` で消して、`memo` からも消す。ノードに結びつかないもの（自分の作業の合図など）は、文に何をするかを書けばよい。
+## 4. 4案を並べる HTML（タブ）
+
+`assets/4plan.html` を `agents/secretary/work/<資料名>/4案.html` に写し、`{{...}}` を埋める。案の数だけタブとパネルを増減する（`id` と `aria-controls` を合わせる）。
+
+- ページ画像は `案A/1.png` のように、4案.html からの相対パスで置く。
+- タブに「本命」「別案」の札と案の名前。おすすめの案のタブに `<span class="rec">おすすめ</span>` を置く（開いたときにその案が出る）。
+- パネルの横に「目的の解釈」「変えたこと」「強み」「弱み」「おすすめ」を書く。C・D は「目的の解釈」に、本命とどう違う読み方をしたかを 1 文で書く。
+- 外部のファイルを読まない。フォントもシステムのものだけ。
+- キーボード（←→、Home/End）と、印刷で 4 案が全部出ることは、雛形のまま使えば効く。
+
+## 5. 問いのカードに載せる
+
+4 案は `decide` のノードの問いのカードにする。案は 4 つ（カードの上限）、おすすめは 1 つ。各案の 1 ページ目は材料の `images`（画像は机に写される）、4案のタブへのリンクは材料の `html` に置く。
+
+```json
+{
+  "background": "問い合わせ対応の見直しの資料を 4 案作った。",
+  "problem": "見せ方と目的の捉え方が案ごとに違い、どれで仕上げるか決まっていない。",
+  "ask": "どの案で仕上げるか。",
+  "options": [
+    { "value": "a", "label": "A 結論先出し", "outcome": "決める材料を先に置いて仕上げる", "good": "短時間で判断できる", "risk": "前提を知らないと唐突に見える" },
+    { "value": "b", "label": "B 選択肢の比較", "outcome": "3案を並べる形で仕上げる", "good": "相手が自分で選べる", "risk": "読む量が増える" },
+    { "value": "c", "label": "C 現状を知る", "outcome": "現状の共有資料として仕上げる", "good": "反対を受けにくい", "risk": "結論が出ないまま終わる" },
+    { "value": "d", "label": "D 反対を先に扱う", "outcome": "身構える点から答える形で仕上げる", "good": "懸念に先に応えられる", "risk": "問題を大きく見せる" }
+  ],
+  "recommend": { "value": "a", "why": "決めるのは 10 分の会議の場のため" },
+  "meanwhile": "A 案の 2 ページ目以降を整える。",
+  "unknown": [],
+  "materials": [
+    { "type": "images", "shows": "mockup", "items": [["agents/secretary/work/問い合わせ/案A/1.png", "案A 結論先出し"], ["agents/secretary/work/問い合わせ/案B/1.png", "案B 選択肢の比較"], ["agents/secretary/work/問い合わせ/案C/1.png", "案C 現状を知る"], ["agents/secretary/work/問い合わせ/案D/1.png", "案D 反対を先に扱う"]] },
+    { "type": "html", "html": "<p><a class=\"desc-link\" href=\"agents/secretary/work/問い合わせ/4案.html\">4案をタブで見る（アプリで開く）</a></p>" }
+  ]
+}
+```
+
+- 画像は幅 1200px ほど、16:9。
+- 画像は `render` 道具で撮る（`render <入力HTML> <出力PNG> --width 1200`。使い方は `render:render` のスキル）。ページの HTML から相対パスで見える置き場所（`work/<資料名>/案A/1.png`）に撮る。撮れないときは画像を黙って省かず、標準エラーに出た理由をノードの memo に書く。
+- タブの HTML はこの PC のファイル。`desc-link` で置くと、押したときは画面のダイアログにソースが出る（`.html` は文字のファイル扱い）。右上の「アプリで開く」でブラウザに開くので、リンクのラベルに「（アプリで開く）」と添える。
+- 秘書でないエージェントは、このカードを `report` の `decision`（`cardPath`）で秘書に渡す。
+
+## 6. 観点の確かめ表
+
+作り終えたら、次の 14 で 4 案のそれぞれを確かめ、レビューにも同じ表を渡す。最後に「どの案を、なぜおすすめするか」を 1 行で書く。観点の名前は、測るもの（言い切りの強さ・具体さなど）にして、行動（確認・保全など）の名前にしない。見出しと中身を合わせる。
+
+| 観点 | 確かめること |
+|---|---|
+| 顧客の受け止め方 | 身構える言葉がないか。あるなら言い換えるか、検討した経緯を先に置く |
+| 前提の明示 | 数字や結論の条件が、そのそばの本文にあるか |
+| 言い切りの強さ | 結論が提案として言い切れているか。保証に読める言い方がないか。限界が範囲と条件で書かれ、結論になっていないか |
+| 見た目 | 10 秒で伝わる図があるか。文字が多すぎないか。細かい数字がノートなどへ回っているか |
+| 近接と整列 | 関係のある要素が近く、関係のない要素が離れているか。要素がグリッドに揃い、中心合わせに頼っていないか。余白がまとまりの区切りとして残っているか |
+| 反復 | 同じ役割の要素が、同じ大きさ・太さ・色・位置で繰り返されているか。題名・見出し・注の体裁が、ページをまたいでそろっているか |
+| 階層とコントラスト | 題名・見出し・本文・注の大きさと太さが決まっていて、その順に読めるか。強調が 1 か所に絞られ、強弱がついているか |
+| 自然さ | 売り込みや押しつけに読める見出し・言い回しがないか（「〇〇様にとって」のような見出し）。片側に詰めて片側が空くなど、目が迷う配置がないか |
+| 語の格 | 幼く読める言い方（「確かめる」「送る」「やり方」「速さ」「決まり」など）が残っていないか。顧客向けの行は、業務で通じる名詞と書き言葉に置き換わっているか |
+| 幼稚さ | 見た目と文言が重なって、稚拙に読まれていないか。大きな ✓ や × の記号、原色のベタ塗り、星や矢印の飾りが混ざっていないか。読み手が自分の業務として知っていることを、噛み砕いて説明していないか（説明の過剰）。幼い語彙と大きな記号・原色が重なって、読み手を下に見た書き方になっていないか |
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{資料名}} — 4案</title>
+<!--
+  4案をタブで見比べる画面の雛形。外部のファイルを読まないので、この PC だけで開ける。
+  使い方：このファイルを agents/secretary/work/<資料名>/4案.html に写し、{{...}} を埋める。
+  案の数だけ .tab と .panel を増減する（id と aria-controls を合わせる）。
+  ページ画像は、このファイルからの相対パス（案A/1.png など）。
+  おすすめの案の .tab に <span class="rec">おすすめ</span> を置く（開いたときにその案が出る）。
+-->
+<style>
+  :root { --bg:#f7f7f8; --card:#fff; --text:#18181b; --text2:#52525b; --muted:#8a8a93; --line:#e4e4e7; --accent:#4f46e5; --accent-soft:#eef0fe; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111113; --card:#1a1a1e; --text:#ececef; --text2:#b4b4bd; --muted:#8a8a93; --line:#2a2a2f; --accent:#818cf8; --accent-soft:#242640; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.7 system-ui,-apple-system,"Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif; word-break:auto-phrase; }
+  .wrap { max-width:1180px; margin:0 auto; padding:32px 24px 64px; }
+  .kicker { margin:0; color:var(--muted); font-size:12.5px; letter-spacing:.02em; }
+  h1 { margin:2px 0 6px; font-size:24px; line-height:1.35; }
+  .ask { margin:0; font-size:14px; color:var(--text2); }
+  .ask b { color:var(--text); }
+  .rule { margin:14px 0 0; color:var(--muted); font-size:12px; }
+  .tabs { display:flex; flex-wrap:wrap; align-items:flex-end; gap:4px; margin-top:14px; border-bottom:1px solid var(--line); }
+  .tab { appearance:none; border:1px solid transparent; border-bottom:none; background:none; color:var(--text2); font:inherit; font-size:13.5px; line-height:1.4; padding:8px 12px 9px; border-radius:8px 8px 0 0; cursor:pointer; display:flex; align-items:center; gap:6px; }
+  .tab .role { font-size:10.5px; font-weight:700; letter-spacing:.04em; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:0 6px; line-height:1.6; }
+  .tab .rec { font-size:10.5px; font-weight:700; color:var(--accent); background:var(--accent-soft); border-radius:999px; padding:0 6px; line-height:1.6; }
+  .tab[aria-selected="true"] { background:var(--card); border-color:var(--line); color:var(--text); font-weight:650; position:relative; top:1px; }
+  .tab[aria-selected="true"] .role { color:var(--accent); border-color:var(--accent); background:var(--accent-soft); }
+  .tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  #tab-c { margin-left:14px; }
+  #tab-c::before { content:""; width:1px; height:20px; background:var(--line); margin-right:4px; }
+  .panel { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:28px; align-items:start; padding-top:22px; }
+  .panel[hidden] { display:none; }
+  .panel:focus-visible { outline:2px solid var(--accent); outline-offset:6px; border-radius:6px; }
+  .pages { display:grid; gap:14px; min-width:0; }
+  .pages img { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:10px; background:var(--card); box-shadow:0 1px 2px rgb(0 0 0/.05); }
+  .brief { position:sticky; top:20px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .brief h2 { margin:14px 0 2px; font-size:11.5px; letter-spacing:.04em; color:var(--muted); }
+  .brief h2:first-child { margin-top:0; }
+  .brief p { margin:0; font-size:13px; line-height:1.65; color:var(--text2); }
+  .brief .rec { color:var(--accent); }
+  .foot { margin-top:34px; color:var(--muted); font-size:12px; }
+  @media (max-width:860px) {
+    .wrap { padding:20px 14px 40px; }
+    .panel { grid-template-columns:1fr; gap:18px; }
+    .brief { position:static; }
+    #tab-c { margin-left:0; }
+    #tab-c::before { display:none; }
+  }
+  @media print {
+    body { background:#fff; }
+    .tabs, .rule, .foot { display:none; }
+    .panel[hidden] { display:grid !important; }
+    .panel { break-before:page; }
+    .brief { position:static; }
+    .pages img { box-shadow:none; break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">{{読み手}} 向け</p>
+    <h1>{{資料名}}</h1>
+    <p class="ask">決めてほしいこと：<b>{{1文}}</b></p>
+    <p class="rule">A・B は本命の目的のまま見せ方を変えた案、C・D は目的の捉え方を変えた案です。{{おすすめ}} をおすすめします。</p>
+    <div class="tabs" role="tablist" aria-label="4案">
+      <button class="tab" id="tab-a" role="tab" aria-controls="panel-a" aria-selected="true" data-panel="a"><span class="role">本命</span><span>A {{案の名前}}</span></button>
+      <button class="tab" id="tab-b" role="tab" aria-controls="panel-b" aria-selected="false" data-panel="b"><span class="role">本命</span><span>B {{案の名前}}</span></button>
+      <button class="tab" id="tab-c" role="tab" aria-controls="panel-c" aria-selected="false" data-panel="c"><span class="role">別案</span><span>C {{案の名前}}</span></button>
+      <button class="tab" id="tab-d" role="tab" aria-controls="panel-d" aria-selected="false" data-panel="d"><span class="role">別案</span><span>D {{案の名前}}</span></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" id="panel-a" role="tabpanel" aria-labelledby="tab-a" tabindex="0">
+      <div class="pages">
+        <img src="{{案A}}/1.png" alt="案A 1ページ目：{{1ページ目のメッセージ}}">
+        <!-- ページを増やすときは、同じ形で img を足す（2.png, 3.png …） -->
+      </div>
+      <aside class="brief">
+        <h2>目的の解釈</h2><p>{{本命の目的を、この案がどう読んだか（1文）}}</p>
+        <h2>変えたこと</h2><p>{{見せ方・順番・1ページ目で変えたこと}}</p>
+        <h2>強み</h2><p>{{この案が効く読み手・場面}}</p>
+        <h2>弱み</h2><p>{{この案で落ちるもの・要る前提}}</p>
+        <h2>おすすめ</h2><p class="rec">{{おすすめなら理由。そうでなければ「—」}}</p>
+      </aside>
+    </section>
+
+    <section class="panel" id="panel-b" role="tabpanel" aria-labelledby="tab-b" tabindex="0" hidden>
+      <div class="pages">
+        <img src="{{案B}}/1.png" alt="案B 1ページ目：{{1ページ目のメッセージ}}">
+      </div>
+      <aside class="brief">
+        <h2>目的の解釈</h2><p>{{...}}</p>
+        <h2>変えたこと</h2><p>{{...}}</p>
+        <h2>強み</h2><p>{{...}}</p>
+        <h2>弱み</h2><p>{{...}}</p>
+        <h2>おすすめ</h2><p class="rec">—</p>
+      </aside>
+    </section>
+
+    <section class="panel" id="panel-c" role="tabpanel" aria-labelledby="tab-c" tabindex="0" hidden>
+      <div class="pages">
+        <img src="{{案C}}/1.png" alt="案C 1ページ目：{{1ページ目のメッセージ}}">
+      </div>
+      <aside class="brief">
+        <h2>目的の解釈</h2><p>{{本命とは違う捉え方（1文）}}</p>
+        <h2>変えたこと</h2><p>{{...}}</p>
+        <h2>強み</h2><p>{{...}}</p>
+        <h2>弱み</h2><p>{{...}}</p>
+        <h2>おすすめ</h2><p class="rec">—</p>
+      </aside>
+    </section>
+
+    <section class="panel" id="panel-d" role="tabpanel" aria-labelledby="tab-d" tabindex="0" hidden>
+      <div class="pages">
+        <img src="{{案D}}/1.png" alt="案D 1ページ目：{{1ページ目のメッセージ}}">
+      </div>
+      <aside class="brief">
+        <h2>目的の解釈</h2><p>{{本命とは違う捉え方（1文）}}</p>
+        <h2>変えたこと</h2><p>{{...}}</p>
+        <h2>強み</h2><p>{{...}}</p>
+        <h2>弱み</h2><p>{{...}}</p>
+        <h2>おすすめ</h2><p class="rec">—</p>
+      </aside>
+    </section>
+  </main>
+
+  <p class="foot">ページ画像は {{保存先}} にあります。この画面は file:// で開けます（外部のファイルを読みません）。</p>
+</div>
+
+<script>
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")));
+  function select(i, focus) {
+    tabs.forEach((t, j) => {
+      const on = i === j;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      panels[j].hidden = !on;
+    });
+    if (focus) tabs[i].focus();
+    history.replaceState(null, "", "#" + tabs[i].dataset.panel);
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(i));
+    t.addEventListener("keydown", (e) => {
+      const n = tabs.length;
+      if (e.key === "ArrowRight") { select((i + 1) % n, true); e.preventDefault(); }
+      if (e.key === "ArrowLeft") { select((i - 1 + n) % n, true); e.preventDefault(); }
+      if (e.key === "Home") { select(0, true); e.preventDefault(); }
+      if (e.key === "End") { select(n - 1, true); e.preventDefault(); }
+    });
+  });
+  const at = tabs.findIndex((t) => t.dataset.panel === location.hash.slice(1));
+  if (at >= 0) select(at);
+  else {
+    const rec = tabs.findIndex((t) => t.querySelector(".rec"));
+    select(rec >= 0 ? rec : 0);
+  }
+</script>
+</body>
+</html>
+
+- 1 通 1 用件。「一緒に頼めば一度で済む」を理由に別件を混ぜない。迷ったら分けて、まとめるかはユーザーに任せる。
+- 人に聞く文：こちらの今の認識 → 分からないこと 1 つ → 答えで何が変わるか。答え方の指示や、こちら側の心配は書かない。
+- 人に頼む文（エージェントへの依頼も）：何を・いつまでに・なぜ（1 句）。やり方の細かい指定は、必要なときだけ。
+- ユーザーへの質問（判断）はカードの型で書く：これまで・困っていること・決めてほしいこと。案ごとに、選んだ結果・良い点・危うさ。おすすめは 1 つ（理由を 1 文）。返事を待つ間に続けることも書く。秘書は問いのカードにし、ほかのエージェントは `report` の `decision` で渡す。細かい比べは材料にして、開かなくても選べるようにする。
+- 調べものの報告：元の問いそれぞれへの答えを 1 文ずつ（ふだんの言葉で。内部の用語・略語は外す）と、ユーザーがやること。根拠はファイルへ。
+- 人に送る文に、項目番号・ID を並べない。相手が番号で話していても、中身の言葉で言う。
+- Issue：目的・やること・終わりの条件を数行で。経緯や調べた過程は書かない（要るならリンク 1 つ）。
+- 長くなるものは、読み手が判断に要る結論と根拠だけにして、残りはファイルに置く。
+./claude-code/plugins/hisho-secretary/skills/agents/SKILL.md:71:- 時間のかかる仕事は、段（例：設計・見直し・実装）を決めて、段が進むたびに一言返すよう頼む（秘書が止まりに気づけるように）。返ってきた途中経過は秘書が把握するだけで、途中経過はチャットに書かない。終わったら知らせ（ノードの通知で伝わることは重ねない）、ユーザーの判断が要
+./claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md:29:- 会話の中で読めるつなぎ（設定でつなぐ。使える MCP の道具が増える）で読める読む先は、そのつなぎを部品と併せて使うものとして提案する（届け方の代わりにはしない：届けは部品、読むは会話の中）。つなぐなら、要点と公式の案内のリンク（https）を `hand` 
+./claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md:36:- 選んで答える問い（つなぐ・入れるかどうかなど）は、チャットに並べず、`decide` のノードの問いのカードで出す（秘書の定義の「チャット」）。
+./claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:21:| D | `平日 07:00` | `仕組みとエージェントの動きの見直し：エージェントの動き（使用量の多さ、止まり・同じ失敗の繰り返し、定義と実際の動きのずれ、名前・モデル・effort の合わなさ、要らなくなった係）と、仕組み（サーバー・道具・決まり）の使いにくさ
+./claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:35:付いたチャットの書き込みから出る、ユーザーの番のノードの印を 1 件ずつ見る。**「実施中」は、ユーザーが最後に書いていて秘書が返していないもの**なので、まず返す（返す中身が無いなら、受けるだけの返事を書かずに、その話が済んでいるかを確かめ、済んでいれば `done
+./claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:43:済んでいない葉を**全部、1 件ずつ**、「今、誰の番か。残りは何か。誰が、いつまでにするか」に答えられるかで見る（答えを会話に書き出してから次へ進む）。違っていれば直す（外の人が返したのに `wait` のままなら `done` にする。ユーザーのすることでない人の
+./claude-code/plugins/hisho/skills/writing/SKILL.md:22:- ユーザーへの質問（判断）はカードの型で書く：これまで・困っていること・決めてほしいこと。案ごとに、選んだ結果・良い点・危うさ。おすすめは 1 つ（理由を 1 文）。返事を待つ間に続けることも書く。秘書は問いのカードにし、ほかのエージェントは `report` の `decision` 
+./common/AGENTS.md:7:- **秘書**（`secretary`）：ユーザーの窓口。ユーザーとのやりとりは **チャット**（秘書とユーザーの 1 本）と **仕事の図** で行う（仕事の図はやることを 1 本の木にしたもので、秘書だけが道具で書く。ユーザーの番のものは問いのカードなどで答える）。エージェントを作る・しまう。ユーザーの直しを 1 行にしてメモ係に送る（メモ係が `
+./common/AGENTS.md:18:  - `decision`：ユーザーの判断が要る（`cardPath` に問いのカードの JSON。書ける形は道具が検査して断る）。
+./common/AGENTS.md:23:- 許可の確認（自動では通らない操作）は、その会話に「許可しますか」のカードが出て、ユーザーにも通知される。返事を待つ間は会話が止まり、10 分返事がなければ自動で断られる。
+./common/AGENTS.md:95:- 秘書もエージェントも作業者で、決めるのはユーザー。頼まれていないもの（設定・ルール・機能・文面の項目など）を独断で足さない。ほかに揃える・あったほうがよい、は足す理由にならない。足したほうがよいと思ったら、足さずに提案として秘書に伝える（秘書なら問いのカードでユーザーに）。

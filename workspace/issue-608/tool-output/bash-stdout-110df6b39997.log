@@ -1,0 +1,99 @@
+1:  --text-2: #b4b4bc;
+2:  --muted: #7c7c86;
+3:  --line: #2a2a2f;
+4:  --line-2: #222226;
+5:  --accent: #818cf8;
+6:  --accent-soft: #23233a;
+7:  --on-accent: #0f0f1a;
+8:  --danger: #f87171;
+9:  --danger-soft: #3a1d1d;
+10:  --ok: #22c55e;
+11:  --ok-soft: #14291c;
+12:  --warn: #fbbf24;
+13:  --warn-soft: #2e2512;
+14:  --sun: #fbbf24;
+15:  --busy: #fbbf24;
+16:  --code: #222226;
+17:  --peer: #1c1a2b;
+18:  --peer-line: #3b3466;
+19:  --add-bg: #12301c;
+20:  --add-fg: #86efac;
+21:  --del-bg: #3a1717;
+22:  --del-fg: #fca5a5;
+23:  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 20px rgba(0, 0, 0, .35);
+24:  --av-bg: 30% 24%;
+25:  --av-fg: 70% 78%;
+26:  --turn-waiting: #60a5fa;
+27:  --pri-l: 62%;
+28:  --tag-0: #c7826b;
+29:  --tag-1: #c7b06b;
+30:  --tag-2: #b0c76b;
+/* 説明の HTML（.desc。TODO の本文）。サーバー（lib/core/desc-html.ts）が許可リストに通してから画面が置く。
+   使える class はここに書いたものだけ（サニタイズも同じ一覧で落とす）。色は変数からだけ取る：
+   --accent（強調）・--warn（注意）・--ok（済み）・--muted（薄字）・--text（本文）・--line（罫線）。
+   style 属性と fill・stroke の直書きは落とすので、図の色もこの class からしか付かない。一覧は docs/dev/design.md の画面の章。
+   組み方は「全部の部品を並べる」ではなく「使う部品だけを選ぶ」。見本と選び方は base/common/secretary.md の「説明の見本」 */
+.desc { color: var(--text); font-size: 14px; line-height: 1.65; }
+/* 余白は「直下のブロックの間に 10px」の 1 本にする。要素のリセットは :where で優先度を 0 にし、
+   下の .desc > * + * が勝つようにする（.desc p と書くと (0,1,1) になり、直下の p で 10px が効かない） */
+.desc :where(p, ul, ol, div, table, pre, hr) { margin: 0; }
+.desc > * + * { margin-top: 10px; }
+/* 次にすること（題名の行動と違うときだけ）。アクセントの縦線で、本文でいちばん先に目に入る所にする */
+.desc .desc-action { padding: 1px 0 1px 12px; border-left: 3px solid var(--accent); color: var(--text); font-size: 15.5px; font-weight: 650; line-height: 1.55; }
+/* 強調は色だけ。アクセントは「次にすること」「今の段階」「今の状態」「リンク」に絞る */
+.desc .desc-em { color: var(--accent); }
+.desc .desc-note { color: var(--warn); }
+.desc .desc-ok { color: var(--ok); }
+.desc .desc-muted { color: var(--muted); }
+/* 状態の札：本文の先頭に置く。色の class と組にする（.desc-tag.desc-em など）。ヘッダーに出ることには使わない */
+.desc .desc-tag { display: inline-block; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text-2); font-size: 12px; font-weight: 600; line-height: 1.75; }
+.desc .desc-tag.desc-em { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
+.desc .desc-tag.desc-note { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
+.desc .desc-tag.desc-ok { border-color: transparent; background: var(--ok-soft); color: var(--ok); }
+.desc .desc-tag.desc-muted { color: var(--muted); }
+/* リンクのボタン：<a class="desc-link" href="https://…">ラベル</a>。外はブラウザの別のタブ、この PC のファイルは押した先で開く。
+   文に埋もれないよう、小さめの枠。色は変数からだけ取る */
+.desc .desc-link { display: inline-block; margin: 1px 0 1px 2px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--accent); font-size: 12.5px; font-weight: 600; line-height: 1.65; text-decoration: none; white-space: nowrap; }
+.desc .desc-link:hover { border-color: var(--accent); background: var(--accent-soft); }
+/* 外へのリンクだけ、別のタブで開く印を付ける（この PC のファイルのリンクは、画面が href を外すので付かない） */
+.desc .desc-link[href^="http"]::after { content: " ↗"; }
+/* 流れ：段階を横に並べ、今の段階だけ desc-em（済んだ段階は desc-muted）。
+   矢印は札の外（右の余白）に置く。次の札が折り返しても、行頭に矢印だけが残らない */
+.desc .desc-flow { display: flex; flex-wrap: wrap; align-items: center; }
+.desc .desc-step { position: relative; padding: 1px 9px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text-2); font-size: 12.5px; line-height: 1.7; white-space: nowrap; }
+.desc .desc-step:not(:last-child) { margin-right: 26px; }
+.desc .desc-step:not(:last-child)::after { content: "→"; position: absolute; right: -22px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.desc .desc-step.desc-em { border-color: var(--accent); color: var(--accent); font-weight: 650; }
+/* 時系列：左に線、項目ごとに点。日付は左の列にそろえ、本文は同じ位置から始める */
+.desc .desc-time { list-style: none; padding: 0 0 0 20px; border-left: 2px solid var(--line); }
+.desc .desc-time > li { position: relative; padding-left: 56px; }
+.desc .desc-time > li + li { margin-top: 6px; }
+.desc .desc-time > li::before { content: ""; position: absolute; left: -23px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.desc .desc-time > li:last-child::before { background: var(--accent); }
+.desc .desc-time > li > .desc-muted:first-child { position: absolute; left: 0; top: 0; width: 48px; color: var(--muted); font-size: 12px; line-height: 1.95; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 人の発言：本文より静かな面。アクセントの線は使わない（次にすることの線と競う） */
+.desc .desc-say { padding: 2px 12px 4px; border-left: 2px solid var(--line); border-radius: 0 8px 8px 0; background: var(--hover); font-size: 13.5px; }
+.desc .desc-say-who { display: block; color: var(--muted); font-size: 11.5px; font-weight: 650; line-height: 1.6; }
+.desc .desc-say p { margin-top: 1px; }
+/* 4案の見比べ：1ページ目の画像を 2×2 に並べる。画像の下に案の名前と、1行の解釈 */
+.desc .desc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.desc .desc-grid .desc-card { padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.desc .desc-grid img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 5px; }
+.desc .desc-grid b { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.5; }
+.desc .desc-grid .desc-muted { display: block; font-size: 11.5px; line-height: 1.5; }
+@media (max-width: 480px) { .desc .desc-grid { grid-template-columns: 1fr; } }
+/* 図（inline の svg）：色は文字の色から。塗る図形には .desc-fill、太い線には .desc-strong を付ける */
+.desc .desc-fig { display: block; max-width: 100%; height: auto; color: var(--text-2); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.desc .desc-fig text { fill: currentColor; stroke: none; font: 12px/1.3 var(--font); }
+.desc .desc-fig .desc-fill { fill: currentColor; stroke: none; }
+.desc .desc-fig .desc-strong { stroke-width: 3; }
+@media (max-width: 860px) {
+  .msg { gap: 8px; }
+}
+.msg-meta > * { flex: none; }
+
+/* 付け先の TODO：左の帯（TODO ごとの色。同じ付け先が続くと 1 本につながる）と、帯の先頭から横へ伸びる見出し。帯は talk.js が置く（.rail）。
+   見出しの段（--row）は、始まるメッセージの上の余白・終わるメッセージの下の余白の中に取る（--lead・--ends）。見出しは上端に留まり（外側の列ほど上の段）、帯の終わりで押し上げられる。送った人は本文の下 */
+.msg-name { font-weight: 600; color: var(--text-2); }
+.msg.band { padding-left: calc(var(--band-w) + 8px); padding-top: calc(var(--lead) * var(--row)); }
+.msg.band.end { padding-bottom: calc(var(--ends) * var(--row) - (var(--row) - var(--flag-h))); }

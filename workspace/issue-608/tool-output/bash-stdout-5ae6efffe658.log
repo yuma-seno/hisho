@@ -1,0 +1,81 @@
+lib/core/card-media.ts:9:import { decodeRefs } from "./desc-html.ts";
+lib/core/desk-migrate.ts:4:import { isDescHtml } from "./desc-html.ts";
+lib/core/desk-migrate.ts:170:  isDescHtml(body) ? body : `<p>${body.replace(/\r/g, "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!).replace(/\n\s*\n/g
+lib/core/desc-html.ts:31:export const DESC_CLASSES = new Set([
+lib/core/desc-html.ts:41:const DESC: Rule = { tags: TAGS, paired: PAIRED, attrs: ATTRS, classes: DESC_CLASSES };
+lib/core/desc-html.ts:153:export function sanitizeHtml(src: unknown, rule: Rule): string {
+lib/core/desc-html.ts:207:export const sanitizeDesc = (src: unknown): string => sanitizeHtml(src, DESC);
+lib/core/desc-html.ts:210:export const isDescHtml = (body: string) => /<\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?\/?>/i.test(body);
+lib/core/desc-html.ts:232:  if (!isDescHtml(body)) return { body };
+lib/core/desc-html.ts:233:  const html = sanitizeDesc(body);
+test/md-copy.test.ts:14:const mdHtmlBody = md.slice(md.indexOf("export function mdHtml("), md.indexOf("// リンク・画像の行き先"));
+test/md-copy.test.ts:156:  test("TODO の説明（サニタイズ済みの HTML を置く mdHtml）でも、コードブロックと引用に同じボタンを付ける", () => {
+test/md-copy.test.ts:157:    expect(mdHtmlBody).toContain("addCopyButtons(el)");
+test/md-copy.test.ts:158:    expect(mdHtmlBody, "行き先の書き換えが済んだ DOM に付ける（md と同じ順）").toMatch(/linkAnchors\(el, base\);\s+addCopyButtons\(el\);/);
+test/todo-body-html.test.ts:1:// TODO の説明（body）の HTML の決まり：サーバーのサニタイズ（lib/core/desc-html.ts）・画面の部品と色（public/style.css の .desc-*）・
+test/todo-body-html.test.ts:6:import { DESC_CLASSES, descView, isDescHtml, plainDesc, sanitizeDesc } from "../lib/core/desc-html.ts";
+test/todo-body-html.test.ts:18:    const html = sanitizeDesc('<div class="desc-flow">前<script>alert(1)</script><style>p{color:red}</style>後</div>');
+test/todo-body-html.test.ts:25:    const html = sanitizeDesc('<span class="desc-em" onclick="alert(1)" style="color:red">強調</span><img src="secretary/a.png" onerror="alert(1)">');
+test/todo-body-html.test.ts:27:    const svg = sanitizeDesc('<svg class="desc-fig" viewBox="0 0 10 10"><path d="M0 0 L 9 9" fill="#f00" stroke="red" href="javascript:alert(1)" /></
+test/todo-body-html.test.ts:32:    expect(sanitizeDesc('<img src="secretary/詳細.png" alt="画面">')).toBe('<img src="secretary/詳細.png" alt="画面" />');
+test/todo-body-html.test.ts:33:    expect(sanitizeDesc('<img src="C:/tmp/図.png">')).toBe('<img src="C:/tmp/図.png" />');
+test/todo-body-html.test.ts:34:    expect(sanitizeDesc('<img src="https://example.com/x.png">')).toBe("<img />");
+test/todo-body-html.test.ts:38:    expect(sanitizeDesc('<a class="desc-link" href="https://github.com/yuma-seno/hisho/issues/161">依頼</a>')).toBe(
+test/todo-body-html.test.ts:41:    expect(sanitizeDesc('<a href="http://example.com/x">x</a>')).toBe('<a href="http://example.com/x">x</a>');
+test/todo-body-html.test.ts:42:    expect(sanitizeDesc('<a href="secretary/報告.xlsx">報告書</a>')).toBe('<a href="secretary/報告.xlsx">報告書</a>');
+test/todo-body-html.test.ts:43:    expect(sanitizeDesc('<a href="C:/tmp/資料.pdf">PDF</a>')).toBe('<a href="C:/tmp/資料.pdf">PDF</a>');
+test/todo-body-html.test.ts:47:    expect(sanitizeDesc('<a href="https://example.com/?a=1&b=2">x</a>')).toBe('<a href="https://example.com/?a=1&amp;b=2">x</a>');
+test/todo-body-html.test.ts:48:    expect(sanitizeDesc('<a href="https://example.com/?a=1&amp;b=2">x</a>'), "&amp; は 1 回だけ解き、書き直す").toBe(
+test/todo-body-html.test.ts:51:    expect(sanitizeDesc('<a href="https://example.com/?a=1&amp;amp;b=2">x</a>'), "2 回は解かない（&amp;amp; は &amp; の文字）").toBe(
+test/todo-body-html.test.ts:57:    expect(sanitizeDesc('<img src="//example.com/x.png">')).toBe("<img />");
+test/todo-body-html.test.ts:58:    expect(sanitizeDesc('<img src="\\\\host\\share\\a.png">')).toBe("<img />");
+test/todo-body-html.test.ts:59:    expect(sanitizeDesc('<a href="//example.com/x">x</a>')).toBe("<a>x</a>");
+test/todo-body-html.test.ts:60:    expect(sanitizeDesc('<a href="\\\\host\\share\\a.xlsx">x</a>')).toBe("<a>x</a>");
+test/todo-body-html.test.ts:61:    expect(sanitizeDesc('<a href="\\host\\share\\a.xlsx">x</a>'), "行き先の先頭の \\ は、ブラウザが現在のホストに付け替える").toBe("<a>x</a>");
+test/todo-body-html.test.ts:62:    expect(sanitizeDesc('<a href="javascript:alert(1)">x</a>')).toBe("<a>x</a>");
+test/todo-body-html.test.ts:63:    expect(sanitizeDesc('<a href="data:text/html,x">x</a>')).toBe("<a>x</a>");
+test/todo-body-html.test.ts:64:    expect(sanitizeDesc('<a href="java\nscript:alert(1)">x</a>'), "間の改行はブラウザが取り除くので、通さない").toBe("<a>x</a>");
+test/todo-body-html.test.ts:65:    expect(sanitizeDesc('<div src="secretary/a.png">x</div>')).toBe("<div>x</div>");
+test/todo-body-html.test.ts:66:    expect(sanitizeDesc('<span href="secretary/a.md">x</span>')).toBe("<span>x</span>");
+test/todo-body-html.test.ts:70:    expect(sanitizeDesc('<a href="&#106;avascript:alert(1)">x</a>')).toBe("<a>x</a>");
+test/todo-body-html.test.ts:71:    expect(sanitizeDesc('<a href="javascript&colon;alert(1)">x</a>')).toBe("<a>x</a>");
+test/todo-body-html.test.ts:72:    expect(sanitizeDesc('<a href="data&#58;text/html,x">x</a>')).toBe("<a>x</a>");
+test/todo-body-html.test.ts:73:    expect(sanitizeDesc('<a href="&#47;&#47;evil.example/">x</a>'), "//ホストは、解いた後で断る").toBe("<a>x</a>");
+test/todo-body-html.test.ts:74:    expect(sanitizeDesc('<a href="&#92;host\\a.xlsx">x</a>'), "\\ホストは、解いた後で断る").toBe("<a>x</a>");
+test/todo-body-html.test.ts:75:    expect(sanitizeDesc('<a href="http://evil.example/&#10;x">x</a>'), "解いた後に改行が出るものは断る").toBe("<a>x</a>");
+test/todo-body-html.test.ts:77:    expect(sanitizeDesc('<a href="http&#58;//example.com/">x</a>')).toBe('<a href="http://example.com/">x</a>');
+test/todo-body-html.test.ts:78:    expect(sanitizeDesc('<a href="https&colon;//example.com/?a=1&amp;b=2">x</a>')).toBe('<a href="https://example.com/?a=1&amp;b=2">x</a>');
+test/todo-body-html.test.ts:79:    expect(sanitizeDesc('<img src="http&#58;//example.com/x.png">')).toBe("<img />");
+test/todo-body-html.test.ts:80:    expect(sanitizeDesc('<img src="secretary/a&amp;b.png">'), "img の src は、& を含む値を丸ごと断る（従来どおり）").toBe("<img />");
+test/todo-body-html.test.ts:84:    expect(sanitizeDesc("<blockquote><p>引用</p></blockquote>")).toBe("<blockquote><p>引用</p></blockquote>");
+test/todo-body-html.test.ts:85:    expect(sanitizeDesc("<blockquote>未閉じ")).toBe("<blockquote>未閉じ</blockquote>");
+test/todo-body-html.test.ts:90:    expect(sanitizeDesc('<a href="secretary/a.md">未閉じ')).toBe('<a href="secretary/a.md">未閉じ</a>');
+test/todo-body-html.test.ts:91:    expect(sanitizeDesc('<img src="secretary/a.png">')).toBe('<img src="secretary/a.png" />');
+test/todo-body-html.test.ts:95:    expect(sanitizeDesc('<svg viewBox="0 0 100 20"><polyline points="0,10 90,10" marker-end="url(#a)" stroke-width="2" /><path d="M0 0Z" /><text x="5
+test/todo-body-html.test.ts:101:    expect(sanitizeDesc('<svg><defs><marker id="a"><path d="M0 0Z" /></marker></defs><path d="M0 0" marker-end="url(#a)" /></svg>')).toBe(
+test/todo-body-html.test.ts:104:    expect(sanitizeDesc('<div id="todoDlg">x</div>')).toBe("<div>x</div>");
+test/todo-body-html.test.ts:108:    expect(sanitizeDesc('<span class="desc-step extra icon-btn">x</span>')).toBe('<span class="desc-step">x</span>');
+test/todo-body-html.test.ts:109:    expect(sanitizeDesc('<a class="desc-link extra" href="https://example.com/">x</a>')).toBe('<a class="desc-link" href="https://example.com/">x</a
+test/todo-body-html.test.ts:110:    expect(sanitizeDesc('<span class="tag-turn">x</span>')).toBe("<span>x</span>");
+test/todo-body-html.test.ts:114:    expect(sanitizeDesc('<a href="javascript:alert(1)" href="https://example.com/">x</a>')).toBe("<a>x</a>");
+test/todo-body-html.test.ts:115:    expect(sanitizeDesc('<a href="https://example.com/" href="javascript:alert(1)">x</a>')).toBe('<a href="https://example.com/">x</a>');
+test/todo-body-html.test.ts:119:    expect(sanitizeDesc("<h1>題</h1><p>本文 <b>太字</b></p>")).toBe("題<p>本文 <b>太字</b></p>");
+test/todo-body-html.test.ts:120:    expect(sanitizeDesc('<div class="desc-flow">a</div></div>')).toBe('<div class="desc-flow">a</div>');
+test/todo-body-html.test.ts:121:    expect(sanitizeDesc('<span class="desc-em">未閉じ')).toBe('<span class="desc-em">未閉じ</span>');
+test/todo-body-html.test.ts:122:    expect(sanitizeDesc("<!-- ひみつ --><br>")).toBe("<br />");
+test/todo-body-html.test.ts:126:    expect(sanitizeDesc("1 < 2 &amp; 3")).toBe("1 &lt; 2 &amp; 3");
+test/todo-body-html.test.ts:130:    expect(isDescHtml('<div class="desc-flow">設計</div>')).toBe(true);
+test/todo-body-html.test.ts:131:    expect(isDescHtml("**太字** と `code`\n\n- 箇条書き")).toBe(false);
+test/todo-body-html.test.ts:132:    expect(isDescHtml("参照：<https://example.com>")).toBe(false);
+test/todo-body-html.test.ts:159:    expect(one("n1").card.materials[0]).toEqual({ type: "html", html: sanitizeDesc(body) });
+test/todo-body-html.test.ts:172:    for (const c of DESC_CLASSES) expect(DESC_CSS, `.${c}`).toContain(`.${c}`);
+test/todo-body-html.test.ts:190:      for (const c of DESC_CLASSES) expect(text, `${name} が ${c} を挙げていない`).toContain(c);
+test/todo-body-html.test.ts:234:    for (const tpl of [...blocks, ...inCards]) expect(sanitizeDesc(tpl), "見本に、落とされるタグ・属性・class を混ぜない").toBe(tpl);
+test/md-link.test.ts:3:// 本文に書かれた画像のパスは、その場に絵として出す（チャットとノードの詳細は mdDiv、説明の HTML は mdHtml を通る）。
+test/md-link.test.ts:21:const mdHtml = between(md, "export function mdHtml(", "// リンク・画像の行き先を、サーバーに頼むファイルのパスにする");
+test/md-link.test.ts:135:    expect(mdHtml).toContain("localImages(t.content, base, false)");
+test/md-link.test.ts:136:    expect(mdHtml).toContain("linkAnchors(el, base)");
+test/md-link.test.ts:137:    expect(mdHtml, "/api/file の URL を自分で組まない（localImages に任せる）").not.toContain("/api/file");
+test/md-link.test.ts:138:    expect(mdHtml, "HTML を Markdown に通さない（タグが文字になる）").not.toContain("marked.parse");
+test/md-link.test.ts:139:    expect(side, "ノードの詳細が html の材料をこの関数に渡す").toContain("mdHtml(box.innerHTML)");
+public/js/views/flow-side.js:202:      ? `<span class="fl-rec">${rec ? `秘書のおすすめ：<b>${esc(rec)}</b>` : ""}</span><button type="button" class="btn${open ? "" : " primary"}" data-act="fold" aria-expanded="${open}">${open ? "閉じる" : "回答する"}</button>`

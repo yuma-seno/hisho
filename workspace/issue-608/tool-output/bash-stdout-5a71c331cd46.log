@@ -1,0 +1,91 @@
+(fail) /api/media/ > HEAD は長さだけを返す
+(fail) /api/media/ > Range: bytes=- は、全体を返す
+(fail) /api/media/ > Range: bytes=-0 は、範囲がないので 416
+(fail) /api/media/ > Range: bytes=-100 は、その部分だけを 206 で返す
+(fail) /api/media/ > Range: bytes=-3 は、その部分だけを 206 で返す
+(fail) /api/media/ > Range: bytes=0-1,4-5 は、全体を返す
+(fail) /api/media/ > Range: bytes=10- は、範囲がないので 416
+(fail) /api/media/ > Range: bytes=2-5 は、その部分だけを 206 で返す
+(fail) /api/media/ > Range: bytes=20-30 は、範囲がないので 416
+(fail) /api/media/ > Range: bytes=5-2 は、全体を返す
+(fail) /api/media/ > Range: bytes=7- は、その部分だけを 206 で返す
+(fail) /api/media/ > Range: bytes=8-100 は、その部分だけを 206 で返す
+(fail) /api/media/ > Range: lines=1-2 は、全体を返す
+(fail) /api/media/ > 元のファイルを変えた後も、写した中身を種類を付けて返す
+(fail) report の必須欄 > decision の材料がないファイルなら断り、秘書に何も届かない
+(fail) report の必須欄 > decision の材料が正しければ届き、写しは作らない（写すのは node_edit）
+(fail) report の必須欄 > decision の材料が秘密の置き場所の画像なら断り、秘書に何も届かない
+(fail) report の必須欄 > decision：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く
+(fail) version 3 から > TODO の説明は、材料の HTML になる
+(fail) あなたの番の通知 > 番の間は、期限・問い・聞き直しで出し、メモ・言い直し・優先度では出さない
+(fail) カードの検査 > decide でないノードは、カードがなくても、問いだけのカードでもよい
+(fail) カードの検査 > when は、前にある欄の実在する値だけを指せる
+(fail) カードの検査 > 問いは 80 字、これまでと困っていることは 120 字、案の各欄は 60 字まで
+(fail) カードの検査 > 日程の中の形が違えば断る
+(fail) カードの検査 > 材料は 7 種で、画像と動画には現物かイメージかが必須
+(fail) カードの検査 > 案は 2〜4 個で、値は重ならず、other は使えない
+(fail) カードの検査 > 欄の key は重ならず、自動で付く欄の名前は使えない。選ぶ欄には選択肢が要る
+(fail) カードの検査 > 自由入力付きの選択肢は、ラジオボタンとチェックボックスだけ
+(fail) カードの検査 > 表の中の形が違えば断る
+(fail) ボタン > TODO の説明（サニタイズ済みの HTML を置く mdHtml）でも、コードブロックと引用に同じボタンを付ける
+(fail) 判断カード（cardPath） > ファイルがない・JSON でない・必須の欄がないカードは断り、何も足さない
+(fail) 判断カード（cardPath） > 中身の写しを保存する（元のファイルを変えても変わらない）
+(fail) 判断カード（cardPath） > 問いの文を変えると版が上がる。言い直し（reword）なら上がらない
+(fail) 回答の受付 > あなたの番でないもの（ない・済んだ・前が終わっていない・AI の作業）は断る
+(fail) 回答の受付 > 二重送信：同じ nonce の再送は同じ ID を返し、別の nonce の 2 通目は断る
+(fail) 回答の受付 > 古い版への回答は、問いが変わったと断る
+(fail) 回答の受付 > 回答すると、仕事の画面でそのノードはあなたの番から AI作業中になる
+(fail) 回答の受付 > 回答は、answer を持つユーザーのチャット 1 件として保存され、ノードは変わらない
+(fail) 回答の受付 > 必須の欄が空なら断り、何も書かない
+(fail) 回答の受付 > 聞き直し：回答のあとに reask すると、新しい版にだけ答えられる
+(fail) 回答の受付 > 読み取り専用の間は断る
+(fail) 回答欄の計算 > 案があれば、案を選ぶ欄を作る。どれでもないと補足欄が付き、おすすめは印だけ
+(fail) 図の検査 > 正しい図は、エラーも警告もない
+(fail) 実物のブラウザと ffmpeg で書き出す > ナレーションを頼めば、音の付いた webm（edge-tts は偽物）
+(fail) 実物のブラウザと ffmpeg で書き出す > 指定が無ければ無音の mp4。edge-tts は呼ばず、問いのカードの video に渡せる
+(fail) 材料の画像と動画の写し > SVGは断り、何も保存しない
+(fail) 材料の画像と動画の写し > gif は 10MB まで（超えたら何も保存しない）
+(fail) 材料の画像と動画の写し > jpg は 10MB まで（超えたら何も保存しない）
+(fail) 材料の画像と動画の写し > mp4 は 50MB まで（超えたら何も保存しない）
+(fail) 材料の画像と動画の写し > png は 10MB まで（超えたら何も保存しない）
+(fail) 材料の画像と動画の写し > webm は 50MB まで（超えたら何も保存しない）
+(fail) 材料の画像と動画の写し > webp は 10MB まで（超えたら何も保存しない）
+(fail) 材料の画像と動画の写し > ないはずの写しは断り、何も保存しない
+(fail) 材料の画像と動画の写し > ないファイルは断り、何も保存しない
+(fail) 材料の画像と動画の写し > パスと説明の組でない項目は断り、何も保存しない
+(fail) 材料の画像と動画の写し > ポスターに動画は断り、何も保存しない
+(fail) 材料の画像と動画の写し > 保存済みの /api/media/ をもう一度渡しても、そのまま通る
+(fail) 材料の画像と動画の写し > 写した後で元のファイルを変えても、判断のときに見たものが残る
+(fail) 材料の画像と動画の写し > 動画の欄に画像は断り、何も保存しない
+(fail) 材料の画像と動画の写し > 実体が秘密の置き場所にあるリンクも写さない
+(fail) 材料の画像と動画の写し > 画像の形式でないものは断り、何も保存しない
+(fail) 材料の画像と動画の写し > 画像の欄に動画は断り、何も保存しない
+(fail) 材料の画像と動画の写し > 画像・動画・ポスターを desk/media/<sha256>.<拡張子> に写し、カードは /api/media/ を指す
+(fail) 材料の画像と動画の写し > 秘密の置き場所のファイルは写さない
+(fail) 画面に渡すデータ > カードは詳細を開いたときに渡す
+(fail) 画面の部品と色（style.css） > 4案の見比べは2×2に並べ、狭い画面では1列にする
+(fail) 画面の部品と色（style.css） > 指示に書いた問いのカードの見本は、そのまま検査を通る
+(fail) 画面の部品と色（style.css） > 説明の本文のブロックの余白は、要素のリセットより優先度を上げずに消す（直下のブロックの間に 10px が付く）
+(fail) 説明の HTML（html の材料） > HTML の本文も、Markdown と同じ書き換えを通る（配信の口を二重に作らない）
+(fail) 通知の差分 > 回答済みの問いが変わったら、番に戻るので出す
+(fail) 通知の差分 > 番でない間の問いの変化は、版だけ上げる
+(fail) 通知の差分 > 番の間に問いの文が変わったら、版を上げて出す。reword なら、どちらもしない
+(fail) 通知の差分 > 番の間に案の文が変わったら、版を上げて出す。reword なら、どちらもしない
+18:error: expect(received).toContain(expected)
+54:error: expect(received).toBeFalsy()
+78:error: expect(received).toContain(expected)
+92:error: expect(received).toContain(expected)
+106:error: expect(received).toBeFalsy()
+3:engine/test/md-copy.test.ts:
+37:engine/test/node-report.test.ts:
+117:engine/test/work-screen.test.ts:
+73:86 |       put(join(d.workspace, ".ssh", "a.png"), "secret");
+87:86 |       put(join(d.workspace, ".ssh", "a.png"), "secret");
+103:94 |     put(join(d.workspace, "a.png"), "png");
+117:engine/test/work-screen.test.ts:
+127:35 |     file(d.workspace, "out/a.png", "png-a");
+128:36 |     const outside = file(dirname(d.workspace), "outside/b.JPEG", "jpeg-b");
+129:37 |     file(d.workspace, "out/m.webm", "webm-m");
+176:72 |       truncateSync(file(d.workspace, `ok.${ext}`, ""), max);
+177:73 |       truncateSync(file(d.workspace, `big.${ext}`, ""), max + 1);
+190:72 |       truncateSync(file(d.workspace, `ok.${ext}`, ""), max);

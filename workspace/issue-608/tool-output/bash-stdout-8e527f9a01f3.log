@@ -1,0 +1,68 @@
+36:describe("説明の画像と動画の写し", () => {
+37:  test("画像・動画・ポスターを desk/media/<sha256>.<拡張子> に写し、説明は /api/media/ を指す", async () => {
+48:  test("写した後で元のファイルを変えても、判断のときに見たものが残る", async () => {
+57:  test("保存済みの /api/media/ をもう一度渡しても、そのまま通る", async () => {
+68:    test(`${ext} は ${max / MB}MB まで（超えたら何も保存しない）`, async () => {
+90:    test(`${what}は断り、何も保存しない`, async () => {
+99:  test("秘密の置き場所のファイルは写さない", async () => {
+119:describe("/api/media/", () => {
+141:  test("元のファイルを変えた後も、写した中身を種類を付けて返す", async () => {
+150:  test("HEAD は長さだけを返す", async () => {
+164:    test(`Range: ${range} は、その部分だけを 206 で返す`, async () => {
+173:    test(`Range: ${range} は、範囲がないので 416`, async () => {
+181:    test(`Range: ${range} は、全体を返す`, async () => {
+187:  test("名前の形が違うもの・ないものは 404（机のほかのファイルは読めない）", async () => {
+193:  test("ほかのページからの要求は断る（/api/file と同じ認証の内側）", async () => {
+201:describe("危ないものは、理由を付けて断る（readMedia）", () => {
+227:    test(`${what}は断る（理由を付ける）`, async () => {
+235:  test("style 要素の CSS（flex・grid）と、style 属性は通す", async () => {
+238:  test("svg の図は通す", async () => {
+241:  test("ふつうの内容は、書き換えずにそのまま返す（写すものもない）", async () => {
+127:    put(file, { ...CARD, html: CARD.html.replace("締め日を何日にするか", "別の問い") });
+133:    put(join(d.workspace, "cards", "broken.json"), "{html:");
+134:    put(join(d.workspace, "cards", "short.json"), { html: "<p>問いのない説明</p>", options: CARD.options, recommend: "a" });
+160:    put(join(d.workspace, "cards", "b.json"), { ...CARD, html: CARD.html.replace("締め日を何日にするか", "締め日はいつにするか") });
+163:    put(join(d.workspace, "cards", "c.json"), { ...CARD, html: CARD.html.replace("締め日を何日にするか", "締め日と支払日をどうするか") });
+    expect(DESC_CSS).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
+    const light = CSS.slice(CSS.indexOf(":root {"), CSS.indexOf(':root[data-theme="dark"] {'));
+    const dark = CSS.slice(CSS.indexOf(':root[data-theme="dark"] {'), CSS.indexOf(':root[data-theme="light"] {'));
+    for (const v of ["--accent", "--warn", "--ok", "--muted", "--text", "--line"]) {
+      expect(light, `light の ${v}`).toContain(`${v}:`);
+      expect(dark, `dark の ${v}`).toContain(`${v}:`);
+    }
+  });
+
+  test("説明の中の画像とリンクは、一覧の 1 行には出さない（絵のパスと、リンクのラベルの文字だけを残す）", () => {
+    const d = descView('<p>本文</p><img src="secretary/図.png" alt="図"><a class="desc-link" href="https://github.com/yuma-seno/hisho/issues/161">依頼</a>');
+    expect(d.bodyHtml).toBe(
+      '<p>本文</p><img src="secretary/図.png" alt="図" /><a class="desc-link" href="https://github.com/yuma-seno/hisho/issues/161">依頼</a>',
+    );
+    expect(d.body).toBe("本文 依頼");
+  });
+
+  const cards = (file: string) => [...readFileSync(new URL(`../../base/${file}`, import.meta.url), "utf8").replaceAll("\r\n", "\n").matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]!));
+
+  test("指示に書いた問いのカードの見本は、そのまま検査を通る", () => {
+    for (const file of ["common/secretary.md", "claude-code/plugins/hisho/skills/deck-making/SKILL.md"]) {
+      const found = cards(file);
+      expect(found.length, `${file} にカードの見本がある`).toBeGreaterThan(0);
+      for (const card of found) expect(checkNodes([node("n1", { kind: "decide", link: "m1", card })] as never).errors, file).toEqual([]);
+    }
+  });
+
+  test("指示に書いた材料の HTML の見本は、そのままサニタイズを通る（書いてある部品だけで組んである）", () => {
+    const md = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+    const blocks = [...md.matchAll(/```html\n([\s\S]*?)```/g)].map((m) => m[1]!.trim());
+    const inCards = cards("claude-code/plugins/hisho/skills/deck-making/SKILL.md").flatMap((c) => (typeof c.html === "string" ? [c.html] : []));
+    expect(blocks.length, "秘書の指示に見本がある").toBeGreaterThan(0);
+    expect(inCards.length, "資料づくりの指示に見本がある").toBeGreaterThan(0);
+    for (const tpl of [...blocks, ...inCards]) expect(sanitizeDesc(tpl), "見本に、落とされるタグ・属性・class を混ぜない").toBe(tpl);
+  });
+});
+-  test("decide のカードは、fields と materials 以外が必須", () => {
+-  test("案の欄は、どれも必須", () => {
+-  test("おすすめは、実在する案だけを指す", () => {
+-  test("問いは 80 字、これまでと困っていることは 120 字、案の各欄は 60 字まで", () => {
+-  test("材料は 7 種で、画像と動画には現物かイメージかが必須", () => {
+-  test("表の中の形が違えば断る", () => {
+-  test("日程の中の形が違えば断る", () => {

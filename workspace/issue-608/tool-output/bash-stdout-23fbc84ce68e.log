@@ -1,0 +1,132 @@
+}
+
+function click(e) {
+  if (filterOpen && !e.target.closest(".fl-filter")) {
+    filterOpen = false;
+    dom.tools.querySelector(".fl-filter")?.removeAttribute("open");
+  }
+  if (e.target.closest("a[href]")) return;
+  const t = e.target.closest("[data-check],[data-toggle],[data-zoom],[data-tab],[data-side],[data-act],[data-go],[data-sel],.fl-box");
+  if (!t) {
+    if (e.target.closest(".fl-scroll") && selected) close();
+    return;
+  }
+  const d = t.dataset;
+  if (d.check) return check(d.check, !!d.reopen);
+  if (d.toggle) return toggle(d.toggle);
+  if (d.zoom) return zoomImage(d.zoom, t.querySelector("img").alt);
+  if (d.tab) return go(d.tab);
+  if (d.side) return setSideTab(d.side);
+  if (d.go) return ((sheetShut = true), reveal(d.go));
+  if (d.sel) return ((selected = d.sel), (listClosed = false), (sheetShut = false), draw());
+  if (d.act === "close") return close();
+  if (d.act === "answer") return sendAnswer();
+  if (d.act === "prev") return jump(-1);
+  if (d.act === "next") return jump(1);
+  if (d.act === "openAll") return (S.desk.nodes.filter(isParent).forEach((x) => setOpen(x.id, true)), redrawFromStart());
+  if (d.act === "closeAll") return ([...open].forEach((id) => setOpen(id, false)), (selected = null), redrawFromStart());
+  if (d.act === "in") return setZoom(zoom + 0.1);
+  if (d.act === "out") return setZoom(zoom - 0.1);
+  if (d.act === "fit") {
+    const w = dom.canvas.offsetWidth;
+    return setZoom(zoom === 1 ? Math.floor(((dom.scroller.clientWidth - 40) / w) * 20) / 20 : 1);
+  }
+  if (d.id) ((selected = d.id), (sheetShut = false), draw());
+}
+
+function change(e) {
+  for (const n of nodes) {
+    const s = n.nodeValue;
+    const parts = [];
+    let k = 0;
+    for (const m of scanRefs(s, "tmsn")) {
+      const a = link(m.kind, m.n, m.text);
+      if (!a) continue;
+      parts.push(s.slice(k, m.index), a);
+      k = m.index + m.text.length;
+    }
+    if (!k) continue;
+    parts.push(s.slice(k));
+    n.replaceWith(...parts);
+  }
+  links.end(root);
+  return root;
+}
+.fl-when { font-size: 11.5px; color: var(--muted); }
+.fl-form fieldset:not(:disabled) .fl-when { display: none; }
+.fl-form select, .fl-form input[type=text], .fl-form textarea { width: 100%; box-sizing: border-box; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; background: var(--surface); color: var(--text); }
+.fl-form textarea { resize: vertical; }
+.fl-form .btn:disabled { opacity: .4; cursor: default; }
+/* 欄が広いときは、判断の材料と回答欄を左右に並べる。回答欄は、材料を送っても上に残る。
+   送るボタンの帯（.fl-foot）は欄の下に固定なので、狭い欄でも開いた直後から見える */
+@container (min-width: 700px) {
+  .fl-decide { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); grid-template-areas: "a form" "b form"; grid-template-rows: auto 1fr; column-gap: 20px; }
+  .fl-a { grid-area: a; min-width: 0; }
+  .fl-b { grid-area: b; min-width: 0; }
+  .fl-form { grid-area: form; align-self: start; position: sticky; top: 0; max-height: 100%; overflow-y: auto; border-left: 1px solid var(--line); padding-left: 18px; }
+}
+.fl-form[hidden], .fl-foot[hidden] { display: none; }
+.fl-side-b > .fl-foot { margin-top: 0; }
+.fl-refused { flex-basis: 100%; margin: 0; font-size: 12.5px; color: var(--danger); }
+.fl-foot { flex-wrap: wrap; }
+.fl-plan { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; }
+.fl-plan.on { border-color: var(--accent); }
+.fl-plan dl { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; margin: 2px 0 0; font-size: 12.5px; }
+.fl-plan dt { color: var(--muted); }
+.fl-plan dd { margin: 0; }
+.fl-shows { display: inline-block; margin-top: 10px; font-size: 10.5px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+.fl-ext, .fl-html { margin-top: 10px; }
+.fl-html { overflow-x: auto; }
+.fl-html img { max-width: 100%; height: auto; }
+.fl-source { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; padding: 6px 10px; border-left: 3px solid var(--line); color: var(--text-2); text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
+div.fl-source { cursor: default; }
+.fl-source small { color: var(--muted); }
+.fl-gapnote { text-align: center; font-size: 11.5px; color: var(--muted); margin: 8px 0; }
+.fl-check { flex: none; padding: 0 8px; min-width: 28px; line-height: 20px; }
+.fl-meta .fl-check { margin-left: auto; }
+.fl-r4 .fl-check { margin-left: auto; }
+.fl-pri { display: inline-flex; }
+/* 履歴のパネル（右から開く）と、その一覧 */
+.hist-btn { width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; }
+.hist-btn.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+dialog.hist { --done: #15803d; --done-soft: #e7f6ec; margin: 0 0 0 auto; padding: 0; width: min(480px, 100%); max-width: 100%; height: 100%; max-height: 100%; border: 0; border-radius: 0; }
+:root[data-theme="dark"] dialog.hist { --done: #4ade80; --done-soft: #12331f; }
+dialog.hist[open] { display: flex; flex-direction: column; }
+.hist-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--line); }
+.hist-head h2 { margin: 0; font-size: 16px; }
+.hist-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 18px 18px; }
+.hist-body .filter-bar { margin-top: 10px; }
+.hist-day { font-size: 12px; font-weight: 700; color: var(--muted); margin: 16px 0 4px; }
+.hist-ev { display: grid; grid-template-columns: 62px minmax(0, 1fr) 40px; gap: 10px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line-2); cursor: pointer; overflow-wrap: anywhere; }
+.hist-ev:hover { background: var(--hover); }
+.hist-act { font-size: 11.5px; font-weight: 700; text-align: center; white-space: nowrap; line-height: 22px; border-radius: 6px; background: var(--side); color: var(--text-2); }
+.hist-act.a-add { background: var(--accent-soft); color: var(--accent); }
+.hist-act.a-done { background: var(--done-soft); color: var(--done); }
+.hist-act.a-drop { background: var(--warn-soft); color: var(--warn); }
+.hist-t { font-size: 14px; font-weight: 650; line-height: 1.5; }
+.hist-diff { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: 13px; margin-top: 3px; }
+.hist-diff i { font-style: normal; color: var(--muted); font-size: 12px; min-width: 44px; }
+.hist-diff s { text-decoration: none; color: var(--muted); }
+.hist-diff b { background: var(--accent-soft); color: var(--accent); border-radius: 5px; padding: 0 7px; }
+.hist-why { font-size: 12.5px; color: var(--text-2); margin-top: 2px; }
+.hist-why > span { margin-right: 8px; }
+.hist-why details { display: inline; }
+.hist-why summary { display: inline-block; cursor: pointer; color: var(--accent); }
+.hist-when { display: flex; flex-direction: column; text-align: right; font-size: 12px; color: var(--muted); line-height: 1.5; font-variant-numeric: tabular-nums; }
+.fl-more { display: block; margin: 12px auto 0; }
+.fl-scrim { display: none; }
+
+@media (max-width: 860px) {
+  .fl-main { flex-direction: column; }
+  .fl-grip { display: none; }
+  /* ノードの詳細は下から開くシート。下のメニューや画面の固定見出しより上に重ねる */
+  .fl-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 99; background: rgba(20, 20, 30, .42); }
+  .fl-side { position: fixed; inset: 64px 0 0; z-index: 100; width: auto !important; border-left: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, .25); padding: 0 16px env(safe-area-inset-bottom); }
+  .fl-side::before { content: ""; flex: none; align-self: center; width: 44px; height: 5px; margin-top: 8px; border-radius: 3px; background: var(--line); }
+  .fl-side-h { padding-top: 8px; }
+  #toast { z-index: 110; } /* シートの後ろに隠れない */
+}
+
+/* 別のタブで開くリンクには印を付ける */
+a[target="_blank"]::after { content: ""; display: inline-block; width: .85em; height: .85em; margin-left: 2px; vertical-align: -1px; background: currentColor; -webkit-mask: var(--ext-mask) center / contain no-repeat; mask: var(--ext-mask) center / contain no-repeat; }
+:root { --ext-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4 11 13M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'/%3E%3C/svg%3E"); }

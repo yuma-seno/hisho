@@ -1,0 +1,101 @@
+// 判断材料の画像と動画：保存のときに机の media/ へ写し、/api/media/ で配る（#566）
+import "./preload.ts";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { ROOT } from "../lib/app/paths.ts";
+import { readMedia } from "../lib/core/card-media.ts";
+import { startWeb } from "../lib/web/http.ts";
+import { CARD, QUOTE, setup, WHY } from "./node-helpers.ts";
+
+const MB = 1024 * 1024;
+const WIN = process.platform === "win32";
+
+const sha = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex");
+function file(workspace: string, rel: string, content: string | Buffer) {
+  const path = join(workspace, rel);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, content);
+  return path;
+}
+// 説明（html）の中の画像と動画。現物かイメージかは data-shows で書く（figure に書いてもよい）
+const images = (...srcs: string[]) => srcs.map((s) => `<figure data-shows="actual"><img src="${s}" alt="説明"></figure>`).join("");
+const video = (src: string, poster?: string) => `<figure data-shows="mockup"><video src="${src}"${poster ? ` poster="${poster}"` : ""} controls></video></figure>`;
+const mediaDir = (workspace: string) => join(workspace, "agents", "secretary", "desk", "media");
+// 写した後の参照（html の src・poster の値）を並べる
+const refs = (html: string) => [...html.matchAll(/\s(?:src|poster)="([^"]+)"/g)].map((m) => m[1]);
+
+// 問いの説明に画像・動画を足した判断を 1 件足す
+async function ask(d: ReturnType<typeof setup>, ...media: string[]) {
+  file(d.workspace, "card.json", JSON.stringify({ ...CARD, html: CARD.html + media.join("") }));
+  const r = await d.call("node_edit", { ops: [{ op: "add", title: "締め日", kind: "decide", priority: 90, cardPath: "card.json", ...QUOTE }], ...WHY });
+  return { ...r, html: () => d.byTitle("締め日").card.html as string };
+}
+
+describe("説明の画像と動画の写し", () => {
+  test("画像・動画・ポスターを desk/media/<sha256>.<拡張子> に写し、説明は /api/media/ を指す", async () => {
+    const d = setup();
+    file(d.workspace, "out/a.png", "png-a");
+    const outside = file(dirname(d.workspace), "outside/b.JPEG", "jpeg-b");
+    file(d.workspace, "out/m.webm", "webm-m");
+    const r = await ask(d, images("out/a.png", outside), video("out/m.webm", "out/a.png"));
+    expect(r.isError).toBeFalsy();
+    expect(refs(r.html())).toEqual([`/api/media/${sha("png-a")}.png`, `/api/media/${sha("jpeg-b")}.jpg`, `/api/media/${sha("webm-m")}.webm`, `/api/media/${sha("png-a")}.png`]);
+    expect(readdirSync(mediaDir(d.workspace)).sort()).toEqual([`${sha("jpeg-b")}.jpg`, `${sha("png-a")}.png`, `${sha("webm-m")}.webm`].sort());
+  });
+
+  test("写した後で元のファイルを変えても、判断のときに見たものが残る", async () => {
+    const d = setup();
+    const src = file(d.workspace, "a.png", "before");
+    const r = await ask(d, images("a.png"));
+    writeFileSync(src, "after");
+    const name = refs(r.html())[0]!.split("/").at(-1)!;
+    expect(readFileSync(join(mediaDir(d.workspace), name), "utf8")).toBe("before");
+  });
+
+  test("保存済みの /api/media/ をもう一度渡しても、そのまま通る", async () => {
+    const d = setup();
+    file(d.workspace, "a.png", "png-a");
+    const url = refs((await ask(d, images("a.png"))).html())[0]!;
+    ["bytes=-3", "789", "bytes 7-9/10"],
+    ["bytes=8-100", "89", "bytes 8-9/10"],
+    ["bytes=-100", BODY, "bytes 0-9/10"],
+  ] as const)
+    test(`Range: ${range} は、その部分だけを 206 で返す`, async () => {
+      const r = await get(path, { Range: range });
+      expect(r.status).toBe(206);
+      expect(await r.text()).toBe(body);
+      expect(r.headers.get("content-range")).toBe(contentRange);
+      expect(r.headers.get("content-length")).toBe(String(body.length));
+    });
+
+  for (const range of ["bytes=10-", "bytes=20-30", "bytes=-0"])
+    test(`Range: ${range} は、範囲がないので 416`, async () => {
+      const r = await get(path, { Range: range });
+      expect(r.status).toBe(416);
+      expect(r.headers.get("content-range")).toBe("bytes */10");
+    });
+
+  // 読めない指定と複数の範囲は、指定がないのと同じ（RFC 9110）
+  for (const range of ["bytes=5-2", "bytes=0-1,4-5", "lines=1-2", "bytes=-"])
+    test(`Range: ${range} は、全体を返す`, async () => {
+      const r = await get(path, { Range: range });
+      expect(r.status).toBe(200);
+      expect(await r.text()).toBe(BODY);
+    });
+
+  test("名前の形が違うもの・ないものは 404（机のほかのファイルは読めない）", async () => {
+    file(ROOT, "agents/secretary/desk/media/note.txt", "x");
+    for (const p of ["/api/media/", "/api/media/note.txt", "/api/media/..%2Ftodo.json", "/api/media/%2E%2E%5Ctodo.json", `/api/media/${"0".repeat(64)}.png`, `${path}%00`, `${path}/x`])
+      expect([p, (await get(p)).status]).toEqual([p, 404]);
+  });
+
+  test("ほかのページからの要求は断る（/api/file と同じ認証の内側）", async () => {
+    expect((await get(path, { "Sec-Fetch-Site": "cross-site" })).status).toBe(403);
+    expect((await get(path, { Origin: "https://example.com" })).status).toBe(403);
+  });
+});
+
+// 説明（html）の危ないものは、保存の前に readMedia が理由を付けて断る（黙って落とさない）。
+// 断るときの文面は「カードの html を直してください」と、直す所を 1 行ずつ並べる

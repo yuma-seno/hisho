@@ -1,0 +1,109 @@
+16-import { canonical, parse } from "../public/js/route.js";
+17-// @ts-ignore
+18:import { materialsHtml, sync } from "../public/js/views/flow-card.js";
+19-import { AT, CARD, node, QUOTE, setup, WHY } from "./node-helpers.ts";
+20-
+21-beforeAll(() => void mkdirSync(deskDirOf(ROOT), { recursive: true }));
+22-
+23-// 画面は snapshot の nodes と answers だけから状態を計算する
+24-const screenStates = (s: any) => {
+25-  const M = model(s.nodes, s.answers);
+26-  return (id: string) => M.state(M.byId.get(id));
+27-};
+28-
+29-describe("画面に渡すノードと回答", () => {
+30-  test("回答した問いは、画面でも「回答済み」になる（あなたの番のままにしない）", () => {
+--
+205-describe("判断材料の link と html を描く", () => {
+206-  test("link は、別のタブで開くリンク", () => {
+207:    const html = materialsHtml({ materials: [{ type: "link", title: "仕様", url: "https://example.com/spec" }] });
+208-    expect(html).toContain('href="https://example.com/spec"');
+209-    expect(html).toContain('target="_blank"');
+210-    expect(html).toContain("仕様");
+211-  });
+212-  test("javascript: の link は、押せるリンクにしない", () => {
+213:    expect(materialsHtml({ materials: [{ type: "link", url: "javascript:alert(1)" }] })).not.toContain('href="javascript:');
+214-  });
+215-  test("html は、サーバーが無害化した中身をそのまま出す", () => {
+216:    expect(materialsHtml({ materials: [{ type: "html", title: "表", html: "<table><tr><td>内訳</td></tr></table>" }] })).toContain("<td>内訳</td>");
+217-  });
+218-});
+219-
+220-describe("日程の材料は、いつも 1 つの案を出す", () => {
+221-  const plans = { a: [["準備", "2026-01-01", "2026-01-05"]], b: [["準備", "2026-01-01", "2026-01-09"]] };
+222:  // 描いた HTML の案を、sync が触る所だけ持つ要素にして、カードを開いた直後と同じ順（描画 → sync）でたどる
+223-  const shown = (extra: object, values: Record<string, string> = {}) => {
+224:    const html: string = materialsHtml({ materials: [{ type: "timeline", from: "2026-01-01", to: "2026-01-31", plans, ...extra }] });
+225-    const rows = [...html.matchAll(/data-plan="([^"]*)"( hidden)?/g)].map((m) => ({ dataset: { plan: m[1] }, hidden: !!m[2] }));
+226-    const attr = (name: string) => new RegExp(`data-${name}="([^"]*)"`).exec(html)![1];
+227-    const timeline = { dataset: { by: attr("by"), pick: attr("pick") }, querySelectorAll: (q: string) => (q.includes("data-plan") ? rows : []) };
+228:    sync({ querySelector: () => null, querySelectorAll: (q: string) => (q === "[data-by]" ? [timeline] : []) }, [], values);
+229-    return rows.filter((r) => !r.hidden).map((r) => r.dataset.plan);
+230-  };
+231-
+232-  test("pick を省いたら、先頭の案", () => {
+233-    expect(shown({ by: "choice" })).toEqual(["a"]);
+234-    expect(shown({})).toEqual(["a"]);
+235-  });
+236-  test("pick が plans に無い案を指していても、先頭の案", () => {
+237-    expect(shown({ by: "choice", pick: "z" })).toEqual(["a"]);
+238-  });
+239-  test("選んだ案、選ぶ前は pick の案", () => {
+240-    expect(shown({ by: "choice", pick: "b" })).toEqual(["b"]);
+
+// 自由入力付きの選択肢は、その選択肢を選んだときだけ使える欄（choice.other など）を後ろに足す
+const withText = (f) => [
+  f,
+  ...(f.options ?? [])
+    .filter((o) => o.text)
+    .map((o) => ({ key: `${f.key}.${o.value}`, type: "textarea", label: o.text.label, required: o.text.required, when: { [f.key]: o.value } })),
+];
+
+export function formOf(node) {
+  const { card } = node;
+  const own = [...(card?.options?.length ? [choiceField(card)] : []), ...(card?.fields ?? [])];
+  return [...(own.length ? own : (BY_KIND[node.kind] ?? [])).flatMap(withText), NOTE];
+}
+
+// 欄の型に合う値だけを返す。空・型違い・選択肢にない値は undefined
+function accept(f, v) {
+  const known = (x) => f.options.some((o) => o.value === x);
+  if (f.type === "radio" || f.type === "select") return known(v) ? v : undefined;
+  if (f.type === "checks") {
+    const picked = Array.isArray(v) ? v.filter(known) : [];
+    return picked.length ? picked : undefined;
+  }
+  if (f.type === "check") return v === true ? v : undefined;
+  return typeof v === "string" && v.trim() ? v : undefined;
+}
+
+// 前の欄から順に見る。使えない欄や捨てた値は、後ろの欄の条件にも数えない
+function sift(fields, values) {
+  const on = new Set();
+  const answer = {};
+  for (const f of fields) {
+    const open = Object.entries(f.when ?? {}).every(([key, want]) => Object.hasOwn(answer, key) && [answer[key]].flat().some((v) => [want].flat().includes(v)));
+    if (!open) continue;
+    on.add(f.key);
+    const v = accept(f, values[f.key]);
+    if (v !== undefined) answer[f.key] = v;
+  }
+  return { on, answer };
+}
+
+// 使える欄の key
+export const enabled = (fields, values) => sift(fields, values).on;
+// 送る中身：使えて、正しい値が入っている欄だけ
+export const answerOf = (fields, values) => sift(fields, values).answer;
+// まだ埋まっていない必須の欄
+export function missing(fields, values) {
+  const { on, answer } = sift(fields, values);
+  return fields.filter((f) => f.required && on.has(f.key) && !Object.hasOwn(answer, f.key));
+}
+
+const FIELD_TYPES = ["radio", "checks", "check", "select", "text", "textarea"];
+const WITH_OPTIONS = ["radio", "checks", "select"];
+const WITH_TEXT = ["radio", "checks"];
+// key は画面の属性と CSS の選択子にそのまま入る。「.」は自由入力の答えの名前の区切り
+const KEY = /^[\p{L}\p{M}\p{N}_-]+$/u;
+

@@ -1,0 +1,156 @@
+exit 1
+error: expect(received).toContain(expected)
+(fail) ボタン > TODO の説明（サニタイズ済みの HTML を置く mdHtml）でも、コードブロックと引用に同じボタンを付ける [0.20ms]
+error: expect(received).toBeFalsy()
+(fail) report の必須欄 > decision：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く [1.99ms]
+error: expect(received).toContain(expected)
+(fail) report の必須欄 > decision の材料がないファイルなら断り、秘書に何も届かない [3.31ms]
+error: expect(received).toContain(expected)
+(fail) report の必須欄 > decision の材料が秘密の置き場所の画像なら断り、秘書に何も届かない [1.17ms]
+error: expect(received).toBeFalsy()
+(fail) report の必須欄 > decision の材料が正しければ届き、写しは作らない（写すのは node_edit） [1.20ms]
+error: expect(received).toBeFalsy()
+(fail) 材料の画像と動画の写し > 画像・動画・ポスターを desk/media/<sha256>.<拡張子> に写し、カードは /api/media/ を指す [10.01ms]
+(fail) 材料の画像と動画の写し > 写した後で元のファイルを変えても、判断のときに見たものが残る [2.82ms]
+(fail) 材料の画像と動画の写し > 保存済みの /api/media/ をもう一度渡しても、そのまま通る [1.95ms]
+error: expect(received).toContain(expected)
+(fail) 材料の画像と動画の写し > png は 10MB まで（超えたら何も保存しない） [3.93ms]
+error: expect(received).toContain(expected)
+(fail) 材料の画像と動画の写し > jpg は 10MB まで（超えたら何も保存しない） [1.89ms]
+error: expect(received).toContain(expected)
+(fail) 材料の画像と動画の写し > webp は 10MB まで（超えたら何も保存しない） [1.50ms]
+error: expect(received).toContain(expected)
+(fail) 材料の画像と動画の写し > gif は 10MB まで（超えたら何も保存しない） [1.49ms]
+error: expect(received).toContain(expected)
+(fail) 材料の画像と動画の写し > mp4 は 50MB まで（超えたら何も保存しない） [1.50ms]
+error: expect(received).toContain(expected)
+(fail) 材料の画像と動画の写し > webm は 50MB まで（超えたら何も保存しない） [1.68ms]
+error: expect(received).toContain(expected)
+(fail) 材料の画像と動画の写し > SVGは断り、何も保存しない [1.81ms]
+error: expect(received).toContain(expected)
+(fail) 材料の画像と動画の写し > 画像の形式でないものは断り、何も保存しない [1.48ms]
+error: expect(received).toContain(expected)
+(fail) 材料の画像と動画の写し > 画像の欄に動画は断り、何も保存しない [1.85ms]
+error: expect(received).toContain(expected)
+(fail) 材料の画像と動画の写し > 動画の欄に画像は断り、何も保存しない [1.53ms]
+error: expect(received).toContain(expected)
+(fail) 材料の画像と動画の写し > ポスターに動画は断り、何も保存しない [1.54ms]
+error: expect(received).toContain(expected)
+(fail) 材料の画像と動画の写し > ないファイルは断り、何も保存しない [1.36ms]
+error: expect(received).toContain(expected)
+(fail) 材料の画像と動画の写し > ないはずの写しは断り、何も保存しない [1.34ms]
+error: expect(received).toContain(expected)
+(fail) 材料の画像と動画の写し > パスと説明の組でない項目は断り、何も保存しない [1.89ms]
+error: expect(received).toContain(expected)
+(fail) 材料の画像と動画の写し > 秘密の置き場所のファイルは写さない [2.44ms]
+error: expect(received).toContain(expected)
+(fail) 材料の画像と動画の写し > 実体が秘密の置き場所にあるリンクも写さない [1.49ms]
+error: expect(received).toBe(expected)
+(fail) /api/media/ > 元のファイルを変えた後も、写した中身を種類を付けて返す [1.37ms]
+error: expect(received).toBe(expected)
+(fail) /api/media/ > HEAD は長さだけを返す [0.34ms]
+error: expect(received).toBe(expected)
+(fail) /api/media/ > Range: bytes=2-5 は、その部分だけを 206 で返す [0.30ms]
+error: expect(received).toBe(expected)
+(fail) /api/media/ > Range: bytes=7- は、その部分だけを 206 で返す [0.19ms]
+error: expect(received).toBe(expected)
+(fail) /api/media/ > Range: bytes=-3 は、その部分だけを 206 で返す [0.18ms]
+error: expect(received).toBe(expected)
+(fail) /api/media/ > Range: bytes=8-100 は、その部分だけを 206 で返す [0.21ms]
+error: expect(received).toBe(expected)
+(fail) /api/media/ > Range: bytes=-100 は、その部分だけを 206 で返す [0.19ms]
+error: expect(received).toBe(expected)
+(fail) /api/media/ > Range: bytes=10- は、範囲がないので 416 [0.26ms]
+error: expect(received).toBe(expected)
+(fail) /api/media/ > Range: bytes=20-30 は、範囲がないので 416 [0.19ms]
+error: expect(received).toBe(expected)
+(fail) /api/media/ > Range: bytes=-0 は、範囲がないので 416 [0.20ms]
+error: expect(received).toBe(expected)
+(fail) /api/media/ > Range: bytes=5-2 は、全体を返す [0.29ms]
+error: expect(received).toBe(expected)
+(fail) /api/media/ > Range: bytes=0-1,4-5 は、全体を返す [0.20ms]
+error: expect(received).toBe(expected)
+(fail) /api/media/ > Range: lines=1-2 は、全体を返す [0.19ms]
+error: expect(received).toBe(expected)
+(fail) /api/media/ > Range: bytes=- は、全体を返す [0.18ms]
+error: expect(received).toBe(expected)
+(fail) 画面に渡すデータ > カードは詳細を開いたときに渡す [2.66ms]
+error: n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+(fail) 回答の受付 > 回答は、answer を持つユーザーのチャット 1 件として保存され、ノードは変わらない [0.51ms]
+error: n1：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+(fail) 回答の受付 > 回答すると、仕事の画面でそのノードはあなたの番から AI作業中になる [0.28ms]
+error: n2：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+(fail) 回答の受付 > 必須の欄が空なら断り、何も書かない [0.29ms]
+error: n2：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+(fail) 回答の受付 > 二重送信：同じ nonce の再送は同じ ID を返し、別の nonce の 2 通目は断る [0.23ms]
+error: n2：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+(fail) 回答の受付 > 古い版への回答は、問いが変わったと断る [0.19ms]
+error: n2：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+(fail) 回答の受付 > 聞き直し：回答のあとに reask すると、新しい版にだけ答えられる [0.19ms]
+error: n2：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+(fail) 回答の受付 > あなたの番でないもの（ない・済んだ・前が終わっていない・AI の作業）は断る [0.24ms]
+error: n2：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+(fail) 回答の受付 > 読み取り専用の間は断る [0.20ms]
+error: 狭い画面は1列
+(fail) 画面の部品と色（style.css） > 4案の見比べは2×2に並べ、狭い画面では1列にする [0.27ms]
+error: リセットは :where で (0,1,0) にし、.desc > * + * と同じ優先度にする
+(fail) 画面の部品と色（style.css） > 説明の本文のブロックの余白は、要素のリセットより優先度を上げずに消す（直下のブロックの間に 10px が付く） [0.19ms]
+error: common/secretary.md
+(fail) 画面の部品と色（style.css） > 指示に書いた問いのカードの見本は、そのまま検査を通る [0.55ms]
+error: expect(received).toEqual(expected)
+(fail) version 3 から > TODO の説明は、材料の HTML になる [0.66ms]
+error: expect(received).toBe(expected)
+(fail) 回答欄の計算 > 案があれば、案を選ぶ欄を作る。どれでもないと補足欄が付き、おすすめは印だけ [0.19ms]
+error: expect(received).toContain(expected)
+(fail) 説明の HTML（html の材料） > HTML の本文も、Markdown と同じ書き換えを通る（配信の口を二重に作らない） [0.10ms]
+error: expect(received).toBeFalsy()
+(fail) 判断カード（cardPath） > 中身の写しを保存する（元のファイルを変えても変わらない） [1.63ms]
+error: expect(received).toContain(expected)
+(fail) 判断カード（cardPath） > ファイルがない・JSON でない・必須の欄がないカードは断り、何も足さない [1.72ms]
+error: expect(received).toBe(expected)
+(fail) 判断カード（cardPath） > 問いの文を変えると版が上がる。言い直し（reword）なら上がらない [2.27ms]
+error: n7：card の 形が違います（使えないもの：background、problem、ask、meanwhile、unknown、options の outcome、options の good、options の risk、recommend の組（今は案の value の文字だけ））。形は { "html": "<p class=\"desc-action\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] } です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます
+(fail) あなたの番の通知 > 番の間は、期限・問い・聞き直しで出し、メモ・言い直し・優先度では出さない [0.53ms]
+error: expect(received).toEqual(expected)
+(fail) 図の検査 > 正しい図は、エラーも警告もない [0.42ms]
+error: expect(received).toBe(expected)
+(fail) カードの検査 > 案は 2〜4 個で、値は重ならず、other は使えない [0.32ms]
+error: expect(received).toEqual(expected)
+(fail) カードの検査 > 問いは 80 字、これまでと困っていることは 120 字、案の各欄は 60 字まで [0.25ms]
+error: expect(received).toEqual(expected)
+(fail) カードの検査 > decide でないノードは、カードがなくても、問いだけのカードでもよい [0.15ms]
+error: expect(received).toEqual(expected)
+(fail) カードの検査 > when は、前にある欄の実在する値だけを指せる [0.18ms]
+error: expect(received).toBe(expected)
+(fail) カードの検査 > 欄の key は重ならず、自動で付く欄の名前は使えない。選ぶ欄には選択肢が要る [0.18ms]
+error: expect(received).toEqual(expected)
+(fail) カードの検査 > 自由入力付きの選択肢は、ラジオボタンとチェックボックスだけ [0.24ms]
+error: expect(received).toEqual(expected)
+(fail) カードの検査 > 材料は 7 種で、画像と動画には現物かイメージかが必須 [0.26ms]
+error: expect(received).toBe(expected)
+(fail) カードの検査 > 表の中の形が違えば断る [0.20ms]
+error: expect(received).toBe(expected)
+(fail) カードの検査 > 日程の中の形が違えば断る [0.27ms]
+error: expect(received).toEqual(expected)
+(fail) 通知の差分 > 番の間に問いの文が変わったら、版を上げて出す。reword なら、どちらもしない [0.23ms]
+error: expect(received).toEqual(expected)
+(fail) 通知の差分 > 番の間に案の文が変わったら、版を上げて出す。reword なら、どちらもしない [0.19ms]
+error: expect(received).toBe(expected)
+(fail) 通知の差分 > 番でない間の問いの変化は、版だけ上げる [0.21ms]
+error: expect(received).toEqual(expected)
+(fail) 通知の差分 > 回答済みの問いが変わったら、番に戻るので出す [0.24ms]
+error: expect(received).toHaveLength(expected)
+(fail) 実物のブラウザと ffmpeg で書き出す > 指定が無ければ無音の mp4。edge-tts は呼ばず、問いのカードの video に渡せる [18602.41ms]
+error: expect(received).toHaveLength(expected)
+(fail) 実物のブラウザと ffmpeg で書き出す > ナレーションを頼めば、音の付いた webm（edge-tts は偽物） [40255.36ms]
+(fail) ボタン > TODO の説明（サニタイズ済みの HTML を置く mdHtml）でも、コードブロックと引用に同じボタンを付ける [0.20ms]
+(fail) report の必須欄 > decision：そろっていれば、渡した内容と段取りの案（plan）が秘書に届く [1.99ms]
+(fail) report の必須欄 > decision の材料がないファイルなら断り、秘書に何も届かない [3.31ms]
+(fail) report の必須欄 > decision の材料が秘密の置き場所の画像なら断り、秘書に何も届かない [1.17ms]
+(fail) report の必須欄 > decision の材料が正しければ届き、写しは作らない（写すのは node_edit） [1.20ms]
+(fail) 材料の画像と動画の写し > 画像・動画・ポスターを desk/media/<sha256>.<拡張子> に写し、カードは /api/media/ を指す [10.01ms]
+ 243 pass
+ 74 fail
+ 1 error
+ 926 expect() calls
+Ran 317 tests across 14 files. [66.88s]

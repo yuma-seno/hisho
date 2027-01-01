@@ -1,0 +1,65 @@
+7:import { readMedia, writeMedia, type MediaCopy } from "./card-media.ts";
+208:// ノードのカード（人に聞く中身）はワークスペースの JSON に書き、道具はパスだけを受け取って、呼んだ時点の中身を写しにする（元のファイルは編集しない）
+212:  if (!file.startsWith(resolve(workspace) + sep)) throw new Error(`カードのパス（cardPath）はワークスペースの中だけ。${shown}`);
+213:  if (!existsSync(file)) throw new Error(`カードのファイルがない。${shown}（先に書いて、書き終えてから同じターンでこの道具を呼ぶ）`);
+214:  let card: unknown;
+216:    card = JSON.parse(readFileSync(file, "utf8"));
+218:    throw new Error(`カードのファイルが JSON として読めない。${shown}：${(e as Error).message}`);
+220:  if (!card || typeof card !== "object" || Array.isArray(card)) throw new Error(`カードはオブジェクトで書く。${shown}`);
+221:  return card as Card;
+225:const REPORT_KINDS = { done: "終わった", blocked: "止まった", decision: "判断が要る", answer: "調べた答え" } as const;
+226:const REPORT_NEEDS = { done: [], blocked: ["waitingFor"], decision: ["cardPath"], answer: ["body"] } as const;
+231:    "秘書に報告する（秘書宛ては send ではなくこれ）。kind：done＝終わった／blocked＝止まった（waitingFor：何を待つか）／decision＝ユーザーの判断が要る（cardPath：問いのカードの JSON）／answer＝調べた答え（body）。evidence は確かめられる証拠を 1 件以上。assumptions は自分で仮定して進めたこと（なければ []）。done を送っても、ノードは自動では済にならない。",
+238:      cardPath: z.string().optional().describe("decision だけ。ワークスペースからの相対パス"),
+244:      if (a.cardPath !== undefined && a.kind !== "decision") throw new Error("cardPath を書けるのは decision だけ");
+246:      if (a.cardPath !== undefined) {
+247:        // カードの中身の検査は、秘書が node_edit に渡したときと同じ
+248:        const card = readCard(ctx.workspace, a.cardPath);
+249:        const probe = { id: "card", title: "card", after: [], kind: "decide", priority: 0, quote: "card", card };
+252:        await readMedia(card, ctx.workspace); // 材料のファイルもここで断る。写すのは node_edit（ここでは何も書かない）
+260:        ...section("問いのカード", a.cardPath),
+348:      "ユーザーへのメッセージを書く（返事・連絡・相談・報告。会話に書いた文はユーザーに見えない）。1 メッセージ 1 議題。todos には、その話の付け先（ノード）を付ける。付けるのは、そのノードの中身に触れたメッセージだけで、付け先の無い話・その場で済む問答は todos: []（手近なノードに寄せない）。どの話かは todos で示し、本文に ID や題を書かない。前のメッセージを指す必要があるときだけ、本文に m12 のように ID を書く（画面で押せるリンクになる）。選んでもらうときはノードの問いのカードで出し、本文にも suggestions にも選択肢を並べない。suggestions は、選択を求めない返信の案（ユーザーが返しそうな一言。例「詳しく教えて」）を 0〜3 件付ける欄（画面でその文面のボタンになり、押されるとユーザーがその文をそのまま、このメッセージへの返事として送る。要らなければ付けない）。ユーザーに通知される（業務外は urgent のときだけ）。",
+383:      "1 つのノードの中身（詳細・元の言葉・カード・回答・直接の前後・変更の理由）。前の版で済んだ記録（t・s の番号）も読める。長ければ案内の offset: で続き。",
+389:      "仕事の図を変える。ops の操作を順に全部適用してから 1 回だけ検査し、全部通るか、何も保存しないか。add（足す。ref に @a のような仮の名前を付けると、同じ呼び出しの in・after で指せる）／set（渡した欄だけ変える。空文字で消す。reword: true は問いの文の言い直しだけのときで、聞き直しにしない）／done（済にする。note は閉じたわけ）／drop（取りやめる。後ろは止めない）／reopen／reask（もう一度聞く）。kind は葉だけ：decide（決める）・check（確かめる）・hand（手を動かす）・teach（教える）はユーザー、ai は AI、wait は外の人待ち。葉には priority が必須。ユーザーの葉は、自分か祖先に quote か link が要る。add・set の link にチャットのメッセージを書くと、そのメッセージの付け先にこのノードが自動で足される（今の付け先は残る）。decide はカード（cardPath）がそろうまでユーザーの番にならない。新しくユーザーの番になったノードと、番の間に回答欄・問いや案の文・期限が変わったノードは、「あなたの番」としてユーザーに通知される（1 回の呼び出しで 1 通。業務外は urgent のノードだけ）。通知で伝わることを chat_post で重ねない。",
+409:            cardPath: z.string().optional().describe("カードの JSON（ワークスペースからの相対）。呼んだ時点の中身を写しにする。空文字で消す"),
+420:        for (const { cardPath, ...o } of a.ops) {
+421:          if (cardPath === undefined) ops.push(o);
+422:          else if (!cardPath) ops.push({ ...o, card: "" });
+424:            const media = await readMedia(readCard(ctx.workspace, cardPath), ctx.workspace);
+426:            ops.push({ ...o, card: media.card });
+430:        writeMedia(ctx.workspace, copies); // カードが指すより先に置く。保存を断られて残った写しは、どこからも指されないだけ
+function reportTool(ctx: ToolContext): ToolDef {
+  return def(
+    "report",
+    "秘書に報告する（秘書宛ては send ではなくこれ）。kind：done＝終わった／blocked＝止まった（waitingFor：何を待つか）／decision＝ユーザーの判断が要る（cardPath：問いのカードの JSON）／answer＝調べた答え（body）。evidence は確かめられる証拠を 1 件以上。assumptions は自分で仮定して進めたこと（なければ []）。done を送っても、ノードは自動では済にならない。",
+    {
+      kind: z.enum(Object.keys(REPORT_KINDS) as (keyof typeof REPORT_KINDS)[]),
+      evidence: z.array(z.object({ type: z.enum(["link", "file", "output"]), value: z.string().min(1) })).min(1),
+      assumptions: z.array(z.string()),
+      body: z.string().optional(),
+      waitingFor: z.string().optional(),
+      cardPath: z.string().optional().describe("decision だけ。ワークスペースからの相対パス"),
+      plan: z.string().optional().describe("このあとの段取りの案"),
+      node: z.string().optional().describe("関係するノードの ID（依頼に書いてあれば付ける）"),
+    },
+    async (a) => {
+      for (const key of REPORT_NEEDS[a.kind]) if (!a[key]?.trim()) throw new Error(`${a.kind} には ${key} が必須`);
+      if (a.cardPath !== undefined && a.kind !== "decision") throw new Error("cardPath を書けるのは decision だけ");
+      if (a.node !== undefined && !ctx.desk.get(a.node)) throw new Error(noTodo(a.node));
+      if (a.cardPath !== undefined) {
+        // カードの中身の検査は、秘書が node_edit に渡したときと同じ
+        const card = readCard(ctx.workspace, a.cardPath);
+        const probe = { id: "card", title: "card", after: [], kind: "decide", priority: 0, quote: "card", card };
+        const bad = checkNodes([probe]).errors;
+        if (bad.length) throw new Error(bad.join("\n"));
+        await readMedia(card, ctx.workspace); // 材料のファイルもここで断る。写すのは node_edit（ここでは何も書かない）
+      }
+      const section = (title: string, text: string | undefined) => (text?.trim() ? [`## ${title}\n${text.trim()}`] : []);
+      const lines = [
+        `報告（${a.kind}：${REPORT_KINDS[a.kind]}）${a.node ? ` ノード：${a.node}` : ""}`,
+        ...section("証拠", a.evidence.map((e) => `- ${e.type}: ${e.value}`).join("\n")),
+        ...section("本文", a.body),
+        ...section("待っているもの", a.waitingFor),
+        ...section("問いのカード", a.cardPath),
+        ...section("段取りの案", a.plan),
+        ...section("仮定", a.assumptions.map((x) => `- ${x}`).join("\n") || "なし"),

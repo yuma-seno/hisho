@@ -1,0 +1,200 @@
+    const d = setup({ workspace: ROOT });
+    const src = file(ROOT, "work/m.mp4", BODY);
+    await ask(d, video("work/m.mp4"));
+    path = `/api/media/${sha(BODY)}.mp4`; // 保存された src に頼らない（写しが壊れても、配信の確かめは配信で落ちる）
+    writeFileSync(src, "changed");
+    url = `http://127.0.0.1:${port}`;
+  });
+  afterAll(() => void server.stop(true));
+
+  const get = (p: string, headers: Record<string, string> = {}, method = "GET") => fetch(url + p, { headers, method });
+
+  test("元のファイルを変えた後も、写した中身を種類を付けて返す", async () => {
+    const r = await get(path);
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe(BODY);
+    expect(r.headers.get("content-type")).toBe("video/mp4");
+    expect(r.headers.get("accept-ranges")).toBe("bytes");
+    expect(r.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+
+  test("HEAD は長さだけを返す", async () => {
+    const r = await get(path, {}, "HEAD");
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-length")).toBe("10");
+    expect(await r.text()).toBe("");
+  });
+
+  for (const [range, body, contentRange] of [
+    ["bytes=2-5", "2345", "bytes 2-5/10"],
+    ["bytes=7-", "789", "bytes 7-9/10"],
+    ["bytes=-3", "789", "bytes 7-9/10"],
+    ["bytes=8-100", "89", "bytes 8-9/10"],
+    ["bytes=-100", BODY, "bytes 0-9/10"],
+  ] as const)
+    test(`Range: ${range} は、その部分だけを 206 で返す`, async () => {
+      const r = await get(path, { Range: range });
+      expect(r.status).toBe(206);
+      expect(await r.text()).toBe(body);
+      expect(r.headers.get("content-range")).toBe(contentRange);
+      expect(r.headers.get("content-length")).toBe(String(body.length));
+    });
+
+  for (const range of ["bytes=10-", "bytes=20-30", "bytes=-0"])
+    test(`Range: ${range} は、範囲がないので 416`, async () => {
+      const r = await get(path, { Range: range });
+      expect(r.status).toBe(416);
+      expect(r.headers.get("content-range")).toBe("bytes */10");
+    });
+
+  // 読めない指定と複数の範囲は、指定がないのと同じ（RFC 9110）
+  for (const range of ["bytes=5-2", "bytes=0-1,4-5", "lines=1-2", "bytes=-"])
+    test(`Range: ${range} は、全体を返す`, async () => {
+      const r = await get(path, { Range: range });
+      expect(r.status).toBe(200);
+      expect(await r.text()).toBe(BODY);
+    });
+
+  test("名前の形が違うもの・ないものは 404（机のほかのファイルは読めない）", async () => {
+    file(ROOT, "agents/secretary/desk/media/note.txt", "x");
+    for (const p of ["/api/media/", "/api/media/note.txt", "/api/media/..%2Ftodo.json", "/api/media/%2E%2E%5Ctodo.json", `/api/media/${"0".repeat(64)}.png`, `${path}%00`, `${path}/x`])
+      expect([p, (await get(p)).status]).toEqual([p, 404]);
+  });
+
+  test("ほかのページからの要求は断る（/api/file と同じ認証の内側）", async () => {
+    expect((await get(path, { "Sec-Fetch-Site": "cross-site" })).status).toBe(403);
+    expect((await get(path, { Origin: "https://example.com" })).status).toBe(403);
+  });
+});
+
+// 説明（html）の危ないものは、保存の前に readMedia が理由を付けて断る（黙って落とさない）。
+// 断るときの文面は「カードの html を直してください」と、直す所を 1 行ずつ並べる
+describe("危ないものは、理由を付けて断る（readMedia）", () => {
+  const refusal = async (html: string) => {
+    const d = setup();
+    try {
+      await readMedia({ html, options: [], recommend: "" } as never, d.workspace);
+      return null;
+    } catch (e) {
+      return (e as Error).message;
+    }
+  };
+  const cases: [string, string][] = [
+    ["script", "<script>alert(1)</script>"],
+    ["on で始まる属性", `<p onclick="alert(1)">x</p>`],
+    ["javascript: の href", `<a href="javascript:alert(1)">x</a>`],
+    ["外の URL の img", `<figure data-shows="actual"><img src="https://example.com/x.png" alt="x"></figure>`],
+    ["CSS の @import", "<style>@import url(https://example.com/a.css);</style>"],
+    ["CSS の url(http…)", "<style>p{background:url(https://example.com/a.png)}</style>"],
+    ["CSS の url を字で逃がした形", "<style>p{background:u\\72l(https://example.com/a.png)}</style>"],
+    ["CSS の @font-face", "<style>@font-face{font-family:x;src:local(x)}</style>"],
+    ["iframe", `<iframe src="secretary/a.html"></iframe>`],
+    ["form", `<form action="x"><input></form>`],
+    ["meta", `<meta http-equiv="refresh" content="0;url=x">`],
+    ["link", `<link rel="stylesheet" href="x.css">`],
+    ["base", `<base href="https://example.com/">`],
+  ];
+  for (const [what, html] of cases)
+    test(`${what}は断る（理由を付ける）`, async () => {
+      const msg = await refusal(html);
+      expect(msg, what).not.toBeNull();
+      expect(msg!).toContain("カードの html を直してください");
+      expect(msg!).toMatch(/\n- .+/);
+    });
+
+  // 書いてよい CSS と図は、断らずに通る
+  test("style 要素の CSS（flex・grid）と、style 属性は通す", async () => {
+    expect(await refusal(`<style>.box{display:flex;gap:8px}.grid{display:grid;grid-template-columns:1fr 1fr}</style><div class="box" style="display:grid;grid-template-columns:1fr 1fr"><p>x</p></div>`)).toBeNull();
+  });
+  test("svg の図は通す", async () => {
+    expect(await refusal(`<svg viewBox="0 0 10 10"><path d="M0 0 L9 9" /><text x="1" y="5">A</text></svg>`)).toBeNull();
+  });
+  test("ふつうの内容は、書き換えずにそのまま返す（写すものもない）", async () => {
+    const d = setup();
+    const html = `<p class="desc-action">問い</p><ul><li>項目</li></ul><p><a href="https://example.com/x">外</a></p>`;
+    const r = await readMedia({ html, options: [], recommend: "" } as never, d.workspace);
+    expect(r.card.html).toBe(html);
+    expect(r.copies).toEqual([]);
+  });
+});
+248 test/card-media.test.ts
+// 前の形のカード（background・problem・ask・材料…を固定の順に並べるもの）を、今の形 { html, options, recommend, fields } にする。
+// 中身は捨てず、前の画面と同じ順で html に移す。机を読むときに通し、次の保存で新しい形が残る（今の形のカードはそのまま返す）。
+// 前の材料の html はそのまま入れる（危ないものは画面が取り除く）
+import type { Card } from "./node-types.ts";
+
+type Old = Record<string, any>;
+const OLD_KEYS = ["background", "problem", "ask", "meanwhile", "unknown", "materials"];
+const MARK: Record<string, [string, string]> = { ok: ["○", "desc-ok"], mid: ["△", "desc-muted"], ng: ["×", "desc-note"] };
+
+const esc = (v: unknown) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const sec = (title: string, body: string) => (body ? `<h3>${esc(title)}</h3>${body}` : "");
+const para = (text: unknown) => (text ? `<p>${esc(text)}</p>` : "");
+
+const isOld = (c: Old) => OLD_KEYS.some((k) => k in c) || (!!c.recommend && typeof c.recommend === "object") || (Array.isArray(c.options) && c.options.some((o: Old) => o && ("outcome" in o || "good" in o || "risk" in o)));
+
+export function upgradeCard(card: unknown): Card {
+  const c = card as Old;
+  if (!c || typeof c !== "object" || !isOld(c)) return c as Card;
+  const options: Old[] = Array.isArray(c.options) ? c.options : [];
+  const values = options.map((o) => o?.value);
+  const picked = c.recommend?.value;
+  const label = options.find((o) => o?.value === picked)?.label ?? picked;
+  const html = [
+    c.ask ? `<p class="desc-action">${esc(c.ask)}</p>` : "",
+    c.recommend ? `<div class="desc-callout"><b>秘書のおすすめ：${esc(label)}</b>${para(c.recommend.why)}</div>` : "",
+    sec("これまで", para(c.background)),
+    sec("困っていること", para(c.problem)),
+    sec(
+      "案ごとの違い",
+      options.length
+        ? `<div class="desc-grid">${options
+            .map((o) => `<div class="desc-card" data-option="${esc(o.value)}"><b>${esc(o.label)}</b>${[["結果", o.outcome], ["良い点", o.good], ["危うさ", o.risk]].map(([k, v]) => (v ? `<p><span class="desc-muted">${k}</span> ${esc(v)}</p>` : "")).join("")}</div>`)
+            .join("")}</div>`
+        : "",
+    ),
+    sec("返事を待つ間に続けること", para(c.meanwhile)),
+    Array.isArray(c.unknown) && c.unknown.length ? `<div class="desc-callout"><b>分かっていないこと</b><ul>${c.unknown.map((t: unknown) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : "",
+    ...(Array.isArray(c.materials) ? c.materials.map((m: Old) => material(m, values)) : []),
+  ].join("");
+  return {
+    ...(html ? { html } : {}),
+    ...(c.options ? { options: options.map(({ value, label, text }) => ({ value, label, ...(text ? { text } : {}) })) } : {}),
+    ...(picked ? { recommend: picked } : {}),
+    ...(c.fields ? { fields: c.fields } : {}),
+  };
+}
+
+// 形の崩れた材料でも机の読み込みは止めない（中身は JSON のまま見せる）
+function material(m: Old, values: unknown[]): string {
+  const title = m?.title ? `<h3>${esc(m.title)}</h3>` : "";
+  try {
+    const body = BODY[m.type]?.(m, values);
+    if (body !== undefined) return title + body;
+  } catch {}
+  return `${title}<pre>${esc(JSON.stringify(m, null, 1))}</pre>`;
+}
+
+const shows = (m: Old) => (m.shows ? ` data-shows="${esc(m.shows)}"` : "");
+
+const BODY: Record<string, (m: Old, values: unknown[]) => string> = {
+  table: (m, values) => {
+    const head = m.cols.map(([k, t]: [string, string]) => `<th${values.includes(k) ? ` data-option="${esc(k)}"` : ""}>${esc(t)}${k === m.pick ? "<br><small>おすすめ</small>" : ""}</th>`).join("");
+    const rows = m.rows.map(([name, ...cells]: [string, ...[string, string][]]) => `<tr><th>${esc(name)}</th>${cells.map(([mark, t]) => (MARK[mark] ? `<td><span class="${MARK[mark][1]}">${MARK[mark][0]}</span> ${esc(t)}</td>` : `<td>${esc(t)}</td>`)).join("")}</tr>`);
+    return `<table><tr><th></th>${head}</tr>${rows.join("")}</table>`;
+  },
+  timeline: (m, values) => {
+    const plans = Object.entries(m.plans as Record<string, [string, string, string, string?][]>);
+    // 案の value と合わない分け方は、切り替えにすると隠れる案が出るので、全部を並べる
+    const switches = plans.every(([k]) => values.includes(k));
+    const dates = `data-from="${esc(m.from)}" data-to="${esc(m.to)}"${m.mark ? ` data-mark="${esc(m.mark[0])}" data-mark-label="${esc(m.mark[1])}"` : ""}`;
+    const plan = ([k, bars]: (typeof plans)[number]) =>
+      `<div${switches ? ` data-option="${esc(k)}"` : ""}><b>案 ${esc(k)} の場合</b>${bars.map(([name, a, b, warn]) => `<div data-start="${esc(a)}" data-end="${esc(b)}"${warn === "warn" ? ` class="desc-note"` : ""}>${esc(name)}</div>`).join("")}</div>`;
+    return switches ? `<div class="desc-gantt" ${dates}>${plans.map(plan).join("")}</div>` : plans.map((p) => `<div class="desc-gantt" ${dates}>${plan(p)}</div>`).join("");
+  },
+  images: (m) => `<div class="desc-grid">${m.items.map(([src, alt]: [string, string]) => `<figure class="desc-card"${shows(m)}><img src="${esc(src)}" alt="${esc(alt)}"><figcaption>${esc(alt)}</figcaption></figure>`).join("")}</div>`,
+  video: (m) => `<figure${shows(m)}><video src="${esc(m.src)}"${m.poster ? ` poster="${esc(m.poster)}"` : ""} controls muted playsinline preload="metadata"></video><figcaption>${esc(m.caption)}</figcaption></figure>`,
+  quote: (m) => `<blockquote>${esc(m.text)}${m.from ? `<br><small>${esc(m.from)}</small>` : ""}</blockquote>${m.full ? `<details><summary>全文を読む</summary><p>${esc(m.full).replaceAll("\n", "<br>")}</p></details>` : ""}`,
+  link: (m) => (/^(https?:|mailto:)/i.test(m.url) ? `<p><a class="desc-link" href="${esc(m.url)}">${esc(m.title || m.url)}</a></p>` : para(`${m.title ?? ""} ${m.url}`.trim())),
+  html: (m) => `<div>${m.html}</div>`,
+};

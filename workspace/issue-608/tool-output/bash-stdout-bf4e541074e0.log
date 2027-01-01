@@ -1,0 +1,170 @@
+置き場所は `agents\secretary\desk\`。机は 2 つ：**チャット**（秘書とユーザーの 1 本の会話）と、**仕事の図**（ノードの木。ユーザーの番と秘書の作業を 1 つの図に置く）。規則は `engine/lib/core/desk.ts`、型と検査は `desk-types.ts`・`node-types.ts`、ノードの変更は `node-edit.ts`、道具と画面に出す形は `desk-view.ts`・`tools.ts`、回答は `answer.ts`。書くのはサーバーだけ（秘書は道具で、ユーザーは画面から）。
+
+### 仕事の図（`todo.json`、`version: 4`）
+
+- ノードは 1 種類。`in`（親）と `after`（何の後か。親にも書ける）で木と順番を持つ。いちばん上が PJ に当たり、PJ のないものは「未整理」にまとまる。子を持つものが親（箱）。
+- 葉の `kind`：`decide`（決める）・`check`（確かめる）・`hand`（手を動かす）・`teach`（教える）はユーザーの番、`ai` は AI の作業、`wait` は外の人の返事待ち。葉には `priority`（0〜100 の整数）が必須。ユーザーの葉は、自分か祖先に `quote`（元の言葉）か `link`（元の場所）が要る。
+- 状態は保存せず、ノードと回答から毎回計算する（`public/js/flow-logic.js` の `model`。検査の `checkNodes` も同じ）。
+- `decide` の葉は、問いのカード（`card`）がそろうまでユーザーの番にならない。カードの欄は、これまで・困っていること・決めてほしいこと・案（`options`）・おすすめ（`recommend`）・待つ間に続けること・分かっていないこと・材料（`materials`）・回答欄（`fields`）（`node-types.ts`）。
+- 材料は 7 種：`table`・`timeline`・`images`・`video`・`quote`・`link`・`html`。HTML の説明（`{ type: "html", html }`）は、材料の 1 つとして持つ。
+- 変更は `node_edit`（道具）と画面の操作だけ。操作 `add`（`ref` で同じ呼び出しの中の仮の名前を付けられる）・`set`（渡した欄だけ変える。空文字で消す）・`done`・`drop`・`reopen`・`reask`（もう一度聞く）を順に全部当ててから、1 回だけ検査する。通るか、何も保存しないか（`node-edit.ts` の `editNodes`）。
+- ID は新しいものが `n1`…。前の版から移したものは `t12`・`s3` のまま。変化の記録は `changes.jsonl`（追記のみ。`audience`：`human`＝ユーザー向け、`agent`＝秘書の作業）。
+
+### チャット（`chat.jsonl`、追記のみ）
+
+- 1 行 1 件：メッセージ（`msg`）と付け先の置き直し（`tag`）。ユーザーの送信は `nonce` で重複を捨てる。
+- メッセージの付け先 `todos`（ノードの ID。多対多）は、秘書が付ける（`chat_post` の `todos`・`chat_tag`）ほか、`node_edit` の `add`・`set` で `link` にメッセージ（`m12`・`#/chat/m12`）を書くとサーバーがそのノードを足す（`desk.ts` の `edit`。今の付け先は残し、重ねず、ないメッセージは飛ばす）。`chat_tag` は 1 通の置き換え、または `to` までの範囲への追加。範囲に外のメッセージがあれば 1 通も書かず断る。
+- ユーザーの送信が持つもの：付け先 `todo`（ノード。ないものは断る）、送り元の欄 `quoteTodo`（画面の札。秘書の道具からは付かない）、引用 `replyTo`（元のメッセージ。ないときは断り、何も保存しない）。
+- 秘書の返事の案 `suggestions`（0〜3 件）は、画面でボタンになり、押すとその文がそのメッセージへの引用として送られる。使うのは選択を求めない返信の案だけで、選んでもらうときはノードの問いのカードで出す。
+- 秘書へ届く形（`core/chat-notice.ts`）：本文、空行、`ID:m156`、あるときだけ `Quote: m111`・`To-dos: n12`、最後に「通常のレスポンスはユーザーに届かない」旨と、`chat_post` で返すこと、メモ係（`memory-keeper`）へ送ること。カードの回答では、`chat_post` で返すことの代わりに、チャットで返事をしないことを書く。
+- `chat_read`・`node_list`・`node_read` は 1 回 8,000 字まで。続きは `before`／`after`／`from`／`offset` で読む（返り値は会話に残るので、大きくしない）。
+- 既読は `chat-read.json` の位置 1 つ（全端末で共通。進むだけ）。
+
+### 頼み（`request`）と元の言葉
+
+- 秘書が人に仕事を頼む `request` は、`to`・`message`・`node`（その仕事のノード）・`quote`（元の言葉。言い換えずに引く）・`link`（元の場所。メッセージは `m12`、過去のチケットは `k27`、ほかは URL かファイルのパス）を取る。`quote`・`link` は空なら断る。`link` がメッセージかチケットなら、`quote` がそのユーザーの書き込みにそのまま入っていることを確かめる（空白・改行の違いは見ない。短い引用は全文のときだけ通す）。
+- 届けるときは `<workspace-message>` の囲みに、サーバーが「元の言葉（サーバーが添えた）」の段を足す（`desk-view.ts` の `requestText`）。`send` は返事・知らせ用で、この検査はない。
+
+### 業務中・業務外（`lib/app/work.ts`）
+
+- 控えは時計の家の `work.json`（無い・読めないときは業務中）。業務外の間は、秘書の机からの通知を止める（チャットに `urgent: true` を付けたものは届く）。止めるのは通知だけで、書き込みは止めない。
+- 切り替えは 2 通り：ユーザーが画面の札を押す（サーバーが秘書に知らせる）、または秘書の `work_set`（1 通の知らせを送る）。
+
+### 前の版からの移し（version 1〜3 → 4）
+
+- 起動時に 1 回だけ。控え（`todo.json.bak-v<前の版>-to-v4-<時刻>`）→ 済んだ TODO・作業を `done-v3.json` へ → version 4 で保存、の順。途中で落ちても次の起動でやり直せる。移せなければ読み取り専用で起動する。
+- TODO と作業はノードになる（ID はそのまま）。移したものは、前の版の区分・段・期限・優先度の値を、読み替えて引き継ぐ（`desk-migrate.ts` の `nodesFromOld`・`normalizeTodos`）。
+- `todo.json` が version 4 より新しいときは、移さず・書き換えず、読み取り専用で起動する（秘書へ知らせる）。
+- 過去のチケット（`tickets\`）は読むだけ（`ticket_list`・`ticket_read`）。
+
+### リマインド（`lib/remind/`）と、秘書の見直し
+
+リマインドはエンジンが持つ。表は時計の家（1 章）の `reminders.json`・`offdays.json`（祝日は `lib/remind/holidays.json`）。書くのはサーバーだけで、鍵は無い。道具は `remind_add|list|rm`（全員。宛先 `to` を省くと自分。秘書以外は自分宛てだけ足せ・見られ・消せる）と `offday_add|list|rm`（秘書だけ）。書く前に全項目を確かめ、不正なら何も保存せず理由を返す。待つ・間隔の合図も、自分宛てのリマインドで受ける。
+
+- **見回り**（`lib/remind/patrol.ts`）：サーバーが 1 分ごとに表を読み、時刻の来たものを宛先ごとに 1 通にまとめて会話へ届ける（1 行目「リマインド <時刻>」、次から「r3（11/17 8:05）：文」を 1 件 1 行。秘書宛てには最後に業務中・業務外の状態）。届けは控えに入れない配送（`volatile`）で、取り込まれたら（ok）表を読み直し、ID と `at` が渡したときと同じものにだけ「鳴った」を書く（ng・落ちたときは書かず、次の見回りで出し直す）。渡し中の ID は覚えて、次の分で重ねない。書けなかったときは覚えて書き直し、その間は出し直さない。鳴ったものは 7 日で掃除する。起こす（見回りを始める）のは、古いサーバーが止まったあと。
+- **間隔の規則**（`平日 08:00-20:00 30 分ごと` など）は、時計の区切りでまとめて出す：日本時間の平日 9〜18 時は分が 15 の倍数のとき、それ以外は 0 分のとき。前回の時刻は持たない。
+- **くり返し**（`every`。日本時間・24 時間表記）：`平日 09:00`・`休日 10:00`・`毎日 09:00`・`毎週 月水金 09:30`・`毎月 末 17:00`・`毎月 15 09:00`・時間帯の間隔 `平日 08:00-20:00 30 分ごと`・`休日 120 分ごと`。書き方から外れたものは理由を返して断る。休日は、土日・年末年始・祝日・ユーザーの休み。平日・休日は、鳴る時刻の日（日本時間）で決める。このため `平日 08:00-20:00 30 分ごと` と `平日 20:00-08:00 120 分ごと`・`休日 120 分ごと` の和は、祝日・休みを含む 3 週間で、1 分刻みに抜けも重なりもない（試験で全分を照らす）。
+  - 次の回は、規則から今の休みで数え直す（休みを足した・取り消したにも追いつく）。鳴ったら ID はそのままで `at` を次の回へ進める。止まっていた間の回は 1 回だけ「（遅れて：…から 3 回分）」を添えて鳴らす。`remind_rm` で次の回からすべて止まる。
+- **宛先がいない**：宛先のエージェントがいないリマインドは、秘書に知らせて消す。エージェントをしまうときも、その宛先の分を消す。
+- **変化がなければ飛ばす**（`skipQuiet`。任意の欄で、あるときは `true` だけ＝既存欄の流儀と同じ）：新着（保存庫の、まだ秘書へ届けていない分＝`data/inbox.json` の位置の rowid と DB の最大 rowid の差）も、期限（机の開いているノードの、日本時間で今日までの期限）もない回は、その項目を届けずに「鳴った」にする（くり返しは次の回へ進む。書けなかったときは控えに置いて出直す）。同じ宛先に `skipQuiet` でない項目が混ざっていれば、そちらは届ける。1 回きりの項目には付けられない（`remind_add` が理由とともに断る。飛ばすと届かないまま消えるため）。保存庫を使っていない PC・DB が読めない・DB の印が違う（作り直された）ときは「分からない」ので飛ばさない（従来どおり鳴る）。秘書の見直しの表は A・F・B に付ける（C・D・E は時刻の決まった点検なので付けない）。
+- **表が読めない**：知らない欄・形の違う項目が 1 件でもあれば、表全体を読めないものとして、何も鳴らさず・書かず、[異常]（`remind:table`。1 回だけ）を秘書へ届け、読めたら [直った]。道具は理由を返して何も書かない（黙って飛ばさない）。
+
+秘書の見直しのリマインド（正本は見直しのスキル `hisho-secretary:checkups` の「リマインドの表」。秘書の定義の「見直しの時計」に従い、会話の始めに `remind_list` で規則と文の両方を表と照らし、無いものを `remind_add` の `every` で足す。突き合わせは規則と文だけを見るので、すでにある A・F・B に `skipQuiet` を付けるには、`remind_rm` して足し直す）。エンジンは既定のリマインドを置かず、文も書き換えない（新しく入れた人の秘書が、最初の会話で表から足す）。文は、鳴ったその場で効くよう 1 件ごとに手順を書く。ただし 30〜120 分ごとの A・F は鳴る回数が多く会話に積まれるので短く保ち、観点の中身は見直しのスキルに置く（スキルは 1 つの会話で 1 回読めばよい）。文は `remindAdd` が保存する形（空白を詰めた形。`normText`）のまま表に書き、試験で守る（ずれると突き合わせが毎回外れ、会話のたびに足し直す）。時刻・間隔は使用量に関わるので、利用者が `remind_rm` して足し直せる。止める・変えるときは `agents/secretary/agent.md` に「表の X は足さない」「X は〈規則〉にした」と書き、突き合わせは表より先にそれを見る：
+
+| | 規則 | 文（見直しのスキルの表。中身の要点） |
+|---|---|---|
+| A | `平日 08:00-20:00 30 分ごと` | 見直しの時間：開いているノードから、秘書側で進められるものを 1 つ以上進めてから、`hisho audit` を動かし、ノードの全件を観点の順に 1 件ずつ見る（進められなかった回は、その理由を作業の memo に残す）。元の言葉と今の中身を照らす。この会話で見直しのスキルをまだ読んでいなければ、読んでから「見直しの時間」の節に沿って見る（観点の中身はスキル。業務の札は、時計の家の `work.json` の状態を、最後に画面を見た時刻・今の時刻・曜日・祝日と照らし、合わなければ `work_set` で切り替える） |
+| F | `平日 20:00-08:00 120 分ごと` と `休日 120 分ごと`（2 件） | A と同じ文（夜と休日は間をあける） |
+| C | `平日 12:00` と `平日 18:00`（2 件） | 昼と夕方の点検：エージェント・リマインドを 1 件ずつ点検し、作業フォルダを整理する（手順は文に全文） |
+| D | `平日 07:00` | 仕組みとエージェントの動きの見直し（手順は文に全文） |
+| E | `平日 09:00` | 朝の見直し（手順は文に全文） |
+| B | `平日 08:00-20:00 60 分ごと` | 取りこぼしの確認（手順は文に全文。確かめ先はメモリ） |
+A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時刻に来たものは 1 通にまとまる。
+
+リスク：**表の 1 件の誤りで、見直しが全部止まる**（厳しく読む代わりの弱さ。[異常] が秘書に届き、秘書は理由を仕組み係に送る。手で直すのは仕組み係）。サーバーが止まっていた間の分は、起動後の最初の見回りで 1 回だけ、遅れて鳴る。スリープ明けは、同じ文が 2 行並ぶことがある（見直しは 1 回でよい）。更新のあと、tools 欄の clock・chat-archive は黙って外れるが、利用者が定義の本文・書き足し・メモリに書いた `clock wait`・`chat-archive search` などの呼び方は動かなくなる（`remind_*`・`archive_search`・`archive_read` に書き換える。エンジンは本文を直さない）。
+
+## 7. 画面
+
+ユーザーが使うのはチャットと仕事（仕事の図）で、エージェントの会話は「様子を見る」もの。PWA の 1 枚の画面を、ハッシュ（`#/…`）で行き先を決めて描く（`public/js/app.js`・行き先の読み書きは `route.js`）。画面は `public/js/views/`（区分ごと）と、DOM を持たない計算（`*-logic.js`）に分かれ、サーバーは `public/` の中のファイルだけを配る。
+
+| 行き先 | 画面 | 受け持ち |
+|---|---|---|
+| `#/chat`・`#/chat/m12` | チャット（`views/talk.js`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。付いたノードは左の帯と見出しに出し、押すと仕事の詳細へ。既読の位置は `chatRead` で送る。書く欄は下に固定（画像も添えられる）。読み取り専用のときは書く欄を止める |
+| `#/flow`・`#/flow/n12` | 仕事の全体の流れ（`views/flow.js`） | 左から右へ流れる図。いちばん上の箱が PJ。箱は開け閉めでき、配置は ELK（`public/vendor`）に任せる。ノードを選ぶと右の欄に出す。「済んだ流れを隠す」（既定オン。この端末に覚える）は、済みで `after` の鎖の前後にも未完了がないノードを図から外す（`flow-logic.js` の `settled`）。拡大縮小はボタン・ピンチ・Ctrl+スクロール |
+| `#/yours` | あなたの番（同 `flow.js`） | ユーザーの番のノードの一覧 |
+| `#/changes`・`#/changes/n12` | 履歴のパネル（`views/flow-changes.js`） | 仕事の画面の右上のアイコンから右に開く（860px 以下は全面）。変化の記録を日ごとに、題名・優先度・重さ・期限の前後と一緒に出す。`#/changes/<ID>` はそのノードだけに絞る。`agent` 向けの記録と、前の版のユーザーの発言の写しは出さない |
+| `#/agents`・`#/agents/<名前>` | エージェント（`views/agents.js`・`views/chat.js`） | 一覧は PJ ごとに畳む。会話は長いと区切って読む。秘書の会話には入力欄を出さず、チャットへ案内する |
+| `#/retired/<名前>` | しまったもの（`views/retired.js`） | 読むだけ。戻すのは秘書 |
+| `#/settings` | 設定（`views/settings.js`） | 画面の明るさ・Enter で送るか・帯をまとめて開け閉めするキー。端末ごとの項目は `localStorage`（`ws.*`）にだけ置き、サーバーには送らない |
+| `#/todo/<ID>`・`#/tasks/<ID>` | 前の版の行き先 | 通知やブックマークに残るもので、`route.js` が同じノードに読み替える |
+
+- **右の欄**（`views/flow-side.js`）：ノードの概要（問い → おすすめ → 案 → 回答欄 → 材料）と、そのノードの会話。一覧（`snapshot`）にカードはないので、開いたときに詳細を取る。回答欄の値はノードごとに持ち、机の更新では消さない。
+- **回答**：あなたの番の葉に回答欄を出す。`decide` は問いのカードがそろってから。`check`・`hand`・`teach` は、カードがなくても種類ごとの欄を出す（`public/js/flow-form.js`）。送ると `answer.ts` の `readAnswer` が、どのノードの・どの版（`rev`）の問いへの回答かを確かめる。回答があると、その葉の状態は「回答済み」（`answered`）になり、画面では AI作業中になる。秘書に届く通知にも、人待ちから AI 作業中に変えたことを書く（`chat-notice.ts`）。
+- **計算**：状態（今どの番か・進み具合）は、`flow-logic.js` の `model` が `snapshot` の `nodes` と `answers` から毎回出す。サーバーは状態を保存しない。
+- **通知**：鳴らすのは、秘書がチャットに書いたときと、ノードが新しくユーザーの番になったとき・番の間に回答欄、問いや案の文、期限が変わったとき（「あなたの番」。机の保存 1 回で 1 通）。どちらも業務外は `urgent` のものだけ。
+- **業務中・業務外**：スマホは見出しの右端の札（印だけ：業務中は太陽、業務外は月。title・aria-label は「業務中・通知オン（押すとオフ）」など）、PC は左の列の下の行（印＋文字＋スイッチ）で切り替える。押すとその場で変わり、「通知をオンにしました」と出す。サーバーの一覧が 5 秒以内に同じ状態にならなければ元に戻して知らせる。
+- 「戻る」はブラウザの履歴に従う。書く欄の文字は 16px（iPhone で拡大されないように）。Enter は改行、Ctrl+Enter（Mac は ⌘+Enter）か送るボタンで送る（設定の「Enter で送る」をオンにすると逆）。
+- 「戻る」は直接開いた画面（通知など）では親の画面へ移る（`app.js`）。
+- **左の列**（PC。幅が 860px より広いとき）：上に［仕事］［チャット］、その下にエージェントの段（秘書を上に固定し、返事を待つものを次に、残りは最後に動いた順。48 時間動かないものは「古いもの」、しまったものは「しまったもの」に畳む）、下に使用量・業務中の行・「つながっている・設定」。幅は 240〜480px（既定 288px。右端のドラッグか ←→ で変え、ダブルクリックで戻す。この端末に覚える）。
+- **下のタブ**（860px 以下）：［仕事］［チャット］［エージェント］。戻るのある画面（エージェントの会話・しまったもの・設定）では隠す（`body.detail`）。
+- **使用量**：PC は左の列の下、スマホはエージェントの画面の下。使用量の専用の画面は無い。
+- **エージェントの画面**（`#/agents`・`#/agents/<名前>`）：一覧は PJ（`agent.md` の `pj`。空は「PJ なし」で最後）ごとに畳む（既定は開く。この端末に覚える）。会話のメニューから、日時へ移動・名前を変える・PJ の付け替え・要約（手動のコンパクション）・会話の作り直し（確かめが出る）・中断（動いている間だけ）。秘書の会話には入力欄を出さず、チャットへ案内する。許可のカードが出ていれば、どの画面の見出しにも出す。
+- **設定の残り**（`#/settings`。上の表の項目のほか）：全エージェントの停止・再開（サーバーは止めない。止めている間は届けを待ちに置く）、実行体の操作の自動許可（既定オン。オフにすると、危険・編集のたびに許可のカードを出す）、この端末の通知（iPhone・iPad はホーム画面に追加してから）、実行体ごとの能力の差（`caps`）、サーバーのつながりと版。画面の明るさは自動・ライト・ダーク（`theme-boot.js`。`ws.theme`）。
+- **書く欄**（`js/composer.js`。チャットとエージェントの会話で共通）：画像はボタン・貼り付け・ドラッグで添える（大きいものは縮める）。書きかけは行き先ごとに控える（`draft.<行き先>`）。
+- **ダイアログ**（会話の検索・ファイル表示・画像の拡大）：背景を押すか Esc で閉じる（`dlg-nav.js`）。Esc は、ダイアログが開いていなければ、出ているメニューを閉じる。変換中の Esc では閉じない。
+- **キー**：⌘+,（Ctrl+,）で設定を開く（入力欄に打っている間は効かせない）。仕事の図で Esc は選んだノードを外す（`flow.js`）。
+- **チャットの帯**：仕事（TODO）ごとに、関係するメッセージを左の帯で束ね、日ごとに見出しを置く。帯は 1 本ずつ畳め（この端末の `fold` の `band:<ID>`、既定は開く）、畳んだ範囲のメッセージは画面から隠す。⌥B（設定で変えられる）で全部まとめて開け閉めする。既読の位置は全端末で 1 つ（`chatRead`）。
+- **ID**：仕事のノードは `n12`（前の版から移ったものは `t12`・`s3` のまま）、メッセージは `m12`、リマインドは `r3`。本文の中の `t12`・`m12`・`s3`・`k27` は押すと開く（`ref-scan.js`・`refs.js`）。`#s3` のような `#` 付きは拾わない（GitHub の番号と紛れるため）。
+- **日付**：期限は曜日を付けて出す（11/12（木）。今年でなければ年も。`util.js`）。
+- 待ち受けは 127.0.0.1 だけ。受けるのは、Host が `127.0.0.1`・`localhost`（この PC）か、`data\config.json` の `allowHosts`（許可するホスト名）に書いたもので、Origin が Host と同じもの。合言葉は使わない。
+- 文中のファイルのパス・リンク（`public/js/md.js`。本文のどこがパスかと、押した先の決め方は `public/js/md-link-logic.js` の `FILE_RE`・`shownInDialog`）：画像（png・jpg・webp・gif）と文字のファイル（md・txt・csv・json・ts・py など）は画面のファイル表示で開き、それ以外（Office・PDF・zip などと、知らない拡張子）は既定のアプリで開く（`lib/web/openfile.ts`。開けなかったときだけ toast で知らせる）。地の文に書かれた画像のパスは、その場に小さな絵として出す（押すと画面のファイル表示で大きく開く。`![…](パス)` は元から絵で、こちらは全幅のまま）。本文はチャットも 仕事の詳細（本文・メモ・関連メッセージ）も `mdDiv` を通り、説明が HTML のときは `mdHtml`（同じ `localImages` と `linkAnchors`）を通るので、どちらも同じ規則で出る
+- 画面でファイルを開く（`GET /api/file?p=<パス>`。実装は `lib/core/fileview.ts` と `lib/web/http.ts`、画面側は `public/js/path.js`・`md.js`）：開けるのは、この PC のどこのファイルでもよい（ワークスペースの外も。画面は、この PC の中（localhost）で使う前提）。文字のファイルは 2MB まで・NUL を含まないもの、画像は 10MB まで。相対パスはワークスペースから解き、`..` で外へ出てもよい。返す `rel` は、中なら相対、外なら実体のパスを `/` 区切りにした `C:/…`（画面は題名と、md の中の相対リンクの起点に使う。起点が `C:/…` のときは、ドライブの根を越える `..` を捨てる）。しまったエージェントへの読み替え（`moved`）は、ワークスペースの中のパスにだけ効く。
+  - `.html`・`.htm` は、ダイアログの中で HTML として描く（コードとしては出さない）。サニタイズはせず、`GET /api/view/<パス>`（`lib/web/http.ts`。種類と範囲の判定は `lib/core/fileview.ts` の `viewAsset`）から元の形のまま配る。パスの形にするのは、HTML 内の相対パス（画像・CSS）を隣のファイルとして解決させるため。この受け口が返すのは `.html`・`.htm`・`.css`・画像・フォント（woff・woff2・ttf・otf）だけで、ほかと範囲外・秘密のパスは 404。画面（`md.js` の `htmlFrame`）は `sandbox="allow-same-origin"` の iframe（`allow-scripts` なし）で描く。HTML と CSS の応答にはこの受け口だけの CSP（`sandbox allow-same-origin; default-src 'none'; …; frame-ancestors 'self'`。`script-src` なし）を付ける。共通の `SECURITY_HEADERS` は `frame-ancestors 'none'` で iframe に入れられないので使わず、`nosniff`・`no-referrer`・`no-store` だけ引き継ぐ。`fromOwnPage` は緩めない。iframe の中のリンクは、読み込み後に `rewriteFrameLinks` で書き換える：http・https は別タブ（`target=_blank`・`rel="noopener noreferrer"`）、ファイルは `openLink`、ほかは中で移らせない。試験は `engine/test/file-view-frame.test.ts`。
+  - 断る（実装した順）：fs に触る前に、NUL を含むパス・UNC・デバイスのパス（`\\h\s`・`//h/s`・`/\h\s`・`\\?\…`・`\\.\…`。ほかの PC へ SMB で取りにいき、資格情報が流れるのを防ぐ。返事は「ネットワーク上のファイルは画面では開けない」。デバイスのパスは今までの断り）・ドライブからの相対（`C:foo`）・ADS（ドライブの `:` より後ろに `:` があるもの。`x.pem::$DATA`）・Windows 以外の `/proc`・`/sys`・`/dev`（段の根にあるもの。環境変数や鍵が読め、読むと止まる）を断る。次に、秘密の置き場所の判定を、解いただけのパス（`moved` の後）にかける（fs の前）。次に、`realpath`（ネイティブ）で実体を求め、失敗したら読まない。実体が UNC（割り当てたネットワークドライブ）・`/proc` などなら断る。最後に、秘密の判定を実体のパスにかける（ジャンクション・シンボリックリンク越しの読み取りを防ぐ）。中か外かは `relative` で決める（前方一致にしない。`claude-workspace-archive` は `claude-workspace` の外）。外のパスの `rel` は実体のパス。stat・読み込みは非同期（遅いドライブでサーバー全体が止まらないように）。画像は、実体がワークスペースの外なら（外を指すジャンクションを含む）`Cache-Control: no-store`、中なら `private, no-cache`（`imageHeaders`）。
+  - 秘密の判定：パスを `\` で段に分け、小文字にして比べる（部分文字列では比べない。環境変数で開いた絶対パスにもしない。どのプロファイル・写しの場所でも効くように、段の並びで比べる）。段の並び（`.ssh`・`.aws`・`.azure`・`.kube`・`.docker\config.json`・`.codex\auth.json`・`.codex\sessions`・`.gemini`・`github-copilot`・`filezilla`・`.cargo\credentials`・`nuget\nuget.config`・`.m2\settings.xml`・`GitHub CLI`・`DevTunnels`・`Microsoft\Credentials`・ブラウザのプロファイル（`User Data`）・`.claude\ide` など）、段の頭の一致（`Packages\Microsoft.AAD.BrokerPlugin_…`）、ファイル名（`.env`・`.env.*`（`.env.example`・`.env.sample`・`.env.template` は通す）・`.npmrc`・`.netrc`・`.vault-token`・`rclone.conf`・`.claude.json*`・実行体の家（`.claude`・`.codex`）の `history.jsonl`・`id_rsa*`・`.` で始まる `*_history*`・`ConsoleHost_history.txt` など）、拡張子（ファイル名の最後が `pem`・`key`・`pfx`・`p12`・`kdbx` など。最後が `bak`・`old`・`orig`・`backup`・`tmp`・`copy` で、その 1 つ前が鍵の拡張子のもの（`x.pem.old`）も断る。`notes.key.md` は通す）。一覧はコードの定数（`lib/core/fileview.ts` の `SEQS` ほか）で、設定ファイルにはしない（入れ直しで直る）。断りの返事は「秘密のファイルなので、画面では開けない」（404）。試験は `engine/test/fileview.test.ts`（Windows では実物のジャンクション・8.3 名も通す）。
+  - 防がないもの：一覧は置き場所の断りで、写し・改名・ハードリンクは防がない（秘密を別の名前の場所へ写されたら読める）。realpath から読むまでの間に差し替えられる競合も防がない。ローカルのリンクが UNC を指すと、realpath がそこへつなぎにいく（リンクを作るには権限が要る）。Windows 以外の秘密の置き場所（Mac のキーチェーンなど）は、一覧に入れていない。
+  - 注意（ループバック）：`Host`・`Origin` で絞れるのはブラウザだけで、同じ PC のほかのユーザーや、ほかの処理は、ループバック（127.0.0.1）越しに、この画面を通じて PC のファイルが読める（Origin のない GET は通る）。この画面は、この PC の中だけで使う前提で、外に公開するのは、PC のファイルが読めるため、セキュリティのリスクが非常に大きい。
+
+### 説明の HTML（ノードの説明＝材料の `html`。部品と色）
+
+ノードの説明（材料 `{ type: "html" }`）は HTML で書き、図は inline の `svg` で描く（mermaid は使わない）。色はテーマの変数からだけ取り、部品の `class` だけを使う。サーバー（`lib/core/desc-html.ts`）が許可リストに通してから画面に渡し、画面はそれをそのまま置く（画面ではスクリプトを動かさない）。保存した材料の `html` は変えない（写しを直さない）。
+
+- **色**：`--accent`（強調）・`--warn`（注意）・`--ok`（済み）・`--muted`（薄字）・`--text`（本文）・`--line`（罫線）。どれも `:root` と `[data-theme="dark"]` の両方にある既存の変数で、説明のために新しい変数は作らない。明るさを切り替えると、説明の中の色も変わる。アクセントは「次にすること」「今の段階」「今の状態」「リンク」に絞る。
+- **部品**（`style.css`。class はこの一覧のものだけ通す）。組み方（どの部品を選び、どれを省くか）は `base/common/secretary.md` の「材料の HTML」：
+
+| class | 用途 | 形（HTML） |
+|---|---|---|
+| `desc-action` | 次にすること（題名の行動と違うときだけ）。アクセントの縦線を伴う 1 行 | `<p class="desc-action">…</p>` |
+| `desc-em` | 強調（`--accent`）。流れの今の段階、状態の札にも使う | `<span class="desc-em">…</span>` |
+| `desc-note` | 注意（`--warn`） | `<span class="desc-note">…</span>` |
+| `desc-ok` | 済み（`--ok`） | `<span class="desc-ok">…</span>` |
+| `desc-muted` | 薄字（`--muted`） | `<span class="desc-muted">…</span>` |
+| `desc-flow`・`desc-step` | 流れ。`desc-step` を横に並べ、間の → は CSS が描く。今の段階に `desc-em`、済んだ段階に `desc-muted` を付ける | `<div class="desc-flow"><span class="desc-step">…</span><span class="desc-step">…</span></div>` |
+| `desc-time` | 時系列。左に線、項目ごとに点。日付（`desc-muted`）は左の列にそろう | `<ol class="desc-time"><li><span class="desc-muted">11/25</span> …</li></ol>` |
+| `desc-say`・`desc-say-who` | 人の発言。本文より静かな面。話した人と文 | `<div class="desc-say"><span class="desc-say-who">秘書</span><p>…</p></div>` |
+| `desc-grid`・`desc-card` | 資料の4案の見比べ。1ページ目の画像を 2×2 に並べ、画像の下に案の名前と1行の解釈。狭い画面では1列 | `<div class="desc-grid"><div class="desc-card"><img src="agents/secretary/work/…/案A/1.png" alt="案A 結論先出し"><b>A 結論先出し</b><span class="desc-muted">…</span></div>…</div>` |
+| `desc-tag`（色の class と組にする） | 状態の札。ヘッダーに出ないことだけ、1〜2 個 | `<span class="desc-tag desc-ok">済み</span>` |
+| `desc-link` | リンクのボタン。外（http と https）はブラウザの別のタブ。この PC の画像と文字のファイル（`.html`・`.csv` など）はダイアログで開く（`.html` は HTML として描き、`.csv` などは中身の文字。そのあと「アプリで開く」で OS のアプリ）。それ以外のファイルは OS のアプリで開く | `<a class="desc-link" href="https://…">ラベル</a>` |
+| `desc-fig`・`desc-fill`・`desc-strong` | 図（`<svg>`）。線は文字の色、塗る図形は `desc-fill`、太い線は `desc-strong` | `<svg class="desc-fig" viewBox="…"><path d="…" /></svg>` |
+
+- **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`blockquote`（引用。コードブロックと同じく、右上に「コピー」のボタンが付く）・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker`）・`img`・`a`。属性は `class` と、svg の幾何（`d`・`points`・`x`・`y`・`width`・`height`・`viewBox`・`transform`・`marker-*`・`ref*` など）・線の太さ・破線・文字の寄せ（`text-anchor`）と、svg の中だけで通す marker の `id`、それに `img` の `src`・`alt` と `a` の `href`。`src` に書けるのはこの PC のファイルのパスだけで（ワークスペースからの相対 `agents/secretary/図.png` とドライブからの絶対 `C:/…`）、外を指すもの（`https:`・`//ホスト`・`\\ホスト`）は落とす。`href` は、それに加えて http と https の URL を通す（外への出口はこの 2 つだけ。`javascript:`・`data:`・`//ホスト`・`\\ホスト` は落とす）。判定は実体参照を解いた後の値で行い（`&#58;` は `:`、`&colon;` も同じ）、書き出すときに `&` を `&amp;` に直すので、判定した文字とブラウザが読む文字が一致する（`&colon;` で書いた `javascript:` も、解いた後のスキームで落ちる。URL のクエリの `&` は通る）。`src` は今までどおり `&` を含む値を丸ごと断る（名前に `&` を含むファイルは説明の画像に置けない）。`script`・`style`・`on` で始まる属性・`fill`・`stroke` は落とし、`script` と `style` は中身ごと落とす。知らないタグはタグだけ落として文字は残す。
+- **説明の中の画像とリンク**：`img` の `src` は、画面（`js/md.js` の `mdHtml`）が Markdown の画像と同じ書き換え（`localImages`）で `/api/file?p=…` にする。`a` の `href` は、文中のリンクと同じ扱い（`linkAnchors`）を受ける：http と https の URL は別のタブ（`target="_blank"`・`rel="noopener noreferrer"`）で開き、この PC のファイルのパスは `href` を外して `.file-link` にして、押すと文中のパスと同じく開く（画像と文字のファイルは画面、Office・PDF などはアプリ）。配信の口は増やさず、`/api/file` の断り（秘密の置き場所など）がそのまま効く。
+- **移行**：タグを含む本文だけを HTML として描き、含まない古い本文（Markdown）は今までどおり Markdown として描く。サーバーが `bodyHtml`（サニタイズ済み）を添えたときだけ HTML になる。`snapshot` の `body` は、HTML のときは一覧の 1 行に出す文字（タグを落としたもの）になる。
+- 変化の一覧は、本文の前後の差を出さない。本文の差はサーバーも画面に渡さない（記録 `changes.jsonl` には残る）。
+
+### 判断カードの画像と動画（写しと配信）
+
+- **写し**（`lib/core/card-media.ts`）：`node_edit` の `cardPath` にある画像（`images.items` のパス・`video.poster`）と動画（`video.src`）は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、カードの参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変えても消しても、判断のときに見たものが残る。写し済みの `/api/media/…` は、写しがあればそのまま通る。
+- 画像は png・jpg（jpeg）・webp・gif で 10MB まで、動画は mp4・webm で 50MB まで。SVG は PNG にして渡す。パスはワークスペースから解き（外も可）、読む前に「画面でファイルを開く」と同じ断り（秘密の置き場所・UNC・デバイス。リンクの実体も確かめる）を通す。1 つでも断れば、その呼び出しは何も保存しない。`report` の `decision` も同じ断りをかけるが、写さない（写すのは秘書の `node_edit`）。
+- 写しは消さない。カードを直して指されなくなったものも残る。
+- **配信**（`GET`・`HEAD /api/media/<名前>`。`lib/web/media.ts`）：ほかの `/api/` と同じ出どころの検査の内側。名前は 64 桁の 16 進と上の拡張子だけで、ほかは 404。`Range` は 1 つの範囲だけ読んで 206（中身に重ならなければ 416）、読めない指定と複数の範囲は全体を返す。
+
+## 8. 自動起動
+
+ログオンしたときに `hisho start --workspace <ワークスペース>` を動かす（PC の起動時ではない。サーバーはその人の実行体のログインで動くため）。`hisho init` が登録する（`--no-autostart` で省く）。実装は `engine/lib/os/autostart.ts`（OS を選ぶだけ）と `engine/lib/os/autostart/` の OS ごとのファイル（`win32.ts`・`darwin.ts`・`linux.ts`）。名前は `hisho-<ワークスペースのパスの要約値 8 桁>`（同じ PC に複数あっても重ならない）。
+## 4. 見張らせる・思い出させる
+
+- **GitHub の Issue・PR を見張る**：道具 `github-watch` の `gh-watch` が、あなたのコメント・承認・マージを裏で待ち、変化をエージェントに返します。`gh` が要ります。`gh-watch` は、エージェントの会話の Bash の PATH にだけ入ります（自分のシェルの PATH には入りません）。
+- **資料の案を画像で見比べる**：道具 `render` の `render` が、この PC の HTML を指定した幅で撮って PNG にします。
+- **図で説明する**：同じ道具の `diagram` が、JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にします。問いのカードの画像にそのまま使えます。画面の見本・カード・比較表のように自分で HTML を書くものは `render` です。
+- **説明動画を作る**：同じ道具の `video` が、HTML の Canvas に描いた絵を mp4 か webm（50MB まで）にします。問いのカードの `video` にそのまま使えます。指定しなければ字幕の入った無音の動画です。Chrome か Edge などのブラウザ、ffmpeg、日本語の書体が要り、hisho は同梱も自動の導入もしません。有無と入れ方は `video doctor` で分かります（この道具を選んだエージェントに頼むと実行します）。声を付けるときは edge-tts（Python の道具）も要ります。**edge-tts はナレーションの文章を外部（Microsoft の音声サービス）へ送るので、秘密の内容を読ませないでください。**
+- **思い出させる**：リマインド（`remind_*`）と休みの日（`offday_*`）は、サーバーが 1 分ごとに見て会話へ届けます。「30 分後に」「平日 9 時に」のような待つ合図も、ここで受けます。
+- **いろいろなアプリを見張る**：チャットの保存庫が、読む先の新着をこの PC の DB に貯め、サーバーが 1 分ごとに見て秘書に知らせます。読むだけで、送信・リアクション・既読は付けません。貯めた本文は外に送りません。読む先の足しかたは [customize.md](customize.md) の 6 章、最初にやること・異常の手順は [engine/lib/archive/README.md](../engine/lib/archive/README.md) です。
+
+18:  - `decision`：ユーザーの判断が要る（`cardPath` に問いのカードの JSON。書ける形は道具が検査して断る）。
+engine/lib/core/tools.ts:212:  if (!file.startsWith(resolve(workspace) + sep)) throw new Error(`カードのパス（cardPath）はワークスペースの中だけ。${shown}`);
+engine/lib/core/tools.ts:226:const REPORT_NEEDS = { done: [], blocked: ["waitingFor"], decision: ["cardPath"], answer: ["body"] } as const;
+engine/lib/core/tools.ts:231:    "秘書に報告する（秘書宛ては send ではなくこれ）。kind：done＝終わった／blocked＝止まった（waitingFor：何を待つか）／decision＝ユーザーの判断が要る（cardPath：問いのカードの JSON。形は { html, options: [{value,label,desc}], recommend: \"案の value\", fields }。説明・理由・案の良い点と危うさは html に書く）／answer＝調べた答え（body）。evidence は確かめられる証拠を 1 件以上。assumptions は自分で仮定して進めたこと（なければ []）。done を送っても、ノードは自動では済にならない。",
+engine/lib/core/tools.ts:238:      cardPath: z.string().optional().describe("decision だけ。ワークスペースからの相対パス"),
+engine/lib/core/tools.ts:244:      if (a.cardPath !== undefined && a.kind !== "decision") throw new Error("cardPath を書けるのは decision だけ");
+engine/lib/core/tools.ts:246:      if (a.cardPath !== undefined) {
+engine/lib/core/tools.ts:248:        const card = readCard(ctx.workspace, a.cardPath);
+engine/lib/core/tools.ts:260:        ...section("問いのカード", a.cardPath),
+engine/lib/core/tools.ts:389:      "仕事の図を変える。ops の操作を順に全部適用してから 1 回だけ検査し、全部通るか、何も保存しないか。add（足す。ref に @a のような仮の名前を付けると、同じ呼び出しの in・after で指せる）／set（渡した欄だけ変える。空文字で消す。reword: true は問いの文の言い直しだけのときで、聞き直しにしない）／done（済にする。note は閉じたわけ）／drop（取りやめる。後ろは止めない）／reopen／reask（もう一度聞く）。kind は葉だけ：decide（決める）・check（確かめる）・hand（手を動かす）・teach（教える）はユーザー、ai は AI、wait は外の人待ち。葉には priority が必須。ユーザーの葉は、自分か祖先に quote か link が要る。add・set の link にチャットのメッセージを書くと、そのメッセージの付け先にこのノードが自動で足される（今の付け先は残る）。decide はカード（cardPath）がそろうまでユーザーの番にならない。新しくユーザーの番になったノードと、番の間に回答欄・問いや案の文・期限が変わったノードは、「あなたの番」としてユーザーに通知される（1 回の呼び出しで 1 通。業務外は urgent のノードだ
+engine/lib/core/tools.ts:409:            cardPath: z.string().optional().describe('カードの JSON（ワークスペースからの相対）。形は { html, options: [{value,label,desc}], recommend: "案の value", fields }。html は自由な HTML（script・on*・外の読み込み・iframe・form などは使えない）。呼んだ時点の中身を写しにする。空文字で消す'),
+engine/lib/core/tools.ts:420:        for (const { cardPath, ...o } of a.ops) {
+engine/lib/core/tools.ts:421:          if (cardPath === undefined) ops.push(o);
+engine/lib/core/tools.ts:422:          else if (!cardPath) ops.push({ ...o, card: "" });
+engine/lib/core/tools.ts:424:            const media = await readMedia(readCard(ctx.workspace, cardPath), ctx.workspace);
+engine/lib/core/node-types.ts:33:// decide では html・options・recommend が必須。ほかの種類では、どれも省ける（checkNodes が見る）
+engine/lib/core/node-types.ts:37:  recommend?: string; // おすすめの案の value

@@ -1,0 +1,10 @@
+import { chromium } from "/home/runner/work/hisho/hisho/node_modules/playwright-core/index.mjs";
+const b = await chromium.launch({ executablePath: "/usr/bin/chromium" });
+const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+p.on("console", (m) => console.log("console", m.text()));
+p.on("pageerror", (e) => console.log("pageerror", e.message));
+await p.goto("http://127.0.0.1:4599/#/flow/n1");
+await p.waitForTimeout(2500);
+await p.screenshot({ path: "dbg.png" });
+console.log(await p.evaluate(() => [".fl-side", ".fl-decide", ".fl-desc", ".fl-desc > div"].map((s) => { const e = document.querySelector(s); if (!e) return s + " none"; const r = e.getBoundingClientRect(); return [s, r.x, r.y, r.width, r.height, getComputedStyle(e).display, e.shadowRoot ? e.shadowRoot.innerHTML.slice(0, 200) : ""]; })));
+await b.close();

@@ -1,0 +1,87 @@
+// 材料の種類と、描くのに要る中身
+const MATERIALS = { table: [], timeline: [], images: ["items"], video: ["src"], quote: ["text"], link: ["url"], html: ["html"] };
+const SHOWS = ["actual", "mockup"]; // 現物・イメージ
+
+const filled = (v) => typeof v === "string" && v.trim() !== "";
+// 表と日程は中の形まで見る。違う形だと画面の描画が例外になり、後ろに並ぶ回答欄まで出なくなる
+114:export const LIMITS = { ask: 80, background: 120, problem: 120, option: 60 };
+115:const DECIDE_TEXTS = ["background", "problem", "ask", "meanwhile"];
+116:const OPTION_TEXTS = ["label", "outcome", "good", "risk"];
+117-// 材料の種類と、描くのに要る中身
+118-const MATERIALS = { table: [], timeline: [], images: ["items"], video: ["src"], quote: ["text"], link: ["url"], html: ["html"] };
+--
+160:      for (const key of ["value", ...OPTION_TEXTS]) if (!filled(o[key])) errors.push(`options の ${key} がありません`);
+161:      for (const key of OPTION_TEXTS) if (tooLong(o[key], LIMITS.option)) errors.push(`options の ${key} は ${LIMITS.option} 字までです`);
+162-      if (o.text && !filled(o.text.label)) errors.push("options の text の label がありません");
+163-      if (tooLong(o.text?.label, LIMITS.option)) errors.push(`options の text の label は ${LIMITS.option} 字までです`);
+
+// 回答欄の形（種類・値・必須・条件）
+const shapeOf = (x) => JSON.stringify(formOf(x).map((f) => [f.key, f.type, !!f.required, f.when ?? null, f.options?.map((o) => o.value) ?? null]));
+// 問いと案の文。おすすめなど、変わっても聞き直しにならないものは入れない
+const wordsOf = ({ card }) =>
+  JSON.stringify([
+    card?.ask,
+    card?.options?.map((o) => [o.label, o.outcome, o.good, o.risk, o.text?.label]),
+    card?.fields?.map((f) => [f.label, f.options?.map((o) => [o.label, o.desc, o.text?.label])]),
+  ]);
+
+const yours = (M) => new Set(M.leaves.filter((x) => M.state(x) === "you").map((x) => x.id));
+
+// 保存の前後を比べる。返す nodes は、問いが変わったものの askRev を上げた後の形（呼ぶ側が上げ済みなら重ねない）。
+// notify は通知するノードの ID。reword は、文の変化が言い直しだけのノードの ID
+export function turnChanges(before, after, { answers = [], reword = [] } = {}) {
+  const old = new Map(before.map((x) => [x.id, x]));
+  const nodes = after.map((x) => {
+    const was = old.get(x.id);
+// 前の版の記録・書き間違いを、読み込むときに今の形に直す（机の規則 desk.ts から分けたもの）。記録（changes.jsonl）は書き換えない
+import { isDue, isPriority, isWeight, ymd, type Todo, type Work } from "./desk-types.ts";
+import { isDescHtml } from "./desc-html.ts";
+import { classify } from "./form.ts";
+import type { Node } from "./node-types.ts";
+import type { TodoFile } from "./ports.ts";
+
+// 前の版の段「待っているもの」（wait）は、秘書が見張って知らせるものなので sec にまとめた（TODO にはせず作業 s にする）。前の版の TODO には lane だけがあり、turn は無い
+// 前の版の段（移す前の todo.json・古い変化の記録を読むところだけで使う）
+type Lane = "user" | "sec";
+export const histLane = <T extends string | undefined>(l: T) => (l === "wait" ? "sec" : l) as T extends string ? Lane : Lane | undefined;
+// 前の版の段「今すぐ」（now）・「近いうちに」（soon）は、あなたがやること（user）にまとめた。TODO は読み込むときに 無印 に直す。
+// 記録（changes.jsonl）は前の段のまま読む（今すぐ → 近いうちに、の移動が履歴で読めるように。誰向けかも前の段で決まる）
+export const laneOf = <T extends string | undefined>(l: T) => (l === "now" || l === "soon" ? "user" : histLane(l)) as T extends string ? Lane : Lane | undefined;
+
+// 「今日」の日付は、記録の時刻（fmt）と同じく日本時間で決める（サーバーの時刻の設定によらない）
+const tokyoDay = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(d);
+// 前の版の期限（「今日」「11/11（明日の MTG まで）」「2026-12-04（金）」など）を、日付と補足に分ける。
+// いちばん前にある日付の書き方を日付にする：年月日（2026-12-04・2026/12/04）・月日（11/20・11月20日。年は作った日にいちばん近い年）・
+// 頭の今日/本日/明日（直した日から。文の途中の「今日」は日付にしない：「来週の月曜（今日の会議で決める）」）。
+// 残りは、頭の「の」・頭の曜日・外側の括弧を外して補足にする。日付が読めなければ期限なしで、全部を補足にする
+export function splitOldDue(s: string, createdAt: string, today = new Date()): { due?: string; note: string } {
+  const toks: { at: number; len: number; day?: string }[] = [];
+  const full = /(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(s);
+  if (full) toks.push({ at: full.index, len: full[0].length, day: ymd(+full[1], +full[2], +full[3]) });
+166-
+167-// 前の版の説明（素の文か HTML）を材料の HTML にする
+168:const htmlOf = (body: string) =>
+169-  isDescHtml(body) ? body : `<p>${body.replace(/\r/g, "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!).replace(/\n\s*\n/g, "</p><p>").replace(/\n/g, "<br>")}</p>`;
+170-
+171-// 前の版の todo.json を、ノードと、移さない済んだ記録（done-v3.json に残す）に分ける。純粋な関数（点検も使う。raw は書き換えることがある）。
+172-// ID は変えない。一番上（n…）は PJ ごとで、中身があるものだけ作る。作業は TODO の子にせず、TODO の ID を memo に残す
+173-export function nodesFromOld(raw: TodoFile, now: string): Moved {
+174-  // version 1 の段「待ち」（wait）は、作業でなく待ちの TODO にする（migrateToChat は、記録の読み方に合わせて wait を秘書の段に寄せる）
+175-  const items = (Array.isArray(raw.items) ? raw.items : []).map((x) => ((x as { lane?: unknown } | null)?.lane === "wait" ? { ...(x as object), lane: "user", turn: "waiting" } : x));
+176-  const old = classify(raw.version, 2) === "migrate" ? migrateToChat({ items }, now) : { ...normalizeTodos(items), works: (raw.works ?? []) as unknown[], workSeq: 0, odd: [] as string[] };
+177-  const todos = old.todos;
+178-  const works = normalizeWorks((old.works as unknown[]).filter(hasId) as Work[]);
+--
+208-      ...(t.link ? { link: t.link } : {}),
+209-      ...(t.ticket ? { memo: `元のチケット：k${t.ticket}` } : {}),
+210:      ...(t.body?.trim() ? { card: { materials: [{ type: "html", html: htmlOf(t.body) }] } } : {}),
+211-    })),
+212-    ...works.filter((w) => !w.doneAt).map((w): Node => {
+213-      const memo = [w.memo, w.todo ? `元の TODO：${w.todo}` : ""].filter(Boolean).join("\n\n");
+214-      return { ...base(w, topOf(byId.get(w.todo ?? "")?.pj)), kind: "ai", ...(memo ? { memo, memoAt: w.memoAt ?? now } : {}) };
+215-    }),
+216-  ];
+217-  const ids = [...todos, ...works].flatMap((x) => [x.id, (x as Work).oldTodo]);
+218-  return {
+219-    nodes: [...tops.values(), ...leaves],
+220-    broken,

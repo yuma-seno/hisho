@@ -1,0 +1,124 @@
+tools/render:
+bin
+skills
+src
+test
+
+tools/render/src:
+cli.ts
+diagram-svg.ts
+diagram.ts
+video-page.ts
+video.ts
+
+tools/render/test:
+diagram.test.ts
+render.test.ts
+video.test.ts
+tools/render/src/cli.ts:6:// 作り：playwright-core で、その PC のブラウザを headless で起こして撮る。待つのは load と document.fonts.ready（Web フォントが入る前に撮ると、文字が別の書体で写る）。
+tools/render/src/cli.ts:128:  const { chromium } = await import("playwright-core"); // この版の node_modules の依存（ブラウザ本体は同梱しない）
+tools/render/src/cli.ts:130:  const browser = await chromium.launch({ executablePath: o.browser, headless: true, args: ["--hide-scrollbars"] });
+tools/render/test/video.test.ts:176:describe.skipIf(chrome === null)("実物のブラウザでページを確かめる", () => {
+tools/render/test/video.test.ts:196:describe.skipIf(chrome === null || ffmpeg === null)("実物のブラウザと ffmpeg で書き出す", () => {
+tools/render/test/diagram.test.ts:162:describe.skipIf(found.path === null)("実物のブラウザで撮る", () => {
+tools/render/test/render.test.ts:111:describe.skipIf(found.path === null)("実物のブラウザで撮る", () => {
+engine/test/init.test.ts:425:    for (const l of ["data/", "**/session.json", "**/uploads/", "agents/secretary/desk/", "receivers/.core", ".playwright-mcp/", ".claude/settings.local.json", ".hisho/"]) expect(lines, l).toContain(l);
+engine/test/init.test.ts:444:  test.skipIf(asRoot)("読めないファイル（OneDrive などの未ダウンロード）は、ひな形と比べられないだけ：上書きせず、[警告] を出して続ける", async () => {
+// 文の中の仕事の番号（t24・s3・n5）・メッセージの ID（m12）を、押すと開くリンクにする。
+// 使う所：ノードの詳細の文・変化の要約と理由・チャット。題名やボタンの中ではリンクにしない（呼ぶ側が要素を選ぶ）
+import { on, send } from "./conn.js";
+import { scanRefs } from "./ref-scan.js";
+import { makeRefLinks, refExists, resolveNode } from "./refs-logic.js";
+import { emitState, S } from "./state.js";
+import { h } from "./util.js";
+
+// 拾い方は、秘書に届ける文に添えるもの（サーバーの todoRefs）と同じ（ref-scan.js）：小文字の英字 1 字と 0 の付かない数字。
+// URL・コードの中や、「T10:30」「t2.micro」「k8s」「5k27」「?id=s2」「#s3」「s01」などは拾わない
+// 済んでから日が経ったノードは机が持っていないので、見つからなければサーバーに頼む（見つかったものは、画面が使い回す）。
+// 頼みの組み立て（答え待ちの所・つなぎが切れたあとの頼み直し）は refs-logic.js の makeRefLinks（試験はそちら）
+const links = makeRefLinks({ ask: (ids) => send({ type: "refLookup", ids }), relink: (root) => linkRefs(root), isLive: (root) => root.isConnected });
+export const oldRefs = links.refs;
+on("@close", links.close);
+on("@open", links.open);
+on("refs", (m) => {
+  links.answer(m);
+  emitState("refs"); // 札を出している画面が描き直す
+});
+
+// あるものだけリンクにする（消したノードや、まだないメッセージは開けない）
+function link(kind, n, text) {
+  if (!S.desk) return null; // 机が届く前は、あるかどうかが分からない
+  if (kind === "m") return refExists(S.desk, "m", n) ? h("a", { class: "todo-link", href: `#/chat/m${Number(n)}`, title: "チャットのメッセージを開く", text }) : null;
+  const x = resolveNode(S.desk, links, kind, n);
+  return x ? h("a", { class: "todo-link", href: `#/flow/${x.id}`, title: `${x.title}（押すと開く）`, text }) : null;
+}
+
+export function linkRefs(root) {
+  if (!root) return root;
+  links.begin();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest("a, pre, code, svg")) nodes.push(walker.currentNode); // svg の中は、HTML の a を差し込むと描かれないので触らない
+  for (const n of nodes) {
+    const s = n.nodeValue;
+    const parts = [];
+    let k = 0;
+    for (const m of scanRefs(s, "tmsn")) {
+65:export const icon = (name, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] ?? ""}</svg>`;
+66-// アイコンだけのボタン（title と aria-label に説明）
+67:export const iconBtn = (name, tip, onclick, cls = "") => h("button", { type: "button", class: `icon-btn ${cls}`, title: tip, "aria-label": tip, html: icon(name), onclick });
+68-export const btn = (label, onclick, cls = "", ic = "") => h("button", { type: "button", class: `btn ${cls}`, html: `${ic ? icon(ic) : ""}<span>${esc(label)}</span>`, onclick });
+69-
+70-// この端末にだけ覚えておくもの（使えなくても動く）
+71-export const store = {
+72-  get(k, d) {
+73-    try {
+74-      const v = localStorage.getItem("ws." + k);
+75-      return v === null ? d : JSON.parse(v);
+/* 説明の HTML（.desc。TODO の本文）。サーバー（lib/core/desc-html.ts）が許可リストに通してから画面が置く。
+   使える class はここに書いたものだけ（サニタイズも同じ一覧で落とす）。色は変数からだけ取る：
+   --accent（強調）・--warn（注意）・--ok（済み）・--muted（薄字）・--text（本文）・--line（罫線）。
+   style 属性と fill・stroke の直書きは落とすので、図の色もこの class からしか付かない。一覧は docs/dev/design.md の画面の章。
+   組み方は「全部の部品を並べる」ではなく「使う部品だけを選ぶ」。見本と選び方は base/common/secretary.md の「説明の見本」 */
+.desc { color: var(--text); font-size: 14px; line-height: 1.65; }
+/* 余白は「直下のブロックの間に 10px」の 1 本にする。要素のリセットは :where で優先度を 0 にし、
+   下の .desc > * + * が勝つようにする（.desc p と書くと (0,1,1) になり、直下の p で 10px が効かない） */
+.desc :where(p, ul, ol, div, table, pre, hr) { margin: 0; }
+.desc > * + * { margin-top: 10px; }
+/* 次にすること（題名の行動と違うときだけ）。アクセントの縦線で、本文でいちばん先に目に入る所にする */
+.desc .desc-action { padding: 1px 0 1px 12px; border-left: 3px solid var(--accent); color: var(--text); font-size: 15.5px; font-weight: 650; line-height: 1.55; }
+/* 強調は色だけ。アクセントは「次にすること」「今の段階」「今の状態」「リンク」に絞る */
+.desc .desc-em { color: var(--accent); }
+.desc .desc-note { color: var(--warn); }
+.desc .desc-ok { color: var(--ok); }
+.desc .desc-muted { color: var(--muted); }
+/* 状態の札：本文の先頭に置く。色の class と組にする（.desc-tag.desc-em など）。ヘッダーに出ることには使わない */
+.desc .desc-tag { display: inline-block; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text-2); font-size: 12px; font-weight: 600; line-height: 1.75; }
+.desc .desc-tag.desc-em { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
+.desc .desc-tag.desc-note { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
+.desc .desc-tag.desc-ok { border-color: transparent; background: var(--ok-soft); color: var(--ok); }
+.desc .desc-tag.desc-muted { color: var(--muted); }
+/* リンクのボタン：<a class="desc-link" href="https://…">ラベル</a>。外はブラウザの別のタブ、この PC のファイルは押した先で開く。
+   文に埋もれないよう、小さめの枠。色は変数からだけ取る */
+.desc .desc-link { display: inline-block; margin: 1px 0 1px 2px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--accent); font-size: 12.5px; font-weight: 600; line-height: 1.65; text-decoration: none; white-space: nowrap; }
+.desc .desc-link:hover { border-color: var(--accent); background: var(--accent-soft); }
+/* 外へのリンクだけ、別のタブで開く印を付ける（この PC のファイルのリンクは、画面が href を外すので付かない） */
+.desc .desc-link[href^="http"]::after { content: " ↗"; }
+/* 流れ：段階を横に並べ、今の段階だけ desc-em（済んだ段階は desc-muted）。
+   矢印は札の外（右の余白）に置く。次の札が折り返しても、行頭に矢印だけが残らない */
+.desc .desc-flow { display: flex; flex-wrap: wrap; align-items: center; }
+.desc .desc-step { position: relative; padding: 1px 9px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text-2); font-size: 12.5px; line-height: 1.7; white-space: nowrap; }
+.desc .desc-step:not(:last-child) { margin-right: 26px; }
+.desc .desc-step:not(:last-child)::after { content: "→"; position: absolute; right: -22px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.desc .desc-step.desc-em { border-color: var(--accent); color: var(--accent); font-weight: 650; }
+/* 時系列：左に線、項目ごとに点。日付は左の列にそろえ、本文は同じ位置から始める */
+.desc .desc-time { list-style: none; padding: 0 0 0 20px; border-left: 2px solid var(--line); }
+.desc .desc-time > li { position: relative; padding-left: 56px; }
+.desc .desc-time > li + li { margin-top: 6px; }
+.desc .desc-time > li::before { content: ""; position: absolute; left: -23px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.desc .desc-time > li:last-child::before { background: var(--accent); }
+.desc .desc-time > li > .desc-muted:first-child { position: absolute; left: 0; top: 0; width: 48px; color: var(--muted); font-size: 12px; line-height: 1.95; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 人の発言：本文より静かな面。アクセントの線は使わない（次にすることの線と競う） */
+.desc .desc-say { padding: 2px 12px 4px; border-left: 2px solid var(--line); border-radius: 0 8px 8px 0; background: var(--hover); font-size: 13.5px; }
+.desc .desc-say-who { display: block; color: var(--muted); font-size: 11.5px; font-weight: 650; line-height: 1.6; }
+.desc .desc-say p { margin-top: 1px; }
