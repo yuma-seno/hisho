@@ -1,0 +1,164 @@
+lib/core/chat-notice.ts:50:    ...(msg.answer ? ["このノードを人待ち（あなたの番）から AI 作業中に変えた"] : []),
+lib/core/chat-notice.ts:51:    (msg.answer ? ANSWERED : REPLY) + MEMORY,
+lib/core/desk.ts:157:    const used = [...this.store.loadChanges().map((c) => c.todo), ...this.messages.flatMap((m) => [...m.todos, m.quoteTodo, m.answer?.node])];
+lib/core/desk.ts:268:    return this.messages.flatMap((m) => (m.by === "user" && m.answer ? [m.answer] : []));
+lib/core/desk.ts:388:    if (a.answer !== undefined && by !== "user") throw new Error("回答（answer）を付けられるのは、ユーザーのメッセージだけ");
+lib/core/desk.ts:394:    const m: Message = { id: `m${++this.msgSeq}`, ts: now(), by, text: a.text, todos, ...(suggestions.length ? { suggestions } : {}), ...(a.quoteTodo !== undefined ? { quoteTodo: a.quoteTodo } : {}), ...(a.answer ? { answer: a.answer } : {}), ...(a.urgent ? { urgent: true } : {}), ...(a.nonce ? { nonce: a.nonce } : {}), ...(r.replyTo ? { replyTo: r.replyTo } : {}) };
+lib/core/desk-view.ts:200:  const answers = d.messages.filter((m) => m.by === "user" && m.answer?.node === x.id);
+lib/core/desk-view.ts:211:    ...section("回答", answers.map((m) => `${m.id}（版 ${m.answer!.rev}）${fmt(m.ts)}: ${m.text}\n${JSON.stringify(m.answer!.values)}`)),
+public/js/flow-form.js:72:export const answerOf = (fields, values) => sift(fields, values).answer;
+public/js/refs.js:18:  links.answer(m);
+tools/review/audit.ts:51:const M = model(nodes, all.flatMap((m) => (m.by === "user" && m.answer ? [m.answer] : [])));
+9:import { mdDiv, userBubble } from "../md.js";
+15:import { acceptItem, anchorDelta, answeredIds, applyReply, BOTTOM, BUBBLE_IMG_MAX_H, bodyKey, canMark, chatSendMsg, failPlan, FREE, fromTodoOf, gestureEvents, haveLatestWindow, imgFail, imgRemember, imgReserve, imgSizes, inflightAck, inflightAdopt, inflightDrop, inflightHas, inflightResend, inflightRetry, inflightSettle, isUserScroll, mergeItems, newestSeen, nextIntent, numOf, pickAnchor, planPlace, readAdvance, readLimit, quoteHead, refSig, resumeUnread, seekPlan, seekStep, shiftAnchor, stickyTop, submitChat, unreadPlan, userGate, webStore, whyText } from "./talk-logic.js";
+208:  return m ? quoteHead(m.text) : ""; // 読み込んだ分になければ、番号だけ出す
+323:// 吹き出しの画像の高さの上限（BUBBLE_IMG_MAX_H）は style.css の .bubble-imgs img の max-height と同じ（talk-logic.js。試験が突き合わせる）
+331:    body = mine ? userBubble(text, true) : mdDiv(text, "post-body bubble-sec");
+333:    for (const im of body.querySelectorAll("img")) imgReserve(imgSize, im, im.closest(".bubble-imgs") ? BUBBLE_IMG_MAX_H : Infinity);
+352:  const answered = answeredIds(T.items, pendingChat().map((f) => f.replyTo)); // 返事（引用）が届いている・送信中のメッセージの案は押せない
+353:  const msgEls = shown.map((m, k) => msgEl(m, layout, plan, k, bodyOf(m, m.by === "user", used), answered));
+557:  return h("div", { class: `msg ${mine ? "me" : "sec"} ${cls}`.trim(), ...attrs }, mine ? null : av, h("div", { class: "msg-main" }, reply, h("div", { class: "msg-card" }, from, body), h("div", { class: "msg-meta" }, ...meta)));
+579:function msgEl(m, layout, plan, at, body, answered) {
+586:    av: h("span", { class: "msg-av", html: avatar(SECRETARY, "秘書", "sm") }),
+587:    body: sugg.length ? [body, suggestionsEl(m, sugg, answered.has(m.id))] : body,
+591:      h("b", { class: "msg-name", text: mine ? "あなた" : "秘書" }),
+592:      h("a", { class: "msg-id", href: `#/chat/${m.id}`, title: "このメッセージへのリンク", text: m.id }),
+594:      h("button", { type: "button", class: "msg-quote", text: "引用", onclick: () => (comp.setReply(m.id), comp.focus()) }),
+602:  return msgRow({ mine: true, reply: f.replyTo ? quoteRef(f.replyTo) : null, body: userBubble(f.text, false), meta: [h("time", { text: hhmm(f.ts) }), h("span", { class: "msg-id", text: "送信中…" })], cls: "pending" });
+338:.bubble {
+343:.bubble.md-bubble { white-space: normal; }
+344:.bubble-imgs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+345:.bubble-imgs img { max-width: 180px; max-height: 160px; border-radius: 8px; cursor: zoom-in; object-fit: cover; }
+512:   .bubble-imgs img が同じ理由で持っている */
+700:.msg.me { justify-content: flex-end; }
+704:.msg.me .msg-main { align-items: flex-end; }
+706:.msg.me .msg-meta { justify-content: flex-end; }
+711:.msg.me .msg-card { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 14px 14px 4px 14px; }
+713:.msg-card .bubble, .msg-card .post-body { background: none; border: 0; padding: 0; border-radius: 0; max-width: none; }
+863:.msg.me .quote-ref { align-self: flex-end; }
+public:
+apple-touch-icon.png
+boot.js
+icon-192.png
+icon-512.png
+icon-maskable-512.png
+icon-maskable.svg
+icon.svg
+index.html
+js
+manifest.webmanifest
+offline.css
+offline.html
+style.css
+sw.js
+theme-boot.js
+vendor
+test:
+acp-capture-replay.test.ts
+acp-refused.test.ts
+acp.test.ts
+agent-mcp.test.ts
+agent-pj.test.ts
+agent-skills.test.ts
+agents-logic.test.ts
+agents.test.ts
+antigravity-mcp.test.ts
+antigravity.test.ts
+app-home.test.ts
+app.test.ts
+archive
+archive-cli.test.ts
+archive-patrol.test.ts
+assets.test.ts
+audit-default-desk.test.ts
+autostart.test.ts
+band-rails.test.ts
+base.test.ts
+boot.test.ts
+capabilities.test.ts
+caps-ui.test.ts
+card-media.test.ts
+chat-search-logic.test.ts
+chat-search.test.ts
+chat-ws.test.ts
+claude-path.test.ts
+claude-startup.test.ts
+codex.test.ts
+conn-resume.test.ts
+delivery-settle.test.ts
+delivery.test.ts
+desk-chat.test.ts
+desk-migrate.test.ts
+desk-read-limit.test.ts
+desk-rules.test.ts
+desk-unread.test.ts
+desk.test.ts
+executables.test.ts
+fake-query.ts
+file-view-frame.test.ts
+fileopen.test.ts
+fileview-unread.test.ts
+fileview.test.ts
+fixtures
+flow-form.test.ts
+flow-logic.test.ts
+flow-sheet.test.ts
+form.test.ts
+handoff.test.ts
+history-mins.test.ts
+img-zoom.test.ts
+inbox.test.ts
+init.test.ts
+installer.test.ts
+launchers.test.ts
+md-copy.test.ts
+md-link.test.ts
+md-mark.test.ts
+node-answer.test.ts
+node-helpers.ts
+node-migrate.test.ts
+node-notify.test.ts
+node-report.test.ts
+node-tools.test.ts
+node-views.test.ts
+parts-patrol.test.ts
+pause.test.ts
+prefs.test.ts
+preload.ts
+priority-select.test.ts
+protocol.test.ts
+push-status.test.ts
+push-vapid.test.ts
+quote-todo.test.ts
+read-text.test.ts
+receiver.test.ts
+record-newer.test.ts
+  if (!got) olds.want(id);
+  return got;
+}
+
+// 文中の番号（n は文字の数）が指すノード。なければ null。机にないものは links.find が頼み（答え待ちも持つ）、答えが来るまでは null
+export function resolveNode(desk, links, kind, n) {
+  // 書かれたままの ID を先に（t07 は t7 とみなす）
+  return listedNode(desk, `${kind}${n}`) ?? listedNode(desk, `${kind}${Number(n)}`) ?? links.find(kind, n) ?? null;
+}
+
+// サーバーに頼める番号の形：t・s・n と、1 以上の安全な整数（0 付き・桁あふれ・t0 は頼まない）。頼める形に直した番号（"t02" → "t2"）を返す。頼めなければ null
+export function oldRefKey(kind, n) {
+  if (kind !== "t" && kind !== "s" && kind !== "n") return null;
+  if (!/^\d+$/.test(String(n))) return null;
+  const k = Number(n);
+  return Number.isSafeInteger(k) && k >= 1 ? `${kind}${k}` : null;
+}
+// 行き先（#/flow/s03）の番号を、リンクと同じく数に直す（"s03" → "s3"）。直せないものはそのまま
+export function workFocus(id) {
+  const s = String(id ?? "");
+  return (s[0] === "s" && oldRefKey("s", s.slice(1))) || s;
+}
+
+// 机が持たないノードを、番号でサーバーに頼んで持つ入れ物。
+// ask(ids) はサーバーへ送る（つながっていなければ false）。defer(fn) は頼みを 1 通にまとめる待ち（その回の描画が終わるまで）。max は 1 通に入れる数（サーバーと共有する上限）
+export function makeOldRefs(ask, defer = queueMicrotask, max = REF_LOOKUP_MAX) {
+public/js/views/todo-tags.js:8:const hrefOf = (t) => `#/flow/${encodeURIComponent(t.id)}`;
+public/js/refs.js:25:  if (kind === "m") return refExists(S.desk, "m", n) ? h("a", { class: "todo-link", href: `#/chat/m${Number(n)}`, title: "チャットのメッセージを開く", text }) : null;
+public/js/refs.js:27:  return x ? h("a", { class: "todo-link", href: `#/flow/${x.id}`, title: `${x.title}（押すと開く）`, text }) : null;

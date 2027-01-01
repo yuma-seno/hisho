@@ -1,0 +1,68 @@
+let bodies = new Map();
+function bodyOf(m, mine, used) {
+  const text = String(m.text ?? ""); // 画像は、サーバーが本文に「[画像] パス」の行として入れてある
+  const key = bodyKey(m, text, S.desk); // ID・本文・机があるか（ID らしいものを含む本文は、机の TODO・作業の並びも）が同じなら同じ印
+  let body = bodies.get(key);
+  if (!body) {
+    body = mine ? userBubble(text, true) : mdDiv(text, "post-body bubble-sec");
+    body.classList.add("msg-body");
+    for (const im of body.querySelectorAll("img")) imgReserve(imgSize, im, im.closest(".bubble-imgs") ? BUBBLE_IMG_MAX_H : Infinity);
+  }
+  used.set(key, body);
+  return linkRefs(body); // 机が変わると、リンクになるものが増える（もうリンクにしたものには触らない）
+}
+
+// anchor：読み足したとき、下からの距離（足した分だけずらさない）。最初に開いたときは 0（いちばん下）
+// keep：描く前に取った目印（pickAnchor）。畳み・開けで中身が縮んでも、見えていたメッセージを同じ画面位置に保つ
+function render(force, anchor = null, keep = null) {
+  showReply(comp.reply); // 引用の頭は、窓が届くと分かる
+  renderTop();
+  const sig = sigOf();
+  if (!force && sig === T.sig) return;
+.flash { animation: flash 2.2s ease-out; }
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.list-box > .flash { animation-name: flash-in; } /* 箱の中の行は、外に広げると切れるので内側に */
+@keyframes flash-in { 0%, 40% { box-shadow: inset 0 0 0 3px var(--accent); } 100% { box-shadow: inset 0 0 0 0 transparent; } }
+
+.lane-h .tag { font-size: 11.5px; }
+.diff { margin-top: 10px; border-radius: 9px; background: var(--bg); padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+.post-body { background: var(--bg); border: 1px solid var(--line-2); border-radius: 4px 14px 14px 14px; padding: 10px 14px; max-width: 100%; }
+
+/* あなたの吹き出し */
+.bubble {
+  background: var(--accent-soft); color: var(--text); padding: 9px 14px; border-radius: 14px 14px 4px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  white-space: pre-wrap; overflow-wrap: anywhere; max-width: min(640px, 92%);
+}
+.bubble.md-bubble { white-space: normal; }
+.bubble-imgs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.bubble-imgs img { max-width: 180px; max-height: 160px; border-radius: 8px; cursor: zoom-in; object-fit: cover; }
+    filled(quote, "元の言葉（quote。ユーザーの文をそのまま引く）");
+    filled(link, "元の場所（link。チャットのメッセージなら m12、過去のチケットなら k27 の形、ほかは URL かファイルのパス）");
+    const tIds = ticketsOfLink(link as string);
+    const mIds = messagesOfLink(link as string);
+    if (!tIds.length && !mIds.length) return;
+    const ts = tIds.map((n) => this.tickets.get(n)).filter((t): t is Ticket => !!t);
+    const ms = mIds.map((n) => this.getMessage(`m${n}`)).filter((m): m is Message => !!m);
+    if (!ts.length && !ms.length) throw new Error(`元の場所のチケット・メッセージがない: ${[...tIds.map((n) => `k${n}`), ...mIds.map((n) => `m${n}`)].join("・")}`);
+    const um = ms.filter((m) => m.by === "user");
+    if (!ts.length && !um.length) throw new Error(`元の場所の ${ms.map((m) => m.id).join("・")} は秘書のメッセージ（元の場所は、ユーザーのメッセージを指す）`);
+    const q = noSpace(quote as string);
+    const texts = [...ts.flatMap((t) => t.posts.filter((p) => p.by === "user").map((p) => p.text)), ...um.map((m) => m.text)];
+    // どれか 1 つのユーザーの書き込みに入っていればよい。短い言葉は、書き込み 1 件の全文のときだけ（1〜2 字で何にでも当たるのを防ぐ）
+    const found = texts.some((x) => noSpace(x) === q || (q.length >= MIN_QUOTE && noSpace(x).includes(q)));
+    if (!found)
+      throw new Error(`元の言葉が ${[...ts.map((t) => `k${t.id}`), ...um.map((m) => m.id)].join("・")} のユーザーの書き込みに見つからない（言い換えず、書き込みの文をそのまま引く。空白・改行の違いは見ない。空白を除いて ${MIN_QUOTE} 字に満たない言葉は、書き込み 1 件の全文のときだけ通る）`);
+@agentclientprotocol
+@anthropic-ai
+@babel
+public/js/views/talk.js:15:import { acceptItem, anchorDelta, answeredIds, applyReply, BOTTOM, BUBBLE_IMG_MAX_H, bodyKey, canMark, chatSendMsg, failPlan, FREE, fromTodoOf, gestureEvents, haveLatestWindow, imgFail, imgRemember, imgReserve, imgSizes, inflightAck, inflightAdopt, inflightDrop, inflightHas, inflightResend, inflightRetry, inflightSettle, isUserScroll, mergeItems, newestSeen, nextIntent, numOf, pickAnchor, planPlace, readAdvance, readLimit, quoteHead, refSig, resumeUnread, seekPlan, seekStep, shiftAnchor, stickyTop, submitChat, unreadPlan, userGate, webStore, whyText } from "./talk-logic.js";
+public/js/views/talk.js:352:  const answered = answeredIds(T.items, pendingChat().map((f) => f.replyTo)); // 返事（引用）が届いている・送信中のメッセージの案は押せない
+public/js/views/talk.js:353:  const msgEls = shown.map((m, k) => msgEl(m, layout, plan, k, bodyOf(m, m.by === "user", used), answered));
+public/js/views/talk.js:579:function msgEl(m, layout, plan, at, body, answered) {
+public/js/views/talk.js:587:    body: sugg.length ? [body, suggestionsEl(m, sugg, answered.has(m.id))] : body,
+public/js/views/flow-side.js:6:import { answerOf, formOf } from "../flow-form.js";
+public/js/views/flow-side.js:28:const answers = new Map(); // id → 回答欄の値
+public/js/views/flow-side.js:56:    answers.delete(node);
+public/js/views/flow-side.js:76:const answerable = (v) => v.listed && !v.parent && M.screen(M.byId.get(v.x.id)) === "you" && (!v.x.hasCard || !!v.x.card);
+public/js/views/flow-side.js:206:  const ask = answerable(v);

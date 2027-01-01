@@ -1,0 +1,179 @@
+  if (!got) olds.want(id);
+  return got;
+}
+
+// 文中の番号（n は文字の数）が指すノード。なければ null。机にないものは links.find が頼み（答え待ちも持つ）、答えが来るまでは null
+export function resolveNode(desk, links, kind, n) {
+  // 書かれたままの ID を先に（t07 は t7 とみなす）
+  return listedNode(desk, `${kind}${n}`) ?? listedNode(desk, `${kind}${Number(n)}`) ?? links.find(kind, n) ?? null;
+}
+
+// サーバーに頼める番号の形：t・s・n と、1 以上の安全な整数（0 付き・桁あふれ・t0 は頼まない）。頼める形に直した番号（"t02" → "t2"）を返す。頼めなければ null
+export function oldRefKey(kind, n) {
+  if (kind !== "t" && kind !== "s" && kind !== "n") return null;
+  if (!/^\d+$/.test(String(n))) return null;
+  const k = Number(n);
+  return Number.isSafeInteger(k) && k >= 1 ? `${kind}${k}` : null;
+}
+// 行き先（#/flow/s03）の番号を、リンクと同じく数に直す（"s03" → "s3"）。直せないものはそのまま
+export function workFocus(id) {
+  const s = String(id ?? "");
+  return (s[0] === "s" && oldRefKey("s", s.slice(1))) || s;
+}
+
+// 机が持たないノードを、番号でサーバーに頼んで持つ入れ物。
+// ask(ids) はサーバーへ送る（つながっていなければ false）。defer(fn) は頼みを 1 通にまとめる待ち（その回の描画が終わるまで）。max は 1 通に入れる数（サーバーと共有する上限）
+export function makeOldRefs(ask, defer = queueMicrotask, max = REF_LOOKUP_MAX) {
+  const known = new Map(); // 番号 → ノード。サーバーが「ない」と答えたものは null（つなぎ直すまで、もう頼まない）
+  const asked = new Set(); // 頼んで、まだ答えのない番号
+  let queue = [];
+  const flush = () => {
+    while (queue.length) {
+// 文の中の番号（TODO の t12・作業の s3・メッセージの m5・チケットの k27）を拾う。
+// 画面（refs.js。押すと開くリンクにする）と、サーバー（chat-notice.ts。秘書へ届ける文に番号の行を添える）が、同じ拾い方をする。
+// 拾わないもの：URL・markdown のリンク先・コード（`…`・```…```）の中、前が = ? & # / . - _ や英数字（?id=s2・#s3・feature/t3・xt1）、
+// 後ろが英数字や _（t2x）・.英数字（t2.micro・s1.5）・:数字（t10:30）・://（s3://）、0 付き（s01）、全角以外の別の字（t①）、AWS のあとの s3
+// 拾うもの：t1/t2・t1-t3（つなぎの / と - のあとの番号も）・t4.（文末）・t4: 確認
+
+const FULL = /[！-～]/g;
+// 全角の英数字（ｔ２４）だけ半角にそろえる（字数は変わらない。丸数字などは変えない）
+const half = (s) => s.replace(FULL, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+
+// 番号を探さない所（同じ長さの空白に置き換える。位置は元の文と同じ）
+const SKIP = [/```[\s\S]*?```/g, /`[^`\n]*`/g, /\]\([^)]*\)/g, /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/g];
+
+const BODY = String.raw`([1-9]\d*)(?![A-Za-z0-9_])(?!\.[A-Za-z0-9])(?!:\d)(?!://)`;
+
+// 拾った番号 { kind, n（数字の文字列）, text（元の文の字）, index } を、出てきた順に返す。kinds は拾う種類の文字（"ts"・"tkms"）
+export function scanRefs(text, kinds = "ts") {
+  let s = half(String(text ?? ""));
+  for (const re of SKIP) s = s.replace(re, (m) => " ".repeat(m.length));
+  const start = new RegExp(String.raw`(?<![A-Za-z0-9_.\-/=?&#]|AWS\s*(?:の\s*)?)([${kinds}])` + BODY, "g");
+  const next = new RegExp(`([${kinds}])` + BODY, "y");
+  const out = [];
+  const add = (m) => out.push({ kind: m[1], n: m[2], text: m[0], index: m.index });
+  for (let m; (m = start.exec(s)); ) {
+    add(m);
+    let end = m.index + m[0].length;
+    // t1/t2・t1-t3：つなぎのあとの番号も拾う
+    while (s[end] === "/" || s[end] === "-") {
+      next.lastIndex = end + 1;
+      const m2 = next.exec(s);
+      if (!m2) break;
+      add(m2);
+      end = m2.index + m2[0].length;
+    }
+    start.lastIndex = end;
+  }
+  return out;
+}
+// 文の中の仕事の番号（t24・s3・n5）・メッセージの ID（m12）を、押すと開くリンクにする。
+// 使う所：ノードの詳細の文・変化の要約と理由・チャット。題名やボタンの中ではリンクにしない（呼ぶ側が要素を選ぶ）
+import { on, send } from "./conn.js";
+import { scanRefs } from "./ref-scan.js";
+import { makeRefLinks, refExists, resolveNode } from "./refs-logic.js";
+import { emitState, S } from "./state.js";
+import { h } from "./util.js";
+
+// 拾い方は、秘書に届ける文に添えるもの（サーバーの todoRefs）と同じ（ref-scan.js）：小文字の英字 1 字と 0 の付かない数字。
+// URL・コードの中や、「T10:30」「t2.micro」「k8s」「5k27」「?id=s2」「#s3」「s01」などは拾わない
+// 済んでから日が経ったノードは机が持っていないので、見つからなければサーバーに頼む（見つかったものは、画面が使い回す）。
+// 頼みの組み立て（答え待ちの所・つなぎが切れたあとの頼み直し）は refs-logic.js の makeRefLinks（試験はそちら）
+const links = makeRefLinks({ ask: (ids) => send({ type: "refLookup", ids }), relink: (root) => linkRefs(root), isLive: (root) => root.isConnected });
+export const oldRefs = links.refs;
+on("@close", links.close);
+on("@open", links.open);
+on("refs", (m) => {
+  links.answer(m);
+  emitState("refs"); // 札を出している画面が描き直す
+});
+
+// あるものだけリンクにする（消したノードや、まだないメッセージは開けない）
+function link(kind, n, text) {
+  if (!S.desk) return null; // 机が届く前は、あるかどうかが分からない
+  if (kind === "m") return refExists(S.desk, "m", n) ? h("a", { class: "todo-link", href: `#/chat/m${Number(n)}`, title: "チャットのメッセージを開く", text }) : null;
+  const x = resolveNode(S.desk, links, kind, n);
+  return x ? h("a", { class: "todo-link", href: `#/flow/${x.id}`, title: `${x.title}（押すと開く）`, text }) : null;
+}
+
+export function linkRefs(root) {
+  if (!root) return root;
+  links.begin();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest("a, pre, code, svg")) nodes.push(walker.currentNode); // svg の中は、HTML の a を差し込むと描かれないので触らない
+  for (const n of nodes) {
+    const s = n.nodeValue;
+    const parts = [];
+    let k = 0;
+    for (const m of scanRefs(s, "tmsn")) {
+      const a = link(m.kind, m.n, m.text);
+      if (!a) continue;
+      parts.push(s.slice(k, m.index), a);
+      k = m.index + m.text.length;
+    }
+    if (!k) continue;
+    parts.push(s.slice(k));
+    n.replaceWith(...parts);
+  }
+  links.end(root);
+  return root;
+}
+
+describe("本文の画像のパス", () => {
+  test("md() はファイルのリンクを付けた後に、画像のパスを絵にする", () => {
+    expect(mdBody).toContain("linkFiles(el);");
+    expect(mdBody).toContain("inlineImages(el);");
+    expect(mdBody.indexOf("linkFiles(el)")).toBeLessThan(mdBody.indexOf("inlineImages(el)"));
+  });
+  test("画像の拡張子のリンクだけを img にする（サーバーから読み、押すとダイアログで大きく開く）", () => {
+    expect(inline).toContain("a.file-link");
+    expect(inline).toContain("if (!IMAGE_EXT.test(path)) continue;");
+    expect(inline).toContain("/api/file?p=${encodeURIComponent(path)}");
+    expect(inline).toContain('loading: "lazy"');
+    expect(inline).toContain("openFile(path)");
+    expect(inline, "押した所で外の畳が開かないよう伝えない").toContain("e.stopPropagation()");
+  });
+  test("チャットもノードの詳細も本文は mdDiv を通るので、どの画面でも同じように絵になる", () => {
+    expect(talkSrc, "チャットの本文").toContain('mdDiv(text, "post-body bubble-sec")');
+    expect(side, "ノードのメモ").toContain("mdDiv(x.memo");
+    expect(side, "会話").toContain('mdDiv(m.text ?? "", "post-body bubble-sec")');
+  });
+  test("絵の大きさは会話の「[画像] パス」の行と同じくらい。.md img の max-width: 100% に負けない形で書く", () => {
+    expect(css).toContain(".md img.md-img {");
+    const rule = css.match(/^\.md img\.md-img \{[^}]*\}$/m)?.[0] ?? "";
+    expect(rule).toContain("max-width: 180px");
+    expect(rule).toContain("max-height: 160px");
+    expect(rule).toContain("cursor: zoom-in");
+  });
+  test("読み込みまで実寸の枠を書かれても（talk.js の imgReserve）、絵を伸ばさずに切り取る", () => {
+    const rule = css.match(/^\.md img\.md-img \{[^}]*\}$/m)?.[0] ?? "";
+    expect(rule, "max-width・max-height だけでは、枠に合わせて引き伸ばされる").toContain("object-fit: cover");
+  });
+});
+
+describe("説明の HTML（html の材料）", () => {
+  test("HTML の本文も、Markdown と同じ書き換えを通る（配信の口を二重に作らない）", () => {
+    expect(mdHtml).toContain("localImages(t.content, base, false)");
+    expect(mdHtml).toContain("linkAnchors(el, base)");
+    expect(mdHtml, "/api/file の URL を自分で組まない（localImages に任せる）").not.toContain("/api/file");
+    expect(mdHtml, "HTML を Markdown に通さない（タグが文字になる）").not.toContain("marked.parse");
+    expect(side, "ノードの詳細が html の材料をこの関数に渡す").toContain("mdHtml(box.innerHTML)");
+  });
+  test("img の src は、Markdown の画像と同じ関数で /api/file にする", () => {
+    expect(localImages).toContain("localPath(raw, base)");
+    expect(localImages).toContain("/api/file?p=${encodeURIComponent(path)}");
+    expect(localImages, "外の URL は書き換えない（ローカルのパスだけ）").toContain("/^(https?|data|blob):/i.test(raw)");
+  });
+  test("a の href は、文中のリンクと同じく押した先で開く（画像と文字は画面、ほかはアプリ）", () => {
+    expect(linkAnchors).toContain("localPath(href, base)");
+    expect(linkAnchors).toContain('a.classList.add("file-link")');
+    expect(linkAnchors).toContain("a.dataset.path = path");
+    expect(mdBody, "markdown のリンクも同じ 1 つの実装を通る").toContain("linkAnchors(el, base)");
+  });
+  test("外（http と https）の href は、ブラウザの別のタブで開く（説明の desc-link のボタンはこれを頼る）", () => {
+    expect(linkAnchors).toContain("if (/^https?:/i.test(href)) {");
+    expect(linkAnchors).toContain('a.target = "_blank"');
+    expect(linkAnchors).toContain('a.rel = "noopener noreferrer"');
+  });
+});

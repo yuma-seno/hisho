@@ -1,0 +1,174 @@
+lib/web/static.ts:4:// 外の部品（marked・mermaid）は public/vendor に置いた（marked の出どころは assets.ts の上の記録）。mermaid（図）は npm の mermaid@12.2.0 の dist/mermaid.min.js をそのまま置いた（sha512 を確かめ、通信・eval がないことを確かめた）
+elk-0.12.2.bundled.js
+elk-LICENSE.md
+marked-LICENSE.txt
+marked.js
+mermaid-12.2.0.min.js
+mermaid-LICENSE.txt
+6:export const IMAGE_EXT = /\.(png|jpe?g|webp|gif)$/i;
+13:export const shownInDialog = (path) => IMAGE_EXT.test(path) || TEXT_EXT.test(path);
+18:export const FILE_RE = /(?:[A-Za-z]:[\\/][^\s`'"<>|*?、。，「」（）()]+|(?:secretary|agents|system|\.(?:claude|codex|gemini))\/[^\s`'"<>|*?、。，「」（）()]+|\b(?:AGENTS|CLAUDE|README)\.md)\.?[A-Za-z0-9]*/g;
+19:export const looksFile = (s) => /\.[A-Za-z0-9]{1,8}$/.test(s);
+22:export const linkTitle = (path) => (shownInDialog(path) ? "画面で開く" : "アプリで開く");
+    }
+  });
+});
+
+describe("秘書に届く回答", () => {
+  test("問いと選んだ案が読める文になり、チャットと同じ経路で届く", () => {
+    const s = withDelivery([human("n1", { title: "締め日を決める" })]);
+    const r = s.answer("n1", { choice: "a", note: "周知は私がします" });
+    r.deliver();
+    expect(s.delivered).toHaveLength(1);
+    const { to, text, chat } = s.delivered[0]!;
+    expect([to, chat]).toEqual(["secretary", r.id]);
+    for (const part of ["締め日を決める", "締め日を何日にするか", "25日", "周知は私がします", `ID:${r.id}`, "To-dos: n1"]) expect(text).toContain(part);
+    expect(text).not.toContain("末日");
+    expect(s.desk.getMessage(r.id)?.text).toContain("25日");
+  });
+
+  test("自由入力・複数選択・チェックの欄も、欄の名前と選んだ言葉で読める", () => {
+    const fields = [
+      { key: "days", type: "checks", label: "出られる日", options: [{ value: "mon", label: "月曜" }, { value: "tue", label: "火曜" }] },
+      { key: "ok", type: "check", label: "先方に伝えてよい" },
+    ];
+    const s = withDelivery([human("n1", { card: { ...CARD, fields } })]);
+    const text = s.desk.getMessage(s.answer("n1", { choice: "other", "choice.other": "20日にする", days: ["mon", "tue"], ok: true }).id)!.text;
+    for (const part of ["どれでもない", "20日にする", "出られる日", "月曜、火曜", "先方に伝えてよい"]) expect(text).toContain(part);
+  });
+
+  test("回答には、チャットの返事を求めない。メモ係に送る指示は残る", () => {
+    const s = withDelivery([human("n1")]);
+    s.answer("n1", { choice: "a" }).deliver();
+    const { text } = s.delivered[0]!;
+    expect(text).not.toContain("Reply via `chat_post`");
+    expect(text).toContain("Do not reply in chat");
+    expect(text).toContain("memory-keeper");
+  });
+
+  const MOVED = "このノードを人待ち（あなたの番）から AI 作業中に変えた";
+
+  test("回答の通知には、人待ちから AI 作業中に変えたことが書かれ、チャットに残る本文には書かれない", () => {
+    const s = withDelivery([human("n1")]);
+    const r = s.answer("n1", { choice: "a" });
+    r.deliver();
+    expect(s.delivered[0]!.text).toContain(MOVED);
+    expect(s.desk.getMessage(r.id)!.text).not.toContain(MOVED);
+  });
+
+  test("回答でないメッセージの通知には、書かれない", () => {
+    const s = withDelivery([human("n1")]);
+    const act = userActions({ desk: s.desk, secretary: "secretary", hasAgent: () => true, labelOf: (x) => x, deliverAsUser: (to, text, chat) => void s.delivered.push({ to, text, chat }), attach: (text) => String(text), notify: () => {} });
+    act.chatSend({ nonce: nonce(), text: "状況を教えて", todo: "n1" }).deliver();
+    expect(s.delivered[0]!.text).not.toContain(MOVED);
+  });
+});
+
+describe("会話の付け先", () => {
+  test("前の版の作業（s）を含む、どのノードの詳細の欄からも送れる", () => {
+    const s = withDelivery([node("s3", { kind: "ai" })]);
+    const act = userActions({ desk: s.desk, secretary: "secretary", hasAgent: () => true, labelOf: (x) => x, deliverAsUser: () => {}, attach: (text) => String(text), notify: () => {} });
+    const r = act.chatSend({ nonce: nonce(), text: "状況を教えて", todo: "s3" });
+    expect(s.desk.getMessage(r.id)).toMatchObject({ todos: ["s3"], quoteTodo: "s3" });
+  });
+});
+// version 4（ノード）の試験の道具立て。机は一時フォルダ、送信は偽物
+import "./preload.ts";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileDeskStore } from "../lib/adapters/files/desk-store.ts";
+import { Desk } from "../lib/core/desk.ts";
+import type { ToolContext } from "../lib/core/ports.ts";
+import { toolsFor } from "../lib/core/tools.ts";
+
+export const AT = "2026-11-01T00:00:00.000Z";
+export const WHY = { summary: "要約", detail: "詳細" };
+export const QUOTE = { quote: "経費の件を進めて", link: "https://example.com/mail/1" };
+export const CARD = {
+  background: "先週から申請が止まっている",
+  problem: "締め日を決めないと通知が出せない",
+  ask: "締め日を何日にするか",
+  options: [
+    { value: "a", label: "25日", outcome: "今月から適用", good: "早い", risk: "周知が短い" },
+    { value: "b", label: "末日", outcome: "来月から適用", good: "周知できる", risk: "遅い" },
+  ],
+  recommend: { value: "a", why: "今月に間に合う" },
+  meanwhile: "通知文の下書きを作る",
+  unknown: [],
+};
+
+// ノード 1 件（保存の形）
+export const node = (id: string, o: Record<string, unknown> = {}) => ({ id, title: `題${id}`, after: [] as string[], priority: 50, askRev: 1, createdAt: AT, updatedAt: AT, ...o });
+
+export const newDir = () => mkdtempSync(join(tmpdir(), "node-test-"));
+export const readJson = (path: string): any => JSON.parse(readFileSync(path, "utf8"));
+
+export function put(path: string, data: unknown) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, typeof data === "string" ? data : JSON.stringify(data));
+}
+
+export const openDesk = (dir: string) => new Desk(fileDeskStore(dir), () => {});
+
+// 机のフォルダ（todo.json・chat.jsonl を置いてから開く）と、その道具
+1-// チャットの検索（core/chat-search.ts）：言葉（大文字小文字・全角半角を見ない）・日時の範囲（画面が送る ISO の瞬間。[from, to)）・おかしな頼みを断る・件数の上限
+2-import { describe, expect, test } from "bun:test";
+3-import type { Message } from "../lib/core/desk-types.ts";
+4:import { rangeOf, searchChat, SEARCH_CAP } from "../lib/core/chat-search.ts";
+5-import { admit } from "../lib/web/gate.ts";
+6-
+7-const msg = (n: number, text: string, ts = "2026-11-20T00:00:00Z", by: "user" | "secretary" = "user"): Message => ({ id: `m${n}`, ts, by, text, todos: [] });
+8-const ids = (r: { items: { id: string }[] }) => r.items.map((x) => x.id);
+9-
+10-describe("言葉", () => {
+11-  const list = [msg(1, "Hello World"), msg(2, "ＡＢＣ　ｄｅｆ"), msg(3, "ﾊﾟｿｺﾝの設定"), msg(4, "関係ない話"), msg(5, "ガイドを読む")];
+12-  test("大文字小文字を見ない", () => {
+13:    expect(ids(searchChat(list, { q: "hello" }))).toEqual(["m1"]);
+14:    expect(ids(searchChat(list, { q: "WORLD" }))).toEqual(["m1"]);
+15-  });
+16-  test("全角半角を見ない（英数・カナ。濁点・半濁点つきの半角カナも）", () => {
+17:    expect(ids(searchChat(list, { q: "abc" }))).toEqual(["m2"]);
+18:    expect(ids(searchChat(list, { q: "ＤＥＦ" }))).toEqual(["m2"]);
+19:    expect(ids(searchChat(list, { q: "パソコン" }))).toEqual(["m3"]);
+20:    expect(ids(searchChat(list, { q: "ｶﾞｲﾄﾞ" }))).toEqual(["m5"]);
+21-  });
+22-  test("空白で区切った言葉は、全部が入っているものだけ", () => {
+23:    expect(ids(searchChat(list, { q: "hello world" }))).toEqual(["m1"]);
+24:    expect(ids(searchChat(list, { q: "hello 設定" }))).toEqual([]);
+25-  });
+26-  test("当たった範囲は、元の文の字のまま（全角半角が違っても、元の文の位置で返す）", () => {
+27:    const r = searchChat([msg(1, "前置きｱｲｳ後ろ")], { q: "アイウ" });
+28-    const h = r.items[0];
+29-    expect(h.marks.map(([s, e]) => h.snippet.slice(s, e))).toEqual(["ｱｲｳ"]);
+30:    const r2 = searchChat([msg(1, "ｶﾞｲﾄﾞです")], { q: "ガイド" });
+1-// チャット・詳細の決まり（talk-logic.js）。画面（DOM）を立てず、関数を直接呼ぶ。時計・控えの置き場は差し替える
+2-import { describe, expect, test } from "bun:test";
+3:import { answeredIds, canMark, chatSendMsg, draftEmpty, failPlan, groupByMark, groupByPj, groupByTurn, inflightAck, inflightAdd, inflightRetry, makeNonce, mergeDraft, dayGroups, firstUnread, mergeItems, newestSeen, numOf, quoteHead, readAdvance, resumeUnread, unreadPlan, sendWithBackup, threadOf, whyText } from "../public/js/views/talk-logic.js";
+4-import { refExists, resolveNode } from "../public/js/refs-logic.js";
+5-import { moreCacheable } from "../public/js/views/talk-logic.js";
+6-
+7-describe("押すと開く全文の控え（moreCacheable）", () => {
+8-  test("中身のある返事は控える。途中の行（動いている道具）の返事と、読めなかった返事は控えない（閉じたあとに古い中身を出さない）", () => {
+9-    expect(moreCacheable({ result: "1\n2\n180" })).toBe(true);
+--
+20-  return { get: (k: string) => mp.get(k), set: (k: string, v: unknown) => void mp.set(k, v), del: (k: string) => void mp.delete(k), keys: () => [...mp.keys()], mp };
+21-};
+22-
+23:describe("引用の頭（quoteHead）", () => {
+24-  test("空でない最初の行から、見出し・箇条書き・強調・コードの記号を除いて 1 行にする", () => {
+25:    expect(quoteHead("送り先について 2 点、教えてください。\n1. A さんだけでよいですか。")).toBe("送り先について 2 点、教えてください。");
+26:    expect(quoteHead("\n\n  \n## **確認**です `x`\n本文")).toBe("確認です `x`"); // 行頭の記号だけ消す。途中のものは残す
+27:    expect(quoteHead("- 項目 1\n- 項目 2")).toBe("項目 1");
+28:    expect(quoteHead("> 引用された文")).toBe("引用された文");
+29:    expect(quoteHead("a   b\tc")).toBe("a b c");
+30-  });
+31-  test("行の途中の記号（_ * | と、-5度 の -）は残す。[文](URL) は文だけにする。行頭の番号・入れ子の記号・太字は消す", () => {
+32:    expect(quoteHead("snake_case と a*b と a|b")).toBe("snake_case と a*b と a|b");
+33:    expect(quoteHead("-5度まで下がります")).toBe("-5度まで下がります");
+34:    expect(quoteHead("[この PR](https://example.com/x/1) を見てください")).toBe("この PR を見てください");
+35:    expect(quoteHead("![図](a.png) です")).toBe("図 です");
+36:    expect(quoteHead("> - 1. 入れ子")).toBe("入れ子");
+37:    expect(quoteHead("**重要**：確認です")).toBe("重要：確認です");
+38:    expect(quoteHead("```ts\nconst a = 1;")).toBe("const a = 1;");
+39-  });
