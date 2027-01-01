@@ -5128,7 +5128,10 @@
       "parentReadAt": "2027-01-01T11:04:02.421Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T11:25:09Z"
+      },
       "number": 589,
       "title": "秘書の問いのカード：前提を平易に書き、原則として図解画像・動画・比較表を添えるようプロンプトを直す",
       "labels": [
