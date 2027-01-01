@@ -17,6 +17,10 @@ base_branch: ""
 
 # Run before checks, before deployments, and before an agent starts.
 environment:
+  # `tools/render` の動画の書き出し（#597）を CI と agent の実行で確かめるための ffmpeg。
+  # Ubuntu のパッケージは libx264・aac・libvpx-vp9・libopus を含む。
+  system_commands:
+    - sudo apt-get update && sudo apt-get install -y ffmpeg
   # The repository's own tests come from this manifest's dependencies (zod and
   # more); without this every run starts without node_modules and `bun test` or
   # the mutation harness (dev/mutate) cannot load them.
