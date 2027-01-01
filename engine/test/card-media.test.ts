@@ -218,6 +218,7 @@ describe("説明の危ないものは理由を付けて断る", () => {
     ["現物かイメージかのない画像", '<img src="a.png">', "data-shows"],
     ["ない案を指す data-option", '<div data-option="z">a</div>', "options にありません"],
     ["area の javascript:", '<map name="m"><area href="javascript:alert(1)"></map>', "javascript:alert(1)"],
+    ["svg の image のファイルのパス", '<svg><image href="work/a.png"/></svg>', "画像は <img> で出す"],
     ["日程の終わりが始まりより前", '<div class="desc-gantt" data-from="2026-12-10" data-to="2026-12-01"></div>', "data-to は data-from より後"],
     ["日程の終わりが始まりと同じ日", '<div class="desc-gantt" data-from="2026-12-10" data-to="2026-12-10"></div>', "data-to は data-from より後"],
   ])

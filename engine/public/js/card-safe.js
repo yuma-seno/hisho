@@ -24,8 +24,9 @@ export function attrProblem(tag, name, value) {
   if (name === "href" || name === "xlink:href") {
     if (url.startsWith("#")) return "";
     if (tag === "a" || tag === "area") return /^(https?:\/\/|mailto:|tel:)/i.test(url) || isLocal(url) ? "" : `リンク先は http・https・mailto・tel かこの PC のファイル（${v}）`;
-    // svg の image などは読み込みになる
-    return tag === "image" && isLoadable(url) ? "" : `<${tag}> の ${name} は外を読めない（${v}）`;
+    // svg の image などは読み込みになる。ファイルのパスは写しも読み替えもしない（するのは src と poster）ので、黙って出ないより断る
+    if (tag === "image") return /^data:image\//i.test(url) ? "" : `<image> の ${name} に書けるのは #id と data:image だけ（画像は <img> で出す：${v}）`;
+    return `<${tag}> の ${name} は外を読めない（${v}）`;
   }
   if (name === "src" || name === "poster") return isLoadable(url) ? "" : `${name} は外を読めない（この PC のファイルのパスを書く：${v}）`;
   // svg の fill="url(…)" のような、属性に書いた CSS の値（文を書く属性は見ない）

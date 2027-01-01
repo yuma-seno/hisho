@@ -36,13 +36,15 @@ export function todoRefs(desk: NoticeDesk, body: string) {
 
 export function chatNotice(desk: NoticeDesk, msg: Message) {
   const to = [...new Set([...(msg.quoteTodo ? [msg.quoteTodo] : []), ...msg.todos])];
+  // 回答の見出しのリンクに入る元のノードの番号は、To-dos にあるので番号の行を足さない
+  const said = msg.answer ? msg.text.replace(` ${msg.answer.node} ›](`, " ›](") : msg.text;
   return [
     msg.text,
     "",
     `ID:${msg.id}`,
     ...(msg.replyTo ? [`Quote: ${msg.replyTo}`] : []),
     ...(to.length ? [`To-dos: ${to.join(", ")}`] : []),
-    ...todoRefs(desk, msg.text),
+    ...todoRefs(desk, said),
     ...(msg.answer ? ["このノードを人待ち（あなたの番）から AI 作業中に変えた", "カードの回答なので、チャットで返事は要らない"] : []),
   ].join("\n");
 }

@@ -330,6 +330,7 @@ function bodyOf(m, mine, used) {
   if (!body) {
     body = mine ? userBubble(text, true) : mdDiv(text, "post-body bubble-sec");
     body.classList.add("msg-body");
+    body.classList.toggle("answer-body", !!m.answer);
     for (const im of body.querySelectorAll("img")) imgReserve(imgSize, im, im.closest(".bubble-imgs") ? BUBBLE_IMG_MAX_H : Infinity);
   }
   used.set(key, body);

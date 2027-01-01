@@ -171,6 +171,7 @@ function messagesEls(messages) {
     if (gap) out.push(div("fl-gapnote", `間にほかの話 ${gap} 件`));
     const mine = m.by === "user";
     const body = mine ? userBubble(m.text ?? "", true) : mdDiv(m.text ?? "", "post-body bubble-sec");
+    body.classList.toggle("answer-body", !!m.answer);
     body.classList.add("msg-body");
     out.push(msgRow({ mine, reply: m.replyTo ? quoteRef(m.replyTo) : null, body: linkRefs(body), meta: [h("b", { class: "msg-name", text: mine ? "あなた" : "秘書" }), h("a", { class: "msg-id", href: `#/chat/${m.id}`, text: m.id, title: "チャットで開く" }), h("time", { text: when(m.ts) })] }));
   }
