@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T14:49:27.795Z",
+  "generatedAt": "2027-01-01T14:50:03.848Z",
   "fullReadAt": "2027-01-01T14:04:51.093Z",
-  "runNumber": "115",
+  "runNumber": "1321",
   "truncated": [],
   "issues": [
     {
@@ -34,6 +34,36 @@
         "total": 0
       },
       "updatedAt": "2027-01-01T14:35:05Z",
+      "prs": []
+    },
+    {
+      "number": 612,
+      "title": "仕事の図：プロジェクト全体の流れと自分以外の作業も描けるよう、書き換えの道具とプロンプトを見直す",
+      "url": "https://github.com/yuma-seno/hisho/issues/612",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T14:49:39Z",
       "prs": []
     },
     {
@@ -88,35 +118,6 @@
       ]
     },
     {
-      "number": 612,
-      "title": "仕事の図：プロジェクト全体の流れと自分以外の作業も描けるよう、書き換えの道具とプロンプトを見直す",
-      "url": "https://github.com/yuma-seno/hisho/issues/612",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T14:46:04Z",
-      "prs": []
-    },
-    {
       "number": 603,
       "title": "秘書のプロンプト：カード回答への受け答えチャットを廃止し、図解は文字の羅列でなくイメージできる図にする",
       "url": "https://github.com/yuma-seno/hisho/issues/603",
@@ -156,7 +157,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-01T14:48:59Z",
+          "updatedAt": "2027-01-01T14:49:34Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -346,7 +347,7 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2027-01-01T14:47:37Z",
+          "updatedAt": "2027-01-01T14:49:53Z",
           "prs": [
             {
               "number": 600,
