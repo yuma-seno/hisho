@@ -1,0 +1,357 @@
+  const close = m[1] === "/";
+  return { end: j + 1, name, attrs: close ? "" : inner, close };
+}
+
+// 値を属性として書ける形にする。実体参照（&amp; など）はそのまま
+const attrValue = (v: string) => v.replace(/&(?!#\d+;|#x[0-9a-f]+;|[a-z][a-z0-9]*;)/gi, "&amp;").replace(/"/g, "&quot;");
+
+// 実体参照を 1 回だけ解く（ブラウザが属性値を読むときにすることと同じ）。&#58; は「:」、&amp;#58; は「&#58;」の文字のまま。
+// 解けたものだけを置き換え、解けない & はそのまま残す。数の実体参照はセミコロン無しでも解く（ブラウザがそうする）。
+// 名前付きは、数え上げないためにセミコロンの付いたものだけ解く（解けなかったものは、書き出すときに &amp; になるので、
+// ブラウザも文字のまま読む。判定した文字と、ブラウザが読む文字がずれない）
+const REFS: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", colon: ":", sol: "/", bsol: "\\",
+  num: "#", period: ".", comma: ",", quest: "?", equals: "=", semi: ";", commat: "@",
+  lpar: "(", rpar: ")", lowbar: "_", hyphen: "-", Tab: "\t", NewLine: "\n", nbsp: "\u00a0",
+};
+const codePoint = (n: number) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "\uFFFD");
+function decodeRefs(v: string): string {
+  return v.replace(/&(?:#(\d{1,7});?|#[xX]([0-9a-fA-F]{1,6});?|([a-zA-Z][a-zA-Z0-9]{1,31});)/g, (m, dec: string, hex: string, name: string) => {
+    if (dec) return codePoint(Number(dec));
+    if (hex) return codePoint(parseInt(hex, 16));
+    return REFS[name] ?? m;
+  });
+}
+
+// img の src に書けるのは、この PC のファイルのパスだけ。ワークスペースからの相対（agents/secretary/x.png）と、
+// ドライブからの絶対（C:/…）を通し、外を指すもの（https:・javascript:・data:・//ホスト・\\ホスト）は落とす。
+// 画面は通ったパスを /api/file に書き換えるので、ここを通ったものが外へ取りに行くことはない（断るのは二重）
+function localSrc(v: string): boolean {
+  const s = v.trim();
+  // 実体参照（&#58; は「:」、&colon; も同じ）はブラウザが属性値を読むときに解くので、ここで見た文字と画面が見る文字が変わる。
+  // 「http&#58;//…」を通すと、画面には外を指す src が渡り、外へ取りに行く口になる（間の制御文字も同じ理屈で断る）。
+  // 解いた後で判定せず & を含む値を丸ごと断るのは、セミコロンの無い書き方（&#58）まで数え上げないため。
+  // 代償は、名前に & を含むファイルを説明の画像に使えないこと（まれなので、こちらを取る）
+  if (!s || s.includes("&")) return false;
+  if (/[\x00-\x1f\x7f]/.test(s) || /^[\\/]{2}/.test(s)) return false; // 改行・タブを消すブラウザと、//ホスト・\\ホスト
+  return !/^[A-Za-z][A-Za-z0-9+.-]*:/.test(s) || /^[A-Za-z]:[\\/]/.test(s); // スキームはドライブの C:/ C:\ だけ
+}
+
+// a の href に書けるのは、外の http と https の URL と、この PC のファイルのパス。
+// 外への出口を http と https に限るので、javascript:・data:・// ホスト・\\ ホストは落とす（ブラウザは // と \\ を
+// 現在のホストへの行き先として読む）。判定は実体参照を解いた後の値で行い、書き出すときに & を &amp; へ直す（hrefValue）ので、
+// ここで見た文字とブラウザが読む文字は一致する（&colon; で書いた javascript: も、解いた後のスキームで断る）
+function hrefOf(v: string): string | null {
+  const s = decodeRefs(v).trim();
+  if (!s || /[\x00-\x1f\x7f]/.test(s)) return null; // 改行・タブはブラウザが URL から取り除く（java\nscript: は javascript:）
+  if (/^https?:\/\//i.test(s)) return s;
+  if (/^[\\/]/.test(s)) return null; // //ホスト・\\ホスト・\ホスト
+  if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(s) && !/^[A-Za-z]:[\\/]/.test(s)) return null; // スキームはドライブの C:/ C:\ だけ
+  return s;
+}
+
+// 解いた後の href を、ブラウザが同じ文字で読む形で書き出す。& は必ず &amp; にする（実体参照を 1 つも残さない）ので、
+// ブラウザが解くのはここで書いた &amp; だけになり、判定した文字列と、押した先の URL が一致する
+const hrefValue = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// 通す属性だけを、元の書き方（viewBox の大文字小文字）のまま並べる。inSvg は svg の中か（id を通すか）
+function attrsOf(text: string, tag: string, inSvg: boolean, rule: Rule): string {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const m of text.matchAll(/([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
+    const name = m[1].toLowerCase();
+    const value = m[2] ?? m[3] ?? m[4] ?? "";
+    if (name === "class") {
+      const keep = rule.classes ? value.split(/\s+/).filter((c) => rule.classes!.has(c)) : [];
+      if (keep.length && !seen.has("class")) {
+        seen.add("class");
+        out.push(`class="${keep.join(" ")}"`);
+      }
+    } else if (name === "alt" && tag === "img" && !seen.has(name)) {
+      seen.add(name);
+      out.push(`${m[1]}="${attrValue(value)}"`);
+    } else if (name === "src" && tag === "img" && !seen.has(name) && localSrc(value)) {
+      seen.add(name);
+      out.push(`${m[1]}="${attrValue(value)}"`);
+    } else if (name === "href" && tag === "a" && !seen.has(name)) {
+      seen.add(name); // 2 つ目以降の href は見ない（落とした href の後ろに、通る href を潜ませない）
+      const href = hrefOf(value);
+      if (href) out.push(`${m[1]}="${hrefValue(href)}"`);
+    } else if (SVG_ONLY.has(name) && inSvg && /^[A-Za-z][\w-]*$/.test(value) && !seen.has(name)) {
+      seen.add(name);
+      out.push(`${m[1]}="${value}"`);
+    } else if (rule.attrs.has(name) && !seen.has(name)) {
+      seen.add(name);
+      out.push(`${m[1]}="${attrValue(value)}"`);
+    }
+  }
+  return out.length ? ` ${out.join(" ")}` : "";
+}
+
+// 許可リスト（rule）に通す。知らないタグはタグだけ落として中身（文字）は残す。
+// 対応の取れない閉じタグは落とし、開いたままのタグは最後で閉じる（説明がダイアログの外へあふれないように）
+export function sanitizeHtml(src: unknown, rule: Rule): string {
+  const s = String(src ?? "");
+  const lower = s.toLowerCase();
+  const out: string[] = [];
+  const stack: string[] = [];
+  let i = 0;
+  while (i < s.length) {
+    const lt = s.indexOf("<", i);
+    if (lt < 0) {
+      out.push(s.slice(i));
+      break;
+    }
+    out.push(s.slice(i, lt));
+    if (s.startsWith("<!--", lt)) {
+      const e = s.indexOf("-->", lt + 4);
+      i = e < 0 ? s.length : e + 3;
+      continue;
+    }
+    if (s.startsWith("<!", lt) || s.startsWith("<?", lt)) {
+      const e = s.indexOf(">", lt + 2);
+      i = e < 0 ? s.length : e + 1;
+      continue;
+    }
+    const t = tagAt(s, lt);
+    if (!t) {
+      out.push("&lt;");
+      i = lt + 1;
+      continue;
+    }
+    i = t.end;
+    if (t.close) {
+      if (rule.paired.has(t.name) && stack.at(-1) === t.name) {
+        stack.pop();
+        out.push(`</${t.name}>`);
+      }
+      continue;
+    }
+    if (DROP.has(t.name)) {
+      const e = lower.indexOf(`</${t.name}`, i);
+      const g = e < 0 ? -1 : s.indexOf(">", e);
+      i = g < 0 ? s.length : g + 1;
+      continue;
+    }
+    if (!rule.tags.has(t.name)) continue;
+    // HTML では <div/> も開いたタグとして読まれる。閉じるタグを書くタグは、必ず開いて閉じる
+    const self = !rule.paired.has(t.name);
+    out.push(`<${t.name}${attrsOf(t.attrs, t.name, stack.includes("svg"), rule)}${self ? " /" : ""}>`);
+    if (!self) stack.push(t.name);
+  }
+  while (stack.length) out.push(`</${stack.pop()}>`);
+  return out.join("");
+}
+
+// TODO の説明（body）の HTML を、説明の部品の一覧に通す
+export const sanitizeDesc = (src: unknown): string => sanitizeHtml(src, DESC);
+
+// 説明を HTML として描くか（タグがあれば HTML、なければ今までどおり Markdown）。「<https://…>」はタグにしない
+export const isDescHtml = (body: string) => /<\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?\/?>/i.test(body);
+
+const ENTITY: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
+// かたまり（段落・行・セル）の境は空白にする。行の中のタグ（span など）は詰める（「なぜ：<span>期限</span>」を「なぜ： 期限」にしない）
+const BLOCK_TAG = /<\/?(?:div|p|ul|ol|li|blockquote|table|thead|tbody|tr|th|td|br|hr|pre)\b[^<>]*>/gi;
+const ANY_TAG = /<\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?\/?>/gi;
+// 一覧の 1 行に出す文字（図の中の文字とタグを落とし、実体参照を戻して、空白を 1 つに畳む）
+export const plainDesc = (html: string) =>
+  String(html ?? "")
+    .replace(/<svg\b[^<>]*>[\s\S]*?<\/svg>/gi, " ")
+    .replace(BLOCK_TAG, " ")
+    .replace(ANY_TAG, "")
+    .replace(/&(amp|lt|gt|quot|#39);/g, (_, e: string) => ENTITY[e])
+    .replace(/\s+/g, " ")
+    .trim();
+
+export type DescBody = { body?: string; bodyHtml?: string };
+
+// 画面に渡す形：タグがあれば、サニタイズした HTML（bodyHtml）と、一覧の 1 行に出す文字（body）。
+// タグがなければ今までどおり Markdown のまま（body）。保存した body はどちらでも変えない
+export function descView(body: string | undefined): DescBody {
+  if (!body) return {};
+  if (!isDescHtml(body)) return { body };
+  const html = sanitizeDesc(body);
+  return { body: plainDesc(html), bodyHtml: html };
+}
+.tag.w-mid { background: var(--warn-soft); color: var(--warn); }
+.tag.w-heavy { background: var(--danger-soft); color: var(--danger); }
+/* 説明の HTML（.desc。TODO の本文）。サーバー（lib/core/desc-html.ts）が許可リストに通してから画面が置く。
+   使える class はここに書いたものだけ（サニタイズも同じ一覧で落とす）。色は変数からだけ取る：
+   --accent（強調）・--warn（注意）・--ok（済み）・--muted（薄字）・--text（本文）・--line（罫線）。
+   style 属性と fill・stroke の直書きは落とすので、図の色もこの class からしか付かない。一覧は docs/dev/design.md の画面の章。
+   組み方は「全部の部品を並べる」ではなく「使う部品だけを選ぶ」。見本と選び方は base/common/secretary.md の「説明の見本」 */
+.desc { color: var(--text); font-size: 14px; line-height: 1.65; }
+/* 余白は「直下のブロックの間に 10px」の 1 本にする。要素のリセットは :where で優先度を 0 にし、
+   下の .desc > * + * が勝つようにする（.desc p と書くと (0,1,1) になり、直下の p で 10px が効かない） */
+.desc :where(p, ul, ol, div, table, pre, hr) { margin: 0; }
+.desc > * + * { margin-top: 10px; }
+/* 次にすること（題名の行動と違うときだけ）。アクセントの縦線で、本文でいちばん先に目に入る所にする */
+.desc .desc-action { padding: 1px 0 1px 12px; border-left: 3px solid var(--accent); color: var(--text); font-size: 15.5px; font-weight: 650; line-height: 1.55; }
+/* 強調は色だけ。アクセントは「次にすること」「今の段階」「今の状態」「リンク」に絞る */
+.desc .desc-em { color: var(--accent); }
+.desc .desc-note { color: var(--warn); }
+.desc .desc-ok { color: var(--ok); }
+.desc .desc-muted { color: var(--muted); }
+/* 状態の札：本文の先頭に置く。色の class と組にする（.desc-tag.desc-em など）。ヘッダーに出ることには使わない */
+.desc .desc-tag { display: inline-block; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text-2); font-size: 12px; font-weight: 600; line-height: 1.75; }
+.desc .desc-tag.desc-em { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
+.desc .desc-tag.desc-note { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
+.desc .desc-tag.desc-ok { border-color: transparent; background: var(--ok-soft); color: var(--ok); }
+.desc .desc-tag.desc-muted { color: var(--muted); }
+/* リンクのボタン：<a class="desc-link" href="https://…">ラベル</a>。外はブラウザの別のタブ、この PC のファイルは押した先で開く。
+   文に埋もれないよう、小さめの枠。色は変数からだけ取る */
+.desc .desc-link { display: inline-block; margin: 1px 0 1px 2px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--accent); font-size: 12.5px; font-weight: 600; line-height: 1.65; text-decoration: none; white-space: nowrap; }
+.desc .desc-link:hover { border-color: var(--accent); background: var(--accent-soft); }
+/* 外へのリンクだけ、別のタブで開く印を付ける（この PC のファイルのリンクは、画面が href を外すので付かない） */
+.desc .desc-link[href^="http"]::after { content: " ↗"; }
+/* 流れ：段階を横に並べ、今の段階だけ desc-em（済んだ段階は desc-muted）。
+   矢印は札の外（右の余白）に置く。次の札が折り返しても、行頭に矢印だけが残らない */
+.desc .desc-flow { display: flex; flex-wrap: wrap; align-items: center; }
+.desc .desc-step { position: relative; padding: 1px 9px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text-2); font-size: 12.5px; line-height: 1.7; white-space: nowrap; }
+.desc .desc-step:not(:last-child) { margin-right: 26px; }
+.desc .desc-step:not(:last-child)::after { content: "→"; position: absolute; right: -22px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.desc .desc-step.desc-em { border-color: var(--accent); color: var(--accent); font-weight: 650; }
+/* 時系列：左に線、項目ごとに点。日付は左の列にそろえ、本文は同じ位置から始める */
+.desc .desc-time { list-style: none; padding: 0 0 0 20px; border-left: 2px solid var(--line); }
+.desc .desc-time > li { position: relative; padding-left: 56px; }
+773:.desc .desc-action { padding: 1px 0 1px 12px; border-left: 3px solid var(--accent); color: var(--text); font-size: 15.5px; font-weight: 650; line-height: 1.55; }
+775:.desc .desc-em { color: var(--accent); }
+776:.desc .desc-note { color: var(--warn); }
+777:.desc .desc-ok { color: var(--ok); }
+778:.desc .desc-muted { color: var(--muted); }
+779:/* 状態の札：本文の先頭に置く。色の class と組にする（.desc-tag.desc-em など）。ヘッダーに出ることには使わない */
+780:.desc .desc-tag { display: inline-block; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text-2); font-size: 12px; font-weight: 600; line-height: 1.75; }
+781:.desc .desc-tag.desc-em { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
+782:.desc .desc-tag.desc-note { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
+783:.desc .desc-tag.desc-ok { border-color: transparent; background: var(--ok-soft); color: var(--ok); }
+784:.desc .desc-tag.desc-muted { color: var(--muted); }
+785:/* リンクのボタン：<a class="desc-link" href="https://…">ラベル</a>。外はブラウザの別のタブ、この PC のファイルは押した先で開く。
+787:.desc .desc-link { display: inline-block; margin: 1px 0 1px 2px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--accent); font-size: 12.5px; font-weight: 600; line-height: 1.65; text-decoration: none; white-space: nowrap; }
+788:.desc .desc-link:hover { border-color: var(--accent); background: var(--accent-soft); }
+790:.desc .desc-link[href^="http"]::after { content: " ↗"; }
+791:/* 流れ：段階を横に並べ、今の段階だけ desc-em（済んだ段階は desc-muted）。
+793:.desc .desc-flow { display: flex; flex-wrap: wrap; align-items: center; }
+794:.desc .desc-step { position: relative; padding: 1px 9px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text-2); font-size: 12.5px; line-height: 1.7; white-space: nowrap; }
+795:.desc .desc-step:not(:last-child) { margin-right: 26px; }
+796:.desc .desc-step:not(:last-child)::after { content: "→"; position: absolute; right: -22px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+797:.desc .desc-step.desc-em { border-color: var(--accent); color: var(--accent); font-weight: 650; }
+799:.desc .desc-time { list-style: none; padding: 0 0 0 20px; border-left: 2px solid var(--line); }
+800:.desc .desc-time > li { position: relative; padding-left: 56px; }
+801:.desc .desc-time > li + li { margin-top: 6px; }
+802:.desc .desc-time > li::before { content: ""; position: absolute; left: -23px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+803:.desc .desc-time > li:last-child::before { background: var(--accent); }
+804:.desc .desc-time > li > .desc-muted:first-child { position: absolute; left: 0; top: 0; width: 48px; color: var(--muted); font-size: 12px; line-height: 1.95; font-variant-numeric: tabular-nums; white-space: nowrap; }
+806:.desc .desc-say { padding: 2px 12px 4px; border-left: 2px solid var(--line); border-radius: 0 8px 8px 0; background: var(--hover); font-size: 13.5px; }
+807:.desc .desc-say-who { display: block; color: var(--muted); font-size: 11.5px; font-weight: 650; line-height: 1.6; }
+808:.desc .desc-say p { margin-top: 1px; }
+37:export function mdHtml(text, cls = "", base = "") {
+38-  const t = document.createElement("template"); // 中の画像は、置き場所を直すまで読みにいかない（md と同じ）
+39-  t.innerHTML = text ?? "";
+40-  localImages(t.content, base, false);
+41-  const el = div(`md ${cls}`);
+42-  el.replaceChildren(t.content);
+43-  linkAnchors(el, base);
+44-  addCopyButtons(el); // 説明の HTML も、コードブロックと引用に右上のコピーを付ける（md と同じ）
+45-  return el;
+46-}
+47-
+48-// リンク・画像の行き先を、サーバーに頼むファイルのパスにする（ファイルでないもの：空・「#」だけ・「mailto:」などは null）
+49-function localPath(raw, base) {
+50-  let p = raw.replace(/[?#].*$/, ""); // 「?」「#」から後はファイル名ではない
+51-  if (!p || (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(p) && !/^[A-Za-z]:[\\/]/.test(p))) return null;
+52-  try {
+53-    p = decodeURIComponent(p);
+54-  } catch {}
+55-  return /^[A-Za-z]:[\\/]/.test(p) ? p : joinPath(base, p);
+56-}
+57-
+58-// 文中のリンクの行き先：外（http・https）は別のタブ。ファイルへのリンク（[案](a.png)・説明の HTML の <a href>）は押した先で開く
+59-function linkAnchors(root, base) {
+60-  for (const a of root.querySelectorAll("a")) {
+61-    const href = a.getAttribute("href") || "";
+62-    if (/^https?:/i.test(href)) {
+63-      a.target = "_blank";
+64-      a.rel = "noopener noreferrer";
+65-      continue;
+66-    }
+67-    // ほかは開かない。ファイルへのリンクだけ、文中のパスと同じく押せるようにする（行き先は、画像・文字なら画面、ほかはアプリ）
+1-// 机の見せ方：秘書が読む文（node_list・node_read・chat_read・ticket_*）と、画面に渡す形（snapshot ほか）。状態は持たず、机（desk.ts）の状態を受け取って文や形にするだけ
+2-import { model, YOU } from "../../public/js/flow-logic.js";
+3-import { DIFF_FIELDS, isDue, keepDone, markOf, type By, type Change, type Mark, type Message, type Ticket } from "./desk-types.ts";
+4:import { sanitizeDesc } from "./desc-html.ts";
+5-import type { Answer, Node } from "./node-types.ts";
+6-
+7-export type DeskState = {
+8-  nodes: Node[];
+9-  broken: unknown[]; // 形の読めない行（ノードとして扱わず、書き戻すときに残す）
+10-  tickets: Map<number, Ticket>;
+11-  messages: Message[]; // チャットの全件（古い順）
+12-  chatRead: string; // チャットの既読の位置（そこまで読んだメッセージの ID。"" は 1 通も読んでいない）
+13-  readOnly?: string; // 立っている間はすべての保存を断る（理由の文）
+14-  answers(): Answer[];
+15-};
+16-
+--
+257-const taggedOf = (d: DeskState, id: string) => d.messages.filter((m) => m.todos.includes(id));
+258-
+259-// 画面の todoDetail メッセージ：ノード（カード込み。HTML の材料は無害化する）と、付いたメッセージ。
+260-// path（外側からの題名）と parent（中にノードがある）は、snapshot にない古いノードを開くときに要る
+261-export function todoDetailMsg(d: DeskState, ref: string) {
+262-  // 前の版の番号（oldTodo）でも引ける。返事の id は聞かれた番号のまま（node.id が今の番号）
+263-  const x = d.nodes.find((n) => n.id === ref) ?? d.nodes.find((n) => n.oldTodo === ref);
+264-  const id = x?.id ?? ref;
+265:  const materials = x?.card?.materials?.map((m) => (m.type === "html" ? { ...m, html: sanitizeDesc(m.html) } : m));
+266-  const node = x && materials ? { ...x, card: { ...x.card, materials } } : (x ?? null);
+267-  const M = x && modelOf(d);
+268-  const path = M ? M.ancestors(id).reverse().map((a: string) => M.byId.get(a).title) : [];
+269-  return { id: ref, node, path, parent: !!M && M.kids.get(id).length > 0, messages: taggedOf(d, id), mark: x && !x.doneAt ? markOf(taggedOf(d, id)) : null };
+270-}
+271-
+272-// 画面に渡すノード：開いた葉があるか、済んでから日が浅いものがある一番上の中身全部（tops）と、
+273-// after で指す別の木のノード（中の葉まで。状態が中の葉で決まるため）と祖先
+274-function shownNodes(d: DeskState): { tops: string[]; nodes: NodeSummary[] } {
+275-  const M = modelOf(d);
+276-  const cut = Date.now() - DONE_SHOW_DAYS * 86400_000;
+277-  const tops = [...new Set<string>(M.leaves.filter((x: Node) => keepDone(x.doneAt, cut)).map((x: Node) => M.rootOf(x).id))];
+.fl-title { font-size: 13.5px; font-weight: 650; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-note { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-done .fl-note, .s-later .fl-note { color: var(--muted); }
+.fl-who { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fl-head { display: flex; align-items: center; gap: 8px; }
+.fl-head .fl-title { min-width: 0; }
+.fl-box.is-open .fl-top { position: relative; flex-wrap: wrap; height: 62px; box-sizing: border-box; padding: 8px 10px 10px; align-content: center; row-gap: 2px; }
+.fl-box.is-open .fl-top > .fl-counts { flex-basis: 100%; padding-left: 28px; }
+.fl-toggle { flex: none; width: 20px; height: 20px; padding: 0; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); font: 700 14px/1 var(--font); cursor: pointer; }
+.fl-toggle:hover { border-color: var(--accent); color: var(--accent); }
+.fl-counts { display: flex; gap: 6px; flex: none; font-size: 11.5px; align-items: center; }
+.fl-counts b { border-radius: 6px; padding: 0 6px; line-height: 18px; }
+.c-you { background: var(--accent); color: var(--on-accent); }
+.fl-counts .c-ai { background: var(--fl-ai-soft); color: var(--fl-ai); }
+.fl-counts .c-wait { background: var(--warn-soft); color: var(--warn); }
+.fl-prog { margin-left: auto; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+
+.fl-side { width: min(880px, 58%); flex: none; display: flex; flex-direction: column; container-type: inline-size; border-left: 1px solid var(--line); background: var(--surface); padding: 0 20px; box-sizing: border-box; font-size: 13.5px; line-height: 1.6; }
+.fl-side h2 { font-size: 16px; margin: 0; line-height: 1.4; }
+.fl-side h3 { font-size: 12px; color: var(--muted); margin: 16px 0 4px; }
+.fl-side ul { margin: 0; padding-left: 18px; }
+.fl-side p { margin: 4px 0; }
+.fl-side-h { position: relative; flex: none; padding-top: 14px; margin-bottom: 8px; }
+.fl-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.fl-stabs { display: flex; gap: 4px; margin-top: 10px; border-bottom: 1px solid var(--line); }
+.fl-stab { border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--text-2); padding: 4px 14px 6px; font: inherit; font-size: 13.5px; cursor: pointer; }
+.hist-when { display: flex; flex-direction: column; text-align: right; font-size: 12px; color: var(--muted); line-height: 1.5; font-variant-numeric: tabular-nums; }
+.fl-more { display: block; margin: 12px auto 0; }
+.fl-scrim { display: none; }
+
+@media (max-width: 860px) {
+  .fl-main { flex-direction: column; }
+  .fl-grip { display: none; }
+  /* ノードの詳細は下から開くシート。下のメニューや画面の固定見出しより上に重ねる */
+  .fl-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 99; background: rgba(20, 20, 30, .42); }
+  .fl-side { position: fixed; inset: 64px 0 0; z-index: 100; width: auto !important; border-left: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, .25); padding: 0 16px env(safe-area-inset-bottom); }
+  .fl-side::before { content: ""; flex: none; align-self: center; width: 44px; height: 5px; margin-top: 8px; border-radius: 3px; background: var(--line); }
+  .fl-side-h { padding-top: 8px; }
+  #toast { z-index: 110; } /* シートの後ろに隠れない */
+}
+
+/* 別のタブで開くリンクには印を付ける */

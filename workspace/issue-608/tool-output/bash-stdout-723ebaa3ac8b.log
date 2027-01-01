@@ -1,0 +1,83 @@
+762:/* 説明の HTML（.desc。TODO の本文）。サーバー（lib/core/desc-html.ts）が許可リストに通してから画面が置く。
+773:.desc .desc-action { padding: 1px 0 1px 12px; border-left: 3px solid var(--accent); color: var(--text); font-size: 15.5px; font-weight: 650; line-height: 1.55; }
+775:.desc .desc-em { color: var(--accent); }
+776:.desc .desc-note { color: var(--warn); }
+777:.desc .desc-ok { color: var(--ok); }
+778:.desc .desc-muted { color: var(--muted); }
+779:/* 状態の札：本文の先頭に置く。色の class と組にする（.desc-tag.desc-em など）。ヘッダーに出ることには使わない */
+780:.desc .desc-tag { display: inline-block; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text-2); font-size: 12px; font-weight: 600; line-height: 1.75; }
+781:.desc .desc-tag.desc-em { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
+782:.desc .desc-tag.desc-note { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
+783:.desc .desc-tag.desc-ok { border-color: transparent; background: var(--ok-soft); color: var(--ok); }
+784:.desc .desc-tag.desc-muted { color: var(--muted); }
+785:/* リンクのボタン：<a class="desc-link" href="https://…">ラベル</a>。外はブラウザの別のタブ、この PC のファイルは押した先で開く。
+787:.desc .desc-link { display: inline-block; margin: 1px 0 1px 2px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--accent); font-size: 12.5px; font-weight: 600; 
+788:.desc .desc-link:hover { border-color: var(--accent); background: var(--accent-soft); }
+790:.desc .desc-link[href^="http"]::after { content: " ↗"; }
+791:/* 流れ：段階を横に並べ、今の段階だけ desc-em（済んだ段階は desc-muted）。
+793:.desc .desc-flow { display: flex; flex-wrap: wrap; align-items: center; }
+794:.desc .desc-step { position: relative; padding: 1px 9px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text-2); font-size: 12.5px; line-height: 1.7; white-space: nowrap; }
+795:.desc .desc-step:not(:last-child) { margin-right: 26px; }
+796:.desc .desc-step:not(:last-child)::after { content: "→"; position: absolute; right: -22px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+797:.desc .desc-step.desc-em { border-color: var(--accent); color: var(--accent); font-weight: 650; }
+799:.desc .desc-time { list-style: none; padding: 0 0 0 20px; border-left: 2px solid var(--line); }
+800:.desc .desc-time > li { position: relative; padding-left: 56px; }
+801:.desc .desc-time > li + li { margin-top: 6px; }
+802:.desc .desc-time > li::before { content: ""; position: absolute; left: -23px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+803:.desc .desc-time > li:last-child::before { background: var(--accent); }
+804:.desc .desc-time > li > .desc-muted:first-child { position: absolute; left: 0; top: 0; width: 48px; color: var(--muted); font-size: 12px; line-height: 1.95; font-variant-numeric: tabular-nums; white-space: nowrap; }
+806:.desc .desc-say { padding: 2px 12px 4px; border-left: 2px solid var(--line); border-radius: 0 8px 8px 0; background: var(--hover); font-size: 13.5px; }
+807:.desc .desc-say-who { display: block; color: var(--muted); font-size: 11.5px; font-weight: 650; line-height: 1.6; }
+808:.desc .desc-say p { margin-top: 1px; }
+810:.desc .desc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+811:.desc .desc-grid .desc-card { padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+812:.desc .desc-grid img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 5px; }
+813:.desc .desc-grid b { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.5; }
+814:.desc .desc-grid .desc-muted { display: block; font-size: 11.5px; line-height: 1.5; }
+815:@media (max-width: 480px) { .desc .desc-grid { grid-template-columns: 1fr; } }
+816:/* 図（inline の svg）：色は文字の色から。塗る図形には .desc-fill、太い線には .desc-strong を付ける */
+817:.desc .desc-fig { display: block; max-width: 100%; height: auto; color: var(--text-2); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+818:.desc .desc-fig text { fill: currentColor; stroke: none; font: 12px/1.3 var(--font); }
+819:.desc .desc-fig .desc-fill { fill: currentColor; stroke: none; }
+820:.desc .desc-fig .desc-strong { stroke-width: 3; }
+37:export function mdHtml(text, cls = "", base = "") {
+38-  const t = document.createElement("template"); // 中の画像は、置き場所を直すまで読みにいかない（md と同じ）
+39-  t.innerHTML = text ?? "";
+40-  localImages(t.content, base, false);
+41-  const el = div(`md ${cls}`);
+42-  el.replaceChildren(t.content);
+43-  linkAnchors(el, base);
+44-  addCopyButtons(el); // 説明の HTML も、コードブロックと引用に右上のコピーを付ける（md と同じ）
+45-  return el;
+46-}
+47-
+48-// リンク・画像の行き先を、サーバーに頼むファイルのパスにする（ファイルでないもの：空・「#」だけ・「mailto:」などは null）
+49-function localPath(raw, base) {
+50-  let p = raw.replace(/[?#].*$/, ""); // 「?」「#」から後はファイル名ではない
+51-  if (!p || (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(p) && !/^[A-Za-z]:[\\/]/.test(p))) return null;
+1-// 机の見せ方：秘書が読む文（node_list・node_read・chat_read・ticket_*）と、画面に渡す形（snapshot ほか）。状態は持たず、机（desk.ts）の状態を受け取って文や形にするだけ
+2-import { model, YOU } from "../../public/js/flow-logic.js";
+3-import { DIFF_FIELDS, isDue, keepDone, markOf, type By, type Change, type Mark, type Message, type Ticket } from "./desk-types.ts";
+4:import { sanitizeDesc } from "./desc-html.ts";
+5-import type { Answer, Node } from "./node-types.ts";
+6-
+7-export type DeskState = {
+8-  nodes: Node[];
+9-  broken: unknown[]; // 形の読めない行（ノードとして扱わず、書き戻すときに残す）
+10-  tickets: Map<number, Ticket>;
+11-  messages: Message[]; // チャットの全件（古い順）
+12-  chatRead: string; // チャットの既読の位置（そこまで読んだメッセージの ID。"" は 1 通も読んでいない）
+--
+261-export function todoDetailMsg(d: DeskState, ref: string) {
+262-  // 前の版の番号（oldTodo）でも引ける。返事の id は聞かれた番号のまま（node.id が今の番号）
+263-  const x = d.nodes.find((n) => n.id === ref) ?? d.nodes.find((n) => n.oldTodo === ref);
+264-  const id = x?.id ?? ref;
+265:  const materials = x?.card?.materials?.map((m) => (m.type === "html" ? { ...m, html: sanitizeDesc(m.html) } : m));
+266-  const node = x && materials ? { ...x, card: { ...x.card, materials } } : (x ?? null);
+267-  const M = x && modelOf(d);
+268-  const path = M ? M.ancestors(id).reverse().map((a: string) => M.byId.get(a).title) : [];
+269-  return { id: ref, node, path, parent: !!M && M.kids.get(id).length > 0, messages: taggedOf(d, id), mark: x && !x.doneAt ? markOf(taggedOf(d, id)) : null };
+270-}
+271-
+272-// 画面に渡すノード：開いた葉があるか、済んでから日が浅いものがある一番上の中身全部（tops）と、
+273-// after で指す別の木のノード（中の葉まで。状態が中の葉で決まるため）と祖先
