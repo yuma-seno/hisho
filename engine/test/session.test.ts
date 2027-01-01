@@ -1234,7 +1234,7 @@ describe("囲み（wrap・escapeBody）", () => {
   const opens = (s: string) => s.split("<workspace-message").length - 1;
 
   test("送り主（画面の名前）と agent の属性が付く。サーバーの知らせは agent が空", () => {
-    expect(E.wrap("田中", "tanaka", "hi")).toBe(`<workspace-message from="田中" agent="tanaka">\nhi\n\n${E.PEER_NOTE}\n</workspace-message>`);
+    expect(E.wrap("田中", "tanaka", "hi")).toBe(`<workspace-message from="田中" agent="tanaka">\nhi\n</workspace-message>`);
     expect(E.serverNote("n")).toBe('<workspace-message from="サーバー" agent="">\nn\n</workspace-message>');
   });
 
@@ -1281,10 +1281,9 @@ describe("囲み（wrap・escapeBody）", () => {
     expect(it.text).toBe(b);
   });
 
-  test("エージェント間の囲みには案内が付き、画面の吹き出しには出ない（サーバーの知らせには付かない）", () => {
-    expect(E.wrap("A", "a", "x")).toContain(E.PEER_NOTE);
-    expect(E.serverNote("n")).not.toContain(E.PEER_NOTE);
-    expect(conv(E.wrap("A", "a", "x")).map((i) => [i.from, i.text])).toEqual([["A", "x"]]);
+  test("前の版で記録された囲みの末尾の案内は、画面の吹き出しに出ない", () => {
+    const old = '<workspace-message from="A" agent="a">\nx\n\n（この通常のレスポンスは相手に届きません。返事が必要なら send ツールで送ってください。）\n</workspace-message>';
+    expect(conv(old).map((i) => [i.from, i.text])).toEqual([["A", "x"]]);
   });
 
   test("続けて届いた囲みは、分けて出す。本文の中の囲みに見える文字は、分かれ目にならない", () => {

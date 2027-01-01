@@ -376,33 +376,32 @@ describe("チャットの知らせの文面", () => {
     expect(ids("t4. 次に t5: 確認、s6、")).toEqual(["t4", "t5", "s6"]);
     expect(ids("[t8](https://example.com/x)")).toEqual(["t8"]); // リンクの見出しの番号は拾う
   });
-  test("届く形：本文・ID の行・返事の書き方だけ（引用・付け先・番号の行は、あるときだけ。本文の m 番号は解決せず、そのまま渡す）", () => {
+  test("届く形：本文と ID の行だけ（引用・付け先・番号の行は、あるときだけ。本文の m 番号は解決せず、そのまま渡す）", () => {
     const { desk } = ctxOf();
     const plain = desk.chatPost("user", { text: "ただの話" }).message;
-    expect(chatNotice(desk, plain)).toBe("ただの話\n\nID:m1\nYour normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.");
+    expect(chatNotice(desk, plain)).toBe("ただの話\n\nID:m1");
   });
-  test("届く形：引用（Quote）・付け先（To-dos）・本文の t・s の番号の行は、それぞれあるときだけ、この順に ID の行と返事の行のあいだに出る", () => {
+  test("届く形：引用（Quote）・付け先（To-dos）・本文の t・s の番号の行は、それぞれあるときだけ、この順に ID の行の後ろに出る", () => {
     const { desk } = ctxOf("secretary", { nodes: [node("t1", { title: "質問", kind: "ai" }), node("t2", { title: "二つ目", kind: "ai" }), node("s1", { title: "作業", kind: "ai" })] });
-    const REPLY = "Your normal response will not reach the user. Reply via `chat_post`, and specify related to-dos using `chat_tag`. Send the user's own judgement axes, preferences, and what you learn about people and places to the memory keeper (`memory-keeper`), one line each; it writes `shared/memory/`.";
     const q = desk.chatPost("secretary", { text: "確認です", todos: ["t1"] }).message;
     // 引用だけ（付け先が引用から写る＝To-dos も出る）
     const a = desk.chatPost("user", { text: "はい", replyTo: q.id }).message;
-    expect(chatNotice(desk, a)).toBe(`はい\n\nID:${a.id}\nQuote: ${q.id}\nTo-dos: t1\n${REPLY}`);
+    expect(chatNotice(desk, a)).toBe(`はい\n\nID:${a.id}\nQuote: ${q.id}\nTo-dos: t1`);
     // 付け先だけ（複数）
     const b = desk.chatPost("user", { text: "付け先だけ", todos: ["t1", "t2"] }).message;
-    expect(chatNotice(desk, b)).toBe(`付け先だけ\n\nID:${b.id}\nTo-dos: t1, t2\n${REPLY}`);
+    expect(chatNotice(desk, b)).toBe(`付け先だけ\n\nID:${b.id}\nTo-dos: t1, t2`);
     // 本文の番号だけ（付け先は付かない）。m の番号は行にしない
     const c = desk.chatPost("user", { text: "m1 へ：t1 と s1 です" }).message;
-    expect(chatNotice(desk, c)).toBe(`m1 へ：t1 と s1 です\n\nID:${c.id}\nt1: 質問（開いている）\ns1: 作業（開いている）\n${REPLY}`);
+    expect(chatNotice(desk, c)).toBe(`m1 へ：t1 と s1 です\n\nID:${c.id}\nt1: 質問（開いている）\ns1: 作業（開いている）`);
     // 詳細の欄から送った（quoteTodo。付け先と同じ ID は 1 回）
     const d = desk.chatPost("user", { text: "t1 の返事", quoteTodo: "t1" }).message;
-    expect(chatNotice(desk, d)).toBe(`t1 の返事\n\nID:${d.id}\nTo-dos: t1\nt1: 質問（開いている）\n${REPLY}`);
+    expect(chatNotice(desk, d)).toBe(`t1 の返事\n\nID:${d.id}\nTo-dos: t1\nt1: 質問（開いている）`);
     // 付け先が外れても、quoteTodo は To-dos に出る
     desk.chatTag("secretary", d.id, []);
     expect(chatNotice(desk, desk.getMessage(d.id)!)).toContain("\nTo-dos: t1\n");
     // 全部あるとき
     const e = desk.chatPost("user", { text: "s1 の件", replyTo: q.id, quoteTodo: "t1" }).message;
-    expect(chatNotice(desk, e)).toBe(`s1 の件\n\nID:${e.id}\nQuote: ${q.id}\nTo-dos: t1\ns1: 作業（開いている）\n${REPLY}`);
+    expect(chatNotice(desk, e)).toBe(`s1 の件\n\nID:${e.id}\nQuote: ${q.id}\nTo-dos: t1\ns1: 作業（開いている）`);
     // 古い見出し・括弧書きの形は出さない
     expect(chatNotice(desk, e)).not.toMatch(/ユーザーから|サーバーが添えた|付け先：|本文に出てくる/);
   });
