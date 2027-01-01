@@ -1,6 +1,0 @@
-[1280x800 yours] console.warning: Service Worker registration blocked by Playwright
-[1280x800 changes] console.warning: Service Worker registration blocked by Playwright
-[1280x800 flow] console.warning: Service Worker registration blocked by Playwright
-[390x844 yours] console.warning: Service Worker registration blocked by Playwright
-[390x844 changes] console.warning: Service Worker registration blocked by Playwright
-[390x844 flow] console.warning: Service Worker registration blocked by Playwright
