@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T06:25:59.672Z",
+  "generatedAt": "2027-01-01T06:29:03.155Z",
   "fullReadAt": "2027-01-01T06:07:03.520Z",
   "runNumber": "1265",
   "truncated": [],
@@ -26,15 +26,36 @@
         }
       ],
       "lastHumanComment": null,
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T06:25:51Z",
-      "prs": []
+      "updatedAt": "2027-01-01T06:28:40Z",
+      "prs": [
+        {
+          "number": 584,
+          "title": "仕事タブ「全体の流れ」：済んだ流れを隠すチェックと、ピンチ／Ctrl+スクロールズーム (#582)",
+          "url": "https://github.com/yuma-seno/hisho/pull/584",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2027-01-01T06:28:37Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            582
+          ]
+        }
+      ]
     },
     {
       "number": 583,
