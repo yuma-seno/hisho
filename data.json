@@ -1,11 +1,40 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T09:33:04.578Z",
+  "generatedAt": "2027-01-01T09:33:26.549Z",
   "fullReadAt": "2027-01-01T09:04:59.429Z",
-  "runNumber": "388",
+  "runNumber": "106",
   "truncated": [],
   "issues": [
+    {
+      "number": 585,
+      "title": "スマホ画面：仕事タブの詳細表示が狭くて操作しづらいのを改善する",
+      "url": "https://github.com/yuma-seno/hisho/issues/585",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T09:33:24Z",
+      "prs": []
+    },
     {
       "number": 583,
       "title": "仕事タブ：「あなたの番」一覧に優先度・重さを出し、「変化」を右上の履歴アイコンと読みやすい履歴一覧に直す",
@@ -36,29 +65,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T09:32:41Z",
-      "prs": []
-    },
-    {
-      "number": 585,
-      "title": "スマホ画面：仕事タブの詳細表示が狭くて操作しづらいのを改善する",
-      "url": "https://github.com/yuma-seno/hisho/issues/585",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T09:32:07Z",
+      "updatedAt": "2027-01-01T09:33:12Z",
       "prs": []
     },
     {
