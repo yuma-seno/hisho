@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T13:54:00.510Z",
+  "generatedAt": "2027-01-01T13:55:23.981Z",
   "fullReadAt": "2027-01-01T13:04:17.368Z",
-  "runNumber": "1301",
+  "runNumber": "1302",
   "truncated": [],
   "issues": [
     {
@@ -35,11 +35,13 @@
           "title": "環境に ffmpeg を入れ、動画の書き出しを CI と agent で確かめられるようにする（#599）",
           "url": "https://github.com/yuma-seno/hisho/pull/601",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2027-01-01T13:49:21Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-01T13:55:20Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -112,7 +114,7 @@
               "labels": [
                 "atomaton/in-progress"
               ],
-              "updatedAt": "2027-01-01T13:53:24Z",
+              "updatedAt": "2027-01-01T13:54:09Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
