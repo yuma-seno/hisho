@@ -1,9 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T06:51:58.887Z",
+  "generatedAt": "2027-01-01T06:53:40.986Z",
   "fullReadAt": "2027-01-01T06:07:03.520Z",
-  "runNumber": "1269",
   "truncated": [],
   "issues": [
     {
@@ -25,7 +24,10 @@
           "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
         }
       ],
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T06:53:22Z"
+      },
       "agent": "engineer",
       "parent": null,
       "children": [],

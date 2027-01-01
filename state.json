@@ -5054,7 +5054,10 @@
       "parentReadAt": "2027-01-01T06:07:03.520Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T06:53:22Z"
+      },
       "number": 582,
       "title": "仕事タブ「全体の流れ」：完了済みフローの非表示トグルとピンチ／Ctrl+スクロールズームを足す",
       "labels": [
