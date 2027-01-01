@@ -1,0 +1,147 @@
+193 .rail-resize { position: absolute; top: 0; bottom: 0; right: -5px; width: 9px; c z-index: 5
+421   position: absolute; top: 10px; left: 50%; transform: translateX(-50%);  z-index: 2
+427   position: absolute; right: 18px; bottom: 14px;  z-index: 2
+585 .u-tip { position: absolute; top: 18px;  z-index: 1
+613 .menu { position: absolute; right: 0; top: 40px;  z-index: 20
+651 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);  z-index: 50
+696 .talk .items { max-width: 820px; position: relative;  z-index: 0
+832 .day-head { position: sticky; top: 0;  z-index: 20
+835:.rail { position: absolute; left: calc(var(--col) * 7px); width: 4px; z-index: calc(10 - var(--col)); background: var(--c); border-radius: 2px; pointer-events: none; overflow-anchor: none; }
+909 .fl-filter > div { position: absolute;  z-index: 5
+926 .fl-svg { position: absolute; inset: 0;  z-index: 1
+939 .fl-box { position: absolute;  z-index: 2
+946 .fl-box.is-open {  z-index: 0
+1019 .fl-grip { flex: none; width: 9px; margin: 0 -4px;  z-index: 3
+style.css:133:/* 高さは 100dvh で決めず、画面いっぱいに固定する（スマホの PWA で、上から引いて読み込み直すと下のタブが消えた） */
+style.css:134:#app { display: flex; position: fixed; inset: 0; }
+style.css:188:#rail {
+style.css:193:.rail-resize { position: absolute; top: 0; bottom: 0; right: -5px; width: 9px; cursor: col-resize; z-index: 5; touch-action: none; }
+style.css:194:.rail-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 3px; background: transparent; transition: background .15s; }
+style.css:195:.rail-resize:hover::after, .rail-resize:focus-visible::after, .rail-resizing .rail-resize::after { background: var(--accent); }
+style.css:196:.rail-resize:focus-visible { outline: none; }
+style.css:197:.rail-resizing { cursor: col-resize; user-select: none; }
+style.css:201:.rail-mid { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+style.css:202:.rail-tabs { display: flex; flex-direction: column; gap: 2px; }
+style.css:211:.rail-secs { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+style.css:212:.rail-head { display: flex; align-items: center; gap: 2px; border-radius: 9px; }
+style.css:213:.rail-head:hover { background: var(--hover); }
+style.css:214:.rail-head.on { background: var(--active); }
+style.css:215:.rail-fold { flex: 1; min-width: 0; }
+style.css:216:.rail-head .rail-fold:hover { background: none; }
+style.css:217:.rail-head.on .rail-fold { color: var(--accent); font-weight: 650; }
+style.css:218:.rail-chev-btn { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: 4px; border: 0; border-radius: 7px; background: none; color: var(--muted); cursor: pointer; }
+style.css:219:.rail-chev-btn:hover { background: var(--hover); color: var(--text); }
+style.css:220:.rail-chev { width: 13px; height: 13px; flex: none; transition: transform .15s; }
+style.css:221:.rail-chev-btn[aria-expanded="true"] .rail-chev { transform: rotate(90deg); }
+style.css:223:.rail-body {
+style.css:228:.rail-body .rail-agent { font-size: 13.5px; padding: 5px 8px; }
+style.css:229:.rail-body .rail-old > summary { padding-left: 8px; }
+style.css:230:.rail-agent { display: flex; align-items: center; gap: 9px; padding: 6px 10px; border-radius: 9px; color: var(--text-2); text-decoration: none; font-size: 14px; }
+style.css:231:.rail-agent:hover { background: var(--hover); color: var(--text); }
+style.css:232:.rail-agent.on { background: var(--active); color: var(--text); }
+style.css:233:.rail-agent .avatar .st { border-color: var(--side); }
+style.css:234:.rail-agent-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+style.css:236:.rail-work { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 10px 8px 0; border-top: 1px solid var(--line); margin-top: 8px; font-size: 12.5px; cursor: p
+style.css:237:.rail-work:not([hidden]) + .rail-foot { border-top: 0; margin-top: 0; padding-top: 8px; }
+style.css:246:.rail-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 8px 2px; border-top: 1px solid var(--line); margin-top: 8px; font-size: 12.5px; }
+style.css:250:.rail-settings { color: var(--text-2); text-decoration: none; padding: 3px 8px; border-radius: 7px; }
+style.css:251:.rail-settings:hover, .rail-settings.on { background: var(--hover); color: var(--text); }
+style.css:444:.sec-note { flex: none; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); font-size: 13.5px; col
+style.css:466:.composer { flex: none; border-top: 1px solid var(--line); background: var(--surface); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
+style.css:589:.rail-usage { padding: 10px 8px 2px; border-top: 1px solid var(--line); margin-top: 8px; max-height: 45vh; overflow-y: auto; flex: none; }
+style.css:595:.rail-old > summary { font-size: 12px; color: var(--muted); padding: 6px 10px 4px; cursor: pointer; list-style: none; }
+style.css:596:.rail-old > summary::-webkit-details-marker { display: none; }
+style.css:597:.rail-old > summary::before { content: "▸ "; font-size: 10px; }
+function build() {
+  const tools = h("div", { class: "fl-tools" });
+  const canvas = h("div", { class: "fl-canvas" });
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "fl-svg");
+  canvas.append(svg);
+  const sizer = h("div", { class: "fl-sizer" }, canvas);
+  const empty = h("p", { class: "fl-sum", text: "まだ仕事はありません。チャットで秘書に頼むと、ここに並びます。", hidden: true });
+  const scroller = h("div", { class: "fl-scroll" }, empty, sizer);
+  watchZoom(scroller, (factor, from, to) => setZoom(zoom * factor, from, to));
+  const list = h("div", { class: "fl-list" });
+  const history = historyPanel(closedHistory);
+  const sideEl = h("aside", { class: "fl-side" });
+  const grip = gripEl();
+  const main = h("div", { class: "fl-main" }, list, scroller, grip, sideEl);
+  const root = h("div", { class: "fl" }, tools, main);
+  if (sideWidth) sideEl.style.width = `${sideWidth}px`;
+  sideEl.hidden = grip.hidden = true;
+  root.addEventListener("click", click);
+  root.addEventListener("change", change);
+  root.addEventListener("submit", (e) => e.preventDefault()); // 1 行の欄で Enter を押しても、画面を読み直さない
+  root.addEventListener("input", (e) => e.target.closest(".fl-form") && onAnswer());
+  root.addEventListener("toggle", (e) => e.target.matches(".fl-filter") && (filterOpen = e.target.open), true);
+  root.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && selected && !e.target.matches("textarea, input, select")) close();
+    if (e.key === "Enter" && e.target.matches(".fl-box,.fl-q")) e.target.click();
+  });
+  boxes.clear();
+  pos = new Map();
+  shown = null;
+  dom = { root, tools, canvas, svg, sizer, scroller, empty, side: sideEl, grip, main, list, history };
+  document.body.append(history.el); // 画面の中に置くと、パネル内の押下が仕事の画面の操作にも届く
+}
+
+export function show(next, screen) {
+  const from = dom ? tab : null;
+  const wasHistory = !!dom && inHistory();
+  route = next;
+  ui = screen;
+  if (!inHistory()) tab = route.tab;
+  else if (!from) tab = "flow";
+  if (inHistory()) {
+    // 直接開いた行き先で戻ると、アプリの外に出る。行を押して戻ってきた後も分かるように、行き先ごとに控える
+    histPushed = history.state?.pushed ?? (wasHistory ? histPushed : !!from);
+    history.replaceState({ pushed: histPushed }, "");
+  }
+  ui.setHead({ title: "仕事", actions: [iconBtn("changes", "履歴", () => ui.go("#/changes"), `hist-btn${inHistory() ? " on" : ""}`)] });
+  if (!dom) build();
+  if (ui.view.firstChild !== dom.root) ui.view.replaceChildren(dom.root);
+  if (inHistory()) openChanges(route.focus, () => inHistory() && draw());
+  else if (route.focus) focus = route.focus;
+  else if (tab === "flow" && from === "list" && selected) focus = selected;
+  draw();
+}
+export function refresh(what) {
+  if (what === "desk") {
+    refetch();
+    if (inHistory()) reloadChanges();
+  }
+  if (["desk", "tick", "refs"].includes(what)) draw();
+}
+export function leave() {
+  refetch();
+  dom?.history.el.remove();
+  dom = null;
+}
+122:export function zoomImage(src, alt) {
+123-  const d = h("dialog", { class: "fl-zoomed", onclick: () => d.close(), onclose: () => d.remove() }, h("img", { src, alt }));
+124-  document.body.append(d);
+125-  d.showModal();
+126-}
+5:  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+162:export function toast(text, action = null) {
+163-  const t = $("toast");
+164-  t.textContent = text;
+165-  if (action) t.append(h("button", { type: "button", text: action.label, onclick: () => ((t.hidden = true), action.run()) }));
+166-  // 書く欄が出ているときは、その上に出す（欄は文が増えると背が伸びるので、出す時の位置から決める）。なければ style.css の既定の位置。
+167-  // 出ている欄が複数あれば、いちばん上に重なっているもの（あとに作ったもの）。隠れた欄（高さ 0）は選ばない
+168-  const shownBoxes = [...document.querySelectorAll(".composer")].filter((c) => c.getClientRects().length && c.getBoundingClientRect().height > 0);
+169-  const r = shownBoxes.length ? shownBoxes[shownBoxes.length - 1].getBoundingClientRect() : null;
+170-  t.style.bottom = r ? `${Math.round(window.innerHeight - r.top + 10)}px` : "";
+171-  t.hidden = false;
+172-  clearTimeout(toastTimer);
+173-  toastTimer = setTimeout(() => (t.hidden = true), action ? 7000 : 3500);
+174-}
+175-
+176-export async function copyText(text, done) {
+177-  try {
+178-    await navigator.clipboard.writeText(text);
+179-    toast(done);
+180-  } catch {
+181-    prompt("コピーしてください", text);
+182-  }
