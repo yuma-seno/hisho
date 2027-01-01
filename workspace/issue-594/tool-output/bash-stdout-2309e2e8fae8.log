@@ -1,0 +1,163 @@
+3:description: Designs one visual deliverable — a mascot, a logo, an icon, a palette — builds it as SVG, checks it at the sizes it must survive, and publishes the finished work.
+4-knows_about:
+--
+27:  # `publish_draft` is the whole delivery half of this agent: it pushes the SVG
+28-  # and the rendered PNGs onto an orphan branch and returns a blob URL per file --
+--
+36:  # a thread, and a picture reaches a person by being published. The credential that
+37:  # spends is the one `actions/checkout` left in the checkout's own `.git/config`.
+38-  - attachments
+--
+81:5. **Deliver** with `publish_draft`: the `.svg` for each mark that ships, and the
+82:   PNGs at the sizes it was made to work at. It publishes onto an orphan branch —
+83-   the branch is this project's own setting, not an argument to the call — and
+--
+87:   "generated image") — a picture published but never pasted into the thread is
+88-   one nobody sees. Do not paste the blob URL where the markdown goes: for an
+--
+109:they should live. `publish_draft` puts the deliverable on an orphan branch,
+110:which is not the reviewed tree — that publish is the deliverable to a review; a
+111-checked-in file is something the repository keeps, and that is the caller's
+--
+131:| The work asked for a visual deliverable, and the best one exists | `publish_draft` the SVG and its rendered PNGs, paste the markdown into the closing summary, and `request_close_issue` — or, when this run holds no issue, the comment itself |
+132:| The work asked a question — is this direction right, which of these | answer it with the marks rendered and published — paste the `![alt](raw_url)` markdown `publish_draft` returned into the reply — and the reasoning, and end; the decision is the caller's |
+133-| The brief cannot be worked out from what is here | return `/atomaton` with what is missing |
+239:| `checks-missing` | a required check has not run on the head commit | report which one and end — you cannot wait for it inside your turn, and retrying the merge does not make it land. Call `hand_off_after_ci` with `on_green="reviewer"`, `on_red` naming the agent the body's `Opened by` line names (`reviewer` when it names none) and your comment in `report`: that brings a run back once CI has judged the head. A `/reviewer` line would start one at once |
+**File an environment issue.** `create_root_issue` is for the tools and the environment only; a defect in the code of the tree you work in goes in your report on your own issue or pull request, with the turn left to a person, not into a parentless issue. Call `create_root_issue` for the gap with `defect: {source: "environment", kind: "missing"}`. Say what
+is missing, what it is needed for, and where it belongs. When your issue cannot go on without
+it, `commit_and_push` anything worth keeping first; what comes next **ends your run**.
+
+- **Your issue is a root issue:** pass `waiting_issue` (the number of the issue you are working
+  on, and no other) on that call, or call `wait_for_issue` if the gap is already filed. Your
+  issue waits as it would for a child. When the environment issue is closed, the machinery
+  comments on the waiting issue and starts an agent on it again. If it was not completed, the
+  comment says so: decide whether to go on without the fix or change the plan.
+- **Your issue is a sub-issue:** do not wait, because the fix never reaches your branch that
+  way. File without `waiting_issue`, then call `return_to_parent` with the environment issue as
+  `needs`.
+
+When your issue can go on without it, report and stop.
+
+Why an issue rather than a fix on your own branch: a sub-issue's branch merges into
+its parent's, so a change there reaches the default branch only when the whole tree
+delivers — and `environment.setup_commands` is read from the default branch. A fix
+made on your branch is not in the environment you, your siblings or CI will get.
+The environment issue's deliverable is a change under `.github/atomaton/**`, a
+governed path: a person merges it.
+
+```yaml
+environment:
+  setup_commands:
+    - sudo apt-get install -y libpq-dev
+    - bun install --frozen-lockfile
+```
+
+`setup_commands` run on every job. Something heavy (an Android SDK, an emulator
+image) goes under `environment.extras` instead: a named set of `commands` and
+`cache`, installed only by the checks that list the name in `extras` and the
+agents whose definition lists it in `extras`.
+
+Do not reload hoping it will appear: the setup commands come from the default
+branch, so a line you added to your branch is not in them yet. You would get the
+same environment back and spend a run finding out.
+
+## 3. Is the environment broken, or does it need what you just declared?
+
+You added a dependency to a manifest and want it installed by the project's own
+command. Or you deleted `node_modules` and want it back. Or an install left
+something half-done.
+
+**`reload_environment`.** It re-runs `environment.setup_commands` as a
+privileged step against your current work tree, then starts a new run.
+
+The split is what makes it safe and what makes it useful: **the commands come from
+the default branch, the data from your work tree.** So your edited manifest gets
+installed by a command you did not write and cannot change.
+
+Two things to know before you call it:
+
+- **Your session ends immediately.** Commit what is worth keeping first. Leave
+  notes in `/tmp/atomaton-workspace`, which survives into the next run.
+- **There is a limit**, because each reload starts a new run and resets the
+  run's time budget. The tool tells you where you stand. When it refuses, report
+  what you found — that is the useful thing left.
+
+## What not to do
+
+**Do not install things ad hoc and carry on.** It works for the rest of your run
+and for nobody afterwards, including CI. The check job runs
+`environment.setup_commands` and nothing else, so a passing test in your shell and
+a failing one in CI is exactly what that produces — and the failure comes back to
+an agent that cannot reproduce it.
+
+**Do not edit the setup commands to work around a failing install.** If
+`bun install --frozen-lockfile` fails because the lockfile is stale, the answer is
+the lockfile, not `--no-frozen-lockfile`.
+
+**Do not guess whether something is installed.** Ask:
+
+```
+command -v pg_config
+bun pm ls | grep zod
+```
+
+`$HOME` cannot be listed, so look things up by name rather than by browsing.
+command, and a command goes in `.github/atomaton/config.yaml`, which you can write
+— two workflows that already ship run them. The expected refusal is confirmation
+rather than news: if one does arrive, quote its own words in your report and stop.
+Do not retry it as another token, another request shape or another branch, and do
+not ask a person to paste a workflow file in its place — a pipeline outside the
+reviewed path is what the refusal exists to prevent, and the file you can write
+already does the job.
+
+## The environment
+
+What the project needs *installed* is separate from what verifies it:
+
+```yaml
+environment:
+  setup_commands:
+    - bun install --frozen-lockfile
+```
+
+Write it here once and every job runs it: the agent's own shell, the checks, and
+the deployment. That is the point of the separate block. Putting `bun install` at
+the front of a check's entry instead looks equivalent and is not — the agent's
+shell then has the dependencies and CI installs them again, or the reverse, and the
+two environments drift. A test that passes for the agent and fails in CI comes back
+to an engineer as a defect that does not reproduce.
+
+**A pull request that adds a dependency needs nothing extra.** The setup step runs
+in the pull request's own tree, from the default branch's `setup_commands`, before
+that pull request's checks — so a new dependency in the manifest is installed there
+and the same pull request proves it. Do not add an install command to a check to
+make this work.
+
+System packages belong here too, and only here. An agent cannot install one during
+a run.
+
+## Verification
+
+`checks` is one list, or `checks.your_workflow` instead — never both. Fill in the
+list and the shipped workflow runs your commands:
+
+```yaml
+checks:
+export function findPython() {
+  for (const command of ["python3", "python"]) {
+    if (!onPath(command)) continue;
+    const run = spawnSync(command, ["-c", "print('ok')"], { encoding: "utf8" });
+    if (run.status === 0) return command;
+  }
+  return undefined;
+}
+
+/**
+ * edge-tts, through the interpreter that can import it.
+ *
+ * `PYTHONPATH` is inherited rather than set: where the package was installed is the
+ * environment's decision (`environment.setup_commands` for a run, `pip --target`
+ * for a person), and a skill that guessed would be right on one machine only.
+ */
+export function findEdgeTts() {
+  const python = findPython();

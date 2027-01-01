@@ -1,0 +1,53 @@
+delegates/delegate/tools.yaml 2
+delegates/delegate_large/tools.yaml 2
+delegates/delegate_readonly/tools.yaml 1
+delegates/delegate_readonly_large/tools.yaml 1
+ .github/atomaton/agent-definitions/designer.md       |  2 +-
+ .github/atomaton/agent-definitions/reviewer.md       |  2 +-
+ .github/atomaton/delegates/delegate/tools.yaml       |  8 ++++++--
+ .github/atomaton/delegates/delegate_large/tools.yaml |  8 ++++++--
+ .../atomaton/delegates/delegate_readonly/tools.yaml  |  4 +++-
+ .../delegates/delegate_readonly_large/tools.yaml     |  4 +++-
+ .../atomaton/skills/delivery/pipeline-setup/SKILL.md |  8 +++++++-
+ .../skills/design/explainer-video/scripts/deps.mjs   |  2 +-
+ .../atomaton/skills/engineering/environment/SKILL.md | 20 ++++++++++++++------
+ 9 files changed, 42 insertions(+), 16 deletions(-)
+skills/docs/customer-doc/SKILL.md-16-| Script | What it is for |
+skills/docs/customer-doc/SKILL.md-17-| --- | --- |
+skills/docs/customer-doc/SKILL.md-18-| `scripts/customer-doc.mjs` | `deps`, `template`, `fill`, `render`, `uno` — this procedure |
+skills/docs/customer-doc/SKILL.md-19-| `scripts/deps.mjs` | the LibreOffice, CJK-font and venv install both legs below use |
+skills/docs/customer-doc/SKILL.md-20-
+skills/docs/customer-doc/SKILL.md-21-Dependencies are installed on demand into the cache directory and never into
+skills/docs/customer-doc/SKILL.md:22:`environment.setup_commands`. `bun "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton/skills/docs/customer-doc/scripts/customer-doc.mjs" deps` installs and reports
+skills/docs/customer-doc/SKILL.md-23-everything the other subcommands use, so a first run on a machine pays once:
+skills/docs/customer-doc/SKILL.md-24-measured 9–39 s for LibreOffice (a 213 MB tarball, 15 `.deb`s extracted, 584 MB
+skills/docs/customer-doc/SKILL.md-25-unpacked, the difference being the download), 3.4 s for the CJK fonts, 2.4 s for the venv, and under a second each
+skills/docs/customer-doc/SKILL.md-26-for the two pip packages. Every later run says `cached` for all of them and takes
+--
+skills/docs/customer-doc/scripts/deps.mjs-2-/**
+skills/docs/customer-doc/scripts/deps.mjs-3- * deps.mjs — the on-demand install that `docs/customer-doc` runs.
+skills/docs/customer-doc/scripts/deps.mjs-4- *
+skills/docs/customer-doc/scripts/deps.mjs-5- * `docs/customer-doc` writes all three Office formats, drives LibreOffice over
+skills/docs/customer-doc/scripts/deps.mjs-6- * UNO and renders pages as images. Every leg of it needs the same LibreOffice
+skills/docs/customer-doc/scripts/deps.mjs-7- * unpacked under a cache directory with `dpkg-deb -x` — no root, and nothing
+skills/docs/customer-doc/scripts/deps.mjs:8: * added to `environment.setup_commands` — and the release tarball is a 213MB
+skills/docs/customer-doc/scripts/deps.mjs-9- * download, so the install is here once and one cache serves every call after it.
+skills/docs/customer-doc/scripts/deps.mjs-10- *
+skills/docs/customer-doc/scripts/deps.mjs-11- * `ensure()` records every step in `deps` and on stderr, and a caller prints that
+skills/docs/customer-doc/scripts/deps.mjs-12- * array as the `deps` of its JSON summary. A failed install is not a failed run:
+./agent-definitions/auditor.md:85:change the environment. Say which check could not run and carry on with the rest.
+./skills/docs/customer-doc/scripts/deps.mjs:8: * added to `environment.setup_commands` — and the release tarball is a 213MB
+./skills/docs/customer-doc/scripts/deps.mjs:204:  const dl = spawnSync("apt-get", ["download", "fonts-noto-cjk"], { cwd: CACHE_DIR, encoding: "utf8" });
+./skills/docs/customer-doc/SKILL.md:22:`environment.setup_commands`. `bun "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton/skills/docs/customer-doc/scripts/customer-doc.mjs" deps` installs and reports
+./skills/design/screenshot/scripts/shot.mjs:89:    console.error("       - Ubuntu/Debian: sudo apt-get install chromium-browser (or download google-chrome-stable)");
+./skills/design/screenshot/scripts/shot.mjs:221:            console.error("  Debian/Ubuntu: sudo apt-get install -y fonts-noto-cjk   # Japanese, Chinese, Korean");
+./skills/design/screenshot/scripts/shot.mjs:222:            console.error("                 sudo apt-get install -y fonts-noto-core  # most other scripts");
+./skills/design/screenshot/SKILL.md:49:   - Debian/Ubuntu: 日中韓は `sudo apt-get install -y fonts-noto-cjk`、
+./skills/design/explainer-video/scripts/doctor.mjs:37:    linux: "apt-get install ffmpeg   ·   or npm i @ffmpeg-installer/linux-x64",
+./skills/design/explainer-video/scripts/doctor.mjs:76:          "apt-get install fonts-noto-cjk (Debian/Ubuntu), brew install --cask font-noto-sans-cjk-jp (macOS), " +
+./skills/design/explainer-video/scripts/deps.mjs:118: * environment's decision (`environment.system_commands` for a run, `pip --target`
+./skills/design/explainer-video/scripts/check.mjs:145:      "every character renders as an empty box. Install one: `apt-get install fonts-noto-cjk` (Debian/Ubuntu), " +
+./config.yaml:23:  setup_commands:
+./config.yaml:284:  # deployment names on its own entry: only these enter an agent's own environment.
+validate-deliverable.ts
+validate-pull-request.ts
