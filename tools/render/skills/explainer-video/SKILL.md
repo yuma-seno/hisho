@@ -61,11 +61,7 @@ edge-tts が無いのに `--narrate` を付けると、入れ方を出して止�
 
 ## 渡し方
 
-出力は mp4 か webm、50MB 以下。問いのカードの材料に、そのパスを書く。
-
-```json
-{ "type": "video", "src": "agents/secretary/work/videos/名前/名前.mp4" }
-```
+出力は mp4 か webm、50MB 以下。問いのカードの `html` に `<video data-shows="mockup" src="そのパス" controls></video>` と書く。
 
 伝えるときは、長さ・ナレーションの有無・プレビューで見て直した点を添える。
 

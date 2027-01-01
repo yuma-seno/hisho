@@ -9,7 +9,7 @@ import { quoteHead } from "../public/js/views/talk-logic.js";
 import * as link from "../public/js/md-link-logic.js";
 import { CARD, node, QUOTE, setup } from "./node-helpers.ts";
 
-const CHOICE_CARD = { ...CARD, options: [{ ...CARD.options[0]! }, { ...CARD.options[1]! }, { value: "c", label: "20日", outcome: "今月から適用", good: "余裕がある", risk: "早すぎる" }] };
+const CHOICE_CARD = { ...CARD, options: [{ ...CARD.options[0]! }, { ...CARD.options[1]! }, { value: "c", label: "20日", desc: "今月から適用" }] };
 const asked = (id: string, o: Record<string, unknown> = {}) => node(id, { title: "締め日を決める", kind: "decide", card: CHOICE_CARD, ...QUOTE, ...o });
 
 function answered(x: ReturnType<typeof node>, values: unknown) {
@@ -47,7 +47,7 @@ describe("回答の文", () => {
       { key: "memo", type: "text", label: "宛先" },
       { key: "ok", type: "check", label: "先方に伝えてよい" },
     ];
-    const { text } = answered(node("n3", { title: "日程", kind: "decide", card: { ...CARD, options: undefined, recommend: undefined, ask: undefined, fields }, ...QUOTE }), { days: ["mon", "wed"], way: "chat", memo: "総務", ok: true });
+    const { text } = answered(node("n3", { title: "日程", kind: "decide", card: { ...CARD, options: undefined, recommend: undefined, html: undefined, fields }, ...QUOTE }), { days: ["mon", "wed"], way: "chat", memo: "総務", ok: true });
     expect(text).toBe(
       [
         "回答：[日程 n3 ›](#/flow/n3)",

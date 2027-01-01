@@ -68,20 +68,22 @@ describe("report の必須欄", () => {
   });
   test("decision のカードは中身も検査する", async () => {
     const d = dev();
-    put(join(d.workspace, "cards", "short.json"), { ask: "いつ" });
-    expect((await d.call("report", { kind: "decision", ...base, cardPath: "cards/short.json" })).isError).toBe(true);
+    put(join(d.workspace, "cards", "short.json"), { html: "<p>問いのない説明</p>", options: CARD.options, recommend: "a" });
+    const r = await d.call("report", { kind: "decision", ...base, cardPath: "cards/short.json" });
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("desc-action");
     expect(d.relayed).toEqual([]);
   });
-  // 画像の材料を持つカードで decision を送る
+  // 説明（html）に画像を書いたカードで decision を送る
   const askWithImage = async (d: ReturnType<typeof dev>, src: string) => {
-    put(join(d.workspace, "cards", "image.json"), { ...CARD, materials: [{ type: "images", shows: "actual", items: [[src, "説明"]] }] });
+    put(join(d.workspace, "cards", "image.json"), { ...CARD, html: `${CARD.html}<figure data-shows="actual"><img src="${src}" alt="説明"></figure>` });
     return d.call("report", { kind: "decision", ...base, cardPath: "cards/image.json" });
   };
   for (const [what, src, says] of [
     ["ないファイル", "none.png", "none.png"],
     ["秘密の置き場所の画像", ".ssh/a.png", "秘密"],
   ] as const)
-    test(`decision の材料が${what}なら断り、秘書に何も届かない`, async () => {
+    test(`decision の説明の画像が${what}なら断り、秘書に何も届かない`, async () => {
       const d = dev();
       put(join(d.workspace, ".ssh", "a.png"), "secret");
       const r = await askWithImage(d, src);
@@ -89,7 +91,7 @@ describe("report の必須欄", () => {
       expect(r.text).toContain(says);
       expect(d.relayed).toEqual([]);
     });
-  test("decision の材料が正しければ届き、写しは作らない（写すのは node_edit）", async () => {
+  test("decision の説明の画像が正しければ届き、写しは作らない（写すのは node_edit）", async () => {
     const d = dev();
     put(join(d.workspace, "a.png"), "png");
     expect((await askWithImage(d, "a.png")).isError).toBeFalsy();

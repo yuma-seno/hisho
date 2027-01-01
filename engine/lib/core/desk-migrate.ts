@@ -1,5 +1,6 @@
 // 前の版の記録・書き間違いを、読み込むときに今の形に直す（机の規則 desk.ts から分けたもの）。記録（changes.jsonl）は書き換えない
 import { isDue, isPriority, isWeight, ymd, type Todo, type Work } from "./desk-types.ts";
+import { upgradeCard } from "./card-upgrade.ts";
 import { isDescHtml } from "./desc-html.ts";
 import { classify } from "./form.ts";
 import type { Node } from "./node-types.ts";
@@ -164,7 +165,7 @@ export type Moved = { nodes: Node[]; broken: unknown[]; done: { items: Todo[]; w
 const hasId = (x: unknown): x is { id: string } => !!x && typeof x === "object" && !Array.isArray(x) && typeof (x as { id?: unknown }).id === "string" && !!(x as { id: string }).id;
 const maxNum = (ids: unknown[], p: string) => ids.reduce<number>((max, id) => Math.max(max, Number(new RegExp(`^${p}(\\d+)$`).exec(String(id))?.[1] ?? 0)), 0);
 
-// 前の版の説明（素の文か HTML）を材料の HTML にする
+// 前の版の説明（素の文か HTML）をカードの html にする
 const htmlOf = (body: string) =>
   isDescHtml(body) ? body : `<p>${body.replace(/\r/g, "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!).replace(/\n\s*\n/g, "</p><p>").replace(/\n/g, "<br>")}</p>`;
 
@@ -207,7 +208,7 @@ export function nodesFromOld(raw: TodoFile, now: string): Moved {
       ...(t.quote ? { quote: t.quote } : {}),
       ...(t.link ? { link: t.link } : {}),
       ...(t.ticket ? { memo: `元のチケット：k${t.ticket}` } : {}),
-      ...(t.body?.trim() ? { card: { materials: [{ type: "html", html: htmlOf(t.body) }] } } : {}),
+      ...(t.body?.trim() ? { card: { html: htmlOf(t.body) } } : {}),
     })),
     ...works.filter((w) => !w.doneAt).map((w): Node => {
       const memo = [w.memo, w.todo ? `元の TODO：${w.todo}` : ""].filter(Boolean).join("\n\n");
@@ -235,6 +236,7 @@ export function readNodes(rows: unknown[]): { nodes: Node[]; broken: unknown[] }
     x.after = Array.isArray(x.after) ? x.after.filter((a) => ids.has(a)) : [];
     x.askRev ??= 1;
     if (x.in && !ids.has(x.in)) delete x.in;
+    if (x.card) x.card = upgradeCard(x.card);
     delete (x as { mins?: unknown }).mins; // 廃止した欄（かかる時間）。前に書いた todo.json に残っている
   }
   return { nodes, broken: rows.filter((x) => !hasId(x)) };

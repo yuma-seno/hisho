@@ -75,7 +75,7 @@ const REFS: Record<string, string> = {
   lpar: "(", rpar: ")", lowbar: "_", hyphen: "-", Tab: "\t", NewLine: "\n", nbsp: "\u00a0",
 };
 const codePoint = (n: number) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "\uFFFD");
-function decodeRefs(v: string): string {
+export function decodeRefs(v: string): string {
   return v.replace(/&(?:#(\d{1,7});?|#[xX]([0-9a-fA-F]{1,6});?|([a-zA-Z][a-zA-Z0-9]{1,31});)/g, (m, dec: string, hex: string, name: string) => {
     if (dec) return codePoint(Number(dec));
     if (hex) return codePoint(parseInt(hex, 16));

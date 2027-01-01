@@ -768,8 +768,11 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
 .desc { color: var(--text); font-size: 14px; line-height: 1.65; }
 /* 余白は「直下のブロックの間に 10px」の 1 本にする。要素のリセットは :where で優先度を 0 にし、
    下の .desc > * + * が勝つようにする（.desc p と書くと (0,1,1) になり、直下の p で 10px が効かない） */
-.desc :where(p, ul, ol, div, table, pre, hr) { margin: 0; }
-.desc > * + * { margin-top: 10px; }
+.desc:not(.card-desc) :where(p, ul, ol, div, table, pre, hr) { margin: 0; }
+.desc:not(.card-desc) > * + * { margin-top: 10px; }
+/* カードの説明（.card-desc）は書いた側の CSS が勝つように、土台の優先度を 0 にする */
+:where(.card-desc) :where(p, ul, ol, div, table, pre, hr, h3, h4, figure, blockquote) { margin: 0; }
+:where(.card-desc) > * + * { margin-top: 10px; }
 /* 次にすること（題名の行動と違うときだけ）。アクセントの縦線で、本文でいちばん先に目に入る所にする */
 .desc .desc-action { padding: 1px 0 1px 12px; border-left: 3px solid var(--accent); color: var(--text); font-size: 15.5px; font-weight: 650; line-height: 1.55; }
 /* 強調は色だけ。アクセントは「次にすること」「今の段階」「今の状態」「リンク」に絞る */
@@ -813,12 +816,35 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
 .desc .desc-grid img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 5px; }
 .desc .desc-grid b { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.5; }
 .desc .desc-grid .desc-muted { display: block; font-size: 11.5px; line-height: 1.5; }
-@media (max-width: 480px) { .desc .desc-grid { grid-template-columns: 1fr; } }
+@container (max-width: 480px) { .desc .desc-grid { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .desc:not(.card-desc) .desc-grid { grid-template-columns: 1fr; } }
 /* 図（inline の svg）：色は文字の色から。塗る図形には .desc-fill、太い線には .desc-strong を付ける */
 .desc .desc-fig { display: block; max-width: 100%; height: auto; color: var(--text-2); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .desc .desc-fig text { fill: currentColor; stroke: none; font: 12px/1.3 var(--font); }
 .desc .desc-fig .desc-fill { fill: currentColor; stroke: none; }
 .desc .desc-fig .desc-strong { stroke-width: 3; }
+/* ここから、カードの説明（card.html）だけの部品。Shadow DOM の中（views/card-desc.js）がこのファイルを読む */
+.desc .desc-callout { padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); }
+.desc .desc-callout.desc-note { background: var(--warn-soft); color: var(--text); }
+.desc .desc-num { display: inline-block; font-size: 26px; font-weight: 750; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.card-desc { overflow-x: auto; overflow-wrap: anywhere; }
+:where(.card-desc) h3 { font-size: 14.5px; }
+:where(.card-desc) h4 { font-size: 13.5px; color: var(--text-2); }
+:where(.card-desc) :where(ul, ol) { padding-left: 20px; }
+:where(.card-desc) table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 12.5px; overflow-wrap: normal; }
+:where(.card-desc) :where(th, td) { min-width: 4em; border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+:where(.card-desc) pre { overflow-x: auto; }
+:where(.card-desc) :where(img, video) { max-width: 100%; height: auto; }
+:where(.card-desc) svg[viewBox] { max-width: 100%; height: auto; }
+:where(.card-desc) img { cursor: zoom-in; }
+:where(.card-desc) figcaption { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+:where(.card-desc) blockquote { padding: 4px 10px; border-left: 3px solid var(--line); color: var(--text-2); font-size: 12.5px; }
+:where(.card-desc) summary { cursor: pointer; color: var(--accent); }
+:where(.card-desc) .fl-fig { overflow-x: auto; }
+/* 選んでいる案（選ぶ前はおすすめ） */
+.card-desc [data-option].on:not(th, td, .desc-gantt > *) { outline: 2px solid var(--accent); outline-offset: -1px; }
+.card-desc :is(th, td).on { background: var(--accent-soft); }
+.card-desc .desc-gantt { font-size: 12px; }
 @media (max-width: 860px) {
   .msg { gap: 8px; }
 }
@@ -992,15 +1018,13 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
 .fl-stab.on { border-bottom-color: var(--accent); color: var(--accent); font-weight: 650; }
 .fl-side-b { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .fl-side-b > .fl-scrolls, .fl-decide { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 24px; }
+.fl-decide { min-height: 80px; }
 .fl-side-b .btn .ic { width: 13px; height: 13px; margin-left: 4px; }
-.fl-foot { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; background: var(--surface); border-top: 1px solid var(--line); margin-top: 16px; padding: 10px 0; }
 .fl-rest { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
 .fl-side h2, .fl-side .fl-crumb { padding-right: 34px; }
 .fl-x { position: absolute; right: -8px; top: 6px; font-size: 20px; }
 .fl-crumb { font-size: 11.5px; color: var(--muted); }
 .fl-side p.fl-ask { margin: 10px 0; }
-.fl-rec { border: 1.5px solid var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
-.fl-rec span { font-size: 11px; font-weight: 700; color: var(--accent); }
 .fl-opt { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; cursor: pointer; }
 .fl-opt:has(:checked) { border-color: var(--accent); background: var(--accent-soft); }
 .fl-opt input { margin-top: 5px; }
@@ -1025,17 +1049,9 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
 .fl-grip { flex: none; width: 9px; margin: 0 -4px; z-index: 3; cursor: col-resize; touch-action: none; }
 .fl-grip:hover, .fl-grip:focus-visible { background: var(--accent); opacity: .45; }
 .fl-grip[hidden] { display: none; }
-.fl-rec ul, .fl-unknown ul { margin-top: 2px; font-size: 12.5px; }
-.fl-unknown { margin-top: 10px; border-radius: 10px; padding: 8px 10px; background: var(--warn-soft); }
-.fl-unknown span { font-size: 11px; font-weight: 700; color: var(--warn); }
-.fl-cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.fl-cmp th, .fl-cmp td { border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: left; }
-.fl-cmp tr > th:first-child { font-weight: 400; color: var(--text-2); }
-.fl-cmp th small { display: block; font-size: 10.5px; color: var(--accent); }
-.fl-cmp .on { background: var(--accent-soft); }
-.fl-cmp i { font-style: normal; font-weight: 700; }
-.fl-cmp .v-ng i { color: var(--warn); }
-.fl-cmp .v-ok i { color: var(--fl-ai); }
+/* 説明の枠：中の CSS（:host や position: fixed、はみ出し）を、この枠の外へ出さない。部品は枠の幅で組み替える */
+.fl-desc { contain: layout paint; isolation: isolate; container-type: inline-size; margin-top: 10px; }
+.fl-desc > div { display: block; }
 .fl-tl { font-size: 12px; }
 .fl-tl-name, .fl-tl-key { color: var(--muted); font-size: 11.5px; }
 .fl-tl-row { display: flex; align-items: center; gap: 8px; }
@@ -1045,17 +1061,6 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
 .fl-tl-row i.warn { background: var(--sun); }
 .fl-tl-row em { position: absolute; margin-left: 4px; font-style: normal; font-size: 11px; line-height: 22px; white-space: nowrap; }
 .fl-tl-row u { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--warn); }
-.fl-imgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
-.fl-imgs figure, .fl-video { margin: 0; }
-.fl-imgs button { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: none; cursor: zoom-in; }
-.fl-imgs img, .fl-video video { display: block; width: 100%; height: auto; }
-.fl-video video { border: 1px solid var(--line); border-radius: 8px; aspect-ratio: 960 / 520; }
-.fl-side figcaption { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
-.fl-side blockquote small { display: block; color: var(--muted); }
-/* カードの材料 quote は、承認してもらう送信文の全文にも使うので、改行を残す */
-.fl-side section > blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }
-.fl-full { font-size: 12.5px; margin-top: 4px; }
-.fl-full summary { cursor: pointer; color: var(--accent); }
 .fl-zoomed { padding: 0; border: 0; border-radius: 10px; max-width: 92vw; max-height: 92vh; cursor: zoom-out; }
 .fl-zoomed img { display: block; width: min(1200px, 92vw); max-height: 92vh; object-fit: contain; }
 .fl-zoomed::backdrop { background: rgba(0,0,0,.6); }
@@ -1070,27 +1075,15 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
 .fl-form select, .fl-form input[type=text], .fl-form textarea { width: 100%; box-sizing: border-box; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; background: var(--surface); color: var(--text); }
 .fl-form textarea { resize: vertical; }
 .fl-form .btn:disabled { opacity: .4; cursor: default; }
-/* 欄が広いときは、判断の材料と回答欄を左右に並べる。回答欄は、材料を送っても上に残る。
-   送るボタンの帯（.fl-foot）は欄の下に固定なので、狭い欄でも開いた直後から見える */
-@container (min-width: 700px) {
-  .fl-decide { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); grid-template-areas: "a form" "b form"; grid-template-rows: auto 1fr; column-gap: 20px; }
-  .fl-a { grid-area: a; min-width: 0; }
-  .fl-b { grid-area: b; min-width: 0; }
-  .fl-form { grid-area: form; align-self: start; position: sticky; top: 0; max-height: 100%; overflow-y: auto; border-left: 1px solid var(--line); padding-left: 18px; }
-}
-.fl-form[hidden], .fl-foot[hidden] { display: none; }
-.fl-side-b > .fl-foot { margin-top: 0; }
+/* 回答欄：右の欄（スマホはシート）の下に固定。開くと上に伸び、中で送る */
+.fl-answer { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; max-height: 70vh; max-height: 70dvh; border-top: 1px solid var(--line); background: var(--surface); }
+.fl-answer[hidden], .fl-form[hidden], .fl-foot[hidden] { display: none; }
+.fl-bar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 10px 0; }
+.fl-rec { flex: 1; min-width: 0; font-size: 12.5px; color: var(--text-2); }
+.fl-answer .fl-form { min-height: 0; overflow-y: auto; }
+.fl-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--line); margin-top: 8px; padding: 10px 0; }
 .fl-refused { flex-basis: 100%; margin: 0; font-size: 12.5px; color: var(--danger); }
-.fl-foot { flex-wrap: wrap; }
-.fl-plan { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; }
-.fl-plan.on { border-color: var(--accent); }
-.fl-plan dl { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; margin: 2px 0 0; font-size: 12.5px; }
-.fl-plan dt { color: var(--muted); }
-.fl-plan dd { margin: 0; }
 .fl-shows { display: inline-block; margin-top: 10px; font-size: 10.5px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
-.fl-html { margin-top: 10px; }
-.fl-html { overflow-x: auto; }
-.fl-html img { max-width: 100%; height: auto; }
 .fl-source { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; padding: 6px 10px; border-left: 3px solid var(--line); color: var(--text-2); text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
 div.fl-source { cursor: default; }
 .fl-source small { color: var(--muted); }

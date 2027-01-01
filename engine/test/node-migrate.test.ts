@@ -65,10 +65,10 @@ describe("version 3 から", () => {
     expect(find(dir, "s1").in).not.toBe("t1");
     expect(find(dir, "s1").memo).toContain("t1");
   });
-  test("TODO の説明は、材料の HTML になる", () => {
+  test("TODO の説明は、問いのないカードの html になる（材料の列は作らない）", () => {
     const dir = desk();
     openDesk(dir);
-    expect(find(dir, "t1").card.materials).toEqual([expect.objectContaining({ type: "html", html: "<p>説明の本文</p>" })]);
+    expect(find(dir, "t1").card).toEqual({ html: "<p>説明の本文</p>" });
   });
   test("形の読めない行と、t・s の最大番号を引き継ぐ", () => {
     const dir = desk();

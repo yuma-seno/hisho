@@ -1,7 +1,7 @@
 // 画面の回答欄の受付：答えてよい問いかを確かめ、使えない欄の値を捨てて、秘書とチャットで読める文にする。
 // 回答はノードに書かない（answer を持つユーザーのメッセージ 1 件になる）
 import { answerOf, formOf, missing, NOTE } from "../../public/js/flow-form.js";
-import { model } from "../../public/js/flow-logic.js";
+import { askOf, model } from "../../public/js/flow-logic.js";
 import { linkLabel } from "../../public/js/md-link-logic.js";
 import type { Answer, Field, Node } from "./node-types.ts";
 
@@ -25,7 +25,8 @@ export function readAnswer(nodes: Node[], answers: Answer[], a: { id: string; re
 
 // チャットに残る文と秘書に届く文は同じもの。あとから読んでも分かるように、ほかの候補も並べ、元のノードへのリンクを付ける
 function answerText(x: Node, fields: Field[], values: Record<string, unknown>) {
-  const head = [`回答：[${linkLabel(x.title)} ${x.id} ›](#/flow/${x.id})`, ...(x.card?.ask ? [`問い：${x.card.ask}`] : [])];
+  const ask = askOf(x.card?.html);
+  const head = [`回答：[${linkLabel(x.title)} ${x.id} ›](#/flow/${x.id})`, ...(ask ? [`問い：${ask}`] : [])];
   const blocks = fields.filter((f) => Object.hasOwn(values, f.key)).map((f) => block(f, values[f.key], f.key === "choice" && !!x.card?.options?.length));
   return [head, ...blocks].map((lines) => lines.join("\n")).join("\n\n");
 }

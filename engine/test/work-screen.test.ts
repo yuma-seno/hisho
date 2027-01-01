@@ -15,7 +15,9 @@ import { model } from "../public/js/flow-logic.js";
 // @ts-ignore
 import { canonical, parse } from "../public/js/route.js";
 // @ts-ignore
-import { materialsHtml, sync } from "../public/js/views/flow-card.js";
+import { attrProblem, tagProblem } from "../public/js/card-safe.js";
+// @ts-ignore
+import { linkOf, shownOption, shownPlan } from "../public/js/card-view.js";
 import { AT, CARD, node, QUOTE, setup, WHY } from "./node-helpers.ts";
 
 beforeAll(() => void mkdirSync(deskDirOf(ROOT), { recursive: true }));
@@ -202,42 +204,37 @@ describe("行き先（route.js）", () => {
 
 // ---------------- 判断材料 ----------------
 
-describe("判断材料の link と html を描く", () => {
-  test("link は、別のタブで開くリンク", () => {
-    const html = materialsHtml({ materials: [{ type: "link", title: "仕様", url: "https://example.com/spec" }] });
-    expect(html).toContain('href="https://example.com/spec"');
-    expect(html).toContain('target="_blank"');
-    expect(html).toContain("仕様");
+// 説明（card.html）のリンクと出す案は card-view.js、危ないものの決まりは card-safe.js。画面の描画（views/card-desc.js）はこの結果を DOM に当てる
+describe("説明の link と html（カード）", () => {
+  test("外への link は、別のタブで開く", () => {
+    for (const href of ["https://example.com/a", "HTTP://example.com"]) expect(linkOf(href)).toEqual({ as: "tab" });
   });
-  test("javascript: の link は、押せるリンクにしない", () => {
-    expect(materialsHtml({ materials: [{ type: "link", url: "javascript:alert(1)" }] })).not.toContain('href="javascript:');
+  test("この PC のファイルへの link は、文中のパスと同じく開く", () => {
+    expect(linkOf("agents/secretary/work/4%E6%A1%88.html#a")).toEqual({ as: "file", path: "agents/secretary/work/4案.html" });
+    expect(linkOf("C:/work/a.csv")).toEqual({ as: "file", path: "C:/work/a.csv" });
   });
-  test("html は、サーバーが無害化した中身をそのまま出す", () => {
-    expect(materialsHtml({ materials: [{ type: "html", title: "表", html: "<table><tr><td>内訳</td></tr></table>" }] })).toContain("<td>内訳</td>");
+  test("説明の中の行き先（#id）と mailto は、書いたままにする", () => {
+    for (const href of ["#detail", "mailto:a@example.com", ""]) expect(linkOf(href)).toEqual({ as: "keep" });
+  });
+  test("javascript: の href は断る（画面も取り除く）", () => {
+    for (const tag of ["a", "area"]) expect(attrProblem(tag, "href", "javascript:alert(1)")).not.toBe("");
+  });
+  test("表の html は、無害化を通ってそのまま残る（<td> の中身を落とさない）", () => {
+    expect(tagProblem("table")).toBe("");
+    expect(tagProblem("td")).toBe("");
+    expect(attrProblem("td", "class", "desc-muted")).toBe("");
   });
 });
 
-describe("日程の材料は、いつも 1 つの案を出す", () => {
-  const plans = { a: [["準備", "2026-01-01", "2026-01-05"]], b: [["準備", "2026-01-01", "2026-01-09"]] };
-  // 描いた HTML の案を、sync が触る所だけ持つ要素にして、カードを開いた直後と同じ順（描画 → sync）でたどる
-  const shown = (extra: object, values: Record<string, string> = {}) => {
-    const html: string = materialsHtml({ materials: [{ type: "timeline", from: "2026-01-01", to: "2026-01-31", plans, ...extra }] });
-    const rows = [...html.matchAll(/data-plan="([^"]*)"( hidden)?/g)].map((m) => ({ dataset: { plan: m[1] }, hidden: !!m[2] }));
-    const attr = (name: string) => new RegExp(`data-${name}="([^"]*)"`).exec(html)![1];
-    const timeline = { dataset: { by: attr("by"), pick: attr("pick") }, querySelectorAll: (q: string) => (q.includes("data-plan") ? rows : []) };
-    sync({ querySelector: () => null, querySelectorAll: (q: string) => (q === "[data-by]" ? [timeline] : []) }, [], values);
-    return rows.filter((r) => !r.hidden).map((r) => r.dataset.plan);
-  };
-
-  test("pick を省いたら、先頭の案", () => {
-    expect(shown({ by: "choice" })).toEqual(["a"]);
-    expect(shown({})).toEqual(["a"]);
+describe("説明で強調する案と、出す日程", () => {
+  const card = { options: [{ value: "a" }, { value: "b" }], recommend: "b" };
+  test("選んだ案があればそれ、選ぶ前・案でない答えはおすすめ", () => {
+    expect(shownOption(card, "a")).toBe("a");
+    expect(shownOption(card, undefined)).toBe("b");
+    expect(shownOption(card, "other")).toBe("b");
   });
-  test("pick が plans に無い案を指していても、先頭の案", () => {
-    expect(shown({ by: "choice", pick: "z" })).toEqual(["a"]);
-  });
-  test("選んだ案、選ぶ前は pick の案", () => {
-    expect(shown({ by: "choice", pick: "b" })).toEqual(["b"]);
-    expect(shown({ by: "choice", pick: "b" }, { choice: "a" })).toEqual(["a"]);
+  test("日程は選んだ案の 1 つ。その案のものが無ければ先頭", () => {
+    expect(shownPlan(["a", "b"], "b")).toBe(1);
+    expect(shownPlan(["a", "b"], "c")).toBe(0);
   });
 });

@@ -9,15 +9,13 @@ const N = (id: string, o: Record<string, any> = {}): any => ({ id, title: id, af
 // 検査を通る葉（人の葉に要る quote と、葉に要る priority を持つ）
 const leaf = (id: string, o: Record<string, any> = {}) => N(id, { kind: "hand", priority: 50, quote: "依頼の文", ...o });
 
-const option = (value: string) => ({ value, label: `案${value}`, outcome: "こうなる", good: "良い点", risk: "危うさ" });
+// 問い（class="desc-action" の要素）を含む説明
+const askHtml = (text: string) => `<p class="desc-action">${text}</p>`;
+const option = (value: string) => ({ value, label: `案${value}`, desc: "こうなる" });
 const card = (o: Record<string, any> = {}): any => ({
-  background: "これまで",
-  problem: "困っていること",
-  ask: "どちらにしますか",
+  html: `${askHtml("どちらにしますか")}<p>これまでと、困っていることと、案ごとの違いを書く</p>`,
   options: [option("A"), option("B")],
-  recommend: { value: "A", why: "早い" },
-  meanwhile: "下書きを進める",
-  unknown: [],
+  recommend: "A",
   ...o,
 });
 const decide = (id: string, o: Record<string, any> = {}) => leaf(id, { kind: "decide", card: card(), askRev: 1, ...o });
@@ -135,18 +133,34 @@ describe("図の検査", () => {
   });
 });
 
-const table = { type: "table", cols: [["a", "案A"], ["b", "案B"]], rows: [["費用", ["ok", "10 万円"], ["", "20 万円"]]], by: "choice", pick: "a" };
-const timeline = { type: "timeline", from: "2026-12-01", to: "2026-12-31", plans: { a: [["開発", "2026-12-01", "2026-12-10"], ["確認", "2026-12-10", "2026-12-20", "warn"]] }, mark: ["2026-12-25", "納期"] };
-
 describe("カードの検査", () => {
   const check = (o: Record<string, any>) => [decide("x", { card: card(o) })];
 
-  test("decide のカードは、fields と materials 以外が必須", () => {
-    for (const key of ["background", "problem", "ask", "options", "recommend", "meanwhile", "unknown"]) expectError(check({ [key]: undefined }), "x", key);
-    for (const key of ["background", "problem", "ask", "meanwhile"]) expectError(check({ [key]: " " }), "x", key);
+  test("decide のカードは、html・options・recommend が必須", () => {
+    for (const key of ["html", "options", "recommend"]) expectError(check({ [key]: undefined }), "x", key);
   });
-  test("案の欄は、どれも必須", () => {
-    for (const key of ["value", "label", "outcome", "good", "risk"]) expectError(check({ options: [{ ...option("A"), [key]: "" }, option("B")] }), "x", key);
+  test("html には問い（class=\"desc-action\" の要素）が要る", () => {
+    expectError(check({ html: "<p>問いのない説明</p>" }), "x", "html");
+    expectOk(check({ html: `<div class="desc-action">問い</div>` }));
+  });
+  test("問いは、入れ子の要素と引用符のない class でも、要素の終わりまで読む", () => {
+    expect(L.askOf(`<div class="desc-action"><div>A案とB案</div> <div>どちらにするか</div></div><p>続き</p>`)).toBe("A案とB案 どちらにするか");
+    expect(L.askOf(`<p class=desc-action>どちらにするか &amp; いつ</p>`)).toBe("どちらにするか & いつ");
+    expect(L.askOf(`<p data-x='class="desc-action">' title="a>b">x</p><p title="a>b" class='x desc-action'>本物</p>`)).toBe("本物");
+    expectOk(check({ html: `<p class=desc-action>問い</p>` }));
+  });
+  test("options が組の並びでなければ、例外ではなく今の形を案内する", () => {
+    for (const options of ["a", { value: "a" }, [null, null], ["a", "b"]]) expectError(check({ options }), "x", "options は { value, label, desc } の並び");
+  });
+  test("前の形のキー（background・problem・ask・meanwhile・unknown・materials）は、形が違うと断る", () => {
+    for (const key of ["background", "problem", "ask", "meanwhile", "unknown", "materials"]) expectError(check({ [key]: "前の形" }), "x", key);
+  });
+  test("案の欄は、value と label が要る（desc は省ける）", () => {
+    for (const key of ["value", "label"]) expectError(check({ options: [{ ...option("A"), [key]: "" }, option("B")] }), "x", key);
+    expectOk(check({ options: [{ value: "A", label: "案A" }, option("B")] }));
+  });
+  test("案に前の形の欄（outcome・good・risk）があれば断る", () => {
+    for (const key of ["outcome", "good", "risk"]) expectError(check({ options: [{ ...option("A"), [key]: "前の形" }, option("B")] }), "x", key);
   });
   test("案は 2〜4 個で、値は重ならず、other は使えない", () => {
     expectError(check({ options: [option("A")] }), "x", "options");
@@ -155,27 +169,26 @@ describe("カードの検査", () => {
     expectError(check({ options: [option("A"), option("other")] }), "x", "other");
     expectOk(check({ options: ["A", "B", "C", "D"].map(option) }));
   });
-  test("おすすめは、実在する案だけを指す", () => {
-    expectError(check({ recommend: { value: "Z", why: "早い" } }), "x", "recommend");
-    expectError(check({ recommend: { value: "A", why: "" } }), "x", "recommend");
+  test("おすすめは、実在する案の value だけを指す（前の形の組は断る）", () => {
+    expectError(check({ recommend: "Z" }), "x", "recommend");
+    expectError(check({ recommend: { value: "A", why: "早い" } }), "x", "recommend");
   });
-  test("問いは 80 字、これまでと困っていることは 120 字、案の各欄は 60 字まで", () => {
+  test("選択肢の label と desc は 60 字まで。html には字数の上限がない", () => {
     const long = (n: number) => "字".repeat(n);
-    expectOk(check({ ask: long(80), background: long(120), problem: long(120), options: [{ ...option("A"), outcome: long(60) }, option("B")] }));
-    expectError(check({ ask: long(81) }), "x", "ask");
-    expectError(check({ background: long(121) }), "x", "background");
-    expectError(check({ problem: long(121) }), "x", "problem");
-    for (const key of ["label", "outcome", "good", "risk"]) expectError(check({ options: [{ ...option("A"), [key]: long(61) }, option("B")] }), "x", key);
+    expectOk(check({ html: `${askHtml("問い")}${"<p>長い説明</p>".repeat(500)}`, options: [{ value: "A", label: long(60), desc: long(60) }, option("B")] }));
+    expectError(check({ options: [{ ...option("A"), label: long(61) }, option("B")] }), "x", "label");
+    expectError(check({ options: [{ ...option("A"), desc: long(61) }, option("B")] }), "x", "desc");
+    expectError(check({ options: [{ ...option("A"), text: { label: long(61), required: false } }, option("B")] }), "x", "text");
   });
   test("decide でないノードは、カードがなくても、問いだけのカードでもよい", () => {
-    expectOk([leaf("x"), leaf("y", { kind: "teach", card: { ask: "教えてください" } }), leaf("z", { kind: "ai" })]);
+    expectOk([leaf("x"), leaf("y", { kind: "teach", card: { html: askHtml("教えてください") } }), leaf("z", { kind: "ai" })]);
   });
   test("カードのない decide は、題名だけで図に置ける", () => {
     expectOk([leaf("x", { kind: "decide" })]);
   });
   test("回答欄（options・fields）を持てるのは、人の葉だけ", () => {
     const fields = [{ key: "f", type: "text", label: "欄" }];
-    for (const c of [{ ask: "問い", fields }, card()]) {
+    for (const c of [{ html: askHtml("問い"), fields }, card()]) {
       expectError([leaf("x", { kind: "ai", card: c })], "x");
       expectError([N("box", { card: c }), leaf("x", { in: "box" })], "box");
     }
@@ -199,55 +212,13 @@ describe("カードの検査", () => {
     for (const type of ["radio", "checks"]) expectOk(check({ fields: [{ key: "f", type, label: "欄", options }] }));
     expectError(check({ fields: [{ key: "f", type: "select", label: "欄", options }] }), "x", "text");
   });
-  test("材料は 7 種で、画像と動画には現物かイメージかが必須", () => {
-    const materials = [
-      table,
-      timeline,
-      { type: "images", shows: "actual", items: [["a.png", "画面"]] },
-      { type: "video", shows: "mockup", src: "a.mp4" },
-      { type: "quote", text: "引用" },
-      { type: "link", url: "https://example.com/" },
-      { type: "html", html: "<p>説明</p>" },
-    ];
-    expectOk(check({ materials }));
-    for (const type of ["images", "video"]) {
-      const m = materials.find((x) => x.type === type);
-      expectError(check({ materials: [{ ...m, shows: undefined }] }), "x", "shows");
-    }
-    expectError(check({ materials: [{ type: "audio" }] }), "x", "audio");
+  // 表・日程・図・画像は html の中に自由に書く。形の検査は置かず、危ないもの（script など）は card-media が断る
+  test("説明の html は自由（表・日程・画像の書き方を checkNodes は縛らない）", () => {
+    const html = `${askHtml("問い")}<table><tr><th>費用</th><td>10 万円</td></tr></table><div class="desc-gantt" data-from="2026-12-01" data-to="2026-12-31"></div><figure data-shows="actual"><img src="a.png" alt="画面"></figure>`;
+    expectOk(check({ html }));
   });
-  // 画面が描けない形は、材料より後ろの回答欄まで出なくなる
-  test("表の中の形が違えば断る", () => {
-    const bad: [string, Record<string, any>][] = [
-      ["cols", { cols: [] }],
-      ["cols", { cols: ["案A", "案B"] }],
-      ["cols", { cols: { a: "案A" } }],
-      ["rows", { rows: [] }],
-      ["rows", { rows: [{ name: "費用", a: "10 万円" }] }],
-      ["rows", { rows: [["費用", "10 万円", "20 万円"]] }],
-      ["rows", { rows: [["費用", ["ok", "10 万円"]]] }], // 列より少ない
-      ["rows", { rows: [["費用", ["good", "10 万円"], ["", "20 万円"]]] }],
-      ["rows", { rows: [["費用", ["ok", 10], ["", "20 万円"]]] }],
-    ];
-    for (const [key, o] of bad) expectError(check({ materials: [{ ...table, ...o }] }), "x", `table の ${key}`);
-  });
-  test("日程の中の形が違えば断る", () => {
-    const bar = ["開発", "2026-12-01", "2026-12-10"];
-    const bad: [string, Record<string, any>][] = [
-      ["from", { from: "12/1" }],
-      ["to", { to: 20261231 }],
-      ["to", { to: "2026-12-01" }], // from より後でない
-      ["plans", { plans: {} }],
-      ["plans", { plans: [[bar]] }],
-      ["plans", { plans: { a: { 開発: bar } } }],
-      ["plans", { plans: { a: [{ name: "開発" }] } }],
-      ["plans", { plans: { a: [["開発", "2026-12-01"]] } }],
-      ["plans", { plans: { a: [["開発", "2026-12-01", "12/10"]] } }],
-      ["plans", { plans: { a: [[...bar, "red"]] } }],
-      ["mark", { mark: "2026-12-25" }],
-      ["mark", { mark: ["納期", "2026-12-25"] }],
-    ];
-    for (const [key, o] of bad) expectError(check({ materials: [{ ...timeline, ...o }] }), "x", `timeline の ${key}`);
+  test("前の形の材料（materials）は、html に書き直すまで断る", () => {
+    expectError(check({ materials: [{ type: "quote", text: "引用" }] }), "x", "materials");
   });
 });
 
@@ -286,8 +257,8 @@ describe("通知の差分", () => {
     });
 
   const textChanges: [string, Record<string, any>][] = [
-    ["問い", { card: card({ fields, ask: "どれにしますか" }) }],
-    ["案", { card: card({ fields, options: [{ ...option("A"), risk: "別の危うさ" }, option("B")] }) }],
+    ["問い", { card: card({ fields, html: askHtml("どれにしますか") }) }],
+    ["案", { card: card({ fields, options: [{ ...option("A"), desc: "別の危うさ" }, option("B")] }) }],
     ["欄の名前", withField({ label: "別の名前" })],
   ];
   for (const [name, patch] of textChanges)
@@ -301,11 +272,9 @@ describe("通知の差分", () => {
   });
 
   const quiet: [string, Record<string, any>][] = [
-    ["これまで", { card: card({ fields, background: "別" }) }],
-    ["困っていること", { card: card({ fields, problem: "別" }) }],
-    ["おすすめ", { card: card({ fields, recommend: { value: "B", why: "安い" } }) }],
-    ["待つ間", { card: card({ fields, meanwhile: "別" }) }],
-    ["材料", { card: card({ fields, materials: [{ type: "quote", text: "引用" }] }) }],
+    ["説明の本文（問い以外）", { card: card({ fields, html: `${askHtml("どちらにしますか")}<p>別の本文</p>` }) }],
+    ["説明の表や画像", { card: card({ fields, html: `${askHtml("どちらにしますか")}<table><tr><td>別</td></tr></table>` }) }],
+    ["おすすめ", { card: card({ fields, recommend: "B" }) }],
     ["メモ", { memo: "メモ", memoAt: AT }],
     ["優先度", { priority: 90 }],
   ];
@@ -315,14 +284,14 @@ describe("通知の差分", () => {
   test("番でない間の問いの変化は、版だけ上げる", () => {
     const p = leaf("p", { kind: "ai" });
     const x = { ...mine, after: ["p"] };
-    const got = L.turnChanges([p, x], [p, { ...x, card: card({ fields, ask: "別の問い" }) }]);
+    const got = L.turnChanges([p, x], [p, { ...x, card: card({ fields, html: askHtml("別の問い") }) }]);
     expect(got.notify).toEqual([]);
     expect(got.nodes.find((n: any) => n.id === "x").askRev).toBe(2);
   });
   test("回答済みの問いが変わったら、番に戻るので出す", () => {
     const answers = [{ node: "x", rev: 1 }];
-    expect(change(mine, { card: card({ fields, ask: "別の問い" }) }, { answers })).toEqual({ notify: ["x"], askRev: 2 });
-    expect(change(mine, { card: card({ fields, ask: "別の問い" }) }, { answers, reword: ["x"] })).toEqual({ notify: [], askRev: 1 });
+    expect(change(mine, { card: card({ fields, html: askHtml("別の問い") }) }, { answers })).toEqual({ notify: ["x"], askRev: 2 });
+    expect(change(mine, { card: card({ fields, html: askHtml("別の問い") }) }, { answers, reword: ["x"] })).toEqual({ notify: [], askRev: 1 });
   });
 });
 

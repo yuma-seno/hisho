@@ -228,7 +228,7 @@ const REPORT_NEEDS = { done: [], blocked: ["waitingFor"], decision: ["cardPath"]
 function reportTool(ctx: ToolContext): ToolDef {
   return def(
     "report",
-    "秘書に報告する（秘書宛ては send ではなくこれ）。kind：done＝終わった／blocked＝止まった（waitingFor：何を待つか）／decision＝ユーザーの判断が要る（cardPath：問いのカードの JSON）／answer＝調べた答え（body）。evidence は確かめられる証拠を 1 件以上。assumptions は自分で仮定して進めたこと（なければ []）。done を送っても、ノードは自動では済にならない。",
+    "秘書に報告する（秘書宛ては send ではなくこれ）。kind：done＝終わった／blocked＝止まった（waitingFor：何を待つか）／decision＝ユーザーの判断が要る（cardPath：問いのカードの JSON。形は { html, options: [{value,label,desc}], recommend: \"案の value\", fields }。説明・理由・案の良い点と危うさは html に書く）／answer＝調べた答え（body）。evidence は確かめられる証拠を 1 件以上。assumptions は自分で仮定して進めたこと（なければ []）。done を送っても、ノードは自動では済にならない。",
     {
       kind: z.enum(Object.keys(REPORT_KINDS) as (keyof typeof REPORT_KINDS)[]),
       evidence: z.array(z.object({ type: z.enum(["link", "file", "output"]), value: z.string().min(1) })).min(1),
@@ -249,7 +249,7 @@ function reportTool(ctx: ToolContext): ToolDef {
         const probe = { id: "card", title: "card", after: [], kind: "decide", priority: 0, quote: "card", card };
         const bad = checkNodes([probe]).errors;
         if (bad.length) throw new Error(bad.join("\n"));
-        await readMedia(card, ctx.workspace); // 材料のファイルもここで断る。写すのは node_edit（ここでは何も書かない）
+        await readMedia(card, ctx.workspace); // html の危ないものと画像・動画のファイルもここで断る。写すのは node_edit（ここでは何も書かない）
       }
       const section = (title: string, text: string | undefined) => (text?.trim() ? [`## ${title}\n${text.trim()}`] : []);
       const lines = [
@@ -408,7 +408,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
             memo: z.string().optional().describe("進み具合・待ち先・次にやること"),
             quote: quote.optional(),
             link: link.optional(),
-            cardPath: z.string().optional().describe("カードの JSON（ワークスペースからの相対）。呼んだ時点の中身を写しにする。空文字で消す"),
+            cardPath: z.string().optional().describe('カードの JSON（ワークスペースからの相対）。形は { html, options: [{value,label,desc}], recommend: "案の value", fields }。html は自由な HTML（script・on*・外の読み込み・iframe・form などは使えない）。呼んだ時点の中身を写しにする。空文字で消す'),
             reword: z.boolean().optional(),
           }),
         ),
@@ -416,7 +416,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
         detail: z.string().describe("変更の理由の詳細（リンク・経緯・元の文の要点など）"),
       },
       async (a) => {
-        // 材料の読み込みは、unseen より前に済ませる（読んでいない書き込みの確かめと保存の間に、待ちを入れない）
+        // 画像と動画の読み込みは、unseen より前に済ませる（読んでいない書き込みの確かめと保存の間に、待ちを入れない）
         const copies: MediaCopy[] = [];
         const ops = [];
         for (const { cardPath, ...o } of a.ops) {

@@ -11,17 +11,14 @@ import { toolsFor } from "../lib/core/tools.ts";
 export const AT = "2026-11-01T00:00:00.000Z";
 export const WHY = { summary: "要約", detail: "詳細" };
 export const QUOTE = { quote: "経費の件を進めて", link: "https://example.com/mail/1" };
+// 問いのカード（今の形）。問いは class="desc-action" の要素、説明は html の中に書く
 export const CARD = {
-  background: "先週から申請が止まっている",
-  problem: "締め日を決めないと通知が出せない",
-  ask: "締め日を何日にするか",
+  html: `<p class="desc-action">締め日を何日にするか</p><p>先週から申請が止まっている。締め日を決めないと通知が出せない。</p><p>25日なら今月から、末日なら来月から適用になる。</p>`,
   options: [
-    { value: "a", label: "25日", outcome: "今月から適用", good: "早い", risk: "周知が短い" },
-    { value: "b", label: "末日", outcome: "来月から適用", good: "周知できる", risk: "遅い" },
+    { value: "a", label: "25日", desc: "今月から適用" },
+    { value: "b", label: "末日", desc: "来月から適用" },
   ],
-  recommend: { value: "a", why: "今月に間に合う" },
-  meanwhile: "通知文の下書きを作る",
-  unknown: [],
+  recommend: "a",
 };
 
 // ノード 1 件（保存の形）

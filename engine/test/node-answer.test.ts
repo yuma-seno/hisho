@@ -84,7 +84,7 @@ describe("回答の受付", () => {
 
   test("古い版への回答は、問いが変わったと断る", () => {
     const id = add();
-    desk.edit("secretary", { ops: [{ op: "set", id, card: { ...CARD, ask: "締め日をいつにするか" } }] as never, ...WHY });
+    desk.edit("secretary", { ops: [{ op: "set", id, card: { ...CARD, html: CARD.html.replace("締め日を何日にするか", "締め日をいつにするか") } }] as never, ...WHY });
     expect(send(id, { choice: "a" }, { rev: 1 }).error).toContain("問いが変わ");
     expect(answersOf(id)).toEqual([]);
     expect(send(id, { choice: "a" }, { rev: 2 }).error).toBeUndefined();

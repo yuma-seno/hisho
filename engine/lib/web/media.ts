@@ -1,4 +1,4 @@
-// /api/media/<名前>：判断カードの材料の写し（core/card-media.ts）を配る。動画を途中から再生できるように、Range に答える
+// /api/media/<名前>：判断カードの画像と動画の写し（core/card-media.ts）を配る。動画を途中から再生できるように、Range に答える
 import { MEDIA_TYPES, mediaPath } from "../core/card-media.ts";
 
 export async function mediaResponse(req: Request, workspace: string, name: string, base: Record<string, string>): Promise<Response> {

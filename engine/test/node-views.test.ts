@@ -25,7 +25,7 @@ describe("画面に渡すデータ", () => {
   });
   test("カードは詳細を開いたときに渡す", () => {
     const d = setup({ nodes: nodes() });
-    expect((d.desk.todoDetailMsg("n1") as any).node.card.ask).toBe(CARD.ask);
+    expect((d.desk.todoDetailMsg("n1") as any).node.card).toEqual(CARD);
   });
   test("画面の優先度の札は、ノードに効き、秘書に知らせる", () => {
     const d = setup({ nodes: nodes() });
