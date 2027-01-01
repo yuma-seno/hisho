@@ -45822,6 +45822,64 @@
       ]
     },
     {
+      "path": "sessions/issue-595/atomaton.json",
+      "agent": "atomaton",
+      "messages": 33,
+      "calls": 15,
+      "failed": 0,
+      "refused": 0,
+      "skills": [
+        "japanese"
+      ],
+      "reported": true,
+      "tools": {
+        "load_skill": 1,
+        "get_issue": 1,
+        "get_issue_comments": 1,
+        "get_issue_family": 1,
+        "delegate_large": 2,
+        "search_issues": 1,
+        "read": 4,
+        "grep": 1,
+        "create_sub_issue": 2,
+        "launch_sub_agent": 1
+      },
+      "acts": {},
+      "runs": [
+        {
+          "started": "2027-01-01T12:21:06Z",
+          "ended": "2027-01-01T12:25:23Z",
+          "seconds": 257,
+          "ended_because": "completed",
+          "messages": 33,
+          "compactions": 0,
+          "iterations": 9,
+          "server_calls": {
+            "atomaton": {
+              "launch_sub_agent": 1
+            },
+            "delegate": {
+              "delegate_large": 2
+            },
+            "files": {
+              "grep": 1,
+              "read": 4
+            },
+            "github": {
+              "create_sub_issue": 2,
+              "get_issue": 1,
+              "get_issue_comments": 1,
+              "get_issue_family": 1
+            },
+            "search": {
+              "search_issues": 1
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
       "path": "sessions/issue-61/atomaton.json",
       "agent": "atomaton",
       "messages": 38,
@@ -60147,6 +60205,54 @@
               "get_job_log": 1,
               "get_pr_reviews": 1,
               "get_workflow_run": 1
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
+      "path": "sessions/pr-594/engineer.json",
+      "agent": "engineer",
+      "messages": 33,
+      "calls": 14,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {
+        "bash": 8,
+        "get_issue_comments": 1,
+        "grep": 1,
+        "read": 2,
+        "commit_and_push": 1,
+        "hand_off_after_ci": 1
+      },
+      "acts": {
+        "other": 7,
+        "open": 1
+      },
+      "runs": [
+        {
+          "started": "2027-01-01T12:24:07Z",
+          "ended": "2027-01-01T12:25:14Z",
+          "seconds": 67,
+          "ended_because": "completed",
+          "messages": 33,
+          "compactions": 0,
+          "iterations": 12,
+          "server_calls": {
+            "files": {
+              "grep": 1,
+              "read": 2
+            },
+            "github": {
+              "commit_and_push": 1,
+              "get_issue_comments": 1,
+              "hand_off_after_ci": 1
+            },
+            "shell": {
+              "bash": 8
             }
           },
           "loop_recoveries": 0
