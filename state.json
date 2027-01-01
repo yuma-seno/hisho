@@ -5370,7 +5370,10 @@
       "parentReadAt": "2027-01-01T15:05:07.564Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T15:05:43Z"
+      },
       "number": 611,
       "title": "秘書のプロンプト：チャットの質問・指摘で裏の確認に入るときは先に「確認します。」と返す（#603 のカード回答とは分ける）",
       "labels": [
