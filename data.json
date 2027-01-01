@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T19:43:04.817Z",
+  "generatedAt": "2027-01-01T19:43:38.475Z",
   "fullReadAt": "2027-01-01T19:03:29.057Z",
-  "runNumber": "1340",
+  "runNumber": "119",
   "truncated": [],
   "issues": [
     {
@@ -34,6 +34,35 @@
         "total": 0
       },
       "updatedAt": "2027-01-01T19:29:31Z",
+      "prs": []
+    },
+    {
+      "number": 622,
+      "title": "秘書のプロンプト：外へ送るものは、ユーザーが承認したら秘書が送る（道具も秘書が用意し、人には認証だけ頼む）",
+      "url": "https://github.com/yuma-seno/hisho/issues/622",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T19:43:35Z",
       "prs": []
     },
     {
@@ -178,28 +207,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 622,
-      "title": "秘書のプロンプト：外へ送るものは、ユーザーが承認したら秘書が送る（道具も秘書が用意し、人には認証だけ頼む）",
-      "url": "https://github.com/yuma-seno/hisho/issues/622",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T19:41:18Z",
-      "prs": []
     },
     {
       "number": 563,
