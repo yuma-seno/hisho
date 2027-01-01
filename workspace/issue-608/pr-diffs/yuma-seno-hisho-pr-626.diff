@@ -1,3 +1,16 @@
+diff --git a/base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md b/base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md
+index b64e19134..38f25a1d7 100644
+--- a/base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md
++++ b/base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md
+@@ -26,7 +26,7 @@ description: 導入直後（shared/memory/user.md がまだない、または聞
+ 
+ - 新着は、連絡のとり先を全部秘書が見られる形にする。読む先と届け方は、聞き取りで決める（下の「聞くこと」の 2・4）。使っていない読む先のノードは立てない。
+ - 基本の届け方は、チャットの保存庫（受信機）の部品。読む先ごとに、合う部品があるか・作るかを聞き取りで決める（下の「聞くこと」の 4。作り方は受信の部品のスキル）。使い始めたら、新着はサーバーが届ける形になる（秘書の定義の「情報源」。届け先は先頭の設定 `archive: notify` を持つ秘書とメモ係）。
+-- 会話の中で読めるつなぎ（設定でつなぐ。使える MCP の道具が増える）で読める読む先は、そのつなぎを部品と併せて使うものとして提案する（届け方の代わりにはしない：届けは部品、読むは会話の中）。つなぐなら、秘書の側が設定し（`ai` のノード）、認証が要るところだけを、手順と公式の案内のリンク（https）をカードの材料に写した `hand` のノードにする。つなぐのに許しが要るなら、問い合わせ文を作り、秘書の定義の「外へ送るもの」で送る（送れないときは、共通の `AGENTS.md` の「承認と外向きの操作」）。つながったかは、`hisho restart` したあとの起動の知らせで、道具を探して読み込む道具にその読む先の道具が出るかで確かめ、ノードを `done` にする（見張りの裏の処理からは呼べないので、見張りでは閉じない）。ユーザーに「つないだら知らせて」と頼まない。
++- 会話の中で読めるつなぎ（設定でつなぐ。使える MCP の道具が増える）で読める読む先は、そのつなぎを部品と併せて使うものとして提案する（届け方の代わりにはしない：届けは部品、読むは会話の中）。つなぐなら、秘書の側が設定し（`ai` のノード）、認証が要るところだけを、手順と公式の案内のリンク（https）をカードの `html` に写した `hand` のノードにする。つなぐのに許しが要るなら、問い合わせ文を作り、秘書の定義の「外へ送るもの」で送る（送れないときは、共通の `AGENTS.md` の「承認と外向きの操作」）。つながったかは、`hisho restart` したあとの起動の知らせで、道具を探して読み込む道具にその読む先の道具が出るかで確かめ、ノードを `done` にする（見張りの裏の処理からは呼べないので、見張りでは閉じない）。ユーザーに「つないだら知らせて」と頼まない。
+ - 保存庫に入れていない読む先は、見直しで読む：見直しの時間のたびに、前回からの分を、その読む先で読める道具で読む（秘書の定義の「情報源」）。導入直後から、聞き取りを待たずにこの形で始める。探し方の覚え書き（道具の名前と、実際に 1 件開いて確かめた ID の形）は、秘書の `agents/secretary/work/` に控える。
+ 
+ ## 聞き方
 diff --git a/base/claude-code/plugins/hisho/skills/deck-making/SKILL.md b/base/claude-code/plugins/hisho/skills/deck-making/SKILL.md
 index d9a8ea841..331b7987c 100644
 --- a/base/claude-code/plugins/hisho/skills/deck-making/SKILL.md
@@ -50,9 +63,18 @@ index cc9b48dd6..ce97b32e3 100644
  - 人に送る文に、項目番号・ID を並べない。相手が番号で話していても、中身の言葉で言う。
  - Issue：目的・やること・終わりの条件を数行で。経緯や調べた過程は書かない（要るならリンク 1 つ）。
 diff --git a/base/common/secretary.md b/base/common/secretary.md
-index 8552d5631..b22732a1f 100644
+index 2777cf53b..4238af41b 100644
 --- a/base/common/secretary.md
 +++ b/base/common/secretary.md
+@@ -15,7 +15,7 @@
+ - ユーザーの書き込みは、本文のあとに `ID:m12` の行が付いた 1 通で届く（ユーザー本人の言葉）。引用したときは `Quote: m111`、付け先があるときは `To-dos:` にノードの ID、本文に出てくる前の版の t・s の番号は `t12: 題名（印：実施中・期限 11/26）` の形で 1 行ずつ、カードの回答では、ノードを AI 作業中に変えたことと、返事が要らないことの 2 行が付く（どれもサーバーが添えた行）。返事は `chat_post` で書く（下の「チャット」）。カードの回答は、本文が「回答：題名」で始まる 1 通で届く。これにはチャットの返事をしない（下の「回答と聞き直し」）。
+ - **ユーザーの書き込みは、処理の途中に割り込む。** 忙しいときに書き込みが届くと、サーバーが区切りで今のターンを止め、書き込みを次のプロンプトとして渡す（ファイルの書き換えや hisho の道具は、終わるまで止めない）。止められたときは、プロンプトの頭に「前の作業はここで止めた」の一文が付く。まず書き込みに答える（`chat_post`。カードの回答なら、返事をせずに反映する）。答えたあとで、会話に残っている途中までの作業を見て、要るなら続ける（やり直さず、済んだ分は繰り返さない）。
+ - メッセージを指すときは「m27」と書く（画面で押すと開くリンクになる）。「#27」は GitHub などの番号と紛れるので使わない。過去のチケットは「k27」（`ticket_read` で読むだけ。画面のリンクにはならない）。
+-- **通知が届くのは 2 つ。** チャットのメッセージは書くたびに届く。ノードは、ユーザーの番になったときと、番の間に回答欄・問いや案の文・期限が変わったときに「あなたの番」として届く（本文は葉の題名。`node_edit` 1 回ぶんが 1 通。問いの文の言い直しだけなら `reword: true` で聞き直しにしない）。これまで・困っていること・おすすめ・材料・メモ・優先度の変更では届かない。**ノードの通知で伝わることを、`chat_post` で重ねない。** どちらも細かく刻まず、まとまってから書く。**メッセージの書き出し（通知に出る）には顧客名を書かない。** 葉の題名も通知に出るので、顧客名は一番上のノードにだけ書く。
++- **通知が届くのは 2 つ。** チャットのメッセージは書くたびに届く。ノードは、ユーザーの番になったときと、番の間に回答欄・問いや案の文・期限が変わったときに「あなたの番」として届く（本文は葉の題名。`node_edit` 1 回ぶんが 1 通。問いの文の言い直しだけなら `reword: true` で聞き直しにしない）。問いの文のほかの説明・おすすめ・メモ・優先度の変更では届かない。**ノードの通知で伝わることを、`chat_post` で重ねない。** どちらも細かく刻まず、まとまってから書く。**メッセージの書き出し（通知に出る）には顧客名を書かない。** 葉の題名も通知に出るので、顧客名は一番上のノードにだけ書く。
+ - 業務外の間は、チャットの通知が止まり、ノードの通知は `urgent` のものだけになる（書き込みはふだんどおりしてよい。朝まで待てないものだけ `urgent: true`）。ユーザーに「今日は終わり」「寝る」「始める」などと言われたら、`work_set` で切り替える（1 通知らせる）。ユーザーは画面の札でも切り替える。今の状態と、ユーザーが最後に画面を見た時刻は、リマインドの知らせの最後の行に出る。
+ - サーバーからの知らせは、知らせるだけ（返事は要らない）。必要なら動く：
+   - 「ユーザーが〇〇に直接送った」：ユーザーがほかのエージェントに直接頼んだこと。確かめや引き継ぎが漏れていそうなら、自分から拾う（ノードに足す・そのエージェントに確かめる・結果を追いかける）。
 @@ -28,9 +28,9 @@
  | 見せたいもの | 作り方 | 載せ方 |
  |---|---|---|
@@ -65,7 +87,16 @@ index 8552d5631..b22732a1f 100644
  | 資料そのものの案 | 資料のエージェントが作る（deck-making） | 秘書は作らない |
  
  - チャットでは生の `<img>` が文字のまま出る。チャットの画像は必ず `![説明](パス)` で書く。
-@@ -82,68 +82,46 @@
+@@ -62,7 +62,7 @@
+ メール・チャットの返信や問い合わせなどは、ユーザーが承認したら秘書の側が送る（承認と道具の決まりは、共通の `AGENTS.md` の「承認と外向きの操作」）。
+ 
+ 1. 下書きを担当のエージェントかサブエージェントに作らせ、`agents/secretary/work/drafts/` に置く。
+-2. 「〇〇への返信を送るか」の `decide` のノードを立て、問いのカードで送るか・直すかを聞く。材料の `quote` の `text` に文面の全文、`from` に「送り先：…」（宛先・CC・投稿先・件名・添付のうち、あるもの）を書く。案は「この文面で送る」「送らない」で、直しは自由入力で受ける。文面か送り先を変えたら、未回答でも、全文を載せたカードの渡し直し（`set` の `cardPath`）と `reask` を同じ `node_edit` で行う（`quote` だけの変更は、聞き直しにならない）。
++2. 「〇〇への返信を送るか」の `decide` のノードを立て、問いのカードで送るか・直すかを聞く。カードの `html` の `<blockquote>` に文面の全文を書き（改行は `<br>`）、その近くに「送り先：…」（宛先・CC・投稿先・件名・添付のうち、あるもの）を書く。案は「この文面で送る」「送らない」で、直しは自由入力で受ける。文面か送り先を変えたら、未回答でも、全文を載せたカードの渡し直し（`set` の `cardPath`）と `reask` を同じ `node_edit` で行う（`html` の文面を変えただけでは、聞き直しにならない）。
+ 3. 承認されたら、担当のエージェントかサブエージェントに、承認された文面と送り先をそのまま渡し、「ユーザーが承認した」と添えて送らせる。
+ 4. 送れたことを道具で確かめて、ノードを閉じる。
+ 
+@@ -92,68 +92,46 @@
  
  `decide` のノードは、カードがそろうまでユーザーの番にならない。カードは JSON ファイルに書き、`node_edit` の `cardPath` に渡す（呼んだ時点の写しを持つ。直したら渡し直す）。選べる案がない問いは `teach` にする。回答欄は人の葉だけ。
  
@@ -156,21 +187,29 @@ index 8552d5631..b22732a1f 100644
  ```html
  <ol class="desc-time">
 diff --git a/docs/dev/design.md b/docs/dev/design.md
-index 09e26f1a6..c972ec393 100644
+index 6e7be46ef..9689f1620 100644
 --- a/docs/dev/design.md
 +++ b/docs/dev/design.md
-@@ -196,8 +196,8 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
+@@ -193,15 +193,15 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
+ 
+ ### 外への送信
+ 
+-送信はエンジンの機能ではなく、文面の決まりで動く。承認と道具の決まりは `base/common/AGENTS.md` の「承認と外向きの操作」、秘書の手順は `base/common/secretary.md` の「外へ送るもの」にある。承認は `decide` のカードで取り（材料の `quote` に文面の全文と送り先を載せる。画面は改行を残して描く）、送るのは秘書の側で、道具が無ければ作ってつなぐ。保存庫（受信機）は読むだけで、送信には使わない。
++送信はエンジンの機能ではなく、文面の決まりで動く。承認と道具の決まりは `base/common/AGENTS.md` の「承認と外向きの操作」、秘書の手順は `base/common/secretary.md` の「外へ送るもの」にある。承認は `decide` のカードで取り（`html` の `<blockquote>` に文面の全文を載せ、送り先を添える。改行は `<br>`）、送るのは秘書の側で、道具が無ければ作ってつなぐ。保存庫（受信機）は読むだけで、送信には使わない。
+ 
+ ### 仕事の図（`todo.json`、`version: 4`）
+ 
  - ノードは 1 種類。`in`（親）と `after`（何の後か。親にも書ける）で木と順番を持つ。いちばん上が PJ に当たり、PJ のないものは「未整理」にまとまる。子を持つものが親（箱）。
- - 葉の `kind`：`decide`（決める）・`check`（確かめる）・`hand`（手を動かす）・`teach`（教える）はユーザーの番、`ai` は AI の作業、`wait` は外の人の返事待ち。葉には `priority`（0〜100 の整数）が必須。ユーザーの葉は、自分か祖先に `quote`（元の言葉）か `link`（元の場所）が要る。
+ - 葉の `kind`：`decide`（決める）・`check`（確かめる）・`hand`（手を動かす）・`teach`（教える）はユーザーの番、`ai` は AI の作業、`wait` は返事待ちと、外の人や別の仕組みが進めている作業（`who` に相手・担当の名前が必須。`due` は次に様子を確かめる日）。葉には `priority`（0〜100 の整数）が必須。兄弟の順は `todo.json` のノードの配列の順で、一覧と図はこの順に並ぶ（図の同じ列の上下は、ELK の `semiInteractive` に順を渡して保つ。`public/js/views/flow-layout.js`）。担当（`who`）は図の箱に札で出し、親の箱には済んでいない葉の担当を並べる。ユーザーの葉は、自分か祖先に `quote`（元の言葉）か `link`（元の場所）が要る。
  - 状態は保存せず、ノードと回答から毎回計算する（`public/js/flow-logic.js` の `model`。検査の `checkNodes` も同じ）。
 -- `decide` の葉は、問いのカード（`card`）がそろうまでユーザーの番にならない。カードの欄は、これまで・困っていること・決めてほしいこと・案（`options`）・おすすめ（`recommend`）・待つ間に続けること・分かっていないこと・材料（`materials`）・回答欄（`fields`）（`node-types.ts`）。
 -- 材料は 7 種：`table`・`timeline`・`images`・`video`・`quote`・`link`・`html`。HTML の説明（`{ type: "html", html }`）は、材料の 1 つとして持つ。
 +- `decide` の葉は、問いのカード（`card`）がそろうまでユーザーの番にならない。カードは `{ html, options: [{value,label,desc}], recommend, fields }`（`node-types.ts`）。`html` は説明（自由な HTML。問いの要素 `desc-action` を 1 つ持つ）、`recommend` はおすすめの案の `value`。`decide` は `html`・`options`・`recommend` が必須。
 +- 前の形のカード（固定の欄と `materials`）は、机を読むときに中身を失わず `html` に移す（`lib/core/card-upgrade.ts`）。前の形の入力は、今の形を案内して断る。
- - 変更は `node_edit`（道具）と画面の操作だけ。操作 `add`（`ref` で同じ呼び出しの中の仮の名前を付けられる）・`set`（渡した欄だけ変える。空文字で消す）・`done`・`drop`・`reopen`・`reask`（もう一度聞く）を順に全部当ててから、1 回だけ検査する。通るか、何も保存しないか（`node-edit.ts` の `editNodes`）。
+ - 変更は `node_edit`（道具）と画面の操作だけ。操作 `add`（`ref` で同じ呼び出しの中の仮の名前を付けられる）・`set`（渡した欄だけ変える。空文字で消す）・`done`・`drop`・`reopen`・`reask`（もう一度聞く）・`move`（並び替えと親の移動。`in` は移す先の親、`before` はその直前に置く兄弟）を順に全部当ててから、1 回だけ検査する。`set`・`done`・`drop`・`move` は `ids` でまとめて指せる。通るか、何も保存しないか（`node-edit.ts` の `editNodes`）。
  - ID は新しいものが `n1`…。前の版から移したものは `t12`・`s3` のまま。変化の記録は `changes.jsonl`（追記のみ。`audience`：`human`＝ユーザー向け、`agent`＝秘書の作業）。
  
-@@ -269,7 +269,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+@@ -273,7 +273,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
  | `#/settings` | 設定（`views/settings.js`） | 画面の明るさ・Enter で送るか・帯をまとめて開け閉めするキー。端末ごとの項目は `localStorage`（`ws.*`）にだけ置き、サーバーには送らない |
  | `#/todo/<ID>`・`#/tasks/<ID>` | 前の版の行き先 | 通知やブックマークに残るもので、`route.js` が同じノードに読み替える |
  
@@ -179,7 +218,16 @@ index 09e26f1a6..c972ec393 100644
  - **回答**：あなたの番の葉に回答欄を出す。`decide` は問いのカードがそろってから。`check`・`hand`・`teach` は、カードがなくても種類ごとの欄を出す（`public/js/flow-form.js`）。送ると `answer.ts` の `readAnswer` が、どのノードの・どの版（`rev`）の問いへの回答かを確かめる。回答があると、その葉の状態は「回答済み」（`answered`）になり、画面では AI作業中になる。秘書に届く通知にも、人待ちから AI 作業中に変えたことを書く（`chat-notice.ts`）。
  - **計算**：状態（今どの番か・進み具合）は、`flow-logic.js` の `model` が `snapshot` の `nodes` と `answers` から毎回出す。サーバーは状態を保存しない。
  - **通知**：鳴らすのは、秘書がチャットに書いたときと、ノードが新しくユーザーの番になったとき・番の間に回答欄、問いや案の文、期限が変わったとき（「あなたの番」。机の保存 1 回で 1 通）。どちらも業務外は `urgent` のものだけ。
-@@ -296,12 +296,14 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+@@ -292,7 +292,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+ - **ID**：仕事のノードは `n12`（前の版から移ったものは `t12`・`s3` のまま）、メッセージは `m12`、リマインドは `r3`。本文の中の `t12`・`m12`・`s3`・`k27` は押すと開く（`ref-scan.js`・`refs.js`）。`#s3` のような `#` 付きは拾わない（GitHub の番号と紛れるため）。
+ - **日付**：期限は曜日を付けて出す（11/12（木）。今年でなければ年も。`util.js`）。
+ - 待ち受けは 127.0.0.1 だけ。受けるのは、Host が `127.0.0.1`・`localhost`（この PC）か、`data\config.json` の `allowHosts`（許可するホスト名）に書いたもので、Origin が Host と同じもの。合言葉は使わない。
+-- 文中のファイルのパス・リンク（`public/js/md.js`。本文のどこがパスかと、押した先の決め方は `public/js/md-link-logic.js` の `FILE_RE`・`shownInDialog`）：画像（png・jpg・webp・gif）と文字のファイル（md・txt・csv・json・ts・py など）は画面のファイル表示で開き、それ以外（Office・PDF・zip などと、知らない拡張子）は既定のアプリで開く（`lib/web/openfile.ts`。開けなかったときだけ toast で知らせる）。地の文に書かれた画像のパスは、その場に小さな絵として出す（押すと画面のファイル表示で大きく開く。`![…](パス)` は元から絵で、こちらは全幅のまま）。本文はチャットも 仕事の詳細（本文・メモ・関連メッセージ）も `mdDiv` を通り、説明が HTML のときは `mdHtml`（同じ `localImages` と `linkAnchors`）を通るので、どちらも同じ規則で出る
++- 文中のファイルのパス・リンク（`public/js/md.js`。本文のどこがパスかと、押した先の決め方は `public/js/md-link-logic.js` の `FILE_RE`・`shownInDialog`）：画像（png・jpg・webp・gif）と文字のファイル（md・txt・csv・json・ts・py など）は画面のファイル表示で開き、それ以外（Office・PDF・zip などと、知らない拡張子）は既定のアプリで開く（`lib/web/openfile.ts`。開けなかったときだけ toast で知らせる）。地の文に書かれた画像のパスは、その場に小さな絵として出す（押すと画面のファイル表示で大きく開く。`![…](パス)` は元から絵で、こちらは全幅のまま）。本文はチャットも 仕事の詳細（本文・メモ・関連メッセージ）も `mdDiv` を通り、カードの説明（HTML）は `views/card-desc.js` が描き、ファイルのパスとリンクの行き先は同じ `localPath`（`js/path.js`）と `openLink` で決める
+ - 画面でファイルを開く（`GET /api/file?p=<パス>`。実装は `lib/core/fileview.ts` と `lib/web/http.ts`、画面側は `public/js/path.js`・`md.js`）：開けるのは、この PC のどこのファイルでもよい（ワークスペースの外も。画面は、この PC の中（localhost）で使う前提）。文字のファイルは 2MB まで・NUL を含まないもの、画像は 10MB まで。相対パスはワークスペースから解き、`..` で外へ出てもよい。返す `rel` は、中なら相対、外なら実体のパスを `/` 区切りにした `C:/…`（画面は題名と、md の中の相対リンクの起点に使う。起点が `C:/…` のときは、ドライブの根を越える `..` を捨てる）。しまったエージェントへの読み替え（`moved`）は、ワークスペースの中のパスにだけ効く。
+   - `.html`・`.htm` は、ダイアログの中で HTML として描く（コードとしては出さない）。サニタイズはせず、`GET /api/view/<パス>`（`lib/web/http.ts`。種類と範囲の判定は `lib/core/fileview.ts` の `viewAsset`）から元の形のまま配る。パスの形にするのは、HTML 内の相対パス（画像・CSS）を隣のファイルとして解決させるため。この受け口が返すのは `.html`・`.htm`・`.css`・画像・フォント（woff・woff2・ttf・otf）だけで、ほかと範囲外・秘密のパスは 404。画面（`md.js` の `htmlFrame`）は `sandbox="allow-same-origin"` の iframe（`allow-scripts` なし）で描く。HTML と CSS の応答にはこの受け口だけの CSP（`sandbox allow-same-origin; default-src 'none'; …; frame-ancestors 'self'`。`script-src` なし）を付ける。共通の `SECURITY_HEADERS` は `frame-ancestors 'none'` で iframe に入れられないので使わず、`nosniff`・`no-referrer`・`no-store` だけ引き継ぐ。`fromOwnPage` は緩めない。iframe の中のリンクは、読み込み後に `rewriteFrameLinks` で書き換える：http・https は別タブ（`target=_blank`・`rel="noopener noreferrer"`）、ファイルは `openLink`、ほかは中で移らせない。試験は `engine/test/file-view-frame.test.ts`。
+   - 断る（実装した順）：fs に触る前に、NUL を含むパス・UNC・デバイスのパス（`\\h\s`・`//h/s`・`/\h\s`・`\\?\…`・`\\.\…`。ほかの PC へ SMB で取りにいき、資格情報が流れるのを防ぐ。返事は「ネットワーク上のファイルは画面では開けない」。デバイスのパスは今までの断り）・ドライブからの相対（`C:foo`）・ADS（ドライブの `:` より後ろに `:` があるもの。`x.pem::$DATA`）・Windows 以外の `/proc`・`/sys`・`/dev`（段の根にあるもの。環境変数や鍵が読め、読むと止まる）を断る。次に、秘密の置き場所の判定を、解いただけのパス（`moved` の後）にかける（fs の前）。次に、`realpath`（ネイティブ）で実体を求め、失敗したら読まない。実体が UNC（割り当てたネットワークドライブ）・`/proc` などなら断る。最後に、秘密の判定を実体のパスにかける（ジャンクション・シンボリックリンク越しの読み取りを防ぐ）。中か外かは `relative` で決める（前方一致にしない。`claude-workspace-archive` は `claude-workspace` の外）。外のパスの `rel` は実体のパス。stat・読み込みは非同期（遅いドライブでサーバー全体が止まらないように）。画像は、実体がワークスペースの外なら（外を指すジャンクションを含む）`Cache-Control: no-store`、中なら `private, no-cache`（`imageHeaders`）。
+@@ -300,12 +300,14 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
    - 防がないもの：一覧は置き場所の断りで、写し・改名・ハードリンクは防がない（秘密を別の名前の場所へ写されたら読める）。realpath から読むまでの間に差し替えられる競合も防がない。ローカルのリンクが UNC を指すと、realpath がそこへつなぎにいく（リンクを作るには権限が要る）。Windows 以外の秘密の置き場所（Mac のキーチェーンなど）は、一覧に入れていない。
    - 注意（ループバック）：`Host`・`Origin` で絞れるのはブラウザだけで、同じ PC のほかのユーザーや、ほかの処理は、ループバック（127.0.0.1）越しに、この画面を通じて PC のファイルが読める（Origin のない GET は通る）。この画面は、この PC の中だけで使う前提で、外に公開するのは、PC のファイルが読めるため、セキュリティのリスクが非常に大きい。
  
@@ -198,7 +246,7 @@ index 09e26f1a6..c972ec393 100644
  
  | class | 用途 | 形（HTML） |
  |---|---|---|
-@@ -317,6 +319,8 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+@@ -321,15 +323,17 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
  | `desc-tag`（色の class と組にする） | 状態の札。ヘッダーに出ないことだけ、1〜2 個 | `<span class="desc-tag desc-ok">済み</span>` |
  | `desc-link` | リンクのボタン。外（http と https）はブラウザの別のタブ。この PC の画像と文字のファイル（`.html`・`.csv` など）はダイアログで開く（`.html` は HTML として描き、`.csv` などは中身の文字。そのあと「アプリで開く」で OS のアプリ）。それ以外のファイルは OS のアプリで開く | `<a class="desc-link" href="https://…">ラベル</a>` |
  | `desc-fig`・`desc-fill`・`desc-strong` | 図（`<svg>`）。線は文字の色、塗る図形は `desc-fill`、太い線は `desc-strong` | `<svg class="desc-fig" viewBox="…"><path d="…" /></svg>` |
@@ -206,8 +254,10 @@ index 09e26f1a6..c972ec393 100644
 +| `desc-gantt`（カードだけ） | 日程。`data-from`・`data-to`・`data-mark`、行に `data-start`・`data-end` | `<div class="desc-gantt"><div data-start="2026-11-28" data-end="2026-12-03">先方の確認</div></div>` |
  
  - **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`blockquote`（引用。コードブロックと同じく、右上に「コピー」のボタンが付く）・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker`）・`img`・`a`。属性は `class` と、svg の幾何（`d`・`points`・`x`・`y`・`width`・`height`・`viewBox`・`transform`・`marker-*`・`ref*` など）・線の太さ・破線・文字の寄せ（`text-anchor`）と、svg の中だけで通す marker の `id`、それに `img` の `src`・`alt` と `a` の `href`。`src` に書けるのはこの PC のファイルのパスだけで（ワークスペースからの相対 `agents/secretary/図.png` とドライブからの絶対 `C:/…`）、外を指すもの（`https:`・`//ホスト`・`\\ホスト`）は落とす。`href` は、それに加えて http と https の URL を通す（外への出口はこの 2 つだけ。`javascript:`・`data:`・`//ホスト`・`\\ホスト` は落とす）。判定は実体参照を解いた後の値で行い（`&#58;` は `:`、`&colon;` も同じ）、書き出すときに `&` を `&amp;` に直すので、判定した文字とブラウザが読む文字が一致する（`&colon;` で書いた `javascript:` も、解いた後のスキームで落ちる。URL のクエリの `&` は通る）。`src` は今までどおり `&` を含む値を丸ごと断る（名前に `&` を含むファイルは説明の画像に置けない）。`script`・`style`・`on` で始まる属性・`fill`・`stroke` は落とし、`script` と `style` は中身ごと落とす。知らないタグはタグだけ落として文字は残す。
- - **説明の中の画像とリンク**：`img` の `src` は、画面（`js/md.js` の `mdHtml`）が Markdown の画像と同じ書き換え（`localImages`）で `/api/file?p=…` にする。`a` の `href` は、文中のリンクと同じ扱い（`linkAnchors`）を受ける：http と https の URL は別のタブ（`target="_blank"`・`rel="noopener noreferrer"`）で開き、この PC のファイルのパスは `href` を外して `.file-link` にして、押すと文中のパスと同じく開く（画像と文字のファイルは画面、Office・PDF などはアプリ）。配信の口は増やさず、`/api/file` の断り（秘密の置き場所など）がそのまま効く。
-@@ -325,7 +329,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+-- **説明の中の画像とリンク**：`img` の `src` は、画面（`js/md.js` の `mdHtml`）が Markdown の画像と同じ書き換え（`localImages`）で `/api/file?p=…` にする。`a` の `href` は、文中のリンクと同じ扱い（`linkAnchors`）を受ける：http と https の URL は別のタブ（`target="_blank"`・`rel="noopener noreferrer"`）で開き、この PC のファイルのパスは `href` を外して `.file-link` にして、押すと文中のパスと同じく開く（画像と文字のファイルは画面、Office・PDF などはアプリ）。配信の口は増やさず、`/api/file` の断り（秘密の置き場所など）がそのまま効く。
++- **説明の中の画像とリンク**：`img` の `src` は、この PC のファイルのパスを `/api/file?p=…` にする。`a`・`area` の `href` は、http と https の URL は別のタブ（`target="_blank"`・`rel="noopener noreferrer"`）で開き、この PC のファイルのパスは `href` を外して `.file-link` にして、押すと文中のパスと同じく開く（画像と文字のファイルは画面、Office・PDF などはアプリ）。メモは `js/md.js` の `md`（`localImages`・`linkAnchors`）、カードの説明は `js/views/card-desc.js`（行き先の判定は `js/card-view.js`）が行う。配信の口は増やさず、`/api/file` の断り（秘密の置き場所など）がそのまま効く。
+ - **移行**：タグを含む本文だけを HTML として描き、含まない古い本文（Markdown）は今までどおり Markdown として描く。サーバーが `bodyHtml`（サニタイズ済み）を添えたときだけ HTML になる。`snapshot` の `body` は、HTML のときは一覧の 1 行に出す文字（タグを落としたもの）になる。
+ - 変化の一覧は、本文の前後の差を出さない。本文の差はサーバーも画面に渡さない（記録 `changes.jsonl` には残る）。
  
  ### 判断カードの画像と動画（写しと配信）
  
@@ -259,10 +309,10 @@ index 6a85fd219..a8e2a0724 100644
    ].join("\n");
  }
 diff --git a/engine/lib/core/card-media.ts b/engine/lib/core/card-media.ts
-index 11bdfdd98..4b2c11805 100644
+index 11bdfdd98..db1b67e91 100644
 --- a/engine/lib/core/card-media.ts
 +++ b/engine/lib/core/card-media.ts
-@@ -1,9 +1,12 @@
+@@ -1,9 +1,13 @@
 -// 判断カードの材料の画像と動画：机の media/<sha256>.<拡張子> に写し、カードの参照を /api/media/<名前> に置き換える。
 -// 元のファイルが後で変わっても、判断のときに見たものが残る。配るのは web/media.ts
 +// 判断カードの説明（card.html）を保存の前に確かめ、画像と動画を机の media/<sha256>.<拡張子> に写して、参照を /api/media/<名前> にする。
@@ -274,10 +324,11 @@ index 11bdfdd98..4b2c11805 100644
  import { join } from "node:path";
 +import { attrProblem, cssProblem, SHOWS, tagProblem } from "../../public/js/card-safe.js";
 +import { decodeRefs } from "./desc-html.ts";
++import { optionList } from "../../public/js/flow-logic.js";
  import { deskDirOf } from "./desk-place.ts";
  import { resolveReal } from "./fileview.ts";
  import type { Card } from "./node-types.ts";
-@@ -25,15 +28,69 @@ export const mediaPath = (workspace: string, name: string) => (NAME.test(name) ?
+@@ -25,15 +29,72 @@ export const mediaPath = (workspace: string, name: string) => (NAME.test(name) ?
  
  export type MediaCopy = { name: string; bytes: Uint8Array };
  
@@ -313,6 +364,8 @@ index 11bdfdd98..4b2c11805 100644
 +          const day = attrs.get(key);
 +          if (day !== undefined && !isDay(day)) add(`${key} は YYYY-MM-DD の日付です（${day}）`);
 +        }
++        const [from, to] = [attrs.get("data-from"), attrs.get("data-to")];
++        if (from && to && to <= from) add(`data-to は data-from より後の日です（${from} 〜 ${to}）`);
 +        const [start, end] = [attrs.get("data-start"), attrs.get("data-end")];
 +        if ((start === undefined) !== (end === undefined) || (start && end && end < start)) add("日程の棒は、data-start と data-end（後の日）を組で書きます");
 +
@@ -339,7 +392,8 @@ index 11bdfdd98..4b2c11805 100644
 +// 説明を確かめ、参照を置き換えた後のカードと、写すものを返す。ここでは何も書かない
  export async function readMedia(card: Card, workspace: string): Promise<{ card: Card; copies: MediaCopy[] }> {
    const copies: MediaCopy[] = [];
-+  if (typeof card.html !== "string") return { card, copies }; // 形の違いは checkNodes が断る
++  const options = card.options ?? [];
++  if (typeof card.html !== "string" || !optionList(options)) return { card, copies }; // 形の違いは checkNodes が断る
  
 -  async function take(src: unknown, format: Format): Promise<string> {
 +  async function take(src: string, format: Format): Promise<string> {
@@ -351,7 +405,7 @@ index 11bdfdd98..4b2c11805 100644
      if (src.startsWith(URL_HEAD)) {
        const name = src.slice(URL_HEAD.length);
        const path = mediaPath(workspace, name);
-@@ -42,7 +99,7 @@ export async function readMedia(card: Card, workspace: string): Promise<{ card:
+@@ -42,7 +103,7 @@ export async function readMedia(card: Card, workspace: string): Promise<{ card:
      }
      const written = src.split(".").at(-1)!.toLowerCase();
      const ext = written === "jpeg" ? "jpg" : written;
@@ -360,7 +414,7 @@ index 11bdfdd98..4b2c11805 100644
      if (!exts.includes(ext)) throw refuse(rule);
      const found = await resolveReal(src, { root: workspace, realpath, stat, readFile });
      if ("err" in found) throw refuse(found.err);
-@@ -57,19 +114,21 @@ export async function readMedia(card: Card, workspace: string): Promise<{ card:
+@@ -57,19 +118,21 @@ export async function readMedia(card: Card, workspace: string): Promise<{ card:
      return URL_HEAD + name;
    }
  
@@ -377,7 +431,7 @@ index 11bdfdd98..4b2c11805 100644
 -    } else materials.push(m);
 -  }
 -  return { card: { ...card, materials: materials as Card["materials"] }, copies };
-+  const { problems, sources } = inspect(card.html, (card.options ?? []).map((o) => o.value));
++  const { problems, sources } = inspect(card.html, options.map((o) => o.value));
 +  if (problems.length) throw new Error(`カードの html を直してください：\n${problems.map((p) => `- ${p}`).join("\n")}`);
 +  const urls = new Map<string, string>();
 +  for (const [src, format] of sources) urls.set(src, await take(src, format));
@@ -397,7 +451,7 @@ index 11bdfdd98..4b2c11805 100644
  // 名前が中身の sha256 なので、同じ名前があれば書かない。途中で落ちても半端な写しが残らないように tmp→rename
 diff --git a/engine/lib/core/card-upgrade.ts b/engine/lib/core/card-upgrade.ts
 new file mode 100644
-index 000000000..553540d85
+index 000000000..ec35e8b1a
 --- /dev/null
 +++ b/engine/lib/core/card-upgrade.ts
 @@ -0,0 +1,80 @@
@@ -477,7 +531,7 @@ index 000000000..553540d85
 +  },
 +  images: (m) => `<div class="desc-grid">${m.items.map(([src, alt]: [string, string]) => `<figure class="desc-card"${shows(m)}><img src="${esc(src)}" alt="${esc(alt)}"><figcaption>${esc(alt)}</figcaption></figure>`).join("")}</div>`,
 +  video: (m) => `<figure${shows(m)}><video src="${esc(m.src)}"${m.poster ? ` poster="${esc(m.poster)}"` : ""} controls muted playsinline preload="metadata"></video><figcaption>${esc(m.caption)}</figcaption></figure>`,
-+  quote: (m) => `<blockquote>${esc(m.text)}${m.from ? `<br><small>${esc(m.from)}</small>` : ""}</blockquote>${m.full ? `<details><summary>全文を読む</summary><p>${esc(m.full).replaceAll("\n", "<br>")}</p></details>` : ""}`,
++  quote: (m) => `<blockquote>${esc(m.text).replaceAll("\n", "<br>")}${m.from ? `<br><small>${esc(m.from)}</small>` : ""}</blockquote>${m.full ? `<details><summary>全文を読む</summary><p>${esc(m.full).replaceAll("\n", "<br>")}</p></details>` : ""}`,
 +  link: (m) => (/^(https?:|mailto:)/i.test(m.url) ? `<p><a class="desc-link" href="${esc(m.url)}">${esc(m.title || m.url)}</a></p>` : para(`${m.title ?? ""} ${m.url}`.trim())),
 +  html: (m) => `<div>${m.html}</div>`,
 +};
@@ -532,7 +586,7 @@ index 16681cc62..1c879d7e2 100644
    }
    return { nodes, broken: rows.filter((x) => !hasId(x)) };
 diff --git a/engine/lib/core/desk-view.ts b/engine/lib/core/desk-view.ts
-index d97086489..216661e85 100644
+index bc3ccbc52..39a9a6891 100644
 --- a/engine/lib/core/desk-view.ts
 +++ b/engine/lib/core/desk-view.ts
 @@ -1,7 +1,6 @@
@@ -543,7 +597,7 @@ index d97086489..216661e85 100644
  import type { Answer, Node } from "./node-types.ts";
  
  export type DeskState = {
-@@ -256,14 +255,13 @@ const mNum = (id: string) => Number(/^m(\d+)$/.exec(id)?.[1] ?? 0);
+@@ -257,14 +256,13 @@ const mNum = (id: string) => Number(/^m(\d+)$/.exec(id)?.[1] ?? 0);
  // そのノードに付いたメッセージ（古い順）。印はこの書き込みだけから決まる
  const taggedOf = (d: DeskState, id: string) => d.messages.filter((m) => m.todos.includes(id));
  
@@ -561,7 +615,7 @@ index d97086489..216661e85 100644
    const path = M ? M.ancestors(id).reverse().map((a: string) => M.byId.get(a).title) : [];
    return { id: ref, node, path, parent: !!M && M.kids.get(id).length > 0, messages: taggedOf(d, id), mark: x && !x.doneAt ? markOf(taggedOf(d, id)) : null };
 diff --git a/engine/lib/core/node-types.ts b/engine/lib/core/node-types.ts
-index f36d230ad..366090931 100644
+index cd6d374d9..fc94f0f66 100644
 --- a/engine/lib/core/node-types.ts
 +++ b/engine/lib/core/node-types.ts
 @@ -30,21 +30,16 @@ export type Node = {
@@ -607,7 +661,7 @@ index f36d230ad..366090931 100644
 -
  export type Answer = { node: string; rev: number };
 diff --git a/engine/lib/core/tools.ts b/engine/lib/core/tools.ts
-index 503d55831..7522ba14a 100644
+index f36bc7ff9..3531a3e50 100644
 --- a/engine/lib/core/tools.ts
 +++ b/engine/lib/core/tools.ts
 @@ -228,7 +228,7 @@ const REPORT_NEEDS = { done: [], blocked: ["waitingFor"], decision: ["cardPath"]
@@ -628,7 +682,7 @@ index 503d55831..7522ba14a 100644
        }
        const section = (title: string, text: string | undefined) => (text?.trim() ? [`## ${title}\n${text.trim()}`] : []);
        const lines = [
-@@ -406,7 +406,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
+@@ -408,7 +408,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
              memo: z.string().optional().describe("進み具合・待ち先・次にやること"),
              quote: quote.optional(),
              link: link.optional(),
@@ -637,7 +691,7 @@ index 503d55831..7522ba14a 100644
              reword: z.boolean().optional(),
            }),
          ),
-@@ -414,7 +414,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
+@@ -416,7 +416,7 @@ function deskTools(ctx: ToolContext): ToolDef[] {
          detail: z.string().describe("変更の理由の詳細（リンク・経緯・元の文の要点など）"),
        },
        async (a) => {
@@ -718,6 +772,27 @@ index 000000000..73e6ac036
 +
 +// 画像と動画には、現物かイメージかを書く（自分か、囲む figure の data-shows）。画面が札を付ける
 +export const SHOWS = { actual: "現物", mockup: "イメージ" };
+diff --git a/engine/public/js/card-view.js b/engine/public/js/card-view.js
+new file mode 100644
+index 000000000..e5fa5e798
+--- /dev/null
++++ b/engine/public/js/card-view.js
+@@ -0,0 +1,15 @@
++// 判断カードの説明の描画（views/card-desc.js）が決めること：リンクの行き先と、出す案。DOM を持たない
++import { localPath } from "./path.js";
++
++// 説明の中の href の扱い。tab は別のタブ、file はこの PC のファイル（文中のパスと同じく開く）、keep はそのまま
++export function linkOf(href) {
++  if (/^https?:/i.test(href)) return { as: "tab" };
++  const path = href.startsWith("#") ? null : localPath(href, "");
++  return path ? { as: "file", path } : { as: "keep" };
++}
++
++// 強調する案：選んでいる案。選ぶ前と、案でない答え（どれでもない）はおすすめ
++export const shownOption = ({ options = [], recommend }, choice) => (options.some((o) => o.value === choice) ? choice : recommend);
++
++// 案ごとの日程のうち、出す 1 つの位置（values は各まとまりの data-option）。その案のものが無ければ先頭
++export const shownPlan = (values, now) => Math.max(values.indexOf(now), 0);
 diff --git a/engine/public/js/flow-form.js b/engine/public/js/flow-form.js
 index 8c2a3e9a8..66d0695ce 100644
 --- a/engine/public/js/flow-form.js
@@ -732,10 +807,10 @@ index 8c2a3e9a8..66d0695ce 100644
  
  // 自由入力付きの選択肢は、その選択肢を選んだときだけ使える欄（choice.other など）を後ろに足す
 diff --git a/engine/public/js/flow-logic.js b/engine/public/js/flow-logic.js
-index 187937a54..d47b9f7ea 100644
+index 696f958f3..543cb8501 100644
 --- a/engine/public/js/flow-logic.js
 +++ b/engine/public/js/flow-logic.js
-@@ -110,46 +110,36 @@ export function model(nodes, answers = []) {
+@@ -110,46 +110,59 @@ export function model(nodes, answers = []) {
  // ---------------- 図とカードの検査 ----------------
  
  const BOX_MAX = 10; // 超えても保存できる。警告だけ
@@ -777,13 +852,36 @@ index 187937a54..d47b9f7ea 100644
  
 +// 説明の中の問い（class="desc-action" の最初の要素）の文。回答の記録と、聞き直しの判定に使う
 +const REF = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
++// DOM を持たない所（サーバー）でも呼ぶので、タグを順に読む。属性の値の中の ">" や "class=" に惑わされないように、引用符を読み飛ばす
++const TAG = /<!--[\s\S]*?-->|<(\/?)([a-z][^\s/>]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/gi;
++const ATTR = /([^\s=/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+)))?/g;
++const asks = (attrs) => [...attrs.matchAll(ATTR)].some(([, name, a, b, c]) => name.toLowerCase() === "class" && (a ?? b ?? c ?? "").split(/\s+/).includes("desc-action"));
++
 +export function askOf(html) {
-+  const m = /<([a-z][a-z0-9]*)\b[^>]*\bclass\s*=\s*["'][^"'>]*(?<![\w-])desc-action(?![\w-])[^"'>]*["'][^>]*>([\s\S]*?)<\/\1\s*>/i.exec(html ?? "");
-+  return m ? m[2].replace(/<[^>]*>/g, "").replace(/&(amp|lt|gt|quot|#39);/g, (_, n) => REF[n]).replace(/\s+/g, " ").trim() : "";
++  let tag = ""; // 問いの要素の名前。見つけるまで ""
++  let from = 0;
++  let depth = 0;
++  for (const m of String(html ?? "").matchAll(TAG)) {
++    const [all, close, name, attrs] = m;
++    if (!name) continue;
++    if (!tag) {
++      if (close || !asks(attrs)) continue;
++      [tag, from, depth] = [name.toLowerCase(), m.index + all.length, 1];
++    } else if (name.toLowerCase() === tag) {
++      depth += close ? -1 : 1;
++      if (!depth) return textOf(html.slice(from, m.index));
++    }
++  }
++  return "";
 +}
++const textOf = (html) => html.replace(TAG, "").replace(/&(amp|lt|gt|quot|#39);/g, (_, n) => REF[n]).replace(/\s+/g, " ").trim();
++
++// options は、組（オブジェクト）の並び。中身を読む前に確かめる
++export const optionList = (options) => Array.isArray(options) && options.every((o) => o !== null && typeof o === "object" && !Array.isArray(o));
 +
  function cardErrors(x, answerable) {
    const { card } = x;
++  if (card.options !== undefined && !optionList(card.options)) return [`options は { value, label, desc } の並びです。形は ${CARD_FORM} です`];
    const errors = [];
 +  const old = [
 +    ...Object.keys(card).filter((k) => !CARD_KEYS.includes(k)),
@@ -803,7 +901,7 @@ index 187937a54..d47b9f7ea 100644
  
    const values = (card.options ?? []).map((o) => o.value);
    if (card.options) {
-@@ -157,24 +147,14 @@ function cardErrors(x, answerable) {
+@@ -157,24 +170,14 @@ function cardErrors(x, answerable) {
      if (new Set(values).size !== values.length) errors.push("options の value が重なっています");
      if (values.includes("other")) errors.push("options の value に other は使えません（「どれでもない」は自動で付きます）");
      for (const o of card.options) {
@@ -831,7 +929,7 @@ index 187937a54..d47b9f7ea 100644
    return [...errors, ...fieldErrors(card)];
  }
  
-@@ -247,8 +227,8 @@ const shapeOf = (x) => JSON.stringify(formOf(x).map((f) => [f.key, f.type, !!f.r
+@@ -248,8 +251,8 @@ const shapeOf = (x) => JSON.stringify(formOf(x).map((f) => [f.key, f.type, !!f.r
  // 問いと案の文。おすすめなど、変わっても聞き直しにならないものは入れない
  const wordsOf = ({ card }) =>
    JSON.stringify([
@@ -843,10 +941,19 @@ index 187937a54..d47b9f7ea 100644
    ]);
  
 diff --git a/engine/public/js/md.js b/engine/public/js/md.js
-index 074177e1d..5e40931d1 100644
+index 074177e1d..d5e905ea7 100644
 --- a/engine/public/js/md.js
 +++ b/engine/public/js/md.js
-@@ -32,21 +32,8 @@ export function md(el, text, base = "", fresh = false, quiet = false) {
+@@ -2,7 +2,7 @@
+ import { marked } from "/vendor/marked.js";
+ import { $, copyText, div, esc, h, icon, iconBtn, toast } from "./util.js";
+ import { send } from "./conn.js";
+-import { copyForm, joinPath } from "./path.js";
++import { copyForm, localPath } from "./path.js";
+ import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";
+ // 本文に書かれた画像のパスを絵にするかどうか・文中のファイルのパス・押したときの行き先（画像・文字のファイルは画面、ほかはアプリ）は md-link-logic.js
+ import { FILE_RE, IMAGE_EXT, linkTitle, looksFile, shownInDialog } from "./md-link-logic.js";
+@@ -32,29 +32,6 @@ export function md(el, text, base = "", fresh = false, quiet = false) {
  }
  export const mdDiv = (text, cls = "", base = "", fresh = false, quiet = false) => md(div(`md ${cls}`), text, base, fresh, quiet);
  
@@ -863,13 +970,20 @@ index 074177e1d..5e40931d1 100644
 -  return el;
 -}
 -
- // リンク・画像の行き先を、サーバーに頼むファイルのパスにする（ファイルでないもの：空・「#」だけ・「mailto:」などは null）
+-// リンク・画像の行き先を、サーバーに頼むファイルのパスにする（ファイルでないもの：空・「#」だけ・「mailto:」などは null）
 -function localPath(raw, base) {
-+export function localPath(raw, base) {
-   let p = raw.replace(/[?#].*$/, ""); // 「?」「#」から後はファイル名ではない
-   if (!p || (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(p) && !/^[A-Za-z]:[\\/]/.test(p))) return null;
-   try {
-@@ -89,7 +76,7 @@ function localImages(root, base, fresh) {
+-  let p = raw.replace(/[?#].*$/, ""); // 「?」「#」から後はファイル名ではない
+-  if (!p || (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(p) && !/^[A-Za-z]:[\\/]/.test(p))) return null;
+-  try {
+-    p = decodeURIComponent(p);
+-  } catch {}
+-  return /^[A-Za-z]:[\\/]/.test(p) ? p : joinPath(base, p);
+-}
+-
+ // 文中のリンクの行き先：外（http・https）は別のタブ。ファイルへのリンク（[案](a.png)・説明の HTML の <a href>）は押した先で開く
+ function linkAnchors(root, base) {
+   for (const a of root.querySelectorAll("a")) {
+@@ -89,7 +66,7 @@ function localImages(root, base, fresh) {
  
  // pre と blockquote の右上に「コピー」を付ける。mermaid の図になる pre には付けない（描画で図に置き換わり、文字ではなくなる）。
  // ボタンは枠の外（wrapper）に置く：コードが横に流れてもボタンは流れない
@@ -878,7 +992,7 @@ index 074177e1d..5e40931d1 100644
    for (const el of root.querySelectorAll("pre, blockquote")) {
      if (el.closest(".md-copy") || (el.tagName === "PRE" && el.querySelector("code.language-mermaid"))) continue;
      const text = () => (el.tagName === "PRE" ? codeText(el) : quoteText(el));
-@@ -216,7 +203,7 @@ const fileLink = (path, inner) => h("a", { class: "file-link", data: { path }, t
+@@ -216,7 +193,7 @@ const fileLink = (path, inner) => h("a", { class: "file-link", data: { path }, t
  
  // 押したときの行き先。画像と文字のファイルは画面のダイアログで開き、Office・PDF・zip などは OS のアプリで開く
  // （アプリで開けなかったときの咎めは、サーバーが toast で返す）
@@ -887,6 +1001,24 @@ index 074177e1d..5e40931d1 100644
    if (shownInDialog(path)) return openFile(path);
    if (!send({ type: "fileOpen", p: path })) toast("サーバーにつながっていないので、開けません");
  }
+diff --git a/engine/public/js/path.js b/engine/public/js/path.js
+index f97f7d08a..a85b82872 100644
+--- a/engine/public/js/path.js
++++ b/engine/public/js/path.js
+@@ -24,3 +24,13 @@ export function joinPath(base, p) {
+ 
+ // 「パスをコピー」に入れる形：`C:/…` は Windows の `\` 区切りに戻す
+ export const copyForm = (p) => (/^[A-Za-z]:\//.test(p) ? p.replace(/\//g, "\\") : p);
++
++// リンク・画像の行き先を、サーバーに頼むファイルのパスにする（ファイルでないもの：空・「#」だけ・「mailto:」などは null）
++export function localPath(raw, base) {
++  let p = raw.replace(/[?#].*$/, ""); // 「?」「#」から後はファイル名ではない
++  if (!p || (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(p) && !/^[A-Za-z]:[\\/]/.test(p))) return null;
++  try {
++    p = decodeURIComponent(p);
++  } catch {}
++  return /^[A-Za-z]:[\\/]/.test(p) ? p : joinPath(base, p);
++}
 diff --git a/engine/public/js/refs.js b/engine/public/js/refs.js
 index 7681c7449..f113434c3 100644
 --- a/engine/public/js/refs.js
@@ -902,16 +1034,18 @@ index 7681c7449..f113434c3 100644
      const parts = [];
 diff --git a/engine/public/js/views/card-desc.js b/engine/public/js/views/card-desc.js
 new file mode 100644
-index 000000000..8342db881
+index 000000000..40fdce71f
 --- /dev/null
 +++ b/engine/public/js/views/card-desc.js
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,155 @@
 +// 判断カードの説明（card.html。自由な HTML）を描く。Shadow DOM の中に置くので、説明の CSS は画面に効かず、画面の class の操作も届かない。
 +// 外側の .fl-desc（style.css）が :host の指定・position: fixed・はみ出しを枠の中に留める。
 +// 危ないものは、解析した DOM から取り除いてから足す（文字列に戻さないので、書き直しですり抜けない）
 +import { attrProblem, cssProblem, SHOWS, tagProblem } from "../card-safe.js";
-+import { addCopyButtons, localPath, openLink } from "../md.js";
++import { linkOf, shownOption, shownPlan } from "../card-view.js";
++import { addCopyButtons, openLink } from "../md.js";
 +import { linkTitle } from "../md-link-logic.js";
++import { localPath } from "../path.js";
 +import { linkRefs } from "../refs.js";
 +import { div, h } from "../util.js";
 +import { zoomImage } from "./flow-card.js";
@@ -936,15 +1070,14 @@ index 000000000..8342db881
 +
 +// 外へのリンクは別のタブ、この PC のファイルへのリンクは文中のパスと同じく開く
 +function links(root) {
-+  for (const a of root.querySelectorAll("a")) {
-+    const href = a.getAttribute("href") ?? a.getAttribute("xlink:href") ?? "";
-+    if (/^https?:/i.test(href)) {
++  for (const a of root.querySelectorAll("a, area")) {
++    const { as, path } = linkOf(a.getAttribute("href") ?? a.getAttribute("xlink:href") ?? "");
++    if (as === "tab") {
 +      a.setAttribute("target", "_blank");
 +      a.setAttribute("rel", "noopener noreferrer");
 +      continue;
 +    }
-+    const path = href.startsWith("#") ? null : localPath(href, "");
-+    if (!path) continue;
++    if (as !== "file") continue;
 +    a.removeAttribute("href");
 +    a.removeAttribute("xlink:href");
 +    a.classList.add("file-link");
@@ -1003,7 +1136,7 @@ index 000000000..8342db881
 +
 +function click(e, root) {
 +  // 画像を囲むリンクは、リンクとして開く
-+  const target = e.target.closest("a, summary") ?? e.target.closest("img");
++  const target = e.target.closest("a, area, summary") ?? e.target.closest("img");
 +  if (!target) return;
 +  if (target.classList.contains("file-link")) {
 +    e.preventDefault();
@@ -1042,10 +1175,10 @@ index 000000000..8342db881
 +
 +// data-option の付いた所を、選んでいる案（選ぶ前・案でない答えはおすすめ）に合わせる。
 +// 表は見出しに付ければ列ごと、日程は案ごとのまとまりを 1 つだけ出す
-+export function showOption(box, { options = [], recommend }, choice) {
++export function showOption(box, card, choice) {
 +  const root = box.querySelector(".fl-desc")?.firstChild?.shadowRoot;
 +  if (!root) return;
-+  const now = options.some((o) => o.value === choice) ? choice : recommend;
++  const now = shownOption(card, choice);
 +  for (const el of root.querySelectorAll("[data-option]")) el.classList.toggle("on", el.dataset.option === now);
 +  for (const table of root.querySelectorAll("table")) {
 +    const head = [...(table.rows[0]?.cells ?? [])];
@@ -1056,8 +1189,8 @@ index 000000000..8342db881
 +  }
 +  for (const chart of root.querySelectorAll(".desc-gantt")) {
 +    const plans = [...chart.querySelectorAll(":scope > [data-option]")];
-+    const shown = plans.find((p) => p.dataset.option === now) ?? plans[0];
-+    for (const p of plans) p.hidden = p !== shown;
++    const shown = shownPlan(plans.map((p) => p.dataset.option), now);
++    plans.forEach((p, i) => (p.hidden = i !== shown));
 +  }
 +}
 diff --git a/engine/public/js/views/flow-card.js b/engine/public/js/views/flow-card.js
@@ -1302,22 +1435,23 @@ index a2a387ef6..cbeea9345 100644
  
  export function sendAnswer() {
 diff --git a/engine/public/js/views/flow.js b/engine/public/js/views/flow.js
-index 17356e654..1ad5d2176 100644
+index 25be83381..5d88ba821 100644
 --- a/engine/public/js/views/flow.js
 +++ b/engine/public/js/views/flow.js
-@@ -7,10 +7,9 @@ import { canonical } from "../route.js";
+@@ -7,11 +7,10 @@ import { canonical } from "../route.js";
  import { S } from "../state.js";
  import { esc, h, iconBtn, store, toast } from "../util.js";
  import { priorityTag, weightTag } from "./turns.js";
 -import { zoomImage } from "./flow-card.js";
  import { historyPanel, openChanges, reloadChanges, renderChanges } from "./flow-changes.js";
  import { firstPick, panelId, shutOnRoute } from "./flow-sheet-logic.js";
+ import { edgesOf, graph, H, W } from "./flow-layout.js";
 -import { onAnswer, refetch, renderSide, sendAnswer, setSideTab } from "./flow-side.js";
 +import { onAnswer, refetch, renderSide, sendAnswer, setSideTab, toggleAnswer } from "./flow-side.js";
- import { checkBtn, counts, days, dueEl, isParent as parentIn, line, stateLabel, who } from "./flow-words.js";
+ import { checkBtn, counts, days, dueEl, isParent as parentIn, line, owners, stateLabel, who } from "./flow-words.js";
  import { watchZoom } from "./flow-zoom.js";
  
-@@ -453,7 +452,7 @@ function click(e) {
+@@ -425,7 +424,7 @@ function click(e) {
      dom.tools.querySelector(".fl-filter")?.removeAttribute("open");
    }
    if (e.target.closest("a[href]")) return;
@@ -1326,7 +1460,7 @@ index 17356e654..1ad5d2176 100644
    if (!t) {
      if (e.target.closest(".fl-scroll") && selected) close();
      return;
-@@ -461,13 +460,13 @@ function click(e) {
+@@ -433,13 +432,13 @@ function click(e) {
    const d = t.dataset;
    if (d.check) return check(d.check, !!d.reopen);
    if (d.toggle) return toggle(d.toggle);
@@ -1342,7 +1476,7 @@ index 17356e654..1ad5d2176 100644
    if (d.act === "next") return jump(1);
    if (d.act === "openAll") return (S.desk.nodes.filter(isParent).forEach((x) => setOpen(x.id, true)), redrawFromStart());
 diff --git a/engine/public/style.css b/engine/public/style.css
-index 6ee452b90..65226c075 100644
+index 0fe38cae2..681eacc1e 100644
 --- a/engine/public/style.css
 +++ b/engine/public/style.css
 @@ -767,8 +767,11 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
@@ -1383,7 +1517,7 @@ index 6ee452b90..65226c075 100644
 +:where(.card-desc) :where(th, td) { min-width: 4em; border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
 +:where(.card-desc) pre { overflow-x: auto; }
 +:where(.card-desc) :where(img, video) { max-width: 100%; height: auto; }
-+::where(.card-desc) svg[viewBox] { max-width: 100%; height: auto; }
++:where(.card-desc) svg[viewBox] { max-width: 100%; height: auto; }
 +:where(.card-desc) img { cursor: zoom-in; }
 +:where(.card-desc) figcaption { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
 +:where(.card-desc) blockquote { padding: 4px 10px; border-left: 3px solid var(--line); color: var(--text-2); font-size: 12.5px; }
@@ -1396,7 +1530,7 @@ index 6ee452b90..65226c075 100644
  @media (max-width: 860px) {
    .msg { gap: 8px; }
  }
-@@ -986,15 +1012,13 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+@@ -991,15 +1017,13 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
  .fl-stab.on { border-bottom-color: var(--accent); color: var(--accent); font-weight: 650; }
  .fl-side-b { flex: 1; min-height: 0; display: flex; flex-direction: column; }
  .fl-side-b > .fl-scrolls, .fl-decide { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 24px; }
@@ -1413,7 +1547,7 @@ index 6ee452b90..65226c075 100644
  .fl-opt { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; cursor: pointer; }
  .fl-opt:has(:checked) { border-color: var(--accent); background: var(--accent-soft); }
  .fl-opt input { margin-top: 5px; }
-@@ -1019,17 +1043,9 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+@@ -1024,17 +1048,9 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
  .fl-grip { flex: none; width: 9px; margin: 0 -4px; z-index: 3; cursor: col-resize; touch-action: none; }
  .fl-grip:hover, .fl-grip:focus-visible { background: var(--accent); opacity: .45; }
  .fl-grip[hidden] { display: none; }
@@ -1434,7 +1568,7 @@ index 6ee452b90..65226c075 100644
  .fl-tl { font-size: 12px; }
  .fl-tl-name, .fl-tl-key { color: var(--muted); font-size: 11.5px; }
  .fl-tl-row { display: flex; align-items: center; gap: 8px; }
-@@ -1039,15 +1055,6 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+@@ -1044,17 +1060,6 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
  .fl-tl-row i.warn { background: var(--sun); }
  .fl-tl-row em { position: absolute; margin-left: 4px; font-style: normal; font-size: 11px; line-height: 22px; white-space: nowrap; }
  .fl-tl-row u { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--warn); }
@@ -1445,12 +1579,14 @@ index 6ee452b90..65226c075 100644
 -.fl-video video { border: 1px solid var(--line); border-radius: 8px; aspect-ratio: 960 / 520; }
 -.fl-side figcaption { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
 -.fl-side blockquote small { display: block; color: var(--muted); }
+-/* カードの材料 quote は、承認してもらう送信文の全文にも使うので、改行を残す */
+-.fl-side section > blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }
 -.fl-full { font-size: 12.5px; margin-top: 4px; }
 -.fl-full summary { cursor: pointer; color: var(--accent); }
  .fl-zoomed { padding: 0; border: 0; border-radius: 10px; max-width: 92vw; max-height: 92vh; cursor: zoom-out; }
  .fl-zoomed img { display: block; width: min(1200px, 92vw); max-height: 92vh; object-fit: contain; }
  .fl-zoomed::backdrop { background: rgba(0,0,0,.6); }
-@@ -1062,27 +1069,15 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+@@ -1069,27 +1074,15 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
  .fl-form select, .fl-form input[type=text], .fl-form textarea { width: 100%; box-sizing: border-box; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; background: var(--surface); color: var(--text); }
  .fl-form textarea { resize: vertical; }
  .fl-form .btn:disabled { opacity: .4; cursor: default; }
@@ -1479,14 +1615,14 @@ index 6ee452b90..65226c075 100644
 -.fl-plan dt { color: var(--muted); }
 -.fl-plan dd { margin: 0; }
  .fl-shows { display: inline-block; margin-top: 10px; font-size: 10.5px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
--.fl-ext, .fl-html { margin-top: 10px; }
+-.fl-html { margin-top: 10px; }
 -.fl-html { overflow-x: auto; }
 -.fl-html img { max-width: 100%; height: auto; }
  .fl-source { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; padding: 6px 10px; border-left: 3px solid var(--line); color: var(--text-2); text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
  div.fl-source { cursor: default; }
  .fl-source small { color: var(--muted); }
 diff --git a/engine/test/card-media.test.ts b/engine/test/card-media.test.ts
-index 897239ab7..45f1e121c 100644
+index 897239ab7..6d3e5da48 100644
 --- a/engine/test/card-media.test.ts
 +++ b/engine/test/card-media.test.ts
 @@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
@@ -1599,61 +1735,12 @@ index 897239ab7..45f1e121c 100644
        expect(r.isError).toBe(true);
        expect(r.text).toContain(says);
        expect(existsSync(join(d.dir, "todo.json"))).toBe(false);
-@@ -196,3 +195,85 @@ describe("/api/media/", () => {
+@@ -196,3 +195,45 @@ describe("/api/media/", () => {
      expect((await get(path, { Origin: "https://example.com" })).status).toBe(403);
    });
  });
 +
-+// 説明（html）の危ないものは、保存の前に readMedia が理由を付けて断る（黙って落とさない）。
-+// 断るときの文面は「カードの html を直してください」と、直す所を 1 行ずつ並べる
-+describe("危ないものは、理由を付けて断る（readMedia）", () => {
-+  const refusal = async (html: string) => {
-+    const d = setup();
-+    try {
-+      await readMedia({ html, options: [], recommend: "" } as never, d.workspace);
-+      return null;
-+    } catch (e) {
-+      return (e as Error).message;
-+    }
-+  };
-+  const cases: [string, string][] = [
-+    ["script", "<script>alert(1)</script>"],
-+    ["on で始まる属性", `<p onclick="alert(1)">x</p>`],
-+    ["javascript: の href", `<a href="javascript:alert(1)">x</a>`],
-+    ["外の URL の img", `<figure data-shows="actual"><img src="https://example.com/x.png" alt="x"></figure>`],
-+    ["CSS の @import", "<style>@import url(https://example.com/a.css);</style>"],
-+    ["CSS の url(http…)", "<style>p{background:url(https://example.com/a.png)}</style>"],
-+    ["CSS の url を字で逃がした形", "<style>p{background:u\\72l(https://example.com/a.png)}</style>"],
-+    ["CSS の @font-face", "<style>@font-face{font-family:x;src:local(x)}</style>"],
-+    ["iframe", `<iframe src="secretary/a.html"></iframe>`],
-+    ["form", `<form action="x"><input></form>`],
-+    ["meta", `<meta http-equiv="refresh" content="0;url=x">`],
-+    ["link", `<link rel="stylesheet" href="x.css">`],
-+    ["base", `<base href="https://example.com/">`],
-+  ];
-+  for (const [what, html] of cases)
-+    test(`${what}は断る（理由を付ける）`, async () => {
-+      const msg = await refusal(html);
-+      expect(msg, what).not.toBeNull();
-+      expect(msg!).toContain("カードの html を直してください");
-+      expect(msg!).toMatch(/\n- .+/);
-+    });
-+
-+  // 書いてよい CSS と図は、断らずに通る
-+  test("style 要素の CSS（flex・grid）と、style 属性は通す", async () => {
-+    expect(await refusal(`<style>.box{display:flex;gap:8px}.grid{display:grid;grid-template-columns:1fr 1fr}</style><div class="box" style="display:grid;grid-template-columns:1fr 1fr"><p>x</p></div>`)).toBeNull();
-+  });
-+  test("svg の図は通す", async () => {
-+    expect(await refusal(`<svg viewBox="0 0 10 10"><path d="M0 0 L9 9" /><text x="1" y="5">A</text></svg>`)).toBeNull();
-+  });
-+  test("ふつうの内容は、書き換えずにそのまま返す（写すものもない）", async () => {
-+    const d = setup();
-+    const html = `<p class="desc-action">問い</p><ul><li>項目</li></ul><p><a href="https://example.com/x">外</a></p>`;
-+    const r = await readMedia({ html, options: [], recommend: "" } as never, d.workspace);
-+    expect(r.card.html).toBe(html);
-+    expect(r.copies).toEqual([]);
-+  });
-+});
++// 説明（html）の危ないものは、保存の前に readMedia が理由を付けて断る（黙って落とさない）
 +const plain = (html: string) => readMedia({ html, options: [{ value: "a", label: "25日" }] } as never, ROOT);
 +
 +describe("説明の危ないものは理由を付けて断る", () => {
@@ -1674,20 +1761,29 @@ index 897239ab7..45f1e121c 100644
 +    ["base", '<base href="https://example.com/">', "<base>"],
 +    ["現物かイメージかのない画像", '<img src="a.png">', "data-shows"],
 +    ["ない案を指す data-option", '<div data-option="z">a</div>', "options にありません"],
++    ["area の javascript:", '<map name="m"><area href="javascript:alert(1)"></map>', "javascript:alert(1)"],
++    ["日程の終わりが始まりより前", '<div class="desc-gantt" data-from="2026-12-10" data-to="2026-12-01"></div>', "data-to は data-from より後"],
++    ["日程の終わりが始まりと同じ日", '<div class="desc-gantt" data-from="2026-12-10" data-to="2026-12-10"></div>', "data-to は data-from より後"],
 +  ])
 +    test(what!, async () => {
 +      await expect(plain(html!)).rejects.toThrow("カードの html を直してください");
 +      await expect(plain(html!)).rejects.toThrow(why!);
 +    });
 +
++  test("options の形が崩れていても例外にせず、検査（checkNodes）の案内に回す", async () => {
++    for (const options of ["a", [null]]) await expect(readMedia({ html: "<p>x</p>", options } as never, ROOT)).resolves.toBeDefined();
++  });
++
 +  test("自由な CSS と HTML と svg は、書いたまま通る", async () => {
 +    const html = `<style>.row{display:flex;gap:12px}.row b{color:#c00}</style><div class="row" style="display:grid;grid-template-columns:1fr 2fr"><b data-option="a">A</b></div><svg viewBox="0 0 10 10"><defs><marker id="m"></marker></defs><path d="M0 0L9 9" stroke="#333" marker-end="url(#m)"/></svg><a href="https://example.com">x</a>`;
-+    expect((await plain(html)).card.html).toBe(html);
++    const r = await plain(html);
++    expect(r.card.html).toBe(html);
++    expect(r.copies).toEqual([]);
 +  });
 +});
 diff --git a/engine/test/card-upgrade.test.ts b/engine/test/card-upgrade.test.ts
 new file mode 100644
-index 000000000..c4aed90ed
+index 000000000..cfa0f8865
 --- /dev/null
 +++ b/engine/test/card-upgrade.test.ts
 @@ -0,0 +1,51 @@
@@ -1714,7 +1810,7 @@ index 000000000..c4aed90ed
 +    { type: "timeline", from: "2026-01-01", to: "2026-01-31", plans: { a: [["工程エー", "2026-01-02", "2026-01-05"]], b: [["工程ビー", "2026-01-02", "2026-01-09", "warn"]] }, mark: ["2026-01-20", "締め切りの印"] },
 +    { type: "images", shows: "mockup", items: [["work/a.png", "画像の説明"]] },
 +    { type: "video", shows: "actual", src: "work/a.mp4", caption: "動画の説明" },
-+    { type: "quote", text: "引用の文", from: "田中さん", full: "引用の全文" },
++    { type: "quote", text: "引用の文\n次の行", from: "田中さん", full: "引用の全文" },
 +    { type: "link", title: "リンクの題", url: "https://example.com/spec" },
 +    { type: "html", html: "<p>自由な本文</p>" },
 +  ],
@@ -1793,7 +1889,7 @@ index 8e687548a..65139b4b9 100644
      expect(keys(missing(fields, { choice: "A" }))).toEqual(["choice.A"]);
      expect(answerOf(fields, { choice: "B", "choice.A": "明日" })).toEqual({ choice: "B" });
 diff --git a/engine/test/flow-logic.test.ts b/engine/test/flow-logic.test.ts
-index fc468f6b2..9f4feb0de 100644
+index e662c28f4..18b2b3895 100644
 --- a/engine/test/flow-logic.test.ts
 +++ b/engine/test/flow-logic.test.ts
 @@ -9,15 +9,13 @@ const N = (id: string, o: Record<string, any> = {}): any => ({ id, title: id, af
@@ -1817,7 +1913,7 @@ index fc468f6b2..9f4feb0de 100644
    ...o,
  });
  const decide = (id: string, o: Record<string, any> = {}) => leaf(id, { kind: "decide", card: card(), askRev: 1, ...o });
-@@ -135,18 +133,25 @@ describe("図の検査", () => {
+@@ -135,18 +133,34 @@ describe("図の検査", () => {
    });
  });
  
@@ -1837,11 +1933,20 @@ index fc468f6b2..9f4feb0de 100644
 +    expectError(check({ html: "<p>問いのない説明</p>" }), "x", "html");
 +    expectOk(check({ html: `<div class="desc-action">問い</div>` }));
 +  });
-+  test("前の形のキー（background・problem・ask・meanwhile・unknown・materials）は、形が違うと断る", () => {
-+    for (const key of ["background", "problem", "ask", "meanwhile", "unknown", "materials"]) expectError(check({ [key]: "前の形" }), "x", key);
++  test("問いは、入れ子の要素と引用符のない class でも、要素の終わりまで読む", () => {
++    expect(L.askOf(`<div class="desc-action"><div>A案とB案</div> <div>どちらにするか</div></div><p>続き</p>`)).toBe("A案とB案 どちらにするか");
++    expect(L.askOf(`<p class=desc-action>どちらにするか &amp; いつ</p>`)).toBe("どちらにするか & いつ");
++    expect(L.askOf(`<p data-x='class="desc-action">' title="a>b">x</p><p title="a>b" class='x desc-action'>本物</p>`)).toBe("本物");
++    expectOk(check({ html: `<p class=desc-action>問い</p>` }));
++  });
++  test("options が組の並びでなければ、例外ではなく今の形を案内する", () => {
++    for (const options of ["a", { value: "a" }, [null, null], ["a", "b"]]) expectError(check({ options }), "x", "options は { value, label, desc } の並び");
    });
 -  test("案の欄は、どれも必須", () => {
 -    for (const key of ["value", "label", "outcome", "good", "risk"]) expectError(check({ options: [{ ...option("A"), [key]: "" }, option("B")] }), "x", key);
++  test("前の形のキー（background・problem・ask・meanwhile・unknown・materials）は、形が違うと断る", () => {
++    for (const key of ["background", "problem", "ask", "meanwhile", "unknown", "materials"]) expectError(check({ [key]: "前の形" }), "x", key);
++  });
 +  test("案の欄は、value と label が要る（desc は省ける）", () => {
 +    for (const key of ["value", "label"]) expectError(check({ options: [{ ...option("A"), [key]: "" }, option("B")] }), "x", key);
 +    expectOk(check({ options: [{ value: "A", label: "案A" }, option("B")] }));
@@ -1851,7 +1956,7 @@ index fc468f6b2..9f4feb0de 100644
    });
    test("案は 2〜4 個で、値は重ならず、other は使えない", () => {
      expectError(check({ options: [option("A")] }), "x", "options");
-@@ -155,27 +160,26 @@ describe("カードの検査", () => {
+@@ -155,27 +169,26 @@ describe("カードの検査", () => {
      expectError(check({ options: [option("A"), option("other")] }), "x", "other");
      expectOk(check({ options: ["A", "B", "C", "D"].map(option) }));
    });
@@ -1889,7 +1994,7 @@ index fc468f6b2..9f4feb0de 100644
        expectError([leaf("x", { kind: "ai", card: c })], "x");
        expectError([N("box", { card: c }), leaf("x", { in: "box" })], "box");
      }
-@@ -199,55 +203,13 @@ describe("カードの検査", () => {
+@@ -199,55 +212,13 @@ describe("カードの検査", () => {
      for (const type of ["radio", "checks"]) expectOk(check({ fields: [{ key: "f", type, label: "欄", options }] }));
      expectError(check({ fields: [{ key: "f", type: "select", label: "欄", options }] }), "x", "text");
    });
@@ -1952,7 +2057,7 @@ index fc468f6b2..9f4feb0de 100644
    });
  });
  
-@@ -286,8 +248,8 @@ describe("通知の差分", () => {
+@@ -286,8 +257,8 @@ describe("通知の差分", () => {
      });
  
    const textChanges: [string, Record<string, any>][] = [
@@ -1963,7 +2068,7 @@ index fc468f6b2..9f4feb0de 100644
      ["欄の名前", withField({ label: "別の名前" })],
    ];
    for (const [name, patch] of textChanges)
-@@ -301,11 +263,9 @@ describe("通知の差分", () => {
+@@ -301,11 +272,9 @@ describe("通知の差分", () => {
    });
  
    const quiet: [string, Record<string, any>][] = [
@@ -1978,7 +2083,7 @@ index fc468f6b2..9f4feb0de 100644
      ["メモ", { memo: "メモ", memoAt: AT }],
      ["優先度", { priority: 90 }],
    ];
-@@ -315,14 +275,14 @@ describe("通知の差分", () => {
+@@ -315,14 +284,14 @@ describe("通知の差分", () => {
    test("番でない間の問いの変化は、版だけ上げる", () => {
      const p = leaf("p", { kind: "ai" });
      const x = { ...mine, after: ["p"] };
@@ -1997,45 +2102,49 @@ index fc468f6b2..9f4feb0de 100644
  });
  
 diff --git a/engine/test/md-copy.test.ts b/engine/test/md-copy.test.ts
-index 16f4059b2..5595b5c56 100644
+index 16f4059b2..78db8d06e 100644
 --- a/engine/test/md-copy.test.ts
 +++ b/engine/test/md-copy.test.ts
-@@ -11,7 +11,7 @@ const md = src("js/md.js");
+@@ -11,7 +11,6 @@ const md = src("js/md.js");
  const css = src("style.css");
  const util = src("js/util.js");
  const mdBody = md.slice(md.indexOf("export function md("), md.indexOf("export const mdDiv"));
 -const mdHtmlBody = md.slice(md.indexOf("export function mdHtml("), md.indexOf("// リンク・画像の行き先"));
-+const cardDescBody = src("js/views/card-desc.js"); // 説明（card.html）の描き方。前の mdHtml の役目
  const addButtons = md.slice(md.indexOf("引用・コードブロックのコピー"), md.indexOf("// ---------------- 図"));
  
  // 偽の DOM：組む側が使う分（textContent・children・matches・closest・cloneNode・querySelectorAll・remove・replaceWith）だけ。
-@@ -153,9 +153,9 @@ describe("ボタン", () => {
+@@ -153,10 +152,6 @@ describe("ボタン", () => {
      expect(md).toContain('import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";');
      expect(md).toContain("marked.use({ gfm: true, breaks: true, renderer: { html:");
    });
 -  test("TODO の説明（サニタイズ済みの HTML を置く mdHtml）でも、コードブロックと引用に同じボタンを付ける", () => {
 -    expect(mdHtmlBody).toContain("addCopyButtons(el)");
 -    expect(mdHtmlBody, "行き先の書き換えが済んだ DOM に付ける（md と同じ順）").toMatch(/linkAnchors\(el, base\);\s+addCopyButtons\(el\);/);
-+  test("カードの説明（card-desc.js の cardDesc）でも、コードブロックと引用に同じボタンを付ける", () => {
-+    expect(cardDescBody).toContain("addCopyButtons(body)");
-+    expect(cardDescBody, "行き先の書き換えが済んだ DOM に付ける（md と同じ順）").toMatch(/links\(body\);[\s\S]*addCopyButtons\(body\);/);
-   });
+-  });
    test("mermaid の図になる pre には付けない（描画で図に置き換わる）", () => {
      expect(addButtons).toContain('el.querySelector("code.language-mermaid")');
+   });
 diff --git a/engine/test/md-link.test.ts b/engine/test/md-link.test.ts
-index 290a198ed..ec7d87296 100644
+index 290a198ed..23e7c5ce0 100644
 --- a/engine/test/md-link.test.ts
 +++ b/engine/test/md-link.test.ts
-@@ -18,7 +18,7 @@ const fileLink = between(md, "const fileLink =", "function openLink");
+@@ -1,6 +1,6 @@
+ // 文中のファイルのリンク（public/js/md-link-logic.js・public/js/md.js・public/js/views/flow-side.js・public/style.css）：
+ // 押したときに画面のダイアログで開くのは画像と文字のファイルだけで、Office・PDF・zip などは OS のアプリで開く。
+-// 本文に書かれた画像のパスは、その場に絵として出す（チャットとノードの詳細は mdDiv、説明の HTML は mdHtml を通る）。
++// 本文に書かれた画像のパスは、その場に絵として出す（チャットとノードの詳細は mdDiv、説明の HTML の行き先は card-view.js）。
+ // どこがファイルのパスかと、行き先を決める md-link-logic.js は marked に依らないので、偽の DOM を立てずにそのまま呼べる。
+ // md.js は /vendor の marked を読むので import できず、配線は字で見る（md-copy.test.ts と同じ）
+ import { describe, expect, test } from "bun:test";
+@@ -18,7 +18,6 @@ const fileLink = between(md, "const fileLink =", "function openLink");
  const openLink = between(md, "function openLink", "function inlineImages");
  const inline = between(md, "function inlineImages", 'document.addEventListener(\n  "click"');
  const click = between(md, 'document.addEventListener(\n  "click"', "export async function openFile");
 -const mdHtml = between(md, "export function mdHtml(", "// リンク・画像の行き先を、サーバーに頼むファイルのパスにする");
-+const cardDescSrc = src("js/views/card-desc.js"); // 説明（card.html）の描き方。前の mdHtml の役目
  const linkAnchors = between(md, "function linkAnchors(", "// 画像（![](パス)）は、サーバーから読む");
  const localImages = between(md, "function localImages(", "// ---------------- 引用・コードブロックのコピー");
  
-@@ -130,13 +130,17 @@ describe("本文の画像のパス", () => {
+@@ -130,14 +129,7 @@ describe("本文の画像のパス", () => {
    });
  });
  
@@ -2046,22 +2155,13 @@ index 290a198ed..ec7d87296 100644
 -    expect(mdHtml, "/api/file の URL を自分で組まない（localImages に任せる）").not.toContain("/api/file");
 -    expect(mdHtml, "HTML を Markdown に通さない（タグが文字になる）").not.toContain("marked.parse");
 -    expect(side, "ノードの詳細が html の材料をこの関数に渡す").toContain("mdHtml(box.innerHTML)");
-+describe("説明の HTML（card.html）", () => {
-+  test("HTML の本文も、Markdown と同じ書き換えを通る（同じ判定・同じ行き先の形）", () => {
-+    expect(cardDescSrc, "パスの判定は md.js の localPath、開く先は openLink と linkTitle").toContain('import { addCopyButtons, localPath, openLink } from "../md.js";');
-+    expect(cardDescSrc).toContain('import { linkTitle } from "../md-link-logic.js";');
-+    expect(cardDescSrc).toContain('localPath(raw, "")');
-+    expect(cardDescSrc).toContain('localPath(href, "")');
-+    // 画像の行き先は md.js の localImages と同じ形（/api/file?p=…）
-+    expect(cardDescSrc).toContain("/api/file?p=${encodeURIComponent(path)}");
-+    expect(localImages).toContain("/api/file?p=${encodeURIComponent(path)}");
-+    expect(cardDescSrc, "HTML を Markdown に通さない（タグが文字になる）").not.toContain("marked.parse");
-+    expect(side, "ノードの詳細が html をこの関数に渡す").toContain("cardDesc(c.html)");
-   });
+-  });
++describe("Markdown の画像とリンクの書き換え", () => {
    test("img の src は、Markdown の画像と同じ関数で /api/file にする", () => {
      expect(localImages).toContain("localPath(raw, base)");
+     expect(localImages).toContain("/api/file?p=${encodeURIComponent(path)}");
 diff --git a/engine/test/node-answer.test.ts b/engine/test/node-answer.test.ts
-index 2f8d635f9..d16de8a4b 100644
+index fb0b4c2d3..83898f671 100644
 --- a/engine/test/node-answer.test.ts
 +++ b/engine/test/node-answer.test.ts
 @@ -84,7 +84,7 @@ describe("回答の受付", () => {
@@ -2215,7 +2315,7 @@ index 032f4e79b..f6c166383 100644
      expect(d.savedNode("n1").askRev).toBe(2);
    });
 diff --git a/engine/test/node-views.test.ts b/engine/test/node-views.test.ts
-index aed1d0c21..b27374b4c 100644
+index bf24d3851..00f7602f2 100644
 --- a/engine/test/node-views.test.ts
 +++ b/engine/test/node-views.test.ts
 @@ -25,7 +25,7 @@ describe("画面に渡すデータ", () => {
@@ -2333,28 +2433,21 @@ index 3cf6cf2ee..c70d79515 100644
    });
  });
 diff --git a/engine/test/work-screen.test.ts b/engine/test/work-screen.test.ts
-index c28a6b650..0b499a1dd 100644
+index c28a6b650..8001377c5 100644
 --- a/engine/test/work-screen.test.ts
 +++ b/engine/test/work-screen.test.ts
-@@ -1,7 +1,7 @@
- // 「仕事」画面を実データにつなぐ（#568）。画面に渡る値（snapshot・変化の一覧）と、画面の操作が秘書に届く文、
- // 行き先の読み替え、判断材料の描画を、呼ぶ側と同じ入口で確かめる
- import "./preload.ts";
--import { appendFileSync, mkdirSync } from "node:fs";
-+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
- import { join } from "node:path";
- import { beforeAll, describe, expect, test } from "bun:test";
- import { desk } from "../lib/app/desk-instance.ts";
-@@ -15,7 +15,7 @@ import { model } from "../public/js/flow-logic.js";
+@@ -15,7 +15,9 @@ import { model } from "../public/js/flow-logic.js";
  // @ts-ignore
  import { canonical, parse } from "../public/js/route.js";
  // @ts-ignore
 -import { materialsHtml, sync } from "../public/js/views/flow-card.js";
 +import { attrProblem, tagProblem } from "../public/js/card-safe.js";
++// @ts-ignore
++import { linkOf, shownOption, shownPlan } from "../public/js/card-view.js";
  import { AT, CARD, node, QUOTE, setup, WHY } from "./node-helpers.ts";
  
  beforeAll(() => void mkdirSync(deskDirOf(ROOT), { recursive: true }));
-@@ -202,42 +202,36 @@ describe("行き先（route.js）", () => {
+@@ -202,42 +204,37 @@ describe("行き先（route.js）", () => {
  
  // ---------------- 判断材料 ----------------
  
@@ -2364,19 +2457,22 @@ index c28a6b650..0b499a1dd 100644
 -    expect(html).toContain('href="https://example.com/spec"');
 -    expect(html).toContain('target="_blank"');
 -    expect(html).toContain("仕様");
-+// 説明（card.html）の link と html は、画面の描画（views/card-desc.js の links・clean）が card-safe.js の決まりで読む。
-+// card-desc.js は marked（/vendor）を読むので import できず、配線は字で見る（md-link.test.ts と同じ）
++// 説明（card.html）のリンクと出す案は card-view.js、危ないものの決まりは card-safe.js。画面の描画（views/card-desc.js）はこの結果を DOM に当てる
 +describe("説明の link と html（カード）", () => {
-+  const desc = readFileSync(new URL("../public/js/views/card-desc.js", import.meta.url), "utf8");
-+  test("外への link は、別のタブで開くリンク（card-desc.js の links）", () => {
-+    expect(desc).toContain('if (/^https?:/i.test(href)) {');
-+    expect(desc).toContain('a.setAttribute("target", "_blank");');
++  test("外への link は、別のタブで開く", () => {
++    for (const href of ["https://example.com/a", "HTTP://example.com"]) expect(linkOf(href)).toEqual({ as: "tab" });
++  });
++  test("この PC のファイルへの link は、文中のパスと同じく開く", () => {
++    expect(linkOf("agents/secretary/work/4%E6%A1%88.html#a")).toEqual({ as: "file", path: "agents/secretary/work/4案.html" });
++    expect(linkOf("C:/work/a.csv")).toEqual({ as: "file", path: "C:/work/a.csv" });
++  });
++  test("説明の中の行き先（#id）と mailto は、書いたままにする", () => {
++    for (const href of ["#detail", "mailto:a@example.com", ""]) expect(linkOf(href)).toEqual({ as: "keep" });
    });
 -  test("javascript: の link は、押せるリンクにしない", () => {
 -    expect(materialsHtml({ materials: [{ type: "link", url: "javascript:alert(1)" }] })).not.toContain('href="javascript:');
-+  test("javascript: の href は、押せるリンクにしない（card-safe.js の attrProblem が断り、画面は取り除く）", () => {
-+    expect(attrProblem("a", "href", "javascript:alert(1)")).not.toBe("");
-+    expect(desc).toContain("if (attrProblem(tag, a.name.toLowerCase(), a.value)) el.removeAttributeNode(a);");
++  test("javascript: の href は断る（画面も取り除く）", () => {
++    for (const tag of ["a", "area"]) expect(attrProblem(tag, "href", "javascript:alert(1)")).not.toBe("");
    });
 -  test("html は、サーバーが無害化した中身をそのまま出す", () => {
 -    expect(materialsHtml({ materials: [{ type: "html", title: "表", html: "<table><tr><td>内訳</td></tr></table>" }] })).toContain("<td>内訳</td>");
@@ -2405,24 +2501,47 @@ index c28a6b650..0b499a1dd 100644
 -  });
 -  test("pick が plans に無い案を指していても、先頭の案", () => {
 -    expect(shown({ by: "choice", pick: "z" })).toEqual(["a"]);
--  });
++describe("説明で強調する案と、出す日程", () => {
++  const card = { options: [{ value: "a" }, { value: "b" }], recommend: "b" };
++  test("選んだ案があればそれ、選ぶ前・案でない答えはおすすめ", () => {
++    expect(shownOption(card, "a")).toBe("a");
++    expect(shownOption(card, undefined)).toBe("b");
++    expect(shownOption(card, "other")).toBe("b");
+   });
 -  test("選んだ案、選ぶ前は pick の案", () => {
 -    expect(shown({ by: "choice", pick: "b" })).toEqual(["b"]);
 -    expect(shown({ by: "choice", pick: "b" }, { choice: "a" })).toEqual(["a"]);
-+// 案ごとに出す日程（desc-gantt の data-option）は、card-desc.js の showOption が選んだ案だけ残す。
-+// 前は材料の timeline が持っていたが、今は説明の html の中の印（data-option）で決まる。DOM が要るので字で見る
-+describe("案ごとの日程は、いつも 1 つの案を出す（card-desc.js の showOption）", () => {
-+  const desc = readFileSync(new URL("../public/js/views/card-desc.js", import.meta.url), "utf8");
-+  const show = desc.slice(desc.indexOf("export function showOption"));
-+  test("選んだ案があればそれ、選ぶ前・案でないときはおすすめ", () => {
-+    expect(show).toContain("const now = options.some((o) => o.value === choice) ? choice : recommend;");
-+  });
-+  test("日程の案は、選んだ案の 1 つだけを見せ、ほかは hidden にする（先頭の案が無ければ先頭）", () => {
-+    expect(show).toContain('const plans = [...chart.querySelectorAll(":scope > [data-option]")];');
-+    expect(show).toContain("const shown = plans.find((p) => p.dataset.option === now) ?? plans[0];");
-+    expect(show).toContain("for (const p of plans) p.hidden = p !== shown;");
++  test("日程は選んだ案の 1 つ。その案のものが無ければ先頭", () => {
++    expect(shownPlan(["a", "b"], "b")).toBe(1);
++    expect(shownPlan(["a", "b"], "c")).toBe(0);
    });
  });
+diff --git a/tools/render/skills/diagram/SKILL.md b/tools/render/skills/diagram/SKILL.md
+index 073de1e09..e605a2f82 100644
+--- a/tools/render/skills/diagram/SKILL.md
++++ b/tools/render/skills/diagram/SKILL.md
+@@ -48,7 +48,7 @@ diagram agents/secretary/work/figs/flow.json agents/secretary/work/figs/flow.png
+ ## 渡し方
+ 
+ - チャット：`![説明](agents/secretary/work/figs/flow.png)`（画面に出るのは、パスが `agents/secretary/` で始まるときだけ）。
+-- 問いのカード：PNG のパスを、そのまま材料の `images` に書く。
++- 問いのカード：`html` に `<img data-shows="mockup" src="PNG のパス" alt="説明">` と書く。
+ 
+ ## 出す前に
+ 
+diff --git a/tools/render/skills/explainer-video/SKILL.md b/tools/render/skills/explainer-video/SKILL.md
+index 3dc914786..e4051f731 100644
+--- a/tools/render/skills/explainer-video/SKILL.md
++++ b/tools/render/skills/explainer-video/SKILL.md
+@@ -61,7 +61,7 @@ edge-tts が無いのに `--narrate` を付けると、入れ方を出して止
+ 
+ ## 渡し方
+ 
+-出力は mp4 か webm、50MB 以下。問いのカードの材料に、そのパスを書く。
++出力は mp4 か webm、50MB 以下。問いのカードの `html` に `<video data-shows="mockup" src="そのパス" controls></video>` と書く。
+ 
+ ```json
+ { "type": "video", "src": "agents/secretary/work/videos/名前/名前.mp4" }
 diff --git a/tools/render/test/video.test.ts b/tools/render/test/video.test.ts
 index 5d09f0e64..256a23324 100644
 --- a/tools/render/test/video.test.ts
