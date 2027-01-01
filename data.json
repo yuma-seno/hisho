@@ -1,67 +1,10 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T20:49:26.546Z",
+  "generatedAt": "2027-01-01T20:49:39.810Z",
   "fullReadAt": "2027-01-01T20:05:15.858Z",
   "truncated": [],
   "issues": [
-    {
-      "number": 622,
-      "title": "秘書のプロンプト：外へ送るものは、ユーザーが承認したら秘書が送る（道具も秘書が用意し、人には認証だけ頼む）",
-      "url": "https://github.com/yuma-seno/hisho/issues/622",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-01T20:49:15Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T20:47:47Z",
-      "prs": [
-        {
-          "number": 624,
-          "title": "秘書：外へ送るものは、ユーザーが承認したら秘書の側が送る（#622）",
-          "url": "https://github.com/yuma-seno/hisho/pull/624",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-01T20:43:22Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            622
-          ]
-        }
-      ]
-    },
     {
       "number": 625,
       "title": "publish_draft が business-docs の取得で「pack has 2 unresolved deltas」になり公開できない",
@@ -121,8 +64,29 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T20:47:52Z",
-      "prs": []
+      "updatedAt": "2027-01-01T20:49:30Z",
+      "prs": [
+        {
+          "number": 628,
+          "title": "仕事の図の書き方に、PJ の箱の直下に葉を平積みしない決まりを足す",
+          "url": "https://github.com/yuma-seno/hisho/pull/628",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2027-01-01T20:49:29Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            627
+          ]
+        }
+      ]
     },
     {
       "number": 608,
@@ -281,6 +245,61 @@
       },
       "updatedAt": "2026-12-31T07:32:47Z",
       "prs": []
+    },
+    {
+      "number": 622,
+      "title": "秘書のプロンプト：外へ送るものは、ユーザーが承認したら秘書が送る（道具も秘書が用意し、人には認証だけ頼む）",
+      "url": "https://github.com/yuma-seno/hisho/issues/622",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T20:49:15Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T20:49:39Z",
+      "prs": [
+        {
+          "number": 624,
+          "title": "秘書：外へ送るものは、ユーザーが承認したら秘書の側が送る（#622）",
+          "url": "https://github.com/yuma-seno/hisho/pull/624",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-01T20:43:22Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            622
+          ]
+        }
+      ]
     },
     {
       "number": 612,
