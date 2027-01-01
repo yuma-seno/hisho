@@ -1,11 +1,41 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T19:28:31.828Z",
+  "generatedAt": "2027-01-01T19:29:34.432Z",
   "fullReadAt": "2027-01-01T19:03:29.057Z",
-  "runNumber": "118",
+  "runNumber": "117",
   "truncated": [],
   "issues": [
+    {
+      "number": 618,
+      "title": "問いのカードの回答メッセージ：選択肢の文脈・元のノードへのリンク・読みやすい改行を入れる",
+      "url": "https://github.com/yuma-seno/hisho/issues/618",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T19:29:31Z",
+      "prs": []
+    },
     {
       "number": 608,
       "title": "問いのカード：枠と回答欄だけ共通にし、説明の中身はノードごとに AI が順番と構成を組めるようにする",
@@ -66,36 +96,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T19:27:56Z",
-      "prs": []
-    },
-    {
-      "number": 618,
-      "title": "問いのカードの回答メッセージ：選択肢の文脈・元のノードへのリンク・読みやすい改行を入れる",
-      "url": "https://github.com/yuma-seno/hisho/issues/618",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T19:22:46Z",
+      "updatedAt": "2027-01-01T19:28:38Z",
       "prs": []
     },
     {
