@@ -1,0 +1,197 @@
+diff --git a/engine/test/flow-logic.test.ts b/engine/test/flow-logic.test.ts
+index fc468f6b2..e662c28f4 100644
+--- a/engine/test/flow-logic.test.ts
++++ b/engine/test/flow-logic.test.ts
+@@ -131,7 +131,7 @@ describe("図の検査", () => {
+     expectError([decide("x", { quote: undefined })], "x", "quote");
+     expectOk([leaf("x", { quote: undefined, link: "https://example.com/" })]);
+     expectOk([N("top", { quote: "依頼の文" }), N("mid", { in: "top" }), leaf("x", { in: "mid", quote: undefined })]);
+-    expectOk([leaf("x", { kind: "ai", quote: undefined }), leaf("y", { kind: "wait", quote: undefined })]);
++    expectOk([leaf("x", { kind: "ai", quote: undefined }), leaf("y", { kind: "wait", who: "相手", quote: undefined })]);
+   });
+ });
+ 
+diff --git a/engine/test/node-move.test.ts b/engine/test/node-move.test.ts
+new file mode 100644
+index 000000000..8e29da602
+--- /dev/null
++++ b/engine/test/node-move.test.ts
+@@ -0,0 +1,117 @@
++// 仕事の図の組み替え（#612）：並び替え・移動（move）と、複数のノードの一括指定（ids）。
++// 道具 node_edit を呼び、保存された todo.json・画面に渡る並びで確かめる
++import { describe, expect, test } from "bun:test";
++import { snapshot } from "../lib/core/desk-view.ts";
++// @ts-ignore
++import { node, QUOTE, setup, WHY } from "./node-helpers.ts";
++
++const edit = (ops: unknown[]) => ({ ops, ...WHY });
++// PJ の中に 3 つの作業と 1 つの箱（中に 1 件）。別の PJ が 1 つ
++const tree = () => [
++  node("t1", { title: "経費精算", ...QUOTE }),
++  node("a", { in: "t1", kind: "ai" }),
++  node("b", { in: "t1", kind: "ai" }),
++  node("c", { in: "t1", kind: "ai" }),
++  node("box", { in: "t1" }),
++  node("d", { in: "box", kind: "ai" }),
++  node("t2", { title: "別の PJ" }),
++  node("e", { in: "t2", kind: "ai" }),
++];
++const kids = (d: ReturnType<typeof setup>, parent?: string): string[] => d.saved().nodes.filter((x: any) => x.in === parent).map((x: any) => x.id);
++const move = async (ops: unknown[]) => {
++  const d = setup({ nodes: tree() });
++  const r = await d.call("node_edit", edit(ops));
++  expect(r.isError, r.text).toBeFalsy();
++  return d;
++};
++
++describe("node_edit の move", () => {
++  test("before の直前に並び替える。node_list にも画面にも同じ順で出る", async () => {
++    const d = await move([{ op: "move", id: "c", before: "a" }]);
++    expect(kids(d, "t1")).toEqual(["c", "a", "b", "box"]);
++    const listed = (await d.call("node_list", { in: "t1" })).text;
++    expect(listed.indexOf("[c]")).toBeLessThan(listed.indexOf("[a]"));
++    expect(snapshot(d.desk).nodes.filter((x) => x.in === "t1").map((x) => x.id)).toEqual(["c", "a", "b", "box"]);
++  });
++
++  test("before を省くと末尾", async () => {
++    expect(kids(await move([{ op: "move", id: "a" }]), "t1")).toEqual(["b", "c", "box", "a"]);
++  });
++
++  test("in で親を移す。中のノードも一緒に動く", async () => {
++    const d = await move([{ op: "move", id: "box", in: "t2", before: "e" }]);
++    expect(kids(d, "t2")).toEqual(["box", "e"]);
++    expect(kids(d, "box")).toEqual(["d"]);
++  });
++
++  test("in の空文字は一番上。before で一番上の順も決められる", async () => {
++    const d = await move([{ op: "move", id: "box", in: "", before: "t1" }]);
++    expect(kids(d)).toEqual(["box", "t1", "t2"]);
++    expect(snapshot(d.desk).tops).toEqual(["box", "t1", "t2"]);
++  });
++
++  test("ids は渡した順に並ぶ", async () => {
++    expect(kids(await move([{ op: "move", ids: ["c", "a"], before: "b" }]), "t1")).toEqual(["c", "a", "b", "box"]);
++    expect(kids(await move([{ op: "move", ids: ["c", "a"], in: "t2" }]), "t2")).toEqual(["e", "c", "a"]);
++  });
++
++  test("同じ呼び出しで足した箱（仮の名前）にまとめ入れられる", async () => {
++    const d = await move([
++      { op: "add", ref: "@g", title: "集計がそろう", in: "t1" },
++      { op: "move", ids: ["a", "b"], in: "@g" },
++    ]);
++    const g = d.byTitle("集計がそろう").id;
++    expect(kids(d, g)).toEqual(["a", "b"]);
++    expect(kids(d, "t1")).toEqual(["c", "box", g]);
++  });
++
++  test("並び替えだけでも、変更の理由が記録に残る", async () => {
++    const d = await move([{ op: "move", id: "c", before: "a" }]);
++    expect(d.desk.changesPage("c").items[0]).toMatchObject({ action: "update", summary: WHY.summary });
++  });
++
++  const bad: [string, unknown, string][] = [
++    ["before が移す先の兄弟でない", { op: "move", id: "a", before: "d" }, "before"],
++    ["before が移すもの自身", { op: "move", ids: ["a", "b"], before: "b" }, "before"],
++    ["自分の中へ移す", { op: "move", id: "box", in: "d" }, "循環"],
++    ["ない親へ移す", { op: "move", id: "a", in: "zz" }, "ノードがない"],
++    ["in を省いて、親の違うものを一緒に移す", { op: "move", ids: ["a", "d"] }, "in"],
++    ["id と ids の併用", { op: "move", id: "a", ids: ["b"] }, "ids"],
++    ["同じ ID を 2 回", { op: "move", ids: ["a", "a"] }, "ids"],
++    ["空の ids", { op: "move", ids: [] }, "ids"],
++    ["move でほかの欄を変える", { op: "move", id: "a", title: "x" }, "title"],
++    ["move 以外の before", { op: "set", id: "a", before: "b" }, "before"],
++    ["ids を受けない操作の ids", { op: "reask", ids: ["a"] }, "ids"],
++  ];
++  test.each(bad)("断って何も保存しない：%s", async (_, op, word) => {
++    const d = setup({ nodes: tree() });
++    const r = await d.call("node_edit", edit([op]));
++    expect(r.isError).toBe(true);
++    expect(r.text).toContain(word);
++    expect(d.saved().nodes).toEqual(tree());
++  });
++});
++
++describe("node_edit の ids（一括）", () => {
++  test("set で after をまとめて張り替える", async () => {
++    const d = await move([{ op: "set", ids: ["b", "c"], after: ["a"] }]);
++    expect([d.savedNode("b").after, d.savedNode("c").after]).toEqual([["a"], ["a"]]);
++  });
++
++  test("done・drop をまとめてする", async () => {
++    const d = await move([
++      { op: "done", ids: ["a", "b"] },
++      { op: "drop", ids: ["c", "e"] },
++    ]);
++    for (const id of ["a", "b"]) expect(d.savedNode(id).doneAt).toBeString();
++    for (const id of ["c", "e"]) expect(d.savedNode(id).dropped).toBe(true);
++  });
++
++  test("set の link のメッセージは、ids の全部に付く", async () => {
++    const d = setup({ nodes: tree() });
++    const m = d.desk.chatPost("user", { text: "この 2 件は同じ話" }).message.id;
++    const r = await d.call("node_edit", edit([{ op: "set", ids: ["a", "b"], link: m }]));
++    expect(r.isError, r.text).toBeFalsy();
++    expect(d.desk.messages.find((x) => x.id === m)!.todos).toEqual(["a", "b"]);
++  });
++});
+diff --git a/engine/test/node-owner.test.ts b/engine/test/node-owner.test.ts
+new file mode 100644
+index 000000000..0c05b1c81
+--- /dev/null
++++ b/engine/test/node-owner.test.ts
+@@ -0,0 +1,42 @@
++// 自分以外の作業の見分け（#612）：wait の担当（who）と、一覧に出る担当と前後関係
++import { describe, expect, test } from "bun:test";
++// @ts-ignore
++import { node, setup, WHY } from "./node-helpers.ts";
++
++const edit = (ops: unknown[]) => ({ ops, ...WHY });
++const tree = () => [node("t1", { title: "経費精算" }), node("a", { in: "t1", kind: "ai", who: "dev" }), node("w", { in: "t1", kind: "wait", who: "田中さん", after: ["a"] })];
++
++describe("wait には担当（who）が要る", () => {
++  const bad: [string, unknown][] = [
++    ["who のない wait を足す", { op: "add", title: "返事", in: "t1", kind: "wait", priority: 50 }],
++    ["空白だけの who", { op: "add", title: "返事", in: "t1", kind: "wait", priority: 50, who: "  " }],
++    ["who のない作業を wait にする", { op: "set", id: "b", kind: "wait" }],
++    ["wait の who を消す", { op: "set", id: "w", who: "" }],
++  ];
++  test.each(bad)("断る：%s", async (_, op) => {
++    const d = setup({ nodes: [...tree(), node("b", { in: "t1", kind: "ai" })] });
++    const r = await d.call("node_edit", edit([op]));
++    expect(r.isError).toBe(true);
++    expect(r.text).toContain("who");
++  });
++
++  test("担当のない今のデータは、読めて、ほかの編集も済にするのも戻すのも止めない", async () => {
++    const d = setup({ nodes: [...tree(), node("old", { in: "t1", kind: "wait" })] });
++    expect((await d.call("node_list", { in: "t1" })).text).toContain("[old]");
++    for (const op of [{ op: "set", id: "old", due: "2026-12-01" }, { op: "done", id: "old" }, { op: "reopen", id: "old" }]) {
++      const r = await d.call("node_edit", edit([op]));
++      expect(r.isError, r.text).toBeFalsy();
++    }
++  });
++});
++
++describe("担当と前後関係が読める", () => {
++  test("node_list の行に、担当と after が出る（箱の行にも after が出る）", async () => {
++    const d = setup({ nodes: [...tree(), node("box", { in: "t1", after: ["w"] }), node("c", { in: "box", kind: "ai" })] });
++    const lines = (await d.call("node_list", { in: "t1" })).text.split("\n");
++    const line = (id: string) => lines.find((l) => l.startsWith(`- [${id}]`))!;
++    expect(line("w")).toContain("担当 田中さん");
++    expect(line("w")).toContain("after a");
++    expect(line("box")).toContain("after w");
++  });
++});
+diff --git a/engine/test/node-views.test.ts b/engine/test/node-views.test.ts
+index aed1d0c21..43c1fe8ec 100644
+--- a/engine/test/node-views.test.ts
++++ b/engine/test/node-views.test.ts
+@@ -64,7 +64,7 @@ describe("hisho audit", () => {
+     // 「動きがない」は、前の版の点検と同じく更新が 48 時間以上ないこと
+     { name: "始められるのに動きのない AI の葉", id: "n701", hit: inBox(leaf("ai", { updatedAt: old })), miss: inBox(leaf("ai")) },
+     // 「追いかけている」は、次に確かめる日（due）があること
+-    { name: "追いかけていない待ち", id: "n701", hit: inBox(leaf("wait")), miss: inBox(leaf("wait", { due: "2099-01-01" })) },
++    { name: "追いかけていない待ち", id: "n701", hit: inBox(leaf("wait")), miss: inBox(leaf("wait", { who: "相手", due: "2099-01-01" })) },
+     { name: "返していない書き込み", id: "n701", hit: inBox(leaf("hand"), [msg("m1", "user")]), miss: inBox(leaf("hand"), [msg("m1", "user"), reply]) },
+     { name: "「未整理」に残ったもの", id: "n701", hit: desk([box("未整理"), leaf("hand")]), miss: inBox(leaf("hand")) },
+     { name: "10 個を超える箱", id: "t801", hit: many(11), miss: many(10) },
