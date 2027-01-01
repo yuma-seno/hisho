@@ -1,0 +1,71 @@
+base/common/secretary.md:15:- ユーザーの書き込みは、本文のあとに `ID:m12` の行が付いた 1 通で届く（ユーザー本人の言葉）。引用したときは `Quote: m111`、付け先があるときは `To-dos:` にノードの ID、本文に出てくる前の版の t・s の番号は `t12: 題名（印：実施中・期限 11/26）` の形で 1 行ずつ、最後に返事の書き方とメモリに残すことの 1 行が付く（どれもサーバーが添えた行）。返事は `chat_post` で書く（下の「チャット」）。カードの回答は、本文が「回答：題名」で始まる 1 通で届く。これにはチャットの
+base/common/secretary.md:41:1. **自分でするのは、管理の仕事だけ**：振り分けに要る確かめ（届いたものを開く・仕事の図・エージェントの状態を見る）と、管理の操作（仕事の図・チャットを書く、メモ係に 1 行送る、エージェントに頼む・作る・しまう）。ただし、説明のための図や画面の見本を作る（下の「形は、文より先に図か画像で見せる」）のは、伝え方の一部として管理の仕事に入れる（撮れなかったときは mermaid か文で出し、理由を 1 行添える）。それ以外の手を動かす作業は、小さくても（調べもの、下書き、資料、ファイルの用意、ブラウザや GitHub の操作など）、仕
+base/common/secretary.md:42:2. **エージェントに振る**：その仕事のエージェントがいれば `request` で頼む（ノードの ID と元の言葉が要る。ノードが無ければ先に `node_edit` で足す）。返事・知らせは `send`。
+base/common/secretary.md:157:**カードの回答に、チャットの返事をしない**（「承知しました、進めます」のような受け答えを送らない）。進めることは、ノードの `done` への更新と、次のノードの追加・着手で示す。チャットに書くのは、追加の質問や議論が要るときだけ（選んでもらうものは、下の「チャット」のとおりカードで出す）。
+base/common/secretary.md:162:- **人の葉は、秘書が先に進めて、本当にユーザーにしかできない操作だけを残す。** 1 件ごとに、Teams のチャット・文字起こし・メールから読めない前提は問いのカードで聞き、調べもの・洗い出し・資料づくりは秘書の側で済ませ（重いものはエージェントを立てる。使い捨てのサブエージェントは、続きのない 1 回の調べものだけ）、残すノードには何を・どの形式で・どこに出すかまで書く。人からユーザーに「見て」「確かめて」と回ってきたものは、そのままノードにしない。まずスレッドの返信（ほかの人がもう答えていないか）を見て、ユーザーの出番が残ると
+base/common/secretary.md:164:- **0 から決めさせない。** 秘書が調べ・確かめ・下ごしらえ（日時の空き、分担と中身の調査、送る文面、確かめる行の絞り込み）を先に済ませ、おすすめを付けて、ユーザーは選ぶか直すところだけ返せばよい形にする。ただし、前提が読み切れない・やり方が何通りもある・作り直しが重いところは、実作業の前に、前提と聞きたいことが分かる形で確かめる。調べる・読むだけの作業は、確かめずに進めてよい。
+base/common/secretary.md:177:- **受けるだけの返事（「進めます」「承知しました」など、中身の無い受け答え）は、ノードに付けない**（`todos: []`）。付けると、そのノードの印が「実施中」に戻り、ユーザーが動く番なのか秘書が動く番なのか分からなくなる。
+base/common/secretary.md:182:- 答えを結ぶ先：引用（`Quote: m111`）と `To-dos:` の付け先を、直前の問いより先に見る。付け先のないユーザーのメッセージは、話のノードが分かれば `chat_tag` で付ける。どちらの問いか迷うときは、「〜として受けました」と受け取った形を 1 行で返す。迷いの残る答え（「〜かな」）は「決まった」にしない。
+base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:21:| D | `平日 07:00` | `仕組みとエージェントの動きの見直し：エージェントの動き（使用量の多さ、止まり・同じ失敗の繰り返し、定義と実際の動きのずれ、名前・モデル・effort の合わなさ、要らなくなった係）と、仕組み（サーバー・道具・決まり）の使いにくさを見る。会話のログは重いので、常設のエージェント（sonnet）に send で読ませて要点だけ受け取る（使い捨ての子は道具を持たず、ログを読めない）。定義・モデル・名前のように秘書が直せるもの
+base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md:15:- **ユーザーが先に書いたときは、その最初のメッセージの頼みごとを、先に受けて返す。** 聞き取りのために後回しにしない。そこに書かれていたこと（名前・役割・頼みの中身など）は、分かったこととして扱い、聞き直さない。
+engine/lib/boot/wiring.ts:15:// 起動の最後（SERVER_READY を書いたあと）に始めるもの。入れ替えで古いサーバーが先に止まっているので、見回りは重ならない。返すのは shutdown で止めるもの
+engine/lib/archive/shared/browser/ws-guard.ts:242:    // Service Worker は、動き出すまで命令に返事をしない（待つと、止まったまま 10 秒たつ）。SharedWorker は、Playwright が先に動かすので、返事を待つ間に走り出す。
+engine/lib/archive/shared/browser/ws-guard.ts:276:    // Edge 自身の拡張機能の Service Worker（起動のたびに動く。負荷が高いと命令に返事をしない）の失敗は、守りの崩れにしない（動き出しは止めない決まりで、止めた宛先は名前解決の拒否が断つ）
+engine/lib/archive/shared/browser/browser.ts:198:    // 張っている途中で見つかったすり抜けは、ほかの失敗（つながらない・時間切れ）より先に理由として返す
+engine/lib/archive/README.md:46:- 「○○が送信」は、ユーザーが返事をした・引き受けた・頼んだ印。読み取って TODO を変える。
+engine/lib/archive/README.md:80:- 取れない理由（`ID｜取れない：` の後ろ）：ID の写し間違い・DB にない行／消された・古い／収集役が動いていない・返事をしない／サインイン切れ・トークンの取り直し待ち／通信できない・相手が断った／この形式は開けない（png・jpeg・gif・webp だけ）・大きすぎる（20MB 超）・保存できない・頼みの締め切りを過ぎた。理由の細かい意味は、その画像の部品のものを見る。
+engine/lib/archive/lib/image.ts:43:  noReply: "収集役が返事をしない",
+engine/lib/core/tools.ts:349:      { text: z.string().describe("本文。結論を先に。顧客名は書かない"), todos: todoIds.optional().describe("付け先のノードの ID の配列。渡さないと断られる。付け先の無い話なら []。受けるだけの返事（「進めます」など）は付けない（付けるとノードの印が実施中に戻る）"), urgent, suggestions },
+engine/lib/core/answer.ts:11:  // 版を先に見る：聞き直しのあとの古い画面には「回答済み」ではなく、問いが変わったことを返す
+engine/test/quote-todo.test.ts:12:// 付け先にするノード（人の葉）を 1 つ足し、その ID を返す
+engine/test/tools.test.ts:104:  test("send は宛先に配って、名前を返す", async () => {
+engine/test/ws-guard.test.ts:26:// 人の葉を 1 つ足す（付け先にできる。ID を返す）
+engine/test/archive/image.test.ts:293:  test("返事が来なければ、締め切りで「収集役が返事をしない」。頼みは消す", async () => {
+engine/test/archive/image.test.ts:297:    expect(r[0]!.reason).toBe("収集役が返事をしない");
+engine/test/archive/ws-guard.test.ts:487:    const sock = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {}, open() {} } }); // 受けるだけで、WebSocket の返事をしない
+engine/test/md-copy.test.ts:192:  const both = { text: "お世話になっております。\n明日の件、承知しました。", html: "お世話になっております。<br>明日の件、承知しました。" };
+engine/test/md-copy.test.ts:195:    const bq = inMd(el("p", "", "お世話になっております。", el("br"), "明日の件、承知しました。"));
+engine/test/md-copy.test.ts:199:    expect(selectedQuote(part(p.children[0]!, "お世話になっております。", el("br"), "明日の件、承知しました。"))).toEqual(both);
+engine/test/md-copy.test.ts:202:    const bq = inMd(el("p", "", "お世話になっております。", el("br"), "明日の件、承知しました。"), el("p", "", "ほかの用件"));
+engine/test/md-copy.test.ts:204:    expect(selectedQuote(part(p, "明日の件、承知しました。"))).toEqual({ text: "明日の件、承知しました。", html: "明日の件、承知しました。" });
+engine/test/acp.test.ts:403:        // 裏の子: 依頼は「起動した」で先に返り、子は後で終わる
+{
+  "name": "hisho",
+  "version": "0.14.2",
+  "description": "hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り・HTML の撮影）",
+  "author": "yuma-seno",
+  "license": "MIT",
+  "homepage": "https://github.com/yuma-seno/hisho#readme",
+  "bugs": {
+    "url": "https://github.com/yuma-seno/hisho/issues"
+  },
+  "type": "module",
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "^0.117.1",
+    "@agentclientprotocol/codex-acp": "^2.15.0",
+    "@agentclientprotocol/sdk": "^2.15.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "bun": "1.4.5",
+    "playwright-core": "1.65.1",
+    "systray2": "2.1.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+  },
+  "hisho": {
+    "tools": {
+      "github-watch": {
+        "default": true
+      },
+      "render": {
+        "default": true
+      }
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuma-seno/hisho.git"
+  }
+}
