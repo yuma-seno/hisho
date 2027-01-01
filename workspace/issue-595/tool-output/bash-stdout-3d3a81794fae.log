@@ -1,0 +1,145 @@
+56:    - name: secrets
+79:    - name: test
+83:    # - name: test-macos
+90:    # - name: cloud-names
+121:    - name: tag
+125:  #   - name: staging
+137:    - name: release
+142:  #   - name: production
+152:  #   - name: rollback
+  { id: "render", cmd: "render", cli: "src/cli.ts" },
+];
+const norm = (p: string) => resolve(p.trim()).toLowerCase();
+const bashes = [process.env.HISHO_TEST_BASH, "C:/Program Files/Git/bin/bash.exe", win ? undefined : Bun.which("bash")].filter((b): b is string => !!b && existsSync(b));
+
+const made: string[] = [];
+afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
+
+function linkOrCopy(from: string, to: string) {
+  try {
+    linkSync(from, to);
+  } catch {
+    copyFileSync(from, to);
+  }
+}
+
+// 版の写しの形（<根>/tools/<名前>/…・<根>/bin/）を作る。withBun なら、根の bin に bun の写し（本物の bun の別名）を置く
+function tree(withBun: boolean) {
+  const root = mkdtempSync(join(tmpdir(), "hisho-launch-"));
+  made.push(root);
+  for (const k of KITS) {
+    const bin = join(root, "tools", k.id, "bin");
+    mkdirSync(bin, { recursive: true });
+    mkdirSync(dirname(join(root, "tools", k.id, k.cli)), { recursive: true });
+    for (const f of [k.cmd, `${k.cmd}.cmd`]) copyFileSync(join(REPO, "tools", k.id, "bin", f), join(bin, f));
+    writeFileSync(join(root, "tools", k.id, k.cli), `console.log("EXE=" + process.execPath + " ARGS=" + process.argv.slice(2).join(","));\n`);
+  }
+  const copy = join(root, "bin", win ? "bun.exe" : "bun");
+  if (withBun) {
+    mkdirSync(join(root, "bin"));
+    linkOrCopy(process.execPath, copy);
+  }
+  return { root, copy };
+}
+
+// 起動口が PATH で見つける bun。試験を流している bun（process.execPath）を、"bun" の名前で置く。
+// execPath のフォルダを PATH に足すだけでは足りない：node_modules の bun は名前が bun.exe で、PATH の別の版が選ばれる
+const pathDir = mkdtempSync(join(tmpdir(), "hisho-launch-path-"));
+made.push(pathDir);
+const pathBun = join(pathDir, win ? "bun.exe" : "bun");
+linkOrCopy(process.execPath, pathBun);
+
+function run(file: string, shell: string | null) {
+  const r = Bun.spawnSync(shell ? [shell, file, "a", "b"] : win ? ["cmd.exe", "/c", file, "a", "b"] : [file, "a", "b"], {
+    env: { ...process.env, PATH: `${pathDir}${delimiter}${process.env.PATH ?? ""}` },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  return { out: r.stdout.toString(), err: r.stderr.toString(), code: r.exitCode };
+}
+const execOf = (out: string) => /EXE=(.*) ARGS=(.*)/.exec(out.replace(/\r/g, ""));
+
+// 起動口の種類：Windows の .cmd、bash の起動口（Git の bash があるとき。posix は直接）
+const variants: { name: string; file: (id: string, cmd: string, root: string) => string; shell: string | null }[] = [];
+if (win) variants.push({ name: "cmd", file: (id, cmd, root) => join(root, "tools", id, "bin", `${cmd}.cmd`), shell: null });
+for (const b of bashes) variants.push({ name: `bash(${basename(dirname(dirname(b)))})`, file: (id, cmd, root) => join(root, "tools", id, "bin", cmd), shell: b });
+if (!win) variants.push({ name: "posix", file: (id, cmd, root) => join(root, "tools", id, "bin", cmd), shell: null });
+
+describe("道具の bin が使う bun", () => {
+  test("起動口の種類を 1 つ以上試せる", () => expect(variants.length).toBeGreaterThan(0));
+  for (const v of variants)
+    for (const k of KITS) {
+      test(`${v.name}：${k.id}：根の bin/bun(.exe) があればそれを使う（PATH に別の bun があっても）。引数はそのまま渡る`, () => {
+        const t = tree(true);
+        const r = run(v.file(k.id, k.cmd, t.root), v.shell);
+        const m = execOf(r.out);
+        expect(m, r.out + r.err).not.toBeNull();
+        expect(norm(m![1])).toBe(norm(t.copy));
+        expect(m![2]).toBe("a,b");
+      });
+      test(`${v.name}：${k.id}：根の bin/bun が無ければ PATH の bun を使う`, () => {
+        const t = tree(false);
+        const r = run(v.file(k.id, k.cmd, t.root), v.shell);
+        const m = execOf(r.out);
+        expect(m, r.out + r.err).not.toBeNull();
+        expect(norm(m![1])).toBe(norm(pathBun));
+      });
+    }
+  test("起動口は、リポジトリの本物（tools/*/bin）と同じ中身で試している（写しが古くならない）", () => {
+    for (const k of KITS) expect(readFileSync(join(REPO, "tools", k.id, "bin", k.cmd), "utf8")).toContain("bin/bun");
+  });
+});
+const skillText = (spec: LaunchSpec, name: string) => readFileSync(join(spec.agentSkills!, ".agents", "skills", name, "SKILL.md"), "utf8");
+
+const COMMON = ["hisho-deck-making", "hisho-receivers", "hisho-review-and-test", "hisho-sources", "hisho-writing"];
+const SECRETARY_ONLY = ["agents", "checkups", "knowledge", "onboarding", "scheduling"].map((n) => `hisho-secretary-${n}`);
+const TOOLS = ["github-watch-github-watch", "render-render"];
+
+for (const [runtime] of RUNTIMES) {
+  describe(`${runtime} に渡すスキルの根`, () => {
+    test("秘書の根には、共通・秘書だけ・道具・秘書自身のスキルが、渡す元の名前を頭に付けて入る", () => {
+| 自動で要約する | Codex の自動の要約（会話が長くなったときに働く） |
+| 道具の設定フォルダ | `.codex/` |
+| 入口のファイル | 無い。決まりの本文とこの表は、この指示に入っている（`CLAUDE.md` は自動では読み込まれない） |
+| 使う道具のつなぎの設定ファイル | `~/.codex/config.toml` の `mcp_servers` |
+| そのエージェントにだけ効く設定・スキル | 設定は自動では読み込まれない。自分のフォルダの `skills/<名前>/` は、スキル `<エージェント名>-<名前>` として渡る。出ていなければ `SKILL.md` を自分で読む |
+| 導入の手順・受信の部品・書き方・レビューとテスト・情報源・資料づくり・見直し・エージェント・知識のスキル | `hisho-secretary-onboarding`・`hisho-receivers`・`hisho-writing`・`hisho-review-and-test`・`hisho-sources`・`hisho-deck-making`・`hisho-secretary-checkups`・`hisho-secretary-agents`・`hisho-secretary-knowledge`。一覧に出ていなければ、下の「エンジンのスキルの場所」の `SKILL.md` を読む |
+| `render:render`・`github-watch:github-watch` のスキル | `render-render`・`github-watch-github-watch` |
+| 組み込みのスキルへの書き足し | ワークスペースの `skills-add/<プラグイン名>/<スキル名>/before.md`・`after.md`（起動のたびに組み込みのスキルと合成して `.hisho/plugins/` に書き出す） |
+| 秘書の手順（直しから立てたスキル）の置き場所 | `agents/secretary/skills/<名前>/SKILL.md` |
+| 推敲のプラグイン yomiyasu | Claude Code 用なので、この実行体には無いものとして扱う |
+| 道具を探して読み込む道具 | 無い（使える道具は最初から出ている） |
+| Microsoft 365 の道具 | 決まった道具は無い。つながっていれば、その名前の道具を使う |
+| モデル・エフォートの名前 | `gpt-…` などのモデル ID。エフォートは `low`・`medium`・`high`・`xhigh`・`max` |
+22:| `render:render`・`github-watch:github-watch` のスキル | `render-render`・`github-watch-github-watch` |
+{
+  "name": "hisho",
+  "version": "0.14.2",
+  "description": "hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り・HTML の撮影）",
+  "author": "yuma-seno",
+  "license": "MIT",
+  "homepage": "https://github.com/yuma-seno/hisho#readme",
+  "bugs": {
+    "url": "https://github.com/yuma-seno/hisho/issues"
+  },
+  "type": "module",
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "^0.117.1",
+    "@agentclientprotocol/codex-acp": "^2.15.0",
+    "@agentclientprotocol/sdk": "^2.15.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "bun": "1.4.5",
+    "playwright-core": "1.65.1",
+    "systray2": "2.1.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+| 道具 | コマンド | 働き |
+|---|---|---|
+| `github-watch` | `gh-watch` | コメント・承認・マージを裏で待ち、変化をエージェントに返す（`gh` が要る） |
+| `render` | `render` | この PC の HTML を指定幅で撮って PNG にする |
+
+- 書かなければ、既定の `github-watch`・`render` が使えます。`tools: []` なら道具なしです。
+- 知らない名前は定義の誤りです（読めない定義として知らせ、前の定義のまま動かします）。エンジンに組み込まれて無くなった `clock`・`chat-archive` は、古い定義に書いてあっても黙って外れます。
