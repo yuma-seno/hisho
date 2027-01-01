@@ -1,0 +1,289 @@
+// 秘書の机の型と、値の検査（純粋なもの）。机の規則は desk.ts、読み込みの直しは desk-migrate.ts、見せ方は desk-view.ts
+// TODO の区分は turn の 2 つ：無印（turn を持たない）と waiting（外の人の返事・結果待ちで、秘書が付ける）。ボールの所在は、付いたチャットの書き込みから印（mark）で出す
+// 前の版の区分（you・working）と段（lane：user・sec・now・soon・wait）は、移す前の形を読むところ（desk-migrate.ts・変化の記録の読み替え）だけに残る
+import type { Answer } from "./node-types.ts";
+
+export type By = "user" | "secretary";
+export const DESK_VERSION = 4; // todo.json の形の番号（今のコードが読み書きできる最大）。desk.ts と、置き場（desk-store.ts）が同じ番号で読み分ける
+// 前の版の段・区分の名前。変化の記録は書き換えないので、前の名前のまま出す
+export const OLD_LANE_LABEL: Record<string, string> = { now: "今すぐ（前の段）", soon: "近いうちに（前の段）" };
+export const OLD_TURN_LABEL: Record<string, string> = { you: "あなたの番（前の区分）", working: "秘書が対応中（前の区分）" };
+// 画面・読み取りに出すかの判断（保存では消さない）：済んだ日時が cut（ms）より新しいか。済んでいない・日時が読めないものは、出す側に残す（読めない値で隠れないように）
+export const keepDone = (doneAt: string | undefined, cut: number) => !doneAt || !(Date.parse(doneAt) <= cut);
+// 優先度：0〜100 の整数（大きいほど先）。無くてもよい。読み込んだ値がおかしければ、並べるときは無いものと同じに扱う
+export const isPriority = (p: unknown): p is number => Number.isInteger(p) && (p as number) >= 0 && (p as number) <= 100;
+
+// PJ（案件）の札：自由文の短い文字列（例「経費精算」「採用」）。中央の登録簿は作らず、値でそのまままとめる（表記は書く人がそろえる）。
+// 見出しに出るので短く保つ。空（空白だけも）は「PJ なし」。読み込んだ値がおかしければ、まとめでは「PJ なし」に寄せ、札で「おかしい」と出す
+export const PJ_MAX = 20;
+export const isPj = (v: unknown): v is string => typeof v === "string" && v.trim() !== "" && v.trim().length <= PJ_MAX;
+
+// 重さ（軽・中・重）。付けるのは秘書だけで、優先度とは別の欄（並びは変えない）。どれから手を付けるかを一覧で決めるための目印。
+// 付けない TODO もある（前の版の TODO と、秘書が付けなかったもの）。画面の札は 1 字だけ
+export type Weight = "light" | "mid" | "heavy";
+export const WEIGHTS: Weight[] = ["light", "mid", "heavy"];
+export const WEIGHT_LABEL: Record<Weight, string> = { light: "軽", mid: "中", heavy: "重" };
+export const isWeight = (w: unknown): w is Weight => WEIGHTS.includes(w as Weight);
+
+// 期限は日付（YYYY-MM-DD）だけを持つ。曜日は持たず、画面が付ける（public/js/util.js の dueText。読めるかの判断は snapshot が badDue で渡す）。時刻や補足は本文に書く
+const pad2 = (n: number) => String(n).padStart(2, "0");
+export const ymd = (y: number, m: number, d: number) => {
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? `${y}-${pad2(m)}-${pad2(d)}` : undefined;
+};
+export const isDue = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && ymd(+s.slice(0, 4), +s.slice(5, 7), +s.slice(8, 10)) === s;
+
+// 区分（turn）：無印と waiting の 2 つ。無印は turn を持たない（ボールの所在は、付いたチャットの書き込みから出る）。
+// waiting は外の人（顧客・チームの人など）の返事・結果待ちで、秘書が付ける
+export type Turn = "waiting";
+export const TURNS: Turn[] = ["waiting"];
+export const TURN_ORDER: (Turn | undefined)[] = [undefined, "waiting"]; // 一覧の並び（無印が先。undefined は turn を持たないもの）
+export const TURN_LABEL: Record<Turn, string> = { waiting: "待ち" };
+export const NO_TURN_LABEL = "無印"; // turn を持たない TODO の呼び名（値ではない）
+// 区分の名前。無印は「無印」、前の版の区分・段の名前は、そのまま（記録を読むところだけ）
+export const turnLabel = (t?: string) => (!t ? NO_TURN_LABEL : TURN_LABEL[t as Turn] ?? OLD_TURN_LABEL[t] ?? OLD_LANE_LABEL[t] ?? `区分がおかしい（${t}）`);
+
+// 印（mark）：無印の TODO に出す、ボールの所在。TODO に付いたチャットの書き込みだけで決まる（既読は見ない。開いただけでは変わらない）
+//   new＝ユーザーの書き込みがまだない（新規）／answered＝ユーザーが書いたあとに秘書が書いた（返信あり）／owed＝最後がユーザーの書き込み（実施中）
+export type Mark = "new" | "answered" | "owed";
+export const MARK_LABEL: Record<Mark, string> = { new: "新規", answered: "返信あり", owed: "実施中" };
+export const markOf = (ms: { by: By }[]): Mark => (ms.some((m) => m.by === "user") ? (ms.at(-1)?.by === "user" ? "owed" : "answered") : "new");
+
+// quote（元の言葉）・link（元の場所）：ユーザーの依頼の元の文と、その場所。要約・言い換えを重ねるうちに依頼の中身が消えるのを防ぐ。型では任意（古い 94 件にない）。todo_add では今どおり必須
+export type Todo = {
+  id: string; // "t218"…（seq は今の続き。番号は重ならない）
+  turn?: Turn; // 無印は無い。waiting だけが値を持つ
+  title: string;
+  priority?: number; // 0〜100。byPriority は今のまま
+  weight?: Weight; // 軽・中・重（秘書が付ける。無くてもよい。並びには使わない）
+  due?: string;
+  pj?: string; // PJ（案件）の札（例「経費精算」）。短い自由文。付けるのは秘書だけ（画面からは直せない）
+  body?: string; // 説明（写し。秘書が `todos/<ID>.html` に書いた中身を、道具を呼んだ時点で写したもの）。現状メモは書かない（作業 s の memo に書く）
+  bodyFile?: string; // 写しの元のファイル（ワークスペースからの相対。`todos/t12.html`）。点検が写しと元を突き合わせるのに使う
+  ticket?: number; // 昔の欄。読むだけ。新しくは付けない
+  quote?: string;
+  link?: string;
+  createdAt: string;
+  updatedAt: string;
+  doneAt?: string;
+  doneBy?: By;
+};
+
+// チャットのメッセージ（chat.jsonl の { k:"msg", ... }）
+export type Message = {
+  id: string; // "m1"…
+  ts: string;
+  by: By;
+  text: string;
+  todos: string[]; // 付け先のノードの ID（多対多。付けるのは秘書だけ）
+  urgent?: boolean;
+  nonce?: string; // ユーザーの送信の重複よけ
+  quoteTodo?: string; // TODO の詳細の欄から送ったユーザーのメッセージの、送り元の TODO の ID。付け先（todos）とは別の欄で、chat_tag では変わらない（画面の吹き出しの上の枠が、これだけで出る）。秘書の道具では付けられない。前の版のメッセージにはない
+  replyTo?: string; // ユーザーが引用した、元のメッセージ（秘書・ユーザーどちらも）の ID（m111）。答えがどの問いへのものかを示す（前の版の quote は別の意味で、読んでも使わない）
+  answer?: Answer & { values?: Record<string, unknown> }; // ユーザーの回答（どのノードの、どの版の問いへ）
+  suggestions?: string[]; // 秘書のメッセージに付く返信の案（0〜3 件。空なら欄ごと無い）。画面が本文の下にボタンで出し、押されるとその文をこのメッセージの引用として送る
+};
+
+// 作業（秘書がやること。TODO とは別の入れ物）。1 つの TODO に作業が 0〜複数付く
+export type Work = {
+  id: string; // "s1"…
+  title: string;
+18:const DESK_TOOLS = ["request", "work_set", "chat_post", "chat_tag", "chat_read", "node_list", "node_read", "node_edit", "ticket_list", "ticket_read", "offday_list", "offday_add", "offday_rm"];
+23:  (withDesk ? "秘書には、チャット（chat_*）・仕事の図（node_*）の道具もある。ユーザーが見るのは仕事の図とチャットで、会話に書いた文は見ない。ユーザーへの返事・連絡・相談はチャット（chat_post）に書く。" : "秘書への返事・報告は report で送る。");
+247:        // カードの中身の検査は、秘書が node_edit に渡したときと同じ
+252:        await readMedia(card, ctx.workspace); // 材料のファイルもここで断る。写すのは node_edit（ここでは何も書かない）
+321:      { to: z.string().describe("エージェント名（agents/ のフォルダ名）"), message: z.string(), node: z.string().describe("その仕事のノードの ID（なければ先に node_edit で足す）"), quote, link },
+327:        desk.checkQuote(a.quote, a.link); // 元の言葉・場所を確かめる。おかしければここで断る（何も送らない）
+347:      "chat_post",
+351:        unseen("書", "chat_post");
+357:      "chat_tag",
+388:      "node_edit",
+389:      "仕事の図を変える。ops の操作を順に全部適用してから 1 回だけ検査し、全部通るか、何も保存しないか。add（足す。ref に @a のような仮の名前を付けると、同じ呼び出しの in・after で指せる）／set（渡した欄だけ変える。空文字で消す。reword: true は問いの文の言い直しだけのときで、聞き直しにしない）／done（済にする。note は閉じたわけ）／drop（取りやめる。後ろは止めない）／reopen／reask（もう一度聞く）。kind は葉だけ：decide（決める）・check（確かめる）・hand（手を動かす）・teach（教える）はユーザー、ai は AI、wait は外の人待ち。葉には priority が必須。ユーザーの葉は、自分か祖先に quote か link が要る。decide はカード（cardPath）がそろうまでユーザーの番にならない。新しくユーザーの番になったノードと、番の間に回答欄・問いや案の文・期限が変わったノードは、「あなたの番」としてユーザーに通知される（1 回の呼び出しで 1 通。業務外は urgent のノードだけ）。通知で伝わることを chat_post で重ねない。",
+429:        unseen("保存", "node_edit");
+base/common/secretary.md:15:- ユーザーの書き込みは、本文のあとに `ID:m12` の行が付いた 1 通で届く（ユーザー本人の言葉）。引用したときは `Quote: m111`、付け先があるときは `To-dos:` にノードの ID、本文に出てくる前の版の t・s の番号は `t12: 題名（印：実施中・期限 11/26）` の形で 1 行ずつ、最後に返事の書き方とメモリに残すことの 1 行が付く（どれもサーバーが添えた行）。返事は `chat_post` で書く（下の「チャット」）。カードの回答は、本文が「回答：題名」で始まる 1 通で届く。
+base/common/secretary.md:18:- **通知が届くのは 2 つ。** チャットのメッセージは書くたびに届く。ノードは、ユーザーの番になったときと、番の間に回答欄・問いや案の文・期限が変わったときに「あなたの番」として届く（本文は葉の題名。`node_edit` 1 回ぶんが 1 通。問いの文の言い直しだけなら `reword: true` で聞き直しにしない）。これまで・困っていること・おすすめ・材料・メモ・優先度の変更では届かない。**ノードの通知で伝わることを、`chat_post` で重ねない。** どちらも細かく刻まず、まとまってから書く。**メッセージの書き出し（通知に出る）には顧客名を書かない。** 葉の題名も通知に出るので、顧客名は一番上のノードにだけ書く。
+base/common/secretary.md:42:2. **エージェントに振る**：その仕事のエージェントがいれば `request` で頼む（ノードの ID と元の言葉が要る。ノードが無ければ先に `node_edit` で足す）。返事・知らせは `send`。
+base/common/secretary.md:44:4. **ユーザーに上げる**：判断・承認が要るものは問いのカードを持つ `decide` のノードに、ユーザー本人がする作業は人の葉（`check`・`hand`・`teach`）にする。話し合いが要るものは、付け先のノードを付けてチャットで。
+base/common/secretary.md:60:仕事の図は、やることを 1 本の木にしたもので、ユーザーの「仕事」の画面がそのまま映す。読むのは `node_list`・`node_read`、変えるのは `node_edit`。箱・入れ子・前後関係を書くのは秘書だけ（エージェントは `report` で段取りの案を出す）。状態（あなたの番・AI作業中・待ち・済）は、書いた中身から計算されて出る。**常に最新に**保つ。
+base/common/secretary.md:77:- `node_edit` には、変えた理由を `summary`（きっかけの出来事を 1 文で）と `detail`（決めた理由と根拠：いつ・誰の・元の言葉・リンク）に分けて書く。
+base/common/secretary.md:81:`decide` のノードは、カードがそろうまでユーザーの番にならない。カードは JSON ファイルに書き、`node_edit` の `cardPath` に渡す（呼んだ時点の写しを持つ。直したら渡し直す）。選べる案がない問いは `teach` にする。回答欄は人の葉だけ。
+base/common/secretary.md:168:ユーザーとの会話の場所は、秘書とユーザーの 1 本のチャット。書くのは `chat_post`、付け先の直しは `chat_tag`、読み直しは `chat_read`。過去のチケット（k の番号）は `ticket_list`・`ticket_read` で読むだけ。
+base/common/secretary.md:170:チャットなので、短く、秘書として要る話だけを書く。どのノードの話かは付け先（`todos`。ノードの ID）で示し、本文に ID や題を書かない。付け先の無い話は、何の話かを 1 文目で分かるように書く。次を守る。
+base/common/secretary.md:176:- 少し前から続いている話に新しくノードができたら、前のメッセージ（ユーザーのもの・秘書のもの）までさかのぼって、`chat_tag` でそのノードを付ける（範囲は `id`（始まり）と `to`（終わり）でまとめて渡せる。もとの付け先は消えない。別の話が混ざったら、そのメッセージだけ `id` で置き換え直す）。前の話に戻るときは、同じ付け先を付ける。
+base/common/secretary.md:179:- 答えを結ぶ先：引用（`Quote: m111`）と `To-dos:` の付け先を、直前の問いより先に見る。付け先のないユーザーのメッセージは、話のノードが分かれば `chat_tag` で付ける。どちらの問いか迷うときは、「〜として受けました」と受け取った形を 1 行で返す。迷いの残る答え（「〜かな」）は「決まった」にしない。
+base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md:31:表の A・F（平日の 8〜20 時は 30 分ごと、夜と休日は 120 分ごと）が鳴ったときの見方。手早く見直す。**まず、仕事の図の済んでいない葉から、秘書側で進められるものを 1 つ以上進める。進められなかったら、その理由をノードの memo に残す。** そのあと **`hisho audit` を動かす**（読むだけ。回答が届いて済にしていない・問いの準備中のまま・始められる AI の作業が動いていない・期限のない wait・期限切れ・「未整理」に残っている・書き込みに未返信・付け先のないメッセージ・箱の中が多すぎる、の疑いが出る）。出た疑いと、出なかったものも含めた全件を、次の観点で 1 件ずつ答える。
+docs/dev/design.md:67:- **点検**（`hisho audit`）：開いているノードと直近のメッセージから、放置・付け忘れの疑いを出す（回答が届いたまま閉じていない・問いの準備中・48 時間動かない AI の作業・期限のない待ち・期限切れ・「未整理」に残っている・書き込みに返していない・箱の中が多すぎる・付け先のないメッセージ）。最後に開いているノードの件数を出す（`engine\tools\review\audit.ts`）。
+docs/dev/design.md:201:- 変更は `node_edit`（道具）と画面の操作だけ。操作 `add`（`ref` で同じ呼び出しの中の仮の名前を付けられる）・`set`（渡した欄だけ変える。空文字で消す）・`done`・`drop`・`reopen`・`reask`（もう一度聞く）を順に全部当ててから、1 回だけ検査する。通るか、何も保存しないか（`node-edit.ts` の `editNodes`）。
+docs/dev/design.md:206:- 1 行 1 件：メッセージ（`msg`）と付け先の置き直し（`tag`）。ユーザーの送信は `nonce` で重複を捨てる。
+docs/dev/design.md:207:- メッセージの付け先 `todos`（ノードの ID。多対多）は秘書だけが付ける（`chat_post` の `todos`・`chat_tag`）。`chat_tag` は 1 通の置き換え、または `to` までの範囲への追加。範囲に外のメッセージがあれば 1 通も書かず断る。
+docs/dev/design.md:208:- ユーザーの送信が持つもの：付け先 `todo`（ノード。ないものは断る）、送り元の欄 `quoteTodo`（画面の札。秘書の道具からは付かない）、引用 `replyTo`（元のメッセージ。ないときは断り、何も保存しない）。
+docs/dev/design.md:328:- **写し**（`lib/core/card-media.ts`）：`node_edit` の `cardPath` にある画像（`images.items` のパス・`video.poster`）と動画（`video.src`）は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、カードの参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変えても消しても、判断のときに見たものが残る。写し済みの `/api/media/…` は、写しがあればそのまま通る。
+docs/dev/design.md:329:- 画像は png・jpg（jpeg）・webp・gif で 10MB まで、動画は mp4・webm で 50MB まで。SVG は PNG にして渡す。パスはワークスペースから解き（外も可）、読む前に「画面でファイルを開く」と同じ断り（秘密の置き場所・UNC・デバイス。リンクの実体も確かめる）を通す。1 つでも断れば、その呼び出しは何も保存しない。`report` の `decision` も同じ断りをかけるが、写さない（写すのは秘書の `node_edit`）。
+// 秘書の机（lib/core/desk.ts）の試験（version 4：ノードとチャット）。保存先は os.tmpdir() の下の一時フォルダ（本物のワークスペースには触らない）。時刻は setSystemTime で固定する。
+import "./preload.ts";
+import { afterAll, afterEach, describe, expect, test, setSystemTime } from "bun:test";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileDeskStore } from "../lib/adapters/files/desk-store.ts";
+import { Desk } from "../lib/core/desk.ts";
+import { audienceOf, byPriority, isDue, isPriority, isWeight, turnLabel, type Todo } from "../lib/core/desk-types.ts";
+import { splitOldDue } from "../lib/core/desk-migrate.ts";
+import { AT, node, QUOTE, WHY } from "./node-helpers.ts";
+
+// 机の作り方（置き場はファイル）。核の Desk は DeskStore を受け取る
+const newDesk = (dir: string, cb: (w: any) => void = () => {}) => new Desk(fileDeskStore(dir), cb);
+const root = mkdtempSync(join(tmpdir(), "desk-test-"));
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterEach(() => setSystemTime());
+const at = (iso: string) => setSystemTime(new Date(iso));
+
+// ---- 道具 ----
+let n = 0;
+const fresh = () => {
+  const d = join(root, `d${n++}`);
+  mkdirSync(d, { recursive: true });
+  return d;
+};
+// 1 つの机。calls は onChange に渡された値。reopen は同じフォルダから作り直した机
+function mk(dir = fresh()) {
+  const calls: any[] = [];
+  const desk = newDesk(dir, (w) => calls.push(w));
+  return { dir, desk, calls, reopen: () => newDesk(dir) };
+}
+const rd = (dir: string, f: string) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), "utf8") : null);
+const readJson = (dir: string, f: string) => JSON.parse(readFileSync(join(dir, f), "utf8"));
+const putJson = (dir: string, f: string, v: unknown) => {
+  mkdirSync(join(dir, f, ".."), { recursive: true });
+  writeFileSync(join(dir, f), typeof v === "string" ? v : JSON.stringify(v));
+};
+const files = (dir: string, prefix: string) => readdirSync(dir).filter((f) => f.startsWith(prefix));
+const todo = (o: Partial<Todo> & { id: string }) => ({ title: "t", createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z", ...o });
+// 机の状態の控え（断った書き込みで何も変わらないことの確かめ用）
+const state = (x: ReturnType<typeof mk>) => JSON.stringify({ nodes: x.desk.nodes, seq: x.desk.seq, msgSeq: x.desk.msgSeq, calls: x.calls.length, f: rd(x.dir, "todo.json"), c: rd(x.dir, "chat.jsonl"), ch: rd(x.dir, "changes.jsonl") });
+const rejects = (x: ReturnType<typeof mk>, fn: () => unknown, msg?: string | RegExp) => {
+  const s = state(x);
+  expect(fn).toThrow(msg);
+  expect(state(x)).toBe(s);
+};
+const ticketFile = (dir: string, t: any) => putJson(dir, `tickets/${t.id}.json`, { title: "題", openedBy: "user", createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z", status: "open", posts: [], ...t });
+const post = (by: "user" | "secretary", text: string, ts = "2026-11-01T00:00:00.000Z") => ({ id: `p${Math.random()}`, ts, by, text });
+// ノードの変更の道具：足す（元の言葉・場所は QUOTE）・ops を渡して edit する（理由は WHY）
+const add = (title: string, o: Record<string, unknown> = {}) => ({ op: "add", title, priority: 50, ...QUOTE, ...o });
+const edit = (x: ReturnType<typeof mk>, ops: unknown[], by: "secretary" | "user" = "secretary") => x.desk.edit(by, { ops, ...WHY } as any);
+const actionsOf = (dir: string) => rd(dir, "changes.jsonl")!.trim().split("\n").map((l) => JSON.parse(l).action);
+
+// ---- 値の検査 ----
+describe("期限・優先度・段の検査", () => {
+  test("期限は実在する YYYY-MM-DD だけ", () => {
+    for (const ok of ["2026-11-12", "2028-02-29", "2026-12-31"]) expect(isDue(ok)).toBe(true);
+    for (const ng of ["2026-02-29", "2026-13-01", "2026-04-31", "2026-1-5", " 2026-11-12", "2026-11-12 ", "今日", "11/12", "2026/11/12", 20261112, null, undefined, ""]) expect(isDue(ng)).toBe(false);
+  });
+  test("優先度は 0〜100 の整数（0 も値）", () => {
+    for (const ok of [0, 1, 50, 100]) expect(isPriority(ok)).toBe(true);
+    for (const ng of [-1, 101, 1.5, NaN, Infinity, "5", null, undefined, true]) expect(isPriority(ng)).toBe(false);
+  });
+  test("重さは light・mid・heavy のどれかだけ（付けなくてよい）", () => {
+    for (const ok of ["light", "mid", "heavy"]) expect(isWeight(ok)).toBe(true);
+    for (const ng of ["軽", "重い", "", "LIGHT", null, undefined, 0, true, {}]) expect(isWeight(ng)).toBe(false);
+  });
+  test("区分の名前：無印・今の区分・前の区分と段・おかしい値", () => {
+    expect(turnLabel(undefined)).toBe("無印"); // turn を持たないのが無印
+    expect(turnLabel("")).toBe("無印");
+    expect(turnLabel("waiting")).toBe("待ち");
+    expect(turnLabel("you")).toContain("前の区分"); // 前の版の記録は、そのままの名前で出す
+    expect(turnLabel("working")).toContain("前の区分");
+    expect(turnLabel("now")).toContain("前の段");
+    expect(turnLabel("soon")).toContain("前の段");
+    expect(turnLabel("zzz")).toContain("zzz");
+  });
+  test("誰向けの変化か：欄があればそれを使う。欄のない前の版の記録は、sec の中だけが agent、それ以外は human", () => {
+    expect(audienceOf({ lane: "sec" })).toBe("agent");
+engine/lib/core/desk.ts:75:    private onChange: (what: { todo?: boolean; chat?: string; yours?: Node[] }) => void, // yours は、保存した変更のうち通知するノード
+engine/lib/core/desk.ts:120:    this.onChange({});
+engine/lib/core/desk.ts:286:    this.onChange({ todo: true, ...(r.yours.length ? { yours: r.yours.map((id) => this.get(id)!) } : {}) });
+engine/lib/core/desk.ts:376:    this.onChange({ chat: m.id });
+engine/lib/core/desk.ts:393:    this.onChange({ chat: m.id });
+engine/lib/core/desk.ts:420:    if (last) this.onChange({ chat: last }); // 画面へは 1 回（全部を配る）
+engine/lib/core/desk.ts:432:    this.onChange({});
+engine/lib/core/delivery.ts:493:      case "sessionChanged":
+engine/lib/core/ports.ts:102:  | { t: "connected"; sessionId: string; model?: string } // 1 会話で 1 回だけ。控えと違う ID なら sessionChanged と同じに扱う
+engine/lib/core/ports.ts:111:  | { t: "sessionChanged"; sessionId: string };
+{
+  "name": "hisho",
+  "version": "0.14.2",
+  "description": "hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り・HTML の撮影）",
+  "author": "yuma-seno",
+  "license": "MIT",
+  "homepage": "https://github.com/yuma-seno/hisho#readme",
+  "bugs": {
+    "url": "https://github.com/yuma-seno/hisho/issues"
+  },
+  "type": "module",
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "^0.117.1",
+    "@agentclientprotocol/codex-acp": "^2.15.0",
+    "@agentclientprotocol/sdk": "^2.15.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "bun": "1.4.5",
+    "playwright-core": "1.65.1",
+    "systray2": "2.1.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+  },
+  "hisho": {
+    "tools": {
+      "github-watch": {
+        "default": true
+      },
+      "render": {
+        "default": true
+      }
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuma-seno/hisho.git"
+  }
+}
+[test]
+preload = ["./test/preload.ts"]
+LICENSE
+README.md
+base
+bun.lock
+bunfig.toml
+dev
+docs
+engine
+install
+node_modules
+package.json
+tools
+README.md
+agent-definitions
+config.yaml
+delegates
+models.yaml
+prompt-template.md
+rulesets
+skills
+40:checks:
+41-  # Each entry is its own job: it picks its own runner, they run in parallel, and a
+42-  # failure names itself. `commands` run in order, stopping at the first failure.
+43-  #
+44-  # `wave` groups them: entries in the same wave run at the same time, and a wave
+45-  # starts when the one before it has finished. Default 1, so a list that never
+46-  # mentions it is one wave and everything in it runs together. Use it when one
+47-  # check has to see what another left behind. Number the waves from 1 with no
+48-  # gaps, and no higher than 5 — the workflow has one job per wave.
+49-  #
+50-  # `timeout_minutes` is that entry's own job ceiling, in whole minutes from 1 to
+51-  # 360. Default 30. Raise it for a check that is slow, not for one that hangs:
+52-  # the validation waits for the whole plan, and a check whose total would outlast
+53-  # a waiting job is refused rather than waited for.
+54-  #
+55-  # `secrets` is optional, and it decides which tree the commands run in.

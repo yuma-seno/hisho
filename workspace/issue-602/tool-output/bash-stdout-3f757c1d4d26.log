@@ -1,0 +1,111 @@
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterEach(() => setSystemTime());
+const at = (iso: string) => setSystemTime(new Date(iso));
+
+// ---- 道具 ----
+let n = 0;
+const fresh = () => {
+  const d = join(root, `d${n++}`);
+  mkdirSync(d, { recursive: true });
+  return d;
+};
+// 1 つの机。calls は onChange に渡された値。reopen は同じフォルダから作り直した机
+function mk(dir = fresh()) {
+  const calls: any[] = [];
+  const desk = newDesk(dir, (w) => calls.push(w));
+  return { dir, desk, calls, reopen: () => newDesk(dir) };
+}
+const rd = (dir: string, f: string) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), "utf8") : null);
+const readJson = (dir: string, f: string) => JSON.parse(readFileSync(join(dir, f), "utf8"));
+const putJson = (dir: string, f: string, v: unknown) => {
+  mkdirSync(join(dir, f, ".."), { recursive: true });
+  writeFileSync(join(dir, f), typeof v === "string" ? v : JSON.stringify(v));
+};
+const files = (dir: string, prefix: string) => readdirSync(dir).filter((f) => f.startsWith(prefix));
+const todo = (o: Partial<Todo> & { id: string }) => ({ title: "t", createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z", ...o });
+// 机の状態の控え（断った書き込みで何も変わらないことの確かめ用）
+const state = (x: ReturnType<typeof mk>) => JSON.stringify({ nodes: x.desk.nodes, seq: x.desk.seq, msgSeq: x.desk.msgSeq, calls: x.calls.length, f: rd(x.dir, "todo.json"), c: rd(x.dir, "chat.jsonl"), ch: rd(x.dir, "changes.jsonl") });
+const rejects = (x: ReturnType<typeof mk>, fn: () => unknown, msg?: string | RegExp) => {
+  const s = state(x);
+  expect(fn).toThrow(msg);
+  expect(state(x)).toBe(s);
+};
+const ticketFile = (dir: string, t: any) => putJson(dir, `tickets/${t.id}.json`, { title: "題", openedBy: "user", createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z", status: "open", posts: [], ...t });
+const post = (by: "user" | "secretary", text: string, ts = "2026-11-01T00:00:00.000Z") => ({ id: `p${Math.random()}`, ts, by, text });
+// ノードの変更の道具：足す（元の言葉・場所は QUOTE）・ops を渡して edit する（理由は WHY）
+const add = (title: string, o: Record<string, unknown> = {}) => ({ op: "add", title, priority: 50, ...QUOTE, ...o });
+const edit = (x: ReturnType<typeof mk>, ops: unknown[], by: "secretary" | "user" = "secretary") => x.desk.edit(by, { ops, ...WHY } as any);
+const actionsOf = (dir: string) => rd(dir, "changes.jsonl")!.trim().split("\n").map((l) => JSON.parse(l).action);
+
+// ---- 値の検査 ----
+describe("期限・優先度・段の検査", () => {
+  test("期限は実在する YYYY-MM-DD だけ", () => {
+    for (const ok of ["2026-11-12", "2028-02-29", "2026-12-31"]) expect(isDue(ok)).toBe(true);
+    for (const ng of ["2026-02-29", "2026-13-01", "2026-04-31", "2026-1-5", " 2026-11-12", "2026-11-12 ", "今日", "11/12", "2026/11/12", 20261112, null, undefined, ""]) expect(isDue(ng)).toBe(false);
+  });
+// version 4（ノード）の試験の道具立て。机は一時フォルダ、送信は偽物
+import "./preload.ts";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileDeskStore } from "../lib/adapters/files/desk-store.ts";
+import { Desk } from "../lib/core/desk.ts";
+import type { ToolContext } from "../lib/core/ports.ts";
+import { toolsFor } from "../lib/core/tools.ts";
+
+export const AT = "2026-11-01T00:00:00.000Z";
+export const WHY = { summary: "要約", detail: "詳細" };
+export const QUOTE = { quote: "経費の件を進めて", link: "https://example.com/mail/1" };
+export const CARD = {
+  background: "先週から申請が止まっている",
+  problem: "締め日を決めないと通知が出せない",
+  ask: "締め日を何日にするか",
+  options: [
+    { value: "a", label: "25日", outcome: "今月から適用", good: "早い", risk: "周知が短い" },
+    { value: "b", label: "末日", outcome: "来月から適用", good: "周知できる", risk: "遅い" },
+  ],
+  recommend: { value: "a", why: "今月に間に合う" },
+  meanwhile: "通知文の下書きを作る",
+  unknown: [],
+};
+
+// ノード 1 件（保存の形）
+export const node = (id: string, o: Record<string, unknown> = {}) => ({ id, title: `題${id}`, after: [] as string[], priority: 50, askRev: 1, createdAt: AT, updatedAt: AT, ...o });
+
+export const newDir = () => mkdtempSync(join(tmpdir(), "node-test-"));
+export const readJson = (path: string): any => JSON.parse(readFileSync(path, "utf8"));
+
+export function put(path: string, data: unknown) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, typeof data === "string" ? data : JSON.stringify(data));
+}
+
+export const openDesk = (dir: string) => new Desk(fileDeskStore(dir), () => {});
+
+// 机のフォルダ（todo.json・chat.jsonl を置いてから開く）と、その道具
+export function setup(o: { agent?: string; nodes?: unknown[]; todo?: unknown; chat?: unknown[]; unseen?: () => { m: string; text: string }[]; workspace?: string } = {}) {
+  const root = newDir();
+  const dir = join(root, "desk");
+  const workspace = o.workspace ?? join(root, "ws");
+  mkdirSync(workspace, { recursive: true });
+  mkdirSync(dir, { recursive: true });
+  if (o.nodes) put(join(dir, "todo.json"), { version: 4, seq: 100, workSeq: 100, nodes: o.nodes });
+  if (o.todo) put(join(dir, "todo.json"), o.todo);
+  if (o.chat) put(join(dir, "chat.jsonl"), o.chat.map((c) => JSON.stringify(c) + "\n").join(""));
+  const desk = openDesk(dir);
+  const agent = o.agent ?? "secretary";
+  const relayed: { to: string; body: string }[] = [];
+  const ctx = {
+    self: { agent, label: agent },
+    relay: (to: string, body: string) => void relayed.push({ to, body }),
+    has: (a: string) => ["secretary", "dev", "pm"].includes(a),
+    names: () => ["secretary", "dev", "pm"],
+    labelOf: (a: string) => a,
+    desk,
+    workspace,
+engine/lib/app/desk-instance.ts:14:    if (w.chat) {
+engine/lib/app/desk-instance.ts:15:      const item = desk.getMessage(w.chat);
+engine/lib/archive/lib/search.ts:25:export type Hit = { time: string; source: string; label: string; chat: string; from: string; snippet: string; link: string; place: string; id: string; images: number; imageIds: string[]; imageNote: string };
+engine/lib/core/desk.ts:466:  chatText(a: Parameters<typeof view.chatText>[1]) {
+engine/lib/core/desk.ts:467:    return view.chatText(this, a);
+engine/lib/core/desk.ts:470:    return view.chatWindow(this, before, limit);

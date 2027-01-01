@@ -1,0 +1,174 @@
+import { splitOldDue } from "../lib/core/desk-migrate.ts";
+import { AT, node, QUOTE, WHY } from "./node-helpers.ts";
+
+// 机の作り方（置き場はファイル）。核の Desk は DeskStore を受け取る
+const newDesk = (dir: string, cb: (w: any) => void = () => {}) => new Desk(fileDeskStore(dir), cb);
+const root = mkdtempSync(join(tmpdir(), "desk-test-"));
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterEach(() => setSystemTime());
+const at = (iso: string) => setSystemTime(new Date(iso));
+
+// ---- 道具 ----
+let n = 0;
+const fresh = () => {
+  const d = join(root, `d${n++}`);
+  mkdirSync(d, { recursive: true });
+  return d;
+};
+// 1 つの机。calls は onChange に渡された値。reopen は同じフォルダから作り直した机
+function mk(dir = fresh()) {
+  const calls: any[] = [];
+  const desk = newDesk(dir, (w) => calls.push(w));
+  return { dir, desk, calls, reopen: () => newDesk(dir) };
+}
+const rd = (dir: string, f: string) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), "utf8") : null);
+const readJson = (dir: string, f: string) => JSON.parse(readFileSync(join(dir, f), "utf8"));
+const putJson = (dir: string, f: string, v: unknown) => {
+  mkdirSync(join(dir, f, ".."), { recursive: true });
+  writeFileSync(join(dir, f), typeof v === "string" ? v : JSON.stringify(v));
+};
+const files = (dir: string, prefix: string) => readdirSync(dir).filter((f) => f.startsWith(prefix));
+const todo = (o: Partial<Todo> & { id: string }) => ({ title: "t", createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z", ...o });
+// 机の状態の控え（断った書き込みで何も変わらないことの確かめ用）
+const state = (x: ReturnType<typeof mk>) => JSON.stringify({ nodes: x.desk.nodes, seq: x.desk.seq, msgSeq: x.desk.msgSeq, calls: x.calls.length, f: rd(x.dir, "todo.json"), c: rd(x.dir, "chat.jsonl"), ch: rd(x.dir, "changes.jsonl") });
+const rejects = (x: ReturnType<typeof mk>, fn: () => unknown, msg?: string | RegExp) => {
+  const s = state(x);
+  expect(fn).toThrow(msg);
+  expect(state(x)).toBe(s);
+};
+const ticketFile = (dir: string, t: any) => putJson(dir, `tickets/${t.id}.json`, { title: "題", openedBy: "user", createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z", status: "open", posts: [], ...t });
+const post = (by: "user" | "secretary", text: string, ts = "2026-11-01T00:00:00.000Z") => ({ id: `p${Math.random()}`, ts, by, text });
+// ノードの変更の道具：足す（元の言葉・場所は QUOTE）・ops を渡して edit する（理由は WHY）
+const add = (title: string, o: Record<string, unknown> = {}) => ({ op: "add", title, priority: 50, ...QUOTE, ...o });
+const edit = (x: ReturnType<typeof mk>, ops: unknown[], by: "secretary" | "user" = "secretary") => x.desk.edit(by, { ops, ...WHY } as any);
+const actionsOf = (dir: string) => rd(dir, "changes.jsonl")!.trim().split("\n").map((l) => JSON.parse(l).action);
+
+// ---- 値の検査 ----
+describe("期限・優先度・段の検査", () => {
+  test("期限は実在する YYYY-MM-DD だけ", () => {
+    for (const ok of ["2026-11-12", "2028-02-29", "2026-12-31"]) expect(isDue(ok)).toBe(true);
+    for (const ng of ["2026-02-29", "2026-13-01", "2026-04-31", "2026-1-5", " 2026-11-12", "2026-11-12 ", "今日", "11/12", "2026/11/12", 20261112, null, undefined, ""]) expect(isDue(ng)).toBe(false);
+  });
+  test("優先度は 0〜100 の整数（0 も値）", () => {
+    for (const ok of [0, 1, 50, 100]) expect(isPriority(ok)).toBe(true);
+    for (const ng of [-1, 101, 1.5, NaN, Infinity, "5", null, undefined, true]) expect(isPriority(ng)).toBe(false);
+  });
+  test("重さは light・mid・heavy のどれかだけ（付けなくてよい）", () => {
+    for (const ok of ["light", "mid", "heavy"]) expect(isWeight(ok)).toBe(true);
+    for (const ng of ["軽", "重い", "", "LIGHT", null, undefined, 0, true, {}]) expect(isWeight(ng)).toBe(false);
+  });
+  test("区分の名前：無印・今の区分・前の区分と段・おかしい値", () => {
+    expect(turnLabel(undefined)).toBe("無印"); // turn を持たないのが無印
+    expect(turnLabel("")).toBe("無印");
+    expect(turnLabel("waiting")).toBe("待ち");
+    expect(turnLabel("you")).toContain("前の区分"); // 前の版の記録は、そのままの名前で出す
+    expect(turnLabel("working")).toContain("前の区分");
+    expect(turnLabel("now")).toContain("前の段");
+    expect(turnLabel("soon")).toContain("前の段");
+    expect(turnLabel("zzz")).toContain("zzz");
+  });
+  test("誰向けの変化か：欄があればそれを使う。欄のない前の版の記録は、sec の中だけが agent、それ以外は human", () => {
+    expect(audienceOf({ lane: "sec" })).toBe("agent");
+engine/lib/app/desk-instance.ts:10:export const desk: Desk = new Desk(
+engine/lib/core/desk.ts:75:    private onChange: (what: { todo?: boolean; chat?: string; yours?: Node[] }) => void, // yours は、保存した変更のうち通知するノード
+engine/lib/core/desk.ts:120:    this.onChange({});
+engine/lib/core/desk.ts:286:    this.onChange({ todo: true, ...(r.yours.length ? { yours: r.yours.map((id) => this.get(id)!) } : {}) });
+engine/lib/core/desk.ts:376:    this.onChange({ chat: m.id });
+engine/lib/core/desk.ts:393:    this.onChange({ chat: m.id });
+engine/lib/core/desk.ts:420:    if (last) this.onChange({ chat: last }); // 画面へは 1 回（全部を配る）
+engine/lib/core/desk.ts:432:    this.onChange({});
+engine/lib/core/delivery.ts:493:      case "sessionChanged":
+engine/lib/core/ports.ts:102:  | { t: "connected"; sessionId: string; model?: string } // 1 会話で 1 回だけ。控えと違う ID なら sessionChanged と同じに扱う
+engine/lib/core/ports.ts:111:  | { t: "sessionChanged"; sessionId: string };
+37-# Every check's commands are read from the DEFAULT BRANCH, so a pull request cannot
+38-# add a check, rename one, or widen what one reaches, and an entry may name its own
+39-# secrets.
+40:checks:
+41-  # Each entry is its own job: it picks its own runner, they run in parallel, and a
+42-  # failure names itself. `commands` run in order, stopping at the first failure.
+43-  #
+44-  # `wave` groups them: entries in the same wave run at the same time, and a wave
+45-  # starts when the one before it has finished. Default 1, so a list that never
+46-  # mentions it is one wave and everything in it runs together. Use it when one
+47-  # check has to see what another left behind. Number the waves from 1 with no
+48-  # gaps, and no higher than 5 — the workflow has one job per wave.
+49-  #
+50-  # `timeout_minutes` is that entry's own job ceiling, in whole minutes from 1 to
+51-  # 360. Default 30. Raise it for a check that is slow, not for one that hangs:
+52-  # the validation waits for the whole plan, and a check whose total would outlast
+53-  # a waiting job is refused rather than waited for.
+54-  #
+55-  # `secrets` is optional, and it decides which tree the commands run in.
+56-  #
+57-  # Naming none runs them in the pull request's tree, with no secret slots in the job
+58-  # at all — where most checks belong, because `bun test` should read the change.
+59-  jobs:
+60-    - name: secrets
+engine/lib/app/user-actions.ts:13:  deliverAsUser(to: string, text: string, chat?: string): void; // ユーザー本人の言葉として届ける。chat は、チャットに書いたものの ID（m12）
+engine/lib/core/desk.ts:75:    private onChange: (what: { todo?: boolean; chat?: string; yours?: Node[] }) => void, // yours は、保存した変更のうち通知するノード
+engine/lib/core/agent-state.ts:8:export type Saved = { id: string; text: string; user: boolean; from: string; kind: Kind; taken?: boolean; covers?: Cover[]; chat?: string };
+engine/lib/core/ports.ts:218:  | { t: "desk"; todo: boolean; chat?: string }
+engine/lib/core/delivery-types.ts:11:export type Delivery = { id: string; text: string; user: boolean; from: string; kind: Kind; attempts: number; defHash?: string; taken?: boolean; covers?: Cover[]; chat?: string; failed?: "error" | "interrupted"; onSettled?: (ok: boolean) => void; volatile?: boole
+engine/lib/core/delivery-types.ts:12:export type DeliverOpts = { user?: boolean; from?: string; kind?: Kind; defHash?: string; id?: string; taken?: boolean; covers?: Cover[]; chat?: string; onSettled?: (ok: boolean) => void; volatile?: boolean };
+        for (const { cardPath, ...o } of a.ops) {
+          if (cardPath === undefined) ops.push(o);
+          else if (!cardPath) ops.push({ ...o, card: "" });
+          else {
+            const media = await readMedia(readCard(ctx.workspace, cardPath), ctx.workspace);
+            copies.push(...media.copies);
+            ops.push({ ...o, card: media.card });
+          }
+        }
+        unseen("保存", "node_edit");
+        writeMedia(ctx.workspace, copies); // カードが指すより先に置く。保存を断られて残った写しは、どこからも指されないだけ
+        const r = desk.edit(SECRETARY, { ops: ops as EditOp[], summary: a.summary, detail: a.detail });
+        const list = (title: string, items: string[]) => (items.length ? [`${title}: ${items.join(", ")}`] : []);
+        const added = r.added.map((x) => `${x.ref ? `${x.ref}=` : ""}${x.id}「${x.title}」`);
+        const named = (ids: string[]) => ids.map((id) => `${id}「${desk.get(id)!.title}」`);
+        return [
+          ...list("足した", added),
+          ...list("変えた", r.touched.map((x) => x.id).filter((id) => !r.added.some((x) => x.id === id))),
+          ...list("新しくユーザーの番になった", named(r.yours)),
+          ...list("問いの準備が要る", named(r.preparing)),
+          ...list("始められる AI の作業", named(r.startable)),
+          ...r.unblocked.filter((u) => u.after.length).map((u) => `${u.dropped} を取りやめた。後ろの ${u.after.join(", ")} は止まらない`),
+          ...r.warnings.map((w) => `注意：${w}`),
+        ].join("\n");
+      },
+    ),
+    def("ticket_list", "過去のチケットの一覧（読むだけ。いまの連絡はチャット）。closed: true で閉じたもの（閉じた順に直近 30 件）。", { closed: z.boolean().optional() }, (a) => desk.ticketListText(!!a.closed)),
+    def("ticket_read", "過去のチケットの中身（書き込みを全部。読むだけ）。", { id: z.number().int().describe("チケットの番号（k27 なら 27）") }, (a) => {
+      const t = desk.ticket(a.id);
+      if (!t) throw new Error(`チケットがない: k${a.id}`);
+      return desk.ticketText(t);
+60:    - name: secrets
+61-      commands:
+62-        - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
+63-    # bun test（#50 で足した）。分離実行（--isolate）にしないと、bun test 既定の
+64-    # 「全ファイル同一プロセス」のせいで engine/test/archive/ の全ファイルが
+65-    # preload 段の DATA_DIR の不一致で落ち、archive の試験がそもそも流れない
+66-    # （DATA_DIR は engine/lib/archive/lib/paths.ts:8 でモジュール読み込み時に
+--
+83:    - name: test
+84-      timeout_minutes: 15
+85-      commands:
+86-        - PATH="$PWD/node_modules/.bin:$PATH"; bun --version && bash dev/ci/watchdog.sh 600 bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'
+87-    # - name: test-macos
+88-    #   runs_on: macos-latest
+89-    #   commands: ["bun test"]
+--
+125:    - name: tag
+126-      branches: [main]
+127-      commands: ["bun dev/release/release.ts tag"]
+128-  # on_merge:
+129-  #   - name: staging
+130-  #     branches: [develop]
+131-  #     secrets: [STAGING_TOKEN]
+--
+141:    - name: release
+142-      tags: ["v*"]
+143-      branches: [main]
+144-      commands: ["bun dev/release/release.ts publish"]
+145-  # on_tag:
+146-  #   - name: production
+147-  #     tags: ["v*"]
