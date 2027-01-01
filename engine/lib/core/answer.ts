@@ -1,7 +1,7 @@
 // 画面の回答欄の受付：答えてよい問いかを確かめ、使えない欄の値を捨てて、秘書とチャットで読める文にする。
 // 回答はノードに書かない（answer を持つユーザーのメッセージ 1 件になる）
 import { answerOf, formOf, missing } from "../../public/js/flow-form.js";
-import { model } from "../../public/js/flow-logic.js";
+import { askOf, model } from "../../public/js/flow-logic.js";
 import type { Answer, Field, Node } from "./node-types.ts";
 
 export function readAnswer(nodes: Node[], answers: Answer[], a: { id: string; rev: number; values: unknown }) {
@@ -23,13 +23,14 @@ export function readAnswer(nodes: Node[], answers: Answer[], a: { id: string; re
 }
 
 function answerText(x: Node, fields: Field[], values: Record<string, unknown>) {
+  const ask = askOf(x.card?.html);
   const said = (f: Field, v: unknown) => {
     if (v === true) return "はい";
     return [v].flat().map((one) => f.options?.find((o) => o.value === one)?.label ?? String(one)).join("、");
   };
   return [
     `回答：${x.title}`,
-    ...(x.card?.ask ? [`問い：${x.card.ask}`] : []),
+    ...(ask ? [`問い：${ask}`] : []),
     ...fields.filter((f) => Object.hasOwn(values, f.key)).map((f) => `${f.label}：${said(f, values[f.key])}`),
   ].join("\n");
 }

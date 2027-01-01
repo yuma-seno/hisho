@@ -79,26 +79,18 @@ description: 顧客や社内の相手に見せる資料（パワポなど）を�
 
 ## 5. 問いのカードに載せる
 
-4 案は `decide` のノードの問いのカードにする。案は 4 つ（カードの上限）、おすすめは 1 つ。各案の 1 ページ目は材料の `images`（画像は机に写される）、4案のタブへのリンクは材料の `html` に置く。
+4 案は `decide` のノードの問いのカードにする。案は 4 つ（カードの上限）、おすすめは 1 つ。各案の 1 ページ目の画像（机に写される）、良い点と危うさ、4案のタブへのリンクは、説明の `html` に置く。
 
 ```json
 {
-  "background": "問い合わせ対応の見直しの資料を 4 案作った。",
-  "problem": "見せ方と目的の捉え方が案ごとに違い、どれで仕上げるか決まっていない。",
-  "ask": "どの案で仕上げるか。",
+  "html": "<p class=\"desc-action\">どの案で仕上げるか。</p><p>問い合わせ対応の見直しの資料を 4 案作った。見せ方と目的の捉え方が案ごとに違う。おすすめは A（決めるのは 10 分の会議の場のため）。</p><div class=\"desc-grid\"><figure class=\"desc-card\" data-option=\"a\" data-shows=\"mockup\"><img src=\"agents/secretary/work/問い合わせ/案A/1.png\" alt=\"案A 結論先出し\"><figcaption>A 結論先出し</figcaption></figure><figure class=\"desc-card\" data-option=\"b\" data-shows=\"mockup\"><img src=\"agents/secretary/work/問い合わせ/案B/1.png\" alt=\"案B 選択肢の比較\"><figcaption>B 選択肢の比較</figcaption></figure><figure class=\"desc-card\" data-option=\"c\" data-shows=\"mockup\"><img src=\"agents/secretary/work/問い合わせ/案C/1.png\" alt=\"案C 現状を知る\"><figcaption>C 現状を知る</figcaption></figure><figure class=\"desc-card\" data-option=\"d\" data-shows=\"mockup\"><img src=\"agents/secretary/work/問い合わせ/案D/1.png\" alt=\"案D 反対を先に扱う\"><figcaption>D 反対を先に扱う</figcaption></figure></div><table><tr><th></th><th>良い点</th><th>危うさ</th></tr><tr data-option=\"a\"><th>A</th><td>短時間で判断できる</td><td>前提を知らないと唐突に見える</td></tr><tr data-option=\"b\"><th>B</th><td>相手が自分で選べる</td><td>読む量が増える</td></tr><tr data-option=\"c\"><th>C</th><td>反対を受けにくい</td><td>結論が出ないまま終わる</td></tr><tr data-option=\"d\"><th>D</th><td>懸念に先に応えられる</td><td>問題を大きく見せる</td></tr></table><p><a class=\"desc-link\" href=\"agents/secretary/work/問い合わせ/4案.html\">4案をタブで見る（アプリで開く）</a></p>",
   "options": [
-    { "value": "a", "label": "A 結論先出し", "outcome": "決める材料を先に置いて仕上げる", "good": "短時間で判断できる", "risk": "前提を知らないと唐突に見える" },
-    { "value": "b", "label": "B 選択肢の比較", "outcome": "3案を並べる形で仕上げる", "good": "相手が自分で選べる", "risk": "読む量が増える" },
-    { "value": "c", "label": "C 現状を知る", "outcome": "現状の共有資料として仕上げる", "good": "反対を受けにくい", "risk": "結論が出ないまま終わる" },
-    { "value": "d", "label": "D 反対を先に扱う", "outcome": "身構える点から答える形で仕上げる", "good": "懸念に先に応えられる", "risk": "問題を大きく見せる" }
+    { "value": "a", "label": "A 結論先出し", "desc": "決める材料を先に置いて仕上げる" },
+    { "value": "b", "label": "B 選択肢の比較", "desc": "3案を並べる形で仕上げる" },
+    { "value": "c", "label": "C 現状を知る", "desc": "現状の共有資料として仕上げる" },
+    { "value": "d", "label": "D 反対を先に扱う", "desc": "身構える点から答える形で仕上げる" }
   ],
-  "recommend": { "value": "a", "why": "決めるのは 10 分の会議の場のため" },
-  "meanwhile": "A 案の 2 ページ目以降を整える。",
-  "unknown": [],
-  "materials": [
-    { "type": "images", "shows": "mockup", "items": [["agents/secretary/work/問い合わせ/案A/1.png", "案A 結論先出し"], ["agents/secretary/work/問い合わせ/案B/1.png", "案B 選択肢の比較"], ["agents/secretary/work/問い合わせ/案C/1.png", "案C 現状を知る"], ["agents/secretary/work/問い合わせ/案D/1.png", "案D 反対を先に扱う"]] },
-    { "type": "html", "html": "<p><a class=\"desc-link\" href=\"agents/secretary/work/問い合わせ/4案.html\">4案をタブで見る（アプリで開く）</a></p>" }
-  ]
+  "recommend": "a"
 }
 ```
 

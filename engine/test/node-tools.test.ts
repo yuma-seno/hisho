@@ -124,15 +124,15 @@ describe("判断カード（cardPath）", () => {
     const file = join(d.workspace, "cards", "a.json");
     put(file, CARD);
     expect((await d.call("node_edit", decide("cards/a.json"))).isError).toBeFalsy();
-    put(file, { ...CARD, ask: "別の問い" });
+    put(file, { ...CARD, html: CARD.html.replace("締め日を何日にするか", "別の問い") });
     expect(d.byTitle("締め日").card).toEqual(CARD);
   });
 
-  test("ファイルがない・JSON でない・必須の欄がないカードは断り、何も足さない", async () => {
+  test("ファイルがない・JSON でない・問いのないカードは断り、何も足さない", async () => {
     const d = setup();
-    put(join(d.workspace, "cards", "broken.json"), "{ask:");
-    put(join(d.workspace, "cards", "short.json"), { ask: "いつ" });
-    for (const [path, why] of [["cards/none.json", "none.json"], ["cards/broken.json", "broken.json"], ["cards/short.json", "background"]]) {
+    put(join(d.workspace, "cards", "broken.json"), "{html:");
+    put(join(d.workspace, "cards", "short.json"), { html: "<p>問いのない説明</p>", options: CARD.options, recommend: "a" });
+    for (const [path, why] of [["cards/none.json", "none.json"], ["cards/broken.json", "broken.json"], ["cards/short.json", "desc-action"]]) {
       const r = await d.call("node_edit", decide(path));
       expect(r.isError).toBe(true);
       expect(r.text).toContain(why);
@@ -157,10 +157,10 @@ describe("判断カード（cardPath）", () => {
 
   test("問いの文を変えると版が上がる。言い直し（reword）なら上がらない", async () => {
     const d = setup(answered());
-    put(join(d.workspace, "cards", "b.json"), { ...CARD, ask: "締め日はいつにするか" });
+    put(join(d.workspace, "cards", "b.json"), { ...CARD, html: CARD.html.replace("締め日を何日にするか", "締め日はいつにするか") });
     await d.call("node_edit", edit([{ op: "set", id: "n1", cardPath: "cards/b.json", reword: true }]));
     expect(d.savedNode("n1").askRev).toBe(1);
-    put(join(d.workspace, "cards", "c.json"), { ...CARD, ask: "締め日と支払日をどうするか" });
+    put(join(d.workspace, "cards", "c.json"), { ...CARD, html: CARD.html.replace("締め日を何日にするか", "締め日と支払日をどうするか") });
     await d.call("node_edit", edit([{ op: "set", id: "n1", cardPath: "cards/c.json" }]));
     expect(d.savedNode("n1").askRev).toBe(2);
   });

@@ -110,46 +110,36 @@ export function model(nodes, answers = []) {
 // ---------------- 図とカードの検査 ----------------
 
 const BOX_MAX = 10; // 超えても保存できる。警告だけ
-// カードの文字数の上限。右の欄で上限いっぱいの文が、幅 1280px で 4 行、390px で 5 行ほどに収まる
-export const LIMITS = { ask: 80, background: 120, problem: 120, option: 60 };
-const DECIDE_TEXTS = ["background", "problem", "ask", "meanwhile"];
-const OPTION_TEXTS = ["label", "outcome", "good", "risk"];
-// 材料の種類と、描くのに要る中身
-const MATERIALS = { table: [], timeline: [], images: ["items"], video: ["src"], quote: ["text"], link: ["url"], html: ["html"] };
-const SHOWS = ["actual", "mockup"]; // 現物・イメージ
+// 選択肢の文字数の上限。説明（html）には上限がない
+export const LIMITS = { option: 60 };
+const CARD_KEYS = ["html", "options", "recommend", "fields"];
+const OPTION_KEYS = ["value", "label", "desc", "text"];
+export const CARD_FORM = '{ "html": "<p class=\\"desc-action\\">問い</p>…", "options": [{ "value": "a", "label": "…", "desc": "…" }], "recommend": "a", "fields": [] }';
 
 const filled = (v) => typeof v === "string" && v.trim() !== "";
-// 表と日程は中の形まで見る。違う形だと画面の描画が例外になり、後ろに並ぶ回答欄まで出なくなる
-const listOf = (v, ok) => Array.isArray(v) && v.length > 0 && v.every(ok);
-const isText = (v) => typeof v === "string";
-const tuple = (v, ...oks) => Array.isArray(v) && v.length === oks.length && oks.every((ok, i) => ok(v[i]));
-const isDay = (v) => isText(v) && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
-const isMark = (v) => ["ok", "mid", "ng", ""].includes(v);
-const isBar = (v) => Array.isArray(v) && tuple(v.slice(0, 3), isText, isDay, isDay) && (v.length === 3 || (v.length === 4 && ["warn", ""].includes(v[3])));
-// [欄, 形が合うか, 正しい形]
-const SHAPES = {
-  table: ({ cols, rows }) => [
-    ["cols", listOf(cols, (c) => tuple(c, isText, isText)), "[案の value, 見出し] の並びです"],
-    ["rows", listOf(rows, (r) => Array.isArray(r) && isText(r[0]) && r.length === cols?.length + 1 && r.slice(1).every((c) => tuple(c, isMark, isText))), '[行の名前, [印, 文], …] の並びです（組は cols と同じ数。印は ok・mid・ng・""）'],
-  ],
-  timeline: ({ from, to, plans, mark }) => [
-    ["from", isDay(from), "YYYY-MM-DD の日付です"],
-    ["to", isDay(to) && !(to <= from), "from より後の YYYY-MM-DD の日付です"],
-    ["plans", !Array.isArray(plans) && listOf(Object.values(plans ?? {}), (bars) => listOf(bars, isBar)), '{ 案の value: [[名前, 開始日, 終了日], …] } の形です（4 つ目に "warn" で目立たせる）'],
-    ["mark", mark === undefined || tuple(mark, isDay, isText), "[日付, 説明] です"],
-  ],
-};
 const tooLong = (v, max) => typeof v === "string" && [...v].length > max;
+
+// 説明の中の問い（class="desc-action" の最初の要素）の文。回答の記録と、聞き直しの判定に使う
+const REF = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
+export function askOf(html) {
+  const m = /<([a-z][a-z0-9]*)\b[^>]*\bclass\s*=\s*["'][^"'>]*(?<![\w-])desc-action(?![\w-])[^"'>]*["'][^>]*>([\s\S]*?)<\/\1\s*>/i.exec(html ?? "");
+  return m ? m[2].replace(/<[^>]*>/g, "").replace(/&(amp|lt|gt|quot|#39);/g, (_, n) => REF[n]).replace(/\s+/g, " ").trim() : "";
+}
 
 function cardErrors(x, answerable) {
   const { card } = x;
   const errors = [];
+  const old = [
+    ...Object.keys(card).filter((k) => !CARD_KEYS.includes(k)),
+    ...(card.options ?? []).flatMap((o) => Object.keys(o).filter((k) => !OPTION_KEYS.includes(k)).map((k) => `options の ${k}`)),
+    ...(card.recommend && typeof card.recommend !== "string" ? ["recommend の組（今は案の value の文字だけ）"] : []),
+  ];
+  if (old.length) return [`形が違います（使えないもの：${[...new Set(old)].join("、")}）。形は ${CARD_FORM} です。背景・おすすめの理由・案の良い点と危うさ・図や表は、html に書きます`];
+  if (card.html !== undefined && typeof card.html !== "string") errors.push("html は文字で書きます");
   if (x.kind === "decide") {
-    for (const key of DECIDE_TEXTS) if (!filled(card[key])) errors.push(`${key} がありません`);
-    for (const key of ["options", "recommend"]) if (!card[key]) errors.push(`${key} がありません`);
-    if (!Array.isArray(card.unknown)) errors.push("unknown がありません（無ければ []）");
+    for (const key of ["html", "options", "recommend"]) if (!card[key]) errors.push(`${key} がありません`);
+    if (filled(card.html) && !askOf(card.html)) errors.push('html に問いがありません（<p class="desc-action">…</p> で書きます）');
   }
-  for (const key of ["ask", "background", "problem"]) if (tooLong(card[key], LIMITS[key])) errors.push(`${key} は ${LIMITS[key]} 字までです`);
 
   const values = (card.options ?? []).map((o) => o.value);
   if (card.options) {
@@ -157,24 +147,14 @@ function cardErrors(x, answerable) {
     if (new Set(values).size !== values.length) errors.push("options の value が重なっています");
     if (values.includes("other")) errors.push("options の value に other は使えません（「どれでもない」は自動で付きます）");
     for (const o of card.options) {
-      for (const key of ["value", ...OPTION_TEXTS]) if (!filled(o[key])) errors.push(`options の ${key} がありません`);
-      for (const key of OPTION_TEXTS) if (tooLong(o[key], LIMITS.option)) errors.push(`options の ${key} は ${LIMITS.option} 字までです`);
+      for (const key of ["value", "label"]) if (!filled(o[key])) errors.push(`options の ${key} がありません`);
+      for (const key of ["label", "desc"]) if (tooLong(o[key], LIMITS.option)) errors.push(`options の ${key} は ${LIMITS.option} 字までです`);
       if (o.text && !filled(o.text.label)) errors.push("options の text の label がありません");
       if (tooLong(o.text?.label, LIMITS.option)) errors.push(`options の text の label は ${LIMITS.option} 字までです`);
     }
   }
-  if (card.recommend && !(values.includes(card.recommend.value) && filled(card.recommend.why))) errors.push("recommend は、実在する案の value と why を持ちます");
+  if (card.recommend && !values.includes(card.recommend)) errors.push("recommend は、実在する案の value です");
   if (!answerable && (card.options || card.fields?.length)) errors.push("回答欄（options・fields）を持てるのは人の葉だけです");
-
-  for (const m of card.materials ?? []) {
-    if (!Object.hasOwn(MATERIALS, m.type)) {
-      errors.push(`材料の type が不明です（${m.type}）`);
-      continue;
-    }
-    for (const key of MATERIALS[m.type]) if (m[key] === undefined || m[key] === "") errors.push(`材料 ${m.type} の ${key} がありません`);
-    for (const [key, ok, shape] of SHAPES[m.type]?.(m) ?? []) if (!ok) errors.push(`材料 ${m.type} の ${key} は ${shape}`);
-    if ((m.type === "images" || m.type === "video") && !SHOWS.includes(m.shows)) errors.push(`材料 ${m.type} の shows（${SHOWS.join("・")}）がありません`);
-  }
   return [...errors, ...fieldErrors(card)];
 }
 
@@ -247,8 +227,8 @@ const shapeOf = (x) => JSON.stringify(formOf(x).map((f) => [f.key, f.type, !!f.r
 // 問いと案の文。おすすめなど、変わっても聞き直しにならないものは入れない
 const wordsOf = ({ card }) =>
   JSON.stringify([
-    card?.ask,
-    card?.options?.map((o) => [o.label, o.outcome, o.good, o.risk, o.text?.label]),
+    askOf(card?.html),
+    card?.options?.map((o) => [o.label, o.desc, o.text?.label]),
     card?.fields?.map((f) => [f.label, f.options?.map((o) => [o.label, o.desc, o.text?.label])]),
   ]);
 

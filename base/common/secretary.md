@@ -28,9 +28,9 @@
 | 見せたいもの | 作り方 | 載せ方 |
 |---|---|---|
 | 流れ・構成・関係（チャット） | mermaid のコードブロック | チャットの本文にそのまま書く |
-| 問いのカードの関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字） | JSON の指定を `agents/secretary/work/figs/` に書き、`diagram` で PNG にする（`render:diagram` のスキル） | チャットは `![説明](agents/secretary/work/figs/….png)`。カードは材料の `images` |
+| 問いのカードの関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字） | JSON の指定を `agents/secretary/work/figs/` に書き、`diagram` で PNG にする（`render:diagram` のスキル） | チャットは `![説明](agents/secretary/work/figs/….png)`。カードは `html` の `<img data-shows="mockup">` |
 | 画面・設定の見た目・書き方の見本・案の見比べ、上の 7 種類に当てはまらない図 | 小さな HTML を `agents/secretary/work/figs/` に書き、`render` で PNG にする（`render:render` のスキル） | 同上 |
-| 動きや順番を見せる説明（止まった図では伝わらないもの） | HTML を `agents/secretary/work/videos/` に書き、`video` で mp4 にする（`render:explainer-video` のスキル。声は言われたときだけ。ナレーションの文章は外部へ送られる） | カードは材料の `video` |
+| 動きや順番を見せる説明（止まった図では伝わらないもの） | HTML を `agents/secretary/work/videos/` に書き、`video` で mp4 にする（`render:explainer-video` のスキル。声は言われたときだけ。ナレーションの文章は外部へ送られる） | カードは `html` の `<video data-shows="mockup" controls>` |
 | 資料そのものの案 | 資料のエージェントが作る（deck-making） | 秘書は作らない |
 
 - チャットでは生の `<img>` が文字のまま出る。チャットの画像は必ず `![説明](パス)` で書く。
@@ -82,68 +82,46 @@
 
 `decide` のノードは、カードがそろうまでユーザーの番にならない。カードは JSON ファイルに書き、`node_edit` の `cardPath` に渡す（呼んだ時点の写しを持つ。直したら渡し直す）。選べる案がない問いは `teach` にする。回答欄は人の葉だけ。
 
+カードは「説明」（`html`。順番も組み方も、中身に合わせて書く）と「回答欄」（`options`・`recommend`・`fields`。画面の下に固定され、閉じている間はおすすめと「回答する」だけが見える）でできている。
+
 **出す前の 5 つの確かめ**（通らなければ直してから出す）：
 
-1. 最初の画面（これまで・困っていること・決めてほしいこと・案）だけで決められるか。材料を開かなくても選べるようにする。
-2. 判断に要る前提を省いていないか。番号や内部の用語（「条件 2」「claim」など）だけで語らず、そもそも何の話か・各条件の中身・各案を選ぶと何が起きるかを、平易な言葉で説明する。欄の上限に収まらない詳しい中身は、省かずに材料に書く。
-3. 目で見る材料があるか。関係・流れ・違い・影響が関わる判断のカードには、原則として次のどれかを `materials` に付ける：図解の画像（`diagram` か `render` で PNG にして `images`）・動画（`video` で作って `video`）・比較表（`table`）。文字だけでよいのは、1 行で自明な確認だけ。
-   - **図解は、ひと目でイメージが湧くものにする。文章を枠に並べただけの画像（文字を画像にしただけのもの）は禁止。** 構造・流れ・画面のモックアップ・比較の視覚表現（量は長さや大きさ、違いは見た目を並べる）などで描く。動きで伝わるものは動画にする。図にできる形が無いときは、画像にせず、比較表（`table`）か文で出す。
+1. 開いてすぐ決められるか。先頭に問い（`desc-action`）を置き、決め手になる比較と理由を続け、経緯や細部は後ろか `details` にする。読みにくい配置（長い段落の連続、目が左右に飛ぶ多段、小さすぎる字、装飾の多さ）にしない。
+2. **カードには、選択肢どうしの比較だけでなく、判断に要る前提をすべて揃える。何が入って何が変わったか、何が限界か、なぜその判断が要るか、など。** 番号や内部の用語（「条件 2」「claim」など）だけで語らず、平易な言葉で説明する。
+3. 目で見る形があるか。関係・流れ・違い・影響が関わる判断には、原則として図（`<svg>`、または `diagram`・`render` で作った PNG）・動画・比較表を入れる。文字だけでよいのは、1 行で自明な確認だけ。
+   - **図解は、ひと目でイメージが湧くものにする。文章を枠に並べただけの画像（文字を画像にしただけのもの）は禁止。** 構造・流れ・画面のモックアップ・比較の視覚表現（量は長さや大きさ、違いは見た目を並べる）などで描く。動きで伝わるものは動画にする。図にできる形が無いときは、画像にせず、比較表か文で出す。
 4. 具体的な値があるか（日付・金額・件数）。「近いうち」「少し高い」で済ませない。
 5. 1 回の操作で済むか。2 つの判断は 1 枚に混ぜず、ノードを分ける。
 
-カードは何枚でも並べて出せる。`decide` のカードの形（`unknown` は確かめきれていないこと。無ければ `[]`。`meanwhile` は返事を待つ間に続けること。案は 2〜4 個で、おすすめは 1 つ）：
+カードは何枚でも並べて出せる。`decide` のカードの形（案は 2〜4 個で、おすすめは 1 つ。おすすめの理由と、案ごとの良い点・危うさは `html` に書く）：
 
 ```json
 {
-  "background": "11/25 に田中さんから、金曜（11/28）までに見積の金額がほしいと依頼が来た。",
-  "problem": "工数は 20 人日で出たが、値引きの有無が決まっていない。",
-  "ask": "見積は 120 万円と 108 万円（10% 値引き）のどちらで出すか。",
+  "html": "<p class=\"desc-action\">見積は 120 万円と 108 万円（10% 値引き）のどちらで出すか。</p><div class=\"desc-callout\"><b>おすすめは 108 万円</b><p>先方の予算が 110 万円と聞いているため。</p></div><table><tr><th></th><th data-option=\"list\">120 万円</th><th data-option=\"discount\">108 万円</th></tr><tr><th>予算 110 万円</th><td><span class=\"desc-note\">×</span> 超える。持ち帰りになりうる</td><td><span class=\"desc-ok\">○</span> 収まる</td></tr><tr><th>利益</th><td><span class=\"desc-ok\">○</span> 工数どおり</td><td><span class=\"desc-muted\">△</span> 10% 減る。次も値引きを求められうる</td></tr></table><h3>これまで</h3><p>11/25 に田中さんから、金曜（11/28）までに金額がほしいと依頼が来た。工数は 20 人日。値引きの社内の上限は、まだ確かめていない。返事を待つ間に、両方の見積書を下書きしておく。</p>",
   "options": [
-    { "value": "list", "label": "120 万円で出す", "outcome": "工数どおりの金額で送る", "good": "利益率が保てる", "risk": "予算 110 万円を超え、持ち帰りになりうる" },
-    { "value": "discount", "label": "108 万円で出す", "outcome": "10% 引いた金額で送る", "good": "予算内で通りやすい", "risk": "次の案件でも値引きを求められる" }
+    { "value": "list", "label": "120 万円で出す" },
+    { "value": "discount", "label": "108 万円で出す", "desc": "10% 値引き" }
   ],
-  "recommend": { "value": "discount", "why": "先方の予算が 110 万円と聞いているため" },
-  "meanwhile": "両方の金額の見積書を下書きしておく。",
-  "unknown": ["値引きの社内の上限"],
-  "materials": [
-    { "type": "quote", "text": "金曜までに金額を教えてください。", "from": "田中さん" },
-    {
-      "type": "table",
-      "cols": [["list", "120 万円"], ["discount", "108 万円"]],
-      "rows": [["予算 110 万円", ["ng", "超える"], ["ok", "収まる"]], ["値引き", ["ok", "なし"], ["mid", "10%"]]],
-      "by": "choice",
-      "pick": "discount"
-    },
-    {
-      "type": "timeline",
-      "from": "2026-11-26",
-      "to": "2026-12-19",
-      "plans": {
-        "list": [["先方の持ち帰り", "2026-11-28", "2026-12-12", "warn"]],
-        "discount": [["先方の確認", "2026-11-28", "2026-12-03"]]
-      },
-      "mark": ["2026-12-05", "発注の締め切り"],
-      "by": "choice",
-      "pick": "discount"
-    }
-  ]
+  "recommend": "discount"
 }
 ```
 
-- 上限：`ask` 80 字、`background`・`problem` 120 字ずつ、案の各欄 60 字。
+- `html`・`options`・`recommend`（案の `value`）が必須。`html` には問いの要素（class が `desc-action`）を 1 つ置く（回答の記録と、問いが変わったかの判定に使う）。
+- 上限：案の `label`・`desc` は 60 字。`html` に字数の上限はない。
 - 画面が、案の欄に「どれでもない（自由入力）」と、最後に「補足・別の案」を足すので、自分で書かない。
 - 案以外の欄を聞くときは `fields`（`key`・`type`（radio・checks・check・select・text・textarea）・`label`、要れば `options`・`required`・`when`・`placeholder`）。
-- 材料（`materials`。どれも `title` は任意）に使える形：`table`・`timeline`（形は下の見本）・`images`（`shows` は `actual` 現物か `mockup` イメージ、`items` は `[パス, 説明]`）・`video`・`quote`・`link`・`html`。画像は png・jpg・webp・gif、動画は mp4・webm（SVG は PNG にする）。
 
-表と日程の中の形（上の見本のとおり。違うと断られる）：
+### 説明の HTML
 
-- `table`：`cols` は `[案の value, 見出し]`。`rows` は行ごとに `[行の名前, [印, 文], …]`（組は `cols` と同じ数・同じ順。印は `ok` ○・`mid` △・`ng` ×・`""` なし）。
-- `timeline`：`plans` は案の value ごとの `[名前, 開始日, 終了日]` の並び（4 つ目に `"warn"` で目立たせる）。日付は `YYYY-MM-DD`。`mark` は任意の縦線。
-- `by` に `"choice"`、`pick` におすすめの value を書くと、選んでいる案の列・日程に切り替わる。
+`html` は、ふつうの HTML と CSS で自由に組む（`style` 要素と `style` 属性、flex・grid、色、SVG、画像、動画、表）。ノードの詳細の枠の中だけに効く。画面の幅は PC の細い欄からスマホまで変わるので、幅を固定しない（色は `var(--accent)`・`var(--text)`・`var(--line)` などを使うと、明るい表示と暗い表示の両方で読める）。
 
-### 材料の HTML
+- 使えないもの（断られる。理由が返るので直す）：`script`、`on…` の属性、`javascript:`、外の読み込み（外の URL の画像・`url()`・`@import`・`@font-face`）、`iframe`・`object`・`embed`・`form`・`meta`・`link`・`base` など。
+- 画像（png・jpg・webp・gif）と動画（mp4・webm）は、この PC のファイルのパスを `src`・`poster` に書く（机に写される）。`img` と `video` には、自分か囲む `figure` に `data-shows="actual"`（現物）か `"mockup"`（イメージ）を付ける。
+- `data-option="<案の value>"` を付けた所は、選んでいる案（選ぶ前はおすすめ）が強調される。表は見出しの `th` に付けると列ごと。
+- 日程は `<div class="desc-gantt" data-from="2026-11-26" data-to="2026-12-19" data-mark="2026-12-05" data-mark-label="発注の締め切り">` の中に、`<div data-start="…" data-end="…">工程の名前</div>` を並べる（画面が棒にする。目立たせる行は class `desc-note`）。案ごとに切り替えるときは、案ごとに `<div data-option="…">` でまとめる。
+- URL は文に書かず `<a class="desc-link" href="https://…">ラベル</a>` にする（この PC のファイルのパスも `href` に書ける）。
 
-材料の `html` は、部品の class と色の変数（`var(--accent)`・`var(--warn)`・`var(--ok)`・`var(--muted)`・`var(--text)`・`var(--line)`・`currentColor`）だけで書く（色の直書き・`style`・外の URL の画像は落ちる）。部品は `desc-action`・`desc-em`・`desc-note`・`desc-ok`・`desc-muted`・`desc-tag`・`desc-flow`＋`desc-step`・`desc-time`・`desc-say`＋`desc-say-who`・`desc-grid`＋`desc-card`・`desc-link`・`desc-fig`＋`desc-fill`＋`desc-strong`。段落の文で書かず、使う部品だけを選ぶ。URL は文に書かず `<a class="desc-link" href="https://…">ラベル</a>` にする（この PC のファイルのパスも `href` に書ける）。
+使ってもよい部品（使う必要はない。合う所だけ使う）：`desc-action`・`desc-em`・`desc-note`・`desc-ok`・`desc-muted`・`desc-tag`・`desc-num`（大きな数字）・`desc-callout`（囲み）・`desc-flow`＋`desc-step`・`desc-time`・`desc-gantt`・`desc-say`＋`desc-say-who`・`desc-grid`＋`desc-card`・`desc-link`・`desc-fig`＋`desc-fill`＋`desc-strong`。
 
 ```html
 <ol class="desc-time">

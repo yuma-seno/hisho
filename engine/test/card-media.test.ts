@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ROOT } from "../lib/app/paths.ts";
+import { readMedia } from "../lib/core/card-media.ts";
 import { startWeb } from "../lib/web/http.ts";
 import { CARD, QUOTE, setup, WHY } from "./node-helpers.ts";
 
@@ -18,31 +19,29 @@ function file(workspace: string, rel: string, content: string | Buffer) {
   writeFileSync(path, content);
   return path;
 }
-const images = (...srcs: string[]) => ({ type: "images", shows: "actual", items: srcs.map((s) => [s, "説明"]) });
-const video = (src: string, poster?: string) => ({ type: "video", shows: "mockup", src, ...(poster ? { poster } : {}) });
+// 説明（html）の中の画像と動画。現物かイメージかは data-shows で書く（figure に書いてもよい）
+const images = (...srcs: string[]) => srcs.map((s) => `<figure data-shows="actual"><img src="${s}" alt="説明"></figure>`).join("");
+const video = (src: string, poster?: string) => `<figure data-shows="mockup"><video src="${src}"${poster ? ` poster="${poster}"` : ""} controls></video></figure>`;
 const mediaDir = (workspace: string) => join(workspace, "agents", "secretary", "desk", "media");
+// 写した後の参照（html の src・poster の値）を並べる
+const refs = (html: string) => [...html.matchAll(/\s(?:src|poster)="([^"]+)"/g)].map((m) => m[1]);
 
-// 材料を付けた判断を 1 件足す
-async function ask(d: ReturnType<typeof setup>, ...materials: unknown[]) {
-  file(d.workspace, "card.json", JSON.stringify({ ...CARD, materials }));
+// 問いの説明に画像・動画を足した判断を 1 件足す
+async function ask(d: ReturnType<typeof setup>, ...media: string[]) {
+  file(d.workspace, "card.json", JSON.stringify({ ...CARD, html: CARD.html + media.join("") }));
   const r = await d.call("node_edit", { ops: [{ op: "add", title: "締め日", kind: "decide", priority: 90, cardPath: "card.json", ...QUOTE }], ...WHY });
-  return { ...r, materials: () => d.byTitle("締め日").card.materials as any[] };
+  return { ...r, html: () => d.byTitle("締め日").card.html as string };
 }
 
-describe("材料の画像と動画の写し", () => {
-  test("画像・動画・ポスターを desk/media/<sha256>.<拡張子> に写し、カードは /api/media/ を指す", async () => {
+describe("説明の画像と動画の写し", () => {
+  test("画像・動画・ポスターを desk/media/<sha256>.<拡張子> に写し、説明は /api/media/ を指す", async () => {
     const d = setup();
     file(d.workspace, "out/a.png", "png-a");
     const outside = file(dirname(d.workspace), "outside/b.JPEG", "jpeg-b");
     file(d.workspace, "out/m.webm", "webm-m");
     const r = await ask(d, images("out/a.png", outside), video("out/m.webm", "out/a.png"));
     expect(r.isError).toBeFalsy();
-    const [im, mv] = r.materials();
-    expect(im.items).toEqual([
-      [`/api/media/${sha("png-a")}.png`, "説明"],
-      [`/api/media/${sha("jpeg-b")}.jpg`, "説明"],
-    ]);
-    expect(mv).toMatchObject({ src: `/api/media/${sha("webm-m")}.webm`, poster: `/api/media/${sha("png-a")}.png` });
+    expect(refs(r.html())).toEqual([`/api/media/${sha("png-a")}.png`, `/api/media/${sha("jpeg-b")}.jpg`, `/api/media/${sha("webm-m")}.webm`, `/api/media/${sha("png-a")}.png`]);
     expect(readdirSync(mediaDir(d.workspace)).sort()).toEqual([`${sha("jpeg-b")}.jpg`, `${sha("png-a")}.png`, `${sha("webm-m")}.webm`].sort());
   });
 
@@ -51,34 +50,34 @@ describe("材料の画像と動画の写し", () => {
     const src = file(d.workspace, "a.png", "before");
     const r = await ask(d, images("a.png"));
     writeFileSync(src, "after");
-    const name = r.materials()[0].items[0][0].split("/").at(-1);
+    const name = refs(r.html())[0]!.split("/").at(-1)!;
     expect(readFileSync(join(mediaDir(d.workspace), name), "utf8")).toBe("before");
   });
 
   test("保存済みの /api/media/ をもう一度渡しても、そのまま通る", async () => {
     const d = setup();
     file(d.workspace, "a.png", "png-a");
-    const url = (await ask(d, images("a.png"))).materials()[0].items[0][0];
-    file(d.workspace, "card.json", JSON.stringify({ ...CARD, materials: [images(url)] }));
+    const url = refs((await ask(d, images("a.png"))).html())[0]!;
+    file(d.workspace, "card.json", JSON.stringify({ ...CARD, html: CARD.html + images(url) }));
     const r = await d.call("node_edit", { ops: [{ op: "set", id: d.byTitle("締め日").id, cardPath: "card.json" }], ...WHY });
     expect(r.isError).toBeFalsy();
-    expect(d.byTitle("締め日").card.materials[0].items[0][0]).toBe(url);
+    expect(refs(d.byTitle("締め日").card.html)).toEqual([url]);
   });
 
   for (const [ext, max] of [["png", 10 * MB], ["jpg", 10 * MB], ["webp", 10 * MB], ["gif", 10 * MB], ["mp4", 50 * MB], ["webm", 50 * MB]] as const)
     test(`${ext} は ${max / MB}MB まで（超えたら何も保存しない）`, async () => {
-      const material = (s: string) => (ext === "mp4" || ext === "webm" ? video(s) : images(s));
+      const media = (s: string) => (ext === "mp4" || ext === "webm" ? video(s) : images(s));
       const d = setup();
       truncateSync(file(d.workspace, `ok.${ext}`, ""), max);
       truncateSync(file(d.workspace, `big.${ext}`, ""), max + 1);
-      const big = await ask(d, material(`big.${ext}`));
+      const big = await ask(d, media(`big.${ext}`));
       expect(big.isError).toBe(true);
       expect(big.text).toContain(`${max / MB}MB`);
       expect(existsSync(join(d.dir, "todo.json"))).toBe(false);
-      expect((await ask(d, material(`ok.${ext}`))).isError).toBeFalsy();
+      expect((await ask(d, media(`ok.${ext}`))).isError).toBeFalsy();
     });
 
-  for (const [what, material, says] of [
+  for (const [what, media, says] of [
     ["SVG", images("a.svg"), "PNG"],
     ["画像の形式でないもの", images("a.txt"), "png"],
     ["画像の欄に動画", images("a.mp4"), "png"],
@@ -86,12 +85,12 @@ describe("材料の画像と動画の写し", () => {
     ["ポスターに動画", video("a.mp4", "a.mp4"), "png"],
     ["ないファイル", images("none.png"), "none.png"],
     ["ないはずの写し", images(`/api/media/${"0".repeat(64)}.png`), "/api/media/"],
-    ["パスと説明の組でない項目", { type: "images", shows: "actual", items: ["a.png"] }, "items"],
+    ["現物かイメージかのない画像", `<img src="a.png" alt="説明">`, "現物かイメージか"],
   ] as const)
     test(`${what}は断り、何も保存しない`, async () => {
       const d = setup();
       for (const name of ["a.svg", "a.txt", "a.mp4", "a.png"]) file(d.workspace, name, "x");
-      const r = await ask(d, material);
+      const r = await ask(d, media);
       expect(r.isError).toBe(true);
       expect(r.text).toContain(says);
       expect(existsSync(join(d.dir, "todo.json"))).toBe(false);
@@ -194,5 +193,87 @@ describe("/api/media/", () => {
   test("ほかのページからの要求は断る（/api/file と同じ認証の内側）", async () => {
     expect((await get(path, { "Sec-Fetch-Site": "cross-site" })).status).toBe(403);
     expect((await get(path, { Origin: "https://example.com" })).status).toBe(403);
+  });
+});
+
+// 説明（html）の危ないものは、保存の前に readMedia が理由を付けて断る（黙って落とさない）。
+// 断るときの文面は「カードの html を直してください」と、直す所を 1 行ずつ並べる
+describe("危ないものは、理由を付けて断る（readMedia）", () => {
+  const refusal = async (html: string) => {
+    const d = setup();
+    try {
+      await readMedia({ html, options: [], recommend: "" } as never, d.workspace);
+      return null;
+    } catch (e) {
+      return (e as Error).message;
+    }
+  };
+  const cases: [string, string][] = [
+    ["script", "<script>alert(1)</script>"],
+    ["on で始まる属性", `<p onclick="alert(1)">x</p>`],
+    ["javascript: の href", `<a href="javascript:alert(1)">x</a>`],
+    ["外の URL の img", `<figure data-shows="actual"><img src="https://example.com/x.png" alt="x"></figure>`],
+    ["CSS の @import", "<style>@import url(https://example.com/a.css);</style>"],
+    ["CSS の url(http…)", "<style>p{background:url(https://example.com/a.png)}</style>"],
+    ["CSS の url を字で逃がした形", "<style>p{background:u\\72l(https://example.com/a.png)}</style>"],
+    ["CSS の @font-face", "<style>@font-face{font-family:x;src:local(x)}</style>"],
+    ["iframe", `<iframe src="secretary/a.html"></iframe>`],
+    ["form", `<form action="x"><input></form>`],
+    ["meta", `<meta http-equiv="refresh" content="0;url=x">`],
+    ["link", `<link rel="stylesheet" href="x.css">`],
+    ["base", `<base href="https://example.com/">`],
+  ];
+  for (const [what, html] of cases)
+    test(`${what}は断る（理由を付ける）`, async () => {
+      const msg = await refusal(html);
+      expect(msg, what).not.toBeNull();
+      expect(msg!).toContain("カードの html を直してください");
+      expect(msg!).toMatch(/\n- .+/);
+    });
+
+  // 書いてよい CSS と図は、断らずに通る
+  test("style 要素の CSS（flex・grid）と、style 属性は通す", async () => {
+    expect(await refusal(`<style>.box{display:flex;gap:8px}.grid{display:grid;grid-template-columns:1fr 1fr}</style><div class="box" style="display:grid;grid-template-columns:1fr 1fr"><p>x</p></div>`)).toBeNull();
+  });
+  test("svg の図は通す", async () => {
+    expect(await refusal(`<svg viewBox="0 0 10 10"><path d="M0 0 L9 9" /><text x="1" y="5">A</text></svg>`)).toBeNull();
+  });
+  test("ふつうの内容は、書き換えずにそのまま返す（写すものもない）", async () => {
+    const d = setup();
+    const html = `<p class="desc-action">問い</p><ul><li>項目</li></ul><p><a href="https://example.com/x">外</a></p>`;
+    const r = await readMedia({ html, options: [], recommend: "" } as never, d.workspace);
+    expect(r.card.html).toBe(html);
+    expect(r.copies).toEqual([]);
+  });
+});
+const plain = (html: string) => readMedia({ html, options: [{ value: "a", label: "25日" }] } as never, ROOT);
+
+describe("説明の危ないものは理由を付けて断る", () => {
+  for (const [what, html, why] of [
+    ["script", "<script>alert(1)</script>", "<script>"],
+    ["イベントの属性", '<p onclick="x()">a</p>', "onclick"],
+    ["javascript: のリンク", '<a href="javascript:alert(1)">a</a>', "javascript:alert(1)"],
+    ["改行で割った javascript:", '<a href="java&#10;script:alert(1)">a</a>', "リンク先"],
+    ["外の画像", '<img data-shows="actual" src="https://example.com/x.png">', "src は外を読めない"],
+    ["CSS の @import", '<style>@import "a.css";</style>', "@import"],
+    ["CSS の url(http…)", '<div style="background:url(http://example.com/x.png)">a</div>', "url()"],
+    ["エスケープした url(", "<style>p{background:\\75 rl(//example.com/x)}</style>", "url()"],
+    ["@font-face", "<style>@font-face{font-family:x}</style>", "@font-face"],
+    ["iframe", '<iframe src="a.html"></iframe>', "<iframe>"],
+    ["form", "<form></form>", "<form>"],
+    ["meta", '<meta http-equiv="refresh" content="0">', "<meta>"],
+    ["link", '<link rel="stylesheet" href="a.css">', "<link>"],
+    ["base", '<base href="https://example.com/">', "<base>"],
+    ["現物かイメージかのない画像", '<img src="a.png">', "data-shows"],
+    ["ない案を指す data-option", '<div data-option="z">a</div>', "options にありません"],
+  ])
+    test(what!, async () => {
+      await expect(plain(html!)).rejects.toThrow("カードの html を直してください");
+      await expect(plain(html!)).rejects.toThrow(why!);
+    });
+
+  test("自由な CSS と HTML と svg は、書いたまま通る", async () => {
+    const html = `<style>.row{display:flex;gap:12px}.row b{color:#c00}</style><div class="row" style="display:grid;grid-template-columns:1fr 2fr"><b data-option="a">A</b></div><svg viewBox="0 0 10 10"><defs><marker id="m"></marker></defs><path d="M0 0L9 9" stroke="#333" marker-end="url(#m)"/></svg><a href="https://example.com">x</a>`;
+    expect((await plain(html)).card.html).toBe(html);
   });
 });

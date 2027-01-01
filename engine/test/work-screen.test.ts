@@ -1,7 +1,7 @@
 // 「仕事」画面を実データにつなぐ（#568）。画面に渡る値（snapshot・変化の一覧）と、画面の操作が秘書に届く文、
 // 行き先の読み替え、判断材料の描画を、呼ぶ側と同じ入口で確かめる
 import "./preload.ts";
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "bun:test";
 import { desk } from "../lib/app/desk-instance.ts";
@@ -15,7 +15,7 @@ import { model } from "../public/js/flow-logic.js";
 // @ts-ignore
 import { canonical, parse } from "../public/js/route.js";
 // @ts-ignore
-import { materialsHtml, sync } from "../public/js/views/flow-card.js";
+import { attrProblem, tagProblem } from "../public/js/card-safe.js";
 import { AT, CARD, node, QUOTE, setup, WHY } from "./node-helpers.ts";
 
 beforeAll(() => void mkdirSync(deskDirOf(ROOT), { recursive: true }));
@@ -202,42 +202,36 @@ describe("行き先（route.js）", () => {
 
 // ---------------- 判断材料 ----------------
 
-describe("判断材料の link と html を描く", () => {
-  test("link は、別のタブで開くリンク", () => {
-    const html = materialsHtml({ materials: [{ type: "link", title: "仕様", url: "https://example.com/spec" }] });
-    expect(html).toContain('href="https://example.com/spec"');
-    expect(html).toContain('target="_blank"');
-    expect(html).toContain("仕様");
+// 説明（card.html）の link と html は、画面の描画（views/card-desc.js の links・clean）が card-safe.js の決まりで読む。
+// card-desc.js は marked（/vendor）を読むので import できず、配線は字で見る（md-link.test.ts と同じ）
+describe("説明の link と html（カード）", () => {
+  const desc = readFileSync(new URL("../public/js/views/card-desc.js", import.meta.url), "utf8");
+  test("外への link は、別のタブで開くリンク（card-desc.js の links）", () => {
+    expect(desc).toContain('if (/^https?:/i.test(href)) {');
+    expect(desc).toContain('a.setAttribute("target", "_blank");');
   });
-  test("javascript: の link は、押せるリンクにしない", () => {
-    expect(materialsHtml({ materials: [{ type: "link", url: "javascript:alert(1)" }] })).not.toContain('href="javascript:');
+  test("javascript: の href は、押せるリンクにしない（card-safe.js の attrProblem が断り、画面は取り除く）", () => {
+    expect(attrProblem("a", "href", "javascript:alert(1)")).not.toBe("");
+    expect(desc).toContain("if (attrProblem(tag, a.name.toLowerCase(), a.value)) el.removeAttributeNode(a);");
   });
-  test("html は、サーバーが無害化した中身をそのまま出す", () => {
-    expect(materialsHtml({ materials: [{ type: "html", title: "表", html: "<table><tr><td>内訳</td></tr></table>" }] })).toContain("<td>内訳</td>");
+  test("表の html は、無害化を通ってそのまま残る（<td> の中身を落とさない）", () => {
+    expect(tagProblem("table")).toBe("");
+    expect(tagProblem("td")).toBe("");
+    expect(attrProblem("td", "class", "desc-muted")).toBe("");
   });
 });
 
-describe("日程の材料は、いつも 1 つの案を出す", () => {
-  const plans = { a: [["準備", "2026-01-01", "2026-01-05"]], b: [["準備", "2026-01-01", "2026-01-09"]] };
-  // 描いた HTML の案を、sync が触る所だけ持つ要素にして、カードを開いた直後と同じ順（描画 → sync）でたどる
-  const shown = (extra: object, values: Record<string, string> = {}) => {
-    const html: string = materialsHtml({ materials: [{ type: "timeline", from: "2026-01-01", to: "2026-01-31", plans, ...extra }] });
-    const rows = [...html.matchAll(/data-plan="([^"]*)"( hidden)?/g)].map((m) => ({ dataset: { plan: m[1] }, hidden: !!m[2] }));
-    const attr = (name: string) => new RegExp(`data-${name}="([^"]*)"`).exec(html)![1];
-    const timeline = { dataset: { by: attr("by"), pick: attr("pick") }, querySelectorAll: (q: string) => (q.includes("data-plan") ? rows : []) };
-    sync({ querySelector: () => null, querySelectorAll: (q: string) => (q === "[data-by]" ? [timeline] : []) }, [], values);
-    return rows.filter((r) => !r.hidden).map((r) => r.dataset.plan);
-  };
-
-  test("pick を省いたら、先頭の案", () => {
-    expect(shown({ by: "choice" })).toEqual(["a"]);
-    expect(shown({})).toEqual(["a"]);
+// 案ごとに出す日程（desc-gantt の data-option）は、card-desc.js の showOption が選んだ案だけ残す。
+// 前は材料の timeline が持っていたが、今は説明の html の中の印（data-option）で決まる。DOM が要るので字で見る
+describe("案ごとの日程は、いつも 1 つの案を出す（card-desc.js の showOption）", () => {
+  const desc = readFileSync(new URL("../public/js/views/card-desc.js", import.meta.url), "utf8");
+  const show = desc.slice(desc.indexOf("export function showOption"));
+  test("選んだ案があればそれ、選ぶ前・案でないときはおすすめ", () => {
+    expect(show).toContain("const now = options.some((o) => o.value === choice) ? choice : recommend;");
   });
-  test("pick が plans に無い案を指していても、先頭の案", () => {
-    expect(shown({ by: "choice", pick: "z" })).toEqual(["a"]);
-  });
-  test("選んだ案、選ぶ前は pick の案", () => {
-    expect(shown({ by: "choice", pick: "b" })).toEqual(["b"]);
-    expect(shown({ by: "choice", pick: "b" }, { choice: "a" })).toEqual(["a"]);
+  test("日程の案は、選んだ案の 1 つだけを見せ、ほかは hidden にする（先頭の案が無ければ先頭）", () => {
+    expect(show).toContain('const plans = [...chart.querySelectorAll(":scope > [data-option]")];');
+    expect(show).toContain("const shown = plans.find((p) => p.dataset.option === now) ?? plans[0];");
+    expect(show).toContain("for (const p of plans) p.hidden = p !== shown;");
   });
 });

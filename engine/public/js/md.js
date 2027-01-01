@@ -32,21 +32,8 @@ export function md(el, text, base = "", fresh = false, quiet = false) {
 }
 export const mdDiv = (text, cls = "", base = "", fresh = false, quiet = false) => md(div(`md ${cls}`), text, base, fresh, quiet);
 
-// 説明の HTML（サーバーがサニタイズしたもの）を、文と同じ扱いにする：画像はサーバーから読み、ファイルのパスへのリンクは押した先で開く。
-// 中身はサーバーがタグと属性を絞ってあるので、ここでは行き先の書き換えだけをする（Markdown には通さない。linkFiles もしない）。
-export function mdHtml(text, cls = "", base = "") {
-  const t = document.createElement("template"); // 中の画像は、置き場所を直すまで読みにいかない（md と同じ）
-  t.innerHTML = text ?? "";
-  localImages(t.content, base, false);
-  const el = div(`md ${cls}`);
-  el.replaceChildren(t.content);
-  linkAnchors(el, base);
-  addCopyButtons(el); // 説明の HTML も、コードブロックと引用に右上のコピーを付ける（md と同じ）
-  return el;
-}
-
 // リンク・画像の行き先を、サーバーに頼むファイルのパスにする（ファイルでないもの：空・「#」だけ・「mailto:」などは null）
-function localPath(raw, base) {
+export function localPath(raw, base) {
   let p = raw.replace(/[?#].*$/, ""); // 「?」「#」から後はファイル名ではない
   if (!p || (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(p) && !/^[A-Za-z]:[\\/]/.test(p))) return null;
   try {
@@ -89,7 +76,7 @@ function localImages(root, base, fresh) {
 
 // pre と blockquote の右上に「コピー」を付ける。mermaid の図になる pre には付けない（描画で図に置き換わり、文字ではなくなる）。
 // ボタンは枠の外（wrapper）に置く：コードが横に流れてもボタンは流れない
-function addCopyButtons(root) {
+export function addCopyButtons(root) {
   for (const el of root.querySelectorAll("pre, blockquote")) {
     if (el.closest(".md-copy") || (el.tagName === "PRE" && el.querySelector("code.language-mermaid"))) continue;
     const text = () => (el.tagName === "PRE" ? codeText(el) : quoteText(el));
@@ -216,7 +203,7 @@ const fileLink = (path, inner) => h("a", { class: "file-link", data: { path }, t
 
 // 押したときの行き先。画像と文字のファイルは画面のダイアログで開き、Office・PDF・zip などは OS のアプリで開く
 // （アプリで開けなかったときの咎めは、サーバーが toast で返す）
-function openLink(path) {
+export function openLink(path) {
   if (shownInDialog(path)) return openFile(path);
   if (!send({ type: "fileOpen", p: path })) toast("サーバーにつながっていないので、開けません");
 }

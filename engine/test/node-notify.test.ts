@@ -62,11 +62,11 @@ describe("あなたの番の通知", () => {
     const id = add("締め日を決める", { kind: "decide", card: CARD });
     await pushed();
     edit({ op: "set", id, memo: "経理に確認した", priority: 80 });
-    edit({ op: "set", id, card: { ...CARD, ask: "締め日は何日にするか" }, reword: true });
+    edit({ op: "set", id, card: { ...CARD, html: CARD.html.replace("締め日を何日にするか", "締め日は何日にするか") }, reword: true });
     expect(await pushed()).toEqual([]);
     edit({ op: "set", id, due: "2027-01-15" });
     expect(await pushed()).toHaveLength(1);
-    edit({ op: "set", id, card: { ...CARD, ask: "支払日も含めてどうするか" } });
+    edit({ op: "set", id, card: { ...CARD, html: CARD.html.replace("締め日を何日にするか", "支払日も含めてどうするか") } });
     expect(await pushed()).toHaveLength(1);
     edit({ op: "reask", id });
     expect(await pushed()).toHaveLength(1);

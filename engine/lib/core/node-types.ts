@@ -30,21 +30,16 @@ export type Node = {
   dropped?: boolean;
 };
 
-// decide では fields と materials 以外が必須。ほかの種類では、どれも省ける（checkNodes が見る）
+// decide では html・options・recommend が必須。ほかの種類では、どれも省ける（checkNodes が見る）
 export type Card = {
-  background?: string; // これまで
-  problem?: string; // 困っていること
-  ask?: string; // 決めてほしいこと
+  html?: string; // 説明。順番と構成は自由な HTML（危ないものは public/js/card-safe.js の決まりで断り、取り除く）
   options?: Option[];
-  recommend?: { value: string; why: string };
-  meanwhile?: string; // 返事を待つ間に続けること
-  unknown?: string[]; // 分かっていないこと。無ければ []
-  materials?: Material[];
+  recommend?: string; // おすすめの案の value
   fields?: Field[]; // 案を選ぶ以外の回答欄
 };
 
 export type FreeText = { label: string; required: boolean };
-export type Option = { value: string; label: string; outcome: string; good: string; risk: string; text?: FreeText };
+export type Option = { value: string; label: string; desc?: string; text?: FreeText };
 
 export type Field = {
   key: string;
@@ -55,16 +50,5 @@ export type Field = {
   when?: Record<string, string | boolean | string[]>; // 前にある欄の値
   placeholder?: string;
 };
-
-type Shows = "actual" | "mockup"; // 現物・イメージ
-export type Material = { title?: string } & (
-  | { type: "table"; cols: [string, string][]; rows: [string, ...[string, string][]][]; by?: string; pick?: string }
-  | { type: "timeline"; from: string; to: string; plans: Record<string, [string, string, string, string?][]>; mark?: [string, string]; by?: string; pick?: string }
-  | { type: "images"; shows: Shows; items: [string, string][] }
-  | { type: "video"; shows: Shows; src: string; poster?: string; caption?: string }
-  | { type: "quote"; text: string; from?: string; full?: string }
-  | { type: "link"; url: string }
-  | { type: "html"; html: string }
-);
 
 export type Answer = { node: string; rev: number };

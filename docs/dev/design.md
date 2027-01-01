@@ -196,8 +196,8 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
 - ノードは 1 種類。`in`（親）と `after`（何の後か。親にも書ける）で木と順番を持つ。いちばん上が PJ に当たり、PJ のないものは「未整理」にまとまる。子を持つものが親（箱）。
 - 葉の `kind`：`decide`（決める）・`check`（確かめる）・`hand`（手を動かす）・`teach`（教える）はユーザーの番、`ai` は AI の作業、`wait` は外の人の返事待ち。葉には `priority`（0〜100 の整数）が必須。ユーザーの葉は、自分か祖先に `quote`（元の言葉）か `link`（元の場所）が要る。
 - 状態は保存せず、ノードと回答から毎回計算する（`public/js/flow-logic.js` の `model`。検査の `checkNodes` も同じ）。
-- `decide` の葉は、問いのカード（`card`）がそろうまでユーザーの番にならない。カードの欄は、これまで・困っていること・決めてほしいこと・案（`options`）・おすすめ（`recommend`）・待つ間に続けること・分かっていないこと・材料（`materials`）・回答欄（`fields`）（`node-types.ts`）。
-- 材料は 7 種：`table`・`timeline`・`images`・`video`・`quote`・`link`・`html`。HTML の説明（`{ type: "html", html }`）は、材料の 1 つとして持つ。
+- `decide` の葉は、問いのカード（`card`）がそろうまでユーザーの番にならない。カードは `{ html, options: [{value,label,desc}], recommend, fields }`（`node-types.ts`）。`html` は説明（自由な HTML。問いの要素 `desc-action` を 1 つ持つ）、`recommend` はおすすめの案の `value`。`decide` は `html`・`options`・`recommend` が必須。
+- 前の形のカード（固定の欄と `materials`）は、机を読むときに中身を失わず `html` に移す（`lib/core/card-upgrade.ts`）。前の形の入力は、今の形を案内して断る。
 - 変更は `node_edit`（道具）と画面の操作だけ。操作 `add`（`ref` で同じ呼び出しの中の仮の名前を付けられる）・`set`（渡した欄だけ変える。空文字で消す）・`done`・`drop`・`reopen`・`reask`（もう一度聞く）を順に全部当ててから、1 回だけ検査する。通るか、何も保存しないか（`node-edit.ts` の `editNodes`）。
 - ID は新しいものが `n1`…。前の版から移したものは `t12`・`s3` のまま。変化の記録は `changes.jsonl`（追記のみ。`audience`：`human`＝ユーザー向け、`agent`＝秘書の作業）。
 
@@ -269,7 +269,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
 | `#/settings` | 設定（`views/settings.js`） | 画面の明るさ・Enter で送るか・帯をまとめて開け閉めするキー。端末ごとの項目は `localStorage`（`ws.*`）にだけ置き、サーバーには送らない |
 | `#/todo/<ID>`・`#/tasks/<ID>` | 前の版の行き先 | 通知やブックマークに残るもので、`route.js` が同じノードに読み替える |
 
-- **右の欄**（`views/flow-side.js`）：ノードの概要（問い → おすすめ → 案 → 回答欄 → 材料）と、そのノードの会話。一覧（`snapshot`）にカードはないので、開いたときに詳細を取る。回答欄の値はノードごとに持ち、机の更新では消さない。
+- **右の欄**（`views/flow-side.js`）：ノードの概要（説明と、下に固定した回答欄）と、そのノードの会話。一覧（`snapshot`）にカードはないので、開いたときに詳細を取る。回答欄の値と開け閉めはノードごとに持ち、机の更新では消さない。回答欄ははじめ閉じていて、おすすめと「回答する」だけを出す。開くと上に伸び（画面の 7 割まで。中で送る）、その分だけ説明の見える高さが減る（重ねないので末尾が隠れない）。
 - **回答**：あなたの番の葉に回答欄を出す。`decide` は問いのカードがそろってから。`check`・`hand`・`teach` は、カードがなくても種類ごとの欄を出す（`public/js/flow-form.js`）。送ると `answer.ts` の `readAnswer` が、どのノードの・どの版（`rev`）の問いへの回答かを確かめる。回答があると、その葉の状態は「回答済み」（`answered`）になり、画面では AI作業中になる。秘書に届く通知にも、人待ちから AI 作業中に変えたことを書く（`chat-notice.ts`）。
 - **計算**：状態（今どの番か・進み具合）は、`flow-logic.js` の `model` が `snapshot` の `nodes` と `answers` から毎回出す。サーバーは状態を保存しない。
 - **通知**：鳴らすのは、秘書がチャットに書いたときと、ノードが新しくユーザーの番になったとき・番の間に回答欄、問いや案の文、期限が変わったとき（「あなたの番」。机の保存 1 回で 1 通）。どちらも業務外は `urgent` のものだけ。
@@ -296,12 +296,14 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
   - 防がないもの：一覧は置き場所の断りで、写し・改名・ハードリンクは防がない（秘密を別の名前の場所へ写されたら読める）。realpath から読むまでの間に差し替えられる競合も防がない。ローカルのリンクが UNC を指すと、realpath がそこへつなぎにいく（リンクを作るには権限が要る）。Windows 以外の秘密の置き場所（Mac のキーチェーンなど）は、一覧に入れていない。
   - 注意（ループバック）：`Host`・`Origin` で絞れるのはブラウザだけで、同じ PC のほかのユーザーや、ほかの処理は、ループバック（127.0.0.1）越しに、この画面を通じて PC のファイルが読める（Origin のない GET は通る）。この画面は、この PC の中だけで使う前提で、外に公開するのは、PC のファイルが読めるため、セキュリティのリスクが非常に大きい。
 
-### 説明の HTML（ノードの説明＝材料の `html`。部品と色）
+### 説明の HTML（カードの `html`。安全の決まりと部品）
 
-ノードの説明（材料 `{ type: "html" }`）は HTML で書き、図は inline の `svg` で描く（mermaid は使わない）。色はテーマの変数からだけ取り、部品の `class` だけを使う。サーバー（`lib/core/desc-html.ts`）が許可リストに通してから画面に渡し、画面はそれをそのまま置く（画面ではスクリプトを動かさない）。保存した材料の `html` は変えない（写しを直さない）。
+説明は自由な HTML と CSS（`style` 要素・属性、SVG、画像、動画、表）で書く。許可リストは使わず、危ないものだけを禁じる（`public/js/card-safe.js`。script・`on*`・`javascript:`・外の読み込み・`@import`・`@font-face`・`@property`・`iframe`・`object`・`embed`・`form`・`meta`・`link`・`base` など）。サーバー（`lib/core/card-media.ts`）は理由を付けて断り、画面（`views/card-desc.js`）は解析した DOM から取り除いてから置く。CSP は緩めない。
 
-- **色**：`--accent`（強調）・`--warn`（注意）・`--ok`（済み）・`--muted`（薄字）・`--text`（本文）・`--line`（罫線）。どれも `:root` と `[data-theme="dark"]` の両方にある既存の変数で、説明のために新しい変数は作らない。明るさを切り替えると、説明の中の色も変わる。アクセントは「次にすること」「今の段階」「今の状態」「リンク」に絞る。
-- **部品**（`style.css`。class はこの一覧のものだけ通す）。組み方（どの部品を選び、どれを省くか）は `base/common/secretary.md` の「材料の HTML」：
+- 画面は Shadow DOM に描くので、説明の CSS は画面に効かない。外側の枠（`.fl-desc`）が `contain: layout paint` で、`:host`・`position: fixed`・はみ出しを中に留める。部品は枠の幅の container query で組み替え、表と `pre` は中で横に送る。
+- `data-option="<value>"` の要素は、選んでいる案（選ぶ前はおすすめ）が強調される。`desc-gantt` は日付を書くと画面が棒にし、案ごとのまとまりは 1 つだけ出す。
+- ノードのメモ（`.desc`）は、これまでどおりサーバーの許可リスト（`lib/core/desc-html.ts`）を通す。
+- **部品**（`style.css`。使うかは書く側の自由。メモ（`.desc`）で使える class は `desc-html.ts` の一覧のものだけ）。カードの書き方は `base/common/secretary.md` の「説明の HTML」：
 
 | class | 用途 | 形（HTML） |
 |---|---|---|
@@ -317,6 +319,8 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
 | `desc-tag`（色の class と組にする） | 状態の札。ヘッダーに出ないことだけ、1〜2 個 | `<span class="desc-tag desc-ok">済み</span>` |
 | `desc-link` | リンクのボタン。外（http と https）はブラウザの別のタブ。この PC の画像と文字のファイル（`.html`・`.csv` など）はダイアログで開く（`.html` は HTML として描き、`.csv` などは中身の文字。そのあと「アプリで開く」で OS のアプリ）。それ以外のファイルは OS のアプリで開く | `<a class="desc-link" href="https://…">ラベル</a>` |
 | `desc-fig`・`desc-fill`・`desc-strong` | 図（`<svg>`）。線は文字の色、塗る図形は `desc-fill`、太い線は `desc-strong` | `<svg class="desc-fig" viewBox="…"><path d="…" /></svg>` |
+| `desc-num`・`desc-callout`（カードだけ） | 大きな数字と、囲み | `<div class="desc-callout"><span class="desc-num">12</span> 件</div>` |
+| `desc-gantt`（カードだけ） | 日程。`data-from`・`data-to`・`data-mark`、行に `data-start`・`data-end` | `<div class="desc-gantt"><div data-start="2026-11-28" data-end="2026-12-03">先方の確認</div></div>` |
 
 - **通すもの**：タグは `div`・`span`・`p`・`ul`・`ol`・`li`・`blockquote`（引用。コードブロックと同じく、右上に「コピー」のボタンが付く）・`b`・`strong`・`em`・`i`・`code`・`pre`・`br`・`hr`・表の系・`svg` と図形の系（`g`・`path`・`rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`text`・`tspan`・`defs`・`marker`）・`img`・`a`。属性は `class` と、svg の幾何（`d`・`points`・`x`・`y`・`width`・`height`・`viewBox`・`transform`・`marker-*`・`ref*` など）・線の太さ・破線・文字の寄せ（`text-anchor`）と、svg の中だけで通す marker の `id`、それに `img` の `src`・`alt` と `a` の `href`。`src` に書けるのはこの PC のファイルのパスだけで（ワークスペースからの相対 `agents/secretary/図.png` とドライブからの絶対 `C:/…`）、外を指すもの（`https:`・`//ホスト`・`\\ホスト`）は落とす。`href` は、それに加えて http と https の URL を通す（外への出口はこの 2 つだけ。`javascript:`・`data:`・`//ホスト`・`\\ホスト` は落とす）。判定は実体参照を解いた後の値で行い（`&#58;` は `:`、`&colon;` も同じ）、書き出すときに `&` を `&amp;` に直すので、判定した文字とブラウザが読む文字が一致する（`&colon;` で書いた `javascript:` も、解いた後のスキームで落ちる。URL のクエリの `&` は通る）。`src` は今までどおり `&` を含む値を丸ごと断る（名前に `&` を含むファイルは説明の画像に置けない）。`script`・`style`・`on` で始まる属性・`fill`・`stroke` は落とし、`script` と `style` は中身ごと落とす。知らないタグはタグだけ落として文字は残す。
 - **説明の中の画像とリンク**：`img` の `src` は、画面（`js/md.js` の `mdHtml`）が Markdown の画像と同じ書き換え（`localImages`）で `/api/file?p=…` にする。`a` の `href` は、文中のリンクと同じ扱い（`linkAnchors`）を受ける：http と https の URL は別のタブ（`target="_blank"`・`rel="noopener noreferrer"`）で開き、この PC のファイルのパスは `href` を外して `.file-link` にして、押すと文中のパスと同じく開く（画像と文字のファイルは画面、Office・PDF などはアプリ）。配信の口は増やさず、`/api/file` の断り（秘密の置き場所など）がそのまま効く。
@@ -325,7 +329,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
 
 ### 判断カードの画像と動画（写しと配信）
 
-- **写し**（`lib/core/card-media.ts`）：`node_edit` の `cardPath` にある画像（`images.items` のパス・`video.poster`）と動画（`video.src`）は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、カードの参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変えても消しても、判断のときに見たものが残る。写し済みの `/api/media/…` は、写しがあればそのまま通る。
+- **写し**（`lib/core/card-media.ts`）：カードの `html` の `src`・`poster` にある画像と動画は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変えても消しても、判断のときに見たものが残る。写し済みの `/api/media/…` は、写しがあればそのまま通る。`img`・`video` には現物かイメージか（`data-shows`）が要る。
 - 画像は png・jpg（jpeg）・webp・gif で 10MB まで、動画は mp4・webm で 50MB まで。SVG は PNG にして渡す。パスはワークスペースから解き（外も可）、読む前に「画面でファイルを開く」と同じ断り（秘密の置き場所・UNC・デバイス。リンクの実体も確かめる）を通す。1 つでも断れば、その呼び出しは何も保存しない。`report` の `decision` も同じ断りをかけるが、写さない（写すのは秘書の `node_edit`）。
 - 写しは消さない。カードを直して指されなくなったものも残る。
 - **配信**（`GET`・`HEAD /api/media/<名前>`。`lib/web/media.ts`）：ほかの `/api/` と同じ出どころの検査の内側。名前は 64 桁の 16 進と上の拡張子だけで、ほかは 404。`Range` は 1 つの範囲だけ読んで 206（中身に重ならなければ 416）、読めない指定と複数の範囲は全体を返す。

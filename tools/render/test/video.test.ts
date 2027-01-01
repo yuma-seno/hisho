@@ -196,7 +196,8 @@ window.VIDEO_META = { fps: 10, width: 300, height: 150, scale: 1, duration: 2, f
 describe.skipIf(chrome === null || ffmpeg === null)("実物のブラウザと ffmpeg で書き出す", () => {
   const acceptedByCard = async (file: string) => {
     expect(statSync(file).size).toBeLessThanOrEqual(50 * 1024 * 1024);
-    const { copies } = await readMedia({ materials: [{ type: "video", src: file }] } as never, dir);
+    // 説明（card.html）に、現物の動画として書いたものが、写しに入ること
+    const { copies } = await readMedia({ html: `<figure data-shows="actual"><video src="${file}"></video></figure>`, options: [], recommend: "" } as never, dir);
     expect(copies).toHaveLength(1);
   };
   const real = (cmd: string[]) => {

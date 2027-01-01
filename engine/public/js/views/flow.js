@@ -7,10 +7,9 @@ import { canonical } from "../route.js";
 import { S } from "../state.js";
 import { esc, h, iconBtn, store, toast } from "../util.js";
 import { priorityTag, weightTag } from "./turns.js";
-import { zoomImage } from "./flow-card.js";
 import { historyPanel, openChanges, reloadChanges, renderChanges } from "./flow-changes.js";
 import { firstPick, panelId, shutOnRoute } from "./flow-sheet-logic.js";
-import { onAnswer, refetch, renderSide, sendAnswer, setSideTab } from "./flow-side.js";
+import { onAnswer, refetch, renderSide, sendAnswer, setSideTab, toggleAnswer } from "./flow-side.js";
 import { checkBtn, counts, days, dueEl, isParent as parentIn, line, stateLabel, who } from "./flow-words.js";
 import { watchZoom } from "./flow-zoom.js";
 
@@ -453,7 +452,7 @@ function click(e) {
     dom.tools.querySelector(".fl-filter")?.removeAttribute("open");
   }
   if (e.target.closest("a[href]")) return;
-  const t = e.target.closest("[data-check],[data-toggle],[data-zoom],[data-tab],[data-side],[data-act],[data-go],[data-sel],.fl-box");
+  const t = e.target.closest("[data-check],[data-toggle],[data-tab],[data-side],[data-act],[data-go],[data-sel],.fl-box");
   if (!t) {
     if (e.target.closest(".fl-scroll") && selected) close();
     return;
@@ -461,13 +460,13 @@ function click(e) {
   const d = t.dataset;
   if (d.check) return check(d.check, !!d.reopen);
   if (d.toggle) return toggle(d.toggle);
-  if (d.zoom) return zoomImage(d.zoom, t.querySelector("img").alt);
   if (d.tab) return go(d.tab);
   if (d.side) return setSideTab(d.side);
   if (d.go) return ((sheetShut = true), reveal(d.go));
   if (d.sel) return ((selected = d.sel), (listClosed = false), (sheetShut = false), draw());
   if (d.act === "close") return close();
   if (d.act === "answer") return sendAnswer();
+  if (d.act === "fold") return toggleAnswer();
   if (d.act === "prev") return jump(-1);
   if (d.act === "next") return jump(1);
   if (d.act === "openAll") return (S.desk.nodes.filter(isParent).forEach((x) => setOpen(x.id, true)), redrawFromStart());

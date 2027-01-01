@@ -23,7 +23,7 @@ const choiceField = ({ options, recommend }) => ({
   type: "radio",
   label: "どれにしますか",
   required: true,
-  options: [...options.map((o) => ({ value: o.value, label: o.label, text: o.text, ...(recommend?.value === o.value && { desc: "秘書のおすすめ" }) })), OTHER],
+  options: [...options.map((o) => ({ value: o.value, label: o.label, text: o.text, desc: [recommend === o.value && "秘書のおすすめ", o.desc].filter(Boolean).join("・") })), OTHER],
 });
 
 // 自由入力付きの選択肢は、その選択肢を選んだときだけ使える欄（choice.other など）を後ろに足す

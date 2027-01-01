@@ -1,15 +1,16 @@
-// 「仕事」画面の右の欄（どのノードも同じ）：概要（問い → おすすめ → 案 → 回答欄 → 材料）と会話。
+// 「仕事」画面の右の欄（どのノードも同じ）：概要（説明と、下に固定した回答欄）と会話。
 // 一覧（snapshot）にカードはないので、開いたときに todoOpen で取る。snapshot にない古いノードは、届いた詳細だけで描く。
-// 回答欄の値はノードごとに持ち、机の更新・タブの移動・断られた送信では消さない
+// 回答欄の値と開け閉めはノードごとに持ち、机の更新・タブの移動・断られた送信では消さない
 import { composer } from "../composer.js";
 import { on, send } from "../conn.js";
 import { answerOf, formOf } from "../flow-form.js";
-import { mdDiv, mdHtml, userBubble } from "../md.js";
+import { mdDiv, userBubble } from "../md.js";
 import { linkTitle } from "../md-link-logic.js";
 import { linkRefs } from "../refs.js";
 import { S } from "../state.js";
 import { div, esc, h, hhmm, toast, when } from "../util.js";
-import { formHtml, materialsHtml, readValues, sync, writeValues } from "./flow-card.js";
+import { cardDesc, showOption } from "./card-desc.js";
+import { formHtml, readValues, sync, writeValues } from "./flow-card.js";
 import { checkBtn, counts, crossAfters, dueEl, isParent, stateLabel, who } from "./flow-words.js";
 import { sourceOf } from "./source-logic.js";
 import { makeNonce, threadOf } from "./talk-logic.js";
@@ -28,6 +29,7 @@ let asked = null; // 詳細を頼んだノード（机が変わったら頼み�
 const answers = new Map(); // id → 回答欄の値
 const sending = new Map(); // nonce → 回答を送ったノードの id
 const refused = new Map(); // id → 回答が断られた理由
+const opened = new Set(); // 回答欄を開いているノード（はじめは閉じている）
 
 const comp = composer({
   placeholder: "このノードについて聞く・指示する",
@@ -54,6 +56,7 @@ on("chatAck", (m) => {
     asked = null; // 問いが変わっていれば、新しい問いを取る
   } else {
     answers.delete(node);
+    opened.delete(node);
     refused.delete(node);
     toast("回答を送りました");
   }
@@ -85,28 +88,14 @@ function put(box, html) {
 const sec = (title, body) => (body ? `<h3>${title}</h3>${body}` : "");
 const para = (text) => (text ? `<p>${esc(text)}</p>` : "");
 
-// 判断の前半：これまで・困っていること・決めてほしいこと → おすすめ → 案ごとの結果・良い点・危うさ
-function beforeAnswer(v) {
+// 説明の上：中の数・読み込み中・説明がないノードのひとこと
+function aboveDesc(v) {
   const { x } = v;
-  const c = x.card ?? {};
-  const label = (value) => c.options?.find((o) => o.value === value)?.label ?? value;
   const n = v.parent && v.listed ? M.sum(M.byId.get(x.id)) : null;
   return (
     (n ? `<div class="fl-counts">${counts(n)}<span class="fl-prog">済 ${n.done}/${n.total}</span></div>` : "") +
     (x.hasCard && !x.card ? `<p class="fl-q-sub">読み込み中…</p>` : "") +
-    sec("これまで", para(c.background)) +
-    sec("困っていること", para(c.problem)) +
-    (c.ask ? `<h3>決めてほしいこと</h3><p class="fl-ask">${esc(c.ask)}</p>` : x.note ? `<p class="fl-ask">${esc(x.note)}</p>` : "") +
-    (c.recommend ? `<div class="fl-rec"><span>秘書のおすすめ</span><b>${esc(label(c.recommend.value))}</b>${para(c.recommend.why)}</div>` : "") +
-    sec(
-      "案ごとの違い",
-      c.options
-        ?.map(
-          (o) =>
-            `<div class="fl-plan${o.value === c.recommend?.value ? " on" : ""}"><b>${esc(o.label)}</b><dl><dt>結果</dt><dd>${esc(o.outcome)}</dd><dt>良い点</dt><dd>${esc(o.good)}</dd><dt>危うさ</dt><dd>${esc(o.risk)}</dd></dl></div>`,
-        )
-        .join(""),
-    )
+    (!x.card?.html && x.note ? `<p class="fl-ask">${esc(x.note)}</p>` : "")
   );
 }
 
@@ -126,15 +115,11 @@ function sourceHtml(x) {
   return `<h3>元の言葉</h3>${box}${out}`;
 }
 
-// 判断の後半：待つ間に続けること → 分かっていないこと → 材料。そのあとに控えと出どころ
-function afterAnswer(v) {
+// 説明の下：控えと出どころ
+function belowDesc(v) {
   const { x } = v;
-  const c = x.card ?? {};
   const cross = v.listed ? crossAfters(M, M.byId.get(x.id)) : [];
   return (
-    sec("返事を待つ間に続けること", para(c.meanwhile)) +
-    (c.unknown?.length ? `<div class="fl-unknown"><span>分かっていないこと</span><ul>${c.unknown.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : "") +
-    materialsHtml(c) +
     sec("ほかの仕事との前後", cross.map(para).join("")) +
     (x.doneAt ? sec(x.dropped ? "取りやめ" : "済んだ", `<p>${esc(x.doneNote ?? "")} <small class="fl-q-sub">${esc(when(x.doneAt))}・${x.doneBy === "user" ? "あなた" : "秘書"}</small></p>`) : "") +
     `<div class="fl-memo"></div>` +
@@ -170,11 +155,11 @@ function frame(shape) {
     body.append(parts.msgs, comp.el);
     requestAnimationFrame(comp.fit);
   } else {
-    parts.a = h("div", { class: "fl-a" });
-    parts.b = h("div", { class: "fl-b" });
+    for (const key of ["above", "card", "below", "bar", "foot"]) parts[key] = h("div", { class: `fl-${key}` });
     parts.form = h("form", { class: "fl-form" });
-    parts.foot = h("div", { class: "fl-foot" });
-    body.append(h("div", { class: "fl-decide" }, parts.a, parts.form, parts.b), parts.foot);
+    parts.answer = h("div", { class: "fl-answer" }, parts.bar, parts.form, parts.foot);
+    // 回答欄は説明の上に重ねず、下に並べる：開いた分だけ説明の見える高さが減り、末尾が隠れない
+    body.append(h("div", { class: "fl-decide" }, parts.above, parts.card, parts.below), parts.answer);
   }
   el.replaceChildren(head, body);
   return (el._parts = parts);
@@ -195,26 +180,41 @@ function messagesEls(messages) {
 
 function renderInfo(v, parts) {
   const { x } = v;
-  const changedA = put(parts.a, beforeAnswer(v));
-  if (changedA) linkRefs(parts.a);
-  if (put(parts.b, afterAnswer(v))) {
-    // html の材料の中の画像とファイルのリンクは、本文の HTML と同じ書き換えを通す（ローカルのパスは /api/file にする）
-    for (const box of parts.b.querySelectorAll(".fl-html")) box.replaceChildren(mdHtml(box.innerHTML));
-    linkRefs(parts.b);
-    if (x.memo) parts.b.querySelector(".fl-memo").append(h("h3", { text: "メモ" }), linkRefs(mdDiv(x.memo)));
+  const c = x.card ?? {};
+  if (put(parts.above, aboveDesc(v))) linkRefs(parts.above);
+  // 説明は、中身が変わったときだけ作り直す（読んでいた位置と再生中の動画を保つ）
+  if (parts.card._html !== c.html) {
+    parts.card._html = c.html;
+    parts.card.replaceChildren(c.html ? cardDesc(c.html) : "");
+  }
+  if (put(parts.below, belowDesc(v))) {
+    linkRefs(parts.below);
+    if (x.memo) parts.below.querySelector(".fl-memo").append(h("h3", { text: "メモ" }), linkRefs(mdDiv(x.memo)));
   }
   const ask = answerable(v);
+  const open = ask && opened.has(x.id);
   const fields = ask ? formOf(x) : [];
   const answered = v.listed && !v.parent && M.state(M.byId.get(x.id)) === "answered";
-  const formChanged = put(parts.form, ask ? formHtml(fields) : answered ? `<p class="fl-q-sub">回答を受け取りました。秘書が引き取ります。直すときは「会話」に書いてください。</p>` : "");
-  parts.form.hidden = !ask && !answered;
+  const rec = c.options?.find((o) => o.value === c.recommend)?.label;
+  put(
+    parts.bar,
+    ask
+      ? `<span class="fl-rec">${rec ? `秘書のおすすめ：<b>${esc(rec)}</b>` : ""}</span><button type="button" class="btn${open ? "" : " primary"}" data-act="fold" aria-expanded="${open}">${open ? "閉じる" : "回答する"}</button>`
+      : answered
+        ? `<p class="fl-q-sub">回答を受け取りました。秘書が引き取ります。直すときは「会話」に書いてください。</p>`
+        : "",
+  );
+  parts.answer.hidden = !ask && !answered;
+  const formChanged = put(parts.form, ask ? formHtml(fields) : "");
   const busy = [...sending.values()].includes(x.id);
   const no = refused.get(x.id);
   put(parts.foot, ask ? `${no ? `<p class="fl-refused" role="alert">送れませんでした：${esc(no)}（入力は残しています）</p>` : ""}<span class="fl-rest"></span><button type="button" class="btn primary" data-act="answer">この内容で進める</button>` : "");
-  parts.foot.hidden = !ask;
+  parts.form.hidden = parts.foot.hidden = !open;
   if (formChanged && ask) writeValues(parts.form, fields, answers.get(x.id) ?? {});
+  const values = answers.get(x.id) ?? {};
+  showOption(parts.card, c, values.choice);
   if (!ask) return;
-  sync(el, fields, answers.get(x.id) ?? {});
+  sync(el, fields, values);
   if (busy || S.desk.readOnly) parts.foot.querySelector('[data-act="answer"]').disabled = true;
 }
 
@@ -256,6 +256,12 @@ export function onAnswer() {
   const values = readValues(el._parts.form, fields);
   answers.set(id, values);
   sync(el, fields, values);
+  showOption(el._parts.card, v.x.card ?? {}, values.choice);
+}
+
+export function toggleAnswer() {
+  if (!opened.delete(id)) opened.add(id);
+  redraw();
 }
 
 export function sendAnswer() {

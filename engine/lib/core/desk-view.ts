@@ -1,7 +1,6 @@
 // 机の見せ方：秘書が読む文（node_list・node_read・chat_read・ticket_*）と、画面に渡す形（snapshot ほか）。状態は持たず、机（desk.ts）の状態を受け取って文や形にするだけ
 import { model, YOU } from "../../public/js/flow-logic.js";
 import { DIFF_FIELDS, isDue, keepDone, markOf, type By, type Change, type Mark, type Message, type Ticket } from "./desk-types.ts";
-import { sanitizeDesc } from "./desc-html.ts";
 import type { Answer, Node } from "./node-types.ts";
 
 export type DeskState = {
@@ -256,14 +255,13 @@ const mNum = (id: string) => Number(/^m(\d+)$/.exec(id)?.[1] ?? 0);
 // そのノードに付いたメッセージ（古い順）。印はこの書き込みだけから決まる
 const taggedOf = (d: DeskState, id: string) => d.messages.filter((m) => m.todos.includes(id));
 
-// 画面の todoDetail メッセージ：ノード（カード込み。HTML の材料は無害化する）と、付いたメッセージ。
+// 画面の todoDetail メッセージ：ノード（カード込み。説明の HTML の危ないものは画面が取り除く）と、付いたメッセージ。
 // path（外側からの題名）と parent（中にノードがある）は、snapshot にない古いノードを開くときに要る
 export function todoDetailMsg(d: DeskState, ref: string) {
   // 前の版の番号（oldTodo）でも引ける。返事の id は聞かれた番号のまま（node.id が今の番号）
   const x = d.nodes.find((n) => n.id === ref) ?? d.nodes.find((n) => n.oldTodo === ref);
   const id = x?.id ?? ref;
-  const materials = x?.card?.materials?.map((m) => (m.type === "html" ? { ...m, html: sanitizeDesc(m.html) } : m));
-  const node = x && materials ? { ...x, card: { ...x.card, materials } } : (x ?? null);
+  const node = x ?? null;
   const M = x && modelOf(d);
   const path = M ? M.ancestors(id).reverse().map((a: string) => M.byId.get(a).title) : [];
   return { id: ref, node, path, parent: !!M && M.kids.get(id).length > 0, messages: taggedOf(d, id), mark: x && !x.doneAt ? markOf(taggedOf(d, id)) : null };

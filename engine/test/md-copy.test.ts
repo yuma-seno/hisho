@@ -11,7 +11,7 @@ const md = src("js/md.js");
 const css = src("style.css");
 const util = src("js/util.js");
 const mdBody = md.slice(md.indexOf("export function md("), md.indexOf("export const mdDiv"));
-const mdHtmlBody = md.slice(md.indexOf("export function mdHtml("), md.indexOf("// リンク・画像の行き先"));
+const cardDescBody = src("js/views/card-desc.js"); // 説明（card.html）の描き方。前の mdHtml の役目
 const addButtons = md.slice(md.indexOf("引用・コードブロックのコピー"), md.indexOf("// ---------------- 図"));
 
 // 偽の DOM：組む側が使う分（textContent・children・matches・closest・cloneNode・querySelectorAll・remove・replaceWith）だけ。
@@ -153,9 +153,9 @@ describe("ボタン", () => {
     expect(md).toContain('import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";');
     expect(md).toContain("marked.use({ gfm: true, breaks: true, renderer: { html:");
   });
-  test("TODO の説明（サニタイズ済みの HTML を置く mdHtml）でも、コードブロックと引用に同じボタンを付ける", () => {
-    expect(mdHtmlBody).toContain("addCopyButtons(el)");
-    expect(mdHtmlBody, "行き先の書き換えが済んだ DOM に付ける（md と同じ順）").toMatch(/linkAnchors\(el, base\);\s+addCopyButtons\(el\);/);
+  test("カードの説明（card-desc.js の cardDesc）でも、コードブロックと引用に同じボタンを付ける", () => {
+    expect(cardDescBody).toContain("addCopyButtons(body)");
+    expect(cardDescBody, "行き先の書き換えが済んだ DOM に付ける（md と同じ順）").toMatch(/links\(body\);[\s\S]*addCopyButtons\(body\);/);
   });
   test("mermaid の図になる pre には付けない（描画で図に置き換わる）", () => {
     expect(addButtons).toContain('el.querySelector("code.language-mermaid")');

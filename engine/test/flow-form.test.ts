@@ -35,22 +35,23 @@ describe("回答欄の計算", () => {
     expect(keys(missing(formOf({ kind: "check" }), { result: "ng" }))).toEqual(["fix"]);
   });
   test("案も fields もないカードは、種類ごとの欄を使う（何も答えずには進めない）", () => {
-    const fields = formOf({ kind: "teach", card: { ask: "教えてください" } });
+    const fields = formOf({ kind: "teach", card: { html: '<p class="desc-action">教えてください</p>' } });
     expect(keys(fields)).toEqual(["answer", "note"]);
     expect(keys(missing(fields, {}))).toEqual(["answer"]);
   });
   test("案があれば、案を選ぶ欄を作る。どれでもないと補足欄が付き、おすすめは印だけ", () => {
     const fields = formOf({
       kind: "decide",
-      card: { ask: "問い", options: [{ value: "A", label: "案A" }, { value: "B", label: "案B" }], recommend: { value: "B", why: "早い" }, fields: [{ key: "memo", type: "text", label: "欄" }] },
+      card: { html: '<p class="desc-action">問い</p>', options: [{ value: "A", label: "案A" }, { value: "B", label: "案B", desc: "早い" }], recommend: "B", fields: [{ key: "memo", type: "text", label: "欄" }] },
     });
     expect(keys(fields)).toEqual(["choice", "choice.other", "memo", "note"]);
     const choice = fields[0];
     expect(choice.type).toBe("radio");
     expect(choice.required).toBe(true);
     expect(choice.options.map((o: any) => o.value)).toEqual(["A", "B", "other"]);
-    expect(choice.options[1].desc).toBe("秘書のおすすめ");
-    expect(choice.options[0].desc).toBeUndefined();
+    // おすすめの印は案の desc の前に付く。おすすめでない案は desc を持たない（空）
+    expect(choice.options[1].desc).toBe("秘書のおすすめ・早い");
+    expect(choice.options[0].desc).toBe("");
     expect(keys(missing(fields, {}))).toEqual(["choice"]);
     expect(keys(missing(fields, { choice: "other" }))).toEqual(["choice.other"]);
     expect(missing(fields, { choice: "A" })).toEqual([]);
@@ -60,7 +61,7 @@ describe("回答欄の計算", () => {
     const fields = formOf({
       kind: "teach",
       card: {
-        ask: "問い",
+        html: '<p class="desc-action">問い</p>',
         fields: [
           { key: "who", type: "checks", label: "見る人", options: [{ value: "acc", label: "経理" }, { value: "etc", label: "ほか", text }] },
           { key: "how", type: "radio", label: "方法", options: [{ value: "mail", label: "メール", text: { label: "宛先", required: false } }] },
@@ -75,7 +76,7 @@ describe("回答欄の計算", () => {
   test("案の自由入力欄も、その案を選んだときだけ使える", () => {
     const fields = formOf({
       kind: "decide",
-      card: { ask: "問い", options: [{ value: "A", label: "案A", text: { label: "いつ", required: true } }, { value: "B", label: "案B" }] },
+      card: { html: '<p class="desc-action">問い</p>', options: [{ value: "A", label: "案A", text: { label: "いつ", required: true } }, { value: "B", label: "案B" }] },
     });
     expect(keys(missing(fields, { choice: "A" }))).toEqual(["choice.A"]);
     expect(answerOf(fields, { choice: "B", "choice.A": "明日" })).toEqual({ choice: "B" });

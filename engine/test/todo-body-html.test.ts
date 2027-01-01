@@ -1,7 +1,10 @@
 // TODO の説明（body）の HTML の決まり：サーバーのサニタイズ（lib/core/desc-html.ts）・画面の部品と色（public/style.css の .desc-*）・
 // 変化の一覧から本文の前 → 後を外したこと（public/js/views/changes.js）。説明は部品の class と色の変数だけで書き、色を直には書かない
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { readMedia } from "../lib/core/card-media.ts";
 import { checkNodes } from "../public/js/flow-logic.js";
 import { DESC_CLASSES, descView, isDescHtml, plainDesc, sanitizeDesc } from "../lib/core/desc-html.ts";
 import { snapshot, todoDetailMsg, type DeskState } from "../lib/core/desk-view.ts";
@@ -9,7 +12,7 @@ import { snapshot, todoDetailMsg, type DeskState } from "../lib/core/desk-view.t
 const CSS = readFileSync(new URL("../public/style.css", import.meta.url), "utf8");
 const src = (p: string) => readFileSync(new URL(`../public/${p}`, import.meta.url), "utf8");
 
-// ノード 1 件（保存の形）。説明は card.materials の html（画面に渡すときだけ無害化する）
+// ノード 1 件（保存の形）
 const node = (id: string, o: Record<string, unknown> = {}) => ({ id, title: id, after: [] as string[], kind: "hand", priority: 50, askRev: 1, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", ...o });
 const desk = (nodes: unknown[]): DeskState => ({ nodes, broken: [], tickets: new Map(), messages: [], chatRead: "", answers: () => [] }) as unknown as DeskState;
 
@@ -147,19 +150,18 @@ describe("画面に渡す TODO の説明（snapshot・todoDetail）", () => {
   const body = '<p>なぜ：<span class="desc-note">期限が近い</span></p><div class="desc-flow"><span class="desc-step">設計</span></div>';
 
   test("snapshot の一覧にはカードも説明も渡さない（説明は todoDetail で渡す）。保存した説明は変えない", () => {
-    const d = desk([node("n1", { card: { materials: [{ type: "html", html: body }] } })]);
+    const d = desk([node("n1", { card: { html: body } })]);
     const s = snapshot(d).nodes[0];
     expect(s).not.toHaveProperty("card");
-    expect(d.nodes[0].card.materials[0]).toEqual({ type: "html", html: body });
+    expect(d.nodes[0].card.html).toBe(body);
   });
 
-  test("todoDetail は、HTML の材料をサニタイズして渡す（保存したものは変えない）。HTML 以外の材料はそのまま", () => {
-    const d = desk([node("n1", { card: { materials: [{ type: "html", html: body }] } }), node("n2", { card: { materials: [{ type: "quote", text: "**Markdown** のまま" }] } })]);
+  test("todoDetail は、カードの説明（html）を保存したまま渡す（取り除きは画面の card-desc.js が描くときに行う）", () => {
+    const d = desk([node("n1", { card: { html: body, options: [], recommend: "a" } }), node("n2", { card: { html: "<p>本文</p>", options: [], recommend: "a" } })]);
     const one = (id: string) => todoDetailMsg(d, id).node as any;
-    expect(one("n1").card.materials[0]).toEqual({ type: "html", html: sanitizeDesc(body) });
-    expect(one("n1").card.materials[0].html).toContain('<div class="desc-flow">');
-    expect(d.nodes[0].card.materials[0]).toEqual({ type: "html", html: body });
-    expect(one("n2").card.materials[0]).toEqual({ type: "quote", text: "**Markdown** のまま" });
+    expect(one("n1").card.html).toBe(body);
+    expect(d.nodes[0].card.html).toBe(body);
+    expect(one("n2").card.html).toBe("<p>本文</p>");
   });
 });
 
@@ -177,10 +179,11 @@ describe("画面の部品と色（style.css）", () => {
     expect(DESC_CSS, "流れの矢印は CSS が描き、次の札が折り返しても行頭に残らない").toMatch(/\.desc \.desc-step:not\(:last-child\)::after \{ content: "→"/);
   });
 
-  test("4案の見比べは2×2に並べ、狭い画面では1列にする", () => {
+  test("4案の見比べは2×2に並べ、狭い画面では1列にする（カードの説明は箱の幅で、メモは画面の幅で切り替える）", () => {
     expect(DESC_CSS, "2列").toMatch(/\.desc \.desc-grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
     expect(DESC_CSS, "カードの枠").toMatch(/\.desc \.desc-grid \.desc-card \{[^}]*border: 1px solid var\(--line\)/);
-    expect(DESC_CSS, "狭い画面は1列").toMatch(/@media \(max-width: 480px\) \{ \.desc \.desc-grid \{ grid-template-columns: 1fr; \} \}/);
+    expect(DESC_CSS, "カードの説明は箱の幅（@container）で 1 列").toMatch(/@container \(max-width: 480px\) \{ \.desc \.desc-grid \{ grid-template-columns: 1fr; \} \}/);
+    expect(DESC_CSS, "メモは画面の幅（@media）で 1 列。カードの説明には当てない").toMatch(/@media \(max-width: 480px\) \{ \.desc:not\(\.card-desc\) \.desc-grid \{ grid-template-columns: 1fr; \} \}/);
   });
 
   test("通す class は、決まりの文（秘書の指示と docs/dev/design.md）がすべて名指ししている（部品を足したら書き足す）", () => {
@@ -192,8 +195,12 @@ describe("画面の部品と色（style.css）", () => {
   });
 
   test("説明の本文のブロックの余白は、要素のリセットより優先度を上げずに消す（直下のブロックの間に 10px が付く）", () => {
-    expect(DESC_CSS, "リセットは :where で (0,1,0) にし、.desc > * + * と同じ優先度にする").toMatch(/\.desc :where\([^)]*\)\s*\{\s*margin: 0;?\s*\}/);
-    expect(DESC_CSS, "直下のブロックの間隔").toMatch(/\.desc > \* \+ \*\s*\{\s*margin-top: 10px;?\s*\}/);
+    // カードの説明（.card-desc）：リセットは :where で優先度 0、間隔は :where(.card-desc) > * + * で 10px
+    expect(DESC_CSS, "カードのリセットは :where で優先度を上げない").toMatch(/:where\(\.card-desc\) :where\([^)]*\)\s*\{\s*margin: 0;?\s*\}/);
+    expect(DESC_CSS, "カードの直下のブロックの間隔").toMatch(/:where\(\.card-desc\) > \* \+ \*\s*\{\s*margin-top: 10px;?\s*\}/);
+    // メモ（.desc:not(.card-desc)）は従来どおり
+    expect(DESC_CSS, "メモのリセット").toMatch(/\.desc:not\(\.card-desc\) :where\([^)]*\)\s*\{\s*margin: 0;?\s*\}/);
+    expect(DESC_CSS, "メモの直下のブロックの間隔").toMatch(/\.desc:not\(\.card-desc\) > \* \+ \*\s*\{\s*margin-top: 10px;?\s*\}/);
   });
 
   test("説明の色は変数からだけ取る（直の色を書かない）。light と dark の両方に、その変数がある", () => {
@@ -225,12 +232,18 @@ describe("画面の部品と色（style.css）", () => {
     }
   });
 
-  test("指示に書いた材料の HTML の見本は、そのままサニタイズを通る（書いてある部品だけで組んである）", () => {
+  test("指示に書いた説明の HTML の見本は、そのまま保存の検査を通る", async () => {
     const md = readFileSync(new URL("../../base/common/secretary.md", import.meta.url), "utf8").replaceAll("\r\n", "\n");
-    const blocks = [...md.matchAll(/```html\n([\s\S]*?)```/g)].map((m) => m[1]!.trim());
-    const inCards = cards("claude-code/plugins/hisho/skills/deck-making/SKILL.md").flatMap((c) => c.materials.filter((m: { type: string }) => m.type === "html").map((m: { html: string }) => m.html));
+    const blocks = [...md.matchAll(/```html\n([\s\S]*?)```/g)].map((m) => ({ html: m[1]!.trim(), options: [] }));
+    const inCards = [...cards("common/secretary.md"), ...cards("claude-code/plugins/hisho/skills/deck-making/SKILL.md")];
     expect(blocks.length, "秘書の指示に見本がある").toBeGreaterThan(0);
-    expect(inCards.length, "資料づくりの指示に見本がある").toBeGreaterThan(0);
-    for (const tpl of [...blocks, ...inCards]) expect(sanitizeDesc(tpl), "見本に、落とされるタグ・属性・class を混ぜない").toBe(tpl);
+    const ws = mkdtempSync(join(tmpdir(), "card-example-"));
+    for (const card of [...blocks, ...inCards]) {
+      for (const [, src] of card.html.matchAll(/<img[^>]* src="([^"]+)"/g)) {
+        mkdirSync(dirname(join(ws, src!)), { recursive: true });
+        writeFileSync(join(ws, src!), "png");
+      }
+      await expect(readMedia(card, ws), card.html).resolves.toBeDefined();
+    }
   });
 });
