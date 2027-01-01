@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T06:29:30.221Z",
+  "generatedAt": "2027-01-01T06:34:23.343Z",
   "fullReadAt": "2027-01-01T06:07:03.520Z",
-  "runNumber": "105",
+  "runNumber": "1266",
   "truncated": [],
   "issues": [
     {
@@ -70,11 +70,13 @@
           "title": "仕事タブ「全体の流れ」：済んだ流れを隠すチェックと、ピンチ／Ctrl+スクロールズーム (#582)",
           "url": "https://github.com/yuma-seno/hisho/pull/584",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
-          "labels": [],
-          "updatedAt": "2027-01-01T06:28:37Z",
+          "checks": "FAILURE",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-01T06:34:02Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
