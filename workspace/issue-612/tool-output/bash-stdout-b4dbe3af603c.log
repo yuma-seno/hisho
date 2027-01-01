@@ -1,0 +1,201 @@
+// ---------------- ノード ----------------
+
+const STATE_LABEL = { done: "済", later: "まだ", ai: "AI", wait: "待ち", preparing: "問いの準備中", answered: "回答済み", you: "あなたの番" } as const;
+export type NodeState = keyof typeof STATE_LABEL;
+export const NODE_STATES = Object.keys(STATE_LABEL) as NodeState[];
+
+const modelOf = (d: DeskState) => model(d.nodes, d.answers());
+const byPriority = (a: Node, b: Node) => (b.priority ?? -1) - (a.priority ?? -1);
+
+// 一覧の 1 行。親は中の葉の集計
+function nodeLine(M: ReturnType<typeof modelOf>, x: Node, indent = "") {
+  const title = `${indent}- [${x.id}] ${x.title.slice(0, 120)}`;
+  if (M.kids.get(x.id).length) {
+    const n = M.sum(x);
+    return `${title}（あなた ${n.you}・AI ${n.ai}・待ち ${n.wait}・まだ ${n.later}・済 ${n.done}/${n.total}${n.due ? `・期限 ${n.due}` : ""}）`;
+  }
+  const state = M.state(x) as NodeState;
+  const meta = [x.dropped ? "取りやめ" : STATE_LABEL[state], x.kind === "ai" || x.kind === "wait" || !x.kind ? "" : YOU[x.kind], x.priority === undefined ? "" : `優先度 ${x.priority}`, x.due ? `期限 ${x.due}` : "", x.urgent ? "急ぎ" : ""];
+  return `${title}（${meta.filter(Boolean).join("・")}）${x.note ? ` ${x.note.slice(0, 120)}` : ""}`;
+}
+
+// 見出し・案内を含めて READ_MAX 字まで。from 件目から、入る分だけ
+function page(head: string, lines: string[], from = 1) {
+  if (!lines.length) return `${head}\n（該当するノードはない）`;
+  const start = Math.max(Math.floor(from) || 1, 1) - 1;
+  if (start >= lines.length) return `（${start + 1} 件目はない。全 ${lines.length} 件）`;
+  const end = fit(lines, start, start, lines.length)[1];
+  const more = end < lines.length ? [`（続きがある。全 ${lines.length} 件のうち ${start + 1}〜${end} 件目。from: ${end + 1} で続きを読む）`] : [];
+  return [head, ...lines.slice(start, end), ...more].join("\n");
+}
+
+// 道具の node_list。引数なしは、一番上の集計とあなたの番だけ
+export function nodeList(d: DeskState, a: { in?: string; depth?: number; state?: NodeState; from?: number }) {
+  const M = modelOf(d);
+  const root = a.in ? M.byId.get(a.in) : undefined;
+  if (a.in && !root) throw new Error(noTodo(a.in));
+  const tops: Node[] = root ? M.kids.get(root.id) : d.nodes.filter((x) => !x.in);
+  if (a.state) {
+    const leaves = (root ? M.leavesOf(root) : M.leaves).filter((x: Node) => M.state(x) === a.state).sort(byPriority);
+    return page(`## ${STATE_LABEL[a.state]}（${leaves.length}）`, leaves.map((x: Node) => nodeLine(M, x)), a.from);
+  }
+  const depth = Math.max(Math.floor(a.depth ?? 1) || 1, 1);
+  const walk = (x: Node, level: number): string[] => [nodeLine(M, x, "  ".repeat(level)), ...(level + 1 < depth ? M.kids.get(x.id).flatMap((k: Node) => walk(k, level + 1)) : [])];
+  const lines = tops.flatMap((x) => walk(x, 0));
+  if (root) return page(`## ${nodeLine(M, root)}`, lines, a.from);
+  if (a.depth === undefined) {
+    const yours = M.leaves.filter((x: Node) => M.state(x) === "you" && x.in).sort(byPriority);
+    lines.push(...(yours.length ? [`## あなたの番（${yours.length}）`, ...yours.map((x: Node) => nodeLine(M, x))] : []));
+  }
+  if (d.broken.length) lines.push(`## 形の読めない行（${d.broken.length}。todo.json に残してある）`, ...d.broken.map((x) => `- ${JSON.stringify(x)?.slice(0, 200)}`));
+  return page("## 一番上", lines, a.from);
+}
+
+const quoted = (s: string) => s.replace(/\r/g, "").trim().replace(/^/gm, "> ");
+const whyOf = (changes: Change[]) => changes.slice(-5).map((c) => `- ${fmt(c.ts)} ${c.summary}：${c.detail}`);
+
+// 道具の node_read：詳細・カード・回答・直接の前後
+export function nodeRead(d: DeskState, x: Node, changes: Change[], offset?: number) {
+  const M = modelOf(d);
+  const name = (id: string) => `[${id}] ${M.byId.get(id).title}${M.isDone(id) ? "（済）" : ""}`;
+  const answers = d.messages.filter((m) => m.by === "user" && m.answer?.node === x.id);
+// 仕事の図の計算と検査（DOM を持たない。サーバーと画面で共用する）。型は lib/core/node-types.ts。
+// ノードは 1 種類で、in（親）と after（先に終わる必要があるノード）を持つ。中にノードがあるものが「親」。
+// 親の番と進み具合は中の葉から決め、親に付けた after は中の全部にかかる。誰の番かは保存せず、毎回計算する
+import { fieldErrors, formOf } from "./flow-form.js";
+
+export const YOU = { decide: "決める", check: "確かめる", hand: "手を動かす", teach: "教える" };
+// 状態のうち、画面では AI作業中として扱うもの（問いの準備中・回答済み）
+const SCREEN = { preparing: "ai", answered: "ai" };
+
+// in と after の相手が実在し、in が循環していないノードの並びを受ける
+function tree(nodes) {
+  const byId = new Map(nodes.map((x) => [x.id, x]));
+  const kids = new Map(nodes.map((x) => [x.id, []]));
+  for (const x of nodes) if (x.in) kids.get(x.in).push(x);
+  const up = (x) => (x.in ? [byId.get(x.in), ...up(byId.get(x.in))] : []);
+  const leavesOf = (x) => (kids.get(x.id).length ? kids.get(x.id).flatMap(leavesOf) : [x]);
+  const leaves = nodes.filter((x) => !kids.get(x.id).length);
+  // 葉どうしの前後。自分か親の after を、相手の中の葉まで開く
+  const prev = new Map(leaves.map((x) => [x.id, [...new Set([x, ...up(x)].flatMap((n) => n.after).flatMap((a) => leavesOf(byId.get(a)).map((l) => l.id)))]]));
+  return { byId, kids, up, leavesOf, leaves, prev };
+}
+
+// answers は届いた回答の { node, rev }
+export function model(nodes, answers = []) {
+  const { byId, kids, up, leavesOf, leaves, prev } = tree(nodes);
+  const ancestors = (id) => up(byId.get(id)).map((a) => a.id);
+  const rootOf = (x) => up(x).at(-1) ?? x;
+  const subtree = (x) => [x, ...kids.get(x.id).flatMap(subtree)];
+  const isDone = (id) => leavesOf(byId.get(id)).every((l) => l.doneAt);
+  const next = new Map(leaves.map((x) => [x.id, []]));
+  for (const [id, ps] of prev) for (const p of ps) next.get(p).push(id);
+
+  const answered = (x) => answers.some((a) => a.node === x.id && a.rev === x.askRev);
+  const leafState = (x) => {
+    if (x.doneAt) return "done";
+    if (!x.kind || !prev.get(x.id).every(isDone)) return "later";
+    if (x.kind === "ai" || x.kind === "wait") return x.kind;
+    if (x.kind === "decide" && !x.card && !x.hasCard) return "preparing";
+    return answered(x) ? "answered" : "you";
+  };
+  const screenOf = (s) => SCREEN[s] ?? s;
+  const sum = (x) => {
+    const ls = leavesOf(x);
+    const n = { you: 0, ai: 0, wait: 0, later: 0, done: 0 };
+    for (const l of ls) n[screenOf(leafState(l))]++;
+  return null;
+}
+
+export function checkNodes(nodes) {
+  const errors = linkErrors(nodes);
+  const warnings = [];
+  if (errors.length) return { errors, warnings };
+  const { byId, kids, up, prev } = tree(nodes);
+  for (const x of nodes) {
+    const bad = (text) => errors.push(`${x.id}：${text}`);
+    const inside = kids.get(x.id).length;
+    const above = up(x);
+    if (!filled(x.title)) bad("title がありません");
+    for (const a of x.after)
+      if (a === x.id || above.some((n) => n.id === a) || up(byId.get(a)).includes(x)) bad(`after は、自分・祖先・子孫を指せません（${a}）`);
+    if (inside && x.kind) bad("中にノードがあるので、kind は持てません");
+    if (inside > BOX_MAX) warnings.push(`${x.id}：中のノードが ${inside} 個あります（目安は ${BOX_MAX} 個まで）`);
+    const human = !inside && Object.hasOwn(YOU, x.kind);
+    // 中身を移して空になった箱は葉になる。優先度を持たないまま取りやめられるようにする
+    if (!inside && !(x.dropped && x.priority === undefined) && !(Number.isInteger(x.priority) && x.priority >= 0 && x.priority <= 100)) bad("priority（0〜100 の整数）がありません");
+    if (human && ![x, ...above].some((n) => filled(n.quote) || filled(n.link))) bad("人の葉には、自分か祖先に quote か link が要ります");
+    if (x.card) for (const e of cardErrors(x, human)) bad(`card の ${e}`);
+  }
+  const cycle = cycleIn(prev);
+  if (cycle) errors.push(`after が循環しています（${cycle.join(" → ")}）`);
+  return { errors, warnings };
+}
+
+// ---------------- 通知の差分 ----------------
+
+// 回答欄の形（種類・値・必須・条件）
+const shapeOf = (x) => JSON.stringify(formOf(x).map((f) => [f.key, f.type, !!f.required, f.when ?? null, f.options?.map((o) => o.value) ?? null]));
+// 問いと案の文。おすすめなど、変わっても聞き直しにならないものは入れない
+const wordsOf = ({ card }) =>
+  JSON.stringify([
+    card?.ask,
+    card?.options?.map((o) => [o.label, o.outcome, o.good, o.risk, o.text?.label]),
+    card?.fields?.map((f) => [f.label, f.options?.map((o) => [o.label, o.desc, o.text?.label])]),
+  ]);
+
+const yours = (M) => new Set(M.leaves.filter((x) => M.state(x) === "you").map((x) => x.id));
+
+// 保存の前後を比べる。返す nodes は、問いが変わったものの askRev を上げた後の形（呼ぶ側が上げ済みなら重ねない）。
+// notify は通知するノードの ID。reword は、文の変化が言い直しだけのノードの ID
+export function turnChanges(before, after, { answers = [], reword = [] } = {}) {
+  const old = new Map(before.map((x) => [x.id, x]));
+  const nodes = after.map((x) => {
+    const was = old.get(x.id);
+
+  // ノードの変更。全部通れば保存し、1 つでも通らなければ何も保存しない
+  edit(by: By, a: { ops: EditOp[]; summary: string; detail: string }): EditResult {
+    this.writable();
+    filled(a.summary, "理由の要約（summary）");
+    filled(a.detail, "理由の詳細（detail）");
+    const r = editNodes({ last: this.nodeSeq, nodes: this.nodes, answers: this.answers(), by, at: now(), ops: a.ops, checkQuote: (q, l) => this.checkQuote(q, l) });
+    this.nodeSeq = r.added.reduce((max, x) => Math.max(max, numOf(x.id, "n")), this.nodeSeq);
+    for (const x of r.touched) {
+      const was = this.get(x.id);
+      const action = !was ? "add" : x.doneAt && !was.doneAt ? (x.dropped ? "drop" : "done") : !x.doneAt && was.doneAt ? "reopen" : "update";
+      const diff = was ? diffOf(was, x) : [];
+      this.store.appendChange({ id: rid("c"), ts: now(), by, action, todo: x.id, title: x.title, summary: a.summary, detail: a.detail, ...(diff.length && { diff }) });
+    }
+    this.saveNodes(r.nodes);
+    this.nodes = r.nodes;
+    const tagged = this.tagLinked(by, a.ops, r.added);
+    this.onChange({ todo: true, ...(r.yours.length ? { yours: r.yours.map((id) => this.get(id)!) } : {}) });
+    for (const chat of tagged) this.onChange({ chat }); // 画面へ中身が届くのは chat に渡した 1 通だけなので、付けた分だけ配る
+    return r;
+  }
+
+  // 操作の link に書いたチャットのメッセージに、そのノードを付ける（秘書の付け忘れを防ぐ）。今の付け先は残し、ないメッセージは飛ばす。付けたメッセージの ID を返す
+  private tagLinked(by: By, ops: EditOp[], added: EditResult["added"]): string[] {
+    const refs = new Map(added.map((x) => [x.ref, x.id]));
+    const tagged = new Set<string>();
+    let n = 0; // added は add の操作と同じ順
+    for (const o of ops) {
+      if (o.op !== "add" && o.op !== "set") continue;
+      const node = o.op === "add" ? added[n++]!.id : (refs.get(o.id) ?? o.id!);
+      for (const num of messagesOfLink(o.link ?? "")) {
+lib/core/delivery-types.ts:14:  id: o.id ?? randomUUID(),
+lib/core/desc-html.ts:29:const SVG_ONLY = new Set(["id"]);
+lib/core/desk.ts:276:    const r = editNodes({ last: this.nodeSeq, nodes: this.nodes, answers: this.answers(), by, at: now(), ops: a.ops, checkQuote: (q, l) => this.checkQuote(q, l) });
+lib/core/desk.ts:286:    const tagged = this.tagLinked(by, a.ops, r.added);
+lib/core/desk.ts:299:      const node = o.op === "add" ? added[n++]!.id : (refs.get(o.id) ?? o.id!);
+lib/core/node-edit.ts:28:  if (!a.ops.length) throw new Error("操作（ops）が空");
+lib/core/node-edit.ts:34:  const newIds = a.ops.map((o) => {
+lib/core/node-edit.ts:77:  a.ops.forEach((o, i) => {
+lib/core/node-edit.ts:87:    const x = find(o.id);
+lib/core/tools.ts:420:        for (const { cardPath, ...o } of a.ops) {
+lib/core/transcript.ts:155:        id: i ? `${o.id}:${i}` : o.id,
+lib/core/transcript.ts:164:    return o.text.trim() ? [{ id: o.id, ts: o.ts, kind: "assistant", text: o.text }] : [];
+lib/core/transcript.ts:169:      return [{ id: o.id, ts: o.ts, kind: "peer-out", from: view.label, to: view.labelOf(o.peerTo), text: o.peerMsg ?? "" }];
+lib/core/transcript.ts:173:      id: o.id,
+lib/core/transcript.ts:183:      id: o.id,
+lib/core/transcript.ts:223:  if (item.id !== o.id && !item.id.startsWith(`${o.id}:`)) return gone;

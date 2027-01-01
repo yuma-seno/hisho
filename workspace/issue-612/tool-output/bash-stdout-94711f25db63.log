@@ -1,0 +1,117 @@
+lib/acp/client.ts:93:function interruptHold(st: { name: string; title?: string; kind?: string }): "wait" | "execute" | null {
+lib/acp/client.ts:94:  if (ownTool(st) || st.kind === "edit" || st.kind === "delete" || st.kind === "move") return "wait";
+lib/acp/client.ts:814:    if (holds.includes("wait")) return;
+lib/app/user-actions.ts:60:      desk.edit("user", { ops: [{ op: "done", id }], summary: "済んだ：あなたが済んだにした", detail: "画面の ✓ で、あなたが済んだにした。" });
+lib/app/user-actions.ts:67:      desk.edit("user", { ops: [{ op: "set", id, priority: priority as number }], summary: "優先度を変えた：あなたが選んだ", detail: "画面の優先度の札から、あなた
+lib/app/user-actions.ts:74:      desk.edit("user", { ops: [{ op: "reopen", id }], summary: "未完了に戻した：あなたが未完了に戻した", detail: "画面で、あなたが済んだものを未完了に戻した。" });
+lib/core/node-types.ts:4:export type Kind = "decide" | "check" | "hand" | "teach" | "ai" | "wait";
+lib/core/desk-migrate.ts:11:export const histLane = <T extends string | undefined>(l: T) => (l === "wait" ? "sec" : l) as T extends string ? Lane : Lane | undef
+lib/core/desk-migrate.ts:175:  const items = (Array.isArray(raw.items) ? raw.items : []).map((x) => ((x as { lane?: unknown } | null)?.lane === "wait" ? { ...(x
+lib/core/desk-migrate.ts:205:      kind: t.turn === "waiting" ? "wait" : "hand",
+lib/core/chat-notice.ts:25:  x.doneAt ? "済んだ" : x.kind === "wait" ? "待ち" : x.kind && x.kind !== "ai" ? `印：${MARK_LABEL[markOf(desk.messages.filter((m) => m.todo
+lib/core/desk.ts:15:import { editNodes, type EditOp, type EditResult } from "./node-edit.ts";
+lib/core/desk.ts:276:    const r = editNodes({ last: this.nodeSeq, nodes: this.nodes, answers: this.answers(), by, at: now(), ops: a.ops, checkQuote: (q, l) => 
+lib/core/node-edit.ts:26:export function editNodes(a: { last: number; nodes: Node[]; answers: Answer[]; by: By; at: string; ops: EditOp[]; checkQuote: (quote: s
+lib/core/tools.ts:399:            kind: z.enum(["decide", "check", "hand", "teach", "ai", "wait", ""]).optional(),
+lib/core/tools.ts:431:        const r = desk.edit(SECRETARY, { ops: ops as EditOp[], summary: a.summary, detail: a.detail });
+lib/core/desk-view.ts:157:  const meta = [x.dropped ? "取りやめ" : STATE_LABEL[state], x.kind === "ai" || x.kind === "wait" || !x.kind ? "" : YOU[x.kind], x.priorit
+tools/review/audit.ts:62:    if (state === "wait" && !x.due) flags.push("待ちを追いかけていない（次に確かめる日を due に付ける）");
+public/js/views/talk.js:248:  return x ? { id: x.id, title: x.title, doneAt: x.doneAt, ...(x.kind === "wait" ? { turn: "waiting" } : {}) } : { id };
+public/js/views/talk.js:543:  if (p.kind === "wait") return;
+public/js/views/talk-logic.js:389:// "wait"＝まだ決められない（最初の窓が来ていない・手元が空・手元の最後より新しい。窓か新着が届いたら、また探す。win＝飛んだあとの最初の窓が来たか。来たあとは待たない）／
+public/js/views/talk-logic.js:395:  if (!items.length) return win ? "none" : "wait"; // 手元が空：最初の窓を待つ（その窓が来て空なら、ない）
+public/js/views/talk-logic.js:397:  if (n > last) return win ? "none" : "wait"; // 手元の最後より新しい：新着（その番号以上）が届くまで待つ。ただし、飛んだあとの最初の窓が来たあとは、待たない
+public/js/views/talk-logic.js:605:// { kind: "line", id }＝未読の最初（ここに線を引いて、ここへ置く）／{ kind: "none" }＝未読がない（いちばん下）／{ kind: "older" }＝古い方を読み足す（位置の境目が手元にまだ来ていない）／{ kin
+public/js/views/talk-logic.js:608:  if (wait) return { kind: "wait" }; // 決め直し中で、最新の窓がまだ届いていない：古い手元では決めない
+public/js/views/agents-logic.js:2:// 同じ値でまとめ（空は「PJ なし」）、まとめの中は要対応（dotOf が "wait"）を先に、あとは渡された並び（最後に動いた順）のまま
+public/js/views/agents-logic.js:12:    .map(([pj, rows]) => ({ pj, rows: [...rows.filter((a) => dotOf(a) === "wait"), ...rows.filter((a) => dotOf(a) !== "wait")
+public/js/views/flow-side.js:154:    (x.who ? `<span class="fl-owner">${x.kind === "wait" ? "相手" : "担当"} ${who(x)}</span>` : "") +
+public/js/views/flow.js:298:  wait: ["待ち", (x) => M.screen(x) === "wait"],
+public/js/views/flow-words.js:24:  if (x.kind === "wait") return s === "wait" ? "待ち" : "待ち · これから";
+public/js/views/flow-words.js:47:    const now = leaves.find((l) => M.screen(l) === "you") ?? leaves.find((l) => ["ai", "wait"].includes(M.screen(l)));
+public/js/views/flow-words.js:50:  return x.note ?? (s === "wait" ? "返事を待っている" : "");
+public/js/views/flow-words.js:58:  if (x.kind === "wait") return `<span class="fl-ext">${esc(x.who)}</span>`;
+public/js/state.js:43:export const isOldAgent = (a) => !isPinned(a) && !["wait", "busy"].includes(dotOf(a)) && isStale(a.lastTs);
+public/js/state.js:99:  if (a.pending || a.defError || a.activity === "queued") return "wait";
+public/js/app.js:189:  const live = [...all.filter(isPinned), ...rest.filter((a) => dotOf(a) === "wait"), ...rest.filter((a) => dotOf(a) !== "wait" && !old.incl
+test/desk-read-limit.test.ts:36:  desk.edit("secretary", { ops: titles.map((title) => ({ op: "add", ...HAND, title, ...o })) as never, ...WHY }).added.map((x) =
+test/desk-read-limit.test.ts:155:    x.desk.edit("secretary", { ops: ids.slice(60).map((id) => ({ op: "done", id })) as never, ...WHY });
+test/desk-read-limit.test.ts:165:    x.desk.edit("secretary", { ops: [{ op: "done", id, note: "閉じた理由はこれ" }] as never, ...WHY });
+test/desk-read-limit.test.ts:187:    x.desk.edit("secretary", { ops: [{ op: "done", id, note: reason }] as never, ...WHY });
+test/work-screen.test.ts:57:    d.desk.edit("secretary", { ops: [{ op: "set", id: "s3", priority: 70 }] as never, summary: WHY.summary, detail: WHY.detail });
+test/work-screen.test.ts:81:const edit = (op: Record<string, unknown>, summary = WHY.summary) => desk.edit("secretary", { ops: [op] as never, summary, detail: W
+test/agents-logic.test.ts:17:    const g = byPj([a("old", "PJ", "2026-12-01T00:00:00Z"), a("wait", "PJ", "2026-11-01T00:00:00Z", { pending: 2 }), a("new", "PJ",
+test/agents-logic.test.ts:18:    expect(names(g[0])).toEqual(["wait", "old", "new"]);
+test/tools.test.ts:356:      nodes: [node("s1", { title: "ログの整理", kind: "ai", due: "2026-11-26" }), node("s2", { title: "終えた作業", kind: "ai", doneAt: AT }), node
+test/talk-review.test.ts:21:    expect(seekPlan("wait")).toEqual({ event: null, more: false, flash: false, clear: false, toast: false, place: false });
+test/talk-place.test.ts:198:    expect(seekStep({ ...base, items: [] })).toBe("wait");
+test/talk-place.test.ts:199:    expect(seekStep({ ...base, items: [], hasMore: false, id: "m500" })).toBe("wait"); // 通知から開いた直後（全部閉じたあと）：窓が来るまで待つ
+test/talk-place.test.ts:200:    expect(seekStep({ ...base, id: "m500" })).toBe("wait");
+test/talk-place.test.ts:201:    expect(seekStep({ ...base, id: "m500", hasMore: false })).toBe("wait"); // 手元の最後より新しい：新着を待つ
+test/talk-place.test.ts:202:    expect(seekStep({ ...base, id: "m101" })).toBe("wait");
+test/talk-place.test.ts:209:    expect(seekStep({ ...base, id: "m500", win: false })).toBe("wait");
+test/talk-place.test.ts:275:    expect(seekStep({ ...base, win: haveLatestWindow(false, true) })).toBe("wait");
+test/talk-place.test.ts:276:    expect(seekStep({ ...base, win: haveLatestWindow(true, false) })).toBe("wait");
+test/acp.test.ts:671:  // 中断の記録と知らせ：prompt の n 回目（1 始まり）の振る舞いを turn で決める。"wait" は session/cancel が来るまで返さない
+test/acp.test.ts:672:  type Turn = "wait" | "end" | "fail" | "abort-error" | "wait-then-abort-error";
+test/acp.test.ts:715:    const rig = stopRig("stop-line", (n) => (n === 1 ? "wait" : "end"));
+test/acp.test.ts:753:    const rig = stopRig("stop-note", (n) => (n === 1 ? "wait" : "end"));
+test/acp.test.ts:769:    const rig = stopRig("stop-note-auto", (n) => (n === 1 ? "wait" : "end"));
+test/acp.test.ts:783:    const rig = stopRig("stop-note-reopen", (n) => (n === 1 ? "wait" : "end"));
+test/node-views.test.ts:67:    { name: "追いかけていない待ち", id: "n701", hit: inBox(leaf("wait")), miss: inBox(leaf("wait", { due: "2099-01-01" })) },
+test/desk-migrate.test.ts:10:    const m = migrateToChat({ items: [it("t1", "user"), it("t2", "sec"), it("t3", "now"), it("t4", "soon"), it("t5", "wait")] }, NO
+test/node-answer.test.ts:24:const add = (o: Record<string, unknown> = {}) => desk.edit("secretary", { ops: [{ op: "add", title: "締め日を決める", kind: "decide", prior
+test/node-answer.test.ts:87:    desk.edit("secretary", { ops: [{ op: "set", id, card: { ...CARD, ask: "締め日をいつにするか" } }] as never, ...WHY });
+test/node-answer.test.ts:96:    desk.edit("secretary", { ops: [{ op: "reask", id }], ...WHY });
+test/node-answer.test.ts:104:    desk.edit("secretary", { ops: [{ op: "done", id: done }], ...WHY });
+test/node-migrate.test.ts:43:  expect(find(dir, "t2").kind).toBe("wait");
+test/node-migrate.test.ts:104:    const dir = desk({ items: [todo("t1", { lane: "user" }), todo("t2", { lane: "wait" }), todo("t3", { lane: "sec" })] });
+test/node-migrate.test.ts:108:    expect(find(dir, "t2").kind).toBe("wait");
+test/talk-logic.test.ts:339:    expect(unreadPlan({ items: [m(10), m(11)], hasMore: false, readId: "m10", seek: 0, max: 3, wait: true })).toEqual({ kind: "wait"
+test/talk-logic.test.ts:346:    expect(unreadPlan({ items: local, hasMore: false, readId: "m5", seek: u.seek, max: 3, wait: u.wait })).toEqual({ kind: "wait" })
+test/app.test.ts:34:const addNode = (a: Setup, o: Record<string, unknown> = {}) => a.desk.edit("secretary", { ops: [{ op: "add", ref: "@x", ...HAND, ...o }] as 
+test/app.test.ts:35:const doneNode = (a: Setup, id: string) => a.desk.edit("secretary", { ops: [{ op: "done", id }] as never, ...WHY });
+test/quote-todo.test.ts:14:const addNode = (desk: Desk) => desk.edit("secretary", { ops: [{ op: "add", ref: "@x", ...HAND }] as never, summary: "要約", detail: "詳
+test/ws-guard.test.ts:27:const todo = () => ({ id: desk.edit("secretary", { ops: [{ op: "add", ref: "@x", title: "ws 試験", kind: "hand", priority: 50, quote: "元の
+test/desk-unread.test.ts:86:    expect(() => desk.edit("secretary", ADD)).toThrow(/読み取り専用/);
+test/desk-unread.test.ts:118:    expect(() => desk.edit("secretary", ADD)).toThrow(/読み取り専用/);
+test/history-mins.test.ts:14:  const edit = (op: Record<string, unknown>) => d.desk.edit("secretary", { ops: [op] as never, ...WHY });
+test/history-mins.test.ts:22:    d.edit({ op: "set", id: "n1", title: "後の題", priority: 90, weight: "mid", due: "2027-01-04" });
+test/history-mins.test.ts:33:    d.edit({ op: "set", id: "n1", weight: "", due: "2027-01-02" });
+test/history-mins.test.ts:42:    d.edit({ op: "add", title: "新しい仕事", kind: "hand", priority: 50, ...QUOTE });
+test/history-mins.test.ts:44:    d.edit({ op: "set", id: "n1", note: "一言" });
+test/history-mins.test.ts:102:    d.edit({ op: "set", id: "n1", note: "一言" });
+test/desk-chat.test.ts:27:  x.desk.edit("secretary", { ops: Array.from({ length: k }, (_, i) => ({ op: "add" as const, title: `題${i + 1}`, kind: "ai" as const, 
+test/desk-chat.test.ts:213:    x.reopen().edit("secretary", { ops: [{ op: "add", title: "二つ目", kind: "ai", priority: 50 }], ...WHY });
+test/desk-chat.test.ts:546:      () => x.desk.edit("secretary", { ops: [{ op: "add", title: "a", kind: "ai", priority: 50 }], ...WHY }),
+test/desk-chat.test.ts:566:    expect(() => desk.edit("secretary", { ops: [{ op: "add", title: "a", kind: "ai", priority: 1 }], ...WHY })).toThrow(/読み取り専用/);
+test/desk-chat.test.ts:593:    x.desk.edit("secretary", { ops: [{ op: "add", title: "a", kind: "ai", priority: 50 }], ...WHY });
+test/desk-chat.test.ts:600:    x.desk.edit("secretary", { ops: [{ op: "add", title: "作業", kind: "ai", priority: 50 }], ...WHY });
+test/desk.test.ts:52:const edit = (x: ReturnType<typeof mk>, ops: unknown[], by: "secretary" | "user" = "secretary") => x.desk.edit(by, { ops, ...WHY } as any);
+test/desk.test.ts:213:    rejects(x, () => x.desk.edit("secretary", { ops: [{ op: "set", id: "n1", title: "変" }], summary: "", detail: "詳細" } as any), /要約/);
+test/desk.test.ts:214:    rejects(x, () => x.desk.edit("secretary", { ops: [{ op: "set", id: "n1", title: "変" }], summary: "要約", detail: "  " } as any), /詳細/);
+test/desk.test.ts:215:    rejects(x, () => x.desk.edit("secretary", { ops: [], ...WHY } as any), /操作/);
+test/node-notify.test.ts:24:const edit = (...ops: unknown[]) => desk.edit("secretary", { ops: ops as never, ...WHY });
+test/flow-logic.test.ts:37:    ["wait は待ち", [leaf("x", { kind: "wait" })], [], "wait", "wait"],
+test/flow-logic.test.ts:134:    expectOk([leaf("x", { kind: "ai", quote: undefined }), leaf("y", { kind: "wait", quote: undefined })]);
+audit-default-desk.test.ts
+desk-chat.test.ts
+desk-migrate.test.ts
+desk-read-limit.test.ts
+desk-rules.test.ts
+desk-unread.test.ts
+desk.test.ts
+file-view-frame.test.ts
+fileview-unread.test.ts
+fileview.test.ts
+flow-form.test.ts
+flow-logic.test.ts
+flow-sheet.test.ts
+node-answer.test.ts
+node-helpers.ts
+node-migrate.test.ts
+node-notify.test.ts
+node-report.test.ts
+node-tools.test.ts
+node-views.test.ts
+talk-review.test.ts

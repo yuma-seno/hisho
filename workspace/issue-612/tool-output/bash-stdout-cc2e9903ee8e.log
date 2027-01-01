@@ -1,0 +1,370 @@
+tsc
+engine/public:
+apple-touch-icon.png
+boot.js
+icon-192.png
+icon-512.png
+icon-maskable-512.png
+icon-maskable.svg
+icon.svg
+index.html
+js
+manifest.webmanifest
+offline.css
+offline.html
+style.css
+sw.js
+theme-boot.js
+vendor
+
+engine/public/js:
+app.js
+composer.js
+conn.js
+dlg-nav.js
+flow-form.js
+flow-logic.js
+fold.js
+img-zoom-logic.js
+md-copy-logic.js
+md-link-logic.js
+md-mark-logic.js
+md.js
+path.js
+prefs.js
+protocol.js
+push.js
+ref-scan.js
+refs-logic.js
+refs.js
+route.js
+state.js
+usage-runtimes.js
+usage-stack.js
+usage.js
+util.js
+version.js
+views
+// サーバーとのつなぎ（WebSocket）。届いたものは種類（type）ごとに受け手へ配る。切れたら、間を空けてつなぎ直す
+// 画面が裏に回っている間に、つなぎは黙って死ぬことがある（スマホの PWA。切れた知らせ（close）が来ないまま、開いて見えるだけの状態が残る）。
+// 戻ったとき（revive）は、生きているかを確かめ（desk を頼んで、何か返るのを待つ）、返らなければ捨てて、すぐつなぎ直す（待ち時間なし）。つなぎ直せば、各画面の "@open" が取りこぼした分を頼み直す。
+// メッセージの種類と項目は protocol.js の一覧が決める（サーバーも同じものを読む）。一覧にない使い方は、開発者向けに console に出す（動きは止めない）
+import { checkToServer, TO_CLIENT } from "./protocol.js";
+
+const PROBE_MS = 4000; // 戻ったとき、これだけ待っても何も返らないつなぎは、死んでいるとみなす
+const CONNECTING = 0;
+const OPEN = 1;
+
+// open：新しい WebSocket を作る関数。setTimer・clearTimer・warn は試験で差し替える
+export function createConn({ open, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (t) => clearTimeout(t), probeMs = PROBE_MS, warn = (s) => console.warn(s) }) {
+  const handlers = new Map();
+  let ws = null;
+  let up = false; // "@open" を配って、まだ "@close" を配っていない
+  let retry = 0;
+  let retryTimer = null; // 切れたあと、つなぎ直しを待っている
+  let probeTimer = null; // 戻ったあと、生きているかの返事を待っている
+
+  function on(type, fn) {
+    if (!type.startsWith("@") && !TO_CLIENT.includes(type)) warn(`protocol.js の TO_CLIENT にないメッセージを待っている: ${type}`);
+    if (!handlers.has(type)) handlers.set(type, new Set());
+    handlers.get(type).add(fn);
+  }
+  const emit = (type, m) => {
+    for (const fn of handlers.get(type) ?? []) fn(m);
+  };
+  const connected = () => ws?.readyState === OPEN;
+  function send(msg) {
+    if (!checkToServer(msg)) warn(`protocol.js の TO_SERVER と合わないメッセージを送ろうとしている: ${JSON.stringify(msg)?.slice(0, 200)}`);
+    if (!connected()) return false;
+    ws.send(JSON.stringify(msg));
+    return true;
+  }
+  const stopProbe = () => {
+    if (probeTimer !== null) clearTimer(probeTimer);
+    probeTimer = null;
+  };
+  const down = () => {
+    stopProbe();
+    if (up) (up = false), emit("@close");
+  };
+
+  // つながった・切れたは "@open"・"@close" で配る
+  function connect() {
+    if (retryTimer !== null) clearTimer(retryTimer);
+    retryTimer = null;
+    const sock = open();
+    ws = sock;
+    sock.onopen = () => {
+      stopProbe();
+      retry = 0;
+      up = true;
+      emit("@open");
+    };
+    sock.onmessage = (e) => {
+      stopProbe(); // 何か返った：生きている
+      let m;
+      try {
+        m = JSON.parse(e.data);
+      } catch {
+        return;
+      }
+      emit(m.type, m);
+    };
+    sock.onclose = () => {
+      down();
+      retryTimer = setTimer(connect, Math.min(1000 * 2 ** retry++, 15000));
+    };
+  }
+/usr/bin/chromium
+/usr/bin/google-chrome
+/usr/bin/chromium-browser
+diff --git a/engine/lib/core/desk.ts b/engine/lib/core/desk.ts
+index 657d105..34610e9 100644
+--- a/engine/lib/core/desk.ts
++++ b/engine/lib/core/desk.ts
+@@ -12,7 +12,7 @@ import type { ChatLine, DeskStore } from "./ports.ts";
+ import { DESK_VERSION, DIFF_FIELDS, type By, type Diff, type Message, type Ticket } from "./desk-types.ts";
+ import { markOf } from "./desk-types.ts";
+ import { nodesFromOld, readNodes } from "./desk-migrate.ts";
+-import { editNodes, type EditOp, type EditResult } from "./node-edit.ts";
++import { editNodes, singleOps, type EditOp, type EditResult } from "./node-edit.ts";
+ import type { Answer, Node } from "./node-types.ts";
+ import { readAnswer } from "./answer.ts";
+ import { backupSuffix, classify } from "./form.ts";
+@@ -273,7 +273,8 @@ export class Desk {
+     this.writable();
+     filled(a.summary, "理由の要約（summary）");
+     filled(a.detail, "理由の詳細（detail）");
+-    const r = editNodes({ last: this.nodeSeq, nodes: this.nodes, answers: this.answers(), by, at: now(), ops: a.ops, checkQuote: (q, l) => this.checkQuote(q, l) });
++    const ops = singleOps(a.ops);
++    const r = editNodes({ last: this.nodeSeq, nodes: this.nodes, answers: this.answers(), by, at: now(), ops, checkQuote: (q, l) => this.checkQuote(q, l) });
+     this.nodeSeq = r.added.reduce((max, x) => Math.max(max, numOf(x.id, "n")), this.nodeSeq);
+     for (const x of r.touched) {
+       const was = this.get(x.id);
+@@ -283,7 +284,7 @@ export class Desk {
+     }
+     this.saveNodes(r.nodes);
+     this.nodes = r.nodes;
+-    const tagged = this.tagLinked(by, a.ops, r.added);
++    const tagged = this.tagLinked(by, ops, r.added);
+     this.onChange({ todo: true, ...(r.yours.length ? { yours: r.yours.map((id) => this.get(id)!) } : {}) });
+     for (const chat of tagged) this.onChange({ chat }); // 画面へ中身が届くのは chat に渡した 1 通だけなので、付けた分だけ配る
+     return r;
+diff --git a/engine/lib/core/node-edit.ts b/engine/lib/core/node-edit.ts
+index 263e883..7d5c451 100644
+--- a/engine/lib/core/node-edit.ts
++++ b/engine/lib/core/node-edit.ts
+@@ -7,8 +7,10 @@ import type { Answer, Card, Node } from "./node-types.ts";
+ const FIELDS = ["title", "in", "after", "kind", "who", "priority", "weight", "due", "urgent", "note", "memo", "quote", "link", "card"] as const;
+ type Values = { [K in (typeof FIELDS)[number]]?: K extends "kind" | "weight" ? Node[K] | "" : K extends "card" ? Card : Node[K] };
+ export type EditOp = Values & {
+-  op: "add" | "set" | "done" | "drop" | "reopen" | "reask";
++  op: "add" | "set" | "done" | "drop" | "reopen" | "reask" | "move";
+   id?: string;
++  ids?: string[]; // set・done・drop・move：id の代わりに、まとめて指す
++  before?: string; // move：この兄弟の直前に置く（省くと末尾）
+   ref?: string; // add：同じ呼び出しの中で指す仮の名前（@a）
+   reword?: boolean; // set：問いの文の言い直しだけ（版を上げない）
+ };
+@@ -23,6 +25,27 @@ export type EditResult = {
+   warnings: string[];
+ };
+ 
++const MANY: EditOp["op"][] = ["set", "done", "drop", "move"];
++const MOVE_KEYS = ["op", "id", "ids", "in", "before"];
++
++// ids を 1 件ずつの操作に開く。move は渡した順が並びになるので、ids のまま残す
++export function singleOps(ops: EditOp[]): EditOp[] {
++  return ops.flatMap((o) => {
++    if (o.before !== undefined && o.op !== "move") throw new Error(`before を書けるのは move だけ: ${o.op}`);
++    const extra = o.op === "move" ? Object.entries(o).filter(([k, v]) => v !== undefined && !MOVE_KEYS.includes(k)) : [];
++    if (extra.length) throw new Error(`move で変えるのは場所だけ（${extra.map(([k]) => k).join("・")} は set で変える）`);
++    if (o.ids === undefined) return [o];
++    if (!MANY.includes(o.op)) throw new Error(`ids を受けるのは ${MANY.join("・")} だけ: ${o.op}`);
++    if (o.id !== undefined) throw new Error("id と ids は、どちらか一方だけを書く");
++    if (!o.ids.length) throw new Error("ids が空");
++    if (new Set(o.ids).size !== o.ids.length) throw new Error(`ids に同じ ID が重なっている: ${o.ids.join("・")}`);
++    if (o.op === "move") return [o];
++    const { ids, ...rest } = o;
++    return ids.map((id) => ({ ...rest, id }));
++  });
++}
++
++// ops は singleOps を通したもの
+ export function editNodes(a: { last: number; nodes: Node[]; answers: Answer[]; by: By; at: string; ops: EditOp[]; checkQuote: (quote: string, link: string) => void }): EditResult {
+   const { by, at } = a;
+   if (!a.ops.length) throw new Error("操作（ops）が空");
+@@ -74,7 +97,25 @@ export function editNodes(a: { last: number; nodes: Node[]; answers: Answer[]; b
+     x.doneAt = x.updatedAt = at;
+     x.doneBy = by;
+   };
++  // 兄弟の順はノードの配列の順。移すものを抜いて、before の直前（なければ末尾）に差し直す
++  const move = (o: EditOp) => {
++    const moved = (o.ids ?? [o.id]).map(find);
++    if (o.in === undefined && new Set(moved.map((x) => x.in)).size > 1) throw new Error("親の違うノードを一緒に移すときは、in で移す先を指定する");
++    const parent = o.in === undefined ? moved[0]!.in : o.in ? find(o.in).id : undefined;
++    const before = o.before ? find(o.before) : undefined;
++    if (before && (before.in !== parent || moved.includes(before))) throw new Error(`before は、移す先の兄弟（移すもの以外）を指す: ${o.before}`);
++    for (const x of moved) {
++      nodes.splice(nodes.indexOf(x), 1);
++      if (parent) x.in = parent;
++      else delete x.in;
++      x.updatedAt = at;
++      touched.add(x);
++    }
++    nodes.splice(before ? nodes.indexOf(before) : nodes.length, 0, ...moved);
++  };
++
+   a.ops.forEach((o, i) => {
++    if (o.op === "move") return move(o);
+     if (o.op === "add") {
+       const x: Node = { id: newIds[i]!, title: "", after: [], askRev: 1, createdAt: at, updatedAt: at };
+       nodes.push(x);
+diff --git a/engine/public/js/flow-logic.js b/engine/public/js/flow-logic.js
+index 187937a..696f958 100644
+--- a/engine/public/js/flow-logic.js
++++ b/engine/public/js/flow-logic.js
+@@ -228,6 +228,7 @@ export function checkNodes(nodes) {
+     for (const a of x.after)
+       if (a === x.id || above.some((n) => n.id === a) || up(byId.get(a)).includes(x)) bad(`after は、自分・祖先・子孫を指せません（${a}）`);
+     if (inside && x.kind) bad("中にノードがあるので、kind は持てません");
++    if (!inside && x.kind === "wait" && !filled(x.who)) bad("wait には who（相手・担当の名前）が要ります");
+     if (inside > BOX_MAX) warnings.push(`${x.id}：中のノードが ${inside} 個あります（目安は ${BOX_MAX} 個まで）`);
+     const human = !inside && Object.hasOwn(YOU, x.kind);
+     // 中身を移して空になった箱は葉になる。優先度を持たないまま取りやめられるようにする
+diff --git a/engine/public/js/views/flow-words.js b/engine/public/js/views/flow-words.js
+index bf0de5c..d16bd21 100644
+--- a/engine/public/js/views/flow-words.js
++++ b/engine/public/js/views/flow-words.js
+@@ -1,7 +1,7 @@
+ // 「仕事」画面の、ノードの呼び方と小さな部品（HTML の文字列を返すだけで、DOM を持たない）。
+ // M は flow-logic.js の model()
+ import { YOU } from "../flow-logic.js";
+-import { avatar, dayKey, esc, isDue, SECRETARY } from "../util.js";
++import { dayKey, esc, isDue } from "../util.js";
+ 
+ export const isParent = (M, x) => M.kids.get(x.id).length > 0;
+ export const days = (d) => Math.round((Date.parse(d) - Date.parse(dayKey(Date.now()))) / 86400000);
+@@ -53,11 +53,16 @@ export function line(M, x) {
+ export const counts = (n) =>
+   [n.you ? `<b class="c-you">あなた ${n.you}</b>` : "", n.ai ? `<b class="c-ai">AI ${n.ai}</b>` : "", n.wait ? `<b class="c-wait">待ち ${n.wait}</b>` : ""].join("");
+ 
+-export const who = (x) => {
+-  if (!x.who) return "";
+-  if (x.kind === "wait") return `<span class="fl-ext">${esc(x.who)}</span>`;
+-  return `${avatar(x.who === "秘書" ? SECRETARY : x.who, x.who, "xs")}<span>${esc(x.who)}</span>`;
+-};
++// 担当・相手の札。色は、待っている相手と AI を分ける
++const nameTag = (name, kind) => `<span class="fl-tag${kind === "wait" || kind === "ai" ? ` k-${kind}` : ""}">${esc(name)}</span>`;
++export const who = (x) => (x.who ? nameTag(x.who, x.kind) : "");
++// 親の箱の札：済んでいない中の作業の担当を、同じ名前は 1 回ずつ。待っている相手が先
++export function owners(M, x) {
++  const open = M.leavesOf(x).filter((l) => !l.doneAt && l.who);
++  const names = new Map();
++  for (const l of [...open.filter((l) => l.kind === "wait"), ...open.filter((l) => l.kind !== "wait")]) if (!names.has(l.who)) names.set(l.who, l.kind);
++  return [...names].map(([name, kind]) => nameTag(name, kind)).join("");
++}
+ 
+ // ✓（済んだにする）と「戻す」。中にノードがある親には出さない（呼ぶ側が出し分ける）
+ export const checkBtn = (x, readOnly) =>
+diff --git a/engine/public/js/views/flow.js b/engine/public/js/views/flow.js
+index 17356e6..25be833 100644
+--- a/engine/public/js/views/flow.js
++++ b/engine/public/js/views/flow.js
+@@ -10,11 +10,11 @@ import { priorityTag, weightTag } from "./turns.js";
+ import { zoomImage } from "./flow-card.js";
+ import { historyPanel, openChanges, reloadChanges, renderChanges } from "./flow-changes.js";
+ import { firstPick, panelId, shutOnRoute } from "./flow-sheet-logic.js";
++import { edgesOf, graph, H, W } from "./flow-layout.js";
+ import { onAnswer, refetch, renderSide, sendAnswer, setSideTab } from "./flow-side.js";
+-import { checkBtn, counts, days, dueEl, isParent as parentIn, line, stateLabel, who } from "./flow-words.js";
++import { checkBtn, counts, days, dueEl, isParent as parentIn, line, owners, stateLabel, who } from "./flow-words.js";
+ import { watchZoom } from "./flow-zoom.js";
+ 
+-const W = 248, H = 120, HEAD = 62;
+ let M = model([]); // 机が届くたびに作り直す
+ let TOPS = []; // 図に並べる、いちばん上のノード
+ // 開け閉め：いちばん上は開き、ほかは閉じるのが既定。押して既定から変えた親だけを覚える
+@@ -82,7 +82,7 @@ function boxHtml(x, isOpen) {
+   return (
+     `<div class="fl-r1"><span class="fl-kind">${stateLabel(M, x)}</span>${due}</div>` +
+     title +
+-    `<div class="fl-note">${esc(line(M, x))}</div>` +
++    `<div class="fl-note">${parent ? owners(M, x) : ""}${esc(line(M, x))}</div>` +
+     `<div class="fl-r4">` +
+     (parent ? `<span class="fl-counts">${counts(n)}</span><span class="fl-prog">済 ${n.done}/${n.total}</span>` : `<span class="fl-who">${who(x)}</span>`) +
+     (s !== "done" ? (weightTag(x)?.outerHTML ?? "") + (priorityTag(x)?.outerHTML ?? "") : "") +
+@@ -93,38 +93,10 @@ function boxHtml(x, isOpen) {
+ 
+ // ---------------- 配置 ----------------
+ 
+-const toElk = (x) =>
+-  isParent(x) && open.has(x.id)
+-    ? { id: x.id, layoutOptions: { "elk.padding": `[top=${HEAD + 12},left=18,bottom=18,right=18]`, "elk.nodeSize.constraints": "MINIMUM_SIZE", "elk.nodeSize.minimum": `(${W + 60},${HEAD})` }, children: M.kids.get(x.id).filter((k) => !gone.has(k.id)).map(toElk) }
+-    : { id: x.id, width: W, height: H };
+-// 別の木を指す after は線にせず、箱の文で出す（flow-words.js の line）
+-const edgesOf = (top) => M.edges(top, open, gone).filter((e) => M.rootOf(M.byId.get(e.s)).id === top);
+-function graph(top) {
+-  return {
+-    id: `top:${top.id}`,
+-    layoutOptions: {
+-      "elk.algorithm": "layered",
+-      "elk.direction": "RIGHT",
+-      "elk.hierarchyHandling": "INCLUDE_CHILDREN",
+-      "elk.edgeRouting": "ORTHOGONAL",
+-      "elk.json.edgeCoords": "ROOT",
+-      "elk.padding": "[top=0,left=0,bottom=0,right=0]",
+-      "elk.spacing.nodeNode": "18",
+-      "elk.layered.spacing.nodeNodeBetweenLayers": "44",
+-      "elk.spacing.edgeNode": "16",
+-      "elk.layered.spacing.edgeNodeBetweenLayers": "16",
+-      "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
+-      "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
+-    },
+-    children: [toElk(top)],
+-    edges: edgesOf(top.id).map((e) => ({ id: e.id, sources: [e.s], targets: [e.t] })),
+-  };
+-}
+-
+ async function layout() {
+   const api = await loadElk();
+   const tops = visibleTops();
+-  const laid = await Promise.all(tops.map((t) => api.layout(graph(t))));
++  const laid = await Promise.all(tops.map((t) => api.layout(graph(M, t, open, gone))));
+   const next = new Map();
+   const paths = [];
+   let y = 0, width = 0;
+@@ -136,7 +108,7 @@ async function layout() {
+         walk(c.children, ox + c.x, oy + c.y);
+       });
+     walk(g.children, 0, top);
+-    const info = new Map(edgesOf(tops[i].id).map((e) => [e.id, e]));
++    const info = new Map(edgesOf(M, tops[i], open, gone).map((e) => [e.id, e]));
+     for (const e of g.edges ?? []) {
+       const s = e.sections?.[0];
+       if (!s) continue;
+diff --git a/engine/public/style.css b/engine/public/style.css
+index 6ee452b..4ef5b6f 100644
+--- a/engine/public/style.css
++++ b/engine/public/style.css
+@@ -961,6 +961,11 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+ .fl-note { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ .s-done .fl-note, .s-later .fl-note { color: var(--muted); }
+ .fl-who { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
++.fl-tag { display: inline-block; flex: none; max-width: 100%; box-sizing: border-box; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; background: var(--surface); color: var(--text-2); font-size: 11.5px; font-weight: 700; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
++.fl-tag.k-ai { color: var(--fl-ai); }
++.fl-tag.k-wait { color: var(--warn); }
++.s-done .fl-tag { color: var(--muted); }
++.fl-note .fl-tag { max-width: 8em; margin-right: 4px; vertical-align: top; }
+ .fl-head { display: flex; align-items: center; gap: 8px; }
+ .fl-head .fl-title { min-width: 0; }
+ .fl-box.is-open .fl-top { position: relative; flex-wrap: wrap; height: 62px; box-sizing: border-box; padding: 8px 10px 10px; align-content: center; row-gap: 2px; }
+@@ -1080,7 +1085,7 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+ .fl-plan dt { color: var(--muted); }
+ .fl-plan dd { margin: 0; }
+ .fl-shows { display: inline-block; margin-top: 10px; font-size: 10.5px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+-.fl-ext, .fl-html { margin-top: 10px; }
++.fl-html { margin-top: 10px; }
+ .fl-html { overflow-x: auto; }
+ .fl-html img { max-width: 100%; height: auto; }
+ .fl-source { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; padding: 6px 10px; border-left: 3px solid var(--line); color: var(--text-2); text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }

@@ -1,0 +1,256 @@
+// 「仕事」画面を実データにつなぐ（#568）。画面に渡る値（snapshot・変化の一覧）と、画面の操作が秘書に届く文、
+// 行き先の読み替え、判断材料の描画を、呼ぶ側と同じ入口で確かめる
+import "./preload.ts";
+import { appendFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { beforeAll, describe, expect, test } from "bun:test";
+import { desk } from "../lib/app/desk-instance.ts";
+import { ROOT } from "../lib/app/paths.ts";
+import { userActions } from "../lib/app/user-actions.ts";
+import { snapshot } from "../lib/core/desk-view.ts";
+import { deskDirOf } from "../lib/core/desk-place.ts";
+import { onClientMessage } from "../lib/web/ws.ts";
+// @ts-ignore 画面の JS には型がない
+import { model } from "../public/js/flow-logic.js";
+// @ts-ignore
+import { canonical, parse } from "../public/js/route.js";
+// @ts-ignore
+import { materialsHtml, sync } from "../public/js/views/flow-card.js";
+import { AT, CARD, node, QUOTE, setup, WHY } from "./node-helpers.ts";
+
+beforeAll(() => void mkdirSync(deskDirOf(ROOT), { recursive: true }));
+
+// 画面は snapshot の nodes と answers だけから状態を計算する
+const screenStates = (s: any) => {
+  const M = model(s.nodes, s.answers);
+  return (id: string) => M.state(M.byId.get(id));
+};
+
+describe("画面に渡すノードと回答", () => {
+  test("回答した問いは、画面でも「回答済み」になる（あなたの番のままにしない）", () => {
+    const d = setup({ nodes: [node("t1", QUOTE), node("n1", { in: "t1", kind: "decide", card: CARD }), node("n2", { in: "t1", kind: "decide", card: CARD })] });
+    d.desk.chatPost("user", { text: "25日で", answer: { node: "n1", rev: 1, values: { choice: "a" } } });
+    const state = screenStates(snapshot(d.desk));
+    expect(state("n1")).toBe("answered");
+    expect(state("n2")).toBe("you");
+  });
+
+  test("after が、ずっと前に全部済んだ別の木の親を指していても、画面の状態はサーバーと同じ", () => {
+    const old = "2020-01-01T00:00:00.000Z";
+    const d = setup({
+      nodes: [
+        node("t1", QUOTE),
+        node("n1", { in: "t1", kind: "hand", after: ["t2"] }),
+        node("t2", QUOTE),
+        node("n2", { in: "t2", kind: "hand", doneAt: old }),
+      ],
+    });
+    expect(screenStates(snapshot(d.desk))("n1")).toBe("you");
+  });
+});
+
+describe("前の版の番号（oldTodo）", () => {
+  const old = { id: "c1", ts: AT, by: "user", action: "add", todo: "t190", title: "移した作業", summary: "足した", detail: "" };
+  const moved = () => {
+    const d = setup({ nodes: [node("s3", { kind: "ai", oldTodo: "t190" })] });
+    appendFileSync(join(d.dir, "changes.jsonl"), `${JSON.stringify(old)}\n`);
+    d.desk.edit("secretary", { ops: [{ op: "set", id: "s3", priority: 70 }] as never, summary: WHY.summary, detail: WHY.detail });
+    return d.desk;
+  };
+
+  test("古い番号で詳細を取ると、今のノードが返る", () => {
+    const r = moved().todoDetailMsg("t190");
+    expect(r.id).toBe("t190");
+    expect(r.node?.id).toBe("s3");
+  });
+
+  test("ノードで絞った変化に、古い番号の頃の記録が今の番号で入る", () => {
+    const desk = moved();
+    for (const asked of ["s3", "t190"]) expect(desk.changesPage(asked).items.map((c) => [c.todo, c.action])).toEqual([["s3", "update"], ["s3", "add"]]);
+  });
+});
+
+// ---------------- 変化の一覧（タブを開いたときに WS で取る） ----------------
+
+const go = (m: unknown): any[] => {
+  const sent: any[] = [];
+  onClientMessage({ send: (s: string) => void sent.push(JSON.parse(s)) } as any, JSON.stringify(m), (t) => ["true", [t]]);
+  return sent;
+};
+const changes = (o: { node?: string; before?: string } = {}) => go({ type: "changesOpen", ...o })[0];
+const edit = (op: Record<string, unknown>, summary = WHY.summary) => desk.edit("secretary", { ops: [op] as never, summary, detail: WHY.detail });
+const add = (title: string) => edit({ op: "add", title, kind: "hand", priority: 50, ...QUOTE }).added[0]!.id;
+
+describe("変化の一覧（changesOpen）", () => {
+  test("新しい順に、誰が・何を・番号と題名・理由を返す", () => {
+    const id = add("領収書を出す");
+    edit({ op: "set", id, priority: 70 }, "急ぎになった");
+    const r = changes({ node: id });
+    expect(r.type).toBe("changes");
+    expect(r.node).toBe(id);
+// style.css の、詳細がシートになる幅と同じ
+const narrow = () => matchMedia("(max-width: 860px)").matches;
+const side = () => renderSide(dom.side, M, panelId(selected, sheetShut, narrow()), () => draw(), moved);
+// 前の版の番号（t190）で開いた：今の番号のノードに移る
+function moved(from, to) {
+  if (!inHistory() && route.focus === from) return ui.go(canonical({ view: "flow", tab, focus: to }), true);
+  if (tab === "flow") return reveal(to);
+  selected = to;
+  draw();
+}
+
+async function draw(anchor = null) {
+  if (!dom) return;
+  if (!S.desk) return void (dom.tools.textContent = "読み込み中…");
+  const me = ++seq;
+  readDesk();
+  drawHistory();
+  if (focus) {
+    const id = focus;
+    focus = null;
+    if (tab === "flow") return reveal(id);
+    selected = id;
+    listClosed = false;
+  }
+  // 一覧では、何も選んでいなければ先頭を出す。選んだままにして、机が変わっても別のノードに入れ替えない
+  if (tab === "list") selected = firstPick(selected, listClosed, narrow(), queue()[0]?.id ?? null);
+  renderTools();
+  dom.list.hidden = tab !== "list";
+  dom.scroller.hidden = tab !== "flow";
+  side(); // 右の欄の幅を先に決めてから、図を置く
+  dom.grip.hidden = dom.scrim.hidden = dom.side.hidden;
+  if (tab === "list") return renderList();
+  dom.empty.hidden = drawableTops().length > 0;
+  dom.empty.textContent = TOPS.length ? "済んだ流れは隠しています。「済んだ流れを隠す」を外すと出ます。" : "まだ仕事はありません。チャットで秘書に頼むと、ここに並びます。";
+  const old = pos;
+  const l = await layout();
+  if (me !== seq || !dom) return;
+  pos = l.next;
+  const { canvas, svg, scroller } = dom;
+  const rel = related();
+  const inRel = (id) => M.leavesOf(M.byId.get(id)).some((l) => rel.has(l.id));
+
+  for (const [id, el] of boxes) if (!pos.has(id)) (el.remove(), boxes.delete(id));
+  for (const [id, p] of pos) {
+    const x = M.byId.get(id);
+    let el = boxes.get(id);
+    if (!el) {
+      el = h("div", { class: "fl-box", data: { id }, tabindex: "0", role: "button" });
+      // 新しく出る箱は、親のあった所から出る
+      const from = M.ancestors(id).map((a) => old.get(a)).find(Boolean) ?? p;
+      el.style.cssText = `left:${from.x}px;top:${from.y}px;width:${W}px;height:${H}px`;
+      boxes.set(id, el);
+      canvas.append(el);
+      el.offsetWidth; // 始めの位置を確定させてから動かす
+    }
+    const isOpen = isParent(x) && open.has(id);
+    const dim = rel && !inRel(id);
+    el.className = `fl-box s-${M.screen(x)} ${isParent(x) ? "is-group" : "is-leaf"}${isOpen ? " is-open" : ""}${selected === id ? " sel" : ""}${dim ? " dim" : ""}`;
+    el.setAttribute("aria-label", x.title);
+    const html = boxHtml(x, isOpen);
+    if (el._html !== html) el.innerHTML = el._html = html;
+    Object.assign(el.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.w}px`, height: `${p.h}px` });
+  }
+
+  const lit = (e) => rel && e.pairs.some(([a, b]) => inRel(a) && inRel(b));
+  const cls = (e) => (lit(e) ? "lit" : rel ? "dim" : e.pairs.every(([a]) => M.isDone(a)) ? "past" : "");
+  svg.setAttribute("width", l.width + 20);
+  svg.setAttribute("height", l.height);
+  svg.innerHTML =
+    `<defs>${["", "lit", "past", "dim"].map((k) => `<marker id="fl-a${k}" class="${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker>`).join("")}</defs>` +
+    [...l.paths]
+      .sort((a, b) => Number(lit(a)) - Number(lit(b)))
+      .map((e) => `<path class="fl-edge ${cls(e)}" d="${pathD(e.pts)}" marker-end="url(#fl-a${cls(e)})"/>`)
+      .join("") +
+    l.paths
+      .filter((e) => e.pairs.length > 1)
+      .map((e) => {
+        const [a, b] = [e.pts.at(-2), e.pts.at(-1)];
+        const x = Math.max((a.x + b.x) / 2, b.x - 24);
+        return `<g class="fl-count ${cls(e)}"><rect x="${x - 13}" y="${b.y - 9}" width="26" height="18" rx="9"/><text x="${x}" y="${b.y + 4}">${e.pairs.length}本</text></g>`;
+      })
+      .join("");
+
+  canvas.style.width = `${l.width + 20}px`;
+  canvas.style.height = `${l.height}px`;
+  applyZoom();
+  // 開け閉めした箱は、画面の同じ所に残す
+  if (anchor && old.has(anchor) && pos.has(anchor)) {
+    scroller.scrollLeft += (pos.get(anchor).x - old.get(anchor).x) * zoom;
+    scroller.scrollTop += (pos.get(anchor).y - old.get(anchor).y) * zoom;
+  }
+  if (selected !== shown && pos.has((shown = selected))) {
+    const p = pos.get(selected);
+    const into = (at, size, start, view) => Math.min(at * zoom - 12, Math.max(start, (at + size) * zoom - view + 40));
+    scroller.scrollTo({ left: into(p.x, p.w, scroller.scrollLeft, scroller.clientWidth), top: into(p.y, p.h, scroller.scrollTop, scroller.clientHeight) });
+  }
+}
+
+// ---------------- 履歴 ----------------
+
+const inHistory = () => route?.tab === "changes";
+const pickFromHistory = (id) => ui.go(canonical({ view: "flow", tab, focus: id }));
+function drawHistory() {
+  const { el, body } = dom.history;
+  if (!inHistory()) return el.open && el.close();
+  if (!el.open) el.showModal();
+  renderChanges(body, { title: M.byId.get(route.focus)?.title, pick: pickFromHistory, clear: () => ui.go("#/changes", true) });
+}
+// パネルが閉じた。行き先が履歴のままなら（利用者が閉じた）、URL を下の画面に戻す
+function closedHistory() {
+  if (!dom || !inHistory()) return;
+  if (histPushed) history.back();
+  else ui.go(canonical({ view: "flow", tab, focus: null }), true);
+}
+
+// ---------------- 上の帯 ----------------
+
+const inView = (x) => TOPS.includes(M.rootOf(x)) && !hidden.has(M.rootOf(x).id);
+// 図に並べられる、いちばん上のノード。済んだ流れを隠すのは図だけ
+const drawableTops = () => (tab === "flow" ? TOPS.filter((t) => !gone.has(t.id)) : TOPS);
+const visibleTops = () => drawableTops().filter((t) => !hidden.has(t.id));
+const KINDS = {
+  you: ["あなたの番", (x) => M.screen(x) === "you"],
+  ai: ["AI作業中", (x) => M.screen(x) === "ai"],
+  wait: ["待ち", (x) => M.screen(x) === "wait"],
+  soon: ["期限が 3 日以内", (x) => x.due && !M.isDone(x.id) && days(x.due) <= 3],
+};
+.fl-kind { font-size: 11px; font-weight: 700; color: var(--text-2); }
+.s-you .fl-kind, .fl-q .fl-kind { color: var(--accent); }
+.s-ai .fl-kind { color: var(--fl-ai); }
+.s-wait .fl-kind { color: var(--warn); }
+.s-done .fl-kind, .s-later .fl-kind { color: var(--muted); }
+.fl-title { font-size: 13.5px; font-weight: 650; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-note { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-done .fl-note, .s-later .fl-note { color: var(--muted); }
+.fl-who { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fl-head { display: flex; align-items: center; gap: 8px; }
+.fl-head .fl-title { min-width: 0; }
+.fl-box.is-open .fl-top { position: relative; flex-wrap: wrap; height: 62px; box-sizing: border-box; padding: 8px 10px 10px; align-content: center; row-gap: 2px; }
+23:  --warn: #b45309;
+24:  --warn-soft: #fdf3e2;
+81:  --warn: #fbbf24;
+82:  --warn-soft: #2e2512;
+274:  padding: 5px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line));
+275:  background: var(--warn-soft); color: var(--warn);
+290:#offline { flex: none; background: var(--warn-soft); color: var(--warn); font-size: 13px; padding: 6px 20px; }
+327:.due.due-soon { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+357:.ag-state.st-busy { color: var(--warn); }
+407:.tone-warn { color: var(--warn); }
+441:.task-wait { color: var(--warn); }
+443:.banner { flex: none; background: var(--warn-soft); color: var(--warn); font-size: 13px; padding: 8px 20px; }
+760:.tag.w-mid { background: var(--warn-soft); color: var(--warn); }
+764:   --accent（強調）・--warn（注意）・--ok（済み）・--muted（薄字）・--text（本文）・--line（罫線）。
+776:.desc .desc-note { color: var(--warn); }
+782:.desc .desc-tag.desc-note { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
+889:.chat-search mark { background: var(--warn-soft); color: var(--warn); font-weight: 600; border-radius: 3px; padding: 0 1px; }
+943:.fl-box.s-wait.is-leaf { border-color: #e3c28b; background: var(--warn-soft); }
+958:.s-wait .fl-kind { color: var(--warn); }
+963:.fl-who { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+974:.fl-counts .c-wait { background: var(--warn-soft); color: var(--warn); }
+1023:.fl-unknown { margin-top: 10px; border-radius: 10px; padding: 8px 10px; background: var(--warn-soft); }
+1024:.fl-unknown span { font-size: 11px; font-weight: 700; color: var(--warn); }
+1031:.fl-cmp .v-ng i { color: var(--warn); }
+1041:.fl-tl-row u { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--warn); }
+1083:.fl-ext, .fl-html { margin-top: 10px; }
+1110:.hist-act.a-drop { background: var(--warn-soft); color: var(--warn); }

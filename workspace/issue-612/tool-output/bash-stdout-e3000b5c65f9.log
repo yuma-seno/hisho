@@ -1,0 +1,36 @@
+flat {} 
+   loose abcde:abcde  loose edcba:edcba  mix abcd:acd|b  mix dcba:dca|b  two abxy:ab|xy  two yxba:ba|yx  comps abcde:ac|bd|e  comps edcba:ca|db|e  fan sabc:s|abc  fan cbas:s|abc
+nest {} 
+   loose abcde:cabde  loose edcba:cedba  mix abcd:dca|b  mix dcba:cda|b  two abxy:ab|xy  two yxba:ba|yx  comps abcde:ac|bd|e  comps edcba:ac|bd|e  fan sabc:s|cab  fan cbas:s|bca
+flat {"elk.layered.considerModelOrder.components":"MODEL_ORDER"} 
+   loose abcde:abcde  loose edcba:edcba  mix abcd:acd|b  mix dcba:dca|b  two abxy:ab|xy  two yxba:ba|yx  comps abcde:ac|bd|e  comps edcba:ca|db|e  fan sabc:s|abc  fan cbas:s|abc
+nest {"elk.layered.considerModelOrder.components":"MODEL_ORDER"} 
+   loose abcde:cabde  loose edcba:cedba  mix abcd:dca|b  mix dcba:cda|b  two abxy:ab|xy  two yxba:ba|yx  comps abcde:ac|bd|e  comps edcba:ac|bd|e  fan sabc:s|cab  fan cbas:s|bca
+flat {"elk.layered.considerModelOrder.components":"FORCE_MODEL_ORDER"} 
+   loose abcde:abcde  loose edcba:edcba  mix abcd:acd|b  mix dcba:dca|b  two abxy:ab|xy  two yxba:ba|yx  comps abcde:ac|bd|e  comps edcba:ca|db|e  fan sabc:s|abc  fan cbas:s|abc
+nest {"elk.layered.considerModelOrder.components":"FORCE_MODEL_ORDER"} 
+   loose abcde:cabde  loose edcba:cedba  mix abcd:dca|b  mix dcba:cda|b  two abxy:ab|xy  two yxba:ba|yx  comps abcde:ac|bd|e  comps edcba:ac|bd|e  fan sabc:s|cab  fan cbas:s|bca
+flat {"elk.separateConnectedComponents":"false"} 
+   loose abcde:abcde  loose edcba:edcba  mix abcd:acd|b  mix dcba:dca|b  two abxy:ab|xy  two yxba:ba|yx  comps abcde:ac|bd|e  comps edcba:ca|db|e  fan sabc:s|abc  fan cbas:s|abc
+nest {"elk.separateConnectedComponents":"false"} 
+   loose abcde:cabde  loose edcba:cedba  mix abcd:dca|b  mix dcba:cda|b  two abxy:ab|xy  two yxba:ba|yx  comps abcde:ac|bd|e  comps edcba:ac|bd|e  fan sabc:s|cab  fan cbas:s|bca
+flat {"elk.layered.crossingMinimization.strategy":"NONE"} 
+   loose abcde:abcde  loose edcba:edcba  mix abcd:acd|b  mix dcba:dca|b  two abxy:ab|xy  two yxba:ba|yx  comps abcde:ac|bd|e  comps edcba:ca|db|e  fan sabc:s|abc  fan cbas:s|cba
+nest {"elk.layered.crossingMinimization.strategy":"NONE"} 
+   loose ERR org.eclipse.elk.core.UnsupportedGraphException: The hierarchy aware processor LA  loose ERR org.eclipse.elk.core.UnsupportedGraphException: The hierarchy aware processor LA  mix ERR org.eclipse.elk.core.UnsupportedGraphException: The hierarchy aware processor LA  mix ERR org.eclipse.elk.core.UnsupportedGraphException: The hierarchy aware processor LA  two ERR org.eclipse.elk.core.Unsu
+flat {"elk.layered.crossingMinimization.strategy":"NONE","elk.separateConnectedComponents":"false"} 
+   loose abcde:abcde  loose edcba:edcba  mix abcd:acd|b  mix dcba:dca|b  two abxy:ab|xy  two yxba:ba|yx  comps abcde:ac|bd|e  comps edcba:ca|db|e  fan sabc:s|abc  fan cbas:s|cba
+nest {"elk.layered.crossingMinimization.strategy":"NONE","elk.separateConnectedComponents":"false"} 
+   loose ERR org.eclipse.elk.core.UnsupportedGraphException: The hierarchy aware processor LA  loose ERR org.eclipse.elk.core.UnsupportedGraphException: The hierarchy aware processor LA  mix ERR org.eclipse.elk.core.UnsupportedGraphException: The hierarchy aware processor LA  mix ERR org.eclipse.elk.core.UnsupportedGraphException: The hierarchy aware processor LA  two ERR org.eclipse.elk.core.Unsu
+flat {"elk.layered.cycleBreaking.strategy":"MODEL_ORDER","elk.layered.crossingMinimization.forceNodeModelOrder":"true"} 
+   loose abcde:abcde  loose edcba:edcba  mix abcd:acd|b  mix dcba:dcb|a  two abxy:ab|xy  two yxba:yx|ba  comps abcde:ac|bd|e  comps edcba:eb|da|c  fan sabc:s|abc  fan cbas:cba|s
+nest {"elk.layered.cycleBreaking.strategy":"MODEL_ORDER","elk.layered.crossingMinimization.forceNodeModelOrder":"true"} 
+   loose abcde:cabde  loose edcba:cedba  mix abcd:dca|b  mix dcba:cda|b  two abxy:ab|xy  two yxba:ba|yx  comps abcde:ac|bd|e  comps edcba:ac|bd|e  fan sabc:s|cab  fan cbas:s|bca
+flat {"elk.layered.considerModelOrder.strategy":"NONE"} 
+   loose abcde:cdeab  loose edcba:cbaed  mix abcd:dca|b  mix dcba:cda|b  two abxy:ab|xy  two yxba:ba|yx  comps abcde:ac|bd|e  comps edcba:ac|bd|e  fan sabc:s|cab  fan cbas:s|bca
+nest {"elk.layered.considerModelOrder.strategy":"NONE"} 
+   loose abcde:cabde  loose edcba:cedba  mix abcd:dca|b  mix dcba:cda|b  two abxy:ab|xy  two yxba:ba|yx  comps abcde:ac|bd|e  comps edcba:ac|bd|e  fan sabc:s|cab  fan cbas:s|bca
+flat {"elk.hierarchyHandling":"SEPARATE_CHILDREN"} 
+   loose abcde:ace|bd  loose edcba:eca|db  mix abcd:ca|db  mix dcba:da|cb  two abxy:ab|xy  two yxba:ba|yx  comps abcde:ac|bd|e  comps edcba:ac|bd|e  fan sabc:s|abc  fan cbas:s|abc
+nest {"elk.hierarchyHandling":"SEPARATE_CHILDREN"} 
+   loose abcde:ace|bd  loose edcba:eca|db  mix abcd:ca|db  mix dcba:da|cb  two abxy:ab|xy  two yxba:ba|yx  comps abcde:ac|bd|e  comps edcba:ac|bd|e  fan sabc:s|cab  fan cbas:s|bca

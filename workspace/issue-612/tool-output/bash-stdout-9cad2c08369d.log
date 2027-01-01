@@ -1,0 +1,144 @@
+// サーバーとのつなぎ（WebSocket）。届いたものは種類（type）ごとに受け手へ配る。切れたら、間を空けてつなぎ直す
+// 画面が裏に回っている間に、つなぎは黙って死ぬことがある（スマホの PWA。切れた知らせ（close）が来ないまま、開いて見えるだけの状態が残る）。
+// 戻ったとき（revive）は、生きているかを確かめ（desk を頼んで、何か返るのを待つ）、返らなければ捨てて、すぐつなぎ直す（待ち時間なし）。つなぎ直せば、各画面の "@open" が取りこぼした分を頼み直す。
+// メッセージの種類と項目は protocol.js の一覧が決める（サーバーも同じものを読む）。一覧にない使い方は、開発者向けに console に出す（動きは止めない）
+import { checkToServer, TO_CLIENT } from "./protocol.js";
+
+const PROBE_MS = 4000; // 戻ったとき、これだけ待っても何も返らないつなぎは、死んでいるとみなす
+const CONNECTING = 0;
+const OPEN = 1;
+
+// open：新しい WebSocket を作る関数。setTimer・clearTimer・warn は試験で差し替える
+export function createConn({ open, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (t) => clearTimeout(t), probeMs = PROBE_MS, warn = (s) => console.warn(s) }) {
+  const handlers = new Map();
+  let ws = null;
+  let up = false; // "@open" を配って、まだ "@close" を配っていない
+  let retry = 0;
+  let retryTimer = null; // 切れたあと、つなぎ直しを待っている
+  let probeTimer = null; // 戻ったあと、生きているかの返事を待っている
+
+  function on(type, fn) {
+    if (!type.startsWith("@") && !TO_CLIENT.includes(type)) warn(`protocol.js の TO_CLIENT にないメッセージを待っている: ${type}`);
+    if (!handlers.has(type)) handlers.set(type, new Set());
+    handlers.get(type).add(fn);
+  }
+  const emit = (type, m) => {
+    for (const fn of handlers.get(type) ?? []) fn(m);
+  };
+  const connected = () => ws?.readyState === OPEN;
+  function send(msg) {
+    if (!checkToServer(msg)) warn(`protocol.js の TO_SERVER と合わないメッセージを送ろうとしている: ${JSON.stringify(msg)?.slice(0, 200)}`);
+    if (!connected()) return false;
+    ws.send(JSON.stringify(msg));
+    return true;
+  }
+  const stopProbe = () => {
+    if (probeTimer !== null) clearTimer(probeTimer);
+    probeTimer = null;
+  };
+  const down = () => {
+    stopProbe();
+    if (up) (up = false), emit("@close");
+  };
+
+  // つながった・切れたは "@open"・"@close" で配る
+  function connect() {
+    if (retryTimer !== null) clearTimer(retryTimer);
+    retryTimer = null;
+    const sock = open();
+    ws = sock;
+    sock.onopen = () => {
+      stopProbe();
+      retry = 0;
+      up = true;
+      emit("@open");
+    };
+    sock.onmessage = (e) => {
+      stopProbe(); // 何か返った：生きている
+      let m;
+      try {
+        m = JSON.parse(e.data);
+      } catch {
+        return;
+      }
+      emit(m.type, m);
+    };
+    sock.onclose = () => {
+      down();
+      retryTimer = setTimer(connect, Math.min(1000 * 2 ** retry++, 15000));
+    };
+  }
+
+  // いまのつなぎを捨てて、待たずにつなぎ直す
+  function drop() {
+    const old = ws;
+    if (old) {
+lib/web/ws.ts:113:    case "desk":
+lib/web/ws.ts:114:      reply({ type: "desk", ...desk.snapshot() });
+lib/app/desk-instance.ts:13:    broadcast({ type: "desk", ...desk.snapshot() });
+lib/app/patrol.ts:25:  const stops: (() => void)[] = [];
+lib/app/patrol.ts:34:      stops.push(d.every(d.receiverMs ?? 60_000, recv), d.every(d.inboxMs ?? 5_000, () => (inb(), wr())));
+lib/app/patrol.ts:37:      for (const s of stops.splice(0)) s();
+lib/core/desk-migrate.ts:183:  const tops = new Map<string, Node>();
+lib/core/desk-migrate.ts:186:    if (!tops.has(title)) tops.set(title, { id: `n${tops.size + 1}`, title, after: [], askRev: 1, createdAt: now, updatedAt: now });
+lib/core/desk-migrate.ts:187:    return tops.get(title)!.id;
+lib/core/desk-migrate.ts:219:    nodes: [...tops.values(), ...leaves],
+on("desk", (m) => {
+  S.desk = m;
+  setBadDue(m.badDue);
+  changed("desk");
+});
+on("card", (m) => {
+  S.cards.set(m.id, m);
+  changed("cards");
+});
+// version 4（ノード）の試験の道具立て。机は一時フォルダ、送信は偽物
+import "./preload.ts";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileDeskStore } from "../lib/adapters/files/desk-store.ts";
+import { Desk } from "../lib/core/desk.ts";
+import type { ToolContext } from "../lib/core/ports.ts";
+import { toolsFor } from "../lib/core/tools.ts";
+
+export const AT = "2026-11-01T00:00:00.000Z";
+export const WHY = { summary: "要約", detail: "詳細" };
+export const QUOTE = { quote: "経費の件を進めて", link: "https://example.com/mail/1" };
+export const CARD = {
+  background: "先週から申請が止まっている",
+  problem: "締め日を決めないと通知が出せない",
+  ask: "締め日を何日にするか",
+  options: [
+    { value: "a", label: "25日", outcome: "今月から適用", good: "早い", risk: "周知が短い" },
+    { value: "b", label: "末日", outcome: "来月から適用", good: "周知できる", risk: "遅い" },
+  ],
+  recommend: { value: "a", why: "今月に間に合う" },
+  meanwhile: "通知文の下書きを作る",
+  unknown: [],
+};
+
+// ノード 1 件（保存の形）
+export const node = (id: string, o: Record<string, unknown> = {}) => ({ id, title: `題${id}`, after: [] as string[], priority: 50, askRev: 1, createdAt: AT, updatedAt: AT, ...o });
+
+export const newDir = () => mkdtempSync(join(tmpdir(), "node-test-"));
+export const readJson = (path: string): any => JSON.parse(readFileSync(path, "utf8"));
+
+export function put(path: string, data: unknown) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, typeof data === "string" ? data : JSON.stringify(data));
+}
+
+export const openDesk = (dir: string) => new Desk(fileDeskStore(dir), () => {});
+
+// 机のフォルダ（todo.json・chat.jsonl を置いてから開く）と、その道具
+export function setup(o: { agent?: string; nodes?: unknown[]; todo?: unknown; chat?: unknown[]; unseen?: () => { m: string; text: string }[]; workspace?: string } = {}) {
+  const root = newDir();
+  const dir = join(root, "desk");
+  const workspace = o.workspace ?? join(root, "ws");
+  mkdirSync(workspace, { recursive: true });
+  mkdirSync(dir, { recursive: true });
+  if (o.nodes) put(join(dir, "todo.json"), { version: 4, seq: 100, workSeq: 100, nodes: o.nodes });
+  if (o.todo) put(join(dir, "todo.json"), o.todo);
+  if (o.chat) put(join(dir, "chat.jsonl"), o.chat.map((c) => JSON.stringify(c) + "\n").join(""));
+  const desk = openDesk(dir);
