@@ -1,8 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T20:43:20.183Z",
+  "generatedAt": "2027-01-01T20:43:31.256Z",
   "fullReadAt": "2027-01-01T20:05:15.858Z",
+  "runNumber": "1360",
   "truncated": [],
   "issues": [
     {
@@ -29,6 +30,60 @@
       },
       "updatedAt": "2027-01-01T20:41:33Z",
       "prs": []
+    },
+    {
+      "number": 622,
+      "title": "秘書のプロンプト：外へ送るものは、ユーザーが承認したら秘書が送る（道具も秘書が用意し、人には認証だけ頼む）",
+      "url": "https://github.com/yuma-seno/hisho/issues/622",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T20:43:28Z",
+      "prs": [
+        {
+          "number": 624,
+          "title": "秘書：外へ送るものは、ユーザーが承認したら秘書の側が送る（#622）",
+          "url": "https://github.com/yuma-seno/hisho/pull/624",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-01T20:43:22Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            622
+          ]
+        }
+      ]
     },
     {
       "number": 608,
@@ -82,60 +137,6 @@
           "lastHumanComment": null,
           "issues": [
             608
-          ]
-        }
-      ]
-    },
-    {
-      "number": 622,
-      "title": "秘書のプロンプト：外へ送るものは、ユーザーが承認したら秘書が送る（道具も秘書が用意し、人には認証だけ頼む）",
-      "url": "https://github.com/yuma-seno/hisho/issues/622",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T20:07:36Z",
-      "prs": [
-        {
-          "number": 624,
-          "title": "秘書：外へ送るものは、ユーザーが承認したら秘書の側が送る（#622）",
-          "url": "https://github.com/yuma-seno/hisho/pull/624",
-          "state": "OPEN",
-          "turnState": "running",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-01T20:36:46Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            622
           ]
         }
       ]
@@ -282,14 +283,13 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-01T20:36:24Z",
+          "updatedAt": "2027-01-01T20:43:28Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
-          "agent": "reviewer",
           "issues": [
             612
           ]
