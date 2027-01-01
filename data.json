@@ -1,11 +1,35 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T13:46:13.706Z",
+  "generatedAt": "2027-01-01T13:46:33.791Z",
   "fullReadAt": "2027-01-01T13:04:17.368Z",
-  "runNumber": "1299",
+  "runNumber": "1300",
   "truncated": [],
   "issues": [
+    {
+      "number": 599,
+      "title": "実行環境に ffmpeg が無く、動画の書き出し（video make）を CI と agent の実行で確かめられない",
+      "url": "https://github.com/yuma-seno/hisho/issues/599",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T13:46:31Z",
+      "prs": []
+    },
     {
       "number": 595,
       "title": "hisho に図解・説明動画のスキルと道具（atomaton の explainer-video・diagram・visual-design 相当）を内蔵する",
@@ -134,28 +158,6 @@
         "total": 2
       },
       "updatedAt": "2027-01-01T13:39:38Z",
-      "prs": []
-    },
-    {
-      "number": 599,
-      "title": "実行環境に ffmpeg が無く、動画の書き出し（video make）を CI と agent の実行で確かめられない",
-      "url": "https://github.com/yuma-seno/hisho/issues/599",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "github-actions",
-        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T13:44:30Z",
       "prs": []
     },
     {
