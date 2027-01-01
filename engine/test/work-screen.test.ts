@@ -191,7 +191,7 @@ describe("行き先（route.js）", () => {
     expect(parse("#/tasks/s03")).toEqual(flow("flow", "s3"));
     expect(canonical(parse("#/todo/t7"))).toBe("#/flow/t7");
   });
-  test("#/changes は「変化」タブ、#/changes/<ID> はそのノードで絞った一覧", () => {
+  test("#/changes は履歴のパネル、#/changes/<ID> はそのノードで絞った一覧", () => {
     expect(parse("#/changes")).toEqual(flow("changes"));
     expect(parse("#/changes/t3")).toEqual(flow("changes", "t3"));
   });

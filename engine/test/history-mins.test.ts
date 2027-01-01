@@ -86,12 +86,12 @@ describe("履歴の行に出す言葉", () => {
 });
 
 describe("ノードは、かかる時間（mins）を持たない", () => {
-  test("node_edit に mins を渡しても、残らない", async () => {
+  test("node_edit は mins を受け付けない（知らない欄として断り、何も保存しない）", async () => {
     const d = desk();
-    await d.call("node_edit", { ops: [{ op: "set", id: "n1", mins: 30, note: "一言" }, { op: "add", title: "新しい仕事", kind: "hand", priority: 50, mins: 15, ...QUOTE }], ...WHY });
-    expect(d.savedNode("n1").note).toBe("一言");
+    const r = await d.call("node_edit", { ops: [{ op: "set", id: "n1", mins: 30, note: "一言" }], ...WHY });
+    expect(r).toMatchObject({ isError: true, text: expect.stringContaining("mins") });
     expect(d.savedNode("n1")).not.toHaveProperty("mins");
-    expect(d.byTitle("新しい仕事")).not.toHaveProperty("mins");
+    expect(d.savedNode("n1")).not.toHaveProperty("note");
   });
 
   test("mins が残ったデータも読み込めて、編集すると消える", async () => {

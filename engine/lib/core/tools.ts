@@ -400,7 +400,6 @@ function deskTools(ctx: ToolContext): ToolDef[] {
             who: z.string().optional().describe("担当の記録"),
             priority: z.number().int().min(0).max(100).optional().describe("大きいほど先。葉には必須"),
             weight: z.enum([...WEIGHTS, ""]).optional(),
-            mins: z.number().int().min(0).optional().describe("かかる分の目安"),
             due: z.string().optional().describe("YYYY-MM-DD"),
             urgent: z.boolean().optional(),
             note: z.string().optional().describe("箱に出す 1 行。done では閉じたわけ"),

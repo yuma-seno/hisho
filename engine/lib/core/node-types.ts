@@ -12,7 +12,6 @@ export type Node = {
   who?: string; // 担当の記録
   priority?: number;
   weight?: Weight;
-  mins?: number;
   due?: string;
   urgent?: boolean;
   note?: string; // 箱に出す 1 行

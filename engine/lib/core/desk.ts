@@ -9,7 +9,7 @@
  */
 import { randomBytes } from "node:crypto";
 import type { ChatLine, DeskStore } from "./ports.ts";
-import { DESK_VERSION, type By, type Message, type Ticket } from "./desk-types.ts";
+import { DESK_VERSION, DIFF_FIELDS, type By, type Diff, type Message, type Ticket } from "./desk-types.ts";
 import { markOf } from "./desk-types.ts";
 import { nodesFromOld, readNodes } from "./desk-migrate.ts";
 import { editNodes, type EditOp, type EditResult } from "./node-edit.ts";
@@ -44,6 +44,11 @@ const MIN_QUOTE = 4; // 書き込みと照らす言葉の最小の長さ（空�
 
 const NONCE_KEEP = 500; // 送信の重複よけに手元へ戻す nonce の数（新しいメッセージから）
 const now = () => new Date().toISOString();
+const diffOf = (was: Node, x: Node): Diff[] =>
+  DIFF_FIELDS.flatMap((field) => {
+    const [before, after] = [was[field], x[field]].map((v) => (v === undefined || v === null ? undefined : String(v)));
+    return before === after ? [] : [{ field, ...(before !== undefined && { before }), ...(after !== undefined && { after }) }];
+  });
 const rid = (p: string) => `${p}${Date.now().toString(36)}${randomBytes(2).toString("hex")}`;
 // 番号の ID（m12 → 12）
 const numOf = (id: unknown, p = "t") => {
@@ -273,7 +278,8 @@ export class Desk {
     for (const x of r.touched) {
       const was = this.get(x.id);
       const action = !was ? "add" : x.doneAt && !was.doneAt ? (x.dropped ? "drop" : "done") : !x.doneAt && was.doneAt ? "reopen" : "update";
-      this.store.appendChange({ id: rid("c"), ts: now(), by, action, todo: x.id, title: x.title, summary: a.summary, detail: a.detail });
+      const diff = was ? diffOf(was, x) : [];
+      this.store.appendChange({ id: rid("c"), ts: now(), by, action, todo: x.id, title: x.title, summary: a.summary, detail: a.detail, ...(diff.length && { diff }) });
     }
     this.saveNodes(r.nodes);
     this.nodes = r.nodes;

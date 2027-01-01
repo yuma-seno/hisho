@@ -139,7 +139,7 @@ function afterAnswer(v) {
     (x.doneAt ? sec(x.dropped ? "取りやめ" : "済んだ", `<p>${esc(x.doneNote ?? "")} <small class="fl-q-sub">${esc(when(x.doneAt))}・${x.doneBy === "user" ? "あなた" : "秘書"}</small></p>`) : "") +
     `<div class="fl-memo"></div>` +
     sourceHtml(x) +
-    `<p><a href="#/changes/${encodeURIComponent(x.id)}">このノードの変化</a></p>`
+    `<p><a href="#/changes/${encodeURIComponent(x.id)}">このノードの履歴</a></p>`
   );
 }
 
