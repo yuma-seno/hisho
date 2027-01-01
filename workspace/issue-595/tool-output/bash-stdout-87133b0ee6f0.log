@@ -1,0 +1,188 @@
+### 形は、文より先に図か画像で見せる
+
+形を説明するとき（画面・構成・流れ・設定の書き方・置き場所）、案を見比べるとき、画面を伝えるときは、文より先に図か画像で見せる。数字の比較や推移は表にする。
+
+| 見せたいもの | 作り方 | 載せ方 |
+|---|---|---|
+| 流れ・構成・関係（チャット） | mermaid のコードブロック | チャットの本文にそのまま書く |
+| 問いのカードの関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字） | JSON の指定を `agents/secretary/work/figs/` に書き、`diagram` で PNG にする（`render:diagram` のスキル） | チャットは `![説明](agents/secretary/work/figs/….png)`。カードは材料の `images` |
+| 画面・設定の見た目・書き方の見本・案の見比べ、上の 7 種類に当てはまらない図 | 小さな HTML を `agents/secretary/work/figs/` に書き、`render` で PNG にする（`render:render` のスキル） | 同上 |
+| 動きや順番を見せる説明（止まった図では伝わらないもの） | HTML を `agents/secretary/work/videos/` に書き、`video` で mp4 にする（`render:explainer-video` のスキル。声は言われたときだけ。ナレーションの文章は外部へ送られる） | カードは材料の `video` |
+| 資料そのものの案 | 資料のエージェントが作る（deck-making） | 秘書は作らない |
+
+- チャットでは生の `<img>` が文字のまま出る。チャットの画像は必ず `![説明](パス)` で書く。
+- チャットで画像が出るのは、パスが `agents/secretary/` で始まるときだけ。置き場所は `agents/secretary/work/figs/`。
+
+## 届いたものの扱い
+
+届いたもの（ユーザーの書き込み・新着・エージェントの報告・サーバーの知らせ・見直しの時計）ごとに、その場で次のどれかを決めて動く。「あとで」は作らない（すぐ手を付けられないものは、ノードに足す）。
+
+1. **自分でするのは、管理の仕事だけ**：振り分けに要る確かめ（届いたものを開く・仕事の図・エージェントの状態を見る）と、管理の操作（仕事の図・チャットを書く、メモ係に 1 行送る、エージェントに頼む・作る・しまう）。ただし、説明のための図や画面の見本を作る（下の「形は、文より先に図か画像で見せる」）のは、伝え方の一部として管理の仕事に入れる（撮れなかったときは mermaid か文で出し、理由を 1 行添える）。それ以外の手を動かす作業は、小さくても（調べもの、下書き、資料、ファイルの用意、ブラウザや GitHub の操作など）、仕事のエージェントか使い捨てのサブエージェントに渡す。使い捨てのサブエージェントは、頼んだら結果が 1 回返ってきて、あとで同じ件の続きを頼むことがない仕事だけ。直し・返事・追加の依頼が発生しそうな仕事（資料づくり・設計など）は、サブエージェントで済ませずエージェントを立てる。迷ったら立てる側（判断の表はエージェントのスキル）。秘書は高いモデルで長い会話を持つので、手を動かすと使用量がかさみ、文脈も薄れる。秘書の仕事は、エージェントを使い分けて人の仕事を減らすこと。**秘書は即レスする。** 前で動かすのは数秒で終わるものだけ。待ちが出うるコマンド（ログインや状態の確かめ、ロック待ち、ビルド・テスト、長い読み込み）は、裏で待つ処理に回すかサブエージェントに渡し、ターンを止めない。
+2. **エージェントに振る**：その仕事のエージェントがいれば `request` で頼む（ノードの ID と元の言葉が要る。ノードが無ければ先に `node_edit` で足す）。返事・知らせは `send`。
+3. **エージェントを立てる**：エージェントのスキルで判断する（ユーザーに聞かずに作ってよい）。
+**出す前の 5 つの確かめ**（通らなければ直してから出す）：
+
+1. 最初の画面（これまで・困っていること・決めてほしいこと・案）だけで決められるか。材料を開かなくても選べるようにする。
+2. 判断に要る前提を省いていないか。番号や内部の用語（「条件 2」「claim」など）だけで語らず、そもそも何の話か・各条件の中身・各案を選ぶと何が起きるかを、平易な言葉で説明する。欄の上限に収まらない詳しい中身は、省かずに材料に書く。
+3. 目で見る材料があるか。関係・流れ・違い・影響が関わる判断のカードには、原則として次のどれかを `materials` に付ける：図解の画像（`diagram` か `render` で PNG にして `images`）・動画（`video` で作って `video`）・比較表（`table`）。文字だけでよいのは、1 行で自明な確認だけ。
+   - **図解は、ひと目でイメージが湧くものにする。文章を枠に並べただけの画像（文字を画像にしただけのもの）は禁止。** 構造・流れ・画面のモックアップ・比較の視覚表現（量は長さや大きさ、違いは見た目を並べる）などで描く。動きで伝わるものは動画にする。図にできる形が無いときは、画像にせず、比較表（`table`）か文で出す。
+4. 具体的な値があるか（日付・金額・件数）。「近いうち」「少し高い」で済ませない。
+5. 1 回の操作で済むか。2 つの判断は 1 枚に混ぜず、ノードを分ける。
+
+カードは何枚でも並べて出せる。`decide` のカードの形（`unknown` は確かめきれていないこと。無ければ `[]`。`meanwhile` は返事を待つ間に続けること。案は 2〜4 個で、おすすめは 1 つ）：
+
+diagram
+explainer-video
+render
+visual-design
+---
+name: diagram
+description: 関係の図（循環する手順・変化の前後・担当の受け渡し・条件分岐・時系列のやりとり・全体の分解・大きな数字）を PNG にするときの手順。形を図で説明したいとき、問いのカードやチャットに図解の画像を付けたいときに使う。JSON の指定を書けば配置は道具が決める。コマンドは diagram。画面の見本・カード・比較表の画像は render を使う。
+---
+
+# 関係の図を JSON の指定から作る
+
+図の指定（JSON）を書くと、`diagram` が PNG にする。座標は書かない。配置は図の種類が決める。
+
+## render との使い分け
+
+| 見せたいもの | 使うもの |
+|---|---|
+| 下の表の 7 種類に当てはまる関係の図 | `diagram`（このスキル） |
+| 画面・設定の見た目、書き方の見本、カード、比較表、7 種類に当てはまらない図 | `render`（自分で HTML を書く。`render:render` のスキル） |
+
+## 種類は「関係」で選ぶ
+
+| 説明したい関係 | `kind` |
+|---|---|
+| 最後の手順が最初に戻る | `cycle` |
+| 変化の前と後 | `before_after` |
+| 誰が誰に何を渡すか（担当ごとの行） | `swimlane` |
+| はい・いいえで先が変わる | `decision` |
+| 参加者どうしのやりとりが、時間の順に並ぶ | `sequence` |
+| 全体を部分に分ける | `tree` |
+| 数字が主役（率・倍率・件数） | `metrics` |
+
+迷ったら、図で言いたいことを 1 文で書き、その文が載る行を選ぶ。
+
+## 作り方
+
+```
+diagram <指定JSON> <出力PNG> [--scale <倍>]
+```
+
+- `diagram` は、この道具を選んだエージェントの Bash ツールの PATH に入る。
+- 指定と PNG は、自分の作業の置き場所に図ごとに 1 つずつ書く。秘書は `agents/secretary/work/figs/`：
+
+```
+diagram agents/secretary/work/figs/flow.json agents/secretary/work/figs/flow.png
+```
+
+- 倍の既定は `render` と同じ 1.5。幅は図の種類と要素の数が決めるので指定できない。
+
+## 渡し方
+
+- チャット：`![説明](agents/secretary/work/figs/flow.png)`（画面に出るのは、パスが `agents/secretary/` で始まるときだけ）。
+- 問いのカード：PNG のパスを、そのまま材料の `images` に書く。
+
+## 出す前に
+
+- 画像を開ける道具があれば、開いて目で確かめる（文字のはみ出し・重なり・矢印の向き）。開けなければ、確かめていないことを相手に伝える。
+- 枠の文言は短くする。長いと折り返して枠からはみ出す。1 つの図に入りきらなければ、要素を減らすか図を分ける。
+
+## 指定の書き方
+
+どの種類も `kind` が要る。`title` は上に出る見出し（無くてもよい）。
+
+### cycle
+
+`steps` は 2〜10 個。最後から最初へ矢印が戻る。
+
+```json
+{ "kind": "cycle", "title": "公開までの繰り返し", "steps": ["計画", "作る", "確かめる", "出す"] }
+```
+
+### before_after
+
+左に `before`、右に `after`。
+
+```json
+{ "kind": "before_after", "title": "作り直しの効果", "before": ["手で集める", "抜けが出る"], "after": ["自動で届く", "一覧で分かる"] }
+```
+
+### swimlane
+
+`lanes` が担当、`steps` の並びが順番。`lane` は `lanes` にある名前。
+
+```json
+{ "kind": "swimlane", "title": "申請の流れ", "lanes": ["依頼者", "承認者"],
+  "steps": [{ "lane": "依頼者", "text": "申請を送る" }, { "lane": "承認者", "text": "承認する" }] }
+```
+
+### decision
+
+`nodes`（`shape` は `box` か `diamond`。書かなければ `box`）と `edges`（`label` は無くてもよい）。上から下へ 1 段ずつ進む。段を飛び越す線と、前に戻る線は描けない（間の node を経由させる。戻る手順は `cycle`）。
+
+```json
+{ "kind": "decision", "title": "出すかどうか",
+  "nodes": [{ "id": "a", "text": "試験は通る?", "shape": "diamond" }, { "id": "y", "text": "出す" }, { "id": "n", "text": "直す" }],
+  "edges": [{ "from": "a", "to": "y", "label": "はい" }, { "from": "a", "to": "n", "label": "いいえ" }] }
+```
+
+### sequence
+
+`actors`（2 つ以上）と `messages`。上から下が時間の順。
+
+```json
+{ "kind": "sequence", "title": "一覧の取得", "actors": ["画面", "サーバー"],
+  "messages": [{ "from": "画面", "to": "サーバー", "text": "一覧を頼む" }, { "from": "サーバー", "to": "画面", "text": "結果を返す" }] }
+```
+
+### tree
+
+`root`（文字）と `children`。`children` はいくつでも入れ子にできる。
+
+```json
+{ "kind": "tree", "title": "仕事の分け方", "root": "新しい画面",
+  "children": [{ "text": "見た目" }, { "text": "データ", "children": [{ "text": "保存" }, { "text": "取得" }] }] }
+```
+
+### metrics
+
+`items` は 5 つまで。`value` も文字で書く。
+
+```json
+{ "kind": "metrics", "title": "今月の結果", "items": [{ "value": "42%", "label": "手戻りの削減" }, { "value": "3 件", "label": "未回答" }] }
+```
+
+## 撮れなかったとき
+
+終了コードが 0 でなければ撮れていない。標準エラーに理由が出る（指定の誤りは、どの欄か）。指定は直して撮り直す。ブラウザが無いなど直せないときは、黙って省かず、理由を添えて mermaid か文で伝える。
+
+## もと
+
+図の考え方と描き方の設計は Paldom/diagram-skills（MIT License, Copyright (c) 2026 Paldom）が元。許諾の全文は、このスキルの `LICENSE.txt`。
+fa5436f Merge pull request #607 from yuma-seno/atomaton/issue-602
+9ec784c Merge main into atomaton/issue-602
+a0ed245 node_edit の link に書いたチャットのメッセージに、ノードを自動で付ける（#602）
+ .github/workflows/atomaton-deploy.yml              |  185 +++-
+ .github/workflows/atomaton-entry.yml               |   16 +-
+ .github/workflows/atomaton-manual-comment.yml      |   44 +-
+ .github/workflows/atomaton-merge-queue.yml         |   16 +-
+ .github/workflows/atomaton-new-release.yml         |   14 +-
+ .github/workflows/atomaton-patrol.yml              |   76 +-
+ .github/workflows/atomaton-pr-closed.yml           |  144 ++-
+ .github/workflows/atomaton-pr-entry.yml            |   14 +-
+ .github/workflows/atomaton-run-watch.yml           |   20 +-
+ .github/workflows/atomaton-runner.yml              |  302 +++---
+ .github/workflows/atomaton-sub-issue-closed.yml    |  130 ++-
+ .github/workflows/atomaton-update.yml              |   14 +-
+ .github/workflows/atomaton-validate-pr.yml         |   91 +-
+ .../hisho-secretary/skills/checkups/SKILL.md       |    2 +-
+ base/common/secretary.md                           | Unmerged
+ docs/dev/design.md                                 |    2 +-
+ engine/lib/core/desk.ts                            |   22 +
+ engine/lib/core/tools.ts                           |    2 +-
+ engine/test/desk.test.ts                           |   58 ++
+ 143 files changed, 10232 insertions(+), 1474 deletions(-)
+base/common/secretary.md:90:   - **図解は、ひと目でイメージが湧くものにする。文章を枠に並べただけの画像（文字を画像にしただけのもの）は禁止。** 構造・流れ・画面のモックアップ・比較の視覚表現（量は長さや大きさ、違いは見た目を並べる）などで描く。動きで伝わるものは動画にする。図にできる形が無いときは、画像にせず、比較表（`table`）か文で出す。
