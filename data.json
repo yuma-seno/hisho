@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T19:22:49.551Z",
+  "generatedAt": "2027-01-01T19:26:02.676Z",
   "fullReadAt": "2027-01-01T19:03:29.057Z",
-  "runNumber": "117",
+  "runNumber": "118",
   "truncated": [],
   "issues": [
     {
@@ -37,6 +37,35 @@
         "total": 0
       },
       "updatedAt": "2027-01-01T19:09:22Z",
+      "prs": []
+    },
+    {
+      "number": 619,
+      "title": "メッセージごとに末尾に付く決まり文句を削って、コンテキストの消費を減らす",
+      "url": "https://github.com/yuma-seno/hisho/issues/619",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T19:25:59Z",
       "prs": []
     },
     {
