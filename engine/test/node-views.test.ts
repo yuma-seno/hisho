@@ -64,7 +64,8 @@ describe("hisho audit", () => {
     // 「動きがない」は、前の版の点検と同じく更新が 48 時間以上ないこと
     { name: "始められるのに動きのない AI の葉", id: "n701", hit: inBox(leaf("ai", { updatedAt: old })), miss: inBox(leaf("ai")) },
     // 「追いかけている」は、次に確かめる日（due）があること
-    { name: "追いかけていない待ち", id: "n701", hit: inBox(leaf("wait")), miss: inBox(leaf("wait", { who: "相手", due: "2099-01-01" })) },
+    { name: "追いかけていない待ち", id: "n701", hit: inBox(leaf("wait", { who: "相手" })), miss: inBox(leaf("wait", { who: "相手", due: "2099-01-01" })) },
+    { name: "担当のない待ち", id: "n701", hit: inBox(leaf("wait", { due: "2099-01-01" })), miss: inBox(leaf("wait", { who: "相手", due: "2099-01-01" })) },
     { name: "返していない書き込み", id: "n701", hit: inBox(leaf("hand"), [msg("m1", "user")]), miss: inBox(leaf("hand"), [msg("m1", "user"), reply]) },
     { name: "「未整理」に残ったもの", id: "n701", hit: desk([box("未整理"), leaf("hand")]), miss: inBox(leaf("hand")) },
     { name: "10 個を超える箱", id: "t801", hit: many(11), miss: many(10) },
