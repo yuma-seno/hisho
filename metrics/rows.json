@@ -47288,10 +47288,10 @@
     {
       "path": "sessions/issue-603/engineer.json",
       "agent": "engineer",
-      "messages": 32,
-      "calls": 12,
-      "failed": 1,
-      "refused": 0,
+      "messages": 57,
+      "calls": 22,
+      "failed": 0,
+      "refused": 2,
       "skills": [
         "testing"
       ],
@@ -47300,14 +47300,18 @@
         "read": 2,
         "grep": 2,
         "load_skill": 1,
-        "bash": 4,
+        "bash": 11,
         "edit": 1,
-        "commit_and_push": 1,
-        "create_pr": 1
+        "commit_and_push": 2,
+        "create_pr": 1,
+        "update_pr": 1,
+        "hand_off_after_ci": 1
       },
       "acts": {
-        "other": 2,
-        "open": 2
+        "other": 3,
+        "open": 4,
+        "search": 2,
+        "edit": 2
       },
       "runs": [
         {
@@ -47330,6 +47334,26 @@
             },
             "shell": {
               "bash": 4
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2027-01-01T14:52:50Z",
+          "ended": "2027-01-01T15:05:19Z",
+          "seconds": 749,
+          "ended_because": "completed",
+          "messages": 57,
+          "compactions": 0,
+          "iterations": 10,
+          "server_calls": {
+            "github": {
+              "commit_and_push": 1,
+              "hand_off_after_ci": 1,
+              "update_pr": 1
+            },
+            "shell": {
+              "bash": 7
             }
           },
           "loop_recoveries": 0
@@ -47825,23 +47849,25 @@
     {
       "path": "sessions/issue-611/atomaton.json",
       "agent": "atomaton",
-      "messages": 35,
-      "calls": 16,
+      "messages": 48,
+      "calls": 20,
       "failed": 0,
       "refused": 0,
       "skills": [],
       "reported": false,
       "tools": {
-        "bash": 8,
+        "bash": 9,
         "get_issue": 1,
         "get_issue_comments": 1,
         "get_pr_diff": 1,
         "read": 3,
         "commit_and_push": 1,
-        "create_pr": 1
+        "create_pr": 1,
+        "get_pr": 2,
+        "request_close_issue": 1
       },
       "acts": {
-        "other": 1,
+        "other": 2,
         "search": 3,
         "open": 1,
         "verify": 2,
@@ -47869,6 +47895,25 @@
             },
             "shell": {
               "bash": 8
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2027-01-01T15:04:42Z",
+          "ended": "2027-01-01T15:04:57Z",
+          "seconds": 15,
+          "ended_because": "completed",
+          "messages": 48,
+          "compactions": 0,
+          "iterations": 5,
+          "server_calls": {
+            "github": {
+              "get_pr": 2,
+              "request_close_issue": 1
+            },
+            "shell": {
+              "bash": 1
             }
           },
           "loop_recoveries": 0
