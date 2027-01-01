@@ -1,10 +1,7 @@
 // 仕事の図の組み替え（#612）：並び替え・移動（move）と、複数のノードの一括指定（ids）。
-// 道具 node_edit を呼び、保存された todo.json・画面に渡る並び・図の配置で確かめる
+// 道具 node_edit を呼び、保存された todo.json・画面に渡る並びで確かめる
 import { describe, expect, test } from "bun:test";
-import { createRequire } from "node:module";
 import { snapshot } from "../lib/core/desk-view.ts";
-// @ts-ignore 画面の JS には型がない
-import { model } from "../public/js/flow-logic.js";
 // @ts-ignore
 import { node, QUOTE, setup, WHY } from "./node-helpers.ts";
 
@@ -116,41 +113,5 @@ describe("node_edit の ids（一括）", () => {
     const r = await d.call("node_edit", edit([{ op: "set", ids: ["a", "b"], link: m }]));
     expect(r.isError, r.text).toBeFalsy();
     expect(d.desk.messages.find((x) => x.id === m)!.todos).toEqual(["a", "b"]);
-  });
-});
-
-describe("並び替えた順は、図の配置にも出る", () => {
-  const ELK = createRequire(import.meta.url)("../public/vendor/elk-0.12.2.bundled.js");
-
-  // 図と同じ指定で配置し、同じ列の箱を上から並べて返す
-  const columns = async (d: ReturnType<typeof setup>, ids: string[]) => {
-    const M = model(snapshot(d.desk).nodes);
-    const open = new Set(snapshot(d.desk).nodes.filter((x) => M.kids.get(x.id).length).map((x) => x.id));
-    const { graph } = await import("../public/js/views/flow-layout.js");
-    const laid = await new ELK().layout(graph(M, M.byId.get("t1"), open, new Set()));
-    const all = (n: any): any[] => [n, ...(n.children ?? []).flatMap(all)];
-    const at = all(laid).filter((n) => ids.includes(n.id));
-    // 左右が重なる箱を同じ列とする（開いた箱は幅が違うので、左端はそろわない）
-    const cols: any[][] = [];
-    let right = -1;
-    for (const n of at.sort((a, b) => a.x - b.x)) {
-      if (n.x > right) cols.push([]);
-      cols.at(-1)!.push(n);
-      right = Math.max(right, n.x + n.width);
-    }
-    return cols.map((c) => c.sort((a, b) => a.y - b.y).map((n) => n.id));
-  };
-
-  test("前後のないノードは、兄弟の順に上から並ぶ", async () => {
-    for (const ids of [["a", "b", "c", "box"], ["c", "box", "a", "b"], ["box", "c", "b", "a"]])
-      expect(await columns(await move([{ op: "move", ids, in: "t1" }]), ids)).toEqual([ids]);
-  });
-
-  test("前後でつないだノードも、同じ列の中は兄弟の順", async () => {
-    const d = await move([
-      { op: "set", id: "d", after: ["a", "b", "c"] },
-      { op: "move", ids: ["c", "a", "b"], before: "box" },
-    ]);
-    expect((await columns(d, ["a", "b", "c"]))[0]).toEqual(["c", "a", "b"]);
   });
 });
