@@ -70,13 +70,16 @@ export type Probe = { platform: string; exists?: (p: string) => boolean; which?:
 // 探す順（場所と名前）。試験と、見つからなかったときの文が使う
 export const candidates = (platform: string) => ({ paths: PATHS[platform] ?? [], names: NAMES[platform] ?? [] });
 
+// ブラウザを入れる 1 行（video と diagram も同じ文を出す）
+const INSTALL: Record<string, string> = { win32: "winget install --id Google.Chrome -e", darwin: "brew install --cask google-chrome", linux: "sudo apt-get install chromium" };
+
 // 見つからなかったときの文：どの OS で、何を探したか（黙って失敗させないための唯一の出口）
 export function missingMessage(platform: string): string {
   const { paths, names } = candidates(platform);
   const tried = [...paths, ...names.map((n) => `PATH の ${n}`)].join("、");
   return (
     `ブラウザが見つかりません（この PC は ${OS_LABEL[platform] ?? platform}）。探した場所：${tried}。` +
-    "Google Chrome か Microsoft Edge を入れるか、環境変数 HISHO_BROWSER にブラウザの実行ファイルのパスを指定してください。"
+    `Google Chrome か Microsoft Edge を入れる（${INSTALL[platform] ?? INSTALL.linux}）か、環境変数 HISHO_BROWSER にブラウザの実行ファイルのパスを指定してください。`
   );
 }
 
