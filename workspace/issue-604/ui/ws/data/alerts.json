@@ -1,0 +1,7 @@
+[
+ {
+  "key": "claude:missing",
+  "msg": "claude（Claude Code）が PATH に見つからない。Claude Code（claude）を入れる（npm i -g @anthropic-ai/claude-code）か、環境変数 HISHO_CLAUDE に claude.exe か cli.js の場所を渡す。見つかるまでこの実行体（claude-code）を使う会話は動かない（届いたものは持っていて、見つかったら届ける）。PATH を足したときは hisho restart",
+  "since": "2027-01-01T14:25:08.275Z"
+ }
+]

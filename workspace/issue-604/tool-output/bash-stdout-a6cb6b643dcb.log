@@ -1,0 +1,120 @@
+12:import { DESK_VERSION, DIFF_FIELDS, type By, type Diff, type Message, type Ticket } from "./desk-types.ts";
+62:  seq = 0; // 前の版の t・s の最大番号（引き継ぐだけ。新しい ID は n…）
+73:  constructor(
+78:    this.load();
+111:      this.load();
+124:  private load() {
+127:    const t = this.store.loadTodos();
+133:      const form = classify(t.version, DESK_VERSION);
+138:        ({ nodes: this.nodes, broken: this.broken, seq: this.seq, workSeq: this.workSeq } = old);
+143:          this.readOnly = `todo.json が新しい版の形（version ${v}）。この版は ${DESK_VERSION} までしか読めない`;
+144:          this.note(`todo.json が新しい版の形（version ${v}）だった。この版のエンジンは version ${DESK_VERSION} までしか読めないので、机を読み取り専用で起こした（何も書き換えない）。ユーザーの画面には帯が出ている。チャット・ノードへの書き込みは断られるので、試さない。エンジンを新しい版へ上げれば直る`);
+147:        this.seq = Number.isInteger(t.seq) ? t.seq! : 0;
+152:    this.loadChat();
+155:    this.loadChatRead();
+157:    const used = [...this.store.loadChanges().map((c) => c.todo), ...this.messages.flatMap((m) => [...m.todos, m.quoteTodo, m.answer?.node])];
+159:    for (const tk of this.store.loadTickets(!this.noWrites())) this.tickets.set(tk.id, tk);
+168:      const bak = this.store.backup(backupSuffix(from, DESK_VERSION));
+173:      this.log(`机：todo.json を version ${DESK_VERSION} に移した（控え ${bak}。ノード ${this.nodes.length} 件）`);
+186:      `todo.json を、仕事の図の形（version ${DESK_VERSION}）に移した。TODO と作業はノードになり（ID は t12・s3 のまま）、一番上は PJ ごと（PJ のないものは「未整理」）。済んだ ${done.items.length + done.works.length} 件は done-v3.json に残し、node_read で読める。控えは todo.json.bak-v${from}-to-v${DESK_VERSION}-*。`,
+194:  private loadChat() {
+195:    const { lines, broken } = this.store.loadChat();
+221:  private loadChatRead() {
+222:    const id = this.store.loadChatRead(!this.noWrites()); // 読み取り専用・読めなかったファイルがあるあいだは、壊れていても退けない（何も書き換えない）
+245:    this.store.saveTodos({ version: DESK_VERSION, seq: this.seq, workSeq: this.workSeq, nodes: [...nodes, ...(this.broken as Node[])] });
+263:    const done = this.store.loadDone();
+449:    if (x) return view.nodeRead(this, x, this.store.loadChanges(x.id), part);
+452:    return view.oldRead(old, this.store.loadChanges(id), part);
+456:    return view.changesPage(this.store.loadChanges(), this.nodes, node, before);
+----
+// 判断カードの材料の画像と動画：机の media/<sha256>.<拡張子> に写し、カードの参照を /api/media/<名前> に置き換える。
+// 元のファイルが後で変わっても、判断のときに見たものが残る。配るのは web/media.ts
+import { createHash, randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { readFile, realpath, stat } from "node:fs/promises";
+import { join } from "node:path";
+import { deskDirOf } from "./desk-place.ts";
+import { resolveReal } from "./fileview.ts";
+import type { Card } from "./node-types.ts";
+
+const MB = 1024 * 1024;
+export const MEDIA_TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", webm: "video/webm" };
+const URL_HEAD = "/api/media/";
+const NAME = new RegExp(`^[0-9a-f]{64}\\.(${Object.keys(MEDIA_TYPES).join("|")})$`);
+
+const FORMATS = {
+  image: { label: "画像", exts: ["png", "jpg", "webp", "gif"], max: 10 * MB },
+  video: { label: "動画", exts: ["mp4", "webm"], max: 50 * MB },
+};
+type Format = keyof typeof FORMATS;
+
+export const mediaDirOf = (workspace: string) => join(deskDirOf(workspace), "media");
+// 写しの置き場所。名前の形が違うものは null（URL から来た名前で、机のほかのファイルに届かないように）
+export const mediaPath = (workspace: string, name: string) => (NAME.test(name) ? join(mediaDirOf(workspace), name) : null);
+
+export type MediaCopy = { name: string; bytes: Uint8Array };
+
+// 材料の参照を読んで確かめ、置き換えた後のカードと、写すものを返す。ここでは何も書かない
+export async function readMedia(card: Card, workspace: string): Promise<{ card: Card; copies: MediaCopy[] }> {
+  const copies: MediaCopy[] = [];
+
+  async function take(src: unknown, format: Format): Promise<string> {
+    const { label, exts, max } = FORMATS[format];
+    const rule = `${label}は ${exts.join("・")}（${max / MB}MB まで）`;
+    const refuse = (why: string) => new Error(`材料の${label}「${String(src)}」：${why}`);
+    if (typeof src !== "string") throw refuse("パスを文字で書く");
+    if (src.startsWith(URL_HEAD)) {
+      const name = src.slice(URL_HEAD.length);
+      const path = mediaPath(workspace, name);
+      if (!path || !existsSync(path) || !exts.includes(name.split(".").at(-1)!)) throw refuse(`${URL_HEAD} の写しがない（元のファイルのパスを書く）`);
+      return src;
+    }
+    const written = src.split(".").at(-1)!.toLowerCase();
+    const ext = written === "jpeg" ? "jpg" : written;
+    if (ext === "svg") throw refuse("SVG は PNG にしてから渡す");
+    if (!exts.includes(ext)) throw refuse(rule);
+    const found = await resolveReal(src, { root: workspace, realpath, stat, readFile });
+    if ("err" in found) throw refuse(found.err);
+    const st = await stat(found.abs);
+    if (!st.isFile()) throw refuse("ファイルではない");
+    const tooBig = () => refuse(`大きすぎる。${rule}`);
+    if (st.size > max) throw tooBig();
+    const bytes = await readFile(found.abs);
+    if (bytes.length > max) throw tooBig(); // 確かめた後に大きくなったもの
+    const name = `${createHash("sha256").update(bytes).digest("hex")}.${ext}`;
+    copies.push({ name, bytes });
+    return URL_HEAD + name;
+  }
+
+  if (!Array.isArray(card.materials)) return { card, copies }; // 形の違いは checkNodes が断る
+----
+../public/js/views/flow-card.js:33:  images: (m) => `${shows(m)}<div class="fl-imgs">${m.items.map(([src, alt]) => `<figure><button type="button" data-zoom="${esc(src)}" title="大きく見る"><img src="${esc(src)}" alt="${esc(alt)}" loading="lazy"></button><figcaption>${esc(alt)}</figcaption></figure>`).join("")}</div>`,
+../public/js/views/flow-side.js:34:  onSend: (text, images) => {
+../public/js/views/flow-side.js:35:    const ok = sendTodo(id, text, images);
+../public/js/views/flow-side.js:40:bindTodo({ restore: (node, text, images) => comp.stash(`node.${node}`, text, images) });
+../public/js/views/flow-side.js:201:    // html の材料の中の画像とファイルのリンクは、本文の HTML と同じ書き換えを通す（ローカルのパスは /api/file にする）
+../public/js/composer.js:10:const drafts = new Map(); // key → { text, images, replyTo }（replyTo＝引用の元のメッセージの ID）
+../public/js/composer.js:11:const withUrl = (images) => (images ?? []).map((a) => ({ ...a, url: `data:${a.type};base64,${a.data}` }));
+../public/js/composer.js:15:    if (d) drafts.set(k, { text: d.text ?? "", images: withUrl(d.images), replyTo: d.replyTo ?? null });
+../public/js/composer.js:22:  const raw = { text: d.text, images: d.images.map(({ type, data }) => ({ type, data })), ...(d.replyTo ? { replyTo: d.replyTo } : {}) };
+../public/js/composer.js:25:  if (d.images.length && store.get(`draft.${k}`) === undefined) store.set(`draft.${k}`, { text: d.text, images: [], ...(d.replyTo ? { replyTo: d.replyTo } : {}) }); // 入りきらなければ文だけ
+../public/js/composer.js:57:export function composer({ placeholder = "", onSend, onReply, images: allowImages = true, sendTip = "送る（Ctrl+Enter）" }) {
+../public/js/composer.js:59:  let images = [];
+../public/js/composer.js:83:  const save = () => key && (drafts.set(key, { text: input.value, images, replyTo: reply }), persist(key));
+../public/js/composer.js:85:    attachRow.hidden = !images.length;
+../public/js/composer.js:87:      ...images.map((a, i) =>
+../public/js/composer.js:88:        h("div", { class: "attach-item" }, h("img", { src: a.url, alt: "" }), h("button", { type: "button", title: "外す", "aria-label": "外す", text: "×", onclick: () => (images.splice(i, 1), renderAttach(), save()) })),
+../public/js/composer.js:94:    for (const f of [...files].filter((x) => /^image\//.test(x.type)).slice(0, 10 - images.length)) {
+../public/js/composer.js:97:        if (images.reduce((n, a) => n + a.data.length, im.data.length) > MAX_TOTAL) {
+../public/js/composer.js:101:        images.push(im);
+../public/js/composer.js:130:    if (!text && !images.length) return;
+../public/js/composer.js:131:    const sent = onSend(text, images.map(({ type, data }) => ({ type, data })), reply);
+../public/js/composer.js:136:    images = [];
+../public/js/composer.js:157:      images = d?.images ?? [];
+../public/js/composer.js:166:      const back = { text, images: withUrl(imgs), replyTo };
+../public/js/composer.js:168:        const m = mergeDraft({ text: input.value, images, replyTo: reply }, back);
+../public/js/composer.js:170:        images = m.images;
+../public/js/flow-logic.js:118:const MATERIALS = { table: [], timeline: [], images: ["items"], video: ["src"], quote: ["text"], link: ["url"], html: ["html"] };
+../public/js/flow-logic.js:176:    if ((m.type === "images" || m.type === "video") && !SHOWS.includes(m.shows)) errors.push(`材料 ${m.type} の shows（${SHOWS.join("・")}）がありません`);
+../public/js/md.js:83:    im.src = `/api/file?p=${encodeURIComponent(path)}${fresh ? `&t=${Date.now()}` : ""}`; // t：上書きされたら新しい中身を出す（openFile と同じ）
+../public/js/md.js:231:    const im = h("img", { class: "md-img", src: `/api/file?p=${encodeURIComponent(path)}`, alt: path, loading: "lazy", title: "押すと大きく開く" });
