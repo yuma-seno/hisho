@@ -5497,7 +5497,10 @@
       "parentReadAt": "2027-01-01T20:08:11.274Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T20:43:33Z"
+      },
       "number": 625,
       "title": "publish_draft が business-docs の取得で「pack has 2 unresolved deltas」になり公開できない",
       "labels": [
