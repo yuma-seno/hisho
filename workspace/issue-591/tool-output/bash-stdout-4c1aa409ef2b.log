@@ -1,0 +1,84 @@
+## atomaton/issue-591...origin/atomaton/issue-591
+8e1d992 秘書のチャットは質問応答と議論に絞り、確認・選択は問いのカードで出す (#591)
+        ctx.setWork(a.on);
+        pushWork(a.on);
+        ctx.changed();
+        return `${name}にした（通知を送る。通知を受ける端末がない・送れないときは届かない）`;
+      },
+    ),
+    def(
+      "chat_post",
+      "ユーザーへのメッセージを書く（返事・連絡・相談・報告。会話に書いた文はユーザーに見えない）。1 メッセージ 1 議題。todos には、その話の付け先（ノード）を付ける。付けるのは、そのノードの中身に触れたメッセージだけで、付け先の無い話・その場で済む問答は todos: []（手近なノードに寄せない）。どの話かは todos で示し、本文に ID や題を書かない。前のメッセージを指す必要があるときだけ、本文に m12 のように ID を書く（画面で押せるリンクになる）。選択肢を出すときは suggestions に返信の案を 0〜3 件付ける（画面でその文面のボタンになり、押されるとユーザーがその文をそのまま、このメッセージへの返事として送る。報告だけ・選択肢ではないときは付けない）。ユーザーに通知される（業務外は urgent のときだけ）。",
+      { text: z.string().describe("本文。結論を先に。顧客名は書かない"), todos: todoIds.optional().describe("付け先のノードの ID の配列。渡さないと断られる。付け先の無い話なら []。受けるだけの返事（「進めます」など）は付けない（付けるとノードの印が実施中に戻る）"), urgent, suggestions },
+      (a) => {
+        unseen("書", "chat_post");
+        const r = desk.chatPost(SECRETARY, { text: a.text, todos: a.todos, urgent: a.urgent, suggestions: a.suggestions });
+        return `書いた: ${r.message.id}${quiet(pushDesk(a.text, r.message.id, !!a.urgent))}`;
+      },
+    ),
+    def(
+      "chat_tag",
+      "メッセージの付け先を変える（ユーザーのメッセージにも付けられる。付け忘れ・付け直しに使う）。id だけなら、その 1 通の付け先を渡した全件に置き換える（付けないなら []）。to も渡すと、id から to までの間のメッセージ全部（両端を含み、ユーザー・秘書のどちらも）に、今付いている付け先を消さずに足す。範囲に別の話が混ざったら、そのメッセージだけ id で置き換え直す。範囲の中にないメッセージがあれば、1 通も付けずに断る。",
+      { id: z.string().describe("メッセージの ID（m12）。to を渡すときは範囲の始まり"), to: z.string().optional().describe("範囲の終わり（m20 の形。id からこの 1 通まで）"), todos: todoIds },
+      (a) => {
+    expect(noTodos.text).toContain("付け先（todos）がない"); // 道具の入口で英語の検証に落とさず、机の日本語の断りを返す
+    expect(sent).toEqual([]);
+    const r = await tools.chat_post.handle({ text: "確認です  よろしく\n改行", todos: ["n1"] });
+    expect(r.text).toBe("書いた: m1");
+    expect(desk.getMessage("m1")).toMatchObject({ by: "secretary", todos: ["n1"] });
+    expect(sent.length).toBe(1);
+    expect(sent[0].n).toEqual({ title: "秘書からメッセージ", body: "確認です よろしく 改行", tag: "desk-m1", urgency: "high", target: { kind: "chat", id: "m1" } });
+    expect(sent[0].when).toBeUndefined();
+  });
+  test("chat_post の suggestions：0〜3 件の空でない文だけ受け、そのままメッセージに保存する。4 件・空文字・文でないものは isError で断り、何も保存しない", async () => {
+    const { tools, desk } = ctxOf("secretary", { nodes: TWO });
+    expect(tools.chat_post.description).toContain("返信の案");
+    const r = await tools.chat_post.handle({ text: "どちらにしますか", todos: ["n1"], suggestions: ["はい", "いいえ"] });
+    expect(r.text).toBe("書いた: m1");
+    expect(desk.getMessage("m1")!.suggestions).toEqual(["はい", "いいえ"]);
+    expect((await tools.chat_post.handle({ text: "報告", todos: [] })).text).toBe("書いた: m2");
+    expect(desk.getMessage("m2")).not.toHaveProperty("suggestions");
+    for (const suggestions of [["1", "2", "3", "4"], [""], [" "]]) {
+      const no = await tools.chat_post.handle({ text: "x", todos: [], suggestions });
+      expect(no.isError).toBe(true);
+      expect(no.text).toContain("返信の案（suggestions）");
+
+### チャット（`chat.jsonl`、追記のみ）
+
+- 1 行 1 件：メッセージ（`msg`）と付け先の置き直し（`tag`）。ユーザーの送信は `nonce` で重複を捨てる。
+- メッセージの付け先 `todos`（ノードの ID。多対多）は秘書だけが付ける（`chat_post` の `todos`・`chat_tag`）。`chat_tag` は 1 通の置き換え、または `to` までの範囲への追加。範囲に外のメッセージがあれば 1 通も書かず断る。
+- ユーザーの送信が持つもの：付け先 `todo`（ノード。ないものは断る）、送り元の欄 `quoteTodo`（画面の札。秘書の道具からは付かない）、引用 `replyTo`（元のメッセージ。ないときは断り、何も保存しない）。
+- 秘書の返事の案 `suggestions`（0〜3 件）は、画面でボタンになり、押すとその文がそのメッセージへの引用として送られる。
+- 秘書へ届く形（`core/chat-notice.ts`）：本文、空行、`ID:m156`、あるときだけ `Quote: m111`・`To-dos: n12`、最後に「通常のレスポンスはユーザーに届かない」旨と、`chat_post` で返すこと、メモ係（`memory-keeper`）へ送ること。
+- `chat_read`・`node_list`・`node_read` は 1 回 8,000 字まで。続きは `before`／`after`／`from`／`offset` で読む（返り値は会話に残るので、大きくしない）。
+- 既読は `chat-read.json` の位置 1 つ（全端末で共通。進むだけ）。
+
+### 頼み（`request`）と元の言葉
+engine/lib/core/desk.ts:198:    // 返信の案は、文だけを 3 件までにそろえる（手で書き換えた行・前の版の行が混ざっても、画面が落ちないように）
+engine/lib/core/desk.ts:199:    const suggestionsOf = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x.trim()).slice(0, 3) : []);
+engine/lib/core/desk.ts:204:        const { quoteTodo, suggestions, ...rest } = m;
+engine/lib/core/desk.ts:205:        const sugg = suggestionsOf(suggestions);
+engine/lib/core/desk.ts:206:        byId.set(m.id, { ...rest, ...(typeof quoteTodo === "string" && quoteTodo ? { quoteTodo } : {}), ...(sugg.length ? { suggestions: sugg } : {}), todos: tagsOf(m.todos) });
+engine/lib/core/desk.ts:336:  // 返信の案（suggestions）の検証：秘書のメッセージだけ、0〜3 件の空でない文。未指定・空配列は付けない（欄自体を作らない）
+engine/lib/core/desk.ts:337:  checkSuggestions(suggestions: unknown, by: By): string[] {
+engine/lib/core/desk.ts:338:    if (suggestions === undefined) return [];
+engine/lib/core/desk.ts:339:    if (by !== "secretary") throw new Error("返信の案（suggestions）を付けられるのは、秘書のメッセージだけ");
+engine/lib/core/desk.ts:340:    if (!Array.isArray(suggestions) || suggestions.length > 3 || suggestions.some((x) => typeof x !== "string" || !x.trim())) throw new Error("返信の案（suggestions）は 0〜3 件で、各項目は空でない文にする");
+engine/lib/core/desk.ts:341:    return suggestions as string[];
+engine/lib/core/desk.ts:356:  // suggestions：秘書のメッセージに付く返信の案（0〜3 件）。空なら欄を作らない
+engine/lib/core/desk.ts:357:  chatPost(by: By, a: { text: string; todos?: string[]; urgent?: boolean; nonce?: string; replyTo?: string; quoteTodo?: string; suggestions?: string[]; answer?: Message["answer"] }): { message: Message; dup: boolean } {
+engine/lib/core/desk.ts:367:    const suggestions = this.checkSuggestions(a.suggestions, by);
+engine/lib/core/desk.ts:372:    const m: Message = { id: `m${++this.msgSeq}`, ts: now(), by, text: a.text, todos, ...(suggestions.length ? { suggestions } : {}), ...(a.quoteTodo !== undefined ? { quoteTodo: a.quoteTodo } : {}), ...(a.answer ? { answer: a.answer } : {}), ...(a.urgent ? { urgent: true
+engine/lib/core/desk-types.ts:84:  suggestions?: string[]; // 秘書のメッセージに付く返信の案（0〜3 件。空なら欄ごと無い）。画面が本文の下にボタンで出し、押されるとその文をこのメッセージの引用として送る
+engine/lib/core/tools.ts:276:  const suggestions = z.array(z.string()).optional().describe("返信の案（0〜3 件、各項目は空でない文）");
+engine/lib/core/tools.ts:348:      "ユーザーへのメッセージを書く（返事・連絡・相談・報告。会話に書いた文はユーザーに見えない）。1 メッセージ 1 議題。todos には、その話の付け先（ノード）を付ける。付けるのは、そのノードの中身に触れたメッセージだけで、付け先の無い話・その場で済む問答は todos: []（手近なノードに寄せない）。どの話かは todos で示し、本文に ID や題を書かない。前のメッセージを指す必要があるときだけ、本文に m12 のように ID を書く（画面で押せるリンクになる）。選択肢を出すときは suggestions に返信の
+engine/lib/core/tools.ts:349:      { text: z.string().describe("本文。結論を先に。顧客名は書かない"), todos: todoIds.optional().describe("付け先のノードの ID の配列。渡さないと断られる。付け先の無い話なら []。受けるだけの返事（「進めます」など）は付けない（付けるとノードの印が実施中に戻る）"), urgent, suggestions },
+engine/lib/core/tools.ts:352:        const r = desk.chatPost(SECRETARY, { text: a.text, todos: a.todos, urgent: a.urgent, suggestions: a.suggestions });
+engine/public/js/views/talk.js:560:// 返信の案：秘書のメッセージの本文の下に、文面をそのままラベルにしたボタンを縦に並べる。
+engine/public/js/views/talk.js:562:function suggestionsEl(m, list, off) {
+engine/public/js/views/talk.js:583:  const sugg = !mine && Array.isArray(m.suggestions) ? m.suggestions : []; // 案は秘書のメッセージだけ
+engine/public/js/views/talk.js:587:    body: sugg.length ? [body, suggestionsEl(m, sugg, answered.has(m.id))] : body,
+engine/public/js/views/talk-logic.js:223:// 返信の案を押せないメッセージ：そのメッセージを引用（replyTo）したユーザーの書き込みがあるもの。届いたものに加えて、まだ返事の来ていない送信中のもの（pending の replyTo）も数える。
+engine/public/style.css:719:/* 返信の案：秘書のメッセージの本文の下に、文面をそのままラベルにしたボタンを縦に並べる。押すと、その文面でそのメッセージを引用して送る。
+base/common/secretary.md:158:- **人の葉は、秘書が先に進めて、本当にユーザーにしかできない操作だけを残す。** 1 件ごとに、Teams のチャット・文字起こし・メールから読めない前提は問いのカードで聞き、調べもの・洗い出し・資料づくりは秘書の側で済ませ（重いものはエージェントを立てる。使い捨てのサブエージェントは、続きのない 1 回の調べものだけ）、残すノードには何を・どの形式で・どこに出すかまで書く。人からユーザーに「見て」「確かめて」と回ってきたものは、そのままノードにしない。まずスレッドの返信（ほかの人がもう答えていないか）を見て、ユーザーの出番が残ると
+docs/dev/design.md:209:- 秘書の返事の案 `suggestions`（0〜3 件）は、画面でボタンになり、押すとその文がそのメッセージへの引用として送られる。
