@@ -1,65 +1,10 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T15:06:00.158Z",
+  "generatedAt": "2027-01-01T15:06:08.701Z",
   "fullReadAt": "2027-01-01T15:05:07.564Z",
   "truncated": [],
   "issues": [
-    {
-      "number": 611,
-      "title": "秘書のプロンプト：チャットの質問・指摘で裏の確認に入るときは先に「確認します。」と返す（#603 のカード回答とは分ける）",
-      "url": "https://github.com/yuma-seno/hisho/issues/611",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-01T15:05:43Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T15:05:32Z",
-      "prs": [
-        {
-          "number": 613,
-          "title": "秘書のプロンプト：裏の確認に入るときは先に「確認します。」と返す",
-          "url": "https://github.com/yuma-seno/hisho/pull/613",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2027-01-01T15:04:47Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            611
-          ]
-        }
-      ]
-    },
     {
       "number": 612,
       "title": "仕事の図：プロジェクト全体の流れと自分以外の作業も描けるよう、書き換えの道具とプロンプトを見直す",
@@ -309,7 +254,7 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "NONE",
+          "checks": "PENDING",
           "labels": [
             "atomaton/in-progress"
           ],
@@ -445,6 +390,61 @@
       },
       "updatedAt": "2026-12-31T07:32:47Z",
       "prs": []
+    },
+    {
+      "number": 611,
+      "title": "秘書のプロンプト：チャットの質問・指摘で裏の確認に入るときは先に「確認します。」と返す（#603 のカード回答とは分ける）",
+      "url": "https://github.com/yuma-seno/hisho/issues/611",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T15:05:43Z"
+      },
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T15:05:43Z",
+      "prs": [
+        {
+          "number": 613,
+          "title": "秘書のプロンプト：裏の確認に入るときは先に「確認します。」と返す",
+          "url": "https://github.com/yuma-seno/hisho/pull/613",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2027-01-01T15:04:47Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            611
+          ]
+        }
+      ]
     },
     {
       "number": 602,
