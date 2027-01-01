@@ -47863,6 +47863,71 @@
       ]
     },
     {
+      "path": "sessions/issue-608/archive/engineer-1.json",
+      "agent": "engineer",
+      "messages": 7,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/issue-608/archive/engineer-2.json",
+      "agent": "engineer",
+      "messages": 7,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/issue-608/archive/engineer-3.json",
+      "agent": "engineer",
+      "messages": 7,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/issue-608/archive/engineer-4.json",
+      "agent": "engineer",
+      "messages": 7,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/issue-608/archive/engineer-5.json",
+      "agent": "engineer",
+      "messages": 7,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
       "path": "sessions/issue-608/atomaton.json",
       "agent": "atomaton",
       "messages": 72,
@@ -47953,6 +48018,72 @@
           "server_calls": {
             "shell": {
               "bash": 1
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
+      "path": "sessions/issue-608/engineer.json",
+      "agent": "engineer",
+      "messages": 123,
+      "calls": 61,
+      "failed": 7,
+      "refused": 1,
+      "skills": [
+        "testing",
+        "object-design"
+      ],
+      "reported": true,
+      "tools": {
+        "load_skill": 2,
+        "bash": 33,
+        "read": 18,
+        "grep": 1,
+        "publish_draft": 3,
+        "commit_and_push": 1,
+        "search_issues": 1,
+        "create_root_issue": 1,
+        "create_pr": 1
+      },
+      "acts": {
+        "other": 23,
+        "edit": 10
+      },
+      "runs": [
+        {
+          "started": "2027-01-01T19:38:58Z",
+          "ended": "2027-01-01T20:32:34Z",
+          "seconds": 3216,
+          "ended_because": "completed",
+          "messages": 123,
+          "compactions": 5,
+          "iterations": 135,
+          "server_calls": {
+            "attachments": {
+              "publish_draft": 3
+            },
+            "delegate": {
+              "delegate_large": 1
+            },
+            "files": {
+              "grep": 7,
+              "read": 56,
+              "write": 4
+            },
+            "github": {
+              "commit_and_push": 1,
+              "create_pr": 1,
+              "create_root_issue": 1,
+              "get_issue": 1,
+              "get_issue_comments": 3
+            },
+            "search": {
+              "search_issues": 1
+            },
+            "shell": {
+              "bash": 112
             }
           },
           "loop_recoveries": 0
