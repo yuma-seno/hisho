@@ -1,0 +1,236 @@
+On branch atomaton/issue-618
+Your branch is up to date with 'origin/atomaton/issue-618'.
+
+nothing to commit, working tree clean
+f1f4911 test: 問いのカードの回答の文の形を先に固定する (#618)
+618
+tool-output
+// 画面の回答欄の受付：答えてよい問いかを確かめ、使えない欄の値を捨てて、秘書とチャットで読める文にする。
+// 回答はノードに書かない（answer を持つユーザーのメッセージ 1 件になる）
+import { answerOf, formOf, missing } from "../../public/js/flow-form.js";
+import { model } from "../../public/js/flow-logic.js";
+import type { Answer, Field, Node } from "./node-types.ts";
+
+export function readAnswer(nodes: Node[], answers: Answer[], a: { id: string; rev: number; values: unknown }) {
+  const M = model(nodes, answers);
+  const x = M.byId.get(a.id) as Node | undefined;
+  if (!x) throw new Error(`ノードがない: ${a.id}`);
+  // 版を先に見る：聞き直しのあとの古い画面には「回答済み」ではなく、問いが変わったことを返す
+  if (a.rev !== x.askRev) throw new Error("問いが変わりました。新しい問いを確かめて、もう一度答えてください");
+  const state = M.state(x);
+  if (state === "answered") throw new Error("この問いは回答済みです。直すときは、このノードの会話に書いてください");
+  if (state !== "you") throw new Error("いまは、あなたの番ではありません");
+  if (!a.values || typeof a.values !== "object") throw new Error("回答の中身がありません");
+  const given = a.values as Record<string, unknown>;
+  const fields = formOf(x) as Field[];
+  const lack = missing(fields, given) as Field[];
+  if (lack.length) throw new Error(`入力が足りません：${lack.map((f) => f.label).join("、")}`);
+  const values = answerOf(fields, given) as Record<string, unknown>;
+  return { answer: { node: x.id, rev: x.askRev, values }, text: answerText(x, fields, values) };
+}
+
+function answerText(x: Node, fields: Field[], values: Record<string, unknown>) {
+  const said = (f: Field, v: unknown) => {
+    if (v === true) return "はい";
+    return [v].flat().map((one) => f.options?.find((o) => o.value === one)?.label ?? String(one)).join("、");
+  };
+  return [
+    `回答：${x.title}`,
+    ...(x.card?.ask ? [`問い：${x.card.ask}`] : []),
+    ...fields.filter((f) => Object.hasOwn(values, f.key)).map((f) => `${f.label}：${said(f, values[f.key])}`),
+  ].join("\n");
+}
+// 文中のファイルのリンクを押したときの行き先（画像と文字のファイルは画面のダイアログ、ほかは OS のアプリ）と、
+// 本文に書かれた画像のパスをその場の絵にするかどうか、本文のどこがファイルのパスか。
+// marked に依らないので、そのまま読める（md.js は /vendor の marked を読むので、テストからは import できない）
+
+// 画面に絵として出せる画像（サーバーの viewImage と同じ種類）。svg は文字のファイルとして読む
+export const IMAGE_EXT = /\.(png|jpe?g|webp|gif)$/i;
+
+// 画面（ダイアログ）で読める文字のファイル。サーバーは中身で見分けるが（fileview.ts の viewFile）、
+// 押した瞬間に聞くわけにはいかないので、ここは拡張子で決める。一覧にないもの（Office・PDF・zip など）は OS のアプリで開く
+const TEXT_EXT = /\.(md|markdown|txt|csv|tsv|json|jsonc|ya?ml|toml|ini|conf|cfg|log|html?|css|scss|less|sass|js|jsx|mjs|cjs|ts|tsx|vue|svelte|py|rb|go|rs|java|kt|kts|c|h|cc|cpp|hpp|cs|php|sh|bash|zsh|ps1|bat|cmd|sql|xml|svg|tex)$/i;
+
+// 押すと画面のダイアログで開くか。画像と文字のファイルだけがそうで、ほかは OS のアプリで開く
+export const shownInDialog = (path) => IMAGE_EXT.test(path) || TEXT_EXT.test(path);
+
+// 文中に書かれたファイルのパス。ワークスペースの決まった置き場所（secretary・agents・system）と、
+// 各実行体の家（.claude・.codex・.gemini）、共通の入口のファイル（AGENTS.md・CLAUDE.md・README.md）、Windows の絶対パス。
+// 押したときの行き先は拡張子で決まるので、リンクにするのは looksFile を通るものだけ
+export const FILE_RE = /(?:[A-Za-z]:[\\/][^\s`'"<>|*?、。，「」（）()]+|(?:secretary|agents|system|\.(?:claude|codex|gemini))\/[^\s`'"<>|*?、。，「」（）()]+|\b(?:AGENTS|CLAUDE|README)\.md)\.?[A-Za-z0-9]*/g;
+export const looksFile = (s) => /\.[A-Za-z0-9]{1,8}$/.test(s);
+
+// チャットの検索（言葉・日時の範囲）。画面の chatSearch の答えを作る。机の状態は持たず、メッセージの並びを受け取る。
+// 言葉は大文字小文字・全角半角の違いを見ない（NFKC＋小文字にそろえて比べる）。空白で区切った言葉は、全部が入っているものを返す。
+// 日時は、画面が瞬間（ISO。例 2026-11-25T15:00:00.000Z）にして送る。範囲は [from, to)（日付だけの終わりを翌日の 0 時にするなどは画面の側）。結果は新しい順に CAP 件まで。
+import type { Message } from "./desk-types.ts";
+
+export const SEARCH_CAP = 100;
+const SNIP_BEFORE = 24; // 一致の前に出す文字数
+const SNIP_AFTER = 60; // 一致の後ろに出す文字数
+
+export type SearchHit = {
+  id: string;
+  ts: string;
+  by: string;
+  snippet: string; // 元の文の一部（改行は空白に替える。1 字ずつなので位置は変わらない）
+  marks: [number, number][]; // snippet の中の、言葉が当たった範囲（開始, 終わり）
+};
+export type SearchResult = { items: SearchHit[]; total: number; capped: boolean };
+
+const norm = (s: string) => s.normalize("NFKC").toLowerCase();
+
+// 期間 [from, to)（ミリ秒）。空なら無制限。画面が送る ISO（toISOString の形）だけを受ける。形が違えば断る
+const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+const instantOf = (s: string) => {
+  const ms = ISO_RE.test(s) ? Date.parse(s) : NaN;
+  return !isNaN(ms) && new Date(ms).toISOString() === s ? ms : NaN; // 2 月 30 日などは、読み替えられて同じ文字に戻らないので分かる
+};
+export function rangeOf(from?: string, to?: string): { from: number; to: number } {
+  let lo = -Infinity;
+  let hi = Infinity;
+  if (from) {
+    lo = instantOf(from);
+    if (isNaN(lo)) throw new Error(`開始の日時が読めない: ${JSON.stringify(from)}（画面が送る ISO の形ではない）`);
+  }
+  if (to) {
+    hi = instantOf(to);
+    if (isNaN(hi)) throw new Error(`終了の日時が読めない: ${JSON.stringify(to)}（画面が送る ISO の形ではない）`);
+  }
+  if (lo >= hi) throw new Error("開始が終了より後になっている");
+  return { from: lo, to: hi };
+}
+
+// 元の文を「基になる 1 字（と、それに続く濁点・結合文字）」の塊に分け、塊ごとに正規化して、正規化した文と、その各文字がどの塊（元の位置）に当たるかを持つ。
+// 半角の「ｶﾞ」は 2 字で 1 つの「ガ」になるので、1 字ずつでなく塊で正規化する
+function mapped(text: string) {
+  const chunks: { start: number; end: number }[] = [];
+  let out = "";
+  const owner: number[] = []; // 正規化した文の i 文字目 → 塊の番号
+  let i = 0;
+  while (i < text.length) {
+    let j = i + (text.codePointAt(i)! > 0xffff ? 2 : 1);
+    while (j < text.length && /^[\p{M}ﾞﾟ]/u.test(text.slice(j, j + 2))) j += text.codePointAt(j)! > 0xffff ? 2 : 1;
+    const n = norm(text.slice(i, j));
+    for (let k = 0; k < n.length; k++) owner.push(chunks.length);
+    out += n;
+    chunks.push({ start: i, end: j });
+    i = j;
+  }
+  return { norm: out, owner, chunks };
+}
+
+// 言葉（空白で区切った全部）が入っているか。入っていれば、元の文での範囲（言葉ごとに最初の当たり）を返す
+function findTerms(text: string, terms: string[]): [number, number][] | null {
+  const mp = mapped(text);
+  const ranges: [number, number][] = [];
+  for (const t of terms) {
+    const at = mp.norm.indexOf(t);
+    if (at < 0) return null;
+    ranges.push([mp.chunks[mp.owner[at]].start, mp.chunks[mp.owner[at + t.length - 1]].end]);
+  }
+  return ranges.sort((a, b) => a[0] - b[0]);
+}
+
+function snippetOf(text: string, ranges: [number, number][]): { snippet: string; marks: [number, number][] } {
+  const flat = text.replace(/\s/g, " ");
+  const first = ranges[0];
+  let from = first ? Math.max(0, first[0] - SNIP_BEFORE) : 0;
+  let to = Math.min(flat.length, (first ? first[1] : 0) + SNIP_AFTER + (first ? 0 : SNIP_BEFORE));
+  // 絵文字などのサロゲートペアの途中で切らない
+  if (from > 0 && flat.charCodeAt(from) >= 0xdc00 && flat.charCodeAt(from) <= 0xdfff) from--;
+  if (to < flat.length && flat.charCodeAt(to - 1) >= 0xd800 && flat.charCodeAt(to - 1) <= 0xdbff) to++;
+  const lead = from > 0 ? "…" : "";
+  const tail = to < flat.length ? "…" : "";
+  const marks: [number, number][] = [];
+  for (const [s, e] of ranges) if (s >= from && s < to) marks.push([s - from + lead.length, Math.min(e, to) - from + lead.length]);
+  return { snippet: lead + flat.slice(from, to) + tail, marks };
+}
+
+// messages は古い順。言葉も期間もなければ断る（全部を返さない）
+export function searchChat(messages: Message[], a: { q?: unknown; from?: unknown; to?: unknown }): SearchResult {
+  for (const [k, v] of Object.entries({ q: a.q, from: a.from, to: a.to })) if (v !== undefined && v !== null && typeof v !== "string") throw new Error(`${k} は文字で渡す`);
+  const terms = [...new Set(norm(String(a.q ?? "")).split(/\s+/).filter(Boolean))]; // 同じ言葉を重ねても 1 つ（範囲が重ならない）
+  const range = rangeOf((a.from as string | undefined) || undefined, (a.to as string | undefined) || undefined);
+  if (!terms.length && range.from === -Infinity && range.to === Infinity) throw new Error("言葉か日時のどちらかを入れる");
+  const hits: SearchHit[] = [];
+  let total = 0;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i];
+    const t = Date.parse(m.ts);
+    if (range.from !== -Infinity || range.to !== Infinity) if (isNaN(t) || t < range.from || t >= range.to) continue;
+    // 先に、全文を 1 回だけ正規化して絞る（塊ごとの正規化は重いので、当たらないものには使わない）。塊ごとの正規化と結果が違うのは、ハングルの字母・語末のシグマなど。
+    // そのときも当たりが増える向きにしか外れず（後の findTerms で落ちる）、日本語の運用では起きない
+    if (terms.length) {
+      const nt = norm(m.text);
+      if (terms.some((t) => !nt.includes(t))) continue;
+    }
+    const ranges = terms.length ? findTerms(m.text, terms) : [];
+    if (!ranges) continue;
+    total++;
+    if (hits.length < SEARCH_CAP) hits.push({ id: m.id, ts: m.ts, by: m.by, ...snippetOf(m.text, ranges) });
+  }
+  return { items: hits, total, capped: total > hits.length };
+}
+    }
+  });
+});
+
+describe("秘書に届く回答", () => {
+  test("問いと選んだ案が読める文になり、チャットと同じ経路で届く", () => {
+    const s = withDelivery([human("n1", { title: "締め日を決める" })]);
+    const r = s.answer("n1", { choice: "a", note: "周知は私がします" });
+    r.deliver();
+    expect(s.delivered).toHaveLength(1);
+    const { to, text, chat } = s.delivered[0]!;
+    expect([to, chat]).toEqual(["secretary", r.id]);
+    for (const part of ["締め日を決める", "締め日を何日にするか", "25日", "周知は私がします", `ID:${r.id}`, "To-dos: n1"]) expect(text).toContain(part);
+    expect(text).not.toContain("末日");
+    expect(s.desk.getMessage(r.id)?.text).toContain("25日");
+  });
+
+  test("自由入力・複数選択・チェックの欄も、欄の名前と選んだ言葉で読める", () => {
+    const fields = [
+      { key: "days", type: "checks", label: "出られる日", options: [{ value: "mon", label: "月曜" }, { value: "tue", label: "火曜" }] },
+      { key: "ok", type: "check", label: "先方に伝えてよい" },
+    ];
+    const s = withDelivery([human("n1", { card: { ...CARD, fields } })]);
+    const text = s.desk.getMessage(s.answer("n1", { choice: "other", "choice.other": "20日にする", days: ["mon", "tue"], ok: true }).id)!.text;
+    for (const part of ["どれでもない", "20日にする", "出られる日", "月曜、火曜", "先方に伝えてよい"]) expect(text).toContain(part);
+  });
+
+  test("回答には、チャットの返事を求めない。メモ係に送る指示は残る", () => {
+    const s = withDelivery([human("n1")]);
+    s.answer("n1", { choice: "a" }).deliver();
+    const { text } = s.delivered[0]!;
+    expect(text).not.toContain("Reply via `chat_post`");
+    expect(text).toContain("Do not reply in chat");
+    expect(text).toContain("memory-keeper");
+  });
+
+  const MOVED = "このノードを人待ち（あなたの番）から AI 作業中に変えた";
+
+  test("回答の通知には、人待ちから AI 作業中に変えたことが書かれ、チャットに残る本文には書かれない", () => {
+    const s = withDelivery([human("n1")]);
+    const r = s.answer("n1", { choice: "a" });
+    r.deliver();
+    expect(s.delivered[0]!.text).toContain(MOVED);
+    expect(s.desk.getMessage(r.id)!.text).not.toContain(MOVED);
+  });
+
+  test("回答でないメッセージの通知には、書かれない", () => {
+    const s = withDelivery([human("n1")]);
+    const act = userActions({ desk: s.desk, secretary: "secretary", hasAgent: () => true, labelOf: (x) => x, deliverAsUser: (to, text, chat) => void s.delivered.push({ to, text, chat }), attach: (text) => String(text), notify: () => {} });
+    act.chatSend({ nonce: nonce(), text: "状況を教えて", todo: "n1" }).deliver();
+    expect(s.delivered[0]!.text).not.toContain(MOVED);
+  });
+});
+
+describe("会話の付け先", () => {
+  test("前の版の作業（s）を含む、どのノードの詳細の欄からも送れる", () => {
+    const s = withDelivery([node("s3", { kind: "ai" })]);
+    const act = userActions({ desk: s.desk, secretary: "secretary", hasAgent: () => true, labelOf: (x) => x, deliverAsUser: () => {}, attach: (text) => String(text), notify: () => {} });
+    const r = act.chatSend({ nonce: nonce(), text: "状況を教えて", todo: "s3" });
+    expect(s.desk.getMessage(r.id)).toMatchObject({ todos: ["s3"], quoteTodo: "s3" });
+  });
+});
