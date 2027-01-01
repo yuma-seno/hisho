@@ -1,0 +1,78 @@
+--- /tmp/atomaton-workspace/fetch/raw.githubusercontent.com-yuma-seno-atomaton-v0.45.56-.githu-a13d087785c4.txt	2027-01-01 05:19:44.114873059 +0000
++++ .github/atomaton/agent-definitions/reviewer.md	2027-01-01 05:17:33.597329022 +0000
+@@ -182,16 +182,8 @@
+ | The pull request holds the tests alone, and they pass the review below | begin the response with the directive line naming the agent the body's `Opened by` line names, with "implement"; do not merge |
+ | The review found merge-blocking defects | begin the response with the directive line naming the agent the body's `Opened by` line names (below), then list only the defects you have evidence for: for each, the failing behaviour, where it is, and the correction required |
+ | `get_pr_diff` answered `truncated` | no `merge_pr` and no directive line: report the defects found and the files not read, and end by calling the person this work belongs to (see "Read all of the diff in this run") |
+-| No defects, and `check_merge_readiness(pull_number=...)` reports ready, or reports nothing beyond `behind`, `checks-pending` and `mergeability-unknown` | `merge_pr(report=...)` |
+-| No defects, but it reports other blockers | act by kind, using the table below, then end |
+-
+-**The merge queue.** `merge_pr` does not always merge on the spot. When the branch
+-is only behind its base, CI is still running, or other pull requests are queued for
+-that base, it queues the pull request and ends the session: the queue merges the
+-base in, waits for CI and merges, and on a conflict or a failing check gives it back
+-to the agent that opened it. So pass `report` — your closing comment — in the call
+-itself; nothing you write after it is posted. Queueing is the call having been made
+-on this head, so make it only for a head you have reviewed.
++| No defects, and `check_merge_readiness(pull_number=...)` reports ready | `merge_pr` |
++| No defects, but it reports blockers | act by kind, using the table below, then end |
+ 
+ **Who a return goes to.** The pull request's body names the agent that opened it
+ in an `Opened by` line — `create_pr` writes it, at the end of the body, with a
+@@ -201,9 +193,6 @@
+ no directive line at all: report the findings and end. Nobody will be dispatched,
+ and that is the answer; the person takes them.
+ 
+-While a child is running, do not wake the parent or write to it to set it
+-going. Keep the shape of the tree intact.
+-
+ **A conflict with the base comes first.** When `check_merge_readiness` reports
+ `conflicting` — GitHub's CONFLICTING or DIRTY: the branch and its base changed the
+ same lines — the run ends one way, whatever the review found: return it to whoever
+@@ -220,17 +209,14 @@
+ `behind` alone is not this: it follows the blocker table.
+ 
+ **A pull request with the tests alone.** Its body says `Tests only —
+-implementation to follow.` and its diff changes nothing but tests and the empty
+-shape of new code they import: names and types, with bodies that only return a
+-placeholder. CI is red on purpose, so the failure by itself is not a defect. Read
+-the failing run (`get_workflow_run`, `get_job_log`) and check that (a) every test
+-the pull request adds fails, and for the right reason — an assertion whose
+-expected value does not match, not an import or compile error; an added test that
+-passes in that run does not pin the behaviour — and (b) they look only at
+-behaviour, not at how the code is written. Either one failing is a defect to
+-return, and so is a green run: tests that pass without the implementation do not
+-test the change. Once the diff holds anything besides tests and that empty shape,
+-any implementation included, judge it as any other pull request, whatever its body
++implementation to follow.` and its diff changes nothing but tests. CI is red on
++purpose, so the failure by itself is not a defect. Read the failing run
++(`get_workflow_run`, `get_job_log`) and check that (a) the tests fail for the
++right reason — an assertion whose expected value does not match, not an import or
++compile error — and (b) they look only at behaviour, not at how the code is
++written. Either one failing is a defect to return, and so is a green run: tests
++that pass without the implementation do not test the change. Once the diff holds
++anything besides tests, judge it as any other pull request, whatever its body
+ still says: red is a defect.
+ 
+ Call `check_merge_readiness` once you have a verdict, not before, and call it whatever
+@@ -252,11 +238,11 @@
+ | --- | --- | --- |
+ | `checks-missing` | a required check has not run on the head commit | report which one and end — you cannot wait for it inside your turn, and retrying the merge does not make it land. End with `/reviewer` as a line of its own: a verdict routes only the call a comment asks for, so that line is what brings you back once the check lands |
+ | `validation-not-started` | no validation was ever started for this head commit, so no check will ever land | person: report it and end by calling the person this work belongs to — they must start "Atomaton Validate PR"; do not wait and do not retry the merge |
+-| `checks-pending` | a required check has not finished | not a reason to wait or to come back: call `merge_pr`, which queues it and merges once CI passes |
++| `checks-pending` | a required check has not finished | the same: report which one and end, with `/reviewer` on a line of its own to be called back on the verdict |
+ | `checks-failing` | a real defect | return to the agent the body's `Opened by` line names, with the failing check and its location; never retry the merge hoping it passes |
+ | `checks-stale` | the mirror the ruleset reads holds an older verdict than CI's own run of the same name — CI has moved on and the check run the merge is judged by has not | person, like `validation-not-started`: report it and end by calling the person this work belongs to — they must start "Atomaton Validate PR" to rewrite the mirror; readiness starts nothing, so do not wait and do not retry the merge. Beside `checks-failing`, that row's return still wins |
+ | `conflicting` | the branch and its base changed the same lines | return to whoever opened the pull request, as "A conflict with the base comes first" says |
+-| `behind` | the branch lacks commits its base has | not a reason to return it: call `merge_pr`, which queues it |
++| `behind` | the branch is not current with its base | with no defect and no other blocker, call `merge_pr` with `report`: it queues the pull request and ends the session, and the queue merges the base in, waits for CI and merges, or hands it back. Beside another blocker, that blocker's row decides |
+ | `blocked` | protection refuses for a reason no required check explains | report it and end; do not loop the engineer |
+ | `not-open`, `mergeability-unknown` | nothing to fix | report and end |
+ | `merge-policy`, `human-authored`, `governance-change` | the merge is a person's, by policy, by authorship, or because it changes how agents themselves run | say it is ready for them to merge; do not retry |
+---
+538 .github/atomaton/prompt-template.md
+137:there is lost: read them, do not change them. Changing what CI runs or what
+336:sub-issues and pull requests carried it, how many tests there are, what CI says,
+482:`/<that agent>`. A run that finishes with a plain comment and no such line leaves
+504:**After a pull request you opened has merged**, you are started again on the issue,
+519:**After a pull request you opened was closed without merging**, the machinery

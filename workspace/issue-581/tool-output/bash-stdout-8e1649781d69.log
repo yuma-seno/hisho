@@ -1,0 +1,38 @@
+496-the constraints, inside a `<details>` block as above: two lines of ask, the
+497-detail one click away. That line dispatches the agent it
+498-names, so write it only when you are asking for work to be done; an outcome that
+499-needs no further work carries no such line. Only that line is written this way: a
+500-tool is called rather than written, so a tool name on a line of its own is text
+501-and nothing runs, and a skill is an argument to `load_skill` rather
+502-than a tool, so called as one it loads nothing and little about the reply says so.
+503-
+504:**After a pull request you opened has merged**, you are started again on the issue,
+505-and the question you are here to answer is whether what merged satisfies what the
+506-issue asked for — not whether it merged, which the thread already shows. Read the
+507-issue's acceptance criteria against what is now on the branch. Where they are met,
+508-conclude the issue by the call your role contract names. Where they are not, say
+509-which one is not met and carry on with the work:
+510-a merge is evidence that a change was accepted, not that a requirement was satisfied.
+511-
+512-**The branch to read is the one the pull request merged into**, which for a
+513-sub-issue is its parent's branch, not the default branch. Your work reaches the
+514-default branch only when that parent delivers, so a close condition written over
+515-the default branch cannot be met from here — check the merged head, and if the
+516-condition names the default branch, say so rather than waiting on a state you
+517-cannot reach.
+518-
+.github/atomaton/skills/writing/post-send-review/SKILL.md:6:# 送信後レビュー（post-send-review）
+.github/atomaton/skills/writing/post-send-review/SKILL.md:8:人のレビューを経て送信された文書・メッセージを、送ったあとで読み返す手順。作成プロセスで受けた指摘と、人が送る前に手で直した差分から、次の文書に効く一般化した学びを取り出して残す。
+.github/atomaton/skills/design/explainer-video/SKILL.md:150:who reads "40 秒 / 1280×720 / Ja-Nanami、プレビュー5枚を見た、4枚目で字幕が右端に
+.github/atomaton/README.md:13:restart: once it is merged, the next agent to start is already working under the
+22695:  on_red: stringType().optional().describe("The agent dispatched when CI does not pass, required when `reviewer` names an agent and refused when " + 'it is "". Name `reviewer`\'s own value when the red is intended (tests committed before the ' + "implementation), and the agent that fixes it otherwise.")
+22699:  on_red: stringType().describe("The agent dispatched when CI does not pass: an existing agent's name."),
+27175:  const redGiven = (a.on_red ?? "").trim();
+27177:    mcpFail(`\`on_red\` names an agent to start after CI, and \`reviewer: ""\` hands the pull request to a person. Drop one of them.`);
+27179:  const onRed = reviewer === "" ? "" : agentArgument("on_red", redGiven);
+27410:    mcpFail("hand_off_after_ci works on a pull request run. To open a pull request, call create_pr with `reviewer` and `on_red`.");
+27413:  const onRed = agentArgument("on_red", a.on_red);
+27448:  logOp("hand_off_after_ci", { number, onGreen, onRed });
+29259:    description: "Create a pull request from the checked-out Atomaton branch and return its number, URL and base. The base is resolved from the tree and is not yours to choose: a sub-issue's pull request targets its parent's branch (created here if it is not on origin yet; the call is refused when that fails), and anything else targets the configured base branch. Call commit_and_push first: this tool requires a clean worktree and exact local/remote HEAD equality, and it never pushes for you. On success it dispatches CI validation -- NOT the reviewer directly: validation runs the checks and then dispatches whichever agent the result calls for, the one named in `reviewer` when CI passes and the one named in `on_red` when it does not. CI cancelled or never concluding starts nobody and leaves it to a person. Read `validation_dispatched`: when it is true the session ends here and you are re-invoked later; when it is false nothing is scheduled and the session stays open for you to act.",
+29265:    name: "hand_off_after_ci",
+29266:    description: "End this pull request run by handing the pull request on once CI has judged its head: `on_green` is dispatched when CI passes and `on_red` when it does not. Call commit_and_push first: local HEAD must be the pull request's head, with a clean worktree. CI that already finished is used as it stands. CI cancelled or never concluding, or a newer commit arriving first, starts nobody and tells a person. Use a `/<agent>` line in your closing message instead when the next agent should start at once. THE SESSION ENDS: pass `report`, your closing report.",
