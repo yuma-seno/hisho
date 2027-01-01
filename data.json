@@ -1,11 +1,62 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T14:33:12.812Z",
+  "generatedAt": "2027-01-01T14:33:38.704Z",
   "fullReadAt": "2027-01-01T14:04:51.093Z",
-  "runNumber": "1311",
+  "runNumber": "1312",
   "truncated": [],
   "issues": [
+    {
+      "number": 606,
+      "title": "問いのカードに回答したらノードを人待ちから AI 作業中に移し、エージェントへの回答通知にもその旨を含める",
+      "url": "https://github.com/yuma-seno/hisho/issues/606",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T14:33:38Z",
+      "prs": [
+        {
+          "number": 609,
+          "title": "カードの回答の通知に、人待ちから AI 作業中に変えたことを書く",
+          "url": "https://github.com/yuma-seno/hisho/pull/609",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2027-01-01T14:33:37Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            606
+          ]
+        }
+      ]
+    },
     {
       "number": 603,
       "title": "秘書のプロンプト：カード回答への受け答えチャットを廃止し、図解は文字の羅列でなくイメージできる図にする",
@@ -57,36 +108,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 606,
-      "title": "問いのカードに回答したらノードを人待ちから AI 作業中に移し、エージェントへの回答通知にもその旨を含める",
-      "url": "https://github.com/yuma-seno/hisho/issues/606",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T14:31:53Z",
-      "prs": []
     },
     {
       "number": 608,
@@ -151,11 +172,13 @@
           "title": "node_edit の link に書いたチャットのメッセージに、ノードを自動で付ける（#602）",
           "url": "https://github.com/yuma-seno/hisho/pull/607",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "FAILURE",
-          "labels": [],
-          "updatedAt": "2027-01-01T14:33:10Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-01T14:33:17Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
