@@ -1,8 +1,0 @@
-2027-01-01T14:25:08.260Z [実行体] claude-code: model=actual subagents=separated permission=interactive usage=tokens:あり/cost:あり / 未達なし
-2027-01-01T14:25:08.261Z [実行体] antigravity: model=actual subagents=separated permission=interactive usage=tokens:あり/cost:なし / 未達 usage（cli: Antigravity CLI が金額の見積もりを返さない（トークン数は取れる））
-2027-01-01T14:25:08.261Z [実行体] codex: model=actual subagents=separated permission=interactive usage=tokens:あり/cost:なし / 未達 usage（cli: Codex CLI が金額の見積もりを返さない（トークン数・利用枠は取れる））
-2027-01-01T14:25:08.267Z Web 画面: http://127.0.0.1:8791/（http://127.0.0.1:8791/）
-2027-01-01T14:25:08.267Z エンジンの場所: /home/runner/work/hisho/hisho
-2027-01-01T14:25:08.268Z 共通の決まりを書いた: .hisho/AGENTS.md・.hisho/claude-code.md
-2027-01-01T14:25:08.274Z [secretary] claude（Claude Code）が PATH に見つからない。Claude Code（claude）を入れる（npm i -g @anthropic-ai/claude-code）か、環境変数 HISHO_CLAUDE に claude.exe か cli.js の場所を渡す
-2027-01-01T14:25:08.275Z [異常] claude（Claude Code）が PATH に見つからない。Claude Code（claude）を入れる（npm i -g @anthropic-ai/claude-code）か、環境変数 HISHO_CLAUDE に claude.exe か cli.js の場所を渡す。見つかるまでこの実行体（claude-code）を使う会話は動かない（届いたものは持っていて、見つかったら届ける）。PATH を足したときは hisho restart
