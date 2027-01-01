@@ -1,11 +1,41 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T09:34:50.695Z",
+  "generatedAt": "2027-01-01T09:37:50.419Z",
   "fullReadAt": "2027-01-01T09:04:59.429Z",
-  "runNumber": "1270",
+  "runNumber": "106",
   "truncated": [],
   "issues": [
+    {
+      "number": 585,
+      "title": "スマホ画面：仕事タブの詳細表示が狭くて操作しづらいのを改善する",
+      "url": "https://github.com/yuma-seno/hisho/issues/585",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T09:37:49Z",
+      "prs": []
+    },
     {
       "number": 583,
       "title": "仕事タブ：「あなたの番」一覧に優先度・重さを出し、「変化」を右上の履歴アイコンと読みやすい履歴一覧に直す",
@@ -29,44 +59,36 @@
         "login": "yuma-seno",
         "at": "2027-01-01T09:29:28Z"
       },
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T09:34:37Z",
-      "prs": []
-    },
-    {
-      "number": 585,
-      "title": "スマホ画面：仕事タブの詳細表示が狭くて操作しづらいのを改善する",
-      "url": "https://github.com/yuma-seno/hisho/issues/585",
-      "state": "running",
-      "subtreeState": "running",
-      "labels": [
-        "atomaton/in-progress"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
+      "updatedAt": "2027-01-01T09:37:41Z",
+      "prs": [
         {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          "number": 586,
+          "title": "仕事タブ：「あなたの番」に優先度と重さを出し、「変化」を履歴パネルにする。mins を廃止する（#583）",
+          "url": "https://github.com/yuma-seno/hisho/pull/586",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2027-01-01T09:37:38Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            583
+          ]
         }
-      ],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T09:33:24Z",
-      "prs": []
+      ]
     },
     {
       "number": 563,
