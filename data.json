@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T07:04:37.391Z",
-  "fullReadAt": "2027-01-01T07:04:37.391Z",
+  "generatedAt": "2027-01-01T08:05:40.160Z",
+  "fullReadAt": "2027-01-01T08:05:40.160Z",
   "truncated": [],
   "issues": [
     {
@@ -5682,29 +5682,6 @@
       "checks": "SUCCESS",
       "labels": [],
       "updatedAt": "2026-12-18T08:20:07Z",
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "issues": []
-    },
-    {
-      "number": 406,
-      "title": "Take Atomaton v0.45.4 onto this tree",
-      "url": "https://github.com/yuma-seno/hisho/pull/406",
-      "state": "MERGED",
-      "turnState": "done",
-      "draft": false,
-      "checks": "SUCCESS",
-      "labels": [],
-      "updatedAt": "2026-12-18T07:18:15Z",
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
