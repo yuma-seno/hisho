@@ -45113,6 +45113,115 @@
       ]
     },
     {
+      "path": "sessions/issue-583/engineer.json",
+      "agent": "engineer",
+      "messages": 102,
+      "calls": 48,
+      "failed": 1,
+      "refused": 0,
+      "skills": [
+        "testing",
+        "object-design"
+      ],
+      "reported": false,
+      "tools": {
+        "bash": 37,
+        "load_skill": 2,
+        "read": 6,
+        "write": 1,
+        "commit_and_push": 1,
+        "create_pr": 1
+      },
+      "acts": {
+        "other": 31,
+        "open": 4,
+        "edit": 2
+      },
+      "runs": [
+        {
+          "started": "2027-01-01T09:35:43Z",
+          "ended": "2027-01-01T09:37:39Z",
+          "seconds": 116,
+          "ended_because": "completed",
+          "messages": 102,
+          "compactions": 0,
+          "iterations": 27,
+          "server_calls": {
+            "files": {
+              "read": 6,
+              "write": 1
+            },
+            "github": {
+              "commit_and_push": 1,
+              "create_pr": 1
+            },
+            "shell": {
+              "bash": 37
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
+      "path": "sessions/issue-585/atomaton.json",
+      "agent": "atomaton",
+      "messages": 76,
+      "calls": 36,
+      "failed": 1,
+      "refused": 0,
+      "skills": [
+        "japanese",
+        "screenshot"
+      ],
+      "reported": true,
+      "tools": {
+        "load_skill": 2,
+        "get_issue": 1,
+        "get_issue_comments": 1,
+        "delegate": 1,
+        "bash": 19,
+        "read": 11,
+        "publish_draft": 1
+      },
+      "acts": {
+        "open": 11,
+        "other": 3,
+        "search": 1,
+        "edit": 4
+      },
+      "runs": [
+        {
+          "started": "2027-01-01T09:34:11Z",
+          "ended": "2027-01-01T09:37:19Z",
+          "seconds": 188,
+          "ended_because": "completed",
+          "messages": 76,
+          "compactions": 0,
+          "iterations": 24,
+          "server_calls": {
+            "attachments": {
+              "publish_draft": 1
+            },
+            "delegate": {
+              "delegate": 1
+            },
+            "files": {
+              "read": 11
+            },
+            "github": {
+              "get_issue": 1,
+              "get_issue_comments": 1
+            },
+            "shell": {
+              "bash": 19
+            }
+          },
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
       "path": "sessions/issue-61/atomaton.json",
       "agent": "atomaton",
       "messages": 38,
