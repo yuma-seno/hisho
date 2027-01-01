@@ -1,0 +1,604 @@
+// ノードの変更（node_edit と画面の操作）。写しに全部の操作を適用してから 1 回だけ検査する。保存は呼ぶ側（desk.ts）
+import { checkNodes, model, turnChanges } from "../../public/js/flow-logic.js";
+import { isDue, type By } from "./desk-types.ts";
+import type { Answer, Card, Node } from "./node-types.ts";
+
+// 値を持つ欄。set で空文字を渡すと消す（card は道具が cardPath の写しを入れる）
+const FIELDS = ["title", "in", "after", "kind", "who", "priority", "weight", "mins", "due", "urgent", "note", "memo", "quote", "link", "card"] as const;
+type Values = { [K in (typeof FIELDS)[number]]?: K extends "kind" | "weight" ? Node[K] | "" : K extends "card" ? Card : Node[K] };
+export type EditOp = Values & {
+  op: "add" | "set" | "done" | "drop" | "reopen" | "reask";
+  id?: string;
+  ref?: string; // add：同じ呼び出しの中で指す仮の名前（@a）
+  reword?: boolean; // set：問いの文の言い直しだけ（版を上げない）
+};
+export type EditResult = {
+  nodes: Node[];
+  touched: Node[];
+  added: { ref?: string; id: string; title: string }[];
+  yours: string[]; // 新しくあなたの番になったもの
+  preparing: string[]; // 新しく問いの準備が要るようになったもの
+  startable: string[]; // 新しく始められるようになった AI の作業
+  unblocked: { dropped: string; after: string[] }[];
+  warnings: string[];
+};
+
+export function editNodes(a: { last: number; nodes: Node[]; answers: Answer[]; by: By; at: string; ops: EditOp[]; checkQuote: (quote: string, link: string) => void }): EditResult {
+  const { by, at } = a;
+  if (!a.ops.length) throw new Error("操作（ops）が空");
+  const nodes = structuredClone(a.nodes);
+  const byId = new Map(nodes.map((x) => [x.id, x]));
+  let last = Math.max(a.last, ...nodes.map((x) => Number(/^n(\d+)$/.exec(x.id)?.[1] ?? 0)));
+  // 先に ID を振る（後ろの操作で足すノードも、仮の名前で指せる）
+  const refs = new Map<string, string>();
+  const newIds = a.ops.map((o) => {
+    if (o.op !== "add") return "";
+    const id = `n${++last}`;
+    if (o.ref !== undefined) {
+      if (!o.ref.startsWith("@") || refs.has(o.ref)) throw new Error(`仮の名前（ref）は @ で始め、重ねない: ${o.ref}`);
+      refs.set(o.ref, id);
+    }
+    return id;
+  });
+  const real = (id: string) => refs.get(id) ?? id;
+  const find = (id: string | undefined) => {
+    const x = id ? byId.get(real(id)) : undefined;
+    if (!x) throw new Error(`ノードがない: ${id ?? "（id なし）"}（node_list で確かめる）`);
+    return x;
+  };
+  const inside = (x: Node): Node[] => nodes.filter((n) => n.in === x.id).flatMap((n) => [n, ...inside(n)]);
+
+  const added: EditResult["added"] = [];
+  const touched = new Set<Node>();
+  const carded = new Set<string>();
+  const reword: string[] = [];
+  const dropped: Node[] = [];
+  const assign = (x: Node, o: EditOp) => {
+    // 画面の操作（priority）は形を確かめずに届く
+    if (o.priority !== undefined && !(Number.isInteger(o.priority) && o.priority >= 0 && o.priority <= 100)) throw new Error(`priority は 0〜100 の整数: ${JSON.stringify(o.priority)}`);
+    if (o.due && !isDue(o.due)) throw new Error(`due は YYYY-MM-DD の実在する日付: ${JSON.stringify(o.due)}`);
+    const to = x as unknown as Record<string, unknown>;
+    for (const key of FIELDS) {
+      let v: unknown = o[key];
+      if (v === undefined) continue;
+      if (key === "in") v = v && real(v as string);
+      if (key === "after") v = (v as string[]).map(real);
+      if (v === "") delete to[key];
+      else to[key] = v;
+    }
+    if (o.memo !== undefined) x.memoAt = at;
+    if (o.card) carded.add(x.id);
+    if ((o.quote !== undefined || o.link !== undefined) && x.quote && x.link) a.checkQuote(x.quote, x.link);
+  };
+  const finish = (x: Node) => {
+    x.doneAt = x.updatedAt = at;
+    x.doneBy = by;
+  };
+  a.ops.forEach((o, i) => {
+    if (o.op === "add") {
+      const x: Node = { id: newIds[i]!, title: "", after: [], askRev: 1, createdAt: at, updatedAt: at };
+      nodes.push(x);
+      byId.set(x.id, x);
+      assign(x, o);
+      added.push({ ...(o.ref ? { ref: o.ref } : {}), id: x.id, title: x.title });
+      touched.add(x);
+      return;
+    }
+    const x = find(o.id);
+    touched.add(x);
+    x.updatedAt = at;
+    const leaf = !nodes.some((n) => n.in === x.id);
+    if (o.op === "set") {
+      assign(x, o);
+      if (o.reword) reword.push(x.id);
+    } else if (o.op === "done") {
+      if (!leaf) throw new Error(`${x.id} は中にノードがある（済にするのは中のノード）`);
+      if (x.doneAt) throw new Error(`もう済んでいる: ${x.id}`);
+      finish(x);
+      if (o.note) x.doneNote = o.note;
+    } else if (o.op === "drop") {
+      if (x.doneAt) throw new Error(`もう済んでいる: ${x.id}`);
+      x.dropped = true;
+      for (const n of [x, ...inside(x)]) if (!n.doneAt) ((n.dropped = true), finish(n), touched.add(n));
+      dropped.push(x);
+    } else if (o.op === "reopen") {
+      const closed = (leaf ? [x] : inside(x)).filter((n) => (leaf ? n.doneAt : n.dropped));
+      if (!closed.length) throw new Error(`済んでいない: ${x.id}`);
+      for (const n of [x, ...closed]) {
+        delete n.doneAt;
+        delete n.doneBy;
+        delete n.doneNote;
+        delete n.dropped;
+      }
+      // 中を戻したら、外も開いた状態にする（済みの印が残ると、もう一度取りやめられない）
+      for (let p = byId.get(x.in ?? ""); p; p = byId.get(p.in ?? "")) {
+        delete p.doneAt;
+        delete p.doneBy;
+        delete p.doneNote;
+        delete p.dropped;
+      }
+    } else {
+      if (!leaf || x.doneAt) throw new Error(`聞き直せるのは、済んでいない葉だけ: ${x.id}`);
+      x.askRev++;
+    }
+  });
+
+  // 前からある不備は、ほかの変更を止めない。今回増えた不備と、今回渡したカードの不備で断る
+  const before = new Set(checkNodes(a.nodes).errors);
+  const { errors, warnings } = checkNodes(nodes);
+  const bad = errors.filter((e) => !before.has(e) || [...carded].some((id) => e.startsWith(`${id}：card`)));
+  if (bad.length) throw new Error(bad.join("\n"));
+
+  const turned = turnChanges(a.nodes, nodes, { answers: a.answers as never[], reword: reword as never[] });
+  const next = turned.nodes as Node[];
+  const was = model(a.nodes, a.answers);
+  const now = model(next, a.answers);
+  const newly = (state: string) => now.leaves.filter((x: Node) => now.state(x) === state && !(was.byId.has(x.id) && was.state(was.byId.get(x.id)) === state)).map((x: Node) => x.id);
+  return {
+    nodes: next,
+    touched: [...touched].map((x) => next.find((n) => n.id === x.id)!),
+    added,
+    yours: turned.notify,
+    preparing: newly("preparing"),
+    startable: newly("ai"),
+    unblocked: dropped.map((x) => ({ dropped: x.id, after: now.directAfter(now.byId.get(x.id)) })),
+    warnings,
+  };
+}
+// 仕事の図のノード・判断カード・回答欄の型。計算と検査は public/js/flow-logic.js と flow-form.js（画面と共用するので JS）
+import type { By, Weight } from "./desk-types.ts";
+
+export type Kind = "decide" | "check" | "hand" | "teach" | "ai" | "wait";
+
+export type Node = {
+  id: string; // 新規は n1…。前の版から移したものは t12・s3 のまま
+  title: string;
+  in?: string; // 親。無ければ一番上（プロジェクト）
+  after: string[]; // 何の後か。親にも書ける
+  kind?: Kind; // 葉だけ
+  who?: string; // 担当の記録
+  priority?: number;
+  weight?: Weight;
+  mins?: number;
+  due?: string;
+  urgent?: boolean;
+  note?: string; // 箱に出す 1 行
+  memo?: string;
+  memoAt?: string;
+  quote?: string;
+  link?: string;
+  card?: Card;
+  askRev: number; // 問いの版
+  oldTodo?: string;
+  createdAt: string;
+  updatedAt: string;
+  doneAt?: string;
+  doneBy?: By;
+  doneNote?: string;
+  dropped?: boolean;
+};
+
+// decide では fields と materials 以外が必須。ほかの種類では、どれも省ける（checkNodes が見る）
+export type Card = {
+  background?: string; // これまで
+  problem?: string; // 困っていること
+  ask?: string; // 決めてほしいこと
+  options?: Option[];
+  recommend?: { value: string; why: string };
+  meanwhile?: string; // 返事を待つ間に続けること
+  unknown?: string[]; // 分かっていないこと。無ければ []
+  materials?: Material[];
+  fields?: Field[]; // 案を選ぶ以外の回答欄
+};
+
+export type FreeText = { label: string; required: boolean };
+export type Option = { value: string; label: string; outcome: string; good: string; risk: string; text?: FreeText };
+
+export type Field = {
+  key: string;
+  type: "radio" | "checks" | "check" | "select" | "text" | "textarea";
+  label: string;
+  options?: { value: string; label: string; desc?: string; text?: FreeText }[];
+  required?: boolean;
+  when?: Record<string, string | boolean | string[]>; // 前にある欄の値
+  placeholder?: string;
+};
+
+type Shows = "actual" | "mockup"; // 現物・イメージ
+export type Material = { title?: string } & (
+  | { type: "table"; cols: [string, string][]; rows: [string, ...[string, string][]][]; by?: string; pick?: string }
+  | { type: "timeline"; from: string; to: string; plans: Record<string, [string, string, string, string?][]>; mark?: [string, string]; by?: string; pick?: string }
+  | { type: "images"; shows: Shows; items: [string, string][] }
+  | { type: "video"; shows: Shows; src: string; poster?: string; caption?: string }
+  | { type: "quote"; text: string; from?: string; full?: string }
+  | { type: "link"; url: string }
+  | { type: "html"; html: string }
+);
+
+export type Answer = { node: string; rev: number };
+lib/core:
+agent-diff.ts
+agent-pj.ts
+agent-state.ts
+agent-types.ts
+answer.ts
+card-media.ts
+chat-notice.ts
+chat-search.ts
+delivery-types.ts
+delivery.ts
+desc-html.ts
+desk-migrate.ts
+desk-place.ts
+desk-types.ts
+desk-view.ts
+desk.ts
+env.ts
+envelope.ts
+events.ts
+fileview.ts
+find-binary.ts
+form.ts
+item.ts
+node-edit.ts
+node-types.ts
+npm-shim.ts
+parts-sig.ts
+permission.ts
+ports.ts
+read-text.ts
+recovery.ts
+sections.ts
+tools.ts
+transcript.ts
+update.ts
+util.ts
+
+public/js:
+app.js
+composer.js
+conn.js
+dlg-nav.js
+flow-form.js
+flow-logic.js
+fold.js
+img-zoom-logic.js
+md-copy-logic.js
+md-link-logic.js
+md-mark-logic.js
+md.js
+path.js
+prefs.js
+protocol.js
+push.js
+ref-scan.js
+refs-logic.js
+refs.js
+route.js
+state.js
+usage-runtimes.js
+usage-stack.js
+usage.js
+util.js
+version.js
+views
+
+public/js/views:
+agents-logic.js
+agents.js
+changes-logic.js
+chat-search-logic.js
+chat-search.js
+chat.js
+flow-card.js
+flow-changes.js
+flow-side.js
+flow-words.js
+flow-zoom.js
+flow.js
+retired.js
+settings.js
+source-logic.js
+talk-logic.js
+talk.js
+todo-tags.js
+turns.js
+
+test:
+acp-capture-replay.test.ts
+acp-refused.test.ts
+acp.test.ts
+agent-mcp.test.ts
+agent-pj.test.ts
+agent-skills.test.ts
+agents-logic.test.ts
+agents.test.ts
+antigravity-mcp.test.ts
+antigravity.test.ts
+app-home.test.ts
+app.test.ts
+archive
+archive-cli.test.ts
+archive-patrol.test.ts
+assets.test.ts
+audit-default-desk.test.ts
+autostart.test.ts
+band-rails.test.ts
+base.test.ts
+boot.test.ts
+capabilities.test.ts
+caps-ui.test.ts
+card-media.test.ts
+chat-search-logic.test.ts
+chat-search.test.ts
+chat-ws.test.ts
+claude-path.test.ts
+claude-startup.test.ts
+codex.test.ts
+conn-resume.test.ts
+delivery-settle.test.ts
+delivery.test.ts
+desk-chat.test.ts
+desk-migrate.test.ts
+desk-read-limit.test.ts
+desk-rules.test.ts
+desk-unread.test.ts
+desk.test.ts
+executables.test.ts
+fake-query.ts
+file-view-frame.test.ts
+fileopen.test.ts
+fileview-unread.test.ts
+fileview.test.ts
+fixtures
+flow-form.test.ts
+flow-logic.test.ts
+form.test.ts
+handoff.test.ts
+img-zoom.test.ts
+inbox.test.ts
+init.test.ts
+installer.test.ts
+launchers.test.ts
+md-copy.test.ts
+md-link.test.ts
+md-mark.test.ts
+node-answer.test.ts
+node-helpers.ts
+node-migrate.test.ts
+node-notify.test.ts
+node-report.test.ts
+node-tools.test.ts
+node-views.test.ts
+parts-patrol.test.ts
+pause.test.ts
+prefs.test.ts
+preload.ts
+priority-select.test.ts
+protocol.test.ts
+push-status.test.ts
+push-vapid.test.ts
+quote-todo.test.ts
+read-text.test.ts
+receiver.test.ts
+record-newer.test.ts
+record-unread.test.ts
+recovery.test.ts
+ref-scan.test.ts
+refresh-usage.test.ts
+release-consistency.test.ts
+release-pack.test.ts
+release-script.test.ts
+release-watch.test.ts
+release.test.ts
+remind
+runtime-rules.test.ts
+runtime-status.test.ts
+sections.test.ts
+send-cli.test.ts
+send-queue.test.ts
+service.test.ts
+session.test.ts
+setup.test.ts
+shape-guard.test.ts
+skill-adds.test.ts
+spend.test.ts
+stage.test.ts
+supervise-loop.test.ts
+talk-imgsize.test.ts
+talk-inflight.test.ts
+talk-logic.test.ts
+talk-place.test.ts
+talk-review.test.ts
+template.test.ts
+theme.test.ts
+todo-body-html.test.ts
+todo-dialog.test.ts
+tool-kits.test.ts
+tools.test.ts
+transcript-more.test.ts
+tray.test.ts
+turn-cause.test.ts
+uninstall-links.cjs
+uninstall.test.ts
+update-cmd.test.ts
+update.test.ts
+usage-runtimes.test.ts
+usage-stack.test.ts
+usage.test.ts
+version-guard.test.ts
+version-reload.test.ts
+vocab.test.ts
+watch.test.ts
+wiring.test.ts
+work-screen.test.ts
+work.test.ts
+ws-guard.test.ts
+// 区分（あなたのTODO・待ち）と印（新規・返信あり・実施中）の名前と並び。サーバーの TURNS・TURN_LABEL・MARK_LABEL（lib/core/desk-types.ts）と同じ。画面はここだけを見る
+import { h } from "../util.js";
+
+// 区分。turn を持たないものは、並びの値は ""（サーバーの todo_list と同じ順：あなたのTODO が先）。
+// その名前は画面では「あなたのTODO」。サーバーの NO_TURN_LABEL（無印）は秘書の道具の文だけの内部の呼び名なので、画面には出さない
+export const TURNS = ["", "waiting"];
+export const TURN_LABELS = { "": "あなたのTODO", waiting: "待ち" };
+// 印。TODO に付いたチャットの書き込みだけで決まる（既読や、TODO を開いたことでは変わらない）。
+// 並びもこの順（新規 → 返信あり → 実施中）。印は済んでいない TODO すべてに入る。待ちの行には、画面が出さないだけ
+export const MARKS = ["new", "answered", "owed"];
+export const MARK_LABELS = { new: "新規", answered: "返信あり", owed: "実施中" };
+export const markLabel = (m) => MARK_LABELS[m] ?? "";
+// 印と区分の意味。一覧の行の札（TODO の題名のすぐ左）に、カーソルを合わせたときのチップとして出す（weightTag と同じ title 属性の仕組み）。
+// 札の字だけでは分からないので、ここで意味を補う
+export const MARK_TIPS = {
+  new: "新規：あなたの書き込みがまだない（秘書が立てた TODO）",
+  answered: "返信あり：あなたが書いたあとに、秘書が書いた",
+  owed: "実施中：最後に書いたのはあなた（これから秘書が返事をする）",
+};
+export const TURN_TIPS = { waiting: "待ち：外の人の返事や結果を待っている（来たらあなたが動く）" };
+// 区分の名前。機の turnNames（今の区分に、記録に残る前の区分・前の段 now・soon なども足したもの）から引く。なければ、画面の持つ名前、それもなければ値のまま（undefined は undefined）
+export const turnName = (desk, v) => desk?.turnNames?.[v] ?? TURN_LABELS[v] ?? v;
+
+// 優先度（0〜100 の整数。TODO・作業で共通）。なければ null。「値があって、読めない」ものがおかしい（無いのは読める。サーバーの ok.priority と同じ）。サーバーの判断があればそれに、なければ同じ規則で見て、赤い札で読んだ値を出す
+export const priorityBad = (x) => (x.ok ? x.ok.priority === false : x.priority !== undefined && !(Number.isInteger(x.priority) && x.priority >= 0 && x.priority <= 100));
+// 優先度のリング：数字の周りの帯。埋まり（--pri-p）は値そのもの（0〜100 の割合）、色（--pri-h）は 0＝緑 → 50＝黄 → 100＝赤。
+// 一覧は優先度の高い順に並ぶので、赤いものほど上に集まる（--pri-p・--pri-h は style.css の .tag.pri・.sel-pri が読む）。
+// 刻みごとの class ではなく値から決めるのは、10 刻みでない値（5 や 75）でも帯の埋まりを値どおりにするため
+export const PRIORITY_HUE = { green: 140, yellow: 55, red: 0 };
+export function priorityRing(p) {
+  const v = Math.min(100, Math.max(0, Number(p)));
+  const hue = v <= 50 ? PRIORITY_HUE.green - (v / 50) * (PRIORITY_HUE.green - PRIORITY_HUE.yellow) : PRIORITY_HUE.yellow - ((v - 50) / 50) * (PRIORITY_HUE.yellow - PRIORITY_HUE.red);
+  return `--pri-p:${v};--pri-h:${Math.round(hue)}`;
+}
+export function priorityTag(x) {
+  if (x?.priority === undefined || x?.priority === null) return null;
+  return priorityBad(x)
+    ? h("span", { class: "tag bad", text: "優先度がおかしい", title: `読んだ値：${JSON.stringify(x.priority)}` })
+    : h("span", { class: "tag pri", style: priorityRing(x.priority), title: `優先度 ${x.priority}（0〜100。大きいほど先）`, text: String(x.priority) });
+}
+
+// PJ（案件）の札。短い自由文（上限はサーバーの PJ_MAX（lib/core/desk-types.ts）と同じ値）。なければ null。
+// 優先度と同じく「値があって、読めない」ものがおかしい（無いのは読める。サーバーの ok.pj と同じ）。
+// 札は案件名だけ（PJ の 3 字は付けない。行の中では欄の位置が PJ を語る）。欄に収まらないときは省略し、全文と意味はチップ（title）で出す
+export const PJ_MAX = 20;
+export const pjBad = (x) => (x.ok ? x.ok.pj === false : x.pj !== undefined && !(typeof x.pj === "string" && x.pj.trim() && x.pj.trim().length <= PJ_MAX));
+export function pjTag(x) {
+  if (x?.pj === undefined || x?.pj === null) return null;
+  return pjBad(x) ? h("span", { class: "tag bad", text: "PJ がおかしい", title: `読んだ値：${JSON.stringify(x.pj)}` }) : h("span", { class: "tag pj", text: x.pj, title: `PJ：${x.pj}` });
+}
+// 優先度の選択肢（0〜100 を 10 刻み）。画面からは、この 11 個から選ぶだけ（数字は打たない）
+export const PRIORITY_STEPS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+// 画面から変えてよいか。済んだ TODO は変えられず（サーバーの update が断る）、値のない・読めないものは札のまま出す（どれも同じ理由：選び直せないので、押せない札にする）
+export const priorityEditable = (x) => !x?.doneAt && Number.isInteger(x?.priority) && x.priority >= 0 && x.priority <= 100;
+// 選択肢に並べる値。今の値が 10 刻みでなければ、その値も足す（10 刻みでない優先度は正常な値で、秘書も道具から付けられる）。
+// 足さないと、一致する option が無いのでどれも選ばれていない状態になり（ブラウザーは先頭も選ばない）、優先度が画面から消える
+export const priorityOptions = (p) => (Number.isInteger(p) && !PRIORITY_STEPS.includes(p) ? [...PRIORITY_STEPS, p].sort((a, b) => a - b) : PRIORITY_STEPS);
+// 優先度の札の代わりに置く選択。押すと選択肢が開き、値を選ぶと onPick(値) を呼ぶ（押す → 選ぶ の 2 手）。
+// 見た目は札（.tag.pri）と同じリング。矢印は消す（リングと重なるため。押せば開くことは aria-label とチップが持つ）
+export function prioritySelect(x, onPick) {
+  const sel = h("select", { class: "sel-pri", style: priorityRing(x.priority), "aria-label": "優先度", title: "優先度（0〜100。大きいほど先）" }, ...priorityOptions(x.priority).map((p) => h("option", { value: String(p), text: String(p) })));
+  sel.value = String(x.priority);
+  sel.addEventListener("change", () => onPick(Number(sel.value)));
+  return sel;
+}
+
+// 重さ（軽・中・重。秘書が付ける。優先度とは別の欄で、並びには使わない）。札の字は 1 字だけ。付けていない TODO には出さない。
+// 札の字 1 字では何の札か分からないので、チップでは「重要度」と呼ぶ（人に伝わる言葉。コードと記録の欄名は weight のまま）
+// 優先度と同じく、「値があって、読めない」ものは赤い札にする（無いのは読める。サーバーの ok.weight と同じ）
+export const WEIGHTS = ["light", "mid", "heavy"];
+export const WEIGHT_LABELS = { light: "軽", mid: "中", heavy: "重" };
+export const weightBad = (x) => (x?.ok ? x.ok.weight === false : x?.weight !== undefined && !WEIGHTS.includes(x.weight));
+export function weightTag(x) {
+  if (x?.weight === undefined || x?.weight === null) return null;
+  const label = WEIGHT_LABELS[x.weight];
+  return weightBad(x)
+    ? h("span", { class: "tag bad", text: "重さがおかしい", title: `読んだ値：${JSON.stringify(x.weight)}` })
+    : h("span", { class: `tag weight w-${x.weight}`, text: label, title: `重要度：${label}（秘書が付ける）` });
+}
+public/js/views/talk.js:388:// 位置の持ち主は T.intent の 1 つ。置くのは apply だけ（描き直し・大きさの変化・新着では intent を変えず、apply が intent のとおりに置く）。
+public/js/views/talk-logic.js:234:// 置くのは画面の apply() の 1 か所だけ。大きさの変化・描き直し・新着・読み足しでは、intent を変えない（変えるのは、下の nextIntent の出来事だけ）。
+public/js/views/talk-logic.js:267:// anchored＝読み足しで足した分の位置合わせ。自分で起こした高さの変化への補正なので、ユーザーが触っている最中でも行う（上端ではブラウザーの補正が効かず、画面の中身が飛ぶ）
+public/js/views/flow-changes.js:1:// 「仕事」画面の「変化」タブ：机の変化の記録を新しい順に。snapshot には入らないので、開いたとき changesOpen で取る。
+public/js/views/flow-changes.js:2:// 行を押すと、そのノードの詳細が右に出る（ノードで絞った一覧は #/changes/<ID>）
+public/js/views/flow-changes.js:7:import { groupByDay, mergeHead } from "./changes-logic.js";
+public/js/views/flow-changes.js:17:const ask = (before) => send({ type: "changesOpen", ...(node && { node }), ...(before && { before }) });
+public/js/views/flow-changes.js:19:on("changes", (m) => {
+public/js/views/flow-changes.js:56:  const bar = node ? h("div", { class: "filter-bar" }, h("span", { class: "filter-name", text: `${node} ${title ?? items?.[0]?.title ??
+public/js/views/flow-changes.js:61:      items === null ? div("fl-q-sub", "読み込み中…") : items.length ? null : div("fl-q-sub", "変化はまだありません。"),
+public/js/views/flow-side.js:142:    `<p><a href="#/changes/${encodeURIComponent(x.id)}">このノードの変化</a></p>`
+public/js/views/chat.js:636:on("history", (m) => m.agent === cur && showWindow(m));
+public/js/views/flow.js:1:// 仕事（#/flow）：左から右へ流れる図（全体の流れ）・あなたの番（#/yours）・変化（#/changes）の 3 つのタブ。いちばん上のノードが PJ に当たる。
+public/js/views/flow.js:11:import { openChanges, reloadChanges, renderChanges } from "./flow-changes.js";
+public/js/views/flow.js:29:let tab = "flow"; // flow（全体の流れ）・list（あなたの番）・changes（変化）
+public/js/views/flow.js:175:  if (tab !== "changes" && route.focus === from) return ui.go(canonical({ view: "flow", tab, focus: to }), true);
+public/js/views/flow.js:197:  dom.changes.hidden = tab !== "changes";
+public/js/views/flow.js:202:  if (tab === "changes") return renderChanges(dom.changes, { selected, title: M.byId.get(route.focus)?.title, ui });
+public/js/views/flow.js:291:    `<div class="fl-tabs" role="tablist">${tabBtn("flow", "全体の流れ")}${tabBtn("list", `あなたの番 <b>${queue().length}</b>`)}${tabBtn("changes", "変化"
+public/js/views/flow.js:292:    (tab === "changes" ? "" : `<details class="fl-filter"${filterOpen ? " open" : ""}><summary class="btn sm">表示 ${visibleTops().length}/${dra
+public/js/views/flow.js:413:  if (route.focus && tab !== "changes") return ui.go(canonical({ view: "flow", tab, focus: null }), true);
+public/js/views/flow.js:487:  const changes = h("div", { class: "fl-list fl-changes" });
+public/js/views/flow.js:490:  const main = h("div", { class: "fl-main" }, list, changes, scroller, grip, sideEl);
+public/js/views/flow.js:506:  dom = { root, tools, canvas, svg, sizer, scroller, empty, side: sideEl, grip, main, list, changes };
+public/js/views/flow.js:517:  if (tab === "changes") {
+public/js/views/flow.js:519:    openChanges(route.focus, () => tab === "changes" && draw());
+public/js/views/flow.js:527:    if (tab === "changes") reloadChanges();
+public/js/views/changes-logic.js:1:// 「変化」タブの、並べ方の決まり。DOM を持たない（試験が直接呼べるように）。flow-changes.js が使う。
+public/js/protocol.js:34:  changesOpen: { fields: { node: "string?", before: "string?" } }, // 変化の一覧（node で絞る。before より古いもの）
+public/js/protocol.js:50:export const TO_CLIENT = ["sessions", "desk", "history", "range", "more", "item", "queued", "reset", "days", "gone", "card", "resolved", "search"
+public/js/util.js:32:  changes: '<path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
+public/js/state.js:9:  desk: null, // 秘書の机 { todos, next, changes, works, todoChat }
+public/js/state.js:51:export const emitState = changed; // 画面の外（refs.js）が、状態の変化を知らせる
+public/js/app.js:2:// 行き先：#/chat・#/chat/<m の ID>（飛んだら #/chat に戻す）・#/flow[/<ノードの ID>]・#/yours・#/changes[/<ノードの ID>]（仕事の 3 つのタブ。#/todo/<ID>・#/tasks/<ID> は前の版の行き先）・#/agents・
+public/js/app.js:45:  if (replace) history.replaceState(null, "", hash), render();
+public/js/app.js:86:$("backBtn").onclick = () => (moves > 0 ? history.back() : go($("backBtn").dataset.to || "#/flow", true));
+public/js/app.js:112:  if (location.hash !== fix) history.replaceState(history.state, "", fix);
+public/js/flow-logic.js:258:// notify は通知するノードの ID。reword は、文の変化が言い直しだけのノードの ID
+public/js/refs.js:2:// 使う所：ノードの詳細の文・変化の要約と理由・チャット。題名やボタンの中ではリンクにしない（呼ぶ側が要素を選ぶ）
+public/js/route.js:4:// 仕事の画面の行き先。tab は flow（全体の流れ）・list（あなたの番）・changes（変化）。focus はノードの ID
+public/js/route.js:27:    case "changes":
+public/js/route.js:28:      return work("changes", b || null);
+public/js/route.js:39:const WORK_HASH = { flow: "#/flow", list: "#/yours", changes: "#/changes" };
+lib/acp/client.ts:322:  // 伸びている途中の行で、まだ画面へ送っていない変化（文は LIVE_TEXT、道具は toolCallId）。閉じた行は記録ファイルに 1 行で書く
+lib/web/view.ts:116:  return { type: "history", agent, start, items: list.slice(start, end), total: list.length, focus, queued: (sessions.get(agent)?.queuedUser ?? []).ma
+lib/web/ws.ts:150:    case "changesOpen":
+lib/web/ws.ts:151:      reply({ type: "changes", ...desk.changesPage(msg.node, msg.before), node: msg.node, before: msg.before });
+lib/core/fileview.ts:41:  ".claude/ide", ".claude/session-env", ".claude/shell-snapshots", ".claude/file-history", "data/push.json",
+lib/core/fileview.ts:54:// 打った文の履歴を家に残す実行体（Claude Code・Codex の history.jsonl。Antigravity の家 .gemini は丸ごと断る）
+lib/core/fileview.ts:65:  if ((name.startsWith(".") && name.includes("_history")) || name === "consolehost_history.txt") return true; // .python_history・PowerShell の履歴。no
+lib/core/fileview.ts:67:  if (name === "history.jsonl" && HISTORY_HOMES.has(segs.at(-2) ?? "")) return true;
+lib/core/desk-migrate.ts:1:// 前の版の記録・書き間違いを、読み込むときに今の形に直す（机の規則 desk.ts から分けたもの）。記録（changes.jsonl）は書き換えない
+lib/core/desk-migrate.ts:9:// 前の版の段（移す前の todo.json・古い変化の記録を読むところだけで使う）
+lib/core/desk-migrate.ts:13:// 記録（changes.jsonl）は前の段のまま読む（今すぐ → 近いうちに、の移動が履歴で読めるように。誰向けかも前の段で決まる）
+lib/core/desk.ts:5: * 保存：ノードの変更は、写しに全部適用して検査し、記録（changes.jsonl）→ todo.json の順に書いて、書けたら手元に反映する（途中で失敗したら手元は変わらない）。
+lib/core/desk.ts:448:  // 画面の変化の一覧（node で絞る）
+lib/core/desk.ts:449:  changesPage(node?: string, before?: string) {
+lib/core/desk.ts:450:    return view.changesPage(this.store.loadChanges(), this.nodes, node, before);
+lib/core/desk-types.ts:3:// 前の版の区分（you・working）と段（lane：user・sec・now・soon・wait）は、移す前の形を読むところ（desk-migrate.ts・変化の記録の読み替え）だけに残る
+lib/core/desk-types.ts:8:// 前の版の段・区分の名前。変化の記録は書き換えないので、前の名前のまま出す
+lib/core/desk-types.ts:105:// 変化の記録。新しい記録は turn・from（前の区分）を持つ（無印のときは turn を持たない）。前の版の記録（lane・from が前の段）も残る（changes.jsonl は書き換えない。node_read は理由の文だけを読む）
+lib/core/desk-types.ts:112:  mirror?: string; // 元のユーザー発言の m ID（付いた記録は、変化の一覧で隠す）
+lib/core/desk-types.ts:114:// 誰向けの変化か。秘書がやること（sec）の中だけで起きた変化（前後どちらも sec）は、秘書の作業の控え（agent）で、ユーザーの番に関わらない：
+lib/core/desk-types.ts:115:// 変化の一覧には出さない。sec と別の段の行き来は human。
+lib/core/desk-types.ts:116:// 記録には書いた時に付ける。前の版の記録（欄がない）は、読み出すときに同じ決まりで分ける（changes.jsonl は書き換えない）
+lib/core/tools.ts:186:      { at: z.string().optional(), every: z.string().optional(), text: z.string(), to, skipQuiet: z.boolean().optional().describe("true で、新着も期限もない回は
+lib/core/desk-view.ts:194:const whyOf = (changes: Change[]) => changes.slice(-5).map((c) => `- ${fmt(c.ts)} ${c.summary}：${c.detail}`);
+lib/core/desk-view.ts:197:export function nodeRead(d: DeskState, x: Node, changes: Change[], offset?: number) {
+lib/core/desk-view.ts:215:    ...section("変更の理由（新しい 5 件）", whyOf(changes)),
+lib/core/desk-view.ts:221:export function oldRead(old: { id: string; title?: unknown }, changes: Change[], offset?: number) {
+lib/core/desk-view.ts:222:  const full = [`[${old.id}] ${String(old.title)}（前の版で済んだ記録）`, JSON.stringify(old, null, 1), ...whyOf(changes)].join("\n");
+lib/core/desk-view.ts:288:// 変化の一覧：新しい順に一定の件数。before（前の返事の最後の記録の ID）より古いものが続き。
+lib/core/desk-view.ts:291:export function changesPage(all: Change[], nodes: Node[], node?: string, before?: string) {
+lib/remind/ops.ts:45:// skipQuiet は、新着も期限もない回に届けない（変化がなければ飛ばす）。飛ばすと 1 回きりは届かなくなるので、every のときだけ通す
+lib/remind/ops.ts:51:  if (a.skipQuiet && a.every === undefined) throw new Error("1 回きりのリマインドには skipQuiet（変化がなければ飛ばす）を付けられない（新着も期限もない回に飛ばすと、届かないまま消える）。付けるのは every のくり返しにだ
+lib/remind/patrol.ts:81:  quiet?: () => boolean; // true＝新着も期限もない（変化なし）。skipQuiet の項目を届けずに「鳴った」にする
+lib/remind/patrol.ts:197:    // 変化のない回は、skipQuiet の項目を届けずに「鳴った」にする（くり返しは次の回へ進む。書けなかったときは控えに置いて出直す）。
+lib/remind/patrol.ts:201:      d.log?.(`変化がなかったので飛ばした: ${skipped.map((r) => label(r)).join("・")}`);
+lib/remind/rule.ts:231:// skipQuiet の項目は「（変化がなければ飛ばす）」を添える（新着も期限もない回は届かない）
+lib/remind/rule.ts:238:  if (r.skipQuiet) head += "（変化がなければ飛ばす）";
+lib/remind/store.ts:5://   skipQuiet（true だけ。あるときは「新着も期限もない回は届けない」＝変化がなければ飛ばす。無ければ書かない）。
+lib/archive/adapters/github/source.ts:3:// 通知（スレッド）の updated_at は、通知に値しない変化（push・ラベルなど）でも動き、reason は最初の購読の理由のまま残る。
+lib/boot/remind-patrol.ts:29:// 「変化なし」の材料は、エンジンが見える 2 つの信号だけ：保存庫のまだ届けていない新着と、机の期限。分からないものは「変化あり」に倒す（飛ばさない）
+lib/boot/remind-patrol.ts:34:// 2 つとも「変化なし」と言ったときだけ true（pending が分からなければ、飛ばさない）
+lib/adapters/files/desk-store.ts:1:// 机の置き場（ファイル）：agents/secretary/desk/ の todo.json・chat.jsonl・changes.jsonl・chat-read.json・tickets/<番号>.json（チケットは過去の記録。読むだけ）。核（core/des
+lib/adapters/files/desk-store.ts:15:  const changesFile = join(dir, "changes.jsonl");
+lib/adapters/files/desk-store.ts:120:    appendChange: (c) => appendLine(changesFile, c),
+lib/adapters/files/desk-store.ts:143:      const text = readText(changesFile, "changes.jsonl");
+lib/adapters/files/desk-store.ts:154:        const msg = `changes.jsonl に読めない行が ${unreadable} 件あった（その行だけ飛ばした。ほかの行は読めている）`;

@@ -1,0 +1,355 @@
+// 秘書の机の型と、値の検査（純粋なもの）。机の規則は desk.ts、読み込みの直しは desk-migrate.ts、見せ方は desk-view.ts
+// TODO の区分は turn の 2 つ：無印（turn を持たない）と waiting（外の人の返事・結果待ちで、秘書が付ける）。ボールの所在は、付いたチャットの書き込みから印（mark）で出す
+// 前の版の区分（you・working）と段（lane：user・sec・now・soon・wait）は、移す前の形を読むところ（desk-migrate.ts・変化の記録の読み替え）だけに残る
+import type { Answer } from "./node-types.ts";
+
+export type By = "user" | "secretary";
+export const DESK_VERSION = 4; // todo.json の形の番号（今のコードが読み書きできる最大）。desk.ts と、置き場（desk-store.ts）が同じ番号で読み分ける
+// 前の版の段・区分の名前。変化の記録は書き換えないので、前の名前のまま出す
+export const OLD_LANE_LABEL: Record<string, string> = { now: "今すぐ（前の段）", soon: "近いうちに（前の段）" };
+export const OLD_TURN_LABEL: Record<string, string> = { you: "あなたの番（前の区分）", working: "秘書が対応中（前の区分）" };
+// 画面・読み取りに出すかの判断（保存では消さない）：済んだ日時が cut（ms）より新しいか。済んでいない・日時が読めないものは、出す側に残す（読めない値で隠れないように）
+export const keepDone = (doneAt: string | undefined, cut: number) => !doneAt || !(Date.parse(doneAt) <= cut);
+// 優先度：0〜100 の整数（大きいほど先）。無くてもよい。読み込んだ値がおかしければ、並べるときは無いものと同じに扱う
+export const isPriority = (p: unknown): p is number => Number.isInteger(p) && (p as number) >= 0 && (p as number) <= 100;
+
+// PJ（案件）の札：自由文の短い文字列（例「経費精算」「採用」）。中央の登録簿は作らず、値でそのまままとめる（表記は書く人がそろえる）。
+// 見出しに出るので短く保つ。空（空白だけも）は「PJ なし」。読み込んだ値がおかしければ、まとめでは「PJ なし」に寄せ、札で「おかしい」と出す
+export const PJ_MAX = 20;
+export const isPj = (v: unknown): v is string => typeof v === "string" && v.trim() !== "" && v.trim().length <= PJ_MAX;
+
+// 重さ（軽・中・重）。付けるのは秘書だけで、優先度とは別の欄（並びは変えない）。どれから手を付けるかを一覧で決めるための目印。
+// 付けない TODO もある（前の版の TODO と、秘書が付けなかったもの）。画面の札は 1 字だけ
+export type Weight = "light" | "mid" | "heavy";
+export const WEIGHTS: Weight[] = ["light", "mid", "heavy"];
+export const WEIGHT_LABEL: Record<Weight, string> = { light: "軽", mid: "中", heavy: "重" };
+export const isWeight = (w: unknown): w is Weight => WEIGHTS.includes(w as Weight);
+
+// 期限は日付（YYYY-MM-DD）だけを持つ。曜日は持たず、画面が付ける（public/js/util.js の dueText。読めるかの判断は snapshot が badDue で渡す）。時刻や補足は本文に書く
+const pad2 = (n: number) => String(n).padStart(2, "0");
+export const ymd = (y: number, m: number, d: number) => {
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? `${y}-${pad2(m)}-${pad2(d)}` : undefined;
+};
+export const isDue = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && ymd(+s.slice(0, 4), +s.slice(5, 7), +s.slice(8, 10)) === s;
+
+// 区分（turn）：無印と waiting の 2 つ。無印は turn を持たない（ボールの所在は、付いたチャットの書き込みから出る）。
+// waiting は外の人（顧客・チームの人など）の返事・結果待ちで、秘書が付ける
+export type Turn = "waiting";
+export const TURNS: Turn[] = ["waiting"];
+export const TURN_ORDER: (Turn | undefined)[] = [undefined, "waiting"]; // 一覧の並び（無印が先。undefined は turn を持たないもの）
+export const TURN_LABEL: Record<Turn, string> = { waiting: "待ち" };
+export const NO_TURN_LABEL = "無印"; // turn を持たない TODO の呼び名（値ではない）
+// 区分の名前。無印は「無印」、前の版の区分・段の名前は、そのまま（記録を読むところだけ）
+export const turnLabel = (t?: string) => (!t ? NO_TURN_LABEL : TURN_LABEL[t as Turn] ?? OLD_TURN_LABEL[t] ?? OLD_LANE_LABEL[t] ?? `区分がおかしい（${t}）`);
+
+// 印（mark）：無印の TODO に出す、ボールの所在。TODO に付いたチャットの書き込みだけで決まる（既読は見ない。開いただけでは変わらない）
+//   new＝ユーザーの書き込みがまだない（新規）／answered＝ユーザーが書いたあとに秘書が書いた（返信あり）／owed＝最後がユーザーの書き込み（実施中）
+export type Mark = "new" | "answered" | "owed";
+export const MARK_LABEL: Record<Mark, string> = { new: "新規", answered: "返信あり", owed: "実施中" };
+export const markOf = (ms: { by: By }[]): Mark => (ms.some((m) => m.by === "user") ? (ms.at(-1)?.by === "user" ? "owed" : "answered") : "new");
+
+// quote（元の言葉）・link（元の場所）：ユーザーの依頼の元の文と、その場所。要約・言い換えを重ねるうちに依頼の中身が消えるのを防ぐ。型では任意（古い 94 件にない）。todo_add では今どおり必須
+export type Todo = {
+  id: string; // "t218"…（seq は今の続き。番号は重ならない）
+  turn?: Turn; // 無印は無い。waiting だけが値を持つ
+  title: string;
+  priority?: number; // 0〜100。byPriority は今のまま
+  weight?: Weight; // 軽・中・重（秘書が付ける。無くてもよい。並びには使わない）
+  due?: string;
+  pj?: string; // PJ（案件）の札（例「経費精算」）。短い自由文。付けるのは秘書だけ（画面からは直せない）
+  body?: string; // 説明（写し。秘書が `todos/<ID>.html` に書いた中身を、道具を呼んだ時点で写したもの）。現状メモは書かない（作業 s の memo に書く）
+  bodyFile?: string; // 写しの元のファイル（ワークスペースからの相対。`todos/t12.html`）。点検が写しと元を突き合わせるのに使う
+  ticket?: number; // 昔の欄。読むだけ。新しくは付けない
+  quote?: string;
+  link?: string;
+  createdAt: string;
+  updatedAt: string;
+  doneAt?: string;
+  doneBy?: By;
+};
+
+// チャットのメッセージ（chat.jsonl の { k:"msg", ... }）
+export type Message = {
+  id: string; // "m1"…
+  ts: string;
+  by: By;
+  text: string;
+  todos: string[]; // 付け先のノードの ID（多対多。付けるのは秘書だけ）
+  urgent?: boolean;
+  nonce?: string; // ユーザーの送信の重複よけ
+  quoteTodo?: string; // TODO の詳細の欄から送ったユーザーのメッセージの、送り元の TODO の ID。付け先（todos）とは別の欄で、chat_tag では変わらない（画面の吹き出しの上の枠が、これだけで出る）。秘書の道具では付けられない。前の版のメッセージにはない
+  replyTo?: string; // ユーザーが引用した、元のメッセージ（秘書・ユーザーどちらも）の ID（m111）。答えがどの問いへのものかを示す（前の版の quote は別の意味で、読んでも使わない）
+  answer?: Answer & { values?: Record<string, unknown> }; // ユーザーの回答（どのノードの、どの版の問いへ）
+  suggestions?: string[]; // 秘書のメッセージに付く返信の案（0〜3 件。空なら欄ごと無い）。画面が本文の下にボタンで出し、押されるとその文をこのメッセージの引用として送る
+};
+
+// 作業（秘書がやること。TODO とは別の入れ物）。1 つの TODO に作業が 0〜複数付く
+export type Work = {
+  id: string; // "s1"…
+  title: string;
+  memo?: string; // 現状メモ（上書き）
+  memoAt?: string;
+  todo?: string; // ひも付く TODO（0〜1 件）
+  priority?: number; // 0〜100 の整数（大きいほど先。TODO と同じ。byWorkPriority）。無くてもよい
+  due?: string;
+  createdAt: string;
+  updatedAt: string;
+  doneAt?: string;
+  oldTodo?: string; // 移す前の t ID（"t190"）
+};
+
+// 変わった欄（前と後）。足したときは後だけ。画面で「何がどう変わったか」を見せるのに使う
+export type Field = "turn" | "title" | "priority" | "weight" | "due" | "pj" | "body" | "quote" | "link";
+export type Diff = { field: Field; before?: string; after?: string };
+// 変化の記録。新しい記録は turn・from（前の区分）を持つ（無印のときは turn を持たない）。前の版の記録（lane・from が前の段）も残る（changes.jsonl は書き換えない。node_read は理由の文だけを読む）
+export type Change = {
+  id: string; ts: string; by: By; action: "add" | "update" | "done" | "drop" | "reopen" | "remove"; todo: string; title: string;
+  turn?: Turn;
+  from?: Turn;
+  lane?: string; // 前の版の段（user・sec・now・soon・wait）。旧記録にだけある（新しい記録には付けない）
+  summary: string; detail: string; diff?: Diff[]; audience?: Audience;
+  mirror?: string; // 元のユーザー発言の m ID（付いた記録は、変化の一覧で隠す）
+};
+// 誰向けの変化か。秘書がやること（sec）の中だけで起きた変化（前後どちらも sec）は、秘書の作業の控え（agent）で、ユーザーの番に関わらない：
+// 変化の一覧には出さない。sec と別の段の行き来は human。
+// 記録には書いた時に付ける。前の版の記録（欄がない）は、読み出すときに同じ決まりで分ける（changes.jsonl は書き換えない）
+export type Audience = "human" | "agent";
+// 新しい記録は audience をいつも書く。ここで読み替えるのは、欄のない前の版の記録だけ
+export const audienceOf = (c: { lane?: string; from?: string; audience?: Audience }): Audience => c.audience ?? (c.lane === "sec" && (c.from ?? c.lane) === "sec" ? "agent" : "human");
+export type Post = { id: string; ts: string; by: By; text: string };
+export type Ticket = { id: number; title: string; openedBy: By; createdAt: string; updatedAt: string; status: "open" | "closed"; closedAt?: string; closedBy?: By; todo?: string; posts: Post[]; events?: TicketEvent[] };
+// 閉じた・開き直したの出来事。書き込み（posts）とは分ける（最後の書き込みは posts だけを見るので、出来事で狂わない）。前のデータには無い
+export type TicketEvent = { ts: string; by: By; kind: "close" | "reopen" };
+
+// 並べ方（todo_list と画面（snapshot が並べて渡す）で同じ）：優先度の高い順（無いものは後ろ）→ 期限の近い順（無いものは後ろ）→ 更新の新しい順
+export const byPriority = (a: Todo, b: Todo) => {
+  const [p, q] = [a, b].map((t) => (isPriority(t.priority) ? t.priority : -1));
+  if (p !== q) return q - p;
+  const [x, y] = [a, b].map((t) => (isDue(t.due) ? t.due : "~"));
+  return x !== y ? (x < y ? -1 : 1) : String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? ""));
+};
+
+// 作業 s の並べ方：優先度の高い順（無いもの・おかしい値は後ろ）。同じなら今の並びのまま（足した順。sort は安定なので、比べるのは優先度だけ）
+export const byWorkPriority = (a: { priority?: unknown }, b: { priority?: unknown }) => {
+  const [p, q] = [a, b].map((w) => (isPriority(w.priority) ? w.priority : -1));
+  return q - p;
+};
+// 仕事の図のノード・判断カード・回答欄の型。計算と検査は public/js/flow-logic.js と flow-form.js（画面と共用するので JS）
+import type { By, Weight } from "./desk-types.ts";
+
+export type Kind = "decide" | "check" | "hand" | "teach" | "ai" | "wait";
+
+export type Node = {
+  id: string; // 新規は n1…。前の版から移したものは t12・s3 のまま
+  title: string;
+  in?: string; // 親。無ければ一番上（プロジェクト）
+  after: string[]; // 何の後か。親にも書ける
+  kind?: Kind; // 葉だけ
+  who?: string; // 担当の記録
+  priority?: number;
+  weight?: Weight;
+  mins?: number;
+  due?: string;
+  urgent?: boolean;
+  note?: string; // 箱に出す 1 行
+  memo?: string;
+  memoAt?: string;
+  quote?: string;
+  link?: string;
+  card?: Card;
+  askRev: number; // 問いの版
+  oldTodo?: string;
+  createdAt: string;
+  updatedAt: string;
+  doneAt?: string;
+  doneBy?: By;
+  doneNote?: string;
+  dropped?: boolean;
+};
+
+// decide では fields と materials 以外が必須。ほかの種類では、どれも省ける（checkNodes が見る）
+export type Card = {
+  background?: string; // これまで
+  problem?: string; // 困っていること
+  ask?: string; // 決めてほしいこと
+  options?: Option[];
+  recommend?: { value: string; why: string };
+  meanwhile?: string; // 返事を待つ間に続けること
+  unknown?: string[]; // 分かっていないこと。無ければ []
+  materials?: Material[];
+  fields?: Field[]; // 案を選ぶ以外の回答欄
+};
+
+export type FreeText = { label: string; required: boolean };
+export type Option = { value: string; label: string; outcome: string; good: string; risk: string; text?: FreeText };
+
+export type Field = {
+  key: string;
+  type: "radio" | "checks" | "check" | "select" | "text" | "textarea";
+  label: string;
+  options?: { value: string; label: string; desc?: string; text?: FreeText }[];
+  required?: boolean;
+  when?: Record<string, string | boolean | string[]>; // 前にある欄の値
+  placeholder?: string;
+};
+
+type Shows = "actual" | "mockup"; // 現物・イメージ
+export type Material = { title?: string } & (
+  | { type: "table"; cols: [string, string][]; rows: [string, ...[string, string][]][]; by?: string; pick?: string }
+  | { type: "timeline"; from: string; to: string; plans: Record<string, [string, string, string, string?][]>; mark?: [string, string]; by?: string; pick?: string }
+  | { type: "images"; shows: Shows; items: [string, string][] }
+  | { type: "video"; shows: Shows; src: string; poster?: string; caption?: string }
+  | { type: "quote"; text: string; from?: string; full?: string }
+  | { type: "link"; url: string }
+  | { type: "html"; html: string }
+);
+
+export type Answer = { node: string; rev: number };
+// ノードの変更（node_edit と画面の操作）。写しに全部の操作を適用してから 1 回だけ検査する。保存は呼ぶ側（desk.ts）
+import { checkNodes, model, turnChanges } from "../../public/js/flow-logic.js";
+import { isDue, type By } from "./desk-types.ts";
+import type { Answer, Card, Node } from "./node-types.ts";
+
+// 値を持つ欄。set で空文字を渡すと消す（card は道具が cardPath の写しを入れる）
+const FIELDS = ["title", "in", "after", "kind", "who", "priority", "weight", "mins", "due", "urgent", "note", "memo", "quote", "link", "card"] as const;
+type Values = { [K in (typeof FIELDS)[number]]?: K extends "kind" | "weight" ? Node[K] | "" : K extends "card" ? Card : Node[K] };
+export type EditOp = Values & {
+  op: "add" | "set" | "done" | "drop" | "reopen" | "reask";
+  id?: string;
+  ref?: string; // add：同じ呼び出しの中で指す仮の名前（@a）
+  reword?: boolean; // set：問いの文の言い直しだけ（版を上げない）
+};
+export type EditResult = {
+  nodes: Node[];
+  touched: Node[];
+  added: { ref?: string; id: string; title: string }[];
+  yours: string[]; // 新しくあなたの番になったもの
+  preparing: string[]; // 新しく問いの準備が要るようになったもの
+  startable: string[]; // 新しく始められるようになった AI の作業
+  unblocked: { dropped: string; after: string[] }[];
+  warnings: string[];
+};
+
+export function editNodes(a: { last: number; nodes: Node[]; answers: Answer[]; by: By; at: string; ops: EditOp[]; checkQuote: (quote: string, link: string) => void }): EditResult {
+  const { by, at } = a;
+  if (!a.ops.length) throw new Error("操作（ops）が空");
+  const nodes = structuredClone(a.nodes);
+  const byId = new Map(nodes.map((x) => [x.id, x]));
+  let last = Math.max(a.last, ...nodes.map((x) => Number(/^n(\d+)$/.exec(x.id)?.[1] ?? 0)));
+  // 先に ID を振る（後ろの操作で足すノードも、仮の名前で指せる）
+  const refs = new Map<string, string>();
+  const newIds = a.ops.map((o) => {
+    if (o.op !== "add") return "";
+    const id = `n${++last}`;
+    if (o.ref !== undefined) {
+      if (!o.ref.startsWith("@") || refs.has(o.ref)) throw new Error(`仮の名前（ref）は @ で始め、重ねない: ${o.ref}`);
+      refs.set(o.ref, id);
+    }
+    return id;
+  });
+  const real = (id: string) => refs.get(id) ?? id;
+  const find = (id: string | undefined) => {
+    const x = id ? byId.get(real(id)) : undefined;
+    if (!x) throw new Error(`ノードがない: ${id ?? "（id なし）"}（node_list で確かめる）`);
+    return x;
+  };
+  const inside = (x: Node): Node[] => nodes.filter((n) => n.in === x.id).flatMap((n) => [n, ...inside(n)]);
+
+  const added: EditResult["added"] = [];
+  const touched = new Set<Node>();
+  const carded = new Set<string>();
+  const reword: string[] = [];
+  const dropped: Node[] = [];
+  const assign = (x: Node, o: EditOp) => {
+    // 画面の操作（priority）は形を確かめずに届く
+    if (o.priority !== undefined && !(Number.isInteger(o.priority) && o.priority >= 0 && o.priority <= 100)) throw new Error(`priority は 0〜100 の整数: ${JSON.stringify(o.priority)}`);
+    if (o.due && !isDue(o.due)) throw new Error(`due は YYYY-MM-DD の実在する日付: ${JSON.stringify(o.due)}`);
+    const to = x as unknown as Record<string, unknown>;
+    for (const key of FIELDS) {
+      let v: unknown = o[key];
+      if (v === undefined) continue;
+      if (key === "in") v = v && real(v as string);
+      if (key === "after") v = (v as string[]).map(real);
+      if (v === "") delete to[key];
+      else to[key] = v;
+    }
+    if (o.memo !== undefined) x.memoAt = at;
+    if (o.card) carded.add(x.id);
+    if ((o.quote !== undefined || o.link !== undefined) && x.quote && x.link) a.checkQuote(x.quote, x.link);
+  };
+  const finish = (x: Node) => {
+    x.doneAt = x.updatedAt = at;
+    x.doneBy = by;
+  };
+  a.ops.forEach((o, i) => {
+    if (o.op === "add") {
+      const x: Node = { id: newIds[i]!, title: "", after: [], askRev: 1, createdAt: at, updatedAt: at };
+      nodes.push(x);
+      byId.set(x.id, x);
+      assign(x, o);
+      added.push({ ...(o.ref ? { ref: o.ref } : {}), id: x.id, title: x.title });
+      touched.add(x);
+      return;
+    }
+    const x = find(o.id);
+    touched.add(x);
+    x.updatedAt = at;
+    const leaf = !nodes.some((n) => n.in === x.id);
+    if (o.op === "set") {
+      assign(x, o);
+      if (o.reword) reword.push(x.id);
+    } else if (o.op === "done") {
+      if (!leaf) throw new Error(`${x.id} は中にノードがある（済にするのは中のノード）`);
+      if (x.doneAt) throw new Error(`もう済んでいる: ${x.id}`);
+      finish(x);
+      if (o.note) x.doneNote = o.note;
+    } else if (o.op === "drop") {
+      if (x.doneAt) throw new Error(`もう済んでいる: ${x.id}`);
+      x.dropped = true;
+      for (const n of [x, ...inside(x)]) if (!n.doneAt) ((n.dropped = true), finish(n), touched.add(n));
+      dropped.push(x);
+    } else if (o.op === "reopen") {
+      const closed = (leaf ? [x] : inside(x)).filter((n) => (leaf ? n.doneAt : n.dropped));
+      if (!closed.length) throw new Error(`済んでいない: ${x.id}`);
+      for (const n of [x, ...closed]) {
+        delete n.doneAt;
+        delete n.doneBy;
+        delete n.doneNote;
+        delete n.dropped;
+      }
+      // 中を戻したら、外も開いた状態にする（済みの印が残ると、もう一度取りやめられない）
+      for (let p = byId.get(x.in ?? ""); p; p = byId.get(p.in ?? "")) {
+        delete p.doneAt;
+        delete p.doneBy;
+        delete p.doneNote;
+        delete p.dropped;
+      }
+    } else {
+      if (!leaf || x.doneAt) throw new Error(`聞き直せるのは、済んでいない葉だけ: ${x.id}`);
+      x.askRev++;
+    }
+  });
+
+  // 前からある不備は、ほかの変更を止めない。今回増えた不備と、今回渡したカードの不備で断る
+  const before = new Set(checkNodes(a.nodes).errors);
+  const { errors, warnings } = checkNodes(nodes);
+  const bad = errors.filter((e) => !before.has(e) || [...carded].some((id) => e.startsWith(`${id}：card`)));
+  if (bad.length) throw new Error(bad.join("\n"));
+
+  const turned = turnChanges(a.nodes, nodes, { answers: a.answers as never[], reword: reword as never[] });
+  const next = turned.nodes as Node[];
+  const was = model(a.nodes, a.answers);
+  const now = model(next, a.answers);
+  const newly = (state: string) => now.leaves.filter((x: Node) => now.state(x) === state && !(was.byId.has(x.id) && was.state(was.byId.get(x.id)) === state)).map((x: Node) => x.id);
+  return {
+    nodes: next,
+    touched: [...touched].map((x) => next.find((n) => n.id === x.id)!),
+    added,
+    yours: turned.notify,
+    preparing: newly("preparing"),
+    startable: newly("ai"),
+    unblocked: dropped.map((x) => ({ dropped: x.id, after: now.directAfter(now.byId.get(x.id)) })),
+    warnings,
+  };
+}

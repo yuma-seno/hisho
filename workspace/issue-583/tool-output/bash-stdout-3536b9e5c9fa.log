@@ -1,0 +1,152 @@
+// 行き先（URL の # 以降）の読み書き。DOM を持たない（試験が直接呼べるように）。app.js が使う。
+import { workFocus } from "./refs-logic.js";
+
+// 仕事の画面の行き先。tab は flow（全体の流れ）・list（あなたの番）・changes（変化）。focus はノードの ID
+const work = (tab, focus = null) => ({ view: "flow", tab, focus });
+
+// 行き先：何も付いていない URL（アプリを開いたとき）と知らない行き先は、仕事の「全体の流れ」。
+// #/todo/<ID>・#/tasks/<ID> は前の版の行き先（通知・ブックマーク・チャットの中に残る）で、同じノードに読み替える
+export function parse(hash) {
+  const [path] = (hash || "").replace(/^#\/?/, "").split("?");
+  const [a, b] = path.split("/").map((s) => {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return s;
+    }
+  });
+  switch (a) {
+    case "chat":
+      return { view: "talk", focus: /^m\d+$/.test(b ?? "") ? b : null };
+    case "flow":
+    case "todo":
+    case "tasks":
+      return work("flow", b ? workFocus(b) : null); // s03 は s3（リンクと同じく数で比べる）
+    case "yours":
+      return work("list", b ? workFocus(b) : null);
+    case "changes":
+      return work("changes", b || null);
+    case "agents":
+      return b ? { view: "chat", name: b } : { view: "agents" };
+    case "retired":
+      return b ? { view: "retired", name: b } : { view: "agents" };
+    case "settings":
+      return { view: "settings" };
+    default:
+      return work("flow");
+  }
+}
+const WORK_HASH = { flow: "#/flow", list: "#/yours", changes: "#/changes" };
+export const canonical = (r) =>
+  ({ talk: "#/chat", flow: r.view === "flow" ? `${WORK_HASH[r.tab]}${r.focus ? `/${encodeURIComponent(r.focus)}` : ""}` : "", agents: "#/agents", chat: `#/agents/${encodeURIComponent(r.name)}`, retired: `#/retired/${encodeURIComponent(r.name)}`, settings: "#/settings" })[r.view];
+
+// 行き先の書き方をそろえるときの URL。basePlan の replace（飛ぶ ID を外すなど）があればそれ、なければ canonical のまま（# だけも、そろえる）
+export const canonicalFix = (plan, want) => plan?.replace ?? want;
+
+// チャットの中の m のリンク（#/chat/<m の ID>）を、ハッシュを変えずにその場で飛ぶための ID。修飾キー・中ボタンは、ブラウザーに任せる（null）
+export function chatJumpId(href, e) {
+  const id = /^#[/]chat[/](m[0-9]+)$/.exec(href ?? "")?.[1];
+  if (!id || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return null;
+  return id;
+}
+// 優先度（0〜100 の整数。TODO・作業で共通）。なければ null。「値があって、読めない」ものがおかしい（無いのは読める。サーバーの ok.priority と同じ）。サーバーの判断があればそれに、なければ同じ規則で見て、赤い札で読んだ値を出す
+export const priorityBad = (x) => (x.ok ? x.ok.priority === false : x.priority !== undefined && !(Number.isInteger(x.priority) && x.priority >= 0 && x.priority <= 100));
+// 優先度のリング：数字の周りの帯。埋まり（--pri-p）は値そのもの（0〜100 の割合）、色（--pri-h）は 0＝緑 → 50＝黄 → 100＝赤。
+// 一覧は優先度の高い順に並ぶので、赤いものほど上に集まる（--pri-p・--pri-h は style.css の .tag.pri・.sel-pri が読む）。
+// 刻みごとの class ではなく値から決めるのは、10 刻みでない値（5 や 75）でも帯の埋まりを値どおりにするため
+export const PRIORITY_HUE = { green: 140, yellow: 55, red: 0 };
+export function priorityRing(p) {
+  const v = Math.min(100, Math.max(0, Number(p)));
+  const hue = v <= 50 ? PRIORITY_HUE.green - (v / 50) * (PRIORITY_HUE.green - PRIORITY_HUE.yellow) : PRIORITY_HUE.yellow - ((v - 50) / 50) * (PRIORITY_HUE.yellow - PRIORITY_HUE.red);
+  return `--pri-p:${v};--pri-h:${Math.round(hue)}`;
+}
+export function priorityTag(x) {
+  if (x?.priority === undefined || x?.priority === null) return null;
+  return priorityBad(x)
+    ? h("span", { class: "tag bad", text: "優先度がおかしい", title: `読んだ値：${JSON.stringify(x.priority)}` })
+    : h("span", { class: "tag pri", style: priorityRing(x.priority), title: `優先度 ${x.priority}（0〜100。大きいほど先）`, text: String(x.priority) });
+}
+
+// PJ（案件）の札。短い自由文（上限はサーバーの PJ_MAX（lib/core/desk-types.ts）と同じ値）。なければ null。
+// 優先度と同じく「値があって、読めない」ものがおかしい（無いのは読める。サーバーの ok.pj と同じ）。
+// 札は案件名だけ（PJ の 3 字は付けない。行の中では欄の位置が PJ を語る）。欄に収まらないときは省略し、全文と意味はチップ（title）で出す
+export const PJ_MAX = 20;
+export const pjBad = (x) => (x.ok ? x.ok.pj === false : x.pj !== undefined && !(typeof x.pj === "string" && x.pj.trim() && x.pj.trim().length <= PJ_MAX));
+export function pjTag(x) {
+  if (x?.pj === undefined || x?.pj === null) return null;
+  return pjBad(x) ? h("span", { class: "tag bad", text: "PJ がおかしい", title: `読んだ値：${JSON.stringify(x.pj)}` }) : h("span", { class: "tag pj", text: x.pj, title: `PJ：${x.pj}` });
+}
+// 優先度の選択肢（0〜100 を 10 刻み）。画面からは、この 11 個から選ぶだけ（数字は打たない）
+export const PRIORITY_STEPS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+// 画面から変えてよいか。済んだ TODO は変えられず（サーバーの update が断る）、値のない・読めないものは札のまま出す（どれも同じ理由：選び直せないので、押せない札にする）
+export const priorityEditable = (x) => !x?.doneAt && Number.isInteger(x?.priority) && x.priority >= 0 && x.priority <= 100;
+// 選択肢に並べる値。今の値が 10 刻みでなければ、その値も足す（10 刻みでない優先度は正常な値で、秘書も道具から付けられる）。
+// 足さないと、一致する option が無いのでどれも選ばれていない状態になり（ブラウザーは先頭も選ばない）、優先度が画面から消える
+export const priorityOptions = (p) => (Number.isInteger(p) && !PRIORITY_STEPS.includes(p) ? [...PRIORITY_STEPS, p].sort((a, b) => a - b) : PRIORITY_STEPS);
+// 優先度の札の代わりに置く選択。押すと選択肢が開き、値を選ぶと onPick(値) を呼ぶ（押す → 選ぶ の 2 手）。
+// 見た目は札（.tag.pri）と同じリング。矢印は消す（リングと重なるため。押せば開くことは aria-label とチップが持つ）
+export function prioritySelect(x, onPick) {
+  const sel = h("select", { class: "sel-pri", style: priorityRing(x.priority), "aria-label": "優先度", title: "優先度（0〜100。大きいほど先）" }, ...priorityOptions(x.priority).map((p) => h("option", { value: String(p), text: String(p) })));
+  sel.value = String(x.priority);
+  sel.addEventListener("change", () => onPick(Number(sel.value)));
+  return sel;
+}
+
+// 重さ（軽・中・重。秘書が付ける。優先度とは別の欄で、並びには使わない）。札の字は 1 字だけ。付けていない TODO には出さない。
+// 札の字 1 字では何の札か分からないので、チップでは「重要度」と呼ぶ（人に伝わる言葉。コードと記録の欄名は weight のまま）
+// 優先度と同じく、「値があって、読めない」ものは赤い札にする（無いのは読める。サーバーの ok.weight と同じ）
+export const WEIGHTS = ["light", "mid", "heavy"];
+export const WEIGHT_LABELS = { light: "軽", mid: "中", heavy: "重" };
+export const weightBad = (x) => (x?.ok ? x.ok.weight === false : x?.weight !== undefined && !WEIGHTS.includes(x.weight));
+export function weightTag(x) {
+  if (x?.weight === undefined || x?.weight === null) return null;
+  const label = WEIGHT_LABELS[x.weight];
+  return weightBad(x)
+    ? h("span", { class: "tag bad", text: "重さがおかしい", title: `読んだ値：${JSON.stringify(x.weight)}` })
+    : h("span", { class: `tag weight w-${x.weight}`, text: label, title: `重要度：${label}（秘書が付ける）` });
+}
+app.js:59:  setHead({ title = "", sub = "", back = null, actions = [] }) {
+app.js-60-    $("title").textContent = title;
+app.js-61-    $("sub").textContent = sub;
+app.js-62-    $("sub").hidden = !sub;
+app.js-63-    $("backBtn").hidden = !back;
+app.js-64-    $("backBtn").dataset.to = back ?? "";
+app.js-65-    $("headActions").replaceChildren(...actions.filter(Boolean));
+app.js-66-    document.title = `${title} · ワークスペース`;
+app.js-67-    updateTitleCount();
+app.js-68-  },
+app.js-69-  // 縦に流れる画面の入れ物（画面ごとに、どこまで読んだかを覚える）
+app.js-70-  scroll(key) {
+app.js-71-    if (scrollKey !== key || !scrollEl?.isConnected) {
+29:const ICONS = {
+30-  flow: '<rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h4a3 3 0 0 1 3 3v4"/>',
+31-  todo: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>',
+32:  changes: '<path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
+33-  agents: '<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="10" r="2.4"/><path d="M15.5 14.6A4.5 4.5 0 0 1 21 19"/>',
+34-  settings: '<path d="M4 6H12.8M17.2 6H20"/><circle cx="15" cy="6" r="2.2"/><path d="M4 12H6.3M10.7 12H20"/><circle cx="8.5" cy="12" r="2.2"/><path d="M4 18H11.3M15.7 18H20"/><circle cx="13.5" cy="18" r="2.2"/>', // つまみ（横 3 本の線に丸いつまみ）
+35-  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+36-  calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+37-  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+38-  "bell-off": '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/>',
+--
+67:export const iconBtn = (name, tip, onclick, cls = "") => h("button", { type: "button", class: `icon-btn ${cls}`, title: tip, "aria-label": tip, html: icon(name), onclick });
+68-export const btn = (label, onclick, cls = "", ic = "") => h("button", { type: "button", class: `btn ${cls}`, html: `${ic ? icon(ic) : ""}<span>${esc(label)}</span>`, onclick });
+69-
+70-// この端末にだけ覚えておくもの（使えなくても動く）
+71-export const store = {
+72-  get(k, d) {
+73-    try {
+--
+103:export function dayLabel(key) {
+104-  const [y, m, d] = key.split("-").map(Number);
+105-  const base = `${m}月${d}日（${WEEK[new Date(y, m - 1, d).getDay()]}）`;
+106-  if (key === dayKey(Date.now())) return `今日 ${base}`;
+107-  if (key === dayKey(Date.now() - 864e5)) return `昨日 ${base}`;
+108-  return y === new Date().getFullYear() ? base : `${y}年${base}`;
+109-}
+views/chat-search.js:69:  const dlg = h("dialog", { class: "chat-search", "aria-label": "チャットを検索" }, form, status, list);
+views/flow-card.js:123:  const d = h("dialog", { class: "fl-zoomed", onclick: () => d.close(), onclose: () => d.remove() }, h("img", { src, alt }));
+app.js:376:// Esc：出ているメニューを閉じる（画像・図の拡大や検索は native の dialog が自分で閉じる。開いていれば、そちらが先）
+app.js:379:  if (!document.querySelector("dialog[open]")) for (const m of document.querySelectorAll(".menu:not([hidden])")) m.hidden = true;
+app.js:388:// native の dialog（会話の検索・チャットの検索・日時・使用量・ファイル）も、外側（背景）の押下で閉じる
+app.js:389:for (const d of document.querySelectorAll("dialog")) backdropCloses(d);
