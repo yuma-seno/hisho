@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T13:27:39.388Z",
+  "generatedAt": "2027-01-01T13:30:30.637Z",
   "fullReadAt": "2027-01-01T13:04:17.368Z",
   "runNumber": "1296",
   "truncated": [],
@@ -53,20 +53,18 @@
             "done": 0,
             "total": 0
           },
-          "updatedAt": "2027-01-01T12:30:08Z",
+          "updatedAt": "2027-01-01T13:28:52Z",
           "prs": [
             {
               "number": 598,
               "title": "render の道具に図解（diagram）と見た目の設計（visual-design）を足す",
               "url": "https://github.com/yuma-seno/hisho/pull/598",
-              "state": "OPEN",
-              "turnState": "running",
+              "state": "MERGED",
+              "turnState": "done",
               "draft": false,
               "checks": "SUCCESS",
-              "labels": [
-                "atomaton/in-progress"
-              ],
-              "updatedAt": "2027-01-01T13:27:29Z",
+              "labels": [],
+              "updatedAt": "2027-01-01T13:30:25Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -76,7 +74,7 @@
                 "login": "yuma-seno",
                 "at": "2027-01-01T13:09:39Z"
               },
-              "agent": "engineer",
+              "agent": "reviewer",
               "issues": [
                 596
               ]
