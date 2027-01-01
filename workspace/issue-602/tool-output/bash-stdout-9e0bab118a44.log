@@ -1,0 +1,154 @@
+        ctx.setWork(a.on);
+        pushWork(a.on);
+        ctx.changed();
+        return `${name}にした（通知を送る。通知を受ける端末がない・送れないときは届かない）`;
+      },
+    ),
+    def(
+      "chat_post",
+      "ユーザーへのメッセージを書く（返事・連絡・相談・報告。会話に書いた文はユーザーに見えない）。1 メッセージ 1 議題。todos には、その話の付け先（ノード）を付ける。付けるのは、そのノードの中身に触れたメッセージだけで、付け先の無い話・その場で済む問答は todos: []（手近なノードに寄せない）。どの話かは todos で示し、本文に ID や題を書かない。前のメッセージを指す必要があるときだけ、本文に m12 のように ID を書く（画面で押せるリンクになる）。選んでもらうときはノードの問いのカードで出し、本文にも suggestions にも選択肢を並べない。suggestions は、選択を求めない返信の案（ユーザーが返しそうな一言。例「詳しく教えて」）を 0〜3 件付ける欄（画面でその文面のボタンになり、押されるとユーザーがその文をそのまま、このメッセージへの返事として送る。要らなければ付けない）。ユーザーに通知される（業務外は urgent のときだけ）。",
+      { text: z.string().describe("本文。結論を先に。顧客名は書かない"), todos: todoIds.optional().describe("付け先のノードの ID の配列。渡さないと断られる。付け先の無い話なら []。受けるだけの返事（「進めます」など）は付けない（付けるとノードの印が実施中に戻る）"), urgent, suggestions },
+      (a) => {
+        unseen("書", "chat_post");
+        const r = desk.chatPost(SECRETARY, { text: a.text, todos: a.todos, urgent: a.urgent, suggestions: a.suggestions });
+        return `書いた: ${r.message.id}${quiet(pushDesk(a.text, r.message.id, !!a.urgent))}`;
+      },
+    ),
+    def(
+      "chat_tag",
+      "メッセージの付け先を変える（ユーザーのメッセージにも付けられる。付け忘れ・付け直しに使う）。id だけなら、その 1 通の付け先を渡した全件に置き換える（付けないなら []）。to も渡すと、id から to までの間のメッセージ全部（両端を含み、ユーザー・秘書のどちらも）に、今付いている付け先を消さずに足す。範囲に別の話が混ざったら、そのメッセージだけ id で置き換え直す。範囲の中にないメッセージがあれば、1 通も付けずに断る。",
+      { id: z.string().describe("メッセージの ID（m12）。to を渡すときは範囲の始まり"), to: z.string().optional().describe("範囲の終わり（m20 の形。id からこの 1 通まで）"), todos: todoIds },
+      (a) => {
+        if (a.to === undefined) {
+          const m = desk.chatTag(SECRETARY, a.id, a.todos);
+          return `付けた: ${m.id} → ${m.todos.length ? m.todos.join(",") : "（なし）"}`;
+        }
+        const { messages, added } = desk.chatTagRange(SECRETARY, a.id, a.to, a.todos);
+        return `付けた: ${messages[0].id}〜${messages.at(-1)!.id}（${messages.length} 通）→ ${added.length ? added.join(",") : "（足すものなし）"}`;
+      },
+    ),
+    def(
+      "chat_read",
+      "チャットのメッセージを読む（古い順。1 行に ID・誰・日時・付け先・本文）。todo でその付け先（ノード）に付いたものだけ、before でその m より前、after でその m より後、around でその m の前後。limit は既定 30・最大 100。1 回に返すのは 8,000 字までで、入らない分は案内の before:／after: で続きを読む。長いメッセージは中を省くので、全文は id で読む（分かれたら案内の offset: で続き）。",
+      { todo: z.string().optional().describe("付け先のノードの ID（n1・t12）"), before: z.string().optional().describe("この m の ID より前を読む"), after: z.string().optional().describe("この m の ID より後を読む"), around: z.string().optional().describe("この m の前後を読む"), limit: z.number().int().optional(), id: z.string().optional().describe("全文を読む m の ID（ほかの指定は使わない）"), offset: z.number().int().optional().describe("id の全文を何字目から読むか（案内の値）") },
+      (a) => desk.chatText({ todo: a.todo || undefined, before: a.before || undefined, after: a.after || undefined, around: a.around || undefined, limit: a.limit, id: a.id || undefined, offset: a.offset }),
+    ),
+    def(
+      "node_list",
+      "仕事の図を読む。引数なしは、一番上（プロジェクト）の集計とあなたの番（ユーザーの番）だけ。in で 1 つのノードの中、depth で何段下まで、state で葉をその状態のものだけにする。1 回に返すのは 8,000 字までで、続きは案内の from: で読む。",
+      { in: z.string().optional(), depth: z.number().int().min(1).optional(), state: z.enum(NODE_STATES).optional().describe("done／later（前が終わっていない）／ai／wait／preparing（問いの準備中）／answered（回答済み）／you（ユーザーの番）"), from: z.number().int().optional() },
+      (a) => desk.nodeList(a),
+    ),
+    def(
+      "node_read",
+      "1 つのノードの中身（詳細・元の言葉・カード・回答・直接の前後・変更の理由）。前の版で済んだ記録（t・s の番号）も読める。長ければ案内の offset: で続き。",
+      { id: z.string(), offset: z.number().int().optional() },
+      (a) => desk.nodeRead(a.id, a.offset),
+    ),
+    def(
+      "node_edit",
+      "仕事の図を変える。ops の操作を順に全部適用してから 1 回だけ検査し、全部通るか、何も保存しないか。add（足す。ref に @a のような仮の名前を付けると、同じ呼び出しの in・after で指せる）／set（渡した欄だけ変える。空文字で消す。reword: true は問いの文の言い直しだけのときで、聞き直しにしない）／done（済にする。note は閉じたわけ）／drop（取りやめる。後ろは止めない）／reopen／reask（もう一度聞く）。kind は葉だけ：decide（決める）・check（確かめる）・hand（手を動かす）・teach（教える）はユーザー、ai は AI、wait は外の人待ち。葉には priority が必須。ユーザーの葉は、自分か祖先に quote か link が要る。decide はカード（cardPath）がそろうまでユーザーの番にならない。新しくユーザーの番になったノードと、番の間に回答欄・問いや案の文・期限が変わったノードは、「あなたの番」としてユーザーに通知される（1 回の呼び出しで 1 通。業務外は urgent のノードだけ）。通知で伝わることを chat_post で重ねない。",
+      {
+        ops: z.array(
+          z.strictObject({
+            op: z.enum(["add", "set", "done", "drop", "reopen", "reask"]),
+            id: z.string().optional().describe("add 以外で必須"),
+            ref: z.string().optional().describe("add の仮の名前（@a）"),
+            title: z.string().optional().describe("それだけで中身が分かる短い 1 文"),
+            in: z.string().optional().describe("親のノード"),
+            after: z.array(z.string()).optional().describe("何の後か"),
+            kind: z.enum(["decide", "check", "hand", "teach", "ai", "wait", ""]).optional(),
+            who: z.string().optional().describe("担当の記録"),
+            priority: z.number().int().min(0).max(100).optional().describe("大きいほど先。葉には必須"),
+            weight: z.enum([...WEIGHTS, ""]).optional(),
+            due: z.string().optional().describe("YYYY-MM-DD"),
+            urgent: z.boolean().optional(),
+            note: z.string().optional().describe("箱に出す 1 行。done では閉じたわけ"),
+            memo: z.string().optional().describe("進み具合・待ち先・次にやること"),
+            quote: quote.optional(),
+            link: link.optional(),
+            cardPath: z.string().optional().describe("カードの JSON（ワークスペースからの相対）。呼んだ時点の中身を写しにする。空文字で消す"),
+            reword: z.boolean().optional(),
+          }),
+        ),
+        summary: z.string().describe("変更の理由の要約（一言）"),
+        detail: z.string().describe("変更の理由の詳細（リンク・経緯・元の文の要点など）"),
+      },
+      async (a) => {
+        // 材料の読み込みは、unseen より前に済ませる（読んでいない書き込みの確かめと保存の間に、待ちを入れない）
+        const copies: MediaCopy[] = [];
+        const ops = [];
+        for (const { cardPath, ...o } of a.ops) {
+docs/dev/design.md:17:├─ todos\                  仕事の説明（秘書が書く HTML：todos\<ノードの ID>.html。道具はここを読んで写しを保存する。フォルダ名は今も todos）
+docs/dev/design.md:67:- **点検**（`hisho audit`）：開いているノードと直近のメッセージから、放置・付け忘れの疑いを出す（回答が届いたまま閉じていない・問いの準備中・48 時間動かない AI の作業・期限のない待ち・期限切れ・「未整理」に残っている・書き込みに返していない・箱の中が多すぎる・付け先のないメッセージ）。最後に開いているノードの件数を出す（`engine\tools\review\aud
+docs/dev/design.md:201:- 変更は `node_edit`（道具）と画面の操作だけ。操作 `add`（`ref` で同じ呼び出しの中の仮の名前を付けられる）・`set`（渡した欄だけ変える。空文字で消す）・`done`・`drop`・`reopen`・`reask`（もう一度聞く）を順に全部当ててから、1 回だけ検査する。通るか、何も保存しないか（`node-edit.ts` の `editNodes`）。
+docs/dev/design.md:206:- 1 行 1 件：メッセージ（`msg`）と付け先の置き直し（`tag`）。ユーザーの送信は `nonce` で重複を捨てる。
+docs/dev/design.md:207:- メッセージの付け先 `todos`（ノードの ID。多対多）は秘書だけが付ける（`chat_post` の `todos`・`chat_tag`）。`chat_tag` は 1 通の置き換え、または `to` までの範囲への追加。範囲に外のメッセージがあれば 1 通も書かず断る。
+docs/dev/design.md:208:- ユーザーの送信が持つもの：付け先 `todo`（ノード。ないものは断る）、送り元の欄 `quoteTodo`（画面の札。秘書の道具からは付かない）、引用 `replyTo`（元のメッセージ。ないときは断り、何も保存しない）。
+docs/dev/design.md:328:- **写し**（`lib/core/card-media.ts`）：`node_edit` の `cardPath` にある画像（`images.items` のパス・`video.poster`）と動画（`video.src`）は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、カードの参照を `/api/media/
+docs/dev/design.md:329:- 画像は png・jpg（jpeg）・webp・gif で 10MB まで、動画は mp4・webm で 50MB まで。SVG は PNG にして渡す。パスはワークスペースから解き（外も可）、読む前に「画面でファイルを開く」と同じ断り（秘密の置き場所・UNC・デバイス。リンクの実体も確かめる）を通す。1 つでも断れば、その呼び出しは何も保存しない。`report` の `decision
+// 秘書の道具 node_list・node_read・node_edit（#565）。道具を呼び、返りと保存された todo.json（version 4）で確かめる
+import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
+import { CARD, node, put, QUOTE, setup, WHY } from "./node-helpers.ts";
+
+const edit = (ops: unknown[]) => ({ ops, ...WHY });
+// 一番上 → 人の葉・AI の葉
+const small = () => [
+  node("t1", { title: "経費精算", ...QUOTE }),
+  node("t2", { title: "領収書を出す", in: "t1", kind: "hand" }),
+  node("s1", { title: "集計を作る", in: "t1", kind: "ai" }),
+];
+
+describe("道具の並び", () => {
+  test("秘書には node_* があり、todo_*・task_*・report はない", () => {
+    const names = Object.keys(setup().tools);
+    for (const n of ["node_list", "node_read", "node_edit", "request"]) expect(names).toContain(n);
+    expect(names.filter((n) => n.startsWith("todo_") || n.startsWith("task_") || n === "report")).toEqual([]);
+  });
+});
+
+describe("node_edit", () => {
+  test("同じ呼び出しで足したノードは仮の名前で指せる。ID は n1… で、todo.json は version 4", async () => {
+    const d = setup();
+    const r = await d.call(
+      "node_edit",
+      edit([
+        { op: "add", ref: "@p", title: "経費精算", ...QUOTE },
+        { op: "add", ref: "@a", title: "集計を作る", in: "@p", kind: "ai", priority: 50 },
+        { op: "add", title: "領収書を出す", in: "@p", after: ["@a"], kind: "hand", priority: 40 },
+      ]),
+    );
+    expect(r.isError).toBeFalsy();
+    expect(d.saved().version).toBe(4);
+    const [p, a, h] = ["経費精算", "集計を作る", "領収書を出す"].map((t) => d.byTitle(t));
+    expect([p.id, a.id, h.id].every((id) => /^n\d+$/.test(id))).toBe(true);
+    expect(a.in).toBe(p.id);
+    expect(h.after).toEqual([a.id]);
+    expect(r.text).toContain(a.id); // 始められる AI の作業
+  });
+
+  test("done で次が始まり、新しくあなたの番になったものを知らせる。reopen で戻る", async () => {
+    const d = setup({ nodes: [...small(), node("t3", { title: "確認する", in: "t1", kind: "check", after: ["s1"] })] });
+    const r = await d.call("node_edit", edit([{ op: "done", id: "s1", note: "表にした" }]));
+    expect(r.isError).toBeFalsy();
+    expect(r.text).toContain("t3");
+    expect(d.savedNode("s1")).toMatchObject({ doneBy: "secretary", doneNote: "表にした" });
+    expect(d.savedNode("s1").doneAt).toBeString();
+    await d.call("node_edit", edit([{ op: "reopen", id: "s1" }]));
+    expect(d.savedNode("s1").doneAt).toBeUndefined();
+  });
+
+  test("drop したノードは消えず、後のノードを止めない", async () => {
+    const d = setup({ nodes: [...small(), node("t3", { in: "t1", kind: "check", after: ["s1"] })] });
+    const r = await d.call("node_edit", edit([{ op: "drop", id: "s1" }]));
+    expect(d.savedNode("s1")).toMatchObject({ dropped: true });
+    expect(r.text).toContain("t3");
+  });
+
+  test("中身を移して空になった箱は、優先度を付けずに取りやめられる", async () => {
+engine/test/node-tools.test.ts:74:    ["quote も link もない人の葉", { op: "add", title: "x", kind: "hand", priority: 1 }],
+engine/test/node-tools.test.ts:85:  test("チャットを元の場所にするなら、quote はそのユーザーの書き込みにある言葉だけ", async () => {
+engine/test/node-tools.test.ts:88:    const add = (quote: string) => d.call("node_edit", edit([{ op: "add", title: "経費", kind: "hand", priority: 1, quote, link: m }]));
+engine/test/node-tools.test.ts:172:    for (const s of ["締め日を何日にするか", "25日で", "下調べ", "通知を出す", QUOTE.quote]) expect(text).toContain(s);
+engine/test/node-helpers.ts:13:export const QUOTE = { quote: "経費の件を進めて", link: "https://example.com/mail/1" };
