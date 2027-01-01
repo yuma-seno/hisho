@@ -5474,7 +5474,10 @@
       "parentReadAt": "2027-01-01T20:08:11.922Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T20:49:15Z"
+      },
       "number": 622,
       "title": "秘書のプロンプト：外へ送るものは、ユーザーが承認したら秘書が送る（道具も秘書が用意し、人には認証だけ頼む）",
       "labels": [
