@@ -579,11 +579,11 @@ A `@untrusted` row is counted from a file the run's shell commands can write.
 | Atomaton Sub-Issue Closed | `api repos/:repo/git/matching-refs/heads/atomaton/issue-604` | 1 |
 | Atomaton Sub-Issue Closed | `api repos/:repo/issues/:n/labels/atomaton%2Fwaiting-for-person` | 1 |
 | Atomaton Sub-Issue Closed | `pr list` | 1 |
-| **Atomaton Validate PR** | (all) | 700 |
+| **Atomaton Validate PR** | (all) | 698 |
 | Atomaton Validate PR | `api repos/:repo/issues/:n/comments` | 150 |
 | Atomaton Validate PR | `api graphql` | 82 |
 | Atomaton Validate PR | `run list` | 80 |
-| Atomaton Validate PR | `pr view` | 63 |
+| Atomaton Validate PR | `pr view` | 62 |
 | Atomaton Validate PR | `api repos/:repo/issues/:n` | 50 |
 | Atomaton Validate PR | `api repos/:repo/actions/runs/:n/jobs` | 26 |
 | Atomaton Validate PR | `workflow run` | 25 |
@@ -610,7 +610,7 @@ A `@untrusted` row is counted from a file the run's shell commands can write.
 | Atomaton Validate PR | `api repos/:repo/compare/6d3be22218f41941e96691ade31bb0ca68b8f209...6a92e857cb02c076c23d4a08566f974ab38eb707` | 3 |
 | Atomaton Validate PR | `api repos/:repo/issues/comments/:n` | 3 |
 | Atomaton Validate PR | `api repos/:repo/commits/74c1a4b4def7cd8f9d55d49c93f03df98ff3539e/check-runs` | 2 |
-| Atomaton Validate PR | `api repos/:repo/compare/6d3be22218f41941e96691ade31bb0ca68b8f209...74c1a4b4def7cd8f9d55d49c93f03df98ff3539e` | 2 |
+| Atomaton Validate PR | `api repos/:repo/compare/6d3be22218f41941e96691ade31bb0ca68b8f209...74c1a4b4def7cd8f9d55d49c93f03df98ff3539e` | 1 |
 | **Atomaton Entry** | (all) | 431 |
 | Atomaton Entry | `api repos/:repo/issues/:n/comments` | 120 |
 | Atomaton Entry | `api graphql` | 106 |
@@ -697,7 +697,7 @@ A `@untrusted` row is counted from a file the run's shell commands can write.
 | **Atomaton Deploy Entry** | (all) | 1 |
 | Atomaton Deploy Entry | `workflow run` | 1 |
 
-Total: 3525 calls.
+Total: 3523 calls.
 
 ### By hour
 
