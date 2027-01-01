@@ -1,0 +1,106 @@
+20-115 |     for (const p of [...INCLUDE, ...EXCLUDE.filter((e) => !e.startsWith("*"))]) expect(tracked.some((f) => f === p || f.startsWith(`${p}/`))).toBe(true);
+21-116 |   });
+22-117 | 
+23:118 |   test("アーカイブに入る一覧は、pathspec で集めた一覧と同じ（空の木との diff で数えている）", () => {
+24-119 |     expect(archivedPaths("HEAD", ROOT).sort()).toEqual(packed().sort());
+25-                                                     ^
+26-error: expect(received).toEqual(expected)
+27-
+28-@@ -263,30 +263,25 @@
+29-    "engine/public/js/views/chat-search-logic.js",
+30-    "engine/public/js/views/chat-search.js",
+31-    "engine/public/js/views/chat.js",
+32-    "engine/public/js/views/flow-card.js",
+33-    "engine/public/js/views/flow-changes.js",
+34--   "engine/public/js/views/flow-layout.js",
+35-    "engine/public/js/views/flow-sheet-logic.js",
+36-    "engine/public/js/views/flow-side.js",
+37-    "engine/public/js/views/flow-words.js",
+38-    "engine/public/js/views/flow-zoom.js",
+39-    "engine/public/js/views/flow.js",
+40--   "engine/public/js/views/flow.js",
+41--   "engine/public/js/views/flow.js",
+42-    "engine/public/js/views/retired.js",
+43-    "engine/public/js/views/settings.js",
+44-    "engine/public/js/views/source-logic.js",
+45-    "engine/public/js/views/talk-logic.js",
+46-    "engine/public/js/views/talk.js",
+47-    "engine/public/js/views/todo-tags.js",
+48-    "engine/public/js/views/turns.js",
+49-    "engine/public/manifest.webmanifest",
+50-    "engine/public/offline.css",
+51-    "engine/public/offline.html",
+52--   "engine/public/style.css",
+53--   "engine/public/style.css",
+--
+61-+ Received  + 0
+62-
+63-      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/release-pack.test.ts:119:48)
+64:(fail) tar.gz に詰めるもの > アーカイブに入る一覧は、pathspec で集めた一覧と同じ（空の木との diff で数えている） [4.08ms]
+65-(pass) tar.gz に詰めるもの > 固めた tar.gz：頭が hisho/ で、入れ役が見る 5 つがあり、エンジンの入口が（外の部品を除いて）つながる [343.63ms]
+66-(pass) 非 ASCII のパス > 非 ASCII のパスが入っていたら pack は落ち、作りかけの tar.gz も残さない [10.00ms]
+67-(pass) 非 ASCII のパス > pack.ts は非 ASCII のパスを名指して非ゼロで終わる（stderr にファイル名） [15.57ms]
+68-(pass) 非 ASCII のパス > 見るのは ref の中（作業ツリーではない）：非 ASCII を消した後の HEAD は通り、消す前の ref は落ちる [16.58ms]
+69-(pass) 非 ASCII のパス > ASCII だけなら今までどおり pack は通り、そのパスが tar.gz に入る [11.74ms]
+70-
+71-engine/test/quote-todo.test.ts:
+72-(pass) quoteTodo の机（desk.ts） > 送ると quoteTodo と付け先（todos）の両方に入り、保存され、開き直しても残る [3.05ms]
+73-(pass) quoteTodo の机（desk.ts） > chat_tag で付け先を外す・足す・全部替えても、quoteTodo は変わらない（開き直しても） [1.33ms]
+74-(pass) quoteTodo の机（desk.ts） > quoteTodo のない前のメッセージは、quoteTodo を持たない（枠を出さない元）。ユーザーの付け先だけのメッセージも同じ [0.44ms]
+75-(pass) quoteTodo の机（desk.ts） > 読み直しで、文字でない・空の quoteTodo は捨てる [0.31ms]
+76-(pass) quoteTodo の机（desk.ts） > 付けられるのはユーザーのメッセージだけ。ない TODO・書き方の違う ID は断り、何も保存しない [0.33ms]
+77-(pass) quoteTodo の画面（talk-logic.js・todo-tags.js） > 枠は quoteTodo だけで決める：付け先が変わっても同じ・付け先だけのメッセージ・前のメッセージ・おかしな値は枠なし [1.90ms]
+78-(pass) quoteTodo の画面（talk-logic.js・todo-tags.js） > 枠の部品：題名・ID・区分の色・TODO の画面へのリンク。机にないものは ID だけ [1.96ms]
+79-(pass) quoteTodo の画面（talk-logic.js・todo-tags.js） > 帯は付け先（todos）で引く。送り元（quoteTodo）は帯に関わらない（付け先を外しても帯は出ない・送り元が付け先に残っていれば帯もある） [0.41ms]
+80-(pass) quoteTodo の画面（talk-logic.js・todo-tags.js） > 枠の出し分け（fromBoxOf）：送り元の帯が始まるメッセージでは省き、続くメッセージでは出す。送り元がなければ出さない [0.12ms]
+81-
+82-engine/test/md-mark.test.ts:
+83-(pass) 1 つの「~」は字のまま（チケットの終わりの条件） [3.04ms]
+84-(pass) 2 つの「~~」は取り消し線のまま [0.52ms]
+85-(pass) ==語== は緑の印（mark.pen）にする [0.58ms]
+engine/test/release-pack.test.ts
+dev/release/pack.ts
+M  base/claude-code/claude-code.md
+M  base/claude-code/plugins/hisho-secretary/skills/agents/SKILL.md
+M  base/claude-code/plugins/hisho-secretary/skills/checkups/SKILL.md
+MM base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md
+M  base/claude-code/plugins/hisho-secretary/skills/scheduling/SKILL.md
+M  base/common/AGENTS.md
+MM base/common/secretary.md
+M  dev/mutate/cases/rel015.ts
+UU docs/dev/design.md
+ M engine/lib/core/card-media.ts
+ M engine/lib/core/card-upgrade.ts
+M  engine/lib/core/chat-notice.ts
+M  engine/lib/core/desk-view.ts
+M  engine/lib/core/desk.ts
+M  engine/lib/core/envelope.ts
+M  engine/lib/core/node-edit.ts
+M  engine/lib/core/node-types.ts
+M  engine/lib/core/tools.ts
+MM engine/public/js/flow-logic.js
+ M engine/public/js/md.js
+ M engine/public/js/path.js
+ M engine/public/js/views/card-desc.js
+A  engine/public/js/views/flow-layout.js
+M  engine/public/js/views/flow-words.js
+UU engine/public/js/views/flow.js
+UU engine/public/style.css
+M  engine/test/app.test.ts
+ M engine/test/card-media.test.ts
+ M engine/test/card-upgrade.test.ts
+MM engine/test/flow-logic.test.ts
+ M engine/test/md-copy.test.ts
+ M engine/test/md-link.test.ts
+M  engine/test/node-answer.test.ts
+A  engine/test/node-move.test.ts
+A  engine/test/node-owner.test.ts
+M  engine/test/node-views.test.ts
+M  engine/test/session.test.ts
+M  engine/test/template.test.ts
+M  engine/test/tools.test.ts
+ M engine/test/work-screen.test.ts
+M  engine/tools/review/audit.ts
+ M tools/render/skills/diagram/SKILL.md
+ M tools/render/skills/explainer-video/SKILL.md
+?? engine/public/js/card-view.js

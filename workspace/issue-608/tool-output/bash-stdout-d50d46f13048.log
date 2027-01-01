@@ -1,56 +1,3 @@
-// 判断材料の画像と動画：保存のときに机の media/ へ写し、/api/media/ で配る（#566）
-import "./preload.ts";
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { ROOT } from "../lib/app/paths.ts";
-import { startWeb } from "../lib/web/http.ts";
-import { CARD, QUOTE, setup, WHY } from "./node-helpers.ts";
-
-const MB = 1024 * 1024;
-const WIN = process.platform === "win32";
-
-const sha = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex");
-function file(workspace: string, rel: string, content: string | Buffer) {
-  const path = join(workspace, rel);
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, content);
-  return path;
-}
-// 説明（html）の中の画像と動画。現物かイメージかは data-shows で書く（figure に書いてもよい）
-const images = (...srcs: string[]) => srcs.map((s) => `<figure data-shows="actual"><img src="${s}" alt="説明"></figure>`).join("");
-const video = (src: string, poster?: string) => `<figure data-shows="mockup"><video src="${src}"${poster ? ` poster="${poster}"` : ""} controls></video></figure>`;
-const mediaDir = (workspace: string) => join(workspace, "agents", "secretary", "desk", "media");
-// 写した後の参照（html の src・poster の値）を並べる
-const refs = (html: string) => [...html.matchAll(/\s(?:src|poster)="([^"]+)"/g)].map((m) => m[1]);
-
-// 問いの説明に画像・動画を足した判断を 1 件足す
-async function ask(d: ReturnType<typeof setup>, ...media: string[]) {
-  file(d.workspace, "card.json", JSON.stringify({ ...CARD, html: CARD.html + media.join("") }));
-  const r = await d.call("node_edit", { ops: [{ op: "add", title: "締め日", kind: "decide", priority: 90, cardPath: "card.json", ...QUOTE }], ...WHY });
-  return { ...r, html: () => d.byTitle("締め日").card.html as string };
-}
-
-describe("説明の画像と動画の写し", () => {
-  test("画像・動画・ポスターを desk/media/<sha256>.<拡張子> に写し、説明は /api/media/ を指す", async () => {
-    const d = setup();
-    file(d.workspace, "out/a.png", "png-a");
-    const outside = file(dirname(d.workspace), "outside/b.JPEG", "jpeg-b");
-    file(d.workspace, "out/m.webm", "webm-m");
-...
-35:describe("説明の画像と動画の写し", () => {
-36:  test("画像・動画・ポスターを desk/media/<sha256>.<拡張子> に写し、説明は /api/media/ を指す", async () => {
-47:  test("写した後で元のファイルを変えても、判断のときに見たものが残る", async () => {
-56:  test("保存済みの /api/media/ をもう一度渡しても、そのまま通る", async () => {
-98:  test("秘密の置き場所のファイルは写さない", async () => {
-108:  test.skipIf(WIN)("実体が秘密の置き場所にあるリンクも写さない", async () => {
-118:describe("/api/media/", () => {
-140:  test("元のファイルを変えた後も、写した中身を種類を付けて返す", async () => {
-149:  test("HEAD は長さだけを返す", async () => {
-186:  test("名前の形が違うもの・ないものは 404（机のほかのファイルは読めない）", async () => {
-192:  test("ほかのページからの要求は断る（/api/file と同じ認証の内側）", async () => {
----
 // 前の形のカード（background・problem・ask・材料…を固定の順に並べるもの）を、今の形 { html, options, recommend, fields } にする。
 // 中身は捨てず、前の画面と同じ順で html に移す。机を読むときに通し、次の保存で新しい形が残る（今の形のカードはそのまま返す）。
 // 前の材料の html はそのまま入れる（危ないものは画面が取り除く）
@@ -131,3 +78,50 @@ const BODY: Record<string, (m: Old, values: unknown[]) => string> = {
   link: (m) => (/^(https?:|mailto:)/i.test(m.url) ? `<p><a class="desc-link" href="${esc(m.url)}">${esc(m.title || m.url)}</a></p>` : para(`${m.title ?? ""} ${m.url}`.trim())),
   html: (m) => `<div>${m.html}</div>`,
 };
+      if (a.node !== undefined && !ctx.desk.get(a.node)) throw new Error(noTodo(a.node));
+      if (a.cardPath !== undefined) {
+        // カードの中身の検査は、秘書が node_edit に渡したときと同じ
+        const card = readCard(ctx.workspace, a.cardPath);
+        const probe = { id: "card", title: "card", after: [], kind: "decide", priority: 0, quote: "card", card };
+        const bad = checkNodes([probe]).errors;
+        if (bad.length) throw new Error(bad.join("\n"));
+        await readMedia(card, ctx.workspace); // html の危ないものと画像・動画のファイルもここで断る。写すのは node_edit（ここでは何も書かない）
+      }
+      const section = (title: string, text: string | undefined) => (text?.trim() ? [`## ${title}\n${text.trim()}`] : []);
+      const lines = [
+        `報告（${a.kind}：${REPORT_KINDS[a.kind]}）${a.node ? ` ノード：${a.node}` : ""}`,
+        ...section("証拠", a.evidence.map((e) => `- ${e.type}: ${e.value}`).join("\n")),
+        ...section("本文", a.body),
+        const copies: MediaCopy[] = [];
+        const ops = [];
+        for (const { cardPath, ...o } of a.ops) {
+          if (cardPath === undefined) ops.push(o);
+          else if (!cardPath) ops.push({ ...o, card: "" });
+          else {
+            const media = await readMedia(readCard(ctx.workspace, cardPath), ctx.workspace);
+            copies.push(...media.copies);
+            ops.push({ ...o, card: media.card });
+          }
+        }
+        unseen("保存", "node_edit");
+        writeMedia(ctx.workspace, copies); // カードが指すより先に置く。保存を断られて残った写しは、どこからも指されないだけ
+        const r = desk.edit(SECRETARY, { ops: ops as EditOp[], summary: a.summary, detail: a.detail });
+        const list = (title: string, items: string[]) => (items.length ? [`${title}: ${items.join(", ")}`] : []);
+        const added = r.added.map((x) => `${x.ref ? `${x.ref}=` : ""}${x.id}「${x.title}」`);
+        const named = (ids: string[]) => ids.map((id) => `${id}「${desk.get(id)!.title}」`);
+        return [
+          ...list("足した", added),
+          ...list("変えた", r.touched.map((x) => x.id).filter((id) => !r.added.some((x) => x.id === id))),
+          ...list("新しくユーザーの番になった", named(r.yours)),
+lib/core/card-media.ts:91:  const options = card.options ?? [];
+lib/core/card-upgrade.ts:14:const isOld = (c: Old) => OLD_KEYS.some((k) => k in c) || (!!c.recommend && typeof c.recommend === "object") || (Array.isArray(c.options) && c.options.some((o: Old) => o && ("outcome" in o || "good" in o || "risk" in o)));
+lib/core/card-upgrade.ts:19:  const options: Old[] = Array.isArray(c.options) ? c.options : [];
+public/js/flow-logic.js:153:  if (card.options !== undefined && !optionList(card.options)) return [`options は { value, label, desc } の並びです。形は ${CARD_FORM} です`];
+public/js/flow-logic.js:157:    ...(card.options ?? []).flatMap((o) => Object.keys(o).filter((k) => !OPTION_KEYS.includes(k)).map((k) => `options の ${k}`)),
+public/js/flow-logic.js:167:  const values = (card.options ?? []).map((o) => o.value);
+public/js/flow-logic.js:168:  if (card.options) {
+public/js/flow-logic.js:172:    for (const o of card.options) {
+public/js/flow-logic.js:180:  if (!answerable && (card.options || card.fields?.length)) errors.push("回答欄（options・fields）を持てるのは人の葉だけです");
+public/js/flow-logic.js:255:    card?.options?.map((o) => [o.label, o.desc, o.text?.label]),
+public/js/flow-form.js:39:  const own = [...(card?.options?.length ? [choiceField(card)] : []), ...(card?.fields ?? [])];
+public/js/flow-form.js:88:  const earlier = card.options?.length ? [choiceField(card)] : [];

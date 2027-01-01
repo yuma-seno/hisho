@@ -1,0 +1,110 @@
+24:    { type: "quote", text: "引用の文\n次の行", from: "田中さん", full: "引用の全文" },
+37:    for (const text of ["これまでの話", "困っている点", "どれで出すか", "結果エー", "良い点ビー", "危うさエー", "勧める理由", "待つ間の作業", "未確認の点", "表の題", "列エー", "行の名", "升ビー", "工程エー", "工程ビー", "2026-01-09", "締め切りの印", "work/a.png", "画像の説明", "work/a.mp4", "動画の説明", "引用の文", "田中さん", "引用の全文", "リンクの題", "https://example.com/spec", "<p>自由な本文</p>"])
+- ノードは 1 種類。`in`（親）と `after`（何の後か。親にも書ける）で木と順番を持つ。いちばん上が PJ に当たり、PJ のないものは「未整理」にまとまる。子を持つものが親（箱）。
+- 葉の `kind`：`decide`（決める）・`check`（確かめる）・`hand`（手を動かす）・`teach`（教える）はユーザーの番、`ai` は AI の作業、`wait` は返事待ちと、外の人や別の仕組みが進めている作業（`who` に相手・担当の名前が必須。`due` は次に様子を確かめる日）。葉には `priority`（0〜100 の整数）が必須。兄弟の順は `todo.json` のノードの配列の順で、一覧と図はこの順に並ぶ（図の同じ列の上下は、ELK の `semiInteractive` に順を渡して保つ。`public/js/views/flow-layout.js`）。担当（`who`）は図の箱に札で出し、親の箱には済んでいない葉の担当を並べる。ユーザーの葉は、自分か祖先に `quote`（元の言葉）か `link`（元の場所）が要る。
+- 状態は保存せず、ノードと回答から毎回計算する（`public/js/flow-logic.js` の `model`。検査の `checkNodes` も同じ）。
+<<<<<<< HEAD
+- `decide` の葉は、問いのカード（`card`）がそろうまでユーザーの番にならない。カードは `{ html, options: [{value,label,desc}], recommend, fields }`（`node-types.ts`）。`html` は説明（自由な HTML。問いの要素 `desc-action` を 1 つ持つ）、`recommend` はおすすめの案の `value`。`decide` は `html`・`options`・`recommend` が必須。
+- 前の形のカード（固定の欄と `materials`）は、机を読むときに中身を失わず `html` に移す（`lib/core/card-upgrade.ts`）。前の形の入力は、今の形を案内して断る。
+- 変更は `node_edit`（道具）と画面の操作だけ。操作 `add`（`ref` で同じ呼び出しの中の仮の名前を付けられる）・`set`（渡した欄だけ変える。空文字で消す）・`done`・`drop`・`reopen`・`reask`（もう一度聞く）を順に全部当ててから、1 回だけ検査する。通るか、何も保存しないか（`node-edit.ts` の `editNodes`）。
+=======
+- `decide` の葉は、問いのカード（`card`）がそろうまでユーザーの番にならない。カードの欄は、これまで・困っていること・決めてほしいこと・案（`options`）・おすすめ（`recommend`）・待つ間に続けること・分かっていないこと・材料（`materials`）・回答欄（`fields`）（`node-types.ts`）。
+- 材料は 7 種：`table`・`timeline`・`images`・`video`・`quote`・`link`・`html`。HTML の説明（`{ type: "html", html }`）は、材料の 1 つとして持つ。
+- 変更は `node_edit`（道具）と画面の操作だけ。操作 `add`（`ref` で同じ呼び出しの中の仮の名前を付けられる）・`set`（渡した欄だけ変える。空文字で消す）・`done`・`drop`・`reopen`・`reask`（もう一度聞く）・`move`（並び替えと親の移動。`in` は移す先の親、`before` はその直前に置く兄弟）を順に全部当ててから、1 回だけ検査する。`set`・`done`・`drop`・`move` は `ids` でまとめて指せる。通るか、何も保存しないか（`node-edit.ts` の `editNodes`）。
+>>>>>>> refs/remotes/origin/main
+- ID は新しいものが `n1`…。前の版から移したものは `t12`・`s3` のまま。変化の記録は `changes.jsonl`（追記のみ。`audience`：`human`＝ユーザー向け、`agent`＝秘書の作業）。
+
+### チャット（`chat.jsonl`、追記のみ）
+
+import { esc, h, iconBtn, store, toast } from "../util.js";
+import { priorityTag, weightTag } from "./turns.js";
+import { historyPanel, openChanges, reloadChanges, renderChanges } from "./flow-changes.js";
+import { firstPick, panelId, shutOnRoute } from "./flow-sheet-logic.js";
+<<<<<<< HEAD
+import { onAnswer, refetch, renderSide, sendAnswer, setSideTab, toggleAnswer } from "./flow-side.js";
+import { checkBtn, counts, days, dueEl, isParent as parentIn, line, stateLabel, who } from "./flow-words.js";
+=======
+import { edgesOf, graph, H, W } from "./flow-layout.js";
+import { onAnswer, refetch, renderSide, sendAnswer, setSideTab } from "./flow-side.js";
+import { checkBtn, counts, days, dueEl, isParent as parentIn, line, owners, stateLabel, who } from "./flow-words.js";
+>>>>>>> refs/remotes/origin/main
+import { watchZoom } from "./flow-zoom.js";
+
+let M = model([]); // 机が届くたびに作り直す
+let TOPS = []; // 図に並べる、いちばん上のノード
+// 開け閉め：いちばん上は開き、ほかは閉じるのが既定。押して既定から変えた親だけを覚える
+const toggled = new Set(store.get("flow.toggled", []));
+let open = new Set();
+const hidden = new Set(); // 絞り込みで外した、いちばん上のノード
+const autoOpened = new Set(); // ジャンプで開いた親。次に飛ぶとき、要らなければ閉じる
+let hideDone = store.get("flow.hideDone", true); // 図で、済んだ流れを隠す
+let peek = null; // 飛んで見に行ったノード。済んだ流れでも出す
+.fl-tl-row i.warn { background: var(--sun); }
+.fl-tl-row em { position: absolute; margin-left: 4px; font-style: normal; font-size: 11px; line-height: 22px; white-space: nowrap; }
+.fl-tl-row u { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--warn); }
+<<<<<<< HEAD
+=======
+.fl-imgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.fl-imgs figure, .fl-video { margin: 0; }
+.fl-imgs button { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: none; cursor: zoom-in; }
+.fl-imgs img, .fl-video video { display: block; width: 100%; height: auto; }
+.fl-video video { border: 1px solid var(--line); border-radius: 8px; aspect-ratio: 960 / 520; }
+.fl-side figcaption { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
+.fl-side blockquote small { display: block; color: var(--muted); }
+/* カードの材料 quote は、承認してもらう送信文の全文にも使うので、改行を残す */
+.fl-side section > blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }
+.fl-full { font-size: 12.5px; margin-top: 4px; }
+.fl-full summary { cursor: pointer; color: var(--accent); }
+>>>>>>> refs/remotes/origin/main
+.fl-zoomed { padding: 0; border: 0; border-radius: 10px; max-width: 92vw; max-height: 92vh; cursor: zoom-out; }
+.fl-zoomed img { display: block; width: min(1200px, 92vw); max-height: 92vh; object-fit: contain; }
+.fl-zoomed::backdrop { background: rgba(0,0,0,.6); }
+.fl-form { display: flex; flex-direction: column; min-width: 0; }
+.fl-form fieldset { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
+.fl-form legend { padding: 0; margin-bottom: 4px; font-weight: 650; font-size: 13px; }
+.fl-form legend em { margin-left: 6px; font-style: normal; font-size: 10.5px; color: var(--accent); }
+.fl-form fieldset:disabled { opacity: .45; }
+.fl-form fieldset:disabled label { cursor: default; }
+.fl-when { font-size: 11.5px; color: var(--muted); }
+.fl-form fieldset:not(:disabled) .fl-when { display: none; }
+.fl-form select, .fl-form input[type=text], .fl-form textarea { width: 100%; box-sizing: border-box; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; background: var(--surface); color: var(--text); }
+.fl-form textarea { resize: vertical; }
+.fl-form .btn:disabled { opacity: .4; cursor: default; }
+/* 回答欄：右の欄（スマホはシート）の下に固定。開くと上に伸び、中で送る */
+.fl-answer { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; max-height: 70vh; max-height: 70dvh; border-top: 1px solid var(--line); background: var(--surface); }
+.fl-answer[hidden], .fl-form[hidden], .fl-foot[hidden] { display: none; }
+.fl-bar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 10px 0; }
+.fl-rec { flex: 1; min-width: 0; font-size: 12.5px; color: var(--text-2); }
+.fl-answer .fl-form { min-height: 0; overflow-y: auto; }
+.fl-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--line); margin-top: 8px; padding: 10px 0; }
+.fl-refused { flex-basis: 100%; margin: 0; font-size: 12.5px; color: var(--danger); }
+.fl-shows { display: inline-block; margin-top: 10px; font-size: 10.5px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+<<<<<<< HEAD
+=======
+.fl-html { margin-top: 10px; }
+.fl-html { overflow-x: auto; }
+.fl-html img { max-width: 100%; height: auto; }
+>>>>>>> refs/remotes/origin/main
+.fl-source { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; padding: 6px 10px; border-left: 3px solid var(--line); color: var(--text-2); text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
+div.fl-source { cursor: default; }
+.fl-source small { color: var(--muted); }
+.fl-gapnote { text-align: center; font-size: 11.5px; color: var(--muted); margin: 8px 0; }
+.fl-check { flex: none; padding: 0 8px; min-width: 28px; line-height: 20px; }
+import { esc, h, iconBtn, store, toast } from "../util.js";
+import { priorityTag, weightTag } from "./turns.js";
+import { zoomImage } from "./flow-card.js";
+import { historyPanel, openChanges, reloadChanges, renderChanges } from "./flow-changes.js";
+import { firstPick, panelId, shutOnRoute } from "./flow-sheet-logic.js";
+import { onAnswer, refetch, renderSide, sendAnswer, setSideTab } from "./flow-side.js";
+import { checkBtn, counts, days, dueEl, isParent as parentIn, line, stateLabel, who } from "./flow-words.js";
+import { watchZoom } from "./flow-zoom.js";
+
+const W = 248, H = 120, HEAD = 62;
+let M = model([]); // 机が届くたびに作り直す
+let TOPS = []; // 図に並べる、いちばん上のノード
+// 開け閉め：いちばん上は開き、ほかは閉じるのが既定。押して既定から変えた親だけを覚える
+const toggled = new Set(store.get("flow.toggled", []));
+let open = new Set();
+const hidden = new Set(); // 絞り込みで外した、いちばん上のノード
+const autoOpened = new Set(); // ジャンプで開いた親。次に飛ぶとき、要らなければ閉じる
+let hideDone = store.get("flow.hideDone", true); // 図で、済んだ流れを隠す

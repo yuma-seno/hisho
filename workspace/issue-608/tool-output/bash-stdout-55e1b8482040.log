@@ -1,0 +1,70 @@
+export function upgradeCard(card: unknown): Card {
+  const c = card as Old;
+  if (!c || typeof c !== "object" || !isOld(c)) return c as Card;
+  const options: Old[] = Array.isArray(c.options) ? c.options : [];
+  const values = options.map((o) => o?.value);
+  const picked = c.recommend?.value;
+  const label = options.find((o) => o?.value === picked)?.label ?? picked;
+  const html = [
+    c.ask ? `<p class="desc-action">${esc(c.ask)}</p>` : "",
+    c.recommend ? `<div class="desc-callout"><b>秘書のおすすめ：${esc(label)}</b>${para(c.recommend.why)}</div>` : "",
+    sec("これまで", para(c.background)),
+    sec("困っていること", para(c.problem)),
+    sec(
+      "案ごとの違い",
+      options.length
+        ? `<div class="desc-grid">${options
+            .map((o) => `<div class="desc-card" data-option="${esc(o.value)}"><b>${esc(o.label)}</b>${[["結果", o.outcome], ["良い点", o.good], ["危うさ", o.risk]].map(([k, v]) => (v ? `<p><span class="desc-muted">${k}</span> ${esc(v)}</p>` : "")).join("")}</div>`)
+            .join("")}</div>`
+        : "",
+    ),
+    sec("返事を待つ間に続けること", para(c.meanwhile)),
+    Array.isArray(c.unknown) && c.unknown.length ? `<div class="desc-callout"><b>分かっていないこと</b><ul>${c.unknown.map((t: unknown) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : "",
+    ...(Array.isArray(c.materials) ? c.materials.map((m: Old) => material(m, values)) : []),
+  ].join("");
+  return {
+    ...(html ? { html } : {}),
+    ...(c.options ? { options: options.map(({ value, label, text }) => ({ value, label, ...(text ? { text } : {}) })) } : {}),
+    ...(picked ? { recommend: picked } : {}),
+    ...(c.fields ? { fields: c.fields } : {}),
+  };
+6:import { checkNodes } from "../../public/js/flow-logic.js";
+7:import { readMedia, writeMedia, type MediaCopy } from "./card-media.ts";
+19:export const TOOL_NAMES = ["send", "report", "list_agents", "remind_add", "remind_list", "remind_rm", "watch_add", "archive_search", "archive_read", ...DESK_TOOLS, "runtime_status"];
+23:  (withDesk ? "秘書には、チャット（chat_*）・仕事の図（node_*）の道具もある。ユーザーが見るのは仕事の図とチャットで、会話に書いた文は見ない。ユーザーへの返事・連絡・相談はチャット（chat_post）に書く。" : "秘書への返事・報告は report で送る。");
+44:// withDesk は秘書だけ（チャット・仕事の図・過去のチケットの読み・request・work_set）。report は秘書以外
+49:      'ほかのエージェントに伝える。to はエージェント名（agents/ のフォルダ名。秘書宛てはこれではなく report）。相手の会話が閉じていても、開き直して届ける。返事への返事は要らない。通常のレスポンス（会話への出力）は相手に届かないので、返事も必ずこの send ツールで送る。これは MCP ツールで、`hisho send` CLI は使わない。',
+54:        if (a.to === SECRETARY) throw new Error("秘書宛ては send ではなく report で送る（kind・evidence・assumptions を付ける）");
+224:// 秘書でないエージェントが秘書に伝える口（report）。必須の欄は種類ごとに違う。届く文は、証拠 → 本文 → 仮定の順にサーバーが組む
+225:const REPORT_KINDS = { done: "終わった", blocked: "止まった", decision: "判断が要る", answer: "調べた答え" } as const;
+226:const REPORT_NEEDS = { done: [], blocked: ["waitingFor"], decision: ["cardPath"], answer: ["body"] } as const;
+230:    "report",
+231:    "秘書に報告する（秘書宛ては send ではなくこれ）。kind：done＝終わった／blocked＝止まった（waitingFor：何を待つか）／decision＝ユーザーの判断が要る（cardPath：問いのカードの JSON。形は { html, options: [{value,label,desc}], recommend: \"案の value\", fields }。説明・理由・案の良い点と危うさは html に書く）／answer＝調べた答え（body）。evidence は確かめられる証拠を 1 件以上。assumptions は自分で仮定して進めたこと（なければ []）。done を送っても、ノードは自動では済にならない。",
+238:      cardPath: z.string().optional().describe("decision だけ。ワークスペースからの相対パス"),
+244:      if (a.cardPath !== undefined && a.kind !== "decision") throw new Error("cardPath を書けるのは decision だけ");
+250:        const bad = checkNodes([probe]).errors;
+252:        await readMedia(card, ctx.workspace); // html の危ないものと画像・動画のファイルもここで断る。写すのは node_edit（ここでは何も書かない）
+426:            const media = await readMedia(readCard(ctx.workspace, cardPath), ctx.workspace);
+      body: z.string().optional(),
+      waitingFor: z.string().optional(),
+      cardPath: z.string().optional().describe("decision だけ。ワークスペースからの相対パス"),
+      plan: z.string().optional().describe("このあとの段取りの案"),
+      node: z.string().optional().describe("関係するノードの ID（依頼に書いてあれば付ける）"),
+    },
+    async (a) => {
+      for (const key of REPORT_NEEDS[a.kind]) if (!a[key]?.trim()) throw new Error(`${a.kind} には ${key} が必須`);
+      if (a.cardPath !== undefined && a.kind !== "decision") throw new Error("cardPath を書けるのは decision だけ");
+      if (a.node !== undefined && !ctx.desk.get(a.node)) throw new Error(noTodo(a.node));
+      if (a.cardPath !== undefined) {
+        // カードの中身の検査は、秘書が node_edit に渡したときと同じ
+        const card = readCard(ctx.workspace, a.cardPath);
+        const probe = { id: "card", title: "card", after: [], kind: "decide", priority: 0, quote: "card", card };
+        const bad = checkNodes([probe]).errors;
+        if (bad.length) throw new Error(bad.join("\n"));
+        await readMedia(card, ctx.workspace); // html の危ないものと画像・動画のファイルもここで断る。写すのは node_edit（ここでは何も書かない）
+      }
+      const section = (title: string, text: string | undefined) => (text?.trim() ? [`## ${title}\n${text.trim()}`] : []);
+      const lines = [
+        `報告（${a.kind}：${REPORT_KINDS[a.kind]}）${a.node ? ` ノード：${a.node}` : ""}`,
+        ...section("証拠", a.evidence.map((e) => `- ${e.type}: ${e.value}`).join("\n")),
+        ...section("本文", a.body),

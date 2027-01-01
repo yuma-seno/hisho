@@ -1,0 +1,145 @@
+    expect(parse("#/changes")).toEqual(flow("changes"));
+    expect(parse("#/changes/t3")).toEqual(flow("changes", "t3"));
+  });
+  test("書き直した行き先を読み直しても、同じ所になる", () => {
+    for (const hash of ["#/flow", "#/flow/n3", "#/todo", "#/changes", "#/changes/t3"]) expect(parse(canonical(parse(hash)))).toEqual(parse(hash));
+  });
+});
+
+// ---------------- 判断材料 ----------------
+
+// 説明（card.html）の link と html は、画面の描画（views/card-desc.js の links・clean）が card-safe.js の決まりで読む。
+// card-desc.js は marked（/vendor）を読むので import できず、配線は字で見る（md-link.test.ts と同じ）
+describe("説明の link と html（カード）", () => {
+  const desc = readFileSync(new URL("../public/js/views/card-desc.js", import.meta.url), "utf8");
+  test("外への link は、別のタブで開くリンク（card-desc.js の links）", () => {
+    expect(desc).toContain('if (/^https?:/i.test(href)) {');
+    expect(desc).toContain('a.setAttribute("target", "_blank");');
+  });
+  test("javascript: の href は、押せるリンクにしない（card-safe.js の attrProblem が断り、画面は取り除く）", () => {
+    expect(attrProblem("a", "href", "javascript:alert(1)")).not.toBe("");
+    expect(desc).toContain("if (attrProblem(tag, a.name.toLowerCase(), a.value)) el.removeAttributeNode(a);");
+  });
+  test("表の html は、無害化を通ってそのまま残る（<td> の中身を落とさない）", () => {
+    expect(tagProblem("table")).toBe("");
+    expect(tagProblem("td")).toBe("");
+    expect(attrProblem("td", "class", "desc-muted")).toBe("");
+  });
+});
+
+// 案ごとに出す日程（desc-gantt の data-option）は、card-desc.js の showOption が選んだ案だけ残す。
+// 前は材料の timeline が持っていたが、今は説明の html の中の印（data-option）で決まる。DOM が要るので字で見る
+describe("案ごとの日程は、いつも 1 つの案を出す（card-desc.js の showOption）", () => {
+  const desc = readFileSync(new URL("../public/js/views/card-desc.js", import.meta.url), "utf8");
+  const show = desc.slice(desc.indexOf("export function showOption"));
+  test("選んだ案があればそれ、選ぶ前・案でないときはおすすめ", () => {
+    expect(show).toContain("const now = options.some((o) => o.value === choice) ? choice : recommend;");
+  });
+  test("日程の案は、選んだ案の 1 つだけを見せ、ほかは hidden にする（先頭の案が無ければ先頭）", () => {
+    expect(show).toContain('const plans = [...chart.querySelectorAll(":scope > [data-option]")];');
+    expect(show).toContain("const shown = plans.find((p) => p.dataset.option === now) ?? plans[0];");
+    expect(show).toContain("for (const p of plans) p.hidden = p !== shown;");
+  });
+});
+    expect(rule).toContain("cursor: zoom-in");
+  });
+  test("読み込みまで実寸の枠を書かれても（talk.js の imgReserve）、絵を伸ばさずに切り取る", () => {
+    const rule = css.match(/^\.md img\.md-img \{[^}]*\}$/m)?.[0] ?? "";
+    expect(rule, "max-width・max-height だけでは、枠に合わせて引き伸ばされる").toContain("object-fit: cover");
+  });
+});
+
+describe("説明の HTML（card.html）", () => {
+  test("HTML の本文も、Markdown と同じ書き換えを通る（同じ判定・同じ行き先の形）", () => {
+    expect(cardDescSrc, "パスの判定は md.js の localPath、開く先は openLink と linkTitle").toContain('import { addCopyButtons, localPath, openLink } from "../md.js";');
+    expect(cardDescSrc).toContain('import { linkTitle } from "../md-link-logic.js";');
+    expect(cardDescSrc).toContain('localPath(raw, "")');
+    expect(cardDescSrc).toContain('localPath(href, "")');
+    // 画像の行き先は md.js の localImages と同じ形（/api/file?p=…）
+    expect(cardDescSrc).toContain("/api/file?p=${encodeURIComponent(path)}");
+    expect(localImages).toContain("/api/file?p=${encodeURIComponent(path)}");
+    expect(cardDescSrc, "HTML を Markdown に通さない（タグが文字になる）").not.toContain("marked.parse");
+    expect(side, "ノードの詳細が html をこの関数に渡す").toContain("cardDesc(c.html)");
+  });
+  test("img の src は、Markdown の画像と同じ関数で /api/file にする", () => {
+    expect(localImages).toContain("localPath(raw, base)");
+    expect(localImages).toContain("/api/file?p=${encodeURIComponent(path)}");
+    expect(localImages, "外の URL は書き換えない（ローカルのパスだけ）").toContain("/^(https?|data|blob):/i.test(raw)");
+  });
+  test("a の href は、文中のリンクと同じく押した先で開く（画像と文字は画面、ほかはアプリ）", () => {
+    expect(quoteText(el("blockquote", "", el("ul", "", el("li", "", "項目", fig("B")))))).toBe("項目");
+  });
+});
+
+describe("ボタン", () => {
+  test("pre と blockquote の両方に、組み立てた DOM の上で付ける（marked の renderer は触らない）", () => {
+    expect(addButtons).toContain('root.querySelectorAll("pre, blockquote")');
+    expect(mdBody).toContain("addCopyButtons(el)");
+    expect(md).toContain('import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";');
+    expect(md).toContain("marked.use({ gfm: true, breaks: true, renderer: { html:");
+  });
+  test("カードの説明（card-desc.js の cardDesc）でも、コードブロックと引用に同じボタンを付ける", () => {
+    expect(cardDescBody).toContain("addCopyButtons(body)");
+    expect(cardDescBody, "行き先の書き換えが済んだ DOM に付ける（md と同じ順）").toMatch(/links\(body\);[\s\S]*addCopyButtons\(body\);/);
+  });
+  test("mermaid の図になる pre には付けない（描画で図に置き換わる）", () => {
+    expect(addButtons).toContain('el.querySelector("code.language-mermaid")');
+  });
+  test("既存の icon-btn に md-copy-btn を足した形。押すと copyText、知らせは「コピーしました」", () => {
+    expect(addButtons).toContain('iconBtn("copy", "コピー"');
+    expect(addButtons).toContain('copyText(text(), "コピーしました")');
+36:describe("説明の画像と動画の写し", () => {
+37:  test("画像・動画・ポスターを desk/media/<sha256>.<拡張子> に写し、説明は /api/media/ を指す", async () => {
+48:  test("写した後で元のファイルを変えても、判断のときに見たものが残る", async () => {
+57:  test("保存済みの /api/media/ をもう一度渡しても、そのまま通る", async () => {
+99:  test("秘密の置き場所のファイルは写さない", async () => {
+109:  test.skipIf(WIN)("実体が秘密の置き場所にあるリンクも写さない", async () => {
+119:describe("/api/media/", () => {
+141:  test("元のファイルを変えた後も、写した中身を種類を付けて返す", async () => {
+150:  test("HEAD は長さだけを返す", async () => {
+187:  test("名前の形が違うもの・ないものは 404（机のほかのファイルは読めない）", async () => {
+193:  test("ほかのページからの要求は断る（/api/file と同じ認証の内側）", async () => {
+201:describe("危ないものは、理由を付けて断る（readMedia）", () => {
+235:  test("style 要素の CSS（flex・grid）と、style 属性は通す", async () => {
+238:  test("svg の図は通す", async () => {
+241:  test("ふつうの内容は、書き換えずにそのまま返す（写すものもない）", async () => {
+251:describe("説明の危ないものは理由を付けて断る", () => {
+275:  test("自由な CSS と HTML と svg は、書いたまま通る", async () => {
+20:export function md(el, text, base = "", fresh = false, quiet = false) {
+24:  localImages(t.content, base, fresh);
+26:  linkAnchors(el, base);
+33:export const mdDiv = (text, cls = "", base = "", fresh = false, quiet = false) => md(div(`md ${cls}`), text, base, fresh, quiet);
+36:export function localPath(raw, base) {
+46:function linkAnchors(root, base) {
+65:function localImages(root, base, fresh) {
+79:export function addCopyButtons(root) {
+172:export function linkFiles(root) {
+206:export function openLink(path) {
+212:// ![alt](パス) の形は localImages が先に img にしているので、ここで見るのは .file-link だけ
+438:export function userBubble(text, markdown = false) {
+/* 図（inline の svg）：色は文字の色から。塗る図形には .desc-fill、太い線には .desc-strong を付ける */
+.desc .desc-fig { display: block; max-width: 100%; height: auto; color: var(--text-2); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.desc .desc-fig text { fill: currentColor; stroke: none; font: 12px/1.3 var(--font); }
+.desc .desc-fig .desc-fill { fill: currentColor; stroke: none; }
+.desc .desc-fig .desc-strong { stroke-width: 3; }
+/* ここから、カードの説明（card.html）だけの部品。Shadow DOM の中（views/card-desc.js）がこのファイルを読む */
+.desc .desc-callout { padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); }
+.desc .desc-callout.desc-note { background: var(--warn-soft); color: var(--text); }
+.desc .desc-num { display: inline-block; font-size: 26px; font-weight: 750; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.card-desc { overflow-x: auto; overflow-wrap: anywhere; }
+:where(.card-desc) h3 { font-size: 14.5px; }
+:where(.card-desc) h4 { font-size: 13.5px; color: var(--text-2); }
+:where(.card-desc) :where(ul, ol) { padding-left: 20px; }
+:where(.card-desc) table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 12.5px; overflow-wrap: normal; }
+:where(.card-desc) :where(th, td) { min-width: 4em; border-bottom: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+:where(.card-desc) pre { overflow-x: auto; }
+:where(.card-desc) :where(img, video) { max-width: 100%; height: auto; }
+::where(.card-desc) svg[viewBox] { max-width: 100%; height: auto; }
+:where(.card-desc) img { cursor: zoom-in; }
+:where(.card-desc) figcaption { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+:where(.card-desc) blockquote { padding: 4px 10px; border-left: 3px solid var(--line); color: var(--text-2); font-size: 12.5px; }
+:where(.card-desc) summary { cursor: pointer; color: var(--accent); }
+:where(.card-desc) .fl-fig { overflow-x: auto; }
+/* 選んでいる案（選ぶ前はおすすめ） */
+.card-desc [data-option].on:not(th, td, .desc-gantt > *) { outline: 2px solid var(--accent); outline-offset: -1px; }
+.card-desc :is(th, td).on { background: var(--accent-soft); }

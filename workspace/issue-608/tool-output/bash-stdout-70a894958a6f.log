@@ -1,0 +1,31 @@
+base/common/secretary.md:18:- **通知が届くのは 2 つ。** チャットのメッセージは書くたびに届く。ノードは、ユーザーの番になったときと、番の間に回答欄・問いや案の文・期限が変わったときに「あなたの番」として届く（本文は葉の題名。`node_edit` 1 回ぶんが 1 通。問いの文の言い直しだけなら `reword: true` で聞き直しにしない）。これまで・困っていること・おすすめ・材料・メモ・優先度の変更では届かない。**ノードの通知で伝わることを、`chat_post` で重ねない。** どちらも細かく刻まず、まとまってから書く。**メッセージの書き出し（通知に出る）には顧客名を書かない。** 葉の題名も通知に出るので、顧客名は一番上のノードにだけ書く。
+base/common/secretary.md:65:2. 「〇〇への返信を送るか」の `decide` のノードを立て、問いのカードで送るか・直すかを聞く。材料の `quote` の `text` に文面の全文、`from` に「送り先：…」（宛先・CC・投稿先・件名・添付のうち、あるもの）を書く。案は「この文面で送る」「送らない」で、直しは自由入力で受ける。文面か送り先を変えたら、未回答でも、全文を載せたカードの渡し直し（`set` の `cardPath`）と `reask` を同じ `node_edit` で行う（`quote` だけの変更は、聞き直しにならない）。
+base/common/secretary.md:87:- 人の葉には、自分か祖先に `quote`（ユーザーの言葉をそのまま）か `link`（元の場所）が要る。
+base/common/secretary.md:168:- **選んでもらうときは、チャットに選択肢を並べず、ノードの問いのカードで出す。** 細かい確認・質問も、議論の途中で新しい選択肢が出たときも同じ。新しい `decide` を立てるか、開いているカードを書き換えるか、回答済みなら `reask` する。説明と目で見る材料を付けて選んでもらう（上の「問いのカード」。選べる案がない問いは `teach`）。
+base/common/secretary.md:206:- 判断の軸は `user.md`、エージェントに渡す材料（決まりごと、仕事の進め方など）はそのエージェントの `memory/`（長く効くもの）か `work/`（今の仕事）に置く（人と場のことは `shared/memory/` の人・場のメモ）。書き手を 2 人にしない：`shared/memory/` はメモ係だけが書く。
+base/claude-code/plugins/hisho-secretary/skills/onboarding/SKILL.md:29:- 会話の中で読めるつなぎ（設定でつなぐ。使える MCP の道具が増える）で読める読む先は、そのつなぎを部品と併せて使うものとして提案する（届け方の代わりにはしない：届けは部品、読むは会話の中）。つなぐなら、秘書の側が設定し（`ai` のノード）、認証が要るところだけを、手順と公式の案内のリンク（https）をカードの材料に写した `hand` のノードにする。つなぐのに許しが要るなら、問い合わせ文を作り、秘書の定義の「外へ送るもの」で送る（送れないときは、共通の `AGENTS.md` の「承認と外向きの操作」）。つながったかは、`hisho restart` したあとの起動の知らせで、道具を探して読み込む道具にその読む先の道具が出るかで確かめ、ノードを `done` にする（見張りの裏の処理からは呼べないので、見張りでは閉じない）。ユーザーに「つないだら知らせて」と頼まない。
+base/common/AGENTS.md:133:- 読み手が複数なら、読み手ごとに立てる。3 つの答えは、直してから出すか、判断を添えて出す材料にする。
+196:送信はエンジンの機能ではなく、文面の決まりで動く。承認と道具の決まりは `base/common/AGENTS.md` の「承認と外向きの操作」、秘書の手順は `base/common/secretary.md` の「外へ送るもの」にある。承認は `decide` のカードで取り（材料の `quote` に文面の全文と送り先を載せる。画面は改行を残して描く）、送るのは秘書の側で、道具が無ければ作ってつなぐ。保存庫（受信機）は読むだけで、送信には使わない。
+208:- `decide` の葉は、問いのカード（`card`）がそろうまでユーザーの番にならない。カードの欄は、これまで・困っていること・決めてほしいこと・案（`options`）・おすすめ（`recommend`）・待つ間に続けること・分かっていないこと・材料（`materials`）・回答欄（`fields`）（`node-types.ts`）。
+209:- 材料は 7 種：`table`・`timeline`・`images`・`video`・`quote`・`link`・`html`。HTML の説明（`{ type: "html", html }`）は、材料の 1 つとして持つ。
+301:- 文中のファイルのパス・リンク（`public/js/md.js`。本文のどこがパスかと、押した先の決め方は `public/js/md-link-logic.js` の `FILE_RE`・`shownInDialog`）：画像（png・jpg・webp・gif）と文字のファイル（md・txt・csv・json・ts・py など）は画面のファイル表示で開き、それ以外（Office・PDF・zip などと、知らない拡張子）は既定のアプリで開く（`lib/web/openfile.ts`。開けなかったときだけ toast で知らせる）。地の文に書かれた画像のパスは、その場に小さな絵として出す（押すと画面のファイル表示で大きく開く。`![…](パス)` は元から絵で、こちらは全幅のまま）。本文はチャットも 仕事の詳細（本文・メモ・関連メッセージ）も `mdDiv` を通り、説明が HTML のときは `mdHtml`（同じ `localImages` と `linkAnchors`）を通るので、どちらも同じ規則で出る
+336:- **説明の中の画像とリンク**：`img` の `src` は、画面（`js/md.js` の `mdHtml`）が Markdown の画像と同じ書き換え（`localImages`）で `/api/file?p=…` にする。`a` の `href` は、文中のリンクと同じ扱い（`linkAnchors`）を受ける：http と https の URL は別のタブ（`target="_blank"`・`rel="noopener noreferrer"`）で開き、この PC のファイルのパスは `href` を外して `.file-link` にして、押すと文中のパスと同じく開く（画像と文字のファイルは画面、Office・PDF などはアプリ）。配信の口は増やさず、`/api/file` の断り（秘密の置き場所など）がそのまま効く。
+22:const linkAnchors = between(md, "function linkAnchors(", "// 画像（![](パス)）は、サーバーから読む");
+23:const localImages = between(md, "function localImages(", "// ---------------- 引用・コードブロックのコピー");
+89:    expect(linkAnchors).toContain("a.title = linkTitle(path)");
+90:    expect(linkAnchors, "画面のほかの class を消さない（説明の HTML の class を残す）").toContain('a.classList.add("file-link")');
+135:    expect(cardDescSrc, "パスの判定は md.js の localPath、開く先は openLink と linkTitle").toContain('import { addCopyButtons, localPath, openLink } from "../md.js";');
+137:    expect(cardDescSrc).toContain('localPath(raw, "")');
+138:    expect(cardDescSrc).toContain('localPath(href, "")');
+139:    // 画像の行き先は md.js の localImages と同じ形（/api/file?p=…）
+141:    expect(localImages).toContain("/api/file?p=${encodeURIComponent(path)}");
+146:    expect(localImages).toContain("localPath(raw, base)");
+147:    expect(localImages).toContain("/api/file?p=${encodeURIComponent(path)}");
+148:    expect(localImages, "外の URL は書き換えない（ローカルのパスだけ）").toContain("/^(https?|data|blob):/i.test(raw)");
+151:    expect(linkAnchors).toContain("localPath(href, base)");
+152:    expect(linkAnchors).toContain('a.classList.add("file-link")');
+153:    expect(linkAnchors).toContain("a.dataset.path = path");
+154:    expect(mdBody, "markdown のリンクも同じ 1 つの実装を通る").toContain("linkAnchors(el, base)");
+157:    expect(linkAnchors).toContain("if (/^https?:/i.test(href)) {");
+158:    expect(linkAnchors).toContain('a.target = "_blank"');
+159:    expect(linkAnchors).toContain('a.rel = "noopener noreferrer"');
