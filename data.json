@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T13:05:47.637Z",
+  "generatedAt": "2027-01-01T13:08:55.354Z",
   "fullReadAt": "2027-01-01T13:04:17.368Z",
   "runNumber": "1293",
   "truncated": [],
@@ -11,7 +11,7 @@
       "title": "hisho に図解・説明動画のスキルと道具（atomaton の explainer-video・diagram・visual-design 相当）を内蔵する",
       "url": "https://github.com/yuma-seno/hisho/issues/595",
       "state": "running",
-      "subtreeState": "running",
+      "subtreeState": "needs",
       "labels": [
         "atomaton/in-progress"
       ],
@@ -34,7 +34,7 @@
           "title": "render の道具に図解（diagram）と見た目の設計（visual-design）のスキルを足す",
           "url": "https://github.com/yuma-seno/hisho/issues/596",
           "state": "running",
-          "subtreeState": "running",
+          "subtreeState": "needs",
           "labels": [
             "atomaton/in-progress",
             "atomaton/sub-issue",
@@ -60,20 +60,20 @@
               "title": "render の道具に図解（diagram）と見た目の設計（visual-design）を足す",
               "url": "https://github.com/yuma-seno/hisho/pull/598",
               "state": "OPEN",
-              "turnState": "running",
+              "turnState": "needs",
               "draft": false,
               "checks": "SUCCESS",
               "labels": [
-                "atomaton/in-progress"
+                "atomaton/waiting-for-person"
               ],
-              "updatedAt": "2027-01-01T13:05:38Z",
+              "updatedAt": "2027-01-01T13:08:51Z",
               "author": {
                 "login": "github-actions",
                 "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
               },
               "commenters": [],
               "lastHumanComment": null,
-              "agent": "engineer",
+              "agent": "reviewer",
               "issues": [
                 596
               ]
