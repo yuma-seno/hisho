@@ -146,8 +146,10 @@ describe("秘書に届く回答", () => {
 
   test("回答の通知には、チャットで返事が要らないことが書かれる", () => {
     const s = withDelivery([human("n1")]);
-    s.answer("n1", { choice: "a" }).deliver();
-    expect(s.delivered[0]!.text).toContain("カードの回答なので、チャットで返事は要らない");
+    const r = s.answer("n1", { choice: "a" });
+    r.deliver();
+    const { text } = s.delivered[0]!;
+    expect(text.slice(text.indexOf("\nID:") + 1)).toBe(`ID:${r.id}\nTo-dos: n1\nこのノードを人待ち（あなたの番）から AI 作業中に変えた\nカードの回答なので、チャットで返事は要らない`);
   });
 
   const MOVED = "このノードを人待ち（あなたの番）から AI 作業中に変えた";

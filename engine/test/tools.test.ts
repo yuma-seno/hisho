@@ -381,7 +381,7 @@ describe("チャットの知らせの文面", () => {
     const plain = desk.chatPost("user", { text: "ただの話" }).message;
     expect(chatNotice(desk, plain)).toBe("ただの話\n\nID:m1");
   });
-  test("届く形：引用（Quote）・付け先（To-dos）・本文の t・s の番号の行は、それぞれあるときだけ、この順に ID の行と返事の行のあいだに出る", () => {
+  test("届く形：引用（Quote）・付け先（To-dos）・本文の t・s の番号の行は、それぞれあるときだけ、この順に ID の行の後ろに出る", () => {
     const { desk } = ctxOf("secretary", { nodes: [node("t1", { title: "質問", kind: "ai" }), node("t2", { title: "二つ目", kind: "ai" }), node("s1", { title: "作業", kind: "ai" })] });
     const q = desk.chatPost("secretary", { text: "確認です", todos: ["t1"] }).message;
     // 引用だけ（付け先が引用から写る＝To-dos も出る）

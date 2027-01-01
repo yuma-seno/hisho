@@ -41,8 +41,8 @@ export default {
     m(N, "届く形：期限がなくても期限を出す", "due ? `・期限", "true ? `・期限"),
     m(N, "届く形：期限を M/D にしない", "`${Number(m[1])}/${Number(m[2])}`", "`${m[1]}/${m[2]}`"),
     m(N, "届く形：済んだ TODO の状態を出さない", 't.doneAt ? "済んだ" : t.turn ? turnLabel(t.turn)', "false ? \"済んだ\" : t.turn ? turnLabel(t.turn)"),
-    m(N, "届く形：返事の書き方の行を出さない", "    (msg.answer ? ANSWERED : REPLY) + MEMORY,\n", ""),
-    m(N, "届く形：カードの回答にも返事を求める", "msg.answer ? ANSWERED : REPLY", "REPLY"),
+    m(N, "届く形：カードの回答の行を出さない", '"このノードを人待ち（あなたの番）から AI 作業中に変えた", "カードの回答なので、チャットで返事は要らない"', ""),
+    m(N, "届く形：回答でなくても回答の行を出す", "...(msg.answer ? [", "...(true ? ["),
     // NO_TODO_RE（TODO がない・秘書の付け先（todos）がないの断りを拾う）
     m(L, "NO_TODO_RE：付け先（todos）がない を拾わない", "/^(TODO |付け先（todos）)がない/", "/^(TODO )がない/"),
     m(L, "NO_TODO_RE：TODO がない を拾わない", "/^(TODO |付け先（todos）)がない/", "/^(付け先（todos）)がない/"),
