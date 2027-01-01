@@ -48189,6 +48189,32 @@
       ]
     },
     {
+      "path": "sessions/issue-612/archive/engineer-1.json",
+      "agent": "engineer",
+      "messages": 5,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
+      "path": "sessions/issue-612/archive/engineer-2.json",
+      "agent": "engineer",
+      "messages": 5,
+      "calls": 0,
+      "failed": 0,
+      "refused": 0,
+      "skills": [],
+      "reported": false,
+      "tools": {},
+      "acts": {},
+      "runs": []
+    },
+    {
       "path": "sessions/issue-612/atomaton.json",
       "agent": "atomaton",
       "messages": 43,
@@ -48255,6 +48281,68 @@
           "compactions": 0,
           "iterations": 1,
           "server_calls": {},
+          "loop_recoveries": 0
+        }
+      ]
+    },
+    {
+      "path": "sessions/issue-612/engineer.json",
+      "agent": "engineer",
+      "messages": 102,
+      "calls": 51,
+      "failed": 1,
+      "refused": 0,
+      "skills": [
+        "testing",
+        "object-design",
+        "japanese"
+      ],
+      "reported": false,
+      "tools": {
+        "load_skill": 3,
+        "read": 11,
+        "bash": 28,
+        "grep": 4,
+        "fetch": 1,
+        "publish_draft": 1,
+        "write": 1,
+        "commit_and_push": 1,
+        "create_pr": 1
+      },
+      "acts": {
+        "other": 13,
+        "edit": 12,
+        "open": 3
+      },
+      "runs": [
+        {
+          "started": "2027-01-01T19:16:48Z",
+          "ended": "2027-01-01T19:30:53Z",
+          "seconds": 845,
+          "ended_because": "completed",
+          "messages": 102,
+          "compactions": 2,
+          "iterations": 79,
+          "server_calls": {
+            "attachments": {
+              "publish_draft": 1
+            },
+            "files": {
+              "grep": 4,
+              "read": 22,
+              "write": 3
+            },
+            "github": {
+              "commit_and_push": 1,
+              "create_pr": 1
+            },
+            "shell": {
+              "bash": 67
+            },
+            "web": {
+              "fetch": 1
+            }
+          },
           "loop_recoveries": 0
         }
       ]
