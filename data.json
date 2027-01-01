@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T14:43:49.339Z",
+  "generatedAt": "2027-01-01T14:43:58.720Z",
   "fullReadAt": "2027-01-01T14:04:51.093Z",
-  "runNumber": "1316",
+  "runNumber": "115",
   "truncated": [],
   "issues": [
     {
@@ -34,6 +34,35 @@
         "total": 0
       },
       "updatedAt": "2027-01-01T14:35:05Z",
+      "prs": []
+    },
+    {
+      "number": 611,
+      "title": "秘書のプロンプト：チャットの質問・指摘で裏の確認に入るときは先に「確認します。」と返す（#603 のカード回答とは分ける）",
+      "url": "https://github.com/yuma-seno/hisho/issues/611",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T14:43:55Z",
       "prs": []
     },
     {
@@ -148,7 +177,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-01T14:42:52Z",
+          "updatedAt": "2027-01-01T14:43:57Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -347,33 +376,6 @@
         "total": 2
       },
       "updatedAt": "2027-01-01T13:39:38Z",
-      "prs": []
-    },
-    {
-      "number": 611,
-      "title": "秘書のプロンプト：チャットの質問・指摘で裏の確認に入るときは先に「確認します。」と返す（#603 のカード回答とは分ける）",
-      "url": "https://github.com/yuma-seno/hisho/issues/611",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T14:43:49Z",
       "prs": []
     },
     {
