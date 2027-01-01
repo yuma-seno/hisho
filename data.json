@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T12:23:24.397Z",
+  "generatedAt": "2027-01-01T12:25:47.389Z",
   "fullReadAt": "2027-01-01T12:05:34.667Z",
-  "runNumber": "1286",
+  "runNumber": "109",
   "truncated": [],
   "issues": [
     {
@@ -26,13 +26,64 @@
         }
       ],
       "lastHumanComment": null,
+      "agent": "atomaton",
       "parent": null,
-      "children": [],
+      "children": [
+        {
+          "number": 596,
+          "title": "render の道具に図解（diagram）と見た目の設計（visual-design）のスキルを足す",
+          "url": "https://github.com/yuma-seno/hisho/issues/596",
+          "state": "open",
+          "subtreeState": "open",
+          "labels": [
+            "atomaton/sub-issue",
+            "atomaton/launched"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "parent": 595,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2027-01-01T12:25:22Z",
+          "prs": []
+        },
+        {
+          "number": 597,
+          "title": "render の道具に説明動画（video）のコマンドとスキル、環境の検査を足す",
+          "url": "https://github.com/yuma-seno/hisho/issues/597",
+          "state": "open",
+          "subtreeState": "open",
+          "labels": [
+            "atomaton/sub-issue"
+          ],
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "parent": 595,
+          "children": [],
+          "progress": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "2027-01-01T12:25:08Z",
+          "prs": []
+        }
+      ],
       "progress": {
         "done": 0,
-        "total": 0
+        "total": 2
       },
-      "updatedAt": "2027-01-01T12:20:22Z",
+      "updatedAt": "2027-01-01T12:25:25Z",
       "prs": []
     },
     {
@@ -3949,17 +4000,18 @@
       "state": "OPEN",
       "turnState": "running",
       "draft": false,
-      "checks": "SUCCESS",
+      "checks": "NONE",
       "labels": [
         "atomaton/in-progress"
       ],
-      "updatedAt": "2027-01-01T12:23:19Z",
+      "updatedAt": "2027-01-01T12:25:17Z",
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
       },
       "commenters": [],
       "lastHumanComment": null,
+      "agent": "engineer",
       "issues": []
     },
     {
