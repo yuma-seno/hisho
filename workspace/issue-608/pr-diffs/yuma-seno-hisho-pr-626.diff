@@ -63,11 +63,11 @@ index cc9b48dd6..ce97b32e3 100644
  - 人に送る文に、項目番号・ID を並べない。相手が番号で話していても、中身の言葉で言う。
  - Issue：目的・やること・終わりの条件を数行で。経緯や調べた過程は書かない（要るならリンク 1 つ）。
 diff --git a/base/common/secretary.md b/base/common/secretary.md
-index 2777cf53b..4238af41b 100644
+index 2795da559..c0344bbb6 100644
 --- a/base/common/secretary.md
 +++ b/base/common/secretary.md
 @@ -15,7 +15,7 @@
- - ユーザーの書き込みは、本文のあとに `ID:m12` の行が付いた 1 通で届く（ユーザー本人の言葉）。引用したときは `Quote: m111`、付け先があるときは `To-dos:` にノードの ID、本文に出てくる前の版の t・s の番号は `t12: 題名（印：実施中・期限 11/26）` の形で 1 行ずつ、カードの回答では、ノードを AI 作業中に変えたことと、返事が要らないことの 2 行が付く（どれもサーバーが添えた行）。返事は `chat_post` で書く（下の「チャット」）。カードの回答は、本文が「回答：題名」で始まる 1 通で届く。これにはチャットの返事をしない（下の「回答と聞き直し」）。
+ - ユーザーの書き込みは、本文のあとに `ID:m12` の行が付いた 1 通で届く（ユーザー本人の言葉）。引用したときは `Quote: m111`、付け先があるときは `To-dos:` にノードの ID、本文に出てくる前の版の t・s の番号は `t12: 題名（印：実施中・期限 11/26）` の形で 1 行ずつ、カードの回答では、ノードを AI 作業中に変えたことと、返事が要らないことの 2 行が付く（どれもサーバーが添えた行）。返事は `chat_post` で書く（下の「チャット」）。カードの回答は、本文が `回答：[題名 n2 ›](#/flow/n2)`（元のノードへのリンク）で始まる 1 通で届く。これにはチャットの返事をしない（下の「回答と聞き直し」）。
  - **ユーザーの書き込みは、処理の途中に割り込む。** 忙しいときに書き込みが届くと、サーバーが区切りで今のターンを止め、書き込みを次のプロンプトとして渡す（ファイルの書き換えや hisho の道具は、終わるまで止めない）。止められたときは、プロンプトの頭に「前の作業はここで止めた」の一文が付く。まず書き込みに答える（`chat_post`。カードの回答なら、返事をせずに反映する）。答えたあとで、会話に残っている途中までの作業を見て、要るなら続ける（やり直さず、済んだ分は繰り返さない）。
  - メッセージを指すときは「m27」と書く（画面で押すと開くリンクになる）。「#27」は GitHub などの番号と紛れるので使わない。過去のチケットは「k27」（`ticket_read` で読むだけ。画面のリンクにはならない）。
 -- **通知が届くのは 2 つ。** チャットのメッセージは書くたびに届く。ノードは、ユーザーの番になったときと、番の間に回答欄・問いや案の文・期限が変わったときに「あなたの番」として届く（本文は葉の題名。`node_edit` 1 回ぶんが 1 通。問いの文の言い直しだけなら `reword: true` で聞き直しにしない）。これまで・困っていること・おすすめ・材料・メモ・優先度の変更では届かない。**ノードの通知で伝わることを、`chat_post` で重ねない。** どちらも細かく刻まず、まとまってから書く。**メッセージの書き出し（通知に出る）には顧客名を書かない。** 葉の題名も通知に出るので、顧客名は一番上のノードにだけ書く。
@@ -187,7 +187,7 @@ index 2777cf53b..4238af41b 100644
  ```html
  <ol class="desc-time">
 diff --git a/docs/dev/design.md b/docs/dev/design.md
-index 6e7be46ef..9689f1620 100644
+index 985f001e9..3e6a0f47b 100644
 --- a/docs/dev/design.md
 +++ b/docs/dev/design.md
 @@ -193,15 +193,15 @@ Antigravity と Codex は SDK を使えないので、hisho の道具（`ToolDef
@@ -215,7 +215,7 @@ index 6e7be46ef..9689f1620 100644
  
 -- **右の欄**（`views/flow-side.js`）：ノードの概要（問い → おすすめ → 案 → 回答欄 → 材料）と、そのノードの会話。一覧（`snapshot`）にカードはないので、開いたときに詳細を取る。回答欄の値はノードごとに持ち、机の更新では消さない。
 +- **右の欄**（`views/flow-side.js`）：ノードの概要（説明と、下に固定した回答欄）と、そのノードの会話。一覧（`snapshot`）にカードはないので、開いたときに詳細を取る。回答欄の値と開け閉めはノードごとに持ち、机の更新では消さない。回答欄ははじめ閉じていて、おすすめと「回答する」だけを出す。開くと上に伸び（画面の 7 割まで。中で送る）、その分だけ説明の見える高さが減る（重ねないので末尾が隠れない）。
- - **回答**：あなたの番の葉に回答欄を出す。`decide` は問いのカードがそろってから。`check`・`hand`・`teach` は、カードがなくても種類ごとの欄を出す（`public/js/flow-form.js`）。送ると `answer.ts` の `readAnswer` が、どのノードの・どの版（`rev`）の問いへの回答かを確かめる。回答があると、その葉の状態は「回答済み」（`answered`）になり、画面では AI作業中になる。秘書に届く通知にも、人待ちから AI 作業中に変えたことを書く（`chat-notice.ts`）。
+ - **回答**：あなたの番の葉に回答欄を出す。`decide` は問いのカードがそろってから。`check`・`hand`・`teach` は、カードがなくても種類ごとの欄を出す（`public/js/flow-form.js`）。送ると `answer.ts` の `readAnswer` が、どのノードの・どの版（`rev`）の問いへの回答かを確かめる。回答があると、その葉の状態は「回答済み」（`answered`）になり、画面では AI作業中になる。秘書に届く通知にも、人待ちから AI 作業中に変えたことを書く（`chat-notice.ts`）。回答の文はチャットに残るものと秘書に届くものが同じで、元のノードへのリンク（`#/flow/<ID>`）、問い、欄ごとの候補（`●`＝選んだ、`○`＝ほか）、自由記入を、空行で区切って並べる。本文の中の画面内リンクで押せるのは、この形だけ（`public/js/md-link-logic.js` の `isNodeHref`）。引用の頭と検索の抜粋は、リンクを文字だけにして出す（`unlink`）。
  - **計算**：状態（今どの番か・進み具合）は、`flow-logic.js` の `model` が `snapshot` の `nodes` と `answers` から毎回出す。サーバーは状態を保存しない。
  - **通知**：鳴らすのは、秘書がチャットに書いたときと、ノードが新しくユーザーの番になったとき・番の間に回答欄、問いや案の文、期限が変わったとき（「あなたの番」。机の保存 1 回で 1 通）。どちらも業務外は `urgent` のものだけ。
 @@ -292,7 +292,7 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
@@ -280,33 +280,27 @@ index 2e47ddc36..30e8360b2 100644
  - **いろいろなアプリを見張る**：チャットの保存庫が、読む先の新着をこの PC の DB に貯め、サーバーが 1 分ごとに見て秘書に知らせます。読むだけで、送信・リアクション・既読は付けません。貯めた本文は外に送りません。読む先の足しかたは [customize.md](customize.md) の 6 章、最初にやること・異常の手順は [engine/lib/archive/README.md](../engine/lib/archive/README.md) です。
  
 diff --git a/engine/lib/core/answer.ts b/engine/lib/core/answer.ts
-index 6a85fd219..a8e2a0724 100644
+index 9ffb95054..a42b32e05 100644
 --- a/engine/lib/core/answer.ts
 +++ b/engine/lib/core/answer.ts
 @@ -1,7 +1,7 @@
  // 画面の回答欄の受付：答えてよい問いかを確かめ、使えない欄の値を捨てて、秘書とチャットで読める文にする。
  // 回答はノードに書かない（answer を持つユーザーのメッセージ 1 件になる）
- import { answerOf, formOf, missing } from "../../public/js/flow-form.js";
+ import { answerOf, formOf, missing, NOTE } from "../../public/js/flow-form.js";
 -import { model } from "../../public/js/flow-logic.js";
 +import { askOf, model } from "../../public/js/flow-logic.js";
+ import { linkLabel } from "../../public/js/md-link-logic.js";
  import type { Answer, Field, Node } from "./node-types.ts";
  
- export function readAnswer(nodes: Node[], answers: Answer[], a: { id: string; rev: number; values: unknown }) {
-@@ -23,13 +23,14 @@ export function readAnswer(nodes: Node[], answers: Answer[], a: { id: string; re
- }
+@@ -25,7 +25,8 @@ export function readAnswer(nodes: Node[], answers: Answer[], a: { id: string; re
  
+ // チャットに残る文と秘書に届く文は同じもの。あとから読んでも分かるように、ほかの候補も並べ、元のノードへのリンクを付ける
  function answerText(x: Node, fields: Field[], values: Record<string, unknown>) {
+-  const head = [`回答：[${linkLabel(x.title)} ${x.id} ›](#/flow/${x.id})`, ...(x.card?.ask ? [`問い：${x.card.ask}`] : [])];
 +  const ask = askOf(x.card?.html);
-   const said = (f: Field, v: unknown) => {
-     if (v === true) return "はい";
-     return [v].flat().map((one) => f.options?.find((o) => o.value === one)?.label ?? String(one)).join("、");
-   };
-   return [
-     `回答：${x.title}`,
--    ...(x.card?.ask ? [`問い：${x.card.ask}`] : []),
-+    ...(ask ? [`問い：${ask}`] : []),
-     ...fields.filter((f) => Object.hasOwn(values, f.key)).map((f) => `${f.label}：${said(f, values[f.key])}`),
-   ].join("\n");
++  const head = [`回答：[${linkLabel(x.title)} ${x.id} ›](#/flow/${x.id})`, ...(ask ? [`問い：${ask}`] : [])];
+   const blocks = fields.filter((f) => Object.hasOwn(values, f.key)).map((f) => block(f, values[f.key], f.key === "choice" && !!x.card?.options?.length));
+   return [head, ...blocks].map((lines) => lines.join("\n")).join("\n\n");
  }
 diff --git a/engine/lib/core/card-media.ts b/engine/lib/core/card-media.ts
 index 11bdfdd98..db1b67e91 100644
@@ -712,10 +706,10 @@ index f0359a682..6d6228a38 100644
  export async function mediaResponse(req: Request, workspace: string, name: string, base: Record<string, string>): Promise<Response> {
 diff --git a/engine/public/js/card-safe.js b/engine/public/js/card-safe.js
 new file mode 100644
-index 000000000..73e6ac036
+index 000000000..4f445f16d
 --- /dev/null
 +++ b/engine/public/js/card-safe.js
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,57 @@
 +// 判断カードの説明（card.html）で危ないものの決まり（DOM を持たない）。画面（views/card-desc.js）は解析した DOM からこれで取り除き、
 +// サーバー（lib/core/card-media.ts）は書いた側に理由を返すのに使う。
 +// 禁じるのは安全上の危険だけで、ほかの HTML と CSS は自由（許可リストにはしない：書ける形が部品の一覧に縛られる）
@@ -742,8 +736,9 @@ index 000000000..73e6ac036
 +  if (name === "href" || name === "xlink:href") {
 +    if (url.startsWith("#")) return "";
 +    if (tag === "a" || tag === "area") return /^(https?:\/\/|mailto:|tel:)/i.test(url) || isLocal(url) ? "" : `リンク先は http・https・mailto・tel かこの PC のファイル（${v}）`;
-+    // svg の image などは読み込みになる
-+    return tag === "image" && isLoadable(url) ? "" : `<${tag}> の ${name} は外を読めない（${v}）`;
++    // svg の image などは読み込みになる。ファイルのパスは写しも読み替えもしない（するのは src と poster）ので、黙って出ないより断る
++    if (tag === "image") return /^data:image\//i.test(url) ? "" : `<image> の ${name} に書けるのは #id と data:image だけ（画像は <img> で出す：${v}）`;
++    return `<${tag}> の ${name} は外を読めない（${v}）`;
 +  }
 +  if (name === "src" || name === "poster") return isLoadable(url) ? "" : `${name} は外を読めない（この PC のファイルのパスを書く：${v}）`;
 +  // svg の fill="url(…)" のような、属性に書いた CSS の値（文を書く属性は見ない）
@@ -941,7 +936,7 @@ index 696f958f3..543cb8501 100644
    ]);
  
 diff --git a/engine/public/js/md.js b/engine/public/js/md.js
-index 074177e1d..d5e905ea7 100644
+index ca87933ae..e93479a0d 100644
 --- a/engine/public/js/md.js
 +++ b/engine/public/js/md.js
 @@ -2,7 +2,7 @@
@@ -952,7 +947,7 @@ index 074177e1d..d5e905ea7 100644
 +import { copyForm, localPath } from "./path.js";
  import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";
  // 本文に書かれた画像のパスを絵にするかどうか・文中のファイルのパス・押したときの行き先（画像・文字のファイルは画面、ほかはアプリ）は md-link-logic.js
- import { FILE_RE, IMAGE_EXT, linkTitle, looksFile, shownInDialog } from "./md-link-logic.js";
+ import { FILE_RE, IMAGE_EXT, linkTitle, looksFile, shownInDialog, isNodeHref } from "./md-link-logic.js";
 @@ -32,29 +32,6 @@ export function md(el, text, base = "", fresh = false, quiet = false) {
  }
  export const mdDiv = (text, cls = "", base = "", fresh = false, quiet = false) => md(div(`md ${cls}`), text, base, fresh, quiet);
@@ -980,10 +975,10 @@ index 074177e1d..d5e905ea7 100644
 -  return /^[A-Za-z]:[\\/]/.test(p) ? p : joinPath(base, p);
 -}
 -
- // 文中のリンクの行き先：外（http・https）は別のタブ。ファイルへのリンク（[案](a.png)・説明の HTML の <a href>）は押した先で開く
+ // 文中のリンクの行き先：外（http・https）は別のタブ。ノード（#/flow/n2）はそのまま画面の中で開く。ファイルへのリンク（[案](a.png)・説明の HTML の <a href>）は押した先で開く
  function linkAnchors(root, base) {
    for (const a of root.querySelectorAll("a")) {
-@@ -89,7 +66,7 @@ function localImages(root, base, fresh) {
+@@ -90,7 +67,7 @@ function localImages(root, base, fresh) {
  
  // pre と blockquote の右上に「コピー」を付ける。mermaid の図になる pre には付けない（描画で図に置き換わり、文字ではなくなる）。
  // ボタンは枠の外（wrapper）に置く：コードが横に流れてもボタンは流れない
@@ -992,7 +987,7 @@ index 074177e1d..d5e905ea7 100644
    for (const el of root.querySelectorAll("pre, blockquote")) {
      if (el.closest(".md-copy") || (el.tagName === "PRE" && el.querySelector("code.language-mermaid"))) continue;
      const text = () => (el.tagName === "PRE" ? codeText(el) : quoteText(el));
-@@ -216,7 +193,7 @@ const fileLink = (path, inner) => h("a", { class: "file-link", data: { path }, t
+@@ -217,7 +194,7 @@ const fileLink = (path, inner) => h("a", { class: "file-link", data: { path }, t
  
  // 押したときの行き先。画像と文字のファイルは画面のダイアログで開き、Office・PDF・zip などは OS のアプリで開く
  // （アプリで開けなかったときの咎めは、サーバーが toast で返す）
@@ -1262,7 +1257,7 @@ index d8a84bd13..38a1b5e3d 100644
  
  // 送る中身を、人が読める 1 行にする
 diff --git a/engine/public/js/views/flow-side.js b/engine/public/js/views/flow-side.js
-index a2a387ef6..cbeea9345 100644
+index b505ac012..e3fc6ad98 100644
 --- a/engine/public/js/views/flow-side.js
 +++ b/engine/public/js/views/flow-side.js
 @@ -1,15 +1,16 @@
@@ -1368,7 +1363,7 @@ index a2a387ef6..cbeea9345 100644
    }
    el.replaceChildren(head, body);
    return (el._parts = parts);
-@@ -195,26 +180,41 @@ function messagesEls(messages) {
+@@ -196,26 +181,41 @@ function messagesEls(messages) {
  
  function renderInfo(v, parts) {
    const { x } = v;
@@ -1421,7 +1416,7 @@ index a2a387ef6..cbeea9345 100644
    if (busy || S.desk.readOnly) parts.foot.querySelector('[data-act="answer"]').disabled = true;
  }
  
-@@ -256,6 +256,12 @@ export function onAnswer() {
+@@ -257,6 +257,12 @@ export function onAnswer() {
    const values = readValues(el._parts.form, fields);
    answers.set(id, values);
    sync(el, fields, values);
@@ -1476,10 +1471,10 @@ index 25be83381..5d88ba821 100644
    if (d.act === "next") return jump(1);
    if (d.act === "openAll") return (S.desk.nodes.filter(isParent).forEach((x) => setOpen(x.id, true)), redrawFromStart());
 diff --git a/engine/public/style.css b/engine/public/style.css
-index 0fe38cae2..681eacc1e 100644
+index ce1263524..d93e47667 100644
 --- a/engine/public/style.css
 +++ b/engine/public/style.css
-@@ -767,8 +767,11 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
+@@ -768,8 +768,11 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
  .desc { color: var(--text); font-size: 14px; line-height: 1.65; }
  /* 余白は「直下のブロックの間に 10px」の 1 本にする。要素のリセットは :where で優先度を 0 にし、
     下の .desc > * + * が勝つようにする（.desc p と書くと (0,1,1) になり、直下の p で 10px が効かない） */
@@ -1493,7 +1488,7 @@ index 0fe38cae2..681eacc1e 100644
  /* 次にすること（題名の行動と違うときだけ）。アクセントの縦線で、本文でいちばん先に目に入る所にする */
  .desc .desc-action { padding: 1px 0 1px 12px; border-left: 3px solid var(--accent); color: var(--text); font-size: 15.5px; font-weight: 650; line-height: 1.55; }
  /* 強調は色だけ。アクセントは「次にすること」「今の段階」「今の状態」「リンク」に絞る */
-@@ -812,12 +815,35 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
+@@ -813,12 +816,35 @@ a.msg-id:hover { color: var(--accent); text-decoration: underline; }
  .desc .desc-grid img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 5px; }
  .desc .desc-grid b { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.5; }
  .desc .desc-grid .desc-muted { display: block; font-size: 11.5px; line-height: 1.5; }
@@ -1530,7 +1525,7 @@ index 0fe38cae2..681eacc1e 100644
  @media (max-width: 860px) {
    .msg { gap: 8px; }
  }
-@@ -991,15 +1017,13 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+@@ -992,15 +1018,13 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
  .fl-stab.on { border-bottom-color: var(--accent); color: var(--accent); font-weight: 650; }
  .fl-side-b { flex: 1; min-height: 0; display: flex; flex-direction: column; }
  .fl-side-b > .fl-scrolls, .fl-decide { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 24px; }
@@ -1547,7 +1542,7 @@ index 0fe38cae2..681eacc1e 100644
  .fl-opt { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; cursor: pointer; }
  .fl-opt:has(:checked) { border-color: var(--accent); background: var(--accent-soft); }
  .fl-opt input { margin-top: 5px; }
-@@ -1024,17 +1048,9 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+@@ -1025,17 +1049,9 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
  .fl-grip { flex: none; width: 9px; margin: 0 -4px; z-index: 3; cursor: col-resize; touch-action: none; }
  .fl-grip:hover, .fl-grip:focus-visible { background: var(--accent); opacity: .45; }
  .fl-grip[hidden] { display: none; }
@@ -1568,7 +1563,7 @@ index 0fe38cae2..681eacc1e 100644
  .fl-tl { font-size: 12px; }
  .fl-tl-name, .fl-tl-key { color: var(--muted); font-size: 11.5px; }
  .fl-tl-row { display: flex; align-items: center; gap: 8px; }
-@@ -1044,17 +1060,6 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+@@ -1045,17 +1061,6 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
  .fl-tl-row i.warn { background: var(--sun); }
  .fl-tl-row em { position: absolute; margin-left: 4px; font-style: normal; font-size: 11px; line-height: 22px; white-space: nowrap; }
  .fl-tl-row u { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--warn); }
@@ -1586,7 +1581,7 @@ index 0fe38cae2..681eacc1e 100644
  .fl-zoomed { padding: 0; border: 0; border-radius: 10px; max-width: 92vw; max-height: 92vh; cursor: zoom-out; }
  .fl-zoomed img { display: block; width: min(1200px, 92vw); max-height: 92vh; object-fit: contain; }
  .fl-zoomed::backdrop { background: rgba(0,0,0,.6); }
-@@ -1069,27 +1074,15 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+@@ -1070,27 +1075,15 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
  .fl-form select, .fl-form input[type=text], .fl-form textarea { width: 100%; box-sizing: border-box; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; background: var(--surface); color: var(--text); }
  .fl-form textarea { resize: vertical; }
  .fl-form .btn:disabled { opacity: .4; cursor: default; }
@@ -1622,7 +1617,7 @@ index 0fe38cae2..681eacc1e 100644
  div.fl-source { cursor: default; }
  .fl-source small { color: var(--muted); }
 diff --git a/engine/test/card-media.test.ts b/engine/test/card-media.test.ts
-index 897239ab7..6d3e5da48 100644
+index 897239ab7..e5f4689b9 100644
 --- a/engine/test/card-media.test.ts
 +++ b/engine/test/card-media.test.ts
 @@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
@@ -1735,7 +1730,7 @@ index 897239ab7..6d3e5da48 100644
        expect(r.isError).toBe(true);
        expect(r.text).toContain(says);
        expect(existsSync(join(d.dir, "todo.json"))).toBe(false);
-@@ -196,3 +195,45 @@ describe("/api/media/", () => {
+@@ -196,3 +195,46 @@ describe("/api/media/", () => {
      expect((await get(path, { Origin: "https://example.com" })).status).toBe(403);
    });
  });
@@ -1762,6 +1757,7 @@ index 897239ab7..6d3e5da48 100644
 +    ["現物かイメージかのない画像", '<img src="a.png">', "data-shows"],
 +    ["ない案を指す data-option", '<div data-option="z">a</div>', "options にありません"],
 +    ["area の javascript:", '<map name="m"><area href="javascript:alert(1)"></map>', "javascript:alert(1)"],
++    ["svg の image のファイルのパス", '<svg><image href="work/a.png"/></svg>', "画像は <img> で出す"],
 +    ["日程の終わりが始まりより前", '<div class="desc-gantt" data-from="2026-12-10" data-to="2026-12-01"></div>', "data-to は data-from より後"],
 +    ["日程の終わりが始まりと同じ日", '<div class="desc-gantt" data-from="2026-12-10" data-to="2026-12-10"></div>', "data-to は data-from より後"],
 +  ])
@@ -2160,8 +2156,30 @@ index 290a198ed..23e7c5ce0 100644
    test("img の src は、Markdown の画像と同じ関数で /api/file にする", () => {
      expect(localImages).toContain("localPath(raw, base)");
      expect(localImages).toContain("/api/file?p=${encodeURIComponent(path)}");
+diff --git a/engine/test/node-answer-text.test.ts b/engine/test/node-answer-text.test.ts
+index 591e108ad..e869dd166 100644
+--- a/engine/test/node-answer-text.test.ts
++++ b/engine/test/node-answer-text.test.ts
+@@ -9,7 +9,7 @@ import { quoteHead } from "../public/js/views/talk-logic.js";
+ import * as link from "../public/js/md-link-logic.js";
+ import { CARD, node, QUOTE, setup } from "./node-helpers.ts";
+ 
+-const CHOICE_CARD = { ...CARD, options: [{ ...CARD.options[0]! }, { ...CARD.options[1]! }, { value: "c", label: "20日", outcome: "今月から適用", good: "余裕がある", risk: "早すぎる" }] };
++const CHOICE_CARD = { ...CARD, options: [{ ...CARD.options[0]! }, { ...CARD.options[1]! }, { value: "c", label: "20日", desc: "今月から適用" }] };
+ const asked = (id: string, o: Record<string, unknown> = {}) => node(id, { title: "締め日を決める", kind: "decide", card: CHOICE_CARD, ...QUOTE, ...o });
+ 
+ function answered(x: ReturnType<typeof node>, values: unknown) {
+@@ -47,7 +47,7 @@ describe("回答の文", () => {
+       { key: "memo", type: "text", label: "宛先" },
+       { key: "ok", type: "check", label: "先方に伝えてよい" },
+     ];
+-    const { text } = answered(node("n3", { title: "日程", kind: "decide", card: { ...CARD, options: undefined, recommend: undefined, ask: undefined, fields }, ...QUOTE }), { days: ["mon", "wed"], way: "chat", memo: "総務", ok: true });
++    const { text } = answered(node("n3", { title: "日程", kind: "decide", card: { ...CARD, options: undefined, recommend: undefined, html: undefined, fields }, ...QUOTE }), { days: ["mon", "wed"], way: "chat", memo: "総務", ok: true });
+     expect(text).toBe(
+       [
+         "回答：[日程 n3 ›](#/flow/n3)",
 diff --git a/engine/test/node-answer.test.ts b/engine/test/node-answer.test.ts
-index fb0b4c2d3..83898f671 100644
+index 170fbb693..10f2a6289 100644
 --- a/engine/test/node-answer.test.ts
 +++ b/engine/test/node-answer.test.ts
 @@ -84,7 +84,7 @@ describe("回答の受付", () => {
@@ -2530,18 +2548,22 @@ index 073de1e09..e605a2f82 100644
  ## 出す前に
  
 diff --git a/tools/render/skills/explainer-video/SKILL.md b/tools/render/skills/explainer-video/SKILL.md
-index 3dc914786..e4051f731 100644
+index 3dc914786..a12463baf 100644
 --- a/tools/render/skills/explainer-video/SKILL.md
 +++ b/tools/render/skills/explainer-video/SKILL.md
-@@ -61,7 +61,7 @@ edge-tts が無いのに `--narrate` を付けると、入れ方を出して止
+@@ -61,11 +61,7 @@ edge-tts が無いのに `--narrate` を付けると、入れ方を出して止
  
  ## 渡し方
  
 -出力は mp4 か webm、50MB 以下。問いのカードの材料に、そのパスを書く。
+-
+-```json
+-{ "type": "video", "src": "agents/secretary/work/videos/名前/名前.mp4" }
+-```
 +出力は mp4 か webm、50MB 以下。問いのカードの `html` に `<video data-shows="mockup" src="そのパス" controls></video>` と書く。
  
- ```json
- { "type": "video", "src": "agents/secretary/work/videos/名前/名前.mp4" }
+ 伝えるときは、長さ・ナレーションの有無・プレビューで見て直した点を添える。
+ 
 diff --git a/tools/render/test/video.test.ts b/tools/render/test/video.test.ts
 index 5d09f0e64..256a23324 100644
 --- a/tools/render/test/video.test.ts
