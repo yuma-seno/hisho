@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T10:49:22.963Z",
+  "generatedAt": "2027-01-01T10:52:16.789Z",
   "fullReadAt": "2027-01-01T10:04:11.560Z",
   "runNumber": "1275",
   "truncated": [],
@@ -29,15 +29,36 @@
         "login": "yuma-seno",
         "at": "2027-01-01T10:44:35Z"
       },
-      "agent": "atomaton",
+      "agent": "engineer",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-01T10:48:44Z",
-      "prs": []
+      "updatedAt": "2027-01-01T10:51:53Z",
+      "prs": [
+        {
+          "number": 588,
+          "title": "スマホ幅の仕事タブで、ノードの詳細を下から開くシートにする（#585）",
+          "url": "https://github.com/yuma-seno/hisho/pull/588",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [],
+          "updatedAt": "2027-01-01T10:51:51Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            585
+          ]
+        }
+      ]
     },
     {
       "number": 563,
