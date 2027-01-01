@@ -1,0 +1,167 @@
+{
+  "npm": [],
+  "bun": [
+    "@huggingface/transformers",
+    "playwright-core",
+    "@ffmpeg-installer/ffmpeg"
+  ],
+  "pip": []
+}
+20237-  mustSucceed(resolved, `resolve '${treeish}'`);
+20238-  return resolved.stdout.trim();
+20239-}
+20240:var FFMPEG_PACKAGE = "@ffmpeg-installer/ffmpeg";
+20241:function ffmpegBinary() {
+20242-  let installer;
+20243-  try {
+20244-    installer = createRequire(import.meta.url)(FFMPEG_PACKAGE);
+20245-  } catch (error) {
+20246-    const said = (error instanceof Error ? error.message : String(error)).split(`
+20247-`)[0];
+20248-    throw new Error(`${FFMPEG_PACKAGE} could not be loaded, so no frame could be taken out of the video: ${said}`);
+20249-  }
+20250-  const binary = installer?.path;
+20251-  if (typeof binary !== "string" || binary === "") {
+20252-    throw new Error(`${FFMPEG_PACKAGE} was loaded but named no binary, so no frame could be taken out of the video`);
+20253-  }
+20254-  return binary;
+20255-}
+20256-var FFMPEG_TIMEOUT_MS = Number(process.env.ATOMATON_FFMPEG_TIMEOUT_MS) || 30000;
+20257:function ffmpegCommand() {
+20258-  const fake = (process.env.ATOMATON_FAKE_FFMPEG ?? "").trim();
+20259:  return fake ? [process.execPath, ...BUN_ISOLATION_FLAGS, fake] : [ffmpegBinary()];
+20260-}
+20261:function ffmpeg(what, args) {
+20262:  const [command, ...prefix] = ffmpegCommand();
+20263-  const result = spawnSync(command, [...prefix, "-nostdin", "-y", ...args], {
+20264-    encoding: "utf8",
+20265-    stdio: ["ignore", "pipe", "pipe"],
+20266-    timeout: FFMPEG_TIMEOUT_MS
+20267-  });
+20268-  if (result.error) {
+20269-    const timedOut = result.error.code === "ETIMEDOUT";
+20270:    throw new Error(timedOut ? `ffmpeg did not finish within ${FFMPEG_TIMEOUT_MS / 1000}s to ${what}` : `ffmpeg could not be started to ${what}: ${result.error.message}`);
+20271-  }
+20272-  if (result.status !== 0) {
+20273-    const said = (result.stderr ?? "").trim().split(`
+20274-`).filter(Boolean).slice(-2).join(" ");
+20275:    throw new Error(`ffmpeg could not ${what}: ${said || `it exited ${result.status}`}`);
+20276-  }
+20277-}
+20278-function writeVideoThumbnail(source, destination, scratch) {
+20279-  const frame = join4(scratch, "frame.png");
+20280:  ffmpeg("take the video's first frame", ["-v", "error", "-i", source, "-frames:v", "1", "-f", "image2", frame]);
+20281-  const { width, height } = pngSize(readFileSync5(frame));
+20282-  const button = join4(scratch, "play.png");
+20283-  writeFileSync4(button, playButtonPng(Math.max(16, Math.round(Math.min(width, height) * 0.2))));
+20284:  ffmpeg("composite the play button", [
+20285-    "-v",
+20286-    "error",
+20287-    "-i",
+20288-    frame,
+20289-    "-i",
+20290-    button,
+20291-    "-filter_complex",
+20292-    "[0:v][1:v]overlay=(main_w-overlay_w)/2:(main_h-overlay_h)/2",
+20293-    "-frames:v",
+20294-    "1",
+20295-    "-f",
+20296-    "image2",
+20297-    destination
+20298-  ]);
+20299-}
+20300-function videoThumbnailsFor(drafts, scratch) {
+20301-  const out = new Map;
+20302-  const videos = drafts.filter((draft) => thumbnailTargetFor(draft.target) !== null);
+20303-  videos.forEach((video, index) => {
+20304-    const target = thumbnailTargetFor(video.target);
+20305-    if (drafts.some((other) => other.target === target)) {
+20306-      out.set(video.target, {
+20307-        notice: `no thumbnail: '${target}' is a file this call already publishes, so a thumbnail there would overwrite it.`
+20308-      });
+20309-      return;
+--
+20506-    rmSync3(tmp, { recursive: true, force: true });
+20507-  }
+20508-}
+20509:var PUBLISH_DRAFT_DESCRIPTION = "Publish documents onto an orphan branch and report the branch, the commit and a blob URL per file. An IMAGE " + `(${INLINE_IMAGE_EXTENSIONS.join(", ")}) also gets ` + "`raw_url` and `markdown`: a comment renders " + "`![alt](raw_url)` in place, so the picture shows the way a native attachment does \u2014 where the blob URL is a link " + "labelled with itself. Paste that markdown, not the blob one. A VIDEO " + `(${VIDEO_EXTENSIONS.join(", ")}) also gets ` + "`thumbnail_target` and `markdown`: its first frame is published in the same commit as " + "`<target>.thumb.png` with a play button composited on it, and `[![alt](thumbnail raw URL)](video blob URL)` shows " + "the thumbnail and opens the video \u2014 the blob view plays it, where the raw host refuses a reader of a private " + "repository. The thumbnail is made with ffmpeg, which the runner installs with the other shipped packages; " + "where it is missing the video is published alone and its entry carries `notice` saying why there is no " + "thumbnail, so link the blob URL as before rather than pasting nothing. " + "A raw URL is not as stable as a native attachment: the same path always resolves to what the branch holds now, so " + "replacing the file changes what an old comment shows and rewriting the branch breaks the link. " + "The branch is this repository's own setting \u2014 `tools.servers.attachments.settings.branch` in config.yaml, " + "default `business-docs` \u2014 and is deliberately not an argument: naming a branch from the outside is what let a " + "publish land on somebody's work branch. " + "The branch is created as a root commit the first time and appended to by fast-forward afterwards, so a document's " + "history accumulates and a diff can be read. Nothing is checked out: the commit is built from objects and pushed as " + "a refspec, so the run's work tree, HEAD and index are untouched. Publishing onto the remote's default branch is " + "refused \u2014 an orphan branch is safe because it is not the reviewed one.";
+20510-// src/domain/work/tree-hold.ts
+20511-function treeHold(chain, requestedAt = Number.NEGATIVE_INFINITY) {
+20512-  const frozen = chain.find(isFrozen);
+20513-  if (frozen !== undefined)
+20514-    return { kind: "frozen", node: frozen.number };
+20515-  const stopped = chain.find((node, index) => (node.stops ?? []).some((stop) => {
+20516-    const typed = chain.findIndex((other) => other.number === (stop.from ?? node.number));
+20517-    const askers = chain.slice(0, Math.max(typed, index) + 1);
+20518-    const liftedAt = Math.max(requestedAt, ...askers.map((asker) => asker.askedAt ?? Number.NEGATIVE_INFINITY));
+20519-    return !(liftedAt >= stop.at);
+20520-  }));
+20521-  return stopped === undefined ? { kind: "none" } : { kind: "stopped", node: stopped.number };
+.github/workflows/atomaton-runner.yml:597:          echo "cache_key=mcp-npm-$(cat "${ATOMATON_MACHINERY_ROOT}/.github/atomaton-runtime/tools/packages.json" "${ATOMATON_MACHINERY_ROOT}/.github/atomaton/config.yaml" 2>/dev/null | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+.github/workflows/atomaton-runner.yml:611:          MCP_PKGS_FILE="${ATOMATON_MACHINERY_ROOT}/.github/atomaton-runtime/tools/packages.json"
+.github/workflows/atomaton-runner.yml:619:          MERGED_PKGS="${RUNNER_TEMP}/atomaton-run/packages.json"
+.github/workflows/atomaton-runner.yml:629:              npm install -g "$pkg"
+.github/workflows/atomaton-runner.yml:634:          # `claude-code` provider runs since v0.11.0. Not in `packages.json`: that npm list
+.github/workflows/atomaton-runner.yml:639:          # Unconditional, and here rather than in a project's `environment.system_commands`:
+.github/workflows/atomaton-runner.yml:642:          npm install -g @anthropic-ai/claude-code @agentclientprotocol/claude-agent-acp
+.github/workflows/atomaton-runner.yml:660:          npm install -g @agentclientprotocol/codex-acp
+.github/workflows/atomaton-runner.yml:688:          # A project whose `environment.setup_commands` install a conflicting version of one
+.github/atomaton-runtime:
+config-declaration.json
+defaults.yaml
+local-scripts
+scripts
+tools
+
+.github/atomaton-runtime/tools:
+hooks
+mcp
+packages.json
+run_as_untrusted.sh
+/usr/local/share/vcpkg/ports/vtk/ffmpeg-8.diff
+/usr/local/share/vcpkg/ports/vtk/ffmpeg.diff
+/usr/local/share/vcpkg/ports/freerdp/ffmpeg.diff
+/usr/local/share/vcpkg/ports/qtmultimedia/ffmpeg.patch
+/usr/local/share/vcpkg/ports/qtmultimedia/ffmpeg-devendor-signalsmith-stretch.patch
+/usr/local/share/vcpkg/versions/f-/ffmpeg.json
+/usr/local/share/vcpkg/versions/f-/ffmpeg-bin2c.json
+{
+  "name": "hisho",
+  "version": "0.14.2",
+  "description": "hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り・HTML の撮影）",
+  "author": "yuma-seno",
+  "license": "MIT",
+  "homepage": "https://github.com/yuma-seno/hisho#readme",
+  "bugs": {
+    "url": "https://github.com/yuma-seno/hisho/issues"
+  },
+  "type": "module",
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "^0.117.1",
+    "@agentclientprotocol/codex-acp": "^2.15.0",
+    "@agentclientprotocol/sdk": "^2.15.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "bun": "1.4.5",
+    "playwright-core": "1.65.1",
+    "systray2": "2.1.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+  },
+  "hisho": {
+    "tools": {
+      "github-watch": {
+        "default": true
+      },
+      "render": {
+        "default": true
+      }
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuma-seno/hisho.git"
+  }
+}

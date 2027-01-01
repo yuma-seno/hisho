@@ -1,0 +1,113 @@
+# Everything this project declares, in one file.
+#
+# Every setting is explained in docs/, one entry per key. The comments here name
+# what a key is; the entry says why, and where the key goes is indexed here:
+#
+#   https://github.com/yuma-seno/atomaton/blob/main/docs/config/reference.md
+#
+# Grouped by who consumes the value. Nothing here says where a file lives --
+# .github/atomaton/README.md has that, and why.
+#
+# Everything but `tools` is yours. `tools` is the machinery's own.
+
+
+# Where work branches from and merges back to. Empty = the default branch.
+base_branch: ""
+
+
+# Run before checks, before deployments, and before an agent starts.
+environment:
+  # The repository's own tests come from this manifest's dependencies (zod and
+  # more); without this every run starts without node_modules and `bun test` or
+  # the mutation harness (dev/mutate) cannot load them.
+  setup_commands:
+    - bun install --frozen-lockfile
+  # Rebuilds of the environment one piece of work may ask for. The refusal goes
+  # to the agent, which carries on -- unlike the counters under `chain`.
+  max_reloads: 3
+
+
+# How a change is verified. Either let Atomaton run your checks, or name
+# `your_workflow` instead. Both is a configuration error.
+#
+# Every check's commands are read from the DEFAULT BRANCH, so a pull request cannot
+# add a check, rename one, or widen what one reaches, and an entry may name its own
+# secrets.
+checks:
+  # Each entry is its own job: it picks its own runner, they run in parallel, and a
+  # failure names itself. `commands` run in order, stopping at the first failure.
+  #
+  # `wave` groups them: entries in the same wave run at the same time, and a wave
+  # starts when the one before it has finished. Default 1, so a list that never
+  # mentions it is one wave and everything in it runs together. Use it when one
+  # check has to see what another left behind. Number the waves from 1 with no
+  # gaps, and no higher than 5 — the workflow has one job per wave.
+  #
+  # `timeout_minutes` is that entry's own job ceiling, in whole minutes from 1 to
+  # 360. Default 30. Raise it for a check that is slow, not for one that hangs:
+  # the validation waits for the whole plan, and a check whose total would outlast
+  # a waiting job is refused rather than waited for.
+  #
+  # `secrets` is optional, and it decides which tree the commands run in.
+  #
+  # Naming none runs them in the pull request's tree, with no secret slots in the job
+  # at all — where most checks belong, because `bun test` should read the change.
+  jobs:
+    - name: secrets
+      commands:
+        - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
+    # bun test（#50 で足した）。分離実行（--isolate）にしないと、bun test 既定の
+    # 「全ファイル同一プロセス」のせいで engine/test/archive/ の全ファイルが
+    # preload 段の DATA_DIR の不一致で落ち、archive の試験がそもそも流れない
+    # （DATA_DIR は engine/lib/archive/lib/paths.ts:8 でモジュール読み込み時に
+    # 一度だけ env から計算される）。
+    # 除外しているのは：
+    # - Edge を実際に起こす試験（ws-guard・websocket・ws-hold・fileview。Linux の
+    #   容器に Edge が無いので通らない。Mac の実機での確認は Issue #103 の残り）
+    # - dev/e2e/installer.test.ts（docker 前提の通し試験。1 本ずつ数十秒かかるので
+    #   普段の bun test には入れない。同ファイル先頭に流し方の記載あり。
+    #   **/installer.test.ts と書くと数秒で終わる engine/test/installer.test.ts の
+    #   部品の試験まで外れるので、e2e の方だけを指す）。
+    # Windows 専用だった stage・autostart・guard・core-link・structure・
+    # hisho-current・parts-patrol の各試験は、POSIX の実装で直って外した
+    # （Issue #120）。skip や修正で減らせば、除外は外してよい。
+    # node_modules の bun（package.json の版。bun install で入る）を PATH の先頭に置いて流す。
+    # ワークフローが入れる bun 1.4.2 は、GC が spawnSync の待ちに重なると子の終了に気づけず、
+    # 試験が時間切れになる（oven-sh/bun#47257・#43697）。試験が起こす `bun` も同じ版にする。
+    # 見張り（dev/ci/watchdog.sh）は 600 秒で打ち切り、残ったプロセスと待ちの状態を出す（#550）。
+    # job の上限より先に切れる必要があるので、準備（1 分ほど）を足しても余る長さにしている。全体は 1〜2 分で終わる。
+    - name: test
+      timeout_minutes: 15
+      commands:
+        - PATH="$PWD/node_modules/.bin:$PATH"; bun --version && bash dev/ci/watchdog.sh 600 bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'
+    # - name: test-macos
+    #   runs_on: macos-latest
+    #   commands: ["bun test"]
+    # Naming some runs them in the DEFAULT BRANCH's tree and hands the job those
+    # secrets and no others, so a relative path below is the file that is already
+    # merged. The pull request arrives as a path to read at $ATOMATON_PR_TREE — data,
+    # never something to execute. Add the secret to the repository first.
+    # - name: cloud-names
+.github/atomaton-runtime/defaults.yaml:234:      description: "The two directions a file moves, neither of which the shell can do. `fetch_attachment` saves a file a person attached under /tmp, so a document can be opened and edited — and then published — instead of being pasted into the conversation
+.github/atomaton-runtime/tools/packages.json:6:    "@ffmpeg-installer/ffmpeg"
+.github/atomaton-runtime/tools/packages.json
+.github/atomaton-runtime/tools/mcp/attachments.ts
+.github/atomaton-runtime/defaults.yaml
+atomaton-check.yml
+atomaton-deploy-entry.yml
+atomaton-deploy.yml
+atomaton-entry.yml
+atomaton-manual-comment.yml
+atomaton-merge-queue.yml
+atomaton-new-release.yml
+atomaton-patrol.yml
+atomaton-pr-closed.yml
+atomaton-pr-entry.yml
+atomaton-run-watch.yml
+atomaton-runner.yml
+atomaton-sub-issue-closed.yml
+atomaton-update.yml
+atomaton-validate-pr.yml
+release.yml
+PRETTY_NAME="Ubuntu 26.04.1 LTS"
+NAME="Ubuntu"
