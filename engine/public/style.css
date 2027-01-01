@@ -1046,6 +1046,8 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
 .fl-video video { border: 1px solid var(--line); border-radius: 8px; aspect-ratio: 960 / 520; }
 .fl-side figcaption { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
 .fl-side blockquote small { display: block; color: var(--muted); }
+/* カードの材料 quote は、承認してもらう送信文の全文にも使うので、改行を残す */
+.fl-side section > blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }
 .fl-full { font-size: 12.5px; margin-top: 4px; }
 .fl-full summary { cursor: pointer; color: var(--accent); }
 .fl-zoomed { padding: 0; border: 0; border-radius: 10px; max-width: 92vw; max-height: 92vh; cursor: zoom-out; }
