@@ -1,67 +1,10 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T21:04:36.360Z",
+  "generatedAt": "2027-01-01T21:04:57.284Z",
   "fullReadAt": "2027-01-01T20:05:15.858Z",
   "truncated": [],
   "issues": [
-    {
-      "number": 618,
-      "title": "問いのカードの回答メッセージ：選択肢の文脈・元のノードへのリンク・読みやすい改行を入れる",
-      "url": "https://github.com/yuma-seno/hisho/issues/618",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-01T21:04:22Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-01T21:03:14Z",
-      "prs": [
-        {
-          "number": 623,
-          "title": "問いのカードの回答に、候補・元のノードへのリンク・改行を入れる (#618)",
-          "url": "https://github.com/yuma-seno/hisho/pull/623",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-01T20:58:19Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            618
-          ]
-        }
-      ]
-    },
     {
       "number": 625,
       "title": "publish_draft が business-docs の取得で「pack has 2 unresolved deltas」になり公開できない",
@@ -129,11 +72,13 @@
           "title": "仕事の図の書き方に、PJ の箱の直下に葉を平積みしない決まりを足す",
           "url": "https://github.com/yuma-seno/hisho/pull/628",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "PENDING",
-          "labels": [],
-          "updatedAt": "2027-01-01T20:49:48Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-01T21:03:50Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -248,6 +193,59 @@
       "prs": []
     },
     {
+      "number": 618,
+      "title": "問いのカードの回答メッセージ：選択肢の文脈・元のノードへのリンク・読みやすい改行を入れる",
+      "url": "https://github.com/yuma-seno/hisho/issues/618",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T21:04:22Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-01T21:04:54Z",
+      "prs": [
+        {
+          "number": 623,
+          "title": "問いのカードの回答に、候補・元のノードへのリンク・改行を入れる (#618)",
+          "url": "https://github.com/yuma-seno/hisho/pull/623",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2027-01-01T21:04:42Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            618
+          ]
+        }
+      ]
+    },
+    {
       "number": 622,
       "title": "秘書のプロンプト：外へ送るものは、ユーザーが承認したら秘書が送る（道具も秘書が用意し、人には認証だけ頼む）",
       "url": "https://github.com/yuma-seno/hisho/issues/622",
@@ -285,10 +283,8 @@
           "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-01T20:49:44Z",
+          "labels": [],
+          "updatedAt": "2027-01-01T21:04:36Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -339,10 +335,8 @@
           "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-01T20:43:28Z",
+          "labels": [],
+          "updatedAt": "2027-01-01T21:04:50Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
