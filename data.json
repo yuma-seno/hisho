@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-01T11:20:40.211Z",
+  "generatedAt": "2027-01-01T11:20:57.302Z",
   "fullReadAt": "2027-01-01T11:04:02.421Z",
-  "runNumber": "108",
+  "runNumber": "1278",
   "truncated": [],
   "issues": [
     {
@@ -42,7 +42,7 @@
           "state": "OPEN",
           "turnState": "open",
           "draft": false,
-          "checks": "NONE",
+          "checks": "PENDING",
           "labels": [],
           "updatedAt": "2027-01-01T11:20:14Z",
           "author": {
@@ -91,11 +91,13 @@
           "title": "秘書の問いのカード：前提を平易に書き、図解画像・動画・比較表を原則付ける (#589)",
           "url": "https://github.com/yuma-seno/hisho/pull/590",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2027-01-01T11:15:28Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-01T11:20:53Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -147,7 +149,7 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "NONE",
+          "checks": "PENDING",
           "labels": [
             "atomaton/in-progress"
           ],
