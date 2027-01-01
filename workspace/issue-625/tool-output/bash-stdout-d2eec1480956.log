@@ -1,0 +1,169 @@
+  # starts when the one before it has finished. Default 1, so a list that never
+  # mentions it is one wave and everything in it runs together. Use it when one
+  # check has to see what another left behind. Number the waves from 1 with no
+  # gaps, and no higher than 5 — the workflow has one job per wave.
+  #
+  # `timeout_minutes` is that entry's own job ceiling, in whole minutes from 1 to
+  # 360. Default 30. Raise it for a check that is slow, not for one that hangs:
+  # the validation waits for the whole plan, and a check whose total would outlast
+  # a waiting job is refused rather than waited for.
+  #
+  # `secrets` is optional, and it decides which tree the commands run in.
+  #
+  # Naming none runs them in the pull request's tree, with no secret slots in the job
+  # at all — where most checks belong, because `bun test` should read the change.
+  jobs:
+    - name: secrets
+      commands:
+        - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
+    # bun test（#50 で足した）。分離実行（--isolate）にしないと、bun test 既定の
+    # 「全ファイル同一プロセス」のせいで engine/test/archive/ の全ファイルが
+    # preload 段の DATA_DIR の不一致で落ち、archive の試験がそもそも流れない
+    # （DATA_DIR は engine/lib/archive/lib/paths.ts:8 でモジュール読み込み時に
+    # 一度だけ env から計算される）。
+    # 除外しているのは：
+    # - Edge を実際に起こす試験（ws-guard・websocket・ws-hold・fileview。Linux の
+    #   容器に Edge が無いので通らない。Mac の実機での確認は Issue #103 の残り）
+    # - dev/e2e/installer.test.ts（docker 前提の通し試験。1 本ずつ数十秒かかるので
+    #   普段の bun test には入れない。同ファイル先頭に流し方の記載あり。
+    #   **/installer.test.ts と書くと数秒で終わる engine/test/installer.test.ts の
+    #   部品の試験まで外れるので、e2e の方だけを指す）。
+    # Windows 専用だった stage・autostart・guard・core-link・structure・
+  }
+  let tip = "FETCH_HEAD";
+  if (git("fetch", "--quiet", "origin", base.branch).code !== 0) {
+    tip = `refs/remotes/origin/${base.branch}`;
+    if (git("rev-parse", "--verify", "--quiet", tip).code !== 0) {
+      return { known: false, why: `could not fetch '${base.branch}' from origin, so there is no range to scan` };
+    }
+  }
+  if (shallow()) {
+    return { known: false, why: `the history could not be fetched and the checkout is shallow, so there is no range to scan` };
+  }
+  const mergeBase = git("merge-base", tip, "HEAD");
+  if (mergeBase.code !== 0 || !mergeBase.stdout.trim()) {
+    return { known: false, why: `git found no merge base with '${base.branch}', so there is no range to scan` };
+  }
+  return { known: true, range: `${mergeBase.stdout.trim()}..HEAD` };
+}
+var LATEST_RELEASE = "https://github.com/gitleaks/gitleaks/releases/latest";
+var RELEASE_REDIRECT = /^https:\/\/github\.com\/gitleaks\/gitleaks\/releases\/tag\/(v[0-9A-Za-z._-]+)$/;
+function curl(...args) {
+  const result = Bun.spawnSync({ cmd: ["curl", ...args], stdout: "pipe", stderr: "pipe" });
+  return { code: result.exitCode ?? 1, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
+}
+function run2(cmd) {
+  return Bun.spawnSync({ cmd, stdout: "inherit", stderr: "inherit" }).exitCode ?? 1;
+}
+function didNotRun(deps, cause) {
+  deps.err(`::error::${cause}; the scan did not run, so nothing was looked at and nothing was found \u2014 ` + "this is not a credential in this branch. Re-run this check to scan the branch.");
+  return 1;
+}
+function scanSecrets(deps, { fetchOnly = false } = {}) {
+  const range = branchRange(baseBranch2(deps.env, deps.projectBase), deps.git);
+  if (!range.known)
+    return didNotRun(deps, range.why);
+  deps.out(`Scanning ${range.range}`);
+  const counted = deps.git("rev-list", "--count", range.range);
+  const commits = counted.code === 0 ? Number.parseInt(counted.stdout, 10) : Number.NaN;
+  if (!Number.isInteger(commits))
+    return didNotRun(deps, "could not count the commits this branch adds");
+  if (commits === 0) {
+    deps.out("0 commits: nothing this branch adds");
+    return 0;
+  }
+  if (deps.git("log", "--format=", "-p", "-U0", "--output=/dev/null", range.range).code !== 0) {
+    return didNotRun(deps, "could not read the contents of this branch's commits");
+  }
+  if (fetchOnly)
+    return 0;
+  const latest = deps.curl("-sSf", "-o", "/dev/null", "-w", "%{redirect_url}", LATEST_RELEASE);
+  if (latest.code !== 0) {
+    deps.err(latest.stderr.trim());
+    return didNotRun(deps, `could not resolve the latest gitleaks release (curl exited ${latest.code})`);
+  }
+  const redirect = latest.stdout.trim();
+  const tag = RELEASE_REDIRECT.exec(redirect)?.[1];
+  if (!tag) {
+    return didNotRun(deps, `could not resolve the latest gitleaks release (redirected to '${redirect}', not to a release tag)`);
+  }
+  const url = `https://github.com/gitleaks/gitleaks/releases/download/${tag}/gitleaks_${tag.replace(/^v/, "")}_linux_x64.tar.gz`;
+  if (deps.run(["bash", "-c", `set -o pipefail; curl -sSfL "${url}" | tar -xz -C /tmp gitleaks`]) !== 0) {
+    return didNotRun(deps, `could not download gitleaks ${tag}`);
+  }
+  const found = deps.run(["/tmp/gitleaks", "git", `--log-opts=${range.range}`, "--redact", "--verbose", "--no-banner", "."]);
+  if (found !== 0) {
+    deps.err("::error::gitleaks found a credential in this branch's commits. The output above says where.");
+    return found;
+  }
+  return 0;
+}
+function gitWithToken(env) {
+  const token = env.ATOMATON_FETCH_TOKEN;
+  if (!token)
+    return gitRun;
+  const auth = {
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: `http.${env.GITHUB_SERVER_URL ?? "https://github.com"}/.extraheader`,
+    GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${Buffer.from(`x-access-token:${token}`).toString("base64")}`
+  };
+  return (...args) => gitRunWith({ env: auth }, ...args);
+}
+function main() {
+  const { values } = parseArgs({ options: { "fetch-only": { type: "boolean" } } });
+  const status = scanSecrets({
+    git: gitWithToken(process.env),
+    curl,
+    run: run2,
+    env: process.env,
+    projectBase: baseBranch,
+    out: (line) => console.log(line),
+    err: (line) => console.error(line)
+  }, { fetchOnly: values["fetch-only"] });
+  if (status !== 0)
+    process.exit(status);
+}
+if (import.meta.main)
+  main();
+export {
+  baseBranch2 as baseBranch,
+258-        with:
+259-          path: ~/.bun/bin/bun
+260-          key: ${{ steps.bun-cache-key.outputs.key }}
+261-        uses: actions/cache/save@v4
+262-        if: (steps.bun-cache-restore.outcome == 'success') && (steps.bun-cache-restore.outputs.cache-hit != 'true')
+263-      - name: Fetch the history the secret scan reads
+264-        continue-on-error: true
+265-        shell: bash
+266-        env:
+267-          ATOMATON_FETCH_TOKEN: ${{ github.token }}
+268-          ATOMATON_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+269-        run: |
+270:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/scan-secrets.ts" --fetch-only
+--
+575-        with:
+576-          path: ~/.bun/bin/bun
+577-          key: ${{ steps.bun-cache-key.outputs.key }}
+578-        uses: actions/cache/save@v4
+579-        if: (steps.bun-cache-restore.outcome == 'success') && (steps.bun-cache-restore.outputs.cache-hit != 'true')
+580-      - name: Fetch the history the secret scan reads
+581-        continue-on-error: true
+582-        shell: bash
+583-        env:
+584-          ATOMATON_FETCH_TOKEN: ${{ github.token }}
+585-          ATOMATON_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+586-        run: |
+587:          bun --config=/dev/null --no-env-file run "${ATOMATON_MACHINERY_ROOT:?the machinery checkout step has not run}/.github/atomaton-runtime/scripts/scan-secrets.ts" --fetch-only
+--
+894-        with:
+895-          path: ~/.bun/bin/bun
+896-          key: ${{ steps.bun-cache-key.outputs.key }}
+897-        uses: actions/cache/save@v4
+898-        if: (steps.bun-cache-restore.outcome == 'success') && (steps.bun-cache-restore.outputs.cache-hit != 'true')
+899-      - name: Fetch the history the secret scan reads
+900-        continue-on-error: true
+901-        shell: bash
+902-        env:
+903-          ATOMATON_FETCH_TOKEN: ${{ github.token }}
+904-          ATOMATON_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+905-        run: |

@@ -1,0 +1,35 @@
+.github/atomaton-runtime/scripts/request-stop.ts:7163:  const fetched = dataGit("fetch", "origin", DATA_BRANCH, "--depth=1");
+.github/atomaton-runtime/scripts/decide-reask.ts:4258:  const fetched = dataGit("fetch", "origin", DATA_BRANCH, "--depth=1");
+.github/atomaton-runtime/scripts/record-gh-calls.ts:370:    const fetched = dataGit("fetch", "--depth=1", "--filter=blob:none", "origin", DATA_REFSPEC);
+.github/atomaton-runtime/scripts/save-agent-session.ts:1072:    const fetched = dataGit("fetch", "--depth=1", "--filter=blob:none", "origin", DATA_REFSPEC);
+.github/atomaton-runtime/scripts/post-result-comment.ts:5128:  const fetched = dataGit("fetch", "origin", DATA_BRANCH, "--depth=1");
+.github/atomaton-runtime/scripts/manage-turn-labels.ts:5321:  const fetched = dataGit("fetch", "origin", DATA_BRANCH, "--depth=1");
+.github/atomaton-runtime/scripts/validate-pull-request.ts:5601:  const fetched = dataGit("fetch", "origin", DATA_BRANCH, "--depth=1");
+.github/atomaton-runtime/scripts/collect-metrics.ts:1111:    const fetched = dataGit("fetch", "--depth=1", "--filter=blob:none", "origin", DATA_REFSPEC);
+.github/atomaton-runtime/scripts/patrol-turns.ts:9884:  const fetched = dataGit("fetch", "origin", DATA_BRANCH, "--depth=1");
+.github/atomaton-runtime/scripts/verify-update-overwrite.ts:1095:  const fetched = gitOrFail(root, ["fetch", "--unshallow", "--no-tags", "origin", head.stdout.trim()], "fetch the pull request's history");
+.github/atomaton-runtime/scripts/expire-checks-wait.ts:4899:  const fetched = dataGit("fetch", "origin", DATA_BRANCH, "--depth=1");
+.github/atomaton-runtime/scripts/report-pre-claim-failure.ts:5130:  const fetched = dataGit("fetch", "origin", DATA_BRANCH, "--depth=1");
+.github/atomaton-runtime/scripts/dispatch-agent.ts:6423:  const fetched = dataGit("fetch", "origin", DATA_BRANCH, "--depth=1");
+.github/atomaton-runtime/scripts/notify-pr-rejected.ts:4122:  const fetched = dataGit("fetch", "origin", DATA_BRANCH, "--depth=1");
+.github/atomaton-runtime/scripts/notify-limit-reached.ts:4017:  const fetched = dataGit("fetch", "origin", DATA_BRANCH, "--depth=1");
+.github/atomaton-runtime/scripts/report-validation-failure.ts:4256:  const fetched = dataGit("fetch", "origin", DATA_BRANCH, "--depth=1");
+.github/atomaton-runtime/scripts/scan-secrets.ts:1405:    git("fetch", "--quiet", "--no-tags", "--filter=blob:none", "--unshallow", "origin", baseRefspec, head);
+.github/atomaton-runtime/scripts/restore-agent-session.ts:275:  const fetched = dataGit("fetch", "origin", DATA_BRANCH, "--depth=1");
+.github/atomaton-runtime/scripts/report-cancelled-run.ts:5008:  const fetched = dataGit("fetch", "origin", DATA_BRANCH, "--depth=1");
+.github/atomaton-runtime/scripts/restore-workspace.ts:868:  if (dataGit("fetch", "origin", DATA_BRANCH, "--depth=1").code !== 0)
+.github/atomaton-runtime/scripts/clone-declared-repositories.ts:136:      cmd: ["git", "clone", "--depth", "1", cloneUrl(entry.repo), target],
+.github/atomaton-runtime/scripts/rescue-work-tree.ts:776:    must(gitFetch("--quiet", "--unshallow", `${head}:refs/atomaton/rescue-head`, `+${ref}:${local}`), "deepening the checkout");
+.github/atomaton-runtime/scripts/decide-turn-ending.ts:4086:  const fetched = dataGit("fetch", "origin", DATA_BRANCH, "--depth=1");
+.github/atomaton-runtime/scripts/write-metrics-report.ts:489:    const fetched = dataGit("fetch", "--depth=1", "--filter=blob:none", "origin", DATA_REFSPEC);
+.github/atomaton-runtime/scripts/reconcile-run-ending.ts:6218:  const fetched = dataGit("fetch", "origin", DATA_BRANCH, "--depth=1");
+.github/atomaton-runtime/tools/mcp/search.ts:21051:  const fetched = dataGit("fetch", "origin", branch, "--depth=1");
+.github/atomaton-runtime/tools/mcp/github.ts:22710:  const fetched = dataRepo().git(["fetch", "--depth=1", "origin", `+refs/heads/${DASHBOARD_BRANCH}:${tracking}`]);
+.github/atomaton-runtime/tools/mcp/github.ts:27939:  const fetch = gitFetch("--unshallow", `+refs/heads/${base}:${remoteRef}`, `refs/heads/${branch}`);
+.github/atomaton-runtime/defaults.yaml:373:# Cloned `--depth 1` into a directory outside the work tree, so nothing here is
+.github/atomaton/skills/delivery/pipeline-setup/SKILL.md:219:`git fetch --tags --unshallow origin`. On a private repository nothing can be
+.github/atomaton/skills/research/reference-repos/SKILL.md:42:git clone --depth 1 https://github.com/<owner>/<repo>.git /tmp/ref-<name>
+.github/atomaton/skills/research/reference-repos/SKILL.md:45:`--depth 1` is what keeps it cheap, and a public repository needs no credentials.
+.github/atomaton/skills/research/reference-repos/SKILL.md:47:there; deepen it (`--depth 50`, or `--branch <tag>`) only when the history is the
+.github/atomaton/skills/research/reference-repos/SKILL.md:88:   git clone --depth 1 https://github.com/yuma-seno/awesome-atomaton.git /tmp/awesome-atomaton
+.github/atomaton/skills/research/reference-repos/SKILL.md:104:   git clone --depth 1 --branch atomaton-index https://github.com/<owner>/<repo>.git /tmp/ref-index
