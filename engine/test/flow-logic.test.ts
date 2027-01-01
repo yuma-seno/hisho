@@ -131,7 +131,7 @@ describe("図の検査", () => {
     expectError([decide("x", { quote: undefined })], "x", "quote");
     expectOk([leaf("x", { quote: undefined, link: "https://example.com/" })]);
     expectOk([N("top", { quote: "依頼の文" }), N("mid", { in: "top" }), leaf("x", { in: "mid", quote: undefined })]);
-    expectOk([leaf("x", { kind: "ai", quote: undefined }), leaf("y", { kind: "wait", quote: undefined })]);
+    expectOk([leaf("x", { kind: "ai", quote: undefined }), leaf("y", { kind: "wait", who: "相手", quote: undefined })]);
   });
 });
 
