@@ -512,3 +512,61 @@ describe("壊れたチケット", () => {
     expect(rd(dir, "tickets/memo.json")).not.toBeNull();
   });
 });
+
+// ---- link に書いたチャットのメッセージに、そのノードを付ける ----
+describe("link に書いたメッセージにノードを付ける（edit）", () => {
+  // m1・m2 はユーザー、m3 は秘書のメッセージ
+  function setup() {
+    const x = mk();
+    x.desk.chatPost("user", { text: QUOTE.quote });
+    x.desk.chatPost("user", { text: "二つ目の依頼" });
+    x.desk.chatPost("secretary", { text: "承知しました", todos: [] });
+    return x;
+  }
+  // 読み直した机での付け先（m1・m2・m3 の順）
+  const tags = (x: ReturnType<typeof mk>) => x.reopen().messages.map((m) => m.todos);
+
+  test("add：m12 の形でも #/chat/m12 の形でも付く（秘書のメッセージにも）", () => {
+    const x = setup();
+    const r = edit(x, [add("経費", { link: "m1" }), add("出張", { quote: undefined, link: "#/chat/m2" }), add("備品", { quote: undefined, link: "m3" })]);
+    const [a, b, c] = r.added.map((n) => n.id);
+    expect(tags(x)).toEqual([[a!], [b!], [c!]]);
+    expect(x.desk.messages.map((m) => m.todos)).toEqual([[a!], [b!], [c!]]);
+  });
+
+  test("set：今の付け先を残して足し、同じ ID は重ねない", () => {
+    const x = setup();
+    const [a, b] = edit(x, [add("経費"), add("出張")]).added.map((n) => n.id);
+    x.desk.chatTag("secretary", "m1", [a!]);
+    edit(x, [{ op: "set", id: b, link: "m1" }]);
+    edit(x, [{ op: "set", id: b, link: "m1・#/chat/m1" }]);
+    expect(tags(x)[0]).toEqual([a!, b!]);
+  });
+
+  test("1 回の呼び出しの中：仮の名前（ref）の有無にかかわらず、それぞれのノードが付く", () => {
+    const x = setup();
+    const r = edit(x, [add("経費", { link: "m1" }), add("出張", { ref: "@b" }), { op: "set", id: "@b", quote: "", link: "m1・m2" }]);
+    const [a, b] = r.added.map((n) => n.id);
+    expect(tags(x)).toEqual([[a!, b!], [b!], []]);
+  });
+
+  test("ないメッセージの番号は飛ばして保存する（あるメッセージには付ける）", () => {
+    const x = setup();
+    const r = edit(x, [add("経費", { quote: undefined, link: "m99" }), add("出張", { quote: undefined, link: "m99・m2" })]);
+    expect(x.reopen().nodes.map((n) => n.title)).toEqual(["経費", "出張"]);
+    expect(tags(x)).toEqual([[], [r.added[1]!.id], []]);
+  });
+
+  test("付けたメッセージは、どれも画面に配る", () => {
+    const x = setup();
+    x.calls.length = 0;
+    edit(x, [add("経費", { quote: undefined, link: "m1・m2" })]);
+    expect(x.calls.flatMap((c) => (c.chat ? [c.chat] : [])).sort()).toEqual(["m1", "m2"]);
+    expect(x.calls.some((c) => c.todo)).toBe(true);
+  });
+
+  test("断られた変更は、付け先も残さない", () => {
+    const x = setup();
+    rejects(x, () => edit(x, [add("経費", { link: "m1" }), { op: "done", id: "n999" }]), /ノードがない/);
+  });
+});
