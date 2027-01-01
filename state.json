@@ -5426,7 +5426,10 @@
       "parentReadAt": "2027-01-01T19:31:47.089Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-01T19:44:44Z"
+      },
       "number": 618,
       "title": "問いのカードの回答メッセージ：選択肢の文脈・元のノードへのリンク・読みやすい改行を入れる",
       "labels": [
