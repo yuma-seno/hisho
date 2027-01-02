@@ -5590,7 +5590,10 @@
       "parentReadAt": "2027-01-02T06:29:41.419Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-02T06:42:24Z"
+      },
       "number": 637,
       "title": "問いのカードで動画説明（explainer-video）と修正内容の具体記述を確実に使うよう secretary.md と動画スキルを改訂する",
       "labels": [
