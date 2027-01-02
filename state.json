@@ -5734,7 +5734,10 @@
       "parentReadAt": "2027-01-02T13:03:42.343Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-02T13:10:08Z"
+      },
       "number": 655,
       "title": "説明動画のスキル（explainer-video/SKILL.md）から固定の 5 段構成表を削り、幅広い業務に効く 6 原則と柔軟な構成へ改訂する",
       "labels": [
