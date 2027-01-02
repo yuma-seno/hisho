@@ -1,0 +1,162 @@
+                'Cache-Control': 'no-cache',
+                'User-Agent': `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${drm_1.CHROMIUM_FULL_VERSION.split('.')[0]}.0.0.0 Safari/537.36 Edg/${drm_1.CHROMIUM_FULL_VERSION.split('.')[0]}.0.0.0`,
+                'Accept-Encoding': 'gzip, deflate, br, zstd',
+                'Accept-Language': 'en-US,en;q=0.9'
+            },
+            agent: this.proxy ? new https_proxy_agent_1.HttpsProxyAgent(this.proxy) : undefined
+        });
+        return new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => {
+                reject(new Error('Timed out while connecting to Edge TTS'));
+                wsConnect.terminate();
+            }, this.timeout);
+            const onOpen = () => {
+                clearTimeout(timeout);
+                resolve(wsConnect);
+            };
+            // Keep the error listener until close to handle errors during termination.
+            const onError = (error) => {
+                clearTimeout(timeout);
+                reject(error);
+            };
+            const onClose = () => {
+                clearTimeout(timeout);
+                wsConnect.off('open', onOpen);
+                wsConnect.off('error', onError);
+                reject(new Error('WebSocket closed before the connection was established'));
+            };
+            wsConnect.once('open', onOpen);
+            wsConnect.on('error', onError);
+            wsConnect.once('close', onClose);
+        });
+    }
+    _saveSubFile(subFile, text, audioPath) {
+        let subPath = audioPath + '.json';
+        let subChars = text.split('');
+        let subCharIndex = 0;
+        subFile.forEach((cue, index) => {
+            let fullPart = '';
+            let stepIndex = 0;
+            for (let sci = subCharIndex; sci < subChars.length; sci++) {
+                if (subChars[sci] === cue.part[stepIndex]) {
+                    fullPart = fullPart + subChars[sci];
+                    stepIndex += 1;
+                }
+                else if (subChars[sci] === subFile?.[index + 1]?.part?.[0]) {
+                    subCharIndex = sci;
+                    break;
+                }
+                else {
+                    fullPart = fullPart + subChars[sci];
+                }
+            }
+            cue.part = fullPart;
+        });
+        (0, node_fs_1.writeFileSync)(subPath, JSON.stringify(subFile, null, '  '), { encoding: 'utf-8' });
+    }
+    async ttsPromise(text, audioPath) {
+        const audioFile = await (0, promises_1.open)(audioPath, 'w');
+        const subtitles = [];
+        try {
+            for await (const chunk of this.streamAudio(text)) {
+                if (Buffer.isBuffer(chunk)) {
+                    await audioFile.writeFile(chunk);
+                }
+                else {
+                    subtitles.push(chunk);
+                }
+            }
+            if (this.saveSubtitles) {
+                this._saveSubFile(subtitles, text, audioPath);
+            }
+        }
+        finally {
+            await audioFile.close();
+        }
+    }
+    /**
+     * Stream audio and optional word boundaries until turn.end.
+     * The timeout includes the handshake. Errors reject the pending iteration;
+     * stopping consumption early terminates the connection.
+     */
+    async *streamAudio(text) {
+        const started = Date.now();
+        const wsConnect = await this._connectWebSocket();
+        const queue = [];
+        let done = false;
+        let failure;
+        let resolveWait;
+        const wake = () => {
+            const resolve = resolveWait;
+            resolveWait = undefined;
+            if (resolve)
+                resolve();
+        };
+        const cleanup = () => {
+            clearTimeout(timeout);
+96:    async ttsPromise(text, audioPath) {
+97-        const audioFile = await (0, promises_1.open)(audioPath, 'w');
+98-        const subtitles = [];
+99-        try {
+100-            for await (const chunk of this.streamAudio(text)) {
+101-                if (Buffer.isBuffer(chunk)) {
+102-                    await audioFile.writeFile(chunk);
+103-                }
+104-                else {
+105-                    subtitles.push(chunk);
+106-                }
+107-            }
+108-            if (this.saveSubtitles) {
+109-                this._saveSubFile(subtitles, text, audioPath);
+110-            }
+111-        }
+112-        finally {
+113-            await audioFile.close();
+114-        }
+115-    }
+116-    /**
+117-     * Stream audio and optional word boundaries until turn.end.
+118-     * The timeout includes the handshake. Errors reject the pending iteration;
+119-     * stopping consumption early terminates the connection.
+120-     */
+121-    async *streamAudio(text) {
+// HTML の Canvas に描いた説明動画を、mp4 か webm に書き出す。使い方は USAGE。
+// ブラウザ・ffmpeg・edge-tts は同梱せず、入れもしない。無ければ OS ごとの入れ方を出して 2 で終わる。道具は描き始める前にすべて確かめる。
+// ffprobe は使わない（長さは `ffmpeg -i` で読める。要る道具を増やさない）。
+// ブラウザの探し方は render と同じ（findBrowser。HISHO_BROWSER も効く）。ページの描き方と時間割の検査は video-page.ts
+import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, extname, join, resolve } from "node:path";
+import { findBrowser } from "./cli.ts";
+import { CJK, japaneseFont, openPage, type Page } from "./video-page.ts";
+
+export type Machine = {
+  platform: string;
+  env: Record<string, string | undefined>;
+  exists: (path: string) => boolean; // ブラウザの置き場所を見る
+  which: (name: string) => string | null;
+  run: (cmd: string[]) => { code: number; stdout: string; stderr: string };
+  japaneseFont: (browser: string) => Promise<boolean>; // ブラウザを起こせなければ投げる
+};
+
+const REAL: Machine = {
+  platform: process.platform,
+  env: process.env,
+  exists: existsSync,
+  which: (name) => Bun.which(name),
+  run: (cmd) => {
+    const r = Bun.spawnSync(cmd);
+    return { code: r.exitCode, stdout: r.stdout.toString(), stderr: r.stderr.toString() };
+  },
+  japaneseFont,
+};
+
+export const USAGE = `使い方:
+  video doctor                          要る道具があるか調べる
+  video init  <ページ.html>              ひな形を書き出す
+  video check <ページ.html> [--preview <フォルダ>]
+ tools/render/skills/explainer-video/NOTICE.md     |   5 +-
+ tools/render/skills/explainer-video/SKILL.md      |  51 ++++--
+ tools/render/skills/explainer-video/template.html | 186 ++++++----------------
+ tools/render/skills/render/SKILL.md               |   2 +-
+ 13 files changed, 183 insertions(+), 170 deletions(-)

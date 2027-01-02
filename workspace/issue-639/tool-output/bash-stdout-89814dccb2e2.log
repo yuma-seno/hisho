@@ -1,0 +1,246 @@
+197-  let dl: (url: string) => Promise<Buffer> = async () => Buffer.from("never");
+198-  let alive = (_p: number) => false;
+199-  let pid = 1000;
+200:  // PATH の ffmpeg：usable（libx264 と aac がある）・poor（libx264 が無い）・none（PATH に無い）
+201:  let pathFfmpeg: "usable" | "poor" | "none" = "usable";
+202-  let env: Record<string, string> = {};
+203:  let ffmpegBuilds: Record<string, unknown> | undefined;
+204-  const run = (cmd: string, args: string[], o: any = {}) => {
+205-    calls.push({ cmd, args, cwd: o.cwd, env: o.env });
+206-    const ok = { status: 0, stdout: "", stderr: "" };
+207:    if (cmd === "ffmpeg") {
+208:      if (pathFfmpeg === "none") return { status: null, stdout: "", stderr: "", error: new Error("ENOENT") };
+209:      return { ...ok, stdout: ` A....D aac\n${pathFfmpeg === "usable" ? " V....D libx264\n" : ""}` };
+210-    }
+211-    if (args[0] === "-xzf") {
+212-      const [tarball, dest] = [args[1], args[args.indexOf("-C") + 1]];
+213-      mkdirSync(dest, { recursive: true });
+214-      if (basename(tarball) === "bun.tgz") {
+215-        mkdirSync(join(dest, "bin"), { recursive: true });
+216-        writeFileSync(join(dest, "bin", EXE), "downloaded bun");
+217-      } else cpSync(tarballs.get(tarball) ?? "/no/such", dest, { recursive: true });
+218-      return ok;
+219-    }
+220-    if (args[0] === "--version") return { ...ok, stdout: (cmd === GIVEN ? givenVersion : LOCK.version) + "\n" };
+221-    if (args[0] === "install") {
+222-      if (bunInstall.fail) return { status: 1, stdout: "", stderr: "network down" };
+223-      const pkg = JSON.parse(readFileSync(join(o.cwd, "package.json"), "utf8"));
+224-      for (const dep of Object.keys(pkg.dependencies)) {
+225-        if (bunInstall.skip?.includes(dep)) continue;
+226-        mkdirSync(join(o.cwd, "node_modules", ...dep.split("/")), { recursive: true });
+227-        writeFileSync(join(o.cwd, "node_modules", ...dep.split("/"), "package.json"), "{}");
+228-      }
+229-      return ok;
+230-    }
+231-    return ok; // sysctl・ldd
+232-  };
+233-  let fsOverride: typeof nodeFs | undefined;
+234-  const deps = () => ({
+235-    ...(fsOverride ? { fs: fsOverride } : {}),
+236-    platform: process.platform,
+237-    arch: "x64",
+238:    env: { ...process.env, PROCESSOR_ARCHITECTURE: "AMD64", PROCESSOR_ARCHITEW6432: "", HISHO_FFMPEG: "", ...env } as any,
+239:    ...(ffmpegBuilds ? { ffmpegBuilds: ffmpegBuilds as any } : {}),
+240-    homedir,
+241-    run,
+242-    download: async (url: string) => (downloads.push(url), dl(url)),
+243-    out: (s: string) => out.push(s),
+244-    warn: (s: string) => warn.push(s),
+245-    pid,
+246-    alive,
+247-    sleep: () => {},
+248-    procs: () => [], // 動いているプロセスの一覧。本物の PowerShell を動かさない
+249-  });
+250-  const tarOf = (fx: string) => {
+251-    const t = join(fresh("tgz"), "hisho.tar.gz");
+252-    writeFileSync(t, "tgz");
+253-    tarballs.set(t, fx);
+254-    return t;
+255-  };
+256-  return {
+257-    home,
+258-    homedir,
+259-    calls,
+260-    out,
+261-    warn,
+262-    downloads,
+263:    set: (o: { pathFfmpeg?: typeof pathFfmpeg; env?: typeof env; ffmpegBuilds?: typeof ffmpegBuilds; bunInstall?: typeof bunInstall; givenVersion?: string; download?: typeof dl; alive?: typeof alive; pid?: number; fs?: typeof nodeFs }) => {
+264-      if (o.fs) fsOverride = o.fs;
+265:      if (o.pathFfmpeg) pathFfmpeg = o.pathFfmpeg;
+266-      if (o.env) env = o.env;
+267:      if (o.ffmpegBuilds) ffmpegBuilds = o.ffmpegBuilds;
+268-      if (o.bunInstall) bunInstall = o.bunInstall;
+269-      if (o.givenVersion) givenVersion = o.givenVersion;
+270-      if (o.download) dl = o.download;
+271-      if (o.alive) alive = o.alive;
+272-      if (o.pid) pid = o.pid;
+273-    },
+274-    install: (fx: Fx, o: { onlyNewer?: boolean; bun?: string } = {}) => setup.runSetup({ tarball: tarOf(fixture(fx)), bun: o.bun ?? GIVEN, onlyNewer: !!o.onlyNewer, home }, deps()),
+275-    installTar: (tarball: string, o: { onlyNewer?: boolean } = {}) => setup.runSetup({ tarball, bun: GIVEN, onlyNewer: !!o.onlyNewer, home }, deps()),
+276-    tarOf: (fx: Fx) => tarOf(fixture(fx)),
+277-    installs: () => calls.filter((c) => c.args[0] === "install"),
+278-    cur: () => (existsSync(join(home, "current")) ? basename(realpathSync(join(home, "current"))) : null),
+279-    versions: () => (existsSync(join(home, "versions")) ? readdirSync(join(home, "versions")).sort() : []),
+280-  };
+281-}
+282-
+283-describe("runSetup：入れる", () => {
+284-  test("展開 → bun を置く → bun install → .complete → versions\\<版> → current。依存・bun・入口がそろい、鍵と一時フォルダは残らない", async () => {
+285-    const s = sandbox();
+286-    const r = await s.install({ version: "0.5.0" });
+287-    expect(r).toEqual({ status: "installed", version: "0.5.0", name: "0.5.0" });
+288-    const v = join(s.home, "versions", "0.5.0");
+289-    expect(JSON.parse(readFileSync(join(v, ".complete"), "utf8")).version).toBe("0.5.0");
+290-    expect(existsSync(join(v, "bin", EXE))).toBe(true);
+291-    expect(existsSync(join(v, "node_modules", "zod", "package.json"))).toBe(true);
+292-    expect(existsSync(join(v, "node_modules", "@scope", "pkg", "package.json"))).toBe(true);
+293-    expect(existsSync(join(v, "engine", "main.ts"))).toBe(true);
+294-    expect(s.cur()).toBe("0.5.0");
+295-    expect(s.versions()).toEqual(["0.5.0"]); // .tmp-* は残らない
+296-    expect(existsSync(lockFile(s.home))).toBe(false);
+297-    expect(s.downloads).toEqual([]); // --bun が bun.lock の版と同じなら、落とさない
+--
+543-  });
+544-});
+545-
+546:// ---------------- ffmpeg の取得（PATH に使えるものが無いとき） ----------------
+547-
+548:describe("runSetup：ffmpeg", () => {
+549:  const BINARY = Buffer.from("fake ffmpeg binary");
+550-  const ARCHIVE = gzipSync(BINARY);
+551:  const URL_ = "https://example.invalid/ffmpeg.gz";
+552-  const builds = { [`${process.platform}-x64`]: { version: "test", url: URL_, sha256: createHash("sha256").update(ARCHIVE).digest("hex"), pack: "gz" } };
+553:  const prepared = (o: { pathFfmpeg?: "usable" | "poor" | "none"; download?: (url: string) => Promise<Buffer>; env?: Record<string, string> } = {}) => {
+554-    const s = sandbox();
+555:    s.set({ pathFfmpeg: "none", download: async () => ARCHIVE, ffmpegBuilds: builds, ...o });
+556-    return s;
+557-  };
+558:  const dir = (s: { home: string }) => join(s.home, "ffmpeg");
+559-  const files = (s: { home: string }) => (existsSync(dir(s)) ? (readdirSync(dir(s), { recursive: true }) as string[]).filter((f) => lstatSync(join(dir(s), f)).isFile()) : []);
+560:  const file = (s: { home: string }) => join(dir(s), "test", WIN ? "ffmpeg.exe" : "ffmpeg");
+561-
+562:  for (const pathFfmpeg of ["none", "poor"] as const) {
+563:    test(`PATH の ffmpeg が ${pathFfmpeg === "none" ? "無い" : "libx264 を持たない"}なら、指定の家の下に取得する。次に入れるときは取り直さない`, async () => {
+564:      const s = prepared({ pathFfmpeg });
+565-      await s.install({ version: "0.5.0" });
+566-      expect(s.downloads).toEqual([URL_]);
+567-      expect(readFileSync(file(s))).toEqual(BINARY);
+568-      if (!WIN) expect(lstatSync(file(s)).mode & 0o111).not.toBe(0);
+569-      await s.install({ version: "0.6.0" });
+570-      expect(s.downloads).toEqual([URL_]);
+571-    });
+572-  }
+573:  test("PATH の ffmpeg が使えるなら取得しない", async () => {
+574:    const s = prepared({ pathFfmpeg: "usable" });
+575-    await s.install({ version: "0.5.0" });
+576-    expect(s.downloads).toEqual([]);
+577-    expect(files(s)).toEqual([]);
+578-  });
+579:  test("HISHO_FFMPEG の指定があれば取得しない", async () => {
+580:    const s = prepared({ env: { HISHO_FFMPEG: "/my/ffmpeg" } });
+581-    await s.install({ version: "0.5.0" });
+582-    expect(s.downloads).toEqual([]);
+583-  });
+584-  const failures: [string, () => Promise<Buffer>][] = [
+585-    ["取得に失敗しても", async () => { throw new Error("つながらない"); }],
+586-    ["sha256 が違っても", async () => gzipSync(Buffer.from("すり替え"))],
+587-  ];
+588-  for (const [name, download] of failures) {
+589-    test(`${name}、警告を出して入れ終え、ファイルは残さない`, async () => {
+590-      const s = prepared({ download });
+591-      expect((await s.install({ version: "0.5.0" })).status).toBe("installed");
+592-      expect(s.cur()).toBe("0.5.0");
+593:      expect(s.warn.join("\n")).toContain("ffmpeg");
+594-      expect(files(s)).toEqual([]);
+595-    });
+596-  }
+597:  test("uninstall は、取得した ffmpeg の置き場所も消す", async () => {
+598-    const s = prepared();
+599-    await s.install({ version: "0.5.0" });
+600-    expect(existsSync(file(s))).toBe(true);
+601-    const r = un.deleteCopies(s.home, { binDir: join(s.homedir, ".local", "bin") });
+602-    expect(r.failed).toEqual([]);
+603-    expect(existsSync(dir(s))).toBe(false);
+604-  });
+605-});
+}
+
+// 入口（hisho.cmd・hisho）は、hisho.cjs を動かすもの（中身を見て確かめる）だけを消す。別のものが同じ名前で置かれていても消さない
+const ENTRY_NAMES = ["hisho.cmd", "hisho"];
+function removeEntryFile(fs, p) {
+  let text;
+  try {
+    text = fs.readFileSync(p, "utf8");
+  } catch {
+    return false;
+  }
+  if (!text.includes("hisho.cjs")) return false;
+  fs.rmSync(p, { force: true });
+  return true;
+}
+
+// 版の写しと、その控えを消す。戻り値：{ removed: [パス], failed: [{ path, why }] }
+function deleteCopies(home, deps = {}) {
+  const fs = deps.fs || nodeFs;
+  const alive = deps.alive || alivePid;
+  const removed = [];
+  const failed = [];
+  // 在ったものだけ「消した」に数える（何も無かったときに「消した」と出さない）
+  const attempt = (p, fn) => {
+    try {
+      if (fn()) removed.push(p);
+    } catch (e) {
+      failed.push({ path: p, why: (e && e.message) || String(e) });
+    }
+  };
+  // current とその途中の残り（先に外す：以降、新しく動かす者が現れない）
+  let entries = [];
+  try {
+    entries = fs.readdirSync(home);
+  } catch {}
+  for (const n of entries) if (n === "current" || /^current\.(tmp|old)-/.test(n)) attempt(nodePath.join(home, n), () => removeEntry(fs, nodePath.join(home, n)));
+
+  const vdir = stage.versionsDir(home);
+  if (isLink(fs, vdir)) {
+    attempt(vdir, () => removeEntry(fs, vdir)); // versions 自体がリンク：リンクだけ外す（中の一覧は読まない。先のデータに触れない）
+  } else {
+    let vers = [];
+    try {
+      vers = fs.readdirSync(vdir);
+    } catch {}
+    for (const n of vers) {
+      const p = nodePath.join(vdir, n);
+      if (isLink(fs, p)) {
+        attempt(p, () => removeEntry(fs, p)); // 版のフォルダがリンク：リンクだけ外す
+        continue;
+      }
+      const users = liveUsers(fs, p, alive);
+      if (users.length) {
+        failed.push({ path: p, why: `使用中（プロセス ${users.join("・")}）。止めてから、もう一度動かす` });
+        continue;
+      }
+      attempt(p, () => {
+        fs.rmSync(nodePath.join(p, ".complete"), { force: true }); // 途中で止まっても、揃った写しに見えない
+        return removeEntry(fs, p);
+      });
+    }
+    if (!failed.some((f) => f.path.startsWith(vdir))) attempt(vdir, () => removeEntry(fs, vdir)); // 空でも消す
+  }
+  // source.json は npm の時代の控え。この PC の npm からの切り替えが済んだら、setup.ts と uninstall.cjs の両方から消す
+  for (const f of ["bad-versions.json", "source.json", "update.lock"]) attempt(nodePath.join(home, f), () => removeEntry(fs, nodePath.join(home, f)));
+  const binDir = deps.binDir || nodePath.join(deps.homedir || os.homedir(), ".local", "bin");
+  for (const n of ENTRY_NAMES) attempt(nodePath.join(binDir, n), () => removeEntryFile(fs, nodePath.join(binDir, n)));
+  return { removed, failed };
+}
+
+const defaultRun = (cmd, args, opts) => cp.spawnSync(cmd, args, { windowsHide: true, ...opts });
+
+// 戻り値：終了コード（0 ＝ すべて外して消した。1 ＝ 外せない・消せないものがある）
+function runUninstall(root, home, deps = {}) {
+  const args = deps.args || []; // hisho uninstall の後ろの引数（--workspace <dir> など）。エンジンにそのまま渡す
+  const run = deps.run || defaultRun;
+  const fs = deps.fs || nodeFs;
+  const log = deps.log || ((s) => console.log(s));
+  const err = deps.err || ((s) => console.error(s));
+
+  const bun = deps.bun || process.execPath; // 動かしている自分の bun

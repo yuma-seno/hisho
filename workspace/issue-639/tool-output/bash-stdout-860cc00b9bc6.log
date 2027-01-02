@@ -1,0 +1,205 @@
+- 秘書に話しかけます。秘書は自分では手を動かさず、仕事のエージェントか使い捨てのサブエージェントに渡します。足りなければ秘書が自分でエージェントを立てます。
+- 秘書は仕事の図（あなたの番と、秘書の手元）を常に最新に保ちます。仕事の図は、ワークスペースの `agents/secretary/desk/` に入ります。
+- 秘書がやったことは、あなたに伝わるときだけチャットに来ます。仕事の図は、あなたが開いて確かめる画面です。
+- 同梱のスキル（導入の聞き取り・予定の調整・資料づくりなど）に任せられます。一覧は [customize.md](customize.md) の 2 章です。
+
+## 4. 見張らせる・思い出させる
+
+- **GitHub の Issue・PR を見張る**：道具 `github-watch` の `gh-watch` が、あなたのコメント・承認・マージを裏で待ち、変化をエージェントに返します。`gh` が要ります。`gh-watch` は、エージェントの会話の Bash の PATH にだけ入ります（自分のシェルの PATH には入りません）。
+- **資料の案を画像で見比べる**：道具 `render` の `render` が、この PC の HTML を指定した幅で撮って PNG にします。
+- **図で説明する**：同じ道具の `diagram` が、JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にします。問いのカードの画像にそのまま使えます。画面の見本・カード・比較表のように自分で HTML を書くものは `render` です。
+- **説明動画を作る**：同じ道具の `video` が、HTML の Canvas に描いた絵を mp4 か webm（50MB まで）にします。問いのカードの `html` の `video` にそのまま使えます。エージェントは、秘密情報・社外秘を含まなければ音声解説を付けます（コマンドに `--narrate` を指定しなければ、字幕の入った無音の動画です）。Chrome か Edge などのブラウザ、ffmpeg、日本語の書体が要り、hisho は同梱も自動の導入もしません。有無と入れ方は `video doctor` で分かります（この道具を選んだエージェントに頼むと実行します）。声を付けるときは edge-tts（Python の道具）も要ります。**edge-tts はナレーションの文章を外部（Microsoft の音声サービス）へ送るので、秘密の内容を読ませないでください。**
+- **思い出させる**：リマインド（`remind_*`）と休みの日（`offday_*`）は、サーバーが 1 分ごとに見て会話へ届けます。「30 分後に」「平日 9 時に」のような待つ合図も、ここで受けます。
+- **いろいろなアプリを見張る**：チャットの保存庫が、読む先の新着をこの PC の DB に貯め、サーバーが 1 分ごとに見て秘書に知らせます。読むだけで、送信・リアクション・既読は付けません。貯めた本文は外に送りません。読む先の足しかたは [customize.md](customize.md) の 6 章、最初にやること・異常の手順は [engine/lib/archive/README.md](../engine/lib/archive/README.md) です。
+
+## 5. 全エージェントを止める
+
+画面の「設定」→「全エージェントを止める」で、秘書を含む全員の会話のプロセスを止めます。サーバーは止めません（止めると画面が届かず、ブラウザから再開できなくなるため）。
+
+- 止めている間は、あなたの書き込み・ほかのエージェントからの連絡・リマインド・保存庫の新着のどれも届かず、待ちになります。あなたの書き込みは「送信中」のまま待ちます。
+- 止めている間は、どの画面でも見出しに「全エージェント停止中」と出ます。押すと再開します（設定の画面からも再開できます）。
+- 再開すると、作業の途中だった会話には「続きをやる」が届き、待っていたもの（止めている間に届いたものを含む）が届きます。秘書には、見張りを張り直す知らせが届きます。
+tools: [github-watch, render]
+---
+```
+
+| 道具 | コマンド | 働き |
+|---|---|---|
+| `github-watch` | `gh-watch` | コメント・承認・マージを裏で待ち、変化をエージェントに返す（`gh` が要る） |
+| `render` | `render`・`diagram`・`video` | `render`：この PC の HTML（画面の見本・カード・比較表）を指定幅で撮って PNG にする。`diagram`：JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にする。`video`：HTML の Canvas の絵を説明動画（mp4・webm）にする（ffmpeg が要る。音声解説は edge-tts で、秘密情報・社外秘を含まなければ付けるのが既定。文章が Microsoft へ送られる） |
+
+- 書かなければ、既定の `github-watch`・`render` が使えます。`tools: []` なら道具なしです。
+- 知らない名前は定義の誤りです（読めない定義として知らせ、前の定義のまま動かします）。エンジンに組み込まれて無くなった `clock`・`chat-archive` は、古い定義に書いてあっても黙って外れます。
+- 選んだ道具は、動いている版の `tools/<名前>/` が、その会話にだけ渡ります。コマンドはその会話の Bash の PATH に入り、スキルは `<名前>:<スキル>` で見えます。`tools:` を書き換えると、手すきのときに起こし直します。
+- ひな形の秘書は `tools: [github-watch, render]` です。
+### 配り方：hisho は GitHub の Release、道具は tools/
+
+どちらも「本体は触れず、版で入れ替わる。写したもの・設定はあなたのもの」の形。入れ方は根の `README.md`、更新・戻し方は `docs/usage.md`。
+
+- **hisho**：GitHub の Release の資産で配る（`hisho.tar.gz`＝入れた後に使うものだけを固めたもの（一覧は `dev/release/pack.ts` の 1 か所）・入れ役 `install.ps1`・`install.sh`。ビルドはしない。npm には出さない）。根の `package.json` が 1 つで、`engine\`・`tools\`・`base\`・`install\` を載せる。版は `package.json` の `version` だけで、作り手が PR で上げると、Atomaton の deploy（`.github/atomaton/config.yaml`）がタグ `v<版>` と Release を作る（作り手の手順は `docs/dev/release.md`）。利用者の手元では、入れ役が `hisho.tar.gz` を落とし、`bun.lock` の版の bun を取って（sha512 を確かめる）、`install\setup.ts` で版のフォルダを作る（下の「版の写し・更新・戻し」）。node・npm・git は要らない。入口 `~/.local/bin/hisho`（Windows は `hisho.cmd` も）は、`<家>\current\bin\bun(.exe)` で `<家>\current\install\hisho.cjs` を動かし、それが `engine\main.ts` を動かす。exe は作らない。Claude Code は抱えず、利用者の `claude` を使う（`driver.ts` はいつも `findClaude()`。環境変数 `HISHO_CLAUDE` があればその場所の `claude.exe`・`cli.js`、なければ PATH の `claude`。SDK 同梱の exe には落ちない。依存は `--omit=optional --ignore-scripts` で入れるので、SDK が抱える exe は入らない）。見つからなければ、`preflight` が配達の前で止め、届け物は捨てずに持つ（`Sess.blocked`。見つかったら `reopenBlocked` が起こす）。[異常]（`alerts` の `claude:missing`）を、起動時と毎分の見回りで上げ下げする（`lib/adapters/claude-code/startup-check.ts` の `watchClaude`。入れ方は `claude-path.ts` の HINT）。あわせて起動時に `claude --version` を 1 回だけ確かめ、SDK の組（SDK の `package.json` の `claudeCodeVersion`）より古ければ知らせる（止めない）。道具（`gh-watch`）の bin は、版の写しの `bin\bun(.exe)` があればそれ、なければ PATH の `bun`（リポジトリから動かすとき）で動く。
+- **ひな形**（`engine\template\`）：`hisho init [dir]` が、ワークスペースにないファイルだけを置く（今あるものは上書きしない。ひな形と違えば知らせる）。ひな形は層に分けて持つ：`common\`（道具に依らない：`agents\secretary\agent.md`＝設定と書き足しの所だけ）、`claude-code\`（Claude Code 用：入口の `CLAUDE.md`）、`claude-code-<OS>\`（その OS でだけ置くもの。今は `claude-code-win32\agents\secretary\{settings.json,.mcp.json}`）。実行体の層は、秘書の `runtime:` がその実行体のときだけ選ぶ（`claude-code\` の層を置くのは、秘書が claude-code のときだけ。層を持たない実行体＝今の `codex`・`antigravity` は `common\` だけ）。層は重ならない（置き先の名前が重なれば、init は何も置かずに止まる）。組み込みのスキルはひな形に置かず、版のフォルダの `base\claude-code\plugins\hisho\skills\`（全員：`hisho:deck-making`・`hisho:receivers`・`hisho:writing`・`hisho:review-and-test`・`hisho:sources`）と `plugins\hisho-secretary\skills\`（秘書だけ：`hisho-secretary:onboarding`・`hisho-secretary:scheduling`・`hisho-secretary:checkups`・`hisho-secretary:agents`・`hisho-secretary:knowledge`）から、会話ごとにプラグインとして渡す（`lib/app/tool-kits.ts`）。版の写しの中なので更新のたびに入れ替わり、ワークスペースには置かない。直したいときは、ワークスペースの `skills-add\<プラグイン名>\<スキル名>\` に `before.md`・`after.md` を置く（起動のたびに、組み込みのスキルを写して前後に差し込み、`.hisho\plugins\<プラグイン名>\` をプラグインとして渡す。`lib/boot/skill-adds.ts`。フォルダ名がプラグイン名になるので、名前は変えない）。決まりの本文と合成したスキルは、`<!-- if:条件 -->`〜`<!-- /if:条件 -->` で囲んだ段を、OS（`win32`・`darwin`・`linux`）と使っている機能（`archive`＝保存庫の設定がある・`receivers`＝受信の部品がある）で外して書く（`lib/core/sections.ts`。入れ子はできず、知らない条件名は誤り）。OS は init を動かしたときに選ぶ（引数で差し替えられる）。リポジトリの中のファイルは全部 `.tmpl` で終わる名前にし（リポジトリで Claude Code を使う人にきまりとして読まれないため）、置くときに `.tmpl` を外す。決まりの本文は、ひな形ではなくエンジンの `base\`（`common\AGENTS.md`・`common\secretary.md`・`claude-code\claude-code.md`）に持ち、起動のたびと init のとき、ワークスペースの `.hisho\AGENTS.md`・`.hisho\claude-code.md` へ、中身が違うときだけ（tmp に書いて rename）書く（1 行目に「上書きされる。書き足しは CLAUDE.md へ」）。秘書の本文は `base\common\secretary.md` ＋ `agents\secretary\agent.md` の本文（利用者の書き足しが後ろ。先頭の設定は `agents\secretary\agent.md`）で、base が変われば定義の変更として本人に知らせる。`CLAUDE.md` に `@.hisho/AGENTS.md` の行が無い（古い全文のもの）・あるのに本文が無い状態は、init とサーバーの起動で確かめ（claude-code を使うワークスペースでだけ。ほかの実行体は `CLAUDE.md` を読まない）、server.log と秘書への知らせに出す。置いたときの写しは `data\template-base\<版>-<中身の短いハッシュ>\`（層の名前を外し、`.tmpl` の名前のまま。版を上げなくても、ひな形の中身が変われば別の場所になる）。
+- **`hisho init`** の流れ：ひな形を置く（置いたばかりの `agents\secretary\agent.md` に、秘書の実行体を `runtime:` として書く。使える実行体が 1 つならそれ、複数なら聞く。Claude Code 以外を選んだときは、ひな形の `model:`（Claude Code の名前）は消す（codex は `-m`、agy は `--model` にそのまま渡すので、残すと起動しない）。`--runtime <実行体>` で指定・`--no-ask` で聞かない。既にある `agent.md` は触らない）→ `data\config.json` に port（既定 8790。許可するホスト名 `allowHosts` も）→ 場所を覚える → 自動起動（8 章。`--no-autostart` で省く）。ワークスペースの場所は `--workspace <dir>` → `HISHO_WORKSPACE` → 覚えた場所の順で決まる。
+- **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`：この PC の HTML を PNG に撮る。`diagram`：JSON の指定から関係の図を PNG にする。撮る所は `render` と同じコード。`video`：Canvas の HTML を説明動画にする。ブラウザの探し方は `render` と同じで、ffmpeg・edge-tts は同梱しない。edge-tts は `--narrate`・`--voice` のときだけ起こす（文章が外部へ出るため））。hisho と一緒に入る（別に入れる手順はない）。リマインド・休みの日・保存庫は、道具ではなくエンジンが持つ（ツール `remind_*`・`offday_*`・`archive_search`・`archive_read`）。
+  - 道具は名前で呼ぶ。選んだ道具の `bin\` が、その会話の Bash の PATH に載るので、版ごとにパスが変わっても定義には名前だけを書く。bun が要る（hisho を入れると同梱の bun が入る）。
+  - 道具はエージェントごとに選ぶ：`agent.md` の先頭の `tools: [github-watch, render]`。書かなければ `hisho.tools` の `default: true`。知らない名前は定義の誤り（読めない定義と同じ扱い）。OS に合わないもの（`os` に入っていない）と、エンジンに組み込まれて無くなった `clock`・`chat-archive`（古い定義に残っている）は黙って外す。
+  - 選んだ道具の根は、動いているエンジンの版の `tools\<名前>\`（`current` ではない。起こし直しを待つ間に古いエンジンと新しい道具が混ざらない）。Claude Code には SDK の `plugins`（local）で渡す。`plugin.json` は要らない：フォルダ名がプラグイン名になり、スキルは `<名前>:<スキル>`、`bin\` は Bash の PATH に入る（本物の Claude Code で確かめ済み）。`tools` が変われば、手すきのときに起こし直す。
+  - エンジンは道具に頼らずに動く。道具もエンジンなしで動く（コマンドは bun だけ。起動口の bun は、版の写しの `bin\bun(.exe)` があればそれ、なければ PATH の `bun`）。
+- **保存庫の部品**：核（DB・検索・知らせ・常駐・生存確認）は読む先を知らず、部品（Adapter）だけを通して動く。部品は `engine\lib\archive\adapters\<名前>\` の同梱の見本（GitHub・WebSocket）と、ワークスペースの `receivers/adapters/<名前>/index.ts`（`hisho init` の記録のワークスペースだけ。`--workspace`・環境変数は見ない）から、起動のときにフォルダを見て読み込む（同じ名前ならワークスペースが勝つ）。ワークスペースの部品は、`receivers/.core/…` で核を読む（`.core` は `<hisho の家>\current\engine\lib\archive` への固定のジャンクションで、サーバーの見回りが張る。版の写しの外＝リポジトリから動かすときは、今の道具の根を指す。Bun は、ジャンクション越しでも同じ 1 つの部品として扱う）。公開物に入れない部品は、利用者が自分でワークスペースに置く（作り方はスキル `hisho:receivers`。`receivers/.core` を張るのは受信機の見回り `app/parts-patrol.ts` だけで、普通のフォルダなら触らず [異常]）。
+- **保存庫の DB の移行**：共通の表（`CORE_SCHEMA`）と取り込み口の表（`Adapter.migrate`）を作る・移す SQL は、`execEach`（`lib/archive/lib/db.ts`。部品には `adapters/api.ts` から出す）で 1 文ずつ流す。`db.exec`・`db.run` に複数の文を渡すと、最後の文以外の実行の段の誤り（UNIQUE・NOT NULL・ディスクの空き不足など）が捨てられ、版の印だけが進むため。`execEach` は、文が落ちたとき・引数（`?`）があるとき・切り出しがずれたとき・トランザクションの中で始めたのに途中で閉じたとき（COMMIT・ROLLBACK）に投げる。移行は 1 つのトランザクションなので、投げれば全部巻き戻る（控えを取った回は読み取り専用で開く）。
+---
+name: explainer-video
+description: 仕組み・流れ・前後の違いを、10〜90 秒の説明動画（mp4 か webm。video）にするときの手順。問いのカードの video に付ける動画を作るときに使う。修正内容や仕様変更の前後の挙動、処理の流れ、状態の移り変わり、タイミングや分岐の違いは、まず video にする。コマンドは video。1 時点の構造や数値の比較は diagram、画面の見本は render。
+---
+
+# 説明動画を作る
+
+1 つの HTML が Canvas に全部のコマを描き、`video` が mp4 か webm にする。飾りの画像や映像の素材は使わない（使うのは、下の「伝え方」の現物の画面だけ）。
+ナレーションの行は、画面の下に字幕として出る。音声解説は `--narrate` で付け、これを既定にする（下の「ナレーション」）。
+
+## 手順
+
+作業の場所は `agents/secretary/work/videos/<名前>/`（秘書以外は自分の `agents/<名前>/work/videos/<名前>/`）。
+
+```
+video doctor
+video init  agents/secretary/work/videos/名前/page.html
+video check agents/secretary/work/videos/名前/page.html
+video make  agents/secretary/work/videos/名前/page.html agents/secretary/work/videos/名前/名前.mp4 --narrate
+```
+
+1. `video doctor`：ブラウザ・ffmpeg・日本語の書体・edge-tts の有無と入れ方が出る。足りないものは勝手に入れず、出た 1 行を人に伝える。
+2. 「見終わった人が何に答えられるか」を 1 文で決める。この 1 文が、冒頭で言うゴールになる。それに効かない区切りは削る。
+3. ナレーション（字幕）の行を、絵より先に書く。1 行に 1 つのこと。
+4. `video init` でひな形を書き出し、CONTENT の部分を書き換える。あるファイルは上書きしない。
+5. `video check` が通るまで直す。
+6. **絵を見る。** ページの隣の `preview/sheet.png`（全体）と、直した所の `preview/seg-*.png` を読む。文字の重なり・はみ出し・字幕と絵のぶつかりは、`check` には分からない。見ていない動画は出さない。
+7. `video make … --narrate` で書き出す（秘密情報・社外秘を含むときは `--narrate` を付けない）。
+
+## 伝え方
+
+1. **冒頭でゴールを言う。** 最初の数秒で「何のための動画か（何を決めるための解説か）」を、ナレーション（字幕）と画面の両方で言ってから本題に入る。
+2. **現物を映して指差す。** 抽象的な箱とラベルで済ませない。実際のコメント本文・画面・コマンドの出力・設定などの現物を映し、赤枠かハイライトで「ここがこう反応する・こう変わる」と指差して説明する。
+   - 文章・出力・設定は、一字一句そのまま Canvas に描く。読める大きさで、説明に要る部分だけを切り出す。直した後の姿など、まだ無いものには「例」と書く。
+   - 画面は PNG に撮り（この PC の HTML なら `render`）、`data:` URL でページに埋め込んで `drawImage` で描く。`const shot = new Image(); shot.src = 'data:image/png;base64,…';` を `<script>` の最初に読む所に置く。ファイルのパスを指すと書き出せない。
+3. **動画だけで選べる。** 判断カードの動画は、おすすめ案だけでなく、各選択肢の違いと選んだあとに起きることまで説明する。本文や比較表を読まなくても、見るだけで選べる構成にする。
+
+## 構成
+
+**問いのカードに付ける動画は、軽い型で作る。** 前と後は 10〜20 秒・2〜3 区切りに収め、冒頭のゴールと選択肢の違いの分を足す（全体で 20〜40 秒が目安。案が多ければ延ばす）。「確認するところ」を分けないときは、後の区切りの終わりに入れる。
+
+| 区切り | 役目 |
+| --- | --- |
+| ゴール（最初の数秒） | 何を決めるための動画か |
+| 何が起きていたか（前） | 直す前の挙動と、困ること |
+| どう変わるか（しくみ・後） | どこをどう直し、挙動がどうなるか |
+| 確認するところ | 読み手が判断・確認する点 |
+| 選択肢の違い（判断カード） | 案ごとに何がどう変わるか。おすすめとその理由 |
+
+ひな形は 30 秒の 5 段なので、`DURATION`（実際の秒は `DURATION × SCALE`）・`SEG`・`NARRATION` を合わせて書き換える。軽い型では `INTRO` を `null` にする（表紙と出だしのフェードがなくなり、コマ 0 から絵が出る。残すと表紙が 1 区切り目の「前」を隠す）。
+
+カード向けでない、仕組みをじっくり説明する動画は次の 5 段。
+
+こちらも「伝え方」の 3 点は同じ。ゴールは「つかみ」の最初に言う。
+
+| 区切り | 30 秒 | 60 秒 | 役目 |
+| --- | --- | --- | --- |
+| つかみ | 0–5 | 0–9 | 意外な事実か問い |
+| つまずき | 5–11 | 9–17 | 素直な答えではなぜ駄目か |
+| しくみ | 11–20 | 17–38 | どう動くか、なぜそうなるか |
+| 限り | 20–25 | 38–48 | 当てはまらない場合 |
+| 持ち帰り | 25–30 | 48–60 | 次にどうするか |
+
+画面に出す数字・版・値段は、実際に動かした結果か公式の資料から取る。測っていないものには「例」と書く。`check` は事実を確かめない。
+
+## 見た目と動き
+
+シンプルに作る。過剰なアニメーションは禁止。
+
+- 落ち着いたシンプルな配色にする。暗色のネオン風の派手な演出（発光・グラデーションの背景・多色づかい）はしない。
+- 1 画面に 1 つのポイントに絞る。
+- 音声の解説に合わせて、必要な要素だけを最小限の動きで順番に見せる。
+- 粒子や背景の飾りを動かさない。多くの要素を同時に動かさない。
+
+## ページの決まり
+
+ひな形の見た目は変えてよい。図の形は話に合わせる。次だけは守る。
+
+- `<canvas id="stage">` に描く。幅と高さは偶数。
+- `window.renderFrame(n)` の絵は、コマ番号 `n` だけで決める（`Date.now()`・`Math.random()` を使わない）。
+- `window.VIDEO_META` に `fps`・`width`・`height`・`scale`・`duration`・`frames`・`narration`（実際の秒）・`segs` を持つ。
+- `?capture=1` なら、コマ 0 を描いて止まる。
+- `SEG` は隙間なく並べ、`NARRATION` の各行は説明する区切りの中で始める。字幕はひな形の `subtitle` が描くので、消さない。絵は y=600 より上に置く（その下は字幕の場所）。
+
+長さ：日本語は毎秒約 5.2 字で、行ごとに約 1 秒の余白が要る。5 秒の区切りなら約 20 字。長い行は `check` が落とす。
+
+## ナレーション
+
+秘密情報・社外秘を含まない動画は、`--narrate` で音声解説を付ける（既定）。声を選ぶなら `--voice ja-JP-KeitaNeural`（指定しなければ日本語が `ja-JP-NanamiNeural`、英語が `en-US-AriaNeural`）。
+
+**edge-tts は、ナレーションの文章を外部（Microsoft の音声サービス）へ送る。秘密情報・社外秘（鍵・個人の情報・社外に出せない資料の中身）を含む場合だけ、`--narrate` を付けず無音＋字幕で作る。**
+
+edge-tts が無いのに `--narrate` を付けると、入れ方を出して止まる。黙って無音にしたものは出さない。
+
+## 渡し方
+
+出力は mp4 か webm、50MB 以下。問いのカードの `html` に `<video data-shows="mockup" src="そのパス" controls></video>` と書く。
+
+伝えるときは、長さ・ナレーションの有無・プレビューで見て直した点を添える。
+
+## 失敗したとき
+
+終了コードが 0 でなければ書き出せていない。標準エラーに理由が出る。黙って省かず、動画なしで出すときは理由を書く。
+# What this skill took, and what it changed
+
+Both sources are MIT; the licence texts are in `LICENSE.txt` beside this file.
+
+## `junjie721/canvas-explainer-videos` — code
+
+Copyright (c) 2026 WANG JUN · https://github.com/junjie721/canvas-explainer-videos
+
+The architecture is theirs: one HTML file whose Canvas draws every frame, a
+picture that is a pure function of the frame number (`renderFrame(n)`), a CONTENT
+section that is the only part a writer edits, `canvas.toDataURL` plus parallel
+pages for export, and ffmpeg for the mux. The helper vocabulary in
+`template.html` (`prog` / `vis` / `ease` / `rnd`, `box` / `arrow` / `packet` /
+`panel`, the segmented progress bar, the `?capture=1` export flag) is theirs too.
+
+What changed:
+
+- **No music and no browser speech.** Their template synthesizes a soundtrack with
+  Web Audio and previews narration with `speechSynthesis`. Both were removed: the
+  soundtrack is mixed under nothing here, and the narration has to be the voice
+  `edge-tts` actually produced, so a browser preview that sounds different would be
+  a second source of truth. The preview now animates silently, and the audio exists
+  only in the exported MP4.
+- **The example is Japanese**, follows the beat sheet in `SKILL.md`, and runs 30
+  seconds. The font stacks name Japanese faces, because a box without one draws
+  every CJK character as an empty box.
+- **The export and the checks are a rewrite**, not a copy. What they keep from the
+  original is the interface (`?capture=1`, `window.renderFrame`,
+  `window.VIDEO_META`) and the shape of the checks — every frame rendered, the
+  timeline tiling, narration fit against its window, previews written for a person
+  to look at.
+- Their `references/` documents, `agents/` definitions, `install.mjs` and worked
+  examples were not taken.
+
+## `yuma-seno/atomaton` — where hisho took it from
+
+hisho ported the skill from `src/content/skills/design/explainer-video/` of
+https://github.com/yuma-seno/atomaton. The scripts became the `video` command
+(`tools/render/src/video.ts`, `video-page.ts`). The template gained subtitles drawn
+from `NARRATION` and lost the frame counter, narration became a flag (`--narrate`), and WebM
+output was added. The look was then replaced with a plain light one with minimal
+motion (no glow, particles or decorative background).
+
+## `addsumtech/topic-to-video` — no code
+
+Copyright (c) 2026 Leo-Lyu · https://github.com/addsumtech/topic-to-video
+
+The beat sheet (hook → tension → mechanism → boundary → payoff), "one claim per
+segment", and the rule that a number without a source is not spoken are taken from
+that project's way of structuring an explainer. No file, line or code was copied;
+`SKILL.md` carries the ideas, restated for this skill.
+./docs/usage.md:65:- **説明動画を作る**：同じ道具の `video` が、HTML の Canvas に描いた絵を mp4 か webm（50MB まで）にします。問いのカードの `html` の `video` にそのまま使えます。エージェントは、秘密情報・社外秘を含まなければ音声解説を付けます（コマンドに `--narrate` を指定しなければ、字幕の入った無音の動画です）。Chrome か Edge などのブラウザ、ffmpeg、日本語の書体が要り、hisho は同梱も自動の導入もしません。有無と入れ方は `video doctor` で分かります（この道具を選んだエージェントに頼むと実行します）。声を付けるときは edge-tts（Python の道具）も要ります。**edge-tts はナレーションの文章を外部（Microsoft の音声サービス）へ送るので、秘密の内容を読ませないでください。**
+./docs/customize.md:75:| `render` | `render`・`diagram`・`video` | `render`：この PC の HTML（画面の見本・カード・比較表）を指定幅で撮って PNG にする。`diagram`：JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にする。`video`：HTML の Canvas の絵を説明動画（mp4・webm）にする（ffmpeg が要る。音声解説は edge-tts で、秘密情報・社外秘を含まなければ付けるのが既定。文章が Microsoft へ送られる） |
+./docs/dev/design.md:59:- **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`：この PC の HTML を PNG に撮る。`diagram`：JSON の指定から関係の図を PNG にする。撮る所は `render` と同じコード。`video`：Canvas の HTML を説明動画にする。ブラウザの探し方は `render` と同じで、ffmpeg・edge-tts は同梱しない。edge-tts は `--narrate`・`--voice` のときだけ起こす（文章が外部へ出るため））。hisho と一緒に入る（別に入れる手順はない）。リマインド・休みの日・保存庫は、道具ではなくエンジンが持つ（ツール `remind_*`・`offday_*`・`archive_search`・`archive_read`）。
