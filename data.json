@@ -1,9 +1,8 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T06:26:45.124Z",
+  "generatedAt": "2027-01-02T06:29:27.698Z",
   "fullReadAt": "2027-01-02T06:05:52.804Z",
-  "runNumber": "421",
   "truncated": [],
   "issues": [
     {
@@ -27,7 +26,7 @@
       ],
       "lastHumanComment": {
         "login": "yuma-seno",
-        "at": "2027-01-02T04:46:58Z"
+        "at": "2027-01-02T06:29:13Z"
       },
       "agent": "engineer",
       "parent": null,
