@@ -184,21 +184,28 @@ describe("画面の ✓ と戻すは、秘書が次を判断できる事実を�
 // ---------------- 行き先 ----------------
 
 describe("行き先（route.js）", () => {
-  const flow = (tab: string, focus: string | null = null) => ({ view: "flow", tab, focus });
+  const flow = (tab: string, over: object = {}) => ({ view: "flow", tab, ...over });
   test("開いて最初の画面は「仕事」の「全体の流れ」", () => {
     for (const hash of ["", "#/", "#/foo", "#/flow"]) expect(parse(hash)).toEqual(flow("flow"));
   });
-  test("ノードの行き先。前の #/todo/<ID>・#/tasks/<ID> は同じノードに読み替える", () => {
-    for (const hash of ["#/flow/n3", "#/todo/n3", "#/tasks/n3"]) expect(parse(hash)).toEqual(flow("flow", "n3"));
-    expect(parse("#/tasks/s03")).toEqual(flow("flow", "s3"));
-    expect(canonical(parse("#/todo/t7"))).toBe("#/flow/t7");
+  test("ノードの詳細は、場所の上に ?node= で重ねる", () => {
+    expect(parse("#/yours?node=s03")).toEqual(flow("list", { node: "s3" }));
+    expect(canonical(parse("#/chat?node=t2"))).toBe("#/chat?node=t2");
+    expect(canonical(parse("#/agents/a?node=t2"))).toBe("#/agents/a?node=t2");
   });
-  test("#/changes は履歴のパネル、#/changes/<ID> はそのノードで絞った一覧", () => {
-    expect(parse("#/changes")).toEqual(flow("changes"));
-    expect(parse("#/changes/t3")).toEqual(flow("changes", "t3"));
+  test("前の書き方（#/flow/<ID>・#/todo/<ID>・#/tasks/<ID>・#/yours/<ID>）は、同じ所に読み替える", () => {
+    for (const hash of ["#/flow/n3", "#/todo/n3", "#/tasks/n3"]) expect(canonical(parse(hash))).toBe("#/flow?node=n3");
+    expect(canonical(parse("#/yours/t7"))).toBe("#/yours?node=t7");
+    expect(parse("#/tasks/s03")).toEqual(flow("flow", { node: "s3" }));
+  });
+  test("履歴のパネルは ?changes。前の #/changes[/<ID>] は「全体の流れ」の上に読み替える", () => {
+    expect(canonical(parse("#/changes"))).toBe("#/flow?changes");
+    expect(canonical(parse("#/changes/t3"))).toBe("#/flow?changes=t3");
+    expect(parse("#/chat?changes").changes).toBeNull();
+    expect(parse("#/chat").changes).toBeUndefined();
   });
   test("書き直した行き先を読み直しても、同じ所になる", () => {
-    for (const hash of ["#/flow", "#/flow/n3", "#/todo", "#/changes", "#/changes/t3"]) expect(parse(canonical(parse(hash)))).toEqual(parse(hash));
+    for (const hash of ["#/flow", "#/flow/n3", "#/todo", "#/changes", "#/changes/t3", "#/yours?changes=t3&node=t2"]) expect(parse(canonical(parse(hash)))).toEqual(parse(hash));
   });
 });
 

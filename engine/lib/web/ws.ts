@@ -67,7 +67,8 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
   switch (msg.type) {
     case "view": {
       const list = listOf(key);
-      if (list) reply(windowMsg(key, list.length - PAGE, list.length));
+      const start = msg.at != null ? msg.at - PAGE / 2 : (list?.length ?? 0) - PAGE;
+      if (list) reply(windowMsg(key, start, start + PAGE));
       break;
     }
     case "range": {

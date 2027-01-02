@@ -4,6 +4,7 @@
 // しまったもの（agents/_retired/）は、最後に「しまったもの」に畳む（押すと、引き継ぎメモと会話を見るだけの画面）
 import { on, send } from "../conn.js";
 import { fold } from "../fold.js";
+import { openModal } from "../nav.js";
 import { ACTIVITY, S, activityOf, agentsInOrder, cardsFor, dotOf, isPinned, previewOf, retiredDay } from "../state.js";
 import { usageBox } from "../usage.js";
 import { byPj } from "./agents-logic.js";
@@ -85,7 +86,7 @@ function retiredRow(a) {
 // ---------------- 検索（全部のエージェントの会話から） ----------------
 
 function openSearch() {
-  if (!$("search").open) $("search").showModal();
+  openModal($("search"));
   $("searchInput").focus();
   $("searchInput").select();
 }

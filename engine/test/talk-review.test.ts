@@ -1,8 +1,7 @@
 // チャットの位置・読み込み・画像の控え・行き先の、レビューで足した決まり（talk-logic.js・route.js）。画面（DOM）を立てず、関数を直接呼ぶ。時計は差し替える
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { chatJumpId, canonical, canonicalFix, parse } from "../public/js/route.js";
-import { basePlan, shouldRender } from "../public/js/dlg-nav.js";
+import { canonical, inAppHref, parse } from "../public/js/route.js";
 import { anchorDelta, applyReply, BOTTOM, classify, BUBBLE_IMG_MAX_H, bodyKey, FREE, gestureEvents, hasRefText, imgFail, imgKey, imgRemember, imgSizes, isUserScroll, mergeWindow, nextIntent, pickAnchor, refSig, seekPlan, seekStep, shiftAnchor, userGate, webStore } from "../public/js/views/talk-logic.js";
 
 const m = (n: number) => ({ id: `m${n}`, by: "secretary", text: `x${n}` });
@@ -359,8 +358,8 @@ describe("行き先の読み書き（route.js）", () => {
     expect(parse("#/chat/x5")).toEqual({ view: "talk", focus: null });
     expect(parse("#/chat/m5x")).toEqual({ view: "talk", focus: null });
     expect(parse("#/chat")).toEqual({ view: "talk", focus: null });
-    expect(parse("#/secretary/log")).toEqual({ view: "flow", tab: "flow", focus: null });
-    expect(parse("#/tickets/12")).toEqual({ view: "flow", tab: "flow", focus: null });
+    expect(parse("#/secretary/log")).toEqual({ view: "flow", tab: "flow" });
+    expect(parse("#/tickets/12")).toEqual({ view: "flow", tab: "flow" });
     expect(parse("#/agents/a%20b")).toEqual({ view: "chat", name: "a b" });
   });
   test("canonical：チャットの飛び先（m の ID）は外す。名前は URL 用に直す", () => {
@@ -368,49 +367,17 @@ describe("行き先の読み書き（route.js）", () => {
     expect(canonical(parse("#/agents/a%20b"))).toBe("#/agents/a%20b");
     expect(canonical(parse("#/retired/x"))).toBe("#/retired/x");
   });
-  test("canonicalFix：basePlan の置き換え先があればそれ。なければ（act が show・keep・詳細）canonical のまま。null を URL にしない", () => {
-    const want = "#/agents/a";
-    expect(canonicalFix(null, want)).toBe(want);
-    expect(canonicalFix({ act: "show", hash: want, replace: null }, want)).toBe(want); // 前は null になり、書き方がそろわなかった
-    expect(canonicalFix({ act: "keep", hash: "#/chat", replace: null }, "#/chat")).toBe("#/chat");
-    expect(canonicalFix({ act: "jump", hash: "#/chat", replace: "#/chat" }, "#/chat")).toBe("#/chat");
-    expect(canonicalFix({ act: "jump", hash: "#/a", replace: "#/a" }, "#/b")).toBe("#/a"); // 置き換え先と書き方が違えば、置き換え先
-    // basePlan と一緒に：行き先の書き方が違う（#/ だけ）ときも、canonical にそろう
-    const r = parse("#/");
-    const want2 = canonical(r);
-    expect(canonicalFix(basePlan(r, want2, { sameView: false, shownHash: "" }), want2)).toBe("#/flow");
-    const rj = parse("#/chat/m7");
-    expect(canonicalFix(basePlan(rj, canonical(rj), { sameView: true, shownHash: "#/chat" }), canonical(rj))).toBe("#/chat");
-  });
-  test("chatJumpId：#/chat/<m の ID> のリンクの、左クリックだけ（修飾キー・ほかのボタンはブラウザーに任せる）。ほかのリンクは null", () => {
-    const click = (o = {}) => ({ button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...o });
-    expect(chatJumpId("#/chat/m12", click())).toBe("m12");
-    expect(chatJumpId("#/chat/m12", click({ ctrlKey: true }))).toBeNull();
-    expect(chatJumpId("#/chat/m12", click({ metaKey: true }))).toBeNull();
-    expect(chatJumpId("#/chat/m12", click({ shiftKey: true }))).toBeNull();
-    expect(chatJumpId("#/chat/m12", click({ altKey: true }))).toBeNull();
-    expect(chatJumpId("#/chat/m12", click({ button: 1 }))).toBeNull();
-    expect(chatJumpId("#/chat", click())).toBeNull();
-    expect(chatJumpId("#/chat/t5", click())).toBeNull();
-    expect(chatJumpId("#/chat/m12/x", click())).toBeNull();
-    expect(chatJumpId("#/todo/t5", click())).toBeNull();
-    expect(chatJumpId("https://example.com/#/chat/m12", click())).toBeNull();
-    expect(chatJumpId(null, click())).toBeNull();
+  test("inAppHref：画面の中で移るのは #/ のリンクの左クリックだけ（修飾キー・ほかのボタンはブラウザーに任せる）", () => {
+    const click = (over: object = {}) => ({ button: 0, ...over });
+    expect(inAppHref("#/chat/m12", click())).toBe("#/chat/m12");
+    for (const over of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) expect(inAppHref("#/chat/m12", click(over))).toBeNull();
+    expect(inAppHref("https://example.com/#/chat/m12", click())).toBeNull();
+    expect(inAppHref(null, click())).toBeNull();
   });
 });
 
 describe("引用を押して飛ぶ（0.1.4 で飛ばなかった）：同じ画面の中で、最新の窓を頼み直さず、古い方の返事を最初の窓と取り違えない", () => {
   const SEEK = { hasMore: true, seek: 0, max: 10 };
-  test("押した引用は、ハッシュを変えない（描き直しも、最新の窓の頼み直しも起きない）", () => {
-    expect(chatJumpId("#/chat/m150", { button: 0 })).toBe("m150");
-    // ハッシュが同じなら、描き直さない（描き直すと、画面に入り直して最新の窓を頼む）。古い作りの `location.hash = "#/chat/m150"` は、ここが違って描き直していた
-    expect(shouldRender("hashchange", "#/chat", "#/chat")).toBe(false);
-    expect(shouldRender("hashchange", "#/chat", "#/chat/m150")).toBe(true);
-    // 開いたあとの URL は #/chat に戻る（同じ行き先を、ブックマーク・再読み込みで繰り返さない）
-    const plan = basePlan({ view: "talk", focus: "m150" }, "#/chat/m150", { sameView: true, shownHash: "#/chat" });
-    expect(plan).toMatchObject({ act: "jump" }); // 同じ画面なら、入り直さず飛ぶだけ
-    expect(canonicalFix(plan, "#/chat/m150")).toBe("#/chat");
-  });
   test("飛び先が手元にあれば、読み足しを頼まずに飛ぶ（最新の窓も頼まない）", () => {
     const items = range(101, 200);
     const p = seekPlan(seekStep({ ...SEEK, id: "m150", items }));

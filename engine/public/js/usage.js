@@ -6,6 +6,7 @@
 // 実行体が 1 つしか無いときは選ばせない（今までの見た目のまま）。実行体の名前も、枠が空のときの文も、サーバーが付ける（test/vocab.test.ts）
 // ダイアログの中身（usageDetail）は、開いている間だけサーバーに頼む（いつもの一覧には載せない。溜まると重いので）
 import { on, send } from "./conn.js";
+import { openModal } from "./nav.js";
 import { stackByAgent, stackByRuntime } from "./usage-stack.js";
 import { amountOf, left, railGroup, runtimeList, sharesByRuntime, tightest } from "./usage-runtimes.js";
 import { S, labelOf, onState } from "./state.js";
@@ -142,7 +143,7 @@ function syncPick(ids, sel) {
 $("usageRtSel").onchange = (e) => ((ui.rt = e.target.value), render());
 
 export function openUsage() {
-  if (!dlg().open) dlg().showModal();
+  openModal(dlg());
   ask();
   clearInterval(timer);
   timer = setInterval(ask, 60_000); // 開いている間は 1 分ごとに取り直す（1 時間・24 時間が進むので）

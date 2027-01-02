@@ -1,4 +1,4 @@
-// 「仕事」画面の右の欄（どのノードも同じ）：概要（説明と、下に固定した回答欄）と会話。
+// ノードの詳細の中身（どのノードも同じ。欄そのものは node-pane.js）：概要（説明と、下に固定した回答欄）と会話。
 // 一覧（snapshot）にカードはないので、開いたときに todoOpen で取る。snapshot にない古いノードは、届いた詳細だけで描く。
 // 回答欄の値と開け閉めはノードごとに持ち、机の更新・タブの移動・断られた送信では消さない
 import { composer } from "../composer.js";
@@ -23,6 +23,7 @@ let id = null; // 出しているノード
 let M = null;
 let el = null; // 右の欄
 let redraw = () => {};
+let canFlow = false; // 「流れで見る」を出せる場所か（「全体の流れ」の上では出さない）
 let moved = () => {}; // 聞いた番号が今と違ったときの移り先
 const details = new Map(); // id → todoDetail
 let asked = null; // 詳細を頼んだノード（机が変わったら頼み直す）
@@ -85,6 +86,14 @@ function put(box, html) {
   return true;
 }
 
+export function check(nodeId, title, reopen) {
+  // 送る種類は字で書き分ける（protocol の試験が、画面の送る種類を字で拾う）
+  const sent = reopen ? send({ type: "todoReopen", id: nodeId }) : send({ type: "todoDone", id: nodeId });
+  if (!sent) return toast("サーバーにつながっていません");
+  if (reopen) return toast(`戻しました：${title}`);
+  toast(`済んだにしました：${title}`, { label: "戻す", run: () => check(nodeId, title, true) });
+}
+
 const sec = (title, body) => (body ? `<h3>${title}</h3>${body}` : "");
 const para = (text) => (text ? `<p>${esc(text)}</p>` : "");
 
@@ -124,7 +133,7 @@ function belowDesc(v) {
     (x.doneAt ? sec(x.dropped ? "取りやめ" : "済んだ", `<p>${esc(x.doneNote ?? "")} <small class="fl-q-sub">${esc(when(x.doneAt))}・${x.doneBy === "user" ? "あなた" : "秘書"}</small></p>`) : "") +
     `<div class="fl-memo"></div>` +
     sourceHtml(x) +
-    `<p><a href="#/changes/${encodeURIComponent(x.id)}">このノードの履歴</a></p>`
+    `<p><a href="#/flow?changes=${encodeURIComponent(x.id)}">このノードの履歴</a></p>`
   );
 }
 
@@ -134,7 +143,7 @@ function headHtml(v) {
   const state = listed ? M.screen(M.byId.get(x.id)) : x.doneAt ? "done" : "later";
   const count = S.desk.todoChat?.[x.id]?.count;
   return (
-    `<button type="button" class="icon-btn fl-x" data-act="close" title="閉じる" aria-label="閉じる">×</button><div class="fl-crumb">${path.map(esc).join(" › ")}</div><h2>${esc(x.title)}</h2>` +
+    `<button type="button" class="icon-btn fl-x" data-act="close" title="閉じる" aria-label="閉じる">×</button>${canFlow && listed ? `<button type="button" class="btn sm fl-toflow" data-act="toflow">流れで見る</button>` : ""}<div class="fl-crumb">${path.map(esc).join(" › ")}</div><h2>${esc(x.title)}</h2>` +
     `<div class="fl-meta s-${state}"><span class="fl-kind">${listed ? stateLabel(M, M.byId.get(x.id)) : x.dropped ? "取りやめ" : "済"}</span>${state === "done" ? "" : dueEl(x.due)}${weightTag(x)?.outerHTML ?? ""}<span class="fl-pri">${priorityEditable(x) ? "" : (priorityTag(x)?.outerHTML ?? "")}</span>` +
     (x.who ? `<span class="fl-owner">${x.kind === "wait" ? "相手" : "担当"} ${who(x)}</span>` : "") +
     `<span class="tag-id">${esc(x.id)}</span>${v.parent ? "" : checkBtn(x, S.desk.readOnly)}</div>` +
@@ -220,8 +229,8 @@ function renderInfo(v, parts) {
 }
 
 // 右の欄を描く。show：出すノードの id（なければ欄を隠す）
-export function renderSide(box, model, show, again, renamed) {
-  [el, M, id, redraw, moved] = [box, model, show, again, renamed];
+export function renderSide(box, model, show, { again, renamed, toFlow }) {
+  [el, M, id, redraw, moved, canFlow] = [box, model, show, again, renamed, toFlow];
   el.hidden = !id;
   if (!id) return void (el._shape = null);
   if (asked !== id) send({ type: "todoOpen", id: (asked = id) });

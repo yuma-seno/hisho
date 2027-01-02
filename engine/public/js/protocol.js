@@ -8,7 +8,7 @@ export const REF_LOOKUP_MAX = 50;
 //   agent："live"＝いま動いているエージェントの会話が相手、"readable"＝しまったものの会話でもよい（読むだけ）。無ければ相手の会話は要らない。
 //   fields：項目の型。"string"・"int"・"boolean" は、合わなければサーバーは受け取らない（末尾の ? は無くてもよい）。"any" は型を問わない（受けた側が読み取る）。
 export const TO_SERVER = {
-  view: { agent: "readable", fields: {} },
+  view: { agent: "readable", fields: { at: "int?" } }, // at：読んでいた所（番号）。あれば、そこを含む窓を返す
   range: { agent: "readable", fields: { start: "int", end: "int", dir: "any" } },
   more: { agent: "readable", fields: { id: "string" } }, // 押すと開く項目の全文（項目の more の印がある行）。答えは id を添えて返る
   fileOpen: { fields: { p: "string" } }, // 既定のアプリで開く（パスはサーバーが解く。開けないときは toast）

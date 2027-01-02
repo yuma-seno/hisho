@@ -1,6 +1,7 @@
 // チャットの検索：見出しの虫めがねで開く。言葉と日時（開始・終了）を入れると、当たったメッセージが新しい順に並ぶ（日時・抜粋・当たった言葉に色）。押すと、そのメッセージへ飛ぶ（talk.js の jump。手元にないときは古い方へ読み足す）。
 // 探すのはサーバー（chatSearch）。言葉の大文字小文字・全角半角の違い、日時の決まり、件数の上限もサーバーが持つ。画面の決まりは chat-search-logic.js
 import { on, send } from "../conn.js";
+import { openModal } from "../nav.js";
 import { div, h, iconBtn, when } from "../util.js";
 import { countText, partsOf, requestOf } from "./chat-search-logic.js";
 
@@ -70,7 +71,7 @@ export function chatSearch({ jump }) {
   document.body.append(dlg);
 
   function open() {
-    if (!dlg.open) dlg.showModal();
+    openModal(dlg);
     q.focus();
     q.select();
   }
