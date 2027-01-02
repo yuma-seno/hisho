@@ -84,7 +84,8 @@ function pc({ platform = "linux", arch = "x64", have = [], browser = true, encod
     arch,
     home: newHome(),
     env: { ...(browser ? { HISHO_BROWSER: "/fake/browser" } : {}), ...env },
-    exists: (p: string) => (browser && p === "/fake/browser") || existsSync(p),
+    // 実物を見るのは一時フォルダの下だけ（この機械のブラウザを見つけると、「ブラウザが無い」が作れない）
+    exists: (p: string) => (browser && p === "/fake/browser") || (p.startsWith(dir) && existsSync(p)),
     which: (name: string) => (have.includes(name) ? `/fake/bin/${name}` : null),
     run: (cmd: string[]) => {
       ran.push(cmd);
