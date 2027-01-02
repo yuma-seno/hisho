@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T13:07:22.958Z",
+  "generatedAt": "2027-01-02T13:09:11.106Z",
   "fullReadAt": "2027-01-02T13:03:42.343Z",
   "runNumber": "1416",
   "truncated": [],
@@ -10,10 +10,10 @@
       "number": 655,
       "title": "説明動画のスキル（explainer-video/SKILL.md）から固定の 5 段構成表を削り、幅広い業務に効く 6 原則と柔軟な構成へ改訂する",
       "url": "https://github.com/yuma-seno/hisho/issues/655",
-      "state": "running",
-      "subtreeState": "running",
+      "state": "needs",
+      "subtreeState": "needs",
       "labels": [
-        "atomaton/in-progress"
+        "atomaton/waiting-for-person"
       ],
       "author": {
         "login": "yuma-seno",
@@ -33,7 +33,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T13:07:14Z",
+      "updatedAt": "2027-01-02T13:09:06Z",
       "prs": [
         {
           "number": 656,
