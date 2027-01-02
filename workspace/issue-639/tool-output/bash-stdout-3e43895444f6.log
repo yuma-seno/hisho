@@ -1,0 +1,80 @@
+error: expect(received).toEqual(expected)
+(fail) runSetup：ffmpeg > PATH の ffmpeg が 無いなら、指定の家の下に取得する。次に入れるときは取り直さない [1.42ms]
+error: expect(received).toEqual(expected)
+(fail) runSetup：ffmpeg > PATH の ffmpeg が libx264 を持たないなら、指定の家の下に取得する。次に入れるときは取り直さない [1.38ms]
+error: expect(received).toContain(expected)
+(fail) runSetup：ffmpeg > 取得に失敗しても、警告を出して入れ終え、ファイルは残さない [1.32ms]
+error: expect(received).toContain(expected)
+(fail) runSetup：ffmpeg > sha256 が違っても、警告を出して入れ終え、ファイルは残さない [3.17ms]
+error: expect(received).toBe(expected)
+(fail) runSetup：ffmpeg > uninstall は、取得した ffmpeg の置き場所も消す [1.28ms]
+error: expect(received).toContain(expected)
+(fail) 道具が無いとき > win32：ffmpeg を取れなければ、理由・プロキシの指定・手で入れる方法を出して失敗する [0.29ms]
+error: expect(received).toContain(expected)
+(fail) 道具が無いとき > darwin：ffmpeg を取れなければ、理由・プロキシの指定・手で入れる方法を出して失敗する [0.07ms]
+error: expect(received).toContain(expected)
+(fail) 道具が無いとき > linux：ブラウザが無ければ入れ方を出して失敗し、ffmpeg は取りに行かず、何も書かない [0.07ms]
+error: expect(received).toContain(expected)
+(fail) 道具が無いとき > linux：ffmpeg を取れなければ、理由・プロキシの指定・手で入れる方法を出して失敗する [0.05ms]
+error: expect(received).toContain(expected)
+(fail) ffmpeg を選ぶ順と取得 > HISHO_FFMPEG の指定は、PATH の ffmpeg より先に使う [368.74ms]
+error: expect(received).toContain(expected)
+(fail) ffmpeg を選ぶ順と取得 > HISHO_FFMPEG の指す先が無ければ、その指定を出して失敗する（別の ffmpeg に黙って替えない） [0.99ms]
+error: expect(received).toEqual(expected)
+(fail) ffmpeg を選ぶ順と取得 > PATH の ffmpeg に libx264 が無ければ取得して、家の下の版のフォルダに置く。次は取り直さない [0.92ms]
+(fail) ffmpeg を選ぶ順と取得 > zip で配る版（Mac の arm64）も、中の ffmpeg を置く [0.43ms]
+error: expect(received).toContain(expected)
+(fail) ffmpeg を選ぶ順と取得 > sha256 が違うものは、置かず、起こさず、失敗する [0.33ms]
+error: expect(received).toEqual(expected)
+(fail) ffmpeg を選ぶ順と取得 > win32-x64 の取得元 [0.16ms]
+error: expect(received).toEqual(expected)
+(fail) ffmpeg を選ぶ順と取得 > win32-arm64 の取得元 [0.07ms]
+error: expect(received).toEqual(expected)
+(fail) ffmpeg を選ぶ順と取得 > darwin-x64 の取得元 [0.07ms]
+error: expect(received).toEqual(expected)
+(fail) ffmpeg を選ぶ順と取得 > darwin-arm64 の取得元 [0.09ms]
+error: expect(received).toEqual(expected)
+(fail) ffmpeg を選ぶ順と取得 > linux-x64 の取得元 [0.07ms]
+error: expect(received).toEqual(expected)
+(fail) ffmpeg を選ぶ順と取得 > linux-arm64 の取得元 [0.06ms]
+error: expect(received).toContain(expected)
+(fail) ffmpeg を選ぶ順と取得 > 入れた写しから動かした video は、その家の下の ffmpeg を使う [16.68ms]
+error: expect(received).toContain(expected)
+(fail) video doctor > 全部あれば 0。ブラウザ・ffmpeg とエンコーダー・日本語の書体・内蔵の edge-tts を出す [0.57ms]
+error: expect(received).toBe(expected)
+(fail) video doctor > HISHO_FFMPEG の指定を使うときは、指定だと分かる [0.21ms]
+error: expect(received).toBe(expected)
+(fail) video doctor > ffmpeg が無くても、取得できる機械なら 0。未取得と出し、doctor は取りに行かない [0.13ms]
+error: expect(received).toBe(expected)
+(fail) video doctor > 取得分があれば、その場所と取得分だと出す [0.27ms]
+error: expect(received).toEqual(expected)
+(fail) video doctor > Windows：空白を含むパスの ffmpeg.exe をそのまま起こす。Python は探さない [0.29ms]
+error: ひな形を書きました：/tmp/hisho-video-test-6pWEh3/91-page.html
+(fail) 実物のブラウザと ffmpeg で書き出す > ナレーションを頼めば、音の付いた webm（音声サービスは偽物） [49.68ms]
+error: ひな形を書きました：/tmp/hisho-video-test-6pWEh3/94-page.html
+(fail) 実物のブラウザと ffmpeg で書き出す > PATH に ffmpeg・Python・edge-tts が無くても、取得した ffmpeg で音声付きの mp4 を作る [3.68ms]
+error: expect(received).toStartWith(expected)
+(fail) 実物のブラウザと ffmpeg で書き出す > HTTPS_PROXY があれば音声の接続に使う。つながらなければ理由と次の手を出して 2（無音の動画は出さない） [49.71ms]
+error: expect(received).toContain(expected)
+(fail) 実物のブラウザと ffmpeg で書き出す > 音声サービスが空の音しか返さなくても、無音の動画にせず 2 [49.78ms]
+(fail) runSetup：ffmpeg > PATH の ffmpeg が 無いなら、指定の家の下に取得する。次に入れるときは取り直さない [1.42ms]
+(fail) runSetup：ffmpeg > PATH の ffmpeg が libx264 を持たないなら、指定の家の下に取得する。次に入れるときは取り直さない [1.38ms]
+(fail) runSetup：ffmpeg > 取得に失敗しても、警告を出して入れ終え、ファイルは残さない [1.32ms]
+(fail) runSetup：ffmpeg > sha256 が違っても、警告を出して入れ終え、ファイルは残さない [3.17ms]
+(fail) runSetup：ffmpeg > uninstall は、取得した ffmpeg の置き場所も消す [1.28ms]
+(fail) 道具が無いとき > win32：ffmpeg を取れなければ、理由・プロキシの指定・手で入れる方法を出して失敗する [0.29ms]
+(fail) 道具が無いとき > darwin：ffmpeg を取れなければ、理由・プロキシの指定・手で入れる方法を出して失敗する [0.07ms]
+(fail) 道具が無いとき > linux：ブラウザが無ければ入れ方を出して失敗し、ffmpeg は取りに行かず、何も書かない [0.07ms]
+(fail) 道具が無いとき > linux：ffmpeg を取れなければ、理由・プロキシの指定・手で入れる方法を出して失敗する [0.05ms]
+(fail) ffmpeg を選ぶ順と取得 > HISHO_FFMPEG の指定は、PATH の ffmpeg より先に使う [368.74ms]
+(fail) ffmpeg を選ぶ順と取得 > HISHO_FFMPEG の指す先が無ければ、その指定を出して失敗する（別の ffmpeg に黙って替えない） [0.99ms]
+(fail) ffmpeg を選ぶ順と取得 > PATH の ffmpeg に libx264 が無ければ取得して、家の下の版のフォルダに置く。次は取り直さない [0.92ms]
+(fail) ffmpeg を選ぶ順と取得 > zip で配る版（Mac の arm64）も、中の ffmpeg を置く [0.43ms]
+(fail) ffmpeg を選ぶ順と取得 > sha256 が違うものは、置かず、起こさず、失敗する [0.33ms]
+(fail) ffmpeg を選ぶ順と取得 > win32-x64 の取得元 [0.16ms]
+(fail) ffmpeg を選ぶ順と取得 > win32-arm64 の取得元 [0.07ms]
+(fail) ffmpeg を選ぶ順と取得 > darwin-x64 の取得元 [0.07ms]
+(fail) ffmpeg を選ぶ順と取得 > darwin-arm64 の取得元 [0.09ms]
+(fail) ffmpeg を選ぶ順と取得 > linux-x64 の取得元 [0.07ms]
+(fail) ffmpeg を選ぶ順と取得 > linux-arm64 の取得元 [0.06ms]
+(fail) ffmpeg を選ぶ順と取得 > 入れた写しから動かした video は、その家の下の ffmpeg を使う [16.68ms]

@@ -1,0 +1,96 @@
+      if (lacking.length) throw new Error(`依存がそろっていない（${lacking.join("・")}）。${PROXY_HINT}`);
+
+      // .complete を最後に書いて、置き場所へ（86MB の bun.exe を Defender が掴むことがあるので、30 秒まで待つ）
+      fs.writeFileSync(nodePath.join(tmp, ".complete"), JSON.stringify({ version, hash, at: c.now() }) + "\n");
+      const final = dest;
+      if (!stage.renameRetry(c.sd, tmp, final, () => stage.isComplete(final, version, hash, c.sd), 100)) fs.rmSync(tmp, { recursive: true, force: true }); // 先に別の者が作り終えた
+    }
+    const name = nodePath.basename(dest);
+
+    // npm の時代の控え。向け直す直前に消す（どこで失敗しても控えは残る）。この PC の npm からの切り替えが済んだら、setup.ts と uninstall.cjs の両方から消す
+    stage.rmQuiet(fs, nodePath.join(home, "source.json"));
+
+    stage.flipCurrent(home, name, c.sd);
+    // 明示で入れたときは、悪い版の控えから外す（--only-newer の自動の道は外さない）。向け直せたあとに外す（向け直せなかったのに外すと、悪い版が次の自動の更新でまた入る）
+    if (!o.onlyNewer) {
+      try {
+        stage.removeBadVersion(home, name, c.sd);
+      } catch {}
+    }
+    let repo = "";
+    try {
+      repo = release.repository(nodePath.join(vdir, name));
+    } catch {}
+    if (repo) for (const e of entryFiles(c.platform, repo)) writeEntry(c, nodePath.join(c.homedir, ".local", "bin"), e);
+    else c.warn("入口を書けなかった：package.json の repository を読めない");
+    try {
+      stage.cleanupVersions(home, { keep: 2, protect: [name] }, c.sd);
+    } catch {}
+
+    c.out(`hisho ${version} を入れた：${nodePath.join(vdir, name)}`);
+    const ws = stage.readJson(fs, nodePath.join(home, "config.json"))?.workspace;
+    c.out(typeof ws === "string" && ws ? "動いているサーバーは、全員が手すきになると新しい版へ移る" : "次は `hisho init <フォルダ>` → `hisho start`");
+    return { status: "installed", version, name };
+  } finally {
+    stage.rmQuiet(fs, tmp);
+    unlock();
+  }
+}
+
+if (import.meta.main) {
+  try {
+    const r = await runSetup(parseArgs(process.argv.slice(2)));
+    void r;
+    process.exit(0);
+  } catch (e: any) {
+    console.error(`hisho：入れられなかった：${e && e.message ? e.message : e}`);
+    process.exit(1);
+  }
+}
+5-}
+6-
+7-// 版の写しと、その控えを消す。戻り値：{ removed: [パス], failed: [{ path, why }] }
+8:function deleteCopies(home, deps = {}) {
+9-  const fs = deps.fs || nodeFs;
+10-  const alive = deps.alive || alivePid;
+11-  const removed = [];
+12-  const failed = [];
+13-  // 在ったものだけ「消した」に数える（何も無かったときに「消した」と出さない）
+14-  const attempt = (p, fn) => {
+15-    try {
+16-      if (fn()) removed.push(p);
+17-    } catch (e) {
+18-      failed.push({ path: p, why: (e && e.message) || String(e) });
+19-    }
+20-  };
+21-  // current とその途中の残り（先に外す：以降、新しく動かす者が現れない）
+22-  let entries = [];
+23-  try {
+24-    entries = fs.readdirSync(home);
+25-  } catch {}
+26-  for (const n of entries) if (n === "current" || /^current\.(tmp|old)-/.test(n)) attempt(nodePath.join(home, n), () => removeEntry(fs, nodePath.join(home, n)));
+27-
+28-  const vdir = stage.versionsDir(home);
+29-  if (isLink(fs, vdir)) {
+30-    attempt(vdir, () => removeEntry(fs, vdir)); // versions 自体がリンク：リンクだけ外す（中の一覧は読まない。先のデータに触れない）
+31-  } else {
+32-    let vers = [];
+33-    try {
+engine/test/release-pack.test.ts
+engine/test/setup.test.ts
+engine/test/uninstall-links.cjs
+engine/test/uninstall.test.ts
+dev/release/pack.ts
+dev/mutate/cases/hrv1.ts
+2://   hisho update                    最新の hisho.tar.gz を落として、setup.ts --only-newer を動かす（新しくなければ「最新」で終わる）
+5:// 版の写しを作るのは、落としたものの install/setup.ts（新しい setup.ts を、今の bun で動かす）。プロキシは HTTPS_PROXY だけを見る（bun の fetch）。
+55:  const run = deps.run || ((cmd, a, o) => cp.spawnSync(cmd, a, { windowsHide: true, encoding: "utf8", ...o }));
+63:  // --to：手元に、名前が完全に一致する揃った版があれば、落とさずに向け直すだけ（setup.ts を動かさないので、npm の時代の写しにも戻せる）
+66:      // setup.ts と同じ鍵を取る（入れ役が動いている間に current を向け直さない）。取れなければ setup.ts と同じ文で断る
+124:    // 展開して、新しい setup.ts を取り出す
+132:    const setup = nodePath.join(src, "install", "setup.ts");
+134:      err("hisho update：この方法では入れられない（tar.gz に install/setup.ts が無い）");
+140:    const r = run(bun, sargs, { stdio: "inherit", env });
+engine/lib/adapters/claude-code/version-guard.ts:42:export function versionFolderVerdict(tool: string, input: unknown, cwd: string, home: string, platform: string = process.platform): Verdict {
+engine/lib/adapters/claude-code/version-guard.ts:62:    const v = versionFolderVerdict(input.tool_name, input.tool_input, input.cwd || cwd, home);
+engine/lib/adapters/claude-code/driver.ts:10:import { versionFolderVerdict } from "./version-guard.ts";

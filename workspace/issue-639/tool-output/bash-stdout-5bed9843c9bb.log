@@ -1,0 +1,188 @@
+docs/usage.md:65:- **説明動画を作る**：同じ道具の `video` が、HTML の Canvas に描いた絵を mp4 か webm（50MB まで）にします。問いのカードの `html` の `video` にそのまま使えます。指定しなければ字幕の入った無音の動画です。Chrome か Edge などのブラウザ、ffmpeg、日本語の書体が要り、hisho は同梱も自動の導入もしません。有無と入れ方は `video doctor` で分かります（この道具を選んだエージェントに頼むと実行します）。声を付けるときは edge-tts（Python の道具）も要ります。**edge-tts はナレーションの文章を外部（Microsoft の音声サービス）へ送るので、秘密の内容を読ませないでください。**
+docs/customize.md:75:| `render` | `render`・`diagram`・`video` | `render`：この PC の HTML（画面の見本・カード・比較表）を指定幅で撮って PNG にする。`diagram`：JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にする。`video`：HTML の Canvas の絵を説明動画（mp4・webm）にする（ffmpeg が要る。声は任意で edge-tts。文章が Microsoft へ送られる） |
+docs/dev/design.md:59:- **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`：この PC の HTML を PNG に撮る。`diagram`：JSON の指定から関係の図を PNG にする。撮る所は `render` と同じコード。`video`：Canvas の HTML を説明動画にする。ブラウザの探し方は `render` と同じで、ffmpeg・edge-tts は同梱しない。edge-tts は `--narrate`・`--voice` のときだけ起こす（文章が外部へ出るため））。hisho と一緒に入る（別に入れる手順はない）。リマインド・休みの日・保存庫は、道具ではなくエンジンが持つ（ツール `remind_*`・`offday_*`・`archive_search`・`archive_read`）。
+docs/dev/design.md:343:- **写し**（`lib/core/card-media.ts`）：カードの `html` の `src`・`poster` にある画像と動画は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変えても消しても、判断のときに見たものが残る。写し済みの `/api/media/…` は、写しがあればそのまま通る。`img`・`video` には現物かイメージか（`data-shows`）が要る。
+---
+name: explainer-video
+description: 仕組み・流れ・前後の違いを、15〜90 秒の説明動画（mp4 か webm。video）にするときの手順。問いのカードの video に付ける動画を作るとき、止まった図では動きや順番が伝わらないときに使う。コマンドは video。1 枚の図で足りるなら diagram、画面の見本は render。
+---
+
+# 説明動画を作る
+
+1 つの HTML が Canvas に全部のコマを描き、`video` が mp4 か webm にする。画像や映像の素材は使わない。コードで描けないものは見せない。
+ナレーションの行は、画面の下に字幕として出る。指定しなければ無音の動画になる。
+
+## 手順
+
+作業の場所は `agents/secretary/work/videos/<名前>/`（秘書以外は自分の `agents/<名前>/work/videos/<名前>/`）。
+
+```
+video doctor
+video init  agents/secretary/work/videos/名前/page.html
+video check agents/secretary/work/videos/名前/page.html
+video make  agents/secretary/work/videos/名前/page.html agents/secretary/work/videos/名前/名前.mp4
+```
+
+1. `video doctor`：ブラウザ・ffmpeg・日本語の書体・edge-tts の有無と入れ方が出る。足りないものは勝手に入れず、出た 1 行を人に伝える。
+2. 「見終わった人が何に答えられるか」を 1 文で決める。それに効かない区切りは削る。
+3. ナレーション（字幕）の行を、絵より先に書く。1 行に 1 つのこと。
+4. `video init` でひな形を書き出し、CONTENT の部分を書き換える。あるファイルは上書きしない。
+5. `video check` が通るまで直す。
+6. **絵を見る。** ページの隣の `preview/sheet.png`（全体）と、直した所の `preview/seg-*.png` を読む。文字の重なり・はみ出し・字幕と絵のぶつかりは、`check` には分からない。見ていない動画は出さない。
+7. `video make` で書き出す。
+
+## 構成
+
+| 区切り | 30 秒 | 60 秒 | 役目 |
+| --- | --- | --- | --- |
+| つかみ | 0–5 | 0–9 | 意外な事実か問い |
+| つまずき | 5–11 | 9–17 | 素直な答えではなぜ駄目か |
+| しくみ | 11–20 | 17–38 | どう動くか、なぜそうなるか |
+| 限り | 20–25 | 38–48 | 当てはまらない場合 |
+| 持ち帰り | 25–30 | 48–60 | 次にどうするか |
+
+画面に出す数字・版・値段は、実際に動かした結果か公式の資料から取る。測っていないものには「例」と書く。`check` は事実を確かめない。
+
+## ページの決まり
+
+ひな形の見た目は変えてよい。図の形は話に合わせる。次だけは守る。
+
+- `<canvas id="stage">` に描く。幅と高さは偶数。
+- `window.renderFrame(n)` の絵は、コマ番号 `n` だけで決める（`Date.now()`・`Math.random()` を使わない）。
+- `window.VIDEO_META` に `fps`・`width`・`height`・`scale`・`duration`・`frames`・`narration`（実際の秒）・`segs` を持つ。
+- `?capture=1` なら、コマ 0 を描いて止まる。
+- `SEG` は隙間なく並べ、`NARRATION` の各行は説明する区切りの中で始める。字幕はひな形の `subtitle` が描くので、消さない。絵は y=600 より上に置く（その下は字幕の場所）。
+
+長さ：日本語は毎秒約 5.2 字で、行ごとに約 1 秒の余白が要る。5 秒の区切りなら約 20 字。長い行は `check` が落とす。
+
+## ナレーション（任意）
+
+声が要ると言われたときだけ `--narrate` を付ける。声を選ぶなら `--voice ja-JP-KeitaNeural`（既定は日本語が `ja-JP-NanamiNeural`、英語が `en-US-AriaNeural`）。
+
+**edge-tts は、ナレーションの文章を外部（Microsoft の音声サービス）へ送る。秘密の内容（鍵・個人の情報・社外に出せない資料の中身）を読ませない。** その場合は無音（字幕だけ）で作る。
+
+edge-tts が無いのに `--narrate` を付けると、入れ方を出して止まる。黙って無音にしたものは出さない。
+
+## 渡し方
+
+出力は mp4 か webm、50MB 以下。問いのカードの `html` に `<video data-shows="mockup" src="そのパス" controls></video>` と書く。
+
+伝えるときは、長さ・ナレーションの有無・プレビューで見て直した点を添える。
+
+## 失敗したとき
+
+終了コードが 0 でなければ書き出せていない。標準エラーに理由が出る。黙って省かず、動画なしで出すときは理由を書く。
+# What this skill took, and what it changed
+
+Both sources are MIT; the licence texts are in `LICENSE.txt` beside this file.
+
+## `junjie721/canvas-explainer-videos` — code
+
+Copyright (c) 2026 WANG JUN · https://github.com/junjie721/canvas-explainer-videos
+
+The architecture is theirs: one HTML file whose Canvas draws every frame, a
+picture that is a pure function of the frame number (`renderFrame(n)`), a CONTENT
+section that is the only part a writer edits, `canvas.toDataURL` plus parallel
+pages for export, and ffmpeg for the mux. The helper vocabulary in
+`template.html` (`prog` / `vis` / `ease` / `rnd`, `box` / `arrow` / `packet` /
+`panel`, the segmented progress bar, the `?capture=1` export flag) is theirs too.
+
+What changed:
+
+- **No music and no browser speech.** Their template synthesizes a soundtrack with
+  Web Audio and previews narration with `speechSynthesis`. Both were removed: the
+  soundtrack is mixed under nothing here, and the narration has to be the voice
+  `edge-tts` actually produced, so a browser preview that sounds different would be
+  a second source of truth. The preview now animates silently, and the audio exists
+  only in the exported MP4.
+- **The example is Japanese**, follows the beat sheet in `SKILL.md`, and runs 30
+  seconds. The font stacks name Japanese faces, because a box without one draws
+  every CJK character as an empty box.
+- **The export and the checks are a rewrite**, not a copy. What they keep from the
+  original is the interface (`?capture=1`, `window.renderFrame`,
+  `window.VIDEO_META`) and the shape of the checks — every frame rendered, the
+  timeline tiling, narration fit against its window, previews written for a person
+  to look at.
+- Their `references/` documents, `agents/` definitions, `install.mjs` and worked
+  examples were not taken.
+
+## `yuma-seno/atomaton` — where hisho took it from
+
+hisho ported the skill from `src/content/skills/design/explainer-video/` of
+https://github.com/yuma-seno/atomaton. The scripts became the `video` command
+(`tools/render/src/video.ts`, `video-page.ts`). The template gained subtitles drawn
+from `NARRATION` and lost the frame counter, narration became opt-in, and WebM
+output was added.
+
+## `addsumtech/topic-to-video` — no code
+
+Copyright (c) 2026 Leo-Lyu · https://github.com/addsumtech/topic-to-video
+
+The beat sheet (hook → tension → mechanism → boundary → payoff), "one claim per
+segment", and the rule that a number without a source is not spoken are taken from
+that project's way of structuring an explainer. No file, line or code was copied;
+`SKILL.md` carries the ideas, restated for this skill.
+// Downloads npm tarballs (data only) and greps them. Nothing is executed.
+import { mkdirSync, writeFileSync, readdirSync, readFileSync } from "fs";
+import { execFileSync } from "child_process";
+const base = "/tmp/atomaton-workspace/ffpkgs";
+mkdirSync(base, { recursive: true });
+const pkgs: [string, string][] = [
+  ["ffmpeg-static", "https://registry.npmjs.org/ffmpeg-static/-/ffmpeg-static-5.3.0.tgz"],
+  ["edge-tts-universal", "https://registry.npmjs.org/edge-tts-universal/-/edge-tts-universal-1.4.0.tgz"],
+  ["msedge-tts", "https://registry.npmjs.org/msedge-tts/-/msedge-tts-2.1.1.tgz"],
+  ["@andresaya-edge-tts", "https://registry.npmjs.org/@andresaya/edge-tts/-/edge-tts-1.9.2.tgz"],
+  ["node-edge-tts", "https://registry.npmjs.org/node-edge-tts/-/node-edge-tts-1.2.12.tgz"],
+];
+for (const [name, url] of pkgs) {
+  const dir = `${base}/${name}`;
+  mkdirSync(dir, { recursive: true });
+  const buf = Buffer.from(await (await fetch(url)).arrayBuffer());
+  const f = `${dir}.tgz`;
+  writeFileSync(f, buf);
+  const lines = execFileSync("tar", ["-xzf", f, "-C", dir], { encoding: "utf8" });
+  console.log(name, "tgz bytes", buf.length);
+}
+// grep for Sec-MS-GEC and install-time scripts
+const grep = (pat: string, d: string) => {
+  try { return execFileSync("grep", ["-rEl", pat, d], { encoding: "utf8" }).trim().split("\n").map((x) => x.replace(base + "/", "")); }
+  catch { return []; }
+};
+for (const [name] of pkgs) {
+  const dir = `${base}/${name}/package`;
+  console.log(name, "GEC files:", grep("Sec-MS-GEC|SEC_MS_GEC|Sec_MS_GEC", dir).join(" "));
+  try {
+    const pj = JSON.parse(readFileSync(`${dir}/package.json`, "utf8"));
+    console.log(name, "pkg.type", pj.type, "main", pj.main, "module", pj.module, "bin", JSON.stringify(pj.bin ?? null).slice(0, 80), "exports?", !!pj.exports, "scripts", JSON.stringify(pj.scripts ?? {}).slice(0, 160));
+  } catch (e) { console.log(name, "no pkg json", String(e)); }
+}
+// ffmpeg-static install.js download source
+console.log("ffmpeg-static install.js github refs:", execFileSync("grep", ["-n", "-E", "github|releases|download|sha|checksum", `${base}/ffmpeg-static/package/install.js`], { encoding: "utf8" }).slice(0, 1200));
+// Downloads ARTIFACTS ONLY (data). Never executed.
+import { createHash } from "crypto";
+import { writeFileSync, mkdirSync } from "fs";
+const dir = "/tmp/atomaton-workspace/ffdl";
+mkdirSync(dir, { recursive: true });
+const targets: [string, string][] = [
+  ["eugeneware-linux-x64.gz", "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-linux-x64.gz"],
+  ["eugeneware-darwin-arm64.gz", "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-darwin-arm64.gz"],
+  ["jvs-amd64.tar.xz", "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz"],
+  ["jvs-amd64.md5", "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz.md5"],
+  ["mr-linux-amd64.zip", "https://ffmpeg.martin-riedl.de/download/linux/amd64/1797087799_N-129895-g2e35c08f41/ffmpeg.zip"],
+  ["mr-linux-amd64.zip.sha256", "https://ffmpeg.martin-riedl.de/download/linux/amd64/1797087799_N-129895-g2e35c08f41/ffmpeg.zip.sha256"],
+  ["btbn-winarm64-gpl-shared.zip", "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2027-01-01-12-40/ffmpeg-N-131247-g98908e3a4e-winarm64-gpl-shared.zip"],
+  ["btbn-linux64-lgpl.tar.xz", "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2027-01-01-12-40/ffmpeg-N-131247-g98908e3a4e-linux64-lgpl.tar.xz"],
+];
+for (const [name, url] of targets) {
+  try {
+    const head = await fetch(url, { method: "HEAD", redirect: "follow" });
+    const r = await fetch(url, { redirect: "follow" });
+    if (!r.ok) { console.log(name, "HTTP", r.status); continue; }
+    const buf = Buffer.from(await r.arrayBuffer());
+    writeFileSync(`${dir}/${name}`, buf);
+    console.log(name, "status", r.status, "bytes", buf.length, "sha256", createHash("sha256").update(buf).digest("hex"), "headLen", head.headers.get("content-length"), "final", r.url);
+  } catch (e) { console.log(name, "ERR", String(e)); }
+}
+// evermeet full JSON (external libs list)
+const ev: any = await (await fetch("https://evermeet.cx/ffmpeg/info/ffmpeg/release")).json();
+console.log("evermeet keys", Object.keys(ev).join(","), "ext", ev.libraries.external.map((x: any) => x.name).join(","));

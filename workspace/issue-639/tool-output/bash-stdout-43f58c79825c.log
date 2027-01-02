@@ -1,0 +1,178 @@
+      if (lacking.length) throw new Error(`依存がそろっていない（${lacking.join("・")}）。${PROXY_HINT}`);
+
+      // .complete を最後に書いて、置き場所へ（86MB の bun.exe を Defender が掴むことがあるので、30 秒まで待つ）
+      fs.writeFileSync(nodePath.join(tmp, ".complete"), JSON.stringify({ version, hash, at: c.now() }) + "\n");
+      const final = dest;
+      if (!stage.renameRetry(c.sd, tmp, final, () => stage.isComplete(final, version, hash, c.sd), 100)) fs.rmSync(tmp, { recursive: true, force: true }); // 先に別の者が作り終えた
+    }
+    const name = nodePath.basename(dest);
+
+    // npm の時代の控え。向け直す直前に消す（どこで失敗しても控えは残る）。この PC の npm からの切り替えが済んだら、setup.ts と uninstall.cjs の両方から消す
+    stage.rmQuiet(fs, nodePath.join(home, "source.json"));
+
+    stage.flipCurrent(home, name, c.sd);
+    // 明示で入れたときは、悪い版の控えから外す（--only-newer の自動の道は外さない）。向け直せたあとに外す（向け直せなかったのに外すと、悪い版が次の自動の更新でまた入る）
+    if (!o.onlyNewer) {
+      try {
+        stage.removeBadVersion(home, name, c.sd);
+      } catch {}
+    }
+    let repo = "";
+    try {
+      repo = release.repository(nodePath.join(vdir, name));
+    } catch {}
+    if (repo) for (const e of entryFiles(c.platform, repo)) writeEntry(c, nodePath.join(c.homedir, ".local", "bin"), e);
+    else c.warn("入口を書けなかった：package.json の repository を読めない");
+    try {
+      stage.cleanupVersions(home, { keep: 2, protect: [name] }, c.sd);
+    } catch {}
+
+    c.out(`hisho ${version} を入れた：${nodePath.join(vdir, name)}`);
+    const ws = stage.readJson(fs, nodePath.join(home, "config.json"))?.workspace;
+    c.out(typeof ws === "string" && ws ? "動いているサーバーは、全員が手すきになると新しい版へ移る" : "次は `hisho init <フォルダ>` → `hisho start`");
+    return { status: "installed", version, name };
+  } finally {
+    stage.rmQuiet(fs, tmp);
+    unlock();
+  }
+}
+
+if (import.meta.main) {
+  try {
+    const r = await runSetup(parseArgs(process.argv.slice(2)));
+    void r;
+    process.exit(0);
+  } catch (e: any) {
+    console.error(`hisho：入れられなかった：${e && e.message ? e.message : e}`);
+    process.exit(1);
+  }
+}
+87:function deleteCopies(home, deps = {}) {
+88-  const fs = deps.fs || nodeFs;
+89-  const alive = deps.alive || alivePid;
+90-  const removed = [];
+91-  const failed = [];
+92-  // 在ったものだけ「消した」に数える（何も無かったときに「消した」と出さない）
+93-  const attempt = (p, fn) => {
+94-    try {
+95-      if (fn()) removed.push(p);
+96-    } catch (e) {
+97-      failed.push({ path: p, why: (e && e.message) || String(e) });
+98-    }
+99-  };
+100-  // current とその途中の残り（先に外す：以降、新しく動かす者が現れない）
+101-  let entries = [];
+102-  try {
+103-    entries = fs.readdirSync(home);
+104-  } catch {}
+105-  for (const n of entries) if (n === "current" || /^current\.(tmp|old)-/.test(n)) attempt(nodePath.join(home, n), () => removeEntry(fs, nodePath.join(home, n)));
+106-
+107-  const vdir = stage.versionsDir(home);
+108-  if (isLink(fs, vdir)) {
+109-    attempt(vdir, () => removeEntry(fs, vdir)); // versions 自体がリンク：リンクだけ外す（中の一覧は読まない。先のデータに触れない）
+110-  } else {
+111-    let vers = [];
+112-    try {
+113-      vers = fs.readdirSync(vdir);
+114-    } catch {}
+115-    for (const n of vers) {
+116-      const p = nodePath.join(vdir, n);
+117-      if (isLink(fs, p)) {
+118-        attempt(p, () => removeEntry(fs, p)); // 版のフォルダがリンク：リンクだけ外す
+119-        continue;
+120-      }
+121-      const users = liveUsers(fs, p, alive);
+122-      if (users.length) {
+123-        failed.push({ path: p, why: `使用中（プロセス ${users.join("・")}）。止めてから、もう一度動かす` });
+124-        continue;
+125-      }
+126-      attempt(p, () => {
+127-        fs.rmSync(nodePath.join(p, ".complete"), { force: true }); // 途中で止まっても、揃った写しに見えない
+128-        return removeEntry(fs, p);
+129-      });
+130-    }
+131-    if (!failed.some((f) => f.path.startsWith(vdir))) attempt(vdir, () => removeEntry(fs, vdir)); // 空でも消す
+132-  }
+133-  // source.json は npm の時代の控え。この PC の npm からの切り替えが済んだら、setup.ts と uninstall.cjs の両方から消す
+134-  for (const f of ["bad-versions.json", "source.json", "update.lock"]) attempt(nodePath.join(home, f), () => removeEntry(fs, nodePath.join(home, f)));
+135-  const binDir = deps.binDir || nodePath.join(deps.homedir || os.homedir(), ".local", "bin");
+136-  for (const n of ENTRY_NAMES) attempt(nodePath.join(binDir, n), () => removeEntryFile(fs, nodePath.join(binDir, n)));
+137-  return { removed, failed };
+18:const SAFE_BIN = join(process.env.HISHO_TEST_SANDBOX!, "bin");
+19:const un = {
+22:  deleteCopies: (home: string, deps: any = {}) => unRaw.deleteCopies(home, { binDir: SAFE_BIN, ...deps }),
+29:const fresh = (name: string) => {
+35:describe("uninstallEngine：止める → 登録を外す の順（差し替えた道具で呼び順を見る）", () => {
+101:describe("runUninstallStep：覚えている場所・--workspace の渡し方（エンジンの手順は差し替え。本物の登録・サーバーには触れない）", () => {
+141:describe("leftoverList：消さずに残すものを、実際のパスで一覧にする", () => {
+163:function makeHome(o: { versions?: string[]; current?: string | null } = {}) {
+187:const KEEP = ["config.json", join("clock", "reminders.json"), join("chat-archive", "archive.db")];
+189:describe("runUninstall（node 側）：エンジンの終了 → 版の写しの削除 → 一覧", () => {
+288:describe("入口（~/.local/bin の hisho.cmd・hisho）：hisho.cjs を動かすものだけ消す", () => {
+299:    const r = un.deleteCopies(home, { alive: () => false, binDir: bin });
+310:    un.deleteCopies(home, { alive: () => false, binDir: bin });
+315:    expect(un.deleteCopies(fresh("home"), { alive: () => false, binDir: join(fresh("bin"), "none") })).toEqual({ removed: [], failed: [] });
+319:describe("deleteCopies：リンクは外すだけで、先の中身に触れない", () => {
+325:    const r = un.deleteCopies(home, { alive: () => false });
+335:    un.deleteCopies(home, { alive: () => false });
+342:describe("deleteCopies：リンクの先（外のカナリア）を消さない（試験の bun でも、別の bun の子プロセスでも）", () => {
+357:    const r = un.deleteCopies(home, { alive: () => false });
+362:    expect(un.deleteCopies(fresh("home"), { alive: () => false })).toEqual({ removed: [], failed: [] });
+368:    const r = un.deleteCopies(home, { alive: (p: number) => p === 4242 });
+374:describe("runUninstall：引数の渡し方と、何も無いときの表示", () => {
+  # `tools/render` の動画の書き出し（#597）を CI と agent の実行で確かめるための ffmpeg。
+  # Ubuntu のパッケージは libx264・aac・libvpx-vp9・libopus を含む。
+  system_commands:
+    - sudo apt-get update && sudo apt-get install -y ffmpeg
+  # The repository's own tests come from this manifest's dependencies (zod and
+  # more); without this every run starts without node_modules and `bun test` or
+  # the mutation harness (dev/mutate) cannot load them.
+  setup_commands:
+    - bun install --frozen-lockfile
+  # Rebuilds of the environment one piece of work may ask for. The refusal goes
+  # to the agent, which carries on -- unlike the counters under `chain`.
+  max_reloads: 3
+
+
+# How a change is verified. Either let Atomaton run your checks, or name
+# `your_workflow` instead. Both is a configuration error.
+#
+# Every check's commands are read from the DEFAULT BRANCH, so a pull request cannot
+# add a check, rename one, or widen what one reaches, and an entry may name its own
+# secrets.
+checks:
+  # Each entry is its own job: it picks its own runner, they run in parallel, and a
+  # failure names itself. `commands` run in order, stopping at the first failure.
+  #
+  # `wave` groups them: entries in the same wave run at the same time, and a wave
+  # starts when the one before it has finished. Default 1, so a list that never
+  # mentions it is one wave and everything in it runs together. Use it when one
+  # check has to see what another left behind. Number the waves from 1 with no
+  # gaps, and no higher than 5 — the workflow has one job per wave.
+  #
+  # `timeout_minutes` is that entry's own job ceiling, in whole minutes from 1 to
+  # 360. Default 30. Raise it for a check that is slow, not for one that hangs:
+  # the validation waits for the whole plan, and a check whose total would outlast
+  # a waiting job is refused rather than waited for.
+  #
+  # `secrets` is optional, and it decides which tree the commands run in.
+  #
+  # Naming none runs them in the pull request's tree, with no secret slots in the job
+  # at all — where most checks belong, because `bun test` should read the change.
+  jobs:
+    - name: secrets
+      commands:
+        - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
+    # bun test（#50 で足した）。分離実行（--isolate）にしないと、bun test 既定の
+    # 「全ファイル同一プロセス」のせいで engine/test/archive/ の全ファイルが
+    # preload 段の DATA_DIR の不一致で落ち、archive の試験がそもそも流れない
+    # （DATA_DIR は engine/lib/archive/lib/paths.ts:8 でモジュール読み込み時に
+    # 一度だけ env から計算される）。
+    # 除外しているのは：
+    # - Edge を実際に起こす試験（ws-guard・websocket・ws-hold・fileview。Linux の
+    #   容器に Edge が無いので通らない。Mac の実機での確認は Issue #103 の残り）
+    # - dev/e2e/installer.test.ts（docker 前提の通し試験。1 本ずつ数十秒かかるので
+    #   普段の bun test には入れない。同ファイル先頭に流し方の記載あり。
+    #   **/installer.test.ts と書くと数秒で終わる engine/test/installer.test.ts の
+    #   部品の試験まで外れるので、e2e の方だけを指す）。
+    # Windows 専用だった stage・autostart・guard・core-link・structure・
