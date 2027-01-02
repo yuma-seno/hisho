@@ -6,7 +6,7 @@ description: 仕組み・流れ・前後の違いを、10〜90 秒の説明動�
 # 説明動画を作る
 
 1 つの HTML が Canvas に全部のコマを描き、`video` が mp4 か webm にする。画像や映像の素材は使わない。コードで描けないものは見せない。
-ナレーションの行は、画面の下に字幕として出る。指定しなければ無音の動画になる。
+ナレーションの行は、画面の下に字幕として出る。音声解説は `--narrate` で付け、これを既定にする（下の「ナレーション」）。
 
 ## 手順
 
@@ -16,7 +16,7 @@ description: 仕組み・流れ・前後の違いを、10〜90 秒の説明動�
 video doctor
 video init  agents/secretary/work/videos/名前/page.html
 video check agents/secretary/work/videos/名前/page.html
-video make  agents/secretary/work/videos/名前/page.html agents/secretary/work/videos/名前/名前.mp4
+video make  agents/secretary/work/videos/名前/page.html agents/secretary/work/videos/名前/名前.mp4 --narrate
 ```
 
 1. `video doctor`：ブラウザ・ffmpeg・日本語の書体・edge-tts の有無と入れ方が出る。足りないものは勝手に入れず、出た 1 行を人に伝える。
@@ -25,7 +25,7 @@ video make  agents/secretary/work/videos/名前/page.html agents/secretary/work/
 4. `video init` でひな形を書き出し、CONTENT の部分を書き換える。あるファイルは上書きしない。
 5. `video check` が通るまで直す。
 6. **絵を見る。** ページの隣の `preview/sheet.png`（全体）と、直した所の `preview/seg-*.png` を読む。文字の重なり・はみ出し・字幕と絵のぶつかりは、`check` には分からない。見ていない動画は出さない。
-7. `video make` で書き出す。
+7. `video make … --narrate` で書き出す（秘密情報・社外秘を含むときは `--narrate` を付けない）。
 
 ## 構成
 
@@ -51,6 +51,15 @@ video make  agents/secretary/work/videos/名前/page.html agents/secretary/work/
 
 画面に出す数字・版・値段は、実際に動かした結果か公式の資料から取る。測っていないものには「例」と書く。`check` は事実を確かめない。
 
+## 見た目と動き
+
+シンプルに作る。過剰なアニメーションは禁止。
+
+- 落ち着いたシンプルな配色にする。暗色のネオン風の派手な演出（発光・グラデーションの背景・多色づかい）はしない。
+- 1 画面に 1 つのポイントに絞る。
+- 音声の解説に合わせて、必要な要素だけを最小限の動きで順番に見せる。
+- 粒子や背景の飾りを動かさない。多くの要素を同時に動かさない。
+
 ## ページの決まり
 
 ひな形の見た目は変えてよい。図の形は話に合わせる。次だけは守る。
@@ -63,11 +72,11 @@ video make  agents/secretary/work/videos/名前/page.html agents/secretary/work/
 
 長さ：日本語は毎秒約 5.2 字で、行ごとに約 1 秒の余白が要る。5 秒の区切りなら約 20 字。長い行は `check` が落とす。
 
-## ナレーション（任意）
+## ナレーション
 
-声が要ると言われたときだけ `--narrate` を付ける。声を選ぶなら `--voice ja-JP-KeitaNeural`（既定は日本語が `ja-JP-NanamiNeural`、英語が `en-US-AriaNeural`）。
+秘密情報・社外秘を含まない動画は、`--narrate` で音声解説を付ける（既定）。声を選ぶなら `--voice ja-JP-KeitaNeural`（指定しなければ日本語が `ja-JP-NanamiNeural`、英語が `en-US-AriaNeural`）。
 
-**edge-tts は、ナレーションの文章を外部（Microsoft の音声サービス）へ送る。秘密の内容（鍵・個人の情報・社外に出せない資料の中身）を読ませない。** その場合は無音（字幕だけ）で作る。
+**edge-tts は、ナレーションの文章を外部（Microsoft の音声サービス）へ送る。秘密情報・社外秘（鍵・個人の情報・社外に出せない資料の中身）を含む場合だけ、`--narrate` を付けず無音＋字幕で作る。**
 
 edge-tts が無いのに `--narrate` を付けると、入れ方を出して止まる。黙って無音にしたものは出さない。
 
