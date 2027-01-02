@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T07:45:30.222Z",
+  "generatedAt": "2027-01-02T07:47:39.711Z",
   "fullReadAt": "2027-01-02T07:04:07.139Z",
   "runNumber": "1399",
   "truncated": [],
@@ -36,26 +36,25 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T07:38:31Z",
+      "updatedAt": "2027-01-02T07:46:55Z",
       "prs": [
         {
           "number": 646,
           "title": "ffmpeg：Mac arm64 の配布元を分ける理由のコメントを直す",
           "url": "https://github.com/yuma-seno/hisho/pull/646",
-          "state": "OPEN",
-          "turnState": "running",
+          "state": "MERGED",
+          "turnState": "done",
           "draft": false,
           "checks": "SUCCESS",
-          "labels": [
-            "atomaton/in-progress"
-          ],
-          "updatedAt": "2027-01-02T07:45:25Z",
+          "labels": [],
+          "updatedAt": "2027-01-02T07:47:34Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
           },
           "commenters": [],
           "lastHumanComment": null,
+          "agent": "reviewer",
           "issues": [
             639
           ]
