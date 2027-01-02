@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T12:51:43.434Z",
+  "generatedAt": "2027-01-02T12:55:33.866Z",
   "fullReadAt": "2027-01-02T12:05:11.992Z",
   "runNumber": "129",
   "truncated": [],
@@ -26,14 +26,36 @@
         }
       ],
       "lastHumanComment": null,
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T12:51:39Z",
-      "prs": []
+      "updatedAt": "2027-01-02T12:55:02Z",
+      "prs": [
+        {
+          "number": 656,
+          "title": "explainer-video: 固定の 5 段構成表を削り、6 原則と柔軟な構成にする",
+          "url": "https://github.com/yuma-seno/hisho/pull/656",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "PENDING",
+          "labels": [],
+          "updatedAt": "2027-01-02T12:54:59Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            655
+          ]
+        }
+      ]
     },
     {
       "number": 563,
