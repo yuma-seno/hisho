@@ -1,10 +1,43 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T06:11:01.011Z",
+  "generatedAt": "2027-01-02T06:12:10.967Z",
   "fullReadAt": "2027-01-02T06:05:52.804Z",
+  "runNumber": "1384",
   "truncated": [],
   "issues": [
+    {
+      "number": 640,
+      "title": "保存庫の通知（archive: notify）で URL 誤爆・ボットの自動経過コメント・エージェント自身の gh 操作による無駄な即時起動をなくす",
+      "url": "https://github.com/yuma-seno/hisho/issues/640",
+      "state": "needs",
+      "subtreeState": "needs",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-02T06:10:40Z"
+      },
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-02T06:10:40Z",
+      "prs": []
+    },
     {
       "number": 633,
       "title": "仕事タブ・詳細画面・チャット間の画面遷移フローを全体から再設計して組み直す",
@@ -59,38 +92,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 640,
-      "title": "保存庫の通知（archive: notify）で URL 誤爆・ボットの自動経過コメント・エージェント自身の gh 操作による無駄な即時起動をなくす",
-      "url": "https://github.com/yuma-seno/hisho/issues/640",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-02T06:10:40Z"
-      },
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-02T06:05:30Z",
-      "prs": []
     },
     {
       "number": 639,
@@ -158,11 +159,11 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "SUCCESS",
+          "checks": "PENDING",
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-02T06:08:34Z",
+          "updatedAt": "2027-01-02T06:11:33Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
@@ -172,7 +173,7 @@
             "login": "yuma-seno",
             "at": "2027-01-02T05:35:30Z"
           },
-          "agent": "reviewer",
+          "agent": "atomaton",
           "issues": [
             637
           ]
