@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { deflateRawSync, gzipSync } from "node:zlib";
 import { readMedia } from "../../../engine/lib/core/card-media.ts";
-import { fetchTts, TTS_SOURCES, type TtsSources } from "../../../install/tts.ts";
+import type { TtsSources } from "../../../install/tts.ts";
 import { findBrowser } from "../src/cli.ts";
 import { main, type Machine } from "../src/video.ts";
 
@@ -137,8 +137,15 @@ const server = (asked: string[], replaced: Record<string, Buffer> = {}) => async
 const ALL_URLS = [LIB_URL, ...Object.keys(MODEL).map((name) => MODEL_URL + name)];
 const names = (home: string) => filesUnder(join(home, "tts")).map((f) => f.split(/[\\/]/).at(-1)!).sort();
 
+// 静的に import すると、無いときにこのファイルの試験が 1 件も走らないので、使う試験の中で読み込む
+const ttsModule = async () => {
+  expect(existsSync(join(import.meta.dir, "..", "..", "..", "install", "tts.ts")), "install/tts.ts がある").toBe(true);
+  return import("../../../install/tts.ts");
+};
+
 describe("読み上げの部品の取得", () => {
   test("ライブラリとモデルを家の tts の下に置き、2 回目は通信しない", async () => {
+    const { fetchTts } = await ttsModule();
     const home = newHome();
     const asked: string[] = [];
     const paths = await fetchTts(home, TTS, "linux", "x64", server(asked));
@@ -150,11 +157,13 @@ describe("読み上げの部品の取得", () => {
     expect(asked).toEqual(ALL_URLS);
   });
   test("ライブラリの sha256 が違う（途中で切れた取得も同じ）なら、何も置かずに理由を出して失敗する", async () => {
+    const { fetchTts } = await ttsModule();
     const home = newHome();
     await expect(fetchTts(home, TTS, "linux", "x64", server([], { [LIB_URL]: LIB.subarray(0, 20) }))).rejects.toThrow("sha256");
     expect(names(home)).toEqual([]);
   });
   test("モデルが途中で切れたら、そのファイルは置かない。次は足りないものだけを取る", async () => {
+    const { fetchTts } = await ttsModule();
     const home = newHome();
     const cut = { [`${MODEL_URL}voice.bin`]: Buffer.from("voi") };
     await expect(fetchTts(home, TTS, "linux", "x64", server([], cut))).rejects.toThrow("sha256");
@@ -163,7 +172,8 @@ describe("読み上げの部品の取得", () => {
     await fetchTts(home, TTS, "linux", "x64", server(asked));
     expect(asked).toEqual([`${MODEL_URL}voice.bin`]);
   });
-  test("Win・Mac・Linux の x64 と arm64 に、sha256 を固定した取得元がある", () => {
+  test("Win・Mac・Linux の x64 と arm64 に、sha256 を固定した取得元がある", async () => {
+    const { TTS_SOURCES } = await ttsModule();
     expect(Object.keys(TTS_SOURCES.libs).sort()).toEqual(["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64", "win32-arm64", "win32-x64"]);
     for (const f of [...Object.values(TTS_SOURCES.libs), ...TTS_SOURCES.model.files]) expect(f.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(TTS_SOURCES.model.base).toContain(TTS_SOURCES.model.revision);
@@ -318,6 +328,7 @@ describe("video doctor", () => {
   });
   test("読み上げの部品があれば取得済みと出す。取得元の無い CPU では --narrate が使えないと出す（失敗にはしない）", async () => {
     const machine = { ...pc({ have: ["ffmpeg"] }), ttsSources: TTS };
+    const { fetchTts } = await ttsModule();
     await fetchTts(machine.home, TTS, "linux", "x64", server([]));
     expect(await main(["doctor"], machine)).toBe(0);
     expect(output()).toContain("取得済み");
