@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T06:49:30.198Z",
+  "generatedAt": "2027-01-02T06:50:24.749Z",
   "fullReadAt": "2027-01-02T06:05:52.804Z",
-  "runNumber": "1390",
+  "runNumber": "1391",
   "truncated": [],
   "issues": [
     {
@@ -151,11 +151,13 @@
           "title": "video：edge-tts を内蔵し、ffmpeg を自動で取得する",
           "url": "https://github.com/yuma-seno/hisho/pull/643",
           "state": "OPEN",
-          "turnState": "open",
+          "turnState": "running",
           "draft": false,
           "checks": "FAILURE",
-          "labels": [],
-          "updatedAt": "2027-01-02T06:47:37Z",
+          "labels": [
+            "atomaton/in-progress"
+          ],
+          "updatedAt": "2027-01-02T06:50:01Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
