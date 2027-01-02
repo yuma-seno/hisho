@@ -5688,7 +5688,7 @@
     {
       "lastHumanComment": {
         "login": "yuma-seno",
-        "at": "2027-01-02T08:34:15Z"
+        "at": "2027-01-02T10:04:33Z"
       },
       "number": 648,
       "title": "動画生成（video）に、完全ローカル・オフラインの日本語 TTS（Kokoro-82M / sherpa-onnx）を組み込む",
