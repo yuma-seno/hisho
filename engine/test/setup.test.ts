@@ -5,6 +5,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import * as nodeFs from "node:fs";
+import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import * as setup from "../../install/setup.ts";
@@ -195,9 +197,17 @@ function sandbox() {
   let dl: (url: string) => Promise<Buffer> = async () => Buffer.from("never");
   let alive = (_p: number) => false;
   let pid = 1000;
+  // PATH の ffmpeg：usable（libx264 と aac がある）・poor（libx264 が無い）・none（PATH に無い）
+  let pathFfmpeg: "usable" | "poor" | "none" = "usable";
+  let env: Record<string, string> = {};
+  let ffmpegBuilds: Record<string, unknown> | undefined;
   const run = (cmd: string, args: string[], o: any = {}) => {
     calls.push({ cmd, args, cwd: o.cwd, env: o.env });
     const ok = { status: 0, stdout: "", stderr: "" };
+    if (cmd === "ffmpeg") {
+      if (pathFfmpeg === "none") return { status: null, stdout: "", stderr: "", error: new Error("ENOENT") };
+      return { ...ok, stdout: ` A....D aac\n${pathFfmpeg === "usable" ? " V....D libx264\n" : ""}` };
+    }
     if (args[0] === "-xzf") {
       const [tarball, dest] = [args[1], args[args.indexOf("-C") + 1]];
       mkdirSync(dest, { recursive: true });
@@ -225,7 +235,8 @@ function sandbox() {
     ...(fsOverride ? { fs: fsOverride } : {}),
     platform: process.platform,
     arch: "x64",
-    env: { ...process.env, PROCESSOR_ARCHITECTURE: "AMD64", PROCESSOR_ARCHITEW6432: "" } as any,
+    env: { ...process.env, PROCESSOR_ARCHITECTURE: "AMD64", PROCESSOR_ARCHITEW6432: "", HISHO_FFMPEG: "", ...env } as any,
+    ...(ffmpegBuilds ? { ffmpegBuilds: ffmpegBuilds as any } : {}),
     homedir,
     run,
     download: async (url: string) => (downloads.push(url), dl(url)),
@@ -249,8 +260,11 @@ function sandbox() {
     out,
     warn,
     downloads,
-    set: (o: { bunInstall?: typeof bunInstall; givenVersion?: string; download?: typeof dl; alive?: typeof alive; pid?: number; fs?: typeof nodeFs }) => {
+    set: (o: { pathFfmpeg?: typeof pathFfmpeg; env?: typeof env; ffmpegBuilds?: typeof ffmpegBuilds; bunInstall?: typeof bunInstall; givenVersion?: string; download?: typeof dl; alive?: typeof alive; pid?: number; fs?: typeof nodeFs }) => {
       if (o.fs) fsOverride = o.fs;
+      if (o.pathFfmpeg) pathFfmpeg = o.pathFfmpeg;
+      if (o.env) env = o.env;
+      if (o.ffmpegBuilds) ffmpegBuilds = o.ffmpegBuilds;
       if (o.bunInstall) bunInstall = o.bunInstall;
       if (o.givenVersion) givenVersion = o.givenVersion;
       if (o.download) dl = o.download;
@@ -526,5 +540,66 @@ describe("runSetup：置き場所（版・ハッシュ）", () => {
     for (const v of ["0.1.0", "0.2.0", "0.3.0", "0.4.0"]) await s.install({ version: v });
     expect(s.cur()).toBe("0.4.0");
     expect(s.versions()).toEqual(["0.3.0", "0.4.0"]);
+  });
+});
+
+// ---------------- ffmpeg の取得（PATH に使えるものが無いとき） ----------------
+
+describe("runSetup：ffmpeg", () => {
+  const BINARY = Buffer.from("fake ffmpeg binary");
+  const ARCHIVE = gzipSync(BINARY);
+  const URL_ = "https://example.invalid/ffmpeg.gz";
+  const builds = { [`${process.platform}-x64`]: { version: "test", url: URL_, sha256: createHash("sha256").update(ARCHIVE).digest("hex"), pack: "gz" } };
+  const prepared = (o: { pathFfmpeg?: "usable" | "poor" | "none"; download?: (url: string) => Promise<Buffer>; env?: Record<string, string> } = {}) => {
+    const s = sandbox();
+    s.set({ pathFfmpeg: "none", download: async () => ARCHIVE, ffmpegBuilds: builds, ...o });
+    return s;
+  };
+  const dir = (s: { home: string }) => join(s.home, "ffmpeg");
+  const files = (s: { home: string }) => (existsSync(dir(s)) ? (readdirSync(dir(s), { recursive: true }) as string[]).filter((f) => lstatSync(join(dir(s), f)).isFile()) : []);
+  const file = (s: { home: string }) => join(dir(s), "test", WIN ? "ffmpeg.exe" : "ffmpeg");
+
+  for (const pathFfmpeg of ["none", "poor"] as const) {
+    test(`PATH の ffmpeg が ${pathFfmpeg === "none" ? "無い" : "libx264 を持たない"}なら、指定の家の下に取得する。次に入れるときは取り直さない`, async () => {
+      const s = prepared({ pathFfmpeg });
+      await s.install({ version: "0.5.0" });
+      expect(s.downloads).toEqual([URL_]);
+      expect(readFileSync(file(s))).toEqual(BINARY);
+      if (!WIN) expect(lstatSync(file(s)).mode & 0o111).not.toBe(0);
+      await s.install({ version: "0.6.0" });
+      expect(s.downloads).toEqual([URL_]);
+    });
+  }
+  test("PATH の ffmpeg が使えるなら取得しない", async () => {
+    const s = prepared({ pathFfmpeg: "usable" });
+    await s.install({ version: "0.5.0" });
+    expect(s.downloads).toEqual([]);
+    expect(files(s)).toEqual([]);
+  });
+  test("HISHO_FFMPEG の指定があれば取得しない", async () => {
+    const s = prepared({ env: { HISHO_FFMPEG: "/my/ffmpeg" } });
+    await s.install({ version: "0.5.0" });
+    expect(s.downloads).toEqual([]);
+  });
+  const failures: [string, () => Promise<Buffer>][] = [
+    ["取得に失敗しても", async () => { throw new Error("つながらない"); }],
+    ["sha256 が違っても", async () => gzipSync(Buffer.from("すり替え"))],
+  ];
+  for (const [name, download] of failures) {
+    test(`${name}、警告を出して入れ終え、ファイルは残さない`, async () => {
+      const s = prepared({ download });
+      expect((await s.install({ version: "0.5.0" })).status).toBe("installed");
+      expect(s.cur()).toBe("0.5.0");
+      expect(s.warn.join("\n")).toContain("ffmpeg");
+      expect(files(s)).toEqual([]);
+    });
+  }
+  test("uninstall は、取得した ffmpeg の置き場所も消す", async () => {
+    const s = prepared();
+    await s.install({ version: "0.5.0" });
+    expect(existsSync(file(s))).toBe(true);
+    const r = un.deleteCopies(s.home, { binDir: join(s.homedir, ".local", "bin") });
+    expect(r.failed).toEqual([]);
+    expect(existsSync(dir(s))).toBe(false);
   });
 });

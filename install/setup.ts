@@ -17,6 +17,7 @@ import * as crypto from "node:crypto";
 import * as cp from "node:child_process";
 import * as stage from "./stage.cjs";
 import * as release from "./release.cjs";
+import { fetchBuffer, fetchFfmpeg, FFMPEG_BUILDS, ffmpegPath, usableForMp4, type FfmpegBuild } from "./ffmpeg.ts";
 
 type RunResult = { status: number | null; stdout: string; stderr: string; error?: Error };
 export type Deps = {
@@ -27,6 +28,7 @@ export type Deps = {
   homedir?: string;
   run?: (cmd: string, args: string[], o?: { cwd?: string; env?: Record<string, string | undefined> }) => RunResult;
   download?: (url: string) => Promise<Buffer>; // 失敗は Error（HTTP の応答なら status を持つ）
+  ffmpegBuilds?: Record<string, FfmpegBuild>; // 試験が ffmpeg の取得元を差し替える
   out?: (line: string) => void;
   warn?: (line: string) => void;
   pid?: number;
@@ -73,6 +75,7 @@ function mk(d: Deps = {}) {
         return { status: r.status, stdout: String(r.stdout || ""), stderr: String(r.stderr || ""), error: r.error };
       }),
     download: d.download || fetchBuffer,
+    ffmpegBuilds: d.ffmpegBuilds || FFMPEG_BUILDS,
     out: d.out || ((s: string) => console.log(s)),
     warn: d.warn || ((s: string) => console.error(s)),
     pid,
@@ -85,12 +88,6 @@ function mk(d: Deps = {}) {
   };
 }
 type C = ReturnType<typeof mk>;
-
-async function fetchBuffer(url: string): Promise<Buffer> {
-  const r = await fetch(url, { redirect: "follow" });
-  if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status });
-  return Buffer.from(await r.arrayBuffer());
-}
 
 // ---------------- 引数 ----------------
 
@@ -269,6 +266,24 @@ function writeEntry(c: C, dir: string, e: { name: string; body: string; exec: bo
   }
 }
 
+// ---------------- ffmpeg（video が使う） ----------------
+
+// PATH に mp4 を書ける ffmpeg が無ければ、家の下に取得しておく。失敗しても入れるのは成功（video make がもう一度取りに行く）
+async function placeFfmpeg(c: C, home: string) {
+  try {
+    if (c.env.HISHO_FFMPEG) return;
+    const found = c.run("ffmpeg", ["-hide_banner", "-encoders"]);
+    if (!found.error && found.status === 0 && usableForMp4(found.stdout)) return;
+    const target = detectTarget(c).split("-")[1]; // bun が Rosetta の下でも、本当の CPU で選ぶ
+    const build = c.ffmpegBuilds[`${c.platform}-${target === "aarch64" ? "arm64" : target}`];
+    if (!build || c.fs.existsSync(ffmpegPath(home, build, c.platform))) return;
+    c.out(`動画に使う ffmpeg を取得する（初回だけ）：${build.url}`);
+    await fetchFfmpeg(home, build, c.platform, c.download);
+  } catch (e: any) {
+    c.warn(`ffmpeg を取得できなかった（${e.message}）。動画を作るときに、もう一度取りに行く。${PROXY_HINT}`);
+  }
+}
+
 // ---------------- 本体 ----------------
 
 export async function runSetup(o: Opts, d: Deps = {}): Promise<Result> {
@@ -358,6 +373,7 @@ export async function runSetup(o: Opts, d: Deps = {}): Promise<Result> {
     c.out(`hisho ${version} を入れた：${nodePath.join(vdir, name)}`);
     const ws = stage.readJson(fs, nodePath.join(home, "config.json"))?.workspace;
     c.out(typeof ws === "string" && ws ? "動いているサーバーは、全員が手すきになると新しい版へ移る" : "次は `hisho init <フォルダ>` → `hisho start`");
+    await placeFfmpeg(c, home);
     return { status: "installed", version, name };
   } finally {
     stage.rmQuiet(fs, tmp);

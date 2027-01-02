@@ -19,7 +19,7 @@ video check agents/secretary/work/videos/名前/page.html
 video make  agents/secretary/work/videos/名前/page.html agents/secretary/work/videos/名前/名前.mp4 --narrate
 ```
 
-1. `video doctor`：ブラウザ・ffmpeg・日本語の書体・edge-tts の有無と入れ方が出る。足りないものは勝手に入れず、出た 1 行を人に伝える。
+1. `video doctor`：ブラウザ・ffmpeg・日本語の書体・edge-tts の状態が出る。ブラウザや書体が足りなければ勝手に入れず、出た 1 行を人に伝える。ffmpeg の「未取得」は、`video make` が自分で取得するので、そのまま進める。
 2. 「見終わった人が何に答えられるか」を 1 文で決める。この 1 文が、冒頭で言うゴールになる。それに効かない区切りは削る。
 3. ナレーション（字幕）の行を、絵より先に書く。1 行に 1 つのこと。
 4. `video init` でひな形を書き出し、CONTENT の部分を書き換える。あるファイルは上書きしない。
@@ -90,7 +90,7 @@ video make  agents/secretary/work/videos/名前/page.html agents/secretary/work/
 
 **edge-tts は、ナレーションの文章を外部（Microsoft の音声サービス）へ送る。秘密情報・社外秘（鍵・個人の情報・社外に出せない資料の中身）を含む場合だけ、`--narrate` を付けず無音＋字幕で作る。**
 
-edge-tts が無いのに `--narrate` を付けると、入れ方を出して止まる。黙って無音にしたものは出さない。
+edge-tts は内蔵で、入れるものは無い。音声サービスにつながらなければ理由と次の手を出して止まる。黙って無音にしたものは出さない。
 
 ## 渡し方
 
