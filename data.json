@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T13:35:08.710Z",
+  "generatedAt": "2027-01-02T13:36:53.594Z",
   "fullReadAt": "2027-01-02T13:03:42.343Z",
   "runNumber": "1418",
   "truncated": [],
@@ -10,10 +10,10 @@
       "number": 657,
       "title": "説明動画スキル（explainer-video/SKILL.md）に「専用カットを挟まず、初出の文言で前提を軽く添える」指針を追記する",
       "url": "https://github.com/yuma-seno/hisho/issues/657",
-      "state": "running",
-      "subtreeState": "running",
+      "state": "needs",
+      "subtreeState": "needs",
       "labels": [
-        "atomaton/in-progress"
+        "atomaton/waiting-for-person"
       ],
       "author": {
         "login": "yuma-seno",
@@ -33,7 +33,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T13:35:00Z",
+      "updatedAt": "2027-01-02T13:36:49Z",
       "prs": [
         {
           "number": 658,
