@@ -1,10 +1,62 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T13:39:58.978Z",
+  "generatedAt": "2027-01-02T13:55:42.558Z",
   "fullReadAt": "2027-01-02T13:03:42.343Z",
+  "runNumber": "132",
   "truncated": [],
   "issues": [
+    {
+      "number": 661,
+      "title": "Antigravity 実行体のコンテキスト肥大（512k 張り付き）を抑えるため、早めの圧縮・リセットの仕組みを入れる",
+      "url": "https://github.com/yuma-seno/hisho/issues/661",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-02T13:55:39Z",
+      "prs": []
+    },
+    {
+      "number": 660,
+      "title": "メモ係を廃止し、「追記専用メモ＋整理係による 4 時間ごと統合」の 2 層構造へ作り直す",
+      "url": "https://github.com/yuma-seno/hisho/issues/660",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-02T13:53:06Z",
+      "prs": []
+    },
     {
       "number": 563,
       "title": "agent-harness のアイデアを、#543 の仕事の図に足す（判断の問いの型・報告の形・済み方・待ち・要約のあと）",
@@ -5266,6 +5318,24 @@
     }
   ],
   "unlinkedPrs": [
+    {
+      "number": 659,
+      "title": "release: declare 0.14.9",
+      "url": "https://github.com/yuma-seno/hisho/pull/659",
+      "state": "MERGED",
+      "turnState": "done",
+      "draft": false,
+      "checks": "SUCCESS",
+      "labels": [],
+      "updatedAt": "2027-01-02T13:46:25Z",
+      "author": {
+        "login": "github-actions",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "issues": []
+    },
     {
       "number": 654,
       "title": "release: declare 0.14.8",
