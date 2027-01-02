@@ -1,0 +1,60 @@
+beforeEach(() => {
+  for (const p of [EVENTS_PATH, CURSOR_PATH]) rmSync(p, { force: true });
+});
+
+// 読む先の偽物：本文に「急」があればすぐ。間隔は 1 分
+const src = (over: Partial<NotifySource> = {}): NotifySource =>
+  ({ key: "s1", label: "S1", newsCondition: () => ({ sql: "1=1", params: [] }), mentionsMe: () => false, placeName: (p: string) => `場所 ${p}`, link: (p: string, i: string) => `https://x/${p}/${i}`, ref: (p: string, i: string) => `${p}・${i}`,
+    urgentWhy: (it: NewsItem) => (it.text.includes("急") ? "指定" : null), staleMs: 1, summary: () => "", intervalMs: MIN, ...over }) as unknown as NotifySource;
+const ctxOf = (...s: NotifySource[]): NotifyCtx => ({ userName: "山田", nameRe: /山田/, sources: s.length ? s : [src()] });
+const it = (id: string, text: string, arrivalMs: number): Item => ({ id, version: 1, type: "Text", sender: "u1", senderName: "花子", composeMs: arrivalMs, arrivalMs, editedMs: null, deleted: false, text, raw: null });
+const POS = (over: Partial<Pos> = {}): Pos => ({ rowid: 0, marker: "", events: 0, downSince: 0, collectorDown: false, ...over });
+const W = (): Watch => ({ downSince: 0, collectorDown: false, graceUntil: Infinity, lastTick: NOW }); // 見張りは止めておく（収集役の試験は別）
+const lines = (t: string) => t.split("\n");
+
+describe("読む先が印を決める知らせ（Source.fixedWhy）", () => {
+  const item = (source: string, id: string, over: Partial<NewsItem> = {}): NewsItem =>
+    ({ source, place: "p", id, arrival: 1, sender: null, text: "本文", fromMe: false, mentionsMe: false, placeName: "p", url: "", ref: "", ...over });
+  // 読む先 a は urgentWhy が常に「指定」・f: で始まる ID は印「固定」。読む先 c は fixedWhy を持たない・読む先 d は urgentWhy が null
+  const cx = {
+    userName: "山田", nameRe: /山田/,
+    sources: [
+      { key: "a", label: "a", urgentWhy: () => "指定", fixedWhy: (it: NewsItem) => (it.id.startsWith("f:") ? "固定" : null) } as unknown as NotifySource,
+      { key: "c", label: "c", urgentWhy: () => "指定" } as unknown as NotifySource,
+      { key: "d", label: "d", urgentWhy: () => null, fixedWhy: (it: NewsItem) => (it.id.startsWith("f:") ? "固定" : null) } as unknown as NotifySource,
+    ],
+  };
+  test("本人の送信・名前のある本文・メンション・読む先のすぐの条件より先に、読む先の印が出る（頭の印にも）。印のない新着は今までどおり", () => {
+    for (const over of [{ fromMe: true }, { text: "山田さん、お願いします" }, { mentionsMe: true }, {}]) {
+      expect(urgentWhy(cx, item("a", "f:1", over)), JSON.stringify(over)).toBe("固定");
+      expect(urgentWhy(cx, item("a", "x:1", over)), JSON.stringify(over)).not.toBe("固定");
+    }
+    expect(urgentWhy(cx, item("a", "x:1", { fromMe: true }))).toBe("山田が送信");
+    expect(urgentWhy(cx, item("a", "x:1", { text: "山田さん" }))).toBe("山田を含む");
+    expect(urgentWhy(cx, item("a", "x:1"))).toBe("指定");
+    expect(noticeLine(cx, item("a", "f:1", { fromMe: true }), true).startsWith("固定｜")).toBe(true);
+  });
+  test("読む先の印が false なら、本人の送信・名前があってもまとめ（null）", () => {
+    const c = { userName: "山田", nameRe: /山田/, sources: [{ key: "a", label: "a", urgentWhy: () => "指定", fixedWhy: () => false } as unknown as NotifySource] };
+    expect(urgentWhy(c, item("a", "1", { fromMe: true, text: "山田さん" }))).toBeNull();
+  });
+  test("読む先の urgentWhy が null でも、印が出れば「すぐ」。fixedWhy を持たない読む先は、今までどおり", () => {
+    expect(urgentWhy(cx, item("d", "f:1"))).toBe("固定");
+    expect(urgentWhy(cx, item("d", "x:1"))).toBeNull();
+12:- **部品**（Adapter）：読む先ごとの読み方・新着の条件・「すぐ」の条件・名前・リンク。同梱は `adapters/github/` と、作り方の見本 `adapters/websocket/`。ほかは、ワークスペースの `receivers/adapters/<名前>/index.ts` に置く（`hisho init` で覚えたワークスペースだけを見る）。同じ名前（`Adapter.name`）ならワークスペースの部品が勝つ。作る・直す前に、スキル `hisho:receivers` を読む。
+31:   - `userName`：知らせに出すユーザーの呼び名。`nameRe`：本文にあれば「すぐ」知らせる名前の正規表現（漢字・かな・ローマ字）。
+32:   - `urgentChats`（任意）：新着を種類に関わらず「すぐ」知らせる場所の一覧。1 件は `{ "source": 読む先のキー, "place": 場所の ID }`。形が違うと止まる。
+43:- すぐ出るもの（夜・休みも同じ）：本文かメンション欄にユーザーの名前がある新着（「○○を含む」）・ユーザー本人が送った新着（「○○が送信」）・設定 `urgentChats` の場所の新着（「指定チャット」）・部品が「すぐ」と決めたもの（GitHub のレビュー依頼など）・保存庫の異常。
+checks:
+  jobs:
+    - name: secrets
+      commands:
+        - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
+    - name: test
+      timeout_minutes: 15
+      commands:
+        - PATH="$PWD/node_modules/.bin:$PATH"; bun --version && bash dev/ci/watchdog.sh 600 bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'
+
+
+
+deploy:
