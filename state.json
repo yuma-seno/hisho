@@ -5616,7 +5616,7 @@
     {
       "lastHumanComment": {
         "login": "yuma-seno",
-        "at": "2027-01-02T06:29:37Z"
+        "at": "2027-01-02T07:58:23Z"
       },
       "number": 639,
       "title": "動画生成（video）で edge-tts を標準内蔵し、ffmpeg を OS 別自動取得で Win / Mac / Linux 共通にすぐ動かせるようにする",
