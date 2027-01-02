@@ -50960,22 +50960,31 @@
     {
       "path": "sessions/issue-632/atomaton.json",
       "agent": "atomaton",
-      "messages": 45,
-      "calls": 21,
+      "messages": 67,
+      "calls": 30,
       "failed": 0,
       "refused": 1,
-      "skills": [],
+      "skills": [
+        "japanese"
+      ],
       "reported": false,
       "tools": {
-        "bash": 13,
+        "bash": 15,
         "read": 5,
         "publish_draft": 1,
         "commit_and_push": 1,
-        "create_pr": 1
+        "create_pr": 1,
+        "get_pr": 1,
+        "get_pr_reviews": 1,
+        "get_issue": 1,
+        "sync_branch": 1,
+        "get_issue_comments": 1,
+        "load_skill": 1,
+        "request_close_issue": 1
       },
       "acts": {
-        "other": 10,
-        "edit": 3
+        "other": 11,
+        "edit": 4
       },
       "runs": [
         {
@@ -50999,6 +51008,29 @@
             },
             "shell": {
               "bash": 13
+            }
+          },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2027-01-02T03:30:33Z",
+          "ended": "2027-01-02T03:33:24Z",
+          "seconds": 171,
+          "ended_because": "completed",
+          "messages": 67,
+          "compactions": 0,
+          "iterations": 6,
+          "server_calls": {
+            "github": {
+              "get_issue": 1,
+              "get_issue_comments": 1,
+              "get_pr": 1,
+              "get_pr_reviews": 1,
+              "request_close_issue": 1,
+              "sync_branch": 1
+            },
+            "shell": {
+              "bash": 2
             }
           },
           "loop_recoveries": 0
