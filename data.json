@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T07:10:49.417Z",
+  "generatedAt": "2027-01-02T07:12:48.954Z",
   "fullReadAt": "2027-01-02T07:04:07.139Z",
   "runNumber": "1395",
   "truncated": [],
@@ -10,10 +10,10 @@
       "number": 642,
       "title": "説明動画を、冒頭でゴールを言い・現物を指差し・動画だけで選べるものにする",
       "url": "https://github.com/yuma-seno/hisho/issues/642",
-      "state": "running",
-      "subtreeState": "running",
+      "state": "needs",
+      "subtreeState": "needs",
       "labels": [
-        "atomaton/in-progress"
+        "atomaton/waiting-for-person"
       ],
       "author": {
         "login": "yuma-seno",
@@ -33,7 +33,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T07:10:40Z",
+      "updatedAt": "2027-01-02T07:12:43Z",
       "prs": [
         {
           "number": 644,
@@ -102,7 +102,7 @@
           "labels": [
             "atomaton/in-progress"
           ],
-          "updatedAt": "2027-01-02T07:09:47Z",
+          "updatedAt": "2027-01-02T07:12:39Z",
           "author": {
             "login": "github-actions",
             "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
