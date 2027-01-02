@@ -5710,7 +5710,10 @@
       "parentReadAt": "2027-01-02T11:03:36.806Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-02T11:42:09Z"
+      },
       "number": 652,
       "title": "説明動画（video）の過剰な無音余白を実発話長ベースのタイムラインで解消し、動画スキルに「スライド流し禁止・発話同期の視線誘導」の指針を足す",
       "labels": [
