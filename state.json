@@ -5544,7 +5544,10 @@
       "parentReadAt": "2027-01-02T03:05:13.129Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-02T03:37:14Z"
+      },
       "number": 632,
       "title": "問いのカードの「目的と前提」から secretary.md を組み直す（確認メモではなく、1 枚で全体像と違いが分かる説明ページとして）",
       "labels": [
