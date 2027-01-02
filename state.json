@@ -5638,7 +5638,10 @@
       "parentReadAt": "2027-01-02T05:55:21.699Z"
     },
     {
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-02T06:01:51Z"
+      },
       "number": 640,
       "title": "保存庫の通知（archive: notify）で URL 誤爆・ボットの自動経過コメント・エージェント自身の gh 操作による無駄な即時起動をなくす",
       "labels": [
