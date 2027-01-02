@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T06:24:27.967Z",
+  "generatedAt": "2027-01-02T06:26:45.124Z",
   "fullReadAt": "2027-01-02T06:05:52.804Z",
   "runNumber": "421",
   "truncated": [],
@@ -114,14 +114,36 @@
         "login": "yuma-seno",
         "at": "2027-01-02T06:21:20Z"
       },
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T06:24:24Z",
-      "prs": []
+      "updatedAt": "2027-01-02T06:26:22Z",
+      "prs": [
+        {
+          "number": 641,
+          "title": "保存庫の知らせ：URL の中の名前では「すぐ」にしない",
+          "url": "https://github.com/yuma-seno/hisho/pull/641",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2027-01-02T06:26:19Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            640
+          ]
+        }
+      ]
     },
     {
       "number": 637,
