@@ -1,65 +1,10 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T06:29:27.698Z",
+  "generatedAt": "2027-01-02T06:29:41.419Z",
   "fullReadAt": "2027-01-02T06:05:52.804Z",
   "truncated": [],
   "issues": [
-    {
-      "number": 633,
-      "title": "仕事タブ・詳細画面・チャット間の画面遷移フローを全体から再設計して組み直す",
-      "url": "https://github.com/yuma-seno/hisho/issues/633",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-02T06:29:13Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-02T06:09:03Z",
-      "prs": [
-        {
-          "number": 636,
-          "title": "画面の移り方（URL・戻る・タブ・詳細）を作り直す (#633)",
-          "url": "https://github.com/yuma-seno/hisho/pull/636",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2027-01-02T06:02:54Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            633
-          ]
-        }
-      ]
-    },
     {
       "number": 639,
       "title": "動画生成（video）で edge-tts を標準内蔵し、ffmpeg を OS 別自動取得で Win / Mac / Linux 共通にすぐ動かせるようにする",
@@ -79,7 +24,10 @@
           "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
         }
       ],
-      "lastHumanComment": null,
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-02T06:29:37Z"
+      },
       "agent": "atomaton",
       "parent": null,
       "children": [],
@@ -87,7 +35,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T05:55:17Z",
+      "updatedAt": "2027-01-02T06:29:37Z",
       "prs": []
     },
     {
@@ -129,7 +77,7 @@
           "state": "OPEN",
           "turnState": "open",
           "draft": false,
-          "checks": "NONE",
+          "checks": "PENDING",
           "labels": [],
           "updatedAt": "2027-01-02T06:26:19Z",
           "author": {
@@ -244,6 +192,59 @@
       },
       "updatedAt": "2026-12-31T07:32:47Z",
       "prs": []
+    },
+    {
+      "number": 633,
+      "title": "仕事タブ・詳細画面・チャット間の画面遷移フローを全体から再設計して組み直す",
+      "url": "https://github.com/yuma-seno/hisho/issues/633",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-02T06:29:13Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-02T06:29:40Z",
+      "prs": [
+        {
+          "number": 636,
+          "title": "画面の移り方（URL・戻る・タブ・詳細）を作り直す (#633)",
+          "url": "https://github.com/yuma-seno/hisho/pull/636",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2027-01-02T06:02:54Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            633
+          ]
+        }
+      ]
     },
     {
       "number": 625,
