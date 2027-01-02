@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T05:30:14.422Z",
+  "generatedAt": "2027-01-02T05:34:31.729Z",
   "fullReadAt": "2027-01-02T05:04:03.181Z",
   "runNumber": "123",
   "truncated": [],
@@ -26,14 +26,36 @@
         }
       ],
       "lastHumanComment": null,
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T05:30:11Z",
-      "prs": []
+      "updatedAt": "2027-01-02T05:34:05Z",
+      "prs": [
+        {
+          "number": 638,
+          "title": "問いのカードで説明動画と修正内容の具体記述を必ず使うようにする",
+          "url": "https://github.com/yuma-seno/hisho/pull/638",
+          "state": "OPEN",
+          "turnState": "open",
+          "draft": false,
+          "checks": "NONE",
+          "labels": [],
+          "updatedAt": "2027-01-02T05:34:02Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "issues": [
+            637
+          ]
+        }
+      ]
     },
     {
       "number": 633,
