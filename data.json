@@ -1,65 +1,10 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T03:37:26.325Z",
+  "generatedAt": "2027-01-02T03:37:38.168Z",
   "fullReadAt": "2027-01-02T03:05:13.129Z",
   "truncated": [],
   "issues": [
-    {
-      "number": 632,
-      "title": "問いのカードの「目的と前提」から secretary.md を組み直す（確認メモではなく、1 枚で全体像と違いが分かる説明ページとして）",
-      "url": "https://github.com/yuma-seno/hisho/issues/632",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-02T03:37:14Z"
-      },
-      "agent": "atomaton",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-02T03:33:44Z",
-      "prs": [
-        {
-          "number": 634,
-          "title": "問いのカードの指示を「1 枚の説明ページ」として組み直し、見本を差し替える",
-          "url": "https://github.com/yuma-seno/hisho/pull/634",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2027-01-02T03:28:13Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            632
-          ]
-        }
-      ]
-    },
     {
       "number": 633,
       "title": "仕事タブ・詳細画面・チャット間の画面遷移フローを全体から再設計して組み直す",
@@ -166,6 +111,61 @@
       },
       "updatedAt": "2026-12-31T07:32:47Z",
       "prs": []
+    },
+    {
+      "number": 632,
+      "title": "問いのカードの「目的と前提」から secretary.md を組み直す（確認メモではなく、1 枚で全体像と違いが分かる説明ページとして）",
+      "url": "https://github.com/yuma-seno/hisho/issues/632",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [
+        "atomaton/waiting-for-person"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-02T03:37:14Z"
+      },
+      "agent": "atomaton",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-02T03:37:14Z",
+      "prs": [
+        {
+          "number": 634,
+          "title": "問いのカードの指示を「1 枚の説明ページ」として組み直し、見本を差し替える",
+          "url": "https://github.com/yuma-seno/hisho/pull/634",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2027-01-02T03:28:13Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            632
+          ]
+        }
+      ]
     },
     {
       "number": 608,
