@@ -1,0 +1,167 @@
+    } catch {}
+  }
+}
+
+function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
+  const reply = (v: unknown) => ws.send(JSON.stringify(v));
+  const a = admit(raw, (n) => agents.has(n), isRetired); // 受けるかの判断（型・gone）は web/gate.ts
+  if (!a.ok) {
+    if (a.reply) reply(a.reply);
+    return;
+  }
+  const { msg, key } = a;
+  switch (msg.type) {
+    case "view": {
+      const list = listOf(key);
+      if (list) reply(windowMsg(key, list.length - PAGE, list.length));
+      break;
+    }
+    case "range": {
+      const list = listOf(key);
+      if (list) {
+        const start = Math.max(0, msg.start);
+        const end = Math.min(list.length, msg.end, start + PAGE * 2);
+        reply({ type: "range", agent: key, start, items: list.slice(start, Math.max(start, end)), total: list.length, dir: msg.dir });
+      }
+      break;
+    }
+    case "more":
+      reply(moreMsg(key, msg.id)); // 押された項目の全文（会話ファイルの該当の行だけ読む。読むだけ）
+      break;
+    case "fileOpen":
+      // 既定のアプリで開く（パスを解くのも断るのもファイルを開く画面と同じ。開かなかったときだけ、咎めを toast で返す）
+      openInApp(msg.p, viewDeps, cmd).then(
+        (note) => note && reply({ type: "toast", text: note }),
+        (e) => reply({ type: "toast", text: `できなかった：${e instanceof Error ? e.message : e}` }),
+      );
+      break;
+    case "jump": {
+      const list = listOf(key);
+      if (list) {
+        const i = Math.min(lowerBound(list, msg.ts), Math.max(0, list.length - 1));
+        reply(windowMsg(key, i - 40, i + PAGE - 40, i));
+      }
+      break;
+    }
+    case "jumpId": {
+      // 通知を押した：その行を中心に出す。見つからなければ最新を出す
+      const list = listOf(key);
+      if (!list) break;
+      const i = list.findIndex((it) => it.id === msg.id);
+      reply(i < 0 ? { ...windowMsg(key, list.length - PAGE, list.length), missing: msg.id } : windowMsg(key, i - 40, i + PAGE - 40, i));
+      break;
+    }
+    case "search": {
+      const r = searchMsg(msg.q);
+      if (r) reply(r);
+      break;
+    }
+    case "desk":
+      reply({ type: "desk", ...desk.snapshot() });
+      break;
+    case "usageDetail": {
+      // 使用量のダイアログの中身（エージェントごとの割合・推移、利用枠の推移）。開いている間だけ画面が頼む。読むだけ
+      // 実行体の表示名は、登録されたドライバーの label を渡す（画面に実行体名を直書きしない。test/vocab.test.ts の規約）。
+      // 利用枠の線は 1 本なので、いま枠を出している実行体（usage.runtime）の系列だけを渡す
+      const d = spendDetail((id) => driverOf(id)?.label ?? id, usage?.runtime);
+400:function appendItems(items, start) {
+401-  items.forEach((it, i) => {
+402-    const last = itemsEl.lastElementChild;
+403-    if (it.kind === "tool" && last?.classList.contains("tools")) addToolLine(last, it, start + i, false);
+404-    else itemsEl.append(it.kind === "tool" ? makeToolGroup(it, start + i) : makeBlock(it, start + i));
+405-  });
+406-}
+407:function prependItems(items, start) {
+408-  for (let i = items.length - 1; i >= 0; i--) {
+409-    const it = items[i];
+410-    const first = itemsEl.querySelector(":scope > .blk");
+411-    if (it.kind === "tool" && first?.classList.contains("tools")) addToolLine(first, it, start + i, true);
+412-    else itemsEl.prepend(it.kind === "tool" ? makeToolGroup(it, start + i) : makeBlock(it, start + i));
+413-  }
+414-}
+415-
+416-// 日付の区切りを入れ直す（窓の先頭と、日が変わるところ）
+417-function fixDays() {
+418-  for (const s of itemsEl.querySelectorAll(":scope > .day-sep")) s.remove();
+419-  let prev = null;
+420-  for (const b of [...blocks()]) {
+421-    if (b.dataset.day === prev) continue;
+--
+429:function trimTop() {
+430-  if (!tooMany()) return;
+431-  const before = logEl.scrollHeight;
+432-  const list = [...blocks()];
+433-  for (let i = 0; i < list.length - 1 && tooMany(); i++) (view.start = Number(list[i].dataset.last) + 1), list[i].remove();
+434-  fixDays();
+435-  logEl.scrollTop -= before - logEl.scrollHeight;
+436-}
+437-function trimBottom() {
+438-  if (!tooMany()) return;
+439-  const list = [...blocks()];
+440-  for (let i = list.length - 1; i > 0 && tooMany(); i--) (view.end = Number(list[i].dataset.first)), list[i].remove();
+441-  fixDays();
+442-}
+443-
+--
+449:function focusIndex(idx) {
+450-  const b = [...blocks()].find((x) => Number(x.dataset.first) <= idx && idx <= Number(x.dataset.last));
+451-  if (!b) return scrollToBottom();
+452-  b.scrollIntoView({ block: "center" });
+453-  b.classList.add("flash");
+454-  setTimeout(() => b.classList.remove("flash"), 2200);
+455-}
+456-
+457-// 送った文が会話に入っていれば控えを消す。入っていなければ書きかけに戻す（最新の所を取り直したときだけ確かめる）
+458-function settleInflight(m) {
+459-  const k = draftKey(m.agent);
+460-  const f = store.get(k);
+461-  if (!f || m.start + m.items.length < m.total) return;
+462-  store.del(k);
+463-  if (Date.now() - f.ts > 300_000) return; // 古いものは、会話が進んで取り直した範囲に入らないことがあり、見分けられない
+--
+517:function onItem(m) {
+518-  if (m.item.pending) {
+519-    itemsEl.querySelector(":scope > .empty")?.remove();
+520-    pendingEl.append(pendingBubble(m.item.text));
+521-    return scrollToBottom(true);
+522-  }
+523-  if (m.index < view.total) return replaceItem(m.index, m.item);
+524-  const live = view.end === view.total; // 最新に接した範囲を表示している
+525-  view.total = Math.max(view.total, m.index + 1);
+526-  if (live && m.index === view.end) {
+527-    const stick = atBottom();
+528-    itemsEl.querySelector(":scope > .empty")?.remove();
+529-    appendItems([m.item], m.index);
+530-    view.end++;
+531-    fixDays();
+--
+561:function requestRange(dir) {
+562-  if (!view.ready) return;
+563-  if (dir === "up") {
+564-    if (view.up || view.start <= 0) return;
+565-    view.up = true;
+566-    topLoader.hidden = false;
+567-    send({ type: "range", agent: cur, start: Math.max(0, view.start - PAGE), end: view.start, dir });
+568-  } else {
+569-    if (view.down || view.end >= view.total) return;
+570-    view.down = true;
+571-    send({ type: "range", agent: cur, start: view.end, end: view.end + PAGE, dir });
+572-  }
+573-}
+574-
+575-// 端に近づいたら続きを読む
+576:function checkEdges() {
+577-  if (!shown || !logEl.isConnected) return;
+578-  if (logEl.scrollTop < 600) requestRange("up");
+579-  if (logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 600) requestRange("down");
+lib/core/card-media.ts:12:import { resolveReal } from "./fileview.ts";
+lib/core/delivery.ts:123:  private view() {
+lib/core/delivery.ts:130:    const v = this.driver.readTranscript(this.id, undefined, this.view());
+lib/core/delivery.ts:159:    const [item] = entryToItems(entry, undefined, this.view());
+lib/core/delivery.ts:172:    const v = this.driver.readTranscript(this.id, this.cursor, this.view());
+lib/core/desk-place.ts:1:// 秘書の机の置き場所（<ワークスペース>/agents/secretary/desk/）。サーバー（app/desk-instance.ts）と点検（tools/review/audit.ts）は、この 1 か所から読む。
+lib/core/desk-types.ts:1:// 秘書の机の型と、値の検査（純粋なもの）。机の規則は desk.ts、読み込みの直しは desk-migrate.ts、見せ方は desk-view.ts
+lib/core/desk.ts:3: * 書くのはサーバーだけ（秘書は道具で、ユーザーは画面から）。ここは規則と保存。置き場は DeskStore（ファイルは adapters/files/desk-store.ts）、見せ方は desk-view.ts。
+lib/core/desk.ts:19:import * as view from "./desk-view.ts";
+lib/core/desk.ts:21:import { noTodo } from "./desk-view.ts";
+lib/archive/lib/search.ts:115:    const view = (src: string, place: string, id: string): { name: string; link: string } => {

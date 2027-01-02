@@ -1,0 +1,342 @@
+// 会話：エージェント（と秘書）の会話を見る・話しかける。長い会話は区切って読み、上下の端に近づいたら続きを読む。
+// 許可のカード・裏の処理の一覧・中断・日時へ移動・会話の作り直しもここ。秘書とのやりとりはチャット画面でするので、ここでは秘書に入力欄を出さない。
+// しまったエージェントの会話は見るだけ（入力欄の代わりに、引き継ぎメモへの案内を出す）
+import { composer } from "../composer.js";
+import { on, send } from "../conn.js";
+import { mdDiv, userBubble } from "../md.js";
+import { ACTIVITY, S, activityOf, agentOf, cardsFor, labelOf, headSub, retiredDay, retiredOf } from "../state.js";
+import { draftKey, moreCacheable } from "./talk-logic.js";
+import { $, avatar, btn, copyText, dayKey, dayLabel, div, esc, h, icon, iconBtn, pad, SECRETARY, store, timeEl, toast } from "../util.js";
+
+const PAGE = 120; // 1 回に読む件数
+const MAX_ITEMS = 360; // 画面に置くまとまりの上限。超えたら、見ていない側から外す（行の数はその 8 倍まで）
+
+let cur = null; // 見ている会話（エージェント名）
+let shown = false;
+let uiRef = null;
+const view = { ready: false, start: 0, end: 0, total: 0, up: false, down: false, newCount: 0 };
+let expandAll = false; // 「すべて開く」：ツールの行と、エージェント同士の長い伝言を、はじめから開いて出す
+
+// ---------------- 画面の部品（1 つだけ作って使い回す） ----------------
+
+const logEl = h("div", { class: "log", "aria-live": "polite" });
+const topLoader = h("div", { class: "loader", hidden: true });
+const itemsEl = div("items");
+const pendingEl = div("pending");
+logEl.append(topLoader, itemsEl, pendingEl);
+const dayPill = h("button", { type: "button", class: "day-pill", hidden: true, onclick: openJump });
+const latestBtn = h("button", { type: "button", class: "latest-btn", hidden: true });
+const subsEl = h("details", { class: "tasks", hidden: true }); // サブエージェント（裏の処理の上に、別の枠で）
+const tasksEl = h("details", { class: "tasks", hidden: true });
+const bannerEl = div("banner");
+bannerEl.hidden = true;
+const cardsEl = div("cards");
+const comp = composer({
+  onSend: (text, images) => {
+    if (!send({ type: "send", agent: cur, text, images })) return toast("サーバーにつながっていません"), false;
+    // 会話に入った（送信中の吹き出しか発言）と確かめられるまで、送った文をこの端末に控える（送る瞬間に切れても戻せるように）
+    store.set(draftKey(cur), { text, images, ts: Date.now() });
+    if (view.end < view.total) send({ type: "view", agent: cur }); // 昔の所を見ていたら最新へ
+    return true;
+  },
+});
+const secNote = h("div", { class: "sec-note" }, h("span", { text: "秘書とのやりとりはチャットで" }), btn("チャットを開く", () => uiRef?.go("#/chat"), "primary sm"));
+const retNote = h("div", { class: "sec-note" }, h("span", { text: "しまったエージェントです。会話は見るだけで、話しかけられません。" }), btn("引き継ぎメモ", () => uiRef?.go(`#/retired/${encodeURIComponent(cur)}`), "primary sm"));
+retNote.hidden = true;
+// PJ の付け替え：見出しの「その他」から開く小さい入力。送ると agent.md の pj が変わり、一覧のまとめが動く（空にすると「PJ なし」）
+const pjInput = h("input", { class: "pj-input", type: "text", maxlength: "60", "aria-label": "PJ", placeholder: "例：経費精算（空にすると PJ なし）" });
+const pjForm = h("div", { class: "pj-form", hidden: true }, h("span", { class: "pj-cap", text: "PJ" }), pjInput, btn("付け替える", sendPj, "primary sm"), btn("やめる", () => (pjForm.hidden = true), "sm"));
+const root = h("div", { class: "chat" }, subsEl, tasksEl, bannerEl, pjForm, h("div", { class: "log-wrap" }, logEl, dayPill, latestBtn), cardsEl, comp.el, secNote, retNote);
+function openPj() {
+  pjInput.value = agentOf(cur)?.pj ?? "";
+  pjForm.hidden = false;
+  pjInput.focus();
+  pjInput.select();
+}
+function sendPj() {
+  const pj = pjInput.value.trim();
+  pjForm.hidden = true;
+  if (!send({ type: "pjSet", agent: cur, pj })) toast("サーバーにつながっていません");
+}
+function makeBlock(item, idx) {
+  const b = div(`blk ${item.kind}`);
+  b.dataset.first = b.dataset.last = idx;
+  b.dataset.day = dayKey(item.ts);
+  if (item.kind === "assistant") b.append(mdDiv(item.text), timeEl(item.ts));
+  else if (item.kind === "user") b.append(userBubble(item.text), timeEl(item.ts));
+  else if (item.kind === "peer-in" || item.kind === "peer-out") {
+    const headEl = div("peer-head");
+    headEl.innerHTML = item.kind === "peer-in" ? `${avatar("", item.from, "xs")}<b>${esc(item.from)}</b><span>から</span>` : `<span class="arrow">→</span>${avatar("", item.to, "xs")}<b>${esc(item.to)}</b><span>へ</span>`;
+    const body = mdDiv(item.text);
+    b.append(headEl, body, timeEl(item.ts));
+    // エージェント同士のメッセージは、はじめは数行だけ見せる（押すと全部）
+    b.classList.add("peer-fold");
+    if (expandAll) b.classList.add("open");
+    foldSize.observe(body);
+  } else {
+    // 仕組みからの知らせは、1 行で控えめに出す
+    const tone = ["ok", "warn", "err"].includes(item.tone) ? item.tone : "info";
+    b.classList.add("notice", `tone-${tone}`);
+    b.innerHTML = icon(`n-${tone}`);
+    b.append(div("notice-text", item.text), timeEl(item.ts));
+    markMore(b, item);
+  }
+  return b;
+}
+
+function makeToolGroup(item, idx) {
+  const g = div("blk tools");
+  g.dataset.first = g.dataset.last = idx;
+  g.dataset.day = dayKey(item.ts);
+  g.innerHTML = `<button type="button" class="tools-head">${icon("chevron")}${icon("wrench")}<span class="tools-count"></span><span class="tools-names"></span></button><div class="tools-list"></div>`;
+  g.querySelector(".tools-head").onclick = () => g.classList.toggle("open");
+  if (expandAll) g.classList.add("open");
+  addToolLine(g, item, idx, false);
+  return g;
+}
+function addToolLine(g, item, idx, atStart) {
+  const line = div("tool-line");
+  line.dataset.i = idx;
+  line.append(h("span", { class: "tool-text", text: item.text }));
+  line.dataset.tool = item.tool ?? item.text.split(":")[0];
+  markMore(line, item);
+  const list = g.querySelector(".tools-list");
+  if (atStart) (list.prepend(line), (g.dataset.first = idx));
+  else (list.append(line), (g.dataset.last = idx));
+  toolsHead(g);
+}
+function toolsHead(g) {
+  const list = g.querySelector(".tools-list");
+  const names = [...new Set([...list.children].map((l) => l.dataset.tool))];
+  g.querySelector(".tools-count").textContent = `ツール ${list.children.length} 件`;
+  g.querySelector(".tools-names").textContent = names.slice(0, 4).join(" · ") + (names.length > 4 ? " …" : "");
+}
+
+// ---------------- 押すと開く全文（項目に more の印があるもの。全文は押したときにサーバーから取る） ----------------
+
+const MORE_KEEP = 50; // 取った中身を控える件数
+const moreCache = new Map(); // "会話|項目の id" → 返事（中身のあるものだけ）
+const moreKey = (agent, id) => `${agent}|${id}`;
+function markMore(el, item) {
+  if (!item.more) return;
+  el.classList.add("has-more");
+  el.dataset.id = item.id;
+}
+const MORE_NOTE = { notyet: "まだ届いていません", gone: "読めませんでした" };
+function fillMore(body, m) {
+  body.replaceChildren();
+  const pre = (text, cls = "") => text && body.append(h("pre", { class: `more-pre ${cls}`.trim(), text }));
+  if (m.md !== undefined) body.append(mdDiv(m.md, "more-md", "", false, true)); // 外を読まない形（https の画像は文字にする）
+  pre(m.input);
+  pre(m.result, m.error ? "tone-err" : "");
+  if (m.note || m.missing) body.append(div("more-note", m.note || MORE_NOTE[m.missing] || MORE_NOTE.gone));
+}
+function toggleMore(el) {
+  const open = el.classList.toggle("more-open");
+  let body = el.querySelector(":scope > .more-body");
+  if (!open) return body?.remove();
+  body ??= el.appendChild(div("more-body"));
+  const hit = moreCache.get(moreKey(cur, el.dataset.id));
+  if (hit) return fillMore(body, hit);
+  send({ type: "more", agent: cur, id: el.dataset.id });
+}
+function onMore(m) {
+  const reply = { ...m };
+  if (moreCacheable(m)) {
+    moreCache.set(moreKey(m.agent, m.id), reply);
+    while (moreCache.size > MORE_KEEP) moreCache.delete(moreCache.keys().next().value);
+  }
+  for (const el of itemsEl.querySelectorAll(".has-more.more-open")) if (el.dataset.id === m.id) fillMore(el.querySelector(":scope > .more-body"), reply);
+  requestAnimationFrame(checkEdges);
+}
+
+// ツールの行と、エージェント同士の伝言を、まとめて開く・畳む（これから読み込むものにも効く）
+function setExpandAll(v) {
+  expandAll = v;
+  for (const b of itemsEl.querySelectorAll(":scope > .blk.tools, :scope > .blk.peer-fold")) b.classList.toggle("open", v);
+  head();
+  requestAnimationFrame(checkEdges);
+}
+
+function appendItems(items, start) {
+  items.forEach((it, i) => {
+    const last = itemsEl.lastElementChild;
+    if (it.kind === "tool" && last?.classList.contains("tools")) addToolLine(last, it, start + i, false);
+    else itemsEl.append(it.kind === "tool" ? makeToolGroup(it, start + i) : makeBlock(it, start + i));
+  });
+}
+function prependItems(items, start) {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    const first = itemsEl.querySelector(":scope > .blk");
+    if (it.kind === "tool" && first?.classList.contains("tools")) addToolLine(first, it, start + i, true);
+    else itemsEl.prepend(it.kind === "tool" ? makeToolGroup(it, start + i) : makeBlock(it, start + i));
+  }
+}
+
+// 日付の区切りを入れ直す（窓の先頭と、日が変わるところ）
+function fixDays() {
+  for (const s of itemsEl.querySelectorAll(":scope > .day-sep")) s.remove();
+  let prev = null;
+  for (const b of [...blocks()]) {
+    if (b.dataset.day === prev) continue;
+    prev = b.dataset.day;
+    b.before(h("div", { class: "day-sep" }, h("button", { type: "button", text: dayLabel(prev), onclick: openJump })));
+  }
+}
+
+// 置きすぎか（見えているまとまりの数で数える。ツールの行はまとめて 1 つ）
+const tooMany = () => blocks().length > MAX_ITEMS || view.end - view.start > MAX_ITEMS * 8;
+function trimTop() {
+  if (!tooMany()) return;
+  const before = logEl.scrollHeight;
+  const list = [...blocks()];
+  for (let i = 0; i < list.length - 1 && tooMany(); i++) (view.start = Number(list[i].dataset.last) + 1), list[i].remove();
+  fixDays();
+  logEl.scrollTop -= before - logEl.scrollHeight;
+}
+function trimBottom() {
+  if (!tooMany()) return;
+  const list = [...blocks()];
+  for (let i = list.length - 1; i > 0 && tooMany(); i--) (view.end = Number(list[i].dataset.first)), list[i].remove();
+  fixDays();
+}
+
+// 送信中の吹き出し（サーバーの queued に合わせる）
+const pendingBubble = (text) => h("div", { class: "blk user pending" }, userBubble(text), h("time", { text: "送信中" }));
+const renderPending = (texts) => pendingEl.replaceChildren(...texts.map(pendingBubble));
+
+const scrollToBottom = (smooth = false) => logEl.scrollTo({ top: logEl.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+function focusIndex(idx) {
+  const b = [...blocks()].find((x) => Number(x.dataset.first) <= idx && idx <= Number(x.dataset.last));
+  if (!b) return scrollToBottom();
+  b.scrollIntoView({ block: "center" });
+  b.classList.add("flash");
+  setTimeout(() => b.classList.remove("flash"), 2200);
+}
+
+// 送った文が会話に入っていれば控えを消す。入っていなければ書きかけに戻す（最新の所を取り直したときだけ確かめる）
+function settleInflight(m) {
+  const k = draftKey(m.agent);
+  const f = store.get(k);
+  $("jumpDays").innerHTML = '<div class="empty">読み込み中…</div>';
+  send({ type: "days", agent: cur });
+  if (!$("jump").open) $("jump").showModal();
+}
+function renderDays(days) {
+  if (!days.length) return ($("jumpDays").innerHTML = '<div class="empty">まだ会話はありません</div>');
+  const months = new Map();
+  for (const d of [...days].reverse()) {
+    const [y, m] = d.day.split("-");
+    const k = `${y}年${Number(m)}月`;
+    if (!months.has(k)) months.set(k, []);
+    months.get(k).push(d);
+  }
+  const max = Math.max(...days.map((d) => d.count));
+  $("jumpDays").innerHTML = [...months]
+    .map(([k, ds]) => `<div class="month">${k}</div>` + ds.map((d) => `<button type="button" class="day-row" data-day="${d.day}" data-w="${Math.max(6, Math.round((d.count / max) * 100))}"><span>${esc(dayLabel(d.day))}</span><span class="bar"><i></i></span><span class="count">${d.count}</span></button>`).join(""))
+    .join("");
+  for (const r of $("jumpDays").querySelectorAll(".day-row")) r.querySelector(".bar i").style.width = `${r.dataset.w}%`;
+}
+function jumpTo(ts) {
+  $("jump").close();
+  view.ready = false;
+  send({ type: "jump", agent: cur, ts });
+}
+$("jumpDays").addEventListener("click", (e) => {
+  const r = e.target.closest(".day-row");
+  if (!r) return;
+  const [y, m, d] = r.dataset.day.split("-").map(Number);
+  jumpTo(new Date(y, m - 1, d).toISOString());
+});
+$("jumpGo").onclick = () => $("jumpAt").value && jumpTo(new Date($("jumpAt").value).toISOString());
+$("jumpClose").innerHTML = icon("close");
+$("jumpClose").onclick = () => $("jump").close();
+document.querySelector(".jump-quick").addEventListener("click", (e) => {
+  const q = e.target.closest("[data-q]")?.dataset.q;
+  if (!q) return;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (q === "latest") $("jump").close(), send({ type: "view", agent: cur });
+  else if (q === "today") jumpTo(today.toISOString());
+  else if (q === "yesterday") jumpTo(new Date(today.getTime() - 864e5).toISOString());
+  else jumpTo("0000");
+});
+// チャットの検索：見出しの虫めがねで開く。言葉と日時（開始・終了）を入れると、当たったメッセージが新しい順に並ぶ（日時・抜粋・当たった言葉に色）。押すと、そのメッセージへ飛ぶ（talk.js の jump。手元にないときは古い方へ読み足す）。
+// 探すのはサーバー（chatSearch）。言葉の大文字小文字・全角半角の違い、日時の決まり、件数の上限もサーバーが持つ。画面の決まりは chat-search-logic.js
+import { on, send } from "../conn.js";
+import { div, h, iconBtn, when } from "../util.js";
+import { countText, partsOf, requestOf } from "./chat-search-logic.js";
+
+// 時刻：今年でなければ年も出す（チャット本体の日の区切りと同じ）
+const whenText = (ts) => (new Date(ts).getFullYear() === new Date().getFullYear() ? "" : new Date(ts).getFullYear() + "/") + when(ts);
+const DELAY = 300; // 言葉を打つ手が止まってから探すまで（ms）
+const WAITING = "探しています…";
+let seq = 0; // いまの頼みの番号。返事の seq と合わなければ（古い頼みの返事）捨てる
+
+// jump(id, reach)：そのメッセージへ飛ぶ（reach＝探して読み足してよい回数。検索から飛ぶときは Infinity＝見つかるか尽きるまで）。返すのは、見出しに置く虫めがねの札
+export function chatSearch({ jump }) {
+  const input = (type, label, cls = "") => h("input", { type, class: `cs-in ${cls}`.trim(), "aria-label": label, title: label });
+  const q = h("input", { type: "search", class: "cs-in cs-q", "aria-label": "検索", autocomplete: "off", enterkeyhint: "search" });
+  const fromDate = input("date", "開始の日");
+  const fromTime = input("time", "開始の時刻", "cs-time");
+  const toDate = input("date", "終了の日");
+  const toTime = input("time", "終了の時刻", "cs-time");
+  fromTime.disabled = toTime.disabled = true; // 日がないと時刻は付かない
+  const status = div("cs-status");
+  const list = div("cs-list");
+  let timer = 0;
+
+  function run() {
+    clearTimeout(timer);
+    const req = requestOf({ q: q.value, fromDate: fromDate.value, fromTime: fromTime.value, toDate: toDate.value, toTime: toTime.value });
+    seq++;
+    status.className = "cs-status";
+    if (!req) return status.replaceChildren(), list.replaceChildren();
+    if (!send({ type: "chatSearch", seq, ...req })) return show({ error: "つながっていません" });
+    status.textContent = WAITING;
+  }
+  const later = () => (clearTimeout(timer), (timer = setTimeout(run, DELAY)));
+
+  function show(r) {
+    status.className = `cs-status${r.error ? " err" : ""}`;
+    if (r.error) return status.replaceChildren(r.error), list.replaceChildren();
+    status.textContent = r.items.length ? countText(r) : "見つかりませんでした";
+    list.replaceChildren(
+      ...r.items.map((it) =>
+        h(
+          "button",
+          { type: "button", class: "cs-hit", data: { id: it.id }, onclick: () => (dlg.close(), jump(it.id, Infinity)) },
+          h("span", { class: "cs-top" }, h("b", { text: it.by === "user" ? "あなた" : "秘書" }), h("time", { text: whenText(it.ts) })),
+          h("span", { class: "cs-text" }, ...partsOf(it.snippet, it.marks).map((p) => (p.hit ? h("mark", { text: p.text }) : p.text))),
+        ),
+      ),
+    );
+    list.scrollTop = 0;
+  }
+  on("chatSearch", (m) => m.seq === seq && show(m));
+  // 頼んだあとに切れたら、待ちを残さない（つなぎ直したら、開いていれば頼み直す）
+  on("@close", () => status.textContent === WAITING && show({ error: "つながっていません" }));
+  on("@open", () => dlg.open && run());
+
+  q.addEventListener("input", later);
+  for (const [d, t] of [[fromDate, fromTime], [toDate, toTime]]) {
+    d.addEventListener("change", () => ((t.disabled = !d.value), d.value || (t.value = ""), run()));
+    t.addEventListener("change", run);
+  }
+  const form = h(
+    "form",
+    { class: "cs-form", onsubmit: (e) => (e.preventDefault(), run()) },
+    h("div", { class: "cs-head" }, q, iconBtn("close", "閉じる", () => dlg.close())),
+    h("div", { class: "cs-when" }, fromDate, fromTime, h("span", { class: "cs-to", text: "〜" }), toDate, toTime),
+  );
+  const dlg = h("dialog", { class: "chat-search", "aria-label": "チャットを検索" }, form, status, list);
+  document.body.append(dlg);
+
+  function open() {
+    if (!dlg.open) dlg.showModal();
+    q.focus();
+    q.select();
+  }
+  return iconBtn("search", "チャットを検索", open);
+}

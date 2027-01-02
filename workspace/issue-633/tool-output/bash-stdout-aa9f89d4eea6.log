@@ -1,0 +1,63 @@
+15:import { acceptItem, anchorDelta, answeredIds, applyReply, BOTTOM, BUBBLE_IMG_MAX_H, bodyKey, canMark, chatSendMsg, failPlan, FREE, fromTodoOf, gestureEvents, haveLatestWindow, imgFail, imgRemember, imgReserve, imgSizes, inflightAck, inflightAdopt, inflightDrop, inflightHas, inflightResend, inflightRetry, inflightSettle, isUserScroll, mergeItems, newestSeen, nextIntent, numOf, pickAnchor, planPlace, readAdvance, readLimit, quoteHead, refSig, resumeUnread, seekPlan, seekStep, shiftAnchor, stickyTop, submitChat, unreadPlan, userGate, webStore, whyText } from "./talk-logic.js";
+20:const SETTLE = 150; // ユーザーの操作（scroll）が止まってから、置き直してよくなるまで（ms）
+52:  unread: null, // 未読の最初を決めている間の状態 { seek: 読み足した回数, move: 決めたとき線へ置くか, wait: 最新の窓が届くまで決めない }（決まったら null。開いたとき・画面やフォーカスが戻ったとき・つながりが切れたときに立つ）
+59:const gate = userGate(() => Date.now(), SETTLE); // ユーザーが log を触っている間は、置き直さない
+82:export function show(route, ui) {
+84:  if (!T.shown) T.unread = { seek: 0, move: !route.focus }; // 外から開いた：未読の最初を決める（飛び先の指定があれば、位置は動かさず、線だけ）
+92:  T.win = haveLatestWindow(T.loaded, S.connected); // 読み込み済みでつながっていれば、手元が最新の窓（足りない手元より新しい飛び先は、待たない）。そうでなければ最初の窓を待つ
+94:  intend({ type: "open" });
+104:export function leave() {
+145:    const anchor = logEl.scrollHeight - logEl.scrollTop;
+157:  if (r.replaced) intend({ type: "latest" }); // 手元と窓がつながらず置き換えた（読んでいた位置の先がなくなった）：いちばん下へ戻す
+163:  if (T.unread) T.unread.wait = false; // 最新の窓が届いた：決め直しを進めてよい（机や読み足しでは外さない）
+175:  intend({ type: "item", own }); // 自分のものだけ下へ。ほかの端末の書き込みでは、いまの位置から動かさない
+197:  intend({ type: "send" });
+198:  gate.placed();
+241:const fromBottom = () => logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight;
+281:// ボタン・キーで押した操作なので、操作の窓は閉じてすぐ置く（指を離したあとの scroll の窓に、置き直しを飲まれないように）
+283:  gate.placed();
+358:  const withLine = (el, i) => (T.items[i].id === T.line ? [h("div", { class: "unread-line", role: "separator", "aria-label": "ここから未読" }), el] : [el]);
+390:// intent を変えるのは、開く・送る・「最新へ」・飛ぶ・探す・ユーザーの scroll（nextIntent）だけ
+391:const intend = (ev) => (T.intent = nextIntent(T.intent, ev));
+392:let expectTop = null; // 自分で置いた scrollTop。これと違う scroll は、操作の窓の外でも、ユーザーの動き（スクロールバー・支援技術・戻る操作など）として扱う
+405:    logEl.scrollTop,
+422:  const active = gate.active();
+424:  const before = logEl.scrollTop;
+425:  if (act === "bottom") logEl.scrollTop = logEl.scrollHeight;
+429:    logEl.scrollTop += r.top + r.height / 2 - (l.top + l.height / 2); // 真ん中へ（ほかの入れ物は動かさない）
+433:    const ref = prev?.classList.contains("unread-line") ? prev : el;
+437:    logEl.scrollTop += ref.getBoundingClientRect().top - (logEl.getBoundingClientRect().top + stuck + 4);
+439:    if (anchor !== null) logEl.scrollTop = logEl.scrollHeight - anchor;
+444:      if (Math.abs(d) >= 0.5) logEl.scrollTop += d;
+449:      if (Math.abs(d) >= 0.5) logEl.scrollTop += d;
+452:  if (logEl.scrollTop !== before) expectTop = logEl.scrollTop;
+453:  if (act !== "none" && !active) gate.placed(); // 自分で置いた動きの scroll を、ユーザーのものと取り違えない（触っている最中の位置合わせは、窓を閉じない）
+462:  if (gate.active()) afterUser();
+465:  intend({ type: "latest" });
+466:  gate.placed(); // 「最新へ」を押した（指はチャットの上にない）：すぐ置く
+473:  "scroll",
+475:    const top = logEl.scrollTop;
+476:    const user = isUserScroll({ active: gate.scroll(), top, expectTop }); // 操作の最中か、自分で置いた位置と違う動きが、ユーザーのもの
+478:    intend({ type: "scroll", user, fromBottom: fromBottom() }); // ユーザーの動きだけが、intent を変える
+482:    if (logEl.scrollTop < 80 && T.hasMore && T.pendingBefore === null && T.loaded) more();
+486:// ユーザーの操作の最中（touch・マウスの押している間、wheel・キーのあと scroll が止まって少しまで）は、置き直さない。終わったら、intent のとおりに置き直す
+490:  settleTimer = setTimeout(() => (gate.active() ? afterUser() : (apply(), updateLatest())), SETTLE + 20);
+492:for (const [type, fn] of Object.entries(gestureEvents(gate, afterUser))) logEl.addEventListener(type, fn, { passive: true }); // touch：押した・動かした間は操作の最中（動かすたびに延ばす）
+493:logEl.addEventListener("pointerdown", (e) => e.pointerType === "mouse" && gate.hold()); // スクロールバーの押しっぱなし
+494:document.addEventListener("pointerup", (e) => e.pointerType === "mouse" && (gate.release(), afterUser()));
+495:logEl.addEventListener("wheel", () => (gate.poke(), afterUser()), { passive: true });
+497:  if (/^(PageUp|PageDown|Home|End|Arrow(Up|Down)| )$/.test(e.key) && !e.target.closest?.("input, textarea, [contenteditable]")) (gate.poke(), afterUser());
+512:const readPos = () => [S.desk?.chatRead, T.sent].reduce((a, b) => (numOf(b) > numOf(a) ? b : a), "");
+521:  if (!canMark({ shown: T.shown, deciding: !!T.unread, loaded: T.loaded, desk: !!S.desk, visible: document.visibilityState === "visible", focused: document.hasFocus() || COARSE, height: logEl.clientHeight })) return;
+524:  const lim = readLimit(readPos(), rail?.hiddenIds ?? []);
+532:  if (!T.shown || !T.loaded || T.unread?.wait) return;
+533:  T.unread = resumeUnread(T.unread);
+541:  const u = T.unread;
+543:  const p = unreadPlan({ items: T.items, hasMore: T.hasMore, readId: readPos(), seek: u.seek, max: SEEK_MAX, wait: u.wait });
+546:  T.unread = null;
+550:  if (p.id && u.move && T.intent === BOTTOM && !T.focus && !hiddenMsg(p.id)) intend({ type: "seek", id: p.id, top: true });
+607:export function jump(id, reach = 0) {
+608:  gate.placed(); // リンクを押した・行き先を開いた：すぐ置く
+612:  T.win = haveLatestWindow(T.loaded, S.connected); // 同上
+624:  if (p.event) intend({ type: p.event, id, fromBottom: fromBottom() });
+631:  intend({ type: "jump", id });

@@ -1,0 +1,151 @@
+agents-logic.test.ts
+band-rails.test.ts
+boot.test.ts
+caps-ui.test.ts
+card-media.test.ts
+chat-search-logic.test.ts
+chat-ws.test.ts
+conn-resume.test.ts
+desk-rules.test.ts
+file-view-frame.test.ts
+fileview.test.ts
+flow-form.test.ts
+flow-logic.test.ts
+flow-sheet.test.ts
+history-mins.test.ts
+img-zoom.test.ts
+md-copy.test.ts
+md-link.test.ts
+md-mark.test.ts
+node-answer-text.test.ts
+node-answer.test.ts
+node-move.test.ts
+node-notify.test.ts
+node-owner.test.ts
+prefs.test.ts
+priority-select.test.ts
+protocol.test.ts
+quote-todo.test.ts
+ref-scan.test.ts
+release-pack.test.ts
+talk-imgsize.test.ts
+talk-inflight.test.ts
+talk-logic.test.ts
+talk-place.test.ts
+talk-review.test.ts
+todo-body-html.test.ts
+todo-dialog.test.ts
+tools.test.ts
+usage-runtimes.test.ts
+usage-stack.test.ts
+version-reload.test.ts
+vocab.test.ts
+work-screen.test.ts
+ws-guard.test.ts
+import { chromium } from "/home/runner/work/hisho/hisho/node_modules/playwright-core/index.mjs";
+const root = "/home/runner/work/hisho/hisho/engine/public";
+const server = Bun.serve({ port: 0, fetch(req) {
+  let p = new URL(req.url).pathname; if (p === "/") p = "/index.html";
+  const f = Bun.file(root + p); return new Response(f); } });
+const base = `http://localhost:${server.port}/`;
+const node = (id, title, extra = {}) => ({ id, title, after: [], priority: 0, ...extra });
+const desk = { type: "desk", tops: ["n1"], answers: [], todoChat: {}, mark: {}, badDue: [], chatLast: "m60", chatRead: "m60", chatUnread: 0,
+  nodes: [node("n1", "PJ"), node("t2", "確認してほしい件", { in: "n1", kind: "check", note: "詳しくは t3 を参照" }), node("t3", "次の確認", { in: "n1", kind: "do" })] };
+const msgs = Array.from({ length: 60 }, (_, i) => ({ id: `m${i + 1}`, ts: new Date(Date.UTC(2027,0,1,0,i)).toISOString(), by: i % 2 ? "user" : "secretary", text: i === 20 ? "この件は t2 です" : `メッセージ ${i + 1}\n\n本文の行`, todos: [] }));
+const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome" });
+for (const [name, vp] of [["pc", { width: 1280, height: 800 }], ["sp", { width: 390, height: 800 }]]) {
+  const page = await browser.newPage({ viewport: vp, serviceWorkers: "block" });
+  page.on("pageerror", (e) => console.log("ERR", e.message));
+  await page.addInitScript(({ desk, msgs }) => {
+    window.sent = [];
+    window.WebSocket = class { constructor() { this.readyState = 0; window.ws = this; setTimeout(() => { this.readyState = 1; this.onopen?.({}); this.emit({ type: "sessions", agents: [], retired: [], runtimes: [] }); this.emit(desk); }, 30); }
+      emit(m) { this.onmessage?.({ data: JSON.stringify(m) }); }
+      send(s) { const m = JSON.parse(s); window.sent.push(m);
+        if (m.type === "todoOpen") setTimeout(() => this.emit({ type: "todoDetail", id: m.id, node: desk.nodes.find((n) => n.id === m.id), messages: [] }), 10);
+        if (m.type.startsWith("chat") && m.type !== "chatRead") setTimeout(() => this.emit({ type: "chat", messages: msgs, items: msgs, hasMore: false, before: m.before }), 10);
+      }
+      close() {} addEventListener() {} };
+  }, { desk, msgs });
+  const state = (label) => page.evaluate((label) => JSON.stringify({ label, url: location.hash, len: history.length, tab: document.querySelector(".fl-tab.on")?.textContent, detail: document.querySelector(".fl-side:not([hidden]) h2")?.textContent ?? null }), label).then((s) => console.log(name, s));
+  const wait = () => page.waitForTimeout(500);
+  await page.goto(base + "#/flow"); await wait();
+  await page.click('[data-tab="list"].fl-tab'); await wait(); await state("list tab");
+  await page.click('.fl-q[data-sel="t2"] b'); await wait(); await state("select t2 in list");
+  await page.goBack(); await wait(); await state("back");
+  await page.goto(base + "#/yours"); await wait();
+  await page.click('.fl-q[data-sel="t3"] b'); await wait(); await state("yours: select t3");
+  const ref = page.locator(".fl-side a[href^='#/flow/']").first(); console.log("refs in detail", await ref.count());
+  await page.goto(base + "#/chat"); await wait(); await page.waitForTimeout(800);
+  const log = () => page.evaluate(() => { const e = [...document.querySelectorAll("#view *")].find((e) => e.scrollHeight > e.clientHeight + 100 && /auto|scroll/.test(getComputedStyle(e).overflowY)); return e ? Math.round(e.scrollTop) + "/" + Math.round(e.scrollHeight - e.clientHeight) : null; });
+  console.log(name, "sent", await page.evaluate(() => window.sent.map((m) => m.type).join(",")), "links", await page.locator("#view a[href='#/flow/t2']").count(), "scroll", await log());
+  if (await page.locator("#view a[href='#/flow/t2']").count()) {
+    await page.locator("#view a[href='#/flow/t2']").first().scrollIntoViewIfNeeded(); await wait(); console.log(name, "before tap", await log());
+    await page.locator("#view a[href='#/flow/t2']").first().click(); await wait(); await state("chat->t2");
+    await page.goBack(); await wait(); await state("back"); console.log(name, "after back", await log());
+    await page.locator("#view a[href='#/flow/t2']").first().click(); await wait(); await page.locator(".fl-side [data-act=close]").first().click(); await wait(); await state("chat->t2->×");
+  }
+  await page.close();
+}
+await browser.close(); server.stop();
+{
+  "name": "hisho",
+  "version": "0.14.4",
+  "description": "hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り・HTML の撮影と図解・説明動画）",
+  "author": "yuma-seno",
+  "license": "MIT",
+  "homepage": "https://github.com/yuma-seno/hisho#readme",
+  "bugs": {
+    "url": "https://github.com/yuma-seno/hisho/issues"
+  },
+  "type": "module",
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "^0.117.1",
+    "@agentclientprotocol/codex-acp": "^2.15.0",
+    "@agentclientprotocol/sdk": "^2.15.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "bun": "1.4.5",
+    "playwright-core": "1.65.1",
+    "systray2": "2.1.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+  },
+  "hisho": {
+    "tools": {
+      "github-watch": {
+        "default": true
+      },
+      "render": {
+        "default": true
+      }
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuma-seno/hisho.git"
+  }
+}
+[test]
+# 試験の前置き（本物のワークスペース・時計の家・hisho の家を一時フォルダへ）。リポジトリ直下から動かしても、本物に触れない。
+# 保存庫（test/archive）の試験は、各ファイルの先頭で ./preload.ts（保存庫の家を一時フォルダへ）を読む
+preload = ["./engine/test/preload.ts"]
+[test]
+preload = ["./test/preload.ts"]
+# 手元で試す・試験
+
+## 手元で試す
+
+- 手元で試す手順は、[設計](design.md) の「版の写し・更新・戻し」。
+- 依存は根の `package.json` の 1 つです。リポジトリでは `bun install --ignore-scripts` で入れます。
+
+## 試験
+
+- 試験は根で 1 本で流します：`.github/atomaton/config.yaml` の `test` と同じ、`--isolate` 付きの `bun test` です。エンジンの試験・保存庫の試験（`engine/test/archive`）・同梱の見本の試験（`engine/lib/archive/adapters`）・道具の試験（`tools/<名前>/test`）がぜんぶこの 1 本に入ります。外す試験とその理由は、config.yaml の `test` の直上のコメントに一箇所で書いてあるので、ここには写しません。
+- `--isolate` を外した流し方は、この環境では当てにできません。旧来の通し（`bun test` に `engine/test` の `archive` 以外のファイルを渡して同一プロセスで流す）では、既知の 16 件が fail・1 error になります（bun 1.4.2・Linux の容器で測定。試験どうしが同じプロセスの状態を共有するせいで、1 本ずつ流せば通るものが落ちます）。引数なしの `bun test` は、その上に保存庫の試験が preload 段で落ちます（理由は config.yaml の `test` の直上のコメント）。`(fail)` が出たら、まず流し方を疑い、上の 1 本で確かめます。
+- 落ちた試験の名前が出力の最後に残らないことがあるので、通しはログに取り、`(fail)` の行を見る（`bun test --isolate ... > ログ 2>&1` のあとで `grep "(fail)" ログ`）。
+- 道具の版は、hisho の版（根の `package.json`）と同じです。道具の一覧は `package.json` の `hisho.tools`。起動口（`tools/*/bin`）の bun は、版の写しの `bin/bun` があればそれ、なければ PATH の `bun` です。
+/usr/bin/google-chrome
+/usr/bin/chromium
+playwright-core

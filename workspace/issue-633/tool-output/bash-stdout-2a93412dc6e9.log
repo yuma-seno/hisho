@@ -1,0 +1,190 @@
+// 文の中の仕事の番号（t24・s3・n5）・メッセージの ID（m12）を、押すと開くリンクにする。
+// 使う所：ノードの詳細の文・変化の要約と理由・チャット。題名やボタンの中ではリンクにしない（呼ぶ側が要素を選ぶ）
+import { on, send } from "./conn.js";
+import { scanRefs } from "./ref-scan.js";
+import { makeRefLinks, refExists, resolveNode } from "./refs-logic.js";
+import { emitState, S } from "./state.js";
+import { h } from "./util.js";
+
+// 拾い方は、秘書に届ける文に添えるもの（サーバーの todoRefs）と同じ（ref-scan.js）：小文字の英字 1 字と 0 の付かない数字。
+// URL・コードの中や、「T10:30」「t2.micro」「k8s」「5k27」「?id=s2」「#s3」「s01」などは拾わない
+// 済んでから日が経ったノードは机が持っていないので、見つからなければサーバーに頼む（見つかったものは、画面が使い回す）。
+// 頼みの組み立て（答え待ちの所・つなぎが切れたあとの頼み直し）は refs-logic.js の makeRefLinks（試験はそちら）
+const links = makeRefLinks({ ask: (ids) => send({ type: "refLookup", ids }), relink: (root) => linkRefs(root), isLive: (root) => root.isConnected });
+export const oldRefs = links.refs;
+on("@close", links.close);
+on("@open", links.open);
+on("refs", (m) => {
+  links.answer(m);
+  emitState("refs"); // 札を出している画面が描き直す
+});
+
+// あるものだけリンクにする（消したノードや、まだないメッセージは開けない）
+function link(kind, n, text) {
+  if (!S.desk) return null; // 机が届く前は、あるかどうかが分からない
+  if (kind === "m") return refExists(S.desk, "m", n) ? h("a", { class: "todo-link", href: `#/chat/m${Number(n)}`, title: "チャットのメッセージを開く", text }) : null;
+  const x = resolveNode(S.desk, links, kind, n);
+  return x ? h("a", { class: "todo-link", href: `#/flow/${x.id}`, title: `${x.title}（押すと開く）`, text }) : null;
+}
+
+export function linkRefs(root) {
+  if (!root) return root;
+  links.begin();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest("a, pre, code, svg, style")) nodes.push(walker.currentNode); // svg の中は、HTML の a を差し込むと描かれないので触らない
+  for (const n of nodes) {
+    const s = n.nodeValue;
+    const parts = [];
+    let k = 0;
+    for (const m of scanRefs(s, "tmsn")) {
+      const a = link(m.kind, m.n, m.text);
+      if (!a) continue;
+      parts.push(s.slice(k, m.index), a);
+      k = m.index + m.text.length;
+    }
+    if (!k) continue;
+    parts.push(s.slice(k));
+    n.replaceWith(...parts);
+  }
+  links.end(root);
+  return root;
+}
+// 文中の ID（t・s・n＝仕事のノード、m＝メッセージ）が指す先があるか。DOM を持たない（試験が直接呼べるように）。refs.js が使う。
+// k（チケット）は画面が持たない古いものもあるので、ここでは扱わない
+import { REF_LOOKUP_MAX } from "./protocol.js";
+import { numOf } from "./views/talk-logic.js";
+
+export function refExists(desk, kind, n) {
+  const k = Number(n);
+  if (!desk || !Number.isInteger(k) || k < 1) return false;
+  return kind === "m" && k <= numOf(desk.chatLast);
+}
+
+// 机が持つノード。前の版の番号（移したノードの oldTodo）でも引ける（サーバーの resolveRef と同じ順）
+export const listedNode = (desk, id) => (desk?.nodes ?? []).find((x) => x.id === id) ?? (desk?.nodes ?? []).find((x) => x.oldTodo === id);
+
+// 机が持たないノード（済んでから日が経ったもの）の番号なら、サーバーに頼んで引く。まだ答えがないなら undefined
+export function pullNode(desk, olds, id) {
+  const listed = listedNode(desk, id);
+  if (listed || !id) return listed;
+  const got = olds.get(id);
+  if (!got) olds.want(id);
+  return got;
+}
+
+// 文中の番号（n は文字の数）が指すノード。なければ null。机にないものは links.find が頼み（答え待ちも持つ）、答えが来るまでは null
+export function resolveNode(desk, links, kind, n) {
+  // 書かれたままの ID を先に（t07 は t7 とみなす）
+  return listedNode(desk, `${kind}${n}`) ?? listedNode(desk, `${kind}${Number(n)}`) ?? links.find(kind, n) ?? null;
+}
+
+// サーバーに頼める番号の形：t・s・n と、1 以上の安全な整数（0 付き・桁あふれ・t0 は頼まない）。頼める形に直した番号（"t02" → "t2"）を返す。頼めなければ null
+export function oldRefKey(kind, n) {
+  if (kind !== "t" && kind !== "s" && kind !== "n") return null;
+  if (!/^\d+$/.test(String(n))) return null;
+  const k = Number(n);
+  return Number.isSafeInteger(k) && k >= 1 ? `${kind}${k}` : null;
+}
+// 行き先（#/flow/s03）の番号を、リンクと同じく数に直す（"s03" → "s3"）。直せないものはそのまま
+export function workFocus(id) {
+  const s = String(id ?? "");
+  return (s[0] === "s" && oldRefKey("s", s.slice(1))) || s;
+}
+
+// 机が持たないノードを、番号でサーバーに頼んで持つ入れ物。
+// ask(ids) はサーバーへ送る（つながっていなければ false）。defer(fn) は頼みを 1 通にまとめる待ち（その回の描画が終わるまで）。max は 1 通に入れる数（サーバーと共有する上限）
+export function makeOldRefs(ask, defer = queueMicrotask, max = REF_LOOKUP_MAX) {
+  const known = new Map(); // 番号 → ノード。サーバーが「ない」と答えたものは null（つなぎ直すまで、もう頼まない）
+  const asked = new Set(); // 頼んで、まだ答えのない番号
+  let queue = [];
+  const flush = () => {
+    while (queue.length) {
+      const ids = queue.splice(0, max);
+      if (!ask(ids)) for (const id of ids) asked.delete(id); // 送れなかったものは、次に出会ったときにまた頼む
+    }
+  };
+  return {
+    // 見つかったノード（なければ undefined）
+    get: (key) => known.get(key) ?? undefined,
+    // 答えを待っている（頼んだ・頼もうとしている）
+    waiting: (key) => !known.has(key) && asked.has(key),
+    // まだ知らない番号なら頼む（同じ番号は答えが来るまで 1 度だけ）。頼めない形（oldRefKey が直さないもの）は頼まない
+    want(key) {
+      if (oldRefKey(key?.[0], key?.slice(1)) !== key || known.has(key) || asked.has(key)) return;
+      asked.add(key);
+      if (!queue.length) defer(flush);
+      queue.push(key);
+    },
+    // サーバーの答え { nodes: { "t2": ノード | null } }。ノードは、今の番号でも引けるようにする
+    take(m) {
+      for (const [key, x] of Object.entries(m?.nodes ?? {})) {
+        known.set(key, x ?? null);
+        asked.delete(key);
+        if (x?.id) known.set(x.id, x);
+      }
+    },
+    // つなぎが切れた：答えの来ていない頼みは消えた。控えは全部忘れる（切れている間に変わったものを、画面が知らないままにしないため）
+    lost() {
+      queue = [];
+      asked.clear();
+      known.clear();
+    },
+  };
+}
+
+// 文の中の番号をリンクにする側（refs.js）の持ち物：古いノードの入れ物と、答え待ちでリンクにできなかった所。DOM を持たない（試験が直接呼べるように）。
+// relink(root) は、その所をもう一度リンクにする（まだ待つ番号があれば、begin〜find〜end が root を答え待ちに戻す）。isLive(root) が false の所（画面から外れた）は、やり直さずに捨てる
+export function makeRefLinks({ ask, relink, isLive = () => true, defer, max }) {
+  const olds = makeOldRefs(ask, defer, max);
+  const waiting = new Set();
+  let saw = false;
+  const retry = () => {
+    const roots = [...waiting];
+    waiting.clear();
+    for (const r of roots) if (isLive(r)) relink(r);
+  };
+  return {
+    refs: olds,
+    // 1 か所をリンクにする前後（begin〜end の間の find で答え待ちが出たら、その所を覚える）
+    begin: () => (saw = false),
+    end: (root) => saw && waiting.add(root),
+    // 机にないノードを探す（kind は "t"・"s"・"n"、n は文字の数）。頼めない番号は、頼まず「ない」。まだ知らなければ頼み、答えが来るまでは undefined
+    find(kind, n) {
+      const key = oldRefKey(kind, n);
+      if (!key) return undefined;
+      const x = olds.get(key);
+      if (!x) olds.want(key);
+      if (!x && olds.waiting(key)) saw = true;
+      return x;
+    },
+    // つなぎが切れた：頼みは消えるが、答え待ちの所は残す。つなぎ直したとき（open）に頼み直して、リンクにする
+    close: () => olds.lost(),
+    open: retry,
+    // 答えが届いた
+    answer(m) {
+      olds.take(m);
+      retry();
+    },
+  };
+}
+md.js:35:// 文中のリンクの行き先：外（http・https）は別のタブ。ノード（#/flow/n2）はそのまま画面の中で開く。ファイルへのリンク（[案](a.png)・説明の HTML の <a href>）は押した先で開く
+md.js:157:  if (!$("file").open) $("file").showModal();
+md.js:239:      if (u.origin !== location.origin) {
+md.js:274:  if (!$("file").open) $("file").showModal();
+md.js:322:$("fileClose").onclick = () => $("file").close();
+usage.js:145:  if (!dlg().open) dlg().showModal();
+usage.js:152:$("usageClose").onclick = () => dlg().close();
+views/agents.js:59:    { class: "ag-row", href: `#/agents/${encodeURIComponent(a.name)}`, title: a.purpose || "" },
+views/agents.js:74:    { class: "ag-row ret", href: `#/retired/${encodeURIComponent(a.name)}`, title: a.purpose || "" },
+views/agents.js:88:  if (!$("search").open) $("search").showModal();
+views/agents.js:93:$("searchClose").onclick = () => $("search").close();
+views/agents.js:117:  $("search").close();
+views/agents.js:120:  uiRef?.go(`#/agents/${encodeURIComponent(r.dataset.agent)}`);
+views/retired.js:32:  if (agentOf(cur)) return uiRef.go(`#/agents/${encodeURIComponent(cur)}`, true);
+views/retired.js:35:    if (!S.agents.length) return uiRef.setHead({ title: labelOf(cur), back: "#/agents" }), uiRef.scroll(`retired:${cur}`).replaceChildren(div("empty", "読み込み中…"));
+views/retired.js:37:    return uiRef.go("#/agents", true);
+views/retired.js:46:    back: "#/agents",
+views/retired.js:47:    actions: [a.sessionId ? btn("会話を見る", () => uiRef.go(`#/agents/${enc}`), "sm") : null],
+views/settings.js:160:    div("muted small", `${location.host} · サーバーは PC の上で動いています（止まっていたら、PC で hisho start）`),
+views/settings.js:166:  ui.setHead({ title: "設定", back: "#/flow" });

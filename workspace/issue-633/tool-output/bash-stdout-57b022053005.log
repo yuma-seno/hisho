@@ -1,0 +1,123 @@
+talk.js:82:export function show(route, ui) {
+talk.js:104:export function leave() {
+chat.js:75:export function show(route, ui) {
+chat.js:97:export function leave() {
+agents.js:15:export function show(route, ui) {
+retired.js:13:export function show(route, ui) {
+retired.js:21:export function leave() {
+settings.js:164:export function show(route, ui) {
+settings.js:170:export function leave() {
+== talk.js
+export function show(route, ui) {
+  T.uiRef = ui;
+  if (!T.shown) T.unread = { seek: 0, move: !route.focus }; // 外から開いた：未読の最初を決める（飛び先の指定があれば、位置は動かさず、線だけ）
+  T.shown = true;
+  ui.setHead({ title: "チャット", actions: [searchBtn] });
+  ui.view.replaceChildren(root);
+  requestAnimationFrame(comp.fit);
+  T.focus = route.focus || null;
+  T.seek = 0;
+  T.reach = 0;
+  T.win = haveLatestWindow(T.loaded, S.connected); // 読み込み済みでつながっていれば、手元が最新の窓（足りない手元より新しい飛び先は、待たない）。そうでなければ最初の窓を待つ
+  T.inChat = false; // 外から開いた
+  intend({ type: "open" });
+  if (!T.loaded) ask(); // 読み込み済みなら頼み直さない（つなぎ直しは @open が頼む）
+  render(true);
+  if (T.focus) seekOn();
+  openUnread();
+}
+export function refresh(what) {
+  if (what === "desk" || what === "conn" || what === "refs") render(false); // refs：付いた古い TODO（7 日より前に済んだもの）の答えが届いた
+  if (what === "desk") openUnread(); // 既読の位置が届いたら、未読の最初を決める
+}
+export function leave() {
+  T.focus = null;
+  T.shown = false;
+  clearTimeout(seenTimer);
+}
+
+// 最初の窓（新しい 50 件）を頼む。つなぎ直したときも頼み直す
+function ask() {
+  T.asked = true; // まだつながっていなければ、つながったとき（@open）に頼む
+  if (!S.connected) return;
+  send({ type: "chatRange", before: null, limit: PAGE });
+}
+on("@open", () => {
+  // 控えが残っていれば、チャットを開いていなくても最初の窓を頼む（画像を失った控えを、窓で確かめて書く欄に戻すため。会話の欄から送ったものも同じ）
+  if (T.asked || inflightRetry(inflightStore, inflightImages).length) ask();
+  // 送ったのに ack が来なかった文は、同じ nonce で送り直す（サーバーが重複を捨てる）。画像を失ったもの（読み込み直し）は、最初の窓が届いてから決める（下の chat）
+  for (const f of inflightResend(inflightStore, inflightImages)) send(chatSendMsg(f));
+});
+
+on("@close", () => {
+  T.pendingBefore = null; // 返事はもう来ない
+  renderTop();
+  resume(); // つなぎ直したあとの窓で、未読の最初を決め直す（離れている間に届いた分を線で分ける）
+});
+
+// 古い方を 1 窓読み足す。頼んだ before を控え（pendingBefore）、返事と突き合わせる（talk-logic.js の classify）
+function more() {
+  if (!T.hasMore || T.pendingBefore !== null || !T.items.length) return false;
+  const before = T.items[0].id;
+  if (!send({ type: "chatRange", before, limit: PAGE })) return false;
+  T.pendingBefore = before;
+  renderTop();
+  return true;
+}
+== chat.js
+export function show(route, ui) {
+  uiRef = ui;
+  shown = true;
+  const name = route.name;
+  if (S.agents.length && !agentOf(name) && !retiredOf(name)) {
+    toast(`${labelOf(name)} はいません`);
+    return ui.go("#/agents", true);
+  }
+  ui.view.replaceChildren(root);
+  // 開くたびに取り直す（付け直すとスクロールが先頭に戻るため。前の版も、会話に戻るたびに取り直していた）
+  if (cur !== name) itemsEl.replaceChildren(div("empty", "読み込み中…")), pendingEl.replaceChildren();
+  cur = name;
+  pjForm.hidden = true;
+  view.ready = false;
+  latestBtn.hidden = dayPill.hidden = true;
+  comp.setKey(`chat:${name}`);
+  requestView();
+  mode = modeOf(cur);
+  head();
+  renderTasks();
+  renderCards();
+}
+export function leave() {
+  shown = false;
+}
+// 動いている会話としまった会話では、サーバーの一覧（番号）が違う（動いているほうには知らせも混ざる）。開いている間にしまわれた・戻されたら取り直す
+let mode = "";
+const modeOf = (name) => (agentOf(name) ? "live" : retiredOf(name) ? "retired" : "");
+
+export function refresh(what) {
+  if (!shown) return;
+  if (what?.sessions) {
+    if (S.agents.length && !agentOf(cur) && !retiredOf(cur)) return toast(`${labelOf(cur)} はいません`), uiRef?.go("#/agents", true);
+    const m = modeOf(cur);
+    if (mode && m && m !== mode) (view.ready = false), send({ type: "view", agent: cur });
+    if (m) mode = m;
+    head();
+    renderTasks();
+  }
+  if (what === "tick") renderTasks(); // サブエージェントの経過時間を進める
+  if (what === "cards" || what?.sessions) renderCards();
+}
+
+function requestView() {
+  const j = S.jumpTo;
+  if (j && j.agent === cur) (S.jumpTo = null), send({ type: "jumpId", agent: cur, id: j.id });
+  else send({ type: "view", agent: cur });
+}
+
+// ---------------- 見出し・帯・裏の処理 ----------------
+
+const menuEl = h("div", { class: "menu", hidden: true, role: "menu" });
+const moreBtn = iconBtn("dots", "その他", (e) => (e.stopPropagation(), (menuEl.hidden = !menuEl.hidden)));
+const moreWrap = h("div", { class: "menu-wrap" }, moreBtn, menuEl);
+
+function head() {

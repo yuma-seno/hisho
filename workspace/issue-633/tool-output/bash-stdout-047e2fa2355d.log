@@ -1,0 +1,181 @@
+    if (anchor !== null) logEl.scrollTop = logEl.scrollHeight - anchor;
+    else if (keep) {
+      // 畳み・開けの前後で、見えていたメッセージを同じ所に保つ
+      const m = document.getElementById(`msg-${keep.id}`);
+      const d = m ? anchorDelta(m.getBoundingClientRect().top, logTop(), keep.off) : 0;
+      if (Math.abs(d) >= 0.5) logEl.scrollTop += d;
+    } else if (OWN_HOLD && T.intent === FREE && hold) {
+      // 高さが変わっても（画像の読み込み・描き直し）、見ていたメッセージを同じ所に保つ
+      const m = document.getElementById(`msg-${hold.id}`);
+      const d = m ? anchorDelta(m.getBoundingClientRect().top, logTop(), hold.off) : 0;
+      if (Math.abs(d) >= 0.5) logEl.scrollTop += d;
+    }
+  }
+  if (logEl.scrollTop !== before) expectTop = logEl.scrollTop;
+  if (act !== "none" && !active) gate.placed(); // 自分で置いた動きの scroll を、ユーザーのものと取り違えない（触っている最中の位置合わせは、窓を閉じない）
+  if (OWN_HOLD && T.intent === FREE) pickHold(); // 触っている最中に高さが変わったときは、いまの見え方を新しい目印にする
+  else hold = null;
+  updateLatest();
+  markSeen();
+}
+// 自分で置く。ユーザーが触っている最中（慣性のスクロールも）なら、窓を閉じずに、止まってから置く
+function settle() {
+  apply();
+  if (gate.active()) afterUser();
+}
+function toBottom() {
+  intend({ type: "latest" });
+  gate.placed(); // 「最新へ」を押した（指はチャットの上にない）：すぐ置く
+  apply();
+}
+function updateLatest() {
+  latestBtn.hidden = nearBottom();
+}
+logEl.addEventListener(
+  "scroll",
+  () => {
+    const top = logEl.scrollTop;
+    const user = isUserScroll({ active: gate.scroll(), top, expectTop }); // 操作の最中か、自分で置いた位置と違う動きが、ユーザーのもの
+    expectTop = top;
+    intend({ type: "scroll", user, fromBottom: fromBottom() }); // ユーザーの動きだけが、intent を変える
+    holdScroll(top);
+    updateLatest();
+    markSeen();
+    if (logEl.scrollTop < 80 && T.hasMore && T.pendingBefore === null && T.loaded) more();
+  },
+  { passive: true },
+);
+// ユーザーの操作の最中（touch・マウスの押している間、wheel・キーのあと scroll が止まって少しまで）は、置き直さない。終わったら、intent のとおりに置き直す
+let settleTimer = 0;
+const afterUser = () => {
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(() => (gate.active() ? afterUser() : (apply(), updateLatest())), SETTLE + 20);
+};
+for (const [type, fn] of Object.entries(gestureEvents(gate, afterUser))) logEl.addEventListener(type, fn, { passive: true }); // touch：押した・動かした間は操作の最中（動かすたびに延ばす）
+logEl.addEventListener("pointerdown", (e) => e.pointerType === "mouse" && gate.hold()); // スクロールバーの押しっぱなし
+document.addEventListener("pointerup", (e) => e.pointerType === "mouse" && (gate.release(), afterUser()));
+logEl.addEventListener("wheel", () => (gate.poke(), afterUser()), { passive: true });
+document.addEventListener("keydown", (e) => {
+  if (/^(PageUp|PageDown|Home|End|Arrow(Up|Down)| )$/.test(e.key) && !e.target.closest?.("input, textarea, [contenteditable]")) (gate.poke(), afterUser());
+});
+// 中身・入れ物の大きさが変わったら（画像の読み込み・書く欄の高さ・画面の回転・上の「古いメッセージを読む」の出入り）、intent のとおりに置き直す
+const sizeWatch = new ResizeObserver(() => (layRails(), apply(), updateLatest()));
+sizeWatch.observe(itemsEl);
+sizeWatch.observe(logEl);
+sizeWatch.observe(topBox);
+itemsEl.addEventListener("load", (e) => e.target.tagName === "IMG" && imgRemember(imgSize, e.target), true); // load・error は泡立たないので、捕まえる側で受ける
+itemsEl.addEventListener("error", (e) => e.target.tagName === "IMG" && imgFail(imgSize, e.target), true); // 読み込めなかった画像は、先取りした枠を外す
+
+// ---------------- 既読 ----------------
+// 既読の位置は全端末で 1 つ（サーバーが持つ。talk-logic.js の「既読」）。画面が前に出ていて、メッセージの下の縁が画面の中にあれば、読んだことにして、位置を進める（進むだけ）。
+// 動いている最中ではなく、止まって READ_WAIT たってから見る（流し読みで飛ばしたものまで読んだことにしない）
+const READ_WAIT = 400;
+let seenTimer = 0;
+const readPos = () => [S.desk?.chatRead, T.sent].reduce((a, b) => (numOf(b) > numOf(a) ? b : a), "");
+function markSeen() {
+  clearTimeout(seenTimer);
+  if (T.shown) seenTimer = setTimeout(markNow, READ_WAIT);
+}
+// 読んだことにする条件は canMark（talk-logic.js）。スマホなど、タッチが主の端末は、前に出ていれば足りる（「前に出ているがフォーカスがない」がほぼなく、hasFocus の挙動に頼らない）
+const COARSE = matchMedia("(pointer: coarse)").matches;
+function markNow() {
+  // 未読の最初を決めるまでは付けない（いちばん下が見えていても、まだ読んでいない）
+  if (!canMark({ shown: T.shown, deciding: !!T.unread, loaded: T.loaded, desk: !!S.desk, visible: document.visibilityState === "visible", focused: document.hasFocus() || COARSE, height: logEl.clientHeight })) return;
+  const l = logEl.getBoundingClientRect();
+  // 隠れている（畳んだ帯の中の）メッセージは見えていないので、それを飛び越えて既読を進めない（readLimit）
+  const lim = readLimit(readPos(), rail?.hiddenIds ?? []);
+  const rows = [...itemsEl.querySelectorAll(".msg[data-id]")].map((el) => ({ id: el.dataset.id, bottom: el.getBoundingClientRect().bottom })).filter((r) => numOf(r.id) < lim);
+  const id = readAdvance(newestSeen(rows, l.top, l.bottom), S.desk.chatRead, T.sent);
+  if (id && send({ type: "chatRead", id })) T.sent = id;
+}
+// 画面が前に戻った・窓にフォーカスが戻った・つながりが切れた（@close）：未読の最初を決め直す。最新の窓を頼み、届いたら（on("chat")）決める。決めるまでは既読を付けない。
+// 位置は動かさない（線を引き直すだけ）。開く前・最初の窓の前は show の流れが決める。続けて来る出来事（visibilitychange と focus）では頼み直さない
+function resume() {
+  if (!T.shown || !T.loaded || T.unread?.wait) return;
+  T.unread = resumeUnread(T.unread);
+  clearTimeout(seenTimer);
+  ask();
+}
+document.addEventListener("visibilitychange", () => (document.visibilityState === "visible" ? (resume(), markSeen()) : clearTimeout(seenTimer)));
+window.addEventListener("focus", () => (resume(), markSeen()));
+// 未読の最初を決める（開いたとき・決め直すとき）。あれば線を引く。線を上端へ置くのは、開いたときにいちばん下を追っていたときだけ（u.move。戻ったときは線を引くだけで、位置は動かさない）。位置の境目が読み込んだ分にまだ来ていなければ、古い方を読み足す（返事の側から、また呼ぶ）。位置（desk）か最初の窓がまだなら、届いたときに呼ばれる
+function openUnread() {
+  const u = T.unread;
+  if (!u || !T.loaded || !S.desk) return;
+  const p = unreadPlan({ items: T.items, hasMore: T.hasMore, readId: readPos(), seek: u.seek, max: SEEK_MAX, wait: u.wait });
+  if (p.kind === "wait") return;
+  if (p.kind === "older") return void (more() && u.seek++);
+  T.unread = null;
+  T.line = p.id ?? "";
+  // 読み足している間にユーザーが動かした（FREE）・飛んだ（{msg}）・飛び先を探している（検索から飛んだ）ときは、線を引くだけ。
+  // 未読の最初が畳んだ帯の中（隠れている）ときも置かない（線は帯を開いたときに出る）
+  if (p.id && u.move && T.intent === BOTTOM && !T.focus && !hiddenMsg(p.id)) intend({ type: "seek", id: p.id, top: true });
+  render(false);
+  apply();
+}
+
+// 吹き出し 1 件（チャットも 右の欄の会話も同じ形）。あなたは右、ほかは左。情報（番号・時刻・札）は吹き出しの下に小さく置く。
+// av：左の丸い印（あなたの側は出さない）。reply：引用した元の頭（あなたのメッセージの上）。from：吹き出しの中の上の枠（TODO の会話の欄から送った、送り元の TODO。出す・省くは todo-tags.js の fromBoxOf）。meta：情報の行の中身
+export function msgRow({ mine, av = null, reply = null, from = null, body, meta, cls = "", attrs = {} }) {
+  return h("div", { class: `msg ${mine ? "me" : "sec"} ${cls}`.trim(), ...attrs }, mine ? null : av, h("div", { class: "msg-main" }, reply, h("div", { class: "msg-card" }, from, body), h("div", { class: "msg-meta" }, ...meta)));
+}
+
+    $("fileTitle").textContent = rel;
+    $("file").dataset.path = rel;
+    if (abs) $("file").dataset.abs = abs;
+    const dir = rel.replace(/[^/]*$/, "");
+    // .html は直さずに、スクリプトの動かない iframe（スクリプトは許さない）で描く。相対パスの画像・CSS は /api/view の隣のファイルとして読まれる
+    if (/\.html?$/i.test(rel)) $("fileBody").replaceChildren(htmlFrame(rel));
+    else if (/\.(md|markdown)$/i.test(rel)) $("fileBody").replaceChildren(mdDiv(text, "", dir, true));
+    else $("fileBody").replaceChildren(h("pre", { class: "file-pre", text }));
+  } catch (err) {
+    $("fileBody").replaceChildren(div("empty", `開けませんでした：${err?.message ?? err}`));
+  }
+}
+// 画像は img 要素で読むので、応答のヘッダー（X-Abs＝実体の絶対パス）を読めない。中身は要らないので、ヘッダーだけ別に頼む（HEAD）
+function readAbs(src, im) {
+  fetch(src, { method: "HEAD" })
+    .then((r) => (r.ok ? decodeURIComponent(r.headers.get("X-Abs") ?? "") : ""))
+    .then((abs) => {
+      if (abs && im.parentNode === $("fileBody")) $("file").dataset.abs = abs; // 遅れて届いても、いま出しているのがこの画像のときだけ
+    })
+    .catch(() => {});
+}
+$("fileClose").innerHTML = icon("close");
+$("fileClose").onclick = () => $("file").close();
+$("fileCopy").onclick = () => copyText(copyForm($("file").dataset.abs || $("file").dataset.path || $("fileTitle").textContent), "パスをコピーしました");
+$("fileOpen").onclick = () => {
+  const p = $("file").dataset.path;
+  if (!p || !send({ type: "fileOpen", p })) return toast("サーバーにつながっていないので、開けません");
+};
+
+// ---------------- 画像の拡大縮小（画像を出している間だけ） ----------------
+
+22:  jumpTo: null, // 検索から開くときの、会話の中の位置 { agent, id }
+  e.preventDefault();
+  const q = $("searchInput").value.trim();
+  if (!q) return;
+  $("searchList").replaceChildren(div("empty", "探しています…"));
+  send({ type: "search", q });
+};
+on("search", (m) => {
+  if (m.q !== $("searchInput").value.trim()) return;
+  const box = $("searchList");
+  if (!m.items.length) return box.replaceChildren(div("empty", "見つかりませんでした"));
+  const who = (it) => (it.kind === "user" ? "あなた" : it.kind === "peer-in" ? "受け取った" : it.kind === "peer-out" ? "送った" : it.label);
+  box.innerHTML =
+    m.items
+      .map(
+        (it) =>
+          `<button type="button" class="hit" data-agent="${esc(it.agent)}" data-id="${esc(it.id)}">${avatar(it.agent, it.label, "xs")}<span class="hit-main"><span class="hit-top"><b>${esc(it.label)} · ${esc(who(it))}</b><time>${esc(new Date(it.ts).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</time></span><span class="hit-text">${esc(it.text)}</span></span></button>`,
+      )
+      .join("") + (m.more ? `<div class="empty">ほかに ${m.more} 件（言葉を足して絞ってください）</div>` : "");
+});
+$("searchList").addEventListener("click", (e) => {
+  const r = e.target.closest(".hit");
+  if (!r) return;
+  $("search").close();
+  // 会話を開いて、その位置へ（会話の画面が jumpId を送る）
+  S.jumpTo = { agent: r.dataset.agent, id: r.dataset.id };
+  uiRef?.go(`#/agents/${encodeURIComponent(r.dataset.agent)}`);
+});

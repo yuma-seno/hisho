@@ -1,0 +1,227 @@
+{
+  "name": "hisho",
+  "version": "0.14.4",
+  "description": "hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り・HTML の撮影と図解・説明動画）",
+  "author": "yuma-seno",
+  "license": "MIT",
+  "homepage": "https://github.com/yuma-seno/hisho#readme",
+  "bugs": {
+    "url": "https://github.com/yuma-seno/hisho/issues"
+  },
+  "type": "module",
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "^0.117.1",
+    "@agentclientprotocol/codex-acp": "^2.15.0",
+    "@agentclientprotocol/sdk": "^2.15.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "bun": "1.4.5",
+    "playwright-core": "1.65.1",
+    "systray2": "2.1.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+  },
+  "hisho": {
+    "tools": {
+      "github-watch": {
+        "default": true
+      },
+      "render": {
+        "default": true
+      }
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuma-seno/hisho.git"
+  }
+}
+checks:
+  # Each entry is its own job: it picks its own runner, they run in parallel, and a
+  # failure names itself. `commands` run in order, stopping at the first failure.
+  #
+  # `wave` groups them: entries in the same wave run at the same time, and a wave
+  # starts when the one before it has finished. Default 1, so a list that never
+  # mentions it is one wave and everything in it runs together. Use it when one
+  # check has to see what another left behind. Number the waves from 1 with no
+  # gaps, and no higher than 5 — the workflow has one job per wave.
+  #
+  # `timeout_minutes` is that entry's own job ceiling, in whole minutes from 1 to
+  # 360. Default 30. Raise it for a check that is slow, not for one that hangs:
+  # the validation waits for the whole plan, and a check whose total would outlast
+  # a waiting job is refused rather than waited for.
+  #
+  # `secrets` is optional, and it decides which tree the commands run in.
+  #
+  # Naming none runs them in the pull request's tree, with no secret slots in the job
+  # at all — where most checks belong, because `bun test` should read the change.
+  jobs:
+    - name: secrets
+      commands:
+        - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
+    # bun test（#50 で足した）。分離実行（--isolate）にしないと、bun test 既定の
+    # 「全ファイル同一プロセス」のせいで engine/test/archive/ の全ファイルが
+    # preload 段の DATA_DIR の不一致で落ち、archive の試験がそもそも流れない
+    # （DATA_DIR は engine/lib/archive/lib/paths.ts:8 でモジュール読み込み時に
+    # 一度だけ env から計算される）。
+    # 除外しているのは：
+    # - Edge を実際に起こす試験（ws-guard・websocket・ws-hold・fileview。Linux の
+    #   容器に Edge が無いので通らない。Mac の実機での確認は Issue #103 の残り）
+    # - dev/e2e/installer.test.ts（docker 前提の通し試験。1 本ずつ数十秒かかるので
+    #   普段の bun test には入れない。同ファイル先頭に流し方の記載あり。
+    #   **/installer.test.ts と書くと数秒で終わる engine/test/installer.test.ts の
+    #   部品の試験まで外れるので、e2e の方だけを指す）。
+    # Windows 専用だった stage・autostart・guard・core-link・structure・
+    # hisho-current・parts-patrol の各試験は、POSIX の実装で直って外した
+    # （Issue #120）。skip や修正で減らせば、除外は外してよい。
+    # node_modules の bun（package.json の版。bun install で入る）を PATH の先頭に置いて流す。
+    # ワークフローが入れる bun 1.4.2 は、GC が spawnSync の待ちに重なると子の終了に気づけず、
+    # 試験が時間切れになる（oven-sh/bun#47257・#43697）。試験が起こす `bun` も同じ版にする。
+    # 見張り（dev/ci/watchdog.sh）は 600 秒で打ち切り、残ったプロセスと待ちの状態を出す（#550）。
+    # job の上限より先に切れる必要があるので、準備（1 分ほど）を足しても余る長さにしている。全体は 1〜2 分で終わる。
+    - name: test
+      timeout_minutes: 15
+      commands:
+        - PATH="$PWD/node_modules/.bin:$PATH"; bun --version && bash dev/ci/watchdog.sh 600 bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'
+    # - name: test-macos
+    #   runs_on: macos-latest
+    #   commands: ["bun test"]
+    # Naming some runs them in the DEFAULT BRANCH's tree and hands the job those
+    # secrets and no others, so a relative path below is the file that is already
+    # merged. The pull request arrives as a path to read at $ATOMATON_PR_TREE — data,
+    # never something to execute. Add the secret to the repository first.
+    # - name: cloud-names
+    #   secrets: [AWS_ROLE_ARN]
+    #   commands:
+    #     - ./scripts/check-env-names.sh "$ATOMATON_PR_TREE"
+
+  # your_workflow: ci.yml
+
+
+# How a merged change ships. One list per event that ships it, or name
+# `your_workflow` instead. Both is a configuration error.
+#
+# Every entry is a name, the commands that ship it, and — like a check — its own
+# runner, its own `wave` and its own `timeout_minutes` (default 60).
+#
+# Entries in the same wave run at the same time; a wave starts when the one before
+# it has finished, and nothing after a failed wave runs. One failure inside a wave
+# does NOT cancel its siblings: they are different deployments, and half a wave
+# shipped is the state this is arranged to avoid. Wave 1 is the default, so a list
+# that never mentions waves is one wave and everything in it runs together.
+#
+# That is a change from declared order, which is what these lists used to run in.
+# When this release arrives, a list whose order was load-bearing has to say so with
+# `wave` in the same change — see docs/pipeline/reference.md, "Migrating a
+# repository to waves".
+deploy:
+  # Ships when a change lands on a branch. `branches` is how you say which; leave it
+  # out and it means the default branch.
+tools/render/test/render.test.ts
+tools/render/test/video.test.ts
+engine/test/init.test.ts
+engine/test/archive/structure.test.ts
+engine/test/archive/ws-guard.test.ts
+engine/test/agent-mcp.test.ts
+engine/public/js/app.js-37-
+engine/public/js/app.js:38:let shown = parse(location.hash); // 出している画面の行き先
+engine/public/js/app.js-39-let shownHash = ""; // 画面を出したときの URL
+engine/public/js/app.js-40-let active = null; // 今の画面の受け持ち
+engine/public/js/app.js-41-let renderedHash = null; // 最後に描いた URL の #（hashchange と popstate の二重の描き直しを避ける）
+engine/public/js/app.js-42-
+engine/public/js/app.js-43-export function go(hash, replace = false) {
+engine/public/js/app.js:44:  if (location.hash === hash) return render();
+engine/public/js/app.js-45-  if (replace) history.replaceState(null, "", hash), render();
+engine/public/js/app.js:46:  else location.hash = hash;
+engine/public/js/app.js-47-}
+engine/public/js/app.js-48-
+engine/public/js/app.js-49-// ---------------- 見出し・画面の入れ物 ----------------
+engine/public/js/app.js-50-
+--
+engine/public/js/app.js-103-  renderNow();
+engine/public/js/app.js:104:  renderedHash = location.hash;
+engine/public/js/app.js-105-}
+engine/public/js/app.js-106-function renderNow() {
+engine/public/js/app.js:107:  const r = parse(location.hash);
+engine/public/js/app.js-108-  const want = canonical(r);
+engine/public/js/app.js-109-  const v = VIEWS[r.view];
+engine/public/js/app.js-110-  const plan = basePlan(r, want, { sameView: active === v.mod, shownHash });
+engine/public/js/app.js-111-  const fix = canonicalFix(plan, want); // 行き先の書き方をそろえる（飛ぶ ID は、飛んだあと URL から外す）
+engine/public/js/app.js:112:  if (location.hash !== fix) history.replaceState(history.state, "", fix);
+engine/public/js/app.js-113-  // 同じ行き先に戻っただけなら、描き直さない（チャットの読んでいた位置を保つ）
+engine/public/js/app.js-114-  if (plan.act === "keep") return renderTabs();
+engine/public/js/app.js-115-  if (plan.act === "jump") return (shownHash = plan.hash), v.mod.jump(r.focus); // チャットが出ているときの #/chat/<ID>：飛ぶだけ
+engine/public/js/app.js-116-  showScreen(r, plan.hash);
+engine/public/js/app.js-117-}
+engine/public/js/app.js:118:for (const type of ["hashchange", "popstate"]) addEventListener(type, () => shouldRender(type, renderedHash, location.hash) && render());
+engine/public/js/app.js-119-// チャットが出ているとき、チャットの中のメッセージのリンク（#/chat/<ID>）は、ハッシュを変えずにその場で飛ぶ（履歴に同じ #/chat が重ならず、URL に古い ID が残らない）
+engine/public/js/app.js-120-document.addEventListener("click", (e) => {
+engine/public/js/app.js-121-  if (active !== talkView || e.defaultPrevented) return;
+engine/public/js/app.js-122-  const a = e.target.closest?.("a[href]");
+--
+engine/public/js/app.js-362-// 通知を押したとき、開いている画面をその行き先へ移す（Service Worker から届く）
+engine/public/js/app.js:363:if ("serviceWorker" in navigator) {
+engine/public/js/app.js:364:  navigator.serviceWorker.register("/sw.js").catch(() => {});
+engine/public/js/app.js:365:  navigator.serviceWorker.addEventListener("message", (e) => {
+// サーバーとのつなぎ（WebSocket）。届いたものは種類（type）ごとに受け手へ配る。切れたら、間を空けてつなぎ直す
+// 画面が裏に回っている間に、つなぎは黙って死ぬことがある（スマホの PWA。切れた知らせ（close）が来ないまま、開いて見えるだけの状態が残る）。
+// 戻ったとき（revive）は、生きているかを確かめ（desk を頼んで、何か返るのを待つ）、返らなければ捨てて、すぐつなぎ直す（待ち時間なし）。つなぎ直せば、各画面の "@open" が取りこぼした分を頼み直す。
+// メッセージの種類と項目は protocol.js の一覧が決める（サーバーも同じものを読む）。一覧にない使い方は、開発者向けに console に出す（動きは止めない）
+import { checkToServer, TO_CLIENT } from "./protocol.js";
+
+const PROBE_MS = 4000; // 戻ったとき、これだけ待っても何も返らないつなぎは、死んでいるとみなす
+const CONNECTING = 0;
+const OPEN = 1;
+
+// open：新しい WebSocket を作る関数。setTimer・clearTimer・warn は試験で差し替える
+export function createConn({ open, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (t) => clearTimeout(t), probeMs = PROBE_MS, warn = (s) => console.warn(s) }) {
+  const handlers = new Map();
+  let ws = null;
+  let up = false; // "@open" を配って、まだ "@close" を配っていない
+  let retry = 0;
+  let retryTimer = null; // 切れたあと、つなぎ直しを待っている
+  let probeTimer = null; // 戻ったあと、生きているかの返事を待っている
+
+  function on(type, fn) {
+    if (!type.startsWith("@") && !TO_CLIENT.includes(type)) warn(`protocol.js の TO_CLIENT にないメッセージを待っている: ${type}`);
+    if (!handlers.has(type)) handlers.set(type, new Set());
+    handlers.get(type).add(fn);
+  }
+  const emit = (type, m) => {
+    for (const fn of handlers.get(type) ?? []) fn(m);
+  };
+  const connected = () => ws?.readyState === OPEN;
+  function send(msg) {
+    if (!checkToServer(msg)) warn(`protocol.js の TO_SERVER と合わないメッセージを送ろうとしている: ${JSON.stringify(msg)?.slice(0, 200)}`);
+    if (!connected()) return false;
+    ws.send(JSON.stringify(msg));
+    return true;
+  }
+  const stopProbe = () => {
+    if (probeTimer !== null) clearTimer(probeTimer);
+    probeTimer = null;
+  };
+  const down = () => {
+    stopProbe();
+    if (up) (up = false), emit("@close");
+  };
+
+  // つながった・切れたは "@open"・"@close" で配る
+  function connect() {
+    if (retryTimer !== null) clearTimer(retryTimer);
+    retryTimer = null;
+    const sock = open();
+    ws = sock;
+    sock.onopen = () => {
+      stopProbe();
+      retry = 0;
+      up = true;
+      emit("@open");
+    };
+    sock.onmessage = (e) => {
+      stopProbe(); // 何か返った：生きている
+      let m;
+      try {
+        m = JSON.parse(e.data);

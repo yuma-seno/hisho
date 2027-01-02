@@ -1,0 +1,137 @@
+    case "view": {
+      const list = listOf(key);
+      if (list) reply(windowMsg(key, list.length - PAGE, list.length));
+      break;
+    }
+    case "range": {
+      const list = listOf(key);
+      if (list) {
+        const start = Math.max(0, msg.start);
+        const end = Math.min(list.length, msg.end, start + PAGE * 2);
+        reply({ type: "range", agent: key, start, items: list.slice(start, Math.max(start, end)), total: list.length, dir: msg.dir });
+      }
+      break;
+    }
+    case "more":
+      reply(moreMsg(key, msg.id)); // 押された項目の全文（会話ファイルの該当の行だけ読む。読むだけ）
+      break;
+    case "fileOpen":
+      // 既定のアプリで開く（パスを解くのも断るのもファイルを開く画面と同じ。開かなかったときだけ、咎めを toast で返す）
+      openInApp(msg.p, viewDeps, cmd).then(
+        (note) => note && reply({ type: "toast", text: note }),
+        (e) => reply({ type: "toast", text: `できなかった：${e instanceof Error ? e.message : e}` }),
+      );
+      break;
+    case "jump": {
+      const list = listOf(key);
+      if (list) {
+        const i = Math.min(lowerBound(list, msg.ts), Math.max(0, list.length - 1));
+        reply(windowMsg(key, i - 40, i + PAGE - 40, i));
+      }
+      break;
+    }
+    case "jumpId": {
+      // 通知を押した：その行を中心に出す。見つからなければ最新を出す
+      const list = listOf(key);
+      if (!list) break;
+      const i = list.findIndex((it) => it.id === msg.id);
+      reply(i < 0 ? { ...windowMsg(key, list.length - PAGE, list.length), missing: msg.id } : windowMsg(key, i - 40, i + PAGE - 40, i));
+      break;
+    }
+    case "search": {
+      const r = searchMsg(msg.q);
+      if (r) reply(r);
+      break;
+    }
+    case "desk":
+      reply({ type: "desk", ...desk.snapshot() });
+      break;
+    case "usageDetail": {
+      // 使用量のダイアログの中身（エージェントごとの割合・推移、利用枠の推移）。開いている間だけ画面が頼む。読むだけ
+      // 実行体の表示名は、登録されたドライバーの label を渡す（画面に実行体名を直書きしない。test/vocab.test.ts の規約）。
+      // 利用枠の線は 1 本なので、いま枠を出している実行体（usage.runtime）の系列だけを渡す
+      const d = spendDetail((id) => driverOf(id)?.label ?? id, usage?.runtime);
+      // 重み（金額かトークン数か）の注記は、行に出ている実行体の申告から作る（画面はどちらで重みを付けたかを決めない）
+      const runtimes = d.rows.flatMap((r) => r.runtimes);
+      // 利用枠を報告できる実行体が 1 つでも入っているか（refreshUsage が聞く相手と同じ選び方）。無いときに画面が
+      // 「起動し直したあとから溜まります」と出さないよう、文を付ける。実行体ごとの有無は usage.runtimes の reports
+      reply({ type: "usageDetail", ...d, weightNote: weightNoteOf(runtimes, driverOf), quotaNote: quotaNoteOf(canReportQuota()) });
+17:const view = { ready: false, start: 0, end: 0, total: 0, up: false, down: false, newCount: 0 };
+18-let expandAll = false; // 「すべて開く」：ツールの行と、エージェント同士の長い伝言を、はじめから開いて出す
+19-
+20-// ---------------- 画面の部品（1 つだけ作って使い回す） ----------------
+21-
+22-const logEl = h("div", { class: "log", "aria-live": "polite" });
+23-const topLoader = h("div", { class: "loader", hidden: true });
+24-const itemsEl = div("items");
+25-const pendingEl = div("pending");
+26-logEl.append(topLoader, itemsEl, pendingEl);
+--
+400:function appendItems(items, start) {
+401-  items.forEach((it, i) => {
+402-    const last = itemsEl.lastElementChild;
+403-    if (it.kind === "tool" && last?.classList.contains("tools")) addToolLine(last, it, start + i, false);
+404-    else itemsEl.append(it.kind === "tool" ? makeToolGroup(it, start + i) : makeBlock(it, start + i));
+405-  });
+406-}
+407:function prependItems(items, start) {
+408-  for (let i = items.length - 1; i >= 0; i--) {
+409-    const it = items[i];
+410-    const first = itemsEl.querySelector(":scope > .blk");
+411-    if (it.kind === "tool" && first?.classList.contains("tools")) addToolLine(first, it, start + i, true);
+412-    else itemsEl.prepend(it.kind === "tool" ? makeToolGroup(it, start + i) : makeBlock(it, start + i));
+413-  }
+414-}
+415-
+416-// 日付の区切りを入れ直す（窓の先頭と、日が変わるところ）
+--
+429:function trimTop() {
+430-  if (!tooMany()) return;
+431-  const before = logEl.scrollHeight;
+432-  const list = [...blocks()];
+433-  for (let i = 0; i < list.length - 1 && tooMany(); i++) (view.start = Number(list[i].dataset.last) + 1), list[i].remove();
+434-  fixDays();
+435-  logEl.scrollTop -= before - logEl.scrollHeight;
+436-}
+437:function trimBottom() {
+438-  if (!tooMany()) return;
+439-  const list = [...blocks()];
+440-  for (let i = list.length - 1; i > 0 && tooMany(); i--) (view.end = Number(list[i].dataset.first)), list[i].remove();
+441-  fixDays();
+442-}
+443-
+444-// 送信中の吹き出し（サーバーの queued に合わせる）
+445-const pendingBubble = (text) => h("div", { class: "blk user pending" }, userBubble(text), h("time", { text: "送信中" }));
+446-const renderPending = (texts) => pendingEl.replaceChildren(...texts.map(pendingBubble));
+--
+449:function focusIndex(idx) {
+450-  const b = [...blocks()].find((x) => Number(x.dataset.first) <= idx && idx <= Number(x.dataset.last));
+451-  if (!b) return scrollToBottom();
+452-  b.scrollIntoView({ block: "center" });
+453-  b.classList.add("flash");
+454-  setTimeout(() => b.classList.remove("flash"), 2200);
+455-}
+456-
+457-// 送った文が会話に入っていれば控えを消す。入っていなければ書きかけに戻す（最新の所を取り直したときだけ確かめる）
+458-function settleInflight(m) {
+--
+493-  view.total = m.total;
+494-  if (m.dir === "up") {
+495-    view.up = false;
+496-    topLoader.hidden = true;
+497-    if (m.start + m.items.length !== view.start || !m.items.length) return;
+498-    const before = logEl.scrollHeight;
+499-    const top = logEl.scrollTop;
+500-    prependItems(m.items, m.start);
+501-    view.start = m.start;
+--
+561:function requestRange(dir) {
+562-  if (!view.ready) return;
+563-  if (dir === "up") {
+564-    if (view.up || view.start <= 0) return;
+565-    view.up = true;
+566-    topLoader.hidden = false;
+567-    send({ type: "range", agent: cur, start: Math.max(0, view.start - PAGE), end: view.start, dir });
+568-  } else {
+569-    if (view.down || view.end >= view.total) return;
+570-    view.down = true;
