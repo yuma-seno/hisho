@@ -1,0 +1,28 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Issue #648: 動画生成（video）に、完全ローカル・オフラインの日本語 TTS（Kokoro-82M / sherpa-onnx）を組み込む\n\n## 目的\n\n説明動画（`video`）のナレーションを、外部と通信せずにこの PC の中だけで作れるようにする。社外秘を含む動画でも音声解説を付けられ、Win・Mac・Linux のどれでも同じように動くことを目指す。\n\n## 今の状態と困りごと\n\n- #639 で入れた `node-edge-tts` は、ナレーションの文章を Microsoft の音声サービスへ送る。そのため、社外秘や秘密を含む動画では無音＋字幕にするしかなく、分かりにくくなる。\n- 非公式の API なので、仕様が変わると急に止まるおそれが残る。\n\n## 検討・検証してほしいこと（設計が先）\n\n1. **第一候補：`Kokoro-82M`（日本語に対応した多言語モデル）＋ `sherpa-onnx`**\n   - PyTorch を使わず CPU だけで動き、Win・Mac・Linux（x64・arm64）で共通に動かせる構成にする（`sherpa-onnx` の単体の CLI か Node のバインディング、量子化したモデルなど）。\n   - 実行環境で日本語の文を実際に読ませ、次の 3 つを実測する。\n     - 読み上げの品質：漢字・カタカナ・数字・英字が混じった文の自然さ\n     - 生成の速さ\n     - 要る容量：実行ファイルとモデルの合計\n   - `ffmpeg`（#639）と同じく、配布物に入れず、セットアップか初回の利用時に取得し、ハッシュで確かめる形にできるかを確かめる。\n2. **ライセンスと依存**\n   - hisho（MIT）と矛盾しないかを整理する。`sherpa-onnx`・`Kokoro` のモデル・`espeak-ng`・日本語辞書（`openjtalk` / `pyopenjtalk` など）の依存も含める。\n3. **`node-edge-tts` との関係**\n   - ローカルの TTS に一本化するか、既定をローカルにして `edge-tts` を選べるように残すか（またはその逆か）を整理する。\n4. **`Kokoro` の日本語の品質・辞書・容量に課題があるとき**\n   - 代わりの案（Piper、OS 標準の読み上げなど）と比べ、率直に報告する。\n\n## 進め方\n\n- いきなり実装しない。まず実測の結果と設計案を、この Issue にコメントする。設計案には、構成・取得元・容量・ライセンス・`node-edge-tts` との関係・利点とリスクを書く。\n- ユーザーの合意を取ってから実装に進む。\n\n## 受け入れ条件（実装に進んだ後）\n\n- 合意した設計のとおり、外部と通信せずに日本語のナレーション付きの動画を作れる。\n- 取得するものはハッシュで確かめる。\n- テストと CI が緑。\n\n/atomaton\n",
+      "atoma_metadata": {
+        "source": "github",
+        "layer": "github-context",
+        "event_type": "issue_opened",
+        "id": "issue-648",
+        "author": "yuma-seno",
+        "created_at": "2027-01-02T08:10:06Z"
+      }
+    },
+    {
+      "role": "user",
+      "content": "The people you may call in your closing message: @yuma-seno. @yuma-seno is the one this work belongs to.\n\nA closing message calls at most one thing: one agent, as a line holding nothing but `/name`; or one of those people, as a single `@login`; or nobody, and the machinery tells the person this work belongs to. A mention of one of them is a call — write one only when you are handing the work to them. Two calls, an agent and a person or two of either, are refused: the message is posted with its mentions left as text, nothing in it is started, and the machinery makes the call itself."
+    }
+  ],
+  "metadata": {
+    "github_context": {
+      "version": 1,
+      "snapshot_hash": "c17e4843cca1cc10bb32f99741cb724366080ac7fb8ecaa7148f51f90d6ecf42",
+      "event_count": 1,
+      "agent": "atomaton"
+    }
+  }
+}
