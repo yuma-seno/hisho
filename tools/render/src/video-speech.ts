@@ -58,3 +58,6 @@ export function loadSpeech({ addon, model }: TtsPaths): Speak {
   return (text, voice, lang) =>
     sherpa.offlineTtsGenerateWithConfig(tts, { text, enableExternalBuffer: false, generationConfig: { sid: voice, speed: 1, numSteps: 8, extra: { lang } } });
 }
+
+// 受け口だけ（実装は次のコミット）
+export const trimmed = (sound: Sound): Sound => sound;
