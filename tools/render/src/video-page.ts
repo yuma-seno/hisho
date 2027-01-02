@@ -26,11 +26,14 @@ export type Page = {
   close: () => Promise<void>;
 };
 
-// 1 行を読み切る（声なら言い切る）のに要る秒。ja-JP-NanamiNeural の実測：前後の無音が約 1 秒、日本語は毎秒約 5.2 字、英字は毎秒 4 字
+// 1 行を読み切る（声なら言い切る）のに要る秒。Supertonic 3（声 0）の実測を、短くなりすぎない側に丸めた：
+// 前後の無音が約 1.2 秒、漢字かなは毎秒約 6 字、数字は毎秒 4 字、英字は毎秒 13 字、途中の句読点ごとに約 0.3 秒
 const needs = (text: string) => {
   const cjk = text.match(CJK)?.length ?? 0;
-  const latin = (text.replace(CJK, " ").match(/[A-Za-z\u00c0-\u024f]+/g) ?? []).join("").length;
-  return 1 + cjk / 5.2 + latin / 4;
+  const digits = text.match(/[0-9０-９]/g)?.length ?? 0;
+  const latin = (text.replace(CJK, " ").match(/[A-Za-z\u00c0-\u024f]/g) ?? []).length;
+  const pauses = text.trim().slice(0, -1).match(/[、。]|[,.](?=\s)/g)?.length ?? 0;
+  return 1.2 + cjk / 6 + digits / 4 + latin / 13 + 0.3 * pauses;
 };
 
 export function timelineProblems(meta: Meta): string[] {
@@ -84,7 +87,8 @@ export async function japaneseFont(browserPath: string): Promise<boolean> {
   }
 }
 
-export async function openPage(browserPath: string, path: string): Promise<Page> {
+// stamp は、書き出すコマの右上に足す表示。ページの描き方（context の状態や種類）に左右されないように、別の canvas に重ねる
+export async function openPage(browserPath: string, path: string, stamp?: string): Promise<Page> {
   const browser = await launch(browserPath);
   try {
     const tab = await browser.newPage();
@@ -106,11 +110,30 @@ export async function openPage(browserPath: string, path: string): Promise<Page>
     // keep が true のコマだけ絵を受け取る。例外もページが console に出した誤りも、そのコマの失敗にする
     const draw = async (index: number, type: "image/jpeg" | "image/png", keep: boolean): Promise<Uint8Array | null> => {
       const data = await tab.evaluate(
-        ([n, format, wanted]) => {
+        ([n, format, wanted, label]) => {
           (window as any).renderFrame(n);
-          return wanted ? (document.getElementById("stage") as HTMLCanvasElement).toDataURL(format as string, 0.94) : null;
+          if (!wanted) return null;
+          let canvas = document.getElementById("stage") as HTMLCanvasElement;
+          if (label) {
+            const out = document.createElement("canvas");
+            out.width = canvas.width;
+            out.height = canvas.height;
+            const x = out.getContext("2d")!;
+            x.drawImage(canvas, 0, 0);
+            const size = Math.round(Math.min(out.width, out.height) * 0.028);
+            const pad = size / 2;
+            x.font = `${size}px "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, "IPAGothic", sans-serif`;
+            const width = x.measureText(label).width + pad * 2;
+            x.fillStyle = "rgba(0, 0, 0, 0.65)";
+            x.fillRect(out.width - width - pad, pad, width, size + pad);
+            x.fillStyle = "#fff";
+            x.textBaseline = "middle";
+            x.fillText(label, out.width - width, pad + (size + pad) / 2);
+            canvas = out;
+          }
+          return canvas.toDataURL(format as string, 0.94);
         },
-        [index, type, keep] as const,
+        [index, type, keep, stamp] as const,
       );
       if (errors.length) throw new Error(`コマ ${index}：${errors[0]}`);
       return data ? Buffer.from(data.split(",")[1], "base64") : null;

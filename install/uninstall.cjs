@@ -132,6 +132,8 @@ function deleteCopies(home, deps = {}) {
   }
   // video のために取得した ffmpeg（install/ffmpeg.ts）
   attempt(nodePath.join(home, "ffmpeg"), () => removeEntry(fs, nodePath.join(home, "ffmpeg")));
+  // video --narrate のために取得した読み上げの部品（install/tts.ts）
+  attempt(nodePath.join(home, "tts"), () => removeEntry(fs, nodePath.join(home, "tts")));
   // source.json は npm の時代の控え。この PC の npm からの切り替えが済んだら、setup.ts と uninstall.cjs の両方から消す
   for (const f of ["bad-versions.json", "source.json", "update.lock"]) attempt(nodePath.join(home, f), () => removeEntry(fs, nodePath.join(home, f)));
   const binDir = deps.binDir || nodePath.join(deps.homedir || os.homedir(), ".local", "bin");

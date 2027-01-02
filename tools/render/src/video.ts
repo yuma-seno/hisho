@@ -1,29 +1,31 @@
 // HTML の Canvas に描いた説明動画を、mp4 か webm に書き出す。使い方は USAGE。
 // ブラウザは同梱せず、入れもしない。無ければ OS ごとの入れ方を出して 2 で終わる。道具は描き始める前にすべて確かめる。
-// ffmpeg は PATH に使えるものが無ければ取得する（install/ffmpeg.ts）。声は内蔵の node-edge-tts が Microsoft の音声サービスに作らせる。
+// ffmpeg は PATH に使えるものが無ければ取得する（install/ffmpeg.ts）。声は、取得した sherpa-onnx と Supertonic 3 でこの PC の中で作る（install/tts.ts・video-speech.ts。文章は外へ出さない）。
 // ffprobe は使わない（長さは `ffmpeg -i` で読める。要る道具を増やさない）。
 // ブラウザの探し方は render と同じ（findBrowser。HISHO_BROWSER も効く）。ページの描き方と時間割の検査は video-page.ts
 import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
-import { EdgeTTS } from "node-edge-tts";
 import { encoderNames, fetchBuffer, fetchFfmpeg, FFMPEG_BUILDS, FFMPEG_INSTALL, ffmpegPath, usableForMp4, type FfmpegBuild } from "../../../install/ffmpeg.ts";
 import * as stage from "../../../install/stage.cjs";
+import { fetchTts, TTS_SOURCES, ttsPaths, ttsReady, VOICE_COUNT, type TtsPaths, type TtsSources } from "../../../install/tts.ts";
 import { findBrowser } from "./cli.ts";
 import { CJK, japaneseFont, openPage, type Page } from "./video-page.ts";
+import { loadSpeech, spoken, wav, type Speak } from "./video-speech.ts";
 
 export type Machine = {
   platform: string;
   arch: string;
-  home: string; // hisho の家。取得した ffmpeg を <home>/ffmpeg に置く
+  home: string; // hisho の家。取得した ffmpeg を <home>/ffmpeg に、読み上げの部品を <home>/tts に置く
   env: Record<string, string | undefined>;
   exists: (path: string) => boolean; // ブラウザの置き場所を見る
   which: (name: string) => string | null;
   run: (cmd: string[]) => { code: number; stdout: string; stderr: string };
   japaneseFont: (browser: string) => Promise<boolean>; // ブラウザを起こせなければ投げる
   download: (url: string) => Promise<Buffer>;
-  speak: (text: string, voice: string, file: string, proxy: string | undefined) => Promise<void>;
+  speech: (paths: TtsPaths) => Speak;
   ffmpegBuilds?: Record<string, FfmpegBuild>; // 試験が取得元を差し替える
+  ttsSources?: TtsSources; // 同上
 };
 
 // 家。入れた写し（<家>/versions/<版>）から動いていれば、その家（--home で入れた家も同じ所を見る）
@@ -45,22 +47,20 @@ const REAL: Omit<Machine, "home"> = {
   },
   japaneseFont,
   download: fetchBuffer,
-  speak: async (text, voice, file, proxy) => {
-    const tts = new EdgeTTS({ voice, lang: voice.slice(0, 5), outputFormat: "audio-24khz-48kbitrate-mono-mp3", proxy, timeout: 60_000 });
-    await tts.ttsPromise(text, file);
-  },
+  speech: loadSpeech,
 };
 
 export const USAGE = `使い方:
   video doctor                          要る道具があるか調べる
   video init  <ページ.html>              ひな形を書き出す
   video check <ページ.html> [--preview <フォルダ>]
-  video make  <ページ.html> <出力.mp4|.webm> [--narrate] [--voice <edge-tts の声>]
-  ffmpeg は、PATH に無ければ初回の make が取得する（HISHO_FFMPEG で指定もできる）。--narrate は文面を Microsoft の音声サービスに送る`;
+  video make  <ページ.html> <出力.mp4|.webm> [--narrate] [--voice <0〜9>]
+  ffmpeg は、PATH に無ければ初回の make が取得する（HISHO_FFMPEG で指定もできる）。--narrate はこの PC の中で声を作り、画面に「音声は合成です」を入れる（部品は初回の --narrate が取得する）`;
 
 const MAX_BYTES = 50 * 1024 * 1024; // 問いのカードの video の上限（engine/lib/core/card-media.ts）
 const TEMPLATE = join(import.meta.dir, "..", "skills", "explainer-video", "template.html");
-const VOICES = { cjk: "ja-JP-NanamiNeural", latin: "en-US-AriaNeural" };
+// モデルのライセンス（OpenRAIL-M）は、機械が作った内容だと明示せずに公開することを禁じる。台本を書く側に任せず、声を付けたら必ず入れる
+const SYNTHETIC = "音声は合成です";
 const FORMATS = {
   ".mp4": { video: "libx264", audio: "aac", args: ["-preset", "veryfast", "-crf", "20", "-movflags", "+faststart"] },
   ".webm": { video: "libvpx-vp9", audio: "libopus", args: ["-deadline", "good", "-cpu-used", "4", "-row-mt", "1", "-b:v", "0", "-crf", "33"] },
@@ -147,7 +147,10 @@ async function doctor(m: Machine): Promise<number> {
     }
   }
 
-  ok("edge-tts", "内蔵（--narrate は Microsoft の音声サービスに接続する）");
+  const tts = m.ttsSources ?? TTS_SOURCES;
+  if (ttsReady(m.home, tts, m.exists)) ok("読み上げ", `取得済み（${ttsPaths(m.home, tts).model}）`);
+  else if (tts.libs[`${m.platform}-${m.arch}`]) console.log("· 読み上げ：未取得（最初の video make --narrate が約 157MB を取得する）");
+  else console.log(`· 読み上げ（任意）：この CPU（${m.platform}-${m.arch}）向けの取得元がないので、--narrate は使えない`);
   return failed ? 2 : 0;
 }
 
@@ -168,11 +171,11 @@ const requirePage = (path: string) => {
 };
 
 // ページを開いて時間割を確かめる。描けない・時間割がおかしいものは、理由を出して止まる
-async function withPage<T>(m: Machine, browser: string, path: string, use: (page: Page) => Promise<T>): Promise<T> {
-  const page = await openPage(browser, path);
+async function withPage<T>(m: Machine, browser: string, path: string, stamp: string | undefined, use: (page: Page) => Promise<T>): Promise<T> {
+  const page = await openPage(browser, path, stamp);
   try {
     if (page.problems.length) throw new Stop(page.problems.join("\n"));
-    if (page.meta.narration.some((line) => line.text.match(CJK)) && !(await m.japaneseFont(browser))) {
+    if ((stamp || page.meta.narration.some((line) => line.text.match(CJK))) && !(await m.japaneseFont(browser))) {
       throw new Stop("日本語の書体が無く、文字が □ になります。video doctor で確かめてください。");
     }
     return await use(page);
@@ -185,7 +188,7 @@ async function check(m: Machine, path: string, preview: string): Promise<number>
   requirePage(path);
   const browser = browserOf(m);
   if (browser.path === null) throw new Stop(browser.message);
-  return withPage(m, browser.path, path, async (page) => {
+  return withPage(m, browser.path, path, undefined, async (page) => {
     const written = await page.preview(preview);
     const { width, height, duration, frames, segs } = page.meta;
     console.log(`${path}：${width}×${height}・${duration} 秒・${frames} コマ`);
@@ -196,26 +199,32 @@ async function check(m: Machine, path: string, preview: string): Promise<number>
   });
 }
 
-// 1 行の声を作る。失敗や空の音は、無音の動画にせず止まる
-async function voiceLine(m: Machine, ffmpeg: string, text: string, voice: string, file: string): Promise<number> {
-  const refuse = (reason: string) =>
-    new Stop(`音声サービスに接続できません：${reason}\n通信とプロキシ（HTTPS_PROXY）を確かめ、直らなければ hisho update で新しい版にします。声なしでよければ --narrate（と --voice）を外してください。`);
+const withoutVoice = "声なしでよければ --narrate（と --voice）を外してください。";
+
+// 読み上げの部品を用意する。無ければここで取得する
+async function obtainSpeech(m: Machine): Promise<Speak> {
+  const sources = m.ttsSources ?? TTS_SOURCES;
+  if (!ttsReady(m.home, sources, m.exists)) console.log("読み上げの部品を取得します（初回だけ・約 157MB）：registry.npmjs.org と huggingface.co");
+  let paths: TtsPaths;
   try {
-    await m.speak(text, voice, file, m.env.HTTPS_PROXY ?? m.env.https_proxy);
+    paths = await fetchTts(m.home, sources, m.platform, m.arch, m.download);
   } catch (e) {
-    throw refuse(e instanceof Error ? e.message : String(e)); // ライブラリは文字列で投げることがある
+    throw new Stop(`読み上げの部品を取得できませんでした：${(e as Error).message}\nプロキシの下では HTTPS_PROXY を設定して、もう一度。${withoutVoice}`);
   }
-  const found = m.run([ffmpeg, "-hide_banner", "-i", file]).stderr.match(/Duration: (\d+):(\d+):([\d.]+)/);
-  if (!found) throw refuse("音声が返らなかった");
-  return Number(found[1]) * 3600 + Number(found[2]) * 60 + Number(found[3]);
+  try {
+    return m.speech(paths);
+  } catch (e) {
+    throw new Stop(`読み上げを始められません：${(e as Error).message}\n${join(m.home, "tts")} を消すと取り直します。${withoutVoice}`);
+  }
 }
 
 // ナレーションを 1 行ずつ音にして、コマ数の長さの 1 本の音声にする ffmpeg の引数を返す。
 // amix で重ねず、無音と声を順につなぐ（amix は入力の数で音量を割り、止める指定は古い ffmpeg に無い）
-async function narrationArgs(m: Machine, ffmpeg: string, voice: string | undefined, page: Page, work: string): Promise<{ inputs: string[]; filter: string }> {
+async function narrationArgs(m: Machine, voice: number, page: Page, work: string): Promise<{ inputs: string[]; filter: string }> {
   const { narration, duration } = page.meta;
   if (!narration.length) throw new Stop("ナレーションを頼まれましたが、ページの NARRATION が空です。");
-  const speaker = voice ?? (narration.some((line) => line.text.match(CJK)) ? VOICES.cjk : VOICES.latin);
+  const speak = await obtainSpeech(m);
+  const lang = narration.some((line) => line.text.match(CJK)) ? "ja" : "en";
   const inputs: string[] = [];
   const filters: string[] = [];
   const parts: string[] = [];
@@ -226,8 +235,12 @@ async function narrationArgs(m: Machine, ffmpeg: string, voice: string | undefin
     parts.push(`[${label}]`);
   };
   for (const [i, line] of narration.entries()) {
-    const file = join(work, `line-${i + 1}.mp3`);
-    const length = await voiceLine(m, ffmpeg, line.text, speaker, file);
+    const sound = speak(spoken(line.text), voice, lang);
+    // 空の音は、無音の動画にせず止まる
+    if (!sound.samples.length) throw new Stop(`${i + 1} 行目の声が作れませんでした。文を直してください。${withoutVoice}`);
+    const file = join(work, `line-${i + 1}.wav`);
+    writeFileSync(file, wav(sound));
+    const length = sound.samples.length / sound.sampleRate;
     const limit = narration[i + 1]?.start ?? duration;
     if (line.start + length > limit) throw new Stop(`${i + 1} 行目の声が次の行か終わりを ${(line.start + length - limit).toFixed(2)} 秒越えます。短くするか、その SEG を長くしてください。`);
     inputs.push("-i", file);
@@ -241,7 +254,8 @@ async function narrationArgs(m: Machine, ffmpeg: string, voice: string | undefin
   return { inputs, filter: filters.join(";") };
 }
 
-async function make(m: Machine, path: string, out: string, narrate: boolean, voice: string | undefined): Promise<number> {
+async function make(m: Machine, path: string, out: string, narrate: boolean, voice: string): Promise<number> {
+  if (!(Number(voice) < VOICE_COUNT && /^\d$/.test(voice))) throw new Stop(`--voice は 0〜${VOICE_COUNT - 1} の番号です：${voice}`);
   const format: Format | undefined = FORMATS[extname(out).toLowerCase() as keyof typeof FORMATS];
   if (!format) throw new Stop(`出力は mp4 か webm にしてください（問いのカードの video が受け付ける形）：${out}`);
   requirePage(path);
@@ -255,9 +269,9 @@ async function make(m: Machine, path: string, out: string, narrate: boolean, voi
 
   const work = mkdtempSync(join(tmpdir(), "hisho-video-"));
   try {
-    return await withPage(m, browser.path, path, async (page) => {
+    return await withPage(m, browser.path, path, narrate ? SYNTHETIC : undefined, async (page) => {
       // 声を先に作る（行が収まらないなら、コマを描く前に分かる）
-      const audio = narrate ? await narrationArgs(m, ffmpeg, voice, page, work) : null;
+      const audio = narrate ? await narrationArgs(m, Number(voice), page, work) : null;
       await page.frames((index, jpeg) => writeFileSync(join(work, `${String(index + 1).padStart(6, "0")}.jpg`), jpeg));
       const made = join(work, `out${extname(out).toLowerCase()}`);
       const { fps, duration } = page.meta;
@@ -302,7 +316,7 @@ function command(args: string[], m: Machine): (() => number | Promise<number>) |
   if (name === "doctor" && pos.length === 0) return () => doctor(m);
   if (name === "init" && pos.length === 1) return () => init(page);
   if (name === "check" && pos.length === 1) return () => check(m, page, options["--preview"] ?? join(dirname(resolve(page)), "preview"));
-  if (name === "make" && pos.length === 2) return () => make(m, page, out, narrate || "--voice" in options, options["--voice"]);
+  if (name === "make" && pos.length === 2) return () => make(m, page, out, narrate || "--voice" in options, options["--voice"] ?? "0");
   return null;
 }
 

@@ -18,7 +18,7 @@ What changed:
 - **No music and no browser speech.** Their template synthesizes a soundtrack with
   Web Audio and previews narration with `speechSynthesis`. Both were removed: the
   soundtrack is mixed under nothing here, and the narration has to be the voice
-  `edge-tts` actually produced, so a browser preview that sounds different would be
+  `video` actually produced, so a browser preview that sounds different would be
   a second source of truth. The preview now animates silently, and the audio exists
   only in the exported MP4.
 - **The example is Japanese**, follows the beat sheet in `SKILL.md`, and runs 30
