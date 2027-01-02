@@ -21,7 +21,7 @@ export type Meta = {
 export type Page = {
   meta: Meta;
   problems: string[];
-  frames: (each: (index: number, jpeg: Uint8Array) => void) => Promise<void>; // 全部のコマを描く。描く途中の例外は投げる
+  frames: (order: number[], each: (index: number, jpeg: Uint8Array) => void) => Promise<void>; // order のコマを順に描く。描く途中の例外は投げる
   preview: (dir: string) => Promise<string[]>; // 全部のコマを描き、区切りごとの絵・最後のコマ・一覧（sheet.png）を書く
   close: () => Promise<void>;
 };
@@ -36,7 +36,8 @@ const needs = (text: string) => {
   return 1.2 + cjk / 6 + digits / 4 + latin / 13 + 0.3 * pauses;
 };
 
-export function timelineProblems(meta: Meta): string[] {
+// voiced（声を付ける）なら、行の枠は声の長さに合わせて決め直す（video-timeline.ts）ので、枠に収まるかは見ない
+export function timelineProblems(meta: Meta, voiced = false): string[] {
   const out: string[] = [];
   if (!(meta.frames > 0 && meta.fps > 0 && meta.duration > 0 && meta.scale > 0)) return [`VIDEO_META の frames・fps・duration・scale が使えない：${JSON.stringify([meta.frames, meta.fps, meta.duration, meta.scale])}`];
   const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
@@ -54,7 +55,7 @@ export function timelineProblems(meta: Meta): string[] {
     if (line.start < 0 || !segs.some((s) => started >= s.s * meta.scale - 1e-6 && started < s.e * meta.scale)) out.push(`NARRATION ${i + 1}：どの SEG の中でもない（${line.start} 秒）`);
     if (i && line.start <= narration[i - 1].start) out.push(`NARRATION ${i + 1}：前の行より後に始まらない`);
     const window = (narration[i + 1]?.start ?? meta.duration) - line.start;
-    if (needs(line.text) > window) out.push(`NARRATION ${i + 1}：約 ${needs(line.text).toFixed(1)} 秒要るのに、${window.toFixed(1)} 秒しかない。短くするか、SEG を長くするか、SCALE を上げる`);
+    if (!voiced && needs(line.text) > window) out.push(`NARRATION ${i + 1}：約 ${needs(line.text).toFixed(1)} 秒要るのに、${window.toFixed(1)} 秒しかない。短くするか、SEG を長くするか、SCALE を上げる`);
   });
   return out;
 }
@@ -141,10 +142,10 @@ export async function openPage(browserPath: string, path: string, stamp?: string
 
     return {
       meta,
-      problems: [...errors, ...timelineProblems(meta)],
+      problems: [...errors, ...timelineProblems(meta, stamp !== undefined)], // stamp は声を付けるときだけある
       close: () => browser.close(),
-      frames: async (each) => {
-        for (let i = 0; i < meta.frames; i++) each(i, (await draw(i, "image/jpeg", true))!);
+      frames: async (order, each) => {
+        for (const [i, frame] of order.entries()) each(i, (await draw(frame, "image/jpeg", true))!);
       },
       preview: async (dir) => {
         // 区切りの 0.65 の所（文字が出そろい、動いている物がまだ行き先に重ならない）と、最後のコマ
