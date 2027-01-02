@@ -31,6 +31,19 @@ const POS = (over: Partial<Pos> = {}): Pos => ({ rowid: 0, marker: "", events: 0
 const W = (): Watch => ({ downSince: 0, collectorDown: false, graceUntil: Infinity, lastTick: NOW }); // 見張りは止めておく（収集役の試験は別）
 const lines = (t: string) => t.split("\n");
 
+describe("名前の判定と URL", () => {
+  const cx: NotifyCtx = { userName: "山田", nameRe: /山田|yamada/i, sources: [] };
+  const item = (text: string): NewsItem => ({ source: "a", place: "p", id: "1", arrival: 1, sender: null, text, fromMe: false, mentionsMe: false, placeName: "p", url: "", ref: "" });
+  test("URL の中にだけ名前があるときは「すぐ」にしない", () => {
+    for (const text of ["https://github.com/yamada/repo/pull/1 を見て", "[PR](http://example.com/Yamada)"])
+      expect(urgentWhy(cx, item(text))).toBeNull();
+  });
+  test("URL の外の本文に名前があれば「すぐ」（URL の直後に空白なしで続く日本語も本文）", () => {
+    for (const text of ["yamada さん https://github.com/x/y", "https://github.com/x/y山田さん確認して"])
+      expect(urgentWhy(cx, item(text))).toBe("山田を含む");
+  });
+});
+
 describe("読む先が印を決める知らせ（Source.fixedWhy）", () => {
   const item = (source: string, id: string, over: Partial<NewsItem> = {}): NewsItem =>
     ({ source, place: "p", id, arrival: 1, sender: null, text: "本文", fromMe: false, mentionsMe: false, placeName: "p", url: "", ref: "", ...over });

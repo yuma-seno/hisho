@@ -1,5 +1,5 @@
 // 秘書への直接の知らせ（bin/notify.ts --wait の中身）。DB の新着（messages の rowid が位置）を、次のどれかで知らせて終わる。
-//   すぐ（夜・休みも同じ）：本文の全文かメンション欄にユーザーの名前がある新着・ユーザー本人が送った新着・1 対 1 のチャットの新着・設定 urgentChats のチャットの新着・読む先が印を決めた知らせ（Source.fixedWhy）／収集役の異常（events.jsonl に秘書へ未送のもの）
+//   すぐ（夜・休みも同じ）：本文の全文（URL は除く）かメンション欄にユーザーの名前がある新着・ユーザー本人が送った新着・1 対 1 のチャットの新着・設定 urgentChats のチャットの新着・読む先が印を決めた知らせ（Source.fixedWhy）／収集役の異常（events.jsonl に秘書へ未送のもの）
 //   まとめ：まとめ待ちの新着のうち、取り込んだ時刻（fetched_at）のあとに時計の区切り（業務時間は 15 分の倍数、それ以外は毎時 0 分。日本時間）が来ているものがあるとき。すぐが出るときは、まとめの残りも一緒に出る
 // 位置（Pos）はサーバーが持つ（lib/inbox-proto.ts）。この中の処理は位置を受けて、知らせと次の位置を返す（ファイルに控えを書かない。本文・名前も控えない）
 import { health, type HealthSource } from "./health.ts";
@@ -22,7 +22,9 @@ export const makeNotifyCtx = (settings: { userName: string; nameRe: string }, so
 const srcOf = (cx: NotifyCtx, key: string) => cx.sources.find((s) => s.key === key);
 
 // ユーザーの名前（漢字・ひらがな・カタカナ・ローマ字など）。settings.json の nameRe（正規表現）
-export const nameHit = (cx: NotifyCtx, it: Pick<NewsItem, "text" | "mentionsMe" | "fromMe">) => it.fromMe || it.mentionsMe || cx.nameRe.test(it.text);
+// 名前を本文から探すときは URL を除く（URL の中のアカウント名などに当たらないように）。URL は ASCII の続きまで（直後に空白なしで続く日本語は残す）
+const URL_RE = /https?:\/\/[!-~]+/gi;
+export const nameHit = (cx: NotifyCtx, it: Pick<NewsItem, "text" | "mentionsMe" | "fromMe">) => it.fromMe || it.mentionsMe || cx.nameRe.test(it.text.replace(URL_RE, " "));
 // 「すぐ」にする条件。まず、読む先が印を決める知らせ（Source.fixedWhy。印ならその印で「すぐ」、false ならまとめ）。
 // 次に、芯の条件（本人が送った・名前がある）を上から見て、最初に当たったものの印を知らせの頭に出す。
 // 当たらなければ、読む先だけの条件（Source.urgentWhy）。どれにも当たらなければまとめ
