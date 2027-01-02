@@ -1,65 +1,10 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T11:42:23.603Z",
+  "generatedAt": "2027-01-02T11:43:16.355Z",
   "fullReadAt": "2027-01-02T11:03:36.806Z",
   "truncated": [],
   "issues": [
-    {
-      "number": 652,
-      "title": "説明動画（video）の過剰な無音余白を実発話長ベースのタイムラインで解消し、動画スキルに「スライド流し禁止・発話同期の視線誘導」の指針を足す",
-      "url": "https://github.com/yuma-seno/hisho/issues/652",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [
-        {
-          "login": "github-actions",
-          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-        }
-      ],
-      "lastHumanComment": {
-        "login": "yuma-seno",
-        "at": "2027-01-02T11:42:09Z"
-      },
-      "agent": "engineer",
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2027-01-02T11:38:57Z",
-      "prs": [
-        {
-          "number": 653,
-          "title": "説明動画の長い無音を、実発話長ベースの時間割でなくす（#652）",
-          "url": "https://github.com/yuma-seno/hisho/pull/653",
-          "state": "MERGED",
-          "turnState": "done",
-          "draft": false,
-          "checks": "SUCCESS",
-          "labels": [],
-          "updatedAt": "2027-01-02T11:35:22Z",
-          "author": {
-            "login": "github-actions",
-            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
-          },
-          "commenters": [],
-          "lastHumanComment": null,
-          "agent": "reviewer",
-          "issues": [
-            652
-          ]
-        }
-      ]
-    },
     {
       "number": 563,
       "title": "agent-harness のアイデアを、#543 の仕事の図に足す（判断の問いの型・報告の形・済み方・待ち・要約のあと）",
@@ -103,6 +48,59 @@
       },
       "updatedAt": "2026-12-31T07:32:47Z",
       "prs": []
+    },
+    {
+      "number": 652,
+      "title": "説明動画（video）の過剰な無音余白を実発話長ベースのタイムラインで解消し、動画スキルに「スライド流し禁止・発話同期の視線誘導」の指針を足す",
+      "url": "https://github.com/yuma-seno/hisho/issues/652",
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": {
+        "login": "yuma-seno",
+        "at": "2027-01-02T11:42:09Z"
+      },
+      "agent": "engineer",
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-02T11:43:11Z",
+      "prs": [
+        {
+          "number": 653,
+          "title": "説明動画の長い無音を、実発話長ベースの時間割でなくす（#652）",
+          "url": "https://github.com/yuma-seno/hisho/pull/653",
+          "state": "MERGED",
+          "turnState": "done",
+          "draft": false,
+          "checks": "SUCCESS",
+          "labels": [],
+          "updatedAt": "2027-01-02T11:35:22Z",
+          "author": {
+            "login": "github-actions",
+            "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+          },
+          "commenters": [],
+          "lastHumanComment": null,
+          "agent": "reviewer",
+          "issues": [
+            652
+          ]
+        }
+      ]
     },
     {
       "number": 648,
