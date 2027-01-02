@@ -1,10 +1,40 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T10:05:05.709Z",
+  "generatedAt": "2027-01-02T10:47:19.008Z",
   "fullReadAt": "2027-01-02T10:03:47.606Z",
+  "runNumber": "128",
   "truncated": [],
   "issues": [
+    {
+      "number": 652,
+      "title": "説明動画（video）の過剰な無音余白を実発話長ベースのタイムラインで解消し、動画スキルに「スライド流し禁止・発話同期の視線誘導」の指針を足す",
+      "url": "https://github.com/yuma-seno/hisho/issues/652",
+      "state": "running",
+      "subtreeState": "running",
+      "labels": [
+        "atomaton/in-progress"
+      ],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [
+        {
+          "login": "github-actions",
+          "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
+        }
+      ],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2027-01-02T10:47:16Z",
+      "prs": []
+    },
     {
       "number": 563,
       "title": "agent-harness のアイデアを、#543 の仕事の図に足す（判断の問いの型・報告の形・済み方・待ち・要約のあと）",
@@ -55,9 +85,7 @@
       "url": "https://github.com/yuma-seno/hisho/issues/648",
       "state": "done",
       "subtreeState": "done",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
+      "labels": [],
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
@@ -79,7 +107,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T10:04:33Z",
+      "updatedAt": "2027-01-02T10:05:28Z",
       "prs": [
         {
           "number": 649,
@@ -5113,12 +5141,12 @@
       "number": 651,
       "title": "release: declare 0.14.7",
       "url": "https://github.com/yuma-seno/hisho/pull/651",
-      "state": "OPEN",
-      "turnState": "open",
+      "state": "MERGED",
+      "turnState": "done",
       "draft": false,
-      "checks": "PENDING",
+      "checks": "SUCCESS",
       "labels": [],
-      "updatedAt": "2027-01-02T10:03:17Z",
+      "updatedAt": "2027-01-02T10:07:56Z",
       "author": {
         "login": "github-actions",
         "avatarUrl": "https://avatars.githubusercontent.com/in/15368?v=4"
