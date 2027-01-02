@@ -1,19 +1,19 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T05:52:03.754Z",
+  "generatedAt": "2027-01-02T05:55:21.699Z",
   "fullReadAt": "2027-01-02T05:04:03.181Z",
-  "runNumber": "1378",
+  "runNumber": "124",
   "truncated": [],
   "issues": [
     {
       "number": 639,
       "title": "動画生成（video）で edge-tts を標準内蔵し、ffmpeg を OS 別自動取得で Win / Mac / Linux 共通にすぐ動かせるようにする",
       "url": "https://github.com/yuma-seno/hisho/issues/639",
-      "state": "running",
-      "subtreeState": "running",
+      "state": "needs",
+      "subtreeState": "needs",
       "labels": [
-        "atomaton/in-progress"
+        "atomaton/waiting-for-person"
       ],
       "author": {
         "login": "yuma-seno",
@@ -26,13 +26,14 @@
         }
       ],
       "lastHumanComment": null,
+      "agent": "atomaton",
       "parent": null,
       "children": [],
       "progress": {
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T05:47:36Z",
+      "updatedAt": "2027-01-02T05:55:17Z",
       "prs": []
     },
     {
@@ -71,7 +72,7 @@
           "state": "OPEN",
           "turnState": "running",
           "draft": false,
-          "checks": "PENDING",
+          "checks": "SUCCESS",
           "labels": [
             "atomaton/in-progress"
           ],
