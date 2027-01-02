@@ -1,0 +1,2032 @@
+diff --git a/docs/dev/design.md b/docs/dev/design.md
+index 853363645..a0e017ead 100644
+--- a/docs/dev/design.md
++++ b/docs/dev/design.md
+@@ -266,29 +266,35 @@ A と F は時刻が重ならない（上の 3 週間の照らし）。同じ時
+ | 行き先 | 画面 | 受け持ち |
+ |---|---|---|
+ | `#/chat`・`#/chat/m12` | チャット（`views/talk.js`） | 秘書とユーザーの 1 本。新しい 50 件を送り、上へ読み足す（`chatRange`）。付いたノードは左の帯と見出しに出し、押すと仕事の詳細へ。既読の位置は `chatRead` で送る。書く欄は下に固定（画像も添えられる）。読み取り専用のときは書く欄を止める |
+-| `#/flow`・`#/flow/n12` | 仕事の全体の流れ（`views/flow.js`） | 左から右へ流れる図。いちばん上の箱が PJ。箱は開け閉めでき、配置は ELK（`public/vendor`）に任せる。ノードを選ぶと右の欄に出す。「済んだ流れを隠す」（既定オン。この端末に覚える）は、済みで `after` の鎖の前後にも未完了がないノードを図から外す（`flow-logic.js` の `settled`）。拡大縮小はボタン・ピンチ・Ctrl+スクロール |
+-| `#/yours` | あなたの番（同 `flow.js`） | ユーザーの番のノードの一覧 |
+-| `#/changes`・`#/changes/n12` | 履歴のパネル（`views/flow-changes.js`） | 仕事の画面の右上のアイコンから右に開く（860px 以下は全面）。変化の記録を日ごとに、題名・優先度・重さ・期限の前後と一緒に出す。`#/changes/<ID>` はそのノードだけに絞る。`agent` 向けの記録と、前の版のユーザーの発言の写しは出さない |
++| `#/flow` | 仕事の全体の流れ（`views/flow.js`） | 左から右へ流れる図。いちばん上の箱が PJ。箱は開け閉めでき、配置は ELK（`public/vendor`）に任せる。ノードを選ぶと詳細を開く。「済んだ流れを隠す」（既定オン。この端末に覚える）は、済みで `after` の鎖の前後にも未完了がないノードを図から外す（`flow-logic.js` の `settled`）。拡大縮小はボタン・ピンチ・Ctrl+スクロール |
++| `#/yours` | あなたの番（同 `flow.js`） | ユーザーの番のノードの一覧。開いた直後は何も選ばない |
+ | `#/agents`・`#/agents/<名前>` | エージェント（`views/agents.js`・`views/chat.js`） | 一覧は PJ ごとに畳む。会話は長いと区切って読む。秘書の会話には入力欄を出さず、チャットへ案内する |
+ | `#/retired/<名前>` | しまったもの（`views/retired.js`） | 読むだけ。戻すのは秘書 |
+ | `#/settings` | 設定（`views/settings.js`） | 画面の明るさ・Enter で送るか・帯をまとめて開け閉めするキー。端末ごとの項目は `localStorage`（`ws.*`）にだけ置き、サーバーには送らない |
+-| `#/todo/<ID>`・`#/tasks/<ID>` | 前の版の行き先 | 通知やブックマークに残るもので、`route.js` が同じノードに読み替える |
++| `…?node=<ID>` | ノードの詳細（`views/node-pane.js`。中身は `views/flow-side.js`） | どの行き先の URL にも足せて、その画面の上に開く。仕事では右の欄として画面を寄せ、ほかの画面では上に重ねる（860px 以下は下からのシート） |
++| `#/flow?changes`・`…?changes=<ID>` | 履歴のパネル（`views/flow-changes.js`） | 右に開く（860px 以下は全面）。変化の記録を日ごとに、題名・優先度・重さ・期限の前後と一緒に出す。`changes=<ID>` はそのノードだけに絞る。`agent` 向けの記録と、前の版のユーザーの発言の写しは出さない |
++| `#/flow/<ID>`・`#/yours/<ID>`・`#/todo/<ID>`・`#/tasks/<ID>`・`#/changes` | 前の書き方 | 本文・通知・ブックマークに残るもので、`route.js` が今の形に読み替える |
+ 
+-- **右の欄**（`views/flow-side.js`）：ノードの概要（説明と、下に固定した回答欄）と、そのノードの会話。一覧（`snapshot`）にカードはないので、開いたときに詳細を取る。回答欄の値と開け閉めはノードごとに持ち、机の更新では消さない。回答欄ははじめ閉じていて、おすすめと「回答する」だけを出す。開くと上に伸び（画面の 7 割まで。中で送る）、その分だけ説明の見える高さが減る（重ねないので末尾が隠れない）。
++- **ノードの詳細**（`views/flow-side.js`）：ノードの概要（説明と、下に固定した回答欄）と、そのノードの会話。一覧（`snapshot`）にカードはないので、開いたときに詳細を取る。回答欄の値と開け閉めはノードごとに持ち、机の更新では消さない。回答欄ははじめ閉じていて、おすすめと「回答する」だけを出す。開くと上に伸び（画面の 7 割まで。中で送る）、その分だけ説明の見える高さが減る（重ねないので末尾が隠れない）。仕事の「全体の流れ」の上のほかでは「流れで見る」を出し、図のそのノードへ移って強調する（図にないノードには出さない）。
+ - **回答**：あなたの番の葉に回答欄を出す。`decide` は問いのカードがそろってから。`check`・`hand`・`teach` は、カードがなくても種類ごとの欄を出す（`public/js/flow-form.js`）。送ると `answer.ts` の `readAnswer` が、どのノードの・どの版（`rev`）の問いへの回答かを確かめる。回答があると、その葉の状態は「回答済み」（`answered`）になり、画面では AI作業中になる。秘書に届く通知にも、人待ちから AI 作業中に変えたことを書く（`chat-notice.ts`）。回答の文はチャットに残るものと秘書に届くものが同じで、元のノードへのリンク（`#/flow/<ID>`）、問い、欄ごとの候補（`●`＝選んだ、`○`＝ほか）、自由記入を、空行で区切って並べる。本文の中の画面内リンクで押せるのは、この形だけ（`public/js/md-link-logic.js` の `isNodeHref`）。引用の頭と検索の抜粋は、リンクを文字だけにして出す（`unlink`）。
+ - **計算**：状態（今どの番か・進み具合）は、`flow-logic.js` の `model` が `snapshot` の `nodes` と `answers` から毎回出す。サーバーは状態を保存しない。
+ - **通知**：鳴らすのは、秘書がチャットに書いたときと、ノードが新しくユーザーの番になったとき・番の間に回答欄、問いや案の文、期限が変わったとき（「あなたの番」。机の保存 1 回で 1 通）。どちらも業務外は `urgent` のものだけ。
+ - **業務中・業務外**：スマホは見出しの右端の札（印だけ：業務中は太陽、業務外は月。title・aria-label は「業務中・通知オン（押すとオフ）」など）、PC は左の列の下の行（印＋文字＋スイッチ）で切り替える。押すとその場で変わり、「通知をオンにしました」と出す。サーバーの一覧が 5 秒以内に同じ状態にならなければ元に戻して知らせる。
+-- 「戻る」はブラウザの履歴に従う。書く欄の文字は 16px（iPhone で拡大されないように）。Enter は改行、Ctrl+Enter（Mac は ⌘+Enter）か送るボタンで送る（設定の「Enter で送る」をオンにすると逆）。
+-- 「戻る」は直接開いた画面（通知など）では親の画面へ移る（`app.js`）。
++- 書く欄の文字は 16px（iPhone で拡大されないように）。Enter は改行、Ctrl+Enter（Mac は ⌘+Enter）か送るボタンで送る（設定の「Enter で送る」をオンにすると逆）。
++- **画面の移り方と「戻る」**（`js/nav.js`。ブラウザーの履歴を触るのはここだけ）：
++  - 場所（チャット・仕事・エージェントなど）を移ると履歴に積む。「全体の流れ」と「あなたの番」の切り替えは置き換える。下のタブの「仕事」は最後に見ていたほうを開く。
++  - 詳細・履歴のパネル・ダイアログを開くのも積むので、「戻る」は上に重ねたものから 1 つずつ閉じる。詳細の中の番号をたどったときも積み、図や一覧で別のノードを選び直したときは置き換える。× は詳細を全部閉じる。
++  - 読んでいた位置は、場所を開いた回ごとに控え、「戻る」で帰ると戻す。
++  - URL から直接開いたときは、下の画面を敷いてからその上に重ねる。見出しの「戻る」は、アプリの中で移ってきていなければ親の画面へ移る。
++  - ブラウザーの戻るボタンは、画面を一度も押していないページが自分で積んだ履歴を飛ばす（Chromium の [history manipulation intervention](https://chromium.googlesource.com/chromium/src/+/main/docs/history_manipulation_intervention.md)）。直接開いて何も押さずに戻ると、下の画面ではなく前のサイトへ出る。アプリ側では変えられない。
+ - **左の列**（PC。幅が 860px より広いとき）：上に［仕事］［チャット］、その下にエージェントの段（秘書を上に固定し、返事を待つものを次に、残りは最後に動いた順。48 時間動かないものは「古いもの」、しまったものは「しまったもの」に畳む）、下に使用量・業務中の行・「つながっている・設定」。幅は 240〜480px（既定 288px。右端のドラッグか ←→ で変え、ダブルクリックで戻す。この端末に覚える）。
+ - **下のタブ**（860px 以下）：［仕事］［チャット］［エージェント］。戻るのある画面（エージェントの会話・しまったもの・設定）では隠す（`body.detail`）。
+ - **使用量**：PC は左の列の下、スマホはエージェントの画面の下。使用量の専用の画面は無い。
+ - **エージェントの画面**（`#/agents`・`#/agents/<名前>`）：一覧は PJ（`agent.md` の `pj`。空は「PJ なし」で最後）ごとに畳む（既定は開く。この端末に覚える）。会話のメニューから、日時へ移動・名前を変える・PJ の付け替え・要約（手動のコンパクション）・会話の作り直し（確かめが出る）・中断（動いている間だけ）。秘書の会話には入力欄を出さず、チャットへ案内する。許可のカードが出ていれば、どの画面の見出しにも出す。
+ - **設定の残り**（`#/settings`。上の表の項目のほか）：全エージェントの停止・再開（サーバーは止めない。止めている間は届けを待ちに置く）、実行体の操作の自動許可（既定オン。オフにすると、危険・編集のたびに許可のカードを出す）、この端末の通知（iPhone・iPad はホーム画面に追加してから）、実行体ごとの能力の差（`caps`）、サーバーのつながりと版。画面の明るさは自動・ライト・ダーク（`theme-boot.js`。`ws.theme`）。
+ - **書く欄**（`js/composer.js`。チャットとエージェントの会話で共通）：画像はボタン・貼り付け・ドラッグで添える（大きいものは縮める）。書きかけは行き先ごとに控える（`draft.<行き先>`）。
+-- **ダイアログ**（会話の検索・ファイル表示・画像の拡大）：背景を押すか Esc で閉じる（`dlg-nav.js`）。Esc は、ダイアログが開いていなければ、出ているメニューを閉じる。変換中の Esc では閉じない。
+-- **キー**：⌘+,（Ctrl+,）で設定を開く（入力欄に打っている間は効かせない）。仕事の図で Esc は選んだノードを外す（`flow.js`）。
++- **ダイアログ**（会話の検索・ファイル表示・画像の拡大）：背景を押すか Esc、「戻る」で閉じる（開くのは `nav.js` の `openModal`、背景の押下は `dlg-nav.js`）。Esc は、ダイアログが開いていなければ、出ているメニューを閉じる。変換中の Esc では閉じない。
++- **キー**：⌘+,（Ctrl+,）で設定を開く（入力欄に打っている間は効かせない）。詳細が開いていれば Esc で閉じる（入力欄に打っている間は閉じない）。
+ - **チャットの帯**：仕事（TODO）ごとに、関係するメッセージを左の帯で束ね、日ごとに見出しを置く。帯は 1 本ずつ畳め（この端末の `fold` の `band:<ID>`、既定は開く）、畳んだ範囲のメッセージは画面から隠す。⌥B（設定で変えられる）で全部まとめて開け閉めする。既読の位置は全端末で 1 つ（`chatRead`）。
+ - **ID**：仕事のノードは `n12`（前の版から移ったものは `t12`・`s3` のまま）、メッセージは `m12`、リマインドは `r3`。本文の中の `t12`・`m12`・`s3`・`k27` は押すと開く（`ref-scan.js`・`refs.js`）。`#s3` のような `#` 付きは拾わない（GitHub の番号と紛れるため）。
+ - **日付**：期限は曜日を付けて出す（11/12（木）。今年でなければ年も。`util.js`）。
+diff --git a/engine/lib/web/ws.ts b/engine/lib/web/ws.ts
+index 2c1aad5de..d743435d8 100644
+--- a/engine/lib/web/ws.ts
++++ b/engine/lib/web/ws.ts
+@@ -67,7 +67,8 @@ function dispatch(ws: ServerWebSocket<unknown>, raw: string, cmd: Cmd) {
+   switch (msg.type) {
+     case "view": {
+       const list = listOf(key);
+-      if (list) reply(windowMsg(key, list.length - PAGE, list.length));
++      const start = msg.at != null ? msg.at - PAGE / 2 : (list?.length ?? 0) - PAGE;
++      if (list) reply(windowMsg(key, start, start + PAGE));
+       break;
+     }
+     case "range": {
+diff --git a/engine/public/index.html b/engine/public/index.html
+index 6267d9287..d0d9d5027 100644
+--- a/engine/public/index.html
++++ b/engine/public/index.html
+@@ -55,7 +55,7 @@ <h1 id="title"></h1>
+         <a id="headSettings" href="#/settings" class="icon-btn only-mobile" aria-label="設定" title="設定"></a>
+       </header>
+       <div id="offline" hidden>サーバーにつながっていません。つなぎ直しています…</div>
+-      <div id="view"></div>
++      <div id="stage"><div id="view"></div></div>
+       <!-- 下のタブ（スマホ） -->
+       <nav id="tabbar" aria-label="画面"></nav>
+     </main>
+diff --git a/engine/public/js/app.js b/engine/public/js/app.js
+index bd44fad4d..e1a24fe12 100644
+--- a/engine/public/js/app.js
++++ b/engine/public/js/app.js
+@@ -1,15 +1,16 @@
+-// ワークスペースの画面の骨組み：行き先（URL の # 以降）・左の列（PC）と下のタブ（スマホ）・見出し。
+-// 行き先：#/chat・#/chat/<m の ID>（飛んだら #/chat に戻す）・#/flow[/<ノードの ID>]・#/yours・#/changes[/<ノードの ID>]（仕事の 3 つのタブ。#/todo/<ID>・#/tasks/<ID> は前の版の行き先）・#/agents・#/agents/<名前>・#/retired/<名前>（しまったもの）・#/settings
+-// 「戻る」はブラウザーの履歴のまま（画面を移るたびに # が変わるので、戻るで前の画面に戻る）
++// ワークスペースの画面の骨組み：行き先（URL の # 以降。書き方は route.js）・左の列（PC）と下のタブ（スマホ）・見出し。
++// 画面の移り方と「戻る」の決まりは nav.js
+ import { connect, on, resumeEvents, revive, send } from "./conn.js";
+-import { backdropCloses, basePlan, shouldRender } from "./dlg-nav.js";
++import { backdropCloses } from "./dlg-nav.js";
++import * as nav from "./nav.js";
+ import { syncPush } from "./push.js";
+-import { canonical, canonicalFix, chatJumpId, parse } from "./route.js";
++import { parse, placeOf } from "./route.js";
+ import { S, agentOf, agentsInOrder, cardsFor, dotOf, isOldAgent, isPinned, onState } from "./state.js";
+ import { railUsageBox, usageKey } from "./usage.js";
+ import { $, avatar, esc, h, icon, store, toast } from "./util.js";
+ import * as agentsView from "./views/agents.js";
+ import * as flowView from "./views/flow.js";
++import * as nodePane from "./views/node-pane.js";
+ import * as chatView from "./views/chat.js";
+ import * as retiredView from "./views/retired.js";
+ import * as settingsView from "./views/settings.js";
+@@ -17,9 +18,9 @@ import * as talkView from "./views/talk.js";
+ 
+ // 左の列・下のタブに並ぶ画面（左の列では、エージェントだけ下の段にする）
+ const TABS = [
+-  ["flow", "仕事", "flow", "#/flow"],
+-  ["talk", "チャット", "chat", "#/chat"],
+-  ["agents", "エージェント", "agents", "#/agents"],
++  ["flow", "仕事", "flow", () => (store.get("work.tab") === "list" ? "#/yours" : "#/flow")], // 最後に見ていたほうを開く
++  ["talk", "チャット", "chat", () => "#/chat"],
++  ["agents", "エージェント", "agents", () => "#/agents"],
+ ];
+ // 画面ごとの受け持ちと、どのタブに属するか。detail は「戻る」のある画面（スマホでは下のタブを隠す）。
+ // talk は秘書とのチャット、chat はエージェントの会話（前の版からの名前）
+@@ -32,29 +33,19 @@ const VIEWS = {
+   settings: { mod: settingsView, tab: "", detail: true },
+ };
+ 
+-// ---------------- 行き先 ----------------
+-
+-
+-let shown = parse(location.hash); // 出している画面の行き先
+-let shownHash = ""; // 画面を出したときの URL
+-let active = null; // 今の画面の受け持ち
+-let renderedHash = null; // 最後に描いた URL の #（hashchange と popstate の二重の描き直しを避ける）
+-
+-export function go(hash, replace = false) {
+-  if (location.hash === hash) return render();
+-  if (replace) history.replaceState(null, "", hash), render();
+-  else location.hash = hash;
+-}
+-
+ // ---------------- 見出し・画面の入れ物 ----------------
+ 
+ const viewEl = $("view");
++let shown = parse(location.hash); // 出している画面の行き先
++let shownVisit = null; // 出している画面を開いた回（nav.js）
++let active = null; // 今の画面の受け持ち
++const positions = new Map(); // 回 → 読んでいた位置（受け持ちが position() で返したもの）
+ let scrollEl = null;
+ let scrollKey = "";
+ const scrollPos = {};
+ const ui = {
+   view: viewEl,
+-  go,
++  go: (hash, replace = false) => nav.goPlace(hash, { replace }),
+   // 見出し。back は戻る先（スマホで出す。PC でも詳しい画面では出す）
+   setHead({ title = "", sub = "", back = null, actions = [] }) {
+     $("title").textContent = title;
+@@ -80,51 +71,37 @@ const ui = {
+     return scrollEl;
+   },
+ };
+-// 戻るボタン：この画面の中で移ってきたなら履歴を戻る（読んでいた所に戻る）。通知などから直接開いたなら、親の画面へ移る
+-let moves = 0;
+-addEventListener("hashchange", () => moves++);
+-$("backBtn").onclick = () => (moves > 0 ? history.back() : go($("backBtn").dataset.to || "#/flow", true));
++$("backBtn").onclick = () => nav.up($("backBtn").dataset.to || "#/flow");
+ 
+-// 画面を出す
+-function showScreen(r, want) {
+-  shown = r;
+-  shownHash = want;
++// 画面を出す。keep は、この回に読んでいた位置
++function showScreen(r, keep) {
+   const v = VIEWS[r.view];
+   if (active && active !== v.mod) active.leave?.();
+   if (active !== v.mod) (scrollEl = null), (scrollKey = "");
+   active = v.mod;
+   document.body.classList.toggle("detail", !!v.detail);
+   document.body.dataset.view = r.view;
+-  renderTabs();
+-  v.mod.show(r, ui);
++  v.mod.show(r, ui, keep);
+ }
+ 
+-function render() {
+-  renderNow();
+-  renderedHash = location.hash;
+-}
+-function renderNow() {
++// いまの URL を画面にする（nav.js が、履歴が動くたびに呼ぶ）。focus はチャットの飛び先。
++// 同じ回の同じ場所なら描き直さず、上に重ねたもの（詳細・パネル）だけを合わせる
++function render({ focus = null } = {}) {
+   const r = parse(location.hash);
+-  const want = canonical(r);
+-  const v = VIEWS[r.view];
+-  const plan = basePlan(r, want, { sameView: active === v.mod, shownHash });
+-  const fix = canonicalFix(plan, want); // 行き先の書き方をそろえる（飛ぶ ID は、飛んだあと URL から外す）
+-  if (location.hash !== fix) history.replaceState(history.state, "", fix);
+-  // 同じ行き先に戻っただけなら、描き直さない（チャットの読んでいた位置を保つ）
+-  if (plan.act === "keep") return renderTabs();
+-  if (plan.act === "jump") return (shownHash = plan.hash), v.mod.jump(r.focus); // チャットが出ているときの #/chat/<ID>：飛ぶだけ
+-  showScreen(r, plan.hash);
++  const visit = nav.visit();
++  if (visit !== shownVisit || placeOf(r) !== placeOf(shown)) {
++    const at = active?.position?.();
++    if (at) positions.set(shownVisit, at);
++    else positions.delete(shownVisit);
++    shownVisit = visit;
++    shown = r;
++    if (r.view === "flow") store.set("work.tab", r.tab);
++    showScreen({ ...r, focus }, focus ? undefined : positions.get(visit));
++  } else if (focus) active.jump(focus);
++  renderTabs();
++  nodePane.update(r);
++  active.overlay?.(r);
+ }
+-for (const type of ["hashchange", "popstate"]) addEventListener(type, () => shouldRender(type, renderedHash, location.hash) && render());
+-// チャットが出ているとき、チャットの中のメッセージのリンク（#/chat/<ID>）は、ハッシュを変えずにその場で飛ぶ（履歴に同じ #/chat が重ならず、URL に古い ID が残らない）
+-document.addEventListener("click", (e) => {
+-  if (active !== talkView || e.defaultPrevented) return;
+-  const a = e.target.closest?.("a[href]");
+-  const id = a && chatJumpId(a.getAttribute("href"), e);
+-  if (!id) return;
+-  e.preventDefault();
+-  talkView.jump(id);
+-});
+ 
+ // ---------------- 左の列（PC）・下のタブ（スマホ） ----------------
+ 
+@@ -146,9 +123,9 @@ function setHtml(id, html) {
+ 
+ function renderTabs() {
+   const tab = VIEWS[shown.view]?.tab ?? "";
+-  const links = TABS.map(([k, label, ic, href]) => {
++  const links = TABS.map(([k, label, ic, to]) => {
+     const [n, cls] = badgeOf(k);
+-    return `<a href="${href}" class="tab ${tab === k ? "on" : ""}" data-tab="${k}">${icon(ic)}<span class="tab-label">${label}</span>${badge(n, cls)}</a>`;
++    return `<a href="${to()}" class="tab ${tab === k ? "on" : ""}" data-tab="${k}">${icon(ic)}<span class="tab-label">${label}</span>${badge(n, cls)}</a>`;
+   });
+   setHtml("tabbar", links.join(""));
+   setHtml("railTabs", links.slice(0, -1).join("")); // 左の列のタブは、エージェント以外（エージェントは下の段）
+@@ -357,13 +334,14 @@ onState((what) => {
+   }
+   renderTabs();
+   active?.refresh?.(what, shown, ui);
++  nodePane.refresh(what);
+ });
+ 
+ // 通知を押したとき、開いている画面をその行き先へ移す（Service Worker から届く）
+ if ("serviceWorker" in navigator) {
+   navigator.serviceWorker.register("/sw.js").catch(() => {});
+   navigator.serviceWorker.addEventListener("message", (e) => {
+-    if (e.data?.type === "open" && typeof e.data.url === "string") go(new URL(e.data.url, location.href).hash || "#/flow");
++    if (e.data?.type === "open" && typeof e.data.url === "string") nav.open(new URL(e.data.url, location.href).hash || "#/flow");
+   });
+ }
+ 
+@@ -371,7 +349,7 @@ on("toast", (m) => toast(m.text));
+ on("@open", () => syncPush().catch(() => {}));
+ 
+ // 相対時刻（「5分前」など）を古くしない
+-setInterval(() => (renderTabs(), active?.refresh?.("tick", shown, ui)), 60_000);
++setInterval(() => (renderTabs(), active?.refresh?.("tick", shown, ui), nodePane.refresh("tick")), 60_000);
+ 
+ // Esc：出ているメニューを閉じる（画像・図の拡大や検索は native の dialog が自分で閉じる。開いていれば、そちらが先）
+ document.addEventListener("keydown", (e) => {
+@@ -383,7 +361,7 @@ document.addEventListener("keydown", (e) => {
+   if (e.key !== "," || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.isComposing) return;
+   if (e.target?.closest?.("input, textarea, select")) return;
+   e.preventDefault();
+-  if (location.hash !== "#/settings") go("#/settings");
++  nav.goPlace("#/settings");
+ });
+ // native の dialog（会話の検索・チャットの検索・日時・使用量・ファイル）も、外側（背景）の押下で閉じる
+ for (const d of document.querySelectorAll("dialog")) backdropCloses(d);
+@@ -392,7 +370,8 @@ document.addEventListener("click", (e) => {
+ });
+ 
+ renderConn();
+-render();
++nodePane.init(flowView.reveal);
++nav.start(render);
+ connect();
+ resumeEvents(document, window, revive); // 裏から戻ったとき、つなぎが死んでいればすぐつなぎ直す（conn.js）
+ window.__appReady = true; // 起きた（boot.js の見張りに知らせる。自動の読み込み直しの数も消す）
+diff --git a/engine/public/js/dlg-nav.js b/engine/public/js/dlg-nav.js
+index 71d25097a..873e292c0 100644
+--- a/engine/public/js/dlg-nav.js
++++ b/engine/public/js/dlg-nav.js
+@@ -1,8 +1,4 @@
+-// 画面の移り方と、native の dialog の閉じ方の決まり。DOM を持たない（試験が直接呼べるように）。app.js が使う。
+-
+-// 履歴が動いたとき、描き直すか。popstate は必ず（戻った先が今と同じ # だと hashchange が来ない：詳細 A→B→A と開いて × で 2 件戻るとき）。
+-// hashchange は、すでに描いた # と違うときだけ（同じ移動で popstate と hashchange の両方が来ても、2 回描かない）
+-export const shouldRender = (type, renderedHash, nowHash) => type === "popstate" || nowHash !== renderedHash;
++// native の dialog の閉じ方の決まり。DOM を持たない（試験が直接呼べるように）。app.js と views/flow-changes.js が使う。
+ 
+ // native の dialog（会話の検索・チャットの検索・日時・使用量・ファイル）を、外側（背景）の押下で閉じるようにする。
+ // 背景の押下は行き先が dialog 要素そのものになる（::backdrop は要素でない）が、枠の内側の余白（dialog 自身の padding・
+@@ -20,12 +16,3 @@ export function backdropCloses(d) {
+     down = false;
+   });
+ }
+-
+-// 画面の出し方。r＝行き先（parse の結果）、want＝その行き先の URL（canonical）、cur＝いま { sameView（出している画面が同じ受け持ちか）, shownHash（出したときの URL）}。
+-// チャットの `#/chat/<ID>` は、飛ぶための一度きりの印：飛んだら URL は `#/chat` に戻す（古い ID が残ると、読み直すたびにそのメッセージへ飛ぶ）。
+-// 返り値：act＝"show"（画面を出す）・"jump"（もう出ているので、飛ぶだけ）・"keep"（描き直さない。読んでいた位置を保つ）／hash＝出したあとの URL（shownHash に入れる）／replace＝URL を置き換えるなら、その行き先
+-export function basePlan(r, want, cur) {
+-  if (r.view === "talk" && r.focus) return { act: cur.sameView ? "jump" : "show", hash: "#/chat", replace: "#/chat" };
+-  if (cur.sameView && cur.shownHash === want) return { act: "keep", hash: want, replace: null };
+-  return { act: "show", hash: want, replace: null };
+-}
+diff --git a/engine/public/js/md.js b/engine/public/js/md.js
+index e93479a0d..b3f8e70c5 100644
+--- a/engine/public/js/md.js
++++ b/engine/public/js/md.js
+@@ -2,6 +2,7 @@
+ import { marked } from "/vendor/marked.js";
+ import { $, copyText, div, esc, h, icon, iconBtn, toast } from "./util.js";
+ import { send } from "./conn.js";
++import { openModal } from "./nav.js";
+ import { copyForm, localPath } from "./path.js";
+ import { codeText, quoteText, selectedQuote } from "./md-copy-logic.js";
+ // 本文に書かれた画像のパスを絵にするかどうか・文中のファイルのパス・押したときの行き先（画像・文字のファイルは画面、ほかはアプリ）は md-link-logic.js
+@@ -154,7 +155,7 @@ function openSvg(svg) {
+   box.innerHTML = svg;
+   fitSvg(box.querySelector("svg"), 1.5);
+   $("fileBody").replaceChildren(box);
+-  if (!$("file").open) $("file").showModal();
++  openModal($("file"));
+ }
+ 
+ // ---------------- 文中のファイルのパス（押すと、画像と文字のファイルは画面で、ほかはアプリで開く） ----------------
+@@ -271,7 +272,7 @@ export async function openFile(path) {
+   $("fileOpen").hidden = false;
+   zoomStop(); // 前の画像のバーを隠す（画像なら、読み終わってから 100% で出し直す）
+   $("fileBody").replaceChildren(div("empty", "読み込み中…"));
+-  if (!$("file").open) $("file").showModal();
++  openModal($("file"));
+   try {
+     if (IMAGE_EXT.test(path)) {
+       // 開くたびに別の URL にする（同じ URL だと、ブラウザがこのページで前に読んだ画像を使い回し、上書きされても前の画像が出る）
+diff --git a/engine/public/js/nav.js b/engine/public/js/nav.js
+new file mode 100644
+index 000000000..5b112db24
+--- /dev/null
++++ b/engine/public/js/nav.js
+@@ -0,0 +1,189 @@
++// 画面の移り方と「戻る」：ブラウザーの履歴を触るのはここだけ。
++// 決まり：場所を移るのは push（「全体の流れ」と「あなたの番」の切り替えは replace）。詳細・パネル・ダイアログを開くのも push で、
++// 「戻る」は上に重ねたものから 1 つずつ閉じる。開いている詳細の別のノードを図や一覧で選び直すのは replace。
++// 読み込んだときに履歴と DOM に触らない（試験が route.js と同じく読み込めるように）
++import { canonical, inAppHref, parse, placeOf } from "./route.js";
++
++// history.state：i＝アプリの中の何番目か、v＝その場所を開いた回（読んでいた位置の控えの鍵）、
++// o＝場所の上に重ねた件数、n＝いちばん上から続く詳細の件数、d＝そのうちダイアログの件数
++const fresh = (i) => ({ i, v: Math.random().toString(36).slice(2), o: 0, n: 0, d: 0 });
++let last = fresh(0);
++const state = () => history.state ?? last;
++
++let render = () => {};
++const modals = []; // showModal で開いているもの（下から順）
++let arrived = null; // back() が待っている popstate
++let queue = Promise.resolve();
++const enqueue = (op) => (queue = queue.then(op).catch((e) => console.error(e)));
++
++export const visit = () => state().v;
++
++const write = (how, next, route) => history[how]((last = next), "", canonical(route));
++const show = (route, how, next, extra) => (write(how, next, route), render(extra));
++// 上に 1 件重ねる
++const push = (route, more) => {
++  const s = state();
++  show(route, "pushState", { i: s.i + 1, v: s.v, o: s.o + 1, n: 0, d: 0, ...more });
++};
++const current = () => parse(location.hash);
++const place = (r) => {
++  const { node, changes, ...rest } = r;
++  return rest;
++};
++
++function back(k) {
++  k = Math.min(k, state().i);
++  if (k <= 0) return;
++  return new Promise((done) => {
++    arrived = done;
++    history.go(-k);
++  });
++}
++
++async function shutModals() {
++  for (const d of modals.splice(0)) if (d.open) d.close();
++  await back(state().d);
++}
++
++const isWork = (r) => r.view === "flow";
++
++// 場所へ移る。チャットの m の行き先は、チャットに出ていれば飛ぶだけ（履歴に積まない）
++export const goPlace = (hash, { replace = false } = {}) =>
++  enqueue(async () => {
++    await shutModals();
++    const to = place(parse(hash));
++    const focus = to.focus ?? null;
++    const same = placeOf(to) === placeOf(current());
++    const { i, o } = state();
++    if (focus) {
++      if (same && !o) return render({ focus });
++      return show(to, "pushState", fresh(i + 1), { focus });
++    }
++    if (same && !replace) return back(o);
++    if (replace || (isWork(to) && isWork(current()))) {
++      await back(o);
++      return show(to, "replaceState", fresh(state().i));
++    }
++    show(to, "pushState", fresh(i + 1));
++  });
++
++// ノードの詳細を、いまの場所の上に開く。swap：詳細を開いたまま別のノードを選び直した（履歴に積まない）
++export const openNode = (node, { swap = false } = {}) =>
++  enqueue(async () => {
++    await shutModals();
++    const r = current();
++    if (r.node === node) return;
++    if (swap && r.node) return show({ ...r, node }, "replaceState", state());
++    push({ ...r, node }, { n: state().n + 1 });
++  });
++
++// 聞いた番号が今と違った（前の版の番号）
++export const renameNode = (from, to) =>
++  enqueue(() => {
++    const r = current();
++    if (r.node === from) show({ ...r, node: to }, "replaceState", state());
++  });
++
++export const closeNode = () => enqueue(() => back(state().n));
++
++export const openChanges = (filter = null) =>
++  enqueue(async () => {
++    await shutModals();
++    const r = current();
++    const next = { ...place(r), changes: filter };
++    if (r.changes !== undefined && !r.node) return show(next, "replaceState", state());
++    push(next);
++  });
++
++export const closePanel = () => enqueue(() => back(1));
++
++// 詳細の「流れで見る」：重ねたものを閉じて「全体の流れ」へ。仕事の中からは置き換え、ほかの場所からは push
++export const toFlow = (done) =>
++  enqueue(async () => {
++    await shutModals();
++    await back(state().o);
++    const { i } = state();
++    const to = { view: "flow", tab: "flow" };
++    if (isWork(current())) show(to, "replaceState", fresh(i));
++    else show(to, "pushState", fresh(i + 1));
++    done();
++  });
++
++// native の dialog を開く。「戻る」で閉じる（閉じたら、積んだ 1 件も戻す）
++export function openModal(dlg) {
++  if (modals.includes(dlg)) return;
++  if (!dlg.open) dlg.showModal();
++  modals.push(dlg);
++  enqueue(() => {
++    if (!modals.includes(dlg)) return; // 積む前に閉じた
++    const s = state();
++    write("pushState", { ...s, i: s.i + 1, o: s.o + 1, d: s.d + 1 }, current());
++  });
++  dlg.addEventListener(
++    "close",
++    () => {
++      const at = modals.indexOf(dlg);
++      if (at < 0) return; // 履歴のほうから閉じた
++      modals.splice(at, 1);
++      enqueue(() => back(1));
++    },
++    { once: true },
++  );
++}
++
++// 見出しの「戻る」：アプリの中で移ってきたなら戻り、直接開いたなら親の場所へ
++export const up = (to) => (state().i > 0 ? history.back() : goPlace(to, { replace: true }));
++
++// URL から直接着いた：場所を敷いて、その上に重ねる（「戻る」でまず重ねたものが閉じる）
++function arrive(i) {
++  const r = current();
++  const base = place(r);
++  show(base, "replaceState", fresh(i), { focus: r.focus ?? null });
++  if (r.changes !== undefined) push({ ...base, changes: r.changes });
++  if (r.node) push({ ...current(), node: r.node }, { n: 1 });
++}
++
++// 通知から（Service Worker の message）
++export function open(hash) {
++  const r = parse(hash);
++  goPlace(canonical(place(r)) + (r.focus ? `/${r.focus}` : ""));
++  if (r.changes !== undefined) openChanges(r.changes);
++  if (r.node) openNode(r.node);
++}
++
++function popped() {
++  const done = arrived;
++  arrived = null;
++  if (!history.state) arrive(last.i + 1); // 手で URL を打った
++  else {
++    last = history.state;
++    while (modals.length > last.d) modals.pop().close();
++    render();
++    if (!done && last.d > modals.length) history.back(); // 閉じたダイアログの跡には止まらない
++  }
++  done?.();
++}
++
++function clicked(e) {
++  if (e.defaultPrevented) return;
++  const a = e.composedPath().find((x) => x.tagName === "A" && x.hasAttribute("href"));
++  const href = a && !a.target && inAppHref(a.getAttribute("href"), e);
++  if (!href) return;
++  e.preventDefault();
++  const r = parse(href);
++  if (r.node) openNode(r.node);
++  else if (r.changes !== undefined) openChanges(r.changes);
++  else goPlace(href);
++}
++
++// draw(extra)：いまの URL を画面にする。extra.focus はチャットの飛び先
++export function start(draw) {
++  render = draw;
++  history.scrollRestoration = "manual"; // 読んでいた位置は、画面ごとの控えから戻す
++  addEventListener("popstate", popped);
++  document.addEventListener("click", clicked);
++  if (!history.state) return arrive(0);
++  last = history.state; // 読み直し
++  render({ focus: current().focus ?? null });
++  if (last.d) enqueue(() => back(state().d));
++}
+diff --git a/engine/public/js/protocol.js b/engine/public/js/protocol.js
+index d3676169a..2aa54b034 100644
+--- a/engine/public/js/protocol.js
++++ b/engine/public/js/protocol.js
+@@ -8,7 +8,7 @@ export const REF_LOOKUP_MAX = 50;
+ //   agent："live"＝いま動いているエージェントの会話が相手、"readable"＝しまったものの会話でもよい（読むだけ）。無ければ相手の会話は要らない。
+ //   fields：項目の型。"string"・"int"・"boolean" は、合わなければサーバーは受け取らない（末尾の ? は無くてもよい）。"any" は型を問わない（受けた側が読み取る）。
+ export const TO_SERVER = {
+-  view: { agent: "readable", fields: {} },
++  view: { agent: "readable", fields: { at: "int?" } }, // at：読んでいた所（番号）。あれば、そこを含む窓を返す
+   range: { agent: "readable", fields: { start: "int", end: "int", dir: "any" } },
+   more: { agent: "readable", fields: { id: "string" } }, // 押すと開く項目の全文（項目の more の印がある行）。答えは id を添えて返る
+   fileOpen: { fields: { p: "string" } }, // 既定のアプリで開く（パスはサーバーが解く。開けないときは toast）
+diff --git a/engine/public/js/route.js b/engine/public/js/route.js
+index 2204b1652..25961a4a1 100644
+--- a/engine/public/js/route.js
++++ b/engine/public/js/route.js
+@@ -1,51 +1,71 @@
+-// 行き先（URL の # 以降）の読み書き。DOM を持たない（試験が直接呼べるように）。app.js が使う。
++// 行き先（URL の # 以降）の読み書き。DOM を持たない（試験が直接呼べるように）。
++// 行き先は「場所」と、その上に重ねるもの：#/<場所>[?changes[=<ノードの ID>]][&node=<ノードの ID>]。
++// 場所は #/flow・#/yours・#/chat・#/agents・#/agents/<名前>・#/retired/<名前>・#/settings。node はノードの詳細、changes は履歴のパネル
+ import { workFocus } from "./refs-logic.js";
+ 
+-// 仕事の画面の行き先。tab は flow（全体の流れ）・list（あなたの番）・changes（履歴のパネル）。focus はノードの ID
+-const work = (tab, focus = null) => ({ view: "flow", tab, focus });
++const decode = (s) => {
++  try {
++    return decodeURIComponent(s);
++  } catch {
++    return s;
++  }
++};
++const nodeId = (s) => (s ? workFocus(s) : null); // s03 は s3（リンクと同じく数で比べる）
+ 
+-// 行き先：何も付いていない URL（アプリを開いたとき）と知らない行き先は、仕事の「全体の流れ」。
+-// #/todo/<ID>・#/tasks/<ID> は前の版の行き先（通知・ブックマーク・チャットの中に残る）で、同じノードに読み替える
++// 何も付いていない URL（アプリを開いたとき）と知らない行き先は、仕事の「全体の流れ」。
++// #/flow/<ID>・#/todo/<ID>・#/tasks/<ID>・#/yours/<ID>・#/changes は、通知・ブックマーク・チャットの中に残る書き方で、同じ所に読み替える。
++// 返り値の node（詳細）・changes（パネル。null は絞り込みなし）は、重ねるものがあるときだけ持つ。chat の focus は飛び先
+ export function parse(hash) {
+-  const [path] = (hash || "").replace(/^#\/?/, "").split("?");
+-  const [a, b] = path.split("/").map((s) => {
+-    try {
+-      return decodeURIComponent(s);
+-    } catch {
+-      return s;
+-    }
+-  });
++  const [path, query = ""] = (hash || "").replace(/^#\/?/, "").split("?");
++  const [a, b] = path.split("/").map(decode);
++  const q = new URLSearchParams(query);
++  const over = {};
++  if (q.has("changes")) over.changes = nodeId(q.get("changes"));
++  if (q.has("node")) over.node = nodeId(q.get("node"));
++  const work = (tab) => ({ view: "flow", tab, ...(b && { node: nodeId(b) }), ...over });
+   switch (a) {
+     case "chat":
+-      return { view: "talk", focus: /^m\d+$/.test(b ?? "") ? b : null };
+-    case "flow":
+-    case "todo":
+-    case "tasks":
+-      return work("flow", b ? workFocus(b) : null); // s03 は s3（リンクと同じく数で比べる）
++      return { view: "talk", focus: /^m\d+$/.test(b ?? "") ? b : null, ...over };
+     case "yours":
+-      return work("list", b ? workFocus(b) : null);
++      return work("list");
+     case "changes":
+-      return work("changes", b || null);
++      return { view: "flow", tab: "flow", changes: nodeId(b), ...over };
+     case "agents":
+-      return b ? { view: "chat", name: b } : { view: "agents" };
++      return { ...(b ? { view: "chat", name: b } : { view: "agents" }), ...over };
+     case "retired":
+-      return b ? { view: "retired", name: b } : { view: "agents" };
++      return { ...(b ? { view: "retired", name: b } : { view: "agents" }), ...over };
+     case "settings":
+-      return { view: "settings" };
+-    default:
++      return { view: "settings", ...over };
++    case "flow":
++    case "todo":
++    case "tasks":
+       return work("flow");
++    default:
++      return { view: "flow", tab: "flow", ...over };
+   }
+ }
+-const WORK_HASH = { flow: "#/flow", list: "#/yours", changes: "#/changes" };
+-export const canonical = (r) =>
+-  ({ talk: "#/chat", flow: r.view === "flow" ? `${WORK_HASH[r.tab]}${r.focus ? `/${encodeURIComponent(r.focus)}` : ""}` : "", agents: "#/agents", chat: `#/agents/${encodeURIComponent(r.name)}`, retired: `#/retired/${encodeURIComponent(r.name)}`, settings: "#/settings" })[r.view];
+ 
+-// 行き先の書き方をそろえるときの URL。basePlan の replace（飛ぶ ID を外すなど）があればそれ、なければ canonical のまま（# だけも、そろえる）
+-export const canonicalFix = (plan, want) => plan?.replace ?? want;
++// 場所だけの URL（チャットの飛び先は、一度きりの印なので持たない）
++export const placeOf = (r) =>
++  ({
++    talk: () => "#/chat",
++    flow: () => (r.tab === "list" ? "#/yours" : "#/flow"),
++    agents: () => "#/agents",
++    chat: () => `#/agents/${encodeURIComponent(r.name)}`,
++    retired: () => `#/retired/${encodeURIComponent(r.name)}`,
++    settings: () => "#/settings",
++  })[r.view]();
++
++// 重ねるものも含めた URL
++export function canonical(r) {
++  const q = [];
++  if (r.changes !== undefined) q.push(r.changes ? `changes=${encodeURIComponent(r.changes)}` : "changes");
++  if (r.node) q.push(`node=${encodeURIComponent(r.node)}`);
++  return `${placeOf(r)}${q.length ? `?${q.join("&")}` : ""}`;
++}
+ 
+-// チャットの中の m のリンク（#/chat/<m の ID>）を、ハッシュを変えずにその場で飛ぶための ID。修飾キー・中ボタンは、ブラウザーに任せる（null）
+-export function chatJumpId(href, e) {
+-  const id = /^#[/]chat[/](m[0-9]+)$/.exec(href ?? "")?.[1];
+-  if (!id || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return null;
+-  return id;
++// 画面の中で移るリンクの行き先。左クリックだけ（修飾キー・ほかのボタンはブラウザーに任せる）。ほかは null
++export function inAppHref(href, e) {
++  if (!href?.startsWith("#/") || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return null;
++  return href;
+ }
+diff --git a/engine/public/js/usage.js b/engine/public/js/usage.js
+index 2074d595d..5e5d17798 100644
+--- a/engine/public/js/usage.js
++++ b/engine/public/js/usage.js
+@@ -6,6 +6,7 @@
+ // 実行体が 1 つしか無いときは選ばせない（今までの見た目のまま）。実行体の名前も、枠が空のときの文も、サーバーが付ける（test/vocab.test.ts）
+ // ダイアログの中身（usageDetail）は、開いている間だけサーバーに頼む（いつもの一覧には載せない。溜まると重いので）
+ import { on, send } from "./conn.js";
++import { openModal } from "./nav.js";
+ import { stackByAgent, stackByRuntime } from "./usage-stack.js";
+ import { amountOf, left, railGroup, runtimeList, sharesByRuntime, tightest } from "./usage-runtimes.js";
+ import { S, labelOf, onState } from "./state.js";
+@@ -142,7 +143,7 @@ function syncPick(ids, sel) {
+ $("usageRtSel").onchange = (e) => ((ui.rt = e.target.value), render());
+ 
+ export function openUsage() {
+-  if (!dlg().open) dlg().showModal();
++  openModal(dlg());
+   ask();
+   clearInterval(timer);
+   timer = setInterval(ask, 60_000); // 開いている間は 1 分ごとに取り直す（1 時間・24 時間が進むので）
+diff --git a/engine/public/js/views/agents.js b/engine/public/js/views/agents.js
+index d8df05b0a..d63df364d 100644
+--- a/engine/public/js/views/agents.js
++++ b/engine/public/js/views/agents.js
+@@ -4,6 +4,7 @@
+ // しまったもの（agents/_retired/）は、最後に「しまったもの」に畳む（押すと、引き継ぎメモと会話を見るだけの画面）
+ import { on, send } from "../conn.js";
+ import { fold } from "../fold.js";
++import { openModal } from "../nav.js";
+ import { ACTIVITY, S, activityOf, agentsInOrder, cardsFor, dotOf, isPinned, previewOf, retiredDay } from "../state.js";
+ import { usageBox } from "../usage.js";
+ import { byPj } from "./agents-logic.js";
+@@ -85,7 +86,7 @@ function retiredRow(a) {
+ // ---------------- 検索（全部のエージェントの会話から） ----------------
+ 
+ function openSearch() {
+-  if (!$("search").open) $("search").showModal();
++  openModal($("search"));
+   $("searchInput").focus();
+   $("searchInput").select();
+ }
+diff --git a/engine/public/js/views/chat-search.js b/engine/public/js/views/chat-search.js
+index df7cd2b7b..d484107ca 100644
+--- a/engine/public/js/views/chat-search.js
++++ b/engine/public/js/views/chat-search.js
+@@ -1,6 +1,7 @@
+ // チャットの検索：見出しの虫めがねで開く。言葉と日時（開始・終了）を入れると、当たったメッセージが新しい順に並ぶ（日時・抜粋・当たった言葉に色）。押すと、そのメッセージへ飛ぶ（talk.js の jump。手元にないときは古い方へ読み足す）。
+ // 探すのはサーバー（chatSearch）。言葉の大文字小文字・全角半角の違い、日時の決まり、件数の上限もサーバーが持つ。画面の決まりは chat-search-logic.js
+ import { on, send } from "../conn.js";
++import { openModal } from "../nav.js";
+ import { div, h, iconBtn, when } from "../util.js";
+ import { countText, partsOf, requestOf } from "./chat-search-logic.js";
+ 
+@@ -70,7 +71,7 @@ export function chatSearch({ jump }) {
+   document.body.append(dlg);
+ 
+   function open() {
+-    if (!dlg.open) dlg.showModal();
++    openModal(dlg);
+     q.focus();
+     q.select();
+   }
+diff --git a/engine/public/js/views/chat.js b/engine/public/js/views/chat.js
+index e9cdebbe8..7d4350930 100644
+--- a/engine/public/js/views/chat.js
++++ b/engine/public/js/views/chat.js
+@@ -4,6 +4,7 @@
+ import { composer } from "../composer.js";
+ import { on, send } from "../conn.js";
+ import { mdDiv, userBubble } from "../md.js";
++import { openModal } from "../nav.js";
+ import { ACTIVITY, S, activityOf, agentOf, cardsFor, labelOf, headSub, retiredDay, retiredOf } from "../state.js";
+ import { draftKey, moreCacheable } from "./talk-logic.js";
+ import { $, avatar, btn, copyText, dayKey, dayLabel, div, esc, h, icon, iconBtn, pad, SECRETARY, store, timeEl, toast } from "../util.js";
+@@ -72,7 +73,18 @@ root.addEventListener("drop", (e) => {
+ 
+ // ---------------- 開く・閉じる ----------------
+ 
+-export function show(route, ui) {
++// 読んでいた位置（いちばん下にいれば null）：上端に見えているまとまりの番号と、そのずれ
++let kept = null; // 戻す位置。会話を取り直して窓が届いたら当てる
++export function position() {
++  if (!view.ready) return kept;
++  if (atBottom()) return null;
++  const top = logEl.getBoundingClientRect().top;
++  const b = [...blocks()].find((x) => x.getBoundingClientRect().bottom > top);
++  return b ? { index: Number(b.dataset.first), off: b.getBoundingClientRect().top - top } : null;
++}
++
++export function show(route, ui, keep = null) {
++  kept = keep;
+   uiRef = ui;
+   shown = true;
+   const name = route.name;
+@@ -118,7 +130,7 @@ export function refresh(what) {
+ function requestView() {
+   const j = S.jumpTo;
+   if (j && j.agent === cur) (S.jumpTo = null), send({ type: "jumpId", agent: cur, id: j.id });
+-  else send({ type: "view", agent: cur });
++  else send({ type: "view", agent: cur, ...(kept && { at: kept.index }) });
+ }
+ 
+ // ---------------- 見出し・帯・裏の処理 ----------------
+@@ -468,6 +480,12 @@ function settleInflight(m) {
+   toast(`${labelOf(m.agent)} に送った文が届いていませんでした（書きかけに戻しました）`);
+ }
+ 
++function restore() {
++  const b = [...blocks()].find((x) => Number(x.dataset.first) <= kept.index && kept.index <= Number(x.dataset.last));
++  if (!b) return scrollToBottom();
++  logEl.scrollTop += b.getBoundingClientRect().top - logEl.getBoundingClientRect().top - kept.off;
++}
++
+ function showWindow(m) {
+   settleInflight(m);
+   view.ready = true;
+@@ -483,7 +501,9 @@ function showWindow(m) {
+   topLoader.hidden = true;
+   if (!m.total) itemsEl.append(div("empty", !agentOf(cur) && retiredOf(cur) ? "会話の記録がありません。" : cur === SECRETARY ? "秘書の会話はまだありません。" : `まだ話していません。${labelOf(cur)}に書くと会話が始まります。`));
+   if (m.focus != null) focusIndex(m.focus);
++  else if (kept) restore();
+   else scrollToBottom();
++  kept = null;
+   if (m.missing) toast("その位置が見つかりませんでした（最新を出しています）");
+   afterScroll();
+   requestAnimationFrame(checkEdges); // 短くて画面が埋まらないと、スクロールが起きないので、ここでも上下を読む
+@@ -659,7 +679,7 @@ function openJump() {
+   $("jumpAt").value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+   $("jumpDays").innerHTML = '<div class="empty">読み込み中…</div>';
+   send({ type: "days", agent: cur });
+-  if (!$("jump").open) $("jump").showModal();
++  openModal($("jump"));
+ }
+ function renderDays(days) {
+   if (!days.length) return ($("jumpDays").innerHTML = '<div class="empty">まだ会話はありません</div>');
+diff --git a/engine/public/js/views/flow-card.js b/engine/public/js/views/flow-card.js
+index 38a1b5e3d..9b1f904ea 100644
+--- a/engine/public/js/views/flow-card.js
++++ b/engine/public/js/views/flow-card.js
+@@ -1,6 +1,7 @@
+ // 仕事の右の欄の「回答欄」を描く。ノードの card に書かれたデータから作る（説明は card-desc.js）。
+ // 回答欄の値で変わる所（使える欄・ボタン）は、描き直さずに sync で切り替える（打っている欄を保つため）
+ import { answerOf, enabled, missing } from "../flow-form.js";
++import { openModal } from "../nav.js";
+ import { esc, h } from "../util.js";
+ 
+ const choice = (kind, f, { value: v, label: name, desc }) => `<label class="fl-opt"><input type="${kind}" name="fl-${f.key}" value="${esc(v)}"><span><b>${esc(name)}</b>${desc ? `<small>${esc(desc)}</small>` : ""}</span></label>`;
+@@ -76,5 +77,5 @@ export const summary = (fields, values) =>
+ export function zoomImage(src, alt) {
+   const d = h("dialog", { class: "fl-zoomed", onclick: () => d.close(), onclose: () => d.remove() }, h("img", { src, alt }));
+   document.body.append(d);
+-  d.showModal();
++  openModal(d);
+ }
+diff --git a/engine/public/js/views/flow-changes.js b/engine/public/js/views/flow-changes.js
+index da90db992..723ca004e 100644
+--- a/engine/public/js/views/flow-changes.js
++++ b/engine/public/js/views/flow-changes.js
+@@ -1,5 +1,5 @@
+-// 仕事の画面の「履歴」：右から開くパネルに、机の変化の記録を新しい順に出す。snapshot には入らないので、開いたとき changesOpen で取る。
+-// 行を押すと、そのノードの詳細を下の画面に出す（ノードで絞った一覧は #/changes/<ID>）
++// 「履歴」：右から開くパネルに、机の変化の記録を新しい順に出す。snapshot には入らないので、開いたとき changesOpen で取る。
++// 行を押すと、そのノードの詳細を出す（ノードで絞った一覧は ?changes=<ID>）。開け閉めは node-pane.js
+ import { on, send } from "../conn.js";
+ import { backdropCloses } from "../dlg-nav.js";
+ import { mdDiv } from "../md.js";
+diff --git a/engine/public/js/views/flow-sheet-logic.js b/engine/public/js/views/flow-sheet-logic.js
+deleted file mode 100644
+index 25a9e68dd..000000000
+--- a/engine/public/js/views/flow-sheet-logic.js
++++ /dev/null
+@@ -1,14 +0,0 @@
+-// 仕事の画面のスマホ幅では、ノードの詳細が下から開くシートになって図と一覧を覆う。詳細を「いつ開くか」をここで決める
+-
+-// 詳細の欄に出すノード。sheetShut は、選んだまま（図の強調は残して）シートだけを閉じておく印
+-export const panelId = (selected, sheetShut, narrow) => (narrow && sheetShut ? null : selected);
+-
+-// 「あなたの番」で出すノード。スマホ幅で先頭を自動で選ぶと、開いたとたんに一覧が隠れる
+-export const firstPick = (selected, listClosed, narrow, first) => (selected || listClosed || narrow ? selected : first);
+-
+-// 行き先が変わったあとの sheetShut。from は前のタブ（画面を開いた直後は null）。
+-// ノードを指した行き先は開き、タブの切り替えだけなら切り替えた先を隠さない
+-export function shutOnRoute(sheetShut, from, tab, focus) {
+-  if (focus) return false;
+-  return from && from !== tab ? true : sheetShut;
+-}
+diff --git a/engine/public/js/views/flow-side.js b/engine/public/js/views/flow-side.js
+index e3fc6ad98..d1d9d2974 100644
+--- a/engine/public/js/views/flow-side.js
++++ b/engine/public/js/views/flow-side.js
+@@ -1,4 +1,4 @@
+-// 「仕事」画面の右の欄（どのノードも同じ）：概要（説明と、下に固定した回答欄）と会話。
++// ノードの詳細の中身（どのノードも同じ。欄そのものは node-pane.js）：概要（説明と、下に固定した回答欄）と会話。
+ // 一覧（snapshot）にカードはないので、開いたときに todoOpen で取る。snapshot にない古いノードは、届いた詳細だけで描く。
+ // 回答欄の値と開け閉めはノードごとに持ち、机の更新・タブの移動・断られた送信では消さない
+ import { composer } from "../composer.js";
+@@ -23,6 +23,7 @@ let id = null; // 出しているノード
+ let M = null;
+ let el = null; // 右の欄
+ let redraw = () => {};
++let canFlow = false; // 「流れで見る」を出せる場所か（「全体の流れ」の上では出さない）
+ let moved = () => {}; // 聞いた番号が今と違ったときの移り先
+ const details = new Map(); // id → todoDetail
+ let asked = null; // 詳細を頼んだノード（机が変わったら頼み直す）
+@@ -85,6 +86,14 @@ function put(box, html) {
+   return true;
+ }
+ 
++export function check(nodeId, title, reopen) {
++  // 送る種類は字で書き分ける（protocol の試験が、画面の送る種類を字で拾う）
++  const sent = reopen ? send({ type: "todoReopen", id: nodeId }) : send({ type: "todoDone", id: nodeId });
++  if (!sent) return toast("サーバーにつながっていません");
++  if (reopen) return toast(`戻しました：${title}`);
++  toast(`済んだにしました：${title}`, { label: "戻す", run: () => check(nodeId, title, true) });
++}
++
+ const sec = (title, body) => (body ? `<h3>${title}</h3>${body}` : "");
+ const para = (text) => (text ? `<p>${esc(text)}</p>` : "");
+ 
+@@ -124,7 +133,7 @@ function belowDesc(v) {
+     (x.doneAt ? sec(x.dropped ? "取りやめ" : "済んだ", `<p>${esc(x.doneNote ?? "")} <small class="fl-q-sub">${esc(when(x.doneAt))}・${x.doneBy === "user" ? "あなた" : "秘書"}</small></p>`) : "") +
+     `<div class="fl-memo"></div>` +
+     sourceHtml(x) +
+-    `<p><a href="#/changes/${encodeURIComponent(x.id)}">このノードの履歴</a></p>`
++    `<p><a href="#/flow?changes=${encodeURIComponent(x.id)}">このノードの履歴</a></p>`
+   );
+ }
+ 
+@@ -134,7 +143,7 @@ function headHtml(v) {
+   const state = listed ? M.screen(M.byId.get(x.id)) : x.doneAt ? "done" : "later";
+   const count = S.desk.todoChat?.[x.id]?.count;
+   return (
+-    `<button type="button" class="icon-btn fl-x" data-act="close" title="閉じる" aria-label="閉じる">×</button><div class="fl-crumb">${path.map(esc).join(" › ")}</div><h2>${esc(x.title)}</h2>` +
++    `<button type="button" class="icon-btn fl-x" data-act="close" title="閉じる" aria-label="閉じる">×</button>${canFlow && listed ? `<button type="button" class="btn sm fl-toflow" data-act="toflow">流れで見る</button>` : ""}<div class="fl-crumb">${path.map(esc).join(" › ")}</div><h2>${esc(x.title)}</h2>` +
+     `<div class="fl-meta s-${state}"><span class="fl-kind">${listed ? stateLabel(M, M.byId.get(x.id)) : x.dropped ? "取りやめ" : "済"}</span>${state === "done" ? "" : dueEl(x.due)}${weightTag(x)?.outerHTML ?? ""}<span class="fl-pri">${priorityEditable(x) ? "" : (priorityTag(x)?.outerHTML ?? "")}</span>` +
+     (x.who ? `<span class="fl-owner">${x.kind === "wait" ? "相手" : "担当"} ${who(x)}</span>` : "") +
+     `<span class="tag-id">${esc(x.id)}</span>${v.parent ? "" : checkBtn(x, S.desk.readOnly)}</div>` +
+@@ -220,8 +229,8 @@ function renderInfo(v, parts) {
+ }
+ 
+ // 右の欄を描く。show：出すノードの id（なければ欄を隠す）
+-export function renderSide(box, model, show, again, renamed) {
+-  [el, M, id, redraw, moved] = [box, model, show, again, renamed];
++export function renderSide(box, model, show, { again, renamed, toFlow }) {
++  [el, M, id, redraw, moved, canFlow] = [box, model, show, again, renamed, toFlow];
+   el.hidden = !id;
+   if (!id) return void (el._shape = null);
+   if (asked !== id) send({ type: "todoOpen", id: (asked = id) });
+diff --git a/engine/public/js/views/flow.js b/engine/public/js/views/flow.js
+index 5d88ba821..366aafbf3 100644
+--- a/engine/public/js/views/flow.js
++++ b/engine/public/js/views/flow.js
+@@ -1,16 +1,14 @@
+-// 仕事（#/flow）：左から右へ流れる図（全体の流れ）・あなたの番（#/yours）の 2 つのタブと、右上から開く履歴（#/changes）。いちばん上のノードが PJ に当たる。
+-// 図の親の箱はその場で開け閉めし、どのノードも選ぶと右に詳細と会話が出る（flow-side.js）。
++// 仕事（#/flow）：左から右へ流れる図（全体の流れ）・あなたの番（#/yours）の 2 つのタブ。いちばん上のノードが PJ に当たる。
++// 図の親の箱はその場で開け閉めし、どのノードも選ぶと詳細と会話が出る（node-pane.js）。
+ // 状態は snapshot の nodes と answers から毎回計算する（flow-logic.js）。配置は ELK（public/vendor）に任せ、ここは箱を置いて線を引くだけ
+ import { send } from "../conn.js";
+ import { model, YOU } from "../flow-logic.js";
+-import { canonical } from "../route.js";
++import * as nav from "../nav.js";
+ import { S } from "../state.js";
+-import { esc, h, iconBtn, store, toast } from "../util.js";
++import { esc, h, iconBtn, store } from "../util.js";
+ import { priorityTag, weightTag } from "./turns.js";
+-import { historyPanel, openChanges, reloadChanges, renderChanges } from "./flow-changes.js";
+-import { firstPick, panelId, shutOnRoute } from "./flow-sheet-logic.js";
+ import { edgesOf, graph, H, W } from "./flow-layout.js";
+-import { onAnswer, refetch, renderSide, sendAnswer, setSideTab, toggleAnswer } from "./flow-side.js";
++import { check } from "./flow-side.js";
+ import { checkBtn, counts, days, dueEl, isParent as parentIn, line, owners, stateLabel, who } from "./flow-words.js";
+ import { watchZoom } from "./flow-zoom.js";
+ 
+@@ -24,18 +22,14 @@ const autoOpened = new Set(); // ジャンプで開いた親。次に飛ぶと
+ let hideDone = store.get("flow.hideDone", true); // 図で、済んだ流れを隠す
+ let peek = null; // 飛んで見に行ったノード。済んだ流れでも出す
+ let gone = new Set(); // 図に出さないノード（机とチェックから毎回作る）
+-let sideWidth = store.get("flow.side", null); // 右の欄の幅（px）。変えていなければ style.css の幅
+ let shown = null; // 図で、見える所まで寄せた選択
+-let tab = "flow"; // flow（全体の流れ）・list（あなたの番）。履歴を開いている間は、下に出しているほう
+-let histPushed = false; // 履歴の 1 つ前が、この画面の行き先（閉じるときは戻る）
+-let selected = null;
+-let listClosed = false; // 「あなたの番」で右の欄を閉じた
+-let sheetShut = false; // スマホ幅で、選んだままシートを閉じている（flow-sheet-logic.js）
+-let focus = null; // 行き先で指されたノード（机が届いてから開く）
++let tab = "flow"; // flow（全体の流れ）・list（あなたの番）
++let selected = null; // 強調しているノード。詳細を閉じても残る
++let detail = null; // 詳細を開いているノード（URL の node）
++let focus = null; // 見に行くノード（机が届いてから）
+ let jumpKind = "you";
+ let filterOpen = false;
+ let zoom = store.get("flow.zoom", 1);
+-let route = null; // いまの行き先
+ let dom = null;
+ let ui = null;
+ let elk = null;
+@@ -135,6 +129,8 @@ function pathD(pts) {
+   return `${d}L${pts.at(-1).x},${pts.at(-1).y}`;
+ }
+ 
++const current = (el, on) => (on ? el.setAttribute("aria-current", "true") : el.removeAttribute("aria-current"));
++
+ // 選んでいるものの中と前後にある葉。何も選んでいなければ null
+ function related() {
+   // 図から隠れたものを選んでいる間（済んだにした直後など）は、前後を薄くしない
+@@ -142,37 +138,20 @@ function related() {
+   return new Set([...M.leavesOf(M.byId.get(selected)).map((l) => l.id), ...M.before(selected), ...M.after(selected)]);
+ }
+ 
+-// style.css の、詳細がシートになる幅と同じ
+-const narrow = () => matchMedia("(max-width: 860px)").matches;
+-const side = () => renderSide(dom.side, M, panelId(selected, sheetShut, narrow()), () => draw(), moved);
+-// 前の版の番号（t190）で開いた：今の番号のノードに移る
+-function moved(from, to) {
+-  if (!inHistory() && route.focus === from) return ui.go(canonical({ view: "flow", tab, focus: to }), true);
+-  if (tab === "flow") return reveal(to);
+-  selected = to;
+-  draw();
+-}
+-
+ async function draw(anchor = null) {
+   if (!dom) return;
+   if (!S.desk) return void (dom.tools.textContent = "読み込み中…");
+   const me = ++seq;
+   readDesk();
+-  drawHistory();
+   if (focus) {
+     const id = focus;
+     focus = null;
+     if (tab === "flow") return reveal(id);
+     selected = id;
+-    listClosed = false;
+   }
+-  // 一覧では、何も選んでいなければ先頭を出す。選んだままにして、机が変わっても別のノードに入れ替えない
+-  if (tab === "list") selected = firstPick(selected, listClosed, narrow(), queue()[0]?.id ?? null);
+   renderTools();
+   dom.list.hidden = tab !== "list";
+   dom.scroller.hidden = tab !== "flow";
+-  side(); // 右の欄の幅を先に決めてから、図を置く
+-  dom.grip.hidden = dom.scrim.hidden = dom.side.hidden;
+   if (tab === "list") return renderList();
+   dom.empty.hidden = drawableTops().length > 0;
+   dom.empty.textContent = TOPS.length ? "済んだ流れは隠しています。「済んだ流れを隠す」を外すと出ます。" : "まだ仕事はありません。チャットで秘書に頼むと、ここに並びます。";
+@@ -201,6 +180,7 @@ async function draw(anchor = null) {
+     const dim = rel && !inRel(id);
+     el.className = `fl-box s-${M.screen(x)} ${isParent(x) ? "is-group" : "is-leaf"}${isOpen ? " is-open" : ""}${selected === id ? " sel" : ""}${dim ? " dim" : ""}`;
+     el.setAttribute("aria-label", x.title);
++    current(el, selected === id);
+     const html = boxHtml(x, isOpen);
+     if (el._html !== html) el.innerHTML = el._html = html;
+     Object.assign(el.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.w}px`, height: `${p.h}px` });
+@@ -240,23 +220,6 @@ async function draw(anchor = null) {
+   }
+ }
+ 
+-// ---------------- 履歴 ----------------
+-
+-const inHistory = () => route?.tab === "changes";
+-const pickFromHistory = (id) => ui.go(canonical({ view: "flow", tab, focus: id }));
+-function drawHistory() {
+-  const { el, body } = dom.history;
+-  if (!inHistory()) return el.open && el.close();
+-  if (!el.open) el.showModal();
+-  renderChanges(body, { title: M.byId.get(route.focus)?.title, pick: pickFromHistory, clear: () => ui.go("#/changes", true) });
+-}
+-// パネルが閉じた。行き先が履歴のままなら（利用者が閉じた）、URL を下の画面に戻す
+-function closedHistory() {
+-  if (!dom || !inHistory()) return;
+-  if (histPushed) history.back();
+-  else ui.go(canonical({ view: "flow", tab, focus: null }), true);
+-}
+-
+ // ---------------- 上の帯 ----------------
+ 
+ const inView = (x) => TOPS.includes(M.rootOf(x)) && !hidden.has(M.rootOf(x).id);
+@@ -306,7 +269,7 @@ function renderList() {
+       q
+         .map(
+           (x) =>
+-            `<div class="fl-q${selected === x.id ? " on" : ""}" data-sel="${x.id}" role="button" tabindex="0">${sideTags(x)}<span class="fl-q-main"><span class="fl-q-top"><span class="fl-kind">${YOU[x.kind]}</span>${dueEl(x.due)}</span><b>${esc(x.title)}</b>` +
++            `<div class="fl-q${selected === x.id ? " on" : ""}" data-sel="${x.id}" role="button" tabindex="0"${selected === x.id ? ' aria-current="true"' : ""}>${sideTags(x)}<span class="fl-q-main"><span class="fl-q-top"><span class="fl-kind">${YOU[x.kind]}</span>${dueEl(x.due)}</span><b>${esc(x.title)}</b>` +
+             (x.note ? `<span class="fl-note">${esc(x.note)}</span>` : "") +
+             `<span class="fl-q-foot"><span class="fl-q-sub">${M.ancestors(x.id).reverse().map((a) => esc(M.byId.get(a).title)).join(" › ")}</span><button type="button" class="btn sm" data-go="${x.id}">流れで見る</button>${checkBtn(x, readOnly())}</span></span></div>`,
+         )
+@@ -315,29 +278,6 @@ function renderList() {
+   if (dom.list._html !== html) dom.list.innerHTML = dom.list._html = html;
+ }
+ 
+-// 右の欄の幅。図の側は 240px 残す
+-function setWidth(w) {
+-  sideWidth = w && Math.round(Math.max(340, Math.min(w, dom.main.clientWidth - 240)));
+-  store.set("flow.side", sideWidth);
+-  dom.side.style.width = sideWidth ? `${sideWidth}px` : "";
+-}
+-function gripEl() {
+-  const grip = h("div", { class: "fl-grip", role: "separator", tabindex: "0", "aria-orientation": "vertical", "aria-label": "右の欄の幅（左右の矢印キーでも変えられます）", title: "ドラッグで幅を変える。2 回押すと元の幅" });
+-  grip.addEventListener("pointerdown", (e) => {
+-    e.preventDefault();
+-    grip.setPointerCapture(e.pointerId);
+-    const move = (ev) => setWidth(dom.main.getBoundingClientRect().right - ev.clientX);
+-    grip.addEventListener("pointermove", move);
+-    grip.addEventListener("lostpointercapture", () => grip.removeEventListener("pointermove", move), { once: true });
+-  });
+-  grip.addEventListener("dblclick", () => setWidth(null));
+-  grip.addEventListener("keydown", (e) => {
+-    const step = { ArrowLeft: 40, ArrowRight: -40 }[e.key];
+-    if (step) (e.preventDefault(), setWidth(dom.side.offsetWidth + step));
+-  });
+-  return grip;
+-}
+-
+ // ---------------- 操作 ----------------
+ 
+ function toggle(id) {
+@@ -374,11 +314,12 @@ function setZoom(z, from, to = from) {
+   dom.scroller.scrollLeft += origin().left + at.x * zoom - to.x;
+   dom.scroller.scrollTop += origin().top + at.y * zoom - to.y;
+ }
+-// 図のそのノードへ飛ぶ。閉じた親は開き、前に飛んで開いた親は閉じる。図にないノード（古いもの）は、右の欄だけに出す
+-async function reveal(id) {
++// 図のそのノードへ飛ぶ。閉じた親は開き、前に飛んで開いた親は閉じる。図にないノード（古いもの）は、飛ばない
++export async function reveal(id) {
+   selected = id;
+   peek = id;
+-  if (tab !== "flow") return go("flow");
++  if (!dom || !S.desk) return void (focus = id);
++  readDesk();
+   if (!M.byId.has(id)) return draw();
+   const up = M.ancestors(id);
+   for (const a of autoOpened) if (!up.includes(a) && a !== id) (M.byId.has(a) && setOpen(a, false), autoOpened.delete(a));
+@@ -396,27 +337,13 @@ async function reveal(id) {
+ function jump(step) {
+   const hit = matches();
+   if (!hit.length) return;
+-  sheetShut = true;
+   const at = hit.findIndex((x) => x.id === selected);
+-  reveal(hit[at < 0 ? (step > 0 ? 0 : hit.length - 1) : (at + step + hit.length) % hit.length].id);
+-}
+-const go = (next) => ui.go(canonical({ view: "flow", tab: next, focus: null }));
+-function close() {
+-  selected = null;
+-  listClosed = true;
+-  // 指していたノードが URL に残っていると、同じリンクを押しても開き直せない
+-  if (route.focus) return ui.go(canonical({ view: "flow", tab, focus: null }), true);
+-  draw();
+-}
+-
+-function check(id, reopen) {
+-  // 送る種類は字で書き分ける（protocol の試験が、画面の送る種類を字で拾う）
+-  const sent = reopen ? send({ type: "todoReopen", id }) : send({ type: "todoDone", id });
+-  if (!sent) return toast("サーバーにつながっていません");
+-  const title = M.byId.get(id)?.title ?? id;
+-  if (reopen) return toast(`戻しました：${title}`);
+-  toast(`済んだにしました：${title}`, { label: "戻す", run: () => check(id, true) });
++  const { id } = hit[at < 0 ? (step > 0 ? 0 : hit.length - 1) : (at + step + hit.length) % hit.length];
++  reveal(id);
++  if (detail) nav.openNode(id, { swap: true });
+ }
++const go = (next) => ui.go(next === "list" ? "#/yours" : "#/flow");
++const pick = (id) => nav.openNode(id, { swap: true });
+ 
+ function click(e) {
+   if (filterOpen && !e.target.closest(".fl-filter")) {
+@@ -424,21 +351,19 @@ function click(e) {
+     dom.tools.querySelector(".fl-filter")?.removeAttribute("open");
+   }
+   if (e.target.closest("a[href]")) return;
+-  const t = e.target.closest("[data-check],[data-toggle],[data-tab],[data-side],[data-act],[data-go],[data-sel],.fl-box");
++  const t = e.target.closest("[data-check],[data-toggle],[data-tab],[data-act],[data-go],[data-sel],.fl-box");
+   if (!t) {
+-    if (e.target.closest(".fl-scroll") && selected) close();
++    if (!e.target.closest(".fl-scroll")) return;
++    if (detail) return nav.closeNode();
++    if (selected) ((selected = null), draw());
+     return;
+   }
+   const d = t.dataset;
+-  if (d.check) return check(d.check, !!d.reopen);
++  if (d.check) return check(d.check, M.byId.get(d.check)?.title ?? d.check, !!d.reopen);
+   if (d.toggle) return toggle(d.toggle);
+   if (d.tab) return go(d.tab);
+-  if (d.side) return setSideTab(d.side);
+-  if (d.go) return ((sheetShut = true), reveal(d.go));
+-  if (d.sel) return ((selected = d.sel), (listClosed = false), (sheetShut = false), draw());
+-  if (d.act === "close") return close();
+-  if (d.act === "answer") return sendAnswer();
+-  if (d.act === "fold") return toggleAnswer();
++  if (d.go) return nav.toFlow(() => reveal(d.go));
++  if (d.sel) return pick(d.sel);
+   if (d.act === "prev") return jump(-1);
+   if (d.act === "next") return jump(1);
+   if (d.act === "openAll") return (S.desk.nodes.filter(isParent).forEach((x) => setOpen(x.id, true)), redrawFromStart());
+@@ -449,11 +374,10 @@ function click(e) {
+     const w = dom.canvas.offsetWidth;
+     return setZoom(zoom === 1 ? Math.floor(((dom.scroller.clientWidth - 40) / w) * 20) / 20 : 1);
+   }
+-  if (d.id) ((selected = d.id), (sheetShut = false), draw());
++  if (d.id) pick(d.id);
+ }
+ 
+ function change(e) {
+-  if (e.target.closest(".fl-form")) return onAnswer();
+   if (e.target.matches(".fl-kind-sel")) return ((jumpKind = e.target.value), renderTools());
+   if (e.target.closest(".fl-hide-done")) {
+     hideDone = e.target.checked;
+@@ -479,61 +403,42 @@ function build() {
+   const scroller = h("div", { class: "fl-scroll" }, empty, sizer);
+   watchZoom(scroller, (factor, from, to) => setZoom(zoom * factor, from, to));
+   const list = h("div", { class: "fl-list" });
+-  const history = historyPanel(closedHistory);
+-  const sideEl = h("aside", { class: "fl-side" });
+-  const grip = gripEl();
+-  const scrim = h("div", { class: "fl-scrim", data: { act: "close" } }); // シートの後ろの暗幕（スマホ幅だけ見える）
+-  const main = h("div", { class: "fl-main" }, list, scroller, grip, scrim, sideEl);
++  const main = h("div", { class: "fl-main" }, list, scroller);
+   const root = h("div", { class: "fl" }, tools, main);
+-  if (sideWidth) sideEl.style.width = `${sideWidth}px`;
+-  sideEl.hidden = grip.hidden = scrim.hidden = true;
+   root.addEventListener("click", click);
+   root.addEventListener("change", change);
+-  root.addEventListener("submit", (e) => e.preventDefault()); // 1 行の欄で Enter を押しても、画面を読み直さない
+-  root.addEventListener("input", (e) => e.target.closest(".fl-form") && onAnswer());
+   root.addEventListener("toggle", (e) => e.target.matches(".fl-filter") && (filterOpen = e.target.open), true);
+   root.addEventListener("keydown", (e) => {
+-    if (e.key === "Escape" && selected && !e.target.matches("textarea, input, select")) close();
+     if (e.key === "Enter" && e.target.matches(".fl-box,.fl-q")) e.target.click();
+   });
+   boxes.clear();
+   pos = new Map();
+   shown = null;
+-  dom = { root, tools, canvas, svg, sizer, scroller, empty, side: sideEl, grip, scrim, main, list, history };
+-  document.body.append(history.el); // 画面の中に置くと、パネル内の押下が仕事の画面の操作にも届く
++  dom = { root, tools, canvas, svg, sizer, scroller, empty, list };
+ }
+ 
+-export function show(next, screen) {
++export function show(route, screen) {
+   const from = dom ? tab : null;
+-  const wasHistory = !!dom && inHistory();
+-  route = next;
++  tab = route.tab;
+   ui = screen;
+-  if (!inHistory()) {
+-    tab = route.tab;
+-    sheetShut = shutOnRoute(sheetShut, from, tab, route.focus);
+-  } else if (!from) tab = "flow";
+-  if (inHistory()) {
+-    // 直接開いた行き先で戻ると、アプリの外に出る。行を押して戻ってきた後も分かるように、行き先ごとに控える
+-    histPushed = history.state?.pushed ?? (wasHistory ? histPushed : !!from);
+-    history.replaceState({ pushed: histPushed }, "");
+-  }
+-  ui.setHead({ title: "仕事", actions: [iconBtn("changes", "履歴", () => ui.go("#/changes"), `hist-btn${inHistory() ? " on" : ""}`)] });
++  ui.setHead({ title: "仕事", actions: [iconBtn("changes", "履歴", () => nav.openChanges(), "hist-btn")] });
+   if (!dom) build();
+   if (ui.view.firstChild !== dom.root) ui.view.replaceChildren(dom.root);
+-  if (inHistory()) openChanges(route.focus, () => inHistory() && draw());
+-  else if (route.focus) focus = route.focus;
+-  else if (tab === "flow" && from === "list" && selected) focus = selected;
++  if (tab === "flow" && from === "list" && selected) focus = selected;
+   draw();
+ }
++// 詳細を開いたノードを強調する（図なら、箱がまだ出ていなければそこへ飛ぶ）。閉じたら外す
++export function overlay(route) {
++  const node = route.node ?? null;
++  if (node === detail) return;
++  detail = selected = node;
++  if (node && tab === "flow" && !pos.has(node)) reveal(node);
++  else draw();
++}
+ export function refresh(what) {
+-  if (what === "desk") {
+-    refetch();
+-    if (inHistory()) reloadChanges();
+-  }
+   if (["desk", "tick", "refs"].includes(what)) draw();
+ }
+ export function leave() {
+-  refetch();
+-  dom?.history.el.remove();
+   dom = null;
++  detail = null;
+ }
+diff --git a/engine/public/js/views/node-pane.js b/engine/public/js/views/node-pane.js
+new file mode 100644
+index 000000000..20387ea1a
+--- /dev/null
++++ b/engine/public/js/views/node-pane.js
+@@ -0,0 +1,118 @@
++// どの画面の上にも重ねる 2 つ：右の欄のノードの詳細（中身は flow-side.js。スマホ幅は下からのシート）と、右から開く履歴のパネル（flow-changes.js）。
++// 何を出すかは URL（route.js の node・changes）だけで決まる
++import { model } from "../flow-logic.js";
++import * as nav from "../nav.js";
++import { parse } from "../route.js";
++import { S } from "../state.js";
++import { $, h, store } from "../util.js";
++import { historyPanel, openChanges, reloadChanges, renderChanges } from "./flow-changes.js";
++import { check, onAnswer, refetch, renderSide, sendAnswer, setSideTab, toggleAnswer } from "./flow-side.js";
++
++let route = parse("");
++let M = model([]); // 描くたびに机から作り直す
++let filter; // パネルの絞り込み（開いていなければ undefined）
++let width = store.get("flow.side", null); // 欄の幅（px）。変えていなければ style.css の幅
++
++const side = h("aside", { class: "fl-side", "aria-label": "ノードの詳細" });
++const grip = h("div", { class: "fl-grip", role: "separator", tabindex: "0", "aria-orientation": "vertical", "aria-label": "右の欄の幅（左右の矢印キーでも変えられます）", title: "ドラッグで幅を変える。2 回押すと元の幅" });
++const scrim = h("div", { class: "fl-scrim", data: { act: "close" } }); // シートの後ろの暗幕（スマホ幅だけ見える）
++const pane = h("div", { class: "node-pane", hidden: true }, grip, scrim, side);
++const panel = historyPanel(() => route.changes !== undefined && !route.node && nav.closePanel()); // パネルの側で閉じた
++$("stage").append(pane);
++document.body.append(panel.el); // 画面の中に置くと、パネル内の押下が画面の操作にも届く
++
++// ---------------- 詳細の欄 ----------------
++
++function draw() {
++  pane.hidden = !route.node || !S.desk;
++  if (!S.desk) return;
++  M = model(S.desk.nodes, S.desk.answers);
++  renderSide(side, M, route.node ?? null, {
++    again: draw,
++    renamed: nav.renameNode,
++    toFlow: !(route.view === "flow" && route.tab === "flow"),
++  });
++}
++
++// 欄の幅。左の画面は 240px 残す
++function setWidth(w) {
++  width = w && Math.round(Math.max(340, Math.min(w, $("stage").clientWidth - 240)));
++  store.set("flow.side", width);
++  pane.style.width = width ? `${width}px` : "";
++}
++if (width) pane.style.width = `${width}px`;
++grip.addEventListener("pointerdown", (e) => {
++  e.preventDefault();
++  grip.setPointerCapture(e.pointerId);
++  const move = (ev) => setWidth($("stage").getBoundingClientRect().right - ev.clientX);
++  grip.addEventListener("pointermove", move);
++  grip.addEventListener("lostpointercapture", () => grip.removeEventListener("pointermove", move), { once: true });
++});
++grip.addEventListener("dblclick", () => setWidth(null));
++grip.addEventListener("keydown", (e) => {
++  const step = { ArrowLeft: 40, ArrowRight: -40 }[e.key];
++  if (step) (e.preventDefault(), setWidth(pane.offsetWidth + step));
++});
++
++pane.addEventListener("click", (e) => {
++  if (e.target.closest("a[href]")) return; // 行き先のあるリンクは nav.js
++  const d = e.target.closest("[data-check],[data-side],[data-act]")?.dataset;
++  if (!d) return;
++  if (d.check) return check(d.check, M.byId.get(d.check)?.title ?? d.check, !!d.reopen);
++  if (d.side) return setSideTab(d.side);
++  if (d.act === "close") return nav.closeNode();
++  if (d.act === "answer") return sendAnswer();
++  if (d.act === "fold") return toggleAnswer();
++  if (d.act === "toflow") {
++    const id = route.node;
++    return nav.toFlow(() => flowReveal(id));
++  }
++});
++const onForm = (e) => e.target.closest(".fl-form") && onAnswer();
++pane.addEventListener("change", onForm);
++pane.addEventListener("input", onForm);
++pane.addEventListener("submit", (e) => e.preventDefault()); // 1 行の欄で Enter を押しても、画面を読み直さない
++document.addEventListener("keydown", (e) => {
++  if (e.key !== "Escape" || e.isComposing || !route.node || document.querySelector("dialog[open]")) return;
++  if (!e.composedPath()[0].matches?.("textarea, input, select")) nav.closeNode();
++});
++
++// ---------------- 履歴のパネル ----------------
++
++const drawPanel = () =>
++  panel.el.open &&
++  renderChanges(panel.body, {
++    title: M.byId.get(filter)?.title,
++    pick: nav.openNode,
++    clear: () => nav.openChanges(null),
++  });
++
++function updatePanel() {
++  if (route.changes === undefined || route.node) {
++    filter = undefined;
++    return panel.el.open && panel.el.close();
++  }
++  const asked = filter === route.changes && panel.el.open;
++  filter = route.changes;
++  if (!panel.el.open) panel.el.showModal();
++  if (!asked) openChanges(filter, drawPanel);
++  drawPanel();
++}
++
++// ---------------- app.js から ----------------
++
++let flowReveal = () => {};
++export const init = (reveal) => (flowReveal = reveal);
++
++export function update(next) {
++  route = next;
++  draw();
++  updatePanel();
++}
++export function refresh(what) {
++  if (what === "desk") {
++    refetch();
++    if (panel.el.open) reloadChanges();
++  }
++  if (["desk", "tick", "refs"].includes(what)) (draw(), drawPanel());
++}
+diff --git a/engine/public/js/views/talk.js b/engine/public/js/views/talk.js
+index 6c8640eb0..6d2dfcabc 100644
+--- a/engine/public/js/views/talk.js
++++ b/engine/public/js/views/talk.js
+@@ -79,9 +79,13 @@ const root = h("div", { class: "chat talk" }, roBanner, h("div", { class: "log-w
+ 
+ // ---------------- 開く ----------------
+ 
+-export function show(route, ui) {
++// 読んでいた位置（いちばん下にいれば null）。同じ回に戻ったとき show に渡る
++export const position = () => (nearBottom() ? null : anchorNow());
++
++export function show(route, ui, keep = null) {
+   T.uiRef = ui;
+-  if (!T.shown) T.unread = { seek: 0, move: !route.focus }; // 外から開いた：未読の最初を決める（飛び先の指定があれば、位置は動かさず、線だけ）
++  if (keep) T.unread = null;
++  else if (!T.shown) T.unread = { seek: 0, move: !route.focus }; // 外から開いた：未読の最初を決める（飛び先の指定があれば、位置は動かさず、線だけ）
+   T.shown = true;
+   ui.setHead({ title: "チャット", actions: [searchBtn] });
+   ui.view.replaceChildren(root);
+@@ -91,9 +95,9 @@ export function show(route, ui) {
+   T.reach = 0;
+   T.win = haveLatestWindow(T.loaded, S.connected); // 読み込み済みでつながっていれば、手元が最新の窓（足りない手元より新しい飛び先は、待たない）。そうでなければ最初の窓を待つ
+   T.inChat = false; // 外から開いた
+-  intend({ type: "open" });
++  intend(keep ? { type: "giveup", fromBottom: Infinity } : { type: "open" }); // 読んでいた位置へ戻るときは、下へ寄せない
+   if (!T.loaded) ask(); // 読み込み済みなら頼み直さない（つなぎ直しは @open が頼む）
+-  render(true);
++  render(true, null, keep);
+   if (T.focus) seekOn();
+   openUnread();
+ }
+diff --git a/engine/public/style.css b/engine/public/style.css
+index d93e47667..d94ef5f23 100644
+--- a/engine/public/style.css
++++ b/engine/public/style.css
+@@ -288,7 +288,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
+ .wk-moon { width: 15px; height: 15px; stroke: var(--muted); }
+ .only-mobile { display: none; }
+ #offline { flex: none; background: var(--warn-soft); color: var(--warn); font-size: 13px; padding: 6px 20px; }
+-#view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
++#stage { flex: 1; min-height: 0; display: flex; position: relative; }
++#view { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+ .scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+ .page { max-width: 820px; margin: 0 auto; padding: 18px 20px 48px; }
+ 
+@@ -924,8 +925,9 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+ .lim-fold .lim-fold > summary { font-weight: 400; color: var(--muted); font-size: 12px; }
+ 
+ /* ---------- 仕事（#/flow） ---------- */
+-:root[data-theme="dark"] .fl { --fl-ai: #2dd4bf; --fl-ai-soft: #123b37; }
+-.fl { --fl-ai: #0f766e; --fl-ai-soft: #e6f4f2; flex: 1; min-height: 0; display: flex; flex-direction: column; }
++:root[data-theme="dark"] :is(.fl, .fl-side) { --fl-ai: #2dd4bf; --fl-ai-soft: #123b37; }
++.fl, .fl-side { --fl-ai: #0f766e; --fl-ai-soft: #e6f4f2; }
++.fl { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+ .fl-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+ .fl-tabs { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--side); }
+ .fl-tab { border: 0; background: none; color: var(--text-2); border-radius: 999px; padding: 3px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+@@ -942,7 +944,7 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+ .fl-list { flex: 1; min-width: 0; overflow-y: auto; padding: 12px 20px 32px; }
+ .fl-list > * { max-width: 760px; }
+ .fl-sum { margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
+-.fl-list[hidden], .fl-scroll[hidden], .fl-side[hidden] { display: none; }
++.fl-list[hidden], .fl-scroll[hidden], .fl-side[hidden], .node-pane[hidden] { display: none; }
+ .fl-gap { flex: 1; }
+ .fl-zoom { display: inline-flex; gap: 2px; }
+ .fl-main { flex: 1; min-height: 0; display: flex; }
+@@ -1006,7 +1008,10 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+ .fl-counts .c-wait { background: var(--warn-soft); color: var(--warn); }
+ .fl-prog { margin-left: auto; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+ 
+-.fl-side { width: min(880px, 58%); flex: none; display: flex; flex-direction: column; container-type: inline-size; border-left: 1px solid var(--line); background: var(--surface); padding: 0 20px; box-sizing: border-box; font-size: 13.5px; line-height: 1.6; }
++/* ノードの詳細の欄。仕事の画面では左の図と一覧の幅を譲ってもらい、ほかの画面では上に重ねる（下の文章を組み直さず、読んでいた位置を保つ） */
++.node-pane { flex: none; display: flex; width: min(880px, 58%); min-height: 0; }
++body:not([data-view="flow"]) .node-pane { position: absolute; top: 0; right: 0; bottom: 0; z-index: 20; box-shadow: -6px 0 24px rgba(0, 0, 0, .18); }
++.fl-side { flex: 1; min-width: 0; display: flex; flex-direction: column; container-type: inline-size; border-left: 1px solid var(--line); background: var(--surface); padding: 0 20px; box-sizing: border-box; font-size: 13.5px; line-height: 1.6; }
+ .fl-side h2 { font-size: 16px; margin: 0; line-height: 1.4; }
+ .fl-side h3 { font-size: 12px; color: var(--muted); margin: 16px 0 4px; }
+ .fl-side ul { margin: 0; padding-left: 18px; }
+@@ -1023,6 +1028,8 @@ dialog.chat-search[open] { display: flex; flex-direction: column; }
+ .fl-rest { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
+ .fl-side h2, .fl-side .fl-crumb { padding-right: 34px; }
+ .fl-x { position: absolute; right: -8px; top: 6px; font-size: 20px; }
++.fl-toflow { position: absolute; right: 30px; top: 10px; }
++.fl-side-h:has(.fl-toflow) :is(h2, .fl-crumb) { padding-right: 132px; }
+ .fl-crumb { font-size: 11.5px; color: var(--muted); }
+ .fl-side p.fl-ask { margin: 10px 0; }
+ .fl-opt { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; cursor: pointer; }
+@@ -1124,6 +1131,7 @@ dialog.hist[open] { display: flex; flex-direction: column; }
+ 
+ @media (max-width: 860px) {
+   .fl-main { flex-direction: column; }
++  .node-pane { display: contents; }
+   .fl-grip { display: none; }
+   /* ノードの詳細は下から開くシート。下のメニューや画面の固定見出しより上に重ねる */
+   .fl-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 99; background: rgba(20, 20, 30, .42); }
+diff --git a/engine/test/flow-sheet.test.ts b/engine/test/flow-sheet.test.ts
+deleted file mode 100644
+index ba15575b6..000000000
+--- a/engine/test/flow-sheet.test.ts
++++ /dev/null
+@@ -1,60 +0,0 @@
+-// 仕事の画面のスマホ幅（#585）：ノードの詳細は下から開くシートになり、図や一覧を覆う。
+-// そのため、詳細を「いつ開くか」を、画面の幅ごとに確かめる（見た目はスクリーンショットで確かめる）
+-import { describe, expect, test } from "bun:test";
+-import { firstPick, panelId, shutOnRoute } from "../public/js/views/flow-sheet-logic.js";
+-
+-const NARROW = true;
+-const WIDE = false;
+-
+-describe("「あなたの番」を開いたとき", () => {
+-  test("PC 幅は、先頭の詳細を自動で出す", () => {
+-    expect(firstPick(null, false, WIDE, "n1")).toBe("n1");
+-  });
+-
+-  test("スマホ幅は、自動では何も選ばない", () => {
+-    expect(firstPick(null, false, NARROW, "n1")).toBeNull();
+-  });
+-
+-  test("選んでいるものは、幅にかかわらず入れ替えない", () => {
+-    expect(firstPick("n2", false, WIDE, "n1")).toBe("n2");
+-    expect(firstPick("n2", false, NARROW, "n1")).toBe("n2");
+-  });
+-
+-  test("詳細を閉じたあとは、PC 幅でも勝手に出し直さない", () => {
+-    expect(firstPick(null, true, WIDE, "n1")).toBeNull();
+-  });
+-});
+-
+-describe("行き先が変わったとき", () => {
+-  test("タブを切り替えたら、シートは閉じたままにする", () => {
+-    expect(shutOnRoute(false, "list", "flow", null)).toBe(true);
+-    expect(shutOnRoute(false, "flow", "list", null)).toBe(true);
+-  });
+-
+-  test("ノードを指したリンクは、タブが変わってもシートを開く", () => {
+-    expect(shutOnRoute(true, null, "list", "n1")).toBe(false);
+-    expect(shutOnRoute(true, "list", "flow", "n1")).toBe(false);
+-  });
+-
+-  test("同じタブの中でも、ノードを指したリンクはシートを開く", () => {
+-    expect(shutOnRoute(true, "flow", "flow", "n1")).toBe(false);
+-    expect(shutOnRoute(true, "list", "list", "n1")).toBe(false);
+-  });
+-
+-  test("同じタブのままなら、開け閉めは変わらない", () => {
+-    expect(shutOnRoute(false, "flow", "flow", null)).toBe(false);
+-    expect(shutOnRoute(true, "flow", "flow", null)).toBe(true);
+-  });
+-});
+-
+-describe("詳細の欄に出すもの", () => {
+-  test("PC 幅は、選んでいるノードをいつも出す", () => {
+-    expect(panelId("n1", true, WIDE)).toBe("n1");
+-    expect(panelId("n1", false, WIDE)).toBe("n1");
+-  });
+-
+-  test("スマホ幅は、シートを閉じたままにする間は出さない（図の選択は残る）", () => {
+-    expect(panelId("n1", true, NARROW)).toBeNull();
+-    expect(panelId("n1", false, NARROW)).toBe("n1");
+-  });
+-});
+diff --git a/engine/test/nav-e2e.test.ts b/engine/test/nav-e2e.test.ts
+new file mode 100644
+index 000000000..330e5fd89
+--- /dev/null
++++ b/engine/test/nav-e2e.test.ts
+@@ -0,0 +1,323 @@
++// 画面の移り方と「戻る」（#633）：本物の画面（engine/public）をブラウザーで開き、押す・戻るだけで確かめる。
++// 模擬するのはサーバー（WebSocket）だけ。URL・履歴・画面はブラウザーの本物。PC 幅とスマホ幅の両方で流す
++import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
++import { join } from "node:path";
++import { chromium, type Browser, type Locator, type Page } from "playwright-core";
++import { findBrowser } from "../../tools/render/src/cli.ts";
++
++const PUBLIC = join(import.meta.dir, "..", "public");
++const found = findBrowser({ platform: process.platform }, process.env.HISHO_BROWSER);
++
++const node = (id: string, title: string, extra: object = {}) => ({ id, title, after: [], priority: 0, ...extra });
++const DESK = {
++  type: "desk", tops: ["n1"], answers: [], todoChat: {}, mark: {}, badDue: [], chatLast: "m60", chatRead: "m60", chatUnread: 0,
++  nodes: [
++    node("n1", "あるPJ"),
++    node("t2", "確認してほしい件", { in: "n1", kind: "check", note: "詳しくは t3 を参照" }),
++    node("t3", "次の確認", { in: "n1", kind: "do", note: "きっかけは m5" }),
++  ],
++};
++const at = (i: number) => new Date(Date.UTC(2027, 0, 1, 0, i)).toISOString();
++const CHAT = Array.from({ length: 60 }, (_, i) => ({ id: `m${i + 1}`, ts: at(i), by: i % 2 ? "user" : "secretary", text: i === 20 ? "この件は t2 です" : `メッセージ ${i + 1}\n\n本文の行`, todos: [] }));
++const TALK = Array.from({ length: 40 }, (_, i) => ({ kind: i % 2 ? "user" : "assistant", id: `a${i}`, ts: at(i), text: `発言 ${i + 1}\n\n本文の行` }));
++
++// ページの中で WebSocket を差し替える（サーバーの代わり）
++function fakeServer({ desk, chat, talk }: { desk: any; chat: any[]; talk: any[] }) {
++  (window as any).WebSocket = class {
++    readyState = 0;
++    onopen?: (e: object) => void;
++    onmessage?: (e: { data: string }) => void;
++    constructor() {
++      setTimeout(() => {
++        this.readyState = 1;
++        this.onopen?.({});
++        this.emit({ type: "sessions", agents: [{ name: "worker", label: "作業係", purpose: "", pj: "" }], retired: [], runtimes: [] });
++        this.emit(desk);
++      }, 10);
++    }
++    emit(m: object) {
++      this.onmessage?.({ data: JSON.stringify(m) });
++    }
++    send(s: string) {
++      const m = JSON.parse(s);
++      const reply = (v: object) => setTimeout(() => this.emit(v), 10);
++      if (m.type === "todoOpen") reply({ type: "todoDetail", id: m.id, node: [...desk.nodes, ...(desk.old ?? [])].find((n: any) => n.id === m.id), path: [], messages: [] });
++      if (m.type === "chatRange") reply({ type: "chat", items: chat, hasMore: false, before: m.before });
++      if (m.type === "changesOpen") reply({ type: "changes", node: m.node, items: [{ id: 1, ts: desk.nodes && new Date().toISOString(), by: "user", action: "add", todo: "t2", title: "記録の行" }], hasMore: false });
++      if (m.type === "view" || m.type === "jumpId") reply({ type: "history", agent: m.agent, start: 0, items: talk, total: talk.length, queued: [] });
++    }
++    close() {}
++  };
++}
++
++async function until(check: () => Promise<boolean>, what: string) {
++  const end = Date.now() + 5000;
++  while (!(await check())) {
++    if (Date.now() > end) throw new Error(`待っても起きない：${what}`);
++    await new Promise((r) => setTimeout(r, 20));
++  }
++}
++
++describe.skipIf(found.path === null)("画面の移り方", () => {
++  let server: ReturnType<typeof Bun.serve>;
++  let browser: Browser;
++  let page: Page;
++
++  beforeAll(async () => {
++    server = Bun.serve({
++      port: 0,
++      fetch(req) {
++        const path = new URL(req.url).pathname;
++        return new Response(Bun.file(join(PUBLIC, path === "/" ? "index.html" : path)));
++      },
++    });
++    browser = await chromium.launch({ executablePath: found.path!, headless: true });
++  }, 60_000);
++  afterEach(async () => {
++    await page?.context().close();
++  });
++  afterAll(async () => {
++    await browser?.close();
++    server?.stop(true);
++  });
++
++  for (const [device, width] of [["PC 幅", 1280], ["スマホ幅", 390]] as const) {
++    describe(device, () => {
++      const open = async (hash = "", { desk = DESK as any, chat = CHAT } = {}) => {
++        const context = await browser.newContext({ viewport: { width, height: 800 }, serviceWorkers: "block" });
++        page = await context.newPage();
++        page.setDefaultTimeout(5000);
++        await page.addInitScript(fakeServer, { desk, chat, talk: TALK });
++        await page.goto(`http://localhost:${server.port}/${hash}`);
++      };
++      const detail = () => page.getByRole("complementary", { name: "ノードの詳細" });
++      const detailShows = (title: string) => until(() => detail().getByRole("heading", { name: title }).isVisible(), `${title} の詳細が出る`);
++      const noDetail = () => until(async () => !(await detail().isVisible()), "詳細が閉じる");
++      const urlIs = (hash: string) => until(async () => new URL(page.url()).hash === hash, `URL が ${hash}`);
++      // 下のタブ（スマホ）・左の列（PC）のうち、見えているほう
++      const place = (name: string) => page.getByRole("navigation", { name: "画面" }).getByRole("link", { name: new RegExp(`^${name}`) }).filter({ visible: true }).first().click();
++      const workTab = (name: string) => page.getByRole("tab", { name: new RegExp(`^${name}`) });
++      const onTab = (name: string) => until(async () => (await workTab(name).getAttribute("aria-selected")) === "true", `${name} のタブ`);
++      const row = (title: string) => page.getByText(title, { exact: true }).first().click();
++      const closeDetail = () => detail().getByRole("button", { name: "閉じる", exact: true }).first().click();
++      const toFlow = () => detail().getByRole("button", { name: "流れで見る" });
++      const top = async (l: Locator) => Math.round((await l.boundingBox())?.y ?? NaN);
++      const staysAt = (l: Locator, y: number) => until(async () => Math.abs((await top(l)) - y) <= 2, `読んでいた位置（y=${y}）に戻る`);
++      // 途中まで読む：その文を画面の中ほどに置いて、位置を返す
++      const readAt = async (l: Locator) => {
++        await l.waitFor();
++        await l.evaluate((el) => el.scrollIntoView({ block: "center" }));
++        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
++        return top(l);
++      };
++      const chatLine = () => page.getByText("この件は");
++
++      test("「あなたの番」は何も開かずに始まり、開いた詳細は「戻る」で閉じてタブは変わらない", async () => {
++        await open("#/yours");
++        await workTab("あなたの番").waitFor();
++        await page.getByText("次の確認", { exact: true }).waitFor();
++        expect(await detail().isVisible()).toBe(false);
++        await row("確認してほしい件");
++        await detailShows("確認してほしい件");
++        await urlIs("#/yours?node=t2");
++        await onTab("あなたの番");
++        await page.goBack();
++        await noDetail();
++        await urlIs("#/yours");
++        await onTab("あなたの番");
++      }, 30_000);
++
++      test("詳細の中の番号をたどると「戻る」で 1 つ前の詳細へ。× は全部閉じる", async () => {
++        await open("#/yours");
++        await row("確認してほしい件");
++        await detail().getByRole("link", { name: "t3" }).click();
++        await detailShows("次の確認");
++        await page.goBack();
++        await detailShows("確認してほしい件");
++        await detail().getByRole("link", { name: "t3" }).click();
++        await detailShows("次の確認");
++        await closeDetail();
++        await noDetail();
++        await urlIs("#/yours");
++      }, 30_000);
++
++      test("チャットの番号はチャットの上に詳細を開き、「戻る」でも × でも読んでいた位置のまま", async () => {
++        await open("#/chat");
++        const y = await readAt(chatLine());
++        for (const leave of [() => page.goBack(), closeDetail]) {
++          await page.getByRole("link", { name: "t2" }).click();
++          await detailShows("確認してほしい件");
++          await urlIs("#/chat?node=t2");
++          await leave();
++          await noDetail();
++          await urlIs("#/chat");
++          await staysAt(chatLine(), y);
++        }
++      }, 30_000);
++
++      test("チャットの上の詳細の「流れで見る」は全体の流れで強調し、「戻る」でチャットの同じ位置へ帰る", async () => {
++        await open("#/chat");
++        const y = await readAt(chatLine());
++        await page.getByRole("link", { name: "t2" }).click();
++        await toFlow().click();
++        await urlIs("#/flow");
++        await noDetail();
++        const box = page.getByRole("button", { name: "確認してほしい件", exact: true });
++        await until(async () => (await box.getAttribute("aria-current")) === "true", "図のノードが強調される");
++        await until(async () => box.evaluate((el) => { const r = el.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; }), "見える位置に来る");
++        await page.goBack();
++        await urlIs("#/chat");
++        await staysAt(chatLine(), y);
++      }, 30_000);
++
++      test("「全体の流れ」の上の詳細には「流れで見る」を出さない", async () => {
++        await open("#/flow");
++        await page.getByRole("button", { name: "確認してほしい件", exact: true }).click();
++        await detailShows("確認してほしい件");
++        expect(await toFlow().count()).toBe(0);
++      }, 30_000);
++
++      test("「流れで見る」は閉じた親を開き、隠している済んだ流れも出す", async () => {
++        const done = { doneAt: at(0), doneBy: "user" };
++        const desk = { ...DESK, tops: ["n1", "n8"], nodes: [...DESK.nodes, node("n8", "済んだPJ", done), node("n9", "済んだまとまり", { in: "n8", ...done }), node("t9", "奥の済んだ件", { in: "n9", kind: "do", ...done })] };
++        await open("#/flow", { desk });
++        const box = () => page.getByRole("button", { name: "奥の済んだ件", exact: true });
++        await page.getByRole("button", { name: "確認してほしい件", exact: true }).waitFor();
++        expect(await box().count()).toBe(0);
++        await page.context().close();
++        await open("#/chat?node=t9", { desk });
++        await toFlow().click();
++        await until(async () => (await box().count()) === 1 && (await box().getAttribute("aria-current")) === "true", "図のノードが出て強調される");
++      }, 30_000);
++
++      test("図にないノードの詳細には「流れで見る」を出さない", async () => {
++        await open("#/chat?node=t99", { desk: { ...DESK, old: [node("t99", "古い件", { kind: "do", doneAt: at(0) })] } as any });
++        await detailShows("古い件");
++        expect(await toFlow().count()).toBe(0);
++      }, 30_000);
++
++      test("「あなたの番」の行の「流れで見る」は、詳細を開かずに全体の流れで強調する", async () => {
++        await open("#/chat");
++        await chatLine().waitFor();
++        await place("仕事");
++        await workTab("あなたの番").click();
++        await page.locator('[data-go="t2"]').click();
++        await urlIs("#/flow");
++        const box = page.getByRole("button", { name: "確認してほしい件", exact: true });
++        await until(async () => (await box.getAttribute("aria-current")) === "true", "図のノードが強調される");
++        await noDetail();
++        await page.goBack();
++        await urlIs("#/chat");
++      }, 30_000);
++
++      // スマホ幅は詳細のシートが一覧を覆うので、選び直せない
++      test.skipIf(width < 800)("詳細を開いたまま別の行を選び直すと、履歴に積まない", async () => {
++        await open("#/yours");
++        await row("確認してほしい件");
++        await detailShows("確認してほしい件");
++        await row("次の確認");
++        await detailShows("次の確認");
++        await page.goBack();
++        await noDetail();
++        await urlIs("#/yours");
++      }, 30_000);
++
++      test("チャットの中のメッセージ番号は、何度押してもそこへ飛び、履歴に積まない", async () => {
++        const chat = CHAT.map((m) => (m.id === "m60" ? { ...m, text: "きっかけは m5 です" } : m));
++        await open("#/chat", { chat });
++        const link = page.locator('a.todo-link[href="#/chat/m5"]');
++        const target = page.getByText("メッセージ 5", { exact: true });
++        await link.waitFor();
++        const length = await page.evaluate(() => history.length);
++        for (let i = 0; i < 2; i++) {
++          await link.evaluate((el) => el.scrollIntoView({ block: "center" }));
++          await link.click();
++          await until(async () => { const y = await top(target); return y > 0 && y < 800; }, "飛び先が見える");
++          await urlIs("#/chat");
++        }
++        expect(await page.evaluate(() => history.length)).toBe(length);
++      }, 30_000);
++
++      test("タブの切り替えは履歴を置き換える（「あなたの番」の詳細の「流れで見る」も）", async () => {
++        await open("#/chat");
++        await chatLine().waitFor();
++        await place("仕事");
++        await workTab("あなたの番").click();
++        await row("確認してほしい件");
++        await toFlow().click();
++        await urlIs("#/flow");
++        await noDetail();
++        await page.goBack();
++        await urlIs("#/chat");
++      }, 30_000);
++
++      test("下のタブの「仕事」は、最後に見ていたほうを開く", async () => {
++        await open("#/yours");
++        await onTab("あなたの番");
++        await place("チャット");
++        await urlIs("#/chat");
++        await place("仕事");
++        await urlIs("#/yours");
++      }, 30_000);
++
++      for (const [from, to] of [["#/flow/t2", "#/flow?node=t2"], ["#/todo/t2", "#/flow?node=t2"], ["#/yours/t2", "#/yours?node=t2"]]) {
++        test(`直接開いた ${from} は下の画面の上に詳細を重ね、「戻る」でまず詳細が閉じる`, async () => {
++          await open(from);
++          await detailShows("確認してほしい件");
++          await urlIs(to!);
++          await page.goBack();
++          await noDetail();
++          await urlIs(to!.split("?")[0]!);
++        }, 30_000);
++      }
++
++      test("詳細のメッセージ番号はチャットへ移り、「戻る」で元の画面と詳細に帰る", async () => {
++        await open("#/yours");
++        await row("次の確認");
++        await detail().getByRole("link", { name: "m5" }).click();
++        await urlIs("#/chat");
++        await noDetail();
++        await page.goBack();
++        await urlIs("#/yours?node=t3");
++        await detailShows("次の確認");
++      }, 30_000);
++
++      test("履歴パネルは「戻る」で閉じ、行から開いた詳細は「戻る」でパネルに帰る", async () => {
++        await open("#/flow");
++        const panel = page.getByRole("dialog", { name: "履歴" });
++        await page.getByRole("button", { name: "履歴", exact: true }).click();
++        await panel.getByText("記録の行").click();
++        await detailShows("確認してほしい件");
++        await page.goBack();
++        await panel.waitFor();
++        await noDetail();
++        await page.goBack();
++        await panel.waitFor({ state: "hidden" });
++        await urlIs("#/flow");
++      }, 30_000);
++
++      test("ダイアログは「戻る」で閉じ、画面は移らない", async () => {
++        await open("#/flow");
++        await place("チャット");
++        await page.getByRole("button", { name: "チャットを検索" }).click();
++        const dialog = page.getByRole("dialog", { name: "チャットを検索" });
++        await dialog.waitFor();
++        await page.goBack();
++        await dialog.waitFor({ state: "hidden" });
++        await urlIs("#/chat");
++      }, 30_000);
++
++      test("エージェントの会話は、「戻る」で帰ると読んでいた位置のまま", async () => {
++        await open("#/agents/worker");
++        const line = page.getByText("発言 11", { exact: true });
++        const y = await readAt(line);
++        // スマホ幅の会話の画面は下のタブを隠すので、どちらの幅にもある「設定」へ移る
++        await page.getByRole("link", { name: "設定", exact: true }).filter({ visible: true }).click();
++        await urlIs("#/settings");
++        await page.goBack();
++        await urlIs("#/agents/worker");
++        await staysAt(line, y);
++      }, 30_000);
++    });
++  }
++});
+diff --git a/engine/test/talk-place.test.ts b/engine/test/talk-place.test.ts
+index d7c966ace..71ed4a3a3 100644
+--- a/engine/test/talk-place.test.ts
++++ b/engine/test/talk-place.test.ts
+@@ -1,7 +1,6 @@
+-// チャットの位置・読み込みの決まり（talk-logic.js・dlg-nav.js の basePlan）。画面（DOM）を立てず、関数を直接呼ぶ。時計は差し替える
++// チャットの位置・読み込みの決まり（talk-logic.js）。画面（DOM）を立てず、関数を直接呼ぶ。時計は差し替える
+ import { describe, expect, test } from "bun:test";
+ import { acceptItem, applyReply, BOTTOM, classify, FREE, inflightAdd, haveLatestWindow, inflightHas, mergeWindow, nextIntent, planPlace, seekStep, stickyTop, userGate, webStore } from "../public/js/views/talk-logic.js";
+-import { basePlan } from "../public/js/dlg-nav.js";
+ 
+ const m = (n: number) => ({ id: `m${n}`, by: "secretary", text: `x${n}` });
+ const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => m(a + i));
+@@ -254,20 +253,6 @@ describe("自分が送ったか（inflightHas）：控えの nonce で見分け
+   });
+ });
+ 
+-describe("下の画面の出し方（basePlan）：飛んだら URL を #/chat に戻す", () => {
+-  const focus = { view: "talk", focus: "m5" };
+-  test("チャットが出ていなければ出し、出ていれば飛ぶだけ。どちらも URL と shownHash は #/chat（2 回目のリンクも飛ぶ）", () => {
+-    expect(basePlan(focus, "#/chat", { sameView: false, shownHash: "#/todo" })).toEqual({ act: "show", hash: "#/chat", replace: "#/chat" });
+-    expect(basePlan(focus, "#/chat", { sameView: true, shownHash: "#/chat" })).toEqual({ act: "jump", hash: "#/chat", replace: "#/chat" });
+-    expect(basePlan(focus, "#/chat", { sameView: true, shownHash: "#/chat" }).act).toBe("jump"); // 戻したあとの同じリンク
+-  });
+-  test("詳細を閉じて同じ画面に戻っただけなら、描き直さない。行き先が違えば出す", () => {
+-    expect(basePlan({ view: "talk", focus: null }, "#/chat", { sameView: true, shownHash: "#/chat" })).toEqual({ act: "keep", hash: "#/chat", replace: null });
+-    expect(basePlan({ view: "talk", focus: null }, "#/chat", { sameView: false, shownHash: "#/chat" }).act).toBe("show");
+-    expect(basePlan({ view: "agents", name: "a" }, "#/agents/a", { sameView: true, shownHash: "#/agents/b" })).toEqual({ act: "show", hash: "#/agents/a", replace: null });
+-  });
+-});
+-
+ describe("開く・飛ぶときの「最初の窓は来ている」（haveLatestWindow）", () => {
+   test("読み込み済みでつながっていれば来ているとみなし、手元より新しい ID を待ち続けない。どちらかが欠ければ、最初の窓を待つ", () => {
+     const base = { items: range(101, 150), hasMore: true, seek: 0, max: 10, id: "m200" };
+diff --git a/engine/test/talk-review.test.ts b/engine/test/talk-review.test.ts
+index a86f871c0..42f22bb13 100644
+--- a/engine/test/talk-review.test.ts
++++ b/engine/test/talk-review.test.ts
+@@ -1,8 +1,7 @@
+ // チャットの位置・読み込み・画像の控え・行き先の、レビューで足した決まり（talk-logic.js・route.js）。画面（DOM）を立てず、関数を直接呼ぶ。時計は差し替える
+ import { describe, expect, test } from "bun:test";
+ import { readFileSync } from "node:fs";
+-import { chatJumpId, canonical, canonicalFix, parse } from "../public/js/route.js";
+-import { basePlan, shouldRender } from "../public/js/dlg-nav.js";
++import { canonical, inAppHref, parse } from "../public/js/route.js";
+ import { anchorDelta, applyReply, BOTTOM, classify, BUBBLE_IMG_MAX_H, bodyKey, FREE, gestureEvents, hasRefText, imgFail, imgKey, imgRemember, imgSizes, isUserScroll, mergeWindow, nextIntent, pickAnchor, refSig, seekPlan, seekStep, shiftAnchor, userGate, webStore } from "../public/js/views/talk-logic.js";
+ 
+ const m = (n: number) => ({ id: `m${n}`, by: "secretary", text: `x${n}` });
+@@ -359,8 +358,8 @@ describe("行き先の読み書き（route.js）", () => {
+     expect(parse("#/chat/x5")).toEqual({ view: "talk", focus: null });
+     expect(parse("#/chat/m5x")).toEqual({ view: "talk", focus: null });
+     expect(parse("#/chat")).toEqual({ view: "talk", focus: null });
+-    expect(parse("#/secretary/log")).toEqual({ view: "flow", tab: "flow", focus: null });
+-    expect(parse("#/tickets/12")).toEqual({ view: "flow", tab: "flow", focus: null });
++    expect(parse("#/secretary/log")).toEqual({ view: "flow", tab: "flow" });
++    expect(parse("#/tickets/12")).toEqual({ view: "flow", tab: "flow" });
+     expect(parse("#/agents/a%20b")).toEqual({ view: "chat", name: "a b" });
+   });
+   test("canonical：チャットの飛び先（m の ID）は外す。名前は URL 用に直す", () => {
+@@ -368,49 +367,17 @@ describe("行き先の読み書き（route.js）", () => {
+     expect(canonical(parse("#/agents/a%20b"))).toBe("#/agents/a%20b");
+     expect(canonical(parse("#/retired/x"))).toBe("#/retired/x");
+   });
+-  test("canonicalFix：basePlan の置き換え先があればそれ。なければ（act が show・keep・詳細）canonical のまま。null を URL にしない", () => {
+-    const want = "#/agents/a";
+-    expect(canonicalFix(null, want)).toBe(want);
+-    expect(canonicalFix({ act: "show", hash: want, replace: null }, want)).toBe(want); // 前は null になり、書き方がそろわなかった
+-    expect(canonicalFix({ act: "keep", hash: "#/chat", replace: null }, "#/chat")).toBe("#/chat");
+-    expect(canonicalFix({ act: "jump", hash: "#/chat", replace: "#/chat" }, "#/chat")).toBe("#/chat");
+-    expect(canonicalFix({ act: "jump", hash: "#/a", replace: "#/a" }, "#/b")).toBe("#/a"); // 置き換え先と書き方が違えば、置き換え先
+-    // basePlan と一緒に：行き先の書き方が違う（#/ だけ）ときも、canonical にそろう
+-    const r = parse("#/");
+-    const want2 = canonical(r);
+-    expect(canonicalFix(basePlan(r, want2, { sameView: false, shownHash: "" }), want2)).toBe("#/flow");
+-    const rj = parse("#/chat/m7");
+-    expect(canonicalFix(basePlan(rj, canonical(rj), { sameView: true, shownHash: "#/chat" }), canonical(rj))).toBe("#/chat");
+-  });
+-  test("chatJumpId：#/chat/<m の ID> のリンクの、左クリックだけ（修飾キー・ほかのボタンはブラウザーに任せる）。ほかのリンクは null", () => {
+-    const click = (o = {}) => ({ button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...o });
+-    expect(chatJumpId("#/chat/m12", click())).toBe("m12");
+-    expect(chatJumpId("#/chat/m12", click({ ctrlKey: true }))).toBeNull();
+-    expect(chatJumpId("#/chat/m12", click({ metaKey: true }))).toBeNull();
+-    expect(chatJumpId("#/chat/m12", click({ shiftKey: true }))).toBeNull();
+-    expect(chatJumpId("#/chat/m12", click({ altKey: true }))).toBeNull();
+-    expect(chatJumpId("#/chat/m12", click({ button: 1 }))).toBeNull();
+-    expect(chatJumpId("#/chat", click())).toBeNull();
+-    expect(chatJumpId("#/chat/t5", click())).toBeNull();
+-    expect(chatJumpId("#/chat/m12/x", click())).toBeNull();
+-    expect(chatJumpId("#/todo/t5", click())).toBeNull();
+-    expect(chatJumpId("https://example.com/#/chat/m12", click())).toBeNull();
+-    expect(chatJumpId(null, click())).toBeNull();
++  test("inAppHref：画面の中で移るのは #/ のリンクの左クリックだけ（修飾キー・ほかのボタンはブラウザーに任せる）", () => {
++    const click = (over: object = {}) => ({ button: 0, ...over });
++    expect(inAppHref("#/chat/m12", click())).toBe("#/chat/m12");
++    for (const over of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) expect(inAppHref("#/chat/m12", click(over))).toBeNull();
++    expect(inAppHref("https://example.com/#/chat/m12", click())).toBeNull();
++    expect(inAppHref(null, click())).toBeNull();
+   });
+ });
+ 
+ describe("引用を押して飛ぶ（0.1.4 で飛ばなかった）：同じ画面の中で、最新の窓を頼み直さず、古い方の返事を最初の窓と取り違えない", () => {
+   const SEEK = { hasMore: true, seek: 0, max: 10 };
+-  test("押した引用は、ハッシュを変えない（描き直しも、最新の窓の頼み直しも起きない）", () => {
+-    expect(chatJumpId("#/chat/m150", { button: 0 })).toBe("m150");
+-    // ハッシュが同じなら、描き直さない（描き直すと、画面に入り直して最新の窓を頼む）。古い作りの `location.hash = "#/chat/m150"` は、ここが違って描き直していた
+-    expect(shouldRender("hashchange", "#/chat", "#/chat")).toBe(false);
+-    expect(shouldRender("hashchange", "#/chat", "#/chat/m150")).toBe(true);
+-    // 開いたあとの URL は #/chat に戻る（同じ行き先を、ブックマーク・再読み込みで繰り返さない）
+-    const plan = basePlan({ view: "talk", focus: "m150" }, "#/chat/m150", { sameView: true, shownHash: "#/chat" });
+-    expect(plan).toMatchObject({ act: "jump" }); // 同じ画面なら、入り直さず飛ぶだけ
+-    expect(canonicalFix(plan, "#/chat/m150")).toBe("#/chat");
+-  });
+   test("飛び先が手元にあれば、読み足しを頼まずに飛ぶ（最新の窓も頼まない）", () => {
+     const items = range(101, 200);
+     const p = seekPlan(seekStep({ ...SEEK, id: "m150", items }));
+diff --git a/engine/test/todo-dialog.test.ts b/engine/test/todo-dialog.test.ts
+index d88e46501..8ba62ec7e 100644
+--- a/engine/test/todo-dialog.test.ts
++++ b/engine/test/todo-dialog.test.ts
+@@ -2,18 +2,10 @@
+ // native のダイアログ（会話の検索・ファイル・日時・使用量）は、× を右上に置き、外側の押下で閉じる（DOM を立てず、関数を直接呼ぶ）
+ import { describe, expect, test } from "bun:test";
+ import { readFileSync } from "node:fs";
+-import { backdropCloses, shouldRender } from "../public/js/dlg-nav.js";
++import { backdropCloses } from "../public/js/dlg-nav.js";
+ import { makeFold, migrateFold } from "../public/js/fold.js";
+ import { pjBad, priorityBad } from "../public/js/views/turns.js";
+ 
+-describe("描き直すかの判断（shouldRender）", () => {
+-  test("描き直すかの判断（shouldRender）：popstate は必ず。hashchange は、描いた # と違うときだけ（二重に描かない）", () => {
+-    expect(shouldRender("popstate", "#/todo/t5", "#/todo/t5")).toBe(true);
+-    expect(shouldRender("hashchange", "#/todo/t5", "#/todo/t5")).toBe(false);
+-    expect(shouldRender("hashchange", "#/todo/t5", "#/todo")).toBe(true);
+-  });
+-});
+-
+ // 本物の dialog は立てず、addEventListener と close と枠（getBoundingClientRect）だけを持つ偽物を配線して、
+ // 行き先と座標を届ける。枠は left・top 100 〜 right・bottom 300
+ const fakeDlg = (rect = { left: 100, top: 100, right: 300, bottom: 300 }) => {
+diff --git a/engine/test/work-screen.test.ts b/engine/test/work-screen.test.ts
+index 8001377c5..e84ba742a 100644
+--- a/engine/test/work-screen.test.ts
++++ b/engine/test/work-screen.test.ts
+@@ -184,21 +184,28 @@ describe("画面の ✓ と戻すは、秘書が次を判断できる事実を
+ // ---------------- 行き先 ----------------
+ 
+ describe("行き先（route.js）", () => {
+-  const flow = (tab: string, focus: string | null = null) => ({ view: "flow", tab, focus });
++  const flow = (tab: string, over: object = {}) => ({ view: "flow", tab, ...over });
+   test("開いて最初の画面は「仕事」の「全体の流れ」", () => {
+     for (const hash of ["", "#/", "#/foo", "#/flow"]) expect(parse(hash)).toEqual(flow("flow"));
+   });
+-  test("ノードの行き先。前の #/todo/<ID>・#/tasks/<ID> は同じノードに読み替える", () => {
+-    for (const hash of ["#/flow/n3", "#/todo/n3", "#/tasks/n3"]) expect(parse(hash)).toEqual(flow("flow", "n3"));
+-    expect(parse("#/tasks/s03")).toEqual(flow("flow", "s3"));
+-    expect(canonical(parse("#/todo/t7"))).toBe("#/flow/t7");
++  test("ノードの詳細は、場所の上に ?node= で重ねる", () => {
++    expect(parse("#/yours?node=s03")).toEqual(flow("list", { node: "s3" }));
++    expect(canonical(parse("#/chat?node=t2"))).toBe("#/chat?node=t2");
++    expect(canonical(parse("#/agents/a?node=t2"))).toBe("#/agents/a?node=t2");
+   });
+-  test("#/changes は履歴のパネル、#/changes/<ID> はそのノードで絞った一覧", () => {
+-    expect(parse("#/changes")).toEqual(flow("changes"));
+-    expect(parse("#/changes/t3")).toEqual(flow("changes", "t3"));
++  test("前の書き方（#/flow/<ID>・#/todo/<ID>・#/tasks/<ID>・#/yours/<ID>）は、同じ所に読み替える", () => {
++    for (const hash of ["#/flow/n3", "#/todo/n3", "#/tasks/n3"]) expect(canonical(parse(hash))).toBe("#/flow?node=n3");
++    expect(canonical(parse("#/yours/t7"))).toBe("#/yours?node=t7");
++    expect(parse("#/tasks/s03")).toEqual(flow("flow", { node: "s3" }));
++  });
++  test("履歴のパネルは ?changes。前の #/changes[/<ID>] は「全体の流れ」の上に読み替える", () => {
++    expect(canonical(parse("#/changes"))).toBe("#/flow?changes");
++    expect(canonical(parse("#/changes/t3"))).toBe("#/flow?changes=t3");
++    expect(parse("#/chat?changes").changes).toBeNull();
++    expect(parse("#/chat").changes).toBeUndefined();
+   });
+   test("書き直した行き先を読み直しても、同じ所になる", () => {
+-    for (const hash of ["#/flow", "#/flow/n3", "#/todo", "#/changes", "#/changes/t3"]) expect(parse(canonical(parse(hash)))).toEqual(parse(hash));
++    for (const hash of ["#/flow", "#/flow/n3", "#/todo", "#/changes", "#/changes/t3", "#/yours?changes=t3&node=t2"]) expect(parse(canonical(parse(hash)))).toEqual(parse(hash));
+   });
+ });
