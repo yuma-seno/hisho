@@ -1,0 +1,99 @@
+  const exts = process.platform === "win32" ? [".exe", ".cmd", ".bat", ""] : [""];
+  return onPath("codex", exts, process.env, process.platform) ?? undefined;
+}
+
+function resolveMode(cfg: CodexConfig, autoApprove: boolean): string {
+  if (cfg.sandbox === "read-only") return "read-only";
+  if (autoApprove || cfg.yolo === true || cfg.sandbox === "danger-full-access") return "agent-full-access";
+  // `agent` は使わない。聞くかどうかを Codex の自動の審査が決めるため、確認カードが出ないまま実行される
+  return "workspace-write";
+}
+
+export type CodexDeps = AcpDriverDeps & {
+  find?: () => CodexResult;
+};
+
+export function codexProfile(deps: Pick<CodexDeps, "find"> & { os: ProcessHost }): AcpProfile {
+----
+24:  // Windows の npm shim (.cmd) 経由は cross-spawn がそのまま動かせるので .cmd を渡す
+91:        command: process.execPath,
+92:        args: [codexAcpEntry()],
+----
+        ...deps.os.tagEnv(spec.agent),
+        CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: "1",
+        ...(cl.ok ? { CLAUDE_CODE_EXECUTABLE: cl.launch.path } : {}),
+      };
+      const mode = autoApprove ? "bypassPermissions" : "auto";
+      const claudeOptions: Record<string, unknown> = {
+        settingSources: ["user", "project", "local"],
+        // autoMemoryEnabled: false は、メモリを入口のファイルの 2 つ（shared/memory/user.md・agents/<名前>/memory/MEMORY.md）だけにするため
+        settings: { autoCompactWindow: 200_000, ...cfg.settings, crossSessionInbound: "refuse", autoMemoryEnabled: false },
+        plugins,
+        disallowedTools: ["AskUserQuestion"],
+        permissionMode: mode,
+        ...(spec.model ? { model: spec.model } : {}),
+        ...(spec.effort ? { effort: spec.effort } : {}),
+        ...(cl.ok && cl.launch.node ? { executable: cl.launch.node } : {}),
+      };
+      const appendText = [spec.instructions, CLAUDE_NOTE].filter(Boolean).join("\n");
+      const common = {
+        cwd: spec.cwd,
+        mcpServers,
+----
+      if (model && !MODEL_RE.test(model)) return `Antigravity の model の形が合っていない: ${model}`;
+      if (effort && !EFFORTS.includes(effort)) return `Antigravity の effort が合っていない: ${effort}（使える値: ${EFFORTS.join("・")}）`;
+      return null;
+    },
+    launch(spec, mcpServers) {
+      const cfg = (spec.driverConfig ?? {}) as AntigravityConfig;
+      const found = find();
+      const autoApprove = spec.autoApprove !== false || cfg.skipPermissions === true;
+      const args = ["acp", "--stdio"];
+      if (autoApprove) args.push("--dangerously-skip-permissions");
+      const mode = autoApprove ? "auto" : "default";
+      const additionalDirectories = spec.agentSkills ? [spec.agentSkills] : [];
+      const common = {
+----
+function runUninstall(root, home, deps = {}) {
+  const args = deps.args || []; // hisho uninstall の後ろの引数（--workspace <dir> など）。エンジンにそのまま渡す
+  const run = deps.run || defaultRun;
+  const fs = deps.fs || nodeFs;
+  const log = deps.log || ((s) => console.log(s));
+  const err = deps.err || ((s) => console.error(s));
+
+  const bun = deps.bun || process.execPath; // 動かしている自分の bun
+  const cur = stage.currentUsable(home, deps) ? stage.currentTarget(home, deps) : null;
+  const main = nodePath.join(cur || root, "engine", "main.ts");
+
+  let left = null;
+  const ls = run(bun, [main, "uninstall", "--list", ...args], { encoding: "utf8" });
+  if (ls.status === 0) {
+    try {
+      left = JSON.parse(String(ls.stdout).trim().split(/\r?\n/).pop());
+    } catch {}
+  }
+
+  const eng = run(bun, [main, "uninstall", ...args], { stdio: "inherit" });
+  if (eng.error || eng.status !== 0) {
+    err("hisho uninstall：止める・登録を外すのに失敗したものがある（上の出力）。版の写しは消していない。直してから、もう一度動かす");
+    return 1;
+  }
+
+  const del = deleteCopies(home, deps);
+  log(del.failed.length ? "版の写しの削除：消せないものがある" : del.removed.length ? `版の写し（${stage.versionsDir(home)}・current）を消した` : "消す版の写しは無かった");
+  if (del.failed.length) {
+    for (const f of del.failed) err(`消せなかった：${f.path}（${f.why}）`);
+    err("消せなかったものは、hisho が止まった後に手で消してください。");
+  }
+
+  log("");
+  if (left && left.length) {
+    log("残したもの（消していません）：");
+    for (const l of left) log(`  ${l.label}：${l.path}`);
+  } else log(left ? "残したもの：なし" : "残したものの一覧を取れなかった（ワークスペース・設定・時計の記録・保存庫のデータは消していません）");
+  log("消したいときは手で消してください。");
+  log("データ（ワークスペース・設定・保存庫）は手で消してください。入れ直すときは、入れ役の 1 行（README）を動かしてください。");
+  return del.failed.length ? 1 : 0;
+}
+
+module.exports = { removeEntry, deleteCopies, runUninstall };

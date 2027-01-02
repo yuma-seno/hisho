@@ -1,0 +1,116 @@
+48:// https://github.com/request/request/blob/a9557c9e7de2c57d92d9bab68a416a87d255cd3d/lib/getProxyFromURI.js#L66-L71
+61:// https://advancedweb.hu/how-s3-signed-urls-work/
+72:  normalizeS3Url('https://example.org/foo?bar'),
+73:  'https://example.org/foo?bar'
+76:  normalizeS3Url('https://github-production-release-asset-2e65be.s3.amazonaws.com/29458513/26341680-4231-11ea-8e36-ae454621d74a?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=[redacted]%2F20200405%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20200405T225358Z&X-Amz-Expires=300&X-Amz-Signature=d6415097af04cf62ea9b69d3c1a421278e96bcb069afa48cf021ec3b6941bae4&X-Amz-SignedHeaders=host&actor_id=0&response-content-disposition=attachment%3B%20filename%3Ddarwin-x64&response-content-type=application%2Foctet-stream'),
+77:  'https://github-production-release-asset-2e65be.s3.amazonaws.com/29458513/26341680-4231-11ea-8e36-ae454621d74a?actor_id=0&response-content-disposition=attachment%3B%20filename%3Ddarwin-x64&response-content-type=application%2Foctet-stream'
+171:  'https://github.com/eugeneware/ffmpeg-static/releases/download'
+--- ffmpeg-static index.js
+6:  'binary-path-env-var': BINARY_PATH_ENV_VAR,
+10:  throw new Error(`package.json: invalid/missing ${pkg.name}.binary-path-env-var entry`)
+20:  var path = require('path')
+22:  var binaries = Object.assign(Object.create(null), {
+32:  let binaryPath = path.join(
+37:  if (!binaries[platform] || binaries[platform].indexOf(arch) === -1) {
+--- msedge SecMsGec.js
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.hashSecMsGecV2 = hashSecMsGecV2;
+// Sec-MS-GEC v2 is "<CS64 checksum>-<SHA-256>" of Edge's copyright line followed by the v1 input.
+// Worked out from the analysis in https://github.com/rany2/edge-tts/pull/492.
+const EDGE_COPYRIGHT = "Copyright (C) Microsoft Corporation. All rights reserved.";
+const SWAP_FIRST_WORD = { swappedWord: 0xEF0569FB, swappedSum: 0x76F50F34, swappedProduct: 0xC3EFEA97 };
+const SWAP_SECOND_WORD = { swappedWord: 0xC31713DB, swappedSum: 0x1881CE3C, swappedProduct: 0x35BD1EC9 };
+const MIX_FIRST_WORD = [0xCF98B111, 0x87085B9F, 0x12CEB96D, 0x257E1D83];
+const MIX_SECOND_WORD = [0xA27416F5, 0xD38396FF, 0x7C932B89, 0xBFA49F69];
+async function hashSecMsGecV2(ticksAndToken) {
+    const message = new TextEncoder().encode(EDGE_COPYRIGHT + ticksAndToken);
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", message));
+    return `${toUpperHex(cs64(message, digest))}-${toUpperHex(digest)}`;
+}
+function cs64(message, digest) {
+    const digestView = new DataView(digest.buffer, digest.byteOffset, digest.byteLength);
+    const firstKey = (digestView.getUint32(0, true) | 1) >>> 0;
+    const secondKey = (digestView.getUint32(4, true) | 1) >>> 0;
+    // The message is read as little-endian 32-bit word pairs, zero-padded to a whole pair.
+    const padded = new Uint8Array(Math.ceil(message.length / 8) * 8);
+    padded.set(message);
+    const words = new DataView(padded.buffer);
+    let swapSum = 0;
+    let lastSwap = 0;
+    let mix = 0;
+    let mixSum = 0;
+    for (let offset = 0; offset < padded.length; offset += 8) {
+        const firstWord = words.getUint32(offset, true);
+        const secondWord = words.getUint32(offset + 4, true);
+        const firstSwap = swapTerm(firstWord, firstKey, SWAP_FIRST_WORD);
+        lastSwap = swapTerm(secondWord, secondKey, SWAP_SECOND_WORD);
+        swapSum = (swapSum + firstSwap + lastSwap) >>> 0;
+        mix = swapAndMultiply(Math.imul(mix + firstWord, firstKey), MIX_FIRST_WORD);
+        mixSum = (mixSum + mix) >>> 0;
+        mix = swapAndMultiply(Math.imul(mix + secondWord, secondKey), MIX_SECOND_WORD);
+        mixSum = (mixSum + mix) >>> 0;
+    }
+    const checksum = new Uint8Array(8);
+    const checksumView = new DataView(checksum.buffer);
+    checksumView.setUint32(0, lastSwap ^ mix, true);
+    checksumView.setUint32(4, swapSum ^ mixSum, true);
+    return checksum;
+}
+function swapTerm(word, key, multipliers) {
+    const sum = Math.imul(word, key) + Math.imul(swapHalves(word), multipliers.swappedWord);
+    const product = Math.imul(swapHalves(sum), multipliers.swappedSum) >>> 0;
+    return (Math.imul(swapHalves(product), multipliers.swappedProduct) + product) >>> 0;
+}
+function swapAndMultiply(value, multipliers) {
+    for (const multiplier of multipliers) {
+        value = Math.imul(swapHalves(value), multiplier) >>> 0;
+    }
+    return value;
+}
+function swapHalves(value) {
+    return ((value << 16) | (value >>> 16)) >>> 0;
+}
+function toUpperHex(bytes) {
+    return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+--- node-edge-tts drm.js
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.generateSecMsGecToken_V2 = exports.generateSecMsGecToken = exports.TRUSTED_CLIENT_TOKEN = exports.SEC_MS_GEC_VERSION_V2 = exports.SEC_MS_GEC_VERSION = exports.CHROMIUM_FULL_VERSION = void 0;
+const node_crypto_1 = require("node:crypto");
+exports.CHROMIUM_FULL_VERSION = '143.0.3650.75';
+exports.SEC_MS_GEC_VERSION = `1-${exports.CHROMIUM_FULL_VERSION}`;
+exports.SEC_MS_GEC_VERSION_V2 = `2-${exports.CHROMIUM_FULL_VERSION}`;
+exports.TRUSTED_CLIENT_TOKEN = '6A5AA1D4EAFF4E9FB37E23D68491D6F4';
+const WINDOWS_FILE_TIME_EPOCH = 11644473600n;
+function generateSecMsGecToken() {
+    const ticks = BigInt(Math.floor((Date.now() / 1000) + Number(WINDOWS_FILE_TIME_EPOCH))) * 10000000n;
+    const roundedTicks = ticks - (ticks % 3000000000n);
+    const strToHash = `${roundedTicks}${exports.TRUSTED_CLIENT_TOKEN}`;
+    const hash = (0, node_crypto_1.createHash)('sha256');
+    hash.update(strToHash, 'ascii');
+    return hash.digest('hex').toUpperCase();
+}
+exports.generateSecMsGecToken = generateSecMsGecToken;
+// 固定前缀使用 Base64 分段存储
+const PREFIX = Buffer.from([
+    'Q29weXJpZ2h0IChDKSBNaWNyb3NvZnQg',
+    'Q29ycG9yYXRpb24uIEFsbCByaWdodHMgcmVzZXJ2ZWQu',
+].join(''), 'base64');
+const COEFFICIENTS = [
+    [0xE82E91B1, 0xB32700D0],
+    [0x44DE24C6, 0x88DFF51D],
+    [0x3BEB65BC, 0x29514038],
+    [0xC89C5933, 0xB328CBDF],
+    [0x8D1EC211, 0xD405B4D5],
+    [0x314EF5D5, 0x26E55F3C],
+    [0xE92491B1, 0x607801
+--- andresaya GEC src
+@andresaya-edge-tts/package/dist/core/base.js:46:        return (0, protocol_1.generateSecMsGec)(constants_1.Constants.TRUSTED_CLIENT_TOKEN, (0, clock_1.now)());
+@andresaya-edge-tts/package/dist/core/base.js:55:        const secMsGEC = await this.signature();
+@andresaya-edge-tts/package/dist/core/base.js:57:            `?TrustedClientToken=${constants_1.Constants.TRUSTED_CLIENT_TOKEN}` +
+@andresaya-edge-tts/package/dist/core/base.js:59:            `&Ocp-Apim-Subscription-Key=${constants_1.Constants.TRUSTED_CLIENT_TOKEN}` +
+@andresaya-edge-tts/package/dist/core/base.js:60:            `&Sec-MS-GEC=${secMsGEC}` +
+@andresaya-edge-tts/package/dist/core/base.js:61:            `&Sec-MS-GEC-Version=${this.options.secMsGecVersion ?? constants_1.Constants.VERSION_MS_GEC}`;
+@andresaya-edge-tts/package/dist/core/base.js:168:            const url = (0, protocol_1.buildSynthesisUrl)(this.options.wssUrl ?? constants_1.Constants.WSS_URL, constants_1.Constants.TRUSTED_CLIENT_TOKEN, await this.signature(), this.options.secMsGecVersion ?? constants_1.Constants.VERSION_MS_GEC, requestId);
+@andresaya-edge-tts/package/dist/core/protocol.js:23:    return `${base}?Ocp-Apim-Subscription-Key=${token}&Sec-MS-GEC=${secMsGec}&Sec-MS-GEC-Version=${version}&ConnectionId=${connectionId}`;

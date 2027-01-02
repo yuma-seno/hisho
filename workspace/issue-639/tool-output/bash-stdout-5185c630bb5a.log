@@ -1,0 +1,48 @@
+engine/lib/web/http.ts:21:// /api/view（HTML をスクリプトなしの iframe でそのまま描く受け口）だけの CSP。共通のものは frame-ancestors 'none' で、iframe に入れられない。script-src は書かない（default-src 'none' と sandbox で止める）
+engine/lib/web/http.ts:22:const VIEW_CSP = "sandbox allow-same-origin; default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'";
+engine/lib/adapters/codex/definition.ts:1:// Codex のエージェント定義の読み方：model・effort の検証と、起動の欄（yolo・sandbox）。
+engine/lib/adapters/codex/definition.ts:8:export type CodexSandbox = "read-only" | "workspace-write" | "danger-full-access";
+engine/lib/adapters/codex/definition.ts:9:export type CodexConfig = { yolo?: boolean; sandbox?: CodexSandbox };
+engine/lib/adapters/codex/definition.ts:13:const SANDBOXES: CodexSandbox[] = ["read-only", "workspace-write", "danger-full-access"];
+engine/lib/adapters/codex/definition.ts:20:const sandboxOf = (v: unknown): CodexSandbox | undefined => (typeof v === "string" && SANDBOXES.includes(v.trim() as CodexSandbox) ? (v.trim() as CodexSandbox) : undefined);
+engine/lib/adapters/codex/definition.ts:21:// --dangerously-bypass-approvals-and-sandbox を渡すか。既定（書かなければ）は渡さない
+engine/lib/adapters/codex/definition.ts:23:const configOf = (yolo: boolean, sandbox?: CodexSandbox): CodexConfig => ({ ...(yolo ? { yolo: true as const } : {}), ...(sandbox ? { sandbox } : {}) });
+engine/lib/adapters/codex/definition.ts:30:  return configOf(yoloOf(c.yolo), sandboxOf(c.sandbox));
+engine/lib/adapters/codex/definition.ts:38:    const driverConfig = configOf(yoloOf(meta.yolo), sandboxOf(meta.sandbox));
+engine/lib/adapters/codex/driver.ts:30:  if (cfg.sandbox === "read-only") return "read-only";
+engine/lib/adapters/codex/driver.ts:31:  if (autoApprove || cfg.yolo === true || cfg.sandbox === "danger-full-access") return "agent-full-access";
+engine/lib/adapters/claude-code/driver.ts:80:      const mode = autoApprove ? "bypassPermissions" : "auto";
+engine/lib/adapters/claude-code/driver.ts:87:        permissionMode: mode,
+engine/lib/adapters/claude-code/driver.ts:112:    modeFor: (_spec, autoApprove) => ({ mode: autoApprove ? "bypassPermissions" : "auto" }),
+27:// rmSync(recursive) を直接使わない：junction の扱いが node の版で違い、先のユーザーデータを消すおそれがある（本番は bun で動く）。
+49:  fs.rmSync(p, { force: true, maxRetries: 5, retryDelay: 200 });
+82:  fs.rmSync(p, { force: true });
+87:function deleteCopies(home, deps = {}) {
+103:    entries = fs.readdirSync(home);
+105:  for (const n of entries) if (n === "current" || /^current\.(tmp|old)-/.test(n)) attempt(nodePath.join(home, n), () => removeEntry(fs, nodePath.join(home, n)));
+107:  const vdir = stage.versionsDir(home);
+127:        fs.rmSync(nodePath.join(p, ".complete"), { force: true }); // 途中で止まっても、揃った写しに見えない
+134:  for (const f of ["bad-versions.json", "source.json", "update.lock"]) attempt(nodePath.join(home, f), () => removeEntry(fs, nodePath.join(home, f)));
+135:  const binDir = deps.binDir || nodePath.join(deps.homedir || os.homedir(), ".local", "bin");
+143:function runUninstall(root, home, deps = {}) {
+151:  const cur = stage.currentUsable(home, deps) ? stage.currentTarget(home, deps) : null;
+168:  const del = deleteCopies(home, deps);
+169:  log(del.failed.length ? "版の写しの削除：消せないものがある" : del.removed.length ? `版の写し（${stage.versionsDir(home)}・current）を消した` : "消す版の写しは無かった");
+5:export function appHome(name: string, env: Record<string, string | undefined> = process.env, platform: string = process.platform) {
+6-  if (platform === "win32") return join(env.LOCALAPPDATA || join(homedir(), "AppData", "Local"), name);
+7-  return join(env.XDG_DATA_HOME || join(homedir(), ".local", "share"), name);
+8-}
+9-
+10-// 時計の家：環境変数 CLOCK_HOME → hisho の家（appHome("hisho")）の下の clock
+11-export const clockHome = (env: Record<string, string | undefined> = process.env) => (env.CLOCK_HOME ? resolve(env.CLOCK_HOME) : join(appHome("hisho", env), "clock"));
+12-
+13-// チャットの保存庫の家：環境変数 CHAT_ARCHIVE_HOME → hisho の家の下の chat-archive（保存庫の lib/archive/lib/paths.ts の dataDirOf と同じ解き方。互いに import しない。試験で突き合わせる）
+14-export const chatArchiveHome = (env: Record<string, string | undefined> = process.env, platform: string = process.platform) => env.CHAT_ARCHIVE_HOME || join(appHome("hisho", env, platform), "chat-archive");
+15-
+16-// 利用枠を会話なしで聞く一時接続の作業場所
+17-export const quotaHome = (env: Record<string, string | undefined> = process.env) => join(appHome("hisho", env), "quota");
+31:| 問いのカードの関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字） | JSON の指定を `agents/secretary/work/figs/` に書き、`diagram` で PNG にする（`render:diagram` のスキル） | チャットは `![説明](agents/secretary/work/figs/….png)`。カードは `html` の `<img data-shows="mockup">` |
+32:| 画面・設定の見た目・書き方の見本・案の見比べ、上の 7 種類に当てはまらない図 | 小さな HTML を `agents/secretary/work/figs/` に書き、`render` で PNG にする（`render:render` のスキル） | 同上 |
+33:| 動きや順番を見せる説明（止まった図では伝わらないもの） | HTML を `agents/secretary/work/videos/` に書き、`video` で mp4 にする（`render:explainer-video` のスキル。声は言われたときだけ。ナレーションの文章は外部へ送られる） | カードは `html` の `<video data-shows="mockup" controls>` |
+110:- 構成・流れ・前後の比較・違い・影響が関わる判断には、**図解（`diagram`・`render` で作った PNG か `<svg>`）か動画（`video`）を必ず入れる。比較表は、図の代わりにならない**（表は細部を並べて比べるために、図と合わせて使う）。どれも関わらない、1 行で自明な確認だけは、文字だけでよい。
+148:- 画像（png・jpg・webp・gif）と動画（mp4・webm）は、この PC のファイルのパスを `src`・`poster` に書く（机に写される）。`img` と `video` には、自分か囲む `figure` に `data-shows="actual"`（現物）か `"mockup"`（イメージ）を付ける。

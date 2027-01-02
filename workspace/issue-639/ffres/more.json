@@ -1,0 +1,235 @@
+{
+ "@ffmpeg-binary/linux-x64": {
+  "latest": "7.0.0",
+  "pub": "2024-04-08T12:07:05.635Z",
+  "license": "GPL-3.0-or-later",
+  "unpacked": 124400946,
+  "integrity": "sha512-+M2tdjURscWrF",
+  "os": [
+   "linux"
+  ],
+  "cpu": [
+   "x64"
+  ],
+  "desc": "The Linux 64-bit ffmpeg binary for ffmpeg-binary.",
+  "n": 2
+ },
+ "@ffmpeg-binary/linux-arm64": {
+  "latest": "7.0.0",
+  "pub": "2024-04-08T12:06:24.554Z",
+  "license": "GPL-3.0-or-later",
+  "unpacked": 88277772,
+  "integrity": "sha512-0NnQtjU/0fTI6",
+  "os": [
+   "linux"
+  ],
+  "cpu": [
+   "arm64"
+  ],
+  "desc": "The Linux ARM 64-bit ffmpeg binary for ffmpeg-binary.",
+  "n": 2
+ },
+ "@ffmpeg-binary/win32-x64": {
+  "latest": "7.0.0",
+  "pub": "2024-04-08T12:07:41.615Z",
+  "license": "GPL-3.0-or-later",
+  "unpacked": 122535372,
+  "integrity": "sha512-x/7xzY9Uvb2XQ",
+  "os": [
+   "win32"
+  ],
+  "cpu": [
+   "x64"
+  ],
+  "desc": "The Windows 64-bit ffmpeg binary for ffmpeg-binary.",
+  "n": 2
+ },
+ "@ffmpeg-binary/win32-arm64": 404,
+ "@ffmpeg-binary/darwin-x64": {
+  "latest": "7.0.0",
+  "pub": "2024-04-08T12:05:09.056Z",
+  "license": "GPL-3.0-or-later",
+  "unpacked": 75464541,
+  "integrity": "sha512-yfDl5rn/ypZ+T",
+  "os": [
+   "darwin"
+  ],
+  "cpu": [
+   "x64"
+  ],
+  "desc": "The macOS 64-bit ffmpeg binary for ffmpeg-binary.",
+  "n": 2
+ },
+ "@ffmpeg-binary/darwin-arm64": {
+  "latest": "7.0.0",
+  "pub": "2024-04-08T12:05:44.285Z",
+  "license": "GPL-3.0-or-later",
+  "unpacked": 49092447,
+  "integrity": "sha512-NUa2mV8k/O9vc",
+  "os": [
+   "darwin"
+  ],
+  "cpu": [
+   "arm64"
+  ],
+  "desc": "The macOS ARM 64-bit ffmpeg binary for ffmpeg-binary.",
+  "n": 2
+ },
+ "@ffmpeg-binary/linux-musl-x64": 404,
+ "@seankit/ffmpeg": {
+  "latest": "9.0.2",
+  "pub": "2026-12-04T11:45:41.095Z",
+  "license": "GPL-3.0-or-later",
+  "unpacked": 47483,
+  "integrity": "sha512-SFkbbyysScrnr",
+  "desc": "Static ffmpeg 9.0.2 binaries for Windows, macOS and Linux (x64 and arm64), installed per platform, w",
+  "n": 4
+ },
+ "@seankit/ffmpeg-linux-x64": {
+  "latest": "9.0.2",
+  "pub": "2026-12-04T11:46:19.132Z",
+  "license": "GPL-3.0-or-later",
+  "unpacked": 173573377,
+  "integrity": "sha512-aNMGg6wt+Fj4K",
+  "os": [
+   "linux"
+  ],
+  "cpu": [
+   "x64"
+  ],
+  "desc": "Platform package of @seankit/ffmpeg: static ffmpeg binary (FFmpeg 9.0.2) for linux-x64. Install @sea",
+  "n": 4
+ },
+ "@seankit/ffmpeg-win32-x64": {
+  "latest": "9.0.2",
+  "pub": "2026-12-04T11:46:23.187Z",
+  "license": "GPL-3.0-or-later",
+  "unpacked": 105461966,
+  "integrity": "sha512-ZmG0sLKb3Zh01",
+  "os": [
+   "win32"
+  ],
+  "cpu": [
+   "x64",
+   "arm64"
+  ],
+  "desc": "Platform package of @seankit/ffmpeg: static ffmpeg binary (FFmpeg 9.0.2) for win32-x64. Install @sea",
+  "n": 4
+ },
+ "@seankit/ffmpeg-darwin-arm64": {
+  "latest": "9.0.2",
+  "pub": "2026-12-04T11:45:43.561Z",
+  "license": "GPL-3.0-or-later",
+  "unpacked": 66370666,
+  "integrity": "sha512-PhoVSG3pUti6Z",
+  "os": [
+   "darwin"
+  ],
+  "cpu": [
+   "arm64"
+  ],
+  "desc": "Platform package of @seankit/ffmpeg: static ffmpeg binary (FFmpeg 9.0.2) for darwin-arm64. Install @",
+  "n": 4
+ },
+ "@seankit/ffmpeg-linux-arm64": {
+  "latest": "9.0.2",
+  "pub": "2026-12-04T11:46:37.615Z",
+  "license": "GPL-3.0-or-later",
+  "unpacked": 131631243,
+  "integrity": "sha512-NoYYc+lLCrs7w",
+  "os": [
+   "linux"
+  ],
+  "cpu": [
+   "arm64"
+  ],
+  "desc": "Platform package of @seankit/ffmpeg: static ffmpeg binary (FFmpeg 9.0.2) for linux-arm64. Install @s",
+  "n": 4
+ },
+ "ffmpeg-static-electron": {
+  "latest": "2.0.3",
+  "pub": "2021-07-26T04:04:54.161Z",
+  "license": "BSD-3-Clause",
+  "unpacked": 234333138,
+  "integrity": "sha512-VGix5A0LTM6RH",
+  "scripts": [
+   "test",
+   "publish:public",
+   "publish:dry:run"
+  ],
+  "desc": "ffmpeg static binaries for Mac OSX and Linux and Windows",
+  "n": 4
+ },
+ "evermeet": "{\"name\":\"ffmpeg\",\"type\":\"release\",\"version\":\"9.1\",\"size\":81778888,\"download\":{\"7z\":{\"url\":\"https://evermeet.cx/ffmpeg/ffmpeg-9.1.7z\",\"size\":18332422,\"sig\":\"https://evermeet.cx/ffmpeg/ffmpeg-9.1.7z.sig\"},\"zip\":{\"url\":\"https://evermeet.cx/ffmpeg/ffmpeg-9.1.zip\",\"size\":26555632,\"sig\":\"https://evermeet.cx/ffmpeg/ffmpeg-9.1.zip.sig\"}},\"libraries\":{\"internal\":[{\"name\":\"libavutil\",\"version\":\"61.19.100\"},{\"name\":\"libavcodec\",\"version\":\"63.24.100\"},{\"name\":\"libavformat\",\"version\":\"63.16.100\"},{\"name\":\"libavdevice\",\"version\":\"63.5.100\"},{\"name\":\"libavfilter\",\"version\":\"12.8.100\"},{\"name\":\"libswscale\",\"version\":\"10.5.100\"},{\"name\":\"libswresample\",\"version\":\"7.6.100\"}],\"external\":[{\"name\":\"aom\",\"version\":\"20220112-402e264b94 3gpp-2021-10-15-268\",\"url\":\"https://aomedia.googlesource.com/aom\"},{\"name\":\"ass\",\"version\":\"0.17.5\",\"url\":\"https://github.com/libass/libass\"},{\"name\":\"bluray\",\"version\":\"1.4.0\",\"url\":\"https://www.videolan.org/developers/libbluray.html\"},{\"name\":\"bzip2\",\"version\":\"1.0.8\",\"url\":\"https://sourceware.org/bzip2/\"},{\"name\":\"dav1d\",\"version\":\"20261103-e5af1279 1.5.4-46\",\"url\":\"https://code.videolan.org/videolan/dav1d\"},{\"name\":\"expat\",\"version\":\"2.10.0\",\"url\":\"https://github.com/libexpat/libexpat\"},{\"name\":\"faac\",\"version\":\"1.30\",\"url\":\"https://sourceforge.net/projects/faac/\"},{\"name\":\"faad2\",\"version\":\"2.8.8\",\"url\":\"https://sourceforge.net/projects/faac/\"},{\"name\":\"flac\",\"version\":\"1.5.0\",\"url\":\"https://xiph.org/flac/\"},{\"name\":\"fontconfig\",\"version\":\"2.18.4\",\"url\":\"https://www.fontconfig.org\"},{\"name\":\"freetype\",\"version\":\"2.15.0\",\"url\":\"https://www.freetype.org\"},{\"name\":\"fribidi\",\"version\":\"1.0.18\",\"url\":\"https://github.com/fribidi/fribidi\"},{\"name\":\"gsm\",\"version\":\"1.0.24\",\"url\":\"http://www.quut.com/gsm/\"},{\"name\":\"harfbuzz\",\"version\":\"15.2.0\",\"url\":\"https://github.com/harfbuzz/harfbuzz\"},{\"name\":\"iconv\",\"version\":\"1.19\",\"url\":\"https://www.gnu.org/software/libiconv/\"},{\"name\":\"lame\",\"version\":\"3.100\",\"url\":\"http://lame.sourceforge.net\"},{\"name\":\"modplug\",\"version\":\"0.8.8.5\",\"url\":\"http://modplug-xmms.sourceforge.net\"},{\"name\":\"mysofa\",\"version\":\"20220516-9c419b6 1.2.1-18\",\"url\":\"https://github.com/hoene/libmysofa\"},{\"name\":\"ogg\",\"version\":\"1.3.6\",\"url\":\"https://www.xiph.org/downloads/\"},{\"name\":\"openal-soft\",\"version\":\"1.25.2\",\"url\":\"https://openal-soft.org\"},{\"name\":\"opencore-amr\",\"version\":\"0.1.5\",\"url\":\"https://sourceforge.net/projects/opencore-amr/\"},{\"name\":\"openh264\",\"version\":\"20261012-1bca6231 2.6.0-61\",\"url\":\"http://www.openh264.org\"},{\"name",
+ "evermeet_probe_ver": "{\"name\":\"ffprobe\",\"type\":\"release\",\"version\":\"9.1\",\"size\":81576216,\"download\":{\"",
+ "jvs_index": " John Van Sickle - FFmpeg Static Builds code{white-space: pre-wrap;} span.smallcaps{font-variant: small-caps;} span.underline{text-decoration: underline;} div.column{display: inline-block; vertical-align: top; width: 50%;} FFmpeg Static Builds Welcome! Here you'll find the latest versions of FFmpeg for Linux kernels 3.2.0 and up. For installation instructions please read the FAQ. Note: it's highly recommended to use git master builds, because bug fixes and other improvements are added daily. All static builds available here are licensed under the GNU General Public License version 3 . If you appreciate this up-to-date build of FFmpeg and my time that goes into to maintaining it, please consider donating. Thank you. Patreon PayPal Bitcoin: 3ErDdF5JeG9RMx2DXwXEeunrsc5dVHjmeq Dogecoin: DH4WZPTjwKh2TarQhkpQrKjHZ9kNTkiMNL Ethereum: 0x491f0b4bAd15FF178257D9Fa81ce87baa8b6E242 git master: built on 20240629 release: 7.0.2 ffmpeg-git-amd64-static.tar.xz - md5 ffmpeg-release-amd64-static.tar.xz - md5 ffmpeg-git-i686-static.tar.xz - md5 ffmpeg-release-i686-static.tar.xz - md5 ffmpeg-git-arm64-static.tar.xz - md5 ffmpeg-release-arm64-static.tar.xz - md5 ffmpeg-git-armhf-static.tar.xz - md5 ffmpeg-release-armhf-static.tar.xz - md5 ffmpeg-git-armel-static.tar.xz - md5 ffmpeg-release-armel-static.tar.xz - md5 build info build info source source old releases ",
+ "jvs_readme": " ______ ______ / ____// ____/____ ___ ____ ___ ____ _ / /_ / /_ / __ `__ \\ / __ \\ / _ \\ / __ `/ / __/ / __/ / / / / / // /_/ // __// /_/ / /_/ /_/ /_/ /_/ /_// .___/ \\___/ \\__, / /_/ /____/ build: ffmpeg-7.0.2-amd64-static.tar.xz version: 7.0.2 gcc: 8.3.0 yasm: 1.3.0.36.ge2569 nasm: 2.15.05 libaom: 3.2.0-393-g402e264b94 libass: 0.17.3 libgme: 0.6.3 libsrt: 1.4.4 libvpx: 1.11.0-30-g888bafc78 ",
+ "jvs_readme_lic": [
+  "      This static build is licensed under the GNU General Public License version 3."
+ ],
+ "mr_index": " Martin-Riedl.de - FFmpeg Martin Riedl's FFmpeg Build Server This project provides static builds of FFmpeg, FFprobe and FFplay. It uses the latest snapshot or release of FFmpeg and adds several codes. Download Snapshot Build macOS (Intel/amd64) Release: N-122320-g38e89fe502 Created: 01 Jan 2026 21:38 CET FFmpeg Installer (PKG) | SHA256 FFprobe Installer (PKG) | SHA256 FFplay Installer (PKG) | SHA256 FFmpeg (ZIP) | SHA256 FFprobe (ZIP) | SHA256 FFplay (ZIP) | SHA256 Formats | Codecs | Protocols | Versions | History macOS (Apple Silicon/arm64) Release: N-129895-g2e35c08f41 Created: 12 Dec 2026 16:20 CET FFmpeg Installer (PKG) | SHA256 FFprobe Installer (PKG) | SHA256 FFplay Installer (PKG) | SHA256 FFmpeg (ZIP) | SHA256 FFprobe (ZIP) | SHA256 FFplay (ZIP) | SHA256 Formats | Codecs | Protocols | Versions | History Linux (amd64) Release: N-129895-g2e35c08f41 Created: 12 Dec 2026 16:03 CET FFmpeg (ZIP) | SHA256 FFprobe (ZIP) | SHA256 FFplay (ZIP) | SHA256 Formats | Codecs | Protocols | Versions | History Linux (arm64v8) Release: N-129895-g2e35c08f41 Created: 12 Dec 2026 15:35 CET FFmpeg (ZIP) | SHA256 FFprobe (ZIP) | SHA256 FFplay (ZIP) | SHA256 Formats | Codecs | Protocols | Versions | History Download Release Build macOS (Intel/amd64) Release: 9.1 Created: 20 Nov 2026 23:07 CET FFmpeg Installer (PKG) | SHA256 FFprobe Installer (PKG) | SHA256 FFplay Installer (PKG) | SHA256 FFmpeg (ZIP) | SHA256 FFprobe (ZIP) | SHA256 FFplay (ZIP) | SHA256 Formats | Codecs | Protocols | Versions | History macOS (Apple Silicon/arm64) Release: 9.1 Created: 20 Nov 2026 21:38 CET FFmpeg Installer (PKG) | SHA256 FFprobe Installer (PKG) | SHA256 FFplay Installer (PKG) | SHA256 FFmpeg (ZIP) | SHA256 FFprobe (ZIP) | SHA256 FFplay (ZIP) | SHA256 Formats | Codecs | Protocols | Versions | History Linux (amd64) Release: 9.1 Created: 20 Nov 2026 21:11 CET FFmpeg (ZIP) | SHA256 FFprobe (ZIP) | SHA256 FFplay (ZIP) | SHA256 Formats | Codecs | Protocols | Versions | History Linux (arm64v8) Release: 9.1 ",
+ "mr_links": [
+  "/static/style.dist.css?t=1782742016",
+  "/download/macos/amd64/1767299902_N-122320-g38e89fe502/ffmpeg.pkg",
+  "/download/macos/amd64/1767299902_N-122320-g38e89fe502/ffmpeg.pkg.sha256",
+  "/download/macos/amd64/1767299902_N-122320-g38e89fe502/ffprobe.pkg",
+  "/download/macos/amd64/1767299902_N-122320-g38e89fe502/ffprobe.pkg.sha256",
+  "/download/macos/amd64/1767299902_N-122320-g38e89fe502/ffplay.pkg",
+  "/download/macos/amd64/1767299902_N-122320-g38e89fe502/ffplay.pkg.sha256",
+  "/download/macos/amd64/1767299902_N-122320-g38e89fe502/ffmpeg.zip",
+  "/download/macos/amd64/1767299902_N-122320-g38e89fe502/ffmpeg.zip.sha256",
+  "/download/macos/amd64/1767299902_N-122320-g38e89fe502/ffprobe.zip",
+  "/download/macos/amd64/1767299902_N-122320-g38e89fe502/ffprobe.zip.sha256",
+  "/download/macos/amd64/1767299902_N-122320-g38e89fe502/ffplay.zip",
+  "/download/macos/amd64/1767299902_N-122320-g38e89fe502/ffplay.zip.sha256",
+  "/download/macos/amd64/1767299902_N-122320-g38e89fe502/formats.txt",
+  "/download/macos/amd64/1767299902_N-122320-g38e89fe502/codecs.txt",
+  "/download/macos/amd64/1767299902_N-122320-g38e89fe502/protocols.txt",
+  "/download/macos/amd64/1767299902_N-122320-g38e89fe502/versions.txt",
+  "/info/history/macos/amd64/snapshot",
+  "/download/macos/arm64/1797088830_N-129895-g2e35c08f41/ffmpeg.pkg",
+  "/download/macos/arm64/1797088830_N-129895-g2e35c08f41/ffmpeg.pkg.sha256",
+  "/download/macos/arm64/1797088830_N-129895-g2e35c08f41/ffprobe.pkg",
+  "/download/macos/arm64/1797088830_N-129895-g2e35c08f41/ffprobe.pkg.sha256",
+  "/download/macos/arm64/1797088830_N-129895-g2e35c08f41/ffplay.pkg",
+  "/download/macos/arm64/1797088830_N-129895-g2e35c08f41/ffplay.pkg.sha256",
+  "/download/macos/arm64/1797088830_N-129895-g2e35c08f41/ffmpeg.zip",
+  "/download/macos/arm64/1797088830_N-129895-g2e35c08f41/ffmpeg.zip.sha256",
+  "/download/macos/arm64/1797088830_N-129895-g2e35c08f41/ffprobe.zip",
+  "/download/macos/arm64/1797088830_N-129895-g2e35c08f41/ffprobe.zip.sha256",
+  "/download/macos/arm64/1797088830_N-129895-g2e35c08f41/ffplay.zip",
+  "/download/macos/arm64/1797088830_N-129895-g2e35c08f41/ffplay.zip.sha256",
+  "/download/macos/arm64/1797088830_N-129895-g2e35c08f41/formats.txt",
+  "/download/macos/arm64/1797088830_N-129895-g2e35c08f41/codecs.txt",
+  "/download/macos/arm64/1797088830_N-129895-g2e35c08f41/protocols.txt",
+  "/download/macos/arm64/1797088830_N-129895-g2e35c08f41/versions.txt",
+  "/info/history/macos/arm64/snapshot",
+  "/download/linux/amd64/1797087799_N-129895-g2e35c08f41/ffmpeg.zip",
+  "/download/linux/amd64/1797087799_N-129895-g2e35c08f41/ffmpeg.zip.sha256",
+  "/download/linux/amd64/1797087799_N-129895-g2e35c08f41/ffprobe.zip",
+  "/download/linux/amd64/1797087799_N-129895-g2e35c08f41/ffprobe.zip.sha256",
+  "/download/linux/amd64/1797087799_N-129895-g2e35c08f41/ffplay.zip",
+  "/download/linux/amd64/1797087799_N-129895-g2e35c08f41/ffplay.zip.sha256",
+  "/download/linux/amd64/1797087799_N-129895-g2e35c08f41/formats.txt",
+  "/download/linux/amd64/1797087799_N-129895-g2e35c08f41/codecs.txt",
+  "/download/linux/amd64/1797087799_N-129895-g2e35c08f41/protocols.txt",
+  "/download/linux/amd64/1797087799_N-129895-g2e35c08f41/versions.txt",
+  "/info/history/linux/amd64/snapshot",
+  "/download/linux/arm64/1797086139_N-129895-g2e35c08f41/ffmpeg.zip",
+  "/download/linux/arm64/1797086139_N-129895-g2e35c08f41/ffmpeg.zip.sha256",
+  "/download/linux/arm64/1797086139_N-129895-g2e35c08f41/ffprobe.zip",
+  "/download/linux/arm64/1797086139_N-129895-g2e35c08f41/ffprobe.zip.sha256",
+  "/download/linux/arm64/1797086139_N-129895-g2e35c08f41/ffplay.zip",
+  "/download/linux/arm64/1797086139_N-129895-g2e35c08f41/ffplay.zip.sha256",
+  "/download/linux/arm64/1797086139_N-129895-g2e35c08f41/formats.txt",
+  "/download/linux/arm64/1797086139_N-129895-g2e35c08f41/codecs.txt",
+  "/download/linux/arm64/1797086139_N-129895-g2e35c08f41/protocols.txt",
+  "/download/linux/arm64/1797086139_N-129895-g2e35c08f41/versions.txt",
+  "/info/history/linux/arm64/snapshot",
+  "/download/macos/amd64/1795212433_9.1/ffmpeg.pkg",
+  "/download/macos/amd64/1795212433_9.1/ffmpeg.pkg.sha256",
+  "/download/macos/amd64/1795212433_9.1/ffprobe.pkg"
+ ],
+ "drm": "\"\"\"DRM module is used to handle DRM operations with clock skew correction.\nCurrently the only DRM operation is generating the Sec-MS-GEC token value\nused in all API requests to Microsoft Edge's online text-to-speech service.\"\"\"\n\nimport secrets\nimport struct\nfrom datetime import datetime as dt\nfrom datetime import timezone as tz\nfrom email.utils import parsedate_to_datetime\nfrom functools import lru_cache\nfrom typing import Optional\n\nimport aiohttp\n\nfrom .constants import TRUSTED_CLIENT_TOKEN\nfrom .exceptions import SkewAdjustmentError\n\nWIN_EPOCH = 11644473600\nS_TO_NS = 1e9\n\n# FIPS 180-4:\n# https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf\n_SHA256_INITIAL = (\n    0x6A09E667,\n    0xBB67AE85,\n    0x3C6EF372,\n    0xA54FF53A,\n    0x510E527F,\n    0x9B05688C,\n    0x1F83D9AB,\n    0x5BE0CD19,\n)\n_SHA256_STATE = (\n    0xFD9FBEA2,\n    0x91243CE7,\n    0xBE499094,\n    0xCD2E1E0A,\n    0x6C006F49,\n    0x04BD35AB,\n    0xFEB0A7E4,\n    0x03EFFBD2,\n)\n_SHA256_SCHEDULE = (\n    0xEB24BF9E,\n    0x1558691F,\n    0xA0C09EE2,\n    0x0CFA32BA,\n    0xA622EE8C,\n    0xD1DD9491,\n    0xC0DD25A0,\n    0xF9E70AB6,\n    0xF0C31573,\n    0x7058CE4E,\n    0x7188E606,\n    0x00E5AB33,\n    0xD258B060,\n    0x72766564,\n)\n_SHA256_ROUND_CONSTANTS = (\n    0x428A2F98,\n    0x71374491,\n    0xB5C0FBCF,\n    0xE9B5DBA5,\n    0x3956C25B,\n    0x59F111F1,\n    0x923F82A4,\n    0xAB1C5ED5,\n    0xD807AA98,\n    0x12835B01,\n    0x243185BE,\n    0x550C7DC3,\n    0x72BE5D74,\n    0x80DEB1FE,\n    0x9BDC06A7,\n    0xC19BF174,\n    0xE49B69C1,\n    0xEFBE4786,\n    0x0FC19DC6,\n    0x240CA1CC,\n    0x2DE92C6F,\n    0x4A7484AA,\n    0x5CB0A9DC,\n    0x76F988DA,\n    0x983E5152,\n    0xA831C66D,\n    0xB00327C8,\n    0xBF597FC7,\n    0xC6E00BF3,\n    0xD5A79147,\n    0x06CA6351,\n    0x14292967,\n    0x27B70A85,\n    0x2E1B2138,\n    0x4D2C6DFC,\n    0x53380D13,\n    0x650A7354,\n    0x766A0ABB,\n    0x81C2C92E,\n    0x92722C85,\n    0xA2BFE8A1,\n    0xA81A664B,\n    0xC24B8B70,\n    0xC76C51A3,\n    0xD192E819,\n    0xD6990624,\n    0xF40E3585,\n    0x106AA070,\n    0x19A4C116,\n    0x1E376C08,\n    0x2748774C,\n    0x34B0BCB5,\n    0x391C0CB3,\n    0x4ED8AA4A,\n    0x5B9CCA4F,\n    0x682E6FF3,\n    0x748F82EE,\n    0x78A5636F,\n    0x84C87814,\n    0x8CC70208,\n    0x90BEFFFA,\n    0xA4506CEB,\n    0xBEF9A3F7,\n    0xC67178F2,\n)\n_SHA256_ADJUSTMENT = 0xC9DC06A7\n_SHA256_BLOCK_CONSTANTS = (\n    *_SHA256_ROUND_CONSTANTS[:14],\n    _SHA256_ADJUSTMENT,\n    *_SHA256_ROUND_CONSTANTS[15:],\n)\n_SHA256_SIGMA0_ADJUSTMENT = 0x059C0B80\n_SHA256_SIGMA1_ADJUSTMENT = 0x000B92C0\n\n_CS64_COEFFICIENTS = (\n    (0xE82E91B1, 0xB32700D0),\n    (0x44DE24C6, 0x88DFF51D),\n    (0x3BEB65BC, 0x29514038),\n    (0xC89C5933, 0xB328CBDF),\n    (0x8D1EC211, 0xD405B4D5),\n    (0x314EF5D5, 0x26E55F3C),\n    (0xE92491B1, 0x607801C6),\n    (0xF0A5B9D5, 0x82B2C1FB),\n    (0x06064CF3, 0xFA51A3DA),\n    (0xDA79FA60, 0x207CC464),\n    (0xBED20560, 0x3C3C74F3),\n    (0x89F9C9F8, 0xD2D14B61),\n    (0x35FA38C6, 0xBB04A2C1),\n    (0xCB49E3C6, 0xC5626167),\n)\n_CS64_FACTOR = 0x82893933\n_CS64_ADJUSTMENT0 = 0xF2F90B1A\n_CS64_ADJUSTMENT1 = 0x0B1A0000\n\n_U32_MASK = 0xFFFFFFFF\n\n\ndef _rol16(value: int) -> int:\n    \"\"\"Rotate a 32-bit value left by 16 bits.\"\"\"\n    value &= _U32_MASK\n    return ((value << 16) | (value >> 16)) & _U32_MASK\n\n\ndef _words_le4_even(data: bytes) -> list[int]:\n    \"\"\"Split data into little-endian 32-bit words, zero-padded to an even count.\"\"\"\n    padded = data + b\"\\x00\" * ((-len(data)) % 4)\n    if not padded:\n        return []\n    words = list(struct.unpack(f\"<{len(padded) // 4}I\", padded))\n    if len(words) % 2:\n        words.append(0)\n    return words\n\n\ndef _sigma0(value: int) -> int:\n    \"\"\"SHA-256 small sigma zero, truncating the combined rotations once.\"\"\"\n    return (\n        (value >> 7) ^ (value << 25) ^ (value >> 18) ^ (value << 14) ^ (value >> 3)\n    ) & _U32_MASK\n\n\ndef _sigma1(value: int) -> int:\n    \"\"\"SHA-256 small sigma one, truncating the combined rotations once.\"\"\"\n    return (\n        (value >> 17) ^ (value << 15) ^ (value >> 19) ^ (value << 13) ^ (value >> 10)\n    ) & _U32_MASK\n\n\ndef _sha256_rounds(\n    state: tuple[int, ...], words: list[int], first_round: int = 0\n) -> tuple[int, ...]:\n    \"\"\"Run SHA-256 rounds, optionally resuming inside the first block.\"\"\"\n    a, b, c, d, e, f, g, h = state\n    mask = _U32_MASK\n    constants = (\n        _SHA256_BLOCK_CONSTANTS if first_round == 14 else _SHA256_ROUND_CONSTANTS\n    )\n    # Multiplying a 32-bit word by 2**32 + 1 repeats it in 64 bits.\n    # A right shift then has ROTR's low 32 bits, with no separate left shift.\n    # The final additions mask off the unused high bits.\n    aligned = min(64, ((first_round + 7) // 8) * 8)\n    for index in range(first_round, aligned):\n        rot_e = e * 0x100000001\n        rot_a = a * 0x100000001\n        t1 = (\n            h\n            + ((rot_e >> 6) ^ (rot_e >> 11) ^ (rot_e >> 25))\n            + (g ^ (e & (f ^ g)))\n            + constants[index]\n            + words[index]\n        )\n        t2 = ((rot_a >> 2) ^ (rot_a >> 13) ^ (rot_a >> 22)) + ((a & b) | (c & (a | b)))\n        a, b, c, d, e, f, g, h = (t1 + t2) & mask, a, b, c, (d + t1) & mask, e, f, g\n    # Eight rounds return the working-register names to their original order.\n    # Rotate their roles in the expressions instead of moving eight values\n    # after every round; only the two updated registers need assignments.\n    for index in range(aligned, 64, 8):\n        rot_e = e * 0x100000001\n        rot_a = a * 0x100000001\n        t1 = (\n            h\n            + ((rot_e >> 6) ^ (rot_e >> 11) ^ (rot_e >> 25))\n            + (g ^ (e & (f ^ g)))\n            + constants[index]\n            + words[index]\n        )\n        d = (d + t1) & mask\n        h = (\n            t1\n            + ((rot_a >> 2) ^ (rot_a >> 13) ^ (rot_a >> 22))\n            + ((a & b) | (c & (a | b)))\n        ) & mask\n        rot_e = d * 0x100000001\n        rot_a = h * 0x100000001\n        t1 = (\n            g\n            + ((rot_e >> 6) ^ (rot_e >> 11) ^ (rot_e >> 25))\n            + (f ^ (d & (e ^ f)))\n            + constants[index + 1]\n            + words[index + 1]\n        )\n        c = (c + t1) & mask\n        g = (\n            t1\n            + ((rot_a >> 2) ^ (rot_a >> 13) ^ (rot_a >> 22))\n            + ((h & a) | (b & (h | a)))\n        ) & mask\n        rot_e = c * 0x100000001\n        rot_a = g * 0x100000001\n        t1 = (\n            f\n            + ((rot_e >> 6) ^ (rot_e >> 11) ^ (rot_e >> 25))\n            + (e ^ (c & (d ^ e)))\n            + constants[index + 2]\n            + words[index + 2]\n        )\n        b = (b + t1) & mask\n        f = (\n            t1\n            + ((rot_a >> 2) ^ (rot_a >> 13) ^ (rot_a >> 22))\n            + ((g & h) | (a & (g | h)))\n        ) & mask\n        rot_e = b * 0x100000001\n        rot_a = f * 0x100000001\n        t1 = (\n            e\n            + ((rot_e >> 6) ^ (rot_e >> 11) ^ (rot_e >> 25))\n            + (d ^ (b & (c ^ d)))\n            + constants[index + 3]\n            + words[index + 3]\n        )\n        a = (a + t1) & mask\n        e = (\n            t1\n            + ((rot_a >> 2) ^ (rot_a >> 13) ^ (rot_a >> 22))\n            + ((f & g) | (h & (f | g)))\n        ) & mask\n        rot_e = a * 0x100000001\n        rot_a = e * 0x100000001\n        t1 = (\n            d\n            + ((rot_e >> 6) ^ (rot_e >> 11) ^ (rot_e >> 25))\n            + (c ^ (a & (b ^ c)))\n            + constants[index + 4]\n            + words[index + 4]\n        )\n        h = (h + t1) & mask\n        d = (\n            t1\n            + ((rot_a >> 2) ^ (rot_a >> 13) ^ (rot_a >> 22))\n            + ((e & f) | (g & (e | f)))\n        ) & mask\n        rot_e = h * 0x100000001\n        rot_a = d * 0x100000001\n        t1 = (\n            c\n            + ((rot_e >> 6) ^ (rot_e >> 11) ^ (rot_e >> 25))\n            + (b ^ (h & (a ^ b)))\n            + constants[index + 5]\n            + words[index + 5]\n        )\n        g = (g + t1) & mask\n        c = (\n            t1\n            + ((rot_a >> 2) ^ (rot_a >> 13) ^ (rot_a >> 22))\n            + ((d & e) | (f & (d | e)))\n        ) & mask\n        rot_e = g * 0x100000001\n        rot_a = c * 0x100000001\n        t1 = (\n            b\n            + ((rot_e >> 6) ^ (rot_e >> 11) ^ (rot_e >> 25))\n            + (a ^ (g & (h ^ a)))\n            + constants[index + 6]\n            + words[index + 6]\n        )\n        f = (f + t1) & mask\n        b = (\n            t1\n            + ((rot_a >> 2) ^ (rot_a >> 13) ^ (rot_a >> 22))\n            + ((c & d) | (e & (c | d)))\n        ) & mask\n        rot_e = f * 0x100000001\n        rot_a = b * 0x100000001\n        t1 = (\n            a\n            + ((rot_e >> 6) ^ (rot_e >> 11) ^ (rot_e >> 25))\n            + (h ^ (f & (g ^ h)))\n            + constants[index + 7]\n            + words[index + 7]\n        )\n        e = (e + t1) & mask\n        a = (\n            t1\n            + ((rot_a >> 2) ^ (rot_a >> 13) ^ (rot_a >> 22))\n            + ((b & c) | (d & (b | c)))\n        ) & mask\n    return a, b, c, d, e, f, g, h\n\n\ndef _expand_sha256_schedule(words: list[int], first_word: int = 16) -> None:\n    \"\"\"Expand SHA-256 words, combining rotations before modular addition.\"\"\"\n    mask = _U32_MASK\n    for index in range(first_word, 64):\n        x, y = words[index - 2], words[index - 15]\n        # Rotations can retain their high bits until the final sum is masked.\n        sigma1 = (x >> 17) ^ (x << 15) ^ (x >> 19) ^ (x << 13) ^ (x >> 10)\n        sigma0 = (y >> 7) ^ (y << 25) ^ (y >> 18) ^ (y << 14) ^ (y >> 3)\n        words.append((sigma1 + words[index - 7] + sigma0 + words[index - 16]) & mask)\n\n\n@lru_cache(maxsize=1)\ndef _sha256_init(data: bytes) -> tuple[int, ...]:\n    \"\"\"Compute the initial SHA-256 state for token data.\"\"\"\n    mask = _U32_MASK\n    words = [0] * 14 + [int.from_bytes(data[:3], \"big\")]\n    words.append(int.from_bytes(data[3:7], \"big\"))\n    for index in range(16, 30):\n        value = _SHA256_SCHEDULE[index - 16]\n        if index - 2 >= 14:\n            value += (\n                (_sigma1(words[index - 2]) ^ _SHA256_SIGMA1_ADJUSTMENT)\n                if index == 16\n                else _sigma1(words[index - 2])\n            )\n        if index - 7 >= 14:\n            value += words[index - 7]\n        if index - 15 >= 14:\n            value += (\n                (_sigma0(words[index - 15]) ^ _SHA256_SIGMA0_ADJUSTMENT)\n                if index == 29\n                else _sigma0(words[index - 15])\n            )\n        words.append(value & mask)\n    words.append(\n        (\n            _sigma1(words[28])\n            + words[23]\n            + _sigma0(words[15])\n            + words[14]\n            + _SHA256_ADJUSTMENT\n            - _SHA256_ROUND_CONSTANTS[14]\n        )\n        & mask\n    )\n    _expand_sha256_schedule(words, 31)\n    working = _sha256_rounds(_SHA256_STATE, words, 14)\n    return tuple((x + y) & mask for x, y in zip(_SHA256_INITIAL, working))\n\n\ndef _sha256_digest(data: bytes) -> bytes:\n    \"\"\"Compute the SHA-256 digest for token data.\"\"\"\n    if len(data) < 7:\n        raise ValueError(\"Token salt must contain at least seven bytes\")\n    mask = _U32_MASK\n    length = 57 + len(data)\n    padded = data[7:] + b\"\\x80\" + b\"\\x00\" * ((55 - length) % 64)\n    padded += struct.pack(\">Q\", length * 8)\n    state = _sha256_init(data[:7])\n    for offset in range(0, len(padded), 64):\n        words = list(struct.unpack(\">16I\", padded[offset : offset + 64]))\n        _expand_sha256_schedule(words)\n        working = _sha256_rounds(state, words)\n        state = tuple((x + y) & mask for x, y in zip(state, working))\n    return struct.pack(\">8I\", *state)\n\n\ndef _cs64_digest(data: bytes, digest: bytes) -> tuple[int, int]:\n    \"\"\"Compute the CS64 digest words for token data.\"\"\"\n    mask = _U32_MASK\n    key_a, key_b = struct.unpack_from(\"<II\", digest)\n    key_a |= 1\n    key_b |= 1\n    factors = (\n        (key_a * _CS64_FACTOR) & mask,\n        (key_b * _CS64_FACTOR) & mask,\n    )\n    terms = [\n        (coefficient * factors[index % 2]) & mask\n        for index, (coefficient, _) in enumerate(_CS64_COEFFICIENTS)\n    ]\n    offsets = [offset for _, offset in _CS64_COEFFICIENTS]\n    for index, word in enumerate(_words_le4_even(b\"\\x00\" + data)):\n        term = word * (key_a if index % 2 == 0 else key_b)\n        offset = _rol16(word) * (0xEF0569FB if index % 2 == 0 else 0xC31713DB)\n        if index == 0:\n            term += _CS64_ADJUSTMENT0 * factors[0]\n            offset += _CS64_ADJUSTMENT1\n        terms.append(term & mask)\n        offsets.append(offset & mask)\n    swap_acc = swap_last = state = acc = 0\n    for index in range(0, len(terms), 2):\n        x, y = terms[index], terms[index + 1]\n        t = _rol16((offsets[index] + x) & mask)\n        q = (t * 0x76F50F34) & mask\n        swap_acc += (_rol16(q) * 0xC3EFEA97 + q) & mask\n        t = _rol16((offsets[index + 1] + y) & mask)\n        q = (t * 0x1881CE3C) & mask\n        swap_last = (_rol16(q) * 0x35BD1EC9 + q) & mask\n        swap_acc = (swap_acc + swap_last) & mask\n\n        state = (state * key_a + x) & mask\n        state = (_rol16(state) * 0xCF98B111) & mask\n        state = (_rol16(state) * 0x87085B9F) & mask\n        state = (_rol16(state) * 0x12CEB96D) & mask\n        state = (_rol16(state) * 0x257E1D83) & mask\n        acc += state\n        t = (state * key_b + y) & mask\n        t = (_rol16(t) * 0xA27416F5) & mask\n        t = (_rol16(t) * 0xD38396FF) & mask\n        state = (_rol16((_rol16(t) * 0x7C932B89) & mask) * 0xBFA49F69) & mask\n        acc = (acc + state) & mask\n    return swap_last ^ state, swap_acc ^ acc\n\n\n@lru_cache(maxsize=1)\ndef _token_hash(data: bytes) -> tuple[str, str]:\n    \"\"\"Compute the token hash components.\"\"\"\n    digest = _sha256_digest(data)\n    cs64 = struct.pack(\"<II\", *_cs64_digest(data, digest)).hex().upper()\n    return cs64, digest.hex().upper()\n\n\ndef generate_sec_ms_gec_v2(unix_timestamp: Optional[float] = None) -> str:\n    \"\"\"\n    Generates a v2 Sec-MS-GEC token value.\n\n    The token combines CS64 and SHA256 digests in the format\n    \"<16 hex>-<64 hex>\".\n\n    Args:\n        unix_timestamp (float): Value to use instead of the current time, for\n            testing.\n\n    Returns:\n        str: The generated v2 token value.\n    \"\"\"\n    if unix_timestamp is None:\n        ticks = DRM.get_unix_timestamp()\n    else:\n        ticks = float(unix_timestamp)\n    ticks += WIN_EPOCH\n    ticks -= ticks % 300\n    ticks *= S_TO_NS / 100\n    str_to_hash = f\"{ticks:.0f}{TRUSTED_CLIENT_TOKEN}\".encode(\"ascii\")\n    cs64, sha256 = _token_hash(str_to_hash)\n    return f\"{cs64}-{sha256}\"\n\n\nclass DRM:\n    \"\"\"\n    Class to handle DRM operations with clock skew correction.\n    \"\"\"\n\n    clock_skew_seconds: float = 0.0\n\n    @staticmethod\n    def adj_clock_skew_seconds(skew_seconds: float) -> None:\n        \"\"\"\n        Adjust the clock skew in seconds in case the system clock is off.\n\n        This method updates the `clock_skew_seconds` attribute of the DRM class\n        to the specified number of seconds.\n\n        Args:\n            skew_seconds (float): The number of seconds to adjust the clock skew to.\n\n        Returns:\n            None\n        \"\"\"\n        DRM.clock_skew_seconds += skew_seconds\n\n    @staticmethod\n    def get_unix_timestamp() -> float:\n        \"\"\"\n        Gets the current timestamp in Unix format with clock skew correction.\n\n        Returns:\n            float: The current timestamp in Unix format with clock skew correction.\n        \"\"\"\n        return dt.now(tz.utc).timestamp() + DRM.clock_skew_seconds\n\n    @staticmethod\n    def parse_rfc2616_date(date: str) -> Optional[float]:\n        \"\"\"\n        Parses an RFC 2616 date string into a Unix timestamp.\n\n        This function parses an RFC 2616 date string into a Unix timestamp.\n\n        Args:\n            date (str): RFC 2616 date string to parse.\n\n        Returns:\n            Optional[float]: Unix timestamp of the parsed date string, or None if parsing failed.\n        \"\"\"\n        try:\n            parsed = parsedate_to_datetime(date)\n            if parsed.tzinfo is None:\n                parsed = parsed.replace(tzinfo=tz.utc)\n            return parsed.timestamp()\n        except (TypeError, ValueError, OverflowError):\n            return None\n\n    @staticmethod\n    def handle_client_response_error(e: aiohttp.ClientResponseError) -> None:\n        \"\"\"\n        Handle a client response error.\n\n        This method adjusts the clock skew based on the server date in the response headers\n        and raises a SkewAdjustmentError if the server date is missing or invalid.\n\n        Args:\n            e (Exception): The client response error to handle.\n\n        Returns:\n            None\n        \"\"\"\n        if e.headers is None:\n            raise SkewAdjustmentError(\"No server date in headers.\") from e\n        server_date: Optional[str] = e.headers.get(\"Date\", None)\n        if server_date is None or not isinstance(server_date, str):\n            raise SkewAdjustmentError(\"No server date in headers.\") from e\n        server_date_parsed: Optional[float] = DRM.parse_rfc2616_date(server_date)\n        if server_date_parsed is None or not isinstance(server_date_parsed, float):\n            raise SkewAdjustmentError(\n                f\"Failed to parse server date: {server_date}\"\n            ) from e\n        client_date = DRM.get_unix_timestamp()\n        DRM.adj_clock_skew_seconds(server_date_parsed - client_date)\n\n    @staticmethod\n    def generate_sec_ms_gec() -> str:\n        \"\"\"\n        Generates the Sec-MS-GEC token value.\n\n        The token is derived from the current time in Windows file time format, adjusted for\n        clock skew and rounded down to the nearest 5 minutes. See\n        generate_sec_ms_gec_v2 for the v2 digest format.\n\n        Returns:\n            str: The generated Sec-MS-GEC token value.\n\n        See Also:\n            https://github.com/rany2/edge-tts/issues/290#issuecomment-2464956570\n        \"\"\"\n\n        return generate_sec_ms_gec_v2()\n\n    @staticmethod\n    def generate_muid() -> str:\n        \"\"\"\n        Generates a random MUID.\n\n        Returns:\n            str: The generated MUID.\n        \"\"\"\n        return secrets.token_hex(16).upper()\n\n    @staticmethod\n    def headers_with_muid(headers: dict[str, str]) -> dict[str, str]:\n        \"\"\"\n        Returns a copy of the given headers with the MUID header added.\n\n        Args:\n            headers (dict): The original headers.\n\n        Returns:\n            dict: The headers with the MUID header added.\n        \"\"\"\n        combined_headers = headers.copy()\n        assert \"Cookie\" not in combined_headers\n        combined_headers[\"Cookie\"] = f\"muid={DRM.generate_muid()};\"\n        return combined_headers\n",
+ "constants": "\"\"\"Constants for the edge_tts package.\"\"\"\n\nBASE_URL = \"speech.platform.bing.com/consumer/speech/synthesize/readaloud\"\nTRUSTED_CLIENT_TOKEN = \"6A5AA1D4EAFF4E9FB37E23D68491D6F4\"\n\nWSS_URL = f\"wss://{BASE_URL}/edge/v1?TrustedClientToken={TRUSTED_CLIENT_TOKEN}\"\nVOICE_LIST = f\"https://{BASE_URL}/voices/list?trustedclienttoken={TRUSTED_CLIENT_TOKEN}\"\n\nDEFAULT_VOICE = \"en-US-EmmaMultilingualNeural\"\n\nCHROMIUM_FULL_VERSION = \"143.0.3650.75\"\nCHROMIUM_MAJOR_VERSION = CHROMIUM_FULL_VERSION.split(\".\", maxsplit=1)[0]\nSEC_MS_GEC_VERSION = f\"2-{CHROMIUM_FULL_VERSION}\"\nBASE_HEADERS = {\n    \"User-Agent\": \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36\"\n    f\" (KHTML, like Gecko) Chrome/{CHROMIUM_MAJOR_VERSION}.0.0.0 Safari/537.36\"\n    f\" Edg/{CHROMIUM_MAJOR_VERSION}.0.0.0\",\n    \"Accept-Encoding\": \"gzip, deflate, br, zstd\",\n    \"Accept-Language\": \"en-US,en;q=0.9\",\n}\nWSS_HEADERS = {\n    \"Pragma\": \"no-cache\",\n    \"Cache-Control\": \"no-cache\",\n    \"Origin\": \"chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold\",\n    \"Sec-WebSocket-Version\": \"13\",\n}\nWSS_HEADERS.update(BASE_HEADERS)\nVOICE_HEADERS = {\n    \"Authority\": \"speech.platform.bing.com\",\n    \"Sec-CH-UA\": f'\" Not;A Brand\";v=\"99\", \"Microso"
+}

@@ -1,0 +1,267 @@
+{
+  "name": "hisho",
+  "version": "0.14.4",
+  "description": "hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り・HTML の撮影と図解・説明動画）",
+  "author": "yuma-seno",
+  "license": "MIT",
+  "homepage": "https://github.com/yuma-seno/hisho#readme",
+  "bugs": {
+    "url": "https://github.com/yuma-seno/hisho/issues"
+  },
+  "type": "module",
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "^0.117.1",
+    "@agentclientprotocol/codex-acp": "^2.15.0",
+    "@agentclientprotocol/sdk": "^2.15.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "bun": "1.4.5",
+    "playwright-core": "1.65.1",
+    "systray2": "2.1.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+  },
+  "hisho": {
+    "tools": {
+      "github-watch": {
+        "default": true
+      },
+      "render": {
+        "default": true
+      }
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuma-seno/hisho.git"
+  }
+}
+#!/usr/bin/env bash
+# 道具の bin（Bash の PATH に入る）。bun は、この版の写しの bin/bun（hisho が置く）があればそれ、無ければ PATH のもの（リポジトリから動かす開発）
+d="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+b=bun
+for f in "$d/../../bin/bun" "$d/../../bin/bun.exe"; do [ -f "$f" ] && b="$f" && break; done
+exec "$b" "$d/src/diagram.ts" "$@"
+@echo off
+rem use the version copy bin/bun.exe (placed by hisho) if present, else bun on PATH (dev from the repo)
+set "HISHO_BUN=%~dp0..\..\..\bin\bun.exe"
+if not exist "%HISHO_BUN%" set "HISHO_BUN=bun"
+"%HISHO_BUN%" "%~dp0..\src\diagram.ts" %*
+exit /b %errorlevel%
+#!/usr/bin/env bash
+# 道具の bin（Bash の PATH に入る）。bun は、この版の写しの bin/bun（hisho が置く）があればそれ、無ければ PATH のもの（リポジトリから動かす開発）
+d="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+b=bun
+for f in "$d/../../bin/bun" "$d/../../bin/bun.exe"; do [ -f "$f" ] && b="$f" && break; done
+exec "$b" "$d/src/cli.ts" "$@"
+@echo off
+rem use the version copy bin/bun.exe (placed by hisho) if present, else bun on PATH (dev from the repo)
+set "HISHO_BUN=%~dp0..\..\..\bin\bun.exe"
+if not exist "%HISHO_BUN%" set "HISHO_BUN=bun"
+"%HISHO_BUN%" "%~dp0..\src\cli.ts" %*
+exit /b %errorlevel%
+#!/usr/bin/env bash
+# 道具の bin（Bash の PATH に入る）。bun は、この版の写しの bin/bun（hisho が置く）があればそれ、無ければ PATH のもの（リポジトリから動かす開発）
+d="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+b=bun
+for f in "$d/../../bin/bun" "$d/../../bin/bun.exe"; do [ -f "$f" ] && b="$f" && break; done
+exec "$b" "$d/src/video.ts" "$@"
+@echo off
+rem use the version copy bin/bun.exe (placed by hisho) if present, else bun on PATH (dev from the repo)
+set "HISHO_BUN=%~dp0..\..\..\bin\bun.exe"
+if not exist "%HISHO_BUN%" set "HISHO_BUN=bun"
+"%HISHO_BUN%" "%~dp0..\src\video.ts" %*
+exit /b %errorlevel%
+      throw new Stop("日本語の書体が無く、文字が □ になります。video doctor で確かめてください。");
+    }
+    return await use(page);
+  } finally {
+    await page.close();
+  }
+}
+
+async function check(m: Machine, path: string, preview: string): Promise<number> {
+  requirePage(path);
+  const browser = browserOf(m);
+  if (browser.path === null) throw new Stop(browser.message);
+  return withPage(m, browser.path, path, async (page) => {
+    const written = await page.preview(preview);
+    const { width, height, duration, frames, segs } = page.meta;
+    console.log(`${path}：${width}×${height}・${duration} 秒・${frames} コマ`);
+    for (const s of segs) console.log(`  ${s.s}–${s.e}  ${s.cap || "（導入）"}`);
+    console.log("全部のコマが描けました。書き出す前に、次の絵を見てください：");
+    for (const file of written) console.log(`  ${file}`);
+    return 0;
+  });
+}
+
+// ナレーションを 1 行ずつ音にして、コマ数の長さの 1 本の音声にする ffmpeg の引数を返す。
+// amix で重ねず、無音と声を順につなぐ（amix は入力の数で音量を割り、止める指定は古い ffmpeg に無い）
+function narrationArgs(m: Machine, ffmpeg: string, edge: string[], voice: string | undefined, page: Page, work: string): { inputs: string[]; filter: string } {
+  const { narration, duration } = page.meta;
+  if (!narration.length) throw new Stop("ナレーションを頼まれましたが、ページの NARRATION が空です。");
+  const speaker = voice ?? (narration.some((line) => line.text.match(CJK)) ? VOICES.cjk : VOICES.latin);
+  const inputs: string[] = [];
+  const filters: string[] = [];
+  const parts: string[] = [];
+  let cursor = 0;
+  const silence = (seconds: number, label: string) => {
+    if (seconds <= 0.001) return;
+    filters.push(`aevalsrc=0:d=${seconds.toFixed(3)}:s=48000[${label}]`);
+    parts.push(`[${label}]`);
+  };
+  narration.forEach((line, i) => {
+    const file = join(work, `line-${i + 1}.mp3`);
+    const spoken = m.run([...edge, "--voice", speaker, `--text=${line.text}`, "--write-media", file]);
+    if (spoken.code !== 0) throw new Stop(`edge-tts が ${i + 1} 行目で失敗しました（通信できるか確かめる）：${spoken.stderr.trim().split("\n").at(-1)}`);
+    const found = m.run([ffmpeg, "-hide_banner", "-i", file]).stderr.match(/Duration: (\d+):(\d+):([\d.]+)/);
+    if (!found) throw new Stop(`${i + 1} 行目の音の長さが読めません（edge-tts の出力が音声でない）`);
+    const length = Number(found[1]) * 3600 + Number(found[2]) * 60 + Number(found[3]);
+    const limit = narration[i + 1]?.start ?? duration;
+    if (line.start + length > limit) throw new Stop(`${i + 1} 行目の声が次の行か終わりを ${(line.start + length - limit).toFixed(2)} 秒越えます。短くするか、その SEG を長くしてください。`);
+    inputs.push("-i", file);
+    silence(line.start - cursor, `gap${i}`);
+    filters.push(`[${i + 1}:a]aformat=sample_rates=48000:channel_layouts=mono[voice${i}]`);
+    parts.push(`[voice${i}]`);
+    cursor = line.start + length;
+  });
+  silence(duration - cursor, "tail");
+  filters.push(`${parts.join("")}concat=n=${parts.length}:v=0:a=1[a]`);
+  return { inputs, filter: filters.join(";") };
+}
+
+async function make(m: Machine, path: string, out: string, narrate: boolean, voice: string | undefined): Promise<number> {
+  const format: Format | undefined = FORMATS[extname(out).toLowerCase() as keyof typeof FORMATS];
+  if (!format) throw new Stop(`出力は mp4 か webm にしてください（問いのカードの video が受け付ける形）：${out}`);
+tools/render/skills/diagram:
+LICENSE.txt
+SKILL.md
+
+tools/render/skills/explainer-video:
+LICENSE.txt
+NOTICE.md
+SKILL.md
+template.html
+
+tools/render/skills/render:
+SKILL.md
+
+tools/render/skills/visual-design:
+SKILL.md
+#
+# Everything but `tools` is yours. `tools` is the machinery's own.
+
+
+# Where work branches from and merges back to. Empty = the default branch.
+base_branch: ""
+
+
+# Run before checks, before deployments, and before an agent starts.
+environment:
+  # `tools/render` の動画の書き出し（#597）を CI と agent の実行で確かめるための ffmpeg。
+  # Ubuntu のパッケージは libx264・aac・libvpx-vp9・libopus を含む。
+  system_commands:
+    - sudo apt-get update && sudo apt-get install -y ffmpeg
+  # The repository's own tests come from this manifest's dependencies (zod and
+  # more); without this every run starts without node_modules and `bun test` or
+  # the mutation harness (dev/mutate) cannot load them.
+  setup_commands:
+    - bun install --frozen-lockfile
+  # Rebuilds of the environment one piece of work may ask for. The refusal goes
+  # to the agent, which carries on -- unlike the counters under `chain`.
+  max_reloads: 3
+
+
+# How a change is verified. Either let Atomaton run your checks, or name
+# `your_workflow` instead. Both is a configuration error.
+#
+# Every check's commands are read from the DEFAULT BRANCH, so a pull request cannot
+# add a check, rename one, or widen what one reaches, and an entry may name its own
+# secrets.
+checks:
+// 版の比べ方と、リポジトリ・Release の資産の URL（node の標準だけ。setup.ts・hisho update・エンジンの確かめが同じものを使う）。
+// 版の正本は package.json の version（数字.数字.数字）。版のフォルダの名前は、同じ版で中身が違うとき <版>-<16 進 8 字> になる。
+const nodeFs = require("node:fs");
+const nodePath = require("node:path");
+const { isBadVersion } = require("./stage.cjs");
+
+const PLAIN = /^(\d+)\.(\d+)\.(\d+)$/;
+const NAMED = /^(\d+)\.(\d+)\.(\d+)(?:-[0-9a-f]{8})?$/; // 版の名前：<版> か <版>-<hash 8 文字>
+
+// dir の package.json の版。数字.数字.数字 でなければ投げる（版はフォルダ名になるため）
+function engineVersion(dir, fs = nodeFs) {
+  const file = nodePath.join(dir, "package.json");
+  let v;
+  try {
+    v = JSON.parse(fs.readFileSync(file, "utf8"))?.version;
+  } catch (e) {
+    throw new Error(`package.json を読めない（${file}）：${e.message}`);
+  }
+  if (typeof v !== "string" || !PLAIN.test(v)) throw new Error(`package.json の version が 数字.数字.数字 でない（${file}：${JSON.stringify(v)}）`);
+  return v;
+}
+
+// 数字ごとに比べる（0.1.9 < 0.1.10）。ハッシュは比べない（0.1.17 と 0.1.17-xxxxxxxx は等しい）。形が違えば投げる。a が小さければ -1・同じなら 0・大きければ 1
+function compareVersion(a, b) {
+  const parts = (v) => {
+    const m = typeof v === "string" ? NAMED.exec(v) : null;
+    if (!m) throw new Error(`版の形が違う：${JSON.stringify(v)}`);
+    return m.slice(1, 4).map(BigInt);
+  };
+  const x = parts(a);
+  const y = parts(b);
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
+  return 0;
+}
+
+// version が今の版より新しく、悪い版（引き継ぎに失敗して控えた名前。ハッシュ付きでも当たる）でもないか
+function isNewer(version, current, bad = []) {
+  return compareVersion(version, current) > 0 && !isBadVersion(version, bad);
+}
+
+// dir の package.json の repository から「持ち主/名前」を返す（GitHub のものだけ。それ以外は投げる）
+function repository(dir, fs = nodeFs) {
+  const file = nodePath.join(dir, "package.json");
+  let r;
+  try {
+    r = JSON.parse(fs.readFileSync(file, "utf8"))?.repository;
+  } catch (e) {
+    throw new Error(`package.json を読めない（${file}）：${e.message}`);
+  }
+  const url = typeof r === "string" ? r : r?.url;
+  const m = typeof url === "string" ? /^(?:(?:git\+)?https:\/\/github\.com\/|git@github\.com:|github:)?([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(url) : null;
+  if (!m) throw new Error(`package.json の repository が GitHub のものでない（${file}：${JSON.stringify(url)}）`);
+  return `${m[1]}/${m[2]}`;
+}
+
+// Release の資産の URL。版が無ければ最新（releases/latest/download）、あればその版（releases/download/v<版>）
+function assetUrl(repo, asset, version) {
+  if (version !== undefined && !PLAIN.test(version)) throw new Error(`版の形が違う：${JSON.stringify(version)}`);
+  return `https://github.com/${repo}/releases/${version === undefined ? "latest/download" : `download/v${version}`}/${asset}`;
+}
+
+// 公開された Release のうち、今の版より新しく悪い版でないものを、新しい順に返す：[{ version, body }]（body が無ければ ""）。
+// 下書き・プレリリース・v数字.数字.数字 でないタグは除く。Release が 1 つも無い・リポジトリが無い（404）は []。
+// 回数の制限の 403・429・そのほかの応答・繋がらない・応答の形が違うときは投げる（呼ぶ側が「失敗」として扱う）。fetch は差し替えられる（試験は GitHub に繋がない）。
+const RELEASE_TAG = /^v(\d+\.\d+\.\d+)$/;
+async function newerReleases(current, bad, { repo, fetch = globalThis.fetch, timeoutMs = 20_000 } = {}) {
+  let res;
+  try {
+    res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`, {
+      headers: { accept: "application/vnd.github+json", "user-agent": "hisho" },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (e) {
+    throw new Error(`繋がらない：${e?.message ?? e}`);
+  }
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`GitHub が ${res.status} を返した`);
+  let list;
+  try {
+    list = await res.json();
+docs/usage.md:65:- **説明動画を作る**：同じ道具の `video` が、HTML の Canvas に描いた絵を mp4 か webm（50MB まで）にします。問いのカードの `html` の `video` にそのまま使えます。指定しなければ字幕の入った無音の動画です。Chrome か Edge などのブラウザ、ffmpeg、日本語の書体が要り、hisho は同梱も自動の導入もしません。有無と入れ方は `video doctor` で分かります（この道具を選んだエージェントに頼むと実行します）。声を付けるときは edge-tts（Python の道具）も要ります。**edge-tts はナレーションの文章を外部（Microsoft の音声サービス）へ送るので、秘密の内容を読ませないでください。**
+docs/customize.md:75:| `render` | `render`・`diagram`・`video` | `render`：この PC の HTML（画面の見本・カード・比較表）を指定幅で撮って PNG にする。`diagram`：JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にする。`video`：HTML の Canvas の絵を説明動画（mp4・webm）にする（ffmpeg が要る。声は任意で edge-tts。文章が Microsoft へ送られる） |
+docs/dev/design.md:59:- **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`：この PC の HTML を PNG に撮る。`diagram`：JSON の指定から関係の図を PNG にする。撮る所は `render` と同じコード。`video`：Canvas の HTML を説明動画にする。ブラウザの探し方は `render` と同じで、ffmpeg・edge-tts は同梱しない。edge-tts は `--narrate`・`--voice` のときだけ起こす（文章が外部へ出るため））。hisho と一緒に入る（別に入れる手順はない）。リマインド・休みの日・保存庫は、道具ではなくエンジンが持つ（ツール `remind_*`・`offday_*`・`archive_search`・`archive_read`）。
+docs/dev/design.md:337:- **写し**（`lib/core/card-media.ts`）：カードの `html` の `src`・`poster` にある画像と動画は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変えても消しても、判断のときに見たものが残る。写し済みの `/api/media/…` は、写しがあればそのまま通る。`img`・`video` には現物かイメージか（`data-shows`）が要る。

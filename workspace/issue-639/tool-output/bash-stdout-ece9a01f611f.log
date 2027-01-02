@@ -1,0 +1,266 @@
+     1	// hisho uninstall（bun で動く。node の標準の API だけを使う。入口 hisho.cjs が呼ぶ）。順番：
+     2	//   1. 残すものの一覧を、エンジンに聞く（main.ts uninstall --list。何も変えない）
+     3	//   2. エンジンの uninstall：サーバー・保存庫の親を止める → 自動起動・保存庫のタスクを外す（lib/boot/uninstall.ts）。1 つでも外せなければ、ここで止める（版の写しは消さない。直して、もう一度動かせる）
+     4	//   3. 版の写し（<家>\current・versions）を消す。動いている bun.exe は自分のフォルダを消せないので、エンジンが終わってから、bun が消す
+     5	//   4. 残したものの一覧と、「消したいときは手で消してください」「入れ直すときは 1 行の入れ役」を出す
+     6	// ワークスペース・データ（config.json・時計の記録・保存庫の家と DB）は消さない。消したもの：current・versions・current の途中の残り・bad-versions.json・source.json（この PC の npm からの切り替えが済んだら、setup.ts と uninstall.cjs の両方から消す）・update.lock・入口（~/.local/bin の hisho.cmd・hisho）だけ。
+     7	// PATH の ~/.local/bin（Claude Code などと共有）と、ワークスペースの receivers.core（先が無くなるだけ）は、消さない。
+     8	// エンジンは、bun（動かしている自分。process.execPath）で、current が使えればその版の main.ts を動かす。
+     9	// Windows で動いている bun.exe は、自分の版のフォルダを消せない：消せなかったものとして道を出し、hisho が止まった後に手で消す（終了コード 1）。
+    10	"use strict";
+    11	const cp = require("node:child_process");
+    12	const nodeFs = require("node:fs");
+    13	const nodePath = require("node:path");
+    14	const os = require("node:os");
+    15	const stage = require("./stage.cjs");
+    16	
+    17	const alivePid = (pid) => {
+    18	  try {
+    19	    process.kill(pid, 0);
+    20	    return true;
+    21	  } catch (e) {
+    22	    return !!e && e.code === "EPERM";
+    23	  }
+    24	};
+    25	
+    26	// 1 段ずつ lstat で見る。リンク（Windows の junction・symlink）は、リンクだけを外す（先の中身には触れない）。実体のフォルダは、中身を 1 つずつ同じ見方で消してから外す。
+    27	// rmSync(recursive) を直接使わない：junction の扱いが node の版で違い、先のユーザーデータを消すおそれがある（本番は bun で動く）。
+    28	// 戻り値：在ったか（無ければ false）
+    29	function removeEntry(fs, p) {
+    30	  let st;
+    31	  try {
+    32	    st = fs.lstatSync(p);
+    33	  } catch {
+    34	    return false;
+    35	  }
+    36	  if (st.isSymbolicLink()) {
+    37	    try {
+    38	      fs.unlinkSync(p);
+    39	    } catch {
+    40	      fs.rmdirSync(p); // junction は rmdir で外れる
+    41	    }
+    42	    return true;
+    43	  }
+    44	  if (st.isDirectory()) {
+    45	    for (const n of fs.readdirSync(p)) removeEntry(fs, nodePath.join(p, n));
+    46	    fs.rmdirSync(p);
+    47	    return true;
+    48	  }
+    49	  fs.rmSync(p, { force: true, maxRetries: 5, retryDelay: 200 });
+    50	  return true;
+    51	}
+    52	
+    53	const isLink = (fs, p) => {
+    54	  try {
+    55	    return fs.lstatSync(p).isSymbolicLink();
+    56	  } catch {
+    57	    return false;
+    58	  }
+    59	};
+    60	
+    61	// 版のフォルダを使っているプロセス（.inuse\<pid> が生きている）。無ければ []
+    62	function liveUsers(fs, vdir, alive) {
+    63	  let names;
+    64	  try {
+    65	    names = fs.readdirSync(nodePath.join(vdir, ".inuse"));
+    66	  } catch {
+    67	    return [];
+    68	  }
+    69	  return names.filter((n) => /^\d+$/.test(n) && alive(Number(n)));
+    70	}
+    71	
+    72	// 入口（hisho.cmd・hisho）は、hisho.cjs を動かすもの（中身を見て確かめる）だけを消す。別のものが同じ名前で置かれていても消さない
+    73	const ENTRY_NAMES = ["hisho.cmd", "hisho"];
+    74	function removeEntryFile(fs, p) {
+    75	  let text;
+    76	  try {
+    77	    text = fs.readFileSync(p, "utf8");
+    78	  } catch {
+    79	    return false;
+    80	  }
+    81	  if (!text.includes("hisho.cjs")) return false;
+    82	  fs.rmSync(p, { force: true });
+    83	  return true;
+    84	}
+    85	
+    86	// 版の写しと、その控えを消す。戻り値：{ removed: [パス], failed: [{ path, why }] }
+    87	function deleteCopies(home, deps = {}) {
+    88	  const fs = deps.fs || nodeFs;
+    89	  const alive = deps.alive || alivePid;
+    90	  const removed = [];
+    91	  const failed = [];
+    92	  // 在ったものだけ「消した」に数える（何も無かったときに「消した」と出さない）
+    93	  const attempt = (p, fn) => {
+    94	    try {
+    95	      if (fn()) removed.push(p);
+    96	    } catch (e) {
+    97	      failed.push({ path: p, why: (e && e.message) || String(e) });
+    98	    }
+    99	  };
+   100	  // current とその途中の残り（先に外す：以降、新しく動かす者が現れない）
+   101	  let entries = [];
+   102	  try {
+   103	    entries = fs.readdirSync(home);
+   104	  } catch {}
+   105	  for (const n of entries) if (n === "current" || /^current\.(tmp|old)-/.test(n)) attempt(nodePath.join(home, n), () => removeEntry(fs, nodePath.join(home, n)));
+   106	
+   107	  const vdir = stage.versionsDir(home);
+   108	  if (isLink(fs, vdir)) {
+   109	    attempt(vdir, () => removeEntry(fs, vdir)); // versions 自体がリンク：リンクだけ外す（中の一覧は読まない。先のデータに触れない）
+   110	  } else {
+   111	    let vers = [];
+   112	    try {
+   113	      vers = fs.readdirSync(vdir);
+   114	    } catch {}
+   115	    for (const n of vers) {
+   116	      const p = nodePath.join(vdir, n);
+   117	      if (isLink(fs, p)) {
+   118	        attempt(p, () => removeEntry(fs, p)); // 版のフォルダがリンク：リンクだけ外す
+   119	        continue;
+   120	      }
+   121	      const users = liveUsers(fs, p, alive);
+   122	      if (users.length) {
+   123	        failed.push({ path: p, why: `使用中（プロセス ${users.join("・")}）。止めてから、もう一度動かす` });
+   124	        continue;
+   125	      }
+   126	      attempt(p, () => {
+   127	        fs.rmSync(nodePath.join(p, ".complete"), { force: true }); // 途中で止まっても、揃った写しに見えない
+   128	        return removeEntry(fs, p);
+   129	      });
+   130	    }
+   131	    if (!failed.some((f) => f.path.startsWith(vdir))) attempt(vdir, () => removeEntry(fs, vdir)); // 空でも消す
+   132	  }
+   133	  // source.json は npm の時代の控え。この PC の npm からの切り替えが済んだら、setup.ts と uninstall.cjs の両方から消す
+   134	  for (const f of ["bad-versions.json", "source.json", "update.lock"]) attempt(nodePath.join(home, f), () => removeEntry(fs, nodePath.join(home, f)));
+   135	  const binDir = deps.binDir || nodePath.join(deps.homedir || os.homedir(), ".local", "bin");
+   136	  for (const n of ENTRY_NAMES) attempt(nodePath.join(binDir, n), () => removeEntryFile(fs, nodePath.join(binDir, n)));
+   137	  return { removed, failed };
+   138	}
+   139	
+   140	const defaultRun = (cmd, args, opts) => cp.spawnSync(cmd, args, { windowsHide: true, ...opts });
+   141	
+   142	// 戻り値：終了コード（0 ＝ すべて外して消した。1 ＝ 外せない・消せないものがある）
+   143	function runUninstall(root, home, deps = {}) {
+   144	  const args = deps.args || []; // hisho uninstall の後ろの引数（--workspace <dir> など）。エンジンにそのまま渡す
+   145	  const run = deps.run || defaultRun;
+   146	  const fs = deps.fs || nodeFs;
+   147	  const log = deps.log || ((s) => console.log(s));
+   148	  const err = deps.err || ((s) => console.error(s));
+   149	
+   150	  const bun = deps.bun || process.execPath; // 動かしている自分の bun
+   151	  const cur = stage.currentUsable(home, deps) ? stage.currentTarget(home, deps) : null;
+   152	  const main = nodePath.join(cur || root, "engine", "main.ts");
+   153	
+   154	  let left = null;
+   155	  const ls = run(bun, [main, "uninstall", "--list", ...args], { encoding: "utf8" });
+   156	  if (ls.status === 0) {
+   157	    try {
+   158	      left = JSON.parse(String(ls.stdout).trim().split(/\r?\n/).pop());
+   159	    } catch {}
+   160	  }
+   161	
+   162	  const eng = run(bun, [main, "uninstall", ...args], { stdio: "inherit" });
+   163	  if (eng.error || eng.status !== 0) {
+   164	    err("hisho uninstall：止める・登録を外すのに失敗したものがある（上の出力）。版の写しは消していない。直してから、もう一度動かす");
+   165	    return 1;
+   166	  }
+   167	
+   168	  const del = deleteCopies(home, deps);
+   169	  log(del.failed.length ? "版の写しの削除：消せないものがある" : del.removed.length ? `版の写し（${stage.versionsDir(home)}・current）を消した` : "消す版の写しは無かった");
+   170	  if (del.failed.length) {
+   171	    for (const f of del.failed) err(`消せなかった：${f.path}（${f.why}）`);
+   172	    err("消せなかったものは、hisho が止まった後に手で消してください。");
+   173	  }
+   174	
+   175	  log("");
+   176	  if (left && left.length) {
+   177	    log("残したもの（消していません）：");
+   178	    for (const l of left) log(`  ${l.label}：${l.path}`);
+   179	  } else log(left ? "残したもの：なし" : "残したものの一覧を取れなかった（ワークスペース・設定・時計の記録・保存庫のデータは消していません）");
+   180	  log("消したいときは手で消してください。");
+   181	  log("データ（ワークスペース・設定・保存庫）は手で消してください。入れ直すときは、入れ役の 1 行（README）を動かしてください。");
+   182	  return del.failed.length ? 1 : 0;
+   183	}
+   184	
+   185	module.exports = { removeEntry, deleteCopies, runUninstall };
+----
+1:     1	// 版ごとの写し（<家>\versions\<版>）の置き場の決まり：current を切り替える・古い版を片づける・悪い版の控えを読み書きする。
+5:     5	//   <家>\versions\<版>\   版の写し（tar.gz の中身＋ bin\bun(.exe) ＋ node_modules ＋ .complete（版と中身のハッシュ））
+6:     6	//   <家>\current          → versions\<版>（Windows は junction、ほかは symlink）
+9:     9	// 試験のために、fs・platform・時計・pid・実行は deps で差し替えられる（省くと本物）。
+21:    21	  platform: deps.platform || process.platform,
+44:    44	// engine/lib/os/app-home.ts の appHome("hisho") と同じ置き場所（試験で突き合わせる）。Windows は %LOCALAPPDATA%、ほかは $XDG_DATA_HOME か ~/.local/share
+45:    45	function hishoHome(env = process.env, platform = process.platform, home = os.homedir()) {
+46:    46	  if (platform === "win32") return nodePath.join(env.LOCALAPPDATA || nodePath.join(home, "AppData", "Local"), "hisho");
+47:    47	  return nodePath.join(env.XDG_DATA_HOME || nodePath.join(home, ".local", "share"), "hisho");
+50:    50	const tarExe = (platform = process.platform, env = process.env) => (platform === "win32" ? nodePath.join(env.SystemRoot || env.SYSTEMROOT || "C:\\Windows", "System32", "tar.exe") : "tar");
+51:    51	const versionsDir = (home) => nodePath.join(home, "versions");
+52:    52	const currentPath = (home) => nodePath.join(home, "current");
+53:    53	const bunName = (platform = process.platform) => (platform === "win32" ? "bun.exe" : "bun");
+54:    54	const copyBunPath = (vdir, platform) => nodePath.join(vdir, "bin", bunName(platform));
+79:    79	  for (const e of fs.readdirSync(nodePath.join(root, rel), { withFileTypes: true })) {
+109:   109	  const { fs, platform } = ctx(deps);
+112:   112	  return exists(fs, copyBunPath(vdir, platform));
+133:   133	const rmQuiet = (fs, p) => {
+135:   135	    fs.rmSync(p, { recursive: true, force: true });
+144:   144	const updateLockPath = (home) => nodePath.join(home, "update.lock");
+148:   148	function lockState(home, deps) {
+150:   150	  const f = updateLockPath(home);
+170:   170	function acquireLock(home, deps) {
+172:   172	  const f = updateLockPath(home);
+173:   173	  c.fs.mkdirSync(home, { recursive: true });
+179:   179	          if (c.fs.readFileSync(f, "utf8").trim() === String(c.pid)) c.fs.rmSync(f, { force: true });
+185:   185	    const s = lockState(home, deps);
+188:   188	      const again = lockState(home, deps); // 読み直して、同じ死んだ pid のときだけ消す
+189:   189	      if (again.state === "dead" && again.pid === s.pid) c.fs.rmSync(f, { force: true });
+206:   206	    names = c.fs.readdirSync(inuseDir(vdir));
+219:   219	    else rmQuiet(c.fs, f);
+251:   251	  if (process.platform !== "win32") return Promise.resolve([]);
+261:   261	// 版のフォルダ（…\versions\<版>\）の下の実行ファイルを動かしている、またはコマンドラインに載せているプロセスがある版の集まり。大文字小文字と / \ は区別しない
+262:   262	function versionsInProcs(names, procs) {
+266:   266	    const re = new RegExp("versions\\\\" + lowerSlash(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?=[\\\\\"' \\n]|$)");
+277:   277	  if (c.platform !== "win32") return new Set(marked);
+280:   280	  return new Set([...versionsInProcs(names, procs), ...marked]);
+282:   282	// selfDir が <家>\versions\<版> の写しなら、自分の印を置いて、外す関数を返す（終わるときに自動で外す）。写しの外（リポジトリから動かすとき）は何もせず null
+283:   283	function markInUse(home, selfDir, deps) {
+285:   285	  if (!isVersionCopy(home, selfDir, deps)) return null;
+291:   291	    const release = () => void rmQuiet(c.fs, f);
+299:   299	// ---------------- 悪い版の控え（<家>\bad-versions.json。版の置き場の名前の配列。引き継ぎに失敗した版を、見守り役が書く） ----------------
+301:   301	const badVersionsFile = (home) => nodePath.join(home, "bad-versions.json");
+302:   302	function readBadVersions(home, deps) {
+303:   303	  const v = readJson(ctx(deps).fs, badVersionsFile(home));
+306:   306	function writeBad(home, list, c) {
+307:   307	  const f = badVersionsFile(home);
+313:   313	function addBadVersion(home, name, deps) {
+315:   315	  const all = readBadVersions(home, deps);
+316:   316	  if (!all.includes(name)) writeBad(home, [...all, name], c);
+319:   319	function removeBadVersion(home, name, deps) {
+320:   320	  const all = readBadVersions(home, deps);
+321:   321	  if (all.includes(name)) writeBad(home, all.filter((x) => x !== name), ctx(deps));
+331:   331	function currentVersion(home, deps) {
+333:   333	  const t = currentTarget(home, deps);
+340:   340	function trashDir(dir, home, c, later) {
+342:   342	  const trash = nodePath.join(versionsDir(home), `.trash-${nodePath.basename(dir)}-${c.pid}-${c.now()}`);
+346:   346	    rmQuiet(fs, nodePath.join(dir, ".complete")); // 退けられないときは、先に印を消してから中身を消す（途中で止まっても、揃った写しに見えない）
+348:   348	    fs.rmSync(dir, { recursive: true, force: true });
+351:   351	  rmQuiet(fs, nodePath.join(trash, ".complete"));
+353:   353	  rmQuiet(fs, trash);
+359:   359	function currentTarget(home, deps) {
+362:   362	    return fs.realpathSync(currentPath(home));
+368:   368	function currentUsable(home, deps) {
+369:   369	  const t = currentTarget(home, deps);
+373:   373	// current を versions\<名前> に向ける。名前は置き場所の名前（<版> か <版>-<hash 8 文字>）。
+378:   378	function flipCurrent(home, name, deps) {
+380:   380	  const { fs, platform } = c;
+381:   381	  const vdir = nodePath.join(versionsDir(home), name);
+383:   383	  const cur = currentPath(home);
+384:   384	  const before = currentTarget(home, deps); // 向け直す前の先（「1 つ前」として控える）
+389:   389	    if (platform === "win32") {
+417:   417	        for (const o of retired) rmQuiet(fs, o);
+420:   420	      for (const o of retired) rmQuiet(fs, o); // junction は、リンクだけが消える（先は残る）
+426:   426	    rmQuiet(fs, tmp);
+431:   431	      fs.writeFileSync(prevPath(home), nodePath.basename(before) + "\n"); // 書けなくても、向け直しは済んでいる（片づけは写した時刻で 1 つ前を選ぶ）
+437:   437	const prevPath = (home) => nodePath.join(home, "current.prev");
+438:   438	function readPrev(home, c) {
+440:   440	    const n = c.fs.readFileSync(prevPath(home), "utf8").trim();
+456:   456	// opts.deferRemove：中身は消さず、消すフォルダの道を result.toRemove に積む（見守り役が fs.promises.rm で消す。同期の rmSync で止まらないように）。
