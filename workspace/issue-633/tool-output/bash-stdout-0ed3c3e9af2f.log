@@ -1,0 +1,239 @@
+// 仕事の画面のスマホ幅では、ノードの詳細が下から開くシートになって図と一覧を覆う。詳細を「いつ開くか」をここで決める
+
+// 詳細の欄に出すノード。sheetShut は、選んだまま（図の強調は残して）シートだけを閉じておく印
+export const panelId = (selected, sheetShut, narrow) => (narrow && sheetShut ? null : selected);
+
+// 「あなたの番」で出すノード。スマホ幅で先頭を自動で選ぶと、開いたとたんに一覧が隠れる
+export const firstPick = (selected, listClosed, narrow, first) => (selected || listClosed || narrow ? selected : first);
+
+// 行き先が変わったあとの sheetShut。from は前のタブ（画面を開いた直後は null）。
+// ノードを指した行き先は開き、タブの切り替えだけなら切り替えた先を隠さない
+export function shutOnRoute(sheetShut, from, tab, focus) {
+  if (focus) return false;
+  return from && from !== tab ? true : sheetShut;
+}
+// 仕事の画面のスマホ幅（#585）：ノードの詳細は下から開くシートになり、図や一覧を覆う。
+// そのため、詳細を「いつ開くか」を、画面の幅ごとに確かめる（見た目はスクリーンショットで確かめる）
+import { describe, expect, test } from "bun:test";
+import { firstPick, panelId, shutOnRoute } from "../public/js/views/flow-sheet-logic.js";
+
+const NARROW = true;
+const WIDE = false;
+
+describe("「あなたの番」を開いたとき", () => {
+  test("PC 幅は、先頭の詳細を自動で出す", () => {
+    expect(firstPick(null, false, WIDE, "n1")).toBe("n1");
+  });
+
+  test("スマホ幅は、自動では何も選ばない", () => {
+    expect(firstPick(null, false, NARROW, "n1")).toBeNull();
+  });
+
+  test("選んでいるものは、幅にかかわらず入れ替えない", () => {
+    expect(firstPick("n2", false, WIDE, "n1")).toBe("n2");
+    expect(firstPick("n2", false, NARROW, "n1")).toBe("n2");
+  });
+
+  test("詳細を閉じたあとは、PC 幅でも勝手に出し直さない", () => {
+    expect(firstPick(null, true, WIDE, "n1")).toBeNull();
+  });
+});
+
+describe("行き先が変わったとき", () => {
+  test("タブを切り替えたら、シートは閉じたままにする", () => {
+    expect(shutOnRoute(false, "list", "flow", null)).toBe(true);
+    expect(shutOnRoute(false, "flow", "list", null)).toBe(true);
+  });
+
+  test("ノードを指したリンクは、タブが変わってもシートを開く", () => {
+    expect(shutOnRoute(true, null, "list", "n1")).toBe(false);
+    expect(shutOnRoute(true, "list", "flow", "n1")).toBe(false);
+  });
+
+  test("同じタブの中でも、ノードを指したリンクはシートを開く", () => {
+    expect(shutOnRoute(true, "flow", "flow", "n1")).toBe(false);
+    expect(shutOnRoute(true, "list", "list", "n1")).toBe(false);
+  });
+
+  test("同じタブのままなら、開け閉めは変わらない", () => {
+    expect(shutOnRoute(false, "flow", "flow", null)).toBe(false);
+    expect(shutOnRoute(true, "flow", "flow", null)).toBe(true);
+  });
+});
+
+describe("詳細の欄に出すもの", () => {
+  test("PC 幅は、選んでいるノードをいつも出す", () => {
+    expect(panelId("n1", true, WIDE)).toBe("n1");
+    expect(panelId("n1", false, WIDE)).toBe("n1");
+  });
+
+  test("スマホ幅は、シートを閉じたままにする間は出さない（図の選択は残る）", () => {
+    expect(panelId("n1", true, NARROW)).toBeNull();
+    expect(panelId("n1", false, NARROW)).toBe("n1");
+  });
+});
+// 仕事の右の欄の「回答欄」を描く。ノードの card に書かれたデータから作る（説明は card-desc.js）。
+// 回答欄の値で変わる所（使える欄・ボタン）は、描き直さずに sync で切り替える（打っている欄を保つため）
+import { answerOf, enabled, missing } from "../flow-form.js";
+import { esc, h } from "../util.js";
+
+const choice = (kind, f, { value: v, label: name, desc }) => `<label class="fl-opt"><input type="${kind}" name="fl-${f.key}" value="${esc(v)}"><span><b>${esc(name)}</b>${desc ? `<small>${esc(desc)}</small>` : ""}</span></label>`;
+const INPUT = {
+  radio: (f) => f.options.map((o) => choice("radio", f, o)).join(""),
+  checks: (f) => f.options.map((o) => choice("checkbox", f, o)).join(""),
+  check: (f) => choice("checkbox", f, { value: "yes", label: f.label }),
+  select: (f) => `<select name="fl-${f.key}"><option value="">選んでください</option>${f.options.map(({ value: v, label: name }) => `<option value="${esc(v)}">${esc(name)}</option>`).join("")}</select>`,
+  text: (f) => `<input type="text" name="fl-${f.key}" placeholder="${esc(f.placeholder ?? "")}">`,
+  textarea: (f) => `<textarea name="fl-${f.key}" rows="3" placeholder="${esc(f.placeholder ?? "")}"></textarea>`,
+};
+
+const choiceName = (f, v) => f.options?.find((o) => o.value === v)?.label ?? v;
+// 「〇〇で△△を選ぶと使えます」
+const condition = (fields, f) =>
+  Object.entries(f.when ?? {})
+    .map(([key, want]) => {
+      const src = fields.find((x) => x.key === key);
+      return `「${src.label}」で${[want].flat().map((v) => `「${choiceName(src, v).replace(/^[A-Z]　/, "")}」`).join("か")}`;
+    })
+    .join("、") + "を選ぶと使えます";
+
+export const formHtml = (fields) =>
+  fields
+    .map(
+      (f) =>
+        `<fieldset data-key="${f.key}">${f.type === "check" ? "" : `<legend>${esc(f.label)}${f.required ? `<em>必須</em>` : ""}</legend>`}` +
+        (f.when ? `<p class="fl-when">${esc(condition(fields, f))}</p>` : "") +
+        `${INPUT[f.type](f)}</fieldset>`,
+    )
+    .join("");
+
+const controls = (root, key) => [...root.querySelectorAll(`[name="fl-${key}"]`)];
+export function writeValues(root, fields, values) {
+  for (const f of fields)
+    for (const el of controls(root, f.key)) {
+      if (el.type === "radio" || el.type === "checkbox") el.checked = [values[f.key]].flat().includes(f.type === "check" ? true : el.value);
+      else el.value = values[f.key] ?? "";
+    }
+}
+export function readValues(root, fields) {
+  return Object.fromEntries(
+    fields.map((f) => {
+      const els = controls(root, f.key);
+      if (f.type === "check") return [f.key, els[0]?.checked ?? false];
+      if (f.type === "checks") return [f.key, els.filter((e) => e.checked).map((e) => e.value)];
+      if (f.type === "radio") return [f.key, els.find((e) => e.checked)?.value ?? ""];
+      return [f.key, els[0]?.value ?? ""];
+    }),
+  );
+}
+
+export function sync(root, fields, values) {
+  const on = enabled(fields, values);
+  for (const el of root.querySelectorAll("fieldset[data-key]")) el.disabled = !on.has(el.dataset.key);
+  const rest = missing(fields, values);
+  const go = root.querySelector('[data-act="answer"]');
+  if (go) {
+    go.disabled = rest.length > 0;
+    root.querySelector(".fl-rest").textContent = rest.length ? `あと：${rest.map((f) => f.label).join("、")}` : "";
+  }
+}
+
+// 送る中身を、人が読める 1 行にする
+export const summary = (fields, values) =>
+  Object.entries(answerOf(fields, values))
+    .map(([key, v]) => {
+      const f = fields.find((x) => x.key === key);
+      return f.type === "check" ? f.label : `${f.label}＝${[v].flat().map((x) => choiceName(f, x)).join("・")}`;
+    })
+    .join("、");
+
+export function zoomImage(src, alt) {
+  const d = h("dialog", { class: "fl-zoomed", onclick: () => d.close(), onclose: () => d.remove() }, h("img", { src, alt }));
+  document.body.append(d);
+  d.showModal();
+}
+== test/md-link.test.ts
+1:// 文中のファイルのリンク（public/js/md-link-logic.js・public/js/md.js・public/js/views/flow-side.js・public/style.css）：
+13:const side = src("js/views/flow-side.js");
+== test/talk-place.test.ts
+1:// チャットの位置・読み込みの決まり（talk-logic.js・dlg-nav.js の basePlan）。画面（DOM）を立てず、関数を直接呼ぶ。時計は差し替える
+4:import { basePlan } from "../public/js/dlg-nav.js";
+257:describe("下の画面の出し方（basePlan）：飛んだら URL を #/chat に戻す", () => {
+260:    expect(basePlan(focus, "#/chat", { sameView: false, shownHash: "#/todo" })).toEqual({ act: "show", hash: "#/chat", replace: "#/chat" });
+261:    expect(basePlan(focus, "#/chat", { sameView: true, shownHash: "#/chat" })).toEqual({ act: "jump", hash: "#/chat", replace: "#/chat" });
+262:    expect(basePlan(focus, "#/chat", { sameView: true, shownHash: "#/chat" }).act).toBe("jump"); // 戻したあとの同じリンク
+265:    expect(basePlan({ view: "talk", focus: null }, "#/chat", { sameView: true, shownHash: "#/chat" })).toEqual({ act: "keep", hash: "#/chat", replace: null });
+266:    expect(basePlan({ view: "talk", focus: null }, "#/chat", { sameView: false, shownHash: "#/chat" }).act).toBe("show");
+267:    expect(basePlan({ view: "agents", name: "a" }, "#/agents/a", { sameView: true, shownHash: "#/agents/b" })).toEqual({ act: "show", hash: "#/agents/a", replace: null });
+== test/talk-review.test.ts
+1:// チャットの位置・読み込み・画像の控え・行き先の、レビューで足した決まり（talk-logic.js・route.js）。画面（DOM）を立てず、関数を直接呼ぶ。時計は差し替える
+4:import { chatJumpId, canonical, canonicalFix, parse } from "../public/js/route.js";
+5:import { basePlan, shouldRender } from "../public/js/dlg-nav.js";
+356:describe("行き先の読み書き（route.js）", () => {
+358:    expect(parse("#/chat/m5")).toEqual({ view: "talk", focus: "m5" });
+359:    expect(parse("#/chat/x5")).toEqual({ view: "talk", focus: null });
+360:    expect(parse("#/chat/m5x")).toEqual({ view: "talk", focus: null });
+361:    expect(parse("#/chat")).toEqual({ view: "talk", focus: null });
+362:    expect(parse("#/secretary/log")).toEqual({ view: "flow", tab: "flow", focus: null });
+363:    expect(parse("#/tickets/12")).toEqual({ view: "flow", tab: "flow", focus: null });
+364:    expect(parse("#/agents/a%20b")).toEqual({ view: "chat", name: "a b" });
+366:  test("canonical：チャットの飛び先（m の ID）は外す。名前は URL 用に直す", () => {
+367:    expect(canonical(parse("#/chat/m5"))).toBe("#/chat");
+368:    expect(canonical(parse("#/agents/a%20b"))).toBe("#/agents/a%20b");
+369:    expect(canonical(parse("#/retired/x"))).toBe("#/retired/x");
+371:  test("canonicalFix：basePlan の置き換え先があればそれ。なければ（act が show・keep・詳細）canonical のまま。null を URL にしない", () => {
+373:    expect(canonicalFix(null, want)).toBe(want);
+374:    expect(canonicalFix({ act: "show", hash: want, replace: null }, want)).toBe(want); // 前は null になり、書き方がそろわなかった
+375:    expect(canonicalFix({ act: "keep", hash: "#/chat", replace: null }, "#/chat")).toBe("#/chat");
+376:    expect(canonicalFix({ act: "jump", hash: "#/chat", replace: "#/chat" }, "#/chat")).toBe("#/chat");
+377:    expect(canonicalFix({ act: "jump", hash: "#/a", replace: "#/a" }, "#/b")).toBe("#/a"); // 置き換え先と書き方が違えば、置き換え先
+378:    // basePlan と一緒に：行き先の書き方が違う（#/ だけ）ときも、canonical にそろう
+379:    const r = parse("#/");
+380:    const want2 = canonical(r);
+381:    expect(canonicalFix(basePlan(r, want2, { sameView: false, shownHash: "" }), want2)).toBe("#/flow");
+382:    const rj = parse("#/chat/m7");
+383:    expect(canonicalFix(basePlan(rj, canonical(rj), { sameView: true, shownHash: "#/chat" }), canonical(rj))).toBe("#/chat");
+385:  test("chatJumpId：#/chat/<m の ID> のリンクの、左クリックだけ（修飾キー・ほかのボタンはブラウザーに任せる）。ほかのリンクは null", () => {
+387:    expect(chatJumpId("#/chat/m12", click())).toBe("m12");
+388:    expect(chatJumpId("#/chat/m12", click({ ctrlKey: true }))).toBeNull();
+389:    expect(chatJumpId("#/chat/m12", click({ metaKey: true }))).toBeNull();
+390:    expect(chatJumpId("#/chat/m12", click({ shiftKey: true }))).toBeNull();
+391:    expect(chatJumpId("#/chat/m12", click({ altKey: true }))).toBeNull();
+392:    expect(chatJumpId("#/chat/m12", click({ button: 1 }))).toBeNull();
+393:    expect(chatJumpId("#/chat", click())).toBeNull();
+394:    expect(chatJumpId("#/chat/t5", click())).toBeNull();
+395:    expect(chatJumpId("#/chat/m12/x", click())).toBeNull();
+396:    expect(chatJumpId("#/todo/t5", click())).toBeNull();
+397:    expect(chatJumpId("https://example.com/#/chat/m12", click())).toBeNull();
+398:    expect(chatJumpId(null, click())).toBeNull();
+405:    expect(chatJumpId("#/chat/m150", { button: 0 })).toBe("m150");
+407:    expect(shouldRender("hashchange", "#/chat", "#/chat")).toBe(false);
+408:    expect(shouldRender("hashchange", "#/chat", "#/chat/m150")).toBe(true);
+410:    const plan = basePlan({ view: "talk", focus: "m150" }, "#/chat/m150", { sameView: true, shownHash: "#/chat" });
+412:    expect(canonicalFix(plan, "#/chat/m150")).toBe("#/chat");
+445:describe("変化の画面の行き先と並べ方（route.js・changes-logic.js）", () => {
+== test/todo-dialog.test.ts
+1:// ダイアログと画面の決まり：描き直すかの判断（dlg-nav）・畳む開くの控え（fold）・優先度の判断（turns）。
+5:import { backdropCloses, shouldRender } from "../public/js/dlg-nav.js";
+9:describe("描き直すかの判断（shouldRender）", () => {
+10:  test("描き直すかの判断（shouldRender）：popstate は必ず。hashchange は、描いた # と違うときだけ（二重に描かない）", () => {
+11:    expect(shouldRender("popstate", "#/todo/t5", "#/todo/t5")).toBe(true);
+12:    expect(shouldRender("hashchange", "#/todo/t5", "#/todo/t5")).toBe(false);
+13:    expect(shouldRender("hashchange", "#/todo/t5", "#/todo")).toBe(true);
+32:describe("native のダイアログも、外側（背景）の押下で閉じる（backdropCloses）", () => {
+37:    backdropCloses(d);
+50:    backdropCloses(d);
+61:    backdropCloses(d);
+69:    backdropCloses(d);
+101:    expect(src("js/app.js")).toContain('for (const d of document.querySelectorAll("dialog")) backdropCloses(d);');
+== test/work-screen.test.ts
+16:import { canonical, parse } from "../public/js/route.js";
+79:  onClientMessage({ send: (s: string) => void sent.push(JSON.parse(s)) } as any, JSON.stringify(m), (t) => ["true", [t]]);
+186:describe("行き先（route.js）", () => {
+189:    for (const hash of ["", "#/", "#/foo", "#/flow"]) expect(parse(hash)).toEqual(flow("flow"));
+192:    for (const hash of ["#/flow/n3", "#/todo/n3", "#/tasks/n3"]) expect(parse(hash)).toEqual(flow("flow", "n3"));
+193:    expect(parse("#/tasks/s03")).toEqual(flow("flow", "s3"));
+194:    expect(canonical(parse("#/todo/t7"))).toBe("#/flow/t7");
+197:    expect(parse("#/changes")).toEqual(flow("changes"));
+198:    expect(parse("#/changes/t3")).toEqual(flow("changes", "t3"));
+201:    for (const hash of ["#/flow", "#/flow/n3", "#/todo", "#/changes", "#/changes/t3"]) expect(parse(canonical(parse(hash)))).toEqual(parse(hash));

@@ -1,0 +1,78 @@
+(fail) 本物のブラウザ > 手元の WebSocket サーバーのフレームが新着に入る・条件に合わないものは入らない・通していないホストには作られない・すり抜けたら失敗して印が書かれる。終わったら Edge が残らない [20124.63ms]
+
+ 2549 pass
+ 31 skip
+ 27 fail
+ 2 errors
+ 17722 expect() calls
+Ran 2607 tests across 160 files. [535.65s]
+(fail) 区分・印の名前は画面と同じ > 画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい） [0.16ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > 対照：差し替えを全部外し、名前解決も断たない → 宛先（ws-a.test）に全経路が届く [20078.89ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > 差し替えを全部外しても、宛先の名前解決を断てば、どの経路も届かない（Worker・Service Worker を含め、起動の時点から効く） [20079.84ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > Service Worker を止めて動かし直しても（差し替えが消える）、断った宛先には届かない [20079.56ms]
+(fail) 区分・印の名前は画面と同じ > 画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい） [0.16ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > 対照：差し替えを全部外し、名前解決も断たない → 宛先（ws-a.test）に全経路が届く [20078.89ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > 差し替えを全部外しても、宛先の名前解決を断てば、どの経路も届かない（Worker・Service Worker を含め、起動の時点から効く） [20079.84ms]
+(fail) 主の層：名前解決を断つ（--host-resolver-rules）。時間の競り合いがない > Service Worker を止めて動かし直しても（差し替えが消える）、断った宛先には届かない [20079.56ms]
+(pass) 帯を開け閉めするキー（band.key） > 画面に出す形：既定は ⌥B [0.08ms]
+(pass) Enter で送るの控え：ws.enterSend に true を置き、読み直せる [0.06ms]
+
+test/desk-rules.test.ts:
+(pass) snapshot が画面に渡す規則 > 印は、開いている TODO に、付いた書き込みだけで付く（既読は見ない）。済んだものには付けない [0.83ms]
+(pass) snapshot が画面に渡す規則 > チャットの未読は、既読の位置より新しい、TODO に付いていない秘書の書き込みの数 [0.10ms]
+(pass) snapshot が画面に渡す規則 > 期限として読めない値（無い日・型違い・空）は badDue に入る。読める値・無い値は入れない [0.29ms]
+(pass) 画面（util.js）は badDue だけで期限を読む > badDue にあるものはそのまま返し、ないものは曜日を付ける [0.27ms]
+(pass) 区分・印の名前は画面と同じ > TURNS・TURN_LABEL・MARK_LABEL（サーバー）と turns.js の並び・名前が一致する [0.23ms]
+73 |     // 画面の並びは turn を持たない ""（あなたのTODO）を含む（サーバーの todo_list と同じ順）
+74 |     expect(js.TURNS).toEqual(["", ...TURNS]);
+75 |   });
+76 |   test("画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい）", () => {
+77 |     const dir = "engine/public";
+78 |     for (const f of readdirSync(dir, { recursive: true }) as string[]) {
+                         ^
+error: ENOENT: no such file or directory, scandir 'engine/public'
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/desk-rules.test.ts:78:21)
+(fail) 区分・印の名前は画面と同じ > 画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい） [0.16ms]
+--
+(pass) hisho audit > 拾う：10 個を超える箱 [16.22ms]
+(pass) hisho audit > 拾わない：10 個を超える箱（条件に当たらない形） [16.66ms]
+(pass) hisho audit > 知らない版は、変換せずに止まる [14.60ms]
+(pass) リマインドの期限確認 > 期限の来た開いた葉があれば true [64.81ms]
+(pass) リマインドの期限確認 > 済んだ葉の期限は見ない [67.11ms]
+
+test/app-home.test.ts:
+(pass) Windows は LOCALAPPDATA（無ければ ~/AppData/Local）の下 [0.05ms]
+(pass) Windows 以外は XDG_DATA_HOME（無ければ ~/.local/share）の下。LOCALAPPDATA は見ない [0.03ms]
+(pass) 時計の家：CLOCK_HOME があればそれ、なければ hisho の家の下の clock [0.07ms]
+  #
+  # `timeout_minutes` is that entry's own job ceiling, in whole minutes from 1 to
+  # 360. Default 30. Raise it for a check that is slow, not for one that hangs:
+  # the validation waits for the whole plan, and a check whose total would outlast
+  # a waiting job is refused rather than waited for.
+  #
+  # `secrets` is optional, and it decides which tree the commands run in.
+  #
+  # Naming none runs them in the pull request's tree, with no secret slots in the job
+  # at all — where most checks belong, because `bun test` should read the change.
+  jobs:
+    - name: secrets
+      commands:
+        - bun run "${ATOMATON_MACHINERY_ROOT:-.}/.github/atomaton-runtime/scripts/scan-secrets.ts"
+    # bun test（#50 で足した）。分離実行（--isolate）にしないと、bun test 既定の
+    # 「全ファイル同一プロセス」のせいで engine/test/archive/ の全ファイルが
+    # preload 段の DATA_DIR の不一致で落ち、archive の試験がそもそも流れない
+    # （DATA_DIR は engine/lib/archive/lib/paths.ts:8 でモジュール読み込み時に
+    # 一度だけ env から計算される）。
+    # 除外しているのは：
+    # - Edge を実際に起こす試験（ws-guard・websocket・ws-hold・fileview。Linux の
+    #   容器に Edge が無いので通らない。Mac の実機での確認は Issue #103 の残り）
+    # - dev/e2e/installer.test.ts（docker 前提の通し試験。1 本ずつ数十秒かかるので
+    #   普段の bun test には入れない。同ファイル先頭に流し方の記載あり。
+    #   **/installer.test.ts と書くと数秒で終わる engine/test/installer.test.ts の
+    #   部品の試験まで外れるので、e2e の方だけを指す）。
+    # Windows 専用だった stage・autostart・guard・core-link・structure・
+    # hisho-current・parts-patrol の各試験は、POSIX の実装で直って外した
+    # （Issue #120）。skip や修正で減らせば、除外は外してよい。
+    # node_modules の bun（package.json の版。bun install で入る）を PATH の先頭に置いて流す。
+    # ワークフローが入れる bun 1.4.2 は、GC が spawnSync の待ちに重なると子の終了に気づけず、
+    # 試験が時間切れになる（oven-sh/bun#47257・#43697）。試験が起こす `bun` も同じ版にする。

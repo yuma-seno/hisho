@@ -1,0 +1,89 @@
+public/js/views/talk.js:223:export const quoteRef = (id) => h("a", { class: "quote-ref", href: `#/chat/${id}` }, h("span", { class: "q-id", text: id }), h("span", { class: "q-head", text: headOf(id) }
+public/js/views/talk.js:593:      h("a", { class: "msg-id", href: `#/chat/${m.id}`, title: "このメッセージへのリンク", text: m.id }),
+public/js/views/flow-changes.js:4:import { backdropCloses } from "../dlg-nav.js";
+public/js/views/settings.js:166:  ui.setHead({ title: "設定", back: "#/flow" });
+public/js/views/flow-side.js:108:    ? `<a class="fl-source" href="#/chat/${chat}" title="チャットで開く">${text}<small>${chat}</small></a>`
+public/js/views/flow-side.js:127:    `<p><a href="#/changes/${encodeURIComponent(x.id)}">このノードの履歴</a></p>`
+public/js/views/flow-side.js:176:    out.push(msgRow({ mine, reply: m.replyTo ? quoteRef(m.replyTo) : null, body: linkRefs(body), meta: [h("b", { class: "msg-name", text: mine ? "あなた" : "秘書" }), h("a"
+public/js/views/agents.js:59:    { class: "ag-row", href: `#/agents/${encodeURIComponent(a.name)}`, title: a.purpose || "" },
+public/js/views/agents.js:74:    { class: "ag-row ret", href: `#/retired/${encodeURIComponent(a.name)}`, title: a.purpose || "" },
+public/js/views/agents.js:88:  if (!$("search").open) $("search").showModal();
+public/js/views/agents.js:120:  uiRef?.go(`#/agents/${encodeURIComponent(r.dataset.agent)}`);
+public/js/views/chat-search.js:73:    if (!dlg.open) dlg.showModal();
+public/js/views/retired.js:32:  if (agentOf(cur)) return uiRef.go(`#/agents/${encodeURIComponent(cur)}`, true);
+public/js/views/retired.js:35:    if (!S.agents.length) return uiRef.setHead({ title: labelOf(cur), back: "#/agents" }), uiRef.scroll(`retired:${cur}`).replaceChildren(div("empty", "読み込み中…"));
+public/js/views/retired.js:37:    return uiRef.go("#/agents", true);
+public/js/views/retired.js:46:    back: "#/agents",
+public/js/views/retired.js:47:    actions: [a.sessionId ? btn("会話を見る", () => uiRef.go(`#/agents/${enc}`), "sm") : null],
+public/js/views/chat.js:43:const secNote = h("div", { class: "sec-note" }, h("span", { text: "秘書とのやりとりはチャットで" }), btn("チャットを開く", () => uiRef?.go("#/chat"), "primary sm"));
+public/js/views/chat.js:44:const retNote = h("div", { class: "sec-note" }, h("span", { text: "しまったエージェントです。会話は見るだけで、話しかけられません。" }), btn("引き継ぎメモ", () => uiRef?.go(`#/retired/${encodeURIComponent(cur)}`
+public/js/views/chat.js:81:    return ui.go("#/agents", true);
+public/js/views/chat.js:107:    if (S.agents.length && !agentOf(cur) && !retiredOf(cur)) return toast(`${labelOf(cur)} はいません`), uiRef?.go("#/agents", true);
+public/js/views/chat.js:172:    back: "#/agents",
+public/js/views/chat.js:201:  uiRef.setHead({ title: ret.label, sub: [ret.pj, `しまった ${retiredDay(ret.retiredAt)}`, "見るだけ"].filter(Boolean).join(" · "), back: `#/retired/${encodeURIComponent(cur)}`, ac
+public/js/views/chat.js:647:  if (m.agent === cur && shown) toast(`${labelOf(m.agent)} は、いまはいません`), uiRef?.go("#/agents", true);
+public/js/views/chat.js:662:  if (!$("jump").open) $("jump").showModal();
+public/js/views/flow-sheet-logic.js:3:// 詳細の欄に出すノード。sheetShut は、選んだまま（図の強調は残して）シートだけを閉じておく印
+public/js/views/flow-sheet-logic.js:4:export const panelId = (selected, sheetShut, narrow) => (narrow && sheetShut ? null : selected);
+public/js/views/flow-sheet-logic.js:7:export const firstPick = (selected, listClosed, narrow, first) => (selected || listClosed || narrow ? selected : first);
+public/js/views/flow-sheet-logic.js:9:// 行き先が変わったあとの sheetShut。from は前のタブ（画面を開いた直後は null）。
+public/js/views/flow-sheet-logic.js:11:export function shutOnRoute(sheetShut, from, tab, focus) {
+public/js/views/flow-sheet-logic.js:13:  return from && from !== tab ? true : sheetShut;
+public/js/views/card-desc.js:106:    // 説明の中の #id は、画面の行き先（location.hash）を変えずに、そこへ送る（画面の #/… のリンクは通す）
+public/js/views/card-desc.js:108:    if (!href.startsWith("#") || href.startsWith("#/")) return;
+public/js/views/flow.js:6:import { canonical } from "../route.js";
+public/js/views/flow.js:11:import { firstPick, panelId, shutOnRoute } from "./flow-sheet-logic.js";
+public/js/views/flow.js:30:let histPushed = false; // 履歴の 1 つ前が、この画面の行き先（閉じるときは戻る）
+public/js/views/flow.js:32:let listClosed = false; // 「あなたの番」で右の欄を閉じた
+public/js/views/flow.js:33:let sheetShut = false; // スマホ幅で、選んだままシートを閉じている（flow-sheet-logic.js）
+public/js/views/flow.js:147:const side = () => renderSide(dom.side, M, panelId(selected, sheetShut, narrow()), () => draw(), moved);
+public/js/views/flow.js:167:    listClosed = false;
+public/js/views/flow.js:170:  if (tab === "list") selected = firstPick(selected, listClosed, narrow(), queue()[0]?.id ?? null);
+public/js/views/flow.js:250:  if (!el.open) el.showModal();
+public/js/views/flow.js:251:  renderChanges(body, { title: M.byId.get(route.focus)?.title, pick: pickFromHistory, clear: () => ui.go("#/changes", true) });
+public/js/views/flow.js:256:  if (histPushed) history.back();
+public/js/views/flow.js:399:  sheetShut = true;
+public/js/views/flow.js:406:  listClosed = true;
+public/js/views/flow.js:437:  if (d.go) return ((sheetShut = true), reveal(d.go));
+public/js/views/flow.js:438:  if (d.sel) return ((selected = d.sel), (listClosed = false), (sheetShut = false), draw());
+public/js/views/flow.js:452:  if (d.id) ((selected = d.id), (sheetShut = false), draw());
+public/js/views/flow.js:513:    sheetShut = shutOnRoute(sheetShut, from, tab, route.focus);
+public/js/views/flow.js:517:    histPushed = history.state?.pushed ?? (wasHistory ? histPushed : !!from);
+public/js/views/flow.js:518:    history.replaceState({ pushed: histPushed }, "");
+public/js/views/flow.js:520:  ui.setHead({ title: "仕事", actions: [iconBtn("changes", "履歴", () => ui.go("#/changes"), `hist-btn${inHistory() ? " on" : ""}`)] });
+public/js/views/flow-card.js:79:  d.showModal();
+public/js/views/todo-tags.js:8:const hrefOf = (t) => `#/flow/${encodeURIComponent(t.id)}`;
+public/js/app.js:5:import { backdropCloses, basePlan, shouldRender } from "./dlg-nav.js";
+public/js/app.js:7:import { canonical, canonicalFix, chatJumpId, parse } from "./route.js";
+public/js/app.js:20:  ["flow", "仕事", "flow", "#/flow"],
+public/js/app.js:21:  ["talk", "チャット", "chat", "#/chat"],
+public/js/app.js:22:  ["agents", "エージェント", "agents", "#/agents"],
+public/js/app.js:38:let shown = parse(location.hash); // 出している画面の行き先
+public/js/app.js:41:let renderedHash = null; // 最後に描いた URL の #（hashchange と popstate の二重の描き直しを避ける）
+public/js/app.js:44:  if (location.hash === hash) return render();
+public/js/app.js:45:  if (replace) history.replaceState(null, "", hash), render();
+public/js/app.js:46:  else location.hash = hash;
+public/js/app.js:85:addEventListener("hashchange", () => moves++);
+public/js/app.js:86:$("backBtn").onclick = () => (moves > 0 ? history.back() : go($("backBtn").dataset.to || "#/flow", true));
+public/js/app.js:104:  renderedHash = location.hash;
+public/js/app.js:107:  const r = parse(location.hash);
+public/js/app.js:112:  if (location.hash !== fix) history.replaceState(history.state, "", fix);
+public/js/app.js:118:for (const type of ["hashchange", "popstate"]) addEventListener(type, () => shouldRender(type, renderedHash, location.hash) && render());
+public/js/app.js:169:  ["agents", "エージェント", "agents", "#/agents"],
+public/js/app.js:185:    `<a href="#/agents/${encodeURIComponent(a.name)}" class="rail-agent ${a.name === cur ? "on" : ""}" title="${esc(a.purpose || "")}">${avatar(a.name, a.label, "sm", dotOf(a))}<s
+public/js/app.js:192:    `<a href="#/retired/${encodeURIComponent(a.name)}" class="rail-agent ret ${a.name === cur ? "on" : ""}" title="${esc(a.purpose || "")}">${avatar(a.name, a.label, "sm")}<span c
+public/js/app.js:268:  pill.href = `#/agents/${encodeURIComponent(who[0])}`;
+public/js/app.js:366:    if (e.data?.type === "open" && typeof e.data.url === "string") go(new URL(e.data.url, location.href).hash || "#/flow");
+public/js/app.js:386:  if (location.hash !== "#/settings") go("#/settings");
+public/js/refs.js:25:  if (kind === "m") return refExists(S.desk, "m", n) ? h("a", { class: "todo-link", href: `#/chat/m${Number(n)}`, title: "チャットのメッセージを開く", text }) : null;
+public/js/refs.js:27:  return x ? h("a", { class: "todo-link", href: `#/flow/${x.id}`, title: `${x.title}（押すと開く）`, text }) : null;
+public/js/usage.js:145:  if (!dlg().open) dlg().showModal();
+public/js/route.js:39:const WORK_HASH = { flow: "#/flow", list: "#/yours", changes: "#/changes" };
+public/js/route.js:41:  ({ talk: "#/chat", flow: r.view === "flow" ? `${WORK_HASH[r.tab]}${r.focus ? `/${encodeURIComponent(r.focus)}` : ""}` : "", agents: "#/agents", chat: `#/agents/${encodeURICompo
+public/js/dlg-nav.js:3:// 履歴が動いたとき、描き直すか。popstate は必ず（戻った先が今と同じ # だと hashchange が来ない：詳細 A→B→A と開いて × で 2 件戻るとき）。
+public/js/dlg-nav.js:4:// hashchange は、すでに描いた # と違うときだけ（同じ移動で popstate と hashchange の両方が来ても、2 回描かない）
+public/js/dlg-nav.js:5:export const shouldRender = (type, renderedHash, nowHash) => type === "popstate" || nowHash !== renderedHash;
+public/js/dlg-nav.js:25:// チャットの `#/chat/<ID>` は、飛ぶための一度きりの印：飛んだら URL は `#/chat` に戻す（古い ID が残ると、読み直すたびにそのメッセージへ飛ぶ）。
+public/js/dlg-nav.js:28:  if (r.view === "talk" && r.focus) return { act: cur.sameView ? "jump" : "show", hash: "#/chat", replace: "#/chat" };
+public/js/md.js:157:  if (!$("file").open) $("file").showModal();
+public/js/md.js:274:  if (!$("file").open) $("file").showModal();

@@ -1,0 +1,81 @@
+    # 試験が時間切れになる（oven-sh/bun#47257・#43697）。試験が起こす `bun` も同じ版にする。
+    # 見張り（dev/ci/watchdog.sh）は 600 秒で打ち切り、残ったプロセスと待ちの状態を出す（#550）。
+    # job の上限より先に切れる必要があるので、準備（1 分ほど）を足しても余る長さにしている。全体は 1〜2 分で終わる。
+    - name: test
+      timeout_minutes: 15
+      commands:
+        - PATH="$PWD/node_modules/.bin:$PATH"; bun --version && bash dev/ci/watchdog.sh 600 bun test --isolate --path-ignore-patterns='**/ws-guard.test.ts' --path-ignore-patterns='**/ws-hold.test.ts' --path-ignore-patterns='**/websocket.test.ts' --path-ignore-patterns='**/fileview.test.ts' --path-ignore-patterns='**/e2e/installer.test.ts'
+    # - name: test-macos
+    #   runs_on: macos-latest
+    #   commands: ["bun test"]
+    # Naming some runs them in the DEFAULT BRANCH's tree and hands the job those
+    # secrets and no others, so a relative path below is the file that is already
+    # merged. The pull request arrives as a path to read at $ATOMATON_PR_TREE — data,
+    # never something to execute. Add the secret to the repository first.
+    # - name: cloud-names
+    #   secrets: [AWS_ROLE_ARN]
+    #   commands:
+    #     - ./scripts/check-env-names.sh "$ATOMATON_PR_TREE"
+
+  # your_workflow: ci.yml
+
+test/desk-rules.test.ts:
+(pass) snapshot が画面に渡す規則 > 印は、開いている TODO に、付いた書き込みだけで付く（既読は見ない）。済んだものには付けない [0.83ms]
+(pass) snapshot が画面に渡す規則 > チャットの未読は、既読の位置より新しい、TODO に付いていない秘書の書き込みの数 [0.10ms]
+(pass) snapshot が画面に渡す規則 > 期限として読めない値（無い日・型違い・空）は badDue に入る。読める値・無い値は入れない [0.29ms]
+(pass) 画面（util.js）は badDue だけで期限を読む > badDue にあるものはそのまま返し、ないものは曜日を付ける [0.27ms]
+(pass) 区分・印の名前は画面と同じ > TURNS・TURN_LABEL・MARK_LABEL（サーバー）と turns.js の並び・名前が一致する [0.23ms]
+73 |     // 画面の並びは turn を持たない ""（あなたのTODO）を含む（サーバーの todo_list と同じ順）
+74 |     expect(js.TURNS).toEqual(["", ...TURNS]);
+75 |   });
+76 |   test("画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい）", () => {
+77 |     const dir = "engine/public";
+78 |     for (const f of readdirSync(dir, { recursive: true }) as string[]) {
+                         ^
+error: ENOENT: no such file or directory, scandir 'engine/public'
+      at <anonymous> (/home/runner/work/hisho/hisho/engine/test/desk-rules.test.ts:78:21)
+(fail) 区分・印の名前は画面と同じ > 画面の文字に「無印」は出さない（サーバーの内部の呼び名。コメントの語は残ってよい） [0.16ms]
+--
+(skip) 断るもの > \\?\ で始まる絶対パス
+(skip) 断るもの > \\?\ で始まり、親が実在しない絶対パス（realpath が根まで見つからないとき）・\\.\ も
+(skip) 断るもの > \\?\・\\.\ 越しでも、ジャンクションの先が版のフォルダなら断る（C:\ の形にもどして realpath をたどる）
+(skip) UNC の経路（Windows） > \\localhost\c$\…\hisho\versions\x\a.ts（実在しない・家と同じ名前の hisho）
+(skip) UNC の経路（Windows） > \\?\UNC\…・スラッシュの UNC・大文字小文字違い・末尾の区切り・versions・current そのもの
+(skip) UNC の経路（Windows） > 家の名前が違う・versions でも current でもない UNC は通す（前方一致の罠も）
+(skip) UNC の経路（Windows） > 届かない UNC に realpath を呼ばない（呼ぶとイベントループごと止まる）：すぐ判定が返る
+(skip) UNC の経路（Windows） > 家そのものが UNC でも、realpath を呼ばず、その下を断る
+(skip) 8.3 の短い名前 > 家までの途中が 8.3 の短い名前でも、実際の場所の versions を断る（8.3 名が作れない環境では飛ばす）
+(skip) 表の読み書き > 置き換えが失敗し続けたら 2 秒やり直して投げる。一時的なら、やり直して書ける
+(skip) 印を書けないとき > 書けなかったら [異常] を出し、書けるまで出し直さない。書けたら印を付けて [直った]
+(skip) 専用プロファイルの見分け（--user-data-dir がパス全体で一致） > Windows：大文字小文字と区切り文字が違っても止める
+
+(pass) 新着の見回り：動かす条件 > 子が固まって終わらないとき、120 分たつと止める（以後の見回りが素通りして新着が止まらない）。止めると失敗として数え、3 回で [異常] [0.47ms]
+(pass) 新着の見回り：動かす条件 > 子が時間内に終われば止めない [0.27ms]
+(pass) 新着の見回り：動かす条件 > 設定を外すと、上げていた [異常] を下げ、数えをやり直す（外した最初の見回りだけ） [0.39ms]
+(pass) 新着の見回り：動かす条件 > 前の子が走っている間は次の子を起こさない。stop で子を止め、決着後の書き込みもしない [0.29ms]
+(pass) 新着の見回り：動かす条件 > 配送の決着を待つ間に stop すると、決着後に控えを書かない・次の子も起こさない [1.37ms]
+(pass) 新着の見回り：動かす条件 > 配送の失敗は、間に 1 度通れば数え直す（2 回失敗→通る→2 回失敗では [異常] を上げない） [5.98ms]
+(pass) 新着の見回り：動かす条件 > posArgs と控えの往復（控えが壊れていれば null） [0.19ms]
+
+test/talk-place.test.ts:
+
+# Unhandled error between tests
+--
+ok joinPath("/home/u/a/", "/agents/x.md") = agents/x.md 
+ok joinPath("/home/u/a/", "./x.md") = /home/u/a/x.md 
+ok joinPath("agents\\a\\", "..\\b\\x.md") = agents/b/x.md 
+ok joinPath("agents/a/", "\\x.md") = x.md 
+ok joinPath("/home\\u\\", "..\\x.md") = /home/x.md 
+ok copyForm：C:/… は \ 区切りに戻す 
+ok copyForm：中のパスはそのまま 
+skip 実物の fs の節（Windows のときだけ）
+NG 33 件 / 324
+
+# Unhandled error between tests
+-------------------------------
+408 |   }
+409 | }
+410 | 
+411 | console.log(bad ? `NG ${bad} 件 / ${n}` : `全部 ok（${n} 件）`);
+412 | // 全部の試験を 1 回で流す（bun test test/）とき、ここで終わらせない。落ちたものがあれば例外で知らせる
+413 | if (bad) throw new Error(`fileview：NG ${bad} 件`);

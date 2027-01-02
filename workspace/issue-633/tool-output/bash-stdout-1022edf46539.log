@@ -1,0 +1,83 @@
+./views/card-desc.js:106:    // 説明の中の #id は、画面の行き先（location.hash）を変えずに、そこへ送る（画面の #/… のリンクは通す）
+./views/flow.js:256:  if (histPushed) history.back();
+./views/flow.js:503:  document.body.append(history.el); // 画面の中に置くと、パネル内の押下が仕事の画面の操作にも届く
+./views/flow.js:517:    histPushed = history.state?.pushed ?? (wasHistory ? histPushed : !!from);
+./views/flow.js:518:    history.replaceState({ pushed: histPushed }, "");
+./views/flow.js:537:  dom?.history.el.remove();
+./app.js:39:let shown = parse(location.hash); // 出している画面の行き先
+./app.js:90:  const r = parse(location.hash);
+<body>
+  <div id="app">
+    <!-- 左の列（PC） -->
+    <nav id="rail" aria-label="画面">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>ワークスペース</div>
+      <!-- 行き先（タブと段）。行が増えたら、この中だけがスクロールし、使用量・業務中・設定は下に残る -->
+      <div class="rail-mid">
+        <div id="railTabs" class="rail-tabs"></div>
+        <!-- 段（見出しの行でその画面へ、右端の矢印で開け閉め）。TODO の段は app.js が railTabs に置き、エージェントの段はここに置く -->
+        <div id="railSecs" class="rail-secs"></div>
+      </div>
+      <div id="railUsage" class="rail-usage"></div>
+      <!-- 業務中・業務外（行のどこを押しても切り替わる。見出しの札と同じ状態） -->
+      <div id="railWork" class="rail-work" hidden><span id="railWorkLab" class="wk-lab"></span><button id="railWorkSw" type="button" class="wk-sw" role="switch" aria-label="業務中（通知）"><i></i></button></div>
+      <div class="rail-foot">
+        <span id="conn" class="conn"><span class="conn-dot"></span><span id="connText">つないでいます…</span></span>
+        <a id="railSettings" href="#/settings" class="rail-settings">設定</a>
+      </div>
+      <!-- 幅を変える境目（ドラッグ・左右の矢印キー。ダブルクリックで既定に戻す） -->
+      <div id="railResize" class="rail-resize" role="separator" aria-orientation="vertical" aria-label="左の列の幅（ダブルクリックで元に戻す）" title="ドラッグで幅を変える（ダブルクリックで元に戻す）" tabindex="0" aria-valuemin="240" aria-valuemax="480"></div>
+    </nav>
+
+    <main id="main">
+      <header id="head">
+        <button id="backBtn" type="button" class="icon-btn" aria-label="戻る" title="戻る" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <div class="head-text">
+          <h1 id="title"></h1>
+          <div id="sub" hidden></div>
+        </div>
+        <a id="cardsPill" class="cards-pill" hidden></a>
+        <!-- 全エージェント停止中（どの画面でも見出しに出す。押すと再開する） -->
+        <button id="pausePill" type="button" class="pause-pill" hidden></button>
+        <div id="headActions"></div>
+        <!-- スマホは、どの画面も右端に［業務中・業務外の札］［設定］の組（PC では札は左の列の下の行） -->
+        <button id="workPill" type="button" class="work-pill only-mobile" hidden></button>
+        <a id="headSettings" href="#/settings" class="icon-btn only-mobile" aria-label="設定" title="設定"></a>
+      </header>
+      <div id="offline" hidden>サーバーにつながっていません。つなぎ直しています…</div>
+      <div id="view"></div>
+      <!-- 下のタブ（スマホ） -->
+      <nav id="tabbar" aria-label="画面"></nav>
+    </main>
+  </div>
+
+  <dialog id="search">
+    <div class="dlg-head">
+      <strong>会話を検索</strong>
+      <button id="searchClose" type="button" class="icon-btn dlg-close" title="閉じる" aria-label="閉じる"></button>
+    </div>
+    <form id="searchForm" class="search-form"><input id="searchInput" type="search" placeholder="言葉で探す（全部のエージェントの会話）" autocomplete="off"></form>
+    <div id="searchList" class="hits"></div>
+  </dialog>
+
+  <dialog id="file">
+    <div class="dlg-head">
+      <strong id="fileTitle" class="file-title"></strong>
+export function show(route, ui) {
+  T.uiRef = ui;
+  if (!T.shown) T.unread = { seek: 0, move: !route.focus }; // 外から開いた：未読の最初を決める（飛び先の指定があれば、位置は動かさず、線だけ）
+  T.shown = true;
+  ui.setHead({ title: "チャット", actions: [searchBtn] });
+  ui.view.replaceChildren(root);
+  requestAnimationFrame(comp.fit);
+  T.focus = route.focus || null;
+  T.seek = 0;
+  T.reach = 0;
+  T.win = haveLatestWindow(T.loaded, S.connected); // 読み込み済みでつながっていれば、手元が最新の窓（足りない手元より新しい飛び先は、待たない）。そうでなければ最初の窓を待つ
+  T.inChat = false; // 外から開いた
+  intend({ type: "open" });
+  if (!T.loaded) ask(); // 読み込み済みなら頼み直さない（つなぎ直しは @open が頼む）
+  render(true);
+  if (T.focus) seekOn();
+  openUnread();
+}
+export function refresh(what) {

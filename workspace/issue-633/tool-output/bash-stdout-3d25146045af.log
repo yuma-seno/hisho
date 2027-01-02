@@ -1,0 +1,118 @@
+public/js/views/talk.js:223:export const quoteRef = (id) => h("a", { class: "quote-ref", href: `#/chat/${id}` }, h("span", { class: "q-id", text: id }), h("span", { class: "q-head", text: headOf(id) }
+public/js/views/talk.js:593:      h("a", { class: "msg-id", href: `#/chat/${m.id}`, title: "このメッセージへのリンク", text: m.id }),
+public/js/views/settings.js:166:  ui.setHead({ title: "設定", back: "#/flow" });
+public/js/views/flow-side.js:108:    ? `<a class="fl-source" href="#/chat/${chat}" title="チャットで開く">${text}<small>${chat}</small></a>`
+public/js/views/flow-side.js:127:    `<p><a href="#/changes/${encodeURIComponent(x.id)}">このノードの履歴</a></p>`
+public/js/views/flow-side.js:176:    out.push(msgRow({ mine, reply: m.replyTo ? quoteRef(m.replyTo) : null, body: linkRefs(body), meta: [h("b", { class: "msg-name", text: mine ? "あなた" : "秘書" }), h("a"
+public/js/views/agents.js:59:    { class: "ag-row", href: `#/agents/${encodeURIComponent(a.name)}`, title: a.purpose || "" },
+public/js/views/agents.js:74:    { class: "ag-row ret", href: `#/retired/${encodeURIComponent(a.name)}`, title: a.purpose || "" },
+public/js/views/agents.js:88:  if (!$("search").open) $("search").showModal();
+public/js/views/agents.js:120:  uiRef?.go(`#/agents/${encodeURIComponent(r.dataset.agent)}`);
+public/js/views/chat-search.js:73:    if (!dlg.open) dlg.showModal();
+public/js/views/retired.js:32:  if (agentOf(cur)) return uiRef.go(`#/agents/${encodeURIComponent(cur)}`, true);
+public/js/views/retired.js:35:    if (!S.agents.length) return uiRef.setHead({ title: labelOf(cur), back: "#/agents" }), uiRef.scroll(`retired:${cur}`).replaceChildren(div("empty", "読み込み中…"));
+public/js/views/retired.js:37:    return uiRef.go("#/agents", true);
+public/js/views/retired.js:46:    back: "#/agents",
+public/js/views/retired.js:47:    actions: [a.sessionId ? btn("会話を見る", () => uiRef.go(`#/agents/${enc}`), "sm") : null],
+public/js/views/chat.js:43:const secNote = h("div", { class: "sec-note" }, h("span", { text: "秘書とのやりとりはチャットで" }), btn("チャットを開く", () => uiRef?.go("#/chat"), "primary sm"));
+public/js/views/chat.js:44:const retNote = h("div", { class: "sec-note" }, h("span", { text: "しまったエージェントです。会話は見るだけで、話しかけられません。" }), btn("引き継ぎメモ", () => uiRef?.go(`#/retired/${encodeURIComponent(cur)}`
+public/js/views/chat.js:81:    return ui.go("#/agents", true);
+public/js/views/chat.js:107:    if (S.agents.length && !agentOf(cur) && !retiredOf(cur)) return toast(`${labelOf(cur)} はいません`), uiRef?.go("#/agents", true);
+public/js/views/chat.js:172:    back: "#/agents",
+public/js/views/chat.js:201:  uiRef.setHead({ title: ret.label, sub: [ret.pj, `しまった ${retiredDay(ret.retiredAt)}`, "見るだけ"].filter(Boolean).join(" · "), back: `#/retired/${encodeURIComponent(cur)}`, ac
+public/js/views/chat.js:647:  if (m.agent === cur && shown) toast(`${labelOf(m.agent)} は、いまはいません`), uiRef?.go("#/agents", true);
+public/js/views/chat.js:662:  if (!$("jump").open) $("jump").showModal();
+public/js/views/flow-sheet-logic.js:3:// 詳細の欄に出すノード。sheetShut は、選んだまま（図の強調は残して）シートだけを閉じておく印
+public/js/views/flow-sheet-logic.js:4:export const panelId = (selected, sheetShut, narrow) => (narrow && sheetShut ? null : selected);
+public/js/views/flow-sheet-logic.js:7:export const firstPick = (selected, listClosed, narrow, first) => (selected || listClosed || narrow ? selected : first);
+public/js/views/flow-sheet-logic.js:9:// 行き先が変わったあとの sheetShut。from は前のタブ（画面を開いた直後は null）。
+public/js/views/flow-sheet-logic.js:11:export function shutOnRoute(sheetShut, from, tab, focus) {
+public/js/views/flow-sheet-logic.js:13:  return from && from !== tab ? true : sheetShut;
+public/js/views/card-desc.js:106:    // 説明の中の #id は、画面の行き先（location.hash）を変えずに、そこへ送る（画面の #/… のリンクは通す）
+public/js/views/card-desc.js:108:    if (!href.startsWith("#") || href.startsWith("#/")) return;
+public/js/views/flow-card.js:79:  d.showModal();
+public/js/views/todo-tags.js:8:const hrefOf = (t) => `#/flow/${encodeURIComponent(t.id)}`;
+public/js/refs.js:25:  if (kind === "m") return refExists(S.desk, "m", n) ? h("a", { class: "todo-link", href: `#/chat/m${Number(n)}`, title: "チャットのメッセージを開く", text }) : null;
+public/js/refs.js:27:  return x ? h("a", { class: "todo-link", href: `#/flow/${x.id}`, title: `${x.title}（押すと開く）`, text }) : null;
+public/js/usage.js:145:  if (!dlg().open) dlg().showModal();
+public/js/md.js:157:  if (!$("file").open) $("file").showModal();
+public/js/md.js:274:  if (!$("file").open) $("file").showModal();
+  }
+  dayPill.textContent = dayLabel(list[lo].dataset.day);
+  dayPill.hidden = false;
+  dayPill.classList.add("show");
+  clearTimeout(pillTimer);
+  pillTimer = setTimeout(() => dayPill.classList.remove("show"), 1400);
+}
+function afterScroll() {
+  updateLatest();
+  if (!document.hidden && view.ready && view.end >= view.total && atBottom()) view.newCount = 0;
+}
+let scrollQueued = false;
+logEl.addEventListener(
+  "scroll",
+  () => {
+    if (scrollQueued) return;
+    scrollQueued = true;
+    requestAnimationFrame(() => {
+      scrollQueued = false;
+      checkEdges();
+      updateDayPill();
+      afterScroll();
+    });
+  },
+  { passive: true },
+);
+latestBtn.onclick = () => (view.end < view.total ? send({ type: "view", agent: cur }) : scrollToBottom(true));
+itemsEl.addEventListener("click", (e) => {
+  const fold = e.target.closest(".peer-fold.long");
+  if (fold && !e.target.closest("a") && !getSelection()?.toString()) fold.classList.toggle("open"), requestAnimationFrame(checkEdges);
+  const more = e.target.closest(".has-more");
+  if (more && !e.target.closest("a, .more-body") && !getSelection()?.toString()) toggleMore(more), requestAnimationFrame(checkEdges);
+});
+
+// ---------------- サーバーから ----------------
+
+on("history", (m) => m.agent === cur && showWindow(m));
+on("range", (m) => m.agent === cur && onRange(m));
+on("more", (m) => m.agent === cur && onMore(m));
+on("item", (m) => m.agent === cur && view.ready && onItem(m));
+on("queued", (m) => m.agent === cur && view.ready && renderPending(m.queued));
+on("reset", (m) => m.agent === cur && send({ type: "view", agent: cur })); // サーバーが会話を読み直して番号が変わった
+on("days", (m) => m.agent === cur && renderDays(m.days));
+on("gone", (m) => {
+  // しまわれた相手に送った文は、その相手の書きかけに戻す（戻ってきたら、そのまま送り直せる）
+  store.del(draftKey(m.agent)); // 文は下で戻す（二重に戻さない）
+  if (m.text) comp.stash(`chat:${m.agent}`, m.text), toast(`${labelOf(m.agent)} はいないので送れませんでした（文は控えました）`);
+  if (m.agent === cur && shown) toast(`${labelOf(m.agent)} は、いまはいません`), uiRef?.go("#/agents", true);
+});
+on("@open", () => {
+  if (!cur) return;
+  view.ready = false;
+  if (shown) requestView();
+});
+
+// ---------------- 日時へ移動 ----------------
+
+function openJump() {
+  const now = new Date();
+  $("jumpAt").value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  $("jumpDays").innerHTML = '<div class="empty">読み込み中…</div>';
+112:export function windowMsg(agent: string, start: number, end: number, focus?: number) {
+113-  const list = listOf(agent) ?? [];
+114-  start = Math.max(0, Math.min(start, list.length));
+115-  end = Math.max(start, Math.min(end, list.length));
+116-  return { type: "history", agent, start, items: list.slice(start, end), total: list.length, focus, queued: (sessions.get(agent)?.queuedUser ?? []).map((q) => q.text) };
+117-}
+118-
+119-// 全部のエージェントの会話から、言葉で探す。新しい順に 60 件まで（画面からの search の中身）
+120-export function searchMsg(rawQ: string) {
+7:const isApp = (url) => url.origin === self.location.origin && (url.pathname === "/style.css" || url.pathname === "/boot.js" || url.pathname === "/theme-boot.js" || (/^\/(js|vendor)\//.test(url.pathname) && !url.pathname.startsWith("/vendor/mermaid-")));
+30:  } else if (OFFLINE.includes(new URL(req.url).pathname)) {
+32:  } else if (req.method === "GET" && isApp(new URL(req.url))) {
+56:// プッシュ通知（サーバーが端末の鍵で暗号化して送る。中身は { title, body, url, tag }）
+69:      data: { url: d.url || "/" },
+80:  const url = new URL((e.notification.data && e.notification.data.url) || "/", self.location.origin).href;
+85:        if (new URL(c.url).origin !== self.location.origin) continue;
+86:        c.postMessage({ type: "open", url });
+89:      return self.clients.openWindow(url);

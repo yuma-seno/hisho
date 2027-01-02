@@ -1,0 +1,55 @@
+.fl-toggle { flex: none; width: 20px; height: 20px; padding: 0; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); font: 700 14px/1 var(--font); cursor: pointer; }
+.fl-toggle:hover { border-color: var(--accent); color: var(--accent); }
+.fl-counts { display: flex; gap: 6px; flex: none; font-size: 11.5px; align-items: center; }
+.fl-counts b { border-radius: 6px; padding: 0 6px; line-height: 18px; }
+.fl-counts .c-ai { background: var(--fl-ai-soft); color: var(--fl-ai); }
+.fl-counts .c-wait { background: var(--warn-soft); color: var(--warn); }
+.fl-prog { margin-left: auto; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.fl-side { width: min(880px, 58%); flex: none; display: flex; flex-direction: column; container-type: inline-size; border-left: 1px solid var(--line); background: var(--surface); padding: 0 20px; box-sizing: border-box; font-size: 13.5px; line-height: 1.6; }
+.fl-side h2 { font-size: 16px; margin: 0; line-height: 1.4; }
+.fl-side h3 { font-size: 12px; color: var(--muted); margin: 16px 0 4px; }
+.fl-side ul { margin: 0; padding-left: 18px; }
+.fl-side p { margin: 4px 0; }
+.fl-side-h { position: relative; flex: none; padding-top: 14px; margin-bottom: 8px; }
+.fl-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.fl-stabs { display: flex; gap: 4px; margin-top: 10px; border-bottom: 1px solid var(--line); }
+.fl-stab { border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--text-2); padding: 4px 14px 6px; font: inherit; font-size: 13.5px; cursor: pointer; }
+.fl-stab.on { border-bottom-color: var(--accent); color: var(--accent); font-weight: 650; }
+.fl-side-b { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.fl-side-b > .fl-scrolls, .fl-decide { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 24px; }
+.fl-decide { min-height: 80px; }
+.fl-side-b .btn .ic { width: 13px; height: 13px; margin-left: 4px; }
+.fl-rest { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
+.fl-side h2, .fl-side .fl-crumb { padding-right: 34px; }
+.fl-x { position: absolute; right: -8px; top: 6px; font-size: 20px; }
+.fl-crumb { font-size: 11.5px; color: var(--muted); }
+.fl-side p.fl-ask { margin: 10px 0; }
+.fl-opt { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; margin-bottom: 6px; cursor: pointer; }
+.fl-opt:has(:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.fl-opt input { margin-top: 5px; }
+.fl-opt span { display: flex; flex-direction: column; }
+.fl-opt small { color: var(--text-2); font-size: 12px; }
+.fl-side blockquote { margin: 10px 0 0; padding: 4px 10px; border-left: 3px solid var(--line); color: var(--text-2); font-size: 12.5px; }
+.fl-q:hover { background: var(--hover); }
+.fl-q { display: flex; gap: 10px; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 8px 10px; margin-bottom: 8px; font: inherit; color: var(--text); cursor: pointer; }
+.fl-q-side { flex: none; width: 40px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 1px; }
+.fl-q-side .tag { white-space: normal; text-align: center; }
+.fl-q-side .tag.pri { width: 34px; height: 34px; font-size: 12px; }
+.fl-q-side .tag.weight { min-width: 30px; font-size: 12.5px; }
+.fl-q-side .tag.w-none { background: none; color: var(--muted); }
+.fl-q-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fl-q-top { display: flex; align-items: center; gap: 8px; }
+.fl-q-sub { font-size: 11.5px; color: var(--muted); }
+.fl-q.on { border-color: var(--accent); background: var(--accent-soft); }
+.fl-q .fl-note { white-space: normal; }
+.fl-q-foot { display: flex; align-items: center; gap: 10px; }
+.fl-q-foot .btn { margin-left: auto; flex: none; }
+.fl-owner { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-2); }
+.fl-form fieldset { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
+.fl-form legend { padding: 0; margin-bottom: 4px; font-weight: 650; font-size: 13px; }
+.fl-form legend em { margin-left: 6px; font-style: normal; font-size: 10.5px; color: var(--accent); }
+#main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface); }
+#head {
+#headActions { display: flex; align-items: center; gap: 6px; flex: none; }
+#view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
