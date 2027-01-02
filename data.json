@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T11:37:21.112Z",
+  "generatedAt": "2027-01-02T11:39:00.782Z",
   "fullReadAt": "2027-01-02T11:03:36.806Z",
   "runNumber": "1414",
   "truncated": [],
@@ -10,10 +10,10 @@
       "number": 652,
       "title": "説明動画（video）の過剰な無音余白を実発話長ベースのタイムラインで解消し、動画スキルに「スライド流し禁止・発話同期の視線誘導」の指針を足す",
       "url": "https://github.com/yuma-seno/hisho/issues/652",
-      "state": "running",
-      "subtreeState": "running",
+      "state": "needs",
+      "subtreeState": "needs",
       "labels": [
-        "atomaton/in-progress"
+        "atomaton/waiting-for-person"
       ],
       "author": {
         "login": "yuma-seno",
@@ -33,7 +33,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T11:37:15Z",
+      "updatedAt": "2027-01-02T11:38:57Z",
       "prs": [
         {
           "number": 653,
