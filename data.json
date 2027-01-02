@@ -1,19 +1,61 @@
 {
   "schemaVersion": 2,
   "repo": "yuma-seno/hisho",
-  "generatedAt": "2027-01-02T07:58:38.378Z",
+  "generatedAt": "2027-01-02T07:58:51.388Z",
   "fullReadAt": "2027-01-02T07:04:07.139Z",
   "truncated": [],
   "issues": [
     {
+      "number": 563,
+      "title": "agent-harness のアイデアを、#543 の仕事の図に足す（判断の問いの型・報告の形・済み方・待ち・要約のあと）",
+      "url": "https://github.com/yuma-seno/hisho/issues/563",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-31T07:48:10Z",
+      "prs": []
+    },
+    {
+      "number": 562,
+      "title": "秘書の固定の指示（約 5 万トークン）を減らして、要約の回数を減らす",
+      "url": "https://github.com/yuma-seno/hisho/issues/562",
+      "state": "open",
+      "subtreeState": "open",
+      "labels": [],
+      "author": {
+        "login": "yuma-seno",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
+      },
+      "commenters": [],
+      "lastHumanComment": null,
+      "parent": null,
+      "children": [],
+      "progress": {
+        "done": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-31T07:32:47Z",
+      "prs": []
+    },
+    {
       "number": 639,
       "title": "動画生成（video）で edge-tts を標準内蔵し、ffmpeg を OS 別自動取得で Win / Mac / Linux 共通にすぐ動かせるようにする",
       "url": "https://github.com/yuma-seno/hisho/issues/639",
-      "state": "needs",
-      "subtreeState": "needs",
-      "labels": [
-        "atomaton/waiting-for-person"
-      ],
+      "state": "done",
+      "subtreeState": "done",
+      "labels": [],
       "author": {
         "login": "yuma-seno",
         "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
@@ -35,7 +77,7 @@
         "done": 0,
         "total": 0
       },
-      "updatedAt": "2027-01-02T07:51:25Z",
+      "updatedAt": "2027-01-02T07:58:51Z",
       "prs": [
         {
           "number": 646,
@@ -80,50 +122,6 @@
           ]
         }
       ]
-    },
-    {
-      "number": 563,
-      "title": "agent-harness のアイデアを、#543 の仕事の図に足す（判断の問いの型・報告の形・済み方・待ち・要約のあと）",
-      "url": "https://github.com/yuma-seno/hisho/issues/563",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-31T07:48:10Z",
-      "prs": []
-    },
-    {
-      "number": 562,
-      "title": "秘書の固定の指示（約 5 万トークン）を減らして、要約の回数を減らす",
-      "url": "https://github.com/yuma-seno/hisho/issues/562",
-      "state": "open",
-      "subtreeState": "open",
-      "labels": [],
-      "author": {
-        "login": "yuma-seno",
-        "avatarUrl": "https://avatars.githubusercontent.com/u/118330057?u=21aaa84b2d2c2c5de74ac83557d30c7a94fff204&v=4"
-      },
-      "commenters": [],
-      "lastHumanComment": null,
-      "parent": null,
-      "children": [],
-      "progress": {
-        "done": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-31T07:32:47Z",
-      "prs": []
     },
     {
       "number": 642,
