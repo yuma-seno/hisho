@@ -1,43 +1,128 @@
-import pathlib
-def sub(path, old, new):
-    p = pathlib.Path(path); s = p.read_text(encoding="utf-8")
-    assert s.count(old) == 1, (path, old)
-    p.write_text(s.replace(old, new), encoding="utf-8")
+import re
+def sub(p, old, new, n=1):
+    s = open(p, encoding='utf-8').read()
+    assert s.count(old) == n, (p, old, s.count(old))
+    open(p, 'w', encoding='utf-8').write(s.replace(old, new))
 
-S = "base/common/secretary.md"
-sub(S, "### 形は、文より先に図か画像で見せる", "### 形は、文より先に図・画像・動画で見せる")
-sub(S, "案を見比べるとき、画面を伝えるときは、文より先に図か画像で見せる。数字の比較や推移は表にする。",
-"""案を見比べるとき、画面を伝えるときは、文より先に図・画像・動画で見せる。数字の比較や推移は表にする。
+sk = 'tools/render/skills/explainer-video/SKILL.md'
+sub(sk, 'ナレーションの行は、画面の下に字幕として出る。指定しなければ無音の動画になる。',
+        'ナレーションの行は、画面の下に字幕として出る。音声解説は `--narrate` で付け、これを既定にする（下の「ナレーション」）。')
+sub(sk, '7. `video make` で書き出す。', '7. `video make … --narrate` で書き出す（秘密情報・社外秘を含むときは `--narrate` を付けない）。')
+sub(sk, 'video make  agents/secretary/work/videos/名前/page.html agents/secretary/work/videos/名前/名前.mp4\n',
+        'video make  agents/secretary/work/videos/名前/page.html agents/secretary/work/videos/名前/名前.mp4 --narrate\n')
+sub(sk, '## ページの決まり', '''## 見た目と動き
 
-- **動画（`video`）にするもの**：修正内容や仕様変更の前後の挙動、処理の流れ、状態の移り変わり、タイミングや分岐の違い。既定の「無音＋字幕」は外部に何も送らないので、そのまま作る。
-- **静止画（`diagram`・`render`）でよいもの**：1 時点の構造、画面のモック、数値の比較に限る。動きや修正の前後を、静止画 1 枚で済ませない。""")
-sub(S, "| 流れ・構成・関係（チャット） |", "| 流れ・構成・関係（チャット。動画はカードに載せる） |")
-sub(S, "| 問いのカードの関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字） |", "| 問いのカードの、1 時点の関係の図（循環・受け渡し・分解・数字など） |")
-sub(S, "| 画面・設定の見た目・書き方の見本・案の見比べ、上の 7 種類に当てはまらない図 |", "| 画面・設定の見た目・書き方の見本・案の見比べ、`diagram` の型に当てはまらない静止画 |")
-sub(S, "| 動きや順番を見せる説明（止まった図では伝わらないもの） |", "| 修正・仕様変更の前後の挙動、処理の流れ、状態の移り変わり、タイミングや分岐の違い |")
-sub(S, "カードは `html` の `<video data-shows=\"mockup\" controls>` |", "カードは `html` の `<video data-shows=\"mockup\" src=\"agents/secretary/work/videos/...\" controls></video>` |")
-sub(S, "（撮れなかったときは mermaid か文で出し、理由を 1 行添える）。それ以外の", "（撮れなかったときは mermaid か文で出し、理由を 1 行添える）。**動画だけは数秒で終わらないので自分で作らず**、サブエージェントか担当のエージェントに任せ（見せる前後の挙動と置き場所 `agents/secretary/work/videos/<名前>/` を渡す）、できあがってからカードを出す。それ以外の")
-sub(S, "3. 全体像と前後の違いの図。\n", "3. 全体像と前後の違いの図か動画。\n")
-sub(S, "5. 経緯や細部は、後ろか `details` に。\n",
-"""5. 経緯や細部は、後ろか `details` に。
+シンプルに作る。過剰なアニメーションは禁止。
 
-**修正・変更を提案するカードには、修正内容そのものを必ず書く**：問題の要約や選択肢のラベルだけで済ませない。「どの仕組み・箇所をどう直すか（現状の挙動 → 修正後の挙動）」を、ノードのカード（`html`）に書く。
+- 落ち着いたシンプルな配色にする。暗色のネオン風の派手な演出（発光・グラデーションの背景・多色づかい）はしない。
+- 1 画面に 1 つのポイントに絞る。
+- 音声の解説に合わせて、必要な要素だけを最小限の動きで順番に見せる。
+- 粒子や背景の飾りを動かさない。多くの要素を同時に動かさない。
+
+## ページの決まり''')
+start = '## ナレーション（任意）'
+s = open(sk, encoding='utf-8').read()
+a = s.index(start); b = s.index('edge-tts が無いのに', a)
+s = s[:a] + '''## ナレーション
+
+秘密情報・社外秘を含まない動画は、`--narrate` で音声解説を付ける（既定）。声を選ぶなら `--voice ja-JP-KeitaNeural`（指定しなければ日本語が `ja-JP-NanamiNeural`、英語が `en-US-AriaNeural`）。
+
+**edge-tts は、ナレーションの文章を外部（Microsoft の音声サービス）へ送る。秘密情報・社外秘（鍵・個人の情報・社外に出せない資料の中身）を含む場合だけ、`--narrate` を付けず無音＋字幕で作る。**
+
+''' + s[b:]
+open(sk, 'w', encoding='utf-8').write(s)
+
+sec = 'base/common/secretary.md'
+sub(sec, '既定の「無音＋字幕」は外部に何も送らないので、そのまま作る。',
+    '秘密情報・社外秘を含まなければ、音声解説を付けるのが既定（`--narrate`。ナレーションの文章は外部へ送られる）。含む場合だけ、無音＋字幕にする。見た目はシンプルにし、過剰なアニメーションは禁止（暗色のネオン風の演出、粒子や多くの要素が同時に動く演出はしない。1 画面に 1 つのポイント）。')
+sub(sec, '声は言われたときだけ。ナレーションの文章は外部へ送られる', '音声解説が既定。秘密情報・社外秘を含むなら無音＋字幕')
+
+sub('docs/customize.md', '声は任意で edge-tts。文章が Microsoft へ送られる', '音声解説は edge-tts で、秘密情報・社外秘を含まなければ付けるのが既定。文章が Microsoft へ送られる')
+sub('docs/usage.md', '指定しなければ字幕の入った無音の動画です。', 'エージェントは、秘密情報・社外秘を含まなければ音声解説を付けます（コマンドに `--narrate` を指定しなければ、字幕の入った無音の動画です）。')
+sub('tools/render/skills/explainer-video/NOTICE.md', 'narration became opt-in, and WebM\noutput was added.',
+    'narration became a flag (`--narrate`), and WebM\noutput was added. The look was then replaced with a plain light one with minimal\nmotion (no glow, particles or decorative background).')
+
+# template
+t = 'tools/render/skills/explainer-video/template.html'
+s = open(t, encoding='utf-8').read()
+def cut(a, b, new):
+    global s
+    i = s.index(a); j = s.index(b, i)
+    s = s[:i] + new + s[j:]
+sub(t, "background: #05070f;", "background: #f7f7f5;")
+s = open(t, encoding='utf-8').read()
+cut("  const TAU", "  const canvas", "")
+cut("  const C = {", "  // A stack, not a font", """  // One accent on a plain ground: the only colour on screen marks the point being made.
+  const C = { bg: '#f7f7f5', text: '#222222', dim: '#6b6b6b', line: '#c4c4c0', accent: '#1f5fa8' };
 """)
-sub(S, "**図で見せる**：", "**図・動画で見せる**：")
-sub(S, "- 構成・流れ・前後の比較・違い・影響が関わる判断には、**図解（`diagram`・`render` で作った PNG か `<svg>`）か動画（`video`）を必ず入れる。比較表は、図の代わりにならない**（表は細部を並べて比べるために、図と合わせて使う）。どれも関わらない、1 行で自明な確認だけは、文字だけでよい。",
-"- 構成・流れ・前後の比較・違い・影響が関わる判断には、**図か動画を必ず入れる。比較表は、図の代わりにならない**（表は細部を並べて比べるために、図と合わせて使う）。どれも関わらない、1 行で自明な確認だけは、文字だけでよい。\n- **修正・仕様変更の前後の挙動、処理の流れ、状態の移り変わり、タイミングや分岐の違いは、動画（`video`）にする**（上の「形は、文より先に図・画像・動画で見せる」）。静止画 1 枚や比較表だけで済ませない。")
-sub(S, "- 図は、ひと目でイメージが湧くものにする。構造・流れ・画面のモックアップ・量の比較（長さや大きさ）・見た目を並べた比較などで描き、動きで伝わるものは動画にする。",
-"- 図は、ひと目でイメージが湧くものにする。静止画（PNG か `<svg>`）は、1 時点の構造・画面のモックアップ・量の比較（長さや大きさ）・見た目を並べた比較などで描く。")
-sub(S, "2. 上の「図で見せる」に当たる判断に、図か動画があるか。",
-"2. 上の「図・動画で見せる」に当たる判断に、図か動画があるか。動きや修正の前後を見せる判断なら、動画があるか。\n3. 修正・変更の提案なら、どこをどう直すか（現状の挙動 → 修正後の挙動）がカードに書いてあるか。")
-sub(S, "3. 開いてすぐ決め手が目に入るか。", "4. 開いてすぐ決め手が目に入るか。")
-sub(S, "4. 1 回の操作で済むか。", "5. 1 回の操作で済むか。")
+cut("  // A stack, not a font", "  // ===== generic helpers", s[s.index("  // A stack, not a font"):s.index("  // ===== generic helpers")].replace("  const MONO = '\"JetBrains Mono\", Consolas, \"Courier New\", \"Noto Sans Mono CJK JP\", \"IPAGothic\", monospace';\n", ""))
+cut("  let seed = 20261010;", "  const clamp01", "")
+cut("  const ease = x", "  // The last SEG whose", """  const vis = (t, a, b, f = 0.4) => Math.min(prog(t, a, a + f), 1 - prog(t, b - f, b));  // visible inside [a,b] with fades
+""")
+cut("  function rr(", "  function wrap(", """  function box(x, y, w, h, color) {
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, 10);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+  }
+  function arrow(x1, y1, x2, y2, color) {
+    ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    const a = Math.atan2(y2 - y1, x2 - x1), s = 12;
+    ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - s * Math.cos(a - 0.4), y2 - s * Math.sin(a - 0.4));
+    ctx.lineTo(x2 - s * Math.cos(a + 0.4), y2 - s * Math.sin(a + 0.4));
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+""")
+cut("  function typed(", "  function subtitle(", """  function header(t, seg) {
+    text(TITLE, 40, 60, C.text, `bold 30px ${SANS}`);
+    if (seg.cap) withA(prog(t, seg.s, seg.s + 0.4), () => text(seg.cap, 40, 104, C.accent, `bold 22px ${SANS}`));
+  }
+  function intro(t) {                                   // title card: fully visible from frame 0 to 2.0s, then fades out
+    // Frame 0 is the poster frame a published video is represented by, so the
+    // title card must already be on screen there rather than fading in.
+    withA(1 - prog(t, 2.0, 2.6), () => {
+      text(INTRO.title, W / 2, 320, C.text, `bold 46px ${SANS}`, 'center', 'middle');
+      text(INTRO.sub, W / 2, 392, C.dim, `24px ${SANS}`, 'center', 'middle');
+    });
+  }
+  function progress(t) {                         // segmented progress bar along the bottom
+    const x = 40, y = 690, w = W - 80;
+    for (const s of SEG) {
+      const sx = x + w * s.s / DURATION, sw = w * (s.e - s.s) / DURATION - 2;
+      ctx.fillStyle = C.line; ctx.fillRect(sx, y, sw, 4);
+      const f = clamp01((t - s.s) / (s.e - s.s));
+      if (f > 0) { ctx.fillStyle = C.accent; ctx.fillRect(sx, y, sw * f, 4); }
+    }
+  }
 
-K = "tools/render/skills/explainer-video/SKILL.md"
-sub(K, "15〜90 秒の説明動画", "10〜90 秒の説明動画")
-sub(K, "問いのカードの video に付ける動画を作るとき、止まった図では動きや順番が伝わらないときに使う。コマンドは video。1 枚の図で足りるなら diagram、画面の見本は render。",
-"問いのカードの video に付ける動画を作るときに使う。修正内容や仕様変更の前後の挙動、処理の流れ、状態の移り変わり、タイミングや分岐の違いは、まず video にする。コマンドは video。1 時点の構造や数値の比較は diagram、画面の見本は render。")
-sub(K, "## 構成\n\n", "## 構成\n\n**問いのカードに付ける動画は、軽い型で作る**（10〜20 秒・2〜3 区切り）。「確認するところ」を分けないときは、2 区切り目の終わりに入れる。\n\n| 区切り | 役目 |\n| --- | --- |\n| 何が起きていたか（前） | 直す前の挙動と、困ること |\n| どう変わるか（しくみ・後） | どこをどう直し、挙動がどうなるか |\n| 確認するところ | 読み手が判断・確認する点 |\n\nひな形は 15 秒で区切りが多いので、`DURATION`・`SEG`・`NARRATION` を合わせて書き換える。\n\nカード向けでない、仕組みをじっくり説明する動画は次の 5 段。\n\n")
+""")
+cut("  const INTRO =", "  // Timeline segments", """  const INTRO = { title: 'Enter を押した、そのあと', sub: '画面は、どこから来るのか' };
+""")
+sub_old = "// Timeline segments: s/e in seconds on the animation timeline, c is the accent colour,\n  // cap is"
+assert sub_old in s
+s = s.replace(sub_old, "// Timeline segments: s/e in seconds on the animation timeline,\n  // cap is")
+s, n = re.subn(r" c: C\.\w+,(?=\s+cap:)", "", s); assert n == 5, n
+cut("  function scene(t) {", "  // ===== render one frame", """  // One point per segment: each adds only what its narration line is talking about.
+  function scene(t) {
+    const B = { x: 180, y: 260, w: 260, h: 130 }, S = { x: 840, y: 260, w: 260, h: 130 };
+    const at = seg => vis(t, seg.s, seg.e);
+    const label = (str, y) => text(str, W / 2, y, C.text, `24px ${SANS}`, 'center', 'middle');
+    const [, ask, query, reply, cached] = SEG;
+    const node = (n, name, active) => {
+      box(n.x, n.y, n.w, n.h, active ? C.accent : C.line);
+      text(name, n.x + n.w / 2, n.y + n.h / 2, C.text, `bold 26px ${SANS}`, 'center', 'middle');
+    };
+    node(B, 'ブラウザ', segAt(t) === ask || segAt(t) === cached);
+    node(S, 'サーバー', segAt(t) === query || segAt(t) === reply);
+    withA(at(ask), () => { arrow(B.x + B.w + 16, 325, S.x - 16, 325, C.accent); label('ください（要求）', 295); });
+    withA(at(query), () => label('データベースに問い合わせる', 450));
+    withA(at(reply), () => { arrow(S.x - 16, 325, B.x + B.w + 16, 325, C.accent); label('ページの材料（HTML）', 295); });
+    withA(vis(t, cached.s, cached.e + 0.4), () => label('2 回目：手元のキャッシュが答える', 450));
+  }
 
-R = "tools/render/skills/render/SKILL.md"
-sub(R, "動きや順番を見せる動画は `video`（`render:explainer-video` のスキル）。", "修正の前後の挙動・処理の流れ・状態の移り変わり・タイミングや分岐の違いは、静止画にせず `video`（`render:explainer-video` のスキル）を使う。")
+""")
+s = s.replace("    background(t);\n", "    ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);\n")
+s = s.replace("    ctx.clearRect(0, 0, W, H);\n", "")
+s = s.replace("Everything else — background, helpers, the timeline", "Everything else — helpers, the timeline")
+open(t, 'w', encoding='utf-8').write(s)

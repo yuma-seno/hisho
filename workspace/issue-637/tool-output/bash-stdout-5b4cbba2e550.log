@@ -1,0 +1,43 @@
+./package.json:4:  "description": "hisho：秘書とエージェントがそれぞれ 1 本の会話を持って動くワークスペースのエンジン（コマンド hisho。時計・チャットの保存庫を含む）と道具（GitHub の見張り・HTML の撮影と図解・説明動画）",
+./base/common/secretary.md:24:### 形は、文より先に図・画像・動画で見せる
+./base/common/secretary.md:26:形を説明するとき（画面・構成・流れ・設定の書き方・置き場所）、案を見比べるとき、画面を伝えるときは、文より先に図・画像・動画で見せる。数字の比較や推移は表にする。
+./base/common/secretary.md:28:- **動画（`video`）にするもの**：修正内容や仕様変更の前後の挙動、処理の流れ、状態の移り変わり、タイミングや分岐の違い。既定の「無音＋字幕」は外部に何も送らないので、そのまま作る。
+./base/common/secretary.md:33:| 流れ・構成・関係（チャット。動画はカードに載せる） | mermaid のコードブロック | チャットの本文にそのまま書く |
+./base/common/secretary.md:36:| 修正・仕様変更の前後の挙動、処理の流れ、状態の移り変わり、タイミングや分岐の違い | HTML を `agents/secretary/work/videos/` に書き、`video` で mp4 にする（`render:explainer-video` のスキル。声は言われたときだけ。ナレーションの文章は外部へ送られる） | カー
+./base/common/secretary.md:46:1. **自分でするのは、管理の仕事だけ**：振り分けに要る確かめ（届いたものを開く・仕事の図・エージェントの状態を見る）と、管理の操作（仕事の図・チャットを書く、メモ係に 1 行送る、エージェントに頼む・作る・しまう）。ただし、説明のための図や画面の見本を作る（下の「形は、文より先に図・画像・動画で見せる」）のは、伝え方の一部として管理
+./base/common/secretary.md:101:- **負担を減らすのは、情報を削ることではない。** 十分な前提を、図・画像・動画と見やすいレイアウトで、ひと目で分かる形にする。
+./base/common/secretary.md:107:3. 全体像と前後の違いの図か動画。
+./base/common/secretary.md:113:**図・動画で見せる**：
+./base/common/secretary.md:115:- 構成・流れ・前後の比較・違い・影響が関わる判断には、**図か動画を必ず入れる。比較表は、図の代わりにならない**（表は細部を並べて比べるために、図と合わせて使う）。どれも関わらない、1 行で自明な確認だけは、文字だけでよい。
+./base/common/secretary.md:116:- **修正・仕様変更の前後の挙動、処理の流れ、状態の移り変わり、タイミングや分岐の違いは、動画（`video`）にする**（上の「形は、文より先に図・画像・動画で見せる」）。静止画 1 枚や比較表だけで済ませない。
+./base/common/secretary.md:127:2. 上の「図・動画で見せる」に当たる判断に、図か動画があるか。動きや修正の前後を見せる判断なら、動画があるか。
+./base/common/secretary.md:152:`html` は、ふつうの HTML と CSS で自由に組む（`style` 要素と `style` 属性、flex・grid、色、SVG、画像、動画、表）。ノードの詳細の枠の中だけに効く。画面の幅は PC の細い欄からスマホまで変わるので、幅を固定しない（色は `var(--accent)`・`var(--text)`・`var(-
+./base/common/secretary.md:155:- 画像（png・jpg・webp・gif）と動画（mp4・webm）は、この PC のファイルのパスを `src`・`poster` に書く（机に写される）。`img` と `video` には、自分か囲む `figure` に `data-shows="actual"`（現物）か `"mockup"`（イメージ）を付ける。
+./docs/usage.md:65:- **説明動画を作る**：同じ道具の `video` が、HTML の Canvas に描いた絵を mp4 か webm（50MB まで）にします。問いのカードの `html` の `video` にそのまま使えます。指定しなければ字幕の入った無音の動画です。Chrome か Edge などのブラウザ、ffmpeg、日本語の書体が要り、hisho は同梱も自
+./docs/customize.md:75:| `render` | `render`・`diagram`・`video` | `render`：この PC の HTML（画面の見本・カード・比較表）を指定幅で撮って PNG にする。`diagram`：JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にする。`video`：HTML の Canvas の
+./docs/dev/design.md:59:- **道具**（`tools\<名前>\`＝「コマンド＋SKILL.md」。一覧は根の `package.json` の `hisho.tools`）：`github-watch`（`gh-watch`）・`render`（`render`：この PC の HTML を PNG に撮る。`diagram`：JSON の指定から関係の図を PNG に
+./docs/dev/design.md:204:- 問いのカードは、確認メモではなく、経緯を知らないユーザーが 1 枚で全体像・前後の違い・影響をつかめる説明ページにする。構成・流れ・前後の比較・違い・影響が関わる判断は図解か動画で見せ、比較表で代えない。これは指示（`base/common/secretary.md` の「問いのカード」）で求め、機械の検査にはしない（分かりやすいかは HTML
+./docs/dev/design.md:306:説明は自由な HTML と CSS（`style` 要素・属性、SVG、画像、動画、表）で書く。許可リストは使わず、危ないものだけを禁じる（`public/js/card-safe.js`。script・`on*`・`javascript:`・外の読み込み・`@import`・`@font-face`・`@property`・`iframe`・`o
+./docs/dev/design.md:335:### 判断カードの画像と動画（写しと配信）
+./docs/dev/design.md:337:- **写し**（`lib/core/card-media.ts`）：カードの `html` の `src`・`poster` にある画像と動画は、呼んだ時点の中身を `agents\secretary\desk\media\<sha256>.<拡張子>` に写し、参照を `/api/media/<名前>` にする。元のパスは残さないので、元を変え
+./docs/dev/design.md:338:- 画像は png・jpg（jpeg）・webp・gif で 10MB まで、動画は mp4・webm で 50MB まで。SVG は PNG にして渡す。パスはワークスペースから解き（外も可）、読む前に「画面でファイルを開く」と同じ断り（秘密の置き場所・UNC・デバイス。リンクの実体も確かめる）を通す。1 つでも断れば、その呼び出しは何も保存しな
+./engine/test/card-media.test.ts:1:// 判断材料の画像と動画：保存のときに机の media/ へ写し、/api/media/ で配る（#566）
+./engine/test/card-media.test.ts:22:// 説明（html）の中の画像と動画。現物かイメージかは data-shows で書く（figure に書いてもよい）
+./engine/test/card-media.test.ts:29:// 問いの説明に画像・動画を足した判断を 1 件足す
+./engine/test/card-media.test.ts:36:describe("説明の画像と動画の写し", () => {
+./engine/test/card-media.test.ts:37:  test("画像・動画・ポスターを desk/media/<sha256>.<拡張子> に写し、説明は /api/media/ を指す", async () => {
+./engine/test/card-media.test.ts:83:    ["画像の欄に動画", images("a.mp4"), "png"],
+./engine/test/card-media.test.ts:84:    ["動画の欄に画像", video("a.png"), "mp4"],
+./engine/test/card-media.test.ts:85:    ["ポスターに動画", video("a.mp4", "a.mp4"), "png"],
+./engine/test/card-upgrade.test.ts:23:    { type: "video", shows: "actual", src: "work/a.mp4", caption: "動画の説明" },
+./engine/test/card-upgrade.test.ts:37:    for (const text of ["これまでの話", "困っている点", "どれで出すか", "結果エー", "良い点ビー", "危うさエー", "勧める理由", "待つ間の作業", "未確認の点", "表の題", "列エー", "行の名", "升ビー", "工程エー", "工程ビー", "2026-01-0
+./engine/public/js/views/flow-side.js:186:  // 説明は、中身が変わったときだけ作り直す（読んでいた位置と再生中の動画を保つ）
+./engine/public/js/card-safe.js:56:// 画像と動画には、現物かイメージかを書く（自分か、囲む figure の data-shows）。画面が札を付ける
+./engine/lib/web/media.ts:1:// /api/media/<名前>：判断カードの画像と動画の写し（core/card-media.ts）を配る。動画を途中から再生できるように、Range に答える
+./engine/lib/core/card-media.ts:1:// 判断カードの説明（card.html）を保存の前に確かめ、画像と動画を机の media/<sha256>.<拡張子> に写して、参照を /api/media/<名前> にする。
+./engine/lib/core/card-media.ts:22:  video: { label: "動画", exts: ["mp4", "webm"], max: 50 * MB },
+./engine/lib/core/card-media.ts:34:// 説明を読んで、直す所（problems）と、写すファイルの参照（sources：値 → 画像か動画か）を返す
+./engine/lib/core/tools.ts:252:        await readMedia(card, ctx.workspace); // html の危ないものと画像・動画のファイルもここで断る。写すのは node_edit（ここでは何も書かない）
+./engine/lib/core/tools.ts:419:        // 画像と動画の読み込みは、unseen より前に済ませる（読んでいない書き込みの確かめと保存の間に、待ちを入れない）
+docs/customize.md:75:| `render` | `render`・`diagram`・`video` | `render`：この PC の HTML（画面の見本・カード・比較表）を指定幅で撮って PNG にする。`diagram`：JSON の指定から関係の図（循環・前後・受け渡し・分岐・時系列・分解・数字）を PNG にする。`video`：HTML の Canvas の絵を説明動画（mp4・webm）にする（ffmpeg が要る。声は任意で edge-tts。文章が Microsoft へ送られる） |
+docs/usage.md:65:- **説明動画を作る**：同じ道具の `video` が、HTML の Canvas に描いた絵を mp4 か webm（50MB まで）にします。問いのカードの `html` の `video` にそのまま使えます。指定しなければ字幕の入った無音の動画です。Chrome か Edge などのブラウザ、ffmpeg、日本語の書体が要り、hisho は同梱も自動の導入もしません。有無と入れ方は `video doctor` で分かります（この道具を選んだエージェントに頼むと実行します）。声を付けるときは edge-tts（Python の道具）も要ります。**edge-tts はナレーションの文章を外部（Microsoft の音声サービス）へ送るので、秘密の内容を読ませないでください。**
