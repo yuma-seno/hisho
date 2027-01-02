@@ -51703,7 +51703,7 @@
     {
       "path": "sessions/issue-639/atomaton.json",
       "agent": "atomaton",
-      "messages": 52,
+      "messages": 55,
       "calls": 24,
       "failed": 2,
       "refused": 0,
@@ -51749,6 +51749,17 @@
               "bash": 17
             }
           },
+          "loop_recoveries": 0
+        },
+        {
+          "started": "2027-01-02T06:33:15Z",
+          "ended": "2027-01-02T06:33:33Z",
+          "seconds": 18,
+          "ended_because": "completed",
+          "messages": 55,
+          "compactions": 0,
+          "iterations": 1,
+          "server_calls": {},
           "loop_recoveries": 0
         }
       ]
